@@ -14549,6 +14549,7 @@ function chFwdTo(u){ var f = chFwd; closeCatPop(); chFwd = null; if(!f || !u || 
 function chSend(){
   var me = acct.user && acct.user.uid, inp = $("chIn"), txt = inp ? inp.value.trim().slice(0, 4000) : "";
   // Diagnose auch in der Home-Bildschirm-App (dort geht ?kbdiag nicht): „/kbdiag“ senden schaltet das Tastatur-Protokoll ein/aus, wird nicht verschickt
+  if(txt==="/push"){ inp.value = ""; try { inp.blur(); } catch(e){} pushDiag(); return; }   // Diagnose Push (08g-push.js)
   if(txt==="/zaehler"){ inp.value = ""; try { inp.blur(); } catch(e){} bdgShow(); return; }   // Diagnose Zahl am Chat-Reiter (08c-lesen.js)
   if(txt==="/kbdiag"){ try { if(localStorage.getItem("rp-kbdiag")) localStorage.removeItem("rp-kbdiag"); else localStorage.setItem("rp-kbdiag", "1"); } catch(e){} inp.value = ""; location.reload(); return; }
   if(me && chNewOn && !chOpen && (txt || chDraft)){ toast("Gib zuerst oben den Namen eines Freundes ein", false); var ni = $("chNewIn"); if(ni) try { ni.focus({preventScroll:true}); } catch(e){} return; }
@@ -15899,6 +15900,29 @@ function pushBadgeSw(ids){ var k = ids.slice().sort().join(","); if(k===PUSHBSW)
     if(c) c.postMessage(m); else navigator.serviceWorker.ready.then(function(r){ if(r.active) r.active.postMessage(m); }, function(){}); } catch(e){} }
 function pushAppBadge(n){ n = Math.max(0, n|0); if(n===PUSHBADGE) return; PUSHBADGE = n;
   try { if(!navigator.setAppBadge) return; (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function(){}); } catch(e){} }
+/* Diagnose Push (Fehler 10.12.2026: Push bei Apple angenommen, Zahl am Symbol stieg, aber keine Mitteilung sichtbar):
+   „/push“ im Chat senden zeigt Zustand dieses Geräts (Erlaubnis, Abo, gespeicherte Kennung) und das Protokoll des
+   Service Workers (sw.js pushLog: letzte 20 push-Ereignisse mit Weg und Fehlern). Text wird zusätzlich kopiert. */
+function pushDiag(){
+  var z = function(t){ var d = new Date(t), p = function(n){ return (n < 10 ? "0" : "")+n; }; return p(d.getDate())+"."+p(d.getMonth()+1)+". "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); };
+  var L = ["Erlaubnis: "+(("Notification" in window) ? Notification.permission : "–")+" · Home-Bildschirm: "+(pushBrauchtHome() ? "nein" : "ja")+" · Schalter: "+(PUSH.on ? "an" : "aus")+" · Schlüssel: "+(PUSH.vapid ? "da" : "fehlt"),
+           "Gespeicherte Kennung: "+(lsGet("rp-pushsid") || "–")];
+  var sw = pushKann() && navigator.serviceWorker.controller;
+  L.push("Service Worker: "+(sw ? "aktiv" : "keiner"));
+  // ohne aktiven Service Worker wird navigator.serviceWorker.ready nie fertig → höchstens 1,5 s warten
+  var abo = !pushKann() ? Promise.resolve(null) : Promise.race([pushReg().then(function(r){ return r.pushManager.getSubscription(); }).catch(function(){ return null; }), new Promise(function(r){ setTimeout(function(){ r(null); }, 1500); })]);
+  var log = !window.caches ? Promise.resolve([]) : caches.open("reiseplan-badge").then(function(c){ return c.match("./__pushlog"); }).then(function(r){ return r ? r.json() : []; }).catch(function(){ return []; });
+  var fertig = false, zeigen = function(abo, P){ if(fertig) return; fertig = true;
+    L.push("Abo: "+(abo ? String(abo.endpoint).split("/")[2]+" · Kennung "+pushSid(abo.endpoint)+(pushSid(abo.endpoint)===lsGet("rp-pushsid") ? " (gleich)" : " (ANDERS)") : "keins"));
+    L.push(""); L.push("Letzte Push-Ereignisse auf diesem Gerät:");
+    (Array.isArray(P) ? P : []).slice().reverse().forEach(function(e){ L.push(z(e.t)+" "+(e.v || "")+" chat "+(e.cid || "–")+" · decl "+(e.dn ? 1 : 0)+" data "+(e.dd ? 1 : 0)+" · vor "+(e.vor==null ? "?" : e.vor)+" alt "+(e.alt==null ? "?" : e.alt)+" nach "+(e.nach==null ? "?" : e.nach)+" · "+(e.weg || []).join(" · ")); });
+    if(!P || !P.length) L.push("noch keins (seit v1044)");
+    var el = document.createElement("div"); el.className = "bdgdiag"; el.id = "pushDiag"; el.setAttribute("role", "dialog");
+    el.innerHTML = "<pre>"+esc(L.join("\n"))+"</pre><small>Tippen schließt · Text ist kopiert</small>"; el.addEventListener("click", function(){ el.remove(); }); document.body.appendChild(el);
+    try { navigator.clipboard.writeText(L.join("\n")).catch(function(){}); } catch(e){} };
+  Promise.all([abo, log]).then(function(r){ zeigen(r[0], r[1]); }, function(){ zeigen(null, []); });
+  setTimeout(function(){ zeigen(null, []); }, 3000);
+}
 /*@@ src/teile/08h-chat-nachunten.js @@*/
 /* ---------- Chat: Knopf „Nach unten“ (Ferdinand 08.12.2026, wie WhatsApp) ----------
    Nach CHDN.on px Hochscrollen erscheint unten rechts über der Eingabe ein runder Glas-Knopf mit Pfeil; Antippen springt ans Ende.
@@ -26862,7 +26886,7 @@ function navSmFix(){
   if(NAVSM.N!==N){ navSmReset(); NAVSM.N = N; }
   var onRt = !!(N.pts && N.s!=null && !N.arrived && N.offD <= 30 + Math.min(40, (me.acc || 0)/2));
   if(onRt){ var dt = (now - NAVSM.tFix)/1000, vm = me.spd!=null && !isNaN(me.spd) && me.spd >= 0 ? me.spd : (NAVSM.onRt && dt > 0.2 && dt < 5 ? Math.max(0, (N.s - NAVSM.sT)/dt) : NAVSM.v);
-    NAVSM.v = NAVSM.onRt ? NAVSM.v*0.5 + vm*0.5 : vm; if(NAVSM.v < 0.3) NAVSM.v = 0; NAVSM.v = Math.min(NAVSM.v, 60);
+    NAVSM.v = NAVSM.onRt ? NAVSM.v*0.5 + vm*0.5 : vm; if(NAVSM.v < 0.3 || (me.spd!=null && me.spd >= 0 && me.spd < 0.3)) NAVSM.v = 0;   // meldet das Gerät Stillstand, sofort nicht mehr vorausrechnen NAVSM.v = Math.min(NAVSM.v, 60);
     NAVSM.sT = N.s; if(NAVSM.sd==null || !NAVSM.onRt || Math.abs(NAVSM.sd - N.s) > 60){ if(NAVSM.sd!=null && NAVSM.onRt) NAVSM.pos = null; NAVSM.sd = N.s; } }   // großer Sprung (z. B. neuer Weg): Stelle neu ansetzen statt hinüberzugleiten; die Richtung dreht weich nach
   NAVSM.onRt = onRt; NAVSM.tFix = now;
   if(!NAVSM.pos || reduceMotion){ var q0 = onRt ? navAt(N, NAVSM.sd) : me; NAVSM.pos = {la:q0.la, lo:q0.lo}; }

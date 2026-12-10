@@ -6,6 +6,28 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 10.12.2026 · Push-Mitteilung kommt nicht mehr, aber rote Zahl am App-Symbol (Ferdinand 14:13/14:17)
+
+**Meldung:** „Die Push-Benachrichtigungen funktionieren nicht mehr.“ Danach: „Bei der App auf dem Homescreen ist eine rote 1, aber ich habe keine Push-Benachrichtigung bekommen.“ Mitteilungszentrale leer, kein Fokus, Sperrbildschirm in den iOS-Einstellungen an.
+
+**Ursache (Stand 14:30, siehe Ergebnis unten):** Server und Apple sind in Ordnung. Beleg: Log `pushchat` 14:12:45 „Push angenommen“ ×4 (apns-id), Functions-Uploads heute alle erfolgreich, `pushChat` seit 09.12. unverändert, Regeln (18)/(19) erlauben `push/{uid}` und `subs`, App Check nur beobachtend, Schalter in der App „an“ (wird nur nach gespeichertem Abo gezeigt). Die rote 1 setzt nur der Service Worker im push-Ereignis (`pushBadge`) → das Ereignis lief auf dem iPhone, die Mitteilung blieb aber unsichtbar. Unterschied zum bestätigten Stand 09.12. 12:15 (v926) im Service Worker: Zahl am Symbol aus eigenem Cache (v984), Reise-Ziel `go` (v1021). Ob `showNotification` dort scheitert (dann still geschluckt, auch die Ersatz-Mitteilung) oder die Mitteilung gleich wieder geschlossen wird, war ohne Protokoll vom Gerät nicht feststellbar – bisher protokollierte der Service Worker nichts.
+
+**Schritt 1 (Diagnose):** `sw.js` schreibt die letzten 20 push-Ereignisse mit Weg und Fehlern nach `reiseplan-badge/__pushlog` (Format: Declarative ja/nein, Mitteilungen vorher/nachher, gezeigt nach … ms oder Fehlertext). „/push“ im Chat zeigt das Protokoll plus Erlaubnis, Abo und gespeicherte Kennung dieses Geräts.
+
+**Stand 14:38:** Die rote 1 kam von der App (ungelesener Chat, Ferdinand hatte den Chat nicht geöffnet), nicht vom Service Worker. „/push“ nach einer echten Nachricht 14:34: Erlaubnis da, Abo auf dem iPhone = gespeicherte Kennung, aber **kein push-Ereignis** auf dem Gerät. Server 14:34:54: 4× „Push angenommen“ für eine Nachricht → 4 Abos für Ferdinand gespeichert, nur eines ist das aktuelle iPhone. Apple nimmt auch Pushes für Abos an, die auf dem Gerät nicht mehr gelten. Server las die Geräte ohne Sortierung (`limit(5)` nach Dokument-ID): Ab 6 Abos kann das aktuelle ganz fehlen.
+
+**Schritt 2 (Server):** Geräte nach `at` absteigend (neueste zuerst), Log „Push angenommen“ mit `geraet` (Dokument-ID) und `aboTage` → sichtbar, ob das aktuelle iPhone dabei ist.
+
+**Stand 14:56 (Ergebnis):** Nach Neuanmeldung (neues Abo d1e9zxr0k8gmpq) Log 14:49:55 „Push angenommen“ Status 201 mit `geraet: d1e9zxr0k8gmpq` = genau das iPhone – dort trotzdem kein push-Ereignis (Protokoll leer) und keine Mitteilung, obwohl Declarative Web Push iOS auch ohne Service Worker anzeigen ließe. iOS-Einstellungen (alle Hinweise an), kein Fokus, WhatsApp-Push kommt. Die zweite Person bekommt ebenfalls keinen Push. **Ursache damit: zwischen Apple und iOS-Home-Bildschirm-App, nicht in Server, Regeln, App Check oder App-Code** (Format seit 09.12. unverändert). Genauer Grund nur mit Safari-Inspektor am Mac feststellbar.
+
+**Analyse 15:10 (Ferdinand: „hat schon funktioniert, finde heraus warum nicht mehr“):** Letzter bestätigter Push 09.12. 18:26 MEZ (Thread „Karte, Chat und Filter“, Punkt 6: „erst die 1, dann erscheint die Pushnachricht“). 37 Min. später v984 (aae4963): `pushBadge` wird im push-Ereignis **abgewartet** (`.then(() => pushBadge(cid))`), darin Cache-API und `setAppBadge` – `setAppBadge` ohne Zeitgrenze. Davor lief die Zahl ohne Warten (`.then(() => { pushBadge(); })`). Apple/WebKit: Bei Declarative + mutable zeigt iOS die Mitteilung erst, **wenn das push-Ereignis fertig ist** („iOS holds a declarative notification until the push event settles“, github.com/rexdotsh/declarative-web-push; WWDC25 „Learn more about Declarative Web Push“: Ersatz durch den Service Worker). Wird das Ereignis nicht fertig, zeigt iOS weder unsere noch die vorgeschlagene Mitteilung. Passt zu allen Befunden: Apple 201 für das richtige Gerät, keine Mitteilung, kein Eintrag im SW-Protokoll (das stand hinter der Zahl), beide Personen betroffen, eigene Regel 7 in push-mitteilungen/ios-regeln.md („Badge ohne Warten“) war damit verletzt.
+
+**Lösung (v1046):** Zahl am Symbol wieder ohne Warten; Protokoll mit 400-ms-Grenze; das ganze push-Ereignis spätestens nach 2,5 s fertig (`Promise.race`). Test „Push-Gestaltung“: Ereignis wird auch bei hängendem `setAppBadge`/Cache in < 3 s fertig und zeigt die Mitteilung.
+
+**Entscheidung Ferdinand 14:58:** Web-Push pausieren und mit der nativen App über APNs lösen (Backend-Plan Schritt 6). Diagnose (v1044) und Server-Verbesserung (987a34d) bleiben drin.
+
+**Version:** v1044. **Test:** „Diagnose Push: „/push“ im Chat …“; „Push-Gestaltung …“ (Service Worker läuft auch ohne Cache-API durch).
+
 ## 09.12.2026 · Rote Zahl am App-Symbol verschwindet, sobald die Push-Mitteilung erscheint
 
 **Meldung:** Ferdinand 19:26 MEZ (Punkt 6): „Wenn die Pushnachricht erscheint am Homescreen des iPhones geht die rote Eins an dem App-Icon weg (die kommt kurz vorher). Das Gleiche ist in der App selber …: erst erscheint die 1 unten bei dem Chat-Icon und dann erscheint die Pushnachricht in der App und die 1 verschwindet.“

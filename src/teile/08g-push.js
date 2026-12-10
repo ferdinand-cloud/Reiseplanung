@@ -138,3 +138,26 @@ function pushBadgeSw(ids){ var k = ids.slice().sort().join(","); if(k===PUSHBSW)
     if(c) c.postMessage(m); else navigator.serviceWorker.ready.then(function(r){ if(r.active) r.active.postMessage(m); }, function(){}); } catch(e){} }
 function pushAppBadge(n){ n = Math.max(0, n|0); if(n===PUSHBADGE) return; PUSHBADGE = n;
   try { if(!navigator.setAppBadge) return; (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function(){}); } catch(e){} }
+/* Diagnose Push (Fehler 10.12.2026: Push bei Apple angenommen, Zahl am Symbol stieg, aber keine Mitteilung sichtbar):
+   „/push“ im Chat senden zeigt Zustand dieses Geräts (Erlaubnis, Abo, gespeicherte Kennung) und das Protokoll des
+   Service Workers (sw.js pushLog: letzte 20 push-Ereignisse mit Weg und Fehlern). Text wird zusätzlich kopiert. */
+function pushDiag(){
+  var z = function(t){ var d = new Date(t), p = function(n){ return (n < 10 ? "0" : "")+n; }; return p(d.getDate())+"."+p(d.getMonth()+1)+". "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds()); };
+  var L = ["Erlaubnis: "+(("Notification" in window) ? Notification.permission : "–")+" · Home-Bildschirm: "+(pushBrauchtHome() ? "nein" : "ja")+" · Schalter: "+(PUSH.on ? "an" : "aus")+" · Schlüssel: "+(PUSH.vapid ? "da" : "fehlt"),
+           "Gespeicherte Kennung: "+(lsGet("rp-pushsid") || "–")];
+  var sw = pushKann() && navigator.serviceWorker.controller;
+  L.push("Service Worker: "+(sw ? "aktiv" : "keiner"));
+  // ohne aktiven Service Worker wird navigator.serviceWorker.ready nie fertig → höchstens 1,5 s warten
+  var abo = !pushKann() ? Promise.resolve(null) : Promise.race([pushReg().then(function(r){ return r.pushManager.getSubscription(); }).catch(function(){ return null; }), new Promise(function(r){ setTimeout(function(){ r(null); }, 1500); })]);
+  var log = !window.caches ? Promise.resolve([]) : caches.open("reiseplan-badge").then(function(c){ return c.match("./__pushlog"); }).then(function(r){ return r ? r.json() : []; }).catch(function(){ return []; });
+  var fertig = false, zeigen = function(abo, P){ if(fertig) return; fertig = true;
+    L.push("Abo: "+(abo ? String(abo.endpoint).split("/")[2]+" · Kennung "+pushSid(abo.endpoint)+(pushSid(abo.endpoint)===lsGet("rp-pushsid") ? " (gleich)" : " (ANDERS)") : "keins"));
+    L.push(""); L.push("Letzte Push-Ereignisse auf diesem Gerät:");
+    (Array.isArray(P) ? P : []).slice().reverse().forEach(function(e){ L.push(z(e.t)+" "+(e.v || "")+" chat "+(e.cid || "–")+" · decl "+(e.dn ? 1 : 0)+" data "+(e.dd ? 1 : 0)+" · vor "+(e.vor==null ? "?" : e.vor)+" alt "+(e.alt==null ? "?" : e.alt)+" nach "+(e.nach==null ? "?" : e.nach)+" · "+(e.weg || []).join(" · ")); });
+    if(!P || !P.length) L.push("noch keins (seit v1044)");
+    var el = document.createElement("div"); el.className = "bdgdiag"; el.id = "pushDiag"; el.setAttribute("role", "dialog");
+    el.innerHTML = "<pre>"+esc(L.join("\n"))+"</pre><small>Tippen schließt · Text ist kopiert</small>"; el.addEventListener("click", function(){ el.remove(); }); document.body.appendChild(el);
+    try { navigator.clipboard.writeText(L.join("\n")).catch(function(){}); } catch(e){} };
+  Promise.all([abo, log]).then(function(r){ zeigen(r[0], r[1]); }, function(){ zeigen(null, []); });
+  setTimeout(function(){ zeigen(null, []); }, 3000);
+}

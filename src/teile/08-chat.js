@@ -1169,6 +1169,7 @@ function chFwdTo(u){ var f = chFwd; closeCatPop(); chFwd = null; if(!f || !u || 
 function chSend(){
   var me = acct.user && acct.user.uid, inp = $("chIn"), txt = inp ? inp.value.trim().slice(0, 4000) : "";
   // Diagnose auch in der Home-Bildschirm-App (dort geht ?kbdiag nicht): „/kbdiag“ senden schaltet das Tastatur-Protokoll ein/aus, wird nicht verschickt
+  if(txt==="/push"){ inp.value = ""; try { inp.blur(); } catch(e){} pushDiag(); return; }   // Diagnose Push (08g-push.js)
   if(txt==="/zaehler"){ inp.value = ""; try { inp.blur(); } catch(e){} bdgShow(); return; }   // Diagnose Zahl am Chat-Reiter (08c-lesen.js)
   if(txt==="/kbdiag"){ try { if(localStorage.getItem("rp-kbdiag")) localStorage.removeItem("rp-kbdiag"); else localStorage.setItem("rp-kbdiag", "1"); } catch(e){} inp.value = ""; location.reload(); return; }
   if(me && chNewOn && !chOpen && (txt || chDraft)){ toast("Gib zuerst oben den Namen eines Freundes ein", false); var ni = $("chNewIn"); if(ni) try { ni.focus({preventScroll:true}); } catch(e){} return; }

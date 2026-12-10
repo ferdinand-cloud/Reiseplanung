@@ -7563,7 +7563,9 @@ await test("Navigation ruhiger Standort: Punkt rastet auf dem Weg ein, gleitet z
   await rp(`(function(){ var q = navAt(NAV, NAVSM.sd + 6); me = {la:q.la, lo:q.lo, acc:8, spd:1.4}; NAV.follow = true; NAVSM.camT = 0; navOnPos(); })()`); await page.waitForTimeout(600);
   ok(await rp(`(function(){ var c = map.project([NAVSM.pos.lo, NAVSM.pos.la]), w = innerWidth; return Math.abs(c.x - w/2) < 30; })()`), "Kamera folgt dem geglätteten Standort nicht");
   // steht man, ruht die Rechnung
-  await rp(`(function(){ var q = navAt(NAV, NAVSM.sd); me = {la:q.la, lo:q.lo, acc:8, spd:0}; navOnPos(); })()`); await page.waitForTimeout(3600);
+  await rp(`(function(){ var q = navAt(NAV, NAVSM.sd); me = {la:q.la, lo:q.lo, acc:8, spd:0}; navOnPos(); })()`);
+  ok(await rp(`NAVSM.v===0`), "Gemeldeter Stillstand wird weiter vorausgerechnet");
+  await page.waitForFunction(() => window.__rp("!NAVSM.on"), null, {timeout:9000}).catch(() => {});   // gezielt warten statt fester Zeit (unter Last im Volllauf zu knapp)
   ok(await rp(`!NAVSM.on`), "Glättung läuft im Stand weiter (Strom)");
   await rp(`navEnd(true)`);
   ok(await rp(`NAVSM.pos===null && meDisp()===me`), "Glättung nach dem Beenden nicht zurückgesetzt");
@@ -9494,7 +9496,7 @@ const pfStatsSide = async (n) => {
   ok(ov===0, "Beschriftung abgeschnitten");
   // gleiche Zahlen wie auf fremden Profilen: Freunde · Reisen · Länder · Tipps (Ferdinand 08.12.2026)
   ok(await rp(`var t = document.querySelector("#profView .pf-stats").textContent, n = liveIds().filter(function(id){ return !isViewerOf(id); }).length; /Freunde?/.test(t) && !/Abos/.test(t) && new RegExp(n+"\\s*Reisen?").test(t) && /Länder|Land/.test(t) && /Tipps/.test(t)`), "Zahlen Freunde/Reisen/Länder/Tipps fehlen: "+await rp(`document.querySelector("#profView .pf-stats").textContent`));
-  ok(await rp(`var t = document.querySelectorAll("#profView .pfo-tabs .pfo-tb"); t.length===4 && t[0].classList.contains("on")`), "Symbol-Reiter Reisen/Tipps/Fotos/Karte fehlen");
+  ok(await rp(`var t = document.querySelectorAll("#profView .pfo-tabs .pfo-tb"); t.length===5 && !!document.querySelector("#profView .pfo-tb[data-v=mitmir]") && t[0].classList.contains("on")`), "Symbol-Reiter Reisen/Tipps/Fotos/Karte/Mit mir fehlen");
   ok(await rp(`var t = document.querySelectorAll("#profView .pf-chips [data-act=pftab]"); t.length===3 && t[0].classList.contains("on") && t[0].querySelector(".pf-n").textContent===String(liveIds().filter(function(id){ return !isViewerOf(id); }).length) && !t[1].querySelector(".pf-n") && !t[2].querySelector(".pf-n")`), "Kapseln Alle/Beobachtet/Ziele fehlen");
   // Reisen als Zeitleiste wie auf fremden Profilen (statt Kacheln), mit Reisepass, „Neue Reise“ oben; kein Demo-Knopf mehr (steht unter Konto)
   ok(await rp(`var r = document.querySelectorAll("#profView .pf-tl .pf-trip"); r.length===liveIds().filter(function(id){ return !isViewerOf(id); }).length && !!document.querySelector("#profView .pf-tl .pf-new[data-act=pfnew]") && !!document.querySelector("#profView .pf-tl .pfo-yr") && !document.querySelector("#profView .pf-grid, #profView .pf-demo")`), "Zeitleiste der eigenen Reisen fehlt");
@@ -10766,7 +10768,7 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(await rp(`var s = document.querySelector("#pfoView .pfo-hc>span"), b = s.getBoundingClientRect(), h = s.closest(".pfo-hls").getBoundingClientRect(), c = s.parentNode;
     getComputedStyle(c).overflow==="visible" && b.top - h.top >= 4 && b.left - h.left >= 4`), "Ring der Highlight-Kreise wird abgeschnitten");
   ok(await rp(`[].map.call(document.querySelectorAll("#pfoView .pfo-hc"), function(x){ return x.textContent; }).join()==="Strände,Food"`), "Highlight-Kreise falsch (nur selbst erstellte, neueste links)");
-  ok(P.tabs===5 && P.ti===2 && P.st.length===2 && P.st[0].indexOf("PT")===0, "Kreise/Reiter/Reisepass/Zeitleiste falsch: "+JSON.stringify(P));
+  ok(P.tabs===6 && P.ti===2 && P.st.length===2 && P.st[0].indexOf("PT")===0, "Kreise/Reiter/Reisepass/Zeitleiste falsch: "+JSON.stringify(P));
   ok(P.z > 45 && !P.wide && P.asked.indexOf("recs") > -1 && P.asked.indexOf("pub") < 0, "Ebene/Breite/Datenquelle falsch: "+JSON.stringify(P));
   await shot("profil-fremd-reisen");
   await page.tap("#pfoView [data-act=pfotab][data-v=tips]"); await page.waitForTimeout(100);
@@ -12273,7 +12275,7 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   ok(dl.m2.title === "Tokio · 2 neue" && dl.m2.body === "Max: Hallo\nAnna: Ja", "Declarative nicht zusammengefasst: " + JSON.stringify(dl.m2));
   ok(dl.alt.cid === "a_b" && dl.alt.title === "Lena", "Altes Format nicht mehr gelesen");
   // iOS-Regeln im Service Worker: Ersatz-Mitteilung bei Fehlern, getNotifications mit Zeitgrenze, navigate für den Tipp
-  ok(/Promise\.race\(\[reg\.getNotifications\(\)/.test(sw) && /navigate: go \|\| pushZiel\(cid\)/.test(sw) && /\.catch\(\(\) => zeigen\(/.test(sw), "iOS-Regeln im Service Worker fehlen");
+  ok(/Promise\.race\(\[reg\.getNotifications\(\)/.test(sw) && /navigate: go \|\| pushZiel\(cid\)/.test(sw) && /\.catch\(\(\) => zeigen\(/.test(sw) && /setTimeout\(r, 2500\)/.test(sw), "iOS-Regeln im Service Worker fehlen");
   // Abo von iOS still gelöscht → beim Start still neu anmelden (war an diesem Gerät an)
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__re = []; window.__db2 = fbDb; var nx = function(){ var o = {}; o.collection = o.doc = o.where = o.orderBy = o.limit = function(){ return nx(); }; o.onSnapshot = function(){ return function(){}; }; o.get = function(){ return Promise.resolve({exists:false, docs:[], data:function(){ return {}; }}); }; o.set = o.update = o.delete = o.runTransaction = function(){ return Promise.resolve(); }; o.batch = function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }; return o; }; window.__nx = nx; fbDb = fbDb || nx(); window.__pr = pushReg; window.__pc = pushCfgLoad; window.__psv = pushSave;
     Object.defineProperty(Notification, "permission", {configurable:true, get:function(){ return "granted"; }});
@@ -12316,6 +12318,16 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   ok(pe[0] && pe[0].t === "Max in Tokio" && pe[0].b === "Hallo zusammen" && pe[0].cid === "g1" && /\?chat=g1$/.test(pe[0].nav), "Declarative (e.notification) nicht gelesen: " + JSON.stringify(pe[0]));
   ok(pe[1] && pe[1].t === "Lena" && pe[1].b === "Hi", "Klassischer Push (e.data) nicht gelesen: " + JSON.stringify(pe[1]));
   ok(pe[2] && pe[2].b === "Neue Nachricht", "Kaputter Push zeigt keine Ersatz-Mitteilung: " + JSON.stringify(pe[2]));
+  // Fehler 10.12.2026: iOS zeigt eine Declarative-Mitteilung erst, wenn das push-Ereignis fertig ist. Hängen Zahl am Symbol
+  // (setAppBadge) oder Cache, muss das Ereignis trotzdem schnell fertig werden – sonst kommt gar keine Mitteilung.
+  const hang = await page.evaluate(async (src) => {
+    const H = {}, shown = [], nie = () => new Promise(() => {});
+    const self = { addEventListener: (t, f) => { H[t] = f; }, registration: { scope: "https://x/app/", showNotification: (t, o) => { shown.push(t); return Promise.resolve(); }, getNotifications: () => Promise.resolve([]) }, navigator: { setAppBadge: nie, clearAppBadge: nie }, clients: {}, skipWaiting: () => {} };
+    new Function("self", "caches", "fetch", src)(self, { open: nie }, () => Promise.reject());
+    let w; const ev = { data: null, notification: { title: "Max", body: "Hallo", data: { cid: "g1", wer: "Max" } }, waitUntil: (p) => { w = p; } };
+    const t0 = Date.now(); H.push(ev); await w; return { ms: Date.now() - t0, shown }; }, sw);
+  ok(hang.shown[0] === "Max" && hang.ms < 3000, "push-Ereignis wird bei hängender Zahl/Cache nicht fertig (iOS zeigt dann nichts): " + JSON.stringify(hang));
+  ok(!/\.then\(\(\) => pushBadge\(cid\)\)/.test(sw), "Zahl am Symbol wird im push-Ereignis abgewartet");
   // Zahl am App-Symbol = ungelesene, nicht stumme Chats
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__bd = []; window.__sab = navigator.setAppBadge; window.__cab = navigator.clearAppBadge;
     navigator.setAppBadge = function(n){ window.__bd.push(n); return Promise.resolve(); }; navigator.clearAppBadge = function(){ window.__bd.push(0); return Promise.resolve(); };
@@ -12338,7 +12350,8 @@ await test("Zahl am App-Symbol (Punkt 6): Push löscht die Zahl nie (iOS liefert
       navigator: { setAppBadge: (n) => { bd.push(n); return Promise.resolve(); }, clearAppBadge: () => { bd.push(0); return Promise.resolve(); } }, clients: {}, skipWaiting: () => {} };
     new Function("self", "caches", "fetch", src)(self, caches, () => Promise.reject());
     const run = async (t, ev) => { let w = Promise.resolve(); ev.waitUntil = (p) => { w = p; }; H[t](ev); await w; };
-    const ps = (cid) => run("push", { data: { json: () => ({ title: "Lena", body: "Hi", cid }) } });
+    // Zahl am Symbol läuft seit v1046 ohne Warten neben dem push-Ereignis (iOS zeigt erst, wenn das Ereignis fertig ist) → kurz nachwarten
+    const ps = (cid) => run("push", { data: { json: () => ({ title: "Lena", body: "Hi", cid }) } }).then(() => new Promise((r) => setTimeout(r, 60)));
     await ps("c9"); const a = bd.slice();                                  // ohne Liste der App: nur dieser Chat
     await run("message", { data: { rpBadge: ["c1", "../x", "c2"] } }); bd.length = 0;
     await ps("c3"); await ps("c1"); await ps("c3");
@@ -16045,6 +16058,18 @@ await test("Diagnose Zahl am Chat-Reiter (Punkt 6): „/zaehler“ im Chat zeigt
   await rp(`window.__sent = 0; chOpen = "dg1abc"; var i = $("chIn"); if(!i){ i = document.createElement("textarea"); i.id = "chIn"; document.body.appendChild(i); } i.value = "/zaehler"; chSend(); true`);
   ok(await rp(`!!document.querySelector(".bdgdiag pre") && /B 1→0/.test(document.querySelector(".bdgdiag pre").textContent) && $("chIn").value===""`), "Protokoll erscheint nicht");
   await rp(`document.querySelectorAll(".bdgdiag").forEach(function(e){ e.remove(); }); chOpen = null; CH.list = []; CH.byId = {}; CH.got = false; delete RDME.dg1abc; true`);
+});
+
+await test("Diagnose Push: „/push“ im Chat zeigt Gerätezustand und Protokoll des Service Workers, wird nicht verschickt", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__pl = caches.open("reiseplan-badge").then(function(c){ return c.put("./__pushlog", new Response(JSON.stringify([{t:Date.now(), v:"v1044", cid:"abc", dn:1, dd:0, vor:0, alt:0, nach:1, weg:["gezeigt 120ms"]}]), {headers:{"content-type":"application/json"}})); }); true`);
+  await page.evaluate(() => window.__rp(`window.__pl`));
+  await rp(`openChPage(); true`); await page.waitForTimeout(400);
+  await rp(`chOpen = "dg1abc"; var i = $("chIn"); if(!i){ i = document.createElement("textarea"); i.id = "chIn"; document.body.appendChild(i); } i.value = "/push"; chSend(); true`);
+  await page.waitForFunction(() => !!document.querySelector("#pushDiag pre"), null, {timeout:4000}).catch(() => {});
+  const txt = await rp(`(document.querySelector("#pushDiag pre") || {}).textContent || ""`);
+  ok(/Erlaubnis:/.test(txt) && /Abo:/.test(txt) && /chat abc/.test(txt) && /gezeigt 120ms/.test(txt) && await rp(`$("chIn").value===""`), "Push-Diagnose fehlt oder unvollständig: " + JSON.stringify(txt));
+  await rp(`document.querySelectorAll(".bdgdiag").forEach(function(e){ e.remove(); }); chOpen = null; caches.delete("reiseplan-badge"); true`);
 });
 
 await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, links = Mehr/Archivieren, Mehr als Bereich von unten, voller Wisch archiviert, Archiv von rechts, Fixierte als runde Bilder (max. 3), Gedrückthalten = Vorschau ohne Lesen, Seitenwechsel nur vom Rand", async () => {
