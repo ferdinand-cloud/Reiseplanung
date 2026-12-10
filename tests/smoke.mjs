@@ -14874,9 +14874,9 @@ await test("Reise-Menü Entwurf H + J (seit 10.12. „Ein Blatt“): Reise oben 
   await click("#k2trip"); await page.waitForTimeout(250);
   await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));   // fährt seit 08.12. mit 1050 px/s ein (länger als vorher)
   const gr = await page.locator("#tripMenu .tm-grip").boundingBox();
-  await page.mouse.move(gr.x + gr.width/2, gr.y + 2); await page.mouse.down(); await page.mouse.move(gr.x + gr.width/2, gr.y + 60, {steps:4}); await page.mouse.move(gr.x + gr.width/2, gr.y + 140, {steps:4}); await page.mouse.up();
+  await page.mouse.move(gr.x + gr.width/2, gr.y + 2); await page.mouse.down(); await page.mouse.move(gr.x + gr.width/2, gr.y + 60, {steps:4}); await page.mouse.move(gr.x + gr.width/2, gr.y + 140, {steps:4}); await page.mouse.move(gr.x + gr.width/2, gr.y + 420, {steps:4}); await page.mouse.up();   // über den halben Weg (Bereich ist hoch; Schwung allein hängt unter Last vom Takt ab)
   await page.waitForFunction(() => document.getElementById("tripMenu").hidden, null, {timeout:2000}).catch(() => {});
-  ok(await rp(`$("tripMenu").hidden`), "Herunterziehen am Griff schließt nicht");
+  ok(await rp(`$("tripMenu").hidden`), "Herunterziehen am Griff schließt nicht: "+await rp(`(function(){ var r = $("tripMenu").getBoundingClientRect(); return JSON.stringify({b:Math.round(r.bottom), t:Math.round(r.top), H:innerHeight, L:nbLift(), kb:document.body.classList.contains("kb"), cls:document.body.className.slice(0, 200), ae:document.activeElement && document.activeElement.className}); })()`));
   // × im Kopf schließt
   await click("#k2trip"); await page.waitForTimeout(200); await click("#tripMenu .tm-x"); await page.waitForTimeout(150);
   ok(await rp(`$("tripMenu").hidden`), "× schließt das Menü nicht");
