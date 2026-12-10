@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (9)
+## Zu testen am iPhone (8)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
@@ -15,7 +15,6 @@ _nichts_
 - [Ziele am Griff ziehen](zu-testen/2026-12-06-ziele-am-griff-ziehen.md) – Reihenfolge der Ziele im Planer per Griff ändern · v546
 - [Abstimmung im Reisechat](zu-testen/2026-12-07-abstimmung-im-reisechat.md) – mit Mitreisenden über Platzhalter-Alternativen abstimmen, „Übernehmen“ · v627
 - [Bewertungen je Mitreisendem](zu-testen/2026-12-07-bewertungen-je-mitreisendem.md) – mit Hannah – jeder bewertet selbst, die anderen sehen es unter „Freunde“ (Ort-Detail, Ortskarte) · v610
-- [Einstellungen als Seite von rechts](zu-testen/2026-12-07-einstellungen-als-seite-von-rechts.md) – Zahnrad im Profil – 6 Bereiche als Unterseiten, Zurückwischen · v706
 - [Fixierte Chats umsortieren](zu-testen/2026-12-10-fixierte-chats-umsortieren.md) – Fixierte Chats per Halten und Ziehen umsortieren · v1059
 
 ## In Arbeit (0)
