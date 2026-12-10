@@ -1631,7 +1631,7 @@ function bootEnd(){ if(!acct.boot) return; blog("Warten nach "+BOOTMAX/1000+" s 
 function bootDone(quiet){ clearTimeout(bootT); clearTimeout(bootE); clearTimeout(bootX); bootE = null; if(!acct.boot) return; blog("Ladeanzeige weg, Reisen: "+liveIds(true).length+", noTrip "+noTrip()); acct.boot = false; if(!quiet) renderGate(); }
 /* Links aus den Yovamo-Mails öffnen die App selbst (Ferdinand 10.12.2026, statt der Firebase-Seite auf firebaseapp.com):
    …/?mode=resetPassword|verifyEmail&oobCode=… (Server: functions/lib/mail-logik.js eigenerLink). Seite im Stil der Anmeldung/Mail,
-   Passwort nur EINMAL eingeben (Auge zum Zeigen), danach direkt angemeldet. Bestätigen erst nach Tippen (Mail-Scanner rufen Links vorab auf).
+   Passwort zweimal eingeben, muss gleich sein (Ferdinand 10.12. 11:58; Auge zeigt beide), danach direkt angemeldet. Bestätigen erst nach Tippen (Mail-Scanner rufen Links vorab auf).
    Läuft unabhängig vom Anmeldestand; die Adresse wird sofort bereinigt (Code nicht im Verlauf). */
 var AKT = (function(){ var q; try { q = new URLSearchParams(location.search); } catch(e){ return null; }
   var m = q.get("mode"), c = q.get("oobCode"); if(!/^(resetPassword|verifyEmail)$/.test(m || "") || !c) return null;
@@ -1653,7 +1653,8 @@ function akSubmit(){ var a = akAuth(); if(!AKT || AKT.busy || !a || AKT.step!=="
   if(AKT.mode==="resetPassword"){
     var f = $("akPw"), pw = f ? f.value : "";
     if(pw.length < 8){ AKT.msg = "Das Passwort braucht mindestens 8 Zeichen."; akNote(); if(typeof fxBad==="function") fxBad(f); return; }
-    AKT.busy = true; AKT.msg = ""; akNote(); try { f.blur(); } catch(e){}
+    var f2 = $("akPw2"); if(!f2 || f2.value!==pw){ AKT.msg = "Die beiden Passwörter sind nicht gleich."; akNote(); if(typeof fxBad==="function") fxBad(f2); return; }   // Tippfehler erkennen (Ferdinand 10.12. 11:58)
+    AKT.busy = true; AKT.msg = ""; akNote(); try { f.blur(); f2.blur(); } catch(e){}
     a.confirmPasswordReset(AKT.code, pw).then(function(){ var m = AKT && AKT.email;
       return a.signInWithEmailAndPassword(m, pw).then(function(){ AKT = null; renderGate(true); toast("Passwort geändert – du bist angemeldet.", false); },
         function(){ if(!AKT) return; AKT.busy = false; AKT.step = "ok"; renderGate(true); }); }, akFail);
@@ -1677,7 +1678,8 @@ function akRender(g, force){
   else if(R){ h1 = "Neues Passwort"; sub = em ? "für "+em : "Wähle ein neues Passwort.";
     body = "<form class=\"af\" id=\"akForm\" novalidate><input type=\"email\" autocomplete=\"username\" value=\""+esc(AKT.email)+"\" hidden>"+
       "<div class=\"gi-isl\"><label class=\"gi-row\">"+GI_IC.lock+"<input type=\"password\" id=\"akPw\" autocomplete=\"new-password\" minlength=\"8\" placeholder=\"Neues Passwort\" aria-label=\"Neues Passwort, mindestens 8 Zeichen\">"+
-      "<button type=\"button\" class=\"gi-eye\" data-act=\"akeye\" aria-pressed=\"false\" aria-label=\"Passwort zeigen\">"+ic("eye")+"</button></label></div>"+
+      "<button type=\"button\" class=\"gi-eye\" data-act=\"akeye\" aria-pressed=\"false\" aria-label=\"Passwort zeigen\">"+ic("eye")+"</button></label>"+
+      "<label class=\"gi-row\">"+GI_IC.lock+"<input type=\"password\" id=\"akPw2\" autocomplete=\"new-password\" placeholder=\"Passwort wiederholen\" aria-label=\"Passwort wiederholen\"></label></div>"+
       "<button type=\"submit\" class=\"btn gi-go\" id=\"akGo\">Passwort speichern</button>"+zu+"</form>"; }
   else { h1 = "E-Mail bestätigen"; sub = em ? "Tippe auf „Bestätigen“, um "+em+" für Yovamo freizuschalten." : "Tippe auf „Bestätigen“, um dein Konto freizuschalten.";
     body = "<form class=\"af\" id=\"akForm\"><button type=\"submit\" class=\"btn gi-go\" id=\"akGo\">Bestätigen</button>"+zu+"</form>"; }
