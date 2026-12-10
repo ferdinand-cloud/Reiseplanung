@@ -39,7 +39,9 @@ function cxMeasure(){ var p = cxEls(), H = innerHeight, o = $("cpOpts"), sat = p
   p.style.setProperty("--cpot", oh+"px"); CX.oh = oh; var g = CX.gap; CX.h = [0, Math.min(Math.round(oh + row * 1.45), H - 160 - g), Math.round(H * 0.6) - g, Math.round(H - sat - g)];
   p.style.height = CX.h[3]+"px"; }
 function cxY(st){ return st ? CX.h[3] - CX.h[st] : CX.h[3] + CX.gap + 24; }   // Verschiebung des Panels nach unten (Panel ist immer so hoch wie Stufe 3)
-function cxPut(y, dur){ var p = $("chPlus"); CX.y = y; p.style.transition = dur ? "transform "+dur+"ms "+EASE.sheet : "none"; p.style.transform = "translate3d(0,"+y.toFixed(1)+"px,0)"; }
+// Öffnen/Schließen per Plus wie die Tastatur (Ferdinand 10.12.2026: „so erscheinen wie die Tastatur“): CHKBT (500 ms) mit der Tastaturkurve
+var CXKB = "var(--kbease,cubic-bezier(.38,.7,.125,1))";
+function cxPut(y, dur, ease){ var p = $("chPlus"); CX.y = y; p.style.transition = dur ? "transform "+dur+"ms "+(ease || EASE.sheet) : "none"; p.style.transform = "translate3d(0,"+y.toFixed(1)+"px,0)"; }
 function cxDur(dist){ return Math.round(Math.max(180, Math.min(1400, Math.abs(dist) / 1050 * 1000))); }
 function cxDimSet(st){ var d = $("cpDim"); if(d.hidden){ d.hidden = false; d.style.transition = "none"; d.style.opacity = String(CX.pr); } d.classList.toggle("dk", st >= 2); }
 // Übergang Stufe 1 ⇄ 2 als Fortschritt pr (0 = Optionen, 1 = Kopfzeile): Optionen blenden aus, Kopfzeile ein, der Inhalt rückt per transform
@@ -68,22 +70,22 @@ function cxOpen(){ if(CX.on || !(chOpen || chNewOn)) return; var p = cxEls(), el
   CX.q = ""; CX.tab = CX.tab==="pl" ? "pl" : "ph"; p.classList.remove("up", "st3"); cxFill(); p.hidden = false; cxMeasure(); cxPr(0, 0);
   var typ = chTyping(); CX.on = true; CX.st = 1; document.body.classList.add("cp-on");
   // Tastatur offen: Panel steht sofort an seiner Stelle, die Tastatur fährt darüber weg (wie WhatsApp); sonst fährt es mit 1050 px/s hoch
-  cxPut(typ ? cxY(1) : cxY(0), 0); void p.offsetWidth; if(!typ) cxPut(cxY(1), cxDur(CX.h[1]));
+  cxPut(typ ? cxY(1) : cxY(0), 0); void p.offsetWidth; if(!typ) cxPut(cxY(1), reduceMotion ? 0 : CHKBT, CXKB);
   cxDimSet(1); var bt = el.querySelector(".ch-att"); if(bt){ bt.classList.add("on"); bt.setAttribute("aria-expanded", "true"); }
   if(typ){ try { document.activeElement.blur(); } catch(e){} }   // chVV fährt das Nachrichtenfeld beim Schließen der Tastatur aufs Panel (cpCompH)
-  else cxComp(true, cxDur(CX.h[1])); }
+  else cxComp(true, CHKBT, CXKB); }
 // Nachrichtenfeld direkt über dem Panel (Stufe 1) bzw. zurück nach unten – gleitet per FLIP (chSetH), Höhe einmal gesetzt
 function cxCompH(){ var el = $("chView"); return el.clientHeight - CX.h[1] - CX.gap; }
-function cxComp(on, dur){ var el = $("chView"); if(!el || !el.querySelector(".ch-conv")) return;
-  if(on){ chSetH(el, cxCompH(), dur, null, function(){ el.classList.add("kbt"); el.style.setProperty("--cht", "0px"); }, EASE.sheet); return; }
+function cxComp(on, dur, ease){ var el = $("chView"); if(!el || !el.querySelector(".ch-conv")) return;
+  if(on){ chSetH(el, cxCompH(), dur, null, function(){ el.classList.add("kbt"); el.style.setProperty("--cht", "0px"); }, ease || EASE.sheet); return; }
   if(!el.classList.contains("kbt") || CHKB.on) return;
-  chSetH(el, el.clientHeight - chSafeB(), dur, function(){ if(CX.on || CHKB.on) return; el.classList.remove("kbt"); el.style.removeProperty("--chh"); el.style.removeProperty("--cht"); CHKB.cur = 0; }, null, EASE.sheet); }
-function cxClose(now){ if(!CX.on) return; var p = $("chPlus"), d = $("cpDim"), dur = now || reduceMotion ? 0 : cxDur(cxY(0) - CX.y);
+  chSetH(el, el.clientHeight - chSafeB(), dur, function(){ if(CX.on || CHKB.on) return; el.classList.remove("kbt"); el.style.removeProperty("--chh"); el.style.removeProperty("--cht"); CHKB.cur = 0; }, null, ease || EASE.sheet); }
+function cxClose(now, fling){ if(!CX.on) return; var p = $("chPlus"), d = $("cpDim"), kb = !fling && CX.st===1, dur = now || reduceMotion ? 0 : kb ? CHKBT : cxDur(cxY(0) - CX.y);
   CX.on = false; CX.st = 0; CX.drag = null; document.body.classList.remove("cp-on"); d.hidden = true; d.classList.remove("dk"); d.style.opacity = "0";
   var bt = document.querySelector("#chView .ch-att"); if(bt){ bt.classList.remove("on"); bt.setAttribute("aria-expanded", "false"); }
   var ae = document.activeElement; if(ae && p.contains(ae)) try { ae.blur(); } catch(e){}
-  cxPut(cxY(0), dur); clearTimeout(CX.t); CX.t = setTimeout(function(){ if(!CX.on){ p.hidden = true; p.classList.remove("up", "st3"); } }, dur + 40);
-  cxComp(false, Math.max(180, cxDur(CX.h[1]))); }
+  cxPut(cxY(0), dur, kb ? CXKB : null); clearTimeout(CX.t); CX.t = setTimeout(function(){ if(!CX.on){ p.hidden = true; p.classList.remove("up", "st3"); } }, dur + 40);
+  cxComp(false, kb ? CHKBT : Math.max(180, cxDur(CX.h[1])), kb ? CXKB : null); }
 // Tipp außerhalb: schließt nur das Panel; Tipp aufs Nachrichtenfeld öffnet gleich die Tastatur (Stufe 1, das Feld ist sichtbar)
 function cxDimTap(e){ var i = $("chIn"), r = i && i.getBoundingClientRect(), inF = CX.st===1 && r && e.clientY >= r.top - 6 && e.clientY <= r.bottom + 6 && e.clientX >= r.left && e.clientX <= r.right;
   e.stopPropagation(); cxClose(); if(inF) try { i.focus({preventScroll:true}); } catch(x){} }
@@ -322,7 +324,7 @@ function cxTe(){ var d = CX.drag; CX.drag = null; if(!d || !d.go) return; $("chP
   var st = [1, 2, 3].reduce(function(b, s){ return Math.abs(hs[s] - cur) < Math.abs(hs[b] - cur) ? s : b; }, 1);
   if(Math.abs(v) > (typeof WISCH!=="undefined" ? WISCH.flick : .35)){ var from = CX.st; st = v > 0 ? Math.min(3, Math.max(from, [1, 2, 3].filter(function(s){ return hs[s] > cur + 4; })[0] || 3)) : ([3, 2, 1].filter(function(s){ return hs[s] < cur - 4; })[0] || 0); }
   else if(cur < hs[1] * 0.5) st = 0;   // unter die halbe Höhe von Stufe 1 gezogen: schließen
-  if(!st){ cxClose(); return; }
+  if(!st){ cxClose(false, true); return; }
   cxSet(st); }
 /* Anbindung: Plus nimmt dem Feld den Fokus nicht selbst (sonst schließt die Tastatur, bevor das Panel weiß, dass es aufgeht) */
 document.addEventListener("mousedown", function(e){ if(e.target && e.target.closest && e.target.closest("#chView .ch-att") && chTyping()) e.preventDefault(); }, true);

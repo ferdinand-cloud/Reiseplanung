@@ -10792,7 +10792,7 @@ await test("Tastatur im Chat flüssig: Öffnen und Schließen setzen die Höhe n
   await rp(`CHKB.fb = 1200; true`);
 });
 
-await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur weg, Panel von unten mit 1050 px/s, drei Stufen, Optionen weichen ab Stufe 2, Fotos/Orte, Tippen sendet, Tippen außerhalb schließt", async () => {
+await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur weg, Panel von unten wie die Tastatur (500 ms, 10.12.), drei Stufen, Optionen weichen ab Stufe 2, Fotos/Orte, Tippen sendet, Tippen außerhalb schließt", async () => {
   await seed();
   await rp(`CH.byId.c1 = {id:"c1", members:["u_me","u_anna"], names:{u_anna:"anna"}}; CH.list = [CH.byId.c1]; openChPage("c1"); window.__sent = []; window.__cc0 = chCommit; chCommit = function(cid, m){ window.__sent.push(m); return Promise.resolve(); };
     try { localStorage.removeItem("rp-plseen"); } catch(e){} CX.tab = "ph"; true`);
@@ -10802,15 +10802,17 @@ await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur we
     return {on:CX.on, st:CX.st, top:r ? Math.round(r.top) : null, comp:Math.round(c.getBoundingClientRect().bottom), h:CX.h, up:!!p && p.classList.contains("up"), st3:!!p && p.classList.contains("st3"),
       opt:p ? getComputedStyle($("cpOpts")).opacity : null, head:p ? getComputedStyle($("cpHead")).opacity : null, dim:!!$("cpDim") && !$("cpDim").hidden, dk:!!$("cpDim") && $("cpDim").classList.contains("dk")}; })()`);
   const c0 = (await geo()).comp;
-  // 1) Plus antippen: Panel fährt mit 1050 px/s (Apple-Kurve) hoch, Nachrichtenfeld gleitet direkt darüber
+  // 1) Plus antippen: Panel fährt wie die Tastatur hoch (500 ms, --kbease), Nachrichtenfeld gleitet direkt darüber
   await page.locator("#chView .ch-att").click();
   const tr = await rp(`$("chPlus").style.transition`);
+  const tc = await rp(`document.querySelector("#chView .ch-comp").style.transition`);
   const du = parseFloat((/transform (\d+)ms/.exec(tr) || [0, 0])[1]);
   const still = () => page.waitForFunction(() => !document.getAnimations().some(a => a.playState==="running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#chPlus, #chView .ch-comp")), null, {timeout:4000}).catch(() => {});
   await page.waitForTimeout(400); await still();
   let g = await geo();
   ok(g.on && g.st===1 && Math.abs(g.top - (H - 8 - g.h[1])) <= 1, "Stufe 1: Panel steht nicht auf seiner Höhe: "+JSON.stringify(g));
-  ok(Math.abs(g.h[1] / du * 1000 - 1050) < 60 && /cubic-bezier\(0?\.32, ?0?\.72, ?0, ?1\)/.test(tr), "Panel fährt nicht mit 1050 px/s und Apple-Kurve ein: "+tr+" Höhe "+g.h[1]);
+  ok(du===500 && tr.indexOf("--kbease")>=0, "Panel fährt nicht wie die Tastatur ein (500 ms, --kbease, Ferdinand 10.12.2026): "+tr);
+  ok(tc.indexOf("500ms var(--kbease")>=0, "Nachrichtenfeld gleitet nicht mit der Tastaturkurve mit: "+tc);
   ok(Math.abs(g.comp - g.top) <= 2, "Nachrichtenfeld sitzt nicht direkt über dem Panel: Feld "+g.comp+", Panel "+g.top);
   ok(await rp(`document.querySelectorAll("#cpOpts .cp-o").length`)===8, "Nicht acht Optionen im Raster");
   ok(await rp(`[].map.call(document.querySelectorAll("#cpOpts .cp-ot"), function(e){ return e.textContent; }).join(",")`)==="Fotos,Kamera,Ort teilen,Live-Standort,Abstimmung,Reise teilen,Kontakt,Dokument", "Optionen falsch benannt");
@@ -10856,7 +10858,9 @@ await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur we
   ok(await rp(`window.__sent.length===2 && !!window.__sent[1].photo && !window.__sent[1].t && $("chIn").value==="Hallo"`), "Foto nicht geschickt oder Text im Feld verloren: "+await rp(`JSON.stringify(window.__sent[1] || {}).slice(0, 120)+" / "+$("chIn").value`));
   // 6) Tippen außerhalb (auf den Chat) schließt nur das Panel; Ziehen nach unten aus Stufe 1 schließt ebenfalls
   await page.locator("#chView .ch-att").click(); await page.waitForTimeout(700);
-  await page.mouse.click(200, 200); await page.waitForTimeout(700);
+  await page.mouse.click(200, 200);
+  ok(/transform 500ms var\(--kbease/.test(await rp(`$("chPlus").style.transition`)), "Panel fährt nicht wie die Tastatur weg: "+await rp(`$("chPlus").style.transition`));
+  await page.waitForTimeout(700);
   g = await geo(); ok(!g.on && !g.dim && Math.abs(g.comp - c0) <= 1, "Tipp außerhalb schließt das Panel nicht: "+JSON.stringify(g));
   await page.locator("#chView .ch-att").click(); await page.waitForTimeout(700);
   g = await geo(); await drag(g.top + 30, g.top + 300, 12); await page.waitForTimeout(800);
