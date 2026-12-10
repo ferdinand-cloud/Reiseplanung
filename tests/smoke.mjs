@@ -1953,6 +1953,53 @@ await test("Chat-Suche: Feld in der Übersicht findet Chats nach Name/Mitglied u
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; delete CHMC.u1_u_me; delete CHMC.u2_u_me; delete CHMC.g_x; true`);
 });
 
+
+/* Darstellungsfehler aus dem iPhone-Test (11.12.2026): Überschrift „Unterwegs“ mittig, Zurück-Pfeil auf „Alle Reisen“ mittig, × der Chat-Suche IM Feld */
+await test("Darstellung (11.12.): Überschriften mittig, Zurück-Pfeil mittig im Knopf, × der Chat-Suche im Feld", async () => {
+  await seed();
+  // Mitte eines Textes (Breite des Textes selbst, nicht der Box) gegen die Mitte des Bereichs
+  const mid = (sel, box) => page.evaluate(([s, b]) => { const e = document.querySelector(s), B = document.querySelector(b); if(!e || !B) return null;
+    const r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect(), o = B.getBoundingClientRect(); return Math.round((t.left + t.width/2) - (o.left + o.width/2)); }, [sel, box]);
+  // Etappen-Menü „Unterwegs“
+  await rp(`legsList = true; select(null); setSheet("full"); renderSheet(); true`); await page.waitForTimeout(300);
+  await rp(`document.querySelector("[data-act=lmpick][data-leg=\\"1\\"]").click(); true`); await page.waitForTimeout(700);
+  let d = await mid("#jpMenu .lm-tt b", "#jpMenu.lm-sheet"); ok(d!==null && Math.abs(d) <= 2, "„Unterwegs“ nicht mittig: "+d);
+  await shot("darstellung-unterwegs");
+  // Routenoption antippen → zweite Seite, Titel mittig; zurück → „Unterwegs“ mittig
+  await page.locator("#jpMenu [data-act=lmode]").nth(2).click(); await page.waitForTimeout(700);
+  ok(await page.locator("#jpMenu [data-act=loptopen]").count() > 0, "Routenoptionen fehlen bei ÖPNV");
+  {
+    await page.locator("#jpMenu [data-act=loptopen]").first().click(); await page.waitForTimeout(500);
+    d = await mid("#jpMenu .lo-head h4", "#jpMenu.lm-sheet"); ok(d!==null && Math.abs(d) <= 2, "Titel der Routenoptionen nicht mittig: "+d);
+    await shot("darstellung-routenoptionen");
+    await page.locator("#jpMenu [data-act=loptclose]").click(); await page.waitForTimeout(500);
+    d = await mid("#jpMenu .lm-tt b", "#jpMenu.lm-sheet"); ok(d!==null && Math.abs(d) <= 2, "„Unterwegs“ nach den Optionen nicht mittig: "+d);
+  }
+  await rp(`closeJpMore ? closeJpMore() : 0; true`); await page.waitForTimeout(300);
+  // Alle Reisen: Pfeil (sichtbarer Strich) mittig im runden Knopf
+  await rp(`(function(){ for(var i = 0; i < 3; i++){ var r = newTripObj({id:"t_x"+i, name:"Alt "+i, start:"202"+i+"-05-01", end:"202"+i+"-05-04", hotels:[], orte:[]}); S.trips[r.id] = r; } save(); renderAll(); return true; })()`);
+  await click("#k2trip"); await click("#tripMenu [data-act=tmall]"); await page.waitForTimeout(450);
+  const bk = await page.evaluate(() => { const b = document.querySelector("#tripMenu .tm-back"), p = b && b.querySelector("svg path"); if(!p) return null;
+    const B = b.getBoundingClientRect(), P = p.getBoundingClientRect(); return [Math.round((P.left + P.width/2) - (B.left + B.width/2)), Math.round((P.top + P.height/2) - (B.top + B.height/2))]; });
+  ok(bk && Math.abs(bk[0]) <= 1 && Math.abs(bk[1]) <= 1, "Zurück-Pfeil auf „Alle Reisen“ nicht mittig: "+JSON.stringify(bk));
+  await shot("darstellung-alle-reisen");
+  await rp(`closeMenus(); true`);
+  // Chat-Übersicht: × beim Antippen IM Feld, Feld behält seine Breite
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:3000, last:{t:"Hallo", from:"u1", at:3000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true; openChPage(); true`);
+  await page.waitForTimeout(300);
+  const w0 = (await page.locator("#chView .ch-sfld").boundingBox()).width;
+  await page.tap("#chView .ch-sin"); await page.waitForTimeout(150);
+  const f = await page.locator("#chView .ch-sfld").boundingBox(), x = await page.locator("#chView .ch-sx").boundingBox();
+  ok(Math.abs(f.width - w0) < 1, "Suchfeld wird beim Antippen schmaler: "+w0+" → "+f.width);
+  ok(x && x.x >= f.x && x.x + x.width <= f.x + f.width && Math.abs((x.y + x.height/2) - (f.y + f.height/2)) <= 1, "× nicht im Suchfeld: "+JSON.stringify([f, x]));
+  await page.keyboard.type("an"); await page.waitForTimeout(150);
+  const fi = await page.locator("#chView .ch-sin").boundingBox(); ok(fi.x + fi.width <= x.x + 1, "Text läuft unter das ×");
+  await shot("darstellung-chat-suche");
+  await page.tap("#chView .ch-sx"); await page.waitForTimeout(200);
+  ok(await rp(`chLsQ===""`), "× leert die Suche nicht");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; true`);
+});
 await test("Chat: Plus öffnet neuen Chat mit Empfängerfeld, bekannter Name zeigt Verlauf, neuer Name beginnt Chat", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}, {uid:"u3", name:"annika"}];
@@ -2686,6 +2733,57 @@ await test("Platzhalter im Tagesplan: anlegen mit Vorlage, Alternativen (Bereich
   await rp(`slotPick("${sid}", "p6"); T().done.p6 = true; renderAll(); true`); await page.waitForTimeout(150);
   ok(await page.locator(`#body [data-act=slotswapopen]`).count()===0 && await rp(`!slotOf("p6") && wishes().some(function(w){ return w.id==="p8"; })`), "Erledigter Ort bietet noch Tauschen an");
   await click("#plhPop [data-act=slotclose]").catch(()=>{});
+});
+await test("Ort als Alternative zum Platzhalter: „Zur Planung“ (Ort, Ort der Karte) und Ziehen auf den Platzhalter in der Tagesleiste (11.12.2026)", async () => {
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(300);
+  await rp(`(function(){ var t = T(); t.places.p8 = {id:"p8", n:"Los Tacos No. 1", c:"essen", la:40.7425, lo:-74.0060, list:"l_main", note:""}; t.places.p9 = {id:"p9", n:"Xi'an Famous Foods", c:"essen", la:40.7150, lo:-73.9970, list:"l_main", note:""}; renderAll(); return true; })()`);
+  const sid = await rp(`slotNew(cur, {st:"mi", at:1})`);
+  ok(!!sid && await rp(`ord(cur).indexOf("${sid}")===1`), "Platzhalter nicht angelegt");
+  const o0 = await rp(`ord(cur).join()`);
+  // 1) Ortskarte › Zur Planung: Platzhalter als Wahl, Tippen macht den Ort zur Alternative (nicht eingeplant)
+  await rp(`select("p8"); true`); await page.waitForTimeout(300);
+  const pb = page.locator("[data-act=planpick][data-pid=p8]:visible").first();
+  if(await pb.count()) await pb.click(); else await rp(`(function(){ var b = document.createElement("button"); b.setAttribute("data-pid", "p8"); planPick(b); return true; })()`);
+  await page.waitForTimeout(250);
+  await page.waitForSelector(`#planPop [data-act=planslot][data-sid="${sid}"]`, {state:"visible", timeout:4000}).catch(() => {});
+  ok(await visible(`#planPop [data-act=planslot][data-sid="${sid}"]`), "„Zur Planung“ bietet den Platzhalter nicht an");
+  ok((await page.locator(`#planPop [data-act=planslot][data-sid="${sid}"]`).innerText()).includes("Mittagessen"), "Platzhalter-Name fehlt");
+  await page.waitForTimeout(400); await rp(`document.querySelector('#planPop [data-act=planslot][data-sid="${sid}"]').click(); true`); await page.waitForTimeout(250);
+  ok(await rp(`slotAlts("${sid}").join()==="p8" && !dayOf("p8") && ord(cur).join()===${JSON.stringify(o0)}`), "Ort nicht als Alternative übernommen (oder eingeplant): "+await rp(`slotAlts("${sid}").join()+" | "+ord(cur).join()`));
+  ok(await rp(`$("planPop").hidden && (!$("plhPop") || $("plhPop").hidden)`), "Bereich bleibt offen oder Platzhalter-Bereich öffnet sich");
+  // erneut: schon Alternative → ausgegraut
+  await rp(`(function(){ var b = document.createElement("button"); b.setAttribute("data-pid", "p8"); planPick(b); return true; })()`); await page.waitForTimeout(250);
+  ok(await rp(`!!document.querySelector('#planPop .plan-slot[disabled]') && !document.querySelector('#planPop [data-act=planslot][data-sid="${sid}"]')`), "Schon zugeordneter Platzhalter nicht ausgegraut: "+await rp(`$("planPop").innerHTML.slice(-600)+" "+JSON.stringify(PLANCTX)`));
+  await click("#planPop [data-act=plancancel]"); await page.waitForTimeout(200);
+  // 2) Ort der Karte (noch nicht in der Reise): wird gemerkt und Alternative
+  await rp(`poiSel = {n:"Café Alternative", cls:"cafe", sub:"cafe", c:"cafe", la:40.7290, lo:-73.9990, addr:""}; select("poi"); true`); await page.waitForTimeout(250);
+  await rp(`(function(){ var b = document.createElement("button"); b.setAttribute("data-poi", "1"); planPick(b); return true; })()`);
+  await page.waitForSelector(`#planPop [data-act=planslot][data-sid="${sid}"]`, {state:"visible", timeout:4000}).catch(() => {}); await page.waitForTimeout(400);
+  await rp(`document.querySelector('#planPop [data-act=planslot][data-sid="${sid}"]').click(); true`); await page.waitForTimeout(300);
+  ok(await rp(`slotAlts("${sid}").map(function(a){ return P(a).n; }).indexOf("Café Alternative") > -1 && ord(cur).join()===${JSON.stringify(o0)}`), "Ort der Karte nicht als Alternative übernommen");
+  await rp(`select(null); closeMenus(); true`); await page.waitForTimeout(200);
+  // 3) Ziehen auf den Platzhalter in der Tagesleiste: Zeile leuchtet, nichts rückt auseinander, Ablegen = Alternative
+  await rp(`kvPlanOpen(true); kvDragOn(true); true`); await page.waitForTimeout(300);
+  ok((await page.locator(`#kvPlan .kvp-r[data-id="${sid}"] small`).innerText()).includes("2 Alternativen"), "Platzhalter-Zeile zeigt die Zahl der Alternativen nicht");
+  const mid = await rp(`(function(){ var b = document.querySelector('#kvPlan .kvp-r[data-id="${sid}"]'), r = b.getBoundingClientRect(); return [r.left + 60, r.top + r.height/2 + KVLIFT]; })()`);
+  await rp(`kvDropHint(${mid[0]}, ${mid[1]}, "p9"); true`); await page.waitForTimeout(100);
+  ok(await rp(`document.querySelector('#kvPlan .kvp-r[data-id="${sid}"]').classList.contains("kv-slothit") && !document.querySelector("#kvPlan [data-kvdy]") && kvG && kvG.s==="${sid}"`), "Platzhalter wird beim Ziehen nicht als Ziel gezeigt");
+  ok((await rp(`$("kvLift").textContent`)).includes("Alternative für „Mittagessen“"), "Schwebende Karte sagt nicht „Alternative für …“");
+  // weg vom Platzhalter (in eine Lücke): wieder Einsortieren
+  const gap = await rp(`(function(){ var r = [].slice.call(document.querySelectorAll("#kvPlan .kvp-r")).map(function(b){ return b.getBoundingClientRect(); }); return [r[0].left + 60, r[r.length-1].bottom + 8 + KVLIFT]; })()`);
+  await rp(`kvDropHint(${gap[0]}, ${gap[1]}, "p9"); true`); await page.waitForTimeout(100);
+  ok(await rp(`!document.querySelector("#kvPlan .kv-slothit") && kvG && !kvG.s && kvG.g >= 0`), "Markierung bleibt nach dem Verlassen des Platzhalters");
+  await rp(`kvDropHint(${mid[0]}, ${mid[1]}, "p9"); true`); await page.waitForTimeout(100);
+  ok(await rp(`kvDropAt(${mid[0]}, ${mid[1]}, "p9")`), "Ablegen auf dem Platzhalter klappt nicht");
+  await rp(`kvDragOn(false); true`);
+  ok(await rp(`slotAlts("${sid}").indexOf("p9") > -1 && !dayOf("p9") && ord(cur).join()===${JSON.stringify(o0)}`), "Gezogener Ort nicht Alternative oder doch eingeplant: "+await rp(`slotAlts("${sid}").join()+" | "+ord(cur).join()`));
+  ok(await rp(`!document.querySelector(".kv-slothit") && !$("kvLift")`), "Nach dem Ablegen bleibt Markierung oder Karte");
+  // ein Stopp des Tages wird weiter nur umsortiert (nie Alternative)
+  await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(200);
+  const st = await rp(`ord(cur).filter(function(x){ return !isSlot(x) && !isHStop(x); })[0]`);
+  await rp(`kvDropHint(${mid[0]}, ${mid[1]}, "${st}"); true`);
+  ok(await rp(`!document.querySelector("#kvPlan .kv-slothit")`), "Stopp des Tages wird als Alternative angeboten");
+  await rp(`kvDropOff(); kvDragOn(false); kvPlanClose(); true`);
 });
 await test("Tagesplan: Orte ohne Griff, verschieben nur nach 1 s Halten (nicht beim Scrollen), mit Anheben", async () => {
   await seed();
@@ -5398,6 +5496,64 @@ await test("Reise nachtragen: Kapsel neben Neue Reise, Name zuerst, Städte/Regi
   await rp(`rnClose(); profTab = "mine"; true`);
 });
 
+await test("Reise nachtragen: Fotos zuordnen nach Aufnahmezeit/-ort, Prüfansicht je Stadt, abwählen, übernehmen (B4a)", async () => {
+  await seed();
+  const id = await rp(`var t = rnMake("Portugal 2015", rnMkOrte([{n:"Lissabon", la:38.72, lo:-9.14, pz:{m:[7]}}, {n:"Porto", la:41.15, lo:-8.61, pz:{m:[8]}}], 2015), {y:2015, m:[7, 8]}); save(); t.id`);
+  // Zuordnung: Zeit → Stadt, Ort → Stadt, falsches Jahr → passt nicht, ohne Daten → Reise
+  ok(await rp(`var t = S.trips["${id}"], o = t.orte, its = [{i:0, when:new Date(2015, 6, 10, 12)}, {i:1, when:new Date(2015, 7, 3, 9)}, {i:2, when:new Date(2015, 6, 20), gps:{la:41.14, lo:-8.6}}, {i:3, when:new Date(2019, 6, 1)}, {i:4}];
+    rnPhSort(t, its); var g = {}; its.forEach(function(x){ g[x.i] = x.g+(x.on ? "+" : "-"); }); JSON.stringify(g)===JSON.stringify({0:o[0].id+"+", 1:o[1].id+"+", 2:o[1].id+"+", 3:"x-", 4:"*+"})`), "Zuordnung falsch: "+await rp(`var t = S.trips["${id}"], its = [{i:0, when:new Date(2015, 6, 10, 12)}, {i:1, when:new Date(2015, 7, 3, 9)}, {i:2, when:new Date(2015, 6, 20), gps:{la:41.14, lo:-8.6}}, {i:3, when:new Date(2019, 6, 1)}, {i:4}]; rnPhSort(t, its); JSON.stringify(its.map(function(x){ return [x.i, x.g, x.on]; }))`));
+  ok(await rp(`rnPhFits(rnPhWin({y:2015, s:"wi"}), new Date(2016, 0, 5))===true && rnPhFits(rnPhWin({y:2015, s:"wi"}), new Date(2015, 0, 5))===false`), "Winter über den Jahreswechsel falsch");
+  // Bestätigung „Reise angelegt“: Fotos zuordnen ist kein „Kommt bald“ mehr
+  await rp(`rnOpen({id:"${id}"}); RN.edit = false; rnRender(); true`); await page.waitForTimeout(400);
+  ok(await rp(`var b = document.querySelector("#rnPop [data-act=rnfill][data-v=ph]"); !!b && !b.querySelector(".rn-soon")`), "Fotos zuordnen noch „Kommt bald“");
+  // ganzer Ablauf mit echten Bilddateien (ohne Metadaten → „Fotos der Reise“ bzw. weitere)
+  await rp(`window.__rnf = []; for(var k = 0; k < 3; k++){ var c = document.createElement("canvas"); c.width = 300; c.height = 200; var x = c.getContext("2d"); x.fillStyle = ["#c33", "#3c3", "#33c"][k]; x.fillRect(0, 0, 300, 200); var b = atob(c.toDataURL("image/jpeg").split(",")[1]), u = new Uint8Array(b.length); for(var j = 0; j < b.length; j++) u[j] = b.charCodeAt(j); __rnf.push(new File([u], "f"+k+".jpg", {type:"image/jpeg"})); } RNPH_T = "${id}"; rnPhLoad(__rnf); true`);
+  await page.waitForFunction(() => window.__rp(`RN && RN.step==="ph"`), null, {timeout:10000});
+  ok(await page.locator("#rnPop .rn-ph.on").count()===3, "Prüfansicht zeigt nicht 3 gewählte Fotos");
+  ok(await rp(`/3 Fotos übernehmen/.test(document.querySelector("#rnPop [data-act=rnphok]").textContent)`), "Knopf zählt nicht");
+  await shot("nachtragen-fotos-pruefen");
+  await click("#rnPop .rn-ph:nth-child(2)"); await page.waitForTimeout(100);
+  ok(await rp(`/2 Fotos übernehmen/.test(document.querySelector("#rnPop [data-act=rnphok]").textContent) && !document.querySelector("#rnPop .rn-ph:nth-child(2)").classList.contains("on")`), "Abwählen per Antippen geht nicht");
+  ok(await rp(`document.querySelector("#rnPop .ag-card").scrollWidth <= document.querySelector("#rnPop .ag-card").clientWidth + 1`), "Prüfansicht lässt sich seitlich verschieben");
+  await click("#rnPop [data-act=rnphok]");
+  await page.waitForFunction(() => window.__rp(`RN && RN.step==="done"`), null, {timeout:10000});
+  ok(await rp(`var t = S.trips["${id}"], sp = Object.keys(t.places).map(function(k){ return t.places[k]; }).filter(function(p){ return p.k==="photo" && p.rnc==="*"; }); sp.length===1 && (t.photos[sp[0].id]||[]).length===2 && t.done[sp[0].id]===true && tripPhotos("${id}").length===2`), "Fotos nicht an der Reise gespeichert: "+await rp(`JSON.stringify({p:S.trips["${id}"].places, ph:S.trips["${id}"].photos})`));
+  ok(await rp(`/2 Fotos/.test(document.querySelector("#rnPop [data-act=rnfill][data-v=ph]").textContent)`), "Bestätigung zeigt die zugeordneten Fotos nicht");
+  // zweiter Lauf hängt an denselben Fotospot
+  await rp(`RNPH_T = "${id}"; rnPhLoad([__rnf[0]]); true`); await page.waitForFunction(() => window.__rp(`RN && RN.step==="ph"`), null, {timeout:10000});
+  await click("#rnPop [data-act=rnphok]"); await page.waitForFunction(() => window.__rp(`RN && RN.step==="done"`), null, {timeout:10000});
+  ok(await rp(`var t = S.trips["${id}"]; Object.keys(t.places).filter(function(k){ return t.places[k].rnc==="*"; }).length===1 && tripPhotos("${id}").length===3`), "Zweiter Lauf legt einen neuen Fotospot an");
+  await rp(`rnClose(); true`);
+  // Reiseseite: Zeile „Fotos zuordnen“
+  await rp(`PROF = {name:"tester"}; openProfile(); rspOpen("${id}"); true`); await page.waitForTimeout(500);
+  ok(await rp(`var b = document.querySelector("#rspView [data-act=rnphopen]"); !!b && /3 Fotos/.test(b.textContent)`), "Reiseseite: „Fotos zuordnen“ fehlt");
+  await rp(`rspClose(true); true`);
+});
+
+await test("Reise nachtragen: Jahreszeit oder Monat ohne Jahr wird nicht übernommen, Meldung „Jahr fehlt“ (Rückläufer 11.12.)", async () => {
+  await seed();
+  await rp(`rnOpen(); true`); await page.waitForTimeout(450);
+  // Ganze Reise ohne Jahr: Sommer wählen → Übernehmen bleibt im Zeitfenster, Meldung
+  await rp(`rnTimeOpen(-1); true`); await page.waitForTimeout(150);
+  await click('#rnPop [data-act=rntab][data-v="s"]'); await click('#rnPop [data-act=rnseas][data-v="so"]');
+  await click("#rnPop [data-act=rntok]"); await page.waitForTimeout(200);
+  ok(await rp(`RN.step==="time" && !RN.pz.s`), "Jahreszeit ohne Jahr wurde übernommen");
+  ok(/Jahr/.test(await rp(`document.getElementById("toast").textContent`)), "Keine Meldung, dass das Jahr fehlt");
+  // Monat ohne Jahr ebenso
+  await click('#rnPop [data-act=rntab][data-v="m"]'); await click('#rnPop [data-act=rnmon][data-v="7"]');
+  await click("#rnPop [data-act=rntok]"); await page.waitForTimeout(200);
+  ok(await rp(`RN.step==="time" && !(RN.pz.m||[]).length`), "Monat ohne Jahr wurde übernommen");
+  // mit Jahr: übernommen
+  await rp(`var r = document.querySelector("#rnPop .rn-yrs"), b = r.querySelector('[data-v="2015"]'); r.scrollLeft = b.offsetLeft - 40; true`);
+  await click('#rnPop .rn-yr[data-v="2015"]'); await click("#rnPop [data-act=rntok]"); await page.waitForTimeout(200);
+  ok(await rp(`RN.step==="main" && RN.pz.y===2015 && RN.pz.m.join()==="7"`), "Mit Jahr nicht übernommen: "+await rp(`JSON.stringify(RN.pz)`));
+  // Stadt ohne eigenes Jahr: Jahr der Reise gilt → Monat geht
+  await rp(`RN.orte = [{n:"Lissabon", la:38.72, lo:-9.14}]; rnTimeOpen(0); true`); await page.waitForTimeout(150);
+  await click('#rnPop [data-act=rntab][data-v="m"]'); await click('#rnPop [data-act=rnmon][data-v="8"]'); await click("#rnPop [data-act=rntok]"); await page.waitForTimeout(200);
+  ok(await rp(`RN.step==="main" && RN.orte[0].pz.m.join()==="8"`), "Monat je Stadt mit Jahr der Reise wird nicht übernommen");
+  await rp(`rnClose(); true`);
+});
+
 await test("KI-Vorschau: Vorschläge je Lage (sozial statt NYC), Vorschlag zeigt Musterantwort mit „Beispiel“, freie Frage nur „kommt bald“ (A1), Tavi mit Zuständen (A4)", async () => {
   await seed();
   const lagen = JSON.parse(await rp(`(function(){ var o = stsPick, r = {}; ["welt","reise","tag"].forEach(function(m){ stsPick = function(){ return {mode:m, id:""}; }; r[m] = {s:aiSugg().map(function(x){ return x[0]; }), w:aiWelcome()}; }); stsPick = o; return JSON.stringify(r); })()`));
@@ -6215,6 +6371,26 @@ await test("Wegpunkte lenken auch U-Bahn & Bus: Route führt durch den Wegpunkt"
   ok(r.s1 > r.s0 + 600, "Umweg über den Wegpunkt fehlt in der Dauer: "+JSON.stringify(r));
   ok((await page.locator(".rt .rt-wp").first().innerText()).includes("Wegpunkt 1"), "Wegpunkt fehlt in der Wegbeschreibung");
   await shot("oepnv-wegpunkt");
+});
+
+await test("ÖPNV-Navigation führt durch die Wegpunkte der Etappe (Vorschau und Führung)", async () => {
+  await seed();
+  await page.waitForFunction(() => window.__rp("busReady"), null, {timeout:15000}).catch(() => {});
+  // Etappe Washington Square → MoMA mit Wegpunkt am Barclays Center (Brooklyn); Start am Washington Square
+  await rp(`(function(){ var L = dayLegs(cur).filter(function(l){ return l[0] && l[0].id==="p2" && l[1] && l[1].id==="p3"; })[0];
+    setLegMode(L[0], L[1], "oepnv"); setLegVia(L[0], L[1], [[40.6826, -73.9754]]); ALTCACHE = {}; me = {la:+P("p2").la, lo:+P("p2").lo, acc:8}; })()`);
+  // Vorschau: Dauer über den Wegpunkt (länger als direkt)
+  const pv = await rp(`(function(){ navPreview(P("p3"), "oepnv"); var a = {la:me.la, lo:me.lo}, d0 = navTransit(a, P("p3"), "oepnv"), e = navPvEst("oepnv"); return {d0:d0.secs, e:e && e.secs, n:navPvVia(NAVPV).length}; })()`);
+  ok(pv.n===1 && pv.e && pv.e > pv.d0 + 600, "Vorschau rechnet ohne Wegpunkt: "+JSON.stringify(pv));
+  await pvLos();
+  await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000}).catch(() => {});
+  const r = await rp(`(function(){ var W = {la:40.6826, lo:-73.9754}, rides = NAV.segs.filter(function(s){ return s.kind==="ride"; });
+    var near = NAV.pts.some(function(q){ return dist(q, W) < 120; });
+    return {mode:NAV.mode, rides:rides.length, near:near, wp:NAV.steps.some(function(s){ return s.text==="Über Wegpunkt 1"; })}; })()`);
+  ok(r.mode==="oepnv" && r.rides >= 2, "Führung fährt nicht über den Wegpunkt (Fahrten): "+JSON.stringify(r));
+  ok(r.near, "Weg der Führung kommt nicht am Wegpunkt vorbei: "+JSON.stringify(r));
+  ok(r.wp, "Schritt „Über Wegpunkt 1“ fehlt");
+  await rp(`navEnd(true); var L = dayLegs(cur).filter(function(l){ return l[1] && l[1].id==="p3"; })[0]; setLegVia(L[0], L[1], []); ALTCACHE = {}; me = null;`);
 });
 
 await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt offen", async () => {
@@ -9572,6 +9748,48 @@ const pfStatsSide = async (n) => {
 };
 await test("Profil: Zähler klein rechts neben dem Profilbild", async () => { await pfStatsSide("hoch"); });
 await test("Profil: Zähler rechts neben dem Profilbild im Querformat", async () => { await pfStatsSide("quer"); }, QUER);
+
+// Kapseln Alle/Beobachtet/Ziele stehen fest, wenn man „Ziele“ antippt (Ferdinand 10.12.2026, iPhone-Test)
+await test("Profilkapseln stehen fest beim Wechsel zu Ziele (10.12.)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"tester"}; profTab = "mine"; lsSet("rp-pfview", "tl"); openProfile(); true`); await page.waitForTimeout(900);
+  const pos = () => rp(`[].map.call(document.querySelectorAll("#profView .pf-chips [data-act=pftab]"), function(b){ var r = b.getBoundingClientRect(); return Math.round(r.top*10)/10+":"+Math.round(r.left*10)/10+":"+Math.round(r.height*10)/10; }).join("|")+" next:"+(function(){ var c = document.querySelector("#profView .pf-chips"), r = (c.closest(".pf-chrow")||c).getBoundingClientRect(); return Math.round(r.top)+"-"+Math.round(r.bottom); })()`);
+  const a = await pos();
+  await tapS('#profView .pf-chips [data-v="ziele"]'); await page.waitForTimeout(300);
+  const b = await pos();
+  await tapS('#profView .pf-chips [data-v="obs"]'); await page.waitForTimeout(300);
+  const c = await pos();
+  const k = s => s.split(" ")[0];
+  ok(k(a)===k(b) && k(a)===k(c), "Kapseln rutschen: Alle "+a+" · Ziele "+b+" · Beobachtet "+c);
+});
+
+// Umschalter als Schiebeschalter (Ferdinand 10.12.2026): jeder Tipp wechselt, auch auf die gewählte Seite; der Knopf gleitet (nur transform)
+await test("Schiebeschalter (10.12.): Planen/Unterwegs und Zeitleiste/Kacheln wechseln bei jedem Tipp, Knopf gleitet", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  const kx = sel => rp(`var k = document.querySelector("${sel} .seg-k"); k ? new DOMMatrix(getComputedStyle(k).transform).m41 : -1`);
+  const m0 = await rp(`tripMode()`);
+  // Tipp auf die schon gewählte Seite wechselt trotzdem
+  // Klick im Seitenskript; direkt danach muss am Knopf ein CSS-Übergang auf transform laufen (gleiten statt springen)
+  const tr = await page.evaluate(() => new Promise(res => { document.querySelector("#kvTop .kv-mode button[aria-pressed=true]").click();
+    requestAnimationFrame(() => { const k = document.querySelector("#kvTop .kv-mode .seg-k"); res(k.getAnimations().filter(a => a.transitionProperty==="transform" && a.playState==="running").length); }); }));
+  const m1 = await rp(`tripMode()`); ok(m1!==m0, "Tipp auf die gewählte Seite wechselt nicht ("+m0+")");
+  ok(await rp(`FXLOG.indexOf("segslide") > -1`) && tr===1, "Knopf springt statt zu gleiten (neu gezeichnet ohne Übergang)");
+  await page.waitForTimeout(600); const end = await kx("#kvTop .kv-mode");
+  ok(Math.abs(end - (m1==="view" ? 36 : 0)) < 1, "Knopf steht nicht auf der gewählten Seite: "+m0+"→"+m1+" "+end);
+  ok(await rp(`document.querySelector("#kvTop .kv-mode button[aria-pressed=true]").getAttribute("data-v")==="${m1}"`), "Gewähltes Symbol passt nicht zum Modus");
+  // Tipp auf die andere Seite wechselt ebenso zurück
+  await click("#kvTop .kv-mode button[aria-pressed=false]"); await page.waitForTimeout(500);
+  ok(await rp(`tripMode()`)===m0, "Zurückschalten geht nicht"); await shot("schiebeschalter-karte");
+  // Profil: Zeitleiste/Kacheln
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"tester"}; profTab = "mine"; lsSet("rp-pfview", "tl"); openProfile(); true`); await page.waitForTimeout(900);
+  await tapS('#profView .pf-vwb[data-v="tl"]'); await page.waitForTimeout(500);
+  ok(await rp(`lsGet("rp-pfview")==="grid" && !!document.querySelector("#profView .pf-grid")`), "Profil: Tipp auf die gewählte Seite wechselt nicht zu Kacheln");
+  ok(Math.abs((await kx("#profView .pf-vw")) - 36) < 1, "Profil: Knopf nicht rechts"); await shot("schiebeschalter-profil");
+  await tapS('#profView .pf-vwb[data-v="tl"]'); await page.waitForTimeout(500);
+  ok(await rp(`lsGet("rp-pfview")==="tl" && !!document.querySelector("#profView .pf-tl")`), "Profil: zurück zur Zeitleiste geht nicht");
+  ok(Math.abs(await kx("#profView .pf-vw")) < 1, "Profil: Knopf nicht links");
+  await rp(`closeProfile(); true`);
+});
 
 /* Profilbild: nach der Auswahl runder Zuschneide-Rahmen, verschieben (ein Finger) und zoomen (zwei Finger/Mausrad); Antippen → Vollbild */
 const avCropTest = async (n) => {
@@ -13185,6 +13403,42 @@ await test("Profil-Weltkarte Globus (Entwurf A Fotokreise): Länder getönt, gep
   await rp(`GLOBE = false; wmStop(); profTab = "mine"; closeProfile(); true`);
 });
 
+await test("Fremdes Profil: Globus wie im eigenen Profil (nur freigegebene Orte), Fotokreis je Reise, Glas-Karte öffnet die Reise", async () => {
+  await seed();
+  await rp(`(function(){ acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; CHPROF.u_gl = {name:"globi"}; fbDb = null; GLOBE = true; pfoOpen("u_gl");
+    var ph = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' fill='%23c33'/%3E%3C/svg%3E";
+    var mk = function(id, n, trip, la, lo, at, photos){ var v = {id:id, n:n, trip:trip, la:la, lo:lo, at:at, c:"sight", photos:photos || [], cm:[], src:"recs", key:"pfo:u_gl/"+id}; DC.byKey[v.key] = v; return v; };
+    PFO.items = [mk("a", "Belém", "Lissabon 2024", 38.69, -9.2, 3e12, [ph]), mk("b", "Alfama", "Lissabon 2024", 38.71, -9.13, 2.9e12), mk("c", "Senso-ji", "Japan", 35.71, 139.79, 2e12), mk("d", "Kolosseum", "", 41.89, 12.49, 1e12)];
+    PFO.busy = false; PFO.src = "recs"; PFO.tab = "map"; pfoRender(); return true; })()`);
+  await page.waitForFunction(() => window.__rp(`!!PFOMAP && PFOMAP.isStyleLoaded() && !!PFOMAP.getLayer("pfwc") && !!WMLAND && (PFOMAP.getSource("pfwland")._data.features||[]).length > 0`), null, {timeout:15000}).catch(() => {});
+  await page.waitForTimeout(1800);
+  ok(await rp(`var p = PFOMAP && PFOMAP.getProjection && PFOMAP.getProjection(); !!p && p.type==="globe"`), "Fremdes Profil zeigt keinen Globus");
+  const cc = await rp(`JSON.stringify((PFOMAP.getSource("pfwland")._data.features||[]).map(function(f){ return f.properties.cc; }).sort())`);
+  ok(cc===JSON.stringify(["IT", "JP", "PT"]), "Länder der Person falsch getönt (nur ihre veröffentlichten Orte): "+cc);
+  ok(await rp(`PFWG.length===3 && PFWG.filter(function(g){ return g.n==="Lissabon 2024"; })[0].cov.indexOf("data:")===0 && !PFOMAP.getLayer("wmlp")`), "Fotokreise je Reise falsch: "+await rp(`JSON.stringify(PFWG.map(function(g){ return [g.n, g.r, !!g.cov]; }))`));
+  ok(await rp(`/3/.test(document.querySelector("#pfoView .pfo-wm .wm-stats").textContent) && /Länder/.test(document.querySelector("#pfoView .pfo-wm .wm-stats").textContent)`), "Zahlen auf dem Globus fehlen: "+await rp(`document.querySelector("#pfoView .pfo-wm .wm-stats").textContent`));
+  // eigene Reisen des Betrachters tauchen nicht auf (nur Daten der Person)
+  ok(await rp(`!PFOMAP.getSource("wmt") && !PFOMAP.getSource("fl")`), "Eigene Reisen/Flüge auf dem fremden Globus");
+  await shot("profil-fremd-globus");
+  // Neuzeichnen derselben Seite (z. B. Zahl nachgeladen) behält den Globus
+  await rp(`window.__pm = PFOMAP; pfoRender(true); true`);
+  ok(await rp(`PFOMAP===window.__pm && !!document.querySelector("#pfoView .pfo-wm .maplibregl-canvas")`), "Globus wird beim Neuzeichnen neu aufgebaut");
+  // Fotokreis antippen → Glas-Karte → „Reise ansehen“ öffnet die Reise im Profil
+  await rp(`var g = PFWG.filter(function(x){ return x.n==="Japan"; })[0]; PFOMAP.jumpTo({center:[g.lo, g.la], zoom:5}); true`);
+  await page.waitForFunction(() => window.__rp(`PFOMAP.loaded() && PFOMAP.queryRenderedFeatures({layers:["pfwc"]}).some(function(x){ return !x.properties.point_count; })`), null, {timeout:5000}).catch(() => {});
+  await rp(`var g = PFWG.filter(function(x){ return x.n==="Japan"; })[0]; pfwTap(PFOMAP.project([g.lo, g.la])); true`);
+  await page.waitForTimeout(400);
+  ok(await visible("#pfoView .pfo-wm .wm-gc") && /Japan/.test(await rp(`document.querySelector("#pfoView .wm-gc").textContent`)), "Glas-Karte der Reise fehlt");
+  await shot("profil-fremd-globus-karte");
+  await page.tap("#pfoView .wm-gc .wm-gco"); await page.waitForTimeout(650);
+  ok(await rp(`PFO.trip==="Japan" && !PFOMAP && /Senso-ji/.test($("pfoView").textContent)`), "„Reise ansehen“ öffnet die Reise nicht");
+  // zurück: Reiter Karte mit Globus wieder da
+  await rp(`pfoGo(null); true`); await page.waitForTimeout(650);
+  ok(await rp(`PFO.tab==="map" && !!PFOMAP`), "Zurück aus der Reise: Globus fehlt");
+  await rp(`GLOBE = false; pfoClose(true); true`);
+  ok(await rp(`!PFOMAP`), "Globus bleibt nach dem Schließen bestehen");
+});
+
 const wmFullTest = async (n, vp) => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; profTab = "welt"; openProfile(); true`); await page.waitForTimeout(800);
@@ -16464,18 +16718,18 @@ await test("Archiv-Seite im Chat (10.12., IMG_3419): Titel steht oben wie „Cha
 function innerW(){ return 390; }
 
 /* Kontrast Dunkelmodus (Ferdinand 09.12.2026): Symbole/Texte heben sich deutlich von ihrem Hintergrund ab */
-async function kontrast(sel){ return page.evaluate(s => {
+async function kontrast(sel, bgSel){ return page.evaluate(([s, bs]) => {
   const p = c => { const m = c.match(/[\d.]+/g).map(Number); return {r:m[0], g:m[1], b:m[2], a:m.length > 3 ? m[3] : 1}; };
   const L = c => { const f = v => { v /= 255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); }; return .2126*f(c.r) + .7152*f(c.g) + .0722*f(c.b); };
   const e = document.querySelector(s); if(!e) return -1;
-  let bg = null; for(let n = e; n; n = n.parentElement){ const c = p(getComputedStyle(n).backgroundColor); if(c.a > .5){ bg = c; break; } }
+  let bg = null; for(let n = bs ? document.querySelector(bs) : e; n; n = n.parentElement){ const c = p(getComputedStyle(n).backgroundColor); if(c.a > .5){ bg = c; break; } }
   const fg = p(getComputedStyle(e).color); if(!bg) return -2;
-  const a = L(fg), b = L(bg); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }, sel); }
+  const a = L(fg), b = L(bg); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }, [sel, bgSel]); }
 await test("Kontrast Dunkelmodus: Umschalter Planen/Unterwegs oben rechts, gewähltes Symbol sichtbar", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   for(const scheme of ["dark", "light"]){ await page.emulateMedia({colorScheme:scheme}); await page.waitForTimeout(250);
     for(const v of ["view", "edit"]){ await click("#kvTop .kv-mode [data-v="+v+"]"); await page.waitForTimeout(300);
-      const k = await kontrast("#kvTop .kv-mode [aria-pressed=true]"); ok(k >= 4.5, scheme+"/"+v+": gewähltes Symbol zu schwach ("+k.toFixed(2)+":1)"); }
+      const k = await kontrast("#kvTop .kv-mode [aria-pressed=true]", "#kvTop .kv-mode .seg-k"); ok(k >= 4.5, scheme+"/"+v+": gewähltes Symbol zu schwach ("+k.toFixed(2)+":1)"); }
     if(scheme==="dark") await shot("kontrast-dunkel-umschalter"); }
   ok(await rp(`getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()!==""`), "--bg nicht gesetzt");
 }, {safe:{top:47, bottom:34}});

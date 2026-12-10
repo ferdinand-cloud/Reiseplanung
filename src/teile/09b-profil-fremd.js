@@ -128,12 +128,12 @@ function pfoBody(){ var u = PFO.uid, L = PFO.items || [], tab = PFO.tab, h = "";
   if(tab==="gem") return h+"<div class=\"pfo-body\">"+pfoGemHTML()+"</div>";
   if(tab==="mit") return h+"<div class=\"pfo-body\">"+(pfoIsFriend(u) ? tgFHTML(u) : chiEmpty("Fotos, auf denen jemand markiert ist, sehen nur Freunde."))+"</div>";
   if(!L.length) return h+chiEmpty((chName(u) || "Diese Person")+" hat noch keine Orte veröffentlicht.")+hint;
-  h += "<div class=\"pfo-body\">"+(tab==="trips" ? pfoTripsHTML() : tab==="tips" ? pfoTipsHTML() : tab==="ph" ? pfoPhHTML() : "<div class=\"chi-map pfo-map\" id=\"pfoMap\"></div>")+"</div>";
+  h += "<div class=\"pfo-body\">"+(tab==="trips" ? pfoTripsHTML() : tab==="tips" ? pfoTipsHTML() : tab==="ph" ? pfoPhHTML() : pfoWmHTML())+"</div>";
   return h+hint; }
 function pfoTripHTML(){ var g = pfoTrips().filter(function(x){ return x.n===PFO.trip; })[0] || {n:PFO.trip, items:[]};
   return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"pfoup\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">"+esc(g.n || "Weitere Orte")+"</b><span class=\"chi-sp\"></span></div>"+
     "<div class=\"chi-lb\">"+esc([g.items.length+(g.items.length===1 ? " Ort" : " Orte"), g.mit ? "gemeinsame Reise" : ""].filter(Boolean).join(" · "))+"</div><div class=\"pfo-tgrid\">"+g.items.map(pfoCard).join("")+"</div>"; }
-function pfoRender(keep){ var el = $("pfoView"); if(!el || !PFO) return; var sc = el.scrollTop; pfoMapStop();
+function pfoRender(keep){ var el = $("pfoView"); if(!el || !PFO) return; var sc = el.scrollTop; if(PFO.trip!=null || PFO.tab!=="map" || PFO.busy || (PFOMAP && PFOMAP.__uid!==PFO.uid)) pfoMapStop();   // Globus bleibt beim Neuzeichnen derselben Seite stehen
   el.className = "chi pfo"+(PFO.trip==null ? " main" : "")+(el.classList.contains("on") ? " on" : "");
   el.innerHTML = "<div class=\"chi-in\">"+(PFO.trip!=null ? pfoTripHTML() : pfoHead()+pfoBody())+"</div>";
   if(keep) el.scrollTop = sc;
@@ -146,15 +146,8 @@ function pfoGo(trip){ if(!PFO) return; var el = $("pfoView"), dir = reduceMotion
   if(trip!=null) PFO.sc = sc; PFO.trip = trip; pfoRender(); el.scrollTop = trip!=null ? 0 : (PFO.sc || 0);
   if(gh){ el.classList.remove("chi-fwd"); void el.offsetWidth; if(dir > 0) el.classList.add("chi-fwd"); else gh.classList.add("out");
     clearTimeout(pfoGo.t); pfoGo.t = setTimeout(function(){ el.classList.remove("chi-fwd"); document.querySelectorAll(".pfo.chi-gh").forEach(function(g){ g.remove(); }); }, 540); } }
-var PFOMAP = null;
-function pfoMapStop(){ if(PFOMAP){ try { PFOMAP.remove(); } catch(e){} PFOMAP = null; } }
-function pfoMap(){ var el = $("pfoMap"), L = (PFO.items||[]).filter(function(r){ return isFinite(r.la) && isFinite(r.lo); }); if(!el || !window.maplibregl || !L.length) return;
-  var b = new maplibregl.LngLatBounds(); L.forEach(function(r){ b.extend([r.lo, r.la]); });
-  try { var m = PFOMAP = new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:40, maxZoom:14}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
-    L.forEach(function(r){ var e = document.createElement("button"); e.type = "button"; e.className = "pfo-mk"; e.setAttribute("aria-label", r.n || "Ort");
-      e.addEventListener("click", function(ev){ ev.stopPropagation(); pfoItem(r.key); });
-      new maplibregl.Marker({element:e}).setLngLat([r.lo, r.la]).addTo(m); });
-  } catch(e){ el.remove(); } }
+var PFOMAP = null, PFOMAPEL = null;   // Globus im Reiter „Karte“: 09j-weltkarte.js (pfoMap)
+function pfoMapStop(){ PFWSEL = ""; if(PFOMAP){ try { PFOMAP.remove(); } catch(e){} } PFOMAP = null; PFOMAPEL = null; }
 // Ort antippen (Ferdinand 10.12.2026): Ortskarte in Stufe Mittel über der Profilseite – man bleibt auf dem Profil, keine Kartenansicht.
 // Fotos stehen in der Karte (Antippen = Vollbild wie bisher), × / Wegwischen / Tipp daneben schließt nur die Karte.
 // Ort aus einer eigenen Reise (auch als Mitreisende): dieselbe Ortskarte wie auf der Karte (Ferdinand 10.12.2026, IMG_3409/3410)

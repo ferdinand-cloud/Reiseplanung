@@ -33,7 +33,7 @@ function kvTopRender(){
   else if(d){ var dd = parseD(d.key);
     h += "<button type=\"button\" class=\"kv-cap kv-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(d.wd+" "+dd.getUTCDate()+".")+"</b>"+CHEV+"</button>"; }
   if(!zs && ownTrip() && !isViewer()){ var m = tripMode();
-    h += "<span class=\"kv-mode\" role=\"group\" aria-label=\"Modus\"><button type=\"button\" data-act=\"tripmode\" data-v=\"edit\" aria-pressed=\""+(m==="edit")+"\" aria-label=\"Planen\" title=\"Planen\">"+KVPEN+"</button>"+
+    h += "<span class=\"kv-mode seg-sl\" data-sl=\"kvmode\" data-on=\""+(m==="view" ? 1 : 0)+"\" role=\"group\" aria-label=\"Modus\" data-act=\"tripmode\" data-v=\""+(m==="view" ? "edit" : "view")+"\"><i class=\"seg-k\" aria-hidden=\"true\"></i><button type=\"button\" data-act=\"tripmode\" data-v=\"edit\" aria-pressed=\""+(m==="edit")+"\" aria-label=\"Planen\" title=\"Planen\">"+KVPEN+"</button>"+
       "<button type=\"button\" data-act=\"tripmode\" data-v=\"view\" aria-pressed=\""+(m==="view")+"\" aria-label=\"Unterwegs\" title=\"Unterwegs\">"+KVWALK+"</button></span>"; }
   if(el._h!==h){ el._h = h; el.innerHTML = h; fillPhotos(el); }
 }
@@ -105,6 +105,9 @@ function kvLinePlace(){
 var kvLegOpen = -1;
 function kvPlanOpen(nf){ var P0 = $("kvPlan"); kvLegOpen = -1; P0.hidden = false; document.body.classList.add("kvp-on"); kvPlanRender(); var f = !nf && P0.querySelector(".kvp-st"); if(f) try { f.focus({preventScroll:true}); } catch(e){} }
 function kvPlanClose(){ var P0 = $("kvPlan"); if(!P0 || P0.hidden) return; P0.hidden = true; P0.innerHTML = ""; P0._h = ""; document.body.classList.remove("kvp-on"); }
+// Untertitel einer Zeile: Uhrzeit; bei Platzhaltern dazu die Zahl der Alternativen (Ziel beim Hineinziehen, Ferdinand 11.12.2026)
+function kvSub(id, tm){ var p = P(id), t = tm || ""; if(p && p.k==="slot" && typeof slotAlts==="function"){ var n = slotAlts(id).length; t = (t ? t+" · " : "")+(n ? n+(n===1 ? " Alternative" : " Alternativen") : "Platzhalter"); }
+  return t ? "<small>"+esc(t)+"</small>" : ""; }
 function kvPlanRender(){
   var P0 = $("kvPlan"), s = kvStops(); if(!s){ kvPlanClose(); return; }
   var ro = isRO(), vw = isViewer(), LG = vw ? [] : dayLegs(cur), // Unterwegs (eigene Reise): Etappen mit Routen + Navigation (Ferdinand 08.12. 22:56); Beobachter sehen keine Routen
@@ -120,7 +123,7 @@ function kvPlanRender(){
         if(op && !ro) h += "<div class=\"kvp-seg\" role=\"radiogroup\" aria-label=\"Verkehrsmittel\">"+LMSEG.map(function(x){ var on = lmSegOf(lm.m)===x[0];
           return "<button type=\"button\" role=\"radio\" data-act=\"lmode\" data-seg=\"1\" data-leg=\""+li+"\" data-mode=\""+x[0]+"\" aria-checked=\""+on+"\" aria-label=\""+x[1]+"\">"+kvModeIco(x[0])+"<small>"+esc(x[1])+"</small></button>"; }).join("")+"</div>";
         h += "</li>"; } }
-    h += "<li class=\"kvp-r"+(dn ? " dn" : "")+"\" data-id=\""+id+"\"><button type=\"button\" class=\"kvp-st\" data-act=\"kvgo\" data-id=\""+id+"\" style=\"--dc:"+dayColor(s.d)+"\"><span class=\"kvp-n"+(p.k==="slot" ? " slot" : "")+"\">"+(dn ? KVCHK : lbl || "·")+"</span><span class=\"kvp-t\"><b>"+esc(p.n || "Ort")+"</b>"+(tm ? "<small>"+esc(tm)+"</small>" : "")+"</span></button>"+(ro && !vw && hasLoc(p) ? "<button type=\"button\" class=\"kvp-go"+(id===nx ? " nx" : "")+"\" data-act=\"kvnav\" data-id=\""+id+"\" aria-label=\"Navigation zu "+esc(p.n || "Ort")+" starten\">"+NAVGOICO+"</button>" : "")+"</li>";
+    h += "<li class=\"kvp-r"+(dn ? " dn" : "")+"\" data-id=\""+id+"\"><button type=\"button\" class=\"kvp-st\" data-act=\"kvgo\" data-id=\""+id+"\" style=\"--dc:"+dayColor(s.d)+"\"><span class=\"kvp-n"+(p.k==="slot" ? " slot" : "")+"\">"+(dn ? KVCHK : lbl || "·")+"</span><span class=\"kvp-t\"><b>"+esc(p.n || "Ort")+"</b>"+kvSub(id, tm)+"</span></button>"+(ro && !vw && hasLoc(p) ? "<button type=\"button\" class=\"kvp-go"+(id===nx ? " nx" : "")+"\" data-act=\"kvnav\" data-id=\""+id+"\" aria-label=\"Navigation zu "+esc(p.n || "Ort")+" starten\">"+NAVGOICO+"</button>" : "")+"</li>";
   });
   h += "</ol>"+(ro ? "" : "<button type=\"button\" class=\"kvp-add\" data-act=\"dayadd\">"+ic("plus")+"<span>Ort hinzufügen</span></button>");
   if(P0._h!==h){ var sc = P0.querySelector(".kvp"), st = sc ? sc.scrollTop : 0; P0._h = h; P0.innerHTML = h; var sc2 = P0.querySelector(".kvp"); if(sc2) sc2.scrollTop = st; }
@@ -307,7 +310,7 @@ function kvLiftCard(id){ var c = $("kvLift"); if(c && c.getAttribute("data-id")=
   return c; }
 function kvGapClear(){ Array.prototype.forEach.call(document.querySelectorAll("[data-kvdy]"), function(e){ e.removeAttribute("data-kvdy"); e.style.transform = ""; });
   Array.prototype.forEach.call(document.querySelectorAll(".kv-dragged"), function(e){ e.classList.remove("kv-dragged"); }); }
-function kvDropOff(){ kvGapClear(); kvG = null; var c = $("kvLift"); if(c) c.remove(); var bar = $("kvDropBar"); if(bar) bar.remove();
+function kvDropOff(){ kvGapClear(); kvG = null; Array.prototype.forEach.call(document.querySelectorAll(".kv-slothit"), function(e){ e.classList.remove("kv-slothit"); }); var c = $("kvLift"); if(c) c.remove(); var bar = $("kvDropBar"); if(bar) bar.remove();
   [$("kvLine"), $("kvPlan")].forEach(function(e){ if(e) e.classList.remove("kvdrop"); }); document.body.classList.remove("kvover"); }
 function kvDropHint(x, y, id){
   if(!id || !kvCanPlan(id)){ kvDropOff(); return; }
@@ -320,7 +323,10 @@ function kvDropHint(x, y, id){
   if(sc && sc.scrollHeight - KVGAP > sc.clientHeight + 2){ var sr = sc.getBoundingClientRect(), edge = yl < sr.top + 22 ? -1 : yl > sr.bottom - 22 ? 1 : 0, now = Date.now();
     if(!edge) kvEdge = 0; else if(!kvEdge) kvEdge = now; else if(now - kvEdge > 280) sc.scrollTop += edge * 5; } else kvEdge = 0;
   P0.classList.add("kvdrop"); document.body.classList.add("kvover");
-  var it = kvItems(P0, id), g = kvGap(yl, it);
+  var it = kvItems(P0, id), hs = kvSlotHit(yl, it, id);
+  if(hs){ kvSlotHint(P0, d, kvLiftCard(id), id, hs, yl); return; }
+  kvSlotMark(P0, ""); if(kvG && kvG.s) kvG = null;
+  var g = kvGap(yl, it);
   // Ruhe: die Lücke wechselt erst, wenn der Finger die Grenze zwischen zwei Einträgen um KVHYS px überschritten hat
   // feste Entscheidungszone: liegt die Karte über der Mitte eines Stopps (mittlere Hälfte), bleibt die Lücke, wo sie war (davor oder danach)
   if(kvG && kvG.id===id && kvG.g!==g) it.some(function(o, i){ var h = o.bot - o.top; if(yl >= o.top + h*.25 && yl <= o.bot - h*.25){ if(kvG.g===i || kvG.g===i + 1) g = kvG.g; return true; } return false; });
@@ -335,7 +341,7 @@ function kvDropHint(x, y, id){
   var c = kvLiftCard(id);
   // B „Tagesfarbe“ (Ferdinand 08.12. 22:23): Plan zart in der Tagesfarbe, die Karte zeigt die künftige Nummer
   var ks = kvStops(), dc = ks ? dayColor(ks.d) : ""; if(dc && P0.style.getPropertyValue("--dc")!==dc){ P0.style.setProperty("--dc", dc); c.style.setProperty("--dc", dc); }
-  var nn = c.querySelector(".kvl-n"), sm = c.querySelector(".kvl-t small"), nt = String(g + 1); if(nn && nn.textContent!==nt){ nn.textContent = nt; if(sm) sm.textContent = "wird Stopp "+nt; }
+  var nn = c.querySelector(".kvl-n"), sm = c.querySelector(".kvl-t small"), nt = String(g + 1); if(nn && nn.classList.contains("alt")){ nn.classList.remove("alt"); nn.textContent = ""; } if(nn && nn.textContent!==nt){ nn.textContent = nt; if(sm) sm.textContent = "wird Stopp "+nt; }
   c.style.left = Math.round(d.r.left + 6)+"px"; c.style.width = Math.round(d.r.width - 12)+"px";
   // Karte folgt dem Finger 1:1 (Ferdinand 09.12.2026, Punkt 4: vorher rastete sie in der Lücke ein und sprang erst beim Wechsel der Stelle);
   // nur die Einträge gleiten an der passenden Stelle sanft beiseite (wie beim Sortieren im Tagesplan-Bereich)
@@ -343,8 +349,30 @@ function kvDropHint(x, y, id){
   c.style.transform = "translate3d(0,"+Math.round(Math.max(d.r.top - 30, Math.min(d.r.bottom - 14, gy)))+"px,0)"; // nur grob in der Leiste halten (ganze Fläche, nicht nur die Liste)
   if(!c.classList.contains("kvl-on")) requestAnimationFrame(function(){ c.classList.add("kvl-on"); });
 }
+/* Ort auf einen Platzhalter der Leiste ziehen = Alternative dafür (Ferdinand 11.12.2026). Ziel ist die mittlere Hälfte einer Platzhalter-Zeile
+   (wie die Ruhezone beim Einsortieren); dann rückt nichts auseinander, die Zeile leuchtet gestrichelt in Tagesfarbe, die Karte sagt „Alternative für …“.
+   Als Alternative ziehbar: Orte der Karte/Suchtreffer und noch nicht eingeplante Orte (Gemerkt) – Stopps werden weiter nur umsortiert. */
+function kvSlotCan(id){ if(id==="poi") return !!(kvPoi && hasLoc(kvPoi)); var p = P(id); return !!p && p.k!=="slot" && p.k!=="hotel" && !p.of && !dayOf(id); }
+function kvSlotHit(yl, it, id){ if(typeof isSlot!=="function" || !kvSlotCan(id)) return "";
+  for(var i = 0; i < it.length; i++){ var o = it[i], h = o.bot - o.top; if(isSlot(o.id) && yl >= o.top + h*.25 && yl <= o.bot - h*.25) return o.id; } return ""; }
+function kvSlotMark(P0, sid){ Array.prototype.forEach.call(P0.querySelectorAll(".kvp-r.kv-slothit"), function(e){ if(e.getAttribute("data-id")!==sid) e.classList.remove("kv-slothit"); });
+  var r = sid && P0.querySelector(".kvp-r[data-id='"+sid+"']"); if(r && !r.classList.contains("kv-slothit")) r.classList.add("kv-slothit"); }
+function kvSlotHint(P0, d, c, id, sid, yl){
+  kvGapClear(); var dr = P0.querySelector(".kvp-r[data-id='"+id+"']"); if(dr) dr.classList.add("kv-dragged");
+  if(!kvG || kvG.s!==sid){ kvG = {id:id, g:-1, s:sid}; try { navigator.vibrate && navigator.vibrate(10); } catch(e){} }
+  kvSlotMark(P0, sid);
+  var ks = kvStops(), dc = ks ? dayColor(ks.d) : ""; if(dc){ P0.style.setProperty("--dc", dc); c.style.setProperty("--dc", dc); }
+  var nn = c.querySelector(".kvl-n"), sm = c.querySelector(".kvl-t small"), t = "Alternative für „"+((P(sid) || {}).n || "Platzhalter")+"“";
+  if(nn && !nn.classList.contains("alt")){ nn.classList.add("alt"); nn.innerHTML = ic("plus"); } if(sm && sm.textContent!==t) sm.textContent = t;
+  c.style.left = Math.round(d.r.left + 6)+"px"; c.style.width = Math.round(d.r.width - 12)+"px";
+  c.style.transform = "translate3d(0,"+Math.round(Math.max(d.r.top - 30, Math.min(d.r.bottom - 14, yl - 22)))+"px,0)";
+  if(!c.classList.contains("kvl-on")) requestAnimationFrame(function(){ c.classList.add("kvl-on"); });
+}
 function kvDropAt(x, y, id){
   var d = kvDropRect(); if(!d || !kvCanPlan(id) || !kvIn(d, x, y)){ kvDropEnd(false); return false; }
+  if(kvG && kvG.id===id && kvG.s && isSlot(kvG.s) && kvSlotCan(id)){ var sid = kvG.s; kvGapClear(); kvG = null; undoSnap = snapshot(); SLOTADD = sid; SLOTQ = 1; kvMute = true;
+    try { if(id==="poi"){ poiSel = kvPoi; kvPoi = null; poiAdd("wish", null, cur); select(null); } else slotAfterAdd(id); } finally { kvMute = false; SLOTADD = ""; SLOTQ = 0; }
+    kvOff = null; dirty(); renderAll(); kvDropEnd(true, sid); return true; }
   var yl = d.el.id==="kvPlan" ? y - KVLIFT : y, at = kvDropIdx(yl, d.el, id, kvG && kvG.id===id ? kvG.g : null);
   kvGapClear(); kvMute = true; // Ferdinand 08.12. 22:02: keine Meldung „… ist jetzt Stopp n“ – das Aufleuchten im Plan reicht
   try {

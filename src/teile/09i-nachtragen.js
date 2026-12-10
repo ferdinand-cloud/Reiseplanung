@@ -77,7 +77,7 @@ function rnRender(first){
   if(!RN) return; var el = rnEl(), card = el.querySelector(".ag-card"), same = card && !first && card.getAttribute("data-st")===RN.step;
   var st = same ? card.scrollTop : 0, ae = document.activeElement, kf = same && ae && ae.id && el.contains(ae) ? ae.id : "", ss = kf && ae.selectionStart;
   var ysl = same ? [].map.call(card.querySelectorAll(".rn-yrs"), function(r){ return r.scrollLeft; }) : [];   // Jahr-Leisten springen beim Neuzeichnen nicht zurück
-  var h = RN.step==="time" ? rnTimeHTML() : RN.step==="list" ? rnListHTML() : RN.step==="prev" ? rnPrevHTML() : RN.step==="done" ? rnDoneHTML() : rnMainHTML();
+  var h = /^ph/.test(RN.step) ? rnPhHTML() : RN.step==="time" ? rnTimeHTML() : RN.step==="list" ? rnListHTML() : RN.step==="prev" ? rnPrevHTML() : RN.step==="done" ? rnDoneHTML() : rnMainHTML();
   if(card && !first){ card.innerHTML = h; card.setAttribute("data-st", RN.step); }
   else el.innerHTML = "<div class=\"ag-card sh-card ask-card rn-card\" data-st=\""+RN.step+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise nachtragen\">"+h+"</div>";
   var was = !el.hidden; el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); if(!was) shIn(el);
@@ -152,6 +152,9 @@ function rnTimeOpen(i){ var R = RN; R.ti = i; var src = i >= 0 ? R.orte[i].pz : 
   R.tk = R.tz.a ? "z" : R.tz.s ? "s" : "m"; R.step = "time"; rnRender(); }
 function rnTimeOk(){ var R = RN, z = R.tz, i = R.ti; Object.keys(z).forEach(function(k){ if(z[k]==null || z[k]==="" || (Array.isArray(z[k]) && !z[k].length)) delete z[k]; });
   if(z.a && !z.b) z.b = z.a; if(z.b && !z.a) z.a = z.b;
+  // Jahreszeit/Monat ohne Jahr nicht übernehmen, sondern melden (Ferdinand 11.12.); bei einer Stadt gilt das Jahr der Reise
+  if((z.s || (z.m||[]).length) && !z.a && !z.y && !(i >= 0 && R.pz && R.pz.y)){ var yr = document.querySelector("#rnPop .rn-yrs");
+    if(yr){ yr.classList.remove("rn-err"); void yr.offsetWidth; yr.classList.add("rn-err"); } toast("Bitte wähle noch ein Jahr – ohne Jahr lässt sich "+(z.s ? "die Jahreszeit" : (z.m.length > 1 ? "die Monate" : "der Monat"))+" nicht übernehmen.", false); return; }
   if(i >= 0){ if(z.y && z.y===R.pz.y && !z.a) delete z.y; if(rnHas(z)) R.orte[i].pz = z; else delete R.orte[i].pz; }
   else { if(rnHas(z) && (z.s || (z.m||[]).length || z.a || !R.orte.length || R.orte.every(function(o){ return !o.pz; }))){ R.pz = z; R.man = !!(z.s || (z.m||[]).length || z.a); } else { R.pz = {y:z.y}; R.man = false; } }
   R.step = "main"; rnRender(); }
@@ -229,7 +232,7 @@ function rnDoneHTML(){
     return "<button type=\"button\" role=\"radio\" class=\""+(fr===x[0] ? "on" : "")+"\" aria-checked=\""+(fr===x[0])+"\" data-act=\"rnfrei\" data-v=\""+x[0]+"\">"+ic(x[1])+x[2]+"</button>"; }).join("")+"</div>"+
     "<p class=\"rn-note\">Freigabe zeigt die ganze Reise. Einzelne Orte und Fotos können privat bleiben.</p>";
   if(!RN.edit){ h += rnLb("Jetzt füllen", "geht auch später")+"<div class=\"rn-isl\">"+
-      "<button type=\"button\" class=\"rn-row\" data-act=\"rnfill\" data-v=\"ph\"><span class=\"rn-ri\">"+ic("camera")+"</span><span class=\"rn-rt\"><b>Fotos zuordnen</b><small>"+esc(l ? "Bilder aus "+l : "Bilder der Reise")+"</small></span><em class=\"rn-soon\">Kommt bald</em></button>"+
+      "<button type=\"button\" class=\"rn-row\" data-act=\"rnfill\" data-v=\"ph\"><span class=\"rn-ri\">"+ic("camera")+"</span><span class=\"rn-rt\"><b>Fotos zuordnen</b><small>"+esc(l ? "Bilder aus "+l : "Bilder der Reise")+(function(n){ return n ? " · "+n+(n===1 ? " Foto" : " Fotos")+" zugeordnet" : ""; })(tripPhotos(id).length)+"</small></span><em class=\"rn-chev\">"+ic("chev")+"</em></button>"+
       "<button type=\"button\" class=\"rn-row\" data-act=\"rnfill\" data-v=\"pl\"><span class=\"rn-ri\">"+RNPIN+"</span><span class=\"rn-rt\"><b>Orte nachtragen</b><small>Was du dort besucht hast</small></span><em class=\"rn-chev\">"+ic("chev")+"</em></button></div>";
     h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnclose\">Fertig</button><button type=\"button\" class=\"rn-alt\" data-act=\"rnagain\">"+ic("plus")+"<span>Noch eine nachtragen</span></button>"; }
   else h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnclose\">Fertig</button>";
@@ -256,6 +259,8 @@ function rnFreiKeep(){ var t = S && S.trips[S.cur]; if(!t || isViewerOf(S.cur)) 
 function rnAct(a, el){
   if(a==="rnopen"){ rnOpen({back:el && el.getAttribute("data-v") || ""}); return; }
   if(a==="rnfreiopen"){ rnOpen({id:el.getAttribute("data-trip")}); return; }
+  if(a==="rnphopen"){ rnPhStart(el.getAttribute("data-trip")); return; }
+  if(a.indexOf("rnph")===0){ rnPhAct(a, el); return; }
   if(!RN) return; var i = el ? +el.getAttribute("data-i") : -1, v = el ? el.getAttribute("data-v") : "";
   switch(a){
     case "rnclose": rnClose(); break;
@@ -280,7 +285,7 @@ function rnAct(a, el){
     case "rnryear": var r2 = RN.rows[i]; if(!r2) break; r2.y = +v; r2.on = true; r2.pick = true; rnRender(); break;
     case "rnmulti": rnMulti(); break;
     case "rnfrei": rnFrei(RN.newId, v); break;
-    case "rnfill": if(v==="ph"){ toast("Kommt bald: Fotos nach Aufnahmezeit der Reise zuordnen", false); break; }
+    case "rnfill": if(v==="ph"){ rnPhStart(RN.newId); break; }
       var tid = RN.newId; rnClose(); if(!profOpen) openProfile(); if(rspOk(tid)) rspOpen(tid); break;
     case "rnagain": rnOpen({back:RN.back}); break;
   }
