@@ -1083,6 +1083,18 @@ await test("Kartenansicht V1: Umschalten Suche ⇄ Gemerkt/Plan und Hochziehen b
   await drag(t0 + 8, t0 + 260);
   ok(await rp(`$("srchPop").hidden`), "Von halbhoch nach unten schließt die Suche nicht");
 });
+await test("Auswahl-Kapsel Suche · Gemerkt · Plan liegt nie über Platzhalter, KI oder anderen Bereichen von unten (10.12.2026)", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  await click("#kvWish"); await page.waitForTimeout(800);
+  const vis = () => rp(`(function(){ var e = $("kvSel"), cs = getComputedStyle(e); return !e.hidden && cs.visibility==="visible" && +cs.opacity > .5; })()`);
+  ok(await vis(), "Auswahl-Kapsel fehlt über Gemerkt");
+  for(const [n, o, x] of [["Platzhalter", `slotOpenNew(cur, 0); true`, `slotClose()`], ["KI", `openAiChat(); true`, `$("aiPop").hidden = true`]]){
+    await rp(o); await page.waitForTimeout(500);
+    ok(!(await vis()), "Auswahl-Kapsel liegt über „"+n+"“");
+    await rp(x+"; true"); await page.waitForTimeout(400);
+    ok(await vis(), "Auswahl-Kapsel kommt nach „"+n+"“ nicht zurück");
+  }
+});
 await test("Kartenansicht V1: unten Suche · Gemerkt · Tagebuch in einem Element, Auswahl schwebt über dem Bereich, Plus fächert auf", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   ok(await visible("#kvSrch") && await visible("#kvWish") && await visible("#sheetOpen"), "Element unten unvollständig");

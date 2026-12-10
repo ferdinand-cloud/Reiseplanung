@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 10.12.2026 · Leiste Suche · Gemerkt · Plan liegt über dem Platzhalter-Bereich und über der KI
+
+**Ursache (mit Beleg):** `#kvSel` hat `z-index:62`, der Platzhalter (`#plhPop`, `.acctpop`) und die KI (`#aiPop`, `.pop`, z-index 40) liegen darunter. `kvSelRender` blendet die Kapsel nur bei einer festen Liste aus (`catPop`, `tripPop`, `acctPop`, `jPop`, `card`) – Platzhalter und KI fehlten, und beim Öffnen solcher Bereiche wird `kvSelRender` gar nicht aufgerufen. Nachgestellt im Test: Kapsel bleibt sichtbar bei offenem Platzhalter.
+
+**Lösung (v1051):** allgemeine CSS-Regel: ist irgendeine Fläche `.pop`, `.bupop` oder `.acctpop.sh-on` (außer der eigenen Suche) offen, ist `#kvSel` unsichtbar und nicht antippbar. Lehre in docs/FALLEN.md Abschnitt 2.
+
+**Test:** „Auswahl-Kapsel Suche · Gemerkt · Plan liegt nie über Platzhalter, KI oder anderen Bereichen von unten (10.12.2026)“.
+
 ## 10.12.2026 · Klicktests-Action läuft seit 13:58 ins Zeitlimit (30 min), main ohne Volllauf-Ergebnis
 
 **Meldung:** Läufe 3ec4f28, 4b16239, a9a4c34, f782c87 abgebrochen.
