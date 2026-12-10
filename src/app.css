@@ -7762,7 +7762,7 @@ img[data-ph]{transition:opacity .35s ease}
 .rn-f > svg{width:16px;height:16px;flex:0 0 16px}
 .rn-f input{all:unset;flex:1;min-width:0;font:400 16px var(--f-body);color:var(--ink)}
 .rn-f input::placeholder{color:var(--muted)}
-.rn-f.rn-err{animation:rnShake .32s}
+.rn-f.rn-err,.rn-yrs.rn-err{animation:rnShake .32s}
 @keyframes rnShake{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
 .rn-chips{flex-wrap:wrap;gap:6px;padding:6px 6px 6px 6px}
 .rn-chip{display:inline-flex;align-items:center;gap:2px;height:34px;padding:0 4px 0 13px;border-radius:17px;background:var(--sheet);color:var(--ink);font:500 15px var(--f-body);box-shadow:0 1px 2px rgba(0,0,0,.06)}

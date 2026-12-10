@@ -152,6 +152,9 @@ function rnTimeOpen(i){ var R = RN; R.ti = i; var src = i >= 0 ? R.orte[i].pz : 
   R.tk = R.tz.a ? "z" : R.tz.s ? "s" : "m"; R.step = "time"; rnRender(); }
 function rnTimeOk(){ var R = RN, z = R.tz, i = R.ti; Object.keys(z).forEach(function(k){ if(z[k]==null || z[k]==="" || (Array.isArray(z[k]) && !z[k].length)) delete z[k]; });
   if(z.a && !z.b) z.b = z.a; if(z.b && !z.a) z.a = z.b;
+  // Jahreszeit/Monat ohne Jahr nicht übernehmen, sondern melden (Ferdinand 11.12.); bei einer Stadt gilt das Jahr der Reise
+  if((z.s || (z.m||[]).length) && !z.a && !z.y && !(i >= 0 && R.pz && R.pz.y)){ var yr = document.querySelector("#rnPop .rn-yrs");
+    if(yr){ yr.classList.remove("rn-err"); void yr.offsetWidth; yr.classList.add("rn-err"); } toast("Bitte wähle noch ein Jahr – ohne Jahr lässt sich "+(z.s ? "die Jahreszeit" : (z.m.length > 1 ? "die Monate" : "der Monat"))+" nicht übernehmen.", false); return; }
   if(i >= 0){ if(z.y && z.y===R.pz.y && !z.a) delete z.y; if(rnHas(z)) R.orte[i].pz = z; else delete R.orte[i].pz; }
   else { if(rnHas(z) && (z.s || (z.m||[]).length || z.a || !R.orte.length || R.orte.every(function(o){ return !o.pz; }))){ R.pz = z; R.man = !!(z.s || (z.m||[]).length || z.a); } else { R.pz = {y:z.y}; R.man = false; } }
   R.step = "main"; rnRender(); }

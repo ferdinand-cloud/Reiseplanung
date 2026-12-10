@@ -5398,6 +5398,30 @@ await test("Reise nachtragen: Kapsel neben Neue Reise, Name zuerst, Städte/Regi
   await rp(`rnClose(); profTab = "mine"; true`);
 });
 
+await test("Reise nachtragen: Jahreszeit oder Monat ohne Jahr wird nicht übernommen, Meldung „Jahr fehlt“ (Rückläufer 11.12.)", async () => {
+  await seed();
+  await rp(`rnOpen(); true`); await page.waitForTimeout(450);
+  // Ganze Reise ohne Jahr: Sommer wählen → Übernehmen bleibt im Zeitfenster, Meldung
+  await rp(`rnTimeOpen(-1); true`); await page.waitForTimeout(150);
+  await click('#rnPop [data-act=rntab][data-v="s"]'); await click('#rnPop [data-act=rnseas][data-v="so"]');
+  await click("#rnPop [data-act=rntok]"); await page.waitForTimeout(200);
+  ok(await rp(`RN.step==="time" && !RN.pz.s`), "Jahreszeit ohne Jahr wurde übernommen");
+  ok(/Jahr/.test(await rp(`document.getElementById("toast").textContent`)), "Keine Meldung, dass das Jahr fehlt");
+  // Monat ohne Jahr ebenso
+  await click('#rnPop [data-act=rntab][data-v="m"]'); await click('#rnPop [data-act=rnmon][data-v="7"]');
+  await click("#rnPop [data-act=rntok]"); await page.waitForTimeout(200);
+  ok(await rp(`RN.step==="time" && !(RN.pz.m||[]).length`), "Monat ohne Jahr wurde übernommen");
+  // mit Jahr: übernommen
+  await rp(`var r = document.querySelector("#rnPop .rn-yrs"), b = r.querySelector('[data-v="2015"]'); r.scrollLeft = b.offsetLeft - 40; true`);
+  await click('#rnPop .rn-yr[data-v="2015"]'); await click("#rnPop [data-act=rntok]"); await page.waitForTimeout(200);
+  ok(await rp(`RN.step==="main" && RN.pz.y===2015 && RN.pz.m.join()==="7"`), "Mit Jahr nicht übernommen: "+await rp(`JSON.stringify(RN.pz)`));
+  // Stadt ohne eigenes Jahr: Jahr der Reise gilt → Monat geht
+  await rp(`RN.orte = [{n:"Lissabon", la:38.72, lo:-9.14}]; rnTimeOpen(0); true`); await page.waitForTimeout(150);
+  await click('#rnPop [data-act=rntab][data-v="m"]'); await click('#rnPop [data-act=rnmon][data-v="8"]'); await click("#rnPop [data-act=rntok]"); await page.waitForTimeout(200);
+  ok(await rp(`RN.step==="main" && RN.orte[0].pz.m.join()==="8"`), "Monat je Stadt mit Jahr der Reise wird nicht übernommen");
+  await rp(`rnClose(); true`);
+});
+
 await test("KI-Vorschau: Vorschläge je Lage (sozial statt NYC), Vorschlag zeigt Musterantwort mit „Beispiel“, freie Frage nur „kommt bald“ (A1), Tavi mit Zuständen (A4)", async () => {
   await seed();
   const lagen = JSON.parse(await rp(`(function(){ var o = stsPick, r = {}; ["welt","reise","tag"].forEach(function(m){ stsPick = function(){ return {mode:m, id:""}; }; r[m] = {s:aiSugg().map(function(x){ return x[0]; }), w:aiWelcome()}; }); stsPick = o; return JSON.stringify(r); })()`));

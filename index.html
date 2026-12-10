@@ -7785,7 +7785,7 @@ img[data-ph]{transition:opacity .35s ease}
 .rn-f > svg{width:16px;height:16px;flex:0 0 16px}
 .rn-f input{all:unset;flex:1;min-width:0;font:400 16px var(--f-body);color:var(--ink)}
 .rn-f input::placeholder{color:var(--muted)}
-.rn-f.rn-err{animation:rnShake .32s}
+.rn-f.rn-err,.rn-yrs.rn-err{animation:rnShake .32s}
 @keyframes rnShake{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
 .rn-chips{flex-wrap:wrap;gap:6px;padding:6px 6px 6px 6px}
 .rn-chip{display:inline-flex;align-items:center;gap:2px;height:34px;padding:0 4px 0 13px;border-radius:17px;background:var(--sheet);color:var(--ink);font:500 15px var(--f-body);box-shadow:0 1px 2px rgba(0,0,0,.06)}
@@ -20166,6 +20166,9 @@ function rnTimeOpen(i){ var R = RN; R.ti = i; var src = i >= 0 ? R.orte[i].pz : 
   R.tk = R.tz.a ? "z" : R.tz.s ? "s" : "m"; R.step = "time"; rnRender(); }
 function rnTimeOk(){ var R = RN, z = R.tz, i = R.ti; Object.keys(z).forEach(function(k){ if(z[k]==null || z[k]==="" || (Array.isArray(z[k]) && !z[k].length)) delete z[k]; });
   if(z.a && !z.b) z.b = z.a; if(z.b && !z.a) z.a = z.b;
+  // Jahreszeit/Monat ohne Jahr nicht übernehmen, sondern melden (Ferdinand 11.12.); bei einer Stadt gilt das Jahr der Reise
+  if((z.s || (z.m||[]).length) && !z.a && !z.y && !(i >= 0 && R.pz && R.pz.y)){ var yr = document.querySelector("#rnPop .rn-yrs");
+    if(yr){ yr.classList.remove("rn-err"); void yr.offsetWidth; yr.classList.add("rn-err"); } toast("Bitte wähle noch ein Jahr – ohne Jahr lässt sich "+(z.s ? "die Jahreszeit" : (z.m.length > 1 ? "die Monate" : "der Monat"))+" nicht übernehmen.", false); return; }
   if(i >= 0){ if(z.y && z.y===R.pz.y && !z.a) delete z.y; if(rnHas(z)) R.orte[i].pz = z; else delete R.orte[i].pz; }
   else { if(rnHas(z) && (z.s || (z.m||[]).length || z.a || !R.orte.length || R.orte.every(function(o){ return !o.pz; }))){ R.pz = z; R.man = !!(z.s || (z.m||[]).length || z.a); } else { R.pz = {y:z.y}; R.man = false; } }
   R.step = "main"; rnRender(); }
