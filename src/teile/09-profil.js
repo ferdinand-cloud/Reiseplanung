@@ -1334,6 +1334,19 @@ function kbHold(el, fn){ var c = el && el.closest && el.closest(".pop-card.sh-kb
 var KBRS = {n:0, v:0};
 window.addEventListener("scroll", function(){ if(window.scrollY > 0 || window.pageYOffset > 0){ if(Date.now() < KBFREE) return; KBRS.n++; KBRS.v = window.scrollY; window.scrollTo(0, 0); } }, {passive:true});
 function isTypeField(el){ if(!el || !el.tagName) return false; var tg = el.tagName; if(tg==="TEXTAREA" || tg==="SELECT") return true; if(tg!=="INPUT") return false; return !/^(checkbox|radio|button|submit|range|file|color|hidden)$/.test(el.type); }
+/* Fokus ohne Fingertipp (BEWEGUNG.md Block 2 Nr. 7, FALLEN 5; Ferdinand 10.12.2026 „geht auf, dann zu weit nach oben und wieder runter“):
+   iOS öffnet die Tastatur nur, wenn das Feld im selben Schritt wie ein Tippen/Klick/Tastendruck den Fokus bekommt. Ein Fokus per Zeitgeber
+   (z. B. nach dem Einfahren eines Bereichs) bringt keine Tastatur – die App hob aber schon für die vorhergesagte Tastatur an (kbPin, Chat)
+   und senkte wieder. Darum am iPhone/iPad: Fokus ohne Fingertipp bei geschlossener Tastatur sofort zurücknehmen, bevor irgendwer reagiert.
+   Ist die Tastatur schon offen (Neuzeichnen, nächstes Feld), bleibt der Fokus. Am Rechner bleibt alles wie gebaut. */
+var KBG = 0, KBUP = 0;   // KBG: läuft gerade ein Tippen/Klick/Tastendruck; KBUP: Zeitpunkt, bis zu dem die Tastatur noch offen sein kann
+["touchstart", "touchend", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "keydown"].forEach(function(t){
+  window.addEventListener(t, function(){ KBG++; setTimeout(function(){ KBG--; }, 0); }, {capture:true, passive:true}); });
+function kbAutoFocus(el){ var b = document.body; return !!(KBPRED && !KBG && Date.now() > KBUP && !(b.classList.contains("kb") || b.classList.contains("chkb"))); }
+window.addEventListener("focusin", function(e){ var el = e.target; if(!isTypeField(el)) return;
+  if(kbAutoFocus(el)){ e.stopImmediatePropagation(); try { el.blur(); } catch(x){} return; }
+  KBUP = 1e15; }, true);
+window.addEventListener("focusout", function(){ setTimeout(function(){ if(!isTypeField(document.activeElement) && KBUP > Date.now() + 864e5) KBUP = Date.now() + 600; }, 0); }, true);
 function scrollParent(el){ for(var n = el.parentElement; n && n!==document.body; n = n.parentElement){ var oy = getComputedStyle(n).overflowY; if((oy==="auto" || oy==="scroll") && n.scrollHeight > n.clientHeight) return n; } return null; }
 /* feste Kopf-/Fußleisten (position:sticky) im Scrollbereich – sie verdecken oben/unten einen Streifen (z. B. „Abbrechen · Reise anlegen“) */
 function stickyInsets(c, el){ var r = {top:0, bot:0};

@@ -9629,7 +9629,7 @@ const kbPop = async (open, ovSel, name, o = {}) => {
   const before = await page.locator(card).first().boundingBox();
   const H = await page.evaluate(() => innerHeight), kbH = H > 600 ? 380 : 230, VH = H - kbH;
   if(o.pred) await rp(`KBPRED = true; KBVH = [${VH}, 0]; true`);
-  await page.locator(fld).first().focus();
+  await page.locator(fld).first().evaluate(e => { window.dispatchEvent(new Event("keydown")); e.focus(); });   // wie Antippen (Fokus im Schritt eines Tippens, sonst nimmt kbAutoFocus ihn am iPhone zurück)
   let predBox = null;
   if(o.pred){ await page.waitForTimeout(50); await kbSettle(); predBox = await page.locator(card).first().boundingBox(); }
   await page.evaluate(([h, t, sh]) => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); if(t) Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => t});
@@ -9839,7 +9839,7 @@ await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur
   ok(Math.abs(p0.y + p0.height - H) <= 1, "Kommentarbereich ohne Tastatur nicht unten: "+JSON.stringify(p0));
   // iOS-Vorhersage: schon beim Antippen über der künftigen Tastatur, damit iOS die Seite nicht verschieben muss
   await rp(`KBPRED = true; KBVH = [${VH}, 0]; true`);
-  await page.locator("#phcIn").focus(); await page.waitForTimeout(350); await kbSettle();
+  await page.locator("#phcIn").evaluate(e => { window.dispatchEvent(new Event("keydown")); e.focus(); }); await page.waitForTimeout(350); await kbSettle();
   let f = await page.locator("#phcIn").boundingBox();
   ok(f.y + f.height <= VH, "Vorhersage: Feld beim Antippen noch unter der Tastatur: "+JSON.stringify(f)+" VH="+VH);
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
@@ -11239,7 +11239,7 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   // 1) Antippen: Eingabe sofort über der (geschätzten) Tastatur, nichts darunter durchsichtig
   // Gleiten statt Springen: Bild für Bild mitschreiben, wo die Eingabe steht
   const glide = (act) => page.evaluate(async (act) => { const c = document.querySelector("#chView .ch-comp"), ys = [Math.round(c.getBoundingClientRect().bottom)];
-    if(act==="focus") document.getElementById("chIn").focus(); else document.activeElement.blur();
+    if(act==="focus"){ window.dispatchEvent(new Event("keydown")); document.getElementById("chIn").focus(); } else document.activeElement.blur();
     const t0 = performance.now(); let slow = 0; const dt = [0];
     for(let i = 0; i < 40 && performance.now() - t0 < 500; i++){ const t = performance.now(); await new Promise(r => requestAnimationFrame(r)); const d = performance.now() - t; dt.push(d); if(i < 12 && d > 60) slow++; ys.push(Math.round(c.getBoundingClientRect().bottom)); }
     return {ys, dt, slow:slow > 2 || ys.length < 10}; }, act).then(r => { r.ys.slow = r.slow; r.ys.dt = r.dt; return r.ys; });
@@ -11339,7 +11339,7 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
     else { const z = r.ys.findIndex(y => Math.abs(y - p0.inp.b) <= 1), seg = z > 0 ? r.ys.slice(0, z + 1) : r.ys;
       ok(r.t0 > 0 && seg.every((y, i) => !i || y >= seg[i-1] - 1) && Math.abs(r.ys[r.ys.length-1] - p0.inp.b) <= 1, "Schließen aus Emoji: Eingabe fährt nicht gleichmäßig nach unten: "+JSON.stringify(r)); } }
   // Schreib-Strich (Caret) während des Gleitens unsichtbar – iOS zeichnet ihn sonst schon an der Endlage über dem Feld (Ferdinand 09.12. 18:59)
-  { const c = await page.evaluate(async () => { const i = document.getElementById("chIn"); i.focus(); await new Promise(r => requestAnimationFrame(r)); return getComputedStyle(i).caretColor; });
+  { const c = await page.evaluate(async () => { const i = document.getElementById("chIn"); window.dispatchEvent(new Event("keydown")); i.focus(); await new Promise(r => requestAnimationFrame(r)); return getComputedStyle(i).caretColor; });
     for(let i = 0; i < 40 && (await rp(`CHKB.anim`)); i++) await page.waitForTimeout(50);
     const c2 = await page.evaluate(() => getComputedStyle(document.getElementById("chIn")).caretColor);
     ok(/rgba\(0, 0, 0, 0\)|transparent/.test(c) && !/rgba\(0, 0, 0, 0\)|transparent/.test(c2), "Caret während des Gleitens nicht ausgeblendet oder danach nicht zurück: "+c+" → "+c2); }
@@ -11392,7 +11392,7 @@ await test("Tastatur im Chat flüssig: Öffnen und Schließen setzen die Höhe n
   const run = (act) => page.evaluate(async (act) => { const v = document.getElementById("chView"), c = v.querySelector(".ch-comp"), last = () => [...document.querySelectorAll("#chMsgs .ch-msg")].pop();
     let n = 0, hv = v.style.getPropertyValue("--chh"); const mo = new MutationObserver(() => { const x = v.style.getPropertyValue("--chh"); if(x !== hv){ n++; hv = x; } }); mo.observe(v, {attributes:true, attributeFilter:["style"]});
     let t0 = 0; const fr = () => { const a = c.getBoundingClientRect(), b = last().getBoundingClientRect(); return {y:Math.round(a.top), gap:Math.round(a.top - b.bottom), t:t0 ? Math.round(performance.now() - t0) : 0}; };
-    const s = [fr()]; if(act==="focus") document.getElementById("chIn").focus(); else document.activeElement.blur();
+    const s = [fr()]; if(act==="focus"){ window.dispatchEvent(new Event("keydown")); document.getElementById("chIn").focus(); } else document.activeElement.blur();
     t0 = performance.now(); const dt = []; while(performance.now() - t0 < 800){ const t = performance.now(); await new Promise(r => requestAnimationFrame(r)); dt.push(performance.now() - t); s.push(fr()); }
     mo.disconnect(); return {s, n, slow:dt.slice(0, 20).some(d => d > 60)}; }, act);   // unter Last (Bild > 60 ms) sagt die Bildfolge nichts über Gleiten aus
   for(const act of ["focus", "blur"]){
@@ -11670,6 +11670,29 @@ await test("Passwort vergessen (Entwurf A, 10.12.): Bereich von unten über der 
   await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
   await rp(`document.activeElement.blur(); fgClose(); sendReset = window.__sr0; localStorage.removeItem("rp-fgsent"); true`);
 });
+await test("Fokus ohne Fingertipp (Ferdinand 10.12. 18:28): am iPhone nimmt kbAutoFocus einen Fokus per Zeitgeber zurück – Reise nachtragen fährt nur hoch, nie zu weit und wieder runter; Antippen bringt Fokus und Vorhersage; offene Tastatur behält den Fokus", async () => {
+  await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; KBPRED = true; KBVH = [${page.viewportSize().height - 380}, 0]; 1`);
+  try {
+    const T = await rp(`UPSPR.T`);
+    // 1) Öffnen: Namensfeld bekäme nach dem Einfahren den Fokus (Zeitgeber) → am iPhone zurückgenommen, Bereich bewegt sich nur nach oben
+    const r = await page.evaluate(async T => { window.__rp(`rnOpen(); 1`); const c = () => document.querySelector("#rnPop .rn-card"), a = [], t0 = performance.now();
+      await new Promise(res => { const f = () => { const e = c(); if(e) a.push(e.getBoundingClientRect().top); if(performance.now() - t0 < T*1000 + 700) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+      const e = c(); return {a, foc:document.activeElement && document.activeElement.id, kb:!!(e && e.classList.contains("sh-kb"))}; }, T);
+    let back = 0; for(let i = 1; i < r.a.length; i++) back = Math.max(back, r.a[i] - r.a[i-1]);
+    ok(r.a.length > 5 && back <= .5, "Reise nachtragen geht zu weit hoch und wieder runter: "+r.a.map(Math.round).join(","));
+    ok(r.foc!=="rnName" && !r.kb, "Fokus ohne Fingertipp nicht zurückgenommen / Bereich für Tastatur angehoben: "+JSON.stringify({foc:r.foc, kb:r.kb}));
+    // 2) Antippen: Fokus bleibt, Bereich stellt sich auf die vorhergesagte Tastatur ein
+    await page.tap("#rnName"); await page.waitForTimeout(100);
+    const tp = JSON.parse(await rp(`JSON.stringify({foc:document.activeElement && document.activeElement.id, kb:[...document.querySelectorAll("#rnPop .sh-kb")].map(e => e.className), pop:$("rnPop").className, card:!!$("rnName").closest(".sh-card"), shkb:getComputedStyle(document.querySelector("#rnPop .rn-card")).getPropertyValue("--shkb")})`)); ok(tp.foc==="rnName" && tp.kb.length > 0, "Antippen: kein Fokus oder keine Tastatur-Vorhersage: "+JSON.stringify(tp));
+    // 3) Tastatur offen: Fokus per Zeitgeber (Neuzeichnen, nächstes Feld) bleibt
+    ok(await page.evaluate(() => new Promise(res => setTimeout(() => { const q = document.getElementById("rnQ"); q.focus(); res(document.activeElement===q); }, 50))), "Fokuswechsel bei offener Tastatur zurückgenommen");
+    // 4) Am Rechner (keine Vorhersage) bleibt ein Fokus per Zeitgeber
+    await rp(`document.activeElement.blur(); rnClose(); KBPRED = false; 1`); await page.waitForTimeout(700);
+    await rp(`rnOpen(); 1`); await page.waitForTimeout(T*1000 + 300);
+    ok(await rp(`document.activeElement===$("rnName")`), "Am Rechner bekommt das Namensfeld nach dem Einfahren keinen Fokus mehr");
+  } finally { await rp(`if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); if(typeof rnClose==="function") rnClose(); KBPRED = false; KBVH = [0, 0]; 1`); }
+});
+
 await test("Konto erstellen (Entwurf A, 10.12.): Bereich von unten über der Anmeldung, vier Felder in einer Insel, Haken am Benutzernamen, Fehler ersetzt die Regeln, Feld über der Tastatur", async () => {
   await seed();
   await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);

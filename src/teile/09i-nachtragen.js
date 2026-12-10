@@ -71,7 +71,7 @@ function rnOpen(o){ o = o || {};
   RN = {step:"main", name:"", orte:[], pz:{}, man:false, q:"", res:[], txt:"", rows:[], back:o.back || ""};
   if(o.id && S.trips[o.id]){ RN.step = "done"; RN.newId = o.id; RN.edit = true; }
   rnRender(true);
-  if(RN.step==="main") setTimeout(function(){ var n = $("rnName"); if(n && RN && RN.step==="main") try { n.focus({preventScroll:true}); } catch(e){} }, reduceMotion ? 0 : Math.round(upDur()*1000) + 40); }   // erst nach dem Einfahren (Feder 0,65 s), sonst schiebt iOS den fahrenden Bereich (BEWEGUNG.md Block 4 Nr. 2)
+  if(RN.step==="main") setTimeout(function(){ var n = $("rnName"); if(n && RN && RN.step==="main") try { n.focus({preventScroll:true}); } catch(e){} }, reduceMotion ? 0 : Math.round(upDur()*1000) + 40); }   // nur am Rechner: am iPhone nimmt kbAutoFocus (09-profil.js) einen Fokus ohne Fingertipp zurück, die Tastatur kommt erst beim Antippen (BEWEGUNG.md Block 2 Nr. 7)
 function rnClose(){ var el = $("rnPop"); RN = null; clearTimeout(rnSearch.t); if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden && (!$("askPop") || $("askPop").hidden)) document.body.classList.remove("glass"); }
 function rnRender(first){
   if(!RN) return; var el = rnEl(), card = el.querySelector(".ag-card"), same = card && !first && card.getAttribute("data-st")===RN.step;
