@@ -1,6 +1,6 @@
 # Bewertungen von Freunden: zwei neue Darstellungen
 
-Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: –
+Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: [Entwürfe für Bewertungen von Freunden](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6PcAGsa4PUa4VjiHkevnm8)
 
 ## Auftrag
 
