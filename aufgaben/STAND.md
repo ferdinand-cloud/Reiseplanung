@@ -12,12 +12,11 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Planer: neues Design, drei Vorschläge](wartet-auf-dich/2026-12-11-planer-design-drei-vorschlaege.md) – Design des Planers – A Tagesfaden, B Route und Tage oder C Ziel für Ziel · Vorschläge in Projektdateien planer-entwuerfe-1112/ (planer-uebersicht.png) und im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVxiBgvbpjwTRzthBrhtjxw)
 - [Reisepass im Profil: zwei alternative Darstellungen](wartet-auf-dich/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Reisepass als A Stempelseite, B Welt in Zahlen oder wie heute · Vorschläge in Projektdateien reisepass/ (0-uebersicht.png) und im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFU9VTyu9H5vSj3v7REPrpU6)
 
-## Zu testen am iPhone (12)
+## Zu testen am iPhone (11)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
-- [Profilseite anderer Personen](zu-testen/2026-12-06-profilseite-anderer-personen.md) – fremdes Profil aus Chat-Info, Suche, Kommentaren öffnen – Reiter Reisen/Tipps/Fotos/Karte/Gemeinsam · v696
 - [Verdacht: falsche Reise bei alten Chat-Fotos](zu-testen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md) – im Chat ein altes New-York-Foto eines Freundes antippen (Bildzeile) – öffnet den richtigen Ort, nie einen anderen · v1060
 - [Etappen-Menü mit Routenart-Umschalter](zu-testen/2026-12-07-etappen-menue-mit-routenart-umschalter.md) – Etappe antippen → ÖPNV → Routenoptionen und zurück: „Optionen“ und „Unterwegs“ stehen mittig · v1063
 - [Suche in der Chat-Übersicht](zu-testen/2026-12-07-suche-in-der-chat-uebersicht.md) – Chats → Suchfeld antippen: × sitzt rechts IM Feld, Feld bleibt gleich breit · v1063
