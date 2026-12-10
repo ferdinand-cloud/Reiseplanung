@@ -6328,6 +6328,35 @@ await test("Regel: alles, was von unten erscheint, fährt mit der Feder wie Appl
   await rp(`closeTrip(); zClosePop(); closeProfile(); true`);
 });
 
+await test("Regel BEWEGUNG.md Block 2 (10.12.): Reise nachtragen, Tipps holen, Neue Reise fahren mit der Feder ab dem ersten Bild ein, mit Griff, nur dahinter abgedunkelt (0,4 s)", async () => {
+  await seed();
+  const T = await rp(`UPSPR.T`);
+  // öffnen und im selben Schritt (vor dem ersten Bild) Dauer/Kurve prüfen, dann Bild für Bild: Oberkante nur aufwärts, Fläche blendet nicht
+  const chk = (openJs, pop) => page.evaluate(async ([openJs, pop, T]) => { window.__rp(openJs); const c = document.querySelector(pop+" > .ag-card"); if(!c) return "Bereich fehlt";
+    const cs = getComputedStyle(c), f0 = [cs.animationName, parseFloat(cs.animationDuration), /^linear\(/.test(cs.animationTimingFunction)];
+    if(f0[0]!=="srup" || Math.abs(f0[1] - T) > .03 || !f0[2]) return "erstes Bild nicht mit der Feder: "+f0.join(" ")+" "+cs.animationTimingFunction.slice(0, 40);
+    const tops = [], ops = []; const t0 = performance.now();
+    await new Promise(res => { const f = () => { tops.push(c.getBoundingClientRect().top); ops.push(+getComputedStyle(document.querySelector(pop)).opacity); if(performance.now() - t0 < T*1000 + 150) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    for(let k = 1; k < tops.length; k++) if(tops[k] > tops[k-1] + .5) return "Oberkante springt zurück: "+tops.map(Math.round).join(",");
+    if(ops.some(o => o < .999)) return "Fläche samt Bereich blendet ein (nur dahinter abdunkeln): "+ops.join(",");
+    const b = getComputedStyle(document.querySelector(pop), "::before"); if(b.content==="none" || Math.abs(parseFloat(b.animationDuration) - .4) > .01 || +b.opacity < .99) return "Abdunkeln nicht 0,4 s als eigene Schicht: "+b.content+" "+b.animationDuration+" "+b.opacity;
+    const hd = c.querySelector(":scope > .sh-head, :scope > form > .sh-head"), g = hd && getComputedStyle(hd, "::before"); if(!g || g.content==="none" || g.width!=="36px") return "Griff fehlt "+(g ? g.content+" "+g.width : c.innerHTML.slice(0, 200));
+    return "ok"; }, [openJs, pop, T]);
+  await rp(`PROF = {name:"tester"}; profTab = "mine"; lsSet("rp-pfview", "tl"); openProfile(); true`); await page.waitForTimeout(300);
+  ok((await chk(`rnOpen(); true`, "#rnPop")) === "ok", "Reise nachtragen: "+await chk(`rnClose(); rnOpen(); true`, "#rnPop"));
+  // Namensfeld bekommt den Fokus erst nach dem Einfahren (sonst schiebt iOS den fahrenden Bereich)
+  await rp(`rnClose(); rnOpen(); true`); await page.waitForTimeout(Math.round(T*1000) - 150);
+  ok(await rp(`document.activeElement && document.activeElement.id`) !== "rnName", "Fokus kommt mitten in der Fahrt");
+  await page.waitForFunction(() => document.activeElement && document.activeElement.id==="rnName", null, {timeout:1500}).catch(() => {});
+  ok(await rp(`document.activeElement && document.activeElement.id`) === "rnName", "Namensfeld bekommt nach dem Einfahren keinen Fokus");
+  await rp(`document.activeElement.blur(); rnClose(); closeProfile(); FR.friends = [{uid:"u_anna", email:"a@x.de"}]; var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`); await page.waitForTimeout(400);
+  ok((await chk(`document.querySelector("#zsView [data-act=askopen]").click(); true`, "#askPop")) === "ok", "Tipps holen: "+await chk(`askClose(); document.querySelector("#zsView [data-act=askopen]").click(); true`, "#askPop"));
+  await rp(`askClose(); true`); await page.waitForTimeout(100);
+  ok((await chk(`document.querySelector("#zsView [data-act=zplan]").click(); true`, "#tripPop")) === "ok", "Neue Reise: "+await chk(`closeTrip(); document.querySelector("#zsView [data-act=zplan]").click(); true`, "#tripPop"));
+  await shot("von-unten-neue-reise-griff");
+  await rp(`closeTrip(); zClosePop(); true`);
+});
+
 await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", async () => {
   await seed();
   OSRMREQ.length = 0;

@@ -6389,8 +6389,6 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 .ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
 /* Einheitlich (Ferdinand 08.12.2026): „Tipps holen“ und „Neue Reise“ fahren beim Öffnen GANZ von unten ein (srup, 1050 px/s über UPV),
    gleiche deckende Fläche wie „Neue Reise“ (var(--sheet), Kopf gleichfarbig, Abdunkeln .38); beim Neuzeichnen keine erneute Bewegung */
-#askPop.sh-on > .ag-card.sh-card,#tripPop.sh-on > .ag-card.sh-card{animation:none !important}
-#askPop.sh-on.sh-in > .ag-card.sh-card,#tripPop.sh-on.sh-in > .ag-card.sh-card{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
 #askPop.sh-on .ag-card.sh-card{height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
 /* „Tipps holen“ im Aufbau von „Reise ankündigen“ Entwurf B (08.12.2026) */
 .ask-card{overflow-x:hidden}
@@ -6429,8 +6427,6 @@ body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[h
 
 /* „Reise ankündigen“ Entwurf B (Ferdinand 08.12.2026): Bereich von unten wie „Tipps holen“ – fährt ganz von unten ein (srup, UPV),
    deckende Fläche, Höhe nach Inhalt; Reise-Karte mit Titelbild, runde Knöpfe „Wer sieht es“ */
-#anPop.sh-on > .ag-card.sh-card{animation:none !important}
-#anPop.sh-on.sh-in > .ag-card.sh-card{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
 #anPop.sh-on .ag-card.sh-card{height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
 .an-hero{display:flex;align-items:center;gap:14px;margin:4px 16px 0;padding:12px;border-radius:20px;background:var(--chip)}
 .an-im{width:74px;height:74px;flex:0 0 74px;border-radius:14px;overflow:hidden;display:grid;place-items:center;background:var(--fill)}
@@ -7799,8 +7795,7 @@ img[data-ph]{transition:opacity .35s ease}
 @media (prefers-reduced-motion: reduce){ .ai-av.ai-fig img{animation:none !important} }
 /* ---------- Reise nachtragen (09i-nachtragen.js, Entwurf A2 + Zeit je Stadt Variante 2, Ferdinand 09.12.2026) ---------- */
 #rnPop{z-index:70} /* über Profil, Reiseseite (66) und Zielseite */
-#rnPop.sh-on > .ag-card.sh-card{animation:none !important;height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
-#rnPop.sh-on.sh-in > .ag-card.sh-card{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
+#rnPop.sh-on > .ag-card.sh-card{height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
 .rn-card .sh-t p{font:400 13.5px/1.35 var(--f-body);color:var(--muted);margin-top:2px}
 .rn-b{padding:2px 2px 4px}
 .rn-lb{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:16px 6px 8px;font:600 12.5px var(--f-body);color:var(--muted)}
@@ -8822,6 +8817,18 @@ body.kb #jpMenu.lm-sheet.nshs .nsh-n{display:none}
 /* Kompass-Knopf beim Navigieren: an = Symbol in Akzentfarbe auf hellem Glas wie der 3D-Knopf (alte Regel färbte das Symbol weiß → unsichtbar, 10.12.2026) */
 .nav-ui .nav-b.sd.rot.on{background:var(--pg-btn,rgba(255,255,255,.82))}
 .nav-ui .nav-b.sd.rot.on svg{color:var(--accent)}
+/* REGEL BEWEGUNG.md Block 2 (10.12.2026, „Reise nachtragen“): Bereiche ganz von unten auf eigener Fläche (.sh-on, deckend) – gemeinsam für
+   Tipps holen, Neue Reise/Reise bearbeiten, Ankündigen, Reise nachtragen. Vorher je Bereich eine eigene Kopie mit
+   altem Tempo (srup .36s), ohne Griff, und die ganze Fläche samt Bereich blendete in 0,18 s ein.
+   – Einfahren: srup mit der Feder (Dauer/Kurve setzt upPre über shIn schon vor dem ersten Bild; hier nur der Rückfall Apple-Kurve)
+   – Dahinter nur abdunkeln: eigene dunkle Schicht (::before) mit opacity in var(--in-dim) = 0,4 s; der Bereich selbst blendet nicht
+   – Griff oben mittig im festen Kopf (scrollt nicht weg) */
+:is(#askPop,#tripPop,#anPop,#rnPop).sh-on{animation:none !important;background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+:is(#askPop,#tripPop,#anPop,#rnPop).sh-on::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(0,0,0,.38);pointer-events:none;animation:lmFade var(--in-dim,.4s) ease both}
+:is(#askPop,#tripPop,#anPop,#rnPop).sh-on > .ag-card.sh-card{animation:none !important}
+:is(#askPop,#tripPop,#anPop,#rnPop).sh-on.sh-in > .ag-card.sh-card{animation:srup .65s cubic-bezier(.32,.72,0,1) both !important}
+:is(#askPop,#tripPop,#anPop,#rnPop).sh-on > .ag-card.sh-card > .sh-head::before,:is(#askPop,#tripPop,#anPop,#rnPop).sh-on > .ag-card.sh-card > form > .sh-head::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42);pointer-events:none}
+@media (prefers-reduced-motion: reduce){ :is(#askPop,#tripPop,#anPop,#rnPop).sh-on::before,:is(#askPop,#tripPop,#anPop,#rnPop).sh-on.sh-in > .ag-card.sh-card{animation:none !important} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -9346,7 +9353,7 @@ function upPre(el){ if(!el || reduceMotion || !el.isConnected) return; var f = U
   el.style.setProperty("animation-duration", upDur().toFixed(3)+"s", "important");
   el.style.setProperty("animation-timing-function", upEase(0), "important"); }
 /* Bereich von unten einheitlich wie die Kartensuche: nur beim Öffnen ganz von unten einfahren (srup, UPV), nicht bei jedem Neuzeichnen */
-function shIn(el){ if(!el || reduceMotion) return; if(el.hasAttribute("data-fxrest")) FX.unrest(el.parentNode); el.classList.add("sh-in"); upPre(el); clearTimeout(el.__shi);
+function shIn(el){ if(!el || reduceMotion) return; if(el.hasAttribute("data-fxrest")) FX.unrest(el.parentNode); el.classList.add("sh-in"); upPre(el); [].forEach.call(el.children, upPre); clearTimeout(el.__shi);   // auch an der Hülle aufgerufen (#rnPop, #askPop …): Feder am fahrenden Kind schon vor dem ersten Bild setzen (FALLEN 2, 10.12.)
   if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
   el.__shi = setTimeout(function(){ el.classList.remove("sh-in"); }, 1700); }
 /* Frühere Pop-ups in der Mitte als Bereich von unten (Ferdinand 08.12.2026, Analyse Punkt 7). Eigene Fläche .pop.bu-top (liegt wie cfPop
@@ -19822,7 +19829,7 @@ function rnOpen(o){ o = o || {};
   RN = {step:"main", name:"", orte:[], pz:{}, man:false, q:"", res:[], txt:"", rows:[], back:o.back || ""};
   if(o.id && S.trips[o.id]){ RN.step = "done"; RN.newId = o.id; RN.edit = true; }
   rnRender(true);
-  if(RN.step==="main") setTimeout(function(){ var n = $("rnName"); if(n && RN && RN.step==="main") try { n.focus({preventScroll:true}); } catch(e){} }, 380); }
+  if(RN.step==="main") setTimeout(function(){ var n = $("rnName"); if(n && RN && RN.step==="main") try { n.focus({preventScroll:true}); } catch(e){} }, reduceMotion ? 0 : Math.round(upDur()*1000) + 40); }   // erst nach dem Einfahren (Feder 0,65 s), sonst schiebt iOS den fahrenden Bereich (BEWEGUNG.md Block 4 Nr. 2)
 function rnClose(){ var el = $("rnPop"); RN = null; clearTimeout(rnSearch.t); if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden && (!$("askPop") || $("askPop").hidden)) document.body.classList.remove("glass"); }
 function rnRender(first){
   if(!RN) return; var el = rnEl(), card = el.querySelector(".ag-card"), same = card && !first && card.getAttribute("data-st")===RN.step;
