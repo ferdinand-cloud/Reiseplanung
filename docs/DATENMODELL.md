@@ -14,6 +14,7 @@ passt diese Datei **im selben Commit** an (zusammen mit Regeln und Regeltests).
 - **Blockiert** = `blocks/{ich}_{person}` existiert. Blockierte sehen kein Profil, keinen Chat, keine Anfrage.
 - **Privat ist privat:** Was Beobachter nicht sehen dürfen, steht nie im Reise-Dokument selbst, sondern nur in `trips/{id}/priv/data` (siehe Reise). Diese Trennung macht heute **die App** (`pubOf` in `src/teile/04-konto-freunde.js`). Jede App, die Reisen schreibt, muss sie genauso anwenden – bis sie in Schritt 4 auf den Server wandert.
 - **Bilder** liegen in Cloud Storage (Reisefotos seit 09.12.2026). Nie `getDownloadURL` verwenden (das wäre ein dauerhaft öffentlicher Link), sondern laden über die Regeln (`getBlob` im Web, `getData`/`Reference.data` in Swift).
+- **App Check** (ab 10.12.2026 im Aufbau): Jede App weist sich bei Firestore, Storage und eigenen Functions-Aufrufen aus – Web mit reCAPTCHA Enterprise (Kopfzeile `X-Firebase-AppCheck` auch bei REST/fetch), iPhone-App mit App Attest. Nach dem Erzwingen lehnt Firebase Anfragen ohne gültiges Token ab.
 - Kennungen mit festem Aufbau (z. B. `{a}_{b}`) prüfen die Regeln. Wer sie anders bildet, bekommt „permission-denied“.
 
 ## Reisen
@@ -58,10 +59,19 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | `obsV` | was Beobachter sehen (Reisender stellt ein): `{plan:'done'|'today'|'all', akt:bool, ort:bool, sum:bool}`, fehlend = Standard „Nur Erlebtes“, alles andere an (10.12.2026). Nicht Erlebtes (kein `done`, kein Foto, keine Bewertung) fehlt bei `plan` ≠ `all` im Reise-Dokument wie ein privater Ort (privSet/pubOf, Mitreisende lesen es in `priv/data`); `today` lässt die Stopps von heute ohne `times` stehen. Gerät merkt sich je beobachteter Reise „zuletzt angesehen“ in `localStorage` `rp-obsseen` |
 | `tzo` | Ortszeit der Reisenden in Minuten zur Weltzeit; schreibt das Gerät eines Mitreisenden beim Speichern während der Reise (Tageszusammenfassung abends für Beobachter, 10.12.2026) |
 | `opt`, `fin`, `reo`, `arch` | Option, abgeschlossen, wieder geöffnet, archiviert |
+| `pubP`, `pubA` | Ort veröffentlicht für Freunde / zusätzlich für alle (Ort-ID → 1) |
+| `pubItem` | einzeln veröffentlichte Notizen und Fotos (`n:{ortId}`, `ph:{fotoId}` → 1) |
+| `pubCm` | freigegebene Kommentare als Kopie je Ort (für Freunde ohne Zugriff auf die Reise) |
+| `dg` | Tag → Gruppen-ID → 1 (Gruppe am Tag als Block) |
+| `hfree` | Tag → 1: Unterkunft im Tagesplan frei verschoben |
+| `doneOrd` | 1 = Reihenfolge „Erledigtes zuerst“ einmalig bereinigt |
+| `updatedAt` | letzte Änderung (ms) |
 | `privP`, `privN`, `privPh`, `privTo` | **privat** markierte Orte, Notizen, Fotos; Freigaben je Beobachter |
 | `tickets`, `flB` | Tickets, Flugbuchungen (**privat**) |
 
-Die Liste ist nicht abschließend (die Web-App ergänzt Schlüssel). Unbekannte Schlüssel **unverändert mitschreiben**, nie weglassen – sonst gehen Daten anderer Geräte verloren. Mehrere Geräte führen Stände per Dreiwege-Abgleich zusammen (`merge3`, Grundlage = zuletzt gelesener Stand).
+Die Liste ist nicht abschließend (die Web-App ergänzt Schlüssel). Unbekannte Schlüssel **unverändert mitschreiben**, nie weglassen – sonst gehen Daten anderer Geräte verloren. Mehrere Geräte führen Stände per Dreiwege-Abgleich zusammen (`merge3`, Grundlage = zuletzt gelesener Stand). Schlüssel, die je Eintrag zusammengeführt werden (statt als Ganzes): `MAPK` in `src/teile/04-konto-freunde.js`.
+
+Größe (Prüfung 10.12.2026): größte Reise 47 KB öffentlich, 51 KB vollständig – weit unter der Grenze von 1 MB je Dokument.
 
 ### Unter `trips/{tripId}/…`
 
@@ -109,7 +119,7 @@ Reihenfolge: **erst Datei, dann** Nachricht mit `doc {id, n, sz}` (id = Dateinam
 | Pfad | Felder |
 |---|---|
 | `chats/{chatId}` | `members` (uid[]), `names` (uid → Name), `at`, `last {t, from, at, place, ph}`, `typ`; Gruppen zusätzlich `grp: true`, `name`, `admin`; Reisechat zusätzlich `trip`; `pin`, `ev` |
-| `chats/{chatId}/msgs/{id}` | `from`, `at`, `t` (Text) und je nach Art: `al` (Fotos), `img`, `photo`, `place`, `day`, `poll`, `eta {n, at, mode, st}` (geteilte Ankunft aus der Navigation: Zielname, Ankunftszeit in ms, Verkehrsmittel walk/bike/oepnv/ferry/car, Zustand go/arr/end; der Absender ändert `eta` an derselben Nachricht, solange er unterwegs ist; nie Standort oder Weg), `trip` (geteilte Reise: `id`, `n`, `role` view/viewer/member, `rg`, `ot`, `nd`, `np`, `th`, bei view `dy` [{l, p:[{n, c}]}] ohne Privates; Einladung selbst über `trips.invites`), `ct {u, n}` (geteilter Kontakt = Yovamo-Profil), `doc {id, n, sz}` (PDF in Storage `chats/{chatId}/docs/{id}`), `sys {k, n}`, `re` (Antwort auf), `fwd`, `rx` (Reaktionen je uid), `pv` (Stimmen je uid) |
+| `chats/{chatId}/msgs/{id}` | `from`, `at`, `t` (Text) und je nach Art: `al` (Fotoalbum; Bilder als eigene Nachrichten `{from, img}` unter der Foto-ID), `img`, `photo`, `place`, `day`, `poll`, `vo {id, n, d, mt, wv}` (Sprachnachricht; Ton in Teilen `{from, aud, i, n, mt}` unter `{id}`, `{id}_1` …), `eta {n, at, mode, st}` (geteilte Ankunft aus der Navigation: Zielname, Ankunftszeit in ms, Verkehrsmittel walk/bike/oepnv/ferry/car, Zustand go/arr/end; der Absender ändert `eta` an derselben Nachricht, solange er unterwegs ist; nie Standort oder Weg), `trip` (geteilte Reise: `id`, `n`, `role` view/viewer/member, `rg`, `ot`, `nd`, `np`, `th`, bei view `dy` [{l, p:[{n, c}]}] ohne Privates; Einladung selbst über `trips.invites`), `ct {u, n}` (geteilter Kontakt = Yovamo-Profil), `doc {id, n, sz}` (PDF in Storage `chats/{chatId}/docs/{id}`), `sys {k, n}`, `re` (Antwort auf), `fwd`, `rx` (Reaktionen je uid), `pv` (Stimmen je uid) |
 | `chats/{chatId}/rd/{uid}` | `r` (gelesen bis, ms, Ganzzahl) – Lesebestätigung, nur gegenseitig sichtbar |
 | `chread/{uid}` | `m` (chatId → gelesen bis) – privat |
 | `chcfg/{uid}/c/{chatId}` | `mute`, `clr`, `del`, `hide`, `look` – persönliche Einstellungen, privat |
@@ -145,7 +155,7 @@ Chat-Bilder und Sprachnachrichten liegen heute noch als Base64 in den Nachrichte
 
 ## Privat je Konto: `users/{uid}/…`
 
-Nur die Person selbst. Inhalt: `trips` (früherer Speicherort der Reisen, nur noch Übernahme), `fgroups/{id}` `{n, m, at}` (Freundesgruppen), `hls/{id}` (eigene Highlights), `plans/{id}` (eigene Ankündigungen), `cfg/story` `{dur}`.
+Nur die Person selbst. Das Dokument `users/{uid}` selbst gibt es nicht, nur die Unterordner. Inhalt: `trips` (**alt**, früherer Speicherort der Reisen, nur noch Übernahme), `photos` (**alt**, von keiner App mehr benutzt), `fgroups/{id}` `{n, m, at}` (Freundesgruppen), `hls/{id}` (eigene Highlights), `plans/{id}` (eigene Ankündigungen), `cfg/story` `{dur}`.
 
 ## Nur Server oder Konsole
 
@@ -155,9 +165,20 @@ Nur die Person selbst. Inhalt: `trips` (früherer Speicherort der Reisen, nur no
   - `srv/brevo` = `{key, ping?, pingOk?, pingStatus?}` Brevo-Schlüssel für E-Mails (key legt Ferdinand in der Firestore-Konsole an, nie im Repo; ping = Lebenszeichen der Notbremse höchstens alle 7 Tage, weil Brevo Schlüssel nach 90 Tagen ohne Nutzung sperrt); `srv/ml_{sha}` = `{t:[Zeitstempel]}` Ratenbremse je Konto/Adresse (3/Stunde, Adresse nur als Prüfsumme); `srv/mail_tag` = `{tag, n}` Tagesdeckel (250).
 - `errors/{id}` `{by, at, v, msg, stack, ctx, ua}` und `feedback/{id}` `{by, name, kind, text, at, v, ua, st}` – nur anlegen; Feedback liest nur der Besitzer von `usernames/ferdinand`.
 
-## Bekannte Altlasten (Schritt 2)
+## Altlasten (alt, nur lesen)
 
-- `friendReqs`, `fmig`, im Chat-Dokument `read`/`mute`/`clr`/`del`/`hide`/`look`.
-- `users/{uid}/trips` (früherer Speicherort der Reisen).
-- Base64-Bilder in Firestore: Profilbild (`profiles.photo`), Stories (`img`), Chat-Bilder/Sprachnachrichten, `pub.photos`, `recs`.
-- Die ganze Reise als ein JSON-Text (`json`): Gleichzeitiges Bearbeiten hängt am Abgleich in der App; Aufteilen in Felder wird nach Schritt 4 entschieden.
+Geprüft am 10.12.2026 mit `tools/altlasten/pruefen.mjs` (Action „Firebase Functions“ › `altlasten-pruefen`, nur lesend). Neue Apps **lesen und schreiben diese Daten nicht**; die Web-App nutzt sie nur noch wie unten genannt.
+
+| Was | Bestand | Wer nutzt es noch |
+|---|---|---|
+| `friendReqs` | 9 | Web-App löscht sie beim Löschen des Kontos |
+| `fmig` | 9 | niemand (Regeln: kein Zugriff) |
+| `follows.mig` | 14 von 20 | niemand; bleibt im Dokument stehen, neu anlegen verboten |
+| `users/{uid}/trips` | 1 | Web-App übernimmt einmalig beim Anmelden (`acctMigrate`) |
+| `users/{uid}/photos` | 1 Konto | niemand |
+| `chats.read` / `mute` / `hide` / `look` | 8 / 1 / 1 / 1 von 9 Chats | Web-App übernimmt nach `chread`/`chcfg` und löscht den eigenen Eintrag |
+| `trips` mit `deleted: true` | 10 von 26 | leere Hüllen gelöschter Reisen (andere Geräte bekommen so das Löschen mit) |
+
+Noch als Base64 in Firestore (später nach Storage wie die Reisefotos): Chat-Bilder 16 (5,5 MB), Sprachnachrichten-Teile 35 (3,3 MB), Empfehlungen in `recs` 6 (1,6 MB), Profilbilder 2 (0,2 MB), Stories 1. Reisefotos: keine mehr.
+
+Offen, nach Schritt 4 zu entscheiden: die ganze Reise als ein JSON-Text (`json`). Gleichzeitiges Bearbeiten hängt am Abgleich in der App.

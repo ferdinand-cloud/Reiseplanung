@@ -1,0 +1,10 @@
+{
+  "name": "reiseplan-altlasten",
+  "private": true,
+  "description": "Altlasten und Datenbestand nur lesend zählen (Schritt 2 Backend-Plan). Läuft nur als GitHub Action mit Freigabe.",
+  "type": "module",
+  "engines": { "node": "22" },
+  "dependencies": {
+    "firebase-admin": "^14.5.1"
+  }
+}

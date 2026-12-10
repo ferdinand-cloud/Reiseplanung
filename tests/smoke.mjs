@@ -1351,6 +1351,33 @@ await test("NYC-Busdaten (bus.json) und U-Bahn-Fahrplan (nyc-sched.json) nur bei
   ok(await rp(`(function(){ var si = -1; NET.s.forEach(function(s, i){ if(si < 0 && /Times Sq-42 St/.test(s[0])) si = i; }); return si > -1 && departures(si, "2026-10-22", 8*3600, 5).length > 0; })()`), "Keine Abfahrten nach dem Laden des Fahrplans");
 });
 
+await test("App Check: nur auf der echten Adresse, Token in eigenen Firebase-Aufrufen, firebase.js mit App-Check-Teil", async () => {
+  await seed();
+  ok(fs.readFileSync(path.join(ROOT, "firebase.js"), "utf8").includes("rpAppCheck"), "App-Check-Teil fehlt in firebase.js");
+  const r = await rp(`(function(){
+    var keep = {k:APPCHECK_KEY, h:APPCHECK_HOST, ac:AC, fb:fb, rac:window.rpAppCheck}, calls = [];
+    window.rpAppCheck = {initializeAppCheck:function(){ calls.push("init"); return {x:1}; }, ReCaptchaEnterpriseProvider:function(k){ this.k = k; },
+      getToken:function(){ calls.push("tok"); return Promise.resolve({token:"TOK"}); }};
+    fb = {_delegate:{}}; AC = null;
+    APPCHECK_KEY = ""; acStart(); var aus = AC;                       // ohne Schlüssel: aus
+    APPCHECK_KEY = "k1"; APPCHECK_HOST = "andere.adresse.example"; acStart(); var fremd = AC;   // fremde Adresse: aus
+    APPCHECK_HOST = location.hostname; acStart(); var an = !!AC;       // echte Adresse: an
+    return acHdr({a:"1"}).then(function(h){
+      AC = null; var ohne = acHdr({a:"2"});
+      return ohne.then(function(h2){
+        APPCHECK_KEY = keep.k; APPCHECK_HOST = keep.h; AC = keep.ac; fb = keep.fb; window.rpAppCheck = keep.rac;
+        return {aus:aus, fremd:fremd, an:an, hdr:h["X-Firebase-AppCheck"]||"", h2:JSON.stringify(h2), calls:calls.join(",")};
+      });
+    });
+  })()`);
+  ok(r.aus===null && r.fremd===null, "App Check darf ohne Schlüssel oder auf fremder Adresse nicht starten: "+JSON.stringify(r));
+  ok(r.an, "App Check startet auf der echten Adresse nicht");
+  ok(r.hdr==="TOK", "Token fehlt in der Kopfzeile: "+JSON.stringify(r));
+  ok(r.h2==='{"a":"2"}', "ohne App Check muss die Kopfzeile unverändert bleiben: "+r.h2);
+  const src = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  ok(/acHdr\(\{"Authorization":"Bearer "\+tok/.test(src) && /return acHdr\(h\)\.then/.test(src), "REST- und Functions-Aufrufe schicken das App-Check-Token nicht mit");
+});
+
 await test("Fotos in Storage: Hochladen als Datei (st:1 ohne data), Laden über getBlob, Löschen, nie öffentliche Links", async () => {
   await seed();
   // kein öffentlicher Dauer-Link in der App (getDownloadURL wäre für jeden mit dem Link lesbar)
@@ -7185,10 +7212,10 @@ await test("Navigation Start aus dem Tagesplan: nach „Los“ bleibt der Tagesp
   const st = () => rp(`sheetState+"/"+tab+"/"+(sel||"-")+"/"+(document.getElementById("catPop").hidden?"":"cat")+(document.getElementById("jpMenu")?"jp":"")+(NAV?"NAV":"")`);
   for(const h of ["mid", "full"]){
     await rp(`me = {la:40.7215, lo:-73.9890, acc:8}; setSheet("${h}")`); await page.waitForTimeout(600);
-    await page.locator("#body [data-act=stopopen]").first().click(); await page.waitForTimeout(800);
-    await page.locator("[data-act=go]:visible").first().click(); await page.waitForTimeout(800);
-    await page.locator("#catPop [data-act=navstart][data-mode=walk]").click(); await page.waitForSelector("#jpMenu.npv [data-act=navlos]"); await page.waitForTimeout(800);
-    await page.locator("#jpMenu [data-act=navlos]").click();
+    await page.locator("#body [data-act=stopopen]").first().click({timeout:15000}); await page.waitForTimeout(800);
+    await page.locator("[data-act=go]:visible").first().click({timeout:15000}); await page.waitForTimeout(800);
+    await page.locator("#catPop [data-act=navstart][data-mode=walk]").click({timeout:15000}); await page.waitForSelector("#jpMenu.npv [data-act=navlos]"); await page.waitForTimeout(800);
+    await page.locator("#jpMenu [data-act=navlos]").click({timeout:15000});
     await page.waitForFunction(() => window.__rp("!!NAV"), null, {timeout:4000});
     await page.waitForTimeout(1200);
     ok(await rp(`!!NAV && sheetState==="min"`), "Tagesplan-Bereich geht beim Start der Route wieder auf ("+h+"): "+await rp(`sheetState`));
@@ -7196,7 +7223,7 @@ await test("Navigation Start aus dem Tagesplan: nach „Los“ bleibt der Tagesp
   }
   // Vorschau mit × geschlossen (nicht gestartet): der Tagesplan kommt wie vorher zurück
   await rp(`setSheet("mid")`); await page.waitForTimeout(600);
-  await page.locator("#body [data-act=stopopen]").first().click(); await page.waitForTimeout(800);
+  await page.locator("#body [data-act=stopopen]").first().click({timeout:15000}); await page.waitForTimeout(800);
   await rp(`select(null)`); await page.waitForTimeout(900);
   ok(await rp(`!NAV && sheetState==="mid"`), "Ohne Navigation kommt der Tagesplan-Bereich nach dem Schließen nicht zurück: "+await rp(`sheetState`));
 });
@@ -7229,11 +7256,34 @@ await test("Navigation Schritte und Ankunft teilen: Liste der Schritte von unten
   await rp(`document.querySelector("#navUi [data-act=navshare]").click()`); await page.waitForSelector("#jpMenu.lm-sheet.nst [data-act=navshto]");
   ok(/Ankunft teilen/.test(await page.locator("#jpMenu .lm-tt").innerText()) && /nicht dein Standort/.test(await page.locator("#jpMenu .nsh-n").innerText()), "Bereich „Ankunft teilen“ ohne Titel/Hinweis");
   await page.waitForFunction(() => document.querySelector("#jpMenu .lm-x").getBoundingClientRect().bottom <= innerHeight, null, {timeout:3000}).catch(() => {});
+  // erst auswählen, dann „Teilen“ (Ferdinand 10.12.2026): Antippen allein teilt nichts; Suche filtert die Liste
+  ok(await rp(`document.querySelector("#jpMenu [data-act=navshgo]").disabled && document.querySelector("#jpMenu [data-act=navshgo]").innerText==="Teilen"`), "Knopf „Teilen“ sollte ohne Auswahl aus sein");
+  await page.locator("#navShQ").fill("zzz"); await page.waitForTimeout(100);
+  ok(await page.locator("#jpMenu [data-act=navshto]").count()===0 && /Niemand gefunden/.test(await page.locator("#navShL").innerText()), "Suche filtert nicht");
+  await page.locator("#navShQ").fill("ann"); await page.waitForTimeout(100);
+  ok(await page.locator("#jpMenu [data-act=navshto]").count()===1 && await rp(`document.activeElement.id==="navShQ"`), "Suche findet Anna nicht oder verliert das Feld");
+  // Tastatur (nachgestellt): Bereich sitzt auf der Tastaturkante, Suchfeld, Treffer und Knopf bleiben sichtbar
+  { const H = await page.evaluate(() => innerHeight), VH = H - 336;
+    await page.waitForTimeout(450);
+    await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+    await page.waitForTimeout(700);
+    const kb = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return {kb:document.body.classList.contains("kb"), m:r("#jpMenu"), q:r("#navShQ"), g:r("#jpMenu [data-act=navshgo]"), row:r("#jpMenu [data-act=navshto]")}; });
+    ok(kb.kb && kb.m.top >= 40 && kb.q.top > kb.m.top && kb.row.bottom <= kb.g.top && kb.g.bottom <= VH + 1 && kb.m.bottom <= VH + 1, "Tastatur verdeckt Suche, Treffer oder Knopf: "+JSON.stringify({VH, m:[kb.m.top, kb.m.bottom], g:kb.g.bottom, kb:kb.kb}));
+    await shot("nav-ankunft-teilen-tastatur");
+    await page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
+    await page.waitForTimeout(700);
+    ok(await page.evaluate(() => !document.body.classList.contains("kb") && document.querySelector("#jpMenu").getBoundingClientRect().bottom > innerHeight - 60), "Bereich kommt nach der Tastatur nicht zurück nach unten"); }
   await rp(`document.querySelector("#jpMenu [data-act=navshto]").click()`); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => window.__eta.length===0) && await rp(`!navShOn()`) && await page.locator("#jpMenu [data-act=navshto][aria-checked=true]").count()===1, "Antippen teilt schon, ohne „Teilen“ zu drücken");
+  ok((await page.locator("#jpMenu [data-act=navshgo]").innerText())==="Mit 1 teilen", "Knopf zeigt die Anzahl nicht");
+  ok(await page.evaluate(() => { const m = document.querySelector("#jpMenu").getBoundingClientRect(), g = document.querySelector("#jpMenu [data-act=navshgo]").getBoundingClientRect(), q = document.querySelector("#jpMenu .nsh-q").getBoundingClientRect(), l = document.querySelector("#navShL").getBoundingClientRect(); return g.width > m.width*0.8 && g.bottom <= innerHeight && q.bottom <= l.top && l.bottom <= g.top; }), "Aufbau: Suche oben, Liste, Knopf unten über die volle Breite");
+  await shot("nav-ankunft-teilen");
+  await rp(`document.querySelector("#jpMenu [data-act=navshgo]").click()`); await page.waitForTimeout(200);
+  ok(await rp(`!document.getElementById("jpMenu")`), "Bereich bleibt nach „Teilen“ offen");
   const sent = await page.evaluate(() => window.__eta);
   ok(sent.length===1 && sent[0].from==="u_me" && sent[0].eta.st==="go" && sent[0].eta.n==="Washington Square Park" && sent[0].eta.mode==="walk" && sent[0].eta.at > Date.now() && sent[0].eta.la===undefined, "Ankunft nicht (richtig) geteilt: "+JSON.stringify(sent));
-  ok(await page.locator("#jpMenu [data-act=navshto][aria-checked=true]").count()===1, "Geteilter Chat ist nicht abgehakt");
-  await shot("nav-ankunft-teilen");
+  await rp(`document.querySelector("#navUi [data-act=navshare]").click()`); await page.waitForSelector("#jpMenu.lm-sheet.nst [data-act=navshto]");
+  ok(await page.locator("#jpMenu [data-act=navshto][aria-checked=true]").count()===1 && (await page.locator("#jpMenu [data-act=navshgo]").innerText())==="Fertig", "Geteilter Chat ist beim erneuten Öffnen nicht abgehakt");
   await rp(`closeJpMore()`); await page.waitForTimeout(100);
   ok(/Geteilt/.test(await page.locator("#navUi [data-act=navshare]").innerText()) && await page.locator("#navUi [data-act=navshare].on").count()===1, "Knopf zeigt nicht „Geteilt“");
   // Zeit läuft mit (frühestens nach 1 Min., ab 2 Min. Abweichung), am Ziel „Angekommen“
@@ -7438,6 +7488,8 @@ await test("Navigation Fahrtrichtung: Karte dreht geneigt in Fahrtrichtung mit, 
   ok(await rp(`navRotOn && nav3d`), "Standard ist nicht „geneigt in Fahrtrichtung“");
   await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000});
   await rp(`navFollow(true)`); await page.waitForFunction(() => window.__rp("map.getPitch() > 50 && !map.isMoving()"), null, {timeout:6000}).catch(() => {});
+  // Kompass-Knopf ist erkennbar: Symbol hebt sich klar vom hellen Knopf ab (Fehler 10.12.2026: weiß auf hell)
+  ok(await page.evaluate(() => { const b = document.querySelector("#navUi .nv-side .nav-b.rot"), c = getComputedStyle(b.querySelector("svg")).color.match(/[\d.]+/g).map(Number); return (c[0] + c[1] + c[2]) / 3 < 170; }), "Kompass-Knopf: Symbol hell auf hell");
   // hinter der Kurve (Weg führt nach Westen): Karte dreht mit, Pfeil zeigt nach oben
   await rp(`(function(){ var q = navAt(NAV, NAV.cum[NAV.next.i] + 60); me = {la:q.la, lo:q.lo, acc:8, spd:8}; navOnPos(); })()`);
   await page.waitForFunction(() => window.__rp("Math.abs(((map.getBearing() + 360) % 360) - 270) < 12"), null, {timeout:6000}).catch(() => {});
@@ -7575,8 +7627,24 @@ await test("Navigation in der App: starten, Hinweise, ausblenden, ankommen, abha
     await click("#navUi [data-act=navnext]"); await page.waitForTimeout(200);
     ok(await rp(`!!NAV && NAV.tgt.id===${JSON.stringify(nxId)} && !NAV.arrived`), "„Weiter zu …“ startet nicht die Führung zum nächsten Stopp");
   }
+  // × unterwegs fragt erst nach (Ferdinand 10.12.2026, Entwurf C)
+  await rp(`navEnd(true); me = {la:40.7215, lo:-73.9890, acc:8}; navStart(P("p2"), "walk");`); await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000}); await page.waitForTimeout(200);
   await click("#navUi [data-act=navend]");
-  ok(await rp(`NAV===null`), "× beendet die Navigation nicht");
+  ok(await rp(`!!NAV && !!document.querySelector("#jpMenu.lm-sheet.nq")`), "× sollte unterwegs erst nachfragen (Bereich von unten)");
+  await page.waitForTimeout(700);
+  ok(await page.evaluate(() => { const m = document.querySelector("#jpMenu").getBoundingClientRect(), B = [...document.querySelectorAll("#jpMenu .nq-f button")].map(b => b.getBoundingClientRect()); return /Route beenden\?/.test(document.querySelector("#jpMenu .nq-t").innerText) && /Noch \d+ Min\. bis/.test(document.querySelector("#jpMenu .nq-t").innerText) && B.length===2 && Math.abs(B[0].top - B[1].top) < 2 && B[0].right <= B[1].left && Math.abs(B[0].width - B[1].width) < 3 && B[1].bottom <= innerHeight && m.bottom <= innerHeight + 1 && !document.querySelector("#jpMenu .lm-x"); }), "Bestätigung: Text mittig, Weiter links und Beenden rechts nebeneinander");
+  await shot("nav-beenden-frage");
+  await page.locator("#jpMenu [data-act=lmclose]").click(); await page.waitForTimeout(200);
+  ok(await rp(`!!NAV && !document.getElementById("jpMenu")`), "„Weiter“ beendet die Navigation oder schließt nicht");
+  await click("#navUi [data-act=navend]"); await page.waitForTimeout(300);
+  await page.locator("#jpMenu [data-act=navendok]").click(); await page.waitForTimeout(200);
+  ok(await rp(`NAV===null && !document.getElementById("jpMenu")`), "„Beenden“ beendet die Navigation nicht");
+  // am Ziel fragt × nicht mehr nach
+  await rp(`me = {la:40.7215, lo:-73.9890, acc:8}; navStart(P("p2"), "walk");`); await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000});
+  await rp(`me = {la:P("p2").la, lo:P("p2").lo, acc:8}; navOnPos();`); await page.waitForTimeout(300);
+  ok(await rp(`!!NAV && NAV.arrived`), "Ankunft nicht erkannt");
+  await click("#navUi [data-act=navend]");
+  ok(await rp(`NAV===null`), "× am Ziel beendet die Navigation nicht sofort");
 });
 
 await test("ÖPNV-Navigation: Linie(n) zum Einsteigen sichtbar (Kachel, Fußleiste, Karte)", async () => {

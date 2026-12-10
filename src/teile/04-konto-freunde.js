@@ -608,12 +608,27 @@ function fbLoad(cb){
   if(window.firebase && window.firebase.firestore) return cb();
   var sc = document.createElement("script"); sc.src = "firebase.js"; sc.onload = cb; sc.onerror = function(){ setAcct("error", "Konto-Modul konnte nicht geladen werden."); }; document.head.appendChild(sc);
 }
+/* App Check (Schritt 3 Backend-Plan, 10.12.2026): Firebase nimmt Anfragen nur aus der echten App an. Anbieter reCAPTCHA Enterprise
+   (unsichtbar, ohne Rätsel). Schlüssel-ID ist öffentlich; leer = aus. Nur auf der echten Adresse: Der Schlüssel gilt nur für diese Domain,
+   lokal/in Tests gäbe es nur Fehlversuche. Solange in der Konsole nicht „Erzwingen“ gewählt ist, zählt Firebase nur mit (beobachten). */
+var APPCHECK_KEY = "", APPCHECK_HOST = "ferdinand-cloud.github.io", AC = null;
+function acStart(){
+  if(AC || !APPCHECK_KEY || location.hostname!==APPCHECK_HOST || !window.rpAppCheck || !fb) return;
+  try { AC = window.rpAppCheck.initializeAppCheck(fb._delegate || fb, {provider:new window.rpAppCheck.ReCaptchaEnterpriseProvider(APPCHECK_KEY), isTokenAutoRefreshEnabled:true}); }
+  catch(e){ AC = null; blog("App Check nicht gestartet: "+(e && e.message)); }
+}
+// Kopfzeile für eigene Aufrufe an Firebase per fetch (REST, Functions), damit sie auch nach dem Erzwingen durchgehen
+function acHdr(h){
+  h = h || {}; if(!AC) return Promise.resolve(h);
+  return window.rpAppCheck.getToken(AC, false).then(function(r){ if(r && r.token) h["X-Firebase-AppCheck"] = r.token; return h; }, function(){ return h; });
+}
 function acctStart(){
   if(!FB_CFG){ acct.state = "unconf"; renderGate(); return; }
   renderGate();
   try { var pp = JSON.parse(lsGet("rp-pend")||"{}"); pend = pp.p || {}; delPend = pp.d || {}; } catch(e){}
   fbLoad(function(){
     fb = window.firebase.initializeApp(FB_CFG);
+    acStart(); // vor dem ersten Firestore-/Storage-Zugriff
     fbDb = window.firebase.firestore();
     try { fbDb.enablePersistence({synchronizeTabs:true}).catch(function(){}); } catch(e){}
     window.firebase.auth().onAuthStateChanged(authApply);
@@ -627,7 +642,7 @@ var MAILFN = "https://europe-west1-reiseplan-849ef.cloudfunctions.net/";
 function mailFn(name, data, tok){
   var h = {"Content-Type":"application/json"}; if(tok) h.Authorization = "Bearer "+tok;
   var ctl = window.AbortController ? new AbortController() : null, tm = ctl ? setTimeout(function(){ ctl.abort(); }, 15000) : 0;
-  return fetch(MAILFN+name, {method:"POST", headers:h, body:JSON.stringify({data:data||{}}), signal: ctl ? ctl.signal : undefined}).then(function(r){
+  return acHdr(h).then(function(h2){ return fetch(MAILFN+name, {method:"POST", headers:h2, body:JSON.stringify({data:data||{}}), signal: ctl ? ctl.signal : undefined}); }).then(function(r){
     clearTimeout(tm);
     return r.json().catch(function(){ return {}; }).then(function(j){
       if(r.ok && j && j.result) return j.result;

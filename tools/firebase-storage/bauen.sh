@@ -1,5 +1,5 @@
 #!/bin/sh
-# Baut den Storage-Teil von firebase.js neu (Firebase 12.19.0, gleiche Version wie der Rest von firebase.js).
+# Baut den Storage- und App-Check-Teil von firebase.js neu (Firebase 12.19.0, gleiche Version wie der Rest von firebase.js).
 # firebase.js = firebase-app-compat + auth-compat + firestore-compat (unverändert) + dieser Teil hinter der Marke.
 # Der Teil nutzt die modulare Storage-API (getBlob, uploadBytes …), weil die compat-API kein getBlob hat
 # und getDownloadURL öffentliche Dauer-Links erzeugt. @firebase/app kommt aus firebase.INTERNAL.modularAPIs

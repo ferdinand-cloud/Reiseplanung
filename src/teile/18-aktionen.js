@@ -630,12 +630,14 @@ document.addEventListener("click", function(e){
     case "rtgo": var rgp = t.getAttribute("data-pid"); navPreview(rgp && P(rgp) ? P(rgp) : {la:+t.getAttribute("data-la"), lo:+t.getAttribute("data-lo"), n:t.getAttribute("data-n")}, t.getAttribute("data-m")); break;
     case "navsub": var nsb = TRANSIT.stations[+t.getAttribute("data-sub")]; if(nsb){ var nq = subLL(nsb); nq.n = nsb[0]; navPreview(nq, "walk"); } break;
     case "navstart": if(goSt && P(goSt.id)) navPreview(P(goSt.id), t.getAttribute("data-mode")); break;
-    case "navend": navEnd(); break;
+    case "navend": navEndAsk(); break;
+    case "navendok": navEnd(); break;
     case "navsnd": navSndNext(); break;
     case "navvia": navViaToggle(t.getAttribute("data-id")); break;
     case "navsteps": navStOpen(); break;
     case "navshare": navShOpen(); break;
     case "navshto": navShTo(t.getAttribute("data-cid")); break;
+    case "navshgo": navShGo(); break;
     case "navhide": if(NAV){ NAV.hidden = true; navRender(); scheduleOverlay(); } break;
     case "navshow": if(NAV){ NAV.hidden = false; NAV.follow = true; navRender(); scheduleOverlay(); navFollow(false); } break;
     case "navrot": navRotToggle(); break;

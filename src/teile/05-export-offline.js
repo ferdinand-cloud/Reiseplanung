@@ -626,7 +626,7 @@ function muellOrphans(t){ // Einträge der Reise, die auf nicht mehr vorhandene 
 function muellRest(path, body){
   var u = window.firebase && window.firebase.auth().currentUser; if(!u) return Promise.reject(new Error("nicht angemeldet"));
   var pid = window.firebase.app().options.projectId;
-  return u.getIdToken().then(function(tok){ return fetch("https://firestore.googleapis.com/v1/projects/"+pid+"/databases/(default)/documents/"+path, {method:"POST", headers:{"Authorization":"Bearer "+tok, "Content-Type":"application/json"}, body:JSON.stringify(body)}); })
+  return u.getIdToken().then(function(tok){ return acHdr({"Authorization":"Bearer "+tok, "Content-Type":"application/json"}); }).then(function(h){ return fetch("https://firestore.googleapis.com/v1/projects/"+pid+"/databases/(default)/documents/"+path, {method:"POST", headers:h, body:JSON.stringify(body)}); })
     .then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error((j && j.error && j.error.status) || ("HTTP "+r.status)); return j; }); });
 }
 function muellCount(tid, col){

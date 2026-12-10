@@ -687,8 +687,20 @@ function navStart(p, mode, pref, pre){
   if(!me){ NAV.err = "Standort wird bestimmt …"; navRender(); startLocate(true); return; }
   navBuild();
 }
+/* × während der Führung fragt nach (Ferdinand 10.12.2026, Entwurf C): kleiner Bereich von unten, Text mittig, links grau „Weiter“,
+   rechts rot „Beenden“, ohne × (eine reine Entscheidung). Am Ziel oder ohne berechneten Weg endet es sofort. */
+function navEndAsk(){
+  var N = NAV; if(!N) return; if(N.arrived || !N.pts){ navEnd(); return; }
+  var left = N.left!=null ? N.left : N.total || 0, secs = N.secs && N.total ? N.secs * (left / N.total) : left / WALK;
+  closeJpMore();
+  jpPopover("navq", document.body, "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"nq-t\"><b>Route beenden?</b><small>Noch "+navMins(secs)+" Min. bis "+esc(N.tgt.n || "zum Ziel")+"</small></div>"+
+    "<div class=\"npv-ft nq-f\"><button type=\"button\" class=\"npv-go sec\" data-act=\"lmclose\">Weiter</button><button type=\"button\" class=\"npv-go del\" data-act=\"navendok\">Beenden</button></div>", "navq");
+  var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navq") return;
+  M.classList.add("lm-sheet", "npv", "nq"); M.setAttribute("role", "alertdialog"); M.setAttribute("aria-label", "Route beenden?");
+  navSheetBg(M);
+}
 function navEnd(silent){
-  if(!NAV) return; navSmReset(); clearInterval(NAVREST.iv); if(NAVREST.on) navRestSet(false); try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} try { navShEnd(); } catch(e){} NAVSH = null; var jm = $("jpMenu"); if(jm && /^nav(st|sh)$/.test(jm.getAttribute("data-kind")||"")) closeJpMore(); NAV = null; v3dDone = true; cancelAnimationFrame(nav3dArrowRaf); nav3dUpdate();
+  if(!NAV) return; navSmReset(); clearInterval(NAVREST.iv); if(NAVREST.on) navRestSet(false); try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} try { navShEnd(); } catch(e){} NAVSH = null; var jm = $("jpMenu"); if(jm && /^nav(st|sh|q)$/.test(jm.getAttribute("data-kind")||"")) closeJpMore(); NAV = null; v3dDone = true; cancelAnimationFrame(nav3dArrowRaf); nav3dUpdate();
   if(map && (map.getPitch() > 1 || (navRotOn || nav3d) && map.getBearing())) map.easeTo({bearing:0, pitch:0, duration: reduceMotion ? 0 : 500}); document.body.classList.remove("navon");
   try { if(navWake) navWake.release(); } catch(e){} navWake = null;
   var el = $("navUi"); if(el) el.remove(); scheduleOverlay(); placeFloating();
@@ -1174,36 +1186,66 @@ function navShTargets(){
     .forEach(function(f){ L.push({cid:chId(me, f.uid), uid:f.uid, n:chName(f.uid), sub:""}); });
   return L;
 }
+/* Ankunft teilen, Entwurf A (Ferdinand 10.12.2026): erst auswählen (Kreis rechts), mit Suche, geteilt wird erst mit dem Knopf unten.
+   NAVSHP = Auswahl im offenen Bereich (noch nicht geteilt); NAVSH.to = tatsächlich geteilt. */
+var NAVSHP = null;
+function navShRows(){
+  var P0 = NAVSHP || {sel:{}, q:""}, q = P0.q.trim().toLowerCase(), all = navShTargets();
+  var L = all.filter(function(x){ return !q || (x.n+" "+(x.sub || "")).toLowerCase().indexOf(q) > -1; });
+  var none = !acct.user ? "Melde dich an, um deine Ankunft zu teilen." : all.length ? "Niemand gefunden" : "Noch niemand da: Lade Mitreisende ein oder werdet Freunde.";
+  return L.map(function(x){ var a = !!P0.sel[x.cid];
+    return "<button type=\"button\" class=\"nsh-r fg-keep\" data-act=\"navshto\" data-cid=\""+esc(x.cid)+"\" role=\"menuitemcheckbox\" aria-checked=\""+a+"\"><span class=\"ai\">"+(x.grp ? "<span class=\"lmi\">"+ic("trip")+"</span>" : chAv(x.uid, "ch-av xs"))+"</span><span class=\"cm-t\"><b>"+esc(x.n)+"</b>"+(x.sub ? "<small>"+esc(x.sub)+"</small>" : "")+"</span><i class=\"nsh-c\">"+(a ? NAVCHK : "")+"</i></button>"; }).join("") || "<div class=\"nst-e\">"+none+"</div>";
+}
+// Knopf unten: „Mit n teilen“ · „Teilen beenden“ (alle abgewählt) · „Fertig“ (nichts geändert) · ohne Auswahl aus
+function navShBtn(){
+  var sel = Object.keys((NAVSHP || {sel:{}}).sel), cur = Object.keys(NAVSH ? NAVSH.to : {}), same = sel.length===cur.length && sel.every(function(c){ return cur.indexOf(c) > -1; });
+  return {t:same && cur.length ? "Fertig" : sel.length ? "Mit "+sel.length+" teilen" : cur.length ? "Teilen beenden" : "Teilen", off:!sel.length && !cur.length};
+}
+function navShSub(){ var N = NAV; return (N.tgt.n || "Ziel")+(N.pts && !N.arrived ? " · Ankunft "+navHm(navShEta()) : ""); }
 function navShHtml(){
-  var N = NAV, L = navShTargets(), on = NAVSH ? NAVSH.to : {};
-  var rows = L.map(function(x){ var a = !!on[x.cid];
-    return "<button type=\"button\" class=\"nsh-r fg-keep\" data-act=\"navshto\" data-cid=\""+esc(x.cid)+"\" role=\"menuitemcheckbox\" aria-checked=\""+a+"\"><span class=\"ai\">"+(x.grp ? "<span class=\"lmi\">"+ic("trip")+"</span>" : chAv(x.uid, "ch-av xs"))+"</span><span class=\"cm-t\"><b>"+esc(x.n)+"</b>"+(x.sub ? "<small>"+esc(x.sub)+"</small>" : "")+"</span><i class=\"nsh-c\">"+(a ? NAVCHK : "")+"</i></button>"; }).join("");
-  var none = !acct.user ? "Melde dich an, um deine Ankunft zu teilen." : "Noch niemand da: Lade Mitreisende ein oder werdet Freunde.";
-  return "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>Ankunft teilen</b><small>"+esc(N.tgt.n || "Ziel")+(N.pts && !N.arrived ? " · Ankunft "+navHm(navShEta()) : "")+"</small></div></div>"+
-    "<div class=\"nst-body nsh\">"+(rows || "<div class=\"nst-e\">"+none+"</div>")+"</div><div class=\"nsh-n\">Geteilt werden nur Ziel und Ankunftszeit, nicht dein Standort. Die Zeit aktualisiert sich, bis du da bist.</div>";
+  var b = navShBtn();
+  return "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>Ankunft teilen</b><small>"+esc(navShSub())+"</small></div></div>"+
+    "<label class=\"nsh-q\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"M16 16l4.5 4.5\"/></svg><input type=\"search\" id=\"navShQ\" placeholder=\"Suchen\" aria-label=\"Suchen\" autocomplete=\"off\" autocorrect=\"off\" enterkeyhint=\"search\" value=\""+esc(NAVSHP ? NAVSHP.q : "")+"\"></label>"+
+    "<div class=\"nst-body nsh\" id=\"navShL\">"+navShRows()+"</div><div class=\"nsh-n\">Geteilt werden nur Ziel und Ankunftszeit, nicht dein Standort.</div>"+
+    "<div class=\"npv-ft\"><button type=\"button\" class=\"npv-go\" data-act=\"navshgo\""+(b.off ? " disabled" : "")+">"+b.t+"</button></div>";
 }
 function navShOpen(){
   if(!NAV) return; closeJpMore();
+  NAVSHP = {sel:{}, q:""}; Object.keys(NAVSH ? NAVSH.to : {}).forEach(function(c){ NAVSHP.sel[c] = true; });
   jpPopover("navsh", document.body, navShHtml(), "navsh");
   var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navsh") return;
-  M.classList.add("lm-sheet", "npv", "nst"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Ankunft teilen");
+  M.classList.add("lm-sheet", "npv", "nst", "nshs"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Ankunft teilen");
+  M.addEventListener("input", function(e){ if(e.target && e.target.id==="navShQ" && NAVSHP){ NAVSHP.q = e.target.value; navShUpd(); } });
+  M.addEventListener("keydown", function(e){ if(e.key==="Enter" && e.target && e.target.id==="navShQ"){ e.preventDefault(); e.target.blur(); } });
   navSheetBg(M);
 }
-function navShUpd(){ var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navsh" || !NAV) return; var h = navShHtml(); if(M.__h!==h){ M.__h = h; M.innerHTML = h; } }
-// Antippen teilt, erneutes Antippen beendet das Teilen in diesem Chat
-function navShTo(cid){
-  var N = NAV, me = acct.user && acct.user.uid; if(!N || !me || !cid) return;
+// nur die Teile tauschen (das Suchfeld bleibt stehen und behält die Tastatur)
+function navShUpd(){ var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navsh" || !NAV) return;
+  var l = $("navShL"), h = navShRows(); if(l && l.__h!==h){ l.__h = h; var y = l.scrollTop; l.innerHTML = h; l.scrollTop = y; }
+  var sm = M.querySelector(".lm-tt small"), st = navShSub(); if(sm && sm.textContent!==st) sm.textContent = st;
+  var g = M.querySelector("[data-act=navshgo]"), b = navShBtn(); if(g){ if(g.textContent!==b.t) g.textContent = b.t; g.disabled = b.off; } }
+// Antippen wählt nur aus; geteilt wird mit dem Knopf unten (navShGo)
+function navShTo(cid){ if(!NAVSHP || !cid) return; if(NAVSHP.sel[cid]) delete NAVSHP.sel[cid]; else NAVSHP.sel[cid] = true; navShUpd(); }
+function navShGo(){
+  var N = NAV, me = acct.user && acct.user.uid, P0 = NAVSHP; if(!N || !me || !P0) return;
+  var cur = Object.keys(NAVSH ? NAVSH.to : {}), add = Object.keys(P0.sel).filter(function(c){ return cur.indexOf(c) < 0; }), del = cur.filter(function(c){ return !P0.sel[c]; });
+  if(!add.length && !del.length){ closeJpMore(); return; }
   if(!fbDb){ toast("Teilen geht gerade nicht (keine Verbindung)", false); return; }
   if(!N.pts){ toast("Einen Moment – der Weg wird noch berechnet", false); return; }
   NAVSH = NAVSH || {to:{}};
-  var cur = NAVSH.to[cid];
-  if(cur){ delete NAVSH.to[cid]; navShWrite(cid, cur, navShData("end")); navShUpd(); navRender(); return; }
+  del.forEach(function(cid){ var r = NAVSH.to[cid]; delete NAVSH.to[cid]; navShWrite(cid, r, navShData("end")); });
+  add.forEach(navShSend);
+  closeJpMore(); navRender();
+  if(!add.length) toast("Teilen beendet", false);
+}
+function navShSend(cid){
+  var N = NAV, me = acct.user.uid;
   var now = Date.now(), e = navShData(N.arrived ? "arr" : "go"), read = {}, typ = {}; read[me] = now; typ[me] = 0;
   var cref = fbDb.collection("chats").doc(cid), mref = cref.collection("msgs").doc(), b = fbDb.batch(), rec = {ref:mref, at:e.at, w:now, st:e.st};
   b.set(cref, chDocSet(cid, {at:now, last:{t:navShLast(e), from:me, at:now, place:"", ph:false}, typ:typ}), {merge:true});
   b.set(mref, {from:me, t:"", at:now, eta:e});
-  NAVSH.to[cid] = rec; navShUpd(); navRender();
-  b.commit().then(function(){ toast("Ankunft geteilt", false); }, function(err){ if(NAVSH && NAVSH.to[cid]===rec) delete NAVSH.to[cid]; navShUpd(); navRender();
+  NAVSH.to[cid] = rec;
+  b.commit().then(function(){ toast("Ankunft geteilt", false); }, function(err){ if(NAVSH && NAVSH.to[cid]===rec) delete NAVSH.to[cid]; navRender();
     toast((err && err.code)==="permission-denied" ? "Teilen nicht möglich (keine Berechtigung in diesem Chat)" : "Teilen fehlgeschlagen", false); });
 }
 function navShWrite(cid, rec, e){ rec.at = e.at; rec.w = Date.now(); rec.st = e.st; try { rec.ref.update({eta:e}).catch(function(){}); } catch(x){} }
