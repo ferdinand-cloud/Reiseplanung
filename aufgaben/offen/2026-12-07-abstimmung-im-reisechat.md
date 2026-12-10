@@ -7,3 +7,4 @@ Nicht ok: 2026-12-11 – Abstimmung nicht testbar: Ein Platzhalter lässt sich g
 ## Wie Alternativen zum Platzhalter kommen sollen (Ferdinand 11.12.)
 
 - Ort auf der Karte antippen → Ortskarte öffnet sich → „+ zur Planung“: dort zusätzlich die Möglichkeit „zu einem Platzhalter hinzufügen“ (als Alternative).
+- Ort in die Tagesleiste links ziehen und auf einem Platzhalter loslassen: Möglichkeit, ihn als Alternative zu diesem Platzhalter hinzuzufügen.
