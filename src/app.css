@@ -8595,3 +8595,4 @@ body.pfcard #card{z-index:50;visibility:visible}
 .obsv .rs-li[aria-checked="true"] .frl-ck{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.6L12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:none}
 .obsv .rs-li .rs-tx{flex:1;min-width:0}
 .obsv + .obsv{margin-top:10px}
+.obsv .rs-tx small{white-space:normal;overflow:visible;text-overflow:clip}
