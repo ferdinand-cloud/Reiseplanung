@@ -176,7 +176,11 @@ self.addEventListener("push", (e) => {
   }).then(() => { lg.weg.push("gezeigt " + (Date.now() - lg.t) + "ms"); }, (err) => { lg.weg.push("zeigen " + fehler(err)); throw err; });
   const kurz = (w) => new Promise((r) => setTimeout(() => r(w), 400));
   const liste = reg.getNotifications ? Promise.race([reg.getNotifications().catch(() => []), kurz(null)]) : Promise.resolve([]);
-  e.waitUntil(liste.then((alle) => {
+  // iOS hält eine Declarative-Mitteilung zurück, bis das push-Ereignis fertig ist (WebKit/rexdotsh: „iOS holds a declarative
+  // notification until the push event settles“). Fehler 10.12.2026 (seit v984): die Zahl am Symbol wurde im Ereignis abgewartet
+  // (Cache + setAppBadge ohne Zeitgrenze) → Ereignis wurde nie fertig → iOS zeigte gar nichts. Darum: Zahl ohne Warten,
+  // Protokoll mit Zeitgrenze, das ganze Ereignis spätestens nach 2,5 s fertig.
+  const ablauf = liste.then((alle) => {
     if (alle === null) lg.weg.push("liste >400ms");
     alle = alle || [];
     lg.vor = alle.length;
@@ -186,9 +190,9 @@ self.addEventListener("push", (e) => {
     try { m = pushMerge(alt.length ? alt[alt.length - 1].data : null, d); } catch (err) { m = { title: d.title || "Yovamo", body: d.body || "Neue Nachricht" }; lg.weg.push("merge " + fehler(err)); }
     return zeigen(m).then(() => { alt.forEach((x) => { try { x.close(); } catch (err) {} }); });
   }).catch(() => zeigen({ title: "Yovamo", body: "Neue Nachricht" }).catch(() => {}))
-    .then(() => pushBadge(cid)).catch((err) => { lg.weg.push("zahl " + fehler(err)); })
-    .then(() => Promise.race([reg.getNotifications ? reg.getNotifications().then((L) => { lg.nach = L.length; }, () => {}) : null, kurz()]))
-    .then(() => Promise.race([pushLog(lg), kurz()])));
+    .then(() => { try { pushBadge(cid); } catch (err) {} })   // Zahl am Symbol: nie abwarten (iOS-Regel 7)
+    .then(() => Promise.race([pushLog(lg), kurz()]));
+  e.waitUntil(Promise.race([ablauf, new Promise((r) => setTimeout(r, 2500))]));
 });
 // Tipp auf die Mitteilung: offene App nach vorn holen und den Chat öffnen, sonst App mit ?chat=ID starten
 self.addEventListener("notificationclick", (e) => {
