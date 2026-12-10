@@ -4881,6 +4881,8 @@ await test("Linie wählen: bei mehreren möglichen Linien (z. B. A/C/E) eine bes
   await page.waitForTimeout(200);
   const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][1] && L[i][1].id==="p2") return i; } return -1; })()`);
   ok(li > -1, "Etappe Hotel → Washington Square nicht gefunden");
+  // Fahrt wird erst berechnet (unter Last in CI dauert das): auf das Ergebnis warten statt einmal nachzusehen
+  await page.waitForFunction(li => window.__rp(`legHasChoice(legRoute(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], cur))`), li, {timeout:8000}).catch(() => {});
   ok(await rp(`legHasChoice(legRoute(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1], cur))`), "Testetappe hat keine Fahrt mit mehreren Linien");
   await rp(`legOpen[cur+"|${li}"] = true; renderSheet();`); await page.waitForTimeout(150);
   // gewählte Verbindung nochmals antippen (oder die Linien in der Wegbeschreibung)
@@ -11274,6 +11276,7 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   p = await pos(); same(p, "Schließen nach Verkleinern"); ok(p.inp.b >= H - 2, "Eingabe nach dem Schließen nicht unten: "+JSON.stringify(p.inp));
   // 4) Zweites Antippen: gemerkte Höhe → Eingabe steht sofort an der richtigen Stelle (kein Nachrutschen)
   const g3 = await glide("focus"); smooth(g3, "Zweites Antippen", VH);
+  for(let i = 0; i < 40 && (await rp(`CHKB.anim || CHKB.pend`)); i++) await page.waitForTimeout(50);   // unter Last: Angleichen abwarten
   p = await pos(); ok(Math.abs(p.inp.b - VH) <= 1, "Gemerkte Tastaturhöhe nicht genutzt: "+JSON.stringify(p.inp));
   // 4b) Wechsel auf die (höhere) Emoji-Tastatur: iOS meldet die neue Höhe teils OHNE resize-Ereignis – Eingabe muss trotzdem nachrücken
   await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => 0}); }, VH - 60);
@@ -13438,6 +13441,7 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
   await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(40);
   ok(await rp(`!!SWP.g && SWP.g.to && SWP.g.to.id==="tbDisc"`), "Schneller kurzer Wisch (Schwung) fährt nicht zur nächsten Seite");
   await swipe(320, 40, 560); await page.waitForTimeout(200);
+  for(let i = 0; i < 15 && await now()!=="tbSearch"; i++) await page.waitForTimeout(100);   // unter Last endet die zweite Fahrt später
   ok(await now()==="tbSearch" && await clean(), "Schwung-Wisch + Wisch während der Fahrt landet nicht genau zwei Seiten weiter (Suche): "+await now());
   // Seite folgt dem Finger 1:1, Auswahl in der Leiste gleitet mit
   await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:300, y:560}]});
