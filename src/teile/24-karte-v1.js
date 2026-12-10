@@ -33,7 +33,7 @@ function kvTopRender(){
   else if(d){ var dd = parseD(d.key);
     h += "<button type=\"button\" class=\"kv-cap kv-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(d.wd+" "+dd.getUTCDate()+".")+"</b>"+CHEV+"</button>"; }
   if(!zs && ownTrip() && !isViewer()){ var m = tripMode();
-    h += "<span class=\"kv-mode\" role=\"group\" aria-label=\"Modus\"><button type=\"button\" data-act=\"tripmode\" data-v=\"edit\" aria-pressed=\""+(m==="edit")+"\" aria-label=\"Planen\" title=\"Planen\">"+KVPEN+"</button>"+
+    h += "<span class=\"kv-mode seg-sl\" data-sl=\"kvmode\" data-on=\""+(m==="view" ? 1 : 0)+"\" role=\"group\" aria-label=\"Modus\" data-act=\"tripmode\" data-v=\""+(m==="view" ? "edit" : "view")+"\"><i class=\"seg-k\" aria-hidden=\"true\"></i><button type=\"button\" data-act=\"tripmode\" data-v=\"edit\" aria-pressed=\""+(m==="edit")+"\" aria-label=\"Planen\" title=\"Planen\">"+KVPEN+"</button>"+
       "<button type=\"button\" data-act=\"tripmode\" data-v=\"view\" aria-pressed=\""+(m==="view")+"\" aria-label=\"Unterwegs\" title=\"Unterwegs\">"+KVWALK+"</button></span>"; }
   if(el._h!==h){ el._h = h; el.innerHTML = h; fillPhotos(el); }
 }

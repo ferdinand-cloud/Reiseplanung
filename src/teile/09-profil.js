@@ -1057,6 +1057,10 @@ function pfStuck(){ var el = $("profView"), t = el && el.querySelector(".pfo-tab
 addEventListener("resize", function(){ if(profOpen) pfStick(); });
 /* Ansicht der eigenen Reisen: "tl" Zeitleiste (Standard, wie fremde Profile) oder "grid" Kacheln; gemerkt in rp-pfview */
 function pfView(){ return lsGet("rp-pfview")==="grid" ? "grid" : "tl"; }
+/* Umschalter Zeitleiste/Kacheln als Schiebeschalter (Ferdinand 10.12.2026): jeder Tipp darauf wechselt, der Knopf gleitet (segSlide, 26-effekte.js) */
+function pfVwHTML(){ var v = pfView();
+  return "<span class=\"pf-vw seg-sl\" data-sl=\"pfvw\" data-on=\""+(v==="grid" ? 1 : 0)+"\" role=\"group\" aria-label=\"Ansicht\" data-act=\"pfview\" data-v=\""+(v==="grid" ? "tl" : "grid")+"\"><i class=\"seg-k\" aria-hidden=\"true\"></i>"+
+    [["tl", "tline", "Zeitleiste"], ["grid", "grid", "Kacheln"]].map(function(x){ var on = v===x[0]; return "<button type=\"button\" class=\"pf-vwb"+(on ? " on" : "")+"\" data-act=\"pfview\" data-v=\""+x[0]+"\" aria-pressed=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</span>"; }
 IC.tline = IC.tline || "<path d=\"M5 3v14\"/><circle cx=\"5\" cy=\"5.5\" r=\"1.6\" fill=\"currentColor\"/><circle cx=\"5\" cy=\"14.5\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M9 5.5h8M9 14.5h8M9 8.5h5M9 17.5h5\"/>";
 /* Länder der eigenen Reisen (wie die Weltkarte: Städte der eigenen Reisen, ohne Beobachtete/Gelöschte) – für Zahl im Kopf und Reisepass */
 function pfCountries(){ var co = {}; try { wmData().cities.forEach(function(c){ var x = wmCountry(c); if(x){ var k = x.cc || x.c; if(!co[k]) co[k] = {cc:x.cc, c:x.c, n:0}; co[k].n++; } }); } catch(e){}
@@ -1097,8 +1101,8 @@ function renderProfile(){
     h += "<div class=\"pfo-chips pf-chips\" role=\"tablist\">"+tb("mine", "Alle", mine.length)+tb("obs", "Beobachtet", obs.length || null)+tb("ziele", "Ziele")+
       (profTab==="mine" && (mine.length > 1 || stSel0.length) ? "<button type=\"button\" class=\"pfo-chip pf-stc"+(stSel0.length ? " on" : "")+"\" data-act=\"pfstatpick\" aria-haspopup=\"menu\" aria-label=\"Status\">"+(stSel0.length ? esc(pfStatLbl(stSel0))+CHEV : ic("filter"))+"</button>" : "")+"</div>";
     // Ansicht wählbar (Ferdinand 08.12.2026): Zeitleiste oder Kacheln, jederzeit umschaltbar, gemerkt auf dem Gerät
-    if(profTab!=="ziele") h = h.replace(/<div class="pfo-chips pf-chips"[^>]*>[\s\S]*$/, function(row){ return "<div class=\"pf-chrow\">"+row+"<span class=\"pf-vw\" role=\"group\" aria-label=\"Ansicht\">"+
-      [["tl", "tline", "Zeitleiste"], ["grid", "grid", "Kacheln"]].map(function(x){ var on = pfView()===x[0]; return "<button type=\"button\" class=\"pf-vwb"+(on ? " on" : "")+"\" data-act=\"pfview\" data-v=\""+x[0]+"\" aria-pressed=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</span></div>"; }); }
+    // Zeile immer gleich hoch, auch bei „Ziele“ ohne Umschalter – sonst rutschen die Kapseln beim Antippen (Ferdinand 10.12.2026)
+    h = h.replace(/<div class="pfo-chips pf-chips"[^>]*>[\s\S]*$/, function(row){ return "<div class=\"pf-chrow\">"+row+(profTab==="ziele" ? "" : pfVwHTML())+"</div>"; }); }
   if(profTab==="mitmir"){ h += tgMitHTML(); } else
   if(profTab==="tips" || profTab==="ph"){ h += pfmPubHTML(profTab); } else
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {

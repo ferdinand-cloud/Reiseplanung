@@ -1186,7 +1186,7 @@ function curTopHTML(ctx){
 function finRow(){
   if(!ownTrip() || zsOn()) return "";
   var m = tripMode(), b = function(v, ico, lbl){ return "<button type=\"button\" data-act=\"tripmode\" data-v=\""+v+"\" aria-pressed=\""+(m===v)+"\" title=\""+lbl+"smodus\">"+ic(ico, "ii")+"<span>"+lbl+"</span></button>"; };
-  return "<div class=\"tm-mode\" role=\"group\" aria-label=\"Modus\">"+b("view", "eye", "Ansicht")+b("edit", "edit", "Bearbeiten")+"</div>";
+  return "<div class=\"tm-mode seg-sl\" data-sl=\"tmmode\" data-on=\""+(m==="edit" ? 1 : 0)+"\" role=\"group\" aria-label=\"Modus\" data-act=\"tripmode\" data-v=\""+(m==="edit" ? "view" : "edit")+"\"><i class=\"seg-k\" aria-hidden=\"true\"></i>"+b("view", "eye", "Ansicht")+b("edit", "edit", "Bearbeiten")+"</div>";
 }
 function isRO(){ return isViewer() || finRO(); }
 /* ÖPNV-Ebenen gesperrt (Beobachter, abgeschlossene Reise in der Ansicht) – nur für die Reise selbst, nicht in der Ziel-Ansicht (z. B. Paris öffnen, aktive Reise New York ist abgeschlossen) */

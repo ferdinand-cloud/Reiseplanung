@@ -514,6 +514,21 @@ document.addEventListener("click", function(e){ if(reduceMotion) return; var b =
   var w = function(){ window.removeEventListener("click", w); fin(); }; window.addEventListener("click", w);
   requestAnimationFrame(function(){ fin(); requestAnimationFrame(function(){ fin(); window.removeEventListener("click", w); }); }); }, true);
 
+/* ---------- Umschalter mit zwei Seiten als Schiebeschalter (Ferdinand 10.12.2026): Planen/Unterwegs oben rechts, Ansicht/Bearbeiten im Reise-Menü,
+   Zeitleiste/Kacheln im Profil. Jeder Tipp auf den Schalter wechselt (auch auf die schon gewählte Seite oder den Rand), der Knopf .seg-k gleitet
+   wie beim An/Aus-Schalter (nur transform, 0,38 s, leicht federnd). Lage aus data-on (0 = links, 1 = rechts). Wird beim Antippen neu gezeichnet,
+   setzt segGlide den neuen Schalter kurz ohne Übergang auf die alte Lage (gleicher Weg wie swGlide). ---------- */
+function segFlip(t, cur, a, b){ var v = t.getAttribute("data-v"); return t.closest && t.closest(".seg-sl") && v===cur ? (cur===a ? b : a) : v; }
+function segGlide(el, was){ var on = el.getAttribute("data-on"); if(on===was) return; var k = el.querySelector(".seg-k"); if(!k) return;
+  el.classList.add("seg-now"); el.setAttribute("data-on", was); void getComputedStyle(k).transform;
+  el.classList.remove("seg-now"); el.setAttribute("data-on", on); fxLog("segslide"); }
+document.addEventListener("click", function(e){ if(reduceMotion) return; var b = e.target.closest && e.target.closest(".seg-sl[data-sl]"); if(!b) return;
+  var sl = b.getAttribute("data-sl"), was = b.getAttribute("data-on"), done = false;
+  var fin = function(){ if(done) return; if(b.isConnected){ if(b.getAttribute("data-on")!==was) done = true; return; }
+    var nb = document.querySelector(".seg-sl[data-sl=\""+sl+"\"]"); if(!nb) return; done = true; segGlide(nb, was); };
+  var w = function(){ window.removeEventListener("click", w); fin(); }; window.addEventListener("click", w);
+  requestAnimationFrame(function(){ fin(); requestAnimationFrame(function(){ fin(); window.removeEventListener("click", w); }); }); }, true);
+
 /* ---------- Kopiert / Link geteilt (R3-2): keine Meldung – das Symbol im gedrückten Knopf wird ~1,5 s zum blauen Haken.
    Ohne passenden Knopf (z. B. Menü schon zu) bleibt die Meldung. ---------- */
 var FXLB = null, FXOK = "<svg class=\"fx-oksvg\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 10.4l3.6 3.6 7.4-8\"/></svg>";

@@ -1953,6 +1953,53 @@ await test("Chat-Suche: Feld in der Übersicht findet Chats nach Name/Mitglied u
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; delete CHMC.u1_u_me; delete CHMC.u2_u_me; delete CHMC.g_x; true`);
 });
 
+
+/* Darstellungsfehler aus dem iPhone-Test (11.12.2026): Überschrift „Unterwegs“ mittig, Zurück-Pfeil auf „Alle Reisen“ mittig, × der Chat-Suche IM Feld */
+await test("Darstellung (11.12.): Überschriften mittig, Zurück-Pfeil mittig im Knopf, × der Chat-Suche im Feld", async () => {
+  await seed();
+  // Mitte eines Textes (Breite des Textes selbst, nicht der Box) gegen die Mitte des Bereichs
+  const mid = (sel, box) => page.evaluate(([s, b]) => { const e = document.querySelector(s), B = document.querySelector(b); if(!e || !B) return null;
+    const r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect(), o = B.getBoundingClientRect(); return Math.round((t.left + t.width/2) - (o.left + o.width/2)); }, [sel, box]);
+  // Etappen-Menü „Unterwegs“
+  await rp(`legsList = true; select(null); setSheet("full"); renderSheet(); true`); await page.waitForTimeout(300);
+  await rp(`document.querySelector("[data-act=lmpick][data-leg=\\"1\\"]").click(); true`); await page.waitForTimeout(700);
+  let d = await mid("#jpMenu .lm-tt b", "#jpMenu.lm-sheet"); ok(d!==null && Math.abs(d) <= 2, "„Unterwegs“ nicht mittig: "+d);
+  await shot("darstellung-unterwegs");
+  // Routenoption antippen → zweite Seite, Titel mittig; zurück → „Unterwegs“ mittig
+  await page.locator("#jpMenu [data-act=lmode]").nth(2).click(); await page.waitForTimeout(700);
+  ok(await page.locator("#jpMenu [data-act=loptopen]").count() > 0, "Routenoptionen fehlen bei ÖPNV");
+  {
+    await page.locator("#jpMenu [data-act=loptopen]").first().click(); await page.waitForTimeout(500);
+    d = await mid("#jpMenu .lo-head h4", "#jpMenu.lm-sheet"); ok(d!==null && Math.abs(d) <= 2, "Titel der Routenoptionen nicht mittig: "+d);
+    await shot("darstellung-routenoptionen");
+    await page.locator("#jpMenu [data-act=loptclose]").click(); await page.waitForTimeout(500);
+    d = await mid("#jpMenu .lm-tt b", "#jpMenu.lm-sheet"); ok(d!==null && Math.abs(d) <= 2, "„Unterwegs“ nach den Optionen nicht mittig: "+d);
+  }
+  await rp(`closeJpMore ? closeJpMore() : 0; true`); await page.waitForTimeout(300);
+  // Alle Reisen: Pfeil (sichtbarer Strich) mittig im runden Knopf
+  await rp(`(function(){ for(var i = 0; i < 3; i++){ var r = newTripObj({id:"t_x"+i, name:"Alt "+i, start:"202"+i+"-05-01", end:"202"+i+"-05-04", hotels:[], orte:[]}); S.trips[r.id] = r; } save(); renderAll(); return true; })()`);
+  await click("#k2trip"); await click("#tripMenu [data-act=tmall]"); await page.waitForTimeout(450);
+  const bk = await page.evaluate(() => { const b = document.querySelector("#tripMenu .tm-back"), p = b && b.querySelector("svg path"); if(!p) return null;
+    const B = b.getBoundingClientRect(), P = p.getBoundingClientRect(); return [Math.round((P.left + P.width/2) - (B.left + B.width/2)), Math.round((P.top + P.height/2) - (B.top + B.height/2))]; });
+  ok(bk && Math.abs(bk[0]) <= 1 && Math.abs(bk[1]) <= 1, "Zurück-Pfeil auf „Alle Reisen“ nicht mittig: "+JSON.stringify(bk));
+  await shot("darstellung-alle-reisen");
+  await rp(`closeMenus(); true`);
+  // Chat-Übersicht: × beim Antippen IM Feld, Feld behält seine Breite
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:3000, last:{t:"Hallo", from:"u1", at:3000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true; openChPage(); true`);
+  await page.waitForTimeout(300);
+  const w0 = (await page.locator("#chView .ch-sfld").boundingBox()).width;
+  await page.tap("#chView .ch-sin"); await page.waitForTimeout(150);
+  const f = await page.locator("#chView .ch-sfld").boundingBox(), x = await page.locator("#chView .ch-sx").boundingBox();
+  ok(Math.abs(f.width - w0) < 1, "Suchfeld wird beim Antippen schmaler: "+w0+" → "+f.width);
+  ok(x && x.x >= f.x && x.x + x.width <= f.x + f.width && Math.abs((x.y + x.height/2) - (f.y + f.height/2)) <= 1, "× nicht im Suchfeld: "+JSON.stringify([f, x]));
+  await page.keyboard.type("an"); await page.waitForTimeout(150);
+  const fi = await page.locator("#chView .ch-sin").boundingBox(); ok(fi.x + fi.width <= x.x + 1, "Text läuft unter das ×");
+  await shot("darstellung-chat-suche");
+  await page.tap("#chView .ch-sx"); await page.waitForTimeout(200);
+  ok(await rp(`chLsQ===""`), "× leert die Suche nicht");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; true`);
+});
 await test("Chat: Plus öffnet neuen Chat mit Empfängerfeld, bekannter Name zeigt Verlauf, neuer Name beginnt Chat", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}, {uid:"u3", name:"annika"}];
@@ -9651,6 +9698,48 @@ const pfStatsSide = async (n) => {
 await test("Profil: Zähler klein rechts neben dem Profilbild", async () => { await pfStatsSide("hoch"); });
 await test("Profil: Zähler rechts neben dem Profilbild im Querformat", async () => { await pfStatsSide("quer"); }, QUER);
 
+// Kapseln Alle/Beobachtet/Ziele stehen fest, wenn man „Ziele“ antippt (Ferdinand 10.12.2026, iPhone-Test)
+await test("Profilkapseln stehen fest beim Wechsel zu Ziele (10.12.)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"tester"}; profTab = "mine"; lsSet("rp-pfview", "tl"); openProfile(); true`); await page.waitForTimeout(900);
+  const pos = () => rp(`[].map.call(document.querySelectorAll("#profView .pf-chips [data-act=pftab]"), function(b){ var r = b.getBoundingClientRect(); return Math.round(r.top*10)/10+":"+Math.round(r.left*10)/10+":"+Math.round(r.height*10)/10; }).join("|")+" next:"+(function(){ var c = document.querySelector("#profView .pf-chips"), r = (c.closest(".pf-chrow")||c).getBoundingClientRect(); return Math.round(r.top)+"-"+Math.round(r.bottom); })()`);
+  const a = await pos();
+  await tapS('#profView .pf-chips [data-v="ziele"]'); await page.waitForTimeout(300);
+  const b = await pos();
+  await tapS('#profView .pf-chips [data-v="obs"]'); await page.waitForTimeout(300);
+  const c = await pos();
+  const k = s => s.split(" ")[0];
+  ok(k(a)===k(b) && k(a)===k(c), "Kapseln rutschen: Alle "+a+" · Ziele "+b+" · Beobachtet "+c);
+});
+
+// Umschalter als Schiebeschalter (Ferdinand 10.12.2026): jeder Tipp wechselt, auch auf die gewählte Seite; der Knopf gleitet (nur transform)
+await test("Schiebeschalter (10.12.): Planen/Unterwegs und Zeitleiste/Kacheln wechseln bei jedem Tipp, Knopf gleitet", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  const kx = sel => rp(`var k = document.querySelector("${sel} .seg-k"); k ? new DOMMatrix(getComputedStyle(k).transform).m41 : -1`);
+  const m0 = await rp(`tripMode()`);
+  // Tipp auf die schon gewählte Seite wechselt trotzdem
+  // Klick im Seitenskript; direkt danach muss am Knopf ein CSS-Übergang auf transform laufen (gleiten statt springen)
+  const tr = await page.evaluate(() => new Promise(res => { document.querySelector("#kvTop .kv-mode button[aria-pressed=true]").click();
+    requestAnimationFrame(() => { const k = document.querySelector("#kvTop .kv-mode .seg-k"); res(k.getAnimations().filter(a => a.transitionProperty==="transform" && a.playState==="running").length); }); }));
+  const m1 = await rp(`tripMode()`); ok(m1!==m0, "Tipp auf die gewählte Seite wechselt nicht ("+m0+")");
+  ok(await rp(`FXLOG.indexOf("segslide") > -1`) && tr===1, "Knopf springt statt zu gleiten (neu gezeichnet ohne Übergang)");
+  await page.waitForTimeout(600); const end = await kx("#kvTop .kv-mode");
+  ok(Math.abs(end - (m1==="view" ? 36 : 0)) < 1, "Knopf steht nicht auf der gewählten Seite: "+m0+"→"+m1+" "+end);
+  ok(await rp(`document.querySelector("#kvTop .kv-mode button[aria-pressed=true]").getAttribute("data-v")==="${m1}"`), "Gewähltes Symbol passt nicht zum Modus");
+  // Tipp auf die andere Seite wechselt ebenso zurück
+  await click("#kvTop .kv-mode button[aria-pressed=false]"); await page.waitForTimeout(500);
+  ok(await rp(`tripMode()`)===m0, "Zurückschalten geht nicht"); await shot("schiebeschalter-karte");
+  // Profil: Zeitleiste/Kacheln
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"tester"}; profTab = "mine"; lsSet("rp-pfview", "tl"); openProfile(); true`); await page.waitForTimeout(900);
+  await tapS('#profView .pf-vwb[data-v="tl"]'); await page.waitForTimeout(500);
+  ok(await rp(`lsGet("rp-pfview")==="grid" && !!document.querySelector("#profView .pf-grid")`), "Profil: Tipp auf die gewählte Seite wechselt nicht zu Kacheln");
+  ok(Math.abs((await kx("#profView .pf-vw")) - 36) < 1, "Profil: Knopf nicht rechts"); await shot("schiebeschalter-profil");
+  await tapS('#profView .pf-vwb[data-v="tl"]'); await page.waitForTimeout(500);
+  ok(await rp(`lsGet("rp-pfview")==="tl" && !!document.querySelector("#profView .pf-tl")`), "Profil: zurück zur Zeitleiste geht nicht");
+  ok(Math.abs(await kx("#profView .pf-vw")) < 1, "Profil: Knopf nicht links");
+  await rp(`closeProfile(); true`);
+});
+
 /* Profilbild: nach der Auswahl runder Zuschneide-Rahmen, verschieben (ein Finger) und zoomen (zwei Finger/Mausrad); Antippen → Vollbild */
 const avCropTest = async (n) => {
   await seed();
@@ -16544,18 +16633,18 @@ await test("Archiv-Seite im Chat (10.12., IMG_3419): Titel steht oben wie „Cha
 function innerW(){ return 390; }
 
 /* Kontrast Dunkelmodus (Ferdinand 09.12.2026): Symbole/Texte heben sich deutlich von ihrem Hintergrund ab */
-async function kontrast(sel){ return page.evaluate(s => {
+async function kontrast(sel, bgSel){ return page.evaluate(([s, bs]) => {
   const p = c => { const m = c.match(/[\d.]+/g).map(Number); return {r:m[0], g:m[1], b:m[2], a:m.length > 3 ? m[3] : 1}; };
   const L = c => { const f = v => { v /= 255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); }; return .2126*f(c.r) + .7152*f(c.g) + .0722*f(c.b); };
   const e = document.querySelector(s); if(!e) return -1;
-  let bg = null; for(let n = e; n; n = n.parentElement){ const c = p(getComputedStyle(n).backgroundColor); if(c.a > .5){ bg = c; break; } }
+  let bg = null; for(let n = bs ? document.querySelector(bs) : e; n; n = n.parentElement){ const c = p(getComputedStyle(n).backgroundColor); if(c.a > .5){ bg = c; break; } }
   const fg = p(getComputedStyle(e).color); if(!bg) return -2;
-  const a = L(fg), b = L(bg); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }, sel); }
+  const a = L(fg), b = L(bg); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }, [sel, bgSel]); }
 await test("Kontrast Dunkelmodus: Umschalter Planen/Unterwegs oben rechts, gewähltes Symbol sichtbar", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   for(const scheme of ["dark", "light"]){ await page.emulateMedia({colorScheme:scheme}); await page.waitForTimeout(250);
     for(const v of ["view", "edit"]){ await click("#kvTop .kv-mode [data-v="+v+"]"); await page.waitForTimeout(300);
-      const k = await kontrast("#kvTop .kv-mode [aria-pressed=true]"); ok(k >= 4.5, scheme+"/"+v+": gewähltes Symbol zu schwach ("+k.toFixed(2)+":1)"); }
+      const k = await kontrast("#kvTop .kv-mode [aria-pressed=true]", "#kvTop .kv-mode .seg-k"); ok(k >= 4.5, scheme+"/"+v+": gewähltes Symbol zu schwach ("+k.toFixed(2)+":1)"); }
     if(scheme==="dark") await shot("kontrast-dunkel-umschalter"); }
   ok(await rp(`getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()!==""`), "--bg nicht gesetzt");
 }, {safe:{top:47, bottom:34}});

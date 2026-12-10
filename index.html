@@ -5298,8 +5298,11 @@ body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px)
 .ch-sfld > svg{width:19px;height:19px;flex:0 0 19px}
 .ch-sfld .ch-sin{flex:1;min-width:0;height:100%;border:0;border-radius:0;background:none;padding:0;margin:0;font:400 17px/1.2 var(--f-body);color:var(--ink);outline:none;box-shadow:none;-webkit-appearance:none;appearance:none}
 .ch-sfld .ch-sin::placeholder{color:var(--muted)}
-.ch-sx{display:none;flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:0;padding:0;background:var(--fill);color:var(--ink);place-items:center;cursor:pointer}
-.ch-sx svg{width:15px;height:15px}
+/* × sitzt IM Suchfeld rechts (wie iOS), das Feld behält seine Breite (iPhone-Test 11.12.2026; vorher eigener Kreis daneben, Feld schrumpfte) */
+.ch-stop{position:relative}
+.ch-sx{display:none;position:absolute;right:9px;top:50%;margin-top:-14px;width:28px;height:28px;border:0;padding:5px;background:none;color:color-mix(in srgb,var(--ink) 38%,transparent);place-items:center;cursor:pointer}
+.ch-sx svg{width:18px;height:18px;display:block}
+.ch-stop:focus-within .ch-sfld,.ch-page.sq .ch-sfld{padding-right:42px}
 .ch-stop:focus-within .ch-sx,.ch-page.sq .ch-sx{display:grid}
 .ch-slbl{margin:6px 0 4px;font:600 12.5px/1.2 var(--f-body);letter-spacing:.01em;text-transform:none;color:var(--muted)}
 .ch-slbl ~ .ch-slbl{margin-top:16px}
@@ -6714,8 +6717,8 @@ button.akt-row{cursor:pointer}
 .akt-th{width:42px;height:42px;border-radius:9px;overflow:hidden;flex:none;background:rgba(118,118,128,.12)}.akt-th img{width:100%;height:100%;object-fit:cover;display:block}
 /* Ort-Detail aus den Aktivitäten liegt ÜBER der Reiseseite (z 66) */
 body:has(#rspView.on:not([hidden])) #jPop{z-index:67}
-/* Reise-Menü: × und Lupe mittig im Kreis (alte Regel .tripmenu button setzt justify-content:space-between → Inhalt klebte links, v786) */
-#tripMenu button.tm-x,#tripMenu button.tm-sq{justify-content:center;align-content:center;text-align:center}
+/* Reise-Menü: ×, Lupe und Zurück-Pfeil mittig im Kreis (alte Regel .tripmenu button setzt justify-content:space-between → Inhalt klebte links, v786; ‹ auf „Alle Reisen“ 11.12.2026). Neue runde Knöpfe im Reise-Menü hier eintragen. */
+#tripMenu button:is(.tm-x,.tm-sq,.tm-back){justify-content:center;align-content:center;text-align:center}
 /* ===== Pop-ups mit Kopf (.pop-head) als Bereich von unten (Ferdinand 08.12.2026: „Die Menüs sollen von unten erscheinen, so wie die anderen auch“).
    Gilt für alle Pop-ups in #catPop/#zPop/#wishPop (Route zu …, Gruppen für …, Spots gruppieren, Kategorie, Wegpunkt …): unten bündig, helles Glas,
    Griff, × links, Titel mittig; fährt beim Öffnen mit der Feder ein (shIn → .sh-in, srup), nach unten wegwischbar (WEG), Tastatur: wächst um --shkb. ===== */
@@ -6941,7 +6944,7 @@ body.k2e.k2tm #tripMenu{z-index:25} body.k2e.k2tm.sheetfull::after{z-index:24} /
 body.k2e #layers .l-hd .l-x,body.k2e #laySub .ls-hd .ls-x{grid-column:3;grid-row:2}
 body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 #jpMenu.lm-sheet .lm-hd .lm-x{order:3}
-#jpMenu.lm-sheet .lm-hd .lm-tt{flex:1;min-width:0}
+#jpMenu.lm-sheet .lm-hd .lm-tt{flex:1;min-width:0;margin-right:0;margin-left:44px} /* Ausgleich für das × rechts, sonst steht der Titel 44 px links der Mitte (iPhone-Test 11.12.2026) */
 /* ===== REGEL HAUPTAKTION UNTEN (Ferdinand 08.12.2026): Fertig/Sichern/Übernehmen/Hinzufügen/Weiter … als blauer Knopf unten über die volle Breite,
    klebt am unteren Rand des Bereichs (.sh-foot, von shHead erzeugt, footPlace setzt ihn ans Ende). ===== */
 /* Tastatur offen: sie deckt den Home-Balken ab – Abstand für den Balken (safe-area unten) entfällt, sonst Lücke über der Tastatur
@@ -8948,6 +8951,28 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .rn-phbar{display:block;height:4px;border-radius:2px;background:var(--chip);overflow:hidden}
 .rn-phbar i{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transition:transform .2s linear}
 .rn-phprog{margin:12px 0 0;font:600 15px var(--f-body);color:var(--ink)}
+/* REGEL Umschalter als Schiebeschalter (Ferdinand 10.12.2026, BEWEGUNG.md Block 4 Nr. 7): Planen/Unterwegs oben rechts (.kv-mode),
+   Ansicht/Bearbeiten im Reise-Menü (.tm-mode), Zeitleiste/Kacheln im Profil (.pf-vw). Ein Knopf .seg-k liegt unter den Symbolen und gleitet
+   per transform zur gewählten Seite (wie der An/Aus-Schalter: 0,38 s, leicht federnd); die Symbole selbst haben keine Fläche mehr. */
+.seg-sl{position:relative;isolation:isolate;cursor:pointer}
+.seg-sl > button{position:relative;z-index:1}
+.seg-sl > button[aria-pressed]{background:none !important;box-shadow:none !important}
+.seg-sl > .seg-k{position:absolute;z-index:0;pointer-events:none;display:block;transition:transform .38s cubic-bezier(.3,1.12,.5,1),background-color .2s}
+.seg-now.seg-now > .seg-k{transition:none !important}
+.kv-mode.seg-sl > .seg-k{top:3px;left:3px;width:34px;height:34px;border-radius:50%;background:var(--ink)}
+.kv-mode.seg-sl[data-on="1"] > .seg-k{transform:translateX(36px)}
+.kv-mode.seg-sl > button{transition:color .2s}
+.tm-mode.seg-sl > .seg-k{top:3px;left:3px;width:calc(50% - 4.5px);bottom:3px;border-radius:9px;background:var(--seg-on,var(--sheet));box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.tm-mode.seg-sl[data-on="1"] > .seg-k{transform:translateX(calc(100% + 3px))}
+#tripMenu .tm-top .tm-mode.seg-sl > .seg-k{width:44px;border-radius:21px;background:var(--accent);box-shadow:none}
+#tripMenu .tm-top .tm-mode.seg-sl[data-on="1"] > .seg-k{transform:translateX(46px)}
+#profView .pf-vw.seg-sl{position:relative}
+#profView .pf-vw.seg-sl > .seg-k{top:2px;left:2px;width:34px;height:28px;border-radius:14px;background:var(--pg-btn,var(--sheet));box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#profView .pf-vw.seg-sl[data-on="1"] > .seg-k{transform:translateX(36px)}
+#profView .pf-vw.seg-sl > .pf-vwb.on{background:none;box-shadow:none}
+/* Zeile mit den Kapseln Alle · Beobachtet · Ziele ist immer gleich hoch, mit und ohne Umschalter (Ferdinand 10.12.2026: Kapseln dürfen nicht rutschen) */
+#profView .pf-chrow{box-sizing:border-box;min-height:52px}
+@media (prefers-reduced-motion: reduce){ .seg-sl > .seg-k{transition:background-color .2s} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -13984,7 +14009,7 @@ var chLsQ = "", chLsPreOn = false;
 function chListHead(){ var me = acct.user && acct.user.uid;
   return "<div class=\"ls-head dc-head\"><div class=\"dc-title ch-title\"><b>Chats</b>"+(me ? "<button type=\"button\" class=\"ch-plus\" data-act=\"chnewtog\" aria-label=\"Neuer Chat\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M10 4v12M4 10h12\"/></svg></button>" : "")+"</div>"+
     (me && (CH.list.length || chLsQ) ? "<div class=\"ch-stop\"><label class=\"ch-sfld\" data-noclr><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" class=\"ch-sin\" placeholder=\"Suchen\" aria-label=\"Chats und Nachrichten durchsuchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
-      "<button type=\"button\" class=\"ch-sx\" data-act=\"chlsx\" aria-label=\"Suche beenden\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5.5 5.5l9 9M14.5 5.5l-9 9\"/></svg></button></div>" : "")+"</div>"; }
+      "<button type=\"button\" class=\"ch-sx\" data-act=\"chlsx\" aria-label=\"Suche beenden\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"8\" fill=\"currentColor\"/><path d=\"M7 7l6 6M13 7l-6 6\" stroke=\"var(--clrx-fg,#fff)\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg></button></div>" : "")+"</div>"; }
 function chListRow(c, i, pv0){ var me = acct.user && acct.user.uid, u = chOther(c), L = c.last || {}, un = chUnread(c);
   var pre = L.from===me ? "Du: " : c.grp && L.from && (L.t || L.place) ? chName(L.from)+": " : "";
   var pv = pv0 != null ? pv0 : (L.t ? esc(L.t) : L.place ? ic(L.ph ? "camera" : "pin", "ii")+esc(L.place) : "");
@@ -17752,6 +17777,10 @@ function pfStuck(){ var el = $("profView"), t = el && el.querySelector(".pfo-tab
 addEventListener("resize", function(){ if(profOpen) pfStick(); });
 /* Ansicht der eigenen Reisen: "tl" Zeitleiste (Standard, wie fremde Profile) oder "grid" Kacheln; gemerkt in rp-pfview */
 function pfView(){ return lsGet("rp-pfview")==="grid" ? "grid" : "tl"; }
+/* Umschalter Zeitleiste/Kacheln als Schiebeschalter (Ferdinand 10.12.2026): jeder Tipp darauf wechselt, der Knopf gleitet (segSlide, 26-effekte.js) */
+function pfVwHTML(){ var v = pfView();
+  return "<span class=\"pf-vw seg-sl\" data-sl=\"pfvw\" data-on=\""+(v==="grid" ? 1 : 0)+"\" role=\"group\" aria-label=\"Ansicht\" data-act=\"pfview\" data-v=\""+(v==="grid" ? "tl" : "grid")+"\"><i class=\"seg-k\" aria-hidden=\"true\"></i>"+
+    [["tl", "tline", "Zeitleiste"], ["grid", "grid", "Kacheln"]].map(function(x){ var on = v===x[0]; return "<button type=\"button\" class=\"pf-vwb"+(on ? " on" : "")+"\" data-act=\"pfview\" data-v=\""+x[0]+"\" aria-pressed=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</span>"; }
 IC.tline = IC.tline || "<path d=\"M5 3v14\"/><circle cx=\"5\" cy=\"5.5\" r=\"1.6\" fill=\"currentColor\"/><circle cx=\"5\" cy=\"14.5\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M9 5.5h8M9 14.5h8M9 8.5h5M9 17.5h5\"/>";
 /* Länder der eigenen Reisen (wie die Weltkarte: Städte der eigenen Reisen, ohne Beobachtete/Gelöschte) – für Zahl im Kopf und Reisepass */
 function pfCountries(){ var co = {}; try { wmData().cities.forEach(function(c){ var x = wmCountry(c); if(x){ var k = x.cc || x.c; if(!co[k]) co[k] = {cc:x.cc, c:x.c, n:0}; co[k].n++; } }); } catch(e){}
@@ -17792,8 +17821,8 @@ function renderProfile(){
     h += "<div class=\"pfo-chips pf-chips\" role=\"tablist\">"+tb("mine", "Alle", mine.length)+tb("obs", "Beobachtet", obs.length || null)+tb("ziele", "Ziele")+
       (profTab==="mine" && (mine.length > 1 || stSel0.length) ? "<button type=\"button\" class=\"pfo-chip pf-stc"+(stSel0.length ? " on" : "")+"\" data-act=\"pfstatpick\" aria-haspopup=\"menu\" aria-label=\"Status\">"+(stSel0.length ? esc(pfStatLbl(stSel0))+CHEV : ic("filter"))+"</button>" : "")+"</div>";
     // Ansicht wählbar (Ferdinand 08.12.2026): Zeitleiste oder Kacheln, jederzeit umschaltbar, gemerkt auf dem Gerät
-    if(profTab!=="ziele") h = h.replace(/<div class="pfo-chips pf-chips"[^>]*>[\s\S]*$/, function(row){ return "<div class=\"pf-chrow\">"+row+"<span class=\"pf-vw\" role=\"group\" aria-label=\"Ansicht\">"+
-      [["tl", "tline", "Zeitleiste"], ["grid", "grid", "Kacheln"]].map(function(x){ var on = pfView()===x[0]; return "<button type=\"button\" class=\"pf-vwb"+(on ? " on" : "")+"\" data-act=\"pfview\" data-v=\""+x[0]+"\" aria-pressed=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</span></div>"; }); }
+    // Zeile immer gleich hoch, auch bei „Ziele“ ohne Umschalter – sonst rutschen die Kapseln beim Antippen (Ferdinand 10.12.2026)
+    h = h.replace(/<div class="pfo-chips pf-chips"[^>]*>[\s\S]*$/, function(row){ return "<div class=\"pf-chrow\">"+row+(profTab==="ziele" ? "" : pfVwHTML())+"</div>"; }); }
   if(profTab==="mitmir"){ h += tgMitHTML(); } else
   if(profTab==="tips" || profTab==="ph"){ h += pfmPubHTML(profTab); } else
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
@@ -31163,7 +31192,7 @@ function curTopHTML(ctx){
 function finRow(){
   if(!ownTrip() || zsOn()) return "";
   var m = tripMode(), b = function(v, ico, lbl){ return "<button type=\"button\" data-act=\"tripmode\" data-v=\""+v+"\" aria-pressed=\""+(m===v)+"\" title=\""+lbl+"smodus\">"+ic(ico, "ii")+"<span>"+lbl+"</span></button>"; };
-  return "<div class=\"tm-mode\" role=\"group\" aria-label=\"Modus\">"+b("view", "eye", "Ansicht")+b("edit", "edit", "Bearbeiten")+"</div>";
+  return "<div class=\"tm-mode seg-sl\" data-sl=\"tmmode\" data-on=\""+(m==="edit" ? 1 : 0)+"\" role=\"group\" aria-label=\"Modus\" data-act=\"tripmode\" data-v=\""+(m==="edit" ? "view" : "edit")+"\"><i class=\"seg-k\" aria-hidden=\"true\"></i>"+b("view", "eye", "Ansicht")+b("edit", "edit", "Bearbeiten")+"</div>";
 }
 function isRO(){ return isViewer() || finRO(); }
 /* ÖPNV-Ebenen gesperrt (Beobachter, abgeschlossene Reise in der Ansicht) – nur für die Reise selbst, nicht in der Ziel-Ansicht (z. B. Paris öffnen, aktive Reise New York ist abgeschlossen) */
@@ -32547,7 +32576,7 @@ document.addEventListener("click", function(e){
     case "shclose": shClose(); break;
     case "cvclose": $("cvPop").hidden = true; CVP = null; break;
     case "pftab": profTab = t.getAttribute("data-v"); renderProfile(); break;
-    case "pfview": lsSet("rp-pfview", t.getAttribute("data-v")); renderProfile(); break;
+    case "pfview": lsSet("rp-pfview", segFlip(t, pfView(), "tl", "grid")); renderProfile(); break;
     case "wmfull": wmFull(!WMFULL); break;
     case "rnopen": case "rnfreiopen": case "rnclose": case "rnback": case "rnodel": case "rnpick": case "rnyear": case "rntime": case "rntyear": case "rntab": case "rnseas": case "rnmon": case "rntok": case "rntdel": case "rnsave": case "rnlist": case "rnpaste": case "rntavi": case "rnprev": case "rnrow": case "rnryear": case "rnmulti": case "rnfrei": case "rnfill": case "rnagain": case "rnphopen": case "rnphtg": case "rnphok": case "rnphback": rnAct(act, t); break;
     case "wmselx": wmSel(""); break;
@@ -32581,7 +32610,7 @@ document.addEventListener("click", function(e){
       if(ftr && S.trips[ftr]){ zsSet(""); grpSel = ""; S.cur = ftr; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); }
       break;
     case "tripmode": case "finedit": // Moduswechsel: Menüs und Reise-Fenster schließen, damit nichts die Kopfzeile verdeckt
-      var tmv = act==="finedit" ? "edit" : t.getAttribute("data-v"); if(tmv!==tripMode()) setTripMode(tmv);
+      var tmv = act==="finedit" ? "edit" : segFlip(t, tripMode(), "view", "edit"); if(tmv!==tripMode()) setTripMode(tmv);
       closeMenus(); closeJpMore(); if(tab==="trip"){ tdraft = null; tab = sheetTab; } renderAll(); break;
     case "zieladd": closeMenus(); tdraft = tripToDraft(T(), "edit"); if(!tdraft.orte.length) tdraft.orte.push({n:"", loc:"", from:"", to:""}); tdraft.ok = "orte.0"; tab = "trip"; renderSheet(); setTimeout(function(){ var g = document.querySelector("[data-geo='orte.0']"); if(g) g.focus(); }, 60); break;
     case "tripedit": closeMenus(); tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); break;
@@ -35178,7 +35207,7 @@ function kvTopRender(){
   else if(d){ var dd = parseD(d.key);
     h += "<button type=\"button\" class=\"kv-cap kv-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(d.wd+" "+dd.getUTCDate()+".")+"</b>"+CHEV+"</button>"; }
   if(!zs && ownTrip() && !isViewer()){ var m = tripMode();
-    h += "<span class=\"kv-mode\" role=\"group\" aria-label=\"Modus\"><button type=\"button\" data-act=\"tripmode\" data-v=\"edit\" aria-pressed=\""+(m==="edit")+"\" aria-label=\"Planen\" title=\"Planen\">"+KVPEN+"</button>"+
+    h += "<span class=\"kv-mode seg-sl\" data-sl=\"kvmode\" data-on=\""+(m==="view" ? 1 : 0)+"\" role=\"group\" aria-label=\"Modus\" data-act=\"tripmode\" data-v=\""+(m==="view" ? "edit" : "view")+"\"><i class=\"seg-k\" aria-hidden=\"true\"></i><button type=\"button\" data-act=\"tripmode\" data-v=\"edit\" aria-pressed=\""+(m==="edit")+"\" aria-label=\"Planen\" title=\"Planen\">"+KVPEN+"</button>"+
       "<button type=\"button\" data-act=\"tripmode\" data-v=\"view\" aria-pressed=\""+(m==="view")+"\" aria-label=\"Unterwegs\" title=\"Unterwegs\">"+KVWALK+"</button></span>"; }
   if(el._h!==h){ el._h = h; el.innerHTML = h; fillPhotos(el); }
 }
@@ -36244,6 +36273,21 @@ document.addEventListener("click", function(e){ if(reduceMotion) return; var b =
   var fin = function(){ if(done) return; var nb = b.isConnected ? b : q && document.querySelector(q); if(!nb) return;
     if(nb===b){ if(swOn(b, T0.t)!==was) done = true; return; }   // nicht neu gezeichnet: der CSS-Übergang läuft von selbst
     var T = swTrack(nb); if(!T) return; var on = swOn(nb, T.t); if(on===was) return; done = true; fxLog("switch"); swGlide(T, was, on); };
+  var w = function(){ window.removeEventListener("click", w); fin(); }; window.addEventListener("click", w);
+  requestAnimationFrame(function(){ fin(); requestAnimationFrame(function(){ fin(); window.removeEventListener("click", w); }); }); }, true);
+
+/* ---------- Umschalter mit zwei Seiten als Schiebeschalter (Ferdinand 10.12.2026): Planen/Unterwegs oben rechts, Ansicht/Bearbeiten im Reise-Menü,
+   Zeitleiste/Kacheln im Profil. Jeder Tipp auf den Schalter wechselt (auch auf die schon gewählte Seite oder den Rand), der Knopf .seg-k gleitet
+   wie beim An/Aus-Schalter (nur transform, 0,38 s, leicht federnd). Lage aus data-on (0 = links, 1 = rechts). Wird beim Antippen neu gezeichnet,
+   setzt segGlide den neuen Schalter kurz ohne Übergang auf die alte Lage (gleicher Weg wie swGlide). ---------- */
+function segFlip(t, cur, a, b){ var v = t.getAttribute("data-v"); return t.closest && t.closest(".seg-sl") && v===cur ? (cur===a ? b : a) : v; }
+function segGlide(el, was){ var on = el.getAttribute("data-on"); if(on===was) return; var k = el.querySelector(".seg-k"); if(!k) return;
+  el.classList.add("seg-now"); el.setAttribute("data-on", was); void getComputedStyle(k).transform;
+  el.classList.remove("seg-now"); el.setAttribute("data-on", on); fxLog("segslide"); }
+document.addEventListener("click", function(e){ if(reduceMotion) return; var b = e.target.closest && e.target.closest(".seg-sl[data-sl]"); if(!b) return;
+  var sl = b.getAttribute("data-sl"), was = b.getAttribute("data-on"), done = false;
+  var fin = function(){ if(done) return; if(b.isConnected){ if(b.getAttribute("data-on")!==was) done = true; return; }
+    var nb = document.querySelector(".seg-sl[data-sl=\""+sl+"\"]"); if(!nb) return; done = true; segGlide(nb, was); };
   var w = function(){ window.removeEventListener("click", w); fin(); }; window.addEventListener("click", w);
   requestAnimationFrame(function(){ fin(); requestAnimationFrame(function(){ fin(); window.removeEventListener("click", w); }); }); }, true);
 

@@ -2,6 +2,8 @@
 
 Eingang: 2026-12-10 · Quelle: Sprachchat · Thread: Profilkapseln und Schiebeschalter https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFEZszo9FrAbzXS4RGainAxC
 
+Prüfen: Planen/Unterwegs oben rechts und Zeitleiste/Kacheln im Profil – jeder Tipp wechselt, der Knopf gleitet · v1064
+
 ## Auftrag
 
 Oben rechts wechselt Ferdinand zwischen „Bearbeiten“ und dem Reise-/Ansichtsmodus. Heute muss er dafür jeweils auf das passende Zeichen tippen.

@@ -5275,8 +5275,11 @@ body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px)
 .ch-sfld > svg{width:19px;height:19px;flex:0 0 19px}
 .ch-sfld .ch-sin{flex:1;min-width:0;height:100%;border:0;border-radius:0;background:none;padding:0;margin:0;font:400 17px/1.2 var(--f-body);color:var(--ink);outline:none;box-shadow:none;-webkit-appearance:none;appearance:none}
 .ch-sfld .ch-sin::placeholder{color:var(--muted)}
-.ch-sx{display:none;flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:0;padding:0;background:var(--fill);color:var(--ink);place-items:center;cursor:pointer}
-.ch-sx svg{width:15px;height:15px}
+/* × sitzt IM Suchfeld rechts (wie iOS), das Feld behält seine Breite (iPhone-Test 11.12.2026; vorher eigener Kreis daneben, Feld schrumpfte) */
+.ch-stop{position:relative}
+.ch-sx{display:none;position:absolute;right:9px;top:50%;margin-top:-14px;width:28px;height:28px;border:0;padding:5px;background:none;color:color-mix(in srgb,var(--ink) 38%,transparent);place-items:center;cursor:pointer}
+.ch-sx svg{width:18px;height:18px;display:block}
+.ch-stop:focus-within .ch-sfld,.ch-page.sq .ch-sfld{padding-right:42px}
 .ch-stop:focus-within .ch-sx,.ch-page.sq .ch-sx{display:grid}
 .ch-slbl{margin:6px 0 4px;font:600 12.5px/1.2 var(--f-body);letter-spacing:.01em;text-transform:none;color:var(--muted)}
 .ch-slbl ~ .ch-slbl{margin-top:16px}
@@ -6691,8 +6694,8 @@ button.akt-row{cursor:pointer}
 .akt-th{width:42px;height:42px;border-radius:9px;overflow:hidden;flex:none;background:rgba(118,118,128,.12)}.akt-th img{width:100%;height:100%;object-fit:cover;display:block}
 /* Ort-Detail aus den Aktivitäten liegt ÜBER der Reiseseite (z 66) */
 body:has(#rspView.on:not([hidden])) #jPop{z-index:67}
-/* Reise-Menü: × und Lupe mittig im Kreis (alte Regel .tripmenu button setzt justify-content:space-between → Inhalt klebte links, v786) */
-#tripMenu button.tm-x,#tripMenu button.tm-sq{justify-content:center;align-content:center;text-align:center}
+/* Reise-Menü: ×, Lupe und Zurück-Pfeil mittig im Kreis (alte Regel .tripmenu button setzt justify-content:space-between → Inhalt klebte links, v786; ‹ auf „Alle Reisen“ 11.12.2026). Neue runde Knöpfe im Reise-Menü hier eintragen. */
+#tripMenu button:is(.tm-x,.tm-sq,.tm-back){justify-content:center;align-content:center;text-align:center}
 /* ===== Pop-ups mit Kopf (.pop-head) als Bereich von unten (Ferdinand 08.12.2026: „Die Menüs sollen von unten erscheinen, so wie die anderen auch“).
    Gilt für alle Pop-ups in #catPop/#zPop/#wishPop (Route zu …, Gruppen für …, Spots gruppieren, Kategorie, Wegpunkt …): unten bündig, helles Glas,
    Griff, × links, Titel mittig; fährt beim Öffnen mit der Feder ein (shIn → .sh-in, srup), nach unten wegwischbar (WEG), Tastatur: wächst um --shkb. ===== */
@@ -6918,7 +6921,7 @@ body.k2e.k2tm #tripMenu{z-index:25} body.k2e.k2tm.sheetfull::after{z-index:24} /
 body.k2e #layers .l-hd .l-x,body.k2e #laySub .ls-hd .ls-x{grid-column:3;grid-row:2}
 body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 #jpMenu.lm-sheet .lm-hd .lm-x{order:3}
-#jpMenu.lm-sheet .lm-hd .lm-tt{flex:1;min-width:0}
+#jpMenu.lm-sheet .lm-hd .lm-tt{flex:1;min-width:0;margin-right:0;margin-left:44px} /* Ausgleich für das × rechts, sonst steht der Titel 44 px links der Mitte (iPhone-Test 11.12.2026) */
 /* ===== REGEL HAUPTAKTION UNTEN (Ferdinand 08.12.2026): Fertig/Sichern/Übernehmen/Hinzufügen/Weiter … als blauer Knopf unten über die volle Breite,
    klebt am unteren Rand des Bereichs (.sh-foot, von shHead erzeugt, footPlace setzt ihn ans Ende). ===== */
 /* Tastatur offen: sie deckt den Home-Balken ab – Abstand für den Balken (safe-area unten) entfällt, sonst Lücke über der Tastatur
@@ -8925,3 +8928,25 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .rn-phbar{display:block;height:4px;border-radius:2px;background:var(--chip);overflow:hidden}
 .rn-phbar i{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transition:transform .2s linear}
 .rn-phprog{margin:12px 0 0;font:600 15px var(--f-body);color:var(--ink)}
+/* REGEL Umschalter als Schiebeschalter (Ferdinand 10.12.2026, BEWEGUNG.md Block 4 Nr. 7): Planen/Unterwegs oben rechts (.kv-mode),
+   Ansicht/Bearbeiten im Reise-Menü (.tm-mode), Zeitleiste/Kacheln im Profil (.pf-vw). Ein Knopf .seg-k liegt unter den Symbolen und gleitet
+   per transform zur gewählten Seite (wie der An/Aus-Schalter: 0,38 s, leicht federnd); die Symbole selbst haben keine Fläche mehr. */
+.seg-sl{position:relative;isolation:isolate;cursor:pointer}
+.seg-sl > button{position:relative;z-index:1}
+.seg-sl > button[aria-pressed]{background:none !important;box-shadow:none !important}
+.seg-sl > .seg-k{position:absolute;z-index:0;pointer-events:none;display:block;transition:transform .38s cubic-bezier(.3,1.12,.5,1),background-color .2s}
+.seg-now.seg-now > .seg-k{transition:none !important}
+.kv-mode.seg-sl > .seg-k{top:3px;left:3px;width:34px;height:34px;border-radius:50%;background:var(--ink)}
+.kv-mode.seg-sl[data-on="1"] > .seg-k{transform:translateX(36px)}
+.kv-mode.seg-sl > button{transition:color .2s}
+.tm-mode.seg-sl > .seg-k{top:3px;left:3px;width:calc(50% - 4.5px);bottom:3px;border-radius:9px;background:var(--seg-on,var(--sheet));box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.tm-mode.seg-sl[data-on="1"] > .seg-k{transform:translateX(calc(100% + 3px))}
+#tripMenu .tm-top .tm-mode.seg-sl > .seg-k{width:44px;border-radius:21px;background:var(--accent);box-shadow:none}
+#tripMenu .tm-top .tm-mode.seg-sl[data-on="1"] > .seg-k{transform:translateX(46px)}
+#profView .pf-vw.seg-sl{position:relative}
+#profView .pf-vw.seg-sl > .seg-k{top:2px;left:2px;width:34px;height:28px;border-radius:14px;background:var(--pg-btn,var(--sheet));box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#profView .pf-vw.seg-sl[data-on="1"] > .seg-k{transform:translateX(36px)}
+#profView .pf-vw.seg-sl > .pf-vwb.on{background:none;box-shadow:none}
+/* Zeile mit den Kapseln Alle · Beobachtet · Ziele ist immer gleich hoch, mit und ohne Umschalter (Ferdinand 10.12.2026: Kapseln dürfen nicht rutschen) */
+#profView .pf-chrow{box-sizing:border-box;min-height:52px}
+@media (prefers-reduced-motion: reduce){ .seg-sl > .seg-k{transition:background-color .2s} }
