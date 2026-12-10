@@ -17,7 +17,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Verdacht: falsche Reise bei alten Chat-Fotos](zu-testen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md) – im Chat ein altes New-York-Foto eines Freundes antippen (Bildzeile) – öffnet den richtigen Ort, nie einen anderen · v1060
 - [Globus auch im fremden Profil](zu-testen/2026-12-09-globus-auch-im-fremden-profil.md) – Fremdes Profil › Reiter Karte (Globus-Symbol): Globus mit getönten Ländern und Fotokreisen je Reise, Kreis antippen → Glas-Karte → „Reise ansehen“; nur freigegebene Orte · v1061
 
-## In Arbeit (12)
+## In Arbeit (13)
 
 - [ÖPNV-Navigation ignoriert Wegpunkte](in-arbeit/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md)
 - [Abstimmung im Reisechat](in-arbeit/2026-12-07-abstimmung-im-reisechat.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBMeoApQUGdicg6RqMqZmG3)
@@ -31,11 +31,11 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](in-arbeit/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFRfGXWNbtEmnTMYbHMue8P6)
 - [Bewertungen von Freunden: zwei neue Darstellungen](in-arbeit/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6PcAGsa4PUa4VjiHkevnm8))
 - [Planer: neues Design, drei Vorschläge](in-arbeit/2026-12-11-planer-design-drei-vorschlaege.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVxiBgvbpjwTRzthBrhtjxw)
+- [Reisepass im Profil: zwei alternative Darstellungen](in-arbeit/2026-12-11-reisepass-zwei-alternative-darstellungen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFU9VTyu9H5vSj3v7REPrpU6)
 
-## Als Nächstes (2, in dieser Reihenfolge)
+## Als Nächstes (1, in dieser Reihenfolge)
 
 - [Reise nachtragen (Paket B, Teil 1)](offen/2026-12-09-reise-nachtragen-paket-b-teil-1.md) – nicht ok: 2026-12-10 – Rest passt (mehrere Reisen anlegen, privat). Ungefähres Datum: Monat oder Jahreszeit lassen sich ohne Jahr wählen und übernehmen. Gewünscht: Monat/Jahreszeit dürfen angeklickt werden, aber bei „Übernehmen“ ohne Jahr nicht übernehmen, sondern eine Meldung zeigen, dass ein Jahr fehlt.
-- [Reisepass im Profil: zwei alternative Darstellungen](offen/2026-12-11-reisepass-zwei-alternative-darstellungen.md)
 
 ## Später (13)
 
