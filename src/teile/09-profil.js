@@ -1786,19 +1786,28 @@ document.addEventListener("focusin", function(e){ if(e.target && e.target.closes
 document.addEventListener("focusout", function(){ setTimeout(function(){ var a = document.activeElement; if(!(a && a.closest && a.closest("#acForm, #akForm") && isTypeField(a))) giKb(false); }, 0); });
 // echte Tastatur höher als vorhergesagt: Bild weiter verkleinern (nie wieder vergrößern, solange das Feld aktiv ist – sonst springen die Felder)
 if(window.visualViewport) visualViewport.addEventListener("resize", function(){ var g = $("gate"); if(g && g.classList.contains("gi-kb") && visualViewport.height < innerHeight - 100) giFlip(function(){ giFit(visualViewport.height, true); }, 0); });   // Tastatur höher als gedacht: sofort (Feld nie unter der Tastatur, Regel 5b)
+/* Konto erstellen (Ferdinand 10.12.2026, Entwurf A „Bereich von unten“): wie „Passwort vergessen“ ein Bereich von unten über der Anmeldeseite.
+   Alle vier Felder in EINER Insel mit Symbolen (wie die Anmeldung), darunter die Regeln (der Fehlertext ersetzt sie), Hauptaktion blau unten.
+   Der Haken am Benutzernamen heißt nur „Format stimmt“ – ob der Name frei ist, prüft erst nameClaim beim Anlegen (usernames erst nach Anmeldung lesbar). */
+var SU_IC = {at:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3.6\"/><path d=\"M15.6 12v1.4a2.6 2.6 0 005.2 0V12A8.8 8.8 0 1017 19.3\"/></svg>",
+  lock2:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2.5\"/><path d=\"M8 10.5V8a4 4 0 018 0v2.5\"/><path d=\"M9.5 15.6l1.8 1.7 3.2-3.4\"/></svg>",
+  ok:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 12.5l3.2 3.2L17 9\"/></svg>"};
 function openSignup(){
-  var g = $("gate"); if(!g) return; var old = $("suPop"); if(old) old.remove();
-  var d = document.createElement("div"); d.className = "supop"; d.id = "suPop";
-  d.innerHTML = "<div class=\"su-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"suT\"><button type=\"button\" class=\"ag-x\" data-act=\"suclose\" aria-label=\"Schließen\">×</button><h2 id=\"suT\">Konto erstellen</h2>"+
-    "<form class=\"af\" id=\"suForm\" novalidate><label><span>E-Mail</span><input type=\"email\" id=\"suMail\" autocomplete=\"email\" inputmode=\"email\" required></label>"+
-    "<label><span>Benutzername</span><input type=\"text\" id=\"suName\" maxlength=\"20\" placeholder=\"3–20 Zeichen: a–z, 0–9 . _ -\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" required></label>"+
-    "<label><span>Passwort</span><input type=\"password\" id=\"suPw\" autocomplete=\"new-password\" minlength=\"8\" placeholder=\"mindestens 8 Zeichen\"></label>"+
-    "<label><span>Passwort bestätigen</span><input type=\"password\" id=\"suPw2\" autocomplete=\"new-password\" minlength=\"8\"></label>"+
-    "<p class=\"su-err\" id=\"suErr\" role=\"alert\"></p><button type=\"submit\" class=\"btn\">Konto erstellen</button></form></div>";
-  g.appendChild(d);
-  var m = $("acMail"); $("suMail").value = m ? m.value.trim() : "";
-  (($("suMail").value) ? $("suPw") : $("suMail")).focus();
+  if(!$("gate")) return; var old = $("suPop"); if(old) old.remove();
+  var el = buPop("suPop"); el.classList.add("su-pop");
+  var m = $("acMail"), mv = m ? m.value.trim() : ""; if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  buShow(el, "<form class=\"pop-card su-card\" id=\"suForm\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"suT\" novalidate>"+buHead("<span id=\"suT\">Konto erstellen</span>", "data-act=\"suclose\"")+
+    "<div class=\"gi-isl su-isl\"><label class=\"gi-row\">"+GI_IC.mail+"<input type=\"email\" id=\"suMail\" autocomplete=\"email\" inputmode=\"email\" placeholder=\"E-Mail\" aria-label=\"E-Mail\" required value=\""+esc(mv)+"\"></label>"+
+    "<label class=\"gi-row su-nm\">"+SU_IC.at+"<input type=\"text\" id=\"suName\" maxlength=\"20\" placeholder=\"Benutzername\" aria-label=\"Benutzername, 3–20 Zeichen\" aria-describedby=\"suHint\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" required><span class=\"su-ok\" aria-hidden=\"true\">"+SU_IC.ok+"</span></label>"+
+    "<label class=\"gi-row\">"+GI_IC.lock+"<input type=\"password\" id=\"suPw\" autocomplete=\"new-password\" minlength=\"8\" placeholder=\"Passwort\" aria-label=\"Passwort, mindestens 8 Zeichen\">"+
+    "<button type=\"button\" class=\"gi-eye\" data-act=\"sueye\" aria-pressed=\"false\" aria-label=\"Passwort zeigen\">"+ic("eye")+"</button></label>"+
+    "<label class=\"gi-row su-p2\">"+SU_IC.lock2+"<input type=\"password\" id=\"suPw2\" autocomplete=\"new-password\" minlength=\"8\" placeholder=\"Passwort bestätigen\" aria-label=\"Passwort bestätigen\"></label></div>"+
+    "<p class=\"su-hint\" id=\"suHint\">Benutzername: 3–20 Zeichen aus a–z, 0–9 und . _ -<br>Passwort: mindestens 8 Zeichen</p><p class=\"su-err\" id=\"suErr\" role=\"alert\"></p>"+
+    "<div class=\"pop-foot\"><button type=\"submit\" class=\"pf-go\">Konto erstellen</button><p class=\"su-after\">Danach bestätigst du deine E-Mail über einen Link.</p></div></form>");
+  // Feld erst nach dem Einfahren (Feder), sonst schiebt iOS den fahrenden Bereich (BEWEGUNG.md Block 2 Nr. 7)
+  setTimeout(function(){ var f = $(mv ? "suName" : "suMail"); if(f && $("suPop") && !$("suPop").hidden && !document.activeElement.closest("#suPop")) try { f.focus({preventScroll:true}); } catch(e){} }, reduceMotion ? 0 : Math.round(upDur()*1000) + 40);
 }
+function suNameMark(){ var i = $("suName"), r = i && i.closest(".gi-row"); if(r) r.classList.toggle("ok", validName(i.value.trim().replace(/^@/, ""))); }
 // Konto erstellen: erst das Konto, dann sofort den Benutzernamen belegen. Ist der Name vergeben (oder klappt das Belegen nicht),
 // wird das eben erstellte Konto wieder gelöscht – es gibt kein neues Konto ohne Benutzernamen. Solange bleibt das Formular stehen (acct.suBusy).
 function suCreate(sm, sn, p1, sb){
@@ -1816,7 +1825,7 @@ function suCreate(sm, sn, p1, sb){
     });
   }, function(er){ acct.suBusy = false; fail(acctErr(er)); });
 }
-function closeSignup(){ var d = $("suPop"); if(d){ FX.out(d); d.remove(); } }
+function closeSignup(){ var d = $("suPop"); if(d) d.remove(); }   // sofort weg, ohne Ausblend-Kopie (BEWEGUNG.md Block 1 Nr. 4)
 function suErr(msg){ var e = $("suErr"); if(e) e.textContent = msg || ""; }
 function suCheck(final){
   var p1 = $("suPw").value, p2 = $("suPw2").value, b = $("suPw2");

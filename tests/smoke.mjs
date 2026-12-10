@@ -6376,6 +6376,7 @@ await test("Regel BEWEGUNG.md Block 2 (10.12.): EIN Weg für alle Flächen von u
     ["Mitreisende", `shOpen(); true`, "#shPop > .ag-card", `shClose()`, 1],
     ["Tag wählen", `openDayPop("p1"); true`, "#catPop > .pop-card", `closeCatPop()`, 1],
     ["Passwort", `pwOpen(); true`, "#pwPop > .pop-card", `$("pwPop").hidden = true`, 1],
+    ["Konto erstellen", `openSignup(); true`, "#suPop > .pop-card", `closeSignup()`, 1],
     ["KI", `openAiChat(); true`, "#aiPop > .pop-card", `$("aiPop").hidden = true`, 1],
     ["Reise-Menü", `$("k2trip").click(); true`, "#tripMenu", `closeMenus()`, 0],
     ["Werkzeuge", `$("layersBtn").click(); true`, "#layers", `$("layers").hidden = true; document.body.classList.remove("k2lay")`, 0],
@@ -11668,6 +11669,47 @@ await test("Passwort vergessen (Entwurf A, 10.12.): Bereich von unten über der 
   ok(k.fb <= VH && k.ft >= k.hb - 1, "Feld von der Tastatur oder dem Kopf verdeckt: "+JSON.stringify({...k, VH}));
   await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
   await rp(`document.activeElement.blur(); fgClose(); sendReset = window.__sr0; localStorage.removeItem("rp-fgsent"); true`);
+});
+await test("Konto erstellen (Entwurf A, 10.12.): Bereich von unten über der Anmeldung, vier Felder in einer Insel, Haken am Benutzernamen, Fehler ersetzt die Regeln, Feld über der Tastatur", async () => {
+  await seed();
+  await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);
+  await page.waitForTimeout(200);
+  const T = await rp(`UPSPR.T`);
+  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
+  await page.fill("#acMail", "lena@beispiel.de"); await rp(`document.activeElement.blur(); true`);
+  await page.tap("#gate [data-act=acsignup]"); await page.waitForTimeout(150);
+  ok(await rp(`document.activeElement && document.activeElement.id`) !== "suName", "Fokus kommt mitten in der Fahrt");
+  await settle(); await page.waitForFunction(() => document.activeElement && document.activeElement.id==="suName", null, {timeout:1500}).catch(() => {});
+  const g = await rp(`(function(){ var c = document.querySelector("#suPop > .pop-card"), r = c.getBoundingClientRect(), x = c.querySelector(".pop-head .x").getBoundingClientRect(), go = c.querySelector(".pop-foot .pf-go").getBoundingClientRect();
+    return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, x:Math.round(x.left - r.left - r.width/2), gw:Math.round(go.width), cw:Math.round(r.width), top:+getComputedStyle($("suPop")).zIndex > +getComputedStyle($("gate")).zIndex,
+      t:c.querySelector(".pop-head h4").textContent, isl:c.querySelectorAll(".su-isl > .gi-row input").length, mail:$("suMail").value, foc:document.activeElement && document.activeElement.id, old:!!document.querySelector(".supop, .su-card > h2")}); })()`).then(JSON.parse);
+  ok(g.b===0 && g.w===g.iw && g.top, "nicht ganz unten über die volle Breite über der Anmeldung: "+JSON.stringify(g));
+  ok(g.x > 60 && g.cw - g.gw <= 40, "× nicht rechts oder Hauptaktion nicht über die volle Breite: "+JSON.stringify(g));
+  ok(g.t==="Konto erstellen" && g.isl===4 && g.mail==="lena@beispiel.de" && !g.old, "Titel, Insel mit 4 Feldern oder übernommene Adresse fehlt / altes Pop-up: "+JSON.stringify(g));
+  ok(g.foc==="suName", "Nach dem Einfahren nicht im Benutzernamen: "+g.foc);
+  // Haken nur bei gültigem Format
+  await page.fill("#suName", "a b"); ok(!(await rp(`document.querySelector("#suPop .su-nm").classList.contains("ok")`)), "Haken trotz ungültigem Namen");
+  await page.fill("#suName", "lena.reist"); ok(await rp(`document.querySelector("#suPop .su-nm").classList.contains("ok")`), "kein Haken bei gültigem Namen");
+  // Passwörter verschieden: Fehler ersetzt die Regel-Zeile, Zeile rot
+  ok(await visible("#suPop .su-hint"), "Regel-Zeile fehlt");
+  await page.fill("#suPw", "geheim1234"); await page.fill("#suPw2", "geheim9876");
+  ok(/stimmen nicht überein/.test(await rp(`$("suErr").textContent`)) && !(await visible("#suPop .su-hint")), "Fehler ersetzt die Regel-Zeile nicht");
+  // Auge zeigt beide Passwörter
+  await page.tap("#suPop [data-act=sueye]"); ok(await rp(`$("suPw").type==="text" && $("suPw2").type==="text"`), "Auge zeigt die Passwörter nicht");
+  await page.tap("#suPop [data-act=sueye]");
+  await shot("konto-erstellen");
+  // Tastatur: aktives Feld bleibt sichtbar, unter dem Kopf
+  await rp(`document.activeElement.blur(); true`); await page.waitForTimeout(200);
+  const H = await page.evaluate(() => innerHeight), VH = H - 380;
+  await page.tap("#suPw2"); await page.waitForTimeout(450);
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(700); await settle();
+  const k = await rp(`(function(){ var f = $("suPw2").getBoundingClientRect(), hd = document.querySelector("#suPop .pop-head").getBoundingClientRect(); return JSON.stringify({fb:Math.round(f.bottom), ft:Math.round(f.top), hb:Math.round(hd.bottom)}); })()`).then(JSON.parse);
+  ok(k.fb <= VH && k.ft >= k.hb - 1, "Feld von der Tastatur oder dem Kopf verdeckt: "+JSON.stringify({...k, VH}));
+  await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
+  // × schließt sofort, Anmeldeseite bleibt
+  await rp(`document.activeElement.blur(); true`); await page.tap("#suPop [data-act=suclose]"); await page.waitForTimeout(100);
+  ok(await rp(`!document.getElementById("suPop") && !$("gate").hidden && !!$("acForm")`), "× schließt nicht oder Anmeldeseite weg");
 });
 await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antippen eines Felds stehen, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
   await seed();

@@ -1047,16 +1047,6 @@ img.loading{background:color-mix(in srgb,var(--ink) 8%,transparent)}
    über der Tastatur, iOS muss nichts verschieben und beim Antippen bewegt sich nichts */
 .gate{position:fixed;inset:0;z-index:100;background:var(--sheet);display:grid;place-items:start center;padding:calc(env(safe-area-inset-top,0px) + 40px) max(20px,env(safe-area-inset-left,0px)) calc(24px + var(--sab));overflow-y:auto;overscroll-behavior:contain}
 .gate[hidden]{display:none}
-.supop{position:fixed;left:0;right:0;top:0;bottom:0;z-index:110;display:grid;place-items:start center;padding:calc(env(safe-area-inset-top) + 40px) 20px 20px;background:rgba(10,15,20,.25);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:agfade .18s ease;overflow-y:auto}
-.su-card{position:relative;width:min(380px,100%);display:grid;gap:12px;border-radius:26px;padding:22px 18px 18px;background:color-mix(in srgb,var(--sheet) 85%,transparent);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:1px solid color-mix(in srgb,#fff 35%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.25);animation:agpop .22s cubic-bezier(.2,.9,.3,1.2)}
-.su-card h2{margin:0;font:600 22.5px/1.1 var(--f-display)}
-.su-card .af{display:grid;gap:10px}
-.su-card label span{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:4px}
-.su-card input{width:100%;border:1px solid var(--line);border-radius:12px;background:transparent;padding:11px 12px;font:inherit;font-size:16px;color:inherit}
-.su-card input.bad{border-color:var(--del);box-shadow:0 0 0 1px var(--del)}
-.su-card .btn{padding:11px 14px;font-size:15px}
-.su-err{margin:0;min-height:1em;color:var(--del);font-size:13.5px;font-weight:600}
-.su-err:empty{display:none}
 .gate-card{width:min(380px,100%);display:grid;gap:12px}
 .gate-card h1{margin:0;font:600 29px/1 var(--f-display)}
 .gate-card .sub{margin:0;color:var(--muted);font-size:15px}
@@ -8730,6 +8720,23 @@ body.navon #ctrl{bottom:auto !important;height:auto !important;align-content:sta
 .fg-card .pop-foot .pf-alt:disabled{opacity:.6;cursor:default}
 /* Über der Anmeldeseite gibt es keine Leiste unten: ganz unten andocken, volle Breite (sonst schwebt er über einer unsichtbaren Kapsel) */
 body.gated #fgPop.fg-pop > .pop-card:has(> .pop-head){margin:0 !important;width:100% !important;max-width:520px !important;border-radius:24px 24px 0 0 !important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important}
+/* Konto erstellen (Entwurf A, 10.12.2026): Bereich von unten über der Anmeldeseite wie „Passwort vergessen“; Felder als EINE Insel wie die Anmeldung */
+.pop.bu-top.su-pop{z-index:110}
+body.gated #suPop.su-pop > .pop-card:has(> .pop-head){margin:0 !important;width:100% !important;max-width:520px !important;border-radius:24px 24px 0 0 !important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important}
+.su-card .su-isl{margin-top:2px}
+.su-card .gi-row input{flex:1;min-width:0;height:100%;margin:0;border:0;border-radius:0;background:transparent;padding:0;font:400 16px var(--f-body);color:var(--ink);outline:none;box-shadow:none}
+.su-card .gi-row input::placeholder{color:var(--muted);opacity:1}
+.su-card .gi-row input:-webkit-autofill,.su-card .gi-row input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 100px var(--gi-fld) inset !important;box-shadow:0 0 0 100px var(--gi-fld) inset !important}
+.su-card .su-ok{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--onac,#fff);opacity:0;transform:scale(.6);transition:opacity .2s,transform .3s cubic-bezier(.34,1.3,.64,1)}
+.su-card .su-ok svg{width:14px;height:14px}
+.su-card .su-nm.ok .su-ok{opacity:1;transform:none}
+.su-card .gi-row:has(input.bad){box-shadow:inset 0 0 0 1.5px #C4584F;border-radius:0 0 16px 16px}
+.su-card .gi-row:has(input.bad) svg{color:#C4584F}
+.su-card .su-hint{margin:10px 6px 0;font:400 13px/1.45 var(--f-body);color:var(--muted)}
+.su-card .su-hint:has(+ .su-err:not(:empty)){display:none}
+.su-err{margin:10px 6px 0;min-height:2.9em;font:400 13.5px/1.45 var(--f-body);color:var(--del,#C4584F)}
+.su-err:empty{display:none}
+.su-card .su-after{margin:10px 0 0;text-align:center;font:400 13px/1.4 var(--f-body);color:var(--muted)}
 /* Navigation: ein Knopf für die Ausrichtung (Kompass rechts über dem Bereich unten); der allgemeine Kompass ruht solange */
 body.navon #compass{display:none !important}
 
@@ -18395,19 +18402,28 @@ document.addEventListener("focusin", function(e){ if(e.target && e.target.closes
 document.addEventListener("focusout", function(){ setTimeout(function(){ var a = document.activeElement; if(!(a && a.closest && a.closest("#acForm, #akForm") && isTypeField(a))) giKb(false); }, 0); });
 // echte Tastatur höher als vorhergesagt: Bild weiter verkleinern (nie wieder vergrößern, solange das Feld aktiv ist – sonst springen die Felder)
 if(window.visualViewport) visualViewport.addEventListener("resize", function(){ var g = $("gate"); if(g && g.classList.contains("gi-kb") && visualViewport.height < innerHeight - 100) giFlip(function(){ giFit(visualViewport.height, true); }, 0); });   // Tastatur höher als gedacht: sofort (Feld nie unter der Tastatur, Regel 5b)
+/* Konto erstellen (Ferdinand 10.12.2026, Entwurf A „Bereich von unten“): wie „Passwort vergessen“ ein Bereich von unten über der Anmeldeseite.
+   Alle vier Felder in EINER Insel mit Symbolen (wie die Anmeldung), darunter die Regeln (der Fehlertext ersetzt sie), Hauptaktion blau unten.
+   Der Haken am Benutzernamen heißt nur „Format stimmt“ – ob der Name frei ist, prüft erst nameClaim beim Anlegen (usernames erst nach Anmeldung lesbar). */
+var SU_IC = {at:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3.6\"/><path d=\"M15.6 12v1.4a2.6 2.6 0 005.2 0V12A8.8 8.8 0 1017 19.3\"/></svg>",
+  lock2:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"10.5\" width=\"14\" height=\"10\" rx=\"2.5\"/><path d=\"M8 10.5V8a4 4 0 018 0v2.5\"/><path d=\"M9.5 15.6l1.8 1.7 3.2-3.4\"/></svg>",
+  ok:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 12.5l3.2 3.2L17 9\"/></svg>"};
 function openSignup(){
-  var g = $("gate"); if(!g) return; var old = $("suPop"); if(old) old.remove();
-  var d = document.createElement("div"); d.className = "supop"; d.id = "suPop";
-  d.innerHTML = "<div class=\"su-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"suT\"><button type=\"button\" class=\"ag-x\" data-act=\"suclose\" aria-label=\"Schließen\">×</button><h2 id=\"suT\">Konto erstellen</h2>"+
-    "<form class=\"af\" id=\"suForm\" novalidate><label><span>E-Mail</span><input type=\"email\" id=\"suMail\" autocomplete=\"email\" inputmode=\"email\" required></label>"+
-    "<label><span>Benutzername</span><input type=\"text\" id=\"suName\" maxlength=\"20\" placeholder=\"3–20 Zeichen: a–z, 0–9 . _ -\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" required></label>"+
-    "<label><span>Passwort</span><input type=\"password\" id=\"suPw\" autocomplete=\"new-password\" minlength=\"8\" placeholder=\"mindestens 8 Zeichen\"></label>"+
-    "<label><span>Passwort bestätigen</span><input type=\"password\" id=\"suPw2\" autocomplete=\"new-password\" minlength=\"8\"></label>"+
-    "<p class=\"su-err\" id=\"suErr\" role=\"alert\"></p><button type=\"submit\" class=\"btn\">Konto erstellen</button></form></div>";
-  g.appendChild(d);
-  var m = $("acMail"); $("suMail").value = m ? m.value.trim() : "";
-  (($("suMail").value) ? $("suPw") : $("suMail")).focus();
+  if(!$("gate")) return; var old = $("suPop"); if(old) old.remove();
+  var el = buPop("suPop"); el.classList.add("su-pop");
+  var m = $("acMail"), mv = m ? m.value.trim() : ""; if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  buShow(el, "<form class=\"pop-card su-card\" id=\"suForm\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"suT\" novalidate>"+buHead("<span id=\"suT\">Konto erstellen</span>", "data-act=\"suclose\"")+
+    "<div class=\"gi-isl su-isl\"><label class=\"gi-row\">"+GI_IC.mail+"<input type=\"email\" id=\"suMail\" autocomplete=\"email\" inputmode=\"email\" placeholder=\"E-Mail\" aria-label=\"E-Mail\" required value=\""+esc(mv)+"\"></label>"+
+    "<label class=\"gi-row su-nm\">"+SU_IC.at+"<input type=\"text\" id=\"suName\" maxlength=\"20\" placeholder=\"Benutzername\" aria-label=\"Benutzername, 3–20 Zeichen\" aria-describedby=\"suHint\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" required><span class=\"su-ok\" aria-hidden=\"true\">"+SU_IC.ok+"</span></label>"+
+    "<label class=\"gi-row\">"+GI_IC.lock+"<input type=\"password\" id=\"suPw\" autocomplete=\"new-password\" minlength=\"8\" placeholder=\"Passwort\" aria-label=\"Passwort, mindestens 8 Zeichen\">"+
+    "<button type=\"button\" class=\"gi-eye\" data-act=\"sueye\" aria-pressed=\"false\" aria-label=\"Passwort zeigen\">"+ic("eye")+"</button></label>"+
+    "<label class=\"gi-row su-p2\">"+SU_IC.lock2+"<input type=\"password\" id=\"suPw2\" autocomplete=\"new-password\" minlength=\"8\" placeholder=\"Passwort bestätigen\" aria-label=\"Passwort bestätigen\"></label></div>"+
+    "<p class=\"su-hint\" id=\"suHint\">Benutzername: 3–20 Zeichen aus a–z, 0–9 und . _ -<br>Passwort: mindestens 8 Zeichen</p><p class=\"su-err\" id=\"suErr\" role=\"alert\"></p>"+
+    "<div class=\"pop-foot\"><button type=\"submit\" class=\"pf-go\">Konto erstellen</button><p class=\"su-after\">Danach bestätigst du deine E-Mail über einen Link.</p></div></form>");
+  // Feld erst nach dem Einfahren (Feder), sonst schiebt iOS den fahrenden Bereich (BEWEGUNG.md Block 2 Nr. 7)
+  setTimeout(function(){ var f = $(mv ? "suName" : "suMail"); if(f && $("suPop") && !$("suPop").hidden && !document.activeElement.closest("#suPop")) try { f.focus({preventScroll:true}); } catch(e){} }, reduceMotion ? 0 : Math.round(upDur()*1000) + 40);
 }
+function suNameMark(){ var i = $("suName"), r = i && i.closest(".gi-row"); if(r) r.classList.toggle("ok", validName(i.value.trim().replace(/^@/, ""))); }
 // Konto erstellen: erst das Konto, dann sofort den Benutzernamen belegen. Ist der Name vergeben (oder klappt das Belegen nicht),
 // wird das eben erstellte Konto wieder gelöscht – es gibt kein neues Konto ohne Benutzernamen. Solange bleibt das Formular stehen (acct.suBusy).
 function suCreate(sm, sn, p1, sb){
@@ -18425,7 +18441,7 @@ function suCreate(sm, sn, p1, sb){
     });
   }, function(er){ acct.suBusy = false; fail(acctErr(er)); });
 }
-function closeSignup(){ var d = $("suPop"); if(d){ FX.out(d); d.remove(); } }
+function closeSignup(){ var d = $("suPop"); if(d) d.remove(); }   // sofort weg, ohne Ausblend-Kopie (BEWEGUNG.md Block 1 Nr. 4)
 function suErr(msg){ var e = $("suErr"); if(e) e.textContent = msg || ""; }
 function suCheck(final){
   var p1 = $("suPw").value, p2 = $("suPw2").value, b = $("suPw2");
@@ -32491,6 +32507,7 @@ document.addEventListener("click", function(e){
     case "rate": if(t.closest("#catPop")) closeCatPop(); var tr = T(), rv = +t.getAttribute("data-v"), rOld = rateOf(id); rateSet(tr, id, "rateU", rOld!==rv ? rv : 0); save(); if(jp && !$("jPop").hidden) renderJPop(); else renderSheet(); if(sel===id) renderCard(); if(lsPage) setTimeout(renderLs, 0); break;
     case "acsignup": openSignup(); break;
     case "suclose": closeSignup(); break;
+    case "sueye": var sup = $("suPw"); if(sup){ var suz = sup.type==="password"; sup.type = suz ? "text" : "password"; if($("suPw2")) $("suPw2").type = sup.type; t.setAttribute("aria-pressed", suz ? "true" : "false"); t.setAttribute("aria-label", suz ? "Passwort verbergen" : "Passwort zeigen"); } break;
     case "lpclose": lpClose(); break;
     case "lpwish": lpToWish(); break;
     case "lpday": lpToDay(); break;
@@ -32759,6 +32776,7 @@ document.addEventListener("input", function(e){
   }
   if(t.id==="busQ"){ busQ = t.value; renderLineMenus(); return; }
   if(t.id==="dQ"){ dQ = t.value; destUi(); return; }
+  if(t.id==="suName"){ suNameMark(); return; }
   if(t.id==="suPw2" || (t.id==="suPw" && $("suPw2").value)){ suCheck(false); return; }
   if(t.id==="srLocQ"){ srLocSearch(t.value); return; }
   if(t.id==="srchIn"){ srch.q = t.value; srch.res = srchLocal(t.value); srch.web = []; renderSearch(false); srchWeb(t.value); return; }
