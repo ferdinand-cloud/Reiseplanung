@@ -6563,6 +6563,23 @@ await test("Chat: Sprachnachricht gedrückt halten, links abbrechen, oben festst
   ok(!errs.length, "Fehler: "+errs.join(" | "));
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Chat: geteiltes Foto aus fremder Reise öffnet nie einen anderen Ort mit gleicher Kennung (falsche Reise, 10.12.)", async () => {
+  await seed();
+  // Zweite Reise mit Ort „p9“ (gleiche Kennung wie im Foto der fremden Reise, z. B. alte New-York-Vorlage a01 …), dort ist man gerade
+  const r = await rp(`(function(){ var t2 = newTripObj({id:"t_zwei", name:"Zweite Reise"});
+    t2.places = {p9:{id:"p9", n:"Times Square", c:"sight", la:40.758, lo:-73.985}}; t2.photos = {p9:["ph_z"]}; S.trips.t_zwei = t2; S.cur = "t_zwei";
+    var a = chFindPh({ph:"ph_a", pid:"p9", gid:"t_fremd_1", n:"Brooklyn Bridge"}),   // Foto liegt in der Testreise (p4)
+        b = chFindPh({ph:"ph_fremd", pid:"p9", gid:"t_fremd_1", n:"Brooklyn Bridge"}),   // gleiche Kennung, anderer Name: kein Treffer
+        c = chFindPh({ph:"ph_fremd", pid:"p9", gid:"t_fremd_1", n:"times square"}),      // gleiche Kennung und gleicher Name: eigene Kopie
+        d = chFindPh({ph:"ph_z", pid:"p4", gid:"t_zwei", n:"Times Square"});             // Reise aus der Nachricht geht vor
+    return {a:a && a.tid+"/"+a.pid, b:b, c:c && c.tid+"/"+c.pid, d:d && d.tid+"/"+d.pid}; })()`);
+  ok(r.a==="t_test/p4", "Foto aus fremder Reise landet bei gleicher Orts-Kennung in falscher Reise: "+JSON.stringify(r));
+  ok(r.b===null, "Gleiche Kennung mit anderem Namen öffnet fremden Ort: "+JSON.stringify(r));
+  ok(r.c==="t_zwei/p9" && r.d==="t_zwei/p9", "Zuordnung über Reise/Name falsch: "+JSON.stringify(r));
+  await rp(`(CHPH.kz = {ph:"ph_fremd", pid:"p9", gid:"t_fremd_1", n:"Brooklyn Bridge", trip:"Andere Reise"}, chPhOpen("kz"))`); await page.waitForTimeout(250);
+  ok(await rp(`S.cur==="t_zwei" && sel!=="p9"`), "Tipp auf die Bildzeile öffnet einen fremden Ort");
+});
+
 await test("Chat: geteiltes Foto öffnet Ort und Foto, auch wenn Reise-Kennung nicht passt", async () => {
   await seed();
   // Nachricht mit fremder Reise-Kennung und veralteter Orts-Kennung, Foto liegt aber in der Reise
