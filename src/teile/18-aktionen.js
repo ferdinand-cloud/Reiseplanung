@@ -967,6 +967,7 @@ document.addEventListener("click", function(e){
     case "rate": if(t.closest("#catPop")) closeCatPop(); var tr = T(), rv = +t.getAttribute("data-v"), rOld = rateOf(id); rateSet(tr, id, "rateU", rOld!==rv ? rv : 0); save(); if(jp && !$("jPop").hidden) renderJPop(); else renderSheet(); if(sel===id) renderCard(); if(lsPage) setTimeout(renderLs, 0); break;
     case "acsignup": openSignup(); break;
     case "suclose": closeSignup(); break;
+    case "sueye": var sup = $("suPw"); if(sup){ var suz = sup.type==="password"; sup.type = suz ? "text" : "password"; if($("suPw2")) $("suPw2").type = sup.type; t.setAttribute("aria-pressed", suz ? "true" : "false"); t.setAttribute("aria-label", suz ? "Passwort verbergen" : "Passwort zeigen"); } break;
     case "lpclose": lpClose(); break;
     case "lpwish": lpToWish(); break;
     case "lpday": lpToDay(); break;
@@ -1235,6 +1236,7 @@ document.addEventListener("input", function(e){
   }
   if(t.id==="busQ"){ busQ = t.value; renderLineMenus(); return; }
   if(t.id==="dQ"){ dQ = t.value; destUi(); return; }
+  if(t.id==="suName"){ suNameMark(); return; }
   if(t.id==="suPw2" || (t.id==="suPw" && $("suPw2").value)){ suCheck(false); return; }
   if(t.id==="srLocQ"){ srLocSearch(t.value); return; }
   if(t.id==="srchIn"){ srch.q = t.value; srch.res = srchLocal(t.value); srch.web = []; renderSearch(false); srchWeb(t.value); return; }
