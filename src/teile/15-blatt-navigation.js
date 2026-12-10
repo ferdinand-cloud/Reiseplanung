@@ -480,7 +480,7 @@ function bikeRoute(a, b){
 /* ---------- Navigation in der App: Weg vom eigenen Standort zum Ziel mit Abbiegehinweisen ----------
    Zu Fuß und Citi Bike mit Abbiegehinweisen (OSRM), U-Bahn & Bus mit Ein-/Aussteigen. Die Karte folgt dem Standort,
    der Weg wird bei Abweichung neu berechnet. Ausblenden lässt nur eine kleine Leiste stehen. */
-var NAV = null, navWake = null, navDragHooked = false;
+var NAV = null, navWake = null, navDragHooked = false, NAVCOL = "#4F74B3";   // Weg in Akzentblau (Design A „Glas-Kapsel“, 10.12.2026)
 var NAVMOD = {left:"links", right:"rechts", "slight left":"leicht links", "slight right":"leicht rechts", "sharp left":"scharf links", "sharp right":"scharf rechts", straight:"geradeaus", uturn:"wenden"};
 var NAVANG = {straight:0, "slight right":40, right:90, "sharp right":135, uturn:180, "sharp left":-135, left:-90, "slight left":-40};
 function navArrow(deg){ return "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"transform:rotate("+deg+"deg)\"><path d=\"M12 20V5M6 11l6-6 6 6\"/></svg>"; }
@@ -697,11 +697,11 @@ function nav3dLayers(){
     var lw = function(w){ return ["interpolate",["exponential",2],["zoom"],15,w/4,18,w,20,w*3]; };
     map.addLayer({id:"nv3-done", type:"line", source:"nv3-done", layout:{"line-cap":"round","line-join":"round"}, paint:{"line-color":"#8E8E93", "line-width":lw(7), "line-opacity":.5}}, below);
     map.addLayer({id:"nv3-case", type:"line", source:"nv3-rt", layout:{"line-cap":"round","line-join":"round"}, paint:{"line-color":"#ffffff", "line-width":lw(12), "line-opacity":.9}}, below);
-    map.addLayer({id:"nv3-line", type:"line", source:"nv3-rt", layout:{"line-cap":"round","line-join":"round"}, paint:{"line-color":"#0A84FF", "line-width":lw(8.5)}}, below);
+    map.addLayer({id:"nv3-line", type:"line", source:"nv3-rt", layout:{"line-cap":"round","line-join":"round"}, paint:{"line-color":NAVCOL, "line-width":lw(8.5)}}, below);
     if(!map.hasImage("nv3-chev")){ var cv = document.createElement("canvas"); cv.width = cv.height = 48; var g = cv.getContext("2d"); g.strokeStyle = "#fff"; g.lineWidth = 7; g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(17, 10); g.lineTo(31, 24); g.lineTo(17, 38); g.stroke();
       map.addImage("nv3-chev", {width:48, height:48, data:g.getImageData(0, 0, 48, 48).data}, {pixelRatio:2}); }
     map.addLayer({id:"nv3-chev", type:"symbol", source:"nv3-rt", layout:{"symbol-placement":"line", "symbol-spacing":["interpolate",["linear"],["zoom"],16,40,19,70], "icon-image":"nv3-chev", "icon-size":["interpolate",["linear"],["zoom"],16,.45,19,.9], "icon-rotation-alignment":"map", "icon-pitch-alignment":"map", "icon-allow-overlap":true, "icon-ignore-placement":true}, paint:{"icon-opacity":.9}}, below);
-    map.addLayer({id:"nv3-tgt", type:"circle", source:"nv3-tgt", paint:{"circle-radius":["interpolate",["exponential",2],["zoom"],15,6,19,13], "circle-color":"#FF3B30", "circle-stroke-color":"#fff", "circle-stroke-width":3, "circle-pitch-alignment":"map"}});
+    map.addLayer({id:"nv3-tgt", type:"circle", source:"nv3-tgt", paint:{"circle-radius":["interpolate",["exponential",2],["zoom"],15,6,19,13], "circle-color":"#C4584F", "circle-stroke-color":"#fff", "circle-stroke-width":3, "circle-pitch-alignment":"map"}});
     map.addLayer({id:"nv3-arrow-sh", type:"fill", source:"nv3-arrow", paint:{"fill-color":"#000", "fill-opacity":.28, "fill-translate":[2, 3]}});
     map.addLayer({id:"nv3-arrow", type:"fill-extrusion", source:"nv3-arrow", paint:{"fill-extrusion-color":"#eaf6ff", "fill-extrusion-base":0.4, "fill-extrusion-height":0.4, "fill-extrusion-opacity":.96, "fill-extrusion-vertical-gradient":true}});
     return true;
@@ -745,6 +745,17 @@ function navPlace(){
   var t = Math.round(b + 10)+"px"; if(c.style.top!==t) c.style.top = t;
   var nt = $("navTools"); if(nt && nt.style.top!==t) nt.style.top = t;
 }
+var NAVCHK = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>";
+var NAVXICO = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>";
+/* Nächster Stopp des Tages nach dem Ziel (Ferdinand 10.12.2026: am Ziel „Abhaken“ und „Weiter zu …“ anbieten, nichts startet von selbst).
+   Wird bei der Ankunft einmal bestimmt, weil Abhaken die Reihenfolge ändern kann. */
+function navNextStop(N){
+  if(!N || !N.tgt.id || !P(N.tgt.id)) return null;
+  if(N.nxId!==undefined) return N.nxId && P(N.nxId) ? P(N.nxId) : null;
+  var k = dayOf(N.tgt.id), o = k ? ord(k) : [], i = o.indexOf(N.tgt.id), hit = null;
+  for(var j = i + 1; i >= 0 && j < o.length && !hit; j++){ var q = P(o[j]); if(q && hasLoc(q) && q.k!=="slot" && !T().done[o[j]]) hit = q; }
+  N.nxId = hit ? hit.id : null; return hit;
+}
 function navMins(s){ return Math.max(1, Math.round(s/60)); }
 function navRender(){
   var N = NAV, el = $("navUi");
@@ -762,7 +773,7 @@ function navRender(){
   var prog = N.pts ? Math.min(1, Math.max(0, 1 - left / N.total)) : 0, hero, key, tone = "walk", ap = 0, acc = "";
   var ring = function(){ return "<svg class=\"nh-ap\" viewBox=\"0 0 72 72\" aria-hidden=\"true\"><circle class=\"bg\" cx=\"36\" cy=\"36\" r=\"33\"/><circle class=\"fg\" cx=\"36\" cy=\"36\" r=\"33\" pathLength=\"100\" style=\"stroke-dashoffset:"+(100 - ap*100).toFixed(1)+"\"/></svg>"; };
   if(N.arrived){ key = "arr"; tone = "arr"; ap = 1;
-    hero = "<div class=\"nh-ic\">"+ring()+"<span class=\"nh-ring\">"+NAVFLAG+"</span></div><div class=\"nh-tx\"><em class=\"nh-w\">Angekommen</em><b>"+esc(N.tgt.n||"Ziel")+"</b><small>Du bist da 🎉</small></div>"; }
+    hero = "<div class=\"nh-ic\">"+ring()+"<span class=\"nh-ring\">"+NAVFLAG+"</span></div><div class=\"nh-tx\"><em class=\"nh-w\">Angekommen</em><b>"+esc(N.tgt.n||"Ziel")+"</b><small>Du bist da</small></div>"; }
   else if(!N.pts || N.busy){ key = "busy";
     hero = "<div class=\"nh-ic\">"+ring()+"<span class=\"nh-ring spin\">"+mi+"</span></div><div class=\"nh-tx\"><em class=\"nh-w\">"+mn+"</em><b>"+esc(N.err || "Weg wird berechnet …")+"</b><small>zu "+esc(N.tgt.n||"Ziel")+"</small></div>"; }
   else { var nx = N.next, dn = nx ? Math.max(0, N.cum[nx.i] - N.s) : left;
@@ -777,14 +788,22 @@ function navRender(){
   // danach: nur der eine folgende Schritt, dezent als kleine Zeile
   var up = (!N.arrived && N.pts && N.next) ? N.steps.filter(function(st){ return st.i > N.next.i && !st.arrive; })[0] : null;
   var nextH = up ? "<div class=\"nav-then\"><span class=\"nt-l\">Danach</span><span class=\"nt-ic\">"+up.ic+"</span><span class=\"nt-tx\">"+(up.lines ? navBuls(up.lines)+" "+esc(up.dir || "") : esc(up.text))+"</span></div>" : "";
-  var canDone = N.arrived && N.tgt.id && P(N.tgt.id) && dayOf(N.tgt.id) && !T().done[N.tgt.id] && !isRO();
+  // Bereich unten (Design A): Restzeit groß, × rechts, darunter runde Knöpfe mit Text; am Ziel der nächste Stopp und „Weiter zu …“
+  var canDone = N.arrived && N.tgt.id && P(N.tgt.id) && dayOf(N.tgt.id) && !isRO(), isDone = canDone && !!T().done[N.tgt.id];
   var offH = N.offD > 45 && !N.inRide && !N.arrived && N.pts ? "<div class=\"nav-off\">Vom Weg abgekommen – neuer Weg wird berechnet …</div>" : "";
-  var footH = "<div class=\"nav-foot\">"+navLineRow(N)+"<div class=\"nav-sum\"><span class=\"nav-mode\">"+mi+"</span><span><b>"+(N.arrived ? "Am Ziel" : N.pts ? navMins(secs)+"<span>Min.</span>" : "–")+"</b><small>"+(N.arrived ? esc(mn) : N.pts ? fmtDist(left)+" · Ankunft "+etaS : mn)+"</small></span></div>"+
-    (canDone ? "<button type=\"button\" class=\"nav-b go\" data-act=\"navdone\">✓ Abhaken</button>" : "")+
-    (!N.follow && !N.arrived ? "<button type=\"button\" class=\"nav-b ic\" data-act=\"navfollow\" aria-label=\"Karte folgt mir\">"+LOCICO+"</button>" : "")+
-    (N.arrived || !nav3dCan(N) ? "" : "<button type=\"button\" class=\"nav-b n3d"+(nav3d ? " on" : "")+"\" data-act=\"nav3d\" aria-pressed=\""+nav3d+"\" aria-label=\""+(nav3d ? "3D-Ansicht – tippen für 2D" : "2D-Ansicht – tippen für 3D")+"\" title=\""+(nav3d ? "3D" : "2D")+"\">"+(nav3d ? "3D" : "2D")+"</button>")+
-    (nav3dCan(N) && nav3d ? "" : (N.arrived ? "" : "<button type=\"button\" class=\"nav-b ic rot"+(navRotOn ? " on" : "")+"\" data-act=\"navrot\" aria-pressed=\""+navRotOn+"\" aria-label=\""+(navRotOn ? "Karte in Gehrichtung – tippen für Norden oben" : "Norden oben – tippen für Gehrichtung")+"\" title=\""+(navRotOn ? "In Gehrichtung" : "Norden oben")+"\">"+(navRotOn ? NAVROTICO : NAVNICO)+"</button>"))+
-    "<button type=\"button\" class=\"nav-b ic\" data-act=\"navhide\" aria-label=\"Ausblenden\" title=\"Ausblenden\">"+NAVHIDEICO+"</button><button type=\"button\" class=\"nav-b end\" data-act=\"navend\" aria-label=\"Beenden\" title=\"Beenden\">✕</button></div>";
+  var rbb = function(act, icn, tx, cls, ext){ return "<button type=\"button\" class=\"nav-b rb"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(ext || "")+"><span class=\"rbi\">"+icn+"</span><em>"+tx+"</em></button>"; };
+  var btns = (canDone ? rbb("navdone", NAVCHK, isDone ? "Abgehakt" : "Abhaken", isDone ? "on" : "", " aria-pressed=\""+isDone+"\"") : "")+
+    (!N.follow && !N.arrived ? rbb("navfollow", LOCICO, "Folgen", "", " aria-label=\"Karte folgt mir\"") : "")+
+    (N.arrived || !nav3dCan(N) ? "" : rbb("nav3d", nav3d ? "3D" : "2D", "Ansicht", "n3d"+(nav3d ? " on" : ""), " aria-pressed=\""+nav3d+"\" aria-label=\""+(nav3d ? "3D-Ansicht – tippen für 2D" : "2D-Ansicht – tippen für 3D")+"\" title=\""+(nav3d ? "3D" : "2D")+"\""))+
+    (nav3dCan(N) && nav3d || N.arrived ? "" : rbb("navrot", navRotOn ? NAVROTICO : NAVNICO, navRotOn ? "Gehrichtung" : "Norden oben", "rot"+(navRotOn ? " on" : ""), " aria-pressed=\""+navRotOn+"\" aria-label=\""+(navRotOn ? "Karte in Gehrichtung – tippen für Norden oben" : "Norden oben – tippen für Gehrichtung")+"\" title=\""+(navRotOn ? "In Gehrichtung" : "Norden oben")+"\""))+
+    (N.arrived ? "" : rbb("navhide", NAVHIDEICO, "Ausblenden", "", " aria-label=\"Ausblenden\" title=\"Ausblenden\""));
+  var nxs = N.arrived ? navNextStop(N) : null, nxH = "";
+  if(nxs){ var nxd = dist(N.tgt, nxs), nxm = legMode(P(N.tgt.id) || N.tgt, nxs), nxk = dayOf(nxs.id);
+    nxH = "<div class=\"nf-nx\"><i class=\"nf-sc\" style=\"background:"+dayColor(nxk)+"\">"+(stopNo(nxs.id, nxk) || "")+"</i><span><b>"+esc(nxs.n || "Nächster Stopp")+"</b><small>"+(nxm==="walk" ? "ca. "+navMins(nxd*1.25/1.33)+" Min. zu Fuß · "+fmtDist(nxd*1.25) : esc(LMNAME[nxm] || "")+" · "+fmtDist(nxd))+"</small></span></div>"+
+      "<button type=\"button\" class=\"nf-go\" data-act=\"navnext\">Weiter zu "+esc(nxs.n || "nächstem Stopp")+"</button>"; }
+  var footH = "<div class=\"nav-foot\">"+navLineRow(N)+"<div class=\"nf-top\"><div class=\"nav-sum\"><span class=\"nav-mode\">"+mi+"</span><span><b>"+(N.arrived ? "Am Ziel" : N.pts ? navMins(secs)+"<span>Min.</span>" : "–")+"</b><small>"+(N.arrived ? esc(mn) : N.pts ? fmtDist(left)+" · Ankunft "+etaS : mn)+"</small></span></div>"+
+    "<button type=\"button\" class=\"nav-b end\" data-act=\"navend\" aria-label=\"Beenden\" title=\"Beenden\">"+NAVXICO+"</button></div>"+
+    (btns ? "<div class=\"nf-rb\">"+btns+"</div>" : "")+nxH+"</div>";
   if(el.className!=="nav-ui" || !el.querySelector(".nv-hero")){
     el.className = "nav-ui"; el.innerHTML = "<div class=\"nv-hero\"></div><div class=\"nv-then\"></div><div id=\"navOri\" class=\"nav-ori\" hidden></div><div class=\"nv-off\"></div><div class=\"nv-foot\"></div>"; enter = true; }
   // Hauptkachel: bei neuem Schritt komplett neu (mit Animation), sonst nur Entfernung, Text und Fortschritt anpassen
@@ -896,14 +915,14 @@ function navSvg(){
   if(nav3dOn()) return "";
   var s = "", P0 = N.pts;
   N.segs.forEach(function(sg){
-    var a = sg.o, b = sg.o + sg.n - 1, col = sg.kind==="bike" ? CBCOL : sg.kind==="ride" ? (sg.col || "#0A84FF") : "#0A84FF";
+    var a = sg.o, b = sg.o + sg.n - 1, col = sg.kind==="bike" ? CBCOL : sg.kind==="ride" ? (sg.col || NAVCOL) : NAVCOL;
     var mk = function(i0, i1){ var d = ""; for(var i = i0; i <= i1; i++){ var z = pt(P0[i]); d += (i===i0 ? "M" : "L")+f1(z[0])+" "+f1(z[1]); } return d; };
     var cut = Math.min(Math.max(N.pi, a), b);
     if(cut > a){ s += "<path d=\""+mk(a, cut)+"\" stroke=\"#8E8E93\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" opacity=\".55\"/>"; }
     if(cut < b){ var d1 = mk(cut, b), dot = sg.kind==="walk" && N.mode!=="walk";
       if(dot){
         // Fußweg zur/von der Station: einzelne Punkte mit eigenem weißen Rand – kein durchgehendes Band, damit er sich klar von der Fahrt abhebt
-        s += "<path class=\"nv-walk\" d=\""+d1+"\" stroke=\"#fff\" stroke-width=\"10.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"0.1 13\" fill=\"none\"/><path d=\""+d1+"\" stroke=\"#0A84FF\" stroke-width=\"6.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"0.1 13\" fill=\"none\"/>";
+        s += "<path class=\"nv-walk\" d=\""+d1+"\" stroke=\"#fff\" stroke-width=\"10.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"0.1 13\" fill=\"none\"/><path d=\""+d1+"\" stroke=\""+NAVCOL+"\" stroke-width=\"6.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-dasharray=\"0.1 13\" fill=\"none\"/>";
       } else {
         var ride = sg.kind==="ride";
         s += "<path d=\""+d1+"\" stroke=\""+col+"\" stroke-width=\""+(ride ? 24 : 20)+"\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\" opacity=\".16\"/>";
@@ -913,15 +932,15 @@ function navSvg(){
       if(!dot && !N.hidden) s += "<path class=\"nv-flow\" d=\""+d1+"\" stroke=\"#fff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-dasharray=\"0.1 16\" fill=\"none\" opacity=\".85\" style=\"animation-delay:-"+((Date.now() % 1400)/1000).toFixed(2)+"s\"/>"; }
   });
   // Ein- und Ausstieg als Stationspunkte in Linienfarbe – markieren den Wechsel zwischen Fußweg und Fahrt
-  N.segs.forEach(function(sg){ if(sg.kind!=="ride") return; var col = sg.col || "#0A84FF", b = sg.o + sg.n - 1;
+  N.segs.forEach(function(sg){ if(sg.kind!=="ride") return; var col = sg.col || NAVCOL, b = sg.o + sg.n - 1;
     [sg.o, b].forEach(function(i){ if(i < N.pi) return; var z = pt(P0[i]); s += "<circle class=\"nv-st\" cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"7.5\" fill=\"#fff\" stroke=\""+col+"\" stroke-width=\"4\"/>"; });
     // am Einstieg die Liniensymbole direkt neben der Station
     if(sg.ride && b >= N.pi && !N.hidden){ var z0 = pt(P0[sg.o]), x = z0[0] + 22;
       sg.ride.lines.forEach(function(ri){ var rr = NET.r[ri], bus = ri >= NR0, nm = lineName(ri), w = bus ? Math.max(24, nm.length*8 + 10) : 22;
         s += "<g class=\"nv-bul\">"+(bus ? "<rect x=\""+f1(x - 11)+"\" y=\""+f1(z0[1] - 11)+"\" width=\""+w+"\" height=\"22\" rx=\"6\"" : "<circle cx=\""+f1(x)+"\" cy=\""+f1(z0[1])+"\" r=\"11\"")+" fill=\""+rr[1]+"\" stroke=\"#fff\" stroke-width=\"2.5\"/><text x=\""+f1(bus ? x - 11 + w/2 : x)+"\" y=\""+f1(z0[1] + 4.5)+"\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" font-family=\"-apple-system,system-ui,sans-serif\" fill=\""+rr[2]+"\">"+esc(nm)+"</text></g>";
         x += w + 4; }); } });
-  if(N.next && !N.arrived && !N.hidden){ var z = pt(N.next.at); s += "<circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"8\" fill=\"#fff\" stroke=\"#0A84FF\" stroke-width=\"3.5\"/>"; }
-  var zt = pt(N.tgt); s += "<circle cx=\""+f1(zt[0])+"\" cy=\""+f1(zt[1])+"\" r=\"11\" fill=\"#FF3B30\" stroke=\"#fff\" stroke-width=\"3\"/>";
+  if(N.next && !N.arrived && !N.hidden){ var z = pt(N.next.at); s += "<circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"8\" fill=\"#fff\" stroke=\""+NAVCOL+"\" stroke-width=\"3.5\"/>"; }
+  var zt = pt(N.tgt); s += "<circle cx=\""+f1(zt[0])+"\" cy=\""+f1(zt[1])+"\" r=\"11\" fill=\"#C4584F\" stroke=\"#fff\" stroke-width=\"3\"/>";
   return s;
 }
 function subLL(st){ return {la: LAT0 - st[2]/KM, lo: st[1]/(COS*KM) - 74}; }

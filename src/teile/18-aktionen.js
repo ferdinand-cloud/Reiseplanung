@@ -631,7 +631,8 @@ document.addEventListener("click", function(e){
     case "navrot": navRotToggle(); break;
     case "nav3d": nav3dToggle(); break;
     case "navfollow": if(NAV){ NAV.follow = true; navRender(); navFollow(true); } break;
-    case "navdone": if(NAV && NAV.tgt.id && P(NAV.tgt.id)){ var ndid = NAV.tgt.id; T().done[ndid] = true; doneMove(ndid); save(); renderSheet(); scheduleOverlay(); toast("„"+P(ndid).n+"“ abgehakt", false); } navEnd(true); break;
+    case "navdone": if(NAV && NAV.tgt.id && P(NAV.tgt.id) && !T().done[NAV.tgt.id]){ var ndid = NAV.tgt.id; navNextStop(NAV); T().done[ndid] = true; doneMove(ndid); save(); renderSheet(); scheduleOverlay(); } if(NAV){ navNextStop(NAV); navRender(); } break;   // bleibt am Ziel stehen: „Weiter zu …“ oder × (10.12.2026)
+    case "navnext": if(NAV){ var nnx = navNextStop(NAV), nfr = P(NAV.tgt.id) || NAV.tgt; if(nnx) navStart(nnx, legMode(nfr, nnx)); } break;
     case "cbrefresh": cbLoad(true); break;
     case "wmshare": wmShare(t.getAttribute("data-trip")); break;
     case "wmmates": closeJpMore(); shOpen(t.getAttribute("data-trip")); break;

@@ -7236,8 +7236,20 @@ await test("Navigation in der App: starten, Hinweise, ausblenden, ankommen, abha
   ok(await visible("#navUi .nav-hero"), "Einblenden funktioniert nicht");
   await rp(`me = {la:NAV.tgt.la, lo:NAV.tgt.lo, acc:8}; navOnPos();`); await page.waitForTimeout(150);
   ok((await page.locator("#navUi .nav-hero").innerText()).includes("Angekommen"), "Ankunft wird nicht erkannt");
+  // Design A (10.12.2026): helles Glas statt dunkler Kacheln, kein Emoji, Bereich unten mit runden Knöpfen
+  ok(await page.evaluate(() => { const h = getComputedStyle(document.querySelector("#navUi .nav-hero")), m = (h.color.match(/\d+/g)||[]).map(Number); return m[0] + m[1] + m[2] < 200 && !/\p{Extended_Pictographic}/u.test(document.querySelector("#navUi").innerText); }), "Navigation nicht im hellen Glas-Design (dunkle Schrift, kein Emoji)");
+  ok(await page.evaluate(() => { const f = document.querySelector("#navUi .nav-foot").getBoundingClientRect(); return f.left <= 1 && f.right >= innerWidth - 1 && f.bottom >= innerHeight - 1; }), "Bereich unten reicht nicht bis zum Rand");
+  const nxId = await rp(`(navNextStop(NAV)||{}).id || ""`);
   await click("#navUi [data-act=navdone]");
-  ok(await rp(`!!T().done.p2 && NAV===null`), "Abhaken bei Ankunft funktioniert nicht");
+  ok(await rp(`!!T().done.p2 && !!NAV && NAV.arrived`), "Abhaken bei Ankunft funktioniert nicht (Ankunft bleibt stehen)");
+  ok(await page.locator("#navUi [data-act=navdone].on").count()===1, "Abgehakt wird am Knopf nicht gezeigt");
+  if(nxId){
+    ok((await page.locator("#navUi .nf-go").innerText()).startsWith("Weiter zu"), "„Weiter zu …“ fehlt am Ziel");
+    await click("#navUi [data-act=navnext]"); await page.waitForTimeout(200);
+    ok(await rp(`!!NAV && NAV.tgt.id===${JSON.stringify(nxId)} && !NAV.arrived`), "„Weiter zu …“ startet nicht die Führung zum nächsten Stopp");
+  }
+  await click("#navUi [data-act=navend]");
+  ok(await rp(`NAV===null`), "× beendet die Navigation nicht");
 });
 
 await test("ÖPNV-Navigation: Linie(n) zum Einsteigen sichtbar (Kachel, Fußleiste, Karte)", async () => {

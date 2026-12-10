@@ -4210,84 +4210,6 @@ body.ro .navtools [data-act="addpop"]{display:none}
 .wunpark{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid var(--glass-bd,var(--line));border-radius:12px;background:transparent;color:var(--accent);padding:6px 9px;cursor:pointer;font:inherit}
 .wunpark svg{width:16px;height:16px}
 .wunpark small{font-size:10.5px;font-weight:600}
-/* ===== Navigation: dunkles Glas, Kreuzungsskizze mit Annäherungsring, leuchtender Weg ===== */
-.nav-ui{gap:0}
-.nav-ui .nav-hero{--ac:#30d158;gap:14px;padding:14px 18px 14px 14px;border-radius:28px;color:#fff;
-  background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--ac) 34%,transparent),transparent 62%),rgba(14,18,24,.86);
-  -webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
-  border:1px solid rgba(255,255,255,.11);box-shadow:0 18px 44px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.07)}
-.nav-ui .nav-hero::before{display:none}
-.nav-ui .nav-hero.t-bike{--ac:#0a84ff}
-.nav-ui .nav-hero.t-ride{--ac:#0a84ff}
-.nav-ui .nav-hero.t-arr{--ac:#bf5af2}
-.nav-ui .nh-ic{flex:0 0 72px;height:72px}
-.nh-ap{position:absolute;inset:0;width:72px;height:72px;transform:rotate(-90deg);overflow:visible}
-.nh-ap circle{fill:none;stroke-width:2.5;stroke-linecap:round}
-.nh-ap .bg{stroke:rgba(255,255,255,.1)}
-.nh-ap .fg{stroke:var(--ac);stroke-dasharray:100 100;transition:stroke-dashoffset .8s ease;filter:drop-shadow(0 0 3px var(--ac))}
-.nav-ui .nh-ring{inset:8px;border-radius:50%;color:#fff;
-  background:linear-gradient(155deg,color-mix(in srgb,var(--ac) 88%,#fff),color-mix(in srgb,var(--ac) 72%,#000));
-  box-shadow:0 6px 18px color-mix(in srgb,var(--ac) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
-.nav-ui .nh-ring svg{width:30px;height:30px}
-.nav-ui .nh-ring svg.nh-gl{width:44px;height:44px}
-.nav-ui .nh-ring.soon{animation:nhPulse2 1.3s ease-in-out infinite}
-@keyframes nhPulse2{0%,100%{box-shadow:0 6px 18px color-mix(in srgb,var(--ac) 45%,transparent),0 0 0 0 color-mix(in srgb,var(--ac) 55%,transparent)}50%{box-shadow:0 6px 18px color-mix(in srgb,var(--ac) 45%,transparent),0 0 0 10px transparent}}
-.nav-ui .nh-tx{gap:1px}
-.nav-ui .nh-tx em{font:300 36px/1 var(--f-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#fff}
-.nav-ui .nh-tx em span{font-size:17px;font-weight:500;letter-spacing:0;margin-left:4px;color:rgba(255,255,255,.6)}
-.nav-ui .nh-tx em.nh-w{font-size:28px;font-weight:500;letter-spacing:-.02em}
-.nav-ui .nh-tx b{font:600 18px/1.2 var(--f-body);color:#fff;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.nav-ui .nh-tx small{font:500 13px/1.3 var(--f-body);color:rgba(255,255,255,.6);opacity:1}
-/* „Danach“ als angedockte Leiste unter der Hauptkachel */
-.nav-ui .nv-then{position:relative;z-index:-1}
-.nav-ui .nav-then{max-width:none;margin:-24px 14px 0;padding:30px 14px 9px 14px;border-radius:0 0 20px 20px;gap:8px;
-  background:rgba(14,18,24,.66);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.08);border-top:0;
-  color:rgba(255,255,255,.88);font:500 13px/1.2 var(--f-body);box-shadow:0 10px 24px rgba(0,0,0,.22)}
-.nav-ui .nt-l{font:600 10.5px/1 var(--f-body);letter-spacing:.09em;color:rgba(255,255,255,.5);opacity:1}
-/* Ausrichtung */
-.nav-ui .nav-ori{margin-top:8px;border-radius:24px;color:#fff;border:1px solid rgba(255,159,10,.35);
-  background:radial-gradient(120% 140% at 0% 0%,rgba(255,159,10,.38),transparent 62%),rgba(14,18,24,.86);
-  -webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:0 14px 34px rgba(0,0,0,.3)}
-.nav-ui .nav-ori.ok{border-color:rgba(48,209,88,.35);background:radial-gradient(120% 140% at 0% 0%,rgba(48,209,88,.38),transparent 62%),rgba(14,18,24,.86)}
-.nav-ui .nav-ori.ok .no-ic{color:#30d158}
-.nav-ui .no-dial{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1.5px rgba(255,159,10,.75)}
-.nav-ui .no-dial::before{content:"";position:absolute;inset:4px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.45) 0 1.2deg,transparent 1.2deg 30deg);-webkit-mask:radial-gradient(circle,transparent 21px,#000 22px);mask:radial-gradient(circle,transparent 21px,#000 22px)}
-.nav-ui .nav-ori.bad .no-dial{animation:oriWob2 1.8s ease-in-out infinite}
-@keyframes oriWob2{0%,100%{box-shadow:inset 0 0 0 1.5px rgba(255,159,10,.75),0 0 0 0 rgba(255,159,10,.45)}50%{box-shadow:inset 0 0 0 1.5px rgba(255,159,10,.75),0 0 0 9px rgba(255,159,10,0)}}
-.nav-ui .no-n{background:#ff9f0a}
-.nav-ui .no-arr{color:#ff9f0a;filter:drop-shadow(0 0 6px rgba(255,159,10,.55))}
-.nav-ui .no-tx b{font:600 19px/1.15 var(--f-body);color:#fff}
-.nav-ui .no-tx small{font:500 13px/1.3 var(--f-body);color:rgba(255,255,255,.62);opacity:1}
-.nav-ui .nav-off{margin-top:8px;border-radius:16px;background:rgba(14,18,24,.86);color:#ffb340;border:1px solid rgba(255,159,10,.35);font-weight:500;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
-/* Fußleiste: Restzeit groß, Fortschritt als feine Linie oben */
-.nav-ui .nav-foot{overflow:hidden;padding:10px 8px 10px 12px;gap:6px}
-.nav-ui .nav-foot::before{content:"";position:absolute;left:0;top:0;height:2.5px;width:calc(var(--p,0)*100%);background:linear-gradient(90deg,#30d158,#0a84ff);border-radius:0 2px 2px 0;transition:width .8s ease}
-.nav-ui .nav-sum{gap:10px}
-.nav-ui .nav-sum b{font:300 27px/1 var(--f-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
-.nav-ui .nav-sum b span{font-size:14px;font-weight:500;letter-spacing:0;margin-left:3px;color:var(--muted)}
-.nav-ui .nav-sum small{margin-top:4px;font-size:12.5px;color:var(--muted)}
-.nav-ui .nav-mode{width:36px;height:36px;flex:0 0 36px;background:transparent;border:1px solid var(--glass-bd);color:var(--ink)}
-.nav-ui .nav-b.ic{width:40px;height:40px;background:transparent;border:1px solid var(--glass-bd)}
-.nav-ui .nav-b.rot.on{background:#0A84FF;border-color:#0A84FF}
-.nav-ui .nav-b.end{width:40px;height:40px;background:rgba(255,59,48,.12);color:var(--del);border:1px solid rgba(255,59,48,.35);font-size:15px}
-.nav-ui .nav-b.go{background:#30d158;font-weight:600}
-/* ausgeblendet: kleine dunkle Glasleiste */
-.nav-ui .nav-pill{background:rgba(14,18,24,.86);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.12);font-weight:500;padding:7px 14px 7px 7px}
-.nav-ui .nav-pi{background:#30d158}
-.nav-ui .nav-pe{font-weight:600;color:#30d158;opacity:1}
-/* Linie(n) für die nächste Fahrt: oberste Zeile der Fußleiste */
-.nav-ui .nav-foot{flex-wrap:wrap}
-.nav-ui .nav-line{flex:1 0 100%;display:flex;align-items:center;gap:10px;margin:2px 0 6px;padding:0 0 9px 2px;border-bottom:1px solid var(--glass-bd)}
-.nav-ui .nl-b{display:flex;align-items:center;flex-wrap:wrap;gap:2px;flex:0 0 auto;max-width:45%}
-.nav-ui .nl-b .bul,.nav-ui .nh-lines .bul{width:26px;height:26px;font-size:15px;margin:0;vertical-align:-6px}
-.nav-ui .nl-b .bul.bus,.nav-ui .nh-lines .bul.bus{width:auto;min-width:26px;font-size:13px}
-.nav-ui .nl-b .or,.nav-ui .nh-lines .or,.nav-ui .nav-line small .or,.nav-ui .nt-tx .or{opacity:.5;margin:0 2px;font-weight:500}
-.nav-ui .nl-t{display:flex;flex-direction:column;min-width:0}
-.nav-ui .nl-t b{font:600 15px/1.2 var(--f-body);color:var(--ink)}
-.nav-ui .nl-t small{font-size:12.5px;line-height:1.3;color:var(--muted);margin-top:2px}
-.nav-ui .nl-t small .bul{width:16px;height:16px;font-size:10px;vertical-align:-3px}
-.nav-ui .nh-lines{display:inline-flex;align-items:center;gap:2px;margin-right:8px;vertical-align:-4px}
-.nav-ui .nt-tx .bul{width:17px;height:17px;font-size:10.5px;vertical-align:-3px}
 /* Weg auf der Karte: fließende Punkte in Gehrichtung */
 .nv-flow{animation:nvFlow 1.4s linear infinite}
 @keyframes nvFlow{to{stroke-dashoffset:-16.1}}
@@ -8595,3 +8517,94 @@ body.pfcard #card{z-index:50;visibility:visible}
 .obsv .rs-li[aria-checked="true"] .frl-ck{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.6L12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:none}
 .obsv .rs-li .rs-tx{flex:1;min-width:0}
 .obsv + .obsv{margin-top:10px}
+/* ===== Navigation, Design A „Glas-Kapsel“ (Ferdinand 10.12.2026): oben EIN Hinweis auf hellem Glas, unten ein Bereich mit Restzeit,
+   × rechts und runden Knöpfen mit Text. Nur Variablen der Designsprache; ersetzt die dunklen Kacheln. ===== */
+.nav-ui{gap:0}
+.nav-ui .nav-hero{--ac:var(--accent);gap:13px;padding:12px 16px 12px 12px;border-radius:24px;color:var(--ink);overflow:visible;
+  background:var(--pg-sheet);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);
+  border:.5px solid var(--glass-bd,var(--line));box-shadow:0 8px 30px rgba(0,0,0,.10)}
+.nav-ui .nav-hero::before{display:none}
+.nav-ui .nh-ic{flex:0 0 60px;height:60px}
+.nh-ap{position:absolute;inset:0;width:60px;height:60px;transform:rotate(-90deg);overflow:visible}
+.nh-ap circle{fill:none;stroke-width:2.5;stroke-linecap:round}
+.nh-ap .bg{stroke:color-mix(in srgb,var(--ink) 8%,transparent)}
+.nh-ap .fg{stroke:var(--ac);stroke-dasharray:100 100;transition:stroke-dashoffset .8s ease}
+.nav-ui .nh-ring{inset:6px;border-radius:50%;background:var(--ac);color:var(--onac);box-shadow:none}
+.nav-ui .t-ride .nh-ring{color:#fff}
+.nav-ui .nh-ring svg{width:26px;height:26px}
+.nav-ui .nh-ring svg.nh-gl{width:36px;height:36px}
+.nav-ui .nh-ring.soon{animation:none}
+.nav-ui .nh-ring.soon::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--ac);z-index:-1;animation:nhPulseA 1.3s ease-out infinite}
+@keyframes nhPulseA{from{transform:scale(1);opacity:.45}to{transform:scale(1.4);opacity:0}}
+.nav-ui .nh-tx{gap:1px}
+.nav-ui .nh-tx em{font:600 28px/1.1 var(--f-body);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.nav-ui .nh-tx em span{font-size:17px;font-weight:600;letter-spacing:0;margin-left:4px;color:var(--ink)}
+.nav-ui .nh-tx em.nh-w{font-size:21px;letter-spacing:-.01em}
+.nav-ui .nh-tx b{font:500 15.5px/1.25 var(--f-body);color:var(--ink);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nav-ui .nh-tx small{font:400 13.5px/1.3 var(--f-body);color:var(--muted);opacity:1}
+/* „Danach“ hängt als unterer Teil an derselben Kapsel */
+.nav-ui .nv-hero:has(+ .nv-then:not(:empty)) .nav-hero{border-radius:24px 24px 0 0;border-bottom:0;box-shadow:none}
+.nav-ui .nav-then{align-self:stretch;max-width:none;margin:0;padding:9px 16px 10px;border-radius:0 0 24px 24px;gap:7px;
+  background:var(--pg-sheet);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);
+  border:.5px solid var(--glass-bd,var(--line));border-top:.5px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.10);
+  color:var(--ink);font:400 13.5px/1.2 var(--f-body)}
+.nav-ui .nt-l{font:600 12.5px/1 var(--f-body);letter-spacing:0;text-transform:none;color:var(--muted);opacity:1}
+.nav-ui .nav-then .nt-ic{color:var(--ink) !important}
+/* Ausrichtung („Umdrehen“) und „Vom Weg abgekommen“: gleiches Glas, gedämpftes Rot nur am Pfeil */
+.nav-ui .nav-ori{margin-top:8px;padding:12px 16px 12px 12px;gap:13px;border-radius:24px;color:var(--ink);border:.5px solid var(--glass-bd,var(--line));
+  background:var(--pg-sheet);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:0 8px 30px rgba(0,0,0,.10)}
+.nav-ui .nav-ori.ok .no-ic{color:var(--accent)}
+.nav-ui .no-ic{flex:0 0 60px;height:60px}
+.nav-ui .no-dial{width:48px;height:48px;background:color-mix(in srgb,var(--del) 13%,transparent);box-shadow:none}
+.nav-ui .nav-ori.bad .no-dial{animation:none}
+.nav-ui .no-n{background:var(--del)}
+.nav-ui .no-arr{width:32px;height:32px;color:var(--del);filter:none}
+.nav-ui .no-tx b{font:600 17px/1.2 var(--f-body);color:var(--ink)}
+.nav-ui .no-tx small{font:400 13.5px/1.3 var(--f-body);color:var(--muted);opacity:1}
+.nav-ui .nav-off{margin-top:8px;border-radius:14px;background:var(--pg-top);color:var(--ink);border:0;font-weight:500;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+/* Bereich unten */
+.nav-ui .nav-foot{display:block;padding:14px 16px;border-radius:24px;overflow:visible;color:var(--ink);
+  background:var(--pg-sheet);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%)}
+.nav-ui .nav-foot::before{display:none}
+@media (max-width:899px) and (orientation:portrait){
+  .nav-ui .nav-foot{left:0;right:0;bottom:0;padding:16px 16px calc(var(--sab) + 14px);border-radius:24px 24px 0 0;
+    border:0 !important;border-top:.5px solid var(--glass-bd,var(--line)) !important;box-shadow:0 -4px 30px rgba(0,0,0,.10) !important}
+}
+.nf-top{display:flex;align-items:center;gap:10px}
+.nav-ui .nav-sum{gap:0}
+.nav-ui .nav-mode{display:none}
+.nav-ui .nav-sum b{font:600 30px/1.05 var(--f-body);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.nav-ui .nav-sum b span{font-size:15.5px;font-weight:600;letter-spacing:0;margin-left:4px}
+.nav-ui .nav-sum small{margin-top:3px;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.nav-ui .nav-b.end{width:34px;height:34px;flex:0 0 34px;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--del) 13%,transparent);color:var(--del)}
+.nav-ui .nav-b.end svg{width:15px;height:15px;color:var(--del)}
+.nf-rb{display:flex;justify-content:space-around;margin-top:14px}
+.nav-ui .nav-b.rb{display:flex;flex-direction:column;align-items:center;gap:5px;width:78px;height:auto;padding:0;border:0;border-radius:0;background:none;color:var(--ink)}
+.nav-ui .nav-b.rb .rbi{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--pg-btn);color:var(--ink);
+  box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.05);font:600 15px/1 var(--f-body)}
+.nav-ui .nav-b.rb .rbi svg{width:22px;height:22px;color:inherit}
+.nav-ui .nav-b.rb em{font:400 12px/1.2 var(--f-body);font-style:normal;white-space:nowrap;color:var(--ink)}
+.nav-ui .nav-b.rb.on .rbi{background:var(--accent);color:var(--onac)}
+.nf-nx{display:flex;align-items:center;gap:12px;margin-top:14px;padding:11px 14px;border-radius:16px;background:var(--pg-isl)}
+.nf-nx > span{min-width:0}
+.nf-sc{width:26px;height:26px;flex:0 0 26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 13px/1 var(--f-body);font-style:normal}
+.nf-nx b{display:block;font:500 15.5px/1.25 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nf-nx small{font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.nf-go{display:block;width:100%;height:50px;margin-top:12px;padding:0 18px;border:0;border-radius:25px;background:var(--accent);color:var(--onac);
+  font:600 16.5px/1 var(--f-body);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ausgeblendet: kleine helle Glaskapsel */
+.nav-ui .nav-pill{background:var(--pg-top);color:var(--ink);border:.5px solid var(--glass-bd,var(--line));box-shadow:0 4px 16px rgba(0,0,0,.12);font-weight:500;padding:7px 14px 7px 7px}
+.nav-ui .nav-pi{background:var(--accent);color:var(--onac)}
+.nav-ui .nav-pe{font-weight:600;color:var(--accent);opacity:1}
+/* Linie(n) für die nächste Fahrt: oberste Zeile im Bereich unten */
+.nav-ui .nav-line{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:0 0 12px 2px;border-bottom:.5px solid var(--line)}
+.nav-ui .nl-b{display:flex;align-items:center;flex-wrap:wrap;gap:2px;flex:0 0 auto;max-width:45%}
+.nav-ui .nl-b .bul,.nav-ui .nh-lines .bul{width:26px;height:26px;font-size:15px;margin:0;vertical-align:-6px}
+.nav-ui .nl-b .bul.bus,.nav-ui .nh-lines .bul.bus{width:auto;min-width:26px;font-size:13px}
+.nav-ui .nl-b .or,.nav-ui .nh-lines .or,.nav-ui .nav-line small .or,.nav-ui .nt-tx .or{opacity:.5;margin:0 2px;font-weight:500}
+.nav-ui .nl-t{display:flex;flex-direction:column;min-width:0}
+.nav-ui .nl-t b{font:500 15.5px/1.25 var(--f-body);color:var(--ink)}
+.nav-ui .nl-t small{font:400 13.5px/1.3 var(--f-body);color:var(--muted);margin-top:2px}
+.nav-ui .nl-t small .bul{width:16px;height:16px;font-size:10px;vertical-align:-3px}
+.nav-ui .nh-lines{display:inline-flex;align-items:center;gap:2px;margin-right:8px;vertical-align:-4px}
+.nav-ui .nt-tx .bul{width:17px;height:17px;font-size:10.5px;vertical-align:-3px}
