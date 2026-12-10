@@ -8532,3 +8532,17 @@ body.k2e.nbu .top{opacity:0;pointer-events:none}
 body.k2e #acctPop.bupop[data-v=friends] > .ag-card[data-fr]{height:min(100%,calc(100dvh - env(safe-area-inset-top,0px) - 56px)) !important}
 #acctPop.bupop > .ag-card[data-fr]::before{display:none}
 #acctPop.bupop > .ag-card[data-fr] .fr-head::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42)}
+
+/* Ortskarte Mittel ⇄ Groß fingergeführt (Ferdinand 10.12.2026, 15d-ortskarte-gross.js): während des Übergangs liegt die Ortskarte (ohne eigenen Hintergrund)
+   über den Ort-Details; der Hintergrund ist das Glas der Ort-Details, das per transform mitwächst. Nur transform/opacity. */
+#card.og-hid{visibility:hidden !important;pointer-events:none !important}
+#card.og-on{z-index:66 !important;background:transparent !important;box-shadow:none !important;border-color:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;pointer-events:none;isolation:isolate}
+#card.og-on > .fx-stkdim{display:none !important}
+.og-nobg{background:transparent !important;box-shadow:none !important}
+.og-rel{position:relative}
+.og-sh{z-index:1;will-change:transform,opacity}
+.og-lay{position:relative;z-index:0}
+.og-dim{position:fixed;inset:0;z-index:64;pointer-events:none;opacity:0;background:rgba(10,15,20,.16)}
+#jPop.jpg{background:transparent !important;-webkit-user-select:none;user-select:none}
+#card.og-on{-webkit-user-select:none;user-select:none}
+#jPop.jpg .jp-wrap,#jPop.jpg .ag-card{animation:none !important}

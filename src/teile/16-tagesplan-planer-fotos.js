@@ -1070,7 +1070,7 @@ function phLike(ph){
   phMetaRefresh();
   (mine ? ref.delete() : ref.set({pid:"lk:"+ph, text:"❤", by:me, email:myMail(), at:Date.now()})).catch(function(e){ toast("Gefällt mir nicht gespeichert: "+(e && e.message), false); });
 }
-function closeJPop(){ var rcph = jp && jp.ret==="recap" ? jp.view : null; closeJpMore(); pvHide(); jp = null; $("jPop").hidden = true; if(nbOn()) placeFloating(); document.body.classList.remove("glass"); renderSheet();
+function closeJPop(){ if(OG) ogClean(); ogUnhide(); var rcph = jp && jp.ret==="recap" ? jp.view : null; closeJpMore(); pvHide(); jp = null; $("jPop").hidden = true; if(nbOn()) placeFloating(); document.body.classList.remove("glass"); renderSheet();
   // Fenster zu: Punkt neu prüfen, damit die Karte des Ortes ihn nicht verdeckt
   if(sel && sel!=="poi" && P(sel) && hasLoc(P(sel)) && map) revealPoint(P(sel), 0, false);
   if(rcph && $("rc") && !$("rc").hidden){ if(RC.dirty){ RC.dirty = false; var rlf = RC.lbFrom; renderRecap(RC.key); RC.lbFrom = rlf; } rcGoToPh(rcph); } }

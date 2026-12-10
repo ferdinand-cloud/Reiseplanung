@@ -14153,6 +14153,51 @@ await test("Kartenknöpfe rechts sitzen immer über der Ortskarte (groß, klein,
   const p1 = await pos(); ok(Math.abs(p1.cb - p0.cb) < 3, "Knöpfe nach dem Schließen nicht zurück: "+p1.cb+" statt "+p0.cb);
   await shot("knoepfe-ueber-ortskarte");
 });
+/* Ferdinand 10.12.2026: Ortskarte Mittel → Groß fingergeführt (wie Apple Karten), rückwärts genauso, Details-Knopf spielt denselben Übergang */
+await test("Ortskarte Mittel ⇄ Groß: wächst mit dem Finger in die Ort-Details, Unterkante fest, rastet ein, zurück per Herunterziehen, Details-Knopf", async () => {
+  await seed(); await rp(`T().photos.p4 = ["ph_a","ph_b"]; T().notes = {p4:"am besten beim Sonnenuntergang"}; T().rating = {p4:6}; sel = null; select("p4"); true`);
+  await page.waitForFunction(() => { const c = document.querySelector("#card"); return c && !c.hidden && !c.getAnimations().length; }, null, {timeout:3000}).catch(() => {});
+  await page.waitForTimeout(150);
+  const c0 = await page.evaluate(() => { const r = document.querySelector("#card").getBoundingClientRect(); return {t:r.top, b:r.bottom}; });
+  const h = await page.locator("#card .ch").boundingBox(), x = h.x + 120, y0 = h.y + 10;
+  const st = () => page.evaluate(() => { const w = document.querySelector("#jPop:not([hidden]) .jp-wrap"), c = document.querySelector("#card"), cr = c.getBoundingClientRect(), wr = w && w.getBoundingClientRect(), pop = document.querySelector("#jPop").getBoundingClientRect();
+    const tl = document.querySelector("#jPop .jp-ht b"), tr = tl && tl.getBoundingClientRect();
+    return {og:window.__rp("!!OG"), p:window.__rp("OG ? OG.p : -1"), ct:cr.top, wt:wr && wr.top, wb:wr && Math.min(wr.bottom, pop.bottom), wh:wr && wr.height, tt:tr && tr.top, hid:c.classList.contains("og-hid"), jh:document.querySelector("#jPop").hidden}; });
+  await page.mouse.move(x, y0); await page.mouse.down();
+  const S = [];
+  for(const dy of [-30, -90, -150]){ await page.mouse.move(x, y0 + dy, {steps:4}); await page.waitForTimeout(40); S.push(await st()); }
+  const m = JSON.stringify(S);
+  ok(S.every(s => s.og), "Übergang startet nicht beim Hochziehen "+m);
+  ok(S[0].p > 0 && S[1].p > S[0].p && S[2].p > S[1].p && S[2].p < 1, "Fortschritt folgt dem Finger nicht "+m);
+  ok(S.every(s => Math.abs(s.wt - s.ct) < 1.5), "Oberkante von Mittel und Groß laufen auseinander "+m);
+  ok(S.every(s => Math.abs(s.wb - c0.b) < 1.5), "Unterkante steht nicht fest "+m);
+  ok(S.every(s => Math.abs(s.wh - S[0].wh) < .5), "Höhe ändert sich beim Ziehen (nur transform erlaubt) "+m);
+  ok(Math.abs((c0.t - S[2].ct) - (150 - 10)) < 14, "Oberkante folgt dem Finger nicht 1:1 "+JSON.stringify({c0, s:S[2]}));
+  await page.mouse.move(x, y0 - 320, {steps:4}); await page.mouse.up();
+  await page.waitForFunction(() => !window.__rp("!!OG"), null, {timeout:3000}).catch(() => {});
+  await page.waitForTimeout(80); const g = await st();
+  ok(!g.jh && g.hid && Math.abs(g.ct - c0.t) < 1.5 && g.wt < c0.t - 60, "rastet nicht in Groß ein "+JSON.stringify(g));
+  ok(await page.evaluate(() => !document.querySelector(".og-sh,.og-gh,.og-dim,.og-nobg,#card.og-on,#jPop.jpg") && !document.querySelector("#jPop .jp-wrap").style.transform), "Reste des Übergangs bleiben stehen");
+  ok(await rp(`!$("card").getClientRects().length || getComputedStyle($("card")).visibility==="hidden"`), "Mittel bleibt in Groß sichtbar");
+  // kurzer Zug ohne Schwung federt zurück in Groß
+  const hb = await page.locator("#jPop .jp-head").boundingBox();
+  await page.mouse.move(hb.x + 100, hb.y + 5); await page.mouse.down(); await page.mouse.move(hb.x + 100, hb.y + 60, {steps:8}); await page.waitForTimeout(250); await page.mouse.up();
+  await page.waitForFunction(() => !window.__rp("!!OG"), null, {timeout:3000}).catch(() => {}); await page.waitForTimeout(60);
+  ok(!(await st()).jh, "kurzer Zug nach unten schließt Groß");
+  // weit nach unten: zurück zu Mittel (Ortskarte wieder da, gleiche Lage)
+  await page.mouse.move(hb.x + 100, hb.y + 5); await page.mouse.down(); await page.mouse.move(hb.x + 100, hb.y + 180, {steps:6}); await page.waitForTimeout(40);
+  const r1 = await st(); ok(r1.og && r1.p < 1 && r1.p > 0 && Math.abs(r1.wt - r1.ct) < 1.5, "Rückweg folgt dem Finger nicht "+JSON.stringify(r1));
+  await page.mouse.move(hb.x + 100, hb.y + 320, {steps:4}); await page.mouse.up();
+  await page.waitForFunction(() => !window.__rp("!!OG"), null, {timeout:3000}).catch(() => {}); await page.waitForTimeout(80);
+  const r2 = await st(); ok(r2.jh && !r2.hid && Math.abs(r2.ct - c0.t) < 1.5, "Rückweg endet nicht in Mittel "+JSON.stringify({r2, c0}));
+  // Details-Knopf: derselbe Übergang, × schließt Groß und zeigt Mittel
+  await page.locator("#card [data-act=jpedit]").click(); await page.waitForTimeout(120);
+  ok(await rp(`!!OG`), "Details spielt den Übergang nicht");
+  await page.waitForFunction(() => !window.__rp("!!OG"), null, {timeout:3000}).catch(() => {}); await page.waitForTimeout(60);
+  const d = await st(); ok(!d.jh && d.hid, "Details endet nicht in Groß "+JSON.stringify(d));
+  await page.locator("#jPop .jp-wrap > .ag-x").click(); await page.waitForTimeout(250);
+  const e = await st(); ok(e.jh && !e.hid, "× in Groß zeigt Mittel nicht wieder "+JSON.stringify(e));
+});
 await test("Ortskarte: zweite kleine Stufe beim Herunterziehen (nur Kopf + Knopfleiste, Karte oben frei), öffnet immer groß, weiteres Ziehen schließt", async () => {
   await seed();
   const cdp = await page.context().newCDPSession(page);

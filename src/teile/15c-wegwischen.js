@@ -78,13 +78,20 @@ function kbAway(el){ var a = document.activeElement; if(a && el && el.contains(a
     try { el.getAnimations().forEach(function(a){ a.cancel(); }); } catch(e){}   // Einfahr-Animation (fill) würde transform überdecken
     el.style.setProperty("transition", "none", "important"); el.style.setProperty("will-change", "transform");
     G.h = el.offsetHeight || el.getBoundingClientRect().height; G.dim = G.s.w.dim && G.s.w.dim(); }
+  function ogTry(dx, dy, y, upMini){
+    var ogUp = dy < 0 && G.el.id==="card" && !upMini && -dy > Math.abs(dx) * 1.2 && ogCan(), ogDn = dy > 0 && dy > Math.abs(dx) * 1.2 && G.el.classList.contains("jp-wrap") && !G.sc && !scrolled(G.t, G.el) && ogBackCan();
+    if(!(ogUp || ogDn) || !ogStart(ogUp ? 0 : 1)) return false;
+    G.og = ogUp ? 0 : 1; G.on = 1; G.y0 = y; kbAway(G.el); return true; }
   function move(x, y, ev){
     if(!G) return; var dx = x - G.x0, dy = y - G.y0;
     if(G.on===0){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       var upMini = dy < 0 && G.s.w.isMini && G.s.w.isMini(G.el) && -dy > Math.abs(dx) * 1.2;
-      if(!upMini && (dy <= 0 || Math.abs(dx) * 1.2 > dy || G.sc || scrolled(G.t, G.el))){ G = null; return; }
-      take(); }
-    if(G.on===1 && !G.h) take();
+      // Ortskarte Mittel → Groß (nach oben ziehen) und Groß → Mittel (nach unten, Inhalt oben am Anfang): fingergeführter Übergang (15d-ortskarte-gross.js)
+      if(ogTry(dx, dy, y, upMini)){}
+      else if(!upMini && (dy <= 0 || Math.abs(dx) * 1.2 > dy || G.sc || scrolled(G.t, G.el))){ G = null; return; }
+      else take(); }
+    if(G.og!==undefined){ if(ev && ev.cancelable) ev.preventDefault(); ogMove(G.og - (y - G.y0) / ogDist()); var tn = performance.now(); G.pts.push([tn, y]); while(G.pts.length > 2 && tn - G.pts[0][0] > 100) G.pts.shift(); return; }
+    if(G.on===1 && !G.h && G.og===undefined){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; if(!ogTry(dx, dy, y, G.s.w.isMini && G.s.w.isMini(G.el))) take(); }
     if(ev && ev.cancelable) ev.preventDefault();
     G.dy = dy > 0 ? dy : dy / 6; // nach oben nur leicht nachgeben
     G.el.style.setProperty("transform", "translateY("+G.dy.toFixed(1)+"px)", "important");
@@ -93,7 +100,9 @@ function kbAway(el){ var a = document.activeElement; if(a && el && el.contains(a
     var now = performance.now(); G.pts.push([now, y]); while(G.pts.length > 2 && now - G.pts[0][0] > 100) G.pts.shift(); }
   function clear(el, dim){ ["transform", "transition", "will-change"].forEach(function(p){ el.style.removeProperty(p); }); if(dim) dim.style.opacity = ""; ctrlFollow(el, null); }
   function end(){
-    if(!G) return; var g = G; G = null; if(g.on!==1 || !g.h) return;
+    if(!G) return; var g = G; G = null;
+    if(g.og!==undefined){ NOCLICK = Date.now() + 400; var oa = g.pts[0], ob = g.pts[g.pts.length - 1]; ogEnd(ob[0] > oa[0] && performance.now() - ob[0] < 90 ? (ob[1] - oa[1]) / (ob[0] - oa[0]) : 0); return; }   // Finger stand zuletzt still → kein Schwung
+    if(g.on!==1 || !g.h) return;
     if(Math.abs(g.dy) > 6) NOCLICK = Date.now() + 400;
     var a = g.pts[0], b = g.pts[g.pts.length - 1], v = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) : 0; // px/ms, + = nach unten
     var el = g.el, dim = g.dim, w = g.s.w;
