@@ -7207,6 +7207,41 @@ await test("Navigation Schritte und Ankunft teilen: Liste der Schritte von unten
   ok(/Ankunft 14:32/.test(card) && /Unterwegs zu Washington Square Park · zu Fuß/.test(card) && /Angekommen · MoMA/.test(card), "Karte im Chat falsch: "+card);
 });
 
+await test("Navigation Ansagen in drei Stufen: Knopf Stumm · Hinweiston · Ansagen, Standard je Verkehrsmittel, Vorankündigung, Jetzt und Ankunft", async () => {
+  await seed();
+  await rp(`localStorage.removeItem("rp-navsnd"); me = {la:40.7215, lo:-73.9890, acc:8}; navStart(P("p2"), "walk");`);
+  await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000}); await page.waitForTimeout(150);
+  ok(await rp(`navSndLv("walk")===0 && navSndLv("bike")===0 && navSndLv("oepnv")===0 && navSndLv("car")===2`), "Standard falsch: zu Fuß/Rad/ÖPNV stumm, Auto mit Ansagen");
+  const b0 = await page.locator("#navUi .nf-rb [data-act=navsnd]").innerText();
+  ok(/Stumm/.test(b0) && await page.locator("#navUi .nf-rb .nav-b.rb").count()===4, "Ton-Knopf fehlt oder Reihe hat nicht 4 Knöpfe: "+b0);
+  ok(await page.evaluate(() => [...document.querySelectorAll("#navUi .nf-rb .nav-b.rb em")].every(e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().right <= innerWidth)), "Text unter den runden Knöpfen ist angeschnitten");
+  // stumm: nichts
+  await rp(`NAVSAYLOG.length = 0; navOnPos();`);
+  ok(await rp(`NAVSAYLOG.length===0`), "Stumm gibt trotzdem Hinweise aus");
+  // Hinweiston
+  await rp(`document.querySelector("#navUi [data-act=navsnd]").click()`); await page.waitForTimeout(80);
+  ok(/Hinweiston/.test(await page.locator("#navUi [data-act=navsnd]").innerText()) && await rp(`navSndLv("walk")===1 && navSndLv("car")===2`), "Stufe Hinweiston nicht gewählt/gemerkt");
+  await rp(`document.querySelector("#navUi [data-act=navsnd]").click()`); await page.waitForTimeout(80);
+  ok(/Ansagen/.test(await page.locator("#navUi [data-act=navsnd]").innerText()) && await page.locator("#navUi [data-act=navsnd].on").count()===1 && await rp(`navSndLv("walk")===2`), "Stufe Ansagen nicht gewählt");
+  await shot("nav-ansagen");
+  // Vorankündigung 60 m vor dem Abbiegen, „Jetzt“ an der Stelle, jede nur einmal
+  await rp(`(function(){ var N = NAV, st = N.next, q = navAt(N, N.cum[st.i] - 60); NAVSAYLOG.length = 0; me = {la:q.la, lo:q.lo, acc:8}; navOnPos(); navOnPos(); })()`);
+  let lg = await rp(`JSON.stringify(NAVSAYLOG)`);
+  ok(JSON.parse(lg).length===1 && /^In 60 Metern rechts abbiegen auf Bleecker Street$/.test(JSON.parse(lg)[0].t) && JSON.parse(lg)[0].lv===2, "Vorankündigung falsch: "+lg);
+  await rp(`(function(){ var N = NAV, st = N.next, q = navAt(N, N.cum[st.i] - 6); me = {la:q.la, lo:q.lo, acc:8}; navOnPos(); navOnPos(); })()`);
+  lg = await rp(`JSON.stringify(NAVSAYLOG)`);
+  ok(JSON.parse(lg).length===2 && JSON.parse(lg)[1].t==="Jetzt rechts abbiegen auf Bleecker Street", "„Jetzt“-Ansage falsch: "+lg);
+  await rp(`me = {la:P("p2").la, lo:P("p2").lo, acc:8}; navOnPos(); navOnPos();`);
+  lg = await rp(`JSON.stringify(NAVSAYLOG)`);
+  ok(JSON.parse(lg).length===3 && /Ziel erreicht: Washington Square Park/.test(JSON.parse(lg)[2].t), "Ankunft wird nicht (einmal) angesagt: "+lg);
+  ok(await rp(`navSayDist(84)==="In 80 Metern" && navSayDist(270)==="In 250 Metern" && navSayDist(1240)==="In 1,2 Kilometern"`), "Gesprochene Entfernungen falsch gerundet");
+  // zurück auf Stumm, Wahl bleibt nach neuem Start
+  await rp(`navEnd(true); navSndSet("walk", 1); me = {la:40.7215, lo:-73.9890, acc:8}; navStart(P("p2"), "walk");`);
+  await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000}); await page.waitForTimeout(150);
+  ok(/Hinweiston/.test(await page.locator("#navUi [data-act=navsnd]").innerText()), "Gewählte Stufe wird nicht gemerkt");
+  await rp(`navEnd(true); localStorage.removeItem("rp-navsnd")`);
+});
+
 await test("Navigation aus dem Ort-Pop-up: Pop-up und Listen schließen beim Start", async () => {
   await seed();
   await rp(`nav3d = false; me = {la:40.7215, lo:-73.9890, acc:8}; openLsPage(); openJPop("p2", dayOf("p2"));`); await page.waitForTimeout(250);

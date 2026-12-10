@@ -49,6 +49,7 @@ export function art(msg) {
   if (msg.poll) { const n = Array.isArray(msg.poll.o) ? msg.poll.o.length : 0; return "Abstimmung: " + kurz(msg.poll.q, 90) + (n ? " · " + n + " Optionen" : ""); }
   if (msg.day) return "Tag geteilt" + (msg.day.dt ? " · " + kurz(msg.day.dt, 30) : "");
   if (msg.place) return "Ort · " + kurz(msg.place.n || msg.place.name, 90);
+  if (msg.eta) return (msg.eta.st === "arr" ? "Angekommen · " : "Unterwegs · ") + kurz(msg.eta.n, 90);
   return "Neue Nachricht";
 }
 

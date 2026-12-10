@@ -619,7 +619,7 @@ function navStart(p, mode, pref){
   navBuild();
 }
 function navEnd(silent){
-  if(!NAV) return; try { navShEnd(); } catch(e){} NAVSH = null; var jm = $("jpMenu"); if(jm && /^nav(st|sh)$/.test(jm.getAttribute("data-kind")||"")) closeJpMore(); NAV = null; v3dDone = true; cancelAnimationFrame(nav3dArrowRaf); nav3dUpdate();
+  if(!NAV) return; try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} try { navShEnd(); } catch(e){} NAVSH = null; var jm = $("jpMenu"); if(jm && /^nav(st|sh)$/.test(jm.getAttribute("data-kind")||"")) closeJpMore(); NAV = null; v3dDone = true; cancelAnimationFrame(nav3dArrowRaf); nav3dUpdate();
   if(map && (map.getPitch() > 1 || (navRotOn || nav3d) && map.getBearing())) map.easeTo({bearing:0, pitch:0, duration: reduceMotion ? 0 : 500}); document.body.classList.remove("navon");
   try { if(navWake) navWake.release(); } catch(e){} navWake = null;
   var el = $("navUi"); if(el) el.remove(); scheduleOverlay(); placeFloating();
@@ -673,7 +673,7 @@ function navAlong(N){
 function navOnPos(){
   var N = NAV; if(!N) return;
   if(!N.pts){ if(!N.busy && me) navBuild(); return; }
-  navProgress(); if(N.inRide) N.rideT = Date.now();
+  navProgress(); if(N.inRide) N.rideT = Date.now(); try { navSay(); } catch(e){}
   // vom Weg abgekommen: zweimal hintereinander > 45 m (bei brauchbarer Genauigkeit) → neu berechnen
   // nach der Fahrt (Bahn eben noch erkannt) erst nach vier klaren Meldungen neu berechnen
   if(!N.arrived && N.offD > 45 && !N.inRide && (!me.acc || me.acc < 50)){ N.off = (N.off||0) + 1; if(N.off >= (N.rideT && Date.now() - N.rideT < 120000 ? 4 : 2) && Date.now() - N.rt > 15000 && !N.busy){ N.off = 0; N.pi = 0; navBuild(); toast("Neuer Weg wird berechnet", false); } } else N.off = 0;
@@ -834,15 +834,15 @@ function navRender(){
   var canDone = N.arrived && N.tgt.id && P(N.tgt.id) && dayOf(N.tgt.id) && !isRO(), isDone = canDone && !!T().done[N.tgt.id];
   var offH = N.offD > 45 && !N.inRide && !N.arrived && N.pts ? "<div class=\"nav-off\">Vom Weg abgekommen – neuer Weg wird berechnet …</div>" : "";
   var rbb = function(act, icn, tx, cls, ext){ return "<button type=\"button\" class=\"nav-b rb"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(ext || "")+"><span class=\"rbi\">"+icn+"</span><em>"+tx+"</em></button>"; };
-  var shOn = navShOn();
+  var shOn = navShOn(); var snd = navSndLv(N.mode);
   var btns = (canDone ? rbb("navdone", NAVCHK, isDone ? "Abgehakt" : "Abhaken", isDone ? "on" : "", " aria-pressed=\""+isDone+"\"") : "")+
-    (!N.follow && !N.arrived ? rbb("navfollow", LOCICO, "Folgen", "", " aria-label=\"Karte folgt mir\"") : "")+
     (N.arrived || !N.pts ? "" : rbb("navsteps", ic("list"), "Schritte", "", ""))+
     (N.arrived && !shOn ? "" : rbb("navshare", ic("share"), shOn ? "Geteilt" : "Ankunft teilen", shOn ? "on" : "", " aria-pressed=\""+shOn+"\""))+
+    (N.arrived ? "" : rbb("navsnd", NAVSNDICO[snd], NAVSNDNAME[snd], snd ? "on" : "", " aria-label=\"Ton: "+NAVSNDNAME[snd]+" – tippen zum Wechseln\""))+
     (N.arrived ? "" : rbb("navhide", NAVHIDEICO, "Ausblenden", "", " aria-label=\"Ausblenden\" title=\"Ausblenden\""));
   // Kartenknöpfe rechts (wie im Entwurf 1A): Ansicht 3D/2D und Kartenausrichtung, klein und rund
   var sdb = function(act, icn, cls, ext){ return "<button type=\"button\" class=\"nav-b sd "+cls+"\" data-act=\""+act+"\""+ext+">"+icn+"</button>"; };
-  var sideH = (N.arrived || !nav3dCan(N) ? "" : sdb("nav3d", nav3d ? "3D" : "2D", "n3d"+(nav3d ? " on" : ""), " aria-pressed=\""+nav3d+"\" aria-label=\""+(nav3d ? "3D-Ansicht – tippen für 2D" : "2D-Ansicht – tippen für 3D")+"\" title=\""+(nav3d ? "3D" : "2D")+"\""))+
+  var sideH = (!N.follow && !N.arrived ? sdb("navfollow", LOCICO, "fl on", " aria-label=\"Karte folgt mir\" title=\"Folgen\"") : "")+(N.arrived || !nav3dCan(N) ? "" : sdb("nav3d", nav3d ? "3D" : "2D", "n3d"+(nav3d ? " on" : ""), " aria-pressed=\""+nav3d+"\" aria-label=\""+(nav3d ? "3D-Ansicht – tippen für 2D" : "2D-Ansicht – tippen für 3D")+"\" title=\""+(nav3d ? "3D" : "2D")+"\""))+
     (nav3dCan(N) && nav3d || N.arrived ? "" : sdb("navrot", navRotOn ? NAVROTICO : NAVNICO, "rot"+(navRotOn ? " on" : ""), " aria-pressed=\""+navRotOn+"\" aria-label=\""+(navRotOn ? "Karte in Gehrichtung – tippen für Norden oben" : "Norden oben – tippen für Gehrichtung")+"\" title=\""+(navRotOn ? "In Gehrichtung" : "Norden oben")+"\""));
   var nxs = N.arrived ? navNextStop(N) : null, nxH = "";
   if(nxs){ var nxd = dist(N.tgt, nxs), nxm = legMode(P(N.tgt.id) || N.tgt, nxs), nxk = dayOf(nxs.id);
@@ -871,6 +871,51 @@ function navRender(){
   el.querySelector(".nv-foot").style.setProperty("--p", prog.toFixed(3));
   navOrient(); navPlace(); nav3dUpdate();
 }
+/* Ansagen in drei Stufen (Stufe 4, Ferdinand 10.12.2026, „wie Apple“): 0 Stumm · 1 nur Hinweiston · 2 Ansagen.
+   Standard: Auto = Ansagen, zu Fuß/Rad/ÖPNV = Stumm; die Wahl wird je Gruppe gemerkt (rp-navsnd).
+   iPhone-Web: Ton und Sprache gehen nur bei offener App und erst nach einem Tipp – „Los“ und der Ton-Knopf schalten beides frei. */
+var NAVSNDNAME = ["Stumm", "Hinweiston", "Ansagen"], NAVSAYLOG = [], navAc = null;
+var NAVSNDICO = ["<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 9.5h3.2L12 5.5v13l-4.8-4H4z\"/><path d=\"M16 9.5l5 5M21 9.5l-5 5\"/></svg>",
+  "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14z\"/><path d=\"M10.2 20.5a2 2 0 0 0 3.6 0\"/></svg>",
+  "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 9.5h3.2L12 5.5v13l-4.8-4H4z\"/><path d=\"M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.8a7.5 7.5 0 0 1 0 10.4\"/></svg>"];
+function navSndGrp(mode){ return mode==="car" ? "car" : "o"; }
+function navSndLv(mode){ var o = {}; try { o = JSON.parse(lsGet("rp-navsnd") || "{}") || {}; } catch(e){} var v = o[navSndGrp(mode)]; return v===0 || v===1 || v===2 ? v : (mode==="car" ? 2 : 0); }
+function navSndSet(mode, v){ var o = {}; try { o = JSON.parse(lsGet("rp-navsnd") || "{}") || {}; } catch(e){} o[navSndGrp(mode)] = v; lsSet("rp-navsnd", JSON.stringify(o)); }
+// im Tipp aufrufen: Tonausgabe und Sprachausgabe freischalten (iOS erlaubt beides erst nach einer Berührung)
+function navSndUnlock(lv){
+  try { var AC = window.AudioContext || window.webkitAudioContext; if(AC && lv >= 1){ navAc = navAc || new AC(); if(navAc.state==="suspended") navAc.resume(); } } catch(e){}
+  try { if(lv===2 && window.speechSynthesis && !navSndUnlock.sp){ navSndUnlock.sp = true; var u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "de-DE"; speechSynthesis.speak(u); } } catch(e){}
+}
+function navBeep(n){
+  var a = navAc; if(!a) return; try { if(a.state==="suspended") a.resume();
+    for(var i = 0; i < (n || 1); i++){ var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i*0.22; o.type = "sine"; o.frequency.value = i ? 1175 : 880;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.2); } } catch(e){}
+}
+function navSpeak(txt){
+  try { var ss = window.speechSynthesis; if(!ss || !window.SpeechSynthesisUtterance) return; ss.cancel();
+    var u = new SpeechSynthesisUtterance(txt); u.lang = "de-DE"; u.rate = 1; var vs = ss.getVoices ? ss.getVoices() : [], v = vs.filter(function(x){ return /^de/i.test(x.lang) && x.localService; })[0] || vs.filter(function(x){ return /^de/i.test(x.lang); })[0]; if(v) u.voice = v;
+    ss.speak(u); } catch(e){}
+}
+// „In 80 Metern“, „In 300 Metern“, „In 1,2 Kilometern“ (gerundet, wie man es spricht)
+function navSayDist(m){ if(m >= 950){ var km = Math.round(m/100)/10; return "In "+String(km).replace(".", ",")+" Kilometern"; } var r = m < 100 ? Math.max(10, Math.round(m/10)*10) : Math.round(m/50)*50; return "In "+r+" Metern"; }
+function navSayOut(lv, txt, beeps){ NAVSAYLOG.push({lv:lv, t:txt}); if(NAVSAYLOG.length > 40) NAVSAYLOG.shift(); if(document.visibilityState==="hidden") return; if(lv===2) navSpeak(txt); else navBeep(beeps || 1); }
+// je Schritt zwei Hinweise: Vorankündigung (zu Fuß 80 m, Rad 150 m, Auto 300 m, Aussteigen 400 m) und „Jetzt“ direkt an der Stelle; dazu Ankunft
+function navSay(){
+  var N = NAV; if(!N || !N.pts) return; var lv = navSndLv(N.mode); if(!lv) return;
+  if(N.arrived){ if(!N.saidArr){ N.saidArr = true; navSayOut(lv, "Du hast dein Ziel erreicht: "+(N.tgt.n || "Ziel"), 2); } return; }
+  var st = N.next; if(!st || st.arrive) return;
+  var dn = Math.max(0, N.cum[st.i] - N.s), ride = /^Aussteigen/.test(st.text), fast = N.mode==="car" ? 300 : N.mode==="bike" && !ride ? 150 : ride ? 400 : 80, near = N.mode==="car" ? 40 : N.mode==="bike" ? 25 : ride ? 60 : 15;
+  var tx = st.lines ? st.text+(st.sub ? ". "+st.sub : "") : st.text, low = tx.charAt(0).toLowerCase()+tx.slice(1);
+  if(dn <= near){ if((st.sp||0) < 2){ st.sp = 2; navSayOut(lv, ride ? tx : st.lines || st.ic===LMBIKE ? tx : "Jetzt "+low, 2); } }
+  else if(dn <= fast && !st.sp){ st.sp = 1; navSayOut(lv, ride ? "Gleich a"+tx.slice(1) : navSayDist(dn)+" "+low, 1); }
+}
+// Ton-Knopf: Stumm → Hinweiston → Ansagen → Stumm; sagt kurz, was gilt
+function navSndNext(){
+  var N = NAV; if(!N) return; var lv = (navSndLv(N.mode) + 1) % 3; navSndSet(N.mode, lv); navSndUnlock(lv);
+  if(lv===1) navBeep(1); else if(lv===2) navSpeak("Ansagen an"); else try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){}
+  navRender();
+}
+
 /* Schritte-Liste (Stufe 3): alle kommenden Schritte als Bereich von unten; der nächste ist hervorgehoben, Entfernung läuft mit */
 function navStHtml(){
   var N = NAV; if(!N) return "";

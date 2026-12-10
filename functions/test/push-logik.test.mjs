@@ -32,6 +32,8 @@ test("inhalt (Gestaltung A): Einzelchat, Gruppe „Max in …“, Reisechat, Art
   assert.equal(gi.grp, 1); assert.equal(gi.gname, "Tokio 2027");
   assert.equal(inhalt({ grp: true, trip: "t1", name: "", names: { a: "Max" } }, { from: "a", t: "x" }, "gt1").title, "Max in Reisechat");
   assert.equal(inhalt(c, { from: "a", t: "", vo: { id: "v", d: 14.2 } }, "a_b").body, "Sprachnachricht · 0:14");
+  assert.equal(inhalt(c, { from: "a", t: "", eta: { n: "MoMA", at: T, mode: "walk", st: "go" } }, "a_b").body, "Unterwegs · MoMA");
+  assert.equal(inhalt(c, { from: "a", t: "", eta: { n: "MoMA", at: T, st: "arr" } }, "a_b").body, "Angekommen · MoMA");
   assert.equal(inhalt(c, { from: "a", t: "", photo: { n: "Senso-ji" } }, "a_b").body, "Foto · Senso-ji");
   assert.equal(inhalt(c, { from: "a", t: "", al: [{}, {}, {}] }, "a_b").body, "3 Fotos");
   assert.equal(inhalt(c, { from: "a", t: "", place: { n: "Shibuya Sky" } }, "a_b").body, "Ort · Shibuya Sky");
