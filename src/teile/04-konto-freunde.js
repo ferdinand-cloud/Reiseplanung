@@ -40,13 +40,15 @@ var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","le
    Mitreisende lesen und schreiben die vollständige Reise in trips/{id}/priv/data;
    das Reise-Dokument selbst (für Beobachter lesbar) enthält nur den öffentlichen Teil. */
 function jclone(o){ return o===undefined ? undefined : JSON.parse(JSON.stringify(o)); }
-function privOf(t){ return !!(t && ["privP","privN","privPh","tickets","stayB","flB"].some(function(k){ return t[k] && Object.keys(t[k]).length; })); }
+function privOf(t){ return !!(t && (["privP","privN","privPh","tickets","stayB","flB"].some(function(k){ return t[k] && Object.keys(t[k]).length; }) || obsHid(t).length)); }
 function privSet(t){ var P0 = t.privP || {}, out = Object.keys(P0).filter(function(id){ return t.places && t.places[id]; });
-  Object.keys(t.places||{}).forEach(function(id){ var q = t.places[id]; if(q && q.of && P0[q.of] && out.indexOf(id)<0) out.push(id); }); return out; }
+  Object.keys(t.places||{}).forEach(function(id){ var q = t.places[id]; if(q && q.of && P0[q.of] && out.indexOf(id)<0) out.push(id); });
+  obsHid(t).forEach(function(id){ if(out.indexOf(id)<0) out.push(id); }); return out; }
 function pubOf(M){
   var c = jclone(M);
   if(privOf(M)){
-    var S0 = privSet(M), N0 = M.privN || {}, H0 = M.privPh || {};
+    var KP = obsKeep(M), S0 = privSet(M).filter(function(pid){ return !KP[pid]; }), N0 = M.privN || {}, H0 = M.privPh || {};
+    Object.keys(KP).forEach(function(pid){ if(c.times) delete c.times[pid]; }); // „Erlebtes und heute“: Stopps von heute ohne Uhrzeit
     if(c.capt){ var hid0 = Object.keys(H0); S0.forEach(function(pid){ hid0 = hid0.concat((M.photos||{})[pid] || []); }); hid0.forEach(function(x){ delete c.capt[x]; }); }
     S0.forEach(function(pid){
       var nm = (c.places[pid]||{}).n || "";
@@ -74,6 +76,7 @@ function privReadd(pub, full){
   ["privP","privN","privPh","privTo","tickets","stayB","flB"].forEach(function(k){ if(full[k]) r[k] = Object.assign({}, full[k], r[k]||{}); });
   r.places = r.places || {}; r.order = r.order || {};
   privSet(full).forEach(function(pid){
+    if(r.places[pid] && full.times && full.times[pid]!==undefined && !(r.times && r.times[pid]!==undefined)){ r.times = r.times || {}; r.times[pid] = jclone(full.times[pid]); } // „Erlebtes und heute“ ohne Uhrzeit
     if(!full.places[pid] || r.places[pid]) return;
     r.places[pid] = jclone(full.places[pid]);
     ["done","times","rating","notes","photos"].forEach(function(k){ if(full[k] && full[k][pid]!==undefined){ r[k] = r[k] || {}; r[k][pid] = jclone(full[k][pid]); } });

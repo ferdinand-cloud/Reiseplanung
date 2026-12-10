@@ -55,7 +55,7 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | `lists`, `groups` | Listen (Gemerkt) und Gruppen von Orten |
 | `legMode`, `legAlt`, `legOpt`, `legLine`, `via` | Wege zwischen zwei Orten (Schlüssel enthält beide Ort-IDs) |
 | `akt` | letzte Aktivitäten |
-| `obsV` | was Beobachter sehen (Reisender stellt ein): `{plan:'done'|'today'|'all', akt:bool, ort:bool, sum:bool}`, fehlend = Standard „Nur Erlebtes“, alles andere an (10.12.2026). Gerät merkt sich je beobachteter Reise „zuletzt angesehen“ in `localStorage` `rp-obsseen` |
+| `obsV` | was Beobachter sehen (Reisender stellt ein): `{plan:'done'|'today'|'all', akt:bool, ort:bool, sum:bool}`, fehlend = Standard „Nur Erlebtes“, alles andere an (10.12.2026). Nicht Erlebtes (kein `done`, kein Foto, keine Bewertung) fehlt bei `plan` ≠ `all` im Reise-Dokument wie ein privater Ort (privSet/pubOf, Mitreisende lesen es in `priv/data`); `today` lässt die Stopps von heute ohne `times` stehen. Gerät merkt sich je beobachteter Reise „zuletzt angesehen“ in `localStorage` `rp-obsseen` |
 | `opt`, `fin`, `reo`, `arch` | Option, abgeschlossen, wieder geöffnet, archiviert |
 | `privP`, `privN`, `privPh`, `privTo` | **privat** markierte Orte, Notizen, Fotos; Freigaben je Beobachter |
 | `tickets`, `flB` | Tickets, Flugbuchungen (**privat**) |

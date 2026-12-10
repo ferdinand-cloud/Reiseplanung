@@ -795,6 +795,9 @@ document.addEventListener("click", function(e){
     case "invacc": invAccept(t.getAttribute("data-trip")); break;
     case "invdec": invDecline(t.getAttribute("data-trip")); break;
     case "minvdel": closeJpMore(); tripRef(S.cur).update({invites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail")), viewInvites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail"))}).then(function(){ var m = META[S.cur]; if(m){ m.invites = m.invites.filter(function(x){ return x!==t.getAttribute("data-mail"); }); m.viewInvites = (m.viewInvites||[]).filter(function(x){ return x!==t.getAttribute("data-mail"); }); } shRefresh(); }, function(e4){ toast("Zurückziehen fehlgeschlagen: "+(e4 && e4.message), false); }); break;
+    case "obsvplan": case "obsvsw": if(isViewerOf(S.cur)) break; var ov = Object.assign({}, T().obsV||{}), ok0 = t.getAttribute("data-v");
+      if(act==="obsvplan") ov.plan = ok0; else ov[ok0] = !obsCfg(T())[ok0];
+      T().obsV = ov; save(); plRender(); break;
     case "rsgo": PL.v = t.getAttribute("data-v"); plRender(); $("plView").scrollTop = 0; break;
     case "rsinv": var rsv = t.getAttribute("data-v")==="viewer" ? "viewer" : "member"; if(rsv==="member" ? !canManage(S.cur) : isViewerOf(S.cur)) break; invRole = rsv; PL.ir = rsv; PL.q = ""; PL.v = "seti"; plRender(); $("plView").scrollTop = 0; break;
     case "rsrole": rsRoleMenu(t.getAttribute("data-uid"), t); break;

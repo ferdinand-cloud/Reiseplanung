@@ -14894,6 +14894,40 @@ await test("Startbild: Logo-Start weg; Startseite je nach Lage – laufende Reis
   await rp(`stsShow(true)`); await rp(`tripSwitch("t_test"); true`); ok(await rp(`STS.mode===""`), "Startseite weicht nicht beim Reisewechsel");
 });
 
+await test("Was Beobachter sehen (10.12.): „Nur Erlebtes“ blendet kommende Stopps serverseitig aus, Mitreisende bekommen alles zurück, Einstellung + Beobachter-Sprache", async () => {
+  await seed();
+  // Standard „Nur Erlebtes“: nur Orte mit Besuch/Foto/Bewertung im öffentlichen Stand
+  const r1 = await rp(`(function(){ var t = T(), tk = todayKey(); t.done = {}; t.rating = {}; t.rateU = {}; t.photos = {p4:["ph_a"]}; t.done.p1 = true;
+    var o = t.order[tk] || []; t.times = t.times || {}; o.forEach(function(pid){ t.times[pid] = "10:00"; });
+    var pub = pubOf(t), back = privReadd(pub, t), un = o.filter(function(pid){ return pid!=="p1" && pid!=="p4"; });
+    return JSON.stringify({pk:Object.keys(pub.places).sort(), all:Object.keys(t.places).length, bk:Object.keys(back.places).length, un:un, unIn:un.filter(function(pid){ return pub.places[pid]; }).length,
+      ord:un.filter(function(pid){ return (pub.order[tk]||[]).indexOf(pid)>-1; }).length, tm:un.filter(function(pid){ return back.times[pid]==="10:00"; }).length, po:privOf(t) }); })()`);
+  const a = JSON.parse(r1);
+  ok(a.po && a.pk.join()==="p1,p4" && a.unIn===0 && a.ord===0, "Nur Erlebtes: öffentlicher Stand enthält Unerlebtes: "+r1);
+  ok(a.bk===a.all && a.tm===a.un.length, "Mitreisende bekommen den vollen Stand nicht zurück: "+r1);
+  // „Erlebtes und heute“: Stopps von heute ohne Uhrzeit; privReadd holt Uhrzeit zurück
+  const r2 = await rp(`(function(){ var t = T(), tk = todayKey(); t.obsV = {plan:"today"}; var pub = pubOf(t), back = privReadd(pub, t), o = (t.order[tk]||[]).filter(function(pid){ return t.places[pid].k!=="hotel"; });
+    return JSON.stringify({n:o.length, inP:o.filter(function(pid){ return pub.places[pid] && (pub.order[tk]||[]).indexOf(pid)>-1; }).length, tm:o.filter(function(pid){ return pid!=="p1" && pid!=="p4" && (pub.times||{})[pid]; }).length,
+      bt:o.filter(function(pid){ return back.times[pid]==="10:00"; }).length, other:Object.keys(pub.places).filter(function(pid){ return o.indexOf(pid)<0 && pid!=="p1" && pid!=="p4"; }).length }); })()`);
+  const b = JSON.parse(r2);
+  ok(b.n > 0 && b.inP===b.n && b.tm===0 && b.bt===b.n && b.other===0, "Erlebtes und heute falsch: "+r2);
+  ok(await rp(`T().obsV = {plan:"all"}; Object.keys(pubOf(T()).places).length===Object.keys(T().places).length && !privOf(T())`), "Ganzer Plan blendet aus");
+  // Einstellung in Reise-Einstellungen › Beobachter
+  await rp(`T().obsV = undefined; acct.user = {uid:"u_me", email:"u_me@test.de", emailVerified:true}; META[S.cur] = {owner:"u_me", members:["u_me","u_v"], viewers:["u_v"], admins:[], memberEmails:{}, invites:[], viewInvites:[]}; closePl(); plOpen("set"); true`);
+  await page.waitForTimeout(250); await click("#plView [data-act=rsgo][data-v=setv]"); await page.waitForTimeout(150);
+  ok(await page.locator("#plView [data-act=obsvplan]").count()===3 && await rp(`document.querySelector("#plView [data-act=obsvplan][data-v=done]").getAttribute("aria-checked")==="true"`), "Auswahl „Was Beobachter sehen“ fehlt / Standard nicht „Nur Erlebtes“");
+  await shot("beobachter-sehen-einstellung");
+  await click("#plView [data-act=obsvplan][data-v=today]"); await page.waitForTimeout(150);
+  await click("#plView [data-act=obsvsw][data-v=akt]"); await page.waitForTimeout(150);
+  ok(await rp(`T().obsV.plan==="today" && T().obsV.akt===false && obsCfg(T()).ort===true`), "Einstellung nicht gespeichert: "+await rp(`JSON.stringify(T().obsV)`));
+  ok(await rp(`document.querySelector("#plView [data-act=obsvsw][data-v=akt]").getAttribute("aria-checked")==="false"`), "Schalter zeigt den Stand nicht");
+  // Beobachter: keine Planer-Sprache im Tag
+  await rp(`closePl(); META[S.cur] = {owner:"u_o", members:["u_o","u_me"], viewers:["u_me"], admins:[], memberEmails:{}, invites:[], viewInvites:[]}; true`);
+  const fl = await rp(`(function(){ var D = dayByKey(todayKey()); return dayFlow(D); })()`);
+  ok(!/erledigt|noch nicht bewertet/.test(fl), "Beobachter sieht Planer-Sprache: "+fl.replace(/<[^>]+>/g, " ").slice(0, 300));
+  ok(await rp(`(function(){ META[S.cur] = {owner:"u_me", members:["u_me"], viewers:[], admins:[]}; return /noch nicht bewertet/.test(dayFlow(dayByKey(todayKey()))); })()`), "Mitreisende verlieren „noch nicht bewertet“");
+});
+
 await test("Startbild für Beobachter (10.12.): beobachtete laufende Reise zeigt Person und Lebenszeichen, eigene laufende Reise geht vor, bald/zurück, „Deine Reisen“ ohne fremde", async () => {
   await seed();
   const DK = `function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }`;

@@ -200,6 +200,17 @@ document.addEventListener("pointerup", sdragEnd, true);
 document.addEventListener("pointercancel", sdragEnd, true);
 /* Reise-Einstellungen (Entwurf A, Ferdinand 07.12.): Übersicht mit Zeilen, Personen je Bereich auf eigener Seite, Einladen mit einem Feld */
 function rsLi(act, attrs, left, title, sub, right){ return "<"+(act ? "button type=\"button\" data-act=\""+act+"\""+(attrs||"") : "div")+" class=\"rs-li\">"+left+"<span class=\"rs-tx\"><b>"+title+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+(right||"")+"</"+(act ? "button" : "div")+">"; }
+/* Was Beobachter sehen (Ferdinand 10.12.2026, F3/F5): Plan „Nur Erlebtes“ (Standard) · „Erlebtes und heute“ · „Ganzer Plan“, dazu
+   „Zuletzt aktiv“ und „Ort von heute“ (Standard an). Gilt für alle Beobachter der Reise; Mitreisende sehen immer alles. */
+function obsvHTML(t){ var c = obsCfg(t);
+  var rd = function(v, ti, su){ return rsLi("obsvplan", " data-v=\""+v+"\" role=\"radio\" aria-checked=\""+(c.plan===v)+"\"", "", ti, su, "<span class=\"frl-ck\"></span>"); };
+  var sw = function(k, ti, su){ return "<div class=\"rs-li\"><span class=\"rs-tx\"><b>"+ti+"</b><small>"+su+"</small></span>"+frlSw("obsvsw\" data-v=\""+k, c[k], ti)+"</div>"; };
+  return "<div class=\"ag-lbl rs-lbl\">Was Beobachter sehen</div><div class=\"rs-isl obsv\" role=\"radiogroup\" aria-label=\"Plan für Beobachter\">"+
+    rd("done", "Nur Erlebtes", "Besuchte Orte, Fotos und Tagebuch. Kommende Stopps bleiben verborgen.")+
+    rd("today", "Erlebtes und heute", "Dazu die Stopps von heute, ohne Uhrzeit.")+
+    rd("all", "Ganzer Plan", "Auch alle kommenden Tage.")+"</div>"+
+    "<div class=\"rs-isl obsv\">"+sw("akt", "Zuletzt aktiv", "z. B. „vor 2 Std. aktiv“")+sw("ort", "Ort von heute", "Stadt aus Besuchen und Fotos")+"</div>"+
+    "<p class=\"note\">Private Orte und Fotos sehen Beobachter nie. Mitreisende sehen immer den ganzen Plan.</p>"; }
 function rsIc(n){ return "<span class=\"rs-ic\">"+ic(n)+"</span>"; }
 var RSCH = "<em class=\"rs-ch\" aria-hidden=\"true\">›</em>";
 function rsName(id, u){ var m = META[id] || {}, f = FR.friends.filter(function(x){ return x.uid===u; })[0]; if(f && f.name) return atn(f.name); if(INVN[u]) return atn(INVN[u]);
@@ -226,6 +237,7 @@ function plSetHTML(t){
         return rsLi(can ? "rsinvm" : "", can ? " data-mail=\""+esc(em)+"\"" : "", rsIc("mail"), esc(f ? atn(f.name) : em), "eingeladen", can ? RSCH : ""); }));
     h += rows.length ? "<div class=\"rs-isl rs-list\">"+rows.join("")+"</div>" : "<p class=\"note rs-none\">"+(mv ? "Noch keine Mitreisenden." : "Noch keine Beobachter.")+(canInv ? " Mit + lädst du jemanden ein." : "")+"</p>";
     h += "<p class=\"note\">"+(mv ? "Mitreisende planen mit. Admins verwalten zusätzlich Personen, Name und Status. Löschen kann nur der Besitzer." : "Beobachter sehen die Reise und können kommentieren, aber nichts ändern.")+"</p>";
+    if(!mv && !RO) h += obsvHTML(t);
     return h;
   }
   if(PL.v==="seti"){
@@ -359,7 +371,7 @@ function renderDay(){
   var sIds = ids.filter(function(x){ return !isHStop(x) && !isSlot(x); }); // Hotel-Stopps zählen nicht als Stopp
   var meta = [sIds.length ? sIds.length+(sIds.length===1?" Stopp":" Stopps") : "noch leer"];
   var nDone = sIds.filter(function(x){ return T().done[x]; }).length;
-  if(sIds.length) meta.push(nDone+"/"+sIds.length+" erledigt");
+  if(sIds.length && !isViewer()) meta.push(nDone+"/"+sIds.length+" erledigt");
   if(pts.length) meta.push(fmtDist(km));
   var zl = ortLbl(D.key); if(zl) meta.unshift(zl);
   if(D.hint) meta.push(D.hint);
@@ -542,7 +554,7 @@ function photosAll(id){ var ids = visitIds(id), seen = {}, out = [];
 function jItem(id, dk){
   var p = P(id), J = (T().journal||{})[dk] || {}, nt = noteOf(id), ph = photosOf(id), isHl = J.hl===p.n;
   return "<li><button type=\"button\" class=\"jcard\" data-act=\"jopen\" data-pid=\""+id+"\" data-day=\""+dk+"\">"+badge(p.c,"width:26px;height:26px")+
-    "<span class=\"jc-m\"><b>"+esc(p.n)+(isHl?" <span class=\"star\">★</span>":"")+rateBadge(id)+((CMTS[id]||[]).length?" <span class=\"cmc\">"+ic("comment", "ii")+" "+CMTS[id].length+"</span>":"")+"</b>"+(function(){ var sm = (timeOf(id)?timeOf(id)+" · ":"")+(evLoc(p) ? "in "+esc(evLoc(p).n)+" · " : p.nl ? "Ort fehlt · " : "")+(rateOf(id)?"":"noch nicht bewertet"); sm = sm.replace(/ · $/, ""); return sm ? "<small>"+sm+"</small>" : ""; })()+
+    "<span class=\"jc-m\"><b>"+esc(p.n)+(isHl?" <span class=\"star\">★</span>":"")+rateBadge(id)+((CMTS[id]||[]).length?" <span class=\"cmc\">"+ic("comment", "ii")+" "+CMTS[id].length+"</span>":"")+"</b>"+(function(){ var sm = (timeOf(id)?timeOf(id)+" · ":"")+(evLoc(p) ? "in "+esc(evLoc(p).n)+" · " : p.nl ? "Ort fehlt · " : "")+(rateOf(id) || isViewer() ?"":"noch nicht bewertet"); sm = sm.replace(/ · $/, ""); return sm ? "<small>"+sm+"</small>" : ""; })()+
     (nt ? "<span class=\"jc-t\">"+esc(nt)+"</span>" : isRO() ? "" : "<span class=\"jc-t empty\">Tippen, um Notizen und Fotos hinzuzufügen</span>")+
     (ph.length ? "<span class=\"jc-ph\">"+ph.slice(0,4).map(function(x){ return "<img data-ph=\""+x+"\" alt=\"\">"; }).join("")+(ph.length>4?"<i>+"+(ph.length-4)+"</i>":"")+"</span>" : "")+
     "</span></button></li>";
@@ -572,7 +584,7 @@ function dayFlow(D){
   var h = "<div class=\"sec jsolo jflow\">";
   // Telefon (Kartenansicht V1, Entwurf A 08.12.2026): erste Zeile neben dem × – Stopps und erledigt, wie im Plan
   if(k2()){ var jst = ids.filter(function(x){ return P(x).k!=="hotel"; }), jdn = jst.filter(function(x){ return T().done[x]; }).length;
-    h += "<p class=\"k2meta\"><span>"+(jst.length ? jst.length+(jst.length===1 ? " Stopp" : " Stopps") : "Noch leer")+"</span>"+(jst.length ? "<span>"+jdn+" von "+jst.length+" erledigt</span>" : "")+"</p>"; }
+    h += "<p class=\"k2meta\"><span>"+(jst.length ? jst.length+(jst.length===1 ? " Stopp" : " Stopps") : "Noch leer")+"</span>"+(jst.length && !isViewer() ? "<span>"+jdn+" von "+jst.length+" erledigt</span>" : "")+"</p>"; }
   flOn(dk).forEach(function(f){ if(f.ad===dk && f.dd!==dk) return; h += "<p class=\"jfl\">"+ic("plane", "ii")+"<b>"+esc((f.a.ci || f.a.c)+" → "+(f.b.ci || f.b.c))+"</b><span class=\"sub\">"+esc(flSub(f))+"</span></p>"; });
   if(J.hl) h += "<p class=\"jhl\"><span class=\"star\">★</span> Highlight: <b>"+esc(J.hl)+"</b></p>";
   var flush = function(){ if(run.length) h += jItems(run, dk); run = []; };

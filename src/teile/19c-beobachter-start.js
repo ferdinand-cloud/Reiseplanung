@@ -13,6 +13,18 @@ function obsOwner(id){ return ((META[id]||{}).owner) || ""; }
 function obsWho(id){ var n = ownerName(id); return n ? n.replace(/^@/, "") : "Jemand"; }
 // Einstellungen des Reisenden, was Beobachter sehen (Standard: nur Erlebtes, Lebenszeichen an, Tageszusammenfassung an)
 function obsCfg(t){ var c = (t && t.obsV) || {}; return {plan:c.plan || "done", akt:c.akt!==false, ort:c.ort!==false, sum:c.sum!==false}; }
+/* „Nur Erlebtes“ (F3): Orte, die noch nicht erlebt sind (nicht erledigt, kein Foto, keine Bewertung), bekommen Beobachter nicht –
+   sie laufen wie private Orte über privSet/pubOf (Mitreisende lesen den vollen Stand in priv/data). Die Menge hängt nicht vom Datum ab,
+   damit privReadd sie immer zurückholt; „Erlebtes und heute“ lässt nur in pubOf die Stopps von heute (ohne Uhrzeit) stehen (obsKeep). */
+function obsSeenP(t, pid){ if((t.done||{})[pid] || ((t.photos||{})[pid]||[]).length || (t.rating||{})[pid]) return true;
+  return Object.keys(t.rateU||{}).some(function(u){ return t.rateU[u] && t.rateU[u][pid]; }); }
+function obsHid(t){ if(!t || !t.places || obsCfg(t).plan==="all") return [];
+  var P0 = t.places, vis = {}; Object.keys(P0).forEach(function(pid){ if(P0[pid] && obsSeenP(t, pid)){ vis[pid] = 1; if(P0[pid].of) vis[P0[pid].of] = 1; } });
+  return Object.keys(P0).filter(function(pid){ return P0[pid] && !vis[pid]; }); }
+function obsKeep(t){ var r = {}; if(!t || obsCfg(t).plan!=="today") return r; var P0 = t.privP || {};
+  var hid = obsHid(t); ((t.order||{})[todayKey()]||[]).forEach(function(pid){ var q = t.places[pid]; if(q && hid.indexOf(pid)>-1 && !P0[pid] && !(q.of && P0[q.of]) && q.k!=="hotel") r[pid] = 1; });
+  // Kopie eines Orts braucht den Ursprung
+  Object.keys(r).forEach(function(pid){ var q = t.places[pid]; if(q.of && hid.indexOf(q.of)>-1 && !P0[q.of]) r[q.of] = 1; }); return r; }
 function obsSeenAll(){ try { return JSON.parse(lsGet("rp-obsseen") || "{}") || {}; } catch(e){ return {}; } }
 function obsSeen(id){ return obsSeenAll()[id] || 0; }
 function obsSeenSet(id, at){ var o = obsSeenAll(); o[id] = at || Date.now(); lsSet("rp-obsseen", JSON.stringify(o)); }

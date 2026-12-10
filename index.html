@@ -8614,6 +8614,10 @@ body.pfcard #card{z-index:50;visibility:visible}
 .obs-rc span svg{width:16px;height:16px}
 .sts-pl.vw svg{width:14px;height:14px}
 @media (max-height:700px){ .obs-th{display:none} .obs-rb b{width:46px;height:46px} }
+/* Was Beobachter sehen (Reise-Einstellungen › Beobachter, 10.12.2026) */
+.obsv .rs-li[aria-checked="true"] .frl-ck{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.3l2.6 2.6L12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;box-shadow:none}
+.obsv .rs-li .rs-tx{flex:1;min-width:0}
+.obsv + .obsv{margin-top:10px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -9433,13 +9437,15 @@ var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","le
    Mitreisende lesen und schreiben die vollständige Reise in trips/{id}/priv/data;
    das Reise-Dokument selbst (für Beobachter lesbar) enthält nur den öffentlichen Teil. */
 function jclone(o){ return o===undefined ? undefined : JSON.parse(JSON.stringify(o)); }
-function privOf(t){ return !!(t && ["privP","privN","privPh","tickets","stayB","flB"].some(function(k){ return t[k] && Object.keys(t[k]).length; })); }
+function privOf(t){ return !!(t && (["privP","privN","privPh","tickets","stayB","flB"].some(function(k){ return t[k] && Object.keys(t[k]).length; }) || obsHid(t).length)); }
 function privSet(t){ var P0 = t.privP || {}, out = Object.keys(P0).filter(function(id){ return t.places && t.places[id]; });
-  Object.keys(t.places||{}).forEach(function(id){ var q = t.places[id]; if(q && q.of && P0[q.of] && out.indexOf(id)<0) out.push(id); }); return out; }
+  Object.keys(t.places||{}).forEach(function(id){ var q = t.places[id]; if(q && q.of && P0[q.of] && out.indexOf(id)<0) out.push(id); });
+  obsHid(t).forEach(function(id){ if(out.indexOf(id)<0) out.push(id); }); return out; }
 function pubOf(M){
   var c = jclone(M);
   if(privOf(M)){
-    var S0 = privSet(M), N0 = M.privN || {}, H0 = M.privPh || {};
+    var KP = obsKeep(M), S0 = privSet(M).filter(function(pid){ return !KP[pid]; }), N0 = M.privN || {}, H0 = M.privPh || {};
+    Object.keys(KP).forEach(function(pid){ if(c.times) delete c.times[pid]; }); // „Erlebtes und heute“: Stopps von heute ohne Uhrzeit
     if(c.capt){ var hid0 = Object.keys(H0); S0.forEach(function(pid){ hid0 = hid0.concat((M.photos||{})[pid] || []); }); hid0.forEach(function(x){ delete c.capt[x]; }); }
     S0.forEach(function(pid){
       var nm = (c.places[pid]||{}).n || "";
@@ -9467,6 +9473,7 @@ function privReadd(pub, full){
   ["privP","privN","privPh","privTo","tickets","stayB","flB"].forEach(function(k){ if(full[k]) r[k] = Object.assign({}, full[k], r[k]||{}); });
   r.places = r.places || {}; r.order = r.order || {};
   privSet(full).forEach(function(pid){
+    if(r.places[pid] && full.times && full.times[pid]!==undefined && !(r.times && r.times[pid]!==undefined)){ r.times = r.times || {}; r.times[pid] = jclone(full.times[pid]); } // „Erlebtes und heute“ ohne Uhrzeit
     if(!full.places[pid] || r.places[pid]) return;
     r.places[pid] = jclone(full.places[pid]);
     ["done","times","rating","notes","photos"].forEach(function(k){ if(full[k] && full[k][pid]!==undefined){ r[k] = r[k] || {}; r[k][pid] = jclone(full[k][pid]); } });
@@ -19205,7 +19212,7 @@ function rspHTML(){
   var nPl = DS.filter(function(d){ return ((t.order||{})[d.key]||[]).some(function(p){ return t.places && t.places[p] && t.places[p].k!=="hotel"; }); }).length;
   var rk = st==="now" && di ? di.n / DS.length : st==="done" ? 1 : inD && DS.length ? nPl / DS.length : -1;
   var ms = rspMates(id), who = ms.length ? "Du, "+ms.slice(0, 2).map(function(u){ return esc(rsName(gidFor(id), u)); }).join(", ")+(ms.length > 2 ? " +"+(ms.length-2) : "") : "Nur du";
-  h += "<div class=\"rsp-in\"><div class=\"rsp-meta\"><span class=\"rsp-st rsps-"+st+"\""+(inD && DS.length ? " title=\""+nPl+" von "+DS.length+" Tagen geplant\"" : "")+">"+(rk >= 0 ? rspRing(rk) : "<i></i>")+"<span>"+stl+"</span></span>"+
+  h += "<div class=\"rsp-in\"><div class=\"rsp-meta\"><span class=\"rsp-st rsps-"+st+"\""+(inD && DS.length && !vw ? " title=\""+nPl+" von "+DS.length+" Tagen geplant\"" : "")+">"+(rk >= 0 ? rspRing(rk) : "<i></i>")+"<span>"+stl+"</span></span>"+
     (vw ? "<span class=\"rsp-st rsp-obs\">"+ic("eye")+"Beobachter</span>" : "<button type=\"button\" class=\"rsp-who\" data-act=\"rspgo\" data-v=\"setm\" data-trip=\""+esc(id)+"\">"+ic("friends")+"<span>"+who+"</span></button>")+"</div>";
   // Runde Knöpfe: Hauptaktion blau je nach Zeitpunkt
   var chat = !vw && acct.user && META[gidFor(id)] && rcMates(gidFor(id)).length > 1, rc = chat && rcFor(id), un = !!(rc && chUnread(rc));
@@ -26989,6 +26996,17 @@ document.addEventListener("pointerup", sdragEnd, true);
 document.addEventListener("pointercancel", sdragEnd, true);
 /* Reise-Einstellungen (Entwurf A, Ferdinand 07.12.): Übersicht mit Zeilen, Personen je Bereich auf eigener Seite, Einladen mit einem Feld */
 function rsLi(act, attrs, left, title, sub, right){ return "<"+(act ? "button type=\"button\" data-act=\""+act+"\""+(attrs||"") : "div")+" class=\"rs-li\">"+left+"<span class=\"rs-tx\"><b>"+title+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span>"+(right||"")+"</"+(act ? "button" : "div")+">"; }
+/* Was Beobachter sehen (Ferdinand 10.12.2026, F3/F5): Plan „Nur Erlebtes“ (Standard) · „Erlebtes und heute“ · „Ganzer Plan“, dazu
+   „Zuletzt aktiv“ und „Ort von heute“ (Standard an). Gilt für alle Beobachter der Reise; Mitreisende sehen immer alles. */
+function obsvHTML(t){ var c = obsCfg(t);
+  var rd = function(v, ti, su){ return rsLi("obsvplan", " data-v=\""+v+"\" role=\"radio\" aria-checked=\""+(c.plan===v)+"\"", "", ti, su, "<span class=\"frl-ck\"></span>"); };
+  var sw = function(k, ti, su){ return "<div class=\"rs-li\"><span class=\"rs-tx\"><b>"+ti+"</b><small>"+su+"</small></span>"+frlSw("obsvsw\" data-v=\""+k, c[k], ti)+"</div>"; };
+  return "<div class=\"ag-lbl rs-lbl\">Was Beobachter sehen</div><div class=\"rs-isl obsv\" role=\"radiogroup\" aria-label=\"Plan für Beobachter\">"+
+    rd("done", "Nur Erlebtes", "Besuchte Orte, Fotos und Tagebuch. Kommende Stopps bleiben verborgen.")+
+    rd("today", "Erlebtes und heute", "Dazu die Stopps von heute, ohne Uhrzeit.")+
+    rd("all", "Ganzer Plan", "Auch alle kommenden Tage.")+"</div>"+
+    "<div class=\"rs-isl obsv\">"+sw("akt", "Zuletzt aktiv", "z. B. „vor 2 Std. aktiv“")+sw("ort", "Ort von heute", "Stadt aus Besuchen und Fotos")+"</div>"+
+    "<p class=\"note\">Private Orte und Fotos sehen Beobachter nie. Mitreisende sehen immer den ganzen Plan.</p>"; }
 function rsIc(n){ return "<span class=\"rs-ic\">"+ic(n)+"</span>"; }
 var RSCH = "<em class=\"rs-ch\" aria-hidden=\"true\">›</em>";
 function rsName(id, u){ var m = META[id] || {}, f = FR.friends.filter(function(x){ return x.uid===u; })[0]; if(f && f.name) return atn(f.name); if(INVN[u]) return atn(INVN[u]);
@@ -27015,6 +27033,7 @@ function plSetHTML(t){
         return rsLi(can ? "rsinvm" : "", can ? " data-mail=\""+esc(em)+"\"" : "", rsIc("mail"), esc(f ? atn(f.name) : em), "eingeladen", can ? RSCH : ""); }));
     h += rows.length ? "<div class=\"rs-isl rs-list\">"+rows.join("")+"</div>" : "<p class=\"note rs-none\">"+(mv ? "Noch keine Mitreisenden." : "Noch keine Beobachter.")+(canInv ? " Mit + lädst du jemanden ein." : "")+"</p>";
     h += "<p class=\"note\">"+(mv ? "Mitreisende planen mit. Admins verwalten zusätzlich Personen, Name und Status. Löschen kann nur der Besitzer." : "Beobachter sehen die Reise und können kommentieren, aber nichts ändern.")+"</p>";
+    if(!mv && !RO) h += obsvHTML(t);
     return h;
   }
   if(PL.v==="seti"){
@@ -27148,7 +27167,7 @@ function renderDay(){
   var sIds = ids.filter(function(x){ return !isHStop(x) && !isSlot(x); }); // Hotel-Stopps zählen nicht als Stopp
   var meta = [sIds.length ? sIds.length+(sIds.length===1?" Stopp":" Stopps") : "noch leer"];
   var nDone = sIds.filter(function(x){ return T().done[x]; }).length;
-  if(sIds.length) meta.push(nDone+"/"+sIds.length+" erledigt");
+  if(sIds.length && !isViewer()) meta.push(nDone+"/"+sIds.length+" erledigt");
   if(pts.length) meta.push(fmtDist(km));
   var zl = ortLbl(D.key); if(zl) meta.unshift(zl);
   if(D.hint) meta.push(D.hint);
@@ -27331,7 +27350,7 @@ function photosAll(id){ var ids = visitIds(id), seen = {}, out = [];
 function jItem(id, dk){
   var p = P(id), J = (T().journal||{})[dk] || {}, nt = noteOf(id), ph = photosOf(id), isHl = J.hl===p.n;
   return "<li><button type=\"button\" class=\"jcard\" data-act=\"jopen\" data-pid=\""+id+"\" data-day=\""+dk+"\">"+badge(p.c,"width:26px;height:26px")+
-    "<span class=\"jc-m\"><b>"+esc(p.n)+(isHl?" <span class=\"star\">★</span>":"")+rateBadge(id)+((CMTS[id]||[]).length?" <span class=\"cmc\">"+ic("comment", "ii")+" "+CMTS[id].length+"</span>":"")+"</b>"+(function(){ var sm = (timeOf(id)?timeOf(id)+" · ":"")+(evLoc(p) ? "in "+esc(evLoc(p).n)+" · " : p.nl ? "Ort fehlt · " : "")+(rateOf(id)?"":"noch nicht bewertet"); sm = sm.replace(/ · $/, ""); return sm ? "<small>"+sm+"</small>" : ""; })()+
+    "<span class=\"jc-m\"><b>"+esc(p.n)+(isHl?" <span class=\"star\">★</span>":"")+rateBadge(id)+((CMTS[id]||[]).length?" <span class=\"cmc\">"+ic("comment", "ii")+" "+CMTS[id].length+"</span>":"")+"</b>"+(function(){ var sm = (timeOf(id)?timeOf(id)+" · ":"")+(evLoc(p) ? "in "+esc(evLoc(p).n)+" · " : p.nl ? "Ort fehlt · " : "")+(rateOf(id) || isViewer() ?"":"noch nicht bewertet"); sm = sm.replace(/ · $/, ""); return sm ? "<small>"+sm+"</small>" : ""; })()+
     (nt ? "<span class=\"jc-t\">"+esc(nt)+"</span>" : isRO() ? "" : "<span class=\"jc-t empty\">Tippen, um Notizen und Fotos hinzuzufügen</span>")+
     (ph.length ? "<span class=\"jc-ph\">"+ph.slice(0,4).map(function(x){ return "<img data-ph=\""+x+"\" alt=\"\">"; }).join("")+(ph.length>4?"<i>+"+(ph.length-4)+"</i>":"")+"</span>" : "")+
     "</span></button></li>";
@@ -27361,7 +27380,7 @@ function dayFlow(D){
   var h = "<div class=\"sec jsolo jflow\">";
   // Telefon (Kartenansicht V1, Entwurf A 08.12.2026): erste Zeile neben dem × – Stopps und erledigt, wie im Plan
   if(k2()){ var jst = ids.filter(function(x){ return P(x).k!=="hotel"; }), jdn = jst.filter(function(x){ return T().done[x]; }).length;
-    h += "<p class=\"k2meta\"><span>"+(jst.length ? jst.length+(jst.length===1 ? " Stopp" : " Stopps") : "Noch leer")+"</span>"+(jst.length ? "<span>"+jdn+" von "+jst.length+" erledigt</span>" : "")+"</p>"; }
+    h += "<p class=\"k2meta\"><span>"+(jst.length ? jst.length+(jst.length===1 ? " Stopp" : " Stopps") : "Noch leer")+"</span>"+(jst.length && !isViewer() ? "<span>"+jdn+" von "+jst.length+" erledigt</span>" : "")+"</p>"; }
   flOn(dk).forEach(function(f){ if(f.ad===dk && f.dd!==dk) return; h += "<p class=\"jfl\">"+ic("plane", "ii")+"<b>"+esc((f.a.ci || f.a.c)+" → "+(f.b.ci || f.b.c))+"</b><span class=\"sub\">"+esc(flSub(f))+"</span></p>"; });
   if(J.hl) h += "<p class=\"jhl\"><span class=\"star\">★</span> Highlight: <b>"+esc(J.hl)+"</b></p>";
   var flush = function(){ if(run.length) h += jItems(run, dk); run = []; };
@@ -30962,6 +30981,9 @@ document.addEventListener("click", function(e){
     case "invacc": invAccept(t.getAttribute("data-trip")); break;
     case "invdec": invDecline(t.getAttribute("data-trip")); break;
     case "minvdel": closeJpMore(); tripRef(S.cur).update({invites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail")), viewInvites:window.firebase.firestore.FieldValue.arrayRemove(t.getAttribute("data-mail"))}).then(function(){ var m = META[S.cur]; if(m){ m.invites = m.invites.filter(function(x){ return x!==t.getAttribute("data-mail"); }); m.viewInvites = (m.viewInvites||[]).filter(function(x){ return x!==t.getAttribute("data-mail"); }); } shRefresh(); }, function(e4){ toast("Zurückziehen fehlgeschlagen: "+(e4 && e4.message), false); }); break;
+    case "obsvplan": case "obsvsw": if(isViewerOf(S.cur)) break; var ov = Object.assign({}, T().obsV||{}), ok0 = t.getAttribute("data-v");
+      if(act==="obsvplan") ov.plan = ok0; else ov[ok0] = !obsCfg(T())[ok0];
+      T().obsV = ov; save(); plRender(); break;
     case "rsgo": PL.v = t.getAttribute("data-v"); plRender(); $("plView").scrollTop = 0; break;
     case "rsinv": var rsv = t.getAttribute("data-v")==="viewer" ? "viewer" : "member"; if(rsv==="member" ? !canManage(S.cur) : isViewerOf(S.cur)) break; invRole = rsv; PL.ir = rsv; PL.q = ""; PL.v = "seti"; plRender(); $("plView").scrollTop = 0; break;
     case "rsrole": rsRoleMenu(t.getAttribute("data-uid"), t); break;
@@ -32346,6 +32368,18 @@ function obsOwner(id){ return ((META[id]||{}).owner) || ""; }
 function obsWho(id){ var n = ownerName(id); return n ? n.replace(/^@/, "") : "Jemand"; }
 // Einstellungen des Reisenden, was Beobachter sehen (Standard: nur Erlebtes, Lebenszeichen an, Tageszusammenfassung an)
 function obsCfg(t){ var c = (t && t.obsV) || {}; return {plan:c.plan || "done", akt:c.akt!==false, ort:c.ort!==false, sum:c.sum!==false}; }
+/* „Nur Erlebtes“ (F3): Orte, die noch nicht erlebt sind (nicht erledigt, kein Foto, keine Bewertung), bekommen Beobachter nicht –
+   sie laufen wie private Orte über privSet/pubOf (Mitreisende lesen den vollen Stand in priv/data). Die Menge hängt nicht vom Datum ab,
+   damit privReadd sie immer zurückholt; „Erlebtes und heute“ lässt nur in pubOf die Stopps von heute (ohne Uhrzeit) stehen (obsKeep). */
+function obsSeenP(t, pid){ if((t.done||{})[pid] || ((t.photos||{})[pid]||[]).length || (t.rating||{})[pid]) return true;
+  return Object.keys(t.rateU||{}).some(function(u){ return t.rateU[u] && t.rateU[u][pid]; }); }
+function obsHid(t){ if(!t || !t.places || obsCfg(t).plan==="all") return [];
+  var P0 = t.places, vis = {}; Object.keys(P0).forEach(function(pid){ if(P0[pid] && obsSeenP(t, pid)){ vis[pid] = 1; if(P0[pid].of) vis[P0[pid].of] = 1; } });
+  return Object.keys(P0).filter(function(pid){ return P0[pid] && !vis[pid]; }); }
+function obsKeep(t){ var r = {}; if(!t || obsCfg(t).plan!=="today") return r; var P0 = t.privP || {};
+  var hid = obsHid(t); ((t.order||{})[todayKey()]||[]).forEach(function(pid){ var q = t.places[pid]; if(q && hid.indexOf(pid)>-1 && !P0[pid] && !(q.of && P0[q.of]) && q.k!=="hotel") r[pid] = 1; });
+  // Kopie eines Orts braucht den Ursprung
+  Object.keys(r).forEach(function(pid){ var q = t.places[pid]; if(q.of && hid.indexOf(q.of)>-1 && !P0[q.of]) r[q.of] = 1; }); return r; }
 function obsSeenAll(){ try { return JSON.parse(lsGet("rp-obsseen") || "{}") || {}; } catch(e){ return {}; } }
 function obsSeen(id){ return obsSeenAll()[id] || 0; }
 function obsSeenSet(id, at){ var o = obsSeenAll(); o[id] = at || Date.now(); lsSet("rp-obsseen", JSON.stringify(o)); }
