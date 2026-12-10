@@ -6,6 +6,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 10.12.2026 · Klicktests-Action läuft seit 13:58 ins Zeitlimit (30 min), main ohne Volllauf-Ergebnis
+
+**Meldung:** Läufe 3ec4f28, 4b16239, a9a4c34, f782c87 abgebrochen.
+
+**Ursache (mit Beleg):** Kein hängender Test, sondern gewachsene Laufzeit. Ein Rechner (4 Kerne, `JOBS=4`) brauchte für 491 Tests zuletzt 1602 s Wandzeit (Lauf eba2642: Summe der Einzelzeiten 6233 s), Jobdauer stieg von ~22 min (07:46) über 24–26 min auf 27 min (13:51–14:18). Lauf 4b16239 lief 14:18:45–14:49:01 und wurde beim Zeitlimit beendet. 3ec4f28, a9a4c34 und f782c87 wurden dagegen *wartend* durch neuere Pushes ersetzt (`concurrency` lässt nur den neuesten wartenden Lauf stehen; der laufende wird nicht abgebrochen) – bei 27 min Laufzeit und Pushes alle paar Minuten kommt so fast nie ein Ergebnis zustande.
+
+**Lösung:** Volllauf auf 4 Rechner verteilt (Matrix `teil: 0–3`, neue Variable `TEIL=i/4` in `tests/smoke.mjs`, je Rechner weiter 4 Prozesse, `fail-fast: false`), Zeitlimit je Teil 20 min, Screenshots je Teil eigenes Artefakt. `cancel-in-progress` bleibt `false`: ein laufender Lauf wird nie abgebrochen, nur Zwischenstände werden übersprungen.
+
+**Test:** Lauf der Action nach dem Push (alle 4 Teile mit Ergebnis, Dauer je Teil).
+
 ## 10.12.2026 · Chat › Archiviert: großer Leerbereich oben, alte Liste blitzt beim Hereinfahren durch (Ferdinand 15:27, IMG_3419)
 
 **Meldung:** „Wenn man auf Archiviert klickt, haben wir ein Darstellungsproblem. Eigentlich muss die Seite von rechts einfach reinkommen, ohne dass im Hintergrund noch irgendwas zu sehen ist und dann auch noch erscheint und wieder weggeht. Und das Archiviert muss ganz oben stehen, so wie auch das bei Chats.“ Screenshot: Kopf „Archiviert“ rund eine Statusleisten-Höhe tiefer als „Chats“.

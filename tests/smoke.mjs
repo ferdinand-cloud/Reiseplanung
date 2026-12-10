@@ -16,6 +16,7 @@ const SHOTS = process.env.SHOTS || "";            // Ordner für Screenshots (op
 const ONLY = process.argv[2] || "";               // nur Tests, deren Name das enthält
 const VP0 = (process.env.VP || "390x844").split("x").map(Number);   // VP=844x390 → alle Tests im Querformat
 const SHARD = process.env.SHARD ? process.env.SHARD.split("/").map(Number) : null;   // intern: [i, n] = dieser Prozess macht jeden n-ten Test
+const TEIL = process.env.TEIL ? process.env.TEIL.split("/").map(Number) : null;      // TEIL=1/4 → nur jeder 4. Test ab dem 2. (Aufteilung auf mehrere Rechner in der Action, Zählung ab 0)
 
 /* Parallel: der Hauptprozess startet JOBS Prozesse (Standard: je CPU-Kern einer, höchstens 4), jeder übernimmt jeden JOBS-ten Test.
    JOBS=1 → alles nacheinander in einem Prozess. */
@@ -241,10 +242,11 @@ async function seed(){
   })()`);
 }
 
-let testNo = -1;
+let testNo = -1, teilNo = -1;
 async function test(name, fn, opt){
   if(ONLY && !ONLY.toLowerCase().split("|").some(function(o){ return name.toLowerCase().includes(o); })) return; // mehrere Stichwörter mit | trennen
-  const idx = ++testNo; if(SHARD && idx % SHARD[1] !== SHARD[0]) return;
+  const idx = ++testNo; if(TEIL && idx % TEIL[1] !== TEIL[0]) return;
+  const ti = ++teilNo; if(SHARD && ti % SHARD[1] !== SHARD[0]) return;
   const t0 = Date.now(); if(process.env.VERBOSE) console.log("… "+name);
   // ein fehlgeschlagener Test läuft einmal neu; besteht er dann, wird er als „erst im 2. Versuch“ gemeldet (Hinweis auf wackeligen Test)
   let err = "";
