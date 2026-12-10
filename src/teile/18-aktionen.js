@@ -984,6 +984,8 @@ document.addEventListener("click", function(e){
     case "vcheck": acct.vmsg = "Prüfe …"; renderGate(true); verifyCheck(true); break;
     case "vresend": sendVerify().then(function(){ acct.vmsg = "Neue E-Mail ist unterwegs."; renderGate(true); }, function(e){ acct.vmsg = /too-many/.test(e && e.code || "") ? "Gerade erst gesendet – bitte ein paar Minuten warten." : acctErr(e); renderGate(true); }); break;
     case "vout": pushAusDann(function(){ window.firebase.auth().signOut(); }); break;
+    case "akzu": akDone(); break;
+    case "akeye": var akp = $("akPw"); if(akp){ var akz = akp.type==="password"; akp.type = akz ? "text" : "password"; t.setAttribute("aria-pressed", akz ? "true" : "false"); t.setAttribute("aria-label", akz ? "Passwort verbergen" : "Passwort zeigen"); } break;
     case "acforgot": var cf = acctCreds(); if(!cf.email){ setAcct("off", "Bitte zuerst die E-Mail eingeben."); break; }
       sendReset(cf.email).then(function(){ setAcct("off", "Wir haben dir einen Link zum Zurücksetzen geschickt. Danach hier mit dem neuen Passwort anmelden."); }, function(e){ setAcct("off", acctErr(e)); });
       break;
@@ -1299,6 +1301,7 @@ document.addEventListener("submit", function(e){
     suCreate(sm, sn, p1, sb);
     return;
   }
+  if(id==="akForm"){ akSubmit(); return; }
   if(id==="acForm" && !window.firebase){ return; }
   if(id==="acForm"){
     var cl = acctCreds(); if(!cl.email || !cl.password){ setAcct("off", "Bitte E-Mail und Passwort eingeben."); return; }

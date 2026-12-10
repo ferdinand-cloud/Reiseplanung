@@ -19,7 +19,7 @@ import { getAuth } from "firebase-admin/auth";
 import { logger } from "firebase-functions";
 import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
-import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER } from "./lib/mail-logik.js";
+import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER, eigenerLink } from "./lib/mail-logik.js";
 import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
 import { faellig, beobachter, reiseAus, antwort, reiseNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
 
@@ -228,7 +228,7 @@ export const mailBestaetigen = onCall(MAIL_OPT, async (req) => {
   const zu = await bremseMail(kennung("u:" + a.uid));
   if (zu) throw new HttpsError("resource-exhausted", zu);
   const z = ziel(req.data && req.data.url);
-  const link = await getAuth().generateEmailVerificationLink(an, z ? { url: z } : undefined);
+  const link = eigenerLink(await getAuth().generateEmailVerificationLink(an, z ? { url: z } : undefined), z);
   await senden(an, mail("bestaetigen", link, await profilName(a.uid)), "bestaetigen");
   logger.info("Mail bestätigen verschickt", { uid: a.uid });
   return { ok: true };
@@ -244,7 +244,7 @@ export const mailPasswort = onCall(MAIL_OPT, async (req) => {
   try { u = await getAuth().getUserByEmail(an); } catch (e) { u = null; }
   if (!u || u.disabled) { logger.info("Passwort-Mail: Adresse unbekannt (keine Mail)"); return { ok: true }; } // nichts verraten
   const z = ziel(req.data && req.data.url);
-  const link = await getAuth().generatePasswordResetLink(an, z ? { url: z } : undefined);
+  const link = eigenerLink(await getAuth().generatePasswordResetLink(an, z ? { url: z } : undefined), z);
   await senden(an, mail("passwort", link, await profilName(u.uid)), "passwort");
   logger.info("Mail Passwort verschickt", { uid: u.uid });
   return { ok: true };

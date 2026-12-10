@@ -1551,8 +1551,68 @@ function bootSlow(){ if(!acct.boot) return; acct.bootSlow = true; blog("Dauert l
   try { caches.keys().then(function(ks){ var v = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).join(", "); blog("App-Stand: "+(v || "unbekannt")); }); } catch(e){} }
 function bootEnd(){ if(!acct.boot) return; blog("Warten nach "+BOOTMAX/1000+" s still beendet"); bootDone(); }
 function bootDone(quiet){ clearTimeout(bootT); clearTimeout(bootE); clearTimeout(bootX); bootE = null; if(!acct.boot) return; blog("Ladeanzeige weg, Reisen: "+liveIds(true).length+", noTrip "+noTrip()); acct.boot = false; if(!quiet) renderGate(); }
+/* Links aus den Yovamo-Mails öffnen die App selbst (Ferdinand 10.12.2026, statt der Firebase-Seite auf firebaseapp.com):
+   …/?mode=resetPassword|verifyEmail&oobCode=… (Server: functions/lib/mail-logik.js eigenerLink). Seite im Stil der Anmeldung/Mail,
+   Passwort nur EINMAL eingeben (Auge zum Zeigen), danach direkt angemeldet. Bestätigen erst nach Tippen (Mail-Scanner rufen Links vorab auf).
+   Läuft unabhängig vom Anmeldestand; die Adresse wird sofort bereinigt (Code nicht im Verlauf). */
+var AKT = (function(){ var q; try { q = new URLSearchParams(location.search); } catch(e){ return null; }
+  var m = q.get("mode"), c = q.get("oobCode"); if(!/^(resetPassword|verifyEmail)$/.test(m || "") || !c) return null;
+  ["mode", "oobCode", "apiKey", "continueUrl", "lang"].forEach(function(k){ q.delete(k); }); var r = q.toString();
+  try { history.replaceState(null, "", location.pathname+(r ? "?"+r : "")+location.hash); } catch(e){}
+  return {mode:m, code:c, step:"load", email:"", msg:"", busy:false, started:false}; })();
+function akAuth(){ return window.firebase && window.firebase.apps && window.firebase.apps.length ? window.firebase.auth() : null; }
+function akBad(e){ return /expired-action-code|invalid-action-code|user-not-found|user-disabled/.test(e && e.code || ""); }
+function akFail(e){ if(!AKT) return; AKT.busy = false;
+  if(akBad(e)){ AKT.step = "bad"; AKT.msg = /user-/.test(e.code) ? "Dieses Konto gibt es nicht mehr." : ""; }
+  else AKT.msg = acctErr(e);
+  renderGate(true); }
+function akStart(){ if(!AKT || AKT.started) return; var a = akAuth(); if(!a){ setTimeout(akStart, 150); return; } AKT.started = true;
+  var p = AKT.mode==="resetPassword" ? a.verifyPasswordResetCode(AKT.code) : a.checkActionCode(AKT.code).then(function(i){ return i && i.data && i.data.email || ""; });
+  p.then(function(m){ if(!AKT) return; AKT.email = m || ""; AKT.step = "form"; renderGate(true); }, akFail); }
+function akDone(){ var u = akAuth() && akAuth().currentUser; AKT = null;
+  if(u && acct.verify) verifyCheck(false); renderGate(true); }
+function akSubmit(){ var a = akAuth(); if(!AKT || AKT.busy || !a || AKT.step!=="form") return;
+  if(AKT.mode==="resetPassword"){
+    var f = $("akPw"), pw = f ? f.value : "";
+    if(pw.length < 8){ AKT.msg = "Das Passwort braucht mindestens 8 Zeichen."; akNote(); if(typeof fxBad==="function") fxBad(f); return; }
+    AKT.busy = true; AKT.msg = ""; akNote(); try { f.blur(); } catch(e){}
+    a.confirmPasswordReset(AKT.code, pw).then(function(){ var m = AKT && AKT.email;
+      return a.signInWithEmailAndPassword(m, pw).then(function(){ AKT = null; renderGate(true); toast("Passwort geändert – du bist angemeldet.", false); },
+        function(){ if(!AKT) return; AKT.busy = false; AKT.step = "ok"; renderGate(true); }); }, akFail);
+  } else {
+    AKT.busy = true; AKT.msg = ""; akNote();
+    a.applyActionCode(AKT.code).then(function(){ if(!AKT) return; AKT.busy = false; AKT.step = "ok"; renderGate(true); }, akFail);
+  }
+}
+function akNote(){ var n = $("akNote"), b = $("akGo"); if(n) n.textContent = AKT && AKT.msg || "";
+  if(b && AKT){ b.disabled = AKT.busy; b.textContent = AKT.busy ? (AKT.mode==="resetPassword" ? "Wird gespeichert …" : "Wird bestätigt …") : (AKT.mode==="resetPassword" ? "Passwort speichern" : "Bestätigen"); } }
+function akRender(g, force){
+  g.hidden = false; document.body.classList.add("gated"); akStart();
+  if(!force && g.querySelector("#akForm")){ akNote(); return; }
+  var R = AKT.mode==="resetPassword", st = AKT.step, em = AKT.email ? "<b>"+esc(AKT.email)+"</b>" : "", h1, sub, body = "";
+  var zu = "<p class=\"gi-new\"><button type=\"button\" data-act=\"akzu\">Zur Anmeldung</button></p>";
+  if(st==="load"){ h1 = R ? "Neues Passwort" : "E-Mail bestätigen"; sub = "Link wird geprüft …"; }
+  else if(st==="bad"){ h1 = "Link nicht mehr gültig"; sub = AKT.msg || "Der Link ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an.";
+    body = "<button type=\"button\" class=\"btn gi-go\" data-act=\"akzu\">Zur Anmeldung</button>"; }
+  else if(st==="ok"){ h1 = R ? "Passwort geändert" : "E-Mail bestätigt"; sub = R ? "Melde dich jetzt mit deinem neuen Passwort an." : "Willkommen bei Yovamo! Dein Konto ist freigeschaltet.";
+    body = "<button type=\"button\" class=\"btn gi-go\" data-act=\"akzu\">"+(R ? "Zur Anmeldung" : "Weiter")+"</button>"; }
+  else if(R){ h1 = "Neues Passwort"; sub = em ? "für "+em : "Wähle ein neues Passwort.";
+    body = "<form class=\"af\" id=\"akForm\" novalidate><input type=\"email\" autocomplete=\"username\" value=\""+esc(AKT.email)+"\" hidden>"+
+      "<div class=\"gi-isl\"><label class=\"gi-row\">"+GI_IC.lock+"<input type=\"password\" id=\"akPw\" autocomplete=\"new-password\" minlength=\"8\" placeholder=\"Neues Passwort\" aria-label=\"Neues Passwort, mindestens 8 Zeichen\">"+
+      "<button type=\"button\" class=\"gi-eye\" data-act=\"akeye\" aria-pressed=\"false\" aria-label=\"Passwort zeigen\">"+ic("eye")+"</button></label></div>"+
+      "<button type=\"submit\" class=\"btn gi-go\" id=\"akGo\">Passwort speichern</button>"+zu+"</form>"; }
+  else { h1 = "E-Mail bestätigen"; sub = em ? "Tippe auf „Bestätigen“, um "+em+" für Yovamo freizuschalten." : "Tippe auf „Bestätigen“, um dein Konto freizuschalten.";
+    body = "<form class=\"af\" id=\"akForm\"><button type=\"submit\" class=\"btn gi-go\" id=\"akGo\">Bestätigen</button>"+zu+"</form>"; }
+  g.classList.remove("gi-kb", "gi-kb0", "gi-kbh");
+  g.innerHTML = "<div class=\"gi-bgd\" aria-hidden=\"true\">"+giMap()+"</div><div class=\"gate-card gate-in gate-ak\"><div class=\"gi-art\" aria-hidden=\"true\">"+giArt()+"</div>"+
+    "<div class=\"gi-head\"><div class=\"gi-logo\">"+SPLOGO+"</div><div class=\"gi-ht\"><h1>"+esc(h1)+"</h1><p class=\"sub\">"+(st==="bad" ? esc(sub) : sub)+"</p></div></div>"+
+    body+"<p class=\"note\" id=\"akNote\" role=\"status\">"+(st==="bad" ? "" : esc(AKT.msg || ""))+"</p></div>";
+  akNote();
+}
+document.addEventListener("mousedown", function(e){ if(e.target && e.target.closest && e.target.closest(".gi-eye")) e.preventDefault(); });   // Feld behält den Fokus (Tastatur bleibt)
 function renderGate(force){
   var g = $("gate"); if(!g) return; setTimeout(lkCheck, 400);
+  if(AKT){ akRender(g, force); return; }
   if(acct.verify){
     g.hidden = false; document.body.classList.add("gated");
     g.innerHTML = "<div class=\"gate-card\"><h1>E-Mail bestätigen</h1><p class=\"sub\">Wir haben dir einen Bestätigungslink an <b>"+esc(acct.verify.email)+"</b> geschickt. Tippe auf den Link in der E-Mail – danach geht es hier automatisch weiter.</p>"+
@@ -1619,8 +1679,8 @@ function giKb(on){
     if(on){ g.dataset.giFull = g.querySelector(".gi-art").getBoundingClientRect().height; delete g.dataset.giBot; giFit(KBPRED || navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia("(pointer: coarse)").matches) ? kbPredH() : innerHeight); }
     g.classList.toggle("gi-kb", on); if(!on) g.classList.remove("gi-kb0", "gi-kbh"); });
 }
-document.addEventListener("focusin", function(e){ if(e.target && e.target.closest && e.target.closest("#acForm") && isTypeField(e.target)) giKb(true); });
-document.addEventListener("focusout", function(){ setTimeout(function(){ var a = document.activeElement; if(!(a && a.closest && a.closest("#acForm") && isTypeField(a))) giKb(false); }, 0); });
+document.addEventListener("focusin", function(e){ if(e.target && e.target.closest && e.target.closest("#acForm, #akForm") && isTypeField(e.target)) giKb(true); });
+document.addEventListener("focusout", function(){ setTimeout(function(){ var a = document.activeElement; if(!(a && a.closest && a.closest("#acForm, #akForm") && isTypeField(a))) giKb(false); }, 0); });
 // echte Tastatur höher als vorhergesagt: Bild weiter verkleinern (nie wieder vergrößern, solange das Feld aktiv ist – sonst springen die Felder)
 if(window.visualViewport) visualViewport.addEventListener("resize", function(){ var g = $("gate"); if(g && g.classList.contains("gi-kb") && visualViewport.height < innerHeight - 100) giFlip(function(){ giFit(visualViewport.height, true); }, 0); });   // Tastatur höher als gedacht: sofort (Feld nie unter der Tastatur, Regel 5b)
 function openSignup(){

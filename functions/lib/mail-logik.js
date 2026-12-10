@@ -33,6 +33,17 @@ export function ziel(u) {
   const s = String(u || "");
   return ZIELE.some((z) => s === z || s.startsWith(z)) && s.length < 300 ? s : "";
 }
+/** Eigener Link (Ferdinand 10.12.2026): statt der Firebase-Seite auf firebaseapp.com öffnet die App selbst
+ *  (?mode=…&oobCode=…, Seite im Mail-Design, ein Passwortfeld). Nur mode + oobCode werden übernommen
+ *  (kein apiKey/continueUrl); Ziel ist die App-Adresse ohne Suchteil. Fehlt etwas, bleibt der Firebase-Link. */
+export function eigenerLink(link, z) {
+  let u;
+  try { u = new URL(String(link)); } catch (e) { return String(link); }
+  const mode = u.searchParams.get("mode"), code = u.searchParams.get("oobCode");
+  if (!/^(resetPassword|verifyEmail)$/.test(mode || "") || !/^[A-Za-z0-9_-]{10,400}$/.test(code || "")) return String(link);
+  const basis = (ziel(z) || ZIELE[0]).replace(/[?#].*$/, "");
+  return basis + "?mode=" + mode + "&oobCode=" + code;
+}
 /** Ratenbremse: d = {t: [Zeitstempel]} → {ok, neu} */
 export function rateMail(d, jetzt = Date.now(), max = MAX_JE_STUNDE) {
   const t = (d && Array.isArray(d.t) ? d.t : []).filter((x) => typeof x === "number" && jetzt - x < 3600e3);

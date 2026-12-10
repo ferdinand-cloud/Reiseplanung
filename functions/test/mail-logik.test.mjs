@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mail, esc, adresse, anrede, ziel, rateMail, tagOk, kennung, ABSENDER, MAX_JE_STUNDE, MAX_JE_TAG, ARTEN } from "../lib/mail-logik.js";
+import { mail, esc, adresse, anrede, ziel, rateMail, tagOk, kennung, ABSENDER, MAX_JE_STUNDE, MAX_JE_TAG, ARTEN, eigenerLink } from "../lib/mail-logik.js";
 
 const T = 1_800_000_000_000;
 test("Absender ist noreply@yovamo.com", () => { assert.deepEqual(ABSENDER, { name: "Yovamo", email: "noreply@yovamo.com" }); });
@@ -40,4 +40,12 @@ test("Ratenbremse je Stunde und Tagesdeckel", () => {
   assert.deepEqual(tagOk({ tag: "2000-01-01", n: 999 }, T).neu, { tag, n: 1 });
   assert.equal(kennung("m:a@b.de").length, 32);
   assert.notEqual(kennung("m:a@b.de"), kennung("m:a@b.com"));
+});
+test("Eigener Link: App statt firebaseapp.com, nur mode + oobCode", () => {
+  const fb = "https://reiseplan-849ef.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=AbC_123-xyzXYZ&apiKey=K&continueUrl=https%3A%2F%2Fx&lang=de";
+  assert.equal(eigenerLink(fb, "https://ferdinand-cloud.github.io/Reiseplanung/"), "https://ferdinand-cloud.github.io/Reiseplanung/?mode=resetPassword&oobCode=AbC_123-xyzXYZ");
+  assert.equal(eigenerLink(fb, "https://boese.example/"), "https://ferdinand-cloud.github.io/Reiseplanung/?mode=resetPassword&oobCode=AbC_123-xyzXYZ");
+  assert.equal(eigenerLink(fb.replace("resetPassword", "verifyEmail"), "https://ferdinand-cloud.github.io/Reiseplanung/?chat=1"), "https://ferdinand-cloud.github.io/Reiseplanung/?mode=verifyEmail&oobCode=AbC_123-xyzXYZ");
+  assert.equal(eigenerLink(fb.replace("resetPassword", "recoverEmail"), ""), fb.replace("resetPassword", "recoverEmail"));
+  assert.equal(eigenerLink(fb.replace("AbC_123-xyzXYZ", "a\"<b"), ""), fb.replace("AbC_123-xyzXYZ", "a\"<b"));
 });

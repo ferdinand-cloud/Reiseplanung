@@ -15762,6 +15762,44 @@ await test("E-Mails über Yovamo-Server (Brevo): Passwort- und Bestätigungs-Mai
   }
 });
 
+await test("Mail-Link öffnet eigene Seite: neues Passwort mit EINEM Feld + Auge, danach angemeldet; E-Mail bestätigen erst nach Tippen; abgelaufener Link", async () => {
+  await rp(`window.__fbAlt = window.firebase; window.__ak = []; window.__akRes = "ok";
+    window.firebase = {apps:[1], auth: function(){ return {currentUser: null,
+      verifyPasswordResetCode: function(c){ window.__ak.push("vp:"+c); return window.__akRes==="ok" ? Promise.resolve("max@example.com") : Promise.reject({code:"auth/expired-action-code"}); },
+      confirmPasswordReset: function(c, p){ window.__ak.push("cp:"+c+":"+p); return Promise.resolve(); },
+      signInWithEmailAndPassword: function(m, p){ window.__ak.push("si:"+m); return Promise.resolve(); },
+      checkActionCode: function(c){ return Promise.resolve({data:{email:"max@example.com"}}); },
+      applyActionCode: function(c){ window.__ak.push("ac:"+c); return Promise.resolve(); } }; }};
+    AKT = {mode:"resetPassword", code:"CODE123456", step:"load", email:"", msg:"", busy:false, started:false}; renderGate(true); true`);
+  try {
+    await page.waitForSelector("#gate #akPw", {state:"visible", timeout:5000});
+    ok((await page.locator("#gate input[type=password]").count()) === 1, "nicht genau ein Passwortfeld");
+    ok(/Neues Passwort/.test(await page.locator("#gate .gi-head h1").textContent()), "Titel fehlt");
+    ok(/max@example\.com/.test(await page.locator("#gate .gi-head .sub").textContent()), "Adresse fehlt");
+    await page.fill("#akPw", "kurz"); await page.click("#akGo");
+    ok(/8 Zeichen/.test(await page.locator("#akNote").textContent()), "Mindestlänge nicht gemeldet");
+    ok(!(await rp(`window.__ak.join(",")`)).includes("cp:"), "zu kurzes Passwort gespeichert");
+    await page.click("#gate .gi-eye");
+    ok((await page.getAttribute("#akPw", "type")) === "text", "Auge zeigt Passwort nicht");
+    await page.fill("#akPw", "neuesPasswort1"); await page.click("#akGo");
+    await page.waitForFunction(() => window.__rp("AKT===null"), null, {timeout:5000});
+    const log = await rp(`window.__ak.join(",")`);
+    ok(log === "vp:CODE123456,cp:CODE123456:neuesPasswort1,si:max@example.com", "Ablauf falsch: "+log);
+    await rp(`window.__ak = []; AKT = {mode:"verifyEmail", code:"VER1234567", step:"load", email:"", msg:"", busy:false, started:false}; renderGate(true); true`);
+    await page.waitForSelector("#gate #akGo", {state:"visible", timeout:5000});
+    ok((await rp(`window.__ak.join(",")`)) === "", "Bestätigung ohne Tippen ausgelöst");
+    await page.click("#akGo");
+    await page.waitForFunction(() => /E-Mail bestätigt/.test(document.querySelector("#gate .gi-head h1").textContent), null, {timeout:5000});
+    ok((await rp(`window.__ak.join(",")`)) === "ac:VER1234567", "applyActionCode fehlt");
+    await page.click("#gate [data-act=akzu]");
+    ok(await rp(`AKT===null`), "Weiter schließt nicht");
+    await rp(`window.__akRes = "alt"; AKT = {mode:"resetPassword", code:"OLD1234567", step:"load", email:"", msg:"", busy:false, started:false}; renderGate(true); true`);
+    await page.waitForFunction(() => /nicht mehr gültig/.test((document.querySelector("#gate .gi-head h1")||{}).textContent||""), null, {timeout:5000});
+    ok((await page.locator("#gate input[type=password]").count()) === 0, "Feld trotz abgelaufenem Link");
+  } finally {
+    await rp(`AKT = null; window.firebase = window.__fbAlt; delete window.__fbAlt; renderGate(true); true`);
+  }
+});
 srv.close();
 if(SHARD){ console.log("@@"+JSON.stringify(results)); process.exit(0); }
 report(results);

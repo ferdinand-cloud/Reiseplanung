@@ -7253,6 +7253,11 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 .gate-in .gi-row input{flex:1;min-width:0;height:100%;border:0;border-radius:0;background:transparent;padding:0;font:400 16px var(--f-body);color:var(--ink);outline:none;box-shadow:none}
 .gate-in .gi-row input::placeholder{color:var(--muted);opacity:1}
 .gi-fg{flex:none;border:0;background:none;padding:8px 0 8px 8px;font:500 13.5px var(--f-body);color:var(--accent)}
+/* Seite aus dem Mail-Link (Passwort neu / E-Mail bestätigen, 10.12.2026): Auge im Passwortfeld, gewählt = Akzent */
+.gi-eye{flex:none;display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin-right:-8px;border:0;border-radius:18px;background:none;padding:0;color:var(--muted)}
+.gi-eye svg{width:20px;height:20px}
+.gi-eye[aria-pressed=true]{color:var(--accent)}
+.gate-ak .gi-head .sub b{font-weight:600;color:var(--ink);word-break:break-all}
 .gate-in .btn.gi-go{display:flex;align-items:center;justify-content:center;width:100%;height:52px;margin-top:16px;padding:0 16px;border-radius:26px;background:var(--accent);color:var(--onac,#fff);font:600 16.5px var(--f-body)}
 .gi-new{margin:20px 0 0;text-align:center;font-size:14px;color:var(--muted)}
 .gi-new button{border:0;background:none;padding:6px 2px;font:600 14px var(--f-body);color:var(--accent)}
