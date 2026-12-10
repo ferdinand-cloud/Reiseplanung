@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (10)
+## Zu testen am iPhone (9)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
@@ -16,17 +16,17 @@ _nichts_
 - [Abstimmung im Reisechat](zu-testen/2026-12-07-abstimmung-im-reisechat.md) – mit Mitreisenden über Platzhalter-Alternativen abstimmen, „Übernehmen“ · v627
 - [Bewertungen je Mitreisendem](zu-testen/2026-12-07-bewertungen-je-mitreisendem.md) – mit Hannah – jeder bewertet selbst, die anderen sehen es unter „Freunde“ (Ort-Detail, Ortskarte) · v610
 - [Einstellungen als Seite von rechts](zu-testen/2026-12-07-einstellungen-als-seite-von-rechts.md) – Zahnrad im Profil – 6 Bereiche als Unterseiten, Zurückwischen · v706
-- [Etappen-Menü mit Routenart-Umschalter](zu-testen/2026-12-07-etappen-menue-mit-routenart-umschalter.md) – Etappe antippen – Auto/Zu Fuß/ÖPNV/Rad umschalten, Routenoptionen je Art · v638
 - [Fixierte Chats umsortieren](zu-testen/2026-12-10-fixierte-chats-umsortieren.md) – Fixierte Chats per Halten und Ziehen umsortieren · v1059
 
 ## In Arbeit (0)
 
 _nichts_
 
-## Als Nächstes (15, in dieser Reihenfolge)
+## Als Nächstes (16, in dieser Reihenfolge)
 
 - [ÖPNV-Navigation ignoriert Wegpunkte](offen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md)
 - [Verdacht: falsche Reise bei alten Chat-Fotos](offen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md)
+- [Etappen-Menü mit Routenart-Umschalter](offen/2026-12-07-etappen-menue-mit-routenart-umschalter.md) – nicht ok: 2026-12-11 – Umschalten der Routenart und Routenoptionen funktionieren. Aber: Tippt man auf eine Routenoption, steht oben die Überschrift „Unterwegs“ nicht mittig, sondern zu weit links. Gewünscht: Überschrift mittig.
 - [Kommentare liken und beantworten](offen/2026-12-07-kommentare-liken-und-beantworten.md) – nicht ok: 2026-12-11 – Herz, Antworten als Faden und Emojis funktionieren. Ausblenden: Heute lassen sich Antworten erst ab der zweiten Einrückung ausblenden; die erste Antwortebene (eingerückte Antworten direkt auf einen Foto-Kommentar) nicht. Gewünscht: Der Foto-Kommentar selbst bleibt immer stehen, seine Antworten lassen sich schon ab der ersten Ebene ausblenden. Außerdem: Im Kommentarfeld springt das Feld beim Wechsel der Tastatur zwischen Emoji und Text (bekanntes Problem). Vorher beim Koordinator nachfragen, dort gibt es Regeln dazu (vgl. docs/BEWEGUNG.md Regel 5 Nr. 4, docs/FALLEN.md „Emoji-Wechsel“).
 - [Suche in der Chat-Übersicht](offen/2026-12-07-suche-in-der-chat-uebersicht.md) – nicht ok: 2026-12-11 – Suche selbst funktioniert. Aber: Beim Antippen des Suchfelds (Tastatur geht auf) erscheint rechts NEBEN dem Feld ein X-Knopf, und das Feld wird von rechts schmaler. Gewünscht: Das X sitzt IM Suchfeld, das Feld behält seine Breite.
 - [Eigenes Profil wie fremdes Profil](offen/2026-12-08-eigenes-profil-wie-fremdes-profil.md) – nicht ok: 2026-12-10 – Tippt man die Kapsel „Ziele“ an, rutschen alle Kapseln leicht nach oben, vermutlich weil das Feld „Link oder Name einfügen“ mit erscheint. Kapseln sollen stehen bleiben. Zahlen (linksbündige Beschriftung ist richtig so) und Umschalter Zeitleiste/Kacheln passen; Schiebeschalter-Wunsch separat in offen/2026-12-10-modus-umschalter-als-schiebeschalter.md.
