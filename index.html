@@ -9959,7 +9959,7 @@ function mailZuViel(e){ if(e && e.code==="RESOURCE_EXHAUSTED"){ var x = new Erro
 function sendVerify(u){
   u = u || window.firebase.auth().currentUser; if(!u) return Promise.reject(new Error("no user"));
   var alt = function(){ return u.sendEmailVerification({url: appURL()}).catch(function(e){ if(/continue-uri|unauthorized/.test(e && e.code || "")) return u.sendEmailVerification(); throw e; }); };
-  return u.getIdToken().then(function(tok){ return mailFn("mailBestaetigen", {url: appURL()}, tok); }).then(function(){}, function(e){ mailZuViel(e); return alt(); });
+  return Promise.resolve().then(function(){ return u.getIdToken(); }).then(function(tok){ return mailFn("mailBestaetigen", {url: appURL()}, tok); }).then(function(){}, function(e){ mailZuViel(e); return alt(); });
 }
 function sendReset(mail){
   var alt = function(){ return window.firebase.auth().sendPasswordResetEmail(mail); };
