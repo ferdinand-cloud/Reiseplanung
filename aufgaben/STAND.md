@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (20)
+## Zu testen am iPhone (19)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
@@ -26,17 +26,17 @@ _nichts_
 - [Ort-Detailansicht ausführlich](zu-testen/2026-12-08-ort-detailansicht-ausfuehrlich.md) – Ort-Detail scrollen – Knöpfe, Fotos, Notiz, Bewertungen je Person, Öffnungszeiten, Besuche, Kommentare · v783
 - [Standort mit Freunden teilen](zu-testen/2026-12-08-standort-mit-freunden-teilen.md) – mit einem echten Freund – teilen, Dauer, Genau/Stadt/Aus, Profilbilder auf Karte und Globus · v842
 - [Symbole filigran](zu-testen/2026-12-08-symbole-filigran.md) – Strichstärken in Text, Listen, Leiste, auf Fotos – wirken sie fein und einheitlich? · v900
-- [Zwischen den Hauptseiten wischen](zu-testen/2026-12-08-zwischen-den-hauptseiten-wischen.md) – links/rechts zwischen den Seiten der Leiste wischen, Karte vom rechten Rand · v837
 - [Fixierte Chats umsortieren](zu-testen/2026-12-10-fixierte-chats-umsortieren.md) – Fixierte Chats per Halten und Ziehen umsortieren · v1059
 
 ## In Arbeit (0)
 
 _nichts_
 
-## Als Nächstes (8, in dieser Reihenfolge)
+## Als Nächstes (9, in dieser Reihenfolge)
 
 - [ÖPNV-Navigation ignoriert Wegpunkte](offen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md)
 - [Verdacht: falsche Reise bei alten Chat-Fotos](offen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md)
+- [Zwischen den Hauptseiten wischen](offen/2026-12-08-zwischen-den-hauptseiten-wischen.md) – nicht ok: 2026-12-10 – Beim Wischen zwischen den Hauptseiten erscheint eine Fehlermeldung, nicht nur Chat → Lupe, auch an anderen Stellen. Laut Ferdinand nur beim Wechsel von der linken zur rechten Seite, nie von rechts nach links. Hängt vermutlich mit „Effekte der App“ zusammen. Thread: Ferdinand zuerst fragen, wo genau – er schickt Screenshots in den Chat.
 - [Effekte der App (Runden 1–6)](offen/2026-12-09-effekte-der-app-runden-1-6.md) – nicht ok: 2026-12-10 – Einiges unstimmig. Beispiel: Vom Chat nach links zur Seite mit der Lupe wischen zeigt eine Fehlermeldung. Thread: Ferdinand zuerst fragen, was genau nicht passt – er schickt Screenshots in den Chat.
 - [Globus auch im fremden Profil](offen/2026-12-09-globus-auch-im-fremden-profil.md)
 - [Paket A: KI-Assistent (Vorschau)](offen/2026-12-09-paket-a-ki-assistent-vorschau.md)
