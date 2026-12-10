@@ -10865,6 +10865,16 @@ await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur we
   await page.locator("#chView .ch-att").click(); await page.waitForTimeout(700);
   g = await geo(); await drag(g.top + 30, g.top + 300, 12); await page.waitForTimeout(800);
   g = await geo(); ok(!g.on && Math.abs(g.comp - c0) <= 1, "Nach unten wischen schließt das Panel nicht: "+JSON.stringify(g));
+  // 6a) Tastatur offen (Ferdinand 10.12.2026): Panel wartet, bis die Tastatur halb weg ist (CHKBT/2), dann fährt es wie die Tastatur hoch
+  await page.locator("#chIn").focus(); await page.waitForTimeout(300);
+  await page.locator("#chView .ch-att").click();
+  const k0 = await rp(`({y:CX.y, y0:cxY(0), tr:$("chPlus").style.transition, typ:chTyping()})`);
+  ok(Math.abs(k0.y - k0.y0) < 1 && !/500ms/.test(k0.tr) && !k0.typ, "Panel startet nicht erst, wenn die Tastatur halb weg ist: "+JSON.stringify(k0));
+  await page.waitForTimeout(400);
+  const k1 = await rp(`({y:CX.y, y1:cxY(1), tr:$("chPlus").style.transition})`);
+  ok(Math.abs(k1.y - k1.y1) < 1 && /transform 500ms var\(--kbease/.test(k1.tr), "Panel fährt nach halber Tastatur nicht wie die Tastatur hoch: "+JSON.stringify(k1));
+  await page.waitForTimeout(700); await page.mouse.click(200, 200); await page.waitForTimeout(800);
+  ok(!(await geo()).on, "Panel nach Tastatur-Wechsel nicht geschlossen");
   // 6b) Ziehen zwischen Stufe 1 und 2 (Ferdinand 09.12.2026 „hakelig“): Optionen blenden mit dem Finger aus, Inhalt rückt mit, alles ohne Übergang;
   //     Panel mit Abstand zum Rand wie WhatsApp (8 px links/rechts/unten, unten abgerundet)
   await page.locator("#chView .ch-att").click(); await page.waitForTimeout(700);
