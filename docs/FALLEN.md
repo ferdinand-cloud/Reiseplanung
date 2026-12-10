@@ -69,6 +69,8 @@
 
 - **Umschaltleiste lässt sich mit Tastatur herunterziehen, alles zittert beim Hochziehen** · *falsch:* iOS durfte die Seite verschieben (kein Abfangen auf Flächen ohne Scrollen), der Wächter „Seite scrollt nie“ setzte dagegen; Hochziehen am Griff schloss die Tastatur mitten im Ziehen (`kbFlip` setzte den Bereich neu) · *richtig:* mit Tastatur Ziehen ohne scrollbaren Inhalt abfangen (`KBPAN`), nur Ziehen nach unten schließt die Tastatur → Regel 5 Nr. 8 · Test „Suche groß mit Tastatur …“ · v975. Nachtrag: das fokussierte Textfeld war ausgenommen (Lupe/Cursor) → Ansicht verschob sich beim Ziehen im Feld weiter; jetzt nur waagerecht frei · v979.
 
+- **Foto-Kommentar: Feld springt beim Wechsel Emoji ↔ Text** · *falsch:* angedockte Eingabe (`.kbdock`) wie Bereiche behandelt: Endlage sofort, iOS schob zusätzlich hoch (Überschießen), nach 680 ms `kbSettle` zurück; außerdem bewegte sich der ganz hohe Kommentarbereich (max-height) selbst nicht, also glitt das Feld darin nie · *richtig:* wie Chat (Regel 5 Nr. 4) mit `dkChange`/`dkAdopt`, `rp-dkkbp`; Emoji-Reihe und Feld (`.pv-quick`, `.pv-in`) in `kbEls` · *Test:* „Tastatur in der Foto-Ansicht …“ · v1061
+
 - **Neue Gruppe: Suchfeld springt beim Tippen nach unten, Auswahl schließt die Tastatur** · *falsch:* Treffer neu gezeichnet → unten angedockter Bereich schrumpft (−152 px); Auswahl zeichnete das ganze Pop-up neu (Feld ersetzt → Fokus weg) · *richtig:* `kbHold` (Höhe halten bis Tastatur zu), nur Teile tauschen (`chGrpPatch`), Knöpfe ohne Fokus (`mousedown`) · Test „Neue Gruppe (Punkt 9) …“ · v976
 
 ## 6 Scrollen und Köpfe

@@ -18066,7 +18066,7 @@ function ensureVis(el){
     document.querySelectorAll(".sh-card.sh-kb,.pop-card.sh-kb,.kbfl").forEach(add);
     document.querySelectorAll(".kbpin").forEach(function(ov){ add(ov._kbc); });
     if(tf){ add(shKbCard(ae)); add(ae.closest(KBFLOAT)); var ov = ae.closest(".pop,.acctpop,.supop,.cfpop"); if(ov){ var c = ae; while(c.parentElement && c.parentElement!==ov) c = c.parentElement; if(c.parentElement===ov) add(c); } }
-    if(body.classList.contains("kb-dock") || (tf && ae.closest(".kbdock"))) document.querySelectorAll(".kbdock,.pv-panel").forEach(add);
+    if(body.classList.contains("kb-dock") || (tf && ae.closest(".kbdock"))) document.querySelectorAll(".kbdock,.pv-panel,.pv-panel .pv-quick,.pv-panel .pv-in").forEach(add);   // ganz hoher Kommentarbereich (max-height) bewegt sich nicht selbst, nur Emoji-Reihe und Feld darin
     var tm = document.getElementById("tripMenu"); if(tm && !tm.hidden && tm.querySelector(".tm-q")) add(tm);
     L.slice().forEach(function(c){ c.querySelectorAll(".sh-foot,.pop-foot,.ai-foot,.jp-cmf,.tf-foot").forEach(add); });
     return L; }
@@ -18076,13 +18076,44 @@ function ensureVis(el){
   var VT = 0, KBP = {h:0, ae:null, hc:0, t:0};
   function kbSettle(){ var sy = window.scrollY || window.pageYOffset || 0; if(sy < 1) return; var L = kbEls(document.activeElement); window.scrollTo(0, 0); if(reduceMotion) return;
     L.forEach(function(el){ for(var p = el.parentElement; p; p = p.parentElement) if(L.indexOf(p) > -1) return; if(el.animate) el.animate([{transform:"translate3d(0,"+(-sy).toFixed(1)+"px,0)"}, {transform:"translate3d(0,0,0)"}], {duration:250, easing:KBEASE}); }); }
+  /* Angedockte Eingabe (.kbdock: Foto-Kommentare, Story-Antwort) beim Emoji-Wechsel wie im Chat (Regel 5 Nr. 4, v960; Ferdinand 11.12.2026:
+     „Feld springt beim Wechsel zwischen Emoji- und Text-Tastatur“). Vorher: Endlage sofort, iOS schob die Seite zusätzlich hoch (Feld schoss um die
+     Verschiebung über), nach 680 ms setzte kbSettle die Seite zurück → Feld ging hoch, wartete, ging runter. Jetzt: iOS-Verschiebung MITNUTZEN –
+     die App rechnet die erwartete Verschiebung gleich ein (gemerkt je Gerät/Modus in rp-dkkbp, sonst die des Chats), gleitet nur den Rest, gleicht
+     bei Ruhe einmal an und setzt die Seite erst zurück, wenn die Tastatur zu ist (iOS nimmt seine Verschiebung dabei selbst zurück). */
+  var DKP = {pend:0, pt:0, tl:0, room:1e9, dl:0, ht:0, lv:"", on:false};
+  function dkKey(){ var q = innerWidth > innerHeight ? 1 : 0; return (matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "a" : "b")+Math.round(innerWidth)+"x"+Math.round(VVBASE[q] || innerHeight); }
+  function dkPanGet(){ try { var v = JSON.parse(localStorage.getItem("rp-dkkbp") || "{}")[dkKey()]; if(typeof v==="number") return v; } catch(e){} return typeof chPanGet==="function" ? chPanGet() : null; }
+  function dkPanSave(v){ try { var o = JSON.parse(localStorage.getItem("rp-dkkbp") || "{}"); o[dkKey()] = Math.round(v); localStorage.setItem("rp-dkkbp", JSON.stringify(o)); } catch(e){} }
+  function dkWait(ms){ clearTimeout(DKP.ht); var n = Date.now(); DKP.ht = setTimeout(dkAdopt, n + ms > DKP.dl ? Math.max(0, DKP.dl - n) : ms); }
+  function dkAdopt(){ clearTimeout(DKP.ht); var p = DKP.pend; if(!p) return; DKP.pend = 0; var ae = document.activeElement;
+    if(!vv || !(isTypeField(ae) && ae.closest && ae.closest(".kbdock"))) return;
+    var t = Math.max(0, vv.offsetTop || 0);
+    if(p===1 && !(DKP.room < 1e9 && t - DKP.pt >= DKP.room - 1)) dkPanSave(Math.max(0, t - DKP.pt));   // durch den Seitenrand begrenzt: nichts lernen
+    if(KBDLOG) KBDLOG("dkadopt", " t"+Math.round(t)+" vt"+Math.round(VT));
+    DKP.tl = t; if(Math.abs(t - VT) >= 1){ VT = t; kbFlip(kbEls(ae), updNow, {dur:250}); } }
+  function dkChange(grow, kbh, now){ clearTimeout(KBP.t); KBFREE = now + 864e5;   // iOS verschiebt selbst: nicht zurücksetzen, bis die Tastatur zugeht
+    if(grow){ var pg = dkPanGet(), inc = pg===null ? Math.round((kbh - KBP.h) * 0.77) : pg, q = innerWidth > innerHeight ? 1 : 0, se = document.scrollingElement || de;
+      // Home-Bildschirm-App: iOS scrollt die Seite selbst und kann nur so weit, wie sie noch Platz hat (FALLEN 5, v978)
+      var room = innerHeight < (VVBASE[q] || innerHeight) - 120 ? Math.max(0, se.scrollHeight - innerHeight - (window.scrollY || 0)) : 1e9;
+      DKP.pend = 1; DKP.pt = DKP.tl; DKP.room = room; VT = DKP.pt + Math.min(inc, room);
+      if(KBDLOG) KBDLOG("dkemoji", " p"+Math.round(VT)+(pg===null ? "?" : "")+(room < 1e9 ? " r"+Math.round(room) : "")); }
+    else { DKP.pend = DKP.pend || 2; VT = vv ? Math.max(0, vv.offsetTop || 0) : 0; }
+    DKP.dl = now + 1100; }
   function upd(){ var ae = document.activeElement, kbh = kbHNow(), open = kbh > 120 && isTypeField(ae), now = Date.now();
     var same = open && KBP.ae===ae && KBP.h > 120, grow = same && kbh > KBP.h + 1;
+    var dock = open && !!(ae.closest && ae.closest(".kbdock"));
+    if(same && dock && Math.abs(kbh - KBP.h) >= 1){ dkChange(grow, kbh, now); KBP.h = kbh; DKP.on = true; dkWait(DKP.pend===1 ? 300 : 160); kbFlip(kbEls(ae), updNow, {dur:KBT}); return; }
+    if(dock && DKP.pend){ KBP.h = kbh; dkWait(DKP.pend===1 ? 300 : 160); return; }   // iOS verschiebt gerade: Feld fährt mit, erst bei Ruhe angleichen
+    if(!dock && DKP.on){ DKP.on = false; DKP.pend = 0; clearTimeout(DKP.ht);   // Tastatur zu (oder anderes Feld): iOS nimmt seine Verschiebung selbst zurück, danach Seite gerade
+      if(!open){ KBFREE = now + KBT + 60; setTimeout(function(){ if(!isTypeField(document.activeElement) && Date.now() >= KBFREE){ KBFREE = 0; if(window.scrollY > 0 || window.pageYOffset > 0) window.scrollTo(0, 0); } }, KBT + 80); } else KBFREE = 0; }
+    if(dock){ DKP.on = true; }
     // wie im Chat (v938): iOS scrollt beim Höhenwechsel die Seite kurz selbst – nicht dagegen arbeiten (KBFREE), danach einmal weich zurück
     // Chat hat eigene Logik (chVV/chKbAdopt in 08-chat.js): hier nicht eingreifen – sonst setzt dieser Zeitgeber mitten im Ausgleich des
     // Chats die Seite zurück und KBFREE auf 0 → Feld zuckt (v955, Ferdinand 09.12. 17:43)
     if(same && Math.abs(kbh - KBP.h) >= 1 && !(ae.closest && ae.closest("#chView"))){ KBP.hc = now; KBFREE = Math.max(KBFREE, now + 650); clearTimeout(KBP.t); KBP.t = setTimeout(function(){ KBFREE = 0; kbSettle(); upd(); }, 680); }
     VT = same && KBP.hc && now - KBP.hc < 660 ? VT : (vv ? vv.offsetTop : 0);
+    if(dock) DKP.tl = Math.max(0, VT);
     KBP.h = open ? kbh : 0; KBP.ae = open ? ae : null;
     kbFlip(kbEls(ae), updNow, {dur:grow ? 0 : KBT}); }
   function updNow(){
@@ -18141,7 +18172,9 @@ function ensureVis(el){
   function shKbH(c, kbh){ var vt = VT, vb = vt + (vv ? vv.height : window.innerHeight), p = c.parentElement, est = Math.max(0, kbh - vt);
     if(!p) return est; var b = p.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(p).paddingBottom) || 0);
     return Math.round(Math.max(0, Math.min(est, b - vb))); }
-  if(vv){ vv.addEventListener("resize", upd); vv.addEventListener("scroll", upd); }
+  if(vv){ vv.addEventListener("resize", upd); vv.addEventListener("scroll", upd);
+    // Emoji-Wechsel meldet iOS nicht immer per Ereignis (wie im Chat, v374): solange in einer angedockten Eingabe getippt wird, alle 200 ms nachsehen
+    setInterval(function(){ if(!DKP.on || DKP.pend) return; var k = Math.round(vv.height)+"/"+Math.round(vv.offsetTop); if(k===DKP.lv) return; DKP.lv = k; upd(); }, 200); }
   var satEl = null;
   function safeTop(){ if(!satEl){ satEl = document.createElement("div"); satEl.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"; body.appendChild(satEl); } return satEl.offsetHeight; }
   /* Schwebendes Menü (position:fixed, oben am Knopf) bei offener Tastatur: passt es an seiner Stelle über die Tastatur, bleibt es;
@@ -29075,10 +29108,11 @@ function cmIgOne(c, re){
 function cmIgHTML(pid){
   var list = CMTS[pid] || [], tops = [], kids = {};
   list.forEach(function(c){ var r = cmRoot(c, list); if(r===c) tops.push(c); else (kids[r.id] = kids[r.id] || []).push(c); });
-  return tops.map(function(c){ var k = kids[c.id] || [], open = CMOPEN[c.id], shown = open ? k : k.slice(0, 1), rest = k.length - shown.length;
+  // Antworten zugeklappt wie bei Instagram (Ferdinand 11.12.2026): der Kommentar steht immer, seine Antworten erst nach „N Antworten ansehen“,
+  // „Antworten ausblenden“ schon ab der ersten Antwort. Wer selbst antwortet, klappt den Faden auf (cmreply → CMOPEN).
+  return tops.map(function(c){ var k = kids[c.id] || [], open = !!CMOPEN[c.id] && k.length > 0, shown = open ? k : [];
     return "<div class=\"cm-th\">"+cmIgOne(c, false)+shown.map(function(x){ return cmIgOne(x, true); }).join("")+
-      (rest > 0 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\">"+(rest===1 ? "1 weitere Antwort ansehen" : rest+" weitere Antworten ansehen")+"</button>"
-        : open && k.length > 1 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\">Antworten ausblenden</button>" : "")+"</div>"; }).join("");
+      (k.length ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\" aria-expanded=\""+open+"\">"+(open ? "Antworten ausblenden" : k.length===1 ? "1 Antwort ansehen" : k.length+" Antworten ansehen")+"</button>" : "")+"</div>"; }).join("");
 }
 function pvReTxt(){ var me = acct.user && REPLY && REPLY.uid===acct.user.uid; return "<span>"+(me ? "Antwort auf deinen Kommentar" : "Antwort an "+esc(REPLY && REPLY.name || "Kommentar"))+"</span><button type=\"button\" data-act=\"cmrecancel\" aria-label=\"Antwort abbrechen\">"+PVX+"</button>"; }
 function pvReBar(){ var b = $("pvRe"); if(!b) return; var on = !!(REPLY && jp && jp.view && REPLY.pid==="ph:"+jp.view); b.hidden = !on; b.innerHTML = on ? pvReTxt() : ""; }

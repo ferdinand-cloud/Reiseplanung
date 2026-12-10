@@ -9808,11 +9808,20 @@ await test("Foto-Kommentare wie Instagram: Bereich von unten, Herz je Kommentar,
     return {grip:!!document.querySelector("#pvLayer .pv-grip"), xLeft:x.left - p.left, mid:Math.abs((b.left + b.right)/2 - (p.left + p.right)/2), h:p.height, H:innerHeight}; });
   ok(hd.grip && hd.xLeft > (await page.evaluate(() => document.querySelector("#pvLayer .pv-panel").getBoundingClientRect().width)) - 60 && hd.mid < 3, "Kopf nicht wie Bereich von unten (× rechts): "+JSON.stringify(hd));
   ok(await page.locator("#pvLayer .pv-who .cmav").count() >= 1, "Gefällt-Zeile ohne Profilbilder");
-  // Faden: c1 oben, Antworten (c2, c3 – auch Antwort auf Antwort) eingerückt darunter, erst eine sichtbar
+  // Faden: c1 oben, Antworten (c2, c3 – auch Antwort auf Antwort) eingerückt darunter; anfangs zugeklappt wie Instagram (Ferdinand 11.12.2026)
   const th = () => page.evaluate(() => [...document.querySelectorAll("#pvCm .cm-th")].map(t => [...t.querySelectorAll(".cm")].map(c => c.getAttribute("data-cid")+(c.classList.contains("re") ? "r" : "")).join(",")).join("|"));
-  ok(await th()==="c1,c2r|c4", "Faden falsch: "+await th());
-  ok((await page.textContent("#pvCm [data-act=cmmore]")).includes("1 weitere Antwort"), "„weitere Antworten ansehen“ fehlt");
+  ok(await th()==="c1|c4", "Antworten nicht anfangs zugeklappt: "+await th());
+  ok((await page.textContent("#pvCm [data-act=cmmore]")).includes("2 Antworten ansehen") && await page.locator("#pvCm [data-act=cmmore]").count()===1, "„2 Antworten ansehen“ fehlt (c4 ohne Antworten darf keinen Knopf haben)");
   await click("#pvCm [data-act=cmmore]"); ok(await th()==="c1,c2r,c3r|c4", "Aufklappen zeigt nicht alle Antworten: "+await th());
+  ok((await page.textContent("#pvCm [data-act=cmmore]")).includes("Antworten ausblenden"), "„Antworten ausblenden“ fehlt");
+  await click("#pvCm [data-act=cmmore]"); ok(await th()==="c1|c4", "Ausblenden lässt Antworten (ab der ersten Ebene) stehen: "+await th());
+  // schon bei nur EINER Antwort ein- und ausblendbar (Rückmeldung 11.12.: erste Ebene ließ sich nicht ausblenden)
+  await rp(`CMTS["ph:ph_a"].push({id:"c5", pid:"ph:ph_a", text:"Hier!", by:"u_anna", at:Date.now() - 60000, col:"comments", replyTo:"c4"}); phMetaRefresh(); true`);
+  ok((await page.textContent("#pvCm .cm-th:nth-child(2) [data-act=cmmore]")).includes("1 Antwort ansehen"), "„1 Antwort ansehen“ fehlt");
+  await click("#pvCm .cm-th:nth-child(2) [data-act=cmmore]"); ok(await th()==="c1|c4,c5r", "Eine Antwort lässt sich nicht aufklappen: "+await th());
+  await click("#pvCm .cm-th:nth-child(2) [data-act=cmmore]"); ok(await th()==="c1|c4", "Eine einzelne Antwort lässt sich nicht ausblenden: "+await th());
+  await rp(`CMTS["ph:ph_a"] = CMTS["ph:ph_a"].filter(function(c){ return c.id!=="c5"; }); phMetaRefresh(); true`);
+  await click("#pvCm [data-act=cmmore]"); ok(await th()==="c1,c2r,c3r|c4", "Wieder aufklappen geht nicht: "+await th());
   ok(await page.locator("#pvCm .cm[data-cid=c1] .cm-hrt span").textContent()==="1", "Herz-Zahl am Kommentar fehlt");
   // Herz am Kommentar: gespeichert als lc:<Kommentar> in derselben Sammlung, Zahl steigt, zweites Antippen nimmt es zurück
   await click("#pvCm .cm[data-cid=c1] [data-act=cmlike]");
@@ -9867,11 +9876,36 @@ await test("Tastatur in der Foto-Ansicht: Kommentarfeld sitzt über der Tastatur
   ok(p1.y >= 40, "Kommentarbereich reicht über den Kopf mit ×: "+p1.y);
   await page.keyboard.type("Toll"); ok(await page.inputValue("#phcIn")==="Toll", "Eingabe kommt nicht an");
   await shot("tastatur-foto-kommentar");
-  // Schließen (Regel 08.12.): Fokus weg → Feld fährt sofort MIT der Tastatur nach unten, nicht erst danach
-  await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(400);
+  // Emoji-Wechsel (Ferdinand 11.12.2026: „Feld springt beim Wechsel zwischen Emoji- und Text-Tastatur“, Regel 5 Nr. 4 wie im Chat):
+  // Tastatur wird 60 höher, iOS verschiebt den sichtbaren Bereich selbst um 46 (offsetTop, Bild für Bild). Sichtbar geht das Feld nur nach oben
+  // und endet an der neuen Tastaturkante – kein Überschießen, kein Zurückfallen nach 0,7 s (früher kbSettle), Verschiebung gemerkt.
+  { await rp(`try { localStorage.removeItem("rp-dkkbp"); localStorage.removeItem("rp-chkbp"); } catch(e){} true`);
+    const gap = VH - (f.y + f.height);
+    const r = await page.evaluate(async ([h]) => { const c = document.getElementById("phcIn"), ys = [];
+      const set = (k, v) => Object.defineProperty(visualViewport, k, {configurable:true, get:() => v});
+      const look = () => ys.push(Math.round(c.getBoundingClientRect().bottom - visualViewport.offsetTop));
+      let slow = 0, tp = performance.now(); const fr = async () => { await new Promise(r => requestAnimationFrame(r)); const n = performance.now(); if(n - tp > 150) slow++; tp = n; };
+      set("offsetTop", 0); look(); set("height", h); visualViewport.dispatchEvent(new Event("resize"));
+      for(const t of [11, 19, 25, 33, 38, 42, 45, 46]){ await fr(); look(); set("offsetTop", t); visualViewport.dispatchEvent(new Event("scroll")); }
+      for(let i = 0; i < 40; i++){ await fr(); look(); }
+      await new Promise(r => setTimeout(r, 900)); look();
+      return {ys, slow, kbfree:window.__rp("KBFREE > Date.now() + 60000"), pan:JSON.parse(localStorage.getItem("rp-dkkbp") || "{}")}; }, [VH - 60]);
+    const z = VH - 60 - gap, yEnd = r.ys[r.ys.length - 1];
+    ok(Math.abs(yEnd - z) <= 1, "Emoji-Wechsel: Feld endet nicht an der neuen Tastaturkante: "+yEnd+" statt "+z+" "+JSON.stringify(r.ys));
+    if(r.slow) console.log("    (Emoji-Wechsel Foto-Kommentar: Bildfolge nicht beurteilt: Rechner unter Last)");
+    else ok(r.ys.every((y, i) => !i || y <= r.ys[i-1] + 1) && Math.min(...r.ys) >= z - 1, "Emoji-Wechsel: Feld geht nicht nur nach oben (springt über die Kante oder fällt zurück): "+JSON.stringify(r.ys));
+    ok(r.kbfree && Object.values(r.pan)[0]===46, "Emoji-Wechsel: iOS-Verschiebung nicht mitgenutzt/gemerkt: "+JSON.stringify({kbfree:r.kbfree, pan:r.pan}));
+    // zurück zur Texttastatur: Seite bleibt von iOS verschoben, Feld gleitet nach unten an die Kante, ohne Sprung
+    const d = await page.evaluate(async (h) => { const c = document.getElementById("phcIn"), ys = [], look = () => ys.push(Math.round(c.getBoundingClientRect().bottom - visualViewport.offsetTop));
+      look(); Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize"));
+      for(let i = 0; i < 45; i++){ await new Promise(r => requestAnimationFrame(r)); look(); } await new Promise(r => setTimeout(r, 500)); look(); return ys; }, VH);
+    ok(d.every((y, i) => !i || y >= d[i-1] - 1) && Math.abs(d[d.length-1] - (VH - gap)) <= 1 && Math.abs(d[1] - d[0]) <= 30, "Zurück zur Texttastatur: Feld springt oder steht falsch: "+JSON.stringify(d)); }
+  // Schließen (Regel 08.12.): Fokus weg → Feld fährt sofort MIT der Tastatur nach unten, nicht erst danach (iOS nimmt seine Verschiebung dabei zurück)
+  await page.evaluate(() => { Object.defineProperty(visualViewport, "offsetTop", {configurable:true, get:() => 0}); document.activeElement.blur(); }); await page.waitForTimeout(400);
   const fm = await page.locator("#phcIn").boundingBox();
   ok(fm.y > f.y + 100, "Feld fährt nicht mit der Tastatur nach unten (wartet, bis sie ganz weg ist): "+JSON.stringify([f.y, fm.y]));
-  await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(450); await kbSettle();
+  await page.evaluate(() => { delete visualViewport.height; delete visualViewport.offsetTop; visualViewport.dispatchEvent(new Event("resize")); }); await page.waitForTimeout(450); await kbSettle();
+  ok(await rp(`KBFREE < Date.now() + 1000`), "Nach dem Schließen bleibt die Seite für iOS-Verschiebungen frei (KBFREE hängt)");
   const p2 = await page.locator("#pvLayer .pv-panel").boundingBox();
   ok(Math.abs(p2.y + p2.height - H) <= 1, "Kommentarbereich nach dem Schließen nicht wieder unten: "+JSON.stringify(p2));
   ok(!(await rp(`document.body.classList.contains("kb-dock")`)), "Tastatur-Zustand bleibt hängen");
@@ -14652,7 +14686,7 @@ await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander):
         ord:[".jp-head", ".jp-ql", ".jp-kl", ".jp-phs", ".jp-nsw", ".jp-rvs", ".jp-infs", ".jp-cms"].map(s => { const b = q(s); return b ? Math.round(b.top) : null; }),
         nk:ks.length + 1, rt1:kr && kr.getBoundingClientRect().height < 20 && kr.scrollWidth <= kr.clientWidth + 1, kw:ks.map(k => Math.round(k.width)), kTop:ks.map(k => Math.round(k.top)), kv:(el.querySelector(".jp-kv")||{}).textContent,
         xIn:x.top >= cr.top && x.right <= cr.right, xFree:ht && ht.right <= x.left + 1, grid:!!gr && gr.querySelectorAll("[data-act=phview]").length > 0, add:!!add, rund:ko.length===5 && ko.every(k => Math.round(k.width)===52 && Math.round(k.height)===52), scroll:bd.scrollHeight > bd.clientHeight + 20, hs:[...el.querySelectorAll(".jp-h > span:first-child")].map(e => e.textContent), rows:el.querySelectorAll(".jp-rvs .jp-row").length, gm:!!el.querySelector(".jp-infs a.jp-gm[href*='google.com/maps']"),
-        ntOk:nt && nt.scrollHeight <= nt.clientHeight + 2, ntV:nt && nt.value.length, cut, cms:el.querySelectorAll("#cmList .cm.ig").length, hrt:el.querySelectorAll("#cmList .cm-hrt").length,
+        ntOk:nt && nt.scrollHeight <= nt.clientHeight + 2, ntV:nt && nt.value.length, cut, cms:el.querySelectorAll("#cmList .cm.ig").length, hrt:el.querySelectorAll("#cmList .cm-hrt").length, more:(el.querySelector("#cmList [data-act=cmmore]") || {}).textContent || "",
         fIn:!!el.querySelector(".jp-body #cmForm"), f:q("#cmForm"), sh:(el.querySelector(".jp-cmsh")||{}).textContent, upper:[...el.querySelectorAll(".jp-lbl")].some(e => getComputedStyle(e).textTransform==="uppercase"),
         rv:el.querySelectorAll(".rvisl .rvc").length, old:el.querySelectorAll(".vis-seg, .cmshrow, .rvseg").length}; });
     const m = vp.width+": "+JSON.stringify(r);
@@ -14667,7 +14701,7 @@ await test("Ort-Detail als Bereich von unten (Entwurf A · Alles untereinander):
     ok(r.grid && r.add, "Fotoraster oder „Hinzufügen“ in der Überschrift fehlt "+m);
     ok(r.ntOk && r.ntV > 150, "Notiz angeschnitten (Feld wächst nicht mit) "+m);
     ok(!r.cut.length, "Text angeschnitten: "+r.cut.join(", "));
-    ok(r.cms===2 && r.hrt===2, "Kommentare nicht wie in der Foto-Ansicht (Herz, Antworten eingerückt) "+m);
+    ok(r.cms===1 && r.hrt===1 && /1 Antwort ansehen/.test(r.more), "Kommentare nicht wie in der Foto-Ansicht (Herz, Antworten zugeklappt wie Instagram, 11.12.) "+m);
     ok(!r.fIn && r.f && r.f.bottom <= r.H + 0.5 && r.f.bottom >= r.H - 60, "Kommentarfeld nicht fest unten "+m);
     ok(r.sh==="Sichtbar nur für die Reise", "leise Zeile zur Sichtbarkeit des Kommentars fehlt "+m);
     ok(!r.upper && r.rv===2 && r.old===0, "alte Kapseln/Überschriften in Großbuchstaben noch da "+m);

@@ -852,10 +852,11 @@ function cmIgOne(c, re){
 function cmIgHTML(pid){
   var list = CMTS[pid] || [], tops = [], kids = {};
   list.forEach(function(c){ var r = cmRoot(c, list); if(r===c) tops.push(c); else (kids[r.id] = kids[r.id] || []).push(c); });
-  return tops.map(function(c){ var k = kids[c.id] || [], open = CMOPEN[c.id], shown = open ? k : k.slice(0, 1), rest = k.length - shown.length;
+  // Antworten zugeklappt wie bei Instagram (Ferdinand 11.12.2026): der Kommentar steht immer, seine Antworten erst nach „N Antworten ansehen“,
+  // „Antworten ausblenden“ schon ab der ersten Antwort. Wer selbst antwortet, klappt den Faden auf (cmreply → CMOPEN).
+  return tops.map(function(c){ var k = kids[c.id] || [], open = !!CMOPEN[c.id] && k.length > 0, shown = open ? k : [];
     return "<div class=\"cm-th\">"+cmIgOne(c, false)+shown.map(function(x){ return cmIgOne(x, true); }).join("")+
-      (rest > 0 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\">"+(rest===1 ? "1 weitere Antwort ansehen" : rest+" weitere Antworten ansehen")+"</button>"
-        : open && k.length > 1 ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\">Antworten ausblenden</button>" : "")+"</div>"; }).join("");
+      (k.length ? "<button type=\"button\" class=\"cm-more\" data-act=\"cmmore\" data-cid=\""+c.id+"\" aria-expanded=\""+open+"\">"+(open ? "Antworten ausblenden" : k.length===1 ? "1 Antwort ansehen" : k.length+" Antworten ansehen")+"</button>" : "")+"</div>"; }).join("");
 }
 function pvReTxt(){ var me = acct.user && REPLY && REPLY.uid===acct.user.uid; return "<span>"+(me ? "Antwort auf deinen Kommentar" : "Antwort an "+esc(REPLY && REPLY.name || "Kommentar"))+"</span><button type=\"button\" data-act=\"cmrecancel\" aria-label=\"Antwort abbrechen\">"+PVX+"</button>"; }
 function pvReBar(){ var b = $("pvRe"); if(!b) return; var on = !!(REPLY && jp && jp.view && REPLY.pid==="ph:"+jp.view); b.hidden = !on; b.innerHTML = on ? pvReTxt() : ""; }

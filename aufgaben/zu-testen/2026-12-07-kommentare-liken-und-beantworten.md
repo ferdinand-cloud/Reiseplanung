@@ -4,4 +4,6 @@ Eingang: 2026-12-07 · Quelle: Aufgaben-Board · Thread: https://claude.ai/code/
 
 Nicht ok: 2026-12-11 – Herz, Antworten als Faden und Emojis funktionieren. Ausblenden: Heute lassen sich Antworten erst ab der zweiten Einrückung ausblenden; die erste Antwortebene (eingerückte Antworten direkt auf einen Foto-Kommentar) nicht. Gewünscht: Der Foto-Kommentar selbst bleibt immer stehen, seine Antworten lassen sich schon ab der ersten Ebene ausblenden. Außerdem: Im Kommentarfeld springt das Feld beim Wechsel der Tastatur zwischen Emoji und Text (bekanntes Problem). Vorher beim Koordinator nachfragen, dort gibt es Regeln dazu (vgl. docs/BEWEGUNG.md Regel 5 Nr. 4, docs/FALLEN.md „Emoji-Wechsel“).
 
-Entscheiden: Antworten unter einem Foto-Kommentar anfangs zugeklappt oder erste Antwort sichtbar · Vorschläge im Thread (Entscheidungskarte)
+Entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort
+
+Prüfen: Foto › Kommentare: Antworten zugeklappt („N Antworten ansehen“/„Antworten ausblenden“, auch bei einer Antwort); Kommentarfeld beim Wechsel Text ↔ Emoji gleitet einmal, springt nicht · v1061
