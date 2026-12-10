@@ -8674,3 +8674,5 @@ body.navon #ctrl{bottom:auto !important;height:auto !important;align-content:sta
 #jpMenu .npv-opt button::before{display:none}
 #jpMenu .npv-opt button[aria-pressed="true"]{background:var(--accent);color:var(--onac,#fff)}
 #jpMenu .npv-alt[aria-checked="true"] .nsh-c{background:var(--accent);border-color:var(--accent)}
+/* Navigation Stufe 6: Gemerktes am Weg */
+#jpMenu .npv-go.sec{background:var(--fill,rgba(118,118,128,.12));color:var(--ink)}

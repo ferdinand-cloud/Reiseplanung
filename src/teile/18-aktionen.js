@@ -630,6 +630,7 @@ document.addEventListener("click", function(e){
     case "navstart": if(goSt && P(goSt.id)) navPreview(P(goSt.id), t.getAttribute("data-mode")); break;
     case "navend": navEnd(); break;
     case "navsnd": navSndNext(); break;
+    case "navvia": navViaToggle(t.getAttribute("data-id")); break;
     case "navsteps": navStOpen(); break;
     case "navshare": navShOpen(); break;
     case "navshto": navShTo(t.getAttribute("data-cid")); break;

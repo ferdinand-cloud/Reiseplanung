@@ -8697,6 +8697,8 @@ body.navon #ctrl{bottom:auto !important;height:auto !important;align-content:sta
 #jpMenu .npv-opt button::before{display:none}
 #jpMenu .npv-opt button[aria-pressed="true"]{background:var(--accent);color:var(--onac,#fff)}
 #jpMenu .npv-alt[aria-checked="true"] .nsh-c{background:var(--accent);border-color:var(--accent)}
+/* Navigation Stufe 6: Gemerktes am Weg */
+#jpMenu .npv-go.sec{background:var(--fill,rgba(118,118,128,.12));color:var(--ink)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -24639,6 +24641,7 @@ function tap(x, y){
     else { var ll = map.unproject([x, y]); addVia(lp[0], lp[1], {la:ll.lat, lo:ll.lng}); }
     viaBanner(); scheduleOverlay(); renderSheetSoon(); return;
   }
+  if(NAV && navNearTap(x, y)) return; // Navigation: Lesezeichen am Weg (Gemerktes) antippen
   if(typeof frlTap==="function" && frlTap(x, y)) return; // Freunde (Profilbild) antippen → Liste von unten
   var lhit = LOCMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 20; })[0];
   if(!lhit && flTap(x, y)) return;
@@ -26074,7 +26077,7 @@ function navTransit(from, p, mode){ var k = todayKey(); if(mode==="ferry"){ var 
 function navLegVia(p){ var hit = null; if(cur) dayLegs(cur).forEach(function(lg){ if(lg[1]===p) hit = lg; }); return hit ? viaAhead(me ? {la:me.la, lo:me.lo, id:"me"} : hit[0], hit[1], legVia(hit[0], hit[1])) : []; }
 function navBuild(){
   var N = NAV; if(!N || !me) return;
-  var p = N.tgt, mode = N.mode, from = {la:me.la, lo:me.lo}, vv = navLegVia(N.pref || p).map(function(q){ return {la:q[0], lo:q[1]}; }), jobs;
+  var p = N.tgt, mode = N.mode, from = {la:me.la, lo:me.lo}, vv = navLegVia(N.pref || p).map(function(q){ return {la:q[0], lo:q[1]}; }).concat((N.vias || []).map(function(q){ return {la:q.la, lo:q.lo}; })), jobs;
   N.busy = true; N.err = ""; navRender();
   if(mode==="bike"){
     if(cbState()==="nosys"){ N.busy = false; N.err = "Hier ist kein Leihrad-System mit Live-Daten bekannt – nimm „Zu Fuß“."; navRender(); return; }
@@ -26105,7 +26108,7 @@ function navBuild(){
       sg.steps.forEach(function(st){ var bi = o, bd = 1e9; for(var i = o; i < o + sg.coords.length; i++){ var d = dist(pts[i], st.at); if(d < bd){ bd = d; bi = i; } } st.i = bi; steps.push(st); }); });
     var cum = [0]; for(var i = 1; i < pts.length; i++) cum.push(cum[i-1] + dist(pts[i-1], pts[i]));
     N.pts = pts; N.cum = cum; N.steps = steps; N.segs = segInfo; N.secs = secs; N.total = cum[cum.length-1] || 1; N.pi = 0; N.off = 0; N.rt = Date.now(); N.busy = false;
-    navProgress(); navRender(); scheduleOverlay();
+    navNearFind(); navProgress(); navRender(); scheduleOverlay();
     if(N.first){ N.first = false; fitPoints(pts.concat([p]), 1); setTimeout(function(){ if(NAV===N && N.follow) navFollow(true); }, 1600); }
   }, function(e){ if(NAV!==N) return; N.busy = false; N.err = "Weg konnte nicht berechnet werden"+(e && e.message ? " ("+e.message+")" : "")+". Neuer Versuch …"; navRender(); setTimeout(function(){ if(NAV===N) navBuild(); }, 8000); });
 }
@@ -26161,7 +26164,7 @@ function navPreview(tg, mode, pref, ext){
   jpPopover("navpv", document.body, navPvHtml(), "navpv");
   var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navpv") return;
   M.classList.add("lm-sheet", "npv"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Route zu "+NAVPV.tgt.n);
-  var sr = document.createElement("div"); sr.id = "lmScrim"; sr.className = "npv"; document.body.insertBefore(sr, M);
+  navSheetBg(M);
   navPvLoad(); navPvTick();
 }
 // Fuß- und Fahrweg ab dem Standort holen (Dauer genau statt „ca.“, Linie auf der Karte)
@@ -26257,7 +26260,7 @@ function navAlong(N){
 function navOnPos(){
   var N = NAV; if(!N) return;
   if(!N.pts){ if(!N.busy && me) navBuild(); return; }
-  navProgress(); if(N.inRide) N.rideT = Date.now(); try { navSay(); } catch(e){}
+  navProgress(); if(N.inRide) N.rideT = Date.now(); try { navSay(); } catch(e){} navViaCheck();
   // vom Weg abgekommen: zweimal hintereinander > 45 m (bei brauchbarer Genauigkeit) → neu berechnen
   // nach der Fahrt (Bahn eben noch erkannt) erst nach vier klaren Meldungen neu berechnen
   if(!N.arrived && N.offD > 45 && !N.inRide && (!me.acc || me.acc < 50)){ N.off = (N.off||0) + 1; if(N.off >= (N.rideT && Date.now() - N.rideT < 120000 ? 4 : 2) && Date.now() - N.rt > 15000 && !N.busy){ N.off = 0; N.pi = 0; navBuild(); toast("Neuer Weg wird berechnet", false); } } else N.off = 0;
@@ -26501,6 +26504,62 @@ function navSndNext(){
   navRender();
 }
 
+/* Gemerktes am Weg (Stufe 6, Ferdinand 10.12.2026): gemerkte Orte und Tipps von Freunden, die nah am restlichen Weg liegen, stehen
+   dezent als kleine Lesezeichen auf der Karte (höchstens 6). Antippen zeigt den Umweg und fügt den Ort als Zwischenstopp ein.
+   Nur zu Fuß, mit dem Rad und dem Auto – nicht bei Bus und Bahn. Keine Suche am Weg. */
+var NAVBMK = "M-3.2-4.6h6.4a.9.9 0 0 1 .9.9v8.3L0 2.2l-4.1 2.4v-8.3a.9.9 0 0 1 .9-.9z";
+function navNearFind(){
+  var N = NAV; if(!N || !N.pts) return; N.near = [];
+  if(N.mode==="oepnv" || N.mode==="ferry") return;
+  var lim = N.mode==="car" ? 800 : N.mode==="bike" ? 400 : 250, P0 = N.pts, stp = Math.max(1, Math.floor(P0.length / 400)), vi = (N.vias || []).map(function(v){ return v.id; });
+  var L = []; try { L = wishes().filter(hasLoc); } catch(e){}
+  L.forEach(function(p){ if(p.id===N.tgt.id || vi.indexOf(p.id) > -1 || dist(p, N.tgt) < 40) return; var bd = 1e9, bi = 0;
+    for(var i = 0; i < P0.length; i += stp){ var d = dist(P0[i], p); if(d < bd){ bd = d; bi = i; } }
+    if(bd <= lim) N.near.push({p:p, i:bi, d:bd}); });
+  N.near.sort(function(a, b){ return a.d - b.d; }); N.near = N.near.slice(0, 6);
+}
+function navNearSvg(N){
+  var s = ""; N.nearMk = []; if(N.hidden || N.arrived) return s; var won = false; try { won = !!wishOn(); } catch(e){}
+  (N.near || []).forEach(function(x){ if(x.i < N.pi - 2) return; var z = pt(x.p); N.nearMk.push({x:z[0], y:z[1], id:x.p.id});
+    if(won) return;   // die Gemerkt-Ebene zeigt den Ort schon – kein zweites Zeichen darüber, der Tipp gilt trotzdem
+    s += "<g class=\"nv-near\" transform=\"translate("+f1(z[0])+" "+f1(z[1])+")\"><circle r=\"11\" fill=\"#fff\" stroke=\"rgba(60,60,67,.28)\" stroke-width=\"1\"/><path d=\""+NAVBMK+"\" fill=\"none\" stroke=\"#7E8088\" stroke-width=\"1.25\" stroke-linejoin=\"round\"/></g>"; });
+  (N.vias || []).forEach(function(v){ var z = pt(v); N.nearMk.push({x:z[0], y:z[1], id:v.id, via:true});
+    s += "<g class=\"nv-via\" transform=\"translate("+f1(z[0])+" "+f1(z[1])+")\"><circle r=\"11\" fill=\""+NAVCOL+"\" stroke=\"#fff\" stroke-width=\"2.5\"/><path d=\""+NAVBMK+"\" fill=\"#fff\" stroke=\"none\"/></g>"; });
+  return s;
+}
+// Tipp auf die Karte: trifft er ein Lesezeichen am Weg, öffnet sich der kleine Bereich dazu
+function navNearTap(x, y){
+  var N = NAV; if(!N || N.hidden || !N.nearMk) return false;
+  var h = N.nearMk.filter(function(m){ return Math.hypot(m.x - x, m.y - y) < 22; }).sort(function(a, b){ return Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y); })[0];
+  if(!h) return false; navNearOpen(h.id); return true;
+}
+function navNearInfo(id){ var N = NAV, p = P(id); if(!N || !p) return null; var via = (N.vias || []).some(function(v){ return v.id===id; }), x = (N.near || []).filter(function(q){ return q.p.id===id; })[0];
+  var d = x ? x.d : 0, sp = N.mode==="car" ? 8.3 : N.mode==="bike" ? 4.2 : 1.33; return {p:p, via:via, d:d, min:Math.max(1, Math.round(d*2*1.25/sp/60))}; }
+function navNearOpen(id){
+  var I = navNearInfo(id); if(!I) return; closeJpMore(); var p = I.p;
+  var who = p.rec && p.rec.name ? "Tipp von "+atn(p.rec.name) : "Gemerkt";
+  var h = "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>"+esc(p.n || "Ort")+"</b><small>"+esc(who)+(CATNAME[p.c] ? " · "+esc(CATNAME[p.c]) : "")+"</small></div></div>"+
+    "<div class=\"nst-body\"><div class=\"nst-r\"><span class=\"ai lmi\">"+ic("route")+"</span><span class=\"cm-t\"><b>"+(I.via ? "Zwischenstopp auf deinem Weg" : "Umweg ca. "+I.min+" Min.")+"</b><small>"+(I.via ? "Der Weg führt hier vorbei" : esc(fmtDist(I.d))+" von deinem Weg entfernt")+"</small></span></div></div>"+
+    "<div class=\"npv-ft\"><button type=\"button\" class=\"npv-go"+(I.via ? " sec" : "")+"\" data-act=\"navvia\" data-id=\""+esc(id)+"\">"+(I.via ? "Zwischenstopp entfernen" : "Als Zwischenstopp einfügen")+"</button></div>";
+  jpPopover("navnear", document.body, h, "navnear");
+  var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navnear") return;
+  M.classList.add("lm-sheet", "npv", "nst"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", p.n || "Ort am Weg");
+  navSheetBg(M);
+}
+// einfügen oder wieder entfernen; der Weg wird neu berechnet
+function navViaToggle(id){
+  var N = NAV, p = P(id); closeJpMore(); if(!N || !p || !hasLoc(p)) return;
+  N.vias = N.vias || []; var had = N.vias.some(function(v){ return v.id===id; });
+  if(had) N.vias = N.vias.filter(function(v){ return v.id!==id; }); else N.vias.push({id:id, la:+p.la, lo:+p.lo, n:p.n || "Ort"});
+  // in Wegreihenfolge halten (nächster zuerst)
+  N.vias.sort(function(a, b){ return dist(me || N.pts[0], a) - dist(me || N.pts[0], b); });
+  N.pi = 0; N.pre = null; navBuild(); toast(had ? "Zwischenstopp entfernt" : "Zwischenstopp eingefügt: "+(p.n || "Ort"), false);
+}
+function navViaCheck(){ var N = NAV; if(!N || !me || !N.vias || !N.vias.length) return; var v = N.vias[0];
+  if(dist(me, v) < 30){ N.vias.shift(); toast("Zwischenstopp erreicht: "+v.n, false); try { var lv = navSndLv(N.mode); if(lv) navSayOut(lv, "Zwischenstopp erreicht: "+v.n, 2); } catch(e){} scheduleOverlay(); } }
+
+// Bereiche der Navigation von unten: leichter Schleier dahinter; eine noch sichtbare Meldung rückt über den Bereich
+function navSheetBg(M){ var sr = document.createElement("div"); sr.id = "lmScrim"; sr.className = "npv"; document.body.insertBefore(sr, M); [80, 450, 800].forEach(function(ms){ setTimeout(function(){ try { tPlace(); } catch(e){} }, ms); }); }
 /* Schritte-Liste (Stufe 3): alle kommenden Schritte als Bereich von unten; der nächste ist hervorgehoben, Entfernung läuft mit */
 function navStHtml(){
   var N = NAV; if(!N) return "";
@@ -26516,7 +26575,7 @@ function navStOpen(){
   jpPopover("navst", document.body, navStHtml(), "navst");
   var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navst") return;
   M.classList.add("lm-sheet", "npv", "nst"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Schritte");
-  var sr = document.createElement("div"); sr.id = "lmScrim"; sr.className = "npv"; document.body.insertBefore(sr, M);
+  navSheetBg(M);
 }
 function navStUpd(){ var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navst") return; if(!NAV){ closeJpMore(); return; }
   var h = navStHtml(); if(M.__h===h) return; M.__h = h; var b = M.querySelector(".nst-body"), y = b ? b.scrollTop : 0; M.innerHTML = h; b = M.querySelector(".nst-body"); if(b) b.scrollTop = y; }
@@ -26550,7 +26609,7 @@ function navShOpen(){
   jpPopover("navsh", document.body, navShHtml(), "navsh");
   var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navsh") return;
   M.classList.add("lm-sheet", "npv", "nst"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Ankunft teilen");
-  var sr = document.createElement("div"); sr.id = "lmScrim"; sr.className = "npv"; document.body.insertBefore(sr, M);
+  navSheetBg(M);
 }
 function navShUpd(){ var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navsh" || !NAV) return; var h = navShHtml(); if(M.__h!==h){ M.__h = h; M.innerHTML = h; } }
 // Antippen teilt, erneutes Antippen beendet das Teilen in diesem Chat
@@ -26677,7 +26736,7 @@ function navOrientSoon(){ if(!NAV || navOriRaf) return; navOriRaf = requestAnima
 var LOCICO = "<svg viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M17.6 2.4 2.9 8.7c-.6.3-.5 1.1.1 1.3l5.6 1.6 1.6 5.6c.2.6 1 .7 1.3.1l6.3-14.7c.2-.5-.3-1-.8-.8z\"/></svg>";
 function navSvg(){
   var N = NAV || (NAVPV && NAVPV.rt[NAVPV.mode] ? navPvN() : null); if(!N || !N.pts) return ""; // Vorschau zeigt den Weg schon vor dem Start; auch ausgeblendet bleibt der Navigationsweg auf der Karte – nur die Leisten verschwinden
-  if(nav3dOn()) return "";
+  if(nav3dOn()) return N===NAV ? navNearSvg(N) : "";   // 3D: Weg kommt aus den Kartenebenen, die Lesezeichen am Weg bleiben im Overlay
   var s = "", P0 = N.pts;
   N.segs.forEach(function(sg){
     var a = sg.o, b = sg.o + sg.n - 1, col = sg.kind==="bike" ? CBCOL : sg.kind==="ride" ? (sg.col || NAVCOL) : NAVCOL;
@@ -26705,6 +26764,7 @@ function navSvg(){
         s += "<g class=\"nv-bul\">"+(bus ? "<rect x=\""+f1(x - 11)+"\" y=\""+f1(z0[1] - 11)+"\" width=\""+w+"\" height=\"22\" rx=\"6\"" : "<circle cx=\""+f1(x)+"\" cy=\""+f1(z0[1])+"\" r=\"11\"")+" fill=\""+rr[1]+"\" stroke=\"#fff\" stroke-width=\"2.5\"/><text x=\""+f1(bus ? x - 11 + w/2 : x)+"\" y=\""+f1(z0[1] + 4.5)+"\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" font-family=\"-apple-system,system-ui,sans-serif\" fill=\""+rr[2]+"\">"+esc(nm)+"</text></g>";
         x += w + 4; }); } });
   if(N.next && !N.arrived && !N.hidden){ var z = pt(N.next.at); s += "<circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"8\" fill=\"#fff\" stroke=\""+NAVCOL+"\" stroke-width=\"3.5\"/>"; }
+  if(N===NAV) s += navNearSvg(N);
   var zt = pt(N.tgt); s += "<circle cx=\""+f1(zt[0])+"\" cy=\""+f1(zt[1])+"\" r=\"11\" fill=\"#C4584F\" stroke=\"#fff\" stroke-width=\"3\"/>";
   return s;
 }
@@ -31167,6 +31227,7 @@ document.addEventListener("click", function(e){
     case "navstart": if(goSt && P(goSt.id)) navPreview(P(goSt.id), t.getAttribute("data-mode")); break;
     case "navend": navEnd(); break;
     case "navsnd": navSndNext(); break;
+    case "navvia": navViaToggle(t.getAttribute("data-id")); break;
     case "navsteps": navStOpen(); break;
     case "navshare": navShOpen(); break;
     case "navshto": navShTo(t.getAttribute("data-cid")); break;

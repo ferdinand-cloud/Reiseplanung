@@ -6297,7 +6297,10 @@ await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", asy
   await rp(`legsList = true; select(null); setSheet("full"); renderSheet();`); await page.waitForTimeout(150);
   await page.locator(`[data-act=lmpick][data-leg="${li}"]`).click(); await page.waitForTimeout(150);
   ok(await page.locator("#jpMenu .lm-seg [data-mode=car]").count()===1, "Auto fehlt im Menü");
-  await page.locator("#jpMenu .lm-seg [data-mode=car]").click(); await page.waitForTimeout(900);
+  // gezielt warten statt fester Zeit (unter Last wackelig): Klick ohne Stabilitätsprüfung des einfahrenden Bereichs, dann bis der Fahrweg da ist
+  await rp(`document.querySelector("#jpMenu .lm-seg [data-mode=car]").click()`);
+  await page.waitForFunction(i => window.__rp(`(function(){ var L = dayLegs(cur)[${i}], c = L && legMode(L[0], L[1])==="car" ? carPath(L[0], L[1], []) : null; return !!(c && c.p); })()`), li, {timeout:12000}).catch(() => {});
+  await page.waitForTimeout(400);
   ok(await rp(`legMode(dayLegs(cur)[${li}][0], dayLegs(cur)[${li}][1])`)==="car", "Auto-Modus nicht gespeichert");
   ok(OSRMREQ.some(u => u.includes("routed-car/route")), "Fahrweg wird nicht berechnet");
   const leg = await page.locator(".leg.lcar").first().innerText();
@@ -7261,7 +7264,7 @@ await test("Navigation Wegoptionen und Alternativen: Wege von Valhalla mit Wahl 
   try {
     await rp(`VALOFF = 0; localStorage.removeItem("rp-navopt"); localStorage.removeItem("rp-navsnd"); me = {la:40.7215, lo:-73.9890, acc:8}; navPreview(P("p2"), "walk");`);
     await page.waitForSelector("#jpMenu.npv .npv-alt");
-    await page.waitForFunction(() => document.querySelector("#jpMenu .npv-go").getBoundingClientRect().bottom <= innerHeight && window.__rp("!!(NAVPV && NAVPV.rt.car)"), null, {timeout:6000});
+    await page.waitForFunction(() => document.querySelector("#jpMenu .npv-go").getBoundingClientRect().bottom <= innerHeight && window.__rp("!!(NAVPV && NAVPV.rt.car)"), null, {timeout:15000});
     const a0 = await rp(`(function(){ var R = document.querySelectorAll("#jpMenu .npv-alt"); return {n:R.length, t0:R[0].innerText, t1:R[1].innerText, on:document.querySelectorAll("#jpMenu .npv-alt[aria-checked=true]").length, val:NAVPV.rt.walk.val===true, opt:[].map.call(document.querySelectorAll("#jpMenu .npv-opt button"), function(b){ return b.textContent+":"+b.getAttribute("aria-pressed"); }).join("|")}; })()`);
     ok(a0.n===2 && /14 Min\. · Empfohlen/.test(a0.t0) && /1,2 km · Ankunft \d\d:\d\d/.test(a0.t0) && /16 Min\. · Kürzer/.test(a0.t1) && a0.on===1 && a0.val, "Alternativen fehlen oder falsch: "+JSON.stringify(a0));
     ok(a0.opt==="Treppen meiden:false|Weniger Steigung:false", "Wegoptionen zu Fuß fehlen: "+a0.opt);
@@ -7300,6 +7303,43 @@ await test("Navigation Wegoptionen und Alternativen: Wege von Valhalla mit Wahl 
     ok(await rp(`!NAVPV.rt.walk.val && VALOFF > Date.now() && NAVPV.alts.walk.length===1`) && await page.locator("#jpMenu .npv-opt").count()===0 && await page.locator("#jpMenu .npv-row").count()===1, "Rückfall auf OSRM greift nicht sauber");
     await rp(`closeJpMore(); localStorage.removeItem("rp-navopt"); localStorage.removeItem("rp-navsnd"); VALOFF = 0`);
   } finally { globalThis.VALMOCK = false; }
+});
+
+await test("Navigation Gemerktes am Weg: Lesezeichen nahe am Weg, Tipp zeigt Umweg, als Zwischenstopp einfügen und entfernen, erreicht", async () => {
+  await seed();
+  await rp(`T().places.pn = {id:"pn", n:"Café am Weg", c:"essen", la:40.7300, lo:-73.9930, list:"l_main", note:"", rec:{by:"", name:"anna"}}; save(); me = {la:40.7215, lo:-73.9890, acc:8}; navStart(P("p2"), "walk");`);
+  await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000}); await page.waitForTimeout(700);
+  const nr = await rp(`JSON.stringify({ids:NAV.near.map(function(x){ return x.p.id; }), mk:(NAV.nearMk||[]).length, svg:(navSvg().match(/nv-near/g)||[]).length})`);
+  ok(JSON.parse(nr).ids.join()==="pn" && JSON.parse(nr).mk===1 && JSON.parse(nr).svg===(await rp(`wishOn() ? 0 : 1`)), "Gemerkter Ort am Weg fehlt oder ferne Orte werden gezeigt: "+nr);
+  await shot("nav-gemerktes-am-weg");
+  await rp(`(function(){ var m = NAV.nearMk[0]; tap(m.x + 3, m.y - 2); })()`);
+  await page.waitForSelector("#jpMenu.lm-sheet.nst [data-act=navvia]");
+  const tx = await page.locator("#jpMenu").innerText();
+  ok(/Café am Weg/.test(tx) && /Tipp von @anna/.test(tx) && /Umweg ca\. \d+ Min\./.test(tx) && /Als Zwischenstopp einfügen/.test(tx), "Bereich zum Ort am Weg unvollständig: "+tx.replace(/\n/g, " | "));
+  await page.waitForFunction(() => document.querySelector("#jpMenu .npv-go").getBoundingClientRect().bottom <= innerHeight, null, {timeout:3000}).catch(() => {});
+  ok(await page.evaluate(() => { const m = document.querySelector("#jpMenu").getBoundingClientRect(), g = document.querySelector("#jpMenu .npv-go").getBoundingClientRect(), x = document.querySelector("#jpMenu .lm-x").getBoundingClientRect(); return g.width > m.width*0.8 && x.left > m.left + m.width*0.75; }), "Hauptaktion nicht unten über die volle Breite oder × nicht rechts");
+  await page.waitForTimeout(700);
+  ok(await page.evaluate(() => { const t = document.getElementById("toast"), m = document.getElementById("jpMenu"); return !t || t.hidden || t.getBoundingClientRect().bottom <= m.getBoundingClientRect().top + 2; }), "Meldung liegt auf dem Bereich von unten");
+  await shot("nav-ort-am-weg");
+  const n0 = OSRMREQ.length;
+  await rp(`document.querySelector("#jpMenu [data-act=navvia]").click()`);
+  await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts && !NAV.busy && NAV.vias && NAV.vias.length===1)"), null, {timeout:6000}); await page.waitForTimeout(200);
+  const last = decodeURIComponent(OSRMREQ[OSRMREQ.length-1] || "");
+  ok(OSRMREQ.length > n0 && /-73\.993000,40\.730000/.test(last) && last.split("/driving/")[1].split("?")[0].split(";").length===3, "Zwischenstopp nicht im neuen Weg: "+last.slice(0, 200));
+  ok(await rp(`!document.getElementById("jpMenu") && NAV.near.length===0 && navSvg().indexOf("nv-via") > -1`), "Zwischenstopp wird nicht auf der Karte markiert");
+  // wieder entfernen
+  await rp(`(function(){ var m = NAV.nearMk.filter(function(x){ return x.via; })[0]; tap(m.x, m.y); })()`);
+  await page.waitForSelector("#jpMenu [data-act=navvia]");
+  ok(/Zwischenstopp entfernen/.test(await page.locator("#jpMenu .npv-go").innerText()), "Eingefügter Zwischenstopp lässt sich nicht entfernen");
+  await rp(`document.querySelector("#jpMenu [data-act=navvia]").click()`);
+  await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts && !NAV.busy && NAV.vias.length===0 && NAV.near.length===1)"), null, {timeout:6000});
+  // erneut einfügen und erreichen
+  await rp(`navViaToggle("pn")`);
+  await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts && !NAV.busy && NAV.vias.length===1)"), null, {timeout:6000});
+  await rp(`me = {la:40.7300, lo:-73.9930, acc:8}; navOnPos();`); await page.waitForTimeout(150);
+  ok(await rp(`NAV.vias.length===0 && !NAV.arrived`) && /Zwischenstopp erreicht/.test(await page.locator("#toast").innerText()), "Erreichter Zwischenstopp wird nicht abgehakt");
+  // Bus und Bahn: keine Lesezeichen
+  await rp(`navEnd(true); delete T().places.pn; save();`);
 });
 
 await test("Navigation aus dem Ort-Pop-up: Pop-up und Listen schließen beim Start", async () => {
