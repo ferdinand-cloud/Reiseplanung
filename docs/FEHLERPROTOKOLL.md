@@ -6,6 +6,20 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 10.12.2026 · Push-Mitteilung kommt nicht mehr, aber rote Zahl am App-Symbol (Ferdinand 14:13/14:17)
+
+**Meldung:** „Die Push-Benachrichtigungen funktionieren nicht mehr.“ Danach: „Bei der App auf dem Homescreen ist eine rote 1, aber ich habe keine Push-Benachrichtigung bekommen.“ Mitteilungszentrale leer, kein Fokus, Sperrbildschirm in den iOS-Einstellungen an.
+
+**Ursache (Stand 14:30, noch nicht endgültig):** Server und Apple sind in Ordnung. Beleg: Log `pushchat` 14:12:45 „Push angenommen“ ×4 (apns-id), Functions-Uploads heute alle erfolgreich, `pushChat` seit 09.12. unverändert, Regeln (18)/(19) erlauben `push/{uid}` und `subs`, App Check nur beobachtend, Schalter in der App „an“ (wird nur nach gespeichertem Abo gezeigt). Die rote 1 setzt nur der Service Worker im push-Ereignis (`pushBadge`) → das Ereignis lief auf dem iPhone, die Mitteilung blieb aber unsichtbar. Unterschied zum bestätigten Stand 09.12. 12:15 (v926) im Service Worker: Zahl am Symbol aus eigenem Cache (v984), Reise-Ziel `go` (v1021). Ob `showNotification` dort scheitert (dann still geschluckt, auch die Ersatz-Mitteilung) oder die Mitteilung gleich wieder geschlossen wird, war ohne Protokoll vom Gerät nicht feststellbar – bisher protokollierte der Service Worker nichts.
+
+**Schritt 1 (Diagnose):** `sw.js` schreibt die letzten 20 push-Ereignisse mit Weg und Fehlern nach `reiseplan-badge/__pushlog` (Format: Declarative ja/nein, Mitteilungen vorher/nachher, gezeigt nach … ms oder Fehlertext). „/push“ im Chat zeigt das Protokoll plus Erlaubnis, Abo und gespeicherte Kennung dieses Geräts.
+
+**Stand 14:38:** Die rote 1 kam von der App (ungelesener Chat, Ferdinand hatte den Chat nicht geöffnet), nicht vom Service Worker. „/push“ nach einer echten Nachricht 14:34: Erlaubnis da, Abo auf dem iPhone = gespeicherte Kennung, aber **kein push-Ereignis** auf dem Gerät. Server 14:34:54: 4× „Push angenommen“ für eine Nachricht → 4 Abos für Ferdinand gespeichert, nur eines ist das aktuelle iPhone. Apple nimmt auch Pushes für Abos an, die auf dem Gerät nicht mehr gelten. Server las die Geräte ohne Sortierung (`limit(5)` nach Dokument-ID): Ab 6 Abos kann das aktuelle ganz fehlen.
+
+**Schritt 2 (Server):** Geräte nach `at` absteigend (neueste zuerst), Log „Push angenommen“ mit `geraet` (Dokument-ID) und `aboTage` → sichtbar, ob das aktuelle iPhone dabei ist.
+
+**Version:** v1044. **Test:** „Diagnose Push: „/push“ im Chat …“; „Push-Gestaltung …“ (Service Worker läuft auch ohne Cache-API durch).
+
 ## 09.12.2026 · Rote Zahl am App-Symbol verschwindet, sobald die Push-Mitteilung erscheint
 
 **Meldung:** Ferdinand 19:26 MEZ (Punkt 6): „Wenn die Pushnachricht erscheint am Homescreen des iPhones geht die rote Eins an dem App-Icon weg (die kommt kurz vorher). Das Gleiche ist in der App selber …: erst erscheint die 1 unten bei dem Chat-Icon und dann erscheint die Pushnachricht in der App und die 1 verschwindet.“
@@ -974,3 +988,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Befund (Kopfzeilen): spf/dkim/dmarc = pass, compauth pass, BCL 0, aber SCL 5 → Junk. Return-Path und Links noch über Brevo-Domains (hb.d.sender-sib.com, *.sendibt2.com) – die Subdomain send.yovamo.com griff bei dieser Mail noch nicht.
 - Ursachen im Inhalt: (1) Vorschautext mit 60 unsichtbaren Füllzeichen (&#847;&zwnj;&nbsp;) – typisches Spam-Merkmal „versteckter Text“; (2) Ersatz-Adresse als Link: sichtbarer Text github.io, Ziel nach Brevo-Umschreibung sendibt2.com – „angezeigte Adresse ≠ echtes Ziel“ ist ein Phishing-Merkmal. Dazu: Passwort-Mail mit Link auf github.io (frei nutzbare Hosting-Domain, oft für Phishing missbraucht).
 - Lösung: Füllzeichen raus, Ersatz-Adresse als reiner Text (nur der Knopf ist ein Link), Test in functions/test/mail-logik.test.mjs. Später: App auf yovamo.com (Links dann auf eigener Domain).
+
+## 10.12.2026 – „Reise nachtragen“ erscheint nicht nach den Bewegungsregeln (Ferdinand 14:05)
+- Befund (Bild-für-Bild-Messung im iPhone-Format): kein Griff; erstes Bild mit altem Tempo `srup .36s` und alter Kurve, erst nach dem Start auf die Feder (0,65 s) umgestellt; Fläche samt Bereich blendet in 0,18 s ein (Regel: nur dahinter abdunkeln, 0,4 s); Namensfeld bekam nach 380 ms den Fokus, seit der Feder mitten in der Fahrt. Wegwischen war in Ordnung.
+- Ursache: Bereich als Kopie von „Tipps holen“ gebaut (eigene CSS-Zeilen mit festem Tempo aus der Zeit vor der Feder), `shIn` an der Hülle statt am fahrenden Bereich aufgerufen, Griff gibt es nur beim Bauweg `.pop-head`. Gleiches bei Tipps holen, Neue Reise, Ankündigen.
+- Lösung: gemeinsame CSS-Schicht für alle vier, `shIn` bereitet die Feder auch an den Kindern vor, Fokus nach `upDur()`. Lehre in docs/FALLEN.md Abschnitt 2, Regel in docs/BEWEGUNG.md Block 2 Nr. 7.
