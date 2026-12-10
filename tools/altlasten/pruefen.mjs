@@ -111,5 +111,16 @@ const bk = Object.keys(B);
 if(!bk.length) zeile("- nichts gefunden");
 for(const k of bk) zeile(`- ${k}: ${B[k].n} Einträge, ${mb(B[k].b)}`);
 
+// 5) Privatsphäre-Filter auf dem Server (Schritt 4, Function pubVergleich): nur Zähler und Schlüsselnamen
+zeile("\n## Privatsphäre-Filter: Server-Vergleich (srv/pubvergleich)");
+const pv = await db.doc("srv/pubvergleich").get();
+if(!pv.exists) zeile("- noch keine Ergebnisse");
+else {
+  const v = pv.data() || {};
+  zeile(`- gleich ${v.gleich || 0}, anders ${v.anders || 0}, übersprungen ${v.uebersprungen || 0} · zuletzt ${v.at ? new Date(v.at).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "–"}`);
+  if(v.gruende) zeile(`- Gründe fürs Überspringen: ${Object.entries(v.gruende).map(([k, n]) => k + " " + n).join(", ")}`);
+  for(const [tid, x] of Object.entries(v.letzte || {})) zeile(`- Abweichung in einer Reise (${new Date(x.at).toISOString().slice(0, 10)}): ${(x.schluessel || []).join(", ")}`);
+}
+
 if(process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "# Altlasten prüfen (nur lesend)\n\n" + out.join("\n") + "\n");
 console.log("\nFertig. Nichts geändert.");
