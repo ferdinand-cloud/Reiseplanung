@@ -1983,7 +1983,9 @@ await test("Chat: öffnet erst mit geladenem Verlauf, Aktualisieren hält die ge
   s = await st(); ok(Math.abs(s.top - 120) <= 2, "Fremde Nachricht verschiebt die Lesestelle: "+JSON.stringify(s));
   await rp(`chProf("u_x"); renderCh(); true`); await page.waitForTimeout(100);
   s = await st(); ok(Math.abs(s.top - 120) <= 2, "Neuzeichnen (Profilbild) springt nach unten: "+JSON.stringify(s));
-  await rp(`__M.push({id:"m41", from:"u_me", t:"Meins", at:Date.now()}); __snap(); true`); await page.waitForTimeout(100);
+  await rp(`__M.push({id:"m41", from:"u_me", t:"Meins", at:Date.now()}); __snap(); true`);
+  // gezielt warten statt 100 ms: das Scrollen nach unten läuft weich aus (unter Last standen noch 7 px aus)
+  await page.waitForFunction(() => { const e = document.getElementById("chMsgs"); return e && e.scrollHeight - e.clientHeight - e.scrollTop < 5; }, null, {timeout:3000}).catch(() => {});
   s = await st(); ok(s.end < 5, "Eigene Nachricht scrollt nicht nach unten: "+JSON.stringify(s));
   // erneut öffnen: sofort aus dem Speicher, ohne neues Laden
   await page.tap("#chView [data-act=chback]"); await page.waitForTimeout(300);
@@ -7521,10 +7523,10 @@ await test("ÖPNV-Wegbeschreibung: Route je Teilschritt starten, Ein-/Ausstieg a
   ok(await page.locator("#rtTest .rt-go").count()===nSteps, "Nicht jeder Teilschritt hat einen Route-Knopf");
   // erster Schritt: zu Fuß zur Einstiegsstation
   const st = await rp(`(function(){ var l = __trt.legs.filter(function(x){ return x.t==="ride"; })[0]; return NET.s[l.from][0]; })()`);
-  await page.locator("#rtTest .rt-walk .rt-go").first().dispatchEvent("click"); await page.waitForTimeout(150);
+  await page.locator("#rtTest .rt-walk .rt-go").first().dispatchEvent("click"); await pvLos();   // seit v1024: erst Vorschau, dann „Los“
   ok(await rp(`!!NAV && NAV.mode==="walk" && NAV.tgt.n===${JSON.stringify(st)}`), "Fußroute zur Einstiegsstation startet nicht: "+await rp(`NAV && NAV.mode+" "+NAV.tgt.n`));
   await rp(`navEnd(true)`);
-  await page.locator("#rtTest .rt-ride .rt-go").first().dispatchEvent("click"); await page.waitForTimeout(150);
+  await page.locator("#rtTest .rt-ride .rt-go").first().dispatchEvent("click"); await pvLos();   // seit v1024: erst Vorschau, dann „Los“
   ok(await rp(`!!NAV && (NAV.mode==="oepnv" || NAV.mode==="ferry")`), "Fahrt-Schritt startet keine ÖPNV-Route");
   await rp(`navEnd(true); document.getElementById("rtTest").remove();`);
   // Karte: Ein-/Ausstieg einer ÖPNV-Etappe antippen → Karte mit „Navigieren“
