@@ -182,14 +182,12 @@ var FX = (function(){
       if(Date.now() - prevPg.t < 120 && prevPg.g){ if(prevPg.g.parentNode) prevPg.g.parentNode.removeChild(prevPg.g); prevPg.g = null; el.classList.add("fx-pgc"); later(el, "fx-pgc", 420); }
       else { el.classList.add("fx-pg"); later(el, "fx-pg", 420); }
       return; }
-    if(k==="menu"){ if(UPANIM[getComputedStyle(el).animationName]) return;   // Menü als Bereich von unten (z. B. Etappen-Menü .lm-sheet): fährt selbst von unten ein, nicht zusätzlich aus dem Knopf
+    if(k==="menu"){ if(UPANIM[getComputedStyle(el).animationName]){ upPre(el); return; }   // Menü als Bereich von unten (Reise-Menü, Werkzeuge, Etappen-Menü): fährt selbst von unten ein (Feder ab dem ersten Bild), nicht zusätzlich aus dem Knopf
       from(el, true); el.classList.add("fx-in"); later(el, "fx-in", 380); return; }
     var c = el.firstElementChild;
     if(c && k==="ov") Promise.resolve().then(function(){ upPre(el.firstElementChild); });   // nach dem Aufbau des Inhalts, vor dem ersten Bild
-    // Pop-up mit Kopf = Bereich von unten (08.12.2026): fährt einmal beim Öffnen von unten ein (UPV), nicht bei jedem Neuzeichnen
-    if(c && c.classList.contains("pop-card") && c.querySelector(":scope > .pop-head")){ shIn(c); return; }
-    // Bereich von unten mit .sh-card (Platzhalter, Story-Archiv, Highlight, Reise bearbeiten …): ebenso von unten statt Zoom in der Mitte (08.12.2026)
-    if(c && c.classList.contains("sh-card") && el.classList.contains("sh-on")){ shIn(c); return; }
+    // EIN Weg für jeden Bereich von unten (BEWEGUNG.md Block 2, 10.12.2026): fährt einmal beim Öffnen mit der Feder ein, nicht bei jedem Neuzeichnen
+    if(c && buIs(el, c)){ shIn(c); return; }
     if(c) from(c); else { el.style.setProperty("--fxdx", "0px"); el.style.setProperty("--fxdy", "14px"); }
     el.classList.add("fx-in"); later(el, "fx-in", 460);
   }
@@ -345,7 +343,7 @@ var FX = (function(){
   }});
   // neu angelegte Pop-ups (beim ersten Öffnen ohne hidden-Wechsel, z. B. Rückfrage, Einplanen, Konto erstellen)
   try { new MutationObserver(function(ms){ ms.forEach(function(m){ Array.prototype.forEach.call(m.addedNodes, function(n){
-    if(n.nodeType!==1 || n.hidden || n.parentNode!==document.body) return; var k = kind(n);
+    if(n.nodeType!==1 || n.hidden || n.parentNode!==document.body) return; upPre(n); var k = kind(n);   // Bereich von unten (z. B. Etappen-Menü .lm-sheet): Feder vor dem ersten Bild
     if(k==="ov") into(n, "ov");
     else if(k==="menu" && Date.now() - tap.t < 600) into(n, "menu"); /* R3-10: neu angelegte Menüs am Knopf (jpMenu …) wachsen aus dem Knopf */ }); }); }).observe(document.body || document.documentElement, {childList:true}); } catch(e){}
   var api = {
@@ -362,9 +360,12 @@ var FX = (function(){
   return api;
 })();
 
-/* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt mit GLEICHER GESCHWINDIGKEIT ein, nicht mit gleicher Dauer.
-   Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s = 700 px/s, danach 20 % schneller (Ferdinand 17:49) → 840 px/s; 08.12.2026 nochmals 25 % schneller (Ferdinand) → 1050 px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
-var UPV = 1050, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
+/* Einfahr-Animationen der Bereiche von unten (alle ganz von unten, translateY(100%)). Früher je Bereich eigenes Tempo (UPV 1050 px/s, shup 40 %
+   mit Einblenden) – seit 10.12.2026 nur noch die Feder (UPSPR), ein Weg für alle (BEWEGUNG.md Block 2). */
+var UPANIM = {lmUp:1, srup:1, cardup:1};
+/* Ist das ein Bereich von unten auf eigener Fläche? Pop-up mit Kopf (.pop-head/.sh-head), .sh-on mit .sh-card, .bupop (Freunde, Mitreisende …) */
+function buIs(el, c){ if(!el || !c || !c.classList) return false; var L = el.classList;
+  return (c.classList.contains("pop-card") && !!c.querySelector(":scope > .pop-head, :scope > .sh-head")) || (L.contains("sh-on") && c.classList.contains("sh-card")) || (L.contains("bupop") && c.classList.contains("ag-card")); }
 /* FAHRPROFIL WIE APPLE KARTEN (Ferdinand 10.12.2026, ersetzt 1050 px/s): Bereiche von unten (und der Bereich von oben) fahren mit einer Feder
    ohne Nachschwingen (kritisch gedämpft, Ansprechzeit UPSPR.r), fast gleiche Dauer (UPSPR.T) egal wie weit, weicher Start, langer sanfter Auslauf.
    Beim Loslassen übernimmt die Feder das Fingertempo (upEase(v) mit v = Anteil der Reststrecke je Sekunde), höchstens so viel, dass nichts überschießt.
@@ -377,10 +378,10 @@ function upEase(vf){ if(!UPLIN) return "cubic-bezier(.32,.72,0,1)"; var w = 2 * 
 function upDur(){ return UPSPR.T; }
 /* Nachgeschärft 09.12. (Zucken): Dauer und Apple-Kurve schon setzen, bevor das erste Bild gemalt ist – dann läuft der Bereich von Anfang an
    gleichmäßig statt im ersten Bild mit der steilen CSS-Kurve vorzuschnellen und danach umzuschalten. */
-function upPre(el){ if(!el || reduceMotion || !el.isConnected) return; var f = UPANIM[getComputedStyle(el).animationName]; if(f!==1) return; var h = el.offsetHeight; if(!(h > 0)) return;
+function upPre(el){ if(!el || reduceMotion || !el.isConnected) return; if(!UPANIM[getComputedStyle(el).animationName]) return; var h = el.offsetHeight; if(!(h > 0)) return;
   el.style.setProperty("animation-duration", upDur().toFixed(3)+"s", "important");
-  el.style.setProperty("animation-timing-function", upEase(0), "important"); }
-/* Bereich von unten einheitlich wie die Kartensuche: nur beim Öffnen ganz von unten einfahren (srup, UPV), nicht bei jedem Neuzeichnen */
+  el.style.setProperty("animation-timing-function", upEase(0), "important"); el.__upk = el.style.animationTimingFunction; }
+/* Bereich von unten: nur beim Öffnen ganz von unten einfahren (srup mit der Feder), nicht bei jedem Neuzeichnen */
 function shIn(el){ if(!el || reduceMotion) return; if(el.hasAttribute("data-fxrest")) FX.unrest(el.parentNode); el.classList.add("sh-in"); upPre(el); [].forEach.call(el.children, upPre); clearTimeout(el.__shi);   // auch an der Hülle aufgerufen (#rnPop, #askPop …): Feder am fahrenden Kind schon vor dem ersten Bild setzen (FALLEN 2, 10.12.)
   if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
   el.__shi = setTimeout(function(){ el.classList.remove("sh-in"); }, 1700); }
@@ -399,20 +400,22 @@ function bzAt(b, x){ if(x <= 0) return 0; if(x >= 1) return 1; var lo = 0, hi = 
   return 3*b[1]*t*(1-t)*(1-t) + 3*b[3]*t*t*(1-t) + t*t*t; }
 function bzInv(b, y){ if(y <= 0) return 0; if(y >= 1) return 1; var lo = 0, hi = 1, x = y; for(var i = 0; i < 30; i++){ x = (lo + hi)/2; if(bzAt(b, x) < y) lo = x; else hi = x; } return x; }
 document.addEventListener("animationstart", function(e){
-  var f = UPANIM[e.animationName], el = e.target, nm = e.animationName; if(!f || !el || !el.getBoundingClientRect) return;
+  var el = e.target, nm = e.animationName; if(!UPANIM[nm] || !el || !el.getBoundingClientRect) return;
   // Höhe kann im ersten Bild noch 0 sein (Inhalt wird gerade aufgebaut) → bis zu 30 Bilder später messen
+  // schon vor dem ersten Bild mit der Feder gestartet (upPre): nichts umstellen – sonst sprang der Bereich im zweiten Bild (Messung 10.12.2026)
+  if(el.__upk && el.style.animationTimingFunction===el.__upk && parseFloat(el.style.animationDuration)===+upDur().toFixed(3)) return;
   (function set(n){ var h = el.getBoundingClientRect().height;
     if(!(h > 0)){ if(n < 30) requestAnimationFrame(function(){ set(n + 1); }); return; }
     // Nachgeschärft 09.12. (Zucken): Die Animation läuft schon (mit Dauer/Kurve aus dem CSS). Dauer und Kurve jetzt umzustellen, ließ den
     // Bereich im zweiten Bild zurück- oder vorspringen. Darum die laufende Stelle merken und nach dem Umstellen genau dort weiterfahren.
     var an = null; try { an = el.getAnimations().filter(function(a){ return a.animationName===nm; })[0] || null; } catch(err){}
     var tm0 = an && an.effect ? an.effect.getComputedTiming() : null, d0 = tm0 ? +tm0.duration : 0, c0 = an ? +an.currentTime : 0, b0 = an ? bzOf(an.effect.getTiming().easing==="linear" ? getComputedStyle(el).animationTimingFunction : an.effect.getTiming().easing) : null;
-    var dur = f===1 ? upDur() : Math.max(.18, Math.min(1.4, f*h/UPV));
+    var dur = upDur();
     el.style.setProperty("animation-duration", dur.toFixed(3)+"s", "important");
     // Effekte (09.12.2026): ganz von unten immer mit der Apple-Kurve – schnell los, weich ankommen, nie über die Unterkante federn
-    if(f===1) el.style.setProperty("animation-timing-function", upEase(0), "important");
+    el.style.setProperty("animation-timing-function", upEase(0), "important");
     if(an && d0 > 0 && c0 > 0 && c0 < d0){ try { getComputedStyle(el).animationDuration;
-      var b1 = f===1 ? [.32,.72,0,1] : bzOf(getComputedStyle(el).animationTimingFunction), y = b0 ? bzAt(b0, c0/d0) : c0/d0, x1 = b1 ? bzInv(b1, y) : c0/d0;
+      var b1 = [.32,.72,0,1], y = b0 ? bzAt(b0, c0/d0) : c0/d0, x1 = b1 ? bzInv(b1, y) : c0/d0;
       an.currentTime = x1 * dur * 1000; } catch(err){} } })(0);
 }, true);
 /* iOS-Fehler beim Fortsetzen der Home-Bildschirm-App (Ferdinand 08.12.2026, IMG_3353): Holt man die App aus dem Multitasking zurück, legt iOS

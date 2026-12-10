@@ -17,7 +17,7 @@ function applySheet(){
   var body = $("body");
   if(desktop.matches){ sheet.style.transform = ""; body.style.paddingBottom = ""; return; }
   var hh = sheet.offsetHeight, off = sheetState==="min" ? hh + 20 : Math.max(0, hh - (sheetVisible() - sheetLift()));
-  // gleiche Geschwindigkeit wie alles von unten (UPV px/s): Dauer nach Strecke
+  // Fahrt mit der Feder wie alles von unten (UPSPR): Strecke für das Fingertempo
   var m = /,\s*(-?[\d.]+)px/.exec(sheet.style.transform), d = m ? Math.abs(off - parseFloat(m[1])) : 0;
   // Einrasten mit Schwung (R6-9): Fingertempo beim Loslassen (SHEETV, px/ms) bestimmt die Dauer, Apple-Kurve bremst weich an der Stufe
   var vt = m ? (off < parseFloat(m[1]) ? -SHEETV : SHEETV) : 0; SHEETV = 0;

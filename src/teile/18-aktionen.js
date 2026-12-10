@@ -227,7 +227,7 @@ function openCatPop(){
 var dayPopFor = null, dayPopMove = false;
 /* „Tag wählen“ als Bereich von unten, Entwurf C „Zeitleiste“ (Ferdinand 08.12.2026): Griff, × links, Titel mittig; oben runde Knöpfe
    „Alle Tage“/„Rückblick“, darunter die Tage an einer senkrechten Linie, Ziele als Abschnitte, rechts Balken „erledigt“ in Tagesfarbe.
-   Fährt mit UPV ein (srup), lässt sich nach unten wegwischen (WEG). Gleicher Aufbau beim Verschieben/Hinzufügen. */
+   Fährt mit der Feder ein (srup), lässt sich nach unten wegwischen (WEG). Gleicher Aufbau beim Verschieben/Hinzufügen. */
 function openDayPop(forId, mv){
   dayPopFor = forId || null; dayPopMove = !!(mv && dayPopFor && dayOf(dayPopFor));
   var mvFrom = dayPopMove ? dayOf(dayPopFor) : "";

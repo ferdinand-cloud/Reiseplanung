@@ -159,7 +159,7 @@ function stPlace(x){ var p = x && x.pl; if(!p || !isFinite(p.la) || !isFinite(p.
 // Wer hat gesehen (nur Besitzer): Bereich von unten in der Story
 function stPanelBox(){ var el = $("stV"), box = el && el.querySelector(".stv-vw"); if(el && !box){ box = document.createElement("div"); box.className = "stv-vw"; el.appendChild(box); } return box; }
 function stViews(){ var x = stCur(), el = $("stV"); if(!x || !el || !stMine()) return; STV.pause = true; STVW = {id:x.id, L:null, k:"views"};
-  stPanelBox(); stViewsRender();
+  var bx = stPanelBox(); stViewsRender(); upPre(bx);
   stCol(acct.user.uid).doc(x.id).collection("v").get().then(function(qs){ if(!STVW || STVW.id!==x.id) return;
     STVW.L = qs.docs.map(function(d){ var v = d.data()||{}; return {u:d.id, at:+v.at||0, n:v.name||"", lk:!!v.lk}; }).sort(function(a, b){ return b.at - a.at; }); stViewsRender(); }, function(){ if(STVW){ STVW.L = []; stViewsRender(); } }); }
 function stViewsRender(){ var box = document.querySelector("#stV .stv-vw"); if(!box || !STVW) return; if(STVW.k==="hl"){ stHlRender(); return; } var L = STVW.L;
@@ -168,7 +168,7 @@ function stViewsRender(){ var box = document.querySelector("#stV .stv-vw"); if(!
       "<div class=\"ag-grp hl-isl st-vl\">"+L.map(function(v){ return "<div class=\"hl-row1\"><span class=\"hl-ri\">"+chAv(v.u, "st-av")+"</span><span class=\"hl-rt\">"+esc(v.n || chName(v.u))+"<small>"+esc(stAgo(v.at))+"</small></span>"+(v.lk ? "<em class=\"st-lk\">"+icf("like")+"</em>" : "")+"</div>"; }).join("")+"</div>"); }
 function stViewsClose(){ var b = document.querySelector("#stV .stv-vw"); if(b) b.remove(); STVW = null; if(STV) STV.pause = false; }
 // Zu Highlight hinzufügen: vorhandenes Highlight wählen oder neues anlegen (Story-Einträge im Highlight: {t:"st", p:sid, ph:sid})
-function stHlPanel(){ var x = stCur(); if(!x || !stMine()) return; STV.pause = true; STVW = Object.assign(STVW || {id:x.id, L:null}, {k:"hl"}); stPanelBox(); stHlRender(); }
+function stHlPanel(){ var x = stCur(); if(!x || !stMine()) return; STV.pause = true; STVW = Object.assign(STVW || {id:x.id, L:null}, {k:"hl"}); var bx = stPanelBox(); stHlRender(); upPre(bx); }
 function stHlRender(){ var box = document.querySelector("#stV .stv-vw"), x = stCur(); if(!box || !x) return;
   box.innerHTML = "<div class=\"stv-gr\"></div><div class=\"stv-vh\"><button type=\"button\" class=\"stv-x\" data-sv=\"vwclose\" aria-label=\"Schließen\">"+ic("close")+"</button><b>Zu Highlight hinzufügen</b><span class=\"stv-x0\"></span></div>"+
     "<div class=\"ag-grp hl-isl st-vl\"><button type=\"button\" class=\"hl-row1\" data-sv=\"hlnew\"><span class=\"hl-ri\">"+ic("plus")+"</span><span class=\"hl-rt\">Neues Highlight</span></button>"+
