@@ -7747,6 +7747,40 @@ await test("Liste: Kopf nur feiner Griff mit Reisename (Entwurf E), ruhige Zeile
   await rp(`closeJpMore(); true`);
 });
 
+await test("Liste: Tage ein- und ausklappen (10.12.), Zustand bleibt, darunter gleitet nur per transform", async () => {
+  await seed();
+  await rp(`localStorage.removeItem("rp-lsfold"); LSFOLD = {}; T().done.p1 = 1; T().done.p4 = 1; T().done.p5 = 1; lsTab = "places"; lsFilter = "all"; lsVis = "all"; openLsPage();`); await page.waitForTimeout(300);
+  const st = async () => page.evaluate(() => [...document.querySelectorAll("#lsView .ls-fold")].map(h => h.getAttribute("data-day")+":"+h.getAttribute("aria-expanded")+":"+(h.nextElementSibling.hidden ? 0 : h.nextElementSibling.querySelectorAll(".ls-row[data-pid]").length)).join(","));
+  const s0 = await st(); ok(s0.split(",").length >= 2 && !/:false:/.test(s0), "Anfangs nicht alle Tage offen: "+s0);
+  const k = await page.evaluate(() => document.querySelector("#lsView .ls-fold").getAttribute("data-day"));
+  // Messen: was darunter liegt, gleitet nur per transform, nichts springt
+  await rp(`window.__lsA = []; (function(){ var o = window.__lsO = Element.prototype.animate; Element.prototype.animate = function(kf, op){ if(this.parentNode && this.parentNode.classList && this.parentNode.classList.contains("ls-page")) window.__lsA.push(Object.keys((Array.isArray(kf) ? kf[0] : kf)||{}).filter(function(x){ return x!=="offset" && x!=="easing" && x!=="boxShadow"; }).join("|")); return o.apply(this, arguments); }; })(); true`);
+  const y0 = await page.evaluate(() => document.querySelectorAll("#lsView .ls-fold")[1].getBoundingClientRect().top);
+  await page.tap('#lsView .ls-fold[data-day="'+k+'"] .ls-dt'); await page.waitForTimeout(40);
+  const mid = await page.evaluate(() => document.querySelectorAll("#lsView .ls-fold")[1].getBoundingClientRect().top);
+  await page.waitForTimeout(400);
+  const y1 = await page.evaluate(() => document.querySelectorAll("#lsView .ls-fold")[1].getBoundingClientRect().top);
+  ok(new RegExp(k+":false:0").test(await st()), "Tag klappt nicht zu: "+await st());
+  ok(y1 < y0 - 20 && mid > y1 + 5 && mid <= y0 + 1, "Nächster Tag gleitet nicht hoch (springt): "+[y0, mid, y1].join("/"));
+  ok(await rp(`__lsA.filter(Boolean).length > 0 && __lsA.every(function(x){ return !x || /^(transform|opacity)$/.test(x); })`), "Bewegung nicht nur transform/opacity: "+await rp(`__lsA.join(",")`));
+  await rp(`Element.prototype.animate = window.__lsO; true`);
+  ok(await page.locator('#lsView .ls-fold[data-day="'+k+'"] .ls-dc').innerText().then(t => /Ort/.test(t)), "Zugeklappt fehlt die Anzahl");
+  // Karten-Knopf im Kopf klappt nicht, sondern bleibt eigene Aktion
+  ok(await page.locator('#lsView .ls-fold[data-day="'+k+'"] [data-act=lsday]').count()===1, "Karten-Knopf fehlt im Kopf");
+  // Zustand bleibt beim Neuzeichnen und nach Verlassen/Zurückkehren
+  await rp(`closeLsPage(); true`); await page.waitForTimeout(200); await rp(`openLsPage(); true`); await page.waitForTimeout(300);
+  ok(new RegExp(k+":false:0").test(await st()), "Zustand geht beim Zurückkehren verloren: "+await st());
+  ok(await rp(`JSON.parse(localStorage.getItem("rp-lsfold"))[S.cur]["`+k+`"]===1`), "Zustand nicht gemerkt");
+  await shot("liste-tag-zu");
+  // gilt auch in „Alle“ und „Fotos“ (gleicher Tag zu)
+  await rp(`lsTab = "all"; renderLs(); true`); ok(new RegExp(k+":false:0").test(await st()), "In „Alle“ nicht zugeklappt: "+await st());
+  // wieder aufklappen
+  await page.tap('#lsView .ls-fold[data-day="'+k+'"] .ls-dt'); await page.waitForTimeout(400);
+  ok(!/:false:/.test(await st()), "Tag klappt nicht wieder auf: "+await st());
+  ok(await rp(`!localStorage.getItem("rp-lsfold") || !JSON.parse(localStorage.getItem("rp-lsfold"))[S.cur]`), "Aufgeklappt bleibt im Speicher");
+  await rp(`lsTab = "places"; closeLsPage(); true`);
+});
+
 await test("Routen-Pop-up: ein Knopf „In anderer App navigieren“ mit Auswahl Apple Karten / Google Maps", async () => {
   await seed();
   await rp(`me = {la:40.7215, lo:-73.9890, acc:8}; openGo("p2");`); await page.waitForTimeout(200);

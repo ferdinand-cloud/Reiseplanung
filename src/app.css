@@ -8723,3 +8723,10 @@ body.navon #ctrl{bottom:auto !important;height:auto !important;align-content:sta
 body.gated #fgPop.fg-pop > .pop-card:has(> .pop-head){margin:0 !important;width:100% !important;max-width:520px !important;border-radius:24px 24px 0 0 !important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important}
 /* Navigation: ein Knopf für die Ausrichtung (Kompass rechts über dem Bereich unten); der allgemeine Kompass ruht solange */
 body.navon #compass{display:none !important}
+
+/* Tage in der Liste ein- und ausklappen (Ferdinand 10.12.2026): Kopf antippen, Pfeil wie im Planer (zu › · offen ⌄) */
+.lsview .ls-dh.ls-fold{cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.ls-dchev{flex:0 0 auto;font:400 19px/1 var(--f-body);font-style:normal;color:var(--muted);transform:rotate(90deg);transition:transform .3s cubic-bezier(.32,.72,0,1);margin:0 2px}
+.ls-dh[aria-expanded=false] .ls-dchev{transform:none}
+.ls-db[hidden]{display:none !important}
+@media (prefers-reduced-motion:reduce){ .ls-dchev{transition:none} }

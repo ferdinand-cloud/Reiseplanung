@@ -8746,6 +8746,13 @@ body.navon #ctrl{bottom:auto !important;height:auto !important;align-content:sta
 body.gated #fgPop.fg-pop > .pop-card:has(> .pop-head){margin:0 !important;width:100% !important;max-width:520px !important;border-radius:24px 24px 0 0 !important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important}
 /* Navigation: ein Knopf für die Ausrichtung (Kompass rechts über dem Bereich unten); der allgemeine Kompass ruht solange */
 body.navon #compass{display:none !important}
+
+/* Tage in der Liste ein- und ausklappen (Ferdinand 10.12.2026): Kopf antippen, Pfeil wie im Planer (zu › · offen ⌄) */
+.lsview .ls-dh.ls-fold{cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.ls-dchev{flex:0 0 auto;font:400 19px/1 var(--f-body);font-style:normal;color:var(--muted);transform:rotate(90deg);transition:transform .3s cubic-bezier(.32,.72,0,1);margin:0 2px}
+.ls-dh[aria-expanded=false] .ls-dchev{transform:none}
+.ls-db[hidden]{display:none !important}
+@media (prefers-reduced-motion:reduce){ .ls-dchev{transition:none} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -16431,6 +16438,25 @@ function lsFiltMenu(){
   if(canPriv()) h += "<div class=\"vp-h ls-fh\">Sichtbarkeit</div>"+it("lsvis", "all", "Alle", null, lsVis==="all")+["priv","trip","pub"].map(function(v){ return it("lsvis", v, VISLBL[v], LSCNT.vis[v], lsVis===v, visIco(v)); }).join("");
   return h; }
 function lsFiltRefresh(){ var m = $("jpMenu"), b = document.querySelector("#lsView [data-act=lsfiltpick]"); if(m && !m.hidden && b && !b.hidden){ m.innerHTML = lsFiltMenu(); } else closeJpMore(); }
+/* Tage in der Liste ein- und ausklappen (Ferdinand 10.12.2026): Kopf antippen klappt den Tag zu bzw. auf, wie die Tage im Planer.
+   Zustand je Reise und Gerät (rp-lsfold), bleibt beim Zurückkehren und Neuzeichnen. Klappen ohne Neuzeichnen: Inhalt ein-/ausblenden,
+   alles darunter gleitet per transform von der alten Lage (0,3 s, Apple-Kurve, BEWEGUNG.md Block 9 Nr. 1). */
+var LSFOLD = (function(){ try { return JSON.parse(lsGet("rp-lsfold")||"{}") || {}; } catch(e){ return {}; } })();
+function lsShut(k){ var m = LSFOLD[S.cur]; return !!(m && m[k]); }
+function lsDh(D, cnt, map){ var shut = lsShut(D.key);
+  return "<div class=\"nt-sec ls-dh ls-fold\" data-act=\"lsfold\" data-day=\""+D.key+"\" role=\"button\" tabindex=\"0\" aria-expanded=\""+!shut+"\" aria-label=\"Tag "+D.n+" "+(shut ? "aufklappen" : "einklappen")+"\"><i class=\"ls-dn\" style=\"background:"+dayColor(D)+"\">"+D.n+"</i><span class=\"ls-dt\">Tag "+D.n+" <small>· "+esc(D.lbl)+"</small></span><small class=\"ls-dc\">"+cnt+"</small><em class=\"ls-dchev\" aria-hidden=\"true\">›</em>"+
+    (map ? "<button type=\"button\" class=\"ls-dmap\" data-act=\"lsday\" data-day=\""+D.key+"\" aria-label=\"Tag "+D.n+" auf der Karte zeigen\">"+MAPGO+"</button>" : "")+"</div><div class=\"ls-db\" data-day=\""+D.key+"\""+(shut ? " hidden" : "")+">"; }
+function lsFold(hd){ var k = hd.getAttribute("data-day"), b = hd.nextElementSibling; if(!k || !b || !b.classList.contains("ls-db")) return;
+  var shut = !b.hidden, m = LSFOLD[S.cur] || (LSFOLD[S.cur] = {}); if(shut) m[k] = 1; else delete m[k]; if(!Object.keys(m).length) delete LSFOLD[S.cur]; lsSet("rp-lsfold", JSON.stringify(LSFOLD));
+  if(lsSwOpen) lsSwClose();
+  var sib = [], vh = innerHeight; for(var e = b.nextElementSibling; e; e = e.nextElementSibling) sib.push(e);
+  var y0 = sib.map(function(x){ return x.getBoundingClientRect().top; });
+  b.hidden = shut; hd.setAttribute("aria-expanded", !shut); hd.setAttribute("aria-label", hd.getAttribute("aria-label").replace(/ (aufklappen|einklappen)$/, shut ? " aufklappen" : " einklappen"));
+  if(reduceMotion) return;
+  sib.forEach(function(x, i){ var y1 = x.getBoundingClientRect().top, dy = y0[i] - y1; if(Math.abs(dy) < 1 || (y0[i] > vh && y1 > vh)) return;
+    x.animate([{transform:"translateY("+dy+"px)"}, {transform:"none"}], {duration:300, easing:EASE.sheet}); });
+  if(!shut) b.animate([{opacity:0}, {opacity:0, offset:.15}, {opacity:1}], {duration:300, easing:"ease"}); }
+document.addEventListener("keydown", function(e){ var hd = e.target.closest && e.target.closest(".ls-fold"); if(!hd || (e.key!=="Enter" && e.key!==" ") || e.target!==hd) return; e.preventDefault(); lsFold(hd); });
 function renderLs(){
   var el = $("lsView"); if(!el || (SWP.keep==="lsView" && el.firstChild)) return;   // Seitenwischen: schon vorgezeichnet
   var t = T(), ds = days(), ids = liveIds().filter(function(id){ return !isViewerOf(id); }); // nur eigene Reisen, keine beobachteten
@@ -16472,11 +16498,11 @@ function renderLs(){
     var hlIds = {}; hls.forEach(function(x){ if(x.id) hlIds[x.id] = 1; }); tops.forEach(function(v){ hlIds[v.id] = 1; });
     var nAll = 0, sec = function(D, vs, hx, ps){
       var n = vs.length + hx.length + (ps.length ? 1 : 0); if(!n) return ""; nAll += n;
-      var o = D ? "<div class=\"nt-sec ls-dh\"><i class=\"ls-dn\" style=\"background:"+dayColor(D)+"\">"+D.n+"</i><span class=\"ls-dt\">Tag "+D.n+" <small>· "+esc(D.lbl)+"</small></span><small class=\"ls-dc\">"+n+(n===1 ? " Eintrag" : " Einträge")+"</small>"+(vs.length ? "<button type=\"button\" class=\"ls-dmap\" data-act=\"lsday\" data-day=\""+D.key+"\" aria-label=\"Tag "+D.n+" auf der Karte zeigen\">"+MAPGO+"</button>" : "")+"</div>" : "<div class=\"nt-sec\">Ohne Tag</div>";
+      var o = D ? lsDh(D, n+(n===1 ? " Eintrag" : " Einträge"), vs.length) : "<div class=\"nt-sec\">Ohne Tag</div><div>";
       if(vs.length || hx.length) o += "<div class=\"ag-grp ls-list\">"+vs.map(function(v){ var p = P(v.id); return row(v.id, (hlIds[v.id] ? "Highlight · " : "")+[timeOf(v.id), CATNAME[p.c]].filter(Boolean).join(" · ")); }).join("")+
         hx.map(function(x){ return "<div class=\"ls-row\"><span class=\"ls-th ico\">"+icf("star")+"</span><span class=\"ls-t\"><b>"+esc(x.n)+"</b><small>Highlight des Tages</small></span></div>"; }).join("")+"</div>";
       if(ps.length) o += "<div class=\"ls-grid ls-all-ph\">"+ps.map(function(x){ return "<button type=\"button\" class=\"ls-ph\" data-act=\"lsph\" data-pid=\""+x.id+"\" data-ph=\""+x.ph+"\" aria-label=\"Foto von "+esc(P(x.id).n)+"\"><img data-ph=\""+x.ph+"\" alt=\"\"></button>"; }).join("")+"</div>";
-      return o; };
+      return o+"</div>"; };
     ds.forEach(function(D){ h += sec(D, visited.filter(function(v){ return v.D===D; }), hls.filter(function(x){ return x.D===D && !x.id; }), phs.filter(function(x){ return x.D===D; })); });
     h += sec(null, [], [], phs.filter(function(x){ return !x.D; }));
     if(!nAll) h += "<p class=\"note nt-empty\">"+emIc("pin")+"Noch nichts erlebt. Abgehakte Stopps, Highlights und Fotos erscheinen hier.</p>";
@@ -16489,13 +16515,13 @@ function renderLs(){
     else if(!shownV.length) h += "<p class=\"note nt-empty\">Alle besuchten Orte sind bewertet. 🎉</p>";
     var lastD = null;
     shownV.forEach(function(v){
-      if(v.D!==lastD){ if(lastD) h += "</div>"; lastD = v.D; var nD = shownV.filter(function(x){ return x.D===v.D; }).length; h += "<div class=\"nt-sec ls-dh\"><i class=\"ls-dn\" style=\"background:"+dayColor(v.D)+"\">"+v.D.n+"</i><span class=\"ls-dt\">Tag "+v.D.n+" <small>· "+esc(v.D.lbl)+"</small></span><small class=\"ls-dc\">"+nD+(nD===1 ? " Ort" : " Orte")+"</small><button type=\"button\" class=\"ls-dmap\" data-act=\"lsday\" data-day=\""+v.D.key+"\" aria-label=\"Tag "+v.D.n+" auf der Karte zeigen\">"+MAPGO+"</button></div><div class=\"ag-grp ls-list\">"; }
+      if(v.D!==lastD){ if(lastD) h += "</div></div>"; lastD = v.D; var nD = shownV.filter(function(x){ return x.D===v.D; }).length; h += lsDh(v.D, nD+(nD===1 ? " Ort" : " Orte"), true)+"<div class=\"ag-grp ls-list\">"; }
       if(lsFilter==="unrated" && !isRO()){
         var rh = row(v.id, "", true).replace('<button type="button" class="ls-row" data-act="lsgo"', '<button type="button" class="ls-row ls-in" data-act="lsgo"');
         h += "<div class=\"ls-wrap\" data-id=\""+v.id+"\">"+rh+"<button type=\"button\" class=\"ls-rate\" data-act=\"ratepick\" aria-haspopup=\"menu\">"+ic("star", "ii")+" Bewerten</button></div>";
       } else h += row(v.id);
     });
-    if(lastD) h += "</div>";
+    if(lastD) h += "</div></div>";
   } else if(lsTab==="hl"){
     if(!hls.length && !tops.length) h += "<p class=\"note nt-empty\">Noch keine Highlights. Markiere in der Bewertung eines Ortes „★ Highlight des Tages“ oder bewerte Orte mit Outstanding oder Must Have.</p>";
     if(hls.length){ h += "<div class=\"nt-sec\">★ Highlights der Tage</div><div class=\"ag-grp ls-list\">"+hls.map(function(x){ return x.id ? row(x.id, "Tag "+x.D.n+" · "+x.D.lbl) : "<div class=\"ls-row\"><span class=\"ls-t\"><b>"+esc(x.n)+"</b><small>Tag "+x.D.n+" · "+esc(x.D.lbl)+"</small></span></div>"; }).join("")+"</div>"; }
@@ -16505,10 +16531,10 @@ function renderLs(){
     var lastG = undefined;
     phs.forEach(function(x){
       var g = x.D ? x.D.key : "";
-      if(g!==lastG){ if(lastG!==undefined) h += "</div>"; lastG = g; h += "<div class=\"nt-sec\">"+(x.D ? "Tag "+x.D.n+" · "+esc(x.D.lbl) : "Ohne Tag")+"</div><div class=\"ls-grid\">"; }
+      if(g!==lastG){ if(lastG!==undefined) h += "</div></div>"; lastG = g; var nP = phs.filter(function(y){ return y.D===x.D; }).length; h += (x.D ? lsDh(x.D, nP+(nP===1 ? " Foto" : " Fotos"), false) : "<div class=\"nt-sec\">Ohne Tag</div><div>")+"<div class=\"ls-grid\">"; }
       h += "<button type=\"button\" class=\"ls-ph\" data-act=\"lsph\" data-pid=\""+x.id+"\" data-ph=\""+x.ph+"\" aria-label=\"Foto von "+esc(P(x.id).n)+"\"><img data-ph=\""+x.ph+"\" alt=\"\"></button>";
     });
-    if(lastG!==undefined) h += "</div>";
+    if(lastG!==undefined) h += "</div></div>";
   }
   lsSwOpen = null; el.innerHTML = h+"</div>"; fillPhotos(el);
 }
@@ -31492,6 +31518,7 @@ document.addEventListener("click", function(e){
         return "<button type=\"button\" role=\"menuitemradio\" data-act=\"lstab\" data-v=\""+k+"\" aria-checked=\""+on+"\"><span class=\"ai\">"+a[2]+"</span><span class=\"cm-t\"><b>"+a[0]+"</b></span><small class=\"ls-n\">"+a[1]+"</small>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "lsa"); break;
     case "lsgo": lsGoMap(t.getAttribute("data-pid")); break;
     case "lsopen": var lop = t.getAttribute("data-pid"); if(P(lop)) openJPop(lop, dayOf(lop) || ""); break;
+    case "lsfold": lsFold(t); break;
     case "lsday": closeLsPage(); var lsd = t.getAttribute("data-day"); if(dayByKey(lsd)){ cur = lsd; tab = "day"; renderAll(); fitDay(); } break;
     case "lsph": var lpid = t.getAttribute("data-pid"); if(P(lpid)){ openJPop(lpid, dayOf(lpid) || "", t.getAttribute("data-ph")); if(jp) jp.ret = "list"; } break;
     case "navprof": if(profOpen) tbHome("profView"); else openProfile(); break;

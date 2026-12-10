@@ -610,6 +610,7 @@ document.addEventListener("click", function(e){
         return "<button type=\"button\" role=\"menuitemradio\" data-act=\"lstab\" data-v=\""+k+"\" aria-checked=\""+on+"\"><span class=\"ai\">"+a[2]+"</span><span class=\"cm-t\"><b>"+a[0]+"</b></span><small class=\"ls-n\">"+a[1]+"</small>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join(""), "lsa"); break;
     case "lsgo": lsGoMap(t.getAttribute("data-pid")); break;
     case "lsopen": var lop = t.getAttribute("data-pid"); if(P(lop)) openJPop(lop, dayOf(lop) || ""); break;
+    case "lsfold": lsFold(t); break;
     case "lsday": closeLsPage(); var lsd = t.getAttribute("data-day"); if(dayByKey(lsd)){ cur = lsd; tab = "day"; renderAll(); fitDay(); } break;
     case "lsph": var lpid = t.getAttribute("data-pid"); if(P(lpid)){ openJPop(lpid, dayOf(lpid) || "", t.getAttribute("data-ph")); if(jp) jp.ret = "list"; } break;
     case "navprof": if(profOpen) tbHome("profView"); else openProfile(); break;
