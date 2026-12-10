@@ -93,6 +93,7 @@
 - **Vorschau der Navigation: gewählter Weg ohne Haken** · *falsch:* Haken-Kreis `.nsh-c` nur für `.nsh-r[aria-checked]` gestaltet, in der Vorschau heißt die Zeile `.npv-alt` · *richtig:* gewählt-Zustand je Zeilenart gestalten und im Test die Farbe prüfen · Test „Navigation Wegoptionen und Alternativen …“ · v1027.
 - **„Rückgängig“ bei offener Tagesleiste braucht zwei Tipps (erst klappt die Leiste zu)** · *falsch:* Tipp-daneben-Schließen (`pointerdown` im Capture) zählt den Hinweis unten mit · *richtig:* `#toast` dort ausnehmen; Hinweise/Rückfragen über einer offenen Leiste nie als „daneben“ werten · Test „Wischrichtung einheitlich …“ · v1030.
 - **Navigation: Standortpunkt ruckelt und springt, Karte fährt stoßweise nach** · *falsch:* rohe Ortung (etwa 1-mal je Sekunde) direkt gezeichnet und je Ortung eine eigene Kamerafahrt (`easeTo` 0,6 s) · *richtig:* geglätteter Standort (auf dem Weg einrasten, je Bild weiterrechnen, Ausreißer übergehen), Kamera an derselben Rechnung → Regel 9 Nr. 10 · Test „Navigation ruhiger Standort …“ · v1033.
+- **Tagesplan geht beim Start der Route groß auf** · falsch: allgemeine Rückkehr (RETW) stellt den Bereich wieder her, sobald die Ortskarte beim „Los“ schließt · richtig: läuft eine Navigation, stellt RETW nichts wieder her, `navStart` leert RETW · Test „Navigation Start aus dem Tagesplan“ · v1034
 - **Globus sitzt zu tief** · *falsch:* Kamera-Mitte ohne die unteren Bedienelemente · *richtig:* `globePad` mit freier Fläche · v853.
 
 ## 11 Darstellung (Layout, Glas, Statusleiste)

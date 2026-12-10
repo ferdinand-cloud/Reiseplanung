@@ -680,7 +680,7 @@ function navStart(p, mode, pref, pre){
   navEnd(true); try { navClearViews(); } catch(e){}
   NAV = {tgt:{la:p.la, lo:p.lo, n:p.n, id:p.id || null}, pref:pref || p, mode:mode || "walk", follow:true, hidden:false, first:true, busy:false, err:"", pre:pre || null};
   NAVREST.t = Date.now(); clearInterval(NAVREST.iv); NAVREST.iv = setInterval(navRestTick, 1000);
-  closeCatPop(); select(null); if(!desktop.matches) setSheet("min");
+  RETW = []; closeCatPop(); select(null); if(!desktop.matches) setSheet("min");
   document.body.classList.add("navon"); try { startCompass(); } catch(e){}
   if(!navDragHooked && map){ navDragHooked = true; map.on("dragstart", function(){ if(NAV && NAV.follow){ NAV.follow = false; navRender(); } }); }
   try { if(navigator.wakeLock) navigator.wakeLock.request("screen").then(function(l){ navWake = l; }, function(){}); } catch(e){}

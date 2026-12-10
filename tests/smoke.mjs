@@ -7180,6 +7180,27 @@ await test("Navigation Vorschau mit Los: Bereich von unten mit Verkehrsmitteln u
   await rp(`navEnd(true)`);
 });
 
+await test("Navigation Start aus dem Tagesplan: nach „Los“ bleibt der Tagesplan-Bereich zu, nach × der Vorschau kommt er wieder", async () => {
+  await seed();
+  const st = () => rp(`sheetState+"/"+tab+"/"+(sel||"-")+"/"+(document.getElementById("catPop").hidden?"":"cat")+(document.getElementById("jpMenu")?"jp":"")+(NAV?"NAV":"")`);
+  for(const h of ["mid", "full"]){
+    await rp(`me = {la:40.7215, lo:-73.9890, acc:8}; setSheet("${h}")`); await page.waitForTimeout(600);
+    await page.locator("#body [data-act=stopopen]").first().click(); await page.waitForTimeout(800);
+    await page.locator("[data-act=go]:visible").first().click(); await page.waitForTimeout(800);
+    await page.locator("#catPop [data-act=navstart][data-mode=walk]").click(); await page.waitForSelector("#jpMenu.npv [data-act=navlos]"); await page.waitForTimeout(800);
+    await page.locator("#jpMenu [data-act=navlos]").click();
+    await page.waitForFunction(() => window.__rp("!!NAV"), null, {timeout:4000});
+    await page.waitForTimeout(1200);
+    ok(await rp(`!!NAV && sheetState==="min"`), "Tagesplan-Bereich geht beim Start der Route wieder auf ("+h+"): "+await rp(`sheetState`));
+    await rp(`navEnd(true)`); await page.waitForTimeout(300);
+  }
+  // Vorschau mit × geschlossen (nicht gestartet): der Tagesplan kommt wie vorher zurück
+  await rp(`setSheet("mid")`); await page.waitForTimeout(600);
+  await page.locator("#body [data-act=stopopen]").first().click(); await page.waitForTimeout(800);
+  await rp(`select(null)`); await page.waitForTimeout(900);
+  ok(await rp(`!NAV && sheetState==="mid"`), "Ohne Navigation kommt der Tagesplan-Bereich nach dem Schließen nicht zurück: "+await rp(`sheetState`));
+});
+
 await test("Navigation Schritte und Ankunft teilen: Liste der Schritte von unten, Teilen per Tipp in den Chat, Zeit läuft mit, Angekommen", async () => {
   await seed();
   await rp(`me = {la:40.7215, lo:-73.9890, acc:8}; navStart(P("p2"), "walk");`);

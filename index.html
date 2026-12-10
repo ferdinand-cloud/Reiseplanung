@@ -26387,7 +26387,7 @@ function navStart(p, mode, pref, pre){
   navEnd(true); try { navClearViews(); } catch(e){}
   NAV = {tgt:{la:p.la, lo:p.lo, n:p.n, id:p.id || null}, pref:pref || p, mode:mode || "walk", follow:true, hidden:false, first:true, busy:false, err:"", pre:pre || null};
   NAVREST.t = Date.now(); clearInterval(NAVREST.iv); NAVREST.iv = setInterval(navRestTick, 1000);
-  closeCatPop(); select(null); if(!desktop.matches) setSheet("min");
+  RETW = []; closeCatPop(); select(null); if(!desktop.matches) setSheet("min");
   document.body.classList.add("navon"); try { startCompass(); } catch(e){}
   if(!navDragHooked && map){ navDragHooked = true; map.on("dragstart", function(){ if(NAV && NAV.follow){ NAV.follow = false; navRender(); } }); }
   try { if(navigator.wakeLock) navigator.wakeLock.request("screen").then(function(l){ navWake = l; }, function(){}); } catch(e){}
@@ -33570,7 +33570,8 @@ function retBig(el){ if(!el || el.hidden || el.id==="tripMenu" || el.id==="sheet
 function retCheck(){ RETW = RETW.filter(function(w){ if(w.els.some(function(el){ return !el.hidden && el.isConnected; })) return true;
   // hat das Schließen selbst woandershin geführt (z. B. Planer › „Tag auf der Karte planen“), gilt das Ziel dieser Aktion
   var nav = w.p.tab!==tab || w.p.cur!==cur || w.p.sh!==sheetState;
-  if(!nav && !pgNow() && retLost(w.m) && !PL.open && !chPage) mapRestore(w.m, true); return false; }); }
+  // läuft eine Navigation, bleibt alles zu: „Los“ ist eine abgeschlossene Aktion (Fehler 10.12.2026: Tagesplan ging beim Start der Route wieder auf)
+  if(!nav && !NAV && !pgNow() && retLost(w.m) && !PL.open && !chPage) mapRestore(w.m, true); return false; }); }
 (function(){
   var mo = new MutationObserver(function(){ if(RETW.length) setTimeout(retCheck, 60); });
   mo.observe(document.body, {attributes:true, attributeFilter:["hidden"], subtree:true, childList:true});

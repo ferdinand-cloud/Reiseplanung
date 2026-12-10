@@ -142,7 +142,8 @@ function retBig(el){ if(!el || el.hidden || el.id==="tripMenu" || el.id==="sheet
 function retCheck(){ RETW = RETW.filter(function(w){ if(w.els.some(function(el){ return !el.hidden && el.isConnected; })) return true;
   // hat das Schließen selbst woandershin geführt (z. B. Planer › „Tag auf der Karte planen“), gilt das Ziel dieser Aktion
   var nav = w.p.tab!==tab || w.p.cur!==cur || w.p.sh!==sheetState;
-  if(!nav && !pgNow() && retLost(w.m) && !PL.open && !chPage) mapRestore(w.m, true); return false; }); }
+  // läuft eine Navigation, bleibt alles zu: „Los“ ist eine abgeschlossene Aktion (Fehler 10.12.2026: Tagesplan ging beim Start der Route wieder auf)
+  if(!nav && !NAV && !pgNow() && retLost(w.m) && !PL.open && !chPage) mapRestore(w.m, true); return false; }); }
 (function(){
   var mo = new MutationObserver(function(){ if(RETW.length) setTimeout(retCheck, 60); });
   mo.observe(document.body, {attributes:true, attributeFilter:["hidden"], subtree:true, childList:true});
