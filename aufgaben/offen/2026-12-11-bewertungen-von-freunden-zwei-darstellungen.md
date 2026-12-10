@@ -8,4 +8,5 @@ Bewertungen je Mitreisendem funktionieren (getestet mit Hannah, siehe `erledigt/
 
 - Zwei verschiedene Vorschläge für die Darstellung bauen.
 - Beide Vorschläge müssen zeigen, wie es bei vielen Bewertungen von Freunden aussieht, z. B. 25.
+- Die Vorschläge sollen mit dem Modell Claude Fable 5.2 erstellt werden (Wunsch Ferdinand 11.12.).
 - Danach nach `wartet-auf-dich/` mit Zeile `Entscheiden: …` und Entscheidungskarte.
