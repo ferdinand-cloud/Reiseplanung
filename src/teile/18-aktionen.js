@@ -986,9 +986,7 @@ document.addEventListener("click", function(e){
     case "vout": pushAusDann(function(){ window.firebase.auth().signOut(); }); break;
     case "akzu": akDone(); break;
     case "akeye": var akp = $("akPw"); if(akp){ var akz = akp.type==="password"; akp.type = akz ? "text" : "password"; t.setAttribute("aria-pressed", akz ? "true" : "false"); t.setAttribute("aria-label", akz ? "Passwort verbergen" : "Passwort zeigen"); } break;
-    case "acforgot": var cf = acctCreds(); if(!cf.email){ setAcct("off", "Bitte zuerst die E-Mail eingeben."); break; }
-      sendReset(cf.email).then(function(){ setAcct("off", "Wir haben dir einen Link zum Zurücksetzen geschickt. Danach hier mit dem neuen Passwort anmelden."); }, function(e){ setAcct("off", acctErr(e)); });
-      break;
+    case "acforgot": fgOpen(); break;   // eigener Bereich von unten (Entwurf A, 10.12.2026) statt kleinem Text
     case "acout": closeSettings(); pushAusDann(function(){ window.firebase.auth().signOut().then(function(){
         // Gerät freigeben: lokale Kopie entfernen, sie liegt im Konto
         acctLocalClear("Abgemeldet.");

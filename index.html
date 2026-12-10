@@ -8717,6 +8717,33 @@ body.navon #ctrl{bottom:auto !important;height:auto !important;align-content:sta
 #navRest .nr-f{flex:0 0 auto;text-align:center}
 #navRest .nr-f b{display:block;font:500 17px/1.3 var(--f-body);color:#D4D4D8}
 #navRest .nr-f small{display:block;margin-top:4px;font:400 13.5px/1.3 var(--f-body);color:#71717A}
+/* Passwort vergessen (Entwurf A, 10.12.2026): Bereich von unten über der Anmeldeseite (#gate z 100, Konto erstellen 110) */
+.pop.bu-top.fg-pop{z-index:112}
+.fg-card .pop-head h4:empty{visibility:hidden}
+.fg-card .fg-tx{margin:4px 4px 16px;text-align:center;font:400 15px/1.45 var(--f-body);color:var(--muted)}
+.fg-card .fg-fld{display:flex;align-items:center;gap:10px;height:50px;padding:0 18px;border-radius:25px;background:rgba(118,118,128,.12);color:var(--muted);cursor:text}
+.fg-card .fg-fld:focus-within{box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent)}
+.fg-card .fg-fld:has(.fx-bad){box-shadow:inset 0 0 0 1.5px #C4584F}
+.fg-card .fg-fld svg{width:20px;height:20px;flex:none}
+.fg-card .fg-fld input{flex:1;min-width:0;height:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:none;font:400 16px var(--f-body);color:var(--ink)}
+.fg-card .fg-fld input::placeholder{color:var(--muted);opacity:1}
+.fg-card .fg-err{margin:10px 4px 0;text-align:center;font:400 13.5px/1.4 var(--f-body);color:var(--del,#C4584F)}
+.fg-card .fg-ok{width:64px;height:64px;margin:2px auto 0;border-radius:50%;background:var(--accent);color:var(--onac,#fff);display:grid;place-items:center}
+.fg-card .fg-ok svg{width:28px;height:28px}
+.fg-card .fg-h{margin:14px 0 0;text-align:center;font:600 21px/1.25 var(--f-body);color:var(--ink)}
+.fg-card .fg-to{margin:6px 0 0;text-align:center;font:400 15px/1.4 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
+.fg-card .fg-to b{font-weight:600;color:var(--ink)}
+.fg-card .fg-isl{margin-top:16px;border-radius:16px;background:var(--pg-isl,rgba(255,255,255,.78));overflow:hidden}
+.fg-card .fg-row{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;font:400 13.5px/1.4 var(--f-body);color:var(--muted)}
+.fg-card .fg-row + .fg-row{border-top:1px solid var(--hair,rgba(60,60,67,.14))}
+.fg-card .fg-row > div{flex:1;min-width:0}
+.fg-card .fg-row b{display:block;font:500 15.5px/1.35 var(--f-body);color:var(--ink)}
+.fg-card .fg-ci{width:30px;height:30px;flex:none;border-radius:50%;background:rgba(118,118,128,.12);color:var(--muted);display:grid;place-items:center}
+.fg-card .fg-ci svg{width:17px;height:17px}
+.fg-card .fg-row.warn .fg-ci{background:color-mix(in srgb,#C4584F 14%,transparent);color:#C4584F}
+.fg-card .pop-foot .pf-alt:disabled{opacity:.6;cursor:default}
+/* Über der Anmeldeseite gibt es keine Leiste unten: ganz unten andocken, volle Breite (sonst schwebt er über einer unsichtbaren Kapsel) */
+body.gated #fgPop.fg-pop > .pop-card:has(> .pop-head){margin:0 !important;width:100% !important;max-width:520px !important;border-radius:24px 24px 0 0 !important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important}
 /*@@ ende @@*/
 </style>
 </head>
@@ -16954,6 +16981,84 @@ function pwChange(old, nw, nw2){
     pwOpen(/wrong-password|invalid-credential|invalid-login/.test(c) ? "Das aktuelle Passwort stimmt nicht." : /too-many/.test(c) ? "Zu viele Versuche – bitte später erneut." : /weak-password/.test(c) ? "Das neue Passwort ist zu schwach." : acctErr(e));
   });
 }
+/* Passwort vergessen (Ferdinand 10.12.2026, Entwurf A „Bereich von unten“): statt eines kleinen Texts unter der Anmeldung ein eigener Bereich.
+   Schritt 1: Adresse (aus der Anmeldung übernommen) + „Link senden“. Schritt 2: Haken „Mail ist unterwegs“, Spam-Hinweis, nur der neueste Link gilt,
+   „Erneut senden“ erst nach 60 s. Der Server schickt höchstens 3 Mails pro Stunde und Adresse (RESOURCE_EXHAUSTED → too-many); die App zählt
+   die eigenen Sendungen je Adresse mit (localStorage rp-fgsent), um Nummer, Wartezeit und Grenze anzuzeigen. Versand bleibt sendReset. */
+var FG = null, FGWAIT = 60000, FGMAX = 3, FGHOUR = 3600000, fgTick = 0;
+var FG_IC = {ok:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 12.5l4 4 8-9\"/></svg>",
+  spam:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 13l2.5-7h11L20 13v5a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 18z\"/><path d=\"M4 13h4.5l1 2h5l1-2H20\"/></svg>",
+  link:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1\"/></svg>",
+  clock:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.1\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/></svg>"};
+function fgSent(mail, add){
+  var all = {}, now = Date.now(), k = String(mail || "").toLowerCase();
+  try { all = JSON.parse(localStorage.getItem("rp-fgsent") || "{}") || {}; } catch(e){ all = {}; }
+  Object.keys(all).forEach(function(m){ all[m] = (all[m] || []).filter(function(t){ return now - t < FGHOUR; }); if(!all[m].length) delete all[m]; });
+  if(add) (all[k] = all[k] || []).push(add===true ? now : add);
+  try { localStorage.setItem("rp-fgsent", JSON.stringify(all)); } catch(e){}
+  return (all[k] || []).slice().sort();
+}
+// Zustand der Sendungen: Anzahl in der letzten Stunde, ab wann wieder gesendet werden darf (Wartezeit oder Grenze), Grenze erreicht?
+function fgState(mail){ var l = fgSent(mail), n = l.length, last = n ? l[n-1] : 0, lim = n >= FGMAX || !!(FG && FG.lim);
+  var at = lim ? (FG && FG.lim ? Math.max(FG.lim, n >= FGMAX ? l[n-FGMAX] + FGHOUR : 0) : l[n-FGMAX] + FGHOUR) : last + FGWAIT;
+  return {n:n, lim:lim, at:at}; }
+function fgClock(t){ var d = new Date(t); return d.getHours()+":"+("0"+d.getMinutes()).slice(-2); }
+function fgAgainTxt(){ if(!FG) return ""; var s = fgState(FG.mail), left = s.at - Date.now();
+  if(left <= 0) return "Erneut senden"; if(s.lim) return "Erneut senden ab "+fgClock(s.at);
+  var sec = Math.ceil(left/1000); return "Erneut senden in "+Math.floor(sec/60)+":"+("0"+(sec%60)).slice(-2); }
+function fgOpen(){
+  var m = $("acMail"), v = m ? m.value.trim() : "";
+  FG = {mail:v, step:"form", busy:false, msg:"", lim:0};
+  // Schon in der letzten Minute an diese Adresse geschickt: gleich die Bestätigung zeigen (kein zweiter Versand aus Versehen)
+  if(v && fgSent(v).length && fgState(v).at > Date.now()) FG.step = "sent";
+  if(m) m.blur();
+  fgRender(); if(!v) setTimeout(function(){ var i = $("fgMail"); if(i) i.focus(); }, 0);
+}
+function fgRow(ic, t, s, warn){ return "<div class=\"fg-row"+(warn ? " warn" : "")+"\"><span class=\"fg-ci\">"+ic+"</span><div><b>"+t+"</b>"+s+"</div></div>"; }
+function fgRender(){
+  if(!FG) return; var el = buPop("fgPop"), h;
+  el.classList.add("fg-pop");
+  if(FG.step==="sent"){
+    var s = fgState(FG.mail), wait = s.at > Date.now();
+    h = "<div class=\"pop-card fg-card fg-sent\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"fgH\">"+buHead("", "data-act=\"fgx\"")+
+      "<div class=\"fg-ok\">"+FG_IC.ok+"</div><h3 class=\"fg-h\" id=\"fgH\">Mail ist unterwegs</h3>"+
+      "<p class=\"fg-to\">an <b>"+esc(FG.mail)+"</b>"+(s.n > 1 ? " · "+s.n+". Mail" : "")+"</p>"+
+      "<div class=\"fg-isl\">"+fgRow(FG_IC.spam, "Nichts da?", "Schau auch im Spam-Ordner nach und prüfe die Adresse. Absender: Yovamo")+
+      (s.lim ? fgRow(FG_IC.clock, "Erst einmal genug Mails", "Neue Mail wieder ab "+fgClock(s.at)+" möglich. Nimm den Link aus der neuesten Mail.", true)
+             : fgRow(FG_IC.link, "Nur der neueste Link gilt", "Sendest du erneut, sind ältere Links ungültig."))+"</div>"+
+      (FG.msg ? "<p class=\"fg-err\" role=\"alert\">"+esc(FG.msg)+"</p>" : "")+
+      "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-act=\"fgback\">Zur Anmeldung</button>"+
+      "<button type=\"button\" class=\"pf-alt\" id=\"fgAgain\" data-act=\"fgagain\""+(wait || FG.busy ? " disabled" : "")+">"+(FG.busy ? "Sende …" : fgAgainTxt())+"</button></div></div>";
+  } else {
+    h = "<form class=\"pop-card fg-card\" id=\"fgForm\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"fgT\" novalidate>"+buHead("<span id=\"fgT\">Passwort zurücksetzen</span>", "data-act=\"fgx\"")+
+      "<p class=\"fg-tx\">Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p>"+
+      "<label class=\"fg-fld\">"+GI_IC.mail+"<input type=\"email\" id=\"fgMail\" autocomplete=\"email\" inputmode=\"email\" placeholder=\"E-Mail\" aria-label=\"E-Mail\" value=\""+esc(FG.mail)+"\""+(FG.busy ? " disabled" : "")+"></label>"+
+      (FG.msg ? "<p class=\"fg-err\" role=\"alert\">"+esc(FG.msg)+"</p>" : "")+
+      "<div class=\"pop-foot\"><button type=\"submit\" class=\"pf-go\""+(FG.busy ? " disabled" : "")+">"+(FG.busy ? "Sende …" : "Link senden")+"</button></div></form>";
+  }
+  var fresh = el.hidden; buShow(el, h);
+  if(FG.step==="sent" && FG.anim && !reduceMotion){ FG.anim = false; var ok = el.querySelector(".fg-ok"); if(ok && typeof fxCheck==="function") fxCheck(ok); }
+  var fm = $("fgForm"); if(fm) fm.onsubmit = function(ev){ ev.preventDefault(); fgSend($("fgMail").value); };
+  el.onclick = function(ev){ ev.stopPropagation(); if(ev.target===el || ev.target.closest("[data-act=fgx]")){ if(!FG || !FG.busy) fgClose(); return; }
+    if(ev.target.closest("[data-act=fgback]")) fgClose(true); else if(ev.target.closest("[data-act=fgagain]")) fgSend(FG.mail); };
+  clearInterval(fgTick); if(FG.step==="sent") fgTick = setInterval(function(){ var b = $("fgAgain"); if(!FG || !b){ clearInterval(fgTick); return; }
+    if(FG.busy) return; var t = fgAgainTxt(), on = t==="Erneut senden"; if(b.textContent!==t) b.textContent = t; b.disabled = !on; if(on) clearInterval(fgTick); }, 1000);
+  return fresh;
+}
+function fgSend(mail){
+  if(!FG || FG.busy) return; mail = String(mail || "").trim(); FG.mail = mail;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ FG.msg = mail ? "Die E-Mail-Adresse ist ungültig." : "Bitte gib deine E-Mail ein."; FG.step = "form"; fgRender(); var i = $("fgMail"); if(i){ if(typeof fxBad==="function") fxBad(i); i.focus(); } return; }
+  if(!navigator.onLine){ FG.msg = "Keine Verbindung. Versuch es gleich noch einmal."; fgRender(); return; }
+  var s = fgState(mail); if(s.at > Date.now() && s.n){ FG.step = "sent"; FG.msg = ""; fgRender(); return; }
+  var i = $("fgMail"); if(i) i.blur();
+  FG.busy = true; FG.msg = ""; fgRender();
+  sendReset(mail).then(function(){ if(!FG) return; fgSent(mail, true); FG.busy = false; FG.anim = true; FG.step = "sent"; fgRender(); }, function(e){ if(!FG) return; FG.busy = false;
+    if(/too-many/.test(e && e.code || "")){ FG.lim = Date.now() + FGHOUR; FG.step = "sent"; fgRender(); return; }
+    FG.msg = acctErr(e); fgRender(); });
+}
+function fgClose(back){ clearInterval(fgTick); var m = FG && FG.mail; FG = null; var el = $("fgPop"); if(el){ el.hidden = true; el.innerHTML = ""; }
+  if(back && m){ var a = $("acMail"); if(a && !a.value.trim()) a.value = m; } }
+document.addEventListener("keydown", function(ev){ var el = $("fgPop"); if(ev.key==="Escape" && el && !el.hidden && !(FG && FG.busy)){ ev.stopPropagation(); fgClose(); } }, true);
 // lokale Kopie entfernen (Abmelden und Konto löschen)
 function acctLocalClear(msg){
   try { Object.keys(localStorage).forEach(function(k){ if(k===KEY || /^rp-(linked|pend)/.test(k)) localStorage.removeItem(k); }); } catch(e){}
@@ -31699,9 +31804,7 @@ document.addEventListener("click", function(e){
     case "vout": pushAusDann(function(){ window.firebase.auth().signOut(); }); break;
     case "akzu": akDone(); break;
     case "akeye": var akp = $("akPw"); if(akp){ var akz = akp.type==="password"; akp.type = akz ? "text" : "password"; t.setAttribute("aria-pressed", akz ? "true" : "false"); t.setAttribute("aria-label", akz ? "Passwort verbergen" : "Passwort zeigen"); } break;
-    case "acforgot": var cf = acctCreds(); if(!cf.email){ setAcct("off", "Bitte zuerst die E-Mail eingeben."); break; }
-      sendReset(cf.email).then(function(){ setAcct("off", "Wir haben dir einen Link zum Zurücksetzen geschickt. Danach hier mit dem neuen Passwort anmelden."); }, function(e){ setAcct("off", acctErr(e)); });
-      break;
+    case "acforgot": fgOpen(); break;   // eigener Bereich von unten (Entwurf A, 10.12.2026) statt kleinem Text
     case "acout": closeSettings(); pushAusDann(function(){ window.firebase.auth().signOut().then(function(){
         // Gerät freigeben: lokale Kopie entfernen, sie liegt im Konto
         acctLocalClear("Abgemeldet.");

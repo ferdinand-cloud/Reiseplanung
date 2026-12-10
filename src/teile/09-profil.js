@@ -645,6 +645,84 @@ function pwChange(old, nw, nw2){
     pwOpen(/wrong-password|invalid-credential|invalid-login/.test(c) ? "Das aktuelle Passwort stimmt nicht." : /too-many/.test(c) ? "Zu viele Versuche – bitte später erneut." : /weak-password/.test(c) ? "Das neue Passwort ist zu schwach." : acctErr(e));
   });
 }
+/* Passwort vergessen (Ferdinand 10.12.2026, Entwurf A „Bereich von unten“): statt eines kleinen Texts unter der Anmeldung ein eigener Bereich.
+   Schritt 1: Adresse (aus der Anmeldung übernommen) + „Link senden“. Schritt 2: Haken „Mail ist unterwegs“, Spam-Hinweis, nur der neueste Link gilt,
+   „Erneut senden“ erst nach 60 s. Der Server schickt höchstens 3 Mails pro Stunde und Adresse (RESOURCE_EXHAUSTED → too-many); die App zählt
+   die eigenen Sendungen je Adresse mit (localStorage rp-fgsent), um Nummer, Wartezeit und Grenze anzuzeigen. Versand bleibt sendReset. */
+var FG = null, FGWAIT = 60000, FGMAX = 3, FGHOUR = 3600000, fgTick = 0;
+var FG_IC = {ok:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 12.5l4 4 8-9\"/></svg>",
+  spam:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 13l2.5-7h11L20 13v5a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 18z\"/><path d=\"M4 13h4.5l1 2h5l1-2H20\"/></svg>",
+  link:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1\"/></svg>",
+  clock:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.1\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/></svg>"};
+function fgSent(mail, add){
+  var all = {}, now = Date.now(), k = String(mail || "").toLowerCase();
+  try { all = JSON.parse(localStorage.getItem("rp-fgsent") || "{}") || {}; } catch(e){ all = {}; }
+  Object.keys(all).forEach(function(m){ all[m] = (all[m] || []).filter(function(t){ return now - t < FGHOUR; }); if(!all[m].length) delete all[m]; });
+  if(add) (all[k] = all[k] || []).push(add===true ? now : add);
+  try { localStorage.setItem("rp-fgsent", JSON.stringify(all)); } catch(e){}
+  return (all[k] || []).slice().sort();
+}
+// Zustand der Sendungen: Anzahl in der letzten Stunde, ab wann wieder gesendet werden darf (Wartezeit oder Grenze), Grenze erreicht?
+function fgState(mail){ var l = fgSent(mail), n = l.length, last = n ? l[n-1] : 0, lim = n >= FGMAX || !!(FG && FG.lim);
+  var at = lim ? (FG && FG.lim ? Math.max(FG.lim, n >= FGMAX ? l[n-FGMAX] + FGHOUR : 0) : l[n-FGMAX] + FGHOUR) : last + FGWAIT;
+  return {n:n, lim:lim, at:at}; }
+function fgClock(t){ var d = new Date(t); return d.getHours()+":"+("0"+d.getMinutes()).slice(-2); }
+function fgAgainTxt(){ if(!FG) return ""; var s = fgState(FG.mail), left = s.at - Date.now();
+  if(left <= 0) return "Erneut senden"; if(s.lim) return "Erneut senden ab "+fgClock(s.at);
+  var sec = Math.ceil(left/1000); return "Erneut senden in "+Math.floor(sec/60)+":"+("0"+(sec%60)).slice(-2); }
+function fgOpen(){
+  var m = $("acMail"), v = m ? m.value.trim() : "";
+  FG = {mail:v, step:"form", busy:false, msg:"", lim:0};
+  // Schon in der letzten Minute an diese Adresse geschickt: gleich die Bestätigung zeigen (kein zweiter Versand aus Versehen)
+  if(v && fgSent(v).length && fgState(v).at > Date.now()) FG.step = "sent";
+  if(m) m.blur();
+  fgRender(); if(!v) setTimeout(function(){ var i = $("fgMail"); if(i) i.focus(); }, 0);
+}
+function fgRow(ic, t, s, warn){ return "<div class=\"fg-row"+(warn ? " warn" : "")+"\"><span class=\"fg-ci\">"+ic+"</span><div><b>"+t+"</b>"+s+"</div></div>"; }
+function fgRender(){
+  if(!FG) return; var el = buPop("fgPop"), h;
+  el.classList.add("fg-pop");
+  if(FG.step==="sent"){
+    var s = fgState(FG.mail), wait = s.at > Date.now();
+    h = "<div class=\"pop-card fg-card fg-sent\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"fgH\">"+buHead("", "data-act=\"fgx\"")+
+      "<div class=\"fg-ok\">"+FG_IC.ok+"</div><h3 class=\"fg-h\" id=\"fgH\">Mail ist unterwegs</h3>"+
+      "<p class=\"fg-to\">an <b>"+esc(FG.mail)+"</b>"+(s.n > 1 ? " · "+s.n+". Mail" : "")+"</p>"+
+      "<div class=\"fg-isl\">"+fgRow(FG_IC.spam, "Nichts da?", "Schau auch im Spam-Ordner nach und prüfe die Adresse. Absender: Yovamo")+
+      (s.lim ? fgRow(FG_IC.clock, "Erst einmal genug Mails", "Neue Mail wieder ab "+fgClock(s.at)+" möglich. Nimm den Link aus der neuesten Mail.", true)
+             : fgRow(FG_IC.link, "Nur der neueste Link gilt", "Sendest du erneut, sind ältere Links ungültig."))+"</div>"+
+      (FG.msg ? "<p class=\"fg-err\" role=\"alert\">"+esc(FG.msg)+"</p>" : "")+
+      "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-act=\"fgback\">Zur Anmeldung</button>"+
+      "<button type=\"button\" class=\"pf-alt\" id=\"fgAgain\" data-act=\"fgagain\""+(wait || FG.busy ? " disabled" : "")+">"+(FG.busy ? "Sende …" : fgAgainTxt())+"</button></div></div>";
+  } else {
+    h = "<form class=\"pop-card fg-card\" id=\"fgForm\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"fgT\" novalidate>"+buHead("<span id=\"fgT\">Passwort zurücksetzen</span>", "data-act=\"fgx\"")+
+      "<p class=\"fg-tx\">Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p>"+
+      "<label class=\"fg-fld\">"+GI_IC.mail+"<input type=\"email\" id=\"fgMail\" autocomplete=\"email\" inputmode=\"email\" placeholder=\"E-Mail\" aria-label=\"E-Mail\" value=\""+esc(FG.mail)+"\""+(FG.busy ? " disabled" : "")+"></label>"+
+      (FG.msg ? "<p class=\"fg-err\" role=\"alert\">"+esc(FG.msg)+"</p>" : "")+
+      "<div class=\"pop-foot\"><button type=\"submit\" class=\"pf-go\""+(FG.busy ? " disabled" : "")+">"+(FG.busy ? "Sende …" : "Link senden")+"</button></div></form>";
+  }
+  var fresh = el.hidden; buShow(el, h);
+  if(FG.step==="sent" && FG.anim && !reduceMotion){ FG.anim = false; var ok = el.querySelector(".fg-ok"); if(ok && typeof fxCheck==="function") fxCheck(ok); }
+  var fm = $("fgForm"); if(fm) fm.onsubmit = function(ev){ ev.preventDefault(); fgSend($("fgMail").value); };
+  el.onclick = function(ev){ ev.stopPropagation(); if(ev.target===el || ev.target.closest("[data-act=fgx]")){ if(!FG || !FG.busy) fgClose(); return; }
+    if(ev.target.closest("[data-act=fgback]")) fgClose(true); else if(ev.target.closest("[data-act=fgagain]")) fgSend(FG.mail); };
+  clearInterval(fgTick); if(FG.step==="sent") fgTick = setInterval(function(){ var b = $("fgAgain"); if(!FG || !b){ clearInterval(fgTick); return; }
+    if(FG.busy) return; var t = fgAgainTxt(), on = t==="Erneut senden"; if(b.textContent!==t) b.textContent = t; b.disabled = !on; if(on) clearInterval(fgTick); }, 1000);
+  return fresh;
+}
+function fgSend(mail){
+  if(!FG || FG.busy) return; mail = String(mail || "").trim(); FG.mail = mail;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ FG.msg = mail ? "Die E-Mail-Adresse ist ungültig." : "Bitte gib deine E-Mail ein."; FG.step = "form"; fgRender(); var i = $("fgMail"); if(i){ if(typeof fxBad==="function") fxBad(i); i.focus(); } return; }
+  if(!navigator.onLine){ FG.msg = "Keine Verbindung. Versuch es gleich noch einmal."; fgRender(); return; }
+  var s = fgState(mail); if(s.at > Date.now() && s.n){ FG.step = "sent"; FG.msg = ""; fgRender(); return; }
+  var i = $("fgMail"); if(i) i.blur();
+  FG.busy = true; FG.msg = ""; fgRender();
+  sendReset(mail).then(function(){ if(!FG) return; fgSent(mail, true); FG.busy = false; FG.anim = true; FG.step = "sent"; fgRender(); }, function(e){ if(!FG) return; FG.busy = false;
+    if(/too-many/.test(e && e.code || "")){ FG.lim = Date.now() + FGHOUR; FG.step = "sent"; fgRender(); return; }
+    FG.msg = acctErr(e); fgRender(); });
+}
+function fgClose(back){ clearInterval(fgTick); var m = FG && FG.mail; FG = null; var el = $("fgPop"); if(el){ el.hidden = true; el.innerHTML = ""; }
+  if(back && m){ var a = $("acMail"); if(a && !a.value.trim()) a.value = m; } }
+document.addEventListener("keydown", function(ev){ var el = $("fgPop"); if(ev.key==="Escape" && el && !el.hidden && !(FG && FG.busy)){ ev.stopPropagation(); fgClose(); } }, true);
 // lokale Kopie entfernen (Abmelden und Konto löschen)
 function acctLocalClear(msg){
   try { Object.keys(localStorage).forEach(function(k){ if(k===KEY || /^rp-(linked|pend)/.test(k)) localStorage.removeItem(k); }); } catch(e){}

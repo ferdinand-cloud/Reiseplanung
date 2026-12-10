@@ -11247,6 +11247,71 @@ await test("Dokument im Chat (Ferdinand 10.12.2026: nur PDF bis 10 MB): Auswahl,
   await shot("dokument-ansicht");
   await rp(`closeCatPop(); cxClose(true); chCommit = window.__cc0; closeChPage(); true`);
 });
+await test("Passwort vergessen (Entwurf A, 10.12.): Bereich von unten über der Anmeldung, Mail gesendet mit Spam-Hinweis, Erneut senden mit Wartezeit, Grenze 3 pro Stunde", async () => {
+  await seed();
+  await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); localStorage.removeItem("rp-fgsent"); window.__fgN = 0;
+    window.__sr0 = window.__sr0 || sendReset; sendReset = function(m){ window.__fgN++; window.__fgM = m; return window.__fgFail ? Promise.reject(window.__fgFail) : Promise.resolve(); }; true`);
+  await page.waitForTimeout(200);
+  const settle = () => page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
+  // 1) leere Adresse: Bereich öffnet, Feld bekommt den Fokus
+  await page.fill("#acMail", ""); await page.tap("#gate [data-act=acforgot]"); await page.waitForTimeout(150); await settle();
+  const g = await rp(`(function(){ var c = document.querySelector("#fgPop > .pop-card"), r = c.getBoundingClientRect(), x = c.querySelector(".pop-head .x").getBoundingClientRect(), go = c.querySelector(".pop-foot .pf-go").getBoundingClientRect();
+    return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, x:Math.round(x.left - r.left - r.width/2), gw:Math.round(go.width), cw:Math.round(r.width), gb:Math.round(r.bottom - go.bottom), foc:document.activeElement && document.activeElement.id, top:+getComputedStyle($("fgPop")).zIndex > +getComputedStyle($("gate")).zIndex, t:c.querySelector(".pop-head h4").textContent}); })()`).then(JSON.parse);
+  ok(g.b===0 && g.w===g.iw, "nicht ganz unten über die volle Breite angedockt: "+JSON.stringify(g));
+  ok(g.top, "Bereich liegt nicht über der Anmeldeseite");
+  ok(g.x > 60 && g.cw - g.gw <= 40 && g.gb < 70, "× nicht rechts oder Hauptaktion nicht unten über die volle Breite: "+JSON.stringify(g));
+  ok(g.t==="Passwort zurücksetzen" && g.foc==="fgMail", "Titel/Fokus falsch: "+JSON.stringify(g));
+  // leer senden: kein Versand, Hinweis im Bereich
+  await page.tap("#fgPop .pf-go"); await page.waitForTimeout(100);
+  ok(await rp(`window.__fgN===0 && /E-Mail/.test(document.querySelector("#fgPop .fg-err").textContent)`), "leere Adresse ohne Hinweis oder trotzdem gesendet");
+  await rp(`fgClose(); true`);
+  // 2) Adresse aus der Anmeldung übernommen, senden → Bestätigung
+  await page.fill("#acMail", "name@beispiel.de"); await rp(`document.activeElement.blur(); true`);
+  await page.tap("#gate [data-act=acforgot]"); await page.waitForTimeout(150); await settle();
+  ok(await rp(`$("fgMail").value==="name@beispiel.de" && document.activeElement!==$("fgMail")`), "Adresse nicht übernommen oder Tastatur geht unnötig auf");
+  await shot("passwort-vergessen-1");
+  await page.tap("#fgPop .pf-go"); await page.waitForTimeout(250); await settle();
+  const s = await rp(`(function(){ var c = document.querySelector("#fgPop .fg-sent"); return c ? JSON.stringify({h:c.querySelector(".fg-h").textContent, to:c.querySelector(".fg-to").textContent, isl:c.querySelector(".fg-isl").textContent, ok:!!c.querySelector(".fg-ok svg"), again:$("fgAgain").textContent, dis:$("fgAgain").disabled, n:window.__fgN, m:window.__fgM}) : "null"; })()`).then(JSON.parse);
+  ok(s && s.n===1 && s.m==="name@beispiel.de", "nicht genau einmal gesendet: "+JSON.stringify(s));
+  ok(s.h==="Mail ist unterwegs" && /name@beispiel\.de/.test(s.to) && s.ok, "Bestätigung fehlt: "+JSON.stringify(s));
+  ok(/Spam-Ordner/.test(s.isl) && /neueste Link/.test(s.isl), "Spam-Hinweis oder „nur der neueste Link“ fehlt: "+JSON.stringify(s));
+  ok(s.dis && /^Erneut senden in (0:[0-5][0-9]|1:00)$/.test(s.again), "Erneut senden nicht gesperrt mit Wartezeit: "+JSON.stringify(s));
+  await shot("passwort-vergessen-2");
+  // erneut öffnen in der Wartezeit: gleich Bestätigung, kein zweiter Versand
+  await rp(`fgClose(true); fgOpen(); true`); await page.waitForTimeout(100);
+  ok(await rp(`!!document.querySelector("#fgPop .fg-sent") && window.__fgN===1`), "erneutes Öffnen in der Wartezeit schickt nochmal oder zeigt das Formular");
+  // Wartezeit vorbei → Erneut senden geht; 3. Mail → Grenze mit Uhrzeit
+  await rp(`localStorage.setItem("rp-fgsent", JSON.stringify({"name@beispiel.de":[Date.now()-300000, Date.now()-200000]})); fgRender(); true`); await page.waitForTimeout(1100);
+  ok(await rp(`!$("fgAgain").disabled && $("fgAgain").textContent==="Erneut senden"`), "Erneut senden nach der Wartezeit nicht frei");
+  await page.tap("#fgAgain"); await page.waitForTimeout(250);
+  const l = await rp(`JSON.stringify({n:window.__fgN, to:document.querySelector("#fgPop .fg-to").textContent, isl:document.querySelector("#fgPop .fg-isl").textContent, again:$("fgAgain").textContent, dis:$("fgAgain").disabled})`).then(JSON.parse);
+  ok(l.n===2 && /3\. Mail/.test(l.to) && /Erst einmal genug Mails/.test(l.isl) && /^Erneut senden ab \d{1,2}:\d\d$/.test(l.again) && l.dis, "Grenze nach der 3. Mail fehlt: "+JSON.stringify(l));
+  await shot("passwort-vergessen-3");
+  // Server meldet zu viele (z. B. von einem anderen Gerät): ebenfalls Grenze statt Fehlertext
+  await rp(`fgClose(); localStorage.removeItem("rp-fgsent"); window.__fgFail = {code:"auth/too-many-requests"}; true`);
+  await page.tap("#gate [data-act=acforgot]"); await page.waitForTimeout(150); await page.tap("#fgPop .pf-go"); await page.waitForTimeout(250);
+  ok(await rp(`/Erst einmal genug Mails/.test(document.querySelector("#fgPop .fg-isl").textContent) && $("fgAgain").disabled`), "zu viele Anfragen vom Server ohne Grenze-Hinweis");
+  // anderer Fehler: bleibt im Formular mit Satz darunter
+  await rp(`fgClose(); window.__fgFail = {code:"auth/network-request-failed"}; true`);
+  await page.tap("#gate [data-act=acforgot]"); await page.waitForTimeout(150); await page.tap("#fgPop .pf-go"); await page.waitForTimeout(250);
+  ok(await rp(`!!$("fgForm") && /Verbindung/.test(document.querySelector("#fgPop .fg-err").textContent)`), "Fehler beim Senden nicht im Formular gezeigt");
+  // Zur Anmeldung / × schließt, Anmeldeseite bleibt
+  await rp(`window.__fgFail = null; fgClose(); localStorage.removeItem("rp-fgsent"); true`);
+  await page.tap("#gate [data-act=acforgot]"); await page.waitForTimeout(150); await page.tap("#fgPop .pf-go"); await page.waitForTimeout(250);
+  await page.tap("#fgPop [data-act=fgback]"); await page.waitForTimeout(150);
+  ok(await rp(`$("fgPop").hidden && !!$("acForm") && !$("gate").hidden`), "Zur Anmeldung schließt nicht oder Anmeldeseite weg");
+  // Tastatur: Feld bleibt über der Tastatur
+  await page.fill("#acMail", ""); await page.tap("#gate [data-act=acforgot]"); await page.waitForTimeout(150); await settle();
+  await rp(`document.activeElement.blur(); true`); await page.waitForTimeout(200);
+  const H = await page.evaluate(() => innerHeight), VH = H - 380;
+  await page.tap("#fgMail"); await page.waitForTimeout(450);
+  await page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
+  await page.waitForTimeout(700); await settle();
+  const k = await rp(`(function(){ var f = $("fgMail").getBoundingClientRect(), go = document.querySelector("#fgPop .pf-go").getBoundingClientRect(), hd = document.querySelector("#fgPop .pop-head").getBoundingClientRect(); return JSON.stringify({fb:Math.round(f.bottom), ft:Math.round(f.top), gob:Math.round(go.bottom), hb:Math.round(hd.bottom)}); })()`).then(JSON.parse);
+  ok(k.fb <= VH && k.ft >= k.hb - 1, "Feld von der Tastatur oder dem Kopf verdeckt: "+JSON.stringify({...k, VH}));
+  await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
+  await rp(`document.activeElement.blur(); fgClose(); sendReset = window.__sr0; localStorage.removeItem("rp-fgsent"); true`);
+});
 await test("Anmeldung: Flugbahn + Ortskarte (Entwurf N), Bild bleibt beim Antippen eines Felds stehen, Felder über der Tastatur, Hintergrund bleibt ganz", async () => {
   await seed();
   await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);
