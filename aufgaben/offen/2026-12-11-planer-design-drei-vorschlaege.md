@@ -1,0 +1,10 @@
+# Planer: neues Design, drei Vorschläge
+
+Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: –
+
+## Auftrag
+
+Ferdinand möchte das Design des Planers anpassen (Funktion „Ziele am Griff ziehen“ ist getestet und funktioniert).
+
+- Drei Vorschläge für das Design des Planers erstellen, mit dem Modell Claude Fable 5.2.
+- Danach nach `wartet-auf-dich/` mit Zeile `Entscheiden: …` und Entscheidungskarte.
