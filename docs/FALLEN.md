@@ -106,6 +106,7 @@
 - **Globus sitzt zu tief** · *falsch:* Kamera-Mitte ohne die unteren Bedienelemente · *richtig:* `globePad` mit freier Fläche · v853.
 
 ## 11 Darstellung (Layout, Glas, Statusleiste)
+- **Fehlertext in „Konto erstellen“ grau statt rot, links eingerückt** · *falsch:* Regel nur als `.su-err{…}` – allgemeinere Absatz-Regeln im Bereich von unten gewinnen · *richtig:* `.su-card .su-err` mit `color … !important` · Test „Konto erstellen (Entwurf A, 10.12.) …“ (Farbe) · v1055.
 - **Dunkelmodus: gewähltes Symbol weiß auf hellem Grund (Umschalter Planen/Unterwegs)** · *falsch:* `color:var(--bg,#fff)` mit nie gesetztem `--bg` bzw. feste Farben (#fff/#000) auf Flächen, die mit dem Modus wechseln · *richtig:* Paare aus Variablen, die gemeinsam wechseln (`--ink` + `--bg`, `--accent` + `--onac`); `--bg` ist seit v998 gesetzt · Test „Kontrast Dunkelmodus …“ (Helfer `kontrast()`, ≥ 4,5:1) · v998.
 - **Dunkelmodus: weiße Schrift auf hellblauem Akzent (eigene Chat-Blase, Senden, Haken, Zähler)** · *falsch:* `background:var(--accent);color:#fff` · *richtig:* `color:var(--onac)`; nur satte Eigenfarben (Profilbild-Verlauf je Person, Chat-Design) bleiben weiß · Test „Kontrast Dunkelmodus: Schrift auf Akzent …“ prüft app.css · v999.
 - **Dunkelmodus: gewähltes Feld im Umschalter unsichtbar** · *falsch:* gewählt = `var(--sheet)` (dunkel dunkler als die Spur) · *richtig:* `var(--seg-on)` (dunkel #636366 wie iOS) · gleicher Test · v999.

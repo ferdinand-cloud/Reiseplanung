@@ -11691,6 +11691,7 @@ await test("Konto erstellen (Entwurf A, 10.12.): Bereich von unten über der Anm
   ok(await visible("#suPop .su-hint"), "Regel-Zeile fehlt");
   await page.fill("#suPw", "geheim1234"); await page.fill("#suPw2", "geheim9876");
   ok(/stimmen nicht überein/.test(await rp(`$("suErr").textContent`)) && !(await visible("#suPop .su-hint")), "Fehler ersetzt die Regel-Zeile nicht");
+  ok(await rp(`getComputedStyle($("suErr")).color`)==="rgb(196, 88, 79)", "Fehlertext nicht gedämpft rot: "+await rp(`getComputedStyle($("suErr")).color`));
   // Auge zeigt beide Passwörter
   await page.tap("#suPop [data-act=sueye]"); ok(await rp(`$("suPw").type==="text" && $("suPw2").type==="text"`), "Auge zeigt die Passwörter nicht");
   await page.tap("#suPop [data-act=sueye]");
