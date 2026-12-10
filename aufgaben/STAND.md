@@ -1,25 +1,26 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1061** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1062** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (3)
+## Wartet auf deine Entscheidung (4)
 
 - [Kommentare liken und beantworten](wartet-auf-dich/2026-12-07-kommentare-liken-und-beantworten.md) – Antworten unter einem Foto-Kommentar anfangs zugeklappt oder erste Antwort sichtbar · Vorschläge im Thread (Entscheidungskarte) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [Zwischen den Hauptseiten wischen](wartet-auf-dich/2026-12-08-zwischen-den-hauptseiten-wischen.md) – Screenshots der Fehlermeldung und Fehlerprotokoll (Einstellungen › Fehlerprotokoll › Kopieren) in den Thread schicken · Frage im Thread „Fehlermeldung beim Wischen beheben“ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFQE7E7LdWqr6mwoAfKSStDX)
 - [Effekte der App (Runden 1–6)](wartet-auf-dich/2026-12-09-effekte-der-app-runden-1-6.md) – Screenshots der Fehlermeldung und Fehlerprotokoll (Einstellungen › Fehlerprotokoll › Kopieren) in den Thread schicken · Frage im Thread „Fehlermeldung beim Wischen beheben“ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFQE7E7LdWqr6mwoAfKSStDX)
+- [Reisepass im Profil: zwei alternative Darstellungen](wartet-auf-dich/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Reisepass als A Stempelseite, B Welt in Zahlen oder wie heute · Vorschläge in Projektdateien reisepass/ (0-uebersicht.png) und im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFU9VTyu9H5vSj3v7REPrpU6)
 
-## Zu testen am iPhone (6)
+## Zu testen am iPhone (7)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
+- [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
 - [Profilseite anderer Personen](zu-testen/2026-12-06-profilseite-anderer-personen.md) – fremdes Profil aus Chat-Info, Suche, Kommentaren öffnen – Reiter Reisen/Tipps/Fotos/Karte/Gemeinsam · v696
 - [Roadtrip mit 2 Unterkünften](zu-testen/2026-12-06-roadtrip-mit-2-unterkuenften.md) – mehrere Ziele mit je eigener Unterkunft durchspielen · v539
 - [Verdacht: falsche Reise bei alten Chat-Fotos](zu-testen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md) – im Chat ein altes New-York-Foto eines Freundes antippen (Bildzeile) – öffnet den richtigen Ort, nie einen anderen · v1060
 - [Globus auch im fremden Profil](zu-testen/2026-12-09-globus-auch-im-fremden-profil.md) – Fremdes Profil › Reiter Karte (Globus-Symbol): Globus mit getönten Ländern und Fotokreisen je Reise, Kreis antippen → Glas-Karte → „Reise ansehen“; nur freigegebene Orte · v1061
 
-## In Arbeit (13)
+## In Arbeit (11)
 
-- [ÖPNV-Navigation ignoriert Wegpunkte](in-arbeit/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md)
 - [Abstimmung im Reisechat](in-arbeit/2026-12-07-abstimmung-im-reisechat.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBMeoApQUGdicg6RqMqZmG3)
 - [Etappen-Menü mit Routenart-Umschalter](in-arbeit/2026-12-07-etappen-menue-mit-routenart-umschalter.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFRfGXWNbtEmnTMYbHMue8P6)
 - [Suche in der Chat-Übersicht](in-arbeit/2026-12-07-suche-in-der-chat-uebersicht.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFRfGXWNbtEmnTMYbHMue8P6)
@@ -31,7 +32,6 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](in-arbeit/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFRfGXWNbtEmnTMYbHMue8P6)
 - [Bewertungen von Freunden: zwei neue Darstellungen](in-arbeit/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6PcAGsa4PUa4VjiHkevnm8))
 - [Planer: neues Design, drei Vorschläge](in-arbeit/2026-12-11-planer-design-drei-vorschlaege.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVxiBgvbpjwTRzthBrhtjxw)
-- [Reisepass im Profil: zwei alternative Darstellungen](in-arbeit/2026-12-11-reisepass-zwei-alternative-darstellungen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFU9VTyu9H5vSj3v7REPrpU6)
 
 ## Als Nächstes (1, in dieser Reihenfolge)
 

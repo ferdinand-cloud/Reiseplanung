@@ -2,6 +2,8 @@
 
 Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: Entwürfe für den Reisepass https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFU9VTyu9H5vSj3v7REPrpU6
 
+Entscheiden: Reisepass als A Stempelseite, B Welt in Zahlen oder wie heute · Vorschläge in Projektdateien reisepass/ (0-uebersicht.png) und im Thread
+
 ## Auftrag
 
 Der Reisepass im Profil passt so weit. Ferdinand möchte zusätzlich zwei alternative Darstellungsformen zur Auswahl sehen.
