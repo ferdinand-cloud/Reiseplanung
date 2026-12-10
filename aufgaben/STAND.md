@@ -2,11 +2,12 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1071** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (4)
+## Wartet auf deine Entscheidung (5)
 
 - [Zwischen den Hauptseiten wischen](wartet-auf-dich/2026-12-08-zwischen-den-hauptseiten-wischen.md) – Screenshots der Fehlermeldung und Fehlerprotokoll (Einstellungen › Fehlerprotokoll › Kopieren) in den Thread schicken · Frage im Thread „Fehlermeldung beim Wischen beheben“ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFQE7E7LdWqr6mwoAfKSStDX)
 - [Effekte der App (Runden 1–6)](wartet-auf-dich/2026-12-09-effekte-der-app-runden-1-6.md) – Screenshots der Fehlermeldung und Fehlerprotokoll (Einstellungen › Fehlerprotokoll › Kopieren) in den Thread schicken · Frage im Thread „Fehlermeldung beim Wischen beheben“ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFQE7E7LdWqr6mwoAfKSStDX)
 - [Paket A: KI-Assistent (Vorschau)](wartet-auf-dich/2026-12-09-paket-a-ki-assistent-vorschau.md) – Wie Tavi in die Bereiche kommt – A Knopf im Kopf, B Vorschlags-Kapsel, C Leiste von unten · Vorschläge in Projektdateien ki-einbindung/ (0-uebersicht.png, A/B/C) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7zPYPp6W7khLA5XuqNbdoq)
+- [Bewertungen von Freunden: zwei neue Darstellungen](wartet-auf-dich/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md) – Ortskarte A1 „Säulen mit Zahlen“ oder A2 „Ein Streifen, drei Gruppen“ (beide mit Mittelwert) · Vorschläge in Projektdateien `bewertungen-freunde/uebersicht-A1-A2.png` · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6PcAGsa4PUa4VjiHkevnm8))
 - [Planer: neues Design, drei Vorschläge](wartet-auf-dich/2026-12-11-planer-design-drei-vorschlaege.md) – Design des Planers – A Tagesfaden, B Route und Tage oder C Ziel für Ziel · Vorschläge in Projektdateien planer-entwuerfe-1112/ (planer-uebersicht.png) und im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVxiBgvbpjwTRzthBrhtjxw)
 
 ## Zu testen am iPhone (14)
@@ -26,10 +27,9 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](zu-testen/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) – Reise-Menü → „Alle Reisen“: Zurück-Pfeil mittig im runden Knopf · v1063
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 
-## In Arbeit (2)
+## In Arbeit (1)
 
 - [Paket B Rest: alte Reisen nachtragen](in-arbeit/2026-12-09-paket-b-rest-alte-reisen-nachtragen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSgWwr45RvgRdUSJzbFYCWh)
-- [Bewertungen von Freunden: zwei neue Darstellungen](in-arbeit/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md) – entschieden: 2026-12-11 – Entwurf A; Ortskarte soll Verteilung erkennbar zeigen und einen Mittelwert, dazu 2 Varianten · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6PcAGsa4PUa4VjiHkevnm8))
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 
