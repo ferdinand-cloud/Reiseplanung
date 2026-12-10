@@ -27,7 +27,7 @@ _nichts_
 
 _nichts_
 
-## Als Nächstes (12, in dieser Reihenfolge)
+## Als Nächstes (13, in dieser Reihenfolge)
 
 - [ÖPNV-Navigation ignoriert Wegpunkte](offen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md)
 - [Verdacht: falsche Reise bei alten Chat-Fotos](offen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md)
@@ -41,6 +41,7 @@ _nichts_
 - [Reise nachtragen (Paket B, Teil 1)](offen/2026-12-09-reise-nachtragen-paket-b-teil-1.md) – nicht ok: 2026-12-10 – Rest passt (mehrere Reisen anlegen, privat). Ungefähres Datum: Monat oder Jahreszeit lassen sich ohne Jahr wählen und übernehmen. Gewünscht: Monat/Jahreszeit dürfen angeklickt werden, aber bei „Übernehmen“ ohne Jahr nicht übernehmen, sondern eine Meldung zeigen, dass ein Jahr fehlt.
 - [Umschalter als Schiebeschalter (Modus, Zeitleiste/Kacheln)](offen/2026-12-10-modus-umschalter-als-schiebeschalter.md)
 - [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](offen/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) – nicht ok: 2026-12-10 – Rest passt; auf der Seite „Alle Reisen“ sitzt der Zurück-Pfeil (‹) nicht mittig im Knopf
+- [Reisepass im Profil: zwei alternative Darstellungen](offen/2026-12-11-reisepass-zwei-alternative-darstellungen.md)
 
 ## Später (13)
 
