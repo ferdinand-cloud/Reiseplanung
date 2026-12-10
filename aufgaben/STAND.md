@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1064** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1066** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (7)
 
@@ -12,11 +12,12 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Planer: neues Design, drei Vorschläge](wartet-auf-dich/2026-12-11-planer-design-drei-vorschlaege.md) – Design des Planers – A Tagesfaden, B Route und Tage oder C Ziel für Ziel · Vorschläge in Projektdateien planer-entwuerfe-1112/ (planer-uebersicht.png) und im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVxiBgvbpjwTRzthBrhtjxw)
 - [Reisepass im Profil: zwei alternative Darstellungen](wartet-auf-dich/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Reisepass als A Stempelseite, B Welt in Zahlen oder wie heute · Vorschläge in Projektdateien reisepass/ (0-uebersicht.png) und im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFU9VTyu9H5vSj3v7REPrpU6)
 
-## Zu testen am iPhone (10)
+## Zu testen am iPhone (11)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
 - [Verdacht: falsche Reise bei alten Chat-Fotos](zu-testen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md) – im Chat ein altes New-York-Foto eines Freundes antippen (Bildzeile) – öffnet den richtigen Ort, nie einen anderen · v1060
+- [Abstimmung im Reisechat](zu-testen/2026-12-07-abstimmung-im-reisechat.md) – Ort antippen › „Zur Planung“ › unten „Als Alternative für einen Platzhalter“ wählen; außerdem Ort von der Karte oder aus Gemerkt in die Tagesleiste links ziehen und auf dem Platzhalter loslassen (Zeile färbt sich) – danach Abstimmung im Reisechat testen · v1065
 - [Etappen-Menü mit Routenart-Umschalter](zu-testen/2026-12-07-etappen-menue-mit-routenart-umschalter.md) – Etappe antippen → ÖPNV → Routenoptionen und zurück: „Optionen“ und „Unterwegs“ stehen mittig · v1063
 - [Suche in der Chat-Übersicht](zu-testen/2026-12-07-suche-in-der-chat-uebersicht.md) – Chats → Suchfeld antippen: × sitzt rechts IM Feld, Feld bleibt gleich breit · v1063
 - [Eigenes Profil wie fremdes Profil](zu-testen/2026-12-08-eigenes-profil-wie-fremdes-profil.md) – Profil › Reisen: Kapsel „Ziele“ antippen – Kapseln Alle/Beobachtet/Ziele bleiben stehen · v1064
@@ -25,9 +26,8 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Umschalter als Schiebeschalter (Modus, Zeitleiste/Kacheln)](zu-testen/2026-12-10-modus-umschalter-als-schiebeschalter.md) – Planen/Unterwegs oben rechts und Zeitleiste/Kacheln im Profil – jeder Tipp wechselt, der Knopf gleitet · v1064
 - [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](zu-testen/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) – Reise-Menü → „Alle Reisen“: Zurück-Pfeil mittig im runden Knopf · v1063
 
-## In Arbeit (3)
+## In Arbeit (2)
 
-- [Abstimmung im Reisechat](in-arbeit/2026-12-07-abstimmung-im-reisechat.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBMeoApQUGdicg6RqMqZmG3)
 - [Standort mit Freunden teilen](in-arbeit/2026-12-08-standort-mit-freunden-teilen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFYBhUjKZKLRz1cqEeoyyCHX)
 - [Paket B Rest: alte Reisen nachtragen](in-arbeit/2026-12-09-paket-b-rest-alte-reisen-nachtragen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSgWwr45RvgRdUSJzbFYCWh)
 
