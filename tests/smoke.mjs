@@ -352,12 +352,12 @@ await test("Kartenansicht V1: Kopfleiste mit Reise, Tag und Planen/Unterwegs, re
   ok(ln2.t >= tp2.b && ln2.b <= ai2.t, "Linie ragt über Kopf oder KI: "+JSON.stringify([tp2, ln2, ai2]));
   await page.locator("#kvLine .kv-more").last().click(); await page.waitForTimeout(250);
   ok(await page.locator("#kvLine .kv-more").first().textContent().then(x => /^\+\d+$/.test(x)), "Tipp auf +n rückt die Linie nicht weiter");
-  // Reise-Menü: höher, Stöbern als farbige Zeile direkt unter den Knöpfen
+  // Reise-Menü: höher, „Welt“ (früher Stöbern) als Zeile unter „Wechseln“ (Ein Blatt, 10.12.2026)
   await click("#kvTrip"); await page.waitForTimeout(500);
-  ok(await visible("#tripMenu .tm-brwx"), "Stöbern nicht als eigene Zeile");
+  ok(await visible("#tripMenu .tm-wrow[data-act=tmwelt]"), "Zeile „Welt“ fehlt");
   ok((await box("#tripMenu")).t < 130, "Reise-Menü nicht höher gezogen");
-  await click("#tripMenu .tm-brwx"); await page.waitForTimeout(400);
-  ok(await rp(`zsOn()===BRW`) && (await page.locator("#kvTrip").textContent()).includes("Stöbern") && !(await visible("#kvTop .kv-day")) && !(await visible("#kvLine")), "Stöbern: Kopf zeigt nicht nur „Stöbern“");
+  await click("#tripMenu .tm-wrow"); await page.waitForTimeout(400);
+  ok(await rp(`zsOn()===BRW`) && (await page.locator("#kvTrip").textContent()).includes("Welt") && !(await visible("#kvTop .kv-day")) && !(await visible("#kvLine")), "Welt: Kopf zeigt nicht nur „Welt“");
 }, {safe:{top:47, bottom:34}});
 await test("Kartenansicht V1: Linie antippen = kompakter Plan mit Etappen, Verkehrsmittel dort wählbar, Punkt in die Linie ziehen", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
@@ -3087,19 +3087,18 @@ await test("Beobachtete Reisen: eigener Knopf, kein Ansicht/Bearbeiten-Umschalte
   ok(await page.locator("#tripMenu .tm-cur.tm-obs .tm-oi svg").count()===1 && top.includes("Beobachtet · von @ferdinand"), "Gewählte beobachtete Reise nicht erkennbar: "+top);
   ok(await page.locator(await visible("#kvTrip") ? "#kvTrip .tb-obs svg" : "#k2trip .tb-obs svg").isVisible(), "Reise-Knopf zeigt kein Auge für beobachtete Reise");
   await shot("beobachtet-menue");
-  await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(150);
-  ok(await page.locator("#tripMenu [data-act=tmtab][data-k=obs][aria-selected=true]").count()===1 && (await page.locator("#tripMenu [data-act=tmtab][data-k=obs]").innerText()).includes("1"), "Reiter „Beobachtet“ fehlt oder ist nicht gewählt");
-  ok((await page.locator("#tripMenu [data-act=tmtab][data-k=past]").innerText()).includes("0"), "Beobachtete Reise zählt bei „Vergangen“");
-  // zur eigenen Reise wechseln: beobachtete steht nicht zwischen den eigenen, nur im eigenen Reiter
-  await click("#tripMenu [data-act=tmtab][data-k=now]"); await page.waitForTimeout(150);
-  await click("#tripMenu [data-act=trip][data-trip=t_own]"); await page.waitForTimeout(200);
+  // „Alle Reisen“: beobachtete Reise in eigener Gruppe „Beobachtet“, nicht zwischen den eigenen (Ein Blatt, 10.12.2026)
+  await rp(`S.trips.t_alt = newTripObj({id:"t_alt", name:"Alte Reise", start:"2021-03-01", end:"2021-03-05"}); tmRefresh(); true`); await page.waitForTimeout(150);
+  await click("#tripMenu [data-act=tmall]"); await page.waitForTimeout(350);
+  const grp = await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-allpg .tm-gh")].map(g => g.textContent+":"+[...(g.nextElementSibling||document.createElement("i")).querySelectorAll("[data-trip]")].map(b => b.dataset.trip).join(",")));
+  ok(grp.some(g => g==="Beobachtet:t_test") && !grp.some(g => !g.startsWith("Beobachtet") && g.includes("t_test")), "Beobachtete Reise nicht in eigener Gruppe: "+JSON.stringify(grp));
+  // zur eigenen Reise wechseln
+  await click("#tripMenu .tm-allpg [data-act=trip][data-trip=t_own]"); await page.waitForTimeout(200);
   ok(await rp(`S.cur==="t_own" && !isViewer() && ownTrip()`), "Wechsel zur eigenen Reise klappt nicht");
   await click("#k2trip"); await page.waitForTimeout(150);
   ok(await page.locator("#tripMenu .tm-mode").count()===0 && await page.locator("#tripMenu .tm-obs").count()===0 && await page.locator("#tripMenu [data-act=plopen]").count()===1, "Eigene Reise sieht aus wie beobachtete (oder Umschalter noch im Menü)");
-  await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(150);
-  ok(await page.locator("#tripMenu [data-act=trip][data-trip=t_test]").count()===0, "Beobachtete Reise steht zwischen den eigenen");
-  await click("#tripMenu [data-act=tmtab][data-k=obs]"); await page.waitForTimeout(150);
-  ok((await page.locator("#tripMenu .tm-list [data-trip=t_test]").innerText()).includes("von @ferdinand"), "Besitzer fehlt im Reiter „Beobachtet“");
+  await click("#tripMenu [data-act=tmall]"); await page.waitForTimeout(350);
+  ok((await page.locator("#tripMenu .tm-list [data-trip=t_test]").innerText()).includes("von @ferdinand") && await page.locator("#tripMenu .tm-list [data-trip=t_test] .tm-oi").count()===1, "Beobachtete Reise ohne Besitzer/Auge in der Liste");
   await click("#tripMenu .tm-list [data-trip=t_test]"); await page.waitForTimeout(200);
   ok(await rp(`S.cur==="t_test" && isViewer()`), "Auswahl der beobachteten Reise klappt nicht");
   // Rollen kommen später vom Server: Menü und Leseschutz müssen sich anpassen
@@ -4693,10 +4692,10 @@ await test("Stöbern: keine Reise, Karte frei, ÖPNV nach Ausschnitt beim Hinein
   const tname = await rp(`T().name`);
   ok(await rp(`drawOverlay(); MKF.length > 0`), "Reise hat keine Kartenpunkte (Testvoraussetzung)");
   await click("#k2trip"); await shot("stoebern-auswahl");
-  await page.locator("#tripMenu [data-act=brw]").click({timeout:4000});
+  await page.locator("#tripMenu [data-act=tmwelt]").click({timeout:4000}); await page.waitForTimeout(1700); // „Welt“ ersetzt Stöbern (10.12.2026), fliegt zum Globus
   ok(await rp(`brwOn() && $("tripMenu").hidden`), "Stöbern nicht eingeschaltet");
-  await click("#k2trip"); await page.waitForTimeout(150); ok(await page.locator("#tripMenu [data-act=brw]").count()===0 && (await page.locator("#tripMenu .tm-head").innerText()).includes("Stöbern"), "Stöbern doppelt im Menü (Feld und Zeile)"); await rp(`closeMenus(); true`);
-  ok((await page.locator("#k2trip").innerText()).includes("Stöbern"), "Kopf zeigt nicht „Stöbern“");
+  await click("#k2trip"); await page.waitForTimeout(150); ok(await page.locator("#tripMenu [data-act=tmwelt]").count()===0 && (await page.locator("#tripMenu .tm-head").innerText()).includes("Welt"), "Welt doppelt im Menü (Kopf und Zeile)"); await rp(`closeMenus(); true`);
+  ok((await page.locator("#k2trip").innerText()).includes("Welt"), "Kopf zeigt nicht „Welt“");
   ok(await page.locator("#body .brw").count() === 1, "Blatt zeigt keinen Stöbern-Hinweis");
   ok(await rp(`!trRO() && destNow()===null && !allOn()`), "Stöbern hängt noch an der Reise");
   // Reise-Inhalte weg: keine Orte, Hotels, Wünsche auf der Karte
@@ -5542,7 +5541,7 @@ await test("Tastatur überall flüssig: Bereiche, Pop-ups, Foto-Kommentar, Menü
     ["Neues Ziel", `openZiele(); zEdit = zEditFrom(""); zRenderEdit(true)`, "#catPop input[type=text]", `closeCatPop()`],
     ["Platzhalter", `slotOpenNew(todayKey(), 0)`, "#plhPop input[type=text]", `slotClose()`],
     ["Anderen Ort (Menü)", `openSearch()`, "#srLocQ", `closeMenus(); if($("jpMenu")) closeJpMore(); closeSearch()`, async () => { await page.waitForTimeout(300); await click("#srchPop [data-act=srlocpick]"); }],
-    ["Reise-Suche", `closeProfile(); closeNtPage()`, "#tripMenu .tm-q", `closeMenus()`, async () => { await click("#k2trip"); await page.waitForTimeout(400); await settle(); await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(100); await rp(`document.activeElement.blur(); 1`); }],
+    ["Reise-Suche", `closeProfile(); closeNtPage()`, "#tripMenu .tm-q", `closeMenus()`, async () => { await click("#k2trip"); await page.waitForTimeout(400); await settle(); }],
     ["Anmeldung", `acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true)`, "#acMail", `acct.user = {uid:"u_me", email:"me@test.de"}; acct.state = "ok"; renderGate()`],
     ["Neue Gruppe Name", `FR.friends = [{uid:"u_a", email:"a@x.de", name:"Anna"}, {uid:"u_b", email:"b@x.de", name:"Ben"}, {uid:"u_c", email:"c@x.de", name:"Clara"}]; chGrpNew()`, "#grpN", `closeCatPop()`],
     ["Neue Gruppe Suche", `FR.friends = [{uid:"u_a", email:"a@x.de", name:"Anna"}, {uid:"u_b", email:"b@x.de", name:"Ben"}, {uid:"u_c", email:"c@x.de", name:"Clara"}]; chGrpNew()`, "#catPop .frs-in", `closeCatPop()`],
@@ -6053,7 +6052,6 @@ await test("Regel VERLAUF allgemein: Reise-Menü › Planer/Einstellungen/Ankün
     ok(k2 > 0, "Reisefeld im Bereich fehlt");
     await tapS(await visible("#sheet [data-act=k2trip]") ? "#sheet [data-act=k2trip]" : "#kvTrip"); await settle(); // Kartenansicht V1: hohe Stufe endet unter der Kopfleiste, Reise dort
     ok(await visible("#tripMenu"), "Reise-Menü öffnet nicht");
-    await tapS("#tripMenu [data-act=tmtab][data-k=past]"); await page.waitForTimeout(300);
     const vor = await lage();
     const b = page.locator("#tripMenu [data-act="+act+"]");
     ok(await b.count() > 0, act+" fehlt im Reise-Menü");
@@ -8276,7 +8274,7 @@ await test("Reise-Status und Option: abgeschlossen/aktuell/in Planung, Option oh
   ok(await rp(`$("tripBtn").textContent.includes("Option")`), "Kopfzeile zeigt nicht „Option“: "+await rp(`$("tripBtn").textContent+" / "+getComputedStyle($("tripBtn")).display`));
   ok(await rp(`lsTripSub(T())==="Option" && lsTripIds()[1]===S.cur`), "Liste: Reise-Auswahl zeigt Status nicht");
   await click("#k2trip"); await page.waitForTimeout(150);
-  await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(150);
+  await click("#tripMenu [data-act=tmall]"); await page.waitForTimeout(350);
   ok((await page.locator("#tripMenu").innerText()).includes("Option") && (await page.locator("#tripMenu .tm-list .tst").count()) >= 2, "Reise-Menü zeigt den Status nicht");
   await shot("reise-status-menue");
   await rp(`closeMenus(); true`);
@@ -13033,15 +13031,16 @@ await test("Ziele: in Karte, Liste und Entdecken auswählbar (Knopf mit Such-Pop
   await click("#k2trip");
   const tm = await page.locator("#tripMenu").innerText();
   ok(tm.includes("Testreise") && !tm.includes("Rom 2020"), "Reise-Menü: abgeschlossene Reise steht direkt in der Liste: "+tm);
-  await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(150);
-  ok(!(await page.locator("#tripMenu .tm-list").innerText()).includes("Rom 2020") && (await page.locator("#tripMenu [data-act=tmtab][data-k=past]").innerText()).includes("1"), "Reiter „Aktuell“ zeigt abgeschlossene Reise oder „Vergangen“ zählt sie nicht");
+  // „Alle Reisen“: vergangene Reise nur dort, nach Jahr gruppiert (Ein Blatt, 10.12.2026)
+  await click("#tripMenu [data-act=tmall]"); await page.waitForTimeout(350);
+  ok((await page.locator("#tripMenu .tm-allpg").innerText()).includes("Rom 2020") && await page.locator("#tripMenu .tm-allpg .tm-yh").filter({hasText:"2020"}).count()===1, "„Alle Reisen“ zeigt die abgeschlossene Reise nicht im Jahr 2020");
+  await click("#tripMenu [data-act=tmback]"); await page.waitForTimeout(350);
   await shot("ziele-reisemenue");
-  await click("#tripMenu [data-act=tmtab][data-k=z]"); await page.waitForTimeout(150);
-  ok(await page.locator("#tripMenu .tm-list [data-act=scopeset]").count()===2, "nicht alle Ziele im Reiter „Ziele“");
+  ok(await page.locator("#tripMenu .tm-zs [data-act=scopeset]").count()===2, "nicht alle Ziele als Kacheln im Menü");
   await page.locator("#tripMenu .tm-q").fill("rom"); await page.waitForTimeout(100);
   await shot("ziele-popup");
-  ok(await page.evaluate(() => [].slice.call(document.querySelectorAll("#tripMenu .tm-list [data-act=scopeset]")).filter(b => !b.hidden).length)===1, "Ziel-Suche filtert nicht");
-  await page.locator("#tripMenu .tm-list [data-act=scopeset]:not([hidden])").click(); await page.waitForTimeout(400);
+  ok(await page.locator("#tripMenu .tm-res .tm-list [data-act=scopeset]").count()===1, "Ziel-Suche filtert nicht");
+  await page.locator("#tripMenu .tm-res .tm-list [data-act=scopeset]").click(); await page.waitForTimeout(400);
   ok(await rp(`zsOn()===zielIds().filter(function(id){ return S.trips[id].name==="Rom"; })[0] && S.cur==="t_test"`), "Ziel nicht gewählt oder aktive Reise verändert");
   ok((await page.locator("#k2trip").innerText()).includes("Rom"), "Kopfzeile zeigt das Ziel nicht");
   const sb = await page.locator("#body").textContent();
@@ -13628,28 +13627,74 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
   ok(await rp(`map.getMinZoom()`)===0, "Flache Karte: Mindest-Zoom bleibt gesetzt");
 });
 
-/* Ferdinand 10.12.2026 (IMG_3414): In der Weltansicht (Globus) oben links die Kapsel „Reise wählen“ – öffnet das Reise-Menü; Tag und Umschalter erst nach der Wahl, Umschalter nie als Beobachter */
-await test("Weltansicht: Kapsel „Reise wählen“ oben links, Tag und Planen/Unterwegs erst nach der Wahl, Beobachter ohne Umschalter", async () => {
+/* Ferdinand 10.12.2026 (IMG_3414, „Beides“): In der Weltansicht (Globus) oben links die Kapsel „Welt“ – öffnet das Reise-Menü; Tag und Umschalter erst nach der Wahl, Umschalter nie als Beobachter */
+await test("Weltansicht: Kapsel „Welt“ oben links, Tag und Planen/Unterwegs erst nach der Wahl, Beobachter ohne Umschalter", async () => {
   await seed(); await rp(`setSheet("min"); GLOBE = true; globeSet(); map.jumpTo({center:[-40, 45], zoom:0, pitch:0, bearing:0}); true`);
   await page.waitForFunction(() => window.__rp(`document.body.classList.contains("mapspace")`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(300);
   ok(await rp(`document.body.classList.contains("mapspace")`), "Voraussetzung: Globus (mapspace) nicht aktiv");
-  ok(await visible("#kvTrip") && /Reise wählen/.test(await page.locator("#kvTrip").innerText()), "Weltansicht: Kapsel „Reise wählen“ fehlt: "+await rp(`$("kvTop").innerHTML.slice(0, 200)`));
+  ok(await visible("#kvTrip") && /^Welt/.test((await page.locator("#kvTrip").innerText()).trim()), "Weltansicht: Kapsel „Welt“ fehlt: "+await rp(`$("kvTop").innerHTML.slice(0, 200)`));
   ok(!(await visible("#kvTop .kv-day")) && !(await visible("#kvTop .kv-mode")), "Weltansicht: Tag oder Umschalter schon sichtbar");
   const r = await page.evaluate(() => { const e = document.getElementById("kvTrip").getBoundingClientRect(); return {l:e.left, t:e.top}; });
-  ok(r.l <= 14 && r.t < 47 + 20, "Kapsel nicht oben links: "+JSON.stringify(r)); await shot("welt-reise-waehlen");
+  ok(r.l <= 14 && r.t < 47 + 20, "Kapsel nicht oben links: "+JSON.stringify(r)); await shot("welt-kapsel");
   await click("#kvTrip"); await page.waitForTimeout(400);
   ok(await rp(`!$("tripMenu").hidden`), "Kapsel öffnet das Reise-Menü nicht");
-  await page.locator("#tripMenu .tm-row[data-trip=t_test]").click();
+  ok((await page.locator("#tripMenu .tm-head").innerText()).includes("Welt") && await page.locator("#tripMenu .tm-acts").count()===0, "Menü am Globus zeigt nicht „Welt“ bzw. Knöpfe der Reise");
+  const gm = await page.evaluate(() => { const r = (s) => { const e = document.querySelector(s); if(!e) return null; const b = e.getBoundingClientRect(); return {t:Math.round(b.top), b:Math.round(b.bottom), h:Math.round(b.height)}; }, m = document.getElementById("tripMenu"); return {m:r("#tripMenu"), hd:r("#tripMenu .tm-head"), top:r("#tripMenu .tm-top"), sf:r("#tripMenu .tm-sf"), kv:r("#kvTrip"), st:m.scrollTop, cls:document.body.className}; });
+  ok(gm.hd && gm.hd.h > 30 && gm.hd.t >= gm.m.t && gm.m.t >= gm.kv.b, "Globus: Kopf des Menüs nicht sichtbar oder Menü über der Kapsel: "+JSON.stringify(gm));
+  await shot("welt-menue");
+  await page.locator("#tripMenu .tm-hero[data-trip=t_test], #tripMenu .tm-row[data-trip=t_test]").first().click();
   await page.waitForFunction(() => window.__rp(`!document.body.classList.contains("mapspace") && !map.isMoving()`), null, {timeout:6000}).catch(() => {}); await page.waitForTimeout(300);
   ok(!(await rp(`document.body.classList.contains("mapspace")`)), "Nach der Wahl fliegt die Karte nicht in die Reise");
-  ok(await visible("#kvTop .kv-day") && await visible("#kvTop .kv-mode") && !/Reise wählen/.test(await page.locator("#kvTrip").innerText()), "Nach der Wahl: Reise, Tag oder Umschalter fehlen");
+  ok(await visible("#kvTop .kv-day") && await visible("#kvTop .kv-mode") && !/^Welt/.test((await page.locator("#kvTrip").innerText()).trim()), "Nach der Wahl: Reise, Tag oder Umschalter fehlen");
   // Beobachter: Tag ja, Umschalter nie
   await rp(`META.t_test = {owner:"u_o", members:["u_o"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; OWNN.u_o = "ferdinand"; KNOWN.t_test = 1; renderAll(); kvRender(); true`); await page.waitForTimeout(200);
   ok(await rp(`isViewer()`), "Voraussetzung: nicht Beobachter");
   ok(await visible("#kvTop .kv-day") && !(await visible("#kvTop .kv-mode")), "Beobachter: Umschalter sichtbar oder Tag fehlt");
   await rp(`map.jumpTo({zoom:0}); true`); await page.waitForTimeout(400);
-  ok(/Reise wählen/.test(await page.locator("#kvTrip").innerText()) && !(await visible("#kvTop .kv-day")), "Beobachter, Globus: keine Kapsel „Reise wählen“");
+  ok(/^Welt/.test((await page.locator("#kvTrip").innerText()).trim()) && !(await visible("#kvTop .kv-day")), "Beobachter, Globus: keine Kapsel „Welt“");
   await rp(`delete META.t_test; GLOBE = false; globeSet(); renderAll(); true`);
+}, {safe:{top:47, bottom:34}});
+/* Reise-Menü „Ein Blatt“ (Ferdinand 10.12.2026): fester Kopf, klebendes Suchfeld, Freunde, Wechseln mit Welt, Alle Reisen als eigene Seite, Ziele, Neue Reise */
+await test("Reise-Menü „Ein Blatt“: Kopf fest, Suchfeld klebt, Suche über Reisen/Ziele, Alle Reisen als Seite, Welt statt Stöbern", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
+  await click("#kvTrip"); await page.waitForTimeout(400);
+  ok((await page.locator("#tripMenu .tm-top .tm-head").innerText()).includes("Testreise") && await page.locator("#tripMenu .tm-acts [data-act=plopen]").count()===1, "Kopf/Knöpfe der Reise fehlen");
+  ok(await visible("#tripMenu .tm-sf .tm-q") && await page.locator("#tripMenu .tm-wrow[data-act=tmwelt]").count()===1 && await visible("#tripMenu [data-act=tripnew]"), "Suchfeld, Zeile „Welt“ oder „Neue Reise“ fehlt");
+  ok(await page.locator("#tripMenu [data-act=tmsq], #tripMenu [data-act=tmtab], #tripMenu .tm-brwx").count()===0, "Alte Lupe/Reiter/Stöbern-Zeile noch da");
+  await shot("menue-reise");
+  // Suchfeld klebt beim Scrollen oben, Kopf bleibt stehen
+  await rp(`(function(){ for(var i = 0; i < 8; i++){ var id = "t_x"+i; S.trips[id] = newTripObj({id:id, name:"Altreise "+i, start:"202"+(i%4)+"-05-01", end:"202"+(i%4)+"-05-04"}); } tmRefresh(); return true; })()`); await page.waitForTimeout(200);
+  await rp(`$("tripMenu").style.setProperty("top", "380px", "important"); true`); await page.waitForTimeout(100);
+  await page.evaluate(() => Promise.all(document.getElementById("tripMenu").getAnimations({subtree:true}).map(a => a.finished.catch(() => {})))); await page.waitForTimeout(100);
+  const hd0 = await page.evaluate(() => document.querySelector("#tripMenu .tm-head").getBoundingClientRect().top);
+  await rp(`$("tripMenu").querySelector(".tm-body").scrollTop = 400; true`); await page.waitForTimeout(150);
+  const st = await page.evaluate(() => { const b = document.querySelector("#tripMenu .tm-body").getBoundingClientRect(), f = document.querySelector("#tripMenu .tm-sf").getBoundingClientRect(), h = document.querySelector("#tripMenu .tm-head").getBoundingClientRect(); const bb = document.querySelector("#tripMenu .tm-body"); return {b:b.top, f:f.top, h:h.top, st:bb.scrollTop, sh:bb.scrollHeight, ch:bb.clientHeight}; });
+  ok(st.st > 50 && Math.abs(st.f - st.b) <= 1 && Math.abs(st.h - hd0) < 1, "Suchfeld klebt nicht oben bzw. Kopf springt: "+JSON.stringify(st)+" vorher "+hd0);
+  await shot("menue-klebt"); await rp(`$("tripMenu").style.removeProperty("top"); true`);
+  // Suche: Reisen und Ziele
+  await page.locator("#tripMenu .tm-q").fill("altreise 3"); await page.waitForTimeout(150);
+  ok(await page.locator("#tripMenu .tm-res .tm-row[data-trip=t_x3]").count()===1 && await visible("#tripMenu [data-act=tmabb]"), "Suche findet die Reise nicht oder „Abbrechen“ fehlt");
+  await rp(`renderTop(); true`); ok(await page.locator("#tripMenu .tm-q").inputValue()==="altreise 3", "Neuaufbau während der Eingabe löscht die Suche");
+  await shot("menue-suche");
+  await click("#tripMenu [data-act=tmabb]"); await page.waitForTimeout(150);
+  ok(await page.locator("#tripMenu .tm-q").inputValue()==="" && await page.locator("#tripMenu .tm-wrow").count()===1, "„Abbrechen“ setzt die Suche nicht zurück");
+  // Alle Reisen als eigene Seite, zurück
+  await rp(`$("tripMenu").querySelector(".tm-body").scrollTop = 0; true`);
+  await click("#tripMenu [data-act=tmall]"); await page.waitForTimeout(400);
+  ok((await page.locator("#tripMenu .tm-head").innerText()).includes("Alle Reisen") && await page.locator("#tripMenu .tm-allpg .tm-row[data-trip]").count() >= 9 && await page.locator("#tripMenu .tm-allpg .tm-yh").count() >= 3, "Seite „Alle Reisen“ fehlt oder ohne Jahresgruppen");
+  ok(await page.locator("#tripMenu .tm-allpg .tm-z, #tripMenu .tm-allpg .tm-frs").count()===0, "„Alle Reisen“ zeigt noch Ziele/Freunde");
+  await shot("menue-alle");
+  await click("#tripMenu [data-act=tmback]"); await page.waitForTimeout(400);
+  ok((await page.locator("#tripMenu .tm-head").innerText()).includes("Testreise"), "‹ führt nicht zurück");
+  ok(await page.evaluate(() => { const m = document.getElementById("tripMenu"), b = m.querySelector(".tm-body"); return b.scrollWidth <= b.clientWidth + 1; }), "Menü lässt sich seitlich verschieben");
+  // Welt: Reise loslassen, Kapsel „Welt“, Menü im Welt-Aufbau
+  await click("#tripMenu [data-act=tmwelt]"); await page.waitForTimeout(500);
+  ok(await rp(`zsOn()===BRW`) && /^Welt/.test((await page.locator("#kvTrip").innerText()).trim()), "„Welt“ lässt die Reise nicht los bzw. Kapsel heißt nicht „Welt“");
+  await click("#kvTrip"); await page.waitForTimeout(400);
+  ok((await page.locator("#tripMenu .tm-head").innerText()).includes("Welt") && await page.locator("#tripMenu .tm-acts").count()===0 && await page.locator("#tripMenu .tm-hero[data-trip=t_test]").count()===1, "Welt-Menü ohne „Als Nächstes“ oder mit Knöpfen");
+  await shot("menue-welt");
+  await page.locator("#tripMenu .tm-hero[data-trip=t_test]").click(); await page.waitForTimeout(400);
+  ok(await rp(`!zsOn() && S.cur==="t_test"`), "„Öffnen“ wählt die Reise nicht");
 }, {safe:{top:47, bottom:34}});
 
 await test("3D-Karte: nach Rauszoomen aus 3D (Karte wird flach) lässt sich die Karte weiter verschieben", async () => {
@@ -14184,7 +14229,7 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   ok(await visible("#tripMenu"), "Reise-Feld öffnet die Reiseauswahl nicht");
   // Reiseauswahl ganz im Bild (auch mit vielen Reisen: innen scrollbar), Karte abgedunkelt
   await rp(`(function(){ for(var i = 0; i < 12; i++){ var t = newTripObj({id:"t_x"+i, name:"Reise Nummer "+i, start:"2027-0"+(1+i%9)+"-01", end:"2027-0"+(1+i%9)+"-05", hotels:[], orte:[]}); S.trips[t.id] = t; } renderAll(); return true; })()`); await page.waitForTimeout(100);
-  await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(250);
+  await click("#tripMenu [data-act=tmall]"); await page.waitForTimeout(350);   // Ein Blatt (10.12.): lange Liste = Seite „Alle Reisen“
   const tm = await page.evaluate(() => { const m = document.getElementById("tripMenu"), r = m.getBoundingClientRect(); return {l:r.left, r:r.right, t:r.top, b:r.bottom, W:innerWidth, H:innerHeight, sc:m.scrollHeight > m.clientHeight + 1, ov:getComputedStyle(m).overflowY, dim:getComputedStyle(document.body, "::after").content}; });
   ok(tm.l >= 0 && tm.r <= tm.W && tm.t >= 8 && tm.b <= tm.H + 1 && tm.dim!=="none", "Reiseauswahl nicht ganz im Bild: "+JSON.stringify(tm));
   ok(await page.evaluate(() => { const b = document.querySelector("#tripMenu .tm-body"); return b.scrollHeight <= b.clientHeight + 1 || getComputedStyle(b).overflowY==="auto"; }), "Lange Reiseliste im Bereich nicht scrollbar");
@@ -14654,7 +14699,7 @@ await test("Designsprache „Helles Glas, Pastell-Tage“: Inter, Akzent ruhiges
   ok((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().toUpperCase()))==="#8BA9DD", "Dunkel: Akzent nicht #8BA9DD");
 });
 
-await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umschalter, gleich in Ansicht und Planung; „Reise wechseln“ mit leiser Filterzeile, Suche, Liste, „Ohne Reise stöbern“; Stift/Auge im Tagesplan-Kopf", async () => {
+await test("Reise-Menü Entwurf H + J (seit 10.12. „Ein Blatt“): Reise oben mit runden Knöpfen, kein Umschalter, gleich in Ansicht und Planung; Suchfeld, Wechseln mit Welt, Ziele als Kacheln, Neue Reise; Stift/Auge im Tagesplan-Kopf", async () => {
   await seed();
   await rp(`(function(){ S.trips.t_cal = newTripObj({id:"t_cal", name:"Californian Roadtrip", start:"2027-01-12", end:"2027-01-26"});
     var r = newTripObj({id:"t_rom", name:"Rom 2020", start:"2020-05-01", end:"2020-05-05"}); S.trips.t_rom = r;
@@ -14666,41 +14711,33 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   const acts = await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-acts .tm-rb")].map(b => b.getAttribute("data-act")).join(","));
   ok(acts==="plopen,plsetopen,rcopen,anopen", "Runde Knöpfe nicht Planer, Einstellungen, Reisechat, Ankündigen: "+acts);
   ok(await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-rb .l")].every(l => l.scrollWidth <= l.clientWidth + 1)), "Beschriftung der runden Knöpfe angeschnitten");
-  ok(await rp(`var a = $("tripMenu").querySelector(".tm-acts"), s = $("tripMenu").querySelector(".tm-sep"), w = $("tripMenu").querySelector(".tm-swh"); !!(a && s && w) && (a.compareDocumentPosition(s) & 4) && (s.compareDocumentPosition(w) & 4)`), "Balken trennt „Diese Reise“ nicht von „Reise wechseln“");
-  ok((await page.locator("#tripMenu .tm-swh").innerText()).includes("Reise wechseln") && await page.locator("#tripMenu .tm-swh [data-act=tmsq]").count()===1 && await page.locator("#tripMenu .tm-q").count()===0, "Überschrift „Reise wechseln“ mit Suchknopf fehlt");
-  ok(await page.locator("#tripMenu [data-act=tripnew]").count()===0 && !(await page.locator("#tripMenu").innerText()).includes("Neue Reise"), "„Neue Reise anlegen“ steht noch im Reise-Menü");
-  // Filterzeile ohne Kapsel, Aktuell gewählt, Liste sofort sichtbar
-  const tabs = await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-ft [data-act=tmtab]")].map(b => b.textContent+(b.getAttribute("aria-selected")==="true" ? "*" : "")).join("|"));
-  ok(tabs==="Aktuell2*|Ziele2|Vergangen1|Beobachtet0", "Filterzeile falsch: "+tabs);
-  ok(await rp(`getComputedStyle($("tripMenu").querySelector(".tm-ft")).backgroundColor==="rgba(0, 0, 0, 0)"`), "Filterzeile hat noch eine Kapsel");
-  ok(await page.locator("#tripMenu .tm-list [data-trip=t_cal]").count()===1 && await page.locator("#tripMenu .tm-list [data-trip=t_rom]").count()===0 && await page.locator("#tripMenu .tm-list [aria-current=true] .ck").count()===1, "Liste Aktuell falsch oder ohne Haken");
-  ok(await page.locator("#tripMenu .tm-brw[data-act=brw]").count()===1, "„Ohne Reise stöbern“ fehlt");
+  ok(await rp(`var a = $("tripMenu").querySelector(".tm-acts"), f = $("tripMenu").querySelector(".tm-sf"), w = $("tripMenu").querySelector(".tm-wrow"); !!(a && f && w) && (a.compareDocumentPosition(f) & 4) && (f.compareDocumentPosition(w) & 4)`), "Reihenfolge Knöpfe › Suchfeld › Wechseln stimmt nicht");
+  ok(await visible("#tripMenu .tm-sf .tm-q") && await visible("#tripMenu [data-act=tripnew]"), "Suchfeld oder „Neue Reise“ fehlt (Ein Blatt)");
+  // Wechseln: Welt + offene Reisen mit Haken nur auf der Seite „Alle Reisen“; vergangene nur dort
+  ok(await page.locator("#tripMenu .tm-res [data-trip=t_cal]").count()===1 && await page.locator("#tripMenu .tm-res [data-trip=t_rom]").count()===0, "Wechseln zeigt die geplante Reise nicht oder schon die vergangene");
+  ok(await page.locator("#tripMenu .tm-zs [data-act=scopeset]").count()===2, "Ziele nicht als Kacheln");
   // Ferdinand 08.12. 02:01: nichts seitlich verschiebbar, Kartenknöpfe scheinen nicht durch
   ok(await page.evaluate(() => { const b = document.querySelector("#tripMenu .tm-body"), m = document.getElementById("tripMenu"); return b.scrollWidth <= b.clientWidth + 1 && m.scrollWidth <= m.clientWidth + 1 && getComputedStyle(b).overflowX==="hidden"; }), "Reise-Menü lässt sich seitlich verschieben");
-  ok(await page.evaluate(() => ["#tripMenu .tm-x","#tripMenu .tm-sq"].every(s => { const e = document.querySelector(s), b = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(e); const c = r.getBoundingClientRect(); return Math.abs(c.x + c.width/2 - b.x - b.width/2) < 1.5 && Math.abs(c.y + c.height/2 - b.y - b.height/2) < 2.5; })), "× bzw. Lupe nicht mittig im Kreis");
+  ok(await page.evaluate(() => ["#tripMenu .tm-x"].every(s => { const e = document.querySelector(s), b = e.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(e); const c = r.getBoundingClientRect(); return Math.abs(c.x + c.width/2 - b.x - b.width/2) < 1.5 && Math.abs(c.y + c.height/2 - b.y - b.height/2) < 2.5; })), "× bzw. Lupe nicht mittig im Kreis");
   ok(await page.evaluate(() => { const c = getComputedStyle(document.getElementById("tripMenu")).backgroundColor, m = c.match(/rgba?\(([^)]+)\)/), a = m ? (m[1].split(",")[3]===undefined ? 1 : +m[1].split(",")[3]) : 0; return a >= .95; }), "Reise-Menü zu durchsichtig: Kartenknöpfe scheinen unter × und Suche durch");
   // Bereich von unten, fester Kopf
   await page.waitForFunction(() => document.getElementById("tripMenu").getAnimations().every(x => x.playState!=="running"), null, {timeout:3000}).catch(() => {});
   const pos = await page.evaluate(() => { const m = document.getElementById("tripMenu").getBoundingClientRect(), f = document.querySelector("#tripMenu .tm-head").getBoundingClientRect(); return {t:m.top, b:m.bottom, l:m.left, r:m.right, f:f.top, W:innerWidth, H:innerHeight}; });
   const pL = await LIFT(); ok(pos.l <= (pL ? 9 : 1) && pos.r >= pos.W - (pL ? 9 : 1) && Math.abs(pos.b - (pos.H - pL)) <= 1 && pos.t >= 50 && pos.t < pos.H/2 && await visible("#tripMenu .tm-grip"), "Menü nicht als Bereich von unten: "+JSON.stringify(pos));
   await shot("reisemenue-hj-menue");
-  await click("#tripMenu [data-act=tmtab][data-k=z]"); await page.waitForTimeout(150);
-  ok(await page.evaluate((f) => Math.abs(document.querySelector("#tripMenu .tm-head").getBoundingClientRect().top - f) < 1, pos.f), "Kopf springt beim Wechsel der Filterzeile");
-  ok(await page.locator("#tripMenu .tm-list [data-act=scopeset]").count()===2, "„Ziele“ zeigt die Ziele nicht");
-  await shot("reisemenue-hj-ziele");
-  // Suche: runder Knopf öffnet Feld an derselben Stelle, filtert, × schließt
-  await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(150);
-  ok(await visible("#tripMenu .tm-swh .tm-q") && (await page.locator("#tripMenu .tm-q").getAttribute("placeholder")).includes("Ziele"), "Suchknopf öffnet kein Suchfeld");
+  // Suche über Reisen und Ziele, Kopf bleibt stehen
   await page.locator("#tripMenu .tm-q").fill("tok"); await page.waitForTimeout(100);
-  ok(await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-list [data-act=scopeset]")].filter(b => !b.hidden).length)===1, "Suche filtert nicht");
+  ok(await page.evaluate((f) => Math.abs(document.querySelector("#tripMenu .tm-head").getBoundingClientRect().top - f) < 1, pos.f), "Kopf springt beim Tippen");
+  ok(await page.locator("#tripMenu .tm-res [data-act=scopeset]").count()===1, "Suche filtert nicht");
+  await shot("reisemenue-hj-ziele");
   await rp(`renderTop(); true`); ok(await page.locator("#tripMenu .tm-q").inputValue()==="tok", "Neuaufbau während der Eingabe löscht die Suche");
-  await page.locator("#tripMenu .tm-list [data-act=scopeset]:not([hidden])").click(); await page.waitForTimeout(300);
+  await page.locator("#tripMenu .tm-res .tm-list [data-act=scopeset]").click(); await page.waitForTimeout(300);
   ok(await rp(`Z(zsOn()) && Z(zsOn()).name==="Tokio" && $("tripMenu").hidden`), "Ziel wählen klappt nicht");
-  // wieder öffnen: ohne Suche, Filter des gewählten Ziels; Ziel hat keine Reise-Knöpfe
+  // wieder öffnen: ohne Suche; Ziel hat keine Reise-Knöpfe; vergangene Reise über „Alle Reisen“
   await click("#k2trip"); await page.waitForTimeout(200);
-  ok(await page.locator("#tripMenu .tm-q").count()===0 && await page.locator("#tripMenu [data-act=tmtab][data-k=z][aria-selected=true]").count()===1, "Menü öffnet nicht mit dem Filter des gewählten Ziels");
-  await click("#tripMenu [data-act=tmtab][data-k=past]"); await page.waitForTimeout(150);
-  await click("#tripMenu .tm-list [data-trip=t_rom]"); await page.waitForTimeout(300);
+  ok(await page.locator("#tripMenu .tm-q").inputValue()==="" && await page.locator("#tripMenu .tm-acts").count()===0, "Menü öffnet mit alter Suche oder Ziel zeigt Reise-Knöpfe");
+  await click("#tripMenu [data-act=tmall]"); await page.waitForTimeout(350);
+  await click("#tripMenu .tm-allpg [data-trip=t_rom]"); await page.waitForTimeout(300);
   ok(await rp(`S.cur==="t_rom" && !zsOn() && $("tripMenu").hidden && finRO()`), "Vergangene Reise wählen klappt nicht (oder nicht in der Ansicht)");
   // Ansicht: gleiches Menü (Planer, Einstellungen da), Stift im Tagesplan-Kopf → Bearbeiten, Auge → zurück
   await click("#k2trip"); await page.waitForTimeout(250);
@@ -14728,7 +14765,7 @@ await test("Reise-Menü Entwurf H + J: Reise oben mit runden Knöpfen, kein Umsc
   if(SHOTS){ await page.emulateMedia({colorScheme:"dark"}); await click("#k2trip"); await page.waitForTimeout(200); await shot("reisemenue-hj-dunkel"); await page.emulateMedia({colorScheme:"light"}); }
 });
 
-await test("Reise-Menü Suche (Entwurf B): Suchfeld fährt nach oben und überdeckt Kopf/Knöpfe, Treffer aller Reiter nach Gruppen bis an die Tastatur (IMG_3372)", async () => {
+await test("Reise-Menü Suche (Ein Blatt, Feld unter dem Kopf): Kopf bleibt, Feld rückt nach oben, Treffer nach Gruppen bis an die Tastatur, Abbrechen", async () => {
   await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; true`);
   await rp(`(function(){ S.trips.t_cal = newTripObj({id:"t_cal", name:"Californian Roadtrip", start:"2027-01-12", end:"2027-01-26"});
     S.trips.t_rom = newTripObj({id:"t_rom", name:"Rom mit Freunden", start:"2027-03-03", end:"2027-03-07"});
@@ -14738,21 +14775,21 @@ await test("Reise-Menü Suche (Entwurf B): Suchfeld fährt nach oben und überde
   const H = await page.evaluate(() => innerHeight), VH = H - 336;
   const kbOpen = () => page.evaluate(h => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => h}); visualViewport.dispatchEvent(new Event("resize")); }, VH);
   const kbClose = () => page.evaluate(() => { document.activeElement.blur(); delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
-  await click("#tripMenu [data-act=tmsq]"); await page.waitForTimeout(450);   // iPhone: Tastatur erst nach dem ersten Abgleich offen
+  await page.locator("#tripMenu .tm-q").focus(); await page.waitForTimeout(450);
   await kbOpen(); await page.waitForTimeout(600); await kbSettle();
   ok(await rp(`document.activeElement && document.activeElement.classList.contains("tm-q")`), "Suchfeld hat keinen Fokus");
-  ok(!(await visible("#tripMenu .tm-head")) && !(await visible("#tripMenu .tm-acts")) && !(await visible("#tripMenu .tm-brwx")), "Kopf, Knöpfe oder Stöbern bleiben bei offener Suche stehen: "+await rp(`[!!$("tripMenu").querySelector(".tm-q"), getComputedStyle($("tripMenu").querySelector(".tm-head")).display, getComputedStyle($("tripMenu").querySelector(".tm-acts")).display, $("tripMenu").querySelector(".tm-brwx") && getComputedStyle($("tripMenu").querySelector(".tm-brwx")).display].join()`));
+  ok(await visible("#tripMenu .tm-head"), "Kopf verschwindet bei offener Suche (Feld unter dem Kopf)");
   await page.locator("#tripMenu .tm-q").fill("ro"); await page.waitForTimeout(400); await kbSettle();
   ok(await rp(`document.activeElement && document.activeElement.classList.contains("tm-q")`), "Tippen baut das Feld neu (Tastatur ginge zu)");
-  ok(!(await visible("#tripMenu .tm-ft")), "Reiter bleiben beim Tippen stehen");
+  ok(await visible("#tripMenu [data-act=tmabb]"), "„Abbrechen“ fehlt beim Tippen");
   const g = await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-res .tm-gh")].map(e => e.textContent).join("|"));
-  ok(g==="Aktuell|Ziele|Vergangen", "Treffer nicht nach Gruppen: "+g);
+  ok(g==="Reisen|Ziele", "Treffer nicht nach Gruppen: "+g);
   const ids = await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-res [data-trip],#tripMenu .tm-res [data-act=scopeset]")].map(b => b.getAttribute("data-trip") || b.textContent.slice(0, 9)).join(","));
   ok(ids.includes("t_cal") && ids.includes("t_rom") && ids.includes("t_pro") && ids.includes("Rotterdam") && !ids.includes("Tokio"), "Treffer falsch: "+ids);
   ok(await page.locator("#tripMenu .tm-res [data-trip=t_rom] .tm-hl").innerText()==="Ro", "Gesuchter Teil nicht markiert");
   const r = await page.evaluate(() => { const m = document.getElementById("tripMenu").getBoundingClientRect(), f = document.querySelector("#tripMenu .tm-q").getBoundingClientRect(), last = [...document.querySelectorAll("#tripMenu .tm-res .tm-row")].pop().getBoundingClientRect(); return {t:Math.round(m.top), b:Math.round(m.bottom), f:Math.round(f.top), lb:Math.round(last.bottom)}; });
   ok(r.b <= VH && r.b >= VH - 16, "Bereich endet nicht knapp über der Tastatur: "+JSON.stringify({r, VH}));
-  ok(r.t <= 47 + 12 && r.f < 140, "Suchfeld nicht oben (überdeckt den oberen Teil nicht): "+JSON.stringify(r));
+  ok(r.f < VH - 60, "Suchfeld unter der Tastatur: "+JSON.stringify(r));
   ok(r.lb <= VH, "Treffer liegen unter der Tastatur: "+JSON.stringify({r, VH}));
   await shot("reisemenue-suche-tastatur");
   await page.locator("#tripMenu .tm-q").fill("xyz"); await page.waitForTimeout(150);
@@ -14766,7 +14803,7 @@ await test("Reise-Menü Suche (Entwurf B): Suchfeld fährt nach oben und überde
   ok(await rp(`S.cur==="t_rom" && $("tripMenu").hidden`), "Treffer wählen wechselt die Reise nicht");
   // wieder öffnen: alles wie vorher (Kopf, Knöpfe, Reiter, keine Suche)
   await click("#k2trip"); await page.waitForTimeout(300);
-  ok(await visible("#tripMenu .tm-head") && await visible("#tripMenu .tm-ft") && await page.locator("#tripMenu .tm-q").count()===0, "Menü öffnet nicht wieder im Normalzustand");
+  ok(await visible("#tripMenu .tm-head") && await visible("#tripMenu .tm-acts") && await page.locator("#tripMenu .tm-q").inputValue()==="", "Menü öffnet nicht wieder im Normalzustand");
   await rp(`closeMenus(); true`);
 }, {safe:{top:47, bottom:34}});
 

@@ -68,6 +68,8 @@
 
 ## 6 Scrollen und Köpfe
 - **Filter-Kacheln in der Suche bleiben beim Wischen ruckartig hängen** · *falsch:* eigenes Wischen per `scrollLeft` mit Auslauf (`hsFix`), übernahm nach 14 px, wenn `scrollLeft` sich nicht geändert hatte – auf iOS kommt der Wert verzögert an, die App griff mitten in iOS' Scrollen ein · *richtig:* nativ scrollen lassen wie alle Leisten (`overscroll-behavior-x:contain`), nur Scrollbereich neu anmelden; `kbPanCan` lässt waagerechte Züge in Leisten immer durch → Regel 6 Nr. 8 · Test „Suche: Filter-Kacheln scrollen nativ …“ · v996.
+- **Reise-Menü lässt sich seitlich verschieben (klebendes Suchfeld)** · *falsch:* Suchfeld mit `margin:0 -12px`, damit sein Grund bis an den Rand reicht · *richtig:* kein negativer Rand, Grund nur beim Durchscrollen (`.tm-scr`) · Test „Reise-Menü „Ein Blatt“ …“ · v1047.
+- **Reise-Menü ohne Kopf, sobald das Suchfeld da ist** · *falsch:* alte Regel `#tripMenu:has(.tm-q) .tm-top{display:none}` aus Entwurf B blieb stehen, seit das Feld immer da ist · *richtig:* Regel entfernt, Kopf bleibt immer · Test „Weltansicht: Kapsel „Welt“ …“ · v1047.
 - **Fester Kopf wackelt beim Überscrollen oben** · *falsch:* Kopf per Scroll-Ereignis zurückgeschoben (läuft iOS hinterher) · *richtig:* `overscroll-behavior-y:none`, `ovMark` · v833.
 - **Herunterziehen in Chats zuckt** · *falsch:* Ziehen verband die Liste neu (`chWatch` leerte sie kurz) und FLIP lief gegen das Ziehen · *richtig:* nur neu zeichnen, während des Ziehens nichts leeren und kein FLIP (`!PTR.g`) · v943.
 - **Kreisel in Entdecken erscheint nur manchmal** · *falsch:* Fotos in der Ausnahmeliste `skip`, sie füllen aber die ganze Karte · *richtig:* Ziehen überall starten, seitliches Wischen erkennt der erste Zug · v943.

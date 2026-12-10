@@ -7,7 +7,7 @@ function k2(){ return document.body.classList.contains("k2e"); }
 function k2DayLbl(D){ var dd = parseD(D.key); return D.wd+", "+dd.getUTCDate()+". "+MON[dd.getUTCMonth()].slice(0,3); }
 function k2TripName(){
   var zs = zsOn(), zt = zs && Z(zs);
-  return zs===BRW ? "Stöbern" : zt ? zt.name : noTrip() ? "Reise wählen" : T().name;
+  return zs===BRW ? "Welt" : zt ? zt.name : noTrip() ? "Reise wählen" : T().name;
 }
 /* Kopf im geöffneten Bereich, Entwurf B „Reisefeld wie in der Liste“ (Ferdinand 07.12.2026 22:24):
    Zeile 1: graues Reisefeld (Titelbild rund, Name, Status · Zeitraum, ⌄) – antippen = Reise-Menü – und ×.

@@ -172,8 +172,8 @@ var BRW = "~brw";
 function brwOn(){ return zsOn()===BRW; }
 function brwView(){ var a = String(lsGet("rp-brwv")||"").split(",").map(Number); return a.length===3 && a.every(isFinite) ? {la:a[0], lo:a[1], z:a[2]} : null; }
 function brwHTML(){
-  return "<div class=\"zs-list brw\"><div class=\"zs-head\"><span class=\"ls-th ico zic\" style=\"--cc:#5b6b7a\">"+ic("roam")+"</span><span class=\"zs-t\"><b>Stöbern</b><small>Keine Reise gewählt</small></span>"+
-    "<button type=\"button\" class=\"x zx\" data-act=\"zsclose\" aria-label=\"Stöbern beenden\">×</button></div>"+
+  return "<div class=\"zs-list brw\"><div class=\"zs-head\"><span class=\"ls-th ico zic\" style=\"--cc:#5b6b7a\">"+ic("globe")+"</span><span class=\"zs-t\"><b>Welt</b><small>Keine Reise gewählt</small></span>"+
+    "<button type=\"button\" class=\"x zx\" data-act=\"zsclose\" aria-label=\"Welt verlassen\">×</button></div>"+
     "<p class=\"note\">Verschiebe die Karte frei. ÖPNV, Bezirke und Leihräder schaltest du über die Kartenebenen ein – die Linien erscheinen, sobald du näher heranzoomst.</p></div>";
 }
 function zsOn(){ if(zSel && (!S || (zSel!==BRW && !Z(zSel)) || zSelCur!==S.cur)){ zSel = ""; lsSet("rp-zsel", ""); } return zSel; }
@@ -233,7 +233,7 @@ function scopeCur(ctx){ if(ctx==="dc"){ var tg = dcTgt(); return tg ? tg.id : ""
 function scopeBtns(ctx){
   var nz = zielIds().length, np = scopePast(ctx).length, no = scopeObs(ctx).length, cur = scopeCur(ctx), b = function(k, ico, lbl, n, on){
     return "<button type=\"button\" class=\"sc-b"+(on ? " on" : "")+"\" data-act=\"scopepop\" data-k=\""+k+"\" data-ctx=\""+ctx+"\" aria-haspopup=\"dialog\"><span class=\"sc-i\">"+ico+"</span><span class=\"sc-l\">"+lbl+"</span><small"+(on && ctx==="dc" && cur && S.trips[cur] ? " class=\"sc-cur\">"+esc(S.trips[cur].name||"") : ">"+n)+"</small></button>"; };
-  if(ctx==="map") return "<div class=\"sc-btns\">"+b("brw", ic("roam"), "Stöbern", "", cur===BRW).replace("data-act=\"scopepop\"", "data-act=\"brw\"").replace(" aria-haspopup=\"dialog\"", "")+
+  if(ctx==="map") return "<div class=\"sc-btns\">"+b("brw", ic("roam"), "Welt", "", cur===BRW).replace("data-act=\"scopepop\"", "data-act=\"brw\"").replace(" aria-haspopup=\"dialog\"", "")+
     (nz ? b("z", ZBM, "Ziele", nz, false) : "")+(np ? b("past", ic("trip"), "Vergangene Reisen", np, false) : "")+(no ? b("obs", ic("eye"), "Beobachtete Reisen", no, false) : "")+"</div>";
   if(!nz && !np && !no) return "";
   return "<div class=\"sc-btns\">"+(nz ? b("z", ZBM, "Ziele", nz, ctx==="dc" && !!Z(cur)) : "")+(np ? b("past", ic("trip"), "Vergangene Reisen", np, ctx==="dc" && !!cur && scopePast(ctx).indexOf(cur) > -1) : "")+

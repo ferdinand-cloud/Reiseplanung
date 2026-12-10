@@ -695,8 +695,13 @@ document.addEventListener("click", function(e){
     case "tmcur": closeMenus(); closeJpMore(); break;
     case "roedit": case "roview": // Stift im Ansichtsmodus: Bearbeiten an derselben Stelle starten (Karte, Details, Tag bleiben offen); Auge danach: zurück zur Ansicht
       var rov = act==="roview"; setTripMode(rov ? "view" : "edit"); if(!rov) penEd = S.cur; closeJpMore(); renderAll(); if(jp && (jp.view || !$("jPop").hidden)) renderJPop(); if(sel) renderCard(); if(lsPage) renderLs(); toast(rov ? "Ansicht an" : "Bearbeiten an"); break;
-    case "tmsq": tmSq = !(tmSq || tmQ); tmQ = ""; tmRefresh(); if(tmSq){ var tq = $("tripMenu").querySelector(".tm-q"); if(tq) tq.focus(); } break;
-    case "tmtab": tmTab = t.getAttribute("data-k"); tmQ = ""; tmRefresh(); if(tmSq){ var tq2 = $("tripMenu").querySelector(".tm-q"); if(tq2) tq2.focus(); } break;
+    case "tmabb": tmQ = ""; var tqa = $("tripMenu").querySelector(".tm-q"); if(tqa) tqa.blur(); tmRefresh(); break;
+    case "tmall": case "tmback": tmPage(act==="tmall" ? "all" : ""); break;
+    case "tmwelt": closeCatPop(); closeJpMore(); zsSet(BRW); closeMenus(); renderAll(); destSync(); if(!desktop.matches) setSheet("peek"); if(typeof stsGlobe==="function") stsGlobe(null, 1500); break; // Welt (früher Stöbern): Reise loslassen, über den Globus
+    case "tmfr": var fu = t.getAttribute("data-uid"), ftr = t.getAttribute("data-trip"); closeMenus();
+      if(ftr && S.trips[ftr]){ zsSet(""); grpSel = ""; S.cur = ftr; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); break; }
+      var fv = typeof frlVisible==="function" ? frlVisible(true).filter(function(v){ return v.uid===fu; })[0] : null;
+      if(fv && map) map.flyTo({center:[fv.lo, fv.la], zoom:Math.max(map.getZoom(), fv.g==="c" ? 10 : 14), duration:900, essential:true}); else if(typeof pfoOpen==="function") pfoOpen(fu); break;
     case "tripmode": case "finedit": // Moduswechsel: Menüs und Reise-Fenster schließen, damit nichts die Kopfzeile verdeckt
       var tmv = act==="finedit" ? "edit" : t.getAttribute("data-v"); if(tmv!==tripMode()) setTripMode(tmv);
       closeMenus(); closeJpMore(); if(tab==="trip"){ tdraft = null; tab = sheetTab; } renderAll(); break;

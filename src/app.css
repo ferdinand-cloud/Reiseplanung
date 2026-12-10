@@ -7523,13 +7523,8 @@ body.k2e.kvcap.sheetfull .sheet{padding-top:0;border-radius:var(--nbr) !importan
 /* Unterwegs (eigene Reise): Verkehrsmittel/Route einer Etappe bleiben wählbar – nur Beobachter sehen sie nicht */
 body.ro:not(.rovw) #jpMenu [data-act="lmode"],body.ro:not(.rovw) #jpMenu [data-act="legalt"]{display:grid !important}
 body.ro:not(.rovw) #jpMenu .lm-row[data-act="lmode"],body.ro:not(.rovw) #jpMenu [data-act="legalt"]{display:flex !important}
-/* Reise-Menü: Suche überdeckt den oberen Teil (Entwurf B, Ferdinand 08.12.2026 23:40, IMG_3372). Sobald das Suchfeld offen ist, treten Reisekopf,
-   runde Knöpfe und Stöbern zurück, der Bereich reicht bis unter die Statusleiste; bei offener Tastatur endet er knapp über ihr (--kbh),
-   beim Tippen stehen Treffer aller Reiter nach Gruppen untereinander (Filterzeile weg). Gleitet mit der Tastatur (kbFlip, nur transform). */
-html body #tripMenu:has(.tm-q) :is(.tm-top,.tm-acts,.tm-sep,.tm-brw){display:none !important}
-#tripMenu:has(.tm-q) .tm-swh{margin-top:8px}
+/* Reise-Menü: Suchfeld steht seit „Ein Blatt“ (10.12.2026) immer unter dem Kopf; bei offener Tastatur endet der Bereich knapp über ihr (--kbh). */
 #tripMenu:has(.tm-res.tm-typing) .tm-ft{display:none !important}
-body.k2e #tripMenu:has(.tm-q){top:calc(env(safe-area-inset-top,0px) + 8px) !important;max-height:none !important}
 body.k2e.kb #tripMenu:has(.tm-q){bottom:calc(var(--kbh,0px) + 8px) !important}
 body.k2e.kb #tripMenu:has(.tm-q) .tm-body{padding-bottom:12px}
 #tripMenu .tm-res{display:flex;flex-direction:column;flex:none}
@@ -8806,3 +8801,71 @@ body.kb #jpMenu.lm-sheet.nshs .nsh-n{display:none}
 :is(#askPop,#tripPop,#anPop,#rnPop).sh-on.sh-in > .ag-card.sh-card{animation:srup .65s cubic-bezier(.32,.72,0,1) both !important}
 :is(#askPop,#tripPop,#anPop,#rnPop).sh-on > .ag-card.sh-card > .sh-head::before,:is(#askPop,#tripPop,#anPop,#rnPop).sh-on > .ag-card.sh-card > form > .sh-head::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42);pointer-events:none}
 @media (prefers-reduced-motion: reduce){ :is(#askPop,#tripPop,#anPop,#rnPop).sh-on::before,:is(#askPop,#tripPop,#anPop,#rnPop).sh-on.sh-in > .ag-card.sh-card{animation:none !important} }
+
+/* ===== Reise-Menü „Ein Blatt“ (Ferdinand 10.12.2026, 15-blatt-navigation.js tmHTML): fester Kopf, klebendes Suchfeld, Als Nächstes,
+   Freunde als Kreise mit Reise-Bildchen (Reihe seitlich wischbar), Reisen mit Titelbild, „Alle Reisen“ als eigene Seite, Ziele als Kacheln, Neue Reise ===== */
+#tripMenu .tm-head.tm-welt .tm-th.tm-glob,#tripMenu .tm-glob{display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
+#tripMenu .tm-head .tm-glob svg{width:24px;height:24px}
+#tripMenu button.tm-back{flex:0 0 40px;width:40px;height:40px;margin:0 2px 0 0;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--ink);display:grid;place-items:center}
+#tripMenu button.tm-back svg{width:20px;height:20px}
+#tripMenu .tm-acts{margin:14px 0 2px}
+#tripMenu .tm-sf{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;margin:0;padding:10px 0 8px;background:transparent;flex:none}
+body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--line)}
+:root[data-theme="dark"] body.k2e #tripMenu.tm-scr .tm-sf{background:#1c1c1e}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu.tm-scr .tm-sf{background:#1c1c1e} }
+#tripMenu .tm-fld{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:42px;border-radius:21px;padding:0 14px;background:var(--fill);color:var(--muted);cursor:text}
+#tripMenu .tm-fld svg{width:17px;height:17px;flex:none}
+#tripMenu .tm-fld .tm-q{flex:1;min-width:0;height:40px;margin:0;padding:0;border:0;background:none;outline:none;font:400 16px/1.2 var(--f-body);color:var(--ink);-webkit-appearance:none;appearance:none}
+#tripMenu .tm-fld .tm-q::-webkit-search-cancel-button{-webkit-appearance:none}
+#tripMenu .tm-fld:focus-within{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
+#tripMenu button.tm-abb{flex:none;margin:0;padding:6px 2px;border:0;background:none;color:var(--accent);font:400 16px/1.2 var(--f-body)}
+#tripMenu .tm-res.tm-typing{min-height:calc(100% - 60px)}
+#tripMenu p.tm-gh{margin:16px 6px 7px;font:600 12.5px/1.2 var(--f-body);color:var(--muted);display:flex;justify-content:space-between}
+#tripMenu .tm-res>p.tm-gh:first-child{margin-top:8px}
+#tripMenu .tm-res .tm-list{margin-top:0}
+#tripMenu .tm-tt{width:36px;height:36px;flex:0 0 36px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--cc,var(--fill));color:#fff;font:600 13px/1 var(--f-body)}
+#tripMenu .tm-tt img{width:100%;height:100%;object-fit:cover;display:block}
+#tripMenu .tm-tt i{font-style:normal}
+#tripMenu .tm-tt.tm-tz,#tripMenu .tm-tt.tm-glob{background:var(--fill);color:var(--muted)}
+#tripMenu .tm-tt svg{width:18px;height:18px}
+#tripMenu .tm-tt.tm-glob{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
+#tripMenu .tm-list .tm-rn b .tm-oi{display:inline-grid;vertical-align:-2px;margin-right:4px;color:var(--muted);font-style:normal}
+#tripMenu .tm-list .tm-rn b .tm-oi svg{width:15px;height:15px}
+#tripMenu .tm-row .tm-chev{width:15px;height:15px;color:var(--muted);flex:none}
+#tripMenu mark.tm-hl{background:color-mix(in srgb,var(--accent) 16%,transparent);color:inherit;border-radius:3px}
+/* Als Nächstes */
+#tripMenu button.tm-hero{width:100%;margin:0;padding:10px 10px;border:0;border-radius:18px;background:var(--pg-isl,var(--card));box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;align-items:center;gap:12px;text-align:left;color:var(--ink);flex:none}
+#tripMenu .tm-tt.tm-big{width:56px;height:56px;flex-basis:56px;border-radius:14px;font-size:18px}
+#tripMenu .tm-hero .tm-rn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#tripMenu .tm-hero .tm-rn b{font:600 16.5px/1.2 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu .tm-hero .tm-rn small{font:400 13px/1.25 var(--f-body);color:var(--muted)}
+#tripMenu .tm-open{flex:none;padding:7px 13px;border-radius:15px;background:var(--accent);color:var(--onac,#fff);font:600 14px/1 var(--f-body)}
+/* Freunde unterwegs: seitlich wischbar (Ausnahme der Regel „nichts seitlich verschiebbar“: Wisch-Leiste) */
+#tripMenu .tm-frs{display:flex;gap:12px;margin:0 -12px;padding:4px 12px 2px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;flex:none}
+#tripMenu .tm-frs::-webkit-scrollbar{display:none}
+#tripMenu button.tm-fr{flex:0 0 64px;width:64px;margin:0;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:0;scroll-snap-align:start;color:var(--ink)}
+#tripMenu .tm-fa{position:relative;width:56px;height:56px;border-radius:50%;padding:3px;box-shadow:inset 0 0 0 2px var(--line)}
+#tripMenu .tm-fr.loc .tm-fa{box-shadow:inset 0 0 0 2px #34c759}
+#tripMenu .tm-fr.new .tm-fa{box-shadow:inset 0 0 0 2px var(--accent)}
+#tripMenu .tm-fa .tm-fav{width:50px;height:50px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:hsl(var(--avh,210) 32% 62%);color:#fff;font:600 19px/1 var(--f-body)}
+#tripMenu .tm-tt.tm-fb{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;flex:none;border-radius:7px;box-shadow:0 0 0 2px var(--pg-sheet-top,#f4f4f7);font-size:9px}
+#tripMenu .tm-fr b{margin-top:6px;max-width:64px;font:600 12.5px/1.2 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu .tm-fr small{max-width:64px;font:400 11px/1.25 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu .tm-av{background:hsl(var(--avh,210) 32% 62%);object-fit:cover}
+/* Alle Reisen */
+#tripMenu button.tm-all{width:100%;height:38px;margin:8px 0 0;padding:0;border:0;border-radius:19px;background:color-mix(in srgb,var(--accent) 9%,transparent);color:var(--accent);font:600 14.5px/1 var(--f-body);display:flex;align-items:center;justify-content:center;gap:4px;flex:none}
+#tripMenu button.tm-all svg{width:14px;height:14px}
+#tripMenu p.tm-yh span:last-child{font-weight:500;color:var(--muted);opacity:.7}
+/* Ziele als Kacheln */
+#tripMenu .tm-zs{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
+#tripMenu button.tm-z{min-width:0;margin:0;padding:10px;border:0;border-radius:14px;background:var(--pg-isl,var(--card));box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;align-items:center;gap:9px;text-align:left;color:var(--ink)}
+#tripMenu button.tm-z[aria-current="true"]{box-shadow:0 0 0 2px var(--accent)}
+#tripMenu .tm-zi{width:32px;height:32px;flex:none;border-radius:50%;background:var(--fill);color:var(--muted);display:grid;place-items:center}
+#tripMenu .tm-zi svg{width:16px;height:16px}
+#tripMenu .tm-z .tm-rn{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#tripMenu .tm-z .tm-rn b{font:600 14.5px/1.2 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tripMenu .tm-z .tm-rn small{font:400 12px/1.2 var(--f-body);color:var(--muted)}
+/* Neue Reise: Hauptaktion unten volle Breite */
+#tripMenu button.tm-new{width:100%;height:48px;margin:16px 0 4px;padding:0;border:0;border-radius:24px;background:var(--accent);color:var(--onac,#fff);font:600 16px/1 var(--f-body);display:flex;align-items:center;justify-content:center;gap:6px;flex:none}
+#tripMenu button.tm-new svg{width:18px;height:18px}
+.kv-wsel .kv-glob{display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
