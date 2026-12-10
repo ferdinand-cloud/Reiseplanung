@@ -547,18 +547,60 @@ function navBuild(){
 }
 /* Navigation zu beliebigen Zielen (U-Bahn-Station, Citi-Bike-Station, Ort aus der Karte, Hotel): Menü mit Verkehrsmitteln */
 var NAVPICK = null;
-function navPick(tg, btn, ext){
-  if(!tg || !hasLoc(tg)) return; NAVPICK = {la:+tg.la, lo:+tg.lo, n:tg.n || "Ziel", id:tg.id || null};
-  var row = function(m, ic, tx, sub){ return "<button type=\"button\" role=\"menuitem\" data-act=\"navgo\" data-mode=\""+m+"\"><span class=\"ai lmi\">"+ic+"</span><span class=\"cm-t\"><b>"+tx+"</b>"+(sub ? "<small>"+sub+"</small>" : "")+"</span></button>"; };
-  var d = me ? dist(me, NAVPICK) : null;
-  var h = "<div class=\"vp-h\">Navigieren zu „"+esc(NAVPICK.n)+"“</div>"+
-    row("walk", LMWALK, "Zu Fuß", d!=null ? "ca. "+navMins(d*1.25/1.33)+" Min. · "+fmtDist(d*1.25) : "")+
-    (cbState()==="nosys" ? "" : row("bike", LMBIKE, "Fahrrad", (cbName()!=="Leihrad" ? esc(cbName())+" · " : "")+"Station holen, fahren, abgeben"))+
-    row("car", LMCAR, "Auto", "Fahrweg mit Abbiegehinweisen")+
-    (ext==="nosub" ? "" : row("oepnv", LMSUB, "U-Bahn & Bus", "")+row("ferry", LMFERRY, "Fähre", "NYC Ferry, Staten Island Ferry …"));
-  if(ext!=="noext") h += "<a class=\"np-ext\" role=\"menuitem\" target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/dir/?api=1&destination="+NAVPICK.la+","+NAVPICK.lo+"&travelmode=walking\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4h5v5M16 4l-7 7M14 11v5H4V6h5\"/></svg><span>In Google Maps öffnen</span></a>";   // abgesetzte Kapsel (Ferdinand 09.12.2026)
-  jpPopover("nav", btn, h, "navpick");
+function navPick(tg, btn, ext){ navPreview(tg, null, null, ext); }
+/* Vorschau vor dem Start (Ferdinand 10.12.2026, Frage 2 „Vorschau mit Los“): Bereich von unten mit Ziel, Umschalter der Verkehrsmittel
+   samt Dauer, Weg auf der Karte und „Los“. Ersetzt das Menü am Knopf. Der Tipp auf „Los“ zählt am iPhone als Erlaubnis für den Kompass. */
+var NAVPV = null;
+function navPvModes(ext){ var m = ["walk"]; if(ext!=="nosub") m.push("oepnv"); if(cbState()!=="nosys") m.push("bike"); m.push("car"); if(ext!=="nosub") m.push("ferry"); return m; }
+function navPvEst(m){
+  var V = NAVPV, p = V.tgt; if(!me) return null; var a = {la:me.la, lo:me.lo};
+  try {
+    if(m==="walk"){ var w = V.rt.walk, d = w ? w.d : dist(a, p)*1.25; return {secs:w ? w.secs : d/1.33, d:d, ca:!w}; }
+    if(m==="car"){ var c = V.rt.car || carEst(a, p, []); return {secs:c.secs, d:c.d, ca:!V.rt.car}; }
+    if(m==="bike"){ var b = bikeRoute(a, p); return b && b.secs && !b.wait && !b.nosys && !b.none ? {secs:b.secs} : null; }
+    if(m==="oepnv"){ var t = transit(a, p, todayKey()); return t && !t.load && !t.none && !t.err && !t.walk && t.secs ? {secs:t.secs} : null; }
+    if(m==="ferry"){ var f = ferryAlts(a, p, todayKey()); return f && f.length ? {secs:f[0].secs} : null; }
+  } catch(e){}
+  return null;
 }
+function navPvHtml(){
+  var V = NAVPV, p = V.tgt, ms = navPvModes(V.ext), k = p.id && P(p.id) ? dayOf(p.id) : "", no = k ? stopNo(p.id, k) : 0;
+  var ico = {walk:LMWALK, oepnv:LMSUB, bike:LMBIKE, car:LMCAR, ferry:LMFERRY}, nm = {walk:"Zu Fuß", oepnv:"ÖPNV", bike:"Fahrrad", car:"Auto", ferry:"Fähre"};
+  var seg = "<div class=\"npv-seg\" role=\"radiogroup\" aria-label=\"Verkehrsmittel\">"+ms.map(function(m){ var e = navPvEst(m);
+    return "<button type=\"button\" role=\"radio\" class=\"fg-keep\" data-act=\"navpvm\" data-mode=\""+m+"\" aria-checked=\""+(V.mode===m)+"\" aria-label=\""+nm[m]+"\">"+ico[m]+"<em>"+(e ? navMins(e.secs)+" Min." : nm[m])+"</em></button>"; }).join("")+"</div>";
+  var e = navPvEst(V.mode), eta = e ? new Date(Date.now() + e.secs*1000) : null, etaS = eta ? String(eta.getHours()).padStart(2, "0")+":"+String(eta.getMinutes()).padStart(2, "0") : "";
+  var sub = !me ? "Standort wird bestimmt …" : V.mode==="bike" ? (cbName()!=="Leihrad" ? esc(cbName())+" · " : "")+(e ? navMins(e.secs)+" Min. · " : "")+"Station holen, fahren, abgeben"
+    : e ? (e.ca ? "ca. " : "")+navMins(e.secs)+" Min."+(e.d ? " · "+fmtDist(e.d) : "")+" · Ankunft "+etaS+(V.mode==="car" ? " · ohne Verkehr" : "")
+    : V.mode==="oepnv" ? "Verbindung wird beim Start gesucht" : V.mode==="ferry" ? "NYC Ferry, Staten Island Ferry …" : "";
+  var gm = {walk:"walking", oepnv:"transit", ferry:"transit", bike:"bicycling", car:"driving"}[V.mode];
+  var ext = V.ext==="noext" ? "" : "<a class=\"np-ext\" target=\"_blank\" rel=\"noopener\" href=\"https://www.google.com/maps/dir/?api=1&destination="+p.la+","+p.lo+"&travelmode="+gm+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4h5v5M16 4l-7 7M14 11v5H4V6h5\"/></svg><span>In Google Maps öffnen</span></a>";
+  return "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>"+esc(p.n || "Ziel")+"</b><small>"+(no ? "Stopp "+no+" · " : "")+"ab deinem Standort</small></div></div>"+
+    seg+"<div class=\"npv-body\"><div class=\"npv-row\" data-mode=\""+V.mode+"\"><span class=\"ai lmi\">"+ico[V.mode]+"</span><span class=\"cm-t\"><b>"+nm[V.mode]+"</b><small>"+sub+"</small></span></div></div>"+ext+
+    "<div class=\"npv-ft\"><button type=\"button\" class=\"npv-go\" data-act=\"navlos\">Los</button></div>";
+}
+function navPreview(tg, mode, pref, ext){
+  if(!tg || !hasLoc(tg)) return;
+  closeJpMore(); try { closeCatPop(); } catch(e){}
+  var ms = navPvModes(ext);
+  NAVPV = {tgt:{la:+tg.la, lo:+tg.lo, n:tg.n || "Ziel", id:tg.id || null}, pref:pref || null, ext:ext || "", mode:ms.indexOf(mode) > -1 ? mode : "walk", rt:{}};
+  NAVPICK = NAVPV.tgt;
+  if(!me && watchId===null && "geolocation" in navigator) startLocate(true);
+  jpPopover("navpv", document.body, navPvHtml(), "navpv");
+  var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navpv") return;
+  M.classList.add("lm-sheet", "npv"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Route zu "+NAVPV.tgt.n);
+  var sr = document.createElement("div"); sr.id = "lmScrim"; sr.className = "npv"; document.body.insertBefore(sr, M);
+  navPvLoad(); navPvTick();
+}
+// Fuß- und Fahrweg ab dem Standort holen (Dauer genau statt „ca.“, Linie auf der Karte)
+function navPvLoad(){
+  var V = NAVPV; if(!V || !me || V.ld) return; V.ld = true; var a = {la:me.la, lo:me.lo};
+  [["walk", OSRMF], ["car", OSRMC]].forEach(function(x){ navOsrm(x[1], [a, V.tgt]).then(function(r){ if(NAVPV!==V) return; V.rt[x[0]] = r; navPvUpd(); scheduleOverlay(); if(x[0]===V.mode) navPvFit(); }, function(){}); });
+  navPvFit();
+}
+function navPvFit(){ var V = NAVPV; if(!V || !me || !map) return; var r = V.rt[V.mode]; try { fitPoints((r ? r.coords : [{la:me.la, lo:me.lo}]).concat([V.tgt]), 1); } catch(e){} }
+function navPvUpd(){ var M = $("jpMenu"); if(!NAVPV || !M || M.getAttribute("data-kind")!=="navpv") return; var h = navPvHtml(); if(M.__h!==h){ M.__h = h; M.innerHTML = h; } }
+function navPvTick(){ var V = NAVPV; setTimeout(function(){ if(NAVPV!==V) return; var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navpv"){ NAVPV = null; scheduleOverlay(); return; } navPvLoad(); navPvUpd(); navPvTick(); }, 1200); }
+function navPvN(){ var V = NAVPV, r = V.rt[V.mode]; return {pts:r.coords, segs:[{o:0, n:r.coords.length, kind:V.mode==="car" ? "car" : "walk"}], pi:0, mode:V.mode, tgt:V.tgt, hidden:true, next:null, arrived:false}; }
 // Navigation starten ist eine abgeschlossene Aktion: alle Pop-ups, Detail- und Listenansichten schließen, damit die Navigation sichtbar ist
 function navClearViews(){
   closeJpMore(); closeMenus(); planPopClose(); if(DCV) dcvClose(); if(zOpen) zClosePop(); pvHide();
@@ -911,7 +953,7 @@ var navOriRaf = 0;
 function navOrientSoon(){ if(!NAV || navOriRaf) return; navOriRaf = requestAnimationFrame(function(){ navOriRaf = 0; navOrient(); navPlace(); }); }
 var LOCICO = "<svg viewBox=\"0 0 20 20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M17.6 2.4 2.9 8.7c-.6.3-.5 1.1.1 1.3l5.6 1.6 1.6 5.6c.2.6 1 .7 1.3.1l6.3-14.7c.2-.5-.3-1-.8-.8z\"/></svg>";
 function navSvg(){
-  var N = NAV; if(!N || !N.pts) return ""; // auch ausgeblendet bleibt der Navigationsweg auf der Karte – nur die Leisten verschwinden
+  var N = NAV || (NAVPV && NAVPV.rt[NAVPV.mode] ? navPvN() : null); if(!N || !N.pts) return ""; // Vorschau zeigt den Weg schon vor dem Start; auch ausgeblendet bleibt der Navigationsweg auf der Karte – nur die Leisten verschwinden
   if(nav3dOn()) return "";
   var s = "", P0 = N.pts;
   N.segs.forEach(function(sg){

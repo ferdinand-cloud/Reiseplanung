@@ -8609,3 +8609,20 @@ body.pfcard #card{z-index:50;visibility:visible}
 .nav-ui .nh-lines{display:inline-flex;align-items:center;gap:2px;margin-right:8px;vertical-align:-4px}
 .nav-ui .nt-tx .bul{width:17px;height:17px;font-size:10.5px;vertical-align:-3px}
 .obsv .rs-tx small{white-space:normal;overflow:visible;text-overflow:clip}
+/* Vorschau vor dem Start (Navigation Design A): Bereich von unten auf Glas, Karte dahinter bleibt klar */
+#jpMenu.lm-sheet.npv{background:var(--pg-sheet);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%)}
+#lmScrim.npv{background:rgba(0,0,0,.05)}
+#jpMenu .npv-seg{display:flex;background:var(--fill);border-radius:14px;padding:3px;margin:6px 0 12px}
+#jpMenu .npv-seg button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;border:0;border-radius:11px;background:none;color:var(--muted);cursor:pointer}
+#jpMenu .npv-seg button::before{display:none}
+#jpMenu .npv-seg svg{width:19px;height:19px}
+#jpMenu .npv-seg em{font:500 12.5px/1.2 var(--f-body);font-style:normal;white-space:nowrap}
+#jpMenu .npv-seg button[aria-checked="true"]{background:var(--seg-on,#fff);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.10)}
+#jpMenu .npv-body{background:var(--pg-isl);border-radius:16px}
+#jpMenu .npv-row{display:flex;align-items:center;gap:12px;padding:11px 14px;color:var(--ink)}
+#jpMenu .npv-row .cm-t{display:flex;flex-direction:column;min-width:0}
+#jpMenu .npv-row b{font:500 15.5px/1.25 var(--f-body)}
+#jpMenu .npv-row small{font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+#jpMenu .npv-ft{margin-top:12px}
+#jpMenu .npv-go{display:block;width:100%;height:50px;border:0;border-radius:25px;background:var(--accent);color:var(--onac);font:600 16.5px/1 var(--f-body);cursor:pointer}
+

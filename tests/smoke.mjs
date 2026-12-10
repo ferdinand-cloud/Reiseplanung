@@ -144,6 +144,8 @@ async function pfSet(trip){ await page.locator(`#profView .pf-trip[data-trip=${t
 /* Zielseite › Zahnrad = Ziel-Einstellungen (Name/Gebiet, Teilen, Löschen) */
 async function zSet(){ if(await page.locator("#zsView .rsp-gear").count()){ await click("#zsView .rsp-gear"); await page.waitForTimeout(200); } }
 async function pfSetClose(){ await click("#plView [data-act=plclose]"); await page.waitForTimeout(250); if(await visible("#rspView")){ await click("#rspView [data-act=rspclose]"); await page.waitForTimeout(600); } }
+// Vorschau vor dem Start (seit v1024): optional Verkehrsmittel wählen, dann „Los“
+async function pvLos(mode){ await page.waitForSelector("#jpMenu.npv [data-act=navlos]", {timeout:4000}); if(mode) await rp(`document.querySelector("#jpMenu [data-act=navpvm][data-mode=${mode}]").click()`); await rp(`document.querySelector("#jpMenu [data-act=navlos]").click()`); await page.waitForTimeout(150); }
 async function shot(name){ if(!SHOTS) return; fs.mkdirSync(SHOTS, {recursive:true}); await page.screenshot({ path: path.join(SHOTS, name+".png"), timeout: 15000 }).catch(e => console.log("  (Screenshot "+name+" übersprungen)")); }
 async function visible(sel){ return page.evaluate(s => { const e = document.querySelector(s); if(!e || e.hidden) return false; const cs = getComputedStyle(e), b = cs.display==="contents" && e.firstElementChild; if(b && b.offsetParent===null) return false; const r = (b || e).getBoundingClientRect(); /* display:contents (Suche im Bereich der Kartenansicht): Kasten des ersten Kinds */ return r.width > 0 && r.height > 0 && cs.visibility!=="hidden" && cs.display!=="none"; }, sel); }
 // Wunschliste-Filter öffnen: Telefon (Gemerkt, Entwurf C2) über „Nach … ⌄“ → Filter, sonst Chip
@@ -5028,7 +5030,7 @@ await test("Flüge im Tagesplan und Tagebuch: Hinflug oben (mit Weg zur Unterkun
   await rp(`setSheet("full"); true`); await page.waitForTimeout(400); await shot("flug-tagesplan");
   ok(/Flug FRA → EWR 10:15/.test(r.hint), "Tageshinweis ohne Flug: "+r.hint);
   await click("#sheet li.fl [data-act=flhotel]");
-  ok(await page.locator("[data-act=navgo]").count() > 0, "Weg zur Unterkunft öffnet keine Navigation");
+  ok(await page.locator("#jpMenu.npv [data-act=navlos]").count() > 0, "Weg zur Unterkunft öffnet keine Navigation");
   await rp(`closeJpMore(); cur = T().end; renderAll(); true`); await page.waitForTimeout(250);
   r = JSON.parse(await rp(`(function(){ var li = Array.from(document.querySelectorAll("#sheet ol li")), f = document.querySelector("#sheet li.fl"); return JSON.stringify({last:li.length && li[li.length-1]===f, txt:f ? f.innerText : "", go:!!document.querySelector("#sheet li.fl [data-act=flhotel]")}); })()`));
   ok(r.last && /EWR → FRA/.test(r.txt) && /\(\+1\)/.test(r.txt) && !r.go, "Rückflug nicht unten am letzten Tag: "+JSON.stringify(r));
@@ -7133,12 +7135,35 @@ await test("Tagesplan unterwegs: Etappe ab Standort behält Bus/Bahn und Ausstie
   await rp(`me = {la:40.7735, lo:-73.9515, acc:10}; meA = window.__a;`);
   ok(await rp(`(function(){ me = {la:40.7000, lo:-73.9500, acc:10}; return meAnchor()!==window.__a; })()`), "Bei echtem Abweichen wird nicht neu berechnet");
 });
+await test("Navigation Vorschau mit Los: Bereich von unten mit Verkehrsmitteln und Dauer, Weg auf der Karte, × rechts, Los startet", async () => {
+  await seed();
+  await rp(`me = {la:40.7215, lo:-73.9890, acc:8}; openGo("p2");`); await page.waitForTimeout(200);
+  await click("#catPop [data-act=navstart][data-mode=walk]");
+  await page.waitForSelector("#jpMenu.lm-sheet.npv");
+  ok(await rp(`NAV===null && !!NAVPV && NAVPV.mode==="walk" && document.getElementById("catPop").hidden`), "Navigieren startet sofort statt die Vorschau zu zeigen");
+  ok(await page.locator("#jpMenu .npv-seg [data-act=navpvm]").count()===5 && await page.locator("#jpMenu .npv-seg [aria-checked=true]").count()===1, "Umschalter der Verkehrsmittel fehlt");
+  ok((await page.locator("#jpMenu .lm-tt").innerText()).includes("ab deinem Standort"), "Kopf der Vorschau ohne Ziel/Start");
+  await page.waitForFunction(() => window.__rp("!!(NAVPV && NAVPV.rt.walk)"), null, {timeout:5000}).catch(() => {});
+  ok(await rp(`!!NAVPV.rt.walk && navSvg().indexOf("<path")>-1`), "Weg wird in der Vorschau nicht auf der Karte gezeigt");
+  ok(/Min\./.test(await page.locator("#jpMenu .npv-seg [data-mode=walk]").innerText()) && /Ankunft \d\d:\d\d/.test(await page.locator("#jpMenu .npv-row").innerText()), "Dauer und Ankunft fehlen in der Vorschau");
+  await page.waitForFunction(() => document.querySelector("#jpMenu .npv-go").getBoundingClientRect().bottom <= innerHeight, null, {timeout:3000}).catch(() => {});
+  ok(await page.evaluate(() => { const m = document.querySelector("#jpMenu").getBoundingClientRect(), x = document.querySelector("#jpMenu .lm-x").getBoundingClientRect(), g = document.querySelector("#jpMenu .npv-go").getBoundingClientRect(); return x.left > m.left + m.width*0.75 && g.width > m.width*0.8 && g.bottom <= innerHeight && g.bottom > m.bottom - 80; }), "× nicht rechts oder Los nicht unten über die volle Breite");
+  await rp(`document.querySelector("#jpMenu [data-act=navpvm][data-mode=car]").click()`); await page.waitForTimeout(100);
+  ok(await rp(`NAVPV.mode==="car"`) && (await page.locator("#jpMenu .npv-row").innerText()).includes("Auto"), "Umschalten des Verkehrsmittels ändert die Vorschau nicht");
+  await shot("nav-vorschau");
+  await rp(`document.querySelector("#jpMenu [data-act=lmclose]").click()`); await page.waitForTimeout(150);
+  ok(await rp(`NAVPV===null && NAV===null && navSvg()===""`), "Schließen der Vorschau räumt nicht auf");
+  await rp(`navPreview(P("p2"), "walk")`); await pvLos();
+  ok(await rp(`!!NAV && NAV.mode==="walk" && NAVPV===null && !document.getElementById("jpMenu")`), "Los startet die Führung nicht");
+  await rp(`navEnd(true)`);
+});
+
 await test("Navigation aus dem Ort-Pop-up: Pop-up und Listen schließen beim Start", async () => {
   await seed();
   await rp(`nav3d = false; me = {la:40.7215, lo:-73.9890, acc:8}; openLsPage(); openJPop("p2", dayOf("p2"));`); await page.waitForTimeout(250);
   ok(await visible("#jPop"), "Ort-Pop-up nicht offen");
   await click("#jPop [data-act=go]"); await page.waitForTimeout(200);
-  await click("#catPop [data-act=navstart][data-mode=walk]");
+  await click("#catPop [data-act=navstart][data-mode=walk]"); await pvLos();
   await page.waitForFunction(() => window.__rp("!!NAV"), null, {timeout:5000}).catch(() => {});
   ok(await rp(`!!NAV`), "Navigation nicht gestartet");
   ok(await rp(`$("jPop").hidden && !jp`), "Ort-Pop-up bleibt nach dem Navi-Start offen");
@@ -7146,7 +7171,7 @@ await test("Navigation aus dem Ort-Pop-up: Pop-up und Listen schließen beim Sta
   ok(await rp(`$("catPop").hidden`), "Routen-Pop-up bleibt offen");
   // auch über das Verkehrsmittel-Menü (Hotel, Station, Kartenpunkt)
   await rp(`navEnd(true); openJPop("p2", dayOf("p2")); navPick({la:40.75, lo:-73.99, n:"Test"}, document.querySelector("#jPop [data-act=go]"));`); await page.waitForTimeout(250);
-  await click("[data-act=navgo][data-mode=walk]");
+  await pvLos("walk");
   ok(await rp(`!!NAV && $("jPop").hidden`), "Pop-up bleibt beim Start über das Verkehrsmittel-Menü offen");
   await rp(`navEnd(true)`);
 });
@@ -7155,7 +7180,7 @@ await test("Navigation in der App: starten, Hinweise, ausblenden, ankommen, abha
   await seed();
   await rp(`nav3d = false; me = {la:40.7215, lo:-73.9890, acc:8}; openGo("p2");`); await page.waitForTimeout(200); // prüft die flache 2D-Ansicht
   ok(await page.locator("#catPop .gp-nav [data-act=navstart]").count()===5, "Navigation in der App fehlt im Routen-Pop-up");
-  await click("#catPop [data-act=navstart][data-mode=walk]");
+  await click("#catPop [data-act=navstart][data-mode=walk]"); await pvLos();
   await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:5000}).catch(() => {});
   ok(await rp(`!!(NAV && NAV.pts && NAV.pts.length > 5)`), "Weg für die Navigation nicht berechnet");
   ok(await visible("#navUi .nav-hero") && await visible("#navUi .nav-foot"), "Navigationsanzeige fehlt");
@@ -7299,8 +7324,8 @@ await test("ÖPNV-Wegbeschreibung: Route je Teilschritt starten, Ein-/Ausstieg a
   const nb = page.locator("#card [data-act=navpick]");
   ok(await nb.count()===1, "Stationskarte ohne „Navigieren“");
   await nb.click(); await page.waitForTimeout(150);
-  ok(await page.locator("#jpMenu [data-act=navgo][data-mode=walk]").count()===1, "Navigieren-Menü fehlt");
-  await page.locator("#jpMenu [data-act=navgo][data-mode=walk]").click(); await page.waitForTimeout(150);
+  ok(await page.locator("#jpMenu.npv [data-act=navpvm][data-mode=walk]").count()===1, "Vorschau mit Verkehrsmitteln fehlt");
+  await pvLos("walk");
   ok(await rp(`!!NAV && NAV.mode==="walk"`), "Route zur Station startet nicht");
   await rp(`navEnd(true)`);
 });
@@ -7444,21 +7469,22 @@ await test("Navigation zu U-Bahn- und Citi-Bike-Stationen", async () => {
   await rp(`select("sub:${si}")`); await page.waitForTimeout(150);
   ok((await page.locator("#card").innerText()).includes("U-Bahn-Station"), "Stations-Pop-up fehlt");
   await click("#card [data-act=navpick]");
-  ok(await page.locator("#jpMenu [data-act=navgo]").count()===3, "Menü zur Station sollte Zu Fuß, Citi Bike und Auto bieten");
+  ok(await page.locator("#jpMenu.npv [data-act=navpvm]").count()===3, "Vorschau zur Station sollte Zu Fuß, Fahrrad und Auto bieten");
   // „Fahrrad“ statt „Leihrad“/Anbieter, Anbieter klein darunter; „In Google Maps öffnen“ als abgesetzte graue Kapsel, nicht verzerrt (Ferdinand 09.12.2026)
-  const nb = await rp(`(function(){ var b = document.querySelector("#jpMenu [data-act=navgo][data-mode=bike]"); return b ? b.querySelector("b").textContent+"|"+(b.querySelector("small")||{}).textContent : ""; })()`);
+  await rp(`document.querySelector("#jpMenu [data-act=navpvm][data-mode=bike]").click()`); await page.waitForTimeout(100);
+  const nb = await rp(`(function(){ var b = document.querySelector("#jpMenu .npv-row[data-mode=bike]"); return b ? b.querySelector("b").textContent+"|"+(b.querySelector("small")||{}).textContent : ""; })()`);
   ok(/^Fahrrad\|Citi Bike · /.test(nb), "Fahrrad-Eintrag falsch: "+nb);
   const gm = await page.evaluate(() => { const a = document.querySelector("#jpMenu a.np-ext"), cs = a && getComputedStyle(a), sv = a && a.querySelector("svg").getBoundingClientRect(), r = a && a.getBoundingClientRect(), pr = a && a.previousElementSibling.getBoundingClientRect();
     return a && {d:cs.display, u:cs.textDecorationLine, h:r.height, gap:r.top - pr.bottom, rad:parseFloat(cs.borderTopLeftRadius), bg:cs.backgroundColor, sw:sv.width, sh:sv.height, one:r.height < 50, txt:a.textContent}; });
   ok(gm && gm.d==="flex" && gm.u==="none" && gm.h >= 40 && gm.h <= 48 && gm.gap >= 6 && gm.rad >= 20 && gm.bg!=="rgba(0, 0, 0, 0)" && Math.abs(gm.sw - 17) < 1 && Math.abs(gm.sh - 17) < 1 && gm.txt==="In Google Maps öffnen", "Google-Maps-Kapsel falsch: "+JSON.stringify(gm));
   await shot("routen-menue");
-  await page.waitForSelector("#jpMenu [data-act=navgo][data-mode=walk]"); await rp(`document.querySelector("#jpMenu [data-act=navgo][data-mode=walk]").click()`);
+  await pvLos("walk");
   await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:5000}).catch(() => {});
   ok(await rp(`NAV && /Bleecker/.test(NAV.tgt.n) && !!NAV.pts`), "Navigation zur U-Bahn-Station startet nicht");
   await rp(`navEnd(true)`); await page.waitForFunction(() => window.__rp("!map.isMoving()"), null, {timeout:5000}).catch(() => {});
   await rp(`select("cb:S2")`); await page.waitForTimeout(150);
   await click("#card [data-act=navpick]");
-  await page.waitForSelector("#jpMenu [data-act=navgo][data-mode=walk]"); await rp(`document.querySelector("#jpMenu [data-act=navgo][data-mode=walk]").click()`);
+  await pvLos("walk");
   await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:5000}).catch(() => {});
   ok(await rp(`NAV && /Washington Sq E/.test(NAV.tgt.n)`), "Navigation zur Citi-Bike-Station startet nicht");
   await rp(`navEnd(true); select("p1"); trOpen = true; renderCard();`); await page.waitForTimeout(150);
