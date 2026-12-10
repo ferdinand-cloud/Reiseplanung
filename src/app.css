@@ -8912,3 +8912,25 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .nt-dot[aria-checked="true"] i svg{opacity:1}
 .nt-dot.dim{opacity:.38}
 .nt-none{color:var(--muted);font:400 15px/1 var(--f-body)}
+/* REGEL Umschalter als Schiebeschalter (Ferdinand 10.12.2026, BEWEGUNG.md Block 4 Nr. 7): Planen/Unterwegs oben rechts (.kv-mode),
+   Ansicht/Bearbeiten im Reise-Menü (.tm-mode), Zeitleiste/Kacheln im Profil (.pf-vw). Ein Knopf .seg-k liegt unter den Symbolen und gleitet
+   per transform zur gewählten Seite (wie der An/Aus-Schalter: 0,38 s, leicht federnd); die Symbole selbst haben keine Fläche mehr. */
+.seg-sl{position:relative;isolation:isolate;cursor:pointer}
+.seg-sl > button{position:relative;z-index:1}
+.seg-sl > button[aria-pressed]{background:none !important;box-shadow:none !important}
+.seg-sl > .seg-k{position:absolute;z-index:0;pointer-events:none;display:block;transition:transform .38s cubic-bezier(.3,1.12,.5,1),background-color .2s}
+.seg-now.seg-now > .seg-k{transition:none !important}
+.kv-mode.seg-sl > .seg-k{top:3px;left:3px;width:34px;height:34px;border-radius:50%;background:var(--ink)}
+.kv-mode.seg-sl[data-on="1"] > .seg-k{transform:translateX(36px)}
+.kv-mode.seg-sl > button{transition:color .2s}
+.tm-mode.seg-sl > .seg-k{top:3px;left:3px;width:calc(50% - 4.5px);bottom:3px;border-radius:9px;background:var(--seg-on,var(--sheet));box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.tm-mode.seg-sl[data-on="1"] > .seg-k{transform:translateX(calc(100% + 3px))}
+#tripMenu .tm-top .tm-mode.seg-sl > .seg-k{width:44px;border-radius:21px;background:var(--accent);box-shadow:none}
+#tripMenu .tm-top .tm-mode.seg-sl[data-on="1"] > .seg-k{transform:translateX(46px)}
+#profView .pf-vw.seg-sl{position:relative}
+#profView .pf-vw.seg-sl > .seg-k{top:2px;left:2px;width:34px;height:28px;border-radius:14px;background:var(--pg-btn,var(--sheet));box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#profView .pf-vw.seg-sl[data-on="1"] > .seg-k{transform:translateX(36px)}
+#profView .pf-vw.seg-sl > .pf-vwb.on{background:none;box-shadow:none}
+/* Zeile mit den Kapseln Alle · Beobachtet · Ziele ist immer gleich hoch, mit und ohne Umschalter (Ferdinand 10.12.2026: Kapseln dürfen nicht rutschen) */
+#profView .pf-chrow{box-sizing:border-box;min-height:52px}
+@media (prefers-reduced-motion: reduce){ .seg-sl > .seg-k{transition:background-color .2s} }

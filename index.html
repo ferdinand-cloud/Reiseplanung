@@ -8935,6 +8935,28 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .nt-dot[aria-checked="true"] i svg{opacity:1}
 .nt-dot.dim{opacity:.38}
 .nt-none{color:var(--muted);font:400 15px/1 var(--f-body)}
+/* REGEL Umschalter als Schiebeschalter (Ferdinand 10.12.2026, BEWEGUNG.md Block 4 Nr. 7): Planen/Unterwegs oben rechts (.kv-mode),
+   Ansicht/Bearbeiten im Reise-Menü (.tm-mode), Zeitleiste/Kacheln im Profil (.pf-vw). Ein Knopf .seg-k liegt unter den Symbolen und gleitet
+   per transform zur gewählten Seite (wie der An/Aus-Schalter: 0,38 s, leicht federnd); die Symbole selbst haben keine Fläche mehr. */
+.seg-sl{position:relative;isolation:isolate;cursor:pointer}
+.seg-sl > button{position:relative;z-index:1}
+.seg-sl > button[aria-pressed]{background:none !important;box-shadow:none !important}
+.seg-sl > .seg-k{position:absolute;z-index:0;pointer-events:none;display:block;transition:transform .38s cubic-bezier(.3,1.12,.5,1),background-color .2s}
+.seg-now.seg-now > .seg-k{transition:none !important}
+.kv-mode.seg-sl > .seg-k{top:3px;left:3px;width:34px;height:34px;border-radius:50%;background:var(--ink)}
+.kv-mode.seg-sl[data-on="1"] > .seg-k{transform:translateX(36px)}
+.kv-mode.seg-sl > button{transition:color .2s}
+.tm-mode.seg-sl > .seg-k{top:3px;left:3px;width:calc(50% - 4.5px);bottom:3px;border-radius:9px;background:var(--seg-on,var(--sheet));box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.tm-mode.seg-sl[data-on="1"] > .seg-k{transform:translateX(calc(100% + 3px))}
+#tripMenu .tm-top .tm-mode.seg-sl > .seg-k{width:44px;border-radius:21px;background:var(--accent);box-shadow:none}
+#tripMenu .tm-top .tm-mode.seg-sl[data-on="1"] > .seg-k{transform:translateX(46px)}
+#profView .pf-vw.seg-sl{position:relative}
+#profView .pf-vw.seg-sl > .seg-k{top:2px;left:2px;width:34px;height:28px;border-radius:14px;background:var(--pg-btn,var(--sheet));box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#profView .pf-vw.seg-sl[data-on="1"] > .seg-k{transform:translateX(36px)}
+#profView .pf-vw.seg-sl > .pf-vwb.on{background:none;box-shadow:none}
+/* Zeile mit den Kapseln Alle · Beobachtet · Ziele ist immer gleich hoch, mit und ohne Umschalter (Ferdinand 10.12.2026: Kapseln dürfen nicht rutschen) */
+#profView .pf-chrow{box-sizing:border-box;min-height:52px}
+@media (prefers-reduced-motion: reduce){ .seg-sl > .seg-k{transition:background-color .2s} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -17739,6 +17761,10 @@ function pfStuck(){ var el = $("profView"), t = el && el.querySelector(".pfo-tab
 addEventListener("resize", function(){ if(profOpen) pfStick(); });
 /* Ansicht der eigenen Reisen: "tl" Zeitleiste (Standard, wie fremde Profile) oder "grid" Kacheln; gemerkt in rp-pfview */
 function pfView(){ return lsGet("rp-pfview")==="grid" ? "grid" : "tl"; }
+/* Umschalter Zeitleiste/Kacheln als Schiebeschalter (Ferdinand 10.12.2026): jeder Tipp darauf wechselt, der Knopf gleitet (segSlide, 26-effekte.js) */
+function pfVwHTML(){ var v = pfView();
+  return "<span class=\"pf-vw seg-sl\" data-sl=\"pfvw\" data-on=\""+(v==="grid" ? 1 : 0)+"\" role=\"group\" aria-label=\"Ansicht\" data-act=\"pfview\" data-v=\""+(v==="grid" ? "tl" : "grid")+"\"><i class=\"seg-k\" aria-hidden=\"true\"></i>"+
+    [["tl", "tline", "Zeitleiste"], ["grid", "grid", "Kacheln"]].map(function(x){ var on = v===x[0]; return "<button type=\"button\" class=\"pf-vwb"+(on ? " on" : "")+"\" data-act=\"pfview\" data-v=\""+x[0]+"\" aria-pressed=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</span>"; }
 IC.tline = IC.tline || "<path d=\"M5 3v14\"/><circle cx=\"5\" cy=\"5.5\" r=\"1.6\" fill=\"currentColor\"/><circle cx=\"5\" cy=\"14.5\" r=\"1.6\" fill=\"currentColor\"/><path d=\"M9 5.5h8M9 14.5h8M9 8.5h5M9 17.5h5\"/>";
 /* Länder der eigenen Reisen (wie die Weltkarte: Städte der eigenen Reisen, ohne Beobachtete/Gelöschte) – für Zahl im Kopf und Reisepass */
 function pfCountries(){ var co = {}; try { wmData().cities.forEach(function(c){ var x = wmCountry(c); if(x){ var k = x.cc || x.c; if(!co[k]) co[k] = {cc:x.cc, c:x.c, n:0}; co[k].n++; } }); } catch(e){}
@@ -17779,8 +17805,8 @@ function renderProfile(){
     h += "<div class=\"pfo-chips pf-chips\" role=\"tablist\">"+tb("mine", "Alle", mine.length)+tb("obs", "Beobachtet", obs.length || null)+tb("ziele", "Ziele")+
       (profTab==="mine" && (mine.length > 1 || stSel0.length) ? "<button type=\"button\" class=\"pfo-chip pf-stc"+(stSel0.length ? " on" : "")+"\" data-act=\"pfstatpick\" aria-haspopup=\"menu\" aria-label=\"Status\">"+(stSel0.length ? esc(pfStatLbl(stSel0))+CHEV : ic("filter"))+"</button>" : "")+"</div>";
     // Ansicht wählbar (Ferdinand 08.12.2026): Zeitleiste oder Kacheln, jederzeit umschaltbar, gemerkt auf dem Gerät
-    if(profTab!=="ziele") h = h.replace(/<div class="pfo-chips pf-chips"[^>]*>[\s\S]*$/, function(row){ return "<div class=\"pf-chrow\">"+row+"<span class=\"pf-vw\" role=\"group\" aria-label=\"Ansicht\">"+
-      [["tl", "tline", "Zeitleiste"], ["grid", "grid", "Kacheln"]].map(function(x){ var on = pfView()===x[0]; return "<button type=\"button\" class=\"pf-vwb"+(on ? " on" : "")+"\" data-act=\"pfview\" data-v=\""+x[0]+"\" aria-pressed=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</span></div>"; }); }
+    // Zeile immer gleich hoch, auch bei „Ziele“ ohne Umschalter – sonst rutschen die Kapseln beim Antippen (Ferdinand 10.12.2026)
+    h = h.replace(/<div class="pfo-chips pf-chips"[^>]*>[\s\S]*$/, function(row){ return "<div class=\"pf-chrow\">"+row+(profTab==="ziele" ? "" : pfVwHTML())+"</div>"; }); }
   if(profTab==="mitmir"){ h += tgMitHTML(); } else
   if(profTab==="tips" || profTab==="ph"){ h += pfmPubHTML(profTab); } else
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
@@ -31028,7 +31054,7 @@ function curTopHTML(ctx){
 function finRow(){
   if(!ownTrip() || zsOn()) return "";
   var m = tripMode(), b = function(v, ico, lbl){ return "<button type=\"button\" data-act=\"tripmode\" data-v=\""+v+"\" aria-pressed=\""+(m===v)+"\" title=\""+lbl+"smodus\">"+ic(ico, "ii")+"<span>"+lbl+"</span></button>"; };
-  return "<div class=\"tm-mode\" role=\"group\" aria-label=\"Modus\">"+b("view", "eye", "Ansicht")+b("edit", "edit", "Bearbeiten")+"</div>";
+  return "<div class=\"tm-mode seg-sl\" data-sl=\"tmmode\" data-on=\""+(m==="edit" ? 1 : 0)+"\" role=\"group\" aria-label=\"Modus\" data-act=\"tripmode\" data-v=\""+(m==="edit" ? "view" : "edit")+"\"><i class=\"seg-k\" aria-hidden=\"true\"></i>"+b("view", "eye", "Ansicht")+b("edit", "edit", "Bearbeiten")+"</div>";
 }
 function isRO(){ return isViewer() || finRO(); }
 /* ÖPNV-Ebenen gesperrt (Beobachter, abgeschlossene Reise in der Ansicht) – nur für die Reise selbst, nicht in der Ziel-Ansicht (z. B. Paris öffnen, aktive Reise New York ist abgeschlossen) */
@@ -32412,7 +32438,7 @@ document.addEventListener("click", function(e){
     case "shclose": shClose(); break;
     case "cvclose": $("cvPop").hidden = true; CVP = null; break;
     case "pftab": profTab = t.getAttribute("data-v"); renderProfile(); break;
-    case "pfview": lsSet("rp-pfview", t.getAttribute("data-v")); renderProfile(); break;
+    case "pfview": lsSet("rp-pfview", segFlip(t, pfView(), "tl", "grid")); renderProfile(); break;
     case "wmfull": wmFull(!WMFULL); break;
     case "rnopen": case "rnfreiopen": case "rnclose": case "rnback": case "rnodel": case "rnpick": case "rnyear": case "rntime": case "rntyear": case "rntab": case "rnseas": case "rnmon": case "rntok": case "rntdel": case "rnsave": case "rnlist": case "rnpaste": case "rntavi": case "rnprev": case "rnrow": case "rnryear": case "rnmulti": case "rnfrei": case "rnfill": case "rnagain": rnAct(act, t); break;
     case "wmselx": wmSel(""); break;
@@ -32446,7 +32472,7 @@ document.addEventListener("click", function(e){
       if(ftr && S.trips[ftr]){ zsSet(""); grpSel = ""; S.cur = ftr; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); }
       break;
     case "tripmode": case "finedit": // Moduswechsel: Menüs und Reise-Fenster schließen, damit nichts die Kopfzeile verdeckt
-      var tmv = act==="finedit" ? "edit" : t.getAttribute("data-v"); if(tmv!==tripMode()) setTripMode(tmv);
+      var tmv = act==="finedit" ? "edit" : segFlip(t, tripMode(), "view", "edit"); if(tmv!==tripMode()) setTripMode(tmv);
       closeMenus(); closeJpMore(); if(tab==="trip"){ tdraft = null; tab = sheetTab; } renderAll(); break;
     case "zieladd": closeMenus(); tdraft = tripToDraft(T(), "edit"); if(!tdraft.orte.length) tdraft.orte.push({n:"", loc:"", from:"", to:""}); tdraft.ok = "orte.0"; tab = "trip"; renderSheet(); setTimeout(function(){ var g = document.querySelector("[data-geo='orte.0']"); if(g) g.focus(); }, 60); break;
     case "tripedit": closeMenus(); tdraft = tripToDraft(T(), "edit"); tab = "trip"; renderSheet(); break;
@@ -35043,7 +35069,7 @@ function kvTopRender(){
   else if(d){ var dd = parseD(d.key);
     h += "<button type=\"button\" class=\"kv-cap kv-day\" data-act=\"daypop\" aria-haspopup=\"dialog\" aria-label=\""+esc(d.title)+" – Tag wechseln\"><span class=\"k2b\" style=\"background:"+dayColor(d)+"\">"+d.n+"</span><b>"+esc(d.wd+" "+dd.getUTCDate()+".")+"</b>"+CHEV+"</button>"; }
   if(!zs && ownTrip() && !isViewer()){ var m = tripMode();
-    h += "<span class=\"kv-mode\" role=\"group\" aria-label=\"Modus\"><button type=\"button\" data-act=\"tripmode\" data-v=\"edit\" aria-pressed=\""+(m==="edit")+"\" aria-label=\"Planen\" title=\"Planen\">"+KVPEN+"</button>"+
+    h += "<span class=\"kv-mode seg-sl\" data-sl=\"kvmode\" data-on=\""+(m==="view" ? 1 : 0)+"\" role=\"group\" aria-label=\"Modus\" data-act=\"tripmode\" data-v=\""+(m==="view" ? "edit" : "view")+"\"><i class=\"seg-k\" aria-hidden=\"true\"></i><button type=\"button\" data-act=\"tripmode\" data-v=\"edit\" aria-pressed=\""+(m==="edit")+"\" aria-label=\"Planen\" title=\"Planen\">"+KVPEN+"</button>"+
       "<button type=\"button\" data-act=\"tripmode\" data-v=\"view\" aria-pressed=\""+(m==="view")+"\" aria-label=\"Unterwegs\" title=\"Unterwegs\">"+KVWALK+"</button></span>"; }
   if(el._h!==h){ el._h = h; el.innerHTML = h; fillPhotos(el); }
 }
@@ -36109,6 +36135,21 @@ document.addEventListener("click", function(e){ if(reduceMotion) return; var b =
   var fin = function(){ if(done) return; var nb = b.isConnected ? b : q && document.querySelector(q); if(!nb) return;
     if(nb===b){ if(swOn(b, T0.t)!==was) done = true; return; }   // nicht neu gezeichnet: der CSS-Übergang läuft von selbst
     var T = swTrack(nb); if(!T) return; var on = swOn(nb, T.t); if(on===was) return; done = true; fxLog("switch"); swGlide(T, was, on); };
+  var w = function(){ window.removeEventListener("click", w); fin(); }; window.addEventListener("click", w);
+  requestAnimationFrame(function(){ fin(); requestAnimationFrame(function(){ fin(); window.removeEventListener("click", w); }); }); }, true);
+
+/* ---------- Umschalter mit zwei Seiten als Schiebeschalter (Ferdinand 10.12.2026): Planen/Unterwegs oben rechts, Ansicht/Bearbeiten im Reise-Menü,
+   Zeitleiste/Kacheln im Profil. Jeder Tipp auf den Schalter wechselt (auch auf die schon gewählte Seite oder den Rand), der Knopf .seg-k gleitet
+   wie beim An/Aus-Schalter (nur transform, 0,38 s, leicht federnd). Lage aus data-on (0 = links, 1 = rechts). Wird beim Antippen neu gezeichnet,
+   setzt segGlide den neuen Schalter kurz ohne Übergang auf die alte Lage (gleicher Weg wie swGlide). ---------- */
+function segFlip(t, cur, a, b){ var v = t.getAttribute("data-v"); return t.closest && t.closest(".seg-sl") && v===cur ? (cur===a ? b : a) : v; }
+function segGlide(el, was){ var on = el.getAttribute("data-on"); if(on===was) return; var k = el.querySelector(".seg-k"); if(!k) return;
+  el.classList.add("seg-now"); el.setAttribute("data-on", was); void getComputedStyle(k).transform;
+  el.classList.remove("seg-now"); el.setAttribute("data-on", on); fxLog("segslide"); }
+document.addEventListener("click", function(e){ if(reduceMotion) return; var b = e.target.closest && e.target.closest(".seg-sl[data-sl]"); if(!b) return;
+  var sl = b.getAttribute("data-sl"), was = b.getAttribute("data-on"), done = false;
+  var fin = function(){ if(done) return; if(b.isConnected){ if(b.getAttribute("data-on")!==was) done = true; return; }
+    var nb = document.querySelector(".seg-sl[data-sl=\""+sl+"\"]"); if(!nb) return; done = true; segGlide(nb, was); };
   var w = function(){ window.removeEventListener("click", w); fin(); }; window.addEventListener("click", w);
   requestAnimationFrame(function(){ fin(); requestAnimationFrame(function(){ fin(); window.removeEventListener("click", w); }); }); }, true);
 

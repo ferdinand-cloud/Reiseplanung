@@ -124,3 +124,5 @@
 - **Ort im Profil zeigt eine andere Ortskarte als auf der Karte (nur Route/Mehr, kein Tag, keine Bewertung, kein Details/Stift)** · *falsch:* jeder Profil-Ort als fremder Ort (`poiCard`) gezeigt · *richtig:* Ort aus eigener Reise (`pfoOwn`, Schlüssel Reise_Ort) öffnet `select(pid)` = dieselbe Ortskarte samt Groß; nur fremde Orte als `poiCard` · gleicher Test · v1017.
 - **Kartenknöpfe hinter der Ortskarte** · *falsch:* Lage nur über dem Tagesplan gerechnet · *richtig:* `k2Place` rechnet mit allem, was offen ist · v846.
 - **Glas: Menü darunter scheint durch** · *richtig:* darunterliegenden Inhalt ausblenden, solange der zweite Bereich offen ist (`body.k2sub`).
+- **Profil: Kapseln Alle · Beobachtet · Ziele rutschen beim Tipp auf „Ziele“ 2 px hoch** · *falsch:* Zeile bei „Ziele“ ohne Umschalter anders gebaut (ohne `.pf-chrow`, eigener Abstand), Verdacht lag auf dem Feld „Link oder Name einfügen“ · *richtig:* Zeile immer `.pf-chrow` mit fester Mindesthöhe, Umschalter nur weglassen · Test „Profilkapseln stehen fest …“ · v1064.
+
