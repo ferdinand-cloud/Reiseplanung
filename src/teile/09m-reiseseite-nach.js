@@ -7,7 +7,7 @@
    - „Orte“ je Stadt (Stadt + Zeit + Fotos), Bewertung als Kapsel rechts oder „Bewerten“; „+ Ort nachtragen“.
    - Bewerten (B5): Bereich von unten (#rnPop, Schritt "rate"): Skala als Kapseln, Tipp-Feld, „Sichern und weiter“, „Überspringen“.
    - Orte nachtragen (B4b): Bereich von unten (Schritt "pl"): Suche, Links einfügen (Google/Apple), Datei (Google Takeout, KML, GPX, CSV) → Vorschau mit Haken. */
-var RNP_CRIT = ["zeit", "staedte", "orte", "fotos", "bew"];
+var RNP_CRIT = ["staedte", "orte", "fotos"];   // Ferdinand 10.12. 23:57: nur Kern zählt; Zeit und Bewertungen bleiben freiwillig (eigene Insel „Freiwillig“)
 function rnpOk(id){ var t = S.trips[id]; return !!(t && t.nach && !isViewerOf(id) && canManage(id)); }
 // Orte der Reise ohne Unterkünfte, Unterorte und Sammel-Fotospots
 function rnpPlaces(t){ return Object.keys(t.places||{}).map(function(k){ return t.places[k]; }).filter(function(p){ return p && p.k!=="hotel" && !(p.of && t.places[p.of]) && !(p.k==="photo" && p.rnc); }); }
@@ -17,9 +17,10 @@ function rnpTimeOk(t){ var z = t.pz || {}; if(z.a || (z.m && z.m.length)) return
   var os = t.orte||[]; return os.length > 0 && os.every(function(o){ return o.pz && (o.pz.a || (o.pz.m && o.pz.m.length)); }); }
 function rnpPhotoN(t){ var n = 0; Object.keys(t.photos||{}).forEach(function(k){ n += (t.photos[k]||[]).length; }); return n; }
 // Stand der Vollständigkeit: [{k, ok, …}]
-function rnpState(id){ var t = S.trips[id], ps = rnpPlaces(t), nr = ps.filter(function(p){ return rateOfT(t, id, p.id); }).length, nph = rnpPhotoN(t), no = (t.orte||[]).length;
-  var all = {zeit:{k:"zeit", ok:rnpTimeOk(t)}, staedte:{k:"staedte", ok:no > 0, n:no}, orte:{k:"orte", ok:ps.length > 0, n:ps.length}, fotos:{k:"fotos", ok:nph > 0, n:nph}, bew:{k:"bew", ok:ps.length > 0 && nr===ps.length, n:nr, of:ps.length}};
-  return RNP_CRIT.map(function(k){ return all[k]; }).filter(Boolean); }
+function rnpState(id){
+  var all = rnpAll(id); return RNP_CRIT.map(function(k){ return all[k]; }).filter(Boolean); }
+function rnpAll(id){ var t = S.trips[id], ps = rnpPlaces(t), nr = ps.filter(function(p){ return rateOfT(t, id, p.id); }).length, nph = rnpPhotoN(t), no = (t.orte||[]).length;
+  return {zeit:{k:"zeit", ok:rnpTimeOk(t)}, staedte:{k:"staedte", ok:no > 0, n:no}, orte:{k:"orte", ok:ps.length > 0, n:ps.length}, fotos:{k:"fotos", ok:nph > 0, n:nph}, bew:{k:"bew", ok:ps.length > 0 && nr===ps.length, n:nr, of:ps.length}}; }
 function rnpHTML(id, row){ var t = S.trips[id], st = rnpState(id), ok = st.filter(function(x){ return x.ok; }), miss = st.filter(function(x){ return !x.ok; }), fr = t.frei || "p";
   var h = "<div class=\"rsp-meta rnp-meta\"><span class=\"rnp-tag\">"+ic("clock")+"<span>Nachgetragen</span></span>"+
     "<span class=\"rnp-sp\"></span><button type=\"button\" class=\"rnp-map\" data-act=\"rspmap\" data-trip=\""+esc(id)+"\" aria-label=\"Auf der Karte\" title=\"Auf der Karte\">"+ic("map")+"</button><button type=\"button\" class=\"rnp-vis\" data-act=\"rnfreiopen\" data-trip=\""+esc(id)+"\" aria-label=\"Wer sieht die Reise\">"+ic(fr==="a" ? "globe" : fr==="f" ? "friends" : "lock")+"<span>"+(fr==="a" ? "Alle" : fr==="f" ? "Freunde" : "Privat")+"</span>"+ic("chev", "rnp-dn")+"</button></div>";
@@ -37,6 +38,11 @@ function rnpHTML(id, row){ var t = S.trips[id], st = rnpState(id), ok = st.filte
     else if(x.k==="zeit") L.push(chk("rnpedit", esc(rnLbl(t.pz) || "Zeit"), "zeit")); else if(x.k==="bew") L.push(chk("rnrate", "bewertet", "")); });
   if(L.length) h += "<div class=\"rnp-ok\">"+L.join("")+"</div>";
   h += "</div>";
+  // Freiwillig (zählt nicht zur Vollständigkeit): genaue Zeit, Orte bewerten
+  var al = rnpAll(id), fw = "";
+  if(RNP_CRIT.indexOf("zeit") < 0 && !al.zeit.ok) fw += row("rnpedit", ic("cal"), "Genaue Zeit", rnLbl(t.pz) ? "Bisher: ca. "+esc(rnLbl(t.pz)) : "Monat oder Zeitraum", "", " data-v=\"zeit\"");
+  if(RNP_CRIT.indexOf("bew") < 0 && al.bew.of && !al.bew.ok) fw += row("rnrate", ic("star"), "Orte bewerten", al.bew.n+" von "+al.bew.of+" bewertet", "");
+  if(fw) h += "<div class=\"rsp-hd rnp-hd\"><span>Freiwillig</span></div><div class=\"rsp-isl rnp-fw\">"+fw+"</div>";
   h += "<button type=\"button\" class=\"rsp-isl rnp-tavi\" data-act=\"rntavigap\">"+"<span class=\"rn-tv\">"+TAVI_IMG+"</span><b>Lücken füllen mit Tavi</b><em class=\"rn-soon\">Kommt bald</em></button>";
   // Orte je Stadt
   var ps = rnpPlaces(t), gs = (t.orte||[]).map(function(o){ return {o:o, l:[]}; }), rest = [];
