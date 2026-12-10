@@ -381,7 +381,7 @@ function upPre(el){ if(!el || reduceMotion || !el.isConnected) return; var f = U
   el.style.setProperty("animation-duration", upDur().toFixed(3)+"s", "important");
   el.style.setProperty("animation-timing-function", upEase(0), "important"); }
 /* Bereich von unten einheitlich wie die Kartensuche: nur beim Öffnen ganz von unten einfahren (srup, UPV), nicht bei jedem Neuzeichnen */
-function shIn(el){ if(!el || reduceMotion) return; if(el.hasAttribute("data-fxrest")) FX.unrest(el.parentNode); el.classList.add("sh-in"); upPre(el); clearTimeout(el.__shi);
+function shIn(el){ if(!el || reduceMotion) return; if(el.hasAttribute("data-fxrest")) FX.unrest(el.parentNode); el.classList.add("sh-in"); upPre(el); [].forEach.call(el.children, upPre); clearTimeout(el.__shi);   // auch an der Hülle aufgerufen (#rnPop, #askPop …): Feder am fahrenden Kind schon vor dem ersten Bild setzen (FALLEN 2, 10.12.)
   if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
   el.__shi = setTimeout(function(){ el.classList.remove("sh-in"); }, 1700); }
 /* Frühere Pop-ups in der Mitte als Bereich von unten (Ferdinand 08.12.2026, Analyse Punkt 7). Eigene Fläche .pop.bu-top (liegt wie cfPop

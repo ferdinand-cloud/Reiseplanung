@@ -6328,6 +6328,35 @@ await test("Regel: alles, was von unten erscheint, fährt mit der Feder wie Appl
   await rp(`closeTrip(); zClosePop(); closeProfile(); true`);
 });
 
+await test("Regel BEWEGUNG.md Block 2 (10.12.): Reise nachtragen, Tipps holen, Neue Reise fahren mit der Feder ab dem ersten Bild ein, mit Griff, nur dahinter abgedunkelt (0,4 s)", async () => {
+  await seed();
+  const T = await rp(`UPSPR.T`);
+  // öffnen und im selben Schritt (vor dem ersten Bild) Dauer/Kurve prüfen, dann Bild für Bild: Oberkante nur aufwärts, Fläche blendet nicht
+  const chk = (openJs, pop) => page.evaluate(async ([openJs, pop, T]) => { window.__rp(openJs); const c = document.querySelector(pop+" > .ag-card"); if(!c) return "Bereich fehlt";
+    const cs = getComputedStyle(c), f0 = [cs.animationName, parseFloat(cs.animationDuration), /^linear\(/.test(cs.animationTimingFunction)];
+    if(f0[0]!=="srup" || Math.abs(f0[1] - T) > .03 || !f0[2]) return "erstes Bild nicht mit der Feder: "+f0.join(" ")+" "+cs.animationTimingFunction.slice(0, 40);
+    const tops = [], ops = []; const t0 = performance.now();
+    await new Promise(res => { const f = () => { tops.push(c.getBoundingClientRect().top); ops.push(+getComputedStyle(document.querySelector(pop)).opacity); if(performance.now() - t0 < T*1000 + 150) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    for(let k = 1; k < tops.length; k++) if(tops[k] > tops[k-1] + .5) return "Oberkante springt zurück: "+tops.map(Math.round).join(",");
+    if(ops.some(o => o < .999)) return "Fläche samt Bereich blendet ein (nur dahinter abdunkeln): "+ops.join(",");
+    const b = getComputedStyle(document.querySelector(pop), "::before"); if(b.content==="none" || Math.abs(parseFloat(b.animationDuration) - .4) > .01 || +b.opacity < .99) return "Abdunkeln nicht 0,4 s als eigene Schicht: "+b.content+" "+b.animationDuration+" "+b.opacity;
+    const hd = c.querySelector(":scope > .sh-head, :scope > form > .sh-head"), g = hd && getComputedStyle(hd, "::before"); if(!g || g.content==="none" || g.width!=="36px") return "Griff fehlt "+(g ? g.content+" "+g.width : c.innerHTML.slice(0, 200));
+    return "ok"; }, [openJs, pop, T]);
+  await rp(`PROF = {name:"tester"}; profTab = "mine"; lsSet("rp-pfview", "tl"); openProfile(); true`); await page.waitForTimeout(300);
+  ok((await chk(`rnOpen(); true`, "#rnPop")) === "ok", "Reise nachtragen: "+await chk(`rnClose(); rnOpen(); true`, "#rnPop"));
+  // Namensfeld bekommt den Fokus erst nach dem Einfahren (sonst schiebt iOS den fahrenden Bereich)
+  await rp(`rnClose(); rnOpen(); true`); await page.waitForTimeout(Math.round(T*1000) - 150);
+  ok(await rp(`document.activeElement && document.activeElement.id`) !== "rnName", "Fokus kommt mitten in der Fahrt");
+  await page.waitForFunction(() => document.activeElement && document.activeElement.id==="rnName", null, {timeout:1500}).catch(() => {});
+  ok(await rp(`document.activeElement && document.activeElement.id`) === "rnName", "Namensfeld bekommt nach dem Einfahren keinen Fokus");
+  await rp(`document.activeElement.blur(); rnClose(); closeProfile(); FR.friends = [{uid:"u_anna", email:"a@x.de"}]; var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); save(); openZiele(z); true`); await page.waitForTimeout(400);
+  ok((await chk(`document.querySelector("#zsView [data-act=askopen]").click(); true`, "#askPop")) === "ok", "Tipps holen: "+await chk(`askClose(); document.querySelector("#zsView [data-act=askopen]").click(); true`, "#askPop"));
+  await rp(`askClose(); true`); await page.waitForTimeout(100);
+  ok((await chk(`document.querySelector("#zsView [data-act=zplan]").click(); true`, "#tripPop")) === "ok", "Neue Reise: "+await chk(`closeTrip(); document.querySelector("#zsView [data-act=zplan]").click(); true`, "#tripPop"));
+  await shot("von-unten-neue-reise-griff");
+  await rp(`closeTrip(); zClosePop(); true`);
+});
+
 await test("Auto als Verkehrsmittel: Etappe mit Fahrweg, Karte, Navigation", async () => {
   await seed();
   OSRMREQ.length = 0;
@@ -14811,6 +14840,22 @@ await test("Profil: Ort antippen öffnet die Ortskarte (Mittel) über dem Profil
   const b = await rp(`JSON.stringify({card:$("card").hidden, prof:!$("profView").hidden, pf:document.body.classList.contains("pfcard")})`);
   ok(b==='{"card":true,"prof":true,"pf":false}', "Tipp daneben schließt nicht nur die Karte "+b);
 });
+await test("Ortskarte nach unten weggewischt: fährt mit Schwung zügig ganz aus dem Bild, Leiste kommt schon beim Loslassen wie beim × (Ferdinand 10.12.2026)", async () => {
+  await seed(); const cdp = await page.context().newCDPSession(page);
+  await rp(`setSheet("min"); select("p1")`); await page.waitForTimeout(1200); await rp(`cardMini($("card"), true); true`); await page.waitForTimeout(300);
+  ok(await rp(`document.body.classList.contains("nbo")`), "Leiste nicht im Zustand „Bereich offen“");
+  const top = await rp(`$("card").getBoundingClientRect().top`);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:top+20}]});
+  for(let i = 1; i <= 8; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:top+20+140*i/8}]}); await page.waitForTimeout(16); }
+  await page.evaluate(() => { window.__R = []; const t0 = performance.now(); (function f(){ const c = document.getElementById("card");
+    window.__R.push([performance.now()-t0, c.hidden ? 1e4 : c.getBoundingClientRect().top, document.body.classList.contains("nbo")]); if(performance.now()-t0 < 700) requestAnimationFrame(f); })(); });
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(800);
+  const R = await page.evaluate(() => window.__R), H = await page.evaluate(() => innerHeight);
+  const nb = R.find(r => !r[2]), out = R.find(r => r[1] >= H);
+  ok(nb && nb[0] < 80, "Leiste kommt erst spät: "+(nb ? Math.round(nb[0])+" ms" : "nie"));
+  ok(out && out[0] < 360, "Ortskarte ist nicht zügig ganz aus dem Bild: "+(out ? Math.round(out[0])+" ms" : "nie")+" "+JSON.stringify(R.slice(-3).map(r => Math.round(r[1]))));
+  ok(await rp(`$("card").hidden && !$("card").classList.contains("weg-out")`), "Ortskarte nicht zu oder Markierung bleibt");
+});
 await test("Profil: Ort aus eigener Reise öffnet dieselbe Ortskarte wie auf der Karte (Tag, Details, Stift) samt Übergang zu Groß; Fotos in Groß nur nebeneinander", async () => {
   await seed();
   await rp(`openProfile(); var c = S.cur.replace(/[^A-Za-z0-9_-]/g, ""); DC.byKey["k2"] = {key:"pfo:me/"+c+"_p1", id:c+"_p1", n:P("p1").n, c:P("p1").c, la:P("p1").la, lo:P("p1").lo, photos:[]}; true`); await page.waitForTimeout(400);
@@ -15948,6 +15993,18 @@ await test("Diagnose Zahl am Chat-Reiter (Punkt 6): „/zaehler“ im Chat zeigt
   await rp(`window.__sent = 0; chOpen = "dg1abc"; var i = $("chIn"); if(!i){ i = document.createElement("textarea"); i.id = "chIn"; document.body.appendChild(i); } i.value = "/zaehler"; chSend(); true`);
   ok(await rp(`!!document.querySelector(".bdgdiag pre") && /B 1→0/.test(document.querySelector(".bdgdiag pre").textContent) && $("chIn").value===""`), "Protokoll erscheint nicht");
   await rp(`document.querySelectorAll(".bdgdiag").forEach(function(e){ e.remove(); }); chOpen = null; CH.list = []; CH.byId = {}; CH.got = false; delete RDME.dg1abc; true`);
+});
+
+await test("Diagnose Push: „/push“ im Chat zeigt Gerätezustand und Protokoll des Service Workers, wird nicht verschickt", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__pl = caches.open("reiseplan-badge").then(function(c){ return c.put("./__pushlog", new Response(JSON.stringify([{t:Date.now(), v:"v1044", cid:"abc", dn:1, dd:0, vor:0, alt:0, nach:1, weg:["gezeigt 120ms"]}]), {headers:{"content-type":"application/json"}})); }); true`);
+  await page.evaluate(() => window.__rp(`window.__pl`));
+  await rp(`openChPage(); true`); await page.waitForTimeout(400);
+  await rp(`chOpen = "dg1abc"; var i = $("chIn"); if(!i){ i = document.createElement("textarea"); i.id = "chIn"; document.body.appendChild(i); } i.value = "/push"; chSend(); true`);
+  await page.waitForFunction(() => !!document.querySelector("#pushDiag pre"), null, {timeout:4000}).catch(() => {});
+  const txt = await rp(`(document.querySelector("#pushDiag pre") || {}).textContent || ""`);
+  ok(/Erlaubnis:/.test(txt) && /Abo:/.test(txt) && /chat abc/.test(txt) && /gezeigt 120ms/.test(txt) && await rp(`$("chIn").value===""`), "Push-Diagnose fehlt oder unvollständig: " + JSON.stringify(txt));
+  await rp(`document.querySelectorAll(".bdgdiag").forEach(function(e){ e.remove(); }); chOpen = null; caches.delete("reiseplan-badge"); true`);
 });
 
 await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, links = Mehr/Archivieren, Mehr als Bereich von unten, voller Wisch archiviert, Archiv von rechts, Fixierte als runde Bilder (max. 3), Gedrückthalten = Vorschau ohne Lesen, Seitenwechsel nur vom Rand", async () => {

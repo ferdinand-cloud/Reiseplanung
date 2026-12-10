@@ -1,5 +1,5 @@
 // Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v1041";
+const VERSION = "reiseplan-v1044";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./laender.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/tavi.png", "./icons/tavi-main.png", "./icons/tavi-listen.png", "./icons/tavi-think.png", "./icons/tavi-happy.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -139,17 +139,30 @@ function pushLesen(d) {
   return { title: n.title, body: n.body, cid: x.cid, wer: x.wer, grp: x.grp, gname: x.gname, np: x.np, navigate: n.navigate, go: x.go };
 }
 function pushZiel(cid) { return new URL("./" + (cid ? "?chat=" + encodeURIComponent(cid) : ""), self.registration.scope).href; }
+// Push-Protokoll (Fehler 10.12.2026: Push kam bei Apple an, Zahl am Symbol stieg, aber keine Mitteilung sichtbar):
+// die letzten 20 push-Ereignisse mit Weg und Fehlern in BADGE/__pushlog; „/push“ im Chat zeigt sie (08g-push.js pushDiag).
+const PUSHLOG = "./__pushlog";
+function pushLog(o) {
+  try { return caches.open(BADGE).then((c) => c.match(PUSHLOG).then((r) => (r ? r.json() : [])).catch(() => []).then((L) => {
+    L = (Array.isArray(L) ? L : []).concat([o]).slice(-20);
+    return c.put(PUSHLOG, new Response(JSON.stringify(L), { headers: { "content-type": "application/json" } }));
+  })).catch(() => {}); } catch (err) { return Promise.resolve(); }
+}
+const fehler = (err) => String((err && (err.name + ": " + err.message)) || err).slice(0, 160);
 self.addEventListener("push", (e) => {
   const reg = self.registration;
+  const lg = { t: Date.now(), v: VERSION.replace("reiseplan-", ""), weg: [] };
   let d = {};
   // Declarative Web Push mit mutable (iOS 18.4+): e.data ist null, der vorgeschlagene Inhalt steckt in e.notification
   // (title, body, data, navigate). Fehler 09.12.2026: nur e.data gelesen → „Yovamo · Neue Nachricht“ ohne Name/Text.
   try {
     const pn = e.notification;
+    lg.dn = pn ? 1 : 0; lg.dd = e.data ? 1 : 0;
     if (pn && (pn.title || pn.body)) d = pushLesen({ notification: { title: pn.title, body: pn.body, data: pn.data, navigate: pn.navigate } });
     else d = pushLesen(e.data ? e.data.json() : {});
-  } catch (err) { d = { body: "Neue Nachricht" }; }
+  } catch (err) { d = { body: "Neue Nachricht" }; lg.weg.push("lesen " + fehler(err)); }
   const cid = /^[A-Za-z0-9_-]{1,80}$/.test(String(d.cid || "")) ? d.cid : "";
+  lg.cid = cid.slice(0, 8);
   // Reise-Mitteilungen (Beobachter: losgereist, Tagesrückblick, zurück; Antworten): Ziel …/?reise=ID, nur innerhalb der App
   const go = !cid && typeof d.go === "string" && d.go.indexOf(self.registration.scope) === 0 ? d.go : "";
   const zeigen = (m) => reg.showNotification(m.title, {
@@ -160,16 +173,22 @@ self.addEventListener("push", (e) => {
     lang: "de",
     navigate: go || pushZiel(cid),
     data: { cid, go, n: m.n || 1, L: m.L || [] },
-  });
-  const kurz = new Promise((r) => setTimeout(() => r([]), 400));
-  const liste = reg.getNotifications ? Promise.race([reg.getNotifications().catch(() => []), kurz]) : Promise.resolve([]);
+  }).then(() => { lg.weg.push("gezeigt " + (Date.now() - lg.t) + "ms"); }, (err) => { lg.weg.push("zeigen " + fehler(err)); throw err; });
+  const kurz = (w) => new Promise((r) => setTimeout(() => r(w), 400));
+  const liste = reg.getNotifications ? Promise.race([reg.getNotifications().catch(() => []), kurz(null)]) : Promise.resolve([]);
   e.waitUntil(liste.then((alle) => {
-    const alt = cid ? (alle || []).filter((x) => x.data && x.data.cid === cid) : [];
+    if (alle === null) lg.weg.push("liste >400ms");
+    alle = alle || [];
+    lg.vor = alle.length;
+    const alt = cid ? alle.filter((x) => x.data && x.data.cid === cid) : [];
+    lg.alt = alt.length;
     let m;
-    try { m = pushMerge(alt.length ? alt[alt.length - 1].data : null, d); } catch (err) { m = { title: d.title || "Yovamo", body: d.body || "Neue Nachricht" }; }
+    try { m = pushMerge(alt.length ? alt[alt.length - 1].data : null, d); } catch (err) { m = { title: d.title || "Yovamo", body: d.body || "Neue Nachricht" }; lg.weg.push("merge " + fehler(err)); }
     return zeigen(m).then(() => { alt.forEach((x) => { try { x.close(); } catch (err) {} }); });
   }).catch(() => zeigen({ title: "Yovamo", body: "Neue Nachricht" }).catch(() => {}))
-    .then(() => pushBadge(cid)));
+    .then(() => pushBadge(cid)).catch((err) => { lg.weg.push("zahl " + fehler(err)); })
+    .then(() => Promise.race([reg.getNotifications ? reg.getNotifications().then((L) => { lg.nach = L.length; }, () => {}) : null, kurz()]))
+    .then(() => Promise.race([pushLog(lg), kurz()])));
 });
 // Tipp auf die Mitteilung: offene App nach vorn holen und den Chat öffnen, sonst App mit ?chat=ID starten
 self.addEventListener("notificationclick", (e) => {

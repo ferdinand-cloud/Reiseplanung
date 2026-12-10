@@ -30,7 +30,7 @@ function sheetLift(){ return nbOn() ? safeBottom() + NB_ADD : 0; } // unabhängi
    Unterkante über der Kapsel) ab, der Bereich gleitet nur per transform darin. sheetClip bleibt als leere Hülle für alte Aufrufe. */
 function sheetClip(){ if(sheet.style.clipPath) sheet.style.clipPath = ""; }
 var NBU = {els:[], busy:false};
-function nbVis(el){ if(!el || el.hidden || !el.isConnected || el.closest("[hidden]")) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility!=="hidden"; }
+function nbVis(el){ if(!el || el.classList.contains("weg-out") || el.hidden || !el.isConnected || el.closest("[hidden]")) return false; var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility!=="hidden"; }
 function nbSync(){
   if(NBU.busy) return; NBU.busy = true;
   try {
@@ -48,7 +48,7 @@ function nbSync(){
           open = true; if(el.matches(NB_STATIC)) return; // per CSS gesetzt
           now.push(el); }); });
     }
-    NBU.els.forEach(function(el){ if(now.indexOf(el) < 0) el.classList.remove("nb-lf", "nb-lc"); });
+    NBU.els.forEach(function(el){ if(now.indexOf(el) < 0 && !el.classList.contains("weg-out")) el.classList.remove("nb-lf", "nb-lc"); });
     now.forEach(function(el){ if(el.classList.contains("nb-lf") || el.classList.contains("nb-lc")) return;
       var ps = getComputedStyle(el).position; el.classList.add(ps==="fixed" || ps==="absolute" ? "nb-lf" : "nb-lc"); });
     NBU.els = now;

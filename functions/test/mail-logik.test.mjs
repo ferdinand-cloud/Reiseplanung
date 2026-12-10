@@ -49,3 +49,11 @@ test("Eigener Link: App statt firebaseapp.com, nur mode + oobCode", () => {
   assert.equal(eigenerLink(fb.replace("resetPassword", "recoverEmail"), ""), fb.replace("resetPassword", "recoverEmail"));
   assert.equal(eigenerLink(fb.replace("AbC_123-xyzXYZ", "a\"<b"), ""), fb.replace("AbC_123-xyzXYZ", "a\"<b"));
 });
+test("Spam-Merkmale (Outlook 10.12.2026): keine unsichtbaren Füllzeichen, sichtbare Adresse ist kein Link (sonst zeigt der Text eine andere Adresse als der umgeschriebene Link)", () => {
+  const r = mail("passwort", "https://ferdinand-cloud.github.io/Reiseplanung/?mode=resetPassword&oobCode=AbC_123-xyzXYZ", "Max");
+  assert.ok(!/&#847;|&zwnj;/.test(r.html), "Füllzeichen im Vorschautext");
+  const a = r.html.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) || [];
+  assert.equal(a.length, 1, "genau ein Link (der Knopf)");
+  assert.ok(!/https?:\/\//.test(a[0].replace(/href="[^"]*"/, "")), "Linktext enthält eine Adresse");
+  assert.ok(r.html.includes("ferdinand-cloud.github.io/Reiseplanung/?mode=resetPassword"), "Adresse zum Kopieren fehlt");
+});
