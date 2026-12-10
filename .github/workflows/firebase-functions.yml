@@ -8,6 +8,7 @@
 # Von Hand: regeln-veroeffentlichen = Firestore- und Storage-Regeln aus regeln/ testen und veröffentlichen (Ferdinand 09.12.2026).
 #   fotos-zaehlen = nur lesen; fotos-kopieren = Dateien nach Storage, Bild bleibt in Firestore;
 #   fotos-aufraeumen = Bild aus Firestore entfernen, nur wenn die Storage-Datei gleich ist; fotos-zurueckholen = Notfall rückwärts.
+#   altlasten-pruefen = nur lesen: Sammlungen, Altlasten, Reisegrößen, Base64-Reste zählen (tools/altlasten, Schritt 2, 10.12.2026).
 #   Läuft hier, weil die schlüssellose Anmeldung nur für diese Datei gilt; auch das wartet auf Ferdinands Freigabe.
 name: Firebase Functions
 on:
@@ -20,7 +21,7 @@ on:
         description: "Was soll passieren?"
         type: choice
         default: functions-hochladen
-        options: [functions-hochladen, regeln-veroeffentlichen, fotos-zaehlen, fotos-kopieren, fotos-aufraeumen, fotos-zurueckholen]
+        options: [functions-hochladen, regeln-veroeffentlichen, fotos-zaehlen, fotos-kopieren, fotos-aufraeumen, fotos-zurueckholen, altlasten-pruefen]
 concurrency:
   group: firebase-functions
   cancel-in-progress: false
@@ -116,6 +117,30 @@ jobs:
         env:
           MODUS: ${{ inputs.aufgabe }}
         run: node umzug.mjs "${MODUS#fotos-}"
+  altlasten:
+    if: github.event_name == 'workflow_dispatch' && inputs.aufgabe == 'altlasten-pruefen'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: produktion          # Pflicht-Freigabe durch Ferdinand
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Anmeldung bei Google (ohne Schlüssel)
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.WIF_SA }}
+      - name: Abhängigkeiten
+        working-directory: tools/altlasten
+        run: npm ci
+      - name: Altlasten prüfen (nur lesen)
+        working-directory: tools/altlasten
+        run: node pruefen.mjs
   regeln:
     if: github.event_name == 'workflow_dispatch' && inputs.aufgabe == 'regeln-veroeffentlichen'
     runs-on: ubuntu-latest
