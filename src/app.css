@@ -8730,3 +8730,21 @@ body.navon #compass{display:none !important}
 .ls-dh[aria-expanded=false] .ls-dchev{transform:none}
 .ls-db[hidden]{display:none !important}
 @media (prefers-reduced-motion:reduce){ .ls-dchev{transition:none} }
+/* Ankunft teilen, Entwurf A (10.12.2026): Suchfeld als graue Kapsel, Knopf „Teilen“ unten; mit Tastatur sitzt der Bereich auf der Tastaturkante */
+#jpMenu .nsh-q{display:flex;align-items:center;gap:8px;height:46px;border-radius:23px;background:rgba(118,118,128,.12);padding:0 14px;margin:0 0 10px;color:var(--muted)}
+#jpMenu .nsh-q svg{flex:0 0 18px}
+#jpMenu .nsh-q input{flex:1;min-width:0;height:100%;border:0;background:none;outline:0;padding:0;margin:0;color:var(--ink);font:400 16px/1.2 var(--f-body);-webkit-appearance:none;appearance:none}
+#jpMenu .nsh-q input::-webkit-search-cancel-button{display:none}
+#jpMenu.lm-sheet.nshs .nst-body{height:min(40vh,300px);max-height:none}
+#jpMenu .npv-go:disabled{background:rgba(118,118,128,.12);color:var(--muted);cursor:default}
+body.kb #jpMenu.lm-sheet.nshs{bottom:var(--kbh,0px) !important;padding-bottom:12px}
+body.k2e.kb #jpMenu.lm-sheet.nshs{bottom:calc(var(--kbh,0px) + 8px) !important}
+body.kb #jpMenu.lm-sheet.nshs .nst-body{height:max(96px,min(300px,calc(100vh - var(--kbh,0px) - 300px)))}
+body.kb #jpMenu.lm-sheet.nshs .nsh-n{display:none}
+/* Route beenden? (Entwurf C, 10.12.2026) */
+#jpMenu .nq-t{text-align:center;padding:6px 10px 2px;display:flex;flex-direction:column;gap:6px}
+#jpMenu .nq-t b{font:600 21px/1.2 var(--f-body);color:var(--ink)}
+#jpMenu .nq-t small{font:400 13.5px/1.4 var(--f-body);color:var(--muted);overflow-wrap:anywhere}
+#jpMenu .nq-f{display:flex;gap:10px;margin-top:16px}
+#jpMenu .nq-f .npv-go{flex:1}
+#jpMenu .npv-go.del{background:var(--del);color:#fff}
