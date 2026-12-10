@@ -12,11 +12,10 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Planer: neues Design, drei Vorschläge](wartet-auf-dich/2026-12-11-planer-design-drei-vorschlaege.md) – Design des Planers – A Tagesfaden, B Route und Tage oder C Ziel für Ziel · Vorschläge in Projektdateien planer-entwuerfe-1112/ (planer-uebersicht.png) und im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVxiBgvbpjwTRzthBrhtjxw)
 - [Reisepass im Profil: zwei alternative Darstellungen](wartet-auf-dich/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Reisepass als A Stempelseite, B Welt in Zahlen oder wie heute · Vorschläge in Projektdateien reisepass/ (0-uebersicht.png) und im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFU9VTyu9H5vSj3v7REPrpU6)
 
-## Zu testen am iPhone (11)
+## Zu testen am iPhone (10)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
-- [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
 - [Verdacht: falsche Reise bei alten Chat-Fotos](zu-testen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md) – im Chat ein altes New-York-Foto eines Freundes antippen (Bildzeile) – öffnet den richtigen Ort, nie einen anderen · v1060
 - [Etappen-Menü mit Routenart-Umschalter](zu-testen/2026-12-07-etappen-menue-mit-routenart-umschalter.md) – Etappe antippen → ÖPNV → Routenoptionen und zurück: „Optionen“ und „Unterwegs“ stehen mittig · v1063
 - [Suche in der Chat-Übersicht](zu-testen/2026-12-07-suche-in-der-chat-uebersicht.md) – Chats → Suchfeld antippen: × sitzt rechts IM Feld, Feld bleibt gleich breit · v1063
@@ -37,7 +36,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Profilseite anderer Personen](offen/2026-12-06-profilseite-anderer-personen.md) – nicht ok: 2026-12-11 – Reiter Reisen/Tipps/Fotos/Karte/Gemeinsam funktionieren. Aber: Öffnet man das fremde Profil über den Chat, fehlt unten die Navigationsleiste. (Karte noch flach statt Globus – eigene Aufgabe „Globus auch im fremden Profil“.)
 - [Roadtrip mit 2 Unterkünften](offen/2026-12-06-roadtrip-mit-2-unterkuenften.md) – nicht ok: 2026-12-11 – Funktion fehlerhaft: Ferdinand kann der Reise keine Unterkünfte hinzufügen. Weder in der Ortskarte eines Hotels gibt es die Option dazu, noch im Reiseplan dort, wo man die Unterkünfte plant. (Im Code vorgesehen: „Nacht …: noch keine Unterkunft“ im Planer (plstay), Kachel „Unterkunft“ in der Ortskarte (poistay), „+“ unter „Unterkünfte“ (stayadd).) Thread: VOR Beginn der Bearbeitung Ferdinand konkrete Fragen stellen, was genau das Problem ist.
 
-## Später (13)
+## Später (14)
 
 - [Echte KI, KI-Kartenfilter, Sprachchat](spaeter/2026-12-06-echte-ki-ki-kartenfilter-sprachchat.md)
 - [Eingaben schützen und prüfen](spaeter/2026-12-06-eingaben-schuetzen-und-pruefen.md)
@@ -45,6 +44,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Etappen und Karte lesbar](spaeter/2026-12-06-etappen-und-karte-lesbar.md)
 - [Native iPhone-App](spaeter/2026-12-06-native-iphone-app.md)
 - [Offene Fragen klären](spaeter/2026-12-06-offene-fragen-klaeren.md)
+- [PDF-Export am iPhone](spaeter/2026-12-06-pdf-export-am-iphone.md)
 - [Tagebuch leichter](spaeter/2026-12-06-tagebuch-leichter.md)
 - [Tipps aus dem Netzwerk am Ort](spaeter/2026-12-06-tipps-aus-dem-netzwerk-am-ort.md)
 - [Ziel-Steckbrief](spaeter/2026-12-06-ziel-steckbrief.md)
