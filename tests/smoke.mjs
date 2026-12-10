@@ -12223,7 +12223,7 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   ok(dl.m2.title === "Tokio · 2 neue" && dl.m2.body === "Max: Hallo\nAnna: Ja", "Declarative nicht zusammengefasst: " + JSON.stringify(dl.m2));
   ok(dl.alt.cid === "a_b" && dl.alt.title === "Lena", "Altes Format nicht mehr gelesen");
   // iOS-Regeln im Service Worker: Ersatz-Mitteilung bei Fehlern, getNotifications mit Zeitgrenze, navigate für den Tipp
-  ok(/Promise\.race\(\[reg\.getNotifications\(\)/.test(sw) && /navigate: go \|\| pushZiel\(cid\)/.test(sw) && /\.catch\(\(\) => zeigen\(/.test(sw), "iOS-Regeln im Service Worker fehlen");
+  ok(/Promise\.race\(\[reg\.getNotifications\(\)/.test(sw) && /navigate: go \|\| pushZiel\(cid\)/.test(sw) && /\.catch\(\(\) => zeigen\(/.test(sw) && /setTimeout\(r, 2500\)/.test(sw), "iOS-Regeln im Service Worker fehlen");
   // Abo von iOS still gelöscht → beim Start still neu anmelden (war an diesem Gerät an)
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__re = []; window.__db2 = fbDb; var nx = function(){ var o = {}; o.collection = o.doc = o.where = o.orderBy = o.limit = function(){ return nx(); }; o.onSnapshot = function(){ return function(){}; }; o.get = function(){ return Promise.resolve({exists:false, docs:[], data:function(){ return {}; }}); }; o.set = o.update = o.delete = o.runTransaction = function(){ return Promise.resolve(); }; o.batch = function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }; return o; }; window.__nx = nx; fbDb = fbDb || nx(); window.__pr = pushReg; window.__pc = pushCfgLoad; window.__psv = pushSave;
     Object.defineProperty(Notification, "permission", {configurable:true, get:function(){ return "granted"; }});
@@ -12266,6 +12266,16 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   ok(pe[0] && pe[0].t === "Max in Tokio" && pe[0].b === "Hallo zusammen" && pe[0].cid === "g1" && /\?chat=g1$/.test(pe[0].nav), "Declarative (e.notification) nicht gelesen: " + JSON.stringify(pe[0]));
   ok(pe[1] && pe[1].t === "Lena" && pe[1].b === "Hi", "Klassischer Push (e.data) nicht gelesen: " + JSON.stringify(pe[1]));
   ok(pe[2] && pe[2].b === "Neue Nachricht", "Kaputter Push zeigt keine Ersatz-Mitteilung: " + JSON.stringify(pe[2]));
+  // Fehler 10.12.2026: iOS zeigt eine Declarative-Mitteilung erst, wenn das push-Ereignis fertig ist. Hängen Zahl am Symbol
+  // (setAppBadge) oder Cache, muss das Ereignis trotzdem schnell fertig werden – sonst kommt gar keine Mitteilung.
+  const hang = await page.evaluate(async (src) => {
+    const H = {}, shown = [], nie = () => new Promise(() => {});
+    const self = { addEventListener: (t, f) => { H[t] = f; }, registration: { scope: "https://x/app/", showNotification: (t, o) => { shown.push(t); return Promise.resolve(); }, getNotifications: () => Promise.resolve([]) }, navigator: { setAppBadge: nie, clearAppBadge: nie }, clients: {}, skipWaiting: () => {} };
+    new Function("self", "caches", "fetch", src)(self, { open: nie }, () => Promise.reject());
+    let w; const ev = { data: null, notification: { title: "Max", body: "Hallo", data: { cid: "g1", wer: "Max" } }, waitUntil: (p) => { w = p; } };
+    const t0 = Date.now(); H.push(ev); await w; return { ms: Date.now() - t0, shown }; }, sw);
+  ok(hang.shown[0] === "Max" && hang.ms < 3000, "push-Ereignis wird bei hängender Zahl/Cache nicht fertig (iOS zeigt dann nichts): " + JSON.stringify(hang));
+  ok(!/\.then\(\(\) => pushBadge\(cid\)\)/.test(sw), "Zahl am Symbol wird im push-Ereignis abgewartet");
   // Zahl am App-Symbol = ungelesene, nicht stumme Chats
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__bd = []; window.__sab = navigator.setAppBadge; window.__cab = navigator.clearAppBadge;
     navigator.setAppBadge = function(n){ window.__bd.push(n); return Promise.resolve(); }; navigator.clearAppBadge = function(){ window.__bd.push(0); return Promise.resolve(); };
@@ -12288,7 +12298,8 @@ await test("Zahl am App-Symbol (Punkt 6): Push löscht die Zahl nie (iOS liefert
       navigator: { setAppBadge: (n) => { bd.push(n); return Promise.resolve(); }, clearAppBadge: () => { bd.push(0); return Promise.resolve(); } }, clients: {}, skipWaiting: () => {} };
     new Function("self", "caches", "fetch", src)(self, caches, () => Promise.reject());
     const run = async (t, ev) => { let w = Promise.resolve(); ev.waitUntil = (p) => { w = p; }; H[t](ev); await w; };
-    const ps = (cid) => run("push", { data: { json: () => ({ title: "Lena", body: "Hi", cid }) } });
+    // Zahl am Symbol läuft seit v1046 ohne Warten neben dem push-Ereignis (iOS zeigt erst, wenn das Ereignis fertig ist) → kurz nachwarten
+    const ps = (cid) => run("push", { data: { json: () => ({ title: "Lena", body: "Hi", cid }) } }).then(() => new Promise((r) => setTimeout(r, 60)));
     await ps("c9"); const a = bd.slice();                                  // ohne Liste der App: nur dieser Chat
     await run("message", { data: { rpBadge: ["c1", "../x", "c2"] } }); bd.length = 0;
     await ps("c3"); await ps("c1"); await ps("c3");
