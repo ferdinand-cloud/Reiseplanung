@@ -1,7 +1,9 @@
 # Paket A: KI-Assistent (Vorschau)
 
-Eingang: 2026-12-09 · Quelle: Aufgaben-Board · Thread: https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4HBkQx8aoj5SGBb5kcccyL
+Eingang: 2026-12-09 · Quelle: Aufgaben-Board · Thread: https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7zPYPp6W7khLA5XuqNbdoq („KI-Vorschau umsetzen“)
 
 ## Auftrag
 
-Nur Oberfläche, „kommt bald“: Begrüßung/Vorschläge sozial, Einstiege je Bereich, Gemerkt → Reise, Tipps bündeln, Rückblick, Figur (Fable-Entwürfe). Bisher nur geplant.
+Nur Oberfläche, „kommt bald“: Begrüßung/Vorschläge sozial, Einstiege je Bereich, Gemerkt → Reise, Tipps bündeln, Rückblick, Figur (Fable-Entwürfe). Schon gebaut: A1 Begrüßung je Lage (v919), A4 Figur Tavi (v920/v925). Offen: A2 Einstiege je Bereich, A3 Gemerkt → Reise, Tipps bündeln, Rückblick.
+
+Entscheiden: Wie Tavi in die Bereiche kommt – A Knopf im Kopf, B Vorschlags-Kapsel, C Leiste von unten · Vorschläge in Projektdateien ki-einbindung/ (0-uebersicht.png, A/B/C)
