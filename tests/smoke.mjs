@@ -16334,6 +16334,50 @@ await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, 
   await swipe(innerW(page) - 6, 40, b.y, 10).catch(() => {});
   await rp(`cfgSet = window.__cs0; chMarkRead = window.__mr0; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
 });
+await test("Fixierte Chats umsortieren wie Apple Nachrichten (Entwurf A, 10.12.): Halten = Vorschau, danach Finger bewegen = Kreis am Finger, andere gleiten beiseite, Loslassen speichert Reihenfolge", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var t = Date.now(); window.__cs2 = cfgSet;
+    cfgSet = function(cid, o){ var cur = Object.assign({}, CFG[cid] || {}); Object.keys(o).forEach(function(k){ var v = o[k]; if(v && v.isEqual || v===null) delete cur[k]; else cur[k] = v; }); CFG[cid] = cur; return Promise.resolve(); };
+    CFG = {}; CH.list = [0,1,2,3].map(function(i){ return {id:"u"+i+"_u_me", members:["u_me","u"+i], last:{at:t - i*60000, from:"u_me", t:"Hallo "+i}}; });
+    CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true;
+    CFG["u0_u_me"] = {pin:1000}; CFG["u1_u_me"] = {pin:2000}; CFG["u2_u_me"] = {pin:3000}; openChPage(); true`); await page.waitForTimeout(700);
+  const ord = () => rp(`chPinned().map(function(c){ return c.id; }).join()`);
+  ok(await ord()==="u0_u_me,u1_u_me,u2_u_me", "Ausgangsreihenfolge falsch: "+await ord());
+  const box = (cid) => page.evaluate((cid) => { const b = document.querySelector('#chView .chf-row .chf-it[data-v="'+cid+'"]').getBoundingClientRect(); return {x:b.left + b.width/2, y:b.top + b.height/2}; }, cid);
+  const cdp = await page.context().newCDPSession(page);
+  const a = await box("u0_u_me"), c = await box("u2_u_me");
+  // Halten auf dem ersten Kreis → Vorschau
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:a.x, y:a.y}]}); await page.waitForTimeout(650);
+  ok(await rp(`!!CHPV && !$("chPv").hidden`), "Halten zeigt keine Vorschau");
+  // kleine Bewegung (< 10 px) ändert nichts
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:a.x + 4, y:a.y + 3}]}); await page.waitForTimeout(60);
+  ok(await rp(`!!CHPV && !CHFD`), "Kleine Bewegung beendet die Vorschau");
+  // weiterziehen → Vorschau sofort weg, Kreis am Finger
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:a.x + 20, y:a.y + 6}]}); await page.waitForTimeout(60);
+  ok(await rp(`!!CHFD && !CHPV && $("chPv").hidden && !!document.querySelector("body > .chf-lift") && document.querySelector('#chView .chf-it[data-v="u0_u_me"]').classList.contains("chf-gap")`), "Ziehen beginnt nicht oder Vorschau bleibt: "+await rp(`JSON.stringify([!!CHFD, !!CHPV, $("chPv").hidden])`));
+  const n = 10; for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:a.x + 20 + (c.x - a.x - 20)*i/n, y:a.y + 6}]}); await page.waitForTimeout(20); }
+  const lf = await page.evaluate(() => { const b = document.querySelector("body > .chf-lift .chf-av").getBoundingClientRect(); return b.left + b.width/2; });
+  ok(Math.abs(lf - c.x) < 3, "Kreis folgt dem Finger nicht 1:1: "+lf+" / "+c.x);
+  ok(await rp(`CHFD.to===2 && /translate/.test(document.querySelector('#chView .chf-it[data-v="u2_u_me"]').style.transform) && /translate/.test(document.querySelector('#chView .chf-it[data-v="u1_u_me"]').style.transform)`), "Andere Kreise gleiten nicht beiseite");
+  ok(await rp(`PTR.g===null || !PTR.g`), "Herunterziehen zum Aktualisieren läuft beim Ziehen mit");
+  await shot("chat-fixiert-ziehen");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(await ord()==="u1_u_me,u2_u_me,u0_u_me", "Neue Reihenfolge nicht gespeichert: "+await ord());
+  ok(await rp(`!CHFD && !document.querySelector(".chf-lift") && !document.querySelector(".chf-gap") && !CHPV && !chOpen && !document.body.classList.contains("chfdrag")`), "Ziehen räumt nicht auf oder öffnet etwas");
+  ok(await rp(`[].map.call(document.querySelectorAll("#chView .chf-row .chf-it"), function(e){ return e.getAttribute("data-v"); }).join()`)==="u1_u_me,u2_u_me,u0_u_me", "Reihe zeigt die neue Reihenfolge nicht");
+  // Halten und ohne Bewegen loslassen: Vorschau bleibt wie bisher
+  const b2 = await box("u2_u_me");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:b2.x, y:b2.y}]}); await page.waitForTimeout(650);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(400);
+  ok(await rp(`!!CHPV && !$("chPv").hidden && !CHFD`), "Halten ohne Bewegen zeigt die Vorschau nicht mehr");
+  await rp(`chPvClose(true); true`);
+  // Vor dem Halten bewegt = kein Ziehen
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:b2.x, y:b2.y}]}); await page.waitForTimeout(60);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:b2.x - 60, y:b2.y + 2}]}); await page.waitForTimeout(600);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
+  ok(await rp(`!CHFD && !CHPV`) && await ord()==="u1_u_me,u2_u_me,u0_u_me", "Bewegung vor dem Halten startet Ziehen oder Vorschau");
+  await rp(`cfgSet = window.__cs2; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
+});
 await test("Archiv-Seite im Chat (10.12., IMG_3419): Titel steht oben wie „Chats“, Seite kommt deckend von rechts, alte Liste erscheint nicht im Hintergrund und springt nicht", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var t = Date.now(); window.__cs1 = cfgSet;

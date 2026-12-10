@@ -8146,6 +8146,12 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .chf-dot{position:absolute;top:1px;left:1px;width:15px;height:15px;border-radius:50%;background:var(--accent);border:2.5px solid var(--sheet)}
 .chf-mu{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--sheet);color:var(--muted,#8e8e93)}
 .chf-mu svg{width:13px;height:13px}
+/* Fixierte umsortieren (08i chFd*, BEWEGUNG 9 Nr. 14): Kreis hängt angehoben am Finger, Lücke bleibt leer */
+.chf-lift{position:fixed;margin:0;z-index:95;pointer-events:none;will-change:transform}
+.chf-lift .chf-av{will-change:transform}
+.chf-lift .chf-av > .ch-av,.chf-lift .chf-av > .ch-gav{box-shadow:0 14px 30px rgba(0,0,0,.28)}
+.chf-gap{opacity:0}
+body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none}
 /* Zeile „Archiviert“ */
 .ch-arcrow{display:flex;align-items:center;gap:14px;width:calc(100% + 16px);margin:0 -8px 2px;padding:8px 8px;border:0;background:none;border-radius:14px;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
 .ch-arcrow i{flex:0 0 54px;display:grid;place-items:center;color:var(--muted,#8e8e93)}
@@ -16235,6 +16241,10 @@ function chRowFull(row, dir){ var cid = chRowCid(row), w = row.offsetWidth; chRo
     s = {r:r, x:t.clientX, y:t.clientY, mode:0, pin:r.classList.contains("chf-it"), v:[[e.timeStamp, t.clientX]]}; lpDone = false; clearTimeout(lp);
     lp = setTimeout(function(){ if(!s || s.mode) return; s.mode = -1; lpDone = true; blockClick = Date.now(); chPvOpen(chRowCid(s.r) || s.r.getAttribute("data-chg"), s.r); }, 450); }, {passive:true, capture:true});
   document.addEventListener("touchmove", function(e){ if(!s) return; var t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    // Fixierter Chat: nach dem Halten (Vorschau offen) Finger bewegen = umsortieren (wie Apple Nachrichten); bis dahin nichts verschieben
+    if(s.mode===-1 && s.pin){ if(e.cancelable) e.preventDefault(); e.stopPropagation();
+      if(Math.abs(dx) < CHFD_MIN && Math.abs(dy) < CHFD_MIN) return; s.mode = chFdStart(s.r, t.clientX, t.clientY, s.x, s.y) ? 2 : -2; return; }
+    if(s.mode===2){ if(e.cancelable) e.preventDefault(); e.stopPropagation(); chFdMove(t.clientX, t.clientY); return; }
     if(!s.mode){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; clearTimeout(lp);
       if(s.pin || Math.abs(dx) < Math.abs(dy) * 1.2 || !e.cancelable){ s = null; return; }
       s.mode = 1; s.x = t.clientX; dx = 0; s.bg = chRowBg(s.r); s.r.classList.add("chsw"); CHRW = {row:s.r, bg:s.bg, x:0}; }
@@ -16243,7 +16253,8 @@ function chRowFull(row, dir){ var cid = chRowCid(row), w = row.offsetWidth; chRo
     var w = s.r.offsetWidth, x = dx; if(x > 0){ s.bg.classList.add("l"); s.bg.classList.remove("r"); } else if(x < 0){ s.bg.classList.add("r"); s.bg.classList.remove("l"); }
     var full = Math.abs(x) > w * .6; s.bg.classList.toggle("full", full);
     chRowPut(s.r, x); CHRW.x = x; }, {passive:false, capture:true});
-  function end(cancel){ clearTimeout(lp); var o = s; s = null; if(o && o.mode===-1){ blockClick = Date.now(); return; } if(!o || o.mode!==1) return; blockClick = Date.now(); var w = o.r.offsetWidth, x = CHRW ? CHRW.x : 0;
+  function end(cancel){ clearTimeout(lp); var o = s; s = null; if(o && o.mode===2){ blockClick = Date.now(); chFdEnd(cancel); return; }
+    if(o && o.mode < 0){ blockClick = Date.now(); return; } if(!o || o.mode!==1) return; blockClick = Date.now(); var w = o.r.offsetWidth, x = CHRW ? CHRW.x : 0;
     var a = o.v[0], b = o.v[o.v.length - 1], dt = b[0] - a[0], v = !cancel && dt > 10 ? (b[1] - a[1]) / dt : 0;
     if(Math.abs(x) > w * .6){ chRowFull(o.r, x > 0 ? 1 : -1); return; }
     var open = x > 0 ? CHRW_W : -2 * CHRW_W, go = Math.abs(x) > Math.abs(open) * .5 || (Math.sign(v)===Math.sign(x) && Math.abs(v) > WISCH.flick && Math.abs(x) > WISCH.flickMin);
@@ -16276,8 +16287,55 @@ function chPvOpen(cid, row){ if(!cid || !CH.byId[cid]) return; chRowClose(true);
 // Menü hochschieben: Vorschau wird gleichmäßig kleiner (nur transform)
 function chPvScroll(){ var el = $("chPv"), sc = el && el.querySelector(".chpv-sc"), cd = el && el.querySelector(".chpv-card"); if(!sc || !cd) return;
   var p = Math.min(1, Math.max(0, sc.scrollTop / Math.max(1, cd.offsetHeight * .8))); cd.style.transform = "scale("+(1 - .45 * p).toFixed(4)+")"; cd.style.opacity = (1 - .25 * p).toFixed(3); }
-function chPvClose(){ var el = $("chPv"); CHPV = null; if(!el || el.hidden) return; el.classList.remove("on"); clearTimeout(el.__t);
+function chPvClose(now){ var el = $("chPv"); CHPV = null; if(!el || el.hidden) return; el.classList.remove("on"); clearTimeout(el.__t);
+  if(now){ el.hidden = true; el.innerHTML = ""; return; }   // sofort (Ziehen fixierter Chats beginnt, Regel 1 Nr. 4)
   el.__t = setTimeout(function(){ if(!CHPV){ el.hidden = true; el.innerHTML = ""; } }, reduceMotion ? 0 : 260); }
+
+/* ---------- Fixierte Chats umsortieren wie Apple Nachrichten (Entwurf A, Ferdinand 10.12.2026) ----------
+   Gedrückt halten zeigt wie gewohnt die Vorschau. Bewegt sich der Finger danach ohne Loslassen um mehr als 10 px,
+   verschwinden Vorschau und Menü sofort, der Kreis hebt sich (112 %, Schatten) und hängt 1:1 am Finger.
+   Die anderen Kreise gleiten beiseite (0,3 s, Apple-Kurve, Ruhezone gegen Hin und Her); Loslassen: Kreis gleitet in die Lücke,
+   die neue Reihenfolge wird privat gespeichert (chcfg pin = Zeitstempel, dieselben Werte neu verteilt). Nur transform/opacity. */
+var CHFD = null;   // laufendes Ziehen {it, ids, slots, from, to, lift, dx0, dy0}
+var CHFD_MIN = 10;
+function chFdStart(it, x, y, x0, y0){ var row = it.parentNode, items = [].slice.call(row.querySelectorAll(".chf-it")); if(items.length < 2) return false;
+  chPvClose(true);
+  var ids = items.map(function(e){ return e.getAttribute("data-v"); }), from = items.indexOf(it), r = it.getBoundingClientRect();
+  var lift = it.cloneNode(true); lift.removeAttribute("data-act"); lift.classList.add("chf-lift"); lift.setAttribute("aria-hidden", "true");
+  lift.style.left = r.left+"px"; lift.style.top = r.top+"px"; lift.style.width = r.width+"px"; lift.style.height = r.height+"px";
+  document.body.appendChild(lift); it.classList.add("chf-gap"); document.body.classList.add("chfdrag");
+  CHFD = {it:it, row:row, items:items, ids:ids, slots:items.map(function(e){ var b = e.getBoundingClientRect(); return b.left + b.width / 2; }), w:r.width, from:from, to:from,
+    lift:lift, x0:x0, y0:y0, r:r};   // Bezug = Stelle des ersten Fingerdrucks: der Kreis bleibt unter dem Finger
+  var av = lift.querySelector(".chf-av"); if(av && !reduceMotion) av.animate([{transform:"scale(1)"}, {transform:"scale(1.12)"}], {duration:300, easing:EASE.spring, fill:"forwards"});
+  else if(av) av.style.transform = "scale(1.12)";
+  chFdMove(x, y); return true; }
+function chFdMove(x, y){ var o = CHFD; if(!o) return; var dx = x - o.x0, dy = y - o.y0;
+  o.lift.style.transform = "translate3d("+dx.toFixed(1)+"px,"+dy.toFixed(1)+"px,0)";
+  // Zielplatz: nächster Platz zur Kreismitte, Wechsel erst, wenn die Mitte klar im neuen Platz liegt (Ruhezone)
+  var cx = o.r.left + o.r.width / 2 + dx, best = o.to, bd = Math.abs(cx - o.slots[o.to]);
+  o.slots.forEach(function(s, i){ var d = Math.abs(cx - s); if(d < bd && d < o.w * .4){ best = i; bd = d; } });
+  if(best===o.to) return; o.to = best; chFdLay(true); }
+// Andere Kreise gleiten an ihren neuen Platz; die Lücke (unsichtbarer Kreis) steht ohne Bewegung am Ziel
+function chFdLay(anim){ var o = CHFD; if(!o) return; var ord = o.ids.slice(); ord.splice(o.from, 1); ord.splice(o.to, 0, o.ids[o.from]);
+  o.items.forEach(function(e, i){ var ni = ord.indexOf(o.ids[i]), sh = o.slots[ni] - o.slots[i], gap = i===o.from;
+    e.style.transition = anim && !gap && !reduceMotion ? "transform .3s "+EASE.sheet : "none"; e.style.transform = sh ? "translate3d("+sh.toFixed(1)+"px,0,0)" : ""; });
+  return ord; }
+function chFdEnd(cancel){ var o = CHFD; if(!o) return; if(cancel) o.to = o.from; var ord = chFdLay(true);
+  var fin = function(){ if(CHFD!==o) return; CHFD = null; o.lift.remove(); document.body.classList.remove("chfdrag");
+    o.items.forEach(function(e){ e.style.transition = ""; e.style.transform = ""; e.classList.remove("chf-gap"); });
+    if(o.to!==o.from) chFdSave(ord); else if(o.dirty) renderCh(); };
+  var tx = o.slots[o.to] - o.slots[o.from];
+  if(reduceMotion){ fin(); return; }
+  o.lift.style.transition = "transform .3s "+EASE.sheet; o.lift.style.transform = "translate3d("+tx.toFixed(1)+"px,0,0)";
+  var av = o.lift.querySelector(".chf-av"); if(av) av.animate([{transform:"scale(1.12)"}, {transform:"scale(1)"}], {duration:300, easing:EASE.sheet, fill:"forwards"});
+  setTimeout(fin, 310); }
+// Reihenfolge speichern: die vorhandenen Zeitstempel in neuer Reihenfolge verteilen (nur geänderte schreiben)
+function chFdSave(ord){ var ts = ord.map(function(id){ return chPinAt(CH.byId[id] || {}); }).sort(function(a, b){ return a - b; });
+  if(ts.some(function(v, i){ return i && v===ts[i - 1]; })) ts = ts.map(function(v, i){ return ts[0] + i; });   // gleiche Zeitstempel: eindeutig machen
+  ord.forEach(function(id, i){ var c = CH.byId[id]; if(c && chPinAt(c)!==ts[i]) chCfgDo(id, {pin:ts[i]}, "Reihenfolge nicht gespeichert"); }); }
+document.addEventListener("selectstart", function(e){ if(CHFD) e.preventDefault(); }, true);
+// Während des Ziehens die Übersicht nicht neu zeichnen (neue Nachricht o. ä.), danach einmal nachholen
+(function(){ var r0 = renderCh; renderCh = function(){ if(CHFD && !chOpen){ CHFD.dirty = true; return; } return r0.apply(this, arguments); }; })();
 /*@@ src/teile/08j-chat-plus.js @@*/
 /* ---------- Plus im Chat: Panel von unten wie WhatsApp (Ferdinand 09.12.2026, Entwürfe chat-plus-panel/final2-*.png) ----------
    Plus links neben dem Nachrichtenfeld → die Tastatur geht zu, ein abgerundetes Glas-Panel schiebt sich von unten hoch, Tippen außerhalb schließt.
@@ -36234,7 +36292,7 @@ function ptrEnd(){ var g = PTR.g; if(!g) return; if(g.t && g.t.isConnected){ g.t
   document.addEventListener("touchend", function(){ end(false); }, true); document.addEventListener("touchcancel", function(){ end(true); }, true);
 })();
 // Chats (Übersicht und offener Chat) – wie bisher
-ptrAdd({root:function(){ return $("chView"); }, on:function(){ return chPage && !chSwOn && !($("chPick") && !$("chPick").hidden); },
+ptrAdd({root:function(){ return $("chView"); }, on:function(){ return chPage && !chSwOn && !CHPV && !CHFD && !($("chPick") && !$("chPick").hidden); },
   sc:function(){ return chOpen ? $("chMsgs") : $("chView"); }, tgt:function(){ return chOpen ? $("chMsgs") : $("chView").querySelector(".pf"); },
   refresh:function(){ return chRefresh(); }, after:function(){ if(chPage && !chOpen) renderCh(); }, skip:".ch-comp,textarea,input,.ch-pick"});
 // Entdecken: alles kommt ohnehin live (onSnapshot) – Ziehen holt nichts doppelt (keine zusätzlichen Lesekosten), zeigt nur den neuesten Stand

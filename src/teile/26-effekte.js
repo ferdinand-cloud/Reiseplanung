@@ -823,7 +823,7 @@ function ptrEnd(){ var g = PTR.g; if(!g) return; if(g.t && g.t.isConnected){ g.t
   document.addEventListener("touchend", function(){ end(false); }, true); document.addEventListener("touchcancel", function(){ end(true); }, true);
 })();
 // Chats (Übersicht und offener Chat) – wie bisher
-ptrAdd({root:function(){ return $("chView"); }, on:function(){ return chPage && !chSwOn && !($("chPick") && !$("chPick").hidden); },
+ptrAdd({root:function(){ return $("chView"); }, on:function(){ return chPage && !chSwOn && !CHPV && !CHFD && !($("chPick") && !$("chPick").hidden); },
   sc:function(){ return chOpen ? $("chMsgs") : $("chView"); }, tgt:function(){ return chOpen ? $("chMsgs") : $("chView").querySelector(".pf"); },
   refresh:function(){ return chRefresh(); }, after:function(){ if(chPage && !chOpen) renderCh(); }, skip:".ch-comp,textarea,input,.ch-pick"});
 // Entdecken: alles kommt ohnehin live (onSnapshot) – Ziehen holt nichts doppelt (keine zusätzlichen Lesekosten), zeigt nur den neuesten Stand
