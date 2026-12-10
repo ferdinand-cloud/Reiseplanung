@@ -2,7 +2,7 @@
    Web-Push für die App auf dem Home-Bildschirm (iPhone ab iOS 16.4, im Safari-Tab nicht möglich). Kein Firebase-Messaging-SDK:
    Standard-Web-Push mit VAPID; der Server (functions/index.js, pushChat) schickt bei jeder neuen Chat-Nachricht.
    Daten (Regeln (15), nur die Person selbst):
-   - push/{uid} = {off:{chat:bool}, pv:"text"|"name", at}  → Chat-Mitteilungen aus / Sperrbildschirm ohne Nachrichtentext
+   - push/{uid} = {off:{chat:bool, reise:bool}, pv:"text"|"name", at}  → Chat-/Reise-Mitteilungen aus / Sperrbildschirm ohne Nachrichtentext
    - push/{uid}/subs/{sid} = {ep, k:{p256dh, auth}, at, ua} → ein Eintrag je Gerät (sid aus der Adresse des Abos)
    Öffentlicher Schlüssel in config/push.vapid (legt die GitHub Action an). Fehlt er: Zeile „noch nicht verfügbar“.
    Abmelden/Konto löschen entfernt das Gerät, damit an einem geteilten iPhone keine fremden Nachrichten ankommen.
@@ -31,7 +31,7 @@ function pushSave(sub){ var j = sub.toJSON ? sub.toJSON() : {}, ep = sub.endpoin
   b.set(pushRef(), {off:{chat:!ntOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true});
   b.set(pushRef().collection("subs").doc(sid), {ep:ep, k:{p256dh:k.p256dh, auth:k.auth}, at:Date.now(), ua:String(navigator.userAgent).slice(0, 200)});
   if(old && old!==sid) b.delete(pushRef().collection("subs").doc(old));
-  return b.commit().then(function(){ lsSet("rp-pushsid", sid); lsSet("rp-pushuid", acct.user.uid); PUSH.sid = sid; PUSH.on = true; PUSHAKT.last = -1; pushAktBeat(); }); }
+  return b.commit().then(function(){ pushReiseSave(); lsSet("rp-pushsid", sid); lsSet("rp-pushuid", acct.user.uid); PUSH.sid = sid; PUSH.on = true; PUSHAKT.last = -1; pushAktBeat(); }); }
 // nach der Anmeldung: vorhandenes Abo auffrischen; gehörte es einem anderen Konto, nicht übernehmen
 function pushStart(){ if(!acct.user || !fbDb) return; pushCfgLoad().then(function(){
   if(!pushKann() || !PUSH.vapid || Notification.permission!=="granted") { PUSH.on = false; refreshPushRows(); return; }
@@ -68,7 +68,9 @@ function pushAusDann(fn){ var done = false, go = function(){ if(!done){ done = t
 function pushAllesWeg(uid){ if(!fbDb) return Promise.resolve(); var r = fbDb.collection("push").doc(uid);
   return r.collection("subs").get().then(function(qs){ return Promise.all(qs.docs.map(function(d){ return d.ref.delete(); })); }).then(function(){ return r.delete(); }).catch(function(){}).then(function(){ return pushAus(); }); }
 // Einstellungen, die der Server braucht (Chat-Mitteilungen aus, Vorschau)
-function pushPrefSave(){ if(!PUSH.on || !acct.user || !fbDb) return; pushRef().set({off:{chat:!ntOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true}).catch(function(){}); }
+function pushPrefSave(){ if(!PUSH.on || !acct.user || !fbDb) return; pushRef().set({off:{chat:!ntOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true}).catch(function(){}); pushReiseSave(); }
+// Reisen, denen du folgst (Regeln (18)): eigener Schreibvorgang, damit ältere Regeln den Chat-Teil nicht mit ablehnen
+function pushReiseSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{reise:!ntOn("reise")}}, {merge:true}).catch(function(){}); } catch(e){} }
 function pushSetPv(v){ lsSet("rp-pushpv", v==="name" ? "name" : "text"); pushPrefSave(); refreshPushRows(); }
 /* Einstellungen › Mitteilungen: oberste Gruppe */
 function pushRowsHTML(){

@@ -11590,7 +11590,7 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   const a = sw.indexOf("function pushMerge("), b = sw.indexOf("\n}\n", a) + 3;
   ok(a > 0 && b > a, "pushMerge fehlt im Service Worker");
   // iOS tauscht Mitteilungen mit gleichem tag still aus (kein Banner) → jede Mitteilung braucht einen eigenen tag (Fehler 08.12.2026)
-  ok(/tag: \(cid \? "chat-" \+ cid : "rp"\) \+ "-" \+ Date\.now\(\)/.test(sw) && !/renotify/.test(sw), "Service Worker nutzt festen tag je Chat (iOS zeigt dann kein Banner)");
+  ok(/tag: \(cid \? "chat-" \+ cid : go \? "reise" : "rp"\) \+ "-" \+ Date\.now\(\)/.test(sw) && !/renotify/.test(sw), "Service Worker nutzt festen tag je Chat (iOS zeigt dann kein Banner)");
   const r = await page.evaluate((src) => { const pushMerge = new Function(src + "; return pushMerge;")();
     const g = (body, wer) => ({ title: wer + " in Tokio 2027", body, wer, grp: 1, gname: "Tokio 2027", cid: "g1" });
     let m = pushMerge(null, g("Foto", "Max")); const eins = m;
@@ -11613,7 +11613,7 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   ok(dl.m2.title === "Tokio · 2 neue" && dl.m2.body === "Max: Hallo\nAnna: Ja", "Declarative nicht zusammengefasst: " + JSON.stringify(dl.m2));
   ok(dl.alt.cid === "a_b" && dl.alt.title === "Lena", "Altes Format nicht mehr gelesen");
   // iOS-Regeln im Service Worker: Ersatz-Mitteilung bei Fehlern, getNotifications mit Zeitgrenze, navigate für den Tipp
-  ok(/Promise\.race\(\[reg\.getNotifications\(\)/.test(sw) && /navigate: pushZiel\(cid\)/.test(sw) && /\.catch\(\(\) => zeigen\(/.test(sw), "iOS-Regeln im Service Worker fehlen");
+  ok(/Promise\.race\(\[reg\.getNotifications\(\)/.test(sw) && /navigate: go \|\| pushZiel\(cid\)/.test(sw) && /\.catch\(\(\) => zeigen\(/.test(sw), "iOS-Regeln im Service Worker fehlen");
   // Abo von iOS still gelöscht → beim Start still neu anmelden (war an diesem Gerät an)
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__re = []; window.__db2 = fbDb; var nx = function(){ var o = {}; o.collection = o.doc = o.where = o.orderBy = o.limit = function(){ return nx(); }; o.onSnapshot = function(){ return function(){}; }; o.get = function(){ return Promise.resolve({exists:false, docs:[], data:function(){ return {}; }}); }; o.set = o.update = o.delete = o.runTransaction = function(){ return Promise.resolve(); }; o.batch = function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }; return o; }; window.__nx = nx; fbDb = fbDb || nx(); window.__pr = pushReg; window.__pc = pushCfgLoad; window.__psv = pushSave;
     Object.defineProperty(Notification, "permission", {configurable:true, get:function(){ return "granted"; }});
@@ -11706,7 +11706,7 @@ await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats
   const txt = () => rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
   let t1 = await txt();
   ok(/Chat-Nachrichten/.test(t1) && /Gefällt mir/.test(t1) && /Kommentare und Erwähnungen/.test(t1) && /Reisen/.test(t1), "Schalter je Art fehlen: "+t1.slice(0, 300));
-  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===6 && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten an (inkl. Reisepläne und Tipps)");
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===7 && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent) && /Reisen, denen du folgst/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten an (inkl. Reisepläne und Tipps, Reisen, denen du folgst)");
   ok(/Mia Muster/.test(t1) && !/Lauter Lars/.test(t1), "Stumme Chats falsch gelistet: "+t1);
   await shot("einstellungen-mitteilungen");
   await click('#acctPop [data-act=ntgrp][data-k="like"]'); await page.waitForTimeout(200);
@@ -14926,6 +14926,32 @@ await test("Was Beobachter sehen (10.12.): „Nur Erlebtes“ blendet kommende S
   const fl = await rp(`(function(){ var D = dayByKey(todayKey()); return dayFlow(D); })()`);
   ok(!/erledigt|noch nicht bewertet/.test(fl), "Beobachter sieht Planer-Sprache: "+fl.replace(/<[^>]+>/g, " ").slice(0, 300));
   ok(await rp(`(function(){ META[S.cur] = {owner:"u_me", members:["u_me"], viewers:[], admins:[]}; return /noch nicht bewertet/.test(dayFlow(dayByKey(todayKey()))); })()`), "Mitreisende verlieren „noch nicht bewertet“");
+});
+
+await test("Mitteilungen für Beobachter (10.12.): einmal fragen (Home-Bildschirm-Anleitung bzw. Erlaubnis), Link ?reise= öffnet das Neue bzw. den Ort, Schalter „Reisen, denen du folgst“", async () => {
+  await seed();
+  await rp(`acct.user = {uid:"u_me", email:"u_me@test.de", emailVerified:true}; META.t_test = {owner:"u_o", members:["u_o","u_me"], viewers:["u_me"], admins:[], memberEmails:{}, invites:[], viewInvites:[]}; OWNN.u_o = "lena";
+    PUSH.cfg = true; PUSH.vapid = "x"; PUSH.on = false; lsSet("rp-obsask", "{}"); pushKann = function(){ return true; }; pushBrauchtHome = function(){ return true; }; true`);
+  ok(await rp(`obsAsk("t_test")`), "Frage nach dem Beobachten kommt nicht");
+  const t1 = await rp(`$("cfPop").textContent`);
+  ok(/Bescheid bekommen, wenn lena Neues teilt/.test(t1) && /Zum Home-Bildschirm/.test(t1) && /Verstanden/.test(t1), "Im Safari-Tab fehlt die Home-Bildschirm-Anleitung: "+t1);
+  await shot("beobachter-frage-home");
+  await click("#cfPop .cf-no"); await page.waitForTimeout(100);
+  ok(!(await rp(`obsAsk("t_test")`)), "Frage kommt für dieselbe Reise zweimal");
+  // in der Home-Bildschirm-App: Erlaubnis-Knopf schaltet Reise-Mitteilungen ein und startet die Anmeldung
+  await rp(`lsSet("rp-obsask", "{}"); pushBrauchtHome = function(){ return false; }; window.__ein = 0; pushEin = function(){ window.__ein++; }; ntSetOn("reise", false); obsAsk("t_test")`);
+  ok(/Mitteilungen erlauben/.test(await rp(`$("cfPop").textContent`)), "Erlaubnis-Knopf fehlt");
+  await click("#cfPop .cf-ok"); await page.waitForTimeout(100);
+  ok(await rp(`window.__ein===1 && ntOn("reise")`), "Erlauben startet die Anmeldung nicht / Reise-Mitteilungen bleiben aus");
+  ok(await rp(`NTK.some(function(k){ return k[0]==="reise"; })`), "Schalter „Reisen, denen du folgst“ fehlt in den Mitteilungen");
+  // Link aus der Mitteilung: Beobachter → Story mit dem Neuen
+  await rp(`(function(){ var t = T(), n1 = "ph"+Date.now().toString(36)+"aaaa"; PHC[n1] = PHC.ph_a; t.photos.p4 = ["ph_a", n1]; lsSet("rp-obsseen", "{}"); obsGoUrl("?reise=t_test"); return true; })()`);
+  await page.waitForTimeout(500);
+  ok(await rp(`!$("trs").hidden && /Neu von lena/.test($("trs").querySelector(".trs-n").textContent)`), "?reise= öffnet für Beobachter nicht das Neue");
+  await rp(`closeStory(); true`);
+  // Antwort auf Kommentar: Ort öffnen (Mitreisende)
+  await rp(`META.t_test = {owner:"u_me", members:["u_me"], viewers:[], admins:[]}; obsGoUrl("?reise=t_test&ort=p1"); true`); await page.waitForTimeout(500);
+  ok(await rp(`!!jp && jp.pid==="p1"`), "?reise=…&ort= öffnet den Ort nicht: "+await rp(`JSON.stringify(jp && jp.pid)`));
 });
 
 await test("Startbild für Beobachter (10.12.): beobachtete laufende Reise zeigt Person und Lebenszeichen, eigene laufende Reise geht vor, bald/zurück, „Deine Reisen“ ohne fremde", async () => {

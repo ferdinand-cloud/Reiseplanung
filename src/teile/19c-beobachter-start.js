@@ -146,3 +146,27 @@ function obsAct(a, b){ var id = STS.id, ph = b.getAttribute("data-ph"), pid = b.
   if(a==="route"){ stsOff(); if(id!==S.cur) tripSwitch(id); sel = null; renderAll(); try { fitAll(); } catch(e){} return true; }
   if(a==="own"){ var oid = b.getAttribute("data-id"); stsOff(); if(S.trips[oid]){ tripSwitch(oid); stsApply({mode:"reise", id:oid}); } return true; }
   return false; }
+/* Tipp auf eine Reise-Mitteilung (Server: functions/index.js beobachterAbend / antwortPush): …/?reise=ID(&ort=Ort oder ph:Foto)
+   oder bei offener App Nachricht {rpPush:{go}} vom Service Worker. Beobachter: das Neue als Story; Antwort: der Ort/das Foto mit Kommentaren. */
+function obsGoNow(tid, pid){ stsOff(); var t = S.trips[tid], ph = "";
+  if(pid && pid.indexOf("ph:")===0){ ph = pid.slice(3); pid = ""; Object.keys(t.photos||{}).forEach(function(k){ if((t.photos[k]||[]).indexOf(ph) > -1) pid = k; }); }
+  if(pid){ if(tid!==S.cur) tripSwitch(tid); if(P(pid)){ openJPop(pid, dayOf(pid) || "", ph || undefined); return; } }
+  if(isViewerOf(tid)) obsView(tid, stsWith(tid, function(){ return obsSlides(tid); })); else if(tid!==S.cur) tripSwitch(tid); }
+function obsGo(tid, pid){ if(!/^[A-Za-z0-9_-]{1,80}$/.test(String(tid || ""))) return; pid = /^[A-Za-z0-9_:-]{1,80}$/.test(String(pid || "")) ? pid : ""; STS.auto = false; var n = 0;
+  (function f(){ if(acct.user && S.trips[tid] && META[tid]){ obsGoNow(tid, pid); return; } if(++n < 120) setTimeout(f, 250); })(); }
+function obsGoUrl(u){ var m = /[?&]reise=([A-Za-z0-9_-]{1,80})/.exec(u || ""), o = /[?&]ort=([^&#]{1,120})/.exec(u || ""); if(!m) return false;
+  var pid = ""; try { pid = o ? decodeURIComponent(o[1]) : ""; } catch(e){} obsGo(m[1], pid); return true; }
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(e){ var d = e.data; if(d && d.rpPush && typeof d.rpPush.go==="string") obsGoUrl(d.rpPush.go); });
+(function(){ if(!/[?&]reise=/.test(location.search)) return; var s = location.search;
+  try { var q = new URLSearchParams(s); q.delete("reise"); q.delete("ort"); var r = q.toString(); history.replaceState(null, "", location.pathname+(r ? "?"+r : "")+location.hash); } catch(e){}
+  obsGoUrl(s); })();
+/* Schritt nach dem Beobachten (S2): einmal je Reise fragen, ob man Bescheid bekommen will. Auf dem iPhone im Safari-Tab geht Push
+   nur aus der App auf dem Home-Bildschirm (iOS 16.4+) – dann zuerst diese Anleitung, die Erlaubnis erst dort (nur nach einem Tipp). */
+function obsAsk(id){ if(!acct.user || !id || !isViewerOf(id) || typeof pushKann!=="function" || !pushKann()) return false;
+  var asked = {}; try { asked = JSON.parse(lsGet("rp-obsask") || "{}") || {}; } catch(e){}
+  if(asked[id] || (PUSH.on && Notification.permission==="granted" && ntOn("reise")) || Notification.permission==="denied" || (PUSH.cfg && !PUSH.vapid) || ($("cfPop") && !$("cfPop").hidden)) return false;
+  asked[id] = Date.now(); lsSet("rp-obsask", JSON.stringify(asked));
+  var w = obsWho(id), T0 = "Bescheid bekommen, wenn "+w+" Neues teilt?";
+  if(pushBrauchtHome()) askConfirm(T0, "Auf dem iPhone geht das nur aus der App auf dem Home-Bildschirm: unten auf Teilen tippen, dann „Zum Home-Bildschirm“. Die App dort öffnen und Mitteilungen erlauben – dann kommt abends ein kurzer Tagesrückblick.", "Verstanden", function(){}, "Später");
+  else askConfirm(T0, "Eine Mitteilung, wenn es losgeht, abends ein kurzer Tagesrückblick und wenn "+w+" wieder zurück ist.", "Mitteilungen erlauben", function(){ ntSetOn("reise", true); if(PUSH.on && Notification.permission==="granted") pushPrefSave(); else pushEin(); }, "Später");
+  return true; }

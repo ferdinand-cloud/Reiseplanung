@@ -1,5 +1,5 @@
 // Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v1020";
+const VERSION = "reiseplan-v1021";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./laender.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/tavi.png", "./icons/tavi-main.png", "./icons/tavi-listen.png", "./icons/tavi-think.png", "./icons/tavi-happy.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -136,7 +136,7 @@ function pushLesen(d) {
   const n = d.notification && typeof d.notification === "object" ? d.notification : null;
   if (!n) return d;
   const x = n.data && typeof n.data === "object" ? n.data : {};
-  return { title: n.title, body: n.body, cid: x.cid, wer: x.wer, grp: x.grp, gname: x.gname, np: x.np, navigate: n.navigate };
+  return { title: n.title, body: n.body, cid: x.cid, wer: x.wer, grp: x.grp, gname: x.gname, np: x.np, navigate: n.navigate, go: x.go };
 }
 function pushZiel(cid) { return new URL("./" + (cid ? "?chat=" + encodeURIComponent(cid) : ""), self.registration.scope).href; }
 self.addEventListener("push", (e) => {
@@ -150,14 +150,16 @@ self.addEventListener("push", (e) => {
     else d = pushLesen(e.data ? e.data.json() : {});
   } catch (err) { d = { body: "Neue Nachricht" }; }
   const cid = /^[A-Za-z0-9_-]{1,80}$/.test(String(d.cid || "")) ? d.cid : "";
+  // Reise-Mitteilungen (Beobachter: losgereist, Tagesrückblick, zurück; Antworten): Ziel …/?reise=ID, nur innerhalb der App
+  const go = !cid && typeof d.go === "string" && d.go.indexOf(self.registration.scope) === 0 ? d.go : "";
   const zeigen = (m) => reg.showNotification(m.title, {
     body: m.body,
-    tag: (cid ? "chat-" + cid : "rp") + "-" + Date.now().toString(36),
+    tag: (cid ? "chat-" + cid : go ? "reise" : "rp") + "-" + Date.now().toString(36),
     icon: "./icons/icon-192.png",
     badge: "./icons/icon-192.png",
     lang: "de",
-    navigate: pushZiel(cid),
-    data: { cid, n: m.n || 1, L: m.L || [] },
+    navigate: go || pushZiel(cid),
+    data: { cid, go, n: m.n || 1, L: m.L || [] },
   });
   const kurz = new Promise((r) => setTimeout(() => r([]), 400));
   const liste = reg.getNotifications ? Promise.race([reg.getNotifications().catch(() => []), kurz]) : Promise.resolve([]);
@@ -173,10 +175,11 @@ self.addEventListener("push", (e) => {
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const cid = e.notification.data && e.notification.data.cid;
-  const ziel = pushZiel(cid);
+  const go0 = e.notification.data && e.notification.data.go, go = typeof go0 === "string" && go0.indexOf(self.registration.scope) === 0 ? go0 : "";
+  const ziel = go || pushZiel(cid);
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((L) => {
     const c = L[0];
-    if (c) { if (cid) c.postMessage({ rpPush: { cid } }); return c.focus(); }
+    if (c) { if (cid) c.postMessage({ rpPush: { cid } }); else if (go) c.postMessage({ rpPush: { go } }); return c.focus(); }
     return self.clients.openWindow(ziel);
   }));
 });

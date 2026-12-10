@@ -139,7 +139,7 @@ function ntBadge(){
 }
 /* eine Mitteilung je Ereignis (id), neueste zuerst; optional sofort als antippbare Meldung */
 /* Mitteilungen je Art (Einstellungen › Mitteilungen): Aus = kein Hinweis oben, der Eintrag bleibt in der Liste */
-var NTK = [["chat", "comment", "Chat-Nachrichten", "Neue Nachrichten in Chats und Reisechats"], ["cmt", "note", "Kommentare und Erwähnungen", "Kommentare, Antworten, @Erwähnungen"], ["like", "like", "Gefällt mir", "Herzen für deine Fotos und Kommentare"], ["friend", "friends", "Freunde und Abos", "Neue Freunde, Anfragen, Abos"], ["trip", "plane", "Reisen", "Einladungen, Beitritte, Beobachter-Anfragen"], ["plan", "plane", "Reisepläne und Tipps", "Angekündigte Reisen von Freunden, Tipps für deine Reisen"]];
+var NTK = [["chat", "comment", "Chat-Nachrichten", "Neue Nachrichten in Chats und Reisechats"], ["cmt", "note", "Kommentare und Erwähnungen", "Kommentare, Antworten, @Erwähnungen"], ["like", "like", "Gefällt mir", "Herzen für deine Fotos und Kommentare"], ["friend", "friends", "Freunde und Abos", "Neue Freunde, Anfragen, Abos"], ["trip", "plane", "Reisen", "Einladungen, Beitritte, Beobachter-Anfragen"], ["plan", "plane", "Reisepläne und Tipps", "Angekündigte Reisen von Freunden, Tipps für deine Reisen"], ["reise", "eye", "Reisen, denen du folgst", "Losgereist, Tagesrückblick am Abend, wieder zurück (auf dem Sperrbildschirm)"]];
 function ntGrp(t){ return t==="comment" || t==="reply" || t==="mention" ? "cmt" : t==="like" ? "like" : t==="friend" ? "friend" : t==="invite" || t==="join" || t==="vreq" ? "trip" : t==="plan" || t==="tip" ? "plan" : t || ""; }
 function ntOff(){ try { return JSON.parse(lsGet("rp-ntoff") || "{}") || {}; } catch(e){ return {}; } }
 function ntOn(k){ return !ntOff()[k]; }

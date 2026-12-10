@@ -108,7 +108,7 @@ function stsApply(p){
     sel = null; if(!desktop.matches && sheetState!=="min") setSheet("min"); renderAll();
     var el = stsEl(), h = nbOn() ? (ob ? obsHTML(p) : p.mode==="tag" ? stsTagHTML() : p.mode==="reise" ? stsReiseHTML() : stsWeltHTML()) : "";
     STS.mode = p.mode; STS.id = p.id || ""; STS.wid = p.mode==="welt" ? STS.id : "";
-    if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el); if(ob) obsAfter(p, el);
+    if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el); if(ob){ obsAfter(p, el); if(p.mode!=="zurueck" && STS.auto) setTimeout(function(){ if(STS.mode===p.mode) obsAsk(p.id); }, 1800); }
       if(p.mode==="welt" && STS.id){ var c0 = el.querySelector(".sts-tc[data-id=\""+STS.id+"\"]"), wl = el.querySelector(".sts-wl"); if(c0 && wl) wl.scrollLeft = c0.offsetLeft - 16; } }
     placeFloating();
   } finally { STS.busy = false; }

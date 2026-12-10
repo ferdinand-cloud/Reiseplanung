@@ -2,6 +2,8 @@
    1) pushChat: neue Chat-Nachricht → Web-Push an die anderen Mitglieder (Home-Bildschirm-App, iOS 16.4+)
    2) notbremse: Budget-Meldung über Pub/Sub → Stufe 1 Push aus, Stufe 2 Abrechnung trennen
    3) mailBestaetigen / mailPasswort: gestaltete E-Mails von noreply@yovamo.com über Brevo (statt Firebase-Standardmails)
+   4) beobachterAbend (stündlich) / antwortPush: Mitteilungen für Beobachter einer Reise (Beginn, Tageszusammenfassung, Rückkehr)
+      und bei Antworten auf eigene Kommentare (Ferdinand 10.12.2026, F4)
 
    Kostenbremsen im Code: wenige Instanzen (maxInstances), kleiner Speicher, keine Wiederholung bei Fehlern,
    höchstens MAX_EMPF Empfänger und MAX_GERAETE Geräte je Person, alte Ereignisse werden übersprungen.
@@ -11,13 +13,15 @@ import { getFirestore } from "firebase-admin/firestore";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getAuth } from "firebase-admin/auth";
 import { logger } from "firebase-functions";
 import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
 import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER } from "./lib/mail-logik.js";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv } from "./lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
+import { faellig, beobachter, reiseAus, antwort, reiseNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
 
 initializeApp();
 const db = getFirestore();
@@ -230,3 +234,83 @@ export const mailPasswort = onCall(MAIL_OPT, async (req) => {
   logger.info("Mail Passwort verschickt", { uid: u.uid });
   return { ok: true };
 });
+
+/* ---------- 4) Mitteilungen für Beobachter einer Reise (Ferdinand 10.12.2026, F4; Bericht beobachter-start/bericht.md) ----------
+   Stündlich: Reisen, die in den letzten SUCH_TAGE Tagen gespeichert wurden und Beobachter haben → fällige Mitteilungen
+   (losgereist / Tageszusammenfassung abends Ortszeit / wieder zurück). Was schon geschickt ist, steht in srv/obs_{reise}
+   (nur der Server). Grundlage ist der öffentliche Teil (trips/{id}.json), also nur, was Beobachter ohnehin sehen.
+   Aus: push/{uid}.off.reise (App: Einstellungen › Mitteilungen › Reisen) und beim Reisenden t.obsV.sum = false (nur Tageszusammenfassung).
+   Notbremse Stufe 1 gilt auch hier. Cloud Scheduler: 1 Auftrag (3 je Konto kostenlos). */
+async function anGeraete(uid, payload) {
+  const subs = await db.collection(`push/${uid}/subs`).limit(MAX_GERAETE).get();
+  let n = 0;
+  await Promise.all(subs.docs.map(async (s) => {
+    const a = abo(s.data());
+    if (!a) return;
+    try {
+      const v = await vapid();
+      await webpush.sendNotification(a, payload, { TTL: 6 * 3600, urgency: "normal", vapidDetails: null, headers: { Authorization: anmeldung(a.endpoint, v) } });
+      n++;
+    } catch (e) {
+      if (e && (e.statusCode === 404 || e.statusCode === 410 || (e.statusCode === 403 && /VapidPkHashMismatch/.test(String(e.body))))) await s.ref.delete().catch(() => {});
+      else logger.warn("Reise-Push fehlgeschlagen", { status: e && e.statusCode, dienst: String(a.endpoint).split("/")[2] });
+    }
+  }));
+  return n;
+}
+const OBS_OPT = { serviceAccount: SA_PUSH, maxInstances: 1, timeoutSeconds: 120 };
+export const beobachterAbend = onSchedule(Object.assign({ schedule: "5 * * * *", timeZone: "Etc/UTC", retryCount: 0 }, OBS_OPT), async () => {
+  if (await pushAus()) { logger.info("Push aus (Notbremse Stufe 1)"); return; }
+  if (!(await vapid())) return;
+  const jetzt = Date.now();
+  const qs = await db.collection("trips").where("updatedAt", ">=", jetzt - SUCH_TAGE * 864e5).limit(500).get();
+  let reisen = 0, gesendet = 0;
+  for (const d of qs.docs) {
+    const doc = d.data();
+    if (doc.deleted || !doc.json) continue;
+    const an = beobachter(doc);
+    if (!an.length) continue;
+    let t = null; try { t = JSON.parse(doc.json); } catch (e) { continue; }
+    const sref = db.doc("srv/obs_" + d.id), st = await sref.get(), stand = st.exists ? st.data() : {};
+    let wer = "";
+    const pf = doc.owner ? await db.doc("profiles/" + doc.owner).get() : null;
+    if (pf && pf.exists && typeof pf.data().name === "string") wer = pf.data().name;
+    const L = faellig(t, jetzt, stand, wer);
+    if (!L.length) continue;
+    reisen++;
+    // erst vermerken, dann senden: lieber eine Mitteilung verpassen als doppelt schicken
+    const neu = {}; L.forEach((m) => { neu[m.art] = m.key; });
+    await sref.set(Object.assign({ at: jetzt }, neu), { merge: true });
+    for (const uid of an) {
+      const p = await db.doc("push/" + uid).get(), pref = p.exists ? p.data() : null;
+      if (!pref || reiseAus(pref)) continue;
+      for (const m of L) gesendet += await anGeraete(uid, reiseNachricht({ tid: d.id, art: m.art, title: m.title, body: m.body }, APP_ADRESSE));
+    }
+  }
+  logger.info("beobachterAbend", { geprueft: qs.size, reisen, gesendet });
+});
+
+/* Antwort auf einen eigenen Kommentar (Reise-Kommentare und private Kommentare der Mitreisenden) */
+async function antwortSenden(ev) {
+  const c = ev.data && ev.data.data();
+  const tid = ev.params.tid;
+  if (await pushAus()) return;
+  const ts = await db.doc("trips/" + tid).get();
+  if (!ts.exists) return;
+  const a = antwort(c, ts.data());
+  if (!a) return;
+  if (!(await vapid())) return;
+  const p = await db.doc("push/" + a.an).get(), pref = p.exists ? p.data() : null;
+  if (!pref || reiseAus(pref) || aktiv(pref)) return;
+  const blk = await db.doc(`blocks/${a.an}_${c.by}`).get();
+  if (blk.exists) return;
+  if (!(await rateOk(c.by))) return;
+  const pf = await db.doc("profiles/" + c.by).get();
+  const wer = pf.exists && typeof pf.data().name === "string" ? pf.data().name : "Jemand";
+  const body = pref.pv === "name" ? "Neue Antwort auf deinen Kommentar" : a.text || "Neue Antwort";
+  const pid = typeof c.pid === "string" && /^[A-Za-z0-9_:-]{1,80}$/.test(c.pid) ? c.pid : "";
+  const n = await anGeraete(a.an, reiseNachricht({ tid, pid, art: "re", title: String(wer).slice(0, 40) + " hat geantwortet", body }, APP_ADRESSE));
+  logger.info("antwortPush", { tid, gesendet: n });
+}
+export const antwortPush = onDocumentCreated({ document: "trips/{tid}/comments/{cid}", retry: false, serviceAccount: SA_PUSH }, antwortSenden);
+export const antwortPushPriv = onDocumentCreated({ document: "trips/{tid}/pcomments/{cid}", retry: false, serviceAccount: SA_PUSH }, antwortSenden);

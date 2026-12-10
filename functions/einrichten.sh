@@ -12,7 +12,7 @@ echo "Projekt $PROJ ($NUM)"
 
 echo "1/6 Dienste einschalten"
 gcloud services enable cloudfunctions.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com run.googleapis.com \
-  eventarc.googleapis.com pubsub.googleapis.com cloudbilling.googleapis.com iamcredentials.googleapis.com sts.googleapis.com --quiet
+  eventarc.googleapis.com pubsub.googleapis.com cloudscheduler.googleapis.com cloudbilling.googleapis.com iamcredentials.googleapis.com sts.googleapis.com --quiet
 
 echo "2/6 Dienstkonten (je Aufgabe eines, nur nötige Rechte)"
 mk(){ gcloud iam service-accounts describe "$1@$PROJ.iam.gserviceaccount.com" >/dev/null 2>&1 || gcloud iam service-accounts create "$1" --display-name="$2" --quiet; }
@@ -31,7 +31,7 @@ role "notbremse@$PROJ.iam.gserviceaccount.com" roles/datastore.user
 role "notbremse@$PROJ.iam.gserviceaccount.com" roles/logging.logWriter
 role "notbremse@$PROJ.iam.gserviceaccount.com" roles/eventarc.eventReceiver
 for R in roles/cloudfunctions.admin roles/run.admin roles/artifactregistry.admin roles/cloudbuild.builds.editor roles/eventarc.admin \
-         roles/pubsub.editor roles/serviceusage.serviceUsageConsumer roles/datastore.user roles/firebase.viewer; do role "$DEP" "$R"; done
+         roles/pubsub.editor roles/cloudscheduler.admin roles/serviceusage.serviceUsageConsumer roles/datastore.user roles/firebase.viewer; do role "$DEP" "$R"; done
 # Hochladen darf die Functions nur unter diesen Konten starten (nicht unter beliebigen)
 for SA in push-chat notbremse "$NUM-compute" appspot; do
   E="$SA@$PROJ.iam.gserviceaccount.com"; [ "$SA" = "$NUM-compute" ] && E="$NUM-compute@developer.gserviceaccount.com"; [ "$SA" = appspot ] && E="$PROJ@appspot.gserviceaccount.com"
@@ -78,7 +78,7 @@ echo "WIF_SA=$DEP"
 # Nach dem ersten Hochladen (die Dienste gibt es erst dann): Die Auslöser (Eventarc/Pub/Sub) rufen die Funktion mit
 # ihrem eigenen Dienstkonto auf – ohne run.invoker antwortet Cloud Run mit 403 und die Funktion läuft nie
 # (Fehler 08.12.2026: keine Push-Mitteilung kam an). Nur je Funktion, nicht fürs ganze Projekt.
-for f in pushchat:push-chat notbremse:notbremse; do
+for f in pushchat:push-chat notbremse:notbremse beobachterabend:push-chat antwortpush:push-chat antwortpushpriv:push-chat; do
   gcloud run services add-iam-policy-binding "${f%%:*}" --region=europe-west1 --project="$PROJ" \
     --member="serviceAccount:${f##*:}@$PROJ.iam.gserviceaccount.com" --role=roles/run.invoker >/dev/null 2>&1 \
     && echo "run.invoker für ${f%%:*} gesetzt" || echo "(${f%%:*} noch nicht hochgeladen – nach dem ersten Hochladen erneut ausführen)"

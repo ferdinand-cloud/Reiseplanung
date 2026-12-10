@@ -55,3 +55,15 @@ Dort auch „Vorschau“: Text oder nur Name.
 
 ## Danach (eigener Schritt)
 Firebase App Check (nur die echte App darf auf Firestore zugreifen) – Sicherheitsprüfung K4.
+
+## Nachtrag 10.12.2026: Mitteilungen für Beobachter (beobachterAbend, antwortPush)
+Neu: `beobachterAbend` läuft stündlich (Cloud Scheduler, 1 Auftrag – 3 je Konto kostenlos) und schickt Beobachtern
+„losgereist“, den Tagesrückblick am Abend (Ortszeit der Reisenden) und „wieder zurück“; `antwortPush`/`antwortPushPriv`
+melden Antworten auf eigene Kommentare. Dafür braucht das Hochlade-Konto einmalig das Recht für Cloud Scheduler:
+1. Cloud Shell öffnen (wie Schritt 3) und einfügen:
+   ```
+   rm -rf Reiseplanung && git clone --depth 1 https://github.com/ferdinand-cloud/Reiseplanung && bash Reiseplanung/functions/einrichten.sh
+   ```
+2. Danach in GitHub den wartenden Lauf „Firebase Functions“ freigeben (Approve).
+3. Nach dem Hochladen das Skript noch einmal ausführen (setzt run.invoker für die neuen Funktionen).
+4. Regeln (18) veröffentlichen: Action „Firebase Functions“ › Run workflow › `regeln-veroeffentlichen` (erlaubt `push/{uid}.off.reise`).

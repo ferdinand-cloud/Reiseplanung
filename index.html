@@ -9826,6 +9826,8 @@ function acctPush(){
         if(R.exists && !R.deleted && B && tripSig(R.data)!==tripSig(B)) M = merge3(B, L, R.data);
         else if(R.exists && !R.deleted && !B && (R.updatedAt||0) > (L.updatedAt||0)) M = merge3({}, L, R.data);
         M.updatedAt = Math.max(Date.now(), (R.updatedAt||0)+1);
+        // Ortszeit der Reisenden für Mitteilungen an Beobachter (Tageszusammenfassung abends, functions/lib/beobachter-logik.js)
+        var tk0 = todayKey(), tz0 = -new Date().getTimezoneOffset(); if(M.start && M.end && M.start <= tk0 && tk0 <= M.end && M.tzo!==tz0) M.tzo = tz0;
         var doc = {json:JSON.stringify(pubOf(M)), deleted:false, updatedAt:M.updatedAt, name:M.name||""};
         if(isNew){ doc.owner = acct.user.uid; doc.members = [acct.user.uid]; doc.memberEmails = {}; doc.memberEmails[acct.user.uid] = myMail(); doc.invites = (NEWINV[id]||[]).slice(); }
         tx.set(ref, doc, {merge:true});
@@ -10755,7 +10757,7 @@ function invAccept(id){
   if(iv && iv.viewer){ u.viewers = FV.arrayUnion(acct.user.uid); u.viewInvites = FV.arrayRemove(myMail()); }
   u["memberEmails."+acct.user.uid] = myMail();
   if(!(iv && iv.viewer)) akJoinMark(id); // Beitritt als Aktivität festhalten, sobald die Reise da ist
-  tripRef(id).update(u).then(function(){ toast("Einladung angenommen", false); if(!(iv && iv.ziel)){ S.cur = id; lsSet(KEY, JSON.stringify(S)); } acctPull(); closeSettings(); if(iv && iv.ziel) setTimeout(function(){ openZiele(S.trips[id] ? id : ""); }, 600); }, function(e){ toast("Annehmen fehlgeschlagen: "+(e && e.message), false); });
+  tripRef(id).update(u).then(function(){ toast("Einladung angenommen", false); if(iv && iv.viewer) setTimeout(function(){ obsAsk(id); }, 1500); if(!(iv && iv.ziel)){ S.cur = id; lsSet(KEY, JSON.stringify(S)); } acctPull(); closeSettings(); if(iv && iv.ziel) setTimeout(function(){ openZiele(S.trips[id] ? id : ""); }, 600); }, function(e){ toast("Annehmen fehlgeschlagen: "+(e && e.message), false); });
 }
 function invDecline(id){ var FV = window.firebase.firestore.FieldValue, iv = INVITES.filter(function(x){ return x.id===id; })[0], u = {invites:FV.arrayRemove(myMail())}; if(iv && iv.viewer) u.viewInvites = FV.arrayRemove(myMail()); tripRef(id).update(u).then(function(){ toast("Einladung abgelehnt", false); }, function(){}); }
 var invRole = "member";
@@ -11282,7 +11284,7 @@ function ntBadge(){
 }
 /* eine Mitteilung je Ereignis (id), neueste zuerst; optional sofort als antippbare Meldung */
 /* Mitteilungen je Art (Einstellungen › Mitteilungen): Aus = kein Hinweis oben, der Eintrag bleibt in der Liste */
-var NTK = [["chat", "comment", "Chat-Nachrichten", "Neue Nachrichten in Chats und Reisechats"], ["cmt", "note", "Kommentare und Erwähnungen", "Kommentare, Antworten, @Erwähnungen"], ["like", "like", "Gefällt mir", "Herzen für deine Fotos und Kommentare"], ["friend", "friends", "Freunde und Abos", "Neue Freunde, Anfragen, Abos"], ["trip", "plane", "Reisen", "Einladungen, Beitritte, Beobachter-Anfragen"], ["plan", "plane", "Reisepläne und Tipps", "Angekündigte Reisen von Freunden, Tipps für deine Reisen"]];
+var NTK = [["chat", "comment", "Chat-Nachrichten", "Neue Nachrichten in Chats und Reisechats"], ["cmt", "note", "Kommentare und Erwähnungen", "Kommentare, Antworten, @Erwähnungen"], ["like", "like", "Gefällt mir", "Herzen für deine Fotos und Kommentare"], ["friend", "friends", "Freunde und Abos", "Neue Freunde, Anfragen, Abos"], ["trip", "plane", "Reisen", "Einladungen, Beitritte, Beobachter-Anfragen"], ["plan", "plane", "Reisepläne und Tipps", "Angekündigte Reisen von Freunden, Tipps für deine Reisen"], ["reise", "eye", "Reisen, denen du folgst", "Losgereist, Tagesrückblick am Abend, wieder zurück (auf dem Sperrbildschirm)"]];
 function ntGrp(t){ return t==="comment" || t==="reply" || t==="mention" ? "cmt" : t==="like" ? "like" : t==="friend" ? "friend" : t==="invite" || t==="join" || t==="vreq" ? "trip" : t==="plan" || t==="tip" ? "plan" : t || ""; }
 function ntOff(){ try { return JSON.parse(lsGet("rp-ntoff") || "{}") || {}; } catch(e){ return {}; } }
 function ntOn(k){ return !ntOff()[k]; }
@@ -15536,7 +15538,7 @@ function cfgMigrate(){
    Web-Push für die App auf dem Home-Bildschirm (iPhone ab iOS 16.4, im Safari-Tab nicht möglich). Kein Firebase-Messaging-SDK:
    Standard-Web-Push mit VAPID; der Server (functions/index.js, pushChat) schickt bei jeder neuen Chat-Nachricht.
    Daten (Regeln (15), nur die Person selbst):
-   - push/{uid} = {off:{chat:bool}, pv:"text"|"name", at}  → Chat-Mitteilungen aus / Sperrbildschirm ohne Nachrichtentext
+   - push/{uid} = {off:{chat:bool, reise:bool}, pv:"text"|"name", at}  → Chat-/Reise-Mitteilungen aus / Sperrbildschirm ohne Nachrichtentext
    - push/{uid}/subs/{sid} = {ep, k:{p256dh, auth}, at, ua} → ein Eintrag je Gerät (sid aus der Adresse des Abos)
    Öffentlicher Schlüssel in config/push.vapid (legt die GitHub Action an). Fehlt er: Zeile „noch nicht verfügbar“.
    Abmelden/Konto löschen entfernt das Gerät, damit an einem geteilten iPhone keine fremden Nachrichten ankommen.
@@ -15565,7 +15567,7 @@ function pushSave(sub){ var j = sub.toJSON ? sub.toJSON() : {}, ep = sub.endpoin
   b.set(pushRef(), {off:{chat:!ntOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true});
   b.set(pushRef().collection("subs").doc(sid), {ep:ep, k:{p256dh:k.p256dh, auth:k.auth}, at:Date.now(), ua:String(navigator.userAgent).slice(0, 200)});
   if(old && old!==sid) b.delete(pushRef().collection("subs").doc(old));
-  return b.commit().then(function(){ lsSet("rp-pushsid", sid); lsSet("rp-pushuid", acct.user.uid); PUSH.sid = sid; PUSH.on = true; PUSHAKT.last = -1; pushAktBeat(); }); }
+  return b.commit().then(function(){ pushReiseSave(); lsSet("rp-pushsid", sid); lsSet("rp-pushuid", acct.user.uid); PUSH.sid = sid; PUSH.on = true; PUSHAKT.last = -1; pushAktBeat(); }); }
 // nach der Anmeldung: vorhandenes Abo auffrischen; gehörte es einem anderen Konto, nicht übernehmen
 function pushStart(){ if(!acct.user || !fbDb) return; pushCfgLoad().then(function(){
   if(!pushKann() || !PUSH.vapid || Notification.permission!=="granted") { PUSH.on = false; refreshPushRows(); return; }
@@ -15602,7 +15604,9 @@ function pushAusDann(fn){ var done = false, go = function(){ if(!done){ done = t
 function pushAllesWeg(uid){ if(!fbDb) return Promise.resolve(); var r = fbDb.collection("push").doc(uid);
   return r.collection("subs").get().then(function(qs){ return Promise.all(qs.docs.map(function(d){ return d.ref.delete(); })); }).then(function(){ return r.delete(); }).catch(function(){}).then(function(){ return pushAus(); }); }
 // Einstellungen, die der Server braucht (Chat-Mitteilungen aus, Vorschau)
-function pushPrefSave(){ if(!PUSH.on || !acct.user || !fbDb) return; pushRef().set({off:{chat:!ntOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true}).catch(function(){}); }
+function pushPrefSave(){ if(!PUSH.on || !acct.user || !fbDb) return; pushRef().set({off:{chat:!ntOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true}).catch(function(){}); pushReiseSave(); }
+// Reisen, denen du folgst (Regeln (18)): eigener Schreibvorgang, damit ältere Regeln den Chat-Teil nicht mit ablehnen
+function pushReiseSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{reise:!ntOn("reise")}}, {merge:true}).catch(function(){}); } catch(e){} }
 function pushSetPv(v){ lsSet("rp-pushpv", v==="name" ? "name" : "text"); pushPrefSave(); refreshPushRows(); }
 /* Einstellungen › Mitteilungen: oberste Gruppe */
 function pushRowsHTML(){
@@ -30772,7 +30776,7 @@ document.addEventListener("click", function(e){
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "pushset": if(PUSH.on) pushAus(); else pushEin(); break;
     case "pushpv": pushSetPv(t.getAttribute("data-v")); break;
-    case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); if(ntk==="chat") pushPrefSave(); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
+    case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); if(ntk==="chat" || ntk==="reise") pushPrefSave(); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
     case "ntunmute": chMuteSet(CH.byId[t.getAttribute("data-id")], false, function(){ if(accView==="s-mitt" && !$("acctPop").hidden) openSettings(); }); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) tbHome("lsView"); else openLsPage(); break;
@@ -32284,7 +32288,7 @@ function stsApply(p){
     sel = null; if(!desktop.matches && sheetState!=="min") setSheet("min"); renderAll();
     var el = stsEl(), h = nbOn() ? (ob ? obsHTML(p) : p.mode==="tag" ? stsTagHTML() : p.mode==="reise" ? stsReiseHTML() : stsWeltHTML()) : "";
     STS.mode = p.mode; STS.id = p.id || ""; STS.wid = p.mode==="welt" ? STS.id : "";
-    if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el); if(ob) obsAfter(p, el);
+    if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el); if(ob){ obsAfter(p, el); if(p.mode!=="zurueck" && STS.auto) setTimeout(function(){ if(STS.mode===p.mode) obsAsk(p.id); }, 1800); }
       if(p.mode==="welt" && STS.id){ var c0 = el.querySelector(".sts-tc[data-id=\""+STS.id+"\"]"), wl = el.querySelector(".sts-wl"); if(c0 && wl) wl.scrollLeft = c0.offsetLeft - 16; } }
     placeFloating();
   } finally { STS.busy = false; }
@@ -32501,6 +32505,30 @@ function obsAct(a, b){ var id = STS.id, ph = b.getAttribute("data-ph"), pid = b.
   if(a==="route"){ stsOff(); if(id!==S.cur) tripSwitch(id); sel = null; renderAll(); try { fitAll(); } catch(e){} return true; }
   if(a==="own"){ var oid = b.getAttribute("data-id"); stsOff(); if(S.trips[oid]){ tripSwitch(oid); stsApply({mode:"reise", id:oid}); } return true; }
   return false; }
+/* Tipp auf eine Reise-Mitteilung (Server: functions/index.js beobachterAbend / antwortPush): …/?reise=ID(&ort=Ort oder ph:Foto)
+   oder bei offener App Nachricht {rpPush:{go}} vom Service Worker. Beobachter: das Neue als Story; Antwort: der Ort/das Foto mit Kommentaren. */
+function obsGoNow(tid, pid){ stsOff(); var t = S.trips[tid], ph = "";
+  if(pid && pid.indexOf("ph:")===0){ ph = pid.slice(3); pid = ""; Object.keys(t.photos||{}).forEach(function(k){ if((t.photos[k]||[]).indexOf(ph) > -1) pid = k; }); }
+  if(pid){ if(tid!==S.cur) tripSwitch(tid); if(P(pid)){ openJPop(pid, dayOf(pid) || "", ph || undefined); return; } }
+  if(isViewerOf(tid)) obsView(tid, stsWith(tid, function(){ return obsSlides(tid); })); else if(tid!==S.cur) tripSwitch(tid); }
+function obsGo(tid, pid){ if(!/^[A-Za-z0-9_-]{1,80}$/.test(String(tid || ""))) return; pid = /^[A-Za-z0-9_:-]{1,80}$/.test(String(pid || "")) ? pid : ""; STS.auto = false; var n = 0;
+  (function f(){ if(acct.user && S.trips[tid] && META[tid]){ obsGoNow(tid, pid); return; } if(++n < 120) setTimeout(f, 250); })(); }
+function obsGoUrl(u){ var m = /[?&]reise=([A-Za-z0-9_-]{1,80})/.exec(u || ""), o = /[?&]ort=([^&#]{1,120})/.exec(u || ""); if(!m) return false;
+  var pid = ""; try { pid = o ? decodeURIComponent(o[1]) : ""; } catch(e){} obsGo(m[1], pid); return true; }
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(e){ var d = e.data; if(d && d.rpPush && typeof d.rpPush.go==="string") obsGoUrl(d.rpPush.go); });
+(function(){ if(!/[?&]reise=/.test(location.search)) return; var s = location.search;
+  try { var q = new URLSearchParams(s); q.delete("reise"); q.delete("ort"); var r = q.toString(); history.replaceState(null, "", location.pathname+(r ? "?"+r : "")+location.hash); } catch(e){}
+  obsGoUrl(s); })();
+/* Schritt nach dem Beobachten (S2): einmal je Reise fragen, ob man Bescheid bekommen will. Auf dem iPhone im Safari-Tab geht Push
+   nur aus der App auf dem Home-Bildschirm (iOS 16.4+) – dann zuerst diese Anleitung, die Erlaubnis erst dort (nur nach einem Tipp). */
+function obsAsk(id){ if(!acct.user || !id || !isViewerOf(id) || typeof pushKann!=="function" || !pushKann()) return false;
+  var asked = {}; try { asked = JSON.parse(lsGet("rp-obsask") || "{}") || {}; } catch(e){}
+  if(asked[id] || (PUSH.on && Notification.permission==="granted" && ntOn("reise")) || Notification.permission==="denied" || (PUSH.cfg && !PUSH.vapid) || ($("cfPop") && !$("cfPop").hidden)) return false;
+  asked[id] = Date.now(); lsSet("rp-obsask", JSON.stringify(asked));
+  var w = obsWho(id), T0 = "Bescheid bekommen, wenn "+w+" Neues teilt?";
+  if(pushBrauchtHome()) askConfirm(T0, "Auf dem iPhone geht das nur aus der App auf dem Home-Bildschirm: unten auf Teilen tippen, dann „Zum Home-Bildschirm“. Die App dort öffnen und Mitteilungen erlauben – dann kommt abends ein kurzer Tagesrückblick.", "Verstanden", function(){}, "Später");
+  else askConfirm(T0, "Eine Mitteilung, wenn es losgeht, abends ein kurzer Tagesrückblick und wenn "+w+" wieder zurück ist.", "Mitteilungen erlauben", function(){ ntSetOn("reise", true); if(PUSH.on && Notification.permission==="granted") pushPrefSave(); else pushEin(); }, "Später");
+  return true; }
 /*@@ src/teile/20-karte-aufbau.js @@*/
 /* ---------- Kartenansicht Aufbau 2E „Eine Leiste, ein Zweck“ (Ferdinand 07.12.2026) ----------
    Nur Telefon hoch (body.k2e, = kein Breitbild/quer): oben nur die Leiste, keine Reise-/Tag-Kapsel und keine Tagesleiste mehr.

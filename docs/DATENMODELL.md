@@ -56,6 +56,7 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | `legMode`, `legAlt`, `legOpt`, `legLine`, `via` | Wege zwischen zwei Orten (Schlüssel enthält beide Ort-IDs) |
 | `akt` | letzte Aktivitäten |
 | `obsV` | was Beobachter sehen (Reisender stellt ein): `{plan:'done'|'today'|'all', akt:bool, ort:bool, sum:bool}`, fehlend = Standard „Nur Erlebtes“, alles andere an (10.12.2026). Nicht Erlebtes (kein `done`, kein Foto, keine Bewertung) fehlt bei `plan` ≠ `all` im Reise-Dokument wie ein privater Ort (privSet/pubOf, Mitreisende lesen es in `priv/data`); `today` lässt die Stopps von heute ohne `times` stehen. Gerät merkt sich je beobachteter Reise „zuletzt angesehen“ in `localStorage` `rp-obsseen` |
+| `tzo` | Ortszeit der Reisenden in Minuten zur Weltzeit; schreibt das Gerät eines Mitreisenden beim Speichern während der Reise (Tageszusammenfassung abends für Beobachter, 10.12.2026) |
 | `opt`, `fin`, `reo`, `arch` | Option, abgeschlossen, wieder geöffnet, archiviert |
 | `privP`, `privN`, `privPh`, `privTo` | **privat** markierte Orte, Notizen, Fotos; Freigaben je Beobachter |
 | `tickets`, `flB` | Tickets, Flugbuchungen (**privat**) |
@@ -138,7 +139,7 @@ Chat-Bilder und Sprachnachrichten liegen heute noch als Base64 in den Nachrichte
 
 ## Mitteilungen
 
-- `push/{uid}` = `{off {chat}, pv: 'text'|'name', at, akt}` (`akt` = App gerade offen, dann kein Push).
+- `push/{uid}` = `{off {chat, reise}, pv: 'text'|'name', at, akt}` (`akt` = App gerade offen, dann kein Push; `off.reise` = Mitteilungen für Reisen, denen man folgt, und Antworten auf eigene Kommentare aus, Regeln (18), 10.12.2026).
 - `push/{uid}/subs/{gerät}` = Web-Push-Abo `{ep, k {p256dh, auth}, at, ua}`. Für die iPhone-App kommt hier ein APNs/FCM-Token hinzu (Schritt 6, Regeln dann erweitern).
 
 ## Privat je Konto: `users/{uid}/…`
@@ -149,6 +150,7 @@ Nur die Person selbst. Inhalt: `trips` (früherer Speicherort der Reisen, nur no
 
 - `config/{id}` – App-Einstellungen (z. B. `config/transit`, `config/push`, `config/esri`), lesen alle Angemeldeten, ändern nur in der Konsole.
 - `srv/*` – privater VAPID-Schlüssel, Ratenbremse, Notbremse, E-Mail-Versand: kein Zugriff aus Apps.
+  - `srv/obs_{reise}` = `{beg, tag, ret, at}` schon geschickte Beobachter-Mitteilungen (losgereist / Tagesrückblick je Tag / zurück), schreibt nur `beobachterAbend`.
   - `srv/brevo` = `{key}` Brevo-Schlüssel für E-Mails (legt Ferdinand in der Firestore-Konsole an, nie im Repo); `srv/ml_{sha}` = `{t:[Zeitstempel]}` Ratenbremse je Konto/Adresse (3/Stunde, Adresse nur als Prüfsumme); `srv/mail_tag` = `{tag, n}` Tagesdeckel (250).
 - `errors/{id}` `{by, at, v, msg, stack, ctx, ua}` und `feedback/{id}` `{by, name, kind, text, at, v, ua, st}` – nur anlegen; Feedback liest nur der Besitzer von `usernames/ferdinand`.
 
