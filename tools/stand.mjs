@@ -2,6 +2,7 @@
 // Aufruf: node tools/stand.mjs  (läuft als Action „Aufgaben-Stand“ nach jedem Push, der aufgaben/ ändert)
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -43,9 +44,15 @@ const ueberblick = existsSync(join(A, "ueberblick.md"))
   ? readFileSync(join(A, "ueberblick.md"), "utf8").replace(/^#.*\n+/, "").replace(/<!--[\s\S]*?-->\s*/g, "").trim()
   : "";
 
+let ueDatum = "";
+try {
+  const iso = execFileSync("git", ["log", "-1", "--format=%cs", "--", "aufgaben/ueberblick.md"], { cwd: ROOT, encoding: "utf8" }).trim();
+  if (iso) { const [j, m, t] = iso.split("-"); ueDatum = `${t}.${m}.${j}`; }
+} catch {}
+
 const md = `# Projektstand
 
-_Automatisch erzeugt aus den Ordnern in \`aufgaben/\` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **${version || "?"}**_
+_Automatisch erzeugt aus den Ordnern in \`aufgaben/\` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **${version || "?"}** · „Wo die App steht“ zuletzt geändert: **${ueDatum || "?"}**_
 
 ## Wartet auf deine Entscheidung (${wartet.length})
 
@@ -67,7 +74,7 @@ ${liste(offen, (a) => `- ${link(a)}${a.nichtok ? ` – nicht ok: ${a.nichtok}` :
 
 ${liste(spaeter, (a) => `- ${link(a)}`, "nichts")}
 
-## Wo die App steht
+## Wo die App steht${ueDatum ? ` (Stand ${ueDatum})` : ""}
 
 ${ueberblick || "_(aufgaben/ueberblick.md fehlt)_"}
 `;

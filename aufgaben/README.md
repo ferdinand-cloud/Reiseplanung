@@ -4,7 +4,10 @@ Das einzige Aufgabensystem des Projekts (seit 10.12.2026; das frühere Aufgaben-
 Der Zweck ist **Sichtbarkeit für Ferdinand**: Was wartet auf seine Entscheidung, was auf seinen Test, was läuft, was kommt.
 Aufträge kommen weiter hauptsächlich direkt im Projektchat. Größere Aufträge aus dem Sprachchat liegen in `offen/`.
 
-**Überblick:** `STAND.md` wird nach jedem Push automatisch aus den Ordnern erzeugt (Action „Aufgaben-Stand“, Skript `tools/stand.mjs`; „Wo die App steht“ steht unten). Nie von Hand bearbeiten. Den kurzen Absatz „Wo die App steht“ pflegt der Koordinator in `ueberblick.md`.
+**Überblick:** `STAND.md` wird nach jedem Push automatisch aus den Ordnern erzeugt (Action „Aufgaben-Stand“, Skript `tools/stand.mjs`; „Wo die App steht“ steht unten). Nie von Hand bearbeiten. Den kurzen Absatz „Wo die App steht“ (`ueberblick.md`, höchstens ~10 Zeilen) pflegt der Koordinator. Das Schreiben und Committen übernimmt in seinem Auftrag ein Thread. Sein Änderungsdatum steht oben in `STAND.md`. Aktualisiert wird er nur zu festen Anlässen:
+- eine neue große Baustelle beginnt oder ist abgeschlossen,
+- eine neue feste Arbeitsregel kommt dazu,
+- Freigaben von Ferdinand sind offen oder erledigt (z. B. Regeln veröffentlichen, App Check erzwingen).
 
 ## Ordner = Status
 

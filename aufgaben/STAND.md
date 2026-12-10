@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1059**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1059** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (0)
 
@@ -22,7 +22,7 @@ _nichts_
 
 _nichts_
 
-## Wo die App steht
+## Wo die App steht (Stand 10.12.2026)
 
 **Yovamo**: Reiseplanung + soziales Netzwerk + guter Chat, alle drei gleich wichtig. Ziel ist eine große Plattform. Die Web-App (Home-Bildschirm-App am iPhone, Firebase) ist der Prototyp, eine native SwiftUI-App wird später das Produkt (gleiches Firebase).
 
