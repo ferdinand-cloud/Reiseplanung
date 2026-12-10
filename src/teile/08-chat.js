@@ -295,17 +295,22 @@ function chPhSendTo(u, ph){
   chPhotoFrom(ph).then(function(o){ if(!o){ toast("Foto nicht gefunden", false); return; } pvHide(); openChPage(cid, function(){ chDraft = o; renderChDraft(); setTimeout(function(){ var i = $("chIn"); if(i) i.focus(); }, 80); }); });
 }
 function chPhFull(key){ chPhOpen(key, true); }
-/* Geteiltes Foto einer Reise zuordnen: zuerst die Reise aus der Nachricht, dann alle eigenen und geteilten Reisen;
-   Ort über seine Kennung, über das Foto oder (zuletzt) über den Namen */
+/* Geteiltes Foto einer Reise zuordnen: zuerst die Reise aus der Nachricht (Ort über Kennung, Foto oder Namen),
+   dann alle eigenen und geteilten Reisen über das Foto selbst (Foto-Kennungen sind eindeutig),
+   zuletzt über die Orts-Kennung – in einer anderen Reise aber nur, wenn auch der Name passt.
+   Orts-Kennungen sind nicht überall eindeutig (z. B. a01 … aus der alten New-York-Vorlage in vielen Konten);
+   vorher gewann die gleiche Kennung in der gerade offenen Reise vor dem Foto → fremder Ort in falscher Reise (10.12.2026) */
 function chFindPh(o){
-  var ids = Object.keys(S.trips), seen = {}, order = ids.filter(function(id){ return id===o.gid || gidFor(id)===o.gid; }).concat([S.cur], ids).filter(function(id){ if(!id || seen[id]) return false; seen[id] = 1; return true; });
-  for(var i = 0; i < order.length; i++){
-    var id = order[i], t = S.trips[id]; if(!t || !t.places) continue;
-    var pid = o.pid && t.places[o.pid] ? o.pid : "";
-    if(!pid && o.ph) Object.keys(t.photos||{}).forEach(function(k){ if(!pid && (t.photos[k]||[]).indexOf(o.ph) > -1 && t.places[k]) pid = k; });
-    if(!pid && o.n && (id===o.gid || gidFor(id)===o.gid)) Object.keys(t.places).forEach(function(k){ var p = t.places[k]; if(!pid && p && !p.of && norm(p.n||"")===norm(o.n)) pid = k; });
-    if(pid) return {tid:id, pid:pid};
-  }
+  var ids = Object.keys(S.trips), own = function(id){ return id===o.gid || gidFor(id)===o.gid; }, seen = {},
+      order = ids.filter(own).concat([S.cur], ids).filter(function(id){ if(!id || seen[id] || !S.trips[id] || !S.trips[id].places) return false; seen[id] = 1; return true; }),
+      byPh = function(t){ var r = ""; if(o.ph) Object.keys(t.photos||{}).forEach(function(k){ if(!r && (t.photos[k]||[]).indexOf(o.ph) > -1 && t.places[k]) r = k; }); return r; },
+      byN = function(t){ var r = ""; if(o.n) Object.keys(t.places).forEach(function(k){ var p = t.places[k]; if(!r && p && !p.of && norm(p.n||"")===norm(o.n)) r = k; }); return r; },
+      i, id, t, pid;
+  for(i = 0; i < order.length; i++){ id = order[i]; t = S.trips[id]; if(!own(id)) continue;
+    pid = (o.pid && t.places[o.pid] ? o.pid : "") || byPh(t) || byN(t); if(pid) return {tid:id, pid:pid}; }
+  for(i = 0; i < order.length; i++){ id = order[i]; t = S.trips[id]; pid = byPh(t); if(pid) return {tid:id, pid:pid}; }
+  for(i = 0; i < order.length; i++){ id = order[i]; t = S.trips[id]; var p = o.pid && t.places[o.pid];
+    if(p && o.n && norm(p.n||"")===norm(o.n)) return {tid:id, pid:o.pid}; }
   return null;
 }
 function chPhOpen(key, full){

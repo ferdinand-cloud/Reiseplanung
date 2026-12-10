@@ -5805,7 +5805,7 @@ body.mapspace .k2dock .k2t small{color:#6e6e73}
 .pfo-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:-12px}
 .pfo-g{all:unset;aspect-ratio:3/4;background:var(--fill);overflow:hidden;cursor:pointer}
 .pfo-g img{width:100%;height:100%;object-fit:cover;display:block}
-.pfo-map{height:min(440px,55vh)}
+.pfo-wm{height:min(440px,55vh);margin:0 16px 14px}
 .pfo-mk{width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.25);padding:0;cursor:pointer}
 .pfo-th{flex:0 0 40px;width:40px;height:40px;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:var(--fill);color:var(--muted)}
 .pfo-th img{width:100%;height:100%;object-fit:cover}
@@ -13790,17 +13790,22 @@ function chPhSendTo(u, ph){
   chPhotoFrom(ph).then(function(o){ if(!o){ toast("Foto nicht gefunden", false); return; } pvHide(); openChPage(cid, function(){ chDraft = o; renderChDraft(); setTimeout(function(){ var i = $("chIn"); if(i) i.focus(); }, 80); }); });
 }
 function chPhFull(key){ chPhOpen(key, true); }
-/* Geteiltes Foto einer Reise zuordnen: zuerst die Reise aus der Nachricht, dann alle eigenen und geteilten Reisen;
-   Ort über seine Kennung, über das Foto oder (zuletzt) über den Namen */
+/* Geteiltes Foto einer Reise zuordnen: zuerst die Reise aus der Nachricht (Ort über Kennung, Foto oder Namen),
+   dann alle eigenen und geteilten Reisen über das Foto selbst (Foto-Kennungen sind eindeutig),
+   zuletzt über die Orts-Kennung – in einer anderen Reise aber nur, wenn auch der Name passt.
+   Orts-Kennungen sind nicht überall eindeutig (z. B. a01 … aus der alten New-York-Vorlage in vielen Konten);
+   vorher gewann die gleiche Kennung in der gerade offenen Reise vor dem Foto → fremder Ort in falscher Reise (10.12.2026) */
 function chFindPh(o){
-  var ids = Object.keys(S.trips), seen = {}, order = ids.filter(function(id){ return id===o.gid || gidFor(id)===o.gid; }).concat([S.cur], ids).filter(function(id){ if(!id || seen[id]) return false; seen[id] = 1; return true; });
-  for(var i = 0; i < order.length; i++){
-    var id = order[i], t = S.trips[id]; if(!t || !t.places) continue;
-    var pid = o.pid && t.places[o.pid] ? o.pid : "";
-    if(!pid && o.ph) Object.keys(t.photos||{}).forEach(function(k){ if(!pid && (t.photos[k]||[]).indexOf(o.ph) > -1 && t.places[k]) pid = k; });
-    if(!pid && o.n && (id===o.gid || gidFor(id)===o.gid)) Object.keys(t.places).forEach(function(k){ var p = t.places[k]; if(!pid && p && !p.of && norm(p.n||"")===norm(o.n)) pid = k; });
-    if(pid) return {tid:id, pid:pid};
-  }
+  var ids = Object.keys(S.trips), own = function(id){ return id===o.gid || gidFor(id)===o.gid; }, seen = {},
+      order = ids.filter(own).concat([S.cur], ids).filter(function(id){ if(!id || seen[id] || !S.trips[id] || !S.trips[id].places) return false; seen[id] = 1; return true; }),
+      byPh = function(t){ var r = ""; if(o.ph) Object.keys(t.photos||{}).forEach(function(k){ if(!r && (t.photos[k]||[]).indexOf(o.ph) > -1 && t.places[k]) r = k; }); return r; },
+      byN = function(t){ var r = ""; if(o.n) Object.keys(t.places).forEach(function(k){ var p = t.places[k]; if(!r && p && !p.of && norm(p.n||"")===norm(o.n)) r = k; }); return r; },
+      i, id, t, pid;
+  for(i = 0; i < order.length; i++){ id = order[i]; t = S.trips[id]; if(!own(id)) continue;
+    pid = (o.pid && t.places[o.pid] ? o.pid : "") || byPh(t) || byN(t); if(pid) return {tid:id, pid:pid}; }
+  for(i = 0; i < order.length; i++){ id = order[i]; t = S.trips[id]; pid = byPh(t); if(pid) return {tid:id, pid:pid}; }
+  for(i = 0; i < order.length; i++){ id = order[i]; t = S.trips[id]; var p = o.pid && t.places[o.pid];
+    if(p && o.n && norm(p.n||"")===norm(o.n)) return {tid:id, pid:o.pid}; }
   return null;
 }
 function chPhOpen(key, full){
@@ -18721,12 +18726,12 @@ function pfoBody(){ var u = PFO.uid, L = PFO.items || [], tab = PFO.tab, h = "";
   if(tab==="gem") return h+"<div class=\"pfo-body\">"+pfoGemHTML()+"</div>";
   if(tab==="mit") return h+"<div class=\"pfo-body\">"+(pfoIsFriend(u) ? tgFHTML(u) : chiEmpty("Fotos, auf denen jemand markiert ist, sehen nur Freunde."))+"</div>";
   if(!L.length) return h+chiEmpty((chName(u) || "Diese Person")+" hat noch keine Orte veröffentlicht.")+hint;
-  h += "<div class=\"pfo-body\">"+(tab==="trips" ? pfoTripsHTML() : tab==="tips" ? pfoTipsHTML() : tab==="ph" ? pfoPhHTML() : "<div class=\"chi-map pfo-map\" id=\"pfoMap\"></div>")+"</div>";
+  h += "<div class=\"pfo-body\">"+(tab==="trips" ? pfoTripsHTML() : tab==="tips" ? pfoTipsHTML() : tab==="ph" ? pfoPhHTML() : pfoWmHTML())+"</div>";
   return h+hint; }
 function pfoTripHTML(){ var g = pfoTrips().filter(function(x){ return x.n===PFO.trip; })[0] || {n:PFO.trip, items:[]};
   return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"pfoup\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">"+esc(g.n || "Weitere Orte")+"</b><span class=\"chi-sp\"></span></div>"+
     "<div class=\"chi-lb\">"+esc([g.items.length+(g.items.length===1 ? " Ort" : " Orte"), g.mit ? "gemeinsame Reise" : ""].filter(Boolean).join(" · "))+"</div><div class=\"pfo-tgrid\">"+g.items.map(pfoCard).join("")+"</div>"; }
-function pfoRender(keep){ var el = $("pfoView"); if(!el || !PFO) return; var sc = el.scrollTop; pfoMapStop();
+function pfoRender(keep){ var el = $("pfoView"); if(!el || !PFO) return; var sc = el.scrollTop; if(PFO.trip!=null || PFO.tab!=="map" || PFO.busy || (PFOMAP && PFOMAP.__uid!==PFO.uid)) pfoMapStop();   // Globus bleibt beim Neuzeichnen derselben Seite stehen
   el.className = "chi pfo"+(PFO.trip==null ? " main" : "")+(el.classList.contains("on") ? " on" : "");
   el.innerHTML = "<div class=\"chi-in\">"+(PFO.trip!=null ? pfoTripHTML() : pfoHead()+pfoBody())+"</div>";
   if(keep) el.scrollTop = sc;
@@ -18739,15 +18744,8 @@ function pfoGo(trip){ if(!PFO) return; var el = $("pfoView"), dir = reduceMotion
   if(trip!=null) PFO.sc = sc; PFO.trip = trip; pfoRender(); el.scrollTop = trip!=null ? 0 : (PFO.sc || 0);
   if(gh){ el.classList.remove("chi-fwd"); void el.offsetWidth; if(dir > 0) el.classList.add("chi-fwd"); else gh.classList.add("out");
     clearTimeout(pfoGo.t); pfoGo.t = setTimeout(function(){ el.classList.remove("chi-fwd"); document.querySelectorAll(".pfo.chi-gh").forEach(function(g){ g.remove(); }); }, 540); } }
-var PFOMAP = null;
-function pfoMapStop(){ if(PFOMAP){ try { PFOMAP.remove(); } catch(e){} PFOMAP = null; } }
-function pfoMap(){ var el = $("pfoMap"), L = (PFO.items||[]).filter(function(r){ return isFinite(r.la) && isFinite(r.lo); }); if(!el || !window.maplibregl || !L.length) return;
-  var b = new maplibregl.LngLatBounds(); L.forEach(function(r){ b.extend([r.lo, r.la]); });
-  try { var m = PFOMAP = new maplibregl.Map({container:el, style:STYLE_URL, bounds:b, fitBoundsOptions:{padding:40, maxZoom:14}, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)});
-    L.forEach(function(r){ var e = document.createElement("button"); e.type = "button"; e.className = "pfo-mk"; e.setAttribute("aria-label", r.n || "Ort");
-      e.addEventListener("click", function(ev){ ev.stopPropagation(); pfoItem(r.key); });
-      new maplibregl.Marker({element:e}).setLngLat([r.lo, r.la]).addTo(m); });
-  } catch(e){ el.remove(); } }
+var PFOMAP = null, PFOMAPEL = null;   // Globus im Reiter „Karte“: 09j-weltkarte.js (pfoMap)
+function pfoMapStop(){ PFWSEL = ""; if(PFOMAP){ try { PFOMAP.remove(); } catch(e){} } PFOMAP = null; PFOMAPEL = null; }
 // Ort antippen (Ferdinand 10.12.2026): Ortskarte in Stufe Mittel über der Profilseite – man bleibt auf dem Profil, keine Kartenansicht.
 // Fotos stehen in der Karte (Antippen = Vollbild wie bisher), × / Wegwischen / Tipp daneben schließt nur die Karte.
 // Ort aus einer eigenen Reise (auch als Mitreisende): dieselbe Ortskarte wie auf der Karte (Ferdinand 10.12.2026, IMG_3409/3410)
@@ -20428,6 +20426,110 @@ function wmSoft(){ var w = document.querySelector("#profView .wm"); if(!w || pro
 // Länderzahl im Profilkopf nachziehen, sobald die Länderformen geladen sind
 function wmHdr(){ var b = document.querySelector('#profView [data-roll="me:pftab:welt"]'); if(!b) return; var n = pfCountries().length; if(b.textContent===String(n)) return;
   b.textContent = n; var l = b.nextElementSibling; if(l) l.textContent = n===1 ? "Land" : "Länder"; }
+
+/* ---------- Globus im fremden Profil (Reiter „Karte“, Ferdinand 09.12.2026: „wie das eigene Profil“) ----------
+   Gleicher Globus wie die eigene Weltkarte (Entwurf A Fotokreise): bereiste Länder getönt, je Reise der Person ein Fotokreis
+   (Titelbild = ein veröffentlichtes Foto der Reise, sonst Initialen), nahe Kreise bündeln sich, beim Hineinzoomen feine Punkte je Ort.
+   PRIVATSPHÄRE: Quelle sind NUR die schon geladenen, für den Betrachter freigegebenen Orte (PFO.items: Freunde → recs, sonst pub „Alle“).
+   Keine geplanten Reisen, keine Wunschliste, keine Routen/Flüge – die kennt der Betrachter nicht.
+   Antippen eines Fotokreises: Kreis wächst, Glas-Karte mit Orte · Fotos · Länder und „Reise ansehen“ (Unterseite der Reise im Profil).
+   Ort-Punkt antippen: Ortskarte über dem Profil (pfoItem). */
+var PFWG = [], PFWSEL = "";
+// Reisen der Person mit Lage: eine Stelle je Reise (neuester Ort mit Koordinaten), Rang r = Alter (neueste oben)
+function pfwTrips(){ var out = [];
+  pfoTrips().forEach(function(g){ var L = g.items.filter(function(r){ return isFinite(r.la) && isFinite(r.lo); }); if(!L.length) return;
+    var P = pfoPhotos(g.items); out.push({n:g.n, la:+L[0].la, lo:+L[0].lo, at:g.at || 0, cov:P.length ? P[0].u : "", items:g.items, pl:L, ph:P.length}); });
+  out.sort(function(a, b){ return a.at - b.at; }); out.forEach(function(x, i){ x.r = i + 1; x.i = i; }); PFWG = out; return out; }
+function pfwLandGeo(G){ if(!WMLAND) return {type:"FeatureCollection", features:[]}; var v = {};
+  G.forEach(function(g){ g.pl.forEach(function(q){ var cc = wmPip(q); if(cc && (!v[cc] || g.r < v[cc])) v[cc] = g.r; }); });
+  return {type:"FeatureCollection", features:WMLAND.features.filter(function(f){ return v[f.properties.cc]; }).map(function(f){ return {type:"Feature", properties:{cc:f.properties.cc, v:1, i:v[f.properties.cc]}, geometry:f.geometry}; })}; }
+function pfwCountries(){ var C = {}; (PFO && PFO.items || []).forEach(function(r){ if(isFinite(r.la) && isFinite(r.lo)){ var c = wmPip(r); if(c) C[c] = 1; } }); return Object.keys(C).length; }
+function pfwColor(n){ var h = 0; String(n || "-").split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
+function pfwFace(g, x, y, r, G, im){ g.save(); g.beginPath(); g.arc(x, y, r, 0, 2*Math.PI); g.clip();
+  if(im && im.naturalWidth){ var s = Math.max(2*r/im.naturalWidth, 2*r/im.naturalHeight), w = im.naturalWidth*s, h = im.naturalHeight*s; g.drawImage(im, x - w/2, y - h/2, w, h); }
+  else { g.fillStyle = pfwColor(G.n); g.fill(); g.fillStyle = "#fff"; g.font = "600 "+Math.round(r*.72)+"px "+(token("--f-body") || "system-ui, sans-serif"); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(G.n ? tripInitials(G.n) : "•", x, y + 1); }
+  g.restore(); }
+function pfwImg(m, name, G, paint){ paint(null); if(!G || !G.cov) return; var im = new Image(); im.decoding = "async";
+  im.onload = function(){ if(PFOMAP===m){ paint(im); m.triggerRepaint(); } }; im.src = G.cov; }
+function pfwMissing(m, id){ var a = String(id||"").split("|"), dk = isDark();
+  if(a[0]==="pfi"){ var G = PFWG[+a[1]], big = a[2]==="s", sz = big ? 62 : WMIS; if(!G) return;
+    pfwImg(m, id, G, function(im){ wmDraw(m, id, sz, function(g, x){ var r = sz/2 - 4;
+      g.save(); g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 5; g.shadowOffsetY = 1.5; g.beginPath(); g.arc(x, x, r, 0, 2*Math.PI); g.fillStyle = big ? (dk ? "#8BA9DD" : "#4F74B3") : "#fff"; g.fill(); g.restore();
+      pfwFace(g, x, x, r - (big ? 3.5 : 2.6), G, im); }); }); }
+  else if(a[0]==="pfk"){ var n = +a[1], T = PFWG.filter(function(x){ return x.r===+a[2]; })[0], sz2 = 54;
+    pfwImg(m, id, T, function(im){ wmDraw(m, id, sz2, function(g, x){ var cx = x - 3, cy = x - 3, r = WMIS/2 - 4;
+      g.save(); g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 5; g.shadowOffsetY = 1.5; g.beginPath(); g.arc(cx, cy, r, 0, 2*Math.PI); g.fillStyle = "#fff"; g.fill(); g.restore();
+      if(T) pfwFace(g, cx, cy, r - 2.6, T, im);
+      var tx = String(n), bw = Math.max(18, 8 + tx.length*7), bx = cx + r*.78, by = cy + r*.78;
+      g.beginPath(); g.roundRect(bx - bw/2, by - 9, bw, 18, 9); g.fillStyle = dk ? "#F2F2F7" : "#1C1C1E"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = dk ? "#1C1C1E" : "#fff"; g.stroke();
+      g.fillStyle = dk ? "#1C1C1E" : "#fff"; g.font = "600 11px "+(token("--f-body") || "system-ui, sans-serif"); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(tx, bx, by + .5); }); }); } }
+function pfwIcon(){ return ["case", ["has", "point_count"], ["concat", "pfk|", ["to-string", ["get", "point_count"]], "|", ["to-string", ["get", "top"]]],
+  ["concat", "pfi|", ["to-string", ["get", "i"]], ["case", ["==", ["get", "i"], PFWSEL==="" ? -1 : +PFWSEL], "|s", ""]]]; }
+function pfwLayers(m){ var G = pfwTrips(), dk = isDark();
+  var lg = pfwLandGeo(G), ls = m.getSource("pfwland");
+  if(ls) ls.setData(lg); else { m.addSource("pfwland", {type:"geojson", data:lg}); var below = (m.getStyle().layers || []).filter(function(l){ return l.type==="symbol"; })[0];
+    m.addLayer({id:"pfwl", type:"fill", source:"pfwland", paint:{"fill-color":dk ? "#6E9C7C" : "#86B496", "fill-opacity":dk ? .32 : .34}}, below && below.id);
+    m.addLayer({id:"pfwlo", type:"line", source:"pfwland", paint:{"line-color":dk ? "#86B496" : "#6E9C7C", "line-width":.7, "line-opacity":.55}}, below && below.id); }
+  var tg = {type:"FeatureCollection", features:G.map(function(g){ return {type:"Feature", properties:{i:g.i, r:g.r}, geometry:{type:"Point", coordinates:[g.lo, g.la]}}; })}, ts = m.getSource("pfwt");
+  if(ts) ts.setData(tg); else { m.addSource("pfwt", {type:"geojson", data:tg, cluster:true, clusterRadius:30, clusterMaxZoom:14, clusterProperties:{top:["max", ["get", "r"]]}});
+    m.addLayer({id:"pfwc", type:"symbol", source:"pfwt", layout:{"icon-image":pfwIcon(), "icon-allow-overlap":true, "icon-ignore-placement":true, "symbol-sort-key":["case", ["has", "point_count"], ["get", "top"], ["get", "r"]], "icon-padding":0}}); }
+  // einzelne veröffentlichte Orte: feine Punkte erst beim Hineinzoomen (wie besuchte Orte auf der eigenen Weltkarte)
+  var pg = {type:"FeatureCollection", features:[]}; G.forEach(function(g){ g.pl.forEach(function(r){ pg.features.push({type:"Feature", properties:{k:r.key, i:g.r}, geometry:{type:"Point", coordinates:[+r.lo, +r.la]}}); }); });
+  var ps = m.getSource("pfwv"); if(ps) ps.setData(pg); else { m.addSource("pfwv", {type:"geojson", data:pg});
+    m.addLayer({id:"pfwv", type:"circle", source:"pfwv", minzoom:3, paint:{"circle-radius":3.5, "circle-color":dk ? "#86B496" : "#5E9970", "circle-opacity":.9, "circle-stroke-color":"#fff", "circle-stroke-width":1}}, "pfwc"); }
+  return G; }
+// Länder färben sich beim ersten Zeigen nacheinander (BEWEGUNG.md Block 9 Nr. 12, wie die eigene Weltkarte)
+function pfwSeq(m){ var mx = PFWG.length; if(reduceMotion || !mx) return; var t0 = performance.now(), D = 1500, L = ["pfwl", "pfwlo", "pfwc", "pfwv"];
+  (function st(now){ if(PFOMAP!==m) return; var k = Math.min(1, (now - t0)/D), th = (1 - Math.pow(1 - k, 2))*mx;
+    L.forEach(function(l){ try { if(m.getLayer(l)) m.setFilter(l, k >= 1 ? null : ["any", ["has", "point_count"], ["<=", ["coalesce", ["get", "i"], ["get", "r"], 0], th]]); } catch(x){} });
+    if(k < 1) requestAnimationFrame(st); })(t0); }
+function pfwStats(){ var b = document.querySelector("#pfoView .pfo-wm .wm-stats"); if(!b || !PFO) return; var G = PFWG.length ? PFWG : pfwTrips(), nc = pfwCountries(), np = G.reduce(function(s, g){ return s + g.pl.length; }, 0);
+  var hc = document.querySelector('#pfoView [data-roll="pfo:'+PFO.uid+':Länder"]'); if(hc && nc && hc.textContent!==String(nc)) hc.textContent = nc;   // Länderzahl im Kopf nachziehen, sobald die Länderformen da sind
+  b.innerHTML = "<div><b>"+(nc || "–")+"</b><span>"+(nc===1 ? "Land" : "Länder")+"</span></div><div><b>"+G.filter(function(g){ return g.n; }).length+"</b><span>Reisen</span></div><div><b>"+np+"</b><span>Orte</span></div>"; }
+function pfoWmHTML(){ var nm = chName(PFO.uid) || "";
+  return "<div class=\"wm-box pfo-wm\"><div class=\"wm-map\" id=\"pfoMap\" role=\"img\" aria-label=\""+esc("Weltkarte der Reisen von "+(nm || "dieser Person"))+"\"></div><div class=\"wm-stats\"></div></div>"; }
+function pfoMap(){ var el = $("pfoMap"); if(!el || !window.maplibregl || !PFO) return; var u = PFO.uid;
+  if(PFOMAP && PFOMAPEL && PFOMAP.__uid===u){ el.replaceWith(PFOMAPEL); try { PFOMAP.resize(); } catch(e){} pfwStats(); if(PFOMAP.isStyleLoaded()) pfwLayers(PFOMAP); pfwSel(PFWSEL); return; }
+  pfoMapStop(); var G = pfwTrips(), z0 = wmGlobeZ(el), c0 = wmCenter(G), m;
+  try { m = PFOMAP = new maplibregl.Map({container:el, style:STYLE_URL, center:c0, zoom:GLOBE ? z0 : Math.max(0, z0 - .6), minZoom:GLOBE ? z0 : 0, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, renderWorldCopies:!GLOBE, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)}); }
+  catch(e){ PFOMAP = null; return; }
+  m.__uid = u; PFOMAPEL = el; pfwStats();
+  m.on("styleimagemissing", function(e){ pfwMissing(m, e.id); });
+  m.on("style.load", function(){ if(GLOBE){ try { m.setProjection({type:"globe"}); } catch(e){} try { m.setSky({"atmosphere-blend":isDark() ? .6 : 0}); } catch(e){} } });
+  var first = true, fill = function(){ if(PFOMAP!==m || !m.isStyleLoaded()) return; pfwLayers(m); pfwStats(); if(first && WMLAND){ first = false; pfwSeq(m); } };
+  m.on("load", function(){ try { m.resize(); } catch(e){} fill(); });
+  m.on("click", function(e){ pfwTap(e.point); });
+  ["pfwc", "pfwv"].forEach(function(l){ m.on("mouseenter", l, function(){ m.getCanvas().style.cursor = "pointer"; }); m.on("mouseleave", l, function(){ m.getCanvas().style.cursor = ""; }); });
+  if(!WMLAND) wmLandLoad().then(fill).catch(function(){});
+  setTimeout(function(){ if(PFOMAP===m) try { m.resize(); } catch(e){} }, 60); }
+function pfwTap(pt){ var m = PFOMAP; if(!m) return; var hc = [];
+  try { hc = m.queryRenderedFeatures([[pt.x - 6, pt.y - 6], [pt.x + 6, pt.y + 6]], {layers:["pfwc"].filter(function(l){ return m.getLayer(l); })}); } catch(e){}
+  if(hc.length){ var f0 = hc[0], pr = f0.properties || {};
+    if(pr.cluster || pr.point_count){ var src = m.getSource("pfwt"), cc = f0.geometry.coordinates; pfwSel("");
+      var go = function(z){ m.easeTo({center:cc, zoom:Math.min((z || m.getZoom() + 2) + .3, 14), duration:reduceMotion ? 0 : 650}); };
+      try { var r = src.getClusterExpansionZoom(pr.cluster_id); if(r && r.then) r.then(go).catch(function(){ go(); }); else if(typeof r==="number") go(r); else src.getClusterExpansionZoom(pr.cluster_id, function(e, z){ go(e ? 0 : z); }); } catch(e){ go(); }
+      return; }
+    if(pr.i!=null){ var k = String(pr.i); pfwSel(PFWSEL===k ? "" : k); return; } }
+  try { var hv = m.queryRenderedFeatures([[pt.x - 9, pt.y - 9], [pt.x + 9, pt.y + 9]], {layers:["pfwv"].filter(function(l){ return m.getLayer(l); })}); if(hv.length && hv[0].properties.k){ pfoItem(hv[0].properties.k); return; } } catch(e){}
+  if(PFWSEL!=="") pfwSel(""); }
+function pfwSel(k){ var m = PFOMAP; PFWSEL = k==null ? "" : String(k); var G = PFWSEL==="" ? null : PFWG[+PFWSEL];
+  if(m && m.getLayer("pfwc")){ try { m.setLayoutProperty("pfwc", "icon-image", pfwIcon()); } catch(e){}
+    if(G && !reduceMotion){ var t0 = performance.now(), want = PFWSEL;
+      (function st(now){ if(PFOMAP!==m || PFWSEL!==want) return; var q = Math.min(1, (now - t0)/320), e = q >= 1 ? 1 : 1 + 2.2*Math.pow(q - 1, 3) + 1.2*Math.pow(q - 1, 2);
+        try { m.setLayoutProperty("pfwc", "icon-size", ["case", ["==", ["get", "i"], G.i], .72 + .28*e, 1]); } catch(x){} if(q < 1) requestAnimationFrame(st); })(t0); }
+    else try { m.setLayoutProperty("pfwc", "icon-size", 1); } catch(e){} }
+  var box = document.querySelector("#pfoView .pfo-wm"), old = box && box.querySelector(".wm-gc"); if(old) old.remove();
+  if(!box || !G) return;
+  var cs = {}; G.pl.forEach(function(r){ var c = wmPip(r); if(c) cs[c] = 1; }); var nc = Object.keys(cs).length;
+  var n = function(v, l1, l2){ return "<span><b>"+v+"</b><small>"+(v===1 ? l1 : l2)+"</small></span>"; };
+  var when = G.at ? pfoMon(G.at)+" "+new Date(G.at).getFullYear() : "";
+  var d = document.createElement("div"); d.className = "wm-gc"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Reise");
+  d.innerHTML = "<div class=\"wm-gch\"><span class=\"wm-gcth\" style=\"--cc:"+pfwColor(G.n)+"\">"+(G.cov ? "<img src=\""+G.cov+"\" alt=\"\">" : "<i>"+esc(G.n ? tripInitials(G.n) : "•")+"</i>")+"</span>"+
+    "<span class=\"wm-gct\"><b>"+esc(G.n || "Weitere Orte")+"</b><small>"+esc([when, Object.keys(cs).map(wmCName).slice(0, 3).join(", ")].filter(Boolean).join(" · "))+"</small></span>"+
+    "<button type=\"button\" class=\"wm-gcx\" data-act=\"pfwselx\" aria-label=\"Schließen\">"+SHX+"</button></div>"+
+    "<div class=\"wm-gcn\">"+n(G.items.length, "Ort", "Orte")+n(G.ph, "Foto", "Fotos")+n(nc || "–", "Land", "Länder")+"</div>"+
+    "<button type=\"button\" class=\"an-main wm-gco\" data-act=\"pfwgo\" data-i=\""+G.i+"\">Reise ansehen</button>";
+  box.appendChild(d); }
 /*@@ src/teile/09k-markieren.js @@*/
 /* ---------- Personen auf Fotos markieren (Entwurf B, Ferdinand 10.12.2026) ----------
    Entscheidungen (Projektgedächtnis personen-markieren): markierbar Freunde und Mitreisende · sofort sichtbar, Markierte entfernen sich selbst ·
@@ -32289,6 +32391,8 @@ document.addEventListener("click", function(e){
     case "wmfull": wmFull(!WMFULL); break;
     case "rnopen": case "rnfreiopen": case "rnclose": case "rnback": case "rnodel": case "rnpick": case "rnyear": case "rntime": case "rntyear": case "rntab": case "rnseas": case "rnmon": case "rntok": case "rntdel": case "rnsave": case "rnlist": case "rnpaste": case "rntavi": case "rnprev": case "rnrow": case "rnryear": case "rnmulti": case "rnfrei": case "rnfill": case "rnagain": rnAct(act, t); break;
     case "wmselx": wmSel(""); break;
+    case "pfwselx": pfwSel(""); break;
+    case "pfwgo": var pwg = PFWG[+t.getAttribute("data-i")]; if(pwg && PFO){ pfwSel(""); pfoGo(pwg.n); } break;
     case "wmgo": var wgt = t.getAttribute("data-trip"); if(rspOk(wgt)){ wmSel(""); if(WMFULL) wmFull(false); rspOpen(wgt); } break;
     case "wmadd": var wa = t.closest(".wm-box"); if(wa) wa.classList.toggle("addon"); t.setAttribute("aria-expanded", wa && wa.classList.contains("addon") ? "true" : "false"); break;
     case "pfopen": var pfo2 = t.getAttribute("data-trip"); if(rspOk(pfo2)){ rspOpen(pfo2); break; } closeProfile(); var pft = t.getAttribute("data-trip"); if(S.trips[pft]){ closeSettings(); grpSel = ""; S.cur = pft; save(); closeMenus(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
