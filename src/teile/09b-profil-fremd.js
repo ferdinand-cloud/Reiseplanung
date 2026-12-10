@@ -58,9 +58,11 @@ function pfoTrips(){ var g = {}, out = []; (PFO.items||[]).forEach(function(r){ 
 function pfoPhotos(L){ return [].concat.apply([], (L||[]).map(function(r){ return (r.photos||[]).map(function(x, i){ return {r:r, i:i, u:x}; }); })); }
 // Länder aus den Koordinaten (gleicher Zwischenspeicher wie die eigene Weltkarte); fehlende werden nachgeladen und die Seite neu gezeichnet
 function pfoCountries(){ var C = {}, miss = 0; (PFO.items||[]).forEach(function(r){ if(!isFinite(r.la) || !isFinite(r.lo)) return; var c = wmCountry(r);
-    if(!c){ miss++; return; } var k = c.cc || c.c; if(!C[k]) C[k] = {cc:c.cc, c:c.c, n:0}; C[k].n++; });
+    if(!c){ miss++; return; } var k = c.cc || c.c, e = C[k] || (C[k] = {cc:c.cc, c:c.c, o:0, at:0, tr:{}}); e.o++; e.at = Math.max(e.at, r.at||0); e.tr[r.trip || ""] = 1; });
   if(miss && !pfoCountries.t) pfoCountries.t = setTimeout(function(){ pfoCountries.t = 0; if(PFO && !PFO.busy && (PFO.tab==="trips") && PFO.trip==null) pfoRender(true); }, 1600);
-  return Object.keys(C).map(function(k){ return C[k]; }).sort(function(a, b){ return b.n - a.n; }); }
+  // Stempel (Reisepass, pfPassBox in 09-profil.js): neueste zuerst; unter dem Land steht die Zahl der Orte, weil fremde Profile keine Städte kennen
+  return Object.keys(C).map(function(k){ var e = C[k], d = e.at ? new Date(e.at) : null; return {cc:e.cc, c:e.c, at:e.at, sub:e.o+(e.o===1 ? " Ort" : " Orte"), n:Object.keys(e.tr).length,
+    lbl:d ? pfMonY(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2, "0")) : ""}; }).sort(function(a, b){ return b.at - a.at || a.c.localeCompare(b.c); }); }
 function pfoShared(u){ return Object.keys(S.trips).filter(function(id){ var t = S.trips[id]; if(!t || t.ziel || t.del || t.arch) return false; var m = META[gidFor(id)] || {}; return (m.members||[]).indexOf(u) > -1; }); }
 function pfoMon(t){ if(!t || !isFinite(t)) return ""; var d = new Date(t); return MON[d.getMonth()].slice(0, 3)+(MON[d.getMonth()].length > 3 ? "." : ""); }
 function pfoRate(r, cls){ var d = rateDef(r.rating); return d ? "<span class=\"pfo-rt"+(r.hl || r.rating===1 ? " hl" : "")+(cls ? " "+cls : "")+"\">"+esc(d[1])+"</span>" : r.hl ? "<span class=\"pfo-rt hl"+(cls ? " "+cls : "")+"\">Highlight</span>" : ""; }
@@ -92,8 +94,7 @@ function pfoTabs(){ var fr = pfoIsFriend(PFO.uid);
 function pfoStrip(g){ var P = pfoPhotos(g.items); if(!P.length) return "";
   return "<span class=\"pfo-strip\">"+P.slice(0, 3).map(function(x){ return "<span><img src=\""+x.u+"\" alt=\"\"></span>"; }).join("")+(P.length > 3 ? "<span class=\"pl\">+"+(P.length-3)+"</span>" : "")+"</span>"; }
 function pfoTripsHTML(){ var C = pfoCountries(), G = pfoTrips(), h = "";
-  if(C.length) h += "<div class=\"pfo-pass\"><div class=\"pfo-pl1\"><span>Reisepass · "+C.length+(C.length===1 ? " Land" : " Länder")+"</span></div><div class=\"pfo-stps\">"+
-    C.map(function(c){ return "<span class=\"pfo-stp\" title=\""+esc(c.c)+"\">"+esc(c.cc || c.c.slice(0, 3).toUpperCase())+"<small>"+c.n+"</small></span>"; }).join("")+"</div></div>";
+  if(C.length) h += pfPassBox(C, "", "pfotab", "map", "o");
   var yr = "";
   h += "<div class=\"pfo-tl\">"+G.map(function(g){ var y = g.at ? String(new Date(g.at).getFullYear()) : "", out = "";
     if(y && y!==yr){ out += "<div class=\"pfo-yr\">"+y+"</div>"; yr = y; }

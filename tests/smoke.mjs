@@ -11020,6 +11020,36 @@ await test("Profil anderer Personen: Profilbild antippen öffnet es groß, Schli
   ok(await rp(`$("avFull").hidden && !$("pfoView").hidden && PFO && PFO.uid==="u_bild"`), "Nach dem Schließen nicht zurück auf dem Profil");
   await rp(`pfoClose(true); true`);
 });
+await test("Reisepass als Stempelseite: je Land ein Stempel, neueste zuerst, Zähler ab 2 Reisen, seitliche Leiste, Tipp zeigt die Karte", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = {name:"Ferdinand_V", nameLower:"ferdinand_v"}; profTab = "mine"; WMCC = {};
+    var mk = function(id, name, a, b, orte){ var t = newTripObj({id:id, name:name, start:a, end:b}); t.orte = orte.map(function(o){ WMCC[wmCKey({la:o[1], lo:o[2]})] = {c:o[3], cc:o[4]}; return {n:o[0], la:o[1], lo:o[2]}; }); S.trips[id] = t; };
+    mk("t_lis", "Lissabon & Porto", "2026-09-02", "2026-09-10", [["Lissabon", 38.72, -9.14, "Portugal", "PT"], ["Porto", 41.15, -8.61, "Portugal", "PT"]]);
+    mk("t_alg", "Algarve", "2021-08-05", "2021-08-15", [["Faro", 37.02, -7.93, "Portugal", "PT"]]);
+    mk("t_kyo", "Kyoto", "2025-04-01", "2025-04-12", [["Kyoto", 35.01, 135.77, "Japan", "JP"]]);
+    mk("t_dom", "Karibik", "2024-02-01", "2024-02-10", [["Santo Domingo", 18.47, -69.9, "Dominikanische Republik", "DO"]]);
+    mk("t_mal", "Mallorca", "2099-05-01", "2099-05-05", [["Palma", 39.57, 2.65, "Spanien", "ES"]]);
+    S.trips.t_test.orte.forEach(function(o){ if(hasLoc(o)) WMCC[wmCKey(o)] = {c:"Vereinigte Staaten", cc:"US"}; });
+    openProfile(); true`); await page.waitForTimeout(400);
+  const P = JSON.parse(await rp(`var b = document.querySelector("#profView .pf-pass"), r = b.querySelector(".rps-row"), cs = getComputedStyle(r); JSON.stringify({
+    cc:[].map.call(r.children, function(x){ return x.getAttribute("data-cc")+(x.querySelector("i") ? x.querySelector("i").textContent : ""); }), lab:r.children[1].getAttribute("aria-label"), all:b.querySelector(".rps-all").textContent,
+    ox:cs.overflowX, ob:cs.overscrollBehaviorX, old:b.querySelectorAll(".pfo-stps").length, txt:r.children[1].querySelector("svg").textContent,
+    fz:Math.min.apply(null, [].map.call(r.querySelectorAll("text"), function(t){ return +t.getAttribute("font-size"); })),
+    wide:[].filter.call(r.querySelectorAll("svg > text"), function(t){ return t.getBBox().width > 92; }).length,
+    side:document.querySelector("#profView").scrollWidth > document.querySelector("#profView").clientWidth + 1})`));
+  ok(P.cc.join(",")==="US,PT2,JP,DO", "Stempel falsch (neueste zuerst, Zähler bei 2 Reisen, geplante Reise ohne Stempel): "+JSON.stringify(P.cc));
+  ok(/Portugal/.test(P.lab) && /Lissabon/.test(P.lab) && /Sep 2026/.test(P.lab) && /2 Reisen/.test(P.lab), "Beschreibung des Stempels falsch: "+P.lab);
+  ok(/PORTUGAL/.test(P.txt) && /LISSABON/.test(P.txt) && /SEP 2026/.test(P.txt), "Stempel zeigt nicht Land, Stadt und Monat: "+P.txt);
+  ok(/^4 Länder/.test(P.all) && !P.old, "Kopf „4 Länder“ fehlt oder alte Kreise noch da: "+P.all);
+  ok(P.ox==="auto" && P.ob==="contain", "Stempel-Leiste scrollt nicht nativ seitlich: "+P.ox+"/"+P.ob);
+  ok(P.fz >= 4.2 && !P.wide, "Stempel-Schrift zu klein oder breiter als der Stempel: "+JSON.stringify([P.fz, P.wide]));
+  ok(!P.side, "Profil lässt sich mit Stempeln seitlich verschieben");
+  await shot("reisepass-stempel");
+  await page.tap("#profView .rps-st[data-cc=JP]"); await page.waitForTimeout(300);
+  ok(await rp(`profTab==="welt"`), "Tipp auf einen Stempel zeigt nicht die Karte");
+  await rp(`profTab = "mine"; closeProfile(); true`);
+});
+
 await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, Kopf mit Zahlen, Reise-Kreise, Symbol-Reiter, nur Veröffentlichtes, Nicht-Freund nur öffentlich", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
@@ -11047,7 +11077,7 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   const P = JSON.parse(await rp(`var e = $("pfoView"); JSON.stringify({nm:e.querySelector(".pfo-nm").textContent, sub:e.querySelector(".pfo-id small").textContent,
     n:[].map.call(e.querySelectorAll(".pfo-n"), function(x){ return x.textContent; }), bio:(e.querySelector(".pfo-bio")||{}).textContent,
     pl:[].map.call(e.querySelectorAll(".pfo-pl"), function(x){ return x.textContent || x.getAttribute("aria-label"); }), hc:[].map.call(e.querySelectorAll(".pfo-hc"), function(x){ return x.textContent; }),
-    tabs:e.querySelectorAll(".pfo-tb").length, st:[].map.call(e.querySelectorAll(".pfo-stp"), function(x){ return x.textContent; }), ti:e.querySelectorAll(".pfo-ti").length,
+    tabs:e.querySelectorAll(".pfo-tb").length, st:[].map.call(e.querySelectorAll(".pfo-pass .pfo-stp"), function(x){ return x.getAttribute("data-cc"); }), ti:e.querySelectorAll(".pfo-ti").length,
     z:+getComputedStyle(e).zIndex, wide:e.scrollWidth > e.clientWidth + 1, asked:__asked})`));
   ok(P.nm==="Anna" && P.sub==="@anna" && P.bio==="Kaffee und Städte", "Kopf falsch: "+JSON.stringify(P));
   ok(P.n.join()==="12Freunde,2Reisen,2Länder,3Tipps", "Zahlen falsch: "+JSON.stringify(P.n));
@@ -11057,7 +11087,7 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(await rp(`var s = document.querySelector("#pfoView .pfo-hc>span"), b = s.getBoundingClientRect(), h = s.closest(".pfo-hls").getBoundingClientRect(), c = s.parentNode;
     getComputedStyle(c).overflow==="visible" && b.top - h.top >= 4 && b.left - h.left >= 4`), "Ring der Highlight-Kreise wird abgeschnitten");
   ok(await rp(`[].map.call(document.querySelectorAll("#pfoView .pfo-hc"), function(x){ return x.textContent; }).join()==="Strände,Food"`), "Highlight-Kreise falsch (nur selbst erstellte, neueste links)");
-  ok(P.tabs===6 && P.ti===2 && P.st.length===2 && P.st[0].indexOf("PT")===0, "Kreise/Reiter/Reisepass/Zeitleiste falsch: "+JSON.stringify(P));
+  ok(P.tabs===6 && P.ti===2 && P.st.length===2 && P.st[0]==="PT", "Kreise/Reiter/Reisepass/Zeitleiste falsch: "+JSON.stringify(P));
   ok(P.z > 45 && !P.wide && P.asked.indexOf("recs") > -1 && P.asked.indexOf("pub") < 0, "Ebene/Breite/Datenquelle falsch: "+JSON.stringify(P));
   await shot("profil-fremd-reisen");
   await page.tap("#pfoView [data-act=pfotab][data-v=tips]"); await page.waitForTimeout(100);

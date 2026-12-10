@@ -1065,8 +1065,41 @@ IC.tline = IC.tline || "<path d=\"M5 3v14\"/><circle cx=\"5\" cy=\"5.5\" r=\"1.6
 /* Länder der eigenen Reisen (wie die Weltkarte: Städte der eigenen Reisen, ohne Beobachtete/Gelöschte) – für Zahl im Kopf und Reisepass */
 function pfCountries(){ var co = {}; try { wmData().cities.forEach(function(c){ var x = wmCountry(c); if(x){ var k = x.cc || x.c; if(!co[k]) co[k] = {cc:x.cc, c:x.c, n:0}; co[k].n++; } }); } catch(e){}
   return Object.keys(co).map(function(k){ return co[k]; }).sort(function(a, b){ return b.n - a.n; }); }
-function pfPassHTML(C){ return "<div class=\"pfo-pass pf-pass\"><div class=\"pfo-pl1\"><span>Reisepass · "+C.length+(C.length===1 ? " Land" : " Länder")+"</span></div><div class=\"pfo-stps\">"+
-  C.map(function(c){ return "<span class=\"pfo-stp\" title=\""+esc(c.c)+"\">"+esc(c.cc || c.c.slice(0, 3).toUpperCase())+"<small>"+c.n+"</small></span>"; }).join("")+"</div></div>"; }
+/* Reisepass „Stempelseite“ (Ferdinand 11.12.2026, Entwurf A): je Land ein Stempel (Land, Stadt, Monat/Jahr), neueste zuerst, als seitliche Leiste; blauer Zähler ab 2 Reisen.
+   Form, Tinte und Drehung hängen am Länderkürzel, damit ein Land immer gleich aussieht. Eigenes und fremdes Profil (09b) nutzen dieselbe Darstellung.
+   L = [{cc, c, sub (Zeile unter dem Land), lbl (Monat Jahr), n (Reisen)}] */
+function pfMonY(key){ var m = /^(\d{4})(?:-(\d{2}))?/.exec(key || ""); if(!m) return ""; var i = +m[2] - 1, M = i >= 0 && i < 12 ? MON[i] : ""; return (M ? (M.length > 4 ? M.slice(0, 3) : M)+" " : "")+m[1]; }
+function pfStamps(){ var tk = todayKeySafe(), co = {};
+  try { Object.keys(S.trips).forEach(function(tid){ var t = S.trips[tid]; if(!t || t.ziel || isViewerOf(tid) || t.arch || (t.starter && t.seed)) return;
+    if(!(t.nach || (t.start && (!tk || t.start <= tk)))) return;
+    var os = (t.orte||[]).filter(hasLoc); if(!os.length){ var h = (t.hotels||[]).filter(hasLoc)[0]; if(h) os = [{la:h.la, lo:h.lo, n:t.name}]; }
+    var key = t.start || (typeof rnKey==="function" ? rnKey(t) : "") || "";
+    os.forEach(function(o){ var x = wmCountry(o); if(!x) return; var k = x.cc || x.c, e = co[k] || (co[k] = {cc:x.cc, c:x.c, tr:{}, key:"", sub:""}); e.tr[tid] = 1;
+      if(!e.sub || key > e.key){ e.key = key; e.sub = o.n || t.name || ""; } }); }); } catch(e){}
+  return Object.keys(co).map(function(k){ var e = co[k]; return {cc:e.cc, c:e.c, sub:e.sub, lbl:pfMonY(e.key), key:e.key, n:Object.keys(e.tr).length}; }).sort(function(a, b){ return a.key < b.key ? 1 : a.key > b.key ? -1 : a.c.localeCompare(b.c); }); }
+function pfStampSVG(c, uid){
+  var cc = c.cc || String(c.c||"").slice(0, 3).toUpperCase(), N = String(c.c || cc).toUpperCase(), C = String(c.sub||"").toUpperCase(), D = String(c.lbl||"").toUpperCase(), hsh = 0, i;
+  if(C.length > 18) C = C.slice(0, 17)+"…";
+  for(i = 0; i < cc.length; i++) hsh = (hsh*31 + cc.charCodeAt(i)) % 9973;
+  var k = N.length > 12 ? 0 : hsh % 4, id = "rps"+uid+cc.replace(/[^A-Z0-9]/gi, "");
+  // Schrift so groß wie möglich, aber nie breiter als der Platz (kein textLength: auf Kreisbahnen in Safari unsicher)
+  var fz = function(s, base, ls, max){ return Math.max(4.2, Math.min(base, (max/Math.max(1, s.length) - ls)/.68)).toFixed(1); };
+  var t = function(x, y, base, w, s, ls, max){ return s ? "<text x=\""+x+"\" y=\""+y+"\" text-anchor=\"middle\" font-size=\""+fz(s, base, ls, max)+"\" font-weight=\""+w+"\" letter-spacing=\""+ls+"\">"+esc(s)+"</text>" : ""; };
+  var arc = function(pid, d, base, w, s, ls, max){ return s ? "<path id=\""+pid+"\" d=\""+d+"\" fill=\"none\" stroke=\"none\"/><text font-size=\""+fz(s, base, ls, max)+"\" font-weight=\""+w+"\" letter-spacing=\""+ls+"\"><textPath href=\"#"+pid+"\" xlink:href=\"#"+pid+"\" startOffset=\"50%\" text-anchor=\"middle\">"+esc(s)+"</textPath></text>" : ""; };
+  var l1 = "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\">", l2 = "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\".7\" stroke-linejoin=\"round\">", g;
+  if(k===0) g = l1+"<circle cx=\"50\" cy=\"50\" r=\"46\"/></g>"+l2+"<circle cx=\"50\" cy=\"50\" r=\"41.5\"/><circle cx=\"50\" cy=\"50\" r=\"26\" stroke-dasharray=\"1.5 2.2\"/></g>"+
+    arc(id+"a", "M 16 50 A 34 34 0 0 1 84 50", 10, 600, N, 1.2, 98)+arc(id+"b", "M 12.5 50 A 37.5 37.5 0 0 0 87.5 50", 7.6, 500, C, 1, 104)+t(50, D ? 49 : 55, 15, 600, cc, 1, 44)+t(50, 60, 6.6, 500, D, .6, 44);
+  else if(k===1) g = l1+"<rect x=\"5\" y=\"17\" width=\"90\" height=\"66\" rx=\"9\"/></g>"+l2+"<rect x=\"9\" y=\"21\" width=\"82\" height=\"58\" rx=\"6\"/><path d=\"M16 43h68M16 65h68\"/></g>"+
+    t(50, 37, 10.5, 600, N, 1.4, 72)+t(50, 58, 12.5, 600, D || cc, .8, 70)+t(50, 75, 7.4, 500, C, 1, 72);
+  else if(k===2) g = l1+"<ellipse cx=\"50\" cy=\"50\" rx=\"47\" ry=\"34\"/></g>"+l2+"<ellipse cx=\"50\" cy=\"50\" rx=\"42.5\" ry=\"29.5\" stroke-dasharray=\"1.5 2.2\"/></g>"+
+    t(50, 37, 9.5, 600, N, 1.2, 62)+t(50, 54, 15, 600, cc, 1.5, 60)+t(50, 66, 6.8, 500, [C, D].filter(Boolean).join(" · "), .5, 64);
+  else g = l1+"<path d=\"M30 8h40l22 22v40L70 92H30L8 70V30z\"/></g>"+l2+"<path d=\"M32 13h36l19 19v36L68 87H32L13 68V32z\"/><path d=\"M24 39h52M24 63h52\"/></g>"+
+    t(50, 33, 9.5, 600, N, 1.2, 60)+t(50, 56, 15, 600, cc, 1.5, 56)+t(50, 74, 6.8, 500, D || C, .6, 56);
+  return "<svg class=\"rps-r"+(hsh % 6)+(hsh % 3===1 ? " rps-g" : "")+"\" viewBox=\"0 0 100 100\" aria-hidden=\"true\" fill=\"currentColor\">"+g+"</svg>"; }
+function pfPassBox(L, cls, act, v, uid){ var lb = L.length+(L.length===1 ? " Land" : " Länder");
+  return "<div class=\"pfo-pass rps"+(cls ? " "+cls : "")+"\"><div class=\"pfo-pl1\"><span>Reisepass</span><button type=\"button\" class=\"rps-all\" data-act=\""+act+"\" data-v=\""+v+"\" aria-label=\""+lb+", auf der Karte zeigen\">"+lb+"<svg viewBox=\"0 0 8 14\" aria-hidden=\"true\"><path d=\"M1 1l6 6-6 6\"/></svg></button></div><div class=\"rps-row\">"+
+    L.map(function(c){ return "<button type=\"button\" class=\"pfo-stp rps-st\" data-act=\""+act+"\" data-v=\""+v+"\" data-cc=\""+esc(c.cc || c.c)+"\" aria-label=\""+esc([c.c, c.sub, c.lbl, c.n > 1 ? c.n+" Reisen" : ""].filter(Boolean).join(", "))+"\">"+pfStampSVG(c, uid || "")+(c.n > 1 ? "<i>"+c.n+"</i>" : "")+"</button>"; }).join("")+"</div></div>"; }
+function pfPassHTML(){ var L = pfStamps(); return L.length ? pfPassBox(L, "pf-pass", "pftab", "welt", "m") : ""; }
 function renderProfile(){
   var el = $("profView"); if(!el || (SWP.keep==="profView" && el.firstChild)) return; if(profTab!=="welt") wmStop();
   var h = "<div class=\"pf\">";
@@ -1114,7 +1147,7 @@ function renderProfile(){
   PFSTCNT = {}; list.forEach(function(id){ var k = tripStatus(S.trips[id]); PFSTCNT[k] = (PFSTCNT[k]||0) + 1; });
   var stSel = profTab==="mine" ? pfStatSel() : [];
   if(stSel.length) list = list.filter(function(id){ return pfStat[tripStatus(S.trips[id])]; });
-  if(profTab==="mine" && pfCo.length && !stSel.length) h += pfPassHTML(pfCo);
+  if(profTab==="mine" && pfCo.length && !stSel.length) h += pfPassHTML();
   if(all0 && !list.length) h += "<p class=\"note pf-empty\">Keine Reisen mit diesem Status.</p>";
   if(!all0) h += "<p class=\"note pf-empty\">"+(profTab==="obs" ? "Du beobachtest noch keine Reise. Wenn dich jemand als Beobachter einlädt, erscheint sie hier." : "Noch keine eigene Reise erstellt.")+"</p>"+(profTab!=="obs" ? "<div class=\"pf-acts\"><button type=\"button\" class=\"btn\" data-act=\"tripnew\">Erste Reise anlegen</button><button type=\"button\" class=\"btn g pf-nach0\" data-act=\"rnopen\">Vergangene Reise nachtragen</button></div>" : "");
   if(pfView()==="grid" && (list.length || (profTab==="mine" && all0))){
