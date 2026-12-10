@@ -32,8 +32,9 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Standort mit Freunden teilen](in-arbeit/2026-12-08-standort-mit-freunden-teilen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFYBhUjKZKLRz1cqEeoyyCHX)
 - [Paket B Rest: alte Reisen nachtragen](in-arbeit/2026-12-09-paket-b-rest-alte-reisen-nachtragen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSgWwr45RvgRdUSJzbFYCWh)
 
-## Als Nächstes (1, in dieser Reihenfolge)
+## Als Nächstes (2, in dieser Reihenfolge)
 
+- [Profilseite anderer Personen](offen/2026-12-06-profilseite-anderer-personen.md) – nicht ok: 2026-12-11 – Reiter Reisen/Tipps/Fotos/Karte/Gemeinsam funktionieren. Aber: Öffnet man das fremde Profil über den Chat, fehlt unten die Navigationsleiste. (Karte noch flach statt Globus – eigene Aufgabe „Globus auch im fremden Profil“.)
 - [Roadtrip mit 2 Unterkünften](offen/2026-12-06-roadtrip-mit-2-unterkuenften.md) – nicht ok: 2026-12-11 – Funktion fehlerhaft: Ferdinand kann der Reise keine Unterkünfte hinzufügen. Weder in der Ortskarte eines Hotels gibt es die Option dazu, noch im Reiseplan dort, wo man die Unterkünfte plant. (Im Code vorgesehen: „Nacht …: noch keine Unterkunft“ im Planer (plstay), Kachel „Unterkunft“ in der Ortskarte (poistay), „+“ unter „Unterkünfte“ (stayadd).) Thread: VOR Beginn der Bearbeitung Ferdinand konkrete Fragen stellen, was genau das Problem ist.
 
 ## Später (13)
