@@ -634,10 +634,10 @@ await test("Effekte: Tippen (runder Knopf gibt nach und federt zurück, Zeile gr
   // Bereich von unten: Apple-Kurve
   await rp(`setSheet("min"); true`); await page.waitForTimeout(500);
   if (await rp(`kvCapOn()`)) { // Neubau 09.12.: Suche fährt als Inhalt des Bereichs #sheet ein – dessen Apple-Kurve
-    await rp(`openSearch()`); ok(/cubic-bezier\(0\.32, 0\.72, 0, 1\)/.test(await rp(`$("sheet").style.transitionTimingFunction`)), "Suche fährt nicht mit der Apple-Kurve ein: "+await rp(`$("sheet").style.transitionTimingFunction`));
+    await rp(`openSearch()`); ok(/^linear\(/.test(await rp(`$("sheet").style.transitionTimingFunction`)), "Suche fährt nicht mit der Feder (wie Apple Karten) ein: "+await rp(`$("sheet").style.transitionTimingFunction`));
   } else {
   await rp(`openSearch()`); await page.waitForFunction(() => /animation-timing-function/.test(document.querySelector("#srchPop .ag-card.srch").getAttribute("style") || ""), null, {timeout:3000}).catch(() => {});
-  ok(/cubic-bezier\(0\.32, 0\.72, 0, 1\)/.test(await page.evaluate(() => getComputedStyle(document.querySelector("#srchPop .ag-card.srch")).animationTimingFunction)), "Suche fährt nicht mit der Apple-Kurve ein");
+  ok(/^linear\(/.test(await page.evaluate(() => getComputedStyle(document.querySelector("#srchPop .ag-card.srch")).animationTimingFunction)), "Suche fährt nicht mit der Feder (wie Apple Karten) ein");
   }
   await rp(`closeSearch(); true`);
 });
@@ -15089,7 +15089,7 @@ await test("Kartenansicht: Suche, Gemerkt und Plan angeglichen (Abdunkeln nur ho
     await page.evaluate(fs => { window.__S = []; const f = document.querySelector(fs), t0 = performance.now(), card = () => document.getElementById("sheet");
       (function lp(){ const s = document.getElementById("kvSel"); window.__S.push([Math.round(card().getBoundingClientRect().top), Math.round(f.getBoundingClientRect().top), s.hidden ? -1 : Math.round(s.getBoundingClientRect().top), document.body.classList.contains("kb") ? 1 : 0]); if(performance.now() - t0 < 1700) requestAnimationFrame(lp); })(); }, fs);
     const b = await page.locator(fs).boundingBox(); await page.touchscreen.tap(b.x + 30, b.y + b.height/2);
-    await page.waitForTimeout(450);
+    await page.waitForTimeout(800);   // Feder 0,65 s bis zur hohen Stufe
     await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => innerHeight - 380}); visualViewport.dispatchEvent(new Event("resize")); });
     await page.waitForTimeout(1350);
     const S = await page.evaluate(() => window.__S), kb = S.filter(r => r[3]), mt = await rp(`kvMaxTop()`);

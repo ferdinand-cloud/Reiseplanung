@@ -30203,12 +30203,16 @@ function tCtrl(){
   // nur was die Person selbst öffnet (Tippen nach der Meldung), nicht was die App von sich aus zeigt
   document.addEventListener("pointerdown", function(e){ if(!el.contains(e.target)) tTap = Date.now(); }, true);
   // öffnet sich danach etwas Neues über dem ganzen Bildschirm (Menü, Auswahl, Seite), ist die Meldung erledigt (wie bei iOS) – sie verdeckt sonst dessen Knöpfe
+  var tNew = function(){ return tTap > (el._t0 || 0) && Date.now() - tTap < 1500 && tOver().some(function(e){ return (el._ov || []).indexOf(e) < 0; }); };
   var tq = 0; new MutationObserver(function(){ if(el.hidden || tq) return; tq = requestAnimationFrame(function(){ tq = 0; if(el.hidden) return;
-      if(tTap > (el._t0 || 0) && Date.now() - tTap < 1500 && tOver().some(function(e){ return (el._ov || []).indexOf(e) < 0; })){ el.hidden = true; return; }
+      if(tNew()){ el.hidden = true; return; }
       tPlace(); }); })
     .observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:["hidden","class"]});
   // Bereich/Auswahl unten angekommen (#sheet im Rahmen #sheetClip seit v952, #kvSel blendet ein): Meldung an die Endlage – während der Fahrt gemessen lag sie sonst falsch
-  document.addEventListener("transitionend", function(e){ var x = e.target; if(el.hidden || !x || !x.matches || x===el) return; if(x.parentNode===document.body || x.matches(TBOT)) tPlace(); });
+  document.addEventListener("transitionend", function(e){ var x = e.target; if(el.hidden || !x || !x.matches || x===el) return;
+    // Ebene blendet erst ein (z. B. Menü „Nachricht gedrückt halten“, opacity 0 → 1): beim Einfügen noch unsichtbar, jetzt erst prüfen, ob sie die Meldung erledigt
+    if(x.parentNode===document.body && e.propertyName==="opacity" && tNew()){ el.hidden = true; return; }
+    if(x.parentNode===document.body || x.matches(TBOT)) tPlace(); });
   window.addEventListener("resize", tPlace); if(window.visualViewport) visualViewport.addEventListener("resize", tPlace);
   // nach unten wischen schließt (folgt dem Finger, sonst zurückfedern)
   var y0 = null, dy = 0;
