@@ -257,7 +257,8 @@ async function test(name, fn, opt){
       ok(!errs.length, "JavaScript-Fehler: "+errs.join(" | "));
       results.push({name, idx, ok:true, ms:Date.now()-t0, retry:err}); return;
     } catch(e){
-      err = (e.message||String(e)).split("\n")[0]+(errs.length ? " | JS: "+errs.join(" | ") : "");
+      const em = e.message||String(e), wl = /waiting for (locator\(.*?\)|[^\n]*)\n/.exec(em);   // bei Zeitüberschreitung den Wähler mit ausgeben (sonst nur „locator.click: Timeout“)
+      err = em.split("\n")[0]+(wl && /Timeout/.test(em.split("\n")[0]) ? " ("+wl[1].slice(0, 160)+" · "+em.trim().split("\n").pop().replace(/\x1b\[\d+m/g, "").trim().slice(0, 200)+")" : "")+(errs.length ? " | JS: "+errs.join(" | ") : "");
       if(run) await shot("FEHLER-"+name.replace(/[^\w]+/g, "_")).catch(()=>{});
     } finally { if(browser) await browser.close().catch(()=>{}); browser = null; globalThis.FOOTMOCK = false; }
   }
@@ -728,7 +729,8 @@ await test("Effekte flüssig (09.12.): Menü fährt nur einmal auf, Bereiche von
   const mono = (L, i) => { const v = L.filter(x => x[1]!==null).map(x => x[i]); let up = 0, dn = 0; for(let k = 1; k < v.length; k++){ const d = v[k] - v[k-1]; if(d > 1.5) up++; if(d < -1.5) dn++; } return {up, dn, v:v.slice(0, 14)}; };
   // 1) Ortskarte von unten: fährt nur nach oben, nie zurück
   const p1 = page.evaluate(() => window.__fr("#jPop .jp-wrap", 800)); await page.waitForTimeout(20); await rp(`openJPop("p1", dayOf("p1")); true`);
-  const m1 = mono(await p1, 1); ok(m1.up===0 && m1.dn > 3, "Ortskarte fährt nicht gleichmäßig hoch (springt zurück): "+JSON.stringify(m1));
+  const F1 = await p1, n1 = F1.filter(x => x[1]!==null).length;   // unter Last (4 Prozesse ohne Grafikkarte) kommen in 800 ms manchmal nur 1–3 Bilder: dann zählt nur „nie zurück“
+  const m1 = mono(F1, 1); ok(m1.up===0 && (m1.dn > 3 || n1 < 6), "Ortskarte fährt nicht gleichmäßig hoch (springt zurück): "+JSON.stringify(m1));
   // 2) ⋯-Menü: genau eine Einblend-Animation (vorher startete nach 0,38 s die Grund-Animation „amin“ ein zweites Mal)
   await page.evaluate(() => { window.__as.length = 0; }); await page.tap("#jPop [data-act=jpmore]"); await page.waitForTimeout(900);
   const as = await page.evaluate(() => window.__as.slice()); ok(as.length <= 1, "Menü fährt mehrfach auf: "+as.join(","));
