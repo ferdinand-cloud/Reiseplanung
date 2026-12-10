@@ -10865,7 +10865,7 @@ await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur we
   await page.locator("#chView .ch-att").click(); await page.waitForTimeout(700);
   g = await geo(); await drag(g.top + 30, g.top + 300, 12); await page.waitForTimeout(800);
   g = await geo(); ok(!g.on && Math.abs(g.comp - c0) <= 1, "Nach unten wischen schließt das Panel nicht: "+JSON.stringify(g));
-  // 6a) Tastatur offen (Ferdinand 10.12.2026): Panel wartet, bis die Tastatur halb weg ist (CHKBT/2), dann fährt es wie die Tastatur hoch
+  // 6a) Tastatur offen (Ferdinand 10.12.2026): Panel wartet 175 ms (CHKBT·0,35, „30 % früher“ als halb), dann fährt es wie die Tastatur hoch
   await page.locator("#chIn").focus(); await page.waitForTimeout(300);
   await page.locator("#chView .ch-att").click();
   const k0 = await rp(`({y:CX.y, y0:cxY(0), tr:$("chPlus").style.transition, typ:chTyping()})`);

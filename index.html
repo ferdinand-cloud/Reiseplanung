@@ -15882,10 +15882,10 @@ function cxOpen(){ if(CX.on || !(chOpen || chNewOn)) return; var p = cxEls(), el
   CX.q = ""; CX.tab = CX.tab==="pl" ? "pl" : "ph"; p.classList.remove("up", "st3"); cxFill(); p.hidden = false; cxMeasure(); cxPr(0, 0);
   var typ = chTyping(); CX.on = true; CX.st = 1; document.body.classList.add("cp-on");
   // Fährt wie die Tastatur hoch (CHKBT, --kbease). Tastatur offen: sie fährt zuerst runter, ist sie halb weg (CHKBT/2), startet das Panel
-  // (Ferdinand 10.12.2026: „wenn die Tastatur zur Hälfte weg ist, fährt das + Menü los“)
+  // (Ferdinand 10.12.2026: „wenn die Tastatur zur Hälfte weg ist, fährt das + Menü los“, dann „ca. 30 % früher“ → 175 ms)
   cxPut(cxY(0), 0); void p.offsetWidth; clearTimeout(CX.kt);
   if(!typ || reduceMotion) cxPut(cxY(1), reduceMotion ? 0 : CHKBT, CXKB);
-  else CX.kt = setTimeout(function(){ if(CX.on && CX.st===1 && !CX.drag) cxPut(cxY(1), CHKBT, CXKB); }, CHKBT / 2);
+  else CX.kt = setTimeout(function(){ if(CX.on && CX.st===1 && !CX.drag) cxPut(cxY(1), CHKBT, CXKB); }, Math.round(CHKBT * 0.35));
   cxDimSet(1); var bt = el.querySelector(".ch-att"); if(bt){ bt.classList.add("on"); bt.setAttribute("aria-expanded", "true"); }
   if(typ){ try { document.activeElement.blur(); } catch(e){} }   // chVV fährt das Nachrichtenfeld beim Schließen der Tastatur aufs Panel (cpCompH)
   else cxComp(true, CHKBT, CXKB); }
