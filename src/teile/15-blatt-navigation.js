@@ -794,7 +794,7 @@ function navSmFix(){
   if(NAVSM.N!==N){ navSmReset(); NAVSM.N = N; }
   var onRt = !!(N.pts && N.s!=null && !N.arrived && N.offD <= 30 + Math.min(40, (me.acc || 0)/2));
   if(onRt){ var dt = (now - NAVSM.tFix)/1000, vm = me.spd!=null && !isNaN(me.spd) && me.spd >= 0 ? me.spd : (NAVSM.onRt && dt > 0.2 && dt < 5 ? Math.max(0, (N.s - NAVSM.sT)/dt) : NAVSM.v);
-    NAVSM.v = NAVSM.onRt ? NAVSM.v*0.5 + vm*0.5 : vm; if(NAVSM.v < 0.3) NAVSM.v = 0; NAVSM.v = Math.min(NAVSM.v, 60);
+    NAVSM.v = NAVSM.onRt ? NAVSM.v*0.5 + vm*0.5 : vm; if(NAVSM.v < 0.3 || (me.spd!=null && me.spd >= 0 && me.spd < 0.3)) NAVSM.v = 0;   // meldet das Gerät Stillstand, sofort nicht mehr vorausrechnen NAVSM.v = Math.min(NAVSM.v, 60);
     NAVSM.sT = N.s; if(NAVSM.sd==null || !NAVSM.onRt || Math.abs(NAVSM.sd - N.s) > 60){ if(NAVSM.sd!=null && NAVSM.onRt) NAVSM.pos = null; NAVSM.sd = N.s; } }   // großer Sprung (z. B. neuer Weg): Stelle neu ansetzen statt hinüberzugleiten; die Richtung dreht weich nach
   NAVSM.onRt = onRt; NAVSM.tFix = now;
   if(!NAVSM.pos || reduceMotion){ var q0 = onRt ? navAt(N, NAVSM.sd) : me; NAVSM.pos = {la:q0.la, lo:q0.lo}; }

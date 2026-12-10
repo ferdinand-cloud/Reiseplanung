@@ -7511,7 +7511,9 @@ await test("Navigation ruhiger Standort: Punkt rastet auf dem Weg ein, gleitet z
   await rp(`(function(){ var q = navAt(NAV, NAVSM.sd + 6); me = {la:q.la, lo:q.lo, acc:8, spd:1.4}; NAV.follow = true; NAVSM.camT = 0; navOnPos(); })()`); await page.waitForTimeout(600);
   ok(await rp(`(function(){ var c = map.project([NAVSM.pos.lo, NAVSM.pos.la]), w = innerWidth; return Math.abs(c.x - w/2) < 30; })()`), "Kamera folgt dem geglätteten Standort nicht");
   // steht man, ruht die Rechnung
-  await rp(`(function(){ var q = navAt(NAV, NAVSM.sd); me = {la:q.la, lo:q.lo, acc:8, spd:0}; navOnPos(); })()`); await page.waitForTimeout(3600);
+  await rp(`(function(){ var q = navAt(NAV, NAVSM.sd); me = {la:q.la, lo:q.lo, acc:8, spd:0}; navOnPos(); })()`);
+  ok(await rp(`NAVSM.v===0`), "Gemeldeter Stillstand wird weiter vorausgerechnet");
+  await page.waitForFunction(() => window.__rp("!NAVSM.on"), null, {timeout:9000}).catch(() => {});   // gezielt warten statt fester Zeit (unter Last im Volllauf zu knapp)
   ok(await rp(`!NAVSM.on`), "Glättung läuft im Stand weiter (Strom)");
   await rp(`navEnd(true)`);
   ok(await rp(`NAVSM.pos===null && meDisp()===me`), "Glättung nach dem Beenden nicht zurückgesetzt");
