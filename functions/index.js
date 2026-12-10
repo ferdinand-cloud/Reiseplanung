@@ -140,6 +140,7 @@ export const notbremse = onMessagePublished({ topic: "budget-notbremse", retry: 
   let daten = null;
   try { daten = ev.data.message.json; } catch (e) { daten = null; }
   if (!daten) { try { daten = JSON.parse(Buffer.from(ev.data.message.data, "base64").toString()); } catch (e) { daten = null; } }
+  await brevoLebenszeichen().catch((e) => logger.warn("Brevo-Lebenszeichen fehlgeschlagen", { grund: String(e && e.message).slice(0, 200) }));
   const stufe = bremsStufe(daten);
   const info = { stufe, kosten: daten && daten.costAmount, budget: daten && daten.budgetAmount };
   if (stufe < 0) { logger.warn("Budget-Meldung unlesbar", info); return; }
@@ -201,6 +202,20 @@ async function senden(an, m, art) {
 async function profilName(uid) {
   const pf = await db.doc("profiles/" + uid).get().catch(() => null);
   return pf && pf.exists && typeof pf.data().name === "string" ? pf.data().name : "";
+}
+/* Brevo sperrt API-Schlüssel nach 90 Tagen ohne Nutzung (Ferdinand 10.12.2026: „mindestens alle 85 Tage“).
+   Die Budget-Meldungen kommen mehrmals täglich über die Notbremse; dabei höchstens alle 7 Tage eine harmlose Leseabfrage
+   (Statistik der Transaktions-Mails, keine Mail, keine Kosten). Ergebnis in srv/brevo.ping/pingOk. */
+const PING_ALLE_MS = 7 * 864e5;
+async function brevoLebenszeichen() {
+  const ref = db.doc("srv/brevo");
+  const d = await ref.get();
+  const v = d.exists ? d.data() : null;
+  if (!v || typeof v.key !== "string" || !v.key.trim()) return;
+  if (typeof v.ping === "number" && Date.now() - v.ping < PING_ALLE_MS) return;
+  const r = await fetch("https://api.brevo.com/v3/smtp/statistics/aggregatedReport?days=1", { headers: { "api-key": v.key.trim(), accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+  await ref.set({ ping: Date.now(), pingOk: r.ok, pingStatus: r.status }, { merge: true });
+  if (r.ok) logger.info("Brevo-Lebenszeichen ok"); else logger.error("Brevo-Schlüssel antwortet nicht (abgelaufen?) – neuen Schlüssel in srv/brevo eintragen", { status: r.status });
 }
 const MAIL_OPT = { serviceAccount: SA_MAIL, maxInstances: 2, concurrency: 1, timeoutSeconds: 20 };
 

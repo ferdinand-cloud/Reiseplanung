@@ -151,7 +151,7 @@ Nur die Person selbst. Inhalt: `trips` (früherer Speicherort der Reisen, nur no
 - `config/{id}` – App-Einstellungen (z. B. `config/transit`, `config/push`, `config/esri`), lesen alle Angemeldeten, ändern nur in der Konsole.
 - `srv/*` – privater VAPID-Schlüssel, Ratenbremse, Notbremse, E-Mail-Versand: kein Zugriff aus Apps.
   - `srv/obs_{reise}` = `{beg, tag, ret, at}` schon geschickte Beobachter-Mitteilungen (losgereist / Tagesrückblick je Tag / zurück), schreibt nur `beobachterAbend`.
-  - `srv/brevo` = `{key}` Brevo-Schlüssel für E-Mails (legt Ferdinand in der Firestore-Konsole an, nie im Repo); `srv/ml_{sha}` = `{t:[Zeitstempel]}` Ratenbremse je Konto/Adresse (3/Stunde, Adresse nur als Prüfsumme); `srv/mail_tag` = `{tag, n}` Tagesdeckel (250).
+  - `srv/brevo` = `{key, ping?, pingOk?, pingStatus?}` Brevo-Schlüssel für E-Mails (key legt Ferdinand in der Firestore-Konsole an, nie im Repo; ping = Lebenszeichen der Notbremse höchstens alle 7 Tage, weil Brevo Schlüssel nach 90 Tagen ohne Nutzung sperrt); `srv/ml_{sha}` = `{t:[Zeitstempel]}` Ratenbremse je Konto/Adresse (3/Stunde, Adresse nur als Prüfsumme); `srv/mail_tag` = `{tag, n}` Tagesdeckel (250).
 - `errors/{id}` `{by, at, v, msg, stack, ctx, ua}` und `feedback/{id}` `{by, name, kind, text, at, v, ua, st}` – nur anlegen; Feedback liest nur der Besitzer von `usernames/ferdinand`.
 
 ## Bekannte Altlasten (Schritt 2)
