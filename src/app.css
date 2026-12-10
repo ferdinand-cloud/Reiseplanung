@@ -8546,3 +8546,6 @@ body.k2e #acctPop.bupop[data-v=friends] > .ag-card[data-fr]{height:min(100%,calc
 #jPop.jpg{background:transparent !important;-webkit-user-select:none;user-select:none}
 #card.og-on{-webkit-user-select:none;user-select:none}
 #jPop.jpg .jp-wrap,#jPop.jpg .ag-card{animation:none !important}
+
+/* Ortskarte über der Profilseite (Ferdinand 10.12.2026, pfoItem in 09b-profil-fremd.js): Stufe Mittel liegt über dem eigenen/fremden Profil, das Profil bleibt dahinter stehen */
+body.pfcard #card{z-index:50;visibility:visible}

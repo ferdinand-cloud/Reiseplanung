@@ -560,11 +560,14 @@ function poiCard(){
   if(gKey && hasLoc(q) && !gInfo[gK(q)]) gLoad(q);
   var c = "<button class=\"x\" type=\"button\" data-act=\"close\" aria-label=\"Schließen\">×</button>";
   c += "<div class=\"ch\"><span class=\"cic\" style=\"--cc:"+cc+"\">"+icon(q.c)+"</span><div class=\"cht\"><h3>"+esc(q.n)+"</h3><p>"+esc([sub ? sub.charAt(0).toUpperCase()+sub.slice(1) : CATNAME[q.c], nbOf(q)].filter(Boolean).join(" · "))+"</p></div></div>";
-  if(q.addr) c += "<p class=\"cnote\">"+esc(q.addr)+"</p>";
+  // Ort aus einem Profil mit Fotos (Ferdinand 10.12.2026): Aufbau wie die Ortskarte Mittel – Knopfleiste, dann Foto-Rahmen links neben der Info-Insel
+  var qph = q.ph && q.ph.length && q.rk ? q.ph : null, inf = "";
+  if(q.addr) inf += "<p class=\"cnote\">"+esc(q.addr)+"</p>";
   // unabhängig vom Planungsstand: Bewertungen (Freunde / Öffentlich), ÖPNV
-  if(hasLoc(q)) c += frLine(q)+rvChips(q);
-  if(poiRv && hasLoc(q)) c += rvSection(q);
-  if(hasLoc(q)) c += stationLine(q);
+  if(hasLoc(q)) inf += frLine(q)+rvChips(q);
+  if(poiRv && hasLoc(q)) inf += rvSection(q);
+  if(hasLoc(q)) inf += stationLine(q);
+  if(!qph) c += inf;
   var zr0 = q.zr ? {zid:q.zr.split("/")[0]} : (hasLoc(q) ? zFind(q) : null);
   if(zr0 && Z(zr0.zid)) c += "<button type=\"button\" class=\"zgem\" data-act=\"zopen\" data-z=\""+esc(zr0.zid)+"\">"+ZBM+"<span>Gemerkt in „"+esc(Z(zr0.zid).name)+"“</span></button>";
   c += "<div class=\"jp-tiles ctiles\">";
@@ -577,6 +580,11 @@ function poiCard(){
   if(hasLoc(q)) c += "<button type=\"button\" class=\"jp-tile\" data-act=\"navpick\" data-poi=\"1\">"+I(IC.route)+"<span>Route</span></button>";
   c += "<button type=\"button\" class=\"jp-tile\" data-act=\"poimore\" aria-haspopup=\"dialog\">"+I(IC.more)+"<span>Mehr</span></button>";
   c += "</div>";
+  if(qph){ var stk = function(u, k){ return "<span class=\"cpst s"+k+"\"><img src=\""+esc(u)+"\" alt=\"\" decoding=\"async\"></span>"; };
+    c += "<div class=\"cpw\"><div class=\"cphb"+(qph.length>1 ? " more" : "")+"\"><button type=\"button\" class=\"cphi\" data-act=\"poiph\" aria-label=\""+(qph.length===1 ? "Foto ansehen" : qph.length+" Fotos ansehen")+"\">"+
+      (qph.length>2 ? stk(qph[2], 3) : "")+(qph.length>1 ? stk(qph[1], 2) : "")+stk(qph[0], 1)+
+      (qph.length>1 ? "<b class=\"cphn\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"6\" width=\"13\" height=\"13\" rx=\"2\"/><path d=\"M8 3h11a2 2 0 0 1 2 2v11\"/></svg>"+qph.length+"</b>" : "")+"</button></div>"+
+      (inf ? "<div class=\"cisl\">"+inf+"</div>" : "")+"</div>"; }
   return c;
 }
 // Unterkunft erkennen: Kategorie Hotel oder OSM-Klasse/Unterklasse einer Unterkunft
@@ -729,6 +737,7 @@ function renderCardBt(){ var el = $("card"); if(!el || el.hidden) return;
   w.className = ch ? "cbt" : "ctop"; if(ch) ch.appendChild(w); else el.insertBefore(w, el.firstChild); bs.sort(function(a, b){ return (a.classList.contains("x") ? 1 : 0) - (b.classList.contains("x") ? 1 : 0); }).forEach(function(b){ w.appendChild(b); }); } // Stift/Auge links, × rechts
 function renderCardIn(){
   var el = $("card");
+  if(sel!=="poi") document.body.classList.remove("pfcard");   // Karte über dem Profil (09b) ist zu
   if(!sel){ var was = !el.hidden; el.hidden = true; if(was) placeFloating(); return; }
   if(sel==="poi" && poiSel){ el.innerHTML = poiCard(); el.hidden = false; placeFloating(); return; }
   if(sel.indexOf("cb:")===0){ el.innerHTML = cbCard(sel.slice(3)); el.hidden = false; placeFloating(); return; }

@@ -691,7 +691,7 @@ function navAv(){ var e = $("tbAv"); if(!e) return; e.innerHTML = acct.user ? av
 function pageTop(id){ var v = $(id); if(!v) return; var l = [v].concat([].slice.call(v.querySelectorAll("*")));
   l.forEach(function(e){ if(e.scrollTop > 0 && e.scrollHeight > e.clientHeight){ try { e.scrollTo({top:0, behavior:"smooth"}); } catch(x){ e.scrollTop = 0; } } }); }
 function openProfile(){ closeMenus(); closePl(); closeChPage(); closeGsPage(); closeNtPage(); closeLsPage(); closeDcPage(); profOpen = true; renderProfile(); $("profView").hidden = false; document.body.classList.add("profopen"); navActive(); }
-function closeProfile(){ closePl(); rspClose(true); if(!profOpen) return; profOpen = false; wmStop(); zRenderPop(); $("profView").hidden = true; if(!ntPage) document.body.classList.remove("profopen"); navActive(); }
+function closeProfile(){ pfCardOff(); closePl(); rspClose(true); if(!profOpen) return; profOpen = false; wmStop(); zRenderPop(); $("profView").hidden = true; if(!ntPage) document.body.classList.remove("profopen"); navActive(); }
 /* Titelbild einer Reise: gewähltes Foto, nur Buchstaben oder automatisch (neuestes Foto).
    Mitreisende speichern die Wahl in der Reise (für alle gleich), Beobachter nur auf ihrem Gerät. */
 /* Titelbild-Farben in Pastell (Designsprache, Ferdinand 08.12.2026). Früher gespeicherte kräftige iOS-Farben werden nur in der Anzeige

@@ -8569,6 +8569,9 @@ body.k2e #acctPop.bupop[data-v=friends] > .ag-card[data-fr]{height:min(100%,calc
 #jPop.jpg{background:transparent !important;-webkit-user-select:none;user-select:none}
 #card.og-on{-webkit-user-select:none;user-select:none}
 #jPop.jpg .jp-wrap,#jPop.jpg .ag-card{animation:none !important}
+
+/* Ortskarte über der Profilseite (Ferdinand 10.12.2026, pfoItem in 09b-profil-fremd.js): Stufe Mittel liegt über dem eigenen/fremden Profil, das Profil bleibt dahinter stehen */
+body.pfcard #card{z-index:50;visibility:visible}
 /*@@ ende @@*/
 </style>
 </head>
@@ -16835,7 +16838,7 @@ function navAv(){ var e = $("tbAv"); if(!e) return; e.innerHTML = acct.user ? av
 function pageTop(id){ var v = $(id); if(!v) return; var l = [v].concat([].slice.call(v.querySelectorAll("*")));
   l.forEach(function(e){ if(e.scrollTop > 0 && e.scrollHeight > e.clientHeight){ try { e.scrollTo({top:0, behavior:"smooth"}); } catch(x){ e.scrollTop = 0; } } }); }
 function openProfile(){ closeMenus(); closePl(); closeChPage(); closeGsPage(); closeNtPage(); closeLsPage(); closeDcPage(); profOpen = true; renderProfile(); $("profView").hidden = false; document.body.classList.add("profopen"); navActive(); }
-function closeProfile(){ closePl(); rspClose(true); if(!profOpen) return; profOpen = false; wmStop(); zRenderPop(); $("profView").hidden = true; if(!ntPage) document.body.classList.remove("profopen"); navActive(); }
+function closeProfile(){ pfCardOff(); closePl(); rspClose(true); if(!profOpen) return; profOpen = false; wmStop(); zRenderPop(); $("profView").hidden = true; if(!ntPage) document.body.classList.remove("profopen"); navActive(); }
 /* Titelbild einer Reise: gewähltes Foto, nur Buchstaben oder automatisch (neuestes Foto).
    Mitreisende speichern die Wahl in der Reise (für alle gleich), Beobachter nur auf ihrem Gerät. */
 /* Titelbild-Farben in Pastell (Designsprache, Ferdinand 08.12.2026). Früher gespeicherte kräftige iOS-Farben werden nur in der Anzeige
@@ -17895,7 +17898,7 @@ function pfoOpen(u){ if(!u || !acct.user) return; if(u===acct.user.uid){ chiClos
   PFO = {uid:u, tab:"trips", trip:null, cat:"", items:[], busy:true, err:"", src:"", prof:CHPROF[u] || {}, subs:null};
   el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Profil"); pfoRender(); el.scrollTop = 0;
   clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); pfoLoad(); }
-function pfoClose(now){ var el = $("pfoView"); pfoMapStop(); hlFUnwatch(); if(!PFO && (!el || el.hidden)) return; PFO = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
+function pfoClose(now){ pfCardOff(); var el = $("pfoView"); pfoMapStop(); hlFUnwatch(); if(!PFO && (!el || el.hidden)) return; PFO = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!PFO){ el.hidden = true; el.innerHTML = ""; } }, 520); }
 function pfoIsFriend(u){ return frState(u)==="friend"; }
 function pfoCreator(){ var p = PFO && PFO.prof || {}; return !!(p.creator || (typeof CREATOR!=="undefined" && CREATOR[PFO.uid])); }
@@ -18031,9 +18034,16 @@ function pfoMap(){ var el = $("pfoMap"), L = (PFO.items||[]).filter(function(r){
       e.addEventListener("click", function(ev){ ev.stopPropagation(); pfoItem(r.key); });
       new maplibregl.Marker({element:e}).setLngLat([r.lo, r.la]).addTo(m); });
   } catch(e){ el.remove(); } }
-// Ort antippen: mit Fotos → Vollbild (wie Entdecken), sonst auf der Karte zeigen
-function pfoItem(k){ var r = DC.byKey[k]; if(!r) return; if((r.photos||[]).length){ dcFull(k, 0); return; }
-  pfoClose(true); chiClose(true); closeChPage(); poiSel = {n:r.n, cls:"", sub:"", c:r.c || "sight", la:r.la, lo:r.lo, addr:r.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:r.la, lo:r.lo}, 16, true); }
+// Ort antippen (Ferdinand 10.12.2026): Ortskarte in Stufe Mittel über der Profilseite – man bleibt auf dem Profil, keine Kartenansicht.
+// Fotos stehen in der Karte (Antippen = Vollbild wie bisher), × / Wegwischen / Tipp daneben schließt nur die Karte.
+function pfoItem(k){ var r = DC.byKey[k]; if(!r) return;
+  poiSel = {n:r.n, cls:"", sub:"", c:r.c || "sight", la:r.la, lo:r.lo, addr:r.addr || "", rk:k, ph:(r.photos || []).slice()};
+  document.body.classList.add("pfcard"); sel = null; select("poi"); }
+// Karte über dem Profil schließen (Profil zu, Seitenwechsel)
+function pfCardOff(){ if(!document.body.classList.contains("pfcard")) return; document.body.classList.remove("pfcard"); if(sel==="poi"){ sel = null; poiSel = null; renderCard(); } }
+// Tipp auf das Profil daneben schließt nur die Karte (BEWEGUNG.md Block 4 Nr. 3)
+document.addEventListener("click", function(e){ if(!document.body.classList.contains("pfcard") || !e.target.closest || !e.target.closest("#profView,#pfoView")) return;
+  var c = $("card"); if(!c || c.hidden) return; e.stopPropagation(); e.preventDefault(); wegAct(c, "close"); }, true);
 function pfoMore(){ if(!PFO) return; var u = PFO.uid, st = frState(u), nm = atn(chName(u) || ""), cr = pfoCreator();
   var soon = function(t){ return "<button type=\"button\" class=\"pfo-soon\" data-act=\"pfosoon\" aria-disabled=\"true\"><span>"+esc(t)+"</span><small>noch nicht verfügbar</small></button>"; };
   var sub = (st==="friend" || cr) && typeof aboOn==="function" ? "<button type=\"button\" data-act=\"pfosub\"><span>"+(aboOn(u) ? "Abonniert" : "Abonnieren")+"</span>"+(aboOn(u) ? ic("ok") : "")+"</button>" : "";
@@ -18056,7 +18066,7 @@ function pfoAct(a, t){ var u = PFO && PFO.uid;
   if(!u){ // eigenes Profil (Reiter Tipps/Fotos nutzen dieselben Bausteine)
     if(a==="pfocat" && PFME){ PFME.cat = t.getAttribute("data-v"); renderProfile(); }
     else if(a==="pfoph") dcFull(t.getAttribute("data-k"), t.getAttribute("data-i"));
-    else if(a==="pfoitem"){ var r = DC.byKey[t.getAttribute("data-k")]; if(r && !(r.photos||[]).length) closeProfile(); pfoItem(t.getAttribute("data-k")); }
+    else if(a==="pfoitem") pfoItem(t.getAttribute("data-k"));
     return; }
   switch(a){
     case "pfoback": pfoClose(); break;
@@ -24974,11 +24984,14 @@ function poiCard(){
   if(gKey && hasLoc(q) && !gInfo[gK(q)]) gLoad(q);
   var c = "<button class=\"x\" type=\"button\" data-act=\"close\" aria-label=\"Schließen\">×</button>";
   c += "<div class=\"ch\"><span class=\"cic\" style=\"--cc:"+cc+"\">"+icon(q.c)+"</span><div class=\"cht\"><h3>"+esc(q.n)+"</h3><p>"+esc([sub ? sub.charAt(0).toUpperCase()+sub.slice(1) : CATNAME[q.c], nbOf(q)].filter(Boolean).join(" · "))+"</p></div></div>";
-  if(q.addr) c += "<p class=\"cnote\">"+esc(q.addr)+"</p>";
+  // Ort aus einem Profil mit Fotos (Ferdinand 10.12.2026): Aufbau wie die Ortskarte Mittel – Knopfleiste, dann Foto-Rahmen links neben der Info-Insel
+  var qph = q.ph && q.ph.length && q.rk ? q.ph : null, inf = "";
+  if(q.addr) inf += "<p class=\"cnote\">"+esc(q.addr)+"</p>";
   // unabhängig vom Planungsstand: Bewertungen (Freunde / Öffentlich), ÖPNV
-  if(hasLoc(q)) c += frLine(q)+rvChips(q);
-  if(poiRv && hasLoc(q)) c += rvSection(q);
-  if(hasLoc(q)) c += stationLine(q);
+  if(hasLoc(q)) inf += frLine(q)+rvChips(q);
+  if(poiRv && hasLoc(q)) inf += rvSection(q);
+  if(hasLoc(q)) inf += stationLine(q);
+  if(!qph) c += inf;
   var zr0 = q.zr ? {zid:q.zr.split("/")[0]} : (hasLoc(q) ? zFind(q) : null);
   if(zr0 && Z(zr0.zid)) c += "<button type=\"button\" class=\"zgem\" data-act=\"zopen\" data-z=\""+esc(zr0.zid)+"\">"+ZBM+"<span>Gemerkt in „"+esc(Z(zr0.zid).name)+"“</span></button>";
   c += "<div class=\"jp-tiles ctiles\">";
@@ -24991,6 +25004,11 @@ function poiCard(){
   if(hasLoc(q)) c += "<button type=\"button\" class=\"jp-tile\" data-act=\"navpick\" data-poi=\"1\">"+I(IC.route)+"<span>Route</span></button>";
   c += "<button type=\"button\" class=\"jp-tile\" data-act=\"poimore\" aria-haspopup=\"dialog\">"+I(IC.more)+"<span>Mehr</span></button>";
   c += "</div>";
+  if(qph){ var stk = function(u, k){ return "<span class=\"cpst s"+k+"\"><img src=\""+esc(u)+"\" alt=\"\" decoding=\"async\"></span>"; };
+    c += "<div class=\"cpw\"><div class=\"cphb"+(qph.length>1 ? " more" : "")+"\"><button type=\"button\" class=\"cphi\" data-act=\"poiph\" aria-label=\""+(qph.length===1 ? "Foto ansehen" : qph.length+" Fotos ansehen")+"\">"+
+      (qph.length>2 ? stk(qph[2], 3) : "")+(qph.length>1 ? stk(qph[1], 2) : "")+stk(qph[0], 1)+
+      (qph.length>1 ? "<b class=\"cphn\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"6\" width=\"13\" height=\"13\" rx=\"2\"/><path d=\"M8 3h11a2 2 0 0 1 2 2v11\"/></svg>"+qph.length+"</b>" : "")+"</button></div>"+
+      (inf ? "<div class=\"cisl\">"+inf+"</div>" : "")+"</div>"; }
   return c;
 }
 // Unterkunft erkennen: Kategorie Hotel oder OSM-Klasse/Unterklasse einer Unterkunft
@@ -25143,6 +25161,7 @@ function renderCardBt(){ var el = $("card"); if(!el || el.hidden) return;
   w.className = ch ? "cbt" : "ctop"; if(ch) ch.appendChild(w); else el.insertBefore(w, el.firstChild); bs.sort(function(a, b){ return (a.classList.contains("x") ? 1 : 0) - (b.classList.contains("x") ? 1 : 0); }).forEach(function(b){ w.appendChild(b); }); } // Stift/Auge links, × rechts
 function renderCardIn(){
   var el = $("card");
+  if(sel!=="poi") document.body.classList.remove("pfcard");   // Karte über dem Profil (09b) ist zu
   if(!sel){ var was = !el.hidden; el.hidden = true; if(was) placeFloating(); return; }
   if(sel==="poi" && poiSel){ el.innerHTML = poiCard(); el.hidden = false; placeFloating(); return; }
   if(sel.indexOf("cb:")===0){ el.innerHTML = cbCard(sel.slice(3)); el.hidden = false; placeFloating(); return; }
@@ -26631,7 +26650,7 @@ function ogSplit(root, sh, layer, G){ var out = [], lr = layer.getBoundingClient
     if(cs.backgroundColor!=="rgba(0, 0, 0, 0)" || cs.backgroundImage!=="none" || cs.boxShadow!=="none"){ var r = ch.getBoundingClientRect(), g = document.createElement("i");
       g.className = "og-gh"; g.setAttribute("aria-hidden", "true");
       g.style.cssText = "position:absolute;pointer-events:none;z-index:-1;left:"+(r.left - lr.left)+"px;top:"+(r.top - lr.top + layer.scrollTop)+"px;width:"+r.width+"px;height:"+r.height+"px;background:"+cs.background+";border-radius:"+cs.borderRadius+";box-shadow:"+cs.boxShadow;
-      layer.appendChild(g); G.push(g); ch.classList.add("og-nobg"); out.push(g); }
+      layer.appendChild(g); G.push(g); ch.classList.add("og-nobg"); ch.style.setProperty("background", "transparent", "important"); ch.style.setProperty("box-shadow", "none", "important"); out.push(g); }   // inline: schlägt auch !important-Regeln (IMG_3408)
     walk(ch); }); })(root);
   return out; }
 function ogStart(p0){
@@ -26668,7 +26687,8 @@ function ogStart(p0){
 function ogStyles(p){ var o = OG, L = [], T = ogL(o.topM, o.topG, p), dG = T - o.topG, dM = T - o.topM, fm = ogCl(1 - 2 * p), fg = ogCl(2 * p - 1), xf = ogCl((p - .38) / .24);
   L.push([o.W, "translateY("+dG.toFixed(2)+"px)", null]); L.push([o.C, "translateY("+dM.toFixed(2)+"px)", null]); L.push([o.dim, null, p]);
   if(o.ctrl && !o.ctrl.hidden) L.push([o.ctrl, null, ogCl(1 - 2 * p)]);
-  o.fM.forEach(function(e){ L.push([e, null, fm]); }); o.fG.forEach(function(e){ L.push([e, null, fg]); });
+  o.fM.forEach(function(e){ L.push([e, null, e.classList.contains("og-gh") ? ogCl(1 - 5 * p) : fm]); });   // Hintergrund der Knopfleiste/Insel weicht sofort (Ferdinand 10.12., IMG_3408)
+  o.fG.forEach(function(e){ L.push([e, null, fg]); });
   o.pr.forEach(function(x){ var m = x.m, g = x.g, rm = x.rm, rg = x.rg, ym = rm.top - o.topM, yg = rg.top - o.topG, xm = rm.left, xg = rg.left;
     if(x.k==="photo"){ var sxG = ogL(rm.width / rg.width, 1, p), syG = ogL(rm.height / rg.height, 1, p), sxM = ogL(1, rg.width / rm.width, p), syM = ogL(1, rg.height / rm.height, p);
       L.push([g, "translate("+ogL(xm - xg, 0, p).toFixed(2)+"px,"+ogL(ym - yg, 0, p).toFixed(2)+"px) scale("+sxG.toFixed(4)+","+syG.toFixed(4)+")", xf]);
@@ -26697,7 +26717,7 @@ function ogClean(keepPop){ var o = OG; if(!o) return;
   (o.anim || []).forEach(function(a){ try { a.cancel(); } catch(e){} });
   var all = [o.W, o.C, o.ctrl].concat(o.fM, o.fG); o.pr.forEach(function(x){ all.push(x.m, x.g, x.m.querySelector("img"), x.g.querySelector("img")); });
   all.forEach(function(e){ if(!e) return; e.style.removeProperty("transform"); e.style.removeProperty("opacity"); e.style.removeProperty("transform-origin"); delete e.__og; e.classList.remove("og-sh", "og-rel"); });
-  o.gh.forEach(function(g){ g.remove(); }); document.querySelectorAll(".og-nobg").forEach(function(e){ e.classList.remove("og-nobg"); });
+  o.gh.forEach(function(g){ g.remove(); }); document.querySelectorAll(".og-nobg").forEach(function(e){ e.classList.remove("og-nobg"); e.style.removeProperty("background"); e.style.removeProperty("box-shadow"); });
   o.dim.remove(); o.C.classList.remove("og-on"); o.W.style.removeProperty("margin-bottom"); o.W.style.removeProperty("height"); o.W.style.removeProperty("max-height"); o.W.style.removeProperty("flex");
   var lay = o.W.querySelector(".og-lay"); if(lay) lay.classList.remove("og-lay");
   o.pop.style.removeProperty("bottom"); o.pop.style.removeProperty("overflow"); o.pop.classList.remove("jpg"); OG = null; }
@@ -30811,6 +30831,7 @@ document.addEventListener("click", function(e){
     // Handy: Planung ganz einklappen, auf den Punkt zoomen und dessen Pop-up zeigen – Punkt mit Abstand oberhalb des Pop-ups
     case "stopopen": shRetSave(id); select(id); if(desktop.matches){ openJPop(id, cur); revealPoint(P(id), 15, true); } else if(hasLoc(P(id))){ setSheet("min"); setTimeout(function(){ revealPoint(P(id), 16, true); }, 60); } else openJPop(id, cur); break;
     case "wopen": shRetSave(id); select(id); if(desktop.matches){ openJPop(id); revealPoint(P(id), 15, true); } else if(hasLoc(P(id))){ setSheet("min"); setTimeout(function(){ revealPoint(P(id), 16, true); }, 60); } else openJPop(id); break;
+    case "poiph": if(poiSel && poiSel.rk) dcFull(poiSel.rk, 0); break;   // Fotos eines Orts aus dem Profil (Ortskarte über dem Profil)
     case "jpedit": var jep = t.getAttribute("data-pid") || sel; if(jep===sel && t.closest("#card") && ogStart(0)){ ogTo(1, 0); break; } openJPop(jep); break;   // Ortskarte wächst in Groß (Ferdinand 10.12.)
     case "focus": shRetSave(id); select(id); if(!desktop.matches) setSheet("min"); // Planung ganz einklappen, Punkt oberhalb des Pop-ups zeigen
       setTimeout(function(){ revealPoint(P(id), 16, true); }, desktop.matches ? 0 : 60); break;

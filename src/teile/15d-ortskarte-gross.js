@@ -29,7 +29,7 @@ function ogSplit(root, sh, layer, G){ var out = [], lr = layer.getBoundingClient
     if(cs.backgroundColor!=="rgba(0, 0, 0, 0)" || cs.backgroundImage!=="none" || cs.boxShadow!=="none"){ var r = ch.getBoundingClientRect(), g = document.createElement("i");
       g.className = "og-gh"; g.setAttribute("aria-hidden", "true");
       g.style.cssText = "position:absolute;pointer-events:none;z-index:-1;left:"+(r.left - lr.left)+"px;top:"+(r.top - lr.top + layer.scrollTop)+"px;width:"+r.width+"px;height:"+r.height+"px;background:"+cs.background+";border-radius:"+cs.borderRadius+";box-shadow:"+cs.boxShadow;
-      layer.appendChild(g); G.push(g); ch.classList.add("og-nobg"); out.push(g); }
+      layer.appendChild(g); G.push(g); ch.classList.add("og-nobg"); ch.style.setProperty("background", "transparent", "important"); ch.style.setProperty("box-shadow", "none", "important"); out.push(g); }   // inline: schlägt auch !important-Regeln (IMG_3408)
     walk(ch); }); })(root);
   return out; }
 function ogStart(p0){
@@ -66,7 +66,8 @@ function ogStart(p0){
 function ogStyles(p){ var o = OG, L = [], T = ogL(o.topM, o.topG, p), dG = T - o.topG, dM = T - o.topM, fm = ogCl(1 - 2 * p), fg = ogCl(2 * p - 1), xf = ogCl((p - .38) / .24);
   L.push([o.W, "translateY("+dG.toFixed(2)+"px)", null]); L.push([o.C, "translateY("+dM.toFixed(2)+"px)", null]); L.push([o.dim, null, p]);
   if(o.ctrl && !o.ctrl.hidden) L.push([o.ctrl, null, ogCl(1 - 2 * p)]);
-  o.fM.forEach(function(e){ L.push([e, null, fm]); }); o.fG.forEach(function(e){ L.push([e, null, fg]); });
+  o.fM.forEach(function(e){ L.push([e, null, e.classList.contains("og-gh") ? ogCl(1 - 5 * p) : fm]); });   // Hintergrund der Knopfleiste/Insel weicht sofort (Ferdinand 10.12., IMG_3408)
+  o.fG.forEach(function(e){ L.push([e, null, fg]); });
   o.pr.forEach(function(x){ var m = x.m, g = x.g, rm = x.rm, rg = x.rg, ym = rm.top - o.topM, yg = rg.top - o.topG, xm = rm.left, xg = rg.left;
     if(x.k==="photo"){ var sxG = ogL(rm.width / rg.width, 1, p), syG = ogL(rm.height / rg.height, 1, p), sxM = ogL(1, rg.width / rm.width, p), syM = ogL(1, rg.height / rm.height, p);
       L.push([g, "translate("+ogL(xm - xg, 0, p).toFixed(2)+"px,"+ogL(ym - yg, 0, p).toFixed(2)+"px) scale("+sxG.toFixed(4)+","+syG.toFixed(4)+")", xf]);
@@ -95,7 +96,7 @@ function ogClean(keepPop){ var o = OG; if(!o) return;
   (o.anim || []).forEach(function(a){ try { a.cancel(); } catch(e){} });
   var all = [o.W, o.C, o.ctrl].concat(o.fM, o.fG); o.pr.forEach(function(x){ all.push(x.m, x.g, x.m.querySelector("img"), x.g.querySelector("img")); });
   all.forEach(function(e){ if(!e) return; e.style.removeProperty("transform"); e.style.removeProperty("opacity"); e.style.removeProperty("transform-origin"); delete e.__og; e.classList.remove("og-sh", "og-rel"); });
-  o.gh.forEach(function(g){ g.remove(); }); document.querySelectorAll(".og-nobg").forEach(function(e){ e.classList.remove("og-nobg"); });
+  o.gh.forEach(function(g){ g.remove(); }); document.querySelectorAll(".og-nobg").forEach(function(e){ e.classList.remove("og-nobg"); e.style.removeProperty("background"); e.style.removeProperty("box-shadow"); });
   o.dim.remove(); o.C.classList.remove("og-on"); o.W.style.removeProperty("margin-bottom"); o.W.style.removeProperty("height"); o.W.style.removeProperty("max-height"); o.W.style.removeProperty("flex");
   var lay = o.W.querySelector(".og-lay"); if(lay) lay.classList.remove("og-lay");
   o.pop.style.removeProperty("bottom"); o.pop.style.removeProperty("overflow"); o.pop.classList.remove("jpg"); OG = null; }

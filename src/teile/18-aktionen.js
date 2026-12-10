@@ -724,6 +724,7 @@ document.addEventListener("click", function(e){
     // Handy: Planung ganz einklappen, auf den Punkt zoomen und dessen Pop-up zeigen – Punkt mit Abstand oberhalb des Pop-ups
     case "stopopen": shRetSave(id); select(id); if(desktop.matches){ openJPop(id, cur); revealPoint(P(id), 15, true); } else if(hasLoc(P(id))){ setSheet("min"); setTimeout(function(){ revealPoint(P(id), 16, true); }, 60); } else openJPop(id, cur); break;
     case "wopen": shRetSave(id); select(id); if(desktop.matches){ openJPop(id); revealPoint(P(id), 15, true); } else if(hasLoc(P(id))){ setSheet("min"); setTimeout(function(){ revealPoint(P(id), 16, true); }, 60); } else openJPop(id); break;
+    case "poiph": if(poiSel && poiSel.rk) dcFull(poiSel.rk, 0); break;   // Fotos eines Orts aus dem Profil (Ortskarte über dem Profil)
     case "jpedit": var jep = t.getAttribute("data-pid") || sel; if(jep===sel && t.closest("#card") && ogStart(0)){ ogTo(1, 0); break; } openJPop(jep); break;   // Ortskarte wächst in Groß (Ferdinand 10.12.)
     case "focus": shRetSave(id); select(id); if(!desktop.matches) setSheet("min"); // Planung ganz einklappen, Punkt oberhalb des Pop-ups zeigen
       setTimeout(function(){ revealPoint(P(id), 16, true); }, desktop.matches ? 0 : 60); break;

@@ -14183,6 +14183,10 @@ await test("Ortskarte Mittel ⇄ Groß: wächst mit dem Finger in die Ort-Detail
   ok(S.every(s => Math.abs(s.wb - c0.b) < 1.5), "Unterkante steht nicht fest "+m);
   ok(S.every(s => Math.abs(s.wh - S[0].wh) < .5), "Höhe ändert sich beim Ziehen (nur transform erlaubt) "+m);
   ok(Math.abs((c0.t - S[2].ct) - (150 - 10)) < 14, "Oberkante folgt dem Finger nicht 1:1 "+JSON.stringify({c0, s:S[2]}));
+  // IMG_3408: Hintergrund der Knopfleiste (Mittel) muss früh weg sein – auch wenn eine !important-Regel ihn setzt
+  const cap = await page.evaluate(() => { const t = document.querySelector("#card .ctiles"), gs = [...document.querySelectorAll("#card .og-gh")];
+    return {bg:getComputedStyle(t).backgroundColor, gh:gs.map(g => +getComputedStyle(g).opacity)}; });
+  ok(/rgba\(0, 0, 0, 0\)|transparent/.test(cap.bg) && cap.gh.length && cap.gh.every(o => o < .05), "Kapsel hinter den Knöpfen steht bei halbem Zug noch "+JSON.stringify(cap));
   await page.mouse.move(x, y0 - 320, {steps:4}); await page.mouse.up();
   await page.waitForFunction(() => !window.__rp("!!OG"), null, {timeout:3000}).catch(() => {});
   await page.waitForTimeout(80); const g = await st();
@@ -14207,6 +14211,24 @@ await test("Ortskarte Mittel ⇄ Groß: wächst mit dem Finger in die Ort-Detail
   const d = await st(); ok(!d.jh && d.hid, "Details endet nicht in Groß "+JSON.stringify(d));
   await page.locator("#jPop .jp-wrap > .ag-x").click(); await page.waitForTimeout(250);
   const e = await st(); ok(e.jh && !e.hid, "× in Groß zeigt Mittel nicht wieder "+JSON.stringify(e));
+});
+/* Ferdinand 10.12.2026: Ort auf der Profilseite antippen → Ortskarte Mittel über dem Profil (nicht nur Fotos, kein Wechsel zur Karte) */
+await test("Profil: Ort antippen öffnet die Ortskarte (Mittel) über dem Profil, Fotos darin, Tipp daneben schließt nur die Karte", async () => {
+  await seed();
+  await rp(`openProfile(); DC.byKey["k1"] = {key:"k1", n:"Café Sabarsky", c:"cafe", la:40.7813, lo:-73.9602, addr:"1048 5th Ave, New York", photos:[PHC.ph_a, PHC.ph_b]}; true`); await page.waitForTimeout(400);
+  await rp(`pfoItem("k1"); true`);
+  await page.waitForFunction(() => { const c = document.querySelector("#card"); return c && !c.hidden && !c.getAnimations().length; }, null, {timeout:3000}).catch(() => {});
+  const a = await page.evaluate(() => { const c = document.querySelector("#card"), r = c.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width/2, r.top + 30);
+    return {prof:!document.querySelector("#profView").hidden && document.body.classList.contains("profopen"), vis:getComputedStyle(c).visibility, top:!!(hit && hit.closest("#card")), ph:!!c.querySelector(".cphb [data-act=poiph] img"), tiles:!!c.querySelector(".ctiles"), pv:!document.querySelector("#pvLayer") || document.querySelector("#pvLayer").hidden}; });
+  ok(a.prof && a.vis==="visible" && a.top, "Ortskarte nicht über dem Profil sichtbar "+JSON.stringify(a));
+  ok(a.ph && a.tiles && a.pv, "Ortskarte ohne Fotos/Knopfleiste oder sofort Vollbild "+JSON.stringify(a));
+  await page.locator("#card [data-act=poiph]").click(); await page.waitForTimeout(500);
+  ok(await rp(`!!DCV && !$("pvLayer").hidden`), "Foto in der Karte öffnet kein Vollbild");
+  await rp(`dcvClose(); true`); await page.waitForTimeout(500);
+  ok(await rp(`!$("card").hidden && !$("profView").hidden`), "nach dem Foto ist die Karte oder das Profil weg");
+  await page.mouse.click(200, 150); await page.waitForTimeout(500);
+  const b = await rp(`JSON.stringify({card:$("card").hidden, prof:!$("profView").hidden, pf:document.body.classList.contains("pfcard")})`);
+  ok(b==='{"card":true,"prof":true,"pf":false}', "Tipp daneben schließt nicht nur die Karte "+b);
 });
 await test("Ortskarte: zweite kleine Stufe beim Herunterziehen (nur Kopf + Knopfleiste, Karte oben frei), öffnet immer groß, weiteres Ziehen schließt", async () => {
   await seed();

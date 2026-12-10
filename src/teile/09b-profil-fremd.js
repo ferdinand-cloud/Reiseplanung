@@ -17,7 +17,7 @@ function pfoOpen(u){ if(!u || !acct.user) return; if(u===acct.user.uid){ chiClos
   PFO = {uid:u, tab:"trips", trip:null, cat:"", items:[], busy:true, err:"", src:"", prof:CHPROF[u] || {}, subs:null};
   el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Profil"); pfoRender(); el.scrollTop = 0;
   clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on"); pfoLoad(); }
-function pfoClose(now){ var el = $("pfoView"); pfoMapStop(); hlFUnwatch(); if(!PFO && (!el || el.hidden)) return; PFO = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
+function pfoClose(now){ pfCardOff(); var el = $("pfoView"); pfoMapStop(); hlFUnwatch(); if(!PFO && (!el || el.hidden)) return; PFO = null; if(!el) return; el.classList.remove("on"); clearTimeout(el.__t);
   if(now || reduceMotion){ el.hidden = true; el.innerHTML = ""; return; } el.__t = setTimeout(function(){ if(!PFO){ el.hidden = true; el.innerHTML = ""; } }, 520); }
 function pfoIsFriend(u){ return frState(u)==="friend"; }
 function pfoCreator(){ var p = PFO && PFO.prof || {}; return !!(p.creator || (typeof CREATOR!=="undefined" && CREATOR[PFO.uid])); }
@@ -153,9 +153,16 @@ function pfoMap(){ var el = $("pfoMap"), L = (PFO.items||[]).filter(function(r){
       e.addEventListener("click", function(ev){ ev.stopPropagation(); pfoItem(r.key); });
       new maplibregl.Marker({element:e}).setLngLat([r.lo, r.la]).addTo(m); });
   } catch(e){ el.remove(); } }
-// Ort antippen: mit Fotos → Vollbild (wie Entdecken), sonst auf der Karte zeigen
-function pfoItem(k){ var r = DC.byKey[k]; if(!r) return; if((r.photos||[]).length){ dcFull(k, 0); return; }
-  pfoClose(true); chiClose(true); closeChPage(); poiSel = {n:r.n, cls:"", sub:"", c:r.c || "sight", la:r.la, lo:r.lo, addr:r.addr || ""}; sel = null; select("poi"); renderCard(); revealPoint({la:r.la, lo:r.lo}, 16, true); }
+// Ort antippen (Ferdinand 10.12.2026): Ortskarte in Stufe Mittel über der Profilseite – man bleibt auf dem Profil, keine Kartenansicht.
+// Fotos stehen in der Karte (Antippen = Vollbild wie bisher), × / Wegwischen / Tipp daneben schließt nur die Karte.
+function pfoItem(k){ var r = DC.byKey[k]; if(!r) return;
+  poiSel = {n:r.n, cls:"", sub:"", c:r.c || "sight", la:r.la, lo:r.lo, addr:r.addr || "", rk:k, ph:(r.photos || []).slice()};
+  document.body.classList.add("pfcard"); sel = null; select("poi"); }
+// Karte über dem Profil schließen (Profil zu, Seitenwechsel)
+function pfCardOff(){ if(!document.body.classList.contains("pfcard")) return; document.body.classList.remove("pfcard"); if(sel==="poi"){ sel = null; poiSel = null; renderCard(); } }
+// Tipp auf das Profil daneben schließt nur die Karte (BEWEGUNG.md Block 4 Nr. 3)
+document.addEventListener("click", function(e){ if(!document.body.classList.contains("pfcard") || !e.target.closest || !e.target.closest("#profView,#pfoView")) return;
+  var c = $("card"); if(!c || c.hidden) return; e.stopPropagation(); e.preventDefault(); wegAct(c, "close"); }, true);
 function pfoMore(){ if(!PFO) return; var u = PFO.uid, st = frState(u), nm = atn(chName(u) || ""), cr = pfoCreator();
   var soon = function(t){ return "<button type=\"button\" class=\"pfo-soon\" data-act=\"pfosoon\" aria-disabled=\"true\"><span>"+esc(t)+"</span><small>noch nicht verfügbar</small></button>"; };
   var sub = (st==="friend" || cr) && typeof aboOn==="function" ? "<button type=\"button\" data-act=\"pfosub\"><span>"+(aboOn(u) ? "Abonniert" : "Abonnieren")+"</span>"+(aboOn(u) ? ic("ok") : "")+"</button>" : "";
@@ -178,7 +185,7 @@ function pfoAct(a, t){ var u = PFO && PFO.uid;
   if(!u){ // eigenes Profil (Reiter Tipps/Fotos nutzen dieselben Bausteine)
     if(a==="pfocat" && PFME){ PFME.cat = t.getAttribute("data-v"); renderProfile(); }
     else if(a==="pfoph") dcFull(t.getAttribute("data-k"), t.getAttribute("data-i"));
-    else if(a==="pfoitem"){ var r = DC.byKey[t.getAttribute("data-k")]; if(r && !(r.photos||[]).length) closeProfile(); pfoItem(t.getAttribute("data-k")); }
+    else if(a==="pfoitem") pfoItem(t.getAttribute("data-k"));
     return; }
   switch(a){
     case "pfoback": pfoClose(); break;
