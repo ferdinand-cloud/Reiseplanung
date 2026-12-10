@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1067** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1068** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (5)
 
@@ -20,7 +20,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Kommentare liken und beantworten](zu-testen/2026-12-07-kommentare-liken-und-beantworten.md) – Foto › Kommentare: Antworten zugeklappt („N Antworten ansehen“/„Antworten ausblenden“, auch bei einer Antwort); Kommentarfeld beim Wechsel Text ↔ Emoji gleitet einmal, springt nicht · v1067
 - [Suche in der Chat-Übersicht](zu-testen/2026-12-07-suche-in-der-chat-uebersicht.md) – Chats → Suchfeld antippen: × sitzt rechts IM Feld, Feld bleibt gleich breit · v1063
 - [Eigenes Profil wie fremdes Profil](zu-testen/2026-12-08-eigenes-profil-wie-fremdes-profil.md) – Profil › Reisen: Kapsel „Ziele“ antippen – Kapseln Alle/Beobachtet/Ziele bleiben stehen · v1064
-- [Standort mit Freunden teilen](zu-testen/2026-12-08-standort-mit-freunden-teilen.md) – Ferdinand und Freund öffnen beide die App (v1067, ggf. einmal neu laden), Teilen an, je „Genau“ – nach spätestens 1 Min. erscheint das Profilbild des anderen auf der Karte · v1067
+- [Standort mit Freunden teilen](zu-testen/2026-12-08-standort-mit-freunden-teilen.md) – Ferdinand und Freund öffnen beide die App (v1068, ggf. einmal neu laden), Teilen an, je „Genau“ – nach spätestens 1 Min. erscheint das Profilbild des anderen auf der Karte · v1068
 - [Globus auch im fremden Profil](zu-testen/2026-12-09-globus-auch-im-fremden-profil.md) – Fremdes Profil › Reiter Karte (Globus-Symbol): Globus mit getönten Ländern und Fotokreisen je Reise, Kreis antippen → Glas-Karte → „Reise ansehen“; nur freigegebene Orte · v1061
 - [Reise nachtragen (Paket B, Teil 1)](zu-testen/2026-12-09-reise-nachtragen-paket-b-teil-1.md) – Reise nachtragen → Wann? → Genauer: Monat oder Jahreszeit ohne Jahr → Übernehmen zeigt Meldung „Bitte wähle noch ein Jahr“, mit Jahr wird übernommen · v1062
 - [Umschalter als Schiebeschalter (Modus, Zeitleiste/Kacheln)](zu-testen/2026-12-10-modus-umschalter-als-schiebeschalter.md) – Planen/Unterwegs oben rechts und Zeitleiste/Kacheln im Profil – jeder Tipp wechselt, der Knopf gleitet · v1064
