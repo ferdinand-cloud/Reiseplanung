@@ -8753,7 +8753,7 @@ body.navon #compass{display:none !important}
 .tg-none{margin:10px 4px}
 .tgp-card .tg-q{margin:2px 0 4px}
 .tgp-card .tgp-res{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 300px);padding-bottom:6px}
-.tgp-card .tg-pl{background:var(--pg-isl,rgba(255,255,255,.78));border-radius:16px;overflow:hidden}
+.tgp-card .tg-pl{display:block;height:auto;max-height:none;overflow:hidden;padding:0;background:var(--pg-isl,rgba(255,255,255,.78));border-radius:16px}
 .tg-prow{position:relative;height:58px;padding:0 14px !important;gap:12px !important;border-radius:0 !important}
 .tg-prow+.tg-prow::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:var(--line)}
 .tg-prow .frs-av{width:40px;height:40px;flex:0 0 40px;font-size:16px}
