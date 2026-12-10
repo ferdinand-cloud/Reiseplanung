@@ -622,7 +622,9 @@ document.addEventListener("click", function(e){
       else if(t.hasAttribute("data-hotel")){ var nh = hotelById(t.getAttribute("data-hotel")); if(nh) npT = {la:nh.la, lo:nh.lo, n:nh.n}; }
       if(npT) navPick(npT, t, npX); break;
     case "navpvm": if(NAVPV){ NAVPV.mode = t.getAttribute("data-mode"); navPvUpd(); scheduleOverlay(); navPvFit(); } break;
-    case "navlos": var nlv = NAVPV; NAVPV = null; closeJpMore(); if(nlv) navSndUnlock(navSndLv(nlv.mode)); if(nlv) navStart(nlv.tgt.id && P(nlv.tgt.id) ? P(nlv.tgt.id) : nlv.tgt, nlv.mode, nlv.pref || undefined); break;
+    case "navlos": var nlv = NAVPV; NAVPV = null; closeJpMore(); if(nlv){ navSndUnlock(navSndLv(nlv.mode)); navStart(nlv.tgt.id && P(nlv.tgt.id) ? P(nlv.tgt.id) : nlv.tgt, nlv.mode, nlv.pref || undefined, (nlv.mode==="walk" || nlv.mode==="car") && nlv.rt[nlv.mode] ? nlv.rt[nlv.mode] : null); } break;
+    case "navpva": navPvAlt(+t.getAttribute("data-i")); break;
+    case "navpvo": navPvOpt(t.getAttribute("data-k")); break;
     case "rtgo": var rgp = t.getAttribute("data-pid"); navPreview(rgp && P(rgp) ? P(rgp) : {la:+t.getAttribute("data-la"), lo:+t.getAttribute("data-lo"), n:t.getAttribute("data-n")}, t.getAttribute("data-m")); break;
     case "navsub": var nsb = TRANSIT.stations[+t.getAttribute("data-sub")]; if(nsb){ var nq = subLL(nsb); nq.n = nsb[0]; navPreview(nq, "walk"); } break;
     case "navstart": if(goSt && P(goSt.id)) navPreview(P(goSt.id), t.getAttribute("data-mode")); break;

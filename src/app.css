@@ -8662,3 +8662,15 @@ body.pfcard #card{z-index:50;visibility:visible}
 body.navon #ctrl{bottom:auto !important;height:auto !important;align-content:start}
 #jpMenu .nsh-r .ai{background:none}
 #jpMenu.lm-sheet.npv .lm-tt{margin-right:0;margin-left:44px}
+/* Navigation Stufe 5: Alternativen und Wegoptionen in der Vorschau (feste Höhe, damit beim Umschalten nichts springt) */
+#jpMenu .npv-mid{height:176px;display:flex;flex-direction:column;gap:10px}
+#jpMenu .npv-mid .npv-body{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#jpMenu .npv-alt{width:100%;border:0;background:none;border-radius:0;text-align:left;cursor:pointer;position:relative}
+#jpMenu .npv-alt::before{display:none}
+#jpMenu .npv-alt + .npv-alt::before{content:"";display:block;position:absolute;left:56px;right:0;top:0;height:.5px;background:var(--line,rgba(60,60,67,.14))}
+#jpMenu .npv-alt .cm-t{flex:1}
+#jpMenu .npv-opt{display:flex;gap:8px;flex:0 0 auto}
+#jpMenu .npv-opt button{flex:1;min-width:0;height:38px;padding:0 10px;border:0;border-radius:999px;background:var(--fill,rgba(118,118,128,.12));color:var(--ink);font:500 14px/1 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#jpMenu .npv-opt button::before{display:none}
+#jpMenu .npv-opt button[aria-pressed="true"]{background:var(--accent);color:var(--onac,#fff)}
+#jpMenu .npv-alt[aria-checked="true"] .nsh-c{background:var(--accent);border-color:var(--accent)}

@@ -93,6 +93,19 @@ async function newPage(vp, safe){
       const A = pts[0], B = pts[pts.length-1], M = [A[0], B[1]], co = [A, [(A[0]+M[0])/2, (A[1]+M[1])/2], M, B];
       const dm = Math.abs(A[0]-B[0])*84000 + Math.abs(A[1]-B[1])*111000;
       return rt.fulfill({ contentType: "application/json", headers: {"access-control-allow-origin":"*"}, body: JSON.stringify({code:"Ok", routes:[{distance:dm, geometry:{type:"LineString", coordinates:co}}]}) }); }
+    // Valhalla (Navigation Stufe 5): nur wenn ein Test es einschaltet (VALMOCK), sonst nicht erreichbar → Rückfall auf OSRM
+    if(u.includes("valhalla1.openstreetmap.de/route")){ if(!globalThis.VALMOCK) return rt.abort();
+      const q = JSON.parse(new URL(u).searchParams.get("json")); (globalThis.VALREQ = globalThis.VALREQ || []).push(q);
+      const enc = pts => { let la = 0, lo = 0, out = ""; const e1 = v => { v = v < 0 ? ~(v << 1) : v << 1; let o = ""; while(v >= 32){ o += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } return o + String.fromCharCode(v + 63); };
+        pts.forEach(p => { const a = Math.round(p[0]*1e6), b = Math.round(p[1]*1e6); out += e1(a - la) + e1(b - lo); la = a; lo = b; }); return out; };
+      const A = [q.locations[0].lat, q.locations[0].lon], B = [q.locations[q.locations.length-1].lat, q.locations[q.locations.length-1].lon];
+      const mk = (M, secs, km) => { const co = []; for(let i = 0; i <= 10; i++) co.push([A[0] + (M[0]-A[0])*i/10, A[1] + (M[1]-A[1])*i/10]); for(let i = 1; i <= 10; i++) co.push([M[0] + (B[0]-M[0])*i/10, M[1] + (B[1]-M[1])*i/10]);
+        return {trip:{status:0, units:"kilometers", language:"de-DE", summary:{time:secs, length:km, has_toll:false}, legs:[{shape:enc(co), summary:{time:secs, length:km}, maneuvers:[
+          {type:1, instruction:"Auf Bowery nach Norden gehen.", street_names:["Bowery"], begin_shape_index:0, end_shape_index:10, verbal_pre_transition_instruction:"Auf Bowery nach Norden gehen."},
+          {type:10, instruction:"Rechts auf Bleecker Street abbiegen.", street_names:["Bleecker Street"], begin_shape_index:10, end_shape_index:20, verbal_transition_alert_instruction:"Rechts auf Bleecker Street abbiegen.", verbal_pre_transition_instruction:"Rechts auf Bleecker Street abbiegen. Dann haben Sie Ihr Ziel erreicht."},
+          {type:4, instruction:"Sie haben Ihr Ziel erreicht.", begin_shape_index:20, end_shape_index:20}]}]}}; };
+      const main = mk([B[0], A[1]], 840, 1.24), alt = mk([A[0], B[1]], 960, 1.05);
+      return rt.fulfill({ contentType: "application/json", headers: {"access-control-allow-origin":"*"}, body: JSON.stringify(Object.assign(main, q.alternates ? {alternates:[alt]} : {})) }); }
     if((u.includes("routed-foot/route") || u.includes("routed-car/route")) && u.includes("steps=true") && (u.includes("continue_straight") || u.includes("routed-car"))){ OSRMREQ.push(u); const pts = decodeURIComponent(u.split("/driving/")[1].split("?")[0]).split(";").map(x => x.split(",").map(Number));
       const A = pts[0], B = pts[pts.length-1], M = [A[0], B[1]], co = [];
       for(let i = 0; i <= 10; i++) co.push([A[0], A[1] + (M[1]-A[1])*i/10]); for(let i = 1; i <= 10; i++) co.push([M[0] + (B[0]-M[0])*i/10, M[1]]);
@@ -7240,6 +7253,53 @@ await test("Navigation Ansagen in drei Stufen: Knopf Stumm · Hinweiston · Ansa
   await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000}); await page.waitForTimeout(150);
   ok(/Hinweiston/.test(await page.locator("#navUi [data-act=navsnd]").innerText()), "Gewählte Stufe wird nicht gemerkt");
   await rp(`navEnd(true); localStorage.removeItem("rp-navsnd")`);
+});
+
+await test("Navigation Wegoptionen und Alternativen: Wege von Valhalla mit Wahl in der Vorschau, Treppen meiden, nichts springt, Rückfall auf OSRM", async () => {
+  await seed();
+  globalThis.VALMOCK = true; globalThis.VALREQ = [];
+  try {
+    await rp(`VALOFF = 0; localStorage.removeItem("rp-navopt"); localStorage.removeItem("rp-navsnd"); me = {la:40.7215, lo:-73.9890, acc:8}; navPreview(P("p2"), "walk");`);
+    await page.waitForSelector("#jpMenu.npv .npv-alt");
+    await page.waitForFunction(() => document.querySelector("#jpMenu .npv-go").getBoundingClientRect().bottom <= innerHeight && window.__rp("!!(NAVPV && NAVPV.rt.car)"), null, {timeout:6000});
+    const a0 = await rp(`(function(){ var R = document.querySelectorAll("#jpMenu .npv-alt"); return {n:R.length, t0:R[0].innerText, t1:R[1].innerText, on:document.querySelectorAll("#jpMenu .npv-alt[aria-checked=true]").length, val:NAVPV.rt.walk.val===true, opt:[].map.call(document.querySelectorAll("#jpMenu .npv-opt button"), function(b){ return b.textContent+":"+b.getAttribute("aria-pressed"); }).join("|")}; })()`);
+    ok(a0.n===2 && /14 Min\. · Empfohlen/.test(a0.t0) && /1,2 km · Ankunft \d\d:\d\d/.test(a0.t0) && /16 Min\. · Kürzer/.test(a0.t1) && a0.on===1 && a0.val, "Alternativen fehlen oder falsch: "+JSON.stringify(a0));
+    ok(a0.opt==="Treppen meiden:false|Weniger Steigung:false", "Wegoptionen zu Fuß fehlen: "+a0.opt);
+    ok(globalThis.VALREQ.length===2 && globalThis.VALREQ[0].costing==="pedestrian" && globalThis.VALREQ[0].alternates===2 && globalThis.VALREQ[0].language==="de-DE" && globalThis.VALREQ[1].costing==="auto", "Anfragen an Valhalla falsch: "+JSON.stringify(globalThis.VALREQ).slice(0, 300));
+    ok(await page.evaluate(() => { const c = getComputedStyle(document.querySelector("#jpMenu .npv-alt[aria-checked=true] .nsh-c")).backgroundColor, d = getComputedStyle(document.querySelector("#jpMenu .npv-alt[aria-checked=false] .nsh-c")).backgroundColor; return c!==d && c!=="rgba(0, 0, 0, 0)"; }), "Gewählter Weg ist nicht mit blauem Haken markiert");
+    const top = () => page.evaluate(() => Math.round(document.querySelector("#jpMenu").getBoundingClientRect().top));
+    const t0 = await top();
+    await shot("nav-alternativen");
+    // Option: neue Anfrage mit Treppen-Aufschlag, Bereich bleibt stehen
+    await rp(`document.querySelector("#jpMenu [data-act=navpvo][data-k=ws]").click()`);
+    ok(await page.locator("#jpMenu [data-act=navpvo][data-k=ws][aria-pressed=true]").count()===1, "Option „Treppen meiden“ lässt sich nicht einschalten");
+    await page.waitForTimeout(1400);
+    ok(globalThis.VALREQ.length===3 && globalThis.VALREQ[2].costing_options.pedestrian.step_penalty >= 300 && globalThis.VALREQ[2].costing_options.pedestrian.use_hills===undefined, "Option wird nicht an den Routendienst gegeben: "+JSON.stringify(globalThis.VALREQ[2] && globalThis.VALREQ[2].costing_options));
+    // zweiten Weg wählen: Linie und Auswahl wechseln
+    await rp(`document.querySelector("#jpMenu .npv-alt[data-i='1']").click()`); await page.waitForTimeout(100);
+    ok(await rp(`NAVPV.sel.walk===1 && NAVPV.rt.walk===NAVPV.alts.walk[1]`) && await page.locator("#jpMenu .npv-alt[data-i='1'][aria-checked=true]").count()===1, "Zweiter Weg lässt sich nicht wählen");
+    // Umschalten auf Auto und Rad: Bereich springt nicht, Optionen je Verkehrsmittel
+    await rp(`document.querySelector("#jpMenu [data-act=navpvm][data-mode=car]").click()`); await page.waitForTimeout(120);
+    const t1 = await top();
+    ok(await page.locator("#jpMenu .npv-opt").count()===0 && Math.abs(t1 - t0) <= 1, "Auto: Optionen sichtbar oder Bereich springt ("+t0+" → "+t1+")");
+    await rp(`document.querySelector("#jpMenu [data-act=navpvm][data-mode=walk]").click()`); await page.waitForTimeout(120);
+    ok(Math.abs(await top() - t0) <= 1, "Bereich springt beim Zurückschalten");
+    // Los: der gewählte Weg wird übernommen (keine neue Anfrage), Schritte und Ansage aus Valhalla
+    const nreq = globalThis.VALREQ.length;
+    await rp(`navSndSet("walk", 2); document.querySelector("#jpMenu [data-act=navlos]").click()`);
+    await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000}); await page.waitForTimeout(150);
+    ok(globalThis.VALREQ.length===nreq && await rp(`NAV.secs===960 && NAV.steps.filter(function(s){ return s.turn; })[0].text==="Rechts abbiegen auf Bleecker Street"`), "Gewählter Weg nicht übernommen oder Schritte falsch");
+    await rp(`(function(){ var N = NAV, st = N.next, q = navAt(N, N.cum[st.i] - 60); NAVSAYLOG.length = 0; me = {la:q.la, lo:q.lo, acc:8}; navOnPos(); q = navAt(N, N.cum[st.i] - 5); me = {la:q.la, lo:q.lo, acc:8}; navOnPos(); })()`);
+    const lg = JSON.parse(await rp(`JSON.stringify(NAVSAYLOG)`));
+    ok(lg.length===2 && lg[0].t==="In 60 Metern rechts auf Bleecker Street abbiegen" && /^Rechts auf Bleecker Street abbiegen\. Dann/.test(lg[1].t), "Ansagen nutzen die Sätze des Routendienstes nicht: "+JSON.stringify(lg));
+    await rp(`navEnd(true)`);
+    // Routendienst nicht erreichbar: OSRM übernimmt, Optionen verschwinden, es wird 5 Min. nicht mehr gefragt
+    globalThis.VALMOCK = false;
+    await rp(`VALOFF = 0; me = {la:40.7215, lo:-73.9890, acc:8}; navPreview(P("p2"), "walk");`);
+    await page.waitForFunction(() => window.__rp("!!(NAVPV && NAVPV.rt.walk)"), null, {timeout:6000}); await page.waitForTimeout(150);
+    ok(await rp(`!NAVPV.rt.walk.val && VALOFF > Date.now() && NAVPV.alts.walk.length===1`) && await page.locator("#jpMenu .npv-opt").count()===0 && await page.locator("#jpMenu .npv-row").count()===1, "Rückfall auf OSRM greift nicht sauber");
+    await rp(`closeJpMore(); localStorage.removeItem("rp-navopt"); localStorage.removeItem("rp-navsnd"); VALOFF = 0`);
+  } finally { globalThis.VALMOCK = false; }
 });
 
 await test("Navigation aus dem Ort-Pop-up: Pop-up und Listen schließen beim Start", async () => {
