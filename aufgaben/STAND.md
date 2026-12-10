@@ -6,19 +6,18 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (5)
+## Zu testen am iPhone (4)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
 - [Profilseite anderer Personen](zu-testen/2026-12-06-profilseite-anderer-personen.md) – fremdes Profil aus Chat-Info, Suche, Kommentaren öffnen – Reiter Reisen/Tipps/Fotos/Karte/Gemeinsam · v696
 - [Roadtrip mit 2 Unterkünften](zu-testen/2026-12-06-roadtrip-mit-2-unterkuenften.md) – mehrere Ziele mit je eigener Unterkunft durchspielen · v539
-- [Ziele am Griff ziehen](zu-testen/2026-12-06-ziele-am-griff-ziehen.md) – Reihenfolge der Ziele im Planer per Griff ändern · v546
 
 ## In Arbeit (0)
 
 _nichts_
 
-## Als Nächstes (18, in dieser Reihenfolge)
+## Als Nächstes (19, in dieser Reihenfolge)
 
 - [ÖPNV-Navigation ignoriert Wegpunkte](offen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md)
 - [Verdacht: falsche Reise bei alten Chat-Fotos](offen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md)
@@ -37,6 +36,7 @@ _nichts_
 - [Umschalter als Schiebeschalter (Modus, Zeitleiste/Kacheln)](offen/2026-12-10-modus-umschalter-als-schiebeschalter.md)
 - [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](offen/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) – nicht ok: 2026-12-10 – Rest passt; auf der Seite „Alle Reisen“ sitzt der Zurück-Pfeil (‹) nicht mittig im Knopf
 - [Bewertungen von Freunden: zwei neue Darstellungen](offen/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md)
+- [Planer: neues Design, drei Vorschläge](offen/2026-12-11-planer-design-drei-vorschlaege.md)
 - [Reisepass im Profil: zwei alternative Darstellungen](offen/2026-12-11-reisepass-zwei-alternative-darstellungen.md)
 
 ## Später (13)
