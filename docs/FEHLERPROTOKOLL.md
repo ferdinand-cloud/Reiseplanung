@@ -6,6 +6,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 10.12.2026 · Push-Mitteilung kommt nicht mehr, aber rote Zahl am App-Symbol (Ferdinand 14:13/14:17)
+
+**Meldung:** „Die Push-Benachrichtigungen funktionieren nicht mehr.“ Danach: „Bei der App auf dem Homescreen ist eine rote 1, aber ich habe keine Push-Benachrichtigung bekommen.“ Mitteilungszentrale leer, kein Fokus, Sperrbildschirm in den iOS-Einstellungen an.
+
+**Ursache (Stand 14:30, noch nicht endgültig):** Server und Apple sind in Ordnung. Beleg: Log `pushchat` 14:12:45 „Push angenommen“ ×4 (apns-id), Functions-Uploads heute alle erfolgreich, `pushChat` seit 09.12. unverändert, Regeln (18)/(19) erlauben `push/{uid}` und `subs`, App Check nur beobachtend, Schalter in der App „an“ (wird nur nach gespeichertem Abo gezeigt). Die rote 1 setzt nur der Service Worker im push-Ereignis (`pushBadge`) → das Ereignis lief auf dem iPhone, die Mitteilung blieb aber unsichtbar. Unterschied zum bestätigten Stand 09.12. 12:15 (v926) im Service Worker: Zahl am Symbol aus eigenem Cache (v984), Reise-Ziel `go` (v1021). Ob `showNotification` dort scheitert (dann still geschluckt, auch die Ersatz-Mitteilung) oder die Mitteilung gleich wieder geschlossen wird, war ohne Protokoll vom Gerät nicht feststellbar – bisher protokollierte der Service Worker nichts.
+
+**Schritt 1 (Diagnose):** `sw.js` schreibt die letzten 20 push-Ereignisse mit Weg und Fehlern nach `reiseplan-badge/__pushlog` (Format: Declarative ja/nein, Mitteilungen vorher/nachher, gezeigt nach … ms oder Fehlertext). „/push“ im Chat zeigt das Protokoll plus Erlaubnis, Abo und gespeicherte Kennung dieses Geräts.
+
+**Version:** v1044. **Test:** „Diagnose Push: „/push“ im Chat …“; „Push-Gestaltung …“ (Service Worker läuft auch ohne Cache-API durch).
+
 ## 09.12.2026 · Rote Zahl am App-Symbol verschwindet, sobald die Push-Mitteilung erscheint
 
 **Meldung:** Ferdinand 19:26 MEZ (Punkt 6): „Wenn die Pushnachricht erscheint am Homescreen des iPhones geht die rote Eins an dem App-Icon weg (die kommt kurz vorher). Das Gleiche ist in der App selber …: erst erscheint die 1 unten bei dem Chat-Icon und dann erscheint die Pushnachricht in der App und die 1 verschwindet.“

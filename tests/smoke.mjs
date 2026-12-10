@@ -15995,6 +15995,18 @@ await test("Diagnose Zahl am Chat-Reiter (Punkt 6): „/zaehler“ im Chat zeigt
   await rp(`document.querySelectorAll(".bdgdiag").forEach(function(e){ e.remove(); }); chOpen = null; CH.list = []; CH.byId = {}; CH.got = false; delete RDME.dg1abc; true`);
 });
 
+await test("Diagnose Push: „/push“ im Chat zeigt Gerätezustand und Protokoll des Service Workers, wird nicht verschickt", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__pl = caches.open("reiseplan-badge").then(function(c){ return c.put("./__pushlog", new Response(JSON.stringify([{t:Date.now(), v:"v1044", cid:"abc", dn:1, dd:0, vor:0, alt:0, nach:1, weg:["gezeigt 120ms"]}]), {headers:{"content-type":"application/json"}})); }); true`);
+  await page.evaluate(() => window.__rp(`window.__pl`));
+  await rp(`openChPage(); true`); await page.waitForTimeout(400);
+  await rp(`chOpen = "dg1abc"; var i = $("chIn"); if(!i){ i = document.createElement("textarea"); i.id = "chIn"; document.body.appendChild(i); } i.value = "/push"; chSend(); true`);
+  await page.waitForFunction(() => !!document.querySelector("#pushDiag pre"), null, {timeout:4000}).catch(() => {});
+  const txt = await rp(`(document.querySelector("#pushDiag pre") || {}).textContent || ""`);
+  ok(/Erlaubnis:/.test(txt) && /Abo:/.test(txt) && /chat abc/.test(txt) && /gezeigt 120ms/.test(txt) && await rp(`$("chIn").value===""`), "Push-Diagnose fehlt oder unvollständig: " + JSON.stringify(txt));
+  await rp(`document.querySelectorAll(".bdgdiag").forEach(function(e){ e.remove(); }); chOpen = null; caches.delete("reiseplan-badge"); true`);
+});
+
 await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, links = Mehr/Archivieren, Mehr als Bereich von unten, voller Wisch archiviert, Archiv von rechts, Fixierte als runde Bilder (max. 3), Gedrückthalten = Vorschau ohne Lesen, Seitenwechsel nur vom Rand", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var t = Date.now(); window.__cfg = [];
