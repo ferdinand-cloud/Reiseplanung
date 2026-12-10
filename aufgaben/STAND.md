@@ -24,10 +24,11 @@ _nichts_
 
 _nichts_
 
-## Als Nächstes (13, in dieser Reihenfolge)
+## Als Nächstes (14, in dieser Reihenfolge)
 
 - [ÖPNV-Navigation ignoriert Wegpunkte](offen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md)
 - [Verdacht: falsche Reise bei alten Chat-Fotos](offen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md)
+- [Suche in der Chat-Übersicht](offen/2026-12-07-suche-in-der-chat-uebersicht.md) – nicht ok: 2026-12-11 – Suche selbst funktioniert. Aber: Beim Antippen des Suchfelds (Tastatur geht auf) erscheint rechts NEBEN dem Feld ein X-Knopf, und das Feld wird von rechts schmaler. Gewünscht: Das X sitzt IM Suchfeld, das Feld behält seine Breite.
 - [Eigenes Profil wie fremdes Profil](offen/2026-12-08-eigenes-profil-wie-fremdes-profil.md) – nicht ok: 2026-12-10 – Tippt man die Kapsel „Ziele“ an, rutschen alle Kapseln leicht nach oben, vermutlich weil das Feld „Link oder Name einfügen“ mit erscheint. Kapseln sollen stehen bleiben. Zahlen (linksbündige Beschriftung ist richtig so) und Umschalter Zeitleiste/Kacheln passen; Schiebeschalter-Wunsch separat in offen/2026-12-10-modus-umschalter-als-schiebeschalter.md.
 - [Standort mit Freunden teilen](offen/2026-12-08-standort-mit-freunden-teilen.md) – nicht ok: 2026-12-10 – Ferdinand und ein Freund haben den Standort gegenseitig geteilt, sehen sich aber gegenseitig nicht. Stufe: „Genau“. Weder auf der Karte noch auf dem Globus sichtbar.
 - [Zwischen den Hauptseiten wischen](offen/2026-12-08-zwischen-den-hauptseiten-wischen.md) – nicht ok: 2026-12-10 – Beim Wischen zwischen den Hauptseiten erscheint eine Fehlermeldung, nicht nur Chat → Lupe, auch an anderen Stellen. Laut Ferdinand nur beim Wechsel von der linken zur rechten Seite, nie von rechts nach links. Hängt vermutlich mit „Effekte der App“ zusammen. Thread: Ferdinand zuerst fragen, wo genau – er schickt Screenshots in den Chat.
