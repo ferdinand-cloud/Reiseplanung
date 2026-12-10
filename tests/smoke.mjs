@@ -7342,6 +7342,38 @@ await test("Navigation Gemerktes am Weg: Lesezeichen nahe am Weg, Tipp zeigt Umw
   await rp(`navEnd(true); delete T().places.pn; save();`);
 });
 
+await test("Navigation Ruhe-Anzeige: nach 30 s ohne Berührung dunkel mit dem nächsten Schritt, Tipp weckt, vor dem Abbiegen und am Ziel wieder hell", async () => {
+  await seed();
+  await rp(`me = {la:40.7215, lo:-73.9890, acc:8}; navStart(P("p2"), "walk");`);
+  await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000}); await page.waitForTimeout(200);
+  ok(await rp(`!NAVREST.on && !document.getElementById("navRest")`), "Ruhe-Anzeige ist sofort an");
+  await rp(`NAVREST.t = Date.now() - 29000; navRestTick();`);
+  ok(await rp(`!NAVREST.on`), "Ruhe-Anzeige kommt vor 30 s");
+  await rp(`NAVREST.t = Date.now() - 31000; navRestTick();`);
+  await page.waitForFunction(() => { const e = document.getElementById("navRest"); return e && +getComputedStyle(e).opacity > 0.95; }, null, {timeout:5000}).catch(() => {});
+  const r = await page.evaluate(() => { const e = document.getElementById("navRest"); if(!e) return null; const c = getComputedStyle(e), b = e.getBoundingClientRect(); return {op:c.opacity, bg:c.backgroundColor, full:b.width >= innerWidth && b.height >= innerHeight, tx:e.innerText.replace(/\n+/g, " | "), fs:parseFloat(getComputedStyle(e.querySelector(".nr-d")).fontSize), ic:!!e.querySelector(".nr-i svg")}; });
+  ok(r && +r.op > 0.95 && r.bg==="rgb(0, 0, 0)" && r.full && r.fs >= 60 && r.ic, "Ruhe-Anzeige nicht dunkel/vollflächig/groß: "+JSON.stringify(r));
+  ok(/1,0\s*km/.test(r.tx) && /Bleecker Street/.test(r.tx) && /Rechts abbiegen/.test(r.tx) && /Min\. · Ankunft \d\d:\d\d/.test(r.tx) && /Tippen zum Aufwecken/.test(r.tx), "Inhalt der Ruhe-Anzeige falsch: "+r.tx);
+  await shot("nav-ruhe-anzeige");
+  // Tipp weckt und löst nichts anderes aus
+  await page.mouse.click(195, 760); await page.waitForTimeout(600);
+  ok(await rp(`!NAVREST.on && !!NAV && !NAV.hidden && !document.getElementById("navRest") && !document.getElementById("jpMenu")`), "Tipp weckt nicht oder löst eine Aktion darunter aus");
+  // wieder in Ruhe, dann kurz vor dem Abbiegen: von selbst hell
+  await rp(`NAVREST.t = Date.now() - 31000; navRestTick();`);
+  ok(await rp(`NAVREST.on`), "Ruhe-Anzeige kommt nach dem Wecken nicht wieder");
+  await rp(`(function(){ var N = NAV, st = N.next, q = navAt(N, N.cum[st.i] - 60); me = {la:q.la, lo:q.lo, acc:8}; navOnPos(); })()`);
+  ok(await rp(`!NAVREST.on`), "Vor dem Abbiegen bleibt es dunkel");
+  await rp(`NAVREST.t = Date.now() - 31000; navRestTick();`);
+  ok(await rp(`!NAVREST.on`), "Nahe an der Abbiegestelle darf die Ruhe-Anzeige nicht kommen");
+  // offener Bereich und Ankunft: keine Ruhe-Anzeige
+  await rp(`me = {la:40.7240, lo:-73.9890, acc:8}; navOnPos(); navStOpen(); NAVREST.t = Date.now() - 31000; navRestTick();`);
+  ok(await rp(`!NAVREST.on`), "Ruhe-Anzeige legt sich über einen offenen Bereich");
+  await rp(`closeJpMore(); me = {la:P("p2").la, lo:P("p2").lo, acc:8}; navOnPos(); NAVREST.t = Date.now() - 31000; navRestTick();`);
+  ok(await rp(`NAV.arrived && !NAVREST.on`), "Ruhe-Anzeige am Ziel");
+  await rp(`navEnd(true)`);
+  ok(await rp(`!NAVREST.on`) , "Ruhe-Anzeige bleibt nach dem Beenden");
+});
+
 await test("Navigation aus dem Ort-Pop-up: Pop-up und Listen schließen beim Start", async () => {
   await seed();
   await rp(`nav3d = false; me = {la:40.7215, lo:-73.9890, acc:8}; openLsPage(); openJPop("p2", dayOf("p2"));`); await page.waitForTimeout(250);

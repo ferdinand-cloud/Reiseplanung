@@ -679,6 +679,7 @@ function navStart(p, mode, pref, pre){
   if(!p || !hasLoc(p)) return;
   navEnd(true); try { navClearViews(); } catch(e){}
   NAV = {tgt:{la:p.la, lo:p.lo, n:p.n, id:p.id || null}, pref:pref || p, mode:mode || "walk", follow:true, hidden:false, first:true, busy:false, err:"", pre:pre || null};
+  NAVREST.t = Date.now(); clearInterval(NAVREST.iv); NAVREST.iv = setInterval(navRestTick, 1000);
   closeCatPop(); select(null); if(!desktop.matches) setSheet("min");
   document.body.classList.add("navon"); try { startCompass(); } catch(e){}
   if(!navDragHooked && map){ navDragHooked = true; map.on("dragstart", function(){ if(NAV && NAV.follow){ NAV.follow = false; navRender(); } }); }
@@ -687,7 +688,7 @@ function navStart(p, mode, pref, pre){
   navBuild();
 }
 function navEnd(silent){
-  if(!NAV) return; try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} try { navShEnd(); } catch(e){} NAVSH = null; var jm = $("jpMenu"); if(jm && /^nav(st|sh)$/.test(jm.getAttribute("data-kind")||"")) closeJpMore(); NAV = null; v3dDone = true; cancelAnimationFrame(nav3dArrowRaf); nav3dUpdate();
+  if(!NAV) return; clearInterval(NAVREST.iv); if(NAVREST.on) navRestSet(false); try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} try { navShEnd(); } catch(e){} NAVSH = null; var jm = $("jpMenu"); if(jm && /^nav(st|sh)$/.test(jm.getAttribute("data-kind")||"")) closeJpMore(); NAV = null; v3dDone = true; cancelAnimationFrame(nav3dArrowRaf); nav3dUpdate();
   if(map && (map.getPitch() > 1 || (navRotOn || nav3d) && map.getBearing())) map.easeTo({bearing:0, pitch:0, duration: reduceMotion ? 0 : 500}); document.body.classList.remove("navon");
   try { if(navWake) navWake.release(); } catch(e){} navWake = null;
   var el = $("navUi"); if(el) el.remove(); scheduleOverlay(); placeFloating();
@@ -935,7 +936,7 @@ function navRender(){
   put(".nv-then", nextH); put(".nv-off", offH); put(".nv-side", sideH); put(".nv-foot", footH);
   var ft = el.querySelector(".nav-foot"), fr = ft ? ft.getBoundingClientRect() : null, fh = fr && fr.height && fr.right > innerWidth - 80 ? Math.round(innerHeight - fr.top) : 84;
   if(el.__fh!==fh){ el.__fh = fh; el.style.setProperty("--nav-foot-h", fh+"px"); }
-  navStUpd(); navShTick();
+  navStUpd(); navShTick(); navRestTick();
   el.querySelector(".nv-foot").style.setProperty("--p", prog.toFixed(3));
   navOrient(); navPlace(); nav3dUpdate();
 }
@@ -1041,6 +1042,43 @@ function navViaCheck(){ var N = NAV; if(!N || !me || !N.vias || !N.vias.length) 
 
 // Bereiche der Navigation von unten: leichter Schleier dahinter; eine noch sichtbare Meldung rückt über den Bereich
 function navSheetBg(M){ var sr = document.createElement("div"); sr.id = "lmScrim"; sr.className = "npv"; document.body.insertBefore(sr, M); [80, 450, 800].forEach(function(ms){ setTimeout(function(){ try { tPlace(); } catch(e){} }, ms); }); }
+/* Ruhe-Anzeige (Stufe 7, Ferdinand 10.12.2026): nach 30 s ohne Berührung wird der Bildschirm dunkel und zeigt nur den nächsten Schritt groß
+   (spart Strom, lenkt nicht ab). Hell wird es wieder bei einem Tipp, kurz vor dem Abbiegen/Aussteigen, am Ziel, wenn man vom Weg abkommt
+   und sobald ein Bereich offen ist. Nur Ein- und Ausblenden (opacity), keine Bewegung. */
+var NAVREST = {t:Date.now(), on:false, iv:0, ms:30000};
+function navRestCan(){ var N = NAV; return !!(N && N.pts && !N.busy && !N.arrived && !N.hidden && !$("jpMenu") && document.visibilityState!=="hidden" && !(N.offD > 45 && !N.inRide)); }
+// nah an der nächsten Stelle: wach bleiben (gleiche Schwellen wie die Vorankündigung der Ansagen)
+function navRestNear(){ var N = NAV, st = N && N.next; if(!st || st.arrive) return N ? N.left < 120 : false; var dn = Math.max(0, N.cum[st.i] - N.s), ride = /^Aussteigen/.test(st.text);
+  return dn <= (N.mode==="car" ? 300 : ride ? 400 : N.mode==="bike" ? 150 : 80); }
+function navRestWake(){ NAVREST.t = Date.now(); if(NAVREST.on) navRestSet(false); }
+function navRestSet(on){
+  NAVREST.on = on; var el = $("navRest");
+  if(on && !el){ el = document.createElement("div"); el.id = "navRest"; el.setAttribute("role", "button"); el.setAttribute("aria-label", "Ruhe-Anzeige – tippen zum Aufwecken"); document.body.appendChild(el);
+    el.addEventListener("pointerdown", function(e){ e.preventDefault(); e.stopPropagation(); navRestWake(); }, true);
+    el.addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); }, true); }
+  if(!el) return;
+  if(on){ navRestDraw(); void el.offsetWidth; el.classList.add("on"); }
+  else { el.classList.remove("on"); setTimeout(function(){ var x = $("navRest"); if(x && !NAVREST.on) x.remove(); }, 450); }
+  document.body.classList.toggle("navrest", on);
+}
+function navRestDraw(){
+  var N = NAV, el = $("navRest"); if(!N || !el || !NAVREST.on) return;
+  var nx = N.next, left = N.left!=null ? N.left : N.total, secs = N.secs && N.total ? N.secs * (left / N.total) : left / WALK, dn = nx ? Math.max(0, N.cum[nx.i] - N.s) : left;
+  var fd = nx && dn > 8 ? fmtDist(dn) : nx ? "Jetzt" : fmtDist(left), k = fd.lastIndexOf(" "), dH = k > 0 ? esc(fd.slice(0, k))+"<span>"+esc(fd.slice(k + 1))+"</span>" : esc(fd);
+  var tx = nx ? navSplit(nx.text) : {a:"Weiter zum Ziel", s:N.tgt.n || ""}, gl = nx ? (nx.ic || navGlyph(N, nx)) : NAVFLAG;   // kräftiger Pfeil statt der feinen Kreuzungs-Zeichnung: aus der Entfernung lesbar
+  var h = "<div class=\"nr-c\"><div class=\"nr-i\">"+gl+"</div><div class=\"nr-d\">"+dH+"</div><div class=\"nr-s\">"+(nx && nx.lines ? "<span class=\"nh-lines\">"+navBuls(nx.lines)+"</span>"+esc(nx.dir || "") : esc(tx.s || tx.a))+"</div>"+(tx.s ? "<div class=\"nr-a\">"+esc(tx.a)+"</div>" : "")+"</div>"+
+    "<div class=\"nr-f\"><b>"+navMins(secs)+" Min. · Ankunft "+navHm(Date.now() + secs*1000)+"</b><small>Tippen zum Aufwecken</small></div>";
+  if(el.__h!==h){ el.__h = h; el.innerHTML = h; }
+}
+// läuft jede Sekunde und bei jeder Standortmeldung
+function navRestTick(){
+  if(!NAV){ if(NAVREST.on) navRestSet(false); return; }
+  if(!navRestCan() || navRestNear()){ NAVREST.t = Date.now(); if(NAVREST.on) navRestSet(false); return; }
+  if(!NAVREST.on && Date.now() - NAVREST.t >= NAVREST.ms) navRestSet(true);
+  if(NAVREST.on) navRestDraw();
+}
+["pointerdown", "keydown", "wheel"].forEach(function(ev){ document.addEventListener(ev, function(e){ if(NAV && !(e.target && e.target.id==="navRest")) navRestWake(); }, {capture:true, passive:true}); });
+
 /* Schritte-Liste (Stufe 3): alle kommenden Schritte als Bereich von unten; der nächste ist hervorgehoben, Entfernung läuft mit */
 function navStHtml(){
   var N = NAV; if(!N) return "";
