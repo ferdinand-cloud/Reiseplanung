@@ -8808,7 +8808,8 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 #tripMenu .tm-fld{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:42px;border-radius:21px;padding:0 14px;background:var(--fill);color:var(--muted);cursor:text}
 #tripMenu .tm-fld svg{width:17px;height:17px;flex:none}
 #tripMenu .tm-fld .tm-q{flex:1;min-width:0;height:40px;margin:0;padding:0;border:0;background:none;outline:none;font:400 16px/1.2 var(--f-body);color:var(--ink);-webkit-appearance:none;appearance:none}
-#tripMenu .tm-fld .tm-q::-webkit-search-cancel-button{-webkit-appearance:none}
+#tripMenu .tm-fld .tm-q::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+#tripMenu .tm-fld .tm-q:focus{box-shadow:none;outline:none;border-radius:0}
 #tripMenu .tm-fld:focus-within{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}
 #tripMenu button.tm-abb{flex:none;margin:0;padding:6px 2px;border:0;background:none;color:var(--accent);font:400 16px/1.2 var(--f-body)}
 #tripMenu .tm-res.tm-typing{min-height:calc(100% - 60px)}

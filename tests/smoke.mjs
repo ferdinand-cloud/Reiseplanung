@@ -13739,6 +13739,7 @@ await test("Reise-Menü „Ein Blatt“: Kopf fest, Suchfeld klebt, Suche über 
   // Suche: Reisen und Ziele
   await page.locator("#tripMenu .tm-q").fill("altreise 3"); await page.waitForTimeout(150);
   ok(await page.locator("#tripMenu .tm-res .tm-row[data-trip=t_x3]").count()===1 && await visible("#tripMenu [data-act=tmabb]"), "Suche findet die Reise nicht oder „Abbrechen“ fehlt");
+  ok(await page.evaluate(() => { const q = document.querySelector("#tripMenu .tm-q"), c = getComputedStyle(q); return c.boxShadow==="none" && c.borderTopWidth==="0px"; }), "Suchfeld zeigt beim Tippen einen zweiten Rahmen im Feld (live 10.12.)");
   await rp(`renderTop(); true`); ok(await page.locator("#tripMenu .tm-q").inputValue()==="altreise 3", "Neuaufbau während der Eingabe löscht die Suche");
   await shot("menue-suche");
   await click("#tripMenu [data-act=tmabb]"); await page.waitForTimeout(150);
