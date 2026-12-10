@@ -5298,8 +5298,11 @@ body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px)
 .ch-sfld > svg{width:19px;height:19px;flex:0 0 19px}
 .ch-sfld .ch-sin{flex:1;min-width:0;height:100%;border:0;border-radius:0;background:none;padding:0;margin:0;font:400 17px/1.2 var(--f-body);color:var(--ink);outline:none;box-shadow:none;-webkit-appearance:none;appearance:none}
 .ch-sfld .ch-sin::placeholder{color:var(--muted)}
-.ch-sx{display:none;flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:0;padding:0;background:var(--fill);color:var(--ink);place-items:center;cursor:pointer}
-.ch-sx svg{width:15px;height:15px}
+/* × sitzt IM Suchfeld rechts (wie iOS), das Feld behält seine Breite (iPhone-Test 11.12.2026; vorher eigener Kreis daneben, Feld schrumpfte) */
+.ch-stop{position:relative}
+.ch-sx{display:none;position:absolute;right:9px;top:50%;margin-top:-14px;width:28px;height:28px;border:0;padding:5px;background:none;color:color-mix(in srgb,var(--ink) 38%,transparent);place-items:center;cursor:pointer}
+.ch-sx svg{width:18px;height:18px;display:block}
+.ch-stop:focus-within .ch-sfld,.ch-page.sq .ch-sfld{padding-right:42px}
 .ch-stop:focus-within .ch-sx,.ch-page.sq .ch-sx{display:grid}
 .ch-slbl{margin:6px 0 4px;font:600 12.5px/1.2 var(--f-body);letter-spacing:.01em;text-transform:none;color:var(--muted)}
 .ch-slbl ~ .ch-slbl{margin-top:16px}
@@ -6714,8 +6717,8 @@ button.akt-row{cursor:pointer}
 .akt-th{width:42px;height:42px;border-radius:9px;overflow:hidden;flex:none;background:rgba(118,118,128,.12)}.akt-th img{width:100%;height:100%;object-fit:cover;display:block}
 /* Ort-Detail aus den Aktivitäten liegt ÜBER der Reiseseite (z 66) */
 body:has(#rspView.on:not([hidden])) #jPop{z-index:67}
-/* Reise-Menü: × und Lupe mittig im Kreis (alte Regel .tripmenu button setzt justify-content:space-between → Inhalt klebte links, v786) */
-#tripMenu button.tm-x,#tripMenu button.tm-sq{justify-content:center;align-content:center;text-align:center}
+/* Reise-Menü: ×, Lupe und Zurück-Pfeil mittig im Kreis (alte Regel .tripmenu button setzt justify-content:space-between → Inhalt klebte links, v786; ‹ auf „Alle Reisen“ 11.12.2026). Neue runde Knöpfe im Reise-Menü hier eintragen. */
+#tripMenu button:is(.tm-x,.tm-sq,.tm-back){justify-content:center;align-content:center;text-align:center}
 /* ===== Pop-ups mit Kopf (.pop-head) als Bereich von unten (Ferdinand 08.12.2026: „Die Menüs sollen von unten erscheinen, so wie die anderen auch“).
    Gilt für alle Pop-ups in #catPop/#zPop/#wishPop (Route zu …, Gruppen für …, Spots gruppieren, Kategorie, Wegpunkt …): unten bündig, helles Glas,
    Griff, × links, Titel mittig; fährt beim Öffnen mit der Feder ein (shIn → .sh-in, srup), nach unten wegwischbar (WEG), Tastatur: wächst um --shkb. ===== */
@@ -6941,7 +6944,7 @@ body.k2e.k2tm #tripMenu{z-index:25} body.k2e.k2tm.sheetfull::after{z-index:24} /
 body.k2e #layers .l-hd .l-x,body.k2e #laySub .ls-hd .ls-x{grid-column:3;grid-row:2}
 body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 #jpMenu.lm-sheet .lm-hd .lm-x{order:3}
-#jpMenu.lm-sheet .lm-hd .lm-tt{flex:1;min-width:0}
+#jpMenu.lm-sheet .lm-hd .lm-tt{flex:1;min-width:0;margin-right:0;margin-left:44px} /* Ausgleich für das × rechts, sonst steht der Titel 44 px links der Mitte (iPhone-Test 11.12.2026) */
 /* ===== REGEL HAUPTAKTION UNTEN (Ferdinand 08.12.2026): Fertig/Sichern/Übernehmen/Hinzufügen/Weiter … als blauer Knopf unten über die volle Breite,
    klebt am unteren Rand des Bereichs (.sh-foot, von shHead erzeugt, footPlace setzt ihn ans Ende). ===== */
 /* Tastatur offen: sie deckt den Home-Balken ab – Abstand für den Balken (safe-area unten) entfällt, sonst Lücke über der Tastatur
@@ -13968,7 +13971,7 @@ var chLsQ = "", chLsPreOn = false;
 function chListHead(){ var me = acct.user && acct.user.uid;
   return "<div class=\"ls-head dc-head\"><div class=\"dc-title ch-title\"><b>Chats</b>"+(me ? "<button type=\"button\" class=\"ch-plus\" data-act=\"chnewtog\" aria-label=\"Neuer Chat\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M10 4v12M4 10h12\"/></svg></button>" : "")+"</div>"+
     (me && (CH.list.length || chLsQ) ? "<div class=\"ch-stop\"><label class=\"ch-sfld\" data-noclr><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg><input type=\"search\" class=\"ch-sin\" placeholder=\"Suchen\" aria-label=\"Chats und Nachrichten durchsuchen\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
-      "<button type=\"button\" class=\"ch-sx\" data-act=\"chlsx\" aria-label=\"Suche beenden\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5.5 5.5l9 9M14.5 5.5l-9 9\"/></svg></button></div>" : "")+"</div>"; }
+      "<button type=\"button\" class=\"ch-sx\" data-act=\"chlsx\" aria-label=\"Suche beenden\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"8\" fill=\"currentColor\"/><path d=\"M7 7l6 6M13 7l-6 6\" stroke=\"var(--clrx-fg,#fff)\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg></button></div>" : "")+"</div>"; }
 function chListRow(c, i, pv0){ var me = acct.user && acct.user.uid, u = chOther(c), L = c.last || {}, un = chUnread(c);
   var pre = L.from===me ? "Du: " : c.grp && L.from && (L.t || L.place) ? chName(L.from)+": " : "";
   var pv = pv0 != null ? pv0 : (L.t ? esc(L.t) : L.place ? ic(L.ph ? "camera" : "pin", "ii")+esc(L.place) : "");
