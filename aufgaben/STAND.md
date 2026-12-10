@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (24)
+## Zu testen am iPhone (25)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
@@ -31,11 +31,12 @@ _nichts_
 - [Eigenes Profil als Globus (Paket C)](zu-testen/2026-12-09-eigenes-profil-als-globus-paket-c.md) – Weltkarte im eigenen Profil – Fotokreise, Globus, getönte Länder · v949
 - [Reise nachtragen (Paket B, Teil 1)](zu-testen/2026-12-09-reise-nachtragen-paket-b-teil-1.md) – alte Reise nachtragen – mehrere aus Liste, ungefähre Daten, privat bis Freigabe · v930
 - [Tastatur überall flüssig](zu-testen/2026-12-09-tastatur-ueberall-fluessig.md) – Bereiche, Pop-ups, Kommentare, KI, Reise-Suche, Anmeldung – gleiten mit der Tastatur ohne Springen · v941
+- [Fixierte Chats umsortieren](zu-testen/2026-12-10-fixierte-chats-umsortieren.md) – Fixierte Chats per Halten und Ziehen umsortieren · v1059
 - [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](zu-testen/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) – Kapsel „Welt“ am Globus, Reise-Menü mit festem Kopf, Freunde unterwegs, „Alle Reisen“-Seite · v1049
 
-## In Arbeit (1)
+## In Arbeit (0)
 
-- [Fixierte Chats umsortieren](in-arbeit/2026-12-10-fixierte-chats-umsortieren.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFEPLWGb1KcZ4YGSq7ri2rKu)
+_nichts_
 
 ## Als Nächstes (5, in dieser Reihenfolge)
 
