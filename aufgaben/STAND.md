@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (21)
+## Zu testen am iPhone (20)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
@@ -27,17 +27,17 @@ _nichts_
 - [Standort mit Freunden teilen](zu-testen/2026-12-08-standort-mit-freunden-teilen.md) – mit einem echten Freund – teilen, Dauer, Genau/Stadt/Aus, Profilbilder auf Karte und Globus · v842
 - [Symbole filigran](zu-testen/2026-12-08-symbole-filigran.md) – Strichstärken in Text, Listen, Leiste, auf Fotos – wirken sie fein und einheitlich? · v900
 - [Zwischen den Hauptseiten wischen](zu-testen/2026-12-08-zwischen-den-hauptseiten-wischen.md) – links/rechts zwischen den Seiten der Leiste wischen, Karte vom rechten Rand · v837
-- [Effekte der App (Runden 1–6)](zu-testen/2026-12-09-effekte-der-app-runden-1-6.md) – Effekte im Alltag – Tippen, Laden, Listen, Haken/Herz, Seitenwechsel, Chat wie iMessage, Kartenflug, Bereiche greifbar · v906–v918
 - [Fixierte Chats umsortieren](zu-testen/2026-12-10-fixierte-chats-umsortieren.md) – Fixierte Chats per Halten und Ziehen umsortieren · v1059
 
 ## In Arbeit (0)
 
 _nichts_
 
-## Als Nächstes (7, in dieser Reihenfolge)
+## Als Nächstes (8, in dieser Reihenfolge)
 
 - [ÖPNV-Navigation ignoriert Wegpunkte](offen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md)
 - [Verdacht: falsche Reise bei alten Chat-Fotos](offen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md)
+- [Effekte der App (Runden 1–6)](offen/2026-12-09-effekte-der-app-runden-1-6.md) – nicht ok: 2026-12-10 – Einiges unstimmig. Beispiel: Vom Chat nach links zur Seite mit der Lupe wischen zeigt eine Fehlermeldung. Thread: Ferdinand zuerst fragen, was genau nicht passt – er schickt Screenshots in den Chat.
 - [Globus auch im fremden Profil](offen/2026-12-09-globus-auch-im-fremden-profil.md)
 - [Paket A: KI-Assistent (Vorschau)](offen/2026-12-09-paket-a-ki-assistent-vorschau.md)
 - [Paket B Rest: alte Reisen nachtragen](offen/2026-12-09-paket-b-rest-alte-reisen-nachtragen.md)
