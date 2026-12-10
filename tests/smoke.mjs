@@ -9620,6 +9620,7 @@ await test("Personen markieren (Entwurf B, 10.12.): Zeile „mit … und dir“ 
   await page.waitForSelector("#pvLayer .pv-info .tg-with", {timeout:4000});
   const ln = await page.evaluate(() => { const b = document.querySelector("#pvLayer .tg-with"); return {t:b.innerText.replace(/\s+/g, " "), av:b.querySelectorAll(".tg-av").length, bg:getComputedStyle(b).backgroundColor}; });
   ok(/mit @?anna und dir/.test(ln.t) && ln.av===2 && ln.bg==="rgba(0, 0, 0, 0)", "Zeile „mit … und dir“ fehlt oder hat Kasten: "+JSON.stringify(ln));
+  await shot("personen-markieren-foto");
   // Tipp → Bereich von unten „Auf diesem Foto“: anna, Abschnitt Du mit Schalter, Mich entfernen rot unten
   await click("#pvLayer .tg-with");
   await page.waitForSelector("#catPop .tg-card");
@@ -9627,6 +9628,7 @@ await test("Personen markieren (Entwurf B, 10.12.): Zeile „mit … und dir“ 
   const sh = await page.evaluate(() => { const c = document.querySelector("#catPop .tg-card"), r = c.getBoundingClientRect(); return {t:c.innerText, bottom:innerHeight - r.bottom, sw:!!c.querySelector("[data-act=tgsh][role=switch]"), off:!!c.querySelector("[data-act=tgmeoff]"),
     x:c.querySelector(".pop-head .x").getBoundingClientRect().left > r.left + r.width/2, z:+getComputedStyle(document.querySelector("#catPop")).zIndex, del:getComputedStyle(c.querySelector("[data-act=tgmeoff]")).color}; });
   ok(/Auf diesem Foto/.test(sh.t) && /anna/.test(sh.t) && /In meinem Profil zeigen/.test(sh.t) && sh.sw && sh.off && sh.x && sh.bottom < 2, "Bereich „Auf diesem Foto“ unvollständig: "+JSON.stringify(sh));
+  await shot("personen-markieren-bereich");
   // Schalter: sh im eigenen Verzeichnis
   await click("#catPop [data-act=tgsh]");
   ok(await rp(`JSON.stringify(window.__log.filter(function(l){ return l[0]==="upd" && /tagIn.u_me.items./.test(l[1]); }).map(function(l){ return l[2]; }))`)==='[{"sh":true}]', "Profil-Schalter schreibt nicht: "+await rp(`JSON.stringify(window.__log)`));
@@ -9636,6 +9638,7 @@ await test("Personen markieren (Entwurf B, 10.12.): Zeile „mit … und dir“ 
   ok(/mit @?anna$/.test((await page.evaluate(() => document.querySelector("#pvLayer .tg-with").innerText)).replace(/\s+/g, " ").trim()), "Ich stehe noch in der Zeile");
   ok(await page.locator("#toast [data-act=tgundo]").count()===1, "Rückgängig fehlt");
   ok(await rp(`window.__log.filter(function(l){ return /photos\\/ph_a/.test(l[1]); }).length`)===0, "Zu früh geschrieben");
+  await shot("personen-markieren-rueckgaengig");
   await click("#toast [data-act=tgundo]");
   ok(/mit @?anna und dir/.test(await page.evaluate(() => document.querySelector("#pvLayer .tg-with").innerText.replace(/\s+/g, " "))), "Rückgängig stellt nicht wieder her");
   await rp(`tgMeOff("p", S.cur, "ph_a"); tgUndoFlush(); true`);
@@ -9649,6 +9652,8 @@ await test("Personen markieren (Entwurf B, 10.12.): Zeile „mit … und dir“ 
   const pk = await page.evaluate(() => ({t:document.querySelector("#catPop .tgp-card").innerText, on:[...document.querySelectorAll("#catPop .tg-prow.on")].map(b => b.getAttribute("data-uid")), go:document.querySelector("#catPop .tgp-go").innerText}));
   ok(/Mitreisende/i.test(pk.t) && /Freunde/i.test(pk.t) && !/@ben\n@ben/.test(pk.t) && /ben/.test(pk.t) && pk.on.join()==="u_anna" && /1 markiert/.test(pk.go), "Markieren-Liste falsch: "+JSON.stringify(pk));
   await click("#catPop .tg-prow[data-uid=u_ben]");
+  await shot("personen-markieren-liste");
+  ok(await page.evaluate(() => { const l = [...document.querySelectorAll("#catPop .tg-pl")]; return l.length===2 && l[0].getBoundingClientRect().height < 200 && /Mitreisende/i.test(document.querySelector("#catPop .tgp-res .ag-lbl").innerText) && document.querySelector("#catPop .tgp-res .ag-lbl").getBoundingClientRect().top >= document.querySelector("#catPop .tgp-res").getBoundingClientRect().top - 1; }), "Markieren-Liste: Abschnitt zu hoch oder Überschrift verdeckt");
   ok(/2 markiert/.test(await page.textContent("#catPop .tgp-go")), "Zähler steigt nicht");
   await click("#catPop .tgp-go"); await page.waitForTimeout(300);
   const wr = await rp(`JSON.stringify(window.__log.filter(function(l){ return l[0]==="bset"; }).map(function(l){ return [l[1].replace(/^.*\\/(photos|tagIn)\\//, "$1/"), l[2].tg || l[2].k]; }))`);
