@@ -186,7 +186,7 @@ function globeBg(){
   globePad(z);
   if(GLOBE && z < SPACEZ) globeRand();
   var sp = GLOBE && z < Math.log2(window.innerHeight*Math.PI/512) + .2;
-  if(document.body.classList.contains("mapspace")!==sp) document.body.classList.toggle("mapspace", sp);
+  if(document.body.classList.contains("mapspace")!==sp){ document.body.classList.toggle("mapspace", sp); if(typeof kvTopRender==="function") kvTopRender(); } // Weltansicht: Kapsel „Reise wählen“
 }
 /* Globus mittig in der FREIEN Fläche (Ferdinand 08.12.2026, IMG_3329): seit die Leiste unten liegt, ist oben nur noch die Statusleiste, unten aber
    Kapsel + Planungsleiste (bzw. der Tagesplan-Bereich). Weit rausgezoomt rückt die Kartenmitte per Kamera-Padding in die Mitte zwischen

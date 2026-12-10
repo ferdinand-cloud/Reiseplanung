@@ -13599,6 +13599,30 @@ await test("Globus: weit rausgezoomt ist die Karte eine Kugel, Punkte auf der R�
   ok(await rp(`map.getMinZoom()`)===0, "Flache Karte: Mindest-Zoom bleibt gesetzt");
 });
 
+/* Ferdinand 10.12.2026 (IMG_3414): In der Weltansicht (Globus) oben links die Kapsel „Reise wählen“ – öffnet das Reise-Menü; Tag und Umschalter erst nach der Wahl, Umschalter nie als Beobachter */
+await test("Weltansicht: Kapsel „Reise wählen“ oben links, Tag und Planen/Unterwegs erst nach der Wahl, Beobachter ohne Umschalter", async () => {
+  await seed(); await rp(`setSheet("min"); GLOBE = true; globeSet(); map.jumpTo({center:[-40, 45], zoom:0, pitch:0, bearing:0}); true`);
+  await page.waitForFunction(() => window.__rp(`document.body.classList.contains("mapspace")`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(300);
+  ok(await rp(`document.body.classList.contains("mapspace")`), "Voraussetzung: Globus (mapspace) nicht aktiv");
+  ok(await visible("#kvTrip") && /Reise wählen/.test(await page.locator("#kvTrip").innerText()), "Weltansicht: Kapsel „Reise wählen“ fehlt: "+await rp(`$("kvTop").innerHTML.slice(0, 200)`));
+  ok(!(await visible("#kvTop .kv-day")) && !(await visible("#kvTop .kv-mode")), "Weltansicht: Tag oder Umschalter schon sichtbar");
+  const r = await page.evaluate(() => { const e = document.getElementById("kvTrip").getBoundingClientRect(); return {l:e.left, t:e.top}; });
+  ok(r.l <= 14 && r.t < 47 + 20, "Kapsel nicht oben links: "+JSON.stringify(r)); await shot("welt-reise-waehlen");
+  await click("#kvTrip"); await page.waitForTimeout(400);
+  ok(await rp(`!$("tripMenu").hidden`), "Kapsel öffnet das Reise-Menü nicht");
+  await page.locator("#tripMenu .tm-row[data-trip=t_test]").click();
+  await page.waitForFunction(() => window.__rp(`!document.body.classList.contains("mapspace") && !map.isMoving()`), null, {timeout:6000}).catch(() => {}); await page.waitForTimeout(300);
+  ok(!(await rp(`document.body.classList.contains("mapspace")`)), "Nach der Wahl fliegt die Karte nicht in die Reise");
+  ok(await visible("#kvTop .kv-day") && await visible("#kvTop .kv-mode") && !/Reise wählen/.test(await page.locator("#kvTrip").innerText()), "Nach der Wahl: Reise, Tag oder Umschalter fehlen");
+  // Beobachter: Tag ja, Umschalter nie
+  await rp(`META.t_test = {owner:"u_o", members:["u_o"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; OWNN.u_o = "ferdinand"; KNOWN.t_test = 1; renderAll(); kvRender(); true`); await page.waitForTimeout(200);
+  ok(await rp(`isViewer()`), "Voraussetzung: nicht Beobachter");
+  ok(await visible("#kvTop .kv-day") && !(await visible("#kvTop .kv-mode")), "Beobachter: Umschalter sichtbar oder Tag fehlt");
+  await rp(`map.jumpTo({zoom:0}); true`); await page.waitForTimeout(400);
+  ok(/Reise wählen/.test(await page.locator("#kvTrip").innerText()) && !(await visible("#kvTop .kv-day")), "Beobachter, Globus: keine Kapsel „Reise wählen“");
+  await rp(`delete META.t_test; GLOBE = false; globeSet(); renderAll(); true`);
+}, {safe:{top:47, bottom:34}});
+
 await test("3D-Karte: nach Rauszoomen aus 3D (Karte wird flach) lässt sich die Karte weiter verschieben", async () => {
   await seed(); await rp(`reduceMotion = false; lsSet("rp-3dv", "1"); v3d = true; v3dDone = true; map.jumpTo({center:[-73.985, 40.758], zoom:14.2, pitch:50}); true`);
   await page.waitForTimeout(300);

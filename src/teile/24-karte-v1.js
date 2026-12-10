@@ -17,8 +17,15 @@ var KVCHEV = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" s
 var KVCHK = "<svg viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 8.5l3 3 6-7\"/></svg>";
 
 /* ---- Kopfleiste ---- */
+/* Weltansicht (Globus, body.mapspace; Ferdinand 10.12.2026, IMG_3414): oben links nur die Kapsel „Reise wählen“ (öffnet dasselbe Reise-Menü),
+   keine Tageskapsel, kein Umschalter Planen | Unterwegs. Erst wenn eine Reise gewählt ist (die Karte fliegt hinein), erscheinen Tag und – nur bei
+   Reisen, die man bearbeiten darf – der Umschalter. Stöbern behält „Stöbern ⌄“. */
+function kvWorld(){ return document.body.classList.contains("mapspace") && zsOn()!==BRW; }
 function kvTopRender(){
   var el = $("kvTop"); if(!el) return;
+  if(kvWorld()){ var hw = "<button type=\"button\" class=\"kv-cap kv-trip kv-wsel\" id=\"kvTrip\" data-act=\"kvtrip\" aria-haspopup=\"true\" aria-expanded=\""+!$("tripMenu").hidden+"\" aria-label=\"Reise wählen\">"+
+      "<span class=\"k2th\" style=\"--cc:var(--muted)\">"+ic("trip")+"</span><b>Reise wählen</b>"+CHEV+"</button>";
+    if(el._h!==hw){ el._h = hw; el.innerHTML = hw; } return; }
   var zs = zsOn(), d = !zs && !noTrip() ? dayByKey(cur) : null, all = d && allOn();
   var h = "<button type=\"button\" class=\"kv-cap kv-trip"+(zs===BRW ? " kv-brw" : "")+"\" id=\"kvTrip\" data-act=\"kvtrip\" aria-haspopup=\"true\" aria-expanded=\""+!$("tripMenu").hidden+"\" aria-label=\"Reise: "+esc(k2TripName())+" – wechseln\">"+
     (zs===BRW ? "<span class=\"k2th kv-glob\">"+ic("globe")+"</span>" : k2TripThumb())+"<b>"+(!zs && isViewerOf(S.cur) ? "<i class=\"tb-obs\">"+ic("eye")+"</i>" : "")+esc(k2TripName())+"</b>"+CHEV+"</button>";

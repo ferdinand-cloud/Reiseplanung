@@ -7333,7 +7333,7 @@ body.k2e .kvtop>*{pointer-events:auto}
 .kv-mode button{width:34px;height:34px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:none;color:var(--muted);cursor:pointer;transition:background .2s,color .2s}
 .kv-mode button svg{width:19px;height:19px}
 .kv-mode button[aria-pressed=true]{background:var(--ink);color:var(--bg,#fff)}
-body.profopen .kvtop,body.navon .kvtop,body.sheetfull .kvtop,body.srch-open .kvtop,body.mapspace .kvtop{visibility:hidden}
+body.profopen .kvtop,body.navon .kvtop,body.sheetfull .kvtop,body.srch-open .kvtop{visibility:hidden} /* Globus (mapspace): Kapsel „Reise wählen“ statt nichts (Ferdinand 10.12.2026) */
 /* Tageslinie links, senkrecht mittig zwischen Kopfleiste und KI */
 body.k2e .kvline:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px;position:fixed;z-index:15;left:max(12px,env(safe-area-inset-left,0px));width:46px;padding:7px 0;border-radius:23px;isolation:isolate;
   background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh)}
@@ -7509,7 +7509,7 @@ body.kvdrag .kvplan .kvp{padding-bottom:46px}
 @media (max-width:700px){ body.k2e.kvcap #srchPop.sh-on > .ag-card.srch.sh-card{height:calc(var(--kvh,100dvh) - var(--kvmt,150px) - var(--nbx)) !important}
   body.k2e.kvcap:not(.kb) #srchPop.sh-on:not(.kv-hi) > .ag-card.srch.sh-card{height:calc(var(--kvh,100dvh)*.5 - var(--nbx)) !important} }
 /* Kopfleiste bleibt über dem hohen Bereich sichtbar (er endet unter der Auswahl) */
-body.kvcap.sheetfull:not(.profopen):not(.navon):not(.mapspace):not(.srch-open) .kvtop,body.kvcap.srch-open:not(.kb):not(.profopen):not(.navon):not(.mapspace) .kvtop{visibility:visible}
+body.kvcap.sheetfull:not(.profopen):not(.navon):not(.srch-open) .kvtop,body.kvcap.srch-open:not(.kb):not(.profopen):not(.navon) .kvtop{visibility:visible}
 body.k2e.kvcap.sheetfull .sheet{padding-top:0;border-radius:var(--nbr) !important}
 #srchPop.acctpop.kv-sw,#srchPop.acctpop.kv-sw > .ag-card.srch,#srchPop.acctpop.fx-in.kv-sw,#srchPop.acctpop.fx-in.kv-sw > .ag-card.srch{animation:none !important}
 /* Kopfleiste: Umschalter Planen/Unterwegs immer fest oben rechts (Ferdinand 08.12. 22:24), Reise-Kapsel nimmt den freien Platz und kürzt den Namen */
@@ -7889,7 +7889,7 @@ img[data-ph]{transition:opacity .35s ease}
   body.k2e.kvcap #srchPop.sh-on > .ag-card.srch.sh-card{margin-bottom:var(--nbs) !important;height:calc(var(--kvh,100dvh) - var(--kvmt,150px) - var(--nbs)) !important;max-height:none !important}
   body.k2e.kvcap:not(.kb) #srchPop.sh-on:not(.kv-hi) > .ag-card.srch.sh-card{height:calc(var(--kvh,100dvh)*.5 - var(--nbs)) !important}
   body.k2e.kvcap #srchPop .ag-card.srch.sh-card.sh-kb[style*="--shkb"]{padding-bottom:max(0px,calc(var(--shkb) - var(--nbs))) !important}
-  body.kvcap.srch-open.kb:not(.profopen):not(.navon):not(.mapspace) .kvtop{visibility:visible}
+  body.kvcap.srch-open.kb:not(.profopen):not(.navon) .kvtop{visibility:visible}
 }
 /* Abdunkeln nur in der hohen Stufe, bei Suche, Gemerkt und Plan gleich (Ferdinand 09.12.2026): ein Schleier #kvDim über der Karte; die Suche selbst dunkelt nicht mehr ab */
 .kvdim{position:fixed;inset:0;z-index:14;background:rgba(0,0,0,.12);opacity:0;pointer-events:none;transition:opacity .3s ease}
