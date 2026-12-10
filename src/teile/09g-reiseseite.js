@@ -54,7 +54,8 @@ function rspHTML(){
     B.push(btn("rspgo", ic("useradd"), "Einladen", false, false, " data-v=\"seti\"")); }
   h += "<div class=\"rsp-bs\">"+B.join("")+"</div>";
   // Nachgetragene Reise (09i): Freigabe je Reise – Privat · Freunde · Alle (B6)
-  if(!vw && t.nach && canManage(id)){ var fr = t.frei || "p"; h += "<div class=\"rsp-isl\">"+row("rnfreiopen", ic(fr==="a" ? "globe" : fr==="f" ? "friends" : "lock"), "Wer sieht die Reise", fr==="a" ? "Alle" : fr==="f" ? "Deine Freunde" : "Nur du", "")+"</div>"; }
+  if(!vw && t.nach && canManage(id)){ var fr = t.frei || "p"; h += "<div class=\"rsp-isl\">"+row("rnfreiopen", ic(fr==="a" ? "globe" : fr==="f" ? "friends" : "lock"), "Wer sieht die Reise", fr==="a" ? "Alle" : fr==="f" ? "Deine Freunde" : "Nur du", "")+
+    row("rnphopen", ic("camera"), "Fotos zuordnen", (function(){ var n = tripPhotos(id).length; return n ? n+(n===1 ? " Foto" : " Fotos")+" · weitere nach Aufnahmezeit" : "nach Aufnahmezeit"; })(), "")+"</div>"; }
   // Geplant: Ankündigen oben
   if(!vw && st!=="done" && typeof anCanFor==="function" && anCanFor(id)){ var ab = anBtnInfo(id);
     h += "<div class=\"rsp-isl\">"+(ab.on || ab.old ? row("antips", ic("bulb"), ab.on ? "Tipps zu deiner Ankündigung" : "Tipps aus deiner Ankündigung", ab.n ? ab.n+(ab.n===1 ? " neuer Tipp" : " neue Tipps") : ab.on ? "Angekündigt" : "Ankündigung beendet", ab.n ? "<i class=\"rsp-dot\"></i>" : "", " data-v=\""+esc(ab.id)+"\"")

@@ -5398,6 +5398,40 @@ await test("Reise nachtragen: Kapsel neben Neue Reise, Name zuerst, Städte/Regi
   await rp(`rnClose(); profTab = "mine"; true`);
 });
 
+await test("Reise nachtragen: Fotos zuordnen nach Aufnahmezeit/-ort, Prüfansicht je Stadt, abwählen, übernehmen (B4a)", async () => {
+  await seed();
+  const id = await rp(`var t = rnMake("Portugal 2015", rnMkOrte([{n:"Lissabon", la:38.72, lo:-9.14, pz:{m:[7]}}, {n:"Porto", la:41.15, lo:-8.61, pz:{m:[8]}}], 2015), {y:2015, m:[7, 8]}); save(); t.id`);
+  // Zuordnung: Zeit → Stadt, Ort → Stadt, falsches Jahr → passt nicht, ohne Daten → Reise
+  ok(await rp(`var t = S.trips["${id}"], o = t.orte, its = [{i:0, when:new Date(2015, 6, 10, 12)}, {i:1, when:new Date(2015, 7, 3, 9)}, {i:2, when:new Date(2015, 6, 20), gps:{la:41.14, lo:-8.6}}, {i:3, when:new Date(2019, 6, 1)}, {i:4}];
+    rnPhSort(t, its); var g = {}; its.forEach(function(x){ g[x.i] = x.g+(x.on ? "+" : "-"); }); JSON.stringify(g)===JSON.stringify({0:o[0].id+"+", 1:o[1].id+"+", 2:o[1].id+"+", 3:"x-", 4:"*+"})`), "Zuordnung falsch: "+await rp(`var t = S.trips["${id}"], its = [{i:0, when:new Date(2015, 6, 10, 12)}, {i:1, when:new Date(2015, 7, 3, 9)}, {i:2, when:new Date(2015, 6, 20), gps:{la:41.14, lo:-8.6}}, {i:3, when:new Date(2019, 6, 1)}, {i:4}]; rnPhSort(t, its); JSON.stringify(its.map(function(x){ return [x.i, x.g, x.on]; }))`));
+  ok(await rp(`rnPhFits(rnPhWin({y:2015, s:"wi"}), new Date(2016, 0, 5))===true && rnPhFits(rnPhWin({y:2015, s:"wi"}), new Date(2015, 0, 5))===false`), "Winter über den Jahreswechsel falsch");
+  // Bestätigung „Reise angelegt“: Fotos zuordnen ist kein „Kommt bald“ mehr
+  await rp(`rnOpen({id:"${id}"}); RN.edit = false; rnRender(); true`); await page.waitForTimeout(400);
+  ok(await rp(`var b = document.querySelector("#rnPop [data-act=rnfill][data-v=ph]"); !!b && !b.querySelector(".rn-soon")`), "Fotos zuordnen noch „Kommt bald“");
+  // ganzer Ablauf mit echten Bilddateien (ohne Metadaten → „Fotos der Reise“ bzw. weitere)
+  await rp(`window.__rnf = []; for(var k = 0; k < 3; k++){ var c = document.createElement("canvas"); c.width = 300; c.height = 200; var x = c.getContext("2d"); x.fillStyle = ["#c33", "#3c3", "#33c"][k]; x.fillRect(0, 0, 300, 200); var b = atob(c.toDataURL("image/jpeg").split(",")[1]), u = new Uint8Array(b.length); for(var j = 0; j < b.length; j++) u[j] = b.charCodeAt(j); __rnf.push(new File([u], "f"+k+".jpg", {type:"image/jpeg"})); } RNPH_T = "${id}"; rnPhLoad(__rnf); true`);
+  await page.waitForFunction(() => window.__rp(`RN && RN.step==="ph"`), null, {timeout:10000});
+  ok(await page.locator("#rnPop .rn-ph.on").count()===3, "Prüfansicht zeigt nicht 3 gewählte Fotos");
+  ok(await rp(`/3 Fotos übernehmen/.test(document.querySelector("#rnPop [data-act=rnphok]").textContent)`), "Knopf zählt nicht");
+  await shot("nachtragen-fotos-pruefen");
+  await click("#rnPop .rn-ph:nth-child(2)"); await page.waitForTimeout(100);
+  ok(await rp(`/2 Fotos übernehmen/.test(document.querySelector("#rnPop [data-act=rnphok]").textContent) && !document.querySelector("#rnPop .rn-ph:nth-child(2)").classList.contains("on")`), "Abwählen per Antippen geht nicht");
+  ok(await rp(`document.querySelector("#rnPop .ag-card").scrollWidth <= document.querySelector("#rnPop .ag-card").clientWidth + 1`), "Prüfansicht lässt sich seitlich verschieben");
+  await click("#rnPop [data-act=rnphok]");
+  await page.waitForFunction(() => window.__rp(`RN && RN.step==="done"`), null, {timeout:10000});
+  ok(await rp(`var t = S.trips["${id}"], sp = Object.keys(t.places).map(function(k){ return t.places[k]; }).filter(function(p){ return p.k==="photo" && p.rnc==="*"; }); sp.length===1 && (t.photos[sp[0].id]||[]).length===2 && t.done[sp[0].id]===true && tripPhotos("${id}").length===2`), "Fotos nicht an der Reise gespeichert: "+await rp(`JSON.stringify({p:S.trips["${id}"].places, ph:S.trips["${id}"].photos})`));
+  ok(await rp(`/2 Fotos/.test(document.querySelector("#rnPop [data-act=rnfill][data-v=ph]").textContent)`), "Bestätigung zeigt die zugeordneten Fotos nicht");
+  // zweiter Lauf hängt an denselben Fotospot
+  await rp(`RNPH_T = "${id}"; rnPhLoad([__rnf[0]]); true`); await page.waitForFunction(() => window.__rp(`RN && RN.step==="ph"`), null, {timeout:10000});
+  await click("#rnPop [data-act=rnphok]"); await page.waitForFunction(() => window.__rp(`RN && RN.step==="done"`), null, {timeout:10000});
+  ok(await rp(`var t = S.trips["${id}"]; Object.keys(t.places).filter(function(k){ return t.places[k].rnc==="*"; }).length===1 && tripPhotos("${id}").length===3`), "Zweiter Lauf legt einen neuen Fotospot an");
+  await rp(`rnClose(); true`);
+  // Reiseseite: Zeile „Fotos zuordnen“
+  await rp(`PROF = {name:"tester"}; openProfile(); rspOpen("${id}"); true`); await page.waitForTimeout(500);
+  ok(await rp(`var b = document.querySelector("#rspView [data-act=rnphopen]"); !!b && /3 Fotos/.test(b.textContent)`), "Reiseseite: „Fotos zuordnen“ fehlt");
+  await rp(`rspClose(true); true`);
+});
+
 await test("Reise nachtragen: Jahreszeit oder Monat ohne Jahr wird nicht übernommen, Meldung „Jahr fehlt“ (Rückläufer 11.12.)", async () => {
   await seed();
   await rp(`rnOpen(); true`); await page.waitForTimeout(450);

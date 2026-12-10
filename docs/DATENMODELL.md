@@ -46,7 +46,7 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | `arr`, `dep`, `flights` | Anreise, Abreise, Flüge |
 | `hotels`, `stayB` | Unterkünfte; `stayB` = Buchungsdaten (**privat**) |
 | `orte`, `ziel` | Ziele der Reise; `ziel` = Eintrag ist ein Ziel statt einer Reise |
-| `places` | Map Ort-ID → Ort `{n, la, lo, c, addr, …, of}` (`of` = Unterort von) |
+| `places` | Map Ort-ID → Ort `{n, la, lo, c, addr, …, of}` (`of` = Unterort von); `k:'photo'` = Fotospot, dazu `rnc` = Ziel-ID aus `orte` bzw. `'*'` (Sammel-Fotospot „Fotos aus …“ beim Fotos zuordnen einer nachgetragenen Reise, ohne Aufnahmeort, Lage = Stadtmitte oder keine, 11.12.2026) |
 | `order` | Map Tag → Ort-ID[] (Tagesplan) |
 | `done`, `times`, `notes`, `rating`, `overrated` | je Ort: erledigt, Uhrzeit, Notiz, Bewertung |
 | `rateU`, `overU` | Bewertung je Person (uid → Ort-ID → Wert) |
@@ -59,6 +59,8 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | `obsV` | was Beobachter sehen (Reisender stellt ein): `{plan:'done'|'today'|'all', akt:bool, ort:bool, sum:bool}`, fehlend = Standard „Nur Erlebtes“, alles andere an (10.12.2026). Nicht Erlebtes (kein `done`, kein Foto, keine Bewertung) fehlt bei `plan` ≠ `all` im Reise-Dokument wie ein privater Ort (privSet/pubOf, Mitreisende lesen es in `priv/data`); `today` lässt die Stopps von heute ohne `times` stehen. Gerät merkt sich je beobachteter Reise „zuletzt angesehen“ in `localStorage` `rp-obsseen` |
 | `tzo` | Ortszeit der Reisenden in Minuten zur Weltzeit; schreibt das Gerät eines Mitreisenden beim Speichern während der Reise (Tageszusammenfassung abends für Beobachter, 10.12.2026) |
 | `opt`, `fin`, `reo`, `arch` | Option, abgeschlossen, wieder geöffnet, archiviert |
+| `nach`, `pz` | Nachgetragene Reise (1, Paket B, 09.12.2026) mit ungefährer Zeit `pz {y, y2?, s? fr/so/he/wi, m?[1–12], a?, b?}` (nur Jahr Pflicht); je Ziel `orte[i].pz` |
+| `frei`, `freiS` | Freigabe einer nachgetragenen Reise: `'f'` Freunde / `'a'` alle (fehlt = privat); `freiS` = Ort-IDs, die die Freigabe schon gesehen hat |
 | `pubP`, `pubA` | Ort veröffentlicht für Freunde / zusätzlich für alle (Ort-ID → 1) |
 | `pubItem` | einzeln veröffentlichte Notizen und Fotos (`n:{ortId}`, `ph:{fotoId}` → 1) |
 | `pubCm` | freigegebene Kommentare als Kopie je Ort (für Freunde ohne Zugriff auf die Reise) |

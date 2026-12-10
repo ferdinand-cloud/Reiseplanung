@@ -8932,6 +8932,22 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .nt-dot[aria-checked="true"] i svg{opacity:1}
 .nt-dot.dim{opacity:.38}
 .nt-none{color:var(--muted);font:400 15px/1 var(--f-body)}
+/* ---------- Fotos zuordnen (09l-fotos-zuordnen.js, Paket B4a): Raster je Stadt, Haken je Foto ---------- */
+.rn-phsub{margin:-4px 6px 8px;font:400 12.5px/1.35 var(--f-body);color:var(--muted)}
+.rn-phg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-radius:14px;overflow:hidden}
+.rn-ph{all:unset;box-sizing:border-box;position:relative;aspect-ratio:1;background:var(--chip);cursor:pointer;overflow:hidden}
+.rn-ph img{display:block;width:100%;height:100%;object-fit:cover;transition:opacity .2s}
+.rn-ph:not(.on) img{opacity:.45}
+.rn-ph0{display:grid;place-items:center;width:100%;height:100%;color:var(--muted)}
+.rn-ph0 svg{width:22px;height:22px}
+.rn-phck{position:absolute;right:5px;bottom:5px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:1.25px solid rgba(255,255,255,.95);background:rgba(0,0,0,.18);color:transparent;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.rn-ph.on .rn-phck{background:var(--accent);border-color:#fff;color:#fff}
+.rn-phck svg{width:12px;height:12px;stroke-width:1.8}
+.rn-phx .rn-ph:not(.on) img{filter:grayscale(.6)}
+.rn-phwait{padding:28px 8px 8px;text-align:center}
+.rn-phbar{display:block;height:4px;border-radius:2px;background:var(--chip);overflow:hidden}
+.rn-phbar i{display:block;height:100%;background:var(--accent);transform-origin:0 50%;transition:transform .2s linear}
+.rn-phprog{margin:12px 0 0;font:600 15px var(--f-body);color:var(--ink)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -19883,7 +19899,8 @@ function rspHTML(){
     B.push(btn("rspgo", ic("useradd"), "Einladen", false, false, " data-v=\"seti\"")); }
   h += "<div class=\"rsp-bs\">"+B.join("")+"</div>";
   // Nachgetragene Reise (09i): Freigabe je Reise – Privat · Freunde · Alle (B6)
-  if(!vw && t.nach && canManage(id)){ var fr = t.frei || "p"; h += "<div class=\"rsp-isl\">"+row("rnfreiopen", ic(fr==="a" ? "globe" : fr==="f" ? "friends" : "lock"), "Wer sieht die Reise", fr==="a" ? "Alle" : fr==="f" ? "Deine Freunde" : "Nur du", "")+"</div>"; }
+  if(!vw && t.nach && canManage(id)){ var fr = t.frei || "p"; h += "<div class=\"rsp-isl\">"+row("rnfreiopen", ic(fr==="a" ? "globe" : fr==="f" ? "friends" : "lock"), "Wer sieht die Reise", fr==="a" ? "Alle" : fr==="f" ? "Deine Freunde" : "Nur du", "")+
+    row("rnphopen", ic("camera"), "Fotos zuordnen", (function(){ var n = tripPhotos(id).length; return n ? n+(n===1 ? " Foto" : " Fotos")+" · weitere nach Aufnahmezeit" : "nach Aufnahmezeit"; })(), "")+"</div>"; }
   // Geplant: Ankündigen oben
   if(!vw && st!=="done" && typeof anCanFor==="function" && anCanFor(id)){ var ab = anBtnInfo(id);
     h += "<div class=\"rsp-isl\">"+(ab.on || ab.old ? row("antips", ic("bulb"), ab.on ? "Tipps zu deiner Ankündigung" : "Tipps aus deiner Ankündigung", ab.n ? ab.n+(ab.n===1 ? " neuer Tipp" : " neue Tipps") : ab.on ? "Angekündigt" : "Ankündigung beendet", ab.n ? "<i class=\"rsp-dot\"></i>" : "", " data-v=\""+esc(ab.id)+"\"")
@@ -20091,7 +20108,7 @@ function rnRender(first){
   if(!RN) return; var el = rnEl(), card = el.querySelector(".ag-card"), same = card && !first && card.getAttribute("data-st")===RN.step;
   var st = same ? card.scrollTop : 0, ae = document.activeElement, kf = same && ae && ae.id && el.contains(ae) ? ae.id : "", ss = kf && ae.selectionStart;
   var ysl = same ? [].map.call(card.querySelectorAll(".rn-yrs"), function(r){ return r.scrollLeft; }) : [];   // Jahr-Leisten springen beim Neuzeichnen nicht zurück
-  var h = RN.step==="time" ? rnTimeHTML() : RN.step==="list" ? rnListHTML() : RN.step==="prev" ? rnPrevHTML() : RN.step==="done" ? rnDoneHTML() : rnMainHTML();
+  var h = /^ph/.test(RN.step) ? rnPhHTML() : RN.step==="time" ? rnTimeHTML() : RN.step==="list" ? rnListHTML() : RN.step==="prev" ? rnPrevHTML() : RN.step==="done" ? rnDoneHTML() : rnMainHTML();
   if(card && !first){ card.innerHTML = h; card.setAttribute("data-st", RN.step); }
   else el.innerHTML = "<div class=\"ag-card sh-card ask-card rn-card\" data-st=\""+RN.step+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise nachtragen\">"+h+"</div>";
   var was = !el.hidden; el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); if(!was) shIn(el);
@@ -20246,7 +20263,7 @@ function rnDoneHTML(){
     return "<button type=\"button\" role=\"radio\" class=\""+(fr===x[0] ? "on" : "")+"\" aria-checked=\""+(fr===x[0])+"\" data-act=\"rnfrei\" data-v=\""+x[0]+"\">"+ic(x[1])+x[2]+"</button>"; }).join("")+"</div>"+
     "<p class=\"rn-note\">Freigabe zeigt die ganze Reise. Einzelne Orte und Fotos können privat bleiben.</p>";
   if(!RN.edit){ h += rnLb("Jetzt füllen", "geht auch später")+"<div class=\"rn-isl\">"+
-      "<button type=\"button\" class=\"rn-row\" data-act=\"rnfill\" data-v=\"ph\"><span class=\"rn-ri\">"+ic("camera")+"</span><span class=\"rn-rt\"><b>Fotos zuordnen</b><small>"+esc(l ? "Bilder aus "+l : "Bilder der Reise")+"</small></span><em class=\"rn-soon\">Kommt bald</em></button>"+
+      "<button type=\"button\" class=\"rn-row\" data-act=\"rnfill\" data-v=\"ph\"><span class=\"rn-ri\">"+ic("camera")+"</span><span class=\"rn-rt\"><b>Fotos zuordnen</b><small>"+esc(l ? "Bilder aus "+l : "Bilder der Reise")+(function(n){ return n ? " · "+n+(n===1 ? " Foto" : " Fotos")+" zugeordnet" : ""; })(tripPhotos(id).length)+"</small></span><em class=\"rn-chev\">"+ic("chev")+"</em></button>"+
       "<button type=\"button\" class=\"rn-row\" data-act=\"rnfill\" data-v=\"pl\"><span class=\"rn-ri\">"+RNPIN+"</span><span class=\"rn-rt\"><b>Orte nachtragen</b><small>Was du dort besucht hast</small></span><em class=\"rn-chev\">"+ic("chev")+"</em></button></div>";
     h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnclose\">Fertig</button><button type=\"button\" class=\"rn-alt\" data-act=\"rnagain\">"+ic("plus")+"<span>Noch eine nachtragen</span></button>"; }
   else h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnclose\">Fertig</button>";
@@ -20273,6 +20290,8 @@ function rnFreiKeep(){ var t = S && S.trips[S.cur]; if(!t || isViewerOf(S.cur)) 
 function rnAct(a, el){
   if(a==="rnopen"){ rnOpen({back:el && el.getAttribute("data-v") || ""}); return; }
   if(a==="rnfreiopen"){ rnOpen({id:el.getAttribute("data-trip")}); return; }
+  if(a==="rnphopen"){ rnPhStart(el.getAttribute("data-trip")); return; }
+  if(a.indexOf("rnph")===0){ rnPhAct(a, el); return; }
   if(!RN) return; var i = el ? +el.getAttribute("data-i") : -1, v = el ? el.getAttribute("data-v") : "";
   switch(a){
     case "rnclose": rnClose(); break;
@@ -20297,7 +20316,7 @@ function rnAct(a, el){
     case "rnryear": var r2 = RN.rows[i]; if(!r2) break; r2.y = +v; r2.on = true; r2.pick = true; rnRender(); break;
     case "rnmulti": rnMulti(); break;
     case "rnfrei": rnFrei(RN.newId, v); break;
-    case "rnfill": if(v==="ph"){ toast("Kommt bald: Fotos nach Aufnahmezeit der Reise zuordnen", false); break; }
+    case "rnfill": if(v==="ph"){ rnPhStart(RN.newId); break; }
       var tid = RN.newId; rnClose(); if(!profOpen) openProfile(); if(rspOk(tid)) rspOpen(tid); break;
     case "rnagain": rnOpen({back:RN.back}); break;
   }
@@ -20765,6 +20784,125 @@ function tgAct(a, t){
     case "tgprof": TGS = null; closeCatPop(); if(typeof stClose==="function") stClose(true); pfoOpen(t.getAttribute("data-uid")); break;
   }
 }
+/*@@ src/teile/09l-fotos-zuordnen.js @@*/
+/* ---------- Fotos zuordnen (Paket B4a, alte Reisen nachtragen) ----------
+   Mehrere Fotos aus der Mediathek wählen → Aufnahmezeit/-ort aus den Metadaten lesen → je Stadt der Reise vorsortieren →
+   Prüfansicht im Bereich „Reise nachtragen“ (#rnPop, Schritt "ph"): Gruppen je Stadt, Haken je Foto (antippen = an/aus),
+   „Passt nicht zur Reise“ (Aufnahmezeit außerhalb der Reisezeit) ist abgewählt. Übernehmen legt die Fotos an:
+   - mit Aufnahmeort: Fotospot am Aufnahmeort (gleicher Tag, < 75 m = ein Spot), wie „Aufnahmeort aus Metadaten“ (libApply);
+   - ohne Aufnahmeort: ein Fotospot je Stadt (Stadtmitte, p.rnc = Stadt-Id), sonst einer für die ganze Reise (p.rnc = "*").
+   iPhone: Safari gibt den Aufnahmeort beim Auswählen oft nicht weiter (WebKit 207088/257534) – zugeordnet wird daher vor allem über die Zeit.
+   Speicher: Vorschaubilder 200 px, nacheinander erzeugt; die großen Bilder (1280 px) erst beim Übernehmen, eins nach dem anderen. */
+var RNPH_MAX = 200;
+function rnPhIn(){ var i = $("rnPhIn"); if(!i){ i = document.createElement("input"); i.type = "file"; i.id = "rnPhIn"; i.accept = "image/*"; i.multiple = true; i.hidden = true; i.setAttribute("aria-hidden", "true");
+    i.addEventListener("change", function(){ var fs = Array.prototype.slice.call(i.files || []); try { i.value = ""; } catch(e){} if(fs.length) rnPhLoad(fs); });
+    document.body.appendChild(i); } return i; }
+// Öffnen (aus der Bestätigung „Reise angelegt“ oder von der Reiseseite): Auswahl muss im selben Fingertipp starten (iOS)
+var RNPH_T = null;
+function rnPhStart(tid){ var t = S.trips[tid]; if(!t || isViewerOf(tid)) return; RNPH_T = tid; rnPhIn().click(); }
+// Metadaten schnell: erst der Dateianfang (JPEG nach iOS-Umwandlung), nur ohne Zeit die gründliche Suche (photoMeta)
+function rnPhMeta(f){ var head = Math.min(f.size, 256*1024);
+  return f.slice(0, head).arrayBuffer().then(function(buf){ var r = null; try { r = exifFromBuf(buf); } catch(e){} if(r && r.when) return r; return photoMeta(f); }).catch(function(){ return {}; }); }
+function rnPhThumb(f){ return new Promise(function(res){ var url = URL.createObjectURL(f), im = new Image();
+  im.onload = function(){ var m = 200, w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, m/Math.min(w, h)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w*k)); c.height = Math.max(1, Math.round(h*k)); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    var d = ""; try { d = c.toDataURL("image/jpeg", 0.7); } catch(e){} c.width = c.height = 0; res(d); };
+  im.onerror = function(){ URL.revokeObjectURL(url); res(""); }; im.src = url; }); }
+function rnPhLoad(fs){ var tid = RNPH_T; if(!tid || !S.trips[tid]) return;
+  var first = !RN; if(first) RN = {step:"done", name:"", orte:[], pz:{}, man:false, q:"", res:[], txt:"", rows:[], back:"", edit:true, phOnly:true};
+  RN.newId = tid;
+  var cut = fs.length > RNPH_MAX; fs = fs.slice(0, RNPH_MAX);
+  RN.ph = {n:fs.length, done:0, items:[], cut:cut}; RN.step = "phload"; rnRender(first);
+  fs.reduce(function(pr, f, i){ return pr.then(function(){ if(!RN || !RN.ph) return;
+    return rnPhMeta(f).then(function(m){ return rnPhThumb(f).then(function(th){ if(!RN || !RN.ph) return;
+      RN.ph.items.push({i:i, f:f, th:th, when:m.when || null, gps:m.gps || null}); RN.ph.done++;
+      var p = document.querySelector("#rnPop .rn-phprog"); if(p) p.textContent = RN.ph.done+" von "+RN.ph.n+" gelesen";
+      var b = document.querySelector("#rnPop .rn-phbar i"); if(b) b.style.transform = "scaleX("+(RN.ph.done/RN.ph.n).toFixed(3)+")"; }); }); }); }, Promise.resolve())
+  .then(function(){ if(!RN || !RN.ph || RN.newId!==tid) return; rnPhSort(S.trips[tid], RN.ph.items); RN.step = "ph"; rnRender(); }); }
+
+/* Zeitfenster: Monate je Jahr aus der ungefähren Zeit (pz); genauer Zeitraum ± 2 Tage. null = keine Zeit bekannt (alles passt) */
+function rnPhWin(z, baseY){ if(!z || !rnHas(z)) return baseY ? {y:[baseY]} : null;
+  var A = parseD(z.a), B = parseD(z.b); if(A && B) return {a:A.getTime() - 2*864e5, b:B.getTime() + 3*864e5};
+  var y = z.y || baseY; if(!y) return null; var ys = []; for(var k = y; k <= (z.y2 || y); k++) ys.push(k);
+  var ms = rnMonths(z), w = {y:ys}; if(ms){ w.m = ms; if(z.s==="wi") w.wi = 1; } return w; }
+function rnPhFits(w, d){ if(!w) return true; if(!d) return null;
+  if(w.a) return d.getTime() >= w.a && d.getTime() < w.b;
+  var y = d.getFullYear(), m = d.getMonth()+1;
+  if(w.wi && m <= 2) y -= 1;   // Winter 2015 = Dez. 2015 bis Feb. 2016
+  if(w.y.indexOf(y) < 0) return false; return !w.m || w.m.indexOf(m) > -1; }
+function rnPhNear(o, g){ if(!hasLoc(o) || !g) return Infinity; return dist({la:o.la, lo:o.lo}, g); }
+function rnPhSort(t, items){ var orte = (t.orte||[]).slice(), baseY = t.pz && t.pz.y, tw = rnPhWin(t.pz, null);
+  var ow = orte.map(function(o){ return rnPhWin(o.pz, baseY); });
+  var R_ = function(o){ return o.ty==="Land" ? 900000 : /Region|Inseln|Insel/.test(o.ty||"") ? 250000 : 60000; };
+  items.forEach(function(it){ var d = it.when, inT = rnPhFits(tw, d);
+    // Stadt: Aufnahmeort in der Nähe (nächste), sonst über die Zeit der Stadt
+    var best = -1, bd = Infinity; if(it.gps) orte.forEach(function(o, k){ var x = rnPhNear(o, it.gps); if(x < R_(o) && x < bd){ bd = x; best = k; } });
+    if(best < 0 && d){ var hit = []; orte.forEach(function(o, k){ if(o.pz && rnHas(o.pz) && rnPhFits(ow[k], d)) hit.push(k); }); if(hit.length===1) best = hit[0]; }
+    if(best < 0 && !it.gps && orte.length===1 && inT!==false) best = 0;
+    if(best > -1 && inT===false && !it.gps) inT = rnPhFits(ow[best], d);
+    it.g = inT===false && best < 0 ? "x" : best > -1 ? orte[best].id : "*";
+    if(best > -1 && it.gps && inT===false) it.g = orte[best].id;   // am Ort, nur die Zeit weicht ab: trotzdem zur Stadt
+    it.on = it.g!=="x"; });
+  items.sort(function(a, b){ return (a.when ? a.when.getTime() : 9e15) - (b.when ? b.when.getTime() : 9e15) || a.i - b.i; }); }
+function rnPhGroups(){ var t = S.trips[RN.newId], its = RN.ph.items, out = [];
+  (t.orte||[]).forEach(function(o){ var l = its.filter(function(x){ return x.g===o.id; }); if(l.length) out.push({k:o.id, n:o.n, sub:o.pz && rnHas(o.pz) ? rnLbl(Object.assign({}, o.pz, {y:o.pz.y || (t.pz && t.pz.y)})) : "", l:l}); });
+  var a = its.filter(function(x){ return x.g==="*"; }); if(a.length) out.push({k:"*", n:(t.orte||[]).length ? "Weitere Fotos der Reise" : "Fotos der Reise", sub:(t.orte||[]).length ? "keiner Stadt zugeordnet" : rnLbl(t.pz), l:a});
+  var x = its.filter(function(x){ return x.g==="x"; }); if(x.length) out.push({k:"x", n:"Passt nicht zur Reise", sub:"Aufnahmezeit außerhalb der Reise – antippen übernimmt sie trotzdem", l:x});
+  return out; }
+function rnPhHTML(){ var P = RN.ph, t = S.trips[RN.newId];
+  if(RN.step!=="ph"){ var sv = RN.step==="phsave", h0 = shHead(sv ? "<span class=\"sh-sp\"></span>" : shBtn("rnphback", true), sv ? "Fotos werden gespeichert" : "Fotos zuordnen", "", sv ? "<span class=\"sh-sp\"></span>" : shBtn("rnclose"));
+    return h0+"<div class=\"rn-b\"><div class=\"rn-phwait\"><span class=\"rn-phbar\"><i style=\"transform:scaleX("+(P.n ? (P.done/P.n).toFixed(3) : 0)+")\"></i></span><p class=\"rn-phprog\">"+P.done+" von "+P.n+(sv ? " gespeichert" : " gelesen")+"</p><p class=\"rn-note\">"+(sv ? "Gleich fertig – die Fotos werden danach ins Konto hochgeladen." : "Aufnahmezeit und -ort werden aus den Fotos gelesen.")+"</p></div></div>"; }
+  var on = P.items.filter(function(x){ return x.on; }).length, gps = P.items.filter(function(x){ return x.gps; }).length;
+  var h = shHead(shBtn("rnphback", true), "Fotos zuordnen", esc(t ? t.name : ""), shBtn("rnclose"));
+  h += "<div class=\"rn-b\">";
+  rnPhGroups().forEach(function(g){
+    h += rnLb(esc(g.n), g.l.length+(g.l.length===1 ? " Foto" : " Fotos"))+(g.sub ? "<p class=\"rn-phsub\">"+esc(g.sub)+"</p>" : "");
+    h += "<div class=\"rn-phg"+(g.k==="x" ? " rn-phx" : "")+"\">"+g.l.map(function(x){ var k = P.items.indexOf(x);
+      return "<button type=\"button\" class=\"rn-ph"+(x.on ? " on" : "")+"\" data-act=\"rnphtg\" data-i=\""+k+"\" aria-pressed=\""+x.on+"\" aria-label=\"Foto"+(x.when ? " vom "+x.when.toLocaleDateString("de-DE") : "")+(x.on ? ", ausgewählt" : "")+"\">"+
+        (x.th ? "<img src=\""+x.th+"\" alt=\"\" decoding=\"async\" loading=\"lazy\">" : "<span class=\"rn-ph0\">"+ic("camera")+"</span>")+"<i class=\"rn-phck\" aria-hidden=\"true\">"+ic("ok")+"</i></button>"; }).join("")+"</div>"; });
+  h += "<p class=\"rn-note\">"+(gps ? gps+" von "+P.items.length+" mit Aufnahmeort. " : "")+"Zugeordnet wird nach Aufnahmezeit"+(gps < P.items.length ? " – Safari gibt den Aufnahmeort beim Auswählen oft nicht weiter" : "")+". Antippen wählt ein Foto ab oder an."+(P.cut ? " Höchstens "+RNPH_MAX+" Fotos auf einmal." : "")+"</p>";
+  h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnphok\""+(on ? "" : " disabled")+">"+(on===1 ? "1 Foto übernehmen" : on+" Fotos übernehmen")+"</button></div>";
+  return h; }
+// Fotospot je Stadt (ohne Aufnahmeort) – wiederverwenden, wenn es ihn schon gibt
+function rnPhSpot(t, k, g){ var o = k==="*" ? null : (t.orte||[]).filter(function(x){ return x.id===k; })[0];
+  var ex = Object.keys(t.places||{}).map(function(i){ return t.places[i]; }).filter(function(p){ return p && p.k==="photo" && p.rnc===k; })[0]; if(ex) return ex.id; g.neu = 1;
+  var pid = uid("w"), p = {id:pid, k:"photo", rnc:k, n:o ? "Fotos aus "+o.n : "Fotos der Reise", c:"sight", list:(t.lists && t.lists[0] || {}).id || null, note:"", addr:""};
+  if(o && hasLoc(o)){ p.la = +(+o.la).toFixed(6); p.lo = +(+o.lo).toFixed(6); }
+  t.places[pid] = p; t.done = t.done || {}; t.done[pid] = true; return pid; }
+function rnPhGpsSpot(t, g, when){ var pid = uid("w"), w = when, p = {id:pid, k:"photo", n:"Fotospot", c:"sight", list:(t.lists && t.lists[0] || {}).id || null,
+    note:w ? "Foto vom "+w.toLocaleDateString("de-DE", {day:"numeric", month:"numeric", year:"numeric"})+", "+w.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"})+" Uhr" : "", addr:"", la:+g.la.toFixed(6), lo:+g.lo.toFixed(6)};
+  var nb = ""; try { nb = nbOf(p); } catch(e){} if(nb) p.n = "Fotospot "+nb;
+  t.places[pid] = p; t.done = t.done || {}; t.done[pid] = true; return pid; }
+function rnPhApply(){ var P = RN && RN.ph, tid = RN && RN.newId, t = S.trips[tid]; if(!P || !t) return;
+  var sel = P.items.filter(function(x){ return x.on; }); if(!sel.length) return;
+  // Ziele festlegen: mit Aufnahmeort nach Tag + 75 m gebündelt, sonst Fotospot der Stadt
+  var groups = [];
+  sel.forEach(function(x){ if(x.gps){ var dk = x.when ? dKey(x.when) : "", g = groups.filter(function(q){ return q.gps && q.dk===dk && dist(q.gps, x.gps) < 75; })[0];
+      if(g) g.l.push(x); else groups.push({gps:x.gps, dk:dk, l:[x]}); }
+    else { var k = x.g==="x" ? "*" : x.g, g2 = groups.filter(function(q){ return !q.gps && q.k===k; })[0]; if(g2) g2.l.push(x); else groups.push({k:k, l:[x]}); } });
+  groups.forEach(function(g){ if(g.gps) g.neu = 1; g.pid = g.gps ? rnPhGpsSpot(t, g.gps, g.l[0].when) : rnPhSpot(t, g.k, g); });
+  RN.step = "phsave"; RN.ph.n = sel.length; RN.ph.done = 0; rnRender();
+  var ok = 0, bad = 0, ids = [];
+  groups.reduce(function(pr, g){ return g.l.reduce(function(p2, x){ return p2.then(function(){ return shrink(x.f).then(function(d){
+      var id = uid("ph"); PHC[id] = d; PHMEM[id] = {id:id, data:d, place:g.pid, trip:tid};
+      var add = function(){ var t2 = S.trips[tid]; if(!t2) return; t2.photos = t2.photos || {}; t2.photos[g.pid] = (t2.photos[g.pid]||[]).concat([id]);
+        var q = phQueue(); q.up.push(id); phSaveQ(q); ok++; ids.push(id); };
+      return idbDo("readwrite", function(st){ st.put({id:id, data:d, place:g.pid, trip:tid}); }).then(add, add);
+    }, function(){ bad++; }).then(function(){ if(!RN || !RN.ph) return; RN.ph.done++; var p = document.querySelector("#rnPop .rn-phprog"); if(p) p.textContent = RN.ph.done+" von "+RN.ph.n+" gespeichert";
+      var b = document.querySelector("#rnPop .rn-phbar i"); if(b) b.style.transform = "scaleX("+(RN.ph.done/RN.ph.n).toFixed(3)+")"; }); }); }, pr); }, Promise.resolve())
+  .then(function(){
+    // leere Fotospots (alle Fotos unlesbar) wieder weg
+    var t3 = S.trips[tid]; if(t3) groups.forEach(function(g){ if(g.neu && !((t3.photos||{})[g.pid]||[]).length){ delete t3.places[g.pid]; if(t3.done) delete t3.done[g.pid]; } });
+    var c0 = S.cur; S.cur = tid; save(); S.cur = c0; save(); phFlush();
+    if(profOpen) renderProfile(); if(typeof RSP!=="undefined" && RSP && RSP.id===tid && typeof rspRender==="function") rspRender();
+    toast(ok ? (ok===1 ? "1 Foto zugeordnet" : ok+" Fotos zugeordnet")+(bad ? ", "+bad+" nicht lesbar" : "") : "Fotos konnten nicht gelesen werden", false);
+    if(!RN) return; RN.ph = null; if(RN.phOnly) rnClose(); else { RN.step = "done"; rnRender(); } }); }
+function rnPhAct(a, el){ if(!RN) return false; var i = el ? +el.getAttribute("data-i") : -1;
+  if(a==="rnphtg"){ var x = RN.ph && RN.ph.items[i]; if(!x) return true; x.on = !x.on; el.classList.toggle("on", x.on); el.setAttribute("aria-pressed", String(x.on));
+    var n = RN.ph.items.filter(function(q){ return q.on; }).length, b = document.querySelector("#rnPop [data-act=rnphok]"); if(b){ b.disabled = !n; b.textContent = n===1 ? "1 Foto übernehmen" : n+" Fotos übernehmen"; } return true; }
+  if(a==="rnphok"){ rnPhApply(); return true; }
+  if(a==="rnphback"){ if(RN.step==="phsave") return true; RN.ph = null; if(RN.phOnly) rnClose(); else { RN.step = "done"; rnRender(); } return true; }
+  return false; }
 /*@@ src/teile/10-karte.js @@*/
 /* ---------- Tage der Reise ---------- */
 var DAYCACHE = null;
@@ -32411,7 +32549,7 @@ document.addEventListener("click", function(e){
     case "pftab": profTab = t.getAttribute("data-v"); renderProfile(); break;
     case "pfview": lsSet("rp-pfview", t.getAttribute("data-v")); renderProfile(); break;
     case "wmfull": wmFull(!WMFULL); break;
-    case "rnopen": case "rnfreiopen": case "rnclose": case "rnback": case "rnodel": case "rnpick": case "rnyear": case "rntime": case "rntyear": case "rntab": case "rnseas": case "rnmon": case "rntok": case "rntdel": case "rnsave": case "rnlist": case "rnpaste": case "rntavi": case "rnprev": case "rnrow": case "rnryear": case "rnmulti": case "rnfrei": case "rnfill": case "rnagain": rnAct(act, t); break;
+    case "rnopen": case "rnfreiopen": case "rnclose": case "rnback": case "rnodel": case "rnpick": case "rnyear": case "rntime": case "rntyear": case "rntab": case "rnseas": case "rnmon": case "rntok": case "rntdel": case "rnsave": case "rnlist": case "rnpaste": case "rntavi": case "rnprev": case "rnrow": case "rnryear": case "rnmulti": case "rnfrei": case "rnfill": case "rnagain": case "rnphopen": case "rnphtg": case "rnphok": case "rnphback": rnAct(act, t); break;
     case "wmselx": wmSel(""); break;
     case "pfwselx": pfwSel(""); break;
     case "pfwgo": var pwg = PFWG[+t.getAttribute("data-i")]; if(pwg && PFO){ pfwSel(""); pfoGo(pwg.n); } break;
