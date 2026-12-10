@@ -1,6 +1,6 @@
 # Umschalter als Schiebeschalter (Modus, Zeitleiste/Kacheln)
 
-Eingang: 2026-12-10 · Quelle: Sprachchat · Thread: –
+Eingang: 2026-12-10 · Quelle: Sprachchat · Thread: Profilkapseln und Schiebeschalter https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFEZszo9FrAbzXS4RGainAxC
 
 ## Auftrag
 
