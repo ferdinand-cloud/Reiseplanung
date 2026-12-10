@@ -500,7 +500,7 @@ $("sheetOpen").addEventListener("click", function(){ if(!kv()) return; if(KVSR) 
 var kvCur0 = "";
 setInterval(function(){ if(!kv()) return; var k = (S && S.cur)+"|"+cur; if(k!==kvCur0){ kvCur0 = k; kvOff = null; kvLegOpen = -1; kvLineRender(); } }, 500);
 window.addEventListener("resize", function(){ if(kv()){ kvLineRender(); kvPlace(); } });
-// Tipp neben den kompakten Plan schließt ihn (der Tipp wirkt dann nicht weiter)
+// Tipp neben den kompakten Plan schließt ihn (der Tipp wirkt dann nicht weiter) – Hinweis unten (#toast, „Rückgängig“) zählt nicht als daneben (Ferdinand 10.12.2026)
 document.addEventListener("pointerdown", function(e){ var P0 = $("kvPlan"); if(!P0 || P0.hidden || !e.target.closest) return;
-  if(e.target.closest("#kvPlan,#kvLine,#jpMenu,#lmScrim,#cfPop,#kvRm")) return; kvPlanClose(); }, true);
+  if(e.target.closest("#kvPlan,#kvLine,#jpMenu,#lmScrim,#cfPop,#kvRm,#toast")) return; kvPlanClose(); }, true);
 k2Bar();

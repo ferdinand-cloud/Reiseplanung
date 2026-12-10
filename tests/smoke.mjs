@@ -540,6 +540,10 @@ await test("Wischrichtung einheitlich (09.12.): Tagesleiste rechts→links fragt
   await swipe(r[0], r[1], [-12, -40, -80, -120, -160, -200]); await T("touchEnd"); await page.waitForTimeout(400);
   await click("#kvRm [data-k=del]"); await page.waitForTimeout(400);
   ok(!(await rp(`!!P("${id1}")`)), "Tagesleiste: „Löschen“ löscht den Ort nicht");
+  // „Rückgängig“ im Hinweis wirkt beim ersten Tipp; die Tagesleiste bleibt dabei offen (Ferdinand 10.12.2026)
+  ok(await visible("#toast [data-act=undo]") && !(await rp(`$("kvPlan").hidden`)), "Tagesleiste: kein Rückgängig nach Löschen oder Leiste zu");
+  await page.locator("#toast [data-act=undo]").click(); await page.waitForTimeout(400);
+  ok(await rp(`!!P("${id1}") && ord(cur).indexOf("${id1}") > -1`) && !(await rp(`$("kvPlan").hidden`)), "Tagesleiste: erster Tipp auf „Rückgängig“ holt den Ort nicht zurück / schließt die Leiste");
   await rp(`kvPlanClose(); true`);
   await cdp.detach();
 }, {safe:{top:47, bottom:34}});
