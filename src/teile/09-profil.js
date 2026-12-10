@@ -307,7 +307,7 @@ function accMainHTML(){
 var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-blk":"Blockiert", "s-uname":"Benutzername", "s-daten":"Daten", "s-muell":"Datenmüll prüfen", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
 /* Einstellungen › App und Karte › Karte: dieselben Schalter wie auf der Karte bzw. in der Navigation (gleiche Speicher) */
-var MAPSETS = [["v3d", "map", "3D beim Hineinzoomen", "Karte kippt nah ran und zeigt Gebäude"], ["nav3d", "route", "Navigation in 3D", "Schräge Sicht beim Navigieren"], ["navrot", "compass", "Karte in Gehrichtung drehen", "Beim Navigieren; aus = Norden oben"]];
+var MAPSETS = [["v3d", "map", "3D beim Hineinzoomen", "Karte kippt nah ran und zeigt Gebäude"], ["nav3d", "route", "Navigation in 3D", "Schräge Sicht beim Navigieren"], ["navrot", "compass", "Karte in Fahrtrichtung drehen", "Beim Navigieren; aus = Norden oben"]];
 function mapSetOn(k){ return k==="v3d" ? v3d : k==="nav3d" ? nav3d : k==="navrot" ? navRotOn : false; }
 function mapSetTgl(k){
   if(k==="v3d"){ v3d = !v3d; v3dDone = false; lsSet("rp-3dv", v3d ? "1" : "0"); if(!v3d && map && !NAV && map.getPitch() > 1) map.easeTo({pitch:0, duration: reduceMotion?0:400}); return v3d; }

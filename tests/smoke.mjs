@@ -7380,6 +7380,64 @@ await test("Navigation Ruhe-Anzeige: nach 30 s ohne Berührung dunkel mit dem n�
   ok(await rp(`!NAVREST.on`) , "Ruhe-Anzeige bleibt nach dem Beenden");
 });
 
+await test("Navigation ruhiger Standort: Punkt rastet auf dem Weg ein, gleitet zwischen den Ortungen weiter, kein Sprung, Ausreißer werden übergangen, Kamera folgt", async () => {
+  await seed();
+  await rp(`reduceMotion = false; me = {la:40.7215, lo:-73.9890, acc:8}; navStart(P("p2"), "walk");`);
+  await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000}); await page.waitForTimeout(2200);
+  // Ortung 12 m neben dem Weg (Rauschen): angezeigter Punkt liegt auf dem Weg, nicht daneben
+  await rp(`(function(){ var q = navAt(NAV, 80); me = {la:q.la, lo:q.lo + 0.00014, acc:10, spd:1.4}; navOnPos(); })()`);
+  await page.waitForTimeout(700);
+  const a = await rp(`(function(){ var d = meDisp(), s = NAVSM.sd; return JSON.stringify({off:Math.round(dist(d, navAt(NAV, s))*10)/10, raw:Math.round(dist(me, navAt(NAV, NAV.s))), on:NAVSM.onRt, s:Math.round(s), dot:drawMe().length > 0}); })()`);
+  ok(JSON.parse(a).on && JSON.parse(a).off < 1.5 && JSON.parse(a).raw >= 10, "Standort rastet nicht auf dem Weg ein: "+a);
+  // zwischen zwei Ortungen gleitet der Punkt weiter (Tempo 1,4 m/s), ohne zu springen
+  const tr = await page.evaluate(async () => { const out = []; for(let i = 0; i < 12; i++){ out.push(window.__rp("NAVSM.sd")); await new Promise(r => setTimeout(r, 100)); } return out; });
+  const steps = tr.slice(1).map((v, i) => v - tr[i]);
+  ok(tr[tr.length-1] - tr[0] > 0.8 && tr[tr.length-1] - tr[0] < 4 && steps.every(d => d >= -0.01 && d < 1.2), "Punkt gleitet zwischen den Ortungen nicht gleichmäßig weiter: "+JSON.stringify(tr.map(v => Math.round(v*10)/10)));
+  // nächste Ortung 3 m weiter hinten (Rauschen): kein Zurückzucken
+  const s1 = await rp(`NAVSM.sd`);
+  await rp(`(function(){ var q = navAt(NAV, NAVSM.sd - 3); me = {la:q.la, lo:q.lo, acc:10, spd:1.4}; navOnPos(); })()`); await page.waitForTimeout(300);
+  ok(await rp(`NAVSM.sd`) >= s1 - 0.01, "Punkt zuckt bei verrauschter Ortung zurück");
+  // ungenauer Ausreißer 400 m entfernt: wird übergangen, Fortschritt bleibt
+  const s2 = await rp(`NAV.s`);
+  await rp(`(function(){ var q = navAt(NAV, NAVSM.sd); me = {la:q.la + 0.004, lo:q.lo, acc:400, spd:null}; navOnPos(); })()`); await page.waitForTimeout(200);
+  ok(await rp(`NAV.s`)===s2 && await rp(`NAVSM.onRt && dist(meDisp(), navAt(NAV, NAVSM.sd)) < 2`), "Ungenauer Ausreißer verschiebt den Standort");
+  // Kamera hängt am geglätteten Punkt
+  await rp(`(function(){ var q = navAt(NAV, NAVSM.sd + 6); me = {la:q.la, lo:q.lo, acc:8, spd:1.4}; NAV.follow = true; NAVSM.camT = 0; navOnPos(); })()`); await page.waitForTimeout(600);
+  ok(await rp(`(function(){ var c = map.project([NAVSM.pos.lo, NAVSM.pos.la]), w = innerWidth; return Math.abs(c.x - w/2) < 30; })()`), "Kamera folgt dem geglätteten Standort nicht");
+  // steht man, ruht die Rechnung
+  await rp(`(function(){ var q = navAt(NAV, NAVSM.sd); me = {la:q.la, lo:q.lo, acc:8, spd:0}; navOnPos(); })()`); await page.waitForTimeout(3600);
+  ok(await rp(`!NAVSM.on`), "Glättung läuft im Stand weiter (Strom)");
+  await rp(`navEnd(true)`);
+  ok(await rp(`NAVSM.pos===null && meDisp()===me`), "Glättung nach dem Beenden nicht zurückgesetzt");
+});
+
+await test("Navigation Fahrtrichtung: Karte dreht geneigt in Fahrtrichtung mit, Standort als Pfeil im Kreis, Kompass-Knopf schaltet auf Norden oben und zurück", async () => {
+  await seed();
+  await rp(`reduceMotion = false; localStorage.removeItem("rp-nav-rot"); localStorage.removeItem("rp-nav-3d"); navRotOn = lsGet("rp-nav-rot")!=="0"; nav3d = lsGet("rp-nav-3d")!=="0"; me = {la:40.7215, lo:-73.9890, acc:8}; navStart(P("p2"), "car");`);
+  ok(await rp(`navRotOn && nav3d`), "Standard ist nicht „geneigt in Fahrtrichtung“");
+  await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000});
+  await rp(`navFollow(true)`); await page.waitForFunction(() => window.__rp("map.getPitch() > 50 && !map.isMoving()"), null, {timeout:6000}).catch(() => {});
+  // hinter der Kurve (Weg führt nach Westen): Karte dreht mit, Pfeil zeigt nach oben
+  await rp(`(function(){ var q = navAt(NAV, NAV.cum[NAV.next.i] + 60); me = {la:q.la, lo:q.lo, acc:8, spd:8}; navOnPos(); })()`);
+  await page.waitForFunction(() => window.__rp("Math.abs(((map.getBearing() + 360) % 360) - 270) < 12"), null, {timeout:6000}).catch(() => {});
+  const a = JSON.parse(await rp(`(function(){ drawOverlay(); var g = document.querySelector("#ov .nv-puck"), m = g ? /rotate\\(([-\\d.]+)\\)/.exec(g.getAttribute("transform")) : null, c = g ? g.getBoundingClientRect() : null; return JSON.stringify({b:Math.round((map.getBearing() + 360) % 360), p:Math.round(map.getPitch()), puck:!!g, rot:m ? Math.round(((+m[1] % 360) + 540) % 360 - 180) : null, y:c ? Math.round((c.top + c.height/2) / innerHeight * 100) : null, comp:getComputedStyle(document.getElementById("compass")).display, btn:document.querySelectorAll("#navUi .nv-side [data-act=navrot]").length, dot:/fill="#007AFF"/.test(document.getElementById("ov").innerHTML)}); })()`));
+  ok(Math.abs(a.b - 270) < 12 && a.p > 50, "Karte zeigt nicht geneigt in Fahrtrichtung: "+JSON.stringify(a));
+  ok(a.puck && Math.abs(a.rot) < 12 && a.y > 58 && a.y < 72 && !a.dot, "Standort ist kein nach oben zeigender Pfeil im unteren Drittel: "+JSON.stringify(a));
+  ok(a.comp==="none" && a.btn===1, "Es gibt nicht genau einen Knopf für die Ausrichtung: "+JSON.stringify(a));
+  await shot("nav-fahrtrichtung");
+  // Kompass-Knopf: Norden oben, Karte bleibt geneigt, der Pfeil zeigt jetzt nach Westen
+  await rp(`document.querySelector("#navUi [data-act=navrot]").click()`);
+  await page.waitForFunction(() => window.__rp("Math.abs(map.getBearing()) < 2 && !map.isMoving()"), null, {timeout:5000}).catch(() => {});
+  await rp(`(function(){ var q = navAt(NAV, NAVSM.sd + 15); me = {la:q.la, lo:q.lo, acc:8, spd:8}; navOnPos(); })()`); await page.waitForTimeout(900);
+  const b = JSON.parse(await rp(`(function(){ drawOverlay(); var g = document.querySelector("#ov .nv-puck"), m = g ? /rotate\\(([-\\d.]+)\\)/.exec(g.getAttribute("transform")) : null; return JSON.stringify({on:navRotOn, ls:lsGet("rp-nav-rot"), b:Math.round(map.getBearing()), p:Math.round(map.getPitch()), rot:m ? Math.round(((+m[1] % 360) + 360) % 360) : null}); })()`));
+  ok(!b.on && b.ls==="0" && Math.abs(b.b) < 3 && b.p > 50 && Math.abs(b.rot - 270) < 12, "Norden oben: Karte dreht noch mit oder Pfeil zeigt nicht in Fahrtrichtung: "+JSON.stringify(b));
+  await shot("nav-norden-oben");
+  await rp(`document.querySelector("#navUi [data-act=navrot]").click()`);
+  await page.waitForFunction(() => window.__rp("Math.abs(((map.getBearing() + 360) % 360) - 270) < 12"), null, {timeout:6000}).catch(() => {});
+  ok(await rp(`navRotOn && Math.abs(((map.getBearing() + 360) % 360) - 270) < 12`), "Zurück in Fahrtrichtung dreht die Karte nicht");
+  await rp(`navEnd(true); localStorage.removeItem("rp-nav-rot")`);
+});
+
 await test("Navigation aus dem Ort-Pop-up: Pop-up und Listen schließen beim Start", async () => {
   await seed();
   await rp(`nav3d = false; me = {la:40.7215, lo:-73.9890, acc:8}; openLsPage(); openJPop("p2", dayOf("p2"));`); await page.waitForTimeout(250);
@@ -7444,14 +7502,15 @@ await test("Navigation in der App: starten, Hinweise, ausblenden, ankommen, abha
   ok(await rp(at(-6)), "Hinweis springt schon vor der Kurve um");
   ok(await rp(`(function(){ var st = window.__st, c = NAV.pts[st.i], o = NAV.pts[st.i + 1], t = 5/dist(c, o); me = {la:c.la + (o.la - c.la)*t, lo:c.lo + (o.lo - c.lo)*t, acc:8}; navOnPos(); return NAV.next===st; })()`), "Hinweis springt direkt in der Kurve um");
   ok(await rp(`(function(){ var st = window.__st, c = NAV.pts[st.i], o = NAV.pts[st.i + 1], t = 20/dist(c, o); me = {la:c.la + (o.la - c.la)*t, lo:c.lo + (o.lo - c.lo)*t, acc:8}; navOnPos(); return NAV.next!==st; })()`), "Nach der Kurve kommt der nächste Hinweis nicht");
-  await rp(`me = {la:40.7215, lo:-73.9890, acc:8}; NAV.pi = 0; navProgress(); navRender();`);
+  await rp(`me = {la:40.7215, lo:-73.9890, acc:8}; NAV.pi = 0; navOnPos();`); await page.waitForTimeout(300);
   // Karte in Soll-Gehrichtung per Knopf, dreht an der Kurve mit
+  await rp(`navRotOn = false; lsSet("rp-nav-rot", "0"); navRender(); true`);   // Standard ist seit v1033 „in Fahrtrichtung“ – hier vom anderen Zustand aus prüfen
   ok(await page.locator("#navUi [data-act=navrot]").count()===1, "Knopf „Karte in Gehrichtung“ fehlt");
   await click("#navUi [data-act=navrot]"); await page.waitForTimeout(800);
   ok(await rp(`navRotOn`), "Gehrichtung lässt sich nicht einschalten");
   const b1 = await rp(`Math.round(map.getBearing())`);
-  await rp(`(function(){ var q = NAV.pts[14]; me = {la:q.la, lo:q.lo, acc:8}; navOnPos(); })()`); await page.waitForTimeout(400);
-  ok(Math.abs(await rp(`map.getBearing()`) - b1) < 60, "Karte springt an der Kurve sofort um statt weich zu drehen"); await page.waitForTimeout(1500);
+  await rp(`(function(){ var q = NAV.pts[14]; me = {la:q.la, lo:q.lo, acc:8}; navOnPos(); })()`); await page.waitForTimeout(120);
+  ok(Math.abs(await rp(`map.getBearing()`) - b1) < 60, "Karte springt an der Kurve sofort um statt weich zu drehen"); await page.waitForTimeout(2500);
   const b2 = await rp(`Math.round(map.getBearing())`);
   ok(Math.abs(b1) < 10 && Math.abs(Math.abs(b2) - 90) < 15, "Karte dreht sich nicht mit der Kurve mit ("+b1+" → "+b2+")");
   await click("#navUi [data-act=navrot]"); await page.waitForFunction(() => window.__rp("Math.abs(map.getBearing()) < 2 && !map.isMoving()"), null, {timeout:4000}).catch(() => {});

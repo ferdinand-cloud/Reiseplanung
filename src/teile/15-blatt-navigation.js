@@ -688,7 +688,7 @@ function navStart(p, mode, pref, pre){
   navBuild();
 }
 function navEnd(silent){
-  if(!NAV) return; clearInterval(NAVREST.iv); if(NAVREST.on) navRestSet(false); try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} try { navShEnd(); } catch(e){} NAVSH = null; var jm = $("jpMenu"); if(jm && /^nav(st|sh)$/.test(jm.getAttribute("data-kind")||"")) closeJpMore(); NAV = null; v3dDone = true; cancelAnimationFrame(nav3dArrowRaf); nav3dUpdate();
+  if(!NAV) return; navSmReset(); clearInterval(NAVREST.iv); if(NAVREST.on) navRestSet(false); try { if(window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} try { navShEnd(); } catch(e){} NAVSH = null; var jm = $("jpMenu"); if(jm && /^nav(st|sh)$/.test(jm.getAttribute("data-kind")||"")) closeJpMore(); NAV = null; v3dDone = true; cancelAnimationFrame(nav3dArrowRaf); nav3dUpdate();
   if(map && (map.getPitch() > 1 || (navRotOn || nav3d) && map.getBearing())) map.easeTo({bearing:0, pitch:0, duration: reduceMotion ? 0 : 500}); document.body.classList.remove("navon");
   try { if(navWake) navWake.release(); } catch(e){} navWake = null;
   var el = $("navUi"); if(el) el.remove(); scheduleOverlay(); placeFloating();
@@ -742,7 +742,9 @@ function navAlong(N){
 function navOnPos(){
   var N = NAV; if(!N) return;
   if(!N.pts){ if(!N.busy && me) navBuild(); return; }
-  navProgress(); if(N.inRide) N.rideT = Date.now(); try { navSay(); } catch(e){} navViaCheck();
+  // ungenauer Ausreißer (z. B. kurz ohne GPS): bis zu 8 s übergehen, der Standort gleitet solange auf dem Weg weiter
+  if(me.acc > 150 && NAVSM.onRt && NAVSM.N===N && performance.now() - NAVSM.tFix < 8000 && !N.arrived){ navRender(); return; }
+  navProgress(); navSmFix(); if(N.inRide) N.rideT = Date.now(); try { navSay(); } catch(e){} navViaCheck();
   // vom Weg abgekommen: zweimal hintereinander > 45 m (bei brauchbarer Genauigkeit) → neu berechnen
   // nach der Fahrt (Bahn eben noch erkannt) erst nach vier klaren Meldungen neu berechnen
   if(!N.arrived && N.offD > 45 && !N.inRide && (!me.acc || me.acc < 50)){ N.off = (N.off||0) + 1; if(N.off >= (N.rideT && Date.now() - N.rideT < 120000 ? 4 : 2) && Date.now() - N.rt > 15000 && !N.busy){ N.off = 0; N.pi = 0; navBuild(); toast("Neuer Weg wird berechnet", false); } } else N.off = 0;
@@ -755,28 +757,85 @@ function navOnPos(){
   navRender(); scheduleOverlay();
 }
 /* Karte in Soll-Gehrichtung drehen (per Knopf): Blickrichtung = Richtung des Wegs ca. 35 m voraus, dreht an Kurven mit */
-var navRotOn = lsGet("rp-nav-rot")==="1";
+var navRotOn = lsGet("rp-nav-rot")!=="0";   // Standard seit 10.12.2026 (Ferdinand): Karte in Fahrtrichtung, Kompass-Knopf schaltet auf Norden oben
 function navAhead(N, m){ var P0 = N.pts, s0 = N.s!=null ? N.s : N.cum[N.pi], i = N.pi; while(i < P0.length - 1 && N.cum[i] - s0 < m) i++; return P0[i]; }
 // Querformat: Hinweise stehen links, der eigene Standort rückt in die Mitte der freien Karte rechts daneben
 function navOffX(){ var u = $("navUi"); if(!quer.matches || !u) return 0; var r = u.getBoundingClientRect(); return r.width ? Math.round(r.right / 2) : 0; }
+/* Ruhiger Standort (Ferdinand 10.12.2026: „Punkt ruckelt und springt“): Navigations-Apps zeigen nie die rohe Ortung. Hier genauso:
+   – nah am Weg rastet der Standort auf dem Weg ein und gleitet in jedem Bild weiter (Tempo aus den Ortungen, höchstens 2 s voraus),
+   – abseits vom Weg folgt er der Ortung gedämpft, – ungenaue Ausreißer werden übergangen,
+   – Punkt, Richtung und Kamera kommen aus derselben Rechnung (keine eigene Kamerafahrt je Ortung). */
+var NAVSM = {on:false, raf:0, sd:null, v:0, tFix:0, sT:0, pos:null, hd:null, tPrev:0, t3:0, camT:0, onRt:false, N:null};
+function navEase(o){ NAVSM.camT = performance.now() + (o.duration || 0) + 80; map.easeTo(o); }
+// Standort während der Navigation: blauer Kreis mit weißem Pfeil in Fahrtrichtung (wie Apple Karten); dreht die Karte mit, zeigt er nach oben
+function navPuck(q){
+  var N = NAV; if(!N || N.hidden || N.arrived) return "";
+  var hd = NAVSM.N===N && NAVSM.hd!=null ? NAVSM.hd : meHeading(); if(hd==null) return "";
+  var rot = hd - map.getBearing();
+  return "<g class=\"nv-puck\" transform=\"translate("+f1(q[0])+" "+f1(q[1])+") rotate("+f1(rot)+")\"><circle r=\"17\" fill=\""+NAVCOL+"\" opacity=\".18\"/><circle r=\"13\" fill=\""+NAVCOL+"\" stroke=\"#fff\" stroke-width=\"2.5\"/><path d=\"M0-7.2L5.6 5.4 0 2.6-5.6 5.4z\" fill=\"#fff\"/></g>";
+}
+function meDisp(){ return NAV && NAVSM.N===NAV && NAVSM.pos && me ? {la:NAVSM.pos.la, lo:NAVSM.pos.lo, acc:me.acc, hd:NAVSM.hd} : me; }
+function navSmReset(){ cancelAnimationFrame(NAVSM.raf); NAVSM.on = false; NAVSM.raf = 0; NAVSM.sd = null; NAVSM.pos = null; NAVSM.hd = null; NAVSM.v = 0; NAVSM.onRt = false; NAVSM.N = null; }
+// bei jeder Ortung: Ziel und Tempo neu setzen
+function navSmFix(){
+  var N = NAV, now = performance.now(); if(!N || !me) return;
+  if(NAVSM.N!==N){ navSmReset(); NAVSM.N = N; }
+  var onRt = !!(N.pts && N.s!=null && !N.arrived && N.offD <= 30 + Math.min(40, (me.acc || 0)/2));
+  if(onRt){ var dt = (now - NAVSM.tFix)/1000, vm = me.spd!=null && !isNaN(me.spd) && me.spd >= 0 ? me.spd : (NAVSM.onRt && dt > 0.2 && dt < 5 ? Math.max(0, (N.s - NAVSM.sT)/dt) : NAVSM.v);
+    NAVSM.v = NAVSM.onRt ? NAVSM.v*0.5 + vm*0.5 : vm; if(NAVSM.v < 0.3) NAVSM.v = 0; NAVSM.v = Math.min(NAVSM.v, 60);
+    NAVSM.sT = N.s; if(NAVSM.sd==null || !NAVSM.onRt || Math.abs(NAVSM.sd - N.s) > 60){ if(NAVSM.sd!=null && NAVSM.onRt) NAVSM.pos = null; NAVSM.sd = N.s; } }   // großer Sprung (z. B. neuer Weg): Stelle neu ansetzen statt hinüberzugleiten; die Richtung dreht weich nach
+  NAVSM.onRt = onRt; NAVSM.tFix = now;
+  if(!NAVSM.pos || reduceMotion){ var q0 = onRt ? navAt(N, NAVSM.sd) : me; NAVSM.pos = {la:q0.la, lo:q0.lo}; }
+  if(reduceMotion) return;
+  if(!NAVSM.on){ NAVSM.on = true; NAVSM.tPrev = now; NAVSM.raf = requestAnimationFrame(navSmFrame); }
+}
+function navSmFrame(now){
+  NAVSM.raf = 0; var N = NAV; if(!N || !me || NAVSM.N!==N || document.visibilityState==="hidden"){ NAVSM.on = false; return; }
+  var dt = Math.min(0.1, Math.max(0.001, (now - NAVSM.tPrev)/1000)); NAVSM.tPrev = now;
+  var tgt, hdT = null;
+  if(NAVSM.onRt && N.pts && NAVSM.sd!=null){
+    var age = Math.min(2, (now - NAVSM.tFix)/1000), pred = Math.min(N.total, NAVSM.sT + NAVSM.v*age), ns = NAVSM.sd + (pred - NAVSM.sd)*(1 - Math.exp(-dt/0.35));
+    if(ns < NAVSM.sd && NAVSM.sd - pred < 8) ns = NAVSM.sd;   // kleine Rückschritte der Ortung nicht mitmachen (kein Zittern)
+    NAVSM.sd = ns; tgt = navAt(N, ns); var ah = navAt(N, Math.min(N.total, ns + (N.mode==="car" ? 25 : 10))); if(dist(tgt, ah) > 1) hdT = navBear(tgt, ah);
+  } else { tgt = me; if(me.spd!=null && me.spd > 0.8 && me.hd!=null && !isNaN(me.hd)) hdT = me.hd; }
+  var P0 = NAVSM.pos, gap = dist(P0, tgt), kp = gap > 80 ? 1 : 1 - Math.exp(-dt/(NAVSM.onRt ? 0.12 : 0.6));
+  P0.la += (tgt.la - P0.la)*kp; P0.lo += (tgt.lo - P0.lo)*kp;
+  if(hdT!=null){ if(NAVSM.hd==null) NAVSM.hd = hdT; else { var dh = ((hdT - NAVSM.hd + 540) % 360) - 180; NAVSM.hd = (NAVSM.hd + dh*(1 - Math.exp(-dt/0.45)) + 360) % 360; } }
+  if(N.follow && !N.hidden && !N.arrived && map && now > NAVSM.camT) navSmCam(N);
+  else if(gap > 0.03) scheduleOverlay();
+  if(now - NAVSM.t3 > 250){ NAVSM.t3 = now; if(nav3dOn()) nav3dUpdate(); }
+  // läuft, solange sich etwas bewegt – steht man, ruht auch die Rechnung
+  if(gap > 0.03 || now - NAVSM.tFix < 2500) NAVSM.raf = requestAnimationFrame(navSmFrame); else NAVSM.on = false;
+}
+// Wo der Standort im Bild sitzt: in Fahrtrichtung im unteren Drittel (Sicht nach vorn, frei über dem Bereich unten und über Meldungen),
+// bei Norden oben in der Mitte der freien Kartenfläche (der Weg kann in jede Richtung führen)
+function navCamOff(d3){ var h = window.innerHeight; return [navOffX(), !navRotOn ? 0 : Math.round(h * (quer.matches ? 0.1 : d3 ? 0.17 : 0.14))]; }
+// Kamera hängt am geglätteten Standort: Mitte und Richtung in jedem Bild, Neigung und Zoom setzt navFollow(true)
+function navSmCam(N){
+  var P0 = NAVSM.pos, o = {center:[P0.lo, P0.la], duration:0, essential:true}, h = window.innerHeight, d3 = nav3dOn();
+  if(navRotOn && NAVSM.hd!=null && N.pts) o.bearing = NAVSM.hd;
+  o.offset = navCamOff(d3);
+  try { map.easeTo(o); } catch(e){}
+}
 function navFollow(zoom){
   if(!NAV || !me || !map) return;
+  if(!zoom && NAVSM.on) return;   // die Glättung führt die Kamera in jedem Bild nach – keine eigene Fahrt je Ortung
   var o = {center:[me.lo, me.la], zoom: zoom ? Math.max(map.getZoom(), 16.5) : map.getZoom(), duration: reduceMotion ? 0 : 600};
   // 3D: geneigte Kamera hinter dem eigenen Standort, Blick in Weg-Richtung, Zoom je Verkehrsmittel
   if(nav3dOn() && !NAV.arrived){
     var ah3 = navAhead(NAV, NAV.mode==="car" ? 45 : 20); o.pitch = 57; o.zoom = NAV3DZ[NAV.mode] || 18;
-    if(ah3 && dist(me, ah3) > 3){ var b3 = navBear(me, ah3), cb3 = (map.getBearing() + 360) % 360, d3 = ((b3 - cb3 + 540) % 360) - 180; if(Math.abs(d3) > 4 || zoom) o.bearing = b3; if(!reduceMotion) o.duration = Math.min(1500, 650 + Math.abs(d3) * 6); }
-    o.offset = [navOffX(), Math.round(window.innerHeight * (quer.matches ? 0.2 : 0.26))];
-    map.easeTo(o); return;
+    if(!navRotOn) o.bearing = 0; else if(ah3 && dist(me, ah3) > 3){ var b3 = navBear(me, ah3), cb3 = (map.getBearing() + 360) % 360, d3 = ((b3 - cb3 + 540) % 360) - 180; if(Math.abs(d3) > 4 || zoom) o.bearing = b3; if(!reduceMotion) o.duration = Math.min(1500, 650 + Math.abs(d3) * 6); }
+    o.offset = navCamOff(true);
+    navEase(o); return;
   }
   if(map.getPitch() > 1) o.pitch = 0;
   if(quer.matches) o.offset = [navOffX(), 0];
   if(navRotOn && NAV.pts && !NAV.arrived){ var ah = navAhead(NAV, 14); // kurzer Blick voraus: dreht erst in der Kurve, nicht schon davor
     if(ah && dist(me, ah) > 5){ var b = navBear(me, ah), cb = (map.getBearing() + 360) % 360, d = ((b - cb + 540) % 360) - 180;
       if(Math.abs(d) > 8 || zoom){ o.bearing = b; if(!reduceMotion) o.duration = Math.min(1600, 700 + Math.abs(d) * 8); } }
-    o.offset = [navOffX(), Math.round(window.innerHeight * 0.16)]; // eigener Standort etwas unterhalb der Mitte – mehr Sicht nach vorn
+    o.offset = navCamOff(false); // eigener Standort etwas unterhalb der Mitte – mehr Sicht nach vorn
   }
-  map.easeTo(o);
+  navEase(o);
 }
 /* ---------- 3D-Navigation (Zu Fuß, Citi Bike, Auto): geneigte Karte, Weg auf der Straße unter den Gebäuden,
    3D-Abbiegepfeil ab 60 m vor der Kurve; U-Bahn, Bus und Fähre bleiben flach. Schalter 2D/3D, gemerkt auf dem Gerät. */
@@ -822,7 +881,7 @@ function nav3dUpdate(){
   if(!map || !map.getStyle) return;
   var E = {type:"FeatureCollection", features:[]}, on = nav3dOn() && nav3dLayers(), N = NAV;
   if(!on){ if(map.getSource("nv3-rt")) ["nv3-rt", "nv3-done", "nv3-arrow", "nv3-tgt"].forEach(function(id){ try { map.getSource(id).setData(E); } catch(e){} }); if(N) N.arrowFor = null; return; }
-  var s0 = N.s!=null ? N.s : (N.cum[N.pi] || 0), here = navAt(N, s0), ll = function(q){ return [q.lo, q.la]; };
+  var s0 = NAVSM.N===N && NAVSM.onRt && NAVSM.sd!=null ? NAVSM.sd : N.s!=null ? N.s : (N.cum[N.pi] || 0), here = navAt(N, s0), ll = function(q){ return [q.lo, q.la]; };
   var ahead = [here].concat(N.pts.filter(function(q, i){ return N.cum[i] > s0; })), done = N.pts.filter(function(q, i){ return N.cum[i] < s0; }).concat([here]);
   map.getSource("nv3-rt").setData(ahead.length > 1 && !N.arrived ? {type:"Feature", properties:{}, geometry:{type:"LineString", coordinates:ahead.map(ll)}} : E);
   map.getSource("nv3-done").setData(done.length > 1 ? {type:"Feature", properties:{}, geometry:{type:"LineString", coordinates:done.map(ll)}} : E);
@@ -838,13 +897,13 @@ function nav3dUpdate(){
 }
 function nav3dToggle(){
   nav3d = !nav3d; lsSet("rp-nav-3d", nav3d ? "1" : "0");
-  if(NAV){ NAV.follow = true; if(!nav3d) map.easeTo({pitch:0, bearing:navRotOn ? map.getBearing() : 0, duration: reduceMotion ? 0 : 600}); else navFollow(true); navRender(); scheduleOverlay(); }
+  if(NAV){ NAV.follow = true; if(!nav3d) navEase({pitch:0, bearing:navRotOn ? map.getBearing() : 0, duration: reduceMotion ? 0 : 600}); else navFollow(true); navRender(); scheduleOverlay(); }
   toast(nav3d ? "3D-Ansicht an" : "2D – flache Karte", false);
 }
 function navRotToggle(){
   navRotOn = !navRotOn; lsSet("rp-nav-rot", navRotOn ? "1" : "0");
-  if(NAV){ NAV.follow = true; if(navRotOn) navFollow(true); else map.easeTo({bearing:0, duration: reduceMotion ? 0 : 500}); navRender(); }
-  toast(navRotOn ? "Karte dreht sich in Gehrichtung" : "Norden oben", false);
+  if(NAV){ NAV.follow = true; if(navRotOn) navFollow(true); else navEase({bearing:0, duration: reduceMotion ? 0 : 500}); navRender(); scheduleOverlay(); }
+  toast(navRotOn ? "Karte dreht sich in Fahrtrichtung" : "Norden oben", false);
 }
 /* Kartenknöpfe während der Navigation unter die Kacheln setzen, damit nichts verdeckt wird */
 function navPlace(){
@@ -912,7 +971,7 @@ function navRender(){
   // Kartenknöpfe rechts (wie im Entwurf 1A): Ansicht 3D/2D und Kartenausrichtung, klein und rund
   var sdb = function(act, icn, cls, ext){ return "<button type=\"button\" class=\"nav-b sd "+cls+"\" data-act=\""+act+"\""+ext+">"+icn+"</button>"; };
   var sideH = (!N.follow && !N.arrived ? sdb("navfollow", LOCICO, "fl on", " aria-label=\"Karte folgt mir\" title=\"Folgen\"") : "")+(N.arrived || !nav3dCan(N) ? "" : sdb("nav3d", nav3d ? "3D" : "2D", "n3d"+(nav3d ? " on" : ""), " aria-pressed=\""+nav3d+"\" aria-label=\""+(nav3d ? "3D-Ansicht – tippen für 2D" : "2D-Ansicht – tippen für 3D")+"\" title=\""+(nav3d ? "3D" : "2D")+"\""))+
-    (nav3dCan(N) && nav3d || N.arrived ? "" : sdb("navrot", navRotOn ? NAVROTICO : NAVNICO, "rot"+(navRotOn ? " on" : ""), " aria-pressed=\""+navRotOn+"\" aria-label=\""+(navRotOn ? "Karte in Gehrichtung – tippen für Norden oben" : "Norden oben – tippen für Gehrichtung")+"\" title=\""+(navRotOn ? "In Gehrichtung" : "Norden oben")+"\""));
+    (N.arrived ? "" : sdb("navrot", navRotOn ? NAVROTICO : NAVNICO, "rot"+(navRotOn ? " on" : ""), " aria-pressed=\""+navRotOn+"\" aria-label=\""+(navRotOn ? "Karte in Fahrtrichtung – tippen für Norden oben" : "Norden oben – tippen für Fahrtrichtung")+"\" title=\""+(navRotOn ? "In Fahrtrichtung" : "Norden oben")+"\""));
   var nxs = N.arrived ? navNextStop(N) : null, nxH = "";
   if(nxs){ var nxd = dist(N.tgt, nxs), nxm = legMode(P(N.tgt.id) || N.tgt, nxs), nxk = dayOf(nxs.id);
     nxH = "<div class=\"nf-nx\"><i class=\"nf-sc\" style=\"background:"+dayColor(nxk)+"\">"+(stopNo(nxs.id, nxk) || "")+"</i><span><b>"+esc(nxs.n || "Nächster Stopp")+"</b><small>"+(nxm==="walk" ? "ca. "+navMins(nxd*1.25/1.33)+" Min. zu Fuß · "+fmtDist(nxd*1.25) : esc(LMNAME[nxm] || "")+" · "+fmtDist(nxd))+"</small></span></div>"+
