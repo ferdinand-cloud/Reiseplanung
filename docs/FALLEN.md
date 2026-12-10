@@ -55,6 +55,7 @@
 - **Zwei Tipp-Effekte gleichzeitig** · *falsch:* alte `:active`-scale-Regeln neben dem neuen Tippen-Effekt stehen lassen · *richtig:* nur `fxp*` per WAAPI, alte Regeln entfernt · v906.
 
 ## 5 Tastatur
+- **Bereich fährt ein, geht dann zu weit hoch und wieder runter (Konto erstellen)** · *falsch:* Feld nach dem Einfahren per `setTimeout` fokussiert – ohne Fingertipp öffnet iOS keine Tastatur, die App hob den Bereich aber schon für die vorhergesagte Tastatur an (`KBPRED`/`--shkb`) und senkte ihn wieder · *richtig:* kein Fokus von selbst, Tastatur erst beim Antippen · Test „Konto erstellen (Entwurf A, 10.12.) …“ (Oberkante steigt nur) · v1056.
 - **Chat ruckelt beim Öffnen/Schließen der Tastatur** · *falsch:* Höhe `--chh` je Bild per rAF geändert · *richtig:* Endlage einmal setzen, per `transform` gleiten (FLIP), 0,5 s wie die Tastatur → Regel 5 · v931/v933.
 - **Eingabe springt erst nach der Tastatur nach unten** · *falsch:* auf die Höhenmeldung von iOS gewartet (kommt erst am Ende) · *richtig:* beim Verlassen des Felds sofort mitfahren · v836, heute über `kbFlip` · v940.
 - **Feld liegt unter der Tastatur (KI)** · *falsch:* erster Abgleich 320 ms nach Fokus nahm `sh-kb` weg, weil die Tastatur noch nicht offen war · *richtig:* `upd` setzt `sh-kb` selbst, Höhe gemessen; Tests Tastatur erst nach ~450 ms öffnen · v831.

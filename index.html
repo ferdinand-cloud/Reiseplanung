@@ -18420,8 +18420,8 @@ function openSignup(){
     "<label class=\"gi-row su-p2\">"+SU_IC.lock2+"<input type=\"password\" id=\"suPw2\" autocomplete=\"new-password\" minlength=\"8\" placeholder=\"Passwort bestätigen\" aria-label=\"Passwort bestätigen\"></label></div>"+
     "<p class=\"su-hint\" id=\"suHint\">Benutzername: 3–20 Zeichen aus a–z, 0–9 und . _ -<br>Passwort: mindestens 8 Zeichen</p><p class=\"su-err\" id=\"suErr\" role=\"alert\"></p>"+
     "<div class=\"pop-foot\"><button type=\"submit\" class=\"pf-go\">Konto erstellen</button><p class=\"su-after\">Danach bestätigst du deine E-Mail über einen Link.</p></div></form>");
-  // Feld erst nach dem Einfahren (Feder), sonst schiebt iOS den fahrenden Bereich (BEWEGUNG.md Block 2 Nr. 7)
-  setTimeout(function(){ var f = $(mv ? "suName" : "suMail"); if(f && $("suPop") && !$("suPop").hidden && !document.activeElement.closest("#suPop")) try { f.focus({preventScroll:true}); } catch(e){} }, reduceMotion ? 0 : Math.round(upDur()*1000) + 40);
+  // Kein Fokus von selbst (Ferdinand 10.12. 18:28, „geht zu weit nach oben und wieder runter“): ein Fokus ohne Fingertipp öffnet am iPhone keine Tastatur,
+  // die App hob den Bereich aber schon für die vorhergesagte Tastatur an (KBPRED) und senkte ihn wieder. Die Tastatur kommt erst beim Antippen eines Felds.
 }
 function suNameMark(){ var i = $("suName"), r = i && i.closest(".gi-row"); if(r) r.classList.toggle("ok", validName(i.value.trim().replace(/^@/, ""))); }
 // Konto erstellen: erst das Konto, dann sofort den Benutzernamen belegen. Ist der Name vergeben (oder klappt das Belegen nicht),

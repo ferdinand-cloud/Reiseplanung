@@ -11678,15 +11678,18 @@ await test("Konto erstellen (Entwurf A, 10.12.): Bereich von unten über der Anm
   const settle = () => page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   await page.fill("#acMail", "lena@beispiel.de"); await rp(`document.activeElement.blur(); true`);
   await page.tap("#gate [data-act=acsignup]"); await page.waitForTimeout(150);
-  ok(await rp(`document.activeElement && document.activeElement.id`) !== "suName", "Fokus kommt mitten in der Fahrt");
-  await settle(); await page.waitForFunction(() => document.activeElement && document.activeElement.id==="suName", null, {timeout:1500}).catch(() => {});
+  // kein Fokus von selbst (am iPhone keine Tastatur ohne Fingertipp → Bereich hob sich für die vorhergesagte Tastatur und sank wieder): Oberkante steigt nur, auch nach dem Einfahren
+  const tops = await page.evaluate(async T => { const c = document.querySelector("#suPop > .pop-card"), a = [], t0 = performance.now(); await new Promise(res => { const f = () => { a.push(c.getBoundingClientRect().top); if(performance.now() - t0 < T*1000 + 900) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); return a; }, T);
+  let back = 0; for(let i = 1; i < tops.length; i++) back = Math.max(back, tops[i] - tops[i-1]);
+  ok(back <= .5 && Math.abs(tops[tops.length-1] - Math.min(...tops)) <= .5, "Bereich geht zu weit hoch und wieder runter: "+tops.map(Math.round).join(","));
+  await settle();
   const g = await rp(`(function(){ var c = document.querySelector("#suPop > .pop-card"), r = c.getBoundingClientRect(), x = c.querySelector(".pop-head .x").getBoundingClientRect(), go = c.querySelector(".pop-foot .pf-go").getBoundingClientRect();
     return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, x:Math.round(x.left - r.left - r.width/2), gw:Math.round(go.width), cw:Math.round(r.width), top:+getComputedStyle($("suPop")).zIndex > +getComputedStyle($("gate")).zIndex,
       t:c.querySelector(".pop-head h4").textContent, isl:c.querySelectorAll(".su-isl > .gi-row input").length, mail:$("suMail").value, foc:document.activeElement && document.activeElement.id, old:!!document.querySelector(".supop, .su-card > h2")}); })()`).then(JSON.parse);
   ok(g.b===0 && g.w===g.iw && g.top, "nicht ganz unten über die volle Breite über der Anmeldung: "+JSON.stringify(g));
   ok(g.x > 60 && g.cw - g.gw <= 40, "× nicht rechts oder Hauptaktion nicht über die volle Breite: "+JSON.stringify(g));
   ok(g.t==="Konto erstellen" && g.isl===4 && g.mail==="lena@beispiel.de" && !g.old, "Titel, Insel mit 4 Feldern oder übernommene Adresse fehlt / altes Pop-up: "+JSON.stringify(g));
-  ok(g.foc==="suName", "Nach dem Einfahren nicht im Benutzernamen: "+g.foc);
+  ok(!g.foc || !/^su/.test(g.foc), "Feld bekommt von selbst den Fokus (am iPhone ohne Tastatur, Bereich springt): "+g.foc);
   // Haken nur bei gültigem Format
   await page.fill("#suName", "a b"); ok(!(await rp(`document.querySelector("#suPop .su-nm").classList.contains("ok")`)), "Haken trotz ungültigem Namen");
   await page.fill("#suName", "lena.reist"); ok(await rp(`document.querySelector("#suPop .su-nm").classList.contains("ok")`), "kein Haken bei gültigem Namen");
