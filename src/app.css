@@ -8608,3 +8608,4 @@ body.pfcard #card{z-index:50;visibility:visible}
 .nav-ui .nl-t small .bul{width:16px;height:16px;font-size:10px;vertical-align:-3px}
 .nav-ui .nh-lines{display:inline-flex;align-items:center;gap:2px;margin-right:8px;vertical-align:-4px}
 .nav-ui .nt-tx .bul{width:17px;height:17px;font-size:10.5px;vertical-align:-3px}
+.obsv .rs-tx small{white-space:normal;overflow:visible;text-overflow:clip}
