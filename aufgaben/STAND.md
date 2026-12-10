@@ -34,7 +34,7 @@ _nichts_
 
 - [ÖPNV-Navigation ignoriert Wegpunkte](offen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md)
 - [Verdacht: falsche Reise bei alten Chat-Fotos](offen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md)
-- [Standort mit Freunden teilen](offen/2026-12-08-standort-mit-freunden-teilen.md) – nicht ok: 2026-12-10 – Ferdinand und ein Freund haben den Standort gegenseitig geteilt, sehen sich aber gegenseitig nicht. Stufe: „Genau“.
+- [Standort mit Freunden teilen](offen/2026-12-08-standort-mit-freunden-teilen.md) – nicht ok: 2026-12-10 – Ferdinand und ein Freund haben den Standort gegenseitig geteilt, sehen sich aber gegenseitig nicht. Stufe: „Genau“. Weder auf der Karte noch auf dem Globus sichtbar.
 - [Zwischen den Hauptseiten wischen](offen/2026-12-08-zwischen-den-hauptseiten-wischen.md) – nicht ok: 2026-12-10 – Beim Wischen zwischen den Hauptseiten erscheint eine Fehlermeldung, nicht nur Chat → Lupe, auch an anderen Stellen. Laut Ferdinand nur beim Wechsel von der linken zur rechten Seite, nie von rechts nach links. Hängt vermutlich mit „Effekte der App“ zusammen. Thread: Ferdinand zuerst fragen, wo genau – er schickt Screenshots in den Chat.
 - [Effekte der App (Runden 1–6)](offen/2026-12-09-effekte-der-app-runden-1-6.md) – nicht ok: 2026-12-10 – Einiges unstimmig. Beispiel: Vom Chat nach links zur Seite mit der Lupe wischen zeigt eine Fehlermeldung. Thread: Ferdinand zuerst fragen, was genau nicht passt – er schickt Screenshots in den Chat.
 - [Globus auch im fremden Profil](offen/2026-12-09-globus-auch-im-fremden-profil.md)
