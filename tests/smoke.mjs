@@ -12274,7 +12274,7 @@ await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats
   const txt = () => rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
   let t1 = await txt();
   ok(/Chat-Nachrichten/.test(t1) && /Gefällt mir/.test(t1) && /Kommentare und Erwähnungen/.test(t1) && /Reisen/.test(t1), "Schalter je Art fehlen: "+t1.slice(0, 300));
-  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===7 && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent) && /Reisen, denen du folgst/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten an (inkl. Reisepläne und Tipps, Reisen, denen du folgst)");
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===8 && /Markierungen/.test(document.querySelector("#ntKinds").textContent) && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent) && /Reisen, denen du folgst/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten an (inkl. Reisepläne und Tipps, Reisen, denen du folgst)");
   ok(/Mia Muster/.test(t1) && !/Lauter Lars/.test(t1), "Stumme Chats falsch gelistet: "+t1);
   await shot("einstellungen-mitteilungen");
   await click('#acctPop [data-act=ntgrp][data-k="like"]'); await page.waitForTimeout(200);
