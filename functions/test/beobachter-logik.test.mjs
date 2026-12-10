@@ -98,3 +98,15 @@ test("markiert: Push an die markierte Person", async () => {
   assert.equal(j.notification.navigate, "https://x.y/app/?mitmir=1");
   assert.equal(j.notification.data.art, "tag");
 });
+
+test("freund: Push bei Freundschaftsanfrage und Annahme", async () => {
+  const { freund, freundNachricht } = await import("../lib/beobachter-logik.js");
+  assert.deepEqual(freund(null, { from: "a", to: "b", st: "req" }), { an: "b", von: "a", art: "req" });
+  assert.deepEqual(freund({ from: "a", to: "b", st: "req" }, { from: "a", to: "b", st: "ok" }), { an: "a", von: "b", art: "ok" });
+  assert.equal(freund({ from: "a", to: "b", st: "req" }, { from: "a", to: "b", st: "req", at: 2 }), null);
+  assert.equal(freund(null, { from: "a", to: "b", st: "ok" }), null);
+  assert.equal(freund({ from: "a", to: "b", st: "req" }, null), null);
+  assert.equal(freund(null, { from: "a", to: "a", st: "req" }), null);
+  const j = JSON.parse(freundNachricht({ title: "Freundschaftsanfrage", body: "X möchte" }, "https://x.test/app/"));
+  assert.equal(j.web_push, 8030); assert.equal(j.notification.navigate, "https://x.test/app/?freunde=1"); assert.equal(j.notification.data.go, "https://x.test/app/?freunde=1");
+});

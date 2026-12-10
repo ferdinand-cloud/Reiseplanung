@@ -12230,13 +12230,17 @@ await test("Push: Sperrbildschirm-Schalter (nicht verfügbar / Home-Bildschirm /
   await click('#pushRows [data-act=pushpv][data-v="name"]'); await page.waitForTimeout(200);
   ok(await rp(`pushPv()==="name" && window.__ps.some(function(x){ return x[0]==="set" && x[1]==="push/"+acct.user.uid && x[2].pv==="name"; })`), "Vorschau nicht gespeichert: "+await rp(`JSON.stringify(window.__ps)`));
   // Chat-Mitteilungen aus → Server erfährt es
-  await click('#acctPop [data-act=ntgrp][data-k="chat"]'); await page.waitForTimeout(200);
-  ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off.chat===true; })`), "Chat aus nicht an den Server gemeldet");
-  await click('#acctPop [data-act=ntgrp][data-k="chat"]'); await page.waitForTimeout(200);
+  // Entwurf B: Push je Art eigener Haken (App-Haken bleibt unberührt)
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntpush]').length===4 && !document.querySelector('#ntKinds [data-act=ntpush].dim')`), "Push-Haken fehlen oder gedimmt");
+  await click('#acctPop [data-act=ntpush][data-k="chat"]'); await page.waitForTimeout(200);
+  ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off.chat===true; }) && ntOn("chat") && !ntPushOn("chat")`), "Chat-Push aus nicht an den Server gemeldet");
+  await click('#acctPop [data-act=ntpush][data-k="friend"]'); await page.waitForTimeout(200);
+  ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off.friend===true; })`), "Freundschafts-Push aus nicht gemeldet");
+  await click('#acctPop [data-act=ntpush][data-k="chat"]'); await click('#acctPop [data-act=ntpush][data-k="friend"]'); await page.waitForTimeout(200);
   // Ausschalten = Gerät abmelden
   await click('#pushRows [data-act=pushset]'); await page.waitForTimeout(400);
   ok(await rp(`window.__ps.some(function(x){ return x[0]==="del" && x[1]==="push/"+acct.user.uid+"/subs/dtest"; }) && !PUSH.on && !lsGet("rp-pushsid")`), "Gerät nicht abgemeldet: "+await rp(`JSON.stringify(window.__ps)`));
-  ok(await rp(`document.querySelector('#pushRows [data-act=pushset]').getAttribute("aria-checked")==="false" && !$("pushPv")`), "Schalter nach Aus nicht aus");
+  ok(await rp(`document.querySelector('#pushRows [data-act=pushset]').getAttribute("aria-checked")==="false" && $("pushPv").classList.contains("ag-dis") && document.querySelectorAll('#ntKinds [data-act=ntpush].dim').length===4`), "Schalter nach Aus nicht aus / Sperrbildschirm und Push-Haken nicht gedimmt");
   // Tipp auf Mitteilung (Nachricht vom Service Worker) öffnet den Chat; ungültige Kennung wird ignoriert
   await rp(`fbDb = window.__db0; closeSettings(); window.__op = []; window.__ocp = openChPage; openChPage = function(id){ window.__op.push(id); };
     CH.got = true; CH.byId = {c_push:{id:"c_push", members:["u_me", "u_x"]}}; pushOpenChat("c_push"); pushOpenChat("../x"); true`); await page.waitForTimeout(400);
@@ -12252,7 +12256,7 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   const a = sw.indexOf("function pushMerge("), b = sw.indexOf("\n}\n", a) + 3;
   ok(a > 0 && b > a, "pushMerge fehlt im Service Worker");
   // iOS tauscht Mitteilungen mit gleichem tag still aus (kein Banner) → jede Mitteilung braucht einen eigenen tag (Fehler 08.12.2026)
-  ok(/tag: \(cid \? "chat-" \+ cid : go \? "reise" : "rp"\) \+ "-" \+ Date\.now\(\)/.test(sw) && !/renotify/.test(sw), "Service Worker nutzt festen tag je Chat (iOS zeigt dann kein Banner)");
+  ok(/tag: \(tagZ = \(cid \? "chat-" \+ cid : go \? "reise" : "rp"\) \+ "-" \+ Date\.now\(\)/.test(sw) && !/renotify/.test(sw), "Service Worker nutzt festen tag je Chat (iOS zeigt dann kein Banner)");
   const r = await page.evaluate((src) => { const pushMerge = new Function(src + "; return pushMerge;")();
     const g = (body, wer) => ({ title: wer + " in Tokio 2027", body, wer, grp: 1, gname: "Tokio 2027", cid: "g1" });
     let m = pushMerge(null, g("Foto", "Max")); const eins = m;
@@ -12371,6 +12375,36 @@ await test("Zahl am App-Symbol (Punkt 6): Push löscht die Zahl nie (iOS liefert
   await rp(`delete navigator.serviceWorker.controller; PUSHBSW = null; PUSHBADGE = -1; CH.list = []; CH.byId = {}; CH.got = false; true`);
 });
 
+await test("Push-Tipp bei App im Hintergrund öffnet den Chat (iOS ohne notificationclick), Freundschafts-Ziel öffnet Freunde", async () => {
+  await seed();
+  // iOS holt die laufende App beim Tipp nur nach vorn: verschwundene, seit dem Verlassen gezeigte Mitteilung = angetippt
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__op = []; window.__ocp0 = openChPage; openChPage = function(id){ window.__op.push(id); };
+    CH.got = true; CH.byId = {c_a:{id:"c_a", members:["u_me", "u_x"]}, c_b:{id:"c_b", members:["u_me", "u_y"]}}; window.__chu0 = chUnread; chUnread = function(c){ return c.id!=="c_r"; };
+    window.__sd0 = pushSwda; pushSwda = function(){ return true; }; window.__pr0 = pushReg;
+    window.__N = [{tag:"chat-c_b-2", data:{cid:"c_b"}}]; pushReg = function(){ return Promise.resolve({getNotifications:function(){ return Promise.resolve(window.__N); }}); };
+    var t0 = Date.now(); caches.open("reiseplan-badge").then(function(c){ return c.put("./__pushoffen", new Response(JSON.stringify([
+      {tag:"chat-c_alt-1", cid:"c_alt", go:"", t:t0 - 600000}, {tag:"chat-c_a-1", cid:"c_a", go:"", t:t0 - 1000}, {tag:"chat-c_b-2", cid:"c_b", go:"", t:t0 - 500}]))); }).then(function(){ window.__pt = 1; });
+    window.__t0 = t0 - 60000; true`);
+  await page.waitForFunction(() => window.__pt===1, null, {timeout:3000});
+  const x = await rp(`pushTapCheck(window.__t0).then(function(x){ return x && x.cid; })`);
+  await page.waitForTimeout(300);
+  ok(x==="c_a" && await rp(`window.__op.length===1 && window.__op[0]==="c_a"`), "Angetippter Chat nicht geöffnet: "+x+" "+await rp(`JSON.stringify(window.__op)`));
+  // noch in der Mitteilungszentrale / vor dem Verlassen gezeigt → nichts öffnen; doppelte Meldung (notificationclick) nicht zweimal
+  await rp(`window.__op = []; window.__N = [{tag:"chat-c_a-1", data:{cid:"c_a"}}, {tag:"chat-c_b-2", data:{cid:"c_b"}}]; true`);
+  ok(await rp(`pushTapCheck(window.__t0).then(function(x){ return x===null; })`) && await rp(`window.__op.length===0`), "Geöffnet, obwohl Mitteilung noch da");
+  await rp(`window.__N = []; true`);
+  ok(await rp(`pushTapCheck(Date.now()).then(function(x){ return x===null; })`), "Mitteilung von vor dem Verlassen als Tipp gewertet");
+  await rp(`PUSHTAP.last = ""; pushTapOpen({cid:"c_b"}); pushTapOpen({cid:"c_b"}); true`); await page.waitForTimeout(300);
+  ok(await rp(`window.__op.length===1`), "Chat doppelt geöffnet");
+  // Ziel ?freunde=1 (Push bei Freundschaftsanfrage) öffnet Einstellungen › Freunde
+  await rp(`FRREADY = true; pushGoUrl(location.origin + location.pathname + "?freunde=1"); true`);
+  await page.waitForTimeout(700);
+  ok(await rp(`accView==="friends" && !$("acctPop").hidden`), "Freunde nicht geöffnet: "+await rp(`accView`));
+  const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
+  ok(/pushMerken\(\{ tag: tagZ, cid, go/.test(sw) && /Promise\.race\(\[Promise\.all\(\[pushLog\(lg\)/.test(sw), "Service Worker merkt sich gezeigte Mitteilungen nicht (mit Zeitgrenze)");
+  await rp(`closeSettings(); openChPage = window.__ocp0; chUnread = window.__chu0; pushSwda = window.__sd0; pushReg = window.__pr0; CH.byId = {}; CH.got = false; caches.delete("reiseplan-badge"); true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];
@@ -12379,7 +12413,7 @@ await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats
   const txt = () => rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
   let t1 = await txt();
   ok(/Chat-Nachrichten/.test(t1) && /Gefällt mir/.test(t1) && /Kommentare und Erwähnungen/.test(t1) && /Reisen/.test(t1), "Schalter je Art fehlen: "+t1.slice(0, 300));
-  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===8 && /Markierungen/.test(document.querySelector("#ntKinds").textContent) && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent) && /Reisen, denen du folgst/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten an (inkl. Reisepläne und Tipps, Reisen, denen du folgst)");
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===7 && document.querySelectorAll('#ntKinds .nt-none').length===5 && /App/.test(document.querySelector(".nt-cols").textContent) && /Markierungen/.test(document.querySelector("#ntKinds").textContent) && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent) && /Reisen, denen du folgst/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten an (inkl. Reisepläne und Tipps, Reisen, denen du folgst)");
   ok(/Mia Muster/.test(t1) && !/Lauter Lars/.test(t1), "Stumme Chats falsch gelistet: "+t1);
   await shot("einstellungen-mitteilungen");
   await click('#acctPop [data-act=ntgrp][data-k="like"]'); await page.waitForTimeout(200);
@@ -15692,10 +15726,10 @@ await test("Mitteilungen für Beobachter (10.12.): einmal fragen (Home-Bildschir
   await click("#cfPop .cf-no"); await page.waitForTimeout(100);
   ok(!(await rp(`obsAsk("t_test")`)), "Frage kommt für dieselbe Reise zweimal");
   // in der Home-Bildschirm-App: Erlaubnis-Knopf schaltet Reise-Mitteilungen ein und startet die Anmeldung
-  await rp(`lsSet("rp-obsask", "{}"); pushBrauchtHome = function(){ return false; }; window.__ein = 0; pushEin = function(){ window.__ein++; }; ntSetOn("reise", false); obsAsk("t_test")`);
+  await rp(`lsSet("rp-obsask", "{}"); pushBrauchtHome = function(){ return false; }; window.__ein = 0; pushEin = function(){ window.__ein++; }; ntPushSet("reise", false); obsAsk("t_test")`);
   ok(/Mitteilungen erlauben/.test(await rp(`$("cfPop").textContent`)), "Erlaubnis-Knopf fehlt");
   await click("#cfPop .cf-ok"); await page.waitForTimeout(100);
-  ok(await rp(`window.__ein===1 && ntOn("reise")`), "Erlauben startet die Anmeldung nicht / Reise-Mitteilungen bleiben aus");
+  ok(await rp(`window.__ein===1 && ntPushOn("reise")`), "Erlauben startet die Anmeldung nicht / Reise-Mitteilungen bleiben aus");
   ok(await rp(`NTK.some(function(k){ return k[0]==="reise"; })`), "Schalter „Reisen, denen du folgst“ fehlt in den Mitteilungen");
   // Link aus der Mitteilung: Beobachter → Story mit dem Neuen
   await rp(`(function(){ var t = T(), n1 = "ph"+Date.now().toString(36)+"aaaa"; PHC[n1] = PHC.ph_a; t.photos.p4 = ["ph_a", n1]; lsSet("rp-obsseen", "{}"); obsGoUrl("?reise=t_test"); return true; })()`);

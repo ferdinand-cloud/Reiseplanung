@@ -139,11 +139,19 @@ function ntBadge(){
 }
 /* eine Mitteilung je Ereignis (id), neueste zuerst; optional sofort als antippbare Meldung */
 /* Mitteilungen je Art (Einstellungen › Mitteilungen): Aus = kein Hinweis oben, der Eintrag bleibt in der Liste */
-var NTK = [["chat", "comment", "Chat-Nachrichten", "Neue Nachrichten in Chats und Reisechats"], ["cmt", "note", "Kommentare und Erwähnungen", "Kommentare, Antworten, @Erwähnungen"], ["like", "like", "Gefällt mir", "Herzen für deine Fotos und Kommentare"], ["friend", "friends", "Freunde und Abos", "Neue Freunde, Anfragen, Abos"], ["trip", "plane", "Reisen", "Einladungen, Beitritte, Beobachter-Anfragen"], ["plan", "plane", "Reisepläne und Tipps", "Angekündigte Reisen von Freunden, Tipps für deine Reisen"], ["tag", "tag", "Markierungen", "Wenn dich jemand auf einem Foto oder in einer Story markiert"], ["reise", "eye", "Reisen, denen du folgst", "Losgereist, Tagesrückblick am Abend, wieder zurück (auf dem Sperrbildschirm)"]];
+var NTK = [["chat", "comment", "Chat-Nachrichten", "Neue Nachrichten in Chats und Reisechats"], ["cmt", "note", "Kommentare und Erwähnungen", "Kommentare, Antworten, @Erwähnungen"], ["like", "like", "Gefällt mir", "Herzen für deine Fotos und Kommentare"], ["friend", "friends", "Freunde und Abos", "Neue Freunde, Anfragen, Abos"], ["trip", "plane", "Reisen", "Einladungen, Beitritte, Beobachter-Anfragen"], ["plan", "plane", "Reisepläne und Tipps", "Angekündigte Reisen von Freunden, Tipps für deine Reisen"], ["tag", "tag", "Markierungen", "Wenn dich jemand auf einem Foto oder in einer Story markiert"], ["reise", "eye", "Reisen, denen du folgst", "Losgereist, Tagesrückblick am Abend, wieder zurück"]];
 function ntGrp(t){ return t==="comment" || t==="reply" || t==="mention" ? "cmt" : t==="like" ? "like" : t==="friend" ? "friend" : t==="invite" || t==="join" || t==="vreq" ? "trip" : t==="plan" || t==="tip" ? "plan" : t==="tag" ? "tag" : t || ""; }
 function ntOff(){ try { return JSON.parse(lsGet("rp-ntoff") || "{}") || {}; } catch(e){ return {}; } }
 function ntOn(k){ return !ntOff()[k]; }
 function ntSetOn(k, on){ var o = ntOff(); if(on) delete o[k]; else o[k] = 1; lsSet("rp-ntoff", JSON.stringify(o)); }
+/* Push je Art getrennt vom Hinweis in der App (Ferdinand 10.12.2026, Entwurf B „Eine Liste mit App/Push“).
+   NTPK: Arten, für die der Server Push schickt (push/{uid}.off.chat|tag|reise|friend). NTNOAPP: nur Push, kein Hinweis in der App.
+   Bisher galt der App-Schalter auch für Push → ohne eigene Einstellung wird er übernommen. */
+var NTPK = {chat:1, tag:1, reise:1, friend:1}, NTNOAPP = {reise:1};
+function ntPushOff(){ var v = lsGet("rp-ntpush"); if(v){ try { return JSON.parse(v) || {}; } catch(e){} }
+  var o = ntOff(), r = {}; Object.keys(NTPK).forEach(function(k){ if(o[k]) r[k] = 1; }); return r; }
+function ntPushOn(k){ return !!NTPK[k] && !ntPushOff()[k]; }
+function ntPushSet(k, on){ var o = ntPushOff(); if(on) delete o[k]; else o[k] = 1; lsSet("rp-ntpush", JSON.stringify(o)); }
 function ntAdd(it, pop){
   if(!ntUid || NT.items.some(function(x){ return x.id===it.id; })) return;
   it.at = it.at || Date.now(); it.read = false;
