@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1062** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1063** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (7)
 
@@ -12,31 +12,30 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Planer: neues Design, drei Vorschläge](wartet-auf-dich/2026-12-11-planer-design-drei-vorschlaege.md) – Design des Planers – A Tagesfaden, B Route und Tage oder C Ziel für Ziel · Vorschläge in Projektdateien planer-entwuerfe-1112/ (planer-uebersicht.png) und im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVxiBgvbpjwTRzthBrhtjxw)
 - [Reisepass im Profil: zwei alternative Darstellungen](wartet-auf-dich/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Reisepass als A Stempelseite, B Welt in Zahlen oder wie heute · Vorschläge in Projektdateien reisepass/ (0-uebersicht.png) und im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFU9VTyu9H5vSj3v7REPrpU6)
 
-## Zu testen am iPhone (8)
+## Zu testen am iPhone (10)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
 - [Profilseite anderer Personen](zu-testen/2026-12-06-profilseite-anderer-personen.md) – fremdes Profil aus Chat-Info, Suche, Kommentaren öffnen – Reiter Reisen/Tipps/Fotos/Karte/Gemeinsam · v696
-- [Roadtrip mit 2 Unterkünften](zu-testen/2026-12-06-roadtrip-mit-2-unterkuenften.md) – mehrere Ziele mit je eigener Unterkunft durchspielen · v539
 - [Verdacht: falsche Reise bei alten Chat-Fotos](zu-testen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md) – im Chat ein altes New-York-Foto eines Freundes antippen (Bildzeile) – öffnet den richtigen Ort, nie einen anderen · v1060
+- [Etappen-Menü mit Routenart-Umschalter](zu-testen/2026-12-07-etappen-menue-mit-routenart-umschalter.md) – Etappe antippen → ÖPNV → Routenoptionen und zurück: „Optionen“ und „Unterwegs“ stehen mittig · v1063
+- [Suche in der Chat-Übersicht](zu-testen/2026-12-07-suche-in-der-chat-uebersicht.md) – Chats → Suchfeld antippen: × sitzt rechts IM Feld, Feld bleibt gleich breit · v1063
 - [Globus auch im fremden Profil](zu-testen/2026-12-09-globus-auch-im-fremden-profil.md) – Fremdes Profil › Reiter Karte (Globus-Symbol): Globus mit getönten Ländern und Fotokreisen je Reise, Kreis antippen → Glas-Karte → „Reise ansehen“; nur freigegebene Orte · v1061
 - [Reise nachtragen (Paket B, Teil 1)](zu-testen/2026-12-09-reise-nachtragen-paket-b-teil-1.md) – Reise nachtragen → Wann? → Genauer: Monat oder Jahreszeit ohne Jahr → Übernehmen zeigt Meldung „Bitte wähle noch ein Jahr“, mit Jahr wird übernommen · v1062
+- [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](zu-testen/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) – Reise-Menü → „Alle Reisen“: Zurück-Pfeil mittig im runden Knopf · v1063
 
-## In Arbeit (8)
+## In Arbeit (5)
 
 - [Abstimmung im Reisechat](in-arbeit/2026-12-07-abstimmung-im-reisechat.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBMeoApQUGdicg6RqMqZmG3)
-- [Etappen-Menü mit Routenart-Umschalter](in-arbeit/2026-12-07-etappen-menue-mit-routenart-umschalter.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFRfGXWNbtEmnTMYbHMue8P6)
-- [Suche in der Chat-Übersicht](in-arbeit/2026-12-07-suche-in-der-chat-uebersicht.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFRfGXWNbtEmnTMYbHMue8P6)
 - [Eigenes Profil wie fremdes Profil](in-arbeit/2026-12-08-eigenes-profil-wie-fremdes-profil.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFEZszo9FrAbzXS4RGainAxC)
 - [Standort mit Freunden teilen](in-arbeit/2026-12-08-standort-mit-freunden-teilen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFYBhUjKZKLRz1cqEeoyyCHX)
 - [Paket B Rest: alte Reisen nachtragen](in-arbeit/2026-12-09-paket-b-rest-alte-reisen-nachtragen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSgWwr45RvgRdUSJzbFYCWh)
 - [Umschalter als Schiebeschalter (Modus, Zeitleiste/Kacheln)](in-arbeit/2026-12-10-modus-umschalter-als-schiebeschalter.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFEZszo9FrAbzXS4RGainAxC)
-- [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](in-arbeit/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFRfGXWNbtEmnTMYbHMue8P6)
 
-## Als Nächstes (0, in dieser Reihenfolge)
+## Als Nächstes (1, in dieser Reihenfolge)
 
-_nichts_
+- [Roadtrip mit 2 Unterkünften](offen/2026-12-06-roadtrip-mit-2-unterkuenften.md) – nicht ok: 2026-12-11 – Test nicht möglich: Ferdinand kann der Reise keine Hotels/Unterkünfte hinzufügen. Im Code gibt es dafür u. a. „Nacht …: noch keine Unterkunft“ im Planer (plstay), Kachel „Unterkunft“ in der Ortskarte (poistay) und „+“ unter „Unterkünfte“ (stayadd) – prüfen, warum er keinen dieser Wege findet bzw. nutzen kann, ggf. Ferdinand fragen, wo er es versucht hat.
 
 ## Später (13)
 
