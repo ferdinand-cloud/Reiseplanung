@@ -10714,7 +10714,7 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(await rp(`var s = document.querySelector("#pfoView .pfo-hc>span"), b = s.getBoundingClientRect(), h = s.closest(".pfo-hls").getBoundingClientRect(), c = s.parentNode;
     getComputedStyle(c).overflow==="visible" && b.top - h.top >= 4 && b.left - h.left >= 4`), "Ring der Highlight-Kreise wird abgeschnitten");
   ok(await rp(`[].map.call(document.querySelectorAll("#pfoView .pfo-hc"), function(x){ return x.textContent; }).join()==="Strände,Food"`), "Highlight-Kreise falsch (nur selbst erstellte, neueste links)");
-  ok(P.tabs===5 && P.ti===2 && P.st.length===2 && P.st[0].indexOf("PT")===0, "Kreise/Reiter/Reisepass/Zeitleiste falsch: "+JSON.stringify(P));
+  ok(P.tabs===6 && P.ti===2 && P.st.length===2 && P.st[0].indexOf("PT")===0, "Kreise/Reiter/Reisepass/Zeitleiste falsch: "+JSON.stringify(P));
   ok(P.z > 45 && !P.wide && P.asked.indexOf("recs") > -1 && P.asked.indexOf("pub") < 0, "Ebene/Breite/Datenquelle falsch: "+JSON.stringify(P));
   await shot("profil-fremd-reisen");
   await page.tap("#pfoView [data-act=pfotab][data-v=tips]"); await page.waitForTimeout(100);
