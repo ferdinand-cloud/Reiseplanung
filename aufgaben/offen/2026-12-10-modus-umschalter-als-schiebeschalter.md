@@ -1,4 +1,4 @@
-# Modus-Umschalter als Schiebeschalter
+# Umschalter als Schiebeschalter (Modus, Zeitleiste/Kacheln)
 
 Eingang: 2026-12-10 · Quelle: Sprachchat · Thread: –
 
@@ -8,4 +8,5 @@ Oben rechts wechselt Ferdinand zwischen „Bearbeiten“ und dem Reise-/Ansichts
 
 - Gewünscht: ein Schiebeschalter (Toggle), der bei jedem Tippen zwischen den beiden Modi hin- und herspringt, egal wo man ihn antippt.
 - Vermutlich gemeint: der Umschalter Auge/Stift (`tm-mode`, `17-wunschliste-reise.js`). Falls unklar, Ferdinand kurz fragen, welcher Schalter gemeint ist.
+- Gleiche Schiebeschalter-Logik auch für den Umschalter Zeitleiste/Kacheln im Profil (Wunsch 10.12.).
 - `docs/BEWEGUNG.md` für die Schiebe-Bewegung beachten.
