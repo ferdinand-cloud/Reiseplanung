@@ -1532,7 +1532,7 @@ function tmResHTML(){
       var zz = L.z.filter(function(id){ return tmFrn(id, "z").indexOf(q) > -1; });
       if(zz.length) out += "<p class=\"tm-gh\">Ziele</p><div class=\"tm-list\">"+zz.map(function(id){ return "<button type=\"button\" class=\"tm-row\" data-act=\"scopeset\" data-ctx=\"map\" data-v=\""+esc(id)+"\">"+tmThumb(id)+"<span class=\"tm-rn\"><b>"+tmHl(S.trips[id].name||"Ziel", q)+"</b><small>Ziel · "+zOpenPl(id).length+" gemerkt</small></span></button>"; }).join("")+"</div>";
       var fl = tmFriends(), fby = {}; fl.forEach(function(f){ fby[f.uid] = f; });
-      var ff = (FR.friends||[]).filter(function(f){ return chName(f.uid).toLowerCase().indexOf(q) > -1 || (fby[f.uid] && fby[f.uid].v && String(fby[f.uid].v.city||"").toLowerCase().indexOf(q) > -1); });
+      var ff = fl.filter(function(f){ return chName(f.uid).toLowerCase().indexOf(q) > -1 || (f.v && String(f.v.city||"").toLowerCase().indexOf(q) > -1) || (f.trip && S.trips[f.trip] && String(S.trips[f.trip].name||"").toLowerCase().indexOf(q) > -1); });   // nur Freunde, die gerade auf der Karte stehen (Ferdinand 10.12.2026) – Profilsuche ist die andere Suche
       if(ff.length) out += "<p class=\"tm-gh\">Freunde</p><div class=\"tm-list\">"+ff.map(function(f){ var x = fby[f.uid], tt = x && x.trip && S.trips[x.trip];
         var s = tt ? "Unterwegs · "+(tt.name||"Reise") : x && x.v ? "Standort geteilt"+(x.v.city ? " · "+x.v.city : "") : "Freund";
         return "<button type=\"button\" class=\"tm-row\" data-act=\"tmfr\" data-uid=\""+esc(f.uid)+"\""+(x && x.trip ? " data-trip=\""+esc(x.trip)+"\"" : "")+">"+chAv(f.uid, "tm-tt tm-av")+"<span class=\"tm-rn\"><b>"+tmHl(chName(f.uid), q)+"</b><small>"+esc(s)+"</small></span></button>"; }).join("")+"</div>"; }
