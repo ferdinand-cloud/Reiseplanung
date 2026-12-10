@@ -111,7 +111,7 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
     if (!p || stumm(cfg.exists ? cfg.data() : null, p)) return;
     if (aktiv(p)) { offen++; return; } // App gerade offen → eigener Hinweis in der App statt Push
     const payload = nachricht(inhalt(chatN, msg, cid, p.pv !== "name"));
-    const subs = await db.collection(`push/${uid}/subs`).limit(MAX_GERAETE).get();
+    const subs = await db.collection(`push/${uid}/subs`).orderBy("at", "desc").limit(MAX_GERAETE).get();
     await Promise.all(subs.docs.map(async (s) => {
       const a = abo(s.data());
       if (!a) return;
@@ -120,7 +120,8 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
         // ohne topic: jede Nachricht kommt an, der Service Worker zählt sie („4 neue“)
         const r = await webpush.sendNotification(a, payload, { TTL: 86400, urgency: "high", vapidDetails: null, headers: { Authorization: anmeldung(a.endpoint, v) } });
         gesendet++;
-        if (r && r.headers && r.headers["apns-id"]) logger.info("Push angenommen", { apns: r.headers["apns-id"], status: r.statusCode });
+        // Gerätekennung (Dokument-ID, kein persönliches Datum) und Alter des Abos: zeigt, an welches Gerät der Push ging (Fehler 10.12.2026)
+        if (r && r.headers && r.headers["apns-id"]) logger.info("Push angenommen", { apns: r.headers["apns-id"], status: r.statusCode, geraet: s.id, aboTage: Math.round((Date.now() - (+s.data().at || 0)) / 864e5) });
       } catch (e) {
         // Gerät abgemeldet / Abo abgelaufen → Eintrag löschen
         // 403 VapidPkHashMismatch: Abo gehört zu einem anderen Schlüssel → ebenfalls unbrauchbar
@@ -261,7 +262,7 @@ export const mailPasswort = onCall(MAIL_OPT, async (req) => {
    Aus: push/{uid}.off.reise (App: Einstellungen › Mitteilungen › Reisen) und beim Reisenden t.obsV.sum = false (nur Tageszusammenfassung).
    Notbremse Stufe 1 gilt auch hier. Cloud Scheduler: 1 Auftrag (3 je Konto kostenlos). */
 async function anGeraete(uid, payload) {
-  const subs = await db.collection(`push/${uid}/subs`).limit(MAX_GERAETE).get();
+  const subs = await db.collection(`push/${uid}/subs`).orderBy("at", "desc").limit(MAX_GERAETE).get();
   let n = 0;
   await Promise.all(subs.docs.map(async (s) => {
     const a = abo(s.data());

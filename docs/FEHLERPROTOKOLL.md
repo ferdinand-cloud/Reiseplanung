@@ -14,6 +14,10 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Schritt 1 (Diagnose):** `sw.js` schreibt die letzten 20 push-Ereignisse mit Weg und Fehlern nach `reiseplan-badge/__pushlog` (Format: Declarative ja/nein, Mitteilungen vorher/nachher, gezeigt nach … ms oder Fehlertext). „/push“ im Chat zeigt das Protokoll plus Erlaubnis, Abo und gespeicherte Kennung dieses Geräts.
 
+**Stand 14:38:** Die rote 1 kam von der App (ungelesener Chat, Ferdinand hatte den Chat nicht geöffnet), nicht vom Service Worker. „/push“ nach einer echten Nachricht 14:34: Erlaubnis da, Abo auf dem iPhone = gespeicherte Kennung, aber **kein push-Ereignis** auf dem Gerät. Server 14:34:54: 4× „Push angenommen“ für eine Nachricht → 4 Abos für Ferdinand gespeichert, nur eines ist das aktuelle iPhone. Apple nimmt auch Pushes für Abos an, die auf dem Gerät nicht mehr gelten. Server las die Geräte ohne Sortierung (`limit(5)` nach Dokument-ID): Ab 6 Abos kann das aktuelle ganz fehlen.
+
+**Schritt 2 (Server):** Geräte nach `at` absteigend (neueste zuerst), Log „Push angenommen“ mit `geraet` (Dokument-ID) und `aboTage` → sichtbar, ob das aktuelle iPhone dabei ist.
+
 **Version:** v1044. **Test:** „Diagnose Push: „/push“ im Chat …“; „Push-Gestaltung …“ (Service Worker läuft auch ohne Cache-API durch).
 
 ## 09.12.2026 · Rote Zahl am App-Symbol verschwindet, sobald die Push-Mitteilung erscheint
