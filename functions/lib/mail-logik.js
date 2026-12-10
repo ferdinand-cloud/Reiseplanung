@@ -87,7 +87,7 @@ function rahmen(m) {
     .jv-insel { padding:28px 22px 24px 22px !important; }
   }
   @media (prefers-color-scheme: dark) {
-    body, .jv-seite { background:#1C1C1E !important; background-color:#1C1C1E !important; }
+    body, .jv-seite { background:transparent !important; background-color:transparent !important; }   /* Fläche folgt dem Mailprogramm (Outlook im Web: Seite hell, System dunkel → kein dunkler Balken, 10.12.2026) */
     .jv-insel { background:#2C2C2E !important; background-color:#2C2C2E !important; background-image:none !important; border-color:#3A3A3C !important; box-shadow:none !important; }
     .jv-titel, .jv-text { color:#F2F2F7 !important; }
     .jv-leise, .jv-leise a, .jv-fuss { color:#9A9CA5 !important; }
@@ -111,7 +111,7 @@ function rahmen(m) {
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                 <tr>
                   <td align="center" style="padding:0 0 18px 0;">
-                    <img src="${LOGO}" width="52" height="52" alt="Yovamo" style="display:block;width:52px;height:52px;border-radius:13px;font-family:${FONT};font-size:15px;font-weight:600;color:#1C1C1E;">
+                    <img src="${LOGO}" width="52" height="52" alt="" style="display:block;width:52px;height:52px;border-radius:13px;">
                   </td>
                 </tr>
                 <tr>
