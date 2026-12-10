@@ -3,6 +3,7 @@
 Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: [Entwürfe für Bewertungen von Freunden](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6PcAGsa4PUa4VjiHkevnm8)
 
 Entscheiden: Entwurf A „Überblick mit Balken“ oder B „Gesichter je Stufe“ · Vorschläge in Projektdateien `bewertungen-freunde/` (uebersicht-A.png, uebersicht-B.png)
+Entschieden: 2026-12-11 – Entwurf A; Ortskarte soll Verteilung erkennbar zeigen und einen Mittelwert, dazu 2 Varianten
 
 ## Auftrag
 
