@@ -6,4 +6,4 @@ Eingang: 2026-12-09 · Quelle: Aufgaben-Board · Thread: https://claude.ai/code/
 
 Nur Oberfläche, „kommt bald“: Begrüßung/Vorschläge sozial, Einstiege je Bereich, Gemerkt → Reise, Tipps bündeln, Rückblick, Figur (Fable-Entwürfe). Schon gebaut: A1 Begrüßung je Lage (v919), A4 Figur Tavi (v920/v925). Offen: A2 Einstiege je Bereich, A3 Gemerkt → Reise, Tipps bündeln, Rückblick.
 
-Entscheiden: Wie Tavi in die Bereiche kommt – A Knopf im Kopf, B Vorschlags-Kapsel, C Leiste von unten · Vorschläge in Projektdateien ki-einbindung/ (0-uebersicht.png, A/B/C)
+Entscheiden: Mischform D (Knopf + Kapsel nur bei Anlass) oder E (Knopf mit Hinweis-Sprechblase) · Vorschläge in Projektdateien ki-einbindung/ (1-uebersicht-mischformen.png, D, E)
