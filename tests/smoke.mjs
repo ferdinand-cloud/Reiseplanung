@@ -14840,6 +14840,22 @@ await test("Profil: Ort antippen öffnet die Ortskarte (Mittel) über dem Profil
   const b = await rp(`JSON.stringify({card:$("card").hidden, prof:!$("profView").hidden, pf:document.body.classList.contains("pfcard")})`);
   ok(b==='{"card":true,"prof":true,"pf":false}', "Tipp daneben schließt nicht nur die Karte "+b);
 });
+await test("Ortskarte nach unten weggewischt: fährt mit Schwung zügig ganz aus dem Bild, Leiste kommt schon beim Loslassen wie beim × (Ferdinand 10.12.2026)", async () => {
+  await seed(); const cdp = await page.context().newCDPSession(page);
+  await rp(`setSheet("min"); select("p1")`); await page.waitForTimeout(1200); await rp(`cardMini($("card"), true); true`); await page.waitForTimeout(300);
+  ok(await rp(`document.body.classList.contains("nbo")`), "Leiste nicht im Zustand „Bereich offen“");
+  const top = await rp(`$("card").getBoundingClientRect().top`);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:top+20}]});
+  for(let i = 1; i <= 8; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:top+20+140*i/8}]}); await page.waitForTimeout(16); }
+  await page.evaluate(() => { window.__R = []; const t0 = performance.now(); (function f(){ const c = document.getElementById("card");
+    window.__R.push([performance.now()-t0, c.hidden ? 1e4 : c.getBoundingClientRect().top, document.body.classList.contains("nbo")]); if(performance.now()-t0 < 700) requestAnimationFrame(f); })(); });
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(800);
+  const R = await page.evaluate(() => window.__R), H = await page.evaluate(() => innerHeight);
+  const nb = R.find(r => !r[2]), out = R.find(r => r[1] >= H);
+  ok(nb && nb[0] < 80, "Leiste kommt erst spät: "+(nb ? Math.round(nb[0])+" ms" : "nie"));
+  ok(out && out[0] < 360, "Ortskarte ist nicht zügig ganz aus dem Bild: "+(out ? Math.round(out[0])+" ms" : "nie")+" "+JSON.stringify(R.slice(-3).map(r => Math.round(r[1]))));
+  ok(await rp(`$("card").hidden && !$("card").classList.contains("weg-out")`), "Ortskarte nicht zu oder Markierung bleibt");
+});
 await test("Profil: Ort aus eigener Reise öffnet dieselbe Ortskarte wie auf der Karte (Tag, Details, Stift) samt Übergang zu Groß; Fotos in Groß nur nebeneinander", async () => {
   await seed();
   await rp(`openProfile(); var c = S.cur.replace(/[^A-Za-z0-9_-]/g, ""); DC.byKey["k2"] = {key:"pfo:me/"+c+"_p1", id:c+"_p1", n:P("p1").n, c:P("p1").c, la:P("p1").la, lo:P("p1").lo, photos:[]}; true`); await page.waitForTimeout(400);
