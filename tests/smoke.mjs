@@ -1351,6 +1351,33 @@ await test("NYC-Busdaten (bus.json) und U-Bahn-Fahrplan (nyc-sched.json) nur bei
   ok(await rp(`(function(){ var si = -1; NET.s.forEach(function(s, i){ if(si < 0 && /Times Sq-42 St/.test(s[0])) si = i; }); return si > -1 && departures(si, "2026-10-22", 8*3600, 5).length > 0; })()`), "Keine Abfahrten nach dem Laden des Fahrplans");
 });
 
+await test("App Check: nur auf der echten Adresse, Token in eigenen Firebase-Aufrufen, firebase.js mit App-Check-Teil", async () => {
+  await seed();
+  ok(fs.readFileSync(path.join(ROOT, "firebase.js"), "utf8").includes("rpAppCheck"), "App-Check-Teil fehlt in firebase.js");
+  const r = await rp(`(function(){
+    var keep = {k:APPCHECK_KEY, h:APPCHECK_HOST, ac:AC, fb:fb, rac:window.rpAppCheck}, calls = [];
+    window.rpAppCheck = {initializeAppCheck:function(){ calls.push("init"); return {x:1}; }, ReCaptchaEnterpriseProvider:function(k){ this.k = k; },
+      getToken:function(){ calls.push("tok"); return Promise.resolve({token:"TOK"}); }};
+    fb = {_delegate:{}}; AC = null;
+    APPCHECK_KEY = ""; acStart(); var aus = AC;                       // ohne Schlüssel: aus
+    APPCHECK_KEY = "k1"; acStart(); var fremd = AC;                    // fremde Adresse (Test läuft lokal): aus
+    APPCHECK_HOST = location.hostname; acStart(); var an = !!AC;       // echte Adresse: an
+    return acHdr({a:"1"}).then(function(h){
+      AC = null; var ohne = acHdr({a:"2"});
+      return ohne.then(function(h2){
+        APPCHECK_KEY = keep.k; APPCHECK_HOST = keep.h; AC = keep.ac; fb = keep.fb; window.rpAppCheck = keep.rac;
+        return {aus:aus, fremd:fremd, an:an, hdr:h["X-Firebase-AppCheck"]||"", h2:JSON.stringify(h2), calls:calls.join(",")};
+      });
+    });
+  })()`);
+  ok(r.aus===null && r.fremd===null, "App Check darf ohne Schlüssel oder auf fremder Adresse nicht starten: "+JSON.stringify(r));
+  ok(r.an, "App Check startet auf der echten Adresse nicht");
+  ok(r.hdr==="TOK", "Token fehlt in der Kopfzeile: "+JSON.stringify(r));
+  ok(r.h2==='{"a":"2"}', "ohne App Check muss die Kopfzeile unverändert bleiben: "+r.h2);
+  const src = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  ok(/acHdr\(\{"Authorization":"Bearer "\+tok/.test(src) && /return acHdr\(h\)\.then/.test(src), "REST- und Functions-Aufrufe schicken das App-Check-Token nicht mit");
+});
+
 await test("Fotos in Storage: Hochladen als Datei (st:1 ohne data), Laden über getBlob, Löschen, nie öffentliche Links", async () => {
   await seed();
   // kein öffentlicher Dauer-Link in der App (getDownloadURL wäre für jeden mit dem Link lesbar)

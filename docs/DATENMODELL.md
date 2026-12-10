@@ -14,6 +14,7 @@ passt diese Datei **im selben Commit** an (zusammen mit Regeln und Regeltests).
 - **Blockiert** = `blocks/{ich}_{person}` existiert. Blockierte sehen kein Profil, keinen Chat, keine Anfrage.
 - **Privat ist privat:** Was Beobachter nicht sehen dürfen, steht nie im Reise-Dokument selbst, sondern nur in `trips/{id}/priv/data` (siehe Reise). Diese Trennung macht heute **die App** (`pubOf` in `src/teile/04-konto-freunde.js`). Jede App, die Reisen schreibt, muss sie genauso anwenden – bis sie in Schritt 4 auf den Server wandert.
 - **Bilder** liegen in Cloud Storage (Reisefotos seit 09.12.2026). Nie `getDownloadURL` verwenden (das wäre ein dauerhaft öffentlicher Link), sondern laden über die Regeln (`getBlob` im Web, `getData`/`Reference.data` in Swift).
+- **App Check** (ab 10.12.2026 im Aufbau): Jede App weist sich bei Firestore, Storage und eigenen Functions-Aufrufen aus – Web mit reCAPTCHA Enterprise (Kopfzeile `X-Firebase-AppCheck` auch bei REST/fetch), iPhone-App mit App Attest. Nach dem Erzwingen lehnt Firebase Anfragen ohne gültiges Token ab.
 - Kennungen mit festem Aufbau (z. B. `{a}_{b}`) prüfen die Regeln. Wer sie anders bildet, bekommt „permission-denied“.
 
 ## Reisen
