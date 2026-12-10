@@ -16323,6 +16323,30 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
   await rp(`frlSave({show:true}); frlSetOn(false); scheduleOverlay(); true`); await page.waitForTimeout(200); ok(await rp(`FRLMK.length===0 && FRL.list.length===0`), "Teilen aus: Freunde bleiben sichtbar");
 });
 
+/* Rückläufer 10.12.2026 (Ferdinand, iPhone): beide teilen „Genau“, keiner sieht den anderen. Ursache: 26-effekte.js hatte eine zweite
+   function frlTick (Gleiten der Profilbilder) – sie überschrieb das Senden der Position, es wurde nie etwas geschrieben (Fehlerprotokoll 10.12.). */
+await test("Standort mit Freunden: eigene Position wird wirklich an Freunde gesendet (frlTick nicht überschrieben)", async () => {
+  await seed();
+  const r = await rp(`(function(){
+    var W = [], db0 = fbDb, me0 = me, box0 = frlBox;
+    // nur der Briefkasten wird ersetzt; fbDb nur kurz (frlTick fragt es ab), danach sofort zurück
+    frlBox = function(to){ return {doc:function(id){ return {set:function(d){ W.push({path:"fl/"+to+"/von/"+id, d:d}); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }}; }}; };
+    fbDb = db0 || {};
+    FRL.got = true; FRL.cfg = {on:true, dur:"immer", je:{u_anna:"e", u_clara:"c"}}; FRL.sent = {}; FRL.lastW = 0; FRL.lastSig = ""; FRL.lastP = null; FRL.geo = {c:"New York", d:"Manhattan"}; FRL.geoP = {la:40.7301, lo:-73.9951};
+    me = {la:40.7301, lo:-73.9951}; frlTick(true);
+    var out = {anim:typeof frlAnim, tick:String(frlTick).indexOf("force") > -1};
+    return new Promise(function(res){ setTimeout(function(){ fbDb = db0; me = me0; frlBox = box0; FRL.cfg = {}; FRL.sent = {}; FRL.lastW = 0; FRL.lastSig = ""; FRL.lastP = null;
+      out.w = W.map(function(x){ return {p:x.path, g:x.d.g, la:x.d.la, city:x.d.city}; }); res(JSON.stringify(out)); }, 0); });
+  })()`).then(JSON.parse);
+  ok(r.tick, "frlTick ist nicht mehr das Senden der Position (anderer Teil hat den Namen überschrieben)");
+  ok(r.anim==="function", "Gleiten der Profilbilder (frlAnim) fehlt");
+  const w = r.w;
+  const a = w.find(x => x.p==="fl/u_anna/von/u_me"), c = w.find(x => x.p==="fl/u_clara/von/u_me");
+  ok(w.length===2 && a && c, "Position nicht an beide Freunde gesendet: "+JSON.stringify(w));
+  ok(a.g==="e" && a.la===40.7301 && /Manhattan/.test(a.city), "Genau falsch: "+JSON.stringify(a));
+  ok(c.g==="c" && c.la===40.75 && c.city==="New York", "Stadt nicht gerundet: "+JSON.stringify(c));
+});
+
 await test("Kopf der Filter-Bereiche im Karten-Menü (ÖPNV, Wünsche, Cafés, Freunde) nahtlos: kein Band, Menü dahinter scheint nicht durch", async () => {
   // Ferdinand 08.12.2026 16:27 (IMG_3331): Kopf „Freunde auf der Karte“ als eigenes Band, darunter schien „Auf der Karte“ durch
   await seed();

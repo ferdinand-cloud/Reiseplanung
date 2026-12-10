@@ -1,26 +1,26 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1066** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1068** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (7)
+## Wartet auf deine Entscheidung (5)
 
-- [Kommentare liken und beantworten](wartet-auf-dich/2026-12-07-kommentare-liken-und-beantworten.md) – Antworten unter einem Foto-Kommentar anfangs zugeklappt oder erste Antwort sichtbar · Vorschläge im Thread (Entscheidungskarte) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [Zwischen den Hauptseiten wischen](wartet-auf-dich/2026-12-08-zwischen-den-hauptseiten-wischen.md) – Screenshots der Fehlermeldung und Fehlerprotokoll (Einstellungen › Fehlerprotokoll › Kopieren) in den Thread schicken · Frage im Thread „Fehlermeldung beim Wischen beheben“ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFQE7E7LdWqr6mwoAfKSStDX)
 - [Effekte der App (Runden 1–6)](wartet-auf-dich/2026-12-09-effekte-der-app-runden-1-6.md) – Screenshots der Fehlermeldung und Fehlerprotokoll (Einstellungen › Fehlerprotokoll › Kopieren) in den Thread schicken · Frage im Thread „Fehlermeldung beim Wischen beheben“ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFQE7E7LdWqr6mwoAfKSStDX)
 - [Paket A: KI-Assistent (Vorschau)](wartet-auf-dich/2026-12-09-paket-a-ki-assistent-vorschau.md) – Wie Tavi in die Bereiche kommt – A Knopf im Kopf, B Vorschlags-Kapsel, C Leiste von unten · Vorschläge in Projektdateien ki-einbindung/ (0-uebersicht.png, A/B/C) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7zPYPp6W7khLA5XuqNbdoq)
 - [Bewertungen von Freunden: zwei neue Darstellungen](wartet-auf-dich/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md) – Entwurf A „Überblick mit Balken“ oder B „Gesichter je Stufe“ · Vorschläge in Projektdateien `bewertungen-freunde/` (uebersicht-A.png, uebersicht-B.png) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6PcAGsa4PUa4VjiHkevnm8))
 - [Planer: neues Design, drei Vorschläge](wartet-auf-dich/2026-12-11-planer-design-drei-vorschlaege.md) – Design des Planers – A Tagesfaden, B Route und Tage oder C Ziel für Ziel · Vorschläge in Projektdateien planer-entwuerfe-1112/ (planer-uebersicht.png) und im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVxiBgvbpjwTRzthBrhtjxw)
-- [Reisepass im Profil: zwei alternative Darstellungen](wartet-auf-dich/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Reisepass als A Stempelseite, B Welt in Zahlen oder wie heute · Vorschläge in Projektdateien reisepass/ (0-uebersicht.png) und im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFU9VTyu9H5vSj3v7REPrpU6)
 
-## Zu testen am iPhone (11)
+## Zu testen am iPhone (13)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
 - [Verdacht: falsche Reise bei alten Chat-Fotos](zu-testen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md) – im Chat ein altes New-York-Foto eines Freundes antippen (Bildzeile) – öffnet den richtigen Ort, nie einen anderen · v1060
 - [Abstimmung im Reisechat](zu-testen/2026-12-07-abstimmung-im-reisechat.md) – Ort antippen › „Zur Planung“ › unten „Als Alternative für einen Platzhalter“ wählen; außerdem Ort von der Karte oder aus Gemerkt in die Tagesleiste links ziehen und auf dem Platzhalter loslassen (Zeile färbt sich) – danach Abstimmung im Reisechat testen · v1065
 - [Etappen-Menü mit Routenart-Umschalter](zu-testen/2026-12-07-etappen-menue-mit-routenart-umschalter.md) – Etappe antippen → ÖPNV → Routenoptionen und zurück: „Optionen“ und „Unterwegs“ stehen mittig · v1063
+- [Kommentare liken und beantworten](zu-testen/2026-12-07-kommentare-liken-und-beantworten.md) – Foto › Kommentare: Antworten zugeklappt („N Antworten ansehen“/„Antworten ausblenden“, auch bei einer Antwort); Kommentarfeld beim Wechsel Text ↔ Emoji gleitet einmal, springt nicht · v1067
 - [Suche in der Chat-Übersicht](zu-testen/2026-12-07-suche-in-der-chat-uebersicht.md) – Chats → Suchfeld antippen: × sitzt rechts IM Feld, Feld bleibt gleich breit · v1063
 - [Eigenes Profil wie fremdes Profil](zu-testen/2026-12-08-eigenes-profil-wie-fremdes-profil.md) – Profil › Reisen: Kapsel „Ziele“ antippen – Kapseln Alle/Beobachtet/Ziele bleiben stehen · v1064
+- [Standort mit Freunden teilen](zu-testen/2026-12-08-standort-mit-freunden-teilen.md) – Ferdinand und Freund öffnen beide die App (v1068, ggf. einmal neu laden), Teilen an, je „Genau“ – nach spätestens 1 Min. erscheint das Profilbild des anderen auf der Karte · v1068
 - [Globus auch im fremden Profil](zu-testen/2026-12-09-globus-auch-im-fremden-profil.md) – Fremdes Profil › Reiter Karte (Globus-Symbol): Globus mit getönten Ländern und Fotokreisen je Reise, Kreis antippen → Glas-Karte → „Reise ansehen“; nur freigegebene Orte · v1061
 - [Reise nachtragen (Paket B, Teil 1)](zu-testen/2026-12-09-reise-nachtragen-paket-b-teil-1.md) – Reise nachtragen → Wann? → Genauer: Monat oder Jahreszeit ohne Jahr → Übernehmen zeigt Meldung „Bitte wähle noch ein Jahr“, mit Jahr wird übernommen · v1062
 - [Umschalter als Schiebeschalter (Modus, Zeitleiste/Kacheln)](zu-testen/2026-12-10-modus-umschalter-als-schiebeschalter.md) – Planen/Unterwegs oben rechts und Zeitleiste/Kacheln im Profil – jeder Tipp wechselt, der Knopf gleitet · v1064
@@ -28,8 +28,8 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 ## In Arbeit (2)
 
-- [Standort mit Freunden teilen](in-arbeit/2026-12-08-standort-mit-freunden-teilen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFYBhUjKZKLRz1cqEeoyyCHX)
 - [Paket B Rest: alte Reisen nachtragen](in-arbeit/2026-12-09-paket-b-rest-alte-reisen-nachtragen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSgWwr45RvgRdUSJzbFYCWh)
+- [Reisepass im Profil: zwei alternative Darstellungen](in-arbeit/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – entschieden: 2026-12-11 – A Stempelseite · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFU9VTyu9H5vSj3v7REPrpU6)
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 

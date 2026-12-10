@@ -17407,7 +17407,7 @@ function pwChange(old, nw, nw2){
    Schritt 1: Adresse (aus der Anmeldung übernommen) + „Link senden“. Schritt 2: Haken „Mail ist unterwegs“, Spam-Hinweis, nur der neueste Link gilt,
    „Erneut senden“ erst nach 60 s. Der Server schickt höchstens 3 Mails pro Stunde und Adresse (RESOURCE_EXHAUSTED → too-many); die App zählt
    die eigenen Sendungen je Adresse mit (localStorage rp-fgsent), um Nummer, Wartezeit und Grenze anzuzeigen. Versand bleibt sendReset. */
-var FG = null, FGWAIT = 60000, FGMAX = 3, FGHOUR = 3600000, fgTick = 0;
+var PWF = null, FGWAIT = 60000, FGMAX = 3, FGHOUR = 3600000, fgTick = 0;
 var FG_IC = {ok:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 12.5l4 4 8-9\"/></svg>",
   spam:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 13l2.5-7h11L20 13v5a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 18z\"/><path d=\"M4 13h4.5l1 2h5l1-2H20\"/></svg>",
   link:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.1\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1\"/></svg>",
@@ -17421,66 +17421,66 @@ function fgSent(mail, add){
   return (all[k] || []).slice().sort();
 }
 // Zustand der Sendungen: Anzahl in der letzten Stunde, ab wann wieder gesendet werden darf (Wartezeit oder Grenze), Grenze erreicht?
-function fgState(mail){ var l = fgSent(mail), n = l.length, last = n ? l[n-1] : 0, lim = n >= FGMAX || !!(FG && FG.lim);
-  var at = lim ? (FG && FG.lim ? Math.max(FG.lim, n >= FGMAX ? l[n-FGMAX] + FGHOUR : 0) : l[n-FGMAX] + FGHOUR) : last + FGWAIT;
+function fgState(mail){ var l = fgSent(mail), n = l.length, last = n ? l[n-1] : 0, lim = n >= FGMAX || !!(PWF && PWF.lim);
+  var at = lim ? (PWF && PWF.lim ? Math.max(PWF.lim, n >= FGMAX ? l[n-FGMAX] + FGHOUR : 0) : l[n-FGMAX] + FGHOUR) : last + FGWAIT;
   return {n:n, lim:lim, at:at}; }
 function fgClock(t){ var d = new Date(t); return d.getHours()+":"+("0"+d.getMinutes()).slice(-2); }
-function fgAgainTxt(){ if(!FG) return ""; var s = fgState(FG.mail), left = s.at - Date.now();
+function fgAgainTxt(){ if(!PWF) return ""; var s = fgState(PWF.mail), left = s.at - Date.now();
   if(left <= 0) return "Erneut senden"; if(s.lim) return "Erneut senden ab "+fgClock(s.at);
   var sec = Math.ceil(left/1000); return "Erneut senden in "+Math.floor(sec/60)+":"+("0"+(sec%60)).slice(-2); }
 function fgOpen(){
   var m = $("acMail"), v = m ? m.value.trim() : "";
-  FG = {mail:v, step:"form", busy:false, msg:"", lim:0};
+  PWF = {mail:v, step:"form", busy:false, msg:"", lim:0};
   // Schon in der letzten Minute an diese Adresse geschickt: gleich die Bestätigung zeigen (kein zweiter Versand aus Versehen)
-  if(v && fgSent(v).length && fgState(v).at > Date.now()) FG.step = "sent";
+  if(v && fgSent(v).length && fgState(v).at > Date.now()) PWF.step = "sent";
   if(m) m.blur();
   fgRender(); if(!v) setTimeout(function(){ var i = $("fgMail"); if(i) i.focus(); }, 0);
 }
 function fgRow(ic, t, s, warn){ return "<div class=\"fg-row"+(warn ? " warn" : "")+"\"><span class=\"fg-ci\">"+ic+"</span><div><b>"+t+"</b>"+s+"</div></div>"; }
 function fgRender(){
-  if(!FG) return; var el = buPop("fgPop"), h;
+  if(!PWF) return; var el = buPop("fgPop"), h;
   el.classList.add("fg-pop");
-  if(FG.step==="sent"){
-    var s = fgState(FG.mail), wait = s.at > Date.now();
+  if(PWF.step==="sent"){
+    var s = fgState(PWF.mail), wait = s.at > Date.now();
     h = "<div class=\"pop-card fg-card fg-sent\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"fgH\">"+buHead("", "data-act=\"fgx\"")+
       "<div class=\"fg-ok\">"+FG_IC.ok+"</div><h3 class=\"fg-h\" id=\"fgH\">Mail ist unterwegs</h3>"+
-      "<p class=\"fg-to\">an <b>"+esc(FG.mail)+"</b>"+(s.n > 1 ? " · "+s.n+". Mail" : "")+"</p>"+
+      "<p class=\"fg-to\">an <b>"+esc(PWF.mail)+"</b>"+(s.n > 1 ? " · "+s.n+". Mail" : "")+"</p>"+
       "<div class=\"fg-isl\">"+fgRow(FG_IC.spam, "Nichts da?", "Schau auch im Spam-Ordner nach und prüfe die Adresse. Absender: Yovamo")+
       (s.lim ? fgRow(FG_IC.clock, "Erst einmal genug Mails", "Neue Mail wieder ab "+fgClock(s.at)+" möglich. Nimm den Link aus der neuesten Mail.", true)
              : fgRow(FG_IC.link, "Nur der neueste Link gilt", "Sendest du erneut, sind ältere Links ungültig."))+"</div>"+
-      (FG.msg ? "<p class=\"fg-err\" role=\"alert\">"+esc(FG.msg)+"</p>" : "")+
+      (PWF.msg ? "<p class=\"fg-err\" role=\"alert\">"+esc(PWF.msg)+"</p>" : "")+
       "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-act=\"fgback\">Zur Anmeldung</button>"+
-      "<button type=\"button\" class=\"pf-alt\" id=\"fgAgain\" data-act=\"fgagain\""+(wait || FG.busy ? " disabled" : "")+">"+(FG.busy ? "Sende …" : fgAgainTxt())+"</button></div></div>";
+      "<button type=\"button\" class=\"pf-alt\" id=\"fgAgain\" data-act=\"fgagain\""+(wait || PWF.busy ? " disabled" : "")+">"+(PWF.busy ? "Sende …" : fgAgainTxt())+"</button></div></div>";
   } else {
     h = "<form class=\"pop-card fg-card\" id=\"fgForm\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"fgT\" novalidate>"+buHead("<span id=\"fgT\">Passwort zurücksetzen</span>", "data-act=\"fgx\"")+
       "<p class=\"fg-tx\">Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.</p>"+
-      "<label class=\"fg-fld\">"+GI_IC.mail+"<input type=\"email\" id=\"fgMail\" autocomplete=\"email\" inputmode=\"email\" placeholder=\"E-Mail\" aria-label=\"E-Mail\" value=\""+esc(FG.mail)+"\""+(FG.busy ? " disabled" : "")+"></label>"+
-      (FG.msg ? "<p class=\"fg-err\" role=\"alert\">"+esc(FG.msg)+"</p>" : "")+
-      "<div class=\"pop-foot\"><button type=\"submit\" class=\"pf-go\""+(FG.busy ? " disabled" : "")+">"+(FG.busy ? "Sende …" : "Link senden")+"</button></div></form>";
+      "<label class=\"fg-fld\">"+GI_IC.mail+"<input type=\"email\" id=\"fgMail\" autocomplete=\"email\" inputmode=\"email\" placeholder=\"E-Mail\" aria-label=\"E-Mail\" value=\""+esc(PWF.mail)+"\""+(PWF.busy ? " disabled" : "")+"></label>"+
+      (PWF.msg ? "<p class=\"fg-err\" role=\"alert\">"+esc(PWF.msg)+"</p>" : "")+
+      "<div class=\"pop-foot\"><button type=\"submit\" class=\"pf-go\""+(PWF.busy ? " disabled" : "")+">"+(PWF.busy ? "Sende …" : "Link senden")+"</button></div></form>";
   }
   var fresh = el.hidden; buShow(el, h);
-  if(FG.step==="sent" && FG.anim && !reduceMotion){ FG.anim = false; var ok = el.querySelector(".fg-ok"); if(ok && typeof fxCheck==="function") fxCheck(ok); }
+  if(PWF.step==="sent" && PWF.anim && !reduceMotion){ PWF.anim = false; var ok = el.querySelector(".fg-ok"); if(ok && typeof fxCheck==="function") fxCheck(ok); }
   var fm = $("fgForm"); if(fm) fm.onsubmit = function(ev){ ev.preventDefault(); fgSend($("fgMail").value); };
-  el.onclick = function(ev){ ev.stopPropagation(); if(ev.target===el || ev.target.closest("[data-act=fgx]")){ if(!FG || !FG.busy) fgClose(); return; }
-    if(ev.target.closest("[data-act=fgback]")) fgClose(true); else if(ev.target.closest("[data-act=fgagain]")) fgSend(FG.mail); };
-  clearInterval(fgTick); if(FG.step==="sent") fgTick = setInterval(function(){ var b = $("fgAgain"); if(!FG || !b){ clearInterval(fgTick); return; }
-    if(FG.busy) return; var t = fgAgainTxt(), on = t==="Erneut senden"; if(b.textContent!==t) b.textContent = t; b.disabled = !on; if(on) clearInterval(fgTick); }, 1000);
+  el.onclick = function(ev){ ev.stopPropagation(); if(ev.target===el || ev.target.closest("[data-act=fgx]")){ if(!PWF || !PWF.busy) fgClose(); return; }
+    if(ev.target.closest("[data-act=fgback]")) fgClose(true); else if(ev.target.closest("[data-act=fgagain]")) fgSend(PWF.mail); };
+  clearInterval(fgTick); if(PWF.step==="sent") fgTick = setInterval(function(){ var b = $("fgAgain"); if(!PWF || !b){ clearInterval(fgTick); return; }
+    if(PWF.busy) return; var t = fgAgainTxt(), on = t==="Erneut senden"; if(b.textContent!==t) b.textContent = t; b.disabled = !on; if(on) clearInterval(fgTick); }, 1000);
   return fresh;
 }
 function fgSend(mail){
-  if(!FG || FG.busy) return; mail = String(mail || "").trim(); FG.mail = mail;
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ FG.msg = mail ? "Die E-Mail-Adresse ist ungültig." : "Bitte gib deine E-Mail ein."; FG.step = "form"; fgRender(); var i = $("fgMail"); if(i){ if(typeof fxBad==="function") fxBad(i); i.focus(); } return; }
-  if(!navigator.onLine){ FG.msg = "Keine Verbindung. Versuch es gleich noch einmal."; fgRender(); return; }
-  var s = fgState(mail); if(s.at > Date.now() && s.n){ FG.step = "sent"; FG.msg = ""; fgRender(); return; }
+  if(!PWF || PWF.busy) return; mail = String(mail || "").trim(); PWF.mail = mail;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){ PWF.msg = mail ? "Die E-Mail-Adresse ist ungültig." : "Bitte gib deine E-Mail ein."; PWF.step = "form"; fgRender(); var i = $("fgMail"); if(i){ if(typeof fxBad==="function") fxBad(i); i.focus(); } return; }
+  if(!navigator.onLine){ PWF.msg = "Keine Verbindung. Versuch es gleich noch einmal."; fgRender(); return; }
+  var s = fgState(mail); if(s.at > Date.now() && s.n){ PWF.step = "sent"; PWF.msg = ""; fgRender(); return; }
   var i = $("fgMail"); if(i) i.blur();
-  FG.busy = true; FG.msg = ""; fgRender();
-  sendReset(mail).then(function(){ if(!FG) return; fgSent(mail, true); FG.busy = false; FG.anim = true; FG.step = "sent"; fgRender(); }, function(e){ if(!FG) return; FG.busy = false;
-    if(/too-many/.test(e && e.code || "")){ FG.lim = Date.now() + FGHOUR; FG.step = "sent"; fgRender(); return; }
-    FG.msg = acctErr(e); fgRender(); });
+  PWF.busy = true; PWF.msg = ""; fgRender();
+  sendReset(mail).then(function(){ if(!PWF) return; fgSent(mail, true); PWF.busy = false; PWF.anim = true; PWF.step = "sent"; fgRender(); }, function(e){ if(!PWF) return; PWF.busy = false;
+    if(/too-many/.test(e && e.code || "")){ PWF.lim = Date.now() + FGHOUR; PWF.step = "sent"; fgRender(); return; }
+    PWF.msg = acctErr(e); fgRender(); });
 }
-function fgClose(back){ clearInterval(fgTick); var m = FG && FG.mail; FG = null; var el = $("fgPop"); if(el){ el.hidden = true; el.innerHTML = ""; }
+function fgClose(back){ clearInterval(fgTick); var m = PWF && PWF.mail; PWF = null; var el = $("fgPop"); if(el){ el.hidden = true; el.innerHTML = ""; }
   if(back && m){ var a = $("acMail"); if(a && !a.value.trim()) a.value = m; } }
-document.addEventListener("keydown", function(ev){ var el = $("fgPop"); if(ev.key==="Escape" && el && !el.hidden && !(FG && FG.busy)){ ev.stopPropagation(); fgClose(); } }, true);
+document.addEventListener("keydown", function(ev){ var el = $("fgPop"); if(ev.key==="Escape" && el && !el.hidden && !(PWF && PWF.busy)){ ev.stopPropagation(); fgClose(); } }, true);
 // lokale Kopie entfernen (Abmelden und Konto löschen)
 function acctLocalClear(msg){
   try { Object.keys(localStorage).forEach(function(k){ if(k===KEY || /^rp-(linked|pend)/.test(k)) localStorage.removeItem(k); }); } catch(e){}
@@ -20377,7 +20377,7 @@ function rnDoneHTML(){
     return "<button type=\"button\" role=\"radio\" class=\""+(fr===x[0] ? "on" : "")+"\" aria-checked=\""+(fr===x[0])+"\" data-act=\"rnfrei\" data-v=\""+x[0]+"\">"+ic(x[1])+x[2]+"</button>"; }).join("")+"</div>"+
     "<p class=\"rn-note\">Freigabe zeigt die ganze Reise. Einzelne Orte und Fotos können privat bleiben.</p>";
   if(!RN.edit){ h += rnLb("Jetzt füllen", "geht auch später")+"<div class=\"rn-isl\">"+
-      "<button type=\"button\" class=\"rn-row\" data-act=\"rnfill\" data-v=\"ph\"><span class=\"rn-ri\">"+ic("camera")+"</span><span class=\"rn-rt\"><b>Fotos zuordnen</b><small>"+esc(l ? "Bilder aus "+l : "Bilder der Reise")+(function(n){ return n ? " · "+n+(n===1 ? " Foto" : " Fotos")+" zugeordnet" : ""; })(tripPhotos(id).length)+"</small></span><em class=\"rn-chev\">"+ic("chev")+"</em></button>"+
+      "<button type=\"button\" class=\"rn-row\" data-act=\"rnfill\" data-v=\"ph\"><span class=\"rn-ri\">"+ic("camera")+"</span><span class=\"rn-rt\"><b>Fotos zuordnen</b><small>"+(function(n){ return n ? n+(n===1 ? " Foto" : " Fotos")+" zugeordnet · weitere wählen" : esc(l ? "Bilder aus "+l : "Bilder der Reise"); })(tripPhotos(id).length)+"</small></span><em class=\"rn-chev\">"+ic("chev")+"</em></button>"+
       "<button type=\"button\" class=\"rn-row\" data-act=\"rnfill\" data-v=\"pl\"><span class=\"rn-ri\">"+RNPIN+"</span><span class=\"rn-rt\"><b>Orte nachtragen</b><small>Was du dort besucht hast</small></span><em class=\"rn-chev\">"+ic("chev")+"</em></button></div>";
     h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnclose\">Fertig</button><button type=\"button\" class=\"rn-alt\" data-act=\"rnagain\">"+ic("plus")+"<span>Noch eine nachtragen</span></button>"; }
   else h += "<button type=\"button\" class=\"an-main rn-main\" data-act=\"rnclose\">Fertig</button>";
@@ -22864,7 +22864,6 @@ function arrBase(r, tArr){
 }
 /* ---------- Routenoptionen je Etappe (wie Apple Karten): Zeit und bevorzugte Verkehrsmittel ---------- */
 var LOICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M3 6h8M15 6h2M3 14h2M9 14h8\"/><circle cx=\"13\" cy=\"6\" r=\"2\"/><circle cx=\"7\" cy=\"14\" r=\"2\"/></svg>";
-var LMBUS = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"3\" width=\"16\" height=\"15\" rx=\"3\"/><path d=\"M4 11h16M7 18v2.5M17 18v2.5\"/><circle cx=\"8\" cy=\"14.5\" r=\".6\" fill=\"currentColor\"/><circle cx=\"16\" cy=\"14.5\" r=\".6\" fill=\"currentColor\"/></svg>";
 var LOKINDS = [["bus", "Bus"], ["sub", "U-Bahn"], ["ferry", "Fähre"]];
 function legOptOf(b){ var o = legGet("legOpt", b); return o && typeof o==="object" ? o : {}; }
 function legPref(b){ var o = legOptOf(b); return o.p && o.p.length ? o.p.slice().sort().join(",") : ""; }
@@ -22977,7 +22976,6 @@ function evMigrate(t){
   });
 }
 var routeMode = "walk"; // nicht mehr global; jede Etappe hat ihre eigene Wahl
-function legKey(a, b){ return (a.id||((+a.la).toFixed(4)+","+(+a.lo).toFixed(4)))+">"+(b.id||((+b.la).toFixed(4)+","+(+b.lo).toFixed(4))); }
 function legMode(a, b){ var m = legGet("legMode", b); if(m) return m; if(dist(a, b) < 1100) return "walk"; if(dist(a, b) > 40000) return "car"; /* Fahrt zwischen zwei Zielen (Roadtrip): Auto vorgeschlagen, ÖPNV/Zug wählbar */ var tr = transit(a, b, cur, legXq(a, b)); return tr.walk && !((tr.load || tr.none || tr.err) && dist(a, b) > 3000) ? "walk" : "oepnv"; }
 function setLegMode(a, b, m){ legSet("legMode", b, m); }
 var legOpen = {}, legSel = -1;
@@ -36328,11 +36326,12 @@ function frlAt(g, now){ var e = mfxEase(Math.min(1, (now - g.t0) / 1000)); retur
 function frlGlide(v){ var la = +v.la, lo = +v.lo, g = FRLG[v.uid], now = performance.now(); if(!(la===la && lo===lo)) return v;
   if(!g || reduceMotion){ FRLG[v.uid] = {a:[la, lo], b:[la, lo], t0:0}; return v; }
   if(g.b[0]!==la || g.b[1]!==lo){ var c0 = frlAt(g, now), far = Math.abs(c0[0] - la) + Math.abs(c0[1] - lo) > .5;
-    g.a = far ? [la, lo] : c0; g.b = [la, lo]; g.t0 = now; if(!far){ fxLog("frl-glide"); frlTick(); } }
+    g.a = far ? [la, lo] : c0; g.b = [la, lo]; g.t0 = now; if(!far){ fxLog("frl-glide"); frlAnim(); } }
   var c = frlAt(g, now); return c[0]===la && c[1]===lo ? v : Object.assign({}, v, {la:c[0], lo:c[1]}); }
-function frlTick(){ if(frlTick.on) return; frlTick.on = 1;
+/* eigener Name: „frlTick“ ist das Senden der Position (23-freunde-standort.js) – gleicher Name hatte es überschrieben, Fehlerprotokoll 10.12. */
+function frlAnim(){ if(frlAnim.on) return; frlAnim.on = 1;
   (function f(){ var now = performance.now(), act = Object.keys(FRLG).some(function(k){ return now - FRLG[k].t0 < 1000; }); try { scheduleOverlay(); } catch(e){}
-    if(act) requestAnimationFrame(f); else frlTick.on = 0; })(); }
+    if(act) requestAnimationFrame(f); else frlAnim.on = 0; })(); }
 
 /* ---------- Seite → Karte (R6-10, „Auf der Karte zeigen“): die Seite gleitet nach rechts weg, die Karte fliegt zum Ort (R3-1),
    der Punkt wächst zur Nadel (R2-17), die Ortskarte fährt hoch. Die Seite schließt wie bisher sofort; gleiten tut eine Kopie. ---------- */
