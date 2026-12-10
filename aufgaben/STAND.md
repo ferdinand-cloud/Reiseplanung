@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (13)
+## Zu testen am iPhone (12)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
@@ -19,7 +19,6 @@ _nichts_
 - [Etappen-Menü mit Routenart-Umschalter](zu-testen/2026-12-07-etappen-menue-mit-routenart-umschalter.md) – Etappe antippen – Auto/Zu Fuß/ÖPNV/Rad umschalten, Routenoptionen je Art · v638
 - [Kommentare liken und beantworten](zu-testen/2026-12-07-kommentare-liken-und-beantworten.md) – Foto-Kommentare – Herz je Kommentar, Antworten als Faden, Emojis · v584
 - [Suche in der Chat-Übersicht](zu-testen/2026-12-07-suche-in-der-chat-uebersicht.md) – Suchfeld unter „Chats“ findet Name, Gruppe, Mitglied und Nachrichten; Treffer springt zur Nachricht · v633
-- [3D-Ansicht sperren (Schloss)](zu-testen/2026-12-08-3d-ansicht-sperren-schloss.md) – Schloss im Karten-Menü – Karte kippt nie (Zoom, zwei Finger, Navigation) · v891
 - [Fixierte Chats umsortieren](zu-testen/2026-12-10-fixierte-chats-umsortieren.md) – Fixierte Chats per Halten und Ziehen umsortieren · v1059
 
 ## In Arbeit (0)
