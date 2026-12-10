@@ -5,6 +5,7 @@ name: Klicktests
 on:
   push:
     branches: [main]
+    paths-ignore: ["aufgaben/**"]   # reine Aufgaben-Commits (Ablauf, STAND.md) brauchen keinen Volllauf
   workflow_dispatch:
 concurrency:
   group: klicktests

@@ -1,0 +1,39 @@
+# Erzeugt aufgaben/STAND.md neu, sobald sich in aufgaben/ etwas ändert (Ablauf: aufgaben/README.md).
+# Pushes mit dem GITHUB_TOKEN lösen keine weiteren Workflows aus.
+name: Aufgaben-Stand
+on:
+  push:
+    branches: [main]
+    paths: ["aufgaben/**", "!aufgaben/STAND.md", "tools/stand.mjs"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: aufgaben-stand
+  cancel-in-progress: false
+jobs:
+  stand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: STAND.md erzeugen und pushen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git pull -q --rebase origin main
+            node tools/stand.mjs
+            git add aufgaben/STAND.md
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Aufgaben-Stand aktualisiert"
+            git push -q origin HEAD:main && exit 0
+            git reset -q --hard origin/main
+            sleep $((i * 5))
+          done
+          exit 1

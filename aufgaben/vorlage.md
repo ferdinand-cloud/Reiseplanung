@@ -1,13 +1,16 @@
 # Titel der Aufgabe
 
-Eingang: JJJJ-MM-TT · Quelle: Sprachgespräch mit Ferdinand
+Eingang: JJJJ-MM-TT · Quelle: Sprachchat | Projektchat
+Stand: Neu
+Thread: –
+Version: –
 
 ## Auftrag
 
 (Ziel, Rahmen, Einzelpunkte – wie bisher der Prompt)
 
-## Protokoll (führt der Koordinator)
+## Protokoll
 
 - Übernommen: –
-- Stand: –
-- Erledigt: – (Datum · App-Version · Commit)
+- Fertig gebaut: – (Datum · App-Version · Commit)
+- Getestet ok: –

@@ -1,31 +1,58 @@
 # Aufgaben-Eingang
 
-Hier legt Ferdinand (bzw. Claude aus den Sprachgesprächen mit Ferdinand) Aufgaben für dieses Projekt ab. Der Projektkoordinator holt sie sich hier ab, statt dass Prompts in den Chat kopiert werden.
+Das einzige Aufgabensystem des Projekts (seit 10.12.2026; das frühere Aufgaben-Board ist nur noch Archiv).
+Ferdinand legt Aufträge hier ab, meist über Claude im Sprachchat. Der Projektkoordinator verteilt sie an Threads.
+
+**Überblick:** `STAND.md` – wird nach jedem Push automatisch aus den Ordnern erzeugt (Action „Aufgaben-Stand“, Skript `tools/stand.mjs`). Nie von Hand bearbeiten. Den kurzen Absatz „Wo die App steht“ oben pflegt der Koordinator in `ueberblick.md`.
 
 ## Ordner = Status
 
 | Ordner | Bedeutung |
 | --- | --- |
-| `offen/` | Neu, noch nicht begonnen |
-| `in-arbeit/` | Vom Koordinator übernommen, in Umsetzung oder wartet auf Ferdinands Antwort/Freigabe |
-| `erledigt/` | Fertig umgesetzt und gepusht |
+| `offen/` | Dran, noch nicht begonnen. Reihenfolge = Dateiname |
+| `in-arbeit/` | Ein Thread baut daran oder wartet auf Ferdinands Antwort/Auswahl |
+| `zu-testen/` | Fertig gebaut und live, wartet auf Ferdinands Test am iPhone |
+| `erledigt/` | Von Ferdinand getestet (oder ohne Test abgeschlossen, siehe unten) |
+| `spaeter/` | Bewusst zurückgestellt, nicht dran |
 
-Der Status einer Aufgabe ist allein der Ordner, in dem die Datei liegt. Verschoben wird immer mit `git mv`, damit die Geschichte erhalten bleibt.
+Weg: `offen → in-arbeit → zu-testen → erledigt`; `spaeter` ↔ `offen` jederzeit.
+Verschoben wird immer mit `git mv` (Geschichte bleibt erhalten). Aufgaben werden nie gelöscht.
 
-## Dateiname
+## Dateiname und Reihenfolge
 
-`JJJJ-MM-TT-NN-kurztitel.md`, z. B. `2026-12-10-01-navigation-fahrtrichtung.md` (`NN` = laufende Nummer am Tag). Sortiert nach Name ergibt sich die Eingangsreihenfolge.
+`JJJJ-MM-TT-NN-kurztitel.md`, z. B. `2026-12-10-01-navigation-fahrtrichtung.md` (`NN` = laufende Nummer am Tag). Nach Name sortiert ergibt sich die Eingangsreihenfolge, und die gilt.
+
+Sagt Ferdinand, etwas ist dringender: Datei mit `git mv` um `0-` vorn ergänzen (`0-2026-12-10-03-….md`). Damit steht sie vor allen anderen. Mehrere dringende sortieren untereinander wieder nach Datum.
 
 ## Aufbau einer Aufgabe
 
-Siehe `vorlage.md`. Oben steht der Auftrag (wie bisher der Prompt), unten führt der Koordinator das Protokoll.
+Siehe `vorlage.md`. Oben stehen die Kopfzeilen (`Stand:`, `Thread:`, `Version:`), die `STAND.md` liest. Danach folgt der Auftrag, unten das Protokoll.
+`Stand:` ist **ein** Satz zum aktuellen Zustand und wird bei jeder Änderung überschrieben, z. B. „Wartet auf Auswahl Entwurf A/B“ oder „Gebaut, live geprüft“.
 
-## Ablauf für den Koordinator
+## Ablauf
 
-1. Auf „Schau in die Aufgaben“ (oder zu Beginn einer Sitzung): `aufgaben/offen/` lesen, älteste zuerst.
-2. Beim Übernehmen: Datei nach `in-arbeit/` verschieben, im Protokoll „Übernommen: Datum“ eintragen, committen und pushen.
-3. Rückfragen und Designvorschläge wie im Auftrag beschrieben mit Ferdinand klären; Stand im Protokoll festhalten (z. B. „Wartet auf Auswahl Entwurf A/B“).
-4. Nach Umsetzung und Push: im Protokoll „Erledigt: Datum · App-Version (sw.js) · Commit“ und eine Zeile, was umgesetzt wurde bzw. bewusst nicht; Datei nach `erledigt/` verschieben, committen und pushen.
-5. Wird ein Teil nicht umgesetzt oder verschoben: im Protokoll vermerken und Ferdinand fragen, ob daraus eine neue Aufgabe in `offen/` werden soll.
+**Koordinator (Projektchat)**
+1. Auf „Schau in die Aufgaben“, zu Beginn seiner Sitzung und **nach jeder Fertigmeldung eines Threads** `offen/` lesen (Reihenfolge nach Name). Steht nichts an, wartet er auf den nächsten Anstoß.
+2. Nur der Koordinator vergibt Aufgaben, damit keine doppelt bearbeitet wird. Er startet einen Thread (oder gibt sie einem passenden laufenden) und nennt ihm die Datei.
+3. Zurückgegebene Aufgaben (Test nicht ok) gehen bevorzugt an den Thread, der sie gebaut hat (`Thread:`).
+4. Neue Aufträge, die im Projektchat entstehen, bekommen ebenfalls eine Datei in `offen/` (bzw. gleich `in-arbeit/`). Sonst fehlt die Arbeit im Stand.
+5. Testet Ferdinand im Projektchat, trägt der Koordinator (oder der Thread) das Ergebnis wie der Sprachchat ein (siehe unten).
 
-Aufgaben werden nie gelöscht.
+**Thread (baut)**
+1. Erster Commit: Datei `offen/ → in-arbeit/`, `Thread:` (Link) und `Übernommen:` eintragen.
+2. Während der Arbeit `Stand:` aktuell halten und Wichtiges ins Protokoll (Rückfragen, Entscheidungen Ferdinands mit Datum).
+3. Fertig gebaut und live geprüft: im **selben Commit wie der Code** `Version:`, `Fertig gebaut:` (Datum · App-Version · Commit) und eine Zeile, was umgesetzt wurde bzw. bewusst nicht. Datei `in-arbeit/ → zu-testen/`.
+4. Gibt es am iPhone nichts zu prüfen (Dokumente, Analysen, Regeln, Werkzeuge): direkt nach `erledigt/` mit Vermerk „ohne iPhone-Test“.
+5. Teile, die nicht umgesetzt oder verschoben werden: im Protokoll vermerken und Ferdinand fragen, ob daraus eine neue Datei in `offen/` oder `spaeter/` wird.
+
+**Sprachchat (Ferdinand testet)**
+- Neue Aufgabe: Datei nach `vorlage.md` in `offen/`, Zurückgestelltes direkt in `spaeter/`.
+- Test ok: Datei `zu-testen/ → erledigt/`, Protokoll `Getestet ok: Datum`.
+- Test nicht ok: dieselbe Datei `zu-testen/ → offen/` (Name bleibt, steht damit weit vorn), `Stand:` „Test nicht ok: …“ und im Protokoll `Test nicht ok: Datum – was nicht passt`. Thread und ursprünglicher Auftrag stehen bereits in der Datei.
+- Überblick: `STAND.md` lesen, Details in der jeweiligen Aufgabendatei.
+
+## Parallele Arbeit
+
+- Jeder Thread ändert nur seine eigene Aufgabendatei. `STAND.md` schreibt nur die Action. Dadurch entstehen keine Konflikte zwischen Threads.
+- Vor dem Push wie immer mit dem Serverstand mergen. Konflikt in `STAND.md`: egal welche Seite, `node tools/stand.mjs` erzeugt sie neu.
+- Commits, die nur `aufgaben/` ändern, starten keine Klicktests.
