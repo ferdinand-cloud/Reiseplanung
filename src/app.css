@@ -8882,3 +8882,17 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 :is(.sh-on:not(#srchPop):not(#jPop) > .ag-card.sh-card.sh-in,.sh-on.sh-in:not(#srchPop):not(#jPop) > .ag-card.sh-card,.bupop > .ag-card.sh-in,.pop > .pop-card.sh-in){animation:srup var(--up-t) var(--up-e) both !important}
 .sh-on:not(#srchPop):not(#jPop) > .ag-card.sh-card > .sh-head::before,.sh-on:not(#srchPop):not(#jPop) > .ag-card.sh-card > form > .sh-head::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42);pointer-events:none}
 @media (prefers-reduced-motion: reduce){ :is(.acctpop.sh-on,.bupop,.pop,#aiPop)::before,:is(.sh-on > .ag-card.sh-card,.sh-on > .ag-card,.bupop > .ag-card,.pop > .pop-card){animation:none !important} }
+/* Einstellungen › Mitteilungen, Entwurf B (Ferdinand 10.12.2026): eine Liste mit Haken „App“ und „Push“ je Art */
+.ag-row.ag-dis .ag-seg{opacity:.45}
+.ag-pg .nt-cols{display:flex;justify-content:flex-end;padding:0 14px 6px;margin-top:-4px}
+.nt-cols span{width:44px;text-align:center;font:600 11px/1.2 var(--f-body);color:var(--muted)}
+.ag-pg .nt-k > span:not(.ag-ic){flex:1;min-width:0}
+.nt-2{flex:none;display:flex}
+.ag-pg .nt-2 > *{width:44px;min-width:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;margin:0}
+.nt-dot{border:0;background:none;padding:6px 0;cursor:pointer;color:#fff}
+.nt-dot i{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.25px var(--line);transition:background .15s,box-shadow .15s}
+.nt-dot i svg{opacity:0;transition:opacity .15s}
+.nt-dot[aria-checked="true"] i{background:var(--accent);box-shadow:none}
+.nt-dot[aria-checked="true"] i svg{opacity:1}
+.nt-dot.dim{opacity:.38}
+.nt-none{color:var(--muted);font:400 15px/1 var(--f-body)}

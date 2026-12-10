@@ -28,7 +28,7 @@ function pushReg(){ return navigator.serviceWorker.ready; }
 function pushSave(sub){ var j = sub.toJSON ? sub.toJSON() : {}, ep = sub.endpoint, k = j.keys || {};
   if(!k.p256dh && sub.getKey){ k = {p256dh:pushB64(sub.getKey("p256dh")), auth:pushB64(sub.getKey("auth"))}; }
   var sid = pushSid(ep), old = lsGet("rp-pushsid"), b = fbDb.batch();
-  b.set(pushRef(), {off:{chat:!ntOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true});
+  b.set(pushRef(), {off:{chat:!ntPushOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true});
   b.set(pushRef().collection("subs").doc(sid), {ep:ep, k:{p256dh:k.p256dh, auth:k.auth}, at:Date.now(), ua:String(navigator.userAgent).slice(0, 200)});
   if(old && old!==sid) b.delete(pushRef().collection("subs").doc(old));
   return b.commit().then(function(){ pushReiseSave(); lsSet("rp-pushsid", sid); lsSet("rp-pushuid", acct.user.uid); PUSH.sid = sid; PUSH.on = true; PUSHAKT.last = -1; pushAktBeat(); }); }
@@ -68,30 +68,44 @@ function pushAusDann(fn){ var done = false, go = function(){ if(!done){ done = t
 function pushAllesWeg(uid){ if(!fbDb) return Promise.resolve(); var r = fbDb.collection("push").doc(uid);
   return r.collection("subs").get().then(function(qs){ return Promise.all(qs.docs.map(function(d){ return d.ref.delete(); })); }).then(function(){ return r.delete(); }).catch(function(){}).then(function(){ return pushAus(); }); }
 // Einstellungen, die der Server braucht (Chat-Mitteilungen aus, Vorschau)
-function pushPrefSave(){ if(!PUSH.on || !acct.user || !fbDb) return; pushRef().set({off:{chat:!ntOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true}).catch(function(){}); pushReiseSave(); }
+function pushPrefSave(){ if(!PUSH.on || !acct.user || !fbDb) return; pushRef().set({off:{chat:!ntPushOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true}).catch(function(){}); pushReiseSave(); }
 // Reisen, denen du folgst (Regeln (18)): eigener Schreibvorgang, damit ältere Regeln den Chat-Teil nicht mit ablehnen
-function pushReiseSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{reise:!ntOn("reise")}}, {merge:true}).catch(function(){}); } catch(e){} pushTagSave(); }
+function pushReiseSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{reise:!ntPushOn("reise")}}, {merge:true}).catch(function(){}); } catch(e){} pushTagSave(); }
 // Markierungen (Regeln (19)): ebenfalls eigener Schreibvorgang
-function pushTagSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{tag:!ntOn("tag")}}, {merge:true}).catch(function(){}); } catch(e){} }
+function pushTagSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{tag:!ntPushOn("tag")}}, {merge:true}).catch(function(){}); } catch(e){} pushFriendSave(); }
+// Freundschaften (Regeln (20)): ebenfalls eigener Schreibvorgang
+function pushFriendSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{friend:!ntPushOn("friend")}}, {merge:true}).catch(function(){}); } catch(e){} }
 function pushSetPv(v){ lsSet("rp-pushpv", v==="name" ? "name" : "text"); pushPrefSave(); refreshPushRows(); }
-/* Einstellungen › Mitteilungen: oberste Gruppe */
+/* Einstellungen › Mitteilungen (Entwurf B, Ferdinand 10.12.2026): oben Hauptschalter „Push-Mitteilungen“ (fragt beim Einschalten
+   die iPhone-Erlaubnis) und „Auf dem Sperrbildschirm“ = was dort steht (Mit Text / Nur Name; ob iOS überhaupt auf dem Sperrbildschirm
+   zeigt, entscheiden die iPhone-Einstellungen). Darunter EINE Liste aller Arten mit Haken „App“ und „Push“ (ntKindsHTML). */
 function pushRowsHTML(){
-  var st, on = PUSH.on && pushKann() && Notification.permission==="granted";
+  var st, on = pushAn(), geht = pushKann() && !pushBrauchtHome();
   if(!pushKann()) st = "Auf diesem Gerät nicht möglich";
   else if(pushBrauchtHome()) st = "Erst über Teilen › „Zum Home-Bildschirm“ hinzufügen";
-  else if(PUSH.cfg && !PUSH.vapid) return "<div class=\"ag-grp\" id=\"pushRows\">"+accSoon("bell", "Auf dem Sperrbildschirm", "Push bei neuen Nachrichten")+"</div>";
+  else if(PUSH.cfg && !PUSH.vapid) return "<div class=\"ag-grp\" id=\"pushRows\">"+accSoon("bell", "Push-Mitteilungen", "Auf dem Sperrbildschirm, auch wenn die App zu ist")+"</div>";
   else if(Notification.permission==="denied") st = "Blockiert – in den iPhone-Einstellungen erlauben";
-  else st = on ? "Neue Chat-Nachrichten auch bei geschlossener App" : "Bei neuen Chat-Nachrichten, auch bei geschlossener App";
-  var h = "<div class=\"ag-grp\" id=\"pushRows\"><button type=\"button\" class=\"ag-row\" data-act=\"pushset\" role=\"switch\" aria-checked=\""+on+"\""+(PUSH.busy ? " aria-busy=\"true\"" : "")+"><span class=\"ag-ic\">"+ic("bell")+"</span><span><b>Auf dem Sperrbildschirm</b><small>"+esc(st)+"</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button>";
-  if(on) h += "<div class=\"ag-row ag-theme\" id=\"pushPv\"><span class=\"ag-ic\">"+ic("eye")+"</span><span><b>Vorschau</b><small>Was auf dem Sperrbildschirm steht</small></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Vorschau\">"+[["text","Text"],["name","Nur Name"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"pushpv\" data-v=\""+o[0]+"\" aria-checked=\""+(pushPv()===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>";
+  else st = on ? "Auch wenn Yovamo geschlossen ist" : "Aus – das iPhone fragt beim Einschalten einmal";
+  var h = "<div class=\"ag-grp\" id=\"pushRows\"><button type=\"button\" class=\"ag-row\" data-act=\"pushset\" role=\"switch\" aria-checked=\""+on+"\""+(PUSH.busy ? " aria-busy=\"true\"" : "")+"><span class=\"ag-ic\">"+ic("bell")+"</span><span><b>Push-Mitteilungen</b><small>"+esc(st)+"</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button>";
+  if(geht) h += "<div class=\"ag-row ag-theme"+(on ? "" : " ag-dis")+"\" id=\"pushPv\"><span class=\"ag-ic\">"+ic("lock")+"</span><span><b>Auf dem Sperrbildschirm</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Auf dem Sperrbildschirm\">"+[["text","Mit Text"],["name","Nur Name"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"pushpv\" data-v=\""+o[0]+"\" aria-checked=\""+(pushPv()===o[0])+"\""+(on ? "" : " disabled")+">"+o[1]+"</button>"; }).join("")+"</span></div>";
   return h+"</div>";
 }
+function pushAn(){ return PUSH.on && pushKann() && Notification.permission==="granted"; }
+// Liste „Was du bekommst“: je Art Haken App (Hinweis oben in der offenen App) und Push (Mitteilung auf dem iPhone); „–“ = gibt es nicht
+var NTCHK = "<svg viewBox=\"0 0 20 20\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 10.5l3.2 3L15 7\"/></svg>";
+function ntKindsHTML(){ var pOk = pushAn(), none = "<span class=\"nt-none\" aria-hidden=\"true\">–</span>";
+  var dot = function(act, k, on, lab, dim){ return "<button type=\"button\" class=\"nt-dot"+(dim ? " dim" : "")+"\" data-act=\""+act+"\" data-k=\""+k+"\" role=\"switch\" aria-checked=\""+on+"\" aria-label=\""+esc(lab)+"\"><i>"+NTCHK+"</i></button>"; };
+  return "<div class=\"nt-cols\" aria-hidden=\"true\"><span>App</span><span>Push</span></div><div class=\"ag-grp\" id=\"ntKinds\">"+NTK.map(function(k){
+    return "<div class=\"ag-row nt-k\"><span class=\"ag-ic\">"+ic(k[1])+"</span><span><b>"+esc(k[2])+"</b></span><div class=\"nt-2\">"+
+      (NTNOAPP[k[0]] ? none : dot("ntgrp", k[0], ntOn(k[0]), k[2]+": Hinweis in der App"))+(NTPK[k[0]] ? dot("ntpush", k[0], ntPushOn(k[0]), k[2]+": Push", !pOk) : none)+"</div></div>"; }).join("")+"</div>";
+}
 function refreshPushRows(){ var el = $("pushRows"); if(!el) return; var fn = el.nextElementSibling; if(fn && fn.classList.contains("ag-fn")) fn.remove();
-  el.outerHTML = pushRowsHTML(); el = $("pushRows"); if(el && el.closest(".ag-pg") && typeof accTidyGrp==="function") accTidyGrp(el, "s-mitt"); }   // Einstellungen Entwurf A: Erklärung als Fußnote
+  el.outerHTML = pushRowsHTML(); el = $("pushRows"); if(el && el.closest(".ag-pg") && typeof accTidyGrp==="function") accTidyGrp(el, "s-mitt");   // Einstellungen Entwurf A: Erklärung als Fußnote
+  var pOk = pushAn(); document.querySelectorAll("#ntKinds [data-act=ntpush]").forEach(function(b){ b.classList.toggle("dim", !pOk); }); }
 /* Tipp auf eine Mitteilung: der Service Worker meldet die Unterhaltung (offene App) oder öffnet …/?chat=ID */
 function pushOpenChat(cid){ if(!/^[A-Za-z0-9_-]{1,80}$/.test(String(cid || ""))) return; var n = 0;
   (function tryOpen(){ if(acct.user && typeof CH!=="undefined" && CH.got && CH.byId[cid]){ openChPage(cid); return; } if(++n < 120) setTimeout(tryOpen, 250); })(); }
-if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(e){ var d = e.data; if(d && d.rpPush && d.rpPush.cid) pushOpenChat(d.rpPush.cid); });
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(e){ var d = e.data; if(d && d.rpPush && d.rpPush.cid) pushTapOpen({cid:d.rpPush.cid}); });
 (function(){ var m = /[?&]chat=([A-Za-z0-9_-]{1,80})/.exec(location.search); if(!m) return;
   try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])chat=[^&#]*&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){}
   pushOpenChat(m[1]); })();
@@ -110,7 +124,35 @@ function pushAktWrite(t){ if(!PUSH.on || !acct.user || !fbDb) return; if(t===PUS
 function pushAktBeat(){ clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; if(!PUSH.on || !acct.user) return;
   if(document.visibilityState==="hidden"){ pushAktWrite(0); return; }
   pushAktWrite(Date.now()); PUSHAKT.tm = setInterval(function(){ if(!PUSH.on || !acct.user || document.visibilityState==="hidden"){ clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; return; } pushAktWrite(Date.now()); }, 40000); }
-document.addEventListener("visibilitychange", function(){ pushAktBeat(); if(document.visibilityState!=="hidden") pushSweep(); });
+/* Tipp auf eine Mitteilung, während die App im Hintergrund läuft (Fehler 10.12.2026): iOS holt die App dann nur nach vorn, ohne
+   notificationclick oder navigate (bekannter iOS-Fehler). Der Service Worker merkt sich jede gezeigte Mitteilung (sw.js pushMerken);
+   beim Zurückkommen gilt: seit dem Verlassen gezeigt + jetzt nicht mehr in der Mitteilungszentrale + kein anderer Hinweis desselben
+   Chats mehr da + Chat noch ungelesen = angetippt → Chat (bzw. Ziel) öffnen. Erst danach räumt pushSweep auf. */
+var PUSHTAP = {weg:Date.now(), last:"", lt:0};
+function pushTapOpen(x){ var k = x.cid || x.go || ""; if(!k || (k===PUSHTAP.last && Date.now() - PUSHTAP.lt < 4000)) return; PUSHTAP.last = k; PUSHTAP.lt = Date.now();
+  if(x.cid) pushOpenChat(x.cid); else pushGoUrl(x.go); }
+function pushTapCheck(seit){ if(!pushSwda() || !("caches" in window)) return Promise.resolve(null);
+  var L0 = null;
+  return caches.open("reiseplan-badge").then(function(c){ return c.match("./__pushoffen"); }).then(function(r){ return r ? r.json() : []; }).then(function(L){
+    L0 = (Array.isArray(L) ? L : []).filter(function(x){ return x && x.tag && x.t >= seit; }); if(!L0.length) return null;
+    return Promise.race([pushReg().then(function(r){ return r.getNotifications ? r.getNotifications() : null; }), new Promise(function(r){ setTimeout(function(){ r(null); }, 1500); })]);
+  }).then(function(N){ if(!N || !L0 || !L0.length) return null;
+    var da = {}, dc = {}; N.forEach(function(n){ da[n.tag] = 1; var c = pushNtCid(n); if(c) dc[c] = 1; });
+    var tap = L0.filter(function(x){ if(da[x.tag]) return false; if(x.cid){ if(dc[x.cid]) return false;
+      if(typeof CH!=="undefined" && CH.got && CH.byId[x.cid] && !chUnread(CH.byId[x.cid])) return false; } return true; });
+    var x = tap.length ? tap[tap.length - 1] : null; if(x) pushTapOpen(x); return x;
+  }).catch(function(){ return null; }); }
+/* Ziele aus Mitteilungen ohne Chat bei offener App ({rpPush:{go}}): Markierungen (?mitmir=1), Freundschaften (?freunde=1); Reisen (?reise=) in 19c */
+function pushGoUrl(u){ u = String(u || ""); if(/[?&]mitmir=1/.test(u)){ if(typeof tgOpenMit==="function") tgOpenMit(); return true; }
+  if(/[?&]freunde=1/.test(u)){ frOpenReq(); return true; } return typeof obsGoUrl==="function" ? obsGoUrl(u) : false; }
+function frOpenReq(){ var n = 0; (function f(){ if(acct.user && typeof FRREADY!=="undefined" && FRREADY){ closeMenus(); accView = "friends"; unameMsg = ""; openSettings(); return; } if(++n < 120) setTimeout(f, 250); })(); }
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(e){ var d = e.data; if(d && d.rpPush && typeof d.rpPush.go==="string" && !/[?&]reise=/.test(d.rpPush.go)) pushGoUrl(d.rpPush.go); });
+(function(){ if(!/[?&]freunde=1/.test(location.search)) return;
+  try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])freunde=1&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){}
+  frOpenReq(); })();
+document.addEventListener("visibilitychange", function(){ pushAktBeat();
+  if(document.visibilityState==="hidden"){ PUSHTAP.weg = Date.now(); return; }
+  var seit = PUSHTAP.weg; pushTapCheck(seit).then(function(){ pushSweep(); }); });
 window.addEventListener("pagehide", function(){ clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; pushAktWrite(0); });
 // gehört die Mitteilung zu Chat cid? (tag „chat-ID-…“ bleibt auf iOS erhalten, data zur Sicherheit auch)
 function pushNtCid(n){ var d = n && n.data, m = /^chat-([A-Za-z0-9_-]{1,80})-[a-z0-9]+$/.exec(String(n && n.tag || "")); return (d && d.cid) || (m ? m[1] : ""); }

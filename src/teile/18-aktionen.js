@@ -587,7 +587,8 @@ document.addEventListener("click", function(e){
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "pushset": if(PUSH.on) pushAus(); else pushEin(); break;
     case "pushpv": pushSetPv(t.getAttribute("data-v")); break;
-    case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); if(ntk==="chat" || ntk==="reise" || ntk==="tag") pushPrefSave(); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
+    case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
+    case "ntpush": var npk = t.getAttribute("data-k"), npn = !ntPushOn(npk); ntPushSet(npk, npn); pushPrefSave(); t.setAttribute("aria-checked", String(npn)); break;   // Push je Art (Entwurf B)
     case "ntunmute": chMuteSet(CH.byId[t.getAttribute("data-id")], false, function(){ if(accView==="s-mitt" && !$("acctPop").hidden) openSettings(); }); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) tbHome("lsView"); else openLsPage(); break;

@@ -19,6 +19,7 @@ await chk("push (17): fremdes akt (verboten)", o(["push/a", {pv:"text"}]), () =>
 await chk("push: unbekanntes Feld (verboten)", o(), () => setDoc(doc(db("a"), "push/a"), {pv:"text", x:1}), false);
 await chk("push: pv falscher Wert (verboten)", o(), () => setDoc(doc(db("a"), "push/a"), {pv:"alles"}), false);
 await chk("push (18): Reise-Mitteilungen aus (off.reise)", o(), () => setDoc(doc(db("a"), "push/a"), {off:{chat:false, reise:true}}, {merge:true}), true);
+await chk("push (20): Freundschafts-Mitteilungen aus (off.friend)", o(), () => setDoc(doc(db("a"), "push/a"), {off:{chat:false, friend:true}}, {merge:true}), true);
 await chk("push: off mit fremdem Schlüssel (verboten)", o(), () => setDoc(doc(db("a"), "push/a"), {off:{like:true}}), false);
 await chk("subs: eigenes Gerät anlegen", o(), () => setDoc(doc(db("a"), "push/a/subs/d1"), SUB), true);
 await chk("subs: eigene Liste", o(["push/a/subs/d1", SUB]), () => getDocs(collection(db("a"), "push/a/subs")), true);
