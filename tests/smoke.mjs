@@ -1360,7 +1360,7 @@ await test("App Check: nur auf der echten Adresse, Token in eigenen Firebase-Auf
       getToken:function(){ calls.push("tok"); return Promise.resolve({token:"TOK"}); }};
     fb = {_delegate:{}}; AC = null;
     APPCHECK_KEY = ""; acStart(); var aus = AC;                       // ohne Schlüssel: aus
-    APPCHECK_KEY = "k1"; acStart(); var fremd = AC;                    // fremde Adresse (Test läuft lokal): aus
+    APPCHECK_KEY = "k1"; APPCHECK_HOST = "andere.adresse.example"; acStart(); var fremd = AC;   // fremde Adresse: aus
     APPCHECK_HOST = location.hostname; acStart(); var an = !!AC;       // echte Adresse: an
     return acHdr({a:"1"}).then(function(h){
       AC = null; var ohne = acHdr({a:"2"});
