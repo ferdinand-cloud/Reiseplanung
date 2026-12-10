@@ -6217,6 +6217,26 @@ await test("Wegpunkte lenken auch U-Bahn & Bus: Route führt durch den Wegpunkt"
   await shot("oepnv-wegpunkt");
 });
 
+await test("ÖPNV-Navigation führt durch die Wegpunkte der Etappe (Vorschau und Führung)", async () => {
+  await seed();
+  await page.waitForFunction(() => window.__rp("busReady"), null, {timeout:15000}).catch(() => {});
+  // Etappe Washington Square → MoMA mit Wegpunkt am Barclays Center (Brooklyn); Start am Washington Square
+  await rp(`(function(){ var L = dayLegs(cur).filter(function(l){ return l[0] && l[0].id==="p2" && l[1] && l[1].id==="p3"; })[0];
+    setLegMode(L[0], L[1], "oepnv"); setLegVia(L[0], L[1], [[40.6826, -73.9754]]); ALTCACHE = {}; me = {la:+P("p2").la, lo:+P("p2").lo, acc:8}; })()`);
+  // Vorschau: Dauer über den Wegpunkt (länger als direkt)
+  const pv = await rp(`(function(){ navPreview(P("p3"), "oepnv"); var a = {la:me.la, lo:me.lo}, d0 = navTransit(a, P("p3"), "oepnv"), e = navPvEst("oepnv"); return {d0:d0.secs, e:e && e.secs, n:navPvVia(NAVPV).length}; })()`);
+  ok(pv.n===1 && pv.e && pv.e > pv.d0 + 600, "Vorschau rechnet ohne Wegpunkt: "+JSON.stringify(pv));
+  await pvLos();
+  await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000}).catch(() => {});
+  const r = await rp(`(function(){ var W = {la:40.6826, lo:-73.9754}, rides = NAV.segs.filter(function(s){ return s.kind==="ride"; });
+    var near = NAV.pts.some(function(q){ return dist(q, W) < 120; });
+    return {mode:NAV.mode, rides:rides.length, near:near, wp:NAV.steps.some(function(s){ return s.text==="Über Wegpunkt 1"; })}; })()`);
+  ok(r.mode==="oepnv" && r.rides >= 2, "Führung fährt nicht über den Wegpunkt (Fahrten): "+JSON.stringify(r));
+  ok(r.near, "Weg der Führung kommt nicht am Wegpunkt vorbei: "+JSON.stringify(r));
+  ok(r.wp, "Schritt „Über Wegpunkt 1“ fehlt");
+  await rp(`navEnd(true); var L = dayLegs(cur).filter(function(l){ return l[1] && l[1].id==="p3"; })[0]; setLegVia(L[0], L[1], []); ALTCACHE = {}; me = null;`);
+});
+
 await test("Etappen-Menü: Umschalter Routenart, Optionen je Art, Menü bleibt offen", async () => {
   await seed();
   const li = await rp(`(function(){ var L = dayLegs(cur); for(var i = 0; i < L.length; i++){ if(L[i][0] && L[i][0].id==="p2" && L[i][1] && L[i][1].id==="p3") return i; } return -1; })()`);

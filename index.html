@@ -26881,7 +26881,24 @@ function navVal(mode, pts, ex, alts){
 function navRoutes(mode, pts, ex, alts){
   return navVal(mode, pts, ex, alts).catch(function(){ return navOsrm(mode==="car" ? OSRMC : mode==="bike" ? OSRMB : OSRMF, pts, mode==="car" ? ex : "").then(function(r){ return [r]; }); });
 }
-function navTransit(from, p, mode){ var k = todayKey(); if(mode==="ferry"){ var f = ferryAlts(from, p, k); if(f && f.length) return f[0]; } return transit(from, p, k); }
+function navTransit1(from, p, mode){ var k = todayKey(); if(mode==="ferry"){ var f = ferryAlts(from, p, k); if(f && f.length) return f[0]; } return transit(from, p, k); }
+/* ÖPNV mit Wegpunkten (Fehler 10.12.2026: die Führung fuhr direkt zum Ziel): wie im Tagesplan (legAlts) je Abschnitt
+   Standort → Wegpunkt 1 → … → Ziel eine eigene Verbindung; Fußwege zu einem Wegpunkt enden dort (l.pt, l.wp). */
+function navTransit(from, p, mode, vv){
+  if(!vv || !vv.length) return navTransit1(from, p, mode);
+  var pts = [from].concat(vv, [p]), legs = [], secs = 0, d = 0, any = false, load = false;
+  for(var si = 0; si < pts.length - 1; si++){
+    var r = navTransit1(pts[si], pts[si+1], mode), last = si===pts.length - 2;
+    if(r.load) load = true;
+    var L = r.walk || !r.legs || !r.legs.length ? [{t:"walk", secs:r.secs, d:r.d, to:"Ziel"}] : r.legs;
+    L.forEach(function(l){ var c = {}; for(var x in l) c[x] = l[x];
+      if(c.t==="walk" && c.to==="Ziel" && !last){ c.to = "Wegpunkt "+(si+1); c.wp = si + 1; c.pt = pts[si+1]; delete c.st; }
+      legs.push(c); });
+    secs += r.secs || 0; d += r.walk ? (r.d || 0) : 0; if(!r.walk) any = true;
+  }
+  if(!any) return {walk:true, secs:secs, d:d, legs:[{t:"walk", secs:secs, d:d, to:"Ziel"}], load:load};
+  return {walk:false, secs:secs, d:dist(from, p), legs:legs, via:true};
+}
 function navLegVia(p){ var hit = null; if(cur) dayLegs(cur).forEach(function(lg){ if(lg[1]===p) hit = lg; }); return hit ? viaAhead(me ? {la:me.la, lo:me.lo, id:"me"} : hit[0], hit[1], legVia(hit[0], hit[1])) : []; }
 function navBuild(){
   var N = NAV; if(!N || !me) return;
@@ -26895,10 +26912,10 @@ function navBuild(){
     jobs = [navOsrm(OSRMF, [from, s1.s]).then(function(r){ r.kind = "walk"; r.steps = r.steps.filter(function(x){ return !x.arrive; }); r.steps.push({at:s1.s, text:"Rad an „"+s1.s.n+"“ ausleihen", sub:cbAvail(s1.s), ic:LMBIKE}); return r; }),
             navRoutes("bike", [s1.s].concat(vv, [s2.s]), "", 0).then(function(L){ var r = L[0]; r.kind = "bike"; r.steps = r.steps.filter(function(x){ return !x.arrive && x.text.indexOf("Los")!==0; }); r.steps.push({at:s2.s, text:"Rad an „"+s2.s.n+"“ abgeben", sub:cbAvail(s2.s), ic:LMBIKE}); return r; }),
             navOsrm(OSRMF, [s2.s, p]).then(function(r){ r.kind = "walk"; r.steps = r.steps.filter(function(x){ return x.text.indexOf("Los")!==0; }); return r; })];
-  } else if((mode==="oepnv" || mode==="ferry") && !navTransit(from, p, mode).walk){
-    var tr = navTransit(from, p, mode), at = from; jobs = [];
+  } else if((mode==="oepnv" || mode==="ferry") && !navTransit(from, p, mode, vv).walk){
+    var tr = navTransit(from, p, mode, vv), at = from; jobs = [];
     tr.legs.forEach(function(l, i){
-      if(l.t==="walk"){ var to = l.to==="Ziel" ? p : stLL(l.st), a0 = at; jobs.push(navOsrm(OSRMF, [a0, to]).then(function(r){ r.kind = "walk"; if(i) r.steps = r.steps.filter(function(x){ return x.text.indexOf("Los")!==0; }); if(l.to!=="Ziel") r.steps = r.steps.filter(function(x){ return !x.arrive; }); return r; })); at = to; }
+      if(l.t==="walk"){ var to = l.pt ? l.pt : l.to==="Ziel" ? p : stLL(l.st), a0 = at; jobs.push(navOsrm(OSRMF, [a0, to]).then(function(r){ r.kind = "walk"; if(i) r.steps = r.steps.filter(function(x){ return x.text.indexOf("Los")!==0; }); if(l.to!=="Ziel") r.steps = r.steps.filter(function(x){ return !x.arrive; }); if(l.wp) r.steps.push({at:to, text:"Über Wegpunkt "+l.wp, ic:VIAICO}); return r; })); at = to; }
       else if(l.t==="xfer"){ var tx = stLL(l.to); jobs.push(Promise.resolve({kind:"walk", coords:[at, tx], d:dist(at, tx), secs:l.secs||60, steps:[{at:at, text:"Umsteigen in "+NET.s[l.to][0], ic:LMWALK}]})); at = tx; }
       else if(l.t==="ride"){ var rp0 = ridePath(l), n = l.stops.length - 1, rc = NET.r[l.r][1], rs = l.alt || [l.r];
         var ri = {lines:rs, hd:l.hd||"", from:NET.s[l.from][0], to:NET.s[l.to][0], n:n, bus:isBus(l.r) || isFerry(l.r)};
@@ -26933,7 +26950,7 @@ function navPvEst(m){
     if(m==="walk"){ var w = V.rt.walk, d = w ? w.d : dist(a, p)*1.25; return {secs:w ? w.secs : d/1.33, d:d, ca:!w}; }
     if(m==="car"){ var c = V.rt.car || carEst(a, p, []); return {secs:c.secs, d:c.d, ca:!V.rt.car}; }
     if(m==="bike"){ var b = bikeRoute(a, p); return b && b.secs && !b.wait && !b.nosys && !b.none ? {secs:b.secs} : null; }
-    if(m==="oepnv"){ var t = transit(a, p, todayKey()); return t && !t.load && !t.none && !t.err && !t.walk && t.secs ? {secs:t.secs} : null; }
+    if(m==="oepnv"){ var t = navTransit(a, p, "oepnv", navPvVia(V)); return t && !t.load && !t.none && !t.err && !t.walk && t.secs ? {secs:t.secs} : null; }
     if(m==="ferry"){ var f = ferryAlts(a, p, todayKey()); return f && f.length ? {secs:f[0].secs} : null; }
   } catch(e){}
   return null;
@@ -26976,11 +26993,13 @@ function navPreview(tg, mode, pref, ext){
   navPvLoad(); navPvTick();
 }
 // Fuß- und Fahrweg ab dem Standort holen (Dauer genau statt „ca.“, Linie auf der Karte)
+// Wegpunkte der Etappe, zu deren Ziel die Vorschau führt (wie navBuild): die Vorschau zeigt denselben Weg wie die Führung
+function navPvVia(V){ var q = V.pref || (V.tgt.id && P(V.tgt.id)) || V.tgt; return navLegVia(q).map(function(x){ return {la:x[0], lo:x[1]}; }); }
 function navPvLoad(){
-  var V = NAVPV; if(!V || !me || V.ld) return; V.ld = true; var a = {la:me.la, lo:me.lo};
+  var V = NAVPV; if(!V || !me || V.ld) return; V.ld = true; var a = {la:me.la, lo:me.lo}, vv = navPvVia(V);
   // nacheinander (Betreiber-Regel: höchstens 1 Anfrage je Sekunde): erst das gewählte Verkehrsmittel, dann das andere
   var L = V.mode==="car" ? ["car", "walk"] : ["walk", "car"];
-  var one = function(m){ return navRoutes(m, [a, V.tgt], m==="car" ? carAvoid(V.pref || V.tgt) : "", 2).then(function(R){ if(NAVPV!==V) return; V.alts[m] = R; V.sel[m] = 0; V.rt[m] = R[0]; navPvUpd(); scheduleOverlay(); if(m===V.mode) navPvFit(); }, function(){}); };
+  var one = function(m){ return navRoutes(m, [a].concat(vv, [V.tgt]), m==="car" ? carAvoid(V.pref || V.tgt) : "", vv.length ? 0 : 2).then(function(R){ if(NAVPV!==V) return; V.alts[m] = R; V.sel[m] = 0; V.rt[m] = R[0]; navPvUpd(); scheduleOverlay(); if(m===V.mode) navPvFit(); }, function(){}); };
   one(L[0]).then(function(){ setTimeout(function(){ if(NAVPV===V) one(L[1]); }, 1100); });
   navPvFit();
 }
@@ -26989,7 +27008,7 @@ function navPvOpt(k){
   var V = NAVPV; if(!V) return; navOptSet(k, !navOpt()[k]); navPvUpd();
   if(V.mode!=="walk" || !me) return; var a = {la:me.la, lo:me.lo}, tk = V.otk = (V.otk || 0) + 1;
   setTimeout(function(){ if(NAVPV!==V || V.otk!==tk) return;
-    navRoutes("walk", [a, V.tgt], "", 2).then(function(R){ if(NAVPV!==V || V.otk!==tk) return; V.alts.walk = R; V.sel.walk = 0; V.rt.walk = R[0]; navPvUpd(); scheduleOverlay(); navPvFit(); }, function(){}); }, 1000);
+    navRoutes("walk", [a].concat(navPvVia(V), [V.tgt]), "", navPvVia(V).length ? 0 : 2).then(function(R){ if(NAVPV!==V || V.otk!==tk) return; V.alts.walk = R; V.sel.walk = 0; V.rt.walk = R[0]; navPvUpd(); scheduleOverlay(); navPvFit(); }, function(){}); }, 1000);
 }
 function navPvAlt(i){ var V = NAVPV; if(!V) return; var A = V.alts[V.mode] || []; if(!A[i]) return; V.sel[V.mode] = i; V.rt[V.mode] = A[i]; navPvUpd(); scheduleOverlay(); navPvFit(); }
 function navPvFit(){ var V = NAVPV; if(!V || !me || !map) return; var r = V.rt[V.mode]; try { fitPoints((r ? r.coords : [{la:me.la, lo:me.lo}]).concat([V.tgt]), 1); } catch(e){} }
