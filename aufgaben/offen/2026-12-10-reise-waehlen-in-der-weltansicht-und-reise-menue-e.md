@@ -2,4 +2,4 @@
 
 Eingang: 2026-12-10 · Quelle: Aufgaben-Board · Thread: https://claude.ai/code/session_01238xo44pzQu7UJvVB5Y3x1
 
-Prüfen: Kapsel „Welt“ am Globus, Reise-Menü mit festem Kopf, Freunde unterwegs, „Alle Reisen“-Seite · v1049
+Nicht ok: 2026-12-10 – Rest passt; auf der Seite „Alle Reisen“ sitzt der Zurück-Pfeil (‹) nicht mittig im Knopf
