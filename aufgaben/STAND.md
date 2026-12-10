@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (24)
+## Zu testen am iPhone (23)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
@@ -28,7 +28,6 @@ _nichts_
 - [Symbole filigran](zu-testen/2026-12-08-symbole-filigran.md) – Strichstärken in Text, Listen, Leiste, auf Fotos – wirken sie fein und einheitlich? · v900
 - [Zwischen den Hauptseiten wischen](zu-testen/2026-12-08-zwischen-den-hauptseiten-wischen.md) – links/rechts zwischen den Seiten der Leiste wischen, Karte vom rechten Rand · v837
 - [Effekte der App (Runden 1–6)](zu-testen/2026-12-09-effekte-der-app-runden-1-6.md) – Effekte im Alltag – Tippen, Laden, Listen, Haken/Herz, Seitenwechsel, Chat wie iMessage, Kartenflug, Bereiche greifbar · v906–v918
-- [Eigenes Profil als Globus (Paket C)](zu-testen/2026-12-09-eigenes-profil-als-globus-paket-c.md) – Weltkarte im eigenen Profil – Fotokreise, Globus, getönte Länder · v949
 - [Reise nachtragen (Paket B, Teil 1)](zu-testen/2026-12-09-reise-nachtragen-paket-b-teil-1.md) – alte Reise nachtragen – mehrere aus Liste, ungefähre Daten, privat bis Freigabe · v930
 - [Tastatur überall flüssig](zu-testen/2026-12-09-tastatur-ueberall-fluessig.md) – Bereiche, Pop-ups, Kommentare, KI, Reise-Suche, Anmeldung – gleiten mit der Tastatur ohne Springen · v941
 - [Fixierte Chats umsortieren](zu-testen/2026-12-10-fixierte-chats-umsortieren.md) – Fixierte Chats per Halten und Ziehen umsortieren · v1059
