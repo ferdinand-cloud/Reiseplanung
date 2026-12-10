@@ -13887,6 +13887,18 @@ await test("Reise-Menü „Ein Blatt“: Kopf fest, Suchfeld klebt, Suche über 
   await shot("menue-welt");
   await page.locator("#tripMenu .tm-hero[data-trip=t_test]").click(); await page.waitForTimeout(400);
   ok(await rp(`!zsOn() && S.cur==="t_test"`), "„Öffnen“ wählt die Reise nicht");
+  // Ferdinand 10.12.2026 18:32: Suche findet nur Freunde, die gerade auf der Karte stehen; Tipp fliegt dorthin, nie ins Profil
+  await rp(`FR.friends = [{uid:"u_a", email:"a@x.de", name:"Anna Karte"}, {uid:"u_b", email:"b@x.de", name:"Anton Ohne"}]; FRL.got = true; FRL.cfg = FRL.cfg || {}; FRL.cfg.hid = {};
+    FRL.list = [{uid:"u_a", la:48.137, lo:11.575, g:"e", city:"München", at:Date.now(), ex:Date.now() + 36e5}]; true`);
+  await click("#kvTrip"); await page.waitForTimeout(400);
+  await page.locator("#tripMenu .tm-q").fill("an"); await page.waitForTimeout(150);
+  ok(await page.locator("#tripMenu .tm-res [data-act=tmfr][data-uid=u_a]").count()===1 && await page.locator("#tripMenu .tm-res [data-act=tmfr][data-uid=u_b]").count()===0, "Suche zeigt Freunde, die nicht auf der Karte stehen, oder findet den sichtbaren nicht");
+  await rp(`window.__pfo = 0; window.__pfoAlt = pfoOpen; pfoOpen = function(){ window.__pfo = 1; }; true`);
+  await page.locator("#tripMenu .tm-res [data-act=tmfr][data-uid=u_a]").click();
+  await page.waitForFunction(() => window.__rp(`!map.isMoving()`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(300);
+  ok(await rp(`$("tripMenu").hidden && Math.abs(map.getCenter().lng - 11.575) < .05 && Math.abs(map.getCenter().lat - 48.137) < .05`), "Tipp auf Freund fliegt nicht zu ihm: "+await rp(`JSON.stringify(map.getCenter())`));
+  ok(!(await rp(`window.__pfo`)), "Tipp auf Freund öffnet das Profil");
+  await rp(`pfoOpen = window.__pfoAlt; FRL.list = []; FR.friends = []; true`);
 }, {safe:{top:47, bottom:34}});
 
 await test("3D-Karte: nach Rauszoomen aus 3D (Karte wird flach) lässt sich die Karte weiter verschieben", async () => {

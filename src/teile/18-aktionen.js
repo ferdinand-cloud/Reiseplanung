@@ -700,9 +700,11 @@ document.addEventListener("click", function(e){
     case "tmall": case "tmback": tmPage(act==="tmall" ? "all" : ""); break;
     case "tmwelt": closeCatPop(); closeJpMore(); zsSet(BRW); closeMenus(); renderAll(); destSync(); if(!desktop.matches) setSheet("peek"); if(typeof stsGlobe==="function") stsGlobe(null, 1500); break; // Welt (früher Stöbern): Reise loslassen, über den Globus
     case "tmfr": var fu = t.getAttribute("data-uid"), ftr = t.getAttribute("data-trip"); closeMenus();
-      if(ftr && S.trips[ftr]){ zsSet(""); grpSel = ""; S.cur = ftr; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); break; }
+      // Freund antippen = auf der Karte zu ihm (Standort), sonst zu seiner laufenden Reise – nie das Profil (Ferdinand 10.12.2026)
       var fv = typeof frlVisible==="function" ? frlVisible(true).filter(function(v){ return v.uid===fu; })[0] : null;
-      if(fv && map) map.flyTo({center:[fv.lo, fv.la], zoom:Math.max(map.getZoom(), fv.g==="c" ? 10 : 14), duration:900, essential:true}); else if(typeof pfoOpen==="function") pfoOpen(fu); break;
+      if(fv && map){ if(!desktop.matches && sheetState!=="min") setSheet("min"); map.flyTo({center:[fv.lo, fv.la], zoom:Math.max(map.getZoom(), fv.g==="c" ? 10 : 14), duration:900, essential:true}); break; }
+      if(ftr && S.trips[ftr]){ zsSet(""); grpSel = ""; S.cur = ftr; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); }
+      break;
     case "tripmode": case "finedit": // Moduswechsel: Menüs und Reise-Fenster schließen, damit nichts die Kopfzeile verdeckt
       var tmv = act==="finedit" ? "edit" : t.getAttribute("data-v"); if(tmv!==tripMode()) setTripMode(tmv);
       closeMenus(); closeJpMore(); if(tab==="trip"){ tdraft = null; tab = sheetTab; } renderAll(); break;
