@@ -158,9 +158,10 @@ function slotTakeFields(){ var U = SLOTUI; if(!U) return; var n = $("plhName"), 
   if(ch){ save(); renderSheet(); }
 }
 /* Suche/Karte: neu gemerkter Ort wird gleich Alternative */
-var SLOTADD = "";
-function slotAfterAdd(pid){ var sid = SLOTADD; if(!sid || !P(sid) || !P(pid)) return; SLOTADD = ""; var s = P(sid);
-  if(slotAlts(sid).indexOf(rootOf(pid)) < 0) slotToggleAlt(sid, pid); toast(P(pid).n+" ist Alternative für „"+s.n+"“", false);
+var SLOTADD = "", SLOTQ = 0; // SLOTQ: aus „+ zur Planung“/Ziehen – nur Hinweis, Platzhalter-Bereich nicht öffnen (man bleibt, wo man war)
+function slotAfterAdd(pid){ var sid = SLOTADD, q = SLOTQ; SLOTQ = 0; if(!sid || !P(sid) || !P(pid)) return; SLOTADD = ""; var s = P(sid), D = dayByKey(dayOf(sid));
+  if(slotAlts(sid).indexOf(rootOf(pid)) < 0) slotToggleAlt(sid, pid); toast(P(pid).n+" ist Alternative für „"+s.n+"“"+(q && D ? " ("+D.lbl+")" : ""), !!q);
+  if(q){ renderAll(); if(typeof scheduleOverlay==="function") scheduleOverlay(); return; }
   setTimeout(function(){ if(typeof closeSearch==="function" && !$("srchPop").hidden) closeSearch(); renderAll(); slotOpen(sid); }, 350); }
 /* Ort-Menü „Als Alternative für …“ */
 function slotForMenu(btn, pid){

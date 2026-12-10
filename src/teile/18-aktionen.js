@@ -144,10 +144,30 @@ function planAsk(){
     "<button type=\"button\" class=\"plan-opt\" data-act=\"planend\"><span class=\"ai\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 5h9M4 9h9M4 13h5M15 11v6M12 14h6\"/></svg></span><span><b>Ans Ende</b><small>als Stopp "+(N+1)+"</small></span></button>"+
     // „Dazwischen“ steht immer da (bei leerem Tag ausgegraut), damit „Ans Ende“ beim Tageswechsel nicht verrutscht
     (n || chips ? "<button type=\"button\" class=\"plan-opt\""+(n ? " data-act=\"planins\"" : " disabled aria-disabled=\"true\"")+"><span class=\"ai\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 4h12M4 16h12M10 7v6M7 10h6\"/></svg></span><span><b>Dazwischen einschieben …</b><small>"+(n ? "zwischen zwei offene Punkte des Tages" : "an diesem Tag noch nichts offen")+"</small></span></button>" : "")+
-    "</div>");
+    planSlotOpts(k)+"</div>");
   // nur die Tagesleiste scrollen – scrollIntoView verschiebt sonst das ganze Popup aus dem Bild
   var on0 = el.querySelector(".pd.on"), row0 = el.querySelector(".plan-days"); if(on0 && row0) row0.scrollLeft = Math.max(0, on0.offsetLeft - (row0.clientWidth - on0.offsetWidth)/2);
   el.scrollLeft = 0; el.scrollTop = 0;
+}
+/* „+ zur Planung“: Ort als Alternative zu einem offenen Platzhalter (Ferdinand 11.12.2026). Platzhalter des gewählten Tags zuerst, dann die übrigen mit Tag. */
+function planSlotPid(){ var c = PLANCTX; if(!c || c.rev) return ""; if(c.poi){ var ex = poiSel && typeof poiExisting==="function" ? poiExisting(poiSel) : ""; return ex ? rootOf(ex) : ""; } if(c.lp) return ""; return P(c.pid) ? rootOf(c.pid) : ""; }
+function planSlotOpts(k){
+  var c = PLANCTX; if(!c || c.rev || typeof slotsOpen!=="function") return ""; var q0 = c.pid && !c.poi && !c.lp ? P(c.pid) : null; if(q0 && (q0.k==="slot" || q0.k==="hotel")) return "";
+  var ss = slotsOpen(); if(!ss.length) return ""; var r = planSlotPid();
+  ss.sort(function(a, b){ return (a.k===k ? 0 : 1) - (b.k===k ? 0 : 1); });
+  return "<p class=\"note plan-q plan-sq\">Als Alternative für einen Platzhalter</p>"+ss.map(function(x){ var s = P(x.id), D = dayByKey(x.k), n = slotAlts(x.id).length, on = !!r && slotAlts(x.id).indexOf(r) > -1, tm = timeOf(x.id);
+    var sub = (x.k!==k && D ? D.lbl+" · " : "")+(tm ? tm+" · " : "")+(on ? "schon Alternative" : n ? n+(n===1 ? " Alternative" : " Alternativen") : "noch keine Alternative");
+    return "<button type=\"button\" class=\"plan-opt plan-slot\""+(on ? " disabled aria-disabled=\"true\"" : " data-act=\"planslot\" data-sid=\""+x.id+"\"")+" style=\"--dc:"+(D ? dayColor(D) : "var(--accent)")+"\"><span class=\"ai\">"+slotIco(s)+"</span><span><b>"+esc(s.n)+"</b><small>"+esc(sub)+"</small></span></button>"; }).join("");
+}
+function planSlotDo(sid){
+  var c = PLANCTX; PLANCTX = null; var s = P(sid); if(!c || !s || s.k!=="slot" || isRO()) return;
+  undoSnap = snapshot();
+  if(c.poi){ SLOTADD = sid; SLOTQ = 1; poiAdd("wish", null, dayOf(sid)); return; } // Ort der Karte: merken, dann Alternative (slotAfterAdd)
+  var pid = "";
+  if(c.lp){ if(lpPt) lpClose(); var q0 = c.lp; pid = uid("w");
+    T().places[pid] = {id:pid, own:1, n:(q0.n || q0.addr || "Markierter Ort").slice(0,80), c:"sight", list:(T().lists[0]||{}).id||null, note:"", addr:(q0.addr||"").slice(0,120), la:q0.la, lo:q0.lo}; }
+  else pid = c.pid;
+  if(!P(pid)) return; SLOTADD = sid; SLOTQ = 1; slotAfterAdd(pid);
 }
 function planPopClose(){ var el = $("planPop"); if(el) el.hidden = true; }
 function planDo(at){
@@ -766,6 +786,7 @@ document.addEventListener("click", function(e){
     case "sugmap": sugMap(parseInt(t.getAttribute("data-i"), 10)); break;
     case "planend": planPopClose(); planDo(null); break;
     case "planins": planPopClose(); if(PLANCTX && PLANCTX.lp && lpPt) lpClose(); setTimeout(function(){ openPlanIns(null); }, 30); break;
+    case "planslot": planPopClose(); planSlotDo(t.getAttribute("data-sid")); break;
     case "plancancel": planPopClose(); PLANCTX = null; break;
     case "planinspick": planInsPick(parseInt(t.getAttribute("data-i"), 10)); break;
     case "unplan": closeCatPop(); closeJpMore(); unplan(id); renderAll(); if(jp && !$("jPop").hidden) renderJPop(); break;

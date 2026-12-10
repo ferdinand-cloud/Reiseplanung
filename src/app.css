@@ -2893,6 +2893,9 @@ input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-sea
 .plan-card > p{margin:4px 0 14px}
 .plan-opt{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:14px;padding:12px;margin-top:8px;background:var(--fill);color:var(--ink);text-align:left;cursor:pointer}
 .plan-opt:disabled{opacity:.45;cursor:default}
+.plan-sq{margin:16px 2px 0}
+.plan-slot .ai{background:transparent;color:var(--dc,var(--accent));border:1.6px dashed var(--dc,var(--accent));border-radius:50%}
+.plan-slot:disabled{opacity:.6}
 .plan-opt .ai{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
 .plan-opt .ai svg{width:20px;height:20px}
 .plan-opt > span:last-child{display:flex;flex-direction:column;gap:2px}
@@ -4235,6 +4238,7 @@ body.ro .navtools [data-act="addpop"]{display:none}
   .plan-card > *{grid-column:1/-1}
   .plan-card > .plan-opt{grid-column:auto}
   .plan-card > .plan-opt:first-of-type:last-of-type{grid-column:1/-1}
+  .plan-card > .plan-slot{grid-column:1/-1}
   .plan-card > p{margin:2px 0 8px}
   /* Navigation quer: Hinweise und Fußleiste als Spalte links, Karte rechts daneben; Planung währenddessen ausgeblendet */
   body.navon .sheet,body.navon .edge{visibility:hidden}
@@ -7466,6 +7470,11 @@ body.kvover .mvghost{opacity:0}
 .kvlift .kvl-t b{font:600 14.5px/1.2 var(--f-body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kvlift .kvl-t small{font:500 11.5px/1.2 var(--f-body);color:var(--mut,#7E8088)}
 .kvplan .kvp-r.kvp-new .kvp-st{animation:kvNew 1.4s ease-out}
+/* Ort auf einen Platzhalter gezogen = Alternative (11.12.2026): Zeile gestrichelt in Tagesfarbe, Kreis gefüllt; Karte zeigt gestrichelten Kreis */
+.kvplan .kvp-st{transition:background .15s,box-shadow .15s}
+.kvplan .kvp-r.kv-slothit .kvp-st{background:color-mix(in srgb,var(--dc,#8DA4D0) 18%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--dc,#8DA4D0) 70%,transparent)}
+.kvplan .kvp-r.kv-slothit .kvp-n.slot{background:color-mix(in srgb,var(--dc,#8DA4D0) 30%,transparent)}
+.kvlift .kvl-n.alt{background:none;color:var(--dc,#8DA4D0);box-shadow:inset 0 0 0 1.6px var(--dc,#8DA4D0)}
 @keyframes kvNew{0%{background:color-mix(in srgb,var(--blue,#3b6fd8) 22%,transparent)}100%{background:transparent}}
 body.kvdrag .kvplan .kvp{padding-bottom:46px}
 /* kompakter Plan: Tag-Kapsel oben öffnet den ganzen Plan (Vorschlag 1, 08.12. 22:36) */
