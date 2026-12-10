@@ -4,14 +4,16 @@
    3) mailBestaetigen / mailPasswort: gestaltete E-Mails von noreply@yovamo.com über Brevo (statt Firebase-Standardmails)
    4) beobachterAbend (stündlich) / antwortPush: Mitteilungen für Beobachter einer Reise (Beginn, Tageszusammenfassung, Rückkehr)
       und bei Antworten auf eigene Kommentare (Ferdinand 10.12.2026, F4)
+   5) pubVergleich: Privatsphäre-Filter parallel auf dem Server nachrechnen und mit dem Stand der App vergleichen
+      (Schritt 4 Backend-Plan, nur lesen + Zählung in srv/pubvergleich, ändert keine Reise)
 
    Kostenbremsen im Code: wenige Instanzen (maxInstances), kleiner Speicher, keine Wiederholung bei Fehlern,
    höchstens MAX_EMPF Empfänger und MAX_GERAETE Geräte je Person, alte Ereignisse werden übersprungen.
    Deploy nur über die GitHub Action „Firebase Functions“ (manuell gestartet). */
 import { initializeApp } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { setGlobalOptions } from "firebase-functions/v2";
-import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -22,6 +24,8 @@ import { CloudBillingClient } from "@google-cloud/billing";
 import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER, eigenerLink } from "./lib/mail-logik.js";
 import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
 import { faellig, beobachter, reiseAus, antwort, reiseNachricht, markiert, markiertNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
+
+import { vergleiche } from "./lib/pub-vergleich.js";
 
 initializeApp();
 const db = getFirestore();
@@ -348,4 +352,22 @@ export const markiertPush = onDocumentCreated({ document: "tagIn/{an}/items/{id}
   const body = pref.pv === "name" ? "Neue Markierung" : "Du bist " + a.text;
   const n = await anGeraete(a.an, markiertNachricht({ title, body }, APP_ADRESSE));
   logger.info("markiertPush", { gesendet: n });
+});
+
+/* ---------- 5) Privatsphäre-Filter parallel prüfen (Schritt 4, Phase 1) ----------
+   Bei jeder Änderung einer Reise: öffentliche Fassung selbst berechnen (gleicher Code wie die App) und mit trips/{id}.json vergleichen.
+   Schreibt nur Zähler und bei Abweichung die Namen der betroffenen Schlüssel nach srv/pubvergleich (keine Inhalte, keine Personen). */
+export const pubVergleich = onDocumentWritten({ document: "trips/{tid}", retry: false, serviceAccount: SA_PUSH, maxInstances: 2, timeoutSeconds: 20 }, async (ev) => {
+  const nach = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
+  if(!nach || nach.deleted || !nach.json) return;
+  const vor = ev.data.before && ev.data.before.exists ? ev.data.before.data() : null;
+  if(vor && vor.json === nach.json && vor.updatedAt === nach.updatedAt) return; // nur Mitglieder/Rollen geändert
+  const priv = await db.doc(`trips/${ev.params.tid}/priv/data`).get();
+  let r;
+  try { r = vergleiche(nach, priv.exists ? priv.data() : null); } catch(e){ r = { art: "anders", schluessel: ["(Fehler: " + String(e && e.message).slice(0, 80) + ")"] }; }
+  const upd = { [r.art]: FieldValue.increment(1), at: Date.now() };
+  if(r.art === "anders") upd.letzte = { [ev.params.tid]: { at: Date.now(), schluessel: r.schluessel.slice(0, 20) } };
+  if(r.art === "uebersprungen") upd.gruende = { [r.grund]: FieldValue.increment(1) };
+  await db.doc("srv/pubvergleich").set(upd, { merge: true });
+  if(r.art === "anders") logger.warn("pubVergleich: Abweichung", { schluessel: r.schluessel });
 });

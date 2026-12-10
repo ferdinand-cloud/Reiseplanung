@@ -3,6 +3,7 @@
    Die App wird lokal ausgeliefert, alle externen Anfragen (Firebase, Kartenkacheln, Google) sind gesperrt.
    Über ?rptest stellt die App window.__rp(code) bereit, um Testdaten anzulegen und den Zustand zu prüfen. */
 import http from "http";
+import { execFileSync } from "child_process";
 import fs from "fs";
 import path from "path";
 import os from "os";
@@ -1349,6 +1350,11 @@ await test("NYC-Busdaten (bus.json) und U-Bahn-Fahrplan (nyc-sched.json) nur bei
   ok(await rp(`busReady && !!SCHED`) && await busReq()===2, "bus.json/nyc-sched.json für Ort in NYC nicht geladen");
   // Abfahrten aus dem nachgeladenen Fahrplan (Times Sq-42 St)
   ok(await rp(`(function(){ var si = -1; NET.s.forEach(function(s, i){ if(si < 0 && /Times Sq-42 St/.test(s[0])) si = i; }); return si > -1 && departures(si, "2026-10-22", 8*3600, 5).length > 0; })()`), "Keine Abfahrten nach dem Laden des Fahrplans");
+});
+
+await test("Privatsphäre-Filter: functions/lib/pub-logik.js ist aus dem aktuellen App-Code erzeugt (Server rechnet wie die App)", async () => {
+  try { execFileSync("node", [path.join(ROOT, "tools/pub-logik/erzeugen.mjs"), "--pruefen"], { stdio: "pipe" }); }
+  catch(e){ throw new Error("pubOf o. ä. geändert → node tools/pub-logik/erzeugen.mjs ausführen, mitcommitten und Functions hochladen"); }
 });
 
 await test("App Check: nur auf der echten Adresse, Token in eigenen Firebase-Aufrufen, firebase.js mit App-Check-Teil", async () => {
