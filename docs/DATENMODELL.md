@@ -68,7 +68,7 @@ Die Liste ist nicht abschließend (die Web-App ergänzt Schlüssel). Unbekannte 
 | Pfad | Felder | lesen | schreiben |
 |---|---|---|---|
 | `priv/data` | `json` (vollständige Reise **mit** privaten Teilen), `updatedAt` | Mitreisende | Mitreisende |
-| `photos/{fotoId}` | `st: 1` (Bild liegt in Storage) **oder** alt `data` (Base64, nur noch Rückfall), `place`, `trip`, `by`, `at`, `priv` (bool), `shareTo` (uid[]) | Mitglieder; private nur Mitreisende und `shareTo` | Mitreisende |
+| `photos/{fotoId}` | `st: 1` (Bild liegt in Storage) **oder** alt `data` (Base64, nur noch Rückfall), `place`, `trip`, `by`, `at`, `priv` (bool), `shareTo` (uid[]), `tg` (uid[], ≤ 20, markierte Personen, seit Regeln (19) 10.12.2026) | Mitglieder; private nur Mitreisende und `shareTo`; **Markierte** (`tg`) lesen genau dieses Foto (auch das Bild in Storage) | Mitreisende; eine markierte Person darf nur sich selbst aus `tg` entfernen |
 | `comments/{id}` | `pid` (Ort; `lk:{fotoId}` = Gefällt mir am Foto, `lc:{kommentarId}` = Herz am Kommentar mit `cby`, `on`), `text`, `by`, `email`, `at`, `mentions`, `replyTo`, `replyToUid`, `share` | Mitglieder | Mitglieder |
 | `pcomments/{id}` | wie `comments`, zu privaten Inhalten | Mitreisende | Mitreisende |
 | `share/{beobachterUid}` | `json` (für diesen Beobachter freigegebene private Teile), `updatedAt` | nur dieser Beobachter | Mitreisende |
@@ -128,7 +128,8 @@ Chat-Bilder und Sprachnachrichten liegen heute noch als Base64 in den Nachrichte
 | `reports/{uid}_{ziel}` | `by`, `target`, `owner`, `reason` (≤ 80), `n`, `at` | nur anlegen |
 | `hls/{uid}/items/{id}_f\|_a` | `by`, `lv` (`'f'` Freunde, `'a'` alle), `n`, `ph`, `at`, `upd`, `name` | Kopie zum Zeigen; Original privat unter `users/{uid}/hls` |
 | `stidx/{uid}` | `l: [{s, exp, lv}]` (laufende Stories) | Freunde und Abonnenten |
-| `stories/{uid}/items/{sid}` | `by`, `lv` (`'f'`, `'a'`, `'g'` + `to`), `exp` (Timestamp, ≤ 49 h) + `img/{n}` (Bild, Base64) + `v/{uid}` `{at, name, lk}` | bis Ablauf in der Stufe, danach nur Besitzer |
+| `stories/{uid}/items/{sid}` | `by`, `lv` (`'f'`, `'a'`, `'g'` + `to`), `exp` (Timestamp, ≤ 49 h), `tg` (uid[], ≤ 20, Markierte sehen die Story bis Ablauf und dürfen nur sich entfernen) + `img/{n}` (Bild, Base64) + `v/{uid}` `{at, name, lk}` | bis Ablauf in der Stufe, danach nur Besitzer |
+| `tagIn/{markierter}/items/{id}` | „Fotos mit mir“ (seit Regeln (19), 10.12.2026): `k` (`'p'` Foto, `'s'` Story), `t` (Reise bzw. Story-Besitzer), `p` (Foto-/Story-ID), `by`, `byn` (≤ 60), `pl` (Ort, ≤ 120), `at` (ms), `sh` (bool, im Profil zeigen; neu immer `false`). ID: Foto `{reise}_{foto}`, Story `s_{besitzer}_{story}` | lesen: die Person selbst; Freunde nur mit `sh == true`. Anlegen: wer markiert (Foto: Mitreisende; Story: Besitzer). Ändern: nur die Person, nur `sh`. Löschen: Person, Markierender, Mitreisende der Reise |
 | `planIn/{empfänger}/items/{uid}_{pid}` | `by`, `byn`, `pid`, `z`, `o` (≤ 5), `from`, `to`, `msg` (≤ 300), `until`, `at`, `nt` | Reise ankündigen (Kopie je Empfänger) |
 | `planTips/{uid}/items/{id}` | `from`, `fromN`, `pid`, `kind` (`'p'`/`'t'`), `n`, `c`, `la`, `lo`, `addr`, `rate`, `note` (≤ 600), `at`, `st` (`''`, `'m'`, `'h'`) | Tipps an den Reisenden |
 
@@ -139,7 +140,7 @@ Chat-Bilder und Sprachnachrichten liegen heute noch als Base64 in den Nachrichte
 
 ## Mitteilungen
 
-- `push/{uid}` = `{off {chat, reise}, pv: 'text'|'name', at, akt}` (`akt` = App gerade offen, dann kein Push; `off.reise` = Mitteilungen für Reisen, denen man folgt, und Antworten auf eigene Kommentare aus, Regeln (18), 10.12.2026).
+- `push/{uid}` = `{off {chat, reise, tag}, pv: 'text'|'name', at, akt}` (`akt` = App gerade offen, dann kein Push; `off.reise` = Mitteilungen für Reisen, denen man folgt, und Antworten auf eigene Kommentare aus, Regeln (18), 10.12.2026; `off.tag` = Push „… hat dich markiert“ aus, Regeln (19)). Server-Funktion `markiertPush` (bei neuem `tagIn`-Eintrag).
 - `push/{uid}/subs/{gerät}` = Web-Push-Abo `{ep, k {p256dh, auth}, at, ua}`. Für die iPhone-App kommt hier ein APNs/FCM-Token hinzu (Schritt 6, Regeln dann erweitern).
 
 ## Privat je Konto: `users/{uid}/…`

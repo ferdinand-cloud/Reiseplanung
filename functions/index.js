@@ -21,7 +21,7 @@ import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
 import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER, eigenerLink } from "./lib/mail-logik.js";
 import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
-import { faellig, beobachter, reiseAus, antwort, reiseNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
+import { faellig, beobachter, reiseAus, antwort, reiseNachricht, markiert, markiertNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
 
 initializeApp();
 const db = getFirestore();
@@ -329,3 +329,23 @@ async function antwortSenden(ev) {
 }
 export const antwortPush = onDocumentCreated({ document: "trips/{tid}/comments/{cid}", retry: false, serviceAccount: SA_PUSH }, antwortSenden);
 export const antwortPushPriv = onDocumentCreated({ document: "trips/{tid}/pcomments/{cid}", retry: false, serviceAccount: SA_PUSH }, antwortSenden);
+
+/* (19) Personen auf Fotos markieren: Eintrag tagIn/{an}/items/{id} → Push an die markierte Person (abschaltbar: push/{uid}.off.tag) */
+export const markiertPush = onDocumentCreated({ document: "tagIn/{an}/items/{id}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
+  const c = ev.data && ev.data.data();
+  const a = markiert(c, ev.params.an);
+  if (!a) return;
+  if (await pushAus()) return;
+  if (!(await vapid())) return;
+  const p = await db.doc("push/" + a.an).get(), pref = p.exists ? p.data() : null;
+  if (!pref || (pref.off && pref.off.tag) || aktiv(pref)) return;
+  const blk = await db.doc(`blocks/${a.an}_${c.by}`).get();
+  if (blk.exists) return;
+  if (!(await rateOk(c.by))) return;
+  const pf = await db.doc("profiles/" + c.by).get();
+  const wer = pf.exists && typeof pf.data().name === "string" ? pf.data().name : "Jemand";
+  const title = String(wer).slice(0, 40) + " hat dich markiert";
+  const body = pref.pv === "name" ? "Neue Markierung" : "Du bist " + a.text;
+  const n = await anGeraete(a.an, markiertNachricht({ title, body }, APP_ADRESSE));
+  logger.info("markiertPush", { gesendet: n });
+});

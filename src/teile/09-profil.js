@@ -271,6 +271,7 @@ function ntOpen(id){
   if(it.type==="invite"){ closeMenus(); accView = "trips"; tripsTab = "req"; openSettings(); return; }
   // Ankündigung/Tipp öffnen als Bereich ÜBER den Mitteilungen: × führt dorthin zurück (Regel „zurück, wo man herkam“)
   if(it.type==="plan"){ closeMenus(); closeSettings(); anShow(it.key); return; }
+  if(it.type==="tag"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function") closeNtPage(); tgOpenMit(); return; }
   if(it.type==="tip"){ closeMenus(); closeSettings(); anTipsOpen(it.pid); return; }
   if(it.type==="vreq"){ closeMenus(); closeSettings(); if(S.trips[it.trip]) shOpen(it.trip); else toast("Diese Reise ist nicht mehr verfügbar", false); return; }
   closeSettings(); closeMenus();
@@ -1090,7 +1091,7 @@ function renderProfile(){
   h += hlOwnRow(); // eigene Highlights (09c-highlights.js)
   var RT = {mine:1, obs:1, ziele:1}, mt = function(v, i, l){ var on = v==="trips" ? !!RT[profTab] : profTab===v;
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pftab\" data-v=\""+(v==="trips" ? "mine" : v)+"\" aria-selected=\""+on+"\" aria-label=\""+l+"\">"+ic(i)+"</button>"; };
-  h += "<div class=\"pfo-tabs pf-tabs\" role=\"tablist\">"+mt("trips", "trip", "Reisen")+mt("tips", "pin", "Tipps")+mt("ph", "grid", "Fotos")+mt("welt", "globe", "Karte")+"</div>";
+  h += "<div class=\"pfo-tabs pf-tabs\" role=\"tablist\">"+mt("trips", "trip", "Reisen")+mt("tips", "pin", "Tipps")+mt("ph", "grid", "Fotos")+mt("welt", "globe", "Karte")+mt("mitmir", "tagf", "Mit mir")+"</div>";
   // Nur für dich (Ferdinand 08.12.2026): Auswahl als Kapseln wie die Kategorien im Reiter Tipps, darunter Reisepass + Zeitleiste wie auf fremden Profilen
   if(RT[profTab]){ var stSel0 = pfStatSel();
     h += "<div class=\"pfo-chips pf-chips\" role=\"tablist\">"+tb("mine", "Alle", mine.length)+tb("obs", "Beobachtet", obs.length || null)+tb("ziele", "Ziele")+
@@ -1098,6 +1099,7 @@ function renderProfile(){
     // Ansicht wählbar (Ferdinand 08.12.2026): Zeitleiste oder Kacheln, jederzeit umschaltbar, gemerkt auf dem Gerät
     if(profTab!=="ziele") h = h.replace(/<div class="pfo-chips pf-chips"[^>]*>[\s\S]*$/, function(row){ return "<div class=\"pf-chrow\">"+row+"<span class=\"pf-vw\" role=\"group\" aria-label=\"Ansicht\">"+
       [["tl", "tline", "Zeitleiste"], ["grid", "grid", "Kacheln"]].map(function(x){ var on = pfView()===x[0]; return "<button type=\"button\" class=\"pf-vwb"+(on ? " on" : "")+"\" data-act=\"pfview\" data-v=\""+x[0]+"\" aria-pressed=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</span></div>"; }); }
+  if(profTab==="mitmir"){ h += tgMitHTML(); } else
   if(profTab==="tips" || profTab==="ph"){ h += pfmPubHTML(profTab); } else
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
   var list = profTab==="obs" ? obs : mine, all0 = list.length;
@@ -1142,7 +1144,7 @@ function renderProfile(){
   if(INVITES.length) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"opentrips\" data-v=\"req\">"+ic("mail", "ii")+" "+INVITES.length+(INVITES.length===1 ? " Einladung zu einer Reise" : " Einladungen zu Reisen")+" ›</button>";
   var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
   h += "</div>";
-  el.innerHTML = h; fillPhotos(el); hlThumbs(el); pfStick();
+  el.innerHTML = h; fillPhotos(el); hlThumbs(el); if(profTab==="mitmir") tgFill(el); pfStick();
   if(profTab==="welt") wmMount();
   zRenderPop();
   if(profTab==="ziele") zLinkRender();

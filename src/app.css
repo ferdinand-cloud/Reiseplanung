@@ -8730,3 +8730,51 @@ body.navon #compass{display:none !important}
 .ls-dh[aria-expanded=false] .ls-dchev{transform:none}
 .ls-db[hidden]{display:none !important}
 @media (prefers-reduced-motion:reduce){ .ls-dchev{transition:none} }
+
+/* Personen auf Fotos markieren (Entwurf B, 10.12.2026): Zeile „mit …“ im Info-Text (Foto-Vollbild, Story), Bereiche von unten
+   „Auf diesem Foto“ (.tg-card), „Personen markieren“ (.tgp-card), „Foto mit dir“ (.tgi-card), Profil-Reiter „Mit mir“ (.tg-g3).
+   Kein Kasten auf dem Foto: wie der übrige Info-Text nur weicher Schatten (Regel Lesbarkeit Stories/Fotos). */
+.tg-with{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:2px 0;border:0;background:none;color:inherit;font:400 13.5px/1.3 var(--f-body);text-align:left;cursor:pointer;max-width:100%;text-shadow:inherit}
+.tg-with>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-with b{font-weight:600}
+.tg-stk{display:flex;flex:none}
+.tg-av{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;object-fit:cover;font:600 11px/1 var(--f-body);color:#fff;background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%));box-shadow:0 0 0 1.5px #fff;text-shadow:none}
+.tg-av+.tg-av{margin-left:-7px}
+.stv-tg{position:absolute;left:16px;right:70px;bottom:calc(var(--sab,0px) + 118px);z-index:3;color:#fff;text-shadow:var(--sttsh)}
+#stV:has(.stv-pl) .stv-tg{bottom:calc(var(--sab,0px) + 150px)}
+.tg-card,.tgp-card,.tgi-card{padding-bottom:calc(var(--sab,0px) + 16px)}
+.tg-card .tg-grp,.tgi-card .tg-grp{margin-top:6px}
+.tg-row{display:flex;align-items:center;gap:12px;min-height:58px;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tg-row .fn{flex:1;min-width:0}.tg-row .fn b{display:block;font-weight:500;font-size:15.5px}.tg-row .fn small{display:block;font-size:13.5px;color:var(--muted);margin-top:1px}
+.tg-rav{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;object-fit:cover;font:600 16px/1 var(--f-body);color:#fff;background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%))}
+.tg-row .ag-ic{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;background:rgba(118,118,128,.12);color:var(--muted)}
+.tg-row .ag-ic svg{width:22px;height:22px;stroke-width:1.1}
+.tg-off{margin-top:16px;height:52px;border-radius:26px;font-weight:600}
+.tg-none{margin:10px 4px}
+.tgp-card .tg-q{margin:2px 0 4px}
+.tgp-card .tgp-res{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 300px);padding-bottom:6px}
+.tgp-card .tg-pl{background:var(--pg-isl,rgba(255,255,255,.78));border-radius:16px;overflow:hidden}
+.tg-prow{position:relative;height:58px;padding:0 14px !important;gap:12px !important;border-radius:0 !important}
+.tg-prow+.tg-prow::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:var(--line)}
+.tg-prow .frs-av{width:40px;height:40px;flex:0 0 40px;font-size:16px}
+.tg-prow b{flex:1;min-width:0;font-weight:500;font-size:15.5px}.tg-prow b small{display:block;font-weight:400;font-size:13.5px;color:var(--muted);margin-top:1px}
+.tg-prow .chg-ck{width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1.25px rgba(60,60,67,.3);display:grid;place-items:center;color:#fff}
+.tg-prow .chg-ck svg{width:13px;height:13px}
+.tg-prow.on .chg-ck{background:var(--accent);box-shadow:none}
+.tgp-go{display:flex;width:100%;height:52px;margin-top:12px;border-radius:26px;align-items:center;justify-content:center;font-weight:600;background:var(--accent);color:var(--onac,#fff)}
+.tgi-img{display:block;width:100%;height:min(46vh,360px);margin:2px 0 4px;padding:0;border:0;border-radius:16px;overflow:hidden;background:rgba(118,118,128,.12);cursor:pointer}
+.tgi-img img{width:100%;height:100%;object-fit:cover;display:block}
+.tg-note{display:flex;align-items:center;gap:6px;margin:6px 16px 10px;font-size:13px;color:var(--muted)}.tg-note svg{width:16px;height:16px;flex:none;stroke-width:1.1}
+.tg-empty{display:flex;gap:8px;align-items:flex-start}.tg-empty svg{width:18px;height:18px;flex:none;margin-top:1px}
+.tg-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:0}
+.pfo-body .tg-g3{margin:0}
+.tg-th{position:relative;aspect-ratio:3/4;border:0;padding:0;margin:0;background:rgba(118,118,128,.12);overflow:hidden;cursor:pointer;display:block}
+.tg-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tg-th.hid img{opacity:.45}
+.tg-th .tg-hid{position:absolute;inset:0;display:grid;place-items:center;color:#fff;z-index:1;filter:drop-shadow(0 1px 4px rgba(0,0,0,.45))}.tg-th .tg-hid svg{width:22px;height:22px;stroke-width:1.8}
+.tg-th .tg-stb{position:absolute;left:6px;bottom:6px;z-index:1;color:#fff;font:600 11px/1 var(--f-body);text-shadow:0 0 2px rgba(0,0,0,.5),0 1px 8px rgba(0,0,0,.6)}
+.tg-th.gone{opacity:.5}
+/* aus Story/neuer Story geöffnet: über #stV (9000) und #stPop (8500) */
+#catPop:has(.tg-card),#catPop:has(.tgp-card),#catPop:has(.tgi-card){z-index:9100}
+/* Markieren im Foto-/Story-Vollbild: Leiste ist dort ganz weg (BEWEGUNG 7 Nr. 10) → Bereich ganz unten angedockt, volle Breite, nur oben rund (wie BEWEGUNG 2 Nr. 12) */
+body.k2e.nbh #catPop > .pop-card:is(.tg-card,.tgp-card,.tgi-card){margin:0 !important;width:100% !important;max-width:520px !important;border-radius:24px 24px 0 0 !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important}

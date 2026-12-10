@@ -802,6 +802,7 @@ function phMetaHTML(ph){
   var mt = [iD ? "<span class=\"pv-id\"><i class=\""+yel(iD).trim()+"\" style=\"background:"+dayColor(iD)+"\">"+iD.n+"</i>"+esc(iD.lbl)+"</span>" : ""].filter(Boolean);
   var capH = "<div class=\"pv-cap pv-info\">"+(ip ? "<b class=\"pv-pn\">"+esc(ip.n)+"</b>" : "")+
     (cap ? "<p"+(isRO() ? "" : " data-act=\"capedit\" data-ph=\""+ph+"\" role=\"button\" tabindex=\"0\"")+">"+esc(cap)+"</p>" : (isRO() ? "" : "<button type=\"button\" class=\"pv-capadd\" data-act=\"capedit\" data-ph=\""+ph+"\">＋ Text zum Foto</button>"))+
+    (typeof tgLine==="function" ? tgLine("p", S.cur, ph, "pv-tg") : "")+
     (mt.length || vH ? "<div class=\"pv-mt\">"+mt.join("")+(mt.length && vH ? "<span class=\"pv-dot\">·</span>" : "")+vH+"</div>" : "")+"</div>";
   var soc = phSocial(), h = capH+"<div class=\"pv-side\">", SV = function(d, fill){ return "<svg viewBox=\"0 0 20 20\" fill=\""+(fill||"none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
   var L = soc ? phLikes(ph) : [], mine = soc && L.some(function(c){ return c.by===acct.user.uid; }), C = soc ? (CMTS["ph:"+ph] || []) : [];
@@ -884,6 +885,7 @@ function openPhMore(ph, btn){
   var own = phPlace(ph) || (jp && jp.pid), op = P(own), I = function(d, cls){ return "<span class=\"ai"+(cls?" "+cls:"")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg></span>"; };
   var row = function(act, ic, tx, sub, extra){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-ph=\""+ph+"\""+(extra||"")+">"+ic+"<span class=\"cm-t\"><b>"+tx+"</b>"+(sub?"<small>"+sub+"</small>":"")+"</span></button>"; };
   var h = row("phmovepop", I(IC.pin), "Foto zuordnen", op ? "Jetzt: "+esc(op.n) : "");
+  if(typeof tgCan==="function" && acct.user && KNOWN[S.cur] && META[S.cur] && !isViewerOf(S.cur)){ var tgn = tgList("p", S.cur, ph).length; h += "<button type=\"button\" role=\"menuitem\" data-act=\"tgpick\" data-k=\"p\" data-a=\""+esc(S.cur)+"\" data-b=\""+ph+"\">"+I(IC.tag)+"<span class=\"cm-t\"><b>Personen markieren</b>"+(tgn ? "<small>"+tgn+" markiert</small>" : "")+"</span></button>"; }
   h += row("phsave", I(IC.download), "In Fotos sichern", CAMF[ph] && !CAMF[ph].saved ? "Noch nicht in deiner Mediathek" : "");
   h += row("phdel", I(IC.del, "warn"), "Foto löschen", "", " class=\"del\"");
   jpPopover("ph", btn, h, "phmore");

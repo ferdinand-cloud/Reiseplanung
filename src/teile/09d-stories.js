@@ -18,7 +18,7 @@ function stDurSet(h){ if(!acct.user) return; h = +h===24 ? 24 : 48; lsSet("rp-st
   if(fbDb) fbDb.collection("users").doc(acct.user.uid).collection("cfg").doc("story").set({dur:h}, {merge:true}).catch(function(){}); }
 function stTs(ms){ var T = window.firebase && window.firebase.firestore && window.firebase.firestore.Timestamp; return T ? T.fromMillis(ms) : new Date(ms); }
 function stMs(v){ return v && typeof v.toMillis==="function" ? v.toMillis() : v instanceof Date ? v.getTime() : +v || 0; }
-function stRow1(d){ var v = d.data()||{}; return {id:d.id, tx:String(v.tx||"").slice(0, 200), by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||"", an:v.an && v.an.pid ? v.an : null}; }
+function stRow1(d){ var v = d.data()||{}; return {id:d.id, tx:String(v.tx||"").slice(0, 200), by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||"", an:v.an && v.an.pid ? v.an : null, tg:Array.isArray(v.tg) ? v.tg.slice(0, 20) : []}; }
 function stLive(x){ return x.exp > Date.now(); }
 function stOwnLive(){ return ST.own.filter(stLive).sort(function(a, b){ return a.at - b.at; }); }
 function stOwnGet(id){ return ST.own.filter(function(x){ return x.id===id; })[0]; }
@@ -92,7 +92,7 @@ function stShow(){
   el.innerHTML = "<div class=\"stv-img\">"+(x.th ? "<img class=\"stv-th\" src=\""+x.th+"\" alt=\"\">" : "")+"</div><div class=\"stv-bars\">"+P.L.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
     "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? " · Gruppe" : "")+"</small></span>"+
     "<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
-    "<div class=\"stv-sh\"></div>"+(x.an && typeof anStoryHTML==="function" ? anStoryHTML(x, P.u, mine) : "")+(x.tx ? "<div class=\"stv-tx\">"+esc(x.tx).replace(/\n/g, "<br>")+"</div>" : "")+
+    "<div class=\"stv-sh\"></div>"+(x.an && typeof anStoryHTML==="function" ? anStoryHTML(x, P.u, mine) : "")+(x.tx ? "<div class=\"stv-tx\">"+esc(x.tx).replace(/\n/g, "<br>")+"</div>" : "")+(typeof tgLine==="function" ? tgLine("s", P.u, x.id, "stv-tg") : "")+
     (x.pl && x.pl.n ? "<button type=\"button\" class=\"stv-pl\" data-sv=\"place\">"+ic("pin")+"<span>"+esc(x.pl.n)+(x.tr ? " · "+esc(x.tr) : "")+"</span>"+ic("chev")+"</button>" : "")+
     (mine ? "<div class=\"stv-own\"><button type=\"button\" data-sv=\"views\"><span>"+ic("eye")+"</span>Gesehen</button><button type=\"button\" data-sv=\"hl\"><span>"+ic("plus")+"</span>Zu Highlight</button><button type=\"button\" data-sv=\"del\" class=\"del\"><span>"+ic("del")+"</span>Löschen</button></div>"
       : "<div class=\"stv-rp kbdock\">"+(fr ? "<input id=\"stRe\" type=\"text\" maxlength=\"500\" autocomplete=\"off\" enterkeyhint=\"send\" placeholder=\"Antworten …\" aria-label=\"Auf die Story antworten\">" : "<span class=\"stv-sp\"></span>")+
@@ -119,7 +119,7 @@ function stClose(now){ var el = $("stV"); if(STV) cancelAnimationFrame(STV.raf);
 function stBind(el){
   var y0 = null, x0 = 0, dy = 0;
   // Wischen nach unten schließt (gemeinsame Funktion pullDown: Bild folgt dem Finger, wird kleiner, Hintergrund blendet aus)
-  pullDown(el, {mover:function(){ return el.querySelector(".stv-img"); }, fade:function(){ return [].slice.call(el.querySelectorAll(".stv-bars,.stv-top,.stv-sh,.stv-own,.stv-rp,.stv-tx,.stv-pl,.stv-an")); },
+  pullDown(el, {mover:function(){ return el.querySelector(".stv-img"); }, fade:function(){ return [].slice.call(el.querySelectorAll(".stv-bars,.stv-top,.stv-sh,.stv-own,.stv-rp,.stv-tx,.stv-pl,.stv-an,.stv-tg")); },
     skip:function(e){ return !!STVW || !!(e.target.closest && e.target.closest("input,textarea,.stv-vw")); }, begin:function(){ if(STV) STV.pause = true; }, cancel:function(){ if(STV && !STVW) STV.pause = false; },
     done:function(){ stClose(true); }});
   el.addEventListener("pointerdown", function(e){ if(e.target.closest("input,button,.stv-vw")) return; y0 = e.clientY; x0 = e.clientX; dy = 0; if(STV) STV.pause = true; });
@@ -226,6 +226,8 @@ function stRender(){
     h += "<div class=\"hl-lb\">Einstellungen</div><div class=\"ag-grp hl-isl st-isl\">"+
       "<button type=\"button\" class=\"hl-row1\" data-act=\"stplopen\" aria-expanded=\""+U.plOpen+"\"><span class=\"hl-ri\">"+ic("pin")+"</span><span class=\"hl-rt\">Ort anheften<small>"+esc(U.pl ? U.pl.n+(U.pl.tr ? " · "+U.pl.tr : "") : "Optional – andere können ihn antippen")+"</small></span>"+ic("chev")+"</button>";
     if(U.plOpen){ h += "<div class=\"st-plbox\"><input id=\"stPlQ\" type=\"search\" autocomplete=\"off\" placeholder=\"Ort aus deinen Reisen suchen\" value=\""+esc(U.plq)+"\" aria-label=\"Ort suchen\"><div id=\"stPlRes\">"+stPlResHTML()+"</div></div>"; }
+    var tgn = (U.tg || []).length;
+    h += "<button type=\"button\" class=\"hl-row1\" data-act=\"tgpick\" data-k=\"n\" data-a=\"\" data-b=\"\"><span class=\"hl-ri\">"+ic("tag")+"</span><span class=\"hl-rt\">Personen markieren<small>"+(tgn ? esc((U.tg || []).map(function(u){ return u===acct.user.uid ? "Du" : atn(chName(u) || "Jemand"); }).join(", ")) : "Optional – Freunde, die auf dem Foto sind")+"</small></span>"+ic("chev")+"</button>";
     h += "<div class=\"hl-row1 st-vis\"><span class=\"hl-ri\">"+ic("friends")+"</span><span class=\"hl-rt\">Wer sieht die Story<small>"+esc(vis)+"</small></span></div><div class=\"st-vopts\" role=\"radiogroup\" aria-label=\"Wer sieht die Story\">"+
       "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(U.lv==="f" ? " on" : "")+"\" aria-checked=\""+(U.lv==="f")+"\" data-act=\"stlv\" data-v=\"f\"><span>Freunde</span></button>"+
       (stCreator() ? "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(U.lv==="a" ? " on" : "")+"\" aria-checked=\""+(U.lv==="a")+"\" data-act=\"stlv\" data-v=\"a\"><span>Freunde + Abonnenten</span></button>" : "")+
@@ -258,10 +260,13 @@ function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.use
   var pl = U.pl ? {n:U.pl.n, c:U.pl.c, la:U.pl.la, lo:U.pl.lo, addr:U.pl.addr||""} : null;
   var tx = String(U.tx||"").trim().slice(0, 200), d = {by:me, lv:U.lv, at:now, tx:tx, exp:stTs(exp), th:U.th||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
   if(g) d.to = g.m.slice(0, 200);
-  var x = {id:ref.id, tx:tx, by:me, lv:U.lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name};
+  var tgs = (U.tg || []).slice(0, 20); if(tgs.length) d.tg = tgs;
+  var x = {id:ref.id, tx:tx, by:me, lv:U.lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};
   U.busy = true; stRender();
   var b = fbDb.batch(); b.set(ref, d); b.set(ref.collection("img").doc("0"), {d:U.img});
   b.set(fbDb.collection("stidx").doc(me), {l:stOwnLive().concat([x]).map(function(y){ return {s:y.id, exp:stTs(y.exp), lv:y.lv}; })});
+  // Markierte (Regeln (19)): Eintrag in ihrem Verzeichnis tagIn (Mitteilung + Push „hat dich in einer Story markiert“)
+  tgs.forEach(function(u){ b.set(fbDb.collection("tagIn").doc(u).collection("items").doc("s_"+me+"_"+ref.id), {k:"s", t:me, p:ref.id, by:me, byn:String(d.name||"").slice(0, 60), pl:String((pl && pl.n) || "").slice(0, 120), at:now, sh:false}); });
   STIMG[ref.id] = U.img; CVTH[ref.id] = d.th;
   b.commit().then(function(){ if(!stOwnGet(x.id)) ST.own.unshift(x); stEdClose(); stRowRender(); toast("Story geteilt · "+stDur()+" h sichtbar", false); },
     function(e){ if(STED){ STED.busy = false; stRender(); } toast("Story nicht geteilt: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln)" : (e && e.message) || "Fehler"), false); }); }

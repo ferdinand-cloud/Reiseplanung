@@ -9,7 +9,7 @@
 // Überall, wo eine Person steht: Antippen öffnet ihr Profil (Ferdinand 07.12.2026). Liefert die Attribute für das antippbare Element.
 function pfoA(u){ return u && u!=="_" && !chGone(u) ? " data-act=\"pfoopen\" data-uid=\""+esc(u)+"\"" : ""; }
 var PFO = null;   // {uid, tab, trip:null|Name, cat, items:[], busy, err, src:"recs"|"pub", prof:{}, subs}
-var PFOTABS = [["trips", "trip", "Reisen"], ["tips", "pin", "Tipps"], ["ph", "grid", "Fotos"], ["map", "globe", "Karte"], ["gem", "friends", "Gemeinsam"]];
+var PFOTABS = [["trips", "trip", "Reisen"], ["tips", "pin", "Tipps"], ["ph", "grid", "Fotos"], ["map", "globe", "Karte"], ["mit", "tagf", "Markiert"], ["gem", "friends", "Gemeinsam"]];
 IC.grid = IC.grid || "<rect x=\"3\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"11\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"3\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"11\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.2\"/>";
 function pfoEl(){ var el = $("pfoView"); if(!el){ el = document.createElement("div"); el.id = "pfoView"; el.hidden = true; document.body.appendChild(el); } return el; }
 function pfoOpen(u){ if(!u || !acct.user) return; if(u===acct.user.uid){ chiClose(true); closeChPage(); openProfile(); return; }
@@ -87,7 +87,7 @@ function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = c
     // Kreis-Reihe: nur selbst erstellte Highlights der Person (Ferdinand 07.12.: keine automatischen aus Reisen), siehe 09c-highlights.js
     (typeof pfoHlRow==="function" ? pfoHlRow(PFO) : ""); }
 function pfoTabs(){ var fr = pfoIsFriend(PFO.uid);
-  return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return x[0]!=="gem" || fr; }).map(function(x){ var on = PFO.tab===x[0];
+  return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return (x[0]!=="gem" && x[0]!=="mit") || fr; }).map(function(x){ var on = PFO.tab===x[0];
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pfotab\" data-v=\""+x[0]+"\" aria-selected=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</div>"; }
 function pfoStrip(g){ var P = pfoPhotos(g.items); if(!P.length) return "";
   return "<span class=\"pfo-strip\">"+P.slice(0, 3).map(function(x){ return "<span><img src=\""+x.u+"\" alt=\"\"></span>"; }).join("")+(P.length > 3 ? "<span class=\"pl\">+"+(P.length-3)+"</span>" : "")+"</span>"; }
@@ -126,6 +126,7 @@ function pfoBody(){ var u = PFO.uid, L = PFO.items || [], tab = PFO.tab, h = "";
   if(PFO.err) return h+chiEmpty(PFO.err);
   var hint = PFO.src==="pub" ? "<p class=\"note pfo-hint\">"+ic("globe")+"<span>Nur öffentliche Orte."+(pfoIsFriend(u) ? "" : " Werdet Freunde, um mehr zu sehen.")+"</span></p>" : "";
   if(tab==="gem") return h+"<div class=\"pfo-body\">"+pfoGemHTML()+"</div>";
+  if(tab==="mit") return h+"<div class=\"pfo-body\">"+(pfoIsFriend(u) ? tgFHTML(u) : chiEmpty("Fotos, auf denen jemand markiert ist, sehen nur Freunde."))+"</div>";
   if(!L.length) return h+chiEmpty((chName(u) || "Diese Person")+" hat noch keine Orte veröffentlicht.")+hint;
   h += "<div class=\"pfo-body\">"+(tab==="trips" ? pfoTripsHTML() : tab==="tips" ? pfoTipsHTML() : tab==="ph" ? pfoPhHTML() : "<div class=\"chi-map pfo-map\" id=\"pfoMap\"></div>")+"</div>";
   return h+hint; }
@@ -136,6 +137,7 @@ function pfoRender(keep){ var el = $("pfoView"); if(!el || !PFO) return; var sc 
   el.className = "chi pfo"+(PFO.trip==null ? " main" : "")+(el.classList.contains("on") ? " on" : "");
   el.innerHTML = "<div class=\"chi-in\">"+(PFO.trip!=null ? pfoTripHTML() : pfoHead()+pfoBody())+"</div>";
   if(keep) el.scrollTop = sc;
+  if(PFO.tab==="mit") tgFill(el);
   if(PFO.trip==null && PFO.tab==="map" && !PFO.busy) pfoMap(); }
 // Unterseite (eine Reise): von rechts herein, zurück nach rechts weg – wie die Chat-Info
 function pfoGo(trip){ if(!PFO) return; var el = $("pfoView"), dir = reduceMotion ? 0 : trip!=null ? 1 : -1, gh = null, sc = el.scrollTop;

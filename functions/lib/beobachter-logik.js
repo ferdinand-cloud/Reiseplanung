@@ -124,3 +124,26 @@ export function reiseNachricht(o, basis) {
   if (Buffer.byteLength(j) > MAX_NUTZLAST) { m.notification.body = String(m.notification.body).slice(0, 100); j = JSON.stringify(m); }
   return j;
 }
+
+/** (19) Personen auf Fotos markieren: tagIn/{an}/items/{id} angelegt → Mitteilung an die markierte Person.
+    Gibt null zurück, wenn nicht meldenswert (sich selbst markiert, kaputter Eintrag). Ziel in der App: ?mitmir=1 (Profil › Mit mir). */
+export function markiert(c, an) {
+  if (!c || typeof c !== "object" || typeof c.by !== "string" || !c.by || typeof an !== "string" || !an || an === c.by) return null;
+  if (c.k !== "p" && c.k !== "s") return null;
+  const wo = typeof c.pl === "string" ? kurz(c.pl, 80) : "";
+  return { an, story: c.k === "s", text: (c.k === "s" ? "in einer Story" : "auf einem Foto") + (wo ? " · " + wo : "") };
+}
+export function markiertNachricht(o, basis) {
+  const ziel = basis + "?mitmir=1";
+  const m = {
+    web_push: 8030,
+    mutable: true,
+    notification: {
+      title: o.title || "Yovamo", body: o.body || "", lang: "de", dir: "auto", navigate: ziel,
+      tag: "markiert-" + Date.now().toString(36), silent: false, mutable: true, data: { go: ziel, art: "tag" },
+    },
+  };
+  let j = JSON.stringify(m);
+  if (Buffer.byteLength(j) > MAX_NUTZLAST) { m.notification.body = String(m.notification.body).slice(0, 100); j = JSON.stringify(m); }
+  return j;
+}

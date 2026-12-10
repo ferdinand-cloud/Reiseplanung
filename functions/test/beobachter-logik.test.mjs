@@ -86,3 +86,15 @@ test("Nachricht: Declarative Web Push mit Ziel ?reise=ID", () => {
   const lang = JSON.parse(reiseNachricht({ tid: "t", title: "x", body: "y".repeat(5000) }, "https://x.example/"));
   assert.ok(lang.notification.body.length <= 100);
 });
+
+test("markiert: Push an die markierte Person", async () => {
+  const { markiert, markiertNachricht } = await import("../lib/beobachter-logik.js");
+  assert.deepEqual(markiert({ k: "p", by: "a", pl: "Brooklyn Bridge Park" }, "b"), { an: "b", story: false, text: "auf einem Foto · Brooklyn Bridge Park" });
+  assert.equal(markiert({ k: "s", by: "a" }, "b").text, "in einer Story");
+  assert.equal(markiert({ k: "p", by: "a" }, "a"), null);
+  assert.equal(markiert({ k: "x", by: "a" }, "b"), null);
+  assert.equal(markiert(null, "b"), null);
+  const j = JSON.parse(markiertNachricht({ title: "Lena hat dich markiert", body: "Du bist auf einem Foto" }, "https://x.y/app/"));
+  assert.equal(j.notification.navigate, "https://x.y/app/?mitmir=1");
+  assert.equal(j.notification.data.art, "tag");
+});

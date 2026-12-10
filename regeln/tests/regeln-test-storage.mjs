@@ -41,6 +41,13 @@ await chk("Mitreisender löscht", [TRIP], true, () => deleteObject(ref(st("ed"),
 await chk("Beobachter löscht (verboten)", [TRIP], true, () => deleteObject(ref(st("vw"), P)), false);
 await chk("Fremder löscht (verboten)", [TRIP], true, () => deleteObject(ref(st("x"), P)), false);
 await chk("Ehemaliger Mitreisender liest (verboten)", [["trips/t1", {owner:"own", members:["own"], viewers:[], json:"{}"}], PH(false)], true, () => getBytes(ref(st("ed"), P)), false);
+// (3) Personen auf Fotos markieren: wer in tg steht, lädt genau dieses Foto
+const PHT = (tg, priv) => ["trips/t1/photos/p1", {by:"own", priv:!!priv, shareTo:[], tg:tg, place:"x", trip:"t1"}];
+await chk("Markierter (kein Mitglied) liest Foto", [TRIP, PHT(["fr"])], true, () => getBytes(ref(st("fr"), P)), true);
+await chk("Markierter liest privates Foto", [TRIP, PHT(["fr"], true)], true, () => getBytes(ref(st("fr"), P)), true);
+await chk("Nicht Markierter liest Foto (verboten)", [TRIP, PHT(["fr"])], true, () => getBytes(ref(st("x"), P)), false);
+await chk("Markierter lädt hoch (verboten)", [TRIP, PHT(["fr"])], true, () => uploadBytes(ref(st("fr"), P), JPG, JM), false);
+await chk("Markierter löscht Datei (verboten)", [TRIP, PHT(["fr"])], true, () => deleteObject(ref(st("fr"), P)), false);
 // (2) Dokumente im Chat: nur PDF bis 10 MB, nur Mitglieder, by = eigene uid
 const PDF = new Uint8Array([0x25,0x50,0x44,0x46,0x2D,1,2,3]), PM = (by) => ({contentType:"application/pdf", customMetadata:{by:by}});
 const D2 = "chats/aa_bb/docs/d1", DG = "chats/gabc/docs/d1", GRP = ["chats/gabc", {members:["aa","cc"], grp:true}];

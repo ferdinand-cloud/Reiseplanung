@@ -70,7 +70,9 @@ function pushAllesWeg(uid){ if(!fbDb) return Promise.resolve(); var r = fbDb.col
 // Einstellungen, die der Server braucht (Chat-Mitteilungen aus, Vorschau)
 function pushPrefSave(){ if(!PUSH.on || !acct.user || !fbDb) return; pushRef().set({off:{chat:!ntOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true}).catch(function(){}); pushReiseSave(); }
 // Reisen, denen du folgst (Regeln (18)): eigener Schreibvorgang, damit ältere Regeln den Chat-Teil nicht mit ablehnen
-function pushReiseSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{reise:!ntOn("reise")}}, {merge:true}).catch(function(){}); } catch(e){} }
+function pushReiseSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{reise:!ntOn("reise")}}, {merge:true}).catch(function(){}); } catch(e){} pushTagSave(); }
+// Markierungen (Regeln (19)): ebenfalls eigener Schreibvorgang
+function pushTagSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{tag:!ntOn("tag")}}, {merge:true}).catch(function(){}); } catch(e){} }
 function pushSetPv(v){ lsSet("rp-pushpv", v==="name" ? "name" : "text"); pushPrefSave(); refreshPushRows(); }
 /* Einstellungen › Mitteilungen: oberste Gruppe */
 function pushRowsHTML(){

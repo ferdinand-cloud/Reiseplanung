@@ -1,5 +1,6 @@
 rules_version = '2';
-// Storage-Regeln Stand (2) 10.12.2026: Reisefotos in trips/{reise}/fotos/{fotoId}; NEU (2): PDF-Dokumente im Chat in chats/{chatId}/docs/{docId}.
+// Storage-Regeln Stand (3) 10.12.2026: NEU (3) Personen auf Fotos markieren – wer im Foto-Dokument in tg steht, lädt genau dieses Foto (auch ohne Mitglied der Reise zu sein).
+// Stand (2): Reisefotos in trips/{reise}/fotos/{fotoId}; NEU (2): PDF-Dokumente im Chat in chats/{chatId}/docs/{docId}.
 // Lesen: Mitreisende immer; Beobachter nur, wenn das Foto-Dokument trips/{reise}/photos/{fotoId}
 // nicht privat ist oder sie in shareTo stehen (gleiche Logik wie die Firestore-Regel der Fotos).
 // Schreiben/Löschen: nur Mitreisende (keine Beobachter), nur JPEG bis 2 MB.
@@ -19,7 +20,8 @@ service firebase.storage {
                               && request.resource.size > 0
                               && request.resource.size < 2 * 1024 * 1024; }
 
-      allow get: if editor() || (member() && visible());
+      function tagged()   { return signedIn() && request.auth.uid in photo().get('tg', []); }
+      allow get: if editor() || (member() && visible()) || tagged();
       allow list: if false;
       allow create, update: if editor() && okFile();
       allow delete: if editor();

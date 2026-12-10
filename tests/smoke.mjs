@@ -9527,6 +9527,67 @@ await test("Foto-Vollbild (Entwurf 2): Knöpfe rechts unten ohne Kreise und Besc
   await click("#pvLayer .pv-side [data-act=phlike]");
   ok((await page.locator("#pvLayer .pv-like span").textContent())==="2" && await page.locator("#pvLayer .pv-like.on").count()===1, "Herz zählt nicht");
 });
+await test("Personen markieren (Entwurf B, 10.12.): Zeile „mit … und dir“ im Foto, Bereich „Auf diesem Foto“ mit Profil-Schalter und Mich entfernen (Rückgängig), Markieren-Liste schreibt Foto + Verzeichnis, Profil › Mit mir", async () => {
+  await seed();
+  await rp(`window.__log = []; window.__tg = {"u_anna":1, "u_me":1};
+    var mk = function(path){ var o = {collection:function(n){ return mk(path+"/"+n); }, doc:function(id){ return mk(path+"/"+id); },
+      set:function(d, m){ window.__log.push(["set", path, d]); return Promise.resolve(); }, update:function(d){ window.__log.push(["upd", path, d]); return Promise.resolve(); }, delete:function(){ window.__log.push(["del", path]); return Promise.resolve(); },
+      where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; },
+      get:function(){ var isPh = /photos.ph_a$/.test(path); return Promise.resolve({docs:[], exists:isPh, data:function(){ return isPh ? {tg:Object.keys(window.__tg), st:1} : {}; }}); }};
+      return o; };
+    fbDb = Object.assign(mk(""), {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(r, d){ window.__log.push(["bset", r && r.__p || "", d]); }, update:function(){}, delete:function(r){ window.__log.push(["bdel", r && r.__p || ""]); }, commit:function(){ return Promise.resolve(); }}; }});
+    var mk0 = mk; mk = function(path){ var o = mk0(path); o.__p = path; var c = o.collection, d = o.doc; o.collection = function(n){ return mk(path+"/"+n); }; o.doc = function(id){ return mk(path+"/"+id); }; return o; };
+    fbDb.collection = function(n){ return mk("/"+n); };
+    acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; PROF = {name:"ferdinand"}; phSocial = function(){ return true; };
+    FR.friends = [{uid:"u_anna", name:"anna"}, {uid:"u_ben", name:"ben"}];
+    KNOWN[S.cur] = 1; META[S.cur] = {owner:"u_me", members:["u_me", "u_anna"], viewers:[]};
+    TGIN = {L:[{id:S.cur+"_ph_a", k:"p", t:S.cur, p:"ph_a", by:"u_anna", byn:"anna", pl:"Brooklyn Bridge", at:Date.now(), sh:false}], un:null, ok:true};
+    openJPop("p4", dayOf("p4"), "ph_a"); true`);
+  await page.waitForSelector("#pvLayer .pv-info .tg-with", {timeout:4000});
+  const ln = await page.evaluate(() => { const b = document.querySelector("#pvLayer .tg-with"); return {t:b.innerText.replace(/\s+/g, " "), av:b.querySelectorAll(".tg-av").length, bg:getComputedStyle(b).backgroundColor}; });
+  ok(/mit @?anna und dir/.test(ln.t) && ln.av===2 && ln.bg==="rgba(0, 0, 0, 0)", "Zeile „mit … und dir“ fehlt oder hat Kasten: "+JSON.stringify(ln));
+  // Tipp → Bereich von unten „Auf diesem Foto“: anna, Abschnitt Du mit Schalter, Mich entfernen rot unten
+  await click("#pvLayer .tg-with");
+  await page.waitForSelector("#catPop .tg-card");
+  await page.waitForTimeout(500);   // Bereich von unten endet wie alle über der Leiste (--nbx)
+  const sh = await page.evaluate(() => { const c = document.querySelector("#catPop .tg-card"), r = c.getBoundingClientRect(); return {t:c.innerText, bottom:innerHeight - r.bottom, sw:!!c.querySelector("[data-act=tgsh][role=switch]"), off:!!c.querySelector("[data-act=tgmeoff]"),
+    x:c.querySelector(".pop-head .x").getBoundingClientRect().left > r.left + r.width/2, z:+getComputedStyle(document.querySelector("#catPop")).zIndex, del:getComputedStyle(c.querySelector("[data-act=tgmeoff]")).color}; });
+  ok(/Auf diesem Foto/.test(sh.t) && /anna/.test(sh.t) && /In meinem Profil zeigen/.test(sh.t) && sh.sw && sh.off && sh.x && sh.bottom < 2, "Bereich „Auf diesem Foto“ unvollständig: "+JSON.stringify(sh));
+  // Schalter: sh im eigenen Verzeichnis
+  await click("#catPop [data-act=tgsh]");
+  ok(await rp(`JSON.stringify(window.__log.filter(function(l){ return l[0]==="upd" && /tagIn.u_me.items./.test(l[1]); }).map(function(l){ return l[2]; }))`)==='[{"sh":true}]', "Profil-Schalter schreibt nicht: "+await rp(`JSON.stringify(window.__log)`));
+  // Mich entfernen: sofort weg aus der Zeile, Meldung mit Rückgängig, geschrieben wird erst nach 5 s
+  await click("#catPop [data-act=tgmeoff]");
+  await page.waitForTimeout(300);
+  ok(/mit @?anna$/.test((await page.evaluate(() => document.querySelector("#pvLayer .tg-with").innerText)).replace(/\s+/g, " ").trim()), "Ich stehe noch in der Zeile");
+  ok(await page.locator("#toast [data-act=tgundo]").count()===1, "Rückgängig fehlt");
+  ok(await rp(`window.__log.filter(function(l){ return /photos\\/ph_a/.test(l[1]); }).length`)===0, "Zu früh geschrieben");
+  await click("#toast [data-act=tgundo]");
+  ok(/mit @?anna und dir/.test(await page.evaluate(() => document.querySelector("#pvLayer .tg-with").innerText.replace(/\s+/g, " "))), "Rückgängig stellt nicht wieder her");
+  await rp(`tgMeOff("p", S.cur, "ph_a"); tgUndoFlush(); true`);
+  const rm = await rp(`JSON.stringify(window.__log.filter(function(l){ return l[0]==="upd" && /photos\\/ph_a/.test(l[1]) || l[0]==="del" && /tagIn\\/u_me/.test(l[1]); }).map(function(l){ return l[0]; }))`);
+  ok(rm==='["upd","del"]', "Mich entfernen schreibt nicht Foto + Verzeichnis: "+rm);
+  // Markieren über ⋯: Liste (Mitreisende, Freunde), ben wählen, Fertig → Foto tg + tagIn für ben
+  await rp(`window.__log = []; window.__tg = {"u_anna":1}; TGD = {}; closeCatPop(); tgLoad(S.cur, "ph_a", true); true`); await page.waitForTimeout(200);
+  await click("#pvLayer .pv-side [data-act=phmore]");
+  await page.waitForSelector("#jpMenu [data-act=tgpick]"); await click("#jpMenu [data-act=tgpick]");
+  await page.waitForSelector("#catPop .tgp-card");
+  const pk = await page.evaluate(() => ({t:document.querySelector("#catPop .tgp-card").innerText, on:[...document.querySelectorAll("#catPop .tg-prow.on")].map(b => b.getAttribute("data-uid")), go:document.querySelector("#catPop .tgp-go").innerText}));
+  ok(/Mitreisende/i.test(pk.t) && /Freunde/i.test(pk.t) && !/@ben\n@ben/.test(pk.t) && /ben/.test(pk.t) && pk.on.join()==="u_anna" && /1 markiert/.test(pk.go), "Markieren-Liste falsch: "+JSON.stringify(pk));
+  await click("#catPop .tg-prow[data-uid=u_ben]");
+  ok(/2 markiert/.test(await page.textContent("#catPop .tgp-go")), "Zähler steigt nicht");
+  await click("#catPop .tgp-go"); await page.waitForTimeout(300);
+  const wr = await rp(`JSON.stringify(window.__log.filter(function(l){ return l[0]==="bset"; }).map(function(l){ return [l[1].replace(/^.*\\/(photos|tagIn)\\//, "$1/"), l[2].tg || l[2].k]; }))`);
+  ok(/"photos\/ph_a",\["u_anna","u_ben"\]/.test(wr) && /"tagIn\/u_ben\/items\/[^"]+_ph_a","p"/.test(wr), "Markieren schreibt nicht Foto + Verzeichnis: "+wr);
+  // Profil › Mit mir: Raster, verborgen blass mit Symbol; Antippen → Bereich mit Schalter und Mich entfernen
+  await rp(`closeCatPop(); closeJPop(); TGIN.L = [{id:S.cur+"_ph_a", k:"p", t:S.cur, p:"ph_a", by:"u_anna", byn:"anna", pl:"Brooklyn Bridge", at:Date.now(), sh:false}]; profTab = "mitmir"; openProfile(); true`);
+  await page.waitForSelector("#profView .tg-g3 .tg-th");
+  const mm = await page.evaluate(() => ({n:document.querySelectorAll("#profView .tg-th").length, hid:document.querySelectorAll("#profView .tg-th.hid .tg-hid").length, note:(document.querySelector("#profView .tg-note")||{}).innerText||"", tab:!!document.querySelector("#profView .pfo-tb.on[data-v=mitmir]"), sx:document.querySelector("#profView").scrollWidth <= innerWidth + 1}));
+  ok(mm.n===1 && mm.hid===1 && /nur du/.test(mm.note) && mm.tab && mm.sx, "Profil › Mit mir falsch: "+JSON.stringify(mm));
+  await click("#profView .tg-th"); await page.waitForSelector("#catPop .tgi-card");
+  ok(await page.locator("#catPop .tgi-card [data-act=tgsh]").count()===1 && await page.locator("#catPop .tgi-card [data-act=tgioff]").count()===1, "„Foto mit dir“ ohne Schalter/Mich entfernen");
+  await shot("personen-markieren-mitmir");
+});
 await test("Foto-Kommentare wie Instagram: Bereich von unten, Herz je Kommentar, Antworten eingerückt und einklappbar, auch auf eigene, Emojis", async () => {
   await seed();
   await rp(`window.__log = []; var mk = function(path){ var o = {collection:function(n){ return mk(path+"/"+n); }, doc:function(id){ return mk(path+"/"+id); },

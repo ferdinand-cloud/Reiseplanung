@@ -1,5 +1,5 @@
 rules_version = '2';
-// Stand 10.12.2026 (18): Push – push/{uid}.off darf zusätzlich reise (Mitteilungen für Reisen, denen man folgt: losgereist, Tagesrückblick, wieder zurück, Antworten) enthalten; (17): Push – push/{uid} zusätzlich akt (Zahl, Lebenszeichen „App gerade offen“, dann schickt der Server keinen Push); (16): Standort mit Freunden teilen – fl/{empfänger}/von/{absender} (eigene Kopie je Freund: la, lo, g genau/Stadt, city, at = Serverzeit, ex = Ablauf ≤ 25 Std.; schreiben nur der Absender, solange er selbst teilt und befreundet/nicht blockiert ist; lesen nur der Empfänger und NUR, solange er selbst teilt (flcfg.on); löschen Absender oder Empfänger) und flcfg/{uid} (eigene Einstellungen, nur die Person selbst); (15): Push-Mitteilungen – push/{uid} (Einstellungen off.chat, pv) und push/{uid}/subs/{gerät} (Web-Push-Abo ep, k.p256dh, k.auth) nur die Person selbst; srv/* (privater VAPID-Schlüssel, Ratenbremse, Notbremse) ohne jeden Zugriff aus der App, nur der Server; (14): Altlasten – frühere Freundschaftsanfragen zählen nicht mehr als Freundschaft (oldFriend entfernt, spart bis zu 4 Lesevorgänge je Prüfung), Umwandlung friendReqs → follows (migFol, fmig) beendet, friendReqs nur noch lesen und löschen; Live-Standorte loc/{uid} einer Reise darf zusätzlich der Besitzer löschen (Reise endgültig löschen); (13): Chat-Einstellungen privat – stumm/geleert/gelöscht/ausgeblendet/Chat-Design je Person neu in chcfg/{uid}/c/{chatId} (nur die Person selbst), im Chat-Dokument sind mute/clr/del/hide/look.* nur noch löschbar (und nur der eigene Eintrag); Gruppen: verlässt der Admin die Gruppe, gibt er die Admin-Rolle an ein verbleibendes Mitglied weiter, eine Gruppe ohne Admin (Admin kein Mitglied mehr) darf ein Mitglied übernehmen; (12): Ankündigung ohne Mitteilung – planIn-Kopie darf zusätzlich nt (bool, false = keine Mitteilung) enthalten; (11): neu Online-Status – pres/{uid} = {t, v}; lesen andere nur, wenn BEIDE profiles.pv.on nicht false haben, es einen Zweier-Chat zwischen ihnen gibt und niemand blockiert ist; (10): neu Lesebestätigungen – gelesene Stelle je Person in chats/{id}/rd/{uid} (andere lesen sie nur, wenn BEIDE profiles.pv.rd nicht false haben = gegenseitig), eigene Stelle privat in chread/{uid}, im Chat-Dokument ist read.* nur noch löschbar; (9): neu Kontakt und Blockieren – blocks/{ich}_{person}; Chat 1:1 auch mit Nicht-Freunden, wenn deren profiles.pv.msg == 'a'; Blockierte: kein Chat, keine Nachricht, keine Anfrage, kein Abo, kein Profil (get); (8): neu Hilfe und Feedback feedback/{id} (anlegen alle Angemeldeten, lesen/erledigen/löschen nur Besitzer von usernames/ferdinand); (7): neu Stories (stories/{owner}/items mit img und v, stidx/{owner}); (6): neu Reise ankündigen + Tipps (planIn/{empfänger}/items, planTips/{reisender}/items; eigene Ankündigung unter users/{uid}/plans); (5): neu eigene Highlights hls/{owner}/items (lv 'f' = Freunde, lv 'a' = alle Angemeldeten); (4): Creator liest seine Abonnenten (subs/{creator}/by), Abonnenten-Zahl = Freunde (subs.f) + Abos ohne Freundschaft (subs.n); (3): neu Freunde vs. Abonnieren (follows: Annehmen macht beide Richtungen 'ok'; abos privat; subs = Abonnenten-Zahl der Creator); davor Reisechats (chats/gt…); davor Rollen in Reisen (admins: Admin-Rechte, normale Mitreisende laden nur Beobachter ein, Verlassen inkl. admins); davor 06.12. vlinks/vreqs
+// Stand 10.12.2026 (19): Personen auf Fotos markieren – Foto-Dokument trips/{reise}/photos/{foto}.tg (uid[], höchstens 20) setzen Mitreisende; Markierte lesen genau dieses Foto, auch ohne Mitglied der Reise zu sein, und dürfen nur sich selbst aus tg entfernen; gleiches für stories/{owner}/items/{sid}.tg (Markierte sehen die Story bis zum Ablauf); Verzeichnis tagIn/{markiert}/items/{reise}_{foto} bzw. s_{owner}_{sid} (anlegen nur, wer markieren darf, und nur für Freunde oder Mitreisende; die markierte Person schaltet nur sh = im Profil zeigen, löschen Markierte, Markierende und Mitreisende); push/{uid}.off darf zusätzlich tag enthalten; (18): Push – push/{uid}.off darf zusätzlich reise (Mitteilungen für Reisen, denen man folgt: losgereist, Tagesrückblick, wieder zurück, Antworten) enthalten; (17): Push – push/{uid} zusätzlich akt (Zahl, Lebenszeichen „App gerade offen“, dann schickt der Server keinen Push); (16): Standort mit Freunden teilen – fl/{empfänger}/von/{absender} (eigene Kopie je Freund: la, lo, g genau/Stadt, city, at = Serverzeit, ex = Ablauf ≤ 25 Std.; schreiben nur der Absender, solange er selbst teilt und befreundet/nicht blockiert ist; lesen nur der Empfänger und NUR, solange er selbst teilt (flcfg.on); löschen Absender oder Empfänger) und flcfg/{uid} (eigene Einstellungen, nur die Person selbst); (15): Push-Mitteilungen – push/{uid} (Einstellungen off.chat, pv) und push/{uid}/subs/{gerät} (Web-Push-Abo ep, k.p256dh, k.auth) nur die Person selbst; srv/* (privater VAPID-Schlüssel, Ratenbremse, Notbremse) ohne jeden Zugriff aus der App, nur der Server; (14): Altlasten – frühere Freundschaftsanfragen zählen nicht mehr als Freundschaft (oldFriend entfernt, spart bis zu 4 Lesevorgänge je Prüfung), Umwandlung friendReqs → follows (migFol, fmig) beendet, friendReqs nur noch lesen und löschen; Live-Standorte loc/{uid} einer Reise darf zusätzlich der Besitzer löschen (Reise endgültig löschen); (13): Chat-Einstellungen privat – stumm/geleert/gelöscht/ausgeblendet/Chat-Design je Person neu in chcfg/{uid}/c/{chatId} (nur die Person selbst), im Chat-Dokument sind mute/clr/del/hide/look.* nur noch löschbar (und nur der eigene Eintrag); Gruppen: verlässt der Admin die Gruppe, gibt er die Admin-Rolle an ein verbleibendes Mitglied weiter, eine Gruppe ohne Admin (Admin kein Mitglied mehr) darf ein Mitglied übernehmen; (12): Ankündigung ohne Mitteilung – planIn-Kopie darf zusätzlich nt (bool, false = keine Mitteilung) enthalten; (11): neu Online-Status – pres/{uid} = {t, v}; lesen andere nur, wenn BEIDE profiles.pv.on nicht false haben, es einen Zweier-Chat zwischen ihnen gibt und niemand blockiert ist; (10): neu Lesebestätigungen – gelesene Stelle je Person in chats/{id}/rd/{uid} (andere lesen sie nur, wenn BEIDE profiles.pv.rd nicht false haben = gegenseitig), eigene Stelle privat in chread/{uid}, im Chat-Dokument ist read.* nur noch löschbar; (9): neu Kontakt und Blockieren – blocks/{ich}_{person}; Chat 1:1 auch mit Nicht-Freunden, wenn deren profiles.pv.msg == 'a'; Blockierte: kein Chat, keine Nachricht, keine Anfrage, kein Abo, kein Profil (get); (8): neu Hilfe und Feedback feedback/{id} (anlegen alle Angemeldeten, lesen/erledigen/löschen nur Besitzer von usernames/ferdinand); (7): neu Stories (stories/{owner}/items mit img und v, stidx/{owner}); (6): neu Reise ankündigen + Tipps (planIn/{empfänger}/items, planTips/{reisender}/items; eigene Ankündigung unter users/{uid}/plans); (5): neu eigene Highlights hls/{owner}/items (lv 'f' = Freunde, lv 'a' = alle Angemeldeten); (4): Creator liest seine Abonnenten (subs/{creator}/by), Abonnenten-Zahl = Freunde (subs.f) + Abos ohne Freundschaft (subs.n); (3): neu Freunde vs. Abonnieren (follows: Annehmen macht beide Richtungen 'ok'; abos privat; subs = Abonnenten-Zahl der Creator); davor Reisechats (chats/gt…); davor Rollen in Reisen (admins: Admin-Rechte, normale Mitreisende laden nur Beobachter ein, Verlassen inkl. admins); davor 06.12. vlinks/vreqs
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
@@ -89,10 +89,17 @@ service cloud.firestore {
       // und die Beobachter, denen sie einzeln freigegeben wurden (shareTo);
       // hochladen und ändern nur Besitzer und Mitreisende
       match /photos/{docId} {
-        allow read: if tripMember()
+        // (19) markiert = in tg: genau dieses Foto lesen (auch ohne Mitglied zu sein), nur sich selbst entfernen
+        function tagged()  { return signedIn() && resource != null && uid() in resource.data.get('tg', []); }
+        function tgOk()    { return !('tg' in request.resource.data) || (request.resource.data.tg is list && request.resource.data.tg.size() <= 20); }
+        function untagMe() { return tagged() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tg'])
+                               && request.resource.data.tg == resource.data.tg.removeAll([uid()]); }
+        allow read: if (tripMember()
           && (resource == null || !resource.data.get('priv', false) || tripEditor()
-              || request.auth.uid in resource.data.get('shareTo', []));
-        allow write: if tripEditor();
+              || request.auth.uid in resource.data.get('shareTo', [])))
+          || tagged();
+        allow create, delete: if tripEditor();
+        allow update: if (tripEditor() && tgOk()) || untagMe();
       }
 
       // Private Inhalte (Orte, Notizen, Fotos-Zuordnung): nur Besitzer und Mitreisende, keine Beobachter
@@ -558,7 +565,8 @@ service cloud.firestore {
       return d.exp > request.time && (
              (d.lv == 'f' && isFriendOf(owner))
           || (d.lv == 'a' && storyFan(owner))
-          || (d.lv == 'g' && request.auth.uid in d.get('to', [])));
+          || (d.lv == 'g' && request.auth.uid in d.get('to', []))
+          || request.auth.uid in d.get('tg', []));
     }
     match /stidx/{owner} {
       allow read: if signedIn() && (request.auth.uid == owner || storyFan(owner));
@@ -572,8 +580,13 @@ service cloud.firestore {
                     && request.resource.data.lv in ['f', 'a', 'g']
                     && request.resource.data.exp is timestamp
                     && request.resource.data.exp <= request.time + duration.value(49, 'h');
-      allow update: if signedIn() && request.auth.uid == owner && request.resource.data.by == owner
-                    && request.resource.data.lv in ['f', 'a', 'g'] && request.resource.data.exp == resource.data.exp;
+      allow update: if signedIn() && ((request.auth.uid == owner && request.resource.data.by == owner
+                    && request.resource.data.lv in ['f', 'a', 'g'] && request.resource.data.exp == resource.data.exp
+                    && (!('tg' in request.resource.data) || (request.resource.data.tg is list && request.resource.data.tg.size() <= 20)))
+                    // (19) Markierte entfernen nur sich selbst
+                    || (request.auth.uid in resource.data.get('tg', [])
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['tg'])
+                        && request.resource.data.tg == resource.data.tg.removeAll([request.auth.uid])));
       allow delete: if signedIn() && request.auth.uid == owner;
       match /img/{n} {
         allow read: if signedIn() && (request.auth.uid == owner || storySee(owner, story()));
@@ -620,13 +633,37 @@ service cloud.firestore {
 
     // NEU (15): Push-Mitteilungen, nur die Person selbst. push/{uid} = {off:{chat}, pv:'text'|'name', at, akt}
     // (17): akt = Zeitpunkt des letzten Lebenszeichens der offenen App (0 = nicht offen) – solange frisch, schickt der Server keinen Push
+    // (19) Personen auf Fotos markieren: Verzeichnis je markierter Person (statt Abfrage über alle Reisen).
+    // Reisefoto: Kennung {reise}_{foto}, k 'p', t = Reise, p = Foto. Story: Kennung s_{owner}_{sid}, k 's', t = owner, p = sid.
+    // Anlegen: by = ich, sh = false, Ziel ist Freund, Mitreisender oder ich selbst (Reisefoto: ich bin Mitreisender dieser Reise; Story: meine eigene).
+    // Lesen: die markierte Person; andere nur, wenn sh == true (im Profil gezeigt) und sie befreundet sind (das Foto selbst schützen die Foto-Regeln).
+    match /tagIn/{u}/items/{id} {
+      function tr(t)    { return get(/databases/$(database)/documents/trips/$(t)).data; }
+      function edOf(t)  { return request.auth.uid in tr(t).members && !(request.auth.uid in tr(t).get('viewers', [])); }
+      function nd()     { return request.resource.data; }
+      allow read: if signedIn() && (request.auth.uid == u
+                    || (resource.data.get('sh', false) == true && isFriendOf(u) && !blockedEither(u)));
+      allow create: if signedIn()
+                    && nd().keys().hasOnly(['k', 't', 'p', 'by', 'byn', 'pl', 'at', 'sh'])
+                    && nd().by == request.auth.uid && nd().sh == false && nd().at is number
+                    && nd().get('byn', '') is string && nd().get('byn', '').size() <= 60
+                    && nd().get('pl', '') is string && nd().get('pl', '').size() <= 120
+                    && !blockedEither(u)
+                    && ((nd().k == 'p' && id == nd().t + '_' + nd().p && edOf(nd().t) && (isFriendOf(u) || u in tr(nd().t).members))
+                     || (nd().k == 's' && id == 's_' + request.auth.uid + '_' + nd().p && nd().t == request.auth.uid && (u == request.auth.uid || isFriendOf(u))));
+      allow update: if signedIn() && request.auth.uid == u
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sh']) && request.resource.data.sh is bool;
+      allow delete: if signedIn() && (request.auth.uid == u || request.auth.uid == resource.data.by
+                    || (resource.data.k == 'p' && edOf(resource.data.t)));
+    }
+
     match /push/{uid} {
       allow read, delete: if signedIn() && request.auth.uid == uid;
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['off', 'pv', 'at', 'akt'])
         && (!('akt' in request.resource.data) || request.resource.data.akt is number)
         && (!('pv' in request.resource.data) || request.resource.data.pv in ['text', 'name'])
-        && (!('off' in request.resource.data) || (request.resource.data.off is map && request.resource.data.off.keys().hasOnly(['chat', 'reise'])));
+        && (!('off' in request.resource.data) || (request.resource.data.off is map && request.resource.data.off.keys().hasOnly(['chat', 'reise', 'tag'])));
       // ein Eintrag je Gerät: {ep (https-Adresse des Push-Dienstes), k:{p256dh, auth}, at, ua}; höchstens die ersten 5 nutzt der Server
       match /subs/{sid} {
         allow read, delete: if signedIn() && request.auth.uid == uid;

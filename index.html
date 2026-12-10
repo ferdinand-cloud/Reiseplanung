@@ -8753,6 +8753,54 @@ body.navon #compass{display:none !important}
 .ls-dh[aria-expanded=false] .ls-dchev{transform:none}
 .ls-db[hidden]{display:none !important}
 @media (prefers-reduced-motion:reduce){ .ls-dchev{transition:none} }
+
+/* Personen auf Fotos markieren (Entwurf B, 10.12.2026): Zeile „mit …“ im Info-Text (Foto-Vollbild, Story), Bereiche von unten
+   „Auf diesem Foto“ (.tg-card), „Personen markieren“ (.tgp-card), „Foto mit dir“ (.tgi-card), Profil-Reiter „Mit mir“ (.tg-g3).
+   Kein Kasten auf dem Foto: wie der übrige Info-Text nur weicher Schatten (Regel Lesbarkeit Stories/Fotos). */
+.tg-with{display:flex;align-items:center;gap:8px;margin:8px 0 0;padding:2px 0;border:0;background:none;color:inherit;font:400 13.5px/1.3 var(--f-body);text-align:left;cursor:pointer;max-width:100%;text-shadow:inherit}
+.tg-with>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-with b{font-weight:600}
+.tg-stk{display:flex;flex:none}
+.tg-av{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;object-fit:cover;font:600 11px/1 var(--f-body);color:#fff;background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%));box-shadow:0 0 0 1.5px #fff;text-shadow:none}
+.tg-av+.tg-av{margin-left:-7px}
+.stv-tg{position:absolute;left:16px;right:70px;bottom:calc(var(--sab,0px) + 118px);z-index:3;color:#fff;text-shadow:var(--sttsh)}
+#stV:has(.stv-pl) .stv-tg{bottom:calc(var(--sab,0px) + 150px)}
+.tg-card,.tgp-card,.tgi-card{padding-bottom:calc(var(--sab,0px) + 16px)}
+.tg-card .tg-grp,.tgi-card .tg-grp{margin-top:6px}
+.tg-row{display:flex;align-items:center;gap:12px;min-height:58px;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tg-row .fn{flex:1;min-width:0}.tg-row .fn b{display:block;font-weight:500;font-size:15.5px}.tg-row .fn small{display:block;font-size:13.5px;color:var(--muted);margin-top:1px}
+.tg-rav{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;object-fit:cover;font:600 16px/1 var(--f-body);color:#fff;background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%))}
+.tg-row .ag-ic{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;background:rgba(118,118,128,.12);color:var(--muted)}
+.tg-row .ag-ic svg{width:22px;height:22px;stroke-width:1.1}
+.tg-off{margin-top:16px;height:52px;border-radius:26px;font-weight:600}
+.tg-none{margin:10px 4px}
+.tgp-card .tg-q{margin:2px 0 4px}
+.tgp-card .tgp-res{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 300px);padding-bottom:6px}
+.tgp-card .tg-pl{background:var(--pg-isl,rgba(255,255,255,.78));border-radius:16px;overflow:hidden}
+.tg-prow{position:relative;height:58px;padding:0 14px !important;gap:12px !important;border-radius:0 !important}
+.tg-prow+.tg-prow::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:var(--line)}
+.tg-prow .frs-av{width:40px;height:40px;flex:0 0 40px;font-size:16px}
+.tg-prow b{flex:1;min-width:0;font-weight:500;font-size:15.5px}.tg-prow b small{display:block;font-weight:400;font-size:13.5px;color:var(--muted);margin-top:1px}
+.tg-prow .chg-ck{width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1.25px rgba(60,60,67,.3);display:grid;place-items:center;color:#fff}
+.tg-prow .chg-ck svg{width:13px;height:13px}
+.tg-prow.on .chg-ck{background:var(--accent);box-shadow:none}
+.tgp-go{display:flex;width:100%;height:52px;margin-top:12px;border-radius:26px;align-items:center;justify-content:center;font-weight:600;background:var(--accent);color:var(--onac,#fff)}
+.tgi-img{display:block;width:100%;height:min(46vh,360px);margin:2px 0 4px;padding:0;border:0;border-radius:16px;overflow:hidden;background:rgba(118,118,128,.12);cursor:pointer}
+.tgi-img img{width:100%;height:100%;object-fit:cover;display:block}
+.tg-note{display:flex;align-items:center;gap:6px;margin:6px 16px 10px;font-size:13px;color:var(--muted)}.tg-note svg{width:16px;height:16px;flex:none;stroke-width:1.1}
+.tg-empty{display:flex;gap:8px;align-items:flex-start}.tg-empty svg{width:18px;height:18px;flex:none;margin-top:1px}
+.tg-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:0}
+.pfo-body .tg-g3{margin:0}
+.tg-th{position:relative;aspect-ratio:3/4;border:0;padding:0;margin:0;background:rgba(118,118,128,.12);overflow:hidden;cursor:pointer;display:block}
+.tg-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tg-th.hid img{opacity:.45}
+.tg-th .tg-hid{position:absolute;inset:0;display:grid;place-items:center;color:#fff;z-index:1;filter:drop-shadow(0 1px 4px rgba(0,0,0,.45))}.tg-th .tg-hid svg{width:22px;height:22px;stroke-width:1.8}
+.tg-th .tg-stb{position:absolute;left:6px;bottom:6px;z-index:1;color:#fff;font:600 11px/1 var(--f-body);text-shadow:0 0 2px rgba(0,0,0,.5),0 1px 8px rgba(0,0,0,.6)}
+.tg-th.gone{opacity:.5}
+/* aus Story/neuer Story geöffnet: über #stV (9000) und #stPop (8500) */
+#catPop:has(.tg-card),#catPop:has(.tgp-card),#catPop:has(.tgi-card){z-index:9100}
+/* Markieren im Foto-/Story-Vollbild: Leiste ist dort ganz weg (BEWEGUNG 7 Nr. 10) → Bereich ganz unten angedockt, volle Breite, nur oben rund (wie BEWEGUNG 2 Nr. 12) */
+body.k2e.nbh #catPop > .pop-card:is(.tg-card,.tgp-card,.tgi-card){margin:0 !important;width:100% !important;max-width:520px !important;border-radius:24px 24px 0 0 !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important}
 /*@@ ende @@*/
 </style>
 </head>
@@ -10271,9 +10319,9 @@ function frWatch(){
   var bad = function(){ if(folOk!==true){ folOk = false; upd(); } };
   frUnsub.push(fbDb.collection("follows").where("to", "==", uid0).onSnapshot(function(qs){ folOk = true; FI = rows(qs); gotI = true; upd(); }, bad));
   frUnsub.push(fbDb.collection("follows").where("from", "==", uid0).onSnapshot(function(qs){ folOk = true; FO = rows(qs); gotO = true; upd(); }, bad));
-  chWatch(); fgWatch(); aboWatch(); hlWatch(); stWatch(); anWatch();
+  chWatch(); fgWatch(); aboWatch(); hlWatch(); stWatch(); anWatch(); tgWatch(); tgLinkGo();
 }
-function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRUPD = null; pfStop(); lqStopAll(); FRREADY = false; blkStop(); FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
+function frStop(){ frUnsub.forEach(function(f){ f(); }); frUnsub = []; FRUPD = null; pfStop(); lqStopAll(); FRREADY = false; blkStop(); FRIN = {}; FROUT = {}; aboStop(); fgStop(); hlStop(); stStop(); anStop(); tgStop(); chStopAll(); if(chPage) closeChPage(); PROF = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; navAv(); }
 function validName(n){ return /^[a-zA-Z0-9._-]{3,20}$/.test(n); }
 // Benutzernamen belegen (usernames/{klein} = {uid}) und ins Profil schreiben – in einer Transaktion, damit kein Name doppelt vergeben wird
 function nameClaim(uid0, n, old){
@@ -11419,8 +11467,8 @@ function ntBadge(){
 }
 /* eine Mitteilung je Ereignis (id), neueste zuerst; optional sofort als antippbare Meldung */
 /* Mitteilungen je Art (Einstellungen › Mitteilungen): Aus = kein Hinweis oben, der Eintrag bleibt in der Liste */
-var NTK = [["chat", "comment", "Chat-Nachrichten", "Neue Nachrichten in Chats und Reisechats"], ["cmt", "note", "Kommentare und Erwähnungen", "Kommentare, Antworten, @Erwähnungen"], ["like", "like", "Gefällt mir", "Herzen für deine Fotos und Kommentare"], ["friend", "friends", "Freunde und Abos", "Neue Freunde, Anfragen, Abos"], ["trip", "plane", "Reisen", "Einladungen, Beitritte, Beobachter-Anfragen"], ["plan", "plane", "Reisepläne und Tipps", "Angekündigte Reisen von Freunden, Tipps für deine Reisen"], ["reise", "eye", "Reisen, denen du folgst", "Losgereist, Tagesrückblick am Abend, wieder zurück (auf dem Sperrbildschirm)"]];
-function ntGrp(t){ return t==="comment" || t==="reply" || t==="mention" ? "cmt" : t==="like" ? "like" : t==="friend" ? "friend" : t==="invite" || t==="join" || t==="vreq" ? "trip" : t==="plan" || t==="tip" ? "plan" : t || ""; }
+var NTK = [["chat", "comment", "Chat-Nachrichten", "Neue Nachrichten in Chats und Reisechats"], ["cmt", "note", "Kommentare und Erwähnungen", "Kommentare, Antworten, @Erwähnungen"], ["like", "like", "Gefällt mir", "Herzen für deine Fotos und Kommentare"], ["friend", "friends", "Freunde und Abos", "Neue Freunde, Anfragen, Abos"], ["trip", "plane", "Reisen", "Einladungen, Beitritte, Beobachter-Anfragen"], ["plan", "plane", "Reisepläne und Tipps", "Angekündigte Reisen von Freunden, Tipps für deine Reisen"], ["tag", "tag", "Markierungen", "Wenn dich jemand auf einem Foto oder in einer Story markiert"], ["reise", "eye", "Reisen, denen du folgst", "Losgereist, Tagesrückblick am Abend, wieder zurück (auf dem Sperrbildschirm)"]];
+function ntGrp(t){ return t==="comment" || t==="reply" || t==="mention" ? "cmt" : t==="like" ? "like" : t==="friend" ? "friend" : t==="invite" || t==="join" || t==="vreq" ? "trip" : t==="plan" || t==="tip" ? "plan" : t==="tag" ? "tag" : t || ""; }
 function ntOff(){ try { return JSON.parse(lsGet("rp-ntoff") || "{}") || {}; } catch(e){ return {}; } }
 function ntOn(k){ return !ntOff()[k]; }
 function ntSetOn(k, on){ var o = ntOff(); if(on) delete o[k]; else o[k] = 1; lsSet("rp-ntoff", JSON.stringify(o)); }
@@ -15741,7 +15789,9 @@ function pushAllesWeg(uid){ if(!fbDb) return Promise.resolve(); var r = fbDb.col
 // Einstellungen, die der Server braucht (Chat-Mitteilungen aus, Vorschau)
 function pushPrefSave(){ if(!PUSH.on || !acct.user || !fbDb) return; pushRef().set({off:{chat:!ntOn("chat")}, pv:pushPv(), at:Date.now()}, {merge:true}).catch(function(){}); pushReiseSave(); }
 // Reisen, denen du folgst (Regeln (18)): eigener Schreibvorgang, damit ältere Regeln den Chat-Teil nicht mit ablehnen
-function pushReiseSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{reise:!ntOn("reise")}}, {merge:true}).catch(function(){}); } catch(e){} }
+function pushReiseSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{reise:!ntOn("reise")}}, {merge:true}).catch(function(){}); } catch(e){} pushTagSave(); }
+// Markierungen (Regeln (19)): ebenfalls eigener Schreibvorgang
+function pushTagSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{tag:!ntOn("tag")}}, {merge:true}).catch(function(){}); } catch(e){} }
 function pushSetPv(v){ lsSet("rp-pushpv", v==="name" ? "name" : "text"); pushPrefSave(); refreshPushRows(); }
 /* Einstellungen › Mitteilungen: oberste Gruppe */
 function pushRowsHTML(){
@@ -16616,6 +16666,7 @@ function ntOpen(id){
   if(it.type==="invite"){ closeMenus(); accView = "trips"; tripsTab = "req"; openSettings(); return; }
   // Ankündigung/Tipp öffnen als Bereich ÜBER den Mitteilungen: × führt dorthin zurück (Regel „zurück, wo man herkam“)
   if(it.type==="plan"){ closeMenus(); closeSettings(); anShow(it.key); return; }
+  if(it.type==="tag"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function") closeNtPage(); tgOpenMit(); return; }
   if(it.type==="tip"){ closeMenus(); closeSettings(); anTipsOpen(it.pid); return; }
   if(it.type==="vreq"){ closeMenus(); closeSettings(); if(S.trips[it.trip]) shOpen(it.trip); else toast("Diese Reise ist nicht mehr verfügbar", false); return; }
   closeSettings(); closeMenus();
@@ -17435,7 +17486,7 @@ function renderProfile(){
   h += hlOwnRow(); // eigene Highlights (09c-highlights.js)
   var RT = {mine:1, obs:1, ziele:1}, mt = function(v, i, l){ var on = v==="trips" ? !!RT[profTab] : profTab===v;
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pftab\" data-v=\""+(v==="trips" ? "mine" : v)+"\" aria-selected=\""+on+"\" aria-label=\""+l+"\">"+ic(i)+"</button>"; };
-  h += "<div class=\"pfo-tabs pf-tabs\" role=\"tablist\">"+mt("trips", "trip", "Reisen")+mt("tips", "pin", "Tipps")+mt("ph", "grid", "Fotos")+mt("welt", "globe", "Karte")+"</div>";
+  h += "<div class=\"pfo-tabs pf-tabs\" role=\"tablist\">"+mt("trips", "trip", "Reisen")+mt("tips", "pin", "Tipps")+mt("ph", "grid", "Fotos")+mt("welt", "globe", "Karte")+mt("mitmir", "tagf", "Mit mir")+"</div>";
   // Nur für dich (Ferdinand 08.12.2026): Auswahl als Kapseln wie die Kategorien im Reiter Tipps, darunter Reisepass + Zeitleiste wie auf fremden Profilen
   if(RT[profTab]){ var stSel0 = pfStatSel();
     h += "<div class=\"pfo-chips pf-chips\" role=\"tablist\">"+tb("mine", "Alle", mine.length)+tb("obs", "Beobachtet", obs.length || null)+tb("ziele", "Ziele")+
@@ -17443,6 +17494,7 @@ function renderProfile(){
     // Ansicht wählbar (Ferdinand 08.12.2026): Zeitleiste oder Kacheln, jederzeit umschaltbar, gemerkt auf dem Gerät
     if(profTab!=="ziele") h = h.replace(/<div class="pfo-chips pf-chips"[^>]*>[\s\S]*$/, function(row){ return "<div class=\"pf-chrow\">"+row+"<span class=\"pf-vw\" role=\"group\" aria-label=\"Ansicht\">"+
       [["tl", "tline", "Zeitleiste"], ["grid", "grid", "Kacheln"]].map(function(x){ var on = pfView()===x[0]; return "<button type=\"button\" class=\"pf-vwb"+(on ? " on" : "")+"\" data-act=\"pfview\" data-v=\""+x[0]+"\" aria-pressed=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</span></div>"; }); }
+  if(profTab==="mitmir"){ h += tgMitHTML(); } else
   if(profTab==="tips" || profTab==="ph"){ h += pfmPubHTML(profTab); } else
   if(profTab==="ziele") h += "<div class=\"zl\">"+zielsHTML()+"</div>"; else if(profTab==="welt") h += wmHTML(); else {
   var list = profTab==="obs" ? obs : mine, all0 = list.length;
@@ -17487,7 +17539,7 @@ function renderProfile(){
   if(INVITES.length) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"opentrips\" data-v=\"req\">"+ic("mail", "ii")+" "+INVITES.length+(INVITES.length===1 ? " Einladung zu einer Reise" : " Einladungen zu Reisen")+" ›</button>";
   var nfo = frUnread(); if(nfo) h += "<button type=\"button\" class=\"pf-inv\" data-act=\"openfriends\" data-v=\"req\">"+ic("useradd", "ii")+" "+nfo+(nfo===1 ? " Freundschaftsanfrage" : " Freundschaftsanfragen")+" ›</button>";
   h += "</div>";
-  el.innerHTML = h; fillPhotos(el); hlThumbs(el); pfStick();
+  el.innerHTML = h; fillPhotos(el); hlThumbs(el); if(profTab==="mitmir") tgFill(el); pfStick();
   if(profTab==="welt") wmMount();
   zRenderPop();
   if(profTab==="ziele") zLinkRender();
@@ -18247,7 +18299,7 @@ function ensureLive(){
 // Überall, wo eine Person steht: Antippen öffnet ihr Profil (Ferdinand 07.12.2026). Liefert die Attribute für das antippbare Element.
 function pfoA(u){ return u && u!=="_" && !chGone(u) ? " data-act=\"pfoopen\" data-uid=\""+esc(u)+"\"" : ""; }
 var PFO = null;   // {uid, tab, trip:null|Name, cat, items:[], busy, err, src:"recs"|"pub", prof:{}, subs}
-var PFOTABS = [["trips", "trip", "Reisen"], ["tips", "pin", "Tipps"], ["ph", "grid", "Fotos"], ["map", "globe", "Karte"], ["gem", "friends", "Gemeinsam"]];
+var PFOTABS = [["trips", "trip", "Reisen"], ["tips", "pin", "Tipps"], ["ph", "grid", "Fotos"], ["map", "globe", "Karte"], ["mit", "tagf", "Markiert"], ["gem", "friends", "Gemeinsam"]];
 IC.grid = IC.grid || "<rect x=\"3\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"11\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"3\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.2\"/><rect x=\"11\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.2\"/>";
 function pfoEl(){ var el = $("pfoView"); if(!el){ el = document.createElement("div"); el.id = "pfoView"; el.hidden = true; document.body.appendChild(el); } return el; }
 function pfoOpen(u){ if(!u || !acct.user) return; if(u===acct.user.uid){ chiClose(true); closeChPage(); openProfile(); return; }
@@ -18325,7 +18377,7 @@ function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = c
     // Kreis-Reihe: nur selbst erstellte Highlights der Person (Ferdinand 07.12.: keine automatischen aus Reisen), siehe 09c-highlights.js
     (typeof pfoHlRow==="function" ? pfoHlRow(PFO) : ""); }
 function pfoTabs(){ var fr = pfoIsFriend(PFO.uid);
-  return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return x[0]!=="gem" || fr; }).map(function(x){ var on = PFO.tab===x[0];
+  return "<div class=\"pfo-tabs\" role=\"tablist\">"+PFOTABS.filter(function(x){ return (x[0]!=="gem" && x[0]!=="mit") || fr; }).map(function(x){ var on = PFO.tab===x[0];
     return "<button type=\"button\" role=\"tab\" class=\"pfo-tb"+(on ? " on" : "")+"\" data-act=\"pfotab\" data-v=\""+x[0]+"\" aria-selected=\""+on+"\" aria-label=\""+x[2]+"\">"+ic(x[1])+"</button>"; }).join("")+"</div>"; }
 function pfoStrip(g){ var P = pfoPhotos(g.items); if(!P.length) return "";
   return "<span class=\"pfo-strip\">"+P.slice(0, 3).map(function(x){ return "<span><img src=\""+x.u+"\" alt=\"\"></span>"; }).join("")+(P.length > 3 ? "<span class=\"pl\">+"+(P.length-3)+"</span>" : "")+"</span>"; }
@@ -18364,6 +18416,7 @@ function pfoBody(){ var u = PFO.uid, L = PFO.items || [], tab = PFO.tab, h = "";
   if(PFO.err) return h+chiEmpty(PFO.err);
   var hint = PFO.src==="pub" ? "<p class=\"note pfo-hint\">"+ic("globe")+"<span>Nur öffentliche Orte."+(pfoIsFriend(u) ? "" : " Werdet Freunde, um mehr zu sehen.")+"</span></p>" : "";
   if(tab==="gem") return h+"<div class=\"pfo-body\">"+pfoGemHTML()+"</div>";
+  if(tab==="mit") return h+"<div class=\"pfo-body\">"+(pfoIsFriend(u) ? tgFHTML(u) : chiEmpty("Fotos, auf denen jemand markiert ist, sehen nur Freunde."))+"</div>";
   if(!L.length) return h+chiEmpty((chName(u) || "Diese Person")+" hat noch keine Orte veröffentlicht.")+hint;
   h += "<div class=\"pfo-body\">"+(tab==="trips" ? pfoTripsHTML() : tab==="tips" ? pfoTipsHTML() : tab==="ph" ? pfoPhHTML() : "<div class=\"chi-map pfo-map\" id=\"pfoMap\"></div>")+"</div>";
   return h+hint; }
@@ -18374,6 +18427,7 @@ function pfoRender(keep){ var el = $("pfoView"); if(!el || !PFO) return; var sc 
   el.className = "chi pfo"+(PFO.trip==null ? " main" : "")+(el.classList.contains("on") ? " on" : "");
   el.innerHTML = "<div class=\"chi-in\">"+(PFO.trip!=null ? pfoTripHTML() : pfoHead()+pfoBody())+"</div>";
   if(keep) el.scrollTop = sc;
+  if(PFO.tab==="mit") tgFill(el);
   if(PFO.trip==null && PFO.tab==="map" && !PFO.busy) pfoMap(); }
 // Unterseite (eine Reise): von rechts herein, zurück nach rechts weg – wie die Chat-Info
 function pfoGo(trip){ if(!PFO) return; var el = $("pfoView"), dir = reduceMotion ? 0 : trip!=null ? 1 : -1, gh = null, sc = el.scrollTop;
@@ -18705,7 +18759,7 @@ function stDurSet(h){ if(!acct.user) return; h = +h===24 ? 24 : 48; lsSet("rp-st
   if(fbDb) fbDb.collection("users").doc(acct.user.uid).collection("cfg").doc("story").set({dur:h}, {merge:true}).catch(function(){}); }
 function stTs(ms){ var T = window.firebase && window.firebase.firestore && window.firebase.firestore.Timestamp; return T ? T.fromMillis(ms) : new Date(ms); }
 function stMs(v){ return v && typeof v.toMillis==="function" ? v.toMillis() : v instanceof Date ? v.getTime() : +v || 0; }
-function stRow1(d){ var v = d.data()||{}; return {id:d.id, tx:String(v.tx||"").slice(0, 200), by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||"", an:v.an && v.an.pid ? v.an : null}; }
+function stRow1(d){ var v = d.data()||{}; return {id:d.id, tx:String(v.tx||"").slice(0, 200), by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||"", an:v.an && v.an.pid ? v.an : null, tg:Array.isArray(v.tg) ? v.tg.slice(0, 20) : []}; }
 function stLive(x){ return x.exp > Date.now(); }
 function stOwnLive(){ return ST.own.filter(stLive).sort(function(a, b){ return a.at - b.at; }); }
 function stOwnGet(id){ return ST.own.filter(function(x){ return x.id===id; })[0]; }
@@ -18779,7 +18833,7 @@ function stShow(){
   el.innerHTML = "<div class=\"stv-img\">"+(x.th ? "<img class=\"stv-th\" src=\""+x.th+"\" alt=\"\">" : "")+"</div><div class=\"stv-bars\">"+P.L.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
     "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? " · Gruppe" : "")+"</small></span>"+
     "<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
-    "<div class=\"stv-sh\"></div>"+(x.an && typeof anStoryHTML==="function" ? anStoryHTML(x, P.u, mine) : "")+(x.tx ? "<div class=\"stv-tx\">"+esc(x.tx).replace(/\n/g, "<br>")+"</div>" : "")+
+    "<div class=\"stv-sh\"></div>"+(x.an && typeof anStoryHTML==="function" ? anStoryHTML(x, P.u, mine) : "")+(x.tx ? "<div class=\"stv-tx\">"+esc(x.tx).replace(/\n/g, "<br>")+"</div>" : "")+(typeof tgLine==="function" ? tgLine("s", P.u, x.id, "stv-tg") : "")+
     (x.pl && x.pl.n ? "<button type=\"button\" class=\"stv-pl\" data-sv=\"place\">"+ic("pin")+"<span>"+esc(x.pl.n)+(x.tr ? " · "+esc(x.tr) : "")+"</span>"+ic("chev")+"</button>" : "")+
     (mine ? "<div class=\"stv-own\"><button type=\"button\" data-sv=\"views\"><span>"+ic("eye")+"</span>Gesehen</button><button type=\"button\" data-sv=\"hl\"><span>"+ic("plus")+"</span>Zu Highlight</button><button type=\"button\" data-sv=\"del\" class=\"del\"><span>"+ic("del")+"</span>Löschen</button></div>"
       : "<div class=\"stv-rp kbdock\">"+(fr ? "<input id=\"stRe\" type=\"text\" maxlength=\"500\" autocomplete=\"off\" enterkeyhint=\"send\" placeholder=\"Antworten …\" aria-label=\"Auf die Story antworten\">" : "<span class=\"stv-sp\"></span>")+
@@ -18806,7 +18860,7 @@ function stClose(now){ var el = $("stV"); if(STV) cancelAnimationFrame(STV.raf);
 function stBind(el){
   var y0 = null, x0 = 0, dy = 0;
   // Wischen nach unten schließt (gemeinsame Funktion pullDown: Bild folgt dem Finger, wird kleiner, Hintergrund blendet aus)
-  pullDown(el, {mover:function(){ return el.querySelector(".stv-img"); }, fade:function(){ return [].slice.call(el.querySelectorAll(".stv-bars,.stv-top,.stv-sh,.stv-own,.stv-rp,.stv-tx,.stv-pl,.stv-an")); },
+  pullDown(el, {mover:function(){ return el.querySelector(".stv-img"); }, fade:function(){ return [].slice.call(el.querySelectorAll(".stv-bars,.stv-top,.stv-sh,.stv-own,.stv-rp,.stv-tx,.stv-pl,.stv-an,.stv-tg")); },
     skip:function(e){ return !!STVW || !!(e.target.closest && e.target.closest("input,textarea,.stv-vw")); }, begin:function(){ if(STV) STV.pause = true; }, cancel:function(){ if(STV && !STVW) STV.pause = false; },
     done:function(){ stClose(true); }});
   el.addEventListener("pointerdown", function(e){ if(e.target.closest("input,button,.stv-vw")) return; y0 = e.clientY; x0 = e.clientX; dy = 0; if(STV) STV.pause = true; });
@@ -18913,6 +18967,8 @@ function stRender(){
     h += "<div class=\"hl-lb\">Einstellungen</div><div class=\"ag-grp hl-isl st-isl\">"+
       "<button type=\"button\" class=\"hl-row1\" data-act=\"stplopen\" aria-expanded=\""+U.plOpen+"\"><span class=\"hl-ri\">"+ic("pin")+"</span><span class=\"hl-rt\">Ort anheften<small>"+esc(U.pl ? U.pl.n+(U.pl.tr ? " · "+U.pl.tr : "") : "Optional – andere können ihn antippen")+"</small></span>"+ic("chev")+"</button>";
     if(U.plOpen){ h += "<div class=\"st-plbox\"><input id=\"stPlQ\" type=\"search\" autocomplete=\"off\" placeholder=\"Ort aus deinen Reisen suchen\" value=\""+esc(U.plq)+"\" aria-label=\"Ort suchen\"><div id=\"stPlRes\">"+stPlResHTML()+"</div></div>"; }
+    var tgn = (U.tg || []).length;
+    h += "<button type=\"button\" class=\"hl-row1\" data-act=\"tgpick\" data-k=\"n\" data-a=\"\" data-b=\"\"><span class=\"hl-ri\">"+ic("tag")+"</span><span class=\"hl-rt\">Personen markieren<small>"+(tgn ? esc((U.tg || []).map(function(u){ return u===acct.user.uid ? "Du" : atn(chName(u) || "Jemand"); }).join(", ")) : "Optional – Freunde, die auf dem Foto sind")+"</small></span>"+ic("chev")+"</button>";
     h += "<div class=\"hl-row1 st-vis\"><span class=\"hl-ri\">"+ic("friends")+"</span><span class=\"hl-rt\">Wer sieht die Story<small>"+esc(vis)+"</small></span></div><div class=\"st-vopts\" role=\"radiogroup\" aria-label=\"Wer sieht die Story\">"+
       "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(U.lv==="f" ? " on" : "")+"\" aria-checked=\""+(U.lv==="f")+"\" data-act=\"stlv\" data-v=\"f\"><span>Freunde</span></button>"+
       (stCreator() ? "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(U.lv==="a" ? " on" : "")+"\" aria-checked=\""+(U.lv==="a")+"\" data-act=\"stlv\" data-v=\"a\"><span>Freunde + Abonnenten</span></button>" : "")+
@@ -18945,10 +19001,13 @@ function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.use
   var pl = U.pl ? {n:U.pl.n, c:U.pl.c, la:U.pl.la, lo:U.pl.lo, addr:U.pl.addr||""} : null;
   var tx = String(U.tx||"").trim().slice(0, 200), d = {by:me, lv:U.lv, at:now, tx:tx, exp:stTs(exp), th:U.th||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
   if(g) d.to = g.m.slice(0, 200);
-  var x = {id:ref.id, tx:tx, by:me, lv:U.lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name};
+  var tgs = (U.tg || []).slice(0, 20); if(tgs.length) d.tg = tgs;
+  var x = {id:ref.id, tx:tx, by:me, lv:U.lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};
   U.busy = true; stRender();
   var b = fbDb.batch(); b.set(ref, d); b.set(ref.collection("img").doc("0"), {d:U.img});
   b.set(fbDb.collection("stidx").doc(me), {l:stOwnLive().concat([x]).map(function(y){ return {s:y.id, exp:stTs(y.exp), lv:y.lv}; })});
+  // Markierte (Regeln (19)): Eintrag in ihrem Verzeichnis tagIn (Mitteilung + Push „hat dich in einer Story markiert“)
+  tgs.forEach(function(u){ b.set(fbDb.collection("tagIn").doc(u).collection("items").doc("s_"+me+"_"+ref.id), {k:"s", t:me, p:ref.id, by:me, byn:String(d.name||"").slice(0, 60), pl:String((pl && pl.n) || "").slice(0, 120), at:now, sh:false}); });
   STIMG[ref.id] = U.img; CVTH[ref.id] = d.th;
   b.commit().then(function(){ if(!stOwnGet(x.id)) ST.own.unshift(x); stEdClose(); stRowRender(); toast("Story geteilt · "+stDur()+" h sichtbar", false); },
     function(e){ if(STED){ STED.busy = false; stRender(); } toast("Story nicht geteilt: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln)" : (e && e.message) || "Fehler"), false); }); }
@@ -20066,6 +20125,238 @@ function wmSoft(){ var w = document.querySelector("#profView .wm"); if(!w || pro
 // Länderzahl im Profilkopf nachziehen, sobald die Länderformen geladen sind
 function wmHdr(){ var b = document.querySelector('#profView [data-roll="me:pftab:welt"]'); if(!b) return; var n = pfCountries().length; if(b.textContent===String(n)) return;
   b.textContent = n; var l = b.nextElementSibling; if(l) l.textContent = n===1 ? "Land" : "Länder"; }
+/*@@ src/teile/09k-markieren.js @@*/
+/* ---------- Personen auf Fotos markieren (Entwurf B, Ferdinand 10.12.2026) ----------
+   Entscheidungen (Projektgedächtnis personen-markieren): markierbar Freunde und Mitreisende · sofort sichtbar, Markierte entfernen sich selbst ·
+   Markierte sehen genau dieses Foto (auch ohne Mitglied der Reise) · Namen sieht jeder, der das Foto sieht · Profil-Reiter „Mit mir“,
+   je Foto zeigen/verbergen (Start verborgen) · Mitteilung + Push · Reisefotos und Stories.
+   Daten (Regeln (19), docs/DATENMODELL.md): Foto-Dokument trips/{reise}/photos/{foto}.tg = uid[] (≤ 20), Story stories/{owner}/items/{sid}.tg,
+   Verzeichnis je markierter Person tagIn/{uid}/items/{reise}_{foto} bzw. s_{owner}_{sid} = {k 'p'|'s', t, p, by, byn, pl, at, sh}.
+   Anzeige: Zeile „mit Lena, Max und dir“ im Info-Text (Foto-Vollbild und Story), Tipp → Bereich von unten „Auf diesem Foto“. */
+var TGD = {}, TGIN = {L:[], un:null, ok:false}, TGP = null, TGS = null, TGUNDO = null;
+IC.tagf = IC.tagf || "<rect x=\"3\" y=\"3\" width=\"14\" height=\"14\" rx=\"3.4\"/><circle cx=\"10\" cy=\"8.4\" r=\"2.4\"/><path d=\"M6 15c.7-2 2.2-3.1 4-3.1s3.3 1.1 4 3.1\"/>";
+IC.tag = IC.tag || "<circle cx=\"10\" cy=\"7\" r=\"2.9\"/><path d=\"M4.5 16.5c.7-3 2.9-4.7 5.5-4.7s4.8 1.7 5.5 4.7\"/>";
+IC.eyeoff = IC.eyeoff || "<path d=\"M2.5 10s2.7-5 7.5-5 7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5z\"/><circle cx=\"10\" cy=\"10\" r=\"2.2\"/><path d=\"M3.5 3.5l13 13\"/>";
+function tgMe(){ return acct.user ? acct.user.uid : ""; }
+function tgK(k, a, b){ return k+"|"+a+"|"+b; }
+function tgInId(k, a, b){ return k==="s" ? "s_"+a+"_"+b : a+"_"+b; }
+function tgInCol(u){ return fbDb.collection("tagIn").doc(u).collection("items"); }
+function tgDocRef(k, a, b){ return k==="s" ? stCol(a).doc(b) : phCol(a).doc(b); }
+/* Markierte Personen eines Reisefotos (Foto-Dokument, einmal je Sitzung gelesen) bzw. einer Story (steht schon im Story-Eintrag) */
+function tgList(k, a, b){
+  if(k==="s"){ var x = tgStory(a, b); return x && Array.isArray(x.tg) ? x.tg : []; }
+  var e = TGD[tgK(k, a, b)]; if(!e) tgLoad(a, b); return e && e.tg || [];
+}
+function tgStory(owner, sid){ if(owner===tgMe()) return stOwnGet(sid); var L = (ST.by && ST.by[owner]) || []; var x = L.filter(function(y){ return y.id===sid; })[0]; if(x) return x;
+  var c = STV && STV.Q && STV.Q[STV.q]; return c && c.u===owner ? c.L.filter(function(y){ return y.id===sid; })[0] : null; }
+function tgLoad(tid, ph, force){
+  var K = tgK("p", tid, ph), e = TGD[K]; if(!fbDb || !acct.user || !tid || !ph || !KNOWN[tid]) return;
+  if(e && (e.busy || (!force && Date.now() - e.at < 120000))) return;
+  TGD[K] = {tg:e ? e.tg : [], at:Date.now(), busy:true};
+  phCol(tid).doc(ph).get().then(function(d){ var v = d.exists ? d.data() : {}; TGD[K] = {tg:Array.isArray(v.tg) ? v.tg : [], at:Date.now(), priv:!!v.priv, ex:d.exists};
+    if(jp && jp.view===ph && typeof phMetaRefresh==="function") phMetaRefresh(); if(TGS && TGS.k==="p" && TGS.b===ph) tgShowRender(); },
+    function(){ TGD[K] = {tg:e ? e.tg : [], at:Date.now()}; });
+}
+function tgNameOf(u){ return u===tgMe() ? "dir" : atn(chName(u) || personName(u) || "Jemand"); }
+function tgWhoTxt(L){ var me = tgMe(), o = L.filter(function(u){ return u!==me; }), mine = L.indexOf(me) > -1;
+  var n = o.slice(0, 2).map(function(u){ return "<b>"+esc(tgNameOf(u))+"</b>"; }), rest = o.length - n.length;
+  if(rest > 0) n.push(rest===1 ? "1 weiteren Person" : rest+" weiteren"); if(mine) n.push("dir");
+  return n.length > 1 ? n.slice(0, -1).join(", ")+" und "+n[n.length-1] : n[0] || ""; }
+function tgStackHTML(L){ var me = tgMe(), o = L.filter(function(u){ return u!==me; }).slice(0, 3); if(L.indexOf(me) > -1) o = o.slice(0, 2).concat([me]);
+  return "<span class=\"tg-stk\" aria-hidden=\"true\">"+o.map(function(u){ return u===me ? avHTML("tg-av") : chAv(u, "tg-av"); }).join("")+"</span>"; }
+/* Zeile im Info-Text: „mit Lena, Max und dir“ (Foto-Vollbild: phMetaHTML, Story: stShow) */
+function tgLine(k, a, b, cls){
+  if(!acct.user || !fbDb) return ""; var L = tgList(k, a, b); if(!L.length) return "";
+  return "<button type=\"button\" class=\"tg-with"+(cls ? " "+cls : "")+"\" data-act=\"tgshow\" data-k=\""+k+"\" data-a=\""+esc(a)+"\" data-b=\""+esc(b)+"\" aria-label=\"Markierte Personen\">"+tgStackHTML(L)+"<span>mit "+tgWhoTxt(L)+"</span></button>";
+}
+/* Darf ich auf diesem Foto/dieser Story markieren? Reisefoto: Mitreisende einer geteilten (synchronisierten) Reise, Foto schon hochgeladen. */
+function tgCan(k, a, b){
+  if(!acct.user || !fbDb) return false; if(k==="s") return a===tgMe();
+  return !!(KNOWN[a] && META[a] && !isViewerOf(a) && phQueue().up.indexOf(b) < 0);
+}
+/* ---------- Bereich „Auf diesem Foto“ ---------- */
+function tgShow(k, a, b){ if(!acct.user) return; TGS = {k:k, a:a, b:b}; if(k==="p") tgLoad(a, b, true); if(k==="s" && STV) STV.pause = true; tgShowRender(true); }
+function tgMine(k, a, b){ var id = tgInId(k, a, b); return TGIN.L.filter(function(x){ return x.id===id; })[0] || null; }
+function tgShowRender(first){
+  var U = TGS; if(!U) return; var cp = $("catPop"); if(!first && (cp.hidden || !cp.querySelector(".tg-card"))){ TGS = null; return; }
+  var me = tgMe(), L = tgList(U.k, U.a, U.b), o = L.filter(function(u){ return u!==me; }), mine = L.indexOf(me) > -1, my = tgMine(U.k, U.a, U.b);
+  var h = "<div class=\"pop-card tg-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Markierte Personen\"><div class=\"pop-head\"><h4>"+(U.k==="s" ? "In dieser Story" : "Auf diesem Foto")+"</h4><button type=\"button\" class=\"x\" data-act=\"tgclose\" aria-label=\"Schließen\">×</button></div>";
+  if(o.length) h += "<div class=\"ag-grp tg-grp\">"+o.map(function(u){ return "<button type=\"button\" class=\"ag-row tg-row\" data-act=\""+(U.k==="s" ? "tgprof" : "pfoopen")+"\" data-uid=\""+esc(u)+"\">"+chAv(u, "tg-rav")+"<span class=\"fn\"><b>"+esc(atn(chName(u) || "Jemand"))+"</b><small>"+(isFriendU(u) ? "Freund" : META[U.a] && (META[U.a].members||[]).indexOf(u) > -1 ? "Mitreisende/r" : "markiert")+"</small></span><em class=\"chev\">›</em></button>"; }).join("")+"</div>";
+  if(!L.length) h += "<p class=\"note tg-none\">Noch niemand markiert.</p>";
+  if(mine){
+    var sh = !!(my && my.sh);
+    h += "<div class=\"ag-lbl\">Du</div><div class=\"ag-grp tg-grp\"><div class=\"ag-row tg-row\">"+avHTML("tg-rav")+"<span class=\"fn\"><b>"+esc((PROF && PROF.name) || "Du")+"</b><small>"+(my && my.byn ? "Markiert von "+esc(atn(my.byn)) : "Du bist markiert")+"</small></span></div>"+
+      (my ? "<button type=\"button\" class=\"ag-row tg-row\" data-act=\"tgsh\" data-id=\""+esc(my.id)+"\" role=\"switch\" aria-checked=\""+sh+"\"><span class=\"ag-ic\">"+ic("tagf")+"</span><span class=\"fn\"><b>In meinem Profil zeigen</b><small>"+(sh ? "An: Freunde sehen es unter „Mit mir“" : "Aus: nur du siehst es unter „Mit mir“")+"</small></span><em class=\"sw-mini"+(sh ? " on" : "")+"\"></em></button>" : "")+"</div>";
+  }
+  var can = tgCan(U.k, U.a, U.b);
+  if(can) h += "<div class=\"ag-grp tg-grp\"><button type=\"button\" class=\"ag-row tg-row\" data-act=\"tgpick\" data-k=\""+U.k+"\" data-a=\""+esc(U.a)+"\" data-b=\""+esc(U.b)+"\"><span class=\"ag-ic\">"+ic("tag")+"</span><span class=\"fn\"><b>"+(L.length ? "Markierungen ändern" : "Personen markieren")+"</b></span><em class=\"chev\">›</em></button></div>";
+  if(mine) h += "<button type=\"button\" class=\"btn deltrip tg-off\" data-act=\"tgmeoff\">Mich entfernen</button>";
+  h += "</div>";
+  if(first){ cp.innerHTML = h; cp.hidden = false; } else catKeep(h);
+}
+function tgClose(){ TGS = null; TGP = null; closeCatPop(); if(STV && !STVW) STV.pause = false; }
+/* ---------- Markieren: Liste wie „Neue Gruppe“ (Mitreisende oben, Freunde darunter, Suche, runde Auswahl rechts, „Fertig“ blau unten) ---------- */
+function tgCand(k, a){
+  var me = tgMe(), seen = {}, mates = [], fr = [];
+  var add = function(L, u, sub){ if(!u || seen[u] || (typeof chGone==="function" && chGone(u))) return; seen[u] = 1; L.push({uid:u, name:u===me ? ((PROF && PROF.name) || "Du") : atn(chName(u) || personName(u) || "Jemand"), sub:sub}); };
+  add(mates, me, "Du");
+  if(k==="p" && META[a]){ var m = META[a], vw = m.viewers || []; (m.members||[]).forEach(function(u){ if(vw.indexOf(u) < 0) add(mates, u, "Mitreisende/r"); }); }
+  FR.friends.forEach(function(f){ if(f.uid) add(fr, f.uid, ""); });   // Name steht schon in der Zeile, Abschnitt sagt „Freunde“
+  fr.sort(function(x, y){ return String(x.name).localeCompare(y.name); });
+  return {mates:mates, fr:fr};
+}
+function tgPick(k, a, b, fromNew){
+  if(!acct.user || !fbDb){ toast("Bitte anmelden", false); return; }
+  if(k==="p" && !tgCan(k, a, b)){ toast(isViewerOf(a) ? "Als Beobachter kannst du niemanden markieren." : phQueue().up.indexOf(b) > -1 ? "Das Foto wird noch hochgeladen – gleich noch mal versuchen." : "Markieren geht in geteilten Reisen.", false); return; }
+  var cur = k==="n" ? (STED && STED.tg || []) : tgList(k, a, b), sel = {}; cur.forEach(function(u){ sel[u] = 1; });
+  TGP = {k:k, a:a, b:b, sel:sel, old:cur.slice(), q:"", back:!!TGS}; if(k==="s" && STV) STV.pause = true; tgPickRender(true);
+}
+function tgPickRows(L){ var q = norm((TGP.q||"").trim().replace(/^@/, ""));
+  return L.filter(function(f){ return !q || norm(f.name).indexOf(q) > -1; }).map(function(f){ var on = !!TGP.sel[f.uid];
+    return "<button type=\"button\" class=\"frs-row tg-prow"+(on ? " on" : "")+"\" data-act=\"tgtog\" data-uid=\""+esc(f.uid)+"\" aria-pressed=\""+on+"\">"+(f.uid===tgMe() ? avHTML("frs-av") : chAv(f.uid, "frs-av"))+"<b>"+esc(f.name)+(f.sub ? "<small>"+esc(f.sub)+"</small>" : "")+"</b><span class=\"chg-ck\">"+(on ? CHGCK : "")+"</span></button>"; }).join(""); }
+function tgPickRender(first){
+  var U = TGP; if(!U) return; var cp = $("catPop"); if(!first && (cp.hidden || !cp.querySelector(".tgp-card"))){ TGP = null; return; }
+  var C = tgCand(U.k==="n" ? "s" : U.k, U.a), n = Object.keys(U.sel).length, res = cp.querySelector(".tgp-res"), st = res && !first ? res.scrollTop : 0;
+  var body = "<div class=\"ag-lbl\">"+(U.k==="p" ? "Mitreisende" : "Du")+"</div><div class=\"frs-big tg-pl\">"+tgPickRows(C.mates)+"</div>"+
+    (C.fr.length ? "<div class=\"ag-lbl\">Freunde</div><div class=\"frs-big tg-pl\">"+tgPickRows(C.fr)+"</div>" : "<p class=\"note\">Freunde kannst du markieren, sobald ihr befreundet seid.</p>");
+  if(!first && res){ res.innerHTML = body; res.scrollTop = st; var go = cp.querySelector(".tgp-go"); if(go) go.textContent = n ? "Fertig · "+n+" markiert" : "Fertig"; return; }
+  var h = "<div class=\"pop-card tgp-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Personen markieren\"><div class=\"pop-head\"><h4>Personen markieren</h4><button type=\"button\" class=\"x\" data-act=\"tgpclose\" aria-label=\"Schließen\">×</button></div>"+
+    "<label class=\"frs-q tg-q\">"+FRSICO+"<input type=\"search\" id=\"tgQ\" value=\""+esc(U.q)+"\" placeholder=\"Suchen\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\" aria-label=\"Personen suchen\"></label>"+
+    "<div class=\"tgp-res\">"+body+"</div><button type=\"button\" class=\"btn tgp-go\" data-act=\"tgsave\">"+(n ? "Fertig · "+n+" markiert" : "Fertig")+"</button></div>";
+  cp.innerHTML = h; cp.hidden = false;
+}
+document.addEventListener("input", function(e){ if(!e.target || e.target.id!=="tgQ" || !TGP) return; TGP.q = e.target.value; var q = e.target; kbHold(q, function(){ tgPickRender(); }); });
+function tgTog(u){ if(!TGP || !u) return; if(TGP.sel[u]) delete TGP.sel[u]; else { if(Object.keys(TGP.sel).length >= 20){ toast("Höchstens 20 Personen je Foto", false); return; } TGP.sel[u] = 1; } tgPickRender(); }
+function tgPickBack(){ var U = TGP; TGP = null; if(U && U.back && U.k!=="n"){ TGS = {k:U.k, a:U.a, b:U.b}; tgShowRender(true); } else { closeCatPop(); if(STV && !STVW) STV.pause = false; if(U && U.k==="n" && typeof stRender==="function") stRender(); } }
+function tgSave(){
+  var U = TGP; if(!U || !acct.user || !fbDb) return; var me = tgMe(), now = U.k==="n" ? null : U.old, sel = Object.keys(U.sel);
+  if(U.k==="n"){ if(STED) STED.tg = sel; tgPickBack(); return; }   // neue Story: wird mit dem Teilen gespeichert (stPost)
+  var add = sel.filter(function(u){ return now.indexOf(u) < 0; }), rem = now.filter(function(u){ return sel.indexOf(u) < 0; });
+  if(!add.length && !rem.length){ tgPickBack(); return; }
+  var go = function(){ tgWrite(U.k, U.a, U.b, sel, add, rem).then(function(){ tgPickBack(); toast(add.length && !rem.length ? (add.length===1 ? tgNameOf(add[0]).replace(/^dir$/, "Du")+" markiert" : add.length+" Personen markiert") : "Markierungen gespeichert", false); },
+    function(e){ toast("Nicht gespeichert: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln)" : (e && e.message) || "Fehler"), false); }); };
+  // privates Foto: Markierte außerhalb der Reise sehen es durch die Markierung trotzdem (Ferdinand 10.12.: vorher fragen)
+  var m = META[U.a], out = U.k==="p" ? add.filter(function(u){ return !m || (m.members||[]).indexOf(u) < 0; }) : [], priv = U.k==="p" && ((TGD[tgK("p", U.a, U.b)] || {}).priv || (typeof isPrivPh==="function" && isPrivPh(U.b)));
+  if(out.length && priv){ askConfirm("Privates Foto", (out.length===1 ? tgNameOf(out[0]) : out.length+" Personen")+" "+(out.length===1 ? "ist" : "sind")+" nicht in der Reise. Durch die Markierung "+(out.length===1 ? "sieht diese Person" : "sehen sie")+" genau dieses Foto, sonst nichts aus der Reise.", "Markieren", go); return; }
+  go();
+}
+function tgPlaceName(k, a, b){ if(k==="s"){ var x = tgStory(a, b); return (x && x.pl && x.pl.n) || ""; } var pid = typeof phPlace==="function" ? phPlace(b) : "", t = S.trips[a], p = t && t.places && pid && t.places[pid]; return p ? p.n || "" : (t && t.name) || ""; }
+function tgWrite(k, a, b, sel, add, rem){
+  var me = tgMe(), bt = fbDb.batch(), at = Date.now(), byn = (PROF && PROF.name) || "", pl = String(tgPlaceName(k, a, b)).slice(0, 120);
+  bt.set(tgDocRef(k, a, b), {tg:sel.slice(0, 20)}, {merge:true});
+  add.forEach(function(u){ bt.set(tgInCol(u).doc(tgInId(k, a, b)), {k:k, t:a, p:b, by:me, byn:byn.slice(0, 60), pl:pl, at:at, sh:false}); });
+  rem.forEach(function(u){ bt.delete(tgInCol(u).doc(tgInId(k, a, b))); });
+  return bt.commit().then(function(){ if(k==="p") TGD[tgK(k, a, b)] = Object.assign(TGD[tgK(k, a, b)] || {}, {tg:sel.slice(0, 20), at:Date.now()}); else { var x = tgStory(a, b); if(x) x.tg = sel.slice(0, 20); }
+    if(jp && jp.view===b && typeof phMetaRefresh==="function") phMetaRefresh(); if(k==="s" && STV) stShow(); });
+}
+/* ---------- Mich entfernen (ohne Rückfrage, 5 s Rückgängig; erst danach wird geschrieben) ---------- */
+function tgMeOff(k, a, b){
+  var me = tgMe(); if(!me) return; tgUndoFlush(); var L = tgList(k, a, b); if(L.indexOf(me) < 0) return;
+  TGUNDO = {k:k, a:a, b:b, was:L.slice()};
+  tgLocal(k, a, b, L.filter(function(u){ return u!==me; })); TGS = null; closeCatPop(); if(STV && !STVW) STV.pause = false;
+  tShow({msg:"Du bist nicht mehr markiert", btn:"<button type=\"button\" data-act=\"tgundo\">Rückgängig</button>", ms:5000});
+  clearTimeout(TGUNDO.t); TGUNDO.t = setTimeout(tgUndoFlush, 5000);
+}
+function tgLocal(k, a, b, L){ if(k==="p"){ var K = tgK(k, a, b); TGD[K] = Object.assign(TGD[K] || {}, {tg:L, at:Date.now()}); } else { var x = tgStory(a, b); if(x) x.tg = L; }
+  if(jp && jp.view===b && typeof phMetaRefresh==="function") phMetaRefresh(); if(k==="s" && STV) stShow(); if(profOpen && profTab==="mitmir") renderProfile(); }
+function tgUndo(){ var U = TGUNDO; if(!U) return; clearTimeout(U.t); TGUNDO = null; tgLocal(U.k, U.a, U.b, U.was); $("toast").hidden = true; }
+function tgUndoFlush(){ var U = TGUNDO; if(!U) return; clearTimeout(U.t); TGUNDO = null; var me = tgMe(); if(!fbDb || !me) return;
+  var FV = window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue;
+  tgDocRef(U.k, U.a, U.b).update({tg:FV ? FV.arrayRemove(me) : U.was.filter(function(u){ return u!==me; })}).catch(function(e){ toast("Markierung nicht entfernt: "+((e && e.message) || "Fehler"), false); tgLocal(U.k, U.a, U.b, U.was); });
+  tgInCol(me).doc(tgInId(U.k, U.a, U.b)).delete().catch(function(){});
+  TGIN.L = TGIN.L.filter(function(x){ return x.id!==tgInId(U.k, U.a, U.b); }); }
+addEventListener("pagehide", tgUndoFlush); document.addEventListener("visibilitychange", function(){ if(document.hidden) tgUndoFlush(); });
+/* ---------- Mein Verzeichnis tagIn/{ich}: Profil „Mit mir“ + Mitteilungen ---------- */
+function tgWatch(){
+  tgStop(); if(!fbDb || !acct.user) return; var me = acct.user.uid, SK = "rp-tgsince-"+me, since = +(lsGet(SK)||0), first = true;
+  if(!since){ since = Date.now(); lsSet(SK, String(since)); }
+  TGIN.un = tgInCol(me).orderBy("at", "desc").limit(300).onSnapshot(function(qs){
+    TGIN.L = qs.docs.map(function(d){ var v = d.data() || {}; return {id:d.id, k:v.k==="s" ? "s" : "p", t:v.t||"", p:v.p||"", by:v.by||"", byn:v.byn||"", pl:v.pl||"", at:+v.at||0, sh:v.sh===true}; });
+    TGIN.ok = true; var mx = since;
+    qs.docChanges().forEach(function(ch){ if(ch.type!=="added") return; var v = ch.doc.data() || {}; if(!(+v.at > since) || v.by===me) return; mx = Math.max(mx, +v.at);
+      if(typeof ntAdd==="function") ntAdd({id:"tg:"+ch.doc.id+":"+v.at, type:"tag", key:ch.doc.id, at:+v.at, text:atn(v.byn || "Jemand")+" hat dich "+(v.k==="s" ? "in einer Story" : "auf einem Foto")+" markiert", sub:v.pl || ""}, !first); });
+    if(mx > since){ since = mx; lsSet(SK, String(mx)); } first = false;
+    if(profOpen && profTab==="mitmir") renderProfile(); if(TGS) tgShowRender();
+  }, function(){ TGIN.ok = false; });
+}
+function tgStop(){ if(TGIN.un) try { TGIN.un(); } catch(e){} TGIN = {L:[], un:null, ok:false}; TGD = {}; TGP = null; TGS = null; }
+function tgShSet(id, on){ var x = TGIN.L.filter(function(y){ return y.id===id; })[0]; if(!x || !fbDb || !acct.user) return; x.sh = !!on;
+  tgInCol(acct.user.uid).doc(id).update({sh:!!on}).catch(function(e){ x.sh = !on; toast("Nicht gespeichert: "+((e && e.message) || "Fehler"), false); tgRefresh(); });
+  tgRefresh(); toast(on ? "Wird in deinem Profil gezeigt" : "Im Profil verborgen", false); }
+function tgRefresh(){ if(TGS) tgShowRender(); if(profOpen && profTab==="mitmir") renderProfile(); if(TGI) tgItemRender(); }
+/* Bild eines Eintrags laden (Reisefoto: Foto-Dokument + Storage über die Regeln; Story: stImg) */
+var TGIMG = {};
+function tgImg(x){ var K = x.k+"|"+x.t+"|"+x.p; if(TGIMG[K]) return TGIMG[K];
+  var pr = x.k==="s" ? stImg(x.t, x.p) : (PHC[x.p] ? Promise.resolve(PHC[x.p]) : phCol(x.t).doc(x.p).get().then(function(d){ var v = d.exists && d.data(); if(!v) return null; if(Array.isArray(v.tg)) TGD[tgK("p", x.t, x.p)] = {tg:v.tg, at:Date.now(), priv:!!v.priv};
+    return v.data ? v.data : v.st ? fstLoad(x.t, x.p) : null; }));
+  TGIMG[K] = pr.then(function(d){ if(!d) delete TGIMG[K]; return d || null; }, function(){ delete TGIMG[K]; return null; }); return TGIMG[K]; }
+function tgFill(root){ if(!root) return; root.querySelectorAll("[data-tgimg]").forEach(function(el){ if(el.__tg) return; el.__tg = 1; var id = el.getAttribute("data-tgimg"), x = (el.getAttribute("data-u") ? (TGF.L || []) : TGIN.L).filter(function(y){ return y.id===id; })[0]; if(!x) return;
+  tgImg(x).then(function(d){ if(d){ var im = document.createElement("img"); im.alt = ""; im.decoding = "async"; im.src = d; el.insertBefore(im, el.firstChild); } else el.classList.add("gone"); }); }); }
+/* Profil › Mit mir (eigenes Profil): Raster, verborgene blass mit Symbol, nur du siehst sie */
+function tgMitHTML(){
+  var L = TGIN.L; if(!TGIN.ok && !L.length) return "<p class=\"note pf-empty\">Lädt …</p>";
+  if(!L.length) return "<p class=\"note pf-empty tg-empty\">"+ic("tagf")+"<span>Noch keine Fotos mit dir. Wenn dich jemand auf einem Foto oder in einer Story markiert, erscheint es hier.</span></p>";
+  return "<p class=\"note tg-note\">"+ic("eyeoff")+"<span>Verborgene Fotos siehst nur du. Antippen zum Zeigen.</span></p><div class=\"tg-g3\">"+L.map(function(x){
+    return "<button type=\"button\" class=\"tg-th"+(x.sh ? "" : " hid")+"\" data-act=\"tgitem\" data-id=\""+esc(x.id)+"\" data-tgimg=\""+esc(x.id)+"\" aria-label=\""+esc((x.pl || (x.k==="s" ? "Story" : "Foto"))+", von "+atn(x.byn || "Jemand")+(x.sh ? "" : ", verborgen"))+"\">"+(x.sh ? "" : "<span class=\"tg-hid\">"+ic("eyeoff")+"</span>")+(x.k==="s" ? "<span class=\"tg-stb\">Story</span>" : "")+"</button>"; }).join("")+"</div>";
+}
+/* Eintrag antippen: Bereich von unten mit Bild, Schalter „In meinem Profil zeigen“, „Ansehen“, „Mich entfernen“ */
+var TGI = null;
+function tgItem(id){ var x = TGIN.L.filter(function(y){ return y.id===id; })[0]; if(!x) return; TGI = {id:id}; tgItemRender(true); }
+function tgItemRender(first){
+  var x = TGI && TGIN.L.filter(function(y){ return y.id===TGI.id; })[0], cp = $("catPop"); if(!x){ if(TGI && !first && cp.querySelector(".tgi-card")) closeCatPop(); TGI = null; return; }
+  if(!first && (cp.hidden || !cp.querySelector(".tgi-card"))){ TGI = null; return; }
+  var h = "<div class=\"pop-card tgi-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Foto mit dir\"><div class=\"pop-head\"><h4>"+(x.k==="s" ? "Story mit dir" : "Foto mit dir")+"</h4><button type=\"button\" class=\"x\" data-act=\"tgiclose\" aria-label=\"Schließen\">×</button></div>"+
+    "<button type=\"button\" class=\"tgi-img\" data-act=\"tgview\" data-id=\""+esc(x.id)+"\" data-tgimg=\""+esc(x.id)+"\" aria-label=\"Ansehen\"></button>"+
+    "<div class=\"ag-grp tg-grp\"><div class=\"ag-row tg-row\""+pfoA(x.by)+">"+chAv(x.by, "tg-rav")+"<span class=\"fn\"><b>"+esc(x.pl || (x.k==="s" ? "Story" : "Foto"))+"</b><small>von "+esc(atn(x.byn || chName(x.by) || "Jemand"))+" · "+esc(new Date(x.at).toLocaleDateString("de-DE", {day:"numeric", month:"short", year:"numeric"}))+"</small></span></div>"+
+    "<button type=\"button\" class=\"ag-row tg-row\" data-act=\"tgsh\" data-id=\""+esc(x.id)+"\" role=\"switch\" aria-checked=\""+x.sh+"\"><span class=\"ag-ic\">"+ic("tagf")+"</span><span class=\"fn\"><b>In meinem Profil zeigen</b><small>"+(x.sh ? "An: Freunde sehen es unter „Mit mir“" : "Aus: nur du siehst es")+"</small></span><em class=\"sw-mini"+(x.sh ? " on" : "")+"\"></em></button></div>"+
+    "<button type=\"button\" class=\"btn deltrip tg-off\" data-act=\"tgioff\" data-id=\""+esc(x.id)+"\">Mich entfernen</button></div>";
+  if(first){ cp.innerHTML = h; cp.hidden = false; } else catKeep(h);
+  tgFill(cp);
+}
+function tgView(id, foreign){ var x = (foreign ? (TGF.L || []) : TGIN.L).filter(function(y){ return y.id===id; })[0]; if(!x) return;
+  tgImg(x).then(function(d){ if(!d){ toast(x.k==="s" ? "Die Story ist abgelaufen." : "Das Foto ist nicht mehr verfügbar.", false); return; }
+    closeCatPop(); TGI = null; hlStOpen({n:x.pl || (x.k==="s" ? "Story" : "Foto"), slides:[{u:d, n:x.pl || "", sub:"von "+atn(x.byn || "Jemand")}]}); }); }
+function tgItemOff(id){ var x = TGIN.L.filter(function(y){ return y.id===id; })[0]; if(!x) return; TGI = null; closeCatPop();
+  var K = tgK(x.k, x.t, x.p); if(x.k==="p" && !TGD[K]) TGD[K] = {tg:[tgMe()], at:Date.now()};
+  TGIN.L = TGIN.L.filter(function(y){ return y!==x; }); var keep = x;
+  tgUndoFlush(); TGUNDO = {k:x.k, a:x.t, b:x.p, was:(x.k==="p" ? TGD[K].tg : [tgMe()]).slice(), item:keep};
+  if(profOpen && profTab==="mitmir") renderProfile();
+  tShow({msg:"Du bist nicht mehr markiert", btn:"<button type=\"button\" data-act=\"tgundo\">Rückgängig</button>", ms:5000});
+  TGUNDO.t = setTimeout(tgUndoFlush, 5000); }
+/* fremdes Profil › Mit mir: nur, was die Person zeigt (sh) und du sehen darfst (Foto-Regeln) */
+var TGF = {u:"", L:null, busy:false};
+function tgFLoad(u){ if(!fbDb || !acct.user || !u) return; if(TGF.u===u && (TGF.L || TGF.busy)) return; TGF = {u:u, L:null, busy:true};
+  tgInCol(u).where("sh", "==", true).limit(60).get().then(function(qs){ if(TGF.u!==u) return;
+    TGF.L = qs.docs.map(function(d){ var v = d.data() || {}; return {id:d.id, k:v.k==="s" ? "s" : "p", t:v.t||"", p:v.p||"", by:v.by||"", byn:v.byn||"", pl:v.pl||"", at:+v.at||0, sh:true}; }).sort(function(a, b){ return b.at - a.at; });
+    TGF.busy = false; if(PFO && PFO.uid===u && PFO.tab==="mit") pfoRender(true); },
+    function(){ if(TGF.u!==u) return; TGF.L = []; TGF.busy = false; if(PFO && PFO.uid===u && PFO.tab==="mit") pfoRender(true); }); }
+function tgFHTML(u){ tgFLoad(u); var L = TGF.u===u ? TGF.L : null; if(!L) return skel(2);
+  if(!L.length) return chiEmpty((chName(u) || "Diese Person")+" zeigt noch keine Fotos, auf denen sie markiert ist.");
+  return "<div class=\"tg-g3\">"+L.map(function(x){ return "<button type=\"button\" class=\"tg-th\" data-act=\"tgfview\" data-id=\""+esc(x.id)+"\" data-tgimg=\""+esc(x.id)+"\" data-u=\""+esc(u)+"\" aria-label=\""+esc((x.pl || "Foto")+", von "+atn(x.byn || "Jemand"))+"\"></button>"; }).join("")+"</div>"; }
+/* Mitteilung / Push-Link ?mitmir=1 → Profil › Mit mir */
+function tgOpenMit(){ if(!acct.user) return; profTab = "mitmir"; if(typeof openProfile==="function") openProfile(); else renderProfile(); }
+var TGLINK = /[?&]mitmir=1/.test(location.search); if(TGLINK){ try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])mitmir=1&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){} }
+function tgLinkGo(){ if(!TGLINK || !acct.user) return; TGLINK = false; setTimeout(tgOpenMit, 400); }
+function tgAct(a, t){
+  var k = t.getAttribute("data-k"), A = t.getAttribute("data-a"), B = t.getAttribute("data-b"), id = t.getAttribute("data-id");
+  switch(a){
+    case "tgshow": tgShow(k, A, B); break;
+    case "tgclose": tgClose(); break;
+    case "tgpick": tgPick(k, A, B); break;
+    case "tgpclose": tgPickBack(); break;
+    case "tgtog": tgTog(t.getAttribute("data-uid")); break;
+    case "tgsave": tgSave(); break;
+    case "tgmeoff": if(TGS) tgMeOff(TGS.k, TGS.a, TGS.b); break;
+    case "tgundo": if(TGUNDO && TGUNDO.item){ TGIN.L.push(TGUNDO.item); TGIN.L.sort(function(x, y){ return y.at - x.at; }); } tgUndo(); if(profOpen && profTab==="mitmir") renderProfile(); break;
+    case "tgsh": tgShSet(id, !(TGIN.L.filter(function(y){ return y.id===id; })[0] || {}).sh); break;
+    case "tgitem": tgItem(id); break;
+    case "tgiclose": TGI = null; closeCatPop(); break;
+    case "tgview": tgView(id); break;
+    case "tgfview": tgView(id, true); break;
+    case "tgioff": tgItemOff(id); break;
+    case "tgprof": TGS = null; closeCatPop(); if(typeof stClose==="function") stClose(true); pfoOpen(t.getAttribute("data-uid")); break;
+  }
+}
 /*@@ src/teile/10-karte.js @@*/
 /* ---------- Tage der Reise ---------- */
 var DAYCACHE = null;
@@ -28320,6 +28611,7 @@ function phMetaHTML(ph){
   var mt = [iD ? "<span class=\"pv-id\"><i class=\""+yel(iD).trim()+"\" style=\"background:"+dayColor(iD)+"\">"+iD.n+"</i>"+esc(iD.lbl)+"</span>" : ""].filter(Boolean);
   var capH = "<div class=\"pv-cap pv-info\">"+(ip ? "<b class=\"pv-pn\">"+esc(ip.n)+"</b>" : "")+
     (cap ? "<p"+(isRO() ? "" : " data-act=\"capedit\" data-ph=\""+ph+"\" role=\"button\" tabindex=\"0\"")+">"+esc(cap)+"</p>" : (isRO() ? "" : "<button type=\"button\" class=\"pv-capadd\" data-act=\"capedit\" data-ph=\""+ph+"\">＋ Text zum Foto</button>"))+
+    (typeof tgLine==="function" ? tgLine("p", S.cur, ph, "pv-tg") : "")+
     (mt.length || vH ? "<div class=\"pv-mt\">"+mt.join("")+(mt.length && vH ? "<span class=\"pv-dot\">·</span>" : "")+vH+"</div>" : "")+"</div>";
   var soc = phSocial(), h = capH+"<div class=\"pv-side\">", SV = function(d, fill){ return "<svg viewBox=\"0 0 20 20\" fill=\""+(fill||"none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
   var L = soc ? phLikes(ph) : [], mine = soc && L.some(function(c){ return c.by===acct.user.uid; }), C = soc ? (CMTS["ph:"+ph] || []) : [];
@@ -28402,6 +28694,7 @@ function openPhMore(ph, btn){
   var own = phPlace(ph) || (jp && jp.pid), op = P(own), I = function(d, cls){ return "<span class=\"ai"+(cls?" "+cls:"")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg></span>"; };
   var row = function(act, ic, tx, sub, extra){ return "<button type=\"button\" role=\"menuitem\" data-act=\""+act+"\" data-ph=\""+ph+"\""+(extra||"")+">"+ic+"<span class=\"cm-t\"><b>"+tx+"</b>"+(sub?"<small>"+sub+"</small>":"")+"</span></button>"; };
   var h = row("phmovepop", I(IC.pin), "Foto zuordnen", op ? "Jetzt: "+esc(op.n) : "");
+  if(typeof tgCan==="function" && acct.user && KNOWN[S.cur] && META[S.cur] && !isViewerOf(S.cur)){ var tgn = tgList("p", S.cur, ph).length; h += "<button type=\"button\" role=\"menuitem\" data-act=\"tgpick\" data-k=\"p\" data-a=\""+esc(S.cur)+"\" data-b=\""+ph+"\">"+I(IC.tag)+"<span class=\"cm-t\"><b>Personen markieren</b>"+(tgn ? "<small>"+tgn+" markiert</small>" : "")+"</span></button>"; }
   h += row("phsave", I(IC.download), "In Fotos sichern", CAMF[ph] && !CAMF[ph].saved ? "Noch nicht in deiner Mediathek" : "");
   h += row("phdel", I(IC.del, "warn"), "Foto löschen", "", " class=\"del\"");
   jpPopover("ph", btn, h, "phmore");
@@ -31348,6 +31641,7 @@ document.addEventListener("click", function(e){
     case "chijump": chiJump(t.getAttribute("data-k")); break;
     case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
     case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
+    case "tgshow": case "tgclose": case "tgpick": case "tgpclose": case "tgtog": case "tgsave": case "tgmeoff": case "tgundo": case "tgsh": case "tgitem": case "tgiclose": case "tgview": case "tgfview": case "tgioff": case "tgprof": closeJpMore(); tgAct(act, t); break;
     case "hlnew": case "hlopen": case "hlfopen": case "hlclose": case "hlback": case "hlnext": case "hlphotos": case "hlpick": case "hltop": case "hlcat": case "hltrippick": case "hltripset": case "hlcov": case "hlvis": case "hlsave": case "hldel": hlAct(act, t); break;
     case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "annt": case "anst": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": anAct(act, t); break;
     case "stnew": case "stopen": case "stclose": case "sttab": case "stpick": case "stunpick": case "sttrippick": case "stplopen": case "stplset": case "stlv": case "stpost": case "sthladd": case "sthlnew": case "stdel": case "staropen": case "starclose": case "starshow": case "stdur": stAct(act, t); break;
@@ -31494,7 +31788,7 @@ document.addEventListener("click", function(e){
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "pushset": if(PUSH.on) pushAus(); else pushEin(); break;
     case "pushpv": pushSetPv(t.getAttribute("data-v")); break;
-    case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); if(ntk==="chat" || ntk==="reise") pushPrefSave(); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
+    case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); if(ntk==="chat" || ntk==="reise" || ntk==="tag") pushPrefSave(); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
     case "ntunmute": chMuteSet(CH.byId[t.getAttribute("data-id")], false, function(){ if(accView==="s-mitt" && !$("acctPop").hidden) openSettings(); }); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) tbHome("lsView"); else openLsPage(); break;
