@@ -3,6 +3,7 @@
 Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: Entwürfe für den Planer https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVxiBgvbpjwTRzthBrhtjxw
 
 Entscheiden: Design des Planers – A Tagesfaden, B Route und Tage oder C Ziel für Ziel · Vorschläge in Projektdateien planer-entwuerfe-1112/ (planer-uebersicht.png) und im Thread
+Entschieden: 2026-12-11 – B · Route und Tage
 
 ## Auftrag
 
