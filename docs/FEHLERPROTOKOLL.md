@@ -54,6 +54,8 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Lösung (v1046):** Zahl am Symbol wieder ohne Warten; Protokoll mit 400-ms-Grenze; das ganze push-Ereignis spätestens nach 2,5 s fertig (`Promise.race`). Test „Push-Gestaltung“: Ereignis wird auch bei hängendem `setAppBadge`/Cache in < 3 s fertig und zeigt die Mitteilung.
 
+**Bestätigt:** Ferdinand 15:55 MEZ „Hat funktioniert“ (v1046 am iPhone). Die Pause-Entscheidung von 14:58 ist damit hinfällig.
+
 **Entscheidung Ferdinand 14:58:** Web-Push pausieren und mit der nativen App über APNs lösen (Backend-Plan Schritt 6). Diagnose (v1044) und Server-Verbesserung (987a34d) bleiben drin.
 
 **Version:** v1044. **Test:** „Diagnose Push: „/push“ im Chat …“; „Push-Gestaltung …“ (Service Worker läuft auch ohne Cache-API durch).
