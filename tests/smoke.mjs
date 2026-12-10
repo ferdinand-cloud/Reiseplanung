@@ -2734,6 +2734,57 @@ await test("Platzhalter im Tagesplan: anlegen mit Vorlage, Alternativen (Bereich
   ok(await page.locator(`#body [data-act=slotswapopen]`).count()===0 && await rp(`!slotOf("p6") && wishes().some(function(w){ return w.id==="p8"; })`), "Erledigter Ort bietet noch Tauschen an");
   await click("#plhPop [data-act=slotclose]").catch(()=>{});
 });
+await test("Ort als Alternative zum Platzhalter: „Zur Planung“ (Ort, Ort der Karte) und Ziehen auf den Platzhalter in der Tagesleiste (11.12.2026)", async () => {
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(300);
+  await rp(`(function(){ var t = T(); t.places.p8 = {id:"p8", n:"Los Tacos No. 1", c:"essen", la:40.7425, lo:-74.0060, list:"l_main", note:""}; t.places.p9 = {id:"p9", n:"Xi'an Famous Foods", c:"essen", la:40.7150, lo:-73.9970, list:"l_main", note:""}; renderAll(); return true; })()`);
+  const sid = await rp(`slotNew(cur, {st:"mi", at:1})`);
+  ok(!!sid && await rp(`ord(cur).indexOf("${sid}")===1`), "Platzhalter nicht angelegt");
+  const o0 = await rp(`ord(cur).join()`);
+  // 1) Ortskarte › Zur Planung: Platzhalter als Wahl, Tippen macht den Ort zur Alternative (nicht eingeplant)
+  await rp(`select("p8"); true`); await page.waitForTimeout(300);
+  const pb = page.locator("[data-act=planpick][data-pid=p8]:visible").first();
+  if(await pb.count()) await pb.click(); else await rp(`(function(){ var b = document.createElement("button"); b.setAttribute("data-pid", "p8"); planPick(b); return true; })()`);
+  await page.waitForTimeout(250);
+  await page.waitForSelector(`#planPop [data-act=planslot][data-sid="${sid}"]`, {state:"visible", timeout:4000}).catch(() => {});
+  ok(await visible(`#planPop [data-act=planslot][data-sid="${sid}"]`), "„Zur Planung“ bietet den Platzhalter nicht an");
+  ok((await page.locator(`#planPop [data-act=planslot][data-sid="${sid}"]`).innerText()).includes("Mittagessen"), "Platzhalter-Name fehlt");
+  await page.waitForTimeout(400); await rp(`document.querySelector('#planPop [data-act=planslot][data-sid="${sid}"]').click(); true`); await page.waitForTimeout(250);
+  ok(await rp(`slotAlts("${sid}").join()==="p8" && !dayOf("p8") && ord(cur).join()===${JSON.stringify(o0)}`), "Ort nicht als Alternative übernommen (oder eingeplant): "+await rp(`slotAlts("${sid}").join()+" | "+ord(cur).join()`));
+  ok(await rp(`$("planPop").hidden && (!$("plhPop") || $("plhPop").hidden)`), "Bereich bleibt offen oder Platzhalter-Bereich öffnet sich");
+  // erneut: schon Alternative → ausgegraut
+  await rp(`(function(){ var b = document.createElement("button"); b.setAttribute("data-pid", "p8"); planPick(b); return true; })()`); await page.waitForTimeout(250);
+  ok(await rp(`!!document.querySelector('#planPop .plan-slot[disabled]') && !document.querySelector('#planPop [data-act=planslot][data-sid="${sid}"]')`), "Schon zugeordneter Platzhalter nicht ausgegraut: "+await rp(`$("planPop").innerHTML.slice(-600)+" "+JSON.stringify(PLANCTX)`));
+  await click("#planPop [data-act=plancancel]"); await page.waitForTimeout(200);
+  // 2) Ort der Karte (noch nicht in der Reise): wird gemerkt und Alternative
+  await rp(`poiSel = {n:"Café Alternative", cls:"cafe", sub:"cafe", c:"cafe", la:40.7290, lo:-73.9990, addr:""}; select("poi"); true`); await page.waitForTimeout(250);
+  await rp(`(function(){ var b = document.createElement("button"); b.setAttribute("data-poi", "1"); planPick(b); return true; })()`);
+  await page.waitForSelector(`#planPop [data-act=planslot][data-sid="${sid}"]`, {state:"visible", timeout:4000}).catch(() => {}); await page.waitForTimeout(400);
+  await rp(`document.querySelector('#planPop [data-act=planslot][data-sid="${sid}"]').click(); true`); await page.waitForTimeout(300);
+  ok(await rp(`slotAlts("${sid}").map(function(a){ return P(a).n; }).indexOf("Café Alternative") > -1 && ord(cur).join()===${JSON.stringify(o0)}`), "Ort der Karte nicht als Alternative übernommen");
+  await rp(`select(null); closeMenus(); true`); await page.waitForTimeout(200);
+  // 3) Ziehen auf den Platzhalter in der Tagesleiste: Zeile leuchtet, nichts rückt auseinander, Ablegen = Alternative
+  await rp(`kvPlanOpen(true); kvDragOn(true); true`); await page.waitForTimeout(300);
+  ok((await page.locator(`#kvPlan .kvp-r[data-id="${sid}"] small`).innerText()).includes("2 Alternativen"), "Platzhalter-Zeile zeigt die Zahl der Alternativen nicht");
+  const mid = await rp(`(function(){ var b = document.querySelector('#kvPlan .kvp-r[data-id="${sid}"]'), r = b.getBoundingClientRect(); return [r.left + 60, r.top + r.height/2 + KVLIFT]; })()`);
+  await rp(`kvDropHint(${mid[0]}, ${mid[1]}, "p9"); true`); await page.waitForTimeout(100);
+  ok(await rp(`document.querySelector('#kvPlan .kvp-r[data-id="${sid}"]').classList.contains("kv-slothit") && !document.querySelector("#kvPlan [data-kvdy]") && kvG && kvG.s==="${sid}"`), "Platzhalter wird beim Ziehen nicht als Ziel gezeigt");
+  ok((await rp(`$("kvLift").textContent`)).includes("Alternative für „Mittagessen“"), "Schwebende Karte sagt nicht „Alternative für …“");
+  // weg vom Platzhalter (in eine Lücke): wieder Einsortieren
+  const gap = await rp(`(function(){ var r = [].slice.call(document.querySelectorAll("#kvPlan .kvp-r")).map(function(b){ return b.getBoundingClientRect(); }); return [r[0].left + 60, r[r.length-1].bottom + 8 + KVLIFT]; })()`);
+  await rp(`kvDropHint(${gap[0]}, ${gap[1]}, "p9"); true`); await page.waitForTimeout(100);
+  ok(await rp(`!document.querySelector("#kvPlan .kv-slothit") && kvG && !kvG.s && kvG.g >= 0`), "Markierung bleibt nach dem Verlassen des Platzhalters");
+  await rp(`kvDropHint(${mid[0]}, ${mid[1]}, "p9"); true`); await page.waitForTimeout(100);
+  ok(await rp(`kvDropAt(${mid[0]}, ${mid[1]}, "p9")`), "Ablegen auf dem Platzhalter klappt nicht");
+  await rp(`kvDragOn(false); true`);
+  ok(await rp(`slotAlts("${sid}").indexOf("p9") > -1 && !dayOf("p9") && ord(cur).join()===${JSON.stringify(o0)}`), "Gezogener Ort nicht Alternative oder doch eingeplant: "+await rp(`slotAlts("${sid}").join()+" | "+ord(cur).join()`));
+  ok(await rp(`!document.querySelector(".kv-slothit") && !$("kvLift")`), "Nach dem Ablegen bleibt Markierung oder Karte");
+  // ein Stopp des Tages wird weiter nur umsortiert (nie Alternative)
+  await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(200);
+  const st = await rp(`ord(cur).filter(function(x){ return !isSlot(x) && !isHStop(x); })[0]`);
+  await rp(`kvDropHint(${mid[0]}, ${mid[1]}, "${st}"); true`);
+  ok(await rp(`!document.querySelector("#kvPlan .kv-slothit")`), "Stopp des Tages wird als Alternative angeboten");
+  await rp(`kvDropOff(); kvDragOn(false); kvPlanClose(); true`);
+});
 await test("Tagesplan: Orte ohne Griff, verschieben nur nach 1 s Halten (nicht beim Scrollen), mit Anheben", async () => {
   await seed();
   await rp(`(function(){ setSheet("full"); setDView("p"); renderAll(); return true; })()`); await page.waitForTimeout(300);
