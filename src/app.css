@@ -8137,11 +8137,12 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .ch-arcrow b{flex:1;font-size:16px;font-weight:500}
 .ch-arcrow small{font-size:14px;color:var(--muted,#8e8e93)}
 .ch-arcrow small.un{color:var(--accent);font-weight:600}
-.ch-arch{padding-top:0;margin-top:-6px}
-.ch-arctop{position:static;padding-left:0;padding-right:0;background:none !important}
+/* Archiv-Kopf: Zeile steht wie „Chats“ ganz oben – .chi-top bringt sonst den Statusleisten-Abstand ein zweites Mal mit (#chView hat ihn schon) */
+.ch-arctop{position:static;padding:0;background:none !important}
 .ch-arcnote{margin:0 0 10px;font-size:13px;color:var(--muted,#8e8e93);text-align:center}
-.ch-arcgh{position:absolute;left:0;right:0;pointer-events:none;background:var(--sheet)}
-.ch-arcdim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+.ch-arcgh,.ch-arcbg{position:absolute;left:0;right:0;box-sizing:border-box;pointer-events:none;background:var(--sheet)}
+.ch-arcgh{overflow:hidden}
+.ch-arcdim{position:absolute;left:0;right:0;background:#000;opacity:0;pointer-events:none}
 /* Zeilen wischen: Knöpfe liegen hinter der Zeile, die Zeile folgt dem Finger */
 .ch-list{position:relative}
 .ch-list > .ls-row{touch-action:pan-y;-webkit-touch-callout:none}

@@ -16196,6 +16196,38 @@ await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, 
   await swipe(innerW(page) - 6, 40, b.y, 10).catch(() => {});
   await rp(`cfgSet = window.__cs0; chMarkRead = window.__mr0; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
 });
+await test("Archiv-Seite im Chat (10.12., IMG_3419): Titel steht oben wie „Chats“, Seite kommt deckend von rechts, alte Liste erscheint nicht im Hintergrund und springt nicht", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var t = Date.now(); window.__cs1 = cfgSet;
+    cfgSet = function(cid, o){ var cur = Object.assign({}, CFG[cid] || {}); Object.keys(o).forEach(function(k){ var v = o[k]; if(v && v.isEqual || v===null) delete cur[k]; else cur[k] = v; }); CFG[cid] = cur; return Promise.resolve(); };
+    CFG = {}; CH.list = [0,1,2,3].map(function(i){ return {id:"u"+i+"_u_me", members:["u_me","u"+i], last:{at:t - i*60000, from:"u_me", t:"Hallo "+i}}; });
+    CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true; chArcSet("u3_u_me", true); openChPage(); true`); await page.waitForTimeout(700);
+  const r = (sel) => page.evaluate((sel) => { const e = document.querySelector(sel); if(!e) return null; const b = e.getBoundingClientRect(); return {x:b.left, y:b.top, w:b.width, h:b.height, b:b.bottom}; }, sel);
+  const t0 = await r("#chView .ch-page .ch-title b");
+  ok(!!t0, "Titel „Chats“ fehlt");
+  await page.locator("#chView .ch-arcrow").click(); await page.waitForTimeout(120);
+  // Geist = altes Bild an derselben Stelle (kein Sprung), bildschirmhoch; hinter der neuen Seite eine deckende Fläche bis zum rechten Rand
+  const g = await r("#chView .ch-arcgh"), gt = await r("#chView .ch-arcgh .ch-title b"), bg = await r("#chView .ch-arcbg"), vh = await rp(`innerHeight`);
+  ok(g && bg && gt, "Übergang fehlt: "+JSON.stringify([g, bg, gt]));
+  ok(Math.abs(gt.y - t0.y) < 1.5 && Math.abs(gt.w - t0.w) < 1.5, "Alte Liste springt beim Übergang: "+JSON.stringify([t0, gt]));
+  ok(g.y <= 1 && g.h >= vh - 1 && bg.y <= 1 && bg.h >= vh - 1 && bg.x + bg.w >= 389, "Ebenen decken nicht den ganzen Bildschirm: "+JSON.stringify([g, bg, vh]));
+  ok(await rp(`getComputedStyle(document.querySelector("#chView .ch-arcbg")).backgroundColor!=="rgba(0, 0, 0, 0)"`), "Fläche hinter der neuen Seite ist durchsichtig");
+  await shot("chat-archiv-mitte");
+  await page.waitForTimeout(550);
+  ok(await rp(`!document.querySelector("#chView .ch-arcgh,#chView .ch-arcbg,#chView .ch-arcdim")`), "Übergangsebenen bleiben liegen");
+  // Kopf: kein zweiter Statusleisten-Abstand, Titel auf Höhe von „Chats“, Liste direkt darunter
+  ok(await rp(`getComputedStyle(document.querySelector("#chView .ch-arctop")).paddingTop==="0px"`), "Archiv-Kopf hat oben noch Abstand (Statusleiste doppelt)");
+  const x = await r("#chView .ch-arctop [data-act=charcx]"), a = await r("#chView .ch-arctop .chi-tt"), row = await r("#chView .ch-arclist .ls-row");
+  ok(x && a && row && Math.abs(x.y - t0.y) <= 4, "„Archiviert“ steht nicht oben wie „Chats“: "+JSON.stringify([t0, x, a]));
+  ok(row.y - x.b < 90, "Großer Leerbereich zwischen Kopf und Liste: "+JSON.stringify([x, row]));
+  await shot("chat-archiv-oben");
+  await page.locator("#chView [data-act=charcx]").click(); await page.waitForTimeout(120);
+  const gb = await r("#chView .ch-arcgh .chi-tt");
+  ok(gb && Math.abs(gb.y - a.y) < 1.5, "Archiv springt beim Zurück: "+JSON.stringify([a, gb]));
+  await page.waitForTimeout(550);
+  ok(await rp(`!CHARC && !document.querySelector("#chView .ch-arcgh,#chView .ch-arcbg,#chView .ch-arcdim") && !!document.querySelector("#chView .ch-arcrow")`), "Zurück aus dem Archiv geht nicht sauber");
+  await rp(`cfgSet = window.__cs1; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
+});
 function innerW(){ return 390; }
 
 /* Kontrast Dunkelmodus (Ferdinand 09.12.2026): Symbole/Texte heben sich deutlich von ihrem Hintergrund ab */

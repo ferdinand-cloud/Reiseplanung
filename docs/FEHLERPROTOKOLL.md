@@ -6,6 +6,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 10.12.2026 · Chat › Archiviert: großer Leerbereich oben, alte Liste blitzt beim Hereinfahren durch (Ferdinand 15:27, IMG_3419)
+
+**Meldung:** „Wenn man auf Archiviert klickt, haben wir ein Darstellungsproblem. Eigentlich muss die Seite von rechts einfach reinkommen, ohne dass im Hintergrund noch irgendwas zu sehen ist und dann auch noch erscheint und wieder weggeht. Und das Archiviert muss ganz oben stehen, so wie auch das bei Chats.“ Screenshot: Kopf „Archiviert“ rund eine Statusleisten-Höhe tiefer als „Chats“.
+
+**Ursache (mit Beleg):**
+1. *Leerbereich:* Der Archiv-Kopf nutzt die Klasse `.chi-top` (aus der Chat-Info). Die bringt `padding-top: env(safe-area-inset-top) + 8px` mit – den Statusleisten-Abstand, den `#chView` (`.profview`) schon selbst hat. Am iPhone also ~59 px doppelt. Die Überschreibung `.ch-arctop` setzte nur links/rechts auf 0.
+2. *Aufblitzen:* In `chArcGo` (08i-chat-gesten.js) war die hereinfahrende Seite `.ch-page` durchsichtig (`.pf` ohne Hintergrund) und nur so hoch wie ihr Inhalt. Der Geist der alten Liste lag darunter und schien durch die neue Seite durch, bis er nach 520 ms entfernt wurde („erscheint und geht wieder weg“). Zudem saß der Geist ohne die Ränder von `#chView` (oben Statusleiste + 8 px, seitlich 16 px) – das alte Bild sprang beim Start nach oben und wurde breiter. Beleg: Test mit altem Stand – Geist-Titel 8 px höher als „Chats“, Geist nur 376 px hoch statt bildschirmhoch, keine deckende Fläche hinter der neuen Seite.
+
+**Lösung (v1050):** `.ch-arctop` ohne eigenen oberen Abstand, Kopf steht wie „Chats“. Geist ist jetzt ein bildschirmgroßer Rahmen mit den Rändern von `#chView`, darin das alte Bild an derselben Stelle; hinter der hereinfahrenden Seite fährt eine deckende Fläche `.ch-arcbg` mit (gleiche Bewegung, 0,5 s, Apple-Kurve). Abdunkeln ebenfalls bildschirmhoch an der Scroll-Lage.
+
+**Test:** „Archiv-Seite im Chat (10.12., IMG_3419) …“ (Geist ohne Sprung, Ebenen bildschirmhoch und deckend, Kopf ohne oberen Abstand auf Höhe von „Chats“, Liste direkt darunter, Zurück sauber).
+
 ## 10.12.2026 · Push-Mitteilung kommt nicht mehr, aber rote Zahl am App-Symbol (Ferdinand 14:13/14:17)
 
 **Meldung:** „Die Push-Benachrichtigungen funktionieren nicht mehr.“ Danach: „Bei der App auf dem Homescreen ist eine rote 1, aber ich habe keine Push-Benachrichtigung bekommen.“ Mitteilungszentrale leer, kein Fokus, Sperrbildschirm in den iOS-Einstellungen an.
