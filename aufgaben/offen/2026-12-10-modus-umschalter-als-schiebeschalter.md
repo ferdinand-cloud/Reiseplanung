@@ -1,0 +1,11 @@
+# Modus-Umschalter als Schiebeschalter
+
+Eingang: 2026-12-10 · Quelle: Sprachchat · Thread: –
+
+## Auftrag
+
+Oben rechts wechselt Ferdinand zwischen „Bearbeiten“ und dem Reise-/Ansichtsmodus. Heute muss er dafür jeweils auf das passende Zeichen tippen.
+
+- Gewünscht: ein Schiebeschalter (Toggle), der bei jedem Tippen zwischen den beiden Modi hin- und herspringt, egal wo man ihn antippt.
+- Vermutlich gemeint: der Umschalter Auge/Stift (`tm-mode`, `17-wunschliste-reise.js`). Falls unklar, Ferdinand kurz fragen, welcher Schalter gemeint ist.
+- `docs/BEWEGUNG.md` für die Schiebe-Bewegung beachten.
