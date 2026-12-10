@@ -13134,6 +13134,42 @@ await test("Profil-Weltkarte Globus (Entwurf A Fotokreise): Länder getönt, gep
   await rp(`GLOBE = false; wmStop(); profTab = "mine"; closeProfile(); true`);
 });
 
+await test("Fremdes Profil: Globus wie im eigenen Profil (nur freigegebene Orte), Fotokreis je Reise, Glas-Karte öffnet die Reise", async () => {
+  await seed();
+  await rp(`(function(){ acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; CHPROF.u_gl = {name:"globi"}; fbDb = null; GLOBE = true; pfoOpen("u_gl");
+    var ph = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' fill='%23c33'/%3E%3C/svg%3E";
+    var mk = function(id, n, trip, la, lo, at, photos){ var v = {id:id, n:n, trip:trip, la:la, lo:lo, at:at, c:"sight", photos:photos || [], cm:[], src:"recs", key:"pfo:u_gl/"+id}; DC.byKey[v.key] = v; return v; };
+    PFO.items = [mk("a", "Belém", "Lissabon 2024", 38.69, -9.2, 3e12, [ph]), mk("b", "Alfama", "Lissabon 2024", 38.71, -9.13, 2.9e12), mk("c", "Senso-ji", "Japan", 35.71, 139.79, 2e12), mk("d", "Kolosseum", "", 41.89, 12.49, 1e12)];
+    PFO.busy = false; PFO.src = "recs"; PFO.tab = "map"; pfoRender(); return true; })()`);
+  await page.waitForFunction(() => window.__rp(`!!PFOMAP && PFOMAP.isStyleLoaded() && !!PFOMAP.getLayer("pfwc") && !!WMLAND && (PFOMAP.getSource("pfwland")._data.features||[]).length > 0`), null, {timeout:15000}).catch(() => {});
+  await page.waitForTimeout(1800);
+  ok(await rp(`var p = PFOMAP && PFOMAP.getProjection && PFOMAP.getProjection(); !!p && p.type==="globe"`), "Fremdes Profil zeigt keinen Globus");
+  const cc = await rp(`JSON.stringify((PFOMAP.getSource("pfwland")._data.features||[]).map(function(f){ return f.properties.cc; }).sort())`);
+  ok(cc===JSON.stringify(["IT", "JP", "PT"]), "Länder der Person falsch getönt (nur ihre veröffentlichten Orte): "+cc);
+  ok(await rp(`PFWG.length===3 && PFWG.filter(function(g){ return g.n==="Lissabon 2024"; })[0].cov.indexOf("data:")===0 && !PFOMAP.getLayer("wmlp")`), "Fotokreise je Reise falsch: "+await rp(`JSON.stringify(PFWG.map(function(g){ return [g.n, g.r, !!g.cov]; }))`));
+  ok(await rp(`/3/.test(document.querySelector("#pfoView .pfo-wm .wm-stats").textContent) && /Länder/.test(document.querySelector("#pfoView .pfo-wm .wm-stats").textContent)`), "Zahlen auf dem Globus fehlen: "+await rp(`document.querySelector("#pfoView .pfo-wm .wm-stats").textContent`));
+  // eigene Reisen des Betrachters tauchen nicht auf (nur Daten der Person)
+  ok(await rp(`!PFOMAP.getSource("wmt") && !PFOMAP.getSource("fl")`), "Eigene Reisen/Flüge auf dem fremden Globus");
+  await shot("profil-fremd-globus");
+  // Neuzeichnen derselben Seite (z. B. Zahl nachgeladen) behält den Globus
+  await rp(`window.__pm = PFOMAP; pfoRender(true); true`);
+  ok(await rp(`PFOMAP===window.__pm && !!document.querySelector("#pfoView .pfo-wm .maplibregl-canvas")`), "Globus wird beim Neuzeichnen neu aufgebaut");
+  // Fotokreis antippen → Glas-Karte → „Reise ansehen“ öffnet die Reise im Profil
+  await rp(`var g = PFWG.filter(function(x){ return x.n==="Japan"; })[0]; PFOMAP.jumpTo({center:[g.lo, g.la], zoom:5}); true`);
+  await page.waitForFunction(() => window.__rp(`PFOMAP.loaded() && PFOMAP.queryRenderedFeatures({layers:["pfwc"]}).some(function(x){ return !x.properties.point_count; })`), null, {timeout:5000}).catch(() => {});
+  await rp(`var g = PFWG.filter(function(x){ return x.n==="Japan"; })[0]; pfwTap(PFOMAP.project([g.lo, g.la])); true`);
+  await page.waitForTimeout(400);
+  ok(await visible("#pfoView .pfo-wm .wm-gc") && /Japan/.test(await rp(`document.querySelector("#pfoView .wm-gc").textContent`)), "Glas-Karte der Reise fehlt");
+  await shot("profil-fremd-globus-karte");
+  await page.tap("#pfoView .wm-gc .wm-gco"); await page.waitForTimeout(650);
+  ok(await rp(`PFO.trip==="Japan" && !PFOMAP && /Senso-ji/.test($("pfoView").textContent)`), "„Reise ansehen“ öffnet die Reise nicht");
+  // zurück: Reiter Karte mit Globus wieder da
+  await rp(`pfoGo(null); true`); await page.waitForTimeout(650);
+  ok(await rp(`PFO.tab==="map" && !!PFOMAP`), "Zurück aus der Reise: Globus fehlt");
+  await rp(`GLOBE = false; pfoClose(true); true`);
+  ok(await rp(`!PFOMAP`), "Globus bleibt nach dem Schließen bestehen");
+});
+
 const wmFullTest = async (n, vp) => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; profTab = "welt"; openProfile(); true`); await page.waitForTimeout(800);
