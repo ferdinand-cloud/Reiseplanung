@@ -10164,7 +10164,7 @@ function fbLoad(cb){
 /* App Check (Schritt 3 Backend-Plan, 10.12.2026): Firebase nimmt Anfragen nur aus der echten App an. Anbieter reCAPTCHA Enterprise
    (unsichtbar, ohne Rätsel). Schlüssel-ID ist öffentlich; leer = aus. Nur auf der echten Adresse: Der Schlüssel gilt nur für diese Domain,
    lokal/in Tests gäbe es nur Fehlversuche. Solange in der Konsole nicht „Erzwingen“ gewählt ist, zählt Firebase nur mit (beobachten). */
-var APPCHECK_KEY = "", APPCHECK_HOST = "ferdinand-cloud.github.io", AC = null;
+var APPCHECK_KEY = "6LfaI0QuAAAAAAmoS0EaHcK3a2xP8srx3DvG7SYz", APPCHECK_HOST = "ferdinand-cloud.github.io", AC = null;
 function acStart(){
   if(AC || !APPCHECK_KEY || location.hostname!==APPCHECK_HOST || !window.rpAppCheck || !fb) return;
   try { AC = window.rpAppCheck.initializeAppCheck(fb._delegate || fb, {provider:new window.rpAppCheck.ReCaptchaEnterpriseProvider(APPCHECK_KEY), isTokenAutoRefreshEnabled:true}); }
