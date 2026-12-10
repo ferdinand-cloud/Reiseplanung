@@ -6,24 +6,24 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (7)
+## Zu testen am iPhone (6)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
 - [Profilseite anderer Personen](zu-testen/2026-12-06-profilseite-anderer-personen.md) – fremdes Profil aus Chat-Info, Suche, Kommentaren öffnen – Reiter Reisen/Tipps/Fotos/Karte/Gemeinsam · v696
 - [Roadtrip mit 2 Unterkünften](zu-testen/2026-12-06-roadtrip-mit-2-unterkuenften.md) – mehrere Ziele mit je eigener Unterkunft durchspielen · v539
 - [Ziele am Griff ziehen](zu-testen/2026-12-06-ziele-am-griff-ziehen.md) – Reihenfolge der Ziele im Planer per Griff ändern · v546
-- [Abstimmung im Reisechat](zu-testen/2026-12-07-abstimmung-im-reisechat.md) – mit Mitreisenden über Platzhalter-Alternativen abstimmen, „Übernehmen“ · v627
 - [Fixierte Chats umsortieren](zu-testen/2026-12-10-fixierte-chats-umsortieren.md) – Fixierte Chats per Halten und Ziehen umsortieren · v1059
 
 ## In Arbeit (0)
 
 _nichts_
 
-## Als Nächstes (17, in dieser Reihenfolge)
+## Als Nächstes (18, in dieser Reihenfolge)
 
 - [ÖPNV-Navigation ignoriert Wegpunkte](offen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md)
 - [Verdacht: falsche Reise bei alten Chat-Fotos](offen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md)
+- [Abstimmung im Reisechat](offen/2026-12-07-abstimmung-im-reisechat.md) – nicht ok: 2026-12-11 – Abstimmung nicht testbar: Ein Platzhalter lässt sich gar nicht mit Alternativen belegen. Beim Hinzufügen eines Orts zur Planung fehlt die Möglichkeit, ihn als Alternative zu einem Platzhalter hinzuzufügen.
 - [Etappen-Menü mit Routenart-Umschalter](offen/2026-12-07-etappen-menue-mit-routenart-umschalter.md) – nicht ok: 2026-12-11 – Umschalten der Routenart und Routenoptionen funktionieren. Aber: Tippt man auf eine Routenoption, steht oben die Überschrift „Unterwegs“ nicht mittig, sondern zu weit links. Gewünscht: Überschrift mittig.
 - [Kommentare liken und beantworten](offen/2026-12-07-kommentare-liken-und-beantworten.md) – nicht ok: 2026-12-11 – Herz, Antworten als Faden und Emojis funktionieren. Ausblenden: Heute lassen sich Antworten erst ab der zweiten Einrückung ausblenden; die erste Antwortebene (eingerückte Antworten direkt auf einen Foto-Kommentar) nicht. Gewünscht: Der Foto-Kommentar selbst bleibt immer stehen, seine Antworten lassen sich schon ab der ersten Ebene ausblenden. Außerdem: Im Kommentarfeld springt das Feld beim Wechsel der Tastatur zwischen Emoji und Text (bekanntes Problem). Vorher beim Koordinator nachfragen, dort gibt es Regeln dazu (vgl. docs/BEWEGUNG.md Regel 5 Nr. 4, docs/FALLEN.md „Emoji-Wechsel“).
 - [Suche in der Chat-Übersicht](offen/2026-12-07-suche-in-der-chat-uebersicht.md) – nicht ok: 2026-12-11 – Suche selbst funktioniert. Aber: Beim Antippen des Suchfelds (Tastatur geht auf) erscheint rechts NEBEN dem Feld ein X-Knopf, und das Feld wird von rechts schmaler. Gewünscht: Das X sitzt IM Suchfeld, das Feld behält seine Breite.
