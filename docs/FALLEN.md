@@ -127,4 +127,4 @@
 - **Kartenknöpfe hinter der Ortskarte** · *falsch:* Lage nur über dem Tagesplan gerechnet · *richtig:* `k2Place` rechnet mit allem, was offen ist · v846.
 - **Glas: Menü darunter scheint durch** · *richtig:* darunterliegenden Inhalt ausblenden, solange der zweite Bereich offen ist (`body.k2sub`).
 - **Profil: Kapseln Alle · Beobachtet · Ziele rutschen beim Tipp auf „Ziele“ 2 px hoch** · *falsch:* Zeile bei „Ziele“ ohne Umschalter anders gebaut (ohne `.pf-chrow`, eigener Abstand), Verdacht lag auf dem Feld „Link oder Name einfügen“ · *richtig:* Zeile immer `.pf-chrow` mit fester Mindesthöhe, Umschalter nur weglassen · Test „Profilkapseln stehen fest …“ · v1064.
-
+- **Haken auf Akzentfläche im Dunkelmodus zu hell (Fotos zuordnen)** · *falsch:* Schrift/Rand fest `#fff` auf `var(--accent)` · *richtig:* `var(--onac,#fff)` für alles auf Akzent · Test „Kontrast Dunkelmodus“ · v1072.
