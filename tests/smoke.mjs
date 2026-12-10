@@ -1590,7 +1590,7 @@ await test("Hotel von der Karte: Kachel „Unterkunft“ öffnet Nächte-Wahl, E
   const sb = await page.locator("#stayPop .ag-card").boundingBox(), vh = page.viewportSize().height;
   ok(Math.abs(sb.y + sb.height - (vh - await LIFT())) < 3, "Bereich liegt nicht unten an: "+JSON.stringify(sb));
   ok(await page.locator("#stayPop .sh-head .sh-grip").count()===1 && await page.locator("#stayPop .sh-head [data-act=stayclose]").count()===1 && await page.locator("#stayPop .sh-foot [data-act=staysave]").count()===1, "Kopf ohne Griff/× oder Einplanen nicht unten");
-  ok(await rp(`WEG.some(function(w){ return w.m.indexOf("#stayPop")===0; }) && !!UPANIM.shup`), "Wegwischen nicht eingetragen");
+  ok(await rp(`WEG.some(function(w){ return w.m.indexOf("#stayPop")===0; })`), "Wegwischen nicht eingetragen");
   ok(await page.locator("#stayPop #syN").count()===0, "Name soll nicht als Eingabefeld erscheinen");
   ok(await rp(`STAY && STAY.from===days()[3].key && STAY.to===days()[5].key`), "Vorschlag nicht die offenen Nächte: "+await rp(`JSON.stringify(STAY)`));
   await shot("hotel-als-unterkunft");
@@ -5610,9 +5610,11 @@ await test("Tag wählen: zukünftiger Tag zeigt „Rückblick“ ausgegraut (kei
 await test("„Tag wählen“ als Bereich von unten (Zeitleiste C): unten bündig, fährt ein, Knöpfe Alle Tage/Rückblick, Fortschritt je Tag, wegwischbar", async () => {
   await seed();
   const k = await rp(`(function(){ var ds = days(); T().order[ds[0].key] = ["p1","p2"]; T().done.p1 = 1; cur = ds[0].key; allD = ""; tab = "day"; renderAll(); return {A:ds[0].key, B:ds[1].key}; })()`);
+  // Einfahren nur beim Öffnen (.sh-in, 10.12.2026) – unter Last ist es beim Prüfen schon vorbei, darum das Startsignal mitschreiben
+  await page.evaluate(() => { window.__an = []; document.addEventListener("animationstart", e => { if(e.target.classList && e.target.classList.contains("dp-sh")) window.__an.push(e.animationName); }); });
   await click("#k2h [data-act=daypop]");
   ok(await visible("#catPop .dp-sh"), "Bereich „Tag wählen“ fehlt");
-  ok(await rp(`getComputedStyle($("catPop").querySelector(".dp-sh")).animationName==="srup"`), "Fährt nicht von unten ein (srup)");
+  ok(await page.evaluate(() => window.__an.includes("srup")), "Fährt nicht von unten ein (srup): "+await page.evaluate(() => window.__an.join()));
   await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   const g = JSON.parse(await rp(`(function(){ var c = $("catPop").querySelector(".dp-sh"), r = c.getBoundingClientRect(); return JSON.stringify({b:Math.round(innerHeight - r.bottom), w:Math.round(r.width), iw:innerWidth, h:!!c.querySelector(".sh-head .sh-x[data-act=catclose]"), t:c.querySelector(".sh-t h2").textContent, all:!!c.querySelector(".dp-acts .dayall .dp-rb"), rc:!!c.querySelector(".dp-acts .dprc"), n:c.querySelectorAll(".dp-tl .dp-r").length, nd:days().length, sel:(c.querySelector(".dp-r[aria-pressed=true]")||{}).getAttribute && c.querySelector(".dp-r[aria-pressed=true]").getAttribute("data-day"), bar:(c.querySelector(".dp-r[data-day='${k.A}'] .dp-bar i")||{style:{}}).style.width}); })()`));
   ok(dockOk(g.b, g.w, g.iw, await LIFT()), "Nicht unten bündig über volle Breite: "+JSON.stringify(g));
@@ -6326,6 +6328,56 @@ await test("Regel: alles, was von unten erscheint, fährt mit der Feder wie Appl
   await rp(`tdraft.name = "Rom"; renderSheet(); true`); await page.waitForTimeout(60);
   ok(await page.evaluate(() => getComputedStyle(document.querySelector("#tripPop .ag-card")).animationName)==="none", "„Neue Reise“ fährt beim Neuzeichnen erneut ein");
   await rp(`closeTrip(); zClosePop(); closeProfile(); true`);
+});
+
+await test("Regel BEWEGUNG.md Block 2 (10.12.): EIN Weg für alle Flächen von unten – Feder ab dem ersten Bild, Griff, nur dahinter abgedunkelt, Fläche blendet nie ein", async () => {
+  await seed();
+  const T = await rp(`UPSPR.T`);
+  // öffnen (im Seitenkontext), im ersten rAF – vor dem ersten gemalten Bild – Dauer/Kurve lesen, dann Bild für Bild messen
+  const chk = (openJs, card, own) => page.evaluate(async ([openJs, card, T, own]) => {
+    window.__rp(openJs); await new Promise(res => requestAnimationFrame(res)); const c = document.querySelector(card); if(!c) return "Bereich fehlt";
+    const cs = getComputedStyle(c), up = window.__rp("UPANIM");
+    if(!up[cs.animationName] || Math.abs(parseFloat(cs.animationDuration) - T) > .03 || !/^linear\(/.test(cs.animationTimingFunction)) return "erstes Bild nicht mit der Feder: "+cs.animationName+" "+cs.animationDuration+" "+cs.animationTimingFunction.slice(0, 40);
+    const anc = []; for(let n = c.parentElement; n && n!==document.body; n = n.parentElement) anc.push(n);
+    const tops = [], ops = []; const t0 = performance.now();
+    await new Promise(res => { const f = () => { tops.push(c.getBoundingClientRect().top); ops.push(Math.min(+getComputedStyle(c).opacity, ...anc.map(n => +getComputedStyle(n).opacity))); if(performance.now() - t0 < T*1000 + 150) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    for(let k = 1; k < tops.length; k++) if(tops[k] > tops[k-1] + .5) return "Oberkante springt zurück: "+tops.map(Math.round).join(",");
+    if(ops.some(o => o < .999)) return "Bereich oder Fläche blendet ein (nur dahinter abdunkeln): "+ops.map(o => o.toFixed(2)).join(",");
+    if(own){ const sf = c.parentElement, ss = getComputedStyle(sf), b = getComputedStyle(sf, "::before");
+      if(ss.backgroundColor!=="rgba(0, 0, 0, 0)" || ss.backdropFilter!=="none" || ss.animationName!=="none") return "Fläche selbst dunkelt/blendet: "+ss.backgroundColor+" "+ss.backdropFilter+" "+ss.animationName;
+      if(b.content==="none" || Math.abs(parseFloat(b.animationDuration) - .4) > .01 || +b.opacity < .99) return "Abdunkeln nicht 0,4 s als eigene Schicht: "+b.content+" "+b.animationDuration+" "+b.opacity; }
+    const pse = [c, ...c.querySelectorAll(":scope > *, :scope > form > *")].flatMap(n => [getComputedStyle(n, "::before"), getComputedStyle(n, "::after")]).some(s => s.content!=="none" && s.display!=="none" && s.width==="36px" && s.height==="5px");
+    const ge = c.querySelector(":scope > :is([class*=grip],[class*=grab]), :scope > * > :is([class*=grip],[class*=grab])"); if(!pse && !(ge && ge.offsetWidth)) return "Griff fehlt";
+    return "ok"; }, [openJs, card, T, own]);
+  const L = [
+    ["Platzhalter", `slotOpenNew(cur, 0); true`, "#plhPop > .ag-card", `slotClose()`, 1],
+    ["Story-Archiv", `stArOpen(); true`, "#stArPop > .ag-card", `stArClose()`, 1],
+    ["Unterkunft", `stayOpen({hid:"h1"}); true`, "#stayPop > .ag-card", `stayClose()`, 1],
+    ["Reise nachtragen", `rnOpen(); true`, "#rnPop > .ag-card", `rnClose()`, 1],
+    ["Mitreisende", `shOpen(); true`, "#shPop > .ag-card", `shClose()`, 1],
+    ["Tag wählen", `openDayPop("p1"); true`, "#catPop > .pop-card", `closeCatPop()`, 1],
+    ["Passwort", `pwOpen(); true`, "#pwPop > .pop-card", `$("pwPop").hidden = true`, 1],
+    ["KI", `openAiChat(); true`, "#aiPop > .pop-card", `$("aiPop").hidden = true`, 1],
+    ["Reise-Menü", `$("k2trip").click(); true`, "#tripMenu", `closeMenus()`, 0],
+    ["Werkzeuge", `$("layersBtn").click(); true`, "#layers", `$("layers").hidden = true; document.body.classList.remove("k2lay")`, 0],
+  ];
+  for(const [n, o, c, x, own] of L){ const r = await chk(o, c, own); ok(r==="ok", n+": "+r); await rp(x+"; true"); await page.waitForTimeout(200); }
+  // Neuzeichnen fährt nicht neu ein (Platzhalter, Unterkunft)
+  await rp(`slotOpenNew(cur, 0); true`); await page.waitForTimeout(Math.round(T*1000) + 300);
+  await rp(`slotRender(); true`); ok(await rp(`getComputedStyle(document.querySelector("#plhPop > .ag-card")).animationName`)==="none", "Platzhalter fährt beim Neuzeichnen neu ein");
+  await rp(`slotClose(); stayOpen({hid:"h1"}); true`); await page.waitForTimeout(Math.round(T*1000) + 300);
+  await rp(`renderStayPop(); true`); ok(await rp(`getComputedStyle(document.querySelector("#stayPop > .ag-card")).animationName`)==="none", "Unterkunft fährt beim Neuzeichnen neu ein");
+  await rp(`stayClose(); true`);
+  // Etappen-Menü (wird erst angelegt): Feder ab dem ersten Bild
+  await rp(`legsList = true; select(null); setSheet("full"); renderSheet(); true`); await page.waitForTimeout(300);
+  const r = await chk(`document.querySelector("[data-act=lmpick][data-leg=\\"1\\"]").click(); true`, "#jpMenu.lm-sheet", 0); ok(r==="ok", "Etappen-Menü: "+r);
+  await shot("von-unten-etappen");
+  // alte Bauwege sind weg
+  ok(await rp(`typeof UPV==="undefined" && !UPANIM.shup`), "UPV/shup gibt es noch");
+  const css = fs.readFileSync(path.join(ROOT, "src", "app.css"), "utf8");
+  ok(!/@keyframes (shup|k2up|stvUp)\b/.test(css), "alte Keyframes shup/k2up/stvUp noch da");
+  ok(!/--in-up/.test(css), "altes Tempo --in-up noch da");
+  const own = /[^{}]*\{[^}]*animation:(srup|lmUp|cardup) [.\d][^}]*\}/.exec(css); ok(!own, "eigenes Tempo je Bereich noch da (statt var(--up-t)): "+(own ? own[0].slice(0, 160) : ""));
 });
 
 await test("Regel BEWEGUNG.md Block 2 (10.12.): Reise nachtragen, Tipps holen, Neue Reise fahren mit der Feder ab dem ersten Bild ein, mit Griff, nur dahinter abgedunkelt (0,4 s)", async () => {

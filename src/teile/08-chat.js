@@ -184,7 +184,7 @@ function openAsk(name, zid){
 }
 /* „Tipps holen“ als Bereich von unten im Aufbau von „Reise ankündigen“ Entwurf B (Ferdinand 08.12.2026, Bild reise-seite/4+5):
    Zielkarte mit Titelbild, Nachricht, runde Knöpfe Alle Freunde · Gruppen · Auswahl, blauer Hauptknopf unten.
-   Fährt ganz von unten ein (shIn/srup, UPV), deckend wie „Neue Reise“, wegwischbar (WEG in 15c-wegwischen.js) */
+   Fährt ganz von unten ein (shIn/srup, Feder), deckend wie „Neue Reise“, wegwischbar (WEG in 15c-wegwischen.js) */
 function askEl(){ var el = $("askPop"); if(!el){ el = document.createElement("div"); el.id = "askPop"; el.className = "acctpop trippop askpop"; el.hidden = true; document.body.appendChild(el);
     el.addEventListener("click", function(e){ if(e.target===el) askClose(); });
     el.addEventListener("input", function(e){ var t = e.target; if(!ASK || !t) return; if(t.id==="askT") ASK.txt = t.value; else if(t.id==="askQ"){ ASK.q = t.value; askFilter(); } }); } return el; }

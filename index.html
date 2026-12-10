@@ -885,7 +885,7 @@ body.pvfull.rc-on #rc{visibility:hidden}
 #pvLayer .pvi.warn{color:#ff8a80}
 #pvLayer .pv-save.hot{background:#fff;color:#111}
 /* Kommentare im Foto: Bereich von unten wie Instagram (Griff, × links, Titel mittig), Herz je Kommentar, Antworten eingerückt */
-.pv-panel{position:absolute;left:0;right:0;bottom:0;z-index:4;height:62%;max-height:calc(100% - env(safe-area-inset-top,0px) - 64px);display:flex;flex-direction:column;padding:0 0 var(--sab);border-radius:22px 22px 0 0;background:var(--sheet);color:var(--ink);box-shadow:0 -8px 30px rgba(0,0,0,.3);animation:shup .32s cubic-bezier(.2,.8,.2,1);transition:height .3s cubic-bezier(.2,.8,.2,1)}
+.pv-panel{position:absolute;left:0;right:0;bottom:0;z-index:4;height:62%;max-height:calc(100% - env(safe-area-inset-top,0px) - 64px);display:flex;flex-direction:column;padding:0 0 var(--sab);border-radius:22px 22px 0 0;background:var(--sheet);color:var(--ink);box-shadow:0 -8px 30px rgba(0,0,0,.3);animation:srup var(--up-t) var(--up-e);transition:height .3s cubic-bezier(.2,.8,.2,1)}
 .pv-panel.full{height:calc(100% - env(safe-area-inset-top,0px) - 64px)}
 .pv-grip{width:38px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 2px;flex:0 0 auto}
 .pv-ph{display:grid;grid-template-columns:32px 1fr 32px;align-items:center;padding:2px 14px 8px;touch-action:none}
@@ -1007,9 +1007,8 @@ img.loading{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 :root[data-theme="light"] .sh-card .nw-seg button[aria-checked=true]{background:var(--sheet)}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   .trippop.sh-on{place-items:end stretch;padding:calc(env(safe-area-inset-top) + 40px) 0 0}
-  .trippop.sh-on .ag-card.sh-card{width:100%;max-width:none;height:calc(100vh - env(safe-area-inset-top) - 40px);height:calc(100dvh - env(safe-area-inset-top) - 40px);max-height:none;border-radius:22px 22px 0 0;padding-bottom:calc(18px + var(--shsab,var(--sab)) + var(--shkb,0px));animation:shup .32s cubic-bezier(.2,.8,.2,1)}
+  .trippop.sh-on .ag-card.sh-card{width:100%;max-width:none;height:calc(100vh - env(safe-area-inset-top) - 40px);height:calc(100dvh - env(safe-area-inset-top) - 40px);max-height:none;border-radius:22px 22px 0 0;padding-bottom:calc(18px + var(--shsab,var(--sab)) + var(--shkb,0px))}
 } }
-@keyframes shup{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
 .acctpop{inset:0}
 .acctpop.agtop{place-items:start center;padding-top:calc(env(safe-area-inset-top) + 14px)}
 .acctpop .ag-card{max-height:calc(var(--vvh,100vh) - 40px)}
@@ -4559,7 +4558,7 @@ body.srch-open .top{z-index:61}
    Darum weder die Ebene noch die Fläche über opacity einblenden (Unschärfe setzt in WebKit sonst erst am Ende ein) –
    nur verschieben; die leichte Abdunklung oben kommt als Farbübergang. Ersetzt das allgemeine fxIn/agfade. */
 #srchPop.acctpop,#srchPop.acctpop.fx-in,#srchPop.acctpop.fx-fade{animation:srdim .3s ease both !important}
-#srchPop.acctpop > .ag-card.srch,#srchPop.acctpop.fx-in > .ag-card.srch,#srchPop.acctpop.fx-fade > .ag-card.srch{animation:srup .36s cubic-bezier(.2,.85,.25,1) both !important}
+#srchPop.acctpop > .ag-card.srch,#srchPop.acctpop.fx-in > .ag-card.srch,#srchPop.acctpop.fx-fade > .ag-card.srch{animation:srup var(--up-t) var(--up-e) both !important}
 @keyframes srup{from{transform:translateY(100%)}to{transform:none}}
 @keyframes srdim{from{background-color:rgba(0,0,0,0)}to{background-color:rgba(0,0,0,.08)}}
 @media (prefers-reduced-motion: reduce){ #srchPop.acctpop > .ag-card.srch,#srchPop.acctpop{animation:none !important} }
@@ -4646,7 +4645,7 @@ body.srch-open .top{z-index:61}
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   .card{left:0 !important;right:0 !important;bottom:0 !important;max-width:none !important;z-index:19;border-width:.5px 0 0 !important;border-radius:22px 22px 0 0 !important;
     padding:20px max(16px,env(safe-area-inset-right,0px)) calc(14px + var(--sab)) max(16px,env(safe-area-inset-left,0px)) !important;
-    box-shadow:0 -6px 28px rgba(0,0,0,.12) !important;animation:cardup .26s cubic-bezier(.2,.8,.2,1) !important}
+    box-shadow:0 -6px 28px rgba(0,0,0,.12) !important;animation:cardup var(--up-t) var(--up-e) !important}
   .card::before{content:"";position:absolute;top:7px;left:50%;margin-left:-18px;width:36px;height:5px;border-radius:3px;background:var(--muted);opacity:.35}
   .card .x{top:18px !important;right:max(14px,env(safe-area-inset-right,0px)) !important;z-index:2}
   .card > h3{padding-right:50px !important}
@@ -4925,7 +4924,7 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
   #jPop.jpsh{place-items:end stretch;padding:calc(env(safe-area-inset-top,0px) + 44px) 0 0}
   #jPop.jpsh .jp-wrap{width:100%;max-height:100%}
   /* die ganze Hülle (Karte + × + Stift/Auge) fährt ein, die Karte selbst nicht (sonst bleiben die Knöpfe stehen, 08.12.2026) */
-  #jPop.jpsh > .jp-wrap,#jPop.jpsh.fx-in > .jp-wrap{animation:cardup .28s cubic-bezier(.2,.8,.2,1) !important}
+  #jPop.jpsh > .jp-wrap,#jPop.jpsh.fx-in > .jp-wrap{animation:cardup var(--up-t) var(--up-e) !important}
   #jPop.jpsh .ag-card.jp,#jPop.jpsh.fx-in .ag-card.jp{animation:none !important}
   #jPop.jpsh .ag-card.jp{max-height:calc(100vh - env(safe-area-inset-top,0px) - 44px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 44px);border-radius:22px 22px 0 0;border-width:.5px 0 0;box-shadow:0 -6px 28px rgba(0,0,0,.14)}
   #jPop.jpsh .ag-card.jp::before{content:"";position:absolute;top:7px;left:50%;margin-left:-18px;width:36px;height:5px;border-radius:3px;background:var(--muted);opacity:.35;z-index:3}
@@ -5485,7 +5484,7 @@ body.mouse .ls-sw > .ls-row{transition:transform .2s ease}
 #lmScrim{position:fixed;inset:0;z-index:89;background:rgba(20,22,28,.38);animation:lmFade .4s ease}
 @keyframes lmFade{from{opacity:0}}
 @keyframes lmUp{from{transform:translateY(100%)}}
-#jpMenu.lm-sheet{position:fixed;left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;width:auto;max-width:560px;min-width:0;margin:0 auto;display:block;padding:8px 14px calc(22px + var(--sab));border:0;border-radius:24px 24px 0 0;background:var(--pg-top,#fff);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -10px 40px rgba(0,0,0,.22);transform-origin:bottom center;animation:lmUp .52s cubic-bezier(.2,.8,.2,1)}
+#jpMenu.lm-sheet{position:fixed;left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;width:auto;max-width:560px;min-width:0;margin:0 auto;display:block;padding:8px 14px calc(22px + var(--sab));border:0;border-radius:24px 24px 0 0;background:var(--pg-top,#fff);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -10px 40px rgba(0,0,0,.22);transform-origin:bottom center;animation:lmUp var(--up-t) var(--up-e)}
 #jpMenu.lm-sheet .lm-grab{width:38px;height:5px;border-radius:3px;background:rgba(60,60,67,.3);margin:0 auto 8px}
 #jpMenu.lm-sheet .lm-hd{display:flex;align-items:center;gap:10px;margin:0 0 12px}
 #jpMenu.lm-sheet .lm-x{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(118,118,128,.14);display:grid;place-items:center;font:500 19px/1 var(--f-body);color:var(--ink);padding:0;cursor:pointer}
@@ -5518,9 +5517,8 @@ body.k2e #tripMenu .tm-grip{display:block;flex:none;width:36px;height:5px;border
 body.k2e #tripMenu .tm-grip::after{content:"";position:absolute;left:-60px;right:-60px;top:-10px;bottom:-10px}
 body.k2e #tripMenu .tm-top{flex:none}
 body.k2e #tripMenu .tm-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(16px + var(--sab))}
-/* Reise-Menü fährt wie alle Bereiche ganz von unten mit UPV (1050 px/s) ein (srup in UPANIM, Analyse 08.12.2026 Punkt 10) */
-body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation:srup .4s cubic-bezier(.2,.85,.25,1) backwards !important}
-@keyframes k2up{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
+/* Reise-Menü fährt wie alle Bereiche ganz von unten mit der Feder ein (srup in UPANIM, upPre vor dem ersten Bild) */
+body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation:srup var(--up-t) var(--up-e) backwards !important}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) body.k2e #tripMenu{background:rgba(28,28,30,.92)} }
 :root[data-theme="dark"] body.k2e #tripMenu{background:rgba(28,28,30,.92)}
 @media (prefers-reduced-motion: reduce){ body.k2e #tripMenu,body.k2e #tripMenu.fx-in{animation:none !important} }
@@ -5548,17 +5546,17 @@ body.k2e #tripMenu,body.k2e #tripMenu.fx-in,body.k2e #tripMenu.fx-fade{animation
 @keyframes chiDim{to{filter:brightness(.88);transform:translateX(-30%)}}
 .chi.chi-gh.over{z-index:46;box-shadow:-10px 0 28px rgba(0,0,0,.14)}
 .chi.chi-gh.over.out{transform:translateX(100%)}
-/* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt in 0,52 s ein (doppelt so langsam wie früher), Abdunkeln 0,4 s.
-   Neue Bereiche von unten nutzen var(--in-up) / var(--in-dim). */
-:root{--in-up:.34s;--in-dim:.4s}
+/* Bereiche von unten (BEWEGUNG.md Block 2): Feder wie Apple Karten. Dauer/Kurve setzt upPre (01-grund.js) vor dem ersten Bild;
+   hier nur der Rückfall ohne JavaScript: --up-t = UPSPR.T, --up-e = Apple-Kurve. Abdunkeln dahinter --in-dim = 0,4 s. Kein eigenes Tempo je Bereich. */
+:root{--up-t:.65s;--up-e:cubic-bezier(.32,.72,0,1);--in-dim:.4s}
 .pv-panel,.sh-on .sh-card,.pop.sh-on.fx-in > *,.acctpop.sh-on.fx-in > *,
 #srchPop.acctpop > .ag-card.srch,#srchPop.acctpop.fx-in > .ag-card.srch,#srchPop.acctpop.fx-fade > .ag-card.srch,
-#jPop.jpsh .ag-card.jp,#jPop.jpsh.fx-in .ag-card.jp,.gp-sh,.card,#jpMenu.lm-sheet{animation-duration:var(--in-up) !important}
+#jPop.jpsh .ag-card.jp,#jPop.jpsh.fx-in .ag-card.jp,.gp-sh,.card,#jpMenu.lm-sheet{animation-duration:var(--up-t) !important}
 #srchPop.acctpop,#srchPop.acctpop.fx-in,#srchPop.acctpop.fx-fade,#lmScrim{animation-duration:var(--in-dim) !important}
 
-/* Werkzeug-Menü als Bereich von unten (Ferdinand 07.12.: nicht als Pop-up); gleiche Bewegung wie „Unterwegs“ (lmUp .52s) */
+/* Werkzeug-Menü als Bereich von unten (Ferdinand 07.12.: nicht als Pop-up); gleiche Bewegung wie alle Bereiche von unten (Feder) */
 .l-hd{display:none}
-body.k2e #layers.layers{position:fixed;z-index:90;left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;width:auto;min-width:0;max-width:560px;margin:0 auto;max-height:min(82vh,calc(100dvh - 90px)) !important;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(22px + var(--sab));border:0;border-radius:24px 24px 0 0;background:var(--pg-top,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 -10px 40px rgba(0,0,0,.22);animation:lmUp var(--in-up,.52s) cubic-bezier(.2,.8,.2,1) !important}
+body.k2e #layers.layers{position:fixed;z-index:90;left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;width:auto;min-width:0;max-width:560px;margin:0 auto;max-height:min(82vh,calc(100dvh - 90px)) !important;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(22px + var(--sab));border:0;border-radius:24px 24px 0 0;background:var(--pg-top,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 -10px 40px rgba(0,0,0,.22);animation:lmUp var(--up-t) var(--up-e) !important}
 body.k2e #layers .l-hd{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;margin:0 0 6px}
 body.k2e #layers .l-grip{grid-column:1/-1;justify-self:center;display:block;width:38px;height:5px;border-radius:3px;background:rgba(60,60,67,.3);margin:0 0 8px}
 body.k2e #layers .l-x{width:34px;height:34px;border:0;border-radius:50%;background:rgba(118,118,128,.14);display:grid;place-items:center;font:500 19px/1 var(--f-body);color:var(--ink);padding:0;cursor:pointer}
@@ -6056,9 +6054,8 @@ img.an-av{background:var(--fill)}
 #stV .stv-own button span{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center}
 #stV .stv-own button svg{width:20px;height:20px}
 #stV .stv-own button.del span{color:#E7A39C}
-#stV .stv-vw{position:absolute;left:0;right:0;bottom:0;max-height:62%;overflow-y:auto;overflow-x:hidden;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border-radius:24px 24px 0 0;color:var(--ink,#1C1C1E);padding-bottom:calc(var(--sab) + 16px);touch-action:pan-y;animation:stvUp .45s cubic-bezier(.2,.8,.2,1)}
+#stV .stv-vw{position:absolute;left:0;right:0;bottom:0;max-height:62%;overflow-y:auto;overflow-x:hidden;background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border-radius:24px 24px 0 0;color:var(--ink,#1C1C1E);padding-bottom:calc(var(--sab) + 16px);touch-action:pan-y;animation:srup var(--up-t) var(--up-e)}
 :root[data-theme="dark"] #stV .stv-vw{background:rgba(28,28,30,.94)}
-@keyframes stvUp{from{transform:translateY(100%)}to{transform:none}}
 #stV .stv-vw .hl-isl{margin:4px 16px 0}
 #stV .stv-vw .hl-ri{overflow:hidden}
 #stV .stv-vw .hl-ri img{width:100%;height:100%;object-fit:cover}
@@ -6334,7 +6331,7 @@ body.k2e .k2h .k2trip .k2tn .tb-obs svg{width:16px;height:16px}
 /* Filter als zweiter Bereich von unten (Ferdinand 08.12.2026 „ok“ zum Bildvorschlag): ⌄ an ÖPNV/Wünsche/Cafés öffnet #laySub über dem Karten-Menü;
    Karten-Menü dahinter leicht verkleinert; Linien eines Verkehrsmittels als zweite Seite im selben Bereich (‹ zurück) */
 .laysub{display:none}
-body.k2e #laySub:not([hidden]){display:block;position:fixed;z-index:92;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:min(80vh,calc(100dvh - 150px));overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(22px + var(--sab));border-radius:24px 24px 0 0;background:var(--pg-top,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 -10px 40px rgba(0,0,0,.25);color:var(--ink);animation:lmUp var(--in-up,.52s) cubic-bezier(.2,.8,.2,1)}
+body.k2e #laySub:not([hidden]){display:block;position:fixed;z-index:92;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:min(80vh,calc(100dvh - 150px));overflow-y:auto;overscroll-behavior:contain;padding:8px 16px calc(22px + var(--sab));border-radius:24px 24px 0 0;background:var(--pg-top,var(--sheet));-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);box-shadow:0 -10px 40px rgba(0,0,0,.25);color:var(--ink);animation:lmUp var(--up-t) var(--up-e)}
 body.k2e #laySub .ls-hd{position:sticky;top:-8px;z-index:2;display:grid;grid-template-columns:34px 1fr 34px;align-items:center;margin:-8px -16px 8px;padding:8px 16px 6px;background:inherit}
 body.k2e #laySub .ls-grip{grid-column:1/-1;justify-self:center;display:block;width:38px;height:5px;border-radius:3px;background:rgba(60,60,67,.3);margin:0 0 8px}
 body.k2e #laySub .ls-x{width:34px;height:34px;border:0;border-radius:50%;background:rgba(118,118,128,.14);display:grid;place-items:center;font:500 19px/1 var(--f-body);color:var(--ink);padding:0;cursor:pointer}
@@ -6387,7 +6384,7 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 .stay-b .pf-acts{margin:0}.stay-b .pf-acts .btn{width:100%}
 #tripPop.sh-on{z-index:64}
 .ask-card .frs-big{height:auto;max-height:min(36vh,300px)}
-/* Einheitlich (Ferdinand 08.12.2026): „Tipps holen“ und „Neue Reise“ fahren beim Öffnen GANZ von unten ein (srup, 1050 px/s über UPV),
+/* Einheitlich (Ferdinand 08.12.2026): „Tipps holen“ und „Neue Reise“ fahren beim Öffnen GANZ von unten ein (srup mit der Feder, gemeinsame Schicht am Ende),
    gleiche deckende Fläche wie „Neue Reise“ (var(--sheet), Kopf gleichfarbig, Abdunkeln .38); beim Neuzeichnen keine erneute Bewegung */
 #askPop.sh-on .ag-card.sh-card{height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
 /* „Tipps holen“ im Aufbau von „Reise ankündigen“ Entwurf B (08.12.2026) */
@@ -6425,7 +6422,7 @@ body.k2e #body .dkbs.k2pg .k2seg .dkl{font-size:14.5px}
 /* zugeklappte Kategorien (Wünsche/Cafés) nehmen im Karten-Menü keinen Platz ein (.lines-Regel oben setzte display:grid) – sonst springt das Menü beim Öffnen des Filter-Bereichs */
 body.k2e :is(#layers,#laySub) .lcats.shut,body.k2e :is(#layers,#laySub) .lines[hidden]{display:none !important}
 
-/* „Reise ankündigen“ Entwurf B (Ferdinand 08.12.2026): Bereich von unten wie „Tipps holen“ – fährt ganz von unten ein (srup, UPV),
+/* „Reise ankündigen“ Entwurf B (Ferdinand 08.12.2026): Bereich von unten wie „Tipps holen“ – fährt ganz von unten ein (srup mit der Feder),
    deckende Fläche, Höhe nach Inhalt; Reise-Karte mit Titelbild, runde Knöpfe „Wer sieht es“ */
 #anPop.sh-on .ag-card.sh-card{height:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 40px)}
 .an-hero{display:flex;align-items:center;gap:14px;margin:4px 16px 0;padding:12px;border-radius:20px;background:var(--chip)}
@@ -6673,7 +6670,7 @@ body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 #jPop.jpsh .jp-infs .trbody{padding:8px 0 0 41px}
 /* „Tag wählen“ als Bereich von unten, Entwurf C „Zeitleiste“ (08.12.2026): kein schwebendes Glas-Pop-up mehr */
 #catPop:has(> .dp-sh){align-items:flex-end !important;justify-content:center !important;padding:0 !important;background:rgba(0,0,0,.16) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
-#catPop > .pop-card.dp-sh{display:flex;flex-direction:column;width:100%;max-width:520px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px);overflow:hidden;padding:0 !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:color-mix(in srgb,var(--sheet) 90%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
+#catPop > .pop-card.dp-sh{display:flex;flex-direction:column;width:100%;max-width:520px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px);overflow:hidden;padding:0 !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:color-mix(in srgb,var(--sheet) 90%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important}
 #catPop > .pop-card.dp-sh::before{display:none}
 .dp-sh .sh-head{position:relative;top:auto;margin:0;padding:16px 16px 8px;background:transparent !important;-webkit-backdrop-filter:none;backdrop-filter:none;flex:0 0 auto}
 .dp-sh .sh-x{background:var(--chip);border:0;width:36px;height:36px}.dp-sh .sh-x svg{width:16px;height:16px}
@@ -6731,10 +6728,9 @@ body:has(#rspView.on:not([hidden])) #jPop{z-index:67}
 #tripMenu button.tm-x,#tripMenu button.tm-sq{justify-content:center;align-content:center;text-align:center}
 /* ===== Pop-ups mit Kopf (.pop-head) als Bereich von unten (Ferdinand 08.12.2026: „Die Menüs sollen von unten erscheinen, so wie die anderen auch“).
    Gilt für alle Pop-ups in #catPop/#zPop/#wishPop (Route zu …, Gruppen für …, Spots gruppieren, Kategorie, Wegpunkt …): unten bündig, helles Glas,
-   Griff, × links, Titel mittig; fährt beim Öffnen mit UPV ein (shIn → .sh-in, srup), nach unten wegwischbar (WEG), Tastatur: wächst um --shkb. ===== */
+   Griff, × links, Titel mittig; fährt beim Öffnen mit der Feder ein (shIn → .sh-in, srup), nach unten wegwischbar (WEG), Tastatur: wächst um --shkb. ===== */
 .pop:has(> .pop-card > .pop-head){align-items:flex-end !important;justify-content:center !important;padding:0 !important;background:rgba(0,0,0,.16) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 .pop > .pop-card:has(> .pop-head){box-sizing:border-box;width:100% !important;max-width:520px;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 16px calc(18px + var(--shsab,var(--sab)) + var(--shkb,0px)) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:color-mix(in srgb,var(--sheet) 90%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important}
-.pop > .pop-card.sh-in:has(> .pop-head){animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
 .pop > .pop-card:has(> .pop-head)::before{display:none !important}
 /* Tastatur: Fläche bleibt unten angedockt (nicht wie zentrierte Karten hochschieben/festhalten), sie wächst innen um --shkb */
 body.kb .pop:has(> .pop-card > .pop-head),.pop.kbpin:has(> .pop-card > .pop-head){padding:0 !important;align-items:flex-end !important}
@@ -6835,7 +6831,7 @@ li.st.dgm::before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:2p
 #catPop .dp-acts .dp-rb svg{width:24px;height:24px;color:var(--ink)}
 /* „Gruppe bearbeiten“ (Stift im Gruppen-Menü) als zweiter Bereich von unten über dem Gruppen-Menü (Ferdinand 08.12.2026, IMG_3306) */
 #catPop > .ge-dim{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.18)}
-#catPop > .ge-dim:has(+ .sh-in){animation:popfade .3s ease both}
+#catPop > .ge-dim:has(+ .sh-in){animation:lmFade var(--in-dim) ease both}
 #catPop > .pop-card.ge-sh{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0 auto;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 90px) !important}
 .ge-sh .ge-f{display:flex;flex-direction:column}
 .ge-sh .ge-l{margin:6px 2px 8px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
@@ -6847,11 +6843,10 @@ li.st.dgm::before{content:"";position:absolute;left:-9px;top:0;bottom:0;width:2p
 .ge-sh .ge-del{width:100%;height:50px;border-radius:25px;margin-top:10px;justify-content:center;font:500 16px/1 var(--f-body)}
 #catPop > .pop-card.ge-sh{background:color-mix(in srgb,var(--sheet) 98%,transparent) !important}
 /* KI-Assistent als Bereich von unten (Ferdinand 08.12.2026: „soll auch von unten nach oben erscheinen, wie andere Sachen auch“): unten bündig, fast deckendes helles Glas,
-   Griff, × links; fährt beim Öffnen mit UPV ein (shIn), nach unten wegwischbar (WEG), Tastatur: Fläche bleibt angedockt, Eingabe wandert um --shkb hoch */
+   Griff, × links; fährt beim Öffnen mit der Feder ein (shIn), nach unten wegwischbar (WEG), Tastatur: Fläche bleibt angedockt, Eingabe wandert um --shkb hoch */
 #aiPop{align-items:flex-end !important;justify-content:center !important;padding:0 !important;background:rgba(0,0,0,.16) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 body.kb #aiPop,#aiPop.kbpin{padding:0 !important;align-items:flex-end !important}
 #aiPop > .pop-card.ai-chat{box-sizing:border-box;width:100% !important;max-width:520px;height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:radial-gradient(90% 30% at 0% 0%,rgba(79,116,179,.08),transparent 70%),color-mix(in srgb,var(--sheet) 94%,transparent) !important;-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;padding-bottom:var(--shkb,0px) !important}
-#aiPop > .pop-card.ai-chat.sh-in{animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
 #aiPop > .ai-chat::after{left:50%;right:auto;top:6px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42);opacity:1}
 #aiPop .ai-top{padding-top:20px}
 #aiPop .ai-top [data-ai=close]{order:-1;width:36px;height:36px;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--muted)}
@@ -6965,8 +6960,6 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 .sh-foot{position:sticky;bottom:calc(-18px - var(--shsab,var(--sab)) - var(--shkb,0px));z-index:4;margin:16px -18px calc(-18px - var(--shsab,var(--sab)) - var(--shkb,0px));padding:10px 18px calc(14px + var(--shsab,var(--sab)) + var(--shkb,0px));background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--sheet) 92%,transparent) 14px)}
 .sh-foot .sh-go,.sh-card .sh-foot .sh-go{display:flex;align-items:center;justify-content:center;width:100%;height:50px;margin:0;padding:0 16px;border:0;border-radius:14px;background:var(--accent);color:var(--onac,#fff);font:600 16.5px/1 var(--f-body);letter-spacing:-.01em;cursor:pointer}
 .sh-foot .sh-go:disabled{opacity:.38;cursor:default}
-/* Bereiche mit .sh-card fahren beim Öffnen einmal ganz von unten ein (UPV), nicht per Zoom in der Mitte (Platzhalter, Story-Archiv, Highlight) */
-.sh-on > .ag-card.sh-card.sh-in{animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
 /* Hauptaktion in Pop-ups mit Kopf (.pop-foot): blauer Knopf unten über die volle Breite, klebt am unteren Rand; Nebenaktion leise darunter */
 .pop > .pop-card > .pop-foot,.pop > .pop-card > form > .pop-foot{position:sticky;bottom:calc(-18px - var(--shsab,var(--sab)) - var(--shkb,0px));z-index:4;display:flex;flex-direction:column;gap:2px;margin:14px -16px calc(-18px - var(--shsab,var(--sab)) - var(--shkb,0px));padding:10px 16px calc(12px + var(--shsab,var(--sab)) + var(--shkb,0px));background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--sheet) 92%,transparent) 12px)}
 .pop-foot .pf-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;margin:0;padding:0 16px;border:0;border-radius:14px;background:var(--accent);color:var(--onac,#fff);font:600 16.5px/1 var(--f-body);letter-spacing:-.01em;cursor:pointer}
@@ -6981,7 +6974,6 @@ body.k2e #layers .l-hd b,body.k2e #laySub .ls-hd b{grid-column:2;grid-row:2}
 .bupop > .ag-card{position:relative;box-sizing:border-box;width:100% !important;max-width:520px !important;height:auto !important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 56px) !important;margin:0 !important;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:24px 18px calc(18px + var(--shsab,var(--sab)) + var(--shkb,0px)) !important;border:0 !important;border-radius:24px 24px 0 0 !important;background:var(--pg-sheet,color-mix(in srgb,var(--sheet) 90%,transparent)) !important;-webkit-backdrop-filter:blur(40px) saturate(200%) !important;backdrop-filter:blur(40px) saturate(200%) !important;box-shadow:inset 0 .5px 0 rgba(255,255,255,.7),0 -10px 30px rgba(0,0,0,.12) !important;animation:none !important;transform:none}
 .bupop > .ag-card[data-fr]{padding-top:0 !important}
 .bupop > .ag-card[data-fr] .fr-head{padding-top:24px}
-.bupop > .ag-card.sh-in{animation:srup .4s cubic-bezier(.2,.85,.25,1) both !important}
 .bupop > .ag-card::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42);z-index:6}
 .bupop > .ag-card > .ag-x{position:absolute;top:16px;right:16px;left:auto;width:36px;height:36px;border:0;border-radius:50%;background:var(--chip);color:var(--muted);font-size:17px;font-weight:600;display:grid;place-items:center;padding:0;z-index:7}
 .bupop > .ag-card > h3.ag-title,.bupop > .ag-card > .sh-t{display:block;margin:4px 48px 14px;text-align:center;font:600 17px/1.25 var(--f-body);letter-spacing:-.01em}
@@ -8817,18 +8809,22 @@ body.kb #jpMenu.lm-sheet.nshs .nsh-n{display:none}
 /* Kompass-Knopf beim Navigieren: an = Symbol in Akzentfarbe auf hellem Glas wie der 3D-Knopf (alte Regel färbte das Symbol weiß → unsichtbar, 10.12.2026) */
 .nav-ui .nav-b.sd.rot.on{background:var(--pg-btn,rgba(255,255,255,.82))}
 .nav-ui .nav-b.sd.rot.on svg{color:var(--accent)}
-/* REGEL BEWEGUNG.md Block 2 (10.12.2026, „Reise nachtragen“): Bereiche ganz von unten auf eigener Fläche (.sh-on, deckend) – gemeinsam für
-   Tipps holen, Neue Reise/Reise bearbeiten, Ankündigen, Reise nachtragen. Vorher je Bereich eine eigene Kopie mit
-   altem Tempo (srup .36s), ohne Griff, und die ganze Fläche samt Bereich blendete in 0,18 s ein.
-   – Einfahren: srup mit der Feder (Dauer/Kurve setzt upPre über shIn schon vor dem ersten Bild; hier nur der Rückfall Apple-Kurve)
-   – Dahinter nur abdunkeln: eigene dunkle Schicht (::before) mit opacity in var(--in-dim) = 0,4 s; der Bereich selbst blendet nicht
-   – Griff oben mittig im festen Kopf (scrollt nicht weg) */
-:is(#askPop,#tripPop,#anPop,#rnPop).sh-on{animation:none !important;background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
-:is(#askPop,#tripPop,#anPop,#rnPop).sh-on::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(0,0,0,.38);pointer-events:none;animation:lmFade var(--in-dim,.4s) ease both}
-:is(#askPop,#tripPop,#anPop,#rnPop).sh-on > .ag-card.sh-card{animation:none !important}
-:is(#askPop,#tripPop,#anPop,#rnPop).sh-on.sh-in > .ag-card.sh-card{animation:srup .65s cubic-bezier(.32,.72,0,1) both !important}
-:is(#askPop,#tripPop,#anPop,#rnPop).sh-on > .ag-card.sh-card > .sh-head::before,:is(#askPop,#tripPop,#anPop,#rnPop).sh-on > .ag-card.sh-card > form > .sh-head::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42);pointer-events:none}
-@media (prefers-reduced-motion: reduce){ :is(#askPop,#tripPop,#anPop,#rnPop).sh-on::before,:is(#askPop,#tripPop,#anPop,#rnPop).sh-on.sh-in > .ag-card.sh-card{animation:none !important} }
+/* ===== REGEL BEWEGUNG.md Block 2 (10.12.2026): EIN Weg für alle Bereiche von unten auf eigener Fläche – kein eigenes Tempo, keine eigene Kopie je Bereich.
+   Flächen: .sh-on mit .sh-card (Platzhalter, Story-Archiv, Highlight, Unterkunft, Tipps holen, Neue Reise/Reise bearbeiten, Ankündigen, Reise nachtragen),
+   .bupop (Freunde, Reisen, Leute suchen, Mitreisende), Pop-ups mit Kopf (.pop-head/.sh-head: #catPop, buPop-Flächen, KI).
+   Vorher: Fläche samt Bereich per agfade/popfade 0,18 s eingeblendet, Tempi srup .36s/.4s, shup 40 % mit Einblenden, lmUp .52s/.34s, UPV 1050 px/s.
+   – Einfahren: nur beim Öffnen (.sh-in, shIn in 01-grund.js), srup mit der Feder (upPre setzt Dauer/Kurve vor dem ersten Bild; hier nur der Rückfall)
+   – Neuzeichnen fährt nicht neu ein (ohne .sh-in keine Animation)
+   – Dahinter nur abdunkeln: eigene dunkle Schicht (::before) per opacity in var(--in-dim) = 0,4 s; Fläche und Bereich blenden nie ein, kein Weichzeichner
+   – Griff oben mittig im festen Kopf (scrollt nicht weg)
+   Ortskarte (#jPop) und Kartensuche (#srchPop) haben eigene Regeln (Block 2 Nr. 6/11). Neue Bereiche: einfach .pop-card mit .pop-head (buPop/buShow) bauen. ===== */
+:is(.acctpop.sh-on:not(#srchPop):not(#jPop),.bupop,.pop:has(> .pop-card > :is(.pop-head,.sh-head)),#aiPop){animation:none !important;background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+:is(.acctpop.sh-on:not(#srchPop):not(#jPop),.bupop,.pop:has(> .pop-card > :is(.pop-head,.sh-head)),#aiPop)::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(0,0,0,.16);pointer-events:none;animation:lmFade var(--in-dim,.4s) ease both}
+.acctpop.sh-on:not(#srchPop):not(#jPop)::before{background:rgba(0,0,0,.38)}
+:is(.sh-on:not(#srchPop):not(#jPop) > .ag-card.sh-card,.bupop > .ag-card,.pop > .pop-card:is(:has(> .pop-head),:has(> .sh-head),.ai-chat)){animation:none !important}
+:is(.sh-on:not(#srchPop):not(#jPop) > .ag-card.sh-card.sh-in,.sh-on.sh-in:not(#srchPop):not(#jPop) > .ag-card.sh-card,.bupop > .ag-card.sh-in,.pop > .pop-card.sh-in){animation:srup var(--up-t) var(--up-e) both !important}
+.sh-on:not(#srchPop):not(#jPop) > .ag-card.sh-card > .sh-head::before,.sh-on:not(#srchPop):not(#jPop) > .ag-card.sh-card > form > .sh-head::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42);pointer-events:none}
+@media (prefers-reduced-motion: reduce){ :is(.acctpop.sh-on,.bupop,.pop,#aiPop)::before,:is(.sh-on > .ag-card.sh-card,.sh-on > .ag-card,.bupop > .ag-card,.pop > .pop-card){animation:none !important} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -9154,14 +9150,12 @@ var FX = (function(){
       if(Date.now() - prevPg.t < 120 && prevPg.g){ if(prevPg.g.parentNode) prevPg.g.parentNode.removeChild(prevPg.g); prevPg.g = null; el.classList.add("fx-pgc"); later(el, "fx-pgc", 420); }
       else { el.classList.add("fx-pg"); later(el, "fx-pg", 420); }
       return; }
-    if(k==="menu"){ if(UPANIM[getComputedStyle(el).animationName]) return;   // Menü als Bereich von unten (z. B. Etappen-Menü .lm-sheet): fährt selbst von unten ein, nicht zusätzlich aus dem Knopf
+    if(k==="menu"){ if(UPANIM[getComputedStyle(el).animationName]){ upPre(el); return; }   // Menü als Bereich von unten (Reise-Menü, Werkzeuge, Etappen-Menü): fährt selbst von unten ein (Feder ab dem ersten Bild), nicht zusätzlich aus dem Knopf
       from(el, true); el.classList.add("fx-in"); later(el, "fx-in", 380); return; }
     var c = el.firstElementChild;
     if(c && k==="ov") Promise.resolve().then(function(){ upPre(el.firstElementChild); });   // nach dem Aufbau des Inhalts, vor dem ersten Bild
-    // Pop-up mit Kopf = Bereich von unten (08.12.2026): fährt einmal beim Öffnen von unten ein (UPV), nicht bei jedem Neuzeichnen
-    if(c && c.classList.contains("pop-card") && c.querySelector(":scope > .pop-head")){ shIn(c); return; }
-    // Bereich von unten mit .sh-card (Platzhalter, Story-Archiv, Highlight, Reise bearbeiten …): ebenso von unten statt Zoom in der Mitte (08.12.2026)
-    if(c && c.classList.contains("sh-card") && el.classList.contains("sh-on")){ shIn(c); return; }
+    // EIN Weg für jeden Bereich von unten (BEWEGUNG.md Block 2, 10.12.2026): fährt einmal beim Öffnen mit der Feder ein, nicht bei jedem Neuzeichnen
+    if(c && buIs(el, c)){ shIn(c); return; }
     if(c) from(c); else { el.style.setProperty("--fxdx", "0px"); el.style.setProperty("--fxdy", "14px"); }
     el.classList.add("fx-in"); later(el, "fx-in", 460);
   }
@@ -9317,7 +9311,7 @@ var FX = (function(){
   }});
   // neu angelegte Pop-ups (beim ersten Öffnen ohne hidden-Wechsel, z. B. Rückfrage, Einplanen, Konto erstellen)
   try { new MutationObserver(function(ms){ ms.forEach(function(m){ Array.prototype.forEach.call(m.addedNodes, function(n){
-    if(n.nodeType!==1 || n.hidden || n.parentNode!==document.body) return; var k = kind(n);
+    if(n.nodeType!==1 || n.hidden || n.parentNode!==document.body) return; upPre(n); var k = kind(n);   // Bereich von unten (z. B. Etappen-Menü .lm-sheet): Feder vor dem ersten Bild
     if(k==="ov") into(n, "ov");
     else if(k==="menu" && Date.now() - tap.t < 600) into(n, "menu"); /* R3-10: neu angelegte Menüs am Knopf (jpMenu …) wachsen aus dem Knopf */ }); }); }).observe(document.body || document.documentElement, {childList:true}); } catch(e){}
   var api = {
@@ -9334,9 +9328,12 @@ var FX = (function(){
   return api;
 })();
 
-/* REGEL (Ferdinand 07.12.2026): Alles, was von unten erscheint, fährt mit GLEICHER GESCHWINDIGKEIT ein, nicht mit gleicher Dauer.
-   Maß: der Bereich „Unterwegs“ (ca. 360 px) in 0,52 s = 700 px/s, danach 20 % schneller (Ferdinand 17:49) → 840 px/s; 08.12.2026 nochmals 25 % schneller (Ferdinand) → 1050 px/s. Die Dauer ergibt sich aus der Strecke (Höhe × Anteil der Verschiebung). */
-var UPV = 1050, UPANIM = {lmUp:1, srup:1, cardup:1, shup:.4};
+/* Einfahr-Animationen der Bereiche von unten (alle ganz von unten, translateY(100%)). Früher je Bereich eigenes Tempo (UPV 1050 px/s, shup 40 %
+   mit Einblenden) – seit 10.12.2026 nur noch die Feder (UPSPR), ein Weg für alle (BEWEGUNG.md Block 2). */
+var UPANIM = {lmUp:1, srup:1, cardup:1};
+/* Ist das ein Bereich von unten auf eigener Fläche? Pop-up mit Kopf (.pop-head/.sh-head), .sh-on mit .sh-card, .bupop (Freunde, Mitreisende …) */
+function buIs(el, c){ if(!el || !c || !c.classList) return false; var L = el.classList;
+  return (c.classList.contains("pop-card") && !!c.querySelector(":scope > .pop-head, :scope > .sh-head")) || (L.contains("sh-on") && c.classList.contains("sh-card")) || (L.contains("bupop") && c.classList.contains("ag-card")); }
 /* FAHRPROFIL WIE APPLE KARTEN (Ferdinand 10.12.2026, ersetzt 1050 px/s): Bereiche von unten (und der Bereich von oben) fahren mit einer Feder
    ohne Nachschwingen (kritisch gedämpft, Ansprechzeit UPSPR.r), fast gleiche Dauer (UPSPR.T) egal wie weit, weicher Start, langer sanfter Auslauf.
    Beim Loslassen übernimmt die Feder das Fingertempo (upEase(v) mit v = Anteil der Reststrecke je Sekunde), höchstens so viel, dass nichts überschießt.
@@ -9349,10 +9346,10 @@ function upEase(vf){ if(!UPLIN) return "cubic-bezier(.32,.72,0,1)"; var w = 2 * 
 function upDur(){ return UPSPR.T; }
 /* Nachgeschärft 09.12. (Zucken): Dauer und Apple-Kurve schon setzen, bevor das erste Bild gemalt ist – dann läuft der Bereich von Anfang an
    gleichmäßig statt im ersten Bild mit der steilen CSS-Kurve vorzuschnellen und danach umzuschalten. */
-function upPre(el){ if(!el || reduceMotion || !el.isConnected) return; var f = UPANIM[getComputedStyle(el).animationName]; if(f!==1) return; var h = el.offsetHeight; if(!(h > 0)) return;
+function upPre(el){ if(!el || reduceMotion || !el.isConnected) return; if(!UPANIM[getComputedStyle(el).animationName]) return; var h = el.offsetHeight; if(!(h > 0)) return;
   el.style.setProperty("animation-duration", upDur().toFixed(3)+"s", "important");
-  el.style.setProperty("animation-timing-function", upEase(0), "important"); }
-/* Bereich von unten einheitlich wie die Kartensuche: nur beim Öffnen ganz von unten einfahren (srup, UPV), nicht bei jedem Neuzeichnen */
+  el.style.setProperty("animation-timing-function", upEase(0), "important"); el.__upk = el.style.animationTimingFunction; }
+/* Bereich von unten: nur beim Öffnen ganz von unten einfahren (srup mit der Feder), nicht bei jedem Neuzeichnen */
 function shIn(el){ if(!el || reduceMotion) return; if(el.hasAttribute("data-fxrest")) FX.unrest(el.parentNode); el.classList.add("sh-in"); upPre(el); [].forEach.call(el.children, upPre); clearTimeout(el.__shi);   // auch an der Hülle aufgerufen (#rnPop, #askPop …): Feder am fahrenden Kind schon vor dem ersten Bild setzen (FALLEN 2, 10.12.)
   if(!el.__shiL){ el.__shiL = 1; el.addEventListener("animationend", function(e){ if(e.animationName==="srup"){ el.classList.remove("sh-in"); } }); }
   el.__shi = setTimeout(function(){ el.classList.remove("sh-in"); }, 1700); }
@@ -9371,20 +9368,22 @@ function bzAt(b, x){ if(x <= 0) return 0; if(x >= 1) return 1; var lo = 0, hi = 
   return 3*b[1]*t*(1-t)*(1-t) + 3*b[3]*t*t*(1-t) + t*t*t; }
 function bzInv(b, y){ if(y <= 0) return 0; if(y >= 1) return 1; var lo = 0, hi = 1, x = y; for(var i = 0; i < 30; i++){ x = (lo + hi)/2; if(bzAt(b, x) < y) lo = x; else hi = x; } return x; }
 document.addEventListener("animationstart", function(e){
-  var f = UPANIM[e.animationName], el = e.target, nm = e.animationName; if(!f || !el || !el.getBoundingClientRect) return;
+  var el = e.target, nm = e.animationName; if(!UPANIM[nm] || !el || !el.getBoundingClientRect) return;
   // Höhe kann im ersten Bild noch 0 sein (Inhalt wird gerade aufgebaut) → bis zu 30 Bilder später messen
+  // schon vor dem ersten Bild mit der Feder gestartet (upPre): nichts umstellen – sonst sprang der Bereich im zweiten Bild (Messung 10.12.2026)
+  if(el.__upk && el.style.animationTimingFunction===el.__upk && parseFloat(el.style.animationDuration)===+upDur().toFixed(3)) return;
   (function set(n){ var h = el.getBoundingClientRect().height;
     if(!(h > 0)){ if(n < 30) requestAnimationFrame(function(){ set(n + 1); }); return; }
     // Nachgeschärft 09.12. (Zucken): Die Animation läuft schon (mit Dauer/Kurve aus dem CSS). Dauer und Kurve jetzt umzustellen, ließ den
     // Bereich im zweiten Bild zurück- oder vorspringen. Darum die laufende Stelle merken und nach dem Umstellen genau dort weiterfahren.
     var an = null; try { an = el.getAnimations().filter(function(a){ return a.animationName===nm; })[0] || null; } catch(err){}
     var tm0 = an && an.effect ? an.effect.getComputedTiming() : null, d0 = tm0 ? +tm0.duration : 0, c0 = an ? +an.currentTime : 0, b0 = an ? bzOf(an.effect.getTiming().easing==="linear" ? getComputedStyle(el).animationTimingFunction : an.effect.getTiming().easing) : null;
-    var dur = f===1 ? upDur() : Math.max(.18, Math.min(1.4, f*h/UPV));
+    var dur = upDur();
     el.style.setProperty("animation-duration", dur.toFixed(3)+"s", "important");
     // Effekte (09.12.2026): ganz von unten immer mit der Apple-Kurve – schnell los, weich ankommen, nie über die Unterkante federn
-    if(f===1) el.style.setProperty("animation-timing-function", upEase(0), "important");
+    el.style.setProperty("animation-timing-function", upEase(0), "important");
     if(an && d0 > 0 && c0 > 0 && c0 < d0){ try { getComputedStyle(el).animationDuration;
-      var b1 = f===1 ? [.32,.72,0,1] : bzOf(getComputedStyle(el).animationTimingFunction), y = b0 ? bzAt(b0, c0/d0) : c0/d0, x1 = b1 ? bzInv(b1, y) : c0/d0;
+      var b1 = [.32,.72,0,1], y = b0 ? bzAt(b0, c0/d0) : c0/d0, x1 = b1 ? bzInv(b1, y) : c0/d0;
       an.currentTime = x1 * dur * 1000; } catch(err){} } })(0);
 }, true);
 /* iOS-Fehler beim Fortsetzen der Home-Bildschirm-App (Ferdinand 08.12.2026, IMG_3353): Holt man die App aus dem Multitasking zurück, legt iOS
@@ -12437,7 +12436,7 @@ function shClose(){ shIsOpen = false; var el = $("shPop"); if(el){ el.hidden = t
 function shSummary(){ var m = META[S.cur]; if(!acct.user || !m) return "Freunde einladen"; var n = (m.members||[]).length - 1, iv = (m.invites||[]).length; return n > 0 ? n+(n===1 ? " Person" : " Personen")+(iv ? " · "+iv+" eingeladen" : "") : iv ? iv+" eingeladen" : "Freunde einladen, Rollen verwalten"; }
 function shRender(){
   if(!shIsOpen) return; var el = $("shPop");
-  if(!el){ el = document.createElement("div"); el.id = "shPop"; el.className = "acctpop shpop"; document.body.appendChild(el);
+  if(!el){ el = document.createElement("div"); el.id = "shPop"; el.className = "acctpop shpop"; el.hidden = true; document.body.appendChild(el);   // versteckt anlegen: beim ersten Öffnen fuhr der Bereich sonst nicht ein (Messung 10.12.2026)
     el.addEventListener("click", function(e){ if(e.target===el) shClose(); }); }
   var card = el.querySelector(".ag-card"), st = card ? card.scrollTop : 0;
   el.innerHTML = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mitreisende und Beobachter\"><button type=\"button\" class=\"ag-x\" data-act=\"shclose\" aria-label=\"Schließen\">×</button><div class=\"sh-t\"><b>Mitreisende &amp; Beobachter</b><small>"+esc(T().name||"Reise")+"</small></div>"+shareBlock()+"</div>";
@@ -13565,7 +13564,7 @@ function openAsk(name, zid){
 }
 /* „Tipps holen“ als Bereich von unten im Aufbau von „Reise ankündigen“ Entwurf B (Ferdinand 08.12.2026, Bild reise-seite/4+5):
    Zielkarte mit Titelbild, Nachricht, runde Knöpfe Alle Freunde · Gruppen · Auswahl, blauer Hauptknopf unten.
-   Fährt ganz von unten ein (shIn/srup, UPV), deckend wie „Neue Reise“, wegwischbar (WEG in 15c-wegwischen.js) */
+   Fährt ganz von unten ein (shIn/srup, Feder), deckend wie „Neue Reise“, wegwischbar (WEG in 15c-wegwischen.js) */
 function askEl(){ var el = $("askPop"); if(!el){ el = document.createElement("div"); el.id = "askPop"; el.className = "acctpop trippop askpop"; el.hidden = true; document.body.appendChild(el);
     el.addEventListener("click", function(e){ if(e.target===el) askClose(); });
     el.addEventListener("input", function(e){ var t = e.target; if(!ASK || !t) return; if(t.id==="askT") ASK.txt = t.value; else if(t.id==="askQ"){ ASK.q = t.value; askFilter(); } }); } return el; }
@@ -18945,7 +18944,7 @@ function stPlace(x){ var p = x && x.pl; if(!p || !isFinite(p.la) || !isFinite(p.
 // Wer hat gesehen (nur Besitzer): Bereich von unten in der Story
 function stPanelBox(){ var el = $("stV"), box = el && el.querySelector(".stv-vw"); if(el && !box){ box = document.createElement("div"); box.className = "stv-vw"; el.appendChild(box); } return box; }
 function stViews(){ var x = stCur(), el = $("stV"); if(!x || !el || !stMine()) return; STV.pause = true; STVW = {id:x.id, L:null, k:"views"};
-  stPanelBox(); stViewsRender();
+  var bx = stPanelBox(); stViewsRender(); upPre(bx);
   stCol(acct.user.uid).doc(x.id).collection("v").get().then(function(qs){ if(!STVW || STVW.id!==x.id) return;
     STVW.L = qs.docs.map(function(d){ var v = d.data()||{}; return {u:d.id, at:+v.at||0, n:v.name||"", lk:!!v.lk}; }).sort(function(a, b){ return b.at - a.at; }); stViewsRender(); }, function(){ if(STVW){ STVW.L = []; stViewsRender(); } }); }
 function stViewsRender(){ var box = document.querySelector("#stV .stv-vw"); if(!box || !STVW) return; if(STVW.k==="hl"){ stHlRender(); return; } var L = STVW.L;
@@ -18954,7 +18953,7 @@ function stViewsRender(){ var box = document.querySelector("#stV .stv-vw"); if(!
       "<div class=\"ag-grp hl-isl st-vl\">"+L.map(function(v){ return "<div class=\"hl-row1\"><span class=\"hl-ri\">"+chAv(v.u, "st-av")+"</span><span class=\"hl-rt\">"+esc(v.n || chName(v.u))+"<small>"+esc(stAgo(v.at))+"</small></span>"+(v.lk ? "<em class=\"st-lk\">"+icf("like")+"</em>" : "")+"</div>"; }).join("")+"</div>"); }
 function stViewsClose(){ var b = document.querySelector("#stV .stv-vw"); if(b) b.remove(); STVW = null; if(STV) STV.pause = false; }
 // Zu Highlight hinzufügen: vorhandenes Highlight wählen oder neues anlegen (Story-Einträge im Highlight: {t:"st", p:sid, ph:sid})
-function stHlPanel(){ var x = stCur(); if(!x || !stMine()) return; STV.pause = true; STVW = Object.assign(STVW || {id:x.id, L:null}, {k:"hl"}); stPanelBox(); stHlRender(); }
+function stHlPanel(){ var x = stCur(); if(!x || !stMine()) return; STV.pause = true; STVW = Object.assign(STVW || {id:x.id, L:null}, {k:"hl"}); var bx = stPanelBox(); stHlRender(); upPre(bx); }
 function stHlRender(){ var box = document.querySelector("#stV .stv-vw"), x = stCur(); if(!box || !x) return;
   box.innerHTML = "<div class=\"stv-gr\"></div><div class=\"stv-vh\"><button type=\"button\" class=\"stv-x\" data-sv=\"vwclose\" aria-label=\"Schließen\">"+ic("close")+"</button><b>Zu Highlight hinzufügen</b><span class=\"stv-x0\"></span></div>"+
     "<div class=\"ag-grp hl-isl st-vl\"><button type=\"button\" class=\"hl-row1\" data-sv=\"hlnew\"><span class=\"hl-ri\">"+ic("plus")+"</span><span class=\"hl-rt\">Neues Highlight</span></button>"+
@@ -21584,7 +21583,7 @@ function stayOpen(o){
 var STAYF = [["ci","syCi","Check-in","time",5],["co","syCo","Check-out","time",5],["pr","syPr","€ / Nacht","text",12],["nr","syNr","Buchungsnummer","text",80],["url","syUrl","Link","url",500]];
 function stayKeep(){ if(!STAY) return; var n = $("syN"); if(n) STAY.n = n.value; ["syFrom","syTo"].forEach(function(i){ var e = $(i); if(e) STAY[i==="syFrom" ? "from" : "to"] = e.value; }); STAYF.forEach(function(x){ var e = $(x[1]); if(e) STAY[x[0]] = e.value; }); }
 /* Unterkunft einplanen/bearbeiten als Bereich von unten (Ferdinand 08.12.2026, wie „Tipps holen“/Platzhalter): Griff, × links, Titel, Aktion rechts;
-   fährt mit UPV ein, lässt sich nach unten wegwischen (WEG) */
+   fährt mit der Feder ein, lässt sich nach unten wegwischen (WEG) */
 function stayPopHTML(){
   var s = STAY, ds = days(), ed = !!s.hid, h = shHead(shBtn("stayclose"), ed ? "Aufenthalt" : "Unterkunft einplanen", s.pt && !s.poi ? "" : esc(s.n),
     "<button type=\"button\" class=\"sh-go\" data-act=\"staysave\">"+(ed ? "Speichern" : "Einplanen")+"</button>")+"<div class=\"plh-b stay-b\">";
@@ -21609,7 +21608,7 @@ function stayEl(){ var el = $("stayPop"); if(!el){ el = document.createElement("
 function stayClose(){ var el = $("stayPop"); STAY = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 function renderStayPop(first){ if(!STAY) return; var el = stayEl(), c0 = el.querySelector(".ag-card"), st = c0 && !first ? c0.scrollTop : 0;
   el.innerHTML = stayPopHTML(); el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
-  var c1 = el.querySelector(".ag-card"); if(c1 && st){ c1.style.animation = "none"; c1.scrollTop = st; } else if(c1 && !first) c1.style.animation = "none"; }
+  var c1 = el.querySelector(".ag-card"); if(c1 && st) c1.scrollTop = st; }   // Neuzeichnen fährt nicht neu ein (nur .sh-in fährt, app.css)
 function staySetB(id, o){ var t = T(), b = {}; ["pr","nr","url"].forEach(function(k){ var v = String(o[k]||"").trim(); if(v) b[k] = v; });
   t.stayB = t.stayB && typeof t.stayB==="object" ? t.stayB : {}; if(Object.keys(b).length) t.stayB[id] = b; else delete t.stayB[id]; }
 function staySave(){
@@ -25088,7 +25087,7 @@ function openAiChat(){
     "<button type=\"button\" class=\"ai-mic\" data-ai=\"dictate\" aria-label=\"Diktieren\" aria-pressed=\"false\" title=\"Diktieren\">"+AI_IC_MIC+"</button>"+
     "<button type=\"button\" class=\"ai-voice\" data-ai=\"voice\" aria-label=\"Sprachchat mit der KI\" title=\"Sprachchat\">"+AI_IC_WAVE+"</button>"+
     "<button type=\"submit\" class=\"ai-send\" id=\"aiSendBtn\" aria-label=\"Senden\" disabled><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10 16V4M5 9l5-5 5 5\"/></svg></button></form></div></div>";
-  el.hidden = false; shIn(el.firstElementChild);   // Bereich von unten: fährt einmal mit UPV ein
+  el.hidden = false; shIn(el.firstElementChild);   // Bereich von unten: fährt einmal mit der Feder ein
   aiView = "chat"; aiBusy = false;
   aiRender();
   var ta = $("aiTa");
@@ -26086,7 +26085,7 @@ function applySheet(){
   var body = $("body");
   if(desktop.matches){ sheet.style.transform = ""; body.style.paddingBottom = ""; return; }
   var hh = sheet.offsetHeight, off = sheetState==="min" ? hh + 20 : Math.max(0, hh - (sheetVisible() - sheetLift()));
-  // gleiche Geschwindigkeit wie alles von unten (UPV px/s): Dauer nach Strecke
+  // Fahrt mit der Feder wie alles von unten (UPSPR): Strecke für das Fingertempo
   var m = /,\s*(-?[\d.]+)px/.exec(sheet.style.transform), d = m ? Math.abs(off - parseFloat(m[1])) : 0;
   // Einrasten mit Schwung (R6-9): Fingertempo beim Loslassen (SHEETV, px/ms) bestimmt die Dauer, Apple-Kurve bremst weich an der Stufe
   var vt = m ? (off < parseFloat(m[1]) ? -SHEETV : SHEETV) : 0; SHEETV = 0;
@@ -28844,6 +28843,7 @@ function phMetaRefresh(){
     var oav = op.querySelector(".pv-inr > .cmav"), nav = np.querySelector(".pv-inr > .cmav"); if(oav && nav) oav.replaceWith(nav);
     pvReBar(); return; }
   m.innerHTML = ""; while(tmp.firstChild) m.appendChild(tmp.firstChild);
+  upPre(m.querySelector(".pv-panel"));   // Kommentare von unten: Feder schon vor dem ersten Bild (BEWEGUNG.md Block 2)
 }
 /* nur aktuelles Foto ±2 im Speicher halten – bei vielen Fotos (Rückblick) sonst Absturz durch Speichermangel */
 function pvWindow(i){
@@ -31523,7 +31523,7 @@ function openCatPop(){
 var dayPopFor = null, dayPopMove = false;
 /* „Tag wählen“ als Bereich von unten, Entwurf C „Zeitleiste“ (Ferdinand 08.12.2026): Griff, × links, Titel mittig; oben runde Knöpfe
    „Alle Tage“/„Rückblick“, darunter die Tage an einer senkrechten Linie, Ziele als Abschnitte, rechts Balken „erledigt“ in Tagesfarbe.
-   Fährt mit UPV ein (srup), lässt sich nach unten wegwischen (WEG). Gleicher Aufbau beim Verschieben/Hinzufügen. */
+   Fährt mit der Feder ein (srup), lässt sich nach unten wegwischen (WEG). Gleicher Aufbau beim Verschieben/Hinzufügen. */
 function openDayPop(forId, mv){
   dayPopFor = forId || null; dayPopMove = !!(mv && dayPopFor && dayOf(dayPopFor));
   var mvFrom = dayPopMove ? dayOf(dayPopFor) : "";
@@ -35592,11 +35592,11 @@ function fxToMap(fn){ return function(){ var s0 = fxPageSnap(), r = fn.apply(thi
 chShowPl = fxToMap(chShowPl); lsGoMap = fxToMap(lsGoMap);
 
 /* ---------- Einrasten mit Schwung (R6-9): übernimmt das Fingertempo beim Loslassen und bremst weich an der Stufe (Apple-Kurve, kein Nachschwingen).
-   dist = Reststrecke (px), v = Tempo in Zielrichtung (px/ms), base = Regel-Dauer (s, sonst 1050 px/s). Anfangstempo der Apple-Kurve = 2,25 × Strecke/Dauer. ---------- */
+   dist = Reststrecke (px), v = Tempo in Zielrichtung (px/ms), base = Regel-Dauer (s, sonst Federdauer). Anfangstempo der Apple-Kurve = 2,25 × Strecke/Dauer. ---------- */
 // Feder wie Apple Karten (10.12.2026): ohne eigene Regel-Dauer gilt die Federdauer; das Fingertempo steckt in der Kurve (fxEase)
 function fxEase(dist, v){ dist = Math.abs(dist || 0); return upEase(v > 0 && dist > 0 ? v * 1000 / dist : 0); }
 function fxFling(dist, v, base){ dist = Math.abs(dist || 0); if(reduceMotion) return 0; if(base == null) return upDur();
-  var d = base != null ? base : Math.max(.12, Math.min(1.4, dist / UPV));
+  var d = base;
   if(v > .25 && dist > 0){ d = Math.max(.16, Math.min(d, dist * 2.25 / v / 1000)); fxLog("fling"); } return d; }
 
 /* ---------- Ortskarte seitlich wischen (R6-13): links = nächster, rechts = voriger Stopp desselben Tages; die Karte folgt dem Finger 1:1,

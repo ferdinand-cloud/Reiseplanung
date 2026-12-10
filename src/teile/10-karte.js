@@ -1179,7 +1179,7 @@ function stayOpen(o){
 var STAYF = [["ci","syCi","Check-in","time",5],["co","syCo","Check-out","time",5],["pr","syPr","€ / Nacht","text",12],["nr","syNr","Buchungsnummer","text",80],["url","syUrl","Link","url",500]];
 function stayKeep(){ if(!STAY) return; var n = $("syN"); if(n) STAY.n = n.value; ["syFrom","syTo"].forEach(function(i){ var e = $(i); if(e) STAY[i==="syFrom" ? "from" : "to"] = e.value; }); STAYF.forEach(function(x){ var e = $(x[1]); if(e) STAY[x[0]] = e.value; }); }
 /* Unterkunft einplanen/bearbeiten als Bereich von unten (Ferdinand 08.12.2026, wie „Tipps holen“/Platzhalter): Griff, × links, Titel, Aktion rechts;
-   fährt mit UPV ein, lässt sich nach unten wegwischen (WEG) */
+   fährt mit der Feder ein, lässt sich nach unten wegwischen (WEG) */
 function stayPopHTML(){
   var s = STAY, ds = days(), ed = !!s.hid, h = shHead(shBtn("stayclose"), ed ? "Aufenthalt" : "Unterkunft einplanen", s.pt && !s.poi ? "" : esc(s.n),
     "<button type=\"button\" class=\"sh-go\" data-act=\"staysave\">"+(ed ? "Speichern" : "Einplanen")+"</button>")+"<div class=\"plh-b stay-b\">";
@@ -1204,7 +1204,7 @@ function stayEl(){ var el = $("stayPop"); if(!el){ el = document.createElement("
 function stayClose(){ var el = $("stayPop"); STAY = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
 function renderStayPop(first){ if(!STAY) return; var el = stayEl(), c0 = el.querySelector(".ag-card"), st = c0 && !first ? c0.scrollTop : 0;
   el.innerHTML = stayPopHTML(); el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
-  var c1 = el.querySelector(".ag-card"); if(c1 && st){ c1.style.animation = "none"; c1.scrollTop = st; } else if(c1 && !first) c1.style.animation = "none"; }
+  var c1 = el.querySelector(".ag-card"); if(c1 && st) c1.scrollTop = st; }   // Neuzeichnen fährt nicht neu ein (nur .sh-in fährt, app.css)
 function staySetB(id, o){ var t = T(), b = {}; ["pr","nr","url"].forEach(function(k){ var v = String(o[k]||"").trim(); if(v) b[k] = v; });
   t.stayB = t.stayB && typeof t.stayB==="object" ? t.stayB : {}; if(Object.keys(b).length) t.stayB[id] = b; else delete t.stayB[id]; }
 function staySave(){

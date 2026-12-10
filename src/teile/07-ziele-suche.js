@@ -274,7 +274,7 @@ function shClose(){ shIsOpen = false; var el = $("shPop"); if(el){ el.hidden = t
 function shSummary(){ var m = META[S.cur]; if(!acct.user || !m) return "Freunde einladen"; var n = (m.members||[]).length - 1, iv = (m.invites||[]).length; return n > 0 ? n+(n===1 ? " Person" : " Personen")+(iv ? " · "+iv+" eingeladen" : "") : iv ? iv+" eingeladen" : "Freunde einladen, Rollen verwalten"; }
 function shRender(){
   if(!shIsOpen) return; var el = $("shPop");
-  if(!el){ el = document.createElement("div"); el.id = "shPop"; el.className = "acctpop shpop"; document.body.appendChild(el);
+  if(!el){ el = document.createElement("div"); el.id = "shPop"; el.className = "acctpop shpop"; el.hidden = true; document.body.appendChild(el);   // versteckt anlegen: beim ersten Öffnen fuhr der Bereich sonst nicht ein (Messung 10.12.2026)
     el.addEventListener("click", function(e){ if(e.target===el) shClose(); }); }
   var card = el.querySelector(".ag-card"), st = card ? card.scrollTop : 0;
   el.innerHTML = "<div class=\"ag-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mitreisende und Beobachter\"><button type=\"button\" class=\"ag-x\" data-act=\"shclose\" aria-label=\"Schließen\">×</button><div class=\"sh-t\"><b>Mitreisende &amp; Beobachter</b><small>"+esc(T().name||"Reise")+"</small></div>"+shareBlock()+"</div>";

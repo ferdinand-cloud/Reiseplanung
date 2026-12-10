@@ -940,6 +940,7 @@ function phMetaRefresh(){
     var oav = op.querySelector(".pv-inr > .cmav"), nav = np.querySelector(".pv-inr > .cmav"); if(oav && nav) oav.replaceWith(nav);
     pvReBar(); return; }
   m.innerHTML = ""; while(tmp.firstChild) m.appendChild(tmp.firstChild);
+  upPre(m.querySelector(".pv-panel"));   // Kommentare von unten: Feder schon vor dem ersten Bild (BEWEGUNG.md Block 2)
 }
 /* nur aktuelles Foto ±2 im Speicher halten – bei vielen Fotos (Rückblick) sonst Absturz durch Speichermangel */
 function pvWindow(i){
