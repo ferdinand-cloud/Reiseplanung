@@ -8551,3 +8551,43 @@ body.k2e #acctPop.bupop[data-v=friends] > .ag-card[data-fr]{height:min(100%,calc
 
 /* Ortskarte über der Profilseite (Ferdinand 10.12.2026, pfoItem in 09b-profil-fremd.js): Stufe Mittel liegt über dem eigenen/fremden Profil, das Profil bleibt dahinter stehen */
 body.pfcard #card{z-index:50;visibility:visible}
+
+/* Start für Beobachter (Ferdinand 10.12.2026, 19c-beobachter-start.js, Entwurf A „Lebenszeichen auf der Karte“): Person, Lebenszeichen, Neues, runde Knöpfe */
+.obs-card{padding:14px 14px 14px}
+.obs-hd{display:flex;align-items:center;gap:12px;padding-right:36px}
+.obs-ring{flex:none;padding:2px;border-radius:50%;background:conic-gradient(from 200deg,var(--accent),#86B496,#D8A06C,var(--accent))}
+.obs-img{display:block;width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--sheet,#fff);box-sizing:border-box}
+.obs-img.init{display:grid;place-items:center;background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%));color:#fff;font:600 19px/1 var(--f-body)}
+.obs-card .sts-tx b{font-size:17px}
+.obs-card .sts-tx small{display:flex;align-items:center;gap:5px}
+.obs-live{flex:none;width:7px;height:7px;border-radius:50%;background:rgba(118,118,128,.45)}
+.obs-live.on{background:#5BA272;box-shadow:0 0 0 3px rgba(91,162,114,.22)}
+.obs-meta,.obs-wx{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted);font:400 13px/1.3 var(--f-body)}
+.obs-meta{margin-top:9px}
+.obs-meta:empty{display:none}
+.obs-meta span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.obs-meta svg{width:14px;height:14px;flex:none}
+.obs-wx[hidden]{display:none}
+.obs-nh{margin-top:11px;font:600 12.5px/1.3 var(--f-body);color:var(--muted)}
+.obs-nh.lo{font-weight:400}
+.obs-th{display:flex;gap:6px;margin-top:7px}
+.obs-tp{position:relative;flex:1 1 0;min-width:0;max-width:62px;aspect-ratio:1;padding:0;border:0;border-radius:12px;overflow:hidden;background:rgba(118,118,128,.14);cursor:pointer}
+.obs-tp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.obs-tp i{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.36);color:#fff;font:600 15px/1 var(--f-body);font-style:normal}
+.obs-rbs{display:flex;justify-content:space-around;margin-top:13px}
+.obs-rb{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:0;border:0;background:none;color:var(--ink);font:500 12.5px/1.2 var(--f-body);cursor:pointer}
+.obs-rb b{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--pg-btn,rgba(255,255,255,.9));box-shadow:0 2px 10px rgba(30,40,70,.1),inset 0 0 0 .5px rgba(60,60,67,.14)}
+.obs-rb svg{width:22px;height:22px}
+.obs-rb.ac b{background:var(--accent);color:var(--onac,#fff);box-shadow:none}
+.obs-rb.on b{color:#C4584F}
+.obs-rb.on b svg{fill:currentColor}
+.obs-rb span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obs-own{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;width:calc(100% - 28px);margin:8px 14px 0;padding:0 12px 0 14px;height:38px;border:0;border-radius:19px;color:var(--ink);font:500 13.5px/1 var(--f-body);cursor:pointer;background:color-mix(in srgb,var(--sheet) 70%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:0 4px 18px rgba(30,40,70,.1)}
+.obs-own svg{width:15px;height:15px;color:var(--muted)}
+.obs-rc{position:relative;display:block;width:100%;height:120px;margin:12px 0 0;padding:0;border:0;border-radius:16px;overflow:hidden;cursor:pointer;background:var(--tc,#8DA4D0)}
+.obs-rc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.obs-rc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.55))}
+.obs-rc span{position:absolute;z-index:1;left:14px;bottom:12px;display:flex;align-items:center;gap:8px;color:#fff;font:600 15.5px/1 var(--f-body);text-shadow:0 1px 4px rgba(0,0,0,.35)}
+.obs-rc span svg{width:16px;height:16px}
+.sts-pl.vw svg{width:14px;height:14px}
+@media (max-height:700px){ .obs-th{display:none} .obs-rb b{width:46px;height:46px} }

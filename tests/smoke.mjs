@@ -14894,6 +14894,56 @@ await test("Startbild: Logo-Start weg; Startseite je nach Lage – laufende Reis
   await rp(`stsShow(true)`); await rp(`tripSwitch("t_test"); true`); ok(await rp(`STS.mode===""`), "Startseite weicht nicht beim Reisewechsel");
 });
 
+await test("Startbild für Beobachter (10.12.): beobachtete laufende Reise zeigt Person und Lebenszeichen, eigene laufende Reise geht vor, bald/zurück, „Deine Reisen“ ohne fremde", async () => {
+  await seed();
+  const DK = `function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }`;
+  // Lenas Reise (läuft, ich beobachte), eigene Reise vergangen; zwei Fotos „neu“ (Kennung = jetzt), eines alt
+  await rp(`(function(){ ${DK} var a = newTripObj({id:"t_own", name:"Kopenhagen", start:"2026-08-01", end:"2026-08-05", orte:[{id:"o1", n:"Kopenhagen", la:55.68, lo:12.57}]}); S.trips.t_own = a;
+    META.t_test = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; OWNN.u_o = "lena"; KNOWN.t_test = 1; var t = T(); t.name = "Lenas New York";
+    var n1 = "ph"+Date.now().toString(36)+"aaaa", n2 = "ph"+(Date.now()-60000).toString(36)+"bbbb"; PHC[n1] = PHC.ph_a; PHC[n2] = PHC.ph_b; t.photos.p4 = ["ph_a", n1, n2];
+    t.akt = {x1:{t:"vs", p:"p4", by:"u_o", at:Date.now() - 2*3600e3}}; t.journal = {}; t.journal[dk(-1)] = {text:"Brooklyn Bridge im Regen"};
+    lsSet("rp-obsseen", "{}"); tripSwitch("t_own"); dirty(); renderAll(); return true; })()`);
+  ok(await rp(`JSON.stringify(stsPick())`)===JSON.stringify({mode:"folge", id:"t_test", own:""}), "Beobachtete laufende Reise nicht im Fokus: "+await rp(`JSON.stringify(stsPick())`));
+  await rp(`stsShow(true)`); await page.waitForTimeout(500);
+  ok(await rp(`STS.mode==="folge" && S.cur==="t_test" && cur===todayKey() && sheetState==="min"`), "Start nicht auf Lenas Reise/heute");
+  const txt = await rp(`document.querySelector("#stsBox .obs-card").textContent`);
+  ok(/lena ist in New York/.test(txt) && /Tag 3 von 6/.test(txt) && /gerade aktiv/.test(txt) && await rp(`document.querySelector("#stsBox .obs-img").textContent==="L"`), "Kopf ohne Person/Ort/Tag/zuletzt aktiv: "+txt);
+  ok(!/Zuerst|geplant|Katz Deli/.test(txt), "Planer-Sprache im Beobachter-Start: "+txt);
+  ok(/Neu seit gestern · 2 Fotos, 1 Tagebucheintrag/.test(txt), "Neues falsch: "+txt);
+  ok(await page.locator("#stsBox .obs-tp").count()===2 && await page.locator("#stsBox .obs-rb").count()===3, "Fotos/Knöpfe falsch (Nachricht nur unter Freunden)");
+  let m = await page.evaluate(() => { const e = document.querySelector("#stsBox .obs-card").getBoundingClientRect(), d = document.getElementById("k2dock").getBoundingClientRect(); return {b:e.bottom, dock:d.top, sw:document.documentElement.scrollWidth, iw:innerWidth}; });
+  ok(m.b <= m.dock + 1 && m.sw <= m.iw + 1, "Bereich nicht über der Planungsleiste / Seite verschiebbar: "+JSON.stringify(m));
+  await shot("beobachter-start-folge");
+  // Ansehen: Story mit dem Neuen (Tag + 2 Fotos), danach gilt es als gesehen
+  await page.locator("#stsBox .obs-rb.ac").click(); await page.waitForTimeout(400);
+  ok(await rp(`!$("trs").hidden && TRS.sl.length===3 && TRS.sl[0].k==="day" && TRS.sl.filter(function(x){ return x.k==="photo"; }).length===2 && /Neu von lena/.test($("trs").querySelector(".trs-n").textContent)`), "Story „Neu von …“ falsch: "+await rp(`JSON.stringify(TRS.sl.map(function(x){ return x.k; }))`));
+  await rp(`closeStory(); true`);
+  ok(await rp(`obsSeen("t_test") > 0 && obsNew("t_test").n===0`), "Nach dem Ansehen gilt Neues nicht als gesehen");
+  // Freund: Nachricht-Knopf; zuletzt aktiv abgeschaltet (t.obsV.akt=false): keine Zeile
+  await rp(`FR.friends.push({uid:"u_o", name:"lena"}); T().obsV = {akt:false}; stsShow(true)`); await page.waitForTimeout(300);
+  ok(await page.locator("#stsBox .obs-rb[data-sts=chat]").count()===1, "Nachricht fehlt bei Freunden");
+  const txt2 = await rp(`document.querySelector("#stsBox .obs-card").textContent`);
+  ok(!/aktiv/.test(txt2), "„zuletzt aktiv“ trotz Abschalten"); ok(/Nichts Neues/.test(txt2), "Ohne Neues kein Hinweis");
+  // F1: eigene Reise in 9 Tagen → Lenas Reise bleibt vorn, eigene als Zeile; Tipp darauf → Countdown der eigenen Reise
+  await rp(`(function(){ ${DK} var a = S.trips.t_own; a.start = dk(9); a.end = dk(12); dirty(); return stsShow(true); })()`); await page.waitForTimeout(300);
+  ok(await rp(`STS.mode==="folge" && !!document.querySelector("#stsBox .obs-own")`) && /Noch 9 Tage bis Kopenhagen/.test(await page.locator("#stsBox .obs-own").innerText()), "Eigene Reise in 9 Tagen nicht als Zeile");
+  await page.locator("#stsBox .obs-own").click(); await page.waitForTimeout(300);
+  ok(await rp(`STS.mode==="reise" && S.cur==="t_own"`), "Zeile öffnet die eigene Reise nicht");
+  // Fehler bis v1018: eigene laufende Reise verlor gegen später begonnene beobachtete
+  ok(await rp(`(function(){ ${DK} var a = S.trips.t_own; a.start = dk(-5); a.end = dk(5); dirty(); var p = stsPick(); return p.mode==="tag" && p.id==="t_own"; })()`), "Eigene laufende Reise steht nicht vorn");
+  // bald (≤ 3 Tage) und zurück (≤ 2 Tage)
+  await rp(`(function(){ ${DK} var a = S.trips.t_own; a.start = "2026-08-01"; a.end = "2026-08-05"; var t = S.trips.t_test; t.start = dk(2); t.end = dk(6); dirty(); return stsShow(true); })()`); await page.waitForTimeout(300);
+  ok(await rp(`STS.mode==="bald"`) && /lena reist in 2 Tagen/.test(await rp(`document.querySelector("#stsBox .obs-card").textContent`)), "„reist bald“ fehlt");
+  ok(await rp(`(function(){ ${DK} var t = S.trips.t_test; t.start = dk(4); t.end = dk(8); dirty(); return stsPick().mode; })()`)==="welt", "Beobachtete Reise in 4 Tagen sollte nicht im Fokus stehen");
+  await rp(`(function(){ ${DK} var t = S.trips.t_test; t.start = dk(-7); t.end = dk(-1); dirty(); return stsShow(true); })()`); await page.waitForTimeout(300);
+  ok(await rp(`STS.mode==="zurueck"`) && /lena ist wieder zurück/.test(await rp(`document.querySelector("#stsBox .obs-card").textContent`)) && await page.locator("#stsBox .obs-rc").count()===1, "„ist zurück“ mit Rückblick fehlt");
+  await shot("beobachter-start-zurueck");
+  // Welt: eigene Reise zuerst, fremde mit Name; Überschrift nicht „Deine Reisen“
+  await rp(`(function(){ ${DK} var t = S.trips.t_test; t.start = dk(-30); t.end = dk(-25); dirty(); return stsShow(true); })()`); await page.waitForTimeout(300);
+  const tc = await page.evaluate(() => [...document.querySelectorAll("#stsBox .sts-tc")].map(c => c.getAttribute("data-id")+"|"+c.innerText.replace(/\s+/g, " ")));
+  ok(await rp(`STS.mode==="welt"`) && /^t_own\|/.test(tc[0]) && /^t_test\|Von lena/.test(tc[1]) && (await page.locator("#stsBox .sts-wh").innerText())==="Reisen", "Welt mischt fremde Reisen unter „Deine Reisen“: "+JSON.stringify(tc));
+});
+
 await test("Startbild: nach kurzer Pause öffnet die App dort, wo man aufgehört hat (Seite, Tagesplan, Tag, Reise); erst nach 5 Stunden die Startseite je nach Lage", async () => {
   await seed();
   const d = JSON.parse(await rp(`JSON.stringify({Y:days()[1].key, H:todayKey()})`));

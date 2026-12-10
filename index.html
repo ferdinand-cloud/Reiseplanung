@@ -8574,6 +8574,46 @@ body.k2e #acctPop.bupop[data-v=friends] > .ag-card[data-fr]{height:min(100%,calc
 
 /* Ortskarte über der Profilseite (Ferdinand 10.12.2026, pfoItem in 09b-profil-fremd.js): Stufe Mittel liegt über dem eigenen/fremden Profil, das Profil bleibt dahinter stehen */
 body.pfcard #card{z-index:50;visibility:visible}
+
+/* Start für Beobachter (Ferdinand 10.12.2026, 19c-beobachter-start.js, Entwurf A „Lebenszeichen auf der Karte“): Person, Lebenszeichen, Neues, runde Knöpfe */
+.obs-card{padding:14px 14px 14px}
+.obs-hd{display:flex;align-items:center;gap:12px;padding-right:36px}
+.obs-ring{flex:none;padding:2px;border-radius:50%;background:conic-gradient(from 200deg,var(--accent),#86B496,#D8A06C,var(--accent))}
+.obs-img{display:block;width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--sheet,#fff);box-sizing:border-box}
+.obs-img.init{display:grid;place-items:center;background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%));color:#fff;font:600 19px/1 var(--f-body)}
+.obs-card .sts-tx b{font-size:17px}
+.obs-card .sts-tx small{display:flex;align-items:center;gap:5px}
+.obs-live{flex:none;width:7px;height:7px;border-radius:50%;background:rgba(118,118,128,.45)}
+.obs-live.on{background:#5BA272;box-shadow:0 0 0 3px rgba(91,162,114,.22)}
+.obs-meta,.obs-wx{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted);font:400 13px/1.3 var(--f-body)}
+.obs-meta{margin-top:9px}
+.obs-meta:empty{display:none}
+.obs-meta span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.obs-meta svg{width:14px;height:14px;flex:none}
+.obs-wx[hidden]{display:none}
+.obs-nh{margin-top:11px;font:600 12.5px/1.3 var(--f-body);color:var(--muted)}
+.obs-nh.lo{font-weight:400}
+.obs-th{display:flex;gap:6px;margin-top:7px}
+.obs-tp{position:relative;flex:1 1 0;min-width:0;max-width:62px;aspect-ratio:1;padding:0;border:0;border-radius:12px;overflow:hidden;background:rgba(118,118,128,.14);cursor:pointer}
+.obs-tp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.obs-tp i{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.36);color:#fff;font:600 15px/1 var(--f-body);font-style:normal}
+.obs-rbs{display:flex;justify-content:space-around;margin-top:13px}
+.obs-rb{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:0;border:0;background:none;color:var(--ink);font:500 12.5px/1.2 var(--f-body);cursor:pointer}
+.obs-rb b{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--pg-btn,rgba(255,255,255,.9));box-shadow:0 2px 10px rgba(30,40,70,.1),inset 0 0 0 .5px rgba(60,60,67,.14)}
+.obs-rb svg{width:22px;height:22px}
+.obs-rb.ac b{background:var(--accent);color:var(--onac,#fff);box-shadow:none}
+.obs-rb.on b{color:#C4584F}
+.obs-rb.on b svg{fill:currentColor}
+.obs-rb span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.obs-own{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;width:calc(100% - 28px);margin:8px 14px 0;padding:0 12px 0 14px;height:38px;border:0;border-radius:19px;color:var(--ink);font:500 13.5px/1 var(--f-body);cursor:pointer;background:color-mix(in srgb,var(--sheet) 70%,transparent);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:0 4px 18px rgba(30,40,70,.1)}
+.obs-own svg{width:15px;height:15px;color:var(--muted)}
+.obs-rc{position:relative;display:block;width:100%;height:120px;margin:12px 0 0;padding:0;border:0;border-radius:16px;overflow:hidden;cursor:pointer;background:var(--tc,#8DA4D0)}
+.obs-rc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.obs-rc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.55))}
+.obs-rc span{position:absolute;z-index:1;left:14px;bottom:12px;display:flex;align-items:center;gap:8px;color:#fff;font:600 15.5px/1 var(--f-body);text-shadow:0 1px 4px rgba(0,0,0,.35)}
+.obs-rc span svg{width:16px;height:16px}
+.sts-pl.vw svg{width:14px;height:14px}
+@media (max-height:700px){ .obs-th{display:none} .obs-rb b{width:46px;height:46px} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -32126,15 +32166,26 @@ var STS = {auto:!/[?&]rptest/.test(location.search), gap:5*3600e3, far:14, mode:
 function splashOff(){ var s = $("splash"); if(!s || s.classList.contains("off")) return; s.classList.add("off"); setTimeout(function(){ if(s.parentNode) s.remove(); }, 420); }
 function stsDays(a, b){ var A = parseD(a), B = parseD(b); return A && B ? Math.round((B - A) / 864e5) : 0; }
 function stsWith(id, fn){ if(id===S.cur) return fn(); var old = S.cur, r; S.cur = id; dirty(); try { r = fn(); } finally { S.cur = old; dirty(); } return r; }
-/* Lage: laufende Reise (gewählte zuerst) → Tag; nächste Reise in höchstens 14 Tagen → Reise; sonst Welt (noch gar keine Reise: nichts) */
+/* Lage: eigene laufende Reise (gewählte zuerst) → Tag; beobachtete laufende Reise → Lebenszeichen (19c, F1: auch vor eigener Reise in ≤ 14 Tagen);
+   eigene Reise in höchstens 14 Tagen → Reise; beobachtete beginnt in ≤ 3 Tagen → „reist bald“; beobachtete endete vor ≤ 2 Tagen → „ist zurück“;
+   sonst Welt (noch gar keine Reise: nichts). Beobachtete Reisen zählen nie als eigene (Fehler bis v1018: später begonnene beobachtete Reise gewann). */
 function stsPick(){
   if(noTrip()) return null;
   var tk = todayKey(), ids = liveIds().filter(function(id){ var t = S.trips[id]; return t && parseD(t.start) && parseD(t.end); });
-  var run = ids.filter(function(id){ var t = S.trips[id]; return t.start <= tk && tk <= t.end; });
-  if(run.length) return {mode:"tag", id: run.indexOf(S.cur) > -1 ? S.cur : run.sort(function(a, b){ return S.trips[b].start.localeCompare(S.trips[a].start); })[0]};
-  var nx = ids.filter(function(id){ return S.trips[id].start > tk; }).sort(function(a, b){ return S.trips[a].start.localeCompare(S.trips[b].start); });
-  if(nx.length && stsDays(tk, S.trips[nx[0]].start) <= STS.far) return {mode:"reise", id:nx[0]};
-  var past = ids.filter(function(id){ return S.trips[id].end < tk; }).sort(function(a, b){ return S.trips[b].end.localeCompare(S.trips[a].end); });
+  var own = ids.filter(function(id){ return !isViewerOf(id); }), obs = ids.filter(function(id){ return isViewerOf(id); });
+  var byStart = function(dir){ return function(a, b){ return dir*S.trips[a].start.localeCompare(S.trips[b].start); }; };
+  var run = own.filter(function(id){ var t = S.trips[id]; return t.start <= tk && tk <= t.end; });
+  if(run.length) return {mode:"tag", id: run.indexOf(S.cur) > -1 ? S.cur : run.sort(byStart(-1))[0]};
+  var nx = own.filter(function(id){ return S.trips[id].start > tk; }).sort(byStart(1)), near = nx.length && stsDays(tk, S.trips[nx[0]].start) <= STS.far ? nx[0] : "";
+  var orun = obs.filter(function(id){ var t = S.trips[id]; return t.start <= tk && tk <= t.end; });
+  // mehrere beobachtete Reisen laufen: die mit mehr Neuem zuerst, sonst die gewählte, sonst die zuletzt begonnene
+  if(orun.length){ orun.sort(function(a, b){ return (obsNew(b).n - obsNew(a).n) || ((b===S.cur) - (a===S.cur)) || byStart(-1)(a, b); }); return {mode:"folge", id:orun[0], own:near}; }
+  if(near) return {mode:"reise", id:near};
+  var osoon = obs.filter(function(id){ var w = stsDays(tk, S.trips[id].start); return w > 0 && w <= OBS.soon; }).sort(byStart(1));
+  if(osoon.length) return {mode:"bald", id:osoon[0]};
+  var oback = obs.filter(function(id){ var w = stsDays(S.trips[id].end, tk); return w > 0 && w <= OBS.back; }).sort(function(a, b){ return S.trips[b].end.localeCompare(S.trips[a].end); });
+  if(oback.length) return {mode:"zurueck", id:oback[0]};
+  var past = own.filter(function(id){ return S.trips[id].end < tk; }).sort(function(a, b){ return S.trips[b].end.localeCompare(S.trips[a].end); });
   return {mode:"welt", id: nx[0] || past[0] || ""};
 }
 function stsDate(k, yr){ var d = parseD(k); return d ? d.getUTCDate()+". "+MON[d.getUTCMonth()].slice(0, 3)+(yr ? " "+d.getUTCFullYear() : "") : ""; }
@@ -32174,16 +32225,18 @@ function stsWeltIds(){
   var run = ids.filter(function(id){ var t = S.trips[id]; return ok(id) && t.start <= tk && tk <= t.end; }).sort(by("start", -1));
   var nx = ids.filter(function(id){ return ok(id) && S.trips[id].start > tk; }).sort(by("start", 1));
   var past = ids.filter(function(id){ return ok(id) && S.trips[id].end < tk; }).sort(by("end", -1));
-  return run.concat(nx, past, ids.filter(function(id){ return !ok(id); }));
+  var all = run.concat(nx, past, ids.filter(function(id){ return !ok(id); }));
+  // eigene zuerst, beobachtete danach (gleiche Reihenfolge) – fremde Reisen stehen nie unter „Deine Reisen“ (Ferdinand 10.12.2026)
+  return all.filter(function(id){ return !isViewerOf(id); }).concat(all.filter(function(id){ return isViewerOf(id); }));
 }
 function stsWeltHTML(){
-  var tk = todayKey();
-  return "<div class=\"sts-wh\">Deine Reisen</div><div class=\"sts-wl\" role=\"list\">"+stsWeltIds().map(function(id){
+  var tk = todayKey(), L = stsWeltIds(), mine = L.some(function(id){ return !isViewerOf(id); }), oth = L.some(function(id){ return isViewerOf(id); });
+  return "<div class=\"sts-wh\">"+(mine && !oth ? "Deine Reisen" : !mine ? "Reisen, denen du folgst" : "Reisen")+"</div><div class=\"sts-wl\" role=\"list\">"+L.map(function(id){
     var t = S.trips[id], a = parseD(t.start), has = a && parseD(t.end), ph = tripCover(id), zs = stsZiele(t), w = has ? stsDays(tk, t.start) : 0;
-    var run = has && t.start <= tk && tk <= t.end, pill = !has ? "Ohne Datum" : run ? "Läuft gerade" : w===1 ? "Morgen" : w > 1 && w <= 60 ? "In "+w+" Tagen" : MON[a.getUTCMonth()]+" "+a.getUTCFullYear();
+    var run = has && t.start <= tk && tk <= t.end, vw = isViewerOf(id), pill = vw ? "Von "+obsWho(id) : !has ? "Ohne Datum" : run ? "Läuft gerade" : w===1 ? "Morgen" : w > 1 && w <= 60 ? "In "+w+" Tagen" : MON[a.getUTCMonth()]+" "+a.getUTCFullYear();
     var su = [has ? stsRange(t) : "", zs.length > 1 ? zs.length+" Ziele" : ""].filter(Boolean).join(" · ");
     return "<button type=\"button\" role=\"listitem\" class=\"sts-tc\" data-sts=\"trip\" data-id=\""+esc(id)+"\" style=\"--tc:"+esc(tripColor(id))+"\">"+(ph ? "<img data-ph=\""+esc(ph)+"\" alt=\"\">" : "")+
-      "<span class=\"sts-pl\">"+(run || (w > 0 && w <= 60) ? "<i></i>" : "")+esc(pill)+"</span><span class=\"sts-tt\"><b>"+esc(t.name || "Reise")+"</b>"+(su ? "<small>"+esc(su)+"</small>" : "")+"</span></button>";
+      "<span class=\"sts-pl"+(vw ? " vw" : "")+"\">"+(vw ? ic("eye") : run || (w > 0 && w <= 60) ? "<i></i>" : "")+esc(pill)+"</span><span class=\"sts-tt\"><b>"+esc(t.name || "Reise")+"</b>"+(su ? "<small>"+esc(su)+"</small>" : "")+"</span></button>";
   }).join("")+"</div>";
 }
 function stsEl(){ var el = $("stsBox"); if(!el){ el = document.createElement("div"); el.id = "stsBox"; el.hidden = true; el.setAttribute("data-nowisch", ""); document.body.appendChild(el); stsWire(el); } return el; }
@@ -32196,23 +32249,24 @@ function stsGlobe(id, dur){ if(!map) return; var c = id && S.trips[id] ? tripCen
   // MapLibre zeichnet die Kugel bei gleichem Zoom um 1/cos(Breite) größer → Zoom entsprechend kleiner, damit sie überall ganz zu sehen ist
   var la = c ? o.center[1] : map.getCenter().lat; o.zoom = globeMinZ() + Math.log2(Math.cos(la*Math.PI/180));
   try { if(reduceMotion || dur===0) map.jumpTo(o); else map.easeTo(Object.assign(o, {duration: dur || 900, essential:true})); } catch(e){} }
-function stsOff(){ if(!STS.mode) return; STS.mode = ""; STS.id = ""; STS.wid = ""; var el = $("stsBox"); if(el){ el.hidden = true; el.innerHTML = ""; el.className = ""; }
+function stsOff(){ if(!STS.mode) return; if((STS.mode==="folge" || STS.mode==="zurueck") && STS.id) obsSeenSet(STS.id); STS.mode = ""; STS.id = ""; STS.wid = ""; var el = $("stsBox"); if(el){ el.hidden = true; el.innerHTML = ""; el.className = ""; }
   document.body.classList.remove("sts-on"); if(typeof placeFloating==="function") placeFloating(); }
 /* Lage anwenden: Reise, Tag, Ausschnitt und das passende Element */
 function stsApply(p){
   if(!p || !p.mode) return false; stsOff(); STS.busy = true;
   try {
     if(p.mode!=="welt" && p.id && S.trips[p.id] && p.id!==S.cur) tripSwitch(p.id);
-    if(p.mode==="tag"){ var tk = todayKey(); if(dayByKey(tk)) cur = tk; tab = "day"; }
-    if(p.mode==="reise"){ var d0 = days()[0]; if(d0) cur = d0.key; tab = "day"; }
+    var ob = p.mode==="folge" || p.mode==="bald" || p.mode==="zurueck";
+    if(p.mode==="tag" || p.mode==="folge"){ var tk = todayKey(); if(dayByKey(tk)) cur = tk; tab = "day"; }
+    if(p.mode==="reise" || p.mode==="bald" || p.mode==="zurueck"){ var d0 = days()[0]; if(d0) cur = d0.key; tab = "day"; }
     sel = null; if(!desktop.matches && sheetState!=="min") setSheet("min"); renderAll();
-    var el = stsEl(), h = nbOn() ? (p.mode==="tag" ? stsTagHTML() : p.mode==="reise" ? stsReiseHTML() : stsWeltHTML()) : "";
+    var el = stsEl(), h = nbOn() ? (ob ? obsHTML(p) : p.mode==="tag" ? stsTagHTML() : p.mode==="reise" ? stsReiseHTML() : stsWeltHTML()) : "";
     STS.mode = p.mode; STS.id = p.id || ""; STS.wid = p.mode==="welt" ? STS.id : "";
-    if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el);
+    if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el); if(ob) obsAfter(p, el);
       if(p.mode==="welt" && STS.id){ var c0 = el.querySelector(".sts-tc[data-id=\""+STS.id+"\"]"), wl = el.querySelector(".sts-wl"); if(c0 && wl) wl.scrollLeft = c0.offsetLeft - 16; } }
     placeFloating();
   } finally { STS.busy = false; }
-  stsCam(function(){ if(STS.mode!==p.mode) return; if(p.mode==="tag") fitDay(); else if(p.mode==="reise") fitAll(); else stsGlobe(STS.id, 0); });
+  stsCam(function(){ if(STS.mode!==p.mode) return; if(p.mode==="tag") fitDay(); else if(p.mode==="reise" || ob) fitAll(); else stsGlobe(STS.id, 0); });
   return true;
 }
 /* force: auch ohne Pause (Tests). Sonst nur nach mindestens 5 Stunden seit dem Verlassen der App (rp-last) – oder wenn es noch keine gemerkte Lage gibt. */
@@ -32225,6 +32279,7 @@ function stsShow(force){
 function stsWire(el){
   el.addEventListener("click", function(e){ var b = e.target.closest("[data-sts]"); if(!b) return; var a = b.getAttribute("data-sts");
     if(a==="x") stsOff();
+    else if(obsAct(a, b)) return;
     else if(a==="next"){ var pid = b.getAttribute("data-pid"); stsOff(); if(pid && P(pid)) select(pid); else setSheet("mid"); }
     else if(a==="open"){ stsOff(); setSheet("mid"); }
     else if(a==="day"){ var k = b.getAttribute("data-k"); stsOff(); if(dayByKey(k)){ cur = k; tab = "day"; sel = null; renderAll(); try { fitDay(); } catch(e2){} } }
@@ -32275,6 +32330,143 @@ var renderGate0 = renderGate; renderGate = function(){ var r = renderGate0.apply
   // erst wenn alle Teile der App geladen sind (Leiste unten, Kartenaufbau stehen in späteren Teilen)
   setTimeout(function(){ STS.ready = true; var g = $("gate"); if(g && !g.hidden){ splashOff(); return; } stsMaybe(); setTimeout(splashOff, 640); }, 0);
 })();
+/*@@ src/teile/19c-beobachter-start.js @@*/
+/* ---------- Start für Beobachter einer Reise (Ferdinand 10.12.2026, Entwurf A „Lebenszeichen auf der Karte“) ----------
+   Bericht und Entscheidungen: Projektdatei beobachter-start/bericht.md.
+   Läuft eine beobachtete Reise und keine eigene (F1: eigene Reise in ≤ 14 Tagen steht dahinter, als kleine Zeile), zeigt die
+   Startseite (19b, stsPick) statt der Planer-Kapsel einen Bereich mit der Person: „Lena ist in New York“, Tag x von y,
+   „vor 2 Std. aktiv“, Ortszeit + Wetter dort, „Neu seit deinem letzten Besuch“ mit Fotos, Knöpfe Ansehen · Herz · Kommentar · Nachricht.
+   Davor (≤ 3 Tage): „Lena reist in 3 Tagen“; danach (≤ 2 Tage): „Lena ist wieder zurück“ mit Rückblick-Story (F6).
+   „Zuletzt aktiv“ und „Ort von heute“ zeigt die App nur, wenn der Reisende es nicht abgeschaltet hat (t.obsV, F5, Standard an).
+   Daten: nichts Neues auf dem Server – Zeitpunkte aus t.akt / Kennungen (aktList), Wetter und Ortszeit von Open-Meteo (ohne Schlüssel,
+   nicht-kommerziell; für den kommerziellen Betrieb Schlüssel nötig), „zuletzt gesehen“ je Reise nur im Gerät (rp-obsseen). */
+var OBS = {soon:3, back:2, wx:{}, sl:null};
+function obsIds(){ return liveIds().filter(function(id){ return isViewerOf(id); }); }
+function obsOwner(id){ return ((META[id]||{}).owner) || ""; }
+function obsWho(id){ var n = ownerName(id); return n ? n.replace(/^@/, "") : "Jemand"; }
+// Einstellungen des Reisenden, was Beobachter sehen (Standard: nur Erlebtes, Lebenszeichen an, Tageszusammenfassung an)
+function obsCfg(t){ var c = (t && t.obsV) || {}; return {plan:c.plan || "done", akt:c.akt!==false, ort:c.ort!==false, sum:c.sum!==false}; }
+function obsSeenAll(){ try { return JSON.parse(lsGet("rp-obsseen") || "{}") || {}; } catch(e){ return {}; } }
+function obsSeen(id){ return obsSeenAll()[id] || 0; }
+function obsSeenSet(id, at){ var o = obsSeenAll(); o[id] = at || Date.now(); lsSet("rp-obsseen", JSON.stringify(o)); }
+// seit wann gilt etwas als neu: letzter Besuch, beim ersten Mal die letzten 36 Stunden
+function obsSince(id){ return obsSeen(id) || (Date.now() - 36*3600e3); }
+// Fotos der Reise mit Zeitpunkt (aus t.akt oder der Kennung), neueste zuerst
+function obsPhotos(id){ var t = S.trips[id] || {}, A = t.akt || {}, out = [];
+  Object.keys(t.photos||{}).forEach(function(pid){ if(!(t.places||{})[pid]) return; (t.photos[pid]||[]).forEach(function(x){ var e = A["ph_"+x], at = (e && e.at) || akIdAt(x, "ph"); out.push({ph:x, pid:pid, at:at || 0}); }); });
+  return out.sort(function(a, b){ return b.at - a.at; }); }
+function obsNew(id){ var since = obsSince(id), t = S.trips[id] || {}, tk = todayKey(), sd = new Date(since), sk = sd.getFullYear()+"-"+String(sd.getMonth()+1).padStart(2, "0")+"-"+String(sd.getDate()).padStart(2, "0");
+  var ph = obsPhotos(id).filter(function(x){ return x.at > since; });
+  var jd = Object.keys(t.journal||{}).filter(function(dk){ var J = t.journal[dk]; return dk >= sk && dk <= tk && J && String(J.text||"").trim(); }).sort();
+  return {ph:ph, jd:jd, n:ph.length + jd.length, first:!obsSeen(id)}; }
+// zuletzt aktiv: jüngstes Ereignis eines anderen (Foto, Ort, Besuch, Bewertung, Kommentar)
+function obsLast(id){ var me = acct.user && acct.user.uid, at = 0; aktList(id).forEach(function(e){ if(e.by!==me && e.at > at && e.at <= Date.now() + 6e4) at = e.at; }); return at; }
+function obsAgo(at){ var m = Math.round((Date.now() - at)/60000); return m < 2 ? "gerade aktiv" : m < 60 ? "vor "+m+" Min. aktiv" : m < 48*60 ? "vor "+Math.round(m/60)+" Std. aktiv" : "vor "+Math.round(m/1440)+" Tagen aktiv"; }
+// Ort von heute: Ziel, in dem heute liegt; sonst das Ziel am nächsten zum zuletzt Erlebten; sonst das erste Ziel
+function obsZiel(id){ var t = S.trips[id] || {}, tk = todayKey(), zs = (t.orte||[]).filter(function(o){ return o && o.n; });
+  var z = zs.filter(function(o){ return o.from && o.to && o.from <= tk && tk <= o.to; })[0]; if(z) return z;
+  var last = obsPhotos(id)[0], p = last && (t.places||{})[last.pid];
+  if(p && hasLoc(p) && zs.length > 1){ var best = null, bd = 1e9; zs.filter(hasLoc).forEach(function(o){ var d = Math.abs(o.la - p.la) + Math.abs(o.lo - p.lo); if(d < bd){ bd = d; best = o; } }); if(best) return best; }
+  return zs[0] || null; }
+function obsDays(id){ return stsWith(id, function(){ var ds = days(), D = dayByKey(todayKey()); return {n:ds.length, d:D ? D.n : 0}; }); }
+/* Wetter und Ortszeit dort (Open-Meteo, timezone=auto liefert den Versatz zur Weltzeit); je Ziel 30 Min. gemerkt */
+var OBSWC = {0:"klar", 1:"heiter", 2:"leicht bewölkt", 3:"bewölkt", 45:"Nebel", 48:"Nebel", 51:"Niesel", 53:"Niesel", 55:"Niesel", 61:"Regen", 63:"Regen", 65:"starker Regen", 66:"Eisregen", 67:"Eisregen",
+  71:"Schnee", 73:"Schnee", 75:"starker Schnee", 77:"Schnee", 80:"Schauer", 81:"Schauer", 82:"starke Schauer", 85:"Schneeschauer", 86:"Schneeschauer", 95:"Gewitter", 96:"Gewitter", 99:"Gewitter"};
+function obsWx(z, cb){ if(!z || !hasLoc(z)) return; var k = (+z.la).toFixed(2)+","+(+z.lo).toFixed(2), c = OBS.wx[k];
+  if(c && Date.now() - c.at < 30*60e3){ if(c.ok) cb(c); return; }
+  if(c && c.busy) return; OBS.wx[k] = {busy:true, at:Date.now()};
+  fetch("https://api.open-meteo.com/v1/forecast?latitude="+(+z.la).toFixed(3)+"&longitude="+(+z.lo).toFixed(3)+"&current=temperature_2m,weather_code&timezone=auto")
+    .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ var cu = j && j.current;
+      var o = OBS.wx[k] = {at:Date.now(), ok:!!(j && typeof j.utc_offset_seconds==="number"), off:j ? j.utc_offset_seconds : 0, tp:cu && typeof cu.temperature_2m==="number" ? Math.round(cu.temperature_2m) : null, wc:cu ? OBSWC[cu.weather_code] || "" : ""};
+      if(o.ok) cb(o); }).catch(function(){ OBS.wx[k] = {at:Date.now(), ok:false}; }); }
+function obsClock(off){ var d = new Date(Date.now() + off*1000); return String(d.getUTCHours()).padStart(2, "0")+":"+String(d.getUTCMinutes()).padStart(2, "0"); }
+/* ---------- Bausteine ---------- */
+var OBSI = {
+  play:"<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M8 5.5v13l10.5-6.5z\"/></svg>",
+  heart:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 20.2s-7.6-4.5-7.6-10.3a4.4 4.4 0 0 1 7.6-3 4.4 4.4 0 0 1 7.6 3c0 5.8-7.6 10.3-7.6 10.3z\"/></svg>",
+  cmt:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 5.5h15v10.5H10l-5.5 4z\"/></svg>",
+  msg:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 3 10 14M21 3l-7 18-4-7-7-4z\"/></svg>",
+  map:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3.5 6.5 9 4.5l6 2 5.5-2v13L15 19.5l-6-2-5.5 2z\"/><path d=\"M9 4.5v13M15 6.5v13\"/></svg>",
+  bulb:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z\"/></svg>",
+  clock:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/></svg>",
+  sun:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4\"/></svg>",
+  home:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 11 12 4l8 7v9H4z\"/></svg>",
+  next:"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"m9 6 6 6-6 6\"/></svg>"
+};
+function obsRb(act, ic0, label, on, extra){ return "<button type=\"button\" class=\"obs-rb"+(on ? " ac" : "")+(/aria-pressed="true"/.test(extra||"") ? " on" : "")+"\" data-sts=\""+act+"\""+(extra||"")+"><b>"+ic0+"</b><span>"+label+"</span></button>"; }
+// Profilbild des Reisenden (chAv lädt es nach); ohne Bild der Anfangsbuchstabe des Namens (chName kennt Nicht-Freunde nicht)
+function obsAv(id){ var u = obsOwner(id), a = u ? chAv(u, "obs-img") : "", ini = esc((obsWho(id)[0] || "?").toUpperCase());
+  if(!/^<img/.test(a)) a = "<span class=\"obs-img init\""+(u ? " style=\"--avh:"+chHue(u)+"\"" : "")+">"+ini+"</span>";
+  return "<span class=\"obs-ring\">"+a+"</span>"; }
+function obsHead(id, ti, su){ return "<div class=\"obs-hd\">"+obsAv(id)+"<span class=\"sts-tx\"><b>"+ti+"</b>"+(su ? "<small>"+su+"</small>" : "")+"</span></div><button type=\"button\" class=\"sts-x\" data-sts=\"x\" aria-label=\"Schließen\">"+STS_X+"</button>"; }
+function obsLiked(ph){ var me = acct.user && acct.user.uid; return !!(me && ph && phLikes(ph).some(function(c){ return c.by===me; })); }
+// eigene Reise, die bald beginnt (F1): kleine Zeile unter dem Bereich
+function obsOwnRow(oid){ var t = oid && S.trips[oid]; if(!t) return ""; var w = stsDays(todayKey(), t.start), zs = stsZiele(t);
+  return "<button type=\"button\" class=\"obs-own\" data-sts=\"own\" data-id=\""+esc(oid)+"\"><span>"+(w===1 ? "Morgen geht deine Reise los" : "Noch "+w+" Tage bis "+esc(zs.length ? zs[0].n : (t.name || "zu deiner Reise")))+"</span>"+OBSI.next+"</button>"; }
+/* „Lena ist in New York“ – Reise läuft */
+function obsFolgeHTML(id, oid){
+  var t = S.trips[id] || {}, cf = obsCfg(t), who = esc(obsWho(id)), z = cf.ort ? obsZiel(id) : null, dd = obsDays(id), nw = obsNew(id), last = cf.akt ? obsLast(id) : 0, all = obsPhotos(id), top = all[0];
+  var ti = z ? who+" ist in "+esc(z.n) : who+" ist unterwegs";
+  var su = [dd.d ? "Tag "+dd.d+" von "+dd.n : "", last ? "<i class=\"obs-live"+(Date.now() - last < 3*3600e3 ? " on" : "")+"\"></i>"+obsAgo(last) : ""].filter(Boolean).join(" · ");
+  var b = parseD(t.end), meta = "<span class=\"obs-wx\" hidden></span>"+(b ? "<span>"+OBSI.home+"zurück "+WD[b.getUTCDay()]+".</span>" : "");
+  var h = "<div class=\"sts-card obs-card m-folge\">"+obsHead(id, ti, su)+"<div class=\"obs-meta\">"+meta+"</div>";
+  if(nw.n){ var parts = [nw.ph.length ? nw.ph.length+(nw.ph.length===1 ? " Foto" : " Fotos") : "", nw.jd.length ? nw.jd.length+(nw.jd.length===1 ? " Tagebucheintrag" : " Tagebucheinträge") : ""].filter(Boolean).join(", ");
+    h += "<div class=\"obs-nh\">"+(nw.first ? "Neu seit gestern" : "Neu seit deinem letzten Besuch")+" · "+parts+"</div>";
+    if(nw.ph.length){ var sh = nw.ph.slice(0, 5), more = nw.ph.length - sh.length;
+      h += "<div class=\"obs-th\">"+sh.map(function(x, i){ return "<button type=\"button\" class=\"obs-tp\" data-sts=\"ph\" data-ph=\""+esc(x.ph)+"\" data-pid=\""+esc(x.pid)+"\" aria-label=\"Foto ansehen\"><img data-ph=\""+esc(x.ph)+"\" alt=\"\">"+(i===sh.length - 1 && more > 0 ? "<i>+"+more+"</i>" : "")+"</button>"; }).join("")+"</div>"; } }
+  else h += "<div class=\"obs-nh lo\">Nichts Neues seit deinem letzten Besuch</div>";
+  h += "<div class=\"obs-rbs\">"+obsRb("view", OBSI.play, "Ansehen", true)+
+    (top ? obsRb("like", OBSI.heart, "Herz", false, " data-ph=\""+esc(top.ph)+"\""+(obsLiked(top.ph) ? " aria-pressed=\"true\"" : "")) + obsRb("cm", OBSI.cmt, "Kommentar", false, " data-ph=\""+esc(top.ph)+"\" data-pid=\""+esc(top.pid)+"\"") : "")+
+    (isFriendU(obsOwner(id)) ? obsRb("chat", OBSI.msg, "Nachricht") : "")+"</div></div>";
+  return h + obsOwnRow(oid);
+}
+/* „Lena reist in 3 Tagen“ – vor der Reise */
+function obsBaldHTML(id){
+  var t = S.trips[id] || {}, w = stsDays(todayKey(), t.start), zs = stsZiele(t), who = esc(obsWho(id)), dd = obsDays(id), an = obsAn(id);
+  var ti = w===1 ? who+" reist morgen los" : who+" reist in "+w+" Tagen";
+  var su = [zs.length ? "nach "+esc(zs[0].n) : "", stsRange(t), dd.n ? dd.n+(dd.n===1 ? " Tag" : " Tage") : ""].filter(Boolean).join(" · ");
+  return "<div class=\"sts-card obs-card m-bald\">"+obsHead(id, ti, su)+"<div class=\"obs-rbs\">"+
+    (an ? obsRb("tip", OBSI.bulb, "Tipp schicken", true, " data-k=\""+esc(an.key)+"\"") : "")+obsRb("route", OBSI.map, "Reise ansehen", !an)+
+    (isFriendU(obsOwner(id)) ? obsRb("chat", OBSI.msg, "Nachricht") : "")+"</div></div>";
+}
+/* „Lena ist wieder zurück“ – bis 2 Tage nach der Reise */
+function obsZurueckHTML(id){
+  var t = S.trips[id] || {}, x = tripStats(t), zs = stsZiele(t), who = esc(obsWho(id)), top = obsPhotos(id)[0], cv = tripCover(id);
+  var su = [x.days ? x.days+(x.days===1 ? " Tag" : " Tage")+(zs.length ? " "+esc(zs[0].n) : "") : "", x.places ? x.places+" Orte" : "", x.photos ? x.photos+" Fotos" : ""].filter(Boolean).join(" · ");
+  return "<div class=\"sts-card obs-card m-zurueck\">"+obsHead(id, who+" ist wieder zurück", su)+
+    "<button type=\"button\" class=\"obs-rc\" data-sts=\"view\" style=\"--tc:"+esc(tripColor(id))+"\">"+(cv ? "<img data-ph=\""+esc(cv)+"\" alt=\"\">" : "")+"<span>"+OBSI.play+"Rückblick ansehen</span></button>"+
+    "<div class=\"obs-rbs\">"+(top ? obsRb("like", OBSI.heart, "Herz", false, " data-ph=\""+esc(top.ph)+"\""+(obsLiked(top.ph) ? " aria-pressed=\"true\"" : "")) + obsRb("cm", OBSI.cmt, "Kommentar", false, " data-ph=\""+esc(top.ph)+"\" data-pid=\""+esc(top.pid)+"\"") : "")+
+    (isFriendU(obsOwner(id)) ? obsRb("chat", OBSI.msg, "Nachricht") : "")+"</div></div>";
+}
+// angekündigte Reise derselben Person (für „Tipp schicken“)
+function obsAn(id){ if(typeof AN==="undefined" || !AN.inbox) return null; var u = obsOwner(id), g = typeof gidFor==="function" ? gidFor(id) : id;
+  return AN.inbox.filter(function(x){ return x.by===u && anActive(x) && (x.pid===id || x.pid===g); })[0] || null; }
+function obsHTML(p){ return p.mode==="folge" ? obsFolgeHTML(p.id, p.own) : p.mode==="bald" ? obsBaldHTML(p.id) : obsZurueckHTML(p.id); }
+// nach dem Einsetzen: Wetter/Ortszeit nachtragen (nur „Ort von heute“ an)
+function obsAfter(p, el){ if(p.mode!=="folge") return; var t = S.trips[p.id]; if(!obsCfg(t).ort) return; obsWx(obsZiel(p.id), function(o){
+  var w = el.querySelector(".obs-wx"); if(!w || STS.mode!=="folge" || STS.id!==p.id) return;
+  w.innerHTML = "<span>"+OBSI.clock+"dort "+obsClock(o.off)+"</span>"+(o.tp!=null ? "<span>"+OBSI.sun+o.tp+"°"+(o.wc ? ", "+esc(o.wc) : "")+"</span>" : ""); w.hidden = false; }); }
+/* „Neu seit deinem Besuch“ als Story (Folien wie im Rückblick: Tag, dann Fotos) */
+function obsSlides(id){ var nw = obsNew(id), out = [], byDay = {}, ds = days();
+  var dOf = function(pid){ var dk = dayOf(pid); return dk ? dayByKey(dk) : null; };
+  nw.ph.slice().reverse().forEach(function(x){ var D = dOf(x.pid) || dayByKey(todayKey()) || ds[ds.length - 1]; if(!D) return; (byDay[D.key] = byDay[D.key] || {D:D, ph:[]}).ph.push(x); });
+  nw.jd.forEach(function(dk){ var D = dayByKey(dk); if(D && !byDay[dk]) byDay[dk] = {D:D, ph:[]}; });
+  Object.keys(byDay).sort().forEach(function(dk){ var g = byDay[dk]; out.push({k:"day", du:5000, D:g.D, ph:g.ph[0] && g.ph[0].ph}); g.ph.forEach(function(x){ out.push({k:"photo", du:4000, D:g.D, ph:x.ph, id:x.pid}); }); });
+  return out; }
+var trsSlides0 = trsSlides; trsSlides = function(){ if(OBS.sl){ var s = OBS.sl; OBS.sl = null; return s; } return trsSlides0.apply(this, arguments); };
+// sl vorher berechnen: das Schließen des Bereichs merkt „gesehen“, danach wäre nichts mehr neu
+function obsView(id, sl){ if(id!==S.cur && S.trips[id]) tripSwitch(id);
+  obsSeenSet(id); if(sl && sl.length){ OBS.sl = sl; openStory(); var n = $("trs") && $("trs").querySelector(".trs-n"); if(n) n.textContent = "Neu von "+obsWho(id); } else openStory(); }
+/* Klicks im Bereich (aus stsWire in 19b) */
+function obsAct(a, b){ var id = STS.id, ph = b.getAttribute("data-ph"), pid = b.getAttribute("data-pid");
+  if(a==="view"){ var sl = STS.mode==="zurueck" ? null : stsWith(id, function(){ return obsSlides(id); }); stsOff(); obsView(id, sl); return true; }
+  if(a==="ph" || a==="cm"){ stsOff(); if(id!==S.cur) tripSwitch(id); if(P(pid)){ openJPop(pid, dayOf(pid) || "", ph); if(jp) jp.ret = "nt"; } return true; }
+  if(a==="like"){ if(id!==S.cur) tripSwitch(id); phLike(ph); var on = obsLiked(ph); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); return true; }
+  if(a==="chat"){ var cid = chWith(obsOwner(id)); stsOff(); if(cid) chOpenConv(cid); return true; }
+  if(a==="tip"){ var k = b.getAttribute("data-k"); stsOff(); if(k) anSendOpen(k); return true; }
+  if(a==="route"){ stsOff(); if(id!==S.cur) tripSwitch(id); sel = null; renderAll(); try { fitAll(); } catch(e){} return true; }
+  if(a==="own"){ var oid = b.getAttribute("data-id"); stsOff(); if(S.trips[oid]){ tripSwitch(oid); stsApply({mode:"reise", id:oid}); } return true; }
+  return false; }
 /*@@ src/teile/20-karte-aufbau.js @@*/
 /* ---------- Kartenansicht Aufbau 2E „Eine Leiste, ein Zweck“ (Ferdinand 07.12.2026) ----------
    Nur Telefon hoch (body.k2e, = kein Breitbild/quer): oben nur die Leiste, keine Reise-/Tag-Kapsel und keine Tagesleiste mehr.

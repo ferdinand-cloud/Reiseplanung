@@ -12,15 +12,26 @@ var STS = {auto:!/[?&]rptest/.test(location.search), gap:5*3600e3, far:14, mode:
 function splashOff(){ var s = $("splash"); if(!s || s.classList.contains("off")) return; s.classList.add("off"); setTimeout(function(){ if(s.parentNode) s.remove(); }, 420); }
 function stsDays(a, b){ var A = parseD(a), B = parseD(b); return A && B ? Math.round((B - A) / 864e5) : 0; }
 function stsWith(id, fn){ if(id===S.cur) return fn(); var old = S.cur, r; S.cur = id; dirty(); try { r = fn(); } finally { S.cur = old; dirty(); } return r; }
-/* Lage: laufende Reise (gewählte zuerst) → Tag; nächste Reise in höchstens 14 Tagen → Reise; sonst Welt (noch gar keine Reise: nichts) */
+/* Lage: eigene laufende Reise (gewählte zuerst) → Tag; beobachtete laufende Reise → Lebenszeichen (19c, F1: auch vor eigener Reise in ≤ 14 Tagen);
+   eigene Reise in höchstens 14 Tagen → Reise; beobachtete beginnt in ≤ 3 Tagen → „reist bald“; beobachtete endete vor ≤ 2 Tagen → „ist zurück“;
+   sonst Welt (noch gar keine Reise: nichts). Beobachtete Reisen zählen nie als eigene (Fehler bis v1018: später begonnene beobachtete Reise gewann). */
 function stsPick(){
   if(noTrip()) return null;
   var tk = todayKey(), ids = liveIds().filter(function(id){ var t = S.trips[id]; return t && parseD(t.start) && parseD(t.end); });
-  var run = ids.filter(function(id){ var t = S.trips[id]; return t.start <= tk && tk <= t.end; });
-  if(run.length) return {mode:"tag", id: run.indexOf(S.cur) > -1 ? S.cur : run.sort(function(a, b){ return S.trips[b].start.localeCompare(S.trips[a].start); })[0]};
-  var nx = ids.filter(function(id){ return S.trips[id].start > tk; }).sort(function(a, b){ return S.trips[a].start.localeCompare(S.trips[b].start); });
-  if(nx.length && stsDays(tk, S.trips[nx[0]].start) <= STS.far) return {mode:"reise", id:nx[0]};
-  var past = ids.filter(function(id){ return S.trips[id].end < tk; }).sort(function(a, b){ return S.trips[b].end.localeCompare(S.trips[a].end); });
+  var own = ids.filter(function(id){ return !isViewerOf(id); }), obs = ids.filter(function(id){ return isViewerOf(id); });
+  var byStart = function(dir){ return function(a, b){ return dir*S.trips[a].start.localeCompare(S.trips[b].start); }; };
+  var run = own.filter(function(id){ var t = S.trips[id]; return t.start <= tk && tk <= t.end; });
+  if(run.length) return {mode:"tag", id: run.indexOf(S.cur) > -1 ? S.cur : run.sort(byStart(-1))[0]};
+  var nx = own.filter(function(id){ return S.trips[id].start > tk; }).sort(byStart(1)), near = nx.length && stsDays(tk, S.trips[nx[0]].start) <= STS.far ? nx[0] : "";
+  var orun = obs.filter(function(id){ var t = S.trips[id]; return t.start <= tk && tk <= t.end; });
+  // mehrere beobachtete Reisen laufen: die mit mehr Neuem zuerst, sonst die gewählte, sonst die zuletzt begonnene
+  if(orun.length){ orun.sort(function(a, b){ return (obsNew(b).n - obsNew(a).n) || ((b===S.cur) - (a===S.cur)) || byStart(-1)(a, b); }); return {mode:"folge", id:orun[0], own:near}; }
+  if(near) return {mode:"reise", id:near};
+  var osoon = obs.filter(function(id){ var w = stsDays(tk, S.trips[id].start); return w > 0 && w <= OBS.soon; }).sort(byStart(1));
+  if(osoon.length) return {mode:"bald", id:osoon[0]};
+  var oback = obs.filter(function(id){ var w = stsDays(S.trips[id].end, tk); return w > 0 && w <= OBS.back; }).sort(function(a, b){ return S.trips[b].end.localeCompare(S.trips[a].end); });
+  if(oback.length) return {mode:"zurueck", id:oback[0]};
+  var past = own.filter(function(id){ return S.trips[id].end < tk; }).sort(function(a, b){ return S.trips[b].end.localeCompare(S.trips[a].end); });
   return {mode:"welt", id: nx[0] || past[0] || ""};
 }
 function stsDate(k, yr){ var d = parseD(k); return d ? d.getUTCDate()+". "+MON[d.getUTCMonth()].slice(0, 3)+(yr ? " "+d.getUTCFullYear() : "") : ""; }
@@ -60,16 +71,18 @@ function stsWeltIds(){
   var run = ids.filter(function(id){ var t = S.trips[id]; return ok(id) && t.start <= tk && tk <= t.end; }).sort(by("start", -1));
   var nx = ids.filter(function(id){ return ok(id) && S.trips[id].start > tk; }).sort(by("start", 1));
   var past = ids.filter(function(id){ return ok(id) && S.trips[id].end < tk; }).sort(by("end", -1));
-  return run.concat(nx, past, ids.filter(function(id){ return !ok(id); }));
+  var all = run.concat(nx, past, ids.filter(function(id){ return !ok(id); }));
+  // eigene zuerst, beobachtete danach (gleiche Reihenfolge) – fremde Reisen stehen nie unter „Deine Reisen“ (Ferdinand 10.12.2026)
+  return all.filter(function(id){ return !isViewerOf(id); }).concat(all.filter(function(id){ return isViewerOf(id); }));
 }
 function stsWeltHTML(){
-  var tk = todayKey();
-  return "<div class=\"sts-wh\">Deine Reisen</div><div class=\"sts-wl\" role=\"list\">"+stsWeltIds().map(function(id){
+  var tk = todayKey(), L = stsWeltIds(), mine = L.some(function(id){ return !isViewerOf(id); }), oth = L.some(function(id){ return isViewerOf(id); });
+  return "<div class=\"sts-wh\">"+(mine && !oth ? "Deine Reisen" : !mine ? "Reisen, denen du folgst" : "Reisen")+"</div><div class=\"sts-wl\" role=\"list\">"+L.map(function(id){
     var t = S.trips[id], a = parseD(t.start), has = a && parseD(t.end), ph = tripCover(id), zs = stsZiele(t), w = has ? stsDays(tk, t.start) : 0;
-    var run = has && t.start <= tk && tk <= t.end, pill = !has ? "Ohne Datum" : run ? "Läuft gerade" : w===1 ? "Morgen" : w > 1 && w <= 60 ? "In "+w+" Tagen" : MON[a.getUTCMonth()]+" "+a.getUTCFullYear();
+    var run = has && t.start <= tk && tk <= t.end, vw = isViewerOf(id), pill = vw ? "Von "+obsWho(id) : !has ? "Ohne Datum" : run ? "Läuft gerade" : w===1 ? "Morgen" : w > 1 && w <= 60 ? "In "+w+" Tagen" : MON[a.getUTCMonth()]+" "+a.getUTCFullYear();
     var su = [has ? stsRange(t) : "", zs.length > 1 ? zs.length+" Ziele" : ""].filter(Boolean).join(" · ");
     return "<button type=\"button\" role=\"listitem\" class=\"sts-tc\" data-sts=\"trip\" data-id=\""+esc(id)+"\" style=\"--tc:"+esc(tripColor(id))+"\">"+(ph ? "<img data-ph=\""+esc(ph)+"\" alt=\"\">" : "")+
-      "<span class=\"sts-pl\">"+(run || (w > 0 && w <= 60) ? "<i></i>" : "")+esc(pill)+"</span><span class=\"sts-tt\"><b>"+esc(t.name || "Reise")+"</b>"+(su ? "<small>"+esc(su)+"</small>" : "")+"</span></button>";
+      "<span class=\"sts-pl"+(vw ? " vw" : "")+"\">"+(vw ? ic("eye") : run || (w > 0 && w <= 60) ? "<i></i>" : "")+esc(pill)+"</span><span class=\"sts-tt\"><b>"+esc(t.name || "Reise")+"</b>"+(su ? "<small>"+esc(su)+"</small>" : "")+"</span></button>";
   }).join("")+"</div>";
 }
 function stsEl(){ var el = $("stsBox"); if(!el){ el = document.createElement("div"); el.id = "stsBox"; el.hidden = true; el.setAttribute("data-nowisch", ""); document.body.appendChild(el); stsWire(el); } return el; }
@@ -82,23 +95,24 @@ function stsGlobe(id, dur){ if(!map) return; var c = id && S.trips[id] ? tripCen
   // MapLibre zeichnet die Kugel bei gleichem Zoom um 1/cos(Breite) größer → Zoom entsprechend kleiner, damit sie überall ganz zu sehen ist
   var la = c ? o.center[1] : map.getCenter().lat; o.zoom = globeMinZ() + Math.log2(Math.cos(la*Math.PI/180));
   try { if(reduceMotion || dur===0) map.jumpTo(o); else map.easeTo(Object.assign(o, {duration: dur || 900, essential:true})); } catch(e){} }
-function stsOff(){ if(!STS.mode) return; STS.mode = ""; STS.id = ""; STS.wid = ""; var el = $("stsBox"); if(el){ el.hidden = true; el.innerHTML = ""; el.className = ""; }
+function stsOff(){ if(!STS.mode) return; if((STS.mode==="folge" || STS.mode==="zurueck") && STS.id) obsSeenSet(STS.id); STS.mode = ""; STS.id = ""; STS.wid = ""; var el = $("stsBox"); if(el){ el.hidden = true; el.innerHTML = ""; el.className = ""; }
   document.body.classList.remove("sts-on"); if(typeof placeFloating==="function") placeFloating(); }
 /* Lage anwenden: Reise, Tag, Ausschnitt und das passende Element */
 function stsApply(p){
   if(!p || !p.mode) return false; stsOff(); STS.busy = true;
   try {
     if(p.mode!=="welt" && p.id && S.trips[p.id] && p.id!==S.cur) tripSwitch(p.id);
-    if(p.mode==="tag"){ var tk = todayKey(); if(dayByKey(tk)) cur = tk; tab = "day"; }
-    if(p.mode==="reise"){ var d0 = days()[0]; if(d0) cur = d0.key; tab = "day"; }
+    var ob = p.mode==="folge" || p.mode==="bald" || p.mode==="zurueck";
+    if(p.mode==="tag" || p.mode==="folge"){ var tk = todayKey(); if(dayByKey(tk)) cur = tk; tab = "day"; }
+    if(p.mode==="reise" || p.mode==="bald" || p.mode==="zurueck"){ var d0 = days()[0]; if(d0) cur = d0.key; tab = "day"; }
     sel = null; if(!desktop.matches && sheetState!=="min") setSheet("min"); renderAll();
-    var el = stsEl(), h = nbOn() ? (p.mode==="tag" ? stsTagHTML() : p.mode==="reise" ? stsReiseHTML() : stsWeltHTML()) : "";
+    var el = stsEl(), h = nbOn() ? (ob ? obsHTML(p) : p.mode==="tag" ? stsTagHTML() : p.mode==="reise" ? stsReiseHTML() : stsWeltHTML()) : "";
     STS.mode = p.mode; STS.id = p.id || ""; STS.wid = p.mode==="welt" ? STS.id : "";
-    if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el);
+    if(h){ el.className = (p.mode==="tag" ? "st-o" : "st-u")+" m-"+p.mode; el.innerHTML = h; el.hidden = false; document.body.classList.add("sts-on"); fillPhotos(el); if(ob) obsAfter(p, el);
       if(p.mode==="welt" && STS.id){ var c0 = el.querySelector(".sts-tc[data-id=\""+STS.id+"\"]"), wl = el.querySelector(".sts-wl"); if(c0 && wl) wl.scrollLeft = c0.offsetLeft - 16; } }
     placeFloating();
   } finally { STS.busy = false; }
-  stsCam(function(){ if(STS.mode!==p.mode) return; if(p.mode==="tag") fitDay(); else if(p.mode==="reise") fitAll(); else stsGlobe(STS.id, 0); });
+  stsCam(function(){ if(STS.mode!==p.mode) return; if(p.mode==="tag") fitDay(); else if(p.mode==="reise" || ob) fitAll(); else stsGlobe(STS.id, 0); });
   return true;
 }
 /* force: auch ohne Pause (Tests). Sonst nur nach mindestens 5 Stunden seit dem Verlassen der App (rp-last) – oder wenn es noch keine gemerkte Lage gibt. */
@@ -111,6 +125,7 @@ function stsShow(force){
 function stsWire(el){
   el.addEventListener("click", function(e){ var b = e.target.closest("[data-sts]"); if(!b) return; var a = b.getAttribute("data-sts");
     if(a==="x") stsOff();
+    else if(obsAct(a, b)) return;
     else if(a==="next"){ var pid = b.getAttribute("data-pid"); stsOff(); if(pid && P(pid)) select(pid); else setSheet("mid"); }
     else if(a==="open"){ stsOff(); setSheet("mid"); }
     else if(a==="day"){ var k = b.getAttribute("data-k"); stsOff(); if(dayByKey(k)){ cur = k; tab = "day"; sel = null; renderAll(); try { fitDay(); } catch(e2){} } }
