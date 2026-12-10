@@ -89,6 +89,7 @@
 - **Planer/Einstellungen schließen: Globus zoomt heraus und wieder hinein** · *falsch:* Karte hinter dem verdeckenden Planer auf alle Ziele geflogen, beim Schließen `fitDay` und danach Rückflug zum alten Ausschnitt · *richtig:* verdeckte Karte nie bewegen (`PLMAP`), kam man von der Karte, nur `pgBack` → Regel 3 Nr. 4 · Test „Karte bleibt stehen: Reise-Menü › Planer …“ · v958.
 - **Ort beim Hineinziehen in die Tagesleiste folgt dem Finger nicht, springt von Lücke zu Lücke** · *falsch:* schwebende Karte an der Lücke eingerastet (mit 0,16-s-Übergang) und an die Listenkante geklemmt · *richtig:* Karte 1:1 am Finger, nur die Einträge gleiten (wie Sortieren im Tagesplan) · Test „Tagesleiste (Punkte 4+5 …“ · v977.
 - **Halten in der Tagesleiste markiert Text, Ziehen markiert weiter** · *falsch:* kein `user-select:none` an Leiste und Seite während des Ziehens · *richtig:* `#kvPlan`, `body.kvdrag *` ohne Markieren, `selectstart` abfangen · Test „Tagesleiste (Punkte 4+5 …“ · v981.
+- **Navigation: Kartenknöpfe rechts als lange, leere Kapseln; Meldung liegt auf dem Bereich unten** · *falsch:* `#ctrl` bekam beim Navigieren `top`, behielt aber `bottom` (Gruppen wurden gestreckt); `.nav-foot` fehlte in der Liste, über der Meldungen sitzen · *richtig:* `body.navon #ctrl{bottom:auto;height:auto}`, `.nav-foot` in `TBOT` · Test „Navigation Schritte und Ankunft teilen …“ · v1025.
 - **Globus sitzt zu tief** · *falsch:* Kamera-Mitte ohne die unteren Bedienelemente · *richtig:* `globePad` mit freier Fläche · v853.
 
 ## 11 Darstellung (Layout, Glas, Statusleiste)

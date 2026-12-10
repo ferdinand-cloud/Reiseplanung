@@ -436,7 +436,7 @@ function chMsgsHTML(){
     var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
     if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
     h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
-      (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
+      (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
       chRxHTML(m)+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" :
         tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+(mine ? rdTickHTML(m) : "")+"</small>" : "")+"</div>";
   });
@@ -1019,7 +1019,7 @@ function chDrSave(){ var me = acct.user && acct.user.uid, cid = chOpen, i = $("c
 function chDrLoad(cid){ var d = chDrGet(cid), i = $("chIn"); if(!d || !i || chOpen!==cid) return;
   if(!i.value && d.t){ i.value = d.t; chGrow(); }
   if(d.re && !chRe && !chGone(chPartner(cid))){ chRe = d.re; renderChRe(); } }
-function chReText(m){ return ((m.t || "").replace(/\s+/g, " ").trim() || (m.vo ? "Sprachnachricht · "+vrFmt(m.vo.d) : m.photo ? "Foto · "+(m.photo.n||"") : m.place ? "Ort · "+(m.place.n||"") : m.trip ? "Reise · "+(m.trip.n||"") : m.ct ? "Kontakt · "+(m.ct.n||"") : m.doc ? "PDF · "+(m.doc.n||"") : m.day ? "Tag · "+(m.day.dt||"") : m.al ? chAlLbl(m.al) : m.poll ? "Abstimmung · "+(m.poll.q||"") : "Nachricht")).slice(0, 140); }
+function chReText(m){ return ((m.t || "").replace(/\s+/g, " ").trim() || (m.vo ? "Sprachnachricht · "+vrFmt(m.vo.d) : m.photo ? "Foto · "+(m.photo.n||"") : m.place ? "Ort · "+(m.place.n||"") : m.trip ? "Reise · "+(m.trip.n||"") : m.ct ? "Kontakt · "+(m.ct.n||"") : m.eta ? navShLast(m.eta) : m.doc ? "PDF · "+(m.doc.n||"") : m.day ? "Tag · "+(m.day.dt||"") : m.al ? chAlLbl(m.al) : m.poll ? "Abstimmung · "+(m.poll.q||"") : "Nachricht")).slice(0, 140); }
 function chReWho(u, mine){ var me = acct.user && acct.user.uid; return u===me ? (mine ? "dir selbst" : "dir") : chName(u); }
 function chReSet(id){ var m = chMsgs.filter(function(x){ return x.id===id; })[0]; if(!m || !chOpen || chGone(chPartner(chOpen))) return;
   var box = $("chMsgs"), atEnd = box && box.scrollHeight - box.scrollTop - box.clientHeight < 80;

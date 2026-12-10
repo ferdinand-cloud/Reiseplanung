@@ -7158,6 +7158,55 @@ await test("Navigation Vorschau mit Los: Bereich von unten mit Verkehrsmitteln u
   await rp(`navEnd(true)`);
 });
 
+await test("Navigation Schritte und Ankunft teilen: Liste der Schritte von unten, Teilen per Tipp in den Chat, Zeit läuft mit, Angekommen", async () => {
+  await seed();
+  await rp(`me = {la:40.7215, lo:-73.9890, acc:8}; navStart(P("p2"), "walk");`);
+  await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000});
+  await page.waitForTimeout(200);
+  ok(await page.locator("#navUi .nf-rb [data-act=navsteps]").count()===1 && await page.locator("#navUi .nf-rb [data-act=navshare]").count()===1, "Knöpfe Schritte / Ankunft teilen fehlen im Bereich unten");
+  ok(await page.locator("#navUi .nf-rb [data-act=nav3d], #navUi .nf-rb [data-act=navrot]").count()===0 && await page.locator("#navUi .nv-side [data-act=nav3d], #navUi .nv-side [data-act=navrot]").count() >= 1, "Ansicht/Ausrichtung sollten als Kartenknöpfe rechts stehen");
+  ok(await page.evaluate(() => { const b = document.querySelector("#navUi .nv-side .nav-b").getBoundingClientRect(), f = document.querySelector("#navUi .nav-foot").getBoundingClientRect(); return b.right > innerWidth - 30 && b.bottom < f.top && b.width >= 44; }), "Kartenknöpfe rechts liegen nicht frei über dem Bereich unten");
+  ok(await page.evaluate(() => [...document.querySelectorAll("#ctrl > .cg")].every(g => { const r = g.getBoundingClientRect(), n = [...g.children].filter(c => c.getBoundingClientRect().height > 0).length; return r.height <= n*52 + 6; })), "Kartenknöpfe rechts sind beim Navigieren gestreckt (leere Kapseln)");
+  ok(await page.evaluate(() => { const t = document.getElementById("toast"), f = document.querySelector("#navUi .nav-foot"); return !t || t.hidden || t.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 2; }), "Meldung liegt auf dem Bereich unten");
+  await shot("nav-unterwegs-3");
+  // Schritte
+  await rp(`document.querySelector("#navUi [data-act=navsteps]").click()`); await page.waitForSelector("#jpMenu.lm-sheet.nst .nst-r");
+  const st = await rp(`(function(){ var R = document.querySelectorAll("#jpMenu .nst-r"); return {n:R.length, cur:document.querySelectorAll("#jpMenu .nst-r.cur").length, first:R[0].classList.contains("cur"), last:R[R.length-1].innerText, tt:document.querySelector("#jpMenu .lm-tt").innerText}; })()`);
+  ok(st.n >= 2 && st.cur===1 && st.first && /Ziel/.test(st.last) && /Schritte/.test(st.tt), "Schritte-Liste unvollständig: "+JSON.stringify(st));
+  await page.waitForFunction(() => document.querySelector("#jpMenu .lm-x").getBoundingClientRect().bottom <= innerHeight, null, {timeout:3000}).catch(() => {});
+  await shot("nav-schritte");
+  await rp(`document.querySelector("#jpMenu [data-act=lmclose]").click()`); await page.waitForTimeout(150);
+  ok(await rp(`!document.getElementById("jpMenu") && !!NAV`), "Schließen der Schritte beendet die Navigation oder bleibt offen");
+  // Ankunft teilen
+  await rp(`(function(){ window.__eta = []; window.__upd = [];
+    var col = function(){ var c = {doc:function(){ return mk(); }, onSnapshot:function(){ return function(){}; }, get:function(){ return Promise.resolve({docs:[], empty:true, forEach:function(){}}); }}; ["where", "orderBy", "limit"].forEach(function(k){ c[k] = function(){ return c; }; }); return c; };
+    var mk = function(){ return {set:function(){ return Promise.resolve(); }, update:function(d){ if(d && d.eta) window.__upd.push(JSON.parse(JSON.stringify(d))); return Promise.resolve(); }, get:function(){ return Promise.resolve({exists:false, data:function(){ return {}; }}); }, onSnapshot:function(){ return function(){}; }, collection:col}; };
+    fbDb = {collection:col, runTransaction:function(){ return Promise.resolve(); }, batch:function(){ return {set:function(r, d){ if(d && d.eta) window.__eta.push(JSON.parse(JSON.stringify(d))); }, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }};
+    acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; FR.friends = [{uid:"u_anna"}]; CHPROF.u_anna = {name:"Anna"}; })()`);
+  await rp(`document.querySelector("#navUi [data-act=navshare]").click()`); await page.waitForSelector("#jpMenu.lm-sheet.nst [data-act=navshto]");
+  ok(/Ankunft teilen/.test(await page.locator("#jpMenu .lm-tt").innerText()) && /nicht dein Standort/.test(await page.locator("#jpMenu .nsh-n").innerText()), "Bereich „Ankunft teilen“ ohne Titel/Hinweis");
+  await page.waitForFunction(() => document.querySelector("#jpMenu .lm-x").getBoundingClientRect().bottom <= innerHeight, null, {timeout:3000}).catch(() => {});
+  await rp(`document.querySelector("#jpMenu [data-act=navshto]").click()`); await page.waitForTimeout(150);
+  const sent = await page.evaluate(() => window.__eta);
+  ok(sent.length===1 && sent[0].from==="u_me" && sent[0].eta.st==="go" && sent[0].eta.n==="Washington Square Park" && sent[0].eta.mode==="walk" && sent[0].eta.at > Date.now() && sent[0].eta.la===undefined, "Ankunft nicht (richtig) geteilt: "+JSON.stringify(sent));
+  ok(await page.locator("#jpMenu [data-act=navshto][aria-checked=true]").count()===1, "Geteilter Chat ist nicht abgehakt");
+  await shot("nav-ankunft-teilen");
+  await rp(`closeJpMore()`); await page.waitForTimeout(100);
+  ok(/Geteilt/.test(await page.locator("#navUi [data-act=navshare]").innerText()) && await page.locator("#navUi [data-act=navshare].on").count()===1, "Knopf zeigt nicht „Geteilt“");
+  // Zeit läuft mit (frühestens nach 1 Min., ab 2 Min. Abweichung), am Ziel „Angekommen“
+  await rp(`(function(){ var r = NAVSH.to[Object.keys(NAVSH.to)[0]]; r.w -= 61000; r.at -= 5*60000; navRender(); })()`);
+  ok(await page.evaluate(() => window.__upd.length===1 && window.__upd[0].eta.st==="go"), "Ankunftszeit wird nicht nachgeführt");
+  await rp(`navRender()`);
+  ok(await page.evaluate(() => window.__upd.length===1), "Ankunftszeit wird zu oft geschrieben");
+  await rp(`me = {la:P("p2").la, lo:P("p2").lo, acc:8}; navOnPos();`); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => window.__upd.length===2 && window.__upd[1].eta.st==="arr"), "Am Ziel wird nicht „Angekommen“ gemeldet");
+  await rp(`navEnd(true)`);
+  ok(await page.evaluate(() => window.__upd.length===2) && await rp(`NAVSH===null`), "Beenden nach der Ankunft schreibt noch einmal oder räumt nicht auf");
+  // Karte im Chat
+  const card = await rp(`chEtaCard({n:"Washington Square Park", at:new Date(2026, 11, 10, 14, 32).getTime(), mode:"walk", st:"go"})+"|"+chReText({t:"", eta:{n:"MoMA", at:Date.now(), st:"arr"}})`);
+  ok(/Ankunft 14:32/.test(card) && /Unterwegs zu Washington Square Park · zu Fuß/.test(card) && /Angekommen · MoMA/.test(card), "Karte im Chat falsch: "+card);
+});
+
 await test("Navigation aus dem Ort-Pop-up: Pop-up und Listen schließen beim Start", async () => {
   await seed();
   await rp(`nav3d = false; me = {la:40.7215, lo:-73.9890, acc:8}; openLsPage(); openJPop("p2", dayOf("p2"));`); await page.waitForTimeout(250);

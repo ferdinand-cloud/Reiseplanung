@@ -32,13 +32,13 @@ function tShow(o){
     "<span class=\"t-tx tmsg\""+(o.tap || "")+"><b>"+esc(o.msg)+"</b>"+(o.sub ? "<small>"+esc(o.sub)+"</small>" : "")+"</span>"+(o.btn || "")+
     (o.btn ? "<i class=\"t-pr\" style=\"animation-duration:"+ms+"ms\"></i>" : "");
   el.setAttribute("role", k==="err" ? "alert" : "status");
-  el._t0 = Date.now(); el._ov = tOver(); el.hidden = false; el.style.translate = ""; tPlace(); requestAnimationFrame(tPlace); setTimeout(tPlace, 260); clearTimeout(toastTimer); // nach renderAll/Übergängen nochmals messen
+  el._t0 = Date.now(); el._ov = tOver(); el.hidden = false; el.style.translate = ""; tPlace(); requestAnimationFrame(tPlace); setTimeout(tPlace, 260); setTimeout(tPlace, 700); clearTimeout(toastTimer); // nach renderAll/Übergängen nochmals messen
   toastTimer = setTimeout(function(){ el.hidden = true; if(o.end) o.end(); }, ms);
 }
 /* Lage: über dem untersten Bedienstreifen. Kandidaten = sichtbare, breite (≥ 40 %) Flächen, die unten anliegen (Unterkante in der unteren Hälfte,
    Oberkante unterhalb von 40 % der Höhe); darauf gestapelte breite Teile (z. B. Umschalter Suche·Gemerkt·Plan über dem Bereich) zählen mit.
    Hohe Bereiche (fast Vollbild) zählen nicht – dann liegt die Meldung über der Leiste unten. Tastatur offen: über der Tastatur. */
-var TBOT = ".ch-comp,.ag-card,.pop-card,.dp-sh,#k2dock,#kvSel,.cbn,#sheet", TSKIP = "#toast,#attr,#nbEdge,#map,#chPtr,#stProbe,#sheetClip"; // #sheet liegt seit v952 im Rahmen #sheetClip (nicht mehr direkt unter body)
+var TBOT = ".ch-comp,.ag-card,.pop-card,.dp-sh,#k2dock,#kvSel,.cbn,#sheet,.nav-foot", TSKIP = "#toast,#attr,#nbEdge,#map,#chPtr,#stProbe,#sheetClip"; // #sheet liegt seit v952 im Rahmen #sheetClip (nicht mehr direkt unter body)
 function tPlace(){
   var el = $("toast"); if(!el || el.hidden) return;
   var vv = window.visualViewport, kb = document.body.classList.contains("kb"), H = vv ? vv.height + vv.offsetTop : innerHeight, W = innerWidth;
@@ -627,6 +627,9 @@ document.addEventListener("click", function(e){
     case "navsub": var nsb = TRANSIT.stations[+t.getAttribute("data-sub")]; if(nsb){ var nq = subLL(nsb); nq.n = nsb[0]; navPreview(nq, "walk"); } break;
     case "navstart": if(goSt && P(goSt.id)) navPreview(P(goSt.id), t.getAttribute("data-mode")); break;
     case "navend": navEnd(); break;
+    case "navsteps": navStOpen(); break;
+    case "navshare": navShOpen(); break;
+    case "navshto": navShTo(t.getAttribute("data-cid")); break;
     case "navhide": if(NAV){ NAV.hidden = true; navRender(); scheduleOverlay(); } break;
     case "navshow": if(NAV){ NAV.hidden = false; NAV.follow = true; navRender(); scheduleOverlay(); navFollow(false); } break;
     case "navrot": navRotToggle(); break;

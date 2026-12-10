@@ -619,7 +619,7 @@ function navStart(p, mode, pref){
   navBuild();
 }
 function navEnd(silent){
-  if(!NAV) return; NAV = null; v3dDone = true; cancelAnimationFrame(nav3dArrowRaf); nav3dUpdate();
+  if(!NAV) return; try { navShEnd(); } catch(e){} NAVSH = null; var jm = $("jpMenu"); if(jm && /^nav(st|sh)$/.test(jm.getAttribute("data-kind")||"")) closeJpMore(); NAV = null; v3dDone = true; cancelAnimationFrame(nav3dArrowRaf); nav3dUpdate();
   if(map && (map.getPitch() > 1 || (navRotOn || nav3d) && map.getBearing())) map.easeTo({bearing:0, pitch:0, duration: reduceMotion ? 0 : 500}); document.body.classList.remove("navon");
   try { if(navWake) navWake.release(); } catch(e){} navWake = null;
   var el = $("navUi"); if(el) el.remove(); scheduleOverlay(); placeFloating();
@@ -834,11 +834,16 @@ function navRender(){
   var canDone = N.arrived && N.tgt.id && P(N.tgt.id) && dayOf(N.tgt.id) && !isRO(), isDone = canDone && !!T().done[N.tgt.id];
   var offH = N.offD > 45 && !N.inRide && !N.arrived && N.pts ? "<div class=\"nav-off\">Vom Weg abgekommen – neuer Weg wird berechnet …</div>" : "";
   var rbb = function(act, icn, tx, cls, ext){ return "<button type=\"button\" class=\"nav-b rb"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(ext || "")+"><span class=\"rbi\">"+icn+"</span><em>"+tx+"</em></button>"; };
+  var shOn = navShOn();
   var btns = (canDone ? rbb("navdone", NAVCHK, isDone ? "Abgehakt" : "Abhaken", isDone ? "on" : "", " aria-pressed=\""+isDone+"\"") : "")+
     (!N.follow && !N.arrived ? rbb("navfollow", LOCICO, "Folgen", "", " aria-label=\"Karte folgt mir\"") : "")+
-    (N.arrived || !nav3dCan(N) ? "" : rbb("nav3d", nav3d ? "3D" : "2D", "Ansicht", "n3d"+(nav3d ? " on" : ""), " aria-pressed=\""+nav3d+"\" aria-label=\""+(nav3d ? "3D-Ansicht – tippen für 2D" : "2D-Ansicht – tippen für 3D")+"\" title=\""+(nav3d ? "3D" : "2D")+"\""))+
-    (nav3dCan(N) && nav3d || N.arrived ? "" : rbb("navrot", navRotOn ? NAVROTICO : NAVNICO, navRotOn ? "Gehrichtung" : "Norden oben", "rot"+(navRotOn ? " on" : ""), " aria-pressed=\""+navRotOn+"\" aria-label=\""+(navRotOn ? "Karte in Gehrichtung – tippen für Norden oben" : "Norden oben – tippen für Gehrichtung")+"\" title=\""+(navRotOn ? "In Gehrichtung" : "Norden oben")+"\""))+
+    (N.arrived || !N.pts ? "" : rbb("navsteps", ic("list"), "Schritte", "", ""))+
+    (N.arrived && !shOn ? "" : rbb("navshare", ic("share"), shOn ? "Geteilt" : "Ankunft teilen", shOn ? "on" : "", " aria-pressed=\""+shOn+"\""))+
     (N.arrived ? "" : rbb("navhide", NAVHIDEICO, "Ausblenden", "", " aria-label=\"Ausblenden\" title=\"Ausblenden\""));
+  // Kartenknöpfe rechts (wie im Entwurf 1A): Ansicht 3D/2D und Kartenausrichtung, klein und rund
+  var sdb = function(act, icn, cls, ext){ return "<button type=\"button\" class=\"nav-b sd "+cls+"\" data-act=\""+act+"\""+ext+">"+icn+"</button>"; };
+  var sideH = (N.arrived || !nav3dCan(N) ? "" : sdb("nav3d", nav3d ? "3D" : "2D", "n3d"+(nav3d ? " on" : ""), " aria-pressed=\""+nav3d+"\" aria-label=\""+(nav3d ? "3D-Ansicht – tippen für 2D" : "2D-Ansicht – tippen für 3D")+"\" title=\""+(nav3d ? "3D" : "2D")+"\""))+
+    (nav3dCan(N) && nav3d || N.arrived ? "" : sdb("navrot", navRotOn ? NAVROTICO : NAVNICO, "rot"+(navRotOn ? " on" : ""), " aria-pressed=\""+navRotOn+"\" aria-label=\""+(navRotOn ? "Karte in Gehrichtung – tippen für Norden oben" : "Norden oben – tippen für Gehrichtung")+"\" title=\""+(navRotOn ? "In Gehrichtung" : "Norden oben")+"\""));
   var nxs = N.arrived ? navNextStop(N) : null, nxH = "";
   if(nxs){ var nxd = dist(N.tgt, nxs), nxm = legMode(P(N.tgt.id) || N.tgt, nxs), nxk = dayOf(nxs.id);
     nxH = "<div class=\"nf-nx\"><i class=\"nf-sc\" style=\"background:"+dayColor(nxk)+"\">"+(stopNo(nxs.id, nxk) || "")+"</i><span><b>"+esc(nxs.n || "Nächster Stopp")+"</b><small>"+(nxm==="walk" ? "ca. "+navMins(nxd*1.25/1.33)+" Min. zu Fuß · "+fmtDist(nxd*1.25) : esc(LMNAME[nxm] || "")+" · "+fmtDist(nxd))+"</small></span></div>"+
@@ -847,7 +852,7 @@ function navRender(){
     "<button type=\"button\" class=\"nav-b end\" data-act=\"navend\" aria-label=\"Beenden\" title=\"Beenden\">"+NAVXICO+"</button></div>"+
     (btns ? "<div class=\"nf-rb\">"+btns+"</div>" : "")+nxH+"</div>";
   if(el.className!=="nav-ui" || !el.querySelector(".nv-hero")){
-    el.className = "nav-ui"; el.innerHTML = "<div class=\"nv-hero\"></div><div class=\"nv-then\"></div><div id=\"navOri\" class=\"nav-ori\" hidden></div><div class=\"nv-off\"></div><div class=\"nv-foot\"></div>"; enter = true; }
+    el.className = "nav-ui"; el.innerHTML = "<div class=\"nv-hero\"></div><div class=\"nv-then\"></div><div id=\"navOri\" class=\"nav-ori\" hidden></div><div class=\"nv-off\"></div><div class=\"nv-side\"></div><div class=\"nv-foot\"></div>"; enter = true; }
   // Hauptkachel: bei neuem Schritt komplett neu (mit Animation), sonst nur Entfernung, Text und Fortschritt anpassen
   var hb = el.querySelector(".nv-hero"), cls = "nav-hero t-"+tone+(enter ? " enter" : "");
   if(enter || !hb.firstChild){ hb.innerHTML = "<div class=\""+cls+"\">"+hero+"</div>"; }
@@ -859,10 +864,98 @@ function navRender(){
   hb.firstChild.style.setProperty("--ac", acc || "");
   if(!acc) hb.firstChild.style.removeProperty("--ac");
   var put = function(sel, h){ var b = el.querySelector(sel); if(b && b.__h!==h){ b.__h = h; b.innerHTML = h; } };
-  put(".nv-then", nextH); put(".nv-off", offH); put(".nv-foot", footH);
+  put(".nv-then", nextH); put(".nv-off", offH); put(".nv-side", sideH); put(".nv-foot", footH);
+  var ft = el.querySelector(".nav-foot"), fr = ft ? ft.getBoundingClientRect() : null, fh = fr && fr.height && fr.right > innerWidth - 80 ? Math.round(innerHeight - fr.top) : 84;
+  if(el.__fh!==fh){ el.__fh = fh; el.style.setProperty("--nav-foot-h", fh+"px"); }
+  navStUpd(); navShTick();
   el.querySelector(".nv-foot").style.setProperty("--p", prog.toFixed(3));
   navOrient(); navPlace(); nav3dUpdate();
 }
+/* Schritte-Liste (Stufe 3): alle kommenden Schritte als Bereich von unten; der nächste ist hervorgehoben, Entfernung läuft mit */
+function navStHtml(){
+  var N = NAV; if(!N) return "";
+  var L = (N.steps || []).filter(function(st){ return !st.dep && (N.s==null || N.cum[st.i] + 10 > N.s); });
+  var rows = L.map(function(st){ var d = Math.max(0, N.cum[st.i] - (N.s || 0)), tx = st.lines ? "<span class=\"nh-lines\">"+navBuls(st.lines)+"</span>"+esc(st.dir || "") : esc(st.arrive ? (N.tgt.n || "Ziel") : st.text);
+    return "<div class=\"nst-r"+(N.next===st ? " cur" : "")+"\"><span class=\"ai lmi\">"+(st.arrive ? NAVFLAG : (navGlyph(N, st) || st.ic || ""))+"</span><span class=\"cm-t\"><b>"+tx+"</b>"+(st.arrive ? "<small>Ziel</small>" : st.sub ? "<small>"+esc(st.sub)+"</small>" : "")+"</span><em>"+(d > 8 ? esc(fmtDist(d)) : "Jetzt")+"</em></div>"; }).join("");
+  var left = N.left!=null ? N.left : N.total || 0;
+  return "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>Schritte</b><small>"+esc(N.tgt.n || "Ziel")+(N.pts ? " · "+esc(fmtDist(left)) : "")+"</small></div></div>"+
+    "<div class=\"nst-body\">"+(rows || "<div class=\"nst-e\">"+(N.arrived ? "Du bist da" : "Weg wird berechnet …")+"</div>")+"</div>";
+}
+function navStOpen(){
+  if(!NAV) return; closeJpMore();
+  jpPopover("navst", document.body, navStHtml(), "navst");
+  var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navst") return;
+  M.classList.add("lm-sheet", "npv", "nst"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Schritte");
+  var sr = document.createElement("div"); sr.id = "lmScrim"; sr.className = "npv"; document.body.insertBefore(sr, M);
+}
+function navStUpd(){ var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navst") return; if(!NAV){ closeJpMore(); return; }
+  var h = navStHtml(); if(M.__h===h) return; M.__h = h; var b = M.querySelector(".nst-body"), y = b ? b.scrollTop : 0; M.innerHTML = h; b = M.querySelector(".nst-body"); if(b) b.scrollTop = y; }
+
+/* Ankunft teilen (Stufe 3, Ferdinand 10.12.2026): per Tipp Ziel + Ankunftszeit in den Reisechat oder an einzelne Freunde.
+   Eine Nachricht je Chat (msgs.eta), deren Zeit sich mitbewegt (höchstens 1× je Minute, ab 2 Min. Abweichung); am Ziel „Angekommen“,
+   beim Beenden „beendet“. Kein Standort, kein Weg – nur Ziel, Zeit, Verkehrsmittel. */
+var NAVSH = null;
+function navShOn(){ return !!(NAVSH && Object.keys(NAVSH.to).length); }
+function navShEta(){ var N = NAV; if(!N) return 0; var left = N.left!=null ? N.left : N.total || 0, secs = N.secs && N.total ? N.secs * (left / N.total) : left / WALK; return Math.round((Date.now() + secs*1000) / 60000) * 60000; }
+function navHm(ms){ var d = new Date(ms); return String(d.getHours()).padStart(2, "0")+":"+String(d.getMinutes()).padStart(2, "0"); }
+function navShData(st){ var N = NAV; return {n:(N.tgt.n || "Ziel").slice(0, 80), at:st==="go" ? navShEta() : Date.now(), mode:N.mode, st:st}; }
+function navShLast(e){ return (e.st==="arr" ? "Angekommen · " : e.st==="end" ? "Ankunft teilen beendet · " : "Ankunft "+navHm(e.at)+" · ")+e.n; }
+function navShTargets(){
+  var me = acct.user && acct.user.uid, L = []; if(!me) return L;
+  try { var rc = rcId(gidFor(S.cur)); if(CH.byId[rc]) L.push({cid:rc, grp:true, n:"Reisechat", sub:(T().name || "Reise")+" · "+(CH.byId[rc].members || []).length+" Mitreisende"}); } catch(e){}
+  FR.friends.slice().sort(function(a, b){ var ca = CH.byId[chId(me, a.uid)], cb = CH.byId[chId(me, b.uid)]; return ((cb && cb.at)||0) - ((ca && ca.at)||0); })
+    .forEach(function(f){ L.push({cid:chId(me, f.uid), uid:f.uid, n:chName(f.uid), sub:""}); });
+  return L;
+}
+function navShHtml(){
+  var N = NAV, L = navShTargets(), on = NAVSH ? NAVSH.to : {};
+  var rows = L.map(function(x){ var a = !!on[x.cid];
+    return "<button type=\"button\" class=\"nsh-r fg-keep\" data-act=\"navshto\" data-cid=\""+esc(x.cid)+"\" role=\"menuitemcheckbox\" aria-checked=\""+a+"\"><span class=\"ai\">"+(x.grp ? "<span class=\"lmi\">"+ic("trip")+"</span>" : chAv(x.uid, "ch-av xs"))+"</span><span class=\"cm-t\"><b>"+esc(x.n)+"</b>"+(x.sub ? "<small>"+esc(x.sub)+"</small>" : "")+"</span><i class=\"nsh-c\">"+(a ? NAVCHK : "")+"</i></button>"; }).join("");
+  var none = !acct.user ? "Melde dich an, um deine Ankunft zu teilen." : "Noch niemand da: Lade Mitreisende ein oder werdet Freunde.";
+  return "<div class=\"lm-grab\" aria-hidden=\"true\"></div><div class=\"lm-hd\"><button type=\"button\" class=\"lm-x\" data-act=\"lmclose\" aria-label=\"Schließen\">×</button><div class=\"lm-tt\"><b>Ankunft teilen</b><small>"+esc(N.tgt.n || "Ziel")+(N.pts && !N.arrived ? " · Ankunft "+navHm(navShEta()) : "")+"</small></div></div>"+
+    "<div class=\"nst-body nsh\">"+(rows || "<div class=\"nst-e\">"+none+"</div>")+"</div><div class=\"nsh-n\">Geteilt werden nur Ziel und Ankunftszeit, nicht dein Standort. Die Zeit aktualisiert sich, bis du da bist.</div>";
+}
+function navShOpen(){
+  if(!NAV) return; closeJpMore();
+  jpPopover("navsh", document.body, navShHtml(), "navsh");
+  var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navsh") return;
+  M.classList.add("lm-sheet", "npv", "nst"); M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Ankunft teilen");
+  var sr = document.createElement("div"); sr.id = "lmScrim"; sr.className = "npv"; document.body.insertBefore(sr, M);
+}
+function navShUpd(){ var M = $("jpMenu"); if(!M || M.getAttribute("data-kind")!=="navsh" || !NAV) return; var h = navShHtml(); if(M.__h!==h){ M.__h = h; M.innerHTML = h; } }
+// Antippen teilt, erneutes Antippen beendet das Teilen in diesem Chat
+function navShTo(cid){
+  var N = NAV, me = acct.user && acct.user.uid; if(!N || !me || !cid) return;
+  if(!fbDb){ toast("Teilen geht gerade nicht (keine Verbindung)", false); return; }
+  if(!N.pts){ toast("Einen Moment – der Weg wird noch berechnet", false); return; }
+  NAVSH = NAVSH || {to:{}};
+  var cur = NAVSH.to[cid];
+  if(cur){ delete NAVSH.to[cid]; navShWrite(cid, cur, navShData("end")); navShUpd(); navRender(); return; }
+  var now = Date.now(), e = navShData(N.arrived ? "arr" : "go"), read = {}, typ = {}; read[me] = now; typ[me] = 0;
+  var cref = fbDb.collection("chats").doc(cid), mref = cref.collection("msgs").doc(), b = fbDb.batch(), rec = {ref:mref, at:e.at, w:now, st:e.st};
+  b.set(cref, chDocSet(cid, {at:now, last:{t:navShLast(e), from:me, at:now, place:"", ph:false}, typ:typ}), {merge:true});
+  b.set(mref, {from:me, t:"", at:now, eta:e});
+  NAVSH.to[cid] = rec; navShUpd(); navRender();
+  b.commit().then(function(){ toast("Ankunft geteilt", false); }, function(err){ if(NAVSH && NAVSH.to[cid]===rec) delete NAVSH.to[cid]; navShUpd(); navRender();
+    toast((err && err.code)==="permission-denied" ? "Teilen nicht möglich (keine Berechtigung in diesem Chat)" : "Teilen fehlgeschlagen", false); });
+}
+function navShWrite(cid, rec, e){ rec.at = e.at; rec.w = Date.now(); rec.st = e.st; try { rec.ref.update({eta:e}).catch(function(){}); } catch(x){} }
+// läuft bei jeder Anzeige mit: Zeit nachführen, Ankunft melden
+function navShTick(){
+  var N = NAV; if(!N || !navShOn() || !N.pts) return; var now = Date.now(), eta = navShEta();
+  Object.keys(NAVSH.to).forEach(function(cid){ var r = NAVSH.to[cid];
+    if(N.arrived){ if(r.st!=="arr") navShWrite(cid, r, navShData("arr")); }
+    else if(r.st==="go" && now - r.w > 60000 && Math.abs(eta - r.at) >= 120000) navShWrite(cid, r, navShData("go")); });
+}
+// Navigation endet: wer noch unterwegs war, bekommt „beendet“; Angekommen bleibt stehen
+function navShEnd(){ if(!NAVSH) return; var S0 = NAVSH; NAVSH = null; if(!NAV) return; Object.keys(S0.to).forEach(function(cid){ var r = S0.to[cid]; if(r.st==="go") navShWrite(cid, r, navShData(NAV.arrived ? "arr" : "end")); }); }
+// Karte im Chat
+function chEtaCard(e, mine){
+  var mn = {walk:"zu Fuß", bike:"mit dem Rad", oepnv:"mit Bus und Bahn", ferry:"mit der Fähre", car:"mit dem Auto"}[e.mode] || "";
+  var t1 = e.st==="arr" ? "Angekommen" : e.st==="end" ? "Unterwegs beendet" : "Ankunft "+navHm(e.at), t2 = (e.st==="go" ? "Unterwegs zu " : "")+(e.n || "Ziel")+(e.st==="go" && mn ? " · "+mn : e.st==="arr" ? " · "+navHm(e.at) : "");
+  return "<div class=\"ch-pl ch-eta"+(e.st==="go" ? " go" : "")+"\"><span class=\"ce-i\">"+(e.st==="arr" ? NAVCHK : NAVFLAG)+"</span><span class=\"ce-t\"><b>"+esc(t1)+"</b><small>"+esc(t2)+"</small></span></div>";
+}
+
 /* Welche Linie(n): alle Linien, die von der Einstiegs- bis zur Ausstiegsstation fahren, als Liniensymbole */
 function navBuls(rs){ return rs.map(lineBul).join("<span class=\"or\">/</span>"); }
 function navLineRow(N){
