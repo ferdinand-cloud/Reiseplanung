@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (17)
+## Zu testen am iPhone (16)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
@@ -23,7 +23,6 @@ _nichts_
 - [Chat nach App-Wechsel verschoben](zu-testen/2026-12-08-chat-nach-app-wechsel-verschoben.md) – Home-Bildschirm-App, Chat offen, App wechseln und zurück – nichts verschoben, Ränder stimmen · v886
 - [Eigenes Profil wie fremdes Profil](zu-testen/2026-12-08-eigenes-profil-wie-fremdes-profil.md) – Zahlen, Kapseln, Reisepass, Umschalter Zeitleiste/Kacheln · v814
 - [Kartenansicht neu (Runde 6, Vorschlag 1)](zu-testen/2026-12-08-kartenansicht-neu-runde-6-vorschlag-1.md) – Kopfleiste, Tageslinie, Orte in die Linie ziehen, Suche/Gemerkt/Plan gleich hoch, Unterwegs, Plus-Fächer · v895
-- [Ort-Detailansicht ausführlich](zu-testen/2026-12-08-ort-detailansicht-ausfuehrlich.md) – Ort-Detail scrollen – Knöpfe, Fotos, Notiz, Bewertungen je Person, Öffnungszeiten, Besuche, Kommentare · v783
 - [Fixierte Chats umsortieren](zu-testen/2026-12-10-fixierte-chats-umsortieren.md) – Fixierte Chats per Halten und Ziehen umsortieren · v1059
 
 ## In Arbeit (0)
