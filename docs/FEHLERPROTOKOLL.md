@@ -14,7 +14,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 2. *Tageskopf „Tag im Chat schicken“:* Test wartete, bis `#planPop` gar keine Animation mehr hat. Seit v1045 dunkelt `::before` mit `lmFade … both` ab – die bleibt nach dem Ende als „finished“ in `getAnimations()`, die Bedingung wurde nie wahr. App korrekt.
 3. *Suche zurück auf halbhoch:* fester Abstand 900 ms nach dem Loslassen, unter CI-Last ist die Feder (0,65 s) dann noch nicht angekommen. App korrekt.
 
-**Lösung (v1052):** (1) Kurve/Tempo über die Variablen; Test wartet auf das Ende des Abdunkelns. (2) Test zählt nur laufende Animationen. (3) Test wartet bis zu 2 s auf die Endlage. Außerdem melden Zeitüberschreitungen im Test jetzt Wähler und letzten Schritt.
+**Lösung (v1053):** (1) Kurve/Tempo über die Variablen; Test wartet auf das Ende des Abdunkelns. (2) Test zählt nur laufende Animationen. (3) Test wartet bis zu 2 s auf die Endlage. Außerdem melden Zeitüberschreitungen im Test jetzt Wähler und letzten Schritt.
 
 ## 10.12.2026 · Tipp auf Push öffnet den Chat nicht · kein Push bei Freundschaftsanfrage
 
