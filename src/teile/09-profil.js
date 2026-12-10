@@ -1455,6 +1455,8 @@ function ensureVis(el){
   function kbFloat(m, vt, vh){
     // Reise-Menü als Bereich von unten: Lage bei Tastatur regelt CSS (Suche fährt nach oben, Unterkante an der Tastatur, --kbh)
     if(m.id==="tripMenu" && body.classList.contains("k2e")) return;
+    // Bereiche von unten mit Suchfeld (Ankunft teilen): Unterkante an der Tastatur per CSS (--kbh), kbFlip lässt sie gleiten
+    if(m.classList.contains("lm-sheet")) return;
     if(!m.classList.contains("kbfl")){ m.classList.add("kbfl"); m.dataset.kbt0 = parseFloat(m.style.top) || m.getBoundingClientRect().top;
       if(window.ResizeObserver && !m._kbro){ m._kbro = new ResizeObserver(function(){ if(m.classList.contains("kbfl")) upd(); }); m._kbro.observe(m.firstElementChild || m); [].forEach.call(m.children, function(c){ m._kbro.observe(c); }); } }
     var t0 = +m.dataset.kbt0, bot = vt + vh - 10, minT = vt + safeTop() + 8, h0 = m.offsetHeight;
