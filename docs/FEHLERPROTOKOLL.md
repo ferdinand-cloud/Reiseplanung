@@ -15,7 +15,15 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Ursache 2 (Freundschaft):** Der Server schickte Push nur für Chat, Markierungen und Reisen (functions/index.js). Für `follows` (Anfrage `st:"req"`) gab es keine Funktion – die Anfrage erschien nur als Hinweis in der offenen App.
 
 **Lösung:** (1) Der Service Worker merkt sich jede gezeigte Mitteilung (tag, Chat, Ziel) in `reiseplan-badge/__pushoffen` (mit Zeitgrenze, iOS-Regel aus dem Eintrag darunter). Die App vergleicht beim Zurückkommen mit `getNotifications()`: seit dem Verlassen gezeigt, jetzt weg, kein anderer Hinweis desselben Chats mehr da, Chat noch ungelesen → angetippt → Chat öffnen (`pushTapCheck`, danach erst `pushSweep`). Doppeltes Öffnen (falls notificationclick doch kommt) wird abgefangen. Grenze: wer eine Mitteilung wegwischt und die App danach übers Symbol öffnet, landet ebenfalls im Chat. (2) Neue Function `freundPush` (follows geschrieben): Anfrage → „Freundschaftsanfrage · X möchte mit dir befreundet sein“, Annahme → „X hat angenommen“; Ziel `?freunde=1` öffnet Einstellungen › Freunde; abschaltbar per `push/{uid}.off.friend` (Regeln 20). Dazu Mitteilungen-Seite nach Entwurf B (Push je Art eigener Haken).
-**Version:** v1051. **Tests:** „Push-Tipp bei App im Hintergrund …“, „Push: Sperrbildschirm-Schalter …“ (Push-Haken je Art), functions-Test „freund“, Regeltest push (20).
+**Version:** v1052. **Tests:** „Push-Tipp bei App im Hintergrund …“, „Push: Sperrbildschirm-Schalter …“ (Push-Haken je Art), functions-Test „freund“, Regeltest push (20).
+
+## 10.12.2026 · Leiste Suche · Gemerkt · Plan liegt über dem Platzhalter-Bereich und über der KI
+
+**Ursache (mit Beleg):** `#kvSel` hat `z-index:62`, der Platzhalter (`#plhPop`, `.acctpop`) und die KI (`#aiPop`, `.pop`, z-index 40) liegen darunter. `kvSelRender` blendet die Kapsel nur bei einer festen Liste aus (`catPop`, `tripPop`, `acctPop`, `jPop`, `card`) – Platzhalter und KI fehlten, und beim Öffnen solcher Bereiche wird `kvSelRender` gar nicht aufgerufen. Nachgestellt im Test: Kapsel bleibt sichtbar bei offenem Platzhalter.
+
+**Lösung (v1051):** allgemeine CSS-Regel: ist irgendeine Fläche `.pop`, `.bupop` oder `.acctpop.sh-on` (außer der eigenen Suche) offen, ist `#kvSel` unsichtbar und nicht antippbar. Lehre in docs/FALLEN.md Abschnitt 2.
+
+**Test:** „Auswahl-Kapsel Suche · Gemerkt · Plan liegt nie über Platzhalter, KI oder anderen Bereichen von unten (10.12.2026)“.
 
 ## 10.12.2026 · Klicktests-Action läuft seit 13:58 ins Zeitlimit (30 min), main ohne Volllauf-Ergebnis
 
