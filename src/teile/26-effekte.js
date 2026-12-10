@@ -430,11 +430,12 @@ function frlAt(g, now){ var e = mfxEase(Math.min(1, (now - g.t0) / 1000)); retur
 function frlGlide(v){ var la = +v.la, lo = +v.lo, g = FRLG[v.uid], now = performance.now(); if(!(la===la && lo===lo)) return v;
   if(!g || reduceMotion){ FRLG[v.uid] = {a:[la, lo], b:[la, lo], t0:0}; return v; }
   if(g.b[0]!==la || g.b[1]!==lo){ var c0 = frlAt(g, now), far = Math.abs(c0[0] - la) + Math.abs(c0[1] - lo) > .5;
-    g.a = far ? [la, lo] : c0; g.b = [la, lo]; g.t0 = now; if(!far){ fxLog("frl-glide"); frlTick(); } }
+    g.a = far ? [la, lo] : c0; g.b = [la, lo]; g.t0 = now; if(!far){ fxLog("frl-glide"); frlAnim(); } }
   var c = frlAt(g, now); return c[0]===la && c[1]===lo ? v : Object.assign({}, v, {la:c[0], lo:c[1]}); }
-function frlTick(){ if(frlTick.on) return; frlTick.on = 1;
+/* eigener Name: „frlTick“ ist das Senden der Position (23-freunde-standort.js) – gleicher Name hatte es überschrieben, Fehlerprotokoll 10.12. */
+function frlAnim(){ if(frlAnim.on) return; frlAnim.on = 1;
   (function f(){ var now = performance.now(), act = Object.keys(FRLG).some(function(k){ return now - FRLG[k].t0 < 1000; }); try { scheduleOverlay(); } catch(e){}
-    if(act) requestAnimationFrame(f); else frlTick.on = 0; })(); }
+    if(act) requestAnimationFrame(f); else frlAnim.on = 0; })(); }
 
 /* ---------- Seite → Karte (R6-10, „Auf der Karte zeigen“): die Seite gleitet nach rechts weg, die Karte fliegt zum Ort (R3-1),
    der Punkt wächst zur Nadel (R2-17), die Ortskarte fährt hoch. Die Seite schließt wie bisher sofort; gleiten tut eine Kopie. ---------- */

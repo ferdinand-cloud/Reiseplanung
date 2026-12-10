@@ -591,7 +591,6 @@ function arrBase(r, tArr){
 }
 /* ---------- Routenoptionen je Etappe (wie Apple Karten): Zeit und bevorzugte Verkehrsmittel ---------- */
 var LOICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M3 6h8M15 6h2M3 14h2M9 14h8\"/><circle cx=\"13\" cy=\"6\" r=\"2\"/><circle cx=\"7\" cy=\"14\" r=\"2\"/></svg>";
-var LMBUS = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"3\" width=\"16\" height=\"15\" rx=\"3\"/><path d=\"M4 11h16M7 18v2.5M17 18v2.5\"/><circle cx=\"8\" cy=\"14.5\" r=\".6\" fill=\"currentColor\"/><circle cx=\"16\" cy=\"14.5\" r=\".6\" fill=\"currentColor\"/></svg>";
 var LOKINDS = [["bus", "Bus"], ["sub", "U-Bahn"], ["ferry", "Fähre"]];
 function legOptOf(b){ var o = legGet("legOpt", b); return o && typeof o==="object" ? o : {}; }
 function legPref(b){ var o = legOptOf(b); return o.p && o.p.length ? o.p.slice().sort().join(",") : ""; }
@@ -704,7 +703,6 @@ function evMigrate(t){
   });
 }
 var routeMode = "walk"; // nicht mehr global; jede Etappe hat ihre eigene Wahl
-function legKey(a, b){ return (a.id||((+a.la).toFixed(4)+","+(+a.lo).toFixed(4)))+">"+(b.id||((+b.la).toFixed(4)+","+(+b.lo).toFixed(4))); }
 function legMode(a, b){ var m = legGet("legMode", b); if(m) return m; if(dist(a, b) < 1100) return "walk"; if(dist(a, b) > 40000) return "car"; /* Fahrt zwischen zwei Zielen (Roadtrip): Auto vorgeschlagen, ÖPNV/Zug wählbar */ var tr = transit(a, b, cur, legXq(a, b)); return tr.walk && !((tr.load || tr.none || tr.err) && dist(a, b) > 3000) ? "walk" : "oepnv"; }
 function setLegMode(a, b, m){ legSet("legMode", b, m); }
 var legOpen = {}, legSel = -1;
