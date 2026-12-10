@@ -124,3 +124,107 @@ function wmSoft(){ var w = document.querySelector("#profView .wm"); if(!w || pro
 // Länderzahl im Profilkopf nachziehen, sobald die Länderformen geladen sind
 function wmHdr(){ var b = document.querySelector('#profView [data-roll="me:pftab:welt"]'); if(!b) return; var n = pfCountries().length; if(b.textContent===String(n)) return;
   b.textContent = n; var l = b.nextElementSibling; if(l) l.textContent = n===1 ? "Land" : "Länder"; }
+
+/* ---------- Globus im fremden Profil (Reiter „Karte“, Ferdinand 09.12.2026: „wie das eigene Profil“) ----------
+   Gleicher Globus wie die eigene Weltkarte (Entwurf A Fotokreise): bereiste Länder getönt, je Reise der Person ein Fotokreis
+   (Titelbild = ein veröffentlichtes Foto der Reise, sonst Initialen), nahe Kreise bündeln sich, beim Hineinzoomen feine Punkte je Ort.
+   PRIVATSPHÄRE: Quelle sind NUR die schon geladenen, für den Betrachter freigegebenen Orte (PFO.items: Freunde → recs, sonst pub „Alle“).
+   Keine geplanten Reisen, keine Wunschliste, keine Routen/Flüge – die kennt der Betrachter nicht.
+   Antippen eines Fotokreises: Kreis wächst, Glas-Karte mit Orte · Fotos · Länder und „Reise ansehen“ (Unterseite der Reise im Profil).
+   Ort-Punkt antippen: Ortskarte über dem Profil (pfoItem). */
+var PFWG = [], PFWSEL = "";
+// Reisen der Person mit Lage: eine Stelle je Reise (neuester Ort mit Koordinaten), Rang r = Alter (neueste oben)
+function pfwTrips(){ var out = [];
+  pfoTrips().forEach(function(g){ var L = g.items.filter(function(r){ return isFinite(r.la) && isFinite(r.lo); }); if(!L.length) return;
+    var P = pfoPhotos(g.items); out.push({n:g.n, la:+L[0].la, lo:+L[0].lo, at:g.at || 0, cov:P.length ? P[0].u : "", items:g.items, pl:L, ph:P.length}); });
+  out.sort(function(a, b){ return a.at - b.at; }); out.forEach(function(x, i){ x.r = i + 1; x.i = i; }); PFWG = out; return out; }
+function pfwLandGeo(G){ if(!WMLAND) return {type:"FeatureCollection", features:[]}; var v = {};
+  G.forEach(function(g){ g.pl.forEach(function(q){ var cc = wmPip(q); if(cc && (!v[cc] || g.r < v[cc])) v[cc] = g.r; }); });
+  return {type:"FeatureCollection", features:WMLAND.features.filter(function(f){ return v[f.properties.cc]; }).map(function(f){ return {type:"Feature", properties:{cc:f.properties.cc, v:1, i:v[f.properties.cc]}, geometry:f.geometry}; })}; }
+function pfwCountries(){ var C = {}; (PFO && PFO.items || []).forEach(function(r){ if(isFinite(r.la) && isFinite(r.lo)){ var c = wmPip(r); if(c) C[c] = 1; } }); return Object.keys(C).length; }
+function pfwColor(n){ var h = 0; String(n || "-").split("").forEach(function(ch){ h = (h*31 + ch.charCodeAt(0)) >>> 0; }); return CV_COLS[h % CV_COLS.length]; }
+function pfwFace(g, x, y, r, G, im){ g.save(); g.beginPath(); g.arc(x, y, r, 0, 2*Math.PI); g.clip();
+  if(im && im.naturalWidth){ var s = Math.max(2*r/im.naturalWidth, 2*r/im.naturalHeight), w = im.naturalWidth*s, h = im.naturalHeight*s; g.drawImage(im, x - w/2, y - h/2, w, h); }
+  else { g.fillStyle = pfwColor(G.n); g.fill(); g.fillStyle = "#fff"; g.font = "600 "+Math.round(r*.72)+"px "+(token("--f-body") || "system-ui, sans-serif"); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(G.n ? tripInitials(G.n) : "•", x, y + 1); }
+  g.restore(); }
+function pfwImg(m, name, G, paint){ paint(null); if(!G || !G.cov) return; var im = new Image(); im.decoding = "async";
+  im.onload = function(){ if(PFOMAP===m){ paint(im); m.triggerRepaint(); } }; im.src = G.cov; }
+function pfwMissing(m, id){ var a = String(id||"").split("|"), dk = isDark();
+  if(a[0]==="pfi"){ var G = PFWG[+a[1]], big = a[2]==="s", sz = big ? 62 : WMIS; if(!G) return;
+    pfwImg(m, id, G, function(im){ wmDraw(m, id, sz, function(g, x){ var r = sz/2 - 4;
+      g.save(); g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 5; g.shadowOffsetY = 1.5; g.beginPath(); g.arc(x, x, r, 0, 2*Math.PI); g.fillStyle = big ? (dk ? "#8BA9DD" : "#4F74B3") : "#fff"; g.fill(); g.restore();
+      pfwFace(g, x, x, r - (big ? 3.5 : 2.6), G, im); }); }); }
+  else if(a[0]==="pfk"){ var n = +a[1], T = PFWG.filter(function(x){ return x.r===+a[2]; })[0], sz2 = 54;
+    pfwImg(m, id, T, function(im){ wmDraw(m, id, sz2, function(g, x){ var cx = x - 3, cy = x - 3, r = WMIS/2 - 4;
+      g.save(); g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 5; g.shadowOffsetY = 1.5; g.beginPath(); g.arc(cx, cy, r, 0, 2*Math.PI); g.fillStyle = "#fff"; g.fill(); g.restore();
+      if(T) pfwFace(g, cx, cy, r - 2.6, T, im);
+      var tx = String(n), bw = Math.max(18, 8 + tx.length*7), bx = cx + r*.78, by = cy + r*.78;
+      g.beginPath(); g.roundRect(bx - bw/2, by - 9, bw, 18, 9); g.fillStyle = dk ? "#F2F2F7" : "#1C1C1E"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = dk ? "#1C1C1E" : "#fff"; g.stroke();
+      g.fillStyle = dk ? "#1C1C1E" : "#fff"; g.font = "600 11px "+(token("--f-body") || "system-ui, sans-serif"); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(tx, bx, by + .5); }); }); } }
+function pfwIcon(){ return ["case", ["has", "point_count"], ["concat", "pfk|", ["to-string", ["get", "point_count"]], "|", ["to-string", ["get", "top"]]],
+  ["concat", "pfi|", ["to-string", ["get", "i"]], ["case", ["==", ["get", "i"], PFWSEL==="" ? -1 : +PFWSEL], "|s", ""]]]; }
+function pfwLayers(m){ var G = pfwTrips(), dk = isDark();
+  var lg = pfwLandGeo(G), ls = m.getSource("pfwland");
+  if(ls) ls.setData(lg); else { m.addSource("pfwland", {type:"geojson", data:lg}); var below = (m.getStyle().layers || []).filter(function(l){ return l.type==="symbol"; })[0];
+    m.addLayer({id:"pfwl", type:"fill", source:"pfwland", paint:{"fill-color":dk ? "#6E9C7C" : "#86B496", "fill-opacity":dk ? .32 : .34}}, below && below.id);
+    m.addLayer({id:"pfwlo", type:"line", source:"pfwland", paint:{"line-color":dk ? "#86B496" : "#6E9C7C", "line-width":.7, "line-opacity":.55}}, below && below.id); }
+  var tg = {type:"FeatureCollection", features:G.map(function(g){ return {type:"Feature", properties:{i:g.i, r:g.r}, geometry:{type:"Point", coordinates:[g.lo, g.la]}}; })}, ts = m.getSource("pfwt");
+  if(ts) ts.setData(tg); else { m.addSource("pfwt", {type:"geojson", data:tg, cluster:true, clusterRadius:30, clusterMaxZoom:14, clusterProperties:{top:["max", ["get", "r"]]}});
+    m.addLayer({id:"pfwc", type:"symbol", source:"pfwt", layout:{"icon-image":pfwIcon(), "icon-allow-overlap":true, "icon-ignore-placement":true, "symbol-sort-key":["case", ["has", "point_count"], ["get", "top"], ["get", "r"]], "icon-padding":0}}); }
+  // einzelne veröffentlichte Orte: feine Punkte erst beim Hineinzoomen (wie besuchte Orte auf der eigenen Weltkarte)
+  var pg = {type:"FeatureCollection", features:[]}; G.forEach(function(g){ g.pl.forEach(function(r){ pg.features.push({type:"Feature", properties:{k:r.key, i:g.r}, geometry:{type:"Point", coordinates:[+r.lo, +r.la]}}); }); });
+  var ps = m.getSource("pfwv"); if(ps) ps.setData(pg); else { m.addSource("pfwv", {type:"geojson", data:pg});
+    m.addLayer({id:"pfwv", type:"circle", source:"pfwv", minzoom:3, paint:{"circle-radius":3.5, "circle-color":dk ? "#86B496" : "#5E9970", "circle-opacity":.9, "circle-stroke-color":"#fff", "circle-stroke-width":1}}, "pfwc"); }
+  return G; }
+// Länder färben sich beim ersten Zeigen nacheinander (BEWEGUNG.md Block 9 Nr. 12, wie die eigene Weltkarte)
+function pfwSeq(m){ var mx = PFWG.length; if(reduceMotion || !mx) return; var t0 = performance.now(), D = 1500, L = ["pfwl", "pfwlo", "pfwc", "pfwv"];
+  (function st(now){ if(PFOMAP!==m) return; var k = Math.min(1, (now - t0)/D), th = (1 - Math.pow(1 - k, 2))*mx;
+    L.forEach(function(l){ try { if(m.getLayer(l)) m.setFilter(l, k >= 1 ? null : ["any", ["has", "point_count"], ["<=", ["coalesce", ["get", "i"], ["get", "r"], 0], th]]); } catch(x){} });
+    if(k < 1) requestAnimationFrame(st); })(t0); }
+function pfwStats(){ var b = document.querySelector("#pfoView .pfo-wm .wm-stats"); if(!b || !PFO) return; var G = PFWG.length ? PFWG : pfwTrips(), nc = pfwCountries(), np = G.reduce(function(s, g){ return s + g.pl.length; }, 0);
+  var hc = document.querySelector('#pfoView [data-roll="pfo:'+PFO.uid+':Länder"]'); if(hc && nc && hc.textContent!==String(nc)) hc.textContent = nc;   // Länderzahl im Kopf nachziehen, sobald die Länderformen da sind
+  b.innerHTML = "<div><b>"+(nc || "–")+"</b><span>"+(nc===1 ? "Land" : "Länder")+"</span></div><div><b>"+G.filter(function(g){ return g.n; }).length+"</b><span>Reisen</span></div><div><b>"+np+"</b><span>Orte</span></div>"; }
+function pfoWmHTML(){ var nm = chName(PFO.uid) || "";
+  return "<div class=\"wm-box pfo-wm\"><div class=\"wm-map\" id=\"pfoMap\" role=\"img\" aria-label=\""+esc("Weltkarte der Reisen von "+(nm || "dieser Person"))+"\"></div><div class=\"wm-stats\"></div></div>"; }
+function pfoMap(){ var el = $("pfoMap"); if(!el || !window.maplibregl || !PFO) return; var u = PFO.uid;
+  if(PFOMAP && PFOMAPEL && PFOMAP.__uid===u){ el.replaceWith(PFOMAPEL); try { PFOMAP.resize(); } catch(e){} pfwStats(); if(PFOMAP.isStyleLoaded()) pfwLayers(PFOMAP); pfwSel(PFWSEL); return; }
+  pfoMapStop(); var G = pfwTrips(), z0 = wmGlobeZ(el), c0 = wmCenter(G), m;
+  try { m = PFOMAP = new maplibregl.Map({container:el, style:STYLE_URL, center:c0, zoom:GLOBE ? z0 : Math.max(0, z0 - .6), minZoom:GLOBE ? z0 : 0, attributionControl:false, dragRotate:false, touchPitch:false, pitchWithRotate:false, maxPitch:0, renderWorldCopies:!GLOBE, fadeDuration:0, maxTileCacheSize:40, pixelRatio:Math.min(2, window.devicePixelRatio || 1)}); }
+  catch(e){ PFOMAP = null; return; }
+  m.__uid = u; PFOMAPEL = el; pfwStats();
+  m.on("styleimagemissing", function(e){ pfwMissing(m, e.id); });
+  m.on("style.load", function(){ if(GLOBE){ try { m.setProjection({type:"globe"}); } catch(e){} try { m.setSky({"atmosphere-blend":isDark() ? .6 : 0}); } catch(e){} } });
+  var first = true, fill = function(){ if(PFOMAP!==m || !m.isStyleLoaded()) return; pfwLayers(m); pfwStats(); if(first && WMLAND){ first = false; pfwSeq(m); } };
+  m.on("load", function(){ try { m.resize(); } catch(e){} fill(); });
+  m.on("click", function(e){ pfwTap(e.point); });
+  ["pfwc", "pfwv"].forEach(function(l){ m.on("mouseenter", l, function(){ m.getCanvas().style.cursor = "pointer"; }); m.on("mouseleave", l, function(){ m.getCanvas().style.cursor = ""; }); });
+  if(!WMLAND) wmLandLoad().then(fill).catch(function(){});
+  setTimeout(function(){ if(PFOMAP===m) try { m.resize(); } catch(e){} }, 60); }
+function pfwTap(pt){ var m = PFOMAP; if(!m) return; var hc = [];
+  try { hc = m.queryRenderedFeatures([[pt.x - 6, pt.y - 6], [pt.x + 6, pt.y + 6]], {layers:["pfwc"].filter(function(l){ return m.getLayer(l); })}); } catch(e){}
+  if(hc.length){ var f0 = hc[0], pr = f0.properties || {};
+    if(pr.cluster || pr.point_count){ var src = m.getSource("pfwt"), cc = f0.geometry.coordinates; pfwSel("");
+      var go = function(z){ m.easeTo({center:cc, zoom:Math.min((z || m.getZoom() + 2) + .3, 14), duration:reduceMotion ? 0 : 650}); };
+      try { var r = src.getClusterExpansionZoom(pr.cluster_id); if(r && r.then) r.then(go).catch(function(){ go(); }); else if(typeof r==="number") go(r); else src.getClusterExpansionZoom(pr.cluster_id, function(e, z){ go(e ? 0 : z); }); } catch(e){ go(); }
+      return; }
+    if(pr.i!=null){ var k = String(pr.i); pfwSel(PFWSEL===k ? "" : k); return; } }
+  try { var hv = m.queryRenderedFeatures([[pt.x - 9, pt.y - 9], [pt.x + 9, pt.y + 9]], {layers:["pfwv"].filter(function(l){ return m.getLayer(l); })}); if(hv.length && hv[0].properties.k){ pfoItem(hv[0].properties.k); return; } } catch(e){}
+  if(PFWSEL!=="") pfwSel(""); }
+function pfwSel(k){ var m = PFOMAP; PFWSEL = k==null ? "" : String(k); var G = PFWSEL==="" ? null : PFWG[+PFWSEL];
+  if(m && m.getLayer("pfwc")){ try { m.setLayoutProperty("pfwc", "icon-image", pfwIcon()); } catch(e){}
+    if(G && !reduceMotion){ var t0 = performance.now(), want = PFWSEL;
+      (function st(now){ if(PFOMAP!==m || PFWSEL!==want) return; var q = Math.min(1, (now - t0)/320), e = q >= 1 ? 1 : 1 + 2.2*Math.pow(q - 1, 3) + 1.2*Math.pow(q - 1, 2);
+        try { m.setLayoutProperty("pfwc", "icon-size", ["case", ["==", ["get", "i"], G.i], .72 + .28*e, 1]); } catch(x){} if(q < 1) requestAnimationFrame(st); })(t0); }
+    else try { m.setLayoutProperty("pfwc", "icon-size", 1); } catch(e){} }
+  var box = document.querySelector("#pfoView .pfo-wm"), old = box && box.querySelector(".wm-gc"); if(old) old.remove();
+  if(!box || !G) return;
+  var cs = {}; G.pl.forEach(function(r){ var c = wmPip(r); if(c) cs[c] = 1; }); var nc = Object.keys(cs).length;
+  var n = function(v, l1, l2){ return "<span><b>"+v+"</b><small>"+(v===1 ? l1 : l2)+"</small></span>"; };
+  var when = G.at ? pfoMon(G.at)+" "+new Date(G.at).getFullYear() : "";
+  var d = document.createElement("div"); d.className = "wm-gc"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Reise");
+  d.innerHTML = "<div class=\"wm-gch\"><span class=\"wm-gcth\" style=\"--cc:"+pfwColor(G.n)+"\">"+(G.cov ? "<img src=\""+G.cov+"\" alt=\"\">" : "<i>"+esc(G.n ? tripInitials(G.n) : "•")+"</i>")+"</span>"+
+    "<span class=\"wm-gct\"><b>"+esc(G.n || "Weitere Orte")+"</b><small>"+esc([when, Object.keys(cs).map(wmCName).slice(0, 3).join(", ")].filter(Boolean).join(" · "))+"</small></span>"+
+    "<button type=\"button\" class=\"wm-gcx\" data-act=\"pfwselx\" aria-label=\"Schließen\">"+SHX+"</button></div>"+
+    "<div class=\"wm-gcn\">"+n(G.items.length, "Ort", "Orte")+n(G.ph, "Foto", "Fotos")+n(nc || "–", "Land", "Länder")+"</div>"+
+    "<button type=\"button\" class=\"an-main wm-gco\" data-act=\"pfwgo\" data-i=\""+G.i+"\">Reise ansehen</button>";
+  box.appendChild(d); }

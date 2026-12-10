@@ -1,6 +1,6 @@
 # Reisepass im Profil: zwei alternative Darstellungen
 
-Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: –
+Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: Entwürfe für den Reisepass https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFU9VTyu9H5vSj3v7REPrpU6
 
 ## Auftrag
 

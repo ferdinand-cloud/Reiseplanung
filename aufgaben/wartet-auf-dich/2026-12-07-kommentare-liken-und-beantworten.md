@@ -1,5 +1,7 @@
 # Kommentare liken und beantworten
 
-Eingang: 2026-12-07 · Quelle: Aufgaben-Board · Thread: https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFYQyHVXpCeW6tJZWUCqk1um
+Eingang: 2026-12-07 · Quelle: Aufgaben-Board · Thread: https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S (Foto-Kommentare: Antworten und Tastatur; vorher …YQyHVXpCeW6tJZWUCqk1um)
 
 Nicht ok: 2026-12-11 – Herz, Antworten als Faden und Emojis funktionieren. Ausblenden: Heute lassen sich Antworten erst ab der zweiten Einrückung ausblenden; die erste Antwortebene (eingerückte Antworten direkt auf einen Foto-Kommentar) nicht. Gewünscht: Der Foto-Kommentar selbst bleibt immer stehen, seine Antworten lassen sich schon ab der ersten Ebene ausblenden. Außerdem: Im Kommentarfeld springt das Feld beim Wechsel der Tastatur zwischen Emoji und Text (bekanntes Problem). Vorher beim Koordinator nachfragen, dort gibt es Regeln dazu (vgl. docs/BEWEGUNG.md Regel 5 Nr. 4, docs/FALLEN.md „Emoji-Wechsel“).
+
+Entscheiden: Antworten unter einem Foto-Kommentar anfangs zugeklappt oder erste Antwort sichtbar · Vorschläge im Thread (Entscheidungskarte)
