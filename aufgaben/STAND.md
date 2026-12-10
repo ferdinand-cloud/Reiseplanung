@@ -1,11 +1,26 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten._
-App-Version bei der letzten Aktualisierung: **v1059**
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1059**_
 
-## Wartet auf dich (0)
+## Wartet auf deine Entscheidung (0)
 
-_nichts – keine Entscheidung offen_
+_nichts_
+
+## Zu testen am iPhone (0)
+
+_nichts_
+
+## In Arbeit (0)
+
+_nichts_
+
+## Als Nächstes (0, in dieser Reihenfolge)
+
+_nichts_
+
+## Später (0)
+
+_nichts_
 
 ## Wo die App steht
 
@@ -15,23 +30,3 @@ _nichts – keine Entscheidung offen_
 - **Fundament (Backend-Plan, Stand 10.12.):** Schritte 1–3 fertig (Regeln im Repo mit Tests, Altlasten, App Check beobachtet). Schritt 4 läuft: Privatsphäre-Filter auf dem Server (Vergleich live). Um den 17.12. auswerten und App Check erzwingen, beides mit Ferdinands Freigabe.
 - **Regeln für jede Arbeit:** `docs/BEWEGUNG.md`, `docs/FALLEN.md`, `docs/DATENMODELL.md`, `CLAUDE.md`.
 - **Größere offene Themen:** echte KI (bisher nur Vorschau), native iPhone-App/TestFlight (Apple-Konto), vieles wartet auf Ferdinands iPhone-Test.
-
-## In Arbeit (0)
-
-_nichts_
-
-## Zu testen am iPhone (0)
-
-_nichts_
-
-## Zuletzt erledigt
-
-_noch nichts_
-
-## Als Nächstes (0, in dieser Reihenfolge)
-
-_nichts offen_
-
-## Später (0)
-
-_nichts_
