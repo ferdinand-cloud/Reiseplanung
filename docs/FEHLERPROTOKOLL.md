@@ -7,6 +7,15 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 ---
 
 
+## 10.12.2026 · Volllauf (erster geteilter Lauf aa77c7c): 3 rote Tests
+
+**Ursachen (mit Beleg):**
+1. *Regel BEWEGUNG.md Block 2:* `app.css` hatte für Tipps holen / Neue Reise / Ankündigen / Reise nachtragen wieder `animation:srup .65s cubic-bezier(.32,.72,0,1)` – festes Tempo statt `var(--up-t) var(--up-e)` (kam beim Zusammenführen von v1042 und v1045 zurück). In CI zusätzlich: Abdunkeln (::before, 0,4 s) nach T+150 ms unter Last noch nicht fertig.
+2. *Tageskopf „Tag im Chat schicken“:* Test wartete, bis `#planPop` gar keine Animation mehr hat. Seit v1045 dunkelt `::before` mit `lmFade … both` ab – die bleibt nach dem Ende als „finished“ in `getAnimations()`, die Bedingung wurde nie wahr. App korrekt.
+3. *Suche zurück auf halbhoch:* fester Abstand 900 ms nach dem Loslassen, unter CI-Last ist die Feder (0,65 s) dann noch nicht angekommen. App korrekt.
+
+**Lösung (v1052):** (1) Kurve/Tempo über die Variablen; Test wartet auf das Ende des Abdunkelns. (2) Test zählt nur laufende Animationen. (3) Test wartet bis zu 2 s auf die Endlage. Außerdem melden Zeitüberschreitungen im Test jetzt Wähler und letzten Schritt.
+
 ## 10.12.2026 · Tipp auf Push öffnet den Chat nicht · kein Push bei Freundschaftsanfrage
 
 **Meldung (Ferdinand 15:55/15:56):** „Wenn man auf die Push-Benachrichtigung draufklickt, soll man auch zum Chatfenster kommen. Das ist aktuell nicht so.“ und „keine Push-Benachrichtigung, als ich eine Freundschaftsanfrage bekommen habe“.

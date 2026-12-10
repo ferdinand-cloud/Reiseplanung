@@ -8817,7 +8817,7 @@ body.kb #jpMenu.lm-sheet.nshs .nsh-n{display:none}
 :is(#askPop,#tripPop,#anPop,#rnPop).sh-on{animation:none !important;background:transparent !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important}
 :is(#askPop,#tripPop,#anPop,#rnPop).sh-on::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(0,0,0,.38);pointer-events:none;animation:lmFade var(--in-dim,.4s) ease both}
 :is(#askPop,#tripPop,#anPop,#rnPop).sh-on > .ag-card.sh-card{animation:none !important}
-:is(#askPop,#tripPop,#anPop,#rnPop).sh-on.sh-in > .ag-card.sh-card{animation:srup .65s cubic-bezier(.32,.72,0,1) both !important}
+:is(#askPop,#tripPop,#anPop,#rnPop).sh-on.sh-in > .ag-card.sh-card{animation:srup var(--up-t) var(--up-e) both !important}
 :is(#askPop,#tripPop,#anPop,#rnPop).sh-on > .ag-card.sh-card > .sh-head::before,:is(#askPop,#tripPop,#anPop,#rnPop).sh-on > .ag-card.sh-card > form > .sh-head::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(127,127,135,.42);pointer-events:none}
 @media (prefers-reduced-motion: reduce){ :is(#askPop,#tripPop,#anPop,#rnPop).sh-on::before,:is(#askPop,#tripPop,#anPop,#rnPop).sh-on.sh-in > .ag-card.sh-card{animation:none !important} }
 

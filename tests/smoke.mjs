@@ -1081,6 +1081,7 @@ await test("Kartenansicht V1: Umschalten Suche ⇄ Gemerkt/Plan und Hochziehen b
   ok(await rp(`getComputedStyle($("kvLine")).opacity==="0" && /opacity/.test(getComputedStyle($("ctrl")).transitionProperty)`), "Hoch: Tageslinie blendet nicht weich aus");
   ok(await rp(`sheetState==="full" && kvWhich()==="s"`) && t1 >= lim && t1 - lim < 20, "Suche lässt sich nicht hochziehen: "+JSON.stringify([t0, t1, lim]));
   await drag(t1 + 8, t1 + 160);
+  for(let k = 0; k < 20 && Math.abs(await top() - t0) > 3; k++) await page.waitForTimeout(100);   // unter Last (CI) ist die Feder nach 900 ms noch nicht angekommen
   ok(!(await rp(`$("srchPop").hidden || sheetState==="full"`)) && Math.abs(await top() - t0) <= 3, "Suche kehrt nicht auf halbhoch zurück: "+(await top())+" statt "+t0);
   await drag(t0 + 8, t0 + 260);
   ok(await rp(`$("srchPop").hidden`), "Von halbhoch nach unten schließt die Suche nicht");
@@ -5875,9 +5876,10 @@ await test("Tageskopf: „Tag im Chat schicken“ im ⋯-Menü mit Text; „Zu w
   // Einplanen-Dialog: „Ans Ende“ bleibt beim Tageswechsel an derselben Stelle
   const ds = await rp(`(function(){ var a = days().filter(function(D){ return ord(D.key).filter(function(x){ return !T().done[x]; }).length; })[0], b = days().filter(function(D){ return !ord(D.key).length; })[0]; return a && b ? [a.key, b.key] : null; })()`);
   if(ds){
-    await rp(`PLANCTX = {pid:"w_x", k:"${ds[0]}", name:"Testort"}; planAsk(); true`); await page.waitForTimeout(150); await page.waitForFunction(() => { const e = document.getElementById("planPop"); return e && !e.getAnimations({subtree:true}).length; }, null, {timeout:4000});
+    // Abdunkeln (::before, fill both) bleibt nach dem Ende als „finished“ in getAnimations – nur laufende zählen
+    await rp(`PLANCTX = {pid:"w_x", k:"${ds[0]}", name:"Testort"}; planAsk(); true`); await page.waitForTimeout(150); await page.waitForFunction(() => { const e = document.getElementById("planPop"); return e && !e.getAnimations({subtree:true}).some(a => a.playState==="running"); }, null, {timeout:4000});
     const y1 = (await page.locator("#planPop [data-act=planend]").boundingBox()).y;
-    await rp(`PLANCTX.k = "${ds[1]}"; planAsk(); true`); await page.waitForTimeout(150); await page.waitForFunction(() => { const e = document.getElementById("planPop"); return e && !e.getAnimations({subtree:true}).length; }, null, {timeout:4000});
+    await rp(`PLANCTX.k = "${ds[1]}"; planAsk(); true`); await page.waitForTimeout(150); await page.waitForFunction(() => { const e = document.getElementById("planPop"); return e && !e.getAnimations({subtree:true}).some(a => a.playState==="running"); }, null, {timeout:4000});
     const y2 = (await page.locator("#planPop [data-act=planend]").boundingBox()).y;
     ok(Math.abs(y1 - y2) < 2, "„Ans Ende“ verrutscht beim Tageswechsel: "+y1+" → "+y2);
     ok(await page.locator("#planPop .plan-opt[disabled]").count()===1, "„Dazwischen“ bei leerem Tag nicht ausgegraut");
@@ -6358,6 +6360,7 @@ await test("Regel BEWEGUNG.md Block 2 (10.12.): EIN Weg für alle Flächen von u
     for(let k = 1; k < tops.length; k++) if(tops[k] > tops[k-1] + .5) return "Oberkante springt zurück: "+tops.map(Math.round).join(",");
     if(ops.some(o => o < .999)) return "Bereich oder Fläche blendet ein (nur dahinter abdunkeln): "+ops.map(o => o.toFixed(2)).join(",");
     if(own){ const sf = c.parentElement, ss = getComputedStyle(sf), b = getComputedStyle(sf, "::before");
+      for(let k = 0; k < 60 && +b.opacity < .99; k++) await new Promise(res => requestAnimationFrame(res));   // unter Last (CI) ist das Abdunkeln nach T+150 ms manchmal noch nicht fertig
       if(ss.backgroundColor!=="rgba(0, 0, 0, 0)" || ss.backdropFilter!=="none" || ss.animationName!=="none") return "Fläche selbst dunkelt/blendet: "+ss.backgroundColor+" "+ss.backdropFilter+" "+ss.animationName;
       if(b.content==="none" || Math.abs(parseFloat(b.animationDuration) - .4) > .01 || +b.opacity < .99) return "Abdunkeln nicht 0,4 s als eigene Schicht: "+b.content+" "+b.animationDuration+" "+b.opacity; }
     const pse = [c, ...c.querySelectorAll(":scope > *, :scope > form > *")].flatMap(n => [getComputedStyle(n, "::before"), getComputedStyle(n, "::after")]).some(s => s.content!=="none" && s.display!=="none" && s.width==="36px" && s.height==="5px");
