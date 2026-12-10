@@ -6,21 +6,60 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (0)
+## Zu testen am iPhone (24)
 
-_nichts_
+- [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
+- [PDF-Export am iPhone](zu-testen/2026-12-06-pdf-export-am-iphone.md) – Rückblick als PDF auf dem iPhone · v545
+- [Profilseite anderer Personen](zu-testen/2026-12-06-profilseite-anderer-personen.md) – fremdes Profil aus Chat-Info, Suche, Kommentaren öffnen – Reiter Reisen/Tipps/Fotos/Karte/Gemeinsam · v696
+- [Roadtrip mit 2 Unterkünften](zu-testen/2026-12-06-roadtrip-mit-2-unterkuenften.md) – mehrere Ziele mit je eigener Unterkunft durchspielen · v539
+- [Ziele am Griff ziehen](zu-testen/2026-12-06-ziele-am-griff-ziehen.md) – Reihenfolge der Ziele im Planer per Griff ändern · v546
+- [Abstimmung im Reisechat](zu-testen/2026-12-07-abstimmung-im-reisechat.md) – mit Mitreisenden über Platzhalter-Alternativen abstimmen, „Übernehmen“ · v627
+- [Bewertungen je Mitreisendem](zu-testen/2026-12-07-bewertungen-je-mitreisendem.md) – mit Hannah – jeder bewertet selbst, die anderen sehen es unter „Freunde“ (Ort-Detail, Ortskarte) · v610
+- [Einstellungen als Seite von rechts](zu-testen/2026-12-07-einstellungen-als-seite-von-rechts.md) – Zahnrad im Profil – 6 Bereiche als Unterseiten, Zurückwischen · v706
+- [Etappen-Menü mit Routenart-Umschalter](zu-testen/2026-12-07-etappen-menue-mit-routenart-umschalter.md) – Etappe antippen – Auto/Zu Fuß/ÖPNV/Rad umschalten, Routenoptionen je Art · v638
+- [Kommentare liken und beantworten](zu-testen/2026-12-07-kommentare-liken-und-beantworten.md) – Foto-Kommentare – Herz je Kommentar, Antworten als Faden, Emojis · v584
+- [Suche in der Chat-Übersicht](zu-testen/2026-12-07-suche-in-der-chat-uebersicht.md) – Suchfeld unter „Chats“ findet Name, Gruppe, Mitglied und Nachrichten; Treffer springt zur Nachricht · v633
+- [3D-Ansicht sperren (Schloss)](zu-testen/2026-12-08-3d-ansicht-sperren-schloss.md) – Schloss im Karten-Menü – Karte kippt nie (Zoom, zwei Finger, Navigation) · v891
+- [Chat nach App-Wechsel verschoben](zu-testen/2026-12-08-chat-nach-app-wechsel-verschoben.md) – Home-Bildschirm-App, Chat offen, App wechseln und zurück – nichts verschoben, Ränder stimmen · v886
+- [Eigenes Profil wie fremdes Profil](zu-testen/2026-12-08-eigenes-profil-wie-fremdes-profil.md) – Zahlen, Kapseln, Reisepass, Umschalter Zeitleiste/Kacheln · v814
+- [Kartenansicht neu (Runde 6, Vorschlag 1)](zu-testen/2026-12-08-kartenansicht-neu-runde-6-vorschlag-1.md) – Kopfleiste, Tageslinie, Orte in die Linie ziehen, Suche/Gemerkt/Plan gleich hoch, Unterwegs, Plus-Fächer · v895
+- [Ort-Detailansicht ausführlich](zu-testen/2026-12-08-ort-detailansicht-ausfuehrlich.md) – Ort-Detail scrollen – Knöpfe, Fotos, Notiz, Bewertungen je Person, Öffnungszeiten, Besuche, Kommentare · v783
+- [Standort mit Freunden teilen](zu-testen/2026-12-08-standort-mit-freunden-teilen.md) – mit einem echten Freund – teilen, Dauer, Genau/Stadt/Aus, Profilbilder auf Karte und Globus · v842
+- [Symbole filigran](zu-testen/2026-12-08-symbole-filigran.md) – Strichstärken in Text, Listen, Leiste, auf Fotos – wirken sie fein und einheitlich? · v900
+- [Zwischen den Hauptseiten wischen](zu-testen/2026-12-08-zwischen-den-hauptseiten-wischen.md) – links/rechts zwischen den Seiten der Leiste wischen, Karte vom rechten Rand · v837
+- [Effekte der App (Runden 1–6)](zu-testen/2026-12-09-effekte-der-app-runden-1-6.md) – Effekte im Alltag – Tippen, Laden, Listen, Haken/Herz, Seitenwechsel, Chat wie iMessage, Kartenflug, Bereiche greifbar · v906–v918
+- [Eigenes Profil als Globus (Paket C)](zu-testen/2026-12-09-eigenes-profil-als-globus-paket-c.md) – Weltkarte im eigenen Profil – Fotokreise, Globus, getönte Länder · v949
+- [Reise nachtragen (Paket B, Teil 1)](zu-testen/2026-12-09-reise-nachtragen-paket-b-teil-1.md) – alte Reise nachtragen – mehrere aus Liste, ungefähre Daten, privat bis Freigabe · v930
+- [Tastatur überall flüssig](zu-testen/2026-12-09-tastatur-ueberall-fluessig.md) – Bereiche, Pop-ups, Kommentare, KI, Reise-Suche, Anmeldung – gleiten mit der Tastatur ohne Springen · v941
+- [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](zu-testen/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) – Kapsel „Welt“ am Globus, Reise-Menü mit festem Kopf, Freunde unterwegs, „Alle Reisen“-Seite · v1049
 
-## In Arbeit (0)
+## In Arbeit (1)
 
-_nichts_
+- [Fixierte Chats umsortieren](in-arbeit/2026-12-10-fixierte-chats-umsortieren.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFEPLWGb1KcZ4YGSq7ri2rKu)
 
-## Als Nächstes (0, in dieser Reihenfolge)
+## Als Nächstes (5, in dieser Reihenfolge)
 
-_nichts_
+- [ÖPNV-Navigation ignoriert Wegpunkte](offen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md)
+- [Verdacht: falsche Reise bei alten Chat-Fotos](offen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md)
+- [Globus auch im fremden Profil](offen/2026-12-09-globus-auch-im-fremden-profil.md)
+- [Paket A: KI-Assistent (Vorschau)](offen/2026-12-09-paket-a-ki-assistent-vorschau.md)
+- [Paket B Rest: alte Reisen nachtragen](offen/2026-12-09-paket-b-rest-alte-reisen-nachtragen.md)
 
-## Später (0)
+## Später (13)
 
-_nichts_
+- [Echte KI, KI-Kartenfilter, Sprachchat](spaeter/2026-12-06-echte-ki-ki-kartenfilter-sprachchat.md)
+- [Eingaben schützen und prüfen](spaeter/2026-12-06-eingaben-schuetzen-und-pruefen.md)
+- [Entdecken nach Freundesgruppe filtern](spaeter/2026-12-06-entdecken-nach-freundesgruppe-filtern.md)
+- [Etappen und Karte lesbar](spaeter/2026-12-06-etappen-und-karte-lesbar.md)
+- [Native iPhone-App](spaeter/2026-12-06-native-iphone-app.md)
+- [Offene Fragen klären](spaeter/2026-12-06-offene-fragen-klaeren.md)
+- [Tagebuch leichter](spaeter/2026-12-06-tagebuch-leichter.md)
+- [Tipps aus dem Netzwerk am Ort](spaeter/2026-12-06-tipps-aus-dem-netzwerk-am-ort.md)
+- [Ziel-Steckbrief](spaeter/2026-12-06-ziel-steckbrief.md)
+- [Audio- und Videoanrufe im Chat](spaeter/2026-12-07-audio-und-videoanrufe-im-chat.md)
+- [Alten Datenmüll löschen](spaeter/2026-12-08-alten-datenmuell-loeschen.md)
+- [PDF-Export als Erinnerungsbuch überdenken](spaeter/2026-12-09-pdf-export-als-erinnerungsbuch-ueberdenken.md)
+- [Wie weit darf die KI selbst handeln](spaeter/2026-12-09-wie-weit-darf-die-ki-selbst-handeln.md)
 
 ## Wo die App steht (Stand 10.12.2026)
 
