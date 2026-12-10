@@ -7488,6 +7488,8 @@ await test("Navigation Fahrtrichtung: Karte dreht geneigt in Fahrtrichtung mit, 
   ok(await rp(`navRotOn && nav3d`), "Standard ist nicht „geneigt in Fahrtrichtung“");
   await page.waitForFunction(() => window.__rp("!!(NAV && NAV.pts)"), null, {timeout:6000});
   await rp(`navFollow(true)`); await page.waitForFunction(() => window.__rp("map.getPitch() > 50 && !map.isMoving()"), null, {timeout:6000}).catch(() => {});
+  // Kompass-Knopf ist erkennbar: Symbol hebt sich klar vom hellen Knopf ab (Fehler 10.12.2026: weiß auf hell)
+  ok(await page.evaluate(() => { const b = document.querySelector("#navUi .nv-side .nav-b.rot"), c = getComputedStyle(b.querySelector("svg")).color.match(/[\d.]+/g).map(Number); return (c[0] + c[1] + c[2]) / 3 < 170; }), "Kompass-Knopf: Symbol hell auf hell");
   // hinter der Kurve (Weg führt nach Westen): Karte dreht mit, Pfeil zeigt nach oben
   await rp(`(function(){ var q = navAt(NAV, NAV.cum[NAV.next.i] + 60); me = {la:q.la, lo:q.lo, acc:8, spd:8}; navOnPos(); })()`);
   await page.waitForFunction(() => window.__rp("Math.abs(((map.getBearing() + 360) % 360) - 270) < 12"), null, {timeout:6000}).catch(() => {});
