@@ -1,0 +1,5 @@
+# Abstimmung im Reisechat
+
+Eingang: 2026-12-07 · Quelle: Aufgaben-Board · Thread: https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBMeoApQUGdicg6RqMqZmG3
+
+Nicht ok: 2026-12-11 – Abstimmung nicht testbar: Ein Platzhalter lässt sich gar nicht mit Alternativen belegen. Beim Hinzufügen eines Orts zur Planung fehlt die Möglichkeit, ihn als Alternative zu einem Platzhalter hinzuzufügen.
