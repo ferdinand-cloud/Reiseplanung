@@ -61,19 +61,23 @@ function chArcBody(){ var A = chArcList();
 (function(){ var h0 = chListHead, b0 = chListBody;
   chListHead = function(){ return CHARC && !chLsQ ? chArcHead() : h0.apply(this, arguments); };
   chListBody = function(){ return CHARC && !chLsQ && acct.user ? chArcBody() : b0.apply(this, arguments); }; })();
-// Wechsel Übersicht ⇄ Archiv: neue Ansicht schiebt sich von rechts herein (0,5 s, Apple-Kurve), die alte weicht 30 % nach links und wird dunkler
+// Wechsel Übersicht ⇄ Archiv: neue Ansicht schiebt sich von rechts herein (0,5 s, Apple-Kurve), die alte weicht 30 % nach links und wird dunkler.
+// Beide Ebenen decken den ganzen Bildschirm (mit Rändern von #chView): der Geist ist ein bildschirmgroßer Rahmen mit dem alten Bild an derselben Stelle,
+// die neue Seite bekommt beim Hereinfahren eine deckende Fläche dahinter (.ch-arcbg) – sonst scheint die alte Liste durch und verschwindet am Ende (FALLEN 3).
 function chArcGo(on){ var v = $("chView"); if(CHARC===on || !v) return; chRowClose(true); var pg0 = v.querySelector(".ch-page"), sc0 = v.scrollTop, gh = null;
-  if(pg0 && !reduceMotion){ gh = pg0.cloneNode(true); gh.classList.add("ch-arcgh"); gh.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); gh.style.top = (-sc0)+"px"; }
+  if(pg0 && !reduceMotion){ gh = document.createElement("div"); gh.className = "ch-arcgh"; gh.style.padding = getComputedStyle(v).padding;
+    var cl = pg0.cloneNode(true); cl.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); cl.style.marginTop = (-sc0)+"px"; gh.appendChild(cl); }
   CHARC = on; if(on) CHRET.arcSc = sc0; renderCh(true); v.scrollTop = on ? 0 : (CHRET.arcSc || 0);
-  var pg = v.querySelector(".ch-page"); if(!gh || !pg) return; v.appendChild(gh);
-  var dm = document.createElement("div"); dm.className = "ch-arcdim"; v.appendChild(dm);
-  if(on){ gh.style.zIndex = "0"; dm.style.zIndex = "1"; pg.style.position = "relative"; pg.style.zIndex = "2"; }
-  else { gh.style.zIndex = "3"; dm.style.zIndex = "2"; }
-  var o = {duration:500, easing:EASE.sheet}, top = on ? pg : gh, und = on ? gh : pg;
-  top.animate(on ? [{transform:"translate3d(100%,0,0)"}, {transform:"none"}] : [{transform:"none"}, {transform:"translate3d(100%,0,0)"}], o);
-  und.animate(on ? [{transform:"none"}, {transform:"translate3d(-30%,0,0)"}] : [{transform:"translate3d(-30%,0,0)"}, {transform:"none"}], o);
+  var pg = v.querySelector(".ch-page"); if(!gh || !pg) return;
+  var st = v.scrollTop, hh = v.clientHeight, lay = function(el, z){ el.style.top = st+"px"; el.style.height = hh+"px"; el.style.zIndex = z; v.appendChild(el); return el; };
+  var dm = document.createElement("div"), bg = null; dm.className = "ch-arcdim";
+  if(on){ lay(gh, "0"); lay(dm, "1"); bg = lay(Object.assign(document.createElement("div"), {className:"ch-arcbg"}), "2"); pg.style.position = "relative"; pg.style.zIndex = "3"; }
+  else { lay(dm, "2"); lay(gh, "3"); }
+  var o = {duration:500, easing:EASE.sheet}, top = on ? [pg, bg] : [gh], und = on ? [gh] : [pg];
+  top.forEach(function(e){ e.animate(on ? [{transform:"translate3d(100%,0,0)"}, {transform:"none"}] : [{transform:"none"}, {transform:"translate3d(100%,0,0)"}], o); });
+  und.forEach(function(e){ e.animate(on ? [{transform:"none"}, {transform:"translate3d(-30%,0,0)"}] : [{transform:"translate3d(-30%,0,0)"}, {transform:"none"}], o); });
   dm.animate(on ? [{opacity:0}, {opacity:.12}] : [{opacity:.12}, {opacity:0}], o);
-  setTimeout(function(){ gh.remove(); dm.remove(); pg.style.position = pg.style.zIndex = ""; }, 520); }
+  setTimeout(function(){ gh.remove(); dm.remove(); if(bg) bg.remove(); pg.style.position = pg.style.zIndex = ""; }, 520); }
 function chArcOpen(){ chArcGo(true); }
 function chArcClose(now){ if(!CHARC) return; if(now){ CHARC = false; return; } chArcGo(false); }
 (function(){ var c0 = closeChPage; closeChPage = function(){ CHARC = false; chRowClose(true); return c0.apply(this, arguments); }; })();

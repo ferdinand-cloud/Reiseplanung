@@ -16,6 +16,7 @@ const SHOTS = process.env.SHOTS || "";            // Ordner für Screenshots (op
 const ONLY = process.argv[2] || "";               // nur Tests, deren Name das enthält
 const VP0 = (process.env.VP || "390x844").split("x").map(Number);   // VP=844x390 → alle Tests im Querformat
 const SHARD = process.env.SHARD ? process.env.SHARD.split("/").map(Number) : null;   // intern: [i, n] = dieser Prozess macht jeden n-ten Test
+const TEIL = process.env.TEIL ? process.env.TEIL.split("/").map(Number) : null;      // TEIL=1/4 → nur jeder 4. Test ab dem 2. (Aufteilung auf mehrere Rechner in der Action, Zählung ab 0)
 
 /* Parallel: der Hauptprozess startet JOBS Prozesse (Standard: je CPU-Kern einer, höchstens 4), jeder übernimmt jeden JOBS-ten Test.
    JOBS=1 → alles nacheinander in einem Prozess. */
@@ -241,10 +242,11 @@ async function seed(){
   })()`);
 }
 
-let testNo = -1;
+let testNo = -1, teilNo = -1;
 async function test(name, fn, opt){
   if(ONLY && !ONLY.toLowerCase().split("|").some(function(o){ return name.toLowerCase().includes(o); })) return; // mehrere Stichwörter mit | trennen
-  const idx = ++testNo; if(SHARD && idx % SHARD[1] !== SHARD[0]) return;
+  const idx = ++testNo; if(TEIL && idx % TEIL[1] !== TEIL[0]) return;
+  const ti = ++teilNo; if(SHARD && ti % SHARD[1] !== SHARD[0]) return;
   const t0 = Date.now(); if(process.env.VERBOSE) console.log("… "+name);
   // ein fehlgeschlagener Test läuft einmal neu; besteht er dann, wird er als „erst im 2. Versuch“ gemeldet (Hinweis auf wackeligen Test)
   let err = "";
@@ -255,7 +257,8 @@ async function test(name, fn, opt){
       ok(!errs.length, "JavaScript-Fehler: "+errs.join(" | "));
       results.push({name, idx, ok:true, ms:Date.now()-t0, retry:err}); return;
     } catch(e){
-      err = (e.message||String(e)).split("\n")[0]+(errs.length ? " | JS: "+errs.join(" | ") : "");
+      const em = e.message||String(e), wl = /waiting for (locator\(.*?\)|[^\n]*)\n/.exec(em);   // bei Zeitüberschreitung den Wähler mit ausgeben (sonst nur „locator.click: Timeout“)
+      err = em.split("\n")[0]+(wl && /Timeout/.test(em.split("\n")[0]) ? " ("+wl[1].slice(0, 160)+" · "+em.trim().split("\n").pop().replace(/\x1b\[\d+m/g, "").trim().slice(0, 200)+")" : "")+(errs.length ? " | JS: "+errs.join(" | ") : "");
       if(run) await shot("FEHLER-"+name.replace(/[^\w]+/g, "_")).catch(()=>{});
     } finally { if(browser) await browser.close().catch(()=>{}); browser = null; globalThis.FOOTMOCK = false; }
   }
@@ -726,7 +729,8 @@ await test("Effekte flüssig (09.12.): Menü fährt nur einmal auf, Bereiche von
   const mono = (L, i) => { const v = L.filter(x => x[1]!==null).map(x => x[i]); let up = 0, dn = 0; for(let k = 1; k < v.length; k++){ const d = v[k] - v[k-1]; if(d > 1.5) up++; if(d < -1.5) dn++; } return {up, dn, v:v.slice(0, 14)}; };
   // 1) Ortskarte von unten: fährt nur nach oben, nie zurück
   const p1 = page.evaluate(() => window.__fr("#jPop .jp-wrap", 800)); await page.waitForTimeout(20); await rp(`openJPop("p1", dayOf("p1")); true`);
-  const m1 = mono(await p1, 1); ok(m1.up===0 && m1.dn > 3, "Ortskarte fährt nicht gleichmäßig hoch (springt zurück): "+JSON.stringify(m1));
+  const F1 = await p1, n1 = F1.filter(x => x[1]!==null).length;   // unter Last (4 Prozesse ohne Grafikkarte) kommen in 800 ms manchmal nur 1–3 Bilder: dann zählt nur „nie zurück“
+  const m1 = mono(F1, 1); ok(m1.up===0 && (m1.dn > 3 || n1 < 6), "Ortskarte fährt nicht gleichmäßig hoch (springt zurück): "+JSON.stringify(m1));
   // 2) ⋯-Menü: genau eine Einblend-Animation (vorher startete nach 0,38 s die Grund-Animation „amin“ ein zweites Mal)
   await page.evaluate(() => { window.__as.length = 0; }); await page.tap("#jPop [data-act=jpmore]"); await page.waitForTimeout(900);
   const as = await page.evaluate(() => window.__as.slice()); ok(as.length <= 1, "Menü fährt mehrfach auf: "+as.join(","));
@@ -1080,6 +1084,18 @@ await test("Kartenansicht V1: Umschalten Suche ⇄ Gemerkt/Plan und Hochziehen b
   ok(!(await rp(`$("srchPop").hidden || sheetState==="full"`)) && Math.abs(await top() - t0) <= 3, "Suche kehrt nicht auf halbhoch zurück: "+(await top())+" statt "+t0);
   await drag(t0 + 8, t0 + 260);
   ok(await rp(`$("srchPop").hidden`), "Von halbhoch nach unten schließt die Suche nicht");
+});
+await test("Auswahl-Kapsel Suche · Gemerkt · Plan liegt nie über Platzhalter, KI oder anderen Bereichen von unten (10.12.2026)", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
+  await click("#kvWish"); await page.waitForTimeout(800);
+  const vis = () => rp(`(function(){ var e = $("kvSel"), cs = getComputedStyle(e); return !e.hidden && cs.visibility==="visible" && +cs.opacity > .5; })()`);
+  ok(await vis(), "Auswahl-Kapsel fehlt über Gemerkt");
+  for(const [n, o, x] of [["Platzhalter", `slotOpenNew(cur, 0); true`, `slotClose()`], ["KI", `openAiChat(); true`, `$("aiPop").hidden = true`]]){
+    await rp(o); await page.waitForTimeout(500);
+    ok(!(await vis()), "Auswahl-Kapsel liegt über „"+n+"“");
+    await rp(x+"; true"); await page.waitForTimeout(400);
+    ok(await vis(), "Auswahl-Kapsel kommt nach „"+n+"“ nicht zurück");
+  }
 });
 await test("Kartenansicht V1: unten Suche · Gemerkt · Tagebuch in einem Element, Auswahl schwebt über dem Bereich, Plus fächert auf", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
@@ -6287,7 +6303,7 @@ await test("Regel: alles, was von unten erscheint, fährt mit der Feder wie Appl
   await seed();
   // Dauer und Höhe im Moment des Einfahrens; Geschwindigkeit = Strecke / Dauer
   const v = async (sel) => { await page.waitForFunction(sel => { const e = document.querySelector(sel); return e && /animation-duration/.test(e.getAttribute("style")||""); }, sel, {timeout:2000}).catch(() => {}); return await page.evaluate(sel => { const e = document.querySelector(sel); if(!e) return "fehlt"; const cs = getComputedStyle(e); if(cs.animationName==="none") return "keine";
-    return /^linear\(/.test(cs.animationTimingFunction) ? parseFloat(cs.animationDuration) : "Kurve "+cs.animationTimingFunction; }, sel); };
+    return /^linear\(/.test(cs.animationTimingFunction) || /^linear\(/.test(e.style.getPropertyValue("animation-timing-function")) ? parseFloat(cs.animationDuration) : "Kurve "+cs.animationTimingFunction; }, sel); };   // inline mit !important ist die Quelle (unter Last meldete getComputedStyle kurz die CSS-Grundkurve)
   // Fahrprofil wie Apple Karten (Ferdinand 10.12.2026): Feder ohne Nachschwingen, Dauer UPSPR.T unabhängig von der Strecke
   const T = await rp(`UPSPR.T`), near = (x) => typeof x==="number" && Math.abs(x - T) < .03;
   if (await rp(`kvCapOn()`)) { // Neubau 09.12.: Suche fährt als Inhalt des Bereichs #sheet ein – Strecke / Dauer der Bereichsfahrt
@@ -12228,13 +12244,17 @@ await test("Push: Sperrbildschirm-Schalter (nicht verfügbar / Home-Bildschirm /
   await click('#pushRows [data-act=pushpv][data-v="name"]'); await page.waitForTimeout(200);
   ok(await rp(`pushPv()==="name" && window.__ps.some(function(x){ return x[0]==="set" && x[1]==="push/"+acct.user.uid && x[2].pv==="name"; })`), "Vorschau nicht gespeichert: "+await rp(`JSON.stringify(window.__ps)`));
   // Chat-Mitteilungen aus → Server erfährt es
-  await click('#acctPop [data-act=ntgrp][data-k="chat"]'); await page.waitForTimeout(200);
-  ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off.chat===true; })`), "Chat aus nicht an den Server gemeldet");
-  await click('#acctPop [data-act=ntgrp][data-k="chat"]'); await page.waitForTimeout(200);
+  // Entwurf B: Push je Art eigener Haken (App-Haken bleibt unberührt)
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntpush]').length===4 && !document.querySelector('#ntKinds [data-act=ntpush].dim')`), "Push-Haken fehlen oder gedimmt");
+  await click('#acctPop [data-act=ntpush][data-k="chat"]'); await page.waitForTimeout(200);
+  ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off.chat===true; }) && ntOn("chat") && !ntPushOn("chat")`), "Chat-Push aus nicht an den Server gemeldet");
+  await click('#acctPop [data-act=ntpush][data-k="friend"]'); await page.waitForTimeout(200);
+  ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off.friend===true; })`), "Freundschafts-Push aus nicht gemeldet");
+  await click('#acctPop [data-act=ntpush][data-k="chat"]'); await click('#acctPop [data-act=ntpush][data-k="friend"]'); await page.waitForTimeout(200);
   // Ausschalten = Gerät abmelden
   await click('#pushRows [data-act=pushset]'); await page.waitForTimeout(400);
   ok(await rp(`window.__ps.some(function(x){ return x[0]==="del" && x[1]==="push/"+acct.user.uid+"/subs/dtest"; }) && !PUSH.on && !lsGet("rp-pushsid")`), "Gerät nicht abgemeldet: "+await rp(`JSON.stringify(window.__ps)`));
-  ok(await rp(`document.querySelector('#pushRows [data-act=pushset]').getAttribute("aria-checked")==="false" && !$("pushPv")`), "Schalter nach Aus nicht aus");
+  ok(await rp(`document.querySelector('#pushRows [data-act=pushset]').getAttribute("aria-checked")==="false" && $("pushPv").classList.contains("ag-dis") && document.querySelectorAll('#ntKinds [data-act=ntpush].dim').length===4`), "Schalter nach Aus nicht aus / Sperrbildschirm und Push-Haken nicht gedimmt");
   // Tipp auf Mitteilung (Nachricht vom Service Worker) öffnet den Chat; ungültige Kennung wird ignoriert
   await rp(`fbDb = window.__db0; closeSettings(); window.__op = []; window.__ocp = openChPage; openChPage = function(id){ window.__op.push(id); };
     CH.got = true; CH.byId = {c_push:{id:"c_push", members:["u_me", "u_x"]}}; pushOpenChat("c_push"); pushOpenChat("../x"); true`); await page.waitForTimeout(400);
@@ -12250,7 +12270,7 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   const a = sw.indexOf("function pushMerge("), b = sw.indexOf("\n}\n", a) + 3;
   ok(a > 0 && b > a, "pushMerge fehlt im Service Worker");
   // iOS tauscht Mitteilungen mit gleichem tag still aus (kein Banner) → jede Mitteilung braucht einen eigenen tag (Fehler 08.12.2026)
-  ok(/tag: \(cid \? "chat-" \+ cid : go \? "reise" : "rp"\) \+ "-" \+ Date\.now\(\)/.test(sw) && !/renotify/.test(sw), "Service Worker nutzt festen tag je Chat (iOS zeigt dann kein Banner)");
+  ok(/tag: \(tagZ = \(cid \? "chat-" \+ cid : go \? "reise" : "rp"\) \+ "-" \+ Date\.now\(\)/.test(sw) && !/renotify/.test(sw), "Service Worker nutzt festen tag je Chat (iOS zeigt dann kein Banner)");
   const r = await page.evaluate((src) => { const pushMerge = new Function(src + "; return pushMerge;")();
     const g = (body, wer) => ({ title: wer + " in Tokio 2027", body, wer, grp: 1, gname: "Tokio 2027", cid: "g1" });
     let m = pushMerge(null, g("Foto", "Max")); const eins = m;
@@ -12369,6 +12389,36 @@ await test("Zahl am App-Symbol (Punkt 6): Push löscht die Zahl nie (iOS liefert
   await rp(`delete navigator.serviceWorker.controller; PUSHBSW = null; PUSHBADGE = -1; CH.list = []; CH.byId = {}; CH.got = false; true`);
 });
 
+await test("Push-Tipp bei App im Hintergrund öffnet den Chat (iOS ohne notificationclick), Freundschafts-Ziel öffnet Freunde", async () => {
+  await seed();
+  // iOS holt die laufende App beim Tipp nur nach vorn: verschwundene, seit dem Verlassen gezeigte Mitteilung = angetippt
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__op = []; window.__ocp0 = openChPage; openChPage = function(id){ window.__op.push(id); };
+    CH.got = true; CH.byId = {c_a:{id:"c_a", members:["u_me", "u_x"]}, c_b:{id:"c_b", members:["u_me", "u_y"]}}; window.__chu0 = chUnread; chUnread = function(c){ return c.id!=="c_r"; };
+    window.__sd0 = pushSwda; pushSwda = function(){ return true; }; window.__pr0 = pushReg;
+    window.__N = [{tag:"chat-c_b-2", data:{cid:"c_b"}}]; pushReg = function(){ return Promise.resolve({getNotifications:function(){ return Promise.resolve(window.__N); }}); };
+    var t0 = Date.now(); caches.open("reiseplan-badge").then(function(c){ return c.put("./__pushoffen", new Response(JSON.stringify([
+      {tag:"chat-c_alt-1", cid:"c_alt", go:"", t:t0 - 600000}, {tag:"chat-c_a-1", cid:"c_a", go:"", t:t0 - 1000}, {tag:"chat-c_b-2", cid:"c_b", go:"", t:t0 - 500}]))); }).then(function(){ window.__pt = 1; });
+    window.__t0 = t0 - 60000; true`);
+  await page.waitForFunction(() => window.__pt===1, null, {timeout:3000});
+  const x = await rp(`pushTapCheck(window.__t0).then(function(x){ return x && x.cid; })`);
+  await page.waitForTimeout(300);
+  ok(x==="c_a" && await rp(`window.__op.length===1 && window.__op[0]==="c_a"`), "Angetippter Chat nicht geöffnet: "+x+" "+await rp(`JSON.stringify(window.__op)`));
+  // noch in der Mitteilungszentrale / vor dem Verlassen gezeigt → nichts öffnen; doppelte Meldung (notificationclick) nicht zweimal
+  await rp(`window.__op = []; window.__N = [{tag:"chat-c_a-1", data:{cid:"c_a"}}, {tag:"chat-c_b-2", data:{cid:"c_b"}}]; true`);
+  ok(await rp(`pushTapCheck(window.__t0).then(function(x){ return x===null; })`) && await rp(`window.__op.length===0`), "Geöffnet, obwohl Mitteilung noch da");
+  await rp(`window.__N = []; true`);
+  ok(await rp(`pushTapCheck(Date.now()).then(function(x){ return x===null; })`), "Mitteilung von vor dem Verlassen als Tipp gewertet");
+  await rp(`PUSHTAP.last = ""; pushTapOpen({cid:"c_b"}); pushTapOpen({cid:"c_b"}); true`); await page.waitForTimeout(300);
+  ok(await rp(`window.__op.length===1`), "Chat doppelt geöffnet");
+  // Ziel ?freunde=1 (Push bei Freundschaftsanfrage) öffnet Einstellungen › Freunde
+  await rp(`FRREADY = true; pushGoUrl(location.origin + location.pathname + "?freunde=1"); true`);
+  await page.waitForTimeout(700);
+  ok(await rp(`accView==="friends" && !$("acctPop").hidden`), "Freunde nicht geöffnet: "+await rp(`accView`));
+  const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
+  ok(/pushMerken\(\{ tag: tagZ, cid, go/.test(sw) && /Promise\.race\(\[Promise\.all\(\[pushLog\(lg\)/.test(sw), "Service Worker merkt sich gezeigte Mitteilungen nicht (mit Zeitgrenze)");
+  await rp(`closeSettings(); openChPage = window.__ocp0; chUnread = window.__chu0; pushSwda = window.__sd0; pushReg = window.__pr0; CH.byId = {}; CH.got = false; caches.delete("reiseplan-badge"); true`);
+});
+
 await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats wieder anschalten", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-ntoff", ""); window.__mu = [];
@@ -12377,7 +12427,7 @@ await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats
   const txt = () => rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
   let t1 = await txt();
   ok(/Chat-Nachrichten/.test(t1) && /Gefällt mir/.test(t1) && /Kommentare und Erwähnungen/.test(t1) && /Reisen/.test(t1), "Schalter je Art fehlen: "+t1.slice(0, 300));
-  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===8 && /Markierungen/.test(document.querySelector("#ntKinds").textContent) && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent) && /Reisen, denen du folgst/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten an (inkl. Reisepläne und Tipps, Reisen, denen du folgst)");
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===7 && document.querySelectorAll('#ntKinds .nt-none').length===5 && /App/.test(document.querySelector(".nt-cols").textContent) && /Markierungen/.test(document.querySelector("#ntKinds").textContent) && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent) && /Reisen, denen du folgst/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten an (inkl. Reisepläne und Tipps, Reisen, denen du folgst)");
   ok(/Mia Muster/.test(t1) && !/Lauter Lars/.test(t1), "Stumme Chats falsch gelistet: "+t1);
   await shot("einstellungen-mitteilungen");
   await click('#acctPop [data-act=ntgrp][data-k="like"]'); await page.waitForTimeout(200);
@@ -15690,10 +15740,10 @@ await test("Mitteilungen für Beobachter (10.12.): einmal fragen (Home-Bildschir
   await click("#cfPop .cf-no"); await page.waitForTimeout(100);
   ok(!(await rp(`obsAsk("t_test")`)), "Frage kommt für dieselbe Reise zweimal");
   // in der Home-Bildschirm-App: Erlaubnis-Knopf schaltet Reise-Mitteilungen ein und startet die Anmeldung
-  await rp(`lsSet("rp-obsask", "{}"); pushBrauchtHome = function(){ return false; }; window.__ein = 0; pushEin = function(){ window.__ein++; }; ntSetOn("reise", false); obsAsk("t_test")`);
+  await rp(`lsSet("rp-obsask", "{}"); pushBrauchtHome = function(){ return false; }; window.__ein = 0; pushEin = function(){ window.__ein++; }; ntPushSet("reise", false); obsAsk("t_test")`);
   ok(/Mitteilungen erlauben/.test(await rp(`$("cfPop").textContent`)), "Erlaubnis-Knopf fehlt");
   await click("#cfPop .cf-ok"); await page.waitForTimeout(100);
-  ok(await rp(`window.__ein===1 && ntOn("reise")`), "Erlauben startet die Anmeldung nicht / Reise-Mitteilungen bleiben aus");
+  ok(await rp(`window.__ein===1 && ntPushOn("reise")`), "Erlauben startet die Anmeldung nicht / Reise-Mitteilungen bleiben aus");
   ok(await rp(`NTK.some(function(k){ return k[0]==="reise"; })`), "Schalter „Reisen, denen du folgst“ fehlt in den Mitteilungen");
   // Link aus der Mitteilung: Beobachter → Story mit dem Neuen
   await rp(`(function(){ var t = T(), n1 = "ph"+Date.now().toString(36)+"aaaa"; PHC[n1] = PHC.ph_a; t.photos.p4 = ["ph_a", n1]; lsSet("rp-obsseen", "{}"); obsGoUrl("?reise=t_test"); return true; })()`);
@@ -16195,6 +16245,38 @@ await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, 
   ok(await rp(`swpNow()`)==="tbChat", "Wischen auf einer Zeile wechselt die Seite");
   await swipe(innerW(page) - 6, 40, b.y, 10).catch(() => {});
   await rp(`cfgSet = window.__cs0; chMarkRead = window.__mr0; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
+});
+await test("Archiv-Seite im Chat (10.12., IMG_3419): Titel steht oben wie „Chats“, Seite kommt deckend von rechts, alte Liste erscheint nicht im Hintergrund und springt nicht", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var t = Date.now(); window.__cs1 = cfgSet;
+    cfgSet = function(cid, o){ var cur = Object.assign({}, CFG[cid] || {}); Object.keys(o).forEach(function(k){ var v = o[k]; if(v && v.isEqual || v===null) delete cur[k]; else cur[k] = v; }); CFG[cid] = cur; return Promise.resolve(); };
+    CFG = {}; CH.list = [0,1,2,3].map(function(i){ return {id:"u"+i+"_u_me", members:["u_me","u"+i], last:{at:t - i*60000, from:"u_me", t:"Hallo "+i}}; });
+    CH.byId = {}; CH.list.forEach(function(c){ CH.byId[c.id] = c; }); CH.got = true; chArcSet("u3_u_me", true); openChPage(); true`); await page.waitForTimeout(700);
+  const r = (sel) => page.evaluate((sel) => { const e = document.querySelector(sel); if(!e) return null; const b = e.getBoundingClientRect(); return {x:b.left, y:b.top, w:b.width, h:b.height, b:b.bottom}; }, sel);
+  const t0 = await r("#chView .ch-page .ch-title b");
+  ok(!!t0, "Titel „Chats“ fehlt");
+  await page.locator("#chView .ch-arcrow").click(); await page.waitForTimeout(120);
+  // Geist = altes Bild an derselben Stelle (kein Sprung), bildschirmhoch; hinter der neuen Seite eine deckende Fläche bis zum rechten Rand
+  const g = await r("#chView .ch-arcgh"), gt = await r("#chView .ch-arcgh .ch-title b"), bg = await r("#chView .ch-arcbg"), vh = await rp(`innerHeight`);
+  ok(g && bg && gt, "Übergang fehlt: "+JSON.stringify([g, bg, gt]));
+  ok(Math.abs(gt.y - t0.y) < 1.5 && Math.abs(gt.w - t0.w) < 1.5, "Alte Liste springt beim Übergang: "+JSON.stringify([t0, gt]));
+  ok(g.y <= 1 && g.h >= vh - 1 && bg.y <= 1 && bg.h >= vh - 1 && bg.x + bg.w >= 389, "Ebenen decken nicht den ganzen Bildschirm: "+JSON.stringify([g, bg, vh]));
+  ok(await rp(`getComputedStyle(document.querySelector("#chView .ch-arcbg")).backgroundColor!=="rgba(0, 0, 0, 0)"`), "Fläche hinter der neuen Seite ist durchsichtig");
+  await shot("chat-archiv-mitte");
+  await page.waitForTimeout(550);
+  ok(await rp(`!document.querySelector("#chView .ch-arcgh,#chView .ch-arcbg,#chView .ch-arcdim")`), "Übergangsebenen bleiben liegen");
+  // Kopf: kein zweiter Statusleisten-Abstand, Titel auf Höhe von „Chats“, Liste direkt darunter
+  ok(await rp(`getComputedStyle(document.querySelector("#chView .ch-arctop")).paddingTop==="0px"`), "Archiv-Kopf hat oben noch Abstand (Statusleiste doppelt)");
+  const x = await r("#chView .ch-arctop [data-act=charcx]"), a = await r("#chView .ch-arctop .chi-tt"), row = await r("#chView .ch-arclist .ls-row");
+  ok(x && a && row && Math.abs(x.y - t0.y) <= 4, "„Archiviert“ steht nicht oben wie „Chats“: "+JSON.stringify([t0, x, a]));
+  ok(row.y - x.b < 90, "Großer Leerbereich zwischen Kopf und Liste: "+JSON.stringify([x, row]));
+  await shot("chat-archiv-oben");
+  await page.locator("#chView [data-act=charcx]").click(); await page.waitForTimeout(120);
+  const gb = await r("#chView .ch-arcgh .chi-tt");
+  ok(gb && Math.abs(gb.y - a.y) < 1.5, "Archiv springt beim Zurück: "+JSON.stringify([a, gb]));
+  await page.waitForTimeout(550);
+  ok(await rp(`!CHARC && !document.querySelector("#chView .ch-arcgh,#chView .ch-arcbg,#chView .ch-arcdim") && !!document.querySelector("#chView .ch-arcrow")`), "Zurück aus dem Archiv geht nicht sauber");
+  await rp(`cfgSet = window.__cs1; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
 });
 function innerW(){ return 390; }
 

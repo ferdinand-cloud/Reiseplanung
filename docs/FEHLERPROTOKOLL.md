@@ -6,6 +6,47 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+
+## 10.12.2026 · Tipp auf Push öffnet den Chat nicht · kein Push bei Freundschaftsanfrage
+
+**Meldung (Ferdinand 15:55/15:56):** „Wenn man auf die Push-Benachrichtigung draufklickt, soll man auch zum Chatfenster kommen. Das ist aktuell nicht so.“ und „keine Push-Benachrichtigung, als ich eine Freundschaftsanfrage bekommen habe“.
+
+**Ursache 1 (Tipp):** Läuft die Home-Bildschirm-App schon im Hintergrund, holt iOS sie beim Tipp auf eine Web-Push-Mitteilung nur nach vorn – `notificationclick` feuert nicht, `navigate` wird nicht ausgeführt (bekannter iOS-Fehler: Progressier-Hilfe „why iOS push notifications sometimes don’t redirect“, Apple-Forum 733604/768448). Unser Weg hing allein an diesen beiden (sw.js notificationclick → postMessage, bzw. ?chat= beim Kaltstart). Kaltstart funktioniert, Hintergrund nicht.
+**Ursache 2 (Freundschaft):** Der Server schickte Push nur für Chat, Markierungen und Reisen (functions/index.js). Für `follows` (Anfrage `st:"req"`) gab es keine Funktion – die Anfrage erschien nur als Hinweis in der offenen App.
+
+**Lösung:** (1) Der Service Worker merkt sich jede gezeigte Mitteilung (tag, Chat, Ziel) in `reiseplan-badge/__pushoffen` (mit Zeitgrenze, iOS-Regel aus dem Eintrag darunter). Die App vergleicht beim Zurückkommen mit `getNotifications()`: seit dem Verlassen gezeigt, jetzt weg, kein anderer Hinweis desselben Chats mehr da, Chat noch ungelesen → angetippt → Chat öffnen (`pushTapCheck`, danach erst `pushSweep`). Doppeltes Öffnen (falls notificationclick doch kommt) wird abgefangen. Grenze: wer eine Mitteilung wegwischt und die App danach übers Symbol öffnet, landet ebenfalls im Chat. (2) Neue Function `freundPush` (follows geschrieben): Anfrage → „Freundschaftsanfrage · X möchte mit dir befreundet sein“, Annahme → „X hat angenommen“; Ziel `?freunde=1` öffnet Einstellungen › Freunde; abschaltbar per `push/{uid}.off.friend` (Regeln 20). Dazu Mitteilungen-Seite nach Entwurf B (Push je Art eigener Haken).
+**Version:** v1052. **Tests:** „Push-Tipp bei App im Hintergrund …“, „Push: Sperrbildschirm-Schalter …“ (Push-Haken je Art), functions-Test „freund“, Regeltest push (20).
+
+## 10.12.2026 · Leiste Suche · Gemerkt · Plan liegt über dem Platzhalter-Bereich und über der KI
+
+**Ursache (mit Beleg):** `#kvSel` hat `z-index:62`, der Platzhalter (`#plhPop`, `.acctpop`) und die KI (`#aiPop`, `.pop`, z-index 40) liegen darunter. `kvSelRender` blendet die Kapsel nur bei einer festen Liste aus (`catPop`, `tripPop`, `acctPop`, `jPop`, `card`) – Platzhalter und KI fehlten, und beim Öffnen solcher Bereiche wird `kvSelRender` gar nicht aufgerufen. Nachgestellt im Test: Kapsel bleibt sichtbar bei offenem Platzhalter.
+
+**Lösung (v1051):** allgemeine CSS-Regel: ist irgendeine Fläche `.pop`, `.bupop` oder `.acctpop.sh-on` (außer der eigenen Suche) offen, ist `#kvSel` unsichtbar und nicht antippbar. Lehre in docs/FALLEN.md Abschnitt 2.
+
+**Test:** „Auswahl-Kapsel Suche · Gemerkt · Plan liegt nie über Platzhalter, KI oder anderen Bereichen von unten (10.12.2026)“.
+
+## 10.12.2026 · Klicktests-Action läuft seit 13:58 ins Zeitlimit (30 min), main ohne Volllauf-Ergebnis
+
+**Meldung:** Läufe 3ec4f28, 4b16239, a9a4c34, f782c87 abgebrochen.
+
+**Ursache (mit Beleg):** Kein hängender Test, sondern gewachsene Laufzeit. Ein Rechner (4 Kerne, `JOBS=4`) brauchte für 491 Tests zuletzt 1602 s Wandzeit (Lauf eba2642: Summe der Einzelzeiten 6233 s), Jobdauer stieg von ~22 min (07:46) über 24–26 min auf 27 min (13:51–14:18). Lauf 4b16239 lief 14:18:45–14:49:01 und wurde beim Zeitlimit beendet. 3ec4f28, a9a4c34 und f782c87 wurden dagegen *wartend* durch neuere Pushes ersetzt (`concurrency` lässt nur den neuesten wartenden Lauf stehen; der laufende wird nicht abgebrochen) – bei 27 min Laufzeit und Pushes alle paar Minuten kommt so fast nie ein Ergebnis zustande.
+
+**Lösung:** Volllauf auf 4 Rechner verteilt (Matrix `teil: 0–3`, neue Variable `TEIL=i/4` in `tests/smoke.mjs`, je Rechner weiter 4 Prozesse, `fail-fast: false`), Zeitlimit je Teil 20 min, Screenshots je Teil eigenes Artefakt. `cancel-in-progress` bleibt `false`: ein laufender Lauf wird nie abgebrochen, nur Zwischenstände werden übersprungen.
+
+**Test:** Lauf der Action nach dem Push (alle 4 Teile mit Ergebnis, Dauer je Teil).
+
+## 10.12.2026 · Chat › Archiviert: großer Leerbereich oben, alte Liste blitzt beim Hereinfahren durch (Ferdinand 15:27, IMG_3419)
+
+**Meldung:** „Wenn man auf Archiviert klickt, haben wir ein Darstellungsproblem. Eigentlich muss die Seite von rechts einfach reinkommen, ohne dass im Hintergrund noch irgendwas zu sehen ist und dann auch noch erscheint und wieder weggeht. Und das Archiviert muss ganz oben stehen, so wie auch das bei Chats.“ Screenshot: Kopf „Archiviert“ rund eine Statusleisten-Höhe tiefer als „Chats“.
+
+**Ursache (mit Beleg):**
+1. *Leerbereich:* Der Archiv-Kopf nutzt die Klasse `.chi-top` (aus der Chat-Info). Die bringt `padding-top: env(safe-area-inset-top) + 8px` mit – den Statusleisten-Abstand, den `#chView` (`.profview`) schon selbst hat. Am iPhone also ~59 px doppelt. Die Überschreibung `.ch-arctop` setzte nur links/rechts auf 0.
+2. *Aufblitzen:* In `chArcGo` (08i-chat-gesten.js) war die hereinfahrende Seite `.ch-page` durchsichtig (`.pf` ohne Hintergrund) und nur so hoch wie ihr Inhalt. Der Geist der alten Liste lag darunter und schien durch die neue Seite durch, bis er nach 520 ms entfernt wurde („erscheint und geht wieder weg“). Zudem saß der Geist ohne die Ränder von `#chView` (oben Statusleiste + 8 px, seitlich 16 px) – das alte Bild sprang beim Start nach oben und wurde breiter. Beleg: Test mit altem Stand – Geist-Titel 8 px höher als „Chats“, Geist nur 376 px hoch statt bildschirmhoch, keine deckende Fläche hinter der neuen Seite.
+
+**Lösung (v1050):** `.ch-arctop` ohne eigenen oberen Abstand, Kopf steht wie „Chats“. Geist ist jetzt ein bildschirmgroßer Rahmen mit den Rändern von `#chView`, darin das alte Bild an derselben Stelle; hinter der hereinfahrenden Seite fährt eine deckende Fläche `.ch-arcbg` mit (gleiche Bewegung, 0,5 s, Apple-Kurve). Abdunkeln ebenfalls bildschirmhoch an der Scroll-Lage.
+
+**Test:** „Archiv-Seite im Chat (10.12., IMG_3419) …“ (Geist ohne Sprung, Ebenen bildschirmhoch und deckend, Kopf ohne oberen Abstand auf Höhe von „Chats“, Liste direkt darunter, Zurück sauber).
+
 ## 10.12.2026 · Push-Mitteilung kommt nicht mehr, aber rote Zahl am App-Symbol (Ferdinand 14:13/14:17)
 
 **Meldung:** „Die Push-Benachrichtigungen funktionieren nicht mehr.“ Danach: „Bei der App auf dem Homescreen ist eine rote 1, aber ich habe keine Push-Benachrichtigung bekommen.“ Mitteilungszentrale leer, kein Fokus, Sperrbildschirm in den iOS-Einstellungen an.
@@ -23,6 +64,8 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Analyse 15:10 (Ferdinand: „hat schon funktioniert, finde heraus warum nicht mehr“):** Letzter bestätigter Push 09.12. 18:26 MEZ (Thread „Karte, Chat und Filter“, Punkt 6: „erst die 1, dann erscheint die Pushnachricht“). 37 Min. später v984 (aae4963): `pushBadge` wird im push-Ereignis **abgewartet** (`.then(() => pushBadge(cid))`), darin Cache-API und `setAppBadge` – `setAppBadge` ohne Zeitgrenze. Davor lief die Zahl ohne Warten (`.then(() => { pushBadge(); })`). Apple/WebKit: Bei Declarative + mutable zeigt iOS die Mitteilung erst, **wenn das push-Ereignis fertig ist** („iOS holds a declarative notification until the push event settles“, github.com/rexdotsh/declarative-web-push; WWDC25 „Learn more about Declarative Web Push“: Ersatz durch den Service Worker). Wird das Ereignis nicht fertig, zeigt iOS weder unsere noch die vorgeschlagene Mitteilung. Passt zu allen Befunden: Apple 201 für das richtige Gerät, keine Mitteilung, kein Eintrag im SW-Protokoll (das stand hinter der Zahl), beide Personen betroffen, eigene Regel 7 in push-mitteilungen/ios-regeln.md („Badge ohne Warten“) war damit verletzt.
 
 **Lösung (v1046):** Zahl am Symbol wieder ohne Warten; Protokoll mit 400-ms-Grenze; das ganze push-Ereignis spätestens nach 2,5 s fertig (`Promise.race`). Test „Push-Gestaltung“: Ereignis wird auch bei hängendem `setAppBadge`/Cache in < 3 s fertig und zeigt die Mitteilung.
+
+**Bestätigt:** Ferdinand 15:55 MEZ „Hat funktioniert“ (v1046 am iPhone). Die Pause-Entscheidung von 14:58 ist damit hinfällig.
 
 **Entscheidung Ferdinand 14:58:** Web-Push pausieren und mit der nativen App über APNs lösen (Backend-Plan Schritt 6). Diagnose (v1044) und Server-Verbesserung (987a34d) bleiben drin.
 

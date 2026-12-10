@@ -1,5 +1,5 @@
 // Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v1049";
+const VERSION = "reiseplan-v1052";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./laender.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/tavi.png", "./icons/tavi-main.png", "./icons/tavi-listen.png", "./icons/tavi-think.png", "./icons/tavi-happy.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -148,6 +148,17 @@ function pushLog(o) {
     return c.put(PUSHLOG, new Response(JSON.stringify(L), { headers: { "content-type": "application/json" } }));
   })).catch(() => {}); } catch (err) { return Promise.resolve(); }
 }
+// Tipp-Erkennung (Fehler 10.12.2026: Tipp auf die Mitteilung öffnete den Chat nicht): Läuft die Home-Bildschirm-App schon im
+// Hintergrund, holt iOS sie beim Tipp nur nach vorn – weder notificationclick noch navigate kommen an (bekannter iOS-Fehler,
+// Progressier/Apple-Forum). Darum merkt sich der Service Worker jede gezeigte Mitteilung (tag, Chat, Ziel); die App vergleicht beim
+// Zurückkommen mit getNotifications(): eine eben noch gezeigte, jetzt verschwundene Mitteilung wurde angetippt → Chat öffnen.
+const PUSHOFFEN = "./__pushoffen";
+function pushMerken(o) {
+  try { return caches.open(BADGE).then((c) => c.match(PUSHOFFEN).then((r) => (r ? r.json() : [])).catch(() => []).then((L) => {
+    L = (Array.isArray(L) ? L : []).filter((x) => x && Date.now() - x.t < 864e5).concat([o]).slice(-20);
+    return c.put(PUSHOFFEN, new Response(JSON.stringify(L), { headers: { "content-type": "application/json" } }));
+  })).catch(() => {}); } catch (err) { return Promise.resolve(); }
+}
 const fehler = (err) => String((err && (err.name + ": " + err.message)) || err).slice(0, 160);
 self.addEventListener("push", (e) => {
   const reg = self.registration;
@@ -165,9 +176,10 @@ self.addEventListener("push", (e) => {
   lg.cid = cid.slice(0, 8);
   // Reise-Mitteilungen (Beobachter: losgereist, Tagesrückblick, zurück; Antworten): Ziel …/?reise=ID, nur innerhalb der App
   const go = !cid && typeof d.go === "string" && d.go.indexOf(self.registration.scope) === 0 ? d.go : "";
+  let tagZ = "";
   const zeigen = (m) => reg.showNotification(m.title, {
     body: m.body,
-    tag: (cid ? "chat-" + cid : go ? "reise" : "rp") + "-" + Date.now().toString(36),
+    tag: (tagZ = (cid ? "chat-" + cid : go ? "reise" : "rp") + "-" + Date.now().toString(36)),
     icon: "./icons/icon-192.png",
     badge: "./icons/icon-192.png",
     lang: "de",
@@ -191,7 +203,7 @@ self.addEventListener("push", (e) => {
     return zeigen(m).then(() => { alt.forEach((x) => { try { x.close(); } catch (err) {} }); });
   }).catch(() => zeigen({ title: "Yovamo", body: "Neue Nachricht" }).catch(() => {}))
     .then(() => { try { pushBadge(cid); } catch (err) {} })   // Zahl am Symbol: nie abwarten (iOS-Regel 7)
-    .then(() => Promise.race([pushLog(lg), kurz()]));
+    .then(() => Promise.race([Promise.all([pushLog(lg), tagZ ? pushMerken({ tag: tagZ, cid, go, t: Date.now() }) : 0]), kurz()]));
   e.waitUntil(Promise.race([ablauf, new Promise((r) => setTimeout(r, 2500))]));
 });
 // Tipp auf die Mitteilung: offene App nach vorn holen und den Chat öffnen, sonst App mit ?chat=ID starten

@@ -23,7 +23,7 @@ import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
 import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER, eigenerLink } from "./lib/mail-logik.js";
 import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
-import { faellig, beobachter, reiseAus, antwort, reiseNachricht, markiert, markiertNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
+import { faellig, beobachter, reiseAus, antwort, reiseNachricht, markiert, markiertNachricht, freund, freundNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
 
 import { vergleiche } from "./lib/pub-vergleich.js";
 
@@ -353,6 +353,26 @@ export const markiertPush = onDocumentCreated({ document: "tagIn/{an}/items/{id}
   const body = pref.pv === "name" ? "Neue Markierung" : "Du bist " + a.text;
   const n = await anGeraete(a.an, markiertNachricht({ title, body }, APP_ADRESSE));
   logger.info("markiertPush", { gesendet: n });
+});
+
+/* Freundschaftsanfrage / angenommen: follows/{von}_{an} → Push (abschaltbar: push/{uid}.off.friend, Regeln Stand 20) */
+export const freundPush = onDocumentWritten({ document: "follows/{id}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
+  const vor = ev.data && ev.data.before && ev.data.before.exists ? ev.data.before.data() : null;
+  const nach = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
+  const a = freund(vor, nach);
+  if (!a || ev.params.id !== nach.from + "_" + nach.to) return;
+  if (await pushAus()) return;
+  if (!(await vapid())) return;
+  const p = await db.doc("push/" + a.an).get(), pref = p.exists ? p.data() : null;
+  if (!pref || (pref.off && pref.off.friend) || aktiv(pref)) return;
+  const blk = await db.doc(`blocks/${a.an}_${a.von}`).get();
+  if (blk.exists) return;
+  if (!(await rateOk(a.von))) return;
+  const wer = String((await profilName(a.von)) || "Jemand").slice(0, 40);
+  const title = a.art === "req" ? "Freundschaftsanfrage" : wer + " hat angenommen";
+  const body = a.art === "req" ? wer + " möchte mit dir befreundet sein" : "Ihr seid jetzt Freunde";
+  const n = await anGeraete(a.an, freundNachricht({ title, body }, APP_ADRESSE));
+  logger.info("freundPush", { art: a.art, gesendet: n });
 });
 
 /* ---------- 5) Privatsphäre-Filter parallel prüfen (Schritt 4, Phase 1) ----------

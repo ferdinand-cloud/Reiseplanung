@@ -164,9 +164,9 @@ if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("messa
    nur aus der App auf dem Home-Bildschirm (iOS 16.4+) – dann zuerst diese Anleitung, die Erlaubnis erst dort (nur nach einem Tipp). */
 function obsAsk(id){ if(!acct.user || !id || !isViewerOf(id) || typeof pushKann!=="function" || !pushKann()) return false;
   var asked = {}; try { asked = JSON.parse(lsGet("rp-obsask") || "{}") || {}; } catch(e){}
-  if(asked[id] || (PUSH.on && Notification.permission==="granted" && ntOn("reise")) || Notification.permission==="denied" || (PUSH.cfg && !PUSH.vapid) || ($("cfPop") && !$("cfPop").hidden)) return false;
+  if(asked[id] || (PUSH.on && Notification.permission==="granted" && ntPushOn("reise")) || Notification.permission==="denied" || (PUSH.cfg && !PUSH.vapid) || ($("cfPop") && !$("cfPop").hidden)) return false;
   asked[id] = Date.now(); lsSet("rp-obsask", JSON.stringify(asked));
   var w = obsWho(id), T0 = "Bescheid bekommen, wenn "+w+" Neues teilt?";
   if(pushBrauchtHome()) askConfirm(T0, "Auf dem iPhone geht das nur aus der App auf dem Home-Bildschirm: unten auf Teilen tippen, dann „Zum Home-Bildschirm“. Die App dort öffnen und Mitteilungen erlauben – dann kommt abends ein kurzer Tagesrückblick.", "Verstanden", function(){}, "Später");
-  else askConfirm(T0, "Eine Mitteilung, wenn es losgeht, abends ein kurzer Tagesrückblick und wenn "+w+" wieder zurück ist.", "Mitteilungen erlauben", function(){ ntSetOn("reise", true); if(PUSH.on && Notification.permission==="granted") pushPrefSave(); else pushEin(); }, "Später");
+  else askConfirm(T0, "Eine Mitteilung, wenn es losgeht, abends ein kurzer Tagesrückblick und wenn "+w+" wieder zurück ist.", "Mitteilungen erlauben", function(){ ntPushSet("reise", true); if(PUSH.on && Notification.permission==="granted") pushPrefSave(); else pushEin(); }, "Später");
   return true; }

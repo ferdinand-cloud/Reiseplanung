@@ -6,7 +6,7 @@
 - **Klicktests blockieren die Arbeit nicht – erst live, dann Volltest:**
   1. Vor dem Push nur die betroffenen Tests (Sekunden): `cd tests && npm install && node smoke.mjs "Stichwort"` (Teil des Testnamens, z. B. `"Rückblick"`, `"Ziele"`). Bei Fehlern dort: erst beheben.
   2. Sofort auf `main` pushen (vorher mit Serverstand mergen).
-  3. Der Volllauf startet danach automatisch als GitHub Action „Klicktests“ (`.github/workflows/klicktests.yml`). Ergebnis prüfen (GitHub-Tools `actions_list`/`get_job_logs`) oder den Volllauf parallel im Hintergrund laufen lassen (`node smoke.mjs`, ca. 3–4 min). Fehler mit einem Folge-Commit beheben, bevor die Aufgabe als fertig gemeldet wird.
+  3. Der Volllauf startet danach automatisch als GitHub Action „Klicktests“ (`.github/workflows/klicktests.yml`). Ergebnis prüfen (GitHub-Tools `actions_list`/`get_job_logs`) oder den Volllauf parallel im Hintergrund laufen lassen (`node smoke.mjs`, lokal lang). Die Action verteilt die Tests auf 4 Rechner (`TEIL=i/4`, je ca. 7–8 min). Fehler mit einem Folge-Commit beheben, bevor die Aufgabe als fertig gemeldet wird.
   - Der Volllauf verteilt die Tests auf mehrere Prozesse (`JOBS=n`, Standard: je CPU-Kern, höchstens 4; `JOBS=1` = nacheinander). Ein fehlgeschlagener Test läuft einmal neu; „erst im 2. Versuch bestanden“ heißt wackeliger Test → bei Gelegenheit stabilisieren (gezielt auf Zustände warten statt feste Wartezeiten).
   - Screenshots: `SHOTS=shots node smoke.mjs`. Fortschritt: `VERBOSE=1`.
 - Für jede neue Funktion oder jeden behobenen Fehler einen passenden Test in `tests/smoke.mjs` ergänzen.

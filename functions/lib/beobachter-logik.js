@@ -147,3 +147,24 @@ export function markiertNachricht(o, basis) {
   if (Buffer.byteLength(j) > MAX_NUTZLAST) { m.notification.body = String(m.notification.body).slice(0, 100); j = JSON.stringify(m); }
   return j;
 }
+
+/** Freundschaften (Ferdinand 10.12.2026: „keine Push-Benachrichtigung bei Freundschaftsanfrage“): follows/{von}_{an} geschrieben.
+    Neu mit st "req" → Anfrage an „an“ (Absender „von“). st "req" → "ok" im Dokument der fragenden Person (setzt die annehmende Person)
+    → „angenommen“ an die fragende Person. Alles andere (Folgen ohne Anfrage, Löschen, Zeit/E-Mail ändern) → null. Ziel: ?freunde=1. */
+export function freund(vor, nach) {
+  if (!nach || typeof nach !== "object" || typeof nach.from !== "string" || typeof nach.to !== "string" || !nach.from || !nach.to || nach.from === nach.to) return null;
+  if (nach.st === "req" && (!vor || vor.st !== "req")) return { an: nach.to, von: nach.from, art: "req" };
+  if (vor && vor.st === "req" && nach.st === "ok") return { an: nach.from, von: nach.to, art: "ok" };
+  return null;
+}
+export function freundNachricht(o, basis) {
+  const ziel = basis + "?freunde=1";
+  return JSON.stringify({
+    web_push: 8030,
+    mutable: true,
+    notification: {
+      title: o.title || "Yovamo", body: o.body || "", lang: "de", dir: "auto", navigate: ziel,
+      tag: "freund-" + Date.now().toString(36), silent: false, mutable: true, data: { go: ziel, art: "friend" },
+    },
+  });
+}
