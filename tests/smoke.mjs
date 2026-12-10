@@ -6289,7 +6289,7 @@ await test("Regel: alles, was von unten erscheint, fährt mit der Feder wie Appl
   await seed();
   // Dauer und Höhe im Moment des Einfahrens; Geschwindigkeit = Strecke / Dauer
   const v = async (sel) => { await page.waitForFunction(sel => { const e = document.querySelector(sel); return e && /animation-duration/.test(e.getAttribute("style")||""); }, sel, {timeout:2000}).catch(() => {}); return await page.evaluate(sel => { const e = document.querySelector(sel); if(!e) return "fehlt"; const cs = getComputedStyle(e); if(cs.animationName==="none") return "keine";
-    return /^linear\(/.test(cs.animationTimingFunction) ? parseFloat(cs.animationDuration) : "Kurve "+cs.animationTimingFunction; }, sel); };
+    return /^linear\(/.test(cs.animationTimingFunction) || /^linear\(/.test(e.style.getPropertyValue("animation-timing-function")) ? parseFloat(cs.animationDuration) : "Kurve "+cs.animationTimingFunction; }, sel); };   // inline mit !important ist die Quelle (unter Last meldete getComputedStyle kurz die CSS-Grundkurve)
   // Fahrprofil wie Apple Karten (Ferdinand 10.12.2026): Feder ohne Nachschwingen, Dauer UPSPR.T unabhängig von der Strecke
   const T = await rp(`UPSPR.T`), near = (x) => typeof x==="number" && Math.abs(x - T) < .03;
   if (await rp(`kvCapOn()`)) { // Neubau 09.12.: Suche fährt als Inhalt des Bereichs #sheet ein – Strecke / Dauer der Bereichsfahrt
