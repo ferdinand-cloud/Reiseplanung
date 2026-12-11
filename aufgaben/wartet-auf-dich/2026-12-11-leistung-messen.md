@@ -2,6 +2,8 @@
 
 Eingang: 2026-12-11 · Quelle: Projektchat · Thread: Leistung messen und Karte entlasten (https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF29GSC7KYzydG6NNjEffDqF)
 
+Entscheiden: Messmodus bauen (erst danach Messung am iPhone und Entlastung) · Vorschläge in Projektdateien leistung/vorschlag-messung-entlastung.md
+
 ## Auftrag
 
 Teil 1 Messung (versteckter Messmodus am iPhone ohne Mac, feste Testabläufe, Messbericht je Bereich).
