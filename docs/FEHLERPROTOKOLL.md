@@ -1157,3 +1157,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom (Ferdinand, iPhone-Test): Chat › Name › Profil – unten keine Navigationsleiste.
 - Ursache: `#pfoView` liegt mit z-index 69 über allen Seiten und damit auch über der Leiste (z 30); über dem Chat-Gespräch blendet zusätzlich `body:has(#chView.conv) .top` die Leiste aus und `NB_GONE` setzt `nbg`.
 - Lösung: Bei offenem Profil liegt `.top` auf z 70, die Ausblende-Regel und `NB_GONE` greifen nicht, solange das Profil offen ist (`pfoUp()` in `22-leiste-unten.js`); Antippen der Leiste schließt Profil und Chat-Info; Inhalt endet über der Kapsel. Test „Profil anderer Personen (D1) …“ (Leiste über dem Chat sichtbar und antippbar, Leiste schließt Profil). v1103.
+
+## 11.12.2026 – Adresssuche: Vorschläge erst bei fertiger Adresse
+- Symptom (Ferdinand): Beim Tippen einer Adresse erscheinen keine Vorschläge, erst die vollständige Adresse findet etwas.
+- Ursache: `srchWeb` startete bei jedem Tastendruck einen neuen 350-ms-Wecker, die Eingabe leerte `srch.web`, Antworten zu einem älteren Text wurden verworfen → beim Tippen kam nie ein Ergebnis an. Dazu harte 10-km-Grenze (bbox) auch für Adressen; Photon ergänzt keine Hausnummern; Feld „Adresse“ in „Ort merken“ ohne Vorschläge.
+- Lösung (Weg A, Logik wie Apple Karten, docs/ADRESSSUCHE.md): Treffer bleiben bis neue da sind, 180 ms, alte Anfrage abbrechen, Zwischenspeicher; eigene Adress-Anfrage (layer house/street) mit Suchort als Vorrang; Gruppe „Adressen“ mit Nadel; Hausnummer, die OSM nicht kennt, als „Lage ungefähr“ auf der Straße; gleiche Vorschläge im Feld Adresse. v1109.
+- Test: „Adressen beim Tippen wie Apple Karten …“.

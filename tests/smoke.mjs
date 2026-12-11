@@ -5211,6 +5211,53 @@ await test("Suche: Filter-Kacheln scrollen nativ mit Schwung und Zurückfedern w
   ok(await rp(`document.activeElement && document.activeElement.id==="srchIn"`), "Wischen nimmt der Eingabe den Fokus");
 });
 
+await test("Adressen beim Tippen wie Apple Karten: Vorschläge laufend, ohne Umkreis-Grenze, Hausnummer ungefähr", async () => {
+  await seed();
+  const AQ = [];
+  const H = rt => { const u = new URL(rt.request().url()), q = (u.searchParams.get("q")||"").toLowerCase(), lay = u.searchParams.getAll("layer"); AQ.push(u.href);
+    const J2 = o => rt.fulfill({ contentType:"application/json", headers:{"access-control-allow-origin":"*"}, body:JSON.stringify(o) });
+    if(!lay.includes("house")) return J2({features:[]});
+    const f = [];
+    if("grove street".startsWith(q.replace(/\s+\d.*$/, "")) || q.startsWith("grove")){
+      f.push({geometry:{coordinates:[-74.0030, 40.7330]}, properties:{type:"street", osm_key:"highway", osm_value:"residential", name:"Grove Street", city:"New York", postcode:"10014", country:"USA"}});
+      f.push({geometry:{coordinates:[-71.0600, 42.3600]}, properties:{type:"house", osm_key:"place", osm_value:"house", street:"Grove Street", housenumber:"51", city:"Boston", postcode:"02114", country:"USA"}});
+    }
+    return J2({features:f}); };
+  await page.route(/photon\.komoot\.io\/api/, H);
+  try {
+    await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:13}); lsSet("rp-sr-rad", "10000"); srch.rad = 10000; srch.loc = {k:"map"}; lsSet("rp-sr-src", ""); srch.src = ""; srch.cat = ""; openSearch();`); await page.waitForTimeout(150);
+    // schnell tippen (je 60 ms): trotzdem erscheinen Vorschläge, ohne dass man aufhören muss
+    await page.locator("#srchIn").click();
+    for(const ch of "grov"){ await page.keyboard.type(ch); await page.waitForTimeout(60); }
+    await page.waitForFunction(() => /Adressen/.test(document.getElementById("srchRes").innerText), null, {timeout:3000});
+    let res = await page.locator("#srchRes").innerText();
+    ok(res.includes("Grove Street"), "Straße fehlt: "+res.slice(0, 200));
+    ok(res.includes("Grove Street 51") && res.includes("Boston"), "Adresse außerhalb des Umkreises fehlt (Adressen sind nur Vorrang, keine Grenze): "+res.slice(0, 300));
+    ok(AQ.some(u => u.includes("layer=house") && !u.includes("bbox=") && u.includes("lat=")), "Adress-Anfrage nutzt Grenze statt Vorrang");
+    // weiter tippen: alte Vorschläge bleiben stehen, bis neue da sind (nie leer zwischendurch)
+    await page.keyboard.type("e");
+    ok(/Grove Street/.test(await page.locator("#srchRes").innerText()), "Vorschläge verschwinden beim Weitertippen");
+    // Hausnummer, die OSM nicht kennt: Straße + Nummer „ungefähr“, ganz oben unter Adressen
+    await page.keyboard.type(" street 9"); await page.waitForTimeout(700);
+    res = await page.locator("#srchRes").innerText();
+    ok(/Grove Street 9[\s\S]*Lage ungefähr/.test(res), "Hausnummer wird nicht ungefähr angeboten: "+res.slice(0, 300));
+    ok(await page.locator("#srchRes .sric.sr-adr").count() > 0, "Adressen ohne Nadel-Symbol");
+    // Antippen: Punkt mit Adresse
+    await page.locator("#srchRes [data-act=srchgo]", {hasText:"Grove Street 9"}).first().click(); await page.waitForTimeout(400);
+    ok(await rp(`!!poiSel && poiSel.n==="Grove Street 9" && Math.abs(poiSel.la-40.733) < .001 && /ungefähr/.test(poiSel.sub)`), "Gewählte Adresse nicht als Punkt gezeigt");
+    // Formular „Ort merken“: Feld Adresse schlägt ebenfalls vor und übernimmt die Lage
+    await rp(`draft = {open:true, n:"Test", c:"essen", list:"", loc:"", note:"", err:""}; renderSheet(); true`); await page.waitForTimeout(200);
+    ok(await page.locator("#wAddr").count() > 0, "Formular „Ort merken“ nicht offen");
+    {
+      await page.locator("#wAddr").fill("grove street 51"); await page.waitForTimeout(700);
+      ok(await page.locator("#wAddrRes [data-act=wadrpick]").count() > 0, "Adressfeld zeigt keine Vorschläge");
+      await page.locator("#wAddrRes [data-act=wadrpick]").first().click();
+      ok(await rp(`/Grove Street 51/.test(draft.addr) && !!parseLoc(draft.loc)`), "Vorschlag nicht übernommen");
+      await rp(`draft.open = false; renderSheet(); true`);
+    }
+  } finally { await page.unroute(/photon\.komoot\.io\/api/, H); }
+});
+
 await test("Suche: Ort und Umkreis einstellbar, weit entfernte Treffer ausgeblendet", async () => {
   await seed();
   globalThis.PHOTONREQ = [];

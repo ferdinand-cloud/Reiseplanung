@@ -540,7 +540,7 @@ function wishForm(){
   h += "<label><span>Name</span><input type=\"text\" id=\"wName\" maxlength=\"80\" value=\""+esc(draft.n)+"\" placeholder=\"z. B. Joe’s Pizza\" autocomplete=\"off\"></label>";
   h += "<div><span class=\"lab\">Kategorie</span><button type=\"button\" class=\"catbtn\" data-act=\"catpop\" aria-haspopup=\"dialog\">"+badge(draft.c)+"<span>"+esc(CATNAME[draft.c])+"</span>"+CHEV+"</button></div>";
   h += "<label><span>Liste</span><select id=\"wList\">"+lists+"</select></label>";
-  h += "<label><span>Adresse (optional, für die Navigation)</span><input type=\"text\" id=\"wAddr\" maxlength=\"120\" value=\""+esc(draft.addr||"")+"\" placeholder=\"z. B. 51 Grove St\" autocomplete=\"off\"></label>";
+  h += "<label><span>Adresse (optional, für die Navigation)</span><input type=\"text\" id=\"wAddr\" maxlength=\"120\" value=\""+esc(draft.addr||"")+"\" placeholder=\"z. B. 51 Grove St\" autocomplete=\"off\"></label><div class=\"geores\" id=\"wAddrRes\"></div>";
   h += "<div><label><span>Lage auf der Karte</span><input type=\"text\" id=\"wLoc\" value=\""+esc(draft.loc)+"\" placeholder=\"Google-Maps-Link oder 40.7580, -73.9855\" autocomplete=\"off\"></label>";
   h += "<div class=\"row\" style=\"margin-top:6px\"><button type=\"button\" class=\"btn g s\" data-act=\"pick\" data-target=\"wish\">Auf der Karte wählen</button></div></div>";
   h += "<label><span>Notiz (optional)</span><input type=\"text\" id=\"wNote\" maxlength=\"200\" value=\""+esc(draft.note)+"\" autocomplete=\"off\"></label>";
@@ -1090,6 +1090,25 @@ function saveOptTrip(d, name){
   }
   return null;
 }
+/* Adressfeld im Formular „Ort merken“: Vorschläge beim Tippen wie in der Kartensuche (gleiche Logik srAdrOf/srAdrMerge, 11.12.2026) */
+var wAdrT = null, wAdrHits = [], wAdrAC = null;
+function wAdrSearch(q){
+  clearTimeout(wAdrT); var box = $("wAddrRes"); if(!box) return;
+  if(q.trim().length < 3){ box.innerHTML = ""; wAdrHits = []; return; }
+  wAdrT = setTimeout(function(){
+    if(wAdrAC) wAdrAC.abort(); var ac = typeof AbortController==="function" ? new AbortController() : null; wAdrAC = ac;
+    var L = parseLoc(draft.loc), C = L || srchMapCenter(), hs = srHnSplit(q), ll = "&lat="+(+C.la).toFixed(4)+"&lon="+(+C.lo).toFixed(4);
+    var au = function(x){ return "https://photon.komoot.io/api/?q="+encodeURIComponent(x)+"&limit=8&lang=de"+ll+"&zoom=14&location_bias_scale=0.2&layer=house&layer=street"; };
+    Promise.all([srPhoton(au(q), ac && ac.signal), hs ? srPhoton(au(hs.s), ac && ac.signal) : Promise.resolve({features:[]})]).then(function(js){
+      var b2 = $("wAddrRes"), inp = $("wAddr"); if(!b2 || !inp || inp.value!==q) return;
+      wAdrHits = srAdrMerge(js[0].features.concat(js[1].features).map(function(f){ return srAdrOf(f, C); }).filter(Boolean), q);
+      b2.innerHTML = wAdrHits.map(function(r, i){ return "<button type=\"button\" data-act=\"wadrpick\" data-i=\""+i+"\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub)+"</small></button>"; }).join("");
+    }).catch(function(){});
+  }, 180);
+}
+function wAdrPick(i){ var r = wAdrHits[i]; if(!r) return; draft.addr = r.addr; var a = $("wAddr"); if(a) a.value = r.addr;
+  if(!parseLoc(draft.loc)){ draft.loc = r.la.toFixed(6)+", "+r.lo.toFixed(6); var l = $("wLoc"); if(l) l.value = draft.loc; }
+  wAdrHits = []; var b = $("wAddrRes"); if(b) b.innerHTML = ""; }
 function renderWishPop(){
   var el = $("wishPop");
   if(!draft.open || pick){ el.hidden = true; return; }
