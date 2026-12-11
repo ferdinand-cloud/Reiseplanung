@@ -6,4 +6,4 @@ Nicht ok: 2026-12-11 – Herz, Antworten als Faden und Emojis funktionieren. Aus
 
 Entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort
 
-Prüfen: Foto › Kommentare: Antworten zugeklappt („N Antworten ansehen“/„Antworten ausblenden“, auch bei einer Antwort); Kommentarfeld beim Wechsel Text ↔ Emoji gleitet einmal, springt nicht · v1067
+Nicht ok: 2026-12-11 (vor Test, Wunsch präzisiert) – Antworten grundsätzlich zugeklappt wie gebaut (v1067), ABER: Die erste Antwort bleibt sichtbar, wenn sie von der Person stammt, die das Foto gepostet hat. Stammt sie von jemand anderem, ist sie wie alle anderen verborgen.
