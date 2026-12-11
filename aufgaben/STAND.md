@@ -31,10 +31,11 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Planer: neues Design, drei Vorschläge](zu-testen/2026-12-11-planer-design-drei-vorschlaege.md) – Planer (Reise-Menü › Planer) im neuen Aufbau „Route und Tage“ – Route oben als eine Insel (Ziele am Griff ziehen, Nächte −/+, Etappe antippen), runde Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum, darunter Tage je Ziel (Überschrift klappt ein); auch im Dunkelmodus · v1080
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 
-## In Arbeit (2)
+## In Arbeit (3)
 
 - [Gruppe bearbeiten neu gestalten](in-arbeit/2026-12-11-gruppe-bearbeiten.md) · Thread: Gruppe bearbeiten neu gestalten
 - [Lösch-Bestätigung neu gestalten](in-arbeit/2026-12-11-loesch-bestaetigung.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBkNE65qEHe1mSmCAqXPT6s)
+- [Unterkunft einplanen neu gestalten](in-arbeit/2026-12-11-unterkunft-einplanen.md) · Thread: Unterkunft einplanen neu gestalten
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 
