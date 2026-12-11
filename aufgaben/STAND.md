@@ -1,12 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1110** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1111** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (1)
+## Wartet auf deine Entscheidung (0)
 
-- [Leistung messen und Karte entlasten](wartet-auf-dich/2026-12-11-leistung-messen.md) – Messmodus bauen (erst danach Messung am iPhone und Entlastung) · Vorschläge in Projektdateien leistung/vorschlag-messung-entlastung.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF29GSC7KYzydG6NNjEffDqF))
+_nichts_
 
-## Zu testen am iPhone (36)
+## Zu testen am iPhone (37)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -33,6 +33,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Gruppe bearbeiten neu gestalten](zu-testen/2026-12-11-gruppe-bearbeiten.md) – Profil › Freunde › Gruppen › Gruppe antippen: neues Design B (Mitglieder mit −, Personen hinzufügen, Löschen mit Rückfrage), Bereich ganz unten ohne Streifen, Freundesliste ohne Gruppen unter dem Namen · v1089
 - [Karte beim Multitasking-Wischen nicht verschieben](zu-testen/2026-12-11-karte-multitasking.md) – In der Kartenansicht vom Home-Balken nach oben wischen (Multitasking) – Karte bleibt stehen; normales Verschieben geht weiter · v1096
 - [Navigationsleiste: Symbol färbt sich beim Wischen zu spät](zu-testen/2026-12-11-leiste-symbol-faerbt-beim-wischen-zu-spaet.md) – Zwischen den Seiten der Leiste wischen – das Symbol füllt sich, sobald die Glaskugel über die Hälfte ist bzw. beim Loslassen, nicht erst nach dem Wechsel · v1101
+- [Leistung messen und Karte entlasten](zu-testen/2026-12-11-leistung-messen.md) – Messmodus an (5× auf „Version“ in den Einstellungen), Abläufe A–G je 3-mal messen, Ergebnisse per „Alle teilen“ in den Thread schicken · v1111
 - [Beispielname Hannah durch Hannah ersetzen](zu-testen/2026-12-11-lena-zu-hanna.md) – Beispielnamen in Entdecken-Beispielen, Mitteilungs-Vorschau und KI-Beispielen zeigen „Hannah“ · v1096
 - [Lösch-Bestätigung neu gestalten](zu-testen/2026-12-11-loesch-bestaetigung.md) – Kommentar löschen (Foto-Kommentare) und eine andere Rückfrage – zwei Glasinseln unten, Tipp daneben/Wegwischen = Abbrechen · v1088
 - [Menüs immer ganz im Bildschirm zeigen](zu-testen/2026-12-11-menues-im-bildschirm.md) – Gemerkt groß, „Nach …“ öffnen – Menü ganz sichtbar unter der Statusleiste; andere Menüs (⋯, Plus, Sortieren) nahe am Rand · v1098
