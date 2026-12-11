@@ -1,12 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1103** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1104** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (0)
 
 _nichts_
 
-## Zu testen am iPhone (30)
+## Zu testen am iPhone (31)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -24,6 +24,7 @@ _nichts_
 - [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](zu-testen/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) – Reise-Menü → „Alle Reisen“: Zurück-Pfeil mittig im runden Knopf · v1063
 - [Abgleich fehlgeschlagen dauerhaft beheben](zu-testen/2026-12-11-abgleich-fehlgeschlagen.md) – Einstellungen › Konto zeigt nach dem Öffnen der App (v1095) „Synchronisiert“ statt „Abgleich fehlgeschlagen“; neue Reise/neues Ziel mit Orten anlegen, Punkt bleibt grün · v1095
 - [Bewertungen von Freunden: zwei neue Darstellungen](zu-testen/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md) – Ort mit Bewertungen von Freunden antippen – Ortskarte zeigt „Ø …“ mit Säulen je Stufe; Antippen springt im Ort-Detail zu den Balken; „Alle … Bewertungen“ öffnet die Liste mit Filter je Stufe · v1077
+- [Zwei-Finger-Geste verkleinert die ganze App (überall)](zu-testen/2026-12-11-ganze-app-zoombar.md) – Zwei Finger zusammen-/auseinanderziehen und Doppeltippen auf mehreren Seiten (Profil, Chat, Tagesplan, Einstellungen) – App bleibt gleich groß; in der Karte zoomt nur die Karte; Foto-Vollbild zoomt weiter · v1104
 - [Griffleiste beim Scrollen mit einfärben](zu-testen/2026-12-11-griffleiste-einfaerben.md) – Gemerkt/Plan/Suche öffnen und scrollen – Griffzone färbt sich mit der Suchzeile gleichmäßig ein, kein Balken · v1099
 - [Gruppe bearbeiten neu gestalten](zu-testen/2026-12-11-gruppe-bearbeiten.md) – Profil › Freunde › Gruppen › Gruppe antippen: neues Design B (Mitglieder mit −, Personen hinzufügen, Löschen mit Rückfrage), Bereich ganz unten ohne Streifen, Freundesliste ohne Gruppen unter dem Namen · v1089
 - [Karte beim Multitasking-Wischen nicht verschieben](zu-testen/2026-12-11-karte-multitasking.md) – In der Kartenansicht vom Home-Balken nach oben wischen (Multitasking) – Karte bleibt stehen; normales Verschieben geht weiter · v1096
@@ -39,11 +40,10 @@ _nichts_
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 - [Unterkunft einplanen neu gestalten](zu-testen/2026-12-11-unterkunft-einplanen.md) – Hotel antippen › Unterkunft: Nächte-Leiste (Tag antippen, Enden ziehen), Uhrzeit, Buchungsdaten, „Nur zur Auswahl merken“ → Liste; Hotel auf der Karte merken → zählt unter Unterkünfte · v1091
 
-## In Arbeit (4)
+## In Arbeit (3)
 
 - [Roadtrip mit 2 Unterkünften](in-arbeit/2026-12-06-roadtrip-mit-2-unterkuenften.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFFFxBLrcMA1BavKrDgfdgKb)
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
-- [Zwei-Finger-Geste verkleinert die ganze App (überall)](in-arbeit/2026-12-11-ganze-app-zoombar.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFKMX1Pbz6tJhgi3H11md927))
 - [Suche: Tipp auf Profilbild öffnet das Profil](in-arbeit/2026-12-11-suche-profilbild-oeffnet-profil.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFJ8aXUEQhnku4L25WQhTs8M)
 
 ## Als Nächstes (0, in dieser Reihenfolge)
