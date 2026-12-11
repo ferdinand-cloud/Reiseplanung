@@ -6,11 +6,10 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (32)
+## Zu testen am iPhone (31)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
-- [Verdacht: falsche Reise bei alten Chat-Fotos](zu-testen/2026-12-06-verdacht-falsche-reise-bei-alten-chat-fotos.md) – im Chat ein altes New-York-Foto eines Freundes antippen (Bildzeile) – öffnet den richtigen Ort, nie einen anderen · v1060
 - [Abstimmung im Reisechat](zu-testen/2026-12-07-abstimmung-im-reisechat.md) – Ort antippen › „Zur Planung“ › unten „Als Alternative für einen Platzhalter“ wählen; außerdem Ort von der Karte oder aus Gemerkt in die Tagesleiste links ziehen und auf dem Platzhalter loslassen (Zeile färbt sich) – danach Abstimmung im Reisechat testen · v1065
 - [Etappen-Menü mit Routenart-Umschalter](zu-testen/2026-12-07-etappen-menue-mit-routenart-umschalter.md) – Etappe antippen → ÖPNV → Routenoptionen und zurück: „Optionen“ und „Unterwegs“ stehen mittig · v1063
 - [Kommentare liken und beantworten](zu-testen/2026-12-07-kommentare-liken-und-beantworten.md) – Foto › Kommentare: Antworten zugeklappt („N Antworten ansehen“/„Antworten ausblenden“, auch bei einer Antwort); Kommentarfeld beim Wechsel Text ↔ Emoji gleitet einmal, springt nicht · v1067
