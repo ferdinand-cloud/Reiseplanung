@@ -2808,7 +2808,10 @@ await test("Platzhalter-Karte (Entwurf F, 11.12.2026): eigene Karte statt Ortska
   ok(await rp(`select(__sid); !!SLOTUI && sel!==__sid`), "select() auf einen Platzhalter öffnet nicht die Platzhalter-Karte");
   ok(await rp(`$("plhPop").classList.contains("plh-fm") && getComputedStyle($("plhPop")).backgroundColor==="rgba(0, 0, 0, 0)"`), "Karte hinter der Platzhalter-Karte wird abgedunkelt");
   // nichts scheint durch das Glas: Tagesplan-Leiste, untere Knöpfe und Kartenknöpfe treten zurück (Live-Prüfung 11.12.2026, v1090)
+  await page.waitForFunction(() => window.__rp(`["#k2dock","#ctrl"].concat(document.querySelector(".sheet") ? [".sheet"] : []).every(function(q){ var e = document.querySelector(q); return !e || getComputedStyle(e).opacity==="0"; }) && getComputedStyle($("tabbar")).opacity==="1"`), null, {timeout:3000}).catch(()=>{});
   ok(await rp(`["#k2dock","#ctrl"].concat(document.querySelector(".sheet") ? [".sheet"] : []).every(function(q){ var e = document.querySelector(q); return !e || getComputedStyle(e).opacity==="0"; })`), "Tagesplan-Leiste/Knöpfe scheinen durch die Platzhalter-Karte");
+  // wie die Ortskarte: Leiste unten (klein) sichtbar, Karte darüber bewegbar (Ferdinand 11.12.2026)
+  ok(await rp(`getComputedStyle($("tabbar")).opacity==="1" && /maplibregl-canvas/.test(document.elementFromPoint(300, 150).className)`), "Leiste unten fehlt oder Karte über der Platzhalter-Karte nicht bedienbar");
   // vor der Abstimmung: Schalter „Mehrere Antworten“ (an), Abstimmen, Ohne Abstimmung auswählen; Hinzufügen-Zeile
   ok(await rp(`!!document.querySelector("#plhPop [data-act=slotvotestart]") && document.querySelector("#plhPop [data-act=slotmu]").getAttribute("aria-checked")==="true" && !!document.querySelector("#plhPop .plh-foot [data-act=slottake]") && document.querySelectorAll("#plhPop .plh-addr .plh-src button").length===3`), "Vor der Abstimmung fehlen Schalter/Knöpfe");
   // Karte: Alternativen als nummerierte Schilder, alle über der Karte sichtbar
@@ -2831,6 +2834,9 @@ await test("Platzhalter-Karte (Entwurf F, 11.12.2026): eigene Karte statt Ortska
   // 3) Tipp auf eine Alternative: Ortskarte; Schließen führt zurück in die Platzhalter-Karte
   await click("#plhPop [data-act=slotaltcard][data-pid=p8]"); await page.waitForTimeout(400);
   ok(await rp(`sel==="p8" && $("plhPop").hidden`), "Tipp auf die Alternative öffnet die Ortskarte nicht");
+  // Karte fährt zur Alternative und zeigt sie über der Ortskarte (Ferdinand 11.12.2026)
+  await page.waitForFunction(() => window.__rp(`(function(){ var q = map.project([P("p8").lo, P("p8").la]); return Math.abs(q.x - map.getContainer().clientWidth/2) < 40 && q.y > 60 && q.y < cardTopPx() && map.getZoom() > 15; })()`), null, {timeout:4000}).catch(()=>{});
+  ok(await rp(`(function(){ var q = map.project([P("p8").lo, P("p8").la]); return Math.abs(q.x - map.getContainer().clientWidth/2) < 40 && q.y > 60 && q.y < cardTopPx() && map.getZoom() > 15; })()`), "Karte fährt nicht zur geöffneten Alternative");
   await rp(`select(null); true`); await page.waitForTimeout(300);
   ok(await rp(`!$("plhPop").hidden && SLOTUI && SLOTUI.id===__sid`), "Nach der Ortskarte nicht zurück in der Platzhalter-Karte");
   // 4) Übernehmen-Seite: nach Stimmen sortiert, führende vorausgewählt mit „Meiste Stimmen“, Hinweis wer fehlt
