@@ -7,3 +7,8 @@ Nicht ok: 2026-12-11 – Funktion fehlerhaft: Ferdinand kann der Reise keine Unt
 In Arbeit: 2026-12-11 – Thread „Flüge und mehrere Ziele pro Reise planen“ stellt zuerst Rückfragen (Entscheidungskarten), danach Ursache und Behebung.
 Antwort Ferdinand 2026-12-11 (Sprachchat): Problem ist inzwischen gelöst. Ein Hotel, das er auf der Karte sucht und findet, kann er direkt einplanen oder zur Auswahl hinzufügen und später aus der Auswahl eins aussuchen (vgl. zu-testen/2026-12-11-unterkunft-einplanen.md, v1091). Rückfragen 2–4 damit hinfällig; Roadtrip mit 2 Unterkünften kann jetzt erneut getestet werden.
 Neuer Befund 2026-12-11 (Sprachchat): Planer › Unterkünfte: oben Zeitleiste der Nächte ohne Hotel, unten die Kandidaten aus „Zur Auswahl“ mit „… km zu den Zielen“. Bei einem Roadtrip mit drei Städten als Ziele stimmt die Angabe nicht (wirkt wie ein Mittelwert): zwei Hotels zeigen je 256 km, liegen aber mitten in einer der Zielstädte. Gewünscht: Entfernung zum passenden Ziel (das Ziel, in/bei dem das Hotel liegt bzw. dessen Nächte es abdeckt), nicht über alle Ziele gemittelt. Genaue Darstellung ggf. mit Ferdinand klären.
+
+Idee Ferdinand 2026-12-11 (Sprachchat), vor dem Bauen mit ihm abstimmen:
+- Nur bei Reisen mit mehreren Zielen: Beim Merken einer Unterkunft wird sie gleich einem Ziel der Reise zugeordnet. Die km-Angabe bezieht sich dann auf dieses Ziel, beim Einplanen erscheinen die Kandidaten beim passenden Ziel.
+- Reise mit nur einem Ziel: keine Zuordnung nötig, nichts abfragen.
+- Kommt nachträglich ein weiteres Ziel hinzu, sind alle bis dahin gemerkten Hotels dem bisherigen Ziel (vorherigen Ort) zugeordnet.
