@@ -1104,3 +1104,7 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom: „Meldung liegt über dem Bereich/Umschalter“ oder „Kartenknöpfe verdeckt“, wechselnd.
 - Ursache: kein Fehler der Meldung selbst. Seit v1078 (Marker-Leinwand ohne Wartezeit) ist die Seite im Test schneller; der Test maß nach festen Wartezeiten, während Kartenknöpfe noch auswichen bzw. bevor der Umschalter über dem Bereich stand und die Meldung nachgerückt war. Mitgeschrieben: Endlage nach rund 250 ms richtig (Meldung 352 über Umschalter 362). Gegenprobe ohne v1078: Test grün.
 - Lösung: Test wartet auf den Zustand statt auf eine feste Zeit (nur `tests/smoke.mjs`, App unverändert). Offen als Schönheitsfehler: Die Meldung steht nach dem Öffnen des Bereichs bis zu rund 250 ms zu tief, bevor sie über den Umschalter rückt.
+
+## 11.12.2026 – Volllauf v1081: zwei rote Tests nach „Tavi in den Bereichen“
+- Symptom 1: „Reise-/Zielseite: Zurück und Zahnrad bleiben beim Scrollen oben …“ meldet drei statt zwei Kopfknöpfe. Ursache: neuer Tavi-Knopf im Kopf (gewollt, Mischform E). Lösung (v1082): Test erwartet Zurück, Tavi und Zahnrad, alle oben und antippbar.
+- Symptom 2: „Kontrast Dunkelmodus“: Haken im Vorschlagsblatt fest weiß auf Akzent. Ursache: `color:#fff` statt `var(--onac)`. Lösung (v1082): `.tv-row[aria-pressed=true] .tv-ck` mit `var(--onac,#fff)`.
