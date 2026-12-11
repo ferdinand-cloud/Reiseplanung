@@ -1090,3 +1090,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom: Nach „Übernehmen“ in der Rückfrage „Ziele verschoben“ reagierte die Seite im Test-Chromium rund 5 s nicht, der Tipp auf `#cfPop .cf-ok` lief in die 6-s-Grenze. Der Fehler bestand schon vor dem Planer-Umbau (mit dem Stand davor nachgestellt).
 - Ursache (per Profil gemessen): Nach dem Speichern zeigt die Karte alle Ziele, zum ersten Mal wird ein Sammelkreis gezeichnet. `mkImg` las die kleine Marker-Leinwand mit `getImageData` aus (4,0 s in einem Aufruf), danach `thumbOf` das Vorschaubild mit `toDataURL` (4,6 s). Beide Leinwände lagen auf der Grafikkarte; das Zurücklesen wartete, bis die gleichzeitig beschäftigte Kartenzeichnung fertig war. Gemessen nur im Test-Chromium (Software-Grafik); ob das iPhone dabei spürbar hängt, ist nicht gemessen.
 - Lösung (v1078): Beide Leinwände mit `getContext("2d", {willReadFrequently:true})` anlegen. Sie werden nur gezeichnet, um sofort ausgelesen zu werden, und bleiben so im Arbeitsspeicher. Danach im Profil keine Wartezeit mehr, Test besteht im ersten Versuch. Lehre in FALLEN.md 9.
+
+## 11.12.2026 – Planer „Route und Tage“: Gemerktes lässt sich nicht auf den letzten Tag ziehen (Volllauf v1075)
+- Symptom: Klicktest „Planer: eigene Seite …“ in der Action: „Gemerkter Ort nicht auf den Tag gezogen“.
+- Ursache: Im neuen Aufbau enden die Tage am Seitenende (die runden Knöpfe stehen jetzt oben). Die Meldung „… verschoben · Rückgängig“ lag dadurch über dem letzten Tag; das Ziehen sucht den Tag unter dem Finger und fand die Meldung.
+- Lösung (v1079): 92 px Luft unter dem letzten Abschnitt, der letzte Tag lässt sich über die Meldung hochscrollen. Test im selben Klicktest ergänzt. Lehre in FALLEN.md 11.

@@ -8550,6 +8550,8 @@ await test("Planer: eigene Seite „Route und Tage“ – Zeitraum, Ziele mit N�
   await click(gmb); await page.waitForTimeout(150);
   const kb = await rp(`(function(){ var o = T().orte[${bi}]; return o.from; })()`);
   await shot("planer-gemerkt");
+  // der letzte Tag lässt sich über eine Meldung unten („… verschoben · Rückgängig“) hinaus hochscrollen (Volllauf v1075: Ziel-Tag lag unter der Meldung)
+  ok(await rp(`(function(){ var pv = $("plView"), d = [].slice.call(pv.querySelectorAll(".pl-day")).pop(), s0 = pv.scrollTop; pv.scrollTop = 1e6; var ok = innerHeight - d.getBoundingClientRect().bottom >= 84; pv.scrollTop = s0; return ok; })()`), "Unter dem letzten Tag fehlt Luft für die Meldung");
   await plDrag(`#plView .pl-st.wish[data-id=wB] .pl-sg`, `#plView .pl-dw[data-day="${kb}"] .pl-day`);
   ok(await rp(`dayOf("wB")`)===kb && (await page.locator(gmb).count())===0, "Gemerkter Ort nicht auf den Tag gezogen");
   // „Tag auf der Karte planen“: Planer zu, Tag offen
