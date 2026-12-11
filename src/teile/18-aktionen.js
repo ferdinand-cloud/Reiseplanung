@@ -156,8 +156,8 @@ function planAsk(){
 function planSlotPid(){ var c = PLANCTX; if(!c || c.rev) return ""; if(c.poi){ var ex = poiSel && typeof poiExisting==="function" ? poiExisting(poiSel) : ""; return ex ? rootOf(ex) : ""; } if(c.lp) return ""; return P(c.pid) ? rootOf(c.pid) : ""; }
 function planSlotOpts(k){
   var c = PLANCTX; if(!c || c.rev || typeof slotsOpen!=="function") return ""; var q0 = c.pid && !c.poi && !c.lp ? P(c.pid) : null; if(q0 && (q0.k==="slot" || q0.k==="hotel")) return "";
-  var ss = slotsOpen(); if(!ss.length) return ""; var r = planSlotPid();
-  ss.sort(function(a, b){ return (a.k===k ? 0 : 1) - (b.k===k ? 0 : 1); });
+  // nur die Platzhalter des oben gewählten Tags (Ferdinand 11.12.2026, IMG_3443)
+  var ss = slotsOpen().filter(function(x){ return x.k===k; }); if(!ss.length) return ""; var r = planSlotPid();
   return "<p class=\"note plan-q plan-sq\">Als Alternative für einen Platzhalter</p>"+ss.map(function(x){ var s = P(x.id), D = dayByKey(x.k), n = slotAlts(x.id).length, on = !!r && slotAlts(x.id).indexOf(r) > -1, tm = timeOf(x.id);
     var sub = (x.k!==k && D ? D.lbl+" · " : "")+(tm ? tm+" · " : "")+(on ? "schon Alternative" : n ? n+(n===1 ? " Alternative" : " Alternativen") : "noch keine Alternative");
     return "<button type=\"button\" class=\"plan-opt plan-slot\""+(on ? " disabled aria-disabled=\"true\"" : " data-act=\"planslot\" data-sid=\""+x.id+"\"")+" style=\"--dc:"+(D ? dayColor(D) : "var(--accent)")+"\"><span class=\"ai\">"+slotIco(s)+"</span><span><b>"+esc(s.n)+"</b><small>"+esc(sub)+"</small></span></button>"; }).join("");

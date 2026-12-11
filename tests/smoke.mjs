@@ -2758,6 +2758,13 @@ await test("Ort als Alternative zum Platzhalter: „Zur Planung“ (Ort, Ort der
   await page.waitForSelector(`#planPop [data-act=planslot][data-sid="${sid}"]`, {state:"visible", timeout:4000}).catch(() => {});
   ok(await visible(`#planPop [data-act=planslot][data-sid="${sid}"]`), "„Zur Planung“ bietet den Platzhalter nicht an");
   ok((await page.locator(`#planPop [data-act=planslot][data-sid="${sid}"]`).innerText()).includes("Mittagessen"), "Platzhalter-Name fehlt");
+  // anderer Tag oben gewählt: Platzhalter dieses Tags erscheint nicht (Ferdinand 11.12.2026, IMG_3443)
+  if(await rp(`days().length > 1`)){
+    await rp(`var b = Array.from(document.querySelectorAll("#planPop [data-act=plankday]")).filter(function(x){ return x.getAttribute("data-day")!==cur; })[0]; b.click(); true`); await page.waitForTimeout(300);
+    ok(await rp(`!document.querySelector('#planPop [data-sid="${sid}"]') && !document.querySelector("#planPop .plan-sq")`), "Platzhalter eines anderen Tags wird angeboten");
+    await rp(`document.querySelector('#planPop [data-act=plankday][data-day="'+cur+'"]').click(); true`); await page.waitForTimeout(300);
+    ok(await visible(`#planPop [data-act=planslot][data-sid="${sid}"]`), "Platzhalter nach Rückwechsel zum Tag fehlt");
+  }
   await page.waitForTimeout(400); await rp(`document.querySelector('#planPop [data-act=planslot][data-sid="${sid}"]').click(); true`); await page.waitForTimeout(250);
   ok(await rp(`slotAlts("${sid}").join()==="p8" && !dayOf("p8") && ord(cur).join()===${JSON.stringify(o0)}`), "Ort nicht als Alternative übernommen (oder eingeplant): "+await rp(`slotAlts("${sid}").join()+" | "+ord(cur).join()`));
   ok(await rp(`$("planPop").hidden && (!$("plhPop") || $("plhPop").hidden)`), "Bereich bleibt offen oder Platzhalter-Bereich öffnet sich");
