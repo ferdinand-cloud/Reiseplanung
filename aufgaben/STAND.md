@@ -1,10 +1,11 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1107** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1108** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (1)
+## Wartet auf deine Entscheidung (2)
 
 - [Adress-Vorschläge beim Tippen zeigen](wartet-auf-dich/2026-12-11-adress-vorschlaege.md) – Weg für Adress-Vorschläge (A Photon richtig nutzen · B Apple MapKit · C Google) · Vorschläge in dieser Datei · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFR3uwXXf8a3WaGbvQVxSUGD)
+- [Leistung messen und Karte entlasten](wartet-auf-dich/2026-12-11-leistung-messen.md) – Messmodus bauen (erst danach Messung am iPhone und Entlastung) · Vorschläge in Projektdateien leistung/vorschlag-messung-entlastung.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF29GSC7KYzydG6NNjEffDqF))
 
 ## Zu testen am iPhone (35)
 

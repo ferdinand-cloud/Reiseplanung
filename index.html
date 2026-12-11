@@ -22816,7 +22816,7 @@ function srchLocal(q){
    - Straße + Hausnummer: Fehlt die getippte Nummer in OpenStreetMap, bietet die Suche die Straße mit dieser Nummer „ungefähr“ an (Punkt auf der Straße).
    Grenzen von Photon (für späteren Wechsel auf MapKit): siehe docs/ADRESSSUCHE.md. */
 var SRAC = null, SRWC = {};
-function srPhoton(u, sig){ if(SRWC[u]) return Promise.resolve(SRWC[u]); return fetch(u, {signal:sig}).then(function(r){ if(!r.ok) throw r.status; return r.json(); }).then(function(j){ var ks = Object.keys(SRWC); if(ks.length > 60) delete SRWC[ks[0]]; SRWC[u] = j; return j; }); }
+function srPhoton(u, sig){ if(SRWC[u]) return Promise.resolve(SRWC[u]); return fetch(u, {signal:sig}).then(function(r){ if(r.ok===false) throw r.status; return r.json(); }).then(function(j){ var ks = Object.keys(SRWC); if(ks.length > 60) delete SRWC[ks[0]]; SRWC[u] = j; return j; }); }
 // Adresse/Straße aus einem Photon-Treffer (layer house/street) – null bei allem anderen
 function srAdrOf(f, C){
   var pr = f.properties||{}, co = f.geometry && f.geometry.coordinates; if(!co) return null;
@@ -22852,14 +22852,18 @@ function srchWeb(q){
     var tagq = srCats().reduce(function(a, c){ return a.concat(SRCAT[c] || []); }, []).map(function(x){ return "&osm_tag="+encodeURIComponent(x); }).join(""), cat0 = srch.cat, cat1 = srCats().length===1 ? cat0 : "";
     var live = function(){ return srch.q===qq && srch.cat===cat0 && srch.rad===rad0 && (!ac || !ac.signal.aborted); };
     var put = function(){ srch.web = (srch.webA||[]).concat(srch.webP||[]); renderSearch(false); };
-    srPhoton("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit="+(tagq ? 12 : 8)+"&lang=de"+ll+bb+tagq, sig).then(function(j){
+    var get = function(tq){ return srPhoton("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit="+(tq ? 12 : 8)+"&lang=de"+ll+bb+tq, sig); };
+    // Art „Hotel“ (auch „+“ bei Unterkünfte): eine Adresse kann eine Unterkunft sein (Ferienwohnung, Ferdinand 11.12.2026) → Adressen dazu
+    var hotelOnly = cat0==="hotel";
+    (hotelOnly ? Promise.all([get(tagq), get("").catch(function(){ return {}; })]).then(function(js){
+      return {features:(js[0].features||[]).concat((js[1].features||[]).filter(function(f){ var pr = f.properties||{}; return pr.housenumber && (!pr.name || pr.osm_key==="building" || pr.osm_key==="place"); }).map(function(f){ f.properties.adr = 1; return f; }))}; }) : get(tagq)).then(function(j){
       if(!live()) return;
       var seen = {}; srch.res.forEach(function(r){ seen[norm(r.n)] = 1; });
       srch.webP = (j.features||[]).map(function(f){ var pr = f.properties||{}, co = f.geometry && f.geometry.coordinates; if(!co) return null;
         if(adrOk && srAdrOf(f)) return null; // Adressen/Straßen stehen unter „Adressen“
         var str = [pr.street, pr.housenumber].filter(Boolean).join(" "), nm = pr.name || str; if(!nm || seen[norm(nm)]) return null;
         if(!srInRad({la:co[1], lo:co[0]}, C)) return null; seen[norm(nm)] = 1;
-        return {kind:"web", n:nm, la:+co[1].toFixed(6), lo:+co[0].toFixed(6), addr:[str, pr.city || pr.district].filter(Boolean).join(", "), sub:[pr.osm_value ? (POISUB[pr.osm_value] || pr.osm_value.replace(/_/g," ")) : "", [str, pr.city].filter(Boolean).join(", ")].filter(Boolean).join(" · "), c: cat1 || (pr.osm_value==="viewpoint" ? "aussicht" : /^(hotel|hostel|guest_house|motel|apartment)$/.test(pr.osm_value||"") && pr.osm_key==="tourism" ? "hotel" : POICLASS[pr.osm_value] || (pr.osm_key==="shop" ? "shop" : pr.osm_key==="leisure" && pr.osm_value!=="park" ? "erlebnis" : "sight")), cls:pr.osm_value, d: dist(C, {la:+co[1], lo:+co[0]})};
+        return {kind:"web", n:nm, la:+co[1].toFixed(6), lo:+co[0].toFixed(6), addr:[str, pr.city || pr.district].filter(Boolean).join(", "), sub:pr.adr ? ["Adresse", [str, pr.city].filter(Boolean).join(", ")].filter(Boolean).join(" · ") : [pr.osm_value ? (POISUB[pr.osm_value] || pr.osm_value.replace(/_/g," ")) : "", [str, pr.city].filter(Boolean).join(", ")].filter(Boolean).join(" · "), c: cat1 || (pr.osm_value==="viewpoint" ? "aussicht" : /^(hotel|hostel|guest_house|motel|apartment)$/.test(pr.osm_value||"") && pr.osm_key==="tourism" ? "hotel" : POICLASS[pr.osm_value] || (pr.osm_key==="shop" ? "shop" : pr.osm_key==="leisure" && pr.osm_value!=="park" ? "erlebnis" : "sight")), cls:pr.osm_value, d: dist(C, {la:+co[1], lo:+co[0]})};
       }).filter(Boolean);
       put();
     }).catch(function(){});
@@ -23150,7 +23154,8 @@ function lpToHotel(){
 }
 /* Unterkunftsliste: gewählte Unterkunft wird Hotel der Reise (Zeitraum im Reise-Fenster prüfen) */
 // „Als Unterkunft vormerken“ nur für Unterkünfte (Kategorie aus OSM tourism=hotel/hostel/…) und selbst gesetzte Orte (z. B. Ferienwohnung); bereits markierte bleiben umschaltbar
-function canStay(p){ return !!p && p.k!=="photo" && (p.c==="hotel" || !!p.own); }
+/* Auch eine Adresse kann eine Unterkunft sein (Ferdinand 11.12.2026): jeder Ort mit Lage, außer Fotospot, Platzhalter, Unterort */
+function canStay(p){ return !!p && p.k!=="photo" && p.k!=="slot" && !p.of && (p.c==="hotel" || !!p.own || hasLoc(p)); }
 function stayHotel(pid){ return (T().hotels||[]).filter(function(h){ return h.src===pid; })[0] || null; }
 function stayToHotel(pid){ var p = P(pid); if(!p || !hasLoc(p)){ toast("Für diese Unterkunft fehlt die Lage auf der Karte", false); return; } closeJpMore(); closeJPop(); toHotel(p, pid); }
 function stayMark(pid){ var p = T().places[pid]; if(!p) return; closeJpMore();
@@ -27494,6 +27499,7 @@ function openPoiMore(btn){
   var h = "", lists = T().lists;
   if(poiStayOk(q) && dayByKey(cur)) h += row("poiplan", I(IC.add), "Zum Tagesplan", "Als Stopp an einem Tag einplanen");
   if(!isRO() && lists.length > 1) lists.forEach(function(l){ h += row("poiadd", I("<path d=\"M4 5h12M4 10h12M4 15h7\"/>"), "In „"+esc(lstNm(l))+"“ speichern", "In dieser Liste merken", " data-to=\"wish\" data-list=\""+l.id+"\""); });
+  if(!poiIsStay(q) && hasLoc(q) && !isRO() && !noTrip() && stayNights().length) h += row("poistay", I(IC.hotel), "Als Unterkunft", "Nächte wählen oder zur Auswahl merken"); // auch Adressen (Ferdinand 11.12.2026)
   if(hasLoc(q) && !q.zr && !zFind(q)) h += row("poimerk", I(IC.save), "Für später merken", "Im passenden Ziel, auch ohne Reise");
   h += row("poigm", I(IC.ext), "In Google Maps öffnen", "Öffnungszeiten, Bewertungen, Fotos");
   jpPopover("poi", btn, h, "poimore");
