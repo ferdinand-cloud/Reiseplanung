@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 - [Unterkunft einplanen neu gestalten](wartet-auf-dich/2026-12-11-unterkunft-einplanen.md) – Design A/B/C für „Unterkunft einplanen“ · Vorschläge in Projektdateien unterkunft-einplanen/ (gemerkt = zur Auswahl ist entschieden, 11.12.) · Thread: Unterkunft einplanen neu gestalten
 
-## Zu testen am iPhone (24)
+## Zu testen am iPhone (25)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -30,12 +30,13 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Lösch-Bestätigung neu gestalten](zu-testen/2026-12-11-loesch-bestaetigung.md) – Kommentar löschen (Foto-Kommentare) und eine andere Rückfrage – zwei Glasinseln unten, Tipp daneben/Wegwischen = Abbrechen · v1088
 - [Planer: neues Design, drei Vorschläge](zu-testen/2026-12-11-planer-design-drei-vorschlaege.md) – Planer (Reise-Menü › Planer) im neuen Aufbau „Route und Tage“ – Route oben als eine Insel (Ziele am Griff ziehen, Nächte −/+, Etappe antippen), runde Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum, darunter Tage je Ziel (Überschrift klappt ein); auch im Dunkelmodus · v1080
 - [Platzhalter-Karte mit Alternativen und Abstimmung](zu-testen/2026-12-11-platzhalter-karte.md) – Platzhalter im Plan antippen → eigene Platzhalter-Karte (Schilder auf der Karte), abstimmen, „Übernehmen“-Seite nach Stimmen · v1090
+- [Push für alle Mitteilungsarten klären](zu-testen/2026-12-11-push-alle-arten.md) – Push bei Kommentar/Erwähnung, Herz an deinem Foto, Einladung/Beitritt, Ankündigung/Tipp kommt bei geschlossener App; Haken „Push“ je Art schaltet ab · v1084
 - [Reise teilen im Chat neu gestalten](zu-testen/2026-12-11-reise-teilen-chat.md) – Chat › + › Reise teilen › Reise antippen: Bereich von unten mit Vorschau, drei Zeilen mit Kreis rechts, „Senden“ unten; i-Knopf zeigt, was die Person sieht und kann; Tipp daneben schließt nur die Info · v1087
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 
-## In Arbeit (1)
+## In Arbeit (0)
 
-- [Push für alle Mitteilungsarten klären](in-arbeit/2026-12-11-push-alle-arten.md) – entschieden: 2026-12-11 – alle vier Arten ergänzen · Thread: Push für alle Mitteilungsarten klären
+_nichts_
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 
