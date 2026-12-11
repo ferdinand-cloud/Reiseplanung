@@ -2,9 +2,9 @@
 
 Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: [Entwürfe für Bewertungen von Freunden](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6PcAGsa4PUa4VjiHkevnm8)
 
-Entscheiden: Ortskarte A1 „Säulen mit Zahlen“ oder A2 „Ein Streifen, drei Gruppen“ (beide mit Mittelwert) · Vorschläge in Projektdateien `bewertungen-freunde/uebersicht-A1-A2.png`
-Entschieden: 2026-12-11 – Entwurf A; Ortskarte soll Verteilung erkennbar zeigen und einen Mittelwert, dazu 2 Varianten
-Entschieden: 2026-12-11 – Ortskarte A1 „Säulen mit Zahlen“, wird gebaut
+Prüfen: Ort mit Bewertungen von Freunden antippen – Ortskarte zeigt „Ø …“ mit Säulen je Stufe; Antippen springt im Ort-Detail zu den Balken; „Alle … Bewertungen“ öffnet die Liste mit Filter je Stufe · v1077
+Entschieden: 2026-12-11 – Entwurf A mit Ortskarte A1 „Säulen mit Zahlen“ und Mittelwert
+
 
 ## Auftrag
 
