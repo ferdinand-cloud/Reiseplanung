@@ -4,4 +4,5 @@ Eingang: 2026-12-09 · Quelle: Aufgaben-Board · Thread: https://claude.ai/code/
 
 Nicht ok: 2026-12-10 – Einiges unstimmig. Beispiel: Vom Chat nach links zur Seite mit der Lupe wischen zeigt eine Fehlermeldung. Thread: Ferdinand zuerst fragen, was genau nicht passt – er schickt Screenshots in den Chat.
 
-Entscheiden: Screenshots der Fehlermeldung und Fehlerprotokoll (Einstellungen › Fehlerprotokoll › Kopieren) in den Thread schicken · Frage im Thread „Fehlermeldung beim Wischen beheben“
+
+Prüfen: Chat → nach rechts zur Lupe wischen ohne „Fehlermeldung“ (doppelte Seite); weitere Unstimmigkeiten bitte mit Screenshot melden · v1074

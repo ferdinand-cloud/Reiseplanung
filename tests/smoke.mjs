@@ -15662,6 +15662,31 @@ await test("Regel BEWEGUNG.md Block 3 Nr. 10: Wischen am linken Rand im offenen 
   ok(!o.mitte, "Mitte: Berührung wird unnötig abgefangen");
 });
 
+await test("Regel BEWEGUNG.md Block 3 Nr. 10: Seitenwischen am linken Rand (Suche, Chats, Besucht, Entdecken, Profil) fängt die iOS-Zurück-Geste ab (sonst Seite doppelt, Texte übereinander, IMG_3433)", async () => {
+  await seed(); await page.waitForTimeout(300);
+  const bad = [];
+  for (const op of ["openChPage()", "openGsPage()", "openLsPage()", "openDcPage()", "openProfile()"]) {
+    await rp(op+"; true"); await page.waitForTimeout(500);
+    const r = JSON.parse(await rp(`(function(){ var id = SWP_PG[swpNow()], root = id && $(id); if(!root) return JSON.stringify({err:"keine Seite "+swpNow()});
+      var y = innerHeight * .45, tg = document.elementFromPoint(8, y), tm = document.elementFromPoint(200, y);
+      function fire(el, x){ if(!el || !root.contains(el)) return null; var tc = new Touch({identifier:Date.now(), target:el, clientX:x, clientY:y}), ev = new TouchEvent("touchstart", {touches:[tc], targetTouches:[tc], changedTouches:[tc], bubbles:true, cancelable:true});
+        el.dispatchEvent(ev); el.dispatchEvent(new TouchEvent("touchend", {touches:[], changedTouches:[tc], bubbles:true, cancelable:true})); return ev.defaultPrevented; }
+      var btn = tg && tg.closest && tg.closest("button,a,[data-act],[role=button]");
+      return JSON.stringify({seite:id, rand:btn ? "knopf" : fire(tg, 8), mitte:fire(tm, 200)}); })()`));
+    if (r.err) bad.push(op+": "+r.err);
+    else { if (r.rand===false || r.rand===null) bad.push(r.seite+": Rand nicht abgefangen ("+r.rand+")"); if (r.mitte===true) bad.push(r.seite+": Mitte unnötig abgefangen"); }
+  }
+  ok(!bad.length, bad.join(" | "));
+  // Wischen vom Rand wechselt weiterhin die Seite (Chats → Suche)
+  await rp(`openChPage(); true`); await page.waitForTimeout(600);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:6, y:420}]});
+  for (let i = 1; i <= 10; i++) { await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:6 + 34*i, y:420 + i}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  await page.waitForFunction(() => !document.querySelector(".swp-mv"), null, {timeout:3000}).catch(() => {}); await page.waitForTimeout(150);
+  ok(await rp(`swpNow()`)==="tbSearch", "Wischen vom linken Rand in Chats öffnet nicht die Suche: "+await rp(`swpNow()`));
+});
+
 await test("Regel BEWEGUNG.md Block 8: Lade-Zeichen atmen ruhig statt zu kreiseln (Anmelden, Standort)", async () => {
   const a = await rp(`(function(){ var L = []; ["<i class='ldspin'></i>", "<p class='loc-st'><i class='spin'></i></p>"].forEach(function(h){ var d = document.createElement("div"); d.innerHTML = h; document.body.appendChild(d);
     var i = d.querySelector("i"), cs = getComputedStyle(i); L.push(cs.animationName+"|"+cs.borderTopWidth); d.remove(); }); return L.join(","); })()`);
