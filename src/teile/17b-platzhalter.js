@@ -215,7 +215,8 @@ function slotVoteStart(){ var U = SLOTUI, s = U && P(U.id); if(!s || isRO()) ret
 /* Tipp auf eine Alternative: Ortskarte darüber; Schließen führt zurück in die Platzhalter-Karte (SLOTRET in select) */
 var SLOTRET = "";
 function slotAltCard(pid){ var U = SLOTUI; if(!U || !P(pid)) return; slotTakeFields(); var sid = U.id; slotClose(); SLOTRET = sid; select(pid);
- }
+  // wie aus Gemerkt: Karte fährt zum Ort und zeigt ihn über der Ortskarte (Ferdinand 11.12.2026)
+  var q = P(pid); if(q && hasLoc(q)) setTimeout(function(){ if(sel===pid) revealPoint(P(pid), 16, true); }, 60); }
 function slotMoreMenu(btn){ var U = SLOTUI, s = U && P(U.id); if(!s) return; var pk = s.pick && dayOf(s.pick) ? s.pick : "";
   var h = "<button type=\"button\" role=\"menuitem\" data-act=\"slotedit\"><span class=\"ai\">"+ic("edit")+"</span><span class=\"cm-t\"><b>"+(U.edit ? "Bearbeiten beenden" : "Name, Uhrzeit, Alternativen")+"</b></span></button>"+
     (pk ? "<button type=\"button\" role=\"menuitem\" data-act=\"slotback\" data-pid=\""+pk+"\"><span class=\"ai\">"+slotSvg("swap")+"</span><span class=\"cm-t\"><b>Zurück zum Platzhalter</b></span></button>" : "")+

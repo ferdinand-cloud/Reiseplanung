@@ -2808,7 +2808,10 @@ await test("Platzhalter-Karte (Entwurf F, 11.12.2026): eigene Karte statt Ortska
   ok(await rp(`select(__sid); !!SLOTUI && sel!==__sid`), "select() auf einen Platzhalter öffnet nicht die Platzhalter-Karte");
   ok(await rp(`$("plhPop").classList.contains("plh-fm") && getComputedStyle($("plhPop")).backgroundColor==="rgba(0, 0, 0, 0)"`), "Karte hinter der Platzhalter-Karte wird abgedunkelt");
   // nichts scheint durch das Glas: Tagesplan-Leiste, untere Knöpfe und Kartenknöpfe treten zurück (Live-Prüfung 11.12.2026, v1090)
+  await page.waitForFunction(() => window.__rp(`["#k2dock","#ctrl"].concat(document.querySelector(".sheet") ? [".sheet"] : []).every(function(q){ var e = document.querySelector(q); return !e || getComputedStyle(e).opacity==="0"; }) && getComputedStyle($("tabbar")).opacity==="1"`), null, {timeout:3000}).catch(()=>{});
   ok(await rp(`["#k2dock","#ctrl"].concat(document.querySelector(".sheet") ? [".sheet"] : []).every(function(q){ var e = document.querySelector(q); return !e || getComputedStyle(e).opacity==="0"; })`), "Tagesplan-Leiste/Knöpfe scheinen durch die Platzhalter-Karte");
+  // wie die Ortskarte: Leiste unten (klein) sichtbar, Karte darüber bewegbar (Ferdinand 11.12.2026)
+  ok(await rp(`getComputedStyle($("tabbar")).opacity==="1" && /maplibregl-canvas/.test(document.elementFromPoint(300, 150).className)`), "Leiste unten fehlt oder Karte über der Platzhalter-Karte nicht bedienbar");
   // vor der Abstimmung: Schalter „Mehrere Antworten“ (an), Abstimmen, Ohne Abstimmung auswählen; Hinzufügen-Zeile
   ok(await rp(`!!document.querySelector("#plhPop [data-act=slotvotestart]") && document.querySelector("#plhPop [data-act=slotmu]").getAttribute("aria-checked")==="true" && !!document.querySelector("#plhPop .plh-foot [data-act=slottake]") && document.querySelectorAll("#plhPop .plh-addr .plh-src button").length===3`), "Vor der Abstimmung fehlen Schalter/Knöpfe");
   // Karte: Alternativen als nummerierte Schilder, alle über der Karte sichtbar
@@ -2831,6 +2834,9 @@ await test("Platzhalter-Karte (Entwurf F, 11.12.2026): eigene Karte statt Ortska
   // 3) Tipp auf eine Alternative: Ortskarte; Schließen führt zurück in die Platzhalter-Karte
   await click("#plhPop [data-act=slotaltcard][data-pid=p8]"); await page.waitForTimeout(400);
   ok(await rp(`sel==="p8" && $("plhPop").hidden`), "Tipp auf die Alternative öffnet die Ortskarte nicht");
+  // Karte fährt zur Alternative und zeigt sie über der Ortskarte (Ferdinand 11.12.2026)
+  await page.waitForFunction(() => window.__rp(`(function(){ var q = map.project([P("p8").lo, P("p8").la]); return Math.abs(q.x - map.getContainer().clientWidth/2) < 40 && q.y > 60 && q.y < cardTopPx() && map.getZoom() > 15; })()`), null, {timeout:4000}).catch(()=>{});
+  ok(await rp(`(function(){ var q = map.project([P("p8").lo, P("p8").la]); return Math.abs(q.x - map.getContainer().clientWidth/2) < 40 && q.y > 60 && q.y < cardTopPx() && map.getZoom() > 15; })()`), "Karte fährt nicht zur geöffneten Alternative");
   await rp(`select(null); true`); await page.waitForTimeout(300);
   ok(await rp(`!$("plhPop").hidden && SLOTUI && SLOTUI.id===__sid`), "Nach der Ortskarte nicht zurück in der Platzhalter-Karte");
   // 4) Übernehmen-Seite: nach Stimmen sortiert, führende vorausgewählt mit „Meiste Stimmen“, Hinweis wer fehlt
@@ -16525,6 +16531,42 @@ await test("Altlasten: Reise endgültig löschen leert Fotos, Kommentare, privat
   ok(r==='{"n":126,"del":{"photos":120,"comments":3,"pcomments":1,"loc":1,"share":1},"left":"photos:0,comments:0,pcomments:0,loc:1,share:0"}', "Unter-Sammlungen nicht geleert: "+r);
   // der Lösch-Abgleich des Besitzers ruft es auf
   ok(await rp(`String(acctPush).indexOf("tripPurgeSubs(id)") > -1`), "acctPush ruft tripPurgeSubs nicht auf");
+});
+
+await test("Abgleich: neue Reise mit privaten Teilen wird angelegt (erst Reise, dann priv/data) – kein dauerhaftes „Abgleich fehlgeschlagen“", async () => {
+  // Ferdinand 11.12.2026 (IMG_3442): Regeln lehnen priv/data einer noch nicht angelegten Reise ab (tripEditor() liest die Reise vor der Transaktion).
+  // Der Ersatz-Server unten verhält sich wie die Regeln (regeln/tests/regeln-test-abgleich.mjs).
+  await seed();
+  const r = await rp(`(function(){
+    var srv = {}, log = [], err = null;
+    function ref(k){ return {_k:k, collection:function(){ return {doc:function(){ return ref(k+"/priv"); }}; }}; }
+    var oT = tripRef, oP = privRef, oDb = fbDb, oU = acct.user, oSS = shareSync, oSoon = acctPushSoon;
+    tripRef = function(id){ return ref("t/"+id); }; privRef = function(id){ return ref("t/"+id+"/priv"); };
+    shareSync = function(){}; acctPushSoon = function(){};
+    var any = function(){ var f = function(){ return P; }, P = new Proxy(f, {get:function(o, k){ return k==="then" ? undefined : k==="get" || k==="set" || k==="update" || k==="delete" ? function(){ return Promise.resolve({exists:false, size:0, docs:[], data:function(){ return {}; }}); } : k==="onSnapshot" ? function(){ return function(){}; } : P; }}); return P; };
+    fbDb = {collection:function(){ return any(); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }, runTransaction:function(fn){ var W = [], pre = JSON.parse(JSON.stringify(srv));
+      var tx = {get:function(r){ var tk = r._k.split("/priv")[0]; if(r._k!==tk && !pre[tk]) return Promise.reject({code:"permission-denied", message:"Missing or insufficient permissions."});
+          var v = pre[r._k]; return Promise.resolve({exists:!!v, data:function(){ return v; }}); },
+        set:function(r, d){ W.push([r._k, d]); }};
+      return Promise.resolve(fn(tx)).then(function(res){
+        if(W.some(function(w){ return w[0].indexOf("/priv") > -1 && !pre[w[0].split("/priv")[0]]; })) throw {code:"permission-denied", message:"Missing or insufficient permissions."};
+        W.forEach(function(w){ srv[w[0]] = Object.assign({}, srv[w[0]]||{}, w[1]); log.push(w[0]); }); return res; }); }};
+    acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true};
+    var id = "t_abgl", t = JSON.parse(JSON.stringify(S.trips[S.cur])); t.id = id; delete t.seed; t.name = "Neu privat";
+    var pid = Object.keys(t.places||{})[0]; t.privP = {}; t.privP[pid] = 1; S.trips[id] = t; delete BASE[id]; delete META[id]; delete PVD[id];
+    Object.keys(pend).forEach(function(k){ delete pend[k]; }); pend[id] = 1;
+    function wait(){ return new Promise(function(ok){ (function w(){ if(!pushing) ok(); else setTimeout(w, 20); })(); }); }
+    acctPush();
+    return wait().then(function(){ var a = {st:acct.state, log:log.slice(), pend:!!pend[id]}; acctPush(); return wait().then(function(){
+      var pv = srv["t/"+id+"/priv"], pub = srv["t/"+id];
+      var out = {a:a, st:acct.state, log:log, pend:!!pend[id], pubPriv:pub && pub.json.indexOf('"privP"') > -1, pvPriv:!!(pv && JSON.parse(pv.json).privP && JSON.parse(pv.json).privP[pid]), owner:pub && pub.owner};
+      tripRef = oT; privRef = oP; fbDb = oDb; acct.user = oU; shareSync = oSS; acctPushSoon = oSoon; delete S.trips[id]; delete pend[id];
+      return JSON.stringify(out); }); });
+  })()`);
+  const o = JSON.parse(r);
+  ok(o.a.st==="ok" && o.a.log.join()==="t/t_abgl" && o.a.pend, "1. Durchgang soll nur die Reise anlegen und priv/data vormerken: "+r);
+  ok(o.st==="ok" && o.log.join()==="t/t_abgl,t/t_abgl,t/t_abgl/priv" && !o.pend, "2. Durchgang soll priv/data schreiben: "+r);
+  ok(o.pvPriv && !o.pubPriv && o.owner==="u_me", "Privates gehört nur nach priv/data: "+r);
 });
 
 await test("Altlasten: Datenmüll prüfen (Konto › Daten) zählt Reste gelöschter Reisen und Orte – nur lesend", async () => {
