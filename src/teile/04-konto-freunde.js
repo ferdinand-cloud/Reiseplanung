@@ -35,7 +35,7 @@ function renameLocal(){
 var BASE = {}; try { BASE = JSON.parse(lsGet("rp-base")||"{}") || {}; } catch(e){ BASE = {}; }
 function saveBase(){ lsSet("rp-base", JSON.stringify(BASE)); }
 function setBase(id, t){ if(t) BASE[id] = JSON.parse(JSON.stringify(t)); else delete BASE[id]; saveBase(); }
-var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","rateU","overU","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB","akt"];
+var MAPK = ["hfree","hsIn","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","rateU","overU","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB","akt"];
 /* ---------- Privat: Orte, Notizen und Fotos, die Beobachter nicht bekommen ----------
    Mitreisende lesen und schreiben die vollständige Reise in trips/{id}/priv/data;
    das Reise-Dokument selbst (für Beobachter lesbar) enthält nur den öffentlichen Teil. */

@@ -1782,6 +1782,7 @@ function chDayCard(d, key, draft){
 function dayMoreItems(dk, nStops){
   var a = [];
   if(!isRO() && nStops) a.push(["legslist", "walk", legsList ? "Wege ausblenden" : "Wege zwischen den Orten zeigen"]); // früher Schalter „Wege“ im Kopf der Route
+  var DM = dayByKey(dk); if(!isRO() && arrDay(DM) && !hFree(dk)) a.push(["hsin", "hotel", hsIn(dk) ? "Nicht im Hotel starten" : "Im Hotel starten"]); // Anreisetag: Start im Hotel nur auf Wunsch
   if(!isRO()) a.push(["slotnew", "add", "Platzhalter hinzufügen"]); // z. B. Mittagessen – Orte als Alternativen sammeln
   // Events entfernt (Ferdinand 08.12.): kein Menüpunkt „Events in der Nähe“ mehr
   if(acct.user && nStops && !isViewerOf(S.cur)) a.push(["dayshare", "send", "Tag im Chat schicken"]);

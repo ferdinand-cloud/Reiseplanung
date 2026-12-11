@@ -27,8 +27,18 @@ function nightHotel(k){ return T().hotels.filter(hasLoc).filter(function(h){ ret
 function hotelStart(k){ var d = parseD(k); if(!d) return null; var pk = new Date(d.getTime() - 864e5).toISOString().slice(0, 10); return pk >= T().start ? nightHotel(pk) : null; }
 function hFree(k){ var f = T().hfree; return !!(f && f[k]); }
 function hRim(k){ var D = typeof k==="object" ? k : dayByKey(k); return D && D.hotel && !hFree(D.key) ? D.hotel : null; }
-function hRimS(k){ var D = typeof k==="object" ? k : dayByKey(k); return D && !hFree(D.key) ? (D.hotelS || D.hotel || null) : null; }
-function hStartOf(D){ return D ? D.hotelS || D.hotel || null : null; }
+/* Anreisetag (keine Unterkunft in der Vornacht, Ferdinand 11.12.2026): Der Tag startet NICHT im Hotel, sondern am Ankunftsflughafen
+   (Landung an diesem Tag) oder beim ersten Ziel. „Im Hotel starten“ (Tag-Menü ⋯) setzt T().hsIn[Tag]=1. */
+function arrDay(D){ return !!(D && D.hotel && !D.hotelS); }
+function hsIn(k){ var f = T().hsIn; return !!(f && f[k]); }
+var APTS = {};
+function aptStart(D){
+  var f = flOn(D.key).filter(function(x){ return x.ad===D.key && x.b && hasLoc(x.b); }).pop(); if(!f) return null;
+  var b = f.b, key = f.id+"|"+b.la+"|"+b.lo, q = APTS[key];
+  return q || (APTS[key] = {id:"apt:"+f.id, k:"apt", c:"airport", n:b.n || b.c || "Flughafen", la:+b.la, lo:+b.lo});
+}
+function hRimS(k){ var D = typeof k==="object" ? k : dayByKey(k); if(!D || hFree(D.key)) return null; return hStartOf(D) || (arrDay(D) ? aptStart(D) : null); }
+function hStartOf(D){ return D ? D.hotelS || (arrDay(D) && !hsIn(D.key) ? null : D.hotel) || null : null; }
 function isHStop(id){ var p = P(id); return !!(p && p.k==="hotel"); }
 function ortFor(k){
   var os = T().orte.filter(hasLoc);

@@ -10373,7 +10373,7 @@ function renameLocal(){
 var BASE = {}; try { BASE = JSON.parse(lsGet("rp-base")||"{}") || {}; } catch(e){ BASE = {}; }
 function saveBase(){ lsSet("rp-base", JSON.stringify(BASE)); }
 function setBase(id, t){ if(t) BASE[id] = JSON.parse(JSON.stringify(t)); else delete BASE[id]; saveBase(); }
-var MAPK = ["hfree","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","rateU","overU","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB","akt"];
+var MAPK = ["hfree","hsIn","dg","places","done","times","journal","order","legMode","legAlt","legOpt","legLine","via","rating","rateU","overU","notes","photos","groups","privP","privN","privPh","privTo","capt","tickets","stayB","flB","akt"];
 /* ---------- Privat: Orte, Notizen und Fotos, die Beobachter nicht bekommen ----------
    Mitreisende lesen und schreiben die vollständige Reise in trips/{id}/priv/data;
    das Reise-Dokument selbst (für Beobachter lesbar) enthält nur den öffentlichen Teil. */
@@ -15943,6 +15943,7 @@ function chDayCard(d, key, draft){
 function dayMoreItems(dk, nStops){
   var a = [];
   if(!isRO() && nStops) a.push(["legslist", "walk", legsList ? "Wege ausblenden" : "Wege zwischen den Orten zeigen"]); // früher Schalter „Wege“ im Kopf der Route
+  var DM = dayByKey(dk); if(!isRO() && arrDay(DM) && !hFree(dk)) a.push(["hsin", "hotel", hsIn(dk) ? "Nicht im Hotel starten" : "Im Hotel starten"]); // Anreisetag: Start im Hotel nur auf Wunsch
   if(!isRO()) a.push(["slotnew", "add", "Platzhalter hinzufügen"]); // z. B. Mittagessen – Orte als Alternativen sammeln
   // Events entfernt (Ferdinand 08.12.): kein Menüpunkt „Events in der Nähe“ mehr
   if(acct.user && nStops && !isViewerOf(S.cur)) a.push(["dayshare", "send", "Tag im Chat schicken"]);
@@ -22035,8 +22036,18 @@ function nightHotel(k){ return T().hotels.filter(hasLoc).filter(function(h){ ret
 function hotelStart(k){ var d = parseD(k); if(!d) return null; var pk = new Date(d.getTime() - 864e5).toISOString().slice(0, 10); return pk >= T().start ? nightHotel(pk) : null; }
 function hFree(k){ var f = T().hfree; return !!(f && f[k]); }
 function hRim(k){ var D = typeof k==="object" ? k : dayByKey(k); return D && D.hotel && !hFree(D.key) ? D.hotel : null; }
-function hRimS(k){ var D = typeof k==="object" ? k : dayByKey(k); return D && !hFree(D.key) ? (D.hotelS || D.hotel || null) : null; }
-function hStartOf(D){ return D ? D.hotelS || D.hotel || null : null; }
+/* Anreisetag (keine Unterkunft in der Vornacht, Ferdinand 11.12.2026): Der Tag startet NICHT im Hotel, sondern am Ankunftsflughafen
+   (Landung an diesem Tag) oder beim ersten Ziel. „Im Hotel starten“ (Tag-Menü ⋯) setzt T().hsIn[Tag]=1. */
+function arrDay(D){ return !!(D && D.hotel && !D.hotelS); }
+function hsIn(k){ var f = T().hsIn; return !!(f && f[k]); }
+var APTS = {};
+function aptStart(D){
+  var f = flOn(D.key).filter(function(x){ return x.ad===D.key && x.b && hasLoc(x.b); }).pop(); if(!f) return null;
+  var b = f.b, key = f.id+"|"+b.la+"|"+b.lo, q = APTS[key];
+  return q || (APTS[key] = {id:"apt:"+f.id, k:"apt", c:"airport", n:b.n || b.c || "Flughafen", la:+b.la, lo:+b.lo});
+}
+function hRimS(k){ var D = typeof k==="object" ? k : dayByKey(k); if(!D || hFree(D.key)) return null; return hStartOf(D) || (arrDay(D) ? aptStart(D) : null); }
+function hStartOf(D){ return D ? D.hotelS || (arrDay(D) && !hsIn(D.key) ? null : D.hotel) || null : null; }
 function isHStop(id){ var p = P(id); return !!(p && p.k==="hotel"); }
 function ortFor(k){
   var os = T().orte.filter(hasLoc);
@@ -27545,7 +27556,7 @@ function renderGo(live){
   var from = goSt.from==="prev" ? prev : "me", a = from==="me" ? me : prev;
   var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Route starten\"><div class=\"pop-head\"><h4>Route zu "+esc(p.n)+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>";
   h += "<div class=\"gp-lbl\">Start</div><div class=\"gp-from\" role=\"group\" aria-label=\"Start\"><button type=\"button\" data-act=\"gofrom\" data-from=\"me\" aria-pressed=\""+(goSt.from==="me")+"\">Mein Standort</button>";
-  if(prev) h += "<button type=\"button\" data-act=\"gofrom\" data-from=\"prev\" aria-pressed=\""+(goSt.from==="prev")+"\">"+(D && (prev===D.hotel || prev===D.hotelS) ? "Hotel" : "Vorheriger Stopp")+": "+esc(prev.n)+"</button>";
+  if(prev) h += "<button type=\"button\" data-act=\"gofrom\" data-from=\"prev\" aria-pressed=\""+(goSt.from==="prev")+"\">"+(D && (prev===D.hotel || prev===D.hotelS) ? "Hotel" : prev.k==="apt" ? "Flughafen" : "Vorheriger Stopp")+": "+esc(prev.n)+"</button>";
   h += "</div><div class=\"gp-lbl\">In der App navigieren</div><div class=\"gp-nav\" role=\"group\" aria-label=\"In der App navigieren\">"+
     [["walk", LMWALK, "Zu Fuß"], ["bike", LMBIKE, esc(cbName())], ["oepnv", LMSUB, "U-Bahn & Bus"], ["ferry", LMFERRY, "Fähre"], ["car", LMCAR, "Auto"]].map(function(m){ return "<button type=\"button\" data-act=\"navstart\" data-mode=\""+m[0]+"\"><span class=\"gp-rb\">"+m[1]+"</span><b>"+m[2]+"</b></button>"; }).join("")+"</div>";
   // andere Karten-App: ein Knopf, dann Auswahl Apple Karten / Google Maps – das Verkehrsmittel wählt man dort
@@ -30159,7 +30170,7 @@ function renderDay(){
   FT.forEach(function(f){ h += flRow(f, cur, true); });
   // Planungsmodus (Ferdinand 08.12.): Hotel als leise Zeile; ist kein Stopp zu sehen und Start = Ziel, steht es nur einmal da
   var hOne = K2P && HS && HT && (HS.id || HS.n)===(HT.id || HT.n) && !ids.some(function(x){ return P(x) && !hid(x) && !isHStop(x); });
-  if(HS && !hOne && (!LG.length || LG[0][0]===HS)) h += hRow("@hs", "Start");
+  if(HS && HS.k!=="apt" && !hOne && (!LG.length || LG[0][0]===HS)) h += hRow("@hs", "Start"); // Anreisetag: Start am Flughafen = Flugzeile oben
   var prev = HS, n = 0;
   var nHid = 0, shown = 0, dgPrev = "";
   ids.forEach(function(id, i){
@@ -30330,7 +30341,7 @@ function dayFlow(D){
   // „Erledigte ausblenden“ bleibt auch in der Ansicht (Ferdinand 07.12. 21:21)
   if(ids.some(function(x){ return T().done[x]; })) h += "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>";
   var nHid = 0;
-  h += "<ul class=\"jlist\">"+hrow(HS, "Start");
+  h += "<ul class=\"jlist\">"+hrow(HS && HS.k!=="apt" ? HS : null, "Start");
   ids.forEach(function(id){ if(hid(id)){ nHid++; return; } if(P(id).k==="hotel"){ flush(); h += hrow(P(id), "Hotel"); } else run.push(id); });
   flush();
   if(nHid) h += "<li><button type=\"button\" class=\"jcard jhid\" data-act=\"hidedone\">"+nHid+(nHid===1?" erledigter Stopp":" erledigte Stopps")+" ausgeblendet · Einblenden</button></li>";
@@ -31936,7 +31947,7 @@ function ortOwn(orte, start, end){
   var last = orte.filter(function(o){ return o.id && o.from; }).slice(-1)[0]; if(last && !m[end] && (last.to || end)===end) m[end] = last.id;
   return m;
 }
-var DAYF = ["order", "journal", "hfree", "dg"];
+var DAYF = ["order", "journal", "hfree", "hsIn", "dg"];
 function ortMovePlan(d){
   var t = T(); if(!d || d.mode!=="edit" || !t || t.opt || !ortChainOn(d)) return null;
   var old = t.orte.map(function(o){ return {id:o.id, from:o.from || t.start, to:o.to || t.end}; }).sort(function(a, b){ return a.from.localeCompare(b.from); });
@@ -32477,20 +32488,25 @@ function applyVisibleOrder(vis){
    sonst werden beide zu normalen Hotel-Stopps im Plan (freier Tag) */
 function applyOrderH(vis){
   var D = dayByKey(cur), H = D && D.hotel, HS = hStartOf(D), plain = vis.filter(function(x){ return x.charAt(0)!=="@"; }), s0 = vis.indexOf("@hs"), e0 = vis.indexOf("@he");
-  if(!H || !HS || hFree(cur) || ((s0 < 1) && (e0 < 0 || e0===vis.length-1))) return applyVisibleOrder(plain) && (hFreeTidy(cur), true);
+  if(!H || hFree(cur) || ((s0 < 1) && (e0 < 0 || e0===vis.length-1))) return applyVisibleOrder(plain) && (hFreeTidy(cur), true);
   var t = T(), a = ord(cur), set = {}; plain.forEach(function(id){ set[id] = 1; });
   var q = plain.slice(), out = a.map(function(id){ return set[id] ? q.shift() : id; });
   var mk = function(s){ var X = s ? HS : H, nid = uid("v"); t.places[nid] = {id:nid, of:X.id, k:"hotel", n:X.n, c:"hotel", la:X.la, lo:X.lo, addr:X.addr || ""}; return nid; };
   var res = {};
   vis.forEach(function(x, i){ if(x!=="@hs" && x!=="@he") return; var nid = res[x] = mk(x==="@hs");
     if(i===0) out.unshift(nid); else if(i===vis.length-1) out.push(nid); else { var pv = vis[i-1]; out.splice(out.indexOf(res[pv] || pv)+1, 0, nid); } });
-  if(s0 < 0) out.unshift(mk(true));   // Start-Zeile war nicht zu sehen (heute ab Standort): Start bleibt vorn
+  if(s0 < 0 && HS) out.unshift(mk(true));   // Start-Zeile war nicht zu sehen (heute ab Standort): Start bleibt vorn
   if(e0 < 0) out.push(mk());
   t.order[cur] = out; t.hfree = t.hfree || {}; t.hfree[cur] = 1; save(); return true;
 }
 /* freier Tag: Hotel wieder vorn und hinten (beide offen) → zurück zur Vorlage */
 function hFreeTidy(k){
   if(!hFree(k)) return; var t = T(), o = ord(k), a = o[0], b = o[o.length-1];
+  if(!hStartOf(dayByKey(k))){ // Anreisetag ohne Start im Hotel: nur das End-Hotel zurück ans Ende
+    if(!o.length || !isHStop(b) || t.done[b] || o.slice(0, -1).some(isHStop)) return;
+    ["done","times","notes","photos","privP"].forEach(function(f){ if(t[f]) delete t[f][b]; }); delete t.places[b];
+    t.order[k] = o.slice(0, -1); delete t.hfree[k]; save(); return;
+  }
   if(o.length < 2 || !isHStop(a) || !isHStop(b) || t.done[a] || t.done[b] || o.slice(1, -1).some(isHStop)) return;
   [a, b].forEach(function(x){ ["done","times","notes","photos","privP"].forEach(function(f){ if(t[f]) delete t[f][x]; }); delete t.places[x]; });
   t.order[k] = o.slice(1, -1); delete t.hfree[k]; save();
@@ -34377,6 +34393,7 @@ document.addEventListener("click", function(e){
       var mtg = P(sel) || (sel==="poi" && poiSel); if(meRoute && me && mtg && hasLoc(mtg)){ var mr = transit(me, mtg, todayKey()), fp = [me, mtg]; mr.legs.forEach(function(l){ if(l.t==="ride") l.stops.forEach(function(si){ fp.push(stLL(si)); }); }); fitPoints(fp, 1); }
       break;
     case "export": exportPlan(); break;
+    case "hsin": closeJpMore(); (function(){ var dk = t.getAttribute("data-day") || cur, t2 = T(); undoSnap = snapshot(); t2.hsIn = t2.hsIn || {}; if(t2.hsIn[dk]) delete t2.hsIn[dk]; else t2.hsIn[dk] = 1; save(); toast(t2.hsIn[dk] ? "Der Tag startet im Hotel" : "Der Tag startet nicht im Hotel", true); renderAll(); })(); break;
     case "legslist": closeJpMore(); legsList = !legsList; lsSet("rp-legs", legsList ? "1" : "0"); renderSheet(); break;
     case "rtoggle": // zentral: alle Etappen des Tages ein- oder ausblenden
       if(t.closest("#jpMenu")) closeJpMore();

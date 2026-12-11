@@ -8398,6 +8398,32 @@ await test("Tagesplan: Hotel verschieben – Ziele nach dem Hotel, Vorlage zurü
   ok(await page.locator("ol.plan li.hx").count()===2, "Start-/End-Hotel fehlen nach dem Zurückschieben");
 });
 
+await test("Anreisetag: Start nicht im Hotel, sondern am Flughafen bzw. erstem Ziel; „Im Hotel starten“ im Tag-Menü", async () => {
+  await seed();
+  await rp(`me = null; meA = null; cur = T().start; T().order[cur] = ["p1", "p2"]; tab = "day"; dirty(); renderAll();`); await page.waitForTimeout(200);
+  ok(await rp(`arrDay(dayByKey(cur)) && !hRimS(cur)`), "Anreisetag startet noch im Hotel");
+  ok(await rp(`(function(){ var L = dayLegs(cur); return L[0][0].id==="p1" && L[L.length-1][1]===dayByKey(cur).hotel; })()`), "Weg beginnt nicht beim ersten Ziel oder endet nicht im Hotel");
+  ok(await page.locator("ol.plan li.hx[data-id='@hs']").count()===0 && await page.locator("ol.plan li.hx[data-id='@he']").count()===1, "Start-Zeile Hotel noch da oder End-Hotel fehlt");
+  ok(await rp(`!arrDay(dayByKey(addD(T().start, 1))) && hRimS(addD(T().start, 1))===dayByKey(addD(T().start, 1)).hotel`), "Folgetag startet nicht im Hotel");
+  // Flug landet am Anreisetag: Start am Ankunftsflughafen
+  await rp(`T().flights = [{id:"f1", a:{c:"FRA", n:"Frankfurt", la:50.03, lo:8.57}, b:{c:"JFK", n:"John F. Kennedy", la:40.6413, lo:-73.7781}, dd:T().start, dt:"10:00", ad:T().start, at:"13:00"}]; dirty(); renderAll();`); await page.waitForTimeout(150);
+  ok(await rp(`(function(){ var S = hRimS(cur), L = dayLegs(cur); return S && S.k==="apt" && L[0][0]===S && L[0][1].id==="p1"; })()`), "Start nicht am Flughafen");
+  ok(await page.locator("ol.plan li.hx[data-id='@hs']").count()===0, "Flughafen als Hotel-Zeile gezeigt");
+  // ⋯-Menü: Im Hotel starten
+  await click("#body .dkbs [data-act=daymore]");
+  const it = page.locator("#jpMenu [data-act=hsin]"); ok(await it.count()===1 && (await it.innerText()).includes("Im Hotel starten"), "Menüpunkt „Im Hotel starten“ fehlt");
+  await it.click(); await page.waitForTimeout(200);
+  ok(await rp(`hsIn(cur) && hRimS(cur)===dayByKey(cur).hotel && dayLegs(cur)[0][0]===dayByKey(cur).hotel`), "Start im Hotel lässt sich nicht einschalten");
+  ok(await page.locator("ol.plan li.hx[data-id='@hs']").count()===1, "Start-Zeile Hotel fehlt nach Einschalten");
+  // End-Hotel ohne Start verschieben und zurück
+  await rp(`delete T().hsIn[cur]; T().flights = []; renderAll();`); await page.waitForTimeout(150);
+  await page.locator("ol.plan li.hx[data-id='@he'] .grip").focus(); await page.keyboard.press("ArrowUp"); await page.waitForTimeout(200);
+  ok(await rp(`hFree(cur) && ord(cur).length===3 && isHStop(ord(cur)[1]) && ord(cur)[2]==="p2"`), "End-Hotel am Anreisetag nicht verschiebbar: "+await rp(`ord(cur).map(function(x){ return isHStop(x) ? "H" : x; }).join(",")`));
+  await page.locator("ol.plan li.st[data-id='p2'] .grip").focus(); await page.keyboard.press("ArrowUp"); await page.waitForTimeout(200);
+  ok(await rp(`!hFree(cur) && ord(cur).join(",")==="p1,p2"`), "Vorlage am Anreisetag nicht wiederhergestellt: "+await rp(`ord(cur).join(",")`));
+  await shot("anreisetag-start");
+});
+
 await test("Liste: besuchte Orte nach Sichtbarkeit filtern", async () => {
   await seed();
   // gestern besucht: p4, p5; p4 privat, p5 für Freunde; dazu heute p1 besucht (Reise)

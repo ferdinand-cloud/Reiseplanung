@@ -1110,6 +1110,7 @@ document.addEventListener("click", function(e){
       var mtg = P(sel) || (sel==="poi" && poiSel); if(meRoute && me && mtg && hasLoc(mtg)){ var mr = transit(me, mtg, todayKey()), fp = [me, mtg]; mr.legs.forEach(function(l){ if(l.t==="ride") l.stops.forEach(function(si){ fp.push(stLL(si)); }); }); fitPoints(fp, 1); }
       break;
     case "export": exportPlan(); break;
+    case "hsin": closeJpMore(); (function(){ var dk = t.getAttribute("data-day") || cur, t2 = T(); undoSnap = snapshot(); t2.hsIn = t2.hsIn || {}; if(t2.hsIn[dk]) delete t2.hsIn[dk]; else t2.hsIn[dk] = 1; save(); toast(t2.hsIn[dk] ? "Der Tag startet im Hotel" : "Der Tag startet nicht im Hotel", true); renderAll(); })(); break;
     case "legslist": closeJpMore(); legsList = !legsList; lsSet("rp-legs", legsList ? "1" : "0"); renderSheet(); break;
     case "rtoggle": // zentral: alle Etappen des Tages ein- oder ausblenden
       if(t.closest("#jpMenu")) closeJpMore();

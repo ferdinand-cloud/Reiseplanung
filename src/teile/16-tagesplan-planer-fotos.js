@@ -456,7 +456,7 @@ function renderDay(){
   FT.forEach(function(f){ h += flRow(f, cur, true); });
   // Planungsmodus (Ferdinand 08.12.): Hotel als leise Zeile; ist kein Stopp zu sehen und Start = Ziel, steht es nur einmal da
   var hOne = K2P && HS && HT && (HS.id || HS.n)===(HT.id || HT.n) && !ids.some(function(x){ return P(x) && !hid(x) && !isHStop(x); });
-  if(HS && !hOne && (!LG.length || LG[0][0]===HS)) h += hRow("@hs", "Start");
+  if(HS && HS.k!=="apt" && !hOne && (!LG.length || LG[0][0]===HS)) h += hRow("@hs", "Start"); // Anreisetag: Start am Flughafen = Flugzeile oben
   var prev = HS, n = 0;
   var nHid = 0, shown = 0, dgPrev = "";
   ids.forEach(function(id, i){
@@ -627,7 +627,7 @@ function dayFlow(D){
   // „Erledigte ausblenden“ bleibt auch in der Ansicht (Ferdinand 07.12. 21:21)
   if(ids.some(function(x){ return T().done[x]; })) h += "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>";
   var nHid = 0;
-  h += "<ul class=\"jlist\">"+hrow(HS, "Start");
+  h += "<ul class=\"jlist\">"+hrow(HS && HS.k!=="apt" ? HS : null, "Start");
   ids.forEach(function(id){ if(hid(id)){ nHid++; return; } if(P(id).k==="hotel"){ flush(); h += hrow(P(id), "Hotel"); } else run.push(id); });
   flush();
   if(nHid) h += "<li><button type=\"button\" class=\"jcard jhid\" data-act=\"hidedone\">"+nHid+(nHid===1?" erledigter Stopp":" erledigte Stopps")+" ausgeblendet · Einblenden</button></li>";

@@ -66,6 +66,7 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | `pubCm` | freigegebene Kommentare als Kopie je Ort (für Freunde ohne Zugriff auf die Reise) |
 | `dg` | Tag → Gruppen-ID → 1 (Gruppe am Tag als Block) |
 | `hfree` | Tag → 1: Unterkunft im Tagesplan frei verschoben |
+| `hsIn` | Tag → 1: Anreisetag (keine Unterkunft in der Vornacht) startet trotzdem im Hotel; ohne Eintrag Start am Ankunftsflughafen bzw. beim ersten Ziel |
 | `doneOrd` | 1 = Reihenfolge „Erledigtes zuerst“ einmalig bereinigt |
 | `updatedAt` | letzte Änderung (ms) |
 | `privP`, `privN`, `privPh`, `privTo` | **privat** markierte Orte, Notizen, Fotos; Freigaben je Beobachter |

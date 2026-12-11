@@ -689,7 +689,7 @@ function ortOwn(orte, start, end){
   var last = orte.filter(function(o){ return o.id && o.from; }).slice(-1)[0]; if(last && !m[end] && (last.to || end)===end) m[end] = last.id;
   return m;
 }
-var DAYF = ["order", "journal", "hfree", "dg"];
+var DAYF = ["order", "journal", "hfree", "hsIn", "dg"];
 function ortMovePlan(d){
   var t = T(); if(!d || d.mode!=="edit" || !t || t.opt || !ortChainOn(d)) return null;
   var old = t.orte.map(function(o){ return {id:o.id, from:o.from || t.start, to:o.to || t.end}; }).sort(function(a, b){ return a.from.localeCompare(b.from); });
@@ -1230,20 +1230,25 @@ function applyVisibleOrder(vis){
    sonst werden beide zu normalen Hotel-Stopps im Plan (freier Tag) */
 function applyOrderH(vis){
   var D = dayByKey(cur), H = D && D.hotel, HS = hStartOf(D), plain = vis.filter(function(x){ return x.charAt(0)!=="@"; }), s0 = vis.indexOf("@hs"), e0 = vis.indexOf("@he");
-  if(!H || !HS || hFree(cur) || ((s0 < 1) && (e0 < 0 || e0===vis.length-1))) return applyVisibleOrder(plain) && (hFreeTidy(cur), true);
+  if(!H || hFree(cur) || ((s0 < 1) && (e0 < 0 || e0===vis.length-1))) return applyVisibleOrder(plain) && (hFreeTidy(cur), true);
   var t = T(), a = ord(cur), set = {}; plain.forEach(function(id){ set[id] = 1; });
   var q = plain.slice(), out = a.map(function(id){ return set[id] ? q.shift() : id; });
   var mk = function(s){ var X = s ? HS : H, nid = uid("v"); t.places[nid] = {id:nid, of:X.id, k:"hotel", n:X.n, c:"hotel", la:X.la, lo:X.lo, addr:X.addr || ""}; return nid; };
   var res = {};
   vis.forEach(function(x, i){ if(x!=="@hs" && x!=="@he") return; var nid = res[x] = mk(x==="@hs");
     if(i===0) out.unshift(nid); else if(i===vis.length-1) out.push(nid); else { var pv = vis[i-1]; out.splice(out.indexOf(res[pv] || pv)+1, 0, nid); } });
-  if(s0 < 0) out.unshift(mk(true));   // Start-Zeile war nicht zu sehen (heute ab Standort): Start bleibt vorn
+  if(s0 < 0 && HS) out.unshift(mk(true));   // Start-Zeile war nicht zu sehen (heute ab Standort): Start bleibt vorn
   if(e0 < 0) out.push(mk());
   t.order[cur] = out; t.hfree = t.hfree || {}; t.hfree[cur] = 1; save(); return true;
 }
 /* freier Tag: Hotel wieder vorn und hinten (beide offen) → zurück zur Vorlage */
 function hFreeTidy(k){
   if(!hFree(k)) return; var t = T(), o = ord(k), a = o[0], b = o[o.length-1];
+  if(!hStartOf(dayByKey(k))){ // Anreisetag ohne Start im Hotel: nur das End-Hotel zurück ans Ende
+    if(!o.length || !isHStop(b) || t.done[b] || o.slice(0, -1).some(isHStop)) return;
+    ["done","times","notes","photos","privP"].forEach(function(f){ if(t[f]) delete t[f][b]; }); delete t.places[b];
+    t.order[k] = o.slice(0, -1); delete t.hfree[k]; save(); return;
+  }
   if(o.length < 2 || !isHStop(a) || !isHStop(b) || t.done[a] || t.done[b] || o.slice(1, -1).some(isHStop)) return;
   [a, b].forEach(function(x){ ["done","times","notes","photos","privP"].forEach(function(f){ if(t[f]) delete t[f][x]; }); delete t.places[x]; });
   t.order[k] = o.slice(1, -1); delete t.hfree[k]; save();
