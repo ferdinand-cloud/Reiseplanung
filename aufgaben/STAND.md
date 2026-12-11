@@ -2,9 +2,9 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1106** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (0)
+## Wartet auf deine Entscheidung (1)
 
-_nichts_
+- [Adress-Vorschläge beim Tippen zeigen](wartet-auf-dich/2026-12-11-adress-vorschlaege.md) – Weg für Adress-Vorschläge (A Photon richtig nutzen · B Apple MapKit · C Google) · Vorschläge in dieser Datei · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFR3uwXXf8a3WaGbvQVxSUGD)
 
 ## Zu testen am iPhone (34)
 
@@ -43,10 +43,9 @@ _nichts_
 - [Suche: Tipp auf Profilbild öffnet das Profil](zu-testen/2026-12-11-suche-profilbild-oeffnet-profil.md) – Suche › Person suchen › Profilbild in der Trefferliste antippen → Profil öffnet sich; dort Profilbild antippen → groß · ab v1102
 - [Unterkunft einplanen neu gestalten](zu-testen/2026-12-11-unterkunft-einplanen.md) – Hotel antippen › Unterkunft: Nächte-Leiste (Tag antippen, Enden ziehen), Uhrzeit, Buchungsdaten, „Nur zur Auswahl merken“ → Liste; Hotel auf der Karte merken → zählt unter Unterkünfte · v1091
 
-## In Arbeit (2)
+## In Arbeit (1)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
-- [Adress-Vorschläge beim Tippen zeigen](in-arbeit/2026-12-11-adress-vorschlaege.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFR3uwXXf8a3WaGbvQVxSUGD)
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
