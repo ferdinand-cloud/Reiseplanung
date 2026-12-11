@@ -9268,3 +9268,8 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .plh-tkl li+li::before{left:14px !important}
 .plh-tkn{display:flex;gap:8px;margin:12px 4px 0;font:400 13.5px/1.35 var(--f-body);color:var(--muted)}.plh-tkn svg{flex:none;width:16px;height:16px;margin-top:1px}
 #plhTake .plh-foot{position:static;padding-top:14px}
+/* Platzhalter-Karte über der Karte: Tagesplan-Leiste, untere Knöpfe, Kartenknöpfe und Startkasten treten zurück (die Karte dient nur der Wahl, Knöpfe würden Schilder verdecken) – sonst scheinen sie durch das Glas (Live-Prüfung 11.12.2026, v1087) */
+@media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
+  body:has(#plhPop:not([hidden])):not(.sheetfull) .sheet,body:has(#plhPop:not([hidden])):not(.sheetfull) #sheetOpen,body:has(#plhPop:not([hidden])):not(.sheetfull) .k2dock,body:has(#plhPop:not([hidden])):not(.sheetfull) #ctrl{opacity:0;pointer-events:none}
+}}
+body:has(#plhPop:not([hidden])) #stsBox{opacity:0;pointer-events:none}
