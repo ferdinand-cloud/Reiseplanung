@@ -2,9 +2,9 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1097** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (0)
+## Wartet auf deine Entscheidung (1)
 
-_nichts_
+- [Menüs immer ganz im Bildschirm zeigen](wartet-auf-dich/2026-12-11-menues-im-bildschirm.md) – wie Menüs am Knopf ausweichen, wenn sie nicht passen (Ausweichen wie iOS / kürzer + scrollen / Bereich von unten) · Vorschläge im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBGDoNEXv7pFxJLStarDu6e)
 
 ## Zu testen am iPhone (30)
 
@@ -39,9 +39,9 @@ _nichts_
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 - [Unterkunft einplanen neu gestalten](zu-testen/2026-12-11-unterkunft-einplanen.md) – Hotel antippen › Unterkunft: Nächte-Leiste (Tag antippen, Enden ziehen), Uhrzeit, Buchungsdaten, „Nur zur Auswahl merken“ → Liste; Hotel auf der Karte merken → zählt unter Unterkünfte · v1091
 
-## In Arbeit (1)
+## In Arbeit (0)
 
-- [Menüs immer ganz im Bildschirm zeigen](in-arbeit/2026-12-11-menues-im-bildschirm.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBGDoNEXv7pFxJLStarDu6e)
+_nichts_
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 
