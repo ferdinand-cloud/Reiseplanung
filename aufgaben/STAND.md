@@ -1,10 +1,10 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1090** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1091** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (1)
 
-- [Unterkunft einplanen neu gestalten](wartet-auf-dich/2026-12-11-unterkunft-einplanen.md) – Design A/B/C für „Unterkunft einplanen“ · Vorschläge in Projektdateien unterkunft-einplanen/ (gemerkt = zur Auswahl ist entschieden, 11.12.) · Thread: Unterkunft einplanen neu gestalten
+- [Mitteilungen: Haken nicht beim Scrollen umschalten](wartet-auf-dich/2026-12-11-mitteilungen-tippschutz.md) – Entwurf C1/C2/C3 (Bereich von unten je Art) · Vorschläge in Projektdateien mitteilungen-push/entwuerfe-c/ · Thread: Push für alle Mitteilungsarten klären
 
 ## Zu testen am iPhone (25)
 
@@ -34,9 +34,9 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Reise teilen im Chat neu gestalten](zu-testen/2026-12-11-reise-teilen-chat.md) – Chat › + › Reise teilen › Reise antippen: Bereich von unten mit Vorschau, drei Zeilen mit Kreis rechts, „Senden“ unten; i-Knopf zeigt, was die Person sieht und kann; Tipp daneben schließt nur die Info · v1087
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 
-## In Arbeit (0)
+## In Arbeit (1)
 
-_nichts_
+- [Unterkunft einplanen neu gestalten](in-arbeit/2026-12-11-unterkunft-einplanen.md) – entschieden: 2026-12-11 – gemerkt = zur Auswahl; Design B „Nächte als Leiste“ (erst C getippt, dann korrigiert) · Thread: Unterkunft einplanen neu gestalten
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 
