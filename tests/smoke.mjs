@@ -15682,7 +15682,9 @@ await test("Regel BEWEGUNG.md Block 3 Nr. 10: Seitenwischen am linken Rand (Such
   await seed(); await page.waitForTimeout(300);
   const bad = [];
   for (const op of ["openChPage()", "openGsPage()", "openLsPage()", "openDcPage()", "openProfile()"]) {
-    await rp(op+"; true"); await page.waitForTimeout(500);
+    await rp(op+"; true");
+    await page.waitForFunction(() => window.__rp(`(function(){ var id = SWP_PG[swpNow()], root = id && $(id), e = document.elementFromPoint(8, innerHeight * .45); return !!(root && !root.hidden && e && root.contains(e)); })()`), null, {timeout:5000}).catch(() => {});
+    await page.waitForTimeout(150);
     const r = JSON.parse(await rp(`(function(){ var id = SWP_PG[swpNow()], root = id && $(id); if(!root) return JSON.stringify({err:"keine Seite "+swpNow()});
       var y = innerHeight * .45, tg = document.elementFromPoint(8, y), tm = document.elementFromPoint(200, y);
       function fire(el, x){ if(!el || !root.contains(el)) return null; var tc = new Touch({identifier:Date.now(), target:el, clientX:x, clientY:y}), ev = new TouchEvent("touchstart", {touches:[tc], targetTouches:[tc], changedTouches:[tc], bubbles:true, cancelable:true});
