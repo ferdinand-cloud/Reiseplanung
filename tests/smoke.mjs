@@ -6734,6 +6734,8 @@ await test("Regel BEWEGUNG.md Block 2 (10.12.): EIN Weg für alle Flächen von u
     ["Reise teilen", `META.t_test = {owner:"u_me", members:["u_me"], admins:[], invites:[], viewInvites:[]}; cxTripAsk("t_test"); true`, "#tsPop > .pop-card", `cxTripClose(); delete META.t_test`, 1],
     ["KI", `openAiChat(); true`, "#aiPop > .pop-card", `$("aiPop").hidden = true`, 1],
     ["Alle Bewertungen", `DC.items = [1, 2, 6, 3].map(function(v, i){ return {key:"u_f"+i+"/r", by:"u_f"+i, fname:"f"+i, n:"MoMA", la:40.7614, lo:-73.9776, rating:v, photos:[], note:"", cm:[], at:Date.now()}; }); DC.at = Date.now(); select("p3"); rvAllOpen(0); true`, "#rvPop > .pop-card", `rvAllClose(); DC.items = []; select(null)`, 1],
+    ["Gruppe bearbeiten", `FG = [{id:"g1", n:"Familie", m:["u_anna"]}]; closeCatPop(); openFgEd("g1"); true`, "#catPop > .pop-card", `FGED = null; closeCatPop()`, 1],
+    ["Personen hinzufügen", `FG = [{id:"g1", n:"Familie", m:["u_anna"]}]; openFgEd("g1"); gbAddOpen(); true`, "#gbAddPop > .pop-card", `gbAddClose(); FGED = null; closeCatPop(); FG = []`, 1],
     ["Reise-Menü", `$("k2trip").click(); true`, "#tripMenu", `closeMenus()`, 0],
     ["Werkzeuge", `$("layersBtn").click(); true`, "#layers", `$("layers").hidden = true; document.body.classList.remove("k2lay")`, 0],
   ];
@@ -12464,10 +12466,19 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   await tapS("#catPop [data-act=fgsave]"); await page.waitForTimeout(150);
   ok(await rp(`FG.length===0 && !!document.querySelector("#catPop .fg-card")`), "Gruppe ohne Namen gespeichert");
   await page.fill("#fgName", "Familie");
-  await tapS('#catPop .frs-row[data-uid="u_anna"]'); await page.waitForTimeout(120);
-  await tapS('#catPop .frs-row[data-uid="u_ludwig"]'); await page.waitForTimeout(120);
+  // Entwurf B (11.12.): „Personen hinzufügen ›“ öffnet einen Bereich darüber, erst „n hinzufügen“ übernimmt
+  await tapS("#catPop [data-act=gbadd]");
+  await page.waitForFunction(() => window.__rp(`!!$("gbAddPop") && !$("gbAddPop").hidden`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(700);
+  ok(await rp(`$("gbAddPop").querySelector("[data-act=gbaddok]").disabled`), "„Hinzufügen“ ohne Auswahl antippbar");
+  await tapS('#gbAddPop .frs-row[data-uid="u_anna"]'); await page.waitForTimeout(120);
+  await tapS('#gbAddPop .frs-row[data-uid="u_ludwig"]'); await page.waitForTimeout(120);
+  ok(/2 hinzufügen/.test(await page.locator("#gbAddPop [data-act=gbaddok]").textContent()) && await page.locator("#gbAddPop .frs-row.on .chg-ck svg").count()===2, "Auswahl im Bereich „Personen hinzufügen“ falsch");
+  await shot("fg-hinzufuegen");
+  await tapS("#gbAddPop [data-act=gbaddok]"); await page.waitForTimeout(250);
+  ok(await rp(`$("gbAddPop").hidden`), "„Personen hinzufügen“ schließt nicht");
   ok(await rp(`document.getElementById("fgName").value`)==="Familie", "Name geht beim Auswählen verloren");
-  ok(await page.locator("#catPop .frs-chip").count()===2, "Ausgewählte erscheinen nicht oben");
+  ok(await page.locator("#catPop .gb-row [data-act=fgtog]").count()===2 && await page.locator("#catPop .frs-chip, #catPop .frs-row").count()===0, "Mitglieder nicht genau einmal (nur mit −) gezeigt");
+  ok(/2 Personen/.test(await page.locator("#catPop .gb-sub").textContent()) && await page.locator("#catPop .gb-stk .gb-av").count()===2, "Kopf zeigt Mitglieder nicht");
   await shot("fg-bearbeiten");
   await tapS("#catPop [data-act=fgsave]"); await page.waitForTimeout(250);
   ok(await rp(`FG.length===1 && FG[0].n==="Familie" && FG[0].m.join()==="u_anna,u_ludwig"`), "Gruppe falsch gespeichert: "+await rp(`JSON.stringify(FG)`));
@@ -12514,6 +12525,9 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   await tapS('#acctPop [data-act=frmain][data-v="grp"]'); await page.waitForTimeout(250);
   await tapS('#acctPop [data-act=fgopen][data-g="gk"]'); await page.waitForTimeout(200);
   ok(await rp(`var c = getComputedStyle(document.querySelector("#catPop [data-act=fgdel]")).color.match(/\\d+/g).map(Number); c[0] > c[1] + 40`), "Löschen-Knopf nicht rot");
+  // Mitglied mit − entfernen (erst „Fertig“ speichert)
+  await tapS('#catPop .gb-rm[data-uid="u_anna"]'); await page.waitForTimeout(150);
+  ok(await page.locator('#catPop .gb-rm[data-uid="u_anna"]').count()===0 && await rp(`fgGet("gk").m.indexOf("u_anna") > -1`), "− entfernt nicht (oder speichert schon vor „Fertig“)");
   await tapS("#catPop [data-act=fgdel]"); await page.waitForTimeout(200);
   ok(await visible("#cfPop .cf-card") && await rp(`FG.length===2`), "Löschen ohne Rückfrage");
   await tapS("#cfPop .cf-ok"); await page.waitForTimeout(200);

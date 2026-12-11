@@ -924,7 +924,7 @@ var CONFIRM = {
   pfdel:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.", "Löschen"],
   trippurge:["Endgültig löschen?", "Die Reise wird mit allen Orten, Notizen und Fotos dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.", "Endgültig löschen"],
   minvdel:["Einladung zurückziehen?", "", "Zurückziehen"],
-  fgdel:["Gruppe löschen?", "Die Personen bleiben deine Freunde – nur die Gruppe verschwindet.", "Löschen"],
+  fgdel:["Gruppe löschen?", "Die Gruppe wird entfernt. Deine Freunde bleiben, wie sie sind.", "Gruppe löschen"],
   gkeydel:["Google-Schlüssel entfernen?", "", "Entfernen"],
   tlkeydel:["Transitland-Schlüssel entfernen?", "Der ÖPNV kommt dann wieder aus OpenStreetMap.", "Entfernen"],
   evkeydel:["Ticketmaster-Schlüssel entfernen?", "Events lassen sich dann erst nach erneutem Eintragen wieder laden.", "Entfernen"]

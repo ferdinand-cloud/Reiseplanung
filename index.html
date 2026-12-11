@@ -9243,6 +9243,60 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 /* KI-Chat aus einem Bereich: Kontextzeile einzeilig mit … statt unter die Kopfknöpfe zu laufen */
 .ai-tt small::before{flex:0 0 7px}
 .ai-tt small .ai-cx{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* ===== Gruppe bearbeiten, Entwurf B „Mitglieder zuerst“ (Ferdinand 11.12.2026, renderFgEd/gbAdd* in 05-export-offline.js) =====
+   Kopf: überlappende Profilbilder, Name als großes Feld mit Stift, Zeile mit Schloss; Insel „Personen hinzufügen ›“ + Mitglieder mit −;
+   „Gruppe löschen“ als eigene leise rote Insel; „Personen hinzufügen“ als Bereich darüber mit Auswahlkreisen (wie Neue Chatgruppe). */
+.gb-card .gb-top{display:flex;flex-direction:column;align-items:center;margin:2px 0 18px}
+.gb-card .gb-stk{display:flex;justify-content:center;margin-bottom:10px}
+.gb-card .gb-av{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;object-fit:cover;font:600 20px/1 var(--f-body);box-shadow:0 0 0 2.5px var(--sheet,#fff);background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+.gb-card .gb-av + .gb-av{margin-left:-12px}
+.gb-card .gb-av0{background:rgba(118,118,128,.12);color:var(--muted)}
+.gb-card .gb-av0 svg{width:24px;height:24px;stroke-width:1.25}
+.gb-card .gb-nm{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%;cursor:text}
+.gb-card .gb-nm input{width:auto;min-width:40px;max-width:calc(100vw - 110px);height:34px;margin:0;padding:0 !important;border:0 !important;border-radius:0;background:transparent !important;box-shadow:none !important;outline:none;text-align:center;font:600 21px/34px var(--f-body);color:var(--ink)}
+.gb-card .gb-nm input::placeholder{color:var(--muted);opacity:1}
+.gb-card .gb-pen{flex:none;margin-left:6px;color:var(--muted);display:grid;place-items:center}
+.gb-card .gb-pen svg{width:17px;height:17px;stroke-width:1.25}
+.gb-card .gb-nm:focus-within .gb-pen{color:var(--accent)}
+.gb-card .gb-sub{display:flex;align-items:center;gap:5px;margin:4px 0 0;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.gb-card .gb-sub svg{width:13px;height:13px;stroke-width:1.1;flex:none}
+.gb-card .gb-isl{border-radius:16px;background:var(--pg-isl,rgba(255,255,255,.78));box-shadow:0 0 0 .5px var(--hair,var(--line));overflow:hidden}
+.gb-card .gb-isl + .gb-isl{margin-top:14px}
+.gb-card .gb-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;box-sizing:border-box;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left}
+button.gb-row{cursor:pointer}
+.gb-card .gb-row + .gb-row::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:var(--hair,var(--line))}
+.gb-card .gb-row > b{flex:1;min-width:0;font:500 15.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gb-card .gb-ci,.gb-card .gb-rav{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:grid;place-items:center;object-fit:cover;font:600 16px/1 var(--f-body)}
+.gb-card .gb-ci{background:rgba(118,118,128,.12);color:var(--ink)}
+.gb-card .gb-ci svg{width:18px;height:18px;stroke-width:1.25}
+.gb-card .gb-rav.init{background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+.gb-card .gb-chev{width:16px;height:16px;flex:none;color:var(--muted);stroke-width:1.25}
+.gb-card .gb-rm{width:30px;height:30px;flex:none;margin:0;padding:0;border:0;border-radius:50%;background:rgba(118,118,128,.12);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.gb-card .gb-rm svg{width:18px;height:18px}
+.gb-card .gb-del .gb-row{justify-content:center;gap:8px;color:var(--del,#C4584F)}
+.gb-card .gb-del .gb-row > b{flex:none}
+.gb-card .gb-del .gb-row svg{width:18px;height:18px;stroke-width:1.25}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .gb-card :is(.gb-av,.gb-rav.init){background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)} }
+:root[data-theme="dark"] .gb-card :is(.gb-av,.gb-rav.init){background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)}
+:root[data-theme="dark"] .gb-card .gb-av0{background:rgba(118,118,128,.24);color:var(--muted)}
+/* Personen hinzufügen: Suche als runde Kapsel, Liste als Insel, Auswahlkreis rechts */
+.gba-card .frs-q{min-height:46px;border-radius:23px;padding:0 16px;background:rgba(118,118,128,.12);margin:0 0 12px}
+.gba-card .frs-q svg{width:18px;height:18px;flex:0 0 18px;stroke-width:1.25}
+.gba-card .frs-big{display:block;height:auto;max-height:min(52vh,460px);gap:0;padding:0;border-radius:16px;background:var(--pg-isl,rgba(255,255,255,.78));box-shadow:0 0 0 .5px var(--hair,var(--line));overflow-y:auto;overscroll-behavior:contain}
+.gba-card .frs-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.gba-card .frs-row + .frs-row::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:var(--hair,var(--line))}
+.gba-card .frs-row b{font-weight:500;font-size:15.5px}
+.gba-card .frs-av{width:40px;height:40px;flex:0 0 40px;font-size:16px;font-weight:600}
+.gba-card .frs-av.init{background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .gba-card .frs-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)} }
+:root[data-theme="dark"] .gba-card .frs-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)}
+.gba-card .chg-ck{width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1.25px rgba(60,60,67,.3);display:grid;place-items:center;color:var(--onac,#fff)}
+.gba-card .chg-ck svg{width:13px;height:13px}
+.gba-card .on .chg-ck{background:var(--accent);box-shadow:none}
+.gba-card .gb-none{margin:6px 4px 4px;text-align:center}
+
+
 /* ===== Rückfrage „Schwebende Glasinseln“ (Entwurf C, Ferdinand 11.12.2026; BEWEGUNG.md Block 2 Nr. 16) – askConfirm/askChoice (cfShow).
    Zwei Inseln unten mit 8 px Rand: oben Symbol + Titel/Text + Aktion(en) volle Breite, darunter eigene Insel „Abbrechen“.
    Die Hülle .cfc reicht bis zur Unterkante (Wegwischen, WEG) und ist selbst durchlässig: Tipp in die Lücken = daneben = Abbrechen. ===== */
@@ -11448,17 +11502,52 @@ function openFgEd(id, uid0){
 function fgCancel(){ var cp = $("catPop"); if(!FGED || cp.hidden || !cp.querySelector(".fg-card")) return false; var bk = FGED.back; FGED = null; fgBack(bk); return true; }
 function fgBack(bk){ if(bk){ FRPOP = "grp"; frPopRender(true); } else { FRPOP = ""; closeCatPop(); } }
 function fgKeep(){ var i = $("fgName"); if(i && FGED) FGED.n = i.value; }
+/* „Gruppe bearbeiten“ Entwurf B „Mitglieder zuerst“ (Ferdinand 11.12.2026, Fable-Entwürfe gruppe-bearbeiten/entwuerfe/):
+   Kopf mit überlappenden Profilbildern, Name als großes Feld mit Stift (direkt umbenennen), „n Personen · nur für dich sichtbar“;
+   eine Insel: „Personen hinzufügen ›“ (eigener Bereich von unten darüber, gbAdd*) und nur die Mitglieder mit − zum Entfernen;
+   „Gruppe löschen“ als eigene leise rote Insel mit Rückfrage; Hauptaktion „Fertig“ unten über die volle Breite.
+   Jede Person steht nur an EINER Stelle (keine Kapseln mehr zusätzlich zur Liste). */
+var GBMIN = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5.5 10h9\"/></svg>";
+function gbMem(){ return Object.keys(FGED.sel).sort(function(a, b){ return String(chName(a)).localeCompare(String(chName(b)), "de", {sensitivity:"base"}); }); }
 function renderFgEd(first){
   if(!FGED) return; if(!first) fgKeep();   // beim Öffnen nicht den Namen aus dem zuletzt offenen (nur versteckten) Fenster übernehmen
-  var us = Object.keys(FGED.sel), n = us.length;
-  var h = "<div class=\"pop-card ask-card fg-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gruppe\"><div class=\"pop-head\"><h4>"+(FGED.id ? "Gruppe bearbeiten" : "Neue Gruppe")+"</h4><button type=\"button\" class=\"x\" data-act=\"fgcancel\" aria-label=\"Schließen\">×</button></div>"+
-    "<label class=\"fg-name\"><span class=\"fg-ic\">"+FGICO+"</span><input type=\"text\" id=\"fgName\" maxlength=\"40\" value=\""+esc(FGED.n)+"\" placeholder=\"Name, z. B. Familie\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Gruppe\"></label>"+
-    "<div class=\"ask-h\"><span>"+(n ? n+(n===1 ? " Person" : " Personen") : "Noch niemand in der Gruppe")+"</span><span>nur für dich sichtbar</span></div>"+
-    (n ? "<div class=\"frs-sel\">"+us.map(function(u){ return "<button type=\"button\" class=\"frs-chip\" data-act=\"fgtog\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+esc(atn(chName(u)))+"<i aria-hidden=\"true\">×</i></button>"; }).join("")+"</div>" : "")+
-    frSearchHTML("fg", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "fgtog", "", FGED.sel, true)+
-    "<div class=\"pf-acts fg-acts\">"+(FGED.id ? "<button type=\"button\" class=\"btn g\" data-act=\"fgdel\" data-g=\""+esc(FGED.id)+"\">Löschen</button>" : "")+"<button type=\"button\" class=\"btn\" data-act=\"fgsave\">Fertig</button></div></div>";
+  var us = gbMem(), n = us.length, av = us.slice(0, 5);
+  var h = "<div class=\"pop-card ask-card fg-card gb-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gruppe\"><div class=\"pop-head\"><h4>"+(FGED.id ? "Gruppe bearbeiten" : "Neue Gruppe")+"</h4><button type=\"button\" class=\"x\" data-act=\"fgcancel\" aria-label=\"Schließen\">×</button></div>"+
+    "<div class=\"gb-top\"><div class=\"gb-stk\""+(av.length ? "" : " data-n=\"0\"")+" aria-hidden=\"true\">"+(av.length ? av.map(function(u){ return chAv(u, "gb-av"); }).join("") : "<span class=\"gb-av gb-av0\">"+FGICO+"</span>")+"</div>"+
+    "<label class=\"gb-nm\"><input type=\"text\" id=\"fgName\" maxlength=\"40\" value=\""+esc(FGED.n)+"\" placeholder=\"Name der Gruppe\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Gruppe\"><span class=\"gb-pen\">"+ic("edit")+"</span></label>"+
+    "<p class=\"gb-sub\">"+ic("lock")+"<span>"+(n ? n+(n===1 ? " Person" : " Personen") : "Noch niemand")+" · nur für dich sichtbar</span></p></div>"+
+    "<div class=\"gb-isl\"><button type=\"button\" class=\"gb-row gb-add\" data-act=\"gbadd\"><span class=\"gb-ci\">"+ic("plus")+"</span><b>Personen hinzufügen</b>"+ic("chev", "gb-chev")+"</button>"+
+      us.map(function(u){ var nm = atn(chName(u)); return "<div class=\"gb-row\">"+chAv(u, "gb-rav")+"<b>"+esc(nm)+"</b><button type=\"button\" class=\"gb-rm\" data-act=\"fgtog\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(nm)+" entfernen\">"+GBMIN+"</button></div>"; }).join("")+"</div>"+
+    (FGED.id ? "<div class=\"gb-isl gb-del\"><button type=\"button\" class=\"gb-row\" data-act=\"fgdel\" data-g=\""+esc(FGED.id)+"\">"+ic("del")+"<b>Gruppe löschen</b></button></div>" : "")+
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-act=\"fgsave\">Fertig</button></div></div>";
   if(first){ var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; } else catKeep(h);
+  gbNmFit($("fgName"));
 }
+// Namensfeld so breit wie der Text, damit der Stift direkt daneben steht (field-sizing kennt iOS-Safari nicht sicher)
+var GBCV = null;
+function gbNmFit(i){ if(!i || !i.closest(".gb-nm")) return; var cs = getComputedStyle(i); GBCV = GBCV || document.createElement("canvas"); var x = GBCV.getContext("2d");
+  x.font = cs.fontWeight+" "+cs.fontSize+" "+cs.fontFamily; i.style.width = Math.ceil(x.measureText(i.value || i.placeholder || "").width + 6)+"px"; }
+document.addEventListener("input", function(e){ if(e.target && e.target.id==="fgName") gbNmFit(e.target); });
+/* „Personen hinzufügen“: Bereich von unten über „Gruppe bearbeiten“ (Bereich auf Bereich), Suche + Freunde, die noch nicht in der Gruppe sind,
+   Auswahlkreis rechts; erst „n hinzufügen“ übernimmt sie in die Gruppe (gespeichert wird weiter mit „Fertig“). */
+var GBADD = null;
+function gbAddOpen(){ if(!FGED) return; fgKeep(); GBADD = {sel:{}}; frSearchDone("gba"); gbAddRender(true); }
+function gbAddClose(){ GBADD = null; var el = $("gbAddPop"); if(el) el.hidden = true; }
+function gbAddRender(first){
+  if(!GBADD || !FGED) return; var el = buPop("gbAddPop", gbAddClose), n = Object.keys(GBADD.sel).length;
+  var cand = FR.friends.filter(function(f){ return f.uid && !FGED.sel[f.uid]; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; });
+  FRS.gba = FRS.gba || {q:""}; FRS.gba.ck = 1;
+  var h = "<div class=\"pop-card gb-card gba-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Personen hinzufügen\">"+buHead("Personen hinzufügen", "data-act=\"gbaddx\"")+
+    (cand.length ? frSearchHTML("gba", cand, "gbasel", "", GBADD.sel, true) : "<p class=\"note gb-none\">Alle deine Freunde sind schon in der Gruppe.</p>")+
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-act=\"gbaddok\""+(n ? "" : " disabled")+">"+(n ? n+" hinzufügen" : "Hinzufügen")+"</button></div></div>";
+  if(first || el.hidden) buShow(el, h);
+  else { var r = el.querySelector(".frs-res"), st = r ? r.scrollTop : 0; el.innerHTML = h; var r2 = el.querySelector(".frs-res"); if(r2) r2.scrollTop = st; }
+}
+function gbAddTog(u){ if(!GBADD || !u) return; if(GBADD.sel[u]) delete GBADD.sel[u]; else GBADD.sel[u] = 1;
+  var el = $("gbAddPop"); if(!el) return; var n = Object.keys(GBADD.sel).length;
+  [].forEach.call(el.querySelectorAll(".frs-row[data-uid=\""+u+"\"]"), function(b){ var on = !!GBADD.sel[u]; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); var c = b.querySelector(".chg-ck"); if(c) c.innerHTML = on ? CHGCK : ""; });
+  var ok = el.querySelector("[data-act=gbaddok]"); if(ok){ ok.disabled = !n; ok.textContent = n ? n+" hinzufügen" : "Hinzufügen"; } }
+function gbAddOk(){ if(!GBADD || !FGED) return; Object.keys(GBADD.sel).forEach(function(u){ FGED.sel[u] = 1; }); gbAddClose(); renderFgEd(); }
 function fgSave(){
   fgKeep(); if(!FGED) return; var nm = FGED.n.trim().replace(/\s+/g, " ").slice(0, 40);
   if(!nm){ toast("Gib der Gruppe einen Namen", false); var i = $("fgName"); if(i) i.focus(); return; }
@@ -27384,7 +27473,7 @@ var CONFIRM = {
   pfdel:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.", "Löschen"],
   trippurge:["Endgültig löschen?", "Die Reise wird mit allen Orten, Notizen und Fotos dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.", "Endgültig löschen"],
   minvdel:["Einladung zurückziehen?", "", "Zurückziehen"],
-  fgdel:["Gruppe löschen?", "Die Personen bleiben deine Freunde – nur die Gruppe verschwindet.", "Löschen"],
+  fgdel:["Gruppe löschen?", "Die Gruppe wird entfernt. Deine Freunde bleiben, wie sie sind.", "Gruppe löschen"],
   gkeydel:["Google-Schlüssel entfernen?", "", "Entfernen"],
   tlkeydel:["Transitland-Schlüssel entfernen?", "Der ÖPNV kommt dann wieder aus OpenStreetMap.", "Entfernen"],
   evkeydel:["Ticketmaster-Schlüssel entfernen?", "Events lassen sich dann erst nach erneutem Eintragen wieder laden.", "Entfernen"]
@@ -33686,6 +33775,10 @@ document.addEventListener("click", function(e){
     case "fgtog": if(FGED){ var fgu = t.getAttribute("data-uid"); if(FGED.sel[fgu]) delete FGED.sel[fgu]; else FGED.sel[fgu] = 1; renderFgEd(); } break;
     case "fgsave": fgSave(); break;
     case "fgdel": fgDel(t.getAttribute("data-g")); break;
+    case "gbadd": gbAddOpen(); break;
+    case "gbaddx": gbAddClose(); break;
+    case "gbasel": gbAddTog(t.getAttribute("data-uid")); break;
+    case "gbaddok": gbAddOk(); break;
     case "fgfor": if(!FG.length){ openFgEd("", t.getAttribute("data-uid")); break; } jpPopover("", t, fgForHTML(t.getAttribute("data-uid")), "fgfor"); break;
     case "fgset": fgSet(t.getAttribute("data-g"), t.getAttribute("data-uid")); break;
     case "askgrp": askKeep(); askGrp(t.getAttribute("data-g")); break;

@@ -248,17 +248,52 @@ function openFgEd(id, uid0){
 function fgCancel(){ var cp = $("catPop"); if(!FGED || cp.hidden || !cp.querySelector(".fg-card")) return false; var bk = FGED.back; FGED = null; fgBack(bk); return true; }
 function fgBack(bk){ if(bk){ FRPOP = "grp"; frPopRender(true); } else { FRPOP = ""; closeCatPop(); } }
 function fgKeep(){ var i = $("fgName"); if(i && FGED) FGED.n = i.value; }
+/* „Gruppe bearbeiten“ Entwurf B „Mitglieder zuerst“ (Ferdinand 11.12.2026, Fable-Entwürfe gruppe-bearbeiten/entwuerfe/):
+   Kopf mit überlappenden Profilbildern, Name als großes Feld mit Stift (direkt umbenennen), „n Personen · nur für dich sichtbar“;
+   eine Insel: „Personen hinzufügen ›“ (eigener Bereich von unten darüber, gbAdd*) und nur die Mitglieder mit − zum Entfernen;
+   „Gruppe löschen“ als eigene leise rote Insel mit Rückfrage; Hauptaktion „Fertig“ unten über die volle Breite.
+   Jede Person steht nur an EINER Stelle (keine Kapseln mehr zusätzlich zur Liste). */
+var GBMIN = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5.5 10h9\"/></svg>";
+function gbMem(){ return Object.keys(FGED.sel).sort(function(a, b){ return String(chName(a)).localeCompare(String(chName(b)), "de", {sensitivity:"base"}); }); }
 function renderFgEd(first){
   if(!FGED) return; if(!first) fgKeep();   // beim Öffnen nicht den Namen aus dem zuletzt offenen (nur versteckten) Fenster übernehmen
-  var us = Object.keys(FGED.sel), n = us.length;
-  var h = "<div class=\"pop-card ask-card fg-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gruppe\"><div class=\"pop-head\"><h4>"+(FGED.id ? "Gruppe bearbeiten" : "Neue Gruppe")+"</h4><button type=\"button\" class=\"x\" data-act=\"fgcancel\" aria-label=\"Schließen\">×</button></div>"+
-    "<label class=\"fg-name\"><span class=\"fg-ic\">"+FGICO+"</span><input type=\"text\" id=\"fgName\" maxlength=\"40\" value=\""+esc(FGED.n)+"\" placeholder=\"Name, z. B. Familie\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Gruppe\"></label>"+
-    "<div class=\"ask-h\"><span>"+(n ? n+(n===1 ? " Person" : " Personen") : "Noch niemand in der Gruppe")+"</span><span>nur für dich sichtbar</span></div>"+
-    (n ? "<div class=\"frs-sel\">"+us.map(function(u){ return "<button type=\"button\" class=\"frs-chip\" data-act=\"fgtog\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(atn(chName(u)))+" entfernen\">"+esc(atn(chName(u)))+"<i aria-hidden=\"true\">×</i></button>"; }).join("")+"</div>" : "")+
-    frSearchHTML("fg", FR.friends.filter(function(f){ return f.uid; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; }), "fgtog", "", FGED.sel, true)+
-    "<div class=\"pf-acts fg-acts\">"+(FGED.id ? "<button type=\"button\" class=\"btn g\" data-act=\"fgdel\" data-g=\""+esc(FGED.id)+"\">Löschen</button>" : "")+"<button type=\"button\" class=\"btn\" data-act=\"fgsave\">Fertig</button></div></div>";
+  var us = gbMem(), n = us.length, av = us.slice(0, 5);
+  var h = "<div class=\"pop-card ask-card fg-card gb-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gruppe\"><div class=\"pop-head\"><h4>"+(FGED.id ? "Gruppe bearbeiten" : "Neue Gruppe")+"</h4><button type=\"button\" class=\"x\" data-act=\"fgcancel\" aria-label=\"Schließen\">×</button></div>"+
+    "<div class=\"gb-top\"><div class=\"gb-stk\""+(av.length ? "" : " data-n=\"0\"")+" aria-hidden=\"true\">"+(av.length ? av.map(function(u){ return chAv(u, "gb-av"); }).join("") : "<span class=\"gb-av gb-av0\">"+FGICO+"</span>")+"</div>"+
+    "<label class=\"gb-nm\"><input type=\"text\" id=\"fgName\" maxlength=\"40\" value=\""+esc(FGED.n)+"\" placeholder=\"Name der Gruppe\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Gruppe\"><span class=\"gb-pen\">"+ic("edit")+"</span></label>"+
+    "<p class=\"gb-sub\">"+ic("lock")+"<span>"+(n ? n+(n===1 ? " Person" : " Personen") : "Noch niemand")+" · nur für dich sichtbar</span></p></div>"+
+    "<div class=\"gb-isl\"><button type=\"button\" class=\"gb-row gb-add\" data-act=\"gbadd\"><span class=\"gb-ci\">"+ic("plus")+"</span><b>Personen hinzufügen</b>"+ic("chev", "gb-chev")+"</button>"+
+      us.map(function(u){ var nm = atn(chName(u)); return "<div class=\"gb-row\">"+chAv(u, "gb-rav")+"<b>"+esc(nm)+"</b><button type=\"button\" class=\"gb-rm\" data-act=\"fgtog\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(nm)+" entfernen\">"+GBMIN+"</button></div>"; }).join("")+"</div>"+
+    (FGED.id ? "<div class=\"gb-isl gb-del\"><button type=\"button\" class=\"gb-row\" data-act=\"fgdel\" data-g=\""+esc(FGED.id)+"\">"+ic("del")+"<b>Gruppe löschen</b></button></div>" : "")+
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-act=\"fgsave\">Fertig</button></div></div>";
   if(first){ var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; } else catKeep(h);
+  gbNmFit($("fgName"));
 }
+// Namensfeld so breit wie der Text, damit der Stift direkt daneben steht (field-sizing kennt iOS-Safari nicht sicher)
+var GBCV = null;
+function gbNmFit(i){ if(!i || !i.closest(".gb-nm")) return; var cs = getComputedStyle(i); GBCV = GBCV || document.createElement("canvas"); var x = GBCV.getContext("2d");
+  x.font = cs.fontWeight+" "+cs.fontSize+" "+cs.fontFamily; i.style.width = Math.ceil(x.measureText(i.value || i.placeholder || "").width + 6)+"px"; }
+document.addEventListener("input", function(e){ if(e.target && e.target.id==="fgName") gbNmFit(e.target); });
+/* „Personen hinzufügen“: Bereich von unten über „Gruppe bearbeiten“ (Bereich auf Bereich), Suche + Freunde, die noch nicht in der Gruppe sind,
+   Auswahlkreis rechts; erst „n hinzufügen“ übernimmt sie in die Gruppe (gespeichert wird weiter mit „Fertig“). */
+var GBADD = null;
+function gbAddOpen(){ if(!FGED) return; fgKeep(); GBADD = {sel:{}}; frSearchDone("gba"); gbAddRender(true); }
+function gbAddClose(){ GBADD = null; var el = $("gbAddPop"); if(el) el.hidden = true; }
+function gbAddRender(first){
+  if(!GBADD || !FGED) return; var el = buPop("gbAddPop", gbAddClose), n = Object.keys(GBADD.sel).length;
+  var cand = FR.friends.filter(function(f){ return f.uid && !FGED.sel[f.uid]; }).map(function(f){ return {uid:f.uid, name:chName(f.uid), email:f.email}; });
+  FRS.gba = FRS.gba || {q:""}; FRS.gba.ck = 1;
+  var h = "<div class=\"pop-card gb-card gba-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Personen hinzufügen\">"+buHead("Personen hinzufügen", "data-act=\"gbaddx\"")+
+    (cand.length ? frSearchHTML("gba", cand, "gbasel", "", GBADD.sel, true) : "<p class=\"note gb-none\">Alle deine Freunde sind schon in der Gruppe.</p>")+
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-act=\"gbaddok\""+(n ? "" : " disabled")+">"+(n ? n+" hinzufügen" : "Hinzufügen")+"</button></div></div>";
+  if(first || el.hidden) buShow(el, h);
+  else { var r = el.querySelector(".frs-res"), st = r ? r.scrollTop : 0; el.innerHTML = h; var r2 = el.querySelector(".frs-res"); if(r2) r2.scrollTop = st; }
+}
+function gbAddTog(u){ if(!GBADD || !u) return; if(GBADD.sel[u]) delete GBADD.sel[u]; else GBADD.sel[u] = 1;
+  var el = $("gbAddPop"); if(!el) return; var n = Object.keys(GBADD.sel).length;
+  [].forEach.call(el.querySelectorAll(".frs-row[data-uid=\""+u+"\"]"), function(b){ var on = !!GBADD.sel[u]; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); var c = b.querySelector(".chg-ck"); if(c) c.innerHTML = on ? CHGCK : ""; });
+  var ok = el.querySelector("[data-act=gbaddok]"); if(ok){ ok.disabled = !n; ok.textContent = n ? n+" hinzufügen" : "Hinzufügen"; } }
+function gbAddOk(){ if(!GBADD || !FGED) return; Object.keys(GBADD.sel).forEach(function(u){ FGED.sel[u] = 1; }); gbAddClose(); renderFgEd(); }
 function fgSave(){
   fgKeep(); if(!FGED) return; var nm = FGED.n.trim().replace(/\s+/g, " ").slice(0, 40);
   if(!nm){ toast("Gib der Gruppe einen Namen", false); var i = $("fgName"); if(i) i.focus(); return; }

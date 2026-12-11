@@ -9220,6 +9220,60 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 /* KI-Chat aus einem Bereich: Kontextzeile einzeilig mit … statt unter die Kopfknöpfe zu laufen */
 .ai-tt small::before{flex:0 0 7px}
 .ai-tt small .ai-cx{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* ===== Gruppe bearbeiten, Entwurf B „Mitglieder zuerst“ (Ferdinand 11.12.2026, renderFgEd/gbAdd* in 05-export-offline.js) =====
+   Kopf: überlappende Profilbilder, Name als großes Feld mit Stift, Zeile mit Schloss; Insel „Personen hinzufügen ›“ + Mitglieder mit −;
+   „Gruppe löschen“ als eigene leise rote Insel; „Personen hinzufügen“ als Bereich darüber mit Auswahlkreisen (wie Neue Chatgruppe). */
+.gb-card .gb-top{display:flex;flex-direction:column;align-items:center;margin:2px 0 18px}
+.gb-card .gb-stk{display:flex;justify-content:center;margin-bottom:10px}
+.gb-card .gb-av{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;object-fit:cover;font:600 20px/1 var(--f-body);box-shadow:0 0 0 2.5px var(--sheet,#fff);background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+.gb-card .gb-av + .gb-av{margin-left:-12px}
+.gb-card .gb-av0{background:rgba(118,118,128,.12);color:var(--muted)}
+.gb-card .gb-av0 svg{width:24px;height:24px;stroke-width:1.25}
+.gb-card .gb-nm{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%;cursor:text}
+.gb-card .gb-nm input{width:auto;min-width:40px;max-width:calc(100vw - 110px);height:34px;margin:0;padding:0 !important;border:0 !important;border-radius:0;background:transparent !important;box-shadow:none !important;outline:none;text-align:center;font:600 21px/34px var(--f-body);color:var(--ink)}
+.gb-card .gb-nm input::placeholder{color:var(--muted);opacity:1}
+.gb-card .gb-pen{flex:none;margin-left:6px;color:var(--muted);display:grid;place-items:center}
+.gb-card .gb-pen svg{width:17px;height:17px;stroke-width:1.25}
+.gb-card .gb-nm:focus-within .gb-pen{color:var(--accent)}
+.gb-card .gb-sub{display:flex;align-items:center;gap:5px;margin:4px 0 0;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.gb-card .gb-sub svg{width:13px;height:13px;stroke-width:1.1;flex:none}
+.gb-card .gb-isl{border-radius:16px;background:var(--pg-isl,rgba(255,255,255,.78));box-shadow:0 0 0 .5px var(--hair,var(--line));overflow:hidden}
+.gb-card .gb-isl + .gb-isl{margin-top:14px}
+.gb-card .gb-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;box-sizing:border-box;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left}
+button.gb-row{cursor:pointer}
+.gb-card .gb-row + .gb-row::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:var(--hair,var(--line))}
+.gb-card .gb-row > b{flex:1;min-width:0;font:500 15.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gb-card .gb-ci,.gb-card .gb-rav{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:grid;place-items:center;object-fit:cover;font:600 16px/1 var(--f-body)}
+.gb-card .gb-ci{background:rgba(118,118,128,.12);color:var(--ink)}
+.gb-card .gb-ci svg{width:18px;height:18px;stroke-width:1.25}
+.gb-card .gb-rav.init{background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+.gb-card .gb-chev{width:16px;height:16px;flex:none;color:var(--muted);stroke-width:1.25}
+.gb-card .gb-rm{width:30px;height:30px;flex:none;margin:0;padding:0;border:0;border-radius:50%;background:rgba(118,118,128,.12);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.gb-card .gb-rm svg{width:18px;height:18px}
+.gb-card .gb-del .gb-row{justify-content:center;gap:8px;color:var(--del,#C4584F)}
+.gb-card .gb-del .gb-row > b{flex:none}
+.gb-card .gb-del .gb-row svg{width:18px;height:18px;stroke-width:1.25}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .gb-card :is(.gb-av,.gb-rav.init){background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)} }
+:root[data-theme="dark"] .gb-card :is(.gb-av,.gb-rav.init){background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)}
+:root[data-theme="dark"] .gb-card .gb-av0{background:rgba(118,118,128,.24);color:var(--muted)}
+/* Personen hinzufügen: Suche als runde Kapsel, Liste als Insel, Auswahlkreis rechts */
+.gba-card .frs-q{min-height:46px;border-radius:23px;padding:0 16px;background:rgba(118,118,128,.12);margin:0 0 12px}
+.gba-card .frs-q svg{width:18px;height:18px;flex:0 0 18px;stroke-width:1.25}
+.gba-card .frs-big{display:block;height:auto;max-height:min(52vh,460px);gap:0;padding:0;border-radius:16px;background:var(--pg-isl,rgba(255,255,255,.78));box-shadow:0 0 0 .5px var(--hair,var(--line));overflow-y:auto;overscroll-behavior:contain}
+.gba-card .frs-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.gba-card .frs-row + .frs-row::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:var(--hair,var(--line))}
+.gba-card .frs-row b{font-weight:500;font-size:15.5px}
+.gba-card .frs-av{width:40px;height:40px;flex:0 0 40px;font-size:16px;font-weight:600}
+.gba-card .frs-av.init{background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .gba-card .frs-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)} }
+:root[data-theme="dark"] .gba-card .frs-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)}
+.gba-card .chg-ck{width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1.25px rgba(60,60,67,.3);display:grid;place-items:center;color:var(--onac,#fff)}
+.gba-card .chg-ck svg{width:13px;height:13px}
+.gba-card .on .chg-ck{background:var(--accent);box-shadow:none}
+.gba-card .gb-none{margin:6px 4px 4px;text-align:center}
+
+
 /* ===== Rückfrage „Schwebende Glasinseln“ (Entwurf C, Ferdinand 11.12.2026; BEWEGUNG.md Block 2 Nr. 16) – askConfirm/askChoice (cfShow).
    Zwei Inseln unten mit 8 px Rand: oben Symbol + Titel/Text + Aktion(en) volle Breite, darunter eigene Insel „Abbrechen“.
    Die Hülle .cfc reicht bis zur Unterkante (Wegwischen, WEG) und ist selbst durchlässig: Tipp in die Lücken = daneben = Abbrechen. ===== */
