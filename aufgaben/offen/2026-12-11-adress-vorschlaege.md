@@ -3,7 +3,7 @@
 Eingang: 2026-12-11 · Quelle: Projektchat · Thread: https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFR3uwXXf8a3WaGbvQVxSUGD
 
 Entschieden: 2026-12-11 – A Photon richtig nutzen, Logik so nah wie möglich an Apple Karten (Grenzen: docs/ADRESSSUCHE.md)
-Prüfen: Kartensuche eine Adresse zügig tippen (z. B. „Torstraße 12“) – Vorschläge erscheinen schon beim Tippen unter „Adressen“, auch außerhalb des Umkreises; fehlende Hausnummer als „Lage ungefähr“; Ort merken › Feld Adresse schlägt vor · v1109
+Nicht ok: 2026-12-11 – Vorschläge beim zügigen Tippen unter „Adressen“, „Lage ungefähr“ bei fehlender Hausnummer und Vorschläge im Feld Adresse (Ort merken) funktionieren. Aber: Mit eingestelltem Umkreis 5 km erscheinen Adressen außerhalb des Umkreises nicht – sie sollten laut Entscheidung A nur weiter unten stehen. Ferdinand vermutete, die Suche lief evtl. noch; bitte prüfen.
 
 ## Ursache (Code, Stand 11.12.2026)
 
