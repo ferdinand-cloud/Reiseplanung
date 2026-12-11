@@ -1167,9 +1167,14 @@ await test("Meldungen: Glasinsel unten über Suchleiste bzw. Bereich, Symbol, Na
   const dbg = await page.evaluate(() => { const e = document.getElementById("k2dock"), cs = getComputedStyle(e); return [e.hidden, cs.opacity, cs.visibility, cs.display, document.body.className, document.getElementById("toast").style.bottom, innerHeight].join(" | "); });
   ok(t.b <= dk.t - 6 && t.b >= dk.t - 16, "Meldung nicht direkt über der Suchleiste: "+JSON.stringify([t, dk])+dbg);
   ok(!kt || t.t > kt.b + 100, "Meldung oben bei der Kopfzeile");
-  const c = await box("#ctrl"); ok(c.b <= t.t, "Kartenknöpfe verdeckt: "+JSON.stringify([c, t]));
+  // Kartenknöpfe weichen mit einer kurzen Bewegung aus: auf den Zustand warten statt auf eine feste Zeit (wackelte, sobald die Seite schneller wurde, 11.12.)
+  await page.waitForFunction(() => document.getElementById("ctrl").getBoundingClientRect().bottom <= document.getElementById("toast").getBoundingClientRect().top + .5, null, {timeout:3000}).catch(() => {});
+  const c = await box("#ctrl"); t = await box("#toast"); ok(c.b <= t.t, "Kartenknöpfe verdeckt: "+JSON.stringify([c, t]));
   // Bereich halbhoch: Meldung über dem Bereich (und dem Umschalter darüber), Kartenknöpfe gehen zurück, sobald sie weg ist
   await rp(`setSheet("half"); true`); await page.waitForTimeout(500); await rp(`tPlace(); true`); await page.waitForTimeout(250); await tSettle();
+  // der Umschalter über dem Bereich erscheint kurz nach dem Bereich, die Meldung rückt dann nach: warten, bis sie darüber steht
+  await page.waitForFunction(() => { const q = (i) => { const e = document.getElementById(i); return e && !e.hidden ? e.getBoundingClientRect().top : 1e9; }; return document.getElementById("toast").getBoundingClientRect().bottom <= Math.min(q("sheet"), q("kvSel")) + 1; }, null, {timeout:3000}).catch(() => {});
+  await tSettle();
   t = await box("#toast"); const sh = await box("#sheet"), sel = await box("#kvSel");
   ok(t.b <= Math.min(sh.t, sel ? sel.t : 1e9) + 1, "Meldung liegt über dem Bereich/Umschalter: "+JSON.stringify([t, sh, sel]));
   // Fehler: Symbol gedämpft rot, Info ohne Knopf schmal und mittig
