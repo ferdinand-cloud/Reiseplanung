@@ -9211,3 +9211,43 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 /* KI-Chat aus einem Bereich: Kontextzeile einzeilig mit … statt unter die Kopfknöpfe zu laufen */
 .ai-tt small::before{flex:0 0 7px}
 .ai-tt small .ai-cx{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* Reise teilen im Chat (Ferdinand 11.12.2026, Entwurf A mit i-Knopf): Bereich von unten, Vorschau, drei Zeilen mit Kreis rechts, i erklärt je Zeile */
+#tsPop .ts-card{position:relative}
+.ts-trip{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:var(--pg-isl,var(--card))}
+.ts-tx{flex:1;min-width:0}
+.ts-tx b{display:block;font:500 15.5px/1.3 var(--f-body);color:var(--ink)}
+.ts-trip .ts-tx b{font-weight:600}
+.ts-tx .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ts-tx small{display:block;margin-top:1px;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.ts-h{padding:16px 14px 7px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+.ts-isl{border-radius:16px;background:var(--pg-isl,var(--card))}
+.ts-row{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 12px 10px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ts-row + .ts-row::before{content:"";position:absolute;left:58px;right:0;top:0;height:1px;background:var(--hair,rgba(60,60,67,.14))}
+.ts-row.ts-lk{cursor:default}
+.ts-row.ts-lk .ts-tx b,.ts-row.ts-lk .ts-tx small,.ts-row.ts-lk .ts-gc{color:color-mix(in srgb,var(--muted) 62%,transparent)}
+.ts-gc{flex:0 0 32px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--fill,rgba(118,118,128,.12));color:var(--muted)}
+.ts-gc svg{width:18px;height:18px;stroke-width:1.1px}
+.ts-ib{flex:0 0 30px;width:30px;height:30px;margin:0 -2px 0 0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.ts-ib svg{width:21px;height:21px;stroke-width:1.1px}
+.ts-ib[aria-expanded=true]{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.ts-rad{flex:0 0 24px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--hair,rgba(60,60,67,.28));color:var(--onac,#fff)}
+.ts-rad svg{width:15px;height:15px;stroke-width:2px}
+.ts-rad.on{background:var(--accent);box-shadow:none}
+.ts-row.ts-lk .ts-rad{box-shadow:none;color:color-mix(in srgb,var(--muted) 62%,transparent)}
+.ts-row.ts-lk .ts-rad svg{width:18px;height:18px;stroke-width:1.1px}
+.ts-why{display:flex;gap:8px;align-items:flex-start;margin:10px 14px 0;font:400 13.5px/1.35 var(--f-body);color:var(--muted)}
+.ts-why svg{flex:0 0 15px;width:15px;height:15px;margin-top:1px;stroke-width:1.1px}
+.ts-inf{position:fixed;z-index:6;width:min(300px,calc(100% - 24px));padding:12px 0 8px;border-radius:16px;background:var(--sheet);box-shadow:0 10px 34px rgba(0,0,0,.18),0 0 0 .5px var(--hair,rgba(60,60,67,.12));animation:tsInf .3s cubic-bezier(.34,1.3,.64,1) backwards}
+.ts-inf.up{transform-origin:calc(var(--ax,0px) + 7px) 100%}.ts-inf.dn{transform-origin:calc(var(--ax,0px) + 7px) 0}
+.ts-inf::after{content:"";position:absolute;left:var(--ax,20px);width:14px;height:14px;background:inherit;transform:rotate(45deg)}
+.ts-inf.up::after{bottom:-6px}.ts-inf.dn::after{top:-6px}
+@keyframes tsInf{from{opacity:0;transform:scale(.9)}}
+.ts-inf > b{display:block;margin:0 14px 4px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+.ts-li{display:flex;gap:10px;align-items:flex-start;padding:5px 14px;font:400 14.5px/1.3 var(--f-body);color:color-mix(in srgb,var(--muted) 85%,transparent)}
+.ts-li.y{color:var(--ink)}
+.ts-li svg{flex:0 0 16px;width:16px;height:16px;margin-top:1px;stroke-width:1.4px}
+.ts-li.y svg{color:var(--accent)}
+.ts-inf > small{display:block;margin:6px 14px 2px;padding-top:8px;border-top:1px solid var(--hair,rgba(60,60,67,.12));font:400 12.5px/1.35 var(--f-body);color:var(--muted)}
+@media (prefers-reduced-motion: reduce){ .ts-inf{animation:none} }
+/* im Chat gibt es keine Leiste: Bereich schwebt wie das Plus-Panel 8 px über dem Rand (sonst Lücke für die verdeckte Kapsel) */
+body.k2e #tsPop.bu-top > .pop-card:has(> .pop-head){margin-bottom:8px !important}
