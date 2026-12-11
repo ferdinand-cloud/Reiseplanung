@@ -1,12 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1099** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1102** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (0)
 
 _nichts_
 
-## Zu testen am iPhone (28)
+## Zu testen am iPhone (29)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -26,6 +26,7 @@ _nichts_
 - [Griffleiste beim Scrollen mit einfärben](zu-testen/2026-12-11-griffleiste-einfaerben.md) – Gemerkt/Plan/Suche öffnen und scrollen – Griffzone färbt sich mit der Suchzeile gleichmäßig ein, kein Balken · v1099
 - [Gruppe bearbeiten neu gestalten](zu-testen/2026-12-11-gruppe-bearbeiten.md) – Profil › Freunde › Gruppen › Gruppe antippen: neues Design B (Mitglieder mit −, Personen hinzufügen, Löschen mit Rückfrage), Bereich ganz unten ohne Streifen, Freundesliste ohne Gruppen unter dem Namen · v1089
 - [Karte beim Multitasking-Wischen nicht verschieben](zu-testen/2026-12-11-karte-multitasking.md) – In der Kartenansicht vom Home-Balken nach oben wischen (Multitasking) – Karte bleibt stehen; normales Verschieben geht weiter · v1096
+- [Navigationsleiste: Symbol färbt sich beim Wischen zu spät](zu-testen/2026-12-11-leiste-symbol-faerbt-beim-wischen-zu-spaet.md) – Zwischen den Seiten der Leiste wischen – das Symbol füllt sich, sobald die Glaskugel über die Hälfte ist bzw. beim Loslassen, nicht erst nach dem Wechsel · v1101
 - [Beispielname Hannah durch Hannah ersetzen](zu-testen/2026-12-11-lena-zu-hanna.md) – Beispielnamen in Entdecken-Beispielen, Mitteilungs-Vorschau und KI-Beispielen zeigen „Hannah“ · v1096
 - [Lösch-Bestätigung neu gestalten](zu-testen/2026-12-11-loesch-bestaetigung.md) – Kommentar löschen (Foto-Kommentare) und eine andere Rückfrage – zwei Glasinseln unten, Tipp daneben/Wegwischen = Abbrechen · v1088
 - [Menüs immer ganz im Bildschirm zeigen](zu-testen/2026-12-11-menues-im-bildschirm.md) – Gemerkt groß, „Nach …“ öffnen – Menü ganz sichtbar unter der Statusleiste; andere Menüs (⋯, Plus, Sortieren) nahe am Rand · v1098
@@ -37,18 +38,16 @@ _nichts_
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 - [Unterkunft einplanen neu gestalten](zu-testen/2026-12-11-unterkunft-einplanen.md) – Hotel antippen › Unterkunft: Nächte-Leiste (Tag antippen, Enden ziehen), Uhrzeit, Buchungsdaten, „Nur zur Auswahl merken“ → Liste; Hotel auf der Karte merken → zählt unter Unterkünfte · v1091
 
-## In Arbeit (0)
+## In Arbeit (4)
 
-_nichts_
+- [Roadtrip mit 2 Unterkünften](in-arbeit/2026-12-06-roadtrip-mit-2-unterkuenften.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFFFxBLrcMA1BavKrDgfdgKb)
+- [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
+- [Zwei-Finger-Geste verkleinert die ganze App (überall)](in-arbeit/2026-12-11-ganze-app-zoombar.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFKMX1Pbz6tJhgi3H11md927))
+- [Suche: Tipp auf Profilbild öffnet das Profil](in-arbeit/2026-12-11-suche-profilbild-oeffnet-profil.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFJ8aXUEQhnku4L25WQhTs8M)
 
-## Als Nächstes (6, in dieser Reihenfolge)
+## Als Nächstes (1, in dieser Reihenfolge)
 
 - [Profilseite anderer Personen](offen/2026-12-06-profilseite-anderer-personen.md) – nicht ok: 2026-12-11 – Reiter Reisen/Tipps/Fotos/Karte/Gemeinsam funktionieren. Aber: Öffnet man das fremde Profil über den Chat, fehlt unten die Navigationsleiste. (Karte noch flach statt Globus – eigene Aufgabe „Globus auch im fremden Profil“.)
-- [Roadtrip mit 2 Unterkünften](offen/2026-12-06-roadtrip-mit-2-unterkuenften.md) – nicht ok: 2026-12-11 – Funktion fehlerhaft: Ferdinand kann der Reise keine Unterkünfte hinzufügen. Weder in der Ortskarte eines Hotels gibt es die Option dazu, noch im Reiseplan dort, wo man die Unterkünfte plant. (Im Code vorgesehen: „Nacht …: noch keine Unterkunft“ im Planer (plstay), Kachel „Unterkunft“ in der Ortskarte (poistay), „+“ unter „Unterkünfte“ (stayadd).) Thread: VOR Beginn der Bearbeitung Ferdinand konkrete Fragen stellen, was genau das Problem ist.
-- [Kommentare liken und beantworten](offen/2026-12-07-kommentare-liken-und-beantworten.md) – nicht ok: 2026-12-11 – Herz, Antworten als Faden und Emojis funktionieren. Ausblenden: Heute lassen sich Antworten erst ab der zweiten Einrückung ausblenden; die erste Antwortebene (eingerückte Antworten direkt auf einen Foto-Kommentar) nicht. Gewünscht: Der Foto-Kommentar selbst bleibt immer stehen, seine Antworten lassen sich schon ab der ersten Ebene ausblenden. Außerdem: Im Kommentarfeld springt das Feld beim Wechsel der Tastatur zwischen Emoji und Text (bekanntes Problem). Vorher beim Koordinator nachfragen, dort gibt es Regeln dazu (vgl. docs/BEWEGUNG.md Regel 5 Nr. 4, docs/FALLEN.md „Emoji-Wechsel“).
-- [Zwei-Finger-Geste verkleinert die ganze App (überall)](offen/2026-12-11-ganze-app-zoombar.md)
-- [Navigationsleiste: Symbol färbt sich beim Wischen zu spät](offen/2026-12-11-leiste-symbol-faerbt-beim-wischen-zu-spaet.md)
-- [Suche: Tipp auf Profilbild öffnet das Profil](offen/2026-12-11-suche-profilbild-oeffnet-profil.md)
 
 ## Später (14)
 

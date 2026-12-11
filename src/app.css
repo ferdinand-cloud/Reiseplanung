@@ -1748,7 +1748,7 @@ span.pv-iv{cursor:default}
 .avc-st img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform;pointer-events:none;-webkit-user-drag:none}
 .avc-m{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.5);border:1.5px solid rgba(255,255,255,.85);pointer-events:none}
 .avc-card p{font-size:13px}
-img.pf-av,img.pe-img,.ag-av img,.ch-head img.ch-av,.gsav img{cursor:zoom-in}
+img.pf-av,img.pe-img,.ag-av img,.ch-head img.ch-av{cursor:zoom-in}
 .avfull{position:fixed;inset:0;z-index:99}
 .avf-lb{position:absolute;inset:0;background:rgba(0,0,0,.94);display:grid;place-items:center;padding:max(48px,env(safe-area-inset-top)) 16px max(24px,var(--sab));touch-action:none}
 .avfull[hidden]{display:none}
