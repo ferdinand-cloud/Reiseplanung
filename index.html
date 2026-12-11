@@ -30190,15 +30190,38 @@ function closeJpMore(){ var m = $("jpMenu"), sr = $("lmScrim"); if(m && m.getAtt
 function jpMoreOut(e){ var m = $("jpMenu"); if(!m) return; if(m.contains(e.target) && e.target.closest && e.target.closest(".frp-h,.fg-keep")) return; if(m.contains(e.target)){ setTimeout(closeJpMore, 0); return; } if(e.target.closest && e.target.closest("[data-act=jpmore],[data-act=cardmore],[data-act=daymore],[data-act=navpick],[data-act=lmpick],[data-act=legalt],[data-act=lnpick],[data-act=lnmenu],[data-act=srlocpick],[data-act=lsfiltpick],[data-act=lsartpick],[data-act=lstrippick],[data-act=lsvispick],[data-act=pfstatpick],[data-act=privtopick],[data-act=srradpick],[data-act=srsrcpick],[data-act=pfmore],[data-act=phmore],[data-act=poimore],[data-act=dcvsend],[data-act=dcmore],[data-act=dctgt],[data-act=rclbsend],[data-act=ratepick],[data-act=itemvispick],[data-act=placevispick],[data-act=dcplan],[data-act=chplan],[data-act=phsend],[data-act=fgfor]")) return;
   if(/^(fgfor|frmenu)$/.test(m.getAttribute("data-kind"))){ e.stopPropagation(); e.preventDefault(); }   // Tipp daneben schließt nur die Auswahl, nicht die Follower-Seite darunter
   closeJpMore(); }
+/* REGEL Menüs ganz im Bildschirm (BEWEGUNG.md Block 4 Nr. 9, Ferdinand 11.12.2026 „Ausweichen wie iOS“):
+   Rahmen = unter der Statusleiste bis über die Leiste unten (bzw. Tastatur / Home-Balken), je 8 px Abstand.
+   Reihenfolge wie Floating UI flip → shift → size: unter dem Knopf, sonst darüber, sonst ins Bild geschoben (darf den Knopf
+   verdecken, Seite mit mehr Platz); nur wenn das Menü höher als der ganze Rahmen ist, wird es gekürzt und scrollt innen. */
+function menuFrame(){ var vv = window.visualViewport, ot = vv ? vv.offsetTop : 0, H = vv ? ot + vv.height : innerHeight, kb = document.body.classList.contains("kb");
+  return {t: ot + safeTop() + 8, b: H - (kb ? 0 : Math.max(nbLift(), safeBottom())) - 8}; }
+function menuFit(m, r, g){ g = g==null ? 6 : g; var F = menuFrame(), av = Math.max(80, F.b - F.t);
+  if(m.style.maxHeight && m.dataset.mfit){ m.style.maxHeight = ""; m.style.overflowY = ""; delete m.dataset.mfit; }
+  var mh = m.offsetHeight; if(mh > av){ m.style.maxHeight = Math.floor(av)+"px"; m.style.overflowY = "auto"; m.style.overscrollBehavior = "contain"; m.dataset.mfit = "1"; mh = av; }
+  var top, up = false;
+  if(r.bottom + g + mh <= F.b) top = r.bottom + g;
+  else if(r.top - g - mh >= F.t){ top = r.top - g - mh; up = true; }
+  else { up = r.top - F.t > F.b - r.bottom; top = up ? F.t : F.b - mh; }
+  top = Math.max(F.t, Math.min(F.b - mh, top));
+  m.style.top = Math.round(top)+"px"; m.style.bottom = "auto";
+  return {top:top, h:mh, up:up, oy: Math.round(Math.max(0, Math.min(mh, up ? r.top - top : r.bottom - top)))}; }
+/* Menü wächst nachträglich (Inhalt neu gezeichnet, Schrift geladen): erneut einpassen, solange es offen ist; nie bei Tastatur-Lage (kbfl) */
+var MFRO = window.ResizeObserver ? new ResizeObserver(function(L){ L.forEach(function(e){ var m = e.target; if(!m.isConnected || m.classList.contains("kbfl") || !m.__mr) return;
+  var b = m.getBoundingClientRect(), F = menuFrame(); if(b.top < F.t - 1 || b.bottom > F.b + 1) menuFit(m, m.__mr); }); }) : null;
+function menuWatch(m, r){ m.__mr = {top:r.top, bottom:r.bottom, left:r.left, width:r.width}; if(MFRO) MFRO.observe(m); }
+/* Menüs mit eigener Lage (oben/unten/rechts gesetzt): danach nur noch ins Bild holen */
+function menuKeep(m){ if(!m || m.hidden || m.classList.contains("kbfl")) return; var b = m.getBoundingClientRect(); if(!b.height) return; var F = menuFrame();
+  if(b.top >= F.t && b.bottom <= F.b) return; menuFit(m, {top:b.top, bottom:b.top, left:b.left, width:b.width}, 0); }
 function jpPopover(id, btn, html, kind){
   var was = $("jpMenu"), same = was && was.getAttribute("data-kind")===kind; closeJpMore(); if(same) return;
   var m = document.createElement("div"); m.id = "jpMenu"; m.className = "addmenu jpmenu"; m.setAttribute("role", "menu"); m.setAttribute("data-id", id); m.setAttribute("data-kind", kind);
   m.innerHTML = html; document.body.appendChild(m);
-  var r = btn.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth, W = window.innerWidth;
-  var top = r.bottom + 6; if(top + mh > window.innerHeight - 10) top = Math.max(10, r.top - mh - 6);
+  var r = btn.getBoundingClientRect(), mw = m.offsetWidth, W = window.innerWidth;
   var left = kind==="more" ? r.right - mw : r.left + r.width/2 - mw/2; left = Math.max(10, Math.min(W - mw - 10, left));
-  m.style.top = Math.round(top)+"px"; m.style.left = Math.round(left)+"px"; m.style.right = "auto";
-  m.style.transformOrigin = (top < r.top ? "bottom " : "top ")+Math.round(r.left + r.width/2 - left)+"px";
+  m.style.left = Math.round(left)+"px"; m.style.right = "auto";
+  var f = menuFit(m, r); m.style.transformOrigin = Math.round(r.left + r.width/2 - left)+"px "+f.oy+"px";
+  menuWatch(m, r);
   setTimeout(function(){ document.addEventListener("click", jpMoreOut, true); }, 0);
 }
 function openJpMore(id, btn){ openCardMore(btn, id, "more"); }
@@ -30441,9 +30464,8 @@ function jpVisMenu(wrap){
   wrap.appendChild(m);
   var b = wrap.querySelector(".jp-kv"); if(!b) return;
   var wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
-  var left = Math.max(12, Math.min(wr.width - mw - 12, br.left - wr.left + br.width/2 - mw/2)), top = br.bottom - wr.top + 6;
-  if(br.bottom + 6 + mh > window.innerHeight - 10) top = Math.max(8 - wr.top, br.top - wr.top - mh - 6);
-  m.style.left = Math.round(left)+"px"; m.style.top = Math.round(top)+"px";
+  var left = Math.max(12, Math.min(wr.width - mw - 12, br.left - wr.left + br.width/2 - mw/2));
+  m.style.left = Math.round(left)+"px"; menuFit(m, br); m.style.top = Math.round(parseFloat(m.style.top) - wr.top)+"px";   // Lage im Bildschirm, absolut im Bereich
 }
 // Tipp in der Fläche außerhalb des Menüs schließt es (Tipp wird nicht verschluckt)
 document.addEventListener("pointerdown", function(e){
@@ -31041,7 +31063,8 @@ var ICAM = ic("camera");
 var ILIB = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"14\" height=\"12\" rx=\"2\"/><circle cx=\"7.5\" cy=\"8.5\" r=\"1.4\"/><path d=\"M3.5 14l4-4 3 3 2-2 4 4\"/></svg>";
 var IPIN = ic("pin");
 function closeAddMenu(){ var m = $("addMenu"); if(m && !m.hidden){ m.hidden = true; locSt = null; } if(typeof kvFanOff==="function") kvFanOff(); var b = $("camBtn"); if(b) b.setAttribute("aria-expanded", "false"); }
-function placeAddMenu(){
+function placeAddMenu(){ placeAddMenu0(); menuKeep($("addMenu")); }   // danach ganz ins Bild (Regel Menüs ganz im Bildschirm)
+function placeAddMenu0(){
   var nv = document.body.classList.contains("navon") && $("navAdd") && $("navAdd").offsetParent, m = $("addMenu"), b = (nv ? $("navAdd") : $("camBtn")).getBoundingClientRect();
   // während der Navigation klappt das Menü neben der linken Leiste auf
   if(nv && quer.matches){ m.style.top = Math.round(b.top)+"px"; m.style.left = "auto"; m.style.right = Math.round(window.innerWidth - b.left + 8)+"px"; return; } // quer: Leiste steht rechts
@@ -31059,7 +31082,7 @@ function openAddPop(){
     "<button type=\"button\" data-act=\"camshot\"><span class=\"ai\">"+ICAM+"</span><span>Foto aufnehmen</span></button>"+
     "<button type=\"button\" data-act=\"libpick\"><span class=\"ai\">"+ILIB+"</span><span>Foto aus Mediathek</span></button>"+
     "<button type=\"button\" data-act=\"locset\"><span class=\"ai\">"+IPIN+"</span><span>Standort setzen</span></button>";
-  m.classList.remove("wide"); placeAddMenu(); m.hidden = false; $("camBtn").setAttribute("aria-expanded", "true");
+  m.classList.remove("wide"); placeAddMenu(); m.hidden = false; menuKeep(m); $("camBtn").setAttribute("aria-expanded", "true");
   if(typeof kvFan==="function" && kv() && !document.body.classList.contains("navon")) kvFan(); // Vorschlag 1: Fächer am + mit zurücktretendem Hintergrund
 }
 /* Standort setzen als Bereich von unten (#catPop mit .pop-head, Ferdinand 08.12. 23:10: nicht mehr das alte schwebende Pop-up am +) */
@@ -36980,8 +37003,8 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
     lf.style.setProperty("--ky", Math.round(from && from.y!=null && !from.dx ? from.y - (rr.top + rr.height/2) : 0)+"px");
     document.body.appendChild(el); if(r) r.classList.add("kvrm-src");
     var m = el.querySelector(".kvrm-m"), mh = m.offsetHeight, mw = m.offsetWidth, g = rr.height * .04 + 8, sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sab")) || 0;
-    var below = rr.top + rr.height + g + mh <= innerHeight - sab - 10, top = below ? rr.top + rr.height + g : Math.max(10, rr.top - g - mh);
-    m.style.left = Math.round(Math.max(10, Math.min(innerWidth - mw - 10, rr.left + 6)))+"px"; m.style.top = Math.round(top)+"px"; if(!below) m.classList.add("up");
+    m.style.left = Math.round(Math.max(10, Math.min(innerWidth - mw - 10, rr.left + 6)))+"px";
+    if(menuFit(m, {top:rr.top, bottom:rr.top + rr.height, left:rr.left, width:rr.width}, g).up) m.classList.add("up");   // Regel Menüs ganz im Bildschirm
     KVRM = {id:id, el:el, r:r, back:back, key:function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); kvRmClose(); } }};
     document.addEventListener("keydown", KVRM.key, true);
     el.addEventListener("click", function(ev){ ev.stopPropagation(); var b = ev.target.closest(".kvrm-i"), k = b && b.getAttribute("data-k");

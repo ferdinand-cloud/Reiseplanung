@@ -1136,3 +1136,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 ## 11.12.2026 – „Ort einplanen“ bot Platzhalter anderer Tage an
 - Symptom (Ferdinand, IMG_3443): Oben „So 13.12.“ gewählt, unter „Als Alternative für einen Platzhalter“ stand „Mittagessen · Sa 12.12.“.
 - Lösung: `planSlotOpts(k)` zeigt nur Platzhalter des gewählten Tags (bd6f9cd). Test „Ort als Alternative zum Platzhalter …“, v1097.
+
+## 11.12.2026 – Menü am Knopf ragt oben über den Bildschirm
+- Symptom (Ferdinand, IMG_3445/3446): Gemerkt groß, Menü „Nach Kategorie“ klappt nach oben und liegt unter Statusleiste/Dynamic Island, „Bezirk“ nicht bedienbar.
+- Ursache: `jpPopover` klemmte beim Umklappen nur auf top ≥ 10 px – ohne Statusleiste, ohne Leiste unten, ohne Fall „passt weder unter noch über den Knopf“. Ähnlich `.jp-vmenu`, Entfernen-Menü der Tagesleiste (`kvRm`), Plus-Menü.
+- Lösung (Ferdinand: „Ausweichen wie iOS“): gemeinsame `menuFrame`/`menuFit`/`menuKeep` (16-tagesplan-planer-fotos.js) nach Floating UI flip → shift → size; wächst ein Menü nachträglich, passt `menuWatch` es neu ein. Regel BEWEGUNG.md Block 4 Nr. 9, Test „Menüs ganz im Bildschirm (11.12.) …“, v1098.

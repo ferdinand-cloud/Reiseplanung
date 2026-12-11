@@ -5125,6 +5125,37 @@ await test("Pop-up-Menüs „Ruhige Glasliste“: +-Menü und ⋯-Menüs mit Gla
   ok(await page.locator("#jpMenu .cm-del").count()===1, "Löschen fehlt im Ort-Menü");
 });
 
+await test("Menüs ganz im Bildschirm (11.12.): Menü am Knopf weicht aus wie iOS – unten, oben, ins Bild geschoben, nie unter Statusleiste/Leiste", async () => {
+  await seed();
+  await page.addStyleTag({content:":root{--sat-t:47px} #stProbe{height:47px!important}"});   // Statusleiste/Dynamic Island wie iPhone (env() ist in Chromium 0)
+  const fr = () => rp(`menuFrame()`);
+  const box = () => rp(`(function(){ var m = $("jpMenu"), b = m.getBoundingClientRect(); return {t:b.top, b:b.bottom, l:b.left, r:b.right, sh:m.scrollHeight, ch:m.clientHeight, oy:getComputedStyle(m).overflowY}; })()`);
+  const inF = (b, F, wo) => { ok(b.t >= F.t - 1 && b.b <= F.b + 1 && b.l >= 0 && b.r <= innerW + 1, wo+": Menü ragt aus dem Rahmen "+JSON.stringify({b, F})); };
+  const innerW = await rp(`innerWidth`);
+  // 1) Echter Fall (IMG_3446): Gemerkt groß, „Nach …“ öffnen
+  await rp(`(function(){ setTripMode("edit"); tab = "wish"; setSheet("full"); renderAll(); return true; })()`); await page.waitForTimeout(700);
+  if(await page.locator("#body .gm-so").count()){
+    await click("#body .gm-so"); await page.waitForTimeout(200);
+    const F = await fr(), b = await box(); inF(b, F, "Gemerkt groß „Nach …“");
+    ok(F.t >= 47 + 8 - 1, "Rahmen beginnt nicht unter der Statusleiste: "+F.t);
+    await rp(`closeJpMore(); true`);
+  }
+  // 2) Knopf an verschiedenen Stellen, Menü mit vielen Einträgen
+  const items = (n) => Array.from({length:n}, (_, i) => `<button type='button' role='menuitem'><span class='cm-t'><b>Eintrag ${i+1}</b></span></button>`).join("");
+  for(const [y, n, wo] of [[120, 6, "oben, passt darunter"], [640, 6, "unten, passt darüber"], [380, 13, "Mitte, passt weder unter noch über"], [380, 60, "höher als der Bildschirm"]]){
+    await rp(`(function(){ var k = document.getElementById("mfK") || document.body.appendChild(Object.assign(document.createElement("button"), {id:"mfK"})); k.style.cssText = "position:fixed;left:200px;top:${y}px;width:120px;height:36px;z-index:5"; jpPopover("mf", k, "${items(n)}", "mftest"); return true; })()`);
+    await page.waitForTimeout(80);
+    const F = await fr(), b = await box(), k = await rp(`(function(){ var r = $("mfK").getBoundingClientRect(); return {t:r.top, b:r.bottom}; })()`);
+    inF(b, F, wo);
+    if(n===6 && y===120) ok(b.t >= k.b, wo+": liegt nicht unter dem Knopf");
+    if(n===6 && y===640) ok(b.b <= k.t, wo+": liegt nicht über dem Knopf");
+    if(n===13) ok(b.sh <= b.ch + 1, wo+": scrollt, obwohl es auf den Bildschirm passt");
+    if(n===60) ok(b.sh > b.ch && /auto|scroll/.test(b.oy), wo+": nicht gekürzt und scrollbar "+JSON.stringify(b));
+    await rp(`closeJpMore(); true`);
+  }
+  await rp(`var k = $("mfK"); if(k) k.remove(); true`);
+});
+
 await test("Plus auf der Karte: Menü geht einmal auf und zuckt danach nicht erneut", async () => {
   await seed();
   await rp(`openAddPop(); true`);

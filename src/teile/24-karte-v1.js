@@ -453,8 +453,8 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
     lf.style.setProperty("--ky", Math.round(from && from.y!=null && !from.dx ? from.y - (rr.top + rr.height/2) : 0)+"px");
     document.body.appendChild(el); if(r) r.classList.add("kvrm-src");
     var m = el.querySelector(".kvrm-m"), mh = m.offsetHeight, mw = m.offsetWidth, g = rr.height * .04 + 8, sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sab")) || 0;
-    var below = rr.top + rr.height + g + mh <= innerHeight - sab - 10, top = below ? rr.top + rr.height + g : Math.max(10, rr.top - g - mh);
-    m.style.left = Math.round(Math.max(10, Math.min(innerWidth - mw - 10, rr.left + 6)))+"px"; m.style.top = Math.round(top)+"px"; if(!below) m.classList.add("up");
+    m.style.left = Math.round(Math.max(10, Math.min(innerWidth - mw - 10, rr.left + 6)))+"px";
+    if(menuFit(m, {top:rr.top, bottom:rr.top + rr.height, left:rr.left, width:rr.width}, g).up) m.classList.add("up");   // Regel Menüs ganz im Bildschirm
     KVRM = {id:id, el:el, r:r, back:back, key:function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); kvRmClose(); } }};
     document.addEventListener("keydown", KVRM.key, true);
     el.addEventListener("click", function(ev){ ev.stopPropagation(); var b = ev.target.closest(".kvrm-i"), k = b && b.getAttribute("data-k");
