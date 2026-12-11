@@ -9528,3 +9528,22 @@ body:has(#plhPop:not([hidden])) #stsBox{opacity:0;pointer-events:none}
    die Leiste darüber (unter Pop-ups ab 70 bleibt sie durch body.nbo ohnehin auf 130). Inhalt endet über der Kapsel. */
 body.k2e:has(#pfoView.on:not([hidden])) .top{z-index:70}
 body.k2e #pfoView.main .chi-in{padding-bottom:calc(var(--sab) + 84px)}
+/* Messmodus (29-messen.js): reine Diagnose, ohne Bewegung und ohne Glas-Unschärfe (backdrop-filter würde die Messung selbst belasten) */
+#messCap{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:2147483000;padding:3px 9px;border:.5px solid var(--line);border-radius:999px;background:var(--sheet);color:var(--ink);font:600 11px/1.4 ui-monospace,Menlo,monospace;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#messCap.run{background:#c0392b;color:#fff;border-color:transparent}
+#messBan{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 30px);z-index:2147483000;display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--sheet);color:var(--ink);font:13px/1.35 var(--f-body,system-ui);box-shadow:0 4px 16px rgba(0,0,0,.16);pointer-events:none}
+#messBan span{flex:1;min-width:0}
+#messBan button{pointer-events:auto;flex:none;padding:6px 12px;border:0;border-radius:999px;background:#c0392b;color:#fff;font:600 13px var(--f-body,system-ui)}
+#messPan{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 30px);max-height:calc(100% - env(safe-area-inset-top,0px) - 60px);overflow:auto;overscroll-behavior:contain;z-index:2147483001;padding:12px;border-radius:18px;background:var(--sheet);color:var(--ink);font:14px/1.4 var(--f-body,system-ui);box-shadow:0 10px 40px rgba(0,0,0,.22)}
+#messPan .ms-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#messPan .ms-x{width:32px;height:32px;border:0;border-radius:50%;background:var(--fill);color:var(--ink);font-size:18px}
+#messPan .ms-last{white-space:pre-wrap;font:11px/1.4 ui-monospace,Menlo,monospace;background:var(--fill);border-radius:10px;padding:8px;margin:0 0 8px}
+#messPan .ms-note{margin:0 0 8px;color:var(--muted);font-size:12px}
+#messPan .ms-abs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#messPan button{border:.5px solid var(--line);border-radius:12px;background:var(--fill);color:var(--ink);padding:8px 10px;font:inherit;text-align:left}
+#messPan .ms-abs button,#messPan .ms-res button{display:flex;flex-direction:column}
+#messPan small{color:var(--muted);font-size:11px}
+#messPan .ms-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+#messPan .ms-row button[aria-pressed="true"]{background:var(--accent,#007AFF);color:#fff}
+#messPan .ms-res{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+#messPan .ms-del{color:var(--del,#c0392b)}

@@ -1,3 +1,5 @@
+/* Messmodus (29-messen.js): ist er eingeschaltet, zählen Bildanfragen und Zeitgeber schon ab App-Start (messHooks ist hochgezogen, hängt sonst nichts ein) */
+if(/[?&]messen\b/.test(location.search) || (function(){ try { return localStorage.getItem("rp-messen")==="1"; } catch(e){ return false; } })()) messHooks();
 /* ---------- Die App selbst zoomt nie (Ferdinand 11.12.2026) ----------
    iOS-Safari ignoriert seit iOS 10 user-scalable=no im Browser. Darum: Safaris eigene gesture*-Ereignisse (nur für den Seitenzoom, MapLibre und die Foto-Zooms nutzen touch/pointer)
    überall abfangen, dazu html{touch-action:pan-x pan-y} (app.css) gegen Zwei-Finger- und Doppeltipp-Zoom. Die Karte zoomt weiter nur sich selbst. */

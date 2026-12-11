@@ -4674,6 +4674,35 @@ await test("Routenoptionen je Etappe: Zeit (Abfahrt/Ankunft) und bevorzugte Verk
   ok(await rp(`legGet("legOpt", dayLegs(cur)[${li}][1])===undefined`), "Zurücksetzen löscht die Optionen nicht");
 });
 
+await test("Messmodus: aus ohne Haken, 5× Version schaltet ein, Ablauf misst Bilder, Karte und Overlay, Ergebnis bleibt auf dem Gerät", async () => {
+  await seed();
+  // aus: nichts eingehängt (keine Kosten), keine Kapsel
+  ok(await rp(`!MESS && !MESSC && !document.getElementById("messCap") && window.requestAnimationFrame.toString().indexOf("c.raf") < 0`), "Messmodus ohne Einschalten aktiv");
+  // 5× auf die Zeile „Version“ (Einstellungen) innerhalb von 3 s
+  await rp(`(function(){ var r = document.createElement("div"); r.className = "ag-row"; r.id = "msTestRow"; r.innerHTML = "<span><b>Version</b><small id=\\"accVer\\">v1</small></span>"; document.body.appendChild(r); return true; })()`);
+  await rp(`(function(){ for(var i = 0; i < 5; i++) document.querySelector("#msTestRow b").click(); return true; })()`);
+  ok(await rp(`!!MESS && !!MESSC && lsGet("rp-messen")==="1"`), "5× Version schaltet den Messmodus nicht ein");
+  await page.waitForSelector("#messCap");
+  // Ablauf „Frei“ 1,2 s: Overlay-Neubauten und Bilder werden gezählt
+  await rp(`lsSet("rp-messen-erg", "[]"); messRun("X", 1.2); true`);
+  await page.waitForTimeout(150);
+  await rp(`drawOverlay(); drawOverlay(); map.panBy([80, 40], {duration:300}); true`);
+  await page.waitForFunction(() => window.__rp(`!MESS.run`), null, {timeout:8000});
+  const e = await rp(`messList()[0]`);
+  ok(e && e.ab==="X" && e.fps > 0 && e.dov >= 2 && e.hz > 0 && e.mem && e.mem.gl >= 1 && e.mem.dom > 100 && e.raf > 0 && typeof e.kb==="number", "Ergebnis unvollständig: "+JSON.stringify(e));
+  ok(await rp(`/Bilder\\/s/.test(messText(messList()[0])) && /Speicher-Ersatz/.test(messText(messList()[0]))`), "Text zum Teilen fehlt");
+  ok(await page.isVisible("#messPan"), "Ergebnis-Bereich nicht offen");
+  // Kartenschärfe-Schalter A/B
+  await rp(`messPr(1); true`);
+  ok(await rp(`map.getPixelRatio()===1 && lsGet("rp-messen-pr")==="1"`), "Kartenschärfe nicht umgeschaltet");
+  await rp(`messPr(0); true`);
+  ok(await rp(`map.getPixelRatio()===devicePixelRatio`), "Kartenschärfe nicht zurück");
+  // nochmal 5× = aus, alles wieder ausgehängt
+  await rp(`document.getElementById("messPan").remove(); true`);
+  await rp(`(function(){ for(var i = 0; i < 5; i++) document.querySelector("#msTestRow b").click(); return true; })()`);
+  ok(await rp(`!MESS && !MESSC && lsGet("rp-messen")==="0" && !document.getElementById("messCap") && window.requestAnimationFrame.toString().indexOf("c.raf") < 0 && messList().length===1`), "Ausschalten hängt nicht alles aus");
+});
+
 await test("Grafikkarte: Wege, U-Bahn-Stationen, Punkte und Beschriftungen als Kartenebenen statt SVG, Verschieben setzt keine Daten neu", async () => {
   await seed();
   await rp(`layers.sub = true; applyLayers(); map.jumpTo({center:[-73.99, 40.73], zoom:14}); drawOverlay(); true`);

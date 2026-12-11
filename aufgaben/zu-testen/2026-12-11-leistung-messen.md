@@ -2,7 +2,9 @@
 
 Eingang: 2026-12-11 · Quelle: Projektchat · Thread: Leistung messen und Karte entlasten (https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF29GSC7KYzydG6NNjEffDqF)
 
-Entscheiden: Messmodus bauen (erst danach Messung am iPhone und Entlastung) · Vorschläge in Projektdateien leistung/vorschlag-messung-entlastung.md
+Entschieden: 2026-12-11 – Messmodus bauen
+
+Prüfen: Messmodus an (5× auf „Version“ in den Einstellungen), Abläufe A–G je 3-mal messen, Ergebnisse per „Alle teilen“ in den Thread schicken · v1111
 
 ## Auftrag
 
