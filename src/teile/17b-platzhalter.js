@@ -41,7 +41,10 @@ function slotToggleAlt(sid, pid){
   var s = P(sid), r = rootOf(pid), q = P(r); if(!s || s.k!=="slot" || !q || q.k==="slot" || isRO()) return false;
   s.alt = slotAlts(sid); var i = s.alt.indexOf(r);
   if(i > -1) s.alt.splice(i, 1); else s.alt.push(r);
-  save(); return i < 0;
+  save();
+  // laufende Abstimmung: neue Alternative steht automatisch darin (Stimmen hängen am Ort), Hinweis im Reisechat (Ferdinand 11.12.2026)
+  if(i < 0 && s.vote && !s.pick && typeof rcSlotSys==="function"){ var V = slotVoteState(s); if(V && V.live) rcSlotSys({k:"slotalt", n:s.n, a:q.n}); }
+  return i < 0;
 }
 function slotPick(sid, aid){
   var s = P(sid), k = dayOf(sid), r = rootOf(aid), q = P(r); if(!s || s.k!=="slot" || !k || !q || isRO()) return false;
@@ -83,7 +86,8 @@ function slotCands(sid, k){
     return {w:w, m:cats.indexOf(w.c) > -1 ? 0 : 1, d:ref && hasLoc(w) ? dist(ref, w) : 1e9}; }).sort(function(a, b){ return a.m - b.m || a.d - b.d; }).map(function(x){ return x.w; });
 }
 function slotRef(sid){ var k = dayOf(sid), od = ord(k), i = od.indexOf(sid), D = dayByKey(k); for(var j = i - 1; j >= 0; j--){ var q = P(od[j]); if(hasLoc(q)) return q; } return D ? (hRimS(D) || D.hotel || null) : null; }
-function slotAltSub(sid, q){ var ref = slotRef(sid), m = ref && hasLoc(q) ? Math.max(1, Math.round(tmin(dist(ref, q)))) : 0;
+function slotAltSub(sid, q, short){ var ref = slotRef(sid), m = ref && hasLoc(q) ? Math.max(1, Math.round(tmin(dist(ref, q)))) : 0;
+  if(short) return m ? m+" Min. zu Fuß" : esc(CATNAME[q.c] || "");
   return m ? m+" Min. "+(ref.k==="hotel" || ref===((dayByKey(dayOf(sid))||{}).hotel) ? "vom Hotel" : "von "+esc(ref.n)) : esc(CATNAME[q.c] || ""); }
 
 /* Zeile im Tagesplan (kompakt; Antippen öffnet den Bereich von unten) */
@@ -102,8 +106,10 @@ function slotChip(pid){ var s = slotOf(pid); if(!s || isRO()) return ""; var n =
 var SLOTUI = null; // {mode:"new"|"edit", k, at, st, n, tm, sel:{}, id, wish}
 function slotEl(){ var el = $("plhPop"); if(!el){ el = document.createElement("div"); el.id = "plhPop"; el.className = "acctpop trippop plhpop"; el.hidden = true; document.body.appendChild(el); } return el; }
 function slotOpenNew(k, at){ if(isRO() || !dayByKey(k)) return; closeMenus(); SLOTUI = {mode:"new", k:k, at:at, st:"mi", n:"", tm:"", sel:{}}; slotRender(); }
-function slotOpen(sid){ var s = P(sid); if(!s) return; closeMenus(); SLOTUI = {mode:"edit", id:sid, k:dayOf(sid), wish:false}; slotRender(); }
-function slotClose(){ var el = $("plhPop"); SLOTUI = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
+function slotOpen(sid){ var s = P(sid); if(!s || s.k!=="slot" || slotHidden()) return; closeMenus(); SLOTUI = {mode:"edit", id:sid, k:dayOf(sid) || (s.pick && dayOf(s.pick)), wish:false, mu:true}; slotRender(); scheduleOverlay(); setTimeout(function(){ slotFit(sid); }, 60); }
+function slotClose(){ var el = $("plhPop"), was = SLOTUI && SLOTUI.mode==="edit"; SLOTUI = null; slotTakeClose(); slotPvStop(); if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); if(was) scheduleOverlay(); }
+/* Beobachter sehen Platzhalter gar nicht (Ferdinand 11.12.2026) */
+function slotHidden(){ return !!(S.cur && isViewerOf(S.cur)); }
 function slotLi(q, right, sub){ return "<li data-pid=\""+q.id+"\"><span class=\"plh-ai\">"+icon(CATNAME[q.c] ? q.c : "sight")+"</span><span class=\"plh-at\"><b>"+esc(q.n)+"</b><small>"+sub+"</small></span>"+right+"</li>"; }
 function slotRender(){
   var U = SLOTUI, el = slotEl(); if(!U){ slotClose(); return; }
@@ -122,32 +128,49 @@ function slotRender(){
   } else {
     var s = P(U.id); if(!s || s.k!=="slot"){ slotClose(); return; }
     var alts = slotAlts(s.id), pk = s.pick && dayOf(s.pick) && ord(dayOf(s.pick)).indexOf(s.pick) > -1 ? s.pick : "", open = !pk && ord(U.k).indexOf(s.id) > -1;
-    h += shHead("<button type=\"button\" class=\"sh-x\" data-act=\"slotclose\" aria-label=\"Schließen\">"+SHX+"</button>", esc(s.n), (pk ? "gewählt: "+esc(P(pk).n) : "Platzhalter")+(D ? " · "+esc(D.lbl) : ""), "");
-    h += "<div class=\"plh-b\">";
-    if(!RO && open){
+    var V = slotVoteState(s), tm = timeOf(pk || s.id), me = acct.user && acct.user.uid;
+    if(s.vote) slotPvWatch(s);
+    var sub = (pk ? "gewählt: "+esc(P(pk).n) : "Platzhalter")+(D ? " · "+esc(D.lbl) : "")+(tm ? " · "+esc(tm) : "");
+    h += shHead("<button type=\"button\" class=\"sh-x\" data-act=\"slotclose\" aria-label=\"Schließen\">"+SHX+"</button>", esc(s.n), sub,
+      RO ? "" : "<button type=\"button\" class=\"sh-x plh-more\" data-act=\"slotmore\" aria-label=\"Mehr\" aria-haspopup=\"menu\">"+ic("more")+"</button>");
+    h += "<div class=\"plh-b plh-f\">";
+    if(!RO && U.edit){
       h += "<label class=\"plh-fld\">"+slotSvg("edit")+"<input id=\"plhName\" type=\"text\" maxlength=\"60\" autocomplete=\"off\" value=\""+esc(s.n)+"\" aria-label=\"Name des Platzhalters\"></label>";
-      h += "<label class=\"plh-fld\"><span>Uhrzeit</span><input id=\"plhTime\" type=\"time\" value=\""+esc(timeOf(s.id))+"\"></label>";
+      if(open) h += "<label class=\"plh-fld\"><span>Uhrzeit</span><input id=\"plhTime\" type=\"time\" value=\""+esc(timeOf(s.id))+"\"></label>";
     }
-    if(!RO) h += "<div class=\"plh-kbs plh-add\" role=\"group\" aria-label=\"Alternative hinzufügen\">"+
-      "<button type=\"button\" class=\"plh-kb"+(U.wish ? " on" : "")+"\" data-act=\"slotwish\" aria-pressed=\""+!!U.wish+"\"><span class=\"plh-kc\">"+ic("save")+"</span><span class=\"plh-kl\">Gemerkt</span></button>"+
-      "<button type=\"button\" class=\"plh-kb\" data-act=\"slotsearch\"><span class=\"plh-kc\">"+slotSvg("search")+"</span><span class=\"plh-kl\">Suchen</span></button>"+
-      "<button type=\"button\" class=\"plh-kb\" data-act=\"slotmap\"><span class=\"plh-kc\">"+ic("map")+"</span><span class=\"plh-kl\">Karte</span></button></div>";
-    h += "<h5 class=\"plh-h\">"+(alts.length ? alts.length+(alts.length===1 ? " Alternative" : " Alternativen") : "Noch keine Alternative")+"</h5>";
-    if(alts.length) h += "<ul class=\"plh-isl\">"+alts.map(function(a){ var q = P(a), chosen = pk && rootOf(pk)===a;
-      var right = RO ? "" : chosen ? "<span class=\"plh-on\">"+ic("ok")+"Gewählt</span>"
-        : "<button type=\"button\" class=\"plh-pick\" data-act=\"slotpick\" data-pid=\""+a+"\">Wählen</button><button type=\"button\" class=\"plh-rm\" data-act=\"slotrm\" data-pid=\""+a+"\" aria-label=\""+esc(q.n)+" entfernen\">"+SHX+"</button>";
-      return slotLi(q, right, slotAltSub(s.id, q)); }).join("")+"</ul>";
-    else if(!RO) h += "<p class=\"plh-note\">Gemerkte Orte ankreuzen, suchen oder auf der Karte antippen und im Menü „Als Alternative für …“ wählen.</p>";
+    // Stand der Abstimmung (Entwurf F, Ferdinand 11.12.2026): Mitreisende, wer fehlt, Link in den Reisechat
+    if(V){
+      var miss = V.mates.filter(function(u){ return !V.voted[u]; });
+      h += "<div class=\"plh-st\"><span class=\"plh-ppl\" aria-hidden=\"true\">"+V.mates.slice(0, 5).map(function(u){ return "<span class=\"plh-pp"+(V.voted[u] ? " ok" : " off")+"\">"+chAv(u, "ch-av xs"+(u===me ? " me" : ""))+"</span>"; }).join("")+"</span>"+
+        "<span class=\"plh-stt\">"+(V.ended ? "<b>Abstimmung beendet</b>" : V.msg ? "<b>"+V.n+" von "+V.mates.length+"</b> haben abgestimmt" : "<b>Abstimmung im Reisechat</b>")+
+        "<small>"+(V.ended ? (pk ? esc(P(pk).n)+" übernommen" : "Neue Abstimmung möglich") : !V.msg ? "Stand wird geladen …" : (miss.length ? esc(miss.map(function(u){ return u===me ? "Du" : chName(u); }).slice(0, 3).join(", "))+(miss.length===1 && miss[0]!==me ? " fehlt" : " fehlen") : "Alle haben abgestimmt")+(V.mu ? " · mehrere möglich" : " · eine Stimme"))+"</small></span>"+
+        "<button type=\"button\" class=\"plh-chat\" data-act=\"slotchat\">"+ic("comment")+"Chat</button></div>";
+    }
+    var lead = V && V.lead ? V.lead : "";
+    h += "<ul class=\"plh-isl plh-slim\">"+alts.map(function(a, i){ var q = P(a), chosen = pk && rootOf(pk)===a, w = V && V.who[a] || [];
+      var right = "";
+      if(V && V.msg) right += "<span class=\"plh-v\">"+(w.length ? "<span class=\"plh-avs\" aria-hidden=\"true\">"+w.slice(0, 3).map(function(u){ return chAv(u, "ch-av xs"+(u===me ? " me" : "")); }).join("")+"</span>" : "")+"<span class=\"plh-vn"+(w.length ? "" : " z")+"\">"+w.length+"</span></span>";
+      if(chosen) right += "<span class=\"plh-on\">"+ic("ok")+"Gewählt</span>";
+      else if(!RO && V && V.live) right += "<button type=\"button\" class=\"plh-vote"+(V.mine.indexOf(a) > -1 ? " on" : "")+"\" role=\"checkbox\" aria-checked=\""+(V.mine.indexOf(a) > -1)+"\" data-act=\"slotvote\" data-pid=\""+a+"\" aria-label=\"Für "+esc(q.n)+" stimmen\">"+(V.mine.indexOf(a) > -1 ? ic("ok") : "")+"</button>";
+      if(!RO && !chosen && (!(V && V.live) || U.edit)) right += "<button type=\"button\" class=\"plh-rm\" data-act=\"slotrm\" data-pid=\""+a+"\" aria-label=\""+esc(q.n)+" entfernen\">"+SHX+"</button>";
+      return "<li data-pid=\""+a+"\"><span class=\"plh-num"+(a===lead || chosen ? " ld" : "")+"\">"+(i + 1)+"</span><button type=\"button\" class=\"plh-at\" data-act=\"slotaltcard\" data-pid=\""+a+"\"><b>"+esc(q.n)+"</b><small>"+slotAltSub(s.id, q, 1)+"</small></button>"+right+"</li>"; }).join("")+
+      (RO ? "" : "<li class=\"plh-addr\"><span class=\"plh-num plh-plus\" aria-hidden=\"true\">"+ic("plus")+"</span><button type=\"button\" class=\"plh-at plh-addt\" data-act=\"slotwish\" aria-pressed=\""+!!U.wish+"\"><b>Alternative hinzufügen</b></button>"+
+        "<span class=\"plh-src\"><button type=\"button\" data-act=\"slotwish\" aria-label=\"Aus Gemerkt\""+(U.wish ? " class=\"on\"" : "")+">"+ic("save")+"</button><button type=\"button\" data-act=\"slotsearch\" aria-label=\"Suchen\">"+slotSvg("search")+"</button><button type=\"button\" data-act=\"slotmap\" aria-label=\"Auf der Karte\">"+ic("map")+"</button></span></li>")+"</ul>";
+    if(!alts.length && !RO) h += "<p class=\"plh-note\">Gemerkte Orte ankreuzen, suchen oder auf der Karte antippen und im Menü „Als Alternative für …“ wählen.</p>";
     if(!RO && U.wish){ var cs2 = slotCands(s.id, U.k);
       h += "<h5 class=\"plh-h\">Aus Gemerkt</h5>"+(cs2.length ? "<ul class=\"plh-isl\">"+cs2.slice(0, 30).map(function(w){
         return slotLi(w, "<button type=\"button\" class=\"plh-tick\" role=\"checkbox\" aria-checked=\"false\" data-act=\"slotaddalt\" data-pid=\""+w.id+"\" aria-label=\""+esc(w.n)+" als Alternative\"></button>", slotAltSub(s.id, w)); }).join("")+"</ul>" : "<p class=\"plh-note\">Noch nichts gemerkt.</p>"); }
-    if(!RO && alts.length >= 2 && acct.user && rcMates(gidFor(S.cur)).length >= 2) h += "<button type=\"button\" class=\"plh-back rc-vote\" data-act=\"rcslotfrom\">"+ic("poll")+"Im Reisechat abstimmen</button>";
-    if(!RO && pk) h += "<button type=\"button\" class=\"plh-back\" data-act=\"slotback\" data-pid=\""+pk+"\">"+slotSvg("swap")+"Zurück zum Platzhalter</button>";
-    if(!RO) h += "<button type=\"button\" class=\"plh-del\" data-act=\"slotdel\">Platzhalter löschen</button>";
+    var canVote = !RO && alts.length >= 2 && acct.user && rcMates(gidFor(S.cur)).length >= 2 && (!V || V.ended) && !pk;
+    if(canVote) h += "<button type=\"button\" class=\"plh-sw\" data-act=\"slotmu\" role=\"switch\" aria-checked=\""+(U.mu!==false)+"\"><span><b>Mehrere Antworten erlauben</b><small>"+(U.mu!==false ? "Jede/r kann alles ankreuzen, was passt" : "Jede/r wählt eine Alternative")+"</small></span><em class=\"sw-mini"+(U.mu!==false ? " on" : "")+"\" aria-hidden=\"true\"></em></button>";
     h += "</div>";
+    // Hauptaktion unten volle Breite
+    if(!RO && alts.length){
+      if(canVote) h += "<div class=\"plh-foot\"><button type=\"button\" class=\"plh-go\" data-act=\"slotvotestart\">"+ic("poll")+"Im Reisechat abstimmen</button><button type=\"button\" class=\"plh-lnk\" data-act=\"slottake\">Ohne Abstimmung auswählen</button></div>";
+      else h += "<div class=\"plh-foot\"><button type=\"button\" class=\"plh-go\" data-act=\"slottake\">"+(pk ? "Anders auswählen" : "Auswählen und übernehmen")+"</button></div>";
+    }
   }
   el.innerHTML = "<div class=\"ag-card sh-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Platzhalter\">"+h+"</div>";
-  el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass");
+  el.classList.add("sh-on"); el.classList.toggle("plh-fm", U.mode==="edit"); el.hidden = false; document.body.classList.add("glass");
   card = el.querySelector(".ag-card"); if(card) card.scrollTop = st0;
 }
 function slotTakeFields(){ var U = SLOTUI; if(!U) return; var n = $("plhName"), tm = $("plhTime");
@@ -157,6 +180,92 @@ function slotTakeFields(){ var U = SLOTUI; if(!U) return; var n = $("plhName"), 
   if(tm){ var t = T(); t.times = t.times || {}; if((t.times[s.id] || "")!==tm.value){ if(tm.value) t.times[s.id] = tm.value; else delete t.times[s.id]; ch = true; } }
   if(ch){ save(); renderSheet(); }
 }
+/* ---------- Abstimmung in der Platzhalter-Karte (Entwurf F, Ferdinand 11.12.2026) ----------
+   Der Platzhalter merkt seine Abstimmung im Reisechat: s.vote = {m: Nachricht, c: Chat, at}. Die Karte liest die Nachricht live (SLOTPV),
+   zeigt Stimmen je Alternative und wer fehlt; abstimmen geht hier wie im Chat (dieselben Stimmen pv.{uid} = Ort-IDs, poll.v 2).
+   Beendet ist sie, sobald eine Alternative übernommen ist (oder der Ersteller sie im Chat beendet). */
+var SLOTPV = {}, SLOTW = null;
+function slotPvMsg(s){ var v = s && s.vote; if(!v || !v.m) return null; if(SLOTPV[v.m]) return SLOTPV[v.m];
+  var L = chOpen===v.c ? chMsgs : (CHMC[v.c] || []); return (Array.isArray(L) ? L : []).filter(function(x){ return x && x.id===v.m; })[0] || null; }
+function slotPvWatch(s){ var v = s && s.vote; if(!v || !v.m || !fbDb || !acct.user) return; if(SLOTW && SLOTW.m===v.m) return; slotPvStop();
+  var W = SLOTW = {m:v.m, off:null};
+  try { W.off = fbDb.collection("chats").doc(v.c).collection("msgs").doc(v.m).onSnapshot(function(d){ if(SLOTW!==W) return;
+      SLOTPV[v.m] = d.exists ? Object.assign({id:d.id}, d.data()) : null; if(SLOTUI && SLOTUI.id===s.id) slotRender(); if(SLOTTK) slotTakeRender(); scheduleOverlay(); },
+    function(){ if(SLOTW===W){ SLOTPV[v.m] = null; if(SLOTUI) slotRender(); } }); } catch(e){} }
+function slotPvStop(){ var W = SLOTW; SLOTW = null; if(W && W.off) try { W.off(); } catch(e){} }
+function slotVoteState(s){ var v = s && s.vote; if(!v || !v.m) return null;
+  var m = slotPvMsg(s), me = acct.user && acct.user.uid, mates = acct.user ? rcMates(gidFor(S.cur)) : [], pk = s.pick && dayOf(s.pick) ? s.pick : "";
+  var R = {msg:m, mates:mates, who:{}, voted:{}, n:0, mine:[], lead:"", mu:true, ended:!!pk, live:false};
+  if(!m || !m.poll) return R;
+  var N = chPollNorm(m); R.mu = m.poll.mu!==false; R.ended = R.ended || !!m.poll.end;
+  Object.keys(N.pv).forEach(function(u){ var a = N.pv[u]; if(!a.length) return; R.voted[u] = 1; R.n++; a.forEach(function(x){ (R.who[x] = R.who[x] || []).push(u); }); });
+  R.mine = (N.pv[me] || []).slice();
+  var best = 0, ties = 0; N.o.forEach(function(o){ var c = (R.who[o.key] || []).length; if(c > best){ best = c; R.lead = o.key; ties = 0; } else if(c && c===best) ties++; }); if(ties) R.lead = "";
+  if(mates.length) R.n = mates.filter(function(u){ return R.voted[u]; }).length;
+  R.live = !R.ended; return R; }
+function slotVote(pid){ var s = SLOTUI && P(SLOTUI.id), V = s && slotVoteState(s), me = acct.user && acct.user.uid; if(!V || !V.live || !V.msg || !me || isRO()) return;
+  var m = V.msg, a = pollToggle(m, me, pid); slotRender(); scheduleOverlay();
+  if(!fbDb) return; var o = {}; o["pv."+me] = a;
+  fbDb.collection("chats").doc(s.vote.c).collection("msgs").doc(s.vote.m).update(o).catch(function(e){ toast("Stimme nicht gespeichert"+((e && e.code)==="permission-denied" ? " – öffne einmal den Reisechat" : ""), false); });
+  if(a.length && m.from && m.from!==me && typeof chEvSend==="function") chEvSend(s.vote.c, {k:"pv", to:m.from, mid:m.id, t:String(m.poll.q||"").slice(0, 80), o:pollNames(m, a)}); }
+function slotVoteStart(){ var U = SLOTUI, s = U && P(U.id); if(!s || isRO()) return; var lid = S.cur, sid = s.id, mu = U.mu!==false;
+  rcEnsure(lid).then(function(cid){ return rcSlotPoll(lid, sid, cid, mu); }).then(function(mid){ if(!mid) return;
+    toast("Abstimmung im Reisechat gestartet", false); renderAll(); if(SLOTUI && SLOTUI.id===sid){ slotRender(); slotPvWatch(P(sid)); } scheduleOverlay(); })
+  .catch(function(e){ toast((e && e.message) || "Abstimmung nicht gestartet", false); }); }
+/* Tipp auf eine Alternative: Ortskarte darüber; Schließen führt zurück in die Platzhalter-Karte (SLOTRET in select) */
+var SLOTRET = "";
+function slotAltCard(pid){ var U = SLOTUI; if(!U || !P(pid)) return; slotTakeFields(); var sid = U.id; slotClose(); SLOTRET = sid; select(pid);
+ }
+function slotMoreMenu(btn){ var U = SLOTUI, s = U && P(U.id); if(!s) return; var pk = s.pick && dayOf(s.pick) ? s.pick : "";
+  var h = "<button type=\"button\" role=\"menuitem\" data-act=\"slotedit\"><span class=\"ai\">"+ic("edit")+"</span><span class=\"cm-t\"><b>"+(U.edit ? "Bearbeiten beenden" : "Name, Uhrzeit, Alternativen")+"</b></span></button>"+
+    (pk ? "<button type=\"button\" role=\"menuitem\" data-act=\"slotback\" data-pid=\""+pk+"\"><span class=\"ai\">"+slotSvg("swap")+"</span><span class=\"cm-t\"><b>Zurück zum Platzhalter</b></span></button>" : "")+
+    (s.vote ? "<button type=\"button\" role=\"menuitem\" data-act=\"slotchat\"><span class=\"ai\">"+ic("comment")+"</span><span class=\"cm-t\"><b>Abstimmung im Reisechat</b></span></button>" : "")+
+    "<button type=\"button\" role=\"menuitem\" class=\"del\" data-act=\"slotdel\"><span class=\"ai\">"+ic("del")+"</span><span class=\"cm-t\"><b>Platzhalter löschen</b></span></button>";
+  jpPopover(s.id, btn, h, "slotmore"); }
+/* Karte: Alternativen der offenen Platzhalter-Karte als nummerierte Schilder (Name | Stimmen, führende blau) und alle ins Bild */
+function slotMapAlts(){ var U = SLOTUI, s = U && U.mode==="edit" && P(U.id); if(!s || s.k!=="slot") return null;
+  var V = slotVoteState(s), list = [], lab = {}; slotAlts(s.id).forEach(function(a, i){ var q = P(a); if(!hasLoc(q)) return; list.push(q);
+    lab[a] = {n:i + 1, v:V && V.msg ? (V.who[a] || []).length : null, ld:!!(V && V.lead===a) || !!(s.pick && rootOf(s.pick)===a)}; });
+  return {list:list, lab:lab}; }
+function slotPill(L, name){ var dk = isDark(), t = String(name || ""), key = "slp|"+(dk ? "d" : "h")+"|"+L.n+"|"+(L.v==null ? "" : L.v)+"|"+(L.ld ? 1 : 0)+"|"+t;
+  if(MKIM[key]) return key;
+  var cv = document.createElement("canvas").getContext("2d"), f = mkFont(600, 12.5, "--f-body"); cv.font = f;
+  var tw = Math.ceil(cv.measureText(t).width), vs = L.v==null ? "" : String(L.v), vw = vs ? Math.ceil(cv.measureText(vs).width) + 15 : 0, H = 28, w = 4 + 22 + 7 + tw + (vw ? 7 + vw : 10) + 2;
+  return mkImg(key, w + 4, H + 8, function(g){ var acc = mkCol(token("--accent") || "#4F74B3"), bg = L.ld ? acc : (dk ? "#2C2C2E" : "#fff"), ink = L.ld ? "#fff" : (dk ? "#F2F2F7" : "#1C1C1E");
+    g.save(); g.shadowColor = "rgba(0,0,0,.18)"; g.shadowBlur = 6; g.shadowOffsetY = 1.5; g.fillStyle = bg; g.beginPath(); g.roundRect(2, 3, w, H, H/2); g.fill(); g.restore();
+    g.fillStyle = L.ld ? "rgba(255,255,255,.24)" : (dk ? "rgba(118,118,128,.3)" : "rgba(118,118,128,.14)"); g.beginPath(); g.arc(2 + 4 + 11, 3 + H/2, 11, 0, 2*Math.PI); g.fill();
+    g.font = mkFont(600, 12, "--f-body"); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = L.ld ? "#fff" : (dk ? "#C7C7CC" : "#6b6b70"); g.fillText(String(L.n), 2 + 4 + 11, 3 + H/2 + .5);
+    g.font = f; g.textAlign = "left"; g.fillStyle = ink; g.fillText(t, 2 + 4 + 22 + 7, 3 + H/2 + .5);
+    if(vw){ var x = 2 + 4 + 22 + 7 + tw + 7; g.fillStyle = L.ld ? "rgba(255,255,255,.4)" : "rgba(60,60,67,.2)"; g.fillRect(x, 3 + H/2 - 8, .8, 16);
+      g.fillStyle = L.ld ? "#fff" : L.v ? ink : "#b0b0b5"; g.fillText(vs, x + 8, 3 + H/2 + .5); } }); }
+function slotFit(sid){ var U = SLOTUI; if(!U || U.id!==sid || !map) return; var pts = slotAlts(sid).map(P).filter(hasLoc), ref = slotRef(sid); if(ref && hasLoc(ref)) pts.push(ref);
+  if(!pts.length) return; if(desktop.matches){ fitPoints(pts, 1.2); return; }
+  // eigene Ränder: oben unter Kopfleiste, unten über der Karte; rechts Platz für die Schilder (Name | Stimmen)
+  var ins = insets(), Hh = map.getContainer().clientHeight, kt = $("kvTop"), ktb = kt && kt.getClientRects().length ? kt.getBoundingClientRect().bottom : 0, top = Math.max(ins.top, ktb) + 26, bot = ins.bottom + 26; if(Hh - top - bot < 110) bot = Math.max(ins.bottom, Hh - top - 110);
+  var mnLa = 90, mxLa = -90, mnLo = 180, mxLo = -180; pts.forEach(function(p){ mnLa = Math.min(mnLa, +p.la); mxLa = Math.max(mxLa, +p.la); mnLo = Math.min(mnLo, +p.lo); mxLo = Math.max(mxLo, +p.lo); });
+  try { map.fitBounds([[mnLo, mnLa], [mxLo, mxLa]], {padding:{top:top, bottom:bot, left:ins.left + 24, right:Math.max(ins.right, 150)}, maxZoom:zoomFor(1.2, (mnLa + mxLa)/2), bearing:map.getBearing(), duration:reduceMotion ? 0 : 600}); } catch(e){} }
+/* ---------- Übernehmen-Seite (Variante 1 „Kompakte Auswahl“, Ferdinand 11.12.2026): zweiter Bereich von unten über der Karte ----------
+   Alternativen nach Stimmen sortiert (meiste oben, Zahl sichtbar), führende vorausgewählt (Gleichstand: keine), Hinweis wer fehlt. */
+var SLOTTK = null; // {sid, sel}
+function slotTakeOpen(){ var U = SLOTUI, s = U && P(U.id); if(!s || isRO()) return; slotTakeFields(); var V = slotVoteState(s), pk = s.pick && dayOf(s.pick) ? rootOf(s.pick) : "";
+  SLOTTK = {sid:s.id, sel:(V && V.msg && V.lead) || pk || ""}; slotTakeRender(); }
+function slotTakeClose(){ SLOTTK = null; var el = $("plhTake"); if(el){ el.hidden = true; el.innerHTML = ""; } }
+function slotTakeRows(s, V){ return slotAlts(s.id).map(function(a, i){ return {id:a, i:i, c:V && V.msg ? (V.who[a] || []).length : 0}; }).sort(function(x, y){ return y.c - x.c || x.i - y.i; }); }
+function slotTakeRender(){ var K = SLOTTK, s = K && P(K.sid); if(!s || s.k!=="slot"){ slotTakeClose(); return; }
+  var V = slotVoteState(s), me = acct.user && acct.user.uid, D = dayByKey(dayOf(s.id) || (s.pick && dayOf(s.pick))), tm = timeOf((s.pick && dayOf(s.pick)) ? s.pick : s.id), rows = slotTakeRows(s, V), vs = !!(V && V.msg);
+  var el = buPop("plhTake", slotTakeClose), miss = vs ? V.mates.filter(function(u){ return !V.voted[u]; }) : [];
+  var h = "<div class=\"pop-card plh-tk\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Übernehmen\">"+buHead("Übernehmen", "data-act=\"slottakex\"")+
+    "<p class=\"plh-tks\">"+esc(s.n)+(D ? " · "+esc(D.lbl) : "")+(tm ? " · "+esc(tm) : "")+"</p><ul class=\"plh-isl plh-tkl\" role=\"radiogroup\" aria-label=\"Alternative\">"+rows.map(function(r){ var q = P(r.id), on = K.sel===r.id, w = vs ? V.who[r.id] || [] : [];
+      return "<li><button type=\"button\" class=\"plh-tkr\" role=\"radio\" aria-checked=\""+on+"\" data-act=\"slottakesel\" data-pid=\""+r.id+"\"><span class=\"plh-tkt\"><b>"+esc(q.n)+(vs && V.lead===r.id ? "<em class=\"plh-best\">Meiste Stimmen</em>" : "")+"</b><small>"+(vs ? (r.c ? r.c+(r.c===1 ? " Stimme" : " Stimmen") : "Keine Stimme")+" · " : "")+slotAltSub(s.id, q, 1)+"</small></span>"+
+        (w.length ? "<span class=\"plh-avs\" aria-hidden=\"true\">"+w.slice(0, 3).map(function(u){ return chAv(u, "ch-av xs"+(u===me ? " me" : "")); }).join("")+"</span>" : "")+"<span class=\"plh-tick"+(on ? " on" : "")+"\" aria-hidden=\"true\">"+(on ? ic("ok") : "")+"</span></button></li>"; }).join("")+"</ul>"+
+    (vs && V.live ? "<p class=\"plh-tkn\">"+ic("info")+"<span>"+(miss.length ? esc(miss.map(function(u){ return u===me ? "Du" : chName(u); }).join(", "))+(miss.length===1 && miss[0]!==me ? " hat" : " haben")+" noch nicht abgestimmt. " : "")+"Übernehmen beendet die Abstimmung, im Reisechat erscheint eine Notiz.</span></p>" : "")+
+    "<div class=\"plh-foot\"><button type=\"button\" class=\"plh-go\" data-act=\"slottakedo\""+(K.sel ? "" : " disabled")+">"+(K.sel ? "„"+esc(P(K.sel).n)+"“ übernehmen" : "Alternative wählen")+"</button></div></div>";
+  buShow(el, h); }
+function slotTakeDo(){ var K = SLOTTK, s = K && P(K.sid); if(!s || !K.sel || !P(K.sel) || isRO()) return; var aid = K.sel, V = slotVoteState(s), cur0 = s.pick && dayOf(s.pick) ? s.pick : "";
+  if(cur0 && rootOf(cur0)===aid){ slotTakeClose(); return; }
+  var ok = cur0 ? slotSwap(cur0, aid) : slotPick(s.id, aid); if(!ok){ toast("Nicht übernommen", false); return; }
+  if(V && V.live && typeof rcSlotSys==="function") rcSlotSys({k:"slot", n:s.n, a:P(aid).n}, s.vote.m);
+  toast(P(aid).n+" statt „"+s.n+"“ eingeplant", true); slotTakeClose(); slotClose(); renderAll(); }
 /* Suche/Karte: neu gemerkter Ort wird gleich Alternative */
 var SLOTADD = "", SLOTQ = 0; // SLOTQ: aus „+ zur Planung“/Ziehen – nur Hinweis, Platzhalter-Bereich nicht öffnen (man bleibt, wo man war)
 function slotAfterAdd(pid){ var sid = SLOTADD, q = SLOTQ; SLOTQ = 0; if(!sid || !P(sid) || !P(pid)) return; SLOTADD = ""; var s = P(sid), D = dayByKey(dayOf(sid));
@@ -185,12 +294,23 @@ document.addEventListener("click", function(e){
   var t = e.target.closest && e.target.closest("[data-act]"); if(!t) return;
   var act = t.getAttribute("data-act"); if(!/^slot/.test(act)) return;
   var U = SLOTUI, pid = t.getAttribute("data-pid"), row = t.closest("[data-id]"), rid = row ? row.getAttribute("data-id") : "";
-  if(isRO() && !/^(slotopen|slotclose)$/.test(act)) return;
+  if(isRO() && !/^(slotopen|slotclose|slotaltcard|slotchat|slottakex)$/.test(act)) return;
   switch(act){
     case "slotnew": closeJpMore(); slotOpenNew(t.getAttribute("data-day") || cur); break;
     case "slotopen": slotOpen(rid); break;
     case "slotswapopen": var so = slotOf(rid); if(so) slotOpen(so.id); break;
     case "slotclose": slotTakeFields(); slotClose(); break;
+    case "slotmore": slotTakeFields(); slotMoreMenu(t); break;
+    case "slotedit": closeJpMore(); slotTakeFields(); if(SLOTUI){ SLOTUI.edit = !SLOTUI.edit; slotRender(); } break;
+    case "slotchat": closeJpMore(); slotTakeFields(); slotClose(); rcOpen(S.cur); break;
+    case "slotvote": slotVote(pid); break;
+    case "slotaltcard": slotAltCard(pid); break;
+    case "slotmu": if(U){ U.mu = U.mu===false; slotRender(); } break;
+    case "slotvotestart": slotTakeFields(); slotVoteStart(); break;
+    case "slottake": slotTakeOpen(); break;
+    case "slottakex": slotTakeClose(); break;
+    case "slottakesel": if(SLOTTK){ SLOTTK.sel = pid; slotTakeRender(); } break;
+    case "slottakedo": slotTakeDo(); break;
     case "slottpl": slotTakeFields(); U.st = t.getAttribute("data-st"); U.sel = {}; slotRender(); break;
     case "slotseltog": slotTakeFields(); if(U.sel[pid]) delete U.sel[pid]; else U.sel[pid] = 1; slotRender(); break;
     case "slotcreate": slotTakeFields(); var sid = slotNew(U.k, {st:U.n ? "" : U.st, n:U.n || "", tm:U.tm, at:U.at, alts:Object.keys(U.sel)});
@@ -201,8 +321,8 @@ document.addEventListener("click", function(e){
     case "slotrm": slotToggleAlt(U.id, pid); renderSheet(); scheduleOverlay(); slotRender(); break;
     case "slotpick": slotTakeFields(); var sp = P(U.id), cur0 = sp && sp.pick && dayOf(sp.pick) ? sp.pick : "", ok = cur0 ? slotSwap(cur0, pid) : slotPick(U.id, pid);
       if(ok){ toast(P(pid).n+" statt „"+sp.n+"“ eingeplant", true); slotClose(); renderAll(); } break;
-    case "slotback": var bk = slotBack(pid); if(bk){ toast("Wieder Platzhalter „"+P(bk).n+"“", true); renderAll(); slotRender(); } break;
-    case "slotdel": var dn = U.id; askConfirm("„"+P(dn).n+"“ löschen?", "Die Orte bleiben gemerkt.", "Löschen", function(){ slotDel(dn); slotClose(); renderAll(); }); break;
+    case "slotback": closeJpMore(); var bk = slotBack(pid); if(bk){ toast("Wieder Platzhalter „"+P(bk).n+"“", true); renderAll(); slotRender(); } break;
+    case "slotdel": closeJpMore(); var dn = U.id; askConfirm("„"+P(dn).n+"“ löschen?", "Die Orte bleiben gemerkt.", "Löschen", function(){ slotDel(dn); slotClose(); renderAll(); }); break;
     case "slotdelsw": slotDel(rid); renderAll(); break;
     case "slotsearch": slotTakeFields(); SLOTADD = U.id; slotClose(); srch.src = "neu"; lsSet("rp-sr-src", "neu"); openSearch(true); toast("Ort suchen und „Merken“ tippen – er wird Alternative", false); break;
     case "slotmap": slotTakeFields(); SLOTADD = ""; slotClose(); setSheet("min"); if(!layers.wish){ layers.wish = true; } scheduleOverlay(); toast("Ort auf der Karte antippen, dann im Menü „Als Alternative für …“", false); break;

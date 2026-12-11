@@ -2721,18 +2721,23 @@ await test("Platzhalter im Tagesplan: anlegen mit Vorlage, Alternativen (Bereich
   ok(await rp(`clStage()===1 && MKF.filter(function(f){ return /^alt[|]/.test(f.properties.i); }).length===0`), "Weit rausgezoomt stehen Alternativen noch einzeln auf der Karte");
   // Bereich öffnen, wählen
   await click(`#body li.plh[data-id="${sid}"] .m`); await page.waitForTimeout(200);
-  ok(await page.locator("#plhPop [data-act=slotpick]").count()===2, "Alternativen im Bereich fehlen");
-  await click("#plhPop [data-act=slotpick][data-pid=p8]"); await page.waitForTimeout(200);
+  ok(await page.locator("#plhPop .plh-slim li[data-pid]").count()===2, "Alternativen im Bereich fehlen");
+  // wählen seit 11.12.: „Auswählen und übernehmen“ → Übernehmen-Seite von unten
+  await click("#plhPop [data-act=slottake]"); await page.waitForTimeout(250);
+  await click("#plhTake [data-act=slottakesel][data-pid=p8]"); await click("#plhTake [data-act=slottakedo]"); await page.waitForTimeout(200);
   ok(await rp(`ord(cur).indexOf("${sid}")<0 && ord(cur).indexOf("p8")>-1 && timeOf("p8")==="13:00" && slotOf("p8").id==="${sid}"`), "Wählen ersetzt den Platzhalter nicht");
   ok(await page.locator(`#body li.st[data-id=p8] [data-act=slotswapopen]`).count()===1, "Kapsel zum Tauschen fehlt");
   ok(await rp(`MKF.filter(function(f){ return /^alt[|]/.test(f.properties.i); }).length===0`), "Ringe bleiben nach der Wahl");
   // tauschen
   await click(`#body li.st[data-id=p8] [data-act=slotswapopen]`); await page.waitForTimeout(200);
-  await click("#plhPop [data-act=slotpick][data-pid=p6]"); await page.waitForTimeout(200);
+  ok((await page.locator("#plhPop [data-act=slottake]").innerText()).includes("Anders auswählen"), "Nach der Wahl fehlt „Anders auswählen“");
+  await click("#plhPop [data-act=slottake]"); await page.waitForTimeout(250);
+  ok(await rp(`document.querySelector('#plhTake [data-act=slottakesel][data-pid=p8]').getAttribute("aria-checked")==="true"`), "Gewählter Ort auf der Übernehmen-Seite nicht vorausgewählt");
+  await click("#plhTake [data-act=slottakesel][data-pid=p6]"); await click("#plhTake [data-act=slottakedo]"); await page.waitForTimeout(200);
   ok(await rp(`ord(cur).indexOf("p6")>-1 && ord(cur).indexOf("p8")<0 && wishes().some(function(w){ return w.id==="p8"; }) && slotOf("p6").id==="${sid}"`), "Tauschen klappt nicht");
   // zurück zum Platzhalter
   await click(`#body li.st[data-id=p6] [data-act=slotswapopen]`); await page.waitForTimeout(200);
-  await click("#plhPop [data-act=slotback]"); await page.waitForTimeout(200);
+  await click("#plhPop [data-act=slotmore]"); await page.waitForTimeout(150); await click("#jpMenu [data-act=slotback]"); await page.waitForTimeout(200);
   ok(await rp(`ord(cur).indexOf("${sid}")>-1 && ord(cur).indexOf("p6")<0 && !P("p6").phx && timeOf("${sid}")==="13:00"`), "Zurück zum Platzhalter klappt nicht");
   // gewählt + erledigt: kein Tauschen mehr, übrige bleiben in der Wunschliste
   await rp(`slotPick("${sid}", "p6"); T().done.p6 = true; renderAll(); true`); await page.waitForTimeout(150);
@@ -2789,6 +2794,66 @@ await test("Ort als Alternative zum Platzhalter: „Zur Planung“ (Ort, Ort der
   await rp(`kvDropHint(${mid[0]}, ${mid[1]}, "${st}"); true`);
   ok(await rp(`!document.querySelector("#kvPlan .kv-slothit")`), "Stopp des Tages wird als Alternative angeboten");
   await rp(`kvDropOff(); kvDragOn(false); kvPlanClose(); true`);
+});
+await test("Platzhalter-Karte (Entwurf F, 11.12.2026): eigene Karte statt Ortskarte, Abstimmen in der Karte, Schilder auf der Karte, Übernehmen-Seite nach Stimmen, Beobachter ohne Platzhalter", async () => {
+  await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(250);
+  await rp(`(function(){ var t = T(); t.places.p8 = {id:"p8", n:"Los Tacos No. 1", c:"essen", la:40.7425, lo:-74.0060, list:"l_main", note:""}; t.places.p9 = {id:"p9", n:"Xi'an Famous Foods", c:"essen", la:40.7150, lo:-73.9970, list:"l_main", note:""};
+    META.t_test = {owner:"u_me", members:["u_me","u_anna","u_ludwig"], viewers:[], admins:[]}; FR.friends = [{uid:"u_anna", name:"Anna"},{uid:"u_ludwig", name:"Ludwig"}];
+    window.__sid = slotNew(cur, {st:"mi", tm:"13:00", at:2, alts:["p6","p8"]}); renderAll(); return true; })()`);
+  const sid = await rp(`__sid`);
+  // 1) Plan der Kartenansicht: Tipp auf den Platzhalter öffnet die Platzhalter-Karte, nicht die Ortskarte
+  await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300);
+  await rp(`document.querySelector('#kvPlan .kvp-r[data-id="${sid}"] .kvp-st').click(); true`); await page.waitForTimeout(500);
+  ok(await rp(`!$("plhPop").hidden && SLOTUI && SLOTUI.id===__sid && sel!==__sid && ($("card").hidden || !$("card").innerHTML.includes("Mittagessen"))`), "Platzhalter öffnet nicht die eigene Karte: sel="+await rp(`sel`));
+  ok(await rp(`select(__sid); !!SLOTUI && sel!==__sid`), "select() auf einen Platzhalter öffnet nicht die Platzhalter-Karte");
+  ok(await rp(`$("plhPop").classList.contains("plh-fm") && getComputedStyle($("plhPop")).backgroundColor==="rgba(0, 0, 0, 0)"`), "Karte hinter der Platzhalter-Karte wird abgedunkelt");
+  // vor der Abstimmung: Schalter „Mehrere Antworten“ (an), Abstimmen, Ohne Abstimmung auswählen; Hinzufügen-Zeile
+  ok(await rp(`!!document.querySelector("#plhPop [data-act=slotvotestart]") && document.querySelector("#plhPop [data-act=slotmu]").getAttribute("aria-checked")==="true" && !!document.querySelector("#plhPop .plh-foot [data-act=slottake]") && document.querySelectorAll("#plhPop .plh-addr .plh-src button").length===3`), "Vor der Abstimmung fehlen Schalter/Knöpfe");
+  // Karte: Alternativen als nummerierte Schilder, alle über der Karte sichtbar
+  await rp(`drawOverlay(); true`); await page.waitForTimeout(800);
+  ok(await rp(`MKF.filter(function(f){ return /^slp[|]/.test(f.properties.i); }).length===2`), "Schilder der Alternativen fehlen auf der Karte: "+await rp(`MKF.map(function(f){ return f.properties.i; }).filter(function(x){ return /^(alt|slp)/.test(x); }).join()`));
+  const vis = await rp(`(function(){ var top = $("plhPop").querySelector(".ag-card").getBoundingClientRect().top; return slotAlts(__sid).every(function(a){ var q = map.project([P(a).lo, P(a).la]); return q.y < top && q.y > 0 && q.x > 0 && q.x < innerWidth; }); })()`);
+  ok(vis, "Alternativen nicht alle über der Platzhalter-Karte im Bild");
+  // 2) laufende Abstimmung (v2, Stimmen = Ort-IDs, Mehrfachauswahl)
+  await rp(`(function(){ var s = P(__sid); s.vote = {m:"mx", c:rcId("t_test"), at:Date.now()}; SLOTPV.mx = {id:"mx", from:"u_anna", poll:{q:"Mittagessen: was nehmen wir?", o:[{t:"Joe's Pizza", pid:"p6"},{t:"Los Tacos No. 1", pid:"p8"}], mu:true, trip:"t_test", ph:__sid, v:2}, pv:{u_anna:["p6","p8"]}}; slotRender(); return true; })()`);
+  ok(await rp(`var t = document.querySelector("#plhPop .plh-st").textContent; t.includes("1 von 3") && t.includes("Ludwig") && !document.querySelector("#plhPop [data-act=slotvotestart]") && document.querySelector("#plhPop [data-act=slottake]").textContent.includes("Auswählen und übernehmen")`), "Stand der Abstimmung falsch: "+await rp(`(document.querySelector("#plhPop .plh-st")||{}).textContent`));
+  await click("#plhPop [data-act=slotvote][data-pid=p6]"); await click("#plhPop [data-act=slotvote][data-pid=p8]"); await click("#plhPop [data-act=slotvote][data-pid=p8]");
+  ok(await rp(`JSON.stringify(SLOTPV.mx.pv.u_me)==='["p6"]' && document.querySelector("#plhPop .plh-st").textContent.includes("2 von 3") && document.querySelector('#plhPop li[data-pid=p6] .plh-num').classList.contains("ld")`), "Abstimmen in der Karte klappt nicht: "+await rp(`JSON.stringify(SLOTPV.mx.pv)`));
+  // neue Alternative kommt in die laufende Abstimmung (auch im Chat)
+  await rp(`slotToggleAlt(__sid, "p9"); slotRender(); true`);
+  ok(await rp(`chPollNorm(SLOTPV.mx).o.map(function(o){ return o.key; }).join()==="p6,p8,p9" && !!document.querySelector("#plhPop [data-act=slotvote][data-pid=p9]")`), "Neue Alternative fehlt in der laufenden Abstimmung");
+  ok(await rp(`var h = chPollHTML(SLOTPV.mx); h.includes("Xi'an") && h.includes('data-i="p9"')`), "Chat-Abstimmung zeigt die neue Alternative nicht");
+  await rp(`scheduleOverlay(); drawOverlay(); true`); await page.waitForTimeout(300);
+  ok(await rp(`MKF.some(function(f){ return /^slp[|][hd][|]1[|]2[|]1[|]/.test(f.properties.i); })`), "Führende Alternative ohne blaues Schild mit Stimmenzahl: "+await rp(`MKF.map(function(f){ return f.properties.i; }).filter(function(x){ return /^slp/.test(x); }).join(" ; ")`));
+  await shot("platzhalter-karte-f");
+  // 3) Tipp auf eine Alternative: Ortskarte; Schließen führt zurück in die Platzhalter-Karte
+  await click("#plhPop [data-act=slotaltcard][data-pid=p8]"); await page.waitForTimeout(400);
+  ok(await rp(`sel==="p8" && $("plhPop").hidden`), "Tipp auf die Alternative öffnet die Ortskarte nicht");
+  await rp(`select(null); true`); await page.waitForTimeout(300);
+  ok(await rp(`!$("plhPop").hidden && SLOTUI && SLOTUI.id===__sid`), "Nach der Ortskarte nicht zurück in der Platzhalter-Karte");
+  // 4) Übernehmen-Seite: nach Stimmen sortiert, führende vorausgewählt mit „Meiste Stimmen“, Hinweis wer fehlt
+  await click("#plhPop [data-act=slottake]"); await page.waitForTimeout(400);
+  const tk = await rp(`JSON.stringify({ids:[].map.call(document.querySelectorAll("#plhTake [data-act=slottakesel]"), function(b){ return b.getAttribute("data-pid"); }), on:(document.querySelector('#plhTake [aria-checked=true]')||{}).getAttribute && document.querySelector('#plhTake [aria-checked=true]').getAttribute("data-pid"), best:(document.querySelector("#plhTake .plh-best")||{}).textContent, note:(document.querySelector("#plhTake .plh-tkn")||{}).textContent, go:document.querySelector("#plhTake [data-act=slottakedo]").textContent})`);
+  const T0 = JSON.parse(tk);
+  ok(T0.ids.join()==="p6,p8,p9" && T0.on==="p6" && T0.best==="Meiste Stimmen" && /Ludwig/.test(T0.note) && T0.go.includes("Joe's Pizza"), "Übernehmen-Seite falsch: "+tk);
+  ok(await rp(`$("plhPop").querySelector(".ag-card").hasAttribute("data-stk") || !!document.querySelector("#plhPop [data-stk]")`), "Platzhalter-Karte tritt unter der Übernehmen-Seite nicht zurück");
+  await shot("platzhalter-uebernehmen");
+  await click("#plhTake [data-act=slottakesel][data-pid=p8]");
+  ok(await rp(`document.querySelector("#plhTake [data-act=slottakedo]").textContent.includes("Los Tacos")`), "Knopf übernimmt die Wahl nicht");
+  await click("#plhTake [data-act=slottakedo]"); await page.waitForTimeout(300);
+  ok(await rp(`var s = P(__sid); !!s.pick && rootOf(s.pick)==="p8" && ord(cur).indexOf(__sid) < 0 && $("plhTake").hidden && $("plhPop").hidden`), "Übernehmen setzt Los Tacos nicht ein");
+  // Abstimmung gilt danach als beendet
+  ok(await rp(`var V = slotVoteState(P(__sid)); V.ended && !V.live`), "Abstimmung nach dem Übernehmen nicht beendet");
+  // Gleichstand: nichts vorausgewählt
+  await rp(`slotBack(P(__sid).pick); SLOTPV.mx.pv = {u_me:["p6"], u_anna:["p8"]}; slotOpen(__sid); true`); await page.waitForTimeout(300);
+  await click("#plhPop [data-act=slottake]"); await page.waitForTimeout(300);
+  ok(await rp(`!document.querySelector('#plhTake [aria-checked=true]') && document.querySelector("#plhTake [data-act=slottakedo]").disabled && !document.querySelector("#plhTake .plh-best")`), "Gleichstand: trotzdem vorausgewählt");
+  await rp(`slotClose(); true`);
+  // 5) Beobachter: keine Platzhalter (auch bei „Alles zeigen“) – weder im Plan noch für den Server-Filter
+  ok(await rp(`(function(){ var t = T(); t.obsV = {plan:"all"}; var r = obsHid(t).indexOf(__sid) > -1; delete t.obsV; return r && obsHid(T()).indexOf(__sid) > -1; })()`), "Platzhalter nicht aus der Beobachter-Ansicht gefiltert");
+  await rp(`META.t_test.viewers = ["u_me"]; renderAll(); kvPlanOpen(true); true`); await page.waitForTimeout(300);
+  ok(await rp(`!document.querySelector('#kvPlan .kvp-r[data-id="'+__sid+'"]') && !document.querySelector('#body li.plh') && (slotOpen(__sid), !SLOTUI)`), "Beobachter sieht den Platzhalter");
+  await rp(`kvPlanClose(); delete META.t_test; true`);
 });
 await test("Tagesplan: Orte ohne Griff, verschieben nur nach 1 s Halten (nicht beim Scrollen), mit Anheben", async () => {
   await seed();
@@ -10663,7 +10728,7 @@ const CHMOCK = `window.__sent = []; window.__upd = []; window.__sets = []; windo
     fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(r, d){ __sets.push(d); if(d && d.from && d.at) __sent.push(d); }, update:function(r, o){ __upd.push(["b", o]); }, commit:function(){ return Promise.resolve(); }}; },
       collection:function(){ var top = {where:function(){ return top; }, orderBy:function(){ return top; }, limit:function(){ return top; }, get:function(){ return Promise.resolve({docs:[], forEach:function(){}}); }, onSnapshot:function(){ return function(){}; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }};
         top.doc = function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, set:function(d){ __sets.push(d); return Promise.resolve(); }, update:function(o){ __upd.push([cid, o]); return Promise.resolve(); },
-      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(k){ q.__lim = k; return q; }, limit:function(k){ q.__lim = k; return q; }, where:function(){ return q; }, startAfter:function(v){ q.__a = ["sa", v]; return q; }, endBefore:function(v){ q.__a = ["eb", v]; return q; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }, doc:function(id){ return {set:function(d){ __sets.push(d); if(n==="c") (window.__cfg = window.__cfg || []).push([id, d]); if(n==="rd") (window.__rdset = window.__rdset || []).push([cid, id, d]); return Promise.resolve(); }, update:function(o){ __upd.push([id, o]); return Promise.resolve(); }, onSnapshot:function(cb, er){ (window.__rdcb = window.__rdcb || {})[id] = {cb:cb, er:er}; return function(){}; }}; }, get:function(){ var L = ql(q); (window.__gets = window.__gets || []).push([n, q.__a ? q.__a[0] : "all", L.length]); return Promise.resolve(qs(L)); },
+      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(k){ q.__lim = k; return q; }, limit:function(k){ q.__lim = k; return q; }, where:function(){ return q; }, startAfter:function(v){ q.__a = ["sa", v]; return q; }, endBefore:function(v){ q.__a = ["eb", v]; return q; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }, doc:function(id){ return {id:id || "auto"+(window.__docN = (window.__docN || 0) + 1), set:function(d){ __sets.push(d); if(n==="c") (window.__cfg = window.__cfg || []).push([id, d]); if(n==="rd") (window.__rdset = window.__rdset || []).push([cid, id, d]); return Promise.resolve(); }, update:function(o){ __upd.push([id, o]); return Promise.resolve(); }, onSnapshot:function(cb, er){ (window.__rdcb = window.__rdcb || {})[id] = {cb:cb, er:er}; return function(){}; }}; }, get:function(){ var L = ql(q); (window.__gets = window.__gets || []).push([n, q.__a ? q.__a[0] : "all", L.length]); return Promise.resolve(qs(L)); },
         onSnapshot:function(cb){ if(n!=="msgs") return function(){}; window.__snap = function(){ cb(qs(ql(q))); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }; return top; }};
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}, {uid:"u3", name:"Clara"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; CHPROF.u3 = {name:"Clara"};
     CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;`;
@@ -11636,15 +11701,19 @@ await test("Reisechat: Abstimmung über die Alternativen eines Platzhalters, Üb
     META.t_test = {owner:"u_me", members:["u_me","u1","u2"], viewers:[], admins:[], memberEmails:{}, invites:[], viewInvites:[]};
     var k = days()[2].key; T().places.w1 = {id:"w1", n:"Pizza Uno", c:"essen", la:40.75, lo:-73.99}; T().places.w2 = {id:"w2", n:"Sushi Zwei", c:"essen", la:40.76, lo:-73.98};
     window.__sid = slotNew(k, {st:"mi", alts:["w1","w2"]}); renderAll(); slotOpen(__sid); true`); await page.waitForTimeout(250);
-  // Aus dem Platzhalter-Bereich: Reisechat entsteht, Abstimmung wird hineingeschickt
-  ok(await page.locator("#plhPop [data-act=rcslotfrom]").count()===1, "Knopf „Im Reisechat abstimmen“ fehlt");
-  await click("#plhPop [data-act=rcslotfrom]");
-  await page.waitForFunction(() => window.__rp(`chOpen==="gtttest" && __sets.some(function(x){ return x.poll; })`), null, {timeout:4000});
+  // Aus der Platzhalter-Karte (11.12.): Schalter „Mehrere Antworten“ (Standard an), Reisechat entsteht im Hintergrund, Abstimmung wird hineingeschickt, Karte bleibt offen
+  ok(await page.locator("#plhPop [data-act=slotvotestart]").count()===1 && await rp(`document.querySelector("#plhPop [data-act=slotmu]").getAttribute("aria-checked")==="true"`), "Knopf „Im Reisechat abstimmen“ oder Schalter fehlt");
+  await click("#plhPop [data-act=slotmu]"); ok(await rp(`document.querySelector("#plhPop [data-act=slotmu]").getAttribute("aria-checked")==="false"`), "Schalter „Mehrere Antworten“ lässt sich nicht ausschalten");
+  await click("#plhPop [data-act=slotmu]");
+  await click("#plhPop [data-act=slotvotestart]");
+  await page.waitForFunction(() => window.__rp(`__sets.some(function(x){ return x.poll; }) && !!P(__sid).vote`), null, {timeout:4000});
   const pl = JSON.parse(await rp(`JSON.stringify(__sets.filter(function(x){ return x.poll; })[0].poll)`));
-  ok(pl.ph===await rp(`__sid`) && pl.trip==="t_test" && pl.o.map(o => o.pid).join()==="w1,w2" && pl.o[0].t==="Pizza Uno" && pl.q.startsWith("Mittagessen"), "Abstimmung falsch: "+JSON.stringify(pl));
-  ok(await rp(`!$("plhPop") || $("plhPop").hidden`), "Platzhalter-Bereich bleibt offen");
-  // Verlauf mit Stimmen: führende Antwort hat „Übernehmen“, nichts wird automatisch übernommen
-  await rp(`__M = [{id:"p1", from:"u_me", t:"", at:Date.now()-1000, poll:${JSON.stringify(pl)}, pv:{u1:[1], u2:[1], u_me:[0]}}]; __snap(); true`); await page.waitForTimeout(250);
+  ok(pl.ph===await rp(`__sid`) && pl.trip==="t_test" && pl.v===2 && pl.mu===true && pl.o.map(o => o.pid).join()==="w1,w2" && pl.o[0].t==="Pizza Uno" && pl.q.startsWith("Mittagessen"), "Abstimmung falsch: "+JSON.stringify(pl));
+  ok(await rp(`!$("plhPop").hidden && chOpen!=="gtttest" && P(__sid).vote.c==="gtttest"`), "Platzhalter-Karte schließt oder Abstimmung nicht am Platzhalter gemerkt");
+  ok(await rp(`!!document.querySelector("#plhPop .plh-st") && document.querySelectorAll("#plhPop [data-act=slotvote]").length===2`), "Karte zeigt nach dem Start keinen Stand/keine Abstimm-Kreise");
+  await rp(`slotClose(); rcOpen(S.cur); true`); await page.waitForFunction(() => window.__rp(`chOpen==="gtttest"`), null, {timeout:4000});
+  // Verlauf mit Stimmen (v2: Stimmen = Ort-IDs): führende Antwort hat „Übernehmen“, nichts wird automatisch übernommen
+  await rp(`__M = [{id:P(__sid).vote.m, from:"u_me", t:"", at:Date.now()-1000, poll:${JSON.stringify(pl)}, pv:{u1:["w2"], u2:["w2"], u_me:["w1"]}}]; __snap(); true`); await page.waitForTimeout(250);
   ok(await rp(`document.querySelectorAll("#chMsgs [data-act=rcslottake]").length===1 && document.querySelector("#chMsgs [data-act=rcslottake]").getAttribute("data-i")==="1"`), "„Übernehmen“ nicht an der führenden Antwort");
   ok(await rp(`ord(days()[2].key).indexOf(__sid) > -1 && !P(__sid).pick`), "Gewinner wurde automatisch übernommen");
   await shot("reisechat-platzhalter-abstimmung");

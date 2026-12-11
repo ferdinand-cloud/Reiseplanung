@@ -811,31 +811,50 @@ function chPollSend(){ chPollKeep(); if(!chPollOk() || !chOpen || !fbDb || !acct
   b.set(cref, chDocSet(cid, {at:now, last:{t:"Abstimmung: "+poll.q.slice(0, 120), from:me, at:now, place:"", ph:false}}), {merge:true});
   b.set(cref.collection("msgs").doc(), {from:me, t:"", at:now, poll:poll});
   b.commit().catch(function(e){ toast("Abstimmung nicht gesendet: "+((e && e.message) || ""), false); }); }
-function chPollHTML(m){ var P0 = m.poll, me = acct.user && acct.user.uid, pv = m.pv || {}, k = esc(m.id), cnt = P0.o.map(function(){ return 0; }), who = P0.o.map(function(){ return []; }), voters = 0;
-  Object.keys(pv).forEach(function(u){ var a = pv[u]; if(!Array.isArray(a) || !a.length) return; voters++; a.forEach(function(i){ if(cnt[i]!=null){ cnt[i]++; who[i].push(u); } }); });
-  var mine = pv[me] || [], max = Math.max.apply(null, cnt), end = !!P0.end, gone = chGone(chPartner(chOpen));
-  var SL = P0.ph ? rcSlotState(P0) : undefined, lead = -1; if(SL && !SL.ro && max > 0 && cnt.filter(function(x){ return x===max; }).length===1) lead = cnt.indexOf(max);
+/* Abstimmung normalisiert: o = Antworten mit Schlüssel (alt: Index; Platzhalter-Abstimmung v2: Ort-ID, Antworten = Alternativen des Platzhalters,
+   auch nachträglich hinzugefügte, Ferdinand 11.12.2026), pv = Stimmen je Person als Liste von Schlüsseln */
+function chPollNorm(m){ var P0 = m.poll || {}, pv = m.pv || {}, out = {o:[], pv:{}};
+  if(P0.v===2){ var have = {}, cur = rcSlotAltsOf(P0);
+    (P0.o||[]).forEach(function(o){ if(!o || !o.pid || have[o.pid] || (cur && cur.ids.indexOf(o.pid) < 0)) return; have[o.pid] = 1; out.o.push(Object.assign({}, o, {key:o.pid})); });
+    if(cur) cur.list.forEach(function(o){ if(!have[o.pid]){ have[o.pid] = 1; out.o.push(Object.assign({}, o, {key:o.pid})); } });
+    Object.keys(pv).forEach(function(u){ if(Array.isArray(pv[u])) out.pv[u] = pv[u].filter(function(x){ return have[x]; }); });
+  } else { (P0.o||[]).forEach(function(o, i){ out.o.push(Object.assign({}, typeof o==="object" ? o : {t:o}, {key:i})); }); Object.keys(pv).forEach(function(u){ if(Array.isArray(pv[u])) out.pv[u] = pv[u]; }); }
+  return out; }
+// aktuelle Alternativen des Platzhalters einer Abstimmung (null = Reise/Platzhalter hier nicht vorhanden)
+function rcSlotAltsOf(P0){ var lid = P0.trip && rcLocal(P0.trip); if(!lid) return null;
+  return rcWithTrip(lid, function(){ var s = P(P0.ph); if(!s || s.k!=="slot") return null; var ids = slotAlts(P0.ph);
+    return {ids:ids, list:ids.map(function(a){ var q = P(a), r = {t:q.n, pid:a}; if(hasLoc(q)) r.pl = {n:q.n, c:q.c, la:+q.la, lo:+q.lo, addr:q.addr||""}; return r; })}; }) || null; }
+function chPollHTML(m){ var P0 = m.poll, me = acct.user && acct.user.uid, N = chPollNorm(m), pv = N.pv, k = esc(m.id), cnt = N.o.map(function(){ return 0; }), who = N.o.map(function(){ return []; }), voters = 0;
+  var ix = {}; N.o.forEach(function(o, i){ ix[o.key] = i; });
+  Object.keys(pv).forEach(function(u){ var a = pv[u]; if(!a.length) return; voters++; a.forEach(function(x){ var i = ix[x]; if(i!=null){ cnt[i]++; who[i].push(u); } }); });
+  var mine = pv[me] || [], max = cnt.length ? Math.max.apply(null, cnt) : 0, gone = chGone(chPartner(chOpen));
+  var SL = P0.ph ? rcSlotState(P0) : undefined, end = !!P0.end || !!(P0.v===2 && SL && (SL.pick || (SL.vote && SL.vote!==m.id))), lead = -1; if(SL && !SL.ro && max > 0 && cnt.filter(function(x){ return x===max; }).length===1) lead = cnt.indexOf(max);
   return "<div class=\"ch-poll"+(P0.ph ? " rc-poll" : "")+"\"><div class=\"ch-pollh\">"+ic("poll", "ii")+"<b>"+esc(P0.q)+"</b></div>"+(P0.ph ? "<small class=\"rc-pollk\">Platzhalter im Tagesplan · Übernehmen nur von Hand</small>" : "")+
-    P0.o.map(function(o, i){ var pc = voters ? Math.round(cnt[i]/voters*100) : 0, on = mine.indexOf(i) > -1, key = m.id+"~p"+i; if(o.pl) CHPL[key] = o.pl;
-      return "<div class=\"ch-pollr"+(on ? " on" : "")+(end && cnt[i]===max && max ? " win" : "")+"\"><button type=\"button\" class=\"ch-pollb\""+(end || gone ? " disabled" : " data-act=\"chvote\" data-k=\""+k+"\" data-i=\""+i+"\"")+" aria-pressed=\""+on+"\" style=\"--p:"+pc+"%\"><span class=\"ch-pollck\">"+(on ? "✓" : "")+"</span><span class=\"ch-pollt\">"+(o.pl ? "<span class=\"cic\" style=\"--cc:"+catCol(o.pl.c)+"\">"+icon(o.pl.c)+"</span>" : "")+esc(o.t)+"</span>"+(who[i].length ? "<span class=\"ch-pollav\" aria-hidden=\"true\">"+who[i].slice(0, 3).map(function(u){ return u===me ? chAv(u, "ch-av xs me") : chAv(u, "ch-av xs"); }).join("")+"</span>" : "")+"<span class=\"ch-polln\" data-roll=\"poll:"+k+":"+i+"\">"+cnt[i]+"</span></button>"+
+    N.o.map(function(o, i){ var pc = voters ? Math.round(cnt[i]/voters*100) : 0, on = mine.indexOf(o.key) > -1, key = m.id+"~p"+i; if(o.pl) CHPL[key] = o.pl;
+      return "<div class=\"ch-pollr"+(on ? " on" : "")+(end && cnt[i]===max && max ? " win" : "")+"\"><button type=\"button\" class=\"ch-pollb\""+(end || gone ? " disabled" : " data-act=\"chvote\" data-k=\""+k+"\" data-i=\""+esc(String(o.key))+"\"")+" aria-pressed=\""+on+"\" style=\"--p:"+pc+"%\"><span class=\"ch-pollck\">"+(on ? "✓" : "")+"</span><span class=\"ch-pollt\">"+(o.pl ? "<span class=\"cic\" style=\"--cc:"+catCol(o.pl.c)+"\">"+icon(o.pl.c)+"</span>" : "")+esc(o.t)+"</span>"+(who[i].length ? "<span class=\"ch-pollav\" aria-hidden=\"true\">"+who[i].slice(0, 3).map(function(u){ return u===me ? chAv(u, "ch-av xs me") : chAv(u, "ch-av xs"); }).join("")+"</span>" : "")+"<span class=\"ch-polln\" data-roll=\"poll:"+k+":"+i+"\">"+cnt[i]+"</span></button>"+
         (o.pl ? "<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chmap\" data-k=\""+esc(key)+"\" aria-label=\"Auf der Karte zeigen\">"+MAPGO+"</button>"+(isRO() || P0.ph || chMatch(o.pl) ? "" : "<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chplan\" data-k=\""+esc(key)+"\" aria-label=\""+esc(o.t)+" einplanen\" title=\"Einplanen\">"+ic("cal")+"</button>") : "")+
         (P0.ph && SL && SL.pick===o.pid ? "<span class=\"rc-took\">"+ic("ok")+"Übernommen</span>" : P0.ph && i===lead && SL.pick!==o.pid ? "<button type=\"button\" class=\"rc-take\" data-act=\"rcslottake\" data-k=\""+k+"\" data-i=\""+i+"\" >„"+esc(o.t)+"“ übernehmen</button>" : "")+
         "</div>"; }).join("")+
     "<div class=\"ch-pollf\"><small>"+voters+(voters===1 ? " Stimme" : " Stimmen")+(P0.mu ? " · Mehrfachauswahl" : "")+(end ? " · beendet" : "")+(P0.ph && SL===null ? " · Platzhalter nicht mehr da" : P0.ph && SL && !SL.ro && max > 0 && lead < 0 && !SL.pick ? " · Gleichstand" : "")+"</small>"+(voters ? "<button type=\"button\" class=\"tf-link\" data-act=\"chpollwho\" data-k=\""+k+"\">Stimmen ansehen</button>" : "")+(m.from===me && !end ? "<button type=\"button\" class=\"tf-link\" data-act=\"chpollend\" data-k=\""+k+"\">Beenden</button>" : "")+"</div></div>"; }
 // Übersicht: je Antwort, wer sie gewählt hat
 function chPollWho(id){ var m = chMsgById(id); if(!m || !m.poll) return; var me = acct.user && acct.user.uid, pv = m.pv || {}, cp = $("catPop");
-  var who = m.poll.o.map(function(){ return []; }); Object.keys(pv).forEach(function(u){ (Array.isArray(pv[u]) ? pv[u] : []).forEach(function(i){ if(who[i]) who[i].push(u); }); });
+  var N = chPollNorm(m), ix = {}; N.o.forEach(function(o, i){ ix[o.key] = i; }); pv = N.pv;
+  var who = N.o.map(function(){ return []; }); Object.keys(pv).forEach(function(u){ pv[u].forEach(function(x){ var i = ix[x]; if(i!=null) who[i].push(u); }); });
   cp.innerHTML = "<div class=\"pop-card ask-card ch-pollwho\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Stimmen\"><div class=\"pop-head\"><h4>Stimmen</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    "<p class=\"ch-pwq\">"+esc(m.poll.q)+"</p>"+m.poll.o.map(function(o, i){ var L = who[i].sort(function(a, b){ return (b===me) - (a===me) || String(chName(a)).localeCompare(chName(b)); });
+    "<p class=\"ch-pwq\">"+esc(m.poll.q)+"</p>"+N.o.map(function(o, i){ var L = who[i].sort(function(a, b){ return (b===me) - (a===me) || String(chName(a)).localeCompare(chName(b)); });
       return "<div class=\"ch-pws\"><div class=\"poll-lb\"><span>"+esc(o.t)+"</span><span>"+L.length+(L.length===1 ? " Stimme" : " Stimmen")+"</span></div>"+
         (L.length ? "<div class=\"ls-list ch-pwl\">"+L.map(function(u){ return "<div class=\"ls-row\""+pfoA(u)+">"+chAv(u, "ch-av sm")+"<span class=\"ls-t\"><b>"+esc(u===me ? "Du" : chName(u))+"</b></span></div>"; }).join("")+"</div>" : "<p class=\"note ch-pwn\">Noch niemand</p>")+"</div>"; }).join("")+"</div>";
   cp.hidden = false; }
 function chVote(id, i){ var me = acct.user && acct.user.uid, m = chMsgById(id); if(!me || !m || !m.poll || m.poll.end || !chOpen || !fbDb) return;
-  var a = ((m.pv || {})[me] || []).slice(), j = a.indexOf(i);
-  if(m.poll.mu){ if(j > -1) a.splice(j, 1); else a.push(i); a.sort(); } else a = j > -1 ? [] : [i];
-  m.pv = Object.assign({}, m.pv); m.pv[me] = a; renderChMsgs(false);
-  if(a.length && m.from && m.from!==me) chEvSend(chOpen, {k:"pv", to:m.from, mid:id, t:String(m.poll.q||"").slice(0, 80), o:a.map(function(k){ var x = (m.poll.o||[])[k]; return x && typeof x==="object" ? x.t : x; }).filter(Boolean).join(", ").slice(0, 80)});
+  if(m.poll.v===2) i = String(i); else i = +i;
+  var a = pollToggle(m, me, i); renderChMsgs(false);
+  if(a.length && m.from && m.from!==me) chEvSend(chOpen, {k:"pv", to:m.from, mid:id, t:String(m.poll.q||"").slice(0, 80), o:pollNames(m, a)});
   var o = {}; o["pv."+me] = a; fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update(o).catch(function(e){ toast("Stimme nicht gespeichert"+((e && e.code)==="permission-denied" ? " (Firestore-Regeln für Abstimmungen fehlen)" : ""), false); }); }
+// Stimme umschalten (lokal), liefert die neue Liste; Mehrfachauswahl oder eine Stimme
+function pollToggle(m, me, x){ var a = ((m.pv || {})[me] || []).slice(), j = a.indexOf(x);
+  if(m.poll.mu){ if(j > -1) a.splice(j, 1); else a.push(x); a.sort(); } else a = j > -1 ? [] : [x];
+  m.pv = Object.assign({}, m.pv); m.pv[me] = a; return a; }
+function pollNames(m, a){ var N = chPollNorm(m); return a.map(function(k){ var x = N.o.filter(function(o){ return o.key===k; })[0]; return x ? x.t : ""; }).filter(Boolean).join(", ").slice(0, 80); }
 function chPollEnd(id){ var m = chMsgById(id); if(!m || !m.poll || !chOpen || !fbDb) return; m.poll = Object.assign({}, m.poll, {end:true}); renderChMsgs(false);
   fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update({"poll.end":true}).catch(function(){}); }
 /* ---------- Gruppenchats (selbst erstellt, nie automatisch) ----------
@@ -849,7 +868,7 @@ function chGrpAv(c, cls){ var me = acct.user && acct.user.uid, us = (c.members||
   if(us.length < 2) return "<span class=\""+cls+" init gi\">"+ic("friends")+"</span>";
   return "<span class=\""+cls+" ch-gav\">"+chAv(us[0], "ch-gav1")+chAv(us[1], "ch-gav2")+"</span>"; }
 function chSysText(m){ var s = m.sys || {}, me = acct.user && acct.user.uid, who = m.from===me ? "Du" : chName(m.from), us = (s.u||[]).map(function(u){ return u===me ? "dich" : chName(u); }).join(", ");
-  return s.k==="slot" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ für „"+(s.n||"")+"“ übernommen" : s.k==="trip" ? who+(m.from===me ? " hast" : " hat")+" den Reisechat erstellt – alle Mitreisenden sind dabei" : s.k==="new" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe „"+(s.n||"")+"“ erstellt" : s.k==="add" ? who+(m.from===me ? " hast " : " hat ")+us+" hinzugefügt" : s.k==="rm" ? who+(m.from===me ? " hast " : " hat ")+us+" entfernt" : s.k==="leave" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe verlassen" : s.k==="ren" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe in „"+(s.n||"")+"“ umbenannt" : ""; }
+  return s.k==="slot" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ für „"+(s.n||"")+"“ übernommen" : s.k==="slotalt" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ als Alternative für „"+(s.n||"")+"“ hinzugefügt – steht in der Abstimmung" : s.k==="trip" ? who+(m.from===me ? " hast" : " hat")+" den Reisechat erstellt – alle Mitreisenden sind dabei" : s.k==="new" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe „"+(s.n||"")+"“ erstellt" : s.k==="add" ? who+(m.from===me ? " hast " : " hat ")+us+" hinzugefügt" : s.k==="rm" ? who+(m.from===me ? " hast " : " hat ")+us+" entfernt" : s.k==="leave" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe verlassen" : s.k==="ren" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe in „"+(s.n||"")+"“ umbenannt" : ""; }
 function chGrpNew(){ if(!acct.user) return; if(FR.friends.length < 2){ toast("Für eine Gruppe brauchst du mindestens zwei Freunde", false); return; } CHGN = {n:"", sel:{}, tab:"f"}; if(FRS.grpn) FRS.grpn.q = ""; chGrpNewRender(true); }
 function chGrpKeep(){ var i = $("grpN"); if(i && CHGN) CHGN.n = i.value; }
 /* Entwurf B (Ferdinand 09.12.2026, Punkt 8): Gewählte als runde Profilbilder oben (× zum Entfernen, „n gewählt“), Umschalter Freunde | Gruppen,
@@ -964,6 +983,32 @@ function rcOpen(id){
     return cref.update(o).then(function(){ return cref.get(); }).then(function(d){ var c = Object.assign({id:cid}, d.data()); if(!CH.byId[cid]){ CH.byId[cid] = c; CH.list.unshift(c); } go(); });
   }).catch(function(e){ toast("Reisechat nicht geöffnet"+((e && e.code)==="permission-denied" ? ": Firestore-Regeln für Reisechats fehlen noch" : ""), false); });
 }
+/* Reisechat sicherstellen, ohne ihn zu öffnen (Abstimmung aus der Platzhalter-Karte, man bleibt in der Karte) → Promise mit Chat-ID */
+function rcEnsure(id){
+  if(!acct.user || !fbDb) return Promise.reject(new Error("Melde dich an, um abzustimmen"));
+  var g = gidFor(id), m = META[g], me = acct.user.uid, t = S.trips[id];
+  if(!m || !t) return Promise.reject(new Error("Teile die Reise zuerst mit Mitreisenden"));
+  if(isViewerOf(id) || isViewerOf(g)) return Promise.reject(new Error("Den Reisechat haben nur Mitreisende"));
+  var ms = rcMates(g); if(ms.length < 2) return Promise.reject(new Error("Lade zuerst Mitreisende ein"));
+  var cid = rcId(g), cref = fbDb.collection("chats").doc(cid), names = {};
+  if(CH.byId[cid]){ rcSync(CH.byId[cid]); return Promise.resolve(cid); }
+  ms.forEach(function(u){ names[u] = u===me ? ((PROF && PROF.name) || "") : rsName(g, u); });
+  return cref.get().then(function(d){
+    if(d.exists){ var c = Object.assign({id:cid}, d.data()); if(!CH.byId[cid]){ CH.byId[cid] = c; CH.list.unshift(c); } rcSync(c); return cid; }
+    var now = Date.now(), doc = {grp:true, trip:g, name:"", members:ms, admin:me, names:names, at:now, last:{t:"Reisechat erstellt", from:me, at:now, place:"", ph:false}};
+    return cref.set(doc).then(function(){ return cref.collection("msgs").doc().set({from:me, t:"", at:now, sys:{k:"trip", n:t.name||""}}); }).then(function(){
+      var c = Object.assign({id:cid}, doc); if(!CH.byId[cid]){ CH.byId[cid] = c; CH.list.unshift(c); } CHMC[cid] = CHMC[cid] || []; return cid; });
+  }, function(e){
+    if((e && e.code)!=="permission-denied") throw e;
+    var o = {members:window.firebase.firestore.FieldValue.arrayUnion(me)}; o["names."+me] = (PROF && PROF.name) || "";
+    return cref.update(o).then(function(){ return cref.get(); }).then(function(d){ var c = Object.assign({id:cid}, d.data()); if(!CH.byId[cid]){ CH.byId[cid] = c; CH.list.unshift(c); } return cid; });
+  }); }
+/* Hinweis/Systemzeile im Reisechat zu einem Platzhalter (Alternative dazu, übernommen) */
+function rcSlotSys(sys, endMid){ if(!fbDb || !acct.user) return; var me = acct.user.uid, cid = rcId(gidFor(S.cur)), now = Date.now(), cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
+  b.set(cref, {at:now, last:{t:chSysText({from:me, sys:sys}).replace(/^Du hast /, "").slice(0, 140), from:me, at:now, place:"", ph:false}}, {merge:true});
+  b.set(cref.collection("msgs").doc(), {from:me, t:"", at:now, sys:sys});
+  var pm = endMid && typeof SLOTPV!=="undefined" && SLOTPV[endMid]; if(pm && pm.from===me && !(pm.poll||{}).end) b.update(cref.collection("msgs").doc(endMid), {"poll.end":true});
+  b.commit().catch(function(){}); }
 function closeAllForChat(){ if(PL.open) closePl(); if(typeof slotClose==="function" && SLOTUI) slotClose(); closeJpMore(); }
 var RCSYNC = {};
 function rcSync(c){
@@ -983,16 +1028,20 @@ function rcSlots(lid){ return rcWithTrip(lid, function(){ return slotsOpen().con
 function rcSlotPollMenu(btn){ var c = CH.byId[chOpen], lid = c && c.trip && rcLocal(c.trip), L = lid ? rcSlots(lid) : [];
   if(!L.length){ toast("Kein Platzhalter mit mindestens zwei Alternativen", false); return; }
   jpPopover("rcslots", btn, L.map(function(x){ return "<button type=\"button\" role=\"menuitem\" data-act=\"rcslotpoll\" data-v=\""+esc(x.id)+"\"><span class=\"ai\">"+ic("poll")+"</span><span class=\"cm-t\"><b>"+esc(x.n)+"</b><small>"+esc(x.lbl)+"</small></span></button>"; }).join(""), "chplus"); }
-function rcSlotPoll(lid, sid, cid){
+function rcSlotPoll(lid, sid, cid, mu){
   if(!fbDb || !acct.user) return; var me = acct.user.uid, g = gidFor(lid);
   var d = rcWithTrip(lid, function(){ var s = P(sid); if(!s || s.k!=="slot") return null; var k = dayOf(sid) || (s.pick && dayOf(s.pick)), D = dayByKey(k);
     return {n:s.n, lbl:D ? D.lbl : "", o:slotAlts(sid).map(function(a){ var q = P(a), r = {t:q.n, pid:a}; if(hasLoc(q)) r.pl = {n:q.n, c:q.c, la:+q.la, lo:+q.lo, addr:q.addr||""}; return r; })}; });
   if(!d || d.o.length < 2){ toast("Der Platzhalter braucht mindestens zwei Alternativen", false); return; }
-  var poll = {q:d.n+(d.lbl ? " · "+d.lbl : "")+": was nehmen wir?", o:d.o.slice(0, 12), mu:false, trip:g, ph:sid};
-  var now = Date.now(), cref = fbDb.collection("chats").doc(cid), b = fbDb.batch(), read = {}; read[me] = now;
+  // v2 (11.12.2026): Stimmen = Ort-IDs, später hinzugefügte Alternativen kommen in die laufende Abstimmung; Mehrfachauswahl wählbar (Standard an)
+  var poll = {q:d.n+(d.lbl ? " · "+d.lbl : "")+": was nehmen wir?", o:d.o.slice(0, 12), mu:mu!==false, trip:g, ph:sid, v:2};
+  var now = Date.now(), cref = fbDb.collection("chats").doc(cid), b = fbDb.batch(), read = {}; read[me] = now; var mref = cref.collection("msgs").doc();
   b.set(cref, {at:now, last:{t:"Abstimmung: "+poll.q.slice(0, 120), from:me, at:now, place:"", ph:false}}, {merge:true});
-  b.set(cref.collection("msgs").doc(), {from:me, t:"", at:now, poll:poll});
-  return b.commit().catch(function(e){ toast("Abstimmung nicht gesendet: "+((e && e.message) || ""), false); }); }
+  b.set(mref, {from:me, t:"", at:now, poll:poll});
+  // Platzhalter merkt seine Abstimmung (Karte zeigt Stand und lässt abstimmen)
+  rcWithTrip(lid, function(){ var s = P(sid); if(s && s.k==="slot" && !isRO()){ s.vote = {m:mref.id, c:cid, at:now}; delete s.vmu; } }, true);
+  if(typeof SLOTPV!=="undefined") SLOTPV[mref.id] = {id:mref.id, from:me, at:now, poll:poll, pv:{}};
+  return b.commit().then(function(){ return mref.id; }).catch(function(e){ toast("Abstimmung nicht gesendet: "+((e && e.message) || ""), false); }); }
 // Abstimmung aus dem Platzhalter-Bereich: Reisechat öffnen (oder erstellen) und Abstimmung hineinschicken
 function rcSlotPollFrom(sid){ var lid = S.cur; RCPEND = {lid:lid, sid:sid}; rcOpen(lid); }
 var RCPEND = null;
@@ -1000,8 +1049,8 @@ function rcAfterOpen(cid){ var R = RCPEND; RCPEND = null; if(R && rcId(gidFor(R.
 // Stand des Platzhalters für die Abstimmung: gewählte Alternative (Wurzel-ID) oder "" / null = Platzhalter weg
 function rcSlotState(P0){ var lid = rcLocal(P0.trip); if(!lid) return null;
   return rcWithTrip(lid, function(){ var s = P(P0.ph); if(!s || s.k!=="slot") return null; var pk = s.pick && dayOf(s.pick) ? s.pick : "";
-    return {pick:pk ? rootOf(pk) : "", open:!pk && !!dayOf(P0.ph), ro:isRO()}; }); }
-function rcSlotTake(id, i){ var m = chMsgById(id); if(!m || !m.poll || !m.poll.ph) return; var P0 = m.poll, o = P0.o[i], lid = rcLocal(P0.trip); if(!o || !lid) return;
+    return {pick:pk ? rootOf(pk) : "", open:!pk && !!dayOf(P0.ph), ro:isRO(), vote:(s.vote && s.vote.m) || ""}; }); }
+function rcSlotTake(id, i){ var m = chMsgById(id); if(!m || !m.poll || !m.poll.ph) return; var P0 = m.poll, o = chPollNorm(m).o[i], lid = rcLocal(P0.trip); if(!o || !lid) return;
   var sn = "";
   var ok = rcWithTrip(lid, function(){ var s = P(P0.ph); if(!s || s.k!=="slot" || isRO()) return false; sn = s.n;
     var cur0 = s.pick && dayOf(s.pick) ? s.pick : ""; return cur0 ? slotSwap(cur0, o.pid) : slotPick(P0.ph, o.pid); }, true);

@@ -104,7 +104,11 @@ var SHRET = null;
 function shRetSave(id){ SHRET = !desktop.matches && sheetState!=="min" ? Object.assign(mapSnap(), {lid:id}) : null; }
 function shRetBack(){ var r = SHRET; SHRET = null; if(!r || desktop.matches || sheetState!=="min") return false;
   r.sel = null; select(null); mapRestore(r); return true; }
-function select(id){ if(id && S.cur && T().places && T().places[id]) cxSeen(S.cur, id); if(EVRET && id!==EVRET.lid) EVRET = null; if(!id) SHRET = null; if(id!==sel) meRoute = false; if(id!=="poi") poiSel = null; poiRv = ""; sel = id; renderCard(); scheduleOverlay(); }
+function select(id){
+  // Platzhalter: eigene Platzhalter-Karte statt Ortskarte (Ferdinand 11.12.2026); von einer Alternative zurück in die Platzhalter-Karte
+  if(id && typeof isSlot==="function" && isSlot(id)){ if(sel) select(null); slotOpen(id); return; }
+  var sret = typeof SLOTRET!=="undefined" ? SLOTRET : ""; if(sret && (!id || (P(sret) && slotAlts(sret).indexOf(rootOf(id)) < 0))){ SLOTRET = ""; if(!id && P(sret)) setTimeout(function(){ if(!sel && !SLOTUI) slotOpen(sret); }, 0); }
+  if(id && S.cur && T().places && T().places[id]) cxSeen(S.cur, id); if(EVRET && id!==EVRET.lid) EVRET = null; if(!id) SHRET = null; if(id!==sel) meRoute = false; if(id!=="poi") poiSel = null; poiRv = ""; sel = id; renderCard(); scheduleOverlay(); }
 /* ---------- Tatsächliche Wege: Fußwege über OSM-Routing, U-Bahn entlang der Gleise ---------- */
 var WALKC = {}, walkQ = [], walkBusy = 0;
 try { WALKC = JSON.parse(lsGet("nyc-walk-cache")||"{}") || {}; } catch(e){ WALKC = {}; }
