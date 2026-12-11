@@ -2,9 +2,9 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1075** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (1)
+## Wartet auf deine Entscheidung (0)
 
-- [Bewertungen von Freunden: zwei neue Darstellungen](wartet-auf-dich/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md) – Ortskarte A1 „Säulen mit Zahlen“ oder A2 „Ein Streifen, drei Gruppen“ (beide mit Mittelwert) · Vorschläge in Projektdateien `bewertungen-freunde/uebersicht-A1-A2.png` · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6PcAGsa4PUa4VjiHkevnm8))
+_nichts_
 
 ## Zu testen am iPhone (17)
 
@@ -26,10 +26,11 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Planer: neues Design, drei Vorschläge](zu-testen/2026-12-11-planer-design-drei-vorschlaege.md) – Planer (Reise-Menü › Planer) im neuen Aufbau „Route und Tage“ – Route oben als eine Insel (Ziele am Griff ziehen, Nächte −/+, Etappe antippen), runde Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum, darunter Tage je Ziel (Überschrift klappt ein); auch im Dunkelmodus · v1075
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 
-## In Arbeit (2)
+## In Arbeit (3)
 
 - [Paket A: KI-Assistent (Vorschau)](in-arbeit/2026-12-09-paket-a-ki-assistent-vorschau.md) – entschieden: 2026-12-11 – E · Tavi-Knopf mit Hinweis-Sprechblase · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7zPYPp6W7khLA5XuqNbdoq)
 - [Paket B Rest: alte Reisen nachtragen](in-arbeit/2026-12-09-paket-b-rest-alte-reisen-nachtragen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSgWwr45RvgRdUSJzbFYCWh)
+- [Bewertungen von Freunden: zwei neue Darstellungen](in-arbeit/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md) – entschieden: 2026-12-11 – Entwurf A; Ortskarte soll Verteilung erkennbar zeigen und einen Mittelwert, dazu 2 Varianten · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6PcAGsa4PUa4VjiHkevnm8))
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 
