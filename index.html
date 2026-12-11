@@ -9243,6 +9243,44 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 /* KI-Chat aus einem Bereich: Kontextzeile einzeilig mit … statt unter die Kopfknöpfe zu laufen */
 .ai-tt small::before{flex:0 0 7px}
 .ai-tt small .ai-cx{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* ===== Rückfrage „Schwebende Glasinseln“ (Entwurf C, Ferdinand 11.12.2026; BEWEGUNG.md Block 2 Nr. 16) – askConfirm/askChoice (cfShow).
+   Zwei Inseln unten mit 8 px Rand: oben Symbol + Titel/Text + Aktion(en) volle Breite, darunter eigene Insel „Abbrechen“.
+   Die Hülle .cfc reicht bis zur Unterkante (Wegwischen, WEG) und ist selbst durchlässig: Tipp in die Lücken = daneben = Abbrechen. ===== */
+#cfPop:has(> .cfc){display:block;padding:0;background:rgba(0,0,0,.28);-webkit-backdrop-filter:none;backdrop-filter:none;animation:popfade .25s ease}
+#cfPop:has(> .cfc)[hidden]{display:none}
+#cfPop > .cf-card.cfc{position:absolute;left:0;right:0;bottom:0;width:auto;max-width:460px;max-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:8px;
+  padding:0 8px max(12px,calc(var(--sab,env(safe-area-inset-bottom,0px)) - 4px));overflow:visible;background:none !important;border:0 !important;border-radius:0;box-shadow:none !important;
+  -webkit-backdrop-filter:none;backdrop-filter:none;text-align:left;pointer-events:none;color:var(--ink)}
+#cfPop > .cfc > *{pointer-events:auto}
+#cfPop > .cfc.sh-in,#cfPop.fx-in > .cfc.sh-in{animation:srup var(--up-t) var(--up-e) both !important}
+#cfPop.fx-in > .cfc:not(.sh-in){animation:none !important}
+.cfc .cfc-i1,.cfc .cfc-i2{background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 .5px rgba(255,255,255,.6),0 12px 40px rgba(0,0,0,.18)}
+.cfc .cfc-i1{border-radius:28px;padding:16px 14px 14px;min-height:0;display:flex;flex-direction:column}
+.cfc .cfc-hd{display:flex;gap:12px;align-items:center;padding:0 4px;min-height:0}
+.cfc .cfc-hd.long{align-items:flex-start}
+.cfc .cfc-ic{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
+.cfc .cfc-ic.del{background:color-mix(in srgb,var(--del) 13%,transparent);color:var(--del)}
+.cfc .cfc-ic svg{width:22px;height:22px;stroke-width:1.25px;vector-effect:non-scaling-stroke}
+.cfc .cfc-ic svg *{vector-effect:non-scaling-stroke}
+.cfc .cfc-tx{min-width:0;flex:1;max-height:min(46vh,340px);overflow-y:auto;overscroll-behavior:contain}
+.cfc .cfc-tx b{display:block;font:600 17px/1.3 var(--f-body);color:var(--ink);overflow-wrap:anywhere}
+.cfc .cfc-tx p{margin:3px 0 0;font:400 14.5px/1.4 var(--f-body);color:var(--muted)}
+.cfc .cf-row{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.cfc .cf-row button{flex:none;width:100%;min-height:52px;margin:0;padding:8px 16px;border:0;border-radius:26px;font:600 16px/1.2 var(--f-body);cursor:pointer;box-shadow:none}
+.cfc .cf-ok{background:var(--accent);color:var(--onac,#fff)}
+.cfc .cf-ok.del,.cfc .cf-alt.del{background:var(--del);color:#fff}
+.cfc .cf-alt{background:rgba(118,118,128,.12);color:var(--ink)}
+.cfc .cf-row button small{display:block;margin-top:2px;font:500 12px/1.25 var(--f-body);opacity:.85}
+.cfc .cf-no.cfc-i2{flex:none;width:100%;min-height:54px;margin:0;padding:8px 16px;border:0;border-radius:27px;color:var(--ink);font:600 16px/1.2 var(--f-body);cursor:pointer}
+.cfc .cf-no.cfc-i2 small{display:block;margin-top:2px;font:500 12px/1.25 var(--f-body);color:var(--muted)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #cfPop:has(> .cfc){background:rgba(0,0,0,.45)}
+  :root:not([data-theme="light"]) .cfc .cfc-i1,:root:not([data-theme="light"]) .cfc .cfc-i2{background:rgba(44,44,48,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 .5px rgba(255,255,255,.06),0 12px 40px rgba(0,0,0,.4)}
+  :root:not([data-theme="light"]) .cfc .cf-alt{background:rgba(118,118,128,.24)} }
+:root[data-theme="dark"] #cfPop:has(> .cfc){background:rgba(0,0,0,.45)}
+:root[data-theme="dark"] .cfc .cfc-i1,:root[data-theme="dark"] .cfc .cfc-i2{background:rgba(44,44,48,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 .5px rgba(255,255,255,.06),0 12px 40px rgba(0,0,0,.4)}
+:root[data-theme="dark"] .cfc .cf-alt{background:rgba(118,118,128,.24)}
+@media (prefers-reduced-motion: reduce){ #cfPop > .cfc.sh-in,#cfPop:has(> .cfc){animation:none !important} }
 /*@@ ende @@*/
 </style>
 </head>
@@ -9751,7 +9789,7 @@ var FX = (function(){
 var UPANIM = {lmUp:1, srup:1, cardup:1};
 /* Ist das ein Bereich von unten auf eigener Fläche? Pop-up mit Kopf (.pop-head/.sh-head), .sh-on mit .sh-card, .bupop (Freunde, Mitreisende …) */
 function buIs(el, c){ if(!el || !c || !c.classList) return false; var L = el.classList;
-  return (c.classList.contains("pop-card") && !!c.querySelector(":scope > .pop-head, :scope > .sh-head")) || (L.contains("sh-on") && c.classList.contains("sh-card")) || (L.contains("bupop") && c.classList.contains("ag-card")); }
+  return (c.classList.contains("pop-card") && !!c.querySelector(":scope > .pop-head, :scope > .sh-head")) || (L.contains("sh-on") && c.classList.contains("sh-card")) || (L.contains("bupop") && c.classList.contains("ag-card")) || (el.id==="cfPop" && c.classList.contains("cfc")); }
 /* FAHRPROFIL WIE APPLE KARTEN (Ferdinand 10.12.2026, ersetzt 1050 px/s): Bereiche von unten (und der Bereich von oben) fahren mit einer Feder
    ohne Nachschwingen (kritisch gedämpft, Ansprechzeit UPSPR.r), fast gleiche Dauer (UPSPR.T) egal wie weit, weicher Start, langer sanfter Auslauf.
    Beim Loslassen übernimmt die Feder das Fingertempo (upEase(v) mit v = Anteil der Reststrecke je Sekunde), höchstens so viel, dass nichts überschießt.
@@ -27161,16 +27199,28 @@ var CONFIRM = {
   tlkeydel:["Transitland-Schlüssel entfernen?", "Der ÖPNV kommt dann wieder aus OpenStreetMap.", "Entfernen"],
   evkeydel:["Ticketmaster-Schlüssel entfernen?", "Events lassen sich dann erst nach erneutem Eintragen wieder laden.", "Entfernen"]
 };
-function askConfirm(title, text, ok, fn, no, noHint){
+/* Rückfrage „Schwebende Glasinseln“ (Entwurf C, Ferdinand 11.12.2026, BEWEGUNG.md Block 2 Nr. 16): zwei Inseln unten mit 8 px Rand –
+   oben Symbol, Titel, Text und die Aktion(en) über die volle Breite, darunter eigene Insel „Abbrechen“. Fährt mit der Feder von unten ein
+   (shIn wie jeder Bereich von unten), Wegwischen nach unten oder Tipp daneben = Abbrechen. Gilt für askConfirm und askChoice. */
+function cfIc(s){ s = String(s || "");
+  return /lösch|entfern/i.test(s) ? "del" : /verlass|beend|zurückzieh|ablehn|auflös/i.test(s) ? "ban" : /privat/i.test(s) ? "lock" : /standort/i.test(s) ? "pin" : /öffentlich|sichtbar|alle|link/i.test(s) ? "globe" : "info"; }
+function cfShow(title, text, acts, no, noHint, icKey){
   var el = $("cfPop"); if(!el){ el = document.createElement("div"); el.id = "cfPop"; el.className = "cfpop"; document.body.appendChild(el); }
-  el.innerHTML = "<div class=\"cf-card\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"cfT\"><b id=\"cfT\">"+esc(title)+"</b>"+(text ? "<p>"+esc(text)+"</p>" : "")+
-    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\">"+esc(no || "Abbrechen")+(noHint ? "<small>"+esc(noHint)+"</small>" : "")+"</button><button type=\"button\" class=\"cf-ok"+(/lösch|entfern|verlass|beend/i.test(ok) ? " del" : "")+"\">"+esc(ok)+"</button></div></div>";
-  el.hidden = false;
+  var red = /del|ban/.test(icKey);
+  el.innerHTML = "<div class=\"cf-card cfc\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"cfT\"><div class=\"cfc-i1\"><div class=\"cfc-hd"+((text||"").length > 60 ? " long" : "")+"\">"+
+    "<span class=\"cfc-ic"+(red ? " del" : "")+"\">"+ic(icKey)+"</span><div class=\"cfc-tx\"><b id=\"cfT\">"+esc(title)+"</b>"+(text ? "<p>"+esc(text)+"</p>" : "")+"</div></div>"+acts+"</div>"+
+    "<button type=\"button\" class=\"cf-no cfc-i2\">"+esc(no || "Abbrechen")+(noHint ? "<small>"+esc(noHint)+"</small>" : "")+"</button></div>";
+  var was = el.hidden; el.hidden = false; if(was) shIn(el.firstElementChild);
   var close = function(){ el.hidden = true; el.innerHTML = ""; document.removeEventListener("keydown", key, true); };
   var key = function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); close(); } };
   document.addEventListener("keydown", key, true);
-  el.onclick = function(ev){ ev.stopPropagation(); if(ev.target===el || ev.target.closest(".cf-no")) close(); else if(ev.target.closest(".cf-ok")){ close(); fn(); } };
-  setTimeout(function(){ var b = el.querySelector(".cf-no"); if(b) b.focus(); }, 0);
+  if(window.matchMedia && matchMedia("(hover: hover)").matches) setTimeout(function(){ var b = el.querySelector(".cf-no"); if(b) b.focus({preventScroll:true}); }, 0);   // Tastatur/Laptop: Esc/Enter; am iPhone kein Fokusrahmen
+  return {el:el, close:close};
+}
+function askConfirm(title, text, ok, fn, no, noHint){
+  var del = /lösch|entfern|verlass|beend/i.test(ok);
+  var d = cfShow(title, text, "<div class=\"cf-row\"><button type=\"button\" class=\"cf-ok"+(del ? " del" : "")+"\">"+esc(ok)+"</button></div>", no, noHint, cfIc(del ? ok : title+" "+ok));
+  d.el.onclick = function(ev){ ev.stopPropagation(); if(ev.target===d.el || ev.target.closest(".cf-no")) d.close(); else if(ev.target.closest(".cf-ok")){ d.close(); fn(); } };
 }
 function confirmBtn(key, label, sure, act){
   var armed = confirmKey===key;
@@ -28829,6 +28879,7 @@ var WEG = [
   {m:"#rnPop.sh-on > .ag-card", close:function(){ rnClose(); }},
   {m:"#stayPop.sh-on > .ag-card", close:function(){ stayClose(); }},
   {m:"#catPop > .dp-sh", close:function(){ closeCatPop(); }},
+  {m:"#cfPop > .cfc", close:function(el){ var b = el.querySelector(".cf-no"); if(b) b.click(); }},   // Rückfrage (Entwurf C, 11.12.): Wegwischen = Abbrechen
   {m:"#aiPop > .ai-chat", close:function(){ var a = $("aiPop"); if(a && !a.hidden) a.click(); }},   // Klick auf die Fläche selbst schließt die KI
   {m:".pop > .pop-card:has(> .pop-head)", close:function(el){ var x = el.querySelector(".pop-head .x"); if(x) x.click(); else closeCatPop(); }},
   {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }, mini:cardMiniH, isMini:function(el){ return el.classList.contains("cmini"); }, setMini:cardMini}
@@ -31236,16 +31287,9 @@ function ortDates(i, from, to){
 }
 /* Auswahl mit mehreren Knöpfen (untereinander), Abbrechen unten */
 function askChoice(title, text, opts){
-  var el = $("cfPop"); if(!el){ el = document.createElement("div"); el.id = "cfPop"; el.className = "cfpop"; document.body.appendChild(el); }
-  el.innerHTML = "<div class=\"cf-card\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"cfT\"><b id=\"cfT\">"+esc(title)+"</b>"+(text ? "<p>"+esc(text)+"</p>" : "")+
-    "<div class=\"cf-row cf-col\">"+opts.map(function(o, i){ return "<button type=\"button\" class=\""+(i===0 ? "cf-ok" : "cf-alt")+(o.cls ? " "+o.cls : "")+"\" data-ci=\""+i+"\">"+esc(o.lbl)+(o.sub ? "<small>"+esc(o.sub)+"</small>" : "")+"</button>"; }).join("")+
-    "<button type=\"button\" class=\"cf-no\">Abbrechen</button></div></div>";
-  el.hidden = false;
-  var close = function(){ el.hidden = true; el.innerHTML = ""; document.removeEventListener("keydown", key, true); };
-  var key = function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); close(); } };
-  document.addEventListener("keydown", key, true);
-  el.onclick = function(ev){ ev.stopPropagation(); var b = ev.target.closest("[data-ci]"); if(ev.target===el || ev.target.closest(".cf-no")){ close(); return; } if(b){ close(); opts[+b.getAttribute("data-ci")].fn(); } };
-  setTimeout(function(){ var b = el.querySelector(".cf-no"); if(b) b.focus(); }, 0);
+  var d = cfShow(title, text, "<div class=\"cf-row cf-col\">"+opts.map(function(o, i){ return "<button type=\"button\" class=\""+(i===0 ? "cf-ok" : "cf-alt")+(o.cls ? " "+o.cls : "")+"\" data-ci=\""+i+"\">"+esc(o.lbl)+(o.sub ? "<small>"+esc(o.sub)+"</small>" : "")+"</button>"; }).join("")+"</div>",
+    "", "", cfIc(title+" "+opts.map(function(o){ return o.lbl; }).join(" ")));
+  d.el.onclick = function(ev){ ev.stopPropagation(); var b = ev.target.closest("[data-ci]"); if(ev.target===d.el || ev.target.closest(".cf-no")){ d.close(); return; } if(b){ d.close(); opts[+b.getAttribute("data-ci")].fn(); } };
 }
 /* weiteres Reiseziel: bekommt alle offenen Nächte; sind keine offen, wird gefragt (nie still eine Nacht wegnehmen) */
 /* Anlegen: solange keine Nächte von Hand gesetzt wurden, werden sie gleichmäßig auf die Ziele verteilt (Rest vorne) */

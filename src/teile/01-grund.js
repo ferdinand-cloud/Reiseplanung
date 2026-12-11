@@ -365,7 +365,7 @@ var FX = (function(){
 var UPANIM = {lmUp:1, srup:1, cardup:1};
 /* Ist das ein Bereich von unten auf eigener Fläche? Pop-up mit Kopf (.pop-head/.sh-head), .sh-on mit .sh-card, .bupop (Freunde, Mitreisende …) */
 function buIs(el, c){ if(!el || !c || !c.classList) return false; var L = el.classList;
-  return (c.classList.contains("pop-card") && !!c.querySelector(":scope > .pop-head, :scope > .sh-head")) || (L.contains("sh-on") && c.classList.contains("sh-card")) || (L.contains("bupop") && c.classList.contains("ag-card")); }
+  return (c.classList.contains("pop-card") && !!c.querySelector(":scope > .pop-head, :scope > .sh-head")) || (L.contains("sh-on") && c.classList.contains("sh-card")) || (L.contains("bupop") && c.classList.contains("ag-card")) || (el.id==="cfPop" && c.classList.contains("cfc")); }
 /* FAHRPROFIL WIE APPLE KARTEN (Ferdinand 10.12.2026, ersetzt 1050 px/s): Bereiche von unten (und der Bereich von oben) fahren mit einer Feder
    ohne Nachschwingen (kritisch gedämpft, Ansprechzeit UPSPR.r), fast gleiche Dauer (UPSPR.T) egal wie weit, weicher Start, langer sanfter Auslauf.
    Beim Loslassen übernimmt die Feder das Fingertempo (upEase(v) mit v = Anteil der Reststrecke je Sekunde), höchstens so viel, dass nichts überschießt.
