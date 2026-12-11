@@ -39,6 +39,9 @@ function tShow(o){
    Oberkante unterhalb von 40 % der Höhe); darauf gestapelte breite Teile (z. B. Umschalter Suche·Gemerkt·Plan über dem Bereich) zählen mit.
    Hohe Bereiche (fast Vollbild) zählen nicht – dann liegt die Meldung über der Leiste unten. Tastatur offen: über der Tastatur. */
 var TBOT = ".ch-comp,.ag-card,.pop-card,.dp-sh,#k2dock,#kvSel,.cbn,#sheet,.nav-foot", TSKIP = "#toast,#attr,#nbEdge,#map,#chPtr,#stProbe,#sheetClip"; // #sheet liegt seit v952 im Rahmen #sheetClip (nicht mehr direkt unter body)
+/* Bereich unten ändert die Höhe ohne DOM-Änderung (Schrift nachgeladen, Text bricht um, Übergang an der Höhe): Meldung rückt mit
+   (Volllauf v1075: Meldung lag auf der Navigationsleiste unten). Beobachtet werden die Kandidaten aus TBOT, sobald eine Meldung sie misst. */
+var TRO = window.ResizeObserver ? new ResizeObserver(function(){ var el = $("toast"); if(el && !el.hidden) requestAnimationFrame(tPlace); }) : null;
 function tPlace(){
   var el = $("toast"); if(!el || el.hidden) return;
   var vv = window.visualViewport, kb = document.body.classList.contains("kb"), H = vv ? vv.height + vv.offsetTop : innerHeight, W = innerWidth;
@@ -46,7 +49,7 @@ function tPlace(){
   [].slice.call(document.body.children).concat([].slice.call(document.querySelectorAll(TBOT))).forEach(function(e){
     if(e.hidden || e.matches(TSKIP) || e.closest("[hidden]")) return; var r = e.getBoundingClientRect(); if(r.width < W*0.4 || r.height < 8) return;
     var cs = getComputedStyle(e); if(cs.visibility==="hidden" || +cs.opacity < 0.05 || cs.display==="none") return;
-    all.push(r); });
+    all.push(r); if(TRO && e.matches(TBOT) && !e.__tro){ e.__tro = 1; TRO.observe(e); } });
   var top = base;
   all.forEach(function(r){ if(r.bottom >= H*0.5 && r.top >= H*0.4 && r.top < top) top = r.top; });
   for(var i = 0; i < 4; i++) all.forEach(function(r){ if(r.top < top && r.bottom >= top - 24 && r.top >= H*0.3) top = r.top; });
