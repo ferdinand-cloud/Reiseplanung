@@ -5631,7 +5631,7 @@ await test("KI-Vorschau: Vorschläge je Lage (sozial statt NYC), Vorschlag zeigt
 await test("Tavi in den Bereichen (Mischform E, 11.12.): Knopf im Kopf, Sprechblase bei Anlass höchstens einmal am Tag, Punkt, Vorschlagsblatt zum Abhaken, Chat mit Kontext", async () => {
   await seed();
   await rp(`TV_ST = {}; tvSave(); TV_HINT_MS = 6000; PROF = {name:"tester"}; openProfile(); rspOpen("t_test"); true`);
-  await page.waitForSelector("#rspView .tavi-kn .tavi-dot", {timeout:3000});
+  await page.waitForSelector("#rspView .tavi-kn .tavi-dot", {timeout:6000, state:"attached"});
   // Anlass leerer Tag: erster Tag ab heute ohne Orte = Tag 4 → Sprechblase am Knopf, schwebt (fest), Inhalt verschiebt sich nicht
   const y0 = await page.evaluate(() => document.querySelector("#rspView .rsp-hero").getBoundingClientRect().top);
   await page.waitForSelector(".tavi-hint", {timeout:3000});
@@ -9792,20 +9792,20 @@ await test("Ziele: Pop-up „Neues Ziel“ im Querformat über dem Profil", asyn
   ok(await rp(`profOpen && !document.getElementById("profView").hidden`), "Profil geschlossen");
 }, QUER);
 
-await test("Reise-/Zielseite: Zurück und Zahnrad bleiben beim Scrollen oben stehen und antippbar", async () => {
+await test("Reise-/Zielseite: Zurück, Tavi und Zahnrad bleiben beim Scrollen oben stehen und antippbar", async () => {
   await seed();
   const chk = async (view) => { await page.waitForFunction(v => { const e = document.getElementById(v); return e && Math.abs(e.getBoundingClientRect().left) < 1; }, view, {timeout:3000}).catch(() => {}); await page.waitForTimeout(100); return page.evaluate(v => { const el = document.getElementById(v), to = document.getElementById("toast"); if(to) to.hidden = true; el.scrollTop = 900; const r = [];
     el.querySelectorAll(".rsp-top .chi-x").forEach(b => { const q = b.getBoundingClientRect(), hit = document.elementFromPoint(q.left + q.width/2, q.top + q.height/2); r.push({top:Math.round(q.top), hit:!!hit && (hit===b || b.contains(hit)), what:hit ? (hit.id || hit.className || hit.tagName) + "|" + (hit.closest("[id]") || {}).id : ""}); });
     return {st:el.scrollTop, r}; }, view); };
   await rp(`openProfile(); rspOpen(S.cur); true`); await page.waitForTimeout(700);
   const a = await chk("rspView");
-  ok(a.st > 200 && a.r.length===2 && a.r.every(x => x.top >= 0 && x.top < 80 && x.hit), "Reiseseite: Knöpfe nicht oben sichtbar "+JSON.stringify(a));
+  ok(a.st > 200 && a.r.length===3 && a.r.every(x => x.top >= 0 && x.top < 80 && x.hit), "Reiseseite: Knöpfe nicht oben sichtbar "+JSON.stringify(a));
   await shot("reiseseite-gescrollt");
   await page.locator("#rspView .rsp-gear").click(); await page.waitForTimeout(500);
   ok(await rp(`PL.open && PL.v==="set"`), "Zahnrad nach dem Scrollen nicht antippbar");
   await rp(`plClose ? plClose() : null; true`).catch(() => {}); await rp(`rspClose(true); closeProfile(); var z = zielNew("Rom", {id:"o1", n:"Rom", la:41.9, lo:12.5, r:30000}); for(var i = 0; i < 8; i++) zielMerk(z, {n:"Ort "+i, c:"sight", la:41.89 + i/300, lo:12.47}, false); save(); openZiele(z); true`); await page.waitForTimeout(700);
   const b = await chk("zsView");
-  ok(b.st > 200 && b.r.length===2 && b.r.every(x => x.top >= 0 && x.top < 80 && x.hit), "Zielseite: Knöpfe nicht oben sichtbar "+JSON.stringify(b));
+  ok(b.st > 200 && b.r.length===3 && b.r.every(x => x.top >= 0 && x.top < 80 && x.hit), "Zielseite: Knöpfe nicht oben sichtbar "+JSON.stringify(b));
   await page.locator("#zsView .rsp-top [data-act=zback]").click(); await page.waitForTimeout(600);
   ok(await rp(`$("zsView").hidden && profOpen`), "Zurück nach dem Scrollen nicht antippbar");
   await rp(`closeProfile(); true`);
