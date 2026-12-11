@@ -832,6 +832,10 @@ document.addEventListener("click", function(e){
     case "fgtog": if(FGED){ var fgu = t.getAttribute("data-uid"); if(FGED.sel[fgu]) delete FGED.sel[fgu]; else FGED.sel[fgu] = 1; renderFgEd(); } break;
     case "fgsave": fgSave(); break;
     case "fgdel": fgDel(t.getAttribute("data-g")); break;
+    case "gbadd": gbAddOpen(); break;
+    case "gbaddx": gbAddClose(); break;
+    case "gbasel": gbAddTog(t.getAttribute("data-uid")); break;
+    case "gbaddok": gbAddOk(); break;
     case "fgfor": if(!FG.length){ openFgEd("", t.getAttribute("data-uid")); break; } jpPopover("", t, fgForHTML(t.getAttribute("data-uid")), "fgfor"); break;
     case "fgset": fgSet(t.getAttribute("data-g"), t.getAttribute("data-uid")); break;
     case "askgrp": askKeep(); askGrp(t.getAttribute("data-g")); break;
