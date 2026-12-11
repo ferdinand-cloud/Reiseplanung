@@ -804,13 +804,17 @@ function srchWeb(q){
     var C = srchCenter(), qq = q, rad0 = srch.rad, bb = "";
     if(rad0){ var dla = rad0/111320, dlo = rad0/(111320*Math.cos(C.la*Math.PI/180)); bb = "&bbox="+[(C.lo-dlo).toFixed(4), (C.la-dla).toFixed(4), (C.lo+dlo).toFixed(4), (C.la+dla).toFixed(4)].join(","); }
     var tagq = srCats().reduce(function(a, c){ return a.concat(SRCAT[c] || []); }, []).map(function(x){ return "&osm_tag="+encodeURIComponent(x); }).join(""), cat0 = srch.cat, cat1 = srCats().length===1 ? cat0 : "";
-    fetch("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit="+(tagq ? 12 : 8)+"&lang=de&lat="+C.la.toFixed(4)+"&lon="+C.lo.toFixed(4)+bb+tagq).then(function(r){ return r.json(); }).then(function(j){
+    var get = function(tq){ return fetch("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit="+(tq ? 12 : 8)+"&lang=de&lat="+C.la.toFixed(4)+"&lon="+C.lo.toFixed(4)+bb+tq).then(function(r){ return r.json(); }); };
+    // Art „Hotel“ (auch „+“ bei Unterkünfte): eine Adresse kann eine Unterkunft sein (Ferienwohnung, Ferdinand 11.12.2026) → Adressen dazu
+    var hotelOnly = cat0==="hotel";
+    (hotelOnly ? Promise.all([get(tagq), get("").catch(function(){ return {}; })]).then(function(js){
+      return {features:(js[0].features||[]).concat((js[1].features||[]).filter(function(f){ var pr = f.properties||{}; return pr.housenumber && (!pr.name || pr.osm_key==="building" || pr.osm_key==="place"); }).map(function(f){ f.properties.adr = 1; return f; }))}; }) : get(tagq)).then(function(j){
       if(srch.q!==qq || srch.cat!==cat0 || srch.rad!==rad0) return;
       var seen = {}; srch.res.forEach(function(r){ seen[norm(r.n)] = 1; });
       srch.web = (j.features||[]).map(function(f){ var pr = f.properties||{}, co = f.geometry && f.geometry.coordinates; if(!co) return null;
         var str = [pr.street, pr.housenumber].filter(Boolean).join(" "), nm = pr.name || str; if(!nm || seen[norm(nm)]) return null;
         if(!srInRad({la:co[1], lo:co[0]}, C)) return null; seen[norm(nm)] = 1;
-        return {kind:"web", n:nm, la:+co[1].toFixed(6), lo:+co[0].toFixed(6), addr:[str, pr.city || pr.district].filter(Boolean).join(", "), sub:[pr.osm_value ? (POISUB[pr.osm_value] || pr.osm_value.replace(/_/g," ")) : "", [str, pr.city].filter(Boolean).join(", ")].filter(Boolean).join(" · "), c: cat1 || (pr.osm_value==="viewpoint" ? "aussicht" : /^(hotel|hostel|guest_house|motel|apartment)$/.test(pr.osm_value||"") && pr.osm_key==="tourism" ? "hotel" : POICLASS[pr.osm_value] || (pr.osm_key==="shop" ? "shop" : pr.osm_key==="leisure" && pr.osm_value!=="park" ? "erlebnis" : "sight")), cls:pr.osm_value, d: dist(C, {la:+co[1], lo:+co[0]})};
+        return {kind:"web", n:nm, la:+co[1].toFixed(6), lo:+co[0].toFixed(6), addr:[str, pr.city || pr.district].filter(Boolean).join(", "), sub:pr.adr ? ["Adresse", [str, pr.city].filter(Boolean).join(", ")].filter(Boolean).join(" · ") : [pr.osm_value ? (POISUB[pr.osm_value] || pr.osm_value.replace(/_/g," ")) : "", [str, pr.city].filter(Boolean).join(", ")].filter(Boolean).join(" · "), c: cat1 || (pr.osm_value==="viewpoint" ? "aussicht" : /^(hotel|hostel|guest_house|motel|apartment)$/.test(pr.osm_value||"") && pr.osm_key==="tourism" ? "hotel" : POICLASS[pr.osm_value] || (pr.osm_key==="shop" ? "shop" : pr.osm_key==="leisure" && pr.osm_value!=="park" ? "erlebnis" : "sight")), cls:pr.osm_value, d: dist(C, {la:+co[1], lo:+co[0]})};
       }).filter(Boolean);
       renderSearch(false);
     }).catch(function(){});
@@ -1092,7 +1096,8 @@ function lpToHotel(){
 }
 /* Unterkunftsliste: gewählte Unterkunft wird Hotel der Reise (Zeitraum im Reise-Fenster prüfen) */
 // „Als Unterkunft vormerken“ nur für Unterkünfte (Kategorie aus OSM tourism=hotel/hostel/…) und selbst gesetzte Orte (z. B. Ferienwohnung); bereits markierte bleiben umschaltbar
-function canStay(p){ return !!p && p.k!=="photo" && (p.c==="hotel" || !!p.own); }
+/* Auch eine Adresse kann eine Unterkunft sein (Ferdinand 11.12.2026): jeder Ort mit Lage, außer Fotospot, Platzhalter, Unterort */
+function canStay(p){ return !!p && p.k!=="photo" && p.k!=="slot" && !p.of && (p.c==="hotel" || !!p.own || hasLoc(p)); }
 function stayHotel(pid){ return (T().hotels||[]).filter(function(h){ return h.src===pid; })[0] || null; }
 function stayToHotel(pid){ var p = P(pid); if(!p || !hasLoc(p)){ toast("Für diese Unterkunft fehlt die Lage auf der Karte", false); return; } closeJpMore(); closeJPop(); toHotel(p, pid); }
 function stayMark(pid){ var p = T().places[pid]; if(!p) return; closeJpMore();
