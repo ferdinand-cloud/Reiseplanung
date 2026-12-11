@@ -1,6 +1,6 @@
 # Navigationsleiste: Symbol färbt sich beim Wischen zu spät
 
-Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: –
+Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFTcFmyTVYLadpZWTpqAHf1X (Leistensymbol beim Wischen früher färben)
 
 ## Auftrag
 
