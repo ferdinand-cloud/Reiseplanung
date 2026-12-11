@@ -17,6 +17,7 @@ function tripRevs(p){
 function rvChips(p, act){ act = act || "rvopen"; var tb = act==="rvtab";
   var fr = friendRecs(p), best = fr.reduce(function(m, r){ return r.rating && (!m || rateRank(r.rating) < rateRank(m)) ? r.rating : m; }, 0), RR = RATES.filter(function(x){ return x[0]===best; })[0];
   var g = gKey && gInfo[gK(p)], gr = g && g.d && g.d.rating, nm0 = (p.n||"").toLowerCase().slice(0, 6), pn = PUB.items.filter(function(r){ var d = r.la ? dist(p, r) : 1e9; return !pubHidden()[r.pid] && (d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm0)); });
+  if(fr.length && !tb) return "<div class=\"rvchips rv1\"><button type=\"button\" class=\"rvc\" data-act=\"rvopen\" data-v=\"public\" aria-label=\"Öffentliche Bewertungen\" title=\"Öffentlich\"><span class=\"rvi\">"+ic("globe", "ii")+"</span><span><small>"+(pn.length ? pn.length+(pn.length===1 ? " Empfehlung" : " Empfehlungen") : gr ? "★ "+String(gr).replace(".", ",")+" (Google)" : "Öffentlich: bald")+"</small></span></button></div>";
   return "<div class=\"rvchips\"><button type=\"button\" class=\"rvc"+(fr.length?" on":"")+"\" data-act=\""+act+"\" data-v=\"friends\""+(tb ? " aria-pressed=\""+(rvTab==="friends" && fr.length > 0)+"\"" : "")+" aria-label=\"Bewertungen von Freunden\" title=\"Freunde\"><span class=\"rvi\">"+ic("friends", "ii")+"</span><span><small>"+(fr.length ? (RR ? fr.length+" · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : fr.length+(fr.length===1?" Empfehlung":" Empfehlungen")) : "Freunde: keine")+"</small></span></button>"+
     "<button type=\"button\" class=\"rvc\" data-act=\""+act+"\" data-v=\""+(tb && rvTab==="public" ? "friends" : "public")+"\""+(tb ? " aria-pressed=\""+(rvTab==="public")+"\"" : "")+" aria-label=\"Öffentliche Bewertungen\" title=\"Öffentlich\"><span class=\"rvi\">"+ic("globe", "ii")+"</span><span><small>"+(pn.length ? pn.length+(pn.length===1 ? " Empfehlung" : " Empfehlungen") : gr ? "★ "+String(gr).replace(".", ",")+" (Google)" : "Öffentlich: bald")+"</small></span></button></div>";
 }
@@ -26,25 +27,73 @@ function frWho(p){
   friendRecs(p).forEach(function(r){ var u = r.by || r.key.split("/")[0]; if(seen[u]) return; if(r.rating && rateRank(r.rating) > 4 && !r.hl) return; seen[u] = 1; out.push({uid:u, name:r.fname || r.name || "Freund", rating:r.rating, hl:r.hl}); });
   return out;
 }
+/* ---------- Bewertungen von Freunden: Entwurf A „Überblick mit Balken“, Ortskarte A1 „Säulen mit Zahlen“ (Ferdinand 11.12.2026) ----------
+   Ortskarte: Mittelwert + Säule je Stufe mit Zahl. Ort-Detail: Kopf, Balken je Stufe, höchstens 2 Tipps, „Alle … Bewertungen“ öffnet die Liste
+   als Bereich von unten (#rvPop) mit Filter je Stufe. Stufen ohne Farbe (Designsprache: nur Tage sind farbig). */
+var RVCH = "<svg class=\"rv-ch\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 5l5 5-5 5\"/></svg>";
+var RVSTAR = "<svg class=\"rv-st\" viewBox=\"0 0 24 24\" fill=\"currentColor\" role=\"img\" aria-label=\"Highlight\"><path d=\"M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z\"/></svg>";
+function rvUid(r){ return r.by || String(r.key||"").split("/")[0]; }
+function rvLbl(v){ var R = RATES.filter(function(x){ return x[0]===v; })[0]; return R ? R[1] : ""; }
+// Reihenfolge: Mitreisende zuerst, dann beste Stufe, mit Text vor ohne, neueste zuerst
+function rvSorted(p){ return friendRecs(p).slice().sort(function(a, b){ return (b.mit?1:0) - (a.mit?1:0) || rateRank(a.rating) - rateRank(b.rating) || (b.note?1:0) - (a.note?1:0) || (b.at||0) - (a.at||0); }); }
+// Zahlen je Stufe und Mittelwert: Durchschnitt der Rangplätze (1 = Outstanding … 7 = Bad), als Stufenname
+function rvStat(fr){ var c = {}, max = 0, sum = 0, n = 0;
+  fr.forEach(function(r){ var k = rateRank(r.rating); if(k > RATES.length) return; c[r.rating] = (c[r.rating]||0) + 1; if(c[r.rating] > max) max = c[r.rating]; sum += k; n++; });
+  var avg = n ? sum/n : 0;
+  return {c:c, max:max, n:n, avg:avg, avL:n ? RATES[Math.min(RATES.length, Math.max(1, Math.round(avg))) - 1][1] : "", hl:fr.filter(function(r){ return r.hl; }).length}; }
+function rvFaces(list, n){ return "<span class=\"rv-faces\">"+list.slice(0, n).map(function(r){ return chAv(rvUid(r), "rv-av"); }).join("")+"</span>"; }
+function rvSub(r){ return [r.mit ? "Mitreisend" : "", r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "); }
+function rvRow(r){ var l = rvLbl(r.rating), sub = rvSub(r);
+  return "<div class=\"rv-row\">"+chAv(rvUid(r), "rv-av")+"<div class=\"rv-rt\"><div class=\"rv-r1\"><b>"+esc(atn(r.fname||"Freund"))+"</b><span>"+(r.hl ? RVSTAR : "")+esc(l)+(r.ov ? (l ? " · " : "")+"Overrated" : "")+"</span></div>"+
+    (sub ? "<small>"+esc(sub)+"</small>" : "")+(r.note ? "<p>"+esc(r.note)+"</p>" : "")+recCmHTML(r, "rv-cm")+
+    (r.photos && r.photos.length ? "<div class=\"rvph\">"+r.photos.map(function(u, i){ return "<button type=\"button\" class=\"rvph-b\" data-act=\"dcfull\" data-k=\""+esc(r.key)+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" ansehen\"><img src=\""+u+"\" alt=\"\" loading=\"lazy\"></button>"; }).join("")+"</div>" : "")+"</div></div>"; }
+/* Ortskarte: ab 3 Bewertungen Mittelwert + Säulen (A1), darunter eine ruhige Zeile mit Namen */
 function frLine(p){
-  var w = frWho(p); if(!w.length) return "";
-  var nm = w.map(function(x){ return atn(x.name); }), txt = w.length===1 ? nm[0]+" empfiehlt das" : w.length===2 ? nm[0]+" und "+nm[1]+" empfehlen das" : "<b>"+w.length+" Freunde</b> empfehlen das";
-  return "<button type=\"button\" class=\"frl\" data-act=\"rvopen\" data-v=\"friends\"><span class=\"frl-av\">"+w.slice(0, 3).map(function(x){ return chAv(x.uid, "frl-a"); }).join("")+"</span><span class=\"frl-t\">"+(w.length===1 ? "<b>"+esc(nm[0])+"</b> empfiehlt das" : w.length===2 ? "<b>"+esc(nm[0])+"</b> und <b>"+esc(nm[1])+"</b> empfehlen das" : txt+"<small>"+esc(nm.slice(0, 3).join(", ")+(w.length > 3 ? " …" : ""))+"</small>")+"</span></button>";
+  var fr = rvSorted(p); if(!fr.length) return "";
+  var s = rvStat(fr), nF = fr.length+(fr.length===1 ? " Freund" : " Freunde");
+  if(s.n < 3){ var nm = fr.slice(0, 2).map(function(r){ return atn(r.fname||"Freund"); });
+    return "<button type=\"button\" class=\"rvk rvk-s\" data-act=\"rvopen\" data-v=\"friends\">"+rvFaces(fr, 3)+"<span class=\"rvk-t\"><b>"+(fr.length < 3 ? esc(nm.join(" und ")) : nF)+"</b>"+(s.n ? "<small>"+(s.n===1 && fr.length===1 ? "" : "Ø ")+esc(s.avL)+"</small>" : "<small>"+(fr.length===1 ? "empfiehlt das" : "empfehlen das")+"</small>")+"</span>"+RVCH+"</button>"; }
+  return "<button type=\"button\" class=\"rvk\" data-act=\"rvopen\" data-v=\"friends\" aria-label=\""+nF+", im Schnitt "+esc(s.avL)+"\"><span class=\"rvk-top\"><span class=\"rvk-t\"><b>Ø "+esc(s.avL)+"</b><small>"+nF+"</small></span>"+RVCH+"</span>"+
+    "<span class=\"rvk-cols\" aria-hidden=\"true\">"+RATES.map(function(R){ var n = s.c[R[0]]||0; return "<span"+(n ? "" : " class=\"z\"")+"><em>"+n+"</em><i style=\"height:"+Math.max(3, Math.round(30*n/s.max))+"px\"></i></span>"; }).join("")+"<u style=\"left:"+(100*(s.avg - .5)/RATES.length).toFixed(1)+"%\"></u></span>"+
+    "<span class=\"rvk-ax\" aria-hidden=\"true\"><span>"+RATES[0][1]+"</span><span>"+RATES[RATES.length-1][1]+"</span></span></button>";
 }
+function rvPubVal(p){ var g = gKey && gInfo[gK(p)], gr = g && g.d && g.d.rating, nm0 = (p.n||"").toLowerCase().slice(0, 6), pn = PUB.items.filter(function(r){ var d = r.la ? dist(p, r) : 1e9; return !pubHidden()[r.pid] && (d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm0)); });
+  return pn.length ? pn.length+(pn.length===1 ? " Empfehlung" : " Empfehlungen") : gr ? "★ "+String(gr).replace(".", ",")+" (Google)" : "bald"; }
 function rvSection(p){
-  // Freunde | Öffentlich nebeneinander in einer Insel (wie an der Ortskarte); darunter nur, was es zu sehen gibt
-  var fr = friendRecs(p);
-  var h = "<div class=\"jp-sec rvsec\"><div class=\"jp-isl rvisl\">"+rvChips(p, "rvtab");
-  if(rvTab==="friends"){
-    fr.forEach(function(r){ var RR = RATES.filter(function(x){ return x[0]===r.rating; })[0];
-      h += "<div class=\"rvrow\"><span class=\"dc-av\">"+esc(((r.fname||"?")[0]||"?").toUpperCase())+"</span><div class=\"rvt\"><b>"+esc(atn(r.fname||"Freund"))+"</b>"+(RR ? " <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : "")+(r.hl ? " <span class=\"rvhl\">★ Highlight</span>" : "")+(r.ov ? " <i style=\"color:"+RATE_OLD[2]+"\">Overrated</i>" : "")+
-        "<small>"+esc([r.mit ? "Mitreisend" : "", r.trip, r.at ? new Date(r.at).toLocaleDateString("de-DE", {month:"short", year:"numeric"}) : ""].filter(Boolean).join(" · "))+"</small>"+(r.note ? "<p>„"+esc(r.note)+"“</p>" : "")+recCmHTML(r, "")+
-        (r.photos && r.photos.length ? "<div class=\"rvph\">"+r.photos.map(function(u, i){ return "<button type=\"button\" class=\"rvph-b\" data-act=\"dcfull\" data-k=\""+esc(r.key)+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" ansehen\"><img src=\""+u+"\" alt=\"\" loading=\"lazy\"></button>"; }).join("")+"</div>" : "")+"</div></div>"; });
-  } else {
-    var gb = gBlock(p);
-    h += gb || "<div class=\"rvsoon\"><p>Hier erscheinen künftig Bewertungen aller Nutzer zu diesem Ort – getrennt von denen deiner Freunde.</p></div>";
-  }
-  return h+"</div></div>";
+  var fr = rvSorted(p);
+  if(!fr.length){ // ohne Freunde wie bisher: Freunde | Öffentlich nebeneinander in einer Insel
+    var h0 = "<div class=\"jp-sec rvsec\"><div class=\"jp-isl rvisl\">"+rvChips(p, "rvtab");
+    if(rvTab!=="friends"){ var gb0 = gBlock(p); h0 += gb0 || "<div class=\"rvsoon\"><p>Hier erscheinen künftig Bewertungen aller Nutzer zu diesem Ort – getrennt von denen deiner Freunde.</p></div>"; }
+    return h0+"</div></div>"; }
+  var s = rvStat(fr), few = fr.length <= 3, show = few ? fr : fr.filter(function(r){ return r.note; }).slice(0, 2);
+  var h = "<div class=\"jp-sec rvsec rv\"><div class=\"jp-isl rv-isl\"><div class=\"rv-hd\">"+rvFaces(fr, 3)+"<div class=\"rv-ht\"><b>"+fr.length+(fr.length===1 ? " Freund" : " Freunde")+"</b>"+
+    (s.n || s.hl ? "<small>"+[s.n ? (s.n > 1 ? "Ø " : "")+s.avL : "", s.hl ? s.hl+(s.hl===1 ? " Highlight" : " Highlights") : ""].filter(Boolean).join(" · ")+"</small>" : "")+"</div></div>";
+  if(s.n >= 3) h += "<div class=\"rv-bars\">"+RATES.map(function(R){ var n = s.c[R[0]]||0;
+    return "<button type=\"button\" class=\"rv-bar"+(n ? "" : " z")+"\""+(n ? " data-act=\"rvall\" data-v=\""+R[0]+"\"" : " disabled")+" aria-label=\""+R[1]+": "+n+"\"><span>"+R[1]+"</span><i><b style=\"width:"+Math.round(100*n/s.max)+"%\"></b></i><em>"+n+"</em></button>"; }).join("")+"</div>";
+  h += show.map(rvRow).join("");
+  if(!few) h += "<button type=\"button\" class=\"rv-all\" data-act=\"rvall\" data-v=\"0\"><span>Alle "+fr.length+" Bewertungen</span>"+RVCH+"</button>";
+  var gb = gBlock(p);
+  return h+"</div><div class=\"jp-isl rv-pub\"><div class=\"rv-pr\"><span class=\"rv-ic\">"+ic("globe", "ii")+"</span><span class=\"rv-pt\">Öffentlich</span><span class=\"rv-pv\">"+esc(rvPubVal(p))+"</span></div>"+(gb ? "<div class=\"rv-pg\">"+gb+"</div>" : "")+"</div></div>";
+}
+/* Alle Bewertungen eines Orts: Bereich von unten mit Filter je Stufe (feste Höhe, damit beim Filtern nichts springt) */
+var RVA = null;
+function rvAllP(){ return RVA ? (RVA.poi ? poiSel : P(RVA.pid)) : null; }
+function rvAllOpen(v){ var poi = sel==="poi" && poiSel && !(jp && $("jPop") && !$("jPop").hidden), pid = poi ? "" : ((jp && jp.pid) || sel);
+  if(!poi && !P(pid)) return; RVA = {pid:pid, poi:poi, f:+v || 0}; rvAllRender(); }
+function rvAllClose(){ RVA = null; var el = $("rvPop"); if(el) el.hidden = true; }
+function rvAllRender(){
+  var p = rvAllP(); if(!p){ rvAllClose(); return; }
+  var fr = rvSorted(p); if(!fr.length){ rvAllClose(); return; }
+  var s = rvStat(fr); if(RVA.f && !s.c[RVA.f]) RVA.f = 0;
+  var el = buPop("rvPop", rvAllClose);
+  var list = RVA.f ? fr.filter(function(r){ return r.rating===RVA.f; }) : fr;
+  var flt = "<div class=\"rv-flt\" role=\"tablist\" aria-label=\"Stufe\"><button type=\"button\" role=\"tab\" data-act=\"rvflt\" data-v=\"0\" aria-selected=\""+!RVA.f+"\">Alle<small>"+fr.length+"</small></button>"+
+    RATES.map(function(R){ var n = s.c[R[0]]||0; return n ? "<button type=\"button\" role=\"tab\" data-act=\"rvflt\" data-v=\""+R[0]+"\" aria-selected=\""+(RVA.f===R[0])+"\">"+R[1]+"<small>"+n+"</small></button>" : ""; }).join("")+"</div>";
+  var fx = el.querySelector(".rv-flt"), fl = fx && !el.hidden ? fx.scrollLeft : 0;
+  buShow(el, "<div class=\"pop-card rv-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Bewertungen von Freunden\">"+buHead(fr.length+(fr.length===1 ? " Freund" : " Freunde")+" · "+esc(p.n||"Ort"), "data-act=\"rvallx\"")+
+    (s.n ? flt : "")+"<div class=\"rv-list\"><div class=\"rv-isl\">"+list.map(rvRow).join("")+"</div></div></div>");
+  var hd = el.querySelector(".pop-head"); if(hd) el.firstElementChild.style.setProperty("--rvh", hd.offsetHeight+"px");   // Filterzeile klebt direkt unter dem Kopf
+  var nf = el.querySelector(".rv-flt"); if(nf){ nf.scrollLeft = fl; var on = nf.querySelector("[aria-selected=true]"); if(on && on.scrollIntoView && (on.offsetLeft < nf.scrollLeft || on.offsetLeft + on.offsetWidth > nf.scrollLeft + nf.clientWidth)) nf.scrollLeft = Math.max(0, on.offsetLeft - 16); }
 }
 /* ---------- Listenansicht: besuchte Orte, Highlights und Fotos einer Reise ---------- */
 var lsPage = false, lsTab = "places", lsFilter = "all", lsVis = "all";
