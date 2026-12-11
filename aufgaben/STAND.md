@@ -1,12 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1077** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1079** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (0)
 
 _nichts_
 
-## Zu testen am iPhone (19)
+## Zu testen am iPhone (20)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -20,6 +20,7 @@ _nichts_
 - [Zwischen den Hauptseiten wischen](zu-testen/2026-12-08-zwischen-den-hauptseiten-wischen.md) – Nach einem geöffneten Chat in der Übersicht vom linken Rand nach rechts zur Lupe wischen (und auf Besucht/Entdecken/Suche/Profil) – keine doppelte Seite, keine übereinanderliegenden Texte · v1074
 - [Effekte der App (Runden 1–6)](zu-testen/2026-12-09-effekte-der-app-runden-1-6.md) – Chat → nach rechts zur Lupe wischen ohne „Fehlermeldung“ (doppelte Seite); weitere Unstimmigkeiten bitte mit Screenshot melden · v1074
 - [Globus auch im fremden Profil](zu-testen/2026-12-09-globus-auch-im-fremden-profil.md) – Fremdes Profil › Reiter Karte (Globus-Symbol): Globus mit getönten Ländern und Fotokreisen je Reise, Kreis antippen → Glas-Karte → „Reise ansehen“; nur freigegebene Orte · v1061
+- [Paket A: KI-Assistent (Vorschau)](zu-testen/2026-12-09-paket-a-ki-assistent-vorschau.md) – Tavi-Knopf im Kopf (Reiseseite, Ziel, Ortskarte, Gruppenchat, fremdes Profil, Tipps) öffnet Chat mit Kontext; Sprechblase bei leerem Tag/Rückblick/≥10 Gemerkt/≥5 Tipps (einmal am Tag), Vorschlagsblatt zum Abhaken · v1079
 - [Paket B Rest: alte Reisen nachtragen](zu-testen/2026-12-09-paket-b-rest-alte-reisen-nachtragen.md) – Profil › nachgetragene Reise antippen › Reiseseite (Ergänzen nur Städte/Orte/Fotos, Freiwillig: Zeit, Bewerten, Mitreisende „Wer war dabei?“), Fotos zuordnen (mehrere Fotos wählen, Prüfansicht, übernehmen), Ort bewerten mit Tipp, Ort nachtragen (Suche, Google-/Apple-Link einfügen, Takeout-Datei) · v1076
 - [Reise nachtragen (Paket B, Teil 1)](zu-testen/2026-12-09-reise-nachtragen-paket-b-teil-1.md) – Reise nachtragen → Wann? → Genauer: Monat oder Jahreszeit ohne Jahr → Übernehmen zeigt Meldung „Bitte wähle noch ein Jahr“, mit Jahr wird übernommen · v1062
 - [Umschalter als Schiebeschalter (Modus, Zeitleiste/Kacheln)](zu-testen/2026-12-10-modus-umschalter-als-schiebeschalter.md) – Planen/Unterwegs oben rechts und Zeitleiste/Kacheln im Profil – jeder Tipp wechselt, der Knopf gleitet · v1064
@@ -28,9 +29,9 @@ _nichts_
 - [Planer: neues Design, drei Vorschläge](zu-testen/2026-12-11-planer-design-drei-vorschlaege.md) – Planer (Reise-Menü › Planer) im neuen Aufbau „Route und Tage“ – Route oben als eine Insel (Ziele am Griff ziehen, Nächte −/+, Etappe antippen), runde Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum, darunter Tage je Ziel (Überschrift klappt ein); auch im Dunkelmodus · v1075
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 
-## In Arbeit (1)
+## In Arbeit (0)
 
-- [Paket A: KI-Assistent (Vorschau)](in-arbeit/2026-12-09-paket-a-ki-assistent-vorschau.md) – entschieden: 2026-12-11 – E · Tavi-Knopf mit Hinweis-Sprechblase · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7zPYPp6W7khLA5XuqNbdoq)
+_nichts_
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 
