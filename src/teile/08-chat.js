@@ -828,14 +828,16 @@ function chPollHTML(m){ var P0 = m.poll, me = acct.user && acct.user.uid, N = ch
   var ix = {}; N.o.forEach(function(o, i){ ix[o.key] = i; });
   Object.keys(pv).forEach(function(u){ var a = pv[u]; if(!a.length) return; voters++; a.forEach(function(x){ var i = ix[x]; if(i!=null){ cnt[i]++; who[i].push(u); } }); });
   var mine = pv[me] || [], max = cnt.length ? Math.max.apply(null, cnt) : 0, gone = chGone(chPartner(chOpen));
-  var SL = P0.ph ? rcSlotState(P0) : undefined, end = !!P0.end || !!(P0.v===2 && SL && (SL.pick || (SL.vote && SL.vote!==m.id))), lead = -1; if(SL && !SL.ro && max > 0 && cnt.filter(function(x){ return x===max; }).length===1) lead = cnt.indexOf(max);
+  var SL = P0.ph ? rcSlotState(P0) : undefined, cv = SL && (SL.vote || SL.vend), end = !!P0.end || !!(P0.v===2 && SL && (SL.pick || (cv && cv!==m.id) || SL.vend)), lead = -1, sv2 = !!(P0.ph && P0.v===2 && SL && !SL.ro && !end); if(SL && !SL.ro && max > 0 && cnt.filter(function(x){ return x===max; }).length===1) lead = cnt.indexOf(max);
   return "<div class=\"ch-poll"+(P0.ph ? " rc-poll" : "")+"\"><div class=\"ch-pollh\">"+ic("poll", "ii")+"<b>"+esc(P0.q)+"</b></div>"+(P0.ph ? "<small class=\"rc-pollk\">Platzhalter im Tagesplan · Übernehmen nur von Hand</small>" : "")+
     N.o.map(function(o, i){ var pc = voters ? Math.round(cnt[i]/voters*100) : 0, on = mine.indexOf(o.key) > -1, key = m.id+"~p"+i; if(o.pl) CHPL[key] = o.pl;
       return "<div class=\"ch-pollr"+(on ? " on" : "")+(end && cnt[i]===max && max ? " win" : "")+"\"><button type=\"button\" class=\"ch-pollb\""+(end || gone ? " disabled" : " data-act=\"chvote\" data-k=\""+k+"\" data-i=\""+esc(String(o.key))+"\"")+" aria-pressed=\""+on+"\" style=\"--p:"+pc+"%\"><span class=\"ch-pollck\">"+(on ? "✓" : "")+"</span><span class=\"ch-pollt\">"+(o.pl ? "<span class=\"cic\" style=\"--cc:"+catCol(o.pl.c)+"\">"+icon(o.pl.c)+"</span>" : "")+esc(o.t)+"</span>"+(who[i].length ? "<span class=\"ch-pollav\" aria-hidden=\"true\">"+who[i].slice(0, 3).map(function(u){ return u===me ? chAv(u, "ch-av xs me") : chAv(u, "ch-av xs"); }).join("")+"</span>" : "")+"<span class=\"ch-polln\" data-roll=\"poll:"+k+":"+i+"\">"+cnt[i]+"</span></button>"+
         (o.pl ? "<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chmap\" data-k=\""+esc(key)+"\" aria-label=\"Auf der Karte zeigen\">"+MAPGO+"</button>"+(isRO() || P0.ph || chMatch(o.pl) ? "" : "<button type=\"button\" class=\"dc-map ch-map\" data-act=\"chplan\" data-k=\""+esc(key)+"\" aria-label=\""+esc(o.t)+" einplanen\" title=\"Einplanen\">"+ic("cal")+"</button>") : "")+
-        (P0.ph && SL && SL.pick===o.pid ? "<span class=\"rc-took\">"+ic("ok")+"Übernommen</span>" : P0.ph && i===lead && SL.pick!==o.pid ? "<button type=\"button\" class=\"rc-take\" data-act=\"rcslottake\" data-k=\""+k+"\" data-i=\""+i+"\" >„"+esc(o.t)+"“ übernehmen</button>" : "")+
+        (P0.ph && SL && SL.pick===o.pid ? "<span class=\"rc-took\">"+ic("ok")+"Übernommen</span>" : P0.ph && !sv2 && i===lead && SL.pick!==o.pid ? "<button type=\"button\" class=\"rc-take\" data-act=\"rcslottake\" data-k=\""+k+"\" data-i=\""+i+"\" >„"+esc(o.t)+"“ übernehmen</button>" : "")+
         "</div>"; }).join("")+
-    "<div class=\"ch-pollf\"><small>"+voters+(voters===1 ? " Stimme" : " Stimmen")+(P0.mu ? " · Mehrfachauswahl" : "")+(end ? " · beendet" : "")+(P0.ph && SL===null ? " · Platzhalter nicht mehr da" : P0.ph && SL && !SL.ro && max > 0 && lead < 0 && !SL.pick ? " · Gleichstand" : "")+"</small>"+(voters ? "<button type=\"button\" class=\"tf-link\" data-act=\"chpollwho\" data-k=\""+k+"\">Stimmen ansehen</button>" : "")+(m.from===me && !end ? "<button type=\"button\" class=\"tf-link\" data-act=\"chpollend\" data-k=\""+k+"\">Beenden</button>" : "")+"</div></div>"; }
+    "<div class=\"ch-pollf\"><small>"+voters+(voters===1 ? " Stimme" : " Stimmen")+(P0.mu ? " · Mehrfachauswahl" : "")+(end ? " · beendet" : "")+(P0.ph && SL===null ? " · Platzhalter nicht mehr da" : P0.ph && SL && !SL.ro && max > 0 && lead < 0 && !SL.pick ? " · Gleichstand" : "")+"</small>"+(voters ? "<button type=\"button\" class=\"tf-link\" data-act=\"chpollwho\" data-k=\""+k+"\">Stimmen ansehen</button>" : "")+(sv2 || (m.from===me && !end) ? "<button type=\"button\" class=\"tf-link\" data-act=\"chpollend\" data-k=\""+k+"\">Beenden</button>" : "")+"</div>"+
+    // Platzhalter-Abstimmung: Übernehmen wie in der Platzhalter-Karte über die Auswahl-Seite, nie mit einem Tipp (Ferdinand 11.12.2026)
+    (sv2 && !gone ? "<button type=\"button\" class=\"rc-takeall\" data-act=\"rctakeopen\" data-k=\""+k+"\">Auswählen und übernehmen</button>" : "")+"</div>"; }
 // Übersicht: je Antwort, wer sie gewählt hat
 function chPollWho(id){ var m = chMsgById(id); if(!m || !m.poll) return; var me = acct.user && acct.user.uid, pv = m.pv || {}, cp = $("catPop");
   var N = chPollNorm(m), ix = {}; N.o.forEach(function(o, i){ ix[o.key] = i; }); pv = N.pv;
@@ -855,6 +857,24 @@ function pollToggle(m, me, x){ var a = ((m.pv || {})[me] || []).slice(), j = a.i
   if(m.poll.mu){ if(j > -1) a.splice(j, 1); else a.push(x); a.sort(); } else a = j > -1 ? [] : [x];
   m.pv = Object.assign({}, m.pv); m.pv[me] = a; return a; }
 function pollNames(m, a){ var N = chPollNorm(m); return a.map(function(k){ var x = N.o.filter(function(o){ return o.key===k; })[0]; return x ? x.t : ""; }).filter(Boolean).join(", ").slice(0, 80); }
+/* Beenden nur mit Rückfrage; Platzhalter-Abstimmung: auswählen und übernehmen oder ohne Übernahme beenden – alle Mitreisenden (Ferdinand 11.12.2026) */
+function chPollEndAsk(id){ var m = chMsgById(id); if(!m || !m.poll) return; var P0 = m.poll, SL = P0.ph && P0.v===2 ? rcSlotState(P0) : null;
+  if(SL && !SL.ro) askChoice("Abstimmung beenden?", "Wählst du jetzt eine Alternative, wird sie in den Tagesplan übernommen. Ohne Auswahl bleibt der Platzhalter offen.", [
+    {lbl:"Auswählen und übernehmen", fn:function(){ rcTakeOpen(id); }},
+    {lbl:"Ohne Übernahme beenden", cls:"del", fn:function(){ rcPollStop(id); }}]);
+  else askConfirm("Abstimmung beenden?", "Danach kann niemand mehr abstimmen.", "Beenden", function(){ chPollEnd(id); }); }
+// Übernehmen-Seite der Platzhalter-Karte aus dem Reisechat (Reise darf eine andere als die gerade gewählte sein)
+function rcTakeOpen(id){ var m = chMsgById(id); if(!m || !m.poll || !m.poll.ph) return; var P0 = m.poll, lid = rcLocal(P0.trip); if(!lid) return; SLOTPV[m.id] = m;
+  var sel = rcWithTrip(lid, function(){ var s = P(P0.ph); if(!s || s.k!=="slot" || isRO()) return null; var V = slotVoteState(s), pk = s.pick && dayOf(s.pick) ? rootOf(s.pick) : ""; return (V && V.msg && V.lead) || pk || ""; });
+  if(sel===null || sel===undefined){ toast("Platzhalter gibt es nicht mehr", false); return; }
+  SLOTTK = {sid:P0.ph, lid:lid, sel:sel}; slotTakeRender(); }
+// ohne Übernahme beenden: Platzhalter merkt das Ende (vote.end), Absender setzt zusätzlich poll.end, Notiz im Chat
+function rcPollStop(id){ var m = chMsgById(id); if(!m || !m.poll || !m.poll.ph) return; var P0 = m.poll, lid = rcLocal(P0.trip); if(!lid) return; SLOTPV[m.id] = m;
+  var n = rcWithTrip(lid, function(){ var s = P(P0.ph); if(!s || s.k!=="slot" || isRO() || !s.vote || s.vote.m!==id) return ""; s.vote = Object.assign({}, s.vote, {end:Date.now()}); return s.n; }, true);
+  if(!n){ toast("Abstimmung nicht beendet", false); return; }
+  rcWithTrip(lid, function(){ rcSlotSys({k:"pollend", n:n}, id); });
+  if(m.from===(acct.user && acct.user.uid)) m.poll = Object.assign({}, m.poll, {end:true});
+  renderAll(); renderChMsgs(false); }
 function chPollEnd(id){ var m = chMsgById(id); if(!m || !m.poll || !chOpen || !fbDb) return; m.poll = Object.assign({}, m.poll, {end:true}); renderChMsgs(false);
   fbDb.collection("chats").doc(chOpen).collection("msgs").doc(id).update({"poll.end":true}).catch(function(){}); }
 /* ---------- Gruppenchats (selbst erstellt, nie automatisch) ----------
@@ -868,7 +888,7 @@ function chGrpAv(c, cls){ var me = acct.user && acct.user.uid, us = (c.members||
   if(us.length < 2) return "<span class=\""+cls+" init gi\">"+ic("friends")+"</span>";
   return "<span class=\""+cls+" ch-gav\">"+chAv(us[0], "ch-gav1")+chAv(us[1], "ch-gav2")+"</span>"; }
 function chSysText(m){ var s = m.sys || {}, me = acct.user && acct.user.uid, who = m.from===me ? "Du" : chName(m.from), us = (s.u||[]).map(function(u){ return u===me ? "dich" : chName(u); }).join(", ");
-  return s.k==="slot" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ für „"+(s.n||"")+"“ übernommen" : s.k==="slotalt" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ als Alternative für „"+(s.n||"")+"“ hinzugefügt – steht in der Abstimmung" : s.k==="trip" ? who+(m.from===me ? " hast" : " hat")+" den Reisechat erstellt – alle Mitreisenden sind dabei" : s.k==="new" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe „"+(s.n||"")+"“ erstellt" : s.k==="add" ? who+(m.from===me ? " hast " : " hat ")+us+" hinzugefügt" : s.k==="rm" ? who+(m.from===me ? " hast " : " hat ")+us+" entfernt" : s.k==="leave" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe verlassen" : s.k==="ren" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe in „"+(s.n||"")+"“ umbenannt" : ""; }
+  return s.k==="slot" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ für „"+(s.n||"")+"“ übernommen" : s.k==="pollend" ? who+(m.from===me ? " hast" : " hat")+" die Abstimmung zu „"+(s.n||"")+"“ ohne Übernahme beendet" : s.k==="slotalt" ? who+(m.from===me ? " hast" : " hat")+" „"+(s.a||"")+"“ als Alternative für „"+(s.n||"")+"“ hinzugefügt – steht in der Abstimmung" : s.k==="trip" ? who+(m.from===me ? " hast" : " hat")+" den Reisechat erstellt – alle Mitreisenden sind dabei" : s.k==="new" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe „"+(s.n||"")+"“ erstellt" : s.k==="add" ? who+(m.from===me ? " hast " : " hat ")+us+" hinzugefügt" : s.k==="rm" ? who+(m.from===me ? " hast " : " hat ")+us+" entfernt" : s.k==="leave" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe verlassen" : s.k==="ren" ? who+(m.from===me ? " hast" : " hat")+" die Gruppe in „"+(s.n||"")+"“ umbenannt" : ""; }
 function chGrpNew(){ if(!acct.user) return; if(FR.friends.length < 2){ toast("Für eine Gruppe brauchst du mindestens zwei Freunde", false); return; } CHGN = {n:"", sel:{}, tab:"f"}; if(FRS.grpn) FRS.grpn.q = ""; chGrpNewRender(true); }
 function chGrpKeep(){ var i = $("grpN"); if(i && CHGN) CHGN.n = i.value; }
 /* Entwurf B (Ferdinand 09.12.2026, Punkt 8): Gewählte als runde Profilbilder oben (× zum Entfernen, „n gewählt“), Umschalter Freunde | Gruppen,
@@ -1049,7 +1069,7 @@ function rcAfterOpen(cid){ var R = RCPEND; RCPEND = null; if(R && rcId(gidFor(R.
 // Stand des Platzhalters für die Abstimmung: gewählte Alternative (Wurzel-ID) oder "" / null = Platzhalter weg
 function rcSlotState(P0){ var lid = rcLocal(P0.trip); if(!lid) return null;
   return rcWithTrip(lid, function(){ var s = P(P0.ph); if(!s || s.k!=="slot") return null; var pk = s.pick && dayOf(s.pick) ? s.pick : "";
-    return {pick:pk ? rootOf(pk) : "", open:!pk && !!dayOf(P0.ph), ro:isRO(), vote:(s.vote && s.vote.m) || ""}; }); }
+    return {pick:pk ? rootOf(pk) : "", open:!pk && !!dayOf(P0.ph), ro:isRO(), vote:(s.vote && !s.vote.end && s.vote.m) || "", vend:(s.vote && s.vote.end && s.vote.m) || ""}; }); }
 function rcSlotTake(id, i){ var m = chMsgById(id); if(!m || !m.poll || !m.poll.ph) return; var P0 = m.poll, o = chPollNorm(m).o[i], lid = rcLocal(P0.trip); if(!o || !lid) return;
   var sn = "";
   var ok = rcWithTrip(lid, function(){ var s = P(P0.ph); if(!s || s.k!=="slot" || isRO()) return false; sn = s.n;

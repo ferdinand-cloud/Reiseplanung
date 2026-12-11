@@ -1111,3 +1111,7 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 
 ## 11.12.2026 – Platzhalter öffnete im Plan die Ortskarte
 - Symptom: Tipp auf einen Platzhalter im Plan der Kartenansicht öffnete die normale Ortskarte (leer, ohne Alternativen). Ursache: `kvgo` (24-karte-v1.js) ruft `select(id)` für jeden Eintrag, auch für `k:"slot"`. Lösung (v1086): `select()` leitet Platzhalter immer auf die Platzhalter-Karte (`slotOpen`) um; Test „Platzhalter-Karte (Entwurf F, 11.12.2026) …“.
+
+## 11.12.2026 – Reisechat: Platzhalter-Abstimmung ließ sich ohne Rückfrage beenden
+- Symptom (Ferdinand): Im Reisechat beendete „Beenden“ die Abstimmung sofort; übernommen wurde mit einem Tipp auf „„X“ übernehmen“, anders als in der Platzhalter-Karte.
+- Lösung: `chPollEndAsk` fragt immer nach; bei Platzhalter-Abstimmungen „Auswählen und übernehmen“ (öffnet `#plhTake` über dem Chat, `rcTakeOpen`, auch für eine andere als die gewählte Reise) oder „Ohne Übernahme beenden“ (`rcPollStop`: `vote.end` am Platzhalter, Notiz `pollend`). Alle Mitreisenden dürfen beenden. Test „Reisechat: Abstimmung über die Alternativen …“, v1093.

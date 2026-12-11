@@ -494,7 +494,8 @@ document.addEventListener("click", function(e){
     case "chpollmu": if(CHPOLL){ chPollKeep(); CHPOLL.mu = !CHPOLL.mu; t.setAttribute("aria-checked", CHPOLL.mu); t.querySelector(".sw-mini").classList.toggle("on", CHPOLL.mu); t.querySelector("small").textContent = CHPOLL.mu ? "An – jeder kann mehrere Antworten wählen" : "Aus – jeder wählt eine Antwort"; } break;
     case "chretry": chRetry(t.getAttribute("data-v")); break;
     case "chvote": chVote(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
-    case "chpollend": chPollEnd(t.getAttribute("data-k")); break;
+    case "chpollend": chPollEndAsk(t.getAttribute("data-k")); break;
+    case "rctakeopen": rcTakeOpen(t.getAttribute("data-k")); break;
     case "chpollwho": chPollWho(t.getAttribute("data-k")); break;
     case "chalv": chAlView(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
     case "chalx": if(chDraft && chDraft.al){ chDraft.al.splice(+t.getAttribute("data-i"), 1); if(!chDraft.al.length) chDraft = null; renderChDraft(); } break;

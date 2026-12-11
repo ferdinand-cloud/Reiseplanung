@@ -193,7 +193,7 @@ function slotPvWatch(s){ var v = s && s.vote; if(!v || !v.m || !fbDb || !acct.us
       SLOTPV[v.m] = d.exists ? Object.assign({id:d.id}, d.data()) : null; if(SLOTUI && SLOTUI.id===s.id) slotRender(); if(SLOTTK) slotTakeRender(); scheduleOverlay(); },
     function(){ if(SLOTW===W){ SLOTPV[v.m] = null; if(SLOTUI) slotRender(); } }); } catch(e){} }
 function slotPvStop(){ var W = SLOTW; SLOTW = null; if(W && W.off) try { W.off(); } catch(e){} }
-function slotVoteState(s){ var v = s && s.vote; if(!v || !v.m) return null;
+function slotVoteState(s){ var v = s && s.vote; if(!v || !v.m || v.end) return null; // end: ohne Übernahme beendet (Reisechat)
   var m = slotPvMsg(s), me = acct.user && acct.user.uid, mates = acct.user ? rcMates(gidFor(S.cur)) : [], pk = s.pick && dayOf(s.pick) ? s.pick : "";
   var R = {msg:m, mates:mates, who:{}, voted:{}, n:0, mine:[], lead:"", mu:true, ended:!!pk, live:false};
   if(!m || !m.poll) return R;
@@ -251,7 +251,9 @@ function slotTakeOpen(){ var U = SLOTUI, s = U && P(U.id); if(!s || isRO()) retu
   SLOTTK = {sid:s.id, sel:(V && V.msg && V.lead) || pk || ""}; slotTakeRender(); }
 function slotTakeClose(){ SLOTTK = null; var el = $("plhTake"); if(el){ el.hidden = true; el.innerHTML = ""; } }
 function slotTakeRows(s, V){ return slotAlts(s.id).map(function(a, i){ return {id:a, i:i, c:V && V.msg ? (V.who[a] || []).length : 0}; }).sort(function(x, y){ return y.c - x.c || x.i - y.i; }); }
-function slotTakeRender(){ var K = SLOTTK, s = K && P(K.sid); if(!s || s.k!=="slot"){ slotTakeClose(); return; }
+// aus dem Reisechat: Seite gehört evtl. zu einer anderen Reise als der gewählten (K.lid)
+function slotTakeRender(){ var K = SLOTTK; if(K && K.lid && K.lid!==S.cur && typeof rcWithTrip==="function"){ if(!S.trips[K.lid]) slotTakeClose(); else rcWithTrip(K.lid, slotTakeRender0); } else slotTakeRender0(); }
+function slotTakeRender0(){ var K = SLOTTK, s = K && P(K.sid); if(!s || s.k!=="slot"){ slotTakeClose(); return; }
   var V = slotVoteState(s), me = acct.user && acct.user.uid, D = dayByKey(dayOf(s.id) || (s.pick && dayOf(s.pick))), tm = timeOf((s.pick && dayOf(s.pick)) ? s.pick : s.id), rows = slotTakeRows(s, V), vs = !!(V && V.msg);
   var el = buPop("plhTake", slotTakeClose), miss = vs ? V.mates.filter(function(u){ return !V.voted[u]; }) : [];
   var h = "<div class=\"pop-card plh-tk\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Übernehmen\">"+buHead("Übernehmen", "data-act=\"slottakex\"")+
@@ -261,11 +263,16 @@ function slotTakeRender(){ var K = SLOTTK, s = K && P(K.sid); if(!s || s.k!=="sl
     (vs && V.live ? "<p class=\"plh-tkn\">"+ic("info")+"<span>"+(miss.length ? esc(miss.map(function(u){ return u===me ? "Du" : chName(u); }).join(", "))+(miss.length===1 && miss[0]!==me ? " hat" : " haben")+" noch nicht abgestimmt. " : "")+"Übernehmen beendet die Abstimmung, im Reisechat erscheint eine Notiz.</span></p>" : "")+
     "<div class=\"plh-foot\"><button type=\"button\" class=\"plh-go\" data-act=\"slottakedo\""+(K.sel ? "" : " disabled")+">"+(K.sel ? "„"+esc(P(K.sel).n)+"“ übernehmen" : "Alternative wählen")+"</button></div></div>";
   buShow(el, h); }
-function slotTakeDo(){ var K = SLOTTK, s = K && P(K.sid); if(!s || !K.sel || !P(K.sel) || isRO()) return; var aid = K.sel, V = slotVoteState(s), cur0 = s.pick && dayOf(s.pick) ? s.pick : "";
-  if(cur0 && rootOf(cur0)===aid){ slotTakeClose(); return; }
-  var ok = cur0 ? slotSwap(cur0, aid) : slotPick(s.id, aid); if(!ok){ toast("Nicht übernommen", false); return; }
+function slotTakeDo(){ var K = SLOTTK; if(!K) return; var far = K.lid && K.lid!==S.cur && typeof rcWithTrip==="function";
+  var r = far ? rcWithTrip(K.lid, slotTakeCore, true) : slotTakeCore(); if(!r) return;
+  if(r.same){ slotTakeClose(); return; }
+  if(!r.ok){ toast("Nicht übernommen", false); return; }
+  toast(r.a+" statt „"+r.n+"“ eingeplant", !far); slotTakeClose(); if(SLOTUI) slotClose(); renderAll(); if(typeof chOpen!=="undefined" && chOpen && typeof renderChMsgs==="function") renderChMsgs(false); }
+function slotTakeCore(){ var K = SLOTTK, s = K && P(K.sid); if(!s || s.k!=="slot" || !K.sel || !P(K.sel) || isRO()) return null; var aid = K.sel, V = slotVoteState(s), cur0 = s.pick && dayOf(s.pick) ? s.pick : "";
+  if(cur0 && rootOf(cur0)===aid) return {same:true};
+  var ok = cur0 ? slotSwap(cur0, aid) : slotPick(s.id, aid); if(!ok) return {ok:false};
   if(V && V.live && typeof rcSlotSys==="function") rcSlotSys({k:"slot", n:s.n, a:P(aid).n}, s.vote.m);
-  toast(P(aid).n+" statt „"+s.n+"“ eingeplant", true); slotTakeClose(); slotClose(); renderAll(); }
+  return {ok:true, a:P(aid).n, n:s.n}; }
 /* Suche/Karte: neu gemerkter Ort wird gleich Alternative */
 var SLOTADD = "", SLOTQ = 0; // SLOTQ: aus „+ zur Planung“/Ziehen – nur Hinweis, Platzhalter-Bereich nicht öffnen (man bleibt, wo man war)
 function slotAfterAdd(pid){ var sid = SLOTADD, q = SLOTQ; SLOTQ = 0; if(!sid || !P(sid) || !P(pid)) return; SLOTADD = ""; var s = P(sid), D = dayByKey(dayOf(sid));
@@ -294,7 +301,7 @@ document.addEventListener("click", function(e){
   var t = e.target.closest && e.target.closest("[data-act]"); if(!t) return;
   var act = t.getAttribute("data-act"); if(!/^slot/.test(act)) return;
   var U = SLOTUI, pid = t.getAttribute("data-pid"), row = t.closest("[data-id]"), rid = row ? row.getAttribute("data-id") : "";
-  if(isRO() && !/^(slotopen|slotclose|slotaltcard|slotchat|slottakex)$/.test(act)) return;
+  if(isRO() && !/^(slotopen|slotclose|slotaltcard|slotchat|slottakex)$/.test(act) && !(SLOTTK && SLOTTK.lid && /^slottake(sel|do)$/.test(act))) return;
   switch(act){
     case "slotnew": closeJpMore(); slotOpenNew(t.getAttribute("data-day") || cur); break;
     case "slotopen": slotOpen(rid); break;

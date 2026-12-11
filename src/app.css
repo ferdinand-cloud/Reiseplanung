@@ -9504,3 +9504,5 @@ body:has(#plhPop:not([hidden])) #stsBox{opacity:0;pointer-events:none}
 #stayPop .sy-ok{color:var(--accent);display:grid}
 #stayPop .sy-ok svg{width:18px;height:18px;stroke-width:1.6px}
 #stayPop .sy-cb{flex:none;height:34px;padding:0 14px;border:0;border-radius:17px;background:var(--fill,rgba(118,118,128,.12));color:var(--ink);font:500 14.5px/1 var(--f-body);cursor:pointer}
+/* Reisechat: Platzhalter-Abstimmung übernimmt über die Auswahl-Seite (Ferdinand 11.12.2026) */
+.rc-takeall{display:block;width:100%;height:40px;margin-top:10px;border:0;border-radius:20px;background:var(--accent);color:var(--onac,#fff);font:600 14px/1 var(--f-body,inherit);cursor:pointer}

@@ -11663,6 +11663,9 @@ await test("Chat: Abstimmung – Plus-Menü, Frage und nummerierte Antworten get
   // eigene Abstimmung beenden
   await rp(`__M.push(Object.assign({id:"m3"}, __sent[__sent.length-1])); __snap(); true`); await page.waitForTimeout(150);
   await page.tap('#chMsgs .ch-msg[data-mid="m3"] [data-act=chpollend]'); await page.waitForTimeout(150);
+  // Beenden erst nach Rückfrage (Ferdinand 11.12.2026)
+  ok(await rp(`!__upd.some(function(u){ return u[0]==="m3"; }) && !$("cfPop").hidden && $("cfPop").textContent.includes("Abstimmung beenden?")`), "Beenden ohne Rückfrage");
+  await page.waitForSelector("#cfPop:not([hidden]) .cf-ok"); await page.tap("#cfPop .cf-ok"); await page.waitForTimeout(250);
   ok(await rp(`JSON.stringify(__upd[__upd.length-1])===JSON.stringify(["m3", {"poll.end":true}]) && document.querySelector('#chMsgs .ch-msg[data-mid="m3"] .ch-poll').textContent.includes("beendet") && !document.querySelector('#chMsgs .ch-msg[data-mid="m3"] [data-act=chvote]')`), "Beenden klappt nicht");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
@@ -11765,12 +11768,26 @@ await test("Reisechat: Abstimmung über die Alternativen eines Platzhalters, Üb
   await rp(`slotClose(); rcOpen(S.cur); true`); await page.waitForFunction(() => window.__rp(`chOpen==="gtttest"`), null, {timeout:4000});
   // Verlauf mit Stimmen (v2: Stimmen = Ort-IDs): führende Antwort hat „Übernehmen“, nichts wird automatisch übernommen
   await rp(`__M = [{id:P(__sid).vote.m, from:"u_me", t:"", at:Date.now()-1000, poll:${JSON.stringify(pl)}, pv:{u1:["w2"], u2:["w2"], u_me:["w1"]}}]; __snap(); true`); await page.waitForTimeout(250);
-  ok(await rp(`document.querySelectorAll("#chMsgs [data-act=rcslottake]").length===1 && document.querySelector("#chMsgs [data-act=rcslottake]").getAttribute("data-i")==="1"`), "„Übernehmen“ nicht an der führenden Antwort");
+  // Übernehmen nie mit einem Tipp: ein Knopf „Auswählen und übernehmen“ öffnet die Übernehmen-Seite der Platzhalter-Karte (Ferdinand 11.12.2026)
+  ok(await rp(`!document.querySelector("#chMsgs [data-act=rcslottake]") && document.querySelectorAll("#chMsgs [data-act=rctakeopen]").length===1 && !!document.querySelector("#chMsgs [data-act=chpollend]")`), "Reisechat: Knopf „Auswählen und übernehmen“/Beenden fehlt oder Übernehmen mit einem Tipp");
   ok(await rp(`ord(days()[2].key).indexOf(__sid) > -1 && !P(__sid).pick`), "Gewinner wurde automatisch übernommen");
   await shot("reisechat-platzhalter-abstimmung");
-  await page.tap("#chMsgs [data-act=rcslottake]"); await page.waitForTimeout(250);
-  ok(await rp(`var s = P(__sid); !!s.pick && rootOf(s.pick)==="w2" && ord(days()[2].key).indexOf(s.pick) > -1 && ord(days()[2].key).indexOf(__sid) < 0`), "Übernehmen setzt den Ort nicht in den Plan");
-  ok(await rp(`!!document.querySelector("#chMsgs .rc-took") && !document.querySelector("#chMsgs [data-act=rcslottake]") && __sets.some(function(x){ return x.sys && x.sys.k==="slot" && x.sys.a==="Sushi Zwei"; })`), "Anzeige „Übernommen“/Systemzeile fehlt");
+  // Beenden fragt: auswählen und übernehmen oder ohne Übernahme beenden
+  await page.tap("#chMsgs [data-act=chpollend]"); await page.waitForSelector("#cfPop:not([hidden]) .cf-ok");
+  ok(await rp(`var t = $("cfPop").textContent; t.includes("Auswählen und übernehmen") && t.includes("Ohne Übernahme beenden") && !P(__sid).pick`), "Rückfrage beim Beenden ohne Auswahl/ohne Übernahme");
+  await page.tap("#cfPop .cf-ok"); await page.waitForSelector("#plhTake:not([hidden]) [data-act=slottakedo]");
+  ok(await rp(`var r = Array.from(document.querySelectorAll("#plhTake [data-act=slottakesel]")); r.length===2 && r[0].getAttribute("data-pid")==="w2" && r[0].getAttribute("aria-checked")==="true" && $("plhTake").textContent.includes("Meiste Stimmen")`), "Übernehmen-Seite aus dem Chat: nicht nach Stimmen/Führende nicht vorgewählt");
+  ok(await rp(`var a = $("plhTake").getBoundingClientRect(), e = document.elementFromPoint(a.left + a.width/2, a.bottom - 30); !!e && !!e.closest("#plhTake")`), "Übernehmen-Seite liegt nicht über dem Chat");
+  await page.waitForTimeout(700); await shot("reisechat-uebernehmen-seite");
+  await page.tap("#plhTake [data-act=slottakedo]"); await page.waitForTimeout(300);
+  ok(await rp(`var s = P(__sid); !!s.pick && rootOf(s.pick)==="w2" && ord(days()[2].key).indexOf(s.pick) > -1 && ord(days()[2].key).indexOf(__sid) < 0 && $("plhTake").hidden`), "Übernehmen setzt den Ort nicht in den Plan");
+  ok(await rp(`!!document.querySelector("#chMsgs .rc-took") && !document.querySelector("#chMsgs [data-act=rctakeopen]") && __sets.some(function(x){ return x.sys && x.sys.k==="slot" && x.sys.a==="Sushi Zwei"; })`), "Anzeige „Übernommen“/Systemzeile fehlt");
+  // ohne Übernahme beenden: zweite Abstimmung, Platzhalter bleibt offen, Karte bietet wieder „Abstimmen“
+  await rp(`slotBack(P(__sid).pick); var s = P(__sid); s.vote = {m:"m9", c:"gtttest", at:Date.now()}; __M = [{id:"m9", from:"u1", t:"", at:Date.now()-500, poll:${JSON.stringify(pl)}, pv:{u1:["w1"]}}]; __snap(); true`); await page.waitForTimeout(250);
+  await page.tap("#chMsgs [data-act=chpollend]"); await page.waitForSelector("#cfPop:not([hidden]) .cf-alt");
+  await page.tap("#cfPop .cf-alt"); await page.waitForTimeout(300);
+  ok(await rp(`var s = P(__sid); !s.pick && !!s.vote.end && document.querySelector("#chMsgs .ch-poll").textContent.includes("beendet") && !document.querySelector("#chMsgs [data-act=chvote]") && __sets.some(function(x){ return x.sys && x.sys.k==="pollend"; })`), "Ohne Übernahme beenden klappt nicht");
+  ok(await rp(`slotVoteState(P(__sid))===null`), "Platzhalter hält die beendete Abstimmung noch für laufend");
   // Plus-Menü im Reisechat bietet „Platzhalter abstimmen“
   await page.tap("#chView [data-act=chplus]"); await page.waitForTimeout(500);
   await page.tap("#cpOpts [data-cp=poll]"); await page.waitForTimeout(300);   // Plus-Panel › Abstimmung → Auswahl im Reisechat
