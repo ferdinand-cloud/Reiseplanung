@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1109** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1110** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (1)
 
