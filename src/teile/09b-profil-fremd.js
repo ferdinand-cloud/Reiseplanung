@@ -80,7 +80,7 @@ function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = c
   var first = cr ? cnt(PFO.subs==null ? null : pfoNum(PFO.subs), "Abonnenten") : cnt(typeof p.nFr==="number" ? pfoNum(p.nFr) : null, "Freunde");
   var stl = st==="requested" || st==="following" ? "Anfrage gesendet" : st==="inc" ? "Möchte mit dir befreundet sein" : "";
   return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"pfoback\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-tt\"></span>"+
-      (chGone(u) ? "<span class=\"chi-sp\"></span>" : "<button type=\"button\" class=\"chi-x\" data-act=\"pfomore\" aria-label=\"Mehr\">"+ic("more")+"</button>")+"</div>"+
+      (chGone(u) ? "<span class=\"chi-sp\"></span>" : tvKn("pfo", u)+"<button type=\"button\" class=\"chi-x\" data-act=\"pfomore\" aria-label=\"Mehr\">"+ic("more")+"</button>")+"</div>"+
     "<div class=\"pfo-hd\">"+chAv(u, "chi-av pfo-av")+"<div class=\"pfo-id\"><b class=\"pfo-nm\">"+esc(nm || "…")+"</b>"+
       "<small>"+esc([p.nameLower ? "@"+p.nameLower : "", cr ? "Creator" : "", stl].filter(Boolean).join(" · "))+"</small>"+
       (chGone(u) ? "" : "<div class=\"pfo-cnt\">"+first+cnt(PFO.busy ? null : G.length, "Reisen")+cnt(PFO.busy ? null : nc, "Länder")+cnt(PFO.busy ? null : PFO.items.length, "Tipps")+"</div>")+"</div></div>"+

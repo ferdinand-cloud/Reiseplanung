@@ -496,7 +496,7 @@ function zDetailHTML(zid){
   if(zLk.zid!==zid) zLk = {q:"", res:[], msg:"", src:"", busy:false, zid:zid};
   var I = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
   var chev = "<em class=\"rsp-chev\">"+ic("chev")+"</em>", zd = " data-z=\""+esc(zid)+"\"";
-  var h = zHero(zid, "zback", "<button type=\"button\" class=\"chi-x rsp-gear\" data-act=\"zsetopen\""+zd+" aria-label=\"Ziel-Einstellungen\" title=\"Ziel-Einstellungen\">"+PLGEAR+"</button>", area || "Gebiet noch nicht festgelegt");
+  var h = zHero(zid, "zback", tvKn("ziel", zid)+"<button type=\"button\" class=\"chi-x rsp-gear\" data-act=\"zsetopen\""+zd+" aria-label=\"Ziel-Einstellungen\" title=\"Ziel-Einstellungen\">"+PLGEAR+"</button>", area || "Gebiet noch nicht festgelegt");
   // Status + geteilt mit
   var m = META[zid], me = acct.user && acct.user.uid, mem = m ? (m.members||[]).filter(function(u){ return u!==me; }) : [];
   h += "<div class=\"rsp-in\"><div class=\"rsp-meta\"><span class=\"rsp-st\"><i></i>Ziel · "+ps0.length+" gemerkt</span>"+

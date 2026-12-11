@@ -5625,6 +5625,66 @@ await test("KI-Vorschau: Vorschläge je Lage (sozial statt NYC), Vorschlag zeigt
   await rp(`var a = $("aiPop"); if(a && !a.hidden) a.click(); 1`);
 });
 
+await test("Tavi in den Bereichen (Mischform E, 11.12.): Knopf im Kopf, Sprechblase bei Anlass höchstens einmal am Tag, Punkt, Vorschlagsblatt zum Abhaken, Chat mit Kontext", async () => {
+  await seed();
+  await rp(`TV_ST = {}; tvSave(); TV_HINT_MS = 6000; PROF = {name:"tester"}; openProfile(); rspOpen("t_test"); true`);
+  await page.waitForSelector("#rspView .tavi-kn .tavi-dot", {timeout:3000});
+  // Anlass leerer Tag: erster Tag ab heute ohne Orte = Tag 4 → Sprechblase am Knopf, schwebt (fest), Inhalt verschiebt sich nicht
+  const y0 = await page.evaluate(() => document.querySelector("#rspView .rsp-hero").getBoundingClientRect().top);
+  await page.waitForSelector(".tavi-hint", {timeout:3000});
+  const h = await page.evaluate(() => { const e = document.querySelector(".tavi-hint"), k = document.querySelector("#rspView .tavi-kn").getBoundingClientRect(), r = e.getBoundingClientRect();
+    return {txt:e.textContent, pos:getComputedStyle(e).position, below:r.top >= k.bottom, right:Math.abs(r.right - k.right) < 30, top:document.querySelector("#rspView .rsp-hero").getBoundingClientRect().top}; });
+  ok(/Tag 4 ist noch leer/.test(h.txt) && /Plan vorschlagen/.test(h.txt), "Sprechblase falscher Text: "+h.txt);
+  ok(h.pos==="fixed" && h.below && h.right, "Sprechblase hängt nicht am Knopf: "+JSON.stringify(h));
+  ok(Math.abs(h.top - y0) < 1, "Inhalt hat sich verschoben");
+  await shot("tavi-sprechblase");
+  // Sprechblase → Vorschlagsblatt (Bereich von unten mit Kopf), Beispiel, drei Zeilen zum Abhaken, Hauptaktion „Kommt bald“; Punkt weg
+  await page.locator(".tavi-hint .tvh-go").click();
+  await page.waitForSelector("#taviPop:not([hidden]) .pop-card.tv-sh .pop-head", {timeout:3000});
+  ok(!(await page.locator(".tavi-hint").count()), "Sprechblase bleibt nach dem Antippen");
+  ok(await page.locator("#taviPop .tv-row[aria-pressed=true]").count()===3 && /Beispiel/.test(await page.locator("#taviPop .ai-ex").textContent()), "Vorschlagsblatt ohne Beispiel/Zeilen");
+  ok(/Vorschlag für Tag 4/.test(await page.locator("#taviPop .pop-head").textContent()), "Titel falsch");
+  ok(!(await page.locator("#rspView .tavi-kn .tavi-dot").count()), "Punkt bleibt nach dem Ansehen");
+  await page.locator("#taviPop .tv-row").first().click();
+  ok(await rp(`document.querySelector("#taviPop .tv-row").getAttribute("aria-pressed")==="false"`), "Abhaken geht nicht");
+  await shot("tavi-vorschlag");
+  await page.locator("#taviPop [data-act=tvgo]").click(); await page.waitForTimeout(150);
+  ok(await rp(`/Kommt bald/.test(document.body.textContent) && !$("taviPop").hidden`), "Hauptaktion zeigt kein „Kommt bald“");
+  // Mit Tavi anpassen → Chat mit Kontext über der Reiseseite
+  await page.locator("#taviPop [data-act=tvchat]").click();
+  await page.waitForSelector("#aiPop.ai-ctx:not([hidden]) .ai-chat", {timeout:3000});
+  ok(await rp(`$("taviPop").hidden && /Zu deiner Reise Testreise/.test($("aiHead").textContent) && +getComputedStyle($("aiPop")).zIndex > 45`), "Chat ohne Kontext oder unter der Reiseseite");
+  ok(await page.locator("#aiPop .ai-sugg button").count()===3, "nicht 3 Vorschläge je Bereich");
+  await page.locator("#aiPop .ai-sugg button").first().click(); await page.locator("#aiSendBtn").click();
+  ok(await page.waitForFunction(() => window.__rp(`var b = document.querySelectorAll("#aiLogBox .ai-bot"); var l = b[b.length-1]; b.length >= 2 && !l.classList.contains("streaming") && !!l.querySelector(".ai-ex")`), null, {timeout:6000}).then(() => true).catch(() => false), "Vorschlag im Bereichs-Chat ohne Musterantwort");
+  await rp(`$("aiPop").click(); 1`);
+  // Gleicher Tag: keine Sprechblase mehr, kein Punkt; Knopf öffnet Chat mit Karte zum Vorschlag
+  await rp(`rspRender(); 1`); await page.waitForTimeout(1100);
+  ok(!(await page.locator(".tavi-hint").count()) && !(await page.locator("#rspView .tavi-dot").count()), "Sprechblase/Punkt nach dem Ansehen wieder da");
+  await page.locator("#rspView .tavi-kn").click();
+  await page.waitForSelector("#aiPop.ai-ctx:not([hidden])", {timeout:3000});
+  ok(await page.waitForFunction(() => window.__rp(`!!document.querySelector("#aiLogBox .tv-card")`), null, {timeout:6000}).then(() => true).catch(() => false), "Chat zeigt den Vorschlag nicht zuoberst");
+  await rp(`$("aiPop").click(); 1`);
+  // Höchstens einmal am Tag: heute schon gezeigt, noch nicht angesehen → nur Punkt
+  await rp(`var k = tvAnlass("reise","t_test").key; TV_ST = {}; TV_ST[k] = {d:todayKey()}; tvSave(); rspRender(); 1`); await page.waitForTimeout(1100);
+  ok(await page.locator("#rspView .tavi-dot").count()===1 && !(await page.locator(".tavi-hint").count()), "Sprechblase kommt am selben Tag erneut");
+  // neuer Tag: Sprechblase kommt wieder; × schließt nur jetzt (Punkt bleibt); ohne × schließt sie nach Ablauf
+  await rp(`TV_ST = {}; tvSave(); TV_HINT_MS = 500; rspRender(); 1`);
+  await page.waitForSelector(".tavi-hint", {timeout:3000}); await page.waitForTimeout(900);
+  ok(!(await page.locator(".tavi-hint").count()), "Sprechblase schließt nicht von selbst");
+  await rp(`TV_ST = {}; tvSave(); TV_HINT_MS = 6000; rspRender(); 1`);
+  await page.waitForSelector(".tavi-hint .tvh-x", {timeout:3000}); await page.locator(".tavi-hint .tvh-x").click();
+  ok(!(await page.locator(".tavi-hint").count()) && (await page.locator("#rspView .tavi-dot").count())===1, "× schließt nicht nur jetzt (Punkt muss bleiben)");
+  // Reise vorbei (≤ 14 Tage) → Anlass Rückblick
+  ok(await rp(`var t = T(), s0 = t.start, e0 = t.end; t.start = addD(todayKey(), -6); t.end = addD(todayKey(), -2); var a = tvAnlass("reise","t_test"); t.start = s0; t.end = e0; !!a && /^rueck:/.test(a.key)`), "Kein Rückblick-Anlass nach der Reise");
+  await rp(`rspClose(true); closeProfile(); 1`);
+  // Andere Stellen: Ortskarte hat den Knopf neben dem ×; Kontexte für Ort, Chat, Profil, Tipps, Ziel
+  await rp(`select("p1"); renderCard(); 1`); await page.waitForTimeout(200);
+  ok(await rp(`!!document.querySelector("#card .cbt .tavi-kn") && /Katz Deli/.test(tvCtx("ort","p1").sub)`), "Ortskarte ohne Tavi-Knopf");
+  ok(await rp(`["chat","pfo","tips","ziel"].every(function(k){ var c = tvCtx(k, "x"); return c.sugg.length===3 && c.sugg.every(function(q){ return /Beispiel/.test(q[1]); }); })`), "Kontexte ohne 3 Vorschläge mit Musterantwort");
+  await rp(`select(null); 1`);
+});
+
 await test("Tastatur: Feld bleibt sichtbar, auch wenn die iPhone-Tastatur erst nach dem ersten Abgleich offen ist (KI und alle Bereiche von unten, Fehler 08.12.)", async () => {
   // iOS: Tastatur fährt langsamer aus, als der erste Abgleich nach dem Fokus kommt (320 ms). Der nahm früher den Tastatur-Zustand der Fläche wieder weg –
   // die KI-Eingabe blieb unter der Tastatur. Zusätzlich: iOS verkleinert teils die Seite selbst (fixe Ebenen enden über der Tastatur) oder verschiebt sie.

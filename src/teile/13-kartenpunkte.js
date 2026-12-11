@@ -1222,8 +1222,8 @@ var AI_SUGG_L = {
     ["Fass den Reisechat zusammen", aiEx("Nur auf deinen Wunsch, aus den letzten 40 Nachrichten:", ["Abendessen: Mehrheit für das Lokal am Hafen", "Treffpunkt morgen 9:30 am Hotel", "Offen: wer bucht die Bootstour?"])],
     ["Cafés in der Nähe, die Freunde mögen", aiEx("Drei Cafés in der Nähe, die Freunde gut bewertet haben:", ["<b>Café am Markt</b> – 2 Freunde, „Must Have“", "<b>Rösterei</b> – Lena, „Very Good“", "<b>Bäckerei an der Ecke</b> – Jonas, „Nice“"])]]
 };
-function aiSugg(){ return AI_SUGG_L[aiLage()]; }
-function aiExFor(t){ var r = ""; Object.keys(AI_SUGG_L).forEach(function(k){ AI_SUGG_L[k].forEach(function(x){ if(!r && x[0]===t) r = x[1]; }); }); return r; }
+function aiSugg(){ return aiCtx ? aiCtx.sugg : AI_SUGG_L[aiLage()]; }
+function aiExFor(t){ var r = ""; Object.keys(AI_SUGG_L).forEach(function(k){ AI_SUGG_L[k].forEach(function(x){ if(!r && x[0]===t) r = x[1]; }); }); if(!r && aiCtx) aiCtx.sugg.forEach(function(x){ if(!r && x[0]===t) r = x[1]; }); return r; }
 var AI_WELC_L = {
   welt:["Bald kenne ich die Reisen und Tipps deiner Freunde und der Creators, denen du folgst, und helfe dir, daraus eigene Reisen zu machen:",
     ["<b>Freunde fragen</b> – „Was haben meine Freunde in Lissabon gemacht?“", "<b>Creator-Tipps</b> – „Zeig mir Creator-Tipps für Rom“", "<b>Reisen anlegen</b> – „Leg mir eine Reise fürs Wochenende an“", "<b>Aus Gemerkt planen</b> – ich schlage eine begründete Auswahl vor", "<b>Erinnern</b> – Rückblick und Highlights aus Fotos und Orten"]],
@@ -1232,7 +1232,7 @@ var AI_WELC_L = {
   tag:["Du bist unterwegs. Ich helfe dir vor Ort:",
     ["<b>Dein Tag</b> – „Was steht heute an?“", "<b>In der Nähe</b> – was Freunde hier empfehlen", "<b>Wege</b> – zum nächsten Stopp", "<b>Reisechat</b> – Zusammenfassung nur auf Abruf"]]
 };
-function aiWelcome(){ var w = AI_WELC_L[aiLage()];
+function aiWelcome(){ if(aiCtx) return tvWelcome(aiCtx); var w = AI_WELC_L[aiLage()];
   return "<p>Hallo, ich bin Tavi! "+w[0]+"</p><ul>"+w[1].map(function(x){ return "<li>"+x+"</li>"; }).join("")+"<li><b>Sprechen statt tippen</b> – per Diktat oder Sprachchat</li></ul>"+
     "<p>Ich sehe nur, was du selbst sehen darfst. Ich schlage vor, du entscheidest – meine Texte sind Entwürfe, die du vor dem Speichern bearbeitest.</p>"+
     "<p class=\"ai-na\">In der aktuellen Version bin ich noch nicht verfügbar. Tipp auf einen Vorschlag, um ein Beispiel zu sehen.</p>"; }
@@ -1243,12 +1243,13 @@ var aiFigT = null;
 function aiFig(st){ var f = $("aiFig"); if(!f) return; clearTimeout(aiFigT); st = st || "main"; if(f.getAttribute("data-st")!==st){ f.setAttribute("data-st", st); f.src = "icons/tavi-"+st+".png"; }
   if(st==="happy") aiFigT = setTimeout(function(){ aiFig("main"); }, 1800); }
 var AI_KEY = "reiseplan-ki-chats";
+var aiCtx = null;   // Tavi aus einem Bereich geöffnet (28-tavi-bereiche.js): {k, v, sub, sugg, an}
 var aiTimer = null, aiBusy = false, aiView = "chat";
 var aiReduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* Chats liegen vorerst nur auf diesem Gerät (localStorage); jeder Chat: id, Zeitpunkt, Nachrichten */
 var aiChats = (function(){ try { var a = JSON.parse(localStorage.getItem(AI_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } })();
 var aiCur = aiNewChatObj();
-function aiNewChatObj(){ return {id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts:Date.now(), msgs:[{who:"bot", html:aiWelcome(), done:false}]}; }
+function aiNewChatObj(){ return {id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts:Date.now(), cx:!!aiCtx, msgs:[{who:"bot", html:aiWelcome(), done:false}]}; }
 function aiHasUser(c){ return c.msgs.some(function(m){ return m.who==="me"; }); }
 function aiTitle(c){ var u = c.msgs.find(function(m){ return m.who==="me"; }); var t = u ? u.text : "Neuer Chat"; return t.length > 46 ? t.slice(0,45)+"…" : t; }
 function aiSave(){
@@ -1281,7 +1282,7 @@ function aiRenderHead(){
     "<div class=\"ai-tt\"><b id=\"aiT\">Verlauf</b><small class=\"plain\">"+(aiChats.length ? aiChats.length+(aiChats.length===1?" Chat":" Chats")+" auf diesem Gerät" : "Noch keine Chats")+"</small></div>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"new\" aria-label=\"Neuer Chat\" title=\"Neuer Chat\">"+AI_IC_NEW+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"close\" aria-label=\"Schließen\">✕</button>";
-  else h.innerHTML = "<span class=\"ai-av ai-fig\"><img id=\"aiFig\" src=\"icons/tavi-main.png\" data-st=\"main\" alt=\"\" draggable=\"false\"></span><div class=\"ai-tt\"><b id=\"aiT\">Tavi</b><small>KI-Assistent · Vorschau</small></div>"+
+  else h.innerHTML = "<span class=\"ai-av ai-fig\"><img id=\"aiFig\" src=\"icons/tavi-main.png\" data-st=\"main\" alt=\"\" draggable=\"false\"></span><div class=\"ai-tt\"><b id=\"aiT\">Tavi</b><small>"+(aiCtx ? esc(aiCtx.sub)+" · Vorschau" : "KI-Assistent · Vorschau")+"</small></div>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"hist\" aria-label=\"Chat-Verlauf\" title=\"Verlauf\">"+AI_IC_HIST+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"new\" aria-label=\"Neuer Chat\" title=\"Neuer Chat\">"+AI_IC_NEW+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"close\" aria-label=\"Schließen\">✕</button>";
@@ -1375,8 +1376,11 @@ function aiAct(a, id){
   else if(a==="open"){ var c = aiChats.find(function(x){ return x.id===id; }); if(c){ aiCur = {id:c.id, ts:c.ts, msgs:c.msgs.map(function(m){ return Object.assign({}, m, {done:true}); })}; aiView = "chat"; aiRender(); } }
   else if(a==="del"){ aiChats = aiChats.filter(function(c){ return c.id!==id; }); if(aiCur.id===id) aiCur = aiNewChatObj(); try { localStorage.setItem(AI_KEY, JSON.stringify(aiChats)); } catch(e){} aiRender(); }
 }
-function openAiChat(){
+function openAiChat(ctx){
+  ctx = ctx && ctx.k ? ctx : null;   // als Klick-Funktion bekommt sie ein Ereignis statt eines Bereichs
+  if(ctx || aiCtx || aiCur.cx){ aiCtx = ctx; aiCur = aiNewChatObj(); }   // aus einem Bereich: eigener Chat mit Kontext; zurück zum allgemeinen Chat ebenso frisch
   var el = $("aiPop"); if(!el){ el = document.createElement("div"); el.id = "aiPop"; el.className = "pop"; document.body.appendChild(el); }
+  el.classList.toggle("ai-ctx", !!ctx);
   el.innerHTML = "<div class=\"pop-card ai-chat\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"aiT\">"+
     "<div class=\"ai-top\" id=\"aiHead\"></div>"+
     "<div class=\"ai-log\" id=\"aiLogBox\" aria-live=\"polite\"></div>"+
@@ -1392,11 +1396,13 @@ function openAiChat(){
   ta.addEventListener("input", function(){ aiSyncSend(); ta.style.height = ""; ta.style.height = Math.min(110, ta.scrollHeight)+"px"; });
   ta.addEventListener("keydown", function(ev){ if(ev.key==="Enter" && !ev.shiftKey){ ev.preventDefault(); aiSend(); } });
   $("aiForm").addEventListener("submit", function(ev){ ev.preventDefault(); aiSend(); });
-  var close = function(){ aiDictStop(); aiFinish(); el.hidden = true; el.innerHTML = ""; document.removeEventListener("keydown", key, true); $("aiBtn").focus(); };
+  var opener = ctx && document.activeElement && document.activeElement.closest ? document.activeElement.closest(".tavi-kn") : null;
+  var close = function(){ aiDictStop(); aiFinish(); el.hidden = true; el.innerHTML = ""; el.classList.remove("ai-ctx"); document.removeEventListener("keydown", key, true); var fb = opener && opener.isConnected ? opener : $("aiBtn"); try { fb.focus({preventScroll:true}); } catch(e){} };
   var key = function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); if(aiView!=="chat") aiAct("back"); else close(); } };
   document.addEventListener("keydown", key, true);
   el.onclick = function(ev){ ev.stopPropagation(); var q, b;
     if(ev.target===el) close();
+    else if((b = ev.target.closest("[data-ai=tvsheet]"))){ var cx = aiCtx; close(); if(cx) tvSheet(cx.k, cx.v); }
     else if((b = ev.target.closest("[data-ai]"))){ if(b.getAttribute("data-ai")==="close") close(); else aiAct(b.getAttribute("data-ai"), b.getAttribute("data-id")); }
     else if((q = ev.target.closest(".ai-sugg button"))){ ta.value = q.getAttribute("data-q"); aiSyncSend(); ta.focus(); }
   };
