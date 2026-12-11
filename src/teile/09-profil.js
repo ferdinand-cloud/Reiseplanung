@@ -316,7 +316,7 @@ function ntOpen(id){
   $("toast").hidden = true;
   if(!it){ accView = "notifs"; openSettings(); return; }
   it.read = true; ntSave(); ntBadge(); if(ntPage) renderNt();
-  if(it.type==="friend"){ closeMenus(); accView = "friends"; unameMsg = ""; openSettings(); return; }
+  if(it.type==="friend"){ var fu = String(it.id||"").split(":")[1]; frShow(FR.inc.some(function(r){ return r.uid===fu; }) ? "req" : "fol"); return; } // offene Anfrage → Reiter Anfragen, sonst Freunde
   if(it.type==="invite"){ closeMenus(); accView = "trips"; tripsTab = "req"; openSettings(); return; }
   // Ankündigung/Tipp öffnen als Bereich ÜBER den Mitteilungen: × führt dorthin zurück (Regel „zurück, wo man herkam“)
   if(it.type==="plan"){ closeMenus(); closeSettings(); anShow(it.key); return; }
