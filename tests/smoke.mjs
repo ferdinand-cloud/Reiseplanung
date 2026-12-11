@@ -1610,7 +1610,7 @@ await test("Hotel von der Karte: Kachel „Unterkunft“ öffnet Nächte-Wahl, E
   // Bereich von unten: unten anliegend, Griff, × links, Aktion rechts, fährt von unten ein, Wegwischen eingetragen
   await page.waitForTimeout(700);
   const sb = await page.locator("#stayPop .ag-card").boundingBox(), vh = page.viewportSize().height;
-  ok(Math.abs(sb.y + sb.height - (vh - await LIFT())) < 3, "Bereich liegt nicht unten an: "+JSON.stringify(sb));
+  ok(Math.abs(sb.y + sb.height - vh) < 3, "Bereich liegt nicht ganz unten an: "+JSON.stringify(sb)); // Kapsel unter dem Abdunkeln → ganz unten (11.12.2026)
   ok(await page.locator("#stayPop .sh-head .sh-grip").count()===1 && await page.locator("#stayPop .sh-head [data-act=stayclose]").count()===1 && await page.locator("#stayPop .sh-foot [data-act=staysave]").count()===1, "Kopf ohne Griff/× oder Einplanen nicht unten");
   ok(await rp(`WEG.some(function(w){ return w.m.indexOf("#stayPop")===0; })`), "Wegwischen nicht eingetragen");
   ok(await page.locator("#stayPop #syN").count()===0, "Name soll nicht als Eingabefeld erscheinen");
@@ -7489,7 +7489,14 @@ await test("Unterkünfte: im Planer statt eigenem Reiter – vormerken, Nächte-
   // Kandidat einplanen: Vorschlag = offene Nächte; Preis und Buchung eintragen
   await click('#plView .scard.cand[data-pid="p7"] [data-act=staybook]'); await page.waitForTimeout(200);
   ok(await rp(`STAY && STAY.from===days()[3].key && STAY.to===days()[5].key`), "Nächte-Wähler schlägt nicht die offenen Nächte vor: "+await rp(`JSON.stringify(STAY)`));
-  await page.fill("#syCi", "15:00"); await page.fill("#syPr", "240"); await page.fill("#syNr", "AB12");
+  // Entwurf B: Leiste mit Tageskreisen, Band = Nächte, Knopf nennt die Zahl, Überschrift ohne Großbuchstaben
+  ok(await page.locator("#stayPop .sy-strip .sy-d").count()===await rp(`days().length`) && await page.locator("#stayPop .sy-d.end").count()===2, "Nächte-Leiste fehlt");
+  ok((await page.locator("#stayPop .sh-foot .sh-go").innerText()).trim()==="2 Nächte einplanen", "Hauptknopf nennt die Nächte nicht: "+await page.locator("#stayPop .sh-foot .sh-go").innerText());
+  ok(await rp(`getComputedStyle(document.querySelector("#stayPop .stay-b > .nt-sec")).textTransform`)==="none", "Überschrift noch in Großbuchstaben");
+  await page.fill("#syCi", "15:00"); await page.waitForTimeout(100);
+  ok((await page.locator("#stayPop .sy-tc.on").first().innerText()).includes("15:00"), "Uhrzeit-Kapsel zeigt die Zeit nicht");
+  await click("#stayPop [data-act=stayrow]"); await page.waitForTimeout(100);
+  await page.fill("#syPr", "240"); await page.fill("#syNr", "AB12");
   await click("#stayPop [data-act=staybkpop]");
   ok(String(await rp(`window.__bk[2]||""`)).includes("checkout="+d5), "Booking-Link im Pop-up fehlt");
   await shot("unterkunft-einplanen");
@@ -7526,6 +7533,44 @@ await test("Unterkünfte: im Planer statt eigenem Reiter – vormerken, Nächte-
   ok(await rp(`PL.v==="stay"`) && await page.locator("#plView [data-act=staybook],#plView [data-act=staygap],#plView [data-act=stayadd],#plView .scard.cand").count()===0, "Ansicht zeigt Planungs-Knöpfe");
   await rp(`finEd = ""; finM = ""; stayMark("p7")`);
   ok(await rp(`T().places.p7.c==="park" && !T().places.p7.c0`), "Markierung lässt sich nicht zurücknehmen");
+});
+
+await test("Unterkunft einplanen Entwurf B (11.12.2026): Tag antippen, Band, Nur zur Auswahl merken → Liste; Hotel von der Karte gemerkt = Kandidat", async () => {
+  await seed();
+  await rp(`T().hotels = []; dirty(); renderAll();`);
+  // Hotel direkt auf der Karte angetippt (OSM-Klasse lodging/hotel) → Merken legt einen Kandidaten an
+  await rp(`poiSel = {n:"Karten Hotel", cls:"lodging", sub:"hotel", c:"sight", la:40.7591, lo:-73.9871, addr:"5th Ave 1"}; sel = null; poiAdd("wish"); true`);
+  ok(await rp(`stayCands().some(function(p){ return p.n==="Karten Hotel"; })`), "Von der Karte gemerktes Hotel ist kein Kandidat");
+  // Bereich öffnen für einen neuen Ort
+  await rp(`poiSel = {n:"Leisten Hotel", cls:"hotel", sub:"hotel", c:"hotel", la:40.7592, lo:-73.9872, addr:"6th Ave 2"}; sel = null; select("poi"); renderCard();`);
+  await click("#card [data-act=poistay]"); await page.waitForTimeout(700);
+  ok(await visible("#stayPop.sh-on .sy-strip"), "Leiste fehlt");
+  // Kapsel ist unter dem Abdunkeln nicht zu sehen → Bereich dockt ganz unten an (kein leerer Streifen)
+  const sb = await page.locator("#stayPop > .ag-card").boundingBox();
+  ok(Math.abs(sb.y + sb.height - page.viewportSize().height) < 2 && sb.width >= page.viewportSize().width - 1, "Bereich startet nicht ganz unten: "+JSON.stringify(sb));
+  const d = await rp(`days().map(function(D){ return D.key; })`);
+  // Tag antippen: letzter Tag → Check-out, erster Tag → Check-in
+  await click(`#stayPop .sy-d[data-d="${d[d.length-1]}"]`); await page.waitForTimeout(80);
+  await click(`#stayPop .sy-d[data-d="${d[0]}"]`); await page.waitForTimeout(80);
+  ok(await rp(`STAY.from===days()[0].key && STAY.to===days()[days().length-1].key`), "Tag antippen setzt die Enden nicht: "+await rp(`JSON.stringify([STAY.from, STAY.to])`));
+  ok(await page.locator("#stayPop .sy-d.in").count()===d.length, "Band deckt nicht alle Tage");
+  const n = d.length - 1;
+  ok((await page.locator("#stayPop .sh-go").innerText()).includes(n+" Nächte einplanen"), "Knopf zählt nicht mit");
+  // Ziehen am Ende: Check-out auf Tag 2
+  const e = await page.locator(`#stayPop .sy-d[data-d="${d[d.length-1]}"] i`).boundingBox(), t2 = await page.locator(`#stayPop .sy-d[data-d="${d[2]}"] i`).boundingBox();
+  if(e && t2 && e.x < 390){ await page.mouse.move(e.x+e.width/2, e.y+e.height/2); await page.mouse.down(); await page.mouse.move(e.x-20, e.y+e.height/2, {steps:3}); await page.mouse.move(t2.x+t2.width/2, t2.y+t2.height/2, {steps:5}); await page.mouse.up(); await page.waitForTimeout(150);
+    ok(await rp(`STAY.to===days()[2].key`), "Ziehen am Ende setzt den Check-out nicht: "+await rp(`STAY.to`)); }
+  await shot("unterkunft-b-leiste");
+  // Nur zur Auswahl merken → Kandidat, Bereich zeigt „Zur Auswahl“
+  await click("#stayPop [data-act=staymerk]"); await page.waitForTimeout(200);
+  ok(await rp(`stayCands().some(function(p){ return p.n==="Leisten Hotel"; }) && !T().hotels.length`), "Merken legt keinen Kandidaten an oder bucht Nächte");
+  ok(await visible("#stayPop .sylist") && (await page.locator("#stayPop .sh-t h2").innerText())==="Zur Auswahl" && await page.locator("#stayPop .sy-cand").count()===2 && await page.locator("#stayPop .sy-cand.me .sy-ok").count()===1, "Liste „Zur Auswahl“ falsch");
+  await shot("unterkunft-b-auswahl");
+  // aus der Liste einplanen
+  await click("#stayPop .sy-cand.me [data-act=staybook]"); await page.waitForTimeout(200);
+  ok(await visible("#stayPop .sy-strip"), "Einplanen aus der Liste öffnet die Nächte nicht");
+  await click("#stayPop [data-act=staysave]"); await page.waitForTimeout(250);
+  ok(await rp(`T().hotels.length===1 && T().hotels[0].n==="Leisten Hotel"`), "Einplanen aus der Liste speichert nicht");
 });
 
 await test("Ebene Wünsche aus: nach Listenwechsel und Einklappen keine Wunsch-Pins", async () => {

@@ -15,7 +15,7 @@ var NB_OVER = "#acctPop.bupop:is([data-v=friends],[data-v=search])";
 // lag die Kapsel (z-index 130 bei body.nbo) sonst über dem Foto. Neue Vollbild-Ansichten (über [hidden] direkt unter body) hier eintragen.
 var NB_FULL = "#pvLayer,#chPhView,#trs,#stV,#hlSt";
 // Seiten, auf denen die Leiste per CSS fehlt (Chat-Gespräch, Planer): dort docken Bereiche von unten ebenfalls ganz unten an (body.nbg). Neue hier eintragen.
-var NB_GONE = "body:not(.chwide) #chView.conv,#plView";
+var NB_GONE = "body:not(.chwide) #chView.conv,#plView,#stayPop.sh-on"; // Unterkunft: das Abdunkeln deckt die Kapsel ab → ganz unten andocken (11.12.2026)
 // Bekannte Bereiche: Lage fest per CSS (app.css, gleicher Selektor) – gleich im ersten Bild richtig breit (Textfelder messen sonst falsch)
 var NB_STATIC = "#card,#tripMenu,#layers,#laySub,#jpMenu,#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,.sh-on > .ag-card,.bupop > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head)";
 function nbOn(){ return document.body.classList.contains("k2e"); }

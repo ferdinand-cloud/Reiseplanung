@@ -1577,7 +1577,7 @@ document.addEventListener("focusin", function(e){ if(chPage && (chOpen || chNewO
 document.addEventListener("focusout", function(){ if(CHKB.on) setTimeout(chVV, 0); });
 // Senden-Knopf nimmt dem Feld den Fokus nicht – die Tastatur bleibt offen wie in Nachrichten-Apps
 document.addEventListener("mousedown", function(e){ if(e.target && e.target.closest && e.target.closest("#chView .ch-send, #chView .ch-dn, #chView .ch-vrec, #chView .ch-vp, #chView .ch-vw, #chView .ch-rex, #chView .ch-rq, #chNewRes [data-act=chnew]") && chTyping()) e.preventDefault(); }, true);
-document.addEventListener("change", function(e){ if(e.target && (e.target.id==="syFrom" || e.target.id==="syTo") && STAY){ stayKeep(); if(STAY.to <= STAY.from){ var ds = days(), i = ds.map(function(D){ return D.key; }).indexOf(STAY.from); if(ds[i+1]) STAY.to = ds[i+1].key; } STAY.err = ""; renderStayPop(); return; }
+document.addEventListener("change", function(e){ if(e.target && (e.target.id==="syCi" || e.target.id==="syCo") && STAY){ stayKeep(); STAY.err = ""; renderStayPop(); return; }
   if(e.target && e.target.id==="chPhIn"){ var fs = [].slice.call(e.target.files || []); e.target.value = ""; if(fs.length) chAlPick(fs); } });
 document.addEventListener("input", function(e){ if(!e.target) return; if(e.target.classList && e.target.classList.contains("ch-sin")){ chLsSet(e.target.value); return; } if(e.target.id==="chIn"){ chGrow(); chTypPing(); chSugScan(); chDrSave(); } if(e.target.id==="chNewIn"){ chNewQ = e.target.value; renderChNew(); } if(e.target.id==="chPickIn"){ chPickQ = e.target.value; $("chPickRes").innerHTML = chPickHTML(); } });
 document.addEventListener("keydown", function(e){

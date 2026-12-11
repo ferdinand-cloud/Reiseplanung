@@ -549,7 +549,7 @@ function poiAt(x, y){
   fs.forEach(function(f){
     if(!f.geometry || f.geometry.type!=="Point") return;
     var c = f.geometry.coordinates, q = map.project(c), d = Math.hypot(q.x-x, q.y-y);
-    if(d < bd){ bd = d; best = {n: f.properties["name:latin"] || f.properties.name, cls: f.properties["class"], sub: f.properties.subclass, c: FOODSUB.indexOf(f.properties.subclass)>-1 ? "shop" : (POICLASS[f.properties["class"]] || "sight"), la: +c[1].toFixed(6), lo: +c[0].toFixed(6)}; }
+    if(d < bd){ bd = d; best = {n: f.properties["name:latin"] || f.properties.name, cls: f.properties["class"], sub: f.properties.subclass, c: STAYCLS.test(f.properties["class"]||"") || STAYCLS.test(f.properties.subclass||"") ? "hotel" : FOODSUB.indexOf(f.properties.subclass)>-1 ? "shop" : (POICLASS[f.properties["class"]] || "sight"), la: +c[1].toFixed(6), lo: +c[0].toFixed(6)}; }
   });
   return best;
 }
@@ -619,11 +619,11 @@ function poiAdd(to, at, k, lsel){
     poiSel = null; renderAll(); select(ex); if(SLOTADD && to!=="day") slotAfterAdd(ex); return;
   }
   var lid = lsel ? lsel : ((activeList && T().lists.some(function(l){ return l.id===activeList; })) ? activeList : (T().lists[0]||{}).id || null);
-  var pid = uid("w"), p = {id:pid, n:q.n.slice(0,80), c:q.c, list:lid||null, note:"", addr:(q.addr||"").slice(0,120), la:q.la, lo:q.lo}, gq = gInfo[gK(q)];
+  var pid = uid("w"), p = {id:pid, n:q.n.slice(0,80), c:poiIsStay(q) ? "hotel" : q.c, list:lid||null, note:"", addr:(q.addr||"").slice(0,120), la:q.la, lo:q.lo}, gq = gInfo[gK(q)];
   if(gq && gq.st==="ok"){ p.gid = gq.d.id; gInfo[gK(p)] = gq; }
   if(q.zr) p.zl = q.zr;
-  T().places[pid] = p;
-  if(to==="day") plan(pid, k, at); else { save(); toast(p.n+" ist gemerkt", false); }
+  T().places[pid] = p;   // Unterkunft gemerkt = zur Auswahl (Kandidat der Reise, Ferdinand 11.12.2026)
+  if(to==="day") plan(pid, k, at); else { save(); toast(p.n+(p.c==="hotel" ? " steht zur Auswahl" : " ist gemerkt"), false); }
   poiSel = null; renderAll(); select(pid);
   if(SLOTADD && to!=="day") slotAfterAdd(pid); // aus dem Platzhalter gesucht: gleich als Alternative
 }

@@ -18,6 +18,7 @@
 - **Zucken „repariert“, aber am iPhone noch da** · *falsch:* geraten · *richtig:* Bild für Bild messen (rAF-Sampler, Lage je Element, Tempo in px/ms statt px je Bild, sonst schlagen langsame Testbilder an) → Regel 1 Nr. 10.
 
 ## 2 Bereiche von unten
+- **Bereich endet über einem leeren Streifen, Kapsel nicht zu sehen (Unterkunft einplanen)** · *falsch:* Bereich über der Kapsel enden lassen, obwohl sein Abdunkeln die Kapsel verdeckt · *richtig:* solche Bereiche in `NB_GONE` (`22-leiste-unten.js`) → `body.nbg`, ganz unten andocken · Test „Unterkunft einplanen Entwurf B …“ · v1091.
 - **Unterkante läuft beim Hoch-/Runterziehen mit und springt** · *falsch:* `#sheet` per `clip-path` je Bild abgeschnitten · *richtig:* fester Rahmen `#sheetClip`, Bereich gleitet nur per `transform` · Test „Bereich unten …: Unterkante steht …“ · v952.
 - **Bereich fuhr immer 0,28 s statt 1050 px/s** · *falsch:* Regex in `applySheet` erkannte die Dauer nicht · *richtig:* repariert, Tempo aus der Strecke · v942.
 - **Suche schießt hoch und springt zurück („Ort hinzufügen“ aus dem aufgeklappten Plan)** · *falsch:* Plan blieb offen und behielt den Fokus, Fokus sprang in ein noch gleitendes Feld, iOS scrollte zum Feld · *richtig:* erst Fokus abgeben und Plan schließen, dann Suche öffnen (wie beim Plus) · v951.

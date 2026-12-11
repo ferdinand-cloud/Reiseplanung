@@ -1176,28 +1176,99 @@ function stayOpen(o){
   if(STAY.to <= STAY.from) STAY.to = nextKey(STAY.from);
   renderStayPop(true);
 }
-var STAYF = [["ci","syCi","Check-in","time",5],["co","syCo","Check-out","time",5],["pr","syPr","€ / Nacht","text",12],["nr","syNr","Buchungsnummer","text",80],["url","syUrl","Link","url",500]];
-function stayKeep(){ if(!STAY) return; var n = $("syN"); if(n) STAY.n = n.value; ["syFrom","syTo"].forEach(function(i){ var e = $(i); if(e) STAY[i==="syFrom" ? "from" : "to"] = e.value; }); STAYF.forEach(function(x){ var e = $(x[1]); if(e) STAY[x[0]] = e.value; }); }
-/* Unterkunft einplanen/bearbeiten als Bereich von unten (Ferdinand 08.12.2026, wie „Tipps holen“/Platzhalter): Griff, × links, Titel, Aktion rechts;
-   fährt mit der Feder ein, lässt sich nach unten wegwischen (WEG) */
+var STAYF = [["ci","syCi","Check-in","time",5],["co","syCo","Check-out","time",5],["pr","syPr","€ pro Nacht","text",12],["nr","syNr","Buchungsnummer","text",80],["url","syUrl","Link","url",500]];
+function stayKeep(){ if(!STAY) return; var n = $("syN"); if(n) STAY.n = n.value; STAYF.forEach(function(x){ var e = $(x[1]); if(e) STAY[x[0]] = e.value; }); }
+/* Unterkunft einplanen/bearbeiten als Bereich von unten – Entwurf B „Nächte als Leiste“ (Ferdinand 11.12.2026):
+   Reisetage als Pastell-Tageskreise in einer Leiste, ein weißes Band zeigt die Nächte (Enden ziehen oder Tag antippen), andere Unterkünfte
+   als grauer Strich darunter; Check-in/Check-out mit Uhrzeit-Kapsel; Buchungsdaten einklappbar; Hauptknopf „n Nächte einplanen“ unten
+   über die volle Breite, darunter „Nur zur Auswahl merken“ (gemerkt = zur Auswahl, Kandidat der Reise). Danach zeigt derselbe Bereich
+   die Liste „Zur Auswahl“. Griff, Titel mittig, × rechts; fährt mit der Feder ein, lässt sich nach unten wegwischen (WEG). */
+function stayNum(v){ var n = parseFloat(String(v||"").replace(/\s/g, "").replace(",", ".")); return isFinite(n) && n > 0 ? n : 0; }
+function stayEur(n){ return "€ "+(Math.round(n*100)/100).toLocaleString("de-DE", {maximumFractionDigits:2}); }
+function stayMerkt(){ var s = STAY; if(!s || s.hid) return false; var p = s.pid && P(s.pid); return !!(p && p.c==="hotel" && !p.park); }
+function stayListHTML(){
+  var s = STAY, cs = stayCands(), ns = stayNights().length;
+  var h = shHead(shBtn("stayclose"), "Zur Auswahl", cs.length===1 ? "1 Unterkunft · noch nicht eingeplant" : cs.length+" Unterkünfte · noch nicht eingeplant", "")+"<div class=\"plh-b stay-b\"><div class=\"ag-grp sy-cands\">";
+  cs.sort(function(a, b){ return (b.id===s.pid) - (a.id===s.pid); }).forEach(function(p){ var pr = stayNum(stayB(p.id).pr), me = p.id===s.pid;
+    h += "<div class=\"sy-cand"+(me ? " me" : "")+"\" data-pid=\""+p.id+"\"><span class=\"sy-ic\">"+icon("hotel")+"</span><span class=\"sy-ct\"><b>"+esc(p.n)+"</b><small>"+esc([me ? "Gerade gemerkt" : "", pr ? stayEur(pr)+(me ? "" : " pro Nacht") : ""].filter(Boolean).join(" · ") || p.addr || "Unterkunft")+"</small></span>"+
+      (me ? "<span class=\"sy-ok\" aria-label=\"Gemerkt\">"+ic("ok")+"</span>" : "")+
+      (ns ? "<button type=\"button\" class=\"sy-cb\" data-act=\"staybook\" data-pid=\""+p.id+"\">Einplanen</button>" : "")+"</div>"; });
+  h += "</div><p class=\"sy-note\">"+ic("info", "ii")+"<span>„Einplanen“ legt die Nächte fest. Die anderen bleiben zur Auswahl, bis du sie entfernst.</span></p></div>";
+  return "<div class=\"ag-card sh-card staypop sylist\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Zur Auswahl\">"+h+"</div></div>";
+}
 function stayPopHTML(){
-  var s = STAY, ds = days(), ed = !!s.hid, h = shHead(shBtn("stayclose"), ed ? "Aufenthalt" : "Unterkunft einplanen", s.pt && !s.poi ? "" : esc(s.n),
-    "<button type=\"button\" class=\"sh-go\" data-act=\"staysave\">"+(ed ? "Speichern" : "Einplanen")+"</button>")+"<div class=\"plh-b stay-b\">";
+  var s = STAY; if(s.list) return stayListHTML();
+  var ds = days(), ed = !!s.hid, n = nCount(s.from, s.to), pr = stayNum(s.pr);
+  var go = "<button type=\"button\" class=\"sh-go\" data-act=\"staysave\">"+(ed ? "Speichern" : nLbl(n)+" einplanen")+"</button>"+
+    (ed ? "<button type=\"button\" class=\"sy-sub warn\" data-act=\"stayunbook\">Nicht mehr gebucht</button>"
+      : "<button type=\"button\" class=\"sy-sub\" data-act=\"staymerk\">"+ic("save", "ii")+"<span>Nur zur Auswahl merken</span></button>");
+  var h = shHead(shBtn("stayclose"), ed ? "Aufenthalt" : "Unterkunft einplanen", s.pt && !s.poi ? "" : esc(s.n), go)+"<div class=\"plh-b stay-b\">";
   if(s.pt && !s.poi) h += "<div class=\"ag-grp zform\"><label class=\"tf-row\"><span>Name</span><input type=\"text\" id=\"syN\" value=\""+esc(s.n)+"\" maxlength=\"80\" placeholder=\"z. B. Ferienwohnung\" autocomplete=\"off\"></label></div>";
-  var opt = function(list, v){ return list.map(function(D){ return "<option value=\""+D.key+"\""+(D.key===v ? " selected" : "")+">"+esc(D.lbl)+"</option>"; }).join(""); };
-  var n = nCount(s.from, s.to);
-  h += "<div class=\"nt-sec\">Nächte<small> · "+nLbl(n)+"</small></div><div class=\"ag-grp zform\">"+
-    "<div class=\"tf-row sy-two\"><span>Check-in</span><select id=\"syFrom\" aria-label=\"Check-in-Tag\">"+opt(ds.slice(0, -1), s.from)+"</select><input type=\"time\" id=\"syCi\" value=\""+esc(s.ci||"")+"\" aria-label=\"Check-in-Uhrzeit\"></div>"+
-    "<div class=\"tf-row sy-two\"><span>Check-out</span><select id=\"syTo\" aria-label=\"Check-out-Tag\">"+opt(ds.filter(function(D){ return D.key > s.from; }), s.to)+"</select><input type=\"time\" id=\"syCo\" value=\""+esc(s.co||"")+"\" aria-label=\"Check-out-Uhrzeit\"></div></div>";
-  var ov = (T().hotels||[]).filter(function(x){ return x.id!==s.hid && x.from < s.to && s.from < x.to; });
-  if(ov.length) h += "<p class=\"note stay-ov\">Überschneidet sich mit „"+esc(ov[0].n)+"“ ("+esc(dLbl(ov[0].from)+" – "+dLbl(ov[0].to))+").</p>";
-  h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"staybkpop\">"+ic("ext", "ii")+" Bei Booking.com ansehen</button></div>";
-  h += "<div class=\"nt-sec\">Buchung<small> · nur für Mitreisende</small></div><div class=\"ag-grp zform\">"+STAYF.slice(2).map(function(x){ return "<label class=\"tf-row\"><span>"+x[2]+"</span><input type=\""+x[3]+"\" id=\""+x[1]+"\" value=\""+esc(s[x[0]]||"")+"\" maxlength=\""+x[4]+"\""+(x[0]==="pr" ? " inputmode=\"decimal\" placeholder=\"z. B. 240\"" : x[0]==="url" ? " placeholder=\"https://…\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"" : " autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"")+" autocomplete=\"off\"></label>"; }).join("")+"</div>";
+  // Nächte als Leiste: Tageskreise, Band = Nächte, Strich = andere Unterkunft
+  var oth = (T().hotels||[]).filter(function(x){ return x.id!==s.hid; });
+  h += "<div class=\"nt-sec\">Nächte · "+n+"<small> · Enden ziehen oder Tag antippen</small></div><div class=\"sy-strip\" role=\"group\" aria-label=\"Nächte wählen\">"+ds.map(function(D, i){
+    var k = D.key, inR = k >= s.from && k <= s.to, end = k===s.from || k===s.to, busy = oth.some(function(x){ return x.from <= k && k < x.to; }),
+      bl = inR && k!==s.from ? " bl" : "", br = inR && k!==s.to ? " br" : "";
+    return "<button type=\"button\" class=\"sy-d"+(inR ? " in" : "")+(end ? " end" : "")+bl+br+(busy ? " busy" : "")+"\" data-act=\"stayday\" data-d=\""+k+"\" aria-pressed=\""+inR+"\" aria-label=\""+esc(dLbl(k))+(k===s.from ? ", Check-in" : k===s.to ? ", Check-out" : "")+"\">"+
+      "<small>"+esc(D.wd)+"</small><i style=\"--dc:"+dayColor(D)+"\">"+(i+1)+"</i><small>"+esc(shortD(k))+"</small></button>"; }).join("")+"</div>";
+  var ov = oth.filter(function(x){ return x.from < s.to && s.from < x.to; });
+  h += ov.length ? "<p class=\"sy-note stay-ov\">"+ic("info", "ii")+"<span>"+esc(shortD(ov[0].from > s.from ? ov[0].from : s.from)+"–"+shortD(ov[0].to < s.to ? ov[0].to : s.to))+" ist schon „"+esc(ov[0].n)+"“ eingeplant.</span></p>"
+    : oth.length ? "<p class=\"sy-note\">"+ic("ok", "ii")+"<span>Keine Überschneidung.</span></p>" : "";
+  // Check-in / Check-out mit Uhrzeit-Kapsel (natives Uhrzeit-Rad)
+  var tc = function(k, lbl, d){ var f = STAYF[k==="ci" ? 0 : 1], v = s[k]||"";
+    return "<div class=\"sy-io\"><small>"+lbl+"</small><div><b>"+esc(dLbl(d))+"</b><label class=\"sy-tc"+(v ? " on" : "")+"\">"+ic("clock", "ii")+"<span>"+(v ? esc(v) : "Uhrzeit")+"</span>"+
+      "<input type=\"time\" id=\""+f[1]+"\" value=\""+esc(v)+"\" aria-label=\""+lbl+"-Uhrzeit\"></label></div></div>"; };
+  h += "<div class=\"ag-grp sy-ios\">"+tc("ci", "Check-in", s.from)+tc("co", "Check-out", s.to)+"</div>";
+  // Buchungsdaten (einklappbar) + Booking.com
+  var filled = [s.pr, s.nr, s.url].some(function(v){ return String(v||"").trim(); }), o = !!s.bk;
+  h += "<div class=\"ag-grp sy-bkg\"><button type=\"button\" class=\"sy-row\" data-act=\"stayrow\" aria-expanded=\""+o+"\"><span class=\"sy-ic\">"+ic("lock")+"</span><span class=\"sy-rt\"><b>Buchungsdaten</b><small>Nur für Mitreisende · "+
+    (pr && n ? esc(stayEur(pr*n))+" gesamt" : filled ? "eingetragen" : "noch leer")+"</small></span><em class=\"sy-chv"+(o ? " up" : "")+"\" aria-hidden=\"true\">"+ic("chev")+"</em></button>";
+  if(o){ var fld = function(x, cls){ return "<label class=\"sy-f"+(cls||"")+"\"><span>"+x[2]+"</span><input type=\""+x[3]+"\" id=\""+x[1]+"\" value=\""+esc(s[x[0]]||"")+"\" maxlength=\""+x[4]+"\""+
+      (x[0]==="pr" ? " inputmode=\"decimal\" placeholder=\"z. B. 240\"" : x[0]==="url" ? " placeholder=\"https://…\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"" : " placeholder=\"optional\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\"")+" autocomplete=\"off\"></label>"; };
+    h += "<div class=\"sy-bk\"><div class=\"sy-two\">"+fld(STAYF[2])+fld(STAYF[3])+"</div>"+fld(STAYF[4])+"</div>"; }
+  h += "<button type=\"button\" class=\"sy-row\" data-act=\"staybkpop\"><span class=\"sy-ic\">"+ic("ext")+"</span><span class=\"sy-rt\"><b>Bei Booking.com ansehen</b></span><em class=\"chev\" aria-hidden=\"true\">›</em></button></div>";
+  if(ed){ var H = hotelById(s.hid), src = H && H.src && T().places[H.src];
+    if(src) h += "<div class=\"ag-grp sy-bkg\"><button type=\"button\" class=\"sy-row\" data-act=\"stayplace\" data-pid=\""+src.id+"\"><span class=\"sy-ic\">"+ic("camera")+"</span><span class=\"sy-rt\"><b>Fotos, Bewertung, Notiz</b></span><em class=\"chev\" aria-hidden=\"true\">›</em></button></div>"; }
   if(s.err) h += "<p class=\"err\" role=\"alert\">"+esc(s.err)+"</p>";
-  if(ed){ var H = (T().hotels||[]).filter(function(x){ return x.id===s.hid; })[0], src = H && H.src && T().places[H.src];
-    if(src) h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g\" data-act=\"stayplace\" data-pid=\""+src.id+"\">Fotos, Bewertung, Notiz</button></div>";
-    h += "<div class=\"pf-acts\"><button type=\"button\" class=\"btn g warn\" data-act=\"stayunbook\">Nicht mehr gebucht</button></div>"; }
   return "<div class=\"ag-card sh-card staypop\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Unterkunft\">"+h+"</div></div>";
+}
+function stayRow(){ if(!STAY) return; stayKeep(); STAY.bk = !STAY.bk; STAY.err = ""; renderStayPop(); }
+/* Tag antippen: vor dem Check-in oder näher am Anfang → neuer Check-in, sonst neuer Check-out (mindestens eine Nacht) */
+function stayDay(d){ if(!STAY) return; stayKeep(); var s = STAY, ds = days().map(function(D){ return D.key; }), last = ds[ds.length-1];
+  var i = ds.indexOf(d), a = ds.indexOf(s.from), b = ds.indexOf(s.to); if(i < 0) return;
+  if(i < a || (i <= b && i - a < b - i)) s.from = d; else s.to = d;
+  if(s.to <= s.from){ if(s.from >= last){ s.from = ds[ds.length-2]; s.to = last; } else s.to = nextKey(s.from); }
+  s.err = ""; renderStayPop(); }
+function stayDayEnd(which, d){ if(!STAY) return; var s = STAY;
+  if(which==="from"){ if(d >= s.to || d===s.from) return; s.from = d; } else { if(d <= s.from || d===s.to) return; s.to = d; }
+  stayPaint(); }
+/* Während des Ziehens nur Klassen und Texte anpassen, nicht neu zeichnen (der Finger bleibt auf seinem Element) */
+function stayPaint(){ var s = STAY, el = $("stayPop"); if(!s || !el) return;
+  el.querySelectorAll(".sy-d").forEach(function(b){ var k = b.getAttribute("data-d"), inR = k >= s.from && k <= s.to;
+    b.classList.toggle("in", inR); b.classList.toggle("end", k===s.from || k===s.to); b.classList.toggle("bl", inR && k!==s.from); b.classList.toggle("br", inR && k!==s.to); b.setAttribute("aria-pressed", inR); });
+  var n = nCount(s.from, s.to), sec = el.querySelector(".nt-sec"), go = el.querySelector(".sh-go"), io = el.querySelectorAll(".sy-io b");
+  if(sec && sec.firstChild) sec.firstChild.nodeValue = "Nächte · "+n; if(go && !s.hid) go.textContent = nLbl(n)+" einplanen";
+  if(io[0]) io[0].textContent = dLbl(s.from); if(io[1]) io[1].textContent = dLbl(s.to); }
+/* Enden des Bands ziehen: Finger auf Check-in/Check-out-Kreis, der Tag unter dem Finger wird das neue Ende (Leiste scrollt dabei nicht) */
+document.addEventListener("pointerdown", function(e){
+  var b = e.target.closest && e.target.closest("#stayPop .sy-d.end"); if(!b || !STAY) return; stayKeep();
+  var which = b.getAttribute("data-d")===STAY.from ? "from" : "to", moved = false, x0 = e.clientX;
+  function mv(ev){ if(Math.abs(ev.clientX - x0) > 6) moved = true; if(!moved) return; ev.preventDefault();
+    var el = document.elementFromPoint(ev.clientX, ev.clientY), d = el && el.closest && el.closest("#stayPop .sy-d"); if(d) stayDayEnd(which, d.getAttribute("data-d")); }
+  function up(){ document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
+    if(moved){ STAYDRAG = Date.now(); renderStayPop(); } }
+  document.addEventListener("pointermove", mv, {passive:false}); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", up);
+}, true);
+var STAYDRAG = 0;
+/* Merken = zur Auswahl: die Unterkunft wird Ort der Reise mit Kategorie Unterkunft (Kandidat), ohne Nächte (Ferdinand 11.12.2026) */
+function stayMerk(){
+  if(!STAY || STAY.hid) return; stayKeep(); var s = STAY, t = T();
+  if(s.pid){ var p = t.places[s.pid]; if(!p) return; if(p.c!=="hotel"){ p.c0 = p.c; p.c = "hotel"; } if(p.park) delete p.park; }
+  else if(s.poi){ s.pid = stayPoiPlace(s.poi); s.poi = null; s.pt = null; }
+  else if(s.pt){ if(!(s.n||"").trim()){ s.err = "Bitte gib einen Namen ein."; renderStayPop(); return; }
+    var nid = uid("p"); t.places[nid] = {id:nid, n:String(s.n).trim().slice(0, 80), c:"hotel", la:s.pt.la, lo:s.pt.lo, addr:s.pt.addr||"", list:(t.lists[0]||{}).id||null, note:""}; s.pid = nid; s.pt = null; }
+  if(s.pid && stayNum(s.pr)) staySetB(s.pid, Object.assign({}, stayB(s.pid), {pr:s.pr}));
+  s.list = 1; s.err = ""; save(); dirty(); renderAll(); renderStayPop();
 }
 function stayEl(){ var el = $("stayPop"); if(!el){ el = document.createElement("div"); el.id = "stayPop"; el.className = "acctpop trippop plhpop staysh"; el.hidden = true; document.body.appendChild(el);
     el.addEventListener("click", function(e){ if(e.target===el) stayClose(); }); } return el; }
