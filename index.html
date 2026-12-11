@@ -4447,7 +4447,7 @@ body.profopen #sheet,body.profopen #sheetOpen,body.profopen .ctrl,body.profopen 
 .nw-a2 .tf-add{justify-content:flex-start;padding:14px 16px;color:var(--accent,#0a84ff);font:600 16px/1.2 var(--f-body);background:none}
 .nw-a2 .tf-grp > * + *{border-top:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
 /* hinter dem Bereich keine Leiste hervorblitzen lassen (wie iOS: nur abgedunkelter Hintergrund) */
-@media (max-width:700px){ body:has(.trippop.sh-on:not([hidden]):not(#srchPop)) #tabbar{opacity:0;pointer-events:none;transition:opacity .2s} }
+@media (max-width:700px){ body:has(.trippop.sh-on:not([hidden]):not(#srchPop):not(#plhPop.plh-fm)) #tabbar{opacity:0;pointer-events:none;transition:opacity .2s} }
 .nw-a2 .tf-ctx b{color:var(--ink)}
 .nw-a2 .tf-grp .note.tf-later{margin:0;padding:14px 16px;font-size:14.5px;line-height:1.35;color:var(--muted)}
 .nw-a2 .nw-inv{padding:10px 14px}.nw-a2 .nw-inv .mav{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;padding:0;font-weight:600}
@@ -9529,6 +9529,10 @@ body:has(#plhPop:not([hidden])) #stsBox{opacity:0;pointer-events:none}
 #stayPop .sy-cb{flex:none;height:34px;padding:0 14px;border:0;border-radius:17px;background:var(--fill,rgba(118,118,128,.12));color:var(--ink);font:500 14.5px/1 var(--f-body);cursor:pointer}
 /* Reisechat: Platzhalter-Abstimmung übernimmt über die Auswahl-Seite (Ferdinand 11.12.2026) */
 .rc-takeall{display:block;width:100%;height:40px;margin-top:10px;border:0;border-radius:20px;background:var(--accent);color:var(--onac,#fff);font:600 14px/1 var(--f-body,inherit);cursor:pointer}
+/* Platzhalter-Karte wie die Ortskarte: Leiste unten bleibt (klein) sichtbar, die Karte darüber lässt sich bewegen – die Fläche fängt keine Tipps ab,
+   nur der Bereich selbst (Ferdinand 11.12.2026) */
+#plhPop.plh-fm{pointer-events:none}
+#plhPop.plh-fm > *{pointer-events:auto}
 /*@@ ende @@*/
 </style>
 </head>
@@ -32742,7 +32746,8 @@ function slotVoteStart(){ var U = SLOTUI, s = U && P(U.id); if(!s || isRO()) ret
 /* Tipp auf eine Alternative: Ortskarte darüber; Schließen führt zurück in die Platzhalter-Karte (SLOTRET in select) */
 var SLOTRET = "";
 function slotAltCard(pid){ var U = SLOTUI; if(!U || !P(pid)) return; slotTakeFields(); var sid = U.id; slotClose(); SLOTRET = sid; select(pid);
- }
+  // wie aus Gemerkt: Karte fährt zum Ort und zeigt ihn über der Ortskarte (Ferdinand 11.12.2026)
+  var q = P(pid); if(q && hasLoc(q)) setTimeout(function(){ if(sel===pid) revealPoint(P(pid), 16, true); }, 60); }
 function slotMoreMenu(btn){ var U = SLOTUI, s = U && P(U.id); if(!s) return; var pk = s.pick && dayOf(s.pick) ? s.pick : "";
   var h = "<button type=\"button\" role=\"menuitem\" data-act=\"slotedit\"><span class=\"ai\">"+ic("edit")+"</span><span class=\"cm-t\"><b>"+(U.edit ? "Bearbeiten beenden" : "Name, Uhrzeit, Alternativen")+"</b></span></button>"+
     (pk ? "<button type=\"button\" role=\"menuitem\" data-act=\"slotback\" data-pid=\""+pk+"\"><span class=\"ai\">"+slotSvg("swap")+"</span><span class=\"cm-t\"><b>Zurück zum Platzhalter</b></span></button>" : "")+

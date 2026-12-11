@@ -1115,3 +1115,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 ## 11.12.2026 – Reisechat: Platzhalter-Abstimmung ließ sich ohne Rückfrage beenden
 - Symptom (Ferdinand): Im Reisechat beendete „Beenden“ die Abstimmung sofort; übernommen wurde mit einem Tipp auf „„X“ übernehmen“, anders als in der Platzhalter-Karte.
 - Lösung: `chPollEndAsk` fragt immer nach; bei Platzhalter-Abstimmungen „Auswählen und übernehmen“ (öffnet `#plhTake` über dem Chat, `rcTakeOpen`, auch für eine andere als die gewählte Reise) oder „Ohne Übernahme beenden“ (`rcPollStop`: `vote.end` am Platzhalter, Notiz `pollend`). Alle Mitreisenden dürfen beenden. Test „Reisechat: Abstimmung über die Alternativen …“, v1093.
+
+## 11.12.2026 – Platzhalter-Karte: Leiste fehlt, Karte starr, Alternative nicht angefahren
+- Symptom (Ferdinand, iPhone): Bei offener Platzhalter-Karte fehlte die Leiste unten und die Karte ließ sich nicht bewegen; Tipp auf eine Alternative öffnete die Ortskarte, ohne zum Ort zu fahren.
+- Ursache: `#plhPop` ist eine bildschirmfüllende Fläche (fängt alle Tipps); alte Regel blendet `#tabbar` bei jedem `.trippop.sh-on` aus; `slotAltCard` rief nur `select()`.
+- Lösung: Fläche ohne Tipps (`pointer-events:none`, Bereich selbst `auto`), Platzhalter-Karte von der Leisten-Regel ausgenommen, `revealPoint(…, 16)` nach dem Öffnen der Alternative. Test „Platzhalter-Karte (Entwurf F …)“, v1094.
