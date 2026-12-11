@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (37)
+## Zu testen am iPhone (35)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -23,8 +23,6 @@ _nichts_
 - [Reise nachtragen (Paket B, Teil 1)](zu-testen/2026-12-09-reise-nachtragen-paket-b-teil-1.md) – Reise nachtragen → Wann? → Genauer: Monat oder Jahreszeit ohne Jahr → Übernehmen zeigt Meldung „Bitte wähle noch ein Jahr“, mit Jahr wird übernommen · v1062
 - [Umschalter als Schiebeschalter (Modus, Zeitleiste/Kacheln)](zu-testen/2026-12-10-modus-umschalter-als-schiebeschalter.md) – Planen/Unterwegs oben rechts und Zeitleiste/Kacheln im Profil – jeder Tipp wechselt, der Knopf gleitet · v1064
 - [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](zu-testen/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) – Reise-Menü → „Alle Reisen“: Zurück-Pfeil mittig im runden Knopf · v1063
-- [Abgleich fehlgeschlagen dauerhaft beheben](zu-testen/2026-12-11-abgleich-fehlgeschlagen.md) – Einstellungen › Konto zeigt nach dem Öffnen der App (v1095) „Synchronisiert“ statt „Abgleich fehlgeschlagen“; neue Reise/neues Ziel mit Orten anlegen, Punkt bleibt grün · v1095
-- [Adress-Vorschläge beim Tippen zeigen](zu-testen/2026-12-11-adress-vorschlaege.md) – Kartensuche eine Adresse zügig tippen (z. B. „Torstraße 12“) – Vorschläge erscheinen schon beim Tippen unter „Adressen“, auch außerhalb des Umkreises; fehlende Hausnummer als „Lage ungefähr“; Ort merken › Feld Adresse schlägt vor · v1109
 - [Anreisetag nicht im Hotel starten](zu-testen/2026-12-11-anreisetag-start.md) – Erster Reisetag – Tagesplan startet am Ankunftsflughafen (mit Flug) bzw. beim ersten Ziel, nicht im Hotel; ⋯ › „Im Hotel starten“ schaltet um · v1107
 - [Bewertungen von Freunden: zwei neue Darstellungen](zu-testen/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md) – Ort mit Bewertungen von Freunden antippen – Ortskarte zeigt „Ø …“ mit Säulen je Stufe; Antippen springt im Ort-Detail zu den Balken; „Alle … Bewertungen“ öffnet die Liste mit Filter je Stufe · v1077
 - [Freundschaftsanfrage öffnet richtige Seite](zu-testen/2026-12-11-freundschaftsanfrage-ziel.md) – Push und Mitteilung „möchte mit dir befreundet sein“ antippen → Freunde-Seite, Reiter „Anfragen“ mit Haken/X · v1106
@@ -50,9 +48,10 @@ _nichts_
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 
-## Als Nächstes (0, in dieser Reihenfolge)
+## Als Nächstes (2, in dieser Reihenfolge)
 
-_nichts_
+- [Adress-Vorschläge beim Tippen zeigen](offen/2026-12-11-adress-vorschlaege.md) – nicht ok: 2026-12-11 – Vorschläge beim zügigen Tippen unter „Adressen“, „Lage ungefähr“ bei fehlender Hausnummer und Vorschläge im Feld Adresse (Ort merken) funktionieren. Aber: Mit eingestelltem Umkreis 5 km erscheinen Adressen außerhalb des Umkreises nicht – sie sollten laut Entscheidung A nur weiter unten stehen. Ferdinand vermutete, die Suche lief evtl. noch; bitte prüfen.
+- [Formular „Ort merken“ erscheint unruhig](offen/2026-12-11-ort-merken-formular-springt.md)
 
 ## Später (14)
 
