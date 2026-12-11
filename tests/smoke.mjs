@@ -10435,6 +10435,14 @@ await test("Foto-Kommentare wie Instagram: Bereich von unten, Herz je Kommentar,
   await click("#pvCm .cm-th:nth-child(2) [data-act=cmmore]"); ok(await th()==="c1|c4,c5r", "Eine Antwort lässt sich nicht aufklappen: "+await th());
   await click("#pvCm .cm-th:nth-child(2) [data-act=cmmore]"); ok(await th()==="c1|c4", "Eine einzelne Antwort lässt sich nicht ausblenden: "+await th());
   await rp(`CMTS["ph:ph_a"] = CMTS["ph:ph_a"].filter(function(c){ return c.id!=="c5"; }); phMetaRefresh(); true`);
+  // Ausnahme (Ferdinand 11.12.2026): erste Antwort von der Person, die das Foto gepostet hat, bleibt auch zugeklappt stehen
+  await rp(`PHBY.ph_a = "u_me"; CMOPEN = {}; phMetaRefresh(); true`);
+  ok(await th()==="c1,c2r|c4" && (await page.textContent("#pvCm [data-act=cmmore]")).includes("1 weitere Antwort ansehen"), "Erste Antwort des Foto-Erstellers nicht sichtbar oder Knopf falsch: "+await th());
+  await click("#pvCm [data-act=cmmore]"); ok(await th()==="c1,c2r,c3r|c4", "Aufklappen mit Ersteller-Antwort falsch: "+await th());
+  await click("#pvCm [data-act=cmmore]"); ok(await th()==="c1,c2r|c4", "Ausblenden nimmt die Ersteller-Antwort mit weg: "+await th());
+  await rp(`PHBY.ph_a = "u_anna"; phMetaRefresh(); true`);
+  ok(await th()==="c1|c4", "Erste Antwort von jemand anderem als dem Ersteller bleibt sichtbar: "+await th());
+  await rp(`PHBY.ph_a = ""; CMOPEN = {}; phMetaRefresh(); true`);
   await click("#pvCm [data-act=cmmore]"); ok(await th()==="c1,c2r,c3r|c4", "Wieder aufklappen geht nicht: "+await th());
   ok(await page.locator("#pvCm .cm[data-cid=c1] .cm-hrt span").textContent()==="1", "Herz-Zahl am Kommentar fehlt");
   // Herz am Kommentar: gespeichert als lc:<Kommentar> in derselben Sammlung, Zahl steigt, zweites Antippen nimmt es zurück
