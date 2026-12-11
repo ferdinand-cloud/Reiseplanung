@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1089** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1090** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (1)
 
@@ -29,7 +29,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Gruppe bearbeiten neu gestalten](zu-testen/2026-12-11-gruppe-bearbeiten.md) – Profil › Freunde › Gruppen › Gruppe antippen: neues Design B (Mitglieder mit −, Personen hinzufügen, Löschen mit Rückfrage), Bereich ganz unten ohne Streifen, Freundesliste ohne Gruppen unter dem Namen · v1089
 - [Lösch-Bestätigung neu gestalten](zu-testen/2026-12-11-loesch-bestaetigung.md) – Kommentar löschen (Foto-Kommentare) und eine andere Rückfrage – zwei Glasinseln unten, Tipp daneben/Wegwischen = Abbrechen · v1088
 - [Planer: neues Design, drei Vorschläge](zu-testen/2026-12-11-planer-design-drei-vorschlaege.md) – Planer (Reise-Menü › Planer) im neuen Aufbau „Route und Tage“ – Route oben als eine Insel (Ziele am Griff ziehen, Nächte −/+, Etappe antippen), runde Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum, darunter Tage je Ziel (Überschrift klappt ein); auch im Dunkelmodus · v1080
-- [Platzhalter-Karte mit Alternativen und Abstimmung](zu-testen/2026-12-11-platzhalter-karte.md) – Platzhalter im Plan antippen → eigene Platzhalter-Karte (Schilder auf der Karte), abstimmen, „Übernehmen“-Seite nach Stimmen · v1086
+- [Platzhalter-Karte mit Alternativen und Abstimmung](zu-testen/2026-12-11-platzhalter-karte.md) – Platzhalter im Plan antippen → eigene Platzhalter-Karte (Schilder auf der Karte), abstimmen, „Übernehmen“-Seite nach Stimmen · v1090
 - [Reise teilen im Chat neu gestalten](zu-testen/2026-12-11-reise-teilen-chat.md) – Chat › + › Reise teilen › Reise antippen: Bereich von unten mit Vorschau, drei Zeilen mit Kreis rechts, „Senden“ unten; i-Knopf zeigt, was die Person sieht und kann; Tipp daneben schließt nur die Info · v1087
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 
