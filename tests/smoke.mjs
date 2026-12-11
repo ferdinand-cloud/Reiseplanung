@@ -7678,6 +7678,33 @@ await test("Roadtrip-Unterkünfte (11.12.2026): Ziel beim Merken vorgewählt und
   ok(await rp(`T().places.hb.zo==="o1"`), "Bisherige Unterkunft nicht beim bisherigen Ziel: "+err+" "+await rp(`JSON.stringify(T().orte)+JSON.stringify(T().places.hb)`));
 });
 
+await test("Adresse als Unterkunft (11.12.2026): Unterkunft-Suche findet Adressen, „Mehr“ › „Als Unterkunft“ in der Ortskarte, gespeicherter Ort vormerkbar", async () => {
+  await seed();
+  await rp(`T().hotels = []; dirty(); renderAll(); true`);
+  // Suche mit Art „Hotel“ (wie „+“ bei Unterkünfte): Photon-Antwort nachgestellt – Hotels mit osm_tag, Adressen ohne
+  await rp(`(function(){ var C = srchCenter(), f0 = window.fetch; window.__f0 = f0;
+    window.fetch = function(u){ if(!/photon/.test(u)) return f0.apply(this, arguments); var tag = /osm_tag/.test(u);
+      var feats = tag ? [{geometry:{coordinates:[C.lo+0.001, C.la]}, properties:{name:"Echtes Hotel", osm_key:"tourism", osm_value:"hotel", street:"Weg", housenumber:"1", city:"X"}}]
+        : [{geometry:{coordinates:[C.lo+0.002, C.la]}, properties:{osm_key:"place", osm_value:"house", street:"Ferienstraße", housenumber:"12", city:"X"}},
+           {geometry:{coordinates:[C.lo+0.003, C.la]}, properties:{name:"Bäckerei", osm_key:"shop", osm_value:"bakery"}}];
+      return Promise.resolve({json:function(){ return Promise.resolve({features:feats}); }}); };
+    srch.src = ""; srch.rad = 0; srch.cat = "hotel"; srch.q = "Ferienstraße 12"; srch.res = []; srchWeb(srch.q); return true; })()`);
+  for(let i=0; i<30 && !(await rp(`(srch.web||[]).length > 1`)); i++) await page.waitForTimeout(100);
+  const w = JSON.parse(await rp(`JSON.stringify((srch.web||[]).map(function(r){ return [r.n, r.c, r.sub]; }))`));
+  await rp(`window.fetch = window.__f0; srch.cat = ""; srch.q = ""; srch.web = []; true`);
+  ok(w.some(function(r){ return r[0]==="Ferienstraße 12" && r[1]==="hotel" && /^Adresse/.test(r[2]); }) && w.some(function(r){ return r[0]==="Echtes Hotel"; }) && !w.some(function(r){ return r[0]==="Bäckerei"; }), "Unterkunft-Suche ohne Adressen: "+JSON.stringify(w));
+  // Adresse von der Karte (kein Hotel): Mehr › Als Unterkunft → Bereich → merken = Kandidat
+  await rp(`poiSel = {n:"Lindenweg 3", c:"sight", la:40.7593, lo:-73.9873, addr:"Lindenweg 3"}; sel = null; select("poi"); renderCard(); true`);
+  await click("#card [data-act=poimore]"); await page.waitForTimeout(250);
+  await click("[data-act=poistay]"); await page.waitForTimeout(600);
+  ok(await visible("#stayPop.sh-on .sy-strip"), "Als Unterkunft öffnet den Bereich nicht");
+  await click("#stayPop [data-act=staymerk]"); await page.waitForTimeout(200);
+  ok(await rp(`stayCands().some(function(p){ return p.n==="Lindenweg 3"; })`), "Adresse wird kein Kandidat");
+  await rp(`stayClose(); true`);
+  // gespeicherter Ort, der eine Adresse ist: Ort-Menü bietet „Als Unterkunft vormerken“
+  ok(await rp(`canStay({id:"x", n:"Hauptstraße 5", c:"sight", la:1, lo:1}) && !canStay({id:"y", n:"Foto", k:"photo", la:1, lo:1})`), "Gespeicherte Adresse nicht als Unterkunft vormerkbar");
+});
+
 await test("Ebene Wünsche aus: nach Listenwechsel und Einklappen keine Wunsch-Pins", async () => {
   await seed();
   await rp(`layers.wish = false; select(null); tab = "wish"; setSheet("mid"); renderSheet(); fitPoints(wishes()); drawOverlay();`);
