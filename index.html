@@ -12690,16 +12690,16 @@ function dcDemo(){
   if(DCDEMO) return DCDEMO;
   var now = Date.now(), D = 86400000, P = [
     // [Name, Kategorie, la, lo, Adresse, Farben, Fotos, Likes, Übernahmen, [[Person, Bewertung, Notiz, öffentlich, Kommentare]]]
-    ["Joe's Pizza", "essen", 40.7306, -74.0021, "Carmine St 7", ["#E8853A", "#8a2be2"], 2, 128, 41, [["Lena", 2, "Der beste Slice in Manhattan – nicht anstehen lassen, geht schnell.", 1, [["Tom", "Plain Cheese reicht völlig!"]]], ["Tom", 1, "Kultstatus zu Recht.", 0], ["Mira", 3, "Gut, aber überlaufen.", 1]]],
-    ["The High Line", "sight", 40.7480, -74.0048, "Gansevoort St bis 34th St", ["#5E9970", "#2E9E9A"], 3, 342, 97, [["Mira", 1, "Am besten früh morgens oder zum Sonnenuntergang.", 1], ["Jonas", 6, "Schön, am Wochenende sehr voll.", 1, [["Lena", "Unten am Chelsea Market weiter."]]]]],
-    ["Russ & Daughters Café", "essen", 40.7197, -73.9881, "Orchard St 127", ["#007AFF", "#00c6ff"], 1, 87, 23, [["Tom", 2, "Bagel mit Lachs – unbedingt.", 0], ["Lena", 6, "", 1]]],
+    ["Joe's Pizza", "essen", 40.7306, -74.0021, "Carmine St 7", ["#E8853A", "#8a2be2"], 2, 128, 41, [["Hannah", 2, "Der beste Slice in Manhattan – nicht anstehen lassen, geht schnell.", 1, [["Tom", "Plain Cheese reicht völlig!"]]], ["Tom", 1, "Kultstatus zu Recht.", 0], ["Mira", 3, "Gut, aber überlaufen.", 1]]],
+    ["The High Line", "sight", 40.7480, -74.0048, "Gansevoort St bis 34th St", ["#5E9970", "#2E9E9A"], 3, 342, 97, [["Mira", 1, "Am besten früh morgens oder zum Sonnenuntergang.", 1], ["Jonas", 6, "Schön, am Wochenende sehr voll.", 1, [["Hannah", "Unten am Chelsea Market weiter."]]]]],
+    ["Russ & Daughters Café", "essen", 40.7197, -73.9881, "Orchard St 127", ["#007AFF", "#00c6ff"], 1, 87, 23, [["Tom", 2, "Bagel mit Lachs – unbedingt.", 0], ["Hannah", 6, "", 1]]],
     ["Brooklyn Bridge Walk", "sight", 40.7061, -73.9969, "Brooklyn Bridge", ["#6b7785", "#1c1c1e"], 2, 410, 156, [["Jonas", 1, "Von Brooklyn nach Manhattan laufen – dann hat man die Skyline vor sich.", 1]]],
     ["Smorgasburg", "essen", 40.7215, -73.9620, "Williamsburg, East River", ["#FF3B30", "#E8853A"], 0, 64, 12, [["Mira", 6, "Nur samstags. Hungrig hingehen!", 1], ["Tom", 4, "Teuer für Streetfood.", 1]]],
-    ["Overrated Rooftop Bar", "bar", 40.7580, -73.9855, "Times Square", ["#8a2be2", "#FF3B30"], 0, 9, 2, [["Lena", 7, "Teuer, laut, Aussicht okay.", 1], ["Jonas", 8, "Nicht empfehlenswert.", 0]]],
+    ["Overrated Rooftop Bar", "bar", 40.7580, -73.9855, "Times Square", ["#8a2be2", "#FF3B30"], 0, 9, 2, [["Hannah", 7, "Teuer, laut, Aussicht okay.", 1], ["Jonas", 8, "Nicht empfehlenswert.", 0]]],
     ["Time Out Market Lisboa", "essen", 38.7069, -9.1459, "Av. 24 de Julho 49", ["#C9A227", "#E8853A"], 2, 201, 66, [["Jonas", 2, "Viele kleine Stände, ideal zum Probieren.", 1]]],
-    ["Miradouro da Senhora do Monte", "sight", 38.7192, -9.1328, "Graça, Lissabon", ["#2E9E9A", "#007AFF"], 1, 155, 48, [["Mira", 1, "Schönster Blick über Lissabon.", 1, [["Jonas", "Zum Sonnenuntergang!"]]], ["Lena", 6, "", 1]]],
+    ["Miradouro da Senhora do Monte", "sight", 38.7192, -9.1328, "Graça, Lissabon", ["#2E9E9A", "#007AFF"], 1, 155, 48, [["Mira", 1, "Schönster Blick über Lissabon.", 1, [["Jonas", "Zum Sonnenuntergang!"]]], ["Hannah", 6, "", 1]]],
     ["Fushimi Inari", "sight", 34.9671, 135.7727, "Kyoto, Japan", ["#FF3B30", "#C9A227"], 2, 512, 203, [["Tom", 1, "Ganz nach oben laufen – oben ist es leer.", 1]]],
-    ["Trastevere Abendspaziergang", "sight", 41.8897, 12.4707, "Rom, Italien", ["#E8853A", "#5E9970"], 1, 230, 71, [["Lena", 2, "Abends durch die Gassen, danach Supplì.", 1]]],
+    ["Trastevere Abendspaziergang", "sight", 41.8897, 12.4707, "Rom, Italien", ["#E8853A", "#5E9970"], 1, 230, 71, [["Hannah", 2, "Abends durch die Gassen, danach Supplì.", 1]]],
     ["Café Sacher", "cafe", 48.2038, 16.3693, "Philharmoniker Str. 4, Wien", ["#8B4513", "#C9A227"], 0, 98, 19, [["Jonas", 4, "Torte gut, Wartezeit lang.", 1], ["Mira", 3, "", 1]]],
     ["Tegallalang Reisterrassen", "sight", -8.4335, 115.2790, "Bali, Indonesien", ["#5E9970", "#C9A227"], 2, 377, 140, [["Mira", 1, "Früh hin, bevor die Busse kommen.", 1]]]
   ];
@@ -16679,9 +16679,9 @@ function pushAn(){ return PUSH.on && pushKann() && Notification.permission==="gr
 // Liste „Was du bekommst“ (Ferdinand 11.12.2026, Entwurf C2): in der Liste nichts zum Umschalten (versehentliche Tipps beim Scrollen),
 // rechts nur zwei Symbole als Stand (Handy = Hinweis in der App, Glocke = Push; blau = an, grau durchgestrichen = aus, leer = gibt es nicht).
 // Tipp auf die Zeile öffnet je Art einen Bereich von unten (#ntkPop) mit zwei Schaltern und einer wischbaren Vorschau beider Arten.
-var NTEX = {chat:["Lena", "Wann treffen wir uns morgen?"], cmt:["Lena hat dich erwähnt", "„Schau mal, der Blick vom Hotel!“"], like:["Lena gefällt dein Foto", "In „Rom“"],
-  friend:["Freundschaftsanfrage", "Lena möchte mit dir befreundet sein"], trip:["Lena lädt dich ein", "Zur Reise „Rom“"], plan:["Lena fährt nach Lissabon", "Hast du Tipps?"],
-  tag:["Lena hat dich markiert", "Du bist auf einem Foto · Rom"], reise:["Lena ist losgereist", "Rom · 5 Tage"]};
+var NTEX = {chat:["Hannah", "Wann treffen wir uns morgen?"], cmt:["Hannah hat dich erwähnt", "„Schau mal, der Blick vom Hotel!“"], like:["Hannah gefällt dein Foto", "In „Rom“"],
+  friend:["Freundschaftsanfrage", "Hannah möchte mit dir befreundet sein"], trip:["Hannah lädt dich ein", "Zur Reise „Rom“"], plan:["Hannah fährt nach Lissabon", "Hast du Tipps?"],
+  tag:["Hannah hat dich markiert", "Du bist auf einem Foto · Rom"], reise:["Hannah ist losgereist", "Rom · 5 Tage"]};
 var NTINC = {cmt:"Erwähnungen, Antworten, Kommentare zu deinem Foto und Kommentare in deinen Reisen.", like:"Herzen für dein Foto oder deinen Kommentar.",
   trip:"Einladungen, neue Mitreisende und Beobachter, Anfragen zum Mitverfolgen.", plan:"Angekündigte Reisen von Freunden und Tipps für deine Reisen."};
 function ntSym(k){ var s = function(on, n){ return "<i class=\"nt-s"+(on ? " on" : "")+"\">"+ic(n)+"</i>"; };
@@ -21450,7 +21450,7 @@ function pfwSel(k){ var m = PFOMAP; PFWSEL = k==null ? "" : String(k); var G = P
    je Foto zeigen/verbergen (Start verborgen) · Mitteilung + Push · Reisefotos und Stories.
    Daten (Regeln (19), docs/DATENMODELL.md): Foto-Dokument trips/{reise}/photos/{foto}.tg = uid[] (≤ 20), Story stories/{owner}/items/{sid}.tg,
    Verzeichnis je markierter Person tagIn/{uid}/items/{reise}_{foto} bzw. s_{owner}_{sid} = {k 'p'|'s', t, p, by, byn, pl, at, sh}.
-   Anzeige: Zeile „mit Lena, Max und dir“ im Info-Text (Foto-Vollbild und Story), Tipp → Bereich von unten „Auf diesem Foto“. */
+   Anzeige: Zeile „mit Hannah, Max und dir“ im Info-Text (Foto-Vollbild und Story), Tipp → Bereich von unten „Auf diesem Foto“. */
 var TGD = {}, TGIN = {L:[], un:null, ok:false}, TGP = null, TGS = null, TGUNDO = null;
 IC.tagf = IC.tagf || "<rect x=\"3\" y=\"3\" width=\"14\" height=\"14\" rx=\"3.4\"/><circle cx=\"10\" cy=\"8.4\" r=\"2.4\"/><path d=\"M6 15c.7-2 2.2-3.1 4-3.1s3.3 1.1 4 3.1\"/>";
 IC.tag = IC.tag || "<circle cx=\"10\" cy=\"7\" r=\"2.9\"/><path d=\"M4.5 16.5c.7-3 2.9-4.7 5.5-4.7s4.8 1.7 5.5 4.7\"/>";
@@ -21482,7 +21482,7 @@ function tgWhoTxt(L){ var me = tgMe(), o = L.filter(function(u){ return u!==me; 
   return n.length > 1 ? n.slice(0, -1).join(", ")+" und "+n[n.length-1] : n[0] || ""; }
 function tgStackHTML(L){ var me = tgMe(), o = L.filter(function(u){ return u!==me; }).slice(0, 3); if(L.indexOf(me) > -1) o = o.slice(0, 2).concat([me]);
   return "<span class=\"tg-stk\" aria-hidden=\"true\">"+o.map(function(u){ return u===me ? avHTML("tg-av") : chAv(u, "tg-av"); }).join("")+"</span>"; }
-/* Zeile im Info-Text: „mit Lena, Max und dir“ (Foto-Vollbild: phMetaHTML, Story: stShow) */
+/* Zeile im Info-Text: „mit Hannah, Max und dir“ (Foto-Vollbild: phMetaHTML, Story: stShow) */
 function tgLine(k, a, b, cls){
   if(!acct.user || !fbDb) return ""; var L = tgList(k, a, b); if(!L.length) return "";
   return "<button type=\"button\" class=\"tg-with"+(cls ? " "+cls : "")+"\" data-act=\"tgshow\" data-k=\""+k+"\" data-a=\""+esc(a)+"\" data-b=\""+esc(b)+"\" aria-label=\"Markierte Personen\">"+tgStackHTML(L)+"<span>mit "+tgWhoTxt(L)+"</span></button>";
@@ -26550,23 +26550,23 @@ function aiEx(intro, items, tail){ return "<p class=\"ai-ex\">Beispiel</p><p>"+i
   "<p class=\"ai-na\">So könnte die Antwort aussehen. Der KI-Assistent kommt bald.</p>"; }
 var AI_SUGG_L = {
   welt:[
-    ["Was haben meine Freunde in Lissabon gemacht?", aiEx("Zwei deiner Freunde waren schon in Lissabon:", ["<b>Lena</b> (Mai 2025): Pastéis de Belém, Sonnenuntergang am Miradouro da Senhora do Monte – „Must Have“", "<b>Jonas</b> (Okt. 2024): Tram 28 früh morgens, Time Out Market, Ausflug nach Sintra"], "Soll ich dir ihre Lieblingsorte merken?")],
+    ["Was haben meine Freunde in Lissabon gemacht?", aiEx("Zwei deiner Freunde waren schon in Lissabon:", ["<b>Hannah</b> (Mai 2025): Pastéis de Belém, Sonnenuntergang am Miradouro da Senhora do Monte – „Must Have“", "<b>Jonas</b> (Okt. 2024): Tram 28 früh morgens, Time Out Market, Ausflug nach Sintra"], "Soll ich dir ihre Lieblingsorte merken?")],
     ["Zeig mir Creator-Tipps für Rom", aiEx("Creators, denen du folgst, empfehlen in Rom:", ["<b>@reiselust.anna</b>: Trastevere am Abend, Supplì bei einem kleinen Imbiss", "<b>@citywalks</b>: Aventin-Schlüsselloch, Gianicolo-Hügel zum Sonnenaufgang"], "Ich kann daraus eine Liste „Rom“ in deinen gemerkten Orten anlegen.")],
     ["Leg mir eine Reise fürs Wochenende an", aiEx("Ein Entwurf für dein Wochenende:", ["<b>Ziel</b>: Kopenhagen, Fr–So", "<b>Tempo</b>: entspannt, 3–4 Orte am Tag", "<b>Start</b>: Nyhavn, Designmuseum, Streetfood auf Reffen"], "Du kannst alles ändern, bevor ich die Reise anlege.")],
-    ["Mach aus meinen gemerkten Orten eine Reise", aiEx("Ich frage dich zuerst nach Tagen, Tempo und Anzahl der Orte. Dann schlage ich eine Auswahl vor:", ["<b>12 von 30</b> gemerkten Orten passen zu 3 Tagen", "Begründung je Ort, z. B. „liegt nah am Hotel“, „von Lena empfohlen“", "Der Rest bleibt in „Gemerkt“"])],
+    ["Mach aus meinen gemerkten Orten eine Reise", aiEx("Ich frage dich zuerst nach Tagen, Tempo und Anzahl der Orte. Dann schlage ich eine Auswahl vor:", ["<b>12 von 30</b> gemerkten Orten passen zu 3 Tagen", "Begründung je Ort, z. B. „liegt nah am Hotel“, „von Hannah empfohlen“", "Der Rest bleibt in „Gemerkt“"])],
     ["Erstell mir einen Rückblick meiner letzten Reise", aiEx("Aus Fotos und Orten deiner letzten Reise:", ["<b>Highlight</b>: Sonnenuntergang am Strand (14 Fotos)", "<b>Lieblingsort</b>: kleines Café am Markt, 2-mal besucht", "<b>Text-Entwurf</b> für deinen Rückblick zum Bearbeiten"])]],
   reise:[
     ["Schlag mir einen Tagesplan vor", aiEx("Ein Vorschlag für Tag 1:", ["<b>Vormittag</b>: Altstadt zu Fuß, Kaffee am Markt", "<b>Mittag</b>: Platzhalter „Mittagessen“ mit 3 Tipps deiner Freunde", "<b>Abend</b>: Aussichtspunkt zum Sonnenuntergang"], "Du entscheidest, was in den Plan übernommen wird.")],
-    ["Füll meine Platzhalter mit Tipps von Freunden", aiEx("Für deine Platzhalter habe ich passende Tipps gefunden:", ["<b>Mittagessen Tag 2</b>: 2 Lokale, von Jonas empfohlen", "<b>Café Tag 3</b>: 1 Café aus Lenas Reise"])],
+    ["Füll meine Platzhalter mit Tipps von Freunden", aiEx("Für deine Platzhalter habe ich passende Tipps gefunden:", ["<b>Mittagessen Tag 2</b>: 2 Lokale, von Jonas empfohlen", "<b>Café Tag 3</b>: 1 Café aus Hannahs Reise"])],
     ["Welche gemerkten Orte passen in meine Reise?", aiEx("Von deinen gemerkten Orten liegen <b>8</b> im Reisegebiet:", ["<b>5</b> passen gut zu Tagen, an denen noch Zeit ist", "<b>3</b> liegen weiter weg – lieber fürs nächste Mal"])],
     ["Fass die Tipps zu meiner Ankündigung zusammen", aiEx("Zu deiner Ankündigung kamen 9 Tipps von 5 Freunden:", ["<b>Essen</b>: 4 Tipps, zweimal dasselbe Lokal", "<b>Sehenswertes</b>: 3 Tipps", "<b>Allgemein</b>: „Unbedingt früh los, sonst voll“"])],
-    ["Wer von meinen Freunden war schon dort?", aiEx("Drei Freunde waren schon an deinem Ziel:", ["<b>Lena</b> – 2025, 12 Orte bewertet", "<b>Jonas</b> – 2023, 5 Orte", "<b>Mia</b> – 2022, nur Fotos"], "Soll ich sie um Tipps fragen?")]],
+    ["Wer von meinen Freunden war schon dort?", aiEx("Drei Freunde waren schon an deinem Ziel:", ["<b>Hannah</b> – 2025, 12 Orte bewertet", "<b>Jonas</b> – 2023, 5 Orte", "<b>Mia</b> – 2022, nur Fotos"], "Soll ich sie um Tipps fragen?")]],
   tag:[
     ["Was steht heute an?", aiEx("Dein Tag heute:", ["<b>10:00</b> Museum (gebucht)", "<b>13:00</b> Mittagessen – Platzhalter, 3 Tipps", "<b>17:30</b> Aussichtspunkt"], "Zwischen den Stopps sind es zusammen etwa 4 km zu Fuß.")],
-    ["Was empfehlen Freunde hier in der Nähe?", aiEx("In deiner Nähe haben Freunde bewertet:", ["<b>Kleines Café</b> – Lena: „Must Have“, 300 m", "<b>Buchladen mit Dachterrasse</b> – Jonas: „Very Good“, 650 m"])],
+    ["Was empfehlen Freunde hier in der Nähe?", aiEx("In deiner Nähe haben Freunde bewertet:", ["<b>Kleines Café</b> – Hannah: „Must Have“, 300 m", "<b>Buchladen mit Dachterrasse</b> – Jonas: „Very Good“, 650 m"])],
     ["Wie komme ich zum nächsten Stopp?", aiEx("Zum nächsten Stopp:", ["<b>Zu Fuß</b>: 18 Min.", "<b>ÖPNV</b>: 9 Min., Linie 2, 3 Stationen"])],
     ["Fass den Reisechat zusammen", aiEx("Nur auf deinen Wunsch, aus den letzten 40 Nachrichten:", ["Abendessen: Mehrheit für das Lokal am Hafen", "Treffpunkt morgen 9:30 am Hotel", "Offen: wer bucht die Bootstour?"])],
-    ["Cafés in der Nähe, die Freunde mögen", aiEx("Drei Cafés in der Nähe, die Freunde gut bewertet haben:", ["<b>Café am Markt</b> – 2 Freunde, „Must Have“", "<b>Rösterei</b> – Lena, „Very Good“", "<b>Bäckerei an der Ecke</b> – Jonas, „Nice“"])]]
+    ["Cafés in der Nähe, die Freunde mögen", aiEx("Drei Cafés in der Nähe, die Freunde gut bewertet haben:", ["<b>Café am Markt</b> – 2 Freunde, „Must Have“", "<b>Rösterei</b> – Hannah, „Very Good“", "<b>Bäckerei an der Ecke</b> – Jonas, „Nice“"])]]
 };
 function aiSugg(){ return aiCtx ? aiCtx.sugg : AI_SUGG_L[aiLage()]; }
 function aiExFor(t){ var r = ""; Object.keys(AI_SUGG_L).forEach(function(k){ AI_SUGG_L[k].forEach(function(x){ if(!r && x[0]===t) r = x[1]; }); }); if(!r && aiCtx) aiCtx.sugg.forEach(function(x){ if(!r && x[0]===t) r = x[1]; }); return r; }
@@ -35408,9 +35408,9 @@ var renderGate0 = renderGate; renderGate = function(){ var r = renderGate0.apply
 /* ---------- Start für Beobachter einer Reise (Ferdinand 10.12.2026, Entwurf A „Lebenszeichen auf der Karte“) ----------
    Bericht und Entscheidungen: Projektdatei beobachter-start/bericht.md.
    Läuft eine beobachtete Reise und keine eigene (F1: eigene Reise in ≤ 14 Tagen steht dahinter, als kleine Zeile), zeigt die
-   Startseite (19b, stsPick) statt der Planer-Kapsel einen Bereich mit der Person: „Lena ist in New York“, Tag x von y,
+   Startseite (19b, stsPick) statt der Planer-Kapsel einen Bereich mit der Person: „Hannah ist in New York“, Tag x von y,
    „vor 2 Std. aktiv“, Ortszeit + Wetter dort, „Neu seit deinem letzten Besuch“ mit Fotos, Knöpfe Ansehen · Herz · Kommentar · Nachricht.
-   Davor (≤ 3 Tage): „Lena reist in 3 Tagen“; danach (≤ 2 Tage): „Lena ist wieder zurück“ mit Rückblick-Story (F6).
+   Davor (≤ 3 Tage): „Hannah reist in 3 Tagen“; danach (≤ 2 Tage): „Hannah ist wieder zurück“ mit Rückblick-Story (F6).
    „Zuletzt aktiv“ und „Ort von heute“ zeigt die App nur, wenn der Reisende es nicht abgeschaltet hat (t.obsV, F5, Standard an).
    Daten: nichts Neues auf dem Server – Zeitpunkte aus t.akt / Kennungen (aktList), Wetter und Ortszeit von Open-Meteo (ohne Schlüssel,
    nicht-kommerziell; für den kommerziellen Betrieb Schlüssel nötig), „zuletzt gesehen“ je Reise nur im Gerät (rp-obsseen). */
@@ -35491,7 +35491,7 @@ function obsLiked(ph){ var me = acct.user && acct.user.uid; return !!(me && ph &
 // eigene Reise, die bald beginnt (F1): kleine Zeile unter dem Bereich
 function obsOwnRow(oid){ var t = oid && S.trips[oid]; if(!t) return ""; var w = stsDays(todayKey(), t.start), zs = stsZiele(t);
   return "<button type=\"button\" class=\"obs-own\" data-sts=\"own\" data-id=\""+esc(oid)+"\"><span>"+(w===1 ? "Morgen geht deine Reise los" : "Noch "+w+" Tage bis "+esc(zs.length ? zs[0].n : (t.name || "zu deiner Reise")))+"</span>"+OBSI.next+"</button>"; }
-/* „Lena ist in New York“ – Reise läuft */
+/* „Hannah ist in New York“ – Reise läuft */
 function obsFolgeHTML(id, oid){
   var t = S.trips[id] || {}, cf = obsCfg(t), who = esc(obsWho(id)), z = cf.ort ? obsZiel(id) : null, dd = obsDays(id), nw = obsNew(id), last = cf.akt ? obsLast(id) : 0, all = obsPhotos(id), top = all[0];
   var ti = z ? who+" ist in "+esc(z.n) : who+" ist unterwegs";
@@ -35508,7 +35508,7 @@ function obsFolgeHTML(id, oid){
     (isFriendU(obsOwner(id)) ? obsRb("chat", OBSI.msg, "Nachricht") : "")+"</div></div>";
   return h + obsOwnRow(oid);
 }
-/* „Lena reist in 3 Tagen“ – vor der Reise */
+/* „Hannah reist in 3 Tagen“ – vor der Reise */
 function obsBaldHTML(id){
   var t = S.trips[id] || {}, w = stsDays(todayKey(), t.start), zs = stsZiele(t), who = esc(obsWho(id)), dd = obsDays(id), an = obsAn(id);
   var ti = w===1 ? who+" reist morgen los" : who+" reist in "+w+" Tagen";
@@ -35517,7 +35517,7 @@ function obsBaldHTML(id){
     (an ? obsRb("tip", OBSI.bulb, "Tipp schicken", true, " data-k=\""+esc(an.key)+"\"") : "")+obsRb("route", OBSI.map, "Reise ansehen", !an)+
     (isFriendU(obsOwner(id)) ? obsRb("chat", OBSI.msg, "Nachricht") : "")+"</div></div>";
 }
-/* „Lena ist wieder zurück“ – bis 2 Tage nach der Reise */
+/* „Hannah ist wieder zurück“ – bis 2 Tage nach der Reise */
 function obsZurueckHTML(id){
   var t = S.trips[id] || {}, x = tripStats(t), zs = stsZiele(t), who = esc(obsWho(id)), top = obsPhotos(id)[0], cv = tripCover(id);
   var su = [x.days ? x.days+(x.days===1 ? " Tag" : " Tage")+(zs.length ? " "+esc(zs[0].n) : "") : "", x.places ? x.places+" Orte" : "", x.photos ? x.photos+" Fotos" : ""].filter(Boolean).join(" · ");
@@ -38159,18 +38159,18 @@ function tvAnlass(k, v){ try {
     var DS = rspDays(t), pl = function(d){ return ((t.order||{})[d.key]||[]).some(function(p){ return t.places && t.places[p] && t.places[p].k!=="hotel"; }); };
     var d = DS.filter(function(x){ return x.key >= tk && !pl(x); })[0]; if(!d) return null;
     return {key:"leer:"+v+":"+d.key, sm:"Tag "+d.n+" ist noch leer", b:"Plan vorschlagen?", title:"Vorschlag für Tag "+d.n, intro:"Ein ruhiger Tag in der Altstadt:",
-      rows:[["Vormittag", "Altstadt zu Fuß, Kaffee am Markt"], ["Mittag", "Markthalle, von Jonas empfohlen"], ["Abend", "Aussichtspunkt zum Sonnenuntergang, Lenas „Must Have“"]],
+      rows:[["Vormittag", "Altstadt zu Fuß, Kaffee am Markt"], ["Mittag", "Markthalle, von Jonas empfohlen"], ["Abend", "Aussichtspunkt zum Sonnenuntergang, Hannahs „Must Have“"]],
       go:"In Tag "+d.n+" übernehmen", note:"Du entscheidest, was in den Plan kommt."}; }
   if(k==="ziel"){ var z = S.trips[v]; if(!z || !z.ziel || typeof zOpenPl!=="function") return null; var n = zOpenPl(v).length; if(n < TV_ANL.gem) return null;
     if(zTripsIn(v).some(function(id){ var x = S.trips[id]; return x && (!x.end || x.end >= tk); })) return null;   // schon eine Reise dorthin geplant
     return {key:"gem:"+v, sm:n+" Orte in "+(z.name||"diesem Ziel")+" gemerkt", b:"Reise daraus machen?", title:"Reise aus Gemerktem",
       intro:"Wie lange und wie voll sollen die Tage sein? Für 3 entspannte Tage passen 12 von 30 Orten, zum Beispiel:",
-      rows:[["Café am Markt", "von Lena empfohlen"], ["Aussichtspunkt", "nah an deiner Unterkunft"], ["Altstadt-Viertel", "liegt auf dem Weg nach dem Museum"]],
+      rows:[["Café am Markt", "von Hannah empfohlen"], ["Aussichtspunkt", "nah an deiner Unterkunft"], ["Altstadt-Viertel", "liegt auf dem Weg nach dem Museum"]],
       go:"Reise-Entwurf ansehen", note:"Der Rest bleibt in Gemerkt."}; }
   if(k==="tips"){ if(typeof anTipsOf!=="function" || !anGet(v)) return null; var L = anTipsOf(v).filter(function(x){ return x.st!=="h"; }); if(L.length < TV_ANL.tips) return null;
     var m = {}, nm; L.forEach(function(x){ m[x.from||"?"] = 1; }); nm = Object.keys(m).length;
     return {key:"tips:"+v, sm:L.length+" Tipps von "+nm+(nm===1 ? " Person" : " Personen"), b:"Tipps bündeln?", title:"Tipps gebündelt", intro:"Kurz gefasst:",
-      rows:[["3 × genannt", "Bäckerei am Hafen (Lena, Mira, Tom)"], ["Essen", "Markthalle vor 12 Uhr, kleines Lokal nur mit Reservierung"], ["Geheimtipp", "Kiosk am Aussichtspunkt, von Jonas"]],
+      rows:[["3 × genannt", "Bäckerei am Hafen (Hannah, Mira, Tom)"], ["Essen", "Markthalle vor 12 Uhr, kleines Lokal nur mit Reservierung"], ["Geheimtipp", "Kiosk am Aussichtspunkt, von Jonas"]],
       go:"6 Orte merken", note:"Soll ich die meistgenannten Orte merken?"}; }
   } catch(e){} return null; }
 // Kontext für den Chat: Kopfzeile, wobei Tavi hier hilft, Vorschläge [Frage, Musterantwort]
@@ -38185,13 +38185,13 @@ function tvCtx(k, v){ var c = {k:k, v:v, sub:"KI-Assistent", what:"allem rund um
       ["Welche gemerkten Orte liegen nah beieinander?", aiEx("Drei Gruppen, jeweils zu Fuß erreichbar:", ["<b>Altstadt</b>: 6 Orte, zusammen etwa 2 km", "<b>Am Hafen</b>: 4 Orte", "<b>Westlich vom Park</b>: 3 Orte"], "Daraus lassen sich gut drei halbe Tage machen.")],
       tvQ("Wer von meinen Freunden war schon dort?")]; }
   else if(k==="ort"){ var p = typeof P==="function" ? P(v) : null, pn = p && p.n || "diesem Ort"; c.sub = "Zu „"+pn+"“"; c.what = "„"+esc(pn)+"“";
-    c.sugg = [["Was sagen Freunde dazu?", aiEx("Zwei deiner Freunde waren schon hier:", ["<b>Lena</b> (Mai 2025): „Must Have“ – „Zum Sonnenuntergang kommen“", "<b>Jonas</b> (Okt. 2024): „Morgens fast leer, Kaffee am Kiosk“"])],
+    c.sugg = [["Was sagen Freunde dazu?", aiEx("Zwei deiner Freunde waren schon hier:", ["<b>Hannah</b> (Mai 2025): „Must Have“ – „Zum Sonnenuntergang kommen“", "<b>Jonas</b> (Okt. 2024): „Morgens fast leer, Kaffee am Kiosk“"])],
       ["Passt das in meine Reise?", aiEx("Gut möglich:", ["<b>Tag 3</b> ist noch frei und liegt in der Nähe", "<b>Zu Fuß</b> etwa 12 Min. von deiner Unterkunft", "<b>Beste Zeit</b>: abends"])],
-      ["Was liegt in der Nähe?", aiEx("In der Nähe, von Freunden bewertet:", ["<b>Kleines Café</b> – 200 m, Lena: „Very Good“", "<b>Buchladen</b> – 450 m, Jonas: „Nice“"])]]; }
+      ["Was liegt in der Nähe?", aiEx("In der Nähe, von Freunden bewertet:", ["<b>Kleines Café</b> – 200 m, Hannah: „Very Good“", "<b>Buchladen</b> – 450 m, Jonas: „Nice“"])]]; }
   else if(k==="chat"){ var g = (CH.byId||{})[v], gn = g ? chGrpName(g) : "Chat"; c.sub = "Zu „"+gn+"“, nur für dich"; c.what = "diesem Chat";
     c.extra = "Ich fasse nur zusammen, wenn du mich fragst, und nur für dich. Die anderen sehen davon nichts.";
-    c.sugg = [["Was habe ich verpasst?", aiEx("Seit gestern Abend, 42 Nachrichten:", ["<b>Beschlossen</b>: Abflug Freitag 7:40, Treffen um 6:00 am Gate", "<b>Offen</b>: Lena fragt, wer nach Sintra mitkommt", "<b>Idee</b>: Jonas schlägt einen Fado-Abend vor"], "Nur du siehst diese Zusammenfassung.")],
-      ["Was ist noch offen?", aiEx("Noch nicht geklärt:", ["Wer bucht die Bootstour?", "Restaurant für Samstag – zwei Vorschläge, keine Mehrheit", "Lena fragt nach einer SIM-Karte"])],
+    c.sugg = [["Was habe ich verpasst?", aiEx("Seit gestern Abend, 42 Nachrichten:", ["<b>Beschlossen</b>: Abflug Freitag 7:40, Treffen um 6:00 am Gate", "<b>Offen</b>: Hannah fragt, wer nach Sintra mitkommt", "<b>Idee</b>: Jonas schlägt einen Fado-Abend vor"], "Nur du siehst diese Zusammenfassung.")],
+      ["Was ist noch offen?", aiEx("Noch nicht geklärt:", ["Wer bucht die Bootstour?", "Restaurant für Samstag – zwei Vorschläge, keine Mehrheit", "Hannah fragt nach einer SIM-Karte"])],
       ["Wann treffen wir uns?", aiEx("Zuletzt im Chat vereinbart:", ["<b>Freitag 6:00</b> am Gate", "<b>Samstag 9:30</b> am Hotel"])]]; }
   else if(k==="pfo"){ var nm = typeof chName==="function" ? chName(v) : "", cr = typeof pfoCreator==="function" && PFO && PFO.uid===v && pfoCreator(); c.sub = "Zu "+(nm||"diesem Profil"); c.what = "den Reisen und Tipps von "+esc(nm||"dieser Person");
     c.sugg = cr ? [["Mach aus den Tipps eine Liste", aiEx("Liste „Lissabon von Anna“ mit 9 Orten:", ["<b>4 × Essen und Trinken</b>: Bäckerei am Hafen, kleines Lokal in der Altstadt …", "<b>3 × Aussicht</b>: zwei Aussichtspunkte, ein Dachcafé", "<b>2 × Viertel</b>"], "3 davon hast du schon gemerkt.")],

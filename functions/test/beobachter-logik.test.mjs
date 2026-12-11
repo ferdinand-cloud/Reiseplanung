@@ -94,7 +94,7 @@ test("markiert: Push an die markierte Person", async () => {
   assert.equal(markiert({ k: "p", by: "a" }, "a"), null);
   assert.equal(markiert({ k: "x", by: "a" }, "b"), null);
   assert.equal(markiert(null, "b"), null);
-  const j = JSON.parse(markiertNachricht({ title: "Lena hat dich markiert", body: "Du bist auf einem Foto" }, "https://x.y/app/"));
+  const j = JSON.parse(markiertNachricht({ title: "Hannah hat dich markiert", body: "Du bist auf einem Foto" }, "https://x.y/app/"));
   assert.equal(j.notification.navigate, "https://x.y/app/?mitmir=1");
   assert.equal(j.notification.data.art, "tag");
 });

@@ -581,16 +581,16 @@ function dcDemo(){
   if(DCDEMO) return DCDEMO;
   var now = Date.now(), D = 86400000, P = [
     // [Name, Kategorie, la, lo, Adresse, Farben, Fotos, Likes, Übernahmen, [[Person, Bewertung, Notiz, öffentlich, Kommentare]]]
-    ["Joe's Pizza", "essen", 40.7306, -74.0021, "Carmine St 7", ["#E8853A", "#8a2be2"], 2, 128, 41, [["Lena", 2, "Der beste Slice in Manhattan – nicht anstehen lassen, geht schnell.", 1, [["Tom", "Plain Cheese reicht völlig!"]]], ["Tom", 1, "Kultstatus zu Recht.", 0], ["Mira", 3, "Gut, aber überlaufen.", 1]]],
-    ["The High Line", "sight", 40.7480, -74.0048, "Gansevoort St bis 34th St", ["#5E9970", "#2E9E9A"], 3, 342, 97, [["Mira", 1, "Am besten früh morgens oder zum Sonnenuntergang.", 1], ["Jonas", 6, "Schön, am Wochenende sehr voll.", 1, [["Lena", "Unten am Chelsea Market weiter."]]]]],
-    ["Russ & Daughters Café", "essen", 40.7197, -73.9881, "Orchard St 127", ["#007AFF", "#00c6ff"], 1, 87, 23, [["Tom", 2, "Bagel mit Lachs – unbedingt.", 0], ["Lena", 6, "", 1]]],
+    ["Joe's Pizza", "essen", 40.7306, -74.0021, "Carmine St 7", ["#E8853A", "#8a2be2"], 2, 128, 41, [["Hannah", 2, "Der beste Slice in Manhattan – nicht anstehen lassen, geht schnell.", 1, [["Tom", "Plain Cheese reicht völlig!"]]], ["Tom", 1, "Kultstatus zu Recht.", 0], ["Mira", 3, "Gut, aber überlaufen.", 1]]],
+    ["The High Line", "sight", 40.7480, -74.0048, "Gansevoort St bis 34th St", ["#5E9970", "#2E9E9A"], 3, 342, 97, [["Mira", 1, "Am besten früh morgens oder zum Sonnenuntergang.", 1], ["Jonas", 6, "Schön, am Wochenende sehr voll.", 1, [["Hannah", "Unten am Chelsea Market weiter."]]]]],
+    ["Russ & Daughters Café", "essen", 40.7197, -73.9881, "Orchard St 127", ["#007AFF", "#00c6ff"], 1, 87, 23, [["Tom", 2, "Bagel mit Lachs – unbedingt.", 0], ["Hannah", 6, "", 1]]],
     ["Brooklyn Bridge Walk", "sight", 40.7061, -73.9969, "Brooklyn Bridge", ["#6b7785", "#1c1c1e"], 2, 410, 156, [["Jonas", 1, "Von Brooklyn nach Manhattan laufen – dann hat man die Skyline vor sich.", 1]]],
     ["Smorgasburg", "essen", 40.7215, -73.9620, "Williamsburg, East River", ["#FF3B30", "#E8853A"], 0, 64, 12, [["Mira", 6, "Nur samstags. Hungrig hingehen!", 1], ["Tom", 4, "Teuer für Streetfood.", 1]]],
-    ["Overrated Rooftop Bar", "bar", 40.7580, -73.9855, "Times Square", ["#8a2be2", "#FF3B30"], 0, 9, 2, [["Lena", 7, "Teuer, laut, Aussicht okay.", 1], ["Jonas", 8, "Nicht empfehlenswert.", 0]]],
+    ["Overrated Rooftop Bar", "bar", 40.7580, -73.9855, "Times Square", ["#8a2be2", "#FF3B30"], 0, 9, 2, [["Hannah", 7, "Teuer, laut, Aussicht okay.", 1], ["Jonas", 8, "Nicht empfehlenswert.", 0]]],
     ["Time Out Market Lisboa", "essen", 38.7069, -9.1459, "Av. 24 de Julho 49", ["#C9A227", "#E8853A"], 2, 201, 66, [["Jonas", 2, "Viele kleine Stände, ideal zum Probieren.", 1]]],
-    ["Miradouro da Senhora do Monte", "sight", 38.7192, -9.1328, "Graça, Lissabon", ["#2E9E9A", "#007AFF"], 1, 155, 48, [["Mira", 1, "Schönster Blick über Lissabon.", 1, [["Jonas", "Zum Sonnenuntergang!"]]], ["Lena", 6, "", 1]]],
+    ["Miradouro da Senhora do Monte", "sight", 38.7192, -9.1328, "Graça, Lissabon", ["#2E9E9A", "#007AFF"], 1, 155, 48, [["Mira", 1, "Schönster Blick über Lissabon.", 1, [["Jonas", "Zum Sonnenuntergang!"]]], ["Hannah", 6, "", 1]]],
     ["Fushimi Inari", "sight", 34.9671, 135.7727, "Kyoto, Japan", ["#FF3B30", "#C9A227"], 2, 512, 203, [["Tom", 1, "Ganz nach oben laufen – oben ist es leer.", 1]]],
-    ["Trastevere Abendspaziergang", "sight", 41.8897, 12.4707, "Rom, Italien", ["#E8853A", "#5E9970"], 1, 230, 71, [["Lena", 2, "Abends durch die Gassen, danach Supplì.", 1]]],
+    ["Trastevere Abendspaziergang", "sight", 41.8897, 12.4707, "Rom, Italien", ["#E8853A", "#5E9970"], 1, 230, 71, [["Hannah", 2, "Abends durch die Gassen, danach Supplì.", 1]]],
     ["Café Sacher", "cafe", 48.2038, 16.3693, "Philharmoniker Str. 4, Wien", ["#8B4513", "#C9A227"], 0, 98, 19, [["Jonas", 4, "Torte gut, Wartezeit lang.", 1], ["Mira", 3, "", 1]]],
     ["Tegallalang Reisterrassen", "sight", -8.4335, 115.2790, "Bali, Indonesien", ["#5E9970", "#C9A227"], 2, 377, 140, [["Mira", 1, "Früh hin, bevor die Busse kommen.", 1]]]
   ];

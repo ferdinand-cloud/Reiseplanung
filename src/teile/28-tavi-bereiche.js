@@ -26,18 +26,18 @@ function tvAnlass(k, v){ try {
     var DS = rspDays(t), pl = function(d){ return ((t.order||{})[d.key]||[]).some(function(p){ return t.places && t.places[p] && t.places[p].k!=="hotel"; }); };
     var d = DS.filter(function(x){ return x.key >= tk && !pl(x); })[0]; if(!d) return null;
     return {key:"leer:"+v+":"+d.key, sm:"Tag "+d.n+" ist noch leer", b:"Plan vorschlagen?", title:"Vorschlag für Tag "+d.n, intro:"Ein ruhiger Tag in der Altstadt:",
-      rows:[["Vormittag", "Altstadt zu Fuß, Kaffee am Markt"], ["Mittag", "Markthalle, von Jonas empfohlen"], ["Abend", "Aussichtspunkt zum Sonnenuntergang, Lenas „Must Have“"]],
+      rows:[["Vormittag", "Altstadt zu Fuß, Kaffee am Markt"], ["Mittag", "Markthalle, von Jonas empfohlen"], ["Abend", "Aussichtspunkt zum Sonnenuntergang, Hannahs „Must Have“"]],
       go:"In Tag "+d.n+" übernehmen", note:"Du entscheidest, was in den Plan kommt."}; }
   if(k==="ziel"){ var z = S.trips[v]; if(!z || !z.ziel || typeof zOpenPl!=="function") return null; var n = zOpenPl(v).length; if(n < TV_ANL.gem) return null;
     if(zTripsIn(v).some(function(id){ var x = S.trips[id]; return x && (!x.end || x.end >= tk); })) return null;   // schon eine Reise dorthin geplant
     return {key:"gem:"+v, sm:n+" Orte in "+(z.name||"diesem Ziel")+" gemerkt", b:"Reise daraus machen?", title:"Reise aus Gemerktem",
       intro:"Wie lange und wie voll sollen die Tage sein? Für 3 entspannte Tage passen 12 von 30 Orten, zum Beispiel:",
-      rows:[["Café am Markt", "von Lena empfohlen"], ["Aussichtspunkt", "nah an deiner Unterkunft"], ["Altstadt-Viertel", "liegt auf dem Weg nach dem Museum"]],
+      rows:[["Café am Markt", "von Hannah empfohlen"], ["Aussichtspunkt", "nah an deiner Unterkunft"], ["Altstadt-Viertel", "liegt auf dem Weg nach dem Museum"]],
       go:"Reise-Entwurf ansehen", note:"Der Rest bleibt in Gemerkt."}; }
   if(k==="tips"){ if(typeof anTipsOf!=="function" || !anGet(v)) return null; var L = anTipsOf(v).filter(function(x){ return x.st!=="h"; }); if(L.length < TV_ANL.tips) return null;
     var m = {}, nm; L.forEach(function(x){ m[x.from||"?"] = 1; }); nm = Object.keys(m).length;
     return {key:"tips:"+v, sm:L.length+" Tipps von "+nm+(nm===1 ? " Person" : " Personen"), b:"Tipps bündeln?", title:"Tipps gebündelt", intro:"Kurz gefasst:",
-      rows:[["3 × genannt", "Bäckerei am Hafen (Lena, Mira, Tom)"], ["Essen", "Markthalle vor 12 Uhr, kleines Lokal nur mit Reservierung"], ["Geheimtipp", "Kiosk am Aussichtspunkt, von Jonas"]],
+      rows:[["3 × genannt", "Bäckerei am Hafen (Hannah, Mira, Tom)"], ["Essen", "Markthalle vor 12 Uhr, kleines Lokal nur mit Reservierung"], ["Geheimtipp", "Kiosk am Aussichtspunkt, von Jonas"]],
       go:"6 Orte merken", note:"Soll ich die meistgenannten Orte merken?"}; }
   } catch(e){} return null; }
 // Kontext für den Chat: Kopfzeile, wobei Tavi hier hilft, Vorschläge [Frage, Musterantwort]
@@ -52,13 +52,13 @@ function tvCtx(k, v){ var c = {k:k, v:v, sub:"KI-Assistent", what:"allem rund um
       ["Welche gemerkten Orte liegen nah beieinander?", aiEx("Drei Gruppen, jeweils zu Fuß erreichbar:", ["<b>Altstadt</b>: 6 Orte, zusammen etwa 2 km", "<b>Am Hafen</b>: 4 Orte", "<b>Westlich vom Park</b>: 3 Orte"], "Daraus lassen sich gut drei halbe Tage machen.")],
       tvQ("Wer von meinen Freunden war schon dort?")]; }
   else if(k==="ort"){ var p = typeof P==="function" ? P(v) : null, pn = p && p.n || "diesem Ort"; c.sub = "Zu „"+pn+"“"; c.what = "„"+esc(pn)+"“";
-    c.sugg = [["Was sagen Freunde dazu?", aiEx("Zwei deiner Freunde waren schon hier:", ["<b>Lena</b> (Mai 2025): „Must Have“ – „Zum Sonnenuntergang kommen“", "<b>Jonas</b> (Okt. 2024): „Morgens fast leer, Kaffee am Kiosk“"])],
+    c.sugg = [["Was sagen Freunde dazu?", aiEx("Zwei deiner Freunde waren schon hier:", ["<b>Hannah</b> (Mai 2025): „Must Have“ – „Zum Sonnenuntergang kommen“", "<b>Jonas</b> (Okt. 2024): „Morgens fast leer, Kaffee am Kiosk“"])],
       ["Passt das in meine Reise?", aiEx("Gut möglich:", ["<b>Tag 3</b> ist noch frei und liegt in der Nähe", "<b>Zu Fuß</b> etwa 12 Min. von deiner Unterkunft", "<b>Beste Zeit</b>: abends"])],
-      ["Was liegt in der Nähe?", aiEx("In der Nähe, von Freunden bewertet:", ["<b>Kleines Café</b> – 200 m, Lena: „Very Good“", "<b>Buchladen</b> – 450 m, Jonas: „Nice“"])]]; }
+      ["Was liegt in der Nähe?", aiEx("In der Nähe, von Freunden bewertet:", ["<b>Kleines Café</b> – 200 m, Hannah: „Very Good“", "<b>Buchladen</b> – 450 m, Jonas: „Nice“"])]]; }
   else if(k==="chat"){ var g = (CH.byId||{})[v], gn = g ? chGrpName(g) : "Chat"; c.sub = "Zu „"+gn+"“, nur für dich"; c.what = "diesem Chat";
     c.extra = "Ich fasse nur zusammen, wenn du mich fragst, und nur für dich. Die anderen sehen davon nichts.";
-    c.sugg = [["Was habe ich verpasst?", aiEx("Seit gestern Abend, 42 Nachrichten:", ["<b>Beschlossen</b>: Abflug Freitag 7:40, Treffen um 6:00 am Gate", "<b>Offen</b>: Lena fragt, wer nach Sintra mitkommt", "<b>Idee</b>: Jonas schlägt einen Fado-Abend vor"], "Nur du siehst diese Zusammenfassung.")],
-      ["Was ist noch offen?", aiEx("Noch nicht geklärt:", ["Wer bucht die Bootstour?", "Restaurant für Samstag – zwei Vorschläge, keine Mehrheit", "Lena fragt nach einer SIM-Karte"])],
+    c.sugg = [["Was habe ich verpasst?", aiEx("Seit gestern Abend, 42 Nachrichten:", ["<b>Beschlossen</b>: Abflug Freitag 7:40, Treffen um 6:00 am Gate", "<b>Offen</b>: Hannah fragt, wer nach Sintra mitkommt", "<b>Idee</b>: Jonas schlägt einen Fado-Abend vor"], "Nur du siehst diese Zusammenfassung.")],
+      ["Was ist noch offen?", aiEx("Noch nicht geklärt:", ["Wer bucht die Bootstour?", "Restaurant für Samstag – zwei Vorschläge, keine Mehrheit", "Hannah fragt nach einer SIM-Karte"])],
       ["Wann treffen wir uns?", aiEx("Zuletzt im Chat vereinbart:", ["<b>Freitag 6:00</b> am Gate", "<b>Samstag 9:30</b> am Hotel"])]]; }
   else if(k==="pfo"){ var nm = typeof chName==="function" ? chName(v) : "", cr = typeof pfoCreator==="function" && PFO && PFO.uid===v && pfoCreator(); c.sub = "Zu "+(nm||"diesem Profil"); c.what = "den Reisen und Tipps von "+esc(nm||"dieser Person");
     c.sugg = cr ? [["Mach aus den Tipps eine Liste", aiEx("Liste „Lissabon von Anna“ mit 9 Orten:", ["<b>4 × Essen und Trinken</b>: Bäckerei am Hafen, kleines Lokal in der Altstadt …", "<b>3 × Aussicht</b>: zwei Aussichtspunkte, ein Dachcafé", "<b>2 × Viertel</b>"], "3 davon hast du schon gemerkt.")],

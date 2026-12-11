@@ -1,9 +1,9 @@
 /* ---------- Start für Beobachter einer Reise (Ferdinand 10.12.2026, Entwurf A „Lebenszeichen auf der Karte“) ----------
    Bericht und Entscheidungen: Projektdatei beobachter-start/bericht.md.
    Läuft eine beobachtete Reise und keine eigene (F1: eigene Reise in ≤ 14 Tagen steht dahinter, als kleine Zeile), zeigt die
-   Startseite (19b, stsPick) statt der Planer-Kapsel einen Bereich mit der Person: „Lena ist in New York“, Tag x von y,
+   Startseite (19b, stsPick) statt der Planer-Kapsel einen Bereich mit der Person: „Hannah ist in New York“, Tag x von y,
    „vor 2 Std. aktiv“, Ortszeit + Wetter dort, „Neu seit deinem letzten Besuch“ mit Fotos, Knöpfe Ansehen · Herz · Kommentar · Nachricht.
-   Davor (≤ 3 Tage): „Lena reist in 3 Tagen“; danach (≤ 2 Tage): „Lena ist wieder zurück“ mit Rückblick-Story (F6).
+   Davor (≤ 3 Tage): „Hannah reist in 3 Tagen“; danach (≤ 2 Tage): „Hannah ist wieder zurück“ mit Rückblick-Story (F6).
    „Zuletzt aktiv“ und „Ort von heute“ zeigt die App nur, wenn der Reisende es nicht abgeschaltet hat (t.obsV, F5, Standard an).
    Daten: nichts Neues auf dem Server – Zeitpunkte aus t.akt / Kennungen (aktList), Wetter und Ortszeit von Open-Meteo (ohne Schlüssel,
    nicht-kommerziell; für den kommerziellen Betrieb Schlüssel nötig), „zuletzt gesehen“ je Reise nur im Gerät (rp-obsseen). */
@@ -84,7 +84,7 @@ function obsLiked(ph){ var me = acct.user && acct.user.uid; return !!(me && ph &
 // eigene Reise, die bald beginnt (F1): kleine Zeile unter dem Bereich
 function obsOwnRow(oid){ var t = oid && S.trips[oid]; if(!t) return ""; var w = stsDays(todayKey(), t.start), zs = stsZiele(t);
   return "<button type=\"button\" class=\"obs-own\" data-sts=\"own\" data-id=\""+esc(oid)+"\"><span>"+(w===1 ? "Morgen geht deine Reise los" : "Noch "+w+" Tage bis "+esc(zs.length ? zs[0].n : (t.name || "zu deiner Reise")))+"</span>"+OBSI.next+"</button>"; }
-/* „Lena ist in New York“ – Reise läuft */
+/* „Hannah ist in New York“ – Reise läuft */
 function obsFolgeHTML(id, oid){
   var t = S.trips[id] || {}, cf = obsCfg(t), who = esc(obsWho(id)), z = cf.ort ? obsZiel(id) : null, dd = obsDays(id), nw = obsNew(id), last = cf.akt ? obsLast(id) : 0, all = obsPhotos(id), top = all[0];
   var ti = z ? who+" ist in "+esc(z.n) : who+" ist unterwegs";
@@ -101,7 +101,7 @@ function obsFolgeHTML(id, oid){
     (isFriendU(obsOwner(id)) ? obsRb("chat", OBSI.msg, "Nachricht") : "")+"</div></div>";
   return h + obsOwnRow(oid);
 }
-/* „Lena reist in 3 Tagen“ – vor der Reise */
+/* „Hannah reist in 3 Tagen“ – vor der Reise */
 function obsBaldHTML(id){
   var t = S.trips[id] || {}, w = stsDays(todayKey(), t.start), zs = stsZiele(t), who = esc(obsWho(id)), dd = obsDays(id), an = obsAn(id);
   var ti = w===1 ? who+" reist morgen los" : who+" reist in "+w+" Tagen";
@@ -110,7 +110,7 @@ function obsBaldHTML(id){
     (an ? obsRb("tip", OBSI.bulb, "Tipp schicken", true, " data-k=\""+esc(an.key)+"\"") : "")+obsRb("route", OBSI.map, "Reise ansehen", !an)+
     (isFriendU(obsOwner(id)) ? obsRb("chat", OBSI.msg, "Nachricht") : "")+"</div></div>";
 }
-/* „Lena ist wieder zurück“ – bis 2 Tage nach der Reise */
+/* „Hannah ist wieder zurück“ – bis 2 Tage nach der Reise */
 function obsZurueckHTML(id){
   var t = S.trips[id] || {}, x = tripStats(t), zs = stsZiele(t), who = esc(obsWho(id)), top = obsPhotos(id)[0], cv = tripCover(id);
   var su = [x.days ? x.days+(x.days===1 ? " Tag" : " Tage")+(zs.length ? " "+esc(zs[0].n) : "") : "", x.places ? x.places+" Orte" : "", x.photos ? x.photos+" Fotos" : ""].filter(Boolean).join(" · ");

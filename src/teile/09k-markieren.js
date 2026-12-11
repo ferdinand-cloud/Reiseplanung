@@ -4,7 +4,7 @@
    je Foto zeigen/verbergen (Start verborgen) · Mitteilung + Push · Reisefotos und Stories.
    Daten (Regeln (19), docs/DATENMODELL.md): Foto-Dokument trips/{reise}/photos/{foto}.tg = uid[] (≤ 20), Story stories/{owner}/items/{sid}.tg,
    Verzeichnis je markierter Person tagIn/{uid}/items/{reise}_{foto} bzw. s_{owner}_{sid} = {k 'p'|'s', t, p, by, byn, pl, at, sh}.
-   Anzeige: Zeile „mit Lena, Max und dir“ im Info-Text (Foto-Vollbild und Story), Tipp → Bereich von unten „Auf diesem Foto“. */
+   Anzeige: Zeile „mit Hannah, Max und dir“ im Info-Text (Foto-Vollbild und Story), Tipp → Bereich von unten „Auf diesem Foto“. */
 var TGD = {}, TGIN = {L:[], un:null, ok:false}, TGP = null, TGS = null, TGUNDO = null;
 IC.tagf = IC.tagf || "<rect x=\"3\" y=\"3\" width=\"14\" height=\"14\" rx=\"3.4\"/><circle cx=\"10\" cy=\"8.4\" r=\"2.4\"/><path d=\"M6 15c.7-2 2.2-3.1 4-3.1s3.3 1.1 4 3.1\"/>";
 IC.tag = IC.tag || "<circle cx=\"10\" cy=\"7\" r=\"2.9\"/><path d=\"M4.5 16.5c.7-3 2.9-4.7 5.5-4.7s4.8 1.7 5.5 4.7\"/>";
@@ -36,7 +36,7 @@ function tgWhoTxt(L){ var me = tgMe(), o = L.filter(function(u){ return u!==me; 
   return n.length > 1 ? n.slice(0, -1).join(", ")+" und "+n[n.length-1] : n[0] || ""; }
 function tgStackHTML(L){ var me = tgMe(), o = L.filter(function(u){ return u!==me; }).slice(0, 3); if(L.indexOf(me) > -1) o = o.slice(0, 2).concat([me]);
   return "<span class=\"tg-stk\" aria-hidden=\"true\">"+o.map(function(u){ return u===me ? avHTML("tg-av") : chAv(u, "tg-av"); }).join("")+"</span>"; }
-/* Zeile im Info-Text: „mit Lena, Max und dir“ (Foto-Vollbild: phMetaHTML, Story: stShow) */
+/* Zeile im Info-Text: „mit Hannah, Max und dir“ (Foto-Vollbild: phMetaHTML, Story: stShow) */
 function tgLine(k, a, b, cls){
   if(!acct.user || !fbDb) return ""; var L = tgList(k, a, b); if(!L.length) return "";
   return "<button type=\"button\" class=\"tg-with"+(cls ? " "+cls : "")+"\" data-act=\"tgshow\" data-k=\""+k+"\" data-a=\""+esc(a)+"\" data-b=\""+esc(b)+"\" aria-label=\"Markierte Personen\">"+tgStackHTML(L)+"<span>mit "+tgWhoTxt(L)+"</span></button>";

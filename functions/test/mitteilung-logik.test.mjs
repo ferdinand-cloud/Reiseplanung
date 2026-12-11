@@ -30,10 +30,10 @@ test("Gefällt mir: nur an Urheber des Fotos bzw. Kommentars", () => {
   assert.deepEqual(kommentarEmpf({ by: "b", at: T, pid: "lk:f1" }, doc, null, false, T), []);
 });
 test("Texte und Sperrbildschirm ohne Text", () => {
-  assert.deepEqual(kommentarText("men", "Lena", "Rom", "", "Hallo @Ferdinand", true), { title: "Lena hat dich erwähnt", body: "Hallo @Ferdinand" });
-  assert.deepEqual(kommentarText("men", "Lena", "Rom", "", "Hallo", false), { title: "Lena hat dich erwähnt", body: "In „Rom“" });
-  assert.equal(kommentarText("cm", "Lena", "Rom", "Kolosseum", "", true).title, "Lena hat „Kolosseum“ kommentiert");
-  assert.equal(kommentarText("lk", "Lena", "Rom", "", "❤", true).body, "In „Rom“");
+  assert.deepEqual(kommentarText("men", "Hannah", "Rom", "", "Hallo @Ferdinand", true), { title: "Hannah hat dich erwähnt", body: "Hallo @Ferdinand" });
+  assert.deepEqual(kommentarText("men", "Hannah", "Rom", "", "Hallo", false), { title: "Hannah hat dich erwähnt", body: "In „Rom“" });
+  assert.equal(kommentarText("cm", "Hannah", "Rom", "Kolosseum", "", true).title, "Hannah hat „Kolosseum“ kommentiert");
+  assert.equal(kommentarText("lk", "Hannah", "Rom", "", "❤", true).body, "In „Rom“");
   assert.equal(artAus({ off: { cmt: true } }, "cmt"), true);
   assert.equal(artAus({ off: { reise: true } }, "cmt"), false);
 });
@@ -43,7 +43,7 @@ test("Reise: Beitritt an Besitzer, neue Einladungen", () => {
   assert.deepEqual(r.einladung, [{ mail: "neu@y.de", beob: true }]);
   assert.deepEqual(reiseAenderung(null, { owner: "a", members: ["a", "b"] }).beitritt, []);
   assert.deepEqual(reiseAenderung({ owner: "a", members: ["a"] }, { owner: "a", members: ["a", "b"], deleted: true }).beitritt, []);
-  assert.equal(reiseText("join", "Lena", "Rom", false).title, "Lena ist „Rom“ beigetreten");
+  assert.equal(reiseText("join", "Hannah", "Rom", false).title, "Hannah ist „Rom“ beigetreten");
 });
 test("Beobachter-Anfrage an Besitzer laut Reise", () => {
   assert.deepEqual(beobAnfrage({ from: "b", trip: "t1", owner: "zz", at: Date.now() }, "t1_b", { owner: "a", name: "Rom" }), { an: "a", von: "b", reise: "Rom" });
@@ -51,11 +51,11 @@ test("Beobachter-Anfrage an Besitzer laut Reise", () => {
   assert.equal(beobAnfrage({ from: "a", trip: "t1" }, "t1_a", { owner: "a" }), null);
 });
 test("Ankündigung und Tipp", () => {
-  assert.equal(ankuendigung({ by: "b", byn: "Lena", z: "Lissabon", at: T }, "a", T).title, "Lena fährt nach Lissabon");
+  assert.equal(ankuendigung({ by: "b", byn: "Hannah", z: "Lissabon", at: T }, "a", T).title, "Hannah fährt nach Lissabon");
   assert.equal(ankuendigung({ by: "b", z: "L", at: T, nt: false }, "a", T), null);
   assert.equal(ankuendigung({ by: "b", z: "L", at: T, until: "2020-01-01" }, "a", T), null);
   assert.equal(ankuendigung({ by: "a", z: "L", at: T }, "a", T), null);
-  assert.deepEqual(tipp({ from: "b", fromN: "Lena", kind: "p", n: "Café X", at: T }, "a", T), { an: "a", von: "b", title: "Lena hat dir einen Tipp geschickt", body: "Café X" });
+  assert.deepEqual(tipp({ from: "b", fromN: "Hannah", kind: "p", n: "Café X", at: T }, "a", T), { an: "a", von: "b", title: "Hannah hat dir einen Tipp geschickt", body: "Café X" });
 });
 test("Nachricht: Declarative Web Push, Ziel Reise oder Mitteilungen", () => {
   assert.equal(ziel("https://x/", { tid: "t1", pid: "p1" }), "https://x/?reise=t1&ort=p1");
