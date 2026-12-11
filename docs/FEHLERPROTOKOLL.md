@@ -1108,3 +1108,6 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 ## 11.12.2026 – Volllauf v1081: zwei rote Tests nach „Tavi in den Bereichen“
 - Symptom 1: „Reise-/Zielseite: Zurück und Zahnrad bleiben beim Scrollen oben …“ meldet drei statt zwei Kopfknöpfe. Ursache: neuer Tavi-Knopf im Kopf (gewollt, Mischform E). Lösung (v1082): Test erwartet Zurück, Tavi und Zahnrad, alle oben und antippbar.
 - Symptom 2: „Kontrast Dunkelmodus“: Haken im Vorschlagsblatt fest weiß auf Akzent. Ursache: `color:#fff` statt `var(--onac)`. Lösung (v1082): `.tv-row[aria-pressed=true] .tv-ck` mit `var(--onac,#fff)`.
+
+## 11.12.2026 – Platzhalter öffnete im Plan die Ortskarte
+- Symptom: Tipp auf einen Platzhalter im Plan der Kartenansicht öffnete die normale Ortskarte (leer, ohne Alternativen). Ursache: `kvgo` (24-karte-v1.js) ruft `select(id)` für jeden Eintrag, auch für `k:"slot"`. Lösung (v1086): `select()` leitet Platzhalter immer auf die Platzhalter-Karte (`slotOpen`) um; Test „Platzhalter-Karte (Entwurf F, 11.12.2026) …“.

@@ -1,12 +1,14 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1083** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1085** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (3)
+## Wartet auf deine Entscheidung (5)
 
+- [Gruppe bearbeiten neu gestalten](wartet-auf-dich/2026-12-11-gruppe-bearbeiten.md) – Entwurf A Eine Liste / B Mitglieder zuerst / C Avatar-Leiste · Vorschläge in Projektdateien gruppe-bearbeiten/entwuerfe/ · Thread: Gruppe bearbeiten neu gestalten
+- [Lösch-Bestätigung neu gestalten](wartet-auf-dich/2026-12-11-loesch-bestaetigung.md) – Entwurf A, B oder C für den gemeinsamen Bestätigungsdialog · Vorschläge in Projektdateien loesch-bestaetigung/entwuerfe/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBkNE65qEHe1mSmCAqXPT6s)
 - [Platzhalter-Karte mit Alternativen und Abstimmung](wartet-auf-dich/2026-12-11-platzhalter-karte.md) – Entwurf A–F (A Liste, B Kacheln, C Rangliste, D Tabelle, E Säulen, F Karte führt) · Vorschläge in Projektdateien platzhalter/karte-entwuerfe/ · Thread: Platzhalter-Karte mit Alternativen und Abstimmung
-- [Push für alle Mitteilungsarten klären](wartet-auf-dich/2026-12-11-push-alle-arten.md) – welche fehlenden Push-Arten ergänzt werden · Vorschläge im Thread (Entscheidungskarte) · Thread: Push für alle Mitteilungsarten klären
 - [Reise teilen im Chat neu gestalten](wartet-auf-dich/2026-12-11-reise-teilen-chat.md) – Design „Reise teilen“ im Chat – A Vorschau und Auswahlzeilen, B Umschalter oder C Zwei Schritte mit runden Knöpfen · Vorschläge in Projektdateien reise-teilen-chat/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFDkwpGsT1AdSwN5iHuzXvKq)
+- [Unterkunft einplanen neu gestalten](wartet-auf-dich/2026-12-11-unterkunft-einplanen.md) – Design A/B/C für „Unterkunft einplanen“ · Vorschläge in Projektdateien unterkunft-einplanen/ (gemerkt = zur Auswahl ist entschieden, 11.12.) · Thread: Unterkunft einplanen neu gestalten
 
 ## Zu testen am iPhone (20)
 
@@ -31,10 +33,9 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Planer: neues Design, drei Vorschläge](zu-testen/2026-12-11-planer-design-drei-vorschlaege.md) – Planer (Reise-Menü › Planer) im neuen Aufbau „Route und Tage“ – Route oben als eine Insel (Ziele am Griff ziehen, Nächte −/+, Etappe antippen), runde Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum, darunter Tage je Ziel (Überschrift klappt ein); auch im Dunkelmodus · v1080
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 
-## In Arbeit (2)
+## In Arbeit (1)
 
-- [Gruppe bearbeiten neu gestalten](in-arbeit/2026-12-11-gruppe-bearbeiten.md) · Thread: Gruppe bearbeiten neu gestalten
-- [Lösch-Bestätigung neu gestalten](in-arbeit/2026-12-11-loesch-bestaetigung.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBkNE65qEHe1mSmCAqXPT6s)
+- [Push für alle Mitteilungsarten klären](in-arbeit/2026-12-11-push-alle-arten.md) – entschieden: 2026-12-11 – alle vier Arten ergänzen · Thread: Push für alle Mitteilungsarten klären
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 

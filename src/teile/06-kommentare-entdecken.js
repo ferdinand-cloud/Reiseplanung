@@ -145,9 +145,9 @@ function ntOff(){ try { return JSON.parse(lsGet("rp-ntoff") || "{}") || {}; } ca
 function ntOn(k){ return !ntOff()[k]; }
 function ntSetOn(k, on){ var o = ntOff(); if(on) delete o[k]; else o[k] = 1; lsSet("rp-ntoff", JSON.stringify(o)); }
 /* Push je Art getrennt vom Hinweis in der App (Ferdinand 10.12.2026, Entwurf B „Eine Liste mit App/Push“).
-   NTPK: Arten, für die der Server Push schickt (push/{uid}.off.chat|tag|reise|friend). NTNOAPP: nur Push, kein Hinweis in der App.
+   NTPK: Arten, für die der Server Push schickt (push/{uid}.off.chat|tag|reise|friend, seit 11.12.2026 auch cmt|like|trip|plan = alle). NTNOAPP: nur Push, kein Hinweis in der App.
    Bisher galt der App-Schalter auch für Push → ohne eigene Einstellung wird er übernommen. */
-var NTPK = {chat:1, tag:1, reise:1, friend:1}, NTNOAPP = {reise:1};
+var NTPK = {chat:1, cmt:1, like:1, friend:1, trip:1, plan:1, tag:1, reise:1}, NTNOAPP = {reise:1};
 function ntPushOff(){ var v = lsGet("rp-ntpush"); if(v){ try { return JSON.parse(v) || {}; } catch(e){} }
   var o = ntOff(), r = {}; Object.keys(NTPK).forEach(function(k){ if(o[k]) r[k] = 1; }); return r; }
 function ntPushOn(k){ return !!NTPK[k] && !ntPushOff()[k]; }

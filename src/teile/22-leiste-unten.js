@@ -14,6 +14,8 @@ var NB_OVER = "#acctPop.bupop:is([data-v=friends],[data-v=search])";
 // Foto-/Story-Vollbilder (Ferdinand 09.12.2026): Leiste ganz weg, erst nach dem Schließen wieder da. Ist dabei ein Bereich von unten offen,
 // lag die Kapsel (z-index 130 bei body.nbo) sonst über dem Foto. Neue Vollbild-Ansichten (über [hidden] direkt unter body) hier eintragen.
 var NB_FULL = "#pvLayer,#chPhView,#trs,#stV,#hlSt";
+// Seiten, auf denen die Leiste per CSS fehlt (Chat-Gespräch, Planer): dort docken Bereiche von unten ebenfalls ganz unten an (body.nbg). Neue hier eintragen.
+var NB_GONE = "body:not(.chwide) #chView.conv,#plView";
 // Bekannte Bereiche: Lage fest per CSS (app.css, gleicher Selektor) – gleich im ersten Bild richtig breit (Textfelder messen sonst falsch)
 var NB_STATIC = "#card,#tripMenu,#layers,#laySub,#jpMenu,#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,.sh-on > .ag-card,.bupop > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head)";
 function nbOn(){ return document.body.classList.contains("k2e"); }
@@ -55,6 +57,10 @@ function nbSync(){
     if(b.classList.contains("nbo")!==open) b.classList.toggle("nbo", open);
     if(b.classList.contains("nbh")!==cover) b.classList.toggle("nbh", cover);
     if(b.classList.contains("nbu")!==under) b.classList.toggle("nbu", under); // Leiste unter einem Bereich (NB_OVER): blendet aus, scheint nicht durchs Glas
+    // Leiste gar nicht zu sehen (ausgeblendet unter NB_OVER, deckendes Formular, Vollbild, Chat-Gespräch, Planer): Bereiche von unten docken ganz
+    // unten an, volle Breite, nur oben rund – kein leerer Streifen für die unsichtbare Kapsel (Ferdinand 11.12.2026, IMG_3430). Tastatur (kb) wie bisher.
+    var gone = on && (cover || under || [].some.call(document.querySelectorAll(NB_GONE), function(el){ return !el.hidden && !el.closest("[hidden]"); }));
+    if(b.classList.contains("nbg")!==gone) b.classList.toggle("nbg", gone);
     sbSync(); clearTimeout(NBU.sbT); NBU.sbT = setTimeout(sbSync, 480); // nach dem Einfahren eines Bereichs noch einmal prüfen
   } finally { NBU.busy = false; }
 }

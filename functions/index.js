@@ -23,8 +23,9 @@ import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
 import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER, eigenerLink } from "./lib/mail-logik.js";
 import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
-import { faellig, beobachter, reiseAus, antwort, reiseNachricht, markiert, markiertNachricht, freund, freundNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
+import { faellig, beobachter, reiseAus, reiseNachricht, markiert, markiertNachricht, freund, freundNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
 
+import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS } from "./lib/mitteilung-logik.js";
 import { vergleiche } from "./lib/pub-vergleich.js";
 
 initializeApp();
@@ -310,30 +311,114 @@ export const beobachterAbend = onSchedule(Object.assign({ schedule: "5 * * * *",
   logger.info("beobachterAbend", { geprueft: qs.size, reisen, gesendet });
 });
 
-/* Antwort auf einen eigenen Kommentar (Reise-Kommentare und private Kommentare der Mitreisenden) */
-async function antwortSenden(ev) {
+/* Kommentare, Erwähnungen, Antworten und Herzen (Ferdinand 11.12.2026 „Alle vier ergänzen“; vorher nur Antworten unter off.reise).
+   trips/{tid}/comments|pcomments/{cid} → je Person höchstens eine Mitteilung (Erwähnung > Antwort > dein Foto > Kommentar in deiner Reise);
+   Herzen (pid lk:/lc:) nur an die Person, deren Foto/Kommentar es ist. Aus: push/{uid}.off.cmt bzw. .like */
+async function kommentarSenden(ev, priv) {
   const c = ev.data && ev.data.data();
   const tid = ev.params.tid;
+  if (!c || typeof c.by !== "string" || !c.by) return;
   if (await pushAus()) return;
   const ts = await db.doc("trips/" + tid).get();
   if (!ts.exists) return;
-  const a = antwort(c, ts.data());
-  if (!a) return;
+  const doc = ts.data();
+  const pid = typeof c.pid === "string" ? c.pid : "";
+  const fid = /^(ph|lk):([A-Za-z0-9_-]{1,80})$/.exec(pid);
+  const foto = fid ? await db.doc(`trips/${tid}/photos/${fid[2]}`).get() : null;
+  const fd = foto && foto.exists ? foto.data() : null;
+  // Herz am Kommentar: Empfänger aus dem Kommentar selbst, nicht aus dem frei beschreibbaren Feld cby
+  const kid = /^lc:([A-Za-z0-9_-]{1,80})$/.exec(pid);
+  if (kid) { const k = await db.doc(`trips/${tid}/${priv ? "pcomments" : "comments"}/${kid[1]}`).get(); c.cby = k.exists ? k.data().by : ""; }
+  const L = kommentarEmpf(c, doc, fd, priv);
+  if (!L.length) return;
   if (!(await vapid())) return;
-  const p = await db.doc("push/" + a.an).get(), pref = p.exists ? p.data() : null;
-  if (!pref || reiseAus(pref) || aktiv(pref)) return;
-  const blk = await db.doc(`blocks/${a.an}_${c.by}`).get();
-  if (blk.exists) return;
   if (!(await rateOk(c.by))) return;
-  const pf = await db.doc("profiles/" + c.by).get();
-  const wer = pf.exists && typeof pf.data().name === "string" ? pf.data().name : "Jemand";
-  const body = pref.pv === "name" ? "Neue Antwort auf deinen Kommentar" : a.text || "Neue Antwort";
-  const pid = typeof c.pid === "string" && /^[A-Za-z0-9_:-]{1,80}$/.test(c.pid) ? c.pid : "";
-  const n = await anGeraete(a.an, reiseNachricht({ tid, pid, art: "re", title: String(wer).slice(0, 40) + " hat geantwortet", body }, APP_ADRESSE));
-  logger.info("antwortPush", { tid, gesendet: n });
+  const wer = (await profilName(c.by)) || "Jemand";
+  let t = null; try { t = JSON.parse(doc.json || "{}"); } catch (e) { t = {}; }
+  const ort = fd && typeof fd.place === "string" ? fd.place : /^[A-Za-z0-9_-]{1,80}$/.test(pid) ? pid : "";
+  const wo = ort && t.places && t.places[ort] && typeof t.places[ort].n === "string" ? t.places[ort].n : "";
+  let gesendet = 0;
+  await Promise.all(L.map(async (e) => {
+    const [p, blk] = await Promise.all([db.doc("push/" + e.an).get(), db.doc(`blocks/${e.an}_${c.by}`).get()]);
+    const pref = p.exists ? p.data() : null;
+    if (!pref || blk.exists || artAus(pref, e.art) || aktiv(pref)) return;
+    const x = kommentarText(e.k, wer, doc.name || t.name, wo, c.text, pref.pv !== "name");
+    gesendet += await anGeraete(e.an, artNachricht({ tid, pid: ort, art: e.art, title: x.title, body: x.body }, APP_ADRESSE));
+  }));
+  logger.info("kommentarPush", { tid, an: L.length, gesendet });
 }
-export const antwortPush = onDocumentCreated({ document: "trips/{tid}/comments/{cid}", retry: false, serviceAccount: SA_PUSH }, antwortSenden);
-export const antwortPushPriv = onDocumentCreated({ document: "trips/{tid}/pcomments/{cid}", retry: false, serviceAccount: SA_PUSH }, antwortSenden);
+export const antwortPush = onDocumentCreated({ document: "trips/{tid}/comments/{cid}", retry: false, serviceAccount: SA_PUSH }, (ev) => kommentarSenden(ev, false));
+export const antwortPushPriv = onDocumentCreated({ document: "trips/{tid}/pcomments/{cid}", retry: false, serviceAccount: SA_PUSH }, (ev) => kommentarSenden(ev, true));
+
+/* Reisen: Beitritte (an Besitzer), Einladungen (an eingeladene Person, gefunden über ihre Freundschaft mit der einladenden Person:
+   follows/{eingeladen}_{besitzer}.fromEmail – der Server braucht so kein Recht auf Firebase Auth), Beobachter-Anfragen (an Besitzer).
+   Aus: push/{uid}.off.trip */
+async function einzeln(an, von, art, payload) {
+  const [p, blk] = await Promise.all([db.doc("push/" + an).get(), db.doc(`blocks/${an}_${von}`).get()]);
+  const pref = p.exists ? p.data() : null;
+  if (!pref || blk.exists || artAus(pref, art) || aktiv(pref)) return 0;
+  return anGeraete(an, payload(pref));
+}
+export const reisePush = onDocumentWritten({ document: "trips/{tid}", retry: false, serviceAccount: SA_PUSH, maxInstances: 2, timeoutSeconds: 20 }, async (ev) => {
+  const vor = ev.data && ev.data.before && ev.data.before.exists ? ev.data.before.data() : null;
+  const nach = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
+  const r = reiseAenderung(vor, nach);
+  if (!r.beitritt.length && !r.einladung.length) return;
+  if (ev.time && Date.now() - Date.parse(ev.time) > FRISCH_MS) return;
+  if (await pushAus()) return;
+  if (!(await vapid())) return;
+  const tid = ev.params.tid, reise = typeof nach.name === "string" ? nach.name : "";
+  let n = 0;
+  for (const b of r.beitritt) {
+    const x = reiseText("join", (await profilName(b.wer)) || "Jemand", reise, b.beob);
+    n += await einzeln(b.an, b.wer, "trip", () => artNachricht({ tid, art: "trip", title: x.title, body: x.body }, APP_ADRESSE));
+  }
+  if (r.einladung.length && (await rateOk(nach.owner))) {
+    const wer = (await profilName(nach.owner)) || "Jemand";
+    for (const e of r.einladung) {
+      const q = await db.collection("follows").where("to", "==", nach.owner).where("fromEmail", "==", e.mail).limit(1).get();
+      const an = q.empty ? "" : q.docs[0].data().from;
+      if (!an || an === nach.owner || arr0(nach.members).includes(an)) continue;
+      // fromEmail setzt die Person selbst → nur gegenseitige Freundschaft zählt (Besitzer → eingeladene Person besteht und ist angenommen)
+      const zur = await db.doc(`follows/${nach.owner}_${an}`).get();
+      if (!zur.exists || zur.data().st === "req") continue;
+      const x = reiseText("inv", wer, reise, e.beob);
+      n += await einzeln(an, nach.owner, "trip", () => artNachricht({ art: "trip", title: x.title, body: x.body }, APP_ADRESSE));
+    }
+  }
+  logger.info("reisePush", { tid, beitritt: r.beitritt.length, einladung: r.einladung.length, gesendet: n });
+});
+function arr0(x) { return Array.isArray(x) ? x : []; }
+export const beobAnfragePush = onDocumentCreated({ document: "vreqs/{id}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
+  const v = ev.data && ev.data.data();
+  if (!v || typeof v.trip !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(v.trip)) return;
+  const ts = await db.doc("trips/" + v.trip).get();
+  const a = beobAnfrage(v, ev.params.id, ts.exists ? ts.data() : null);
+  if (!a) return;
+  if (await pushAus()) return;
+  if (!(await vapid())) return;
+  if (!(await rateOk(a.von))) return;
+  const x = reiseText("vreq", (await profilName(a.von)) || "Jemand", a.reise, true);
+  const n = await einzeln(a.an, a.von, "trip", () => artNachricht({ art: "trip", title: x.title, body: x.body }, APP_ADRESSE));
+  logger.info("beobAnfragePush", { gesendet: n });
+});
+
+/* Reisepläne und Tipps: Ankündigung planIn/{an}/items/{id} (nicht bei nt:false), Tipp planTips/{an}/items/{id}. Aus: push/{uid}.off.plan */
+async function planSenden(a) {
+  if (!a) return 0;
+  if (await pushAus()) return 0;
+  if (!(await vapid())) return 0;
+  if (!(await rateOk(a.von))) return 0;
+  return einzeln(a.an, a.von, "plan", (pref) => artNachricht({ art: "plan", title: a.title, body: pref.pv === "name" ? "Neu in Yovamo" : a.body }, APP_ADRESSE));
+}
+export const ankuendigungPush = onDocumentCreated({ document: "planIn/{an}/items/{id}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
+  const n = await planSenden(ankuendigung(ev.data && ev.data.data(), ev.params.an));
+  logger.info("ankuendigungPush", { gesendet: n });
+});
+export const tippPush = onDocumentCreated({ document: "planTips/{an}/items/{id}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
+  const n = await planSenden(tipp(ev.data && ev.data.data(), ev.params.an));
+  logger.info("tippPush", { gesendet: n });
+});
 
 /* (19) Personen auf Fotos markieren: Eintrag tagIn/{an}/items/{id} → Push an die markierte Person (abschaltbar: push/{uid}.off.tag) */
 export const markiertPush = onDocumentCreated({ document: "tagIn/{an}/items/{id}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {

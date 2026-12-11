@@ -482,6 +482,7 @@ function drawOverlay(){
   if(tab==="day" && sugOpen && D) suggest(cur,3).forEach(function(x){ sugIds[x.w.id] = 1; });
   // Platzhalter des Tages: ihre Alternativen als gestrichelte Ringe in Tagesfarbe (nicht zusätzlich als Wunsch-Punkt)
   var altD = {}, altL = tab==="day" && D && !isRO() && !zs && !far ? slotAltsDay(cur) : [];
+  var SLP = !zs && !far && typeof slotMapAlts==="function" ? slotMapAlts() : null; if(SLP) altL = SLP.list; // offene Platzhalter-Karte: nur ihre Alternativen, mit Schildern
   altL.forEach(function(w){ altD[w.id] = 1; });
   if(wishOn() && !isRO() && !zs && !far){
     mapWishes().forEach(function(w){
@@ -493,8 +494,9 @@ function drawOverlay(){
   }
   // Rausgezoomt: alles, was sich berühren würde, wird ein Sammelkreis (Stopps, Gemerktes, Alternativen, Hotels, Fotos) – eine gemeinsame Bündelung
   var PHO = phOthers(), clSt = clStage();
-  if(!zoomed && !zs && !far) clSvg = clPlan(clItems(wishMarks, altL, PHO, clSt), clSt);
-  altL.forEach(function(w){ if(CLSKIP[w.id]) return; var isSel = sel===w.id; mkPt(w, mkiAlt(CATNAME[w.c] ? w.c : "sight", dayColor(cur)), isSel ? 20 : 4);
+  if(!zoomed && !zs && !far) clSvg = clPlan(clItems(wishMarks, SLP ? [] : altL, PHO, clSt), clSt);
+  altL.forEach(function(w){ if(CLSKIP[w.id] && !SLP) return; var isSel = sel===w.id; mkPt(w, mkiAlt(CATNAME[w.c] ? w.c : "sight", dayColor(cur)), isSel ? 20 : 4);
+    if(SLP && SLP.lab[w.id]){ var L = SLP.lab[w.id]; MKF.push({type:"Feature", properties:{t:"ls", i:slotPill(L, w.n), z:90 - L.n + (L.ld ? -20 : 0), o:[13, 0]}, geometry:{type:"Point", coordinates:[Math.round(w.lo*1e6)/1e6, Math.round(w.la*1e6)/1e6]}}); return; }
     if(zoomed || isSel) mkLbl(w, w.n, 16, isSel, isSel ? 10 : 2); });
   {
     wishMarks.forEach(function(m){
@@ -626,7 +628,10 @@ function insets(){
   var cd = $("card"); if(!desktop.matches && cd && !cd.hidden && cd.getClientRects().length){ var cdt = cardTopPx(); if(cdt > mr.top + mr.height/3) bottom = Math.max(bottom, mr.bottom - cdt + 4); }
   var left = rail.width ? rail.right + 4 : 4;
   if(desktop.matches){ var sh = $("sheet") && $("sheet").getBoundingClientRect(); if(sh && sh.width && !document.body.classList.contains("side-off")) left = Math.max(left, sh.right + 4); }
-  if(PL.open){ var pr = $("plView").getBoundingClientRect(); if(desktop.matches) left = Math.max(left, pr.right + 4); else bottom = Math.max(bottom, mr.bottom - pr.top + 4); } // Planer: Karte im freien Streifen darüber bzw. daneben
+  // Platzhalter-Karte (Bereich von unten): Punkte darüber zeigen
+  var pp = $("plhPop"), pc = pp && !pp.hidden && pp.classList.contains("sh-on") && pp.querySelector(".ag-card");
+  if(!desktop.matches && pc){ var pcs = getComputedStyle(pc); bottom = Math.max(bottom, pc.offsetHeight + (parseFloat(pcs.marginBottom) || 0) + 4); }
+    if(PL.open){ var pr = $("plView").getBoundingClientRect(); if(desktop.matches) left = Math.max(left, pr.right + 4); else bottom = Math.max(bottom, mr.bottom - pr.top + 4); } // Planer: Karte im freien Streifen darüber bzw. daneben
   return {top:top, left: left, bottom: bottom, right: right};
 }
 var fitLater = false;
