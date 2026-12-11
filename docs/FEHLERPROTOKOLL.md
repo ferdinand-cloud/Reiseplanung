@@ -1141,3 +1141,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom (Ferdinand, IMG_3445/3446): Gemerkt groß, Menü „Nach Kategorie“ klappt nach oben und liegt unter Statusleiste/Dynamic Island, „Bezirk“ nicht bedienbar.
 - Ursache: `jpPopover` klemmte beim Umklappen nur auf top ≥ 10 px – ohne Statusleiste, ohne Leiste unten, ohne Fall „passt weder unter noch über den Knopf“. Ähnlich `.jp-vmenu`, Entfernen-Menü der Tagesleiste (`kvRm`), Plus-Menü.
 - Lösung (Ferdinand: „Ausweichen wie iOS“): gemeinsame `menuFrame`/`menuFit`/`menuKeep` (16-tagesplan-planer-fotos.js) nach Floating UI flip → shift → size; wächst ein Menü nachträglich, passt `menuWatch` es neu ein. Regel BEWEGUNG.md Block 4 Nr. 9, Test „Menüs ganz im Bildschirm (11.12.) …“, v1098.
+
+## 11.12.2026 – Griffzone bleibt beim Scrollen ein heller Balken über der festen Zeile
+- Symptom (Ferdinand, IMG_3447): Gemerkt geöffnet und gescrollt – die feste Zeile (Suchfeld · + · ×) wird zu Glas, die Zeile mit dem Griff darüber bleibt in der Grundfarbe → sichtbarer Balken.
+- Ursache: Griffzone `#grab` war eine eigene Zeile über `#body`; nur der Inhalt in `#body` scrollt unter der festen Zeile durch, hinter dem Griff lief nie etwas → zwei verschiedene Flächen. Eine bloße Füllfarbe am Griff reicht nicht, weil das Glas der Zeile vom durchlaufenden Inhalt abhängt.
+- Lösung: In der Kartenansicht (Gemerkt, Plan, Suche) schwebt `#grab` durchsichtig über `#body`, `#body` beginnt an der Oberkante, die feste Zeile reicht bis zur Kante (`--kvgh`, padding-top). Griff und Zeile = eine Glasfläche, Lage von Feld/×/+ unverändert. Regel BEWEGUNG.md Block 6 Nr. 10, Test „Griffzone färbt sich beim Scrollen mit …“, v1099.

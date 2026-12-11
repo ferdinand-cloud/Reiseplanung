@@ -596,7 +596,8 @@ await test("Kartenansicht V1: Umschalten Suche · Gemerkt · Plan wechselt nur d
 await test("Kartenansicht V1: Kopf von Gemerkt und Plan ohne leere Zeile (erste Zeile neben dem ×), Suche behält Tageslinie und Kartenknöpfe", async () => {
   await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(400);
   const row = (q) => page.evaluate(q => { const x = document.querySelector("#k2h .k2x"), e = document.querySelector(q), s = document.getElementById("sheet"); if(!x || !e) return null;
-    const a = x.getBoundingClientRect(), b = e.getBoundingClientRect(), t = s.getBoundingClientRect(), c = document.elementFromPoint(a.left + a.width/2, a.top + a.height/2);
+    const a = x.getBoundingClientRect(), b0 = e.getBoundingClientRect(), t = s.getBoundingClientRect(), c = document.elementFromPoint(a.left + a.width/2, a.top + a.height/2), cs = getComputedStyle(e);
+    const b = {top:b0.top + parseFloat(cs.paddingTop), height:b0.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), right:b0.right}; // Inhalt der Zeile (seit 11.12. reicht die Zeile mit ihrem Glas bis über die Griffzone)
     return {dy:Math.round(Math.abs((a.top + a.height/2) - (b.top + b.height/2))), gap:Math.round(a.top - t.top), right:Math.round(b.right), xl:Math.round(a.left), hit:!!c && !!c.closest("#k2h .k2x")}; }, q);
   await click("#kvSrch"); await page.waitForTimeout(900);
   const s1 = await page.evaluate(() => { const l = document.getElementById("kvLine"), c = document.getElementById("ctrl"), k = document.getElementById("sheet").getBoundingClientRect();
@@ -616,6 +617,30 @@ await test("Kartenansicht V1: Kopf von Gemerkt und Plan ohne leere Zeile (erste 
   await click("#kvTop [data-act=tripmode][data-v=view]"); await page.waitForTimeout(900);
   const j = await row("#body .jflow > .k2meta");
   ok(j && j.dy <= 4 && j.gap <= 36 && j.hit, "Unterwegs/Tagebuch: × liegt über der Liste statt neben der ersten Zeile: "+JSON.stringify(j));
+});
+/* Ferdinand 11.12.2026 (IMG_3447): Beim Scrollen färbt sich die feste erste Zeile (Gemerkt/Plan/Suche) ein, die Griffzone darüber blieb hell → Balken.
+   Griffzone und Kopfzeile müssen gleich eingefärbt sein (gemessen als Bildpunkte am linken Rand, wo nur Fläche ist). */
+await test("Griffzone färbt sich beim Scrollen mit der festen Kopfzeile ein (kein Balken über Gemerkt/Plan/Suche)", async () => {
+  await seed(); await rp(`setSheet("min"); true`); await page.waitForTimeout(300);
+  await click("#kvWish"); await page.waitForTimeout(900);
+  for (const k of ["w", "d", "s"]) {
+    if (k !== "w") { await click(`#kvSel [data-k="${k}"]`); await page.waitForTimeout(700); }
+    const x0 = await page.evaluate(() => { const r = document.querySelector("#k2h .k2x").getBoundingClientRect(); return [Math.round(r.top), Math.round(r.right)]; });
+    await rp(`(function(){ var b = $("body"), h = b.querySelector(":scope > .wtop, :scope :is(.k2plan,.jflow) > .k2meta, #srchPop.kvsr .sr-top"), sp = document.createElement("div"); sp.className = "t-sp"; sp.style.height = "1400px"; h.parentElement.appendChild(sp); b.scrollTop = 0; b.scrollTop = 300; b.dispatchEvent(new Event("scroll")); })(); true`);
+    await page.waitForTimeout(500);
+    const g = await page.evaluate(() => { const s = document.getElementById("sheet").getBoundingClientRect(), gr = document.getElementById("grab"), grr = gr.getBoundingClientRect(),
+      h = document.querySelector("#body > .wtop, #body :is(.k2plan,.jflow) > .k2meta, #body #srchPop.kvsr .sr-top"), r = h.getBoundingClientRect(), cs = getComputedStyle(h),
+      hit = document.elementsFromPoint(s.left + s.width/2 - 60, grr.top + grr.height/2), xr = document.querySelector("#k2h .k2x").getBoundingClientRect();
+      return {scr:document.getElementById("body").classList.contains("hd-scr"), dTop:Math.round(r.top - s.top), gBg:getComputedStyle(gr).backgroundColor, hBg:cs.backgroundColor, hBf:cs.backdropFilter,
+        under:hit.indexOf(h) > -1 && hit.indexOf(h) < hit.indexOf(document.getElementById("sheet")), grabTop:hit[0] && !!hit[0].closest("#grab"), x:[Math.round(xr.top), Math.round(xr.right)]}; });
+    if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/griff-${k}.png`});
+    ok(g.scr && !/rgba\(0, 0, 0, 0\)/.test(g.hBg), k+": Kopfzeile beim Scrollen ohne Glas: "+JSON.stringify(g));
+    ok(g.dTop <= 1 && g.under && /rgba\(0, 0, 0, 0\)|transparent/.test(g.gBg), k+": Griffzone nicht Teil derselben Glasfläche (Balken über der Zeile): "+JSON.stringify(g));
+    ok(g.grabTop, k+": Griff liegt nicht obenauf (Ziehen am Griff): "+JSON.stringify(g));
+    ok(Math.abs(g.x[0] - x0[0]) <= 1 && Math.abs(g.x[1] - x0[1]) <= 1, k+": × verschiebt sich beim Scrollen: "+JSON.stringify([x0, g.x]));
+    await rp(`(function(){ document.querySelectorAll(".t-sp").forEach(function(e){ e.remove(); }); $("body").scrollTop = 0; })(); true`);
+  }
+  await rp(`closeSearch(); setSheet("min"); true`);
 });
 // REGEL Symbole filigran (Ferdinand 08.12.2026): Strich in echten px – Text 1,0 · Listen 1,1 · größer 1,25 · Fotos 1,8; gewählter Reiter gefüllt
 const symCheck = () => page.evaluate(() => { const W = {t:1, l:1.1, g:1.25, f:1.8}, bad = [], n = {};
@@ -1131,6 +1156,7 @@ await test("Kartenansicht V1: unten Suche · Gemerkt · Tagebuch in einem Elemen
   await page.waitForFunction(() => !!document.querySelector("#catPop:not([hidden]) .lib-card"), null, {timeout:8000}).catch(() => {}); // Metadaten lesen dauert in der Action länger
   const lib = await page.evaluate(() => { const c = document.querySelector("#catPop:not([hidden]) .lib-card"); return {c:!!c, am:document.getElementById("addMenu").hidden, h:c ? c.querySelector(".pop-head h4").textContent : "", cur:!!(c && c.querySelector("[data-act=libcur]")), cp:document.getElementById("catPop").hidden, html:document.getElementById("catPop").innerHTML.slice(0, 120)}; });
   ok(lib.c && lib.am && /Foto einordnen/.test(lib.h) && lib.cur, "Foto einordnen nicht als Bereich von unten "+JSON.stringify(lib));
+  await page.waitForFunction(() => !document.getAnimations().some(a => a.playState==="running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#catPop")), null, {timeout:3000}).catch(() => {}); // erst nach dem Einfahren tippen (× fährt sonst unter dem Finger weg)
   await click("#catPop .lib-card .pop-head .x"); await page.waitForTimeout(300);
   ok(await rp(`$("catPop").hidden && LIBP===null`), "× schließt „Foto einordnen“ nicht");
   await rp(`camWhere = window.__cw0; true`);

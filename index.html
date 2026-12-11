@@ -7945,6 +7945,15 @@ body.k2e.kvcap #srchPop.sh-on,body.k2e.kvcap #srchPop.sh-on.acctpop{background:t
   body.k2e.kvcap #body.hd-scr #srchPop.kvsr .sr-top{background:var(--pg-sheet)}
   body.k2e.kvcap #srchPop.kvsr .srloc{margin-top:6px}
   body.k2e.kvcap #srchPop.kvsr #srchRes{overflow:visible;flex:none;min-height:0}
+  /* Griffzone färbt sich mit ein (Ferdinand 11.12.2026, IMG_3447): Die feste erste Zeile (.wtop/.k2meta/.sr-top) bekommt beim Scrollen weiches Glas;
+     die Griffzone #grab lag als eigene Zeile darüber außerhalb von #body, hinter ihr lief nichts durch → heller/dunkler Balken über der Zeile.
+     Lösung: #grab schwebt über #body (absolut, durchsichtig), #body beginnt an der Oberkante des Bereichs, und die feste Zeile (erstes Element)
+     reicht bis zur Kante (padding-top +Griffhöhe; kein padding am #body – sticky klebt an dessen Inhaltskante). Griffzone und Zeile sind damit
+     EINE Glasfläche, der Inhalt läuft unter beiden durch. Lage von Feld, + und × bleibt gleich. */
+  body.k2e.kvcap{--kvgh:23px}
+  body.k2e.kvcap .sheet > .grab{position:absolute;top:0;left:0;right:0;z-index:7;height:var(--kvgh);min-height:0;box-sizing:border-box;background:transparent}
+  body.k2e.kvcap .sheet > #body{scroll-padding-top:calc(56px + var(--kvgh));border-top-left-radius:inherit;border-top-right-radius:inherit}
+  body.k2e.kvcap #body > .wtop,body.k2e.kvcap #body :is(.k2plan,.jflow) > .k2meta,body.k2e.kvcap #srchPop.kvsr .sr-top{padding-top:calc(1px + var(--kvgh));min-height:calc(53px + var(--kvgh))}
 }
 /* ---------- Profil-Weltkarte als Globus, Entwurf A „Fotokreise“ (09j-weltkarte.js, Ferdinand 09.12.2026) ---------- */
 .wm-box{background:radial-gradient(120% 90% at 50% 45%,#F4F6F9 0%,#E9EDF2 60%,#DFE4EA 100%)}
