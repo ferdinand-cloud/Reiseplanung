@@ -9220,6 +9220,138 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 /* KI-Chat aus einem Bereich: Kontextzeile einzeilig mit … statt unter die Kopfknöpfe zu laufen */
 .ai-tt small::before{flex:0 0 7px}
 .ai-tt small .ai-cx{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* ===== Gruppe bearbeiten, Entwurf B „Mitglieder zuerst“ (Ferdinand 11.12.2026, renderFgEd/gbAdd* in 05-export-offline.js) =====
+   Kopf: überlappende Profilbilder, Name als großes Feld mit Stift, Zeile mit Schloss; Insel „Personen hinzufügen ›“ + Mitglieder mit −;
+   „Gruppe löschen“ als eigene leise rote Insel; „Personen hinzufügen“ als Bereich darüber mit Auswahlkreisen (wie Neue Chatgruppe). */
+.gb-card .gb-top{display:flex;flex-direction:column;align-items:center;margin:2px 0 18px}
+.gb-card .gb-stk{display:flex;justify-content:center;margin-bottom:10px}
+.gb-card .gb-av{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;object-fit:cover;font:600 20px/1 var(--f-body);box-shadow:0 0 0 2.5px var(--sheet,#fff);background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+.gb-card .gb-av + .gb-av{margin-left:-12px}
+.gb-card .gb-av0{background:rgba(118,118,128,.12);color:var(--muted)}
+.gb-card .gb-av0 svg{width:24px;height:24px;stroke-width:1.25}
+.gb-card .gb-nm{position:relative;display:flex;align-items:center;justify-content:center;max-width:100%;cursor:text}
+.gb-card .gb-nm input{width:auto;min-width:40px;max-width:calc(100vw - 110px);height:34px;margin:0;padding:0 !important;border:0 !important;border-radius:0;background:transparent !important;box-shadow:none !important;outline:none;text-align:center;font:600 21px/34px var(--f-body);color:var(--ink)}
+.gb-card .gb-nm input::placeholder{color:var(--muted);opacity:1}
+.gb-card .gb-pen{flex:none;margin-left:6px;color:var(--muted);display:grid;place-items:center}
+.gb-card .gb-pen svg{width:17px;height:17px;stroke-width:1.25}
+.gb-card .gb-nm:focus-within .gb-pen{color:var(--accent)}
+.gb-card .gb-sub{display:flex;align-items:center;gap:5px;margin:4px 0 0;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.gb-card .gb-sub svg{width:13px;height:13px;stroke-width:1.1;flex:none}
+.gb-card .gb-isl{border-radius:16px;background:var(--pg-isl,rgba(255,255,255,.78));box-shadow:0 0 0 .5px var(--hair,var(--line));overflow:hidden}
+.gb-card .gb-isl + .gb-isl{margin-top:14px}
+.gb-card .gb-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 14px;box-sizing:border-box;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left}
+button.gb-row{cursor:pointer}
+.gb-card .gb-row + .gb-row::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:var(--hair,var(--line))}
+.gb-card .gb-row > b{flex:1;min-width:0;font:500 15.5px/1.25 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gb-card .gb-ci,.gb-card .gb-rav{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:grid;place-items:center;object-fit:cover;font:600 16px/1 var(--f-body)}
+.gb-card .gb-ci{background:rgba(118,118,128,.12);color:var(--ink)}
+.gb-card .gb-ci svg{width:18px;height:18px;stroke-width:1.25}
+.gb-card .gb-rav.init{background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+.gb-card .gb-chev{width:16px;height:16px;flex:none;color:var(--muted);stroke-width:1.25}
+.gb-card .gb-rm{width:30px;height:30px;flex:none;margin:0;padding:0;border:0;border-radius:50%;background:rgba(118,118,128,.12);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.gb-card .gb-rm svg{width:18px;height:18px}
+.gb-card .gb-del .gb-row{justify-content:center;gap:8px;color:var(--del,#C4584F)}
+.gb-card .gb-del .gb-row > b{flex:none}
+.gb-card .gb-del .gb-row svg{width:18px;height:18px;stroke-width:1.25}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .gb-card :is(.gb-av,.gb-rav.init){background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)} }
+:root[data-theme="dark"] .gb-card :is(.gb-av,.gb-rav.init){background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)}
+:root[data-theme="dark"] .gb-card .gb-av0{background:rgba(118,118,128,.24);color:var(--muted)}
+/* Personen hinzufügen: Suche als runde Kapsel, Liste als Insel, Auswahlkreis rechts */
+.gba-card .frs-q{min-height:46px;border-radius:23px;padding:0 16px;background:rgba(118,118,128,.12);margin:0 0 12px}
+.gba-card .frs-q svg{width:18px;height:18px;flex:0 0 18px;stroke-width:1.25}
+.gba-card .frs-big{display:block;height:auto;max-height:min(52vh,460px);gap:0;padding:0;border-radius:16px;background:var(--pg-isl,rgba(255,255,255,.78));box-shadow:0 0 0 .5px var(--hair,var(--line));overflow-y:auto;overscroll-behavior:contain}
+.gba-card .frs-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.gba-card .frs-row + .frs-row::before{content:"";position:absolute;top:0;left:66px;right:0;height:.5px;background:var(--hair,var(--line))}
+.gba-card .frs-row b{font-weight:500;font-size:15.5px}
+.gba-card .frs-av{width:40px;height:40px;flex:0 0 40px;font-size:16px;font-weight:600}
+.gba-card .frs-av.init{background:hsl(var(--avh,212) 45% 92%);color:hsl(var(--avh,212) 32% 44%)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .gba-card .frs-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)} }
+:root[data-theme="dark"] .gba-card .frs-av.init{background:hsl(var(--avh,212) 22% 26%);color:hsl(var(--avh,212) 40% 78%)}
+.gba-card .chg-ck{width:26px;height:26px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1.25px rgba(60,60,67,.3);display:grid;place-items:center;color:var(--onac,#fff)}
+.gba-card .chg-ck svg{width:13px;height:13px}
+.gba-card .on .chg-ck{background:var(--accent);box-shadow:none}
+.gba-card .gb-none{margin:6px 4px 4px;text-align:center}
+
+
+/* ===== Rückfrage „Schwebende Glasinseln“ (Entwurf C, Ferdinand 11.12.2026; BEWEGUNG.md Block 2 Nr. 16) – askConfirm/askChoice (cfShow).
+   Zwei Inseln unten mit 8 px Rand: oben Symbol + Titel/Text + Aktion(en) volle Breite, darunter eigene Insel „Abbrechen“.
+   Die Hülle .cfc reicht bis zur Unterkante (Wegwischen, WEG) und ist selbst durchlässig: Tipp in die Lücken = daneben = Abbrechen. ===== */
+#cfPop:has(> .cfc){display:block;padding:0;background:rgba(0,0,0,.28);-webkit-backdrop-filter:none;backdrop-filter:none;animation:popfade .25s ease}
+#cfPop:has(> .cfc)[hidden]{display:none}
+#cfPop > .cf-card.cfc{position:absolute;left:0;right:0;bottom:0;width:auto;max-width:460px;max-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:8px;
+  padding:0 8px max(12px,calc(var(--sab,env(safe-area-inset-bottom,0px)) - 4px));overflow:visible;background:none !important;border:0 !important;border-radius:0;box-shadow:none !important;
+  -webkit-backdrop-filter:none;backdrop-filter:none;text-align:left;pointer-events:none;color:var(--ink)}
+#cfPop > .cfc > *{pointer-events:auto}
+#cfPop > .cfc.sh-in,#cfPop.fx-in > .cfc.sh-in{animation:srup var(--up-t) var(--up-e) both !important}
+#cfPop.fx-in > .cfc:not(.sh-in){animation:none !important}
+.cfc .cfc-i1,.cfc .cfc-i2{background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 .5px rgba(255,255,255,.6),0 12px 40px rgba(0,0,0,.18)}
+.cfc .cfc-i1{border-radius:28px;padding:16px 14px 14px;min-height:0;display:flex;flex-direction:column}
+.cfc .cfc-hd{display:flex;gap:12px;align-items:center;padding:0 4px;min-height:0}
+.cfc .cfc-hd.long{align-items:flex-start}
+.cfc .cfc-ic{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
+.cfc .cfc-ic.del{background:color-mix(in srgb,var(--del) 13%,transparent);color:var(--del)}
+.cfc .cfc-ic svg{width:22px;height:22px;stroke-width:1.25px;vector-effect:non-scaling-stroke}
+.cfc .cfc-ic svg *{vector-effect:non-scaling-stroke}
+.cfc .cfc-tx{min-width:0;flex:1;max-height:min(46vh,340px);overflow-y:auto;overscroll-behavior:contain}
+.cfc .cfc-tx b{display:block;font:600 17px/1.3 var(--f-body);color:var(--ink);overflow-wrap:anywhere}
+.cfc .cfc-tx p{margin:3px 0 0;font:400 14.5px/1.4 var(--f-body);color:var(--muted)}
+.cfc .cf-row{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.cfc .cf-row button{flex:none;width:100%;min-height:52px;margin:0;padding:8px 16px;border:0;border-radius:26px;font:600 16px/1.2 var(--f-body);cursor:pointer;box-shadow:none}
+.cfc .cf-ok{background:var(--accent);color:var(--onac,#fff)}
+.cfc .cf-ok.del,.cfc .cf-alt.del{background:var(--del);color:#fff}
+.cfc .cf-alt{background:rgba(118,118,128,.12);color:var(--ink)}
+.cfc .cf-row button small{display:block;margin-top:2px;font:500 12px/1.25 var(--f-body);opacity:.85}
+.cfc .cf-no.cfc-i2{flex:none;width:100%;min-height:54px;margin:0;padding:8px 16px;border:0;border-radius:27px;color:var(--ink);font:600 16px/1.2 var(--f-body);cursor:pointer}
+.cfc .cf-no.cfc-i2 small{display:block;margin-top:2px;font:500 12px/1.25 var(--f-body);color:var(--muted)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #cfPop:has(> .cfc){background:rgba(0,0,0,.45)}
+  :root:not([data-theme="light"]) .cfc .cfc-i1,:root:not([data-theme="light"]) .cfc .cfc-i2{background:rgba(44,44,48,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 .5px rgba(255,255,255,.06),0 12px 40px rgba(0,0,0,.4)}
+  :root:not([data-theme="light"]) .cfc .cf-alt{background:rgba(118,118,128,.24)} }
+:root[data-theme="dark"] #cfPop:has(> .cfc){background:rgba(0,0,0,.45)}
+:root[data-theme="dark"] .cfc .cfc-i1,:root[data-theme="dark"] .cfc .cfc-i2{background:rgba(44,44,48,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 .5px rgba(255,255,255,.06),0 12px 40px rgba(0,0,0,.4)}
+:root[data-theme="dark"] .cfc .cf-alt{background:rgba(118,118,128,.24)}
+@media (prefers-reduced-motion: reduce){ #cfPop > .cfc.sh-in,#cfPop:has(> .cfc){animation:none !important} }
+/* Reise teilen im Chat (Ferdinand 11.12.2026, Entwurf A mit i-Knopf): Bereich von unten, Vorschau, drei Zeilen mit Kreis rechts, i erklärt je Zeile */
+#tsPop .ts-card{position:relative}
+.ts-trip{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:var(--pg-isl,var(--card))}
+.ts-tx{flex:1;min-width:0}
+.ts-tx b{display:block;font:500 15.5px/1.3 var(--f-body);color:var(--ink)}
+.ts-trip .ts-tx b{font-weight:600}
+.ts-tx .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ts-tx small{display:block;margin-top:1px;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.ts-h{padding:16px 14px 7px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+.ts-isl{border-radius:16px;background:var(--pg-isl,var(--card))}
+.ts-row{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 12px 10px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ts-row + .ts-row::before{content:"";position:absolute;left:58px;right:0;top:0;height:1px;background:var(--hair,rgba(60,60,67,.14))}
+.ts-row.ts-lk{cursor:default}
+.ts-row.ts-lk .ts-tx b,.ts-row.ts-lk .ts-tx small,.ts-row.ts-lk .ts-gc{color:color-mix(in srgb,var(--muted) 62%,transparent)}
+.ts-gc{flex:0 0 32px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--fill,rgba(118,118,128,.12));color:var(--muted)}
+.ts-gc svg{width:18px;height:18px;stroke-width:1.1px}
+.ts-ib{flex:0 0 30px;width:30px;height:30px;margin:0 -2px 0 0;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.ts-ib svg{width:21px;height:21px;stroke-width:1.1px}
+.ts-ib[aria-expanded=true]{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.ts-rad{flex:0 0 24px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.5px var(--hair,rgba(60,60,67,.28));color:var(--onac,#fff)}
+.ts-rad svg{width:15px;height:15px;stroke-width:2px}
+.ts-rad.on{background:var(--accent);box-shadow:none}
+.ts-row.ts-lk .ts-rad{box-shadow:none;color:color-mix(in srgb,var(--muted) 62%,transparent)}
+.ts-row.ts-lk .ts-rad svg{width:18px;height:18px;stroke-width:1.1px}
+.ts-why{display:flex;gap:8px;align-items:flex-start;margin:10px 14px 0;font:400 13.5px/1.35 var(--f-body);color:var(--muted)}
+.ts-why svg{flex:0 0 15px;width:15px;height:15px;margin-top:1px;stroke-width:1.1px}
+.ts-inf{position:fixed;z-index:6;width:min(300px,calc(100% - 24px));padding:12px 0 8px;border-radius:16px;background:var(--sheet);box-shadow:0 10px 34px rgba(0,0,0,.18),0 0 0 .5px var(--hair,rgba(60,60,67,.12));animation:tsInf .3s cubic-bezier(.34,1.3,.64,1) backwards}
+.ts-inf.up{transform-origin:calc(var(--ax,0px) + 7px) 100%}.ts-inf.dn{transform-origin:calc(var(--ax,0px) + 7px) 0}
+.ts-inf::after{content:"";position:absolute;left:var(--ax,20px);width:14px;height:14px;background:inherit;transform:rotate(45deg)}
+.ts-inf.up::after{bottom:-6px}.ts-inf.dn::after{top:-6px}
+@keyframes tsInf{from{opacity:0;transform:scale(.9)}}
+.ts-inf > b{display:block;margin:0 14px 4px;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
+.ts-li{display:flex;gap:10px;align-items:flex-start;padding:5px 14px;font:400 14.5px/1.3 var(--f-body);color:color-mix(in srgb,var(--muted) 85%,transparent)}
+.ts-li.y{color:var(--ink)}
+.ts-li svg{flex:0 0 16px;width:16px;height:16px;margin-top:1px;stroke-width:1.4px}
+.ts-li.y svg{color:var(--accent)}
+.ts-inf > small{display:block;margin:6px 14px 2px;padding-top:8px;border-top:1px solid var(--hair,rgba(60,60,67,.12));font:400 12.5px/1.35 var(--f-body);color:var(--muted)}
+@media (prefers-reduced-motion: reduce){ .ts-inf{animation:none} }
+/* im Chat gibt es keine Leiste: Bereich schwebt wie das Plus-Panel 8 px über dem Rand (sonst Lücke für die verdeckte Kapsel) */
+body.k2e #tsPop.bu-top > .pop-card:has(> .pop-head){margin-bottom:8px !important}
 /* Platzhalter-Karte Entwurf F „Karte führt“ + Übernehmen-Seite Variante 1 (Ferdinand 11.12.2026) */
 #plhPop .plh-f{gap:10px}
 #plhPop .sh-head .plh-more svg{width:18px;height:18px}
@@ -9268,7 +9400,7 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .plh-tkl li+li::before{left:14px !important}
 .plh-tkn{display:flex;gap:8px;margin:12px 4px 0;font:400 13.5px/1.35 var(--f-body);color:var(--muted)}.plh-tkn svg{flex:none;width:16px;height:16px;margin-top:1px}
 #plhTake .plh-foot{position:static;padding-top:14px}
-/* Platzhalter-Karte über der Karte: Tagesplan-Leiste, untere Knöpfe, Kartenknöpfe und Startkasten treten zurück (die Karte dient nur der Wahl, Knöpfe würden Schilder verdecken) – sonst scheinen sie durch das Glas (Live-Prüfung 11.12.2026, v1087) */
+/* Platzhalter-Karte über der Karte: Tagesplan-Leiste, untere Knöpfe, Kartenknöpfe und Startkasten treten zurück (die Karte dient nur der Wahl, Knöpfe würden Schilder verdecken) – sonst scheinen sie durch das Glas (Live-Prüfung 11.12.2026, v1090) */
 @media not all and (min-width: 900px){ @media not all and (orientation:landscape) and (max-height:500px){
   body:has(#plhPop:not([hidden])):not(.sheetfull) .sheet,body:has(#plhPop:not([hidden])):not(.sheetfull) #sheetOpen,body:has(#plhPop:not([hidden])):not(.sheetfull) .k2dock,body:has(#plhPop:not([hidden])):not(.sheetfull) #ctrl{opacity:0;pointer-events:none}
 }}

@@ -634,16 +634,9 @@ function ortDates(i, from, to){
 }
 /* Auswahl mit mehreren Knöpfen (untereinander), Abbrechen unten */
 function askChoice(title, text, opts){
-  var el = $("cfPop"); if(!el){ el = document.createElement("div"); el.id = "cfPop"; el.className = "cfpop"; document.body.appendChild(el); }
-  el.innerHTML = "<div class=\"cf-card\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"cfT\"><b id=\"cfT\">"+esc(title)+"</b>"+(text ? "<p>"+esc(text)+"</p>" : "")+
-    "<div class=\"cf-row cf-col\">"+opts.map(function(o, i){ return "<button type=\"button\" class=\""+(i===0 ? "cf-ok" : "cf-alt")+(o.cls ? " "+o.cls : "")+"\" data-ci=\""+i+"\">"+esc(o.lbl)+(o.sub ? "<small>"+esc(o.sub)+"</small>" : "")+"</button>"; }).join("")+
-    "<button type=\"button\" class=\"cf-no\">Abbrechen</button></div></div>";
-  el.hidden = false;
-  var close = function(){ el.hidden = true; el.innerHTML = ""; document.removeEventListener("keydown", key, true); };
-  var key = function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); close(); } };
-  document.addEventListener("keydown", key, true);
-  el.onclick = function(ev){ ev.stopPropagation(); var b = ev.target.closest("[data-ci]"); if(ev.target===el || ev.target.closest(".cf-no")){ close(); return; } if(b){ close(); opts[+b.getAttribute("data-ci")].fn(); } };
-  setTimeout(function(){ var b = el.querySelector(".cf-no"); if(b) b.focus(); }, 0);
+  var d = cfShow(title, text, "<div class=\"cf-row cf-col\">"+opts.map(function(o, i){ return "<button type=\"button\" class=\""+(i===0 ? "cf-ok" : "cf-alt")+(o.cls ? " "+o.cls : "")+"\" data-ci=\""+i+"\">"+esc(o.lbl)+(o.sub ? "<small>"+esc(o.sub)+"</small>" : "")+"</button>"; }).join("")+"</div>",
+    "", "", cfIc(title+" "+opts.map(function(o){ return o.lbl; }).join(" ")));
+  d.el.onclick = function(ev){ ev.stopPropagation(); var b = ev.target.closest("[data-ci]"); if(ev.target===d.el || ev.target.closest(".cf-no")){ d.close(); return; } if(b){ d.close(); opts[+b.getAttribute("data-ci")].fn(); } };
 }
 /* weiteres Reiseziel: bekommt alle offenen Nächte; sind keine offen, wird gefragt (nie still eine Nacht wegnehmen) */
 /* Anlegen: solange keine Nächte von Hand gesetzt wurden, werden sie gleichmäßig auf die Ziele verteilt (Rest vorne) */

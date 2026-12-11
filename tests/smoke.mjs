@@ -2807,7 +2807,7 @@ await test("Platzhalter-Karte (Entwurf F, 11.12.2026): eigene Karte statt Ortska
   ok(await rp(`!$("plhPop").hidden && SLOTUI && SLOTUI.id===__sid && sel!==__sid && ($("card").hidden || !$("card").innerHTML.includes("Mittagessen"))`), "Platzhalter öffnet nicht die eigene Karte: sel="+await rp(`sel`));
   ok(await rp(`select(__sid); !!SLOTUI && sel!==__sid`), "select() auf einen Platzhalter öffnet nicht die Platzhalter-Karte");
   ok(await rp(`$("plhPop").classList.contains("plh-fm") && getComputedStyle($("plhPop")).backgroundColor==="rgba(0, 0, 0, 0)"`), "Karte hinter der Platzhalter-Karte wird abgedunkelt");
-  // nichts scheint durch das Glas: Tagesplan-Leiste, untere Knöpfe und Kartenknöpfe treten zurück (Live-Prüfung 11.12.2026, v1087)
+  // nichts scheint durch das Glas: Tagesplan-Leiste, untere Knöpfe und Kartenknöpfe treten zurück (Live-Prüfung 11.12.2026, v1090)
   ok(await rp(`["#k2dock","#ctrl"].concat(document.querySelector(".sheet") ? [".sheet"] : []).every(function(q){ var e = document.querySelector(q); return !e || getComputedStyle(e).opacity==="0"; })`), "Tagesplan-Leiste/Knöpfe scheinen durch die Platzhalter-Karte");
   // vor der Abstimmung: Schalter „Mehrere Antworten“ (an), Abstimmen, Ohne Abstimmung auswählen; Hinzufügen-Zeile
   ok(await rp(`!!document.querySelector("#plhPop [data-act=slotvotestart]") && document.querySelector("#plhPop [data-act=slotmu]").getAttribute("aria-checked")==="true" && !!document.querySelector("#plhPop .plh-foot [data-act=slottake]") && document.querySelectorAll("#plhPop .plh-addr .plh-src button").length===3`), "Vor der Abstimmung fehlen Schalter/Knöpfe");
@@ -5422,7 +5422,8 @@ await test("REGELN 08.12.: frühere Mitte-Pop-ups von unten, × rechts, Hauptakt
   }
   // Mitte bleibt nur für echte Entscheidungen
   await rp(`askConfirm("Ort löschen?", "", "Löschen", function(){}); 1`); await page.waitForTimeout(250);
-  ok(await rp(`var r = document.querySelector("#cfPop .cf-card").getBoundingClientRect(); innerHeight - r.bottom > 100`), "Rückfrage steht nicht mehr in der Mitte");
+  // seit 11.12.2026 (Entwurf C): Rückfragen als schwebende Glasinseln unten (BEWEGUNG.md Block 2 Nr. 16)
+  ok(await rp(`var r = document.querySelector("#cfPop .cfc-i2").getBoundingClientRect(); innerHeight - r.bottom < 40`), "Rückfrage nicht unten als Glasinseln");
   await rp(`document.querySelector("#cfPop .cf-no").click(); 1`);
   // Reise-Menü fährt mit der Einheitsgeschwindigkeit ein (srup in UPANIM), Highlight-Bereich ist wegwischbar, alte Reise-Detailkarte entfällt
   await rp(`closeMenus(); $("tripBtn").click(); 1`); await page.waitForTimeout(60);
@@ -6015,8 +6016,8 @@ await test("Nächte je Ziel: −/+ mit Fortschritt, neues Ziel bekommt offene N�
   // ein Ziel über die ganze Reise → zweites Ziel: keine Nacht frei → Frage mit drei Knöpfen
   const N = JSON.parse(await rp(`(function(){ var t = T(); t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:"", to:""}]; tdraft = tripToDraft(t, "edit"); tab = "trip"; renderSheet(); ortAdd(); return JSON.stringify(nCount(t.start, t.end)); })()`));
   await page.waitForSelector("#cfPop:not([hidden]) .cf-col");
-  const bt = await page.locator("#cfPop .cf-col button").allTextContents();
-  ok(bt.length===4 && /verlängern/.test(bt[0]) && /New York.*abgeben/.test(bt[1]) && /Ohne Nächte/.test(bt[2]), "Frage ohne die drei Wege: "+JSON.stringify(bt));
+  const bt = await page.locator("#cfPop .cf-col button").allTextContents();   // „Abbrechen“ seit 11.12. eigene Insel
+  ok(bt.length===3 && /verlängern/.test(bt[0]) && /New York.*abgeben/.test(bt[1]) && /Ohne Nächte/.test(bt[2]), "Frage ohne die drei Wege: "+JSON.stringify(bt));
   await page.locator("#cfPop .cf-col button", {hasText:"abgeben"}).click();
   let st = JSON.parse(await rp(`JSON.stringify({nn:tdraft.orte.map(function(o){ return o.nn; }), fr:tdraft.orte.map(function(o){ return [o.from, o.to]; }), s:T().start, e:T().end, prog:(document.querySelector("#tForm .nn-prog")||{}).textContent||"", n:document.querySelectorAll("#tForm .tf-item.zc .tf-grip").length})`));
   ok(st.nn[0]===N-1 && st.nn[1]===1 && st.fr[1][0]===st.fr[0][1] && st.fr[1][1]===st.e && st.prog===N+"/"+N+" Nächte geplant" && st.n===2, "Nacht abgeben falsch: "+JSON.stringify(st));
@@ -6732,8 +6733,11 @@ await test("Regel BEWEGUNG.md Block 2 (10.12.): EIN Weg für alle Flächen von u
     ["Tag wählen", `openDayPop("p1"); true`, "#catPop > .pop-card", `closeCatPop()`, 1],
     ["Passwort", `pwOpen(); true`, "#pwPop > .pop-card", `$("pwPop").hidden = true`, 1],
     ["Konto erstellen", `openSignup(); true`, "#suPop > .pop-card", `closeSignup()`, 1],
+    ["Reise teilen", `META.t_test = {owner:"u_me", members:["u_me"], admins:[], invites:[], viewInvites:[]}; cxTripAsk("t_test"); true`, "#tsPop > .pop-card", `cxTripClose(); delete META.t_test`, 1],
     ["KI", `openAiChat(); true`, "#aiPop > .pop-card", `$("aiPop").hidden = true`, 1],
     ["Alle Bewertungen", `DC.items = [1, 2, 6, 3].map(function(v, i){ return {key:"u_f"+i+"/r", by:"u_f"+i, fname:"f"+i, n:"MoMA", la:40.7614, lo:-73.9776, rating:v, photos:[], note:"", cm:[], at:Date.now()}; }); DC.at = Date.now(); select("p3"); rvAllOpen(0); true`, "#rvPop > .pop-card", `rvAllClose(); DC.items = []; select(null)`, 1],
+    ["Gruppe bearbeiten", `FG = [{id:"g1", n:"Familie", m:["u_anna"]}]; closeCatPop(); openFgEd("g1"); true`, "#catPop > .pop-card", `FGED = null; closeCatPop()`, 1],
+    ["Personen hinzufügen", `FG = [{id:"g1", n:"Familie", m:["u_anna"]}]; openFgEd("g1"); gbAddOpen(); true`, "#gbAddPop > .pop-card", `gbAddClose(); FGED = null; closeCatPop(); FG = []`, 1],
     ["Reise-Menü", `$("k2trip").click(); true`, "#tripMenu", `closeMenus()`, 0],
     ["Werkzeuge", `$("layersBtn").click(); true`, "#layers", `$("layers").hidden = true; document.body.classList.remove("k2lay")`, 0],
   ];
@@ -12106,8 +12110,25 @@ await test("Reise teilen im Chat (Ferdinand 09.12.2026): Auswahl der eigenen Rei
   await page.locator("#cpOpts [data-cp=trip]").click(); await page.waitForTimeout(700);
   ok(await rp(`CX.st===2 && $("chPlus").classList.contains("ttr") && getComputedStyle(document.querySelector("#cpHead .cp-ttl")).display!=="none" && !!document.querySelector("#cpBody [data-cp=sendtr][data-trip=t_test]")`), "Reise teilen zeigt keine Reiseliste"); await shot("reise-teilen-liste");
   await page.locator("#cpBody [data-cp=sendtr]").first().click(); await page.waitForTimeout(300);
-  ok(await rp(`[].map.call(document.querySelectorAll("#cfPop [data-ci]"), function(b){ return b.firstChild.textContent; }).join("|")`)==="Nur ansehen|Als Beobachter einladen|Als Mitreisende einladen", "Wahl beim Teilen falsch: "+await rp(`$("cfPop").textContent`));
-  await page.locator("#cfPop [data-ci='0']").click(); await page.waitForTimeout(700);
+  ok(await rp(`[].map.call(document.querySelectorAll("#tsPop .ts-row .ts-tx b"), function(b){ return b.textContent; }).join("|")`)==="Nur ansehen|Als Beobachter einladen|Als Mitreisende einladen", "Wahl beim Teilen falsch: "+await rp(`$("tsPop").textContent`));
+  // Entwurf A mit i-Knopf (11.12.2026): Bereich von unten, × rechts, „Senden“ unten volle Breite, „Nur ansehen“ vorgewählt, kein zentrierter Dialog mehr
+  ok(await rp(`$("cfPop") ? $("cfPop").hidden : true`), "Alter zentrierter Dialog erscheint noch");
+  await page.waitForTimeout(800);
+  const g = await rp(`(function(){ var c = document.querySelector("#tsPop > .pop-card"), r = c.getBoundingClientRect(), x = c.querySelector(".pop-head .x").getBoundingClientRect(), go = c.querySelector(".pop-foot .pf-go").getBoundingClientRect();
+    return JSON.stringify({b:Math.round(innerHeight - r.bottom), x:x.left > r.left + r.width/2, go:Math.round(go.width) >= Math.round(r.width) - 40, sel:document.querySelector("#tsPop .ts-row[aria-checked=true]").getAttribute("data-i"), ib:document.querySelectorAll("#tsPop .ts-ib").length}); })()`).then(JSON.parse);
+  ok(g.b <= 9 && g.x && g.go && g.sel==="0" && g.ib===3, "Teilen-Bereich nicht nach Regel: "+JSON.stringify(g)+await rp(`var c = document.querySelector("#tsPop > .pop-card"), cs = getComputedStyle(c), ps = getComputedStyle($("tsPop")); [].concat.apply([], [].map.call(document.styleSheets, function(s){ try { return [].filter.call(s.cssRules, function(r){ return r.style && r.style.marginBottom && r.selectorText && c.matches(r.selectorText); }).map(function(r){ return r.selectorText+" => "+r.style.marginBottom; }); } catch(e){ return []; } })).join(" || ")`)); await shot("reise-teilen-bereich");
+  // i-Knopf: Info-Insel, was die Person sieht/kann; Tipp daneben schließt nur die Info, die Auswahl bleibt
+  await page.locator("#tsPop .ts-ib[data-i='1']").click(); await page.waitForTimeout(400);
+  ok(await rp(`var f = document.querySelector("#tsPop .ts-inf"), c = document.querySelector("#tsPop > .pop-card").getBoundingClientRect(), r = f && f.getBoundingClientRect(); !!f && /Was anna sieht und kann/.test(f.textContent) && /kommentieren/.test(f.textContent) && /annehmen oder ablehnen/.test(f.textContent) && r.top >= 0 && r.bottom <= innerHeight && f.classList.contains("up") && r.bottom <= document.querySelector("#tsPop .ts-ib[data-i='1']").getBoundingClientRect().top && document.querySelector("#tsPop .ts-row[aria-checked=true]").getAttribute("data-i")==="0"`), "Info zu Beobachter fehlt, liegt außerhalb oder ändert die Auswahl: "+await rp(`var f = document.querySelector("#tsPop .ts-inf"), c = document.querySelector("#tsPop > .pop-card").getBoundingClientRect(), r = f && f.getBoundingClientRect(); JSON.stringify([!!f, f && f.textContent.slice(0,60), r && [r.top, r.bottom], [c.top, c.bottom]])`)); await shot("reise-teilen-info");
+  await page.locator("#tsPop .pf-go").click(); await page.waitForTimeout(200);
+  ok(await rp(`!document.querySelector("#tsPop .ts-inf") && !$("tsPop").hidden && window.__sent.length===0`), "Tipp daneben schließt die Info nicht, schließt den ganzen Bereich oder sendet");
+  await page.locator("#tsPop .ts-ib[data-i='1']").click(); await page.waitForTimeout(300); await page.mouse.click(30, 120); await page.waitForTimeout(200);
+  ok(await rp(`!document.querySelector("#tsPop .ts-inf") && !$("tsPop").hidden`), "Tipp auf die abgedunkelte Fläche schließt bei offener Info den ganzen Bereich");
+  await page.locator("#tsPop .ts-ib[data-i='0']").click(); await page.waitForTimeout(300);
+  ok(await rp(`var f = document.querySelector("#tsPop .ts-inf"), c = document.querySelector("#tsPop > .pop-card").getBoundingClientRect(), r = f && f.getBoundingClientRect(); !!f && /Momentaufnahme/.test(f.textContent) && r.top >= 0 && r.bottom <= innerHeight`), "Info zu „Nur ansehen“ fehlt oder ragt oben hinaus");
+  await page.locator("#tsPop .ts-ib[data-i='0']").click(); await page.waitForTimeout(200);
+  ok(await rp(`!document.querySelector("#tsPop .ts-inf")`), "i erneut antippen schließt die Info nicht");
+  await page.locator("#tsPop .pf-go").click(); await page.waitForTimeout(700);
   const v = await rp(`JSON.stringify(window.__sent[0] || {})`);
   ok(await rp(`var m = window.__sent[0]; !!m && !!m.trip && m.trip.role==="view" && m.trip.n==="Testreise" && m.trip.dy.length > 0 && JSON.stringify(m.trip).indexOf(window.__priv) < 0 && !CX.on && window.__ups.length===0`), "Nur ansehen: Momentaufnahme falsch, Privates enthalten oder Einladung verschickt: "+v.slice(0, 300));
   // Karte im Chat: „Ansehen“ öffnet den Bereich von unten mit dem Tagesplan
@@ -12120,15 +12141,23 @@ await test("Reise teilen im Chat (Ferdinand 09.12.2026): Auswahl der eigenen Rei
   await page.locator("#chView .ch-att").click(); await page.waitForTimeout(600);
   await page.locator("#cpOpts [data-cp=trip]").click(); await page.waitForTimeout(600);
   await page.locator("#cpBody [data-cp=sendtr]").first().click(); await page.waitForTimeout(300);
-  await page.locator("#cfPop [data-ci='1']").click(); await page.waitForTimeout(800);
+  await page.locator("#tsPop .ts-row[data-i='1']").click(); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelector("#tsPop .ts-row[aria-checked=true]").getAttribute("data-i")==="1"`), "Zeile antippen wählt nicht");
+  await page.locator("#tsPop .pf-go").click(); await page.waitForTimeout(800);
   ok(await rp(`var u = (window.__ups[0] || {}).u || {}; window.__ups.length===1 && window.__ups[0].id==="t_test" && JSON.stringify(u.invites)==='{"u":["anna@x.de"]}' && JSON.stringify(u.viewInvites)==='{"u":["anna@x.de"]}' && window.__sent[1] && window.__sent[1].trip.role==="viewer" && !window.__sent[1].trip.dy && META.t_test.invites.indexOf("anna@x.de") > -1`), "Beobachter-Einladung falsch: "+await rp(`JSON.stringify(window.__ups)+" "+JSON.stringify((window.__sent[1]||{}).trip||{}).slice(0, 120)`));
   // Nicht Admin: nur ansehen und Beobachter; ohne Freundschaft nur ansehen
   await rp(`META.t_test.owner = "u_x"; true`);
-  await rp(`cxTripAsk("t_test"); true`); await page.waitForTimeout(150);
-  ok(await rp(`document.querySelectorAll("#cfPop [data-ci]").length===2 && /nur Admins/.test($("cfPop").textContent)`), "Ohne Admin-Recht wird „Mitreisende einladen“ angeboten");
-  await rp(`$("cfPop").querySelector(".cf-no").click(); FR.friends = []; cxTripAsk("t_test"); true`); await page.waitForTimeout(150);
-  ok(await rp(`document.querySelectorAll("#cfPop [data-ci]").length===1 && /befreundet/.test($("cfPop").textContent)`), "Ohne Freundschaft wird eingeladen");
-  await rp(`$("cfPop").querySelector(".cf-no").click(); cxClose(true); chCommit = window.__cc0; closeChPage(); delete META.t_test; true`);
+  await rp(`cxTripAsk("t_test"); true`); await page.waitForTimeout(900);
+  ok(await rp(`document.querySelectorAll("#tsPop .ts-row.ts-lk").length===1 && document.querySelector("#tsPop .ts-row.ts-lk").getAttribute("data-i")==="2" && /nur Admins/.test($("tsPop").textContent)`), "Ohne Admin-Recht wird „Mitreisende einladen“ angeboten");
+  await page.locator("#tsPop .ts-row[data-i='2']").click({force:true}); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelector("#tsPop .ts-row[aria-checked=true]").getAttribute("data-i")==="0"`), "Gesperrte Zeile lässt sich wählen");
+  await page.locator("#tsPop .ts-ib[data-i='2']").click(); await page.waitForTimeout(300);
+  ok(await rp(`!!document.querySelector("#tsPop .ts-inf") && /Reise löschen/.test(document.querySelector("#tsPop .ts-inf").textContent)`), "Gesperrte Zeile lässt sich nicht erklären"); await shot("reise-teilen-gesperrt");
+  await rp(`cxTripClose(); FR.friends = []; cxTripAsk("t_test"); true`); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#tsPop .ts-row.ts-lk").length===2 && /befreundet/.test($("tsPop").textContent)`), "Ohne Freundschaft wird eingeladen");
+  await page.locator("#tsPop .pop-head .x").click(); await page.waitForTimeout(200);
+  ok(await rp(`$("tsPop").hidden`), "× schließt den Teilen-Bereich nicht");
+  await rp(`cxClose(true); chCommit = window.__cc0; closeChPage(); delete META.t_test; true`);
 });
 await test("Kontakt teilen im Chat (Ferdinand 09.12.2026): Freunde + Suche nach allen Yovamo-Namen, Tipp schickt die Profilkarte, Karte öffnet das Profil", async () => {
   await seed();
@@ -12439,10 +12468,19 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   await tapS("#catPop [data-act=fgsave]"); await page.waitForTimeout(150);
   ok(await rp(`FG.length===0 && !!document.querySelector("#catPop .fg-card")`), "Gruppe ohne Namen gespeichert");
   await page.fill("#fgName", "Familie");
-  await tapS('#catPop .frs-row[data-uid="u_anna"]'); await page.waitForTimeout(120);
-  await tapS('#catPop .frs-row[data-uid="u_ludwig"]'); await page.waitForTimeout(120);
+  // Entwurf B (11.12.): „Personen hinzufügen ›“ öffnet einen Bereich darüber, erst „n hinzufügen“ übernimmt
+  await tapS("#catPop [data-act=gbadd]");
+  await page.waitForFunction(() => window.__rp(`!!$("gbAddPop") && !$("gbAddPop").hidden`), null, {timeout:4000}).catch(() => {}); await page.waitForTimeout(700);
+  ok(await rp(`$("gbAddPop").querySelector("[data-act=gbaddok]").disabled`), "„Hinzufügen“ ohne Auswahl antippbar");
+  await tapS('#gbAddPop .frs-row[data-uid="u_anna"]'); await page.waitForTimeout(120);
+  await tapS('#gbAddPop .frs-row[data-uid="u_ludwig"]'); await page.waitForTimeout(120);
+  ok(/2 hinzufügen/.test(await page.locator("#gbAddPop [data-act=gbaddok]").textContent()) && await page.locator("#gbAddPop .frs-row.on .chg-ck svg").count()===2, "Auswahl im Bereich „Personen hinzufügen“ falsch");
+  await shot("fg-hinzufuegen");
+  await tapS("#gbAddPop [data-act=gbaddok]"); await page.waitForTimeout(250);
+  ok(await rp(`$("gbAddPop").hidden`), "„Personen hinzufügen“ schließt nicht");
   ok(await rp(`document.getElementById("fgName").value`)==="Familie", "Name geht beim Auswählen verloren");
-  ok(await page.locator("#catPop .frs-chip").count()===2, "Ausgewählte erscheinen nicht oben");
+  ok(await page.locator("#catPop .gb-row [data-act=fgtog]").count()===2 && await page.locator("#catPop .frs-chip, #catPop .frs-row").count()===0, "Mitglieder nicht genau einmal (nur mit −) gezeigt");
+  ok(/2 Personen/.test(await page.locator("#catPop .gb-sub").textContent()) && await page.locator("#catPop .gb-stk .gb-av").count()===2, "Kopf zeigt Mitglieder nicht");
   await shot("fg-bearbeiten");
   await tapS("#catPop [data-act=fgsave]"); await page.waitForTimeout(250);
   ok(await rp(`FG.length===1 && FG[0].n==="Familie" && FG[0].m.join()==="u_anna,u_ludwig"`), "Gruppe falsch gespeichert: "+await rp(`JSON.stringify(FG)`));
@@ -12489,6 +12527,9 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   await tapS('#acctPop [data-act=frmain][data-v="grp"]'); await page.waitForTimeout(250);
   await tapS('#acctPop [data-act=fgopen][data-g="gk"]'); await page.waitForTimeout(200);
   ok(await rp(`var c = getComputedStyle(document.querySelector("#catPop [data-act=fgdel]")).color.match(/\\d+/g).map(Number); c[0] > c[1] + 40`), "Löschen-Knopf nicht rot");
+  // Mitglied mit − entfernen (erst „Fertig“ speichert)
+  await tapS('#catPop .gb-rm[data-uid="u_anna"]'); await page.waitForTimeout(150);
+  ok(await page.locator('#catPop .gb-rm[data-uid="u_anna"]').count()===0 && await rp(`fgGet("gk").m.indexOf("u_anna") > -1`), "− entfernt nicht (oder speichert schon vor „Fertig“)");
   await tapS("#catPop [data-act=fgdel]"); await page.waitForTimeout(200);
   ok(await visible("#cfPop .cf-card") && await rp(`FG.length===2`), "Löschen ohne Rückfrage");
   await tapS("#cfPop .cf-ok"); await page.waitForTimeout(200);
@@ -15837,6 +15878,66 @@ await test("Ortskarte: zweite kleine Stufe beim Herunterziehen (nur Kopf + Knopf
   await shot("ortskarte-gross");
   await rp(`cardMini($("card"), true); true`); await page.waitForTimeout(150); await shot("ortskarte-klein");
 });
+await test("Rückfrage „Schwebende Glasinseln“ (Entwurf C, 11.12.): zwei Inseln unten, Symbol, Aktion volle Breite rot/blau, Abbrechen eigene Insel, Tipp daneben/Wegwischen = Abbrechen, askChoice gleich", async () => {
+  await seed();
+  // über den Foto-Kommentaren (wie IMG_3434)
+await rp(`window.__log = []; var mk = function(path){ var o = {collection:function(n){ return mk(path+"/"+n); }, doc:function(id){ return mk(path+"/"+id); },
+      set:function(d){ window.__log.push([path, d]); return Promise.resolve(); }, add:function(d){ window.__log.push([path+"/+", d]); return Promise.resolve(); }, delete:function(){ window.__log.push([path, "del"]); return Promise.resolve(); },
+      where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; }, get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return {}; }}); }};
+      return o; };
+    fbDb = Object.assign(mk(""), {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }}); acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; PROF = {name:"Ferdinand_V"}; phSocial = function(){ return true; };
+    var t0 = Date.now(); CMTS = {}; CMTS["ph:ph_a"] = [{id:"c1", pid:"ph:ph_a", text:"Sieht lecker aus", by:"u_anna", at:t0 - 7200000, col:"comments"}, {id:"c2", pid:"ph:ph_a", text:"Danke!", by:"u_me", at:t0 - 600000, col:"comments"}];
+    openJPop("p4", dayOf("p4"), "ph_a"); true`);
+  await page.waitForSelector("#pvLayer [data-act=pvcm]"); await click("#pvLayer .pv-side [data-act=pvcm]");
+  await page.waitForSelector("#pvLayer .pv-panel #pvCm"); await page.waitForTimeout(500);
+  // echter Weg: „Löschen“ am eigenen Kommentar öffnet die Rückfrage (CONFIRM.cmdel)
+  await click("#pvCm .cm[data-cid=c2] [data-act=cmdel]"); await page.waitForTimeout(900);   // Feder 0,65 s
+  ok(await visible("#cfPop > .cfc") && (await page.textContent("#cfPop #cfT"))==="Kommentar löschen?", "„Löschen“ am Kommentar öffnet nicht die neue Rückfrage");
+  await shot("rueckfrage-c-kommentar");
+  await page.locator("#cfPop .cfc-i2").click(); ok(await rp(`$("cfPop").hidden && CMTS["ph:ph_a"].length===2`), "Abbrechen am Kommentar schließt nicht oder löscht");
+  await rp(`window.__cf = 0; askConfirm("Kommentar löschen?", "", "Löschen", function(){ window.__cf++; }); 1`);
+  await page.waitForTimeout(900);
+  const g = await page.evaluate(() => { const r = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+    const c = r("#cfPop > .cfc"), a = r("#cfPop .cfc-i1"), b = r("#cfPop .cfc-i2"), ok = r("#cfPop .cfc-i1 .cf-ok");
+    return {cb:innerHeight - c.bottom, al:a.left, ar:innerWidth - a.right, gap:b.top - a.bottom, bb:innerHeight - b.bottom, okw:a.width - ok.width, okh:ok.height,
+      ic:!!document.querySelector("#cfPop .cfc-ic.del svg"), red:getComputedStyle(document.querySelector("#cfPop .cf-ok")).backgroundColor, h:a.top > innerHeight/2}; });
+  ok(g.cb < 1 && Math.abs(g.al - 8) < 1.5 && Math.abs(g.ar - 8) < 1.5 && Math.abs(g.gap - 8) < 1.5 && g.bb >= 10 && g.h, "Nicht zwei Inseln unten mit 8 px Rand: "+JSON.stringify(g));
+  ok(g.okw <= 30 && g.okh >= 50 && g.ic && /196, 88, 79/.test(g.red), "Aktion nicht rot über die volle Breite oder Symbol fehlt: "+JSON.stringify(g));
+  // Tipp in die Lücke zwischen den Inseln = daneben = Abbrechen
+  const gp = await page.evaluate(() => { const a = document.querySelector("#cfPop .cfc-i1").getBoundingClientRect(); return {x:innerWidth/2, y:a.bottom + 4}; });
+  await page.touchscreen.tap(gp.x, gp.y); await page.waitForTimeout(200);
+  ok(await rp(`$("cfPop").hidden && window.__cf===0`), "Tipp daneben schließt nicht (oder löscht)");
+  // Abbrechen-Insel
+  await rp(`askConfirm("Kommentar löschen?", "", "Löschen", function(){ window.__cf++; }); 1`); await page.waitForTimeout(800);
+  await page.locator("#cfPop .cfc-i2").click(); ok(await rp(`$("cfPop").hidden && window.__cf===0`), "Abbrechen schließt nicht");
+  // Hauptaktion
+  await rp(`askConfirm("Kommentar löschen?", "", "Löschen", function(){ window.__cf++; }); 1`); await page.waitForTimeout(800);
+  await page.locator("#cfPop .cfc-i1 .cf-ok").click(); ok(await rp(`$("cfPop").hidden && window.__cf===1`), "Löschen führt nicht aus");
+  // Wegwischen nach unten = Abbrechen
+  await rp(`askConfirm("Kommentar löschen?", "", "Löschen", function(){ window.__cf++; }); 1`); await page.waitForTimeout(900);
+  const cdp = await page.context().newCDPSession(page), y0 = await page.evaluate(() => document.querySelector("#cfPop .cfc-i1").getBoundingClientRect().top + 30);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:y0}]});
+  for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:y0 + 25*i}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  ok(await page.waitForFunction(() => window.__rp(`$("cfPop").hidden`), null, {timeout:2500}).then(() => true).catch(() => false) && await rp(`window.__cf===1`), "Wegwischen schließt nicht oder löst aus");
+  // langer Text rot, Text links neben dem Symbol oben bündig
+  await rp(`askConfirm("„Lissabon“ endgültig löschen?", "Die Reise wird mit allen Orten, Notizen und Fotos dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.", "Endgültig löschen", function(){}); 1`); await page.waitForTimeout(800);
+  await shot("rueckfrage-c-lang");
+  ok(await page.locator("#cfPop .cfc-hd.long").count()===1 && await insideViewport("#cfPop .cfc-i1"), "Langer Text nicht oben bündig oder ragt hinaus");
+  await page.locator("#cfPop .cf-no").click();
+  // nicht rot: blaue Aktion, Symbol Globus
+  await rp(`askConfirm("Foto öffentlich machen?", "Beobachter sehen das Foto dann.", "Öffentlich machen", function(){}); 1`); await page.waitForTimeout(800);
+  await shot("rueckfrage-c-blau");
+  const bl = await page.evaluate(() => [getComputedStyle(document.querySelector("#cfPop .cf-ok")).backgroundColor, !!document.querySelector("#cfPop .cfc-ic:not(.del)")]);
+  ok(/79, 116, 179/.test(bl[0]) && bl[1], "Nicht-Löschen nicht blau: "+JSON.stringify(bl));
+  await page.locator("#cfPop .cf-no").click();
+  // askChoice: Wahl in der oberen Insel, Abbrechen getrennt
+  await rp(`window.__ci = -1; askChoice("Gruppe verlassen?", "Wie soll es weitergehen?", [{lbl:"Verlassen", cls:"del", fn:function(){ window.__ci = 0; }}, {lbl:"Admin abgeben", fn:function(){ window.__ci = 1; }}]); 1`); await page.waitForTimeout(800);
+  await shot("rueckfrage-c-wahl");
+  ok(await page.locator("#cfPop .cfc-i1 [data-ci]").count()===2 && await page.locator("#cfPop .cfc-i2.cf-no").count()===1, "askChoice nicht im neuen Aufbau");
+  await page.locator("#cfPop [data-ci='1']").click(); ok(await rp(`window.__ci===1 && $("cfPop").hidden`), "askChoice wählt nicht");
+});
+
 await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem Finger, Schwelle/Schwung schließt, sonst zurück; Inhalt oben am Anfang)", async () => {
   await seed();
   const cdp = await page.context().newCDPSession(page);

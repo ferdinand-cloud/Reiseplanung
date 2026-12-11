@@ -924,21 +924,33 @@ var CONFIRM = {
   pfdel:["Reise löschen?", "Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.", "Löschen"],
   trippurge:["Endgültig löschen?", "Die Reise wird mit allen Orten, Notizen und Fotos dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.", "Endgültig löschen"],
   minvdel:["Einladung zurückziehen?", "", "Zurückziehen"],
-  fgdel:["Gruppe löschen?", "Die Personen bleiben deine Freunde – nur die Gruppe verschwindet.", "Löschen"],
+  fgdel:["Gruppe löschen?", "Die Gruppe wird entfernt. Deine Freunde bleiben, wie sie sind.", "Gruppe löschen"],
   gkeydel:["Google-Schlüssel entfernen?", "", "Entfernen"],
   tlkeydel:["Transitland-Schlüssel entfernen?", "Der ÖPNV kommt dann wieder aus OpenStreetMap.", "Entfernen"],
   evkeydel:["Ticketmaster-Schlüssel entfernen?", "Events lassen sich dann erst nach erneutem Eintragen wieder laden.", "Entfernen"]
 };
-function askConfirm(title, text, ok, fn, no, noHint){
+/* Rückfrage „Schwebende Glasinseln“ (Entwurf C, Ferdinand 11.12.2026, BEWEGUNG.md Block 2 Nr. 16): zwei Inseln unten mit 8 px Rand –
+   oben Symbol, Titel, Text und die Aktion(en) über die volle Breite, darunter eigene Insel „Abbrechen“. Fährt mit der Feder von unten ein
+   (shIn wie jeder Bereich von unten), Wegwischen nach unten oder Tipp daneben = Abbrechen. Gilt für askConfirm und askChoice. */
+function cfIc(s){ s = String(s || "");
+  return /lösch|entfern/i.test(s) ? "del" : /verlass|beend|zurückzieh|ablehn|auflös/i.test(s) ? "ban" : /privat/i.test(s) ? "lock" : /standort/i.test(s) ? "pin" : /öffentlich|sichtbar|alle|link/i.test(s) ? "globe" : "info"; }
+function cfShow(title, text, acts, no, noHint, icKey){
   var el = $("cfPop"); if(!el){ el = document.createElement("div"); el.id = "cfPop"; el.className = "cfpop"; document.body.appendChild(el); }
-  el.innerHTML = "<div class=\"cf-card\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"cfT\"><b id=\"cfT\">"+esc(title)+"</b>"+(text ? "<p>"+esc(text)+"</p>" : "")+
-    "<div class=\"cf-row\"><button type=\"button\" class=\"cf-no\">"+esc(no || "Abbrechen")+(noHint ? "<small>"+esc(noHint)+"</small>" : "")+"</button><button type=\"button\" class=\"cf-ok"+(/lösch|entfern|verlass|beend/i.test(ok) ? " del" : "")+"\">"+esc(ok)+"</button></div></div>";
-  el.hidden = false;
+  var red = /del|ban/.test(icKey);
+  el.innerHTML = "<div class=\"cf-card cfc\" role=\"alertdialog\" aria-modal=\"true\" aria-labelledby=\"cfT\"><div class=\"cfc-i1\"><div class=\"cfc-hd"+((text||"").length > 60 ? " long" : "")+"\">"+
+    "<span class=\"cfc-ic"+(red ? " del" : "")+"\">"+ic(icKey)+"</span><div class=\"cfc-tx\"><b id=\"cfT\">"+esc(title)+"</b>"+(text ? "<p>"+esc(text)+"</p>" : "")+"</div></div>"+acts+"</div>"+
+    "<button type=\"button\" class=\"cf-no cfc-i2\">"+esc(no || "Abbrechen")+(noHint ? "<small>"+esc(noHint)+"</small>" : "")+"</button></div>";
+  var was = el.hidden; el.hidden = false; if(was) shIn(el.firstElementChild);
   var close = function(){ el.hidden = true; el.innerHTML = ""; document.removeEventListener("keydown", key, true); };
   var key = function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); close(); } };
   document.addEventListener("keydown", key, true);
-  el.onclick = function(ev){ ev.stopPropagation(); if(ev.target===el || ev.target.closest(".cf-no")) close(); else if(ev.target.closest(".cf-ok")){ close(); fn(); } };
-  setTimeout(function(){ var b = el.querySelector(".cf-no"); if(b) b.focus(); }, 0);
+  if(window.matchMedia && matchMedia("(hover: hover)").matches) setTimeout(function(){ var b = el.querySelector(".cf-no"); if(b) b.focus({preventScroll:true}); }, 0);   // Tastatur/Laptop: Esc/Enter; am iPhone kein Fokusrahmen
+  return {el:el, close:close};
+}
+function askConfirm(title, text, ok, fn, no, noHint){
+  var del = /lösch|entfern|verlass|beend/i.test(ok);
+  var d = cfShow(title, text, "<div class=\"cf-row\"><button type=\"button\" class=\"cf-ok"+(del ? " del" : "")+"\">"+esc(ok)+"</button></div>", no, noHint, cfIc(del ? ok : title+" "+ok));
+  d.el.onclick = function(ev){ ev.stopPropagation(); if(ev.target===d.el || ev.target.closest(".cf-no")) d.close(); else if(ev.target.closest(".cf-ok")){ d.close(); fn(); } };
 }
 function confirmBtn(key, label, sure, act){
   var armed = confirmKey===key;
