@@ -1,12 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1098** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1099** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (0)
 
 _nichts_
 
-## Zu testen am iPhone (31)
+## Zu testen am iPhone (32)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -27,6 +27,7 @@ _nichts_
 - [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](zu-testen/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) – Reise-Menü → „Alle Reisen“: Zurück-Pfeil mittig im runden Knopf · v1063
 - [Abgleich fehlgeschlagen dauerhaft beheben](zu-testen/2026-12-11-abgleich-fehlgeschlagen.md) – Einstellungen › Konto zeigt nach dem Öffnen der App (v1095) „Synchronisiert“ statt „Abgleich fehlgeschlagen“; neue Reise/neues Ziel mit Orten anlegen, Punkt bleibt grün · v1095
 - [Bewertungen von Freunden: zwei neue Darstellungen](zu-testen/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md) – Ort mit Bewertungen von Freunden antippen – Ortskarte zeigt „Ø …“ mit Säulen je Stufe; Antippen springt im Ort-Detail zu den Balken; „Alle … Bewertungen“ öffnet die Liste mit Filter je Stufe · v1077
+- [Griffleiste beim Scrollen mit einfärben](zu-testen/2026-12-11-griffleiste-einfaerben.md) – Gemerkt/Plan/Suche öffnen und scrollen – Griffzone färbt sich mit der Suchzeile gleichmäßig ein, kein Balken · v1099
 - [Gruppe bearbeiten neu gestalten](zu-testen/2026-12-11-gruppe-bearbeiten.md) – Profil › Freunde › Gruppen › Gruppe antippen: neues Design B (Mitglieder mit −, Personen hinzufügen, Löschen mit Rückfrage), Bereich ganz unten ohne Streifen, Freundesliste ohne Gruppen unter dem Namen · v1089
 - [Karte beim Multitasking-Wischen nicht verschieben](zu-testen/2026-12-11-karte-multitasking.md) – In der Kartenansicht vom Home-Balken nach oben wischen (Multitasking) – Karte bleibt stehen; normales Verschieben geht weiter · v1096
 - [Beispielname Hannah durch Hannah ersetzen](zu-testen/2026-12-11-lena-zu-hanna.md) – Beispielnamen in Entdecken-Beispielen, Mitteilungs-Vorschau und KI-Beispielen zeigen „Hannah“ · v1096
