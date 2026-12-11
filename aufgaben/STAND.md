@@ -1,15 +1,13 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1086** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1088** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (4)
+## Wartet auf deine Entscheidung (2)
 
 - [Gruppe bearbeiten neu gestalten](wartet-auf-dich/2026-12-11-gruppe-bearbeiten.md) – Entwurf A Eine Liste / B Mitglieder zuerst / C Avatar-Leiste · Vorschläge in Projektdateien gruppe-bearbeiten/entwuerfe/ · Thread: Gruppe bearbeiten neu gestalten
-- [Lösch-Bestätigung neu gestalten](wartet-auf-dich/2026-12-11-loesch-bestaetigung.md) – Entwurf A, B oder C für den gemeinsamen Bestätigungsdialog · Vorschläge in Projektdateien loesch-bestaetigung/entwuerfe/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBkNE65qEHe1mSmCAqXPT6s)
-- [Reise teilen im Chat neu gestalten](wartet-auf-dich/2026-12-11-reise-teilen-chat.md) – Design „Reise teilen“ im Chat – A Vorschau und Auswahlzeilen, B Umschalter oder C Zwei Schritte mit runden Knöpfen · Vorschläge in Projektdateien reise-teilen-chat/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFDkwpGsT1AdSwN5iHuzXvKq)
 - [Unterkunft einplanen neu gestalten](wartet-auf-dich/2026-12-11-unterkunft-einplanen.md) – Design A/B/C für „Unterkunft einplanen“ · Vorschläge in Projektdateien unterkunft-einplanen/ (gemerkt = zur Auswahl ist entschieden, 11.12.) · Thread: Unterkunft einplanen neu gestalten
 
-## Zu testen am iPhone (21)
+## Zu testen am iPhone (23)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -29,8 +27,10 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Umschalter als Schiebeschalter (Modus, Zeitleiste/Kacheln)](zu-testen/2026-12-10-modus-umschalter-als-schiebeschalter.md) – Planen/Unterwegs oben rechts und Zeitleiste/Kacheln im Profil – jeder Tipp wechselt, der Knopf gleitet · v1064
 - [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](zu-testen/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) – Reise-Menü → „Alle Reisen“: Zurück-Pfeil mittig im runden Knopf · v1063
 - [Bewertungen von Freunden: zwei neue Darstellungen](zu-testen/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md) – Ort mit Bewertungen von Freunden antippen – Ortskarte zeigt „Ø …“ mit Säulen je Stufe; Antippen springt im Ort-Detail zu den Balken; „Alle … Bewertungen“ öffnet die Liste mit Filter je Stufe · v1077
+- [Lösch-Bestätigung neu gestalten](zu-testen/2026-12-11-loesch-bestaetigung.md) – Kommentar löschen (Foto-Kommentare) und eine andere Rückfrage – zwei Glasinseln unten, Tipp daneben/Wegwischen = Abbrechen · v1088
 - [Planer: neues Design, drei Vorschläge](zu-testen/2026-12-11-planer-design-drei-vorschlaege.md) – Planer (Reise-Menü › Planer) im neuen Aufbau „Route und Tage“ – Route oben als eine Insel (Ziele am Griff ziehen, Nächte −/+, Etappe antippen), runde Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum, darunter Tage je Ziel (Überschrift klappt ein); auch im Dunkelmodus · v1080
 - [Platzhalter-Karte mit Alternativen und Abstimmung](zu-testen/2026-12-11-platzhalter-karte.md) – Platzhalter im Plan antippen → eigene Platzhalter-Karte (Schilder auf der Karte), abstimmen, „Übernehmen“-Seite nach Stimmen · v1086
+- [Reise teilen im Chat neu gestalten](zu-testen/2026-12-11-reise-teilen-chat.md) – Chat › + › Reise teilen › Reise antippen: Bereich von unten mit Vorschau, drei Zeilen mit Kreis rechts, „Senden“ unten; i-Knopf zeigt, was die Person sieht und kann; Tipp daneben schließt nur die Info · v1087
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 
 ## In Arbeit (1)

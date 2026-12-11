@@ -5420,7 +5420,8 @@ await test("REGELN 08.12.: frühere Mitte-Pop-ups von unten, × rechts, Hauptakt
   }
   // Mitte bleibt nur für echte Entscheidungen
   await rp(`askConfirm("Ort löschen?", "", "Löschen", function(){}); 1`); await page.waitForTimeout(250);
-  ok(await rp(`var r = document.querySelector("#cfPop .cf-card").getBoundingClientRect(); innerHeight - r.bottom > 100`), "Rückfrage steht nicht mehr in der Mitte");
+  // seit 11.12.2026 (Entwurf C): Rückfragen als schwebende Glasinseln unten (BEWEGUNG.md Block 2 Nr. 16)
+  ok(await rp(`var r = document.querySelector("#cfPop .cfc-i2").getBoundingClientRect(); innerHeight - r.bottom < 40`), "Rückfrage nicht unten als Glasinseln");
   await rp(`document.querySelector("#cfPop .cf-no").click(); 1`);
   // Reise-Menü fährt mit der Einheitsgeschwindigkeit ein (srup in UPANIM), Highlight-Bereich ist wegwischbar, alte Reise-Detailkarte entfällt
   await rp(`closeMenus(); $("tripBtn").click(); 1`); await page.waitForTimeout(60);
@@ -6013,8 +6014,8 @@ await test("Nächte je Ziel: −/+ mit Fortschritt, neues Ziel bekommt offene N�
   // ein Ziel über die ganze Reise → zweites Ziel: keine Nacht frei → Frage mit drei Knöpfen
   const N = JSON.parse(await rp(`(function(){ var t = T(); t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:"", to:""}]; tdraft = tripToDraft(t, "edit"); tab = "trip"; renderSheet(); ortAdd(); return JSON.stringify(nCount(t.start, t.end)); })()`));
   await page.waitForSelector("#cfPop:not([hidden]) .cf-col");
-  const bt = await page.locator("#cfPop .cf-col button").allTextContents();
-  ok(bt.length===4 && /verlängern/.test(bt[0]) && /New York.*abgeben/.test(bt[1]) && /Ohne Nächte/.test(bt[2]), "Frage ohne die drei Wege: "+JSON.stringify(bt));
+  const bt = await page.locator("#cfPop .cf-col button").allTextContents();   // „Abbrechen“ seit 11.12. eigene Insel
+  ok(bt.length===3 && /verlängern/.test(bt[0]) && /New York.*abgeben/.test(bt[1]) && /Ohne Nächte/.test(bt[2]), "Frage ohne die drei Wege: "+JSON.stringify(bt));
   await page.locator("#cfPop .cf-col button", {hasText:"abgeben"}).click();
   let st = JSON.parse(await rp(`JSON.stringify({nn:tdraft.orte.map(function(o){ return o.nn; }), fr:tdraft.orte.map(function(o){ return [o.from, o.to]; }), s:T().start, e:T().end, prog:(document.querySelector("#tForm .nn-prog")||{}).textContent||"", n:document.querySelectorAll("#tForm .tf-item.zc .tf-grip").length})`));
   ok(st.nn[0]===N-1 && st.nn[1]===1 && st.fr[1][0]===st.fr[0][1] && st.fr[1][1]===st.e && st.prog===N+"/"+N+" Nächte geplant" && st.n===2, "Nacht abgeben falsch: "+JSON.stringify(st));
@@ -15875,6 +15876,55 @@ await test("Ortskarte: zweite kleine Stufe beim Herunterziehen (nur Kopf + Knopf
   await shot("ortskarte-gross");
   await rp(`cardMini($("card"), true); true`); await page.waitForTimeout(150); await shot("ortskarte-klein");
 });
+await test("Rückfrage „Schwebende Glasinseln“ (Entwurf C, 11.12.): zwei Inseln unten, Symbol, Aktion volle Breite rot/blau, Abbrechen eigene Insel, Tipp daneben/Wegwischen = Abbrechen, askChoice gleich", async () => {
+  await seed();
+  // über den Foto-Kommentaren (wie IMG_3434)
+  await rp(`fbDb = null; var t0 = Date.now(); CMTS = {}; CMTS["ph:ph_a"] = [{id:"c1", pid:"ph:ph_a", text:"Sieht lecker aus", by:"u_me", at:t0 - 7200000, col:"comments"}]; openJPop("p4", dayOf("p4"), "ph_a"); true`).catch(() => {});
+  if(await page.locator("#pvLayer .pv-side [data-act=pvcm]").count()){ await click("#pvLayer .pv-side [data-act=pvcm]"); await page.waitForTimeout(500); }
+  await rp(`window.__cf = 0; askConfirm("Kommentar löschen?", "", "Löschen", function(){ window.__cf++; }); 1`);
+  await page.waitForTimeout(900);   // Feder 0,65 s
+  await shot("rueckfrage-c-kommentar");
+  const g = await page.evaluate(() => { const r = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+    const c = r("#cfPop > .cfc"), a = r("#cfPop .cfc-i1"), b = r("#cfPop .cfc-i2"), ok = r("#cfPop .cfc-i1 .cf-ok");
+    return {cb:innerHeight - c.bottom, al:a.left, ar:innerWidth - a.right, gap:b.top - a.bottom, bb:innerHeight - b.bottom, okw:a.width - ok.width, okh:ok.height,
+      ic:!!document.querySelector("#cfPop .cfc-ic.del svg"), red:getComputedStyle(document.querySelector("#cfPop .cf-ok")).backgroundColor, h:a.top > innerHeight/2}; });
+  ok(g.cb < 1 && Math.abs(g.al - 8) < 1.5 && Math.abs(g.ar - 8) < 1.5 && Math.abs(g.gap - 8) < 1.5 && g.bb >= 10 && g.h, "Nicht zwei Inseln unten mit 8 px Rand: "+JSON.stringify(g));
+  ok(g.okw <= 30 && g.okh >= 50 && g.ic && /196, 88, 79/.test(g.red), "Aktion nicht rot über die volle Breite oder Symbol fehlt: "+JSON.stringify(g));
+  // Tipp in die Lücke zwischen den Inseln = daneben = Abbrechen
+  const gp = await page.evaluate(() => { const a = document.querySelector("#cfPop .cfc-i1").getBoundingClientRect(); return {x:innerWidth/2, y:a.bottom + 4}; });
+  await page.touchscreen.tap(gp.x, gp.y); await page.waitForTimeout(200);
+  ok(await rp(`$("cfPop").hidden && window.__cf===0`), "Tipp daneben schließt nicht (oder löscht)");
+  // Abbrechen-Insel
+  await rp(`askConfirm("Kommentar löschen?", "", "Löschen", function(){ window.__cf++; }); 1`); await page.waitForTimeout(800);
+  await page.locator("#cfPop .cfc-i2").click(); ok(await rp(`$("cfPop").hidden && window.__cf===0`), "Abbrechen schließt nicht");
+  // Hauptaktion
+  await rp(`askConfirm("Kommentar löschen?", "", "Löschen", function(){ window.__cf++; }); 1`); await page.waitForTimeout(800);
+  await page.locator("#cfPop .cfc-i1 .cf-ok").click(); ok(await rp(`$("cfPop").hidden && window.__cf===1`), "Löschen führt nicht aus");
+  // Wegwischen nach unten = Abbrechen
+  await rp(`askConfirm("Kommentar löschen?", "", "Löschen", function(){ window.__cf++; }); 1`); await page.waitForTimeout(900);
+  const cdp = await page.context().newCDPSession(page), y0 = await page.evaluate(() => document.querySelector("#cfPop .cfc-i1").getBoundingClientRect().top + 30);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:200, y:y0}]});
+  for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:200, y:y0 + 25*i}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  ok(await page.waitForFunction(() => window.__rp(`$("cfPop").hidden`), null, {timeout:2500}).then(() => true).catch(() => false) && await rp(`window.__cf===1`), "Wegwischen schließt nicht oder löst aus");
+  // langer Text rot, Text links neben dem Symbol oben bündig
+  await rp(`askConfirm("„Lissabon“ endgültig löschen?", "Die Reise wird mit allen Orten, Notizen und Fotos dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.", "Endgültig löschen", function(){}); 1`); await page.waitForTimeout(800);
+  await shot("rueckfrage-c-lang");
+  ok(await page.locator("#cfPop .cfc-hd.long").count()===1 && await insideViewport("#cfPop .cfc-i1"), "Langer Text nicht oben bündig oder ragt hinaus");
+  await page.locator("#cfPop .cf-no").click();
+  // nicht rot: blaue Aktion, Symbol Globus
+  await rp(`askConfirm("Foto öffentlich machen?", "Beobachter sehen das Foto dann.", "Öffentlich machen", function(){}); 1`); await page.waitForTimeout(800);
+  await shot("rueckfrage-c-blau");
+  const bl = await page.evaluate(() => [getComputedStyle(document.querySelector("#cfPop .cf-ok")).backgroundColor, !!document.querySelector("#cfPop .cfc-ic:not(.del)")]);
+  ok(/79, 116, 179/.test(bl[0]) && bl[1], "Nicht-Löschen nicht blau: "+JSON.stringify(bl));
+  await page.locator("#cfPop .cf-no").click();
+  // askChoice: Wahl in der oberen Insel, Abbrechen getrennt
+  await rp(`window.__ci = -1; askChoice("Gruppe verlassen?", "Wie soll es weitergehen?", [{lbl:"Verlassen", cls:"del", fn:function(){ window.__ci = 0; }}, {lbl:"Admin abgeben", fn:function(){ window.__ci = 1; }}]); 1`); await page.waitForTimeout(800);
+  await shot("rueckfrage-c-wahl");
+  ok(await page.locator("#cfPop .cfc-i1 [data-ci]").count()===2 && await page.locator("#cfPop .cfc-i2.cf-no").count()===1, "askChoice nicht im neuen Aufbau");
+  await page.locator("#cfPop [data-ci='1']").click(); ok(await rp(`window.__ci===1 && $("cfPop").hidden`), "askChoice wählt nicht");
+});
+
 await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem Finger, Schwelle/Schwung schließt, sonst zurück; Inhalt oben am Anfang)", async () => {
   await seed();
   const cdp = await page.context().newCDPSession(page);
