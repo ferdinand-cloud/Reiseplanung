@@ -37,15 +37,15 @@ _nichts_
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 - [Unterkunft einplanen neu gestalten](zu-testen/2026-12-11-unterkunft-einplanen.md) – Hotel antippen › Unterkunft: Nächte-Leiste (Tag antippen, Enden ziehen), Uhrzeit, Buchungsdaten, „Nur zur Auswahl merken“ → Liste; Hotel auf der Karte merken → zählt unter Unterkünfte · v1091
 
-## In Arbeit (2)
+## In Arbeit (3)
 
+- [Roadtrip mit 2 Unterkünften](in-arbeit/2026-12-06-roadtrip-mit-2-unterkuenften.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFFFxBLrcMA1BavKrDgfdgKb)
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [Zwei-Finger-Geste verkleinert die ganze App (überall)](in-arbeit/2026-12-11-ganze-app-zoombar.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFKMX1Pbz6tJhgi3H11md927))
 
-## Als Nächstes (4, in dieser Reihenfolge)
+## Als Nächstes (3, in dieser Reihenfolge)
 
 - [Profilseite anderer Personen](offen/2026-12-06-profilseite-anderer-personen.md) – nicht ok: 2026-12-11 – Reiter Reisen/Tipps/Fotos/Karte/Gemeinsam funktionieren. Aber: Öffnet man das fremde Profil über den Chat, fehlt unten die Navigationsleiste. (Karte noch flach statt Globus – eigene Aufgabe „Globus auch im fremden Profil“.)
-- [Roadtrip mit 2 Unterkünften](offen/2026-12-06-roadtrip-mit-2-unterkuenften.md) – nicht ok: 2026-12-11 – Funktion fehlerhaft: Ferdinand kann der Reise keine Unterkünfte hinzufügen. Weder in der Ortskarte eines Hotels gibt es die Option dazu, noch im Reiseplan dort, wo man die Unterkünfte plant. (Im Code vorgesehen: „Nacht …: noch keine Unterkunft“ im Planer (plstay), Kachel „Unterkunft“ in der Ortskarte (poistay), „+“ unter „Unterkünfte“ (stayadd).) Thread: VOR Beginn der Bearbeitung Ferdinand konkrete Fragen stellen, was genau das Problem ist.
 - [Navigationsleiste: Symbol färbt sich beim Wischen zu spät](offen/2026-12-11-leiste-symbol-faerbt-beim-wischen-zu-spaet.md)
 - [Suche: Tipp auf Profilbild öffnet das Profil](offen/2026-12-11-suche-profilbild-oeffnet-profil.md)
 
