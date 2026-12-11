@@ -410,18 +410,23 @@ function merge3(B, L, R){
 }
 function rowTrip(snap){ var v = snap && snap.exists ? snap.data() : null; if(!v) return {exists:false}; var d = null; try { d = v.json ? JSON.parse(v.json) : null; } catch(e){} return {exists:true, deleted:!!v.deleted || !d, data:d, updatedAt:v.updatedAt||0}; }
 var pushing = false;
+// Abgleich-Fehler auch ins Fehlerprotokoll (Einstellungen › Daten), mit Code und Reise – sonst war nur „fehlgeschlagen“ zu sehen
+function syncErr(e, wo){ if(!navigator.onLine) return; try { errNote("Abgleich: "+(e && (e.code || e.message) || e)+(wo ? " ("+wo+")" : ""), e && e.stack, "sync"); } catch(x){} }
 function acctPush(){
   if(!fbDb || !acct.user || pushing || !navigator.onLine) return;
   Object.keys(pend).forEach(function(id){ if(isViewerOf(id) || (S.trips[id] && S.trips[id].seed)) delete pend[id]; }); // Platzhalter nie ins Konto
   var ids = Object.keys(pend), dels = Object.keys(delPend); if(!ids.length && !dels.length) return;
   pushing = true; setAcct("sync");
-  var changedLocal = false, Lsnap = {};
+  var changedLocal = false, Lsnap = {}, pvLater = {};
   // je Reise eine Transaktion: Server-Stand lesen, mit eigener Änderung zusammenführen, schreiben
   var jobs = ids.map(function(id){
     var usePv = !!S.trips[id] && (privOf(S.trips[id]) || privOf(BASE[id]) || !!(PVD[id] && PVD[id].exists));
     return fbDb.runTransaction(function(tx){
-      var ref = tripRef(id);
-      return (usePv ? tx.get(privRef(id)) : Promise.resolve(null)).then(function(psnap){ return tx.get(ref).then(function(snap){
+      var ref = tripRef(id); delete pvLater[id];
+      // erst die Reise lesen: priv/data einer noch nicht angelegten Reise lehnen die Regeln ab (tripEditor() liest die Reise
+      // VOR der Transaktion) – neue Reise mit privaten Teilen daher in zwei Schritten: erst die Reise, im nächsten Durchgang priv/data.
+      // Vorher scheiterte jeder Abgleich dauerhaft („Abgleich fehlgeschlagen“, Ferdinand 11.12.2026, FEHLERPROTOKOLL).
+      return tx.get(ref).then(function(snap){ return (usePv && snap.exists ? tx.get(privRef(id)) : Promise.resolve(null)).then(function(psnap){
         var L = S.trips[id]; if(!L) return null;
         Lsnap[id] = JSON.parse(JSON.stringify(L));
         var R = rowTrip(snap), B = BASE[id], M = Lsnap[id], isNew = !R.exists;
@@ -434,13 +439,14 @@ function acctPush(){
         var doc = {json:JSON.stringify(pubOf(M)), deleted:false, updatedAt:M.updatedAt, name:M.name||""};
         if(isNew){ doc.owner = acct.user.uid; doc.members = [acct.user.uid]; doc.memberEmails = {}; doc.memberEmails[acct.user.uid] = myMail(); doc.invites = (NEWINV[id]||[]).slice(); }
         tx.set(ref, doc, {merge:true});
-        if(usePv){ tx.set(privRef(id), {json:JSON.stringify(M), updatedAt:M.updatedAt}); }
+        if(usePv && isNew) pvLater[id] = 1;
+        else if(usePv){ tx.set(privRef(id), {json:JSON.stringify(M), updatedAt:M.updatedAt}); }
         if(isNew){ META[id] = {owner:acct.user.uid, members:[acct.user.uid], memberEmails:doc.memberEmails, invites:doc.invites.slice(), viewers:[], viewInvites:[], admins:[]}; delete NEWINV[id]; }
         return M;
       }); });
     }).then(function(M){
       if(!M) return;
-      if(usePv) PVD[id] = {exists:true, data:jclone(M), updatedAt:M.updatedAt, ready:true};
+      if(usePv && !pvLater[id]) PVD[id] = {exists:true, data:jclone(M), updatedAt:M.updatedAt, ready:true};
       shareSync(id, M);
       KNOWN[id] = 1; saveKnown();
       var C = S.trips[id], Ls = Lsnap[id];
@@ -456,14 +462,15 @@ function acctPush(){
         if(tripSig(N)!==tripSig(C)){ S.trips[id] = N; changedLocal = true; }
         lastLocal[id] = tripSig(S.trips[id]); pend[id] = 1;
       }
-    });
+      if(pvLater[id]) pend[id] = 1; // private Teile im nächsten Durchgang (Reise ist jetzt angelegt)
+    }, function(e){ syncErr(e, "Reise "+id); throw e; });
   }).concat(dels.map(function(id){
     var m = META[id], FV = window.firebase.firestore.FieldValue;
     // Besitzer löscht die Reise für alle; Mitreisende verlassen sie nur
     var job = (!m || m.owner===acct.user.uid) ? tripRef(id).set({json:"", deleted:true, updatedAt:delPend[id]}, {merge:true})
             : tripRef(id).update((function(){ var u = {members:FV.arrayRemove(acct.user.uid), viewers:FV.arrayRemove(acct.user.uid)}; u["memberEmails."+acct.user.uid] = FV.delete(); if(m && (m.admins||[]).indexOf(acct.user.uid) > -1) u.admins = FV.arrayRemove(acct.user.uid); return u; })());
     if(!m || m.owner===acct.user.uid){ privRef(id).delete().catch(function(){}); job = job.then(function(){ tripPurgeSubs(id); }); }
-    return job.then(function(){ delete delPend[id]; delete KNOWN[id]; saveKnown(); setBase(id, null); });
+    return job.then(function(){ delete delPend[id]; delete KNOWN[id]; saveKnown(); setBase(id, null); }, function(e){ syncErr(e, "Löschen "+id); throw e; });
   }));
   Promise.all(jobs).then(function(){
     pushing = false; lsSet("rp-pend", JSON.stringify({p:pend, d:delPend})); lsSet(KEY, JSON.stringify(S));

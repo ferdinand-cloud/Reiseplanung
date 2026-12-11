@@ -16499,6 +16499,42 @@ await test("Altlasten: Reise endgültig löschen leert Fotos, Kommentare, privat
   ok(await rp(`String(acctPush).indexOf("tripPurgeSubs(id)") > -1`), "acctPush ruft tripPurgeSubs nicht auf");
 });
 
+await test("Abgleich: neue Reise mit privaten Teilen wird angelegt (erst Reise, dann priv/data) – kein dauerhaftes „Abgleich fehlgeschlagen“", async () => {
+  // Ferdinand 11.12.2026 (IMG_3442): Regeln lehnen priv/data einer noch nicht angelegten Reise ab (tripEditor() liest die Reise vor der Transaktion).
+  // Der Ersatz-Server unten verhält sich wie die Regeln (regeln/tests/regeln-test-abgleich.mjs).
+  await seed();
+  const r = await rp(`(function(){
+    var srv = {}, log = [], err = null;
+    function ref(k){ return {_k:k, collection:function(){ return {doc:function(){ return ref(k+"/priv"); }}; }}; }
+    var oT = tripRef, oP = privRef, oDb = fbDb, oU = acct.user, oSS = shareSync, oSoon = acctPushSoon;
+    tripRef = function(id){ return ref("t/"+id); }; privRef = function(id){ return ref("t/"+id+"/priv"); };
+    shareSync = function(){}; acctPushSoon = function(){};
+    var any = function(){ var f = function(){ return P; }, P = new Proxy(f, {get:function(o, k){ return k==="then" ? undefined : k==="get" || k==="set" || k==="update" || k==="delete" ? function(){ return Promise.resolve({exists:false, size:0, docs:[], data:function(){ return {}; }}); } : k==="onSnapshot" ? function(){ return function(){}; } : P; }}); return P; };
+    fbDb = {collection:function(){ return any(); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }, runTransaction:function(fn){ var W = [], pre = JSON.parse(JSON.stringify(srv));
+      var tx = {get:function(r){ var tk = r._k.split("/priv")[0]; if(r._k!==tk && !pre[tk]) return Promise.reject({code:"permission-denied", message:"Missing or insufficient permissions."});
+          var v = pre[r._k]; return Promise.resolve({exists:!!v, data:function(){ return v; }}); },
+        set:function(r, d){ W.push([r._k, d]); }};
+      return Promise.resolve(fn(tx)).then(function(res){
+        if(W.some(function(w){ return w[0].indexOf("/priv") > -1 && !pre[w[0].split("/priv")[0]]; })) throw {code:"permission-denied", message:"Missing or insufficient permissions."};
+        W.forEach(function(w){ srv[w[0]] = Object.assign({}, srv[w[0]]||{}, w[1]); log.push(w[0]); }); return res; }); }};
+    acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true};
+    var id = "t_abgl", t = JSON.parse(JSON.stringify(S.trips[S.cur])); t.id = id; delete t.seed; t.name = "Neu privat";
+    var pid = Object.keys(t.places||{})[0]; t.privP = {}; t.privP[pid] = 1; S.trips[id] = t; delete BASE[id]; delete META[id]; delete PVD[id];
+    Object.keys(pend).forEach(function(k){ delete pend[k]; }); pend[id] = 1;
+    function wait(){ return new Promise(function(ok){ (function w(){ if(!pushing) ok(); else setTimeout(w, 20); })(); }); }
+    acctPush();
+    return wait().then(function(){ var a = {st:acct.state, log:log.slice(), pend:!!pend[id]}; acctPush(); return wait().then(function(){
+      var pv = srv["t/"+id+"/priv"], pub = srv["t/"+id];
+      var out = {a:a, st:acct.state, log:log, pend:!!pend[id], pubPriv:pub && pub.json.indexOf('"privP"') > -1, pvPriv:!!(pv && JSON.parse(pv.json).privP && JSON.parse(pv.json).privP[pid]), owner:pub && pub.owner};
+      tripRef = oT; privRef = oP; fbDb = oDb; acct.user = oU; shareSync = oSS; acctPushSoon = oSoon; delete S.trips[id]; delete pend[id];
+      return JSON.stringify(out); }); });
+  })()`);
+  const o = JSON.parse(r);
+  ok(o.a.st==="ok" && o.a.log.join()==="t/t_abgl" && o.a.pend, "1. Durchgang soll nur die Reise anlegen und priv/data vormerken: "+r);
+  ok(o.st==="ok" && o.log.join()==="t/t_abgl,t/t_abgl,t/t_abgl/priv" && !o.pend, "2. Durchgang soll priv/data schreiben: "+r);
+  ok(o.pvPriv && !o.pubPriv && o.owner==="u_me", "Privates gehört nur nach priv/data: "+r);
+});
+
 await test("Altlasten: Datenmüll prüfen (Konto › Daten) zählt Reste gelöschter Reisen und Orte – nur lesend", async () => {
   // Ferdinand 08.12.2026 (Analyse Punkt 5): Altbestand suchen und als Liste mit Anzahl vorlegen, gelöscht wird nichts
   await seed();
