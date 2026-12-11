@@ -1,12 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1097** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1098** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (1)
+## Wartet auf deine Entscheidung (0)
 
-- [Menüs immer ganz im Bildschirm zeigen](wartet-auf-dich/2026-12-11-menues-im-bildschirm.md) – wie Menüs am Knopf ausweichen, wenn sie nicht passen (Ausweichen wie iOS / kürzer + scrollen / Bereich von unten) · Vorschläge im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBGDoNEXv7pFxJLStarDu6e)
+_nichts_
 
-## Zu testen am iPhone (30)
+## Zu testen am iPhone (31)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -31,6 +31,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Karte beim Multitasking-Wischen nicht verschieben](zu-testen/2026-12-11-karte-multitasking.md) – In der Kartenansicht vom Home-Balken nach oben wischen (Multitasking) – Karte bleibt stehen; normales Verschieben geht weiter · v1096
 - [Beispielname Hannah durch Hannah ersetzen](zu-testen/2026-12-11-lena-zu-hanna.md) – Beispielnamen in Entdecken-Beispielen, Mitteilungs-Vorschau und KI-Beispielen zeigen „Hannah“ · v1096
 - [Lösch-Bestätigung neu gestalten](zu-testen/2026-12-11-loesch-bestaetigung.md) – Kommentar löschen (Foto-Kommentare) und eine andere Rückfrage – zwei Glasinseln unten, Tipp daneben/Wegwischen = Abbrechen · v1088
+- [Menüs immer ganz im Bildschirm zeigen](zu-testen/2026-12-11-menues-im-bildschirm.md) – Gemerkt groß, „Nach …“ öffnen – Menü ganz sichtbar unter der Statusleiste; andere Menüs (⋯, Plus, Sortieren) nahe am Rand · v1098
 - [Mitteilungen: Haken nicht beim Scrollen umschalten](zu-testen/2026-12-11-mitteilungen-tippschutz.md) – Einstellungen › Mitteilungen – Liste schaltet beim Scrollen nichts um, Tipp öffnet Bereich mit Schaltern und wischbarer Vorschau · v1092
 - [Planer: neues Design, drei Vorschläge](zu-testen/2026-12-11-planer-design-drei-vorschlaege.md) – Planer (Reise-Menü › Planer) im neuen Aufbau „Route und Tage“ – Route oben als eine Insel (Ziele am Griff ziehen, Nächte −/+, Etappe antippen), runde Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum, darunter Tage je Ziel (Überschrift klappt ein); auch im Dunkelmodus · v1080
 - [Platzhalter-Karte mit Alternativen und Abstimmung](zu-testen/2026-12-11-platzhalter-karte.md) – Platzhalter im Plan antippen → eigene Platzhalter-Karte (Schilder auf der Karte), abstimmen, „Übernehmen“-Seite nach Stimmen · v1090
