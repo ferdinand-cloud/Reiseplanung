@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Yovamo</title>
 <meta name="description" content="Reisen planen mit Karte, gemerkten Orten, Tagesrouten und U-Bahn-Verbindungen.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -51,6 +51,8 @@
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
+/* Die App selbst zoomt nie (Ferdinand 11.12.2026): pinch-zoom/Doppeltipp-Zoom fehlen im erlaubten touch-action. touch-action wirkt als Schnittmenge aller Vorfahren, darum reicht html; die Karte (touch-action:none) zoomt per JS weiter selbst. Zusätzlich gesture* in 01-grund.js (APPZOOM). */
+html{touch-action:pan-x pan-y}
 body{margin:0;background:var(--water);color:var(--ink);font:400 15px/1.4 var(--f-body);overflow:hidden;-webkit-text-size-adjust:100%}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -9683,6 +9685,11 @@ body:has(#plhPop:not([hidden])) #stsBox{opacity:0;pointer-events:none}
 (function(){
 "use strict";
 /*@@ src/teile/01-grund.js @@*/
+/* ---------- Die App selbst zoomt nie (Ferdinand 11.12.2026) ----------
+   iOS-Safari ignoriert seit iOS 10 user-scalable=no im Browser. Darum: Safaris eigene gesture*-Ereignisse (nur für den Seitenzoom, MapLibre und die Foto-Zooms nutzen touch/pointer)
+   überall abfangen, dazu html{touch-action:pan-x pan-y} (app.css) gegen Zwei-Finger- und Doppeltipp-Zoom. Die Karte zoomt weiter nur sich selbst. */
+var APPZOOM = function(e){ if(e.cancelable !== false) e.preventDefault(); };
+["gesturestart", "gesturechange", "gestureend"].forEach(function(n){ document.addEventListener(n, APPZOOM, {passive:false, capture:true}); });
 /* ---------- Fehlerfänger: unerwartete Fehler sichtbar machen ----------
    Jeder Fehler (auch abgelehnte Promises) kommt in einen Ringpuffer der letzten 20 auf dem Gerät (rp-err, Einstellungen › Fehlerprotokoll).
    Angemeldet und „Fehler automatisch senden“ an: gebündelt nach 10 s, höchstens 5 je Stunde, als errors/{id} in Firestore (nur anlegen, lesen nur in der Konsole). */

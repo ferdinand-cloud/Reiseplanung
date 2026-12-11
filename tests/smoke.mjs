@@ -13292,6 +13292,28 @@ await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats
   await rp(`NT.items = NT.items.filter(function(x){ return !/test/.test(x.id); }); ntUid = window.__u0; lsSet("rp-ntoff", ""); CH.list = []; CH.byId = {}; closeSettings(); true`);
 });
 
+await test("Regel: die App selbst zoomt nie (Zwei Finger/Doppeltipp), die Karte zoomt weiter", async () => {
+  await seed();
+  // Ferdinand 11.12.2026: Zusammenziehen mit zwei Fingern verkleinerte auf allen Seiten die ganze App
+  ok(await rp(`/user-scalable=no/.test(document.querySelector("meta[name=viewport]").content) && /maximum-scale=1/.test(document.querySelector("meta[name=viewport]").content)`), "Viewport erlaubt Seitenzoom");
+  ok(await rp(`getComputedStyle(document.documentElement).touchAction==="pan-x pan-y"`), "html erlaubt Zoom per touch-action: "+await rp(`getComputedStyle(document.documentElement).touchAction`));
+  // Safaris Seitenzoom-Ereignisse werden überall abgefangen, auf jeder Seite
+  const gest = `(function(){ var bad = []; ["body", "#map", ".tabbar", "#sheet", "#profView", "#chView", "#acctPop"].forEach(function(q){ var el = document.querySelector(q) || document.body;
+    ["gesturestart","gesturechange"].forEach(function(n){ var e = new Event(n, {cancelable:true, bubbles:true}); el.dispatchEvent(e); if(!e.defaultPrevented) bad.push(q+" "+n); }); }); return bad.join(", "); })()`;
+  { const bad = await rp(gest); ok(!bad, "Seitenzoom nicht abgefangen: "+bad); }
+  // Karte: Zwei-Finger-Geste zoomt weiter die Karte (MapLibre über Touch-Ereignisse)
+  await rp(`closeMenus(); map.jumpTo({zoom:12}); true`); await page.waitForTimeout(300);
+  const z0 = +(await rp(`map.getZoom()`));
+  const cdp = await page.context().newCDPSession(page);
+  const r = JSON.parse(await rp(`JSON.stringify((function(){ var b = $("map").getBoundingClientRect(); return {x:b.left + b.width/2, y:b.top + b.height*0.35}; })())`));
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:r.x-30, y:r.y, id:1}, {x:r.x+30, y:r.y, id:2}]});
+  for(let i = 1; i <= 8; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:r.x-30-i*12, y:r.y, id:1}, {x:r.x+30+i*12, y:r.y, id:2}]}); await page.waitForTimeout(30); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(600);
+  const z1 = +(await rp(`map.getZoom()`));
+  ok(z1 > z0 + 0.3, "Zwei Finger zoomen die Karte nicht mehr: "+z0+" → "+z1);
+  ok(await rp(`!window.visualViewport || window.visualViewport.scale===1`), "Seite ist gezoomt");
+});
+
 await test("Regel: keine Seite lässt sich seitlich verschieben (Ausnahme gewollte Querlisten mit scroll-snap x und Karte)", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__p0 = PROF; PROF = {name:"ich", nameLower:"ich"}; true`);

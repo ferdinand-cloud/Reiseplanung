@@ -1,3 +1,8 @@
+/* ---------- Die App selbst zoomt nie (Ferdinand 11.12.2026) ----------
+   iOS-Safari ignoriert seit iOS 10 user-scalable=no im Browser. Darum: Safaris eigene gesture*-Ereignisse (nur für den Seitenzoom, MapLibre und die Foto-Zooms nutzen touch/pointer)
+   überall abfangen, dazu html{touch-action:pan-x pan-y} (app.css) gegen Zwei-Finger- und Doppeltipp-Zoom. Die Karte zoomt weiter nur sich selbst. */
+var APPZOOM = function(e){ if(e.cancelable !== false) e.preventDefault(); };
+["gesturestart", "gesturechange", "gestureend"].forEach(function(n){ document.addEventListener(n, APPZOOM, {passive:false, capture:true}); });
 /* ---------- Fehlerfänger: unerwartete Fehler sichtbar machen ----------
    Jeder Fehler (auch abgelehnte Promises) kommt in einen Ringpuffer der letzten 20 auf dem Gerät (rp-err, Einstellungen › Fehlerprotokoll).
    Angemeldet und „Fehler automatisch senden“ an: gebündelt nach 10 s, höchstens 5 je Stunde, als errors/{id} in Firestore (nur anlegen, lesen nur in der Konsole). */

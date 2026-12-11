@@ -11,6 +11,7 @@
 ---
 
 ## 1 Grundsätze
+- **Zwei Finger verkleinern die ganze App (alle Seiten, iPhone)** · *falsch:* Seitenzoom nur je Vollbild abgefangen (`noPinch`), Viewport ohne Sperre; iOS ignoriert `user-scalable=no` im Browser ohnehin · *richtig:* `gesture*` global abfangen (`APPZOOM`) + `html{touch-action:pan-x pan-y}` + Viewport-Sperre → Regel 1 Nr. 11 · Test „Regel: die App selbst zoomt nie …“ · v1100.
 - **Bereich fährt eckig nach, Kante springt** · *falsch:* `clip-path`, `height`, `filter` oder Abstände je Bild bewegt (WebKit rechnet das auf dem Hauptfaden, `transform` läuft getrennt, beides gerät aus dem Takt) · *richtig:* nur `transform`/`opacity`, Abschneiden über einen festen Rahmen mit `overflow:hidden` → Regel 1 Nr. 5 · v952.
 - **Menü startet doppelt (läuft zweimal ein)** · *falsch:* Klasse `.fx-in` entfernt, dadurch startet die Grund-Animation neu · *richtig:* `settle()`/`unrest()` in `01-grund.js` · Test „Effekte flüssig (09.12.)“ · v921.
 - **Bewegung ruckt beim Umstellen von Dauer/Kurve** · *falsch:* Dauer nach dem ersten Bild geändert, Bewegung beginnt neu · *richtig:* `upPre` + Kurven-Rechner `bzAt`/`bzInv`, an derselben Stelle weiter → Regel 1 Nr. 6 · v921.

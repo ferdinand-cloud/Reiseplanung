@@ -28,6 +28,8 @@
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
+/* Die App selbst zoomt nie (Ferdinand 11.12.2026): pinch-zoom/Doppeltipp-Zoom fehlen im erlaubten touch-action. touch-action wirkt als Schnittmenge aller Vorfahren, darum reicht html; die Karte (touch-action:none) zoomt per JS weiter selbst. Zusätzlich gesture* in 01-grund.js (APPZOOM). */
+html{touch-action:pan-x pan-y}
 body{margin:0;background:var(--water);color:var(--ink);font:400 15px/1.4 var(--f-body);overflow:hidden;-webkit-text-size-adjust:100%}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}

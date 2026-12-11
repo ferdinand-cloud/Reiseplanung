@@ -41,7 +41,8 @@ So ist die Datei aufgebaut:
 9. **Keine Töne.** Haptik erst in der iPhone-App (Capacitor Haptics). Im Web gibt es keinen Trick, vorhandene `navigator.vibrate`-Aufrufe (nur Android) dürfen bleiben. **Ausnahme Navigation (Ferdinand 10.12.2026):** Hinweiston und gesprochene Ansagen sind in der Routenführung erlaubt, aber nur, wenn man sie dort einschaltet (Knopf mit drei Stufen: Stumm, nur Hinweiston, Ansagen; Standard zu Fuß, Rad und ÖPNV stumm, Auto mit Ansagen).
 10. **Zucken wird gemessen, nicht geraten:** Bewegung Bild für Bild aufzeichnen (rAF-Messung der Lage je Element), dann beheben. „Fertig“ erst nach Prüfung im iPhone-Format auf der Live-Seite.
 
-**Im Code:** Kurven `EASE` in `26-effekte.js`; `reduceMotion`; `settle()`/`unrest()` und `upPre` in `01-grund.js`. Neue Namen in `26-effekte.js` vorher mit `grep -n "var NAME\|function NAME" src/teile/*.js` prüfen (Kollisionen). Endlose Animationen filtern Tests über `iterations===Infinity`.
+11. **Die App selbst zoomt nie** (Ferdinand 11.12.2026): Zwei Finger zusammen- oder auseinanderziehen und Doppeltippen verändern nirgends die Größe der ganzen App. Zoomen gibt es nur in Inhalten, die es selbst bauen (Karte, Foto-Vollbild, Profilbild zuschneiden); dort zoomt nur der Inhalt.
+**Im Code:** Nr. 11: Viewport `maximum-scale=1, user-scalable=no` (`huelle.html`), `html{touch-action:pan-x pan-y}` (`app.css`, wirkt als Schnittmenge für alle Elemente, nie `pinch-zoom` freigeben), Safaris `gesture*` überall abgefangen (`APPZOOM` in `01-grund.js`); eigene Zooms nur über touch/pointer, Test „Regel: die App selbst zoomt nie …“. Kurven `EASE` in `26-effekte.js`; `reduceMotion`; `settle()`/`unrest()` und `upPre` in `01-grund.js`. Neue Namen in `26-effekte.js` vorher mit `grep -n "var NAME\|function NAME" src/teile/*.js` prüfen (Kollisionen). Endlose Animationen filtern Tests über `iterations===Infinity`.
 
 ---
 
@@ -169,7 +170,7 @@ Bereiche von unten auf eigener Fläche: **eine** gemeinsame CSS-Schicht „EIN W
 1. **Ein Foto fliegt aus dem Vorschaubild ins Vollbild** und beim Schließen zurück an seinen Platz, auch nach dem Herunterziehen.
 2. **Wischen nach unten schließt jede Foto- und Story-Vollansicht:** Das Bild folgt dem Finger (auch seitlich) und wird kleiner, der Hintergrund blendet aus, die Knöpfe verschwinden. Ab der Schwelle oder mit Schwung schließt es, sonst federt es zurück.
 3. **Fotowechsel** wie in der Fotos-App: schieben, 1:1 mit dem Finger. **Stories zwischen Personen:** Würfel drehen wie Instagram, innerhalb einer Person schnell weiter.
-4. **Zoom** federt an der Grenze zurück, Kleinziehen schließt nicht. Kein Safari-Seitenzoom in Vollbildern.
+4. **Zoom** federt an der Grenze zurück, Kleinziehen schließt nicht. Kein Safari-Seitenzoom (gilt überall, → Nr. 11 in Block 1).
 5. **Fotos mehrfach auswählen:** Das Foto schrumpft auf 88 %, und eine blaue Reihenfolge-Nummer ploppt oben rechts.
 6. **Hochladen:** Die Vorschau ist sofort da, aber blass. Ein feiner weißer Ring füllt sich, fertig heißt kräftig mit Haken.
 7. **Story veröffentlicht:** Sie schrumpft und fliegt in den eigenen Kreis der Stories-Leiste, dort dreht der Ring bis zum Hochladen, dann wird er farbig.
