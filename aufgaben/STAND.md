@@ -29,9 +29,9 @@ _nichts_
 - [Planer: neues Design, drei Vorschläge](zu-testen/2026-12-11-planer-design-drei-vorschlaege.md) – Planer (Reise-Menü › Planer) im neuen Aufbau „Route und Tage“ – Route oben als eine Insel (Ziele am Griff ziehen, Nächte −/+, Etappe antippen), runde Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum, darunter Tage je Ziel (Überschrift klappt ein); auch im Dunkelmodus · v1080
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 
-## In Arbeit (0)
+## In Arbeit (1)
 
-_nichts_
+- [Platzhalter-Karte mit Alternativen und Abstimmung](in-arbeit/2026-12-11-platzhalter-karte.md) · Thread: Platzhalter-Karte mit Alternativen und Abstimmung
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 
