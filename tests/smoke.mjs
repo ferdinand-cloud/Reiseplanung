@@ -14174,6 +14174,34 @@ await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil)", a
   ok(await page.evaluate(() => !document.querySelector(".fx-pill,.fx-seg")), "Gleit-Auswahl bleibt zurück");
 });
 
+await test("Regel BEWEGUNG.md Block 9 Nr. 16: Wischen vom Home-Balken nach oben (Multitasking) verschiebt keine Karte", async () => {
+  await seed(); await page.waitForTimeout(300);
+  const cdp = await page.context().newCDPSession(page);
+  const H = await page.evaluate(() => innerHeight);
+  const up = async (x, y0, y1, n) => { n = n || 8; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
+    for(let i = 1; i <= n; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:x + i, y:y0 + (y1-y0)*i/n}]}); await page.waitForTimeout(16); }
+    await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(700); };
+  const ctr = () => rp(`map.getCenter().lng.toFixed(6)+","+map.getCenter().lat.toFixed(6)`);
+  await rp(`setSheet("min")`); await page.waitForTimeout(500);
+  // freie Kartenstelle ganz unten suchen (neben der Leiste)
+  const x = await page.evaluate((y) => { for(const x of [20, 40, 360, 370, 100, 290]){ const e = document.elementFromPoint(x, y); if(e && e.closest(".maplibregl-map") && !e.closest("button,a,[data-act],[role=button]")) return x; } return -1; }, H - 4);
+  ok(x >= 0, "Unten am Rand keine freie Kartenstelle gefunden");
+  // wie die Home-Geste: unten am Rand los, nach oben – Karte bleibt stehen
+  const still = async () => { for(let i = 0; i < 40 && await rp(`map.isMoving() || map.isEasing()`); i++) await page.waitForTimeout(100); await page.waitForTimeout(200); };
+  await still(); const c0 = await ctr();
+  await up(x, H - 4, H - 300);
+  ok(await ctr()===c0, "Wischen vom unteren Rand nach oben verschiebt die Karte (Multitasking-Geste) "+JSON.stringify(await page.evaluate((a) => { const e = document.elementFromPoint(a[0], a[1]); return [a, innerHeight, e && (e.id || e.className)]; }, [x, H - 4]))+" Zone "+await rp(`randUntenH()`));
+  // wie iOS: System übernimmt mit touchcancel – danach geht die Karte wieder normal
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:H - 3}]});
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:H - 60}]});
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchCancel", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(await ctr()===c0 && !(await rp(`RANDU.on`)), "Nach touchcancel am unteren Rand hängt die Sperre oder die Karte ist gewandert");
+  // Gegenprobe: knapp oberhalb der Zone verschiebt ein Zug die Karte wie gewohnt
+  const hz = await rp(`randUntenH()`);
+  await up(x, H - hz - 140, H - hz - 440);
+  ok(await ctr()!==c0, "Karte lässt sich oberhalb des unteren Rands nicht mehr verschieben");
+});
+
 await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte nur vom rechten Rand", async () => {
   await seed(); await page.waitForTimeout(300);
   const cdp = await page.context().newCDPSession(page);

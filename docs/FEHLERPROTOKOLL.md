@@ -7,6 +7,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 ---
 
 
+
+## 11.12.2026 · Multitasking-Wisch vom unteren Rand verschiebt die Karte
+
+**Meldung (Ferdinand 11.12. 10:33):** In der Kartenansicht nach oben vom unteren Rand wischen (Multitasking) – der Multitasking-Modus geht an, aber die Karte verschiebt sich dabei.
+**Ursache (mit Beleg):** iOS meldet den Anfang einer Systemgeste vom Home-Balken noch an die Webseite (touchstart und erste touchmove, dann touchcancel; vgl. WebKit-Bugs 189586 u. a. zu Berührungen am unteren Rand). Webseiten haben kein Gegenstück zu `preferredScreenEdgesDeferringSystemGestures`, `preventDefault` hält die Systemgeste nicht auf. MapLibre lauscht am Kartenbehälter und begann mit diesen Ereignissen eine Verschiebung. Nachgestellt im Test: Zug von y = Höhe − 4 nach oben verschiebt die Karte (ohne Lösung rot).
+**Lösung:** Berührungen, die in der Zone des Home-Balkens (Sicherheitsrand unten, mindestens 20 px) auf einer MapLibre-Karte beginnen, werden in der Capture-Phase am document per `stopPropagation` von der Karte ferngehalten, bis alle Finger weg sind (auch nach touchcancel). Knöpfe in der Zone ausgenommen. Gilt für alle Karten.
+**Version:** v1094. **Test:** „Regel BEWEGUNG.md Block 9 Nr. 16: Wischen vom Home-Balken nach oben (Multitasking) verschiebt keine Karte“.
+
 ## 11.12.2026 · „Fehlermeldung“ beim Wischen zwischen den Hauptseiten (nur von links nach rechts, z. B. Chats → Lupe)
 
 **Meldung (Ferdinand 10.12., Screenshot IMG_3433 11.12. 00:59):** Beim Wischen nach rechts erscheint eine Fehlermeldung, auch an anderen Stellen, nie in der Gegenrichtung.

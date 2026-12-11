@@ -191,3 +191,23 @@ $("layers").addEventListener("click", function(e){ if(!LF.k || !e.isTrusted) ret
 $("body").addEventListener("scroll", function(){ var st = k2() && this.scrollTop > 2; if(document.body.classList.contains("k2stuck")!==st) document.body.classList.toggle("k2stuck", st); }, {passive:true});
 if(k2() && sheetState==="peek") setSheet("min"); // Start: Karte oben frei, unten nur die Leiste
 k2Head(); k2Bar();
+
+/* Systemgeste am unteren Rand (BEWEGUNG.md Block 9 Nr. 16, Ferdinand 11.12.2026): Wischt man vom Home-Balken nach oben (Multitasking/Home),
+   meldet iOS den Anfang der Bewegung noch an die Seite (touchstart + einige touchmove), erst danach übernimmt das System (touchcancel).
+   Eine Webseite kann diese Geste nicht zurückstellen (kein preferredScreenEdgesDeferringSystemGestures, preventDefault hält sie nicht auf).
+   MapLibre schob die Karte dabei mit. Darum: Berührungen, die in der Zone des Home-Balkens (Sicherheitsrand unten, mindestens 20 px –
+   bei iPhones mit Home-Taste öffnet dort das Kontrollzentrum) auf einer Karte beginnen, erreichen keine Karte – bis alle Finger weg sind.
+   Knöpfe dort bleiben antippbar (Klicks laufen weiter). Gilt für jede MapLibre-Karte (Hauptkarte, Profil, Chat). */
+var RANDU = {h:0, on:false};
+function randUntenH(){ if(!RANDU.h){ var m = saMeasure(), sv = saSaved(); RANDU.h = Math.max(20, m.b || 0, (sv && sv.b) || 0); } return RANDU.h; }
+window.addEventListener("resize", function(){ RANDU.h = 0; });
+(function(){
+  document.addEventListener("touchstart", function(e){ if(RANDU.on){ e.stopPropagation(); return; }
+    if(e.touches.length!==1) return; var t = e.touches[0], tg = e.target;
+    if(t.clientY < innerHeight - randUntenH() || !tg || !tg.closest || !tg.closest(".maplibregl-map") || tg.closest("button,a,[data-act],[role=button],input,textarea")) return;
+    RANDU.on = true; e.stopPropagation(); }, {capture:true, passive:true});
+  document.addEventListener("touchmove", function(e){ if(RANDU.on) e.stopPropagation(); }, {capture:true, passive:true});
+  function end(e){ if(!RANDU.on) return; e.stopPropagation(); if(!e.touches || !e.touches.length) RANDU.on = false; }
+  document.addEventListener("touchend", end, {capture:true, passive:true});
+  document.addEventListener("touchcancel", end, {capture:true, passive:true});
+})();
