@@ -4,7 +4,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 ## Wartet auf deine Entscheidung (1)
 
-- [Platzhalter-Karte mit Alternativen und Abstimmung](wartet-auf-dich/2026-12-11-platzhalter-karte.md) – Entwurf A Liste mit Balken / B Kacheln / C Rangliste · Vorschläge in Projektdateien platzhalter/karte-entwuerfe/ · Thread: Platzhalter-Karte mit Alternativen und Abstimmung
+- [Platzhalter-Karte mit Alternativen und Abstimmung](wartet-auf-dich/2026-12-11-platzhalter-karte.md) – Entwurf A–F (A Liste, B Kacheln, C Rangliste, D Tabelle, E Säulen, F Karte führt) · Vorschläge in Projektdateien platzhalter/karte-entwuerfe/ · Thread: Platzhalter-Karte mit Alternativen und Abstimmung
 
 ## Zu testen am iPhone (20)
 
