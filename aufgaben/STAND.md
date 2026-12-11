@@ -1,10 +1,10 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1091** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1092** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (1)
+## Wartet auf deine Entscheidung (0)
 
-- [Mitteilungen: Haken nicht beim Scrollen umschalten](wartet-auf-dich/2026-12-11-mitteilungen-tippschutz.md) – Entwurf C1/C2/C3 (Bereich von unten je Art) · Vorschläge in Projektdateien mitteilungen-push/entwuerfe-c/ · Thread: Push für alle Mitteilungsarten klären
+_nichts_
 
 ## Zu testen am iPhone (26)
 
@@ -35,9 +35,9 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
 - [Unterkunft einplanen neu gestalten](zu-testen/2026-12-11-unterkunft-einplanen.md) – Hotel antippen › Unterkunft: Nächte-Leiste (Tag antippen, Enden ziehen), Uhrzeit, Buchungsdaten, „Nur zur Auswahl merken“ → Liste; Hotel auf der Karte merken → zählt unter Unterkünfte · v1091
 
-## In Arbeit (0)
+## In Arbeit (1)
 
-_nichts_
+- [Mitteilungen: Haken nicht beim Scrollen umschalten](in-arbeit/2026-12-11-mitteilungen-tippschutz.md) – entschieden: 2026-12-11 – C2 mit wischbarer Vorschau (App + Push) · Thread: Push für alle Mitteilungsarten klären
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 
