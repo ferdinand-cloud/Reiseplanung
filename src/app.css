@@ -5236,7 +5236,8 @@ body.k2e #tripMenu hr{border-top:.5px solid var(--line);margin:4px 10px}
 .lm-body > button.lm-info{cursor:default}
 #jpMenu .lm-body .ck{margin-left:10px;color:var(--accent);font-weight:600}
 /* Offener Chat im Vollbild (Ferdinand 07.12.2026): obere Navigationsleiste aus, Chatkopf rückt an die Safe-Area. Übersicht behält die Leiste. */
-body:not(.chwide):has(#chView.conv:not([hidden])) .top{visibility:hidden;pointer-events:none}
+/* Fremdes Profil über dem Chat (Chat-Info › Profil): Leiste wieder da (Ferdinand iPhone-Test 11.12.2026) */
+body:not(.chwide):has(#chView.conv:not([hidden])):not(:has(#pfoView.on:not([hidden]))) .top{visibility:hidden;pointer-events:none}
 body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px) + 4px)}
 
 /* ===== Reise-Menü Entwurf B1 (Ferdinand 07.12.2026): Feld + Umschalter Auge/Stift, Planer · Einstellungen, Stöbern unten; Feld öffnet Suche + Reiter ===== */
@@ -9519,3 +9520,7 @@ body:has(#plhPop:not([hidden])) #stsBox{opacity:0;pointer-events:none}
    nur der Bereich selbst (Ferdinand 11.12.2026) */
 #plhPop.plh-fm{pointer-events:none}
 #plhPop.plh-fm > *{pointer-events:auto}
+/* Leiste unten auf dem fremden Profil (Ferdinand iPhone-Test 11.12.2026: über den Chat geöffnet fehlte sie): Profil liegt auf z 69 über den Seiten,
+   die Leiste darüber (unter Pop-ups ab 70 bleibt sie durch body.nbo ohnehin auf 130). Inhalt endet über der Kapsel. */
+body.k2e:has(#pfoView.on:not([hidden])) .top{z-index:70}
+body.k2e #pfoView.main .chi-in{padding-bottom:calc(var(--sab) + 84px)}

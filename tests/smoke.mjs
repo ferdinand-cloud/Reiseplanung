@@ -11512,6 +11512,8 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   await page.tap("#pfoView .chi-top [data-act=pfomore]"); await page.waitForTimeout(150);
   ok(await rp(`var m = $("catPop"); !m.hidden && !!m.querySelector("[data-act=pfounf].del") && m.querySelectorAll(".pfo-soon").length===2 && !!m.querySelector("[data-act=pfoblk]")`), "Menü falsch");
   await rp(`closeCatPop(); true`);
+  // Über dem Chat-Gespräch: Leiste unten ist auf dem Profil zu sehen und antippbar (Ferdinand iPhone-Test 11.12.2026)
+  ok(await rp(`var t = document.querySelector("#tabbar .tb"), r = t && t.getBoundingClientRect(), e = r && document.elementFromPoint(r.x + r.width/2, r.y + r.height/2); !!chOpen && !!e && !!e.closest("#tabbar") && getComputedStyle(document.querySelector(".top")).visibility==="visible" && !document.body.classList.contains("nbg")`), "Leiste fehlt auf dem Profil, das über dem Chat geöffnet wurde: "+await rp(`var t = document.querySelector("#tabbar .tb"), r = t && t.getBoundingClientRect(), e = r && document.elementFromPoint(r.x + r.width/2, r.y + r.height/2); JSON.stringify([!!chOpen, r, e && (e.id||e.className), getComputedStyle(document.querySelector(".top")).visibility, document.body.className])`));
   await page.tap("#pfoView [data-act=pfoback]"); await page.waitForTimeout(650);
   ok(await rp(`$("pfoView").hidden && !$("chInfo").hidden`), "Zurück führt nicht zur Chat-Info");
   // Profil › Nachricht → Chat; Zurück im Chat führt wieder aufs Profil (Ferdinand 07.12.2026), dann Info, dann Chat, dann Übersicht
@@ -11557,6 +11559,10 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(await rp(`$("pfoView").querySelector(".pfo-nm").textContent==="Anna" && !$("gsView").hidden`), "Suche → Profil falsch");
   await page.tap("#pfoView [data-act=pfoback]"); await page.waitForTimeout(650);
   ok(await rp(`$("pfoView").hidden && !$("gsView").hidden`), "Zurück führt nicht zur Suche");
+  // Leiste antippen, während das Profil offen ist: Profil schließt, die gewählte Seite steht oben
+  await page.tap("#gsView [data-act=pfoopen][data-uid=u1] .ls-t"); await page.waitForTimeout(650);
+  await page.tap("#tabbar [data-act=navdisc]"); await page.waitForTimeout(400);
+  ok(await rp(`$("pfoView").hidden && dcPage`), "Leiste antippen schließt das Profil nicht");
 });
 
 await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteilt mit Reitern, Suche mit Trefferliste und Pfeilen, Stumm, Leeren, Löschen", async () => {

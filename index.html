@@ -5259,7 +5259,8 @@ body.k2e #tripMenu hr{border-top:.5px solid var(--line);margin:4px 10px}
 .lm-body > button.lm-info{cursor:default}
 #jpMenu .lm-body .ck{margin-left:10px;color:var(--accent);font-weight:600}
 /* Offener Chat im Vollbild (Ferdinand 07.12.2026): obere Navigationsleiste aus, Chatkopf rückt an die Safe-Area. Übersicht behält die Leiste. */
-body:not(.chwide):has(#chView.conv:not([hidden])) .top{visibility:hidden;pointer-events:none}
+/* Fremdes Profil über dem Chat (Chat-Info › Profil): Leiste wieder da (Ferdinand iPhone-Test 11.12.2026) */
+body:not(.chwide):has(#chView.conv:not([hidden])):not(:has(#pfoView.on:not([hidden]))) .top{visibility:hidden;pointer-events:none}
 body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px) + 4px)}
 
 /* ===== Reise-Menü Entwurf B1 (Ferdinand 07.12.2026): Feld + Umschalter Auge/Stift, Planer · Einstellungen, Stöbern unten; Feld öffnet Suche + Reiter ===== */
@@ -9542,6 +9543,10 @@ body:has(#plhPop:not([hidden])) #stsBox{opacity:0;pointer-events:none}
    nur der Bereich selbst (Ferdinand 11.12.2026) */
 #plhPop.plh-fm{pointer-events:none}
 #plhPop.plh-fm > *{pointer-events:auto}
+/* Leiste unten auf dem fremden Profil (Ferdinand iPhone-Test 11.12.2026: über den Chat geöffnet fehlte sie): Profil liegt auf z 69 über den Seiten,
+   die Leiste darüber (unter Pop-ups ab 70 bleibt sie durch body.nbo ohnehin auf 130). Inhalt endet über der Kapsel. */
+body.k2e:has(#pfoView.on:not([hidden])) .top{z-index:70}
+body.k2e #pfoView.main .chi-in{padding-bottom:calc(var(--sab) + 84px)}
 /*@@ ende @@*/
 </style>
 </head>
@@ -36162,6 +36167,8 @@ var NB_FULL = "#pvLayer,#chPhView,#trs,#stV,#hlSt";
 var NB_GONE = "body:not(.chwide) #chView.conv,#plView,#stayPop.sh-on"; // Unterkunft: das Abdunkeln deckt die Kapsel ab → ganz unten andocken (11.12.2026)
 // Bekannte Bereiche: Lage fest per CSS (app.css, gleicher Selektor) – gleich im ersten Bild richtig breit (Textfelder messen sonst falsch)
 var NB_STATIC = "#card,#tripMenu,#layers,#laySub,#jpMenu,#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,.sh-on > .ag-card,.bupop > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head)";
+// Fremdes Profil offen (liegt auch über dem Chat-Gespräch): dort ist die Leiste zu sehen
+function pfoUp(){ var p = $("pfoView"); return !!(p && !p.hidden && p.classList.contains("on")); }
 function nbOn(){ return document.body.classList.contains("k2e"); }
 function safeTop(){ var p = $("stProbe"); if(!p){ p = document.createElement("div"); p.id = "stProbe"; p.style.cssText = "position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"; document.body.appendChild(p); } return p.offsetHeight || 0; }
 // Oberkante der freien Fläche: unter der Leiste oben, auf dem Telefon hoch nur unter der Statusleiste
@@ -36203,7 +36210,7 @@ function nbSync(){
     if(b.classList.contains("nbu")!==under) b.classList.toggle("nbu", under); // Leiste unter einem Bereich (NB_OVER): blendet aus, scheint nicht durchs Glas
     // Leiste gar nicht zu sehen (ausgeblendet unter NB_OVER, deckendes Formular, Vollbild, Chat-Gespräch, Planer): Bereiche von unten docken ganz
     // unten an, volle Breite, nur oben rund – kein leerer Streifen für die unsichtbare Kapsel (Ferdinand 11.12.2026, IMG_3430). Tastatur (kb) wie bisher.
-    var gone = on && (cover || under || [].some.call(document.querySelectorAll(NB_GONE), function(el){ return !el.hidden && !el.closest("[hidden]"); }));
+    var gone = on && (cover || under || [].some.call(document.querySelectorAll(NB_GONE), function(el){ return !el.hidden && !el.closest("[hidden]") && !(el.id==="chView" && pfoUp()); }));
     if(b.classList.contains("nbg")!==gone) b.classList.toggle("nbg", gone);
     sbSync(); clearTimeout(NBU.sbT); NBU.sbT = setTimeout(sbSync, 480); // nach dem Einfahren eines Bereichs noch einmal prüfen
   } finally { NBU.busy = false; }
@@ -36229,6 +36236,8 @@ function sbSync(){
   window.addEventListener("resize", function(){ if(!q) q = requestAnimationFrame(function(){ q = 0; nbSync(); }); });
   var bar = $("tabbar");
   // Leiste antippen, während ein Bereich von unten offen ist: erst den Bereich schließen (er läge sonst über der neuen Seite)
+  // Fremdes Profil liegt über den Seiten (z 69): Antippen der Leiste schließt es samt Chat-Info, sonst bliebe es über der neuen Seite
+  bar.addEventListener("click", function(e){ if(e.target.closest(".tb") && pfoUp()){ pfoClose(true); if(typeof chiClose==="function") chiClose(true); } });
   bar.addEventListener("click", function(e){
     if(!nbOn() || !document.body.classList.contains("nbo") || !e.target.closest(".tb")) return;
     WEG.forEach(function(w){ if(w.ok && !w.ok()) return; [].forEach.call(document.querySelectorAll(w.m), function(el){ if(el.id==="card" || !nbVis(el) || el.closest(NB_COVER) || el.closest(NB_OVER)) return; try { w.close(el); } catch(_){} }); });
