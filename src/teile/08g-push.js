@@ -176,7 +176,7 @@ function pushTapCheck(seit){ if(!pushSwda() || !("caches" in window)) return Pro
 function pushGoUrl(u){ u = String(u || ""); if(/[?&]mitmir=1/.test(u)){ if(typeof tgOpenMit==="function") tgOpenMit(); return true; }
   if(/[?&]mitteilungen=1/.test(u)){ ntOpenLink(); return true; }
   if(/[?&]freunde=1/.test(u)){ frOpenReq(); return true; } return typeof obsGoUrl==="function" ? obsGoUrl(u) : false; }
-function frOpenReq(){ var n = 0; (function f(){ if(acct.user && typeof FRREADY!=="undefined" && FRREADY){ closeMenus(); accView = "friends"; unameMsg = ""; openSettings(); return; } if(++n < 120) setTimeout(f, 250); })(); }
+function frOpenReq(){ var n = 0; (function f(){ if(acct.user && typeof FRREADY!=="undefined" && FRREADY){ frShow(FR.inc.length ? "req" : "fol"); return; } if(++n < 120) setTimeout(f, 250); })(); }
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(e){ var d = e.data; if(d && d.rpPush && typeof d.rpPush.go==="string" && !/[?&]reise=/.test(d.rpPush.go)) pushGoUrl(d.rpPush.go); });
 function ntOpenLink(){ var n = 0; (function f(){ if(acct.user && typeof openNtPage==="function" && ntUid){ openNtPage(); return; } if(++n < 120) setTimeout(f, 250); })(); }
 (function(){ if(!/[?&]mitteilungen=1/.test(location.search)) return;

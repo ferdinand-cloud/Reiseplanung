@@ -13336,9 +13336,19 @@ await test("Push-Tipp bei App im Hintergrund öffnet den Chat (iOS ohne notifica
   await rp(`PUSHTAP.last = ""; pushTapOpen({cid:"c_b"}); pushTapOpen({cid:"c_b"}); true`); await page.waitForTimeout(300);
   ok(await rp(`window.__op.length===1`), "Chat doppelt geöffnet");
   // Ziel ?freunde=1 (Push bei Freundschaftsanfrage) öffnet Einstellungen › Freunde
-  await rp(`FRREADY = true; pushGoUrl(location.origin + location.pathname + "?freunde=1"); true`);
+  // Fehler 11.12.2026: Freunde-Seite öffnete auf dem zuletzt gewählten Reiter (Freunde/Gruppen) statt auf „Anfragen“
+  await rp(`window.__fr0 = FR.inc; FR.inc = [{id:"u_y_u_me:1", uid:"u_y", name:"yvonne"}]; frTab = "ing"; frMain = "grp"; FRREADY = true; pushGoUrl(location.origin + location.pathname + "?freunde=1"); true`);
   await page.waitForTimeout(700);
   ok(await rp(`accView==="friends" && !$("acctPop").hidden`), "Freunde nicht geöffnet: "+await rp(`accView`));
+  ok(await rp(`frTab==="req" && frMain==="fol" && !!document.querySelector('#acctPop [data-act=folacc][data-uid="u_y"]') && document.querySelector('#acctPop [data-act=frtab][data-v="req"]').getAttribute("aria-selected")==="true"`), "Push-Tipp öffnet nicht den Reiter Anfragen mit der Anfrage: "+await rp(`frTab+"/"+frMain`));
+  // dasselbe über die Mitteilungen-Seite; angenommene Anfrage (nicht mehr offen) → Reiter Freunde
+  await rp(`closeSettings(); frTab = "fol"; frMain = "grp"; NT.items.unshift({id:"fol:u_y:1:30", type:"friend", text:"yvonne möchte mit dir befreundet sein", at:Date.now()}); ntOpen("fol:u_y:1:30"); true`);
+  await page.waitForTimeout(500);
+  ok(await rp(`accView==="friends" && !$("acctPop").hidden && frTab==="req" && frMain==="fol" && !!document.querySelector('#acctPop [data-act=folacc][data-uid="u_y"]')`), "Mitteilung „möchte mit dir befreundet sein“ öffnet nicht den Reiter Anfragen: "+await rp(`accView+" "+frTab+"/"+frMain`));
+  await rp(`closeSettings(); FR.inc = []; frTab = "req"; NT.items.unshift({id:"fol:u_z:2:60", type:"friend", text:"zoe hat deine Freundschaftsanfrage angenommen", at:Date.now()}); ntOpen("fol:u_z:2:60"); true`);
+  await page.waitForTimeout(500);
+  ok(await rp(`accView==="friends" && frTab==="fol"`), "Angenommene Anfrage öffnet nicht den Reiter Freunde: "+await rp(`frTab`));
+  await rp(`NT.items = NT.items.filter(function(x){ return !/^fol:u_[yz]:/.test(x.id); }); FR.inc = window.__fr0 || []; true`);
   const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
   ok(/pushMerken\(\{ tag: tagZ, cid, go/.test(sw) && /Promise\.race\(\[Promise\.all\(\[pushLog\(lg\)/.test(sw), "Service Worker merkt sich gezeigte Mitteilungen nicht (mit Zeitgrenze)");
   await rp(`closeSettings(); openChPage = window.__ocp0; chUnread = window.__chu0; pushSwda = window.__sd0; pushReg = window.__pr0; CH.byId = {}; CH.got = false; caches.delete("reiseplan-badge"); true`);

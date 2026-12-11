@@ -7,6 +7,12 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 ---
 
 
+## 11.12.2026 · Freundschaftsanfrage antippen öffnet nicht die Anfrage
+
+**Meldung (Ferdinand 11.12. 16:42):** Wenn eine Freundschaftsanfrage kommt, springt die App beim Antippen nicht direkt auf die richtige Seite.
+**Ursache (mit Beleg):** Beide Wege (Push-Ziel `?freunde=1` → `frOpenReq` in `08g-push.js` und Mitteilung Typ `friend` → `ntOpen` in `09-profil.js`) setzten nur `accView = "friends"` und öffneten die Freunde-Seite. Reiter `frTab` und Oberreiter `frMain` blieben auf dem zuletzt gewählten Stand (Standard „Freunde“, oft auch „Gruppen“ oder „Abos“). Die Anfrage mit Haken/X steht aber nur im Reiter „Anfragen“ – man landete also auf der Freundesliste oder den Gruppen. Nachgestellt im Test: `frTab = "ing"; frMain = "grp"` vor dem Push-Ziel → Seite blieb auf Gruppen.
+**Lösung:** Gemeinsame Funktion `frShow(reiter)` (`05-export-offline.js`) setzt Oberreiter „Freunde“, den Reiter, leert die Suche und markiert Anfragen als gesehen. Push-Ziel: Reiter „Anfragen“, wenn eine offene Anfrage da ist, sonst „Freunde“ (z. B. „hat angenommen“). Mitteilung: Reiter „Anfragen“, solange die Anfrage dieser Person noch offen ist, sonst „Freunde“.
+**Version:** v1106. **Test:** „Push-Tipp bei App im Hintergrund öffnet den Chat …, Freundschafts-Ziel öffnet Freunde“ (Push-Ziel und Mitteilung, offen/angenommen).
 
 ## 11.12.2026 · Multitasking-Wisch vom unteren Rand verschiebt die Karte
 

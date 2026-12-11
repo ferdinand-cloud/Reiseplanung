@@ -206,6 +206,9 @@ var frFilt = "", FRPOP = "";
 var FRREQICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"7\" r=\"3\"/><path d=\"M2.5 16.5c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5M15 6v5M12.5 8.5h5\"/></svg>";
 function frReadKey(){ return "rp-frread-"+(acct.user ? acct.user.uid : ""); }
 function frUnread(){ var rd = {}; try { rd = JSON.parse(lsGet(frReadKey())||"{}") || {}; } catch(e){} return FR.inc.filter(function(r){ return !rd[r.id]; }).length; }
+/* Freunde-Seite direkt auf einem Reiter öffnen (Push oder Mitteilung „möchte mit dir befreundet sein“ → Anfragen).
+   Fehler 11.12.2026: frTab/frMain blieben vom letzten Besuch (oft Freunde oder Gruppen) – die Anfrage war nicht zu sehen. */
+function frShow(v){ closeMenus(); $("toast").hidden = true; accView = "friends"; unameMsg = ""; frMain = "fol"; frTab = v==="req" || v==="ing" ? v : "fol"; frFilt = ""; if(frTab==="req") frMarkRead(); openSettings(); }
 function frMarkRead(){ var rd = {}; FR.inc.forEach(function(r){ rd[r.id] = 1; }); lsSet(frReadKey(), JSON.stringify(rd)); }
 function frTilesHTML(){
   var u = frUnread(), ing = frTab==="ing", n = FR.inc.length;

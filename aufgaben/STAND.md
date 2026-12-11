@@ -1,12 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1105** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1106** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (0)
+## Wartet auf deine Entscheidung (1)
 
-_nichts_
+- [Adress-Vorschläge beim Tippen zeigen](wartet-auf-dich/2026-12-11-adress-vorschlaege.md) – Weg für Adress-Vorschläge (A Photon richtig nutzen · B Apple MapKit · C Google) · Vorschläge in dieser Datei · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFR3uwXXf8a3WaGbvQVxSUGD)
 
-## Zu testen am iPhone (33)
+## Zu testen am iPhone (34)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -25,6 +25,7 @@ _nichts_
 - [Reise wählen in der Weltansicht und Reise-Menü „Ein Blatt“](zu-testen/2026-12-10-reise-waehlen-in-der-weltansicht-und-reise-menue-e.md) – Reise-Menü → „Alle Reisen“: Zurück-Pfeil mittig im runden Knopf · v1063
 - [Abgleich fehlgeschlagen dauerhaft beheben](zu-testen/2026-12-11-abgleich-fehlgeschlagen.md) – Einstellungen › Konto zeigt nach dem Öffnen der App (v1095) „Synchronisiert“ statt „Abgleich fehlgeschlagen“; neue Reise/neues Ziel mit Orten anlegen, Punkt bleibt grün · v1095
 - [Bewertungen von Freunden: zwei neue Darstellungen](zu-testen/2026-12-11-bewertungen-von-freunden-zwei-darstellungen.md) – Ort mit Bewertungen von Freunden antippen – Ortskarte zeigt „Ø …“ mit Säulen je Stufe; Antippen springt im Ort-Detail zu den Balken; „Alle … Bewertungen“ öffnet die Liste mit Filter je Stufe · v1077
+- [Freundschaftsanfrage öffnet richtige Seite](zu-testen/2026-12-11-freundschaftsanfrage-ziel.md) – Push und Mitteilung „möchte mit dir befreundet sein“ antippen → Freunde-Seite, Reiter „Anfragen“ mit Haken/X · v1106
 - [Zwei-Finger-Geste verkleinert die ganze App (überall)](zu-testen/2026-12-11-ganze-app-zoombar.md) – Zwei Finger zusammen-/auseinanderziehen und Doppeltippen auf mehreren Seiten (Profil, Chat, Tagesplan, Einstellungen) – App bleibt gleich groß; in der Karte zoomt nur die Karte; Foto-Vollbild zoomt weiter · v1104
 - [Griffleiste beim Scrollen mit einfärben](zu-testen/2026-12-11-griffleiste-einfaerben.md) – Gemerkt/Plan/Suche öffnen und scrollen – Griffzone färbt sich mit der Suchzeile gleichmäßig ein, kein Balken · v1099
 - [Gruppe bearbeiten neu gestalten](zu-testen/2026-12-11-gruppe-bearbeiten.md) – Profil › Freunde › Gruppen › Gruppe antippen: neues Design B (Mitglieder mit −, Personen hinzufügen, Löschen mit Rückfrage), Bereich ganz unten ohne Streifen, Freundesliste ohne Gruppen unter dem Namen · v1089
