@@ -5571,6 +5571,9 @@ await test("Reiseseite nachgetragener Reisen (Entwurf A + Orte je Stadt): Ergän
   ok(await rp(`/2 von 3 vollständig/.test(document.querySelector("#rspView .rnp-hd small").textContent) && !document.querySelector("#rspView .rsp-row[data-act=rnpedit][data-v=zeit]")`), "Zeit zählt nicht als vollständig: "+await rp(`JSON.stringify(rnpState("${id}"))`));
   await rp(`var t = S.trips["${id}"]; t.photos = {a1:["phx1"]}; Object.keys(t.places).forEach(function(k){ if(!rateOfT(t, "${id}", k)) rateSet(t, k, "rateU", 3); }); save(); rspRender(); true`); await page.waitForTimeout(200);
   ok(await rp(`/3 von 3 vollständig/.test(document.querySelector("#rspView .rnp-hd small").textContent) && /Vollständig/.test(document.querySelector("#rspView .rnp-hd span").textContent)`), "Nicht als vollständig angezeigt");
+  // B7: Mitreisende über „Warst du dabei?“ (gewohnte Einladung als Mitreisende/r)
+  ok(await rp(`var b = document.querySelector("#rspView .rnp-fw [data-act=rspgo][data-v=seti]"); !!b && /Warst du dabei/.test(b.textContent)`), "Zeile „Mitreisende“ fehlt");
+  ok(await rp(`var u0 = acct.user, i0 = INVITES, tt = tripsTab; acct.user = {uid:"me", email:"me@x.de"}; INVITES = [{id:"q1", name:"Portugal 2015", range:"ca. Sommer 2015", fromName:"Anna", nach:true}]; tripsTab = "req"; var h = tripsPageHTML(); acct.user = u0; INVITES = i0; tripsTab = tt; /Warst du dabei\\? Frage von/.test(h) && />Ja, dabei</.test(h) && /ca\\. Sommer 2015/.test(h)`), "Anfrage „Warst du dabei?“ wird nicht so angezeigt");
   await rp(`rspClose(true); true`);
 });
 

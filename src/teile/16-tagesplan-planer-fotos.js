@@ -254,7 +254,7 @@ function plSetHTML(t){
   }
   if(PL.v==="seti"){
     var iv = PL.ir==="viewer", mm = META[id] || {};
-    var h2 = shHead(back, iv ? "Beobachter einladen" : "Mitreisende einladen", sub, "");
+    var h2 = shHead(back, iv ? "Beobachter einladen" : t && t.nach ? "Wer war dabei?" : "Mitreisende einladen", sub, "");   // nachgetragene Reise: Frage „Warst du dabei?“ (B7, 11.12.)
     h2 += "<form class=\"rs-fld\" id=\"rsForm\" autocomplete=\"off\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4 4\"/></svg>"+"<input type=\"search\" id=\"rsQ\" inputmode=\"email\" placeholder=\"Name oder E-Mail\" value=\""+esc(PL.q||"")+"\" autocomplete=\"off\" enterkeyhint=\"send\" aria-label=\"Name oder E-Mail\"></form>";
     var cand = FR.friends.filter(function(f){ return f.email; });
     h2 += "<div class=\"ag-lbl rs-lbl rs-flbl\">Freunde</div><div class=\"rs-isl rs-list rs-fr\">"+cand.map(function(f){

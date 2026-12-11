@@ -11021,7 +11021,7 @@ function tripsPageHTML(){
   if(tripsTab==="req"){
     if(!acct.user) return h+"<p class=\"note\">Melde dich an, um Einladungen zu erhalten.</p></div>";
     if(!INVITES.length) return h+"<p class=\"note\">Keine offenen Einladungen. Wenn dich jemand zu einer Reise einlädt, erscheint sie hier.</p></div>";
-    h += "<div class=\"ag-grp\">"+INVITES.map(function(v){ return "<div class=\"ag-row inv\"><span><b>"+esc(v.name)+"</b><small>"+(v.range?esc(v.range)+" · ":"")+"Einladung von "+esc(v.fromName ? atn(v.fromName) : (v.from||"jemandem"))+(v.ziel ? "" : " · als "+(v.viewer?"Beobachter":"Mitreisende/r"))+"</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"invacc\" data-trip=\""+v.id+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"invdec\" data-trip=\""+v.id+"\">Ablehnen</button></span></div>"; }).join("")+"</div>";
+    h += "<div class=\"ag-grp\">"+INVITES.map(function(v){ return "<div class=\"ag-row inv\"><span><b>"+esc(v.name)+"</b><small>"+(v.range?esc(v.range)+" · ":"")+(v.nach && !v.viewer ? "Warst du dabei? Frage von "+esc(v.fromName ? atn(v.fromName) : (v.from||"jemandem")) : "Einladung von "+esc(v.fromName ? atn(v.fromName) : (v.from||"jemandem"))+(v.ziel ? "" : " · als "+(v.viewer?"Beobachter":"Mitreisende/r")))+"</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"invacc\" data-trip=\""+v.id+"\">"+(v.nach && !v.viewer ? "Ja, dabei" : "Annehmen")+"</button><button type=\"button\" class=\"btn g s\" data-act=\"invdec\" data-trip=\""+v.id+"\">Ablehnen</button></span></div>"; }).join("")+"</div>";
     return h+"</div>";
   }
   if(tripsTab==="arch"){
@@ -11245,14 +11245,14 @@ function invWatch(){
   if(invUnsub || !myMail()) return;
   invUnsub = fbDb.collection("trips").where("invites", "array-contains", myMail()).onSnapshot(function(qs){
     INVITES = qs.docs.filter(function(d){ var v = d.data()||{}; return !v.deleted && (v.members||[]).indexOf(acct.user.uid) < 0 && invOk(v.owner); }).map(function(d){ var v = d.data(); var om = (v.memberEmails||{})[v.owner] || "", rg = "";
-      var zl0 = false; try { var tj = JSON.parse(v.json||"{}"); if(tj.start) rg = rangeLabel(tj.start, tj.end); zl0 = !!tj.ziel; } catch(e){}
-      return {id:d.id, name:v.name || "Reise", from:om, owner:v.owner, fromName:INVN[v.owner]||"", range:zl0 ? "Ziel" : rg, ziel:zl0, viewer:(v.viewInvites||[]).indexOf(myMail()) > -1}; });
+      var zl0 = false, nc0 = false; try { var tj = JSON.parse(v.json||"{}"); if(tj.start) rg = rangeLabel(tj.start, tj.end); zl0 = !!tj.ziel; nc0 = !!tj.nach; if(nc0 && !tj.start && typeof rnTripLbl==="function") rg = rnTripLbl(tj); } catch(e){}
+      return {id:d.id, name:v.name || "Reise", from:om, owner:v.owner, fromName:INVN[v.owner]||"", range:zl0 ? "Ziel" : rg, ziel:zl0, viewer:(v.viewInvites||[]).indexOf(myMail()) > -1, nach:nc0}; });
     INVITES.forEach(function(x){ if(x.owner && !(x.owner in INVN)){ INVN[x.owner] = ""; fbDb.collection("profiles").doc(x.owner).get().then(function(d){ var pv = d.exists && d.data(); if(pv && pv.name){ INVN[x.owner] = pv.name; INVITES.forEach(function(y){ if(y.owner===x.owner) y.fromName = pv.name; }); refreshSettings(); } }, function(){ invUnsub = null; setTimeout(function(){ if(acct.user) invWatch(); }, 15000); }); } });
     invBadge();
     var SK = "rp-invseen-"+acct.user.uid, seen = {}; try { seen = JSON.parse(localStorage.getItem(SK)||"{}"); } catch(e){}
     var neu = INVITES.filter(function(x){ return !seen[x.id]; });
     neu.forEach(function(x){ seen[x.id] = 1; }); lsSet(SK, JSON.stringify(seen));
-    neu.forEach(function(x, i){ setTimeout(function(){ var nm = INVN[x.owner]; ntAdd({id:"inv:"+x.id, type:"invite", trip:x.id, text:(nm ? atn(nm) : (x.from||"Jemand"))+(x.ziel ? " teilt das Ziel „"+x.name+"“ mit dir" : " lädt dich zur Reise „"+x.name+"“ ein")+(x.viewer?" (als Beobachter)":"")}); }, 800 + i*5200); });
+    neu.forEach(function(x, i){ setTimeout(function(){ var nm = INVN[x.owner]; ntAdd({id:"inv:"+x.id, type:"invite", trip:x.id, text:(nm ? atn(nm) : (x.from||"Jemand"))+(x.ziel ? " teilt das Ziel „"+x.name+"“ mit dir" : x.nach && !x.viewer ? " fragt: Warst du bei „"+x.name+"“ dabei?" : " lädt dich zur Reise „"+x.name+"“ ein")+(x.viewer?" (als Beobachter)":"")}); }, 800 + i*5200); });
     refreshSettings();
   }, function(){});
 }
@@ -21183,6 +21183,9 @@ function rnpHTML(id, row){ var t = S.trips[id], st = rnpState(id), ok = st.filte
   var al = rnpAll(id), fw = "";
   if(RNP_CRIT.indexOf("zeit") < 0 && !al.zeit.ok) fw += row("rnpedit", ic("cal"), "Genaue Zeit", rnLbl(t.pz) ? "Bisher: ca. "+esc(rnLbl(t.pz)) : "Monat oder Zeitraum", "", " data-v=\"zeit\"");
   if(RNP_CRIT.indexOf("bew") < 0 && al.bew.of && !al.bew.ok) fw += row("rnrate", ic("star"), "Orte bewerten", al.bew.n+" von "+al.bew.of+" bewertet", "");
+  // B7 Mitreisende (Ferdinand 11.12. 00:12): Einladung „Warst du dabei?“ über den gewohnten Einladen-Weg als Mitreisende/r
+  var ms = typeof rspMates==="function" ? rspMates(id) : [], mm = META[gidFor(id)] || META[id] || {}, ni = (mm.invites||[]).length;
+  fw += row("rspgo", ic("friends"), "Mitreisende", ms.length ? "Du, "+ms.slice(0, 2).map(function(u){ return esc(rsName(gidFor(id), u)); }).join(", ")+(ms.length > 2 ? " +"+(ms.length-2) : "")+(ni ? " · "+ni+" gefragt" : "") : ni ? ni+(ni===1 ? " Person gefragt" : " Personen gefragt") : "Wer war dabei? Sie bekommen die Frage „Warst du dabei?“", "", " data-v=\"seti\"");
   if(fw) h += "<div class=\"rsp-hd rnp-hd\"><span>Freiwillig</span></div><div class=\"rsp-isl rnp-fw\">"+fw+"</div>";
   h += "<button type=\"button\" class=\"rsp-isl rnp-tavi\" data-act=\"rntavigap\">"+"<span class=\"rn-tv\">"+TAVI_IMG+"</span><b>Lücken füllen mit Tavi</b><em class=\"rn-soon\">Kommt bald</em></button>";
   // Orte je Stadt
@@ -29141,7 +29144,7 @@ function plSetHTML(t){
   }
   if(PL.v==="seti"){
     var iv = PL.ir==="viewer", mm = META[id] || {};
-    var h2 = shHead(back, iv ? "Beobachter einladen" : "Mitreisende einladen", sub, "");
+    var h2 = shHead(back, iv ? "Beobachter einladen" : t && t.nach ? "Wer war dabei?" : "Mitreisende einladen", sub, "");   // nachgetragene Reise: Frage „Warst du dabei?“ (B7, 11.12.)
     h2 += "<form class=\"rs-fld\" id=\"rsForm\" autocomplete=\"off\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4 4\"/></svg>"+"<input type=\"search\" id=\"rsQ\" inputmode=\"email\" placeholder=\"Name oder E-Mail\" value=\""+esc(PL.q||"")+"\" autocomplete=\"off\" enterkeyhint=\"send\" aria-label=\"Name oder E-Mail\"></form>";
     var cand = FR.friends.filter(function(f){ return f.email; });
     h2 += "<div class=\"ag-lbl rs-lbl rs-flbl\">Freunde</div><div class=\"rs-isl rs-list rs-fr\">"+cand.map(function(f){
