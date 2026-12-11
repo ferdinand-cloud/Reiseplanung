@@ -41,11 +41,12 @@ _nichts_
 
 _nichts_
 
-## Als Nächstes (3, in dieser Reihenfolge)
+## Als Nächstes (4, in dieser Reihenfolge)
 
 - [Profilseite anderer Personen](offen/2026-12-06-profilseite-anderer-personen.md) – nicht ok: 2026-12-11 – Reiter Reisen/Tipps/Fotos/Karte/Gemeinsam funktionieren. Aber: Öffnet man das fremde Profil über den Chat, fehlt unten die Navigationsleiste. (Karte noch flach statt Globus – eigene Aufgabe „Globus auch im fremden Profil“.)
 - [Roadtrip mit 2 Unterkünften](offen/2026-12-06-roadtrip-mit-2-unterkuenften.md) – nicht ok: 2026-12-11 – Funktion fehlerhaft: Ferdinand kann der Reise keine Unterkünfte hinzufügen. Weder in der Ortskarte eines Hotels gibt es die Option dazu, noch im Reiseplan dort, wo man die Unterkünfte plant. (Im Code vorgesehen: „Nacht …: noch keine Unterkunft“ im Planer (plstay), Kachel „Unterkunft“ in der Ortskarte (poistay), „+“ unter „Unterkünfte“ (stayadd).) Thread: VOR Beginn der Bearbeitung Ferdinand konkrete Fragen stellen, was genau das Problem ist.
 - [Kommentare liken und beantworten](offen/2026-12-07-kommentare-liken-und-beantworten.md) – nicht ok: 2026-12-11 – Herz, Antworten als Faden und Emojis funktionieren. Ausblenden: Heute lassen sich Antworten erst ab der zweiten Einrückung ausblenden; die erste Antwortebene (eingerückte Antworten direkt auf einen Foto-Kommentar) nicht. Gewünscht: Der Foto-Kommentar selbst bleibt immer stehen, seine Antworten lassen sich schon ab der ersten Ebene ausblenden. Außerdem: Im Kommentarfeld springt das Feld beim Wechsel der Tastatur zwischen Emoji und Text (bekanntes Problem). Vorher beim Koordinator nachfragen, dort gibt es Regeln dazu (vgl. docs/BEWEGUNG.md Regel 5 Nr. 4, docs/FALLEN.md „Emoji-Wechsel“).
+- [Suche: Tipp auf Profilbild öffnet das Profil](offen/2026-12-11-suche-profilbild-oeffnet-profil.md)
 
 ## Später (14)
 
