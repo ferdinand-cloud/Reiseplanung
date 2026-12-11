@@ -4,6 +4,7 @@ Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: [Entwürfe für Bewertungen
 
 Entscheiden: Ortskarte A1 „Säulen mit Zahlen“ oder A2 „Ein Streifen, drei Gruppen“ (beide mit Mittelwert) · Vorschläge in Projektdateien `bewertungen-freunde/uebersicht-A1-A2.png`
 Entschieden: 2026-12-11 – Entwurf A; Ortskarte soll Verteilung erkennbar zeigen und einen Mittelwert, dazu 2 Varianten
+Entschieden: 2026-12-11 – Ortskarte A1 „Säulen mit Zahlen“, wird gebaut
 
 ## Auftrag
 
