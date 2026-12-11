@@ -7130,6 +7130,15 @@ body.k2e #aiPop > .pop-card.ai-chat{height:calc(100dvh - env(safe-area-inset-top
 /* übrige (neue) Bereiche aus WEG: per Skript markiert – nb-lf = selbst fest positioniert, nb-lc = liegt in einer Fläche */
 body.k2e :not(#nbx).nb-lf{bottom:var(--nbx) !important;left:8px !important;right:8px !important;width:auto !important;max-width:none !important;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:calc(100% - var(--nbx) - env(safe-area-inset-top,0px) - 8px) !important}
 body.k2e :not(#nbx).nb-lc{margin:0 8px var(--nbx) !important;width:calc(100% - 16px) !important;max-width:calc(100% - 16px) !important;box-sizing:border-box;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:min(calc(100% - var(--nbx)),calc(100dvh - var(--nbx) - env(safe-area-inset-top,0px) - 8px)) !important}
+/* Leiste nicht zu sehen (body.nbg, 22-leiste-unten.js: unter dem Freunde-Bereich ausgeblendet, deckendes Formular, Vollbild, Chat-Gespräch, Planer):
+   Bereiche von unten docken ganz unten an, volle Breite, nur oben rund; Platz für den Home-Balken haben die Flächen schon im eigenen Innenabstand
+   (--shsab/--sab). Auch mit Tastatur gleich (sonst wechselt die Lage mit body.kb hin und her und das Einfahren startet immer neu).
+   Ferdinand 11.12.2026, IMG_3430: Streifen unter „Gruppe bearbeiten“. */
+body.k2e.nbg:not(.kb){--nbx:0px}
+/* die unsichtbare Leiste fängt dann keine Tipps ab (die Regel für .nbo schaltet #tabbar sonst wieder antippbar, der Bereich liegt jetzt darüber) */
+body.k2e.nbg .top,body.k2e.nbg .top *{pointer-events:none !important}
+body.k2e.nbg :is(#card,#tripMenu,#layers.layers,#laySub:not([hidden]),#jpMenu.lm-sheet,:not(#nbx).nb-lf){left:0 !important;right:0 !important;border-radius:var(--nbr) var(--nbr) 0 0 !important}
+body.k2e.nbg :is(#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,:is(#plhPop,#stArPop,#hlPop,#stayPop,#jpTrip,#zPop,#wishPop).sh-on > .ag-card,.bupop:not(#acctPop:is([data-v=friends],[data-v=search])) > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head),:not(#nbx).nb-lc){margin:0 !important;width:100% !important;max-width:100% !important;border-radius:var(--nbr) var(--nbr) 0 0 !important}
 #nbEdge{display:none}
 body.k2e:not(.sheetmin) #nbEdge{display:block;position:fixed;left:8px;right:8px;bottom:var(--nbs);height:40px;border-radius:0 0 var(--nbr) var(--nbr);box-shadow:0 8px 24px rgba(0,0,0,.14),0 .5px 0 rgba(0,0,0,.06);z-index:15;pointer-events:none}
 body.k2e.sheetfull #nbEdge{z-index:22}

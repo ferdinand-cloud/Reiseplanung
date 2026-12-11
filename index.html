@@ -7153,6 +7153,15 @@ body.k2e #aiPop > .pop-card.ai-chat{height:calc(100dvh - env(safe-area-inset-top
 /* übrige (neue) Bereiche aus WEG: per Skript markiert – nb-lf = selbst fest positioniert, nb-lc = liegt in einer Fläche */
 body.k2e :not(#nbx).nb-lf{bottom:var(--nbx) !important;left:8px !important;right:8px !important;width:auto !important;max-width:none !important;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:calc(100% - var(--nbx) - env(safe-area-inset-top,0px) - 8px) !important}
 body.k2e :not(#nbx).nb-lc{margin:0 8px var(--nbx) !important;width:calc(100% - 16px) !important;max-width:calc(100% - 16px) !important;box-sizing:border-box;border-radius:var(--nbr) !important;box-shadow:0 8px 30px rgba(0,0,0,.16) !important;max-height:min(calc(100% - var(--nbx)),calc(100dvh - var(--nbx) - env(safe-area-inset-top,0px) - 8px)) !important}
+/* Leiste nicht zu sehen (body.nbg, 22-leiste-unten.js: unter dem Freunde-Bereich ausgeblendet, deckendes Formular, Vollbild, Chat-Gespräch, Planer):
+   Bereiche von unten docken ganz unten an, volle Breite, nur oben rund; Platz für den Home-Balken haben die Flächen schon im eigenen Innenabstand
+   (--shsab/--sab). Auch mit Tastatur gleich (sonst wechselt die Lage mit body.kb hin und her und das Einfahren startet immer neu).
+   Ferdinand 11.12.2026, IMG_3430: Streifen unter „Gruppe bearbeiten“. */
+body.k2e.nbg:not(.kb){--nbx:0px}
+/* die unsichtbare Leiste fängt dann keine Tipps ab (die Regel für .nbo schaltet #tabbar sonst wieder antippbar, der Bereich liegt jetzt darüber) */
+body.k2e.nbg .top,body.k2e.nbg .top *{pointer-events:none !important}
+body.k2e.nbg :is(#card,#tripMenu,#layers.layers,#laySub:not([hidden]),#jpMenu.lm-sheet,:not(#nbx).nb-lf){left:0 !important;right:0 !important;border-radius:var(--nbr) var(--nbr) 0 0 !important}
+body.k2e.nbg :is(#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,:is(#plhPop,#stArPop,#hlPop,#stayPop,#jpTrip,#zPop,#wishPop).sh-on > .ag-card,.bupop:not(#acctPop:is([data-v=friends],[data-v=search])) > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head),:not(#nbx).nb-lc){margin:0 !important;width:100% !important;max-width:100% !important;border-radius:var(--nbr) var(--nbr) 0 0 !important}
 #nbEdge{display:none}
 body.k2e:not(.sheetmin) #nbEdge{display:block;position:fixed;left:8px;right:8px;bottom:var(--nbs);height:40px;border-radius:0 0 var(--nbr) var(--nbr);box-shadow:0 8px 24px rgba(0,0,0,.14),0 .5px 0 rgba(0,0,0,.06);z-index:15;pointer-events:none}
 body.k2e.sheetfull #nbEdge{z-index:22}
@@ -11208,7 +11217,7 @@ function friendsHTML(){
   h += "<div class=\"ag-grp\">";
   if(!list.length) h += "<p class=\"note\">"+(ing ? "Du hast noch keine Creator abonniert. Creator findest du über die Suche – ihre öffentlichen Beiträge erscheinen dann in Entdecken." : "Noch keine Freunde. Such Leute über ihren Benutzernamen oder schick deinen Einladungslink.")+"</p>";
   list.forEach(function(f){ var gs = ing ? [] : fgOf(f.uid), fn = norm(f.name||""), off = !ing && !aboOn(f.uid);
-    var sub = ing ? "Creator · abonniert" : [gs.map(function(g){ return g.n; }).join(" · ") || "Freund", off ? "nicht abonniert" : ""].filter(Boolean).join(" · ");
+    var sub = ing ? "Creator · abonniert" : ["Freund", off ? "nicht abonniert" : ""].filter(Boolean).join(" · ");   // keine Gruppen unter dem Namen (Ferdinand 11.12.2026, IMG_3431) – Gruppen zeigt der Knopf (blau = in einer Gruppe)
     h += "<div class=\"ag-row\""+pfoA(f.uid)+" data-frn=\""+esc(fn)+"\""+(q && fn.indexOf(q) < 0 ? " hidden" : "")+">"+frAv(f)+"<span class=\"fn\"><b>"+esc(atn(f.name||"…"))+"</b><small>"+esc(sub)+"</small></span>"+
       (ing ? aboBtn(f.uid) : "<button type=\"button\" class=\"fg-for"+(gs.length ? " on" : "")+"\" data-act=\"fgfor\" data-uid=\""+esc(f.uid)+"\" aria-label=\"Gruppen für "+esc(atn(f.name))+"\">"+FGICO+"</button>"+
         "<button type=\"button\" class=\"fg-for fr-more\" data-act=\"frmenu\" data-uid=\""+esc(f.uid)+"\" aria-haspopup=\"menu\" aria-label=\"Mehr zu "+esc(atn(f.name))+"\" title=\"Abonniert · Freundschaft beenden\">"+ic("more")+"</button>")+"</div>"; });
@@ -35390,6 +35399,8 @@ var NB_OVER = "#acctPop.bupop:is([data-v=friends],[data-v=search])";
 // Foto-/Story-Vollbilder (Ferdinand 09.12.2026): Leiste ganz weg, erst nach dem Schließen wieder da. Ist dabei ein Bereich von unten offen,
 // lag die Kapsel (z-index 130 bei body.nbo) sonst über dem Foto. Neue Vollbild-Ansichten (über [hidden] direkt unter body) hier eintragen.
 var NB_FULL = "#pvLayer,#chPhView,#trs,#stV,#hlSt";
+// Seiten, auf denen die Leiste per CSS fehlt (Chat-Gespräch, Planer): dort docken Bereiche von unten ebenfalls ganz unten an (body.nbg). Neue hier eintragen.
+var NB_GONE = "body:not(.chwide) #chView.conv,#plView";
 // Bekannte Bereiche: Lage fest per CSS (app.css, gleicher Selektor) – gleich im ersten Bild richtig breit (Textfelder messen sonst falsch)
 var NB_STATIC = "#card,#tripMenu,#layers,#laySub,#jpMenu,#srchPop.sh-on > .ag-card,#jPop.jpsh .jp-wrap,.sh-on > .ag-card,.bupop > .ag-card,#catPop > .dp-sh,#aiPop > .ai-chat,.pop > .pop-card:has(> .pop-head)";
 function nbOn(){ return document.body.classList.contains("k2e"); }
@@ -35431,6 +35442,10 @@ function nbSync(){
     if(b.classList.contains("nbo")!==open) b.classList.toggle("nbo", open);
     if(b.classList.contains("nbh")!==cover) b.classList.toggle("nbh", cover);
     if(b.classList.contains("nbu")!==under) b.classList.toggle("nbu", under); // Leiste unter einem Bereich (NB_OVER): blendet aus, scheint nicht durchs Glas
+    // Leiste gar nicht zu sehen (ausgeblendet unter NB_OVER, deckendes Formular, Vollbild, Chat-Gespräch, Planer): Bereiche von unten docken ganz
+    // unten an, volle Breite, nur oben rund – kein leerer Streifen für die unsichtbare Kapsel (Ferdinand 11.12.2026, IMG_3430). Tastatur (kb) wie bisher.
+    var gone = on && (cover || under || [].some.call(document.querySelectorAll(NB_GONE), function(el){ return !el.hidden && !el.closest("[hidden]"); }));
+    if(b.classList.contains("nbg")!==gone) b.classList.toggle("nbg", gone);
     sbSync(); clearTimeout(NBU.sbT); NBU.sbT = setTimeout(sbSync, 480); // nach dem Einfahren eines Bereichs noch einmal prüfen
   } finally { NBU.busy = false; }
 }

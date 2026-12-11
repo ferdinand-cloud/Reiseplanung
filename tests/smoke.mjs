@@ -12391,7 +12391,7 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   ok(await rp(`fgOf("u_clara").length===2 && fgOf("u_anna").length===2`), "Person nicht in mehreren Gruppen");
   await shot("fg-am-freund");
   await tapS("#acctPop .ag-title"); await page.waitForTimeout(150);
-  ok(await rp(`/Enger Kreis · Familie/.test(document.querySelector('#acctPop [data-uid="u_clara"]').closest(".ag-row").textContent)`), "Gruppen stehen nicht beim Freund");
+  ok(await rp(`(function(){ var r = document.querySelector('#acctPop [data-uid="u_clara"]').closest(".ag-row"); return !/Enger Kreis|Familie/.test(r.querySelector(".fn").textContent) && !!r.querySelector(".fg-for.on"); })()`), "Gruppen-Knopf nicht blau oder Gruppen stehen unter dem Namen (seit 11.12. nur der Knopf)");
   // Schnellauswahl: Freunde fragen
   await rp(`closeSettings(); openAsk("Rom"); true`); await page.waitForTimeout(200);
   await tapS("#askPop [data-act=askaud][data-v=grp]"); await page.waitForTimeout(150);
@@ -13289,6 +13289,38 @@ await test("Freunde-Bereich (09.12.): Design Helles Glas (Hinzufügen · Umschal
   await tapS("#acctPop .ag-x");
   await page.waitForFunction(() => window.__rp(`$("acctPop").hidden && getComputedStyle(document.querySelector(".top")).opacity==="1"`), null, {timeout:4000}).catch(() => {});
   ok(await rp(`$("acctPop").hidden && !document.body.classList.contains("nbu") && getComputedStyle(document.querySelector(".top")).opacity==="1"`), "Leiste kommt nach dem Schließen nicht wieder");
+});
+
+await test("Leiste ausgeblendet (11.12.): Bereich von unten dockt ganz unten an, kein freier Streifen (Gruppe bearbeiten über Freunde-Bereich)", async () => {
+  await seed(); await rp(`PROF = {name:"ich"}; FR.friends = [{uid:"u_anna", name:"anna"},{uid:"u_ludwig", name:"Ludwig"},{uid:"u_clara", name:"Clara"},{uid:"u_b", name:"Barbe"}]; FG = [{id:"g1", n:"Familie Groß", m:["u_anna","u_clara"]}]; openProfile(); true`); await page.waitForTimeout(500);
+  await page.locator("#profView [data-act=openfriends]").first().click();
+  await page.waitForFunction(() => window.__rp(`!$("acctPop").hidden && !document.querySelector("#acctPop .ag-card").getAnimations().length`), null, {timeout:4000}).catch(() => {});
+  await tapS('#acctPop [data-act=frmain][data-v="grp"]'); await page.waitForTimeout(250);
+  await rp(`openFgEd("g1"); true`);
+  await page.waitForFunction(() => window.__rp(`!!document.querySelector("#catPop .fg-card") && !document.querySelector("#catPop .fg-card").getAnimations().length`), null, {timeout:4000}).catch(() => {});
+  await page.waitForTimeout(300);
+  const r = await rp(`(function(){ var c = document.querySelector("#catPop .fg-card"), b = c.getBoundingClientRect(), cs = getComputedStyle(c), bl = document.body.classList;
+    return {bot:Math.round(b.bottom), H:innerHeight, l:Math.round(b.left), w:Math.round(b.width), W:innerWidth, rbl:cs.borderBottomLeftRadius, nbu:bl.contains("nbu"), nbg:bl.contains("nbg"), op:getComputedStyle(document.querySelector(".top")).opacity}; })()`);
+  await shot("gruppe-bearbeiten-unten");
+  ok(r.nbu && r.op==="0", "Leiste unter dem Freunde-Bereich nicht ausgeblendet: "+JSON.stringify(r));
+  ok(r.bot===r.H && r.l===0 && r.w===r.W && parseFloat(r.rbl)===0, "Gruppe bearbeiten endet nicht ganz unten (freier Streifen für die ausgeblendete Leiste): "+JSON.stringify(r));
+  // mit sichtbarer Leiste bleibt alles wie bisher: Bereich endet über der Kapsel
+  await tapS("#catPop [data-act=fgcancel]"); await page.waitForTimeout(200); await tapS("#acctPop .ag-x");
+  await page.waitForFunction(() => window.__rp(`$("acctPop").hidden && !document.body.classList.contains("nbu")`), null, {timeout:4000}).catch(() => {});
+  await rp(`openFgEd("g1"); true`);
+  await page.waitForFunction(() => window.__rp(`!!document.querySelector("#catPop .fg-card") && !document.querySelector("#catPop .fg-card").getAnimations().length`), null, {timeout:4000}).catch(() => {});
+  await page.waitForTimeout(200);
+  const r2 = await rp(`(function(){ var b = document.querySelector("#catPop .fg-card").getBoundingClientRect(); return {bot:Math.round(b.bottom), H:innerHeight, nbg:document.body.classList.contains("nbg"), nbo:document.body.classList.contains("nbo"), mb:getComputedStyle(document.querySelector("#catPop .fg-card")).marginBottom, an:document.querySelector("#catPop .fg-card").getAnimations().length, tr:getComputedStyle(document.querySelector("#catPop .fg-card")).transform}; })()`);
+  ok(!r2.nbg && Math.abs(r2.H - r2.bot - await LIFT()) <= 1, "Mit sichtbarer Leiste endet der Bereich nicht mehr über der Kapsel: "+JSON.stringify(r2));
+});
+
+await test("Freundesliste (11.12.): unter dem Namen stehen keine Gruppen, Gruppen-Knopf bleibt blau", async () => {
+  await seed(); await rp(`PROF = {name:"ich"}; FG = [{id:"g1", n:"Familie Groß", m:["u_anna"]}, {id:"g2", n:"Familie Zimmer", m:["u_anna"]}]; openProfile(); true`); await page.waitForTimeout(400);
+  await page.locator("#profView [data-act=openfriends]").first().click(); await page.waitForTimeout(500);
+  const r = await rp(`(function(){ var row = document.querySelector('#acctPop .ag-row[data-uid="u_anna"]') || [].filter.call(document.querySelectorAll("#acctPop .ag-row"), function(x){ return /anna/.test(x.textContent); })[0];
+    return {sub:row.querySelector(".fn small").textContent, on:!!row.querySelector(".fg-for.on")}; })()`);
+  ok(!/Familie/.test(r.sub) && /Freund/.test(r.sub), "Unter dem Namen stehen noch Gruppen: "+JSON.stringify(r));
+  ok(r.on, "Gruppen-Knopf zeigt die Mitgliedschaft nicht mehr: "+JSON.stringify(r));
 });
 
 await test("Freunde-Bereich (10.12.): Inhalt wechselt sofort (nur Kapsel gleitet), feste Höhe beim Umschalten Freunde · Abos · Anfragen · Gruppen, Griff bleibt beim Scrollen im festen Kopf", async () => {
