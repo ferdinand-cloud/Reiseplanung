@@ -1750,7 +1750,7 @@ span.pv-iv{cursor:default}
 .avc-st img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;will-change:transform;pointer-events:none;-webkit-user-drag:none}
 .avc-m{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.5);border:1.5px solid rgba(255,255,255,.85);pointer-events:none}
 .avc-card p{font-size:13px}
-img.pf-av,img.pe-img,.ag-av img,.ch-head img.ch-av,.gsav img{cursor:zoom-in}
+img.pf-av,img.pe-img,.ag-av img,.ch-head img.ch-av{cursor:zoom-in}
 .avfull{position:fixed;inset:0;z-index:99}
 .avf-lb{position:absolute;inset:0;background:rgba(0,0,0,.94);display:grid;place-items:center;padding:max(48px,env(safe-area-inset-top)) 16px max(24px,var(--sab));touch-action:none}
 .avfull[hidden]{display:none}
@@ -5238,7 +5238,8 @@ body.k2e #tripMenu hr{border-top:.5px solid var(--line);margin:4px 10px}
 .lm-body > button.lm-info{cursor:default}
 #jpMenu .lm-body .ck{margin-left:10px;color:var(--accent);font-weight:600}
 /* Offener Chat im Vollbild (Ferdinand 07.12.2026): obere Navigationsleiste aus, Chatkopf rückt an die Safe-Area. Übersicht behält die Leiste. */
-body:not(.chwide):has(#chView.conv:not([hidden])) .top{visibility:hidden;pointer-events:none}
+/* Fremdes Profil über dem Chat (Chat-Info › Profil): Leiste wieder da (Ferdinand iPhone-Test 11.12.2026) */
+body:not(.chwide):has(#chView.conv:not([hidden])):not(:has(#pfoView.on:not([hidden]))) .top{visibility:hidden;pointer-events:none}
 body:not(.chwide) #chView.conv .ch-conv{--chhd:calc(env(safe-area-inset-top,0px) + 4px)}
 
 /* ===== Reise-Menü Entwurf B1 (Ferdinand 07.12.2026): Feld + Umschalter Auge/Stift, Planer · Einstellungen, Stöbern unten; Feld öffnet Suche + Reiter ===== */
@@ -9521,3 +9522,7 @@ body:has(#plhPop:not([hidden])) #stsBox{opacity:0;pointer-events:none}
    nur der Bereich selbst (Ferdinand 11.12.2026) */
 #plhPop.plh-fm{pointer-events:none}
 #plhPop.plh-fm > *{pointer-events:auto}
+/* Leiste unten auf dem fremden Profil (Ferdinand iPhone-Test 11.12.2026: über den Chat geöffnet fehlte sie): Profil liegt auf z 69 über den Seiten,
+   die Leiste darüber (unter Pop-ups ab 70 bleibt sie durch body.nbo ohnehin auf 130). Inhalt endet über der Kapsel. */
+body.k2e:has(#pfoView.on:not([hidden])) .top{z-index:70}
+body.k2e #pfoView.main .chi-in{padding-bottom:calc(var(--sab) + 84px)}

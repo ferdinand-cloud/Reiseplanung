@@ -1146,3 +1146,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom (Ferdinand, IMG_3447): Gemerkt geöffnet und gescrollt – die feste Zeile (Suchfeld · + · ×) wird zu Glas, die Zeile mit dem Griff darüber bleibt in der Grundfarbe → sichtbarer Balken.
 - Ursache: Griffzone `#grab` war eine eigene Zeile über `#body`; nur der Inhalt in `#body` scrollt unter der festen Zeile durch, hinter dem Griff lief nie etwas → zwei verschiedene Flächen. Eine bloße Füllfarbe am Griff reicht nicht, weil das Glas der Zeile vom durchlaufenden Inhalt abhängt.
 - Lösung: In der Kartenansicht (Gemerkt, Plan, Suche) schwebt `#grab` durchsichtig über `#body`, `#body` beginnt an der Oberkante, die feste Zeile reicht bis zur Kante (`--kvgh`, padding-top). Griff und Zeile = eine Glasfläche, Lage von Feld/×/+ unverändert. Regel BEWEGUNG.md Block 6 Nr. 10, Test „Griffzone färbt sich beim Scrollen mit …“, v1099.
+
+## 11.12.2026 – Fremdes Profil über den Chat geöffnet: Leiste unten fehlt
+- Symptom (Ferdinand, iPhone-Test): Chat › Name › Profil – unten keine Navigationsleiste.
+- Ursache: `#pfoView` liegt mit z-index 69 über allen Seiten und damit auch über der Leiste (z 30); über dem Chat-Gespräch blendet zusätzlich `body:has(#chView.conv) .top` die Leiste aus und `NB_GONE` setzt `nbg`.
+- Lösung: Bei offenem Profil liegt `.top` auf z 70, die Ausblende-Regel und `NB_GONE` greifen nicht, solange das Profil offen ist (`pfoUp()` in `22-leiste-unten.js`); Antippen der Leiste schließt Profil und Chat-Info; Inhalt endet über der Kapsel. Test „Profil anderer Personen (D1) …“ (Leiste über dem Chat sichtbar und antippbar, Leiste schließt Profil). v1103.
