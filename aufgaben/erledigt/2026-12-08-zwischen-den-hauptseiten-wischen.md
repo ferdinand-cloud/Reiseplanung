@@ -5,4 +5,4 @@ Eingang: 2026-12-08 · Quelle: Aufgaben-Board · Thread: https://claude.ai/code/
 Nicht ok: 2026-12-10 – Beim Wischen zwischen den Hauptseiten erscheint eine Fehlermeldung, nicht nur Chat → Lupe, auch an anderen Stellen. Laut Ferdinand nur beim Wechsel von der linken zur rechten Seite, nie von rechts nach links. Hängt vermutlich mit „Effekte der App“ zusammen. Thread: Ferdinand zuerst fragen, wo genau – er schickt Screenshots in den Chat.
 
 
-Prüfen: Nach einem geöffneten Chat in der Übersicht vom linken Rand nach rechts zur Lupe wischen (und auf Besucht/Entdecken/Suche/Profil) – keine doppelte Seite, keine übereinanderliegenden Texte · v1074
+Getestet ok: 2026-12-11 – keine Fehlermeldung mehr beim Hin- und Herwischen (v1074)
