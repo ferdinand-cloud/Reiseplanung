@@ -6731,6 +6731,7 @@ await test("Regel BEWEGUNG.md Block 2 (10.12.): EIN Weg für alle Flächen von u
     ["Tag wählen", `openDayPop("p1"); true`, "#catPop > .pop-card", `closeCatPop()`, 1],
     ["Passwort", `pwOpen(); true`, "#pwPop > .pop-card", `$("pwPop").hidden = true`, 1],
     ["Konto erstellen", `openSignup(); true`, "#suPop > .pop-card", `closeSignup()`, 1],
+    ["Reise teilen", `META.t_test = {owner:"u_me", members:["u_me"], admins:[], invites:[], viewInvites:[]}; cxTripAsk("t_test"); true`, "#tsPop > .pop-card", `cxTripClose(); delete META.t_test`, 1],
     ["KI", `openAiChat(); true`, "#aiPop > .pop-card", `$("aiPop").hidden = true`, 1],
     ["Alle Bewertungen", `DC.items = [1, 2, 6, 3].map(function(v, i){ return {key:"u_f"+i+"/r", by:"u_f"+i, fname:"f"+i, n:"MoMA", la:40.7614, lo:-73.9776, rating:v, photos:[], note:"", cm:[], at:Date.now()}; }); DC.at = Date.now(); select("p3"); rvAllOpen(0); true`, "#rvPop > .pop-card", `rvAllClose(); DC.items = []; select(null)`, 1],
     ["Reise-Menü", `$("k2trip").click(); true`, "#tripMenu", `closeMenus()`, 0],
@@ -12105,8 +12106,25 @@ await test("Reise teilen im Chat (Ferdinand 09.12.2026): Auswahl der eigenen Rei
   await page.locator("#cpOpts [data-cp=trip]").click(); await page.waitForTimeout(700);
   ok(await rp(`CX.st===2 && $("chPlus").classList.contains("ttr") && getComputedStyle(document.querySelector("#cpHead .cp-ttl")).display!=="none" && !!document.querySelector("#cpBody [data-cp=sendtr][data-trip=t_test]")`), "Reise teilen zeigt keine Reiseliste"); await shot("reise-teilen-liste");
   await page.locator("#cpBody [data-cp=sendtr]").first().click(); await page.waitForTimeout(300);
-  ok(await rp(`[].map.call(document.querySelectorAll("#cfPop [data-ci]"), function(b){ return b.firstChild.textContent; }).join("|")`)==="Nur ansehen|Als Beobachter einladen|Als Mitreisende einladen", "Wahl beim Teilen falsch: "+await rp(`$("cfPop").textContent`));
-  await page.locator("#cfPop [data-ci='0']").click(); await page.waitForTimeout(700);
+  ok(await rp(`[].map.call(document.querySelectorAll("#tsPop .ts-row .ts-tx b"), function(b){ return b.textContent; }).join("|")`)==="Nur ansehen|Als Beobachter einladen|Als Mitreisende einladen", "Wahl beim Teilen falsch: "+await rp(`$("tsPop").textContent`));
+  // Entwurf A mit i-Knopf (11.12.2026): Bereich von unten, × rechts, „Senden“ unten volle Breite, „Nur ansehen“ vorgewählt, kein zentrierter Dialog mehr
+  ok(await rp(`$("cfPop") ? $("cfPop").hidden : true`), "Alter zentrierter Dialog erscheint noch");
+  await page.waitForTimeout(800);
+  const g = await rp(`(function(){ var c = document.querySelector("#tsPop > .pop-card"), r = c.getBoundingClientRect(), x = c.querySelector(".pop-head .x").getBoundingClientRect(), go = c.querySelector(".pop-foot .pf-go").getBoundingClientRect();
+    return JSON.stringify({b:Math.round(innerHeight - r.bottom), x:x.left > r.left + r.width/2, go:Math.round(go.width) >= Math.round(r.width) - 40, sel:document.querySelector("#tsPop .ts-row[aria-checked=true]").getAttribute("data-i"), ib:document.querySelectorAll("#tsPop .ts-ib").length}); })()`).then(JSON.parse);
+  ok(g.b <= 9 && g.x && g.go && g.sel==="0" && g.ib===3, "Teilen-Bereich nicht nach Regel: "+JSON.stringify(g)+await rp(`var c = document.querySelector("#tsPop > .pop-card"), cs = getComputedStyle(c), ps = getComputedStyle($("tsPop")); [].concat.apply([], [].map.call(document.styleSheets, function(s){ try { return [].filter.call(s.cssRules, function(r){ return r.style && r.style.marginBottom && r.selectorText && c.matches(r.selectorText); }).map(function(r){ return r.selectorText+" => "+r.style.marginBottom; }); } catch(e){ return []; } })).join(" || ")`)); await shot("reise-teilen-bereich");
+  // i-Knopf: Info-Insel, was die Person sieht/kann; Tipp daneben schließt nur die Info, die Auswahl bleibt
+  await page.locator("#tsPop .ts-ib[data-i='1']").click(); await page.waitForTimeout(400);
+  ok(await rp(`var f = document.querySelector("#tsPop .ts-inf"), c = document.querySelector("#tsPop > .pop-card").getBoundingClientRect(), r = f && f.getBoundingClientRect(); !!f && /Was anna sieht und kann/.test(f.textContent) && /kommentieren/.test(f.textContent) && /annehmen oder ablehnen/.test(f.textContent) && r.top >= 0 && r.bottom <= innerHeight && f.classList.contains("up") && r.bottom <= document.querySelector("#tsPop .ts-ib[data-i='1']").getBoundingClientRect().top && document.querySelector("#tsPop .ts-row[aria-checked=true]").getAttribute("data-i")==="0"`), "Info zu Beobachter fehlt, liegt außerhalb oder ändert die Auswahl: "+await rp(`var f = document.querySelector("#tsPop .ts-inf"), c = document.querySelector("#tsPop > .pop-card").getBoundingClientRect(), r = f && f.getBoundingClientRect(); JSON.stringify([!!f, f && f.textContent.slice(0,60), r && [r.top, r.bottom], [c.top, c.bottom]])`)); await shot("reise-teilen-info");
+  await page.locator("#tsPop .pf-go").click(); await page.waitForTimeout(200);
+  ok(await rp(`!document.querySelector("#tsPop .ts-inf") && !$("tsPop").hidden && window.__sent.length===0`), "Tipp daneben schließt die Info nicht, schließt den ganzen Bereich oder sendet");
+  await page.locator("#tsPop .ts-ib[data-i='1']").click(); await page.waitForTimeout(300); await page.mouse.click(30, 120); await page.waitForTimeout(200);
+  ok(await rp(`!document.querySelector("#tsPop .ts-inf") && !$("tsPop").hidden`), "Tipp auf die abgedunkelte Fläche schließt bei offener Info den ganzen Bereich");
+  await page.locator("#tsPop .ts-ib[data-i='0']").click(); await page.waitForTimeout(300);
+  ok(await rp(`var f = document.querySelector("#tsPop .ts-inf"), c = document.querySelector("#tsPop > .pop-card").getBoundingClientRect(), r = f && f.getBoundingClientRect(); !!f && /Momentaufnahme/.test(f.textContent) && r.top >= 0 && r.bottom <= innerHeight`), "Info zu „Nur ansehen“ fehlt oder ragt oben hinaus");
+  await page.locator("#tsPop .ts-ib[data-i='0']").click(); await page.waitForTimeout(200);
+  ok(await rp(`!document.querySelector("#tsPop .ts-inf")`), "i erneut antippen schließt die Info nicht");
+  await page.locator("#tsPop .pf-go").click(); await page.waitForTimeout(700);
   const v = await rp(`JSON.stringify(window.__sent[0] || {})`);
   ok(await rp(`var m = window.__sent[0]; !!m && !!m.trip && m.trip.role==="view" && m.trip.n==="Testreise" && m.trip.dy.length > 0 && JSON.stringify(m.trip).indexOf(window.__priv) < 0 && !CX.on && window.__ups.length===0`), "Nur ansehen: Momentaufnahme falsch, Privates enthalten oder Einladung verschickt: "+v.slice(0, 300));
   // Karte im Chat: „Ansehen“ öffnet den Bereich von unten mit dem Tagesplan
@@ -12119,15 +12137,23 @@ await test("Reise teilen im Chat (Ferdinand 09.12.2026): Auswahl der eigenen Rei
   await page.locator("#chView .ch-att").click(); await page.waitForTimeout(600);
   await page.locator("#cpOpts [data-cp=trip]").click(); await page.waitForTimeout(600);
   await page.locator("#cpBody [data-cp=sendtr]").first().click(); await page.waitForTimeout(300);
-  await page.locator("#cfPop [data-ci='1']").click(); await page.waitForTimeout(800);
+  await page.locator("#tsPop .ts-row[data-i='1']").click(); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelector("#tsPop .ts-row[aria-checked=true]").getAttribute("data-i")==="1"`), "Zeile antippen wählt nicht");
+  await page.locator("#tsPop .pf-go").click(); await page.waitForTimeout(800);
   ok(await rp(`var u = (window.__ups[0] || {}).u || {}; window.__ups.length===1 && window.__ups[0].id==="t_test" && JSON.stringify(u.invites)==='{"u":["anna@x.de"]}' && JSON.stringify(u.viewInvites)==='{"u":["anna@x.de"]}' && window.__sent[1] && window.__sent[1].trip.role==="viewer" && !window.__sent[1].trip.dy && META.t_test.invites.indexOf("anna@x.de") > -1`), "Beobachter-Einladung falsch: "+await rp(`JSON.stringify(window.__ups)+" "+JSON.stringify((window.__sent[1]||{}).trip||{}).slice(0, 120)`));
   // Nicht Admin: nur ansehen und Beobachter; ohne Freundschaft nur ansehen
   await rp(`META.t_test.owner = "u_x"; true`);
-  await rp(`cxTripAsk("t_test"); true`); await page.waitForTimeout(150);
-  ok(await rp(`document.querySelectorAll("#cfPop [data-ci]").length===2 && /nur Admins/.test($("cfPop").textContent)`), "Ohne Admin-Recht wird „Mitreisende einladen“ angeboten");
-  await rp(`$("cfPop").querySelector(".cf-no").click(); FR.friends = []; cxTripAsk("t_test"); true`); await page.waitForTimeout(150);
-  ok(await rp(`document.querySelectorAll("#cfPop [data-ci]").length===1 && /befreundet/.test($("cfPop").textContent)`), "Ohne Freundschaft wird eingeladen");
-  await rp(`$("cfPop").querySelector(".cf-no").click(); cxClose(true); chCommit = window.__cc0; closeChPage(); delete META.t_test; true`);
+  await rp(`cxTripAsk("t_test"); true`); await page.waitForTimeout(900);
+  ok(await rp(`document.querySelectorAll("#tsPop .ts-row.ts-lk").length===1 && document.querySelector("#tsPop .ts-row.ts-lk").getAttribute("data-i")==="2" && /nur Admins/.test($("tsPop").textContent)`), "Ohne Admin-Recht wird „Mitreisende einladen“ angeboten");
+  await page.locator("#tsPop .ts-row[data-i='2']").click({force:true}); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelector("#tsPop .ts-row[aria-checked=true]").getAttribute("data-i")==="0"`), "Gesperrte Zeile lässt sich wählen");
+  await page.locator("#tsPop .ts-ib[data-i='2']").click(); await page.waitForTimeout(300);
+  ok(await rp(`!!document.querySelector("#tsPop .ts-inf") && /Reise löschen/.test(document.querySelector("#tsPop .ts-inf").textContent)`), "Gesperrte Zeile lässt sich nicht erklären"); await shot("reise-teilen-gesperrt");
+  await rp(`cxTripClose(); FR.friends = []; cxTripAsk("t_test"); true`); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#tsPop .ts-row.ts-lk").length===2 && /befreundet/.test($("tsPop").textContent)`), "Ohne Freundschaft wird eingeladen");
+  await page.locator("#tsPop .pop-head .x").click(); await page.waitForTimeout(200);
+  ok(await rp(`$("tsPop").hidden`), "× schließt den Teilen-Bereich nicht");
+  await rp(`cxClose(true); chCommit = window.__cc0; closeChPage(); delete META.t_test; true`);
 });
 await test("Kontakt teilen im Chat (Ferdinand 09.12.2026): Freunde + Suche nach allen Yovamo-Namen, Tipp schickt die Profilkarte, Karte öffnet das Profil", async () => {
   await seed();

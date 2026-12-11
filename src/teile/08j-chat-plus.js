@@ -183,13 +183,57 @@ function cxRcpts(){ var me = acct.user && acct.user.uid, c = CH.byId[chOpen], us
   us = us.filter(function(u){ return u && u!==me; }); if(!us.length) return null;
   var out = us.map(function(u){ var f = (FR.friends||[]).filter(function(x){ return x.uid===u; })[0]; return f && f.email ? {uid:u, mail:String(f.email).toLowerCase()} : null; });
   return out.every(Boolean) ? out : null; }
+/* Teilen-Bereich von unten (Ferdinand 11.12.2026, Entwurf A mit i-Knopf): Reise als Vorschau, drei Zeilen mit Kreis rechts, i-Knopf erklärt je Zeile,
+   was die Person damit sieht und kann (Insel über dem Knopf), „Senden“ unten über die volle Breite. Gesperrte Zeilen bleiben grau mit Schloss sichtbar. */
+var CXT = null;
 function cxTripAsk(tid){ var t = S.trips[tid]; if(!t) return; var m = META[tid], me = acct.user && acct.user.uid, rc = cxRcpts();
   var ed = !!(m && me && !isViewerOf(tid)), adm = !!(m && me && (m.owner===me || isAdminOf(tid)));
-  var opts = [{lbl:"Nur ansehen", sub:"Titelbild, Daten, Ziele und Tagesplan, ohne Privates", fn:function(){ cxTripSend(tid, "view"); }}];
-  if(ed && rc) opts.push({lbl:"Als Beobachter einladen", sub:"Sieht die Reise und kann kommentieren", fn:function(){ cxTripSend(tid, "viewer"); }});
-  if(adm && rc) opts.push({lbl:"Als Mitreisende einladen", sub:"Kann die Reise mitplanen", fn:function(){ cxTripSend(tid, "member"); }});
-  var why = !m ? "" : !rc ? "Einladen geht nur, wenn alle in diesem Chat mit dir befreundet sind." : !adm ? "Als Mitreisende einladen können nur Admins der Reise." : "";
-  askChoice("„"+(t.name || "Reise")+"“ teilen", why, opts); }
+  CXT = {tid:tid, sel:0, inf:-1, m:!!m, can:[true, !!(ed && rc), !!(adm && rc)],
+    why:!m ? "" : !rc ? "Einladen geht nur, wenn alle in diesem Chat mit dir befreundet sind." : !adm ? "Als Mitreisende einladen können nur Admins der Reise." : ""};
+  cxTripDraw(); }
+function cxTripWho(){ var p = chOpen ? chPartner(chOpen) : ""; return p ? {n:chName(p) || "", one:true} : {n:"", one:false}; }
+var CXT_OPT = [["eye", "Nur ansehen", "Titelbild, Daten, Ziele und Tagesplan, ohne Privates", "view"],
+  ["comment", "Als Beobachter einladen", "Sieht die Reise und kann kommentieren", "viewer"],
+  ["friends", "Als Mitreisende einladen", "Kann die Reise mitplanen", "member"]];
+// Was die Person mit der Wahl sieht und kann (nach den Rollen der App: docs/DATENMODELL.md, Beobachter ohne Routen/Gemerkt/ÖPNV)
+var CXT_INF = [
+  [[1, "Titelbild, Zeitraum und Ziele"], [1, "Tagesplan mit den Orten, Stand jetzt"], [0, "Spätere Änderungen an der Reise"], [0, "Fotos, private Orte und Notizen"], [0, "Kommentieren oder mitplanen"]],
+  [[1, "Die Reise laufend, mit Tagesplan und Fotos"], [1, "Fotos und Orte kommentieren"], [0, "Routen, Gemerkt und ÖPNV"], [0, "Private Orte, Fotos und Notizen"], [0, "Etwas ändern oder Fotos laden"]],
+  [[1, "Die ganze Reise, auch Routen und Gemerkt"], [1, "Orte, Tage und Fotos ändern, bewerten"], [1, "Reisechat und Beobachter einladen"], [0, "Andere Mitreisende einladen oder entfernen"], [0, "Die Reise löschen"]]];
+function cxTripInfo(i){ var w = cxTripWho(), nm = esc(w.n);
+  var h = i===0 ? (w.one ? "Was "+nm+" sieht" : "Was alle im Chat sehen") : (w.one ? "Was "+nm+" sieht und kann" : "Was alle im Chat sehen und können");
+  var ft = i===0 ? "Eine Momentaufnahme in diesem Chat. "+(w.one ? nm+" muss" : "Niemand muss")+" nichts annehmen." : (w.one ? nm+" bekommt eine Einladung und kann sie annehmen oder ablehnen." : "Alle im Chat bekommen eine Einladung und können sie annehmen oder ablehnen.");
+  return "<div class=\"ts-inf\" role=\"note\"><b>"+h+"</b>"+CXT_INF[i].map(function(x){ return "<div class=\"ts-li"+(x[0] ? " y" : "")+"\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\""+(x[0] ? "M4.5 10.5l3.6 3.6 7.4-8" : "M6 10h8")+"\"/></svg><span>"+esc(x[1])+"</span></div>"; }).join("")+
+    "<small>"+ft+"</small></div>"; }
+function cxTripDraw(){ var X = CXT; if(!X) return; var t = S.trips[X.tid]; if(!t){ cxTripClose(); return; }
+  var el = buPop("tsPop", function(){ if(!(CXT && CXT.inf > -1)) cxTripClose(); }), w = cxTripWho(), cv = cxCoverPh(X.tid), pre = document.querySelector("#cpBody [data-trip=\""+X.tid+"\"] img"), src = pre && pre.getAttribute("src");
+  var rows = CXT_OPT.map(function(o, i){ if(i && !X.m) return ""; var lk = !X.can[i], on = X.sel===i;
+    return "<div class=\"ts-row"+(lk ? " ts-lk" : "")+(X.inf===i ? " inf" : "")+"\" role=\"radio\" tabindex=\""+(lk ? -1 : 0)+"\" aria-checked=\""+on+"\" data-ts=\"sel\" data-i=\""+i+"\">"+
+      "<span class=\"ts-gc\">"+ic(o[0])+"</span><span class=\"ts-tx\"><b>"+o[1]+(lk ? "<i class=\"sr\"> (gesperrt)</i>" : "")+"</b><small>"+o[2]+"</small></span>"+
+      "<button type=\"button\" class=\"ts-ib\" data-ts=\"inf\" data-i=\""+i+"\" aria-label=\"Was bedeutet „"+o[1]+"“?\" aria-expanded=\""+(X.inf===i)+"\">"+ic("info")+"</button>"+
+      "<span class=\"ts-rad"+(on ? " on" : "")+"\">"+(lk ? ic("lock") : on ? ic("ok") : "")+"</span></div>"; }).join("");
+  buShow(el, "<div class=\"pop-card ts-card"+(X.inf > -1 ? " inf-on" : "")+"\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Reise teilen\">"+buHead("Reise teilen", "data-ts=\"x\"")+
+    "<div class=\"ts-trip\"><span class=\"cp-pt"+(cv ? "" : " ico")+"\">"+(cv ? "<img "+(src ? "src=\""+esc(src)+"\"" : "data-cvth=\""+esc(cv)+"\"")+" alt=\"\" decoding=\"async\">" : ic("trip"))+"</span>"+
+      "<span class=\"ts-tx\"><b>"+esc(t.name || "Reise")+"</b><small>"+esc(cxTripSub(t) || "Ohne Datum")+"</small></span></div>"+
+    "<div class=\"ts-h\">"+(w.one ? esc(w.n)+" bekommt die Reise" : "Alle im Chat bekommen die Reise")+"</div><div class=\"ts-isl\" role=\"radiogroup\" aria-label=\"Wie teilen\">"+rows+"</div>"+
+    (X.why ? "<p class=\"ts-why\">"+ic("lock")+"<span>"+esc(X.why)+"</span></p>" : "")+
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-ts=\"go\">Senden</button></div></div>"+(X.inf > -1 ? cxTripInfo(X.inf) : ""));
+  cxTripInfPos(el);
+  var im = el.querySelector("img[data-cvth]"); if(im && typeof cxImg==="function") cxImg(im);
+  el.onclick = cxTripClick; }
+// Info-Insel über dem i-Knopf (liegt auf der Fläche, darf über den Bereich hinausragen; passt sie oben nicht, darunter); Spitze zeigt auf den Knopf
+function cxTripInfPos(el){ var f = el.querySelector(":scope > .ts-inf"), ib = el.querySelector(".ts-row.inf .ts-ib"); if(!f || !ib) return;
+  var br = ib.getBoundingClientRect(), h = f.offsetHeight, w = f.offsetWidth, vh = window.visualViewport ? visualViewport.height : innerHeight, st = safeTop ? safeTop() : 0;
+  var up = br.top - h - 8 >= st + 8, top = up ? br.top - h - 6 : Math.min(br.bottom + 6, vh - h - 8), left = Math.max(12, Math.min(innerWidth - w - 12, br.left + br.width/2 - w + 30));
+  f.style.top = top+"px"; f.style.left = left+"px"; f.classList.add(up ? "up" : "dn"); f.style.setProperty("--ax", (br.left + br.width/2 - left - 7)+"px"); }
+function cxTripClick(e){ var X = CXT; if(!X) return; var b = e.target.closest("[data-ts]");
+  if(X.inf > -1 && !e.target.closest(".ts-inf") && !(b && b.getAttribute("data-ts")==="x")){ X.inf = -1; cxTripDraw(); return; }   // Tipp irgendwo schließt nur die Info
+  if(!b) return; var a = b.getAttribute("data-ts"), i = +b.getAttribute("data-i");
+  if(a==="x"){ cxTripClose(); return; }
+  if(a==="inf"){ e.stopPropagation(); X.inf = X.inf===i ? -1 : i; cxTripDraw(); return; }
+  if(a==="sel"){ if(X.can[i]){ X.sel = i; cxTripDraw(); } return; }
+  if(a==="go"){ var tid = X.tid, role = CXT_OPT[X.sel][3]; cxTripClose(); cxTripSend(tid, role); } }
+function cxTripClose(){ CXT = null; var el = $("tsPop"); if(el){ el.hidden = true; el.innerHTML = ""; el.onclick = null; } }
 // Momentaufnahme ohne Privates: Name, Zeitraum, Ziele, Tage mit Orten (nur bei „ansehen“), Titelbild klein
 function cxTripObj(tid, role){ var t = S.trips[tid], pv = pubOf(t), o = {id:gidFor(tid), n:t.name || "Reise", role:role};
   if(parseD(t.start) && parseD(t.end)) o.rg = rangeLabel(t.start, t.end);
