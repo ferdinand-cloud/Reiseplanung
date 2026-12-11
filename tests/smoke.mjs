@@ -15865,11 +15865,22 @@ await test("Ortskarte: zweite kleine Stufe beim Herunterziehen (nur Kopf + Knopf
 await test("Rückfrage „Schwebende Glasinseln“ (Entwurf C, 11.12.): zwei Inseln unten, Symbol, Aktion volle Breite rot/blau, Abbrechen eigene Insel, Tipp daneben/Wegwischen = Abbrechen, askChoice gleich", async () => {
   await seed();
   // über den Foto-Kommentaren (wie IMG_3434)
-  await rp(`fbDb = null; var t0 = Date.now(); CMTS = {}; CMTS["ph:ph_a"] = [{id:"c1", pid:"ph:ph_a", text:"Sieht lecker aus", by:"u_me", at:t0 - 7200000, col:"comments"}]; openJPop("p4", dayOf("p4"), "ph_a"); true`).catch(() => {});
-  if(await page.locator("#pvLayer .pv-side [data-act=pvcm]").count()){ await click("#pvLayer .pv-side [data-act=pvcm]"); await page.waitForTimeout(500); }
-  await rp(`window.__cf = 0; askConfirm("Kommentar löschen?", "", "Löschen", function(){ window.__cf++; }); 1`);
-  await page.waitForTimeout(900);   // Feder 0,65 s
+await rp(`window.__log = []; var mk = function(path){ var o = {collection:function(n){ return mk(path+"/"+n); }, doc:function(id){ return mk(path+"/"+id); },
+      set:function(d){ window.__log.push([path, d]); return Promise.resolve(); }, add:function(d){ window.__log.push([path+"/+", d]); return Promise.resolve(); }, delete:function(){ window.__log.push([path, "del"]); return Promise.resolve(); },
+      where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; }, onSnapshot:function(){ return function(){}; }, get:function(){ return Promise.resolve({docs:[], exists:false, data:function(){ return {}; }}); }};
+      return o; };
+    fbDb = Object.assign(mk(""), {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }}); acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; PROF = {name:"Ferdinand_V"}; phSocial = function(){ return true; };
+    var t0 = Date.now(); CMTS = {}; CMTS["ph:ph_a"] = [{id:"c1", pid:"ph:ph_a", text:"Sieht lecker aus", by:"u_anna", at:t0 - 7200000, col:"comments"}, {id:"c2", pid:"ph:ph_a", text:"Danke!", by:"u_me", at:t0 - 600000, col:"comments"}];
+    openJPop("p4", dayOf("p4"), "ph_a"); true`);
+  await page.waitForSelector("#pvLayer [data-act=pvcm]"); await click("#pvLayer .pv-side [data-act=pvcm]");
+  await page.waitForSelector("#pvLayer .pv-panel #pvCm"); await page.waitForTimeout(500);
+  // echter Weg: „Löschen“ am eigenen Kommentar öffnet die Rückfrage (CONFIRM.cmdel)
+  await click("#pvCm .cm[data-cid=c2] [data-act=cmdel]"); await page.waitForTimeout(900);   // Feder 0,65 s
+  ok(await visible("#cfPop > .cfc") && (await page.textContent("#cfPop #cfT"))==="Kommentar löschen?", "„Löschen“ am Kommentar öffnet nicht die neue Rückfrage");
   await shot("rueckfrage-c-kommentar");
+  await page.locator("#cfPop .cfc-i2").click(); ok(await rp(`$("cfPop").hidden && CMTS["ph:ph_a"].length===2`), "Abbrechen am Kommentar schließt nicht oder löscht");
+  await rp(`window.__cf = 0; askConfirm("Kommentar löschen?", "", "Löschen", function(){ window.__cf++; }); 1`);
+  await page.waitForTimeout(900);
   const g = await page.evaluate(() => { const r = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
     const c = r("#cfPop > .cfc"), a = r("#cfPop .cfc-i1"), b = r("#cfPop .cfc-i2"), ok = r("#cfPop .cfc-i1 .cf-ok");
     return {cb:innerHeight - c.bottom, al:a.left, ar:innerWidth - a.right, gap:b.top - a.bottom, bb:innerHeight - b.bottom, okw:a.width - ok.width, okh:ok.height,
