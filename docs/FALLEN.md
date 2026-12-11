@@ -18,6 +18,7 @@
 - **Zucken „repariert“, aber am iPhone noch da** · *falsch:* geraten · *richtig:* Bild für Bild messen (rAF-Sampler, Lage je Element, Tempo in px/ms statt px je Bild, sonst schlagen langsame Testbilder an) → Regel 1 Nr. 10.
 
 ## 2 Bereiche von unten
+- **Leiste fehlt auf dem fremden Profil (über den Chat geöffnet)** · *falsch:* Vollbildseite `#pfoView` (z 69) über der Leiste (z 30), über dem Chat-Gespräch zusätzlich `.top` ausgeblendet und `NB_GONE` aktiv · *richtig:* Seiten, die mit Leiste gedacht sind, heben `.top` darüber (`body.k2e:has(#pfoView.on…) .top{z-index:70}`), Ausblende-Regeln für darunterliegende Seiten nehmen sie aus (`pfoUp()`), Leiste antippen schließt sie · Test „Profil anderer Personen (D1) …“ · v1103.
 - **Bereich endet über einem leeren Streifen, Kapsel nicht zu sehen (Unterkunft einplanen)** · *falsch:* Bereich über der Kapsel enden lassen, obwohl sein Abdunkeln die Kapsel verdeckt · *richtig:* solche Bereiche in `NB_GONE` (`22-leiste-unten.js`) → `body.nbg`, ganz unten andocken · Test „Unterkunft einplanen Entwurf B …“ · v1091.
 - **Unterkante läuft beim Hoch-/Runterziehen mit und springt** · *falsch:* `#sheet` per `clip-path` je Bild abgeschnitten · *richtig:* fester Rahmen `#sheetClip`, Bereich gleitet nur per `transform` · Test „Bereich unten …: Unterkante steht …“ · v952.
 - **Bereich fuhr immer 0,28 s statt 1050 px/s** · *falsch:* Regex in `applySheet` erkannte die Dauer nicht · *richtig:* repariert, Tempo aus der Strecke · v942.
