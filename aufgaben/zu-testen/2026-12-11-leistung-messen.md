@@ -4,7 +4,7 @@ Eingang: 2026-12-11 · Quelle: Projektchat · Thread: Leistung messen und Karte 
 
 Entschieden: 2026-12-11 – Messmodus bauen
 
-Prüfen: Messmodus an (5× auf „Version“ in den Einstellungen), Abläufe A–G je 3-mal messen, Ergebnisse per „Alle teilen“ in den Thread schicken · v1111
+Prüfen: Messmodus an (5× auf „Version“ in den Einstellungen), Abläufe A–G je 3-mal messen, Ergebnisse per „Alle teilen“ in den Thread schicken · v1112
 
 ## Auftrag
 
