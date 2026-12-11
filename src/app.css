@@ -9208,3 +9208,6 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 :root[data-theme=dark] .rv-faces .rv-av{--rv-ring:#2C2C2E}
 /* Luft unter dem letzten Tag: eine Meldung („… verschoben · Rückgängig“) unten darf die letzten Tage nicht verdecken – sonst lässt sich nichts darauf ziehen (v1080) */
 #plView.plb .pl::after{content:"";display:block;height:92px}
+/* KI-Chat aus einem Bereich: Kontextzeile einzeilig mit … statt unter die Kopfknöpfe zu laufen */
+.ai-tt small::before{flex:0 0 7px}
+.ai-tt small .ai-cx{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

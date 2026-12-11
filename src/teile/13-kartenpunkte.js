@@ -1282,7 +1282,7 @@ function aiRenderHead(){
     "<div class=\"ai-tt\"><b id=\"aiT\">Verlauf</b><small class=\"plain\">"+(aiChats.length ? aiChats.length+(aiChats.length===1?" Chat":" Chats")+" auf diesem Gerät" : "Noch keine Chats")+"</small></div>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"new\" aria-label=\"Neuer Chat\" title=\"Neuer Chat\">"+AI_IC_NEW+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"close\" aria-label=\"Schließen\">✕</button>";
-  else h.innerHTML = "<span class=\"ai-av ai-fig\"><img id=\"aiFig\" src=\"icons/tavi-main.png\" data-st=\"main\" alt=\"\" draggable=\"false\"></span><div class=\"ai-tt\"><b id=\"aiT\">Tavi</b><small>"+(aiCtx ? esc(aiCtx.sub)+" · Vorschau" : "KI-Assistent · Vorschau")+"</small></div>"+
+  else h.innerHTML = "<span class=\"ai-av ai-fig\"><img id=\"aiFig\" src=\"icons/tavi-main.png\" data-st=\"main\" alt=\"\" draggable=\"false\"></span><div class=\"ai-tt\"><b id=\"aiT\">Tavi</b><small>"+(aiCtx ? "<span class=\"ai-cx\">"+esc(aiCtx.sub)+" · Vorschau</span>" : "KI-Assistent · Vorschau")+"</small></div>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"hist\" aria-label=\"Chat-Verlauf\" title=\"Verlauf\">"+AI_IC_HIST+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"new\" aria-label=\"Neuer Chat\" title=\"Neuer Chat\">"+AI_IC_NEW+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"close\" aria-label=\"Schließen\">✕</button>";
