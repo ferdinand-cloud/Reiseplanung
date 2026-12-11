@@ -9105,6 +9105,55 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 #plView.plb .pl-sl{padding:0 14px 4px 58px}
 #plView.plb .pl-dmap{padding:8px 14px 12px 58px}
 #plView.plb .pl-dw.drop{border-radius:0}
+/* ===== Tavi in den Bereichen (Paket A2/A3, Mischform E „Knopf mit Hinweis“, Ferdinand 11.12.2026; 28-tavi-bereiche.js) =====
+   Knopf im Kopf (Reiseseite, Zielseite, Ortskarte, Gruppenchat, fremdes Profil, Tipps), Punkt bei Anlass, Glas-Sprechblase am Knopf,
+   Vorschlagsblatt zum Abhaken (Bereich von unten). Tavi-Ton Grün-Blau nur als feiner Rand/Punkt, Hauptaktion im Akzent-Blau. */
+.tavi-kn{position:relative}
+.tavi-kn .tavi-ic{width:28px;height:28px}
+.tavi-dot{position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:#2FA89A;box-shadow:0 0 0 2px var(--sheet);pointer-events:none}
+.card .tvk-c{flex:0 0 36px;width:36px;height:36px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--sr-fill,var(--fill));cursor:pointer}
+.card .tvk-c .tavi-ic{width:27px;height:27px}
+.ch-head .ch-tvk{all:unset;box-sizing:border-box;position:relative;margin-left:auto;flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;cursor:pointer;pointer-events:auto}
+.sh-head .tvk-sh .tavi-ic{width:27px;height:27px}
+#aiPop.ai-ctx{z-index:93}
+.tavi-hint{position:fixed;z-index:80;display:flex;align-items:flex-start;gap:2px;box-sizing:border-box;max-width:min(250px,calc(100vw - 24px));padding:9px 5px 9px 13px;border-radius:16px;
+  background:color-mix(in srgb,var(--sheet) 86%,transparent);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:0 6px 24px rgba(0,0,0,.14),0 0 0 .5px color-mix(in srgb,#2FA89A 40%,transparent),inset 0 .5px 0 rgba(255,255,255,.8);transform-origin:calc(100% - var(--tvax,14px) - 7px) -6px}
+.tavi-hint::before{content:"";position:absolute;top:-5px;right:var(--tvax,14px);width:12px;height:12px;border-radius:2px;background:var(--sheet);transform:rotate(45deg);box-shadow:-.5px -.5px 0 color-mix(in srgb,#2FA89A 40%,transparent)}
+.tvh-go{all:unset;position:relative;display:flex;flex-direction:column;gap:2px;min-width:0;cursor:pointer}
+.tvh-go small{font:500 12px/1.25 var(--f-body);color:var(--muted)}
+.tvh-go b{font:600 14.5px/1.25 var(--f-body);color:var(--ink)}
+.tvh-x{all:unset;position:relative;flex:0 0 26px;width:26px;height:26px;margin-top:-3px;display:grid;place-items:center;border-radius:50%;color:var(--muted);cursor:pointer}
+.tvh-x svg{width:13px;height:13px;stroke-width:1.25}
+.ai-bot .tv-card{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;margin:6px 0 4px;padding:10px 12px;border-radius:14px;background:var(--sheet);
+  box-shadow:0 0 0 .5px color-mix(in srgb,#2FA89A 45%,transparent),0 1px 3px rgba(0,0,0,.06);cursor:pointer}
+.tv-card .tavi-ic{width:28px;height:28px;flex:0 0 28px}
+.tv-card span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tv-card b{font:600 14.5px/1.25 var(--f-body);color:var(--ink)}
+.tv-card small{font-size:12.5px;color:var(--muted)}
+.tv-card > svg{width:15px;height:15px;color:var(--muted);stroke-width:1.1}
+.tv-sh .tv-hd{display:flex;gap:10px;align-items:flex-start;margin:2px 2px 12px}
+.tv-sh .tv-hd .ai-av{flex:0 0 auto}
+.tv-sh .tv-hd .tavi-ic{width:34px;height:34px}
+.tv-sh .tv-hd p{margin:6px 0 0;font:500 15px/1.35 var(--f-body);color:var(--ink)}
+.tv-sh .ai-ex{display:inline-block;font-size:12.5px;font-weight:600;color:var(--muted);background:rgba(118,118,128,.12);border-radius:999px;padding:2px 9px}
+.tv-list{display:flex;flex-direction:column;border-radius:14px;background:var(--pg-isl,var(--sheet));overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.05)}
+.tv-row{all:unset;box-sizing:border-box;display:flex;align-items:flex-start;gap:12px;padding:11px 14px;cursor:pointer}
+.tv-row + .tv-row{border-top:.5px solid var(--sep,var(--line))}
+.tv-ck{flex:0 0 22px;width:22px;height:22px;margin-top:1px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.25px var(--muted);color:transparent}
+.tv-row[aria-pressed=true] .tv-ck{background:var(--accent);box-shadow:none;color:#fff}
+.tv-ck svg{width:13px;height:13px;stroke-width:2}
+.tv-row span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tv-row b{font:600 15px/1.3 var(--f-body);color:var(--ink)}
+.tv-row small{font-size:13px;line-height:1.35;color:var(--muted)}
+.tv-note{margin:12px 4px 2px;font-size:14px;color:var(--ink)}
+.tv-na{margin:2px 4px 0;font-size:12.5px;color:var(--muted)}
+.tv-soon{font:600 11.5px/1 var(--f-body);font-style:normal;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.22)}
+/* Ortskarte mit drei Knöpfen (Tavi, Stift, ×): etwas kleiner und enger, damit der Titel auch auf schmalen iPhones in einer Zeile bleibt (alles ohne Scrollen) */
+.card .ch > .cbt:has(> :nth-child(3)){gap:4px}
+.card .ch > .cbt:has(> :nth-child(3)) > .x,.card .ch > .cbt:has(> :nth-child(3)) > .edpen,.card .ch > .cbt:has(> :nth-child(3)) > .tvk-c{flex:0 0 32px;width:32px !important;height:32px !important}
+.card .ch > .cbt:has(> :nth-child(3)) > .tvk-c .tavi-ic{width:25px;height:25px}
+@media (max-width:370px){ .card .ch > .cbt:has(> .edpen) > .tvk-c{display:none} }   /* sehr schmal mit Stift: Tavi weicht, sonst bräuchte die Ortskarte Scrollen */
 
 /* ---------- Bewertungen von Freunden: Entwurf A „Überblick mit Balken“, Ortskarte A1 „Säulen mit Zahlen“ (Ferdinand 11.12.2026) ----------
    Stufen ohne Farbe, Balken und Säulen grau, nur der Zeiger am Mittelwert und „Alle … Bewertungen“ in Akzent. */
@@ -13023,7 +13072,7 @@ function zDetailHTML(zid){
   if(zLk.zid!==zid) zLk = {q:"", res:[], msg:"", src:"", busy:false, zid:zid};
   var I = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
   var chev = "<em class=\"rsp-chev\">"+ic("chev")+"</em>", zd = " data-z=\""+esc(zid)+"\"";
-  var h = zHero(zid, "zback", "<button type=\"button\" class=\"chi-x rsp-gear\" data-act=\"zsetopen\""+zd+" aria-label=\"Ziel-Einstellungen\" title=\"Ziel-Einstellungen\">"+PLGEAR+"</button>", area || "Gebiet noch nicht festgelegt");
+  var h = zHero(zid, "zback", tvKn("ziel", zid)+"<button type=\"button\" class=\"chi-x rsp-gear\" data-act=\"zsetopen\""+zd+" aria-label=\"Ziel-Einstellungen\" title=\"Ziel-Einstellungen\">"+PLGEAR+"</button>", area || "Gebiet noch nicht festgelegt");
   // Status + geteilt mit
   var m = META[zid], me = acct.user && acct.user.uid, mem = m ? (m.members||[]).filter(function(u){ return u!==me; }) : [];
   h += "<div class=\"rsp-in\"><div class=\"rsp-meta\"><span class=\"rsp-st\"><i></i>Ziel · "+ps0.length+" gemerkt</span>"+
@@ -14316,7 +14365,7 @@ var CHBACK = "<button type=\"button\" class=\"ch-back\" data-act=\"chback\" aria
 function chPartner(cid){ var me = acct.user && acct.user.uid, c = CH.byId[cid]; if(chIsGrp(cid)) return ""; return c ? chOther(c) : String(cid).split("_").filter(function(x){ return x!==me; })[0]; }
 // Kopf: im neuen Chat das Empfängerfeld („An:“), sonst Bild und Name
 function chHeadIn(u){ var gc = !chNewOn && chOpen && chIsGrp(chOpen) ? (CH.byId[chOpen] || {id:chOpen, grp:true, members:[]}) : null;
-  if(gc) return CHBACK+"<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Mitglieder, Geteiltes, Suche\">"+chGrpAv(gc, "ch-av sm")+"<span><b>"+esc(chGrpName(gc))+"</b><small>"+(gc.trip ? "Reisechat · " : "")+(gc.members||[]).length+" Mitglieder</small></span></button>";
+  if(gc) return CHBACK+"<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Mitglieder, Geteiltes, Suche\">"+chGrpAv(gc, "ch-av sm")+"<span><b>"+esc(chGrpName(gc))+"</b><small>"+(gc.trip ? "Reisechat · " : "")+(gc.members||[]).length+" Mitglieder</small></span></button>"+tvKn("chat", chOpen, "ch-tvk");
   return CHBACK+(chNewOn ? "<div class=\"ch-to\"><label for=\"chNewIn\">An:</label><input type=\"text\" id=\"chNewIn\" placeholder=\"Name\" autocomplete=\"off\" autocapitalize=\"off\" autocorrect=\"off\" spellcheck=\"false\" enterkeyhint=\"next\" value=\""+esc(chNewQ)+"\"></div>" : "<button type=\"button\" class=\"ch-gh\" data-act=\"chinfo\" aria-label=\"Chat-Info: Geteiltes, Suche, Einstellungen\">"+chAv(u, "ch-av sm")+"<span><b>"+esc(chName(u))+"</b>"+presHeadHTML(u)+"</span></button>"); }
 /* Neuer Chat: wer infrage kommt – Freunde und alle, mit denen es schon einen Chat gibt */
 function chCands(){ var seen = {}, out = [];
@@ -19047,7 +19096,7 @@ function pfoHead(){ var u = PFO.uid, st = frState(u), p = PFO.prof || {}, nm = c
   var first = cr ? cnt(PFO.subs==null ? null : pfoNum(PFO.subs), "Abonnenten") : cnt(typeof p.nFr==="number" ? pfoNum(p.nFr) : null, "Freunde");
   var stl = st==="requested" || st==="following" ? "Anfrage gesendet" : st==="inc" ? "Möchte mit dir befreundet sein" : "";
   return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"pfoback\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-tt\"></span>"+
-      (chGone(u) ? "<span class=\"chi-sp\"></span>" : "<button type=\"button\" class=\"chi-x\" data-act=\"pfomore\" aria-label=\"Mehr\">"+ic("more")+"</button>")+"</div>"+
+      (chGone(u) ? "<span class=\"chi-sp\"></span>" : tvKn("pfo", u)+"<button type=\"button\" class=\"chi-x\" data-act=\"pfomore\" aria-label=\"Mehr\">"+ic("more")+"</button>")+"</div>"+
     "<div class=\"pfo-hd\">"+chAv(u, "chi-av pfo-av")+"<div class=\"pfo-id\"><b class=\"pfo-nm\">"+esc(nm || "…")+"</b>"+
       "<small>"+esc([p.nameLower ? "@"+p.nameLower : "", cr ? "Creator" : "", stl].filter(Boolean).join(" · "))+"</small>"+
       (chGone(u) ? "" : "<div class=\"pfo-cnt\">"+first+cnt(PFO.busy ? null : G.length, "Reisen")+cnt(PFO.busy ? null : nc, "Länder")+cnt(PFO.busy ? null : PFO.items.length, "Tipps")+"</div>")+"</div></div>"+
@@ -19974,7 +20023,7 @@ function anTipsFor(src){ var L = AN.mine.filter(function(x){ return x.src===src;
 function anTipsHTML(){
   var x = anGet(ANT.id); if(!x){ return shHead(shBtn("anclose"), "Tipps", "", "")+"<p class=\"note an-none\">Diese Ankündigung gibt es nicht mehr.</p>"; }
   var act = anActive(x), L = anTipsOf(x.id), hid = L.filter(function(t){ return t.st==="h"; }), vis = L.filter(function(t){ return t.st!=="h"; });
-  var h = shHead(shBtn("anclose"), "Tipps · "+esc(x.z), "", "<span class=\"sh-sp\"></span>");
+  var h = shHead(shBtn("anclose"), "Tipps · "+esc(x.z), "", tvKn("tips", x.id, "sh-x tvk-sh"));
   var who = x.aud==="fr" ? "Alle Freunde" : (x.rcp||[]).length+((x.rcp||[]).length===1 ? " Person" : " Personen");
   h += "<div class=\"ag-grp hl-isl an-isl\">"+(act ? "<button type=\"button\" class=\"hl-row1\" data-act=\"anedit\" data-v=\""+esc(x.id)+"\"><span class=\"hl-ri\">"+ic("eye")+"</span><span class=\"hl-rt\">Angekündigt"+(x.from ? " · "+esc(anWhen(x)) : "")+"<small>"+esc(who)+(x.subs ? " · Abonnenten" : "")+" · "+(x.until ? "endet am "+esc(shortD(x.until)) : "bis du sie beendest")+"</small></span>"+ic("chev")+"</button>"
     : "<div class=\"hl-row1\"><span class=\"hl-ri\">"+ic("eye")+"</span><span class=\"hl-rt\">Ankündigung beendet<small>Erhaltene Tipps bleiben hier</small></span></div>")+"</div>";
@@ -20229,7 +20278,7 @@ function rspHTML(){
   // Kopf: Titelbild (oder Buchstaben), Zurück, Zahnrad, Name, Zeitraum
   var when = [t.opt ? "ohne Termin" : t.nach && !t.start ? rnTripLbl(t) : t.start && t.end ? rangeLabel(t.start, t.end) : "", DS.length ? DS.length+(DS.length===1 ? " Tag" : " Tage") : "", t.nach ? (t.orte||[]).map(function(o){ return o.n; }).filter(Boolean).slice(0, 3).join(", ")+((t.orte||[]).length > 3 ? " …" : "") : ""].filter(Boolean).join(" · ");
   // Zurück und Zahnrad stehen VOR dem Titelbild und kleben oben (bleiben beim Scrollen sichtbar, Ferdinand 08.12.2026)
-  var h = "<div class=\"chi-top rsp-top\"><button type=\"button\" class=\"chi-x\" data-act=\"rspclose\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-sp\" style=\"flex:1\"></span>"+
+  var h = "<div class=\"chi-top rsp-top\"><button type=\"button\" class=\"chi-x\" data-act=\"rspclose\" aria-label=\"Zurück\">"+ic("back")+"</button><span class=\"chi-sp\" style=\"flex:1\"></span>"+tvKn("reise", id)+
     "<button type=\"button\" class=\"chi-x rsp-gear\" data-act=\"rspgo\" data-v=\"set\" data-trip=\""+esc(id)+"\" aria-label=\"Reise-Einstellungen\" title=\"Reise-Einstellungen\">"+PLGEAR+"</button></div>"+
     "<div class=\"rsp-hero"+(cov ? "" : " lt")+"\" style=\"--cc:"+tripColor(id)+"\">"+(cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<i>"+esc(tripInitials(t.name))+"</i>")+
     "<div class=\"rsp-tt\"><b>"+esc(t.name||"Reise")+"</b>"+(when ? "<small>"+esc(when)+"</small>" : "")+"</div></div>";
@@ -25962,8 +26011,8 @@ var AI_SUGG_L = {
     ["Fass den Reisechat zusammen", aiEx("Nur auf deinen Wunsch, aus den letzten 40 Nachrichten:", ["Abendessen: Mehrheit für das Lokal am Hafen", "Treffpunkt morgen 9:30 am Hotel", "Offen: wer bucht die Bootstour?"])],
     ["Cafés in der Nähe, die Freunde mögen", aiEx("Drei Cafés in der Nähe, die Freunde gut bewertet haben:", ["<b>Café am Markt</b> – 2 Freunde, „Must Have“", "<b>Rösterei</b> – Lena, „Very Good“", "<b>Bäckerei an der Ecke</b> – Jonas, „Nice“"])]]
 };
-function aiSugg(){ return AI_SUGG_L[aiLage()]; }
-function aiExFor(t){ var r = ""; Object.keys(AI_SUGG_L).forEach(function(k){ AI_SUGG_L[k].forEach(function(x){ if(!r && x[0]===t) r = x[1]; }); }); return r; }
+function aiSugg(){ return aiCtx ? aiCtx.sugg : AI_SUGG_L[aiLage()]; }
+function aiExFor(t){ var r = ""; Object.keys(AI_SUGG_L).forEach(function(k){ AI_SUGG_L[k].forEach(function(x){ if(!r && x[0]===t) r = x[1]; }); }); if(!r && aiCtx) aiCtx.sugg.forEach(function(x){ if(!r && x[0]===t) r = x[1]; }); return r; }
 var AI_WELC_L = {
   welt:["Bald kenne ich die Reisen und Tipps deiner Freunde und der Creators, denen du folgst, und helfe dir, daraus eigene Reisen zu machen:",
     ["<b>Freunde fragen</b> – „Was haben meine Freunde in Lissabon gemacht?“", "<b>Creator-Tipps</b> – „Zeig mir Creator-Tipps für Rom“", "<b>Reisen anlegen</b> – „Leg mir eine Reise fürs Wochenende an“", "<b>Aus Gemerkt planen</b> – ich schlage eine begründete Auswahl vor", "<b>Erinnern</b> – Rückblick und Highlights aus Fotos und Orten"]],
@@ -25972,7 +26021,7 @@ var AI_WELC_L = {
   tag:["Du bist unterwegs. Ich helfe dir vor Ort:",
     ["<b>Dein Tag</b> – „Was steht heute an?“", "<b>In der Nähe</b> – was Freunde hier empfehlen", "<b>Wege</b> – zum nächsten Stopp", "<b>Reisechat</b> – Zusammenfassung nur auf Abruf"]]
 };
-function aiWelcome(){ var w = AI_WELC_L[aiLage()];
+function aiWelcome(){ if(aiCtx) return tvWelcome(aiCtx); var w = AI_WELC_L[aiLage()];
   return "<p>Hallo, ich bin Tavi! "+w[0]+"</p><ul>"+w[1].map(function(x){ return "<li>"+x+"</li>"; }).join("")+"<li><b>Sprechen statt tippen</b> – per Diktat oder Sprachchat</li></ul>"+
     "<p>Ich sehe nur, was du selbst sehen darfst. Ich schlage vor, du entscheidest – meine Texte sind Entwürfe, die du vor dem Speichern bearbeitest.</p>"+
     "<p class=\"ai-na\">In der aktuellen Version bin ich noch nicht verfügbar. Tipp auf einen Vorschlag, um ein Beispiel zu sehen.</p>"; }
@@ -25983,12 +26032,13 @@ var aiFigT = null;
 function aiFig(st){ var f = $("aiFig"); if(!f) return; clearTimeout(aiFigT); st = st || "main"; if(f.getAttribute("data-st")!==st){ f.setAttribute("data-st", st); f.src = "icons/tavi-"+st+".png"; }
   if(st==="happy") aiFigT = setTimeout(function(){ aiFig("main"); }, 1800); }
 var AI_KEY = "reiseplan-ki-chats";
+var aiCtx = null;   // Tavi aus einem Bereich geöffnet (28-tavi-bereiche.js): {k, v, sub, sugg, an}
 var aiTimer = null, aiBusy = false, aiView = "chat";
 var aiReduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* Chats liegen vorerst nur auf diesem Gerät (localStorage); jeder Chat: id, Zeitpunkt, Nachrichten */
 var aiChats = (function(){ try { var a = JSON.parse(localStorage.getItem(AI_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } })();
 var aiCur = aiNewChatObj();
-function aiNewChatObj(){ return {id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts:Date.now(), msgs:[{who:"bot", html:aiWelcome(), done:false}]}; }
+function aiNewChatObj(){ return {id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts:Date.now(), cx:!!aiCtx, msgs:[{who:"bot", html:aiWelcome(), done:false}]}; }
 function aiHasUser(c){ return c.msgs.some(function(m){ return m.who==="me"; }); }
 function aiTitle(c){ var u = c.msgs.find(function(m){ return m.who==="me"; }); var t = u ? u.text : "Neuer Chat"; return t.length > 46 ? t.slice(0,45)+"…" : t; }
 function aiSave(){
@@ -26021,7 +26071,7 @@ function aiRenderHead(){
     "<div class=\"ai-tt\"><b id=\"aiT\">Verlauf</b><small class=\"plain\">"+(aiChats.length ? aiChats.length+(aiChats.length===1?" Chat":" Chats")+" auf diesem Gerät" : "Noch keine Chats")+"</small></div>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"new\" aria-label=\"Neuer Chat\" title=\"Neuer Chat\">"+AI_IC_NEW+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"close\" aria-label=\"Schließen\">✕</button>";
-  else h.innerHTML = "<span class=\"ai-av ai-fig\"><img id=\"aiFig\" src=\"icons/tavi-main.png\" data-st=\"main\" alt=\"\" draggable=\"false\"></span><div class=\"ai-tt\"><b id=\"aiT\">Tavi</b><small>KI-Assistent · Vorschau</small></div>"+
+  else h.innerHTML = "<span class=\"ai-av ai-fig\"><img id=\"aiFig\" src=\"icons/tavi-main.png\" data-st=\"main\" alt=\"\" draggable=\"false\"></span><div class=\"ai-tt\"><b id=\"aiT\">Tavi</b><small>"+(aiCtx ? esc(aiCtx.sub)+" · Vorschau" : "KI-Assistent · Vorschau")+"</small></div>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"hist\" aria-label=\"Chat-Verlauf\" title=\"Verlauf\">"+AI_IC_HIST+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"new\" aria-label=\"Neuer Chat\" title=\"Neuer Chat\">"+AI_IC_NEW+"</button>"+
     "<button type=\"button\" class=\"ai-ib\" data-ai=\"close\" aria-label=\"Schließen\">✕</button>";
@@ -26115,8 +26165,11 @@ function aiAct(a, id){
   else if(a==="open"){ var c = aiChats.find(function(x){ return x.id===id; }); if(c){ aiCur = {id:c.id, ts:c.ts, msgs:c.msgs.map(function(m){ return Object.assign({}, m, {done:true}); })}; aiView = "chat"; aiRender(); } }
   else if(a==="del"){ aiChats = aiChats.filter(function(c){ return c.id!==id; }); if(aiCur.id===id) aiCur = aiNewChatObj(); try { localStorage.setItem(AI_KEY, JSON.stringify(aiChats)); } catch(e){} aiRender(); }
 }
-function openAiChat(){
+function openAiChat(ctx){
+  ctx = ctx && ctx.k ? ctx : null;   // als Klick-Funktion bekommt sie ein Ereignis statt eines Bereichs
+  if(ctx || aiCtx || aiCur.cx){ aiCtx = ctx; aiCur = aiNewChatObj(); }   // aus einem Bereich: eigener Chat mit Kontext; zurück zum allgemeinen Chat ebenso frisch
   var el = $("aiPop"); if(!el){ el = document.createElement("div"); el.id = "aiPop"; el.className = "pop"; document.body.appendChild(el); }
+  el.classList.toggle("ai-ctx", !!ctx);
   el.innerHTML = "<div class=\"pop-card ai-chat\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"aiT\">"+
     "<div class=\"ai-top\" id=\"aiHead\"></div>"+
     "<div class=\"ai-log\" id=\"aiLogBox\" aria-live=\"polite\"></div>"+
@@ -26132,11 +26185,13 @@ function openAiChat(){
   ta.addEventListener("input", function(){ aiSyncSend(); ta.style.height = ""; ta.style.height = Math.min(110, ta.scrollHeight)+"px"; });
   ta.addEventListener("keydown", function(ev){ if(ev.key==="Enter" && !ev.shiftKey){ ev.preventDefault(); aiSend(); } });
   $("aiForm").addEventListener("submit", function(ev){ ev.preventDefault(); aiSend(); });
-  var close = function(){ aiDictStop(); aiFinish(); el.hidden = true; el.innerHTML = ""; document.removeEventListener("keydown", key, true); $("aiBtn").focus(); };
+  var opener = ctx && document.activeElement && document.activeElement.closest ? document.activeElement.closest(".tavi-kn") : null;
+  var close = function(){ aiDictStop(); aiFinish(); el.hidden = true; el.innerHTML = ""; el.classList.remove("ai-ctx"); document.removeEventListener("keydown", key, true); var fb = opener && opener.isConnected ? opener : $("aiBtn"); try { fb.focus({preventScroll:true}); } catch(e){} };
   var key = function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); if(aiView!=="chat") aiAct("back"); else close(); } };
   document.addEventListener("keydown", key, true);
   el.onclick = function(ev){ ev.stopPropagation(); var q, b;
     if(ev.target===el) close();
+    else if((b = ev.target.closest("[data-ai=tvsheet]"))){ var cx = aiCtx; close(); if(cx) tvSheet(cx.k, cx.v); }
     else if((b = ev.target.closest("[data-ai]"))){ if(b.getAttribute("data-ai")==="close") close(); else aiAct(b.getAttribute("data-ai"), b.getAttribute("data-id")); }
     else if((q = ev.target.closest(".ai-sugg button"))){ ta.value = q.getAttribute("data-q"); aiSyncSend(); ta.focus(); }
   };
@@ -26893,7 +26948,7 @@ function renderGo(live){
    mit der Karte mitfahren – auf dem iPhone blieben absolut gesetzte Knöpfe sonst stehen (Ferdinand 08.12.2026) */
 function renderCard(){ renderCardIn(); try { renderCardBt(); } finally { cardMiniSync(); } }
 function renderCardBt(){ var el = $("card"); if(!el || el.hidden) return;
-  var bs = [].filter.call(el.children, function(c){ return c.matches(".x,.edpen"); }); if(!bs.length) return;
+  var bs = [].filter.call(el.children, function(c){ return c.matches(".x,.edpen,.tavi-kn"); }); if(!bs.length) return;
   // mit Titelzeile (.ch): Knöpfe als normale Elemente am Ende der Titelzeile – ohne eigene Ebene (iOS verschob absolut/klebend gesetzte nicht mit)
   var ch = [].filter.call(el.children, function(c){ return c.classList.contains("ch"); })[0], w = document.createElement(ch ? "span" : "div");
   w.className = ch ? "cbt" : "ctop"; if(ch) ch.appendChild(w); else el.insertBefore(w, el.firstChild); bs.sort(function(a, b){ return (a.classList.contains("x") ? 1 : 0) - (b.classList.contains("x") ? 1 : 0); }).forEach(function(b){ w.appendChild(b); }); } // Stift/Auge links, × rechts
@@ -26926,7 +26981,7 @@ function renderCardIn(){
   }
   var p = P(sel); if(!p){ sel = null; el.hidden = true; return; }
   var dk = dayOf(sel), D = dayByKey(cur), cc = catCol(p.c);
-  var c = xp+"<div class=\"ch\"><span class=\"cic\" style=\"--cc:"+cc+"\">"+icon(p.c)+"</span><div class=\"cht\"><h3>"+esc(p.n)+"</h3><p>"+esc([CATNAME[p.c], evLoc(p) ? "in "+evLoc(p).n : p.nl ? "Ort fehlt" : nbOf(p), dk ? (visitsOf(sel).length>1 ? visitsOf(sel).length+" Besuche geplant" : "") : p.c==="hotel" && stayHotel(sel) ? "Gebucht" : p.c==="hotel" ? "Kandidat" : "Gemerkt in „"+listName(p.list)+"“"].filter(Boolean).join(" · "))+"</p></div></div>";
+  var c = tvKn("ort", sel, "tvk-c")+xp+"<div class=\"ch\"><span class=\"cic\" style=\"--cc:"+cc+"\">"+icon(p.c)+"</span><div class=\"cht\"><h3>"+esc(p.n)+"</h3><p>"+esc([CATNAME[p.c], evLoc(p) ? "in "+evLoc(p).n : p.nl ? "Ort fehlt" : nbOf(p), dk ? (visitsOf(sel).length>1 ? visitsOf(sel).length+" Besuche geplant" : "") : p.c==="hotel" && stayHotel(sel) ? "Gebucht" : p.c==="hotel" ? "Kandidat" : "Gemerkt in „"+listName(p.list)+"“"].filter(Boolean).join(" · "))+"</p></div></div>";
   var cph = photosAll(sel);
   var cadd = isRO() ? "" : "<label class=\"cphadd"+(cph.length?" sm":"")+"\" for=\"cphIn\" data-act=\"cphpick\" data-pid=\""+sel+"\" title=\"Fotos hinzufügen\" aria-label=\"Fotos hinzufügen\"><svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M2.5 7h2.6l1.4-2h4\"/><path d=\"M12.5 9.8V15.5H2.5V7\"/><circle cx=\"7.5\" cy=\"10.8\" r=\"2.3\"/><path d=\"M15.5 3v6M12.5 6h6\"/></svg><span>"+(cph.length ? "Foto" : "Foto hinzufügen")+"</span></label>";
   // Aufbau wie die Kartensuche (Ferdinand 07.12., Entwurf K): Kopf, leise Zeile (Tag · Reise), runde Knöpfe, Fotos mit Kachel „Foto“ rechts daneben, dann Infos als helle Inseln
@@ -33116,6 +33171,7 @@ document.addEventListener("click", function(e){
       undoSnap = snapshot(); pdt.arch = Date.now(); if(pdid===S.cur){ ensureLive(); sel = null; tdraft = null; tab = "day"; pickDefaultDay(); }
       save(); dirty(); toast("Reise „"+pdt.name+"“ gelöscht – unten im Profil unter „Gelöschte Reisen“", true); renderAll(); if(profOpen) renderProfile(); if(pdid===S.cur || !S.trips[S.cur].arch) fitDay(); if(pdr) pgBack(pdr); break;
     case "pfshare": closeJpMore(); var pst = t.getAttribute("data-trip"); if(pst && pst!==S.cur) tripSwitch(pst); plOpen("set"); break;
+    case "tavikn": case "tavihint": case "tavihx": case "tvx": case "tvchk": case "tvgo": case "tvchat": tvAct(act, t); break;
     case "pfrecap": closeJpMore(); var prt = t.getAttribute("data-trip"); if(S.trips[prt]){ wmOpen(prt, NaN, NaN); openTripRecap(); } break;
     case "shopen": shOpen(S.cur); break;
     case "shclose": shClose(); break;
@@ -37358,6 +37414,136 @@ var FBG = null;
     document.addEventListener("click", block, true); setTimeout(function(){ document.removeEventListener("click", block, true); }, 350); }
   document.addEventListener("touchend", end, true); document.addEventListener("touchcancel", end, true);
 })();
+/*@@ src/teile/28-tavi-bereiche.js @@*/
+/* ---------- Tavi in den Bereichen (Paket A2/A3, Mischform E „Knopf mit Hinweis“, Ferdinand 11.12.2026) ----------
+   Entwurf: Projektdateien ki-einbindung/E-knopf-mit-hinweis.png. Nur Oberfläche – die KI ist noch nicht angebunden.
+   - Tavi-Knopf im Kopf von Reiseseite, Zielseite (Gemerkt), Ortskarte, Gruppen-/Reisechat, fremdem Profil und „Tipps“ zur Ankündigung.
+     Antippen → KI-Chat mit Kontext (Kopfzeile „Zu deiner Reise …“, passende Vorschläge mit Musterantworten, als Beispiel gekennzeichnet).
+   - Anlass (leerer Tag, Reise gerade vorbei → Rückblick, viele gemerkte Orte → Reise, viele Tipps → bündeln): eine Glas-Sprechblase hängt
+     etwa 6 s am Knopf (höchstens einmal am Tag je Anlass), danach bleibt ein Punkt am Knopf, bis man den Vorschlag angesehen hat. × schließt nur jetzt (Ferdinand 11.12.).
+     Sprechblase antippen → Vorschlagsblatt zum Abhaken (Bereich von unten), Hauptaktion zeigt „Kommt bald“, „Mit Tavi anpassen“ → Chat.
+   - Die Sprechblase schwebt über dem Inhalt (eigene Ebene im body), nichts verschiebt sich. Scrollen, Tipp daneben oder × schließt sie sofort.
+   Neue Stelle: tvKn(k, v) in den Kopf setzen, Kontext in tvCtx, Anlass (falls einer) in tvAnlass. Test „Tavi in den Bereichen …“. */
+var TV_ANL = {gem:10, tips:5, rueck:14};   // Schwellen: gemerkte Orte zum Ziel, Tipps zur Ankündigung, Tage nach Reiseende
+var TV_HINT_MS = 6000, TV_KEY = "rp-tavi";
+var TV_ST = (function(){ try { var o = JSON.parse(localStorage.getItem(TV_KEY) || "{}"); return o && typeof o==="object" ? o : {}; } catch(e){ return {}; } })();
+function tvSave(){ try { localStorage.setItem(TV_KEY, JSON.stringify(TV_ST)); } catch(e){} }
+function tvS(key){ return TV_ST[key] || (TV_ST[key] = {}); }
+function tvQ(q){ return [q, aiExFor(q)]; }   // Vorschlag aus dem allgemeinen KI-Chat (Musterantwort dort)
+// Anlass je Stelle oder null: {key, sm, b, title, intro, rows:[[t, s]], go, note}
+function tvAnlass(k, v){ try {
+  var tk = todayKey();
+  if(k==="reise"){ var t = S.trips[v]; if(!t || t.ziel || t.nach || t.arch || isViewerOf(v)) return null;
+    var st = tripStatus(t);
+    if(st==="done"){ if(!t.end || !t.start || t.start > tk || t.end < addD(tk, -TV_ANL.rueck)) return null;
+      return {key:"rueck:"+v, sm:"„"+(t.name||"Reise")+"“ ist vorbei", b:"Rückblick-Entwurf erstellen?", title:"Rückblick-Entwurf", intro:"Aus deinen Fotos und Orten:",
+        rows:[["Highlight", "Sonnenuntergang am Strand, 14 Fotos"], ["Lieblingsort", "Kleines Café am Markt, zweimal besucht"], ["Text-Entwurf", "„Vier Tage voller Sonne, viel zu Fuß, wenig Regen.“"]],
+        go:"Entwurf bearbeiten", note:"Der Text ist ein Entwurf. Du kannst alles ändern."}; }
+    if(st==="opt" || typeof rspDays!=="function") return null;
+    var DS = rspDays(t), pl = function(d){ return ((t.order||{})[d.key]||[]).some(function(p){ return t.places && t.places[p] && t.places[p].k!=="hotel"; }); };
+    var d = DS.filter(function(x){ return x.key >= tk && !pl(x); })[0]; if(!d) return null;
+    return {key:"leer:"+v+":"+d.key, sm:"Tag "+d.n+" ist noch leer", b:"Plan vorschlagen?", title:"Vorschlag für Tag "+d.n, intro:"Ein ruhiger Tag in der Altstadt:",
+      rows:[["Vormittag", "Altstadt zu Fuß, Kaffee am Markt"], ["Mittag", "Markthalle, von Jonas empfohlen"], ["Abend", "Aussichtspunkt zum Sonnenuntergang, Lenas „Must Have“"]],
+      go:"In Tag "+d.n+" übernehmen", note:"Du entscheidest, was in den Plan kommt."}; }
+  if(k==="ziel"){ var z = S.trips[v]; if(!z || !z.ziel || typeof zOpenPl!=="function") return null; var n = zOpenPl(v).length; if(n < TV_ANL.gem) return null;
+    if(zTripsIn(v).some(function(id){ var x = S.trips[id]; return x && (!x.end || x.end >= tk); })) return null;   // schon eine Reise dorthin geplant
+    return {key:"gem:"+v, sm:n+" Orte in "+(z.name||"diesem Ziel")+" gemerkt", b:"Reise daraus machen?", title:"Reise aus Gemerktem",
+      intro:"Wie lange und wie voll sollen die Tage sein? Für 3 entspannte Tage passen 12 von 30 Orten, zum Beispiel:",
+      rows:[["Café am Markt", "von Lena empfohlen"], ["Aussichtspunkt", "nah an deiner Unterkunft"], ["Altstadt-Viertel", "liegt auf dem Weg nach dem Museum"]],
+      go:"Reise-Entwurf ansehen", note:"Der Rest bleibt in Gemerkt."}; }
+  if(k==="tips"){ if(typeof anTipsOf!=="function" || !anGet(v)) return null; var L = anTipsOf(v).filter(function(x){ return x.st!=="h"; }); if(L.length < TV_ANL.tips) return null;
+    var m = {}, nm; L.forEach(function(x){ m[x.from||"?"] = 1; }); nm = Object.keys(m).length;
+    return {key:"tips:"+v, sm:L.length+" Tipps von "+nm+(nm===1 ? " Person" : " Personen"), b:"Tipps bündeln?", title:"Tipps gebündelt", intro:"Kurz gefasst:",
+      rows:[["3 × genannt", "Bäckerei am Hafen (Lena, Mira, Tom)"], ["Essen", "Markthalle vor 12 Uhr, kleines Lokal nur mit Reservierung"], ["Geheimtipp", "Kiosk am Aussichtspunkt, von Jonas"]],
+      go:"6 Orte merken", note:"Soll ich die meistgenannten Orte merken?"}; }
+  } catch(e){} return null; }
+// Kontext für den Chat: Kopfzeile, wobei Tavi hier hilft, Vorschläge [Frage, Musterantwort]
+function tvCtx(k, v){ var c = {k:k, v:v, sub:"KI-Assistent", what:"allem rund ums Reisen", sugg:AI_SUGG_L[aiLage()], extra:""};
+  if(k==="reise"){ var t = S.trips[v] || {}, done = tripStatus(t)==="done"; c.sub = "Zu deiner Reise "+(t.name||""); c.what = "deiner Reise „"+esc(t.name||"Reise")+"“";
+    c.sugg = done ? [tvQ("Erstell mir einen Rückblick meiner letzten Reise"),
+      ["Welche Orte haben mir am besten gefallen?", aiEx("Nach deinen Bewertungen und Fotos:", ["<b>Café am Markt</b> – „Must Have“, zweimal besucht", "<b>Aussichtspunkt</b> – 14 Fotos, „Outstanding“", "<b>Markthalle</b> – „Very Good“"])],
+      ["Was empfehle ich Freunden von dieser Reise?", aiEx("Ein Entwurf für deine Empfehlung:", ["<b>Unbedingt</b>: Sonnenuntergang am Aussichtspunkt", "<b>Essen</b>: Markthalle vor 12 Uhr", "<b>Lieber nicht</b>: Hafenrundfahrt am Wochenende, sehr voll"], "Du entscheidest, was du teilst.")]]
+      : [tvQ("Schlag mir einen Tagesplan vor"), tvQ("Wer von meinen Freunden war schon dort?"), tvQ("Füll meine Platzhalter mit Tipps von Freunden")]; }
+  else if(k==="ziel"){ var z = S.trips[v] || {}; c.sub = "Zu deinem Ziel "+(z.name||""); c.what = "deinen gemerkten Orten in „"+esc(z.name||"Ziel")+"“";
+    c.sugg = [tvQ("Mach aus meinen gemerkten Orten eine Reise"),
+      ["Welche gemerkten Orte liegen nah beieinander?", aiEx("Drei Gruppen, jeweils zu Fuß erreichbar:", ["<b>Altstadt</b>: 6 Orte, zusammen etwa 2 km", "<b>Am Hafen</b>: 4 Orte", "<b>Westlich vom Park</b>: 3 Orte"], "Daraus lassen sich gut drei halbe Tage machen.")],
+      tvQ("Wer von meinen Freunden war schon dort?")]; }
+  else if(k==="ort"){ var p = typeof P==="function" ? P(v) : null, pn = p && p.n || "diesem Ort"; c.sub = "Zu „"+pn+"“"; c.what = "„"+esc(pn)+"“";
+    c.sugg = [["Was sagen Freunde dazu?", aiEx("Zwei deiner Freunde waren schon hier:", ["<b>Lena</b> (Mai 2025): „Must Have“ – „Zum Sonnenuntergang kommen“", "<b>Jonas</b> (Okt. 2024): „Morgens fast leer, Kaffee am Kiosk“"])],
+      ["Passt das in meine Reise?", aiEx("Gut möglich:", ["<b>Tag 3</b> ist noch frei und liegt in der Nähe", "<b>Zu Fuß</b> etwa 12 Min. von deiner Unterkunft", "<b>Beste Zeit</b>: abends"])],
+      ["Was liegt in der Nähe?", aiEx("In der Nähe, von Freunden bewertet:", ["<b>Kleines Café</b> – 200 m, Lena: „Very Good“", "<b>Buchladen</b> – 450 m, Jonas: „Nice“"])]]; }
+  else if(k==="chat"){ var g = (CH.byId||{})[v], gn = g ? chGrpName(g) : "Chat"; c.sub = "Zu „"+gn+"“, nur für dich"; c.what = "diesem Chat";
+    c.extra = "Ich fasse nur zusammen, wenn du mich fragst, und nur für dich. Die anderen sehen davon nichts.";
+    c.sugg = [["Was habe ich verpasst?", aiEx("Seit gestern Abend, 42 Nachrichten:", ["<b>Beschlossen</b>: Abflug Freitag 7:40, Treffen um 6:00 am Gate", "<b>Offen</b>: Lena fragt, wer nach Sintra mitkommt", "<b>Idee</b>: Jonas schlägt einen Fado-Abend vor"], "Nur du siehst diese Zusammenfassung.")],
+      ["Was ist noch offen?", aiEx("Noch nicht geklärt:", ["Wer bucht die Bootstour?", "Restaurant für Samstag – zwei Vorschläge, keine Mehrheit", "Lena fragt nach einer SIM-Karte"])],
+      ["Wann treffen wir uns?", aiEx("Zuletzt im Chat vereinbart:", ["<b>Freitag 6:00</b> am Gate", "<b>Samstag 9:30</b> am Hotel"])]]; }
+  else if(k==="pfo"){ var nm = typeof chName==="function" ? chName(v) : "", cr = typeof pfoCreator==="function" && PFO && PFO.uid===v && pfoCreator(); c.sub = "Zu "+(nm||"diesem Profil"); c.what = "den Reisen und Tipps von "+esc(nm||"dieser Person");
+    c.sugg = cr ? [["Mach aus den Tipps eine Liste", aiEx("Liste „Lissabon von Anna“ mit 9 Orten:", ["<b>4 × Essen und Trinken</b>: Bäckerei am Hafen, kleines Lokal in der Altstadt …", "<b>3 × Aussicht</b>: zwei Aussichtspunkte, ein Dachcafé", "<b>2 × Viertel</b>"], "3 davon hast du schon gemerkt.")],
+        ["Was davon passt zu meiner Reise?", aiEx("Zu deiner nächsten Reise passen:", ["<b>5 Tipps</b> liegen in deinem Reiseziel", "<b>2</b> davon nah an deiner Unterkunft"])],
+        ["Welche Tipps gibt es fürs Essen?", aiEx("Essen und Trinken aus den Tipps:", ["<b>Bäckerei am Hafen</b> – „Must Have“", "<b>Markthalle</b> – „Very Good“", "<b>Kleines Lokal</b> – „Nice“"])]]
+      : [["Wo war "+(nm||"sie")+" schon überall?", aiEx("Bisher freigegeben:", ["<b>9 Reisen</b> in 6 Ländern", "<b>Zuletzt</b>: Kopenhagen, Okt. 2025", "<b>Am häufigsten</b>: Portugal"])],
+        ["Was hat "+(nm||"sie")+" am besten bewertet?", aiEx("Mit „Outstanding“ und „Must Have“:", ["<b>Aussichtspunkt</b> in Lissabon", "<b>Rösterei</b> in Kopenhagen", "<b>Strandbar</b> an der Algarve"])],
+        ["Welche Tipps passen zu meiner Reise?", aiEx("Zu deiner nächsten Reise passen:", ["<b>3 Orte</b>, die du noch nicht gemerkt hast", "<b>1 Café</b> nah an deiner Unterkunft"])]]; }
+  else if(k==="tips"){ var x = typeof anGet==="function" && anGet(v) || {}; c.sub = "Zu deiner Ankündigung "+(x.z||""); c.what = "den Tipps zu deiner Ankündigung";
+    c.sugg = [tvQ("Fass die Tipps zu meiner Ankündigung zusammen"),
+      ["Welche Tipps nennen mehrere?", aiEx("Mehrfach genannt:", ["<b>Bäckerei am Hafen</b> – 3 ×", "<b>Markthalle</b> – 2 ×"])],
+      ["Merk mir die besten Tipps", aiEx("Ich würde diese 6 Orte merken:", ["<b>3</b> mehrfach genannt", "<b>2</b> mit „Must Have“", "<b>1</b> Geheimtipp von Jonas"], "Du bestätigst, bevor etwas gemerkt wird.")]]; }
+  c.an = tvAnlass(k, v); return c; }
+function tvWelcome(c){ var an = c.an;
+  return "<p>Hallo, ich bin Tavi! Bald helfe ich dir hier bei "+c.what+", zum Beispiel:</p><ul>"+c.sugg.map(function(x){ return "<li>„"+esc(x[0])+"“</li>"; }).join("")+"</ul>"+
+    (c.extra ? "<p>"+c.extra+"</p>" : "")+
+    (an ? "<p>Mir ist aufgefallen: "+esc(an.sm)+". Ich habe dazu einen Vorschlag vorbereitet.</p><button type=\"button\" class=\"tv-card\" data-ai=\"tvsheet\">"+TAVI_IMG+"<span><b>"+esc(an.title)+"</b><small>Öffnet den Vorschlag zum Abhaken</small></span>"+ic("chev")+"</button>" : "")+
+    "<p class=\"ai-na\">In der aktuellen Version bin ich noch nicht verfügbar. Tipp auf einen Vorschlag, um ein Beispiel zu sehen.</p>"; }
+// Knopf im Kopf einer Stelle (Klasse wie die runden Kopfknöpfe dort)
+function tvKn(k, v, cls){ var an = tvAnlass(k, v), s = an ? tvS(an.key) : null, dot = !!(an && !s.s), hint = dot && s.d!==todayKey();
+  if(hint) tvHintLater();
+  return "<button type=\"button\" class=\""+(cls||"chi-x")+" tavi-kn\" data-act=\"tavikn\" data-k=\""+k+"\" data-v=\""+esc(String(v||""))+"\" aria-label=\""+(dot ? "Tavi fragen – "+esc(an.sm) : "Tavi fragen")+"\" title=\"Tavi\""+(hint ? " data-hint=\"1\"" : "")+">"+TAVI_IMG+(dot ? "<i class=\"tavi-dot\" aria-hidden=\"true\"></i>" : "")+"</button>"; }
+/* Sprechblase am Knopf */
+var tvHT = null, tvHB = null;
+function tvHintLater(){ clearTimeout(tvHT); tvHT = setTimeout(tvHintRun, 750); }   // nach dem Einfahren der Seite (0,5 s) – Knopf steht dann still
+function tvBlocked(){ return [$("aiPop"), $("taviPop"), $("cfPop")].some(function(e){ return e && !e.hidden; }); }
+function tvHintRun(){ if(tvHB || tvBlocked()) return;
+  var kn = [].filter.call(document.querySelectorAll(".tavi-kn[data-hint]"), function(b){ var r = b.getBoundingClientRect(); if(r.width < 10 || r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) return false;
+    var hit = document.elementFromPoint(r.left + r.width/2, r.top + r.height/2); return !!(hit && b.contains(hit)); })[0];
+  if(!kn) return; var k = kn.getAttribute("data-k"), v = kn.getAttribute("data-v"), an = tvAnlass(k, v); if(!an) return;
+  var s = tvS(an.key); if(s.s || s.d===todayKey()) return; s.d = todayKey(); tvSave();
+  [].forEach.call(document.querySelectorAll(".tavi-kn[data-hint]"), function(b){ b.removeAttribute("data-hint"); });
+  var r = kn.getBoundingClientRect(), el = document.createElement("div"); el.className = "tavi-hint"; el.setAttribute("role", "status");
+  el.innerHTML = "<button type=\"button\" class=\"tvh-go\" data-act=\"tavihint\" data-k=\""+esc(k)+"\" data-v=\""+esc(v)+"\"><small>"+esc(an.sm)+"</small><b>"+esc(an.b)+"</b></button>"+
+    "<button type=\"button\" class=\"tvh-x\" data-act=\"tavihx\" data-k=\""+esc(k)+"\" data-v=\""+esc(v)+"\" aria-label=\"Hinweis schließen\">"+ic("close")+"</button>";
+  el.style.top = Math.round(r.bottom + 8)+"px"; el.style.right = Math.max(8, Math.round(innerWidth - r.right - 2))+"px"; el.style.setProperty("--tvax", Math.round(r.width/2 - 7 + 2)+"px");
+  document.body.appendChild(el); tvHB = {el:el, kn:kn, y:r.top, x:r.left};
+  if(!reduceMotion && el.animate) el.animate([{transform:"scale(.6)", opacity:0}, {transform:"scale(1)", opacity:1}], {duration:300, easing:"cubic-bezier(.34,1.3,.64,1)"});   // wächst aus dem Knopf (Block 4 Nr. 1, Feder)
+  tvHB.t = setTimeout(tvHintClose, TV_HINT_MS);
+  tvHB.iv = setInterval(function(){ if(!tvHB) return;
+    if(!tvHB.kn.isConnected){ var n = [].filter.call(document.querySelectorAll(".tavi-kn"), function(b){ return b.getAttribute("data-k")===k && b.getAttribute("data-v")===v; })[0]; if(n) tvHB.kn = n; }   // Seite neu gezeichnet: neuer Knopf an derselben Stelle
+    var q = tvHB.kn.isConnected && tvHB.kn.getBoundingClientRect(); if(!q || q.width < 10 || Math.abs(q.top - tvHB.y) > 3 || Math.abs(q.left - tvHB.x) > 3 || tvBlocked()) tvHintClose(); }, 200); }
+function tvHintClose(){ var h = tvHB; if(!h) return; tvHB = null; clearTimeout(h.t); clearInterval(h.iv); if(h.el.parentNode) h.el.remove(); }   // Schließen sofort, ohne Ausblenden (Block 1 Nr. 4)
+document.addEventListener("pointerdown", function(e){ if(tvHB && !tvHB.el.contains(e.target)) tvHintClose(); }, true);
+document.addEventListener("scroll", function(){ if(tvHB) tvHintClose(); }, true);
+/* Vorschlagsblatt zum Abhaken (Bereich von unten, Regel v789: .pop-card mit .pop-head) */
+var TVSH = null;
+function tvSheet(k, v){ var an = tvAnlass(k, v); if(!an) return; tvHintClose();
+  tvDone(k, v);
+  TVSH = {k:k, v:v}; var el = buPop("taviPop", tvSheetClose);
+  buShow(el, "<div class=\"pop-card tv-sh\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(an.title)+"\">"+buHead(esc(an.title), "data-act=\"tvx\"")+
+    "<div class=\"tv-hd\"><span class=\"ai-av\">"+TAVI_IMG+"</span><div><span class=\"ai-ex\">Beispiel</span><p>"+esc(an.intro)+"</p></div></div>"+
+    "<div class=\"tv-list\">"+an.rows.map(function(r){ return "<button type=\"button\" class=\"tv-row\" data-act=\"tvchk\" aria-pressed=\"true\"><i class=\"tv-ck\" aria-hidden=\"true\">"+ic("ok")+"</i><span><b>"+esc(r[0])+"</b><small>"+esc(r[1])+"</small></span></button>"; }).join("")+"</div>"+
+    "<p class=\"tv-note\">"+esc(an.note)+"</p><p class=\"ai-na tv-na\">So könnte es aussehen. Tavi kommt bald.</p>"+
+    "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-act=\"tvgo\">"+esc(an.go)+"<em class=\"tv-soon\">Kommt bald</em></button><button type=\"button\" class=\"pf-alt tv-alt\" data-act=\"tvchat\">Mit Tavi anpassen</button></div></div>"); }
+// Anlass erledigt (Vorschlag angesehen): keine Sprechblase und kein Punkt mehr für diesen Anlass
+function tvDone(k, v){ var an = tvAnlass(k, v); if(!an) return; tvS(an.key).s = 1; tvSave();
+  [].forEach.call(document.querySelectorAll(".tavi-kn"), function(b){ if(b.getAttribute("data-k")!==k || b.getAttribute("data-v")!==String(v)) return; var d = b.querySelector(".tavi-dot"); if(d) d.remove(); b.removeAttribute("data-hint"); b.setAttribute("aria-label", "Tavi fragen"); }); }
+function tvSheetClose(){ var el = $("taviPop"); TVSH = null; if(el){ el.hidden = true; el.innerHTML = ""; } }
+function tvAct(a, t){
+  if(a==="tavikn"){ tvHintClose(); openAiChat(tvCtx(t.getAttribute("data-k"), t.getAttribute("data-v"))); return; }
+  if(a==="tavihint"){ var k = t.getAttribute("data-k"), v = t.getAttribute("data-v"); tvHintClose(); tvSheet(k, v); return; }
+  if(a==="tavihx"){ tvHintClose(); return; }   // × = nur jetzt schließen (Ferdinand 11.12.): Punkt bleibt, am nächsten Tag kommt die Sprechblase wieder
+  if(a==="tvx"){ tvSheetClose(); return; }
+  if(a==="tvchk"){ var on = t.getAttribute("aria-pressed")!=="true"; t.setAttribute("aria-pressed", String(on)); return; }
+  if(a==="tvgo"){ tShow({msg:"Kommt bald", sub:"Tavi kann das in dieser Version noch nicht übernehmen.", btn:"", ms:3500}); return; }
+  if(a==="tvchat"){ var c = TVSH; tvSheetClose(); if(c) openAiChat(tvCtx(c.k, c.v)); return; }
+}
 /*@@ ende @@*/
 })();
 </script>

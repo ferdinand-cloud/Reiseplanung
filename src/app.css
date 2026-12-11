@@ -9082,6 +9082,55 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 #plView.plb .pl-sl{padding:0 14px 4px 58px}
 #plView.plb .pl-dmap{padding:8px 14px 12px 58px}
 #plView.plb .pl-dw.drop{border-radius:0}
+/* ===== Tavi in den Bereichen (Paket A2/A3, Mischform E „Knopf mit Hinweis“, Ferdinand 11.12.2026; 28-tavi-bereiche.js) =====
+   Knopf im Kopf (Reiseseite, Zielseite, Ortskarte, Gruppenchat, fremdes Profil, Tipps), Punkt bei Anlass, Glas-Sprechblase am Knopf,
+   Vorschlagsblatt zum Abhaken (Bereich von unten). Tavi-Ton Grün-Blau nur als feiner Rand/Punkt, Hauptaktion im Akzent-Blau. */
+.tavi-kn{position:relative}
+.tavi-kn .tavi-ic{width:28px;height:28px}
+.tavi-dot{position:absolute;top:1px;right:1px;width:9px;height:9px;border-radius:50%;background:#2FA89A;box-shadow:0 0 0 2px var(--sheet);pointer-events:none}
+.card .tvk-c{flex:0 0 36px;width:36px;height:36px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--sr-fill,var(--fill));cursor:pointer}
+.card .tvk-c .tavi-ic{width:27px;height:27px}
+.ch-head .ch-tvk{all:unset;box-sizing:border-box;position:relative;margin-left:auto;flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;cursor:pointer;pointer-events:auto}
+.sh-head .tvk-sh .tavi-ic{width:27px;height:27px}
+#aiPop.ai-ctx{z-index:93}
+.tavi-hint{position:fixed;z-index:80;display:flex;align-items:flex-start;gap:2px;box-sizing:border-box;max-width:min(250px,calc(100vw - 24px));padding:9px 5px 9px 13px;border-radius:16px;
+  background:color-mix(in srgb,var(--sheet) 86%,transparent);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:0 6px 24px rgba(0,0,0,.14),0 0 0 .5px color-mix(in srgb,#2FA89A 40%,transparent),inset 0 .5px 0 rgba(255,255,255,.8);transform-origin:calc(100% - var(--tvax,14px) - 7px) -6px}
+.tavi-hint::before{content:"";position:absolute;top:-5px;right:var(--tvax,14px);width:12px;height:12px;border-radius:2px;background:var(--sheet);transform:rotate(45deg);box-shadow:-.5px -.5px 0 color-mix(in srgb,#2FA89A 40%,transparent)}
+.tvh-go{all:unset;position:relative;display:flex;flex-direction:column;gap:2px;min-width:0;cursor:pointer}
+.tvh-go small{font:500 12px/1.25 var(--f-body);color:var(--muted)}
+.tvh-go b{font:600 14.5px/1.25 var(--f-body);color:var(--ink)}
+.tvh-x{all:unset;position:relative;flex:0 0 26px;width:26px;height:26px;margin-top:-3px;display:grid;place-items:center;border-radius:50%;color:var(--muted);cursor:pointer}
+.tvh-x svg{width:13px;height:13px;stroke-width:1.25}
+.ai-bot .tv-card{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;margin:6px 0 4px;padding:10px 12px;border-radius:14px;background:var(--sheet);
+  box-shadow:0 0 0 .5px color-mix(in srgb,#2FA89A 45%,transparent),0 1px 3px rgba(0,0,0,.06);cursor:pointer}
+.tv-card .tavi-ic{width:28px;height:28px;flex:0 0 28px}
+.tv-card span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tv-card b{font:600 14.5px/1.25 var(--f-body);color:var(--ink)}
+.tv-card small{font-size:12.5px;color:var(--muted)}
+.tv-card > svg{width:15px;height:15px;color:var(--muted);stroke-width:1.1}
+.tv-sh .tv-hd{display:flex;gap:10px;align-items:flex-start;margin:2px 2px 12px}
+.tv-sh .tv-hd .ai-av{flex:0 0 auto}
+.tv-sh .tv-hd .tavi-ic{width:34px;height:34px}
+.tv-sh .tv-hd p{margin:6px 0 0;font:500 15px/1.35 var(--f-body);color:var(--ink)}
+.tv-sh .ai-ex{display:inline-block;font-size:12.5px;font-weight:600;color:var(--muted);background:rgba(118,118,128,.12);border-radius:999px;padding:2px 9px}
+.tv-list{display:flex;flex-direction:column;border-radius:14px;background:var(--pg-isl,var(--sheet));overflow:hidden;box-shadow:0 0 0 .5px rgba(0,0,0,.05)}
+.tv-row{all:unset;box-sizing:border-box;display:flex;align-items:flex-start;gap:12px;padding:11px 14px;cursor:pointer}
+.tv-row + .tv-row{border-top:.5px solid var(--sep,var(--line))}
+.tv-ck{flex:0 0 22px;width:22px;height:22px;margin-top:1px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.25px var(--muted);color:transparent}
+.tv-row[aria-pressed=true] .tv-ck{background:var(--accent);box-shadow:none;color:#fff}
+.tv-ck svg{width:13px;height:13px;stroke-width:2}
+.tv-row span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tv-row b{font:600 15px/1.3 var(--f-body);color:var(--ink)}
+.tv-row small{font-size:13px;line-height:1.35;color:var(--muted)}
+.tv-note{margin:12px 4px 2px;font-size:14px;color:var(--ink)}
+.tv-na{margin:2px 4px 0;font-size:12.5px;color:var(--muted)}
+.tv-soon{font:600 11.5px/1 var(--f-body);font-style:normal;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.22)}
+/* Ortskarte mit drei Knöpfen (Tavi, Stift, ×): etwas kleiner und enger, damit der Titel auch auf schmalen iPhones in einer Zeile bleibt (alles ohne Scrollen) */
+.card .ch > .cbt:has(> :nth-child(3)){gap:4px}
+.card .ch > .cbt:has(> :nth-child(3)) > .x,.card .ch > .cbt:has(> :nth-child(3)) > .edpen,.card .ch > .cbt:has(> :nth-child(3)) > .tvk-c{flex:0 0 32px;width:32px !important;height:32px !important}
+.card .ch > .cbt:has(> :nth-child(3)) > .tvk-c .tavi-ic{width:25px;height:25px}
+@media (max-width:370px){ .card .ch > .cbt:has(> .edpen) > .tvk-c{display:none} }   /* sehr schmal mit Stift: Tavi weicht, sonst bräuchte die Ortskarte Scrollen */
 
 /* ---------- Bewertungen von Freunden: Entwurf A „Überblick mit Balken“, Ortskarte A1 „Säulen mit Zahlen“ (Ferdinand 11.12.2026) ----------
    Stufen ohne Farbe, Balken und Säulen grau, nur der Zeiger am Mittelwert und „Alle … Bewertungen“ in Akzent. */

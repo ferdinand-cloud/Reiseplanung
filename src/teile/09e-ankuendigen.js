@@ -255,7 +255,7 @@ function anTipsFor(src){ var L = AN.mine.filter(function(x){ return x.src===src;
 function anTipsHTML(){
   var x = anGet(ANT.id); if(!x){ return shHead(shBtn("anclose"), "Tipps", "", "")+"<p class=\"note an-none\">Diese Ankündigung gibt es nicht mehr.</p>"; }
   var act = anActive(x), L = anTipsOf(x.id), hid = L.filter(function(t){ return t.st==="h"; }), vis = L.filter(function(t){ return t.st!=="h"; });
-  var h = shHead(shBtn("anclose"), "Tipps · "+esc(x.z), "", "<span class=\"sh-sp\"></span>");
+  var h = shHead(shBtn("anclose"), "Tipps · "+esc(x.z), "", tvKn("tips", x.id, "sh-x tvk-sh"));
   var who = x.aud==="fr" ? "Alle Freunde" : (x.rcp||[]).length+((x.rcp||[]).length===1 ? " Person" : " Personen");
   h += "<div class=\"ag-grp hl-isl an-isl\">"+(act ? "<button type=\"button\" class=\"hl-row1\" data-act=\"anedit\" data-v=\""+esc(x.id)+"\"><span class=\"hl-ri\">"+ic("eye")+"</span><span class=\"hl-rt\">Angekündigt"+(x.from ? " · "+esc(anWhen(x)) : "")+"<small>"+esc(who)+(x.subs ? " · Abonnenten" : "")+" · "+(x.until ? "endet am "+esc(shortD(x.until)) : "bis du sie beendest")+"</small></span>"+ic("chev")+"</button>"
     : "<div class=\"hl-row1\"><span class=\"hl-ri\">"+ic("eye")+"</span><span class=\"hl-rt\">Ankündigung beendet<small>Erhaltene Tipps bleiben hier</small></span></div>")+"</div>";
