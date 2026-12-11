@@ -7329,7 +7329,7 @@ await test("Unterkünfte: im Planer statt eigenem Reiter – vormerken, Nächte-
   // eigener Reiter mit Nächte-Leiste: Hotel Test deckt alle 5 Nächte
   ok(!(await visible("#tabStay")), "Reiter Unterkünfte unten noch da");
   await rp(`plOpen("plan")`); await page.waitForTimeout(200);
-  ok((await page.locator("#plView [data-act=plstays]").innerText()).includes("1 Kandidat"), "Planer ohne Zeile Unterkünfte");
+  ok((await page.locator("#plView [data-act=plstays]").getAttribute("aria-label")).includes("1 Kandidat") && (await page.locator("#plView [data-act=plstays] .pl-bdg").innerText())==="1", "Planer ohne Knopf Unterkünfte mit Zähler");
   await click("#plView [data-act=plstays]"); await page.waitForTimeout(250);
   ok(await rp(`PL.v==="stay" && stayView()`), "Unterkünfte im Planer öffnen nicht");
   ok(await page.locator("#plView .sn").count()===5 && await page.locator("#plView .sn.gap").count()===0, "Nächte-Leiste falsch: "+await page.locator("#plView .sn").count());
@@ -8431,37 +8431,52 @@ await test("Neue Reise Schritt 2: Reiseziele, Mitreisende vormerken, gemerkte Or
   ok(await rp(`(NEWINV[S.cur]||[]).join()==="hannah@example.com" || ((META[S.cur]||{}).invites||[]).indexOf("hannah@example.com") > -1`), "Einladung nicht vorgemerkt");
 });
 
-await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten (−/+), Etappe mit Verkehrsmittel, Unterkünfte, Tage aufklappbar mit Stopps ziehen, Gemerkt je Ziel; Einstellungen getrennt", async () => {
+await test("Planer: eigene Seite „Route und Tage“ – Zeitraum, Ziele mit Nächten (−/+), Etappe mit Verkehrsmittel, Unterkünfte, Tage aufklappbar mit Stopps ziehen, Gemerkt je Ziel; Einstellungen getrennt", async () => {
   await seed();
   await rp(`var t = T(); t.orte = [{id:"oA", n:"Manhattan", la:40.75, lo:-73.98, from:t.start, to:addD(t.start, 3)}, {id:"oB", n:"Boston", la:42.36, lo:-71.06, from:addD(t.start, 3), to:t.end}]; save(); renderAll(); true`);
   await click("#k2trip"); await page.waitForTimeout(150);
   ok(await page.locator("#tripMenu [data-act=plopen]").count()===1 && await page.locator("#tripMenu [data-act=plsetopen]").count()===1 && await page.locator("#tripMenu [data-act=tripedit]").count()===0, "Reise-Menü ohne „Planer“/„Einstellungen“");
   await click("#tripMenu [data-act=plopen]"); await page.waitForTimeout(250);
   ok(await visible("#plView .pl-tl") && await page.locator("#plView .pl-zb").count()===2, "Planer zeigt die Ziele nicht als Zeitleiste");
-  ok((await page.locator("#plView [data-act=plrng]").innerText()).includes("5 Nächte"), "Zeitraum ohne Nächte");
-  // Glas-Design B · Zeitleiste (07.12.): Zeitraum + Unterkünfte als 2 Kacheln nebeneinander, Ziel-Kopf graue Kapsel, Inhalt ohne Kasten, unten runde Knöpfe mit Text
-  const dB = await rp(`(function(){ var s = document.querySelectorAll("#plView .pl-sums > .pl-sum"), a = s[0].getBoundingClientRect(), b = s[1].getBoundingClientRect();
-    var zh = getComputedStyle(document.querySelector("#plView .pl-zh")), zb = getComputedStyle(document.querySelector("#plView .pl-zb"));
+  ok((await page.locator("#plView .pl-rh").innerText()).includes("5 Nächte"), "Zeitraum ohne Nächte");
+  // Entwurf B „Route und Tage“ (Ferdinand 11.12.2026): Route als EINE weiße Insel auf hellgrauer Seite, Ziele darin ohne eigenen Kasten,
+  // darunter runde Knöpfe mit Text (Reiseziel · Flug · Unterkünfte · Zeitraum), dann je Ziel ein Abschnitt mit Insel (Unterkunft, Gemerkt, Tage)
+  const dB = await rp(`(function(){ var pv = getComputedStyle($("plView")), tl = document.querySelector("#plView .pl-tl"), ts = getComputedStyle(tl), zh = getComputedStyle(document.querySelector("#plView .pl-zh"));
     var rk = [...document.querySelectorAll("#plView .pl-adds .pl-rk")].map(function(e){ var r = e.getBoundingClientRect(); return Math.round(r.width)+"x"+Math.round(r.height)+":"+getComputedStyle(e).borderRadius; });
-    var cut = [...document.querySelectorAll("#plView .pl-sum b, #plView .pl-sum small, #plView .pl-adds span, #plView .pl-zn b")].filter(function(e){ return e.scrollWidth > e.clientWidth + 1; }).length;
-    return {nb: s.length===2 && Math.abs(a.top-b.top)<1 && Math.abs(a.height-b.height)<1 && a.right < b.left, kap: zh.backgroundColor!=="rgba(0, 0, 0, 0)" && parseFloat(zh.borderTopLeftRadius)>=20 && zb.backgroundColor==="rgba(0, 0, 0, 0)", rk: rk.join(","), lab: [...document.querySelectorAll("#plView .pl-adds span")].map(function(e){ return e.textContent; }).join("|"), cut: cut}; })()`);
-  ok(dB.nb, "Zeitraum und Unterkünfte nicht als zwei gleiche Kacheln nebeneinander");
-  ok(dB.kap, "Ziel-Kopf nicht als graue Kapsel bzw. Ziel noch im Kasten");
-  ok(dB.rk==="52x52:50%,52x52:50%" && dB.lab==="Reiseziel|Flug", "Unten keine runden Knöpfe Reiseziel/Flug: "+dB.rk+" "+dB.lab);
-  ok(dB.cut===0, "Text im Planer angeschnitten");
-  // Ziel ein-/ausklappen: Name antippen blendet Unterkunft, Gemerkt und Tage aus, Kopf zeigt Zusammenfassung; erneut = wieder da
-  const zb0 = "#plView .pl-zb[data-i='0']", nIn = await page.locator(zb0+" .pl-day").count();
+    var cut = [...document.querySelectorAll("#plView .pl-rh span, #plView .pl-adds span, #plView .pl-rn b, #plView .pl-zn b")].filter(function(e){ return e.scrollWidth > e.clientWidth + 1; }).length;
+    var zb = [...tl.querySelectorAll(":scope > .pl-zb")], ad = document.querySelector("#plView .pl-adds").getBoundingClientRect(), zs = [...document.querySelectorAll("#plView .pl-zs")];
+    var ov = [...document.querySelectorAll("#plView .pl-zh")].filter(function(e){ var st = e.querySelector(".nn-st"), rn = e.querySelector(".pl-rn"); return !st || rn.getBoundingClientRect().right > st.getBoundingClientRect().left + 1 || st.getBoundingClientRect().right > tl.getBoundingClientRect().right; }).length;
+    return {isl: ts.backgroundColor!==pv.backgroundColor && ts.backgroundColor!=="rgba(0, 0, 0, 0)" && parseFloat(ts.borderTopLeftRadius)>=16 && zh.backgroundColor==="rgba(0, 0, 0, 0)", inTl: zb.length===2 && tl.querySelectorAll(".pl-day").length===0,
+      ord: tl.getBoundingClientRect().bottom <= ad.top + 1 && zs.length===2 && ad.bottom <= zs[0].getBoundingClientRect().top + 1, zi: zs.every(function(z){ var i = z.querySelector(".pl-zi"); return i && getComputedStyle(i).backgroundColor===ts.backgroundColor; }),
+      rk: rk.join(","), lab: [...document.querySelectorAll("#plView .pl-adds span")].map(function(e){ return e.textContent; }).join("|"), cut: cut, ov: ov}; })()`);
+  ok(dB.isl && dB.inTl, "Route nicht als eine Insel mit beiden Zielen (ohne Tage darin)");
+  ok(dB.ord && dB.zi, "Reihenfolge Route › runde Knöpfe › Tage je Ziel stimmt nicht oder Tage nicht als Inseln");
+  ok(dB.rk==="52x52:50%,52x52:50%,52x52:50%,52x52:50%" && dB.lab==="Reiseziel|Flug|Unterkünfte|Zeitraum", "Keine runden Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum: "+dB.rk+" "+dB.lab);
+  ok(dB.cut===0 && dB.ov===0, "Text im Planer angeschnitten oder Nächte-Schalter überlappt den Namen");
+  // Ziel ein-/ausklappen: Überschrift des Abschnitts antippen blendet Unterkunft, Gemerkt und Tage aus; erneut = wieder da
+  const zb0 = "#plView .pl-zs[data-i='0']", nIn = await page.locator(zb0+" .pl-day").count();
   ok(nIn > 0, "Ziel ohne Tage");
   await click(zb0+" [data-act=plzt]"); await page.waitForTimeout(150);
-  ok(await page.locator(zb0+" .pl-day").count()===0 && await page.locator(zb0+" .pl-zr").count()===0 && /Tag/.test(await page.locator(zb0+" .pl-zn small").innerText()) && await page.locator(zb0+" [data-act=plzt][aria-expanded=false]").count()===1, "Einklappen blendet nicht aus");
-  ok(await page.locator("#plView .pl-zb[data-i='1'] .pl-day").count() > 0, "Einklappen trifft auch andere Ziele");
+  ok(await page.locator(zb0+" .pl-day").count()===0 && await page.locator(zb0+" .pl-zr").count()===0 && /Manhattan · \d Tag/.test(await page.locator(zb0+" .pl-zn").innerText()) && await page.locator(zb0+" [data-act=plzt][aria-expanded=false]").count()===1, "Einklappen blendet nicht aus");
+  ok(await page.locator("#plView .pl-zs[data-i='1'] .pl-day").count() > 0, "Einklappen trifft auch andere Ziele");
   await shot("planer-ziel-eingeklappt");
   await click(zb0+" [data-act=plzt]"); await page.waitForTimeout(150);
   ok(await page.locator(zb0+" .pl-day").count()===nIn, "Ausklappen zeigt die Tage nicht wieder");
+  // Ziel am Griff ziehen (Route): Boston über Manhattan → Reihenfolge getauscht, Nächte bleiben; danach zurück
+  { const nn0 = await rp(`T().orte.map(function(o){ return o.n+":"+nCount(o.from, o.to); }).join()`);
+    const zug = async (von, nach) => { const g = await page.locator(`#plView .pl-zb[data-i='${von}'] .tf-grip`).boundingBox(), d = await page.locator(`#plView .pl-zb[data-i='${nach}']`).boundingBox();
+      const x = g.x + g.width/2, y0 = g.y + g.height/2, y1 = d.y + d.height/2 + (nach < von ? -8 : 8);
+      await page.mouse.move(x, y0); await page.mouse.down(); for(let i = 1; i <= 8; i++){ await page.mouse.move(x, y0 + (y1 - y0)*i/8); await page.waitForTimeout(20); } await page.mouse.up(); await page.waitForTimeout(250);
+      if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(250); } };
+    await zug(1, 0);
+    ok(await rp(`T().orte.map(function(o){ return o.n+":"+nCount(o.from, o.to); }).join()`)==="Boston:2,Manhattan:3" && await rp(`T().orte[0].from===T().start && T().orte[1].to===T().end`), "Ziel am Griff ziehen sortiert nicht um: "+await rp(`T().orte.map(function(o){ return o.n+":"+nCount(o.from, o.to); }).join()`));
+    ok((await page.locator("#plView .pl-zs").first().innerText()).includes("Boston"), "Tage-Abschnitte folgen der neuen Reihenfolge nicht");
+    await zug(1, 0);
+    ok(await rp(`T().orte.map(function(o){ return o.n+":"+nCount(o.from, o.to); }).join()`)===nn0, "Zurückziehen stellt die Reihenfolge nicht wieder her"); }
   // Telefon: Planer als ganze Seite ohne Karte darüber (Karte nur am Laptop daneben)
   ok(await rp(`(function(){ var r = $("plView").getBoundingClientRect(); return r.top <= 1 && r.left <= 1 && r.width >= innerWidth - 1; })()`), "Planer auf dem Telefon nicht als ganze Seite");
   let lg = await page.locator("#plView .pl-leg").innerText();
-  ok(lg.includes("Manhattan → Boston") && lg.includes("Auto") && /ca\. /.test(lg), "Etappe fehlt: "+lg);
+  ok(lg.includes("Auto") && /ca\. /.test(lg) && (await page.locator("#plView .pl-leg").getAttribute("aria-label")).includes("Manhattan → Boston"), "Etappe fehlt: "+lg);
   await click("#plView [data-act=plleg]"); await page.waitForTimeout(100);
   await click("#plView [data-act=plmode][data-v=train]"); await page.waitForTimeout(150);
   ok(await rp(`T().orte[1].v`)==="train" && (await page.locator("#plView .pl-leg").innerText()).includes("Zug"), "Verkehrsmittel nicht gespeichert");
@@ -8471,7 +8486,7 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   await click("#plView .pl-zb[data-i='0'] [data-act=plnn][data-d='-1']"); await page.waitForTimeout(250);
   if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(250); }
   ok(await rp(`nCount(T().orte[0].from, T().orte[0].to)`)===2 && await rp(`T().orte[1].from===addD(T().start, 2)`), "Nächte −1 nicht übernommen");
-  ok(await visible("#plView .pl-prog") && (await page.locator("#plView [data-act=plrng]").innerText()).includes("4 von 5"), "Offene Nacht nicht als Fortschritt gezeigt");
+  ok(await visible("#plView .pl-prog") && (await page.locator("#plView .pl-rh").innerText()).includes("4 von 5"), "Offene Nacht nicht als Fortschritt gezeigt");
   await shot("planer-zeitleiste");
   await click("#plView .pl-zb[data-i='1'] [data-act=plnn][data-d='1']"); await page.waitForTimeout(250);
   if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(250); }
@@ -8526,8 +8541,8 @@ await test("Planer: eigene Seite als Zeitleiste – Zeitraum, Ziele mit Nächten
   ok(await page.locator(`#plView .pl-dw.open[data-day="${k}"] .pl-st[data-id="${sid}"]`).count()===1, "Ziel-Tag zeigt den Stopp nicht");
   // Gemerkt je Ziel: Wunsch bei Boston steht im Boston-Block, am Griff auf einen Boston-Tag ziehen = eingeplant
   await rp(`T().places.wB = {id:"wB", n:"Fenway Park", c:"sight", la:42.346, lo:-71.097, list:null, note:""}; save(); plRender(); true`);
-  const bi = await rp(`T().orte.map(function(o){ return o.n; }).indexOf("Boston")`), gmb = `#plView .pl-zb[data-i='${bi}'] [data-act=plgm]`;
-  ok((await page.locator(gmb).innerText()).includes("Gemerkt in Boston · 1") && (await page.locator("#plView .pl-zb[data-i='0'] [data-act=plgm]").innerText()).includes("Manhattan"), "Gemerkt nicht beim passenden Ziel");
+  const bi = await rp(`T().orte.map(function(o){ return o.n; }).indexOf("Boston")`), gmb = `#plView .pl-zs[data-i='${bi}'] [data-act=plgm]`;
+  ok((await page.locator(gmb).innerText()).includes("Gemerkt · 1") && (await page.locator(gmb).innerText()).includes("Fenway Park") && !(await page.locator("#plView .pl-zs[data-i='0'] [data-act=plgm]").innerText()).includes("Fenway"), "Gemerkt nicht beim passenden Ziel");
   await click(gmb); await page.waitForTimeout(150);
   const kb = await rp(`(function(){ var o = T().orte[${bi}]; return o.from; })()`);
   await shot("planer-gemerkt");

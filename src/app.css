@@ -9010,3 +9010,75 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .rnp-dots{display:flex;justify-content:center;gap:6px;margin:18px 0 2px}
 .rnp-dots i{width:6px;height:6px;border-radius:3px;background:rgba(118,118,128,.3)}
 .rnp-dots i.on{width:16px;background:var(--accent)}
+/* ===== Planer „Route und Tage“ (Ferdinand 11.12.2026, Entwurf B; Helles Glas, Pastell-Tage):
+   Seite hellgrau, Inseln weiß. Oben die Route als EINE Insel (Ziel-Zeilen mit Griff und Nächten, Etappen leise dazwischen),
+   darunter runde Knöpfe mit Text, dann je Ziel eine Überschrift (antippen klappt ein) und eine Insel mit Unterkunft, Gemerkt und Tagen.
+   Gilt nur für die Planer-Ansicht (#plView.plb), nicht für Einstellungen/Unterkünfte. */
+#plView.plb{--plbg:#F2F2F7;--plis:#fff;background:var(--plbg)}
+:root[data-theme="dark"] #plView.plb{--plbg:#000;--plis:#1C1C1E}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #plView.plb{--plbg:#000;--plis:#1C1C1E} }
+#plView.plb .sh-head{background:color-mix(in srgb,var(--plbg) 88%,transparent)}
+#plView.plb .pl-rh{display:flex;align-items:baseline;gap:12px;margin:2px 6px 8px;font:600 12.5px/1.3 var(--f-body);color:var(--muted)}
+#plView.plb .pl-rh b{font-weight:600;flex:none}
+#plView.plb .pl-rh span{margin-left:auto;font-weight:400;text-align:right;min-width:0}
+#plView.plb .pl-prog{height:4px;margin:0 6px 10px;background:var(--fill)}
+#plView.plb .pl-prog i{background:var(--accent)}
+#plView.plb .pl-tl{margin-top:0;padding:3px 0;border-radius:16px;background:var(--plis)}
+#plView.plb .pl-tl::before{display:none}
+#plView.plb .pl-tl > .empty{margin:0;padding:16px 14px}
+#plView.plb .pl-zb{margin:0;border-radius:0;background:none}
+#plView.plb .pl-zb.drag{border-radius:16px;background:var(--plis)}
+#plView.plb .pl-zh{min-height:58px;gap:10px;padding:8px 12px;border-radius:0;background:none}
+#plView.plb .pl-zh .tf-grip{flex:0 0 22px;color:color-mix(in srgb,var(--muted) 60%,transparent)}
+#plView.plb .pl-zh > .pl-mi{flex:0 0 32px}
+#plView.plb .pl-rn{flex:1;min-width:0;display:flex;flex-direction:column}
+#plView.plb .pl-rn b{font-size:16.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plView.plb .pl-rn small{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plView.plb .pl-zh .nn-st{flex:none;background:var(--fill)}
+#plView.plb .pl-nn{font-size:13.5px}
+#plView.plb .pl-li{margin:0;padding:0 12px}
+#plView.plb .pl-legw{position:relative;min-height:30px;gap:6px;margin:0;padding:0 8px 0 13px}
+#plView.plb .pl-legw::before{content:"";position:absolute;left:22.5px;top:0;bottom:0;width:1px;background:var(--hair)}
+#plView.plb .pl-leg{gap:14px;padding:2px 0;font-size:12.5px;color:var(--muted)}
+#plView.plb .pl-leg b{font-weight:400;color:var(--muted)}
+#plView.plb .pl-leg > span:last-child{display:flex;align-items:center;gap:4px;white-space:nowrap}
+#plView.plb .pl-leg .pl-mi{position:relative;flex:0 0 20px;width:20px;height:22px;border-radius:0;box-shadow:none;background:var(--plis);color:var(--muted)}
+#plView.plb .pl-leg .pl-mi svg{width:16px;height:16px;stroke-width:1.5}
+#plView.plb .pl-lch{display:inline-grid;width:12px;height:12px;margin-left:2px}#plView.plb .pl-lch svg{width:12px;height:12px}
+#plView.plb .pl-legw .pl-fl{position:relative;padding:4px 0}
+#plView.plb .pl-legw .pl-fl .pl-mi{position:relative;margin-left:-6px;background:var(--plis);box-shadow:inset 0 0 0 100px var(--fill)}
+#plView.plb .pl-plus{flex:0 0 36px;width:36px;height:30px;border:0;border-radius:0;background:none;color:var(--accent)}
+#plView.plb .pl-plus svg{width:16px;height:16px}#plView.plb .pl-plus svg path{stroke-width:1.6}
+#plView.plb .pl-modes{justify-content:center;gap:2px;flex-wrap:nowrap;margin:8px 4px 10px}
+#plView.plb .pl-modes button{flex:0 1 66px;flex-direction:column;gap:6px;padding:0;border-radius:0;background:none;color:var(--ink);font:500 12.5px/1.2 var(--f-body)}
+#plView.plb .pl-modes button i{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--ink)}
+#plView.plb .pl-modes button i svg{width:21px;height:21px;stroke-width:1.5}
+#plView.plb .pl-modes button[aria-pressed=true]{background:none;color:var(--ink)}
+#plView.plb .pl-modes button[aria-pressed=true] i{background:var(--accent);color:var(--onac)}
+#plView.plb .pl-addin{margin:4px 12px 8px}
+#plView.plb .pl-first{padding:12px 14px;border-radius:0;background:none}
+#plView.plb .pl-adds{display:flex;justify-content:center;gap:10px;margin:14px 0 0}
+#plView.plb .pl-adds .pl-addz{position:relative;flex:0 1 76px;min-width:0;font:500 12.5px/1.2 var(--f-body)}
+#plView.plb .pl-rk,#plView.plb .pl-addz.g .pl-rk{background:var(--plis);color:var(--ink);box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 1px 3px rgba(0,0,0,.07)}
+#plView.plb .pl-rk svg path{stroke-width:1.6}
+#plView.plb .pl-bdg{position:absolute;top:-3px;left:calc(50% + 10px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--onac);font:600 11px/18px var(--f-body);font-style:normal;text-align:center}
+#plView.plb .pl-zs{margin-top:18px}
+#plView.plb .pl-zs > .pl-zn{display:block;width:100%;padding:0 6px 7px}
+#plView.plb .pl-zs > .pl-zn b{display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--muted)}
+#plView.plb .pl-zs .pl-zch{width:14px;height:14px}#plView.plb .pl-zs .pl-zch svg{width:12px;height:12px}
+#plView.plb .pl-zs.zcl .pl-zch{transform:rotate(-90deg)}
+#plView.plb .pl-zs.pl-rest{opacity:1}
+#plView.plb .pl-zi{border-radius:16px;background:var(--plis);overflow:hidden}
+#plView.plb .pl-zi .pl-zr,#plView.plb .pl-zi .pl-day{min-height:56px;padding:10px 14px;border-top:0;font-size:15.5px}
+#plView.plb .pl-zi .pl-zr small,#plView.plb .pl-zi .pl-day small{font-size:13.5px}
+#plView.plb .pl-zi .pl-zr > span:not(.pl-mi) b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plView.plb .pl-zi > * + *{position:relative}
+#plView.plb .pl-zi > * + *::before{content:"";position:absolute;left:58px;right:0;top:0;height:.5px;background:var(--hair)}
+#plView.plb .pl-zi > .pl-fl{padding:10px 14px;gap:12px}
+#plView.plb .pl-zi .chev{color:color-mix(in srgb,var(--muted) 60%,transparent)}
+#plView.plb .pl-zr.miss b{color:var(--ink)}
+#plView.plb .pl-zr.miss .pl-mi{background:none;box-shadow:inset 0 0 0 1px var(--sep)}
+#plView.plb .pl-such{flex:none;font:500 14.5px/1 var(--f-body);font-style:normal;color:var(--accent)}
+#plView.plb .pl-sl{padding:0 14px 4px 58px}
+#plView.plb .pl-dmap{padding:8px 14px 12px 58px}
+#plView.plb .pl-dw.drop{border-radius:0}
