@@ -4509,7 +4509,7 @@ body.ro #tForm [data-act="tdel"],body.ro #tForm [data-act="pick"]{display:inline
 .srch .srlist li + li{border-top:.5px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 .srch .srow{padding:10px 14px;gap:12px}
 .srch .sric{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:color-mix(in srgb,var(--cc,var(--ink)) 13%,transparent);color:var(--cc,var(--ink))}
-.srch .sric.sr-clock{background:var(--sr-fill);color:var(--muted)}
+.srch .sric.sr-clock,.srch .sric.sr-adr{background:var(--sr-fill);color:var(--muted)}
 .srch .srt b{font-weight:500}.srch .srt b mark{text-decoration:none;font-weight:600}
 .srch .note{margin:14px 6px 0;font-size:13px}
 /* Auswahlmenüs der Suche (Suchen in · Ort · Umkreis) im selben Glas wie die Suche: matte Fläche, weiche Ecken, ruhige Überschrift,

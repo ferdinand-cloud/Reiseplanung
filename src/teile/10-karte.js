@@ -733,7 +733,7 @@ function srchCenter(){
   return srchMapCenter();
 }
 function srInRad(p, C){ return !srch.rad || !p || p.la==null || dist(C, p) <= srch.rad; }
-function srSet(){ srch.res = srchLocal(srch.q); srch.web = []; renderSearch(false); srchWeb(srch.q); }
+function srSet(){ srch.res = srchLocal(srch.q); srch.web = []; srch.webP = []; srch.webA = []; renderSearch(false); srchWeb(srch.q); }
 function openSrLoc(btn){
   var cs = srLocCands(), cur0 = srch.loc.k;
   var h = "<div class=\"vp-h\">Suchen bei</div>"+cs.map(function(c, i){ var on = c.k===cur0; return "<button type=\"button\" role=\"menuitemradio\" data-act=\"srlocset\" data-i=\""+i+"\" aria-checked=\""+on+"\"><span class=\"cm-t\"><b>"+esc(c.n)+"</b><small>"+esc(c.sub)+"</small></span>"+(on ? "<b class=\"ck\">✓</b>" : "")+"</button>"; }).join("")+
@@ -798,23 +798,68 @@ function srchLocal(q){
   if(!w.length) out.sort(function(a, b){ return (a.d==null ? 1e9 : a.d) - (b.d==null ? 1e9 : b.d); });
   return out;
 }
+/* Websuche beim Tippen wie Apple Karten (Ferdinand 11.12.2026, Weg A „Photon richtig nutzen“):
+   - Treffer bleiben stehen, bis neue da sind (nie leeren pro Tastendruck); kurze Wartezeit, ältere Anfrage wird abgebrochen statt ihr Ergebnis wegzuwerfen.
+   - Orte (POIs) wie bisher im gewählten Umkreis; Adressen und Straßen eigene Anfrage OHNE Umkreis-Grenze, Suchort nur als Vorrang (lat/lon + zoom).
+   - Straße + Hausnummer: Fehlt die getippte Nummer in OpenStreetMap, bietet die Suche die Straße mit dieser Nummer „ungefähr“ an (Punkt auf der Straße).
+   Grenzen von Photon (für späteren Wechsel auf MapKit): siehe docs/ADRESSSUCHE.md. */
+var SRAC = null, SRWC = {};
+function srPhoton(u, sig){ if(SRWC[u]) return Promise.resolve(SRWC[u]); return fetch(u, {signal:sig}).then(function(r){ if(!r.ok) throw r.status; return r.json(); }).then(function(j){ var ks = Object.keys(SRWC); if(ks.length > 60) delete SRWC[ks[0]]; SRWC[u] = j; return j; }); }
+// Adresse/Straße aus einem Photon-Treffer (layer house/street) – null bei allem anderen
+function srAdrOf(f, C){
+  var pr = f.properties||{}, co = f.geometry && f.geometry.coordinates; if(!co) return null;
+  var isH = pr.type==="house" || (!!pr.housenumber && !pr.name), isS = pr.type==="street" || (pr.osm_key==="highway" && !!pr.name); if(!isH && !isS) return null;
+  var str = isH ? [pr.street || pr.name, pr.housenumber].filter(Boolean).join(" ") : (pr.name || pr.street); if(!str) return null;
+  if(isH && pr.name && pr.street) str = [pr.street, pr.housenumber].filter(Boolean).join(" ");
+  var plc = [pr.postcode, pr.city || pr.town || pr.village || pr.locality].filter(Boolean).join(" "), more = [pr.district && pr.district!==pr.city ? pr.district : "", pr.country].filter(Boolean);
+  return {kind:"adr", n:str, la:+co[1].toFixed(6), lo:+co[0].toFixed(6), addr:[str, plc].filter(Boolean).join(", "), sub:[plc].concat(more).filter(Boolean).slice(0, 2).join(", "), c:"adr", cls:"", house:isH, hn:pr.housenumber || "", street:isH ? (pr.street||"") : str, city:pr.city || "", d: C ? dist(C, {la:+co[1], lo:+co[0]}) : null};
+}
+// „Torstraße 12“, „Torstr. 12a“, auch „12 Torstraße“ → {s:"Torstraße", n:"12"}
+function srHnSplit(q){ var m = q.trim().match(/^(.*?[^\d\s,])[\s,]+(\d{1,4}\s?[a-zA-Z]?)$/) || null; if(m) return {s:m[1].trim(), n:m[2].replace(/\s/g, "")};
+  m = q.trim().match(/^(\d{1,4}[a-zA-Z]?)\s+(\D.*)$/); return m ? {s:m[2].trim(), n:m[1]} : null; }
+function srAdrMerge(adr, q){
+  var hs = srHnSplit(q), seen = {}, out = [];
+  adr.forEach(function(a){ var k = norm(a.addr); if(seen[k]) return; seen[k] = 1; out.push(a); });
+  if(hs){ var want = hs.n.toLowerCase();
+    // Hausnummer wie bei Apple als Anfang ergänzen: „Torstraße 1“ zeigt 1, 10, 12 … zuerst die genaue
+    out.sort(function(a, b){ var x = a.house && a.hn.toLowerCase()===want ? 0 : a.house && a.hn.toLowerCase().indexOf(want)===0 ? 1 : a.house ? 2 : 3, y = b.house && b.hn.toLowerCase()===want ? 0 : b.house && b.hn.toLowerCase().indexOf(want)===0 ? 1 : b.house ? 2 : 3; return x - y; });
+    var exact = out.some(function(a){ return a.house && a.hn.toLowerCase()===want; });
+    if(!exact){ var st = out.filter(function(a){ return !a.house; }).slice(0, 2);
+      st.reverse().forEach(function(s){ var n2 = s.n+" "+hs.n; out.unshift({kind:"adr", n:n2, la:s.la, lo:s.lo, addr:[n2, s.sub.split(", ")[0]].filter(Boolean).join(", "), sub:"Lage ungefähr"+(s.sub ? " · "+s.sub : ""), c:"adr", cls:"", house:true, hn:hs.n, street:s.n, d:s.d, approx:true}); }); }
+  }
+  return out.slice(0, 6);
+}
 function srchWeb(q){
-  clearTimeout(srchT); if(q.trim().length < 3 || srch.src==="mine"){ srch.web = []; return; }
+  clearTimeout(srchT);
+  var qt = q.trim(), adrOk = !srch.cat && srch.src!=="mine" && qt.length >= 3, poiOk = qt.length >= 3 && srch.src!=="mine";
+  if(!poiOk){ if(SRAC){ SRAC.abort(); SRAC = null; } srch.web = []; srch.webP = []; srch.webA = []; return; }
   srchT = setTimeout(function(){
-    var C = srchCenter(), qq = q, rad0 = srch.rad, bb = "";
+    if(SRAC) SRAC.abort(); var ac = typeof AbortController==="function" ? new AbortController() : null, sig = ac ? ac.signal : undefined; SRAC = ac;
+    var C = srchCenter(), qq = q, rad0 = srch.rad, bb = "", ll = "&lat="+C.la.toFixed(4)+"&lon="+C.lo.toFixed(4);
     if(rad0){ var dla = rad0/111320, dlo = rad0/(111320*Math.cos(C.la*Math.PI/180)); bb = "&bbox="+[(C.lo-dlo).toFixed(4), (C.la-dla).toFixed(4), (C.lo+dlo).toFixed(4), (C.la+dla).toFixed(4)].join(","); }
     var tagq = srCats().reduce(function(a, c){ return a.concat(SRCAT[c] || []); }, []).map(function(x){ return "&osm_tag="+encodeURIComponent(x); }).join(""), cat0 = srch.cat, cat1 = srCats().length===1 ? cat0 : "";
-    fetch("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit="+(tagq ? 12 : 8)+"&lang=de&lat="+C.la.toFixed(4)+"&lon="+C.lo.toFixed(4)+bb+tagq).then(function(r){ return r.json(); }).then(function(j){
-      if(srch.q!==qq || srch.cat!==cat0 || srch.rad!==rad0) return;
+    var live = function(){ return srch.q===qq && srch.cat===cat0 && srch.rad===rad0 && (!ac || !ac.signal.aborted); };
+    var put = function(){ srch.web = (srch.webA||[]).concat(srch.webP||[]); renderSearch(false); };
+    srPhoton("https://photon.komoot.io/api/?q="+encodeURIComponent(q)+"&limit="+(tagq ? 12 : 8)+"&lang=de"+ll+bb+tagq, sig).then(function(j){
+      if(!live()) return;
       var seen = {}; srch.res.forEach(function(r){ seen[norm(r.n)] = 1; });
-      srch.web = (j.features||[]).map(function(f){ var pr = f.properties||{}, co = f.geometry && f.geometry.coordinates; if(!co) return null;
+      srch.webP = (j.features||[]).map(function(f){ var pr = f.properties||{}, co = f.geometry && f.geometry.coordinates; if(!co) return null;
+        if(adrOk && srAdrOf(f)) return null; // Adressen/Straßen stehen unter „Adressen“
         var str = [pr.street, pr.housenumber].filter(Boolean).join(" "), nm = pr.name || str; if(!nm || seen[norm(nm)]) return null;
         if(!srInRad({la:co[1], lo:co[0]}, C)) return null; seen[norm(nm)] = 1;
         return {kind:"web", n:nm, la:+co[1].toFixed(6), lo:+co[0].toFixed(6), addr:[str, pr.city || pr.district].filter(Boolean).join(", "), sub:[pr.osm_value ? (POISUB[pr.osm_value] || pr.osm_value.replace(/_/g," ")) : "", [str, pr.city].filter(Boolean).join(", ")].filter(Boolean).join(" · "), c: cat1 || (pr.osm_value==="viewpoint" ? "aussicht" : /^(hotel|hostel|guest_house|motel|apartment)$/.test(pr.osm_value||"") && pr.osm_key==="tourism" ? "hotel" : POICLASS[pr.osm_value] || (pr.osm_key==="shop" ? "shop" : pr.osm_key==="leisure" && pr.osm_value!=="park" ? "erlebnis" : "sight")), cls:pr.osm_value, d: dist(C, {la:+co[1], lo:+co[0]})};
       }).filter(Boolean);
-      renderSearch(false);
+      put();
     }).catch(function(){});
-  }, 350);
+    if(!adrOk){ srch.webA = []; return; }
+    // Adressen: Suchort nur als Vorrang (zoom ~ Stadtviertel, Bekanntheit wenig gewichtet) – kein Umkreis, wie bei Apple
+    var hs = srHnSplit(q), au = function(x){ return "https://photon.komoot.io/api/?q="+encodeURIComponent(x)+"&limit=8&lang=de"+ll+"&zoom=14&location_bias_scale=0.2&layer=house&layer=street"; };
+    Promise.all([srPhoton(au(q), sig).catch(function(){ return {features:[]}; }), hs ? srPhoton(au(hs.s), sig).catch(function(){ return {features:[]}; }) : Promise.resolve({features:[]})]).then(function(js){
+      if(!live()) return;
+      var adr = js[0].features.concat(js[1].features).map(function(f){ return srAdrOf(f, C); }).filter(Boolean);
+      srch.webA = srAdrMerge(adr, q); put();
+    });
+  }, 180);
 }
 var SRLUPE = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"M13 13l4.5 4.5\"/></svg>";
 var SRCHEV = "<svg class=\"sr-chev\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8l4 4 4-4\"/></svg>";
@@ -849,8 +894,9 @@ function renderSearch(focus){
   else if(!q.trim()) h = "<p class=\"note\">"+(srch.src==="mine" ? "Durchsucht nur "+(isRO() ? "die Orte der Reise" : "deinen Plan und deine gemerkten Orte")+"." : srch.src==="neu" ? "Findet neue Orte: die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“." : "Durchsucht "+(isRO() ? "die Orte der Reise" : "deinen Plan, deine gemerkten Orte")+", die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „"+esc(srLocName())+"“.")+"</p>";
   else {
     var grp = function(kind, title){ var xs = all.map(function(r, i){ return {r:r, i:i}; }).filter(function(x){ return x.r.kind===kind && srKindOk(x.r); }); if(!xs.length) return "";
-      return "<div class=\"srlbl\">"+title+" · "+xs.length+"</div><ul class=\"srlist\">"+xs.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\"><span class=\"sric\" style=\"--cc:"+catCol(r.c || "sight")+"\">"+icon(r.c || "sight")+"</span><span class=\"srt\"><b>"+hlq(r.n, q)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"; };
-    h = grp("place", isRO() ? "Orte der Reise" : "Dein Plan & Gemerkt") + grp("poi", "Auf der Karte") + grp("web", "Weitere Orte");
+      return "<div class=\"srlbl\">"+title+" · "+xs.length+"</div><ul class=\"srlist\">"+xs.map(function(x){ var r = x.r; return "<li><button type=\"button\" class=\"srow\" data-act=\"srchgo\" data-i=\""+x.i+"\">"+(r.kind==="adr" ? "<span class=\"sric sr-adr\">"+ic("pin")+"</span>" : "<span class=\"sric\" style=\"--cc:"+catCol(r.c || "sight")+"\">"+icon(r.c || "sight")+"</span>")+"<span class=\"srt\"><b>"+hlq(r.n, q)+"</b><small>"+esc(r.sub||"")+"</small></span>"+(r.d!=null ? "<span class=\"srd\">"+fmtDist(r.d)+"</span>" : "")+"</button></li>"; }).join("")+"</ul>"; };
+    var dig = /\d/.test(q); // mit Hausnummer stehen Adressen gleich unter dem eigenen Plan (wie Apple: bester Treffer oben)
+    h = grp("place", isRO() ? "Orte der Reise" : "Dein Plan & Gemerkt") + (dig ? grp("adr", "Adressen") : "") + grp("poi", "Auf der Karte") + grp("web", "Weitere Orte") + (dig ? "" : grp("adr", "Adressen"));
     if(!h && srch.src==="mine") h = "<p class=\"note\">Nichts in "+(isRO() ? "dieser Reise" : "deinem Plan und deinen gemerkten Orten")+" gefunden.</p><button type=\"button\" class=\"btn g s\" data-act=\"srsrc\" data-v=\"neu\">Neu entdecken</button>";
     if(!h) h = "<p class=\"note\">"+(q.trim().length < 3 ? "Weiter tippen …" : "Suche läuft … (im Umkreis von "+esc((SRRAD.filter(function(x){ return x[0]===srch.rad; })[0]||[0,"–"])[1])+" um „"+esc(srLocName())+"“)")+"</p>";
   }
@@ -877,7 +923,7 @@ function srchGoR(r){
   srHistAdd(r);
   closeSearch(); if(document.activeElement) document.activeElement.blur();
   if(r.kind==="place"){ var vs = visitsOf(r.id); if(vs.length && vs.every(function(v){ return v.k!==cur; })){ cur = vs[0].k; } tab = vs.length ? "day" : "wish"; renderAll(); select(r.id); var p = P(r.id); if(hasLoc(p)) revealPoint(p, 15, true); return; }
-  poiSel = {n:r.n, cls:r.cls || "", sub:r.subc || r.cls || "", c:r.c || "sight", la:r.la, lo:r.lo, addr:r.addr || ""};
+  poiSel = {n:r.n, cls:r.cls || "", sub:r.kind==="adr" ? (r.approx ? "Adresse · Lage ungefähr" : "Adresse") : (r.subc || r.cls || ""), c:r.kind==="adr" ? "sight" : (r.c || "sight"), la:r.la, lo:r.lo, addr:r.addr || "", adr:r.kind==="adr" || undefined};
   sel = null; select("poi"); poiSel = poiSel || null;
   revealPoint({la:r.la, lo:r.lo}, 16, true);
   renderCard(); scheduleOverlay();

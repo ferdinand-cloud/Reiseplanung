@@ -716,8 +716,9 @@ document.addEventListener("click", function(e){
     case "demo": openDemo(); break;
     case "pfnew": var tnb = document.createElement("button"); tnb.setAttribute("data-act", "tripnew"); tnb.hidden = true; document.body.appendChild(tnb); tnb.click(); tnb.remove(); if(tdraft) tdraft.back = "prof"; break;
     case "srchclose": closeSearch(); break;
-    case "srcat": srCatToggle(t.getAttribute("data-v") || ""); srch.res = srchLocal(srch.q); srch.web = []; renderSearch(false); srchWeb(srch.q); var sb = t; setTimeout(function(){ try { sb.scrollIntoView({inline:"center", block:"nearest", behavior: reduceMotion ? "auto" : "smooth"}); } catch(e){} }, 0); break;
+    case "srcat": srCatToggle(t.getAttribute("data-v") || ""); srch.res = srchLocal(srch.q); srch.web = []; srch.webP = []; srch.webA = []; renderSearch(false); srchWeb(srch.q); var sb = t; setTimeout(function(){ try { sb.scrollIntoView({inline:"center", block:"nearest", behavior: reduceMotion ? "auto" : "smooth"}); } catch(e){} }, 0); break;
     case "srchgo": srchGo(+t.getAttribute("data-i")); break;
+    case "wadrpick": wAdrPick(+t.getAttribute("data-i")); break;
     case "srhist": srHistGo(+t.getAttribute("data-i")); break;
     case "srsrc": srch.src = t.getAttribute("data-v") || ""; lsSet("rp-sr-src", srch.src); srSet(); break;
     case "dayall": closeCatPop(); allD = S.cur; sel = null; legSel = -1; if(tab==="trip") tab = "day"; renderAll(); fitAll(); break;
@@ -1283,7 +1284,7 @@ document.addEventListener("input", function(e){
   if(t.id==="suName"){ suNameMark(); return; }
   if(t.id==="suPw2" || (t.id==="suPw" && $("suPw2").value)){ suCheck(false); return; }
   if(t.id==="srLocQ"){ srLocSearch(t.value); return; }
-  if(t.id==="srchIn"){ srch.q = t.value; srch.res = srchLocal(t.value); srch.web = []; renderSearch(false); srchWeb(t.value); return; }
+  if(t.id==="srchIn"){ srch.q = t.value; srch.res = srchLocal(t.value); if(!t.value.trim()){ srch.web = []; srch.webP = []; srch.webA = []; } renderSearch(false); srchWeb(t.value); return; } // Web-Treffer bleiben stehen, bis neue da sind (wie Apple Karten)
   if(t.id==="frQ"){ var fq = t.value; clearTimeout(frTimer); frTimer = setTimeout(function(){ frDoSearch(fq); }, 300); return; }
   if(t.hasAttribute && t.hasAttribute("data-note")){ var np = t.getAttribute("data-note"), tn = T(); tn.notes = tn.notes || {}; if(t.value) tn.notes[np] = t.value; else delete tn.notes[np]; clearTimeout(jTimer); jTimer = setTimeout(save, 400); return; }
   if(t.hasAttribute && t.hasAttribute("data-apq")){ apInput(t.getAttribute("data-apq"), t.value); return; }
@@ -1292,7 +1293,7 @@ document.addEventListener("input", function(e){
   if(t.id==="wName") draft.n = t.value;
   else if(t.id==="wLoc"){ draft.loc = t.value; scheduleOverlay(); }
   else if(t.id==="wNote") draft.note = t.value;
-  else if(t.id==="wAddr") draft.addr = t.value;
+  else if(t.id==="wAddr"){ draft.addr = t.value; wAdrSearch(t.value); }
   else if(t.id==="nlName") newList.name = t.value;
 });
 document.addEventListener("submit", function(e){
