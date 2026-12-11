@@ -85,7 +85,7 @@ function tripsPageHTML(){
   if(tripsTab==="req"){
     if(!acct.user) return h+"<p class=\"note\">Melde dich an, um Einladungen zu erhalten.</p></div>";
     if(!INVITES.length) return h+"<p class=\"note\">Keine offenen Einladungen. Wenn dich jemand zu einer Reise einlädt, erscheint sie hier.</p></div>";
-    h += "<div class=\"ag-grp\">"+INVITES.map(function(v){ return "<div class=\"ag-row inv\"><span><b>"+esc(v.name)+"</b><small>"+(v.range?esc(v.range)+" · ":"")+"Einladung von "+esc(v.fromName ? atn(v.fromName) : (v.from||"jemandem"))+(v.ziel ? "" : " · als "+(v.viewer?"Beobachter":"Mitreisende/r"))+"</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"invacc\" data-trip=\""+v.id+"\">Annehmen</button><button type=\"button\" class=\"btn g s\" data-act=\"invdec\" data-trip=\""+v.id+"\">Ablehnen</button></span></div>"; }).join("")+"</div>";
+    h += "<div class=\"ag-grp\">"+INVITES.map(function(v){ return "<div class=\"ag-row inv\"><span><b>"+esc(v.name)+"</b><small>"+(v.range?esc(v.range)+" · ":"")+(v.nach && !v.viewer ? "Warst du dabei? Frage von "+esc(v.fromName ? atn(v.fromName) : (v.from||"jemandem")) : "Einladung von "+esc(v.fromName ? atn(v.fromName) : (v.from||"jemandem"))+(v.ziel ? "" : " · als "+(v.viewer?"Beobachter":"Mitreisende/r")))+"</small></span><span class=\"invb\"><button type=\"button\" class=\"btn s\" data-act=\"invacc\" data-trip=\""+v.id+"\">"+(v.nach && !v.viewer ? "Ja, dabei" : "Annehmen")+"</button><button type=\"button\" class=\"btn g s\" data-act=\"invdec\" data-trip=\""+v.id+"\">Ablehnen</button></span></div>"; }).join("")+"</div>";
     return h+"</div>";
   }
   if(tripsTab==="arch"){
@@ -309,14 +309,14 @@ function invWatch(){
   if(invUnsub || !myMail()) return;
   invUnsub = fbDb.collection("trips").where("invites", "array-contains", myMail()).onSnapshot(function(qs){
     INVITES = qs.docs.filter(function(d){ var v = d.data()||{}; return !v.deleted && (v.members||[]).indexOf(acct.user.uid) < 0 && invOk(v.owner); }).map(function(d){ var v = d.data(); var om = (v.memberEmails||{})[v.owner] || "", rg = "";
-      var zl0 = false; try { var tj = JSON.parse(v.json||"{}"); if(tj.start) rg = rangeLabel(tj.start, tj.end); zl0 = !!tj.ziel; } catch(e){}
-      return {id:d.id, name:v.name || "Reise", from:om, owner:v.owner, fromName:INVN[v.owner]||"", range:zl0 ? "Ziel" : rg, ziel:zl0, viewer:(v.viewInvites||[]).indexOf(myMail()) > -1}; });
+      var zl0 = false, nc0 = false; try { var tj = JSON.parse(v.json||"{}"); if(tj.start) rg = rangeLabel(tj.start, tj.end); zl0 = !!tj.ziel; nc0 = !!tj.nach; if(nc0 && !tj.start && typeof rnTripLbl==="function") rg = rnTripLbl(tj); } catch(e){}
+      return {id:d.id, name:v.name || "Reise", from:om, owner:v.owner, fromName:INVN[v.owner]||"", range:zl0 ? "Ziel" : rg, ziel:zl0, viewer:(v.viewInvites||[]).indexOf(myMail()) > -1, nach:nc0}; });
     INVITES.forEach(function(x){ if(x.owner && !(x.owner in INVN)){ INVN[x.owner] = ""; fbDb.collection("profiles").doc(x.owner).get().then(function(d){ var pv = d.exists && d.data(); if(pv && pv.name){ INVN[x.owner] = pv.name; INVITES.forEach(function(y){ if(y.owner===x.owner) y.fromName = pv.name; }); refreshSettings(); } }, function(){ invUnsub = null; setTimeout(function(){ if(acct.user) invWatch(); }, 15000); }); } });
     invBadge();
     var SK = "rp-invseen-"+acct.user.uid, seen = {}; try { seen = JSON.parse(localStorage.getItem(SK)||"{}"); } catch(e){}
     var neu = INVITES.filter(function(x){ return !seen[x.id]; });
     neu.forEach(function(x){ seen[x.id] = 1; }); lsSet(SK, JSON.stringify(seen));
-    neu.forEach(function(x, i){ setTimeout(function(){ var nm = INVN[x.owner]; ntAdd({id:"inv:"+x.id, type:"invite", trip:x.id, text:(nm ? atn(nm) : (x.from||"Jemand"))+(x.ziel ? " teilt das Ziel „"+x.name+"“ mit dir" : " lädt dich zur Reise „"+x.name+"“ ein")+(x.viewer?" (als Beobachter)":"")}); }, 800 + i*5200); });
+    neu.forEach(function(x, i){ setTimeout(function(){ var nm = INVN[x.owner]; ntAdd({id:"inv:"+x.id, type:"invite", trip:x.id, text:(nm ? atn(nm) : (x.from||"Jemand"))+(x.ziel ? " teilt das Ziel „"+x.name+"“ mit dir" : x.nach && !x.viewer ? " fragt: Warst du bei „"+x.name+"“ dabei?" : " lädt dich zur Reise „"+x.name+"“ ein")+(x.viewer?" (als Beobachter)":"")}); }, 800 + i*5200); });
     refreshSettings();
   }, function(){});
 }

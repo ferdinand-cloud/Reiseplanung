@@ -13,6 +13,7 @@ var OGPAIRS = [[".cic", ".jp-ic", "same"], [".cht h3", ".jp-ht b, .jp-ht .jp-nam
   [".ctiles [data-act=done]", ".jp-kl [data-act=done]", "morph"], [".ctiles [data-act=ratepick]", ".jp-kl .jq-r", "morph"], [".ctiles [data-act=go]", ".jp-kl [data-act=go]", "morph"],
   [".ctiles [data-act=cardmore]", ".jp-kl [data-act=jpmore]", "morph"], [".cphb .cpst.s1", ".jp-grid > button", "photo"], [".cphb.n0 .cphadd", ".jp-strip.n0 .jp-add", "morph"],
   [".cisl .cnote", ".jp-nsw .jp-isl", "morph"], [".cisl .rvchips .rvc:nth-child(1)", ".rvsec .rvc:nth-child(1)", "morph"], [".cisl .rvchips .rvc:nth-child(2)", ".rvsec .rvc:nth-child(2)", "morph"],
+  [".cisl .rvk", ".rvsec .rv-isl", "morph"], [".cisl .rvchips.rv1 .rvc", ".rvsec .rv-pub", "morph"],
   [".cisl .trbox", ".jp-infs .trbox", "morph"]];
 // Geht der Übergang? Telefon, Ortskarte eines Orts offen (Stufe Mittel), keine Ort-Details offen
 function ogCan(){ var c = $("card"); return !OG && !desktop.matches && !reduceMotion && c && !c.hidden && !c.classList.contains("cmini") && sel && sel!=="poi" && P(sel) && !hotelById(sel) && $("jPop").hidden && !!c.querySelector(":scope > .ch"); }
