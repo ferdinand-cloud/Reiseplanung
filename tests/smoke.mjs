@@ -1102,6 +1102,8 @@ await test("Kartenansicht V1: Umschalten Suche ⇄ Gemerkt/Plan und Hochziehen b
     for (let i = 1; i <= 8; i++) { await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:195, y:y0 + (y1 - y0)*i/8, id:1}]}); await page.waitForTimeout(16); }
     await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(900); };
   await drag(t0 + 8, t0 - 160);
+  // erst weiter, wenn der Bereich steht (unter Last in Chrome lief die Feder nach 900 ms noch → zweites Ziehen griff ins Leere)
+  for(let k = 0, p = -1; k < 30; k++){ const q = await top(); if(q===p && await rp(`!document.getAnimations().some(function(a){ return a.playState==="running" && a.effect && a.effect.target===$("sheet"); })`)) break; p = q; await page.waitForTimeout(100); }
   const t1 = await top(), lim = await rp(`Math.round($("kvSel").getBoundingClientRect().bottom)`);
   ok(await rp(`getComputedStyle($("kvLine")).opacity==="0" && /opacity/.test(getComputedStyle($("ctrl")).transitionProperty)`), "Hoch: Tageslinie blendet nicht weich aus");
   ok(await rp(`sheetState==="full" && kvWhich()==="s"`) && t1 >= lim && t1 - lim < 20, "Suche lässt sich nicht hochziehen: "+JSON.stringify([t0, t1, lim]));
@@ -7845,6 +7847,7 @@ await test("Navigation Schritte und Ankunft teilen: Liste der Schritte von unten
   await rp(`toast("Probe-Meldung", false)`); await page.waitForTimeout(450);
   await page.evaluate(() => { document.querySelector("#navUi .nav-foot").style.paddingTop = "70px"; });
   await page.waitForTimeout(500);
+  await page.waitForFunction(() => { const t = document.getElementById("toast"); return !t || t.hidden || !t.getAnimations().some(a => a.playState==="running"); }, null, {timeout:4000}).catch(() => {}); // gleitet in die neue Lage – erst messen, wenn sie steht (wackelte unter Last)
   ok(await page.evaluate(() => { const t = document.getElementById("toast"), f = document.querySelector("#navUi .nav-foot"); const r = !t || t.hidden || t.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 2; f.style.paddingTop = ""; return r; }), "Meldung rückt nicht mit, wenn der Bereich unten höher wird");
   await shot("nav-unterwegs-3");
   // Schritte
