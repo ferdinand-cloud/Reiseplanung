@@ -1296,7 +1296,7 @@ function avCrop(im, url){
   fit();
 }
 // Profilbild antippen: im Vollbild ansehen (eigenes und das anderer); Ändern geht über den eigenen Knopf in „Profil bearbeiten“
-var AVTAP = "img.pf-av, img.pfo-av, img.pe-img, .ag-av img, .ch-head img.ch-av, .gsav img, #chInfo .chi-hd img.chi-av";   // Chat-Info: Profilbild antippen = groß (Ferdinand 07.12.2026), Profil über den Kreis „Profil“
+var AVTAP = "img.pf-av, img.pfo-av, img.pe-img, .ag-av img, .ch-head img.ch-av, #chInfo .chi-hd img.chi-av";   // Chat-Info: Profilbild antippen = groß (Ferdinand 07.12.2026), Profil über den Kreis „Profil“. Suche (.gsav): Bild antippen führt zum Profil, groß erst dort (Ferdinand 11.12.2026)
 function avFull(src){
   var el = $("avFull"); if(!el){ el = document.createElement("div"); el.id = "avFull"; el.className = "avfull"; document.body.appendChild(el); }
   el.innerHTML = "<button type=\"button\" class=\"avf-x\" aria-label=\"Schließen\">×</button><div class=\"avf-lb\"><img src=\""+esc(src)+"\" alt=\"Profilbild\"></div>";

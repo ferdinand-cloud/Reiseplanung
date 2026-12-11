@@ -11559,6 +11559,23 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(await rp(`$("pfoView").hidden && !$("gsView").hidden`), "Zurück führt nicht zur Suche");
 });
 
+await test("Suche: Profilbild eines Treffers antippen öffnet das Profil, groß erst auf der Profilseite", async () => {
+  await seed();
+  const PH = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='red'/%3E%3C/svg%3E";
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; PROF = PROF || {name:"Ich"}; CHPROF.u_bild = {name:"bildperson", photo:"${PH}"}; fbDb = null; pfoClose(true); closeChPage(); openGsPage(); gsQ = "bild"; gsPeople = [{uid:"u_bild", name:"bildperson", photo:"${PH}"}]; renderGs(); true`);
+  await page.waitForTimeout(200);
+  ok(await visible("#gsView .gsav img"), "Profilbild in der Trefferliste fehlt");
+  await page.tap("#gsView [data-uid=u_bild] .gsav img");
+  await page.waitForFunction(() => { const e = document.getElementById("pfoView"); return e && !e.hidden && Math.abs(e.getBoundingClientRect().left) < 1; }, null, {timeout:3000});
+  ok(await rp(`(!$("avFull") || $("avFull").hidden) && PFO && PFO.uid==="u_bild"`), "Tipp aufs Profilbild öffnet nicht das Profil (oder das Bild groß)");
+  await page.tap("#pfoView img.pfo-av"); await page.waitForTimeout(300);
+  ok(await visible("#avFull img"), "Auf der Profilseite öffnet das Profilbild nicht groß");
+  await page.locator("#avFull .avf-x").click(); await page.waitForTimeout(300);
+  await page.tap("#pfoView [data-act=pfoback]"); await page.waitForTimeout(650);
+  ok(await rp(`$("pfoView").hidden && !$("gsView").hidden`), "Zurück führt nicht zur Suche");
+  await rp(`closeGsPage(); true`);
+});
+
 await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteilt mit Reitern, Suche mit Trefferliste und Pfeilen, Stumm, Leeren, Löschen", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Lass uns zu den Pastéis gehen", at:Date.now()-500000},
