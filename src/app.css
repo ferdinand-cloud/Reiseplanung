@@ -9131,3 +9131,78 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .card .ch > .cbt:has(> :nth-child(3)) > .x,.card .ch > .cbt:has(> :nth-child(3)) > .edpen,.card .ch > .cbt:has(> :nth-child(3)) > .tvk-c{flex:0 0 32px;width:32px !important;height:32px !important}
 .card .ch > .cbt:has(> :nth-child(3)) > .tvk-c .tavi-ic{width:25px;height:25px}
 @media (max-width:370px){ .card .ch > .cbt:has(> .edpen) > .tvk-c{display:none} }   /* sehr schmal mit Stift: Tavi weicht, sonst bräuchte die Ortskarte Scrollen */
+
+/* ---------- Bewertungen von Freunden: Entwurf A „Überblick mit Balken“, Ortskarte A1 „Säulen mit Zahlen“ (Ferdinand 11.12.2026) ----------
+   Stufen ohne Farbe, Balken und Säulen grau, nur der Zeiger am Mittelwert und „Alle … Bewertungen“ in Akzent. */
+.rv-av{width:36px;height:36px;border-radius:50%;flex:none;object-fit:cover;display:grid;place-items:center;color:#fff;font:600 15px/1 var(--f-body)}
+.rv-av.init{background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%))}
+.rv-faces{display:flex;flex:none}
+.rv-faces .rv-av{width:30px;height:30px;font-size:12.5px;margin-left:-7px;box-shadow:0 0 0 2px var(--rv-ring,#fbfbfc)}
+.rv-faces .rv-av:first-child{margin-left:0}
+.rv-ch{width:18px;height:18px;flex:none;color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.rv-st{width:12px;height:12px;margin-right:3px;vertical-align:-1px}
+/* Ort-Detail */
+.rvsec.rv .rv-isl{padding:0 !important;overflow:hidden}
+.rv-hd{display:flex;align-items:center;gap:12px;padding:14px 14px 10px}
+.rv-ht{min-width:0;flex:1}
+.rv-ht b{display:block;font:600 17px/1.25 var(--f-body);color:var(--ink)}
+.rv-ht small{display:block;margin-top:1px;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.rv-bars{display:grid;padding:2px 14px 12px}
+.rv-bar{display:grid;grid-template-columns:96px minmax(0,1fr) 22px;align-items:center;gap:10px;width:100%;height:26px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:400 13.5px/1 var(--f-body);text-align:left;cursor:pointer}
+.rv-bar[disabled]{cursor:default;opacity:1}
+.rv-bar > span{white-space:nowrap}
+.rv-bar i{display:block;height:6px;border-radius:3px;background:var(--fill,rgba(118,118,128,.12));overflow:hidden}
+.rv-bar i b{display:block;height:100%;border-radius:3px;background:color-mix(in srgb,var(--ink) 48%,transparent)}
+.rv-bar em{font-style:normal;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.rv-bar.z > span,.rv-bar.z em{color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.rv-row{display:flex;gap:12px;padding:11px 14px;border-top:.5px solid var(--line,rgba(60,60,67,.14))}
+.rv-rt{min-width:0;flex:1}
+.rv-r1{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.rv-r1 b{min-width:0;font:500 15.5px/1.25 var(--f-body);color:var(--ink);overflow-wrap:anywhere}
+.rv-r1 span{flex:none;font:400 13.5px/1.25 var(--f-body);color:var(--muted);white-space:nowrap}
+.rv-rt small{display:block;margin-top:1px;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.rv-rt p{margin:5px 0 0;font:400 14.5px/1.4 var(--f-body);color:var(--ink);white-space:pre-line;overflow-wrap:anywhere}
+.rv-rt p.rv-cm{font-size:13.5px;color:var(--muted)}
+.rv-rt p.rv-cm svg{width:14px;height:14px;vertical-align:-2px}
+.rv-all{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin:0;padding:0 12px 0 14px;border:0;border-top:.5px solid var(--line,rgba(60,60,67,.14));border-radius:0;background:none;box-shadow:none;color:var(--accent);font:500 15.5px/1 var(--f-body);text-align:left;cursor:pointer}
+.rv-all .rv-ch{color:var(--accent)}
+.rvsec.rv .rv-pub{margin-top:10px;padding:0 !important;overflow:hidden}
+.rv-pr{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;font:400 15.5px/1.2 var(--f-body);color:var(--ink)}
+.rv-pt{flex:1;font-weight:500}
+.rv-pv{color:var(--muted);font-size:13.5px}
+.rv-ic{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--fill,rgba(118,118,128,.12));color:var(--muted)}
+.rv-ic svg{width:17px;height:17px}
+.rv-pg{padding:10px 14px 12px;border-top:.5px solid var(--line,rgba(60,60,67,.14))}
+/* Ortskarte (A1): Mittelwert, Säule je Stufe mit Zahl, Zeiger am Mittelwert */
+.card .cisl .rvk{display:flex;flex-direction:column;align-items:stretch;gap:9px;width:100%;margin:0;padding:11px 12px 11px 14px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.card .cisl .rvk.rvk-s{flex-direction:row;align-items:center;gap:9px}
+.rvk-s .rv-faces .rv-av{width:26px;height:26px;font-size:11.5px}
+.rvk-top{display:flex;align-items:center;gap:8px}
+.rvk-t{min-width:0;flex:1;display:flex;align-items:baseline;gap:2px 8px;flex-wrap:wrap}
+.rvk-t b{font:600 15.5px/1.25 var(--f-body);overflow-wrap:anywhere}
+.rvk-s .rvk-t b{font-weight:500;font-size:14.5px}
+.rvk-t small{font:400 13px/1.3 var(--f-body);color:var(--muted)}
+.rvk-cols{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:5px;height:50px;padding-bottom:7px}
+.rvk-cols > span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%}
+.rvk-cols em{font:500 11.5px/1 var(--f-body);font-style:normal;color:var(--ink);font-variant-numeric:tabular-nums}
+.rvk-cols i{display:block;width:100%;border-radius:3px;background:color-mix(in srgb,var(--ink) 48%,transparent)}
+.rvk-cols .z em{color:color-mix(in srgb,var(--muted) 60%,transparent)}
+.rvk-cols .z i{background:color-mix(in srgb,var(--muted) 30%,transparent)}
+.rvk-cols u{position:absolute;bottom:-1px;width:0;height:0;margin-left:-5px;border:5px solid transparent;border-top:0;border-bottom:6px solid var(--accent);text-decoration:none}
+.rvk-ax{display:flex;justify-content:space-between;margin-top:-4px;font:400 11.5px/1.2 var(--f-body);color:var(--muted)}
+/* Alle Bewertungen: Bereich von unten, feste Höhe (beim Filtern bleibt die Oberkante stehen) */
+#rvPop > .rv-card{height:calc(100dvh - env(safe-area-inset-top,0px) - 56px)}
+#rvPop .rv-flt{position:sticky;top:var(--rvh,64px);z-index:2;display:flex;gap:8px;margin:-8px -16px 0;padding:8px 16px 12px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 16px;scrollbar-width:none}
+/* lange Liste mit kräftigem Text darunter: Kopf und Filterzeile beim Scrollen fast deckend, sonst scheint die Liste lesbar durch */
+#rvPop > .rv-card.hd-scr > .pop-head,#rvPop > .rv-card.hd-scr .rv-flt{background:color-mix(in srgb,var(--sheet) 96%,transparent) !important;-webkit-backdrop-filter:blur(24px) saturate(180%) !important;backdrop-filter:blur(24px) saturate(180%) !important}
+#rvPop > .rv-card > .pop-head{margin-bottom:8px}
+#rvPop > .rv-card > .pop-head::after{display:none}
+#rvPop .rv-flt::-webkit-scrollbar{display:none}
+#rvPop .rv-flt button{flex:none;display:flex;align-items:center;gap:6px;height:36px;margin:0;padding:0 14px;border:0;border-radius:18px;background:var(--fill,rgba(118,118,128,.12));box-shadow:none;color:var(--ink);font:500 14px/1 var(--f-body);white-space:nowrap;scroll-snap-align:start;cursor:pointer}
+#rvPop .rv-flt button small{font:400 13px/1 var(--f-body);color:var(--muted)}
+#rvPop .rv-flt button[aria-selected=true]{background:var(--accent);color:var(--onac,#fff)}
+#rvPop .rv-flt button[aria-selected=true] small{color:inherit;opacity:.8}
+#rvPop .rv-isl{background:var(--pg-isl,rgba(255,255,255,.78));border-radius:16px;overflow:hidden}
+#rvPop .rv-isl .rv-row:first-child{border-top:0}
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]) .rv-faces .rv-av{--rv-ring:#2C2C2E} }
+:root[data-theme=dark] .rv-faces .rv-av{--rv-ring:#2C2C2E}

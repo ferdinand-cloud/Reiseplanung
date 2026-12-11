@@ -10,7 +10,7 @@ function thumbOf(ph){
   (PHC[ph] ? Promise.resolve(PHC[ph]) : phGet(ph)).then(function(d){
     if(!d){ retry(); return; }
     var im = new Image(); im.onerror = retry; im.onload = function(){ var c = document.createElement("canvas"), z = 96, w = im.naturalWidth, h = im.naturalHeight, k = z/Math.min(w, h); c.width = z; c.height = z;
-      c.getContext("2d").drawImage(im, (z - w*k)/2, (z - h*k)/2, w*k, h*k); THUMB[ph] = c.toDataURL("image/jpeg", .82); scheduleOverlay(); };
+      c.getContext("2d", {willReadFrequently:true}).drawImage(im, (z - w*k)/2, (z - h*k)/2, w*k, h*k); THUMB[ph] = c.toDataURL("image/jpeg", .82); scheduleOverlay(); };
     im.src = d;
   }).catch(retry);
   return null;
@@ -184,7 +184,7 @@ function mkFont(w, px, v){ return w+" "+px+"px "+(token(v || "--f-round") || "sy
 function mkImg(name, w, h, draw){
   if(MKIM[name]) return name;
   var c = document.createElement("canvas"); c.width = Math.ceil(w*MKDPR); c.height = Math.ceil(h*MKDPR);
-  var g = c.getContext("2d"); g.scale(MKDPR, MKDPR); draw(g, w/2, h/2);
+  var g = c.getContext("2d", {willReadFrequently:true}); g.scale(MKDPR, MKDPR); draw(g, w/2, h/2);
   try { if(map.hasImage(name)) map.removeImage(name); map.addImage(name, g.getImageData(0, 0, c.width, c.height), {pixelRatio:MKDPR}); MKIM[name] = 1; MKCV[name] = c; } catch(e){}
   return name;
 }

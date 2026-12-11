@@ -42,6 +42,9 @@ function rnpHTML(id, row){ var t = S.trips[id], st = rnpState(id), ok = st.filte
   var al = rnpAll(id), fw = "";
   if(RNP_CRIT.indexOf("zeit") < 0 && !al.zeit.ok) fw += row("rnpedit", ic("cal"), "Genaue Zeit", rnLbl(t.pz) ? "Bisher: ca. "+esc(rnLbl(t.pz)) : "Monat oder Zeitraum", "", " data-v=\"zeit\"");
   if(RNP_CRIT.indexOf("bew") < 0 && al.bew.of && !al.bew.ok) fw += row("rnrate", ic("star"), "Orte bewerten", al.bew.n+" von "+al.bew.of+" bewertet", "");
+  // B7 Mitreisende (Ferdinand 11.12. 00:12): Einladung „Warst du dabei?“ über den gewohnten Einladen-Weg als Mitreisende/r
+  var ms = typeof rspMates==="function" ? rspMates(id) : [], mm = META[gidFor(id)] || META[id] || {}, ni = (mm.invites||[]).length;
+  fw += row("rspgo", ic("friends"), "Mitreisende", ms.length ? "Du, "+ms.slice(0, 2).map(function(u){ return esc(rsName(gidFor(id), u)); }).join(", ")+(ms.length > 2 ? " +"+(ms.length-2) : "")+(ni ? " · "+ni+" gefragt" : "") : ni ? ni+(ni===1 ? " Person gefragt" : " Personen gefragt") : "Wer war dabei? Sie bekommen die Frage „Warst du dabei?“", "", " data-v=\"seti\"");
   if(fw) h += "<div class=\"rsp-hd rnp-hd\"><span>Freiwillig</span></div><div class=\"rsp-isl rnp-fw\">"+fw+"</div>";
   h += "<button type=\"button\" class=\"rsp-isl rnp-tavi\" data-act=\"rntavigap\">"+"<span class=\"rn-tv\">"+TAVI_IMG+"</span><b>Lücken füllen mit Tavi</b><em class=\"rn-soon\">Kommt bald</em></button>";
   // Orte je Stadt

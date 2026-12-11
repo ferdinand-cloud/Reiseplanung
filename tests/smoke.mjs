@@ -5571,6 +5571,9 @@ await test("Reiseseite nachgetragener Reisen (Entwurf A + Orte je Stadt): Ergän
   ok(await rp(`/2 von 3 vollständig/.test(document.querySelector("#rspView .rnp-hd small").textContent) && !document.querySelector("#rspView .rsp-row[data-act=rnpedit][data-v=zeit]")`), "Zeit zählt nicht als vollständig: "+await rp(`JSON.stringify(rnpState("${id}"))`));
   await rp(`var t = S.trips["${id}"]; t.photos = {a1:["phx1"]}; Object.keys(t.places).forEach(function(k){ if(!rateOfT(t, "${id}", k)) rateSet(t, k, "rateU", 3); }); save(); rspRender(); true`); await page.waitForTimeout(200);
   ok(await rp(`/3 von 3 vollständig/.test(document.querySelector("#rspView .rnp-hd small").textContent) && /Vollständig/.test(document.querySelector("#rspView .rnp-hd span").textContent)`), "Nicht als vollständig angezeigt");
+  // B7: Mitreisende über „Warst du dabei?“ (gewohnte Einladung als Mitreisende/r)
+  ok(await rp(`var b = document.querySelector("#rspView .rnp-fw [data-act=rspgo][data-v=seti]"); !!b && /Warst du dabei/.test(b.textContent)`), "Zeile „Mitreisende“ fehlt");
+  ok(await rp(`var u0 = acct.user, i0 = INVITES, tt = tripsTab; acct.user = {uid:"me", email:"me@x.de"}; INVITES = [{id:"q1", name:"Portugal 2015", range:"ca. Sommer 2015", fromName:"Anna", nach:true}]; tripsTab = "req"; var h = tripsPageHTML(); acct.user = u0; INVITES = i0; tripsTab = tt; /Warst du dabei\\? Frage von/.test(h) && />Ja, dabei</.test(h) && /ca\\. Sommer 2015/.test(h)`), "Anfrage „Warst du dabei?“ wird nicht so angezeigt");
   await rp(`rspClose(true); true`);
 });
 
@@ -6658,6 +6661,7 @@ await test("Regel BEWEGUNG.md Block 2 (10.12.): EIN Weg für alle Flächen von u
     ["Passwort", `pwOpen(); true`, "#pwPop > .pop-card", `$("pwPop").hidden = true`, 1],
     ["Konto erstellen", `openSignup(); true`, "#suPop > .pop-card", `closeSignup()`, 1],
     ["KI", `openAiChat(); true`, "#aiPop > .pop-card", `$("aiPop").hidden = true`, 1],
+    ["Alle Bewertungen", `DC.items = [1, 2, 6, 3].map(function(v, i){ return {key:"u_f"+i+"/r", by:"u_f"+i, fname:"f"+i, n:"MoMA", la:40.7614, lo:-73.9776, rating:v, photos:[], note:"", cm:[], at:Date.now()}; }); DC.at = Date.now(); select("p3"); rvAllOpen(0); true`, "#rvPop > .pop-card", `rvAllClose(); DC.items = []; select(null)`, 1],
     ["Reise-Menü", `$("k2trip").click(); true`, "#tripMenu", `closeMenus()`, 0],
     ["Werkzeuge", `$("layersBtn").click(); true`, "#layers", `$("layers").hidden = true; document.body.classList.remove("k2lay")`, 0],
   ];
@@ -9301,14 +9305,81 @@ await test("Social: „3 Freunde empfehlen das“ an Ort, in Entdecken und Wunsc
       {key:"u_anna/j", by:"u_anna", fname:"anna", n:"Joe's Pizza", c:"essen", la:40.7306, lo:-74.0021, rating:2, photos:[], note:"", cm:[], at:Date.now()}];
     DC.byKey = {}; DC.items.forEach(function(r){ DC.byKey[r.key] = r; }); DC.at = Date.now(); select("p3"); renderCard(); true`);
   await page.waitForTimeout(200);
-  const fl = await page.locator("#card .frl").innerText();
-  ok(fl.includes("3 Freunde") && fl.includes("@anna"), "„3 Freunde empfehlen das“ fehlt oder zählt die schlechte Bewertung mit: "+fl);
+  // seit 11.12.2026 (Entwurf A/A1): Ortskarte zeigt alle Freunde mit Mittelwert und Säulen; „empfehlen das“ (ohne schlechte Bewertung) zählt weiter frWho (Entdecken, Gemerkt)
+  const fl = await page.locator("#card .rvk").innerText();
+  ok(fl.includes("4 Freunde") && fl.includes("Ø") && await rp(`frWho(P("p3")).length`)===3, "Ortskarte: Freunde mit Mittelwert fehlen oder „empfehlen das“ zählt die schlechte Bewertung mit: "+fl);
   await shot("social-3freunde");
   await rp(`select(null); dcScope = "all"; openDcPage(); true`); await page.waitForTimeout(250);
   ok(await page.locator("#dcView .dc-card").count()===2, "Derselbe Ort erscheint mehrfach in Entdecken");
   ok((await page.locator("#dcView .dc-also").first().innerText()).includes("@Ludwig"), "„auch empfohlen von“ fehlt");
   await rp(`closeDcPage(); tab = "wish"; renderAll(); true`); await page.waitForTimeout(200);
   ok(await rp(`!!document.querySelector('.wi[data-id="p6"] .wfr')`), "Wunschliste zeigt Freunde-Empfehlung nicht");
+});
+await test("Bewertungen von Freunden (Entwurf A/A1, 11.12.): Ortskarte mit Mittelwert und Säulen, Ort-Detail mit Balken und 2 Tipps, Liste aller mit Filter je Stufe", async () => {
+  await seed();
+  // 25 Bewertungen am MoMA: 2 Mitreisende (rateU) + 23 Freunde (recs); Stufen 5·7·5·4·2·1·1 → Rangmittel 2,92 = Very Good
+  await rp(`(function(){ var R = [1,6, 1,1,1,1, 2,2,2,2,2,2,2, 6,6,6,6, 3,3,3,3, 4,4, 7, 8], t = T(); FR.friends = [];
+    t.done.p3 = 1; t.rateU = {u_me:{p3:2}, u_m0:{p3:R[0]}, u_m1:{p3:R[1]}}; FR.friends.push({uid:"u_m0", name:"mit0"}, {uid:"u_m1", name:"mit1"});
+    DC.items = R.slice(2).map(function(v, i){ FR.friends.push({uid:"u_f"+i, name:"fr"+i});
+      return {key:"u_f"+i+"/r"+i, by:"u_f"+i, fname:"fr"+i, n:"MoMA", c:"kultur", la:40.7615, lo:-73.9777, rating:v, hl:i===0, ov:i===20, photos:i===1 ? [PHC.ph_a] : [], note:i < 6 ? "Tipp Nummer "+i+" mit etwas längerem Text zum Umbrechen" : "", cm:[], trip:"Reise "+i, at:Date.now()-i*864e5}; });
+    DC.byKey = {}; DC.items.forEach(function(r){ DC.byKey[r.key] = r; }); DC.at = Date.now(); select("p3"); renderCard(); })()`);
+  await page.waitForTimeout(700);
+  // Ortskarte A1
+  const k = await page.evaluate(() => { const c = document.querySelector("#card .rvk"); if(!c) return null; const cr = c.getBoundingClientRect(), cols = [...c.querySelectorAll(".rvk-cols > span")], u = c.querySelector(".rvk-cols u").getBoundingClientRect(), b = cols.map(x => x.getBoundingClientRect());
+    return {t:c.querySelector(".rvk-t").innerText, n:cols.map(x => +x.querySelector("em").textContent), h:cols.map(x => Math.round(x.querySelector("i").getBoundingClientRect().height)), ax:[...c.querySelectorAll(".rvk-ax span")].map(x => x.textContent),
+      uMid:u.left + u.width/2, c2:b[1].left, c3:b[2].right, in:[...c.querySelectorAll("*")].every(e => { const r = e.getBoundingClientRect(); return !r.width || (r.left >= cr.left - 1 && r.right <= cr.right + 1); }),
+      cut:[...c.querySelectorAll("*")].filter(e => !e.children.length && e.scrollWidth > e.clientWidth + 1 && /hidden|clip/.test(getComputedStyle(e).overflowX)).length,
+      frl:document.querySelectorAll("#card .frl").length, chips:[...document.querySelectorAll("#card .rvchips .rvc")].map(x => x.getAttribute("data-v")).join(), scroll:(function(){ const k = document.getElementById("card"); return k.scrollHeight > k.clientHeight + 1; })()}; });
+  ok(k, "Ortskarte: Block der Freunde-Bewertungen fehlt");
+  ok(/Ø Very Good/.test(k.t) && /25 Freunde/.test(k.t), "Ortskarte: Mittelwert oder Anzahl fehlt: "+k.t);
+  ok(k.n.join()==="5,7,5,4,2,1,1", "Ortskarte: Zahlen je Stufe falsch: "+k.n.join());
+  ok(k.h[1] > k.h[0] && k.h[0] > k.h[3] && k.h[3] > k.h[4] && k.h[4] > k.h[5], "Ortskarte: Säulenhöhen folgen den Zahlen nicht: "+k.h.join());
+  ok(k.ax.join()==="Outstanding,Bad", "Ortskarte: Achse ohne Beschriftung: "+k.ax.join());
+  ok(k.uMid > k.c2 && k.uMid < k.c3, "Ortskarte: Zeiger des Mittelwerts steht nicht zwischen Must Have und Very Good: "+JSON.stringify(k));
+  ok(k.in && !k.cut && !k.scroll, "Ortskarte: Inhalt ragt heraus, Text angeschnitten oder Karte scrollt: "+JSON.stringify(k));
+  ok(k.frl===0 && k.chips==="public", "Ortskarte: alte Zeile „empfehlen das“ oder doppelter Freunde-Knopf: "+JSON.stringify(k));
+  await shot("bewertungen-freunde-ortskarte");
+  // Antippen → Ort-Detail bei den Bewertungen
+  await page.locator("#card .rvk").click(); await page.waitForSelector("#jPop .rvsec.rv"); await page.waitForTimeout(900);
+  const d = await page.evaluate(() => { const s = document.querySelector("#jPop .rvsec.rv"), bd = document.querySelector("#jPop .jp-body").getBoundingClientRect(), h = document.querySelector("#jPop .jp-rvs .jp-h").getBoundingClientRect();
+    return {hd:s.querySelector(".rv-hd").innerText, bars:[...s.querySelectorAll(".rv-bar")].map(b => b.querySelector("span").textContent+":"+b.querySelector("em").textContent+":"+Math.round(b.querySelector("i b").getBoundingClientRect().width)), rows:s.querySelectorAll(".rv-isl .rv-row").length,
+      all:(s.querySelector(".rv-all") || {}).innerText, pub:(s.querySelector(".rv-pub") || {}).innerText, col:[...s.querySelectorAll(".rv-r1 span, .rv-bar span")].every(e => { const c = getComputedStyle(e).color.match(/\d+/g).map(Number); return Math.max(...c) - Math.min(...c) < 24; }),
+      vis:h.top >= bd.top - 2 && h.top < bd.bottom, tabs:s.querySelectorAll(".rvc").length, side:s.scrollWidth <= s.clientWidth + 1}; });
+  ok(/25 Freunde/.test(d.hd) && /Ø Very Good/.test(d.hd) && /1 Highlight/.test(d.hd), "Ort-Detail: Kopf falsch: "+d.hd);
+  ok(d.bars.length===7 && d.bars.map(x => x.split(":").slice(0, 2).join(":")).join()==="Outstanding:5,Must Have:7,Very Good:5,Nice:4,Okay:2,Not So Good:1,Bad:1", "Ort-Detail: Balken falsch: "+d.bars.join());
+  { const w = d.bars.map(x => +x.split(":")[2]); ok(w[1] > w[0] && w[0] > w[3] && w[3] > w[4] && w[4] > w[5] && w[5] > 0, "Ort-Detail: Balkenlängen folgen den Zahlen nicht: "+w.join()); }
+  ok(d.rows===2 && /Alle 25 Bewertungen/.test(d.all), "Ort-Detail: nicht genau 2 Tipps oder „Alle 25 Bewertungen“ fehlt: "+JSON.stringify(d));
+  ok(/Öffentlich/.test(d.pub) && d.tabs===0, "Ort-Detail: Öffentlich nicht als eigene Zeile: "+JSON.stringify(d));
+  ok(d.col, "Ort-Detail: Stufen sind farbig (Designsprache: nur Tage farbig)");
+  ok(d.vis && d.side, "Ort-Detail: springt nicht zu den Bewertungen oder ist seitlich verschiebbar: "+JSON.stringify(d));
+  await shot("bewertungen-freunde-detail");
+  // Alle 25: Bereich von unten, Filter je Stufe, feste Höhe
+  await page.locator("#jPop .rv-all").click(); await page.waitForSelector("#rvPop:not([hidden]) .rv-card"); await page.waitForTimeout(900);
+  const a = () => page.evaluate(() => { const c = document.querySelector("#rvPop .rv-card"), r = c.getBoundingClientRect(), x = c.querySelector(".pop-head .x").getBoundingClientRect(), f = c.querySelector(".rv-flt");
+    return {top:Math.round(r.top), h:Math.round(r.height), title:c.querySelector(".pop-head h4").textContent, xR:x.left > r.left + r.width/2, flt:[...f.querySelectorAll("button")].map(b => b.textContent+(b.getAttribute("aria-selected")==="true" ? "*" : "")).join("|"),
+      rows:c.querySelectorAll(".rv-row").length, ph:c.querySelectorAll(".rvph-b").length, side:c.scrollWidth <= c.clientWidth + 1, snap:getComputedStyle(f).scrollSnapType}; });
+  const a0 = await a();
+  ok(a0.rows===25 && /25 Freunde/.test(a0.title) && /MoMA/.test(a0.title) && a0.xR, "Alle Bewertungen: Liste, Titel oder × rechts falsch: "+JSON.stringify(a0));
+  ok(a0.flt==="Alle25*|Outstanding5|Must Have7|Very Good5|Nice4|Okay2|Not So Good1|Bad1" && /x/.test(a0.snap), "Alle Bewertungen: Filterzeile falsch: "+a0.flt+" "+a0.snap);
+  ok(a0.side && a0.ph===1, "Alle Bewertungen: seitlich verschiebbar oder Foto der Bewertung fehlt: "+JSON.stringify(a0));
+  ok(await rp(`[].slice.call(document.querySelectorAll("#rvPop .rv-row .rv-r1 b")).slice(0, 2).map(function(b){ return b.textContent; }).join()`)==="@mit0,@mit1", "Alle Bewertungen: Mitreisende stehen nicht zuerst");
+  await page.locator("#rvPop .rv-flt button", {hasText:"Okay"}).click(); await page.waitForTimeout(300);
+  const a1 = await a();
+  ok(a1.rows===2 && /Okay2\*/.test(a1.flt) && a1.top===a0.top && a1.h===a0.h, "Filter „Okay“: falsche Anzahl oder der Bereich springt in der Höhe: "+JSON.stringify(a1)+" vorher "+a0.top+"/"+a0.h);
+  ok(await rp(`getComputedStyle(document.querySelector("#rvPop > .rv-card")).animationName`)==="none", "Filtern lässt den Bereich neu einfahren");
+  await shot("bewertungen-freunde-alle");
+  await page.locator("#rvPop .pop-head .x").click(); await page.waitForTimeout(300);
+  ok(await rp(`$("rvPop").hidden && !$("jPop").hidden && jp.pid==="p3"`), "× schließt die Liste nicht oder das Ort-Detail gleich mit");
+  // Balken antippen öffnet die Liste gleich gefiltert
+  await page.locator("#jPop .rv-bar", {hasText:"Nice"}).click(); await page.waitForTimeout(500);
+  { const a2 = await a(); ok(a2.rows===4 && /Nice4\*/.test(a2.flt), "Balken „Nice“ öffnet die Liste nicht gefiltert: "+JSON.stringify(a2)); }
+  await rp(`rvAllClose(); true`);
+  // wenige Bewertungen: keine Säulen/Balken, alle Zeilen direkt, kein „Alle“
+  await rp(`DC.items = DC.items.slice(0, 1); DC.byKey = {}; delete T().rateU.u_m1; closeJPop(); select("p3"); renderCard(); true`); await page.waitForTimeout(400);
+  ok(await page.locator("#card .rvk.rvk-s").count()===1 && await page.locator("#card .rvk-cols").count()===0 && /@mit0 und @fr0/.test(await page.locator("#card .rvk").innerText()), "Ortskarte mit 2 Bewertungen: Säulen trotz zu weniger Bewertungen oder Namen fehlen");
+  await rp(`openJPop("p3", dayOf("p3")); true`); await page.waitForTimeout(400);
+  ok(await page.locator("#jPop .rv-bar").count()===0 && await page.locator("#jPop .rv-isl .rv-row").count()===2 && await page.locator("#jPop .rv-all").count()===0 && /2 Freunde/.test(await page.locator("#jPop .rv-hd").innerText()), "Ort-Detail mit 2 Bewertungen: Balken, „Alle“ oder Zeilen falsch");
+  await rp(`closeJPop(); select(null); true`);
 });
 await test("Social: Freunde nach Tipps für ein Ziel fragen", async () => {
   await seed();
@@ -14063,7 +14134,7 @@ await test("Bewertung je Mitreisendem: jeder bewertet selbst, Mitreisende ersche
   const fr = await page.evaluate(() => (document.querySelector("#jPop .rvsec") || {}).textContent || "");
   ok(/Hannah_zim/.test(fr) && /Not So Good/.test(fr) && /Overrated/.test(fr) && /Mitreisend/.test(fr), "Freunde-Bereich im Ort-Detail zeigt Hannahs Bewertung nicht: "+fr.slice(0, 160));
   await page.evaluate(() => { const e = document.querySelector("#jPop .rvsec"); if(e) e.scrollIntoView({block:"center"}); }); await page.waitForTimeout(200); await shot("bewertung-mitreisende-freunde");
-  ok(/1\s*·\s*Not So Good/.test(await page.evaluate(() => (document.querySelector("#jPop .rvc[data-v=friends]") || {}).textContent || "")), "Freunde-Knopf zählt die Mitreisende nicht");
+  ok(/1 Freund\s*Not So Good/.test(await page.evaluate(() => (document.querySelector("#jPop .rvsec .rv-hd") || {}).textContent || "")), "Kopf der Freunde-Bewertungen zählt die Mitreisende nicht");
   // Bewertung wieder entfernen = bewusst keine (0), die alte fällt nicht zurück
   await rp(`closeJPop(); openJPop("p4", dayOf("p4")); true`); await page.waitForTimeout(300);
   await click("#jPop [data-act=ratepick]"); await page.waitForTimeout(200);

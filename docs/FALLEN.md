@@ -109,6 +109,7 @@
 - **Tagesplan geht beim Start der Route groß auf** · falsch: allgemeine Rückkehr (RETW) stellt den Bereich wieder her, sobald die Ortskarte beim „Los“ schließt · richtig: läuft eine Navigation, stellt RETW nichts wieder her, `navStart` leert RETW · Test „Navigation Start aus dem Tagesplan“ · v1034
 - **Kompass-Knopf der Navigation unsichtbar (weiß auf hell)** · falsch: alte Regel `.nav-b.rot.on svg{color:#fff}` galt weiter, obwohl der Knopf seit Design A helles Glas ist · richtig: Symbol im Zustand „an“ in Akzentfarbe, Farben alter Knopf-Regeln beim Umgestalten mitprüfen · Test „Navigation Fahrtrichtung“ (Farbe des Symbols) · v1038
 - **Globus sitzt zu tief** · *falsch:* Kamera-Mitte ohne die unteren Bedienelemente · *richtig:* `globePad` mit freier Fläche · v853.
+- **Karte hängt sekundenlang, wenn Marker oder Vorschaubilder neu entstehen** · *falsch:* kleine Leinwand normal anlegen und sofort mit `getImageData`/`toDataURL` auslesen (liegt auf der Grafikkarte, Zurücklesen wartet auf die Kartenzeichnung) · *richtig:* Leinwände, die nur zum Auslesen gezeichnet werden, mit `getContext("2d", {willReadFrequently:true})` (`mkImg`, `thumbOf`) · Test „Nächte je Ziel …“ · v1078.
 
 ## 11 Darstellung (Layout, Glas, Statusleiste)
 - **Überschrift „Unterwegs“ im Etappen-Menü 44 px links der Mitte** · *falsch:* × nach rechts verlegt (Regel × rechts), Ausgleich `margin-right:44px` am Titel aber stehen gelassen · *richtig:* Ausgleich auf die Gegenseite des × (`margin-left:44px`) – wer ein × verlegt, verlegt den Ausgleich mit · Test „Darstellung (11.12.) …“ · v1063.
