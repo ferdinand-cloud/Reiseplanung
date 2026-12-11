@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Zu testen am iPhone (29)
+## Zu testen am iPhone (28)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -15,7 +15,6 @@ _nichts_
 - [Suche in der Chat-Übersicht](zu-testen/2026-12-07-suche-in-der-chat-uebersicht.md) – Chats → Suchfeld antippen: × sitzt rechts IM Feld, Feld bleibt gleich breit · v1063
 - [Eigenes Profil wie fremdes Profil](zu-testen/2026-12-08-eigenes-profil-wie-fremdes-profil.md) – Profil › Reisen: Kapsel „Ziele“ antippen – Kapseln Alle/Beobachtet/Ziele bleiben stehen · v1064
 - [Standort mit Freunden teilen](zu-testen/2026-12-08-standort-mit-freunden-teilen.md) – Ferdinand und Freund öffnen beide die App (v1068, ggf. einmal neu laden), Teilen an, je „Genau“ – nach spätestens 1 Min. erscheint das Profilbild des anderen auf der Karte · v1068
-- [Effekte der App (Runden 1–6)](zu-testen/2026-12-09-effekte-der-app-runden-1-6.md) – Chat → nach rechts zur Lupe wischen ohne „Fehlermeldung“ (doppelte Seite); weitere Unstimmigkeiten bitte mit Screenshot melden · v1074
 - [Globus auch im fremden Profil](zu-testen/2026-12-09-globus-auch-im-fremden-profil.md) – Fremdes Profil › Reiter Karte (Globus-Symbol): Globus mit getönten Ländern und Fotokreisen je Reise, Kreis antippen → Glas-Karte → „Reise ansehen“; nur freigegebene Orte · v1061
 - [Paket A: KI-Assistent (Vorschau)](zu-testen/2026-12-09-paket-a-ki-assistent-vorschau.md) – Tavi-Knopf im Kopf (Reiseseite, Ziel, Ortskarte, Gruppenchat, fremdes Profil, Tipps) öffnet Chat mit Kontext; Sprechblase bei leerem Tag/Rückblick/≥10 Gemerkt/≥5 Tipps (einmal am Tag), Vorschlagsblatt zum Abhaken · v1083
 - [Paket B Rest: alte Reisen nachtragen](zu-testen/2026-12-09-paket-b-rest-alte-reisen-nachtragen.md) – Profil › nachgetragene Reise antippen › Reiseseite (Ergänzen nur Städte/Orte/Fotos, Freiwillig: Zeit, Bewerten, Mitreisende „Wer war dabei?“), Fotos zuordnen (mehrere Fotos wählen, Prüfansicht, übernehmen), Ort bewerten mit Tipp, Ort nachtragen (Suche, Google-/Apple-Link einfügen, Takeout-Datei) · v1076
