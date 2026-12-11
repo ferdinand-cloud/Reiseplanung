@@ -1,16 +1,17 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1104** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1105** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (0)
 
 _nichts_
 
-## Zu testen am iPhone (32)
+## Zu testen am iPhone (33)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
 - [Profilseite anderer Personen](zu-testen/2026-12-06-profilseite-anderer-personen.md) – Chat › Name › Profil (und Suche › Person): unten ist die Leiste zu sehen, Antippen eines Leisten-Symbols schließt das Profil und öffnet die Seite · v1103
+- [Roadtrip mit 2 Unterkünften](zu-testen/2026-12-06-roadtrip-mit-2-unterkuenften.md) – Roadtrip mit 2–3 Zielen › Hotel merken (Ziel vorgewählt, änderbar) › Planer › Unterkünfte nach Ziel gruppiert, km zum eigenen Ziel · v1105
 - [Abstimmung im Reisechat](zu-testen/2026-12-07-abstimmung-im-reisechat.md) – Ort antippen › „Zur Planung“ › unten „Als Alternative für einen Platzhalter“ wählen; außerdem Ort von der Karte oder aus Gemerkt in die Tagesleiste links ziehen und auf dem Platzhalter loslassen (Zeile färbt sich) – danach Abstimmung im Reisechat testen · v1065
 - [Etappen-Menü mit Routenart-Umschalter](zu-testen/2026-12-07-etappen-menue-mit-routenart-umschalter.md) – Etappe antippen → ÖPNV → Routenoptionen und zurück: „Optionen“ und „Unterwegs“ stehen mittig · v1063
 - [Suche in der Chat-Übersicht](zu-testen/2026-12-07-suche-in-der-chat-uebersicht.md) – Chats → Suchfeld antippen: × sitzt rechts IM Feld, Feld bleibt gleich breit · v1063
@@ -41,9 +42,8 @@ _nichts_
 - [Suche: Tipp auf Profilbild öffnet das Profil](zu-testen/2026-12-11-suche-profilbild-oeffnet-profil.md) – Suche › Person suchen › Profilbild in der Trefferliste antippen → Profil öffnet sich; dort Profilbild antippen → groß · ab v1102
 - [Unterkunft einplanen neu gestalten](zu-testen/2026-12-11-unterkunft-einplanen.md) – Hotel antippen › Unterkunft: Nächte-Leiste (Tag antippen, Enden ziehen), Uhrzeit, Buchungsdaten, „Nur zur Auswahl merken“ → Liste; Hotel auf der Karte merken → zählt unter Unterkünfte · v1091
 
-## In Arbeit (2)
+## In Arbeit (1)
 
-- [Roadtrip mit 2 Unterkünften](in-arbeit/2026-12-06-roadtrip-mit-2-unterkuenften.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFFFxBLrcMA1BavKrDgfdgKb)
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 
 ## Als Nächstes (0, in dieser Reihenfolge)
