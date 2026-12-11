@@ -461,6 +461,7 @@ function renderDay(){
   var nHid = 0, shown = 0, dgPrev = "";
   ids.forEach(function(id, i){
     var p = P(id), isH = p.k==="hotel";
+    if(p.k==="slot" && slotHidden()) return; // Beobachter: keine Platzhalter
     if(p.k==="slot"){ shown++; dgPrev = ""; h += slotRow(p, D); return; } // Platzhalter (Mittagessen …): eigene Zeile, kein Stopp, kein Weg
     if(!isH) n++;
     if(hid(id)){ nHid++; return; }

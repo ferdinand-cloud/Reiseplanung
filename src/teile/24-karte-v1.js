@@ -42,7 +42,7 @@ function kvTopRender(){
 var kvOff = null; // erster sichtbarer Stopp bei vielen Stopps (null = automatisch um den nächsten Stopp)
 function kvStops(){
   var d = !zsOn() && !noTrip() && !allOn() ? dayByKey(cur) : null; if(!d) return null;
-  return {d:d, ids:ord(cur).filter(function(id){ var p = P(id); return p && p.k!=="hotel"; })};
+  return {d:d, ids:ord(cur).filter(function(id){ var p = P(id); return p && p.k!=="hotel" && !(p.k==="slot" && slotHidden()); })};
 }
 function kvNext(ids){ for(var i = 0; i < ids.length; i++) if(!T().done[ids[i]]) return i; return -1; }
 function kvLegOf(id){ var LG = isViewerOf(S.cur) ? [] : dayLegs(cur), li = -1; LG.forEach(function(pr, j){ if(pr[1] && pr[1].id===id) li = j; }); return li; }
