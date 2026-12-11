@@ -60,7 +60,11 @@ var SWP_MAPUI = ["sheet", "sheetOpen", "rail", "card", "edgeBtn", "mapnote", "at
     if(g.nw) g.nw.style.transform = "translate3d("+(g.dir * w + d).toFixed(1)+"px,0,0)";
     swpDeco(g, g.to ? p : 0); }
   // Auswahl in der Leiste, Abdunkeln und Kartenknöpfe passend zum Fortschritt p (0 = Start, 1 = Ziel)
-  function swpDeco(g, p){ if(g.pill && g.p0){ g.pill.style.setProperty("--x", (g.p0.x + (g.p1.x - g.p0.x) * p).toFixed(1)+"px"); g.pill.style.width = (g.p0.w + (g.p1.w - g.p0.w) * p).toFixed(1)+"px"; }
+  // Färbung (gefülltes Symbol, .on) wechselt mit der Glaskugel, nicht erst nach dem Seitenwechsel (Ferdinand 11.12.2026):
+  // während des Ziehens bei mehr als halbem Weg (Kugel näher am Ziel), beim Loslassen sofort aufs Ergebnis – wie beim Antippen.
+  // Der echte Zustand (navActive) wird am Ende der Fahrt gesetzt; nur die Klasse wechselt vorher.
+  function swpDeco(g, p){ if(g.to && g.from){ var tg = p >= 0.5; if(g.to.classList.contains("on")!==tg){ g.to.classList.toggle("on", tg); g.from.classList.toggle("on", !tg); } }
+    if(g.pill && g.p0){ g.pill.style.setProperty("--x", (g.p0.x + (g.p1.x - g.p0.x) * p).toFixed(1)+"px"); g.pill.style.width = (g.p0.w + (g.p1.w - g.p0.w) * p).toFixed(1)+"px"; }
     if(g.dim){ var a = g.nw ? p : 1 - p; g.dim.style.opacity = a.toFixed(3); }
     if(g.ui){ var o = g.nw ? 1 - p : p; g.ui.forEach(function(e){ e.style.opacity = o.toFixed(3); }); } }
   // Restfahrt mit dem Schwung des Fingers; am Ende Zustand umstellen (ohne Neuzeichnen) und aufräumen

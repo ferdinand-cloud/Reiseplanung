@@ -14357,6 +14357,38 @@ await test("Seitenwischen: zwischen den Seiten der Leiste wischen, auf der Karte
   ok(await now()==="tbProf" && await clean(), "Auf der letzten Seite (Profil) wechselt Wischen nach links");
 });
 
+await test("Seitenwischen (11.12.): Leistensymbol färbt sich mit der Glaskugel (über halben Weg bzw. beim Loslassen), nicht erst nach dem Seitenwechsel", async () => {
+  await seed(); await page.waitForTimeout(300);
+  const cdp = await page.context().newCDPSession(page);
+  const on = () => page.evaluate(() => [].map.call(document.querySelectorAll("#tabbar .tb.on"), b => b.id).join(","));
+  await rp(`openLsPage()`); await page.waitForTimeout(700);
+  ok(await on()==="tbList", "Start: „Besucht“ nicht gewählt: "+await on());
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:330, y:560}]});
+  for(const x of [320, 300, 280, 260]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(30); }
+  await page.waitForTimeout(60);
+  ok(await on()==="tbList", "Unter halbem Weg schon umgefärbt: "+await on());
+  for(const x of [200, 140, 100, 70]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(30); }
+  await page.waitForTimeout(60);
+  ok(await rp(`!!SWP.g`) && await on()==="tbDisc", "Über halbem Weg (noch im Wischen) nicht umgefärbt: "+await on());
+  // zurück unter die Hälfte: Färbung geht mit zurück
+  for(const x of [200, 260, 290]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(30); }
+  await page.waitForTimeout(150);
+  ok(await on()==="tbList", "Zurückgezogen: Färbung bleibt auf dem Ziel: "+await on());
+  // schneller Schwung ab hier: beim Loslassen sofort gefärbt, die Fahrt läuft noch
+  for(const x of [250, 190, 120]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(12); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(20);
+  const r = await rp(`({g:!!SWP.g, on:[].map.call(document.querySelectorAll("#tabbar .tb.on"), function(b){ return b.id; }).join(",")})`);
+  ok(r.g && r.on==="tbDisc", "Beim Loslassen (Fahrt läuft) nicht sofort gefärbt: "+JSON.stringify(r));
+  await page.waitForTimeout(600);
+  ok(await rp(`swpNow()`)==="tbDisc" && await on()==="tbDisc", "Nach der Fahrt falsch: "+await on());
+  // abgebrochener Wisch: Färbung bleibt bzw. kehrt zurück
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:300, y:560}]});
+  for(const x of [290, 270, 250]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:561}]}); await page.waitForTimeout(40); }
+  await page.waitForTimeout(150);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(await rp(`swpNow()`)==="tbDisc" && await on()==="tbDisc", "Kurzer Zug: Färbung falsch: "+await on());
+});
+
 await test("Design: Seiten der Leiste als mattes Glas, darunter keine Knöpfe als Schemen, Chats deckend", async () => {
   await seed(); await rp(`openProfile()`); await page.waitForTimeout(400);
   const g = await page.evaluate(() => { const cs = getComputedStyle(document.getElementById("profView")); return {bg:cs.backgroundColor, bf:cs.backdropFilter || cs.webkitBackdropFilter || ""}; });
