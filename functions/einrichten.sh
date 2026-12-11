@@ -78,7 +78,7 @@ echo "WIF_SA=$DEP"
 # Nach dem ersten Hochladen (die Dienste gibt es erst dann): Die Auslöser (Eventarc/Pub/Sub) rufen die Funktion mit
 # ihrem eigenen Dienstkonto auf – ohne run.invoker antwortet Cloud Run mit 403 und die Funktion läuft nie
 # (Fehler 08.12.2026: keine Push-Mitteilung kam an). Nur je Funktion, nicht fürs ganze Projekt.
-for f in pushchat:push-chat notbremse:notbremse beobachterabend:push-chat antwortpush:push-chat antwortpushpriv:push-chat; do
+for f in pushchat:push-chat notbremse:notbremse beobachterabend:push-chat antwortpush:push-chat antwortpushpriv:push-chat markiertpush:push-chat freundpush:push-chat reisepush:push-chat beobanfragepush:push-chat ankuendigungpush:push-chat tipppush:push-chat; do
   gcloud run services add-iam-policy-binding "${f%%:*}" --region=europe-west1 --project="$PROJ" \
     --member="serviceAccount:${f##*:}@$PROJ.iam.gserviceaccount.com" --role=roles/run.invoker >/dev/null 2>&1 \
     && echo "run.invoker für ${f%%:*} gesetzt" || echo "(${f%%:*} noch nicht hochgeladen – nach dem ersten Hochladen erneut ausführen)"

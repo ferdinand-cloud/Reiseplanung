@@ -11933,9 +11933,9 @@ function ntOff(){ try { return JSON.parse(lsGet("rp-ntoff") || "{}") || {}; } ca
 function ntOn(k){ return !ntOff()[k]; }
 function ntSetOn(k, on){ var o = ntOff(); if(on) delete o[k]; else o[k] = 1; lsSet("rp-ntoff", JSON.stringify(o)); }
 /* Push je Art getrennt vom Hinweis in der App (Ferdinand 10.12.2026, Entwurf B „Eine Liste mit App/Push“).
-   NTPK: Arten, für die der Server Push schickt (push/{uid}.off.chat|tag|reise|friend). NTNOAPP: nur Push, kein Hinweis in der App.
+   NTPK: Arten, für die der Server Push schickt (push/{uid}.off.chat|tag|reise|friend, seit 11.12.2026 auch cmt|like|trip|plan = alle). NTNOAPP: nur Push, kein Hinweis in der App.
    Bisher galt der App-Schalter auch für Push → ohne eigene Einstellung wird er übernommen. */
-var NTPK = {chat:1, tag:1, reise:1, friend:1}, NTNOAPP = {reise:1};
+var NTPK = {chat:1, cmt:1, like:1, friend:1, trip:1, plan:1, tag:1, reise:1}, NTNOAPP = {reise:1};
 function ntPushOff(){ var v = lsGet("rp-ntpush"); if(v){ try { return JSON.parse(v) || {}; } catch(e){} }
   var o = ntOff(), r = {}; Object.keys(NTPK).forEach(function(k){ if(o[k]) r[k] = 1; }); return r; }
 function ntPushOn(k){ return !!NTPK[k] && !ntPushOff()[k]; }
@@ -16195,7 +16195,7 @@ function cfgMigrate(){
    Web-Push für die App auf dem Home-Bildschirm (iPhone ab iOS 16.4, im Safari-Tab nicht möglich). Kein Firebase-Messaging-SDK:
    Standard-Web-Push mit VAPID; der Server (functions/index.js, pushChat) schickt bei jeder neuen Chat-Nachricht.
    Daten (Regeln (15), nur die Person selbst):
-   - push/{uid} = {off:{chat:bool, reise:bool}, pv:"text"|"name", at}  → Chat-/Reise-Mitteilungen aus / Sperrbildschirm ohne Nachrichtentext
+   - push/{uid} = {off:{chat, reise, tag, friend, cmt, like, trip, plan: bool}, pv:"text"|"name", at}  → Chat-/Reise-Mitteilungen aus / Sperrbildschirm ohne Nachrichtentext
    - push/{uid}/subs/{sid} = {ep, k:{p256dh, auth}, at, ua} → ein Eintrag je Gerät (sid aus der Adresse des Abos)
    Öffentlicher Schlüssel in config/push.vapid (legt die GitHub Action an). Fehlt er: Zeile „noch nicht verfügbar“.
    Abmelden/Konto löschen entfernt das Gerät, damit an einem geteilten iPhone keine fremden Nachrichten ankommen.
@@ -16267,7 +16267,9 @@ function pushReiseSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({o
 // Markierungen (Regeln (19)): ebenfalls eigener Schreibvorgang
 function pushTagSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{tag:!ntPushOn("tag")}}, {merge:true}).catch(function(){}); } catch(e){} pushFriendSave(); }
 // Freundschaften (Regeln (20)): ebenfalls eigener Schreibvorgang
-function pushFriendSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{friend:!ntPushOn("friend")}}, {merge:true}).catch(function(){}); } catch(e){} }
+function pushFriendSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{friend:!ntPushOn("friend")}}, {merge:true}).catch(function(){}); } catch(e){} pushArtSave(); }
+// Kommentare, Gefällt mir, Reisen, Reisepläne und Tipps (Regeln (21), Ferdinand 11.12.2026 „Alle vier ergänzen“): eigener Schreibvorgang wie oben
+function pushArtSave(){ if(!acct.user || !fbDb) return; try { pushRef().set({off:{cmt:!ntPushOn("cmt"), like:!ntPushOn("like"), trip:!ntPushOn("trip"), plan:!ntPushOn("plan")}}, {merge:true}).catch(function(){}); } catch(e){} }
 function pushSetPv(v){ lsSet("rp-pushpv", v==="name" ? "name" : "text"); pushPrefSave(); refreshPushRows(); }
 /* Einstellungen › Mitteilungen (Entwurf B, Ferdinand 10.12.2026): oben Hauptschalter „Push-Mitteilungen“ (fragt beim Einschalten
    die iPhone-Erlaubnis) und „Auf dem Sperrbildschirm“ = was dort steht (Mit Text / Nur Name; ob iOS überhaupt auf dem Sperrbildschirm
@@ -16335,11 +16337,17 @@ function pushTapCheck(seit){ if(!pushSwda() || !("caches" in window)) return Pro
       if(typeof CH!=="undefined" && CH.got && CH.byId[x.cid] && !chUnread(CH.byId[x.cid])) return false; } return true; });
     var x = tap.length ? tap[tap.length - 1] : null; if(x) pushTapOpen(x); return x;
   }).catch(function(){ return null; }); }
-/* Ziele aus Mitteilungen ohne Chat bei offener App ({rpPush:{go}}): Markierungen (?mitmir=1), Freundschaften (?freunde=1); Reisen (?reise=) in 19c */
+/* Ziele aus Mitteilungen ohne Chat bei offener App ({rpPush:{go}}): Markierungen (?mitmir=1), Freundschaften (?freunde=1),
+   Einladungen/Ankündigungen/Tipps (?mitteilungen=1 → Mitteilungen im Profil); Reisen (?reise=) in 19c */
 function pushGoUrl(u){ u = String(u || ""); if(/[?&]mitmir=1/.test(u)){ if(typeof tgOpenMit==="function") tgOpenMit(); return true; }
+  if(/[?&]mitteilungen=1/.test(u)){ ntOpenLink(); return true; }
   if(/[?&]freunde=1/.test(u)){ frOpenReq(); return true; } return typeof obsGoUrl==="function" ? obsGoUrl(u) : false; }
 function frOpenReq(){ var n = 0; (function f(){ if(acct.user && typeof FRREADY!=="undefined" && FRREADY){ closeMenus(); accView = "friends"; unameMsg = ""; openSettings(); return; } if(++n < 120) setTimeout(f, 250); })(); }
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(e){ var d = e.data; if(d && d.rpPush && typeof d.rpPush.go==="string" && !/[?&]reise=/.test(d.rpPush.go)) pushGoUrl(d.rpPush.go); });
+function ntOpenLink(){ var n = 0; (function f(){ if(acct.user && typeof openNtPage==="function" && ntUid){ openNtPage(); return; } if(++n < 120) setTimeout(f, 250); })(); }
+(function(){ if(!/[?&]mitteilungen=1/.test(location.search)) return;
+  try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])mitteilungen=1&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){}
+  ntOpenLink(); })();
 (function(){ if(!/[?&]freunde=1/.test(location.search)) return;
   try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])freunde=1&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){}
   frOpenReq(); })();
