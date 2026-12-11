@@ -18,8 +18,10 @@ function obsCfg(t){ var c = (t && t.obsV) || {}; return {plan:c.plan || "done", 
    damit privReadd sie immer zurückholt; „Erlebtes und heute“ lässt nur in pubOf die Stopps von heute (ohne Uhrzeit) stehen (obsKeep). */
 function obsSeenP(t, pid){ if((t.done||{})[pid] || ((t.photos||{})[pid]||[]).length || (t.rating||{})[pid]) return true;
   return Object.keys(t.rateU||{}).some(function(u){ return t.rateU[u] && t.rateU[u][pid]; }); }
-function obsHid(t){ if(!t || !t.places || obsCfg(t).plan==="all") return [];
-  var P0 = t.places, vis = {}; Object.keys(P0).forEach(function(pid){ if(P0[pid] && obsSeenP(t, pid)){ vis[pid] = 1; if(P0[pid].of) vis[P0[pid].of] = 1; } });
+function obsHid(t){ if(!t || !t.places) return [];
+  // Platzhalter (k "slot") sehen Beobachter nie, auch bei „Alles“ (Ferdinand 11.12.2026)
+  var P0 = t.places, slots = Object.keys(P0).filter(function(pid){ return P0[pid] && P0[pid].k==="slot"; }); if(obsCfg(t).plan==="all") return slots;
+  var vis = {}; Object.keys(P0).forEach(function(pid){ if(P0[pid] && P0[pid].k!=="slot" && obsSeenP(t, pid)){ vis[pid] = 1; if(P0[pid].of) vis[P0[pid].of] = 1; } });
   return Object.keys(P0).filter(function(pid){ return P0[pid] && !vis[pid]; }); }
 function obsKeep(t){ var r = {}; if(!t || obsCfg(t).plan!=="today") return r; var P0 = t.privP || {};
   var hid = obsHid(t); ((t.order||{})[todayKey()]||[]).forEach(function(pid){ var q = t.places[pid]; if(q && hid.indexOf(pid)>-1 && !P0[pid] && !(q.of && P0[q.of]) && q.k!=="hotel") r[pid] = 1; });

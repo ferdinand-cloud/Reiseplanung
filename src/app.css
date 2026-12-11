@@ -9220,3 +9220,51 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 /* KI-Chat aus einem Bereich: Kontextzeile einzeilig mit … statt unter die Kopfknöpfe zu laufen */
 .ai-tt small::before{flex:0 0 7px}
 .ai-tt small .ai-cx{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* Platzhalter-Karte Entwurf F „Karte führt“ + Übernehmen-Seite Variante 1 (Ferdinand 11.12.2026) */
+#plhPop .plh-f{gap:10px}
+#plhPop .sh-head .plh-more svg{width:18px;height:18px}
+.plh-st{display:flex;align-items:center;gap:10px;margin:0 2px}
+.plh-ppl{display:flex;flex:none}
+.plh-pp{display:block;margin-left:-6px;border-radius:50%;box-shadow:0 0 0 1.5px var(--pg-isl,var(--sheet))}.plh-pp:first-child{margin-left:0}
+.plh-pp .ch-av{width:26px;height:26px;font-size:11px}
+.plh-pp.off .ch-av{opacity:.45;outline:1.25px dashed color-mix(in srgb,var(--ink) 35%,transparent);outline-offset:-1px;filter:grayscale(1)}
+.plh-stt{flex:1;min-width:0;font:400 14px/1.25 var(--f-body);color:var(--muted)}.plh-stt b{font-weight:600;color:var(--ink)}
+.plh-stt small{display:block;margin-top:2px;font:400 12.5px/1.25 var(--f-body);color:var(--muted)}
+.plh-chat{flex:none;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 4px;border:0;background:none;color:var(--accent);font:600 14.5px/1 var(--f-body);cursor:pointer}.plh-chat svg{width:17px;height:17px}
+.plh-isl.plh-slim li{gap:10px;padding:5px 12px;min-height:54px}
+.plh-isl.plh-slim li+li::before{left:52px}
+.plh-slim .plh-at{display:block;margin:0;padding:4px 0;border:0;background:none;text-align:left;cursor:pointer;color:inherit}
+.plh-slim .plh-at b,.plh-slim .plh-at small{white-space:normal;overflow:visible;text-overflow:clip}
+.plh-num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--muted);font:600 13px/1 var(--f-body)}
+.plh-num.ld{background:var(--accent);color:var(--onac)}
+.plh-num.plh-plus{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}.plh-num svg{width:15px;height:15px}
+.plh-v{flex:none;display:flex;align-items:center;gap:6px}
+.plh-avs{display:flex}.plh-avs .ch-av{width:22px;height:22px;font-size:10px;margin-left:-6px;box-shadow:0 0 0 1.5px var(--pg-isl,var(--sheet))}.plh-avs .ch-av:first-child{margin-left:0}
+.plh-vn{min-width:12px;text-align:right;font:600 15px/1 var(--f-body);color:var(--ink)}.plh-vn.z{color:color-mix(in srgb,var(--muted) 70%,transparent)}
+.plh-vote{flex:none;width:30px;height:30px;padding:0;border-radius:50%;border:1.25px solid color-mix(in srgb,var(--ink) 30%,transparent);background:transparent;display:grid;place-items:center;color:var(--onac);cursor:pointer}
+.plh-vote.on{background:var(--accent);border-color:var(--accent)}.plh-vote svg{width:16px;height:16px}
+.plh-isl.plh-slim li.plh-addr{min-height:50px;padding-right:6px}
+.plh-addr .plh-addt b{color:var(--accent);font-weight:600;font-size:15px}
+/* Platzhalter-Karte: Karte bleibt klar (Alternativen mit Schildern sichtbar), nur Antippen daneben schließt */
+#plhPop.plh-fm.sh-on,#plhPop.plh-fm.sh-on::before{background:transparent !important}
+.plh-src{flex:none;display:flex;gap:0}
+.plh-src button{width:32px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.plh-src button svg{width:19px;height:19px}.plh-src button.on{background:var(--fill);color:var(--ink)}
+.plh-sw{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:9px 14px;border:0;border-radius:16px;background:var(--pg-isl,var(--sheet));text-align:left;color:var(--ink);cursor:pointer}
+.plh-sw span{flex:1;min-width:0}.plh-sw b{display:block;font:500 15.5px/1.25 var(--f-body)}.plh-sw small{display:block;margin-top:2px;font:400 13px/1.25 var(--f-body);color:var(--muted)}
+.plh-foot{position:sticky;bottom:0;display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:10px 0 2px;margin-top:2px}
+.plh-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;border:0;border-radius:25px;background:var(--accent);color:var(--onac);font:600 16px/1 var(--f-body);cursor:pointer}
+.plh-go svg{width:18px;height:18px}.plh-go[disabled]{background:var(--fill);color:var(--muted);cursor:default}
+.plh-lnk{height:32px;border:0;background:none;color:var(--accent);font:500 14.5px/1 var(--f-body);cursor:pointer}
+/* Übernehmen-Seite */
+#plhTake > .plh-tk{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.plh-tks{margin:-6px 0 12px;text-align:center;font:400 13.5px/1.3 var(--f-body);color:var(--muted)}
+.plh-tkl li{padding:0 !important}
+.plh-tkr{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;margin:0;padding:10px 14px;border:0;background:none;text-align:left;color:var(--ink);cursor:pointer}
+.plh-tkt{flex:1;min-width:0}.plh-tkt b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font:500 15.5px/1.25 var(--f-body)}
+.plh-tkt small{display:block;margin-top:3px;font:400 13px/1.25 var(--f-body);color:var(--muted)}
+.plh-best{display:inline-block;padding:3px 8px;border-radius:10px;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent);font:600 12px/1.1 var(--f-body);font-style:normal}
+.plh-tkr .plh-tick{width:28px;height:28px}
+.plh-tkl li+li::before{left:14px !important}
+.plh-tkn{display:flex;gap:8px;margin:12px 4px 0;font:400 13.5px/1.35 var(--f-body);color:var(--muted)}.plh-tkn svg{flex:none;width:16px;height:16px;margin-top:1px}
+#plhTake .plh-foot{position:static;padding-top:14px}
