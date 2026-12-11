@@ -2,7 +2,7 @@
 
 Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFTcFmyTVYLadpZWTpqAHf1X (Leistensymbol beim Wischen früher färben)
 
-Prüfen: Zwischen den Seiten der Leiste wischen – das Symbol füllt sich, sobald die Glaskugel über die Hälfte ist bzw. beim Loslassen, nicht erst nach dem Wechsel · v1100
+Prüfen: Zwischen den Seiten der Leiste wischen – das Symbol füllt sich, sobald die Glaskugel über die Hälfte ist bzw. beim Loslassen, nicht erst nach dem Wechsel · v1101
 
 ## Auftrag
 
