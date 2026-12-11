@@ -1096,8 +1096,10 @@ function lpToHotel(){
 }
 /* Unterkunftsliste: gewählte Unterkunft wird Hotel der Reise (Zeitraum im Reise-Fenster prüfen) */
 // „Als Unterkunft vormerken“ nur für Unterkünfte (Kategorie aus OSM tourism=hotel/hostel/…) und selbst gesetzte Orte (z. B. Ferienwohnung); bereits markierte bleiben umschaltbar
-/* Auch eine Adresse kann eine Unterkunft sein (Ferdinand 11.12.2026): jeder Ort mit Lage, außer Fotospot, Platzhalter, Unterort */
-function canStay(p){ return !!p && p.k!=="photo" && p.k!=="slot" && !p.of && (p.c==="hotel" || !!p.own || hasLoc(p)); }
+/* Auch eine Adresse kann eine Unterkunft sein (Ferdinand 11.12.2026): Adresse = eigener Punkt, ohne Ortsart (nur „Sehenswert“ ohne
+   OSM-Klasse) oder Name mit Hausnummer. Parks, Lokale usw. bieten es weiterhin nicht an. */
+function adrLike(q){ return !!q && hasLoc(q) && (!!q.own || (q.c==="sight" && !q.cls && !q.gid) || /\d/.test(q.n||"")); }
+function canStay(p){ return !!p && p.k!=="photo" && p.k!=="slot" && !p.of && (p.c==="hotel" || !!p.own || adrLike(p)); }
 function stayHotel(pid){ return (T().hotels||[]).filter(function(h){ return h.src===pid; })[0] || null; }
 function stayToHotel(pid){ var p = P(pid); if(!p || !hasLoc(p)){ toast("Für diese Unterkunft fehlt die Lage auf der Karte", false); return; } closeJpMore(); closeJPop(); toHotel(p, pid); }
 function stayMark(pid){ var p = T().places[pid]; if(!p) return; closeJpMore();

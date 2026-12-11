@@ -604,7 +604,7 @@ function openPoiMore(btn){
   var h = "", lists = T().lists;
   if(poiStayOk(q) && dayByKey(cur)) h += row("poiplan", I(IC.add), "Zum Tagesplan", "Als Stopp an einem Tag einplanen");
   if(!isRO() && lists.length > 1) lists.forEach(function(l){ h += row("poiadd", I("<path d=\"M4 5h12M4 10h12M4 15h7\"/>"), "In „"+esc(lstNm(l))+"“ speichern", "In dieser Liste merken", " data-to=\"wish\" data-list=\""+l.id+"\""); });
-  if(!poiIsStay(q) && hasLoc(q) && !isRO() && !noTrip() && stayNights().length) h += row("poistay", I(IC.hotel), "Als Unterkunft", "Nächte wählen oder zur Auswahl merken"); // auch Adressen (Ferdinand 11.12.2026)
+  if(!poiIsStay(q) && adrLike(q) && !isRO() && !noTrip() && stayNights().length) h += row("poistay", I(IC.hotel), "Als Unterkunft", "Nächte wählen oder zur Auswahl merken"); // auch Adressen (Ferdinand 11.12.2026)
   if(hasLoc(q) && !q.zr && !zFind(q)) h += row("poimerk", I(IC.save), "Für später merken", "Im passenden Ziel, auch ohne Reise");
   h += row("poigm", I(IC.ext), "In Google Maps öffnen", "Öffnungszeiten, Bewertungen, Fotos");
   jpPopover("poi", btn, h, "poimore");

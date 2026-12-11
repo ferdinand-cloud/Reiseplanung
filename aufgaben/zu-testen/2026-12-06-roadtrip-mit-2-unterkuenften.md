@@ -15,4 +15,4 @@ Idee Ferdinand 2026-12-11 (Sprachchat), vor dem Bauen mit ihm abstimmen:
 
 Prüfen: Roadtrip mit 2–3 Zielen › Hotel merken (Ziel vorgewählt, änderbar) › Planer › Unterkünfte nach Ziel gruppiert, km zum eigenen Ziel · v1105
 Wunsch Ferdinand 2026-12-11: Auch eine Adresse kann eine Unterkunft sein (gewählt: überall – Suche und Ortskarte).
-Prüfen: „+“ bei Unterkünfte › Adresse eintippen (z. B. Ferienwohnung) erscheint als „Adresse · …“; Adresse auf der Karte › Mehr › „Als Unterkunft“ · v1108
+Prüfen: „+“ bei Unterkünfte › Adresse eintippen (z. B. Ferienwohnung) erscheint als „Adresse · …“; Adresse auf der Karte › Mehr › „Als Unterkunft“ (nur Adressen, nicht Parks/Lokale) · v1109
