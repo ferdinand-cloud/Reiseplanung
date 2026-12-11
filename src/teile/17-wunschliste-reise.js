@@ -1058,9 +1058,11 @@ function saveTrip(){
     Object.keys(S.trips).forEach(function(k){ if(S.trips[k].starter && S.trips[k].seed) delete S.trips[k]; });
     S.trips[t.id] = t; S.cur = t.id;
   } else {
-    var t2 = T();
+    var t2 = T(), zm0 = zMulti(t2), z0 = (t2.orte||[]).filter(function(o){ return o && o.id; })[0];
     delete t2.opt; t2.name = name.slice(0,60); t2.start = d.start; t2.end = d.end; t2.arr = d.arr; t2.dep = d.dep; t2.orte = orte;
     if(d.mv) ortMoveApply(t2, d.mv); // Tagesplan und Unterkünfte ziehen mit ihrem Ziel
+    // Neues Ziel dazu (Roadtrip): bisher gemerkte Unterkünfte bleiben beim bisherigen Ziel (Ferdinand 11.12.2026)
+    if(!zm0 && z0 && zMulti(t2) && orte.some(function(o){ return o.id===z0.id; })) Object.keys(t2.places).forEach(function(k){ var p = t2.places[k]; if(p && p.c==="hotel" && !p.zo) p.zo = z0.id; });
     if(fls.length || t2.flights) t2.flights = flSplitBk(t2, fls);
     t2.hotels.forEach(function(h){ if(h.from < d.start) h.from = d.start; if(h.to > d.end) h.to = d.end; }); // Unterkünfte bleiben, Nächte im neuen Zeitraum
     Object.keys(t2.order).forEach(function(k){ if(k < d.start || k > d.end) delete t2.order[k]; }); // Stopps außerhalb wandern zurück zu Gemerkt
@@ -1143,7 +1145,7 @@ function renderSheet(){
   renderWishPop(); shRender();
   if(toStay && !(PL.open && PL.v==="stay")){ plOpen("stay"); scheduleOverlay(); }
 }
-var RO_ACTS = {"gssave":1,"gsno":1,"grpaskyes":1,"grpplan":1,"gtsave":1,"chgrptake":1,"grpkind":1,"lpphoto":1,"placevis":1,"placevispick":1,"itemvis":1,"itemvispick":1,"vis":1,"rateover":1,"sugadd":1,"done":1,"plan":1,"planpick":1,"planend":1,"planins":1,"planinspick":1,"unplan":1,"swdel":1,"delplace":1,"wpark":1,"wunpark":1,"revisit":1,"revpick":1,"phmovepop":1,"phmoveto":1,"movepop":1,"movepick":1,"grppick":1,"grpset":1,"grpmanage":1,"grpdel":1,"grpedit":1,"newwish":1,"newlist":1,"dellist":1,"lmode":1,"legalt":1,"rate":1,"jphl":1,"jhl":1,"jins":1,"phdel":1,"tripedit":1,"deltrip":1,"lpday":1,"lpwish":1,"lphotel":1,"stay2h":1,"staymark":1,"stayadd":1,"staybook":1,"staygap":1,"staysave":1,"stayunbook":1,"staymerk":1,"stayday":1,"poiadd":1,"undo":1,"tadd":1,"tdel":1,"pick":1,"arm":1,"move":1,"time":1}; // Details (jpedit) dürfen alle öffnen: ansehen und kommentieren
+var RO_ACTS = {"stayzo":1,"gssave":1,"gsno":1,"grpaskyes":1,"grpplan":1,"gtsave":1,"chgrptake":1,"grpkind":1,"lpphoto":1,"placevis":1,"placevispick":1,"itemvis":1,"itemvispick":1,"vis":1,"rateover":1,"sugadd":1,"done":1,"plan":1,"planpick":1,"planend":1,"planins":1,"planinspick":1,"unplan":1,"swdel":1,"delplace":1,"wpark":1,"wunpark":1,"revisit":1,"revpick":1,"phmovepop":1,"phmoveto":1,"movepop":1,"movepick":1,"grppick":1,"grpset":1,"grpmanage":1,"grpdel":1,"grpedit":1,"newwish":1,"newlist":1,"dellist":1,"lmode":1,"legalt":1,"rate":1,"jphl":1,"jhl":1,"jins":1,"phdel":1,"tripedit":1,"deltrip":1,"lpday":1,"lpwish":1,"lphotel":1,"stay2h":1,"staymark":1,"stayadd":1,"staybook":1,"staygap":1,"staysave":1,"stayunbook":1,"staymerk":1,"stayday":1,"poiadd":1,"undo":1,"tadd":1,"tdel":1,"pick":1,"arm":1,"move":1,"time":1}; // Details (jpedit) dürfen alle öffnen: ansehen und kommentieren
 function isViewer(){ return !!(acct.user && S && isViewerOf(S.cur)); }
 /* Abgeschlossene Reise: Ansicht wie für Beobachter, bis man „Reise bearbeiten“ wählt (gilt nur in dieser Sitzung und für diese Reise) */
 /* Ansichts- und Bearbeitungsmodus eigener Reisen: abgeschlossene starten in der Ansicht, alle anderen im Bearbeiten.

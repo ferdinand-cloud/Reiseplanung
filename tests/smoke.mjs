@@ -7646,6 +7646,38 @@ await test("Unterkunft einplanen Entwurf B (11.12.2026): Tag antippen, Band, Nur
   ok(await rp(`T().hotels.length===1 && T().hotels[0].n==="Leisten Hotel"`), "Einplanen aus der Liste speichert nicht");
 });
 
+await test("Roadtrip-Unterkünfte (11.12.2026): Ziel beim Merken vorgewählt und änderbar, Kandidaten nach Ziel gruppiert mit km zu diesem Ziel, neues Ziel behält bisheriges", async () => {
+  await seed();
+  await rp(`(function(){ var t = T(), w = addD(t.start, 2); t.hotels = [];
+    t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:t.start, to:w}, {id:"o2", n:"Boston", la:42.36, lo:-71.06, from:w, to:t.end}];
+    t.places.hb = {id:"hb", n:"Boston Inn", c:"hotel", la:42.355, lo:-71.065, list:"l_main", note:"", addr:""};
+    dirty(); renderAll(); return true; })()`);
+  // Merken eines Hotels in New York: Ziel New York vorgewählt, Nächte = New-York-Nächte; Wechsel auf Boston
+  await rp(`stayOpen({pt:{n:"Midtown Hotel", la:40.7591, lo:-73.9871}}); true`); await page.waitForTimeout(500);
+  ok(await rp(`STAY.zo==="o1" && STAY.from===T().start && STAY.to===addD(T().start, 2)`), "Ziel/Nächte nicht vorgewählt: "+await rp(`JSON.stringify(STAY)`));
+  ok(await page.locator("#stayPop .sy-zo .fchip.on").innerText()==="New York", "Ziel-Auswahl fehlt im Bereich");
+  await click(`#stayPop [data-act=stayzo][data-v=o2]`); await page.waitForTimeout(100);
+  ok(await rp(`STAY.zo==="o2" && STAY.from===addD(T().start, 2)`), "Ziel ändern setzt Nächte nicht");
+  await click(`#stayPop [data-act=stayzo][data-v=o1]`); await page.waitForTimeout(100);
+  await click("#stayPop [data-act=staymerk]"); await page.waitForTimeout(200);
+  ok(await rp(`stayCands().filter(function(p){ return p.n==="Midtown Hotel" && p.zo==="o1"; }).length===1`), "Gemerktes Hotel ohne Ziel");
+  await rp(`stayClose(); true`);
+  // Planer › Unterkünfte: Gruppen New York / Boston, km zum eigenen Ziel (nicht zur Mitte aller Ziele)
+  const g = JSON.parse(await rp(`(function(){ var d = document.createElement("div"); d.innerHTML = renderStay(); return JSON.stringify({zh:[].map.call(d.querySelectorAll(".stay-zh"), function(e){ return e.textContent; }),
+    sub:[].map.call(d.querySelectorAll(".scard.cand small"), function(e){ return e.textContent; })}); })()`));
+  ok(g.zh.join("|")==="New York|Boston", "Gruppen falsch: "+JSON.stringify(g));
+  ok(g.sub.some(function(x){ return /zu New York/.test(x); }) && g.sub.some(function(x){ return /zu Boston/.test(x); }) && !g.sub.some(function(x){ return /zu den Zielen|\d{2,} km/.test(x); }), "km nicht zum eigenen Ziel: "+JSON.stringify(g));
+  // Reise mit nur einem Ziel: keine Ziel-Auswahl; zweites Ziel kommt dazu → Gemerkte bleiben beim bisherigen Ziel
+  await rp(`(function(){ var t = T(); t.orte = [{id:"o1", n:"New York", la:40.742, lo:-73.989, from:"", to:""}]; t.places.hb.zo = ""; delete t.places.hb.zo; delete t.places[Object.keys(t.places).filter(function(k){ return t.places[k].n==="Midtown Hotel"; })[0]].zo; dirty(); renderAll(); return true; })()`);
+  await rp(`stayOpen({pid:"hb"}); true`); await page.waitForTimeout(300);
+  ok(await page.locator("#stayPop .sy-zo").count()===0, "Ziel-Auswahl bei nur einem Ziel");
+  await rp(`stayClose(); true`);
+  await rp(`(function(){ var t = T(); tdraft = tripToDraft(t, "edit"); var d = tdraft, w = addD(t.start, 2); d.orte[0].from = t.start; d.orte[0].to = w; d.orte[0].loc = "40.742,-73.989";
+    d.orte.push({n:"Boston", loc:"42.36,-71.06", from:w, to:t.end}); return true; })()`);
+  const err = await rp(`(function(){ var r = saveTrip(); tdraft = null; return r || ""; })()`).catch(e => "x:"+e.message);
+  ok(await rp(`T().places.hb.zo==="o1"`), "Bisherige Unterkunft nicht beim bisherigen Ziel: "+err+" "+await rp(`JSON.stringify(T().orte)+JSON.stringify(T().places.hb)`));
+});
+
 await test("Ebene Wünsche aus: nach Listenwechsel und Einklappen keine Wunsch-Pins", async () => {
   await seed();
   await rp(`layers.wish = false; select(null); tab = "wish"; setSheet("mid"); renderSheet(); fitPoints(wishes()); drawOverlay();`);

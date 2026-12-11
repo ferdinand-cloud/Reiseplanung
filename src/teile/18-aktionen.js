@@ -1026,6 +1026,7 @@ document.addEventListener("click", function(e){
     case "staybk": var bku = bkFor({h:t.getAttribute("data-h")||"", pid:t.getAttribute("data-pid")||""}); if(bku) window.open(bku, "_blank", "noopener"); break;
     case "staybkpop": if(STAY){ stayKeep(); var bkp = STAY.pid ? P(STAY.pid) : STAY.hid ? hotelById(STAY.hid) : {n:STAY.n, addr:STAY.pt && STAY.pt.addr}; if(bkp) window.open(bkUrl(bkp, STAY.from, STAY.to), "_blank", "noopener"); } break;
     case "stayunbook": stayUnbook(); break;
+    case "stayzo": stayZo(t.getAttribute("data-v")); break;
     case "stayday": if(Date.now() - STAYDRAG > 400) stayDay(t.getAttribute("data-d")); break;
     case "stayrow": stayRow(); break;
     case "staymerk": stayMerk(); break;

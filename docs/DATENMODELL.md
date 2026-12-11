@@ -46,7 +46,7 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | `arr`, `dep`, `flights` | Anreise, Abreise, Flüge |
 | `hotels`, `stayB` | Unterkünfte; `stayB` = Buchungsdaten (**privat**) |
 | `orte`, `ziel` | Ziele der Reise; `ziel` = Eintrag ist ein Ziel statt einer Reise |
-| `places` | Map Ort-ID → Ort `{n, la, lo, c, addr, …, of}` (`of` = Unterort von); `k:'photo'` = Fotospot, dazu `rnc` = Ziel-ID aus `orte` bzw. `'*'` (Sammel-Fotospot „Fotos aus …“ beim Fotos zuordnen einer nachgetragenen Reise, ohne Aufnahmeort, Lage = Stadtmitte oder keine, 11.12.2026); `k:'slot'` = Platzhalter im Tagesplan `{n, st, c, alt:[Ort-IDs], pick, vote}` ohne Lage, `vote {m, c, at, end?}` = seine Abstimmung (Nachricht `m` im Reisechat `c`, 11.12.2026; `end` = ohne Übernahme beendet), gewählter Stopp trägt `phx`; Beobachter bekommen Platzhalter nie (`obsHid`) |
+| `places` | Map Ort-ID → Ort `{n, la, lo, c, addr, …, of}` (`of` = Unterort von; `zo` = bei Unterkünften `c:'hotel'` das Ziel aus `orte` (ID), zu dem der Kandidat gehört, Roadtrip 11.12.2026); `k:'photo'` = Fotospot, dazu `rnc` = Ziel-ID aus `orte` bzw. `'*'` (Sammel-Fotospot „Fotos aus …“ beim Fotos zuordnen einer nachgetragenen Reise, ohne Aufnahmeort, Lage = Stadtmitte oder keine, 11.12.2026); `k:'slot'` = Platzhalter im Tagesplan `{n, st, c, alt:[Ort-IDs], pick, vote}` ohne Lage, `vote {m, c, at, end?}` = seine Abstimmung (Nachricht `m` im Reisechat `c`, 11.12.2026; `end` = ohne Übernahme beendet), gewählter Stopp trägt `phx`; Beobachter bekommen Platzhalter nie (`obsHid`) |
 | `order` | Map Tag → Ort-ID[] (Tagesplan) |
 | `done`, `times`, `notes`, `rating`, `overrated` | je Ort: erledigt, Uhrzeit, Notiz, Bewertung |
 | `rateU`, `overU` | Bewertung je Person (uid → Ort-ID → Wert) |

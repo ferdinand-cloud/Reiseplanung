@@ -357,6 +357,8 @@ body.gated .tabbar,body.kb-sheet .tabbar,body.notrip .tabs,body.notrip #rail,bod
 .sgap{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1.5px dashed color-mix(in srgb,var(--ink) 22%,transparent);border-radius:14px;padding:10px 12px;margin:0 0 8px;color:var(--muted);font-size:14px}
 .sgap span{display:flex;flex-direction:column}.sgap small{font-size:12px}
 .stay-sort{margin:0 0 8px}
+.stay-zh{margin:12px 4px 6px;font:600 14px/1.3 var(--f-body);color:var(--ink)}
+#stayPop .sy-zo{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 10px}
 .staypop select{min-width:0;flex:1;font:inherit;color:var(--ink);background:none;border:0;text-align:right;padding:4px 0}
 .staypop .sy-two{display:flex;align-items:center;gap:8px}.staypop .sy-two > span{flex:0 0 auto}
 .staypop .sy-two input[type=time]{flex:0 0 104px;width:104px;min-width:0;font:inherit;color:var(--ink);background:var(--fill,var(--chip));border:0;border-radius:8px;padding:6px 8px}

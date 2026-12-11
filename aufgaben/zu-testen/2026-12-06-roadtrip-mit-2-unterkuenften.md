@@ -12,3 +12,5 @@ Idee Ferdinand 2026-12-11 (Sprachchat), vor dem Bauen mit ihm abstimmen:
 - Nur bei Reisen mit mehreren Zielen: Beim Merken einer Unterkunft wird sie gleich einem Ziel der Reise zugeordnet. Die km-Angabe bezieht sich dann auf dieses Ziel, beim Einplanen erscheinen die Kandidaten beim passenden Ziel.
 - Reise mit nur einem Ziel: keine Zuordnung nötig, nichts abfragen.
 - Kommt nachträglich ein weiteres Ziel hinzu, sind alle bis dahin gemerkten Hotels dem bisherigen Ziel (vorherigen Ort) zugeordnet.
+
+Prüfen: Roadtrip mit 2–3 Zielen › Hotel merken (Ziel vorgewählt, änderbar) › Planer › Unterkünfte nach Ziel gruppiert, km zum eigenen Ziel · v1105
