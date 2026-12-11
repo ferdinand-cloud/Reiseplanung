@@ -4,7 +4,7 @@ Eingang: 2026-12-11 · Quelle: Sprachchat · Thread: Entwürfe für den Planer h
 
 Entscheiden: Design des Planers – A Tagesfaden, B Route und Tage oder C Ziel für Ziel · Vorschläge in Projektdateien planer-entwuerfe-1112/ (planer-uebersicht.png) und im Thread
 Entschieden: 2026-12-11 – B · Route und Tage
-Prüfen: Planer (Reise-Menü › Planer) im neuen Aufbau „Route und Tage“ – Route oben als eine Insel (Ziele am Griff ziehen, Nächte −/+, Etappe antippen), runde Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum, darunter Tage je Ziel (Überschrift klappt ein); auch im Dunkelmodus · v1075
+Prüfen: Planer (Reise-Menü › Planer) im neuen Aufbau „Route und Tage“ – Route oben als eine Insel (Ziele am Griff ziehen, Nächte −/+, Etappe antippen), runde Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum, darunter Tage je Ziel (Überschrift klappt ein); auch im Dunkelmodus · v1080
 
 ## Auftrag
 

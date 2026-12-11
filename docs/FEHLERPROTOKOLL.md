@@ -1094,4 +1094,4 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 ## 11.12.2026 – Planer „Route und Tage“: Gemerktes lässt sich nicht auf den letzten Tag ziehen (Volllauf v1075)
 - Symptom: Klicktest „Planer: eigene Seite …“ in der Action: „Gemerkter Ort nicht auf den Tag gezogen“.
 - Ursache: Im neuen Aufbau enden die Tage am Seitenende (die runden Knöpfe stehen jetzt oben). Die Meldung „… verschoben · Rückgängig“ lag dadurch über dem letzten Tag; das Ziehen sucht den Tag unter dem Finger und fand die Meldung.
-- Lösung (v1079): 92 px Luft unter dem letzten Abschnitt, der letzte Tag lässt sich über die Meldung hochscrollen. Test im selben Klicktest ergänzt. Lehre in FALLEN.md 11.
+- Lösung (v1080): 92 px Luft unter dem letzten Abschnitt, der letzte Tag lässt sich über die Meldung hochscrollen. Test im selben Klicktest ergänzt. Lehre in FALLEN.md 11.
