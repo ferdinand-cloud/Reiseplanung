@@ -88,6 +88,15 @@ jobs:
         run: |
           npx --yes "$FIREBASE_TOOLS" functions:artifacts:setpolicy --project "$PROJEKT" --location "$REGION" --days 1 --force || echo "::warning::Aufräum-Regel nicht gesetzt"
           npx --yes "$FIREBASE_TOOLS" deploy --only functions --project "$PROJEKT" --non-interactive --force
+      - name: Auslöser dürfen ihre Funktion aufrufen (run.invoker je Funktion)
+        # Eventarc ruft jede Funktion mit ihrem eigenen Dienstkonto auf – ohne run.invoker auf dem EIGENEN Dienst antwortet Cloud Run 403
+        # und die Funktion läuft nie (Fehler 08.12.2026). Bisher von Hand per einrichten.sh, jetzt nach jedem Hochladen automatisch.
+        run: |
+          for f in pushchat antwortpush antwortpushpriv markiertpush freundpush reisepush beobanfragepush ankuendigungpush tipppush pubvergleich beobachterabend; do
+            gcloud run services add-iam-policy-binding "$f" --region="$REGION" --project="$PROJEKT" \
+              --member="serviceAccount:push-chat@$PROJEKT.iam.gserviceaccount.com" --role=roles/run.invoker --quiet >/dev/null 2>&1 \
+              && echo "run.invoker: $f" || echo "::warning::run.invoker für $f nicht gesetzt"
+          done
       - name: Aufräumen
         if: always()
         run: rm -f functions/.env

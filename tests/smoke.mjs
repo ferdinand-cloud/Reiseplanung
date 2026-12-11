@@ -12807,7 +12807,7 @@ await test("Chat-Analyse 08.12.: Banner-Tipp über fremdem Profil bzw. Konto-Sei
   await rp(`closeSettings(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 
-await test("Push: Sperrbildschirm-Schalter (nicht verfügbar / Home-Bildschirm / an), Vorschau, Gerät abmelden, Tipp öffnet Chat", async () => {
+await test("Push: Sperrbildschirm-Schalter (nicht verfügbar / Home-Bildschirm / an), Vorschau, Push für alle Arten (11.12.), Gerät abmelden, Tipp öffnet Chat", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; window.__pb = pushBrauchtHome; window.__db0 = fbDb; window.__ps = [];
     PUSH.cfg = true; PUSH.vapid = ""; PUSH.on = false; closeMenus(); accView = "s-mitt"; openSettings(); true`); await page.waitForTimeout(700);
@@ -12825,7 +12825,14 @@ await test("Push: Sperrbildschirm-Schalter (nicht verfügbar / Home-Bildschirm /
   ok(await rp(`pushPv()==="name" && window.__ps.some(function(x){ return x[0]==="set" && x[1]==="push/"+acct.user.uid && x[2].pv==="name"; })`), "Vorschau nicht gespeichert: "+await rp(`JSON.stringify(window.__ps)`));
   // Chat-Mitteilungen aus → Server erfährt es
   // Entwurf B: Push je Art eigener Haken (App-Haken bleibt unberührt)
-  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntpush]').length===4 && !document.querySelector('#ntKinds [data-act=ntpush].dim')`), "Push-Haken fehlen oder gedimmt");
+  // seit 11.12.2026 („Alle vier ergänzen“): Push für alle 8 Arten, nur „Reisen, denen du folgst“ ohne App-Haken
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntpush]').length===8 && !document.querySelector('#ntKinds [data-act=ntpush].dim') && document.querySelectorAll('#ntKinds .nt-none').length===1`), "Push-Haken fehlen oder gedimmt: "+await rp(`document.querySelectorAll('#ntKinds [data-act=ntpush]').length`));
+  for(const k of ["cmt", "like", "trip", "plan"]){
+    await click('#acctPop [data-act=ntpush][data-k="'+k+'"]'); await page.waitForTimeout(150);
+    ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off["${k}"]===true; }) && ntOn("${k}") && !ntPushOn("${k}")`), "Push "+k+" aus nicht an den Server gemeldet");
+    await click('#acctPop [data-act=ntpush][data-k="'+k+'"]'); await page.waitForTimeout(150);
+  }
+  ok(await rp(`window.__ps.slice(-1)[0][2].off.plan===false`), "Push Pläne wieder an nicht gemeldet");
   await click('#acctPop [data-act=ntpush][data-k="chat"]'); await page.waitForTimeout(200);
   ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off.chat===true; }) && ntOn("chat") && !ntPushOn("chat")`), "Chat-Push aus nicht an den Server gemeldet");
   await click('#acctPop [data-act=ntpush][data-k="friend"]'); await page.waitForTimeout(200);
@@ -12834,11 +12841,15 @@ await test("Push: Sperrbildschirm-Schalter (nicht verfügbar / Home-Bildschirm /
   // Ausschalten = Gerät abmelden
   await click('#pushRows [data-act=pushset]'); await page.waitForTimeout(400);
   ok(await rp(`window.__ps.some(function(x){ return x[0]==="del" && x[1]==="push/"+acct.user.uid+"/subs/dtest"; }) && !PUSH.on && !lsGet("rp-pushsid")`), "Gerät nicht abgemeldet: "+await rp(`JSON.stringify(window.__ps)`));
-  ok(await rp(`document.querySelector('#pushRows [data-act=pushset]').getAttribute("aria-checked")==="false" && $("pushPv").classList.contains("ag-dis") && document.querySelectorAll('#ntKinds [data-act=ntpush].dim').length===4`), "Schalter nach Aus nicht aus / Sperrbildschirm und Push-Haken nicht gedimmt");
+  ok(await rp(`document.querySelector('#pushRows [data-act=pushset]').getAttribute("aria-checked")==="false" && $("pushPv").classList.contains("ag-dis") && document.querySelectorAll('#ntKinds [data-act=ntpush].dim').length===8`), "Schalter nach Aus nicht aus / Sperrbildschirm und Push-Haken nicht gedimmt");
   // Tipp auf Mitteilung (Nachricht vom Service Worker) öffnet den Chat; ungültige Kennung wird ignoriert
   await rp(`fbDb = window.__db0; closeSettings(); window.__op = []; window.__ocp = openChPage; openChPage = function(id){ window.__op.push(id); };
     CH.got = true; CH.byId = {c_push:{id:"c_push", members:["u_me", "u_x"]}}; pushOpenChat("c_push"); pushOpenChat("../x"); true`); await page.waitForTimeout(400);
   ok(await rp(`window.__op.length===1 && window.__op[0]==="c_push"`), "Chat nicht geöffnet: "+await rp(`JSON.stringify(window.__op)`));
+  // Ziel ?mitteilungen=1 (Einladungen, Ankündigungen, Tipps) öffnet die Mitteilungen
+  await rp(`ntUid = ntUid || "u_me"; pushGoUrl(location.origin+"/?mitteilungen=1"); true`); await page.waitForTimeout(600);
+  ok(await rp(`ntPage && !$("ntView").hidden`), "?mitteilungen=1 öffnet die Mitteilungen nicht");
+  await rp(`closeNtPage(); true`);
   const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
   ok(/addEventListener\("push"/.test(sw) && /notificationclick/.test(sw) && /rpPush/.test(sw), "Service Worker ohne Push-Empfang");
   await rp(`openChPage = window.__ocp; pushBrauchtHome = window.__pb; delete Notification.permission; PUSH.on = false; PUSH.vapid = ""; PUSH.cfg = false; lsSet("rp-pushpv", ""); CH.byId = {}; CH.list = []; CH.got = false; true`);
@@ -13007,7 +13018,7 @@ await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats
   const txt = () => rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
   let t1 = await txt();
   ok(/Chat-Nachrichten/.test(t1) && /Gefällt mir/.test(t1) && /Kommentare und Erwähnungen/.test(t1) && /Reisen/.test(t1), "Schalter je Art fehlen: "+t1.slice(0, 300));
-  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===7 && document.querySelectorAll('#ntKinds .nt-none').length===5 && /App/.test(document.querySelector(".nt-cols").textContent) && /Markierungen/.test(document.querySelector("#ntKinds").textContent) && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent) && /Reisen, denen du folgst/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten an (inkl. Reisepläne und Tipps, Reisen, denen du folgst)");
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===7 && document.querySelectorAll('#ntKinds .nt-none').length===1 && /App/.test(document.querySelector(".nt-cols").textContent) && /Markierungen/.test(document.querySelector("#ntKinds").textContent) && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent) && /Reisen, denen du folgst/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten an (inkl. Reisepläne und Tipps, Reisen, denen du folgst)");
   ok(/Mia Muster/.test(t1) && !/Lauter Lars/.test(t1), "Stumme Chats falsch gelistet: "+t1);
   await shot("einstellungen-mitteilungen");
   await click('#acctPop [data-act=ntgrp][data-k="like"]'); await page.waitForTimeout(200);

@@ -1,0 +1,67 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, ziel } from "../lib/mitteilung-logik.js";
+
+const T = 1.8e12;
+const doc = { members: ["a", "b", "c", "v"], viewers: ["v"], owner: "a", name: "Rom" };
+const ks = (L) => L.map((e) => e.an + ":" + e.art + ":" + e.k).sort();
+
+test("Kommentar: Erwähnung vor Antwort vor Foto vor Kommentar, eine Mitteilung je Person", () => {
+  const c = { by: "b", at: T, pid: "ph:f1", text: "Schön!", mentions: ["c"], replyTo: "x", replyToUid: "a" };
+  assert.deepEqual(ks(kommentarEmpf(c, doc, { by: "a" }, false, T)), ["a:cmt:re", "c:cmt:men"]);
+  assert.deepEqual(ks(kommentarEmpf({ by: "b", at: T, pid: "p1", text: "x" }, doc, null, false, T)), ["a:cmt:cm", "c:cmt:cm"]);
+  assert.deepEqual(ks(kommentarEmpf({ by: "b", at: T, pid: "ph:f1", text: "x" }, doc, { by: "c" }, false, T)), ["a:cmt:cm", "c:cmt:phc"]);
+});
+test("Kommentar: Beobachter nur bei Erwähnung/Antwort öffentlicher Kommentare, nie bei privaten", () => {
+  const c = { by: "b", at: T, pid: "p1", mentions: ["v"] };
+  assert.ok(ks(kommentarEmpf(c, doc, null, false, T)).includes("v:cmt:men"));
+  assert.ok(!ks(kommentarEmpf(c, doc, null, true, T)).some((x) => x.startsWith("v:")));
+  assert.ok(!ks(kommentarEmpf({ by: "b", at: T, pid: "p1" }, doc, null, false, T)).some((x) => x.startsWith("v:")));
+});
+test("Kommentar: nie an sich selbst, nicht an Fremde, nicht alt, Absender muss Mitglied sein", () => {
+  assert.deepEqual(kommentarEmpf({ by: "b", at: T, pid: "p1", mentions: ["b", "zz"] }, { members: ["b"] }, null, false, T), []);
+  assert.deepEqual(kommentarEmpf({ by: "b", at: T - 11 * 60000, pid: "p1" }, doc, null, false, T), []);
+  assert.deepEqual(kommentarEmpf({ by: "zz", at: T, pid: "p1" }, doc, null, false, T), []);
+});
+test("Gefällt mir: nur an Urheber des Fotos bzw. Kommentars", () => {
+  assert.deepEqual(ks(kommentarEmpf({ by: "b", at: T, pid: "lk:f1" }, doc, { by: "c" }, false, T)), ["c:like:lk"]);
+  assert.deepEqual(ks(kommentarEmpf({ by: "b", at: T, pid: "lc:k1", cby: "a" }, doc, null, false, T)), ["a:like:lc"]);
+  assert.deepEqual(kommentarEmpf({ by: "b", at: T, pid: "lk:f1" }, doc, { by: "b" }, false, T), []);
+  assert.deepEqual(kommentarEmpf({ by: "b", at: T, pid: "lk:f1" }, doc, null, false, T), []);
+});
+test("Texte und Sperrbildschirm ohne Text", () => {
+  assert.deepEqual(kommentarText("men", "Lena", "Rom", "", "Hallo @Ferdinand", true), { title: "Lena hat dich erwähnt", body: "Hallo @Ferdinand" });
+  assert.deepEqual(kommentarText("men", "Lena", "Rom", "", "Hallo", false), { title: "Lena hat dich erwähnt", body: "In „Rom“" });
+  assert.equal(kommentarText("cm", "Lena", "Rom", "Kolosseum", "", true).title, "Lena hat „Kolosseum“ kommentiert");
+  assert.equal(kommentarText("lk", "Lena", "Rom", "", "❤", true).body, "In „Rom“");
+  assert.equal(artAus({ off: { cmt: true } }, "cmt"), true);
+  assert.equal(artAus({ off: { reise: true } }, "cmt"), false);
+});
+test("Reise: Beitritt an Besitzer, neue Einladungen", () => {
+  const r = reiseAenderung({ owner: "a", members: ["a"], invites: ["x@y.de"] }, { owner: "a", members: ["a", "b", "v"], viewers: ["v"], invites: ["x@y.de", "Neu@Y.de"], viewInvites: ["Neu@Y.de"] });
+  assert.deepEqual(r.beitritt, [{ an: "a", wer: "b", beob: false }, { an: "a", wer: "v", beob: true }]);
+  assert.deepEqual(r.einladung, [{ mail: "neu@y.de", beob: true }]);
+  assert.deepEqual(reiseAenderung(null, { owner: "a", members: ["a", "b"] }).beitritt, []);
+  assert.deepEqual(reiseAenderung({ owner: "a", members: ["a"] }, { owner: "a", members: ["a", "b"], deleted: true }).beitritt, []);
+  assert.equal(reiseText("join", "Lena", "Rom", false).title, "Lena ist „Rom“ beigetreten");
+});
+test("Beobachter-Anfrage an Besitzer laut Reise", () => {
+  assert.deepEqual(beobAnfrage({ from: "b", trip: "t1", owner: "zz", at: Date.now() }, "t1_b", { owner: "a", name: "Rom" }), { an: "a", von: "b", reise: "Rom" });
+  assert.equal(beobAnfrage({ from: "b", trip: "t1" }, "t1_c", { owner: "a" }), null);
+  assert.equal(beobAnfrage({ from: "a", trip: "t1" }, "t1_a", { owner: "a" }), null);
+});
+test("Ankündigung und Tipp", () => {
+  assert.equal(ankuendigung({ by: "b", byn: "Lena", z: "Lissabon", at: T }, "a", T).title, "Lena fährt nach Lissabon");
+  assert.equal(ankuendigung({ by: "b", z: "L", at: T, nt: false }, "a", T), null);
+  assert.equal(ankuendigung({ by: "b", z: "L", at: T, until: "2020-01-01" }, "a", T), null);
+  assert.equal(ankuendigung({ by: "a", z: "L", at: T }, "a", T), null);
+  assert.deepEqual(tipp({ from: "b", fromN: "Lena", kind: "p", n: "Café X", at: T }, "a", T), { an: "a", von: "b", title: "Lena hat dir einen Tipp geschickt", body: "Café X" });
+});
+test("Nachricht: Declarative Web Push, Ziel Reise oder Mitteilungen", () => {
+  assert.equal(ziel("https://x/", { tid: "t1", pid: "p1" }), "https://x/?reise=t1&ort=p1");
+  assert.equal(ziel("https://x/", {}), "https://x/?mitteilungen=1");
+  const m = JSON.parse(artNachricht({ art: "like", title: "A", body: "B" }, "https://x/"));
+  assert.equal(m.web_push, 8030);
+  assert.equal(m.notification.navigate, "https://x/?mitteilungen=1");
+  assert.equal(m.notification.data.art, "like");
+});
