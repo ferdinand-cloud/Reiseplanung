@@ -8549,6 +8549,7 @@ await test("Planer: eigene Seite „Route und Tage“ – Zeitraum, Ziele mit N�
   await plDrag(`#plView .pl-st.wish[data-id=wB] .pl-sg`, `#plView .pl-dw[data-day="${kb}"] .pl-day`);
   ok(await rp(`dayOf("wB")`)===kb && (await page.locator(gmb).count())===0, "Gemerkter Ort nicht auf den Tag gezogen");
   // „Tag auf der Karte planen“: Planer zu, Tag offen
+  await page.locator(`#plView [data-act=plday][data-day="${k}"]`).evaluate(e => e.scrollIntoView({block:"center"})); await page.waitForTimeout(150); // sonst liegt der Knopf unter dem festen Kopf (wackelte unter Last)
   await click(`#plView [data-act=plday][data-day="${k}"]`); await page.waitForTimeout(250);
   ok(!(await visible("#plView")) && await rp(`cur`)===k, "Tag aus dem Planer nicht geöffnet");
 });
