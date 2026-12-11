@@ -7,6 +7,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 ---
 
 
+## 11.12.2026 · „Fehlermeldung“ beim Wischen zwischen den Hauptseiten (nur von links nach rechts, z. B. Chats → Lupe)
+
+**Meldung (Ferdinand 10.12., Screenshot IMG_3433 11.12. 00:59):** Beim Wischen nach rechts erscheint eine Fehlermeldung, auch an anderen Stellen, nie in der Gegenrichtung.
+**Ursache (mit Beleg):** Keine Programm-Fehlermeldung. Der Screenshot zeigt die Suche zweimal übereinander: links ein abgedunkeltes, versetztes Bild mit eigener Leiste, rechts eine Karte mit großen runden Ecken – das ist die Zurück-Geste von iOS (Bild der vorigen Seite), die gleichzeitig mit dem App-Wischen lief; die übereinanderliegenden Texte („Oehlungen“) wirken wie ein Fehler. iOS bietet die Geste, weil das Öffnen eines Chats einen Verlaufseintrag anlegt (`{rpx}` bleibt danach stehen). Das Seitenwischen (`21b-seitenwischen.js`) lauschte passiv und überließ den linken Rand iOS; im Chat und beim Zurückwischen war der Rand schon abgefangen (Regel 3 Nr. 10, IMG_3391). Nur links → rechts, weil iOS nur diese Zurück-Geste hat. Das mitgeschickte Fehlerprotokoll enthält nur ältere Karten-Fehler (v901/v918, 09.12.), keinen Eintrag zum Wischen – passt dazu.
+**Lösung:** touchstart im Seitenwischen nicht mehr passiv; Start < 24 px vom linken Rand (außer auf Knöpfen) per `preventDefault`, die App wischt selbst. Die alte Ausnahme „linker Rand gehört Safari“ entfällt.
+**Version:** v1074. **Test:** „Regel BEWEGUNG.md Block 3 Nr. 10: Seitenwischen am linken Rand …“ (ohne Lösung rot auf allen fünf Seiten).
+
 ## 10.12.2026 · Volllauf (erster geteilter Lauf aa77c7c): 3 rote Tests
 
 **Ursachen (mit Beleg):**

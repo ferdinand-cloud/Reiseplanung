@@ -5530,15 +5530,15 @@ await test("Reise nachtragen: Fotos zuordnen nach Aufnahmezeit/-ort, Prüfansich
   await rp(`rspClose(true); true`);
 });
 
-await test("Reiseseite nachgetragener Reisen (Entwurf A + Orte je Stadt): Ergänzen-Insel, Haken, Bewerten von unten, Orte nachtragen per Links, Reise bearbeiten (B9, B8, B5, B4b)", async () => {
+await test("Reiseseite nachgetragener Reisen (Entwurf A + Orte je Stadt): Ergänzen-Insel (nur Städte/Orte/Fotos), Freiwillig, Haken, Bewerten von unten, Orte nachtragen per Links, Reise bearbeiten (B9, B8, B5, B4b)", async () => {
   await seed();
   const id = await rp(`var t = rnMake("Portugal 2015", rnMkOrte([{n:"Lissabon", la:38.72, lo:-9.14}, {n:"Porto", la:41.15, lo:-8.61}], 2015), {y:2015, s:"so"});
     t.places.a1 = {id:"a1", n:"Time Out Market", c:"essen", la:38.707, lo:-9.146, list:"l_main"}; t.places.a2 = {id:"a2", n:"Livraria Lello", c:"sight", la:41.147, lo:-8.615, list:"l_main"}; t.done = {a1:true, a2:true};
     rateSet(t, "a1", "rateU", 2); save(); t.id`);
   await rp(`PROF = {name:"tester"}; openProfile(); rspOpen("${id}"); true`); await page.waitForTimeout(600);
   ok(await rp(`!!document.querySelector("#rspView .rnp-tag") && /Privat/.test(document.querySelector("#rspView .rnp-vis").textContent)`), "Kapsel „Nachgetragen“ oder Sichtbarkeit fehlt");
-  ok(await rp(`/2 von 5 vollständig/.test(document.querySelector("#rspView .rnp-hd small").textContent)`), "Vollständigkeit falsch: "+await rp(`document.querySelector("#rspView .rnp-hd") && document.querySelector("#rspView .rnp-hd").textContent`));
-  ok(await rp(`var e = document.querySelector("#rspView .rnp-erg"); !!e.querySelector("[data-act=rnrate]") && /1 von 2 bewertet/.test(e.textContent) && !!e.querySelector("[data-act=rnphopen]") && !!e.querySelector("[data-act=rnpedit][data-v=zeit]") && /ca\. Sommer 2015/.test(e.textContent)`), "Lücken-Zeilen fehlen");
+  ok(await rp(`/2 von 3 vollständig/.test(document.querySelector("#rspView .rnp-hd small").textContent)`), "Vollständigkeit falsch: "+await rp(`document.querySelector("#rspView .rnp-hd") && document.querySelector("#rspView .rnp-hd").textContent`));
+  ok(await rp(`var e = document.querySelector("#rspView .rnp-erg"), f = document.querySelector("#rspView .rnp-fw"); !!e.querySelector("[data-act=rnphopen]") && !e.querySelector("[data-act=rnrate]") && !!f && !!f.querySelector("[data-act=rnrate]") && /1 von 2 bewertet/.test(f.textContent) && !!f.querySelector("[data-act=rnpedit][data-v=zeit]") && /ca\. Sommer 2015/.test(f.textContent)`), "Lücken-Zeilen fehlen");
   ok(await rp(`var o = document.querySelector("#rspView .rnp-ok"); !!o && /2 Städte/.test(o.textContent) && /2 Orte/.test(o.textContent)`), "Haken-Zeile fehlt");
   ok(await rp(`var c = [].map.call(document.querySelectorAll("#rspView .rnp-city b"), function(b){ return b.textContent; }); c.join()==="Lissabon,Porto"`), "Orte nicht je Stadt gruppiert");
   ok(await rp(`/Must Have/.test(document.querySelector("#rspView .rnp-pl[data-v=a1] .rnp-rt").textContent) && !!document.querySelector("#rspView .rnp-pl[data-v=a2] .rnp-rt0")`), "Bewertung/„Bewerten“ in der Zeile fehlt");
@@ -5546,12 +5546,12 @@ await test("Reiseseite nachgetragener Reisen (Entwurf A + Orte je Stadt): Ergän
   ok(await rp(`document.getElementById("rspView").scrollWidth <= document.getElementById("rspView").clientWidth + 1`), "Reiseseite lässt sich seitlich verschieben");
   await shot("nachtragen-reiseseite");
   // B5: Orte bewerten → nur unbewertete, Skala + Tipp
-  await click("#rspView .rnp-erg [data-act=rnrate]"); await page.waitForTimeout(500);
+  await click("#rspView .rnp-fw [data-act=rnrate]"); await page.waitForTimeout(500);
   ok(await rp(`RN && RN.step==="rate" && RN.rq.join()==="a2" && /Livraria Lello/.test(document.querySelector("#rnPop .sh-t h2").textContent) && document.querySelectorAll("#rnPop .rnp-sb").length===7`), "Bewerten öffnet nicht richtig");
   await click('#rnPop .rnp-sb[data-v="6"]'); await page.fill("#rnTip", "Früh hin, sonst Schlange."); await shot("nachtragen-bewerten");
   await click("#rnPop [data-act=rnrateok]"); await page.waitForTimeout(400);
   ok(await rp(`var t = S.trips["${id}"]; rateOfT(t, "${id}", "a2")===6 && t.notes.a2==="Früh hin, sonst Schlange." && !RN`), "Bewertung/Tipp nicht gespeichert");
-  ok(await rp(`/3 von 5 vollständig/.test(document.querySelector("#rspView .rnp-hd small").textContent) && /Very Good/.test(document.querySelector("#rspView .rnp-pl[data-v=a2] .rnp-rt").textContent)`), "Reiseseite nach dem Bewerten nicht aktuell");
+  ok(await rp(`/2 von 3 vollständig/.test(document.querySelector("#rspView .rnp-hd small").textContent) && /Very Good/.test(document.querySelector("#rspView .rnp-pl[data-v=a2] .rnp-rt").textContent)`), "Reiseseite nach dem Bewerten nicht aktuell");
   // B4b: Orte nachtragen per Link mit Lage
   await click("#rspView .rnp-add"); await page.waitForTimeout(500);
   ok(await rp(`RN && RN.step==="pl" && !!document.getElementById("rnpQ") && !!document.querySelector("#rnPop [data-act=rnplfile]")`), "Orte nachtragen öffnet nicht");
@@ -5562,15 +5562,15 @@ await test("Reiseseite nachgetragener Reisen (Entwurf A + Orte je Stadt): Ergän
   await click("#rnPop [data-act=rnplsave]"); await page.waitForTimeout(400);
   ok(await rp(`var t = S.trips["${id}"], p = Object.keys(t.places).map(function(k){ return t.places[k]; }).filter(function(p){ return /Pasteis/.test(p.n); })[0]; !!p && t.done[p.id]===true && Math.abs(p.la - 38.6975) < 1e-3`), "Ort aus Link nicht nachgetragen");
   // Reise bearbeiten: Zeit genauer → Juli
-  await click("#rspView .rnp-erg [data-act=rnpedit][data-v=zeit]"); await page.waitForTimeout(500);
+  await click("#rspView .rnp-fw [data-act=rnpedit][data-v=zeit]"); await page.waitForTimeout(500);
   ok(await rp(`RN && RN.step==="time" && RN.editId==="${id}"`), "Genaue Zeit öffnet nicht");
   await click('#rnPop [data-act=rntab][data-v="m"]'); await click('#rnPop [data-act=rnmon][data-v="7"]'); await click("#rnPop [data-act=rntok]"); await page.waitForTimeout(200);
   ok(await rp(`/Reise bearbeiten/.test(document.querySelector("#rnPop .sh-t h2").textContent) && document.querySelector("#rnPop .rn-main").textContent==="Sichern"`), "Bearbeiten-Ansicht falsch");
   await click("#rnPop [data-act=rnsave]"); await page.waitForTimeout(400);
   ok(await rp(`var t = S.trips["${id}"]; t.pz.m.join()==="7" && t.orte.length===2 && t.name==="Portugal 2015" && rnpTimeOk(t)`), "Zeit nicht gesichert: "+await rp(`JSON.stringify(S.trips["${id}"].pz)`));
-  ok(await rp(`/3 von 5 vollständig/.test(document.querySelector("#rspView .rnp-hd small").textContent) && !document.querySelector("#rspView .rnp-erg > .rsp-row[data-act=rnpedit][data-v=zeit]")`), "Zeit zählt nicht als vollständig: "+await rp(`JSON.stringify(rnpState("${id}"))`));
+  ok(await rp(`/2 von 3 vollständig/.test(document.querySelector("#rspView .rnp-hd small").textContent) && !document.querySelector("#rspView .rsp-row[data-act=rnpedit][data-v=zeit]")`), "Zeit zählt nicht als vollständig: "+await rp(`JSON.stringify(rnpState("${id}"))`));
   await rp(`var t = S.trips["${id}"]; t.photos = {a1:["phx1"]}; Object.keys(t.places).forEach(function(k){ if(!rateOfT(t, "${id}", k)) rateSet(t, k, "rateU", 3); }); save(); rspRender(); true`); await page.waitForTimeout(200);
-  ok(await rp(`/5 von 5 vollständig/.test(document.querySelector("#rspView .rnp-hd small").textContent) && /Vollständig/.test(document.querySelector("#rspView .rnp-hd span").textContent)`), "Nicht als vollständig angezeigt");
+  ok(await rp(`/3 von 3 vollständig/.test(document.querySelector("#rspView .rnp-hd small").textContent) && /Vollständig/.test(document.querySelector("#rspView .rnp-hd span").textContent)`), "Nicht als vollständig angezeigt");
   await rp(`rspClose(true); true`);
 });
 
@@ -15675,6 +15675,31 @@ await test("Regel BEWEGUNG.md Block 3 Nr. 10: Wischen am linken Rand im offenen 
   const o = JSON.parse(r);
   ok(o.rand, "Rand: iOS-Zurück-Geste wird nicht abgefangen");
   ok(!o.mitte, "Mitte: Berührung wird unnötig abgefangen");
+});
+
+await test("Regel BEWEGUNG.md Block 3 Nr. 10: Seitenwischen am linken Rand (Suche, Chats, Besucht, Entdecken, Profil) fängt die iOS-Zurück-Geste ab (sonst Seite doppelt, Texte übereinander, IMG_3433)", async () => {
+  await seed(); await page.waitForTimeout(300);
+  const bad = [];
+  for (const op of ["openChPage()", "openGsPage()", "openLsPage()", "openDcPage()", "openProfile()"]) {
+    await rp(op+"; true"); await page.waitForTimeout(500);
+    const r = JSON.parse(await rp(`(function(){ var id = SWP_PG[swpNow()], root = id && $(id); if(!root) return JSON.stringify({err:"keine Seite "+swpNow()});
+      var y = innerHeight * .45, tg = document.elementFromPoint(8, y), tm = document.elementFromPoint(200, y);
+      function fire(el, x){ if(!el || !root.contains(el)) return null; var tc = new Touch({identifier:Date.now(), target:el, clientX:x, clientY:y}), ev = new TouchEvent("touchstart", {touches:[tc], targetTouches:[tc], changedTouches:[tc], bubbles:true, cancelable:true});
+        el.dispatchEvent(ev); el.dispatchEvent(new TouchEvent("touchend", {touches:[], changedTouches:[tc], bubbles:true, cancelable:true})); return ev.defaultPrevented; }
+      var btn = tg && tg.closest && tg.closest("button,a,[data-act],[role=button]");
+      return JSON.stringify({seite:id, rand:btn ? "knopf" : fire(tg, 8), mitte:fire(tm, 200)}); })()`));
+    if (r.err) bad.push(op+": "+r.err);
+    else { if (r.rand===false || r.rand===null) bad.push(r.seite+": Rand nicht abgefangen ("+r.rand+")"); if (r.mitte===true) bad.push(r.seite+": Mitte unnötig abgefangen"); }
+  }
+  ok(!bad.length, bad.join(" | "));
+  // Wischen vom Rand wechselt weiterhin die Seite (Chats → Suche)
+  await rp(`openChPage(); true`); await page.waitForTimeout(600);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:6, y:420}]});
+  for (let i = 1; i <= 10; i++) { await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:6 + 34*i, y:420 + i}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  await page.waitForFunction(() => !document.querySelector(".swp-mv"), null, {timeout:3000}).catch(() => {}); await page.waitForTimeout(150);
+  ok(await rp(`swpNow()`)==="tbSearch", "Wischen vom linken Rand in Chats öffnet nicht die Suche: "+await rp(`swpNow()`));
 });
 
 await test("Regel BEWEGUNG.md Block 8: Lade-Zeichen atmen ruhig statt zu kreiseln (Anmelden, Standort)", async () => {

@@ -44,6 +44,7 @@
 
 ## 3 Seiten von rechts, Zurück, Wischen
 - **Beim Rauswischen aus dem Chat erscheint die Übersicht doppelt** · *falsch:* iOS-Zurück-Geste (wegen `pushState`) lief gleichzeitig mit dem App-Wischen · *richtig:* Rand < 24 px per `preventDefault` abfangen, auch in der Home-Bildschirm-App → Regel 3 Nr. 10 · v938.
+- **Seitenwischen nach rechts (z. B. Chats → Suche): Seite doppelt, Texte übereinander, sieht wie eine Fehlermeldung aus** · *falsch:* Seitenwischen (`21b`) lauschte passiv und ließ den linken Rand iOS – nach einem geöffneten Chat steht ein Verlaufseintrag, iOS startete seine Zurück-Geste mit dem alten Bild der Seite · *richtig:* Rand < 24 px auch im Seitenwischen per `preventDefault` abfangen → Regel 3 Nr. 10 · Test „Regel BEWEGUNG.md Block 3 Nr. 10: Seitenwischen am linken Rand …“ · v1074.
 - **Seite darunter wird beim Wischen grau/ruckelt** · *falsch:* Abdunkeln per `filter` · *richtig:* eigene dunkle Schicht mit `opacity` (12 %) → Regel 1 Nr. 5 · v921/v937.
 - **Voller Wisch zur Nachbarseite: Seite erscheint und springt zurück** · *falsch:* `touchcancel` hieß immer „zurück“ (iOS beendet lange Gesten oft mit touchcancel) · *richtig:* bei touchcancel nach Weg entscheiden (halbe Breite), ohne Schwung · Test „Seitenwischen (Punkt 2) …“ · v985; gleich beim Rauswischen aus dem Chat (`08-chat.js`) und beim Zurückwischen (`21-zurueckwischen.js`) v987.
 - **Chat › Archiviert: alte Liste scheint beim Hereinfahren durch und verschwindet dann, altes Bild springt** · *falsch:* hereinfahrende Seite ohne Hintergrund und nur so hoch wie ihr Inhalt; Geist ohne die Ränder des Behälters (Statusleiste, 16 px) · *richtig:* Geist = bildschirmgroßer Rahmen mit den Rändern des Behälters, neue Seite mit deckender, bildschirmhoher Fläche dahinter (`.ch-arcbg`), die mitfährt · Test „Archiv-Seite im Chat (10.12., IMG_3419) …“ · v1050.
@@ -127,4 +128,4 @@
 - **Kartenknöpfe hinter der Ortskarte** · *falsch:* Lage nur über dem Tagesplan gerechnet · *richtig:* `k2Place` rechnet mit allem, was offen ist · v846.
 - **Glas: Menü darunter scheint durch** · *richtig:* darunterliegenden Inhalt ausblenden, solange der zweite Bereich offen ist (`body.k2sub`).
 - **Profil: Kapseln Alle · Beobachtet · Ziele rutschen beim Tipp auf „Ziele“ 2 px hoch** · *falsch:* Zeile bei „Ziele“ ohne Umschalter anders gebaut (ohne `.pf-chrow`, eigener Abstand), Verdacht lag auf dem Feld „Link oder Name einfügen“ · *richtig:* Zeile immer `.pf-chrow` mit fester Mindesthöhe, Umschalter nur weglassen · Test „Profilkapseln stehen fest …“ · v1064.
-
+- **Haken auf Akzentfläche im Dunkelmodus zu hell (Fotos zuordnen)** · *falsch:* Schrift/Rand fest `#fff` auf `var(--accent)` · *richtig:* `var(--onac,#fff)` für alles auf Akzent · Test „Kontrast Dunkelmodus“ · v1072.
