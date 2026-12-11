@@ -7,4 +7,4 @@ Nicht ok: 2026-12-11 – Herz, Antworten als Faden und Emojis funktionieren. Aus
 Entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort
 
 Nicht ok: 2026-12-11 (vor Test, Wunsch präzisiert) – Antworten grundsätzlich zugeklappt wie gebaut (v1067), ABER: Die erste Antwort bleibt sichtbar, wenn sie von der Person stammt, die das Foto gepostet hat. Stammt sie von jemand anderem, ist sie wie alle anderen verborgen.
-Nicht ok: 2026-12-11 – Kommentarfeld unter einem Foto: Beim Wechsel zwischen Emoji- und Text-Tastatur hakelt und springt das Feld weiterhin (trotz v1067). Regeln: docs/BEWEGUNG.md Regel 5 Nr. 4, docs/FALLEN.md „Emoji-Wechsel“ (im Chat gelöst).
+Nicht ok: 2026-12-11 – Kommentarfeld unter einem Foto: Beim Wechsel zwischen Emoji- und Text-Tastatur hakelt und springt das Feld weiterhin (trotz v1067). Dasselbe Problem gab es im Chat, dort ist es gelöst (Chat: chSetH/CHKBT/chHdLoop in 08-chat.js; Regeln docs/BEWEGUNG.md Regel 5 Nr. 4, docs/FALLEN.md „Emoji-Wechsel“). Prüfen, ob die Chat-Lösung auf das Kommentarfeld übertragbar/kompatibel ist, und sie möglichst übernehmen.
