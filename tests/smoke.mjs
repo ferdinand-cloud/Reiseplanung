@@ -6738,6 +6738,7 @@ await test("Regel BEWEGUNG.md Block 2 (10.12.): EIN Weg für alle Flächen von u
     ["Alle Bewertungen", `DC.items = [1, 2, 6, 3].map(function(v, i){ return {key:"u_f"+i+"/r", by:"u_f"+i, fname:"f"+i, n:"MoMA", la:40.7614, lo:-73.9776, rating:v, photos:[], note:"", cm:[], at:Date.now()}; }); DC.at = Date.now(); select("p3"); rvAllOpen(0); true`, "#rvPop > .pop-card", `rvAllClose(); DC.items = []; select(null)`, 1],
     ["Gruppe bearbeiten", `FG = [{id:"g1", n:"Familie", m:["u_anna"]}]; closeCatPop(); openFgEd("g1"); true`, "#catPop > .pop-card", `FGED = null; closeCatPop()`, 1],
     ["Personen hinzufügen", `FG = [{id:"g1", n:"Familie", m:["u_anna"]}]; openFgEd("g1"); gbAddOpen(); true`, "#gbAddPop > .pop-card", `gbAddClose(); FGED = null; closeCatPop(); FG = []`, 1],
+    ["Mitteilungen je Art", `ntkOpen("cmt"); true`, "#ntkPop > .pop-card", `ntkClose()`, 1],
     ["Reise-Menü", `$("k2trip").click(); true`, "#tripMenu", `closeMenus()`, 0],
     ["Werkzeuge", `$("layersBtn").click(); true`, "#layers", `$("layers").hidden = true; document.body.classList.remove("k2lay")`, 0],
   ];
@@ -12982,23 +12983,20 @@ await test("Push: Sperrbildschirm-Schalter (nicht verfügbar / Home-Bildschirm /
   ok(await rp(`pushPv()==="name" && window.__ps.some(function(x){ return x[0]==="set" && x[1]==="push/"+acct.user.uid && x[2].pv==="name"; })`), "Vorschau nicht gespeichert: "+await rp(`JSON.stringify(window.__ps)`));
   // Chat-Mitteilungen aus → Server erfährt es
   // Entwurf B: Push je Art eigener Haken (App-Haken bleibt unberührt)
-  // seit 11.12.2026 („Alle vier ergänzen“): Push für alle 8 Arten, nur „Reisen, denen du folgst“ ohne App-Haken
-  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntpush]').length===8 && !document.querySelector('#ntKinds [data-act=ntpush].dim') && document.querySelectorAll('#ntKinds .nt-none').length===1`), "Push-Haken fehlen oder gedimmt: "+await rp(`document.querySelectorAll('#ntKinds [data-act=ntpush]').length`));
-  for(const k of ["cmt", "like", "trip", "plan"]){
-    await click('#acctPop [data-act=ntpush][data-k="'+k+'"]'); await page.waitForTimeout(150);
-    ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off["${k}"]===true; }) && ntOn("${k}") && !ntPushOn("${k}")`), "Push "+k+" aus nicht an den Server gemeldet");
-    await click('#acctPop [data-act=ntpush][data-k="'+k+'"]'); await page.waitForTimeout(150);
+  // seit 11.12.2026 („Alle vier ergänzen“): Push für alle 8 Arten; Entwurf C2: in der Liste nur Symbole, Schalter im Bereich von unten je Art
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntkopen]').length===8 && !document.querySelector('#ntKinds [data-act=ntpush],#ntKinds [data-act=ntgrp]') && document.querySelectorAll('#ntKinds .nt-s.on').length===15`), "Liste zeigt nicht 8 Arten mit Symbolen (15 an): "+await rp(`document.querySelectorAll('#ntKinds .nt-s.on').length`));
+  for(const k of ["chat", "cmt", "like", "friend", "trip", "plan"]){
+    await click('#ntKinds [data-act=ntkopen][data-k="'+k+'"]'); await page.waitForSelector("#ntkPop:not([hidden]) .ntk-card"); await page.waitForTimeout(150);
+    await click('#ntkPop [data-act=ntpush]'); await page.waitForTimeout(150);
+    ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off["${k}"]===true; }) && ntOn("${k}") && !ntPushOn("${k}") && document.querySelector('#ntKinds [data-k="${k}"] .nt-s:last-child:not(.on)') && document.querySelector('#ntkPop [data-act=ntpush]').getAttribute("aria-checked")==="false"`), "Push "+k+" aus nicht gemeldet oder Symbol/Schalter nicht aus");
+    await click('#ntkPop [data-act=ntpush]'); await page.waitForTimeout(150);
+    await click('#ntkPop .pop-head .x'); await page.waitForTimeout(200);
   }
-  ok(await rp(`window.__ps.slice(-1)[0][2].off.plan===false`), "Push Pläne wieder an nicht gemeldet");
-  await click('#acctPop [data-act=ntpush][data-k="chat"]'); await page.waitForTimeout(200);
-  ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off.chat===true; }) && ntOn("chat") && !ntPushOn("chat")`), "Chat-Push aus nicht an den Server gemeldet");
-  await click('#acctPop [data-act=ntpush][data-k="friend"]'); await page.waitForTimeout(200);
-  ok(await rp(`window.__ps.some(function(x){ return x[0]==="set" && x[2].off && x[2].off.friend===true; })`), "Freundschafts-Push aus nicht gemeldet");
-  await click('#acctPop [data-act=ntpush][data-k="chat"]'); await click('#acctPop [data-act=ntpush][data-k="friend"]'); await page.waitForTimeout(200);
+  ok(await rp(`window.__ps.slice(-1)[0][2].off.plan===false && $("ntkPop").hidden`), "Push Pläne wieder an nicht gemeldet oder Bereich nicht zu");
   // Ausschalten = Gerät abmelden
   await click('#pushRows [data-act=pushset]'); await page.waitForTimeout(400);
   ok(await rp(`window.__ps.some(function(x){ return x[0]==="del" && x[1]==="push/"+acct.user.uid+"/subs/dtest"; }) && !PUSH.on && !lsGet("rp-pushsid")`), "Gerät nicht abgemeldet: "+await rp(`JSON.stringify(window.__ps)`));
-  ok(await rp(`document.querySelector('#pushRows [data-act=pushset]').getAttribute("aria-checked")==="false" && $("pushPv").classList.contains("ag-dis") && document.querySelectorAll('#ntKinds [data-act=ntpush].dim').length===8`), "Schalter nach Aus nicht aus / Sperrbildschirm und Push-Haken nicht gedimmt");
+  ok(await rp(`document.querySelector('#pushRows [data-act=pushset]').getAttribute("aria-checked")==="false" && $("pushPv").classList.contains("ag-dis") && document.querySelectorAll('#ntKinds .nt-s.on').length===7`), "Schalter nach Aus nicht aus / Sperrbildschirm und Push-Haken nicht gedimmt");
   // Tipp auf Mitteilung (Nachricht vom Service Worker) öffnet den Chat; ungültige Kennung wird ignoriert
   await rp(`fbDb = window.__db0; closeSettings(); window.__op = []; window.__ocp = openChPage; openChPage = function(id){ window.__op.push(id); };
     CH.got = true; CH.byId = {c_push:{id:"c_push", members:["u_me", "u_x"]}}; pushOpenChat("c_push"); pushOpenChat("../x"); true`); await page.waitForTimeout(400);
@@ -13175,11 +13173,23 @@ await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats
   const txt = () => rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
   let t1 = await txt();
   ok(/Chat-Nachrichten/.test(t1) && /Gefällt mir/.test(t1) && /Kommentare und Erwähnungen/.test(t1) && /Reisen/.test(t1), "Schalter je Art fehlen: "+t1.slice(0, 300));
-  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntgrp][aria-checked="true"]').length===7 && document.querySelectorAll('#ntKinds .nt-none').length===1 && /App/.test(document.querySelector(".nt-cols").textContent) && /Markierungen/.test(document.querySelector("#ntKinds").textContent) && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent) && /Reisen, denen du folgst/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten an (inkl. Reisepläne und Tipps, Reisen, denen du folgst)");
+  ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntkopen]').length===8 && document.querySelectorAll('#ntKinds .nt-s.nt-0').length===1 && /Markierungen/.test(document.querySelector("#ntKinds").textContent) && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent) && /Reisen, denen du folgst/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten in der Liste (inkl. Reisepläne und Tipps, Reisen, denen du folgst)");
+  // Entwurf C2 (11.12.2026): Tipp auf die Zeile öffnet den Bereich von unten mit Schaltern und wischbarer Vorschau (App + Push)
+  await click('#ntKinds [data-act=ntkopen][data-k="cmt"]'); await page.waitForSelector("#ntkPop:not([hidden]) .ntk-card"); await page.waitForTimeout(700);
+  ok(await rp(`document.querySelectorAll("#ntkPop .ntk-v").length===2 && /Lena hat dich erwähnt/.test($("ntkPop").textContent) && /Erwähnungen, Antworten/.test($("ntkPop").textContent) && getComputedStyle(document.querySelector("#ntkPop .ntk-vs")).scrollSnapType.indexOf("x") > -1`), "Bereich ohne Vorschau App+Push oder ohne Inhalt");
+  await shot("mitteilungen-bereich-c2");
+  await rp(`var v = document.querySelector("#ntkPop .ntk-vs"); v.scrollLeft = v.scrollWidth; true`); await page.waitForTimeout(400);
+  ok(await rp(`document.querySelectorAll("#ntkPop .ntk-dots i")[1].classList.contains("on")`), "Punkte folgen dem Wischen nicht");
+  await click('#ntkPop .pop-head .x'); await page.waitForTimeout(300);
+  await click('#ntKinds [data-act=ntkopen][data-k="reise"]'); await page.waitForSelector("#ntkPop:not([hidden]) .ntk-card"); await page.waitForTimeout(400);
+  ok(await rp(`!document.querySelector("#ntkPop [data-act=ntgrp]") && document.querySelectorAll("#ntkPop .ntk-v").length===1`), "„Reisen, denen du folgst“ zeigt App-Schalter oder zwei Vorschauen");
+  await click('#ntkPop .pop-head .x'); await page.waitForTimeout(300);
   ok(/Mia Muster/.test(t1) && !/Lauter Lars/.test(t1), "Stumme Chats falsch gelistet: "+t1);
   await shot("einstellungen-mitteilungen");
-  await click('#acctPop [data-act=ntgrp][data-k="like"]'); await page.waitForTimeout(200);
-  ok(await rp(`!ntOn("like") && ntOn("cmt") && document.querySelector('#ntKinds [data-k="like"]').getAttribute("aria-checked")==="false"`), "Gefällt mir nicht ausgeschaltet");
+  await click('#ntKinds [data-act=ntkopen][data-k="like"]'); await page.waitForSelector("#ntkPop:not([hidden]) .ntk-card"); await page.waitForTimeout(300);
+  await click('#ntkPop [data-act=ntgrp]'); await page.waitForTimeout(200);
+  ok(await rp(`!ntOn("like") && ntOn("cmt") && document.querySelector('#ntkPop [data-act=ntgrp]').getAttribute("aria-checked")==="false" && document.querySelector('#ntKinds [data-k="like"] .nt-s:first-child:not(.on)')`), "Gefällt mir nicht ausgeschaltet");
+  await click('#ntkPop .pop-head .x'); await page.waitForTimeout(300);
   await rp(`var u0 = ntUid; ntUid = "u_me"; $("toast").innerHTML = ""; ntAdd({id:"lk:test1", type:"like", text:"Anna gefällt dein Foto"}); window.__u0 = u0; true`); await page.waitForTimeout(600);
   ok(!(await rp(`/Anna gefällt/.test($("toast").textContent)`)), "Hinweis trotz Aus");
   ok(await rp(`NT.items.some(function(x){ return x.id==="lk:test1"; })`), "Eintrag fehlt in der Liste");

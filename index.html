@@ -8952,7 +8952,7 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .ag-row.ag-dis .ag-seg{opacity:.45}
 .ag-pg .nt-cols{display:flex;justify-content:flex-end;padding:0 14px 6px;margin-top:-4px}
 .nt-cols span{width:44px;text-align:center;font:600 11px/1.2 var(--f-body);color:var(--muted)}
-.ag-pg .nt-k > span:not(.ag-ic){flex:1;min-width:0}
+.ag-pg .nt-k > span:not(.ag-ic):not(.nt-sym){flex:1;min-width:0}
 .nt-2{flex:none;display:flex}
 .ag-pg .nt-2 > *{width:44px;min-width:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;margin:0}
 .nt-dot{border:0;background:none;padding:6px 0;cursor:pointer;color:#fff}
@@ -8962,6 +8962,47 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .nt-dot[aria-checked="true"] i svg{opacity:1}
 .nt-dot.dim{opacity:.38}
 .nt-none{color:var(--muted);font:400 15px/1 var(--f-body)}
+/* Entwurf C2 (Ferdinand 11.12.2026): Liste nur mit Stand-Symbolen, Einstellungen je Art im Bereich von unten #ntkPop */
+.ag-pg .nt-k > .nt-sym,#acctPop .ag-row.nt-k > span.nt-sym{flex:0 0 auto;width:auto;display:flex;flex-direction:row;gap:12px;align-items:center;margin:0 4px 0 8px}
+.nt-s{position:relative;display:block;width:19px;height:19px;color:var(--muted);opacity:.55}
+.nt-s svg{width:19px;height:19px;stroke-width:1.25}
+.nt-s.on{color:var(--accent);opacity:1}
+.nt-s:not(.on):not(.nt-0)::after{content:"";position:absolute;left:1px;top:9px;width:17px;height:1.25px;background:currentColor;transform:rotate(-45deg);border-radius:1px}
+.nt-leg svg{width:13px;height:13px;display:inline-block;vertical-align:-2px;stroke-width:1.1}
+#ntkPop .ntk-sw{margin-bottom:18px}
+#ntkPop .ag-row{display:flex;align-items:center;gap:12px;width:100%}
+#ntkPop .ag-row > span:not(.ag-ic){flex:1;min-width:0;text-align:left}
+#ntkPop .ag-row small{display:block}
+#ntkPop .ag-ic{flex:none;width:30px;height:30px;border-radius:50%;background:var(--fill,rgba(118,118,128,.12));color:color-mix(in srgb,var(--ink) 72%,transparent);display:grid;place-items:center}
+#ntkPop .ag-ic svg{width:17px;height:17px;stroke-width:1.25}
+#ntkPop .ag-row.ag-dis{opacity:.5}
+#ntkPop .ntk-lbl{margin:0 6px 8px;font:600 13px/1.2 var(--f-body);color:var(--muted)}
+.ntk-vs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;margin:0 -16px;padding:0 16px;scrollbar-width:none}
+.ntk-vs::-webkit-scrollbar{display:none}
+.ntk-v{flex:0 0 84%;scroll-snap-align:start}
+.ntk-vs.one .ntk-v{flex-basis:100%}
+.ntk-vl{display:flex;align-items:center;gap:6px;margin:0 0 6px 4px;font:400 12.5px/1.2 var(--f-body);color:var(--muted)}
+.ntk-vl svg{width:14px;height:14px;stroke-width:1.1}
+.ntk-app,.ntk-lock{height:132px;border-radius:22px;position:relative;overflow:hidden}
+.ntk-app{background:var(--fill,rgba(118,118,128,.08));padding:78px 12px 0}
+.ntk-app > i{display:block;height:18px;border-radius:8px;background:rgba(127,127,135,.14)}
+.ntk-app > i.s{width:60%;margin-top:8px}
+.ntk-ban{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:9px;align-items:center;padding:9px 11px;border-radius:18px;background:color-mix(in srgb,var(--sheet) 88%,transparent);box-shadow:0 6px 20px rgba(20,30,45,.14),0 0 0 .5px rgba(0,0,0,.06)}
+.ntk-av{flex:none;width:32px;height:32px;border-radius:50%;background:#d9c8b8;color:#fff;display:grid;place-items:center;font:600 14px/1 var(--f-body)}
+.ntk-t{flex:1;min-width:0}
+.ntk-t > span{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ntk-t b{display:block;font:600 13.5px/1.25 var(--f-body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ntk-t p{margin:1px 0 0;font:400 12.5px/1.3 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ntk-t time{flex:none;font:400 11.5px/1 var(--f-body);color:rgba(23,33,44,.5)}
+.ntk-lock{padding:14px 10px 12px;background:linear-gradient(160deg,#8fa3b8 0%,#a9b3c2 45%,#c6bcb8 100%)}
+.ntk-z{text-align:center;color:rgba(255,255,255,.92);font:500 11.5px/1 var(--f-body);margin-bottom:12px}
+.ntk-note{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:18px;background:rgba(250,250,252,.8)}
+.ntk-note img{flex:none;width:36px;height:36px;border-radius:9px}
+.ntk-note .ntk-t b{color:#17212c}.ntk-note .ntk-t p{color:rgba(23,33,44,.8)}
+.ntk-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 0}
+.ntk-dots i{width:6px;height:6px;border-radius:50%;background:rgba(127,127,135,.35)}
+.ntk-dots i.on{background:rgba(127,127,135,.85)}
+.ntk-inc{margin:12px 6px 4px;font:400 13px/1.4 var(--f-body);color:var(--muted)}
 /* ---------- Fotos zuordnen (09l-fotos-zuordnen.js, Paket B4a): Raster je Stadt, Haken je Foto ---------- */
 .rn-phsub{margin:-4px 6px 8px;font:400 12.5px/1.35 var(--f-body);color:var(--muted)}
 .rn-phg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-radius:14px;overflow:hidden}
@@ -16613,17 +16654,44 @@ function pushRowsHTML(){
   return h+"</div>";
 }
 function pushAn(){ return PUSH.on && pushKann() && Notification.permission==="granted"; }
-// Liste „Was du bekommst“: je Art Haken App (Hinweis oben in der offenen App) und Push (Mitteilung auf dem iPhone); „–“ = gibt es nicht
-var NTCHK = "<svg viewBox=\"0 0 20 20\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 10.5l3.2 3L15 7\"/></svg>";
-function ntKindsHTML(){ var pOk = pushAn(), none = "<span class=\"nt-none\" aria-hidden=\"true\">–</span>";
-  var dot = function(act, k, on, lab, dim){ return "<button type=\"button\" class=\"nt-dot"+(dim ? " dim" : "")+"\" data-act=\""+act+"\" data-k=\""+k+"\" role=\"switch\" aria-checked=\""+on+"\" aria-label=\""+esc(lab)+"\"><i>"+NTCHK+"</i></button>"; };
-  return "<div class=\"nt-cols\" aria-hidden=\"true\"><span>App</span><span>Push</span></div><div class=\"ag-grp\" id=\"ntKinds\">"+NTK.map(function(k){
-    return "<div class=\"ag-row nt-k\"><span class=\"ag-ic\">"+ic(k[1])+"</span><span><b>"+esc(k[2])+"</b></span><div class=\"nt-2\">"+
-      (NTNOAPP[k[0]] ? none : dot("ntgrp", k[0], ntOn(k[0]), k[2]+": Hinweis in der App"))+(NTPK[k[0]] ? dot("ntpush", k[0], ntPushOn(k[0]), k[2]+": Push", !pOk) : none)+"</div></div>"; }).join("")+"</div>";
+// Liste „Was du bekommst“ (Ferdinand 11.12.2026, Entwurf C2): in der Liste nichts zum Umschalten (versehentliche Tipps beim Scrollen),
+// rechts nur zwei Symbole als Stand (Handy = Hinweis in der App, Glocke = Push; blau = an, grau durchgestrichen = aus, leer = gibt es nicht).
+// Tipp auf die Zeile öffnet je Art einen Bereich von unten (#ntkPop) mit zwei Schaltern und einer wischbaren Vorschau beider Arten.
+var NTEX = {chat:["Lena", "Wann treffen wir uns morgen?"], cmt:["Lena hat dich erwähnt", "„Schau mal, der Blick vom Hotel!“"], like:["Lena gefällt dein Foto", "In „Rom“"],
+  friend:["Freundschaftsanfrage", "Lena möchte mit dir befreundet sein"], trip:["Lena lädt dich ein", "Zur Reise „Rom“"], plan:["Lena fährt nach Lissabon", "Hast du Tipps?"],
+  tag:["Lena hat dich markiert", "Du bist auf einem Foto · Rom"], reise:["Lena ist losgereist", "Rom · 5 Tage"]};
+var NTINC = {cmt:"Erwähnungen, Antworten, Kommentare zu deinem Foto und Kommentare in deinen Reisen.", like:"Herzen für dein Foto oder deinen Kommentar.",
+  trip:"Einladungen, neue Mitreisende und Beobachter, Anfragen zum Mitverfolgen.", plan:"Angekündigte Reisen von Freunden und Tipps für deine Reisen."};
+function ntSym(k){ var s = function(on, n){ return "<i class=\"nt-s"+(on ? " on" : "")+"\">"+ic(n)+"</i>"; };
+  return "<span class=\"nt-sym\" aria-hidden=\"true\">"+(NTNOAPP[k] ? "<i class=\"nt-s nt-0\"></i>" : s(ntOn(k), "phone"))+(NTPK[k] ? s(ntPushOn(k) && pushAn(), "bell") : "<i class=\"nt-s nt-0\"></i>")+"</span>"; }
+function ntStand(k){ var a = !NTNOAPP[k] && ntOn(k), p = !!NTPK[k] && ntPushOn(k) && pushAn(); return a && p ? "In der App und als Push" : a ? "Nur in der App" : p ? "Als Push" : "Aus"; }
+function ntKindsHTML(){
+  return "<div class=\"ag-grp\" id=\"ntKinds\">"+NTK.map(function(k){
+    return "<button type=\"button\" class=\"ag-row ag-nav nt-k\" data-act=\"ntkopen\" data-k=\""+k[0]+"\" aria-label=\""+esc(k[2]+": "+ntStand(k[0]))+"\"><span class=\"ag-ic\">"+ic(k[1])+"</span><span><b>"+esc(k[2])+"</b></span>"+ntSym(k[0])+"<em class=\"chev\">›</em></button>"; }).join("")+"</div>";
 }
+var NTKP = null;
+function ntkOpen(k){ if(!NTK.some(function(x){ return x[0]===k; })) return; NTKP = {k:k, i:0}; ntkRender(); }
+function ntkClose(){ NTKP = null; var el = $("ntkPop"); if(el) el.hidden = true; }
+function ntkRender(){ if(!NTKP) return;
+  var k = NTKP.k, K = NTK.filter(function(x){ return x[0]===k; })[0], ex = NTEX[k] || [K[2], ""], pOk = pushAn(), el = buPop("ntkPop", ntkClose);
+  var sw = function(act, on, ico, t, sub, dis){ return "<button type=\"button\" class=\"ag-row"+(dis ? " ag-dis" : "")+"\" data-act=\""+act+"\" data-k=\""+k+"\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"ag-ic\">"+ic(ico)+"</span><span><b>"+t+"</b><small>"+sub+"</small></span><em class=\"sw-mini"+(on ? " on" : "")+"\"></em></button>"; };
+  var rows = (NTNOAPP[k] ? "" : sw("ntgrp", ntOn(k), "phone", "Hinweis in der App", "Oben, solange Yovamo offen ist"))+
+    sw("ntpush", ntPushOn(k) && pOk, "bell", "Push aufs iPhone", pOk ? "Auch wenn die App geschlossen ist" : "Erst „Push-Mitteilungen“ oben einschalten", !pOk);
+  var vApp = "<div class=\"ntk-v\"><div class=\"ntk-vl\">"+ic("phone")+" In der App</div><div class=\"ntk-app\"><div class=\"ntk-ban\"><span class=\"ntk-av\">L</span><span class=\"ntk-t\"><b>"+esc(ex[0])+"</b><p>"+esc(ex[1])+"</p></span></div><i></i><i class=\"s\"></i></div></div>";
+  var vPush = "<div class=\"ntk-v\"><div class=\"ntk-vl\">"+ic("bell")+" Push aufs iPhone</div><div class=\"ntk-lock\"><div class=\"ntk-z\">Sperrbildschirm</div><div class=\"ntk-note\"><img src=\"icons/icon-192.png\" alt=\"\"><span class=\"ntk-t\"><span><b>"+esc(ex[0])+"</b><time>jetzt</time></span><p>"+esc(ex[1])+"</p></span></div></div></div>";
+  var two = !NTNOAPP[k], vs = el.querySelector(".ntk-vs"), sl = vs && !el.hidden ? vs.scrollLeft : 0;
+  buShow(el, "<div class=\"pop-card ntk-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(K[2])+"\">"+buHead(esc(K[2]), "data-act=\"ntkx\"")+
+    "<div class=\"ag-grp ntk-sw\">"+rows+"</div><div class=\"ntk-lbl\">So sieht es aus</div>"+
+    "<div class=\"ntk-vs"+(two ? "" : " one")+"\">"+(two ? vApp : "")+vPush+"</div>"+(two ? "<div class=\"ntk-dots\" aria-hidden=\"true\"><i class=\"on\"></i><i></i></div>" : "")+
+    "<p class=\"ntk-inc\">"+esc(NTINC[k] || K[3])+"</p></div>");
+  vs = el.querySelector(".ntk-vs"); if(vs){ vs.scrollLeft = sl; ntkDots(vs); vs.addEventListener("scroll", function(){ ntkDots(vs); }, {passive:true}); }
+}
+function ntkDots(vs){ var d = vs.parentNode.querySelectorAll(".ntk-dots i"); if(!d.length) return; var i = vs.scrollLeft > (vs.scrollWidth - vs.clientWidth) / 2 ? 1 : 0; d.forEach(function(x, j){ x.classList.toggle("on", j===i); }); }
+// nach jeder Änderung: Bereich neu zeichnen (fährt nicht neu ein) und Symbole in der Liste angleichen
+function ntkSync(){ if(NTKP && $("ntkPop") && !$("ntkPop").hidden) ntkRender(); var L = $("ntKinds"); if(L) L.outerHTML = ntKindsHTML(); }
 function refreshPushRows(){ var el = $("pushRows"); if(!el) return; var fn = el.nextElementSibling; if(fn && fn.classList.contains("ag-fn")) fn.remove();
   el.outerHTML = pushRowsHTML(); el = $("pushRows"); if(el && el.closest(".ag-pg") && typeof accTidyGrp==="function") accTidyGrp(el, "s-mitt");   // Einstellungen Entwurf A: Erklärung als Fußnote
-  var pOk = pushAn(); document.querySelectorAll("#ntKinds [data-act=ntpush]").forEach(function(b){ b.classList.toggle("dim", !pOk); }); }
+  ntkSync(); }
 /* Tipp auf eine Mitteilung: der Service Worker meldet die Unterhaltung (offene App) oder öffnet …/?chat=ID */
 function pushOpenChat(cid){ if(!/^[A-Za-z0-9_-]{1,80}$/.test(String(cid || ""))) return; var n = 0;
   (function tryOpen(){ if(acct.user && typeof CH!=="undefined" && CH.got && CH.byId[cid]){ openChPage(cid); return; } if(++n < 120) setTimeout(tryOpen, 250); })(); }
@@ -17884,7 +17952,7 @@ function accSubHTML(v){
   } else if(v==="s-mitt"){
     if(u){ h += "<div class=\"ag-lbl\">Push</div>"+pushRowsHTML(); if(!PUSH.cfg) pushCfgLoad().then(refreshPushRows); }
     h += "<div class=\"ag-lbl\">Was du bekommst</div>"+ntKindsHTML();
-    h += "<p class=\"ag-fn\">App: Hinweis oben, solange Yovamo offen ist. Push: Mitteilung auf dem iPhone, auch wenn die App zu ist. Unter „Mitteilungen“ im Profil steht alles weiterhin.</p>";
+    h += "<p class=\"ag-fn nt-leg\">"+ic("phone")+" Hinweis in der App · "+ic("bell")+" Push aufs iPhone. Tippe auf eine Art, um sie zu ändern. Unter „Mitteilungen“ im Profil steht alles weiterhin.</p>";
     var mu = (typeof CH!=="undefined" ? CH.list : []).filter(function(c){ return chMuted(c) && !chDelHid(c); });
     h += "<div class=\"ag-lbl\">Stummgeschaltet</div><div class=\"ag-grp\" id=\"ntMuted\">"+(mu.length ? mu.map(function(c){ var nm = c.grp ? chGrpName(c) : chName(chOther(c)); return "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic(c.grp ? "group" : "user")+"</span><span><b>"+esc(nm)+"</b><small>Chat stumm</small></span><button type=\"button\" class=\"btn g s\" data-act=\"ntunmute\" data-id=\""+esc(c.id)+"\">Wieder an</button></div>"; }).join("") : "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mute")+"</span><span><b>Keine stummen Chats</b><small>Stumm schaltest du im Chat über den Namen oben</small></span></div>")+"</div>";
     h += "<div class=\"ag-grp\">"+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+"</div>";
@@ -33690,8 +33758,10 @@ document.addEventListener("click", function(e){
     case "mapset": var msn = mapSetTgl(t.getAttribute("data-k")); t.setAttribute("aria-checked", String(!!msn)); var mssw = t.querySelector(".sw-mini"); if(mssw) mssw.classList.toggle("on", !!msn); break;
     case "pushset": if(PUSH.on) pushAus(); else pushEin(); break;
     case "pushpv": pushSetPv(t.getAttribute("data-v")); break;
-    case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); break;
-    case "ntpush": var npk = t.getAttribute("data-k"), npn = !ntPushOn(npk); ntPushSet(npk, npn); pushPrefSave(); t.setAttribute("aria-checked", String(npn)); break;   // Push je Art (Entwurf B)
+    case "ntgrp": var ntk = t.getAttribute("data-k"), ntn = !ntOn(ntk); ntSetOn(ntk, ntn); t.setAttribute("aria-checked", String(ntn)); var ntsw = t.querySelector(".sw-mini"); if(ntsw) ntsw.classList.toggle("on", ntn); ntkSync(); break;
+    case "ntpush": if(t.classList.contains("ag-dis")) break; var npk = t.getAttribute("data-k"), npn = !ntPushOn(npk); ntPushSet(npk, npn); pushPrefSave(); t.setAttribute("aria-checked", String(npn)); ntkSync(); break;   // Push je Art (Entwurf C2: Schalter im Bereich #ntkPop)
+    case "ntkopen": ntkOpen(t.getAttribute("data-k")); break;
+    case "ntkx": ntkClose(); break;
     case "ntunmute": chMuteSet(CH.byId[t.getAttribute("data-id")], false, function(){ if(accView==="s-mitt" && !$("acctPop").hidden) openSettings(); }); break;
     case "recshare": recShare = !recShare; lsSet("rp-recshare", recShare ? "1" : "0"); if(recShare) recSyncSoon(); else recWipe(); openSettings(); break;
     case "navlist": if(lsPage) tbHome("lsView"); else openLsPage(); break;

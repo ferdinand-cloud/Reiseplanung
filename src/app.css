@@ -8929,7 +8929,7 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .ag-row.ag-dis .ag-seg{opacity:.45}
 .ag-pg .nt-cols{display:flex;justify-content:flex-end;padding:0 14px 6px;margin-top:-4px}
 .nt-cols span{width:44px;text-align:center;font:600 11px/1.2 var(--f-body);color:var(--muted)}
-.ag-pg .nt-k > span:not(.ag-ic){flex:1;min-width:0}
+.ag-pg .nt-k > span:not(.ag-ic):not(.nt-sym){flex:1;min-width:0}
 .nt-2{flex:none;display:flex}
 .ag-pg .nt-2 > *{width:44px;min-width:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;margin:0}
 .nt-dot{border:0;background:none;padding:6px 0;cursor:pointer;color:#fff}
@@ -8939,6 +8939,47 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 .nt-dot[aria-checked="true"] i svg{opacity:1}
 .nt-dot.dim{opacity:.38}
 .nt-none{color:var(--muted);font:400 15px/1 var(--f-body)}
+/* Entwurf C2 (Ferdinand 11.12.2026): Liste nur mit Stand-Symbolen, Einstellungen je Art im Bereich von unten #ntkPop */
+.ag-pg .nt-k > .nt-sym,#acctPop .ag-row.nt-k > span.nt-sym{flex:0 0 auto;width:auto;display:flex;flex-direction:row;gap:12px;align-items:center;margin:0 4px 0 8px}
+.nt-s{position:relative;display:block;width:19px;height:19px;color:var(--muted);opacity:.55}
+.nt-s svg{width:19px;height:19px;stroke-width:1.25}
+.nt-s.on{color:var(--accent);opacity:1}
+.nt-s:not(.on):not(.nt-0)::after{content:"";position:absolute;left:1px;top:9px;width:17px;height:1.25px;background:currentColor;transform:rotate(-45deg);border-radius:1px}
+.nt-leg svg{width:13px;height:13px;display:inline-block;vertical-align:-2px;stroke-width:1.1}
+#ntkPop .ntk-sw{margin-bottom:18px}
+#ntkPop .ag-row{display:flex;align-items:center;gap:12px;width:100%}
+#ntkPop .ag-row > span:not(.ag-ic){flex:1;min-width:0;text-align:left}
+#ntkPop .ag-row small{display:block}
+#ntkPop .ag-ic{flex:none;width:30px;height:30px;border-radius:50%;background:var(--fill,rgba(118,118,128,.12));color:color-mix(in srgb,var(--ink) 72%,transparent);display:grid;place-items:center}
+#ntkPop .ag-ic svg{width:17px;height:17px;stroke-width:1.25}
+#ntkPop .ag-row.ag-dis{opacity:.5}
+#ntkPop .ntk-lbl{margin:0 6px 8px;font:600 13px/1.2 var(--f-body);color:var(--muted)}
+.ntk-vs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;margin:0 -16px;padding:0 16px;scrollbar-width:none}
+.ntk-vs::-webkit-scrollbar{display:none}
+.ntk-v{flex:0 0 84%;scroll-snap-align:start}
+.ntk-vs.one .ntk-v{flex-basis:100%}
+.ntk-vl{display:flex;align-items:center;gap:6px;margin:0 0 6px 4px;font:400 12.5px/1.2 var(--f-body);color:var(--muted)}
+.ntk-vl svg{width:14px;height:14px;stroke-width:1.1}
+.ntk-app,.ntk-lock{height:132px;border-radius:22px;position:relative;overflow:hidden}
+.ntk-app{background:var(--fill,rgba(118,118,128,.08));padding:78px 12px 0}
+.ntk-app > i{display:block;height:18px;border-radius:8px;background:rgba(127,127,135,.14)}
+.ntk-app > i.s{width:60%;margin-top:8px}
+.ntk-ban{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:9px;align-items:center;padding:9px 11px;border-radius:18px;background:color-mix(in srgb,var(--sheet) 88%,transparent);box-shadow:0 6px 20px rgba(20,30,45,.14),0 0 0 .5px rgba(0,0,0,.06)}
+.ntk-av{flex:none;width:32px;height:32px;border-radius:50%;background:#d9c8b8;color:#fff;display:grid;place-items:center;font:600 14px/1 var(--f-body)}
+.ntk-t{flex:1;min-width:0}
+.ntk-t > span{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ntk-t b{display:block;font:600 13.5px/1.25 var(--f-body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ntk-t p{margin:1px 0 0;font:400 12.5px/1.3 var(--f-body);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ntk-t time{flex:none;font:400 11.5px/1 var(--f-body);color:rgba(23,33,44,.5)}
+.ntk-lock{padding:14px 10px 12px;background:linear-gradient(160deg,#8fa3b8 0%,#a9b3c2 45%,#c6bcb8 100%)}
+.ntk-z{text-align:center;color:rgba(255,255,255,.92);font:500 11.5px/1 var(--f-body);margin-bottom:12px}
+.ntk-note{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:18px;background:rgba(250,250,252,.8)}
+.ntk-note img{flex:none;width:36px;height:36px;border-radius:9px}
+.ntk-note .ntk-t b{color:#17212c}.ntk-note .ntk-t p{color:rgba(23,33,44,.8)}
+.ntk-dots{display:flex;justify-content:center;gap:6px;margin:10px 0 0}
+.ntk-dots i{width:6px;height:6px;border-radius:50%;background:rgba(127,127,135,.35)}
+.ntk-dots i.on{background:rgba(127,127,135,.85)}
+.ntk-inc{margin:12px 6px 4px;font:400 13px/1.4 var(--f-body);color:var(--muted)}
 /* ---------- Fotos zuordnen (09l-fotos-zuordnen.js, Paket B4a): Raster je Stadt, Haken je Foto ---------- */
 .rn-phsub{margin:-4px 6px 8px;font:400 12.5px/1.35 var(--f-body);color:var(--muted)}
 .rn-phg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-radius:14px;overflow:hidden}

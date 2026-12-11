@@ -515,7 +515,7 @@ function accSubHTML(v){
   } else if(v==="s-mitt"){
     if(u){ h += "<div class=\"ag-lbl\">Push</div>"+pushRowsHTML(); if(!PUSH.cfg) pushCfgLoad().then(refreshPushRows); }
     h += "<div class=\"ag-lbl\">Was du bekommst</div>"+ntKindsHTML();
-    h += "<p class=\"ag-fn\">App: Hinweis oben, solange Yovamo offen ist. Push: Mitteilung auf dem iPhone, auch wenn die App zu ist. Unter „Mitteilungen“ im Profil steht alles weiterhin.</p>";
+    h += "<p class=\"ag-fn nt-leg\">"+ic("phone")+" Hinweis in der App · "+ic("bell")+" Push aufs iPhone. Tippe auf eine Art, um sie zu ändern. Unter „Mitteilungen“ im Profil steht alles weiterhin.</p>";
     var mu = (typeof CH!=="undefined" ? CH.list : []).filter(function(c){ return chMuted(c) && !chDelHid(c); });
     h += "<div class=\"ag-lbl\">Stummgeschaltet</div><div class=\"ag-grp\" id=\"ntMuted\">"+(mu.length ? mu.map(function(c){ var nm = c.grp ? chGrpName(c) : chName(chOther(c)); return "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic(c.grp ? "group" : "user")+"</span><span><b>"+esc(nm)+"</b><small>Chat stumm</small></span><button type=\"button\" class=\"btn g s\" data-act=\"ntunmute\" data-id=\""+esc(c.id)+"\">Wieder an</button></div>"; }).join("") : "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("mute")+"</span><span><b>Keine stummen Chats</b><small>Stumm schaltest du im Chat über den Namen oben</small></span></div>")+"</div>";
     h += "<div class=\"ag-grp\">"+accSoon("cal", "Reise-Erinnerungen", "Morgen geht’s los, Tagesplan am Morgen")+"</div>";

@@ -2,4 +2,4 @@
 
 Eingang: 2026-12-11 · Quelle: Projektchat · Thread: Push für alle Mitteilungsarten klären
 
-Entscheiden: Entwurf C1/C2/C3 (Bereich von unten je Art) · Vorschläge in Projektdateien mitteilungen-push/entwuerfe-c/
+Entschieden: 2026-12-11 – C2 mit wischbarer Vorschau (App + Push)
