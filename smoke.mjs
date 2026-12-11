@@ -9968,24 +9968,24 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   const r = await page.evaluate((src) => { const pushMerge = new Function(src + "; return pushMerge;")();
     const g = (body, wer) => ({ title: wer + " in Tokio 2027", body, wer, grp: 1, gname: "Tokio 2027", cid: "g1" });
     let m = pushMerge(null, g("Foto", "Max")); const eins = m;
-    for (const [t, w] of [["Sieht super aus!", "Anna"], ["Wer kommt mit?", "Lena"], ["Treffen 19 Uhr am Hotel?", "Max"]]) m = pushMerge({ n: m.n, L: m.L }, g(t, w));
-    const e1 = pushMerge(null, { title: "Lena", body: "Bist du schon gelandet?", wer: "Lena" }), e2 = pushMerge({ n: e1.n, L: e1.L }, { title: "Lena", body: "Ruf mich kurz an", wer: "Lena" });
-    const np = pushMerge({ n: 1, L: ["Neue Nachricht von Lena"] }, { title: "Lena", body: "Neue Nachricht von Lena", wer: "Lena", np: 1 });
+    for (const [t, w] of [["Sieht super aus!", "Anna"], ["Wer kommt mit?", "Hannah"], ["Treffen 19 Uhr am Hotel?", "Max"]]) m = pushMerge({ n: m.n, L: m.L }, g(t, w));
+    const e1 = pushMerge(null, { title: "Hannah", body: "Bist du schon gelandet?", wer: "Hannah" }), e2 = pushMerge({ n: e1.n, L: e1.L }, { title: "Hannah", body: "Ruf mich kurz an", wer: "Hannah" });
+    const np = pushMerge({ n: 1, L: ["Neue Nachricht von Hannah"] }, { title: "Hannah", body: "Neue Nachricht von Hannah", wer: "Hannah", np: 1 });
     return { eins, m, e2, np }; }, sw.slice(a, b));
   ok(r.eins.title === "Max in Tokio 2027" && r.eins.body === "Foto" && r.eins.n === 1, "Erste Mitteilung falsch: " + JSON.stringify(r.eins));
-  ok(r.m.title === "Tokio 2027 · 4 neue" && r.m.body === "Anna: Sieht super aus!\nLena: Wer kommt mit?\nMax: Treffen 19 Uhr am Hotel?", "Gruppe nicht zusammengefasst: " + JSON.stringify(r.m));
-  ok(r.e2.title === "Lena · 2 neue" && r.e2.body === "Bist du schon gelandet?\nRuf mich kurz an", "Einzelchat nicht zusammengefasst: " + JSON.stringify(r.e2));
-  ok(r.np.title === "Lena · 2 neue" && r.np.body === "2 neue Nachrichten von Lena", "Ohne Vorschau zeigt Text: " + JSON.stringify(r.np));
+  ok(r.m.title === "Tokio 2027 · 4 neue" && r.m.body === "Anna: Sieht super aus!\nHannah: Wer kommt mit?\nMax: Treffen 19 Uhr am Hotel?", "Gruppe nicht zusammengefasst: " + JSON.stringify(r.m));
+  ok(r.e2.title === "Hannah · 2 neue" && r.e2.body === "Bist du schon gelandet?\nRuf mich kurz an", "Einzelchat nicht zusammengefasst: " + JSON.stringify(r.e2));
+  ok(r.np.title === "Hannah · 2 neue" && r.np.body === "2 neue Nachrichten von Hannah", "Ohne Vorschau zeigt Text: " + JSON.stringify(r.np));
   // Declarative Web Push (neues Server-Format) wird gelesen und zusammengefasst
   const c0 = sw.indexOf("function pushLesen("), c1 = sw.indexOf("\n}\n", c0) + 3;
   ok(c0 > 0, "pushLesen fehlt im Service Worker");
   const dl = await page.evaluate((src) => { const f = new Function(src + "; return [pushLesen, pushMerge];")(); const [L, M] = f;
     const d = L({ web_push: 8030, mutable: true, notification: { title: "Max in Tokio", body: "Hallo", navigate: "https://x/?chat=g1", data: { cid: "g1", wer: "Max", grp: 1, gname: "Tokio" } } });
     const m1 = M(null, d), m2 = M({ n: m1.n, L: m1.L }, L({ notification: { title: "Anna in Tokio", body: "Ja", data: { cid: "g1", wer: "Anna", grp: 1, gname: "Tokio" } } }));
-    return { d, m2, alt: L({ title: "Lena", body: "Hi", cid: "a_b", wer: "Lena" }) }; }, sw.slice(c0, c1) + sw.slice(a, b));
+    return { d, m2, alt: L({ title: "Hannah", body: "Hi", cid: "a_b", wer: "Hannah" }) }; }, sw.slice(c0, c1) + sw.slice(a, b));
   ok(dl.d.cid === "g1" && dl.d.title === "Max in Tokio" && dl.d.gname === "Tokio", "Declarative-Format nicht gelesen: " + JSON.stringify(dl.d));
   ok(dl.m2.title === "Tokio · 2 neue" && dl.m2.body === "Max: Hallo\nAnna: Ja", "Declarative nicht zusammengefasst: " + JSON.stringify(dl.m2));
-  ok(dl.alt.cid === "a_b" && dl.alt.title === "Lena", "Altes Format nicht mehr gelesen");
+  ok(dl.alt.cid === "a_b" && dl.alt.title === "Hannah", "Altes Format nicht mehr gelesen");
   // iOS-Regeln im Service Worker: Ersatz-Mitteilung bei Fehlern, getNotifications mit Zeitgrenze, navigate für den Tipp
   ok(/Promise\.race\(\[reg\.getNotifications\(\)/.test(sw) && /navigate: pushZiel\(cid\)/.test(sw) && /\.catch\(\(\) => zeigen\(/.test(sw), "iOS-Regeln im Service Worker fehlen");
   // Abo von iOS still gelöscht → beim Start still neu anmelden (war an diesem Gerät an)

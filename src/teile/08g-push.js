@@ -96,9 +96,9 @@ function pushAn(){ return PUSH.on && pushKann() && Notification.permission==="gr
 // Liste „Was du bekommst“ (Ferdinand 11.12.2026, Entwurf C2): in der Liste nichts zum Umschalten (versehentliche Tipps beim Scrollen),
 // rechts nur zwei Symbole als Stand (Handy = Hinweis in der App, Glocke = Push; blau = an, grau durchgestrichen = aus, leer = gibt es nicht).
 // Tipp auf die Zeile öffnet je Art einen Bereich von unten (#ntkPop) mit zwei Schaltern und einer wischbaren Vorschau beider Arten.
-var NTEX = {chat:["Lena", "Wann treffen wir uns morgen?"], cmt:["Lena hat dich erwähnt", "„Schau mal, der Blick vom Hotel!“"], like:["Lena gefällt dein Foto", "In „Rom“"],
-  friend:["Freundschaftsanfrage", "Lena möchte mit dir befreundet sein"], trip:["Lena lädt dich ein", "Zur Reise „Rom“"], plan:["Lena fährt nach Lissabon", "Hast du Tipps?"],
-  tag:["Lena hat dich markiert", "Du bist auf einem Foto · Rom"], reise:["Lena ist losgereist", "Rom · 5 Tage"]};
+var NTEX = {chat:["Hannah", "Wann treffen wir uns morgen?"], cmt:["Hannah hat dich erwähnt", "„Schau mal, der Blick vom Hotel!“"], like:["Hannah gefällt dein Foto", "In „Rom“"],
+  friend:["Freundschaftsanfrage", "Hannah möchte mit dir befreundet sein"], trip:["Hannah lädt dich ein", "Zur Reise „Rom“"], plan:["Hannah fährt nach Lissabon", "Hast du Tipps?"],
+  tag:["Hannah hat dich markiert", "Du bist auf einem Foto · Rom"], reise:["Hannah ist losgereist", "Rom · 5 Tage"]};
 var NTINC = {cmt:"Erwähnungen, Antworten, Kommentare zu deinem Foto und Kommentare in deinen Reisen.", like:"Herzen für dein Foto oder deinen Kommentar.",
   trip:"Einladungen, neue Mitreisende und Beobachter, Anfragen zum Mitverfolgen.", plan:"Angekündigte Reisen von Freunden und Tipps für deine Reisen."};
 function ntSym(k){ var s = function(on, n){ return "<i class=\"nt-s"+(on ? " on" : "")+"\">"+ic(n)+"</i>"; };

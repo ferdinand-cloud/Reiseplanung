@@ -13043,24 +13043,24 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   const r = await page.evaluate((src) => { const pushMerge = new Function(src + "; return pushMerge;")();
     const g = (body, wer) => ({ title: wer + " in Tokio 2027", body, wer, grp: 1, gname: "Tokio 2027", cid: "g1" });
     let m = pushMerge(null, g("Foto", "Max")); const eins = m;
-    for (const [t, w] of [["Sieht super aus!", "Anna"], ["Wer kommt mit?", "Lena"], ["Treffen 19 Uhr am Hotel?", "Max"]]) m = pushMerge({ n: m.n, L: m.L }, g(t, w));
-    const e1 = pushMerge(null, { title: "Lena", body: "Bist du schon gelandet?", wer: "Lena" }), e2 = pushMerge({ n: e1.n, L: e1.L }, { title: "Lena", body: "Ruf mich kurz an", wer: "Lena" });
-    const np = pushMerge({ n: 1, L: ["Neue Nachricht von Lena"] }, { title: "Lena", body: "Neue Nachricht von Lena", wer: "Lena", np: 1 });
+    for (const [t, w] of [["Sieht super aus!", "Anna"], ["Wer kommt mit?", "Hannah"], ["Treffen 19 Uhr am Hotel?", "Max"]]) m = pushMerge({ n: m.n, L: m.L }, g(t, w));
+    const e1 = pushMerge(null, { title: "Hannah", body: "Bist du schon gelandet?", wer: "Hannah" }), e2 = pushMerge({ n: e1.n, L: e1.L }, { title: "Hannah", body: "Ruf mich kurz an", wer: "Hannah" });
+    const np = pushMerge({ n: 1, L: ["Neue Nachricht von Hannah"] }, { title: "Hannah", body: "Neue Nachricht von Hannah", wer: "Hannah", np: 1 });
     return { eins, m, e2, np }; }, sw.slice(a, b));
   ok(r.eins.title === "Max in Tokio 2027" && r.eins.body === "Foto" && r.eins.n === 1, "Erste Mitteilung falsch: " + JSON.stringify(r.eins));
-  ok(r.m.title === "Tokio 2027 · 4 neue" && r.m.body === "Anna: Sieht super aus!\nLena: Wer kommt mit?\nMax: Treffen 19 Uhr am Hotel?", "Gruppe nicht zusammengefasst: " + JSON.stringify(r.m));
-  ok(r.e2.title === "Lena · 2 neue" && r.e2.body === "Bist du schon gelandet?\nRuf mich kurz an", "Einzelchat nicht zusammengefasst: " + JSON.stringify(r.e2));
-  ok(r.np.title === "Lena · 2 neue" && r.np.body === "2 neue Nachrichten von Lena", "Ohne Vorschau zeigt Text: " + JSON.stringify(r.np));
+  ok(r.m.title === "Tokio 2027 · 4 neue" && r.m.body === "Anna: Sieht super aus!\nHannah: Wer kommt mit?\nMax: Treffen 19 Uhr am Hotel?", "Gruppe nicht zusammengefasst: " + JSON.stringify(r.m));
+  ok(r.e2.title === "Hannah · 2 neue" && r.e2.body === "Bist du schon gelandet?\nRuf mich kurz an", "Einzelchat nicht zusammengefasst: " + JSON.stringify(r.e2));
+  ok(r.np.title === "Hannah · 2 neue" && r.np.body === "2 neue Nachrichten von Hannah", "Ohne Vorschau zeigt Text: " + JSON.stringify(r.np));
   // Declarative Web Push (neues Server-Format) wird gelesen und zusammengefasst
   const c0 = sw.indexOf("function pushLesen("), c1 = sw.indexOf("\n}\n", c0) + 3;
   ok(c0 > 0, "pushLesen fehlt im Service Worker");
   const dl = await page.evaluate((src) => { const f = new Function(src + "; return [pushLesen, pushMerge];")(); const [L, M] = f;
     const d = L({ web_push: 8030, mutable: true, notification: { title: "Max in Tokio", body: "Hallo", navigate: "https://x/?chat=g1", data: { cid: "g1", wer: "Max", grp: 1, gname: "Tokio" } } });
     const m1 = M(null, d), m2 = M({ n: m1.n, L: m1.L }, L({ notification: { title: "Anna in Tokio", body: "Ja", data: { cid: "g1", wer: "Anna", grp: 1, gname: "Tokio" } } }));
-    return { d, m2, alt: L({ title: "Lena", body: "Hi", cid: "a_b", wer: "Lena" }) }; }, sw.slice(c0, c1) + sw.slice(a, b));
+    return { d, m2, alt: L({ title: "Hannah", body: "Hi", cid: "a_b", wer: "Hannah" }) }; }, sw.slice(c0, c1) + sw.slice(a, b));
   ok(dl.d.cid === "g1" && dl.d.title === "Max in Tokio" && dl.d.gname === "Tokio", "Declarative-Format nicht gelesen: " + JSON.stringify(dl.d));
   ok(dl.m2.title === "Tokio · 2 neue" && dl.m2.body === "Max: Hallo\nAnna: Ja", "Declarative nicht zusammengefasst: " + JSON.stringify(dl.m2));
-  ok(dl.alt.cid === "a_b" && dl.alt.title === "Lena", "Altes Format nicht mehr gelesen");
+  ok(dl.alt.cid === "a_b" && dl.alt.title === "Hannah", "Altes Format nicht mehr gelesen");
   // iOS-Regeln im Service Worker: Ersatz-Mitteilung bei Fehlern, getNotifications mit Zeitgrenze, navigate für den Tipp
   ok(/Promise\.race\(\[reg\.getNotifications\(\)/.test(sw) && /navigate: go \|\| pushZiel\(cid\)/.test(sw) && /\.catch\(\(\) => zeigen\(/.test(sw) && /setTimeout\(r, 2500\)/.test(sw), "iOS-Regeln im Service Worker fehlen");
   // Abo von iOS still gelöscht → beim Start still neu anmelden (war an diesem Gerät an)
@@ -13099,11 +13099,11 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
     new Function("self", "caches", "fetch", src)(self, {}, () => Promise.reject());
     const run = async (ev) => { let w; ev.waitUntil = (p) => { w = p; }; H.push(ev); await w; };
     await run({ data: null, notification: { title: "Max in Tokio", body: "Hallo zusammen", navigate: "https://x/app/?chat=g1", data: { cid: "g1", wer: "Max", grp: 1, gname: "Tokio" } } });
-    await run({ data: { json: () => ({ title: "Lena", body: "Hi", cid: "a_b", wer: "Lena" }) } });
+    await run({ data: { json: () => ({ title: "Hannah", body: "Hi", cid: "a_b", wer: "Hannah" }) } });
     await run({ data: { json: () => { throw new Error("kaputt"); } } });
     return shown; }, sw);
   ok(pe[0] && pe[0].t === "Max in Tokio" && pe[0].b === "Hallo zusammen" && pe[0].cid === "g1" && /\?chat=g1$/.test(pe[0].nav), "Declarative (e.notification) nicht gelesen: " + JSON.stringify(pe[0]));
-  ok(pe[1] && pe[1].t === "Lena" && pe[1].b === "Hi", "Klassischer Push (e.data) nicht gelesen: " + JSON.stringify(pe[1]));
+  ok(pe[1] && pe[1].t === "Hannah" && pe[1].b === "Hi", "Klassischer Push (e.data) nicht gelesen: " + JSON.stringify(pe[1]));
   ok(pe[2] && pe[2].b === "Neue Nachricht", "Kaputter Push zeigt keine Ersatz-Mitteilung: " + JSON.stringify(pe[2]));
   // Fehler 10.12.2026: iOS zeigt eine Declarative-Mitteilung erst, wenn das push-Ereignis fertig ist. Hängen Zahl am Symbol
   // (setAppBadge) oder Cache, muss das Ereignis trotzdem schnell fertig werden – sonst kommt gar keine Mitteilung.
@@ -13138,7 +13138,7 @@ await test("Zahl am App-Symbol (Punkt 6): Push löscht die Zahl nie (iOS liefert
     new Function("self", "caches", "fetch", src)(self, caches, () => Promise.reject());
     const run = async (t, ev) => { let w = Promise.resolve(); ev.waitUntil = (p) => { w = p; }; H[t](ev); await w; };
     // Zahl am Symbol läuft seit v1046 ohne Warten neben dem push-Ereignis (iOS zeigt erst, wenn das Ereignis fertig ist) → kurz nachwarten
-    const ps = (cid) => run("push", { data: { json: () => ({ title: "Lena", body: "Hi", cid }) } }).then(() => new Promise((r) => setTimeout(r, 60)));
+    const ps = (cid) => run("push", { data: { json: () => ({ title: "Hannah", body: "Hi", cid }) } }).then(() => new Promise((r) => setTimeout(r, 60)));
     await ps("c9"); const a = bd.slice();                                  // ohne Liste der App: nur dieser Chat
     await run("message", { data: { rpBadge: ["c1", "../x", "c2"] } }); bd.length = 0;
     await ps("c3"); await ps("c1"); await ps("c3");
@@ -13199,7 +13199,7 @@ await test("Einstellungen › Mitteilungen: Hinweise je Art an/aus, stumme Chats
   ok(await rp(`document.querySelectorAll('#ntKinds [data-act=ntkopen]').length===8 && document.querySelectorAll('#ntKinds .nt-s.nt-0').length===1 && /Markierungen/.test(document.querySelector("#ntKinds").textContent) && /Reisepläne und Tipps/.test(document.querySelector("#ntKinds").textContent) && /Reisen, denen du folgst/.test(document.querySelector("#ntKinds").textContent)`), "Nicht alle Arten in der Liste (inkl. Reisepläne und Tipps, Reisen, denen du folgst)");
   // Entwurf C2 (11.12.2026): Tipp auf die Zeile öffnet den Bereich von unten mit Schaltern und wischbarer Vorschau (App + Push)
   await click('#ntKinds [data-act=ntkopen][data-k="cmt"]'); await page.waitForSelector("#ntkPop:not([hidden]) .ntk-card"); await page.waitForTimeout(700);
-  ok(await rp(`document.querySelectorAll("#ntkPop .ntk-v").length===2 && /Lena hat dich erwähnt/.test($("ntkPop").textContent) && /Erwähnungen, Antworten/.test($("ntkPop").textContent) && getComputedStyle(document.querySelector("#ntkPop .ntk-vs")).scrollSnapType.indexOf("x") > -1`), "Bereich ohne Vorschau App+Push oder ohne Inhalt");
+  ok(await rp(`document.querySelectorAll("#ntkPop .ntk-v").length===2 && /Hannah hat dich erwähnt/.test($("ntkPop").textContent) && /Erwähnungen, Antworten/.test($("ntkPop").textContent) && getComputedStyle(document.querySelector("#ntkPop .ntk-vs")).scrollSnapType.indexOf("x") > -1`), "Bereich ohne Vorschau App+Push oder ohne Inhalt");
   await shot("mitteilungen-bereich-c2");
   await rp(`var v = document.querySelector("#ntkPop .ntk-vs"); v.scrollLeft = v.scrollWidth; true`); await page.waitForTimeout(400);
   ok(await rp(`document.querySelectorAll("#ntkPop .ntk-dots i")[1].classList.contains("on")`), "Punkte folgen dem Wischen nicht");
@@ -16771,15 +16771,15 @@ await test("Mitteilungen für Beobachter (10.12.): einmal fragen (Home-Bildschir
 await test("Startbild für Beobachter (10.12.): beobachtete laufende Reise zeigt Person und Lebenszeichen, eigene laufende Reise geht vor, bald/zurück, „Deine Reisen“ ohne fremde", async () => {
   await seed();
   const DK = `function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }`;
-  // Lenas Reise (läuft, ich beobachte), eigene Reise vergangen; zwei Fotos „neu“ (Kennung = jetzt), eines alt
+  // Hannahs Reise (läuft, ich beobachte), eigene Reise vergangen; zwei Fotos „neu“ (Kennung = jetzt), eines alt
   await rp(`(function(){ ${DK} var a = newTripObj({id:"t_own", name:"Kopenhagen", start:"2026-08-01", end:"2026-08-05", orte:[{id:"o1", n:"Kopenhagen", la:55.68, lo:12.57}]}); S.trips.t_own = a;
-    META.t_test = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; OWNN.u_o = "lena"; KNOWN.t_test = 1; var t = T(); t.name = "Lenas New York";
+    META.t_test = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; OWNN.u_o = "lena"; KNOWN.t_test = 1; var t = T(); t.name = "Hannahs New York";
     var n1 = "ph"+Date.now().toString(36)+"aaaa", n2 = "ph"+(Date.now()-60000).toString(36)+"bbbb"; PHC[n1] = PHC.ph_a; PHC[n2] = PHC.ph_b; t.photos.p4 = ["ph_a", n1, n2];
     t.akt = {x1:{t:"vs", p:"p4", by:"u_o", at:Date.now() - 2*3600e3}}; t.journal = {}; t.journal[dk(-1)] = {text:"Brooklyn Bridge im Regen"};
     lsSet("rp-obsseen", "{}"); tripSwitch("t_own"); dirty(); renderAll(); return true; })()`);
   ok(await rp(`JSON.stringify(stsPick())`)===JSON.stringify({mode:"folge", id:"t_test", own:""}), "Beobachtete laufende Reise nicht im Fokus: "+await rp(`JSON.stringify(stsPick())`));
   await rp(`stsShow(true)`); await page.waitForTimeout(500);
-  ok(await rp(`STS.mode==="folge" && S.cur==="t_test" && cur===todayKey() && sheetState==="min"`), "Start nicht auf Lenas Reise/heute");
+  ok(await rp(`STS.mode==="folge" && S.cur==="t_test" && cur===todayKey() && sheetState==="min"`), "Start nicht auf Hannahs Reise/heute");
   const txt = await rp(`document.querySelector("#stsBox .obs-card").textContent`);
   ok(/lena ist in New York/.test(txt) && /Tag 3 von 6/.test(txt) && /gerade aktiv/.test(txt) && await rp(`document.querySelector("#stsBox .obs-img").textContent==="L"`), "Kopf ohne Person/Ort/Tag/zuletzt aktiv: "+txt);
   ok(!/Zuerst|geplant|Katz Deli/.test(txt), "Planer-Sprache im Beobachter-Start: "+txt);
@@ -16798,7 +16798,7 @@ await test("Startbild für Beobachter (10.12.): beobachtete laufende Reise zeigt
   ok(await page.locator("#stsBox .obs-rb[data-sts=chat]").count()===1, "Nachricht fehlt bei Freunden");
   const txt2 = await rp(`document.querySelector("#stsBox .obs-card").textContent`);
   ok(!/aktiv/.test(txt2), "„zuletzt aktiv“ trotz Abschalten"); ok(/Nichts Neues/.test(txt2), "Ohne Neues kein Hinweis");
-  // F1: eigene Reise in 9 Tagen → Lenas Reise bleibt vorn, eigene als Zeile; Tipp darauf → Countdown der eigenen Reise
+  // F1: eigene Reise in 9 Tagen → Hannahs Reise bleibt vorn, eigene als Zeile; Tipp darauf → Countdown der eigenen Reise
   await rp(`(function(){ ${DK} var a = S.trips.t_own; a.start = dk(9); a.end = dk(12); dirty(); return stsShow(true); })()`); await page.waitForTimeout(300);
   ok(await rp(`STS.mode==="folge" && !!document.querySelector("#stsBox .obs-own")`) && /Noch 9 Tage bis Kopenhagen/.test(await page.locator("#stsBox .obs-own").innerText()), "Eigene Reise in 9 Tagen nicht als Zeile");
   await page.locator("#stsBox .obs-own").click(); await page.waitForTimeout(300);
@@ -17096,7 +17096,7 @@ await test("Filtergriff (Punkt 4 Runde 2): eingeklappt auf Liste und Entdecken g
 await test("Neue Gruppe (Punkt 9): mit offener Tastatur tippen und Freunde wählen – Suchfeld bleibt stehen, Fokus und Tastatur bleiben, Chips gleiten statt zu springen, beim Schließen gibt der Bereich die Höhe wieder frei", async () => {
   await seed(); await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; KBPRED = true; 1`);
   const VH = page.viewportSize().height - 336;
-  await rp(`FR.friends = "Anna Ben Clara David Emil Frieda Jonas Lena".split(" ").map(function(n, i){ return {uid:"u_"+i, email:n.toLowerCase()+"@x.de", name:n}; }); FR.friends.forEach(function(f){ CHPROF[f.uid] = {name:f.name}; }); chGrpNew(); 1`);
+  await rp(`FR.friends = "Anna Ben Clara David Emil Frieda Jonas Hannah".split(" ").map(function(n, i){ return {uid:"u_"+i, email:n.toLowerCase()+"@x.de", name:n}; }); FR.friends.forEach(function(f){ CHPROF[f.uid] = {name:f.name}; }); chGrpNew(); 1`);
   await page.waitForTimeout(1200);
   await page.locator("#catPop .frs-in").tap(); await page.evaluate((vh) => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => vh}); visualViewport.dispatchEvent(new Event("resize")); }, VH); await page.waitForTimeout(900);
   const pos = () => rp(`(function(){ var f = document.querySelector("#catPop .frs-in"); return {y:Math.round(f.getBoundingClientRect().top), foc:document.activeElement===f, same:f===window.__grpF}; })()`);

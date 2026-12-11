@@ -1,8 +1,8 @@
 /* Reine Logik für Mitteilungen an Beobachter einer Reise (ohne Firebase, damit sie sich ohne Server testen lässt).
    Entscheidung Ferdinand 10.12.2026 (F4, Projektdatei beobachter-start/bericht.md): Beobachter bekommen
-   - „Lena ist losgereist“ am ersten Reisetag (ab 9 Uhr Ortszeit der Reisenden),
+   - „Hannah ist losgereist“ am ersten Reisetag (ab 9 Uhr Ortszeit der Reisenden),
    - eine Tageszusammenfassung abends (ab 20 Uhr Ortszeit), nur wenn es an dem Tag Neues gab, höchstens eine je Tag und Reise,
-   - „Lena ist wieder zurück“ am Tag nach der Reise (ab 18 Uhr),
+   - „Hannah ist wieder zurück“ am Tag nach der Reise (ab 18 Uhr),
    - eine Mitteilung bei Antworten auf eigene Kommentare (antwort()).
    Keine Einzelmeldung je Foto (nervt Gelegenheitsnutzer).
    Grundlage ist nur der ÖFFENTLICHE Teil der Reise (trips/{id}.json = pubOf in der App): Private Orte/Fotos und bei
