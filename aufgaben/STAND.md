@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 - [Mitteilungen: Haken nicht beim Scrollen umschalten](wartet-auf-dich/2026-12-11-mitteilungen-tippschutz.md) – Entwurf C1/C2/C3 (Bereich von unten je Art) · Vorschläge in Projektdateien mitteilungen-push/entwuerfe-c/ · Thread: Push für alle Mitteilungsarten klären
 
-## Zu testen am iPhone (25)
+## Zu testen am iPhone (26)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -33,10 +33,11 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Push für alle Mitteilungsarten klären](zu-testen/2026-12-11-push-alle-arten.md) – Push bei Kommentar/Erwähnung, Herz an deinem Foto, Einladung/Beitritt, Ankündigung/Tipp kommt bei geschlossener App; Haken „Push“ je Art schaltet ab · v1084
 - [Reise teilen im Chat neu gestalten](zu-testen/2026-12-11-reise-teilen-chat.md) – Chat › + › Reise teilen › Reise antippen: Bereich von unten mit Vorschau, drei Zeilen mit Kreis rechts, „Senden“ unten; i-Knopf zeigt, was die Person sieht und kann; Tipp daneben schließt nur die Info · v1087
 - [Reisepass im Profil: zwei alternative Darstellungen](zu-testen/2026-12-11-reisepass-zwei-alternative-darstellungen.md) – Profil › Reisen: Reisepass zeigt Stempel je Land (Stadt, Monat, Jahr) zum Durchwischen, blauer Zähler bei mehreren Reisen, Tipp öffnet die Karte; auch im Profil anderer · v1070
+- [Unterkunft einplanen neu gestalten](zu-testen/2026-12-11-unterkunft-einplanen.md) – Hotel antippen › Unterkunft: Nächte-Leiste (Tag antippen, Enden ziehen), Uhrzeit, Buchungsdaten, „Nur zur Auswahl merken“ → Liste; Hotel auf der Karte merken → zählt unter Unterkünfte · v1091
 
-## In Arbeit (1)
+## In Arbeit (0)
 
-- [Unterkunft einplanen neu gestalten](in-arbeit/2026-12-11-unterkunft-einplanen.md) – entschieden: 2026-12-11 – gemerkt = zur Auswahl; Design B „Nächte als Leiste“ (erst C getippt, dann korrigiert) · Thread: Unterkunft einplanen neu gestalten
+_nichts_
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 
