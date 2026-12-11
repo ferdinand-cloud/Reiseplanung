@@ -1,0 +1,8 @@
+# Leistung messen und Karte entlasten
+
+Eingang: 2026-12-11 · Quelle: Projektchat · Thread: Leistung messen und Karte entlasten (https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF29GSC7KYzydG6NNjEffDqF)
+
+## Auftrag
+
+Teil 1 Messung (versteckter Messmodus am iPhone ohne Mac, feste Testabläufe, Messbericht je Bereich).
+Teil 2 Entlastung der Karte erst nach Messbericht und Ferdinands Freigabe (pixelRatio, drawOverlay → GPU-Ebenen, Ruhezustand, Navigation, Daten).
