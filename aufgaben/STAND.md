@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1080** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1081** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (0)
 
@@ -20,7 +20,7 @@ _nichts_
 - [Zwischen den Hauptseiten wischen](zu-testen/2026-12-08-zwischen-den-hauptseiten-wischen.md) – Nach einem geöffneten Chat in der Übersicht vom linken Rand nach rechts zur Lupe wischen (und auf Besucht/Entdecken/Suche/Profil) – keine doppelte Seite, keine übereinanderliegenden Texte · v1074
 - [Effekte der App (Runden 1–6)](zu-testen/2026-12-09-effekte-der-app-runden-1-6.md) – Chat → nach rechts zur Lupe wischen ohne „Fehlermeldung“ (doppelte Seite); weitere Unstimmigkeiten bitte mit Screenshot melden · v1074
 - [Globus auch im fremden Profil](zu-testen/2026-12-09-globus-auch-im-fremden-profil.md) – Fremdes Profil › Reiter Karte (Globus-Symbol): Globus mit getönten Ländern und Fotokreisen je Reise, Kreis antippen → Glas-Karte → „Reise ansehen“; nur freigegebene Orte · v1061
-- [Paket A: KI-Assistent (Vorschau)](zu-testen/2026-12-09-paket-a-ki-assistent-vorschau.md) – Tavi-Knopf im Kopf (Reiseseite, Ziel, Ortskarte, Gruppenchat, fremdes Profil, Tipps) öffnet Chat mit Kontext; Sprechblase bei leerem Tag/Rückblick/≥10 Gemerkt/≥5 Tipps (einmal am Tag), Vorschlagsblatt zum Abhaken · v1079
+- [Paket A: KI-Assistent (Vorschau)](zu-testen/2026-12-09-paket-a-ki-assistent-vorschau.md) – Tavi-Knopf im Kopf (Reiseseite, Ziel, Ortskarte, Gruppenchat, fremdes Profil, Tipps) öffnet Chat mit Kontext; Sprechblase bei leerem Tag/Rückblick/≥10 Gemerkt/≥5 Tipps (einmal am Tag), Vorschlagsblatt zum Abhaken · v1081
 - [Paket B Rest: alte Reisen nachtragen](zu-testen/2026-12-09-paket-b-rest-alte-reisen-nachtragen.md) – Profil › nachgetragene Reise antippen › Reiseseite (Ergänzen nur Städte/Orte/Fotos, Freiwillig: Zeit, Bewerten, Mitreisende „Wer war dabei?“), Fotos zuordnen (mehrere Fotos wählen, Prüfansicht, übernehmen), Ort bewerten mit Tipp, Ort nachtragen (Suche, Google-/Apple-Link einfügen, Takeout-Datei) · v1076
 - [Reise nachtragen (Paket B, Teil 1)](zu-testen/2026-12-09-reise-nachtragen-paket-b-teil-1.md) – Reise nachtragen → Wann? → Genauer: Monat oder Jahreszeit ohne Jahr → Übernehmen zeigt Meldung „Bitte wähle noch ein Jahr“, mit Jahr wird übernommen · v1062
 - [Umschalter als Schiebeschalter (Modus, Zeitleiste/Kacheln)](zu-testen/2026-12-10-modus-umschalter-als-schiebeschalter.md) – Planen/Unterwegs oben rechts und Zeitleiste/Kacheln im Profil – jeder Tipp wechselt, der Knopf gleitet · v1064

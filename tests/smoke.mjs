@@ -7645,7 +7645,15 @@ await test("Navigation Schritte und Ankunft teilen: Liste der Schritte von unten
   ok(await page.locator("#navUi .nf-rb [data-act=nav3d], #navUi .nf-rb [data-act=navrot]").count()===0 && await page.locator("#navUi .nv-side [data-act=nav3d], #navUi .nv-side [data-act=navrot]").count() >= 1, "Ansicht/Ausrichtung sollten als Kartenknöpfe rechts stehen");
   ok(await page.evaluate(() => { const b = document.querySelector("#navUi .nv-side .nav-b").getBoundingClientRect(), f = document.querySelector("#navUi .nav-foot").getBoundingClientRect(); return b.right > innerWidth - 30 && b.bottom < f.top && b.width >= 44; }), "Kartenknöpfe rechts liegen nicht frei über dem Bereich unten");
   ok(await page.evaluate(() => [...document.querySelectorAll("#ctrl > .cg")].every(g => { const r = g.getBoundingClientRect(), n = [...g.children].filter(c => c.getBoundingClientRect().height > 0).length; return r.height <= n*52 + 6; })), "Kartenknöpfe rechts sind beim Navigieren gestreckt (leere Kapseln)");
-  ok(await page.evaluate(() => { const t = document.getElementById("toast"), f = document.querySelector("#navUi .nav-foot"); return !t || t.hidden || t.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 2; }), "Meldung liegt auf dem Bereich unten");
+  // Meldung erst messen, wenn sie steht: sie fährt von unten ein (tIn, 140 px) bzw. gleitet in die neue Lage – mittendrin liegt sie absichtlich tiefer
+  await page.waitForFunction(() => { const t = document.getElementById("toast"); return !t || t.hidden || !t.getAnimations().some(a => a.playState==="running"); }, null, {timeout:4000}).catch(() => {});
+  const tl = await page.evaluate(() => { const t = document.getElementById("toast"), f = document.querySelector("#navUi .nav-foot"); return {ok:!t || t.hidden || t.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 2, t:t && t.textContent, tb:t && Math.round(t.getBoundingClientRect().bottom), ft:Math.round(f.getBoundingClientRect().top), sb:t && t.style.bottom}; });
+  ok(tl.ok, "Meldung liegt auf dem Bereich unten: "+JSON.stringify(tl));
+  // Bereich unten wird höher ohne DOM-Änderung (z. B. Schrift nachgeladen): Meldung rückt mit
+  await rp(`toast("Probe-Meldung", false)`); await page.waitForTimeout(450);
+  await page.evaluate(() => { document.querySelector("#navUi .nav-foot").style.paddingTop = "70px"; });
+  await page.waitForTimeout(500);
+  ok(await page.evaluate(() => { const t = document.getElementById("toast"), f = document.querySelector("#navUi .nav-foot"); const r = !t || t.hidden || t.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 2; f.style.paddingTop = ""; return r; }), "Meldung rückt nicht mit, wenn der Bereich unten höher wird");
   await shot("nav-unterwegs-3");
   // Schritte
   await rp(`document.querySelector("#navUi [data-act=navsteps]").click()`); await page.waitForSelector("#jpMenu.lm-sheet.nst .nst-r");
