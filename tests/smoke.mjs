@@ -12700,25 +12700,33 @@ await test("Fokus ohne Fingertipp (Ferdinand 10.12. 18:28): am iPhone nimmt kbAu
 await test("Ort merken (Gemerkt › +): fährt ruhig ein, kein Fokus beim Öffnen, Tastatur mitten im Einfahren ohne Sprung (12.12.)", async () => {
   await seed(); await page.waitForTimeout(300);
   await rp(`KBPRED = true; KBVH = [${844 - 380}, 0]; tab = "wish"; sheetTab = "wish"; renderSheet(); true`); await page.waitForTimeout(250);
+  // Bild für Bild aufzeichnen, bis die Fahrt vorbei ist (unter Last weiter, bis genug Bilder mit Bereich da sind)
   const rec = () => page.evaluate(() => { window.__om = []; window.__omEnd = false; const t0 = performance.now(); (function f(){ const c = document.querySelector("#wishPop:not([hidden]) > .pop-card");
-    window.__om.push([performance.now() - t0, c ? c.getBoundingClientRect().top : null]); if(performance.now() - t0 < 1500 || (window.__om.length < 12 && performance.now() - t0 < 6000)) requestAnimationFrame(f); else window.__omEnd = true; })(); });
-  const check = async (name) => { await page.waitForFunction(() => window.__omEnd, null, {timeout:8000}).catch(() => {}); await page.waitForTimeout(200); const fr = (await page.evaluate(() => window.__om)).filter(f => f[1]!==null);
+    if(c) window.__om.push([performance.now() - t0, c.getBoundingClientRect().top]); const dt = performance.now() - t0;
+    if(dt < 1500 || (window.__om.length < 12 && dt < 8000)) requestAnimationFrame(f); else window.__omEnd = true; })(); });
+  const check = async (name) => { await page.waitForFunction(() => window.__omEnd, null, {timeout:10000}).catch(() => {}); await page.waitForTimeout(200); const fr = await page.evaluate(() => window.__om);
     ok(fr.length > 3, name+": Bereich nicht erschienen");
     for(let i = 1; i < fr.length; i++) ok(fr[i][1] <= fr[i-1][1] + 1, name+": Bereich geht zurück nach unten ("+Math.round(fr[i-1][1])+" → "+Math.round(fr[i][1])+" bei "+Math.round(fr[i][0])+" ms)");
-    for(let i = 1; i < fr.length; i++) ok(fr[i][0] - fr[i-1][0] > 50 || fr[i-1][1] - fr[i][1] < 120, name+": Bereich springt ("+Math.round(fr[i-1][1])+" → "+Math.round(fr[i][1])+" bei "+Math.round(fr[i][0])+" ms)");
     return fr; };
+  // Sprung lastfest prüfen: Lage unmittelbar vor und nach dem Ereignis im selben Schritt (eine Bewegung setzt dort an, wo der Bereich gerade ist)
+  const cont = (js) => page.evaluate(js => { const c = document.querySelector("#wishPop > .pop-card"), t0 = c.getBoundingClientRect().top; (0, eval)(js); const t1 = c.getBoundingClientRect().top;
+    return {d:Math.round(t1 - t0), shin:c.classList.contains("sh-in"), slide:c.getAnimations().some(a => a.animationName==="srup" && a.playState!=="finished")}; }, js);
   // 1) Öffnen: kein Feld hat den Fokus (Tastatur erst beim Antippen), ruhiges Einfahren
   await rec(); await page.locator("#sheet [data-act=newwish]").first().tap();
   ok(await rp(`!/INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName || "")`), "Feld bekommt beim Öffnen den Fokus (iPhone öffnet dann die Tastatur mitten ins Einfahren)");
   await check("Öffnen");
   ok(!(await rp(`$("wishPop").querySelector(".sh-kb") ? 1 : 0`)), "Bereich wächst ohne Tastatur");
   await page.locator("#wishPop [data-act=wcancel]").first().tap(); await page.waitForTimeout(300);
-  // 2) Tipp ins Feld mitten im Einfahren, Tastatur kommt: eine Bewegung bis über die Tastatur, kein Rücksprung am Ende des Einfahrens
-  await rec(); await page.locator("#sheet [data-act=newwish]").first().tap(); await page.waitForTimeout(180);
-  await page.evaluate(() => { const e = document.getElementById("wName"); e.dispatchEvent(new PointerEvent("pointerdown", {bubbles:true})); e.focus(); });   // wie Antippen
+  // 2) Tipp ins Feld mitten im Einfahren, Tastatur kommt: eine Bewegung bis über die Tastatur. Vorher überdeckte die Tastatur-Bewegung das
+  //    Einfahren (srup lief weiter) und am Ende der Fahrt sprang die Oberkante (441 → 56 px).
+  await rec(); await page.locator("#sheet [data-act=newwish]").first().tap();
+  await page.waitForFunction(() => { const c = document.querySelector("#wishPop:not([hidden]) > .pop-card.sh-in"); return c && c.getBoundingClientRect().top < innerHeight - 150; }, null, {timeout:5000});
+  const f1 = await cont(`var e = document.getElementById("wName"); e.dispatchEvent(new PointerEvent("pointerdown", {bubbles:true})); e.focus();`);   // wie Antippen
   ok(await rp(`document.activeElement && document.activeElement.id==="wName"`), "Tipp ins Feld während des Einfahrens nimmt keinen Fokus");
+  ok(!f1.shin && !f1.slide && Math.abs(f1.d) <= 2, "Tipp ins Feld im Einfahren: Bereich springt oder Einfahren läuft neben der Tastatur-Bewegung weiter "+JSON.stringify(f1));
   await page.waitForTimeout(100);
-  await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 844 - 380}); visualViewport.dispatchEvent(new Event("resize")); });
+  const f2 = await cont(`Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 844 - 380}); visualViewport.dispatchEvent(new Event("resize"));`);
+  ok(Math.abs(f2.d) <= 2, "Tastatur kommt: Bereich springt "+JSON.stringify(f2));
   const fr = await check("Tastatur im Einfahren");
   const fb = await page.locator("#wName").boundingBox();
   ok(fb.y + fb.height <= 844 - 380, "Feld unter der Tastatur: "+JSON.stringify(fb));
