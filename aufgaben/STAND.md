@@ -2,9 +2,9 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1112** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (0)
+## Wartet auf deine Entscheidung (1)
 
-_nichts_
+- [Ziele im Planer per Gedrückthalten verschieben](wartet-auf-dich/2026-12-12-ziele-gedrueckthalten.md) – welche Einträge ins Menü beim Gedrückthalten eines Ziels · Vorschläge im Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFDps9diVxz8YEC3yxtQkZww)
 
 ## Zu testen am iPhone (35)
 
