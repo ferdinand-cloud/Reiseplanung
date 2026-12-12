@@ -1,12 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1119** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1120** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (0)
 
 _nichts_
 
-## Zu testen am iPhone (39)
+## Zu testen am iPhone (40)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -46,6 +46,7 @@ _nichts_
 - [Suche: Tipp auf Profilbild öffnet das Profil](zu-testen/2026-12-11-suche-profilbild-oeffnet-profil.md) – Suche › Person suchen › Profilbild in der Trefferliste antippen → Profil öffnet sich; dort Profilbild antippen → groß · ab v1102
 - [Unterkunft einplanen neu gestalten](zu-testen/2026-12-11-unterkunft-einplanen.md) – Hotel antippen › Unterkunft: Nächte-Leiste (Tag antippen, Enden ziehen), Uhrzeit, Buchungsdaten, „Nur zur Auswahl merken“ → Liste; Hotel auf der Karte merken → zählt unter Unterkünfte · v1091
 - [Tipp auf Push-Mitteilung: App öffnet abgemeldet statt im Chat](zu-testen/2026-12-12-push-tipp-meldet-ab.md) – App länger im Hintergrund lassen, Push antippen → Chat mit Nachrichten, Profil mit Namen (ggf. nach kurzem Neuladen). Falls nicht: Einstellungen › Daten › Fehlerprotokoll öffnen und Screenshot schicken · v1119
+- [Bereiche von unten oben wegziehen](zu-testen/2026-12-12-wegziehen-scrollbar.md) – Gemerkt (und Suche/Plan) öffnen, Liste oben lassen, im Inhalt nach unten ziehen → Bereich wandert mit und schließt · v1120
 - [Ziele im Planer per Gedrückthalten verschieben](zu-testen/2026-12-12-ziele-gedrueckthalten.md) – Planer › Ziel gedrückt halten (Menü), dann Finger bewegen (verschieben), Scrollen über die Ziele verschiebt nichts · v1114
 
 ## In Arbeit (1)
