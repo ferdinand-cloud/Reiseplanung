@@ -1,12 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1116** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1117** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (0)
 
 _nichts_
 
-## Zu testen am iPhone (38)
+## Zu testen am iPhone (39)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -37,6 +37,7 @@ _nichts_
 - [Lösch-Bestätigung neu gestalten](zu-testen/2026-12-11-loesch-bestaetigung.md) – Kommentar löschen (Foto-Kommentare) und eine andere Rückfrage – zwei Glasinseln unten, Tipp daneben/Wegwischen = Abbrechen · v1088
 - [Menüs immer ganz im Bildschirm zeigen](zu-testen/2026-12-11-menues-im-bildschirm.md) – Gemerkt groß, „Nach …“ öffnen – Menü ganz sichtbar unter der Statusleiste; andere Menüs (⋯, Plus, Sortieren) nahe am Rand · v1098
 - [Mitteilungen: Haken nicht beim Scrollen umschalten](zu-testen/2026-12-11-mitteilungen-tippschutz.md) – Einstellungen › Mitteilungen – Liste schaltet beim Scrollen nichts um, Tipp öffnet Bereich mit Schaltern und wischbarer Vorschau · v1092
+- [Formular „Ort merken“ erscheint unruhig](zu-testen/2026-12-11-ort-merken-formular-springt.md) – Karte › Gemerkt › + – „Ort merken“ fährt ruhig ein, Tastatur erst beim Antippen eines Felds, dann eine Bewegung nach oben · v1117
 - [Planer: neues Design, drei Vorschläge](zu-testen/2026-12-11-planer-design-drei-vorschlaege.md) – Planer (Reise-Menü › Planer) im neuen Aufbau „Route und Tage“ – Route oben als eine Insel (Ziele am Griff ziehen, Nächte −/+, Etappe antippen), runde Knöpfe Reiseziel/Flug/Unterkünfte/Zeitraum, darunter Tage je Ziel (Überschrift klappt ein); auch im Dunkelmodus · v1080
 - [Platzhalter-Karte mit Alternativen und Abstimmung](zu-testen/2026-12-11-platzhalter-karte.md) – Platzhalter im Plan antippen → eigene Platzhalter-Karte (Schilder auf der Karte), abstimmen, „Übernehmen“-Seite nach Stimmen · v1090
 - [Push für alle Mitteilungsarten klären](zu-testen/2026-12-11-push-alle-arten.md) – Push bei Kommentar/Erwähnung, Herz an deinem Foto, Einladung/Beitritt, Ankündigung/Tipp kommt bei geschlossener App; Haken „Push“ je Art schaltet ab · v1084
@@ -47,10 +48,9 @@ _nichts_
 - [Tipp auf Push-Mitteilung: App öffnet abgemeldet statt im Chat](zu-testen/2026-12-12-push-tipp-meldet-ab.md) – App im Hintergrund lassen (gern länger), Push antippen → soll angemeldet im Chat landen (ggf. nach kurzem Neuladen). Falls doch abgemeldet: im Chat „/push“ senden und Screenshot schicken (Abschnitt „Anmeldung auf diesem Gerät“) · v1116
 - [Ziele im Planer per Gedrückthalten verschieben](zu-testen/2026-12-12-ziele-gedrueckthalten.md) – Planer › Ziel gedrückt halten (Menü), dann Finger bewegen (verschieben), Scrollen über die Ziele verschiebt nichts · v1114
 
-## In Arbeit (2)
+## In Arbeit (1)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
-- [Formular „Ort merken“ erscheint unruhig](in-arbeit/2026-12-11-ort-merken-formular-springt.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7RAzcnVcgMRsmdK4uX5JMD))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
