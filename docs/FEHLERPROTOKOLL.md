@@ -31,6 +31,10 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Lösung Runde 3 (v1119):** `enablePersistence({synchronizeTabs:false})`: jede Seite lädt selbst; ist der Speicher noch von der alten Seite belegt, läuft Firestore in der neuen ohne Gerätespeicher, aber mit Server. Zusätzlich Prüfabfrage 3 s nach Start über eine Mitteilung, Antwortzeit und Speicherzustand im Fehlerprotokoll.
 
+**Runde 4 (Ferdinand 12.12. 16:58, v1121, Fehlerprotokoll):** 16:58:11 Start aus Mitteilung, Speicher ok (also kein Tab-/Speicherproblem mehr), Prüfabfrage am Server hängt 2 × 8 s → 16:58:38 Neuladen → danach antwortet sie in 9 ms. **Ursache (offizielle Quelle):** Firebase-Issue firebase-js-sdk 9789 „Firestore reads hang ~30 s on Safari 26.4+“: Firebase-Team (dlarocque) hat es nachgestellt – WebKit empfängt die Antwort nach ~100 ms, hält sie aber bis zum nächsten Keep-Alive (~30 s) zurück; Fehler in WebKit (Bug 322545), keine Behebung im SDK geplant. Offizielle Abhilfe: `useFetchStreams: false` in Safari; Nutzer berichten, dass `experimentalForceLongPolling: true` es ganz behebt. Passt zum Bild: Ein frischer Start (Mitteilung) baut die Verbindung neu auf und hängt; das Symbol holt nur die laufende Seite mit bestehender Verbindung nach vorn → „über das Symbol ist alles gut“. Runde 3 (Tab-Abgleich) war damit nicht der Kern.
+
+**Lösung Runde 4 (v1122):** Für WebKit/Safari (iPhone, Mac-Safari) `fbDb.settings({useFetchStreams:false, experimentalForceLongPolling:true})` vor dem ersten Zugriff (`fsWebkit`). Neuladen-Schutz und Protokoll bleiben; Protokoll nennt jetzt „Long-Polling“.
+
 ## 11.12.2026 · Freundschaftsanfrage antippen öffnet nicht die Anfrage
 
 **Meldung (Ferdinand 11.12. 16:42):** Wenn eine Freundschaftsanfrage kommt, springt die App beim Antippen nicht direkt auf die richtige Seite.

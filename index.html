@@ -11010,6 +11010,12 @@ function acctStart(){
     fb = window.firebase.initializeApp(FB_CFG);
     acStart(); // vor dem ersten Firestore-/Storage-Zugriff
     fbDb = window.firebase.firestore();
+    // Safari 26.4+ (iPhone, Mac): Firestore-Antworten bleiben über den Fetch-Stream bis ~30 s hängen (firebase-js-sdk 9789: WebKit hält
+    // die fertige Antwort bis zum nächsten Keep-Alive zurück). Beleg Ferdinand 12.12. 16:58: nach Start aus der Mitteilung hing die
+    // Prüfabfrage 2 × 8 s, nach dem Neuladen 9 ms. Firebase-Team (dlarocque, Issue 9789): „As a temporary workaround, I recommend
+    // setting useFetchStreams: false in Safari“; Nutzer dort: experimentalForceLongPolling behebt es vollständig → beides, nur WebKit/Safari,
+    // muss vor dem ersten Zugriff stehen. Betroffen Safari/iOS 26.4–26.6+, WebKit-Fehler 322545.
+    FSK.lp = fsWebkit(); if(FSK.lp){ try { fbDb.settings(FSSAFARI); } catch(e){ FSK.lp = false; blog("Long-Polling nicht gesetzt: "+(e && e.message)); } }
     // Ein Fenster genügt (Home-Bildschirm-App hat nur eines): ohne Tab-Abgleich. Mit synchronizeTabs holt nur das „führende“ Fenster
     // Daten; bleibt ein altes, eingefrorenes Fenster führend (Neustart über eine Mitteilung, 12.12.2026), bekommt das neue nichts
     // (firebase-js-sdk 2555). Zweites Fenster am Rechner: Firestore läuft dort ohne Gerätespeicher weiter.
@@ -11089,7 +11095,10 @@ function authZweifel(was){
    Darum: (1) solche Fehler im Fehlerfänger (01-grund.js) → einmal neu laden; (2) nach > 30 s im Hintergrund beim Zurückkommen
    eine kleine Abfrage am Server (eigenes Profil); scheitert sie mit Speicherfehler oder hängt sie zweimal 8 s trotz Netz → neu laden.
    Neuladen höchstens alle 2 Min. (keine Schleife). Alles im Protokoll rp-authlog und im Fehlerprotokoll (Einstellungen › Daten). */
-var FSK = {weg:0, prf:0, pers:"–"};
+var FSK = {weg:0, prf:0, pers:"–", lp:false};
+// AutoDetect muss ausdrücklich aus sein, sonst wirft settings() („cannot be used together“, v1122 vor dem Push bemerkt)
+var FSSAFARI = {useFetchStreams:false, experimentalForceLongPolling:true, experimentalAutoDetectLongPolling:false, merge:true};
+function fsWebkit(){ var u = navigator.userAgent || ""; return /iP(hone|ad|od)/.test(u) || (/Safari\//.test(u) && /AppleWebKit/.test(u) && !/Chrome|Chromium|Edg|Android/.test(u)); }
 function fsKaputt(m){ return /AsyncQueue is already failed|Indexed Database server|INTERNAL ASSERTION FAILED|database connection is closing|Connection to Indexed Database/i.test(String(m || "")); }
 function fsNeuLaden(grund){
   var t = 0; try { t = +sessionStorage.getItem("rp-rl") || 0; } catch(e){}
@@ -11102,11 +11111,11 @@ function fsPruef(n, wo){
   var id = ++FSK.prf, fertig = false, t0 = Date.now();
   var tm = setTimeout(function(){ if(fertig || id!==FSK.prf) return; fertig = true;
     if(!navigator.onLine || document.visibilityState!=="visible") return;
-    if(n) fsNeuLaden("Abfrage hängt zweimal 8 s"+(wo ? " ("+wo+")" : "")); else { authLog("Datenbank: Abfrage hängt 8 s"+(wo ? " ("+wo+")" : "")+", Speicher "+FSK.pers+", prüfe erneut"); fsPruef(1, wo); } }, 8000);
+    if(n) fsNeuLaden("Abfrage hängt zweimal 8 s"+(wo ? " ("+wo+")" : "")); else { authLog("Datenbank: Abfrage hängt 8 s"+(wo ? " ("+wo+")" : "")+", Speicher "+FSK.pers+(FSK.lp ? ", Long-Polling" : "")+", prüfe erneut"); fsPruef(1, wo); } }, 8000);
   try {
     fbDb.collection("profiles").doc(acct.user.uid).get({source:"server"}).then(function(){ fertig = true; clearTimeout(tm);
       // Diagnose (Ferdinand 12.12. 12:34: nach Neustart über die Mitteilung wieder leer, ohne Fehlermeldung): Antwortzeit mitschreiben
-      if(wo || n || Date.now() - t0 > 3000) authLog("Datenbank antwortet nach "+(Date.now() - t0)+" ms ("+(wo || "zurück")+(n ? ", 2. Versuch" : "")+", Speicher "+FSK.pers+")"); },
+      if(wo || n || Date.now() - t0 > 3000) authLog("Datenbank antwortet nach "+(Date.now() - t0)+" ms ("+(wo || "zurück")+(n ? ", 2. Versuch" : "")+", Speicher "+FSK.pers+(FSK.lp ? ", Long-Polling" : "")+")"); },
       function(e){ fertig = true; clearTimeout(tm); var m = (e && (e.code+" "+e.message)) || String(e);
         if(fsKaputt(m) || /internal|failed-precondition/.test(e && e.code || "")) fsNeuLaden("Abfrage scheitert: "+m.slice(0, 120)); });
   } catch(e){ fertig = true; clearTimeout(tm); if(fsKaputt(e && e.message)) fsNeuLaden("Abfrage wirft: "+String(e && e.message).slice(0, 120)); }

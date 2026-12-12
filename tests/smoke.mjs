@@ -17765,6 +17765,12 @@ await test("Datenbank nach Hintergrund tot (Push-Tipp): Speicherfehler oder hän
   await rp(`window.__get = function(){ return Promise.resolve({exists:true}); }; fsPruef(0, "Start aus Mitteilung"); true`); await page.waitForTimeout(150);
   ok(/Datenbank antwortet nach \d+ ms \(Start aus Mitteilung/.test(await rp(`lsGet("rp-authlog") || ""`)), "Antwortzeit beim Start fehlt im Protokoll");
   ok(await rp(`String(acctStart).indexOf("synchronizeTabs:false") > -1`), "Firestore noch mit Tab-Abgleich");
+  // Safari 26.4+ hält Firestore-Antworten bis ~30 s zurück (firebase-js-sdk 9789) → Long-Polling nur für WebKit (Test-Chromium: aus)
+  // die Safari-Einstellungen an echtem Firestore anwenden: darf nicht werfen
+  const st = await rp(`new Promise(function(res){ var go = function(){ try { var a = firebase.initializeApp({projectId:"x", apiKey:"x", appId:"1:1:web:1"}, "fstest"+Date.now()); var d = a.firestore(); d.settings(FSSAFARI); res("ok"); } catch(e){ res("FEHLER "+e.message); } };
+    if(window.firebase && window.firebase.firestore) go(); else fbLoad(go); })`);
+  ok(st==="ok", "Safari-Einstellungen für Firestore werfen: "+st);
+  ok(await rp(`String(acctStart).indexOf("fbDb.settings(FSSAFARI)") > -1 && FSSAFARI.experimentalForceLongPolling===true && FSSAFARI.useFetchStreams===false && fsWebkit()===false && /iP(hone|ad|od)/.test("Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15") `), "Long-Polling für Safari fehlt");
   ok(/Datenbank: Fehler: FIRESTORE/.test(await rp(`lsGet("rp-authlog") || ""`)) && await rp(`errList().some(function(e){ return e.msg.indexOf("Anmeldung/Datenbank")===0; })`), "Protokoll/Fehlerprotokoll fehlt");
   await rp(`window.__get = null; fbDb = window.__db0; chPage = false; chOpen = null; true`);
 });

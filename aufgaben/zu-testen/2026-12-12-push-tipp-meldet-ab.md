@@ -18,4 +18,6 @@ Runde 2 (12.12. 12:22, v1116 nicht ok): angemeldet, aber Profil/Chat/Freunde lee
 
 Runde 3 (12:36, v1118 wieder leer; Symbol-Tipp ok): Mitteilung startet zweite Seite, Firestore-Tab-Abgleich ließ alte, eingefrorene Seite führend → v1119 ohne Tab-Abgleich.
 
-Prüfen: App länger im Hintergrund lassen, Push antippen → Chat mit Nachrichten, Profil mit Namen (ggf. nach kurzem Neuladen). Falls nicht: Einstellungen › Daten › Fehlerprotokoll öffnen und Screenshot schicken · v1119
+Prüfen: App länger im Hintergrund lassen, Push antippen → Chat mit Nachrichten, Profil mit Namen (ggf. nach kurzem Neuladen). Falls nicht: Einstellungen › Daten › Fehlerprotokoll öffnen und Screenshot schicken · v1122
+
+Runde 4 (16:58, v1121): Abfrage hing ~27 s, nach Neuladen ok → Safari-26.4+-Fehler (firebase-js-sdk 9789) → v1122 Long-Polling in Safari.
