@@ -44,10 +44,9 @@ _nichts_
 - [Suche: Tipp auf Profilbild öffnet das Profil](zu-testen/2026-12-11-suche-profilbild-oeffnet-profil.md) – Suche › Person suchen › Profilbild in der Trefferliste antippen → Profil öffnet sich; dort Profilbild antippen → groß · ab v1102
 - [Unterkunft einplanen neu gestalten](zu-testen/2026-12-11-unterkunft-einplanen.md) – Hotel antippen › Unterkunft: Nächte-Leiste (Tag antippen, Enden ziehen), Uhrzeit, Buchungsdaten, „Nur zur Auswahl merken“ → Liste; Hotel auf der Karte merken → zählt unter Unterkünfte · v1091
 
-## In Arbeit (2)
+## In Arbeit (1)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
-- [Kommerzielle Nutzung der Dienste prüfen](in-arbeit/2026-12-12-kommerzielle-nutzung-dienste.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCYGaLGEo9Uzk4W17qtHb8f)
 
 ## Als Nächstes (2, in dieser Reihenfolge)
 
