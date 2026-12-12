@@ -8892,9 +8892,10 @@ await test("Planer: eigene Seite „Route und Tage“ – Zeitraum, Ziele mit N�
   ok(await page.locator(zb0+" .pl-day").count()===nIn, "Ausklappen zeigt die Tage nicht wieder");
   // Ziel am Griff ziehen (Route): Boston über Manhattan → Reihenfolge getauscht, Nächte bleiben; danach zurück
   { const nn0 = await rp(`T().orte.map(function(o){ return o.n+":"+nCount(o.from, o.to); }).join()`);
-    const zug = async (von, nach) => { const g = await page.locator(`#plView .pl-zb[data-i='${von}'] .tf-grip`).boundingBox(), d = await page.locator(`#plView .pl-zb[data-i='${nach}']`).boundingBox();
+    // seit 12.12.2026 ohne Griff: gedrückt halten (Menü), dann ziehen
+    const zug = async (von, nach) => { const g = await page.locator(`#plView .pl-zb[data-i='${von}'] .pl-rn`).boundingBox(), d = await page.locator(`#plView .pl-zb[data-i='${nach}']`).boundingBox();
       const x = g.x + g.width/2, y0 = g.y + g.height/2, y1 = d.y + d.height/2 + (nach < von ? -8 : 8);
-      await page.mouse.move(x, y0); await page.mouse.down(); for(let i = 1; i <= 8; i++){ await page.mouse.move(x, y0 + (y1 - y0)*i/8); await page.waitForTimeout(20); } await page.mouse.up(); await page.waitForTimeout(250);
+      await page.mouse.move(x, y0); await page.mouse.down(); await page.waitForTimeout(600); ok(await rp(`!!$("plhM")`), "Halten (Maus) zeigt kein Menü"); for(let i = 1; i <= 8; i++){ await page.mouse.move(x, y0 + (y1 - y0)*i/8); await page.waitForTimeout(20); } await page.mouse.up(); await page.waitForTimeout(600);
       if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(250); } };
     await zug(1, 0);
     ok(await rp(`T().orte.map(function(o){ return o.n+":"+nCount(o.from, o.to); }).join()`)==="Boston:2,Manhattan:3" && await rp(`T().orte[0].from===T().start && T().orte[1].to===T().end`), "Ziel am Griff ziehen sortiert nicht um: "+await rp(`T().orte.map(function(o){ return o.n+":"+nCount(o.from, o.to); }).join()`));
@@ -8982,6 +8983,69 @@ await test("Planer: eigene Seite „Route und Tage“ – Zeitraum, Ziele mit N�
   await page.locator(`#plView [data-act=plday][data-day="${k}"]`).evaluate(e => e.scrollIntoView({block:"center"})); await page.waitForTimeout(150); // sonst liegt der Knopf unter dem festen Kopf (wackelte unter Last)
   await click(`#plView [data-act=plday][data-day="${k}"]`); await page.waitForTimeout(250);
   ok(!(await visible("#plView")) && await rp(`cur`)===k, "Tag aus dem Planer nicht geöffnet");
+});
+
+await test("Planer: Ziele gedrückt halten (12.12.) – keine Striche mehr, Halten = Menü an der Zeile (Karte · Nach oben/unten · Entfernen), Finger bewegen = Menü weg und Ziel am Finger, Scrollen verschiebt nie, Rückgängig, Etappe neu geschätzt", async () => {
+  await seed();
+  await rp(`var t = T(); t.orte = [{id:"oA", n:"Manhattan", la:40.75, lo:-73.98, from:t.start, to:addD(t.start, 2)}, {id:"oB", n:"Boston", la:42.36, lo:-71.06, from:addD(t.start, 2), to:addD(t.start, 4), v:"train"}, {id:"oC", n:"Philadelphia", la:39.95, lo:-75.16, from:addD(t.start, 4), to:t.end}]; save(); renderAll(); plOpen("plan"); true`);
+  await page.waitForTimeout(300);
+  const ord = () => rp(`T().orte.map(function(o){ return o.n; }).join()`);
+  ok(await page.locator("#plView .pl-zb .tf-grip").count()===0 && await page.locator("#plView .pl-zb .pl-zh[data-plh]").count()===3, "Striche noch da oder Zeilen nicht zum Halten");
+  const cdp = await page.context().newCDPSession(page);
+  const mid = async (i) => { const b = await page.locator(`#plView .pl-zb[data-i='${i}'] .pl-rn`).boundingBox(); return {x:b.x + b.width/2, y:b.y + b.height/2}; };
+  const T0 = (x, y) => cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y}]}), TM = (x, y) => cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y}]}), TE = () => cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  // 1) Vor dem Halten bewegt = Scrollen: kein Menü, keine Änderung
+  let a = await mid(0); await T0(a.x, a.y); await page.waitForTimeout(60); await TM(a.x, a.y + 40); await page.waitForTimeout(600);
+  ok(await rp(`!$("plhM") && !document.querySelector(".plh-drag")`), "Scrollen öffnet Menü oder zieht"); await TE(); await page.waitForTimeout(200);
+  ok(await ord()==="Manhattan,Boston,Philadelphia", "Scrollen hat verschoben");
+  // 2) Halten ohne Bewegen: Menü an der Zeile, Zeile angehoben; Einträge je Lage
+  a = await mid(0); await T0(a.x, a.y); await page.waitForTimeout(650);
+  ok(await rp(`!!$("plhM") && !!document.querySelector("#plhM .plh-lift .pl-zh") && document.querySelector("#plView .pl-zb[data-i='0']").classList.contains("plh-src")`), "Halten zeigt kein Menü mit angehobener Zeile");
+  await TE(); await page.waitForTimeout(250);
+  ok(await rp(`!!$("plhM")`), "Loslassen nach dem Halten schließt das Menü sofort wieder");
+  const keys = await rp(`[].map.call(document.querySelectorAll("#plhM .kvrm-i"), function(b){ return b.getAttribute("data-k"); }).join()`);
+  ok(keys==="map,down,del", "Menü des ersten Ziels falsch: "+keys);
+  const mr = await page.locator("#plhM .kvrm-m").boundingBox(), lr = await page.locator("#plhM .plh-lift").boundingBox();
+  ok(mr.y >= lr.y + lr.height - 2 && mr.y + mr.height <= 845 && mr.x >= 0 && mr.x + mr.width <= 391, "Menü nicht an/unter der Zeile oder ragt aus dem Bild");
+  await shot("planer-ziel-halten-menue");
+  // Nach unten → Reihenfolge, Rückgängig
+  await page.waitForTimeout(250); await click("#plhM .kvrm-i[data-k=down]"); await page.waitForTimeout(300);
+  if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(300); }
+  ok(await ord()==="Boston,Manhattan,Philadelphia" && await rp(`!$("plhM")`), "Nach unten verschiebt nicht: "+await ord()+" "+await rp(`JSON.stringify([!!$("plhM"), !!document.querySelector("#cfPop:not([hidden])")])`));
+  ok(await rp(`T().orte[0].from===T().start && nCount(T().orte[0].from, T().orte[0].to)===2`), "Nächte bleiben nicht am Ziel");
+  ok(await rp(`!T().orte[0].v && !T().orte[1].v`), "Etappe mit neuem Nachbarn behält altes Verkehrsmittel");
+  ok(await visible("#toast [data-act=undo]"), "Kein Rückgängig nach dem Verschieben");
+  await click("#toast [data-act=undo]"); await page.waitForTimeout(300);
+  ok(await ord()==="Manhattan,Boston,Philadelphia" && await rp(`T().orte[1].v==="train"`) && (await page.locator("#plView .pl-zb[data-i='0'] .pl-rn b").innerText())==="Manhattan", "Rückgängig stellt nicht wieder her: "+await ord());
+  // 3) Halten, dann Finger bewegen: Menü sofort weg, Ziel am Finger, andere gleiten; Loslassen speichert
+  a = await mid(0); const c = await mid(2); await T0(a.x, a.y); await page.waitForTimeout(650);
+  await TM(a.x + 3, a.y + 4); await page.waitForTimeout(60);
+  ok(await rp(`!!$("plhM") && !document.querySelector(".plh-drag")`), "Kleine Bewegung beendet das Menü");
+  await TM(a.x, a.y + 20); await page.waitForTimeout(60);
+  ok(await rp(`!$("plhM") && !!document.querySelector("#plView .plh-drag") && document.querySelector("#plView .pl-zb[data-i='0']").classList.contains("plh-gap")`), "Ziehen beginnt nicht oder Menü bleibt");
+  const n = 10; for(let i = 1; i <= n; i++){ await TM(a.x, a.y + 20 + (c.y + 10 - a.y - 20)*i/n); await page.waitForTimeout(25); }
+  const lf = await page.evaluate(() => { const b = document.querySelector("#plView .plh-drag .pl-rn").getBoundingClientRect(); return b.top + b.height/2; });
+  ok(Math.abs(lf - (c.y + 10)) < 4, "Ziel folgt dem Finger nicht 1:1: "+lf+" / "+(c.y + 10));
+  ok(await rp(`/translate/.test(document.querySelector("#plView .pl-zb[data-i='1']").style.transform) && /translate/.test(document.querySelector("#plView .pl-zb[data-i='2']").style.transform)`), "Andere Ziele gleiten nicht beiseite");
+  await shot("planer-ziel-ziehen");
+  await TE(); await page.waitForTimeout(600);
+  if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(300); }
+  ok(await ord()==="Boston,Philadelphia,Manhattan", "Ziehen speichert nicht: "+await ord());
+  ok(await rp(`!document.querySelector(".plh-drag,.plh-gap,#plhM") && !document.body.classList.contains("plhdrag")`), "Ziehen räumt nicht auf");
+  // 4) Ziel entfernen: Rückfrage, danach weg, Rückgängig holt es zurück
+  a = await mid(1); await T0(a.x, a.y); await page.waitForTimeout(650); await TE(); await page.waitForTimeout(500);
+  ok(await rp(`[].map.call(document.querySelectorAll("#plhM .kvrm-i"), function(b){ return b.getAttribute("data-k"); }).join()`)==="map,up,down,del", "Menü eines mittleren Ziels falsch");
+  await click("#plhM .kvrm-i[data-k=del]"); await page.waitForTimeout(250);
+  ok(await visible("#cfPop .cf-ok"), "Entfernen ohne Rückfrage");
+  await click("#cfPop .cf-ok"); await page.waitForTimeout(300);
+  if(await visible("#cfPop .cf-ok")){ await click("#cfPop .cf-ok"); await page.waitForTimeout(300); }
+  ok(await ord()==="Boston,Manhattan", "Entfernen wirkt nicht: "+await ord());
+  await click("#toast [data-act=undo]"); await page.waitForTimeout(300);
+  ok(await ord()==="Boston,Philadelphia,Manhattan", "Rückgängig nach Entfernen fehlt");
+  // 5) Auf der Karte zeigen: Planer zu, Karte beim Ziel
+  a = await mid(0); await T0(a.x, a.y); await page.waitForTimeout(650); await TE(); await page.waitForTimeout(500);
+  await click("#plhM .kvrm-i[data-k=map]"); await page.waitForTimeout(1500);
+  ok(await rp(`!PL.open && $("plView").hidden && (function(){ var c = map.getCenter(); return Math.abs(c.lat - 42.36) < 0.3 && Math.abs(c.lng + 71.06) < 0.3; })()`), "Auf der Karte zeigen: Planer offen oder Karte nicht beim Ziel: "+await rp(`JSON.stringify([PL.open, map.getCenter()])`));
 });
 
 await test("Neue Reise: großer Name, Kalender direkt im Bereich (erster Tipp Anreise, zweiter Abreise) mit Nächten", async () => {

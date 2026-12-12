@@ -8244,24 +8244,24 @@ body.chfdrag,body.chfdrag *{-webkit-user-select:none !important;user-select:none
 #kvPlan .kvp-r.kvsw.far::before{background:#C4584F;color:#fff}
 #kvPlan .kvp-r.kvsw .kvp-st{position:relative;z-index:1;background:var(--sheet,#fff)}
 /* Rückfrage Entfernen in der Tagesleiste: Menü an der Zeile (Entwurf C, Ferdinand 09.12.2026; BEWEGUNG 4 Nr. 5, 9 Nr. 1/3) */
-#kvRm{position:fixed;inset:0;z-index:99;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#kvRm .kvrm-dim{position:absolute;inset:0;background:#000;opacity:.12;animation:kvrmDim .3s cubic-bezier(.2,.8,.2,1)}
+:is(#kvRm,#plhM){position:fixed;inset:0;z-index:99;outline:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:is(#kvRm,#plhM) .kvrm-dim{position:absolute;inset:0;background:#000;opacity:.12;animation:kvrmDim .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes kvrmDim{from{opacity:0}}
-#kvRm .kvrm-lift{position:absolute;border-radius:14px;background:var(--sheet,#fff);box-shadow:0 12px 34px rgba(20,22,30,.2);transform:scale(1.08);animation:kvrmLift .32s cubic-bezier(.34,1.3,.64,1);pointer-events:none}
+:is(#kvRm,#plhM) .kvrm-lift{position:absolute;border-radius:14px;background:var(--sheet,#fff);box-shadow:0 12px 34px rgba(20,22,30,.2);transform:scale(1.08);animation:kvrmLift .32s cubic-bezier(.34,1.3,.64,1);pointer-events:none}
 @keyframes kvrmLift{from{transform:translate3d(var(--kx,0px),var(--ky,0px),0) scale(1);box-shadow:0 0 0 rgba(20,22,30,0)}}
-#kvRm .kvrm-lift .kvp-st{padding:6px 12px 6px 6px;cursor:default}
-#kvRm .kvrm-m{position:absolute;width:min(270px,calc(100vw - 20px));padding:6px;border-radius:22px;background:color-mix(in srgb,var(--sheet,#fff) 90%,transparent);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:1px solid var(--glass-bd,rgba(255,255,255,.7));box-shadow:0 18px 50px rgba(20,22,30,.22);transform-origin:24px 0;animation:kvrmIn .3s cubic-bezier(.34,1.3,.64,1)}
-#kvRm .kvrm-m.up{transform-origin:24px 100%}
+:is(#kvRm,#plhM) .kvrm-lift .kvp-st{padding:6px 12px 6px 6px;cursor:default}
+:is(#kvRm,#plhM) .kvrm-m{position:absolute;width:min(270px,calc(100vw - 20px));padding:6px;border-radius:22px;background:color-mix(in srgb,var(--sheet,#fff) 90%,transparent);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);border:1px solid var(--glass-bd,rgba(255,255,255,.7));box-shadow:0 18px 50px rgba(20,22,30,.22);transform-origin:24px 0;animation:kvrmIn .3s cubic-bezier(.34,1.3,.64,1)}
+:is(#kvRm,#plhM) .kvrm-m.up{transform-origin:24px 100%}
 @keyframes kvrmIn{from{transform:scale(.86);opacity:0}}
-#kvRm .kvrm-t{margin:0;padding:8px 12px 4px;font:500 12.5px/1.3 var(--f-body);color:var(--muted)}
-#kvRm .kvrm-i{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:14px;background:none;color:var(--ink);text-align:left;font:500 16px/1.25 var(--f-body);cursor:pointer}
-#kvRm .kvrm-i small{display:block;margin-top:1px;font:400 12px/1.3 var(--f-body);color:var(--muted)}
-#kvRm .kvrm-i svg{flex:none;width:21px;height:21px;stroke-width:1.25;color:var(--accent)}
-#kvRm .kvrm-i.del,#kvRm .kvrm-i.del svg{color:var(--del)}
-#kvRm .kvrm-i.no{color:var(--muted)}
-#kvRm .kvrm-i:active{background:var(--fxp-row,rgba(118,118,128,.16))}
-#kvRm .kvrm-sep{display:block;height:1px;margin:2px 12px;background:var(--line,rgba(0,0,0,.07))}
-#kvRm .kvrm-gap{display:block;height:7px;margin:4px -6px;background:rgba(118,118,128,.08)}
+:is(#kvRm,#plhM) .kvrm-t{margin:0;padding:8px 12px 4px;font:500 12.5px/1.3 var(--f-body);color:var(--muted)}
+:is(#kvRm,#plhM) .kvrm-i{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:14px;background:none;color:var(--ink);text-align:left;font:500 16px/1.25 var(--f-body);cursor:pointer}
+:is(#kvRm,#plhM) .kvrm-i small{display:block;margin-top:1px;font:400 12px/1.3 var(--f-body);color:var(--muted)}
+:is(#kvRm,#plhM) .kvrm-i svg{flex:none;width:21px;height:21px;stroke-width:1.25;color:var(--accent)}
+:is(#kvRm,#plhM) .kvrm-i.del,:is(#kvRm,#plhM) .kvrm-i.del svg{color:var(--del)}
+:is(#kvRm,#plhM) .kvrm-i.no{color:var(--muted)}
+:is(#kvRm,#plhM) .kvrm-i:active{background:var(--fxp-row,rgba(118,118,128,.16))}
+:is(#kvRm,#plhM) .kvrm-sep{display:block;height:1px;margin:2px 12px;background:var(--line,rgba(0,0,0,.07))}
+:is(#kvRm,#plhM) .kvrm-gap{display:block;height:7px;margin:4px -6px;background:rgba(118,118,128,.08)}
 #kvPlan .kvp-r.kvrm-src{visibility:hidden}
 /* Neue Gruppe – Entwurf B (Ferdinand 09.12.2026, Punkt 8): Profilbild-Reihe, Umschalter Freunde | Gruppen, Insel mit Kreis-Häkchen */
 .ch-grpc .chg-avr{display:flex;align-items:center;gap:8px;margin:0 0 12px}
@@ -9547,3 +9547,14 @@ body.k2e #pfoView.main .chi-in{padding-bottom:calc(var(--sab) + 84px)}
 #messPan .ms-row button[aria-pressed="true"]{background:var(--accent,#007AFF);color:var(--onac)}
 #messPan .ms-res{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 #messPan .ms-del{color:var(--del,#c0392b)}
+/* Planer: Ziel gedrückt halten → Menü an der Zeile, Finger bewegen → Ziehen (Ferdinand 12.12.2026, BEWEGUNG 9 Nr. 1). Menü wie #kvRm (gemeinsame Regeln oben). */
+#plView .pl-zh[data-plh]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#plView.plb .pl-zh .pl-zpin{flex:0 0 22px;width:22px;height:30px;display:grid;place-items:center;color:color-mix(in srgb,var(--muted) 60%,transparent)}
+#plView .pl-zh .pl-zpin svg{width:18px;height:18px;stroke-width:1.25}
+#plhM .plh-lift{border-radius:16px;background:var(--plis,var(--sheet,#fff));transform:scale(1.03);animation:plhLift .32s cubic-bezier(.34,1.3,.64,1)}
+@keyframes plhLift{from{transform:scale(1);box-shadow:0 0 0 rgba(20,22,30,0)}}
+#plhM .plh-lift .pl-zh{background:none}
+#plhM.out{opacity:0;transition:opacity .18s}
+#plView .pl-zb.plh-src,#plView .pl-zb.plh-gap{visibility:hidden}
+#plView .pl-zb.plh-drag{position:fixed;margin:0;z-index:40;pointer-events:none;will-change:transform;border-radius:16px;background:var(--plis,var(--sheet,#fff));box-shadow:0 14px 34px rgba(20,22,30,.24)}
+body.plhdrag,body.plhdrag *{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none}

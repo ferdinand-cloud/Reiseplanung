@@ -62,7 +62,9 @@ function closePl(){ if(!PL.open) return; PL.open = false; PL.add = null; if(PL.f
 var plRT = 0;
 function plRenderSoon(){ if(!PL.open || plRT) return; plRT = requestAnimationFrame(function(){ plRT = 0; var ae = document.activeElement; if(ae && $("plView").contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName)) return; plRender(); }); }
 function plRender(){
-  var el = $("plView"); if(!el || !PL.open) return; var t = T(); if(!t || t.ziel || noTrip()){ closePl(); return; }
+  var el = $("plView"); if(!el || !PL.open) return;
+  if(PLHM || (PLH && PLH.d)){ PLHDIRTY = true; return; }   // Menü/Ziehen am Ziel liegt in #plView: erst danach neu zeichnen
+  var t = T(); if(!t || t.ziel || noTrip()){ closePl(); return; }
   var ae = document.activeElement, gp = ae && el.contains(ae) && ae.getAttribute && ae.getAttribute("data-geo"), gv = gp ? ae.value : "", gr = gp && $("geo-"+gp.replace(".","-")) ? $("geo-"+gp.replace(".","-")).innerHTML : "";
   el.classList.toggle("plb", PL.v==="plan"); var st = el.scrollTop; el.innerHTML = "<div class=\"pf pl\">"+(/^set/.test(PL.v) ? plSetHTML(t) : PL.v==="stay" ? plStayHTML(t) : plHTML(t))+"</div>"; el.scrollTop = st; fillPhotos(el); if(PL.v==="seti") rsFilter();
   if(gp){ var g2 = el.querySelector("[data-geo='"+gp+"']"); if(g2){ g2.value = gv; var r2 = $("geo-"+gp.replace(".","-")); if(r2) r2.innerHTML = gr; try { g2.focus({preventScroll:true}); } catch(e){ g2.focus(); } } }
@@ -117,8 +119,8 @@ function plHTML(t){
     }
     if(i > 0 && PL.add===i && !RO) h += plAddIn(i);
     var from = o.from || t.start, to = o.to || t.end, nn = t.opt ? 0 : Math.max(0, nCount(from, to));
-    h += "<div class=\"pl-zb\" data-i=\""+i+"\"><div class=\"pl-zh\">"+
-      (chain && !RO ? "<span class=\"tf-grip\" role=\"button\" aria-label=\"Ziehen zum Umsortieren\" title=\"Ziehen zum Umsortieren\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M4 6.5h12M4 10h12M4 13.5h12\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"/></svg></span>" : "<span class=\"pl-mi\">"+ic("pin", "ii")+"</span>")+
+    h += "<div class=\"pl-zb\" data-i=\""+i+"\"><div class=\"pl-zh\""+(chain && !RO ? " data-plh=\"1\" title=\"Gedrückt halten: Menü, dann ziehen zum Verschieben\"" : "")+">"+
+      (chain ? "<span class=\"pl-zpin\" aria-hidden=\"true\">"+ic("pin", "ii")+"</span>" : "<span class=\"pl-mi\">"+ic("pin", "ii")+"</span>")+
       "<span class=\"pl-rn\"><b>"+esc(o.n || "Ziel")+"</b><small>"+esc(t.opt ? "Termin offen" : !chain ? "ganze Reise · "+dLbl(from)+" – "+dLbl(to) : dLbl(from)+" – "+dLbl(to))+"</small></span>"+
       (chain && !RO ? "<span class=\"nn-st\"><button type=\"button\" data-act=\"plnn\" data-i=\""+i+"\" data-d=\"-1\" aria-label=\"Eine Nacht weniger\""+(nn ? "" : " disabled")+">−</button><b aria-live=\"polite\">"+nn+"<small>"+(nn===1 ? "Nacht" : "Nächte")+"</small></b><button type=\"button\" data-act=\"plnn\" data-i=\""+i+"\" data-d=\"1\" aria-label=\"Eine Nacht mehr\""+(full ? " disabled" : "")+">+</button></span>" : (!t.opt ? "<span class=\"pl-nn\">"+nLbl(nn)+"</span>" : ""))+"</div></div>";
   });
@@ -323,6 +325,7 @@ function plCommit(d){
   d.mv = mp; var keep = tdraft; tdraft = d; var err = saveTrip(); tdraft = keep;
   if(err){ toast(err, false); plRender(); return; }
   save(); dirty(); if(!dayByKey(cur)) pickDefaultDay(); renderAll(); plRender(); setTimeout(plFit, 30);
+  if(d.done) d.done();   // z. B. „Rückgängig“ nach Verschieben/Entfernen (erst nach einer evtl. Rückfrage)
 }
 /* Ziel im Planer einfügen: kleines Suchfeld am Knopf; Stadt wählen = sofort an Position i speichern.
    Nächte: offene Nächte gehen ans neue Ziel, sonst Rückfrage (verlängern · vom vorigen Ziel abgeben · ohne Nächte) */
@@ -1541,3 +1544,100 @@ function jAppend(ids, focus){
 }
 var jTimer = null;
 
+
+/* ---------- Ziele im Planer: Gedrückt halten → Menü, danach Finger bewegen → verschieben (Ferdinand 12.12.2026) ----------
+   Wie das Kontextmenü von iOS mit Ziehen (Mail, Erinnerungen, fixierte Chats): Die drei Striche sind weg, weil man sie beim Scrollen erwischte.
+   Halten (0,45 s) hebt die Zeile an, darunter federt das Menü (Auf der Karte zeigen · Nach oben · Nach unten · Ziel entfernen).
+   Bewegt sich der Finger danach ohne Loslassen um mehr als 10 px, verschwindet das Menü sofort, die Zeile hängt 1:1 am Finger (nur senkrecht),
+   die anderen Ziele gleiten beiseite (0,3 s, Ruhezone), am oberen/unteren Rand scrollt die Seite mit. Loslassen: Zeile gleitet in die Lücke,
+   gespeichert wird wie bisher (plEdit, Nächte bleiben am Ziel, Daten rechnen neu); Etappen, deren Nachbar wechselt, verlieren ihr gewähltes
+   Verkehrsmittel und werden neu geschätzt; danach „Rückgängig“. Vor dem Halten bewegt = normales Scrollen. Nur transform/opacity. */
+var PLH = null, PLHM = null, PLH_MIN = 10, PLH_T = 450, PLHDIRTY = false;
+function plhFlush(){ if(PLHDIRTY && !PLHM && !(PLH && PLH.d)){ PLHDIRTY = false; plRender(); } }
+function plhRows(){ return [].slice.call(document.querySelectorAll("#plView .pl-tl > .pl-zb")); }
+function plhMenuClose(now){ var m = PLHM; PLHM = null; if(!m) return; document.removeEventListener("keydown", m.key, true); if(m.zb) m.zb.classList.remove("plh-src");
+  if(now || reduceMotion){ m.el.remove(); plhFlush(); return; } m.el.classList.add("out"); setTimeout(function(){ m.el.remove(); plhFlush(); }, 180); }
+function plhMenu(zb){
+  plhMenuClose(true); var t = T(), os = (t && t.orte) || [], i = +zb.getAttribute("data-i"), o = os[i], zh = zb.querySelector(".pl-zh"); if(!o || !zh) return;
+  var rr = zh.getBoundingClientRect(), el = document.createElement("div"); el.id = "plhM"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "„"+(o.n || "Ziel")+"“");
+  var it = function(k, txt, icn, cls){ return "<button type=\"button\" role=\"menuitem\" class=\"kvrm-i"+(cls ? " "+cls : "")+"\" data-k=\""+k+"\"><span>"+esc(txt)+"</span>"+ic(icn)+"</button>"; };
+  el.innerHTML = "<div class=\"kvrm-dim\"></div><div class=\"kvrm-lift plh-lift\" aria-hidden=\"true\"></div><div class=\"kvrm-m\" role=\"menu\">"+
+    (hasLoc(o) ? it("map", "Auf der Karte zeigen", "map") : "")+(i > 0 ? it("up", "Nach oben", "up") : "")+(i < os.length - 1 ? it("down", "Nach unten", "down") : "")+
+    "<i class=\"kvrm-sep\"></i>"+it("del", "Ziel entfernen", "del", "del")+"</div>";
+  var lf = el.querySelector(".kvrm-lift"), cl = zh.cloneNode(true); cl.removeAttribute("data-plh"); [].forEach.call(cl.querySelectorAll("button"), function(b){ b.setAttribute("tabindex", "-1"); }); lf.appendChild(cl);
+  lf.style.left = Math.round(rr.left)+"px"; lf.style.top = Math.round(rr.top)+"px"; lf.style.width = Math.round(rr.width)+"px";
+  $("plView").appendChild(el); zb.classList.add("plh-src");   // in #plView, damit die Kopie der Zeile dieselbe Gestaltung hat
+  var m = el.querySelector(".kvrm-m"), mw = m.offsetWidth;
+  m.style.left = Math.round(Math.max(10, Math.min(innerWidth - mw - 10, rr.left + 8)))+"px";
+  if(menuFit(m, {top:rr.top, bottom:rr.bottom, left:rr.left, width:rr.width}, 10).up) m.classList.add("up");   // Regel Menüs ganz im Bildschirm
+  PLHM = {el:el, zb:zb, i:i, key:function(ev){ if(ev.key==="Escape"){ ev.stopPropagation(); plhMenuClose(); } }};
+  document.addEventListener("keydown", PLHM.key, true);
+  el.addEventListener("click", function(ev){ ev.stopPropagation(); var b = ev.target.closest(".kvrm-i"), k = b && b.getAttribute("data-k");
+    if(!b && ev.target.closest(".kvrm-m")) return; plhMenuClose(!!k); if(k) plhDo(k, i); });
+  try { if(navigator.vibrate) navigator.vibrate(8); } catch(e){}
+}
+// Reihenfolge ändern (Ziehen und Nach oben/unten): Etappen, deren Vorgänger wechselt, werden neu geschätzt; danach „Rückgängig“
+function plhMove(from, to){ var t = T(); if(!t || from===to || isRO()) return; var snap = snapshot(), nm = (t.orte[from] || {}).n || "Ziel";
+  plEdit(function(d){ var prev = d.orte.map(function(o, j){ return j ? (d.orte[j - 1].id || d.orte[j - 1].n) : ""; }), ids = d.orte.map(function(o){ return o.id || o.n; });
+    var o = d.orte.splice(from, 1)[0]; d.orte.splice(to, 0, o);
+    d.orte.forEach(function(x, j){ var was = prev[ids.indexOf(x.id || x.n)], now = j ? (d.orte[j - 1].id || d.orte[j - 1].n) : ""; if(was!==now) delete x.v; });
+    ortChain(d); d.done = function(){ undoSnap = snap; toast("„"+nm+"“ verschoben", true); }; }); }
+function plhDo(k, i){ var t = T(), o = t && t.orte[i]; if(!o) return;
+  if(k==="up") plhMove(i, i - 1); else if(k==="down") plhMove(i, i + 1);
+  else if(k==="map"){ var go = {la:o.la, lo:o.lo}, plr = PL.ret; closePl(); closeChPage(); closeProfile(); closeNtPage(); closeLsPage(); closeDcPage(); closeGsPage(); closeMenus();
+    setTimeout(function(){ revealPoint(go, 11, true); }, 60); }
+  else if(k==="del") askConfirm("„"+(o.n || "Ziel")+"“ entfernen?", "Die Nächte werden wieder frei. Tagespläne dieses Ziels kommen zurück zu Gemerkt.", "Entfernen", function(){ var snap = snapshot(), nm = o.n || "Ziel";
+    plEdit(function(d){ d.orte.splice(i, 1); if(d.orte[i]) delete d.orte[i].v; if(d.orte.length < 2) d.orte.forEach(function(x){ delete x.nn; }); else ortChain(d); d.done = function(){ undoSnap = snap; toast("„"+nm+"“ entfernt", true); }; }); }); }
+// Ziehen nach dem Halten
+function plhDragStart(zb, x, y){ plhMenuClose(true); var rows = plhRows(), from = rows.indexOf(zb), sc = $("plView"); if(from < 0 || rows.length < 2) return false;
+  var r = zb.getBoundingClientRect(), st = sc.scrollTop, lift = zb.cloneNode(true); lift.classList.add("plh-drag"); lift.setAttribute("aria-hidden", "true"); lift.removeAttribute("data-i");
+  lift.style.left = r.left+"px"; lift.style.top = r.top+"px"; lift.style.width = r.width+"px"; $("plView").appendChild(lift);
+  zb.classList.add("plh-gap"); document.body.classList.add("plhdrag");
+  PLH.d = {zb:zb, rows:rows, from:from, to:from, lift:lift, r:r, h:r.height, sc:sc, st0:st,
+    tops:rows.map(function(e){ return e.getBoundingClientRect().top + st; }), y:y, raf:0};
+  var inn = lift.querySelector(".pl-zh"); if(inn && !reduceMotion) inn.animate([{transform:"scale(1)"}, {transform:"scale(1.03)"}], {duration:300, easing:EASE.spring, fill:"forwards"});
+  plhDragMove(y); plhEdge(); return true; }
+function plhDragMove(y){ var D = PLH && PLH.d; if(!D) return; D.y = y; var ds = D.sc.scrollTop - D.st0, dy = y - PLH.y0;
+  D.lift.style.transform = "translate3d(0,"+dy.toFixed(1)+"px,0)";
+  var cy = D.r.top + D.h / 2 + dy + ds + D.st0, best = D.to, bd = Math.abs(cy - (D.tops[D.to] + D.h / 2));   // in Inhalts-Koordinaten
+  D.tops.forEach(function(tp, j){ var dd = Math.abs(cy - (tp + D.h / 2)); if(dd < bd && dd < D.h * .45){ best = j; bd = dd; } });
+  if(best!==D.to){ D.to = best; plhLay(); } }
+function plhLay(){ var D = PLH && PLH.d; if(!D) return;
+  D.rows.forEach(function(e, j){ if(j===D.from) return; var nj = j; if(D.from < D.to && j > D.from && j <= D.to) nj = j - 1; else if(D.from > D.to && j < D.from && j >= D.to) nj = j + 1;
+    var sh = D.tops[nj] - D.tops[j]; e.style.transition = reduceMotion ? "none" : "transform .3s "+EASE.sheet; e.style.transform = sh ? "translate3d(0,"+sh.toFixed(1)+"px,0)" : ""; }); }
+// Rand: Seite scrollt mit (je Bild, schneller je näher am Rand)
+function plhEdge(){ var D = PLH && PLH.d; if(!D) return; var b = D.sc.getBoundingClientRect(), top = Math.max(b.top, 0) + 90, bot = Math.min(b.bottom, innerHeight) - 90, v = 0;
+  if(D.y < top) v = -Math.min(14, (top - D.y) / 5); else if(D.y > bot) v = Math.min(14, (D.y - bot) / 5);
+  if(v){ var s0 = D.sc.scrollTop; D.sc.scrollTop = s0 + v; if(D.sc.scrollTop!==s0) plhDragMove(D.y); }
+  D.raf = requestAnimationFrame(plhEdge); }
+function plhDragEnd(cancel){ var D = PLH && PLH.d; if(!D){ PLH = null; return; } PLH = {d:D, mode:3};   // bis die Zeile eingeglitten ist, nicht neu zeichnen cancelAnimationFrame(D.raf); if(cancel) { D.to = D.from; plhLay(); }
+  var ds = D.sc.scrollTop - D.st0, ty = D.tops[D.to] - D.tops[D.from] - ds;
+  var fin = function(){ if(PLH && PLH.d===D) PLH = null; D.lift.remove(); document.body.classList.remove("plhdrag"); D.zb.classList.remove("plh-gap");
+    D.rows.forEach(function(e){ e.style.transition = ""; e.style.transform = ""; }); if(D.to!==D.from) plhMove(D.from, D.to); else plhFlush(); };
+  if(reduceMotion){ fin(); return; }
+  D.lift.style.transition = "transform .3s "+EASE.sheet; D.lift.style.transform = "translate3d(0,"+ty.toFixed(1)+"px,0)";
+  var inn = D.lift.querySelector(".pl-zh"); if(inn) inn.animate([{transform:"scale(1.03)"}, {transform:"scale(1)"}], {duration:300, easing:EASE.sheet, fill:"forwards"});
+  setTimeout(fin, 310); }
+(function(){ var eat = 0;
+  var rowAt = function(tg){ var zh = tg && tg.closest && tg.closest("#plView .pl-zh[data-plh]"); if(!zh || tg.closest(".nn-st") || !PL.open || isRO()) return null; return zh.closest(".pl-zb"); };
+  var start = function(tg, x, y, id){ var zb = rowAt(tg); PLH = null; if(!zb || x < SWP_RAND) return;   // linker Rand: Zurückwischen
+    PLH = {zb:zb, x0:x, y0:y, id:id, mode:0, t:setTimeout(function(){ if(!PLH || PLH.mode) return; PLH.mode = 1; eat = Date.now(); plhMenu(PLH.zb); }, PLH_T)}; };
+  // true = Bewegung gehört dem Ziehen (Seite nicht scrollen)
+  var move = function(x, y){ if(!PLH) return false; var dx = x - PLH.x0, dy = y - PLH.y0;
+    if(PLH.mode===0){ if(Math.abs(dx) > 8 || Math.abs(dy) > 8){ clearTimeout(PLH.t); PLH = null; } return false; }   // vor dem Halten bewegt = Scrollen
+    if(PLH.mode===1){ if(Math.abs(dx) < PLH_MIN && Math.abs(dy) < PLH_MIN) return true; PLH.mode = plhDragStart(PLH.zb, x, y) ? 2 : -1; return true; }
+    if(PLH.mode===2){ plhDragMove(y); return true; } return PLH.mode < 0; };
+  var end = function(cancel){ if(!PLH) return; clearTimeout(PLH.t); if(PLH.mode===2){ eat = Date.now(); plhDragEnd(cancel); return; } if(PLH.mode) eat = Date.now(); PLH = null; };
+  document.addEventListener("touchstart", function(e){ if(e.touches.length!==1){ end(true); return; } var t = e.touches[0]; start(e.target, t.clientX, t.clientY, "t"); }, {passive:true, capture:true});
+  document.addEventListener("touchmove", function(e){ if(!PLH || PLH.id!=="t") return; var t = e.touches[0]; if(move(t.clientX, t.clientY)){ if(e.cancelable) e.preventDefault(); e.stopPropagation(); } }, {passive:false, capture:true});
+  document.addEventListener("touchend", function(){ if(PLH && PLH.id==="t") end(false); }, {capture:true});
+  document.addEventListener("touchcancel", function(){ if(PLH && PLH.id==="t") end(true); }, {capture:true});
+  // Maus (Laptop): gleiches Verhalten
+  document.addEventListener("pointerdown", function(e){ if(e.pointerType!=="mouse" || e.button) return; start(e.target, e.clientX, e.clientY, "m"); }, true);
+  document.addEventListener("pointermove", function(e){ if(!PLH || PLH.id!=="m") return; if(move(e.clientX, e.clientY)) e.preventDefault(); }, true);
+  document.addEventListener("pointerup", function(e){ if(PLH && PLH.id==="m") end(false); }, true);
+  // nach Halten/Ziehen kein Tipp auf die Zeile (Nächte, Menü-Eintrag unter dem Finger)
+  document.addEventListener("click", function(e){ if(Date.now() - eat < 400 && e.target.closest && (e.target.closest("#plView .pl-zb") || e.target.closest("#plhM"))){ e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener("contextmenu", function(e){ if(rowAt(e.target)) e.preventDefault(); }, true);
+  document.addEventListener("selectstart", function(e){ if(PLH && PLH.mode) e.preventDefault(); }, true);
+})();
