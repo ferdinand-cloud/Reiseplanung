@@ -1194,7 +1194,7 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung: zusätzlich je eine Anfrage ohne Suchort (nach Bekanntheit), Ergebnisse zusammengeführt; innerhalb des Umkreises oben, außerhalb darunter (`srAdrMerge(adr, q, rad)`), bis 8 Adressen; gleich im Feld Adresse. v1115.
 - Test: „Adressen beim Tippen wie Apple Karten …“ (Nachbildung liefert die ferne Adresse nur ohne lat/lon, prüft Reihenfolge bei 5 km).
 
-## 12.12.2026 – Scrollbare Bereiche von unten lassen sich nicht wegziehen (v1119, IMG_3458)
+## 12.12.2026 – Scrollbare Bereiche von unten lassen sich nicht wegziehen (v1120, IMG_3458)
 - Symptom: Gemerkt (auch Suche/Plan und andere scrollbare Bereiche von unten): Inhalt steht oben, Zug nach unten → nur der Inhalt überscrollt und federt zurück, der Bereich bleibt.
 - Ursache: (1) `#sheet` ließ sich nur am Griff ziehen, nicht aus dem Inhalt. (2) `15c-wegwischen.js` übernahm erst ab 8 px und ließ die ersten touchmove durch; iOS-Safari beginnt dann das Scrollen/Federn und liefert alle weiteren touchmove mit `cancelable=false`.
 - Lösung: Ziehen aus dem Inhalt für `#sheet` (wie Apple Karten/UISheetPresentationController), erster touchmove nach unten bei Inhalt oben wird abgefangen; Schwung verfällt nach 90 ms Stillstand. Übergabe mitten im Scrollen geht in Safari nicht (neu ansetzen).
