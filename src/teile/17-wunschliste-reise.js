@@ -1099,9 +1099,10 @@ function wAdrSearch(q){
     if(wAdrAC) wAdrAC.abort(); var ac = typeof AbortController==="function" ? new AbortController() : null; wAdrAC = ac;
     var L = parseLoc(draft.loc), C = L || srchMapCenter(), hs = srHnSplit(q), ll = "&lat="+(+C.la).toFixed(4)+"&lon="+(+C.lo).toFixed(4);
     var au = function(x){ return "https://photon.komoot.io/api/?q="+encodeURIComponent(x)+"&limit=8&lang=de"+ll+"&zoom=14&location_bias_scale=0.2&layer=house&layer=street"; };
-    Promise.all([srPhoton(au(q), ac && ac.signal), hs ? srPhoton(au(hs.s), ac && ac.signal) : Promise.resolve({features:[]})]).then(function(js){
+    var sg = ac && ac.signal, none = function(){ return {features:[]}; }, au0 = function(x){ return au(x).replace(ll, "").replace("&zoom=14&location_bias_scale=0.2", ""); }; // zusätzlich ohne Suchort (siehe srchWeb)
+    Promise.all([srPhoton(au(q), sg).catch(none), srPhoton(au0(q), sg).catch(none), hs ? srPhoton(au(hs.s), sg).catch(none) : Promise.resolve(none()), hs ? srPhoton(au0(hs.s), sg).catch(none) : Promise.resolve(none())]).then(function(js){
       var b2 = $("wAddrRes"), inp = $("wAddr"); if(!b2 || !inp || inp.value!==q) return;
-      wAdrHits = srAdrMerge(js[0].features.concat(js[1].features).map(function(f){ return srAdrOf(f, C); }).filter(Boolean), q);
+      wAdrHits = srAdrMerge(js.reduce(function(a, j){ return a.concat(j.features||[]); }, []).map(function(f){ return srAdrOf(f, C); }).filter(Boolean), q);
       b2.innerHTML = wAdrHits.map(function(r, i){ return "<button type=\"button\" data-act=\"wadrpick\" data-i=\""+i+"\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub)+"</small></button>"; }).join("");
     }).catch(function(){});
   }, 180);

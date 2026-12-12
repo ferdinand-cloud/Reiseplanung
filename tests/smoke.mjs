@@ -5249,12 +5249,13 @@ await test("Adressen beim Tippen wie Apple Karten: Vorschläge laufend, ohne Umk
     const f = [];
     if("grove street".startsWith(q.replace(/\s+\d.*$/, "")) || q.startsWith("grove")){
       f.push({geometry:{coordinates:[-74.0030, 40.7330]}, properties:{type:"street", osm_key:"highway", osm_value:"residential", name:"Grove Street", city:"New York", postcode:"10014", country:"USA"}});
-      f.push({geometry:{coordinates:[-71.0600, 42.3600]}, properties:{type:"house", osm_key:"place", osm_value:"house", street:"Grove Street", housenumber:"51", city:"Boston", postcode:"02114", country:"USA"}});
+      // wie echtes Photon: mit Suchort (lat/lon) verdrängen Treffer in der Nähe die Adresse weit weg – nur die Anfrage ohne Suchort liefert sie (12.12.2026)
+      if(!u.searchParams.get("lat")) f.push({geometry:{coordinates:[-71.0600, 42.3600]}, properties:{type:"house", osm_key:"place", osm_value:"house", street:"Grove Street", housenumber:"51", city:"Boston", postcode:"02114", country:"USA"}});
     }
     return J2({features:f}); };
   await page.route(/photon\.komoot\.io\/api/, H);
   try {
-    await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:13}); lsSet("rp-sr-rad", "10000"); srch.rad = 10000; srch.loc = {k:"map"}; lsSet("rp-sr-src", ""); srch.src = ""; srch.cat = ""; openSearch();`); await page.waitForTimeout(150);
+    await rp(`map.jumpTo({center:[-73.985, 40.758], zoom:13}); lsSet("rp-sr-rad", "10000"); srch.rad = 5000; srch.loc = {k:"map"}; lsSet("rp-sr-src", ""); srch.src = ""; srch.cat = ""; openSearch();`); await page.waitForTimeout(150);
     // schnell tippen (je 60 ms): trotzdem erscheinen Vorschläge, ohne dass man aufhören muss
     await page.locator("#srchIn").click();
     for(const ch of "grov"){ await page.keyboard.type(ch); await page.waitForTimeout(60); }
@@ -5263,6 +5264,9 @@ await test("Adressen beim Tippen wie Apple Karten: Vorschläge laufend, ohne Umk
     ok(res.includes("Grove Street"), "Straße fehlt: "+res.slice(0, 200));
     ok(res.includes("Grove Street 51") && res.includes("Boston"), "Adresse außerhalb des Umkreises fehlt (Adressen sind nur Vorrang, keine Grenze): "+res.slice(0, 300));
     ok(AQ.some(u => u.includes("layer=house") && !u.includes("bbox=") && u.includes("lat=")), "Adress-Anfrage nutzt Grenze statt Vorrang");
+    // Umkreis 5 km: Adresse außerhalb fehlt nicht, sondern steht unter den nahen (Ferdinand 12.12.2026)
+    const ord = await page.evaluate(() => [...document.querySelectorAll("#srchRes .srow")].map(b => b.innerText.replace(/\s+/g, " ")).filter(t => /Grove Street/.test(t)));
+    ok(ord.length >= 2 && /New York/.test(ord[0]) && /Boston/.test(ord[ord.length-1]), "Adresse außerhalb nicht unten: "+JSON.stringify(ord));
     // weiter tippen: alte Vorschläge bleiben stehen, bis neue da sind (nie leer zwischendurch)
     await page.keyboard.type("e");
     ok(/Grove Street/.test(await page.locator("#srchRes").innerText()), "Vorschläge verschwinden beim Weitertippen");
