@@ -17351,7 +17351,10 @@ await test("Standort mit Freunden: eigene Position wird wirklich an Freunde gese
     var W = [], db0 = fbDb, me0 = me, box0 = frlBox;
     // nur der Briefkasten wird ersetzt; fbDb nur kurz (frlTick fragt es ab), danach sofort zurück
     frlBox = function(to){ return {doc:function(id){ return {set:function(d){ W.push({path:"fl/"+to+"/von/"+id, d:d}); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }}; }}; };
-    fbDb = db0 || {};
+    // Ersatz statt leerem {}: andere Teile (acctPush, Zeitgeber) greifen in derselben Zeit auf fbDb zu und scheiterten im Volllauf mit
+    // „fbDb.runTransaction/collection is not a function“ (wackelig, 12.12.2026). Alle Aufrufe bleiben einfach unbeantwortet.
+    var pend = new Promise(function(){}), ref = new Proxy({}, {get:function(t, k){ if(k==="then") return undefined; return function(){ return k==="onSnapshot" ? function(){} : /^(get|set|update|delete|add|commit)$/.test(k) ? pend : ref; }; }});
+    fbDb = db0 || {collection:function(){ return ref; }, doc:function(){ return ref; }, batch:function(){ return ref; }, runTransaction:function(){ return pend; }};
     FRL.got = true; FRL.cfg = {on:true, dur:"immer", je:{u_anna:"e", u_clara:"c"}}; FRL.sent = {}; FRL.lastW = 0; FRL.lastSig = ""; FRL.lastP = null; FRL.geo = {c:"New York", d:"Manhattan"}; FRL.geoP = {la:40.7301, lo:-73.9951};
     me = {la:40.7301, lo:-73.9951}; frlTick(true);
     var out = {anim:typeof frlAnim, tick:String(frlTick).indexOf("force") > -1};
