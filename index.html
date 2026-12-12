@@ -28094,12 +28094,14 @@ var SHRB = 28; // Gummiband über der hohen Stufe (px, höchstens)
     nextY = raw < top ? top - SHRB * (1 - Math.exp(-(top - raw) / 90)) : Math.min(g.hh, raw);
     if(!raf) raf = requestAnimationFrame(paint);
   }
-  function end(y, tapToggles){
+  function end(y, tapToggles, real){
     if(!g) return; sheet.classList.remove("dragging");
     if(raf){ cancelAnimationFrame(raf); raf = 0; }
     var G = g; g = null; sheetOverSync(null);
     if(!G.moved){ if(tapToggles) setSheet(sheetState==="full" ? "mid" : "full"); else applySheet(); return; }
-    if(performance.now() - G.lt > 90) G.v = 0;   // Finger stand zuletzt still → kein Schwung (wie beim Wegwischen)
+    // Finger stand zuletzt still → kein Schwung (wie beim Wegwischen). Nur bei echtem Loslassen: bei pointercancel/touchcancel (Browser übernimmt
+    // die Geste) ist die letzte Lage alt, dann trägt das Tempo die Entscheidung (sonst blieb der Bereich unter Last oben stehen, Klicktest 12.12.)
+    if(real && performance.now() - G.lt > 90) G.v = 0;
     noClick = Date.now(); SHEETV = G.v;
     setSheet(sheetSnap(G.from, G.hh + G.lf - Math.max(0, G.t0 + (y - G.y)), G.v));
   }
@@ -28123,7 +28125,7 @@ var SHRB = 28; // Gummiband über der hohen Stufe (px, höchstens)
     // der Bereich wurde mitten im Ziehen neu gesetzt (kbFlip) → Zittern (Ferdinand 09.12.2026, Punkt 2)
     if(g && g.moved && !g.kbz && e.clientY - g.y > 10){ g.kbz = true; if(typeof kbAway==="function") kbAway(sheet); }
   });
-  function pend(e){ if(e.pointerId!==pid || !g) return; pid = null; var onTab = g.onTab; end(e.type==="pointercancel" ? g.last : e.clientY, !onTab); } // abgebrochen: letzte bekannte Fingerposition
+  function pend(e){ if(e.pointerId!==pid || !g) return; pid = null; var onTab = g.onTab; end(e.type==="pointercancel" ? g.last : e.clientY, !onTab, e.type!=="pointercancel"); } // abgebrochen: letzte bekannte Fingerposition
   grab.addEventListener("pointerup", pend); grab.addEventListener("pointercancel", pend);
   // Maus: schnelles Ziehen verlässt den Griff sofort – Bewegung und Loslassen auch außerhalb verfolgen
   window.addEventListener("pointermove", function(e){ if(g && e.pointerId===pid && e.pointerType==="mouse" && !grab.contains(e.target)) move(e.clientY); });
@@ -28154,7 +28156,7 @@ var SHRB = 28; // Gummiband über der hohen Stufe (px, höchstens)
       bt.on = 1; start(bt.y); if(typeof kbAway==="function") kbAway(sheet); }
     if(e.cancelable) e.preventDefault();
     move(p.clientY); }, {passive:false});
-  function bEnd(e){ if(!bt) return; var b = bt; bt = null; if(b.on){ var onLast = e.type==="touchcancel" || !e.changedTouches || !e.changedTouches[0]; end(onLast ? b.ly : e.changedTouches[0].clientY, false); } }
+  function bEnd(e){ if(!bt) return; var b = bt; bt = null; if(b.on){ var onLast = e.type==="touchcancel" || !e.changedTouches || !e.changedTouches[0]; end(onLast ? b.ly : e.changedTouches[0].clientY, false, !onLast); } }
   bodyEl.addEventListener("touchend", bEnd, {passive:true}); bodyEl.addEventListener("touchcancel", bEnd, {passive:true});
   bodyEl.addEventListener("click", function(e){ if(Date.now() - noClick < 350){ e.stopPropagation(); e.preventDefault(); } }, true);
 })();

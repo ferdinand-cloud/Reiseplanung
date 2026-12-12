@@ -1107,7 +1107,7 @@ await test("Kartenansicht V1: Umschalten Suche ⇄ Gemerkt/Plan und Hochziehen b
   const t1 = await top(), lim = await rp(`Math.round($("kvSel").getBoundingClientRect().bottom)`);
   ok(await rp(`getComputedStyle($("kvLine")).opacity==="0" && /opacity/.test(getComputedStyle($("ctrl")).transitionProperty)`), "Hoch: Tageslinie blendet nicht weich aus");
   ok(await rp(`sheetState==="full" && kvWhich()==="s"`) && t1 >= lim && t1 - lim < 20, "Suche lässt sich nicht hochziehen: "+JSON.stringify([t0, t1, lim]));
-  await drag(t1 + 8, t1 + 160);
+  await drag(t1 + 8, t1 + 220);   // deutlich über die Mitte zwischen den Stufen: unter Last (CI) fehlt der Schwung, dann zählt nur die Lage
   for(let k = 0; k < 20 && Math.abs(await top() - t0) > 3; k++) await page.waitForTimeout(100);   // unter Last (CI) ist die Feder nach 900 ms noch nicht angekommen
   ok(!(await rp(`$("srchPop").hidden || sheetState==="full"`)) && Math.abs(await top() - t0) <= 3, "Suche kehrt nicht auf halbhoch zurück: "+(await top())+" statt "+t0);
   await drag(t0 + 8, t0 + 260);
@@ -11757,8 +11757,9 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   await page.tap("#chInfo [data-act=chiprof]"); await page.waitForFunction(() => window.__rp(`!!document.querySelector("#pfoView .pfo-tl") && Math.abs($("pfoView").getBoundingClientRect().left) < 1`), null, {timeout:4000});
   await page.tap("#pfoView [data-act=pfochat]"); await page.waitForTimeout(650);
   ok(await rp(`$("pfoView").hidden && $("chInfo").hidden && chOpen==="u1_u_me"`), "Nachricht öffnet den Chat nicht");
-  await page.tap("#chView .ch-head [data-act=chback]"); await page.waitForTimeout(80);
-  ok(await rp(`!$("pfoView").hidden && !!$("pfoView").querySelector(".pfo-hd") && !$("chInfo").hidden && chOpen==="u1_u_me" && !!document.querySelector(".ch-ghost.ch-ghtop")`), "Zurück aus dem Chat führt nicht aufs Profil (oder Chat schiebt sich nicht weg)");
+  await page.tap("#chView .ch-head [data-act=chback]");
+  // gezielt warten statt fester 80 ms (unter Last in der Action war der Zustand noch nicht da → wackelig, 12.12.)
+  ok(await page.waitForFunction(() => window.__rp(`!$("pfoView").hidden && !!$("pfoView").querySelector(".pfo-hd") && !$("chInfo").hidden && chOpen==="u1_u_me" && !!document.querySelector(".ch-ghost.ch-ghtop")`), null, {timeout:3000, polling:"raf"}).then(() => true).catch(() => false), "Zurück aus dem Chat führt nicht aufs Profil (oder Chat schiebt sich nicht weg)");
   await page.waitForTimeout(650); await shot("profil-chat-zurueck");
   ok(await rp(`!document.querySelector(".ch-ghost") && Math.abs($("pfoView").getBoundingClientRect().left) < 1`), "Profil nach dem Zurück nicht an seinem Platz");
   // wieder Nachricht, diesmal nach rechts wischen: darunter liegt das Profil
