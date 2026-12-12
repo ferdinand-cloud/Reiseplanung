@@ -115,6 +115,7 @@ var SHRB = 28; // Gummiband über der hohen Stufe (px, höchstens)
     if(raf){ cancelAnimationFrame(raf); raf = 0; }
     var G = g; g = null; sheetOverSync(null);
     if(!G.moved){ if(tapToggles) setSheet(sheetState==="full" ? "mid" : "full"); else applySheet(); return; }
+    if(performance.now() - G.lt > 90) G.v = 0;   // Finger stand zuletzt still → kein Schwung (wie beim Wegwischen)
     noClick = Date.now(); SHEETV = G.v;
     setSheet(sheetSnap(G.from, G.hh + G.lf - Math.max(0, G.t0 + (y - G.y)), G.v));
   }
@@ -145,6 +146,33 @@ var SHRB = 28; // Gummiband über der hohen Stufe (px, höchstens)
   window.addEventListener("pointerup", function(e){ if(g && e.pointerId===pid && e.pointerType==="mouse" && !grab.contains(e.target)){ if(!g.moved && Math.abs(e.clientY - g.y) > 10) move(e.clientY); pend(e); } });
   window.addEventListener("pointercancel", function(e){ if(g && e.pointerId===pid && !grab.contains(e.target)) pend(e); }); // sonst bliebe das Blatt zwischen zwei Höhen hängen
   grab.addEventListener("click", function(e){ if(Date.now() - noClick < 350){ e.stopPropagation(); e.preventDefault(); } }, true);
+  /* Ziehen aus dem Inhalt (Finger) wie Apple Karten (UISheetPresentationController): steht die Liste oben am Anfang, nimmt ein Zug nach unten
+     den ganzen Bereich mit (Suche, Gemerkt, Plan), statt dass der Inhalt nur überscrollt und zurückfedert (Ferdinand 12.12.2026, IMG_3458).
+     iOS: Der erste touchmove muss schon abgefangen werden (auch unter 8 px) – sonst beginnt Safari das Scrollen/Federn, und alle weiteren
+     touchmove sind nicht mehr abbrechbar (cancelable = false). Steht der Inhalt nicht oben, scrollt er wie gewohnt. */
+  var bt = null, bodyEl = $("body");
+  function bOff(t){ return !!t.closest("input,textarea,select,[contenteditable=true],input[type=range],.grip,.tf-grip,[data-nowisch],.maplibregl-map,canvas"); }
+  function bTop(t){ for(var n = t; n && n.nodeType===1; n = n.parentElement){
+      if(n.scrollTop > 0 && n.scrollHeight > n.clientHeight + 1){ var oy = getComputedStyle(n).overflowY; if(oy==="auto" || oy==="scroll") return false; }
+      if(n===sheet) break; }
+    return true; }
+  bodyEl.addEventListener("touchstart", function(e){ bt = null; if(desktop.matches || g || e.touches.length!==1 || sheetState==="min" || bOff(e.target)) return;
+    var p = e.touches[0]; if(p.clientY > window.innerHeight - 24) return;   // unterster Randstreifen gehört iOS
+    bt = {x:p.clientX, y:p.clientY, top:bTop(e.target), ly:p.clientY}; }, {passive:true});
+  bodyEl.addEventListener("touchmove", function(e){ if(!bt) return;
+    if(e.touches.length!==1){ if(bt.on) end(bt.ly, false); bt = null; return; }
+    var p = e.touches[0], dx = p.clientX - bt.x, dy = p.clientY - bt.y; bt.ly = p.clientY;
+    if(!bt.on){
+      // nur: Inhalt oben am Anfang, Zug nach unten, eher senkrecht – sonst gehört die Geste dem Inhalt (Scrollen, Wischleisten)
+      if(!bt.top || dy < 0 || Math.abs(dx) > dy){ if(dy < 0 || Math.abs(dx) >= 6 || !bt.top) bt = null; return; }
+      if(e.cancelable) e.preventDefault();   // Safari nicht scrollen/federn lassen (auch schon unter der Schwelle)
+      if(dy < 8) return;
+      bt.on = 1; start(bt.y); if(typeof kbAway==="function") kbAway(sheet); }
+    if(e.cancelable) e.preventDefault();
+    move(p.clientY); }, {passive:false});
+  function bEnd(e){ if(!bt) return; var b = bt; bt = null; if(b.on){ var onLast = e.type==="touchcancel" || !e.changedTouches || !e.changedTouches[0]; end(onLast ? b.ly : e.changedTouches[0].clientY, false); } }
+  bodyEl.addEventListener("touchend", bEnd, {passive:true}); bodyEl.addEventListener("touchcancel", bEnd, {passive:true});
+  bodyEl.addEventListener("click", function(e){ if(Date.now() - noClick < 350){ e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 
 /* ---------- Reise-Kopf und Tagesleiste ---------- */

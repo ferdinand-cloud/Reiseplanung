@@ -16547,6 +16547,54 @@ await test("Regel: Menüs von unten lassen sich nach unten wegwischen (folgt dem
   await rp(`closeSearch()`);
 });
 
+await test("Bereich von unten mit scrollbarem Inhalt (Gemerkt/Suche): oben am Anfang zieht ein Zug nach unten den Bereich mit, wie Apple Karten (iOS: erster touchmove abgefangen)", async () => {
+  await seed();
+  ok(await rp(`kvCapOn()`), "Kartenansicht V1 nicht aktiv");
+  await rp(`kvOpen("w"); true`); await page.waitForTimeout(900);
+  ok(await rp(`tab==="wish" && sheetState!=="min"`), "Gemerkt nicht offen");
+  const cdp = await page.context().newCDPSession(page);
+  const sTop = () => page.evaluate(() => document.getElementById("sheet").getBoundingClientRect().top);
+  const bb = await page.locator("#body").boundingBox(); const y0 = Math.round(bb.y + 90), x = 200;
+  // iOS: schon der erste kleine Zug (3 px) nach unten muss abgefangen werden, sonst übernimmt Safari (Überscrollen) die Geste
+  const pv = await page.evaluate(([x, y]) => { const t = document.elementFromPoint(x, y), mk = (yy) => new Touch({identifier:9, target:t, clientX:x, clientY:yy});
+    t.dispatchEvent(new TouchEvent("touchstart", {bubbles:true, cancelable:true, touches:[mk(y)], changedTouches:[mk(y)]}));
+    const m = new TouchEvent("touchmove", {bubbles:true, cancelable:true, touches:[mk(y + 3)], changedTouches:[mk(y + 3)]}); t.dispatchEvent(m);
+    t.dispatchEvent(new TouchEvent("touchend", {bubbles:true, cancelable:true, touches:[], changedTouches:[mk(y + 3)]})); return m.defaultPrevented; }, [x, y0]);
+  ok(pv, "Erster kleiner Zug nach unten wird nicht abgefangen (iOS federt dann nur den Inhalt)");
+  await page.waitForTimeout(400);
+  // Zug aus dem Inhalt: Bereich folgt dem Finger, kurzer Zug federt zurück
+  let t0 = await sTop();
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
+  for(const d of [4, 12, 30, 50, 60]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:y0 + d}]}); await page.waitForTimeout(40); }
+  const fol = await sTop(); ok(fol - t0 > 35, "Bereich folgt dem Finger aus dem Inhalt nicht: "+(fol - t0));
+  await page.waitForTimeout(150); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(900);
+  ok(await rp(`sheetState!=="min"`), "Kurzer Zug schließt Gemerkt");
+  ok(Math.abs(await sTop() - t0) < 3, "Gemerkt federt nicht zurück");
+  // Inhalt gescrollt: Zug nach unten scrollt nur, Bereich bleibt
+  await rp(`(function(){ var b = $("body"); b.style.paddingBottom = "2000px"; b.scrollTop = 200; return true; })()`);
+  ok(await rp(`$("body").scrollTop > 0`), "Inhalt lässt sich für den Test nicht scrollen");
+  t0 = await sTop();
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
+  for(let i = 1; i <= 6; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:y0 + i*20}]}); await page.waitForTimeout(30); }
+  ok(Math.abs(await sTop() - t0) < 3, "Gescrollter Inhalt: Bereich wandert mit");
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(500);
+  ok(await rp(`sheetState!=="min"`), "Gescrollter Inhalt: Wischen schließt Gemerkt");
+  await rp(`(function(){ var b = $("body"); b.scrollTop = 0; b.style.paddingBottom = ""; applySheet(); return true; })()`); await page.waitForTimeout(300);
+  // langer Zug von oben am Anfang schließt
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:y0}]});
+  for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:y0 + i*35}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  ok(await page.waitForFunction(() => window.__rp(`sheetState==="min"`), null, {timeout:2500}).then(() => true).catch(() => false), "Langer Zug aus dem Inhalt schließt Gemerkt nicht");
+  // Suche im selben Bereich: genauso
+  await rp(`kvOpen("s"); true`); await page.waitForTimeout(900);
+  const K2 = await rp(`KVSR`), SS = K2 ? "#sheet" : "#srchPop .ag-card", sb = await page.locator(SS).boundingBox(), ys = Math.round(sb.y + 150);
+  ok(await page.evaluate((y) => { const e = document.elementFromPoint(200, y); return !!e && !e.closest("input"); }, ys), "Suche: Testpunkt liegt auf dem Eingabefeld: "+ys);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x, y:ys}]});
+  for(let i = 1; i <= 10; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x, y:Math.min(ys + i*35, 830)}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]});
+  ok(await page.waitForFunction(() => window.__rp(`$("srchPop").hidden || sheetState==="min"`), null, {timeout:2500}).then(() => true).catch(() => false), "Langer Zug aus dem Inhalt schließt die Suche nicht");
+});
+
 await test("Regel BEWEGUNG.md Block 3: Seite darunter einheitlich 12 % dunkler (Pfeil, Zurückwischen, Chat), Chat-Zurückwischen mit gemeinsamer Wisch-Schwelle", async () => {
   const a = await rp(`(function(){ var r = {}; var d = document.createElement("div"); d.className = "swb-dim"; document.body.appendChild(d);
     r.swb = getComputedStyle(d).backgroundColor; d.remove();

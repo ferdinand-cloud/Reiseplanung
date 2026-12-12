@@ -88,7 +88,11 @@ function kbAway(el){ var a = document.activeElement; if(a && el && el.contains(a
     G.og = ogUp ? 0 : 1; G.on = 1; G.y0 = y; kbAway(G.el); return true; }
   function move(x, y, ev){
     if(!G) return; var dx = x - G.x0, dy = y - G.y0;
-    if(G.on===0){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    if(G.on===0){
+      // iOS (Ferdinand 12.12.2026, IMG_3458): schon den ersten kleinen Zug nach unten abfangen, solange der Inhalt oben steht – sonst beginnt
+      // Safari das Überscrollen/Federn, und alle weiteren touchmove sind nicht mehr abbrechbar (die Geste gehört dann dem Inhalt)
+      if(ev && ev.cancelable && dy > 0 && dy >= Math.abs(dx) && !G.sc && !scrolled(G.t, G.el)) ev.preventDefault();
+      if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       var upMini = dy < 0 && G.s.w.isMini && G.s.w.isMini(G.el) && -dy > Math.abs(dx) * 1.2;
       // Ortskarte Mittel → Groß (nach oben ziehen) und Groß → Mittel (nach unten, Inhalt oben am Anfang): fingergeführter Übergang (15d-ortskarte-gross.js)
       if(ogTry(dx, dy, y, upMini)){}
