@@ -233,7 +233,7 @@ function pushDiag(){
     L.push(""); L.push("Letzte Push-Ereignisse auf diesem Gerät:");
     (Array.isArray(P) ? P : []).slice().reverse().forEach(function(e){ L.push(z(e.t)+" "+(e.v || "")+" chat "+(e.cid || "–")+" · decl "+(e.dn ? 1 : 0)+" data "+(e.dd ? 1 : 0)+" · vor "+(e.vor==null ? "?" : e.vor)+" alt "+(e.alt==null ? "?" : e.alt)+" nach "+(e.nach==null ? "?" : e.nach)+" · "+(e.weg || []).join(" · ")); });
     if(!P || !P.length) L.push("noch keins (seit v1044)");
-    L.push(""); L.push("Anmeldung auf diesem Gerät (seit v1115):"); L.push(lsGet("rp-authlog") || "nichts Auffälliges");
+    L.push(""); L.push("Anmeldung auf diesem Gerät (seit v1116):"); L.push(lsGet("rp-authlog") || "nichts Auffälliges");
     var el = document.createElement("div"); el.className = "bdgdiag"; el.id = "pushDiag"; el.setAttribute("role", "dialog");
     el.innerHTML = "<pre>"+esc(L.join("\n"))+"</pre><small>Tippen schließt · Text ist kopiert</small>"; el.addEventListener("click", function(){ el.remove(); }); document.body.appendChild(el);
     try { navigator.clipboard.writeText(L.join("\n")).catch(function(){}); } catch(e){} };

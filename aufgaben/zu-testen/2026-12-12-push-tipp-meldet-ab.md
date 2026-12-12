@@ -13,4 +13,4 @@ Erste Spur (nur Verdacht, ungeprüft): Die Mitteilung öffnet per `navigate` die
 
 Antwort Ferdinand 2026-12-12: Die App lief vorher im Hintergrund (nicht ganz geschlossen). Hinweis: Für diesen Fall gibt es in sw.js die Tipp-Erkennung über getNotifications()/__pushoffen (iOS holt die laufende App nur nach vorn) – dort ansetzen.
 
-Prüfen: App im Hintergrund lassen (gern länger), Push antippen → soll angemeldet im Chat landen (ggf. nach kurzem Neuladen). Falls doch abgemeldet: im Chat „/push“ senden und Screenshot schicken (Abschnitt „Anmeldung auf diesem Gerät“) · v1115
+Prüfen: App im Hintergrund lassen (gern länger), Push antippen → soll angemeldet im Chat landen (ggf. nach kurzem Neuladen). Falls doch abgemeldet: im Chat „/push“ senden und Screenshot schicken (Abschnitt „Anmeldung auf diesem Gerät“) · v1116
