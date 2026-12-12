@@ -637,7 +637,10 @@ function acctStart(){
     fb = window.firebase.initializeApp(FB_CFG);
     acStart(); // vor dem ersten Firestore-/Storage-Zugriff
     fbDb = window.firebase.firestore();
-    try { fbDb.enablePersistence({synchronizeTabs:true}).catch(function(){}); } catch(e){}
+    // Ein Fenster genügt (Home-Bildschirm-App hat nur eines): ohne Tab-Abgleich. Mit synchronizeTabs holt nur das „führende“ Fenster
+    // Daten; bleibt ein altes, eingefrorenes Fenster führend (Neustart über eine Mitteilung, 12.12.2026), bekommt das neue nichts
+    // (firebase-js-sdk 2555). Zweites Fenster am Rechner: Firestore läuft dort ohne Gerätespeicher weiter.
+    try { FSK.pers = "?"; fbDb.enablePersistence({synchronizeTabs:false}).then(function(){ FSK.pers = "ok"; }, function(e){ FSK.pers = (e && e.code) || "fehler"; }); } catch(e){ FSK.pers = "wirft"; }
     window.firebase.auth().onAuthStateChanged(authApply);
   });
 }
@@ -713,7 +716,7 @@ function authZweifel(was){
    Darum: (1) solche Fehler im Fehlerfänger (01-grund.js) → einmal neu laden; (2) nach > 30 s im Hintergrund beim Zurückkommen
    eine kleine Abfrage am Server (eigenes Profil); scheitert sie mit Speicherfehler oder hängt sie zweimal 8 s trotz Netz → neu laden.
    Neuladen höchstens alle 2 Min. (keine Schleife). Alles im Protokoll rp-authlog und im Fehlerprotokoll (Einstellungen › Daten). */
-var FSK = {weg:0, prf:0};
+var FSK = {weg:0, prf:0, pers:"–"};
 function fsKaputt(m){ return /AsyncQueue is already failed|Indexed Database server|INTERNAL ASSERTION FAILED|database connection is closing|Connection to Indexed Database/i.test(String(m || "")); }
 function fsNeuLaden(grund){
   var t = 0; try { t = +sessionStorage.getItem("rp-rl") || 0; } catch(e){}
@@ -721,14 +724,16 @@ function fsNeuLaden(grund){
   try { sessionStorage.setItem("rp-rl", String(Date.now())); } catch(e){}
   authLog("Datenbank: "+grund+" → neu laden"); try { AUTHN.laden(authNeuUrl()); } catch(e){} return true;
 }
-function fsPruef(n){
+function fsPruef(n, wo){
   if(!acct.user || !fbDb || !navigator.onLine || document.visibilityState!=="visible") return;
-  var id = ++FSK.prf, fertig = false;
+  var id = ++FSK.prf, fertig = false, t0 = Date.now();
   var tm = setTimeout(function(){ if(fertig || id!==FSK.prf) return; fertig = true;
     if(!navigator.onLine || document.visibilityState!=="visible") return;
-    if(n) fsNeuLaden("Abfrage hängt zweimal 8 s"); else { authLog("Datenbank: Abfrage hängt 8 s, prüfe erneut"); fsPruef(1); } }, 8000);
+    if(n) fsNeuLaden("Abfrage hängt zweimal 8 s"+(wo ? " ("+wo+")" : "")); else { authLog("Datenbank: Abfrage hängt 8 s"+(wo ? " ("+wo+")" : "")+", Speicher "+FSK.pers+", prüfe erneut"); fsPruef(1, wo); } }, 8000);
   try {
-    fbDb.collection("profiles").doc(acct.user.uid).get({source:"server"}).then(function(){ fertig = true; clearTimeout(tm); },
+    fbDb.collection("profiles").doc(acct.user.uid).get({source:"server"}).then(function(){ fertig = true; clearTimeout(tm);
+      // Diagnose (Ferdinand 12.12. 12:34: nach Neustart über die Mitteilung wieder leer, ohne Fehlermeldung): Antwortzeit mitschreiben
+      if(wo || n || Date.now() - t0 > 3000) authLog("Datenbank antwortet nach "+(Date.now() - t0)+" ms ("+(wo || "zurück")+(n ? ", 2. Versuch" : "")+", Speicher "+FSK.pers+")"); },
       function(e){ fertig = true; clearTimeout(tm); var m = (e && (e.code+" "+e.message)) || String(e);
         if(fsKaputt(m) || /internal|failed-precondition/.test(e && e.code || "")) fsNeuLaden("Abfrage scheitert: "+m.slice(0, 120)); });
   } catch(e){ fertig = true; clearTimeout(tm); if(fsKaputt(e && e.message)) fsNeuLaden("Abfrage wirft: "+String(e && e.message).slice(0, 120)); }
@@ -755,6 +760,8 @@ function authApply(u){
       if(u && was!==u.uid) demoMaybe(u);
       // Neu angemeldet und noch keine Reise auf dem Gerät: Ladeanzeige statt „Noch keine Reise“, bis der Serverstand da ist
       if(u && was!==u.uid){ BL0 = Date.now(); BLOG = []; }
+      // Start über eine Mitteilung: Datenbank nach 3 s prüfen (Diagnose + einmal neu laden, falls sie hängt)
+      if(u && was!==u.uid && (AUTHZIEL.cid || AUTHN.neu)) setTimeout(function(){ fsPruef(0, AUTHN.neu ? "nach Neuladen" : "Start aus Mitteilung"); }, 3000);
       blog("Anmeldung: "+(u ? "ja" : "nein")+", vorher "+(was ? "angemeldet" : "nicht")+", noTrip "+noTrip());
       if(u && was!==u.uid && noTrip()) bootWait(u); else if(!u) bootDone(true);
       if(u){ tlCfgLoad(); satCfgLoad(); pushStart(); } // bei jedem Start, nicht nur bei neuer Anmeldung (die Anmeldung bleibt über Neustarts bestehen)

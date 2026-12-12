@@ -16,4 +16,6 @@ Antwort Ferdinand 2026-12-12: Die App lief vorher im Hintergrund (nicht ganz ges
 
 Runde 2 (12.12. 12:22, v1116 nicht ok): angemeldet, aber Profil/Chat/Freunde leer → Datenbank (Firestore) nach dem Hintergrund tot. Fix v1118.
 
-Prüfen: App länger im Hintergrund lassen, Push antippen → Chat mit Nachrichten, Profil mit Namen (ggf. nach kurzem Neuladen). Falls nicht: Einstellungen › Daten › Fehlerprotokoll öffnen und Screenshot schicken · v1118
+Runde 3 (12:36, v1118 wieder leer; Symbol-Tipp ok): Mitteilung startet zweite Seite, Firestore-Tab-Abgleich ließ alte, eingefrorene Seite führend → v1119 ohne Tab-Abgleich.
+
+Prüfen: App länger im Hintergrund lassen, Push antippen → Chat mit Nachrichten, Profil mit Namen (ggf. nach kurzem Neuladen). Falls nicht: Einstellungen › Daten › Fehlerprotokoll öffnen und Screenshot schicken · v1119
