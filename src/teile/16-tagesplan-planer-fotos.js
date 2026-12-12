@@ -1640,4 +1640,6 @@ function plhDragEnd(cancel){ var D = PLH && PLH.d; if(!D){ PLH = null; return; }
   document.addEventListener("click", function(e){ if(Date.now() - eat < 400 && e.target.closest && (e.target.closest("#plView .pl-zb") || e.target.closest("#plhM"))){ e.preventDefault(); e.stopPropagation(); } }, true);
   document.addEventListener("contextmenu", function(e){ if(rowAt(e.target)) e.preventDefault(); }, true);
   document.addEventListener("selectstart", function(e){ if(PLH && PLH.mode) e.preventDefault(); }, true);
+  // Seite scrollt (auch Schwung nach dem Loslassen): Halten zählt nicht
+  document.addEventListener("scroll", function(e){ if(PLH && PLH.mode===0 && e.target && e.target.id==="plView"){ clearTimeout(PLH.t); PLH = null; } }, true);
 })();
