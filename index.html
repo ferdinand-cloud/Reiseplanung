@@ -22861,7 +22861,8 @@ function srAdrOf(f, C){
 // „Torstraße 12“, „Torstr. 12a“, auch „12 Torstraße“ → {s:"Torstraße", n:"12"}
 function srHnSplit(q){ var m = q.trim().match(/^(.*?[^\d\s,])[\s,]+(\d{1,4}\s?[a-zA-Z]?)$/) || null; if(m) return {s:m[1].trim(), n:m[2].replace(/\s/g, "")};
   m = q.trim().match(/^(\d{1,4}[a-zA-Z]?)\s+(\D.*)$/); return m ? {s:m[2].trim(), n:m[1]} : null; }
-function srAdrMerge(adr, q){
+// rad: Umkreis der Suche – Adressen außerhalb bleiben, stehen aber unten (wie Apple: Nähe = Vorrang, keine Grenze)
+function srAdrMerge(adr, q, rad){
   var hs = srHnSplit(q), seen = {}, out = [];
   adr.forEach(function(a){ var k = norm(a.addr); if(seen[k]) return; seen[k] = 1; out.push(a); });
   if(hs){ var want = hs.n.toLowerCase();
@@ -22871,7 +22872,8 @@ function srAdrMerge(adr, q){
     if(!exact){ var st = out.filter(function(a){ return !a.house; }).slice(0, 2);
       st.reverse().forEach(function(s){ var n2 = s.n+" "+hs.n; out.unshift({kind:"adr", n:n2, la:s.la, lo:s.lo, addr:[n2, s.sub.split(", ")[0]].filter(Boolean).join(", "), sub:"Lage ungefähr"+(s.sub ? " · "+s.sub : ""), c:"adr", cls:"", house:true, hn:hs.n, street:s.n, d:s.d, approx:true}); }); }
   }
-  return out.slice(0, 6);
+  if(rad){ var inR = function(a){ return a.d==null || a.d <= rad ? 0 : 1; }; out = out.map(function(a, i){ return {a:a, i:i}; }).sort(function(x, y){ return inR(x.a) - inR(y.a) || x.i - y.i; }).map(function(x){ return x.a; }); }
+  return out.slice(0, 8);
 }
 function srchWeb(q){
   clearTimeout(srchT);
@@ -22900,12 +22902,14 @@ function srchWeb(q){
       put();
     }).catch(function(){});
     if(!adrOk){ srch.webA = []; return; }
-    // Adressen: Suchort nur als Vorrang (zoom ~ Stadtviertel, Bekanntheit wenig gewichtet) – kein Umkreis, wie bei Apple
-    var hs = srHnSplit(q), au = function(x){ return "https://photon.komoot.io/api/?q="+encodeURIComponent(x)+"&limit=8&lang=de"+ll+"&zoom=14&location_bias_scale=0.2&layer=house&layer=street"; };
-    Promise.all([srPhoton(au(q), sig).catch(function(){ return {features:[]}; }), hs ? srPhoton(au(hs.s), sig).catch(function(){ return {features:[]}; }) : Promise.resolve({features:[]})]).then(function(js){
+    // Adressen: Suchort nur als Vorrang (zoom ~ Stadtviertel) – kein Umkreis, wie bei Apple.
+    // Zweite Anfrage OHNE Suchort (nach Bekanntheit): sonst verdrängen ähnlich klingende Treffer in der Nähe die gesuchte Adresse
+    // weiter weg ganz aus den 8 Treffern (Ferdinand 12.12.2026, Umkreis 5 km: „Adressen außerhalb fehlen ganz“). Außerhalb des Umkreises steht unten.
+    var hs = srHnSplit(q), au = function(x, near){ return "https://photon.komoot.io/api/?q="+encodeURIComponent(x)+"&limit=8&lang=de"+(near ? ll+"&zoom=14&location_bias_scale=0.2" : "")+"&layer=house&layer=street"; }, none = function(){ return {features:[]}; };
+    Promise.all([srPhoton(au(q, true), sig).catch(none), srPhoton(au(q, false), sig).catch(none), hs ? srPhoton(au(hs.s, true), sig).catch(none) : Promise.resolve(none()), hs ? srPhoton(au(hs.s, false), sig).catch(none) : Promise.resolve(none())]).then(function(js){
       if(!live()) return;
-      var adr = js[0].features.concat(js[1].features).map(function(f){ return srAdrOf(f, C); }).filter(Boolean);
-      srch.webA = srAdrMerge(adr, q); put();
+      var adr = js.reduce(function(a, j){ return a.concat(j.features||[]); }, []).map(function(f){ return srAdrOf(f, C); }).filter(Boolean);
+      srch.webA = srAdrMerge(adr, q, rad0); put();
     });
   }, 180);
 }
@@ -32548,9 +32552,10 @@ function wAdrSearch(q){
     if(wAdrAC) wAdrAC.abort(); var ac = typeof AbortController==="function" ? new AbortController() : null; wAdrAC = ac;
     var L = parseLoc(draft.loc), C = L || srchMapCenter(), hs = srHnSplit(q), ll = "&lat="+(+C.la).toFixed(4)+"&lon="+(+C.lo).toFixed(4);
     var au = function(x){ return "https://photon.komoot.io/api/?q="+encodeURIComponent(x)+"&limit=8&lang=de"+ll+"&zoom=14&location_bias_scale=0.2&layer=house&layer=street"; };
-    Promise.all([srPhoton(au(q), ac && ac.signal), hs ? srPhoton(au(hs.s), ac && ac.signal) : Promise.resolve({features:[]})]).then(function(js){
+    var sg = ac && ac.signal, none = function(){ return {features:[]}; }, au0 = function(x){ return au(x).replace(ll, "").replace("&zoom=14&location_bias_scale=0.2", ""); }; // zusätzlich ohne Suchort (siehe srchWeb)
+    Promise.all([srPhoton(au(q), sg).catch(none), srPhoton(au0(q), sg).catch(none), hs ? srPhoton(au(hs.s), sg).catch(none) : Promise.resolve(none()), hs ? srPhoton(au0(hs.s), sg).catch(none) : Promise.resolve(none())]).then(function(js){
       var b2 = $("wAddrRes"), inp = $("wAddr"); if(!b2 || !inp || inp.value!==q) return;
-      wAdrHits = srAdrMerge(js[0].features.concat(js[1].features).map(function(f){ return srAdrOf(f, C); }).filter(Boolean), q);
+      wAdrHits = srAdrMerge(js.reduce(function(a, j){ return a.concat(j.features||[]); }, []).map(function(f){ return srAdrOf(f, C); }).filter(Boolean), q);
       b2.innerHTML = wAdrHits.map(function(r, i){ return "<button type=\"button\" data-act=\"wadrpick\" data-i=\""+i+"\"><b>"+esc(r.n)+"</b><small>"+esc(r.sub)+"</small></button>"; }).join("");
     }).catch(function(){});
   }, 180);

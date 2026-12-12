@@ -1163,3 +1163,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: `srchWeb` startete bei jedem Tastendruck einen neuen 350-ms-Wecker, die Eingabe leerte `srch.web`, Antworten zu einem älteren Text wurden verworfen → beim Tippen kam nie ein Ergebnis an. Dazu harte 10-km-Grenze (bbox) auch für Adressen; Photon ergänzt keine Hausnummern; Feld „Adresse“ in „Ort merken“ ohne Vorschläge.
 - Lösung (Weg A, Logik wie Apple Karten, docs/ADRESSSUCHE.md): Treffer bleiben bis neue da sind, 180 ms, alte Anfrage abbrechen, Zwischenspeicher; eigene Adress-Anfrage (layer house/street) mit Suchort als Vorrang; Gruppe „Adressen“ mit Nadel; Hausnummer, die OSM nicht kennt, als „Lage ungefähr“ auf der Straße; gleiche Vorschläge im Feld Adresse. v1109.
 - Test: „Adressen beim Tippen wie Apple Karten …“.
+
+## 12.12.2026 – Adresssuche: Adressen außerhalb des Umkreises fehlen ganz
+- Symptom (Ferdinand, iPhone-Test v1109): Mit Umkreis 5 km erscheinen Adressen außerhalb nicht, sollten laut Entscheidung A nur weiter unten stehen.
+- Ursache: Die Adress-Anfrage hatte zwar keine Grenze (bbox), aber starken Suchort-Vorrang (`zoom=14`, `location_bias_scale=0.2`) und nur 8 Treffer – Photon füllt sie mit ähnlich klingenden Straßen in der Nähe, die gesuchte Adresse weiter weg kommt gar nicht vor. Der Test bildete das nicht ab (Nachbildung lieferte die ferne Adresse immer).
+- Lösung: zusätzlich je eine Anfrage ohne Suchort (nach Bekanntheit), Ergebnisse zusammengeführt; innerhalb des Umkreises oben, außerhalb darunter (`srAdrMerge(adr, q, rad)`), bis 8 Adressen; gleich im Feld Adresse. v1115.
+- Test: „Adressen beim Tippen wie Apple Karten …“ (Nachbildung liefert die ferne Adresse nur ohne lat/lon, prüft Reihenfolge bei 5 km).

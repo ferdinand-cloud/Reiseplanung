@@ -7,7 +7,7 @@ Ferdinand 11.12.2026: „Zukünftig soll es sein wie bei Apple Karten von der Lo
 | Apple Karten | App (Photon) |
 |---|---|
 | Vorschläge laufend beim Tippen, Liste wird ersetzt, nie geleert | ✓ Treffer bleiben stehen, bis neue da sind; 180 ms Wartezeit, alte Anfrage wird abgebrochen (`srchWeb`, `SRAC`) |
-| Kartenausschnitt/Standort = Vorrang, keine harte Grenze | ✓ für Adressen (`lat/lon`, `zoom=14`, `location_bias_scale=0.2`); Orte (POIs) bleiben im gewählten Umkreis (eigene Einstellung) |
+| Kartenausschnitt/Standort = Vorrang, keine harte Grenze | ✓ für Adressen: je eine Anfrage mit Suchort (`lat/lon`, `zoom=14`, `location_bias_scale=0.2`) und eine ohne (nach Bekanntheit) – nur mit Suchort verdrängen ähnliche Treffer in der Nähe die gesuchte Adresse weiter weg ganz (12.12.2026). Innerhalb des Umkreises oben, außerhalb darunter (`srAdrMerge`). Orte (POIs) bleiben im gewählten Umkreis (eigene Einstellung) |
 | Straße zuerst, dann Hausnummer; Nummer als Anfang („1“ → 1, 10, 12) | ◐ Sortierung: genaue Nummer, dann passende Anfänge – aber nur unter den Häusern, die Photon liefert (Photon ergänzt Nummern nicht) |
 | Fehlende Hausnummer wird auf der Straße geschätzt | ◐ „Straße + Nummer · Lage ungefähr“ = Punkt der Straße (keine echte Interpolation) |
 | Adressen mit Nadel-Symbol, Ort darunter | ✓ Gruppe „Adressen“ (`kind:"adr"`, `.sr-adr`); mit Ziffer im Suchtext direkt unter „Dein Plan & Gemerkt“ |
