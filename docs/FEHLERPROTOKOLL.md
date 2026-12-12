@@ -23,6 +23,10 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 **Test:** „Unerwartet abgemeldet (Push-Tipp) …“.
 
+**Runde 2 (Ferdinand 12.12. 12:22, v1116, Screenshots):** Nach dem Tipp NICHT abgemeldet (keine Anmeldeseite), aber Profil „Kein Benutzername“, 0 Freunde, Chat „Freund“ ohne Nachrichten; die Reisen (lokal auf dem Gerät) sind da. Also: Anmeldung im Speicher der Seite noch da, aber **Firestore liefert nichts mehr**. Gleiche Ursache, anderer Teil: Firestore läuft mit `enablePersistence` über IndexedDB; ist der Speicher-Prozess weg, scheitert Firestore dauerhaft („FIRESTORE INTERNAL ASSERTION FAILED: AsyncQueue is already failed: An internal error was encountered in the Indexed Database server“, Ionic-Forum 170916 „App im Hintergrund, beim Zurückkommen tot, nur Neustart hilft“; firebase-js-sdk 1533) oder Abfragen hängen stumm (firebase-js-sdk 7132). Wahrscheinlich war das auch der eigentliche Zustand in Runde 1 („laut Profil ausgeloggt“). „/push“ ging nicht, weil der Chat ohne Firestore nicht sendet.
+
+**Lösung Runde 2 (v1118):** (1) Fehlerfänger (`errNote`, 01-grund.js): Meldungen wie „AsyncQueue is already failed“/„Indexed Database server“/„Connection to Indexed Database“ → `fsNeuLaden`. (2) Nach > 30 s im Hintergrund beim Zurückkommen `fsPruef`: eigenes Profil am Server abfragen; Speicherfehler/`internal` → neu laden; hängt sie zweimal 8 s trotz Netz → neu laden. Neuladen höchstens alle 2 Min., offener Chat bzw. Chat aus der Mitteilung bleibt (`?chat=`). Diagnose ohne Chat: jeder Schritt steht jetzt auch in Einstellungen › Daten › Fehlerprotokoll („Anmeldung/Datenbank: …“). Test „Datenbank nach Hintergrund tot …“.
+
 ## 11.12.2026 · Freundschaftsanfrage antippen öffnet nicht die Anfrage
 
 **Meldung (Ferdinand 11.12. 16:42):** Wenn eine Freundschaftsanfrage kommt, springt die App beim Antippen nicht direkt auf die richtige Seite.

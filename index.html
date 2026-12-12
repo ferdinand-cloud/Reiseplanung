@@ -9742,6 +9742,8 @@ function errNote(msg, stack, src){
   msg = String(msg || "Unbekannter Fehler").slice(0, 500); stack = String(stack || "").slice(0, 1000);
   var key = msg+"|"+stack.slice(0, 200); if(key===ERR.last) return; ERR.last = key; // dieselbe Meldung im Takt (z. B. je Bild) nur einmal
   var e = {at:Date.now(), v:ERR.v, msg:msg, stack:stack, src:src||"", ctx:errCtx()};
+  // Firestore/IndexedDB nach dem Hintergrund tot (12.12.2026): einmal neu laden (fsNeuLaden in 04-konto-freunde.js)
+  if(src!=="rp" && typeof fsKaputt==="function" && fsKaputt(msg)) setTimeout(function(){ fsNeuLaden("Fehler: "+msg.slice(0, 120)); }, 0);
   try { var l = errList(); l.unshift(e); localStorage.setItem("rp-err", JSON.stringify(l.slice(0, 20))); } catch(x){}
   if(/^Script error\.?$/.test(msg) || !errSendOn()) return;
   ERR.q.push(e); if(!ERR.t) ERR.t = setTimeout(errFlush, 10000);
@@ -11056,13 +11058,14 @@ function verifyCheck(manual){
    Jeder Fall steht im Protokoll rp-authlog („/push“ im Chat zeigt es). Echtes Abmelden/Löschen ruft vorher authAbsicht(). */
 var AUTHN = {ok:false, tm:0, neu:/[?&]rpneu=1(&|$)/.test(location.search), laden:function(u){ location.replace(u); }};
 if(AUTHN.neu){ try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])rpneu=1(&|$)/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){} }
-function authLog(t){ var L = String(lsGet("rp-authlog") || "").split("\n").filter(Boolean); var d = new Date(), p = function(n){ return (n < 10 ? "0" : "")+n; };
+function authLog(t){ try { errNote("Anmeldung/Datenbank: "+t, "", "rp"); } catch(e){} var L = String(lsGet("rp-authlog") || "").split("\n").filter(Boolean); var d = new Date(), p = function(n){ return (n < 10 ? "0" : "")+n; };
   L.push(p(d.getDate())+"."+p(d.getMonth()+1)+". "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())+" "+t); lsSet("rp-authlog", L.slice(-15).join("\n")); }
 function authAbsicht(){ AUTHN.ok = true; try { localStorage.removeItem("rp-angem"); } catch(e){} }
 // Ziel, das nach dem Neuladen noch geöffnet werden soll (Chat aus einer Mitteilung)
 var AUTHZIEL = {cid:""};
 function authNeuUrl(){ var s = location.search.replace(/([?&])(rpneu|chat)=[^&#]*&?/g, "$1").replace(/[?&]$/, "");
-  var add = "rpneu=1"+(AUTHZIEL.cid ? "&chat="+encodeURIComponent(AUTHZIEL.cid) : "");
+  var cid = AUTHZIEL.cid || (typeof chPage!=="undefined" && chPage && chOpen ? chOpen : "");   // offenen Chat nach dem Neuladen wieder öffnen
+  var add = "rpneu=1"+(cid ? "&chat="+encodeURIComponent(cid) : "");
   return location.pathname+(s ? s+"&" : "?")+add+location.hash; }
 function authZweifel(was){
   if(AUTHN.ok) return false;
@@ -11075,6 +11078,37 @@ function authZweifel(was){
     authLog("neu laden"); try { AUTHN.laden(authNeuUrl()); } catch(e){ authAbsicht(); authApply(null); } }, 1200);
   return true;
 }
+/* Datenbank nach dem Hintergrund tot (Ferdinand 12.12.2026 12:22, Runde 2 mit v1116: nach Push-Tipp angemeldet, aber Profil
+   „Kein Benutzername“, 0 Freunde, Chat leer; Reisen aus dem Gerät da). Gleiche Ursache wie oben, diesmal trifft es Firestore:
+   Firestore speichert mit enablePersistence in IndexedDB; ist der Speicher-Prozess weg, scheitert Firestore dauerhaft
+   („INTERNAL ASSERTION FAILED: AsyncQueue is already failed: An internal error was encountered in the Indexed Database server“,
+   Ionic-Forum 170916, firebase-js-sdk 1533) oder Abfragen bleiben stumm hängen; nur Neuladen hilft (WebKit 277615).
+   Darum: (1) solche Fehler im Fehlerfänger (01-grund.js) → einmal neu laden; (2) nach > 30 s im Hintergrund beim Zurückkommen
+   eine kleine Abfrage am Server (eigenes Profil); scheitert sie mit Speicherfehler oder hängt sie zweimal 8 s trotz Netz → neu laden.
+   Neuladen höchstens alle 2 Min. (keine Schleife). Alles im Protokoll rp-authlog und im Fehlerprotokoll (Einstellungen › Daten). */
+var FSK = {weg:0, prf:0};
+function fsKaputt(m){ return /AsyncQueue is already failed|Indexed Database server|INTERNAL ASSERTION FAILED|database connection is closing|Connection to Indexed Database/i.test(String(m || "")); }
+function fsNeuLaden(grund){
+  var t = 0; try { t = +sessionStorage.getItem("rp-rl") || 0; } catch(e){}
+  if(Date.now() - t < 120e3 || (AUTHN.neu && performance.now() < 60e3)){ authLog("Datenbank: "+grund+" (kein erneutes Neuladen)"); return false; }
+  try { sessionStorage.setItem("rp-rl", String(Date.now())); } catch(e){}
+  authLog("Datenbank: "+grund+" → neu laden"); try { AUTHN.laden(authNeuUrl()); } catch(e){} return true;
+}
+function fsPruef(n){
+  if(!acct.user || !fbDb || !navigator.onLine || document.visibilityState!=="visible") return;
+  var id = ++FSK.prf, fertig = false;
+  var tm = setTimeout(function(){ if(fertig || id!==FSK.prf) return; fertig = true;
+    if(!navigator.onLine || document.visibilityState!=="visible") return;
+    if(n) fsNeuLaden("Abfrage hängt zweimal 8 s"); else { authLog("Datenbank: Abfrage hängt 8 s, prüfe erneut"); fsPruef(1); } }, 8000);
+  try {
+    fbDb.collection("profiles").doc(acct.user.uid).get({source:"server"}).then(function(){ fertig = true; clearTimeout(tm); },
+      function(e){ fertig = true; clearTimeout(tm); var m = (e && (e.code+" "+e.message)) || String(e);
+        if(fsKaputt(m) || /internal|failed-precondition/.test(e && e.code || "")) fsNeuLaden("Abfrage scheitert: "+m.slice(0, 120)); });
+  } catch(e){ fertig = true; clearTimeout(tm); if(fsKaputt(e && e.message)) fsNeuLaden("Abfrage wirft: "+String(e && e.message).slice(0, 120)); }
+}
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState==="hidden"){ FSK.weg = Date.now(); return; }
+  if(FSK.weg && Date.now() - FSK.weg > 30e3) fsPruef(0); FSK.weg = 0; });
 function authApply(u){
     if(!u && authZweifel(acct.user && acct.user.uid)) return;
     if(u && AUTHN.tm){ clearTimeout(AUTHN.tm); AUTHN.tm = 0; authLog("Anmeldung von selbst zurück"); }

@@ -17,6 +17,8 @@ function errNote(msg, stack, src){
   msg = String(msg || "Unbekannter Fehler").slice(0, 500); stack = String(stack || "").slice(0, 1000);
   var key = msg+"|"+stack.slice(0, 200); if(key===ERR.last) return; ERR.last = key; // dieselbe Meldung im Takt (z. B. je Bild) nur einmal
   var e = {at:Date.now(), v:ERR.v, msg:msg, stack:stack, src:src||"", ctx:errCtx()};
+  // Firestore/IndexedDB nach dem Hintergrund tot (12.12.2026): einmal neu laden (fsNeuLaden in 04-konto-freunde.js)
+  if(src!=="rp" && typeof fsKaputt==="function" && fsKaputt(msg)) setTimeout(function(){ fsNeuLaden("Fehler: "+msg.slice(0, 120)); }, 0);
   try { var l = errList(); l.unshift(e); localStorage.setItem("rp-err", JSON.stringify(l.slice(0, 20))); } catch(x){}
   if(/^Script error\.?$/.test(msg) || !errSendOn()) return;
   ERR.q.push(e); if(!ERR.t) ERR.t = setTimeout(errFlush, 10000);

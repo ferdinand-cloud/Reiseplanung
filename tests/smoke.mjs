@@ -17683,6 +17683,35 @@ await test("Unerwartet abgemeldet (Push-Tipp): keine Anmeldung zeigen, einmal ne
   ok(/Start mit Chat aus Mitteilung \(nach Neuladen\)/.test(await rp(`lsGet("rp-authlog") || ""`)), "Start aus Mitteilung nicht protokolliert");
 });
 
+/* Fehler 12.12.2026 Runde 2 (Ferdinand 12:22, v1116): nach Push-Tipp angemeldet, aber Profil/Chat/Freunde leer – Firestore nach dem
+   Hintergrund tot (IndexedDB weg, „AsyncQueue is already failed“). */
+await test("Datenbank nach Hintergrund tot (Push-Tipp): Speicherfehler oder hängende Prüfabfrage → einmal neu laden (offener Chat bleibt), nicht in Schleife", async () => {
+  await seed();
+  // 1) Fehler aus Firestore im Fehlerfänger → neu laden
+  await rp(`acct.user = {uid:"u_me", email:"me@test.de"}; sessionStorage.removeItem("rp-rl"); AUTHN.neu = false; window.__rl = []; AUTHN.laden = function(u){ window.__rl.push(u); };
+    errNote("FIRESTORE (10.14.1) INTERNAL ASSERTION FAILED: AsyncQueue is already failed: An internal error was encountered in the Indexed Database server", "", "promise"); true`);
+  await page.waitForTimeout(100);
+  ok(await rp(`window.__rl.length===1 && /rpneu=1/.test(window.__rl[0])`), "Speicherfehler lädt nicht neu: "+await rp(`JSON.stringify(window.__rl)`));
+  // 2) gleich danach noch einmal → kein zweites Neuladen (höchstens alle 2 Min.)
+  await rp(`errNote("Connection to Indexed Database server lost. Refresh the page to try again", "", "error"); true`); await page.waitForTimeout(100);
+  ok(await rp(`window.__rl.length===1`), "Neuladen in Schleife");
+  // 3) Prüfabfrage nach dem Hintergrund scheitert mit „internal“ → neu laden, offener Chat kommt in die Adresse
+  await rp(`sessionStorage.removeItem("rp-rl"); window.__rl = []; window.__db0 = fbDb; chPage = true; chOpen = "c_offen";
+    // Ersatz-Datenbank: jeder Aufruf bleibt unbeantwortet, nur get() der Prüfabfrage antwortet wie vorgegeben (window.__get)
+    var pend = new Promise(function(){}), ref = new Proxy({}, {get:function(t, k){ if(k==="then") return undefined; return function(o){ if(k==="get" && window.__get) return window.__get(o); return k==="onSnapshot" ? function(){} : /^(set|update|delete|add|commit|get)$/.test(k) ? pend : ref; }; }});
+    window.__fbx = {collection:function(){ return ref; }, doc:function(){ return ref; }, batch:function(){ return ref; }, runTransaction:function(){ return pend; }};
+    window.__get = function(o){ window.__src = o && o.source; return Promise.reject({code:"internal", message:"INTERNAL ASSERTION FAILED: AsyncQueue is already failed"}); };
+    fbDb = window.__fbx; fsPruef(0); true`);
+  await page.waitForTimeout(150);
+  ok(await rp(`window.__src==="server" && window.__rl.length===1 && /chat=c_offen/.test(window.__rl[0])`), "Prüfabfrage: kein Neuladen oder Chat fehlt: "+await rp(`JSON.stringify([window.__src, window.__rl])`));
+  // 4) Prüfabfrage klappt → nichts passiert
+  await rp(`sessionStorage.removeItem("rp-rl"); window.__rl = []; window.__get = function(){ return Promise.resolve({exists:true}); }; fsPruef(0); true`);
+  await page.waitForTimeout(150);
+  ok(await rp(`window.__rl.length===0`), "Neuladen obwohl die Datenbank antwortet");
+  ok(/Datenbank: Fehler: FIRESTORE/.test(await rp(`lsGet("rp-authlog") || ""`)) && await rp(`errList().some(function(e){ return e.msg.indexOf("Anmeldung/Datenbank")===0; })`), "Protokoll/Fehlerprotokoll fehlt");
+  await rp(`window.__get = null; fbDb = window.__db0; chPage = false; chOpen = null; true`);
+});
+
 await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, links = Mehr/Archivieren, Mehr als Bereich von unten, voller Wisch archiviert, Archiv von rechts, Fixierte als runde Bilder (max. 3), Gedrückthalten = Vorschau ohne Lesen, Seitenwechsel nur vom Rand", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var t = Date.now(); window.__cfg = [];
