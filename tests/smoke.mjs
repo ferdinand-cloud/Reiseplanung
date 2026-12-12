@@ -17756,6 +17756,10 @@ await test("Datenbank nach Hintergrund tot (Push-Tipp): Speicherfehler oder hän
   await rp(`sessionStorage.removeItem("rp-rl"); window.__rl = []; window.__get = function(){ return Promise.resolve({exists:true}); }; fsPruef(0); true`);
   await page.waitForTimeout(150);
   ok(await rp(`window.__rl.length===0`), "Neuladen obwohl die Datenbank antwortet");
+  // 5) Start über Mitteilung: Antwortzeit steht im Protokoll; Firestore ohne Tab-Abgleich (altes, eingefrorenes Fenster blockiert sonst)
+  await rp(`window.__get = function(){ return Promise.resolve({exists:true}); }; fsPruef(0, "Start aus Mitteilung"); true`); await page.waitForTimeout(150);
+  ok(/Datenbank antwortet nach \d+ ms \(Start aus Mitteilung/.test(await rp(`lsGet("rp-authlog") || ""`)), "Antwortzeit beim Start fehlt im Protokoll");
+  ok(await rp(`String(acctStart).indexOf("synchronizeTabs:false") > -1`), "Firestore noch mit Tab-Abgleich");
   ok(/Datenbank: Fehler: FIRESTORE/.test(await rp(`lsGet("rp-authlog") || ""`)) && await rp(`errList().some(function(e){ return e.msg.indexOf("Anmeldung/Datenbank")===0; })`), "Protokoll/Fehlerprotokoll fehlt");
   await rp(`window.__get = null; fbDb = window.__db0; chPage = false; chOpen = null; true`);
 });
