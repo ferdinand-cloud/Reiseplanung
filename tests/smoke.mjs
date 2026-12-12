@@ -17643,6 +17643,35 @@ await test("Diagnose Push: „/push“ im Chat zeigt Gerätezustand und Protokol
   await rp(`document.querySelectorAll(".bdgdiag").forEach(function(e){ e.remove(); }); chOpen = null; caches.delete("reiseplan-badge"); true`);
 });
 
+/* Fehler 12.12.2026: Tipp auf Push, App lief im Hintergrund → App zeigte die Anmeldung. iOS beendet im Hintergrund den
+   Speicher-Prozess (WebKit 277615), Firebase liest die Anmeldung dann nicht und meldet „abgemeldet“. */
+await test("Unerwartet abgemeldet (Push-Tipp): keine Anmeldung zeigen, einmal neu laden mit Chat-Ziel, echtes Abmelden bleibt Abmelden", async () => {
+  await seed();
+  // 1) eben noch angemeldet, Firebase meldet null → Oberfläche bleibt, nach kurzer Wartezeit Neuladen mit ?rpneu=1&chat=…
+  await rp(`acct.user = {uid:"u_me", email:"me@test.de"}; acct.ready = true; renderGate(); lsSet("rp-angem", "1"); localStorage.removeItem("rp-authlog");
+    AUTHN.ok = false; AUTHN.neu = false; window.__rl = ""; AUTHN.laden = function(u){ window.__rl = u; };
+    window.__fa = window.firebase; window.firebase = Object.assign({}, window.firebase || {}, {auth:function(){ return {currentUser:null}; }});
+    AUTHZIEL.cid = "c_abc"; authApply(null); true`);
+  ok(await rp(`!!acct.user && $("gate").hidden && AUTHN.tm`), "Anmeldung erscheint sofort statt erst neu zu laden: "+await rp(`JSON.stringify([!!acct.user, $("gate").hidden, !!$("acForm"), AUTHN.tm ? 1 : 0, lsGet("rp-authlog")])`));
+  await page.waitForFunction(() => window.__rp(`!!window.__rl`), null, {timeout:3000}).catch(() => {});
+  const rl = await rp(`window.__rl`);
+  ok(/[?&]rpneu=1/.test(rl) && /[?&]chat=c_abc/.test(rl) && /[?&]rptest/.test(rl), "Neuladen fehlt oder ohne Chat-Ziel: "+rl);
+  ok(/abgemeldet ohne Abmelden/.test(await rp(`lsGet("rp-authlog") || ""`)), "Protokoll fehlt");
+  // 2) nach dem Neuladen immer noch abgemeldet → jetzt Anmeldung (keine Schleife), Merker weg
+  await rp(`AUTHN.neu = true; window.__rl = ""; true`);
+  ok(await rp(`authZweifel("u_me")===false && !lsGet("rp-angem")`), "Nach dem Neuladen keine Anmeldung (Schleife)");
+  // 3) bewusst abmelden → nie neu laden
+  await rp(`AUTHN.neu = false; AUTHN.ok = false; lsSet("rp-angem", "1"); authAbsicht(); true`);
+  ok(await rp(`authZweifel("u_me")===false && !lsGet("rp-angem")`), "Abmelden würde als Fehler behandelt");
+  await rp(`window.firebase = window.__fa; AUTHZIEL.cid = ""; true`);
+  // 4) Adresse ?rpneu=1&chat=… beim Start: Merker übernommen, Adresse bereinigt, Chat-Ziel bleibt
+  await page.goto(URL0 + "&rpneu=1&chat=c_xyz");
+  await page.waitForFunction(() => typeof window.__rp === "function", null, {timeout:20000});
+  ok(await rp(`AUTHN.neu===true && !/rpneu|chat=/.test(location.search) && AUTHZIEL.cid==="c_xyz"`), "Start nach Neuladen falsch: "+await rp(`JSON.stringify([AUTHN.neu, location.search, AUTHZIEL.cid])`));
+  // 5) „/push“ zeigt das Anmelde-Protokoll
+  ok(/Start mit Chat aus Mitteilung \(nach Neuladen\)/.test(await rp(`lsGet("rp-authlog") || ""`)), "Start aus Mitteilung nicht protokolliert");
+});
+
 await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, links = Mehr/Archivieren, Mehr als Bereich von unten, voller Wisch archiviert, Archiv von rechts, Fixierte als runde Bilder (max. 3), Gedrückthalten = Vorschau ohne Lesen, Seitenwechsel nur vom Rand", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var t = Date.now(); window.__cfg = [];

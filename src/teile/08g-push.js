@@ -63,7 +63,7 @@ function pushAus(){ var sid = lsGet("rp-pushsid"); if(PUSH.on) pushAktWrite(0); 
   var un = pushKann() && navigator.serviceWorker.controller ? pushReg().then(function(r){ return r.pushManager.getSubscription(); }).then(function(s){ return s && s.unsubscribe(); }).catch(function(){}) : Promise.resolve();
   return Promise.all([del, un]).then(function(){ lsSet("rp-pushsid", ""); lsSet("rp-pushuid", ""); refreshPushRows(); }); }
 // höchstens 3 s auf das Abmelden des Geräts warten, dann trotzdem weiter
-function pushAusDann(fn){ var done = false, go = function(){ if(!done){ done = true; fn(); } }; pushAppBadge(0); pushBadgeSw([]); pushAus().then(go, go); setTimeout(go, 3000); }
+function pushAusDann(fn){ authAbsicht(); var done = false, go = function(){ if(!done){ done = true; fn(); } }; pushAppBadge(0); pushBadgeSw([]); pushAus().then(go, go); setTimeout(go, 3000); }
 // Konto löschen: alle Geräte und Einstellungen
 function pushAllesWeg(uid){ if(!fbDb) return Promise.resolve(); var r = fbDb.collection("push").doc(uid);
   return r.collection("subs").get().then(function(qs){ return Promise.all(qs.docs.map(function(d){ return d.ref.delete(); })); }).then(function(){ return r.delete(); }).catch(function(){}).then(function(){ return pushAus(); }); }
@@ -132,12 +132,12 @@ function refreshPushRows(){ var el = $("pushRows"); if(!el) return; var fn = el.
   el.outerHTML = pushRowsHTML(); el = $("pushRows"); if(el && el.closest(".ag-pg") && typeof accTidyGrp==="function") accTidyGrp(el, "s-mitt");   // Einstellungen Entwurf A: Erklärung als Fußnote
   ntkSync(); }
 /* Tipp auf eine Mitteilung: der Service Worker meldet die Unterhaltung (offene App) oder öffnet …/?chat=ID */
-function pushOpenChat(cid){ if(!/^[A-Za-z0-9_-]{1,80}$/.test(String(cid || ""))) return; var n = 0;
-  (function tryOpen(){ if(acct.user && typeof CH!=="undefined" && CH.got && CH.byId[cid]){ openChPage(cid); return; } if(++n < 120) setTimeout(tryOpen, 250); })(); }
+function pushOpenChat(cid){ if(!/^[A-Za-z0-9_-]{1,80}$/.test(String(cid || ""))) return; var n = 0; AUTHZIEL.cid = cid;
+  (function tryOpen(){ if(AUTHZIEL.cid!==cid) return; if(acct.user && typeof CH!=="undefined" && CH.got && CH.byId[cid]){ AUTHZIEL.cid = ""; openChPage(cid); return; } if(++n < 120) setTimeout(tryOpen, 250); else AUTHZIEL.cid = ""; })(); }
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(e){ var d = e.data; if(d && d.rpPush && d.rpPush.cid) pushTapOpen({cid:d.rpPush.cid}); });
 (function(){ var m = /[?&]chat=([A-Za-z0-9_-]{1,80})/.exec(location.search); if(!m) return;
   try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])chat=[^&#]*&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){}
-  pushOpenChat(m[1]); })();
+  authLog("Start mit Chat aus Mitteilung"+(AUTHN.neu ? " (nach Neuladen)" : "")); pushOpenChat(m[1]); })();
 /* ---------- Mitteilungen wegräumen + keine Push-Mitteilung, solange die App offen ist (Ferdinand 09.12.2026) ----------
    Recherche (Projektdatei push-mitteilungen/ios-regeln.md, Abschnitt „Offen und gelesen“):
    - Unterdrücken kann nur der SERVER: Der Service Worker muss auf iOS jeden Push anzeigen (sonst Abo weg nach 3 stillen Pushes).
@@ -159,6 +159,7 @@ function pushAktBeat(){ clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; if(!PUSH.on |
    Chats mehr da + Chat noch ungelesen = angetippt → Chat (bzw. Ziel) öffnen. Erst danach räumt pushSweep auf. */
 var PUSHTAP = {weg:Date.now(), last:"", lt:0};
 function pushTapOpen(x){ var k = x.cid || x.go || ""; if(!k || (k===PUSHTAP.last && Date.now() - PUSHTAP.lt < 4000)) return; PUSHTAP.last = k; PUSHTAP.lt = Date.now();
+  authLog("Tipp auf Mitteilung erkannt ("+(acct.user ? "angemeldet" : "NICHT angemeldet")+")");
   if(x.cid) pushOpenChat(x.cid); else pushGoUrl(x.go); }
 function pushTapCheck(seit){ if(!pushSwda() || !("caches" in window)) return Promise.resolve(null);
   var L0 = null;
@@ -232,6 +233,7 @@ function pushDiag(){
     L.push(""); L.push("Letzte Push-Ereignisse auf diesem Gerät:");
     (Array.isArray(P) ? P : []).slice().reverse().forEach(function(e){ L.push(z(e.t)+" "+(e.v || "")+" chat "+(e.cid || "–")+" · decl "+(e.dn ? 1 : 0)+" data "+(e.dd ? 1 : 0)+" · vor "+(e.vor==null ? "?" : e.vor)+" alt "+(e.alt==null ? "?" : e.alt)+" nach "+(e.nach==null ? "?" : e.nach)+" · "+(e.weg || []).join(" · ")); });
     if(!P || !P.length) L.push("noch keins (seit v1044)");
+    L.push(""); L.push("Anmeldung auf diesem Gerät (seit v1116):"); L.push(lsGet("rp-authlog") || "nichts Auffälliges");
     var el = document.createElement("div"); el.className = "bdgdiag"; el.id = "pushDiag"; el.setAttribute("role", "dialog");
     el.innerHTML = "<pre>"+esc(L.join("\n"))+"</pre><small>Tippen schließt · Text ist kopiert</small>"; el.addEventListener("click", function(){ el.remove(); }); document.body.appendChild(el);
     try { navigator.clipboard.writeText(L.join("\n")).catch(function(){}); } catch(e){} };

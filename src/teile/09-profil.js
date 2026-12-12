@@ -673,7 +673,7 @@ function acctDelete(pw){
   var me = u.uid, step = "auth";
   u.reauthenticateWithCredential(window.firebase.auth.EmailAuthProvider.credential(u.email, pw)).then(function(){
     step = "data"; return pushAllesWeg(me).then(function(){ return acctWipe(me); });
-  }).then(function(){ step = "user"; return u.delete(); }).then(function(){
+  }).then(function(){ step = "user"; authAbsicht(); return u.delete(); }).then(function(){
     acdelClose(); closeSettings(); acctLocalClear("Dein Konto wurde gelöscht.");
   }, function(e){
     var c = e && e.code || "";

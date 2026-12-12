@@ -675,7 +675,38 @@ function verifyCheck(manual){
     if(u2 && u2.emailVerified){ toast("E-Mail bestätigt – willkommen!", false); u2.getIdToken(true).then(function(){ authApply(u2); }, function(){ authApply(u2); }); }
     else if(manual){ acct.vmsg = "Noch nicht bestätigt. Tippe zuerst auf den Link in der E-Mail."; renderGate(true); } }, function(e){ if(manual){ acct.vmsg = acctErr(e); renderGate(true); } });
 }
+/* Unerwartet abgemeldet (Fehler 12.12.2026, Ferdinand: Tipp auf Push, App lief im Hintergrund → App zeigt Anmeldung):
+   Recherche: iOS beendet im Hintergrund den Speicher-Prozess (WebKit 277615/309386 „Connection to Indexed Database server lost.
+   Refresh the page to try again“). Firebase Auth liest die Anmeldung aus IndexedDB; ist sie nicht lesbar, meldet Firebase
+   „niemand angemeldet“, obwohl die Anmeldung auf dem Gerät noch liegt – Neustart der App stellt sie wieder her (Discourse-Bericht).
+   Darum: Meldet Firebase „abgemeldet“, ohne dass die Person sich abgemeldet hat (Merker rp-angem bzw. eben noch angemeldet),
+   nicht die Anmeldung zeigen, sondern kurz warten und die Seite EINMAL neu laden (?rpneu=1, Ziel ?chat= bleibt erhalten).
+   Erst wenn sie danach immer noch abgemeldet ist (z. B. Passwort woanders geändert), erscheint die Anmeldung.
+   Jeder Fall steht im Protokoll rp-authlog („/push“ im Chat zeigt es). Echtes Abmelden/Löschen ruft vorher authAbsicht(). */
+var AUTHN = {ok:false, tm:0, neu:/[?&]rpneu=1(&|$)/.test(location.search), laden:function(u){ location.replace(u); }};
+if(AUTHN.neu){ try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])rpneu=1(&|$)/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){} }
+function authLog(t){ var L = String(lsGet("rp-authlog") || "").split("\n").filter(Boolean); var d = new Date(), p = function(n){ return (n < 10 ? "0" : "")+n; };
+  L.push(p(d.getDate())+"."+p(d.getMonth()+1)+". "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())+" "+t); lsSet("rp-authlog", L.slice(-15).join("\n")); }
+function authAbsicht(){ AUTHN.ok = true; try { localStorage.removeItem("rp-angem"); } catch(e){} }
+// Ziel, das nach dem Neuladen noch geöffnet werden soll (Chat aus einer Mitteilung)
+var AUTHZIEL = {cid:""};
+function authNeuUrl(){ var s = location.search.replace(/([?&])(rpneu|chat)=[^&#]*&?/g, "$1").replace(/[?&]$/, "");
+  var add = "rpneu=1"+(AUTHZIEL.cid ? "&chat="+encodeURIComponent(AUTHZIEL.cid) : "");
+  return location.pathname+(s ? s+"&" : "?")+add+location.hash; }
+function authZweifel(was){
+  if(AUTHN.ok) return false;
+  var m = lsGet("rp-angem"); if(!m && !was) return false;
+  if(AUTHN.neu){ authLog("nach Neuladen weiter abgemeldet → Anmeldung"+(m ? "" : " (ohne Merker)")); authAbsicht(); return false; }
+  if(AUTHN.tm) return true;
+  authLog("abgemeldet ohne Abmelden ("+(was ? "lief" : "Start")+", "+document.visibilityState+") → warte, dann neu laden");
+  AUTHN.tm = setTimeout(function(){ AUTHN.tm = 0; var u = window.firebase && window.firebase.auth().currentUser;
+    if(u){ authLog("Anmeldung von selbst zurück"); authApply(u); return; }
+    authLog("neu laden"); try { AUTHN.laden(authNeuUrl()); } catch(e){ authAbsicht(); authApply(null); } }, 1200);
+  return true;
+}
 function authApply(u){
+    if(!u && authZweifel(acct.user && acct.user.uid)) return;
+    if(u && AUTHN.tm){ clearTimeout(AUTHN.tm); AUTHN.tm = 0; authLog("Anmeldung von selbst zurück"); }
     if(u && !u.emailVerified && acct.suBusy) return; // Konto wird gerade erstellt: erst Benutzername belegen (suCreate)
     if(u && !u.emailVerified){
       acct.verify = {email:u.email}; acct.ready = true; renderGate(true);
@@ -683,6 +714,7 @@ function authApply(u){
       return;
     }
     clearInterval(verifyTimer); acct.verify = null; acct.vmsg = "";
+    if(u){ lsSet("rp-angem", "1"); AUTHN.ok = false; if(AUTHN.neu){ AUTHN.neu = false; authLog("nach Neuladen wieder angemeldet"); } }
     // Anmelde-Token kann noch „unbestätigt“ enthalten: dann erneuern, sonst blockieren die Regeln den Zugriff
     if(u && u.getIdTokenResult){ u.getIdTokenResult().then(function(r){ if(r && r.claims && r.claims.email_verified===false) return u.getIdToken(true).then(function(){ acctPull(); phRetry(); phFlush(); }); }).catch(function(){}); }
     (function(){
