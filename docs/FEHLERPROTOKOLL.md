@@ -7,6 +7,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 ---
 
 
+## 12.12.2026 · Tipp auf Push-Mitteilung öffnet die App abgemeldet
+
+**Meldung (Ferdinand, Sprachchat 12.12.):** Push kommt, Tipp darauf, App öffnet sich – aber abgemeldet statt im Chat. Die App lief vorher im Hintergrund.
+
+**Ursache (wahrscheinlich, am iPhone nicht nachgestellt):** Die App kennt keinen eigenen Abmelde-Weg außer „Abmelden“/„Konto löschen“; die Anmeldung erscheint nur, wenn Firebase `onAuthStateChanged(null)` meldet. Firebase Auth liest die Anmeldung aus IndexedDB (`firebaseLocalStorageDb`). WebKit 277615 (Duplikat von 309386, Fix angekündigt): Liegt eine Home-Bildschirm-App länger im Hintergrund, beendet iOS bei Speicherdruck den Speicher-Prozess; danach ist IndexedDB nicht lesbar („Connection to Indexed Database server lost. Refresh the page to try again“), bis die Seite neu geladen wird. Holt der Tipp die App zurück bzw. lädt er sie neu (navigate), findet Firebase keine Anmeldung → Anmeldeseite, obwohl die Anmeldung auf dem Gerät noch liegt (Discourse-Bericht: „PWA auf iOS verliert Anmeldung, App beenden stellt sie wieder her“). Ausgeschlossen: falsche Adresse im `navigate` (Server und Service Worker nutzen exakt `…/Reiseplanung/`, Groß-/Kleinschreibung geprüft: kleingeschrieben 404), Ladezustand (Anmeldung wird erst nach Antwort von Firebase gezeigt).
+
+**Lösung (v1115):** `authZweifel` in `04-konto-freunde.js`: Meldet Firebase „abgemeldet“, ohne dass die Person sich bewusst abgemeldet hat (Merker `rp-angem`, gelöscht von `authAbsicht()` vor Abmelden/Konto löschen, oder eben noch angemeldet), bleibt die Oberfläche stehen; nach 1,2 s ohne Rückkehr der Anmeldung wird die Seite einmal mit `?rpneu=1` (+ `chat=` aus der Mitteilung) neu geladen. Ist sie danach immer noch abgemeldet (z. B. Passwort woanders geändert), erscheint die Anmeldung – keine Schleife. Jeder Fall steht in `rp-authlog`; „/push“ im Chat zeigt es („Anmeldung auf diesem Gerät“). Damit lässt sich beim nächsten Auftreten belegen, ob es dieser Weg war.
+
+**Test:** „Unerwartet abgemeldet (Push-Tipp) …“.
+
 ## 11.12.2026 · Freundschaftsanfrage antippen öffnet nicht die Anfrage
 
 **Meldung (Ferdinand 11.12. 16:42):** Wenn eine Freundschaftsanfrage kommt, springt die App beim Antippen nicht direkt auf die richtige Seite.

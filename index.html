@@ -11045,7 +11045,38 @@ function verifyCheck(manual){
     if(u2 && u2.emailVerified){ toast("E-Mail bestätigt – willkommen!", false); u2.getIdToken(true).then(function(){ authApply(u2); }, function(){ authApply(u2); }); }
     else if(manual){ acct.vmsg = "Noch nicht bestätigt. Tippe zuerst auf den Link in der E-Mail."; renderGate(true); } }, function(e){ if(manual){ acct.vmsg = acctErr(e); renderGate(true); } });
 }
+/* Unerwartet abgemeldet (Fehler 12.12.2026, Ferdinand: Tipp auf Push, App lief im Hintergrund → App zeigt Anmeldung):
+   Recherche: iOS beendet im Hintergrund den Speicher-Prozess (WebKit 277615/309386 „Connection to Indexed Database server lost.
+   Refresh the page to try again“). Firebase Auth liest die Anmeldung aus IndexedDB; ist sie nicht lesbar, meldet Firebase
+   „niemand angemeldet“, obwohl die Anmeldung auf dem Gerät noch liegt – Neustart der App stellt sie wieder her (Discourse-Bericht).
+   Darum: Meldet Firebase „abgemeldet“, ohne dass die Person sich abgemeldet hat (Merker rp-angem bzw. eben noch angemeldet),
+   nicht die Anmeldung zeigen, sondern kurz warten und die Seite EINMAL neu laden (?rpneu=1, Ziel ?chat= bleibt erhalten).
+   Erst wenn sie danach immer noch abgemeldet ist (z. B. Passwort woanders geändert), erscheint die Anmeldung.
+   Jeder Fall steht im Protokoll rp-authlog („/push“ im Chat zeigt es). Echtes Abmelden/Löschen ruft vorher authAbsicht(). */
+var AUTHN = {ok:false, tm:0, neu:/[?&]rpneu=1(&|$)/.test(location.search), laden:function(u){ location.replace(u); }};
+if(AUTHN.neu){ try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])rpneu=1(&|$)/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){} }
+function authLog(t){ var L = String(lsGet("rp-authlog") || "").split("\n").filter(Boolean); var d = new Date(), p = function(n){ return (n < 10 ? "0" : "")+n; };
+  L.push(p(d.getDate())+"."+p(d.getMonth()+1)+". "+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())+" "+t); lsSet("rp-authlog", L.slice(-15).join("\n")); }
+function authAbsicht(){ AUTHN.ok = true; try { localStorage.removeItem("rp-angem"); } catch(e){} }
+// Ziel, das nach dem Neuladen noch geöffnet werden soll (Chat aus einer Mitteilung)
+var AUTHZIEL = {cid:""};
+function authNeuUrl(){ var s = location.search.replace(/([?&])(rpneu|chat)=[^&#]*&?/g, "$1").replace(/[?&]$/, "");
+  var add = "rpneu=1"+(AUTHZIEL.cid ? "&chat="+encodeURIComponent(AUTHZIEL.cid) : "");
+  return location.pathname+(s ? s+"&" : "?")+add+location.hash; }
+function authZweifel(was){
+  if(AUTHN.ok) return false;
+  var m = lsGet("rp-angem"); if(!m && !was) return false;
+  if(AUTHN.neu){ authLog("nach Neuladen weiter abgemeldet → Anmeldung"+(m ? "" : " (ohne Merker)")); authAbsicht(); return false; }
+  if(AUTHN.tm) return true;
+  authLog("abgemeldet ohne Abmelden ("+(was ? "lief" : "Start")+", "+document.visibilityState+") → warte, dann neu laden");
+  AUTHN.tm = setTimeout(function(){ AUTHN.tm = 0; var u = window.firebase && window.firebase.auth().currentUser;
+    if(u){ authLog("Anmeldung von selbst zurück"); authApply(u); return; }
+    authLog("neu laden"); try { AUTHN.laden(authNeuUrl()); } catch(e){ authAbsicht(); authApply(null); } }, 1200);
+  return true;
+}
 function authApply(u){
+    if(!u && authZweifel(acct.user && acct.user.uid)) return;
+    if(u && AUTHN.tm){ clearTimeout(AUTHN.tm); AUTHN.tm = 0; authLog("Anmeldung von selbst zurück"); }
     if(u && !u.emailVerified && acct.suBusy) return; // Konto wird gerade erstellt: erst Benutzername belegen (suCreate)
     if(u && !u.emailVerified){
       acct.verify = {email:u.email}; acct.ready = true; renderGate(true);
@@ -11053,6 +11084,7 @@ function authApply(u){
       return;
     }
     clearInterval(verifyTimer); acct.verify = null; acct.vmsg = "";
+    if(u){ lsSet("rp-angem", "1"); AUTHN.ok = false; if(AUTHN.neu){ AUTHN.neu = false; authLog("nach Neuladen wieder angemeldet"); } }
     // Anmelde-Token kann noch „unbestätigt“ enthalten: dann erneuern, sonst blockieren die Regeln den Zugriff
     if(u && u.getIdTokenResult){ u.getIdTokenResult().then(function(r){ if(r && r.claims && r.claims.email_verified===false) return u.getIdToken(true).then(function(){ acctPull(); phRetry(); phFlush(); }); }).catch(function(){}); }
     (function(){
@@ -16716,7 +16748,7 @@ function pushAus(){ var sid = lsGet("rp-pushsid"); if(PUSH.on) pushAktWrite(0); 
   var un = pushKann() && navigator.serviceWorker.controller ? pushReg().then(function(r){ return r.pushManager.getSubscription(); }).then(function(s){ return s && s.unsubscribe(); }).catch(function(){}) : Promise.resolve();
   return Promise.all([del, un]).then(function(){ lsSet("rp-pushsid", ""); lsSet("rp-pushuid", ""); refreshPushRows(); }); }
 // höchstens 3 s auf das Abmelden des Geräts warten, dann trotzdem weiter
-function pushAusDann(fn){ var done = false, go = function(){ if(!done){ done = true; fn(); } }; pushAppBadge(0); pushBadgeSw([]); pushAus().then(go, go); setTimeout(go, 3000); }
+function pushAusDann(fn){ authAbsicht(); var done = false, go = function(){ if(!done){ done = true; fn(); } }; pushAppBadge(0); pushBadgeSw([]); pushAus().then(go, go); setTimeout(go, 3000); }
 // Konto löschen: alle Geräte und Einstellungen
 function pushAllesWeg(uid){ if(!fbDb) return Promise.resolve(); var r = fbDb.collection("push").doc(uid);
   return r.collection("subs").get().then(function(qs){ return Promise.all(qs.docs.map(function(d){ return d.ref.delete(); })); }).then(function(){ return r.delete(); }).catch(function(){}).then(function(){ return pushAus(); }); }
@@ -16785,12 +16817,12 @@ function refreshPushRows(){ var el = $("pushRows"); if(!el) return; var fn = el.
   el.outerHTML = pushRowsHTML(); el = $("pushRows"); if(el && el.closest(".ag-pg") && typeof accTidyGrp==="function") accTidyGrp(el, "s-mitt");   // Einstellungen Entwurf A: Erklärung als Fußnote
   ntkSync(); }
 /* Tipp auf eine Mitteilung: der Service Worker meldet die Unterhaltung (offene App) oder öffnet …/?chat=ID */
-function pushOpenChat(cid){ if(!/^[A-Za-z0-9_-]{1,80}$/.test(String(cid || ""))) return; var n = 0;
-  (function tryOpen(){ if(acct.user && typeof CH!=="undefined" && CH.got && CH.byId[cid]){ openChPage(cid); return; } if(++n < 120) setTimeout(tryOpen, 250); })(); }
+function pushOpenChat(cid){ if(!/^[A-Za-z0-9_-]{1,80}$/.test(String(cid || ""))) return; var n = 0; AUTHZIEL.cid = cid;
+  (function tryOpen(){ if(AUTHZIEL.cid!==cid) return; if(acct.user && typeof CH!=="undefined" && CH.got && CH.byId[cid]){ AUTHZIEL.cid = ""; openChPage(cid); return; } if(++n < 120) setTimeout(tryOpen, 250); else AUTHZIEL.cid = ""; })(); }
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(e){ var d = e.data; if(d && d.rpPush && d.rpPush.cid) pushTapOpen({cid:d.rpPush.cid}); });
 (function(){ var m = /[?&]chat=([A-Za-z0-9_-]{1,80})/.exec(location.search); if(!m) return;
   try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])chat=[^&#]*&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){}
-  pushOpenChat(m[1]); })();
+  authLog("Start mit Chat aus Mitteilung"+(AUTHN.neu ? " (nach Neuladen)" : "")); pushOpenChat(m[1]); })();
 /* ---------- Mitteilungen wegräumen + keine Push-Mitteilung, solange die App offen ist (Ferdinand 09.12.2026) ----------
    Recherche (Projektdatei push-mitteilungen/ios-regeln.md, Abschnitt „Offen und gelesen“):
    - Unterdrücken kann nur der SERVER: Der Service Worker muss auf iOS jeden Push anzeigen (sonst Abo weg nach 3 stillen Pushes).
@@ -16812,6 +16844,7 @@ function pushAktBeat(){ clearInterval(PUSHAKT.tm); PUSHAKT.tm = 0; if(!PUSH.on |
    Chats mehr da + Chat noch ungelesen = angetippt → Chat (bzw. Ziel) öffnen. Erst danach räumt pushSweep auf. */
 var PUSHTAP = {weg:Date.now(), last:"", lt:0};
 function pushTapOpen(x){ var k = x.cid || x.go || ""; if(!k || (k===PUSHTAP.last && Date.now() - PUSHTAP.lt < 4000)) return; PUSHTAP.last = k; PUSHTAP.lt = Date.now();
+  authLog("Tipp auf Mitteilung erkannt ("+(acct.user ? "angemeldet" : "NICHT angemeldet")+")");
   if(x.cid) pushOpenChat(x.cid); else pushGoUrl(x.go); }
 function pushTapCheck(seit){ if(!pushSwda() || !("caches" in window)) return Promise.resolve(null);
   var L0 = null;
@@ -16885,6 +16918,7 @@ function pushDiag(){
     L.push(""); L.push("Letzte Push-Ereignisse auf diesem Gerät:");
     (Array.isArray(P) ? P : []).slice().reverse().forEach(function(e){ L.push(z(e.t)+" "+(e.v || "")+" chat "+(e.cid || "–")+" · decl "+(e.dn ? 1 : 0)+" data "+(e.dd ? 1 : 0)+" · vor "+(e.vor==null ? "?" : e.vor)+" alt "+(e.alt==null ? "?" : e.alt)+" nach "+(e.nach==null ? "?" : e.nach)+" · "+(e.weg || []).join(" · ")); });
     if(!P || !P.length) L.push("noch keins (seit v1044)");
+    L.push(""); L.push("Anmeldung auf diesem Gerät (seit v1115):"); L.push(lsGet("rp-authlog") || "nichts Auffälliges");
     var el = document.createElement("div"); el.className = "bdgdiag"; el.id = "pushDiag"; el.setAttribute("role", "dialog");
     el.innerHTML = "<pre>"+esc(L.join("\n"))+"</pre><small>Tippen schließt · Text ist kopiert</small>"; el.addEventListener("click", function(){ el.remove(); }); document.body.appendChild(el);
     try { navigator.clipboard.writeText(L.join("\n")).catch(function(){}); } catch(e){} };
@@ -18202,7 +18236,7 @@ function acctDelete(pw){
   var me = u.uid, step = "auth";
   u.reauthenticateWithCredential(window.firebase.auth.EmailAuthProvider.credential(u.email, pw)).then(function(){
     step = "data"; return pushAllesWeg(me).then(function(){ return acctWipe(me); });
-  }).then(function(){ step = "user"; return u.delete(); }).then(function(){
+  }).then(function(){ step = "user"; authAbsicht(); return u.delete(); }).then(function(){
     acdelClose(); closeSettings(); acctLocalClear("Dein Konto wurde gelöscht.");
   }, function(e){
     var c = e && e.code || "";
