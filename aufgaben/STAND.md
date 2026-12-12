@@ -49,10 +49,11 @@ _nichts_
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 
-## Als Nächstes (2, in dieser Reihenfolge)
+## Als Nächstes (3, in dieser Reihenfolge)
 
 - [Adress-Vorschläge beim Tippen zeigen](offen/2026-12-11-adress-vorschlaege.md) – nicht ok: 2026-12-11 – Vorschläge beim zügigen Tippen unter „Adressen“, „Lage ungefähr“ bei fehlender Hausnummer und Vorschläge im Feld Adresse (Ort merken) funktionieren. Aber: Mit eingestelltem Umkreis 5 km erscheinen Adressen außerhalb des Umkreises nicht – sie sollten laut Entscheidung A nur weiter unten stehen. Ferdinand vermutete, die Suche lief evtl. noch; bitte prüfen.
 - [Formular „Ort merken“ erscheint unruhig](offen/2026-12-11-ort-merken-formular-springt.md)
+- [Tipp auf Push-Mitteilung: App öffnet abgemeldet statt im Chat](offen/2026-12-12-push-tipp-meldet-ab.md)
 
 ## Später (14)
 
