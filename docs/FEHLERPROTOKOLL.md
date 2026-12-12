@@ -11,7 +11,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Meldung (Ferdinand 11.12., Sprachchat):** Das Formular „Ort merken“ springt beim Erscheinen hin und her (iPhone).
 **Ursache (mit Beleg, Bild-für-Bild-Messung mit vorhergesagter Tastatur):** Der Knopf `newwish` fokussierte das Feld „Name“ im selben Tipp. Im Tipp lässt `kbAutoFocus` den Fokus durch, iOS öffnet die Tastatur mitten ins Einfahren. Der Bereich wuchs dadurch zweimal (Vorhersage bis zur Kapsel 613→730 px, dann beim echten Öffnen 788 px, weil `--nbx` erst mit `body.kb` auf 0 geht), die Tastatur-Bewegung (`kbFlip`, WAAPI) überdeckte das Einfahren (`srup`), danach lief `srup` weiter und am Ende sprang die Oberkante von 441 auf 56 px.
 **Lösung:** (1) `kbOpening` in `kbAutoFocus` (`09-profil.js`): Fokus auf ein Feld in einem noch einfahrenden Bereich (`.sh-in`) gilt als Fokus ohne Fingertipp, außer der Finger lag auf dem Feld selbst – gilt für alle Bereiche, die beim Öffnen ein Feld fokussieren (Neue Liste, Neue Reise …). (2) `kbFlip` beendet `.sh-in`, wenn ein einfahrender Bereich für die Tastatur wächst, und gleitet von der sichtbaren Lage in einer Bewegung an die Endlage. (3) `--nbx:0` schon bei der vorhergesagten Tastatur (`.sh-kb[style*=--shkb]`), damit der Bereich nur einmal wächst.
-**Version:** v1116. **Test:** „Ort merken (Gemerkt › +): fährt ruhig ein …“.
+**Version:** v1117. **Test:** „Ort merken (Gemerkt › +): fährt ruhig ein …“.
 
 ## 12.12.2026 · Tipp auf Push-Mitteilung öffnet die App abgemeldet
 
