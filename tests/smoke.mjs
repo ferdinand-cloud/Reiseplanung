@@ -11757,9 +11757,13 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   await page.tap("#chInfo [data-act=chiprof]"); await page.waitForFunction(() => window.__rp(`!!document.querySelector("#pfoView .pfo-tl") && Math.abs($("pfoView").getBoundingClientRect().left) < 1`), null, {timeout:4000});
   await page.tap("#pfoView [data-act=pfochat]"); await page.waitForTimeout(650);
   ok(await rp(`$("pfoView").hidden && $("chInfo").hidden && chOpen==="u1_u_me"`), "Nachricht öffnet den Chat nicht");
+  // Geist des wegschiebenden Chats per Beobachter festhalten (unter Last in der Action ist er nach fester Wartezeit schon wieder weg → wackelig, 12.12.)
+  await page.evaluate(() => { window.__gh = 0; const o = new MutationObserver(() => { if(document.querySelector(".ch-ghost.ch-ghtop")) window.__gh = 1; }); o.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:["class"]}); window.__gho = o; });
   await page.tap("#chView .ch-head [data-act=chback]");
-  // gezielt warten statt fester 80 ms (unter Last in der Action war der Zustand noch nicht da → wackelig, 12.12.)
-  ok(await page.waitForFunction(() => window.__rp(`!$("pfoView").hidden && !!$("pfoView").querySelector(".pfo-hd") && !$("chInfo").hidden && chOpen==="u1_u_me" && !!document.querySelector(".ch-ghost.ch-ghtop")`), null, {timeout:3000, polling:"raf"}).then(() => true).catch(() => false), "Zurück aus dem Chat führt nicht aufs Profil (oder Chat schiebt sich nicht weg)");
+  const bk = await page.waitForFunction(() => window.__rp(`!$("pfoView").hidden && !!$("pfoView").querySelector(".pfo-hd") && !$("chInfo").hidden && chOpen==="u1_u_me"`), null, {timeout:3000}).then(() => true).catch(() => false);
+  const gh = await page.evaluate(() => { window.__gho.disconnect(); return window.__gh || !!document.querySelector(".ch-ghost.ch-ghtop"); });
+  ok(bk, "Zurück aus dem Chat führt nicht aufs Profil: "+await rp(`[$("pfoView").hidden, !!$("pfoView").querySelector(".pfo-hd"), $("chInfo").hidden, chOpen].join()`));
+  ok(gh, "Chat schiebt sich beim Zurück aufs Profil nicht weg (kein Geist)");
   await page.waitForTimeout(650); await shot("profil-chat-zurueck");
   ok(await rp(`!document.querySelector(".ch-ghost") && Math.abs($("pfoView").getBoundingClientRect().left) < 1`), "Profil nach dem Zurück nicht an seinem Platz");
   // wieder Nachricht, diesmal nach rechts wischen: darunter liegt das Profil
