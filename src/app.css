@@ -7114,7 +7114,8 @@ body.k2e.sheetmin .k2dock{bottom:calc(var(--sab) + 70px)}
 /* Seiten beginnen direkt unter der Statusleiste, unten Platz für die Kapsel */
 body.k2e .profview:not(.conv){padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(var(--sab) + 84px)}
 /* Tagesplan-Bereich: endet über der Kapsel (Höhe = Bildschirm minus Abstand), hohe Stufe reicht bis ganz oben */
-body.k2e.kb{--nbx:0px}
+/* auch schon bei der vorhergesagten Tastatur (Bereich mit .sh-kb, vor body.kb): sonst wächst der Bereich erst bis zur Kapsel und beim echten Öffnen noch einmal nach unten/oben (Ort merken, 12.12.2026) */
+body.k2e.kb,body.k2e:has(.pop-card.sh-kb[style*="--shkb"],.sh-card.sh-kb[style*="--shkb"]){--nbx:0px}
 body.k2e .sheet{bottom:var(--nbs);height:calc(100% - var(--nbs));left:8px;right:8px;border-radius:var(--nbr) !important;transition-property:transform}
 body.k2e.sheetfull .sheet{border-radius:0 0 var(--nbr) var(--nbr) !important}
 /* feste Bereiche von unten */

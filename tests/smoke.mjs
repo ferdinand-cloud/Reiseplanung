@@ -12694,6 +12694,37 @@ await test("Fokus ohne Fingertipp (Ferdinand 10.12. 18:28): am iPhone nimmt kbAu
   } finally { await rp(`if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); if(typeof rnClose==="function") rnClose(); KBPRED = false; KBVH = [0, 0]; 1`); }
 });
 
+/* Ferdinand 11.12.2026 (Sprachchat): Karte › Gemerkt › + „Ort merken“ springt beim Erscheinen hin und her (iPhone).
+   Ursache: Feld bekam im selben Tipp den Fokus → iOS-Tastatur fuhr mitten ins Einfahren, der Bereich wuchs, die Tastatur-Bewegung überdeckte
+   das Einfahren und am Ende sprang er. Jetzt: kein Fokus beim Öffnen (kbAutoFocus/kbOpening), Tipp ins Feld mitten im Einfahren = eine Bewegung. */
+await test("Ort merken (Gemerkt › +): fährt ruhig ein, kein Fokus beim Öffnen, Tastatur mitten im Einfahren ohne Sprung (12.12.)", async () => {
+  await seed(); await page.waitForTimeout(300);
+  await rp(`KBPRED = true; KBVH = [${844 - 380}, 0]; tab = "wish"; sheetTab = "wish"; renderSheet(); true`); await page.waitForTimeout(250);
+  const rec = () => page.evaluate(() => { window.__om = []; const t0 = performance.now(); (function f(){ const c = document.querySelector("#wishPop:not([hidden]) > .pop-card");
+    window.__om.push([performance.now() - t0, c ? c.getBoundingClientRect().top : null]); if(performance.now() - t0 < 1500) requestAnimationFrame(f); })(); });
+  const check = async (name) => { await page.waitForTimeout(1700); const fr = (await page.evaluate(() => window.__om)).filter(f => f[1]!==null);
+    ok(fr.length > 10, name+": Bereich nicht erschienen");
+    for(let i = 1; i < fr.length; i++) ok(fr[i][1] <= fr[i-1][1] + 1, name+": Bereich geht zurück nach unten ("+Math.round(fr[i-1][1])+" → "+Math.round(fr[i][1])+" bei "+Math.round(fr[i][0])+" ms)");
+    for(let i = 1; i < fr.length; i++) ok(fr[i-1][1] - fr[i][1] < 120, name+": Bereich springt ("+Math.round(fr[i-1][1])+" → "+Math.round(fr[i][1])+" bei "+Math.round(fr[i][0])+" ms)");
+    return fr; };
+  // 1) Öffnen: kein Feld hat den Fokus (Tastatur erst beim Antippen), ruhiges Einfahren
+  await rec(); await page.locator("#sheet [data-act=newwish]").first().tap();
+  ok(await rp(`!/INPUT|TEXTAREA/.test(document.activeElement && document.activeElement.tagName || "")`), "Feld bekommt beim Öffnen den Fokus (iPhone öffnet dann die Tastatur mitten ins Einfahren)");
+  await check("Öffnen");
+  ok(!(await rp(`$("wishPop").querySelector(".sh-kb") ? 1 : 0`)), "Bereich wächst ohne Tastatur");
+  await page.locator("#wishPop [data-act=wcancel]").first().tap(); await page.waitForTimeout(300);
+  // 2) Tipp ins Feld mitten im Einfahren, Tastatur kommt: eine Bewegung bis über die Tastatur, kein Rücksprung am Ende des Einfahrens
+  await rec(); await page.locator("#sheet [data-act=newwish]").first().tap(); await page.waitForTimeout(180);
+  await page.evaluate(() => { const e = document.getElementById("wName"); e.dispatchEvent(new PointerEvent("pointerdown", {bubbles:true})); e.focus(); });   // wie Antippen
+  ok(await rp(`document.activeElement && document.activeElement.id==="wName"`), "Tipp ins Feld während des Einfahrens nimmt keinen Fokus");
+  await page.waitForTimeout(100);
+  await page.evaluate(() => { Object.defineProperty(visualViewport, "height", {configurable:true, get:() => 844 - 380}); visualViewport.dispatchEvent(new Event("resize")); });
+  const fr = await check("Tastatur im Einfahren");
+  const fb = await page.locator("#wName").boundingBox();
+  ok(fb.y + fb.height <= 844 - 380, "Feld unter der Tastatur: "+JSON.stringify(fb));
+  ok(Math.abs(fr[fr.length - 1][1] - (await page.locator("#wishPop > .pop-card").boundingBox()).y) <= 1, "Bereich bewegt sich nach der Aufzeichnung noch");
+});
+
 await test("Konto erstellen (Entwurf A, 10.12.): Bereich von unten über der Anmeldung, vier Felder in einer Insel, Haken am Benutzernamen, Fehler ersetzt die Regeln, Feld über der Tastatur", async () => {
   await seed();
   await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`);

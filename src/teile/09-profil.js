@@ -1383,6 +1383,9 @@ function kbFlip(list, change, o){ o = o || {};
   if(!moved){ void b.offsetHeight; kbNow(now, false); late.forEach(function(f){ f(); }); return false; }   // nichts geändert: laufende Bewegung läuft weiter
   kbRunLate(); kbNow(now, true);   // Verlängerungen der letzten Bewegung erst jetzt weg (sichtbare Lage ist schon gemessen)
   all.forEach(function(el){ if(el._kbA){ el._kbA.cancel(); el._kbA = null; } });
+  // Bereich fährt noch ein (.sh-in, translateY(100%)) und wächst jetzt für die Tastatur: Einfahren hier beenden und von der sichtbaren Lage
+  // (r0) in EINER Bewegung an die Endlage gleiten – sonst überdeckte die Tastatur-Bewegung das Einfahren, das danach am Ende sprang (FALLEN 2, 12.12.2026)
+  els.forEach(function(el){ if(el.classList.contains("sh-in")) el.classList.remove("sh-in"); });
   var dur = o.dur==null ? KBT : o.dur; if(reduceMotion) dur = 0;
   // Listen, die kürzer werden: unten verlängern, bis die Tastatur angekommen ist; stand sie am Ende, Inhalt mit hochfahren
   if(dur) sc.forEach(function(s, i){ var d = h0[i] - s.clientHeight; if(d < 1) return; var k = els.map(kbLay).join(), mb = s.style.marginBottom, pb = s.style.paddingBottom, cpb = parseFloat(getComputedStyle(s).paddingBottom) || 0;
@@ -1428,7 +1431,17 @@ function isTypeField(el){ if(!el || !el.tagName) return false; var tg = el.tagNa
 var KBG = 0, KBUP = 0;   // KBG: läuft gerade ein Tippen/Klick/Tastendruck; KBUP: Zeitpunkt, bis zu dem die Tastatur noch offen sein kann
 ["touchstart", "touchend", "pointerdown", "pointerup", "mousedown", "mouseup", "click", "keydown"].forEach(function(t){
   window.addEventListener(t, function(){ KBG++; setTimeout(function(){ KBG--; }, 0); }, {capture:true, passive:true}); });
-function kbAutoFocus(el){ var b = document.body; return !!(KBPRED && !KBG && Date.now() > KBUP && !(b.classList.contains("kb") || b.classList.contains("chkb"))); }
+/* Fokus im selben Tipp, der einen Bereich von unten öffnet (z. B. Gemerkt › + „Ort merken“, 12.12.2026, Ferdinand „springt hin und her“):
+   iOS öffnet dann die Tastatur mitten ins Einfahren – der Bereich wächst für sie, während er noch fährt, und springt am Ende der Fahrt.
+   Gilt als Fokus ohne Fingertipp, außer der Finger lag auf dem Feld selbst (bzw. seinem label). */
+var KBTGT = null;
+window.addEventListener("pointerdown", function(e){ KBTGT = e.target; }, {capture:true, passive:true});
+window.addEventListener("touchstart", function(e){ KBTGT = e.target; }, {capture:true, passive:true});
+function kbOpening(el){ var c = el.closest && el.closest(".sh-in"); if(!c || !c.getAnimations) return false;
+  var t = KBTGT, lb = el.closest("label"); if(t && t.nodeType===1 && (t===el || el.contains(t) || (lb && lb.contains(t)))) return false;
+  return c.getAnimations().some(function(a){ return a.playState!=="finished"; }); }
+function kbAutoFocus(el){ var b = document.body; if(!KBPRED || b.classList.contains("kb") || b.classList.contains("chkb")) return false;
+  return !!((!KBG && Date.now() > KBUP) || kbOpening(el)); }
 window.addEventListener("focusin", function(e){ var el = e.target; if(!isTypeField(el)) return;
   if(kbAutoFocus(el)){ e.stopImmediatePropagation(); try { el.blur(); } catch(x){} return; }
   KBUP = 1e15; }, true);
