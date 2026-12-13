@@ -18,7 +18,8 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [ ] | Karte: Ortskarte beim Antippen (Details, Öffnungszeiten aus OSM, Webseite/Telefon aus Overture, Apple-Ortskarte erlaubt) | 13-kartenpunkte, 15d | Haupt |
 | [ ] | Karte: Wege zu Fuß/Auto/Rad zwischen Stopps (MKDirections), keine Luftlinien | 14, 24-karte-v1 | Haupt |
 | [ ] | Karte: Welt-Ansicht mit allen Reisen beim Rauszoomen (Globus, Sammelkreise mit Foto) | 24-karte-v1, 09j | Haupt |
-| [ ] | Reiter „Besucht“ (Liste Orte/Highlights/Fotos) und „Suche“ statt „Noch nicht verfügbar“ | 17, 07 | Haupt |
+| [ ] | Liste „Besucht“ (Orte/Highlights/Fotos) als Knopf in der Karte; Suche-Reiter (Orte: 08f87c37) | 17, 07 | Haupt |
+| [ ] | Mitteilungen als Knopf im Profil (Ferdinand 13.12.: kein eigener Reiter) | 08g, Mitteilungen | Fotos/Profil |
 | [ ] | Mitreisende/Beobachter einladen, Rollen, Reise verlassen | 04, Reise-Einstellungen | Planer |
 
 ## B – Gemeinsam und sozial
