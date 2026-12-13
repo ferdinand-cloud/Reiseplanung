@@ -93,6 +93,17 @@ final class ReiseModell {
         reise = Reise(id: id, roh: roh)
     }
 
+    #if DEBUG
+    /// Vorschau ohne Firebase (Startargument „-vorschau“, Bildvergleich mit der Web-App): Reise fest, Änderungen nur lokal
+    @ObservationIgnored private(set) var vorschau = false
+    func vorschauStarten(_ r: Reise, ich uid: String) {
+        stoppen()
+        id = r.id; ich = uid; beobachter = false; vorschau = true
+        personen = Personen(besitzer: uid, mitglieder: [uid])
+        reise = r; laedt = false; fehler = nil
+    }
+    #endif
+
     func stoppen() {
         horcher.forEach { $0.remove() }
         horcher = []

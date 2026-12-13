@@ -94,6 +94,13 @@ extension ReiseModell {
     }
 
     private func aendernJetzt(_ a: ReiseAenderung) async -> String? {
+        #if DEBUG
+        if vorschau, let r = reise {
+            if let f = ReiseBearbeiten.fehler(a, in: r.roh) { return f }
+            zeigen(a.anwenden(auf: r.roh))
+            return nil
+        }
+        #endif
         guard ReiseSpeicher.freigegeben, darfSchreiben, let r = reise else { return "Ändern geht vorerst in der Web-App." }
         let basis = r.roh
         if let f = ReiseBearbeiten.fehler(a, in: basis) { return f }

@@ -7,6 +7,8 @@ import YovamoKern
 struct ReiseAnsicht: View {
     let kopf: ReiseKopf
     let uid: String
+    /// nur DEBUG-Vorschau (Bildvergleich): feste Reise ohne Firebase
+    var vorschau: Reise? = nil
     @State private var modell = ReiseModell()
 
     private var beobachter: Bool { kopf.istBeobachter(uid) }
@@ -50,7 +52,12 @@ struct ReiseAnsicht: View {
             ReiseWegZiel(weg: weg, kopf: kopf, modell: modell, beobachter: beobachter)
         }
         // Kein Stoppen beim Verdecken (Planer/Tagesplan lesen dieselbe Reise live); die Horcher enden mit der Seite
-        .task(id: kopf.id) { modell.starten(id: kopf.id, uid: uid, beobachter: beobachter) }
+        .task(id: kopf.id) {
+            #if DEBUG
+            if let vorschau { modell.vorschauStarten(vorschau, ich: uid); return }
+            #endif
+            modell.starten(id: kopf.id, uid: uid, beobachter: beobachter)
+        }
     }
 }
 

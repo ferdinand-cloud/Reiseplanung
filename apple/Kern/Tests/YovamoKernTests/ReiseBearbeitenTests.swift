@@ -358,3 +358,15 @@ struct TitelbildAnzeigeTests {
         #expect(txt.titelbildArt == "letters")
     }
 }
+
+@Suite("Beispielreise für die Vorschau")
+struct BeispielreiseTests {
+    @Test func wieWebBilder() {
+        let r = Beispielreise.reise(heute: "2026-12-13")
+        #expect(r.tage.count == 6)
+        #expect(r.start == "2026-12-11")
+        #expect(r.stopps("2026-12-13").map(\.id) == ["p1", "p3", "s1"])
+        #expect(r.fluege.count == 1)
+        #expect(r.planZiele.count == 2)
+    }
+}
