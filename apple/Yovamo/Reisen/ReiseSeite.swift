@@ -26,6 +26,9 @@ struct ReiseSeite: View {
                 statusZeile
                 if !beobachter { knoepfe }
                 if !beobachter && status != .vorbei { ZieleAngebotHinweis(reise: reise) } // Gemerkt-Thread: aus gemerkten Zielen übernehmen
+                if !beobachter && NachgetragenSeite.gilt(reise, kannAendern: modell?.kannAendern == true) {
+                    NachgetragenInsel(reise: reise) { zuordnen = true } // Gemerkt-Thread: Checkliste nachgetragene Reise (09m)
+                }
                 tage
                 if status == .jetzt, let t = heuteTag { heuteInsel(t) }
                 if !beobachter { reiseInsel }

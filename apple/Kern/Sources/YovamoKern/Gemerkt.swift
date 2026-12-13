@@ -29,6 +29,8 @@ public enum GemerktAenderung: Sendable, Equatable {
     case anlegen([GemerktNeu])
     /// Ort der Reise mit seinem gemerkten Ort im Ziel verknüpfen (`fp.zl = zid/pid` in `zielMerk`)
     case verknuepfen(ort: String, ziel: String)
+    /// Besuchte Orte einer nachgetragenen Reise anlegen (`rnpAddPlace`): wie `anlegen`, zusätzlich als besucht (`done`)
+    case nachtragen([GemerktNeu])
 
     typealias O = [String: JSONWert]
 
@@ -56,6 +58,11 @@ public enum GemerktAenderung: Sendable, Equatable {
                     ReiseBearbeiten.setzeOrdnung(&o, x.tag, l)
                 }
             }
+        case .nachtragen(let neu):
+            GemerktAenderung.anlegen(neu).anwenden(&o)
+            var done = o["done"]?.objekt ?? [:]
+            for n in neu where ReiseBearbeiten.ort(o, n.id) != nil { done[n.id] = .wahr(true) }
+            o["done"] = .objekt(done)
         case .anlegen(let neu):
             let liste = o["lists"]?.liste?.first?["id"] ?? .null
             for n in neu where ReiseBearbeiten.ort(o, n.id) == nil {

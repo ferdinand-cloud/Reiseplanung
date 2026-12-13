@@ -1,0 +1,505 @@
+import SwiftUI
+import MapKit
+import FirebaseAuth
+import YovamoKern
+
+/// Reiseseite einer eigenen nachgetragenen Reise (Web `rnpHTML`, Entwurf A „Checkliste“, Ferdinand 10.12.2026):
+/// Insel „Ergänzen · x von n vollständig“ mit einer Zeile je Lücke, Erledigtes als ruhige Haken-Zeile,
+/// „Freiwillig“ (Orte bewerten), darunter die Orte je Stadt mit Bewertung rechts und „Ort nachtragen“.
+/// Zuständig: Thread „Wunschliste und Rückblick in der iPhone-App bauen“ (Planer hängt sie auf der Reiseseite ein).
+struct NachgetragenInsel: View {
+    let reise: Reise
+    /// Fotos je Stadt zuordnen (Sheet der Reiseseite, Fotos/Profil-Thread)
+    let zuordnen: () -> Void
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @State private var bewerten: BewertenFolge?
+    @State private var nachtragen = false
+    @State private var staedteHinweis = false
+
+    nonisolated struct BewertenFolge: Identifiable { let ids: [String]; var id: String { ids.joined(separator: ",") } }
+
+    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    private var besitzer: String { modell?.personen.besitzer ?? ich }
+    private var aktuell: Reise { modell?.reise ?? reise }
+
+    var body: some View {
+        let alle = NachgetragenSeite.alle(aktuell, ich: ich, besitzer: besitzer)
+        let stand = NachgetragenSeite.kern.compactMap { alle[$0] }
+        let offen = stand.filter { !$0.ok }, fertig = stand.filter(\.ok)
+        VStack(spacing: 14) {
+            VStack(spacing: 6) {
+                HStack {
+                    InselTitel(text: offen.isEmpty ? "Vollständig" : "Ergänzen")
+                    Spacer()
+                    Text("\(fertig.count) von \(stand.count) vollständig")
+                        .font(.system(size: 13)).foregroundStyle(Farbe.leise).padding(.trailing, 18).padding(.top, 6)
+                }
+                Insel {
+                    ForEach(Array(offen.enumerated()), id: \.element.id) { i, p in
+                        if i > 0 { InselLinie() }
+                        luecke(p)
+                    }
+                    if !fertig.isEmpty {
+                        if !offen.isEmpty { InselLinie(einzug: 16) }
+                        erledigt(fertig)
+                    }
+                }
+            }
+            if let b = alle[.bewertungen], b.von > 0, !b.ok {
+                VStack(spacing: 6) {
+                    InselTitel(text: "Freiwillig")
+                    Insel {
+                        Button { bewertenStarten(nil) } label: {
+                            InselZeile(titel: "Orte bewerten", unter: "\(b.anzahl) von \(b.von) bewertet") { SymbolKreis(symbol: "star") }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            orteListe
+        }
+        .sheet(item: $bewerten) { f in
+            OrteBewertenBlatt(reise: aktuell, folge: f.ids).environment(modell)
+        }
+        .sheet(isPresented: $nachtragen) {
+            OrteNachtragenBlatt(reise: aktuell).environment(modell)
+        }
+        .alert("Städte ergänzen", isPresented: $staedteHinweis) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Städte nachträglich ändern ist in der iPhone-App noch nicht verfügbar. Das geht vorerst in der Web-App.")
+        }
+    }
+
+    // MARK: Ergänzen
+
+    @ViewBuilder private func luecke(_ p: NachgetragenSeite.Punkt) -> some View {
+        switch p.art {
+        case .fotos:
+            Button(action: zuordnen) {
+                InselZeile(titel: "Fotos zuordnen", unter: "nach Aufnahmezeit") { SymbolKreis(symbol: "camera") }
+            }.buttonStyle(.plain)
+        case .orte:
+            Button { nachtragen = true } label: {
+                InselZeile(titel: "Orte nachtragen", unter: "Suchen, Links oder Namen") { SymbolKreis(symbol: "mappin") }
+            }.buttonStyle(.plain)
+        case .staedte:
+            Button { staedteHinweis = true } label: {
+                InselZeile(titel: "Städte ergänzen", unter: "Wo du warst – auch Regionen, Länder") { SymbolKreis(symbol: "building.2") }
+            }.buttonStyle(.plain)
+        case .bewertungen:
+            Button { bewertenStarten(nil) } label: {
+                InselZeile(titel: "Orte bewerten", unter: "\(p.anzahl) von \(p.von) bewertet") { SymbolKreis(symbol: "star") }
+            }.buttonStyle(.plain)
+        case .zeit:
+            EmptyView()
+        }
+    }
+
+    /// Erledigtes als ruhige Haken-Zeile; jeder Haken führt trotzdem zum Ergänzen
+    private func erledigt(_ l: [NachgetragenSeite.Punkt]) -> some View {
+        HStack(spacing: 14) {
+            ForEach(l) { p in
+                Button {
+                    switch p.art {
+                    case .orte: nachtragen = true
+                    case .fotos: zuordnen()
+                    case .staedte: staedteHinweis = true
+                    default: break
+                    }
+                } label: {
+                    Label { Text(hakenText(p)) } icon: { Image(systemName: "checkmark") }
+                        .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+    }
+
+    private func hakenText(_ p: NachgetragenSeite.Punkt) -> String {
+        switch p.art {
+        case .staedte: return "\(p.anzahl) \(p.anzahl == 1 ? "Stadt" : "Städte")"
+        case .orte: return "\(p.anzahl) \(p.anzahl == 1 ? "Ort" : "Orte")"
+        case .fotos: return "\(p.anzahl) \(p.anzahl == 1 ? "Foto" : "Fotos")"
+        case .bewertungen: return "bewertet"
+        case .zeit: return "Zeit"
+        }
+    }
+
+    // MARK: Orte je Stadt
+
+    @ViewBuilder private var orteListe: some View {
+        let gruppen = NachgetragenSeite.gruppen(aktuell)
+        VStack(spacing: 6) {
+            HStack {
+                InselTitel(text: "Orte")
+                Spacer()
+                Button { nachtragen = true } label: {
+                    Label("Ort nachtragen", systemImage: "plus").font(.system(size: 13.5, weight: .medium))
+                }
+                .padding(.trailing, 14).padding(.top, 6)
+            }
+            if gruppen.isEmpty {
+                Text("Noch keine Orte. Trag ein, was du besucht hast – bewerten kannst du danach.")
+                    .font(.system(size: 14)).foregroundStyle(Farbe.leise)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 18).padding(.vertical, 8)
+            }
+            ForEach(gruppen) { g in
+                if !g.name.isEmpty {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(g.name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text)
+                        if let z = g.zeit { Text(z).font(.system(size: 13)).foregroundStyle(Farbe.leise) }
+                        Spacer()
+                        if g.fotos > 0 { Text(g.fotos == 1 ? "1 Foto" : "\(g.fotos) Fotos").font(.system(size: 13)).foregroundStyle(Farbe.leise) }
+                    }
+                    .padding(.horizontal, 18).padding(.top, 8)
+                }
+                if !g.orte.isEmpty {
+                    Insel {
+                        ForEach(Array(g.orte.enumerated()), id: \.element.id) { i, o in
+                            if i > 0 { InselLinie() }
+                            ortZeile(o)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func ortZeile(_ o: Ort) -> some View {
+        let stufe = aktuell.bewertung(o.id, von: ich, besitzer: besitzer)
+        var teile: [String] = []
+        if let k = KategorieName.text(o) { teile.append(k) }
+        if let n = aktuell.notiz(o.id) {
+            let erste: String = n.split(separator: "\n").first.map(String.init) ?? ""
+            teile.append("„\(erste.prefix(40))“")
+        }
+        let unter = teile.joined(separator: " · ")
+        return Button { bewertenStarten(o.id) } label: {
+            HStack(spacing: 12) {
+                if let f = aktuell.fotos(o.id).last {
+                    FotoKachel(reise: aktuell.id, foto: f, kante: 40)
+                } else {
+                    SymbolKreis(symbol: Kategorie.symbol(o), groesse: 40)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(o.name.isEmpty ? "Ort" : o.name).font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text).lineLimit(1)
+                    if !unter.isEmpty { Text(unter).font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1) }
+                }
+                Spacer(minLength: 6)
+                if let n = Bewertung.name(stufe == 0 ? nil : stufe) {
+                    Text(n).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Farbe.text)
+                        .padding(.horizontal, 10).padding(.vertical, 5).background(Farbe.feld, in: Capsule())
+                } else {
+                    Label("Bewerten", systemImage: "star").font(.system(size: 12.5, weight: .medium)).foregroundStyle(Farbe.leise)
+                        .padding(.horizontal, 10).padding(.vertical, 5).overlay(Capsule().stroke(Farbe.leise.opacity(0.35), lineWidth: 1))
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func bewertenStarten(_ ort: String?) {
+        let f = NachgetragenSeite.bewertenFolge(aktuell, ich: ich, besitzer: besitzer, ort: ort)
+        guard !f.isEmpty else { return }
+        bewerten = BewertenFolge(ids: f)
+    }
+}
+
+// MARK: - Orte schnell bewerten (B5)
+
+/// Bereich von unten (`rnpRateHTML`): Skala als Kapseln, „Dein Tipp“, „Sichern und weiter“, „Überspringen“.
+struct OrteBewertenBlatt: View {
+    let reise: Reise
+    let folge: [String]
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @Environment(\.dismiss) private var schliessen
+    @State private var index = 0
+    @State private var stufe = 0
+    @State private var tipp = ""
+    @State private var laeuft = false
+    @State private var meldung: String?
+
+    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    private var besitzer: String { modell?.personen.besitzer ?? ich }
+    private var aktuell: Reise { modell?.reise ?? reise }
+    private var ort: Ort? { folge.indices.contains(index) ? aktuell.orte[folge[index]] : nil }
+    private var mehrere: Bool { folge.count > 1 }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                if let o = ort {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text("Wie war es?").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
+                        FlussLayout(abstand: 8) {
+                            ForEach(Bewertung.stufen, id: \.code) { s in
+                                Button { stufe = stufe == s.code ? 0 : s.code } label: {
+                                    Text(s.name).font(.system(size: 14.5, weight: .medium))
+                                        .foregroundStyle(stufe == s.code ? .white : Farbe.text)
+                                        .padding(.horizontal, 14).padding(.vertical, 8)
+                                        .background(stufe == s.code ? Farbe.akzent : Farbe.feld, in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(stufe == s.code ? .isSelected : [])
+                            }
+                        }
+                        Text("Dein Tipp").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
+                        TextField("Was sollte man wissen?", text: $tipp, axis: .vertical)
+                            .lineLimit(2...5)
+                            .padding(12)
+                            .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .onChange(of: tipp) { _, n in if n.count > 400 { tipp = String(n.prefix(400)) } }
+                        if mehrere {
+                            HStack(spacing: 6) {
+                                ForEach(folge.indices, id: \.self) { i in
+                                    Circle().fill(i == index ? Farbe.akzent : Farbe.leise.opacity(0.3)).frame(width: 6, height: 6)
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .padding(20)
+                    .navigationTitle(o.name.isEmpty ? "Ort" : o.name)
+                } else {
+                    ContentUnavailableView("Ort nicht gefunden", systemImage: "mappin.slash")
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { schliessen() } label: { Image(systemName: "xmark") }.accessibilityLabel("Schließen")
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 6) {
+                    Button { weiter(sichern: true) } label: {
+                        Text(mehrere && index < folge.count - 1 ? "Sichern und weiter" : "Sichern")
+                            .font(.system(size: 16.5, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 30)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(laeuft || ort == nil)
+                    if mehrere {
+                        Button("Überspringen") { weiter(sichern: false) }.font(.system(size: 15)).disabled(laeuft)
+                    }
+                }
+                .padding(.horizontal, 20).padding(.bottom, 8)
+            }
+            .onAppear(perform: laden)
+            .speicherMeldung($meldung)
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func laden() {
+        guard let o = ort else { return }
+        stufe = aktuell.bewertung(o.id, von: ich, besitzer: besitzer)
+        tipp = aktuell.notiz(o.id) ?? ""
+    }
+
+    private func weiter(sichern: Bool) {
+        guard let o = ort else { return }
+        Task {
+            if sichern {
+                laeuft = true
+                defer { laeuft = false }
+                if stufe != 0 && stufe != aktuell.bewertung(o.id, von: ich, besitzer: besitzer) {
+                    if let f = await modell?.aendern(.bewertung(ort: o.id, uid: ich, stufe: stufe)) { meldung = f; return }
+                }
+                let t = tipp.trimmingCharacters(in: .whitespacesAndNewlines)
+                if t != (aktuell.notiz(o.id) ?? "") {
+                    if let f = await modell?.aendern(.notiz(ort: o.id, text: t.isEmpty ? nil : t)) { meldung = f; return }
+                }
+            }
+            if index < folge.count - 1 { index += 1; laden() } else { schliessen() }
+        }
+    }
+}
+
+/// Einfacher Fließ-Umbruch für Kapseln
+nonisolated struct FlussLayout: Layout {
+    var abstand: CGFloat = 8
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let b = proposal.width ?? 320
+        var x: CGFloat = 0, y: CGFloat = 0, zeile: CGFloat = 0
+        for s in subviews {
+            let g = s.sizeThatFits(.unspecified)
+            if x > 0 && x + g.width > b { x = 0; y += zeile + abstand; zeile = 0 }
+            x += g.width + abstand; zeile = max(zeile, g.height)
+        }
+        return CGSize(width: b, height: y + zeile)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, zeile: CGFloat = 0
+        for s in subviews {
+            let g = s.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + g.width > bounds.maxX { x = bounds.minX; y += zeile + abstand; zeile = 0 }
+            s.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(g))
+            x += g.width + abstand; zeile = max(zeile, g.height)
+        }
+    }
+}
+
+// MARK: - Orte nachtragen (B4b)
+
+/// Bereich von unten (`rnpPlHTML`): Apple-Suche, „Links oder Namen“ (eine Zeile je Ort) → Vorschau mit Haken.
+/// Dateien (Google Takeout, KML, GPX) bietet vorerst nur die Web-App.
+struct OrteNachtragenBlatt: View {
+    let reise: Reise
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @Environment(\.dismiss) private var schliessen
+    @State private var suche = false
+    @State private var text = ""
+    @State private var vorschau: [Kandidat] = []
+    @State private var sucht = false
+    @State private var laeuft = false
+    @State private var meldung: String?
+
+    nonisolated struct Kandidat: Identifiable {
+        let id = UUID()
+        var name: String
+        var adresse = ""
+        var kategorie = "sight"
+        var lage: Lage?
+        var an = true
+        var doppelt = false
+        var gefunden = true
+    }
+
+    private var aktuell: Reise { modell?.reise ?? reise }
+    private var nahe: Lage? {
+        (aktuell.roh["orte"]?.liste ?? []).lazy.compactMap { Lage.von($0) }.first
+    }
+    private var umgebung: MKCoordinateRegion? {
+        nahe.map { MKCoordinateRegion(center: .init(latitude: $0.breite, longitude: $0.laenge), latitudinalMeters: 60_000, longitudinalMeters: 60_000) }
+    }
+    private var gewaehlt: [Kandidat] { vorschau.filter { $0.an && $0.gefunden && !$0.doppelt } }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Button { suche = true } label: { Label("Ort suchen", systemImage: "magnifyingglass") }
+                } footer: { Text("Café, Museum, Strand …") }
+                Section {
+                    TextField("Link aus Google Maps oder Apple Karten\noder einfach der Name", text: $text, axis: .vertical)
+                        .lineLimit(3...8)
+                    Button { erkennen() } label: { Label("Erkennen", systemImage: "checkmark") }
+                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sucht)
+                } header: { Text("Links oder Namen") } footer: {
+                    Text("Eine Zeile je Ort. Apple Karten: „Teilen“ › „Kopieren“ und hier einfügen. Listen aus Dateien gehen vorerst in der Web-App.")
+                }
+                if !vorschau.isEmpty {
+                    Section(sucht ? "Lage wird gesucht …" : vorschau.count == 1 ? "1 Ort erkannt" : "\(vorschau.count) Orte erkannt") {
+                        ForEach($vorschau) { $k in
+                            Button { if k.gefunden && !k.doppelt { k.an.toggle() } } label: {
+                                HStack(spacing: 12) {
+                                    SymbolKreis(symbol: Kategorie.symbol(k.kategorie))
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(k.name).foregroundStyle(Farbe.text)
+                                        Text(k.doppelt ? "schon in der Reise" : !k.gefunden ? "nicht gefunden" : k.adresse)
+                                            .font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                                    }
+                                    Spacer()
+                                    Image(systemName: k.an && k.gefunden && !k.doppelt ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(k.an && k.gefunden && !k.doppelt ? Farbe.akzent : Farbe.leise.opacity(0.5))
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(!k.gefunden || k.doppelt)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Orte nachtragen")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { schliessen() } label: { Image(systemName: "xmark") }.accessibilityLabel("Schließen")
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if !vorschau.isEmpty {
+                    let n = gewaehlt.count
+                    Button { sichern(gewaehlt) } label: {
+                        Text(n == 1 ? "1 Ort nachtragen" : n > 0 ? "\(n) Orte nachtragen" : "Nichts ausgewählt")
+                            .font(.system(size: 16.5, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 30)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(n == 0 || laeuft || sucht)
+                    .padding(.horizontal, 20).padding(.bottom, 8)
+                }
+            }
+            .sheet(isPresented: $suche) {
+                OrtSucheAnsicht(titel: "Ort nachtragen", umgebung: umgebung) { t in
+                    let k = Kandidat(name: t.name, adresse: t.adresse, kategorie: t.kategorie, lage: Lage(breite: t.breite, laenge: t.laenge))
+                    if NachgetragenSeite.doppelt(aktuell, name: k.name, lage: k.lage) { meldung = "„\(k.name)“ ist schon in der Reise." }
+                    else { sichern([k], schliessenDanach: false) }
+                }
+            }
+            .speicherMeldung($meldung)
+        }
+    }
+
+    /// Zeilen zerlegen, Orte ohne Lage über die Apple-Suche nahe der ersten Stadt finden (`rnpFind`)
+    private func erkennen() {
+        let zeilen = NachgetragenSeite.zeilen(text)
+        guard !zeilen.isEmpty else { meldung = "Keine Orte erkannt."; return }
+        vorschau = zeilen.map { z in
+            var k = Kandidat(name: z.name, lage: z.lage)
+            k.gefunden = z.lage != nil
+            return k
+        }
+        sucht = true
+        Task {
+            for i in vorschau.indices {
+                if vorschau[i].lage == nil || vorschau[i].adresse.isEmpty {
+                    if let t = await finden(vorschau[i].name, lage: vorschau[i].lage) {
+                        if vorschau[i].lage == nil { vorschau[i].lage = Lage(breite: t.breite, laenge: t.laenge) }
+                        if vorschau[i].name == "Ort" { vorschau[i].name = t.name }
+                        vorschau[i].adresse = t.adresse
+                        vorschau[i].kategorie = t.kategorie
+                        vorschau[i].gefunden = true
+                    } else if vorschau[i].lage == nil {
+                        vorschau[i].an = false
+                    }
+                }
+                vorschau[i].doppelt = NachgetragenSeite.doppelt(aktuell, name: vorschau[i].name, lage: vorschau[i].lage)
+                if vorschau[i].doppelt { vorschau[i].an = false }
+            }
+            sucht = false
+        }
+    }
+
+    private func finden(_ name: String, lage: Lage?) async -> OrtTreffer? {
+        let a = MKLocalSearch.Request()
+        a.naturalLanguageQuery = name
+        a.resultTypes = [.pointOfInterest, .address]
+        if let l = lage ?? nahe {
+            a.region = MKCoordinateRegion(center: .init(latitude: l.breite, longitude: l.laenge),
+                                          latitudinalMeters: lage == nil ? 60_000 : 500, longitudinalMeters: lage == nil ? 60_000 : 500)
+        }
+        guard let r = try? await MKLocalSearch(request: a).start(), let m = r.mapItems.first else { return nil }
+        let t = OrtSucheModell.treffer(aus: m)
+        // mit bekannter Lage nur übernehmen, was wirklich dort ist
+        if let lage, lage.entfernung(Lage(breite: t.breite, laenge: t.laenge)) > 300 { return nil }
+        return t
+    }
+
+    private func sichern(_ l: [Kandidat], schliessenDanach: Bool = true) {
+        guard !l.isEmpty else { return }
+        let neu = l.map { k in
+            GemerktNeu(id: ReiseBearbeiten.neueId(), eintrag: NachgetragenSeite.eintrag(name: k.name, kategorie: k.kategorie, adresse: k.adresse, lage: k.lage))
+        }
+        laeuft = true
+        Task {
+            defer { laeuft = false }
+            if let f = await modell?.aendern(.gemerkt(.nachtragen(neu))) { meldung = f; return }
+            if schliessenDanach { schliessen() }
+        }
+    }
+}
