@@ -2,11 +2,10 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1129** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (3)
+## Wartet auf deine Entscheidung (2)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Restliche Bilder in den Speicher umziehen](wartet-auf-dich/2026-12-13-bilder-storage.md) – Storage-Regeln (4) veröffentlichen (Lauf „Firebase Functions“ freigeben), danach Zählen-/Kopieren-Lauf freigeben · Vorschläge in diesem Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFS1ji1X9xsrCZJth8SLMaWP))
-- [Store-Pflichten für den App Store vorbereiten](wartet-auf-dich/2026-12-13-store-pflichten.md) – Regeln (22) Melden veröffentlichen; Name, Anschrift und Kontakt-E-Mail für Impressum/Datenschutzerklärung; Prüf-Konto für Apple · Vorschläge in docs/STORE.md und recht/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7trG6uoK1TEzfbziWCszNg))
 
 ## Zu testen am iPhone (44)
 
@@ -64,7 +63,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 _nichts_
 
-## Später (13)
+## Später (14)
 
 - [Echte KI, KI-Kartenfilter, Sprachchat](spaeter/2026-12-06-echte-ki-ki-kartenfilter-sprachchat.md)
 - [Eingaben schützen und prüfen](spaeter/2026-12-06-eingaben-schuetzen-und-pruefen.md)
@@ -79,6 +78,7 @@ _nichts_
 - [Alten Datenmüll löschen](spaeter/2026-12-08-alten-datenmuell-loeschen.md)
 - [PDF-Export als Erinnerungsbuch überdenken](spaeter/2026-12-09-pdf-export-als-erinnerungsbuch-ueberdenken.md)
 - [Wie weit darf die KI selbst handeln](spaeter/2026-12-09-wie-weit-darf-die-ki-selbst-handeln.md)
+- [Store-Pflichten für den App Store vorbereiten](spaeter/2026-12-13-store-pflichten.md)
 
 ## Wo die App steht (Stand 10.12.2026)
 
