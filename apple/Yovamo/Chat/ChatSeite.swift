@@ -166,7 +166,6 @@ struct ChatListe: View {
         }
         .contextMenu { ChatMenue(chat: c, modell: modell, loeschen: { loeschenFrage = c }) }
     }
-    }
 }
 
 /// Eine Zeile: Bild, Name, Zeit, letzte Nachricht, stumm und Ungelesen-Punkt
