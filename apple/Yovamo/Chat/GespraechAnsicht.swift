@@ -107,7 +107,7 @@ struct GespraechAnsicht: View {
         }
         .safeAreaBar(edge: .bottom) { eingabe(c) }
         .scrollDismissesKeyboard(.interactively)
-        .toolbar(.hidden, for: .tabBar)
+        .ohneLeiste()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
