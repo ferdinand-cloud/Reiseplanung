@@ -47,6 +47,7 @@ profil-fremd
 profil-einstellungen
 profil-mitteilungen
 entdecken
+foto
 
 
 # Gemerkt/Rückblick

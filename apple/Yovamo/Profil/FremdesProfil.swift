@@ -66,7 +66,8 @@ struct FremdesProfil: View {
                         HighlightsLeiste(uid: uid, ich: ich, freund: beziehung == .freund)
                         AnkuendigungsKreise(uid: uid, ich: ich) // Teilen-Thread: Ankündigungen dieser Person an mich
                     }
-                    ProfilReiterLeiste(reiter: $reiter)
+                    // wie PFOTABS: „Markiert“ und „Gemeinsam“ nur bei Freunden
+                    ProfilReiterLeiste(reiter: $reiter, auswahl: beziehung == .freund ? ProfilReiter.allCases : [.reisen, .tipps, .fotos, .karte])
                     inhalt
                     if beitraege.quelle == .oeffentlich && !beitraege.laedt {
                         Label(beziehung == .freund ? "Nur öffentliche Orte." : "Nur öffentliche Orte. Werdet Freunde, um mehr zu sehen.",
@@ -147,6 +148,8 @@ struct FremdesProfil: View {
     @ViewBuilder private var inhalt: some View {
         if reiter == .mitmir {
             MitMirRaster(uid: uid, ich: ich) // Teilen-Thread: nur, was die Person zeigt
+        } else if reiter == .gemeinsam {
+            GemeinsamReiter(uid: uid, ich: ich, beitraege: beitraege.beitraege)
         } else if beitraege.laedt {
             LadeUmriss()
         } else if let f = beitraege.fehler {
@@ -161,7 +164,7 @@ struct FremdesProfil: View {
             case .tipps: BeitragsTipps(beitraege: beitraege.beitraege)
             case .fotos: BeitragsFotos(beitraege: beitraege.beitraege)
             case .karte: BeitragsKarte(beitraege: beitraege.beitraege)
-            case .mitmir: EmptyView()
+            case .mitmir, .gemeinsam: EmptyView()
             }
         }
     }
@@ -399,6 +402,7 @@ struct FreundschaftKnopf: View {
         var id: Self { self }
     }
 
+    @State private var bald = false
     private var m: FreundeModell { FreundeModell.shared }
     private var name: String { let n = ProfilLader.shared.name(uid); return n.isEmpty ? "diese Person" : "@\(n)" }
     private var ohneName: Bool { (ProfilLader.shared.profil(ich)?.name ?? "").isEmpty }
@@ -438,6 +442,9 @@ struct FreundschaftKnopf: View {
                     } label: {
                         PillText("Nachricht", symbol: "bubble.left")
                     }
+                    // „Zu einer Reise einladen“ (pfoinv): in der Web-App ebenfalls noch nicht verfügbar
+                    Button { bald = true } label: { PillRund { Image(systemName: "suitcase") } }
+                        .accessibilityLabel("Zu einer Reise einladen")
                 }
                 // `aboBtn`: Abonnieren ohne Freundschaft nur bei Creator-Konten
                 if m.beziehung(uid) != .freund && ProfilLader.shared.profil(uid)?.creator == true {
@@ -451,6 +458,9 @@ struct FreundschaftKnopf: View {
             }
             if let fehler { Text(fehler).font(.footnote).foregroundStyle(Farbe.loeschen) }
         }
+        .alert("Noch nicht verfügbar", isPresented: $bald) {
+            Button("OK", role: .cancel) {}
+        } message: { Text("Zu einer Reise einladen kommt bald – bis dahin über die Reise › Personen.") }
         .alert(titel, isPresented: Binding(get: { frage != nil }, set: { if !$0 { frage = nil } }), presenting: frage) { f in
             Button("Abbrechen", role: .cancel) {}
             switch f {
