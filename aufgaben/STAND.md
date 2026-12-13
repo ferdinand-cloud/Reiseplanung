@@ -49,7 +49,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Tipp auf Push-Mitteilung: App öffnet abgemeldet statt im Chat](zu-testen/2026-12-12-push-tipp-meldet-ab.md) – App länger im Hintergrund lassen, Push antippen → Chat mit Nachrichten, Profil mit Namen (ggf. nach kurzem Neuladen). Falls nicht: Einstellungen › Daten › Fehlerprotokoll öffnen und Screenshot schicken · v1122
 - [Bereiche von unten oben wegziehen](zu-testen/2026-12-12-wegziehen-scrollbar.md) – Gemerkt (und Suche/Plan) öffnen, Liste oben lassen, im Inhalt nach unten ziehen → Bereich wandert mit und schließt · v1120
 - [Ziele im Planer per Gedrückthalten verschieben](zu-testen/2026-12-12-ziele-gedrueckthalten.md) – Planer › Ziel gedrückt halten (Menü), dann Finger bewegen (verschieben), Scrollen über die Ziele verschiebt nichts · v1114
-- [Ersatz für Dienste mit Lizenzproblemen finden](zu-testen/2026-12-13-dienste-ersatz.md)
+- [Ersatz für Dienste mit Lizenzproblemen finden](zu-testen/2026-12-13-dienste-ersatz.md) – Startbild einer beobachteten laufenden Reise zeigt Ortszeit + Wetter mit „Wetter: MET Norway“; Ort in einer Stadt mit Stadtpaket (z. B. Bremen) › Mehr zeigt Webseite/Anrufen, Ort-Detail › Infos ebenso; keine Google-Bewertungen mehr · v1127
 - [Planer und Tagesplan in der iPhone-App bauen](zu-testen/2026-12-13-iphone-planer.md) – iPhone-App (Xcode) › Profil › Reise antippen: Reiseseite, Planer, Tag öffnen, Weg antippen (Etappen-Menü), Platzhalter, Unterkünfte, Zahnrad · Stand 12af8ce
 
 ## In Arbeit (5)
