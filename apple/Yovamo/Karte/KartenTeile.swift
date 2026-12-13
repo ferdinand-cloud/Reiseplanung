@@ -641,6 +641,8 @@ struct KartenTagWahl: View {
 struct KartenEbenenBlatt: View {
     let reise: Reise?
     let tag: String?
+    /// Freunde-Werkzeug (Standort/), nur mit Firebase
+    var freunde = true
     let zeigen: (Ort) -> Void
     @AppStorage("karte.oepnv") private var oepnv = true
     @AppStorage("karte.gemerkt") private var gemerkt = true
@@ -659,7 +661,7 @@ struct KartenEbenenBlatt: View {
                         oben("view.3d", "3D-Ansicht")
                         oben("scope", "Tagesroute")
                         oben("eye.slash", "Privatsphäre")
-                        oben("person.2", "Freunde")
+                        if freunde { FreundeWerkzeug().frame(maxWidth: .infinity) } else { oben("person.2", "Freunde") }
                     }
                     .padding(12)
                     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))

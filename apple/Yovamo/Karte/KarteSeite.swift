@@ -406,7 +406,7 @@ private struct KartenBlaetterInnen: ViewModifier {
                     .environment(seite.reiseModell)
             }
         case .ebenen:
-            KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag) { o in seite.zeigen(o) }
+            KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag, freunde: seite.vorschau == nil) { o in seite.zeigen(o) }
         case .plus:
             PlusBlatt()
         case .neueReise:
@@ -424,7 +424,7 @@ private struct KartenStart: ViewModifier {
                 .startseite(uid: seite.uid, reisen: seite.reisen, gewaehlteId: seite.gewaehlteIdBindung, tag: seite.tagBindung,
                             welt: seite.weltBindung, auswahl: seite.auswahlBindung,
                             drehen: { k in seite.steuerungGlobus(k) }) { id in seite.weltZentrum(id) }
-                .background { FreundeKnopfVersteckt(uid: seite.uid) { c, genau in seite.fliegen(c, genau: genau) } }
+                .freundeAufKarte(uid: seite.uid) { c, genau in seite.fliegen(c, genau: genau) }
         } else {
             content
         }
@@ -437,19 +437,6 @@ extension KarteSeite {
         weltModell.staedte.first { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
     }
     fileprivate func fliegen(_ c: CLLocationCoordinate2D, genau: Bool) { steuerung.fliegen(zu: c, meter: genau ? 1500 : 20_000) }
-}
-
-/// Freunde-Liste beim Antippen eines Profilbilds (Knopf selbst sitzt im Karten-Menü unter „Freunde“, wie im Web)
-private struct FreundeKnopfVersteckt: View {
-    let uid: String
-    let zeigen: (CLLocationCoordinate2D, Bool) -> Void
-    var body: some View {
-        FreundeKnopf(uid: uid, zeigen: zeigen)
-            .frame(width: 1, height: 1)
-            .opacity(0.01)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
 }
 
 /// Ziel „Karte an Reise und Tag öffnen“ (Reiseseite → Karte)
