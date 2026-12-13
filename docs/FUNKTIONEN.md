@@ -54,7 +54,7 @@ Gesammelt nach Bereich und zuständigem Thread. Einzelheiten und Abschnittsnumme
 2. **Wischen an Stopp-Zeilen** (links→rechts Gemerkt, rechts→links Löschen) und Menü „Aus Tag n entfernen“ (03 Nr. 2, 5)
 3. **Meldungen mit Rückgängig** nach Löschen/Verschieben/Einplanen (01 Nr. 4, 03 Nr. 6, 06 Nr. 1)
 4. **Eigene Navigation** statt Übergabe an Apple Karten (02 Nr. 3, 03 Nr. 8, 05 Nr. 6), Entscheidung nötig
-5. **Halten auf leerer Karte** = „Markierter Punkt“ (02 Nr. 2)
+5. ~~**Halten auf leerer Karte** = „Markierter Punkt“ (02 Nr. 2)~~ gebaut, Wegpunkt offen
 
 ### Karte/ÖPNV → Haupt-Thread
 

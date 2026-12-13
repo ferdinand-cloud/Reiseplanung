@@ -71,3 +71,25 @@ struct MitteilungenTests {
         #expect(MitteilungText.vor(0, jetzt: 3 * 3600000) == "vor 3 Std.")
     }
 }
+
+@Suite("Mitteilungen: Reiter nach Art wie NTKINDS")
+struct MitteilungReiterTests {
+    @Test func reiterErstAbZweiArten() {
+        let eine = [Mitteilung(id: "a", art: .comment, von: "u", rest: "", at: 1)]
+        #expect(MitteilungReiter.reiter(eine).isEmpty)
+        #expect(MitteilungReiter.filtern(eine, art: .like).count == 1)
+    }
+
+    @Test func reiterMitZahlUndFilter() {
+        var gelesen = Mitteilung(id: "b", art: .like, von: "u", rest: "", at: 2)
+        gelesen.gelesen = true
+        let items = [Mitteilung(id: "a", art: .comment, von: "u", rest: "", at: 1), gelesen,
+                     Mitteilung(id: "c", art: .tag, von: "u", rest: "", at: 3)]
+        let r = MitteilungReiter.reiter(items)
+        #expect(r.map(\.titel) == ["Alle", "Kommentare", "Gefällt mir"])
+        #expect(r.map(\.ungelesen) == [2, 1, 0])
+        #expect(MitteilungReiter.filtern(items, art: .like).map(\.id) == ["b"])
+        #expect(MitteilungReiter.filtern(items, art: .tag).count == 3)
+        #expect(MitteilungReiter.filtern(items, art: nil).count == 3)
+    }
+}

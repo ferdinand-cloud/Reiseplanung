@@ -57,8 +57,8 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | --- | --- | --- | --- |
 | Eintrag antippen | öffnet Foto/Ort/Chat/Reise; Schließen führt zurück zu den Mitteilungen | `09` · T („Foto/Ort aus einer Mitteilung schließen …“) | ✅ prüfen Rückweg |
 | Wischen **links → rechts** | gelesen | `09` · T („Mitteilungen: nach rechts wischen = gelesen …“) | ✅ |
-| Wischen **rechts → links** | löschen mit **Rückgängig** | `09` · T | ⚠️ ohne Rückgängig |
-| Reiter nach Art | filtern | `09` · ntkind · C | ❌ |
+| Wischen **rechts → links** | löschen mit **Rückgängig** | `09` · T | ✅ `Mitteilungen.swift` (Wischen → Löschen, Kapsel „Rückgängig“ 5 s) |
+| Reiter nach Art | filtern | `09` · ntkind · C | ✅ `Mitteilungen.swift` (Kern `MitteilungReiter`, ab zwei Arten, Zahl ungelesen) |
 | Herunterziehen | aktualisieren (gemeinsamer Kreisel) | `09` · T | ⚠️ prüfen |
 | Zahl an der Glocke | ungelesene | `22` · bellN · C | ✅ (Profil-Reiter-Badge) |
 
@@ -120,7 +120,7 @@ Melden (Grund wählen) für Profil, Kommentar, Nachricht, Foto; Blockieren (Rüc
 
 ## Fehlliste iPhone (Profil/Konto) → Thread „Fotos und Profil in der iPhone-App“
 
-1. Mitteilungen: Reiter nach Art (Erwähnungen, Antworten, …), Löschen mit **Rückgängig** – ❌/⚠️
+1. ~~Mitteilungen: Reiter nach Art, Löschen mit Rückgängig~~ – erledigt 13.12. (iPhone)
 2. Einstellungen: Offline und Speicher, Gerätezugriff – ❌
 3. Daten (Sicherung laden/sichern, alle Daten herunterladen, Fehlerprotokoll) – prüfen
 4. Hilfe und Feedback senden – prüfen

@@ -48,6 +48,14 @@ extension ChatModell {
         }
         einstellen(c.id, ChatEinstellen.fixieren(an, at: ChatLogik.jetztMs()))
     }
+    /// Fixierte Chats per Halten und Ziehen umsortieren (chFdSave): nur geänderte Zeitstempel schreiben
+    func fixiertSortieren(_ ids: [String]) {
+        var zeiten: [String: Int64] = [:]
+        for c in liste.fixiert { zeiten[c.id] = einstellung(c).fixiertAt }
+        for (id, at) in ChatEinstellen.reihenfolge(ids, zeiten: zeiten) {
+            einstellen(id, ["pin": at], fehlerText: "Reihenfolge nicht gespeichert")
+        }
+    }
     func ungelesenMarkieren(_ c: Chat, _ an: Bool) {
         if an { einstellen(c.id, ChatEinstellen.ungelesen(true)) } else { alsGelesen(c.id) }
     }
