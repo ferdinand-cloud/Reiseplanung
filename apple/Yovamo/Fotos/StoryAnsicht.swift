@@ -1,0 +1,222 @@
+import SwiftUI
+
+// Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“.
+// Story-Vollbild wie die Web-App (`stOpen`/`stShow`, 09d-stories.js; Highlights `hlOpen`, 09c-highlights.js) und BEWEGUNG.md 7:
+// 5 s je Bild mit Fortschrittsbalken oben, Tipp links = zurück, rechts = weiter, Halten = Pause,
+// zwischen Personen Würfel drehen wie Instagram (7.3), Wischen nach unten schließt (7.2: folgt dem Finger, wird kleiner, Hintergrund blendet aus).
+// Nur ansehen: „Gesehen“, Gefällt mir und Antworten schreibt die App noch nicht (Schreiben erst nach dem Server-Filter).
+
+struct StoryBild: Identifiable, Hashable {
+    let quelle: FotoQuelle
+    var text: String?
+    var ort: String?
+    var um: Double = 0
+    var id: String { quelle.id }
+}
+
+/// Eine Person (Stories) oder ein Highlight
+struct StoryStapel: Identifiable, Hashable {
+    let id: String
+    /// uid der Person (Profilbild/Name oben)
+    let person: String
+    /// Titel statt Name (Highlight), sonst Name der Person
+    var titel: String?
+    let bilder: [StoryBild]
+}
+
+struct StoryAnsicht: View {
+    let stapel: [StoryStapel]
+    @State var aktuell: String?
+    /// gesehene Story-Bilder melden (lokal merken)
+    var gesehen: ((StoryBild) -> Void)?
+    @Environment(\.dismiss) private var schliessen
+    @State private var zug: CGSize = .zero
+
+    private var fortschritt: CGFloat { min(1, max(0, zug.height) / 420) }
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Color.black.opacity(1 - fortschritt * 0.9).ignoresSafeArea()
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 0) {
+                        ForEach(stapel) { s in
+                            StoryPerson(stapel: s, aktiv: aktuell == s.id, gesehen: gesehen,
+                                        weiter: { naechster(nach: s.id) },
+                                        zurueck: { vorheriger(vor: s.id) })
+                                .frame(width: geo.size.width, height: geo.size.height)
+                                // Würfel: die Seite dreht um ihre Kante (BEWEGUNG.md 7.3)
+                                .scrollTransition(axis: .horizontal) { inhalt, phase in
+                                    inhalt
+                                        .rotation3DEffect(.degrees(phase.value * -80),
+                                                          axis: (x: 0, y: 1, z: 0),
+                                                          anchor: phase.value < 0 ? .trailing : .leading,
+                                                          perspective: 0.6)
+                                        .brightness(-abs(phase.value) * 0.25)
+                                }
+                                .id(s.id)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.paging)
+                .scrollPosition(id: $aktuell)
+                .scrollIndicators(.hidden)
+                .scrollDisabled(zug != .zero)
+                .scaleEffect(1 - fortschritt * 0.35)
+                .offset(zug)
+            }
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 14)
+                    .onChanged { g in
+                        // nur deutlich nach unten (seitlich wechselt die Person)
+                        guard zug != .zero || (g.translation.height > 0 && abs(g.translation.height) > abs(g.translation.width) * 1.3) else { return }
+                        zug = g.translation
+                    }
+                    .onEnded { g in
+                        guard zug != .zero else { return }
+                        if g.translation.height > geo.size.height * 0.22 || g.predictedEndTranslation.height > geo.size.height * 0.6 {
+                            withAnimation(.easeOut(duration: 0.22)) { zug = CGSize(width: g.translation.width, height: geo.size.height) }
+                            schliessen()
+                        } else {
+                            withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) { zug = .zero }
+                        }
+                    }
+            )
+        }
+        .ignoresSafeArea()
+        .presentationBackground(.clear)
+        .statusBarHidden()
+    }
+
+    private func naechster(nach id: String) {
+        guard let i = stapel.firstIndex(where: { $0.id == id }) else { return }
+        if i + 1 < stapel.count {
+            withAnimation(.smooth(duration: 0.45)) { aktuell = stapel[i + 1].id }
+        } else {
+            schliessen()
+        }
+    }
+
+    private func vorheriger(vor id: String) {
+        guard let i = stapel.firstIndex(where: { $0.id == id }), i > 0 else { return }
+        withAnimation(.smooth(duration: 0.45)) { aktuell = stapel[i - 1].id }
+    }
+}
+
+/// Bilder einer Person: läuft nur, solange sie vorne ist
+private struct StoryPerson: View {
+    let stapel: StoryStapel
+    let aktiv: Bool
+    let gesehen: ((StoryBild) -> Void)?
+    let weiter: () -> Void
+    let zurueck: () -> Void
+
+    static let dauer: Double = 5
+    @State private var index = 0
+    @State private var lauf: Double = 0      // 0 … 1 im aktuellen Bild
+    @State private var pause = false
+    @State private var bild: UIImage?
+    @Environment(\.dismiss) private var schliessen
+
+    private var aktuellesBild: StoryBild? { stapel.bilder.indices.contains(index) ? stapel.bilder[index] : nil }
+
+    var body: some View {
+        ZStack {
+            Color.black
+            if let bild {
+                Image(uiImage: bild).resizable().scaledToFit()
+                    .transition(.opacity)
+            }
+            // Tippflächen: links Drittel zurück, sonst weiter; Halten = Pause
+            HStack(spacing: 0) {
+                Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity)
+                    .onTapGesture { schritt(-1) }
+                Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity)
+                    .onTapGesture { schritt(1) }
+                Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity)
+                    .onTapGesture { schritt(1) }
+            }
+            .onLongPressGesture(minimumDuration: 0.2, maximumDistance: 12, perform: {}, onPressingChanged: { pause = $0 })
+            .accessibilityElement()
+            .accessibilityLabel("Story")
+            .accessibilityAction(named: "Weiter") { schritt(1) }
+            .accessibilityAction(named: "Zurück") { schritt(-1) }
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 4) {
+                    ForEach(stapel.bilder.indices, id: \.self) { i in
+                        GeometryReader { g in
+                            Capsule().fill(.white.opacity(0.35))
+                                .overlay(alignment: .leading) {
+                                    Capsule().fill(.white)
+                                        .frame(width: g.size.width * (i < index ? 1 : i == index ? lauf : 0))
+                                }
+                        }
+                        .frame(height: 2.5)
+                    }
+                }
+                HStack(spacing: 9) {
+                    ProfilBild(uid: stapel.person, groesse: 32)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(stapel.titel ?? ProfilLader.shared.name(stapel.person)).font(.system(size: 14.5, weight: .semibold))
+                        if let a = aktuellesBild, a.um > 0 {
+                            Text(Self.vor(a.um)).font(.system(size: 12)).opacity(0.8)
+                        }
+                    }
+                    Spacer()
+                    Button(role: .close) { schliessen() }
+                        .buttonStyle(.glass)
+                }
+                Spacer()
+                if let a = aktuellesBild, a.text != nil || a.ort != nil {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let o = a.ort { Label(o, systemImage: "mappin").font(.system(size: 14, weight: .semibold)) }
+                        if let t = a.text { Text(t).font(.system(size: 15)) }
+                    }
+                    .padding(.bottom, 30)
+                }
+            }
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
+            .padding(.horizontal, 12)
+            .padding(.top, 56)
+            .opacity(pause ? 0 : 1)
+            .animation(.easeOut(duration: 0.2), value: pause)
+        }
+        .task(id: "\(stapel.id)|\(index)") {
+            guard let a = aktuellesBild else { return }
+            if let b = FotoLader.shared.sofort(a.quelle) { bild = b } else {
+                bild = nil
+                let b = await FotoLader.shared.bild(a.quelle)
+                withAnimation(.easeOut(duration: 0.2)) { bild = b }
+            }
+            // nächstes Bild schon laden
+            if stapel.bilder.indices.contains(index + 1) { _ = await FotoLader.shared.bild(stapel.bilder[index + 1].quelle) }
+        }
+        .task(id: "\(aktiv)|\(index)|\(bild != nil)") {
+            guard aktiv, bild != nil, let a = aktuellesBild else { return }
+            gesehen?(a)
+            // Fortschritt in kleinen Schritten, Pause hält an
+            while !Task.isCancelled && lauf < 1 {
+                try? await Task.sleep(for: .milliseconds(50))
+                if !pause { lauf = min(1, lauf + 0.05 / Self.dauer) }
+            }
+            if !Task.isCancelled && lauf >= 1 { schritt(1) }
+        }
+        .onChange(of: aktiv) { if !aktiv { lauf = 0 } }
+    }
+
+    private func schritt(_ d: Int) {
+        let n = index + d
+        if n < 0 { lauf = 0; zurueck(); return }
+        if n >= stapel.bilder.count { lauf = 1; weiter(); return }
+        lauf = 0
+        index = n
+    }
+
+    static func vor(_ ms: Double) -> String {
+        let m = max(1, Int((Date().timeIntervalSince1970 * 1000 - ms) / 60000))
+        return m < 60 ? "vor \(m) Min." : m < 1440 ? "vor \(m / 60) Std." : Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "de_DE")))
+    }
+}

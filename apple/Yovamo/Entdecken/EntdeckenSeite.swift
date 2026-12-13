@@ -133,8 +133,15 @@ struct EntdeckenSeite: View {
                                     ich: uid, kategorien: kategorien)
     }
 
+    /// Stories von abonnierten Freunden und abonnierten Creatorn (`stPeople`)
+    private var storyPersonen: [String] {
+        kreis.freunde.filter { !modell.aboAus.contains($0) } + modell.aboCreator.filter { !kreis.freunde.contains($0) }
+    }
+
     var body: some View {
         NavigationStack {
+            VStack(spacing: 0) {
+            StoriesLeiste(ich: uid, personen: storyPersonen)
             GeometryReader { geo in
                 let l = liste
                 ZStack {
@@ -157,7 +164,7 @@ struct EntdeckenSeite: View {
                     }
                 }
             }
-            .ignoresSafeArea(edges: .top)
+            }
             .background(Color.black)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

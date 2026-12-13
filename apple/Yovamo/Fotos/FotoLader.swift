@@ -14,10 +14,13 @@ enum FotoQuelle: Hashable, Sendable, Identifiable {
     /// Bild steht direkt im Dokument (`data:image/…;base64,…` oder reines Base64):
     /// Profilbilder, veröffentlichte Orte (`recs`, `pub`), Stories – bis sie nach Storage umziehen
     case daten(String)
+    /// Story-Bild: `stories/{von}/items/{story}/img/0` Feld `d` (Base64), lesbar bis Ablauf in der Stufe
+    case story(von: String, story: String)
 
     var id: String {
         switch self {
         case let .reise(r, f): return "r|\(r)|\(f)"
+        case let .story(u, s): return "s|\(u)|\(s)"
         case let .daten(d): return "d|\(d.count)|\(d.hashValue)|\(d.suffix(24))"
         }
     }
@@ -55,6 +58,11 @@ final class FotoLader {
             switch quelle {
             case let .reise(reise, foto): daten = await Self.daten(reise: reise, foto: foto, ordner: ordner)
             case let .daten(text): daten = await Task.detached(priority: .userInitiated) { Self.dekodieren(text) }.value
+            case let .story(von, story):
+                let d = try? await Firestore.firestore().collection("stories").document(von).collection("items").document(story)
+                    .collection("img").document("0").getDocument()
+                let text = d?.data()?["d"] as? String
+                daten = text.flatMap(Self.dekodieren)
             }
             guard let daten, let voll = UIImage(data: daten) else { return nil }
             guard let kante else { return voll }

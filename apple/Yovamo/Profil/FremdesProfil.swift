@@ -48,6 +48,9 @@ struct FremdesProfil: View {
                             .padding(.horizontal, 13).padding(.vertical, 7)
                             .background(Farbe.feld, in: Capsule())
                     }
+                    if FreundeModell.shared.bereit {
+                        HighlightsLeiste(uid: uid, ich: ich, freund: beziehung == .freund)
+                    }
                     ProfilReiterLeiste(reiter: $reiter)
                     inhalt
                     if beitraege.quelle == .oeffentlich && !beitraege.laedt {

@@ -20,6 +20,7 @@ struct ProfilSeite: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     ProfilKopf(uid: uid, zahlen: zahlen)
+                    HighlightsLeiste(uid: uid, ich: uid, freund: true)
                     ProfilReiterLeiste(reiter: $reiter)
                     inhalt
                 }
