@@ -132,7 +132,7 @@ struct ReisePlanTests {
             case .platzhalter(let o, let n): return "ph:\(o.id):\(n)"
             }
         }
-        #expect(art == ["start", "weg:oepnv", "1:p1", "ph:p2:2", "weg:fuss", "2:p3", "heim:oepnv", "ende"])
+        #expect(art == ["start", "weg:oepnv", "1:p1", "ph:p2:2", "weg:walk", "2:p3", "heim:oepnv", "ende"])
         // Beobachter: keine Platzhalter, keine Wege
         let b = r.planZeilen("2027-05-02", beobachter: true)
         #expect(b.count == 4)
