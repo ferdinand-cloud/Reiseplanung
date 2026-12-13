@@ -27,7 +27,7 @@ struct UnterkuenfteSeite: View {
                 if !beobachter { luecken }
                 if !beobachter { kandidaten }
                 if kannAendern {
-                    Button { suche = standardZeitraum } label: { RundKnopf(symbol: "magnifyingglass", text: "Unterkunft suchen") }
+                    Button { suche = standardZeitraum } label: { BeschrifteterKnopf(symbol: "magnifyingglass", text: "Unterkunft suchen") }
                         .buttonStyle(.plain)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 4)

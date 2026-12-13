@@ -5,3 +5,10 @@
 # Haupt-Thread
 leer
 bausteine
+
+# Planer und Tagesplan
+planer-reise
+planer-planer
+planer-tag
+planer-unterkuenfte
+planer-einstellungen

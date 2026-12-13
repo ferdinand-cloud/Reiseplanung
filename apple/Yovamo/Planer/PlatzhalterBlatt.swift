@@ -135,10 +135,10 @@ struct PlatzhalterBlatt: View {
                     }
                     if kannAendern {
                         HStack(spacing: 22) {
-                            Button { gemerktOffen = true } label: { RundKnopf(symbol: "bookmark", text: "Aus Gemerkt", zahl: gemerktFrei.count) }
+                            Button { gemerktOffen = true } label: { BeschrifteterKnopf(symbol: "bookmark", text: "Aus Gemerkt", zahl: gemerktFrei.count) }
                                 .disabled(gemerktFrei.isEmpty)
                                 .opacity(gemerktFrei.isEmpty ? 0.5 : 1)
-                            Button { sucheOffen = true } label: { RundKnopf(symbol: "magnifyingglass", text: "Ort suchen") }
+                            Button { sucheOffen = true } label: { BeschrifteterKnopf(symbol: "magnifyingglass", text: "Ort suchen") }
                         }
                         .buttonStyle(.plain)
                         .frame(maxWidth: .infinity)

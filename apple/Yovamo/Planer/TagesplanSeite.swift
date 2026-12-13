@@ -157,13 +157,13 @@ struct TagesplanSeite: View {
     private func hinzufuegen(_ t: Tag) -> some View {
         let n = GemerktBlatt.liste(reise, t.schluessel).count
         return HStack(spacing: 14) {
-            Button { gemerktOffen = true } label: { RundKnopf(symbol: "bookmark", text: "Gemerkt", zahl: n) }
+            Button { gemerktOffen = true } label: { BeschrifteterKnopf(symbol: "bookmark", text: "Gemerkt", zahl: n) }
                 .disabled(n == 0)
                 .opacity(n == 0 ? 0.5 : 1)
-            Button { sucheOffen = true } label: { RundKnopf(symbol: "magnifyingglass", text: "Ort suchen") }
-            Button { platzhalterNeu = true } label: { RundKnopf(symbol: "circle.dashed", text: "Platzhalter") }
+            Button { sucheOffen = true } label: { BeschrifteterKnopf(symbol: "magnifyingglass", text: "Ort suchen") }
+            Button { platzhalterNeu = true } label: { BeschrifteterKnopf(symbol: "circle.dashed", text: "Platzhalter") }
             Button { tagebuchOffen = true } label: {
-                RundKnopf(symbol: "book", text: reise.tagebuch(t.schluessel) == nil ? "Tagebuch" : "Tagebuch ändern")
+                BeschrifteterKnopf(symbol: "book", text: reise.tagebuch(t.schluessel) == nil ? "Tagebuch" : "Tagebuch ändern")
             }
         }
         .buttonStyle(.plain)
