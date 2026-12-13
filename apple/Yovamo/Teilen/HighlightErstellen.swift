@@ -286,7 +286,7 @@ struct HighlightErstellen: View {
         let a = vis == "all" ? it.filter { lv($0) == 2 } : []
         let profilName = ProfilLader.shared.profil(ich)?.name ?? ""
         for (stufe, l) in [("f", f), ("a", a)] {
-            var bilder: [[String: Any]] = []
+            var bilder: [JSONWert] = []
             var summe = 0
             for e in l {
                 guard let b = await FotoLader.shared.bild(e.quelle(ich: ich)),
@@ -295,11 +295,14 @@ struct HighlightErstellen: View {
                 if summe + u.count > 850_000 && !bilder.isEmpty { break }
                 summe += u.count
                 let ort = e.istStory ? nil : daten[e.reise]?["places"]?[Sichtbarkeit.wurzel(daten[e.reise] ?? .null, e.ort)]
-                bilder.append(["u": u, "n": ort?["n"]?.text ?? "", "c": ort?["c"]?.text ?? "",
-                               "tr": e.istStory ? "" : (reisen.first { $0.id == e.reise }?.name ?? ""), "cov": e.foto == cov])
+                bilder.append(.objekt(["u": .text(u), "n": .text(ort?["n"]?.text ?? ""), "c": .text(ort?["c"]?.text ?? ""),
+                                       "tr": .text(e.istStory ? "" : (reisen.first { $0.id == e.reise }?.name ?? "")),
+                                       "cov": .wahr(e.foto == cov)]))
             }
-            await kopieSetzen(ich: ich, id: id, lv: stufe, daten: bilder.isEmpty ? nil : [
-                "by": ich, "lv": stufe, "n": n, "ph": bilder, "at": Int64(at), "upd": Int64(jetzt), "name": profilName])
+            // Sendable (JSONWert) über die Actor-Grenze, erst dort in Firestore-Werte umwandeln
+            await kopieSetzen(ich: ich, id: id, lv: stufe, daten: bilder.isEmpty ? nil : .objekt([
+                "by": .text(ich), "lv": .text(stufe), "n": .text(n), "ph": .liste(bilder),
+                "at": .zahl(Double(Int64(at))), "upd": .zahl(Double(Int64(jetzt))), "name": .text(profilName)]))
         }
     }
 
@@ -340,9 +343,9 @@ struct HighlightErstellen: View {
         }
     }
 
-    nonisolated static func kopieSetzen(ich: String, id: String, lv: String, daten: sending [String: Any]?) async {
+    nonisolated static func kopieSetzen(ich: String, id: String, lv: String, daten: JSONWert?) async {
         let ref = Firestore.firestore().collection("hls").document(ich).collection("items").document("\(id)_\(lv)")
-        if let daten { try? await ref.setData(daten) } else { try? await ref.delete() }
+        if let d = daten?.firestore as? [String: Any] { try? await ref.setData(d) } else { try? await ref.delete() }
     }
 
     private func loeschen() async {
