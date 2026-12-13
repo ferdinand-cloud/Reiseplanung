@@ -3,6 +3,26 @@ import UIKit
 import FirebaseFirestore
 import FirebaseStorage
 
+// Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“ (apple/ZUSTAENDIGKEIT.md).
+// Schnittstelle stabil halten: FotoLader.shared.bild(reise:foto:kante:), FotoKachel(reise:foto:kante:),
+// FotoGalerie(reise:fotos:aktuell:) werden von anderen Bereichen benutzt.
+
+/// Woher ein Bild kommt
+enum FotoQuelle: Hashable, Sendable, Identifiable {
+    /// Reisefoto: Dokument `trips/{reise}/photos/{foto}`, Bild in Storage oder alt als Base64
+    case reise(reise: String, foto: String)
+    /// Bild steht direkt im Dokument (`data:image/…;base64,…` oder reines Base64):
+    /// Profilbilder, veröffentlichte Orte (`recs`, `pub`), Stories – bis sie nach Storage umziehen
+    case daten(String)
+
+    var id: String {
+        switch self {
+        case let .reise(r, f): return "r|\(r)|\(f)"
+        case let .daten(d): return "d|\(d.count)|\(d.hashValue)|\(d.suffix(24))"
+        }
+    }
+}
+
 /// Reisefotos laden wie die Web-App (`phGet`/`fstLoad`): Dokument `trips/{reise}/photos/{foto}`;
 /// `st: 1` → Bild aus Storage `trips/{reise}/fotos/{foto}` über die Regeln (nie downloadURL),
 /// sonst alt `data` (Base64 in Firestore). Zwischenspeicher: Speicher + Gerät (Caches, löscht iOS bei Platzmangel).
@@ -22,12 +42,21 @@ final class FotoLader {
 
     /// Vorschaubild (kurze Seite ~ `kante` pt) oder volles Bild (`kante` = nil)
     func bild(reise: String, foto: String, kante: CGFloat? = nil) async -> UIImage? {
-        let schluessel = "\(foto)|\(kante.map { Int($0) } ?? 0)"
+        await bild(.reise(reise: reise, foto: foto), kante: kante)
+    }
+
+    /// Bild aus beliebiger Quelle, gleicher Zwischenspeicher
+    func bild(_ quelle: FotoQuelle, kante: CGFloat? = nil) async -> UIImage? {
+        let schluessel = "\(quelle.id)|\(kante.map { Int($0) } ?? 0)"
         if let b = speicher.object(forKey: schluessel as NSString) { return b }
         if let t = laufend[schluessel] { return await t.value }
         let t = Task<UIImage?, Never> { [ordner] in
-            guard let daten = await Self.daten(reise: reise, foto: foto, ordner: ordner),
-                  let voll = UIImage(data: daten) else { return nil }
+            let daten: Data?
+            switch quelle {
+            case let .reise(reise, foto): daten = await Self.daten(reise: reise, foto: foto, ordner: ordner)
+            case let .daten(text): daten = await Task.detached(priority: .userInitiated) { Self.dekodieren(text) }.value
+            }
+            guard let daten, let voll = UIImage(data: daten) else { return nil }
             guard let kante else { return voll }
             let skala: CGFloat = 3
             let f = kante * skala / max(1, min(voll.size.width, voll.size.height))
@@ -41,6 +70,17 @@ final class FotoLader {
         return b
     }
 
+    /// Schon geladen? (für sofortiges Zeichnen ohne Ladeumriss)
+    func sofort(_ quelle: FotoQuelle, kante: CGFloat? = nil) -> UIImage? {
+        speicher.object(forKey: "\(quelle.id)|\(kante.map { Int($0) } ?? 0)" as NSString)
+    }
+
+    /// „data:image/jpeg;base64,…“ oder reines Base64
+    nonisolated static func dekodieren(_ text: String) -> Data? {
+        let teil = text.split(separator: ",", maxSplits: 1).last.map(String.init) ?? text
+        return Data(base64Encoded: teil, options: .ignoreUnknownCharacters)
+    }
+
     private static func daten(reise: String, foto: String, ordner: URL) async -> Data? {
         let datei = ordner.appendingPathComponent(foto.replacingOccurrences(of: "/", with: "_") + ".jpg")
         if let d = try? Data(contentsOf: datei) { return d }
@@ -50,9 +90,7 @@ final class FotoLader {
             let v = dok.data() ?? [:]
             var d: Data?
             if let alt = v["data"] as? String {
-                // „data:image/jpeg;base64,…“ oder reines Base64
-                let teil = alt.split(separator: ",", maxSplits: 1).last.map(String.init) ?? alt
-                d = Data(base64Encoded: teil)
+                d = dekodieren(alt)
             } else if v["st"] != nil {
                 d = try await Storage.storage().reference(withPath: "trips/\(reise)/fotos/\(foto)").data(maxSize: 4 * 1024 * 1024)
             }
@@ -64,75 +102,43 @@ final class FotoLader {
     }
 }
 
-/// Quadratisches Vorschaubild, lädt selbst
+/// Quadratisches Vorschaubild, lädt selbst (Reisefoto)
 struct FotoKachel: View {
     let reise: String
     let foto: String
     var kante: CGFloat = 64
+
+    var body: some View {
+        FotoFlaeche(quelle: .reise(reise: reise, foto: foto), kante: kante)
+            .frame(width: kante, height: kante)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+/// Füllt den gegebenen Rahmen mit dem Bild (beschnitten). Laden: ruhiger Umriss, Bild blendet weich ein (BEWEGUNG.md 8.1).
+struct FotoFlaeche: View {
+    let quelle: FotoQuelle
+    /// Kante des Vorschaubilds in pt (nil = volles Bild)
+    var kante: CGFloat? = 64
     @State private var bild: UIImage?
     @State private var fehlt = false
 
     var body: some View {
-        ZStack {
-            Rectangle().fill(Farbe.feld)
-            if let bild {
-                Image(uiImage: bild).resizable().scaledToFill()
-            } else if fehlt {
-                Image(systemName: "photo").foregroundStyle(Farbe.leise)
-            } else {
-                ProgressView().controlSize(.small)
+        Rectangle().fill(Farbe.feld)
+            .overlay {
+                if let bild {
+                    Image(uiImage: bild).resizable().scaledToFill()
+                        .transition(.opacity)
+                } else if fehlt {
+                    Image(systemName: "photo").foregroundStyle(Farbe.leise)
+                }
             }
-        }
-        .frame(width: kante, height: kante)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .task(id: foto) {
-            bild = await FotoLader.shared.bild(reise: reise, foto: foto, kante: kante)
-            fehlt = bild == nil
-        }
-    }
-}
-
-/// Vollbild-Galerie: Wischen links/rechts, nach unten schließen (wie die Web-App)
-struct FotoGalerie: View {
-    let reise: String
-    let fotos: [String]
-    @State var aktuell: String
-    @Environment(\.dismiss) private var schliessen
-
-    var body: some View {
-        TabView(selection: $aktuell) {
-            ForEach(fotos, id: \.self) { f in
-                VollFoto(reise: reise, foto: f).tag(f)
+            .clipped()
+            .task(id: quelle) {
+                if let b = FotoLader.shared.sofort(quelle, kante: kante) { bild = b; return }
+                let b = await FotoLader.shared.bild(quelle, kante: kante)
+                withAnimation(.easeOut(duration: 0.25)) { bild = b }
+                fehlt = b == nil
             }
-        }
-        .tabViewStyle(.page(indexDisplayMode: fotos.count > 1 ? .automatic : .never))
-        .background(.black)
-        .ignoresSafeArea()
-        .overlay(alignment: .topTrailing) {
-            Button(role: .close) { schliessen() }
-                .buttonStyle(.glass)
-                .padding(16)
-        }
-        .gesture(DragGesture(minimumDistance: 30).onEnded { g in
-            if g.translation.height > 120 && abs(g.translation.width) < 80 { schliessen() }
-        })
-    }
-}
-
-struct VollFoto: View {
-    let reise: String
-    let foto: String
-    @State private var bild: UIImage?
-
-    var body: some View {
-        ZStack {
-            if let bild {
-                Image(uiImage: bild).resizable().scaledToFit()
-            } else {
-                ProgressView().tint(.white)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: foto) { bild = await FotoLader.shared.bild(reise: reise, foto: foto) }
     }
 }
