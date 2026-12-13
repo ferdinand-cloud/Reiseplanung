@@ -912,6 +912,7 @@ body.pvfull.rc-on #rc{visibility:hidden}
 .cm-m{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:3px;font-size:12px;color:var(--muted);font-weight:500}
 .cm-m button{border:0;background:none;padding:0;font:600 12px/1.3 var(--f-body);color:var(--ink);cursor:pointer}
 .cm-m .cm-del{color:var(--muted);font-weight:500}
+.cm-m .cm-rep{color:var(--muted);font-weight:500}
 .cm-hrt{flex:0 0 26px;border:0;background:none;padding:2px 0 0;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted);font:500 11px/1 var(--f-body);cursor:pointer}
 .cm-hrt svg{width:16px;height:16px}
 .cm-hrt.on{color:#E0245E}
@@ -6052,6 +6053,7 @@ img.an-av{background:var(--fill)}
 #stV .stv-n b{font:600 14.5px/1.2 var(--f-body);overflow:hidden;text-overflow:ellipsis}#stV .stv-n small{font:400 12.5px/1.2 var(--f-body);opacity:.8}
 #stV .stv-b{all:unset;width:38px;height:38px;flex:none;display:grid;place-items:center;cursor:pointer;filter:drop-shadow(0 1px 6px rgba(0,0,0,.5))}
 #stV .stv-b svg{width:22px;height:22px}
+#stV .stv-rep svg{width:19px;height:19px}
 #stV .stv-lk.on{color:#C4584F}
 #stV .stv-pl{all:unset;cursor:pointer;position:absolute;left:14px;max-width:calc(100% - 28px);bottom:calc(var(--sab) + 78px);display:inline-flex;align-items:center;gap:5px;padding:7px 10px 7px 8px;border-radius:17px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#1C1C1E;font:600 13px/1.2 var(--f-body);box-sizing:border-box}
 #stV .stv-pl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -6130,6 +6132,7 @@ body.st-open #cfPop,body.st-open .cfpop{z-index:9100}
 .ag-pg .fb-it > span:nth-child(2){display:flex;flex-direction:column;min-width:0}
 .ag-pg .fb-tx{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 .ag-pg .fb-acts{display:flex;gap:8px;margin-top:8px}
+.ag-pg a.ag-row{color:inherit;text-decoration:none}
 .ag-pg .fb-it.done{opacity:.6}
 .ag-pg .fb-del{color:var(--del)}
 /* Eigenes Profil im Aufbau der fremden Profilseite (D1, Ferdinand 07.12.2026): Kopf/Zahlen/Knöpfe wie .pfo, Klassen pf-* bleiben für Rundgang/Tests */
@@ -8788,6 +8791,10 @@ body.gated #suPop.su-pop > .pop-card:has(> .pop-head){margin:0 !important;width:
 .su-card .su-err{margin:10px 6px 0;min-height:2.9em;font:400 13.5px/1.45 var(--f-body);color:var(--del,#C4584F) !important}
 .su-card .su-err:empty{display:none}
 .su-card .su-after{margin:10px 0 0;text-align:center;font:400 13px/1.4 var(--f-body);color:var(--muted)}
+/* Zustimmung zu Nutzungsbedingungen bei der Registrierung (Store-Pflicht, 13.12.2026) */
+.su-card .su-tos{display:flex;gap:10px;align-items:flex-start;margin:12px 6px 0;font:400 13px/1.45 var(--f-body);color:var(--muted);cursor:pointer}
+.su-card .su-tos input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--acc,#3B82F6)}
+.su-card .su-tos a{color:var(--acc,#3B82F6);text-decoration:none}
 /* Navigation: ein Knopf für die Ausrichtung (Kompass rechts über dem Bereich unten); der allgemeine Kompass ruht solange */
 body.navon #compass{display:none !important}
 
@@ -11168,7 +11175,7 @@ function frWatch(){
   var meFirst = true, meSig = null;
   frUnsub.push(fbDb.collection("profiles").doc(uid0).onSnapshot(function(d){ var v = d.exists ? d.data() : null, sg = JSON.stringify(v);
     if(!meFirst && sg===meSig) return; meSig = sg; PROF = v; refreshSettings(); navAv(); if(profOpen) renderProfile(); if(!meFirst) stRowRender();
-    if(meFirst){ meFirst = false; setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); } }, function(){}));
+    if(meFirst){ meFirst = false; setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); setTimeout(tosCheck, 2600); } }, function(){}));
   var FI = [], FO = [], NAMES = FRNAMES, gotI = false, gotO = false, folOk = null, mailDone = {};
   var nameOf = function(u, alt){ if(u) pfWatch(u); return NAMES[u] || alt || ""; };   // Name/Creator kommen live über pfGot, danach FRUPD
   var upd = function(){
@@ -12710,7 +12717,7 @@ function abpLoad(force){
 }
 // Wessen Beitrag? (Schlüssel beginnt mit der Konto-ID) – nicht abonnierte Freunde erscheinen in Entdecken nirgends
 function dcBy(r){ return r.by || String(r.key||"").split("/")[0]; }
-function dcShowFriend(r){ var u = dcBy(r); return !isFriendU(u) || aboOn(u); }
+function dcShowFriend(r){ var u = dcBy(r); return !isBlocked(u) && (!isFriendU(u) || aboOn(u)); }   // Blockierte nie (Apple 1.2)
 var DCREP = ["Unangemessen oder beleidigend", "Werbung oder Spam", "Falscher Ort oder falsche Angaben", "Persönliche Daten anderer"];
 function dcReport(k){
   var r = DC.byKey[k]; if(!r || !r.pub) return;
@@ -12877,7 +12884,7 @@ function dcCatMenu(){
     CATS.filter(function(c){ return cc[c[0]] || dcCat[c[0]]; }).map(function(c){ return row(c[0], "<span style=\"display:grid;color:"+catCol(c[0])+"\">"+icon(c[0])+"</span>", c[1], cc[c[0]]||0, !!dcCat[c[0]]); }).join("");
 }
 function dcList(allCats){
-  var tg = dcTgt(), hid = pubHidden(), list = dcSrc==="abos" ? ABP.items.filter(function(r){ return !hid[r.pid] && !isFriendU(r.by); }) : DC.items.filter(dcShowFriend);
+  var tg = dcTgt(), hid = pubHidden(), list = dcSrc==="abos" ? ABP.items.filter(function(r){ return !hid[r.pid] && !isFriendU(r.by) && !isBlocked(r.by); }) : DC.items.filter(dcShowFriend);
   if(dcSrc==="all") PUB.items.forEach(function(r){ if(!hid[r.pid] && dcShowFriend(r) && !list.some(function(x){ return x.key===r.key; })) list.push(r); });
   if(dcDemoOn()) dcDemo().forEach(function(r){ DC.byKey[r.key] = r; if(dcSrc==="all" || (dcSrc==="friends" && !r.pub)) list.push(r); });
   if(tg && tg.z) list = list.filter(function(r){ return r.la && zielHas(tg.t, {la:+r.la, lo:+r.lo}); });
@@ -15449,9 +15456,9 @@ function chActOpen(el){
   var it = function(k, icn, t, cls, extra){ return "<button type=\"button\" role=\"menuitem\" data-cha=\""+k+"\""+(cls ? " class=\""+cls+"\"" : "")+">"+ic(icn)+"<span>"+t+"</span>"+(extra || "")+"</button>"; };
   mn.innerHTML = "<small>"+esc(new Date(m.at || 0).toLocaleString("de-DE", {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}))+"</small>"+
     (gone ? "" : it("reply", "reply", "Antworten"))+(m.t ? it("copy", "copy", "Kopieren") : "")+(m.vo || m.al || m.poll ? it("fwdna", "send", "Weiterleiten", "na", "<em>bald</em>") : it("fwd", "send", "Weiterleiten"))+(gone ? "" : it("pin", "fix", pinned ? "Fixierung lösen" : "Fixieren"))+
-    (mine && !m.sys ? it("info", "info", "Info") : "")+it("sticker", "sticker", "Sticker hinzufügen", "na", "<em>bald</em>")+it("del", "del", "Für dich löschen", "del");
+    (mine && !m.sys ? it("info", "info", "Info") : "")+it("sticker", "sticker", "Sticker hinzufügen", "na", "<em>bald</em>")+(!mine && !m.sys && m.from ? it("report", "flag", "Melden", "del") : "")+it("del", "del", "Für dich löschen", "del");
   a.appendChild(mm); if(!gone) a.appendChild(rx); a.appendChild(mn); document.body.appendChild(a);
-  chActM = {id:id, a:a, el:el, kb:kbF};
+  chActM = {id:id, a:a, el:el, kb:kbF, dy:0};
   // Platz: Leiste über, Menü unter der Nachricht; passt es nicht, rückt alles zusammen ins Bild (Nachricht notfalls gekürzt)
   var rh = gone ? 0 : rx.offsetHeight, mh = mn.offsetHeight, rw = rx.offsetWidth, mw = mn.offsetWidth, ht = r.height;
   var lo = top0 + (rh ? rh + 10 : 0), hi = H - bot0 - mh - 10;
@@ -15461,7 +15468,7 @@ function chActOpen(el){
   var ax = function(w){ return cl(mine ? r.right - w : r.left, w); };
   rx.style.left = ax(rw)+"px"; rx.style.top = (y - rh - 10)+"px"; rx.style.transformOrigin = (mine ? "right" : "left")+" bottom";
   mn.style.left = ax(mw)+"px"; mn.style.top = (y + ht + 10)+"px"; mn.style.transformOrigin = (mine ? "right" : "left")+" top";
-  [mm, rx, mn].forEach(function(x){ x.__y = parseFloat(x.style.top) || 0; }); chActPos();
+  [mm, rx, mn].forEach(function(x){ x.__y = parseFloat(x.style.top) || 0; }); chActPos(); chActM.dy = y - r.top;
   if(vv){ chActM.vv = chActPos; vv.addEventListener("resize", chActPos); vv.addEventListener("scroll", chActPos); }
   el.style.visibility = "hidden"; document.body.classList.add("chact"); chNoSel();
   if(kbF){ requestAnimationFrame(function(){ if(chActM && chActM.kb===kbF) try { kbF.blur(); } catch(x){} }); }
@@ -15495,9 +15502,10 @@ function chActDo(k, b){ var o = chActM; if(!o) return; var id = o.id, m = chMsgB
     var mn = o.a.querySelector(".cha-menu"); if(mn) mn.style.opacity = "0"; return; }
   if(k==="sticker"){ toast("Sticker sind noch nicht verfügbar", false); return; }
   if(k==="fwdna"){ toast((m && m.al ? "Alben" : m && m.poll ? "Abstimmungen" : "Sprachnachrichten")+" weiterleiten ist noch nicht verfügbar", false); return; }
-  if(k==="fwd" || k==="del") o.kb = null;   // dort folgt ein eigenes Fenster: Tastatur nicht wieder öffnen
+  if(k==="fwd" || k==="del" || k==="report") o.kb = null;   // dort folgt ein eigenes Fenster: Tastatur nicht wieder öffnen
   chActClose();
   if(k==="reply") chReSet(id);
+  else if(k==="report") repMsg(chOpen, m);
   else if(k==="copy"){ var t = m && m.t || ""; try { navigator.clipboard.writeText(t).then(function(){ toast("Kopiert", false); }, function(){ toast("Kopieren nicht möglich", false); }); } catch(x){ toast("Kopieren nicht möglich", false); } }
   else if(k==="fwd") chFwdOpen(id);
   else if(k==="pin") chPinSet(id);
@@ -17987,7 +17995,7 @@ function accMainHTML(){
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   return h+"</div>";
 }
-var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-blk":"Blockiert", "s-uname":"Benutzername", "s-daten":"Daten", "s-muell":"Datenmüll prüfen", "s-hilfe":"Hilfe und Info"};
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-blk":"Blockiert", "s-repin":"Meldungen", "s-uname":"Benutzername", "s-daten":"Daten", "s-muell":"Datenmüll prüfen", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
 /* Einstellungen › App und Karte › Karte: dieselben Schalter wie auf der Karte bzw. in der Navigation (gleiche Speicher) */
 var MAPSETS = [["v3d", "map", "3D beim Hineinzoomen", "Karte kippt nah ran und zeigt Gebäude"], ["nav3d", "route", "Navigation in 3D", "Schräge Sicht beim Navigieren"], ["navrot", "compass", "Karte in Fahrtrichtung drehen", "Beim Navigieren; aus = Norden oben"]];
@@ -18058,7 +18066,7 @@ function accDschHTML(){
   h += "<div class=\"ag-lbl\">Deine Rechte</div><div class=\"ag-grp\">"+
     "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-daten\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Alle Daten herunterladen</b><small>Unter Daten</small></span><em class=\"chev\">›</em></button>"+
     "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-konto\"><span class=\"ag-ic\">"+ic("del")+"</span><span><b>Konto löschen</b><small>Unter Konto. Deine Beiträge erscheinen danach als „Gelöschter Nutzer“.</small></span><em class=\"chev\">›</em></button></div>";
-  h += "<p class=\"ag-note\">Eine vollständige Datenschutzerklärung folgt vor dem Start im App Store.</p>";
+  h += rechtHTML();
   return h;
 }
 /* Hilfe und Feedback (Ferdinand 07.12.): alle schicken Feedback, nur der Verwalter (Benutzername „ferdinand“) sieht es unter „Eingegangenes Feedback“.
@@ -18173,12 +18181,14 @@ function accSubHTML(v){
     h += fbFormHTML();
   } else if(v==="s-fbin"){
     h += fbInHTML();
+  } else if(v==="s-repin"){
+    h += repInHTML();
   } else if(v==="s-dsch"){
     h += accDschHTML();
   } else if(v==="s-geraet"){
     h += accDevHTML();
   } else if(v==="s-hilfe"){
-    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fb\"><span class=\"ag-ic\">"+ic("help")+"</span><span><b>Hilfe und Feedback</b><small>Frage stellen, Fehler melden, Idee schicken</small></span><em class=\"chev\">›</em></button>"+(keyAdmin() ? "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fbin\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>Eingegangenes Feedback</b><small>Nur für dich sichtbar</small></span><em class=\"chev\">›</em></button>" : "")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-dsch\"><span class=\"ag-ic\">"+ic("shield")+"</span><span><b>Datenschutz</b><small>Was privat bleibt, was andere sehen</small></span><em class=\"chev\">›</em></button>"+
+    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fb\"><span class=\"ag-ic\">"+ic("help")+"</span><span><b>Hilfe und Feedback</b><small>Frage stellen, Fehler melden, Idee schicken</small></span><em class=\"chev\">›</em></button>"+(keyAdmin() ? "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fbin\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>Eingegangenes Feedback</b><small>Nur für dich sichtbar</small></span><em class=\"chev\">›</em></button>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-repin\"><span class=\"ag-ic\">"+ic("flag")+"</span><span><b>Meldungen</b><small>Gemeldete Inhalte und Personen, binnen 24 Std. prüfen</small></span><em class=\"chev\">›</em></button>" : "")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-dsch\"><span class=\"ag-ic\">"+ic("shield")+"</span><span><b>Datenschutz</b><small>Was privat bleibt, Datenschutzerklärung, Impressum</small></span><em class=\"chev\">›</em></button>"+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("info")+"</span><span><b>Version</b><small id=\"accVer\">"+esc(ACCVER || "…")+"</small></span></div></div>";
     if(!ACCVER) try { caches.keys().then(function(ks){ ACCVER = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).map(function(k){ return k.replace("reiseplan-", ""); }).join(", ") || "unbekannt"; var e = $("accVer"); if(e) e.textContent = ACCVER; }); } catch(e){ ACCVER = "unbekannt"; }
   }
@@ -19308,7 +19318,7 @@ if(/[?&]kbdiag/.test(location.search) || (function(){ try { return !!localStorag
 /* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
 var ACCSTK = [];
 var ACCSC = {};   // Scrollstelle je Konto-Seite, solange eine Unterseite/Ansicht darüber liegt
-function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-muell") MUELL = null; if(v==="s-geraet") ACCDEV = null; if(v==="s-fbin") FBIN = null; if(v==="s-fb" && FB.ok) FB.msg = ""; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-muell") MUELL = null; if(v==="s-geraet") ACCDEV = null; if(v==="s-fbin") FBIN = null; if(v==="s-repin") REPIN = null; if(v==="s-fb" && FB.ok) FB.msg = ""; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
 function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
 function closeSettings(){ var el = $("acctPop");
   // Konto-Seite fährt nach rechts weg (Kopie, damit die echte Ebene sofort frei ist)
@@ -19562,6 +19572,8 @@ function openSignup(){
     "<button type=\"button\" class=\"gi-eye\" data-act=\"sueye\" aria-pressed=\"false\" aria-label=\"Passwort zeigen\">"+ic("eye")+"</button></label>"+
     "<label class=\"gi-row su-p2\">"+SU_IC.lock2+"<input type=\"password\" id=\"suPw2\" autocomplete=\"new-password\" minlength=\"8\" placeholder=\"Passwort bestätigen\" aria-label=\"Passwort bestätigen\"></label></div>"+
     "<p class=\"su-hint\" id=\"suHint\">Benutzername: 3–20 Zeichen aus a–z, 0–9 und . _ -<br>Passwort: mindestens 8 Zeichen</p><p class=\"su-err\" id=\"suErr\" role=\"alert\"></p>"+
+    // Store-Pflicht (Apple 1.2): Zustimmung zu Nutzungsbedingungen mit „keine Toleranz“ vor dem Konto
+    "<label class=\"su-tos\"><input type=\"checkbox\" id=\"suTos\"><span>Ich stimme den <a href=\""+rechtUrl("nutzungsbedingungen")+"\" target=\"_blank\" rel=\"noopener\">Nutzungsbedingungen</a> zu (keine Beleidigungen, Belästigung oder anstößigen Inhalte) und habe die <a href=\""+rechtUrl("datenschutz")+"\" target=\"_blank\" rel=\"noopener\">Datenschutzerklärung</a> gelesen.</span></label>"+
     "<div class=\"pop-foot\"><button type=\"submit\" class=\"pf-go\">Konto erstellen</button><p class=\"su-after\">Danach bestätigst du deine E-Mail über einen Link.</p></div></form>");
   // Kein Fokus von selbst (Ferdinand 10.12. 18:28, „geht zu weit nach oben und wieder runter“): ein Fokus ohne Fingertipp öffnet am iPhone keine Tastatur,
   // die App hob den Bereich aber schon für die vorhergesagte Tastatur an (KBPRED) und senkte ihn wieder. Die Tastatur kommt erst beim Antippen eines Felds.
@@ -19576,6 +19588,7 @@ function suCreate(sm, sn, p1, sb){
     var u = cr && cr.user;
     return nameClaim(u.uid, sn, "").then(function(){
       acct.suBusy = false; closeSignup(); acct.msg = "";
+      try { fbDb.collection("profiles").doc(u.uid).set({tos:TOSV, tosAt:Date.now()}, {merge:true}).catch(function(){}); } catch(x){}   // Zustimmung (Häkchen) festhalten
       return sendVerify(u).then(function(){ acct.vmsg = ""; }, function(er2){ acct.vmsg = "Bestätigungs-E-Mail konnte nicht gesendet werden: "+acctErr(er2); }).then(function(){ authApply(u); });
     }, function(e){
       var taken = e && e.message==="taken";
@@ -19836,7 +19849,7 @@ function pfoMore(){ if(!PFO) return; var u = PFO.uid, st = frState(u), nm = atn(
   var h = "<div class=\"pop-card pfo-menu\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mehr\"><div class=\"pop-head\"><h4>"+esc(nm)+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list\">"+
     sub+soon("Profil teilen")+
     (st==="friend" ? "<button type=\"button\" class=\"del\" data-act=\"pfounf\">Freundschaft beenden</button>" : st==="requested" || st==="following" ? "<button type=\"button\" data-act=\"pfounf\">Anfrage zurückziehen</button>" : "")+
-    "<button type=\"button\" class=\"del\" data-act=\"pfoblk\">"+(isBlocked(u) ? "Nicht mehr blockieren" : "Blockieren")+"</button>"+soon("Melden")+"</div></div>";
+    "<button type=\"button\" class=\"del\" data-act=\"pfoblk\">"+(isBlocked(u) ? "Nicht mehr blockieren" : "Blockieren")+"</button><button type=\"button\" class=\"del\" data-act=\"pforep\">Melden</button></div></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; }
 function pfoChat(){ if(!PFO) return; var u = PFO.uid; if(!canMsg(u, PFO.prof)){ toast(isBlocked(u) ? "Du hast diese Person blockiert." : "Chatten könnt ihr, sobald ihr befreundet seid.", false); return; }
   var cid = chWith(u); if(!cid) return;
@@ -19868,6 +19881,7 @@ function pfoAct(a, t){ var u = PFO && PFO.uid;
     case "pfoacc": folAccept(u); pfoLater(u); break;
     case "pforej": folDecline(u); pfoLater(u); break;
     case "pfounf": pfoUnf(); break;
+    case "pforep": closeCatPop(); repUser(u, chName(u)); break;
     case "pfoblk": closeCatPop(); blkSet(u, chName(u), !isBlocked(u), function(){ pfoLater(u); }); break;
     case "pfosub": closeCatPop(); if(typeof aboSet==="function" && typeof aboOn==="function"){ var on = !aboOn(u); aboSet(u, on); pfoLater(u); } else toast("Noch nicht verfügbar", false); break;
     case "pfomytrip": var tid = t.getAttribute("data-trip"); pfoClose(true); chiClose(true); closeChPage(); if(S.trips[tid] && tid!==S.cur){ grpSel = ""; S.cur = tid; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;
@@ -20201,6 +20215,7 @@ function stShow(){
   el.setAttribute("aria-label", mine ? "Deine Story" : "Story von "+chName(P.u));
   el.innerHTML = "<div class=\"stv-img\">"+(x.th ? "<img class=\"stv-th\" src=\""+x.th+"\" alt=\"\">" : "")+"</div><div class=\"stv-bars\">"+P.L.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
     "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? " · Gruppe" : "")+"</small></span>"+
+    (mine ? "" : "<button type=\"button\" class=\"stv-b stv-rep\" data-sv=\"report\" aria-label=\"Story melden\">"+ic("flag")+"</button>")+
     "<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
     "<div class=\"stv-sh\"></div>"+(x.an && typeof anStoryHTML==="function" ? anStoryHTML(x, P.u, mine) : "")+(x.tx ? "<div class=\"stv-tx\">"+esc(x.tx).replace(/\n/g, "<br>")+"</div>" : "")+(typeof tgLine==="function" ? tgLine("s", P.u, x.id, "stv-tg") : "")+
     (x.pl && x.pl.n ? "<button type=\"button\" class=\"stv-pl\" data-sv=\"place\">"+ic("pin")+"<span>"+esc(x.pl.n)+(x.tr ? " · "+esc(x.tr) : "")+"</span>"+ic("chev")+"</button>" : "")+
@@ -20244,7 +20259,7 @@ function stBind(el){
     var r = el.getBoundingClientRect(); stStep(e.clientX - r.left < r.width/3 ? -1 : 1); };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
   el.addEventListener("click", function(e){ var b = e.target.closest("[data-sv]"); if(!b) return; e.stopPropagation(); var a = b.getAttribute("data-sv"), x = stCur();
-    if(a==="close") stClose(); else if(a==="like") stLike(); else if(a==="send") stReply(); else if(a==="place") stPlace(x);
+    if(a==="close") stClose(); else if(a==="report"){ var ow = STV && STV.Q[STV.q].u; stClose(true); repStory(ow, x); } else if(a==="like") stLike(); else if(a==="send") stReply(); else if(a==="place") stPlace(x);
     else if(a==="views") stViews(); else if(a==="vwclose") stViewsClose(); else if(a==="hl") stHlPanel(); else if(a==="hladd") stHlAdd(x && x.id, b.getAttribute("data-v")); else if(a==="hlnew") stHlNew(x && x.id);
     else if(a==="del") stDel(x && x.id);
     else if(a==="ansend"){ var k = b.getAttribute("data-v"); stClose(true); if(typeof closeDcPage==="function") closeDcPage(); anSendOpen(k); }
@@ -20368,7 +20383,7 @@ function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.use
   var me = acct.user.uid, now = Date.now(), exp = now + stDur()*3600000, ref = stCol(me).doc(), g = U.lv==="g" ? ((Array.isArray(FG) ? FG : []).filter(function(x){ return x.id===U.g; })[0]) : null;
   if(U.lv==="g" && !g){ toast("Wähle eine Gruppe", false); return; }
   var pl = U.pl ? {n:U.pl.n, c:U.pl.c, la:U.pl.la, lo:U.pl.lo, addr:U.pl.addr||""} : null;
-  var tx = String(U.tx||"").trim().slice(0, 200), d = {by:me, lv:U.lv, at:now, tx:tx, exp:stTs(exp), th:U.th||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
+  var tx = String(U.tx||"").trim().slice(0, 200); if(ugcStop(tx)) return; var d = {by:me, lv:U.lv, at:now, tx:tx, exp:stTs(exp), th:U.th||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
   if(g) d.to = g.m.slice(0, 200);
   var tgs = (U.tg || []).slice(0, 20); if(tgs.length) d.tg = tgs;
   var x = {id:ref.id, tx:tx, by:me, lv:U.lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};
@@ -20861,15 +20876,17 @@ function blkWatch(){
 function blkStop(){ if(blkUn){ blkUn(); blkUn = null; } BLK = {list:[], by:{}, got:false}; }
 function isBlocked(u){ return !!(u && BLK.by[u]); }
 function blkRef(u){ return fbDb.collection("blocks").doc(acct.user.uid+"_"+u); }
-function blkSet(u, name, on, done){
+function blkSet(u, name, on, done, now){   // now: ohne Rückfrage (schon bestätigt, z. B. nach dem Melden)
   if(!fbDb || !acct.user || !u || u===acct.user.uid) return; var me = acct.user.uid, nm = atn(name || chName(u) || "");
   if(!on){ blkRef(u).delete().then(function(){ delete BLK.by[u]; BLK.list = BLK.list.filter(function(x){ return x.to!==u; }); toast(nm+" ist nicht mehr blockiert", false); if(done) done(); }, function(){ toast("Freigeben fehlgeschlagen", false); }); return; }
-  askChoice(nm+" blockieren?", nm+" kann dir dann nicht mehr schreiben, dich nicht anfragen oder abonnieren und dein Profil nicht öffnen. Eine Freundschaft endet. "+nm+" wird nicht benachrichtigt.", [{lbl:"Blockieren", cls:"del", fn:function(){
+  var go = function(){
     var b = fbDb.batch(); b.set(blkRef(u), {by:me, to:u, at:Date.now(), name:String(name || chName(u) || "").slice(0, 60)});
     b.delete(folRef(me, u)); b.delete(folRef(u, me));
     b.commit().then(function(){ BLK.by[u] = 1; if(typeof aboOn==="function" && aboOn(u) && typeof aboSet==="function") aboSet(u, false); if(typeof frAfter==="function") frAfter(); toast(nm+" ist blockiert", false); if(done) done(); },
       function(e){ toast("Blockieren fehlgeschlagen"+(e && e.code==="permission-denied" ? " (Regeln noch nicht veröffentlicht?)" : ""), false); });
-  }}]);
+  };
+  if(now){ go(); return; }
+  askChoice(nm+" blockieren?", nm+" kann dir dann nicht mehr schreiben, dich nicht anfragen oder abonnieren und dein Profil nicht öffnen. Eine Freundschaft endet. Kommentare und Beiträge von "+nm+" siehst du nicht mehr. "+nm+" wird nicht benachrichtigt.", [{lbl:"Blockieren", cls:"del", fn:go}]);
 }
 function pvGet(k){ var v = PROF && PROF.pv && PROF.pv[k]; return v==="a" || v==="f" ? v : (k==="msg" ? "f" : "a"); }
 function pvSet(k, v){
@@ -22139,6 +22156,100 @@ function rnpAct(a, el){ var id = el && el.getAttribute("data-trip"), v = el ? el
     case "rntavigap": toast("Kommt bald: Tavi schaut, was der Reise noch fehlt, und fragt nach – du bestätigst.", false); return true;
   }
   return false; }
+/*@@ src/teile/09n-melden.js @@*/
+/* ---------- Melden, Meldungen-Eingang, Wortfilter, Nutzungsbedingungen (Store-Pflicht Apple 1.2 und 5.1.1, 13.12.2026) ----------
+   reports/{ich}_{ziel} = {by, target, owner, reason, n, at, k, ref}  (Regeln (22), Test regeln-test-melden.mjs)
+     k: 'pub' Entdecken-Beitrag (ältere Meldungen ohne k), 'user' Person, 'msg' Chat-Nachricht, 'cmt' Kommentar, 'story' Story
+     target: pub = Beitrags-ID; user = "u~"+uid; msg = "m~"+chat+"~"+nachricht; cmt = "c~"+reise+"~"+kommentar; story = "s~"+besitzer+"~"+story
+     ref: Pfad in Firestore, damit der Verwalter den Inhalt findet und entfernen kann.
+   Lesen, erledigen, löschen nur der Verwalter (Benutzername „ferdinand“) unter Hilfe und Info › Meldungen. Apple erwartet Reaktion binnen 24 Std.
+   Wortfilter ugcBad(): grobe Beleidigungen/Hetze in Kommentaren und Story-Texten werden vor dem Senden abgewiesen (Apple 1.2 „filtering“).
+   Nutzungsbedingungen: Zustimmung bei der Registrierung (Häkchen) bzw. einmal nach dem Anmelden (profiles/{uid}.tos = TOSV). */
+var REPWHY = ["Belästigung oder Beleidigung", "Anstößige oder unangemessene Inhalte", "Hass, Gewalt oder Gefahr", "Spam oder Betrug", "Persönliche Daten anderer", "Sonstiges"];
+var REPK = {user:"Person", msg:"Nachricht", cmt:"Kommentar", story:"Story", pub:"Beitrag"};
+var REPQ = null, REPIN = null, REPDONE = null;
+var TOSV = 1, RECHT_URL = "https://ferdinand-cloud.github.io/Reiseplanung/recht/";
+function repDone(){ if(!REPDONE){ try { REPDONE = JSON.parse(lsGet("rp-repdone") || "{}") || {}; } catch(e){ REPDONE = {}; } } return REPDONE; }
+// o = {k, target, owner, name, n (Vorschau), ref}
+function repOpen(o){
+  if(!o || !o.target || !REPK[o.k]) return; if(!acct.user){ toast("Bitte erst anmelden", false); return; }
+  if(repDone()[o.target]){ toast("Schon gemeldet – wir kümmern uns darum.", false); return; }
+  REPQ = o; var what = REPK[o.k];
+  var h = "<div class=\"pop-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+esc(what)+" melden\"><div class=\"pop-head\"><h4>"+esc(what)+" melden</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
+    "<p class=\"note\" style=\"margin:0 2px 10px\">"+(o.n ? "„"+esc(String(o.n).slice(0, 80))+"“"+(o.name ? " von "+esc(atn(o.name)) : "")+". " : o.name && o.k==="user" ? esc(atn(o.name))+". " : "")+
+    "Was stimmt nicht? Wir prüfen jede Meldung innerhalb von 24 Stunden. "+(o.owner ? "Die Person erfährt nicht, wer gemeldet hat." : "")+"</p><div class=\"pop-list\" id=\"repList\">"+
+    REPWHY.map(function(x, i){ return "<button type=\"button\" data-act=\"repgo\" data-i=\""+i+"\">"+esc(x)+"</button>"; }).join("")+"</div></div>";
+  var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false;
+}
+function repGo(i){
+  var o = REPQ; REPQ = null; closeCatPop(); if(!o || !fbDb || !acct.user) return; var me = acct.user.uid;
+  var d = {by:me, target:o.target, owner:String(o.owner || "").slice(0, 128), reason:REPWHY[i] || "Sonstiges", n:String(o.n || o.name || "").slice(0, 200), at:Date.now(), k:o.k};
+  if(o.ref) d.ref = String(o.ref).slice(0, 300);
+  fbDb.collection("reports").doc(me+"_"+o.target).set(d).then(function(){
+    repDone()[o.target] = Date.now(); lsSet("rp-repdone", JSON.stringify(REPDONE));
+    if(o.after) o.after();
+    if(o.owner && o.owner!==me && !isBlocked(o.owner)) askChoice("Danke – gemeldet", "Wir prüfen das innerhalb von 24 Stunden. Möchtest du "+atn(o.name || chName(o.owner) || "diese Person")+" auch blockieren? Dann kann sie dir nicht mehr schreiben und dein Profil nicht öffnen.",
+      [{lbl:"Auch blockieren", cls:"del", fn:function(){ blkSet(o.owner, o.name || chName(o.owner), true, null, true); }}, {lbl:"Nicht blockieren", fn:function(){}}]);
+    else toast("Danke – gemeldet. Wir prüfen das innerhalb von 24 Stunden.", false);
+  }, function(e){ toast("Meldung konnte nicht gesendet werden"+(e && e.code==="permission-denied" ? " (schon gemeldet oder Regeln noch nicht veröffentlicht)" : "")+".", false); });
+}
+// Bausteine für die einzelnen Stellen
+function repUser(u, name){ if(!u) return; repOpen({k:"user", target:"u~"+u, owner:u, name:name || chName(u) || "", ref:"profiles/"+u}); }
+function repMsg(cid, m){ if(!cid || !m || !m.id) return; repOpen({k:"msg", target:"m~"+cid+"~"+m.id, owner:m.from || "", name:chName(m.from) || "", n:m.t || (m.ph || m.img ? "Foto" : m.vo ? "Sprachnachricht" : "Nachricht"), ref:"chats/"+cid+"/msgs/"+m.id}); }
+function repCmt(cid){ var c = typeof cmById==="function" ? cmById(cid) : null; if(!c || !S.cur) return;
+  repOpen({k:"cmt", target:"c~"+S.cur+"~"+c.id, owner:c.by || "", name:(typeof personName==="function" && personName(c.by)) || (CHPROF[c.by] && CHPROF[c.by].name) || "", n:c.text || "", ref:"trips/"+S.cur+"/"+(c.col || "comments")+"/"+c.id}); }
+function repStory(owner, x){ if(!owner || !x) return; repOpen({k:"story", target:"s~"+owner+"~"+x.id, owner:owner, name:chName(owner) || x.name || "", n:x.tx || "Story", ref:"stories/"+owner+"/items/"+x.id}); }
+
+/* Wortfilter: bewusst kurz (grobe Beleidigungen, Hetze, Drohungen), Wortgrenzen, Zahlen-Ersatz (3→e, 1→i …) wird zurückgerechnet.
+   Kein Ersatz für Melden/Prüfen, nur die erste Hürde. Liste bei Bedarf erweitern (auch Englisch). */
+var UGC_BAD = ["arschloch", "wichser", "hurensohn", "huso", "fotze", "missgeburt", "spast", "spasti", "schlampe", "nutte", "drecksau", "kanake", "kanacke", "neger", "nigger", "nigga",
+  "judensau", "untermensch", "sieg heil", "heil hitler", "vergasen", "ich bring dich um", "ich töte dich", "kill yourself", "kys", "faggot", "retard", "cunt", "motherfucker", "whore", "slut", "tranny"];
+function ugcNorm(t){ return " "+String(t || "").toLowerCase().replace(/[0134578@$]/g, function(c){ return {"0":"o", "1":"i", "3":"e", "4":"a", "5":"s", "7":"t", "8":"b", "@":"a", "$":"s"}[c]; })
+  .replace(/[^a-zäöüß ]+/g, " ").replace(/(.)\1{2,}/g, "$1$1").replace(/\s+/g, " ")+" "; }
+// auch als Wortteil (z. B. „Riesenarschloch“) nur diese eindeutigen; alle anderen nur als ganzes Wort (sonst träfe „spast“ auch „spastisch“)
+var UGC_SUB = ["arschloch", "wichser", "hurensohn", "missgeburt", "drecksau", "judensau", "untermensch", "motherfucker", "nigger"];
+function ugcBad(t){ var s = ugcNorm(t); return UGC_BAD.some(function(w){ return s.indexOf(" "+w+" ") > -1; }) || UGC_SUB.some(function(w){ return s.indexOf(w) > -1; }); }
+function ugcStop(t){ if(!ugcBad(t)) return false; toast("Das können wir so nicht veröffentlichen – bitte ohne Beleidigungen oder Hetze (Nutzungsbedingungen).", false); return true; }
+
+/* Verwalter: Hilfe und Info › Meldungen (wie „Eingegangenes Feedback“) */
+function repInLoad(){
+  if(!fbDb){ REPIN = {err:"Nicht verbunden", items:[]}; return; }
+  fbDb.collection("reports").orderBy("at", "desc").limit(200).get().then(function(qs){ REPIN = {items:qs.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })}; if(accView==="s-repin" && !$("acctPop").hidden) refreshSettings(); },
+    function(e){ REPIN = {err:e && e.code==="permission-denied" ? "Keine Berechtigung – ist die Firestore-Regel (22) veröffentlicht?" : "Laden fehlgeschlagen", items:[]}; if(accView==="s-repin" && !$("acctPop").hidden) refreshSettings(); });
+}
+function repInHTML(){
+  if(!REPIN){ repInLoad(); return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-wait\"></span><span><b>Wird geladen …</b></span></div></div>"; }
+  if(REPIN.err) return "<p class=\"ag-note err\">"+esc(REPIN.err)+"</p>";
+  if(!REPIN.items.length) return "<div class=\"ag-grp\"><div class=\"ag-row\"><span class=\"ag-ic\">"+ic("flag")+"</span><span><b>Keine Meldungen</b></span></div></div>";
+  var neu = REPIN.items.filter(function(x){ return x.st!=="ok"; }), alt = REPIN.items.filter(function(x){ return x.st==="ok"; });
+  var row = function(x){ var d = new Date(x.at || 0), late = x.st!=="ok" && Date.now() - (x.at || 0) > 864e5, who = x.owner ? (chName(x.owner) || x.owner) : "";
+    return "<div class=\"ag-row ag-txt fb-it"+(x.st==="ok" ? " done" : "")+"\" data-id=\""+esc(x.id)+"\"><span class=\"ag-ic\">"+ic("flag")+"</span><span><b>"+esc(REPK[x.k || "pub"] || "Beitrag")+" · "+esc(x.reason || "")+"</b>"+
+      "<small class=\"fb-meta\">"+esc(d.toLocaleDateString("de-DE")+" "+d.toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}))+(late ? " · älter als 24 Std." : "")+(who ? " · gemeldet: "+esc(atn(who)) : "")+"</small>"+
+      (x.n ? "<small class=\"fb-txt\">„"+esc(x.n)+"“</small>" : "")+(x.ref || x.target ? "<small class=\"fb-meta\">"+esc(x.ref || ("pub/"+x.target))+"</small>" : "")+
+      "<span class=\"fb-acts\">"+(x.owner ? "<button type=\"button\" class=\"btn g s\" data-act=\"repprof\" data-id=\""+esc(x.owner)+"\">Profil</button>" : "")+
+      "<button type=\"button\" class=\"btn g s\" data-act=\"repst\" data-id=\""+esc(x.id)+"\">"+(x.st==="ok" ? "Wieder offen" : "Erledigt")+"</button><button type=\"button\" class=\"btn g s fb-del\" data-act=\"repdel\" data-id=\""+esc(x.id)+"\">Löschen</button></span></span></div>"; };
+  var h = "<p class=\"ag-note\">Apple verlangt: innerhalb von 24 Stunden prüfen, anstößige Inhalte entfernen und wer sie verbreitet, sperren. Entfernen geht vorerst in der Firebase-Konsole über den angezeigten Pfad.</p>"+
+    "<div class=\"ag-lbl\">Offen ("+neu.length+")</div><div class=\"ag-grp\" id=\"repOpenL\">"+(neu.length ? neu.map(row).join("") : "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("ok")+"</span><span><b>Alles erledigt</b></span></div>")+"</div>";
+  if(alt.length) h += "<div class=\"ag-lbl\">Erledigt ("+alt.length+")</div><div class=\"ag-grp\">"+alt.map(row).join("")+"</div>";
+  return h;
+}
+function repSetSt(id){ var x = REPIN && REPIN.items.filter(function(i){ return i.id===id; })[0]; if(!x || !fbDb) return; var st = x.st==="ok" ? "neu" : "ok", old = x.st;
+  x.st = st; refreshSettings(); fbDb.collection("reports").doc(id).update({st:st}).catch(function(){ x.st = old; refreshSettings(); toast("Ändern fehlgeschlagen", false); }); }
+function repDel(id){ askChoice("Meldung löschen?", "Sie ist danach weg.", [{lbl:"Löschen", cls:"del", fn:function(){ if(!fbDb) return;
+  fbDb.collection("reports").doc(id).delete().then(function(){ if(REPIN) REPIN.items = REPIN.items.filter(function(i){ return i.id!==id; }); refreshSettings(); }, function(){ toast("Löschen fehlgeschlagen", false); }); }}]); }
+
+/* Rechtliches: eigene Seiten unter recht/ (auch als Adresse für App Store Connect) */
+function rechtUrl(f){ return RECHT_URL+f+".html"; }
+function rechtHTML(){ var a = function(f, i, t, s){ return "<a class=\"ag-row ag-nav\" href=\""+rechtUrl(f)+"\" target=\"_blank\" rel=\"noopener\"><span class=\"ag-ic\">"+ic(i)+"</span><span><b>"+esc(t)+"</b><small>"+esc(s)+"</small></span><em class=\"chev\">›</em></a>"; };
+  return "<div class=\"ag-lbl\">Rechtliches</div><div class=\"ag-grp\" id=\"rechtL\">"+a("nutzungsbedingungen", "info", "Nutzungsbedingungen", "Regeln für alle, keine Toleranz für Belästigung")+a("datenschutz", "shield", "Datenschutzerklärung", "Welche Daten, wofür, deine Rechte")+a("impressum", "mail", "Impressum und Kontakt", "Wer die App anbietet")+"</div>"; }
+// Einmal nach dem Anmelden (ältere Konten): Nutzungsbedingungen bestätigen
+function tosCheck(){
+  if(!fbDb || !acct.user || !PROF || !PROF.name || (+PROF.tos || 0) >= TOSV || document.querySelector("#cfPop:not([hidden])")) return;
+  askChoice("Nutzungsbedingungen", "Damit sich alle wohlfühlen: Keine Beleidigungen, Belästigung, Hass, Gewalt oder anstößigen Inhalte – wer dagegen verstößt, wird entfernt. Inhalte kannst du melden, Personen blockieren. Nachzulesen unter Einstellungen › Hilfe und Info › Rechtliches.",
+    [{lbl:"Zustimmen", fn:tosAccept}, {lbl:"Bedingungen lesen", fn:function(){ try { window.open(rechtUrl("nutzungsbedingungen"), "_blank", "noopener"); } catch(e){} }}]);
+}
+function tosAccept(){ if(!fbDb || !acct.user) return; PROF = Object.assign({}, PROF || {}, {tos:TOSV});
+  fbDb.collection("profiles").doc(acct.user.uid).set({tos:TOSV, tosAt:Date.now()}, {merge:true}).catch(function(){}); }
 /*@@ src/teile/10-karte.js @@*/
 /* ---------- Tage der Reise ---------- */
 var DAYCACHE = null;
@@ -30822,12 +30933,12 @@ function cmIgOne(c, re){
   return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\"><span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, re ? "cmav s" : "cmav")+"</span>"+
     "<div class=\"cm-b\"><p><b"+pfoA(c.by)+">"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
     (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
-    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : "")+
+    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : me && c.by ? "<button type=\"button\" class=\"cm-rep\" data-act=\"cmrep\" data-cid=\""+c.id+"\">Melden</button>" : "")+
     (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+c.id+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+
     (me ? "<button type=\"button\" class=\"cm-hrt"+(on ? " on" : "")+"\" data-act=\"cmlike\" data-cid=\""+c.id+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Gefällt mir nicht mehr" : "Gefällt mir")+"\"><svg viewBox=\"0 0 20 20\" fill=\""+(on ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\">"+HP+"</svg><span>"+(L.length || "")+"</span></button>" : "")+"</div>";
 }
 function cmIgHTML(pid){
-  var list = CMTS[pid] || [], tops = [], kids = {};
+  var list = (CMTS[pid] || []).filter(function(c){ return !isBlocked(c.by); }), tops = [], kids = {};   // Blockierte: Kommentare ausgeblendet (Apple 1.2)
   list.forEach(function(c){ var r = cmRoot(c, list); if(r===c) tops.push(c); else (kids[r.id] = kids[r.id] || []).push(c); });
   // Antworten zugeklappt wie bei Instagram (Ferdinand 11.12.2026): der Kommentar steht immer, seine Antworten erst nach „N Antworten ansehen“,
   // „Antworten ausblenden“ schon ab der ersten Antwort. Wer selbst antwortet, klappt den Faden auf (cmreply → CMOPEN).
@@ -34232,6 +34343,10 @@ document.addEventListener("click", function(e){
     case "fbsend": fbSend(); break;
     case "fbst": fbSetSt(t.getAttribute("data-id")); break;
     case "fbdel": fbDel(t.getAttribute("data-id")); break;
+    case "repgo": repGo(+t.getAttribute("data-i")); break;
+    case "repst": repSetSt(t.getAttribute("data-id")); break;
+    case "repdel": repDel(t.getAttribute("data-id")); break;
+    case "repprof": closeSettings(); pfoOpen(t.getAttribute("data-id")); break;
     case "defvis": lsSet("rp-defvis", t.getAttribute("data-v")==="priv" ? "priv" : "trip"); NEWIDS = {}; refreshSettings(); break;
     case "pvset": pvSet(t.getAttribute("data-k"), t.getAttribute("data-v")); break;
     case "hideset": hideSet(!hideOn()); break;
@@ -34509,6 +34624,7 @@ document.addEventListener("click", function(e){
       if(jp && jp.view){ var rrt = cmById(rcid), rlist = CMTS[rpid] || []; if(rrt) CMOPEN[cmRoot(rrt, rlist).id] = true; pvReBar(); }
       rin.focus(); rin.setSelectionRange(rin.value.length, rin.value.length); break;
     case "cmlike": cmLike(t.getAttribute("data-cid")); break;
+    case "cmrep": repCmt(t.getAttribute("data-cid")); break;
     case "cmmore": var mcid = t.getAttribute("data-cid"); CMOPEN[mcid] = !CMOPEN[mcid]; phMetaRefresh(); cmListRefresh(); break;
     case "cmemoji": var ein = $("phcIn"); if(!ein) break; ein.value = ein.value.replace(/\s*$/, ein.value.trim() ? " " : "")+t.getAttribute("data-v"); try { ein.focus({preventScroll:true}); } catch(x){ ein.focus(); } ein.setSelectionRange(ein.value.length, ein.value.length); break;
     case "cmrecancel": if(REPLY && REPLY.name){ var cin = $("phcIn"); if(cin) cin.value = cin.value.replace("@"+REPLY.name+" ", ""); } REPLY = null; pvReBar(); break;
@@ -34941,7 +35057,7 @@ document.addEventListener("submit", function(e){
   if(id==="rsForm"){ var rsq = ($("rsQ").value||"").trim().toLowerCase(); if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rsq)){ invRole = PL.ir || "member"; invSend(rsq); } return; }
   if(id==="locForm"){ locSave(); return; }
   if(id==="phcForm"){
-    var pt = ($("phcIn").value||"").trim(); if(!pt || !jp || !jp.view) return;
+    var pt = ($("phcIn").value||"").trim(); if(!pt || !jp || !jp.view || ugcStop(pt)) return;
     $("phcIn").value = "";
     var pdoc = {pid:"ph:"+jp.view, text:pt.slice(0,1000), by:acct.user.uid, email:myMail(), at:Date.now(), mentions:mentionUids(pt)};
     // Antwort gilt, solange die Zeile „Antwort an …“ steht (auch auf eigene Kommentare, ohne @)
@@ -34951,7 +35067,7 @@ document.addEventListener("submit", function(e){
     return;
   }
   if(id==="cmForm"){
-    var ct = ($("cmIn").value||"").trim(); if(!ct || !jp) return;
+    var ct = ($("cmIn").value||"").trim(); if(!ct || !jp || ugcStop(ct)) return;
     $("cmIn").value = "";
     var cdoc = {pid:jp.pid, text:ct.slice(0,1000), by:acct.user.uid, email:myMail(), at:Date.now(), mentions:mentionUids(ct)};
     if(isPubP(jp.pid) && !/^(ph|lk):/.test(jp.pid)) cdoc.share = !!CMSHARE;
@@ -34981,6 +35097,7 @@ document.addEventListener("submit", function(e){
     if(p1.length < 8){ suErr("Das Passwort braucht mindestens 8 Zeichen."); $("suPw").focus(); return; }
     if(!p2){ suErr("Bitte bestätige dein Passwort."); $("suPw2").focus(); return; }
     if(!suCheck(true)){ $("suPw2").focus(); return; }
+    if(!($("suTos") || {}).checked){ suErr("Bitte stimme den Nutzungsbedingungen zu."); return; }
     if(!window.firebase){ suErr("Konten sind gerade nicht verfügbar."); return; }
     var sb = e.target.querySelector("[type=submit]"); sb.disabled = true; sb.textContent = "Wird erstellt …"; suErr("");
     suCreate(sm, sn, p1, sb);
@@ -38347,7 +38464,8 @@ function fxLift(el){ if(!el || reduceMotion) return; fxLog("lift");
   el.animate([{scale:"1", boxShadow:"0 0 0 rgba(0,0,0,0)"}, {scale:".96", offset:.25}, {scale:"1.08", boxShadow:"0 14px 36px rgba(0,0,0,.22)"}],
     {duration:380, easing:EASE.spring, fill:"forwards"}); }
 (function(){ var a0 = chActOpen; chActOpen = function(el){ var res = a0.apply(this, arguments), m = chActM && chActM.a && chActM.a.querySelector(".cha-msg");
-  if(m){ m.style.transformOrigin = (el && el.classList.contains("me") ? "right" : "left")+" center"; fxLift(m); } return res; }; })();
+  // Mitte dort, wo die Nachricht nach dem Verschieben steht (dy): sonst vergrößert „scale“ auch die Verschiebung und die Blase rückt unter die Reaktionen (FALLEN 11)
+  if(m){ m.style.transformOrigin = (el && el.classList.contains("me") ? "right" : "left")+" calc(50% + "+((chActM && chActM.dy) || 0).toFixed(1)+"px)"; fxLift(m); } return res; }; })();
 
 /* ---------- Profil-Weltkarte (R3-5): beim ersten Zeigen erscheinen die Orte nacheinander in der Reihenfolge der Reisen (~1,5 s),
    die Zähler (Länder, Städte, Orte) rollen von 0 hoch. Die Karte zeigt Punkte statt Ländergrenzen → die Punkte färben sich nacheinander. ---------- */

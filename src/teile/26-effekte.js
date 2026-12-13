@@ -749,7 +749,8 @@ function fxLift(el){ if(!el || reduceMotion) return; fxLog("lift");
   el.animate([{scale:"1", boxShadow:"0 0 0 rgba(0,0,0,0)"}, {scale:".96", offset:.25}, {scale:"1.08", boxShadow:"0 14px 36px rgba(0,0,0,.22)"}],
     {duration:380, easing:EASE.spring, fill:"forwards"}); }
 (function(){ var a0 = chActOpen; chActOpen = function(el){ var res = a0.apply(this, arguments), m = chActM && chActM.a && chActM.a.querySelector(".cha-msg");
-  if(m){ m.style.transformOrigin = (el && el.classList.contains("me") ? "right" : "left")+" center"; fxLift(m); } return res; }; })();
+  // Mitte dort, wo die Nachricht nach dem Verschieben steht (dy): sonst vergrößert „scale“ auch die Verschiebung und die Blase rückt unter die Reaktionen (FALLEN 11)
+  if(m){ m.style.transformOrigin = (el && el.classList.contains("me") ? "right" : "left")+" calc(50% + "+((chActM && chActM.dy) || 0).toFixed(1)+"px)"; fxLift(m); } return res; }; })();
 
 /* ---------- Profil-Weltkarte (R3-5): beim ersten Zeigen erscheinen die Orte nacheinander in der Reihenfolge der Reisen (~1,5 s),
    die Zähler (Länder, Städte, Orte) rollen von 0 hoch. Die Karte zeigt Punkte statt Ländergrenzen → die Punkte färben sich nacheinander. ---------- */

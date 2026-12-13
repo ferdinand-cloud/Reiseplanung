@@ -91,6 +91,7 @@ function stShow(){
   el.setAttribute("aria-label", mine ? "Deine Story" : "Story von "+chName(P.u));
   el.innerHTML = "<div class=\"stv-img\">"+(x.th ? "<img class=\"stv-th\" src=\""+x.th+"\" alt=\"\">" : "")+"</div><div class=\"stv-bars\">"+P.L.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
     "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? " · Gruppe" : "")+"</small></span>"+
+    (mine ? "" : "<button type=\"button\" class=\"stv-b stv-rep\" data-sv=\"report\" aria-label=\"Story melden\">"+ic("flag")+"</button>")+
     "<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
     "<div class=\"stv-sh\"></div>"+(x.an && typeof anStoryHTML==="function" ? anStoryHTML(x, P.u, mine) : "")+(x.tx ? "<div class=\"stv-tx\">"+esc(x.tx).replace(/\n/g, "<br>")+"</div>" : "")+(typeof tgLine==="function" ? tgLine("s", P.u, x.id, "stv-tg") : "")+
     (x.pl && x.pl.n ? "<button type=\"button\" class=\"stv-pl\" data-sv=\"place\">"+ic("pin")+"<span>"+esc(x.pl.n)+(x.tr ? " · "+esc(x.tr) : "")+"</span>"+ic("chev")+"</button>" : "")+
@@ -134,7 +135,7 @@ function stBind(el){
     var r = el.getBoundingClientRect(); stStep(e.clientX - r.left < r.width/3 ? -1 : 1); };
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
   el.addEventListener("click", function(e){ var b = e.target.closest("[data-sv]"); if(!b) return; e.stopPropagation(); var a = b.getAttribute("data-sv"), x = stCur();
-    if(a==="close") stClose(); else if(a==="like") stLike(); else if(a==="send") stReply(); else if(a==="place") stPlace(x);
+    if(a==="close") stClose(); else if(a==="report"){ var ow = STV && STV.Q[STV.q].u; stClose(true); repStory(ow, x); } else if(a==="like") stLike(); else if(a==="send") stReply(); else if(a==="place") stPlace(x);
     else if(a==="views") stViews(); else if(a==="vwclose") stViewsClose(); else if(a==="hl") stHlPanel(); else if(a==="hladd") stHlAdd(x && x.id, b.getAttribute("data-v")); else if(a==="hlnew") stHlNew(x && x.id);
     else if(a==="del") stDel(x && x.id);
     else if(a==="ansend"){ var k = b.getAttribute("data-v"); stClose(true); if(typeof closeDcPage==="function") closeDcPage(); anSendOpen(k); }
@@ -258,7 +259,7 @@ function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.use
   var me = acct.user.uid, now = Date.now(), exp = now + stDur()*3600000, ref = stCol(me).doc(), g = U.lv==="g" ? ((Array.isArray(FG) ? FG : []).filter(function(x){ return x.id===U.g; })[0]) : null;
   if(U.lv==="g" && !g){ toast("Wähle eine Gruppe", false); return; }
   var pl = U.pl ? {n:U.pl.n, c:U.pl.c, la:U.pl.la, lo:U.pl.lo, addr:U.pl.addr||""} : null;
-  var tx = String(U.tx||"").trim().slice(0, 200), d = {by:me, lv:U.lv, at:now, tx:tx, exp:stTs(exp), th:U.th||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
+  var tx = String(U.tx||"").trim().slice(0, 200); if(ugcStop(tx)) return; var d = {by:me, lv:U.lv, at:now, tx:tx, exp:stTs(exp), th:U.th||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
   if(g) d.to = g.m.slice(0, 200);
   var tgs = (U.tg || []).slice(0, 20); if(tgs.length) d.tg = tgs;
   var x = {id:ref.id, tx:tx, by:me, lv:U.lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};

@@ -1,5 +1,5 @@
 // Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v1122";
+const VERSION = "reiseplan-v1123";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./laender.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/tavi.png", "./icons/tavi-main.png", "./icons/tavi-listen.png", "./icons/tavi-think.png", "./icons/tavi-happy.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -36,6 +36,8 @@ self.addEventListener("fetch", (e) => {
   // Linienkarte (PMTiles): Teil-Abrufe per Range, nicht zwischenspeichern (Cache API kennt keine Teilantworten)
   if (req.headers.has("range") || url.pathname.endsWith(".pmtiles")) return;
 
+  // Eigene Unterseiten (recht/nutzungsbedingungen.html usw.) normal laden – nie als App-Seite zwischenspeichern (sonst stünde offline die Unterseite statt der App)
+  if (req.mode === "navigate" && url.origin === location.origin && !url.pathname.endsWith("/") && !url.pathname.endsWith("/index.html")) return;
   // App-Seite: zuerst Netz (für Updates), sonst Zwischenspeicher
   if (req.mode === "navigate" || (url.origin === location.origin && url.pathname.endsWith("/index.html"))) {
     // ohne Browser-Zwischenspeicher nachfragen: GitHub Pages lässt die Seite sonst bis zu 10 Min. veraltet ausliefern

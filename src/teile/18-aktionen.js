@@ -602,6 +602,10 @@ document.addEventListener("click", function(e){
     case "fbsend": fbSend(); break;
     case "fbst": fbSetSt(t.getAttribute("data-id")); break;
     case "fbdel": fbDel(t.getAttribute("data-id")); break;
+    case "repgo": repGo(+t.getAttribute("data-i")); break;
+    case "repst": repSetSt(t.getAttribute("data-id")); break;
+    case "repdel": repDel(t.getAttribute("data-id")); break;
+    case "repprof": closeSettings(); pfoOpen(t.getAttribute("data-id")); break;
     case "defvis": lsSet("rp-defvis", t.getAttribute("data-v")==="priv" ? "priv" : "trip"); NEWIDS = {}; refreshSettings(); break;
     case "pvset": pvSet(t.getAttribute("data-k"), t.getAttribute("data-v")); break;
     case "hideset": hideSet(!hideOn()); break;
@@ -879,6 +883,7 @@ document.addEventListener("click", function(e){
       if(jp && jp.view){ var rrt = cmById(rcid), rlist = CMTS[rpid] || []; if(rrt) CMOPEN[cmRoot(rrt, rlist).id] = true; pvReBar(); }
       rin.focus(); rin.setSelectionRange(rin.value.length, rin.value.length); break;
     case "cmlike": cmLike(t.getAttribute("data-cid")); break;
+    case "cmrep": repCmt(t.getAttribute("data-cid")); break;
     case "cmmore": var mcid = t.getAttribute("data-cid"); CMOPEN[mcid] = !CMOPEN[mcid]; phMetaRefresh(); cmListRefresh(); break;
     case "cmemoji": var ein = $("phcIn"); if(!ein) break; ein.value = ein.value.replace(/\s*$/, ein.value.trim() ? " " : "")+t.getAttribute("data-v"); try { ein.focus({preventScroll:true}); } catch(x){ ein.focus(); } ein.setSelectionRange(ein.value.length, ein.value.length); break;
     case "cmrecancel": if(REPLY && REPLY.name){ var cin = $("phcIn"); if(cin) cin.value = cin.value.replace("@"+REPLY.name+" ", ""); } REPLY = null; pvReBar(); break;
@@ -1311,7 +1316,7 @@ document.addEventListener("submit", function(e){
   if(id==="rsForm"){ var rsq = ($("rsQ").value||"").trim().toLowerCase(); if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rsq)){ invRole = PL.ir || "member"; invSend(rsq); } return; }
   if(id==="locForm"){ locSave(); return; }
   if(id==="phcForm"){
-    var pt = ($("phcIn").value||"").trim(); if(!pt || !jp || !jp.view) return;
+    var pt = ($("phcIn").value||"").trim(); if(!pt || !jp || !jp.view || ugcStop(pt)) return;
     $("phcIn").value = "";
     var pdoc = {pid:"ph:"+jp.view, text:pt.slice(0,1000), by:acct.user.uid, email:myMail(), at:Date.now(), mentions:mentionUids(pt)};
     // Antwort gilt, solange die Zeile „Antwort an …“ steht (auch auf eigene Kommentare, ohne @)
@@ -1321,7 +1326,7 @@ document.addEventListener("submit", function(e){
     return;
   }
   if(id==="cmForm"){
-    var ct = ($("cmIn").value||"").trim(); if(!ct || !jp) return;
+    var ct = ($("cmIn").value||"").trim(); if(!ct || !jp || ugcStop(ct)) return;
     $("cmIn").value = "";
     var cdoc = {pid:jp.pid, text:ct.slice(0,1000), by:acct.user.uid, email:myMail(), at:Date.now(), mentions:mentionUids(ct)};
     if(isPubP(jp.pid) && !/^(ph|lk):/.test(jp.pid)) cdoc.share = !!CMSHARE;
@@ -1351,6 +1356,7 @@ document.addEventListener("submit", function(e){
     if(p1.length < 8){ suErr("Das Passwort braucht mindestens 8 Zeichen."); $("suPw").focus(); return; }
     if(!p2){ suErr("Bitte bestätige dein Passwort."); $("suPw2").focus(); return; }
     if(!suCheck(true)){ $("suPw2").focus(); return; }
+    if(!($("suTos") || {}).checked){ suErr("Bitte stimme den Nutzungsbedingungen zu."); return; }
     if(!window.firebase){ suErr("Konten sind gerade nicht verfügbar."); return; }
     var sb = e.target.querySelector("[type=submit]"); sb.disabled = true; sb.textContent = "Wird erstellt …"; suErr("");
     suCreate(sm, sn, p1, sb);
