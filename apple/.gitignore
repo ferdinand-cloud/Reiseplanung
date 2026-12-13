@@ -10,3 +10,5 @@ xcuserdata/
 # Firebase-Konfiguration der iPhone-App: bleibt nur auf dem Mac (kein Geheimnis, aber nicht öffentlich nötig;
 # die Action baut ohne sie). Liegt in apple/Yovamo/App/.
 GoogleService-Info.plist
+# Persönliche Xcode-Einstellungen (Team-ID), siehe Basis.xcconfig
+Lokal.xcconfig

@@ -9,6 +9,9 @@ options:
     iOS: "26.0"
   createIntermediateGroups: true
   developmentLanguage: de
+configFiles:
+  Debug: Basis.xcconfig
+  Release: Basis.xcconfig
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -17,7 +20,7 @@ settings:
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    # Team bleibt leer: in Xcode unter „Signing & Capabilities“ das eigene Team wählen (wird nicht eingecheckt)
+    # Team: aus Lokal.xcconfig (nicht eingecheckt), siehe Basis.xcconfig
     CODE_SIGN_STYLE: Automatic
 packages:
   Firebase:

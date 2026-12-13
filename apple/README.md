@@ -34,8 +34,13 @@ Jedes Mal:
 cd ~/Projekte/Reiseplanung && git pull
 cd apple && xcodegen generate && open Yovamo.xcodeproj
 ```
-In Xcode: Ziel „Yovamo“ › *Signing & Capabilities* › Team = eigene Apple-ID (Personal Team), iPhone oben auswählen, ▶︎.
+Team einmalig festlegen, damit es nach `xcodegen generate` erhalten bleibt: Datei `apple/Lokal.xcconfig` mit
+`DEVELOPMENT_TEAM = <deine Team-ID>` anlegen (nicht eingecheckt). Team-ID: Xcode › Settings › Accounts › Team, oder in
+Xcode einmal unter *Signing & Capabilities* das Team wählen und die ID aus der Fehlermeldung/Build-Einstellung „Development Team“ ablesen.
+Dann iPhone oben auswählen, ▶︎.
 Ohne bezahltes Apple-Konto läuft die App 7 Tage, danach erneut ▶︎. Kein Push, kein TestFlight.
+
+Wer welchen Ordner baut: `ZUSTAENDIGKEIT.md`.
 
 ## Regeln für diese App
 

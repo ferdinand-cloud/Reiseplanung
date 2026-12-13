@@ -25,8 +25,7 @@ struct Hauptseiten: View {
                           text: "Tipps und Stories deiner Freunde. Bis dahin in der Web-App.")
             }
             Tab("Chats", systemImage: "bubble.left", value: .chats) {
-                BaldSeite(titel: "Chats", symbol: "bubble.left",
-                          text: "Deine Chats. Bis dahin in der Web-App.")
+                ChatSeite(uid: uid)
             }
             Tab("Profil", systemImage: "person.crop.circle", value: .profil) {
                 ProfilSeite(uid: uid, reisen: reisen)
@@ -56,15 +55,5 @@ struct BaldSeite: View {
             }
             .navigationTitle(titel)
         }
-    }
-}
-
-/// Profil: vorerst Reisen und Konto. Profilkopf, Freunde, Mitteilungen folgen.
-struct ProfilSeite: View {
-    let uid: String
-    let reisen: ReisenModell
-
-    var body: some View {
-        ReisenListe(uid: uid, modell: reisen)
     }
 }

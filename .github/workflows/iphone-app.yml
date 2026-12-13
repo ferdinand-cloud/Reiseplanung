@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: iphone-app-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false   # mehrere Threads pushen: laufender Lauf endet, nur der neueste wartet
 jobs:
   bauen:
     runs-on: macos-26

@@ -1,0 +1,5 @@
+// Gemeinsame Einstellungen für alle Builds. Persönliches (Team) kommt aus Lokal.xcconfig,
+// die nicht eingecheckt wird und nach `xcodegen generate` erhalten bleibt.
+// Lokal.xcconfig anlegen (einmalig, eigene Team-ID aus Xcode › Signing & Capabilities oder developer.apple.com):
+//   DEVELOPMENT_TEAM = ABCDE12345
+#include? "Lokal.xcconfig"
