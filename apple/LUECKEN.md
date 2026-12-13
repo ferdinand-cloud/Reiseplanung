@@ -24,7 +24,7 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [x] | Planer: Reiseziel hinzufügen/entfernen (Ziel-Menü „Ziel entfernen“ mit Rückfrage) – e986bf89; „Auf der Karte zeigen“ im Ziel-Menü noch offen | 16 (plZielAdd, PLH-Menü) | Planer |
 | [x] | Flüge eintragen/ändern/löschen (Planer-Knopf „Flug“, Flughafen-Suche, Buchungscode/Sitz privat in flB) | 16, 15-fluege | Planer |
 | [x] | Unterkünfte: gemerkte oder gesuchte Unterkunft für Nächte einplanen, ändern, „Nicht mehr gebucht“; Check-in/-out, Buchungsdaten privat (stayB) | 16 Unterkünfte-Reiter | Planer |
-| [ ] | Tagesplan: Stopps per Ziehen umsortieren (heute Menü Nach oben/unten), Unterkunft am Tag verschieben/„ohne Unterkunft“ (hfree/hsIn) | 16, hotel-verschiebbar | Planer |
+| [x] | Tagesplan: Stopps per Ziehen umsortieren (⋯ › Reihenfolge ändern), Unterkunft am Tag verschieben (hfree), Anreisetag „Im Hotel starten“ (hsIn) | 16, hotel-verschiebbar | Planer |
 | [x] | Platzhalter anlegen (5 Vorlagen + eigener Name) und Alternativen hinzufügen/entfernen; Übernehmen aus Abstimmung (#plhTake) im Platzhalter-Bereich – 04feecff | 17b-platzhalter | Planer |
 | [x] | Warnung „laut OpenStreetMap geschlossen“ in der Tageszeile und beim Einplanen (ohRowMark/ohWarn) – Kern OrtInfos.pruefen ist da | 07 ohRowMark | Planer |
 | [x] | Reise löschen (nur Besitzer, Rückfrage), Titelbild wählen, eigene Orte umbenennen (canRename) | 09g, 04, ort-herkunft | Planer |

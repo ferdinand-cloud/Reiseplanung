@@ -133,6 +133,12 @@ public enum ReiseAenderung: Sendable, Equatable {
     /// Flug speichern (neu oder ändern; `FlugEntwurf.eintrag()`), Buchungscode/Sitz privat in `flB`
     case flugSpeichern(flug: JSONWert, buchung: JSONWert?)
     case flugLoeschen(id: String)
+    /// Reihenfolge eines Tages samt Unterkunft (`applyOrderH`/`hFreeTidy`): `sichtbar` = alle Stopps in neuer Reihenfolge,
+    /// dazu "@hs"/"@he" für Start-/End-Unterkunft; steht eine nicht mehr am Rand, wird sie zum Stopp (`hfree`).
+    /// `startId`/`endeId` = IDs für die neuen Unterkunft-Stopps.
+    case tagesReihenfolge(tag: String, sichtbar: [String], startId: String, endeId: String)
+    /// Anreisetag trotzdem in der Unterkunft starten (`hsIn`)
+    case imHotelStarten(tag: String, an: Bool)
     /// Unterkunft einplanen oder ändern (`staySave`)
     case unterkunftSpeichern(UnterkunftEntwurf)
     /// Nicht mehr gebucht, bleibt Kandidat (`stayUnbook`); `neueOrtId` falls kein Quell-Ort da ist

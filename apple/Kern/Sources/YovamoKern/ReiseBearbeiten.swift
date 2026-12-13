@@ -499,6 +499,10 @@ extension ReiseBearbeiten {
             o["obsV"] = .objekt(v)
         case .freigabe(let v, let uid):
             Nachtragen.freigeben(&o, wert: v, uid: uid)
+        case .tagesReihenfolge(let k, let vis, let sid, let eid):
+            tagesReihenfolge(&o, k, vis, sid, eid)
+        case .imHotelStarten(let k, let an):
+            eintragSetzen(&o, "hsIn", k, an ? .zahl(1) : nil)
         case .unterkunftSpeichern(let e):
             unterkunftSpeichern(&o, e)
         case .unterkunftEntfernen(let id, let neu):
@@ -562,6 +566,66 @@ extension ReiseBearbeiten {
         setzeOrdnung(&o, k, l)
         if let t = o["times"]?[sid] { eintragSetzen(&o, "times", use, t); eintragSetzen(&o, "times", sid, nil) }
         if use != r, var c = ort(o, use) { c["phx"] = .text(sid); eintragSetzen(&o, "places", use, .objekt(c)) }
+    }
+
+    /// Start-Unterkunft ohne Rücksicht auf `hfree` (`hStartOf`)
+    static func startUnterkunft(_ o: O, _ k: String) -> Hotel? {
+        let r = Reise(id: "", roh: .objekt(o))
+        if let v = r.unterkunftVornacht(k) { return v }
+        return r.startImHotel(k) ? r.unterkunftEnde(k) : nil
+    }
+
+    /// `applyOrderH`
+    static func tagesReihenfolge(_ o: inout O, _ k: String, _ vis: [String], _ sid: String, _ eid: String) {
+        let alt = ordnung(o)[k] ?? []
+        let plain = vis.filter { !$0.hasPrefix("@") }
+        guard Set(plain) == Set(alt), plain.count == alt.count else { return }
+        let r = Reise(id: "", roh: .objekt(o))
+        let s0 = vis.firstIndex(of: "@hs") ?? -1, e0 = vis.firstIndex(of: "@he") ?? -1
+        guard let h = r.tagesEnde(k), !freierTag(o, k), !(s0 < 1 && (e0 < 0 || e0 == vis.count - 1)) else {
+            setzeOrdnung(&o, k, plain)
+            unterkunftAufraeumen(&o, k)
+            return
+        }
+        let hs = r.tagesStart(k)
+        func neu(_ x: Hotel, _ id: String) -> String {
+            var p: O = ["id": .text(id), "of": .text(x.id), "k": .text("hotel"), "n": .text(x.name), "c": .text("hotel"),
+                        "addr": .text(x.adresse ?? "")]
+            if let l = x.lage { p["la"] = .zahl(l.breite); p["lo"] = .zahl(l.laenge) }
+            eintragSetzen(&o, "places", id, .objekt(p))
+            return id
+        }
+        var out: [String] = []
+        for x in vis {
+            if x == "@hs", let hs { out.append(neu(hs, sid)) }
+            else if x == "@he" { out.append(neu(h, eid)) }
+            else if !x.hasPrefix("@") { out.append(x) }
+        }
+        if s0 < 0, let hs { out.insert(neu(hs, sid), at: 0) }
+        if e0 < 0 { out.append(neu(h, eid)) }
+        setzeOrdnung(&o, k, out)
+        eintragSetzen(&o, "hfree", k, .zahl(1))
+    }
+
+    /// `hFreeTidy`: Unterkunft wieder vorn und hinten (offen) → zurück zur Vorlage
+    static func unterkunftAufraeumen(_ o: inout O, _ k: String) {
+        guard freierTag(o, k) else { return }
+        let l = ordnung(o)[k] ?? []
+        func weg(_ x: String) {
+            for f in ["done", "times", "notes", "photos", "privP"] where o[f]?.objekt != nil { eintragSetzen(&o, f, x, nil) }
+            eintragSetzen(&o, "places", x, nil)
+        }
+        if startUnterkunft(o, k) == nil {
+            guard let b = l.last, istHotelStopp(o, b), !erledigt(o, b), !l.dropLast().contains(where: { istHotelStopp(o, $0) }) else { return }
+            weg(b)
+            setzeOrdnung(&o, k, Array(l.dropLast()))
+        } else {
+            guard l.count >= 2, let a = l.first, let b = l.last, istHotelStopp(o, a), istHotelStopp(o, b), !erledigt(o, a), !erledigt(o, b),
+                  !l.dropFirst().dropLast().contains(where: { istHotelStopp(o, $0) }) else { return }
+            weg(a); weg(b)
+            setzeOrdnung(&o, k, Array(l.dropFirst().dropLast()))
+        }
+        eintragSetzen(&o, "hfree", k, nil)
     }
 
     /// `canRename`: nur eigene Orte (gesetzt, Foto-Ort, Spot, Platzhalter), nicht gesuchte

@@ -53,7 +53,7 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | `rateU`, `overU` | Bewertung je Person (uid → Ort-ID → Wert) |
 | `journal` | Map Tag → `{text, hl}` (Tagebuch, Highlight) |
 | `photos`, `capt` | Map Ort-ID → Foto-ID[]; Bildunterschriften je Foto-ID |
-| `cover` | Titelbild `{ph}` |
+| `cover` | Titelbild `{ph}` (Foto) oder `{txt:1, col}` (Buchstaben); fehlt = automatisch neuestes Foto |
 | `lists`, `groups` | Listen (Gemerkt) und Gruppen von Orten |
 | `legMode`, `legAlt`, `legOpt`, `legLine`, `via` | Wege zwischen zwei Orten (Schlüssel enthält beide Ort-IDs) |
 | `akt` | letzte Aktivitäten |

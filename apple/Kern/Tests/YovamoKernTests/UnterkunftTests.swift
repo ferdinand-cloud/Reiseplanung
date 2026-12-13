@@ -54,3 +54,46 @@ struct UnterkunftTests {
         #expect(d["stayB"]?["h1"] == nil)
     }
 }
+
+@Suite("Unterkunft im Tagesplan verschieben")
+struct UnterkunftVerschiebenTests {
+    static let roh = #"""
+    {"start":"2027-05-01","end":"2027-05-04",
+     "hotels":[{"id":"h1","n":"Casa","la":1,"lo":2,"from":"2027-05-01","to":"2027-05-04"}],
+     "places":{"a":{"id":"a","n":"A"},"b":{"id":"b","n":"B"}},
+     "order":{"2027-05-02":["a","b"]}}
+    """#
+
+    @Test func endeNachVorn() throws {
+        let r = try JSONWert(jsonText: Self.roh)
+        // nur umsortieren, Unterkunft bleibt am Rand
+        let n = ReiseAenderung.tagesReihenfolge(tag: "2027-05-02", sichtbar: ["@hs", "b", "a", "@he"], startId: "v1", endeId: "v2").anwenden(auf: r)
+        #expect(n["order"]?["2027-05-02"]?.textListe == ["b", "a"])
+        #expect(n["hfree"]?["2027-05-02"] == nil)
+        // End-Unterkunft zwischen a und b: beide werden Stopps
+        let f = ReiseAenderung.tagesReihenfolge(tag: "2027-05-02", sichtbar: ["@hs", "a", "@he", "b"], startId: "v1", endeId: "v2").anwenden(auf: r)
+        #expect(f["order"]?["2027-05-02"]?.textListe == ["v1", "a", "v2", "b"])
+        #expect(f["hfree"]?["2027-05-02"]?.istWahr == true)
+        #expect(f["places"]?["v2"]?["k"]?.text == "hotel")
+        #expect(f["places"]?["v2"]?["of"]?.text == "h1")
+        #expect(Reise(id: "t", roh: f).tagesEnde("2027-05-02") == nil)
+        // zurück an Anfang und Ende → Vorlage
+        let z = ReiseAenderung.tagesReihenfolge(tag: "2027-05-02", sichtbar: ["v1", "a", "b", "v2"], startId: "x", endeId: "y").anwenden(auf: f)
+        #expect(z["order"]?["2027-05-02"]?.textListe == ["a", "b"])
+        #expect(z["hfree"]?["2027-05-02"] == nil)
+        #expect(z["places"]?["v1"] == nil)
+        #expect(z["places"]?["v2"] == nil)
+        // falsche Menge: nichts
+        #expect(ReiseAenderung.tagesReihenfolge(tag: "2027-05-02", sichtbar: ["a"], startId: "x", endeId: "y").anwenden(auf: r) == r)
+    }
+
+    @Test func anreisetagImHotelStarten() throws {
+        let r = try JSONWert(jsonText: Self.roh)
+        let reise = Reise(id: "t", roh: r)
+        #expect(reise.tagesStart("2027-05-01") == nil)
+        let n = ReiseAenderung.imHotelStarten(tag: "2027-05-01", an: true).anwenden(auf: r)
+        #expect(Reise(id: "t", roh: n).tagesStart("2027-05-01")?.id == "h1")
+        let a = ReiseAenderung.imHotelStarten(tag: "2027-05-01", an: false).anwenden(auf: n)
+        #expect(a["hsIn"]?["2027-05-01"] == nil)
+    }
+}

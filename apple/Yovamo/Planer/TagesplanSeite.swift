@@ -21,6 +21,7 @@ struct TagesplanSeite: View {
     @State private var tagebuchOffen = false
     @State private var platzhalterNeu = false
     @State private var geschlossenHinweis: String?
+    @State private var reihenfolgeOffen = false
     private let infos = OrtInfoDienst.shared
     @State private var rueckblick = false
     @State private var spaeterHinweis = false
@@ -61,6 +62,20 @@ struct TagesplanSeite: View {
         .navigationTitle(aktuell.map { "Tag \($0.nummer)" } ?? "Tagesplan")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if aktuell != nil && kannAendern {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button { reihenfolgeOffen = true } label: { Label("Reihenfolge ändern", systemImage: "arrow.up.arrow.down") }
+                            .disabled((reise.roh["order"]?[tag]?.textListe ?? []).isEmpty && reise.tagesStart(tag) == nil)
+                        if anreisetag {
+                            Toggle(isOn: Binding(get: { reise.startImHotel(tag) }, set: { an in
+                                reiseAendern(.imHotelStarten(tag: tag, an: an), modell, frage: $frage, meldung: $meldung)
+                            })) { Label("Im Hotel starten", systemImage: "bed.double") }
+                        }
+                    } label: { Image(systemName: "ellipsis") }
+                    .accessibilityLabel("Tag bearbeiten")
+                }
+            }
             if aktuell != nil {
                 ToolbarItem(placement: .topBarTrailing) {
                     let spaeter = TagesRueckblick.zukunft(tag, heute: heuteSchluessel())
@@ -90,6 +105,9 @@ struct TagesplanSeite: View {
         .sheet(isPresented: $sucheOffen) {
             OrtSucheAnsicht(titel: "Ort hinzufügen", umgebung: GemerktBlatt.umgebung(reise, tag)) { treffer in ortHinzu(treffer) }
         }
+        .sheet(isPresented: $reihenfolgeOffen) {
+            ReihenfolgeBlatt(reise: reise, tag: tag) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
+        }
         .sheet(isPresented: $platzhalterNeu) {
             PlatzhalterNeuBlatt(reise: reise, tag: tag) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
         }
@@ -113,6 +131,9 @@ struct TagesplanSeite: View {
             await infos.vorladen(liste)
         }
     }
+
+    /// Anreisetag (`arrDay`): Unterkunft am Abend, aber keine in der Vornacht
+    private var anreisetag: Bool { !reise.unterkunftFrei(tag) && reise.unterkunftEnde(tag) != nil && reise.unterkunftVornacht(tag) == nil }
 
     /// Hinweis wie `ohWarn` nach dem Einplanen: hat der Ort laut OpenStreetMap an dem Tag geschlossen?
     private func geschlossenPruefen(_ o: Ort, _ k: String) {
