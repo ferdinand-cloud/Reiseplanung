@@ -142,12 +142,14 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var spieler: AVAudioPlayer?
     @ObservationIgnored private var daten: [String: Data] = [:]
 
-    var zeit: TimeInterval { spieler?.currentTime ?? 0 }
+    /// Abspielstelle, solange es spielt alle 0,05 s nachgeführt (statt TimelineView: kein MainActor-Zugriff beim Zeichnen im Hintergrund)
+    private(set) var zeit: TimeInterval = 0
+    @ObservationIgnored private var takt: Task<Void, Never>?
     var dauer: TimeInterval { spieler?.duration ?? 0 }
 
     func umschalten(cid: String, nachricht: String, vo: Sprachnachricht) {
         if aktuell == nachricht, let s = spieler {
-            if s.isPlaying { s.pause(); spielt = false } else { s.play(); spielt = true }
+            if s.isPlaying { s.pause(); spielt = false; zeit = s.currentTime } else { s.play(); spielt = true; mitlaufen() }
             return
         }
         stopp()
@@ -164,6 +166,7 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
                 spieler = s
                 aktuell = nachricht
                 spielt = s.play()
+                mitlaufen()
             } catch {
                 fehler[nachricht] = vo.mime.contains("webm") || vo.mime.contains("ogg")
                     ? "Nur in der Web-App abspielbar" : "Lässt sich nicht abspielen"
@@ -174,11 +177,25 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
     func springen(anteil: Double) {
         guard let s = spieler else { return }
         s.currentTime = max(0, min(1, anteil)) * s.duration
+        zeit = s.currentTime
+    }
+
+    private func mitlaufen() {
+        takt?.cancel()
+        takt = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.spielt, let s = self.spieler else { return }
+                self.zeit = s.currentTime
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
     }
 
     func stopp() {
         spieler?.stop()
         spieler = nil
+        takt?.cancel()
+        zeit = 0
         aktuell = nil
         spielt = false
     }
@@ -206,6 +223,8 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
         Task { @MainActor in
             self.spielt = false
             self.aktuell = nil
+            self.takt?.cancel()
+            self.zeit = 0
         }
     }
 }

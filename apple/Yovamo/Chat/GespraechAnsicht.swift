@@ -28,6 +28,8 @@ struct GespraechAnsicht: View {
     @State private var sendet = false
     @State private var aufnahme = SprachAufnahme()
     @State private var meldung: Meldung?
+    /// Uhr für „schreibt …“ (alle 2 s; statt TimelineView, siehe Absturz AsyncRenderer 13.12.)
+    @State private var uhr = Date()
     @State private var blockZiel: BlockZiel?
     private var sicherheit: Sicherheit { .shared }
     @Environment(\.scenePhase) private var phase
@@ -105,6 +107,12 @@ struct GespraechAnsicht: View {
             }
         }
         .meldenAblauf($meldung)
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(2))
+                uhr = Date()
+            }
+        }
         .blockierenFrage($blockZiel)
         .fullScreenCover(item: $galerie) { w in
             Group {
@@ -408,8 +416,8 @@ struct GespraechAnsicht: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Farbe.text)
                         .lineLimit(1)
-                    TimelineView(.periodic(from: .now, by: 2)) { t in
-                        let tippen = ChatLogik.tippen(c, ich: modell.ich, jetzt: ChatLogik.jetztMs(t.date))
+                    Group {
+                        let tippen = ChatLogik.tippen(c, ich: modell.ich, jetzt: ChatLogik.jetztMs(uhr))
                         if !tippen.isEmpty {
                             Text(c.gruppe ? "\(tippen.map(modell.name).joined(separator: ", ")) schreibt …" : "schreibt …")
                                 .font(.caption2)

@@ -522,7 +522,7 @@ struct SprachBlase: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(aktiv && spieler.spielt ? "Sprachnachricht anhalten" : "Sprachnachricht abspielen")
-            TimelineView(.animation(paused: !(aktiv && spieler.spielt))) { _ in
+            Group {
                 let anteil = aktiv && spieler.dauer > 0 ? spieler.zeit / spieler.dauer : 0
                 HStack(alignment: .center, spacing: 2) {
                     ForEach(Array(vo.welle.enumerated()), id: \.offset) { i, w in
