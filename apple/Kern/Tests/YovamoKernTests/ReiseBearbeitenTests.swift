@@ -242,3 +242,73 @@ struct ZielHinzuTests {
     }
 }
 
+
+@Suite("Platzhalter anlegen")
+struct PlatzhalterAnlegenTests {
+    @Test func anlegenAlternativenLoeschen() throws {
+        let r = try JSONWert(jsonText: #"""
+        {"start":"2026-05-01","end":"2026-05-03","hfree":{"2026-05-01":1},
+         "places":{"h":{"id":"h","k":"hotel","n":"Hotel"},"a":{"id":"a","n":"A"},"b":{"id":"b","n":"B"},"v":{"id":"v","of":"a","n":"A"}},
+         "order":{"2026-05-01":["a","h"]}}
+        """#)
+        // freier Tag: vor das End-Hotel; Vorlage gibt Name und Kategorie, Doppelte/Unbekannte fallen weg
+        let n = ReiseAenderung.platzhalterNeu(id: "s1", tag: "2026-05-01", vorlage: "mi", name: " ", uhrzeit: "12:30", alternativen: ["v", "a", "zz"]).anwenden(auf: r)
+        #expect(n["order"]?["2026-05-01"]?.textListe == ["a", "s1", "h"])
+        #expect(n["places"]?["s1"]?["n"]?.text == "Mittagessen")
+        #expect(n["places"]?["s1"]?["c"]?.text == "essen")
+        #expect(n["places"]?["s1"]?["k"]?.text == "slot")
+        #expect(n["places"]?["s1"]?["alt"]?.textListe == ["a"])
+        #expect(n["times"]?["s1"]?.text == "12:30")
+        // eigener Name behält das Symbol der Vorlage
+        let e = ReiseAenderung.platzhalterNeu(id: "s2", tag: "2026-05-02", vorlage: "pr", name: "Konzert", uhrzeit: nil, alternativen: []).anwenden(auf: n)
+        #expect(e["places"]?["s2"]?["n"]?.text == "Konzert")
+        #expect(e["places"]?["s2"]?["st"]?.text == "pr")
+        #expect(e["order"]?["2026-05-02"]?.textListe == ["s2"])
+        // Tag außerhalb der Reise: nichts
+        #expect(ReiseAenderung.platzhalterNeu(id: "s3", tag: "2026-06-01", vorlage: "", name: "X", uhrzeit: nil, alternativen: []).anwenden(auf: e) == e)
+        // Alternative umschalten
+        let t = ReiseAenderung.platzhalterAlternative(platzhalter: "s1", ort: "b").anwenden(auf: e)
+        #expect(t["places"]?["s1"]?["alt"]?.textListe == ["a", "b"])
+        let t2 = ReiseAenderung.platzhalterAlternative(platzhalter: "s1", ort: "v").anwenden(auf: t)
+        #expect(t2["places"]?["s1"]?["alt"]?.textListe == ["b"])
+        // Platzhalter selbst ist keine Alternative
+        #expect(ReiseAenderung.platzhalterAlternative(platzhalter: "s1", ort: "s2").anwenden(auf: t2) == t2)
+        // löschen: Orte bleiben
+        let d = ReiseAenderung.platzhalterLoeschen(platzhalter: "s1").anwenden(auf: t2)
+        #expect(d["places"]?["s1"] == nil)
+        #expect(d["times"]?["s1"] == nil)
+        #expect(d["order"]?["2026-05-01"]?.textListe == ["a", "h"])
+        #expect(d["places"]?["b"] != nil)
+    }
+}
+
+@Suite("Platzhalter-Abstimmung")
+struct PlatzhalterAbstimmungTests {
+    @Test func standUndSortierung() throws {
+        let d: [String: Any] = ["from": "u1", "poll": ["q": "Mittagessen", "v": 2, "mu": true,
+                                                      "o": [["t": "A", "pid": "a"], ["t": "B", "pid": "b"], ["t": "C", "pid": "c"]]],
+                                "pv": ["u1": ["b"], "u2": ["b", "c"], "u3": ["x"]]]
+        let s = try #require(PlatzhalterAbstimmung(nachricht: d, alternativen: ["a", "b", "c"], gewaehlt: false))
+        #expect(s.stimmen["b"] == 2)
+        #expect(s.stimmen["c"] == 1)
+        #expect(s.fuehrend == "b")
+        #expect(s.laeuft)
+        #expect(s.abgestimmt == 2)
+        #expect(s.sortiert(["a", "b", "c"]) == ["b", "c", "a"])
+        // Gleichstand: nichts führt
+        let g: [String: Any] = ["poll": d["poll"]!, "pv": ["u1": ["a"], "u2": ["b"]]]
+        #expect(PlatzhalterAbstimmung(nachricht: g, alternativen: ["a", "b"], gewaehlt: false)?.fuehrend == nil)
+        // gewählt oder beendet: läuft nicht
+        #expect(PlatzhalterAbstimmung(nachricht: d, alternativen: ["a", "b"], gewaehlt: true)?.laeuft == false)
+        let n = PlatzhalterAbstimmung.uebernommenNotiz(ich: "u1", platzhalter: "Mittagessen", auswahl: "B", at: 5)
+        #expect(n.letzte == "„B“ für „Mittagessen“ übernommen")
+        #expect((n.nachricht["sys"] as? [String: Any])?["k"] as? String == "slot")
+    }
+
+    @Test func verweis() throws {
+        let o = Ort(id: "s", roh: try JSONWert(jsonText: #"{"id":"s","k":"slot","vote":{"c":"c1","m":"m1"}}"#))
+        #expect(PlatzhalterAbstimmung.verweis(o)?.nachricht == "m1")
+        let e = Ort(id: "s", roh: try JSONWert(jsonText: #"{"id":"s","k":"slot","vote":{"c":"c1","m":"m1","end":1}}"#))
+        #expect(PlatzhalterAbstimmung.verweis(e) == nil)
+    }
+}

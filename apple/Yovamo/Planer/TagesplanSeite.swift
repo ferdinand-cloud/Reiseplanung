@@ -19,6 +19,7 @@ struct TagesplanSeite: View {
     @State private var gemerktOffen = false
     @State private var sucheOffen = false
     @State private var tagebuchOffen = false
+    @State private var platzhalterNeu = false
     @State private var rueckblick = false
     @State private var spaeterHinweis = false
     @State private var meldung: String?
@@ -84,6 +85,9 @@ struct TagesplanSeite: View {
         .sheet(isPresented: $sucheOffen) {
             OrtSucheAnsicht(titel: "Ort hinzufügen", umgebung: GemerktBlatt.umgebung(reise, tag)) { treffer in ortHinzu(treffer) }
         }
+        .sheet(isPresented: $platzhalterNeu) {
+            PlatzhalterNeuBlatt(reise: reise, tag: tag) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
+        }
         .sheet(isPresented: $tagebuchOffen) {
             TagebuchBlatt(text: reise.tagebuch(tag) ?? "", titel: aktuell.map { "Tag \($0.nummer) · \(Datum.kurz($0.schluessel))" } ?? "Tagebuch") { neu in
                 reiseAendern(.tagebuch(tag: tag, text: neu), modell, frage: $frage, meldung: $meldung)
@@ -98,11 +102,12 @@ struct TagesplanSeite: View {
 
     private func hinzufuegen(_ t: Tag) -> some View {
         let n = GemerktBlatt.liste(reise, t.schluessel).count
-        return HStack(spacing: 22) {
+        return HStack(spacing: 14) {
             Button { gemerktOffen = true } label: { RundKnopf(symbol: "bookmark", text: "Gemerkt", zahl: n) }
                 .disabled(n == 0)
                 .opacity(n == 0 ? 0.5 : 1)
             Button { sucheOffen = true } label: { RundKnopf(symbol: "magnifyingglass", text: "Ort suchen") }
+            Button { platzhalterNeu = true } label: { RundKnopf(symbol: "circle.dashed", text: "Platzhalter") }
             Button { tagebuchOffen = true } label: {
                 RundKnopf(symbol: "book", text: reise.tagebuch(t.schluessel) == nil ? "Tagebuch" : "Tagebuch ändern")
             }

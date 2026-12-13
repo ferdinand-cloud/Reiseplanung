@@ -1,0 +1,134 @@
+import SwiftUI
+import YovamoKern
+
+/// Platzhalter anlegen (Vorbild Anlegen-Bereich in 17b-platzhalter.js, Entwurf C vom 07.12.2026):
+/// fünf Vorlagen als runde Knöpfe, eigener Name (behält das Symbol der gewählten Vorlage), Uhrzeit,
+/// gemerkte Orte als erste Alternativen ankreuzen. Hauptaktion unten volle Breite.
+struct PlatzhalterNeuBlatt: View {
+    let reise: Reise
+    let tag: String
+    let anlegen: (ReiseAenderung) -> Void
+    @Environment(\.dismiss) private var schliessen
+    @State private var vorlage = "mi"
+    @State private var name = ""
+    @State private var mitZeit = false
+    @State private var zeit = Calendar.current.date(bySettingHour: 12, minute: 30, second: 0, of: Date()) ?? Date()
+    @State private var gewaehlt: [String] = []
+
+    private var titel: String {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return n.isEmpty ? (PlatzhalterVorlage.zu(vorlage)?.name ?? "Platzhalter") : n
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 14) {
+                    HStack(spacing: 4) {
+                        ForEach(PlatzhalterVorlage.alle) { v in
+                            Button { vorlage = v.id } label: { vorlageKnopf(v) }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(vorlage == v.id ? .isSelected : [])
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4)
+
+                    Insel {
+                        TextField("Eigener Name (optional)", text: $name)
+                            .font(.system(size: 16))
+                            .padding(.horizontal, 16).frame(height: 48)
+                        InselLinie()
+                        Toggle(isOn: $mitZeit.animation()) {
+                            Text("Uhrzeit").font(.system(size: 16)).foregroundStyle(Farbe.text)
+                        }
+                        .padding(.horizontal, 16).frame(height: 48)
+                        if mitZeit {
+                            InselLinie()
+                            DatePicker("Um", selection: $zeit, displayedComponents: .hourAndMinute)
+                                .font(.system(size: 16))
+                                .padding(.horizontal, 16).frame(height: 48)
+                        }
+                    }
+
+                    let liste = GemerktBlatt.liste(reise, tag)
+                    if !liste.isEmpty {
+                        Text("Gemerkte Orte als Alternativen")
+                            .font(.system(size: 13.5, weight: .medium)).foregroundStyle(Farbe.leise)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.top, 6)
+                        Insel {
+                            ForEach(Array(liste.enumerated()), id: \.element.id) { i, o in
+                                if i > 0 { InselLinie() }
+                                Button { umschalten(o.id) } label: {
+                                    HStack(spacing: 0) {
+                                        InselZeile(titel: o.name.isEmpty ? "Ohne Namen" : o.name, unter: KategorieName.text(o) ?? o.adresse, pfeil: false) {
+                                            SymbolKreis(symbol: Kategorie.symbol(o))
+                                        }
+                                        Image(systemName: gewaehlt.contains(o.id) ? "checkmark.circle.fill" : "circle")
+                                            .font(.system(size: 21))
+                                            .foregroundStyle(gewaehlt.contains(o.id) ? Farbe.akzent : Farbe.leise)
+                                            .padding(.trailing, 14)
+                                    }
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(gewaehlt.contains(o.id) ? .isSelected : [])
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 20)
+            }
+            .background(Farbe.grund)
+            .navigationTitle("Platzhalter")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    anlegen(.platzhalterNeu(id: ReiseBearbeiten.neueId("s"), tag: tag, vorlage: vorlage, name: name,
+                                            uhrzeit: mitZeit ? Self.uhr(zeit) : nil, alternativen: gewaehlt))
+                    schliessen()
+                } label: {
+                    Text("„\(titel)“ einplanen")
+                        .font(.system(size: 16.5, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 30)
+                }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 8)
+            }
+        }
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+        .sensoryFeedback(.selection, trigger: vorlage)
+    }
+
+    private func vorlageKnopf(_ v: PlatzhalterVorlage) -> some View {
+        let an = vorlage == v.id
+        return VStack(spacing: 6) {
+            Image(systemName: PlatzhalterBlatt.symbol(vorlage: v.id))
+                .font(.system(size: 18))
+                .foregroundStyle(an ? .white : Farbe.text)
+                .frame(width: 50, height: 50)
+                .background(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(uiColor: .secondarySystemGroupedBackground)), in: Circle())
+            Text(v.name)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(Farbe.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private func umschalten(_ id: String) {
+        if let i = gewaehlt.firstIndex(of: id) { gewaehlt.remove(at: i) } else { gewaehlt.append(id) }
+    }
+
+    /// „HH:MM“ in der Ortszeit des Geräts (wie `times` der Web-App)
+    static func uhr(_ d: Date) -> String {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+        return String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+    }
+}

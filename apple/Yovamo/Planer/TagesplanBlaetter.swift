@@ -61,8 +61,12 @@ struct TagWahlBlatt: View {
 struct GemerktBlatt: View {
     let reise: Reise
     let tag: String
+    var titel = "Gemerkt einplanen"
+    var ohne: Set<String> = []
     let gewaehlt: (Ort) -> Void
     @Environment(\.dismiss) private var schliessen
+
+    private var eintraege: [Ort] { Self.liste(reise, tag).filter { !ohne.contains($0.id) } }
 
     /// Ziel des Tages (wie `tagZiel`), dazu dessen Gemerkte; ohne Ziel alle Gemerkten
     static func liste(_ r: Reise, _ k: String) -> [Ort] {
@@ -87,7 +91,7 @@ struct GemerktBlatt: View {
     var body: some View {
         NavigationStack {
             List {
-                ForEach(Self.liste(reise, tag)) { o in
+                ForEach(eintraege) { o in
                     Button {
                         gewaehlt(o)
                         schliessen()
@@ -107,11 +111,11 @@ struct GemerktBlatt: View {
                 }
             }
             .overlay {
-                if Self.liste(reise, tag).isEmpty {
+                if eintraege.isEmpty {
                     ContentUnavailableView("Nichts gemerkt", systemImage: "bookmark", description: Text("Gemerkte Orte erscheinen hier zum Einplanen."))
                 }
             }
-            .navigationTitle("Gemerkt einplanen")
+            .navigationTitle(titel)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
         }

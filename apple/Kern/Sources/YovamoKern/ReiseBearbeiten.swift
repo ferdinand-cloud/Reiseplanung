@@ -476,6 +476,15 @@ extension ReiseBearbeiten {
             platzhalterWaehlen(&o, sid, aid, neu)
         case .platzhalterZurueck(let pid):
             platzhalterZurueck(&o, pid)
+        case .platzhalterNeu(let sid, let k, let st, let n, let tm, let alts):
+            platzhalterNeu(&o, sid, k, st, n, tm, alts)
+        case .platzhalterAlternative(let sid, let pid):
+            platzhalterAlternative(&o, sid, pid)
+        case .platzhalterLoeschen(let sid):
+            guard ort(o, sid)?["k"]?.text == "slot" else { return }
+            if let k = tagVon(o, sid) { setzeOrdnung(&o, k, (ordnung(o)[k] ?? []).filter { $0 != sid }) }
+            eintragSetzen(&o, "places", sid, nil)
+            if o["times"]?.objekt != nil { eintragSetzen(&o, "times", sid, nil) }
         case .statusUmschalten(let heute):
             let warFertig = istAbgeschlossen(o, heute: heute)
             o["fin"] = nil; o["reo"] = nil
@@ -525,6 +534,34 @@ extension ReiseBearbeiten {
         setzeOrdnung(&o, k, l)
         if let t = o["times"]?[sid] { eintragSetzen(&o, "times", use, t); eintragSetzen(&o, "times", sid, nil) }
         if use != r, var c = ort(o, use) { c["phx"] = .text(sid); eintragSetzen(&o, "places", use, .objekt(c)) }
+    }
+
+    /// `slotNew`: eigener Name behält das Symbol der gewählten Vorlage
+    static func platzhalterNeu(_ o: inout O, _ sid: String, _ k: String, _ st: String, _ n: String, _ tm: String?, _ alts: [String]) {
+        guard gueltig(k), let a = o["start"]?.text, let e = o["end"]?.text, k >= a, k <= e, ort(o, sid) == nil else { return }
+        let v = PlatzhalterVorlage.zu(st)
+        let name = n.trimmingCharacters(in: .whitespacesAndNewlines)
+        var s: O = ["id": .text(sid), "k": .text("slot"),
+                    "n": .text(String((name.isEmpty ? v?.name ?? "Platzhalter" : name).prefix(60))),
+                    "st": .text(v?.id ?? ""), "c": .text(v?.kategorie ?? "sight")]
+        var gesehen = Set<String>()
+        s["alt"] = .liste(alts.map { wurzel(o, $0) }.filter { ort(o, $0) != nil && ort(o, $0)?["k"]?.text != "slot" && gesehen.insert($0).inserted }.map(JSONWert.text))
+        let at = einfuegeStelle(o, k)
+        eintragSetzen(&o, "places", sid, .objekt(s))
+        var l = ordnung(o)[k] ?? []
+        l.insert(sid, at: min(at, l.count))
+        setzeOrdnung(&o, k, l)
+        if let tm, !tm.isEmpty { eintragSetzen(&o, "times", sid, .text(tm)) }
+    }
+
+    /// `slotToggleAlt`
+    static func platzhalterAlternative(_ o: inout O, _ sid: String, _ pid: String) {
+        let r = wurzel(o, pid)
+        guard var s = ort(o, sid), s["k"]?.text == "slot", let q = ort(o, r), q["k"]?.text != "slot" else { return }
+        var alt = (s["alt"]?.textListe ?? []).filter { ort(o, $0) != nil }
+        if let i = alt.firstIndex(of: r) { alt.remove(at: i) } else { alt.append(r) }
+        s["alt"] = .liste(alt.map(JSONWert.text))
+        eintragSetzen(&o, "places", sid, .objekt(s))
     }
 
     /// `slotBack`

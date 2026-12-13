@@ -138,6 +138,12 @@ public enum ReiseAenderung: Sendable, Equatable {
     case platzhalterWaehlen(platzhalter: String, ort: String, neueId: String)
     /// Gewählten Stopp wieder zum Platzhalter machen (`slotBack`)
     case platzhalterZurueck(ort: String)
+    /// Neuer Platzhalter am Tag (`slotNew`): Vorlage (`SLOTT`-Schlüssel, z. B. "mi") und/oder eigener Name, Uhrzeit "HH:MM", erste Alternativen
+    case platzhalterNeu(id: String, tag: String, vorlage: String, name: String, uhrzeit: String?, alternativen: [String])
+    /// Alternative hinzufügen bzw. wieder entfernen (`slotToggleAlt`)
+    case platzhalterAlternative(platzhalter: String, ort: String)
+    /// Platzhalter löschen, die Orte bleiben gemerkt (`slotDel`)
+    case platzhalterLoeschen(platzhalter: String)
 
     // Gemerkt (Gemerkt.swift): zurückstellen, löschen, auf Tage verteilen, mehrere anlegen
     case gemerkt(GemerktAenderung)
@@ -201,4 +207,19 @@ public enum ReiseSchreibFehler: LocalizedError, Sendable {
 /// 1 Nacht von einem anderen Ziel (Index) oder ohne Nächte (Tagesausflug)
 public enum NachtQuelle: Sendable, Equatable {
     case frei, verlaengern, abgeben(Int), keine
+}
+
+/// Vorlagen für Platzhalter (`SLOTT` in 17b-platzhalter.js): Schlüssel, Name, Kategorie
+public struct PlatzhalterVorlage: Sendable, Identifiable, Hashable {
+    public let id: String
+    public let name: String
+    public let kategorie: String
+    public static let alle: [PlatzhalterVorlage] = [
+        .init(id: "fr", name: "Frühstück", kategorie: "cafe"),
+        .init(id: "mi", name: "Mittagessen", kategorie: "essen"),
+        .init(id: "ka", name: "Kaffee", kategorie: "cafe"),
+        .init(id: "ab", name: "Abendessen", kategorie: "essen"),
+        .init(id: "pr", name: "Abendprogramm", kategorie: "event"),
+    ]
+    public static func zu(_ k: String) -> PlatzhalterVorlage? { alle.first { $0.id == k } }
 }
