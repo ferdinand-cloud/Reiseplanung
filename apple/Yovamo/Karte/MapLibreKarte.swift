@@ -174,7 +174,7 @@ struct MapLibreKarte: UIViewRepresentable {
         func linienAbgleichen(_ m: MLNMapView) {
             guard stilFertig, let e = eltern else { return }
             oepnvGezeigt = e.oepnvZeigen
-            linien.abgleichen(m, an: e.oepnvZeigen, unter: m.style?.layer(withIdentifier: Ebene.wegVoll))
+            linien.abgleichen(m, an: e.oepnvZeigen, unter: Ebene.wegVoll)
         }
         private var gezeichnet: KartenInhalt?
         private var markenStand: [String: MarkenPunkt] = [:]

@@ -13,7 +13,6 @@ final class LinienkarteEbene {
     private struct Land { let id: String; let bb: [Double] }
     private var laender: [Land]?
     private var laedt = false
-    private var angelegt: Set<String> = []
 
     /// Farben je Verkehrsmittel (OV.col.mode), Fähre fein in Petrolblau
     static let farben: [String: String] = ["metro": "#C8102E", "light": "#2A9D8F", "tram": "#D99A00", "sbahn": "#3F8A5A",
@@ -22,8 +21,11 @@ final class LinienkarteEbene {
     static let abZoom: [(String, Double)] = [("long", 7), ("reg", 8), ("train", 8), ("sbahn", 9), ("metro", 9),
                                              ("light", 10), ("ferry", 11), ("tram", 12), ("funi", 12)]
 
-    /// Länder im Ausschnitt nachladen und Sichtbarkeit setzen
-    func abgleichen(_ m: MLNMapView, an: Bool, unter: MLNStyleLayer?) {
+    /// Länder im Ausschnitt nachladen und Sichtbarkeit setzen.
+    /// `unter` ist nur der Name der Ebene, über der die Linien liegen sollen: der Stil kann sich zwischen Aufruf und
+    /// Laden des Index ändern (neu geladen) – eine festgehaltene Ebene aus dem alten Stil lässt insertLayer abstürzen
+    /// (NSException, Mac-Prüfer 13.12. main 03bcb656). Darum immer im aktuellen Stil nachsehen.
+    func abgleichen(_ m: MLNMapView, an: Bool, unter: String?) {
         guard let stil = m.style else { return }
         if laender == nil { indexLaden(m, an: an, unter: unter); return }
         let b = m.visibleCoordinateBounds
@@ -31,15 +33,15 @@ final class LinienkarteEbene {
             l.bb.count == 4 && !(l.bb[0] > b.ne.longitude || l.bb[2] < b.sw.longitude || l.bb[1] > b.ne.latitude || l.bb[3] < b.sw.latitude)
         } : []
         if an {
-            for l in hier where !angelegt.contains(l.id) { anlegen(stil, l.id, unter: unter) }
+            for l in hier where stil.layer(withIdentifier: "lk-\(l.id)-ln") == nil { anlegen(stil, l.id, unter: unter) }
         }
-        for id in angelegt {
-            let sichtbar = an && hier.contains { $0.id == id }
-            for e in ["lk-\(id)-rand", "lk-\(id)-ln"] { stil.layer(withIdentifier: e)?.isVisible = sichtbar }
+        for l in laender ?? [] {
+            let sichtbar = an && hier.contains { $0.id == l.id }
+            for e in ["lk-\(l.id)-rand", "lk-\(l.id)-ln"] { stil.layer(withIdentifier: e)?.isVisible = sichtbar }
         }
     }
 
-    private func indexLaden(_ m: MLNMapView, an: Bool, unter: MLNStyleLayer?) {
+    private func indexLaden(_ m: MLNMapView, an: Bool, unter: String?) {
         guard !laedt, let url = URL(string: Self.basis + "index.json") else { return }
         laedt = true
         Task { [weak self, weak m] in
@@ -64,11 +66,15 @@ final class LinienkarteEbene {
         return e
     }
 
-    private func anlegen(_ stil: MLNStyle, _ id: String, unter: MLNStyleLayer?) {
+    private func anlegen(_ stil: MLNStyle, _ id: String, unter: String?) {
         guard let url = URL(string: "pmtiles://" + Self.basis + id + ".pmtiles") else { return }
-        angelegt.insert(id)
-        let q = MLNVectorTileSource(identifier: "lk-\(id)", configurationURL: url)
-        stil.addSource(q)
+        let q: MLNSource
+        if let da = stil.source(withIdentifier: "lk-\(id)") {
+            q = da
+        } else {
+            q = MLNVectorTileSource(identifier: "lk-\(id)", configurationURL: url)
+            stil.addSource(q)
+        }
         let m: [Any] = ["get", "m"]
         // Breite je Zoom (OV.w.rail; Fähre OV.w.ferry)
         let breite: [(Double, Any)] = [
@@ -116,8 +122,8 @@ final class LinienkarteEbene {
         ln.lineCap = NSExpression(forConstantValue: "round")
         ln.lineJoin = NSExpression(forConstantValue: "round")
 
-        for l in [rand, ln] {
-            if let unter { stil.insertLayer(l, below: unter) } else { stil.addLayer(l) }
+        for l in [rand, ln] where stil.layer(withIdentifier: l.identifier) == nil {
+            if let name = unter, let darueber = stil.layer(withIdentifier: name) { stil.insertLayer(l, below: darueber) } else { stil.addLayer(l) }
         }
     }
 }
