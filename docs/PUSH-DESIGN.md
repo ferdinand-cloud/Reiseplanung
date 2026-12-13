@@ -5,7 +5,7 @@ Entwurfsbilder: Projektdateien `push-design-iphone/` (je Thema eine Übersicht u
 Gilt für die native App in `apple/`. Die Web-App bleibt bei ihrem Web-Push (dort sind Profilbild, Bilder und Knöpfe nicht möglich, siehe Projektdatei `push-mitteilungen/ios-regeln.md`).
 
 ## Entscheidungen
-(Ferdinand wählt je Thema einzeln per Entscheidungskarte. Hier mit Datum eintragen.)
+Alle fünf Themen sind entschieden (Ferdinand 13.12.2026). Chat und Reise bekommen eine eigene aufgeklappte Ansicht (Notification Content Extension), die Anzeige „Nächster Stopp“ wird die Zeitleiste.
 
 | Thema | Varianten | Empfehlung | Entschieden |
 | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ Gilt für die native App in `apple/`. Die Web-App bleibt bei ihrem Web-Push (dor
 | 2 Kommentare, Gefällt mir, Freundschaft | A Schlicht · B Mit Bild · C Mit Bild, Herzen gesammelt und leise | C | **C** (Ferdinand 13.12.2026 22:12) |
 | 3 Reise (Einladung, Tipp, Ankündigung) | A Schlicht · B Mit Titelbild · C Mit Reisekarte | B | **C Mit Reisekarte** (Ferdinand 13.12.2026 22:14) |
 | 4 Unterwegs („Nächster Stopp“) | A Eine Zeile · B Mit Fortschritt · C Zeitleiste | B | **C Zeitleiste** (Ferdinand 13.12.2026 22:17) |
-| 5 Stapel | A Ein Stapel · B Je Chat und je Reise · C Je Thema | B | offen |
+| 5 Stapel | A Ein Stapel · B Je Chat und je Reise · C Je Thema | B | **B Je Chat und je Reise** (Ferdinand 13.12.2026 22:18) |
 
 ## Was Apple vorgibt (Recherche 13.12.2026)
 Quellen: Apple HIG „Notifications“ und „Managing notifications“, Apple-Doku „Implementing communication notifications“, „UNNotificationAttachment“, „Starting and updating Live Activities with ActivityKit push notifications“, Polarsteps-Hilfe „Notifications“.
