@@ -11,17 +11,17 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
 | Senkrecht wischen | nächster/voriger Beitrag (einrasten) | `06` · dcList · C | ✅ |
-| Seitlich wischen | Fotos desselben Spots | `06`/`07` · C | ⚠️ prüfen |
+| Seitlich wischen | Fotos desselben Spots | `06`/`07` · C | ✅ `EntdeckenSeite` › VorschlagKarte (Fotos als Seiten, Zähler n/m, Doppeltipp = Gefällt mir) |
 | Doppeltipp / Gefällt mir | Like (Spot-Zähler über alle Empfehlungen) | `06` · dclike · C | ✅ |
 | Bewertungen und Kommentare | Bereich mit Bewertungen der Freunde/Öffentlich, Kommentare | `06` · dcrate · C | ✅ |
 | Merken / Übernehmen | in Gemerkt der gewählten Reise bzw. Ziel; nochmals = zurücknehmen | `06` · dctake · C | ✅ |
 | Im Chat schicken | Freundeliste mit Suche | `06` · dcsendto · C | ✅ |
 | Mehr | Melden (Grund), Blockieren | `06` · dcmore/dcrepgo · C | ✅ |
 | Vollbild | Beitrag im Vollbild, Fotos wischen, ‹ ›, Kommentare, Auf der Karte, Zu Gemerkt, im Chat antworten | `07` · dcfs/dcFull/dcv* · C | ✅ (Vollbild) prüfen Einzelknöpfe |
-| Video | Ton an/aus, Tipp = Pause | `06` · dcvsnd/dcvtap · C | ⚠️ prüfen |
-| Herunterziehen | aktualisieren (zieht auch auf Fotos) | `06` · T | ⚠️ prüfen |
+| Video | Ton an/aus, Tipp = Pause | `06` · dcvsnd/dcvtap · C | ➖ Videos gibt es nur in den Web-Beispielen („Beispiele einblenden“, dcDemo); echte Beiträge haben kein Video |
+| Herunterziehen | aktualisieren (zieht auch auf Fotos) | `06` · T | ✅ `EntdeckenSeite` (.refreshable, fragt öffentliche Empfehlungen neu ab; Freunde laufen live) |
 | Wo / Quelle / Kategorie | Auswahl-Menüs | `06` · dcscopeset/dcsrc/dccat · C | ✅ |
-| Freunde nach Tipps fragen | Bereich „Tipps holen“ (05 › 5.6) | `08` · askopen · C | ⚠️ prüfen |
+| Freunde nach Tipps fragen | Bereich „Tipps holen“ (05 › 5.6) | `08` · askopen · C | ❌ (Blatt beim Chat-Thread angefragt, Einstieg im Entdecken folgt) |
 | Stories | 06 › 6.7 | `09d` · C | ✅ |
 | Live | Neues ohne Neuladen | `06` · onSnapshot · C | ✅ prüfen |
 
@@ -107,7 +107,7 @@ Sichtbarkeit je Ort: **Privat · Reise** (Standard) **· Freunde · Alle** (mit 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Sichtbarkeit wählen (mit Rückfrage bei Alle) | `04` · placevis/placevispick · C | ✅ `Entdecken/Veroeffentlichen` |
-| Freigabe an einzelne Personen | `04` · privto/privtopick · C | ❌ prüfen |
+| Freigabe an einzelne Personen | `04` · privto/privtopick · C | ✅ `Veroeffentlichen` (Menü der Sichtbarkeit bei „Privat“: „Trotzdem freigeben für“ je Beobachter, Kern `Freigabe` = privTo; share/ schreibt der Server) |
 
 ---
 
@@ -116,5 +116,5 @@ Sichtbarkeit je Ort: **Privat · Reise** (Standard) **· Freunde · Alle** (mit 
 1. Besucht: Wischen rechts→links „Karte“ und „Sichtbarkeit“, Bereich von oben „Reise und Darstellung“, Tage einklappen – ❌/⚠️
 2. Suche (Leiste): Personen, Reisen, Orte aus allen Reisen, Empfehlungen – prüfen
 3. Ziele: Liste importieren, Link/Name einfügen, Ziel teilen – ❌
-4. Veröffentlichen: Freigabe an einzelne Personen – prüfen
-5. Entdecken: Video-Steuerung, Herunterziehen, Tipps holen – prüfen
+4. ~~Veröffentlichen: Freigabe an einzelne Personen~~ erledigt 13.12. (Orte; Notiz/Foto einzeln folgt bei Bedarf)
+5. Entdecken: ~~Herunterziehen~~ erledigt, Video entfällt (nur Web-Beispiele), Tipps holen beim Chat-Thread angefragt
