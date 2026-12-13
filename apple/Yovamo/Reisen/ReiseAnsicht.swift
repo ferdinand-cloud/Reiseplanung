@@ -26,6 +26,13 @@ struct ReiseAnsicht: View {
 
     struct Inhalt: View {
         let reise: Reise
+        @State private var galerie: Galerie?
+
+        struct Galerie: Identifiable {
+            let fotos: [String]
+            let start: String
+            var id: String { start }
+        }
 
         var body: some View {
             List {
@@ -52,7 +59,24 @@ struct ReiseAnsicht: View {
                                 .foregroundStyle(Farbe.leise)
                         }
                         ForEach(stopps) { ort in
-                            StoppZeile(ort: ort, reise: reise)
+                            VStack(alignment: .leading, spacing: 8) {
+                                StoppZeile(ort: ort, reise: reise)
+                                let fotos = reise.fotos(ort.id)
+                                if !fotos.isEmpty {
+                                    ScrollView(.horizontal) {
+                                        HStack(spacing: 6) {
+                                            ForEach(fotos, id: \.self) { f in
+                                                Button { galerie = Galerie(fotos: fotos, start: f) } label: {
+                                                    FotoKachel(reise: reise.id, foto: f)
+                                                }
+                                                .buttonStyle(.plain)
+                                            }
+                                        }
+                                        .padding(.leading, 44)
+                                    }
+                                    .scrollIndicators(.hidden)
+                                }
+                            }
                         }
                         if let text = reise.tagebuch(tag.schluessel) {
                             Label {
@@ -68,6 +92,9 @@ struct ReiseAnsicht: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .fullScreenCover(item: $galerie) { g in
+                FotoGalerie(reise: reise.id, fotos: g.fotos, aktuell: g.start)
+            }
         }
     }
 }
