@@ -1,100 +1,69 @@
 import SwiftUI
 import YovamoKern
 
-/// Schritt 2: Reise öffnen – Tage mit Stopps (nur lesen). Gestaltung: Tage als Pastellkreise,
-/// Kategorien grau, Erledigtes blasser (Designsprache „Helles Glas, Pastell-Tage“).
+/// Reiseseite (wie `rspHTML` der Web-App, 09g-reiseseite.js): Titelbild, Status, runde Knöpfe, Tage, Heute,
+/// Reise und Erinnerungen. Von hier öffnen Planer, Tagesplan, Unterkünfte und Reise-Einstellungen als Seiten von rechts.
+/// Nur lesen, bis der Privatsphäre-Filter auf dem Server läuft.
 struct ReiseAnsicht: View {
     let kopf: ReiseKopf
     let uid: String
     @State private var modell = ReiseModell()
 
+    private var beobachter: Bool { kopf.istBeobachter(uid) }
+
     var body: some View {
         Group {
             if let r = modell.reise {
-                Inhalt(reise: r)
+                ReiseSeite(kopf: kopf, reise: r, beobachter: beobachter)
             } else if let f = modell.fehler {
                 ContentUnavailableView("Fehler", systemImage: "exclamationmark.triangle", description: Text(f))
             } else {
                 ProgressView()
             }
         }
+        .background(Farbe.grund)
         .navigationTitle(kopf.name.isEmpty ? "Reise" : kopf.name)
-        .navigationBarTitleDisplayMode(.large)
-        .task(id: kopf.id) { modell.starten(id: kopf.id, uid: uid, beobachter: kopf.istBeobachter(uid)) }
-        .onDisappear { modell.stoppen() }
-    }
-
-    struct Inhalt: View {
-        let reise: Reise
-        @State private var galerie: Galerie?
-
-        struct Galerie: Identifiable {
-            let fotos: [String]
-            let start: String
-            var id: String { start }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: ReiseWeg.einstellungen) {
+                    Image(systemName: "gearshape")
+                }
+                .accessibilityLabel("Reise-Einstellungen")
+            }
         }
+        .navigationDestination(for: ReiseWeg.self) { weg in
+            ReiseWegZiel(weg: weg, kopf: kopf, modell: modell, beobachter: beobachter)
+        }
+        // Kein Stoppen beim Verdecken (Planer/Tagesplan lesen dieselbe Reise live); die Horcher enden mit der Seite
+        .task(id: kopf.id) { modell.starten(id: kopf.id, uid: uid, beobachter: beobachter) }
+    }
+}
 
-        var body: some View {
-            List {
-                if let z = Zeitraum.text(start: reise.start, ende: reise.ende) {
-                    Section {
-                        Label(z, systemImage: "calendar")
-                            .font(.system(size: 15.5))
-                            .foregroundStyle(Farbe.text)
-                        ForEach(Array(reise.unterkuenfte.enumerated()), id: \.offset) { _, h in
-                            if !h.name.isEmpty {
-                                Label(h.name, systemImage: "bed.double")
-                                    .font(.system(size: 15.5))
-                                    .foregroundStyle(Farbe.text)
-                            }
-                        }
-                    }
-                }
-                ForEach(reise.tage) { tag in
-                    Section {
-                        let stopps = reise.stopps(tag.schluessel)
-                        if stopps.isEmpty {
-                            Text("Noch nichts geplant")
-                                .font(.system(size: 13.5))
-                                .foregroundStyle(Farbe.leise)
-                        }
-                        ForEach(stopps) { ort in
-                            VStack(alignment: .leading, spacing: 8) {
-                                StoppZeile(ort: ort, reise: reise)
-                                let fotos = reise.fotos(ort.id)
-                                if !fotos.isEmpty {
-                                    ScrollView(.horizontal) {
-                                        HStack(spacing: 6) {
-                                            ForEach(fotos, id: \.self) { f in
-                                                Button { galerie = Galerie(fotos: fotos, start: f) } label: {
-                                                    FotoKachel(reise: reise.id, foto: f)
-                                                }
-                                                .buttonStyle(.plain)
-                                            }
-                                        }
-                                        .padding(.leading, 44)
-                                    }
-                                    .scrollIndicators(.hidden)
-                                }
-                            }
-                        }
-                        if let text = reise.tagebuch(tag.schluessel) {
-                            Label {
-                                Text(text).font(.system(size: 13.5)).foregroundStyle(Farbe.text)
-                            } icon: {
-                                Image(systemName: reise.istHighlightTag(tag.schluessel) ? "star.fill" : "book")
-                                    .foregroundStyle(Farbe.leise)
-                            }
-                        }
-                    } header: {
-                        TagKopf(tag: tag)
-                    }
-                }
+/// Seiten, die von der Reiseseite aus aufgehen
+enum ReiseWeg: Hashable {
+    case planer
+    case tag(String)
+    case unterkuenfte
+    case einstellungen
+}
+
+struct ReiseWegZiel: View {
+    let weg: ReiseWeg
+    let kopf: ReiseKopf
+    let modell: ReiseModell
+    let beobachter: Bool
+
+    var body: some View {
+        if let r = modell.reise {
+            switch weg {
+            case .planer: PlanerSeite(reise: r, beobachter: beobachter)
+            case .tag(let k): TagesplanSeite(reise: r, start: k, beobachter: beobachter)
+            case .unterkuenfte: UnterkuenfteSeite(reise: r, beobachter: beobachter)
+            case .einstellungen: ReiseEinstellungen(kopf: kopf, reise: r, personen: modell.personen, beobachter: beobachter)
             }
-            .listStyle(.insetGrouped)
-            .fullScreenCover(item: $galerie) { g in
-                FotoGalerie(reise: reise.id, fotos: g.fotos, aktuell: g.start)
-            }
+        } else {
+            ProgressView()
         }
     }
 }

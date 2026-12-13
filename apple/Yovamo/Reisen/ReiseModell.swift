@@ -10,8 +10,21 @@ final class ReiseModell {
     private(set) var reise: Reise?
     private(set) var laedt = true
     private(set) var fehler: String?
+    /// Personen aus dem Reise-Dokument (für Reise-Einstellungen)
+    private(set) var personen = Personen()
 
-    @ObservationIgnored private var horcher: [ListenerRegistration] = []
+    struct Personen: Equatable {
+        var besitzer = ""
+        var mitglieder: [String] = []
+        var beobachter: [String] = []
+        var admins: [String] = []
+        var einladungen: [String] = []
+        var beobachterEinladungen: [String] = []
+        var emails: [String: String] = [:]
+    }
+
+    // nonisolated(unsafe): nur auf dem Haupt-Thread geändert; deinit entfernt die Horcher, wenn die Seite den Stapel verlässt
+    @ObservationIgnored nonisolated(unsafe) private var horcher: [ListenerRegistration] = []
     @ObservationIgnored private var oeffentlich: JSONWert?
     @ObservationIgnored private var oeffentlichZeit: Double = 0
     @ObservationIgnored private var zusatz: JSONWert?
@@ -20,7 +33,11 @@ final class ReiseModell {
     @ObservationIgnored private var beobachter = false
     @ObservationIgnored private var id = ""
 
+    deinit { horcher.forEach { $0.remove() } }
+
     func starten(id: String, uid: String, beobachter: Bool) {
+        // läuft schon für diese Reise (z. B. Rückkehr aus Planer/Tagesplan): nicht neu verbinden
+        if id == self.id && beobachter == self.beobachter && !horcher.isEmpty { return }
         stoppen()
         self.id = id
         self.beobachter = beobachter
@@ -31,6 +48,14 @@ final class ReiseModell {
                 guard let self else { return }
                 if let f { self.fehlerSetzen(f); return }
                 let d = s?.data() ?? [:]
+                self.personen = Personen(
+                    besitzer: d["owner"] as? String ?? "",
+                    mitglieder: d["members"] as? [String] ?? [],
+                    beobachter: d["viewers"] as? [String] ?? [],
+                    admins: d["admins"] as? [String] ?? [],
+                    einladungen: d["invites"] as? [String] ?? [],
+                    beobachterEinladungen: d["viewInvites"] as? [String] ?? [],
+                    emails: d["memberEmails"] as? [String: String] ?? [:])
                 self.oeffentlich = (d["json"] as? String).flatMap { try? JSONWert(jsonText: $0) }
                 self.oeffentlichZeit = (d["updatedAt"] as? NSNumber)?.doubleValue ?? 0
                 self.zusammensetzen()

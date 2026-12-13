@@ -1,0 +1,140 @@
+import SwiftUI
+import MapKit
+import YovamoKern
+
+/// Etappen-Menü (Vorbild: Bereich von unten mit Umschalter Auto · Zu Fuß · ÖPNV · Rad, Web-App v628–v641):
+/// Titel mittig, × rechts, Hauptaktion unten über die volle Breite. Die Zeiten sind Schätzungen ohne Netz;
+/// bei ÖPNV holt „Verbindungen“ den Fahrplan (Transitous, Karte/Verbindungen.swift).
+/// Nur lesen: Die gewählte Art wird erst gespeichert, wenn die App Reisen bearbeiten darf.
+struct EtappenMenue: View {
+    let etappe: Etappe
+    let reise: Reise
+    @Environment(\.dismiss) private var schliessen
+    @State private var art: Wegart = .fuss
+    @State private var verbindungen = false
+    @State private var verbindung: OEPNV.Verbindung?
+
+    private var gespeichert: Wegart? {
+        reise.wegart(tag: etappe.tag, nach: etappe.nach.id)
+    }
+
+    private var meter: Double? {
+        guard let a = etappe.von.breite, let b = etappe.von.laenge, let c = etappe.nach.breite, let d = etappe.nach.laenge else { return nil }
+        return Geo.entfernung((a, b), (c, d))
+    }
+
+    private var arten: [Wegart] {
+        var a = Wegart.umschalter
+        if gespeichert == .faehre { a.append(.faehre) }
+        return a
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                Text("\(etappe.von.name) → \(etappe.nach.name)")
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(Farbe.leise)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                Picker("Verkehrsmittel", selection: $art) {
+                    ForEach(arten, id: \.self) { a in
+                        Label(a.name, systemImage: WegSymbol.weg(a)).tag(a)
+                    }
+                }
+                .pickerStyle(.segmented)
+                inhalt
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 4)
+            .navigationTitle("Unterwegs")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { schliessen() }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button(action: inKartenOeffnen) {
+                    Text("In Apple Karten öffnen")
+                        .font(.system(size: 16.5, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 30)
+                }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 8)
+                .disabled(meter == nil)
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .onAppear { art = gespeichert ?? Reise.wegVorschlag(meter ?? 0) }
+        .sheet(isPresented: $verbindungen) {
+            VerbindungenAnsicht(etappe: etappe, gewaehlt: $verbindung)
+        }
+        .sensoryFeedback(.selection, trigger: art)
+    }
+
+    @ViewBuilder private var inhalt: some View {
+        if let m = meter {
+            Insel {
+                HStack(spacing: 14) {
+                    Image(systemName: WegSymbol.weg(art))
+                        .font(.system(size: 20))
+                        .foregroundStyle(Farbe.text)
+                        .frame(width: 44, height: 44)
+                        .background(Farbe.feld, in: Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("ca. \(art.minuten(m)) Min.")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(Farbe.text)
+                            .contentTransition(.numericText())
+                        Text("\(Geo.text(m)) Luftlinie · geschätzt")
+                            .font(.system(size: 13.5))
+                            .foregroundStyle(Farbe.leise)
+                    }
+                    Spacer()
+                }
+                .padding(16)
+                .animation(.smooth(duration: 0.3), value: art)
+                if art == .oepnv || art == .faehre {
+                    InselLinie(einzug: 16)
+                    Button { verbindungen = true } label: {
+                        InselZeile(titel: verbindung == nil ? "Verbindungen suchen" : "Verbindung ansehen",
+                                   unter: "Fahrplan mit Umstiegen") {
+                            SymbolKreis(symbol: "clock")
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if let g = gespeichert, g != art {
+                NurLesenHinweis(text: "Im Plan steht „\(g.name)“. Ändern geht vorerst in der Web-App.")
+            } else if gespeichert == nil {
+                NurLesenHinweis(text: "Vorschlag nach Entfernung. Festlegen geht vorerst in der Web-App.")
+            }
+        } else {
+            ContentUnavailableView("Ohne Lage", systemImage: "mappin.slash",
+                                   description: Text("Für diesen Weg fehlt die Lage eines Ortes."))
+        }
+    }
+
+    private func inKartenOeffnen() {
+        guard let a = etappe.von.breite, let b = etappe.von.laenge, let c = etappe.nach.breite, let d = etappe.nach.laenge else { return }
+        let start = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: a, longitude: b)))
+        start.name = etappe.von.name
+        let ziel = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: c, longitude: d)))
+        ziel.name = etappe.nach.name
+        let modus: String
+        switch art {
+        case .fuss: modus = MKLaunchOptionsDirectionsModeWalking
+        case .rad: modus = MKLaunchOptionsDirectionsModeCycling
+        case .auto: modus = MKLaunchOptionsDirectionsModeDriving
+        case .oepnv, .faehre: modus = MKLaunchOptionsDirectionsModeTransit
+        }
+        _ = MKMapItem.openMaps(with: [start, ziel], launchOptions: [MKLaunchOptionsDirectionsModeKey: modus])
+    }
+}
