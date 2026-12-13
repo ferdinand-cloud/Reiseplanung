@@ -4,12 +4,31 @@ import YovamoKern
 /// Platzhalter (Mittagessen, Abendprogramm …) mit seinen Alternativen als Bereich von unten
 /// (Vorbild `slotRender`/Platzhalter-Karte, 17b-platzhalter.js): Titel mittig, × rechts,
 /// Alternativen mit Weg vom Stopp davor, die gewählte mit Haken. Antippen öffnet den Ort.
-/// Nur lesen: Wählen, Tauschen und Abstimmen kommen mit dem Schreiben.
+/// Mitreisende wählen eine Alternative (`slotPick`, tauschen wie `slotSwap`) oder machen sie wieder zum Platzhalter (`slotBack`).
+/// Abstimmen geht im Reisechat.
 struct PlatzhalterBlatt: View {
-    let reise: Reise
-    let platzhalter: Ort
+    let basis: Reise
+    let basisPlatzhalter: Ort
     let tag: String
     @Environment(\.dismiss) private var schliessen
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @State private var meldung: String?
+    @State private var frage: Rueckfrage?
+
+    init(reise: Reise, platzhalter: Ort, tag: String) {
+        basis = reise
+        basisPlatzhalter = platzhalter
+        self.tag = tag
+    }
+
+    private var reise: Reise { modell?.reise ?? basis }
+    private var platzhalter: Ort { reise.orte[basisPlatzhalter.id] ?? basisPlatzhalter }
+    private var kannAendern: Bool { modell?.kannAendern ?? false }
+    /// gewählter Stopp, der gerade im Tagesplan steht
+    private var gewaehlterStopp: String? {
+        guard let g = gewaehlt, reise.tag(von: g) != nil, reise.tag(von: platzhalter.id) == nil else { return nil }
+        return g
+    }
 
     /// Symbol je Vorlage (`SLOTT`): Frühstück, Mittagessen, Kaffee, Abendessen, Abendprogramm, eigener Name
     static func symbol(_ p: Ort) -> String {
@@ -53,6 +72,7 @@ struct PlatzhalterBlatt: View {
                         Insel {
                             ForEach(Array(alt.enumerated()), id: \.element.id) { i, o in
                                 if i > 0 { InselLinie() }
+                                HStack(spacing: 0) {
                                 NavigationLink {
                                     OrtInhalt(reise: reise, ort: o, tag: tag)
                                 } label: {
@@ -69,10 +89,26 @@ struct PlatzhalterBlatt: View {
                                     }
                                 }
                                 .buttonStyle(.plain)
+                                if kannAendern && !istGewaehlt(o) && (reise.tag(von: platzhalter.id) != nil || gewaehlterStopp != nil) {
+                                    Button { waehlen(o) } label: {
+                                        Text("Wählen")
+                                            .font(.system(size: 13.5, weight: .semibold))
+                                            .foregroundStyle(Farbe.akzent)
+                                            .padding(.horizontal, 12)
+                                            .frame(height: 30)
+                                            .background(Farbe.feld, in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .padding(.trailing, 14)
+                                    .accessibilityLabel("\(o.name) wählen")
+                                }
+                                }
                             }
                         }
                     }
-                    NurLesenHinweis(text: "Wählen, Tauschen und Abstimmen gehen vorerst in der Web-App.")
+                    if !kannAendern {
+                        NurLesenHinweis(text: "Wählen und Tauschen gehen vorerst in der Web-App. Abstimmen geht im Reisechat.")
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 20)
@@ -84,6 +120,23 @@ struct PlatzhalterBlatt: View {
                     Button(role: .close) { schliessen() }
                 }
             }
+            .safeAreaInset(edge: .bottom) {
+                if kannAendern, let g = gewaehlterStopp {
+                    Button {
+                        reiseAendern(.platzhalterZurueck(ort: g), modell, frage: $frage, meldung: $meldung)
+                    } label: {
+                        Label("Zurück zum Platzhalter", systemImage: "circle.dashed")
+                            .font(.system(size: 16.5, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 30)
+                    }
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 8)
+                }
+            }
+            .speicherMeldung($meldung)
+            .rueckfrage($frage, meldung: $meldung, modell: modell)
+            .sensoryFeedback(.success, trigger: gewaehlt)
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -108,6 +161,11 @@ struct PlatzhalterBlatt: View {
         }
         .padding(.horizontal, 4)
         .padding(.top, 6)
+    }
+
+    private func waehlen(_ o: Ort) {
+        reiseAendern(.platzhalterWaehlen(platzhalter: platzhalter.id, ort: o.id, neueId: ReiseBearbeiten.neueId("v")),
+                     modell, frage: $frage, meldung: $meldung)
     }
 
     private func istGewaehlt(_ o: Ort) -> Bool {

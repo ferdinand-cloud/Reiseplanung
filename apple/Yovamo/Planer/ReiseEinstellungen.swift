@@ -18,6 +18,8 @@ struct ReiseEinstellungen: View {
 
     private var kannAendern: Bool { !beobachter && (modell?.kannAendern ?? false) }
     private var kannNamen: Bool { kannAendern && (modell?.darfVerwalten ?? false) }
+    private var fertig: Bool { ReiseBearbeiten.istAbgeschlossen(reise.roh.objekt ?? [:], heute: heuteSchluessel()) }
+    @State private var verlassenFrage = false
 
     private var mitreisende: [String] {
         let rang: (String) -> Int = { u in u == personen.besitzer ? 0 : personen.admins.contains(u) ? 1 : 2 }
@@ -66,6 +68,7 @@ struct ReiseEinstellungen: View {
                     PersonenListe(titel: "Mitreisende", uids: mitreisende, einladungen: einladungenMit, personen: personen,
                                   hinweis: "Mitreisende planen mit. Admins verwalten zusätzlich Personen, Name und Status. Löschen kann nur der Besitzer.",
                                   reise: nil)
+                    .environment(modell)
                 } label: {
                     zeile("person.2", "Mitreisende", anzahl(mitreisende.count, einladungenMit.count))
                 }
@@ -73,18 +76,22 @@ struct ReiseEinstellungen: View {
                     PersonenListe(titel: "Beobachter", uids: personen.beobachter, einladungen: einladungenBeob, personen: personen,
                                   hinweis: "Beobachter sehen die Reise und können kommentieren, aber nichts ändern.",
                                   reise: beobachter ? nil : reise)
+                    .environment(modell)
                 } label: {
                     zeile("eye", "Beobachter",
                           personen.beobachter.isEmpty && einladungenBeob.isEmpty ? "Noch niemand" : anzahl(personen.beobachter.count, einladungenBeob.count))
                 }
             }
             Section("Status") {
-                Picker("Status", selection: .constant(reise.abgeschlossen)) {
+                Picker("Status", selection: Binding(get: { fertig }, set: { neu in
+                    guard neu != fertig else { return }
+                    reiseAendern(.statusUmschalten(heute: heuteSchluessel()), modell, frage: $frage, meldung: $meldung)
+                })) {
                     Text("Aktiv").tag(false)
                     Text("Abgeschlossen").tag(true)
                 }
                 .pickerStyle(.segmented)
-                .disabled(true)
+                .disabled(!kannNamen)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
@@ -94,8 +101,14 @@ struct ReiseEinstellungen: View {
                         .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
                 }
             }
+            if let m = modell, m.rollen.darfVerlassen(m.ich), !m.verlassen {
+                Section {
+                    Button("Reise verlassen", role: .destructive) { verlassenFrage = true }
+                        .frame(maxWidth: .infinity)
+                }
+            }
             Section {
-                NurLesenHinweis(text: kannAendern ? "Einladen, Rollen, Status, Verlassen und Löschen gehen vorerst in der Web-App."
+                NurLesenHinweis(text: kannAendern ? "Reise löschen geht vorerst in der Web-App."
                                                   : "Einladen, Rollen, Name, Zeitraum, Status, Verlassen und Löschen gehen vorerst in der Web-App.")
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
@@ -113,6 +126,23 @@ struct ReiseEinstellungen: View {
         }
         .speicherMeldung($meldung)
         .rueckfrage($frage, meldung: $meldung, modell: modell)
+        .alert("Reise „\(reise.name)“ verlassen?", isPresented: $verlassenFrage) {
+            Button("Verlassen", role: .destructive) { verlassen() }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Du verlierst den Zugang zur Reise. Orte, die du hinzugefügt hast, und deine Fotos, Kommentare und Likes bleiben für die anderen bestehen.")
+        }
+    }
+
+    private func verlassen() {
+        guard let m = modell else { return }
+        let admin = m.personen.admins.contains(m.ich)
+        Task {
+            do {
+                try await PersonenVerwalten.verlassen(reise: reise.id, ich: m.ich, warAdmin: admin)
+                m.verlassen = true
+            } catch { meldung = PersonenVerwalten.meldung(error, "Verlassen") }
+        }
     }
 
     private func nameSpeichern() {
@@ -146,32 +176,69 @@ struct PersonenListe: View {
     let hinweis: String
     /// gesetzt = „Was Beobachter sehen“ zeigen (nur für Mitreisende)
     let reise: Reise?
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @State private var entfernen: String?
+    @State private var meldung: String?
+    @State private var frage: Rueckfrage?
+
+    private var beobachterListe: Bool { titel == "Beobachter" }
+    private var p: ReiseModell.Personen { modell?.personen ?? personen }
+    private var rollen: ReiseRollen? { modell?.rollen }
+    private var ich: String { modell?.ich ?? "" }
+    private var schreibt: Bool { modell?.kannAendern ?? false }
+    /// live: Personen dieser Rolle
+    private var liveUids: [String] {
+        guard modell != nil else { return uids }
+        if beobachterListe { return p.beobachter }
+        let rang: (String) -> Int = { u in u == p.besitzer ? 0 : p.admins.contains(u) ? 1 : 2 }
+        return p.mitglieder.filter { !p.beobachter.contains($0) }.sorted { rang($0) < rang($1) }
+    }
+    private var liveEinladungen: [String] {
+        guard modell != nil else { return einladungen }
+        return p.einladungen.filter { p.beobachterEinladungen.contains($0) == beobachterListe }
+    }
+    private var darfEinladen: Bool {
+        guard schreibt, let r = rollen else { return false }
+        return beobachterListe ? r.darfBeobachterEinladen(ich) : r.darfVerwalten(ich)
+    }
 
     var body: some View {
         List {
+            if darfEinladen, let m = modell { EinladenFeld(modell: m, alsBeobachter: beobachterListe) }
             Section {
-                if uids.isEmpty && einladungen.isEmpty {
-                    Text(titel == "Beobachter" ? "Noch keine Beobachter." : "Noch keine Mitreisenden.")
+                if liveUids.isEmpty && liveEinladungen.isEmpty {
+                    Text(beobachterListe ? "Noch keine Beobachter." : "Noch keine Mitreisenden.")
                         .foregroundStyle(Farbe.leise)
                 }
-                ForEach(uids, id: \.self) { u in
+                ForEach(liveUids, id: \.self) { u in
                     MitgliedZeile(name: name(u), rolle: rolle(u))
+                        .contextMenu { personMenue(u) }
+                        .swipeActions {
+                            if schreibt, rollen?.darfAendern(ich, an: u) == true {
+                                Button("Entfernen", role: .destructive) { entfernen = u }
+                            }
+                        }
                 }
-                ForEach(einladungen, id: \.self) { e in
+                ForEach(liveEinladungen, id: \.self) { e in
                     MitgliedZeile(name: e, rolle: "eingeladen", symbol: "envelope")
+                        .swipeActions {
+                            if darfEinladen {
+                                Button("Zurückziehen", role: .destructive) { ausfuehren("Zurückziehen") { try await PersonenVerwalten.zurueckziehen(reise: $0, mail: e) } }
+                            }
+                        }
                 }
             } footer: {
-                Text(hinweis)
+                Text(hinweis + (schreibt && !liveUids.isEmpty ? " Person gedrückt halten für Rolle und Entfernen." : ""))
             }
-            if let r = reise {
+            if let r = modell?.reise ?? reise {
                 Section("Was Beobachter sehen") {
-                    auswahl("Nur Erlebtes", "Besuchte Orte, Fotos und Tagebuch. Kommende Stopps bleiben verborgen.", r.beobachterPlan == "done")
-                    auswahl("Erlebtes und heute", "Dazu die Stopps von heute, ohne Uhrzeit.", r.beobachterPlan == "today")
-                    auswahl("Ganzer Plan", "Auch alle kommenden Tage.", r.beobachterPlan == "all")
+                    auswahl("Nur Erlebtes", "Besuchte Orte, Fotos und Tagebuch. Kommende Stopps bleiben verborgen.", r.beobachterPlan == "done", "done")
+                    auswahl("Erlebtes und heute", "Dazu die Stopps von heute, ohne Uhrzeit.", r.beobachterPlan == "today", "today")
+                    auswahl("Ganzer Plan", "Auch alle kommenden Tage.", r.beobachterPlan == "all", "all")
                 }
                 Section {
-                    Toggle("Zuletzt aktiv", isOn: .constant(r.beobachterSieht("akt"))).disabled(true)
-                    Toggle("Ort von heute", isOn: .constant(r.beobachterSieht("ort"))).disabled(true)
+                    sicht("Zuletzt aktiv", "akt", r)
+                    sicht("Ort von heute", "ort", r)
                 } footer: {
                     Text("Private Orte und Fotos sehen Beobachter nie. Mitreisende sehen immer den ganzen Plan.")
                 }
@@ -180,28 +247,79 @@ struct PersonenListe: View {
         .listStyle(.insetGrouped)
         .navigationTitle(titel)
         .navigationBarTitleDisplayMode(.inline)
+        .alert(entfernen.map { "\(name($0)) entfernen?" } ?? "", isPresented: Binding(get: { entfernen != nil }, set: { if !$0 { entfernen = nil } }), presenting: entfernen) { u in
+            Button("Entfernen", role: .destructive) {
+                let admin = p.admins.contains(u)
+                ausfuehren("Entfernen") { try await PersonenVerwalten.entfernen(reise: $0, uid: u, warAdmin: admin) }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { _ in
+            Text("Die Person verliert den Zugang zur Reise. Ihre Fotos und Kommentare bleiben in der Reise.")
+        }
+        .speicherMeldung($meldung)
+        .rueckfrage($frage, meldung: $meldung, modell: modell)
     }
 
-    private func name(_ u: String) -> String { personen.emails[u] ?? "Unbekannt" }
+    @ViewBuilder private func personMenue(_ u: String) -> some View {
+        if schreibt, let r = rollen {
+            if r.darfAdminSetzen(ich, an: u) {
+                let admin = p.admins.contains(u)
+                Button { ausfuehren("Ändern") { try await PersonenVerwalten.admin(reise: $0, uid: u, an: true) } } label: {
+                    Label("Admin", systemImage: admin ? "checkmark" : "person.badge.key")
+                }.disabled(admin)
+                Button { ausfuehren("Ändern") { try await PersonenVerwalten.admin(reise: $0, uid: u, an: false) } } label: {
+                    Label("Mitreisend", systemImage: admin ? "person" : "checkmark")
+                }.disabled(!admin)
+            }
+            if r.darfAendern(ich, an: u) {
+                Button(role: .destructive) { entfernen = u } label: { Label("Aus der Reise entfernen", systemImage: "person.badge.minus") }
+            }
+        }
+    }
+
+    private func ausfuehren(_ was: String, _ f: @escaping (String) async throws -> Void) {
+        guard let id = modell?.reise?.id else { return }
+        Task {
+            do { try await f(id) } catch { meldung = PersonenVerwalten.meldung(error, was) }
+        }
+    }
+
+    private func name(_ u: String) -> String { u == ich ? "Du" : p.emails[u] ?? "Unbekannt" }
 
     private func rolle(_ u: String) -> String? {
-        if u == personen.besitzer { return "Besitzer" }
-        if personen.admins.contains(u) { return "Admin" }
-        return personen.beobachter.contains(u) ? nil : "Mitreisend"
+        if u == p.besitzer { return "Besitzer" }
+        if p.admins.contains(u) { return "Admin" }
+        return p.beobachter.contains(u) ? nil : "Mitreisend"
     }
 
-    private func auswahl(_ titel: String, _ text: String, _ an: Bool) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(titel).font(.system(size: 15.5)).foregroundStyle(Farbe.text)
-                Text(text).font(.system(size: 13)).foregroundStyle(Farbe.leise)
+    private func auswahl(_ titel: String, _ text: String, _ an: Bool, _ wert: String) -> some View {
+        Button {
+            guard !an else { return }
+            reiseAendern(.beobachterSicht(schluessel: "plan", wert: .text(wert)), modell, frage: $frage, meldung: $meldung)
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(titel).font(.system(size: 15.5)).foregroundStyle(Farbe.text)
+                    Text(text).font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                }
+                Spacer()
+                Image(systemName: an ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(an ? Farbe.akzent : Farbe.leise.opacity(0.5))
             }
-            Spacer()
-            Image(systemName: an ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(an ? Farbe.akzent : Farbe.leise.opacity(0.5))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .disabled(!schreibt)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(an ? .isSelected : [])
+    }
+
+    private func sicht(_ titel: String, _ k: String, _ r: Reise) -> some View {
+        Toggle(titel, isOn: Binding(get: { r.beobachterSieht(k) }, set: { neu in
+            reiseAendern(.beobachterSicht(schluessel: k, wert: .wahr(neu)), modell, frage: $frage, meldung: $meldung)
+        }))
+        .tint(Farbe.akzent)
+        .disabled(!schreibt)
     }
 }
 

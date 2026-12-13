@@ -172,3 +172,34 @@ struct ReiseBearbeitenTests {
         #expect(ReiseAenderung.ortAnlegen(id: id, eintrag: e, tag: "d").anwenden(auf: n) == n)
     }
 }
+
+@Suite("Platzhalter wählen")
+struct PlatzhalterWaehlenTests {
+    @Test func waehlenTauschenZurueck() throws {
+        let r = try JSONWert(jsonText: #"""
+        {"places":{"s":{"id":"s","k":"slot","n":"Mittagessen","alt":["a","b"]},"a":{"id":"a","n":"A","park":1},"b":{"id":"b","n":"B","la":1,"lo":2},"x":{"id":"x","n":"X"}},
+         "order":{"d1":["x","s"],"d2":["b"]},"times":{"s":"12:30"}}
+        """#)
+        let w = ReiseAenderung.platzhalterWaehlen(platzhalter: "s", ort: "a", neueId: "v1").anwenden(auf: r)
+        #expect(w["order"]?["d1"]?.textListe == ["x", "a"])
+        #expect(w["places"]?["s"]?["pick"]?.text == "a")
+        #expect(w["places"]?["a"]?["phx"]?.text == "s")
+        #expect(w["places"]?["a"]?["park"] == nil)
+        #expect(w["times"]?["a"]?.text == "12:30")
+        #expect(w["times"]?["s"] == nil)
+        // tauschen auf b: b steht schon an Tag 2 → weiterer Besuch v1
+        let t = ReiseAenderung.platzhalterWaehlen(platzhalter: "s", ort: "b", neueId: "v1").anwenden(auf: w)
+        #expect(t["order"]?["d1"]?.textListe == ["x", "v1"])
+        #expect(t["places"]?["v1"]?["of"]?.text == "b")
+        #expect(t["places"]?["v1"]?["la"]?.zahl == 1)
+        #expect(t["places"]?["v1"]?["phx"]?.text == "s")
+        #expect(t["places"]?["a"]?["phx"] == nil)
+        #expect(t["times"]?["v1"]?.text == "12:30")
+        // zurück: Kopie verschwindet, Platzhalter steht wieder da
+        let z = ReiseAenderung.platzhalterZurueck(ort: "v1").anwenden(auf: t)
+        #expect(z["order"]?["d1"]?.textListe == ["x", "s"])
+        #expect(z["places"]?["v1"] == nil)
+        #expect(z["places"]?["s"]?["pick"] == nil)
+        #expect(z["times"]?["s"]?.text == "12:30")
+    }
+}

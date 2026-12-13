@@ -36,6 +36,8 @@ final class ReiseModell {
     @ObservationIgnored var speicherKette: Task<Void, Never>?
     /// angemeldete Person (für Bewertung je Person)
     private(set) var ich = ""
+    /// gerade verlassen: Seite zeigt nur noch den Hinweis
+    var verlassen = false
 
     deinit { horcher.forEach { $0.remove() } }
 

@@ -1,0 +1,61 @@
+import Foundation
+
+/// Rollen und Rechte einer Reise wie die Web-App (`roleOf`, `canManage`, `canManageUid`, `invSend`, 03/05-…js).
+/// Felder am Reise-Dokument: owner, members, viewers, admins, invites (E-Mails), viewInvites (E-Mails, Teilmenge von invites).
+public struct ReiseRollen: Sendable, Equatable {
+    public enum Rolle: String, Sendable { case besitzer, admin, mitreisend, beobachter }
+
+    public var besitzer: String
+    public var mitglieder: [String]
+    public var beobachter: [String]
+    public var admins: [String]
+    public var einladungen: [String]
+    public var beobachterEinladungen: [String]
+    public var emails: [String: String]
+
+    public init(besitzer: String = "", mitglieder: [String] = [], beobachter: [String] = [], admins: [String] = [],
+                einladungen: [String] = [], beobachterEinladungen: [String] = [], emails: [String: String] = [:]) {
+        self.besitzer = besitzer; self.mitglieder = mitglieder; self.beobachter = beobachter; self.admins = admins
+        self.einladungen = einladungen; self.beobachterEinladungen = beobachterEinladungen; self.emails = emails
+    }
+
+    /// `roleOf`
+    public func rolle(_ u: String) -> Rolle {
+        u == besitzer ? .besitzer : beobachter.contains(u) ? .beobachter : admins.contains(u) ? .admin : .mitreisend
+    }
+    /// Mitreisende einladen, Name und Status ändern: Besitzer und Admins (`canManage`)
+    public func darfVerwalten(_ ich: String) -> Bool {
+        !ich.isEmpty && mitglieder.contains(ich) && (ich == besitzer || (admins.contains(ich) && !beobachter.contains(ich)))
+    }
+    /// Beobachter einladen: alle Mitreisenden (nicht Beobachter)
+    public func darfBeobachterEinladen(_ ich: String) -> Bool { !ich.isEmpty && mitglieder.contains(ich) && !beobachter.contains(ich) }
+    /// Person verwalten (`canManageUid`): nie sich selbst, nie den Besitzer; Besitzer alle, Admins nur Nicht-Admins
+    public func darfAendern(_ ich: String, an u: String) -> Bool {
+        guard !ich.isEmpty, u != ich, u != besitzer, mitglieder.contains(ich), !beobachter.contains(ich) else { return false }
+        if ich == besitzer { return true }
+        return admins.contains(ich) && !admins.contains(u)
+    }
+    /// Admin-Rolle umschalten geht nur unter Mitreisenden (nicht bei Beobachtern)
+    public func darfAdminSetzen(_ ich: String, an u: String) -> Bool { darfAendern(ich, an: u) && !beobachter.contains(u) }
+    /// Verlassen: alle außer dem Besitzer
+    public func darfVerlassen(_ ich: String) -> Bool { !ich.isEmpty && ich != besitzer && mitglieder.contains(ich) }
+
+    /// Adresse prüfen wie `invSend` (+ einfache Form wie `rsFilter`); nil = einladen
+    public func einladungPruefen(_ mail: String, meineMail: String?) -> String? {
+        let m = Self.normal(mail)
+        if !Self.gueltig(m) { return "Bitte gib eine gültige E-Mail-Adresse ein." }
+        if let meineMail, Self.normal(meineMail) == m { return "Das bist du selbst." }
+        if einladungen.contains(m) { return "Schon eingeladen." }
+        if let u = emails.first(where: { Self.normal($0.value) == m })?.key, mitglieder.contains(u) { return "Diese Person ist schon in der Reise." }
+        return nil
+    }
+
+    public static func normal(_ mail: String) -> String { mail.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+    /// wie /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+    public static func gueltig(_ mail: String) -> Bool {
+        let t = mail.split(separator: "@", omittingEmptySubsequences: false)
+        guard t.count == 2, !t[0].isEmpty, !mail.contains(where: \.isWhitespace) else { return false }
+        let d = t[1].split(separator: ".", omittingEmptySubsequences: false)
+        return d.count >= 2 && d.allSatisfy { !$0.isEmpty }
+    }
+}

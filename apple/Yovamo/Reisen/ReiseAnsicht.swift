@@ -13,7 +13,10 @@ struct ReiseAnsicht: View {
 
     var body: some View {
         Group {
-            if let r = modell.reise {
+            if modell.verlassen {
+                ContentUnavailableView("Reise verlassen", systemImage: "rectangle.portrait.and.arrow.right",
+                                       description: Text("Du bist nicht mehr in dieser Reise."))
+            } else if let r = modell.reise {
                 ReiseSeite(kopf: kopf, reise: r, beobachter: beobachter)
             } else if let f = modell.fehler {
                 ContentUnavailableView("Fehler", systemImage: "exclamationmark.triangle", description: Text(f))
@@ -26,6 +29,13 @@ struct ReiseAnsicht: View {
         .navigationTitle(kopf.name.isEmpty ? "Reise" : kopf.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if !beobachter {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ReisechatKnopf(reise: kopf, uid: uid)
+                        .labelStyle(.iconOnly)
+                        .accessibilityLabel("Reisechat")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: ReiseWeg.einstellungen) {
                     Image(systemName: "gearshape")
@@ -57,7 +67,10 @@ struct ReiseWegZiel: View {
 
     var body: some View {
         Group {
-            if let r = modell.reise {
+            if modell.verlassen {
+                ContentUnavailableView("Reise verlassen", systemImage: "rectangle.portrait.and.arrow.right",
+                                       description: Text("Du bist nicht mehr in dieser Reise."))
+            } else if let r = modell.reise {
                 switch weg {
                 case .planer: PlanerSeite(reise: r, beobachter: beobachter)
                 case .tag(let k): TagesplanSeite(reise: r, start: k, beobachter: beobachter)

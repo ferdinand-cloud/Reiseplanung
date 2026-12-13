@@ -12,16 +12,42 @@ struct OrtBlatt: View {
     @Environment(\.dismiss) private var schliessen
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @State private var meldung: String?
+    @State private var teilen = false
 
     private var aktuell: Reise { modell?.reise ?? reise }
+
+    /// Im Chat teilen wie `chPlaceFrom`: nur Mitreisende, nur Orte mit Lage, nie private Orte oder private Fotos
+    private var teilbar: Bool {
+        guard let m = modell, m.darfSchreiben, ort.hatLage, !ort.istPlatzhalter else { return false }
+        let wurzel = ort.unterortVon ?? ort.id
+        return !(aktuell.roh["privP"]?[wurzel]?.istWahr ?? false) && !(aktuell.roh["privP"]?[ort.id]?.istWahr ?? false)
+    }
+
+    private var chatOrt: [String: Any] {
+        let r = aktuell, ich = modell?.ich ?? ""
+        let b = r.bewertung(ort.id, von: ich, besitzer: modell?.personen.besitzer ?? "")
+        let fotos = r.fotos(ort.id).filter { !(r.roh["privPh"]?[$0]?.istWahr ?? false) }
+        return ChatTeilen.ort(name: ort.name, kategorie: ort.kategorie, breite: ort.breite ?? 0, laenge: ort.laenge ?? 0,
+                              adresse: ort.adresse ?? "", reise: r.name, ortId: ort.id, reiseId: r.id,
+                              bewertung: b == 0 ? nil : b, vorschau: nil, fotos: fotos)
+    }
 
     var body: some View {
         NavigationStack {
             OrtInhalt(reise: aktuell, ort: ort, tag: tag)
                 .toolbar {
+                    if teilbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button { teilen = true } label: { Image(systemName: "paperplane") }
+                                .accessibilityLabel("Im Chat teilen")
+                        }
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(role: .close) { schliessen() }
                     }
+                }
+                .sheet(isPresented: $teilen) {
+                    AnChatSenden(uid: modell?.ich ?? "", nachricht: ["place": chatOrt], vorschau: ort.name)
                 }
                 .safeAreaInset(edge: .bottom) { abhaken }
         }
@@ -105,8 +131,32 @@ struct OrtInhalt: View {
                     }
                 }
                 angaben
-                if let m = bearbeiter { OrtBearbeiten(basis: reise, ort: ort, modell: m) }
+                if let m = bearbeiter {
+                    if ort.art != "hotel" && !ort.istPlatzhalter {
+                        Insel {
+                            HStack(spacing: 12) {
+                                SymbolKreis(symbol: "eye")
+                                Text("Sichtbar für").font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
+                                Spacer()
+                                SichtbarkeitKnopf(modell: m, ort: ort.unterortVon ?? ort.id)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                        }
+                    }
+                    OrtBearbeiten(basis: reise, ort: ort, modell: m)
+                }
                 fotos
+                if let m = modell, !m.ich.isEmpty, !ort.istPlatzhalter {
+                    let wurzel = ort.unterortVon ?? ort.id
+                    VStack(spacing: 6) {
+                        InselTitel(text: "Kommentare")
+                        OrtKommentare(reise: reise.id, ort: wurzel,
+                                      privat: reise.roh["privP"]?[wurzel]?.istWahr ?? false,
+                                      mitreisende: m.personen.mitglieder.filter { !m.personen.beobachter.contains($0) },
+                                      mitPrivatLesen: m.darfSchreiben, uid: m.ich)
+                    }
+                }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 20)

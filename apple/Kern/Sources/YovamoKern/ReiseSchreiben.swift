@@ -122,6 +122,17 @@ public enum ReiseAenderung: Sendable, Equatable {
     /// Gesuchten Ort anlegen (Eintrag wie `placesEintrag` der Suche), optional gleich an einem Tag einplanen
     case ortAnlegen(id: String, eintrag: JSONWert, tag: String?)
 
+    /// Abschließen bzw. wieder öffnen (`pfdone`: `fin`, nach dem Enddatum `reo`)
+    case statusUmschalten(heute: String)
+    /// Was Beobachter sehen (`obsV`): `plan` = "done"/"today"/"all", `akt`/`ort`/`sum` = an/aus
+    case beobachterSicht(schluessel: String, wert: JSONWert)
+
+    // Platzhalter (17b-platzhalter.js)
+    /// Alternative wählen (`slotPick`, ist schon eine gewählt: erst zurück wie `slotSwap`); `neueId` für einen weiteren Besuch
+    case platzhalterWaehlen(platzhalter: String, ort: String, neueId: String)
+    /// Gewählten Stopp wieder zum Platzhalter machen (`slotBack`)
+    case platzhalterZurueck(ort: String)
+
     public func anwenden(auf roh: JSONWert, jetzt: Double = Date().timeIntervalSince1970 * 1000) -> JSONWert {
         guard case .objekt(var o) = roh else { return roh }
         switch self {

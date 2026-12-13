@@ -424,8 +424,76 @@ extension ReiseBearbeiten {
                 l.insert(id, at: min(einfuegeStelle(o, k), l.count))
                 setzeOrdnung(&o, k, l)
             }
+        case .platzhalterWaehlen(let sid, let aid, let neu):
+            if let pick = ort(o, sid)?["pick"]?.text, tagVon(o, sid) == nil, tagVon(o, pick) != nil { platzhalterZurueck(&o, pick) }
+            platzhalterWaehlen(&o, sid, aid, neu)
+        case .platzhalterZurueck(let pid):
+            platzhalterZurueck(&o, pid)
+        case .statusUmschalten(let heute):
+            let warFertig = istAbgeschlossen(o, heute: heute)
+            o["fin"] = nil; o["reo"] = nil
+            if !warFertig { o["fin"] = .zahl(1) } else if istAbgeschlossen(o, heute: heute) { o["reo"] = .zahl(1) }
+        case .beobachterSicht(let k, let w):
+            guard ["plan", "akt", "ort", "sum"].contains(k) else { return }
+            if k == "plan", !["done", "today", "all"].contains(w.text ?? "") { return }
+            var v = o["obsV"]?.objekt ?? [:]
+            v[k] = w
+            o["obsV"] = .objekt(v)
         case .erledigt, .wegart, .zielVerkehr:
             return
+        }
+    }
+
+    /// `tripStatus(t) === "done"`
+    public static func istAbgeschlossen(_ o: [String: JSONWert], heute: String) -> Bool {
+        if o["fin"]?.istWahr ?? false { return true }
+        if o["opt"]?.istWahr ?? false { return false }
+        guard let s = o["start"]?.text, let e = o["end"]?.text, gueltig(s), gueltig(e) else { return false }
+        return e < heute && !(o["reo"]?.istWahr ?? false)
+    }
+
+    /// `slotPick`
+    static func platzhalterWaehlen(_ o: inout O, _ sid: String, _ aid: String, _ neu: String) {
+        let r = wurzel(o, aid)
+        guard var s = ort(o, sid), s["k"]?.text == "slot", let k = tagVon(o, sid), var q = ort(o, r) else { return }
+        var use = r
+        if tagVon(o, r) != nil {
+            // steht schon an einem Tag: weiterer Besuch
+            use = neu
+            var c: O = ["id": .text(use), "of": .text(r)]
+            for f in ["n", "c", "addr", "la", "lo", "note", "list", "g", "web", "tel"] { if let v = q[f] { c[f] = v } }
+            eintragSetzen(&o, "places", use, .objekt(c))
+        }
+        q["park"] = nil
+        eintragSetzen(&o, "places", r, .objekt(use == r ? q.merging(["phx": .text(sid)]) { $1 } : q))
+        var alt = s["alt"]?.liste ?? []
+        if !alt.contains(.text(r)) { alt.append(.text(r)) }
+        s["alt"] = .liste(alt)
+        s["pick"] = .text(use)
+        eintragSetzen(&o, "places", sid, .objekt(s))
+        var l = ordnung(o)[k] ?? []
+        if let i = l.firstIndex(of: sid) { l[i] = use }
+        setzeOrdnung(&o, k, l)
+        if let t = o["times"]?[sid] { eintragSetzen(&o, "times", use, t); eintragSetzen(&o, "times", sid, nil) }
+        if use != r, var c = ort(o, use) { c["phx"] = .text(sid); eintragSetzen(&o, "places", use, .objekt(c)) }
+    }
+
+    /// `slotBack`
+    static func platzhalterZurueck(_ o: inout O, _ pid: String) {
+        guard var p = ort(o, pid), let sid = p["phx"]?.text, var s = ort(o, sid), s["k"]?.text == "slot",
+              s["pick"]?.text == pid, let k = tagVon(o, pid) else { return }
+        var l = ordnung(o)[k] ?? []
+        if let i = l.firstIndex(of: pid) { l[i] = sid }
+        setzeOrdnung(&o, k, l)
+        s["pick"] = nil
+        eintragSetzen(&o, "places", sid, .objekt(s))
+        if let t = o["times"]?[pid] { eintragSetzen(&o, "times", sid, t); eintragSetzen(&o, "times", pid, nil) }
+        if p["of"]?.text != nil {
+            eintragSetzen(&o, "places", pid, nil)
+            for f in ["rating", "notes", "photos", "legMode", "legAlt", "legOpt", "legLine"] where o[f]?.objekt != nil { eintragSetzen(&o, f, pid, nil) }
+        } else {
+            p["phx"] = nil
+            eintragSetzen(&o, "places", pid, .objekt(p))
         }
     }
 }
