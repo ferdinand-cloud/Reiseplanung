@@ -195,7 +195,7 @@ struct StoriesLeiste: View {
         .scrollIndicators(.hidden)
         .onChange(of: personen, initial: true) { m.personenSetzen(personen) }
         .task(id: ich) { m.starten(ich: ich) }
-        .sheet(isPresented: $neu) { StoryErstellen(ich: ich) }
+        .navigationDestination(isPresented: $neu) { StoryErstellen(ich: ich) } // Teilen-Thread: Vollbildseite mit Zurückwischen wie Web
         .fullScreenCover(item: $offen) { o in
             StoryAnsicht(stapel: o.stapel, aktuell: o.start, gesehen: { b in
                 if case let .story(_, sid) = b.quelle { m.alsGesehen(sid) }

@@ -39,154 +39,262 @@ struct HighlightErstellen: View {
     @State private var fehler: String?
     @State private var erstellt: Double?
     @State private var storyStufen: [String: Int] = [:]
+    @State private var loeschenFrage = false
 
     private var eigene: [ReiseKopf] {
         reisen.filter { !$0.istBeobachter(ich) && !$0.geloescht && !$0.archiviert }.sorted { $0.start > $1.start }
     }
     private var creator: Bool { ProfilLader.shared.profil(ich)?.creator == true }
 
+    @State private var reiseFilter = ""
+    @State private var kategorieFilter = ""
+
     var body: some View {
-        NavigationStack {
-            Group {
-                if stufe == 1 { auswahlSeite } else { detailSeite }
-            }
-            .background(Farbe.grund)
-            .navigationTitle(bearbeiten == nil ? "Neues Highlight" : "Highlight bearbeiten")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if stufe == 2 && bearbeiten == nil {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button { stufe = 1 } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Zurück")
+        // Aufbau wie Web (hlRender): Schritt 1 „Fotos wählen“ (Filter Reise ⌄ · Top · Kategorien, nummerierte Auswahl, Schloss = privat),
+        // Schritt 2 „Neues Highlight“ (großes Titelbild, Name, Titelbild-Leiste, Wer sieht es, Zeile „n Fotos · ändern“, Fertig)
+        VStack(spacing: 0) {
+            if stufe == 1 {
+                BereichKopf(titel: "Fotos wählen",
+                            untertitel: gewaehlt.isEmpty ? "aus allen deinen Reisen" : "\(gewaehlt.count) \(gewaehlt.count == 1 ? "Foto" : "Fotos") gewählt")
+                auswahlSeite
+            } else {
+                BereichKopf(titel: bearbeiten == nil ? "Neues Highlight" : "Highlight bearbeiten") {
+                    if bearbeiten == nil && vorauswahl.isEmpty {
+                        Button { withAnimation(Bewegung.bereich) { stufe = 1 } } label: { Image(systemName: "chevron.left") }
+                            .buttonStyle(.glass).buttonBorderShape(.circle)
+                            .accessibilityLabel("Zurück")
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } }
-            }
-            .safeAreaInset(edge: .bottom) {
-                Button {
-                    if stufe == 1 { stufe = 2 } else { Task { await speichern() } }
-                } label: {
-                    Group {
-                        if arbeitet { ProgressView() }
-                        else { Text(stufe == 1 ? (gewaehlt.isEmpty ? "Fotos wählen" : "Weiter (\(gewaehlt.count))") : "Speichern") }
-                    }
-                    .frame(maxWidth: .infinity).padding(.vertical, 6)
-                }
-                .buttonStyle(.glassProminent)
-                .disabled(gewaehlt.isEmpty || arbeitet)
-                .padding(.horizontal, 16).padding(.bottom, 8)
+                detailSeite
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HauptAktion(titel: stufe == 1 ? "Weiter" : (arbeitet ? "Speichert …" : "Fertig")) {
+                if stufe == 1 { withAnimation(Bewegung.bereich) { stufe = 2 } } else { Task { await speichern() } }
+            }
+            .disabled(gewaehlt.isEmpty || arbeitet)
+        }
+        .bereich(nurHoch: true)
         .task { await laden() }
     }
 
     // MARK: Schritt 1: Fotos
 
+    private var alleFotos: [(reise: ReiseKopf, foto: Sichtbarkeit.ReiseFoto)] {
+        eigene.flatMap { r in fotosAlle(r).map { (reise: r, foto: $0) } }
+    }
+
     private var auswahlSeite: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
-                Picker("Fotos", selection: $nurTop) {
-                    Text("Alle Fotos").tag(false)
-                    Text("Top").tag(true)
+        let alle = alleFotos
+        let kategorien = alle.reduce(into: [String]()) { l, x in
+            if !x.foto.kategorie.isEmpty, x.foto.kategorie != "hotel", !l.contains(x.foto.kategorie) { l.append(x.foto.kategorie) }
+        }
+        let reiseIds = alle.reduce(into: [String]()) { l, x in if !l.contains(x.reise.id) { l.append(x.reise.id) } }
+        let privat = alle.contains { x in passt(x.reise, x.foto) && lv(HighlightEintrag(reise: x.reise.id, ort: x.foto.ort, foto: x.foto.foto)) == 0 }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        Menu {
+                            Picker("Reise", selection: $reiseFilter) {
+                                Text("Alle Reisen").tag("")
+                                ForEach(reiseIds, id: \.self) { id in Text(eigene.first { $0.id == id }?.name ?? "Reise").tag(id) }
+                            }
+                        } label: {
+                            chip(reiseFilter.isEmpty ? "Alle Reisen" : (eigene.first { $0.id == reiseFilter }?.name ?? "Reise"),
+                                 symbol: "suitcase", an: !reiseFilter.isEmpty, pfeil: true)
+                        }
+                        Button { nurTop.toggle() } label: { chip("Top", symbol: nurTop ? "star.fill" : "star", an: nurTop) }
+                            .buttonStyle(.plain)
+                        ForEach(kategorien, id: \.self) { k in
+                            Button { kategorieFilter = kategorieFilter == k ? "" : k } label: { chip(Kategorie.name(k), an: kategorieFilter == k) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 16)
                 }
-                .pickerStyle(.segmented)
+                .scrollIndicators(.hidden)
                 if laedt { ProgressView().frame(maxWidth: .infinity).padding(.top, 40) }
-                else if eigene.allSatisfy({ fotos($0).isEmpty }) {
-                    ContentUnavailableView("Noch keine Fotos", systemImage: "photo", description: Text("Füge zuerst Fotos zu deinen Reisen hinzu."))
+                else if alle.isEmpty {
+                    ContentUnavailableView("Noch keine Fotos in deinen Reisen", systemImage: "camera",
+                                           description: Text("Füge Orten Fotos hinzu, dann kannst du sie hier zu Highlights sammeln."))
+                } else if !alle.contains(where: { passt($0.reise, $0.foto) }) {
+                    Text("Keine Fotos für diesen Filter.").font(.subheadline).foregroundStyle(Farbe.leise).padding(.horizontal, 16)
                 }
                 ForEach(eigene) { r in
-                    let l = fotos(r)
+                    let l = fotosAlle(r).filter { passt(r, $0) }
                     if !l.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(r.name).font(.headline)
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 4)], spacing: 4) {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(r.name).font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.leise)
+                                if !r.start.isEmpty { Text(Ankuendigen.wann(r.start, r.ende)).font(.subheadline).foregroundStyle(Farbe.leise) }
+                            }
+                            .padding(.horizontal, 4)
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
                                 ForEach(l) { f in kachel(r.id, f) }
                             }
                         }
+                        .padding(.horizontal, 16)
                     }
                 }
+                if privat {
+                    Label("Privates Foto: bleibt im Highlight nur für dich sichtbar.", systemImage: "lock")
+                        .font(.footnote).foregroundStyle(Farbe.leise).padding(.horizontal, 20)
+                }
             }
-            .padding(16)
+            .padding(.vertical, 8)
         }
     }
 
-    private func fotos(_ r: ReiseKopf) -> [Sichtbarkeit.ReiseFoto] {
+    private func passt(_ r: ReiseKopf, _ f: Sichtbarkeit.ReiseFoto) -> Bool {
+        (reiseFilter.isEmpty || r.id == reiseFilter) && (kategorieFilter.isEmpty || f.kategorie == kategorieFilter) && (!nurTop || f.top)
+    }
+
+    private func chip(_ t: String, symbol: String? = nil, an: Bool, pfeil: Bool = false) -> some View {
+        HStack(spacing: 6) {
+            if let symbol { Image(systemName: symbol).fein(14) }
+            Text(t).lineLimit(1)
+            if pfeil { Image(systemName: "chevron.down").font(.caption2.weight(.semibold)) }
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 14).frame(height: 34)
+        .foregroundStyle(an ? .white : Farbe.text)
+        .background(Capsule().fill(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld)))
+        .accessibilityAddTraits(an ? .isSelected : [])
+    }
+
+    private func fotosAlle(_ r: ReiseKopf) -> [Sichtbarkeit.ReiseFoto] {
         guard let d = daten[r.id] else { return [] }
-        let l = Sichtbarkeit.reiseFotos(d, ich: ich, besitzer: r.besitzer)
-        return nurTop ? l.filter(\.top) : l
+        return Sichtbarkeit.reiseFotos(d, ich: ich, besitzer: r.besitzer)
     }
 
     private func kachel(_ reise: String, _ f: Sichtbarkeit.ReiseFoto) -> some View {
         let e = HighlightEintrag(reise: reise, ort: f.ort, foto: f.foto)
         let nr = gewaehlt.firstIndex(of: e)
+        let privat = lv(e) == 0
         return Button {
             if let nr { gewaehlt.remove(at: nr) } else { gewaehlt.append(e) }
         } label: {
-            FotoFlaeche(quelle: .reise(reise: reise, foto: f.foto), kante: 110)
-                .aspectRatio(1, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+            Color.clear.aspectRatio(1, contentMode: .fit)
+                .overlay { FotoFlaeche(quelle: .reise(reise: reise, foto: f.foto), kante: 130) }
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .padding(nr != nil ? 6 : 0)
+                .background(nr != nil ? Farbe.feld : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(alignment: .topTrailing) {
                     ZStack {
-                        Circle().fill(nr != nil ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(.black.opacity(0.25)))
+                        Circle().fill(nr != nil ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(.black.opacity(0.2)))
                         Circle().stroke(.white, lineWidth: 1.5)
                         if let nr { Text("\(nr + 1)").font(.caption2.bold()).foregroundStyle(.white) }
                     }
-                    .frame(width: 22, height: 22).padding(6)
+                    .frame(width: 22, height: 22).padding(8)
                 }
-                .overlay(alignment: .bottomLeading) {
-                    Text(f.name).font(.caption2).foregroundStyle(.white).shadow(radius: 2).lineLimit(1).padding(5)
+                .overlay(alignment: .bottom) {
+                    HStack {
+                        Text(f.name).font(.caption2).foregroundStyle(.white).shadow(radius: 2).lineLimit(1)
+                        Spacer(minLength: 2)
+                        if privat {
+                            Image(systemName: "lock").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
+                                .frame(width: 20, height: 20).background(.black.opacity(0.35), in: Circle())
+                        }
+                    }
+                    .padding(nr != nil ? 10 : 5)
                 }
+                .animation(Bewegung.ploppen, value: nr)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(f.name)
+        .accessibilityLabel(f.name + (privat ? ", privat" : ""))
         .accessibilityAddTraits(nr != nil ? .isSelected : [])
     }
 
     // MARK: Schritt 2: Name, Titelbild, Sichtbarkeit
 
     private var detailSeite: some View {
-        List {
-            Section("Name") {
-                TextField("Highlight", text: $name)
-                    .onChange(of: name) { _, n in if n.count > 40 { name = String(n.prefix(40)) } }
-            }
+        let reisenAnzahl = Set(gewaehlt.map(\.reise)).count
+        return List {
             Section {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(gewaehlt, id: \.self) { e in
-                            Button { titelbild = e.foto } label: {
-                                FotoFlaeche(quelle: e.quelle(ich: ich), kante: 64)
-                                    .frame(width: 64, height: 64)
-                                    .clipShape(Circle())
-                                    .overlay(Circle().stroke(titel == e.foto ? Farbe.akzent : .clear, lineWidth: 3))
-                            }
-                            .buttonStyle(.plain)
+                VStack(spacing: 16) {
+                    // großes Titelbild im Kreis mit Akzent-Ring (Web .hl-big)
+                    Group {
+                        if let e = gewaehlt.first(where: { $0.foto == titel }) {
+                            FotoFlaeche(quelle: e.quelle(ich: ich), kante: 260)
+                        } else {
+                            Farbe.feld.overlay { Image(systemName: "star").fein(34).foregroundStyle(Farbe.leise) }
                         }
                     }
-                    .padding(.vertical, 4)
+                    .frame(width: 120, height: 120)
+                    .clipShape(Circle())
+                    .padding(4)
+                    .overlay(Circle().stroke(Farbe.akzent, lineWidth: 1.5))
+                    TextField("Name, z. B. Food", text: $name)
+                        .padding(.horizontal, 18).frame(height: 46)
+                        .background(Farbe.feld, in: Capsule())
+                        .onChange(of: name) { _, n in if n.count > 40 { name = String(n.prefix(40)) } }
+                        .accessibilityLabel("Name des Highlights")
                 }
-                .scrollIndicators(.hidden)
-            } header: {
-                Text("Titelbild")
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+            }
+            if gewaehlt.count > 1 {
+                Section("Titelbild") {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(gewaehlt, id: \.self) { e in
+                                Button { titelbild = e.foto } label: {
+                                    FotoFlaeche(quelle: e.quelle(ich: ich), kante: 64)
+                                        .frame(width: 54, height: 54)
+                                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(titel == e.foto ? Farbe.akzent : .clear, lineWidth: 3))
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Als Titelbild")
+                                .accessibilityAddTraits(titel == e.foto ? .isSelected : [])
+                            }
+                        }
+                        .padding(.vertical, 3).padding(.horizontal, 2)
+                    }
+                    .scrollIndicators(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                }
             }
             Section {
                 Picker("Wer sieht es", selection: $sicht) {
-                    Text("Nur ich").tag("me")
-                    Text("Freunde").tag("fr")
-                    Text("Alle").tag("all")
+                    Label("Nur ich", systemImage: "lock").tag("me")
+                    Label("Freunde", systemImage: "person.2").tag("fr")
+                    Label("Alle", systemImage: "globe").tag("all")
                 }
                 .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             } header: {
-                Text("Sichtbarkeit")
+                Text("Wer sieht es")
             } footer: {
                 Text(sichtText)
             }
+            Section {
+                Button { withAnimation(Bewegung.bereich) { stufe = 1 } } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "camera").fein(16).foregroundStyle(Farbe.text)
+                            .frame(width: 32, height: 32).background(Farbe.feld, in: Circle())
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("\(gewaehlt.count) \(gewaehlt.count == 1 ? "Foto" : "Fotos")").foregroundStyle(Farbe.text)
+                            Text("aus \(reisenAnzahl) \(reisenAnzahl == 1 ? "Reise" : "Reisen") · ändern").font(.subheadline).foregroundStyle(Farbe.leise)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Farbe.leise.opacity(0.7))
+                    }
+                }
+            }
             if bearbeiten != nil {
                 Section {
-                    Button("Fotos ändern") { stufe = 1 }
-                    Button("Highlight löschen", role: .destructive) { Task { await loeschen() } }
+                    Button("Highlight löschen", role: .destructive) { loeschenFrage = true }
+                        .frame(maxWidth: .infinity)
                 }
             }
             if let fehler { Section { Text(fehler).foregroundStyle(Farbe.loeschen) } }
+        }
+        .confirmationDialog("Highlight löschen?", isPresented: $loeschenFrage, titleVisibility: .visible) {
+            Button("Löschen", role: .destructive) { Task { await loeschen() } }
         }
     }
 
@@ -230,6 +338,7 @@ struct HighlightErstellen: View {
     }
 
     nonisolated static func reiseLesen(_ id: String) async -> JSONWert? {
+        if let v = await TeilenVorschau.reisen { return v[id] }   // Bildvergleich ohne Firebase
         guard let d = try? await Firestore.firestore().collection("trips").document(id).collection("priv").document("data").getDocument(),
               let j = d.data()?["json"] as? String else { return nil }
         return try? JSONWert(jsonText: j)

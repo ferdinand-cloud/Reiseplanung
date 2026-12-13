@@ -9,9 +9,11 @@ import YovamoKern
 
 /// Bereiche, die aus Story/Profil/Entdecken geöffnet werden
 nonisolated enum StoryBereich: Identifiable, Hashable {
-    case gesehen(String), highlight(String), tipps(String), tippSchicken(String)
+    /// `ansehen`: fremde Ankündigung zuerst ansehen (anShow); `tippSchicken`: gleich das Formular (Knopf „Tipp schicken“)
+    case gesehen(String), highlight(String), tipps(String), tippSchicken(String), ansehen(String)
     var id: String {
         switch self {
+        case .ansehen(let s): "a:" + s
         case .gesehen(let s): "g:" + s
         case .highlight(let s): "h:" + s
         case .tipps(let s): "t:" + s
@@ -24,7 +26,6 @@ nonisolated enum StoryBereich: Identifiable, Hashable {
 
 struct TippsSeite: View {
     let pid: String
-    @Environment(\.dismiss) private var schliessen
     @State private var ausgeblendetZeigen = false
     @State private var bearbeiten: ReiseKopf?
     @State private var beendenFrage = false
@@ -33,21 +34,16 @@ struct TippsSeite: View {
     private var m: AnkuendigenModell { .shared }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if let x = m.ankuendigung(pid) { inhalt(x) } else {
-                    ContentUnavailableView("Diese Ankündigung gibt es nicht mehr.", systemImage: "airplane")
-                }
+        VStack(spacing: 0) {
+            BereichKopf(titel: "Tipps · " + (m.ankuendigung(pid)?.ziel ?? ""))
+            if let x = m.ankuendigung(pid) { inhalt(x) } else {
+                ContentUnavailableView("Diese Ankündigung gibt es nicht mehr.", systemImage: "airplane")
             }
-            .background(Farbe.grund)
-            .navigationTitle("Tipps · " + (m.ankuendigung(pid)?.ziel ?? ""))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
         }
+        .bereich()
         .sheet(item: $bearbeiten) { r in AnkuendigenBlatt(reise: r, bearbeiten: pid) }
         .fullScreenCover(item: Binding(get: { chat.map(ChatZielId.init) }, set: { chat = $0?.id })) { z in ReisechatVollbild(cid: z.id) }
-        .alert("Ankündigung beenden?", isPresented: $beendenFrage) {
-            Button("Abbrechen", role: .cancel) {}
+        .confirmationDialog("Ankündigung beenden?", isPresented: $beendenFrage, titleVisibility: .visible) {
             Button("Beenden", role: .destructive) { Task { await m.beenden(pid) } }
         } message: {
             Text("Freunde sehen sie danach nicht mehr und können keine Tipps mehr schicken. Erhaltene Tipps bleiben.")
@@ -85,6 +81,7 @@ struct TippsSeite: View {
                         ProfilBild(uid: u, groesse: 22)
                         Text(name(u, l.first?.name ?? "")).font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text)
                         Text("· " + MitteilungText.vor(l.first?.um ?? 0, jetzt: Date().timeIntervalSince1970 * 1000)).font(.caption)
+                        Spacer()
                         let n = l.filter { $0.stand.isEmpty }.count
                         if n > 0 { Text("\(n)").font(.caption2.bold()).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Farbe.akzent, in: Capsule()) }
                     }
@@ -98,16 +95,16 @@ struct TippsSeite: View {
                 }
             }
             if let meldung { Section { Text(meldung).font(.footnote).foregroundStyle(Farbe.leise) } }
+            // Web: „Ankündigung beenden“ blassrot in voller Breite am Ende
             Section {
                 if aktiv {
-                    Button("Ankündigung beenden", role: .destructive) { beendenFrage = true }
-                        .frame(maxWidth: .infinity)
+                    HauptAktion(titel: "Ankündigung beenden", rolle: .destructive) { beendenFrage = true }
                 } else {
-                    Button { Task { bearbeiten = await Self.reiseKopf(x.quelle) } } label: {
-                        Label("Erneut ankündigen", systemImage: "paperplane").frame(maxWidth: .infinity)
-                    }
+                    HauptAktion(titel: "Erneut ankündigen", symbol: "paperplane") { Task { bearbeiten = await Self.reiseKopf(x.quelle) } }
                 }
             }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
         }
     }
 
@@ -129,7 +126,7 @@ struct TippsSeite: View {
 
     private func name(_ u: String, _ ersatz: String) -> String {
         let n = ProfilLader.shared.name(u)
-        return n.isEmpty ? (ersatz.isEmpty ? "Jemand" : ersatz) : n
+        return n.isEmpty ? (ersatz.isEmpty ? "Jemand" : "@" + ersatz) : "@" + n
     }
 
     private func zeile(_ t: Tipp) -> some View {
@@ -145,9 +142,12 @@ struct TippsSeite: View {
                         if !sub.isEmpty { Text(sub).font(.caption).foregroundStyle(Farbe.leise).lineLimit(1) }
                     }
                     Spacer()
-                    if !t.bewertung.isEmpty { Text(t.bewertung).font(.caption.weight(.medium)).foregroundStyle(Farbe.akzent) }
+                    if !t.bewertung.isEmpty {
+                        Text(t.bewertung).font(.caption.weight(.semibold)).foregroundStyle(Farbe.text)
+                            .padding(.horizontal, 8).padding(.vertical, 3).background(Farbe.feld, in: Capsule())
+                    }
                 }
-                if !t.notiz.isEmpty { Text("„\(t.notiz)“").font(.subheadline).italic().foregroundStyle(Farbe.text) }
+                if !t.notiz.isEmpty { Text("„\(t.notiz)“").font(.subheadline).foregroundStyle(Farbe.text).padding(.leading, 34) }
             }
             HStack(spacing: 8) {
                 switch t.stand {
@@ -157,8 +157,8 @@ struct TippsSeite: View {
                     Button("Wieder zeigen") { setzen(t, "") }.buttonStyle(.bordered).controlSize(.small)
                 default:
                     Button { setzen(t, "m") } label: { Label(t.istText ? "Behalten" : "Merken", systemImage: "bookmark") }
-                        .buttonStyle(.borderedProminent).controlSize(.small)
-                    Button("Ausblenden") { setzen(t, "h") }.buttonStyle(.bordered).controlSize(.small)
+                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+                    Button("Ausblenden") { setzen(t, "h") }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Farbe.text)
                 }
                 Spacer()
                 if FreundeModell.shared.kreis.freunde.contains(t.von) {
@@ -166,7 +166,7 @@ struct TippsSeite: View {
                         ChatModell.shared.starten(uid: m.ich)
                         chat = ChatKennung.zweier(m.ich, t.von)
                     } label: { Image(systemName: "bubble.left") }
-                        .buttonStyle(.bordered).controlSize(.small)
+                        .buttonStyle(.bordered).buttonBorderShape(.circle).tint(Farbe.text)
                         .accessibilityLabel("Im Chat antworten")
                 }
             }
@@ -202,20 +202,29 @@ struct TippSchicken: View {
     @State private var schreiben = false
     private var m: AnkuendigenModell { .shared }
 
+    init(schluessel: String, direkt: Bool = false) {
+        self.schluessel = schluessel
+        _schreiben = State(initialValue: direkt)
+    }
+
     var body: some View {
-        NavigationStack {
-            Group {
-                if let x = m.fremde(schluessel), x.aktiv(heute: m.heute) {
-                    if schreiben { formular(x) } else { ansicht(x) }
+        VStack(spacing: 0) {
+            if let x = m.fremde(schluessel), x.aktiv(heute: m.heute) {
+                if schreiben {
+                    BereichKopf(titel: "Tipp für \(name(x))", untertitel: x.orte.first?["n"]?.text.flatMap { $0.isEmpty ? nil : $0 } ?? x.ziel)
+                    formular(x)
                 } else {
-                    ContentUnavailableView("Diese Ankündigung ist beendet.", systemImage: "airplane")
+                    BereichKopf(titel: "Reise-Ankündigung")
+                    ansicht(x)
                 }
+            } else {
+                BereichKopf(titel: "Reise-Ankündigung")
+                ContentUnavailableView("Diese Ankündigung ist beendet.", systemImage: "airplane")
             }
-            .background(Farbe.grund)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
         }
+        .bereich()
         .task {
+            if let v = TeilenVorschau.tippOrte { eigene = v; return }   // Bildvergleich ohne Firebase
             guard let x = m.fremde(schluessel) else { return }
             await m.gesendetLaden(x)
             eigene = await Self.eigeneOrte(ich: m.ich, gebiete: x.orte)
@@ -224,7 +233,7 @@ struct TippSchicken: View {
 
     private func name(_ x: FremdeAnkuendigung) -> String {
         let n = ProfilLader.shared.name(x.von)
-        return n.isEmpty ? (x.name.isEmpty ? "Jemand" : x.name) : n
+        return n.isEmpty ? (x.name.isEmpty ? "Jemand" : "@" + x.name) : "@" + n
     }
 
     /// Ankündigung ansehen (`anShow`)
@@ -241,8 +250,6 @@ struct TippSchicken: View {
                 }
                 if !x.nachricht.isEmpty {
                     Text("„\(x.nachricht)“").font(.body).foregroundStyle(Farbe.text)
-                        .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                        .glassEffect(.regular, in: .rect(cornerRadius: 18))
                 }
                 if n > 0 {
                     Label("Du hast schon \(n) \(n == 1 ? "Tipp" : "Tipps") geschickt", systemImage: "checkmark")
@@ -251,13 +258,8 @@ struct TippSchicken: View {
             }
             .padding(16)
         }
-        .navigationTitle("Reise-Ankündigung")
-        .safeAreaInset(edge: .bottom) {
-            Button { withAnimation(.smooth(duration: 0.3)) { schreiben = true } } label: {
-                Label("Tipp schicken", systemImage: "lightbulb").frame(maxWidth: .infinity).padding(.vertical, 6)
-            }
-            .buttonStyle(.glassProminent)
-            .padding(.horizontal, 16).padding(.bottom, 8)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HauptAktion(titel: "Tipp schicken", symbol: "lightbulb") { withAnimation(Bewegung.bereich) { schreiben = true } }
         }
     }
 
@@ -329,17 +331,11 @@ struct TippSchicken: View {
             }
             if let fehler { Section { Text(fehler).foregroundStyle(Farbe.loeschen) } }
         }
-        .navigationTitle("Tipp für \(name(x))")
-        .safeAreaInset(edge: .bottom) {
-            Button { Task { await senden(x) } } label: {
-                Group {
-                    if arbeitet { ProgressView() } else { Label(anzahl > 1 ? "\(anzahl) Tipps schicken" : "Tipp schicken", systemImage: "paperplane") }
-                }
-                .frame(maxWidth: .infinity).padding(.vertical, 6)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HauptAktion(titel: arbeitet ? "Sendet …" : (anzahl > 1 ? "\(anzahl) Tipps schicken" : "Tipp schicken"), symbol: "paperplane") {
+                Task { await senden(x) }
             }
-            .buttonStyle(.glassProminent)
             .disabled(anzahl == 0 || arbeitet)
-            .padding(.horizontal, 16).padding(.bottom, 8)
         }
     }
 
@@ -356,15 +352,19 @@ struct TippSchicken: View {
                     if !sub.isEmpty { Text(sub).font(.caption).foregroundStyle(Farbe.leise).lineLimit(1) }
                 }
                 Spacer()
-                if !o.bewertung.isEmpty { Text(o.bewertung).font(.caption.weight(.medium)).foregroundStyle(Farbe.akzent) }
+                if !o.bewertung.isEmpty {
+                    Text(o.bewertung).font(.caption.weight(.semibold)).foregroundStyle(Farbe.text)
+                        .padding(.horizontal, 8).padding(.vertical, 3).background(Farbe.feld, in: Capsule())
+                }
                 Image(systemName: an ? "checkmark.circle.fill" : "circle").foregroundStyle(an ? Farbe.akzent : Farbe.leise)
             }
         }
         .accessibilityAddTraits(an ? .isSelected : [])
         if an {
             TextField("Notiz (optional)", text: Binding(get: { notizen[o.id] ?? "" }, set: { notizen[o.id] = String($0.prefix(400)) }), axis: .vertical)
-                .lineLimit(1...4)
-                .font(.subheadline)
+                .lineLimit(2...4)
+                .padding(12)
+                .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .padding(.leading, 34)
         }
     }

@@ -42,3 +42,15 @@ nachgetragen-seite
 nachgetragen-bewerten
 nachgetragen-orte
 gemerkt-liste
+
+# Stories/Ankündigen
+teilen-story-neu
+teilen-story-leer
+teilen-ankuendigen
+teilen-ankuendigen-auswahl
+teilen-tipps
+teilen-tipp-schicken
+teilen-ankuendigung-freund
+teilen-freunde-planen
+teilen-highlight-fotos
+teilen-highlight-titel

@@ -310,6 +310,8 @@ struct MarkierenWahl: View {
     let ich: String
     let mitreisende: [String]
     @Binding var gewaehlt: Set<String>
+    /// Überschrift über „Du + Mitreisende“ (Web: „Mitreisende“ bei Fotos, „Du“ bei einer neuen Story)
+    var obenTitel = "Mitreisende"
     @Environment(\.dismiss) private var schliessen
     @State private var suche = ""
     @State private var hinweis: String?
@@ -327,7 +329,7 @@ struct MarkierenWahl: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Mitreisende") { ForEach(oben, id: \.self) { u in zeile(u, unter: u == ich ? "Du" : "Mitreisende/r") } }
+                Section(obenTitel) { ForEach(oben, id: \.self) { u in zeile(u, unter: u == ich ? "Du" : "Mitreisende/r") } }
                 Section("Freunde") {
                     if FreundeModell.shared.kreis.freunde.isEmpty { Text("Freunde kannst du markieren, sobald ihr befreundet seid.").foregroundStyle(Farbe.leise) }
                     ForEach(freunde, id: \.self) { u in zeile(u, unter: "") }
@@ -339,13 +341,10 @@ struct MarkierenWahl: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
             .safeAreaInset(edge: .bottom) {
-                Button { schliessen() } label: {
-                    Text(gewaehlt.isEmpty ? "Fertig" : "Fertig · \(gewaehlt.count) markiert").frame(maxWidth: .infinity).padding(.vertical, 6)
-                }
-                .buttonStyle(.glassProminent)
-                .padding(.horizontal, 16).padding(.bottom, 8)
+                HauptAktion(titel: gewaehlt.isEmpty ? "Fertig" : "Fertig · \(gewaehlt.count) markiert") { schliessen() }
             }
         }
+        .bereich(nurHoch: true)
     }
 
     private func zeile(_ u: String, unter: String) -> some View {

@@ -62,13 +62,13 @@ enum StoryVerwalten {
 struct StoryGesehenListe: View {
     let ich: String
     let sid: String
-    @Environment(\.dismiss) private var schliessen
     @State private var liste: [Eintrag]?
 
     nonisolated struct Eintrag: Identifiable, Hashable { let id: String; let at: Double; let name: String; let herz: Bool }
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            BereichKopf(titel: liste.map { "\($0.count) gesehen" } ?? "Gesehen")
             List {
                 if let liste {
                     if liste.isEmpty { Text("Noch hat niemand deine Story gesehen.").foregroundStyle(Farbe.leise) }
@@ -87,11 +87,9 @@ struct StoryGesehenListe: View {
                     ProgressView().frame(maxWidth: .infinity)
                 }
             }
-            .navigationTitle(liste.map { "\($0.count) gesehen" } ?? "Gesehen")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .listStyle(.plain)
         }
-        .presentationDetents([.medium, .large])
+        .bereich()
         .task {
             let q = try? await Firestore.firestore().collection("stories").document(ich).collection("items").document(sid).collection("v").getDocuments()
             liste = (q?.documents ?? []).map { d in
@@ -115,10 +113,16 @@ struct ZuHighlightBereich: View {
     @State private var meldung: String?
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            BereichKopf(titel: "Zu Highlight hinzufügen")
             List {
+                // Web: „Neues Highlight“ mit + im grauen Kreis, darunter die Highlights
                 Button { neu = true } label: {
-                    Label("Neues Highlight", systemImage: "plus.circle").foregroundStyle(Farbe.akzent)
+                    HStack(spacing: 12) {
+                        Image(systemName: "plus").fein(17).foregroundStyle(Farbe.text)
+                            .frame(width: 44, height: 44).background(Farbe.feld, in: Circle())
+                        Text("Neues Highlight").foregroundStyle(Farbe.text)
+                    }
                 }
                 ForEach(modell.liste) { h in
                     let drin = h.bilder.contains { $0.quelle == .story(von: ich, story: sid) }
@@ -135,7 +139,9 @@ struct ZuHighlightBereich: View {
                     } label: {
                         HStack(spacing: 12) {
                             Group {
-                                if let q = h.titelbild { FotoFlaeche(quelle: q, kante: 44) } else { Farbe.feld }
+                                if let q = h.titelbild { FotoFlaeche(quelle: q, kante: 44) } else {
+                                    Farbe.feld.overlay { Image(systemName: "star").fein(16).foregroundStyle(Farbe.text) }
+                                }
                             }
                             .frame(width: 44, height: 44).clipShape(Circle())
                             VStack(alignment: .leading, spacing: 2) {
@@ -150,11 +156,8 @@ struct ZuHighlightBereich: View {
                 }
                 if let meldung { Text(meldung).foregroundStyle(Farbe.loeschen) }
             }
-            .navigationTitle("Zu Highlight hinzufügen")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
         }
-        .presentationDetents([.medium, .large])
+        .bereich()
         .task {
             modell.laden(uid: ich, ich: ich, freund: true)
             reisen = await StoryVerwalten.eigeneReisen(ich)
