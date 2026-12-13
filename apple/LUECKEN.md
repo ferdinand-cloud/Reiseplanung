@@ -1,0 +1,50 @@
+# Lückenliste iPhone-App gegenüber Web-App
+
+Stand 13.12.2026. Sortiert nach Wichtigkeit (A = täglich gebraucht, B = wichtig, C = später).
+Zuständig nach `ZUSTAENDIGKEIT.md`. Wer einen Punkt fertig hat, setzt `[x]` mit Commit in derselben Zeile (nur die eigenen Zeilen).
+Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpeicher` (Reisen) bzw. nach DATENMODELL.md.
+
+## A – Reise planen und unterwegs nutzen
+
+| | Punkt | Web-App-Vorbild | Zuständig |
+|---|---|---|---|
+| [ ] | Reise anlegen und bearbeiten (Name, Zeitraum, Ziele mit Nächten) | 16-tagesplan-planer-fotos, 09g | Planer |
+| [ ] | Ort suchen und zur Reise/zum Tag hinzufügen (Apple-Suche MKLocalSearch statt Photon) | 07-ziele-suche, 14-wege-orte | Planer (Suche-Baustein: Haupt) |
+| [ ] | Tagesplan bearbeiten: Reihenfolge ziehen, Ort auf anderen Tag, löschen, Uhrzeit, Notiz | 10-karte, 16 | Planer |
+| [ ] | Bewerten (7 Stufen, Highlight, Overrated, je Person rateU/overU) und Privat-Markierung | 09-profil, 04 privSet | Planer |
+| [ ] | Tagebuch je Tag schreiben | 16, 20-karte-aufbau | Planer |
+| [ ] | Fotos zur Reise hochladen (PhotosPicker, Aufnahmeort aus Metadaten, Storage `st:1`, privat-Start) | 16, 16b | Fotos/Profil |
+| [ ] | Wunschliste und gemerkte Ziele („Gemerkt“) lesen, merken, einplanen | 17-wunschliste-reise, 07 | Planer |
+| [ ] | Karte: Ortskarte beim Antippen (Details, Öffnungszeiten aus OSM, Webseite/Telefon aus Overture, Apple-Ortskarte erlaubt) | 13-kartenpunkte, 15d | Haupt |
+| [ ] | Karte: Wege zu Fuß/Auto/Rad zwischen Stopps (MKDirections), keine Luftlinien | 14, 24-karte-v1 | Haupt |
+| [ ] | Karte: Welt-Ansicht mit allen Reisen beim Rauszoomen (Globus, Sammelkreise mit Foto) | 24-karte-v1, 09j | Haupt |
+| [ ] | Reiter „Besucht“ (Liste Orte/Highlights/Fotos) und „Suche“ statt „Noch nicht verfügbar“ | 17, 07 | Haupt |
+| [ ] | Mitreisende/Beobachter einladen, Rollen, Reise verlassen | 04, Reise-Einstellungen | Planer |
+
+## B – Gemeinsam und sozial
+
+| | Punkt | Web-App-Vorbild | Zuständig |
+|---|---|---|---|
+| [ ] | Chat: Gruppen anlegen, Gruppen-Info (Name, Mitglieder, Admin), Chat-Info-Seite, stumm/archivieren/fixieren | 08b, 08i, 08f | Chat |
+| [ ] | Chat: Ort/Reise teilen, Reisechat je Reise, Abstimmung über Platzhalter | 08j, Reisechat | Chat |
+| [ ] | Kommentare an Orten (`trips/{id}/comments`, @Erwähnungen, Antworten) | 06-kommentare-entdecken | Chat |
+| [ ] | Online-Status und Lesebestätigungen (gegenseitig) | 08c-lesen, 08d | Chat |
+| [ ] | Veröffentlichen eines Orts (Freunde/Alle, Fotos wählen), Entdecken vollständig | 04 Veröffentlichen, 06 | Fotos/Profil |
+| [ ] | Stories und Highlights erstellen, Personen markieren | 09c, 09d, 09k | Fotos/Profil |
+| [ ] | Profil bearbeiten (Bild, Name), Freunde/Anfragen/Abos, Einstellungen (Privatsphäre, Kontakt) | 09, 09f, Konto-Seite | Fotos/Profil |
+| [ ] | Reise ankündigen und Tipps sammeln | 09e-ankuendigen | Fotos/Profil |
+| [ ] | Standort mit Freunden teilen (CLLocationManager, `fl/`, `flcfg/`) | 23-freunde-standort | Haupt |
+| [ ] | Startseite je nach Lage (laufende Reise → Tag; Beobachter → Lebenszeichen, Wetter MET Norway) | 19b, 19c | Haupt |
+
+## C – Später
+
+| | Punkt | Web-App-Vorbild | Zuständig |
+|---|---|---|---|
+| [ ] | Push-Mitteilungen (APNs/FCM) – braucht bezahltes Apple-Konto | 08g-push | Haupt + Chat |
+| [ ] | Alte Reise nachtragen, Fotos zuordnen, Orte schnell bewerten | 09i, 09l, 09m | Planer (Fotos zuordnen: Fotos/Profil) |
+| [ ] | Tagesrückblick mit animierter Route | 19-start-rueckblick | Planer |
+| [ ] | PDF-Export der Reise | 05-export-offline | Planer |
+| [ ] | Offline-Paket | 05, offline-modus | Haupt |
+| [ ] | ÖPNV-Linien/Stadtviertel als Kartenebenen | 12-kartenebenen | Haupt |
+| [ ] | Tavi (Vorschläge in Bereichen) | 28-tavi-bereiche | offen (Ferdinand fragen) |
+| [ ] | Letzte Aktivitäten auf Reise-/Zielseite | 09h | Planer |
