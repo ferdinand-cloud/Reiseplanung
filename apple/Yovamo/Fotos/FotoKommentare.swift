@@ -458,3 +458,8 @@ private struct KommentarZeile: View {
         return Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "de_DE")))
     }
 }
+
+extension FotoKommentareBereich {
+    /// Zeit wie `cmAgo` („Jetzt“, „5 Min.“, „3 Std.“, „2 T.“, sonst Datum) – auch für andere Bereiche (z. B. Aktivitäten)
+    static func vor(_ ms: Double) -> String { KommentarZeile.vor(ms) }
+}
