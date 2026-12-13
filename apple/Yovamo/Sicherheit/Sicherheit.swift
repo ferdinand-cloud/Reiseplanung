@@ -27,7 +27,7 @@ final class Sicherheit {
 
     /// Mehrfach aufrufbar (jeder Bereich darf es beim Erscheinen aufrufen).
     func starten(uid: String) {
-        guard ChatBeispiel.firebaseAn, !uid.isEmpty, uid != ich || horcher == nil else { return }
+        guard FirebaseStart.an, !uid.isEmpty, uid != ich || horcher == nil else { return }
         horcher?.remove()
         ich = uid
         horcher = db.collection("blocks").whereField("by", isEqualTo: uid).addSnapshotListener { [weak self] s, _ in

@@ -33,7 +33,7 @@ final class GespraechModell {
     }
 
     func starten() {
-        guard ChatBeispiel.firebaseAn, horcher == nil else { return }
+        guard FirebaseStart.an, horcher == nil else { return }
         horcher = msgs.order(by: "at").limit(toLast: ChatLogik.seite).addSnapshotListener { [weak self] s, f in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -52,7 +52,7 @@ final class GespraechModell {
 
     /// Ältere Nachrichten vor der ersten geladenen
     func aeltereLaden() async {
-        guard ChatBeispiel.firebaseAn, aeltereMoeglich, !laedtAeltere, let erste = nachrichten.first else { return }
+        guard FirebaseStart.an, aeltereMoeglich, !laedtAeltere, let erste = nachrichten.first else { return }
         laedtAeltere = true
         defer { laedtAeltere = false }
         do {
@@ -69,7 +69,7 @@ final class GespraechModell {
 
     /// Gelesene Stellen der anderen beobachten (nur bei eigenen Lesebestätigungen an)
     func lesestellen(mitglieder: [String], ich: String, an: Bool) {
-        guard ChatBeispiel.firebaseAn else { return }
+        guard FirebaseStart.an else { return }
         let gewollt = an ? Set(mitglieder.filter { $0 != ich }) : []
         for (u, h) in rdHorcher where !gewollt.contains(u) {
             h.remove()
@@ -146,7 +146,7 @@ final class GespraechModell {
 
     /// „Tippt …“: höchstens alle 4 s `typ.{uid}` = jetzt, leer = 0 (`chTypPing`/`chTypStop`)
     func tippen(_ text: String, ich: String) {
-        guard ChatBeispiel.firebaseAn, !ich.isEmpty else { return }
+        guard FirebaseStart.an, !ich.isEmpty else { return }
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { tippenStopp(ich: ich); return }
         let jetzt = ChatLogik.jetztMs()
         guard jetzt - tippenAt >= ChatSenden.tippenAbstand else { return }
@@ -155,7 +155,7 @@ final class GespraechModell {
     }
 
     func tippenStopp(ich: String) {
-        guard ChatBeispiel.firebaseAn, tippenAt > 0, !ich.isEmpty else { return }
+        guard FirebaseStart.an, tippenAt > 0, !ich.isEmpty else { return }
         tippenAt = 0
         chatRef.updateData(["typ.\(ich)": 0])
     }

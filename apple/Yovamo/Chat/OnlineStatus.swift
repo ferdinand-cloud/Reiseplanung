@@ -23,7 +23,7 @@ final class Online {
 
     /// App sichtbar/unsichtbar; an = eigener Schalter pv.on
     func sichtbar(_ ja: Bool, uid: String, an: Bool) {
-        guard ChatBeispiel.firebaseAn else { return }
+        guard FirebaseStart.an else { return }
         let alt = self.an
         ich = uid
         self.an = an
@@ -59,7 +59,7 @@ final class Online {
 
     /// Partner der Zweier-Chats beobachten (nur wenn mein Status an ist)
     func beobachten(_ uids: Set<String>) {
-        guard ChatBeispiel.firebaseAn else { return }
+        guard FirebaseStart.an else { return }
         let soll = an ? uids : []
         for (u, h) in horcher where !soll.contains(u) { h.remove(); horcher[u] = nil; status[u] = nil }
         for u in soll where horcher[u] == nil && !u.isEmpty {
