@@ -51,7 +51,8 @@ struct ReisechatVollbild: View {
             GespraechAnsicht(cid: cid, modell: .shared, reisen: []) { schliessen() }
                 .profilZiele(uid: ChatModell.shared.ich)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
+                    // × einheitlich oben rechts (links steht der Chatkopf)
+                    ToolbarItem(placement: .topBarTrailing) {
                         Button(role: .close) { schliessen() }
                     }
                 }
@@ -212,7 +213,7 @@ struct ReiseTeilenRolleSeite: View {
             }
             if let fehler { Text(fehler).foregroundStyle(Farbe.loeschen) }
         }
-        .navigationTitle("Wie teilen")
+        .navigationTitle("Reise teilen")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) {
             Button { los() } label: {

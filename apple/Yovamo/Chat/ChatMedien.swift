@@ -253,7 +253,8 @@ struct ChatPDF: View {
             .navigationTitle(dokument.name.isEmpty ? "Dokument" : dokument.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                // links bleibt frei, × rechts (Prüfliste); Teilen daneben
+                ToolbarItem(placement: .topBarTrailing) {
                     if let datei { ShareLink(item: datei) }
                 }
                 ToolbarItem(placement: .topBarTrailing) {

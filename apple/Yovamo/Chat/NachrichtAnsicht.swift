@@ -417,7 +417,12 @@ struct UmfrageKarte: View {
         let mein = Set(umfrage.stimmen[modell.ich] ?? [])
         let offen = kannAbstimmen && !umfrage.beendet
         Karte {
-            kopfZeile("chart.bar", umfrage.frage.isEmpty ? "Abstimmung" : umfrage.frage)
+            // Kopf wie ch-pollh: feines blaues Symbol ohne Kreis, Frage fett
+            HStack(spacing: 8) {
+                Image(systemName: "chart.bar").font(.system(size: 14, weight: .light)).foregroundStyle(Farbe.akzent)
+                Text(umfrage.frage.isEmpty ? "Abstimmung" : umfrage.frage).font(.body.weight(.semibold)).foregroundStyle(Farbe.text).lineLimit(3)
+            }
+            .padding(.bottom, 2)
             // Antworten wie chPollHTML: graue Kapsel, Füllung = Anteil der Stimmen, Bilder der Wählenden, Zahl
             ForEach(Array(umfrage.antworten.enumerated()), id: \.offset) { i, a in
                 antwortZeile(a, stimmen: z[i], gewaehlt: mein.contains(a.schluessel), offen: offen)
