@@ -22,10 +22,10 @@ struct UnterkuenfteSeite: View {
 
     var body: some View {
         ScrollView {
-            // Aufbau wie Web `renderStay`: Zeitraum + „+“, Nächte-Balken, Gebucht (mit Lücken dazwischen), Kandidaten je Ziel
+            // Aufbau wie Web `renderStay`: Nächte-Balken, Gebucht (mit Lücken dazwischen), Kandidaten je Ziel.
+            // Vorschlag 3 (Ferdinand): Zeitraum im Untertitel, „+“ oben rechts in der Leiste statt eigener Zeile
             VStack(alignment: .leading, spacing: 12) {
-                kopfZeile
-                if !naechte.isEmpty { leiste }
+                if !naechte.isEmpty { leiste.padding(.top, 6) }
                 gebuchtUndLuecken
                 if !beobachter { kandidaten }
             }
@@ -39,9 +39,15 @@ struct UnterkuenfteSeite: View {
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 0) {
                     Text("Unterkünfte").font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
-                    Text(reise.name).font(.system(size: 12)).foregroundStyle(Farbe.leise).lineLimit(1)
+                    Text(untertitel).font(.system(size: 12)).foregroundStyle(Farbe.leise).lineLimit(1)
                 }
                 .accessibilityElement(children: .combine)
+            }
+            if kannAendern {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { suche = standardZeitraum } label: { Image(systemName: "plus") }
+                        .accessibilityLabel("Unterkunft suchen")
+                }
             }
         }
         .speicherMeldung($meldung)
@@ -101,24 +107,9 @@ struct UnterkuenfteSeite: View {
         }
     }
 
-    private var kopfZeile: some View {
-        HStack {
-            Text(reise.istOption ? "Termin noch offen" : Zeitraum.text(start: reise.start, ende: reise.ende) ?? "")
-                .font(.system(size: 15)).foregroundStyle(Farbe.leise)
-            Spacer()
-            if kannAendern {
-                Button { suche = standardZeitraum } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(Farbe.text)
-                        .frame(width: 44, height: 44)
-                        .background(Farbe.feld, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Unterkunft suchen")
-            }
-        }
-        .padding(.top, 6)
+    private var untertitel: String {
+        let zeit = reise.istOption ? "Termin noch offen" : (Zeitraum.text(start: reise.start, ende: reise.ende) ?? "")
+        return zeit.isEmpty ? reise.name : "\(reise.name) · \(zeit)"
     }
 
     /// Nächte als Balken (Web `.sy-bar`): gebucht = Akzent, frei = schraffiert; Wochentag darunter; Zusammenfassung
