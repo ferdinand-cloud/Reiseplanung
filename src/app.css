@@ -8522,6 +8522,7 @@ body.pfcard #card{z-index:50;visibility:visible}
 .obs-meta span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .obs-meta svg{width:14px;height:14px;flex:none}
 .obs-wx[hidden]{display:none}
+.obs-src{font-size:11px;opacity:.8}.obs-src a{color:inherit;text-decoration:none}
 .obs-nh{margin-top:11px;font:600 12.5px/1.3 var(--f-body);color:var(--muted)}
 .obs-nh.lo{font-weight:400}
 .obs-th{display:flex;gap:6px;margin-top:7px}

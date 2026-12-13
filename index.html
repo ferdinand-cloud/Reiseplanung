@@ -8545,6 +8545,7 @@ body.pfcard #card{z-index:50;visibility:visible}
 .obs-meta span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .obs-meta svg{width:14px;height:14px;flex:none}
 .obs-wx[hidden]{display:none}
+.obs-src{font-size:11px;opacity:.8}.obs-src a{color:inherit;text-decoration:none}
 .obs-nh{margin-top:11px;font:600 12.5px/1.3 var(--f-body);color:var(--muted)}
 .obs-nh.lo{font-weight:400}
 .obs-th{display:flex;gap:6px;margin-top:7px}
@@ -35916,16 +35917,27 @@ function obsZiel(id){ var t = S.trips[id] || {}, tk = todayKey(), zs = (t.orte||
   if(p && hasLoc(p) && zs.length > 1){ var best = null, bd = 1e9; zs.filter(hasLoc).forEach(function(o){ var d = Math.abs(o.la - p.la) + Math.abs(o.lo - p.lo); if(d < bd){ bd = d; best = o; } }); if(best) return best; }
   return zs[0] || null; }
 function obsDays(id){ return stsWith(id, function(){ var ds = days(), D = dayByKey(todayKey()); return {n:ds.length, d:D ? D.n : 0}; }); }
-/* Wetter und Ortszeit dort (Open-Meteo, timezone=auto liefert den Versatz zur Weltzeit); je Ziel 30 Min. gemerkt */
-var OBSWC = {0:"klar", 1:"heiter", 2:"leicht bewölkt", 3:"bewölkt", 45:"Nebel", 48:"Nebel", 51:"Niesel", 53:"Niesel", 55:"Niesel", 61:"Regen", 63:"Regen", 65:"starker Regen", 66:"Eisregen", 67:"Eisregen",
-  71:"Schnee", 73:"Schnee", 75:"starker Schnee", 77:"Schnee", 80:"Schauer", 81:"Schauer", 82:"starke Schauer", 85:"Schneeschauer", 86:"Schneeschauer", 95:"Gewitter", 96:"Gewitter", 99:"Gewitter"};
+/* Wetter und Ortszeit dort: Wetter von MET Norway (kommerziell frei, CC BY 4.0, Hinweis „Wetter: MET Norway“ sichtbar;
+   Open-Meteo gratis ist nur nicht-kommerziell, Entscheidung Ferdinand 13.12.2026). Direkter Abruf als „einfache“ GET-Anfrage ohne eigene Kopfzeilen
+   (MET erkennt die App am Origin/Referer); bei vielen Nutzern über eigenen Zwischenspeicher (Function) leiten.
+   Ortszeit: Zeitzone aus Breite/Länge offline (tz-lookup.js, CC0, wird erst hier nachgeladen) + Intl. Je Ziel 30 Min. gemerkt */
+function obsWxTxt(sc){ sc = String(sc || "").replace(/_(day|night|polartwilight)$/, "");
+  return /thunder/.test(sc) ? "Gewitter" : /^clearsky$/.test(sc) ? "klar" : sc==="fair" ? "heiter" : sc==="partlycloudy" ? "leicht bewölkt" : sc==="cloudy" ? "bewölkt" : sc==="fog" ? "Nebel"
+    : /sleet/.test(sc) ? "Schneeregen" : /snowshowers/.test(sc) ? "Schneeschauer" : /^heavysnow/.test(sc) ? "starker Schnee" : /snow/.test(sc) ? "Schnee"
+    : /^heavyrainshowers/.test(sc) ? "starke Schauer" : /rainshowers/.test(sc) ? "Schauer" : /^heavyrain/.test(sc) ? "starker Regen" : /rain/.test(sc) ? "Regen" : ""; }
+function obsTz(cb){ if(typeof tzlookup==="function") return cb(); if(OBS.tzq) return OBS.tzq.push(cb); OBS.tzq = [cb];
+  var sc = document.createElement("script"); sc.src = "tz-lookup.js"; sc.onload = sc.onerror = function(){ var q = OBS.tzq; OBS.tzq = null; q.forEach(function(f){ f(); }); }; document.head.appendChild(sc); }
+function obsOff(la, lo){ try { var o = {}; new Intl.DateTimeFormat("en-GB", {timeZone:tzlookup(la, lo), year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}).formatToParts(new Date()).forEach(function(x){ o[x.type] = +x.value; });
+  var u = Date.UTC(o.year, o.month - 1, o.day, o.hour % 24, o.minute, o.second); return Math.round((u - Date.now())/60000)*60; } catch(e){ return null; } }
 function obsWx(z, cb){ if(!z || !hasLoc(z)) return; var k = (+z.la).toFixed(2)+","+(+z.lo).toFixed(2), c = OBS.wx[k];
   if(c && Date.now() - c.at < 30*60e3){ if(c.ok) cb(c); return; }
   if(c && c.busy) return; OBS.wx[k] = {busy:true, at:Date.now()};
-  fetch("https://api.open-meteo.com/v1/forecast?latitude="+(+z.la).toFixed(3)+"&longitude="+(+z.lo).toFixed(3)+"&current=temperature_2m,weather_code&timezone=auto")
-    .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ var cu = j && j.current;
-      var o = OBS.wx[k] = {at:Date.now(), ok:!!(j && typeof j.utc_offset_seconds==="number"), off:j ? j.utc_offset_seconds : 0, tp:cu && typeof cu.temperature_2m==="number" ? Math.round(cu.temperature_2m) : null, wc:cu ? OBSWC[cu.weather_code] || "" : ""};
-      if(o.ok) cb(o); }).catch(function(){ OBS.wx[k] = {at:Date.now(), ok:false}; }); }
+  var la = +(+z.la).toFixed(4), lo = +(+z.lo).toFixed(4); // MET: höchstens 4 Nachkommastellen
+  obsTz(function(){ var off = typeof tzlookup==="function" ? obsOff(la, lo) : null;
+    fetch("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat="+la+"&lon="+lo).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }).then(function(j){
+      var ts = j && j.properties && j.properties.timeseries, d = ts && ts[0] && ts[0].data, t = d && d.instant && d.instant.details && d.instant.details.air_temperature;
+      var nx = d && (d.next_1_hours || d.next_6_hours), o = OBS.wx[k] = {at:Date.now(), ok:off!=null, off:off || 0, tp:typeof t==="number" ? Math.round(t) : null, wc:nx && nx.summary ? obsWxTxt(nx.summary.symbol_code) : ""};
+      if(o.ok) cb(o); }); }); }
 function obsClock(off){ var d = new Date(Date.now() + off*1000); return String(d.getUTCHours()).padStart(2, "0")+":"+String(d.getUTCMinutes()).padStart(2, "0"); }
 /* ---------- Bausteine ---------- */
 var OBSI = {
@@ -35992,7 +36004,7 @@ function obsHTML(p){ return p.mode==="folge" ? obsFolgeHTML(p.id, p.own) : p.mod
 // nach dem Einsetzen: Wetter/Ortszeit nachtragen (nur „Ort von heute“ an)
 function obsAfter(p, el){ if(p.mode!=="folge") return; var t = S.trips[p.id]; if(!obsCfg(t).ort) return; obsWx(obsZiel(p.id), function(o){
   var w = el.querySelector(".obs-wx"); if(!w || STS.mode!=="folge" || STS.id!==p.id) return;
-  w.innerHTML = "<span>"+OBSI.clock+"dort "+obsClock(o.off)+"</span>"+(o.tp!=null ? "<span>"+OBSI.sun+o.tp+"°"+(o.wc ? ", "+esc(o.wc) : "")+"</span>" : ""); w.hidden = false; }); }
+  w.innerHTML = "<span>"+OBSI.clock+"dort "+obsClock(o.off)+"</span>"+(o.tp!=null ? "<span>"+OBSI.sun+o.tp+"°"+(o.wc ? ", "+esc(o.wc) : "")+"</span><span class=\"obs-src\">Wetter: <a href=\"https://www.met.no/en/free-meteorological-data/Licensing-and-crediting\" target=\"_blank\" rel=\"noopener\">MET Norway</a></span>" : ""); w.hidden = false; }); }
 /* „Neu seit deinem Besuch“ als Story (Folien wie im Rückblick: Tag, dann Fotos) */
 function obsSlides(id){ var nw = obsNew(id), out = [], byDay = {}, ds = days();
   var dOf = function(pid){ var dk = dayOf(pid); return dk ? dayByKey(dk) : null; };
