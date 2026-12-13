@@ -49,6 +49,8 @@ struct KarteSeite: View {
     @State private var mediathekOffen = false
     @State private var kameraOffen = false
     @State private var standortOffen = false
+    /// Lange gehaltene Stelle der Karte (Web „Markierter Punkt“)
+    @State private var markiert: MarkierterPunkt?
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
     @AppStorage("karte.orte") private var orteZeigen = false
     @AppStorage("karte.oepnv") private var oepnvZeigen = true
@@ -95,6 +97,9 @@ struct KarteSeite: View {
                         if let bild { fotoAufgenommen(bild) }
                     }
                     .ignoresSafeArea()
+                }
+                .sheet(item: $markiert) { p in
+                    MarkierterPunktBlatt(punkt: p, modell: modell, tag: tag) { f in plusStand = f }
                 }
                 .sheet(isPresented: $standortOffen) {
                     StandortSetzenBlatt(modell: modell) { t in plusStand = FotoFortschritt(text: t, fertig: true) }
@@ -191,7 +196,8 @@ struct KarteSeite: View {
                           FreundeStandort.shared.kartenBreite = b
                           // nur bei deutlicher Änderung neu bündeln (sonst zeichnet jede kleine Bewegung alle Marken neu)
                           if abs(log2(max(1, b) / max(1, kartenBreiteM))) > 0.4 { kartenBreiteM = b }
-                      })
+                      },
+                      langGedrueckt: welt ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) })
             .ignoresSafeArea()
             .overlay(alignment: .bottomLeading) {
                 // Hinweis sichtbar ohne Antippen (OSM/OpenFreeMap-Bedingungen)
@@ -271,6 +277,7 @@ struct KarteSeite: View {
             }
         }
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
+        if let p = markiert { m.append(.init(id: "m|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge))) }
         return m
     }
 
@@ -321,6 +328,13 @@ struct KarteSeite: View {
                 .overlay(Circle().stroke(Farbe.akzent, lineWidth: 2.5))
                 .shadow(color: .black.opacity(0.18), radius: 4, y: 1)
                 .padding(6))
+        case "m":
+            // Nadel des markierten Punkts (Web lpMark)
+            return AnyView(Image(systemName: "mappin")
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(Farbe.loeschen)
+                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                .offset(y: -14))
         case "f":
             if let g = FreundeStandort.shared.gruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
                 return AnyView(FreundeGruppeBild(gruppe: g))
