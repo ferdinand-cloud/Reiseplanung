@@ -63,7 +63,11 @@ struct InselZeile<Links: View>: View {
     let titel: String
     var unter: String? = nil
     var wert: String? = nil
+    /// z. B. Akzent für „Suchen“ (Web `.pl-such`)
+    var wertFarbe: Color? = nil
     var pfeil = true
+    /// Aufklappen: Pfeil dreht sich (90 = nach unten)
+    var pfeilDrehung: Double = 0
     @ViewBuilder var links: Links
 
     var body: some View {
@@ -83,12 +87,13 @@ struct InselZeile<Links: View>: View {
             }
             Spacer(minLength: 6)
             if let wert {
-                Text(wert).font(.system(size: 15)).foregroundStyle(Farbe.leise)
+                Text(wert).font(.system(size: 15, weight: wertFarbe == nil ? .regular : .medium)).foregroundStyle(wertFarbe ?? Farbe.leise)
             }
             if pfeil {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Farbe.leise.opacity(0.6))
+                    .rotationEffect(.degrees(pfeilDrehung))
             }
         }
         .padding(.horizontal, 16)
