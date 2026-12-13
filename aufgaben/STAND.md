@@ -2,8 +2,9 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1129** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (2)
+## Wartet auf deine Entscheidung (3)
 
+- [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Restliche Bilder in den Speicher umziehen](wartet-auf-dich/2026-12-13-bilder-storage.md) – Storage-Regeln (4) veröffentlichen (Lauf „Firebase Functions“ freigeben), danach Zählen-/Kopieren-Lauf freigeben · Vorschläge in diesem Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFS1ji1X9xsrCZJth8SLMaWP))
 - [Store-Pflichten für den App Store vorbereiten](wartet-auf-dich/2026-12-13-store-pflichten.md) – Regeln (22) Melden veröffentlichen; Name, Anschrift und Kontakt-E-Mail für Impressum/Datenschutzerklärung; Prüf-Konto für Apple · Vorschläge in docs/STORE.md und recht/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7trG6uoK1TEzfbziWCszNg))
 
@@ -52,12 +53,11 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Ersatz für Dienste mit Lizenzproblemen finden](zu-testen/2026-12-13-dienste-ersatz.md) – Startbild einer beobachteten laufenden Reise zeigt Ortszeit + Wetter mit „Wetter: MET Norway“; Ort in einer Stadt mit Stadtpaket (z. B. Bremen) › Mehr zeigt Webseite/Anrufen, Ort-Detail › Infos ebenso; keine Google-Bewertungen mehr · v1127
 - [Chat in der iPhone-App bauen](zu-testen/2026-12-13-iphone-chat.md) – iPhone-App (Xcode) › Reiter Chats: Liste mit Fixiert/Archiv/Suche, Chat öffnen (Einzel, Gruppe, Reisechat), Fotos/Orte/Sprachnachricht/PDF antippen, Haken und Punkt verschwindet nach dem Öffnen · 6d47292
 - [Fotos und Profil in der iPhone-App bauen](zu-testen/2026-12-13-iphone-fotos-profil.md) – iPhone-App (Xcode/Simulator, Stand f1e7b16) – Fotos im Vollbild (Zoom, nach unten wischen, Kommentare), eigenes und fremdes Profil, Reisepass, Entdecken, Stories; Melden/Blockieren, Rechtliches, Konto löschen erst nach Freigabe der Function · iPhone-App
-- [Planer und Tagesplan in der iPhone-App bauen](zu-testen/2026-12-13-iphone-planer.md) – iPhone-App (Xcode) › Profil › Reise antippen: Reiseseite, Planer, Tag öffnen, Weg antippen (Etappen-Menü), Platzhalter, Unterkünfte, Zahnrad · Stand 12af8ce
+- [Planer und Tagesplan in der iPhone-App bauen](zu-testen/2026-12-13-iphone-planer.md) – iPhone-App (Xcode) › Profil › Reise antippen: Reiseseite, Planer, Tag öffnen, Weg antippen (Etappen-Menü), Platzhalter, Unterkünfte, Zahnrad · Stand 4473646
 
-## In Arbeit (3)
+## In Arbeit (2)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
-- [App Check für Web- und iPhone-App vorbereiten](in-arbeit/2026-12-13-app-check.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
