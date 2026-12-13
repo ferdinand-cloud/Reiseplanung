@@ -53,13 +53,16 @@ struct EntwurfFoto: Identifiable {
 }
 
 extension GespraechModell {
-    private var speicher: StorageReference { Storage.storage().reference().child("chats").child(cid) }
-
-    private func meta(_ typ: String, ich: String) -> StorageMetadata {
+    /// Hochladen/Löschen außerhalb des MainActor (Storage-Referenzen und Metadaten sind nicht Sendable, Swift 6)
+    nonisolated private static func hochladen(_ pfad: String, _ daten: Data, typ: String, ich: String) async throws {
         let m = StorageMetadata()
         m.contentType = typ
         m.customMetadata = ["by": ich]
-        return m
+        _ = try await Storage.storage().reference(withPath: pfad).putDataAsync(daten, metadata: m)
+    }
+
+    nonisolated private static func loeschen(_ pfad: String) async {
+        try? await Storage.storage().reference(withPath: pfad).delete()
     }
 
     /// Fotoalbum senden (mit Text als Bildunterschrift)
@@ -71,7 +74,7 @@ extension GespraechModell {
         var hochgeladen: [String] = []
         do {
             for (i, f) in fotos.enumerated() {
-                _ = try await speicher.child("img").child(ids[i]).putDataAsync(f.jpeg, metadata: meta("image/jpeg", ich: ich))
+                try await Self.hochladen("chats/\(cid)/img/\(ids[i])", f.jpeg, typ: "image/jpeg", ich: ich)
                 hochgeladen.append(ids[i])
             }
             let t = ChatSenden.bereinigt(text)
@@ -88,7 +91,7 @@ extension GespraechModell {
             try await b.commit()
             return true
         } catch {
-            for id in hochgeladen { try? await speicher.child("img").child(id).delete() }
+            for id in hochgeladen { await Self.loeschen("chats/\(cid)/img/\(id)") }
             setzeFehler(error, was: "Fotos")
             return false
         }
@@ -104,7 +107,7 @@ extension GespraechModell {
         let id = ref.documentID
         var oben = false
         do {
-            _ = try await speicher.child("vo").child(id).putDataAsync(daten, metadata: meta("audio/mp4", ich: ich))
+            try await Self.hochladen("chats/\(cid)/vo/\(id)", daten, typ: "audio/mp4", ich: ich)
             oben = true
             let at = ChatLogik.jetztMs()
             var m = ChatSenden.textNachricht(von: ich, text: "", at: at, antwortAuf: antwortAuf)
@@ -118,7 +121,7 @@ extension GespraechModell {
             try? FileManager.default.removeItem(at: datei)
             return true
         } catch {
-            if oben { try? await speicher.child("vo").child(id).delete() }
+            if oben { await Self.loeschen("chats/\(cid)/vo/\(id)") }
             setzeFehler(error, was: "Sprachnachricht")
             return false
         }
