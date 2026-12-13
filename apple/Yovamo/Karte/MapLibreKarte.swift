@@ -56,24 +56,42 @@ final class KartenSteuerung {
         log2(40_075_016.686 * max(0.05, cos(breite * .pi / 180)) * max(100, bildbreite) / (512 * max(50, meter)))
     }
 
+    /// Wunsch, solange die Karte noch nicht bereit ist (ohne Größe oder Stil); wird nach dem Stil-Laden ausgeführt
+    private enum Ziel { case punkt(CLLocationCoordinate2D, Double), punkte([CLLocationCoordinate2D]), globus(CLLocationCoordinate2D) }
+    private var wartend: Ziel?
+    /// true, sobald der Stil geladen ist (setzt der Koordinator)
+    var bereit = false {
+        didSet { if bereit, let z = wartend { wartend = nil; ausfuehren(z, animiert: false) } }
+    }
+
+    private func ausfuehren(_ z: Ziel, animiert: Bool) {
+        guard let m = karte, bereit, m.bounds.width > 50 else { wartend = z; return }
+        switch z {
+        case let .punkt(k, meter):
+            let zoom = Self.zoom(meter: meter, breite: k.latitude, bildbreite: Double(m.bounds.width))
+            m.setCenter(k, zoomLevel: min(18, max(m.minimumZoomLevel, zoom)), animated: animiert)
+        case let .punkte(p):
+            var c = p
+            m.setVisibleCoordinates(&c, count: UInt(c.count), edgePadding: rand, animated: animiert)
+        case let .globus(k):
+            m.setCenter(k, zoomLevel: m.minimumZoomLevel, animated: animiert)
+        }
+    }
+
     func fliegen(zu k: CLLocationCoordinate2D, meter: Double) {
-        guard let m = karte else { return }
-        let z = Self.zoom(meter: meter, breite: k.latitude, bildbreite: Double(m.bounds.width))
-        m.setCenter(k, zoomLevel: min(18, max(m.minimumZoomLevel, z)), animated: true)
+        ausfuehren(.punkt(k, meter), animiert: true)
     }
 
     /// Alle Punkte ins Bild (Web: k2Fit/zfit)
     func zeigen(_ p: [CLLocationCoordinate2D]) {
-        guard let m = karte, !p.isEmpty else { return }
+        guard !p.isEmpty else { return }
         if p.count == 1 { fliegen(zu: p[0], meter: 1500); return }
-        var c = p
-        m.setVisibleCoordinates(&c, count: UInt(c.count), edgePadding: rand, animated: true)
+        ausfuehren(.punkte(p), animiert: true)
     }
 
     /// Weit raus auf den Globus (Welt-Ansicht), Mitte auf `k`
     func globus(_ k: CLLocationCoordinate2D) {
-        guard let m = karte else { return }
-        m.setCenter(k, zoomLevel: m.minimumZoomLevel, animated: true)
+        ausfuehren(.globus(k), animiert: true)
     }
 
     /// Sichtbare Breite in Metern (Bündeln der Freunde)
@@ -138,6 +156,8 @@ struct MapLibreKarte: UIViewRepresentable {
                    (antwort.1 as? HTTPURLResponse)?.statusCode == 200,
                    var stil = (try? JSONSerialization.jsonObject(with: antwort.0)) as? [String: Any] {
                     stil["projection"] = ["type": "globe"]
+                    // Kamera bestimmt die Seite, nicht der Stil (sonst springt sie beim Laden auf dessen Mitte)
+                    for k in ["center", "zoom", "bearing", "pitch"] { stil.removeValue(forKey: k) }
                     if let neu = try? JSONSerialization.data(withJSONObject: stil) { json = String(data: neu, encoding: .utf8) }
                 }
                 guard let m else { return }
@@ -315,6 +335,7 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
         stilFertig = true
         mindestZoom(mapView)
         anwenden(mapView)
+        eltern?.steuerung.bereit = true
     }
 
     func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
