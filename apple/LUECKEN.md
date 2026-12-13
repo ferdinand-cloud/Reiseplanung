@@ -14,7 +14,7 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [x] | Bewerten (7 Stufen, Highlight, Overrated, je Person rateU/overU) und Privat-Markierung ✓ b068298, 320d2e5 (Privat: SichtbarkeitKnopf) | 09-profil, 04 privSet | Planer |
 | [x] | Tagebuch je Tag schreiben ✓ b068298 | 16, 20-karte-aufbau | Planer |
 | [x] | Fotos zur Reise hochladen (PhotosPicker, Aufnahmeort aus Metadaten, Storage `st:1`, privat-Start) – 9ea8c19f, im Ort-Bereich; Mediathek-Import `.mediathekImport` auf der Reiseseite noch einhängen (Planer) | 16, 16b | Fotos/Profil |
-| [ ] | Wunschliste und gemerkte Ziele („Gemerkt“) lesen, merken, einplanen | 17-wunschliste-reise, 07 | Wunschliste/Rückblick |
+| [x] | Wunschliste und gemerkte Ziele („Gemerkt“) lesen, merken, einplanen ✓ Gemerkt/ (Liste, Verteilen, Ziele, Merken-Knopf, Link teilen) | 17-wunschliste-reise, 07 | Wunschliste/Rückblick |
 | [x] | Karte: Ortskarte beim Antippen – öffnet OrtBlatt (91027482); Öffnungszeiten aus OSM, Webseite/Telefon aus Overture ✓ (OrtInfos, Planer) | 13-kartenpunkte, 15d | Haupt |
 | [x] | Karte: Wege zu Fuß/Auto zwischen Stopps (MKDirections, Rad als Fußweg), keine Luftlinien (91027482) | 14, 24-karte-v1 | Haupt |
 | [x] | Karte: Welt-Ansicht mit allen Reisen beim Rauszoomen (Globus, Sammelkreise mit Foto) | 24-karte-v1, 09j | Haupt |
@@ -49,9 +49,9 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | | Punkt | Web-App-Vorbild | Zuständig |
 |---|---|---|---|
 | [ ] | Push-Mitteilungen (APNs/FCM) – braucht bezahltes Apple-Konto | 08g-push | Haupt + Chat |
-| [ ] | Alte Reise nachtragen ✓ (12d48a1f), Fotos zuordnen, Orte schnell bewerten | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil – gebaut f84cd006, Reiseseite 94b8f27e) |
+| [x] | Alte Reise nachtragen ✓ (12d48a1f), Fotos zuordnen, Orte schnell bewerten ✓ d3bcd94f (Checkliste, Orte je Stadt, Orte nachtragen; Städte/Zeit ändern und Datei-Import vorerst nur Web) | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil – gebaut f84cd006, Reiseseite 94b8f27e) |
 | [x] | Tagesrückblick mit animierter Route ✓ 66d34b2d | 19-start-rueckblick | Wunschliste/Rückblick |
-| [ ] | PDF-Export der Reise | 05-export-offline | Wunschliste/Rückblick |
+| [x] | PDF-Export der Reise ✓ Rueckblick/ReisePDF.swift (dazu Reise-Rückblick + Reise-Story) | 05-export-offline | Wunschliste/Rückblick |
 | [ ] | Offline-Paket | 05, offline-modus | Haupt |
 | [ ] | ÖPNV-Linien/Stadtviertel als Kartenebenen | 12-kartenebenen | Haupt |
 | [ ] | Tavi (Vorschläge in Bereichen) | 28-tavi-bereiche | offen (Ferdinand fragen) |
