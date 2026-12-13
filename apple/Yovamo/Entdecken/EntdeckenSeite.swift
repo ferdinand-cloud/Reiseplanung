@@ -276,11 +276,11 @@ struct EntdeckenSeite: View {
                 }
             }
         } label: {
-            HStack(spacing: 4) {
-                Text(quelleName).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+            // „Leiser Titel“ (Ferdinand 13.12. 21:03, Vorschlag D): wie Titelmenüs in Apple-Apps, ohne Kapsel
+            HStack(spacing: 5) {
+                Text(quelleName).font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Farbe.leise)
             }
-            .foregroundStyle(Farbe.leise)
             .padding(.horizontal, 12).padding(.vertical, 7)
             .contentShape(.rect)
         }

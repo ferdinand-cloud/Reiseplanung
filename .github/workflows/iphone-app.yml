@@ -133,6 +133,32 @@ jobs:
             | tee build/release.log | grep -E "error:|\*\* BUILD" || true
           grep -q "\*\* BUILD SUCCEEDED \*\*" build/release.log
 
+      # Start-Check (13.12.2026): die Tests öffnen die Karte nicht mit echtem Netz – ein Absturz nach dem Laden
+      # (z. B. MapLibre-Ebene, Mac-Prüfer main 03bcb656) fiel erst am Mac auf. Darum die Kartenseiten kurz echt starten.
+      - name: Start-Check – Karte stürzt nicht ab
+        run: |
+          U=${{ steps.sim.outputs.udid }}
+          xcrun simctl boot "$U" 2>/dev/null || true
+          xcrun simctl bootstatus "$U" -b >/dev/null
+          APP=$(find build/dd/Build/Products -maxdepth 2 -name "Yovamo.app" -path "*iphonesimulator*" | head -1)
+          xcrun simctl install "$U" "$APP"
+          FEHLER=0
+          for N in karte karte-welt karte-orte; do
+            xcrun simctl terminate "$U" com.yovamo.app 2>/dev/null || true
+            xcrun simctl launch "$U" com.yovamo.app -vorschau "$N" >/dev/null
+            sleep 15
+            if pgrep -f "Yovamo.app/Yovamo" >/dev/null; then echo "läuft: $N"; else echo "::error::Absturz beim Start der Vorschau $N"; FEHLER=1; fi
+          done
+          xcrun simctl terminate "$U" com.yovamo.app 2>/dev/null || true
+          if [ "$FEHLER" = 1 ]; then
+            sleep 10   # Absturzbericht wird verzögert geschrieben
+            R=$(ls -t ~/Library/Logs/DiagnosticReports/*Yovamo* 2>/dev/null | head -1)
+            if [ -n "$R" ]; then echo "Absturzbericht: $R"; head -c 8000 "$R"; else echo "Kein Absturzbericht gefunden"; fi
+            echo "--- Simulator-Log (letzte 3 min, Yovamo) ---"
+            xcrun simctl spawn "$U" log show --last 3m --style compact --predicate 'process == "Yovamo"' 2>/dev/null | grep -iE "exception|fault|error|terminat" | tail -40 || true
+            exit 1
+          fi
+
       - name: Grün → in main zusammenführen (nur Thread-Zweige)
         if: startsWith(github.ref, 'refs/heads/iphone/')
         working-directory: .
@@ -170,6 +196,7 @@ jobs:
             xcrun simctl launch "$U" com.yovamo.app -vorschau "$N" >/dev/null
             case "$N" in karte*) sleep 10 ;; *) sleep 4 ;; esac   # Karte: Kacheln laden
             xcrun simctl io "$U" screenshot "build/bilder/vorschau/$N.png" >/dev/null && echo "Bild: $N"
+            pgrep -f "Yovamo.app/Yovamo" >/dev/null || { echo "::warning::Absturz bei Vorschau $N"; echo "$N" >> build/bilder/ABSTURZ.txt; }
           done
 
       # Artefakte lassen sich in der Cloud-Umgebung der Threads nicht laden → Bilder zusätzlich in den Zweig iphone-bilder

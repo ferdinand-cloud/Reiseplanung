@@ -307,6 +307,16 @@ struct FotoKommentareBereich: View {
             if let fehler {
                 Text(fehler).font(.system(size: 12.5)).foregroundStyle(.red.opacity(0.8))
             }
+            // Schnell-Emojis wie im Web (PVEMO): fügen ins Feld ein, senden nicht
+            HStack(spacing: 0) {
+                ForEach(["❤️", "😍", "😋", "🔥", "👏", "😮"], id: \.self) { e in
+                    Button { entwurf += e } label: {
+                        Text(e).font(.system(size: 24)).frame(maxWidth: .infinity, minHeight: 36)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Emoji \(e) einfügen")
+                }
+            }
             HStack(alignment: .bottom, spacing: 10) {
                 ProfilBild(uid: ich, groesse: 32)
                 TextField("Kommentieren …", text: $entwurf, axis: .vertical)
