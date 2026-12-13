@@ -22,6 +22,14 @@ struct NachrichtZeile: View {
     /// Schnell-Reaktionen wie CHRX in der Web-App
     static let reaktionen = ["❤️", "😂", "😮", "😢", "😡", "👍"]
 
+    /// Kopf des Halten-Menüs wie die Web-App: „So., 13. Dez., 11:01“
+    static func menueDatum(_ ms: Int64) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "de_DE")
+        f.dateFormat = "EEE, d. MMM, HH:mm"
+        return f.string(from: Date(timeIntervalSince1970: TimeInterval(ms) / 1000))
+    }
+
     var body: some View {
         VStack(alignment: eigen ? .trailing : .leading, spacing: 4) {
             if absender {
@@ -106,13 +114,19 @@ struct NachrichtZeile: View {
         .frame(maxWidth: 300, alignment: eigen ? .trailing : .leading)
         .frame(maxWidth: .infinity, alignment: eigen ? .trailing : .leading)
         .contextMenu {
+            // Aufbau wie chMsgMenu der Web-App: Reaktionen als Reihe oben, Datum, dann die Befehle
             if kannSchreiben && m.system == nil {
-                Button("Antworten", systemImage: "arrowshape.turn.up.left") { aktion(.antworten) }
-                Menu("Reagieren", systemImage: "face.smiling") {
+                ControlGroup {
                     ForEach(NachrichtZeile.reaktionen, id: \.self) { e in
-                        Button(m.reaktionen[modell.ich] == e ? "\(e)  ✓" : e) { aktion(.reagieren(e)) }
+                        Button { aktion(.reagieren(e)) } label: { Text(e) }
+                            .accessibilityLabel(m.reaktionen[modell.ich] == e ? "\(e), gewählt" : e)
                     }
                 }
+                .controlGroupStyle(.palette)
+            }
+            Text(NachrichtZeile.menueDatum(m.at))
+            if kannSchreiben && m.system == nil {
+                Button("Antworten", systemImage: "arrowshape.turn.up.left") { aktion(.antworten) }
             }
             if !m.text.isEmpty {
                 Button("Kopieren", systemImage: "doc.on.doc") { UIPasteboard.general.string = m.text }
@@ -125,6 +139,10 @@ struct NachrichtZeile: View {
             }
             if eigen && m.system == nil {
                 Button("Info", systemImage: "info.circle") { aktion(.info) }
+            }
+            if kannSchreiben && m.system == nil {
+                // wie die Web-App: Vorschau-Funktion sichtbar, aber gesperrt
+                Button("Sticker hinzufügen – noch nicht verfügbar", systemImage: "face.dashed") {}.disabled(true)
             }
             if m.system == nil {
                 Button("Für dich löschen", systemImage: "trash", role: .destructive) { aktion(.verbergen) }
@@ -285,40 +303,55 @@ private func kopfZeile(_ symbol: String, _ titel: String) -> some View {
 struct OrtKarteKlein: View {
     let ort: GeteilterOrt
     let tippen: () -> Void
+
+    /// Ort für „Merken“ (zMkBtn der Web-App) im Format von MerkenKnopf
+    private var merkOrt: JSONWert {
+        var o: [String: Any] = ["n": ort.name, "c": ort.kategorie]
+        if let la = ort.breite, let lo = ort.laenge { o["la"] = la; o["lo"] = lo }
+        if !ort.adresse.isEmpty { o["addr"] = ort.adresse }
+        return JSONWert(beliebig: o)
+    }
+
     var body: some View {
-        Button(action: tippen) {
-            VStack(alignment: .leading, spacing: 0) {
-                if !ort.vorschau.isEmpty {
-                    DatenBild(datenURL: ort.vorschau).frame(width: 250, height: 130).clipped()
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    kopfZeile(kategorieSymbol(ort.kategorie), ort.name)
-                    // wie chPlaceCard: „Kategorie · Adresse · Bewertung“, darunter rechts der runde Karten-Knopf
-                    let unter = [ort.kategorie.isEmpty ? "" : Kategorie.name(ort.kategorie), ort.adresse, bewertungText(ort.bewertung) ?? ""]
-                        .filter { !$0.isEmpty }.joined(separator: " · ")
-                    if !unter.isEmpty { Text(unter).font(.caption).foregroundStyle(Farbe.leise).lineLimit(2) }
-                    if ort.hatLage {
-                        HStack {
-                            Spacer()
-                            Image(systemName: "map")
-                                .font(.system(size: 14))
-                                .foregroundStyle(Farbe.leise)
-                                .frame(width: 32, height: 32)
-                                .background(Farbe.feld, in: .circle)
-                                .accessibilityLabel("Auf der Karte zeigen")
-                        }
-                        .padding(.top, 2)
-                    }
-                }
-                .padding(12)
+        VStack(alignment: .leading, spacing: 0) {
+            if !ort.vorschau.isEmpty {
+                DatenBild(datenURL: ort.vorschau).frame(width: 250, height: 130).clipped()
             }
-            .frame(width: 250, alignment: .leading)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Farbe.feld, lineWidth: 1))
-            .clipShape(.rect(cornerRadius: 16))
+            VStack(alignment: .leading, spacing: 4) {
+                kopfZeile(kategorieSymbol(ort.kategorie), ort.name)
+                // wie chPlaceCard: „Kategorie · Adresse · Bewertung“, darunter rechts Merken und Karte als runde Knöpfe
+                let unter = [ort.kategorie.isEmpty ? "" : Kategorie.name(ort.kategorie), ort.adresse, bewertungText(ort.bewertung) ?? ""]
+                    .filter { !$0.isEmpty }.joined(separator: " · ")
+                if !unter.isEmpty { Text(unter).font(.caption).foregroundStyle(Farbe.leise).lineLimit(2) }
+                if ort.hatLage {
+                    HStack(spacing: 8) {
+                        Spacer()
+                        MerkenKnopf(ort: merkOrt) { rund("bookmark") }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Merken")
+                        Button(action: tippen) { rund("map") }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Auf der Karte zeigen")
+                    }
+                    .padding(.top, 2)
+                }
+            }
+            .padding(12)
         }
-        .buttonStyle(.plain)
-        .disabled(!ort.hatLage)
+        .frame(width: 250, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Farbe.feld, lineWidth: 1))
+        .clipShape(.rect(cornerRadius: 16))
+        .contentShape(.rect(cornerRadius: 16))
+        .onTapGesture { if ort.hatLage { tippen() } }
+    }
+
+    private func rund(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 14, weight: .light))
+            .foregroundStyle(Farbe.leise)
+            .frame(width: 32, height: 32)
+            .background(Farbe.feld, in: .circle)
     }
 }
 
