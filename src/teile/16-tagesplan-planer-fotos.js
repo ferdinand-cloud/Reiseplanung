@@ -663,6 +663,7 @@ var jp = null;
 function openJPop(pid, dk, view){
   if(pid && S.cur) cxSeen(S.cur, pid);   // „Zuletzt angesehen“ im Plus-Panel des Chats
   jp = {pid:pid, dk:dk || dayOf(pid) || "", view:view||null};
+  var pq = P(pid); if(pq && !pq.nl) odPrefetch(pq);
   renderJPop();
 }
 // Story-Balken statt Zähler (Ferdinand 07.12.2026): ein Strich je Foto, gesehene hell, aktuelles weiß; bei vielen Fotos ein Fenster aus PVBMAX Strichen
@@ -753,6 +754,7 @@ function renderJPop(){
   var inf = "", gUrl = (hasLoc(p) || p.addr) && !p.nl ? gmInfoUrl(p) : "", CH = "<svg class=\"jp-chev\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 5l5 5-5 5\"/></svg>";
   if(p.note) inf += "<div class=\"jp-info\"><p class=\"note\">"+esc(p.note)+"</p></div>";
   if(hasLoc(p) && !p.nl) inf += ohLine(p, jp.dk || dayOf(jp.pid));
+  if(hasLoc(p) && !p.nl) inf += odJpRows(p, CH);
   if(gUrl) inf += "<a class=\"jp-row jp-gm\" href=\""+esc(gUrl)+"\" target=\"_blank\" rel=\"noopener\">"+ic("pin", "jp-ri")+"<span class=\"jp-rt\"><b>"+esc(p.addr || "Adresse")+"</b><small>In Google Maps öffnen</small></span>"+CH+"</a>";
   if(hasLoc(p) && !p.nl) inf += stationLine(p);
   if(inf) h += "<div class=\"jp-sec jp-infs\"><div class=\"jp-h\"><span>Infos</span></div><div class=\"jp-isl jp-rows\">"+inf+"</div></div>";

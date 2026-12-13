@@ -985,6 +985,8 @@ document.addEventListener("click", function(e){
     case "addclose": closeAddMenu(); break;
     case "addpop": var wasOpen = !$("addMenu").hidden; closeMenus(); if(!wasOpen) openAddPop(); break;
     case "cardmore": moreDel = false; openCardMore(t); break;
+    case "odweb": closeJpMore(); var odu = t.getAttribute("data-url"); if(/^https?:\/\//.test(odu||"")) window.open(odu, "_blank", "noopener"); break;
+    case "odtel": closeJpMore(); var odt = t.getAttribute("data-tel"); if(odt) location.href = "tel:"+odt.replace(/[^\d+]/g, ""); break;
     case "gmopen": var gmp = P(id || sel); if(gmp) window.open(gmInfoUrl(gmp), "_blank", "noopener"); break;
     case "moredel": var mdId = id || sel; askConfirm("Ort löschen?", "„"+((P(mdId)||{}).n||"Ort")+"“ wird aus der Reise entfernt.", "Löschen", function(){ if(jp && jp.pid===mdId) closeJPop(); if(sel!==mdId) select(mdId); var tb = document.createElement("button"); tb.type = "button"; tb.setAttribute("data-act", "delplace"); tb.hidden = true; document.body.appendChild(tb); tb.click(); tb.remove(); }); break;
     case "locset": locStart(); break;

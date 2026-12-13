@@ -4017,6 +4017,42 @@ await test("Google-Inhalte entfernt (13.12.2026, EU-Bedingungen): Ortskarte ohne
   await page.unroute(/places\.googleapis\.com/);
 });
 
+await test("Ortsdaten (Overture, 13.12.2026): Webseite und Telefon im Ort-Menü und im Detail, vorab geladen, nie nachträglich in die offene Karte", async () => {
+  const OQ = [];
+  await page.route(/raw\.githubusercontent\.com\/ferdinand-cloud\/Reiseplanung\/ortsdaten\/c\//, async rt => { const u = rt.request().url(); OQ.push(u);
+    await new Promise(r => setTimeout(r, 300)); // langsam: darf die offene Karte nicht verändern
+    const k = u.split("/").pop();
+    if(k!=="-7399_4072.json") return rt.fulfill({status:404, body:""});
+    return rt.fulfill({ contentType:"application/json", headers:{"access-control-allow-origin":"*"}, body:JSON.stringify({v:1, r:"test", P:[
+      ["Katz's Delicatessen", 40.72228, -73.98738, "deli", "https://www.katzsdelicatessen.com/", "+12122542246"],
+      ["Katz Parkhaus", 40.7240, -73.9890, "parking", "https://parken.example/", ""]]}) }); });
+  await seed();
+  await rp(`OD.c = {}; select("p1"); true`); await page.waitForTimeout(60);
+  const h0 = await page.evaluate(() => document.getElementById("card").innerHTML);
+  await page.waitForFunction(() => window.__rp(`odFor(P("p1"))!==undefined`), null, {timeout:6000}).catch(() => {});
+  ok(OQ.some(u => u.endsWith("/-7399_4072.json")), "Kachel nicht vorab geladen: "+OQ.join(" "));
+  ok(!(await page.evaluate(() => document.getElementById("card").innerHTML.includes("katzsdelicatessen"))) || h0.includes("katzsdelicatessen"), "Ortsdaten nachträglich in die offene Karte geschoben");
+  const o = await rp(`JSON.stringify(odFor(P("p1")))`);
+  ok(/katzsdelicatessen/.test(o) && /12122542246/.test(o), "Falscher/kein Treffer (Name Katz Deli ↔ Katz's Delicatessen): "+o);
+  // Mehr-Menü der Ortskarte: Webseite + Anrufen
+  await rp(`openCardMore(document.querySelector("#card [data-act=cardmore]") || document.body, "p1"); true`); await page.waitForTimeout(200);
+  const m = await rp(`(function(){ var m = $("jpMenu"); return m ? m.textContent : ""; })()`);
+  ok(/Webseite/.test(m) && /katzsdelicatessen\.com/.test(m) && /Anrufen/.test(m), "Menü ohne Webseite/Anrufen: "+m);
+  ok(await rp(`!!document.querySelector('#jpMenu [data-act=odtel][data-tel="+12122542246"]')`), "Anrufen-Knopf ohne Nummer");
+  await shot("ortsdaten-menue");
+  await rp(`closeJpMore(); true`);
+  // Detail: Zeilen in „Infos“
+  await rp(`openJPop("p1", dayOf("p1")); true`); await page.waitForTimeout(500);
+  ok(await rp(`!!document.querySelector('#jPop a.jp-od[href="https://www.katzsdelicatessen.com/"]') && !!document.querySelector('#jPop a.jp-od[href="tel:+12122542246"]')`), "Detail ohne Webseite/Telefon");
+  ok(/Overture Maps/.test(await rp(`$("jPop").textContent`)), "Quelle Overture fehlt im Detail");
+  await rp(`(function(){ var r = document.querySelector("#jPop .jp-od"), b = document.querySelector("#jPop .jp-body"); if(r && b) b.scrollTop = r.offsetTop - 200; return true; })()`); await page.waitForTimeout(200); await shot("ortsdaten-detail");
+  await rp(`closeJPop(); true`);
+  // anderer Ort ohne Eintrag (Washington Square Park): nichts
+  ok(await rp(`(function(){ var p = P("p2"); odPrefetch(p); return true; })()`)); await page.waitForTimeout(800);
+  ok(await rp(`odFor(P("p2"))===null`), "Fremder Eintrag zugeordnet: "+await rp(`JSON.stringify(odFor(P("p2")))`));
+  await page.unroute(/raw\.githubusercontent\.com\/ferdinand-cloud\/Reiseplanung\/ortsdaten\/c\//);
+});
+
 await test("ÖPNV von Transitland: fertige Kacheln statt Overpass, Linien im Ausschnitt, Filter, Fehler (Berlin)", async () => {
   const OVQ = [], TLQ = [];
   await page.route(/overpass-api\.de|overpass\.kumi/, rt => { OVQ.push(ovBody(rt)); return rt.fulfill({ contentType:"application/json", headers:{"access-control-allow-origin":"*"}, body:JSON.stringify({elements:[]}) }); });

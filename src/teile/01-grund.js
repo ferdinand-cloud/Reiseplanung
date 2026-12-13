@@ -47,6 +47,7 @@ var IC = {
   user:"<circle cx=\"10\" cy=\"7\" r=\"3.2\"/><path d=\"M3.5 17c1.2-3.3 3.6-4.5 6.5-4.5s5.3 1.2 6.5 4.5\"/>", // Konto
   shield:"<path d=\"M10 2.5l6 2.3v4.7c0 4-2.7 6.6-6 7.5-3.3-.9-6-3.5-6-7.5V4.8z\"/>", // Privatsphäre
   phone:"<rect x=\"6\" y=\"2\" width=\"8\" height=\"16\" rx=\"2\"/><path d=\"M9 15h2\"/>", // App und Karte
+  call:"<path d=\"M6.3 3H4.5A1.5 1.5 0 0 0 3 4.6C3.3 11 9 16.7 15.4 17a1.5 1.5 0 0 0 1.6-1.5v-1.8a1 1 0 0 0-.7-1l-2.6-.9a1 1 0 0 0-1 .3l-1.1 1.2a10.5 10.5 0 0 1-4.9-4.9L7.9 7.3a1 1 0 0 0 .3-1l-.9-2.6a1 1 0 0 0-1-.7z\"/>", // Anrufen (Ortsdaten)
   info:"<circle cx=\"10\" cy=\"10\" r=\"7.5\"/><path d=\"M10 9v5M10 6.3h.01\"/>", // Hilfe und Info
   send:"<path d=\"M17.5 2.5 9 11M17.5 2.5l-5 15-3.5-6.5-6.5-3.5z\"/>", // Im Chat schicken
   map:"<path d=\"M7.5 3.5 3 5.2v11.3l4.5-1.7 5 1.7 4.5-1.7V3.5l-4.5 1.7z\"/><path d=\"M7.5 3.5v11.3M12.5 5.2v11.3\"/>", // Auf der Karte zeigen
