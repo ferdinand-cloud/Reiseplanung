@@ -19,6 +19,8 @@ struct TagesplanSeite: View {
     @State private var gemerktOffen = false
     @State private var sucheOffen = false
     @State private var tagebuchOffen = false
+    @State private var rueckblick = false
+    @State private var spaeterHinweis = false
     @State private var meldung: String?
     @State private var frage: Rueckfrage?
     @Environment(ReiseModell.self) private var modell: ReiseModell?
@@ -55,6 +57,20 @@ struct TagesplanSeite: View {
         .ohneLeiste()
         .navigationTitle(aktuell.map { "Tag \($0.nummer)" } ?? "Tagesplan")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if aktuell != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    let spaeter = TagesRueckblick.zukunft(tag, heute: heuteSchluessel())
+                    Button { if spaeter { spaeterHinweis = true } else { rueckblick = true } } label: {
+                        Image(systemName: "play.circle")
+                    }
+                    .opacity(spaeter ? 0.4 : 1)
+                    .accessibilityLabel(tag == heuteSchluessel() ? "Heute bisher" : "Rückblick")
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $rueckblick) { TagesRueckblickSeite(reise: reise, tag: tag).environment(modell) }
+        .alert(TagesRueckblick.zukunftHinweis, isPresented: $spaeterHinweis) { Button("OK", role: .cancel) {} }
         .sheet(item: $etappe) { e in EtappenMenue(etappe: e, reise: reise).environment(modell) }
         .sheet(item: $platzhalter) { p in PlatzhalterBlatt(reise: reise, platzhalter: p, tag: tag).environment(modell) }
         .sheet(item: $ort) { o in OrtBlatt(reise: reise, ort: o, tag: tag).environment(modell) }
