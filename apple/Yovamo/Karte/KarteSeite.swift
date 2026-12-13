@@ -12,6 +12,8 @@ struct KarteSeite: View {
     @State private var modell = ReiseModell()
     @State private var kamera: MapCameraPosition = .automatic
     @State private var auswahl: String?
+    @State private var etappe: Etappe?
+    @State private var weg: OEPNV.Verbindung?
 
     private var kopf: ReiseKopf? {
         reisen.reisen.first { $0.id == gewaehlteId } ?? reisen.reisen.first
@@ -20,6 +22,7 @@ struct KarteSeite: View {
     var body: some View {
         NavigationStack {
             Map(position: $kamera, selection: $auswahl) {
+                if let weg { VerbindungAufKarte(v: weg) }
                 if let r = modell.reise {
                     ForEach(punkte(r)) { p in
                         Annotation(p.ort.name, coordinate: p.koordinate, anchor: .center) {
@@ -39,12 +42,18 @@ struct KarteSeite: View {
             .safeAreaInset(edge: .top) { kopfleiste }
             .safeAreaInset(edge: .bottom) {
                 if let r = modell.reise, let t = tag {
-                    TagesFeld(reise: r, tag: t, auswahl: $auswahl)
+                    TagesFeld(reise: r, tag: t, auswahl: $auswahl) { von, nach in
+                        weg = nil
+                        etappe = Etappe(von: von, nach: nach, tag: t, uhr: r.uhrzeit(von.id))
+                    }
                         .padding(.horizontal, 12)
                         .padding(.bottom, 6)
                 }
             }
             .toolbarVisibility(.hidden, for: .navigationBar)
+            .sheet(item: $etappe) { e in
+                VerbindungenAnsicht(etappe: e, gewaehlt: $weg)
+            }
             .overlay {
                 if reisen.laedt { ProgressView() }
                 else if reisen.reisen.isEmpty {
@@ -62,7 +71,8 @@ struct KarteSeite: View {
             modell.starten(id: k.id, uid: uid, beobachter: k.istBeobachter(uid))
             tag = Self.startTag(k)
         }
-        .onChange(of: tag) { withAnimation(.smooth) { kamera = .automatic } }
+        .onChange(of: tag) { weg = nil; withAnimation(.smooth) { kamera = .automatic } }
+        .onChange(of: weg?.id) { if weg != nil { withAnimation(.smooth) { kamera = .automatic } } }
         .onChange(of: modell.reise?.id) { withAnimation(.smooth) { kamera = .automatic } }
     }
 
@@ -205,6 +215,7 @@ struct TagesFeld: View {
     let reise: Reise
     let tag: String
     @Binding var auswahl: String?
+    var etappeWaehlen: (Ort, Ort) -> Void = { _, _ in }
 
     var body: some View {
         let stopps = reise.stopps(tag)
@@ -217,7 +228,19 @@ struct TagesFeld: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
-                        ForEach(stopps) { o in
+                        ForEach(Array(stopps.enumerated()), id: \.element.id) { i, o in
+                            if i > 0, stopps[i - 1].hatLage, o.hatLage {
+                                Button { etappeWaehlen(stopps[i - 1], o) } label: {
+                                    Label("Verbindungen", systemImage: "tram")
+                                        .font(.system(size: 12.5, weight: .medium))
+                                        .foregroundStyle(Farbe.akzent)
+                                        .padding(.leading, 58)
+                                        .padding(.vertical, 2)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("ÖPNV-Verbindungen von \(stopps[i - 1].name) nach \(o.name)")
+                            }
                             Button { auswahl = o.id } label: {
                                 StoppZeile(ort: o, reise: reise)
                                     .padding(.horizontal, 14)

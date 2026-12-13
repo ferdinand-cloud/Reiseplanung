@@ -1,0 +1,218 @@
+import SwiftUI
+import MapKit
+import YovamoKern
+
+/// Eine Etappe zwischen zwei Stopps, für die ÖPNV-Verbindungen gesucht werden
+struct Etappe: Identifiable, Equatable {
+    let von: Ort
+    let nach: Ort
+    let tag: String
+    let uhr: String?
+    var id: String { "\(tag)|\(von.id)|\(nach.id)" }
+}
+
+/// Lädt Verbindungen bei Transitous (wie die Web-App). Ergebnis je Etappe im Speicher.
+@Observable
+final class VerbindungenModell {
+    enum Zustand: Equatable { case laedt, fertig([OEPNV.Verbindung]), fehler(String) }
+    private(set) var zustand: Zustand = .laedt
+    @ObservationIgnored private var speicher: [String: [OEPNV.Verbindung]] = [:]
+
+    func laden(_ e: Etappe) async {
+        if let v = speicher[e.id] { zustand = .fertig(v); return }
+        guard let a = e.von.breite, let ao = e.von.laenge, let b = e.nach.breite, let bo = e.nach.laenge else {
+            zustand = .fehler("Für einen der Orte fehlt die Lage."); return
+        }
+        zustand = .laedt
+        let zeit = OEPNV.zeitpunkt(tag: e.tag, uhr: e.uhr, laenge: ao, heute: heuteSchluessel())
+        let url = OEPNV.anfrage(von: .init(breite: a, laenge: ao), nach: .init(breite: b, laenge: bo), zeit: zeit)
+        do {
+            let (daten, antwort) = try await URLSession.shared.data(from: url)
+            guard (antwort as? HTTPURLResponse)?.statusCode == 200 else {
+                zustand = .fehler("Fahrplan gerade nicht erreichbar."); return
+            }
+            let v = try OEPNV.verbindungen(aus: daten)
+            speicher[e.id] = v
+            zustand = .fertig(v)
+        } catch {
+            zustand = .fehler("Fahrplan gerade nicht erreichbar.")
+        }
+    }
+}
+
+/// Bereich von unten: Verbindungen mit Umstiegen; Antippen zeigt sie auf der Karte
+struct VerbindungenAnsicht: View {
+    let etappe: Etappe
+    @Binding var gewaehlt: OEPNV.Verbindung?
+    @Environment(\.dismiss) private var schliessen
+    @State private var modell = VerbindungenModell()
+    @State private var offen: String?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch modell.zustand {
+                case .laedt:
+                    ProgressView()
+                case .fehler(let f):
+                    ContentUnavailableView("Keine Verbindung", systemImage: "tram", description: Text(f))
+                case .fertig(let liste) where liste.isEmpty:
+                    ContentUnavailableView("Keine Verbindung", systemImage: "tram",
+                                           description: Text("Für diese Etappe gibt es keinen Fahrplan."))
+                case .fertig(let liste):
+                    List {
+                        Section {
+                            ForEach(liste) { v in
+                                VerbindungZeile(v: v, offen: offen == v.id, gewaehlt: gewaehlt?.id == v.id)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        withAnimation(.smooth) {
+                                            gewaehlt = v
+                                            offen = offen == v.id ? nil : v.id
+                                        }
+                                    }
+                            }
+                        } footer: {
+                            Text("Fahrplan: Transitous (offene Fahrplandaten)")
+                                .font(.system(size: 12.5))
+                        }
+                    }
+                    .listStyle(.insetGrouped)
+                }
+            }
+            .navigationTitle("\(etappe.von.name) → \(etappe.nach.name)")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { schliessen() }
+                }
+            }
+        }
+        .task(id: etappe.id) { await modell.laden(etappe) }
+        .presentationDetents([.medium, .large])
+        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+    }
+}
+
+struct VerbindungZeile: View {
+    let v: OEPNV.Verbindung
+    let offen: Bool
+    let gewaehlt: Bool
+    private static let uhr = Date.FormatStyle(date: .omitted, time: .shortened)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(zeiten)
+                    .font(.system(size: 15.5, weight: .medium))
+                    .foregroundStyle(Farbe.text)
+                Spacer()
+                Text(Dauer.text(v.dauer))
+                    .font(.system(size: 15.5, weight: .semibold))
+                    .foregroundStyle(gewaehlt ? Farbe.akzent : Farbe.text)
+            }
+            // Linien als Kapseln in ihrer echten Farbe (ÖPNV-Farben bleiben laut Designsprache)
+            HStack(spacing: 4) {
+                ForEach(Array(v.abschnitte.enumerated()), id: \.offset) { i, a in
+                    if i > 0 { Image(systemName: "chevron.compact.right").font(.system(size: 11)).foregroundStyle(Farbe.leise) }
+                    if a.istFahrt {
+                        LinienKapsel(a: a)
+                    } else {
+                        HStack(spacing: 2) {
+                            Image(systemName: "figure.walk")
+                            Text("\(max(1, a.dauer / 60))")
+                        }
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Farbe.leise)
+                    }
+                }
+            }
+            Text(v.umstiege == 0 ? "ohne Umstieg" : v.umstiege == 1 ? "1 Umstieg" : "\(v.umstiege) Umstiege")
+                .font(.system(size: 13.5))
+                .foregroundStyle(Farbe.leise)
+            if offen {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(v.abschnitte.enumerated()), id: \.offset) { _, a in
+                        AbschnittZeile(a: a)
+                    }
+                }
+                .padding(.top, 4)
+                .transition(.opacity)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var zeiten: String {
+        guard let s = v.start, let e = v.ende else { return "" }
+        return "\(s.formatted(Self.uhr)) – \(e.formatted(Self.uhr))"
+    }
+}
+
+struct LinienKapsel: View {
+    let a: OEPNV.Abschnitt
+    var body: some View {
+        Text(a.linie.isEmpty ? a.artName : a.linie)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(a.textFarbe.map { Color(hex: UInt32($0, radix: 16) ?? 0xFFFFFF) } ?? .white)
+            .padding(.horizontal, 6)
+            .frame(height: 20)
+            .background(Color(hex: UInt32(a.farbe ?? "6E6E73", radix: 16) ?? 0x6E6E73), in: RoundedRectangle(cornerRadius: 5))
+    }
+}
+
+struct AbschnittZeile: View {
+    let a: OEPNV.Abschnitt
+    private static let uhr = Date.FormatStyle(date: .omitted, time: .shortened)
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            if a.istFahrt { LinienKapsel(a: a).frame(minWidth: 36) }
+            else { Image(systemName: "figure.walk").frame(width: 36).foregroundStyle(Farbe.leise) }
+            VStack(alignment: .leading, spacing: 2) {
+                if a.istFahrt {
+                    Text("\(zeit(a.von.zeit)) \(a.von.name)\(a.von.gleis.map { " · Gleis \($0)" } ?? "")")
+                    if !a.richtung.isEmpty {
+                        Text("Richtung \(a.richtung) · \(a.zwischenhalte.count + 1) Halte")
+                            .foregroundStyle(Farbe.leise)
+                    }
+                    Text("\(zeit(a.nach.zeit)) \(a.nach.name)")
+                } else {
+                    Text("\(max(1, a.dauer / 60)) min zu Fuß\(a.strecke > 0 ? " · \(Int(a.strecke)) m" : "")")
+                        .foregroundStyle(Farbe.leise)
+                }
+            }
+            .font(.system(size: 13.5))
+            .foregroundStyle(Farbe.text)
+        }
+    }
+
+    private func zeit(_ d: Date?) -> String { d?.formatted(Self.uhr) ?? "" }
+}
+
+enum Dauer {
+    static func text(_ s: Int) -> String {
+        let m = max(1, Int((Double(s) / 60).rounded()))
+        return m < 60 ? "\(m) min" : "\(m / 60) h \(m % 60) min"
+    }
+}
+
+/// Gewählte Verbindung auf der Karte: Fahrten in Linienfarbe, Fußwege grau gestrichelt
+struct VerbindungAufKarte: MapContent {
+    let v: OEPNV.Verbindung
+
+    var body: some MapContent {
+        ForEach(Array(v.abschnitte.enumerated()), id: \.offset) { _, a in
+            // nur echte Streckenverläufe, keine Luftlinien (Regel)
+            let punkte = a.verlauf.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
+            if a.istFahrt && !punkte.isEmpty {
+                MapPolyline(coordinates: punkte)
+                    .stroke(Color(hex: UInt32(a.farbe ?? "6E6E73", radix: 16) ?? 0x6E6E73),
+                            style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+            } else if !punkte.isEmpty {
+                MapPolyline(coordinates: punkte)
+                    .stroke(Farbe.leise, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [2, 6]))
+            }
+        }
+    }
+}
