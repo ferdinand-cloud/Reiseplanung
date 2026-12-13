@@ -62,6 +62,10 @@ struct EinladenFeld: View {
     @State private var laeuft = false
     @State private var meldung: String?
     @State private var erfolg = 0
+    @State private var laeuftFuer: String?
+    @State private var freundeModell = FreundeModell.shared
+
+    private var freunde: [(uid: String, mail: String)] { modell.rollen.einladbareFreunde(freundeModell.kreis) }
     @FocusState private var fokus: Bool
 
     var body: some View {
@@ -81,15 +85,45 @@ struct EinladenFeld: View {
                 .buttonStyle(.borderless)
                 .disabled(laeuft || !ReiseRollen.gueltig(ReiseRollen.normal(mail)))
             }
+            // Freunde mit einem Tipp einladen (wie die Freunde-Auswahl der Web-App)
+            ForEach(freunde, id: \.uid) { f in
+                HStack(spacing: 12) {
+                    ProfilBild(uid: f.uid, groesse: 32)
+                    Text(ProfilLader.shared.name(f.uid).isEmpty ? f.mail : ProfilLader.shared.name(f.uid))
+                        .font(.system(size: 15.5)).foregroundStyle(Farbe.text).lineLimit(1)
+                    Spacer()
+                    Button {
+                        einladen(f.mail)
+                    } label: {
+                        if laeuftFuer == f.mail { ProgressView() } else { Text("Einladen").font(.system(size: 15, weight: .semibold)) }
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(laeuftFuer != nil)
+                }
+            }
         } header: {
             Text(alsBeobachter ? "Beobachter einladen" : "Mitreisende einladen")
         } footer: {
-            Text("Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.")
+            Text("Per E-Mail-Adresse oder aus deinen Freunden. Es wird keine E-Mail verschickt: Die Einladung erscheint in der App bei den Mitteilungen und oben im Profil.")
         }
         .alert(meldung ?? "", isPresented: Binding(get: { meldung != nil }, set: { if !$0 { meldung = nil } })) {
             Button("OK", role: .cancel) {}
         }
         .sensoryFeedback(.success, trigger: erfolg)
+    }
+
+    private func einladen(_ m: String) {
+        guard let id = modell.reise?.id else { return }
+        laeuftFuer = m
+        Task {
+            defer { laeuftFuer = nil }
+            do {
+                try await PersonenVerwalten.einladen(reise: id, mail: m, alsBeobachter: alsBeobachter)
+                erfolg += 1
+            } catch {
+                meldung = PersonenVerwalten.meldung(error, "Einladen")
+            }
+        }
     }
 
     private func senden() {

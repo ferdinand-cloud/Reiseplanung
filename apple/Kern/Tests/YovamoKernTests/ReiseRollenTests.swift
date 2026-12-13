@@ -54,4 +54,15 @@ struct StatusTests {
         #expect(w["reo"]?.zahl == 1 && w["fin"] == nil)
         #expect(!ReiseBearbeiten.istAbgeschlossen(w.objekt ?? [:], heute: "2026-12-13"))
     }
+
+    @Test func freundeEinladen() {
+        let kreis = Freundeskreis(zuMir: [Folgen(von: "a", an: "ich", vonMail: "a@x.de"), Folgen(von: "b", an: "ich", vonMail: "B@x.de"),
+                                          Folgen(von: "c", an: "ich", vonMail: "c@x.de"), Folgen(von: "d", an: "ich")],
+                                  vonMir: [Folgen(von: "ich", an: "a"), Folgen(von: "ich", an: "b"), Folgen(von: "ich", an: "c"), Folgen(von: "ich", an: "d")])
+        #expect(kreis.mails["b"] == "b@x.de")
+        let r = ReiseRollen(besitzer: "ich", mitglieder: ["ich", "a"], einladungen: ["c@x.de"])
+        let e = r.einladbareFreunde(kreis)
+        #expect(e.map(\.uid) == ["b"])     // a ist dabei, c eingeladen, d ohne E-Mail
+        #expect(e.first?.mail == "b@x.de")
+    }
 }

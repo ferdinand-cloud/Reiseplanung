@@ -9,12 +9,15 @@ public struct Folgen: Sendable, Equatable {
     /// `'req'` = Anfrage, `'ok'` oder fehlt = angenommen
     public let stand: String
     public let um: Double
+    /// E-Mail der Person `von` (`fromEmail`), für Einladungen in Reisen (`FR.friends[].email`)
+    public let vonMail: String
 
-    public init(von: String, an: String, stand: String = "", um: Double = 0) {
+    public init(von: String, an: String, stand: String = "", um: Double = 0, vonMail: String = "") {
         self.von = von
         self.an = an
         self.stand = stand
         self.um = um
+        self.vonMail = vonMail
     }
 
     public init(felder v: [String: Any]) {
@@ -22,6 +25,7 @@ public struct Folgen: Sendable, Equatable {
         an = v["to"] as? String ?? ""
         stand = v["st"] as? String ?? ""
         um = (v["at"] as? NSNumber)?.doubleValue ?? 0
+        vonMail = (v["fromEmail"] as? String ?? "").lowercased()
     }
 
     var angenommen: Bool { stand != "req" }
@@ -37,6 +41,8 @@ public struct Freundeskreis: Sendable, Equatable {
     public private(set) var freunde: [String] = []
     public private(set) var anMich: [String] = []
     public private(set) var vonMir: [String] = []
+    /// E-Mail je Freund (aus `fromEmail` seines Dokuments an mich), fehlt bei alten Dokumenten
+    public private(set) var mails: [String: String] = [:]
 
     public init() {}
 
@@ -48,6 +54,7 @@ public struct Freundeskreis: Sendable, Equatable {
         let raus = Set(rausgehend.filter(\.angenommen).map(\.an))
         let istFreund: (String) -> Bool = { rein.contains($0) && raus.contains($0) }
         freunde = Self.eindeutig(zuMir.filter { istFreund($0.von) }.map(\.von))
+        for f in zuMir where istFreund(f.von) && !f.vonMail.isEmpty { mails[f.von] = f.vonMail }
         anMich = Self.eindeutig(zuMir.sorted { $0.um > $1.um }.filter { !istFreund($0.von) }.map(\.von))
         let anMichSet = Set(anMich)
         vonMir = Self.eindeutig(rausgehend.filter { !istFreund($0.an) && !anMichSet.contains($0.an) }.map(\.an))

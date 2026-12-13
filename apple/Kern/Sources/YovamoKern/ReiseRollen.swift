@@ -50,6 +50,15 @@ public struct ReiseRollen: Sendable, Equatable {
         return nil
     }
 
+    /// Freunde, die sich einladen lassen (`FR.friends` mit E-Mail): nicht schon in der Reise, nicht schon eingeladen
+    public func einladbareFreunde(_ kreis: Freundeskreis) -> [(uid: String, mail: String)] {
+        kreis.freunde.compactMap { u in
+            guard let m = kreis.mails[u], Self.gueltig(m), !mitglieder.contains(u), !beobachter.contains(u),
+                  !einladungen.contains(Self.normal(m)) else { return nil }
+            return (u, Self.normal(m))
+        }
+    }
+
     public static func normal(_ mail: String) -> String { mail.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
     /// wie /^[^@\s]+@[^@\s]+\.[^@\s]+$/
     public static func gueltig(_ mail: String) -> Bool {
