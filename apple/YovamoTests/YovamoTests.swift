@@ -16,4 +16,16 @@ struct YovamoTests {
     @Test func tagesfarbenWiederholen() {
         #expect(Farbe.tag(8) == Farbe.tag(1))
     }
+
+    @Test func nutzungsbedingungenNurMitProfilname() {
+        #expect(Recht.zustimmungNoetig(profil: nil) == false)
+        #expect(Recht.zustimmungNoetig(profil: ["tos": 0]) == false)
+        #expect(Recht.zustimmungNoetig(profil: ["name": "Ana"]) == true)
+        #expect(Recht.zustimmungNoetig(profil: ["name": "Ana", "tos": 1]) == false)
+        #expect(Recht.zustimmungNoetig(profil: ["name": "Ana", "tos": 0.0]) == true)
+    }
+
+    @Test func rechtAdressen() {
+        #expect(Recht.datenschutz.absoluteString.hasSuffix("recht/datenschutz.html"))
+    }
 }
