@@ -232,3 +232,63 @@ struct ChatHaltenVorschau: View {
         .frame(maxWidth: .infinity, alignment: eigen ? .trailing : .leading)
     }
 }
+
+// MARK: - „Mehr“ aus dem Wischen in der Übersicht
+
+/// Bereich von unten wie chMoreOpen (IMG_3399): Kopf mit Bild, Name, ×; Insel Stumm · Info · Fixieren · Leeren; eigene Insel „Chat löschen“
+struct ChatMehrBlatt: View {
+    enum Wahl { case info, leeren, loeschen }
+    let chat: Chat
+    let modell: ChatModell
+    let titel: String
+    let waehlen: (Wahl) -> Void
+    @Environment(\.dismiss) private var schliessen
+
+    var body: some View {
+        let e = modell.einstellung(chat)
+        let stumm = e.stumm == true
+        let fix = e.fixiertAt > 0
+        NavigationStack {
+            List {
+                Section {
+                    Button { modell.stummSchalten(chat); schliessen() } label: {
+                        zeile(stumm ? "Ton an" : "Stumm", stumm ? "bell" : "bell.slash")
+                    }
+                    Button { waehlen(.info) } label: {
+                        zeile(chat.gruppe ? "Gruppeninfo" : "Kontaktinfo", "info.circle")
+                    }
+                    Button { modell.fixieren(chat, !fix); schliessen() } label: {
+                        zeile(fix ? "Nicht mehr fixieren" : "Fixieren", fix ? "pin.slash" : "pin")
+                    }
+                    Button { waehlen(.leeren) } label: { zeile("Chat leeren", "eraser") }
+                }
+                Section {
+                    Button { waehlen(.loeschen) } label: { zeile("Chat löschen", "trash", rot: true) }
+                }
+            }
+            .listSectionSpacing(14)
+            .contentMargins(.top, 4, for: .scrollContent)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    HStack(spacing: 10) {
+                        ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 30)
+                        Text(titel).font(.headline).lineLimit(1)
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.height(400)])
+    }
+
+    private func zeile(_ t: String, _ symbol: String, rot: Bool = false) -> some View {
+        Label {
+            Text(t).foregroundStyle(rot ? Farbe.loeschen : Farbe.text)
+        } icon: {
+            ChatInfo.symbolKreis(symbol, farbe: rot ? Farbe.loeschen : Farbe.leise)
+        }
+    }
+}

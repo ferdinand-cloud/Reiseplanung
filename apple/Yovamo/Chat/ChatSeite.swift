@@ -35,6 +35,8 @@ struct ChatSeite: View {
                     switch ziel {
                     case .chat(let cid):
                         GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen) { pfad = NavigationPath() }
+                    case .info(let cid):
+                        GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen, zurListe: { pfad = NavigationPath() }, infoBeimStart: true)
                     case .neu:
                         NeuerChatSeite(modell: modell) { cid in pfad = NavigationPath([ChatZiel.chat(cid)]) }
                     case .archiv:
@@ -64,6 +66,8 @@ nonisolated enum ChatZiel: Hashable {
     case chat(String)
     case archiv
     case neu
+    /// Chat mit offener Chat-Info („Mehr“ › Kontakt-/Gruppeninfo)
+    case info(String)
 }
 
 struct ChatListe: View {
@@ -72,6 +76,9 @@ struct ChatListe: View {
     let suche: String
     let archiv: Bool
     @State private var loeschenFrage: Chat?
+    @State private var leerenFrage: Chat?
+    @State private var mehr: Chat?
+    @State private var infoZiel: String?
 
     var body: some View {
         let l = modell.liste
@@ -139,6 +146,26 @@ struct ChatListe: View {
                 .leisteScrollen()
             }
         }
+        .sheet(item: $mehr) { c in
+            ChatMehrBlatt(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen)) { wahl in
+                mehr = nil
+                switch wahl {
+                case .info: infoZiel = c.id
+                case .leeren: leerenFrage = c
+                case .loeschen: loeschenFrage = c
+                }
+            }
+        }
+        .navigationDestination(item: $infoZiel) { cid in
+            GespraechAnsicht(cid: cid, modell: modell, reisen: reisen, infoBeimStart: true)
+        }
+        .confirmationDialog("Chat leeren?", isPresented: Binding(get: { leerenFrage != nil }, set: { if !$0 { leerenFrage = nil } }),
+                            titleVisibility: .visible, presenting: leerenFrage) { c in
+            Button("Leeren", role: .destructive) { modell.leeren(c, loeschen: false) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { _ in
+            Text("Alle bisherigen Nachrichten verschwinden nur für dich. Neue Nachrichten siehst du wie gewohnt.")
+        }
         .confirmationDialog("Chat löschen?", isPresented: Binding(get: { loeschenFrage != nil }, set: { if !$0 { loeschenFrage = nil } }),
                             titleVisibility: .visible, presenting: loeschenFrage) { c in
             Button("Löschen", role: .destructive) { modell.leeren(c, loeschen: true) }
@@ -190,11 +217,10 @@ struct ChatListe: View {
             Button { modell.archivieren(c, !e.archiviert) } label: {
                 Label(e.archiviert ? "Zurückholen" : "Archivieren", systemImage: "archivebox")
             }
-            .tint(Farbe.leise)
-            Button { modell.stummSchalten(c) } label: {
-                Label(e.stumm == true ? "Ton an" : "Stumm", systemImage: e.stumm == true ? "bell" : "bell.slash")
-            }
-            .tint(Farbe.tage[4])
+            .tint(Farbe.akzent.opacity(0.75))
+            // „Mehr“ wie die Web-App (chMoreOpen): Bereich von unten mit Stumm, Info, Fixieren, Leeren, Löschen
+            Button { mehr = c } label: { Label("Mehr", systemImage: "ellipsis") }
+                .tint(Farbe.leise)
         }
         .contextMenu {
             ChatMenue(chat: c, modell: modell, loeschen: { loeschenFrage = c })

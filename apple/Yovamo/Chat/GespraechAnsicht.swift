@@ -12,6 +12,8 @@ struct GespraechAnsicht: View {
     let modell: ChatModell
     let reisen: [ReiseKopf]
     var zurListe: () -> Void = {}
+    /// aus „Mehr“ der Übersicht (chInfoFor): Chat öffnen und gleich die Chat-Info zeigen
+    var infoBeimStart = false
 
     @State private var g: GespraechModell
     @State private var infoOffen = false
@@ -51,11 +53,12 @@ struct GespraechAnsicht: View {
     private var sicherheit: Sicherheit { .shared }
     @Environment(\.scenePhase) private var phase
 
-    init(cid: String, modell: ChatModell, reisen: [ReiseKopf], zurListe: @escaping () -> Void = {}) {
+    init(cid: String, modell: ChatModell, reisen: [ReiseKopf], zurListe: @escaping () -> Void = {}, infoBeimStart: Bool = false) {
         self.cid = cid
         self.modell = modell
         self.reisen = reisen
         self.zurListe = zurListe
+        self.infoBeimStart = infoBeimStart
         _g = State(initialValue: GespraechModell(cid: cid))
     }
 
@@ -265,6 +268,7 @@ struct GespraechAnsicht: View {
             sicherheit.starten(uid: modell.ich)
             g.starten()
             if let c, modell.ungelesen(c) { neuAb = modell.gelesenBis(c) }
+            if infoBeimStart && !neuGesetzt && modell.chat(cid) != nil { infoOffen = true }
             // Entwurf je Chat zurückholen (chDrLoad)
             if let d = modell.entwuerfe[cid] {
                 if text.isEmpty { text = d.t }
