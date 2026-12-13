@@ -231,10 +231,12 @@ final class EinmalStandort: NSObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        // nur den Status mitnehmen (CLLocationManager ist nicht Sendable), angefragt wird über die eigene Instanz
+        let status = manager.authorizationStatus
         MainActor.assumeIsolated {
-            if fort != nil, manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways {
-                manager.requestLocation()
-            } else if fort != nil, manager.authorizationStatus == .denied {
+            if fort != nil, status == .authorizedWhenInUse || status == .authorizedAlways {
+                lm.requestLocation()
+            } else if fort != nil, status == .denied {
                 fertig(nil)
             }
         }
