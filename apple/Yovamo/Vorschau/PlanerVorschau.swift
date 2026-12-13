@@ -43,3 +43,11 @@ func planerVorschau(_ name: String) -> AnyView? {
     return nil
     #endif
 }
+
+#if DEBUG
+#Preview("Reiseseite") { planerVorschau("planer-reise") ?? AnyView(Text("fehlt")) }
+#Preview("Planer") { planerVorschau("planer-planer") ?? AnyView(Text("fehlt")) }
+#Preview("Tagesplan") { planerVorschau("planer-tag") ?? AnyView(Text("fehlt")) }
+#Preview("Unterkünfte") { planerVorschau("planer-unterkuenfte") ?? AnyView(Text("fehlt")) }
+#Preview("Reise-Einstellungen") { planerVorschau("planer-einstellungen") ?? AnyView(Text("fehlt")) }
+#endif

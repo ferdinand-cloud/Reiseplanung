@@ -42,7 +42,7 @@ struct ReiseSeite: View {
                     } else {
                         NachgetragenInsel(reise: reise) { zuordnen = true } // Gemerkt-Thread: Checkliste nachgetragene Reise (09m)
                     }
-                    if !beobachter && status != .vorbei && FirebaseStart.bereit { ankuendigen } // ohne Firebase (Vorschau) kein Auth-Aufruf
+                    if !beobachter && status != .vorbei && FirebaseStart.an { ankuendigen } // ohne Firebase (Vorschau) kein Auth-Aufruf
                     if !beobachter && status != .vorbei { ZieleAngebotHinweis(reise: reise) } // Gemerkt-Thread: aus gemerkten Zielen übernehmen
                     tage
                     if status == .jetzt, let t = heuteTag { heuteInsel(t) }
@@ -138,7 +138,7 @@ struct ReiseSeite: View {
     private var werText: String {
         let m = mitreisende
         guard !m.isEmpty else { return "Nur du" }
-        let namen = m.prefix(2).map { u in (FirebaseStart.bereit ? ProfilLader.shared.profil(u)?.name : nil) ?? modell?.personen.emails[u] ?? "Unbekannt" }
+        let namen = m.prefix(2).map { u in (FirebaseStart.an ? ProfilLader.shared.profil(u)?.name : nil) ?? modell?.personen.emails[u] ?? "Unbekannt" }
         return "Du, " + namen.joined(separator: ", ") + (m.count > 2 ? " +\(m.count - 2)" : "")
     }
 
