@@ -72,7 +72,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Privatsphäre: Standard-Sichtbarkeit (`defvis`), In der Suche auffindbar, Standort teilen, Online-Status, Lesebestätigungen, Veröffentlichte Orte teilen, Wer mit dir in Kontakt kommt (`pvset`), Blockiert, Datenschutz | `09` · C | ✅ (einzelne prüfen) |
 | Mitteilungen: Push an/aus + Arten (`pushset/pushpv/ntkopen`), stumme Chats „Wieder an“ | `08g`/`09` · C | ⚠️ Push erst mit Apple-Konto |
 | App und Karte: Erscheinungsbild (hell/dunkel/auto), Einheiten, Karte (3D beim Hineinzoomen, Navigation in 3D, Fahrtrichtung), Entdecken-Quellen/Beispiele, Story-Dauer, Story-Archiv | `09` · theme/unit/mapset/dcsrcset/dcdemoset/stdur/staropen · C | ✅ „App und Karte“ (Navigation-Schalter ➖) |
-| Offline und Speicher, Gerätezugriff | `09` · C | ❌ |
+| Offline und Speicher, Gerätezugriff | `09` · C | ⚠️ `GeraetEinstellungen.swift`: Gerätezugriff ✅ (Standort, Kamera, Fotos, Mikrofon, Link in die iPhone-Einstellungen); Speicher: Fotos-Zwischenspeicher mit Größe und Leeren ✅, Offline-Karten/Stadtpakete „noch nicht verfügbar“ (Offline in apple/LUECKEN.md) |
 | Daten: Plan als Datei sichern / Sicherung laden, Alle Daten herunterladen, Fehlerprotokoll (Kopieren, Leeren, automatisch senden), Datenmüll prüfen | `09`/`05` · export/dlall/err*/muell* · C | ⚠️ „Daten“ prüfen |
 | Hilfe und Feedback (Art, senden; Eingegangenes für Admin), Meldungen (Admin), App-Demo, Version | `09`/`09n` · fb*/rep*/demo · C | ⚠️ prüfen |
 | Transitland-Schlüssel | `09` · tl* · C | ➖ |
@@ -121,7 +121,7 @@ Melden (Grund wählen) für Profil, Kommentar, Nachricht, Foto; Blockieren (Rüc
 ## Fehlliste iPhone (Profil/Konto) → Thread „Fotos und Profil in der iPhone-App“
 
 1. ~~Mitteilungen: Reiter nach Art, Löschen mit Rückgängig~~ – erledigt 13.12. (iPhone)
-2. Einstellungen: Offline und Speicher, Gerätezugriff – ❌
+2. Einstellungen: ~~Gerätezugriff~~, ~~Zwischenspeicher~~ erledigt 13.12.; Offline-Karten/Stadtpakete offen (Offline-Thema)
 3. Daten (Sicherung laden/sichern, alle Daten herunterladen, Fehlerprotokoll) – prüfen
 4. Hilfe und Feedback senden – prüfen
 5. Dein Reisejahr (Story), Status-Filter der Reisen, Profil teilen per Link – prüfen

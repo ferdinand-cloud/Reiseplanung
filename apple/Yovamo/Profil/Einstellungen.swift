@@ -163,9 +163,12 @@ struct AppEinstellungen: View {
                 } label: { EinstellungsZeile(titel: "Entdecken zeigt", symbol: "globe") }
             }
             Section {
-                if let u = URL(string: UIApplication.openSettingsURLString) {
-                    Link(destination: u) { EinstellungsZeile(titel: "Gerätezugriff", symbol: "lock.shield", unter: "Standort, Fotos, Kamera, Mikrofon") }
-                        .foregroundStyle(Farbe.text)
+                // Web: s-off „Offline und Speicher“, s-geraet „Gerätezugriff“
+                NavigationLink { SpeicherEinstellungen() } label: {
+                    EinstellungsZeile(titel: "Offline und Speicher", symbol: "arrow.down.circle", unter: "Offline-Karten, Stadtpakete, Zwischenspeicher")
+                }
+                NavigationLink { GeraeteZugriff() } label: {
+                    EinstellungsZeile(titel: "Gerätezugriff", symbol: "iphone", unter: "Standort, Kamera, Fotos, Mikrofon")
                 }
             } footer: {
                 Text("Erscheinungsbild und Sprache richten sich nach den iPhone-Einstellungen.")
