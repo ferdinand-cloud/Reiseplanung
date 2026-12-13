@@ -35,6 +35,10 @@ struct ChatSeite: View {
                     switch ziel {
                     case .chat(let cid):
                         GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen) { pfad = NavigationPath() }
+                    case .nachricht(let cid, let mid):
+                        GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen, zurListe: { pfad = NavigationPath() }, springeZu: mid)
+                    case .info(let cid):
+                        GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen, zurListe: { pfad = NavigationPath() }, infoBeimStart: true)
                     case .neu:
                         NeuerChatSeite(modell: modell) { cid in pfad = NavigationPath([ChatZiel.chat(cid)]) }
                     case .archiv:
@@ -64,6 +68,10 @@ nonisolated enum ChatZiel: Hashable {
     case chat(String)
     case archiv
     case neu
+    /// Chat mit offener Chat-Info („Mehr“ › Kontakt-/Gruppeninfo)
+    case info(String)
+    /// Treffer der Nachrichtensuche: Chat öffnen und zur Nachricht springen (chopenm)
+    case nachricht(String, String)
 }
 
 struct ChatListe: View {
@@ -72,6 +80,9 @@ struct ChatListe: View {
     let suche: String
     let archiv: Bool
     @State private var loeschenFrage: Chat?
+    @State private var leerenFrage: Chat?
+    @State private var mehr: Chat?
+    @State private var infoZiel: String?
 
     var body: some View {
         let l = modell.liste
@@ -102,7 +113,7 @@ struct ChatListe: View {
                         if !msgs.isEmpty {
                             Section("Nachrichten") {
                                 ForEach(msgs, id: \.nachricht.id) { x in
-                                    NavigationLink(value: ChatZiel.chat(x.chat.id)) {
+                                    NavigationLink(value: ChatZiel.nachricht(x.chat.id, x.nachricht.id)) {
                                         NachrichtTreffer(chat: x.chat, nachricht: x.nachricht, text: x.text, modell: modell,
                                                          titel: modell.titel(x.chat, reisen: reisen))
                                     }
@@ -112,7 +123,7 @@ struct ChatListe: View {
                         }
                     } else {
                         if !l.fixiert.isEmpty {
-                            FixierteChats(chats: l.fixiert, modell: modell, reisen: reisen)
+                            FixierteChats(chats: l.fixiert, modell: modell, reisen: reisen, loeschen: { loeschenFrage = $0 })
                                 .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
                                 .listRowSeparator(.hidden)
                         }
@@ -136,8 +147,29 @@ struct ChatListe: View {
                 .listStyle(.plain)
                 // keine Pfeile rechts in den Zeilen (Web-App zeigt keine)
                 .navigationLinkIndicatorVisibility(.hidden)
+                .refreshable { await modell.neuLaden() }
                 .leisteScrollen()
             }
+        }
+        .sheet(item: $mehr) { c in
+            ChatMehrBlatt(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen)) { wahl in
+                mehr = nil
+                switch wahl {
+                case .info: infoZiel = c.id
+                case .leeren: leerenFrage = c
+                case .loeschen: loeschenFrage = c
+                }
+            }
+        }
+        .navigationDestination(item: $infoZiel) { cid in
+            GespraechAnsicht(cid: cid, modell: modell, reisen: reisen, infoBeimStart: true)
+        }
+        .confirmationDialog("Chat leeren?", isPresented: Binding(get: { leerenFrage != nil }, set: { if !$0 { leerenFrage = nil } }),
+                            titleVisibility: .visible, presenting: leerenFrage) { c in
+            Button("Leeren", role: .destructive) { modell.leeren(c, loeschen: false) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { _ in
+            Text("Alle bisherigen Nachrichten verschwinden nur für dich. Neue Nachrichten siehst du wie gewohnt.")
         }
         .confirmationDialog("Chat löschen?", isPresented: Binding(get: { loeschenFrage != nil }, set: { if !$0 { loeschenFrage = nil } }),
                             titleVisibility: .visible, presenting: loeschenFrage) { c in
@@ -190,13 +222,16 @@ struct ChatListe: View {
             Button { modell.archivieren(c, !e.archiviert) } label: {
                 Label(e.archiviert ? "Zurückholen" : "Archivieren", systemImage: "archivebox")
             }
-            .tint(Farbe.leise)
-            Button { modell.stummSchalten(c) } label: {
-                Label(e.stumm == true ? "Ton an" : "Stumm", systemImage: e.stumm == true ? "bell" : "bell.slash")
-            }
-            .tint(Farbe.tage[4])
+            .tint(Farbe.akzent.opacity(0.75))
+            // „Mehr“ wie die Web-App (chMoreOpen): Bereich von unten mit Stumm, Info, Fixieren, Leeren, Löschen
+            Button { mehr = c } label: { Label("Mehr", systemImage: "ellipsis") }
+                .tint(Farbe.leise)
         }
-        .contextMenu { ChatMenue(chat: c, modell: modell, loeschen: { loeschenFrage = c }) }
+        .contextMenu {
+            ChatMenue(chat: c, modell: modell, loeschen: { loeschenFrage = c })
+        } preview: {
+            ChatHaltenVorschau(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen))
+        }
     }
 }
 
@@ -262,6 +297,12 @@ struct ChatZeile: View {
                             .font(.subheadline)
                             .foregroundStyle(Farbe.leise)
                             .lineLimit(1)
+                    } else if let d = modell.entwurfText(chat.id) {
+                        // Entwurf wie WhatsApp (Web ch-drl): statt der letzten Nachricht
+                        Text("\(Text("Entwurf:").foregroundStyle(Farbe.akzent).fontWeight(.semibold)) \(Text(verbatim: d))")
+                            .font(.subheadline)
+                            .foregroundStyle(Farbe.leise)
+                            .lineLimit(2)
                     } else {
                         let sym = v.symbol.map { Text("\(Image(systemName: $0)) ") } ?? Text(verbatim: "")
                         Text("\(Text(verbatim: v.wer).foregroundStyle(Farbe.leise))\(sym)\(Text(verbatim: v.text))")
@@ -293,6 +334,9 @@ struct FixierteChats: View {
     let chats: [Chat]
     let modell: ChatModell
     let reisen: [ReiseKopf]
+    var loeschen: (Chat) -> Void = { _ in }
+    /// Kreis, über dem gerade ein gezogener Chat schwebt
+    @State private var ziel: String?
 
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
@@ -314,8 +358,24 @@ struct FixierteChats: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .scaleEffect(ziel == c.id ? 1.08 : 1)
+                .animation(.spring(duration: 0.3), value: ziel)
                 .contextMenu {
-                    Button("Nicht mehr fixieren", systemImage: "pin.slash") { modell.fixieren(c, false) }
+                    ChatMenue(chat: c, modell: modell, loeschen: { loeschen(c) })
+                } preview: {
+                    ChatHaltenVorschau(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen))
+                }
+                // Umsortieren wie Apple Nachrichten: halten, dann ziehen (chFd…); Reihenfolge privat in chcfg pin
+                .draggable(c.id) {
+                    ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 68)
+                }
+                .dropDestination(for: String.self) { ids, _ in
+                    guard let von = ids.first, chats.contains(where: { $0.id == von }) else { return false }
+                    let neu = ChatEinstellen.verschieben(chats.map(\.id), von: von, zu: c.id)
+                    withAnimation(.spring(duration: 0.3)) { modell.fixiertSortieren(neu) }
+                    return true
+                } isTargeted: { an in
+                    if an { ziel = c.id } else if ziel == c.id { ziel = nil }
                 }
             }
         }

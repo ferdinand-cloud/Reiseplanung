@@ -99,7 +99,33 @@ struct NachrichtZeile: View {
                     .background(eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld), in: .rect(cornerRadius: 18))
                     .textSelection(.enabled)
             }
-            if !m.reaktionen.isEmpty { Reaktionen(rx: m.reaktionen, ich: modell.ich).padding(.top, -8) }
+            if !m.reaktionen.isEmpty {
+                // Antippen (chrxtap): wer hat reagiert, eigene entfernen, selbst reagieren
+                Menu {
+                    Section("Reaktionen") {
+                        ForEach(m.reaktionen.sorted { ($0.key == modell.ich ? "" : modell.name($0.key)) < ($1.key == modell.ich ? "" : modell.name($1.key)) },
+                                id: \.key) { u, e in
+                            Text("\(e)  \(u == modell.ich ? "Du" : modell.name(u))")
+                        }
+                    }
+                    if kannSchreiben {
+                        if let mein = m.reaktionen[modell.ich] {
+                            Button("Deine Reaktion entfernen", systemImage: "xmark") { aktion(.reagieren(mein)) }
+                        }
+                        ControlGroup {
+                            ForEach(NachrichtZeile.reaktionen, id: \.self) { e in
+                                Button { aktion(.reagieren(e)) } label: { Text(e) }
+                            }
+                        }
+                        .controlGroupStyle(.palette)
+                    }
+                } label: {
+                    Reaktionen(rx: m.reaktionen, ich: modell.ich)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, -8)
+                .accessibilityHint("Zeigt, wer reagiert hat")
+            }
             if ende {
                 HStack(spacing: 3) {
                     Text(ChatLogik.zeit(m.at, lang: true))

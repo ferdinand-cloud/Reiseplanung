@@ -14,12 +14,13 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Zeile antippen | Gespräch von rechts (Verlauf erst zeigen, wenn geladen) | `08` · chopen · T | ✅ |
 | Wischen **links → rechts** | Knopf **Ungelesen** bzw. **Gelesen**; voller Wisch löst aus | `08i` · chswunr · T | ✅ swipeActions |
 | Wischen **rechts → links** | Knöpfe **Mehr** (grau) und **Archivieren**; voller Wisch archiviert | `08i` · chswarc/chswmore · T | ✅ |
-| Mehr | Bereich von unten: Kopf mit Profilbild, Name, ×; Insel **Stumm · Info · Fixieren · Leeren**; Insel **Chat löschen** (rot, Rückfrage) | `08i` · C | ⚠️ als Kontextmenü |
+| Mehr | Bereich von unten: Kopf mit Profilbild, Name, ×; Insel **Stumm · Info · Fixieren · Leeren**; Insel **Chat löschen** (rot, Rückfrage) | `08i` · C | ✅ `ChatMehrBlatt` (ChatGesten.swift), Wischen links › Mehr |
 | **Gedrückt halten** | große Vorschau des Chats oben (nicht als gelesen markiert), Menü darunter; Hochschieben des Menüs verkleinert die Vorschau; Tipp auf Vorschau öffnet | `08i` · chPvHTML/chpvgo · T | ✅ contextMenu mit Vorschau |
+| Fixierten Chat **halten, dann ziehen** | Kreise umsortieren (wie Apple Nachrichten), Reihenfolge privat in chcfg pin | `08i` · chFd* · C | ✅ draggable/dropDestination |
 | Archiviert | Liste als Seite von rechts; neue Nachrichten holen Chats nicht zurück | `08i` · charc/charcx · C | ✅ |
-| Suche | Feld; Treffer Chats und Nachrichten (`chopenm` springt zur Nachricht); „Suche beenden“ | `08` · chlsx · C | ⚠️ iPhone sucht Namen/Gruppen/Mitglieder, keine Nachrichten |
+| Suche | Feld; Treffer Chats und Nachrichten (`chopenm` springt zur Nachricht); „Suche beenden“ | `08` · chlsx · C | ✅ Abschnitte Chats + Nachrichten, Treffer springt zur Nachricht (`ChatZiel.nachricht`) |
 | Neuer Chat | Freunde + bestehende Chats mit Suche, „Neue Gruppe“ | `08` · chnewtog/chnew · C | ✅ `NeuerChat` |
-| Herunterziehen | aktualisieren (gemeinsamer Kreisel, Liste zuckt nicht) | `08` · T („Herunterziehen zum Aktualisieren“) | ⚠️ prüfen |
+| Herunterziehen | aktualisieren (gemeinsamer Kreisel, Liste zuckt nicht) | `08` · T („Herunterziehen zum Aktualisieren“) | ✅ `.refreshable` (holt Chats vom Server, Liste zuckt nicht) |
 | Seitenwischen | nur vom Bildschirmrand (Zeilen haben eigene Wischgesten) | `21b` · C | ➖ |
 | Zahl am Reiter Chats | ungelesene Chats | `22` · chBadge · C | ❌ (siehe 01) |
 
@@ -31,14 +32,14 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | --- | --- | --- | --- |
 | ‹ / Wischen nach rechts | zurück zur Übersicht, Position und Chat bleiben | `08` · chback · T | ✅ |
 | Kopf (Bild/Name) | Chat-Info (5.5) | `08` · chinfo · C | ✅ |
-| Senden | Nachricht; nicht gesendet: Blase blasser mit rotem !, Tipp sendet erneut | `08` · chsend/chretry · C | ✅ (Wiederholen prüfen) |
-| Entwurf | Text bleibt je Chat nach Verlassen und Neustart | `08` · rp-chdr · C | ⚠️ prüfen |
+| Senden | Nachricht; nicht gesendet: Blase blasser mit rotem !, Tipp sendet erneut | `08` · chsend/chretry · C | ✅ Text: blasse Blase, rotes „!“ antippen = erneut senden (Menü: Löschen) |
+| Entwurf | Text bleibt je Chat nach Verlassen und Neustart | `08` · rp-chdr · C | ✅ UserDefaults rp-chdr inkl. Antwort-Bezug, „Entwurf:“ in der Übersicht |
 | „Tippt …“ | beim Schreiben, höchstens alle 4 s | `08` · C | ✅ |
 | Hochscrollen | ältere Nachrichten nachladen | `08` · chOlder · C | ✅ |
-| Nach unten | springt ans Ende | `08h` · chdown · C | ⚠️ prüfen |
-| **Nachricht zur Mitte ziehen** | markiert zum Antworten (Zitat), Zitat antippen springt zur Originalnachricht | `08` · chrejump · T („Nachricht zur Mitte ziehen“) | ❌ (nur Menü „Antworten“) |
+| Nach unten | springt ans Ende | `08h` · chdown · C | ✅ Glas-Knopf mit Zähler neuer Nachrichten (`NachUntenKnopf`) |
+| **Nachricht zur Mitte ziehen** | markiert zum Antworten (Zitat), Zitat antippen springt zur Originalnachricht | `08` · chrejump · T („Nachricht zur Mitte ziehen“) | ✅ `AntwortWischen` (fremde nach rechts, eigene nach links, Tick an der Schwelle) |
 | **Nachricht gedrückt halten** | Reaktionen-Reihe (❤️ 😂 😮 😢 😡 👍 + weitere) über der angehobenen Blase, Datum, Menü **Antworten · Kopieren · Weiterleiten · Fixieren/Fixierung lösen · Info** (eigene) **· Sticker hinzufügen** (bald) **· Melden** (fremde) **· Für dich löschen** (Rückfrage) | `08` · chMsgMenu · T („Nachricht gedrückt halten“) | ✅ contextMenu (Sticker fehlt, bewusst „bald“) |
-| Reaktionen antippen | wer hat reagiert | `08` · chrxtap · C | ⚠️ prüfen |
+| Reaktionen antippen | wer hat reagiert | `08` · chrxtap · C | ⚠️ Menü: wer hat reagiert, eigene entfernen, Reaktion wählen (Web: Tipp entfernt eigene) |
 | Ort-Karte | Auf der Karte zeigen · Merken · Einplanen · Foto antippen = Galerie | `08` · chmap/chwish/chplan/chplph · C | ✅ |
 | Tag-Karte | Stopps antippen, **Tag übernehmen** | `08` · chdystop/chdytake · C | ⚠️ prüfen |
 | Foto/Album | Vollbild wie Apple Fotos (wischen, nach unten schließen); Foto einer Reise zuordnen | `08` · chalv · C | ✅ `ChatMedien` |
@@ -73,7 +74,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Chat öffnen · **nach oben wischen** = schließen · **nach unten ziehen** = aufklappen mit Antwortfeld (**Schnellantwort**, Senden). Zugeklappt 5 s, aufgeklappt bis gesendet/weggewischt/20 s ohne Eingabe; zweite Nachricht als eigener Banner darüber. Stumme Chats und „Mitteilungen › Chat aus“ zeigen keinen Hinweis.
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Banner in der App mit Schnellantwort | `08c` · T („Chat-Hinweis: Glas-Banner …“) | ❌ (Push mit Apple-Konto später, PUSH-DESIGN.md) |
+| Banner in der App mit Schnellantwort | `08c` · T („Chat-Hinweis: Glas-Banner …“) | ✅ `ChatHinweis.swift` (`.chatHinweis()` an der Wurzel; Tipp öffnet Chat, hoch = weg, runter = Schnellantwort; Push mit Apple-Konto später) |
 
 ## 5.5 Chat-Info (Seite von rechts)
 
@@ -103,10 +104,12 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 
 ## Fehlliste iPhone (Chat) → Thread „Chat in der iPhone-App“
 
-1. **Nachricht zur Mitte ziehen = Antworten** (Apple-Variante: Wischen an der Blase) – ❌
-2. **Hinweis-Banner in der App** mit Schnellantwort (bis Push kommt) – ❌
-3. Suche in der Übersicht auch in Nachrichten (`chopenm`) – ⚠️
+1. ~~Nachricht zur Mitte ziehen = Antworten~~ – ✅ 13.12.
+2. ~~Hinweis-Banner in der App mit Schnellantwort~~ – ✅ 13.12.
+3. ~~Suche in der Übersicht auch in Nachrichten (`chopenm`)~~ – ✅ 13.12.
 4. Zahl ungelesener Chats am Reiter – ❌ (01)
-5. „Mehr“ beim Wischen als Bereich (Stumm · Info · Fixieren · Leeren · Löschen) statt nur Kontextmenü – ⚠️ prüfen
+5. ~~„Mehr“ beim Wischen als Bereich~~ – ✅ 13.12.
 6. Geteilte Ankunft (Navigation) – ❌ (abhängig von 02)
-7. Entwurf je Chat, Nach-unten-Knopf, Herunterziehen, Tag übernehmen, Orte-Karte – prüfen
+7. ~~Entwurf je Chat, Nach-unten-Knopf, Herunterziehen~~ – ✅ 13.12.; Tag übernehmen (braucht Schreibweg Planer), Orte-Karte – prüfen
+8. ~~Fixierte Chats per Halten und Ziehen umsortieren~~ – ✅ 13.12. (`draggable`/`dropDestination`, Kern `ChatEinstellen.reihenfolge`)
+9. Nicht gesendete Nachricht erneut senden – ✅ 13.12. (Text; Fotos/Sprache kommen bei Fehler zurück ins Feld)

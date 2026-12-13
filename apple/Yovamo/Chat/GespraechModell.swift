@@ -141,6 +141,15 @@ final class GespraechModell {
 
     func setzeText(_ t: String?) { sendeFehler = t }
 
+    /// Nicht gesendete Texte (CHFAIL der Web-App): bleiben blass mit rotem „!“ im Verlauf, Antippen sendet erneut
+    struct Fehlgeschlagen: Identifiable {
+        let id = UUID().uuidString
+        let text: String
+        let antwortAuf: ChatNachricht?
+        let at: Int64
+    }
+    var fehlgeschlagen: [Fehlgeschlagen] = []
+
     /// Reaktion setzen/ändern; gleiche erneut = entfernen (`chReact`, Regeln: nur der eigene Eintrag in rx)
     func reagieren(_ m: ChatNachricht, emoji: String, ich: String) {
         let neu = ChatSenden.reaktion(alt: m.reaktionen[ich], neu: emoji)
