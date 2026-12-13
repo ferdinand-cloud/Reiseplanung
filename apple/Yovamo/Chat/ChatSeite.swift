@@ -96,7 +96,7 @@ struct ChatListe: View {
                                 .listRowSeparator(.hidden)
                         }
                         if !treffer.isEmpty {
-                            Section("Chats") { ForEach(treffer) { zeile($0) } }
+                            Section("Chats") { ForEach(treffer) { zeile($0, suche: q) } }
                         }
                         // wie chSearchHTML: Nachrichten mit dem Suchwort aus dem geladenen Verlauf jedes Chats, neueste zuerst
                         if !msgs.isEmpty {
@@ -166,11 +166,17 @@ struct ChatListe: View {
         return c.mitglieder.contains { $0 != modell.ich && ChatLogik.passt(modell.name($0), suche: q) }
     }
 
-    private func zeile(_ c: Chat) -> some View {
+    private func zeile(_ c: Chat, suche q: String = "") -> some View {
         let e = modell.einstellung(c)
         let un = modell.ungelesen(c)
+        // Suche wie chSearchHTML: passt nur ein Mitglied (nicht der Name des Chats), stehen die passenden Mitglieder darunter
+        var mitglieder: String?
+        if !q.isEmpty && !ChatLogik.passt(modell.titel(c, reisen: reisen), suche: q) {
+            let mm = c.mitglieder.filter { $0 != modell.ich }.map { modell.name($0) }.filter { ChatLogik.passt($0, suche: q) }
+            if !mm.isEmpty { mitglieder = mm.joined(separator: ", ") }
+        }
         return NavigationLink(value: ChatZiel.chat(c.id)) {
-            ChatZeile(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen))
+            ChatZeile(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen), mitglieder: mitglieder)
         }
         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         // Wischen wie die Web-App (08i): rechts Gelesen/Ungelesen, links Archivieren und Mehr
@@ -223,6 +229,8 @@ struct ChatZeile: View {
     let chat: Chat
     let modell: ChatModell
     let titel: String
+    /// Suche: passende Mitglieder statt der letzten Nachricht
+    var mitglieder: String?
 
     var body: some View {
         let un = modell.ungelesen(chat)
@@ -249,11 +257,18 @@ struct ChatZeile: View {
                         .foregroundStyle(un ? Farbe.akzent : Farbe.leise)
                 }
                 HStack(alignment: .top, spacing: 6) {
-                    let sym = v.symbol.map { Text("\(Image(systemName: $0)) ") } ?? Text(verbatim: "")
-                    Text("\(Text(verbatim: v.wer).foregroundStyle(Farbe.leise))\(sym)\(Text(verbatim: v.text))")
-                        .font(.subheadline)
-                        .foregroundStyle(un ? Farbe.text : Farbe.leise)
-                        .lineLimit(2)
+                    if let mitglieder {
+                        Text("\(Image(systemName: "person.2")) \(mitglieder)")
+                            .font(.subheadline)
+                            .foregroundStyle(Farbe.leise)
+                            .lineLimit(1)
+                    } else {
+                        let sym = v.symbol.map { Text("\(Image(systemName: $0)) ") } ?? Text(verbatim: "")
+                        Text("\(Text(verbatim: v.wer).foregroundStyle(Farbe.leise))\(sym)\(Text(verbatim: v.text))")
+                            .font(.subheadline)
+                            .foregroundStyle(un ? Farbe.text : Farbe.leise)
+                            .lineLimit(2)
+                    }
                     Spacer(minLength: 4)
                     if e.stumm == true {
                         Image(systemName: "bell.slash")

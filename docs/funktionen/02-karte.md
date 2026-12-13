@@ -1,0 +1,179 @@
+# 02 Karte: Kopf, Kartenknöpfe, Reise-Menü, Karten-Menü, Kartenpunkte, Halten, Ortskarte, Etappen, ÖPNV, Navigation
+
+Maßstab ist das **Telefon hoch** (Web: Kartenansicht V1, `24-karte-v1.js`, `body.k2e`). Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md).
+Tageslinie, kompakter Plan und Plan-Bereich → [03-tagesplan.md](03-tagesplan.md). Suche (Leiste und Karte) → [07-entdecken-suche-besucht.md](07-entdecken-suche-besucht.md). Tavi → [08](08-standort-tavi-sonstiges.md).
+Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
+
+---
+
+## 2.1 Aufbau der Kartenseite
+
+**Herkunft:** Leiste › Karte (Start nach Anmeldung, siehe 01 › 1.7).
+**Aufbau (im Testbrowser geprüft, G):**
+- **oben:** Kapsel **Reise ⌄** (Titelbild/Kürzel + Name; als Beobachter mit Auge; ohne Reise „Welt“ mit Globus) · Kapsel **Tag ⌄** (Tageskreis in Tagesfarbe + „So 13.“, bei allen Tagen „Alle“) · rechts Umschalter **Planen (Stift) | Unterwegs (Fußgänger)** – nur eigene Reise, nicht Beobachter.
+- **links:** Tageslinie (03 › 3.1), daneben bei Bedarf der kompakte Plan.
+- **rechts unten:** **Kartenebenen** (Ebenen-Symbol) und **Standort** (Pfeil). Kompass erscheint nur, wenn die Karte gedreht/gekippt ist.
+- **unten:** Tavi (rund, links) · Kapsel **Suchen | Gemerkt (Zahl) | Tagebuch/Plan** · **+** (rund, rechts) · darunter die Leiste.
+
+| Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
+| --- | --- | --- | --- | --- |
+| Reise ⌄ | oben links | Reise-Menü (2.3) | `24` · kvtrip · G | ✅ `KartenKopf` → `ReiseMenueBlatt` |
+| Tag ⌄ | oben Mitte | Tag wählen (03 › 3.6) | `24` · daypop · G·T | ✅ `KartenTagWahl` |
+| Planen \| Unterwegs | oben rechts | Planen = Bearbeiten (Tageslinie mit +, Gesten, Etappen wählbar); Unterwegs = Ansicht (nächster Stopp mit Gehzeit, Navigation je Stopp, Tagesablauf statt Plan). Gespeichert je Reise (`tripMode`). | `18` · tripmode · G·T | ✅ `ModusUmschalter` |
+| Karte ziehen / Pinch / zwei Finger drehen / kippen | Karte | verschieben, zoomen, drehen, 3D kippen (sofern nicht gesperrt, 2.4) | MapLibre · C | ✅ MapLibre |
+| Doppeltipp | Karte | hineinzoomen | MapLibre · C | ✅ |
+| Kompass | rechts, nur gedreht | Norden oben, flach | `10` · compass · C | ⚠️ prüfen |
+| Standort | rechts unten | Standort zeigen (Punkt mit Genauigkeit), Karte fährt hin | `10` · locBtn · C | ✅ (Standort/) |
+| Kartenebenen | rechts unten | Karten-Menü (2.4) | `20` · layersBtn · G | ✅ `KartenEbenenBlatt` |
+| Tavi | unten links | KI-Bereich (08) | `28` · k2ai · C | ✅ `TaviBlatt` |
+| Suchen | Kapsel | Suche als Bereich von unten mit Auswahl-Kapsel **Suche · Gemerkt · Plan** (Umschalten wechselt nur den Inhalt, gleiche Höhe; höchste Stufe direkt unter der Auswahl) | `24` · kvsrch/kvsel · T | ✅ `KartenBereich` |
+| Gemerkt (Zahl) | Kapsel | Gemerkt (03 › 3.4) im selben Bereich | `24` · kvwish · T | ✅ |
+| Tagebuch/Plan | Kapsel | Plan-Bereich des Tages (03 › 3.3) | `24` · sheetOpen · T | ✅ |
+| + | unten rechts | **Plus-Fächer**: drei runde Knöpfe auf dem Viertelkreis – **Foto aufnehmen** (Fotospot am Standort im Plan von heute), **Foto aus Mediathek** (danach Wahl „Aktueller Standort – im Plan von heute“ oder „Aufnahmeort aus Metadaten“), **Standort setzen**; Karte dahinter unscharf, Tipp daneben/× schließt | `24` · kvFan · `16` camshot/libpick/locset/libcur/libexif · T | ✅ `PlusFaecher` (Mediathek-Wahl prüfen) |
+| Erneut auf Reiter Karte | Leiste | schließt Ortskarte/Bereiche/Menüs (01 › 1.8) | `22` · tbHome · C | ❌ prüfen |
+| Ohne Reise | – | „Welt“: Freunde auf der Karte, Reisen anderer, Reisen als Fotokreise; Tipp öffnet Reise | `15` tmWelt · `09j` · C | ✅ Welt-Ansicht mit Sammelkreisen |
+
+## 2.2 Systemrand und Wischen auf der Karte
+
+| Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Wischen vom linken Rand (22 px) | Seitenwischen zur vorigen Hauptseite (nur am Rand, sonst bewegt man die Karte) | `21b` · SWP_RAND · C | ➖ (TabView, siehe 01) |
+| Wischen vom Home-Balken nach oben | System (keine eigene Geste am unteren Rand) | `20` · BEWEGUNG Block 9 Nr. 16 · C | ✅ System |
+
+## 2.3 Reise-Menü (Tipp auf die Reise-Kapsel)
+
+**Aufbau (G):** Bereich unter der Kopfleiste: Kopf mit Titelbild, Name, „Aktuell · 11.–16. Dez.“, × · runde Knöpfe **Planer** · **Einstellungen** · **Reisechat** · **Ankündigen** · Suchfeld · Abschnitt **Wechseln**: **Welt** („Freunde auf der Karte, Reisen anderer“), eigene und beobachtete Reisen (laufende zuerst, Titelbild, Zeitraum), „Alle Reisen · n ›“ · Hauptaktion **Neue Reise** unten volle Breite. Freunde mit gerade geteilter Reise als Zeile (`tmfr`).
+
+| Element | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Planer | Planer-Seite (04) | `15` · tmHTML · G | ✅ |
+| Einstellungen | Reise-Einstellungen (04) | `15` · G | ✅ |
+| Reisechat | Reisechat öffnen (nur Mitreisende) | `15` · rcopen · C | ✅ prüfen |
+| Ankündigen | Reise ankündigen (06) | `09e` · C | ✅ prüfen |
+| Suche | filtert die Reisen (Abbrechen) | `15` · tmField/tmabb · C | ✅ |
+| Reise antippen | Reise wird aktiv, Karte springt hin, Tag = heute bzw. erster Tag | `18` · trip · G | ✅ |
+| Welt | Welt-Ansicht | `15` · tmwelt · C | ✅ |
+| Alle Reisen | volle Liste | `15` · tmall · C | ⚠️ prüfen |
+| Freund mit Reise | Reise des Freundes beobachten/zeigen | `15` · tmfr · C | ⚠️ prüfen |
+| Neue Reise | Reise anlegen (04) | `18` · C | ✅ |
+| × / Tipp daneben / Wegwischen | schließt | `15`/WEG · G | ✅ |
+
+## 2.4 Karten-Menü „Karte“ (Kartenebenen)
+
+**Aufbau (G, Bild):** Bereich von unten, Titel „Karte“, ×. Oben Insel mit runden Knöpfen: **3D-Ansicht** (mit kleinem Schloss: gesperrt = blass, Schloss blau), **Tagesroute** (nur mit Tag), **Privatsphäre** (nur wenn Standort mit Mitreisenden geteilt wird), **Freunde** (Schalter + ⌄). Darunter „Auf der Karte“ als runde Schalter (blau = an): **ÖPNV** (⌄, „1 von 4“), **Gemerkt** (⌄), **Besucht & Fotospots**, **Alle Orte der Reise**, **Cafés, Lokale & Sehenswertes** (⌄ wenn an), **Bezirke**. Darunter **Bezirk hervorheben** (Auswahl „Bezirk wählen …“, gewählte als Kapseln mit ×, „Alle aufheben“). „Kartenart Karte/Satellit“ ist ausgeblendet (Ferdinand 07.12., `SATAUS`).
+
+| Element | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| 3D-Ansicht | Karte kippen an/aus | `20` · k23d · G | ✅ |
+| Schloss an 3D | 3D sperren (Kippen mit Fingern aus) | `20` · k23dlock · C | ❌ |
+| Tagesroute | alle Stopps des Tages ins Bild | `20` · k2fit · C | ✅ |
+| Privatsphäre | Standort kurz verbergen (Geist) | `20` · k2ghost · C | ➖ noch nicht (kein Standort mit Mitreisenden) |
+| Freunde + ⌄ | Standort mit Freunden ein/aus; ⌄ öffnet Bereich Freunde (08) | `23` · frlToolBtn · C | ✅ `FreundeWerkzeug` |
+| ÖPNV ⌄ | zweiter Bereich über dem Menü: Verkehrsmittel (U-Bahn, Bus, Bahn, Fähre …) und Linien einzeln (Alle/Keine, Linien-Pfeil = zweite Seite) | `12` · k2lsub/lsub/lbus/dln · C | ⚠️ nur Schalter an/aus, ⌄ fehlt |
+| Gemerkt ⌄ | Kategorien der gemerkten Orte auf der Karte (Alle/Keine, „wirkt auch auf Gemerkt“) | `14` · lwcat/lwnone · C | ⚠️ nur Schalter |
+| Cafés … ⌄ | Kategorien der Orte-Ebene (Alle/Keine) | `14` · poicat/poiall · C | ⚠️ nur Schalter |
+| Besucht & Fotospots / Alle Orte / Bezirke | Ebene an/aus | `20` · k2lk · C | ✅ |
+| Bezirk hervorheben | Bezirke wählen, hervorheben, einzeln × | `12` · nbrem/nbclear · C | ❌ |
+| (iPhone) Liste „Besucht“ | – (Web: eigener Reiter Besucht in der Leiste) | – | ⚠️ Knopf im Menü (Entscheidung Leiste 13.12.) |
+
+## 2.5 Kartenpunkte antippen
+
+| Punkt | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Stopp / gemerkter Ort / Fotospot | wählt den Ort, **Ortskarte** (2.7) | `13` · select · G | ✅ `OrtBlatt` |
+| Hotel | Unterkunft-Karte | `13` · C | ⚠️ prüfen |
+| Ort der Orte-Ebene (Café …) | Ortskarte „Ort der Karte“ mit **Merken**, **Zur Planung**, Route, Fotos, Mehr, Unterkunft | `14` · poiCard · C | ⚠️ prüfen (`OrteEbene`) |
+| Haltestelle | Abfahrten, Linien, „Hinlaufen“ (Navigation zur Station) | `14` · stationLine/depopen/navsub · C | ⚠️ prüfen |
+| Leihrad-Station | Räder/Plätze live, Aktualisieren | `15` · cbCard · C | ❌ |
+| Flug (Linie) | Flug-Pop-up „Im Tagesplan zeigen“ | `13` · flday · C | ❌ |
+| Freund | Freund-Karte (08) | `23` · C | ✅ |
+| Tipp auf leere Karte | schließt Ortskarte/Menüs | `10` · C | ✅ |
+
+## 2.6 Halten auf der Karte
+
+| Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| **Eigenen Ort / Fotospot / Stopp 300 ms halten** | Leuchtring, Vibration, Punkt hebt sich (**Verschieben**): Meldung „Verschieben: an die neue Stelle ziehen“, Loslassen = neue Lage, Meldung „„Name“ verschoben“ mit **Rückgängig**. Zieht man auf die **Tageslinie**: einplanen/umsortieren/anderer Tag (03 › 3.1). Nur eigene Orte (nicht gesuchte). | `10` · mvStart (kv 300 ms, sonst 420 ms) · `24` kvDropAt · T | ❌ |
+| Wegpunkt halten und ziehen | Wegpunkt der Etappe verschieben | `10` · C | ❌ |
+| **Leere Karte 750 ms halten** | Nadel + Bereich **„Markierter Punkt“** (Adresse per Photon, offline Hinweis): **Zum Tagesplan … hinzufügen** · **Als Wegpunkt für die Gehroute** (wenn Etappen) · **Merken** · **Als Fotospot – Fotos hinzufügen** · **Als Hotel übernehmen**; ohne Reise nur **Für später merken**; Beobachter: „Als Beobachter kannst du nichts übernehmen.“; abgeschlossen: „Zum Übernehmen erst „Reise bearbeiten“ wählen.“ × schließt, Nadel verschwindet | `10` · lpFire/lpRender/planpick/lpvia/lpwish/lpphoto/lphotel/lpmerk · C | ❌ |
+
+## 2.7 Ortskarte (Bereich von unten) und Ort-Details
+
+**Herkunft:** Kartenpunkt, Stopp-Zeile, Suchtreffer, Gemerkt-Zeile.
+**Aufbau (Stufe Mittel, `renderCardIn`):** Kopf: Kategorie-Kreis, Name, leise Zeile „Tag · Reise“, × · runde Knöpfe **Abhaken** · **Bewerten** · **Route** · **Mehr** (bzw. **Einplanen/Zur Planung**, **Unterkunft**, **Zwischenstopp**) · Fotos als Hochformat-Stapel mit Zahl links (Tipp = alle Fotos zum Wischen, Kachel „Foto hinzufügen“) · eine helle Insel mit Adresse/Notiz, Öffnungszeiten, Freunde/Öffentlich (Bewertungen), ÖPNV in der Nähe · „Details“ (Zahl Fotos+Kommentare).
+**Stufe Groß (`15d`):** weiter hochziehen → wächst fingergeführt in die **Ort-Details** (`#jPop`): Uhrzeit, Bewertung (7 Stufen + Highlight/Overrated), Notiz, Sichtbarkeit (Privat · Reise · Freunde · Alle), Fotos-Raster, Kommentare wie Instagram.
+
+| Element / Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Hochziehen Mittel → Groß (fingergeführt, rastet ein) und zurück | wie Apple Karten, gemeinsame Teile gleiten | `15d` · OG · C | ✅ Sheet-Stufen `OrtBlatt` (Details in hoher Stufe) |
+| **Seitlich wischen** | links = nächster, rechts = voriger Stopp des Tages, ohne Nachbarn Gummiband | `26`/`14` · T („Ortskarte seitlich wischen“) | ❌ |
+| Nach unten wegwischen / × | schließt, Karte/Plan wie vorher (`shRetSave`) | WEG · T | ✅ |
+| Abhaken | erledigt an/aus | `18` · done · C | ✅ prüfen |
+| Bewerten | Menü Bewertung + Highlight/Overrated (je Person) | `16` · openRatePick/rate · C | ✅ |
+| Route | Navigations-Vorschau (2.10) | `18` · go · C | ⚠️ Apple Karten |
+| Einplanen / Zur Planung | Einplanen-Bereich (03 › 3.8) | `18` · planpick/revisit · C | ✅ Tag wählen |
+| Fotos / Foto hinzufügen | Galerie / hinzufügen | `14` · cphopen/cphpick · C | ✅ |
+| Gemerkte im Bezirk zeigen | | `14` · nbshow/nbtoggle · C | ❌ |
+| Mehr → Menü **Planen:** Danach ins Hotel · Zum Tagesplan · Nochmal besuchen · Tag n öffnen · Nur als Wegpunkt · Zurück zu Gemerkt / Diesen Besuch entfernen · Zurückstellen / Wieder zu Gemerkt · **Zuordnen:** Am Tag gruppieren · Als Alternative für … · Gruppe(n) · Als Hotel übernehmen · Als Unterkunft vormerken · Fürs nächste Mal merken · **Teilen:** Im Chat schicken · Als privat markieren (Hotel) · **Infos:** Location (Event) · Webseite/Telefon (Ortsdaten) · In Google Maps öffnen · **Löschen** (rot, mit Rückfrage) | `14` · openCardMore · C | ⚠️ iPhone: Tag wählen, Zurück zu Gemerkt, Fürs nächste Mal merken, Im Chat teilen; fehlen: Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Löschen |
+| Ort-Details: Uhrzeit, Name ändern (eigene Orte), Notiz, Sichtbarkeit je Notiz/Foto | `16` · renderJPop/time/rename/vis/itemvispick · C | ⚠️ prüfen (`OrtBearbeiten`) |
+| Kommentare (Herz, Antworten, Melden, Löschen, Emoji, „Auch für Freunde“) | `16` · cm* · T | ✅ `Fotos/FotoKommentare`/`Chat/OrtKommentare` prüfen |
+| Ansicht/Beobachter | Stift neben × startet Bearbeiten (eigene Reise), Beobachter nur kommentieren | `17` · edPen · C | ⚠️ prüfen |
+
+## 2.8 Etappen-Menü (Bereich von unten)
+
+**Herkunft:** Verkehrsmittel-Knopf einer Etappe (Plan-Bereich), Etappe im kompakten Plan (Unterwegs).
+**Aufbau:** Titel „Unterwegs → Ziel“, ×, Umschalter **Auto · Zu Fuß · ÖPNV · Rad** (+ Fähre) mit Dauer, Start „Ab vorigem Stopp / Mein Standort“ (`lmfrom/lmnone`), **Routenoptionen** als zweite Seite (Zeit Abfahrt/Ankunft `loptt`, bevorzugte Verkehrsmittel `loptp`, Auto-Optionen `loptav`, Zurücksetzen, ✓ Übernehmen).
+
+| Element | Web | iPhone |
+| --- | --- | --- |
+| Verkehrsmittel wählen (speichert) | `15` · openLegModes/lmode · T | ✅ `EtappenMenue` (speichert, sobald Schreiben frei) |
+| Start ab Standort/vorigem Stopp | `15` · lmfrom · C | ⚠️ prüfen |
+| Routenoptionen (Zeit, Verkehrsmittel, Auto) | `11` · lopt* · T | ❌ |
+| Linie festlegen („bestimmte Linie für diese Fahrt“) | `11` · lnmenu/lnpick/lnset · C | ❌ |
+| Wegpunkte bearbeiten/löschen/zuordnen | `10` · viaedit/viadel/viaclear/viamovepick · C | ❌ |
+| Hauptaktion „In Karten öffnen“ | – | ⚠️ iPhone-Zusatz (Apple Karten) |
+
+## 2.9 ÖPNV (Transitous) in Etappe und Karte
+
+Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis, Zwischenhalte (aufklappbar), Fußwege, Alternativen „Verbindung“ (bis 3), Linie antippen = ganze Strecke auf der Karte, „Route“ je Teilschritt (Navigation). Linienkarte als Ebene (Linien je Ziel aus OSM, Stadtpakete).
+
+| Element | Web | iPhone |
+| --- | --- | --- |
+| Verbindungen laden und mit Umstiegen zeigen | `11`/`14` · legRoute/transitSteps · T | ✅ `Verbindungen.swift` |
+| Alternativen wählen | `18` · legalt · T | ⚠️ prüfen |
+| Linie auf der Karte (ganze Strecke) | `11` · lnmenu · C | ⚠️ `LinienkarteEbene` prüfen |
+| Teilschritt navigieren | `11` · rtgo → Vorschau · T | ❌ |
+| Hinweis Quelle „Fahrplan: Transitous“ | – | ✅ |
+
+## 2.10 Navigation in der App (alle 7 Stufen live, siehe Memory „navigation-neu“)
+
+**Herkunft:** Route an Stopp/Ortskarte, kvnav, Hinlaufen zur Station.
+**Vorschau mit Los** (Bereich von unten): Umschalter **Zu Fuß · ÖPNV · Rad · Auto** mit Dauer (`navpvm`), bis zu **3 Wege** (`navpva`, „Min. · km · Ankunft“), **Wegoptionen** als Kapseln (zu Fuß: Treppen meiden, weniger Steigung; Rad: ruhige Straßen, weniger Steigung; `navpvo`), **Los** (`navlos`), „In anderer App navigieren“ (Apple Karten/Google Maps, `goext/gogo`), Start „Mein Standort“ (`gofrom`).
+**Unterwegs:** Hinweis oben (nächster Schritt groß), Bereich unten in Glas-Kapsel (Restzeit, Ankunft), Karte dreht in Fahrtrichtung (Kompass-Knopf = Norden oben), geneigt (2D-Knopf), Pfeil im blauen Kreis, geglätteter Standort, **Schritte** (Liste), **Ansagen** Stumm/Hinweiston/Ansagen (Standard Fuß/Rad/ÖPNV stumm, Auto an), **Ankunft teilen** (Liste mit Suche, auswählen, „Mit n teilen“; Nachricht aktualisiert die Zeit), **Gemerktes am Weg** (Tipp = Umweg in Min., als Zwischenstopp, max. 6), **Ruhe-Anzeige** nach 30 s, **Beenden** (Bereich: Weiter | Beenden nebeneinander).
+**Am Ziel:** Abhaken + „Weiter zu <nächster Stopp>“ mit Dauer.
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Vorschau mit Los, Wege, Wegoptionen (Valhalla, OSRM-Rückfall) | `15` · navPreview · T | ❌ (Apple Karten statt eigener Navigation) |
+| Unterwegs-Führung, Fahrtrichtung, Glättung, Schritte | `15` · navRender/NAVSM · T | ❌ |
+| Ansagen 3 Stufen | `15` · navSnd · T | ❌ |
+| Ankunft teilen | `15` · NAVSHP · T | ❌ |
+| Gemerktes am Weg | `15` · navNear · T | ❌ |
+| Ruhe-Anzeige | `15` · NAVREST · T | ❌ |
+| Beenden mit Rückfrage, Weiter zum nächsten Stopp | `15` · navEndAsk/navnext · T | ❌ |
+| In anderer App navigieren | `14` · goext · C | ✅ (einziger Weg im iPhone) |
+
+---
+
+## Fehlliste iPhone (Karte/ÖPNV) → Haupt-Thread
+
+1. **Halten auf eigenem Ort/Stopp = verschieben** (mit Rückgängig) und **in die Tageslinie ziehen** – ❌
+2. **Halten auf leerer Karte = „Markierter Punkt“** mit Einplanen, Wegpunkt, Merken, Fotospot, Hotel – ❌
+3. **Eigene Navigation** (Vorschau mit Los, Wege, Wegoptionen, Führung, Ansagen, Ankunft teilen, Gemerktes am Weg, Ruhe-Anzeige, Beenden) – ❌; Route öffnet heute Apple Karten (Entscheidung nötig, ob die native App Apple-Karten-Übergabe als Ersatz akzeptiert)
+4. Ortskarte: **seitlich wischen** zum nächsten/vorigen Stopp – ❌
+5. Ortskarte „Mehr“-Menü vollständig (Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Webseite/Telefon, Löschen) – ⚠️
+6. Karten-Menü: Filter-Bereiche ⌄ für ÖPNV (Verkehrsmittel/Linien), Gemerkt (Kategorien), Cafés (Kategorien); 3D-Schloss; Bezirk hervorheben – ❌
+7. Etappen-Menü: Routenoptionen, Linie festlegen, Wegpunkte – ❌
+8. Kartenpunkte: Haltestelle (Abfahrten, Hinlaufen), Leihrad-Station, Flug-Pop-up, Ort der Orte-Ebene vollständig – ⚠️/❌
+9. Erneut auf Reiter Karte schließt alles – prüfen
+10. Kompass bei gedrehter Karte – prüfen
