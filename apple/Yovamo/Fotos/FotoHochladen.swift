@@ -25,8 +25,8 @@ nonisolated struct FotoDatei: Sendable {
     let laenge: Double?
     let wann: Date?
 
-    static func aus(_ original: Data) -> FotoDatei? {
-        guard let src = CGImageSourceCreateWithData(original as CFData, nil) else { return nil }
+    /// Aufnahmeort und -zeit aus den Metadaten (GPS, EXIF DateTimeOriginal + OffsetTimeOriginal)
+    static func metadaten(_ src: CGImageSource) -> (Double?, Double?, Date?) {
         let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] ?? [:]
         var la: Double?, lo: Double?
         if let g = p[kCGImagePropertyGPSDictionary] as? [CFString: Any],
@@ -49,6 +49,12 @@ nonisolated struct FotoDatei: Sendable {
                 wann = f.date(from: t)
             }
         }
+        return (la, lo, wann)
+    }
+
+    static func aus(_ original: Data) -> FotoDatei? {
+        guard let src = CGImageSourceCreateWithData(original as CFData, nil) else { return nil }
+        let (la, lo, wann) = metadaten(src)
         let opt: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
                                     kCGImageSourceCreateThumbnailWithTransform: true,
                                     kCGImageSourceThumbnailMaxPixelSize: 1280]
@@ -148,7 +154,7 @@ enum FotoHochladen {
     }
 
     /// Viertel/Ort für den Namen („Fotospot Kreuzberg“, wie nbOf); Apple-Geocoder, ohne Netz einfach „Fotospot“
-    private static func viertel(_ la: Double?, _ lo: Double?) async -> String? {
+    static func viertel(_ la: Double?, _ lo: Double?) async -> String? {
         guard let la, let lo else { return nil }
         let p = try? await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: la, longitude: lo),
                                                                preferredLocale: Locale(identifier: "de_DE")).first
