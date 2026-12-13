@@ -113,11 +113,20 @@ struct TagesLinie: View {
     @Binding var planOffen: Bool
     let hinzufuegen: () -> Void
     let ortTippen: (Ort) -> Void
+    /// Ein Kartenpunkt wird auf die Linie gezogen: hier geht eine Lücke auf (Web kvDropHint)
+    var einfuegeStelle: Int? = nil
+
+    /// höchstens so viele Kreise, Rest als „+n“
+    static let sichtbar = 8
+    /// Raster der Kreise (Höhe 30 + Abstand 10) und Rand oben, für die Einfügestelle aus der Fingerhöhe
+    static let raster: CGFloat = 40
+    static let randOben: CGFloat = 8
 
     var body: some View {
         let stopps = reise.stopps(tag.schluessel)
-        let zeigen = Array(stopps.prefix(8))
+        let zeigen = Array(stopps.prefix(Self.sichtbar))
         VStack(spacing: 10) {
+            if einfuegeStelle == 0 { luecke }
             ForEach(Array(zeigen.enumerated()), id: \.element.id) { i, o in
                 Button { planOffen = true } label: {
                     TagKreis(nummer: tag.nummer, groesse: 30, erledigt: reise.erledigt(o.id), zahl: i + 1)
@@ -127,6 +136,7 @@ struct TagesLinie: View {
                     Button("Auf der Karte zeigen", systemImage: "map") { ortTippen(o) }
                 }
                 .accessibilityLabel("\(i + 1). \(o.name)")
+                if einfuegeStelle == i + 1 { luecke }
             }
             if stopps.count > zeigen.count {
                 Button { planOffen = true } label: {
@@ -149,9 +159,18 @@ struct TagesLinie: View {
                 .accessibilityLabel("Ort hinzufügen")
             }
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, Self.randOben)
         .padding(.horizontal, 5)
         .glassEffect(.regular, in: Capsule())
+        .animation(Bewegung.bereich, value: einfuegeStelle)
+    }
+
+    /// Lücke an der Einfügestelle: gestrichelter Kreis in Tagesfarbe
+    private var luecke: some View {
+        Circle()
+            .strokeBorder(Farbe.tag(tag.nummer), style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+            .frame(width: 30, height: 30)
+            .transition(.scale.combined(with: .opacity))
     }
 }
 

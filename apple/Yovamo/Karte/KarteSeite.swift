@@ -55,6 +55,9 @@ struct KarteSeite: View {
     @State private var markiert: MarkierterPunkt?
     /// Meldung unten mit Rückgängig (Verschieben)
     @State private var meldung: UntenMeldung?
+    /// Tageslinie im Fenster (Kartenpunkt hineinziehen) und Einfügestelle während des Ziehens
+    @State private var linienRahmen: CGRect = .zero
+    @State private var einfuegeStelle: Int?
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
     @AppStorage("karte.orte") private var orteZeigen = false
     @AppStorage("karte.oepnv") private var oepnvZeigen = true
@@ -211,8 +214,18 @@ struct KarteSeite: View {
                           if abs(log2(max(1, b) / max(1, kartenBreiteM))) > 0.4 { kartenBreiteM = b }
                       },
                       langGedrueckt: welt ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) },
-                      kannVerschieben: { id in !welt && modell.darfSchreiben && (modell.reise?.kannVerschieben(id) ?? false) },
-                      verschoben: { id, la, lo in ortVerschieben(id, la, lo) })
+                      kannVerschieben: { id in kannZiehen(id) },
+                      verschoben: { id, la, lo, p in
+                          if let i = stelleInLinie(p) { inLinie(id, an: i) }
+                          else if modell.reise?.kannVerschieben(id) == true { ortVerschieben(id, la, lo) }
+                      },
+                      ziehtBei: { p in
+                          let i = p.flatMap { stelleInLinie($0) }
+                          if i != einfuegeStelle {
+                              einfuegeStelle = i
+                              if i != nil { UISelectionFeedbackGenerator().selectionChanged() }
+                          }
+                      })
             .ignoresSafeArea()
             .overlay(alignment: .bottomLeading) {
                 // Hinweis sichtbar ohne Antippen (OSM/OpenFreeMap-Bedingungen)
@@ -415,6 +428,58 @@ struct KarteSeite: View {
         if !pfad.isEmpty { pfad = NavigationPath() }
     }
 
+    /// Halten + Ziehen erlaubt: eigener Ort (verschieben) oder, beim Planen mit sichtbarer Tageslinie, jeder Ort der Reise (einplanen)
+    private func kannZiehen(_ id: String) -> Bool {
+        guard !welt, modell.darfSchreiben, let r = modell.reise else { return false }
+        if r.kannVerschieben(id) { return true }
+        return tag != nil && !unterwegs && !beobachter && r.orte[id].map { !$0.istPlatzhalter && $0.art != "hotel" } == true
+    }
+
+    /// Fingerstelle über der Tageslinie → Einfügestelle (0 … Anzahl sichtbarer Stopps), sonst nil
+    private func stelleInLinie(_ p: CGPoint) -> Int? {
+        guard tag != nil, !unterwegs, !beobachter, linienRahmen.width > 0,
+              linienRahmen.insetBy(dx: -24, dy: -20).contains(p), let r = modell.reise, let t = tag else { return nil }
+        let n = min(r.stopps(t).count, TagesLinie.sichtbar)
+        let i = Int(((p.y - linienRahmen.minY - TagesLinie.randOben) / TagesLinie.raster).rounded())
+        return max(0, min(n, i))
+    }
+
+    /// Kartenpunkt auf die Tageslinie gezogen (Web kvDropAt): einplanen bzw. vom anderen Tag holen bzw. umsortieren,
+    /// an der Stelle `i`; Meldung mit Rückgängig
+    private func inLinie(_ id: String, an i: Int) {
+        guard let r = modell.reise, let t = tag, let o = r.orte[id] else { return }
+        let stopps = r.stopps(t).map(\.id)
+        let altFolge = r.roh["order"]?[t]?.textListe ?? []
+        let vonTag = r.tag(von: id)
+        let altVonFolge = vonTag.map { r.roh["order"]?[$0]?.textListe ?? [] }
+        // neue Folge: ohne den Ort, vor dem Stopp an Stelle i einfügen (sonst ans Ende der sichtbaren)
+        var ohne = altFolge.filter { $0 != id }
+        let vor = stopps.filter { $0 != id }
+        let ziel = i < vor.count ? ohne.firstIndex(of: vor[i]) ?? ohne.count : (vor.last.flatMap { ohne.firstIndex(of: $0) }.map { $0 + 1 } ?? ohne.count)
+        ohne.insert(id, at: min(ziel, ohne.count))
+        let neu = ohne
+        let name = o.name
+        let tagNr = r.tage.first { $0.schluessel == t }?.nummer ?? 0
+        Task {
+            var f: String?
+            if vonTag == nil { f = await modell.aendern(.einplanen(ort: id, tag: t)) }
+            else if vonTag != t { f = await modell.aendern(.stoppAufTag(ort: id, tag: t)) }
+            if f == nil { f = await modell.aendern(.reihenfolge(tag: t, ids: neu)) }
+            if let f { meldung = UntenMeldung(f, fehler: true); return }
+            let text = vonTag == t ? "Reihenfolge geändert" : "„\(name)“ an Tag \(tagNr) eingeplant"
+            meldung = UntenMeldung(text, symbol: "calendar.badge.plus") {
+                Task {
+                    if vonTag == nil { _ = await modell.aendern(.stoppEntfernen(ort: id)) }
+                    else if let v = vonTag, v != t {
+                        _ = await modell.aendern(.stoppAufTag(ort: id, tag: v))
+                        if let a = altVonFolge { _ = await modell.aendern(.reihenfolge(tag: v, ids: a)) }
+                    }
+                    _ = await modell.aendern(.reihenfolge(tag: t, ids: altFolge.filter { $0 != id || vonTag == t }))
+                }
+            }
+        }
+    }
+
     /// Eigenen Ort auf der Karte verschoben (Web mvEnd): speichern, Meldung mit Rückgängig
     private func ortVerschieben(_ id: String, _ la: Double, _ lo: Double) {
         guard let r = modell.reise, let o = r.orte[id] else { return }
@@ -466,7 +531,8 @@ struct KarteSeite: View {
     @ViewBuilder private var tageslinie: some View {
         if !welt, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
             TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
-                       hinzufuegen: { bereich = .suche }) { o in auswahl = o.id }
+                       hinzufuegen: { bereich = .suche }, ortTippen: { o in auswahl = o.id }, einfuegeStelle: einfuegeStelle)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { linienRahmen = $0 }
                 .padding(.leading, 12)
                 .popover(isPresented: $planOffen, attachmentAnchor: .rect(.bounds), arrowEdge: .leading) {
                     KompakterPlan(reise: r, tag: tg, beobachter: beobachter, unterwegs: unterwegs,

@@ -151,8 +151,10 @@ struct MapLibreKarte: UIViewRepresentable {
     var langGedrueckt: ((Double, Double) -> Void)?
     /// Eigenen Ort halten (0,3 s) und ziehen (Web mvStart/mvEnd): darf dieser Punkt verschoben werden?
     var kannVerschieben: (String) -> Bool = { _ in false }
-    /// Loslassen an neuer Stelle: Punkt-ID, neue Lage
-    var verschoben: (String, Double, Double) -> Void = { _, _, _ in }
+    /// Loslassen an neuer Stelle: Punkt-ID, neue Lage, Fingerstelle im Fenster (für „in die Tageslinie ziehen“)
+    var verschoben: (String, Double, Double, CGPoint) -> Void = { _, _, _, _ in }
+    /// Während des Ziehens: Fingerstelle im Fenster, nil = losgelassen/abgebrochen
+    var ziehtBei: (CGPoint?) -> Void = { _ in }
 
     func makeCoordinator() -> Koordinator { Koordinator() }
 
@@ -287,6 +289,7 @@ struct MapLibreKarte: UIViewRepresentable {
                 zieht = (id, v)
             case .changed:
                 zieht?.ansicht.center = ziel
+                if zieht != nil { eltern?.ziehtBei(g.location(in: nil)) }
             case .ended:
                 m.isScrollEnabled = true
                 guard let z = zieht else { return }
@@ -294,9 +297,11 @@ struct MapLibreKarte: UIViewRepresentable {
                 let k = m.convert(ziel, toCoordinateFrom: m)
                 UIView.animate(withDuration: 0.18, animations: { z.ansicht.transform = .identity; z.ansicht.alpha = 0 }) { _ in z.ansicht.removeFromSuperview() }
                 UISelectionFeedbackGenerator().selectionChanged()
-                eltern?.verschoben(z.id, k.latitude, k.longitude)
+                eltern?.ziehtBei(nil)
+                eltern?.verschoben(z.id, k.latitude, k.longitude, g.location(in: nil))
             default:
                 m.isScrollEnabled = true
+                if zieht != nil { eltern?.ziehtBei(nil) }
                 zieht?.ansicht.removeFromSuperview()
                 zieht = nil
             }
