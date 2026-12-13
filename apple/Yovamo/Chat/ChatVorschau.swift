@@ -48,7 +48,6 @@ func chatVorschau(_ name: String) -> AnyView? {
             .sheet(isPresented: .constant(true)) {
                 NavigationStack {
                     ReiseTeilenRolleSeite(kopf: ChatBeispiel.reise, ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich], name: { m.name($0) }) { _, _ in }
-                        .blattSchliessen {}
                 }
             })
     default:

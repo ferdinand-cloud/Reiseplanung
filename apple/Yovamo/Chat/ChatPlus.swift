@@ -10,13 +10,6 @@ import YovamoKern
 
 nonisolated enum PlusWahl: Sendable { case fotos, kamera, abstimmung, dokument }
 
-extension View {
-    /// × oben rechts auf Seiten, die IN einem Blatt geöffnet werden (Prüfliste 1): schließt das ganze Blatt, Zurück bleibt links
-    func blattSchliessen(_ schliessen: @escaping () -> Void) -> some View {
-        toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
-    }
-}
-
 struct ChatPlusBereich: View {
     let modell: ChatModell
     let reisen: [ReiseKopf]
@@ -41,17 +34,15 @@ struct ChatPlusBereich: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 18) {
                     kachel("photo", "Fotos") { fertig(.fotos) }
                     kachel("camera", "Kamera", aus: !kamera) { fertig(.kamera) }
-                    NavigationLink { OrtTeilenListe(reisen: reisen, ich: modell.ich, senden: gesendet).blattSchliessen { schliessen() } } label: { kachelBild("mappin.and.ellipse", "Ort teilen") }
+                    NavigationLink { OrtTeilenListe(reisen: reisen, ich: modell.ich, senden: gesendet) } label: { kachelBild("mappin.and.ellipse", "Ort teilen") }
                         .buttonStyle(.plain)
                     kachel("dot.radiowaves.left.and.right", "Live-Standort", aus: true, bald: true) {}
                     kachel("chart.bar", "Abstimmung") { fertig(.abstimmung) }
                     NavigationLink {
-                        ReiseTeilenListe(reisen: reisen, ich: modell.ich, chatMitglieder: chatMitglieder, name: { modell.name($0) },
-                                         schliessen: { schliessen() }) { m, l in gesendet(m, l, l) }
-                            .blattSchliessen { schliessen() }
+                        ReiseTeilenListe(reisen: reisen, ich: modell.ich, chatMitglieder: chatMitglieder, name: { modell.name($0) }) { m, l in gesendet(m, l, l) }
                     } label: { kachelBild("suitcase", "Reise teilen") }
                         .buttonStyle(.plain)
-                    NavigationLink { KontaktTeilenListe(modell: modell, senden: gesendet).blattSchliessen { schliessen() } } label: { kachelBild("person.crop.circle", "Kontakt") }
+                    NavigationLink { KontaktTeilenListe(modell: modell, senden: gesendet) } label: { kachelBild("person.crop.circle", "Kontakt") }
                         .buttonStyle(.plain)
                     kachel("doc", "Dokument") { fertig(.dokument) }
                 }
