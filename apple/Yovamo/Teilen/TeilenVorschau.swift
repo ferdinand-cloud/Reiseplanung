@@ -85,9 +85,9 @@ func teilenVorschau(_ name: String) -> AnyView? {
     case "teilen-story-neu":
         TeilenVorschau.story = (TeilenVorschau.storyBild, "Abendlicht",
                                 StoryOrt(name: "Brooklyn Bridge", kategorie: "sight", breite: 40.7061, laenge: -73.9969, adresse: "", reise: "Testreise"))
-        return AnyView(NavigationStack { StoryErstellen(ich: ich) })
+        return AnyView(VorschauGeschoben(titel: "Profil") { StoryErstellen(ich: ich) })
     case "teilen-story-leer":
-        return AnyView(NavigationStack { StoryErstellen(ich: ich) })
+        return AnyView(VorschauGeschoben(titel: "Profil") { StoryErstellen(ich: ich) })
     case "teilen-ankuendigen":
         return TeilenVorschau.alsBereich(AnkuendigenBlatt(reise: TeilenVorschau.reiseKopf))
     case "teilen-ankuendigen-auswahl":
