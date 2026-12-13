@@ -28,6 +28,12 @@ final class EntdeckenModell {
     @ObservationIgnored private var aboDok: ListenerRegistration?
     @ObservationIgnored private var aboSchluessel = ""
     @ObservationIgnored private var ich = ""
+    /// Beispiel-Beiträge für den Bildvergleich (Vorschau ohne Firebase), nil = normale App
+    static var vorschau: [String: [Beitrag]]?
+
+    init() {
+        if let v = Self.vorschau { freunde = v; oeffentlichBereit = true }
+    }
 
     func starten(ich: String) {
         guard FirebaseStart.bereit else { return }
@@ -77,6 +83,7 @@ final class EntdeckenModell {
 
     /// Freunde live beobachten (je Freund `recs/{uid}/items`, neueste 150), wie `dcLoad`
     func freundeSetzen(_ uids: [String]) {
+        guard FirebaseStart.bereit else { return }
         let db = Firestore.firestore()
         for u in uids where freundHorcher[u] == nil {
             freundHorcher[u] = db.collection("recs").document(u).collection("items")
@@ -184,89 +191,42 @@ struct EntdeckenSeite: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-            StoriesLeiste(ich: uid, personen: storyPersonen)
-            FreundePlanenLeiste(ich: uid).padding(.bottom, 8) // Teilen-Thread: „Freunde planen“ (anDcHTML)
-            GeometryReader { geo in
-                let l = liste
-                ZStack {
-                    if l.isEmpty {
-                        leer.frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        ScrollView(.vertical) {
-                            LazyVStack(spacing: 0) {
-                                ForEach(l) { v in
-                                    VorschlagKarte(v: v)
-                                        .frame(width: geo.size.width, height: geo.size.height)
-                                        .id(v.id)
-                                }
-                            }
-                            .scrollTargetLayout()
-                        }
-                        .scrollTargetBehavior(.paging)
-                        .scrollPosition(id: $aktuell)
-                        .scrollIndicators(.hidden)
-                        .leisteScrollen()
-                    }
-                }
-            }
-            }
-            .background(Color.black)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Picker("Wo", selection: $reiseWahl) {
-                            Label("Inspiration", systemImage: "sparkles").tag("")
-                            ForEach(gebietsReisen) { r in Text(r.name.isEmpty ? "Reise" : r.name).tag(r.id) }
-                        }
-                        Picker("Quelle", selection: $quelleRoh) {
-                            Text("Alle").tag(EntdeckenListe.Quelle.alle.rawValue)
-                            Text("Freunde").tag(EntdeckenListe.Quelle.freunde.rawValue)
-                            Text("Abos").tag(EntdeckenListe.Quelle.abos.rawValue)
-                        }
-                        Section("Kategorien") {
-                            Button { kategorien = [] } label: {
-                                if kategorien.isEmpty {
-                                    Label("Alle Kategorien", systemImage: "checkmark")
-                                } else {
-                                    Text("Alle Kategorien")
-                                }
-                            }
-                            ForEach(Kategorie.alle.indices, id: \.self) { i in
-                                let k = Kategorie.alle[i]
-                                Button {
-                                    if kategorien.contains(k.0) { kategorien.remove(k.0) } else { kategorien.insert(k.0) }
-                                } label: {
-                                    Label(k.1, systemImage: kategorien.contains(k.0) ? "checkmark" : Kategorie.symbol(k.0))
-                                }
-                            }
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(quelleName).font(.system(size: 15, weight: .semibold))
-                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
-                        }
-                    }
-                    .accessibilityLabel("Auswahl: \(quelleName)")
-                }
-                // Melden/Blockieren für den sichtbaren Beitrag (Apple 1.2, docs/STORE.md 2)
-                ToolbarItem(placement: .topBarTrailing) {
+                // Aufbau wie die Web-App: Auswahl mittig oben, Stories, darunter das Reel bis zum unteren Rand
+                auswahl
+                StoriesLeiste(ich: uid, personen: storyPersonen)
+                FreundePlanenLeiste(ich: uid).padding(.bottom, 4) // Teilen-Thread: „Freunde planen“ (anDcHTML)
+                GeometryReader { geo in
                     let l = liste
-                    if let v = l.first(where: { $0.id == aktuell }) ?? l.first, v.beitrag.von != uid {
-                        Menu {
-                            if v.oeffentlich {
-                                Button("Beitrag melden", systemImage: "flag") { meldung = Self.meldung(v) }
+                    ZStack {
+                        if l.isEmpty {
+                            leer.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        } else {
+                            ScrollView(.vertical) {
+                                LazyVStack(spacing: 0) {
+                                    ForEach(l) { v in
+                                        VorschlagKarte(v: v, ich: uid, meldung: $meldung, blockZiel: $blockZiel)
+                                            .frame(width: geo.size.width, height: geo.size.height)
+                                            .id(v.id)
+                                    }
+                                }
+                                .scrollTargetLayout()
                             }
-                            Button("\(ProfilLader.shared.name(v.beitrag.von)) blockieren", systemImage: "hand.raised", role: .destructive) {
-                                blockZiel = BlockZiel(uid: v.beitrag.von, name: ProfilLader.shared.name(v.beitrag.von))
-                            }
-                        } label: {
-                            Image(systemName: "ellipsis")
+                            .scrollTargetBehavior(.paging)
+                            .scrollPosition(id: $aktuell)
+                            .scrollIndicators(.hidden)
+                            .leisteScrollen()
                         }
-                        .accessibilityLabel("Mehr zum Beitrag")
                     }
                 }
+                // Reel läuft oben weich in den hellen Kopf über (wie .dc-feed mit Verlauf)
+                .overlay(alignment: .top) {
+                    LinearGradient(colors: [Color(uiColor: .systemBackground), Color(uiColor: .systemBackground).opacity(0)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .frame(height: 36).allowsHitTesting(false)
+                }
+                .ignoresSafeArea(edges: .bottom)
             }
-            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbar(.hidden, for: .navigationBar)
             .meldenAblauf($meldung)
             .blockierenFrage($blockZiel)
             .profilZiele(uid: uid)
@@ -290,6 +250,44 @@ struct EntdeckenSeite: View {
         }
     }
 
+    /// Auswahl oben mittig wie `dcScope`-Knopf der Web-App: Reise/„Inspiration“, Quelle, Kategorien
+    private var auswahl: some View {
+        Menu {
+            Picker("Wo", selection: $reiseWahl) {
+                Label("Inspiration", systemImage: "sparkles").tag("")
+                ForEach(gebietsReisen) { r in Text(r.name.isEmpty ? "Reise" : r.name).tag(r.id) }
+            }
+            Picker("Quelle", selection: $quelleRoh) {
+                Text("Alle").tag(EntdeckenListe.Quelle.alle.rawValue)
+                Text("Freunde").tag(EntdeckenListe.Quelle.freunde.rawValue)
+                Text("Abos").tag(EntdeckenListe.Quelle.abos.rawValue)
+            }
+            Section("Kategorien") {
+                Button { kategorien = [] } label: {
+                    if kategorien.isEmpty { Label("Alle Kategorien", systemImage: "checkmark") } else { Text("Alle Kategorien") }
+                }
+                ForEach(Kategorie.alle.indices, id: \.self) { i in
+                    let k = Kategorie.alle[i]
+                    Button {
+                        if kategorien.contains(k.0) { kategorien.remove(k.0) } else { kategorien.insert(k.0) }
+                    } label: {
+                        Label(k.1, systemImage: kategorien.contains(k.0) ? "checkmark" : Kategorie.symbol(k.0))
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(quelleName).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+            }
+            .foregroundStyle(Farbe.leise)
+            .padding(.horizontal, 12).padding(.vertical, 7)
+            .contentShape(.rect)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityLabel("Auswahl: \(quelleName)")
+    }
+
     /// eigene Reisen (Mitreisende), laufende/geplante zuerst
     private var gebietsReisen: [ReiseKopf] {
         reisen.reisen.filter { !$0.istBeobachter(uid) && !$0.geloescht && !$0.archiviert }.sorted { $0.start > $1.start }
@@ -302,8 +300,8 @@ struct EntdeckenSeite: View {
         case .freunde: q = "Freunde"
         case .abos: q = "Abos"
         }
-        let wo = gebietsReisen.first { $0.id == reiseWahl }.map { $0.name.isEmpty ? "Reise" : $0.name }
-        let a = wo.map { "\($0) · \(q)" } ?? q
+        let wo = gebietsReisen.first { $0.id == reiseWahl }.map { $0.name.isEmpty ? "Reise" : $0.name } ?? "Inspiration"
+        let a = quelle == .alle ? wo : "\(wo) · \(q)"
         return kategorien.isEmpty ? a : "\(a) · \(kategorien.count == 1 ? Kategorie.name(kategorien.first!) : "\(kategorien.count) Kategorien")"
     }
 
@@ -313,12 +311,12 @@ struct EntdeckenSeite: View {
             if laedt {
                 LadeUmriss(zeilen: 2).frame(width: 240)
             } else {
-                Image(systemName: "safari").font(.system(size: 34, weight: .light)).foregroundStyle(.white.opacity(0.7))
-                Text(leerText).font(.system(size: 15)).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center)
+                Image(systemName: "safari").font(.system(size: 34, weight: .light)).foregroundStyle(Farbe.leise)
+                Text(leerText).font(.system(size: 15)).foregroundStyle(Farbe.text).multilineTextAlignment(.center)
                 if !kategorien.isEmpty {
                     Button("Alle Kategorien") { kategorien = [] }.buttonStyle(.glass)
                 }
-                if let f = modell.fehler { Text(f).font(.system(size: 13)).foregroundStyle(.white.opacity(0.6)) }
+                if let f = modell.fehler { Text(f).font(.system(size: 13)).foregroundStyle(Farbe.leise) }
             }
         }
         .padding(32)
@@ -334,12 +332,19 @@ struct EntdeckenSeite: View {
     }
 }
 
-/// Ein Vorschlag als Reel: Fotos nebeneinander zum Wischen, unten Person, Ort, Bewertung, Notiz, „auch empfohlen von“
+/// Ein Vorschlag als Reel wie `.dc-reel`: Fotos zum Wischen, oben rechts Zähler + Vollbild, rechts Gefällt mir · Merken ·
+/// Bewertungen · Mehr, unten links Person, Ort, Kategorie, Ø-Bewertung, Notiz und „empfehlen das“
 private struct VorschlagKarte: View {
     let v: Vorschlag
+    let ich: String
+    @Binding var meldung: Meldung?
+    @Binding var blockZiel: BlockZiel?
     @State private var foto = 0
     @State private var auf = false
     @State private var galerie: FotoQuelle?
+    @State private var bewertungen = false
+    @State private var chatSenden = false
+    private var spots: SpotModell { .shared }
 
     var body: some View {
         let b = v.beitrag
@@ -351,90 +356,159 @@ private struct VorschlagKarte: View {
             } else {
                 TabView(selection: $foto) {
                     ForEach(Array(fotos.enumerated()), id: \.offset) { i, q in
-                        Button { galerie = q } label: {
-                            Color.black.overlay(FotoFlaeche(quelle: q, kante: nil)).clipped()
-                        }
-                        .buttonStyle(.plain)
-                        .tag(i)
+                        Color.black.overlay(FotoFlaeche(quelle: q, kante: nil)).clipped()
+                            .contentShape(.rect)
+                            .onTapGesture(count: 2) { if !spots.stand(b).ich { spots.liken(b) } }
+                            .tag(i)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
             }
-            LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .center, endPoint: .bottom)
+            LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
                 .allowsHitTesting(false)
-            VStack(alignment: .leading, spacing: 8) {
-                NavigationLink(value: ProfilZiel(uid: b.von)) {
-                    HStack(spacing: 8) {
-                        ProfilBild(uid: b.von, groesse: 30)
-                        VStack(alignment: .leading, spacing: 0) {
-                            ProfilName(uid: b.von).font(.system(size: 14.5, weight: .semibold))
-                            Text([v.oeffentlich ? "öffentlich" : "Freund", b.reise, Self.monat(b.um)].filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.system(size: 12)).opacity(0.85)
-                        }
-                        if b.highlight { Image(systemName: "star.fill").font(.system(size: 12)) }
-                    }
-                }
-                .buttonStyle(.plain)
-                NavigationLink(value: b) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 7) {
-                            Image(systemName: Kategorie.symbol(b.kategorie)).font(.system(size: 14))
-                            Text(b.name.isEmpty ? "Ort" : b.name).font(.system(size: 20, weight: .semibold))
-                        }
-                        Text([Kategorie.name(b.kategorie), b.adresse ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-                            .font(.system(size: 12.5)).opacity(0.85).lineLimit(1)
-                    }
-                }
-                .buttonStyle(.plain)
-                if let r = Bewertung.name(b.bewertung) {
-                    Text(r).font(.system(size: 12, weight: .semibold))
-                        .padding(.horizontal, 9).padding(.vertical, 4)
-                        .glassEffect(.regular.tint(.white.opacity(0.12)), in: .capsule)
-                }
-                let auch = v.auch.isEmpty ? "" : "\(v.auch.count + 1) empfehlen das · auch \(v.auch.map { ProfilLader.shared.name($0.von) }.filter { !$0.isEmpty }.joined(separator: ", "))"
-                if b.notiz != nil || !auch.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if let n = b.notiz { Text("„\(n)“") }
-                        if !auch.isEmpty { Label(auch, systemImage: "person.2").font(.system(size: 12.5, weight: .medium)) }
-                    }
-                    .font(.system(size: 14))
-                    .lineLimit(auf ? nil : 2)
-                    .onTapGesture { withAnimation(.easeOut(duration: 0.25)) { auf.toggle() } }
-                }
-                if fotos.count > 1 {
-                    HStack(spacing: 5) {
-                        ForEach(0..<min(fotos.count, 6), id: \.self) { i in
-                            Capsule().fill(.white.opacity(i == foto ? 0.95 : 0.4)).frame(width: i == foto ? 16 : 6, height: 6)
-                        }
-                    }
-                    .animation(.snappy(duration: 0.25), value: foto)
-                }
+            HStack(alignment: .bottom, spacing: 10) {
+                info(b).frame(maxWidth: .infinity, alignment: .leading)
+                seite(b)
             }
-            .foregroundStyle(.white)
-            .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.bottom, 110)   // über der Leiste unten
+            .padding(.leading, 16).padding(.trailing, 8)
+            .padding(.bottom, 100)   // über der Leiste unten
         }
-        .overlay(alignment: .bottomTrailing) {
-            // Merken wie dcTake bei „Inspiration“ (dcQ → merken: passendes oder neues gemerktes Ziel, Gemerkt-Thread)
-            if b.hatLage {
-                MerkenKnopf(ort: Self.merkEintrag(b)) {
-                    Image(systemName: "bookmark").font(.system(size: 20, weight: .regular))
-                        .frame(width: 48, height: 48)
-                        .glassEffect(.regular.tint(.white.opacity(0.08)).interactive(), in: .circle)
-                        .foregroundStyle(.white)
+        .overlay(alignment: .topTrailing) {
+            if !fotos.isEmpty {
+                HStack(spacing: 8) {
+                    if fotos.count > 1 {
+                        Text("\(foto + 1)/\(fotos.count)").font(.system(size: 12, weight: .semibold)).monospacedDigit()
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(.black.opacity(0.35), in: .capsule)
+                            .contentTransition(.numericText())
+                            .animation(Bewegung.ruhig, value: foto)
+                    }
+                    Button { galerie = fotos[min(foto, fotos.count - 1)] } label: {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 13, weight: .medium))
+                            .frame(width: 34, height: 34)
+                            .glassEffect(.regular.tint(.black.opacity(0.15)).interactive(), in: .circle)
+                    }
+                    .accessibilityLabel("Vollbild")
                 }
-                .accessibilityLabel("Merken")
-                .padding(.trailing, 14)
-                .padding(.bottom, 116)
+                .foregroundStyle(.white)
+                .padding(.top, 44).padding(.trailing, 12)
             }
         }
         .clipped()
+        .task(id: v.id) { spots.laden(b) }
         .fullScreenCover(item: $galerie) { start in
             FotoGalerie(fotos: fotos, aktuell: start,
                         texte: Dictionary(fotos.map { ($0, FotoText(ort: b.name, text: b.notiz, person: b.von)) }, uniquingKeysWith: { a, _ in a }))
         }
+        .sheet(isPresented: $bewertungen) {
+            BewertungenBlatt(v: v).bereich()
+        }
+        .sheet(isPresented: $chatSenden) {
+            AnChatSenden(uid: ich, nachricht: ["place": ChatTeilen.ort(name: b.name, kategorie: b.kategorie, breite: b.breite ?? 0, laenge: b.laenge ?? 0,
+                                                                      adresse: b.adresse ?? "", reise: b.reise, bewertung: b.bewertung)],
+                         vorschau: b.name)
+        }
+    }
+
+    /// rechte Spalte wie `dcSideHTML`
+    private func seite(_ b: Beitrag) -> some View {
+        let s = spots.stand(b)
+        let kom = Self.kommentarZahl(v)
+        return VStack(spacing: 16) {
+            Button { spots.liken(b) } label: {
+                SeitenSymbol(symbol: s.ich ? "heart.fill" : "heart", zahl: SpotModell.zahl(s.likes), an: s.ich)
+            }
+            .sensoryFeedback(.impact(weight: .light), trigger: s.ich)
+            .accessibilityLabel(s.ich ? "Gefällt mir nicht mehr" : "Gefällt mir")
+            if b.hatLage {
+                MerkenKnopf(ort: Self.merkEintrag(b)) {
+                    SeitenSymbol(symbol: s.ichGemerkt ? "bookmark.fill" : "bookmark", zahl: SpotModell.zahl(s.adds), an: false)
+                }
+                .simultaneousGesture(TapGesture().onEnded { spots.gemerkt(b) })
+                .accessibilityLabel("Merken")
+            }
+            Button { bewertungen = true } label: {
+                SeitenSymbol(symbol: "bubble.left", zahl: kom > 0 ? SpotModell.zahl(kom) : "", an: false)
+            }
+            .accessibilityLabel("Bewertungen und Kommentare")
+            Menu {
+                if !FreundeModell.shared.kreis.freunde.isEmpty {
+                    Button("Im Chat schicken", systemImage: "paperplane") { chatSenden = true }
+                }
+                if b.von != ich {
+                    if v.oeffentlich {
+                        Button("Beitrag melden", systemImage: "flag") { meldung = EntdeckenSeite.meldung(v) }
+                    }
+                    let name = ProfilLader.shared.name(b.von)
+                    Button("\(name) blockieren", systemImage: "hand.raised", role: .destructive) {
+                        blockZiel = BlockZiel(uid: b.von, name: name)
+                    }
+                }
+            } label: {
+                SeitenSymbol(symbol: "ellipsis", zahl: nil, an: false)
+            }
+            .accessibilityLabel("Mehr")
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Infos unten links wie `dcInfoHTML`
+    private func info(_ b: Beitrag) -> some View {
+        let name = ProfilLader.shared.name(b.von)
+        let schnitt = Bewertung.durchschnitt(([b] + v.auch).map(\.bewertung))
+        let auch = v.auch.isEmpty ? "" : "\(v.auch.count + 1) empfehlen das · auch \(v.auch.map { "@" + ProfilLader.shared.name($0.von) }.joined(separator: ", "))"
+        return VStack(alignment: .leading, spacing: 7) {
+            NavigationLink(value: ProfilZiel(uid: b.von)) {
+                HStack(spacing: 7) {
+                    ProfilBild(uid: b.von, groesse: 26)
+                    Text("@\(name.isEmpty ? "Freund" : name)").font(.system(size: 14.5, weight: .semibold))
+                    Text([v.oeffentlich ? "öffentlich" : "Freund", b.reise, Self.monat(b.um)].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.system(size: 12)).opacity(0.85).lineLimit(1)
+                    if b.highlight { Image(systemName: "star.fill").font(.system(size: 11)) }
+                }
+            }
+            NavigationLink(value: b) {
+                HStack(spacing: 9) {
+                    Image(systemName: Kategorie.symbol(b.kategorie)).font(.system(size: 15))
+                        .frame(width: 30, height: 30)
+                        .background(.white.opacity(0.2), in: .rect(cornerRadius: 8))
+                    Text(b.name.isEmpty ? "Ort" : b.name).font(.system(size: 24, weight: .bold)).lineLimit(2)
+                }
+            }
+            let sub = [Kategorie.name(b.kategorie), b.adresse ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+            if !sub.isEmpty { Text(sub).font(.system(size: 13)).opacity(0.85).lineLimit(1) }
+            if let a = schnitt, let r = Bewertung.name(a.code) {
+                Button { bewertungen = true } label: {
+                    HStack(spacing: 6) {
+                        Text("Ø").font(.system(size: 13, weight: .bold))
+                        Text(r).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: Bewertung.farbe(a.code) ?? 0xFFFFFF))
+                        if a.anzahl > 1 { Text("\(a.anzahl) Bewertungen").font(.system(size: 11.5)).opacity(0.85) }
+                    }
+                    .padding(.horizontal, 11).padding(.vertical, 5)
+                    .glassEffect(.regular.tint(.black.opacity(0.3)), in: .capsule)
+                }
+            }
+            if b.notiz != nil || !auch.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let n = b.notiz { Text("„\(n)“") }
+                    if !auch.isEmpty { Label(auch, systemImage: "person.2").font(.system(size: 12.5, weight: .medium)) }
+                }
+                .font(.system(size: 14))
+                .lineLimit(auf ? nil : 2)
+                .onTapGesture { withAnimation(Bewegung.ruhig) { auf.toggle() } }
+            }
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
+    }
+
+    /// Zähler am Sprechblasen-Knopf wie `dcCmN`/`dcRevs`: Notizen + Kommentare, sonst mehrere Bewertungen
+    static func kommentarZahl(_ v: Vorschlag) -> Int {
+        let alle = [v.beitrag] + v.auch
+        let n = alle.count
+        let cm = alle.reduce(0) { $0 + ($1.notiz == nil ? 0 : 1) + ($1.roh["cm"]?.liste?.count ?? 0) }
+        return n + cm > 1 || cm > 0 ? max(n, cm) : 0
     }
 
     /// `dcQ`: Eintrag zum Merken mit Herkunft „Empfehlung von @…“

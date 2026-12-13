@@ -28,3 +28,4 @@ profil
 profil-fremd
 profil-einstellungen
 profil-mitteilungen
+entdecken

@@ -71,6 +71,17 @@ func profilVorschau(_ name: String) -> AnyView? {
     case "profil-mitteilungen":
         ProfilVorschau.einrichten()
         return AnyView(NavigationStack { MitteilungenSeite(uid: ProfilVorschau.ich) })
+    case "entdecken":
+        ProfilVorschau.einrichten()
+        let jetzt = Date().timeIntervalSince1970 * 1000
+        func url(_ i: Int) -> JSONWert { .text("data:image/jpeg;base64," + ProfilVorschau.bild(i).base64EncodedString()) }
+        EntdeckenModell.vorschau = [
+            "u_anna": [Beitrag(id: "r1", von: "u_anna", roh: .objekt(["n": .text("Katz Deli"), "c": .text("essen"), "la": .zahl(40.7223), "lo": .zahl(-73.9874),
+                                                                     "rating": .zahl(1), "note": .text("Bestes Pastrami"), "photos": .liste([url(0), url(1)]), "at": .zahl(jetzt)]))],
+            "u_ludwig": [Beitrag(id: "r2", von: "u_ludwig", roh: .objekt(["n": .text("Joe's Pizza"), "c": .text("essen"), "la": .zahl(40.7306), "lo": .zahl(-74.0021),
+                                                                         "rating": .zahl(3), "photos": .liste([url(2)]), "at": .zahl(jetzt - 1000)]))],
+        ]
+        return AnyView(EntdeckenSeite(uid: ProfilVorschau.ich, reisen: ProfilVorschau.reisen))
     default:
         return nil
     }

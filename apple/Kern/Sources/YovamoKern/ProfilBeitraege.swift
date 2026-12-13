@@ -88,4 +88,19 @@ public enum Bewertung {
         guard let code, let i = stufen.firstIndex(where: { $0.code == code }) else { return 99 }
         return i
     }
+
+    /// Farbe je Stufe wie `RATES` der Web-App (Hex)
+    public static func farbe(_ code: Int?) -> UInt32? {
+        guard let code else { return nil }
+        return [1: 0xb8860b, 2: 0x5E9970, 6: 0x2E9E9A, 3: 0x007AFF, 4: 0x6b7785, 7: 0xE8853A, 8: 0xFF3B30][code]
+    }
+
+    /// Durchschnitt mehrerer Bewertungen als nächstliegende Stufe (`dcAvg`: Outstanding 7 … Bad 1), nil ohne Bewertung
+    public static func durchschnitt(_ codes: [Int?]) -> (code: Int, anzahl: Int)? {
+        let r = codes.map(rang).filter { $0 < 99 }
+        guard !r.isEmpty else { return nil }
+        let a = Double(r.reduce(0) { $0 + 7 - $1 }) / Double(r.count)
+        let i = max(0, min(6, 7 - Int(a.rounded())))
+        return (stufen[i].code, r.count)
+    }
 }

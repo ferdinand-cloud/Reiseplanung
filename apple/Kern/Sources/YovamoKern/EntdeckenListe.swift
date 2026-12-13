@@ -112,3 +112,34 @@ public enum EntdeckenListe {
         return behalten
     }
 }
+
+/// Likes und Übernahmen je Ort wie die Web-App (06-kommentare-entdecken.js `spotId`/`hash53`, `zKey`):
+/// `spots/{s+hash53(geohash6|zKey(name))}` mit Zählern `likes`/`adds`, je Konto ein Merker `likes/{uid}` bzw. `adds/{uid}`.
+/// Die Kennung verrät weder Ort noch Empfehlende.
+public enum Spot {
+    /// `zKey`: klein, ohne Akzente, nur a–z/0–9, 6 Zeichen
+    public static func schluessel(_ name: String) -> String {
+        let n = name.lowercased().decomposedStringWithCanonicalMapping
+        let ohne = n.unicodeScalars.filter { !(0x300...0x36F).contains($0.value) }
+        let s = String(String.UnicodeScalarView(ohne)).filter { ("a"..."z").contains($0) || ("0"..."9").contains($0) }
+        return String(s.prefix(6))
+    }
+
+    /// `hash53` (cyrb53) über UTF-16-Einheiten wie `charCodeAt`, Ergebnis in Basis 36
+    public static func hash53(_ s: String) -> String {
+        var h1: UInt32 = 0xdeadbeef, h2: UInt32 = 0x41c6ce57
+        for c in s.utf16 {
+            h1 = (h1 ^ UInt32(c)) &* 2654435761
+            h2 = (h2 ^ UInt32(c)) &* 1597334677
+        }
+        h1 = ((h1 ^ (h1 >> 16)) &* 2246822507) ^ ((h2 ^ (h2 >> 13)) &* 3266489909)
+        h2 = ((h2 ^ (h2 >> 16)) &* 2246822507) ^ ((h1 ^ (h1 >> 13)) &* 3266489909)
+        let v = UInt64(2097151 & h2) * 4294967296 + UInt64(h1)
+        return String(v, radix: 36)
+    }
+
+    /// Kennung des Orts (`spotId`)
+    public static func kennung(name: String, breite: Double, laenge: Double) -> String {
+        "s" + hash53(Sichtbarkeit.geohash(breite, laenge, 6) + "|" + schluessel(name))
+    }
+}

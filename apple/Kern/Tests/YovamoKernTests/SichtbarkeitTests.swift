@@ -156,3 +156,27 @@ struct SichtbarkeitTests {
         #expect(EntdeckenListe.reiseMitte(.objekt([:])) == nil)
     }
 }
+
+@Suite("Spot-Kennung wie die Web-App")
+struct SpotTests {
+    @Test func hashWieJavaScript() {
+        // Werte aus Node: hash53(...) der Web-App
+        #expect(Spot.hash53("dr5rsp|katzde") == "1i0dtois4ej")
+        #expect(Spot.hash53("u33dc0|kioskz") == "176o7rjdeqh")
+        #expect(Spot.hash53("äb") == "s2bhnlp95s")
+        #expect(Spot.schluessel("Café Zé’s Bar") == "cafeze")
+    }
+}
+
+@Suite("Durchschnitt der Bewertungen wie dcAvg")
+struct BewertungDurchschnittTests {
+    @Test func naechsteStufe() {
+        #expect(Bewertung.durchschnitt([nil, nil]) == nil)
+        let a = Bewertung.durchschnitt([1, 1, nil])
+        #expect(a?.code == 1)
+        #expect(a?.anzahl == 2)
+        // Outstanding (7) + Okay (3) = 5 → Very Good
+        #expect(Bewertung.durchschnitt([1, 4])?.code == 6)
+        #expect(Bewertung.farbe(8) == 0xFF3B30)
+    }
+}
