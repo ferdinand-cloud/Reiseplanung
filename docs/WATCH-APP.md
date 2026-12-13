@@ -1,6 +1,6 @@
 # Apple-Watch-App Yovamo – Funktionsumfang
 
-Stand 13.12.2026 · Thread „Funktionen der Apple-Watch-App festlegen“ · noch nichts gebaut.
+Stand 13.12.2026 · Thread „Funktionen der Apple-Watch-App festlegen“ · Umfang freigegeben, noch nichts gebaut.
 Recherche: Projektdatei `watch-app/recherche.md` · Entwurfsbilder: `watch-app/entwurf/` (uebersicht.png, 01–09, Quelle in `quelle/`).
 
 ## Grundsatz
@@ -10,7 +10,7 @@ Recherche: Projektdatei `watch-app/recherche.md` · Entwurfsbilder: `watch-app/e
 
 ## Entscheidungen
 - 13.12.2026 20:20 (Ferdinand): Erst Smart Stack (Live Activity und Mitteilungen vom iPhone), danach die kleine Uhr-App.
-- 13.12.2026 20:21 (Ferdinand: „mach mal eine fertig und frag mich vorher nicht“): Den übrigen Umfang hat Claude nach seinen Empfehlungen festgelegt (siehe unten). Er wartet auf Ferdinands Freigabe.
+- 13.12.2026 20:21 (Ferdinand: „mach mal eine fertig und frag mich vorher nicht“): Den übrigen Umfang hat Claude nach seinen Empfehlungen festgelegt (siehe unten). FREIGEGEBEN von Ferdinand am 13.12.2026 21:30.
 
 ## Stufe 1 – ohne eigene Uhr-App (gehört zur iPhone-App, erscheint automatisch auf der Uhr)
 1. **Live Activity „Nächster Stopp“** (Bild 01): Reise und Tag, nächster Ort, Uhrzeit, Wegzeit, Fortschritt „2 von 6“ in der Tagesfarbe. Erscheint auch auf dem iPhone-Sperrbildschirm und in der Dynamic Island. Wegen Apples 8-Stunden-Grenze wird sie an langen Tagen still neu gestartet.
