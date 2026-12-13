@@ -137,6 +137,8 @@ struct MapLibreKarte: UIViewRepresentable {
     /// Tipp auf einen Ort der Grundkarte: Name, Lage, Web-Kategorie
     var ortGetippt: (String, Double, Double, String) -> Void = { _, _, _, _ in }
     var kameraFertig: () -> Void = {}
+    /// Leere Karte lange halten (Web lpFire, 750 ms): Lage des Fingers; nil = abgeschaltet (z. B. Welt-Ansicht)
+    var langGedrueckt: ((Double, Double) -> Void)?
 
     func makeCoordinator() -> Koordinator { Koordinator() }
 
@@ -153,6 +155,9 @@ struct MapLibreKarte: UIViewRepresentable {
             tipp.require(toFail: g)
         }
         m.addGestureRecognizer(tipp)
+        let halten = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.gehalten(_:)))
+        halten.minimumPressDuration = 0.75
+        m.addGestureRecognizer(halten)
         steuerung.karte = m
         context.coordinator.eltern = self
         context.coordinator.stilLaden(m)
@@ -217,6 +222,17 @@ struct MapLibreKarte: UIViewRepresentable {
                 return
             }
             eltern?.stoppGetippt(f.first?.attribute(forKey: "id") as? String)
+        }
+
+        /// Halten auf leerer Karte = „Markierter Punkt“; auf eigenen Punkten nicht (dort später Verschieben, 02 Nr. 1)
+        @objc func gehalten(_ g: UILongPressGestureRecognizer) {
+            guard g.state == .began, let m = g.view as? MLNMapView, stilFertig, let rueck = eltern?.langGedrueckt else { return }
+            let p = g.location(in: m)
+            let r = CGRect(x: p.x - 14, y: p.y - 14, width: 28, height: 28)
+            guard m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.stoppKreis, Ebene.punktKreis]).isEmpty else { return }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            let k = m.convert(p, toCoordinateFrom: m)
+            rueck(k.latitude, k.longitude)
         }
 
         func anwenden(_ m: MLNMapView) {
