@@ -15,8 +15,8 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [ ] | Tagebuch je Tag schreiben | 16, 20-karte-aufbau | Planer |
 | [x] | Fotos zur Reise hochladen (PhotosPicker, Aufnahmeort aus Metadaten, Storage `st:1`, privat-Start) – 9ea8c19f, im Ort-Bereich; Mediathek-Import `.mediathekImport` auf der Reiseseite noch einhängen (Planer) | 16, 16b | Fotos/Profil |
 | [ ] | Wunschliste und gemerkte Ziele („Gemerkt“) lesen, merken, einplanen | 17-wunschliste-reise, 07 | Wunschliste/Rückblick |
-| [x] | Karte: Ortskarte beim Antippen (Details, Öffnungszeiten aus OSM, Webseite/Telefon aus Overture, Apple-Ortskarte erlaubt) | 13-kartenpunkte, 15d | Haupt |
-| [x] | Karte: Wege zu Fuß/Auto/Rad zwischen Stopps (MKDirections), keine Luftlinien | 14, 24-karte-v1 | Haupt |
+| [~] | Karte: Ortskarte beim Antippen – öffnet OrtBlatt (91027482); offen: Öffnungszeiten aus OSM, Webseite/Telefon aus Overture | 13-kartenpunkte, 15d | Haupt |
+| [x] | Karte: Wege zu Fuß/Auto zwischen Stopps (MKDirections, Rad als Fußweg), keine Luftlinien (91027482) | 14, 24-karte-v1 | Haupt |
 | [x] | Karte: Welt-Ansicht mit allen Reisen beim Rauszoomen (Globus, Sammelkreise mit Foto) | 24-karte-v1, 09j | Haupt |
 | [x] | Liste „Besucht“ (Orte/Highlights/Fotos) als Knopf in der Karte; Suche-Reiter (Orte: 08f87c37) | 17, 07 | Haupt |
 | [x] | Mitteilungen als Knopf im Profil (Ferdinand 13.12.: kein eigener Reiter) – Glocke mit Zahl, Anfragen annehmen/ablehnen, Wischen gelesen/löschen | 08g, Mitteilungen | Fotos/Profil |
