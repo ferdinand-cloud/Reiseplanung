@@ -28,11 +28,16 @@ final class ChatBilder {
     }
 
     /// Großes Album-Bild aus `msgs/{fotoId}.img`
-    func gross(cid: String, foto: String) async -> UIImage? {
+    /// `st: 1` → Storage `chats/{cid}/img/{foto}` über die Regeln (nie downloadURL), sonst alt `msgs/{foto}.img`
+    func gross(cid: String, foto: String, imSpeicher: Bool = false) async -> UIImage? {
         let k = "\(cid)/\(foto)"
         if let b = speicher.object(forKey: k as NSString) { return b }
         if let t = laufend[k] { return await t.value }
         let t = Task<UIImage?, Never> {
+            if imSpeicher {
+                guard let d = try? await Storage.storage().reference(withPath: "chats/\(cid)/img/\(foto)").data(maxSize: 4 * 1024 * 1024) else { return nil }
+                return UIImage(data: d)
+            }
             guard let d = try? await Firestore.firestore().collection("chats").document(cid).collection("msgs").document(foto).getDocument(),
                   let s = d.data()?["img"] as? String, let bytes = DatenURL.daten(s) else { return nil }
             return UIImage(data: bytes)
@@ -118,7 +123,7 @@ private struct ChatVollBild: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: bild.id) { gross = await ChatBilder.shared.gross(cid: cid, foto: bild.id) }
+        .task(id: bild.id) { gross = await ChatBilder.shared.gross(cid: cid, foto: bild.id, imSpeicher: bild.imSpeicher) }
     }
 }
 
@@ -180,6 +185,11 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
 
     private func ton(cid: String, vo: Sprachnachricht) async -> Data? {
         if let d = daten[vo.id] { return d }
+        if vo.imSpeicher {
+            guard let d = try? await Storage.storage().reference(withPath: "chats/\(cid)/vo/\(vo.id)").data(maxSize: 6 * 1024 * 1024) else { return nil }
+            daten[vo.id] = d
+            return d
+        }
         let ref = Firestore.firestore().collection("chats").document(cid).collection("msgs")
         var teile: [String] = []
         for id in vo.teilIds {

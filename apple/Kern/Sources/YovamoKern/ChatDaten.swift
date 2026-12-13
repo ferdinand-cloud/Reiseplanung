@@ -245,6 +245,8 @@ public struct AlbumBild: Sendable, Hashable, Identifiable {
     public let vorschau: String
     public let breite: Double
     public let hoehe: Double
+    /// `st: 1` = großes Bild in Storage `chats/{chatId}/img/{id}`, sonst Dokument `msgs/{id}` mit `img`
+    public let imSpeicher: Bool
 
     init?(_ v: Any) {
         guard let d = v as? [String: Any], let id = d["id"] as? String, !id.isEmpty else { return nil }
@@ -252,6 +254,7 @@ public struct AlbumBild: Sendable, Hashable, Identifiable {
         vorschau = ChatFeld.text(d["th"])
         breite = ChatFeld.zahl(d["w"]) ?? 0
         hoehe = ChatFeld.zahl(d["h"]) ?? 0
+        imSpeicher = ChatFeld.wahr(d["st"])
     }
 }
 
@@ -407,10 +410,13 @@ public struct Sprachnachricht: Sendable, Hashable {
     public let mime: String
     /// Wellenform als Ziffern 0–9
     public let welle: [Int]
+    /// `st: 1` = Ton als Datei in Storage `chats/{chatId}/vo/{id}`, sonst Teile in `msgs`
+    public let imSpeicher: Bool
 
     init?(_ v: Any?) {
         guard let d = v as? [String: Any], let id = d["id"] as? String, !id.isEmpty else { return nil }
         self.id = id
+        imSpeicher = ChatFeld.wahr(d["st"])
         teile = max(1, Int(ChatFeld.zahl(d["n"]) ?? 1))
         dauer = ChatFeld.zahl(d["d"]) ?? 0
         mime = ChatFeld.text(d["mt"])
