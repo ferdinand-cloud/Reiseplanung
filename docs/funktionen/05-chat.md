@@ -1,0 +1,112 @@
+# 05 Chat: Übersicht, Gespräch, Plus-Panel, Nachricht-Menü, Chat-Info, Gruppen, Reisechat, Abstimmungen, Hinweis-Banner
+
+Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md). Stand Code: main 13.12.2026.
+Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, pin, hide) + `msgs/`, privat `chcfg/{uid}/c/{chatId}` (arc, pin, unr, Design) – siehe `docs/DATENMODELL.md`. iPhone: `apple/Yovamo/Chat/`.
+
+---
+
+## 5.1 Chat-Übersicht (Leiste › Chats)
+
+**Aufbau:** Kopf „Chats“ mit Suche und **Neuer Chat** (Stift) · fixierte Chats (bis 3) als runde Profilbilder in einer Reihe · Zeile **Archiviert** · Liste neueste zuerst: Profilbild (Gruppe: Gruppenbild), Name, letzte Nachricht bzw. „Entwurf: …“ (rot), Zeit, Punkt/Zahl ungelesen, Stumm-Symbol, „tippt …“. Leer: Hinweis + Freunde finden. Laptop ≥ 1100 px: Liste links, Gespräch rechts.
+
+| Element / Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Zeile antippen | Gespräch von rechts (Verlauf erst zeigen, wenn geladen) | `08` · chopen · T | ✅ |
+| Wischen **links → rechts** | Knopf **Ungelesen** bzw. **Gelesen**; voller Wisch löst aus | `08i` · chswunr · T | ✅ swipeActions |
+| Wischen **rechts → links** | Knöpfe **Mehr** (grau) und **Archivieren**; voller Wisch archiviert | `08i` · chswarc/chswmore · T | ✅ |
+| Mehr | Bereich von unten: Kopf mit Profilbild, Name, ×; Insel **Stumm · Info · Fixieren · Leeren**; Insel **Chat löschen** (rot, Rückfrage) | `08i` · C | ⚠️ als Kontextmenü |
+| **Gedrückt halten** | große Vorschau des Chats oben (nicht als gelesen markiert), Menü darunter; Hochschieben des Menüs verkleinert die Vorschau; Tipp auf Vorschau öffnet | `08i` · chPvHTML/chpvgo · T | ✅ contextMenu mit Vorschau |
+| Archiviert | Liste als Seite von rechts; neue Nachrichten holen Chats nicht zurück | `08i` · charc/charcx · C | ✅ |
+| Suche | Feld; Treffer Chats und Nachrichten (`chopenm` springt zur Nachricht); „Suche beenden“ | `08` · chlsx · C | ⚠️ iPhone sucht Namen/Gruppen/Mitglieder, keine Nachrichten |
+| Neuer Chat | Freunde + bestehende Chats mit Suche, „Neue Gruppe“ | `08` · chnewtog/chnew · C | ✅ `NeuerChat` |
+| Herunterziehen | aktualisieren (gemeinsamer Kreisel, Liste zuckt nicht) | `08` · T („Herunterziehen zum Aktualisieren“) | ⚠️ prüfen |
+| Seitenwischen | nur vom Bildschirmrand (Zeilen haben eigene Wischgesten) | `21b` · C | ➖ |
+| Zahl am Reiter Chats | ungelesene Chats | `22` · chBadge · C | ❌ (siehe 01) |
+
+## 5.2 Gespräch (Vollbild von rechts)
+
+**Aufbau:** Kopf transparent mit Glas: ‹ (Zurück zur Übersicht), Profilbild + Name (+ „online“/„tippt …“; Tipp = Chat-Info), rechts nichts weiter · fixierte Nachricht oben (Tipp springt hin) · Verlauf unten verankert, „Neue Nachrichten“-Linie beim Öffnen, Datumstrenner, Blasen (eigene rechts blau), letzte Blase einer Folge mit Zeit + Haken (Lesebestätigung gegenseitig), Reaktionen unter der Blase, Anhänge als Karten (Ort, Tag, Foto/Album, Sprachnachricht, Abstimmung, Reise, Kontakt, PDF, geteilte Ankunft) · Knopf **Nach unten** (bei Abstand) · unten: **+** · Textfeld (Entwurf bleibt je Chat) · Mikrofon (Sprachnachricht) bzw. **Senden**. Antwort-Leiste über dem Feld mit ×. Orte im Text werden erkannt („als Ort-Karte anhängen ✕“).
+
+| Element / Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| ‹ / Wischen nach rechts | zurück zur Übersicht, Position und Chat bleiben | `08` · chback · T | ✅ |
+| Kopf (Bild/Name) | Chat-Info (5.5) | `08` · chinfo · C | ✅ |
+| Senden | Nachricht; nicht gesendet: Blase blasser mit rotem !, Tipp sendet erneut | `08` · chsend/chretry · C | ✅ (Wiederholen prüfen) |
+| Entwurf | Text bleibt je Chat nach Verlassen und Neustart | `08` · rp-chdr · C | ⚠️ prüfen |
+| „Tippt …“ | beim Schreiben, höchstens alle 4 s | `08` · C | ✅ |
+| Hochscrollen | ältere Nachrichten nachladen | `08` · chOlder · C | ✅ |
+| Nach unten | springt ans Ende | `08h` · chdown · C | ⚠️ prüfen |
+| **Nachricht zur Mitte ziehen** | markiert zum Antworten (Zitat), Zitat antippen springt zur Originalnachricht | `08` · chrejump · T („Nachricht zur Mitte ziehen“) | ❌ (nur Menü „Antworten“) |
+| **Nachricht gedrückt halten** | Reaktionen-Reihe (❤️ 😂 😮 😢 😡 👍 + weitere) über der angehobenen Blase, Datum, Menü **Antworten · Kopieren · Weiterleiten · Fixieren/Fixierung lösen · Info** (eigene) **· Sticker hinzufügen** (bald) **· Melden** (fremde) **· Für dich löschen** (Rückfrage) | `08` · chMsgMenu · T („Nachricht gedrückt halten“) | ✅ contextMenu (Sticker fehlt, bewusst „bald“) |
+| Reaktionen antippen | wer hat reagiert | `08` · chrxtap · C | ⚠️ prüfen |
+| Ort-Karte | Auf der Karte zeigen · Merken · Einplanen · Foto antippen = Galerie | `08` · chmap/chwish/chplan/chplph · C | ✅ |
+| Tag-Karte | Stopps antippen, **Tag übernehmen** | `08` · chdystop/chdytake · C | ⚠️ prüfen |
+| Foto/Album | Vollbild wie Apple Fotos (wischen, nach unten schließen); Foto einer Reise zuordnen | `08` · chalv · C | ✅ `ChatMedien` |
+| Sprachnachricht | abspielen, Stelle wählen; Aufnahme: halten/verwerfen | `08` · chvoplay/chvoseek/vrdel · C | ✅ |
+| Abstimmung | Antwort wählen (Mehrfach optional), Stimmen ansehen, Beenden (Ersteller, Rückfrage) | `08` · chvote/chpollwho/chpollend · T | ✅ |
+| Reise-Karte | Ansehen bzw. Einladung **Annehmen/Ablehnen** | `08j` · chtrip · C | ✅ prüfen |
+| Kontakt-Karte | Profil ansehen | `08j` · chct · C | ✅ |
+| PDF-Karte | öffnen, teilen/sichern | `08j` · chdoc/chdocshare · C | ✅ `DokumentKarte` |
+| Geteilte Ankunft | Ziel + Ankunftszeit, aktualisiert sich | `15` · chEtaCard · C | ❌ (Navigation fehlt) |
+| Herunterziehen oben | aktualisieren | `08` · C | ⚠️ prüfen |
+
+## 5.3 Plus-Panel (+ links neben dem Feld)
+
+**Aufbau:** Tastatur geht zu, Glas-Panel schiebt sich von unten hoch (Tipp außerhalb schließt). **Stufe 1:** Optionen 4×2 – **Fotos · Kamera · Ort teilen · Live-Standort · Abstimmung · Reise teilen · Kontakt · Dokument**, darunter randlos die Vorschau (Fotos aus eigenen Reisen bzw. zuletzt gewählter Reiter). **Stufe 2** (~40 % hochgezogen): Kopf mit Umschalter **Fotos | Orte**, ×. **Stufe 3** (bis unter die Statusleiste): scrollbar, bei Orte mit Suche („Zuletzt angesehen“, „Gemerkt“). Ein Tipp schickt Foto bzw. Ort sofort.
+**Reise teilen:** Liste eigener Reisen → Bereich „Wie teilen“: **Nur ansehen** (Momentaufnahme ohne Privates) · **Als Beobachter einladen** · **Als Mitreisende einladen** (gesperrte Zeilen grau mit Schloss + Grund), i-Knopf erklärt je Zeile, **Senden** unten.
+**Abstimmung:** Frage, 2–6 Antworten („Antwort hinzufügen“), „Mehrere Antworten erlauben“, Senden; im Reisechat zusätzlich **Platzhalter abstimmen**.
+
+| Option | Web | iPhone |
+| --- | --- | --- |
+| Panel mit drei Stufen, Ziehen folgt dem Finger | `08j` · T | ⚠️ Apple-Sheet (Stufen prüfen) |
+| Fotos (eigene Reisefotos; Gerät: Album bis 10) | `08j`/`08` · C | ✅ |
+| Kamera | `08j` · cpCam · C | ✅ `KameraAufnahme` |
+| Ort teilen | `08j` · C | ✅ |
+| Live-Standort | `08j` · „bald“ · C | ✅ (ebenfalls „bald“) |
+| Abstimmung / Platzhalter abstimmen | `08`/`08j` · chpoll/rcslots · T | ✅ `UmfrageNeu` (Platzhalter prüfen) |
+| Reise teilen (3 Arten, i-Knopf) | `08j` · C | ✅ |
+| Kontakt | `08j` · C | ✅ |
+| Dokument (PDF) | `08j` · cpDoc · C | ✅ |
+
+## 5.4 Hinweis bei neuer Nachricht (Glas-Banner oben)
+
+Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Chat öffnen · **nach oben wischen** = schließen · **nach unten ziehen** = aufklappen mit Antwortfeld (**Schnellantwort**, Senden). Zugeklappt 5 s, aufgeklappt bis gesendet/weggewischt/20 s ohne Eingabe; zweite Nachricht als eigener Banner darüber. Stumme Chats und „Mitteilungen › Chat aus“ zeigen keinen Hinweis.
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Banner in der App mit Schnellantwort | `08c` · T („Chat-Hinweis: Glas-Banner …“) | ❌ (Push mit Apple-Konto später, PUSH-DESIGN.md) |
+
+## 5.5 Chat-Info (Seite von rechts)
+
+**Aufbau:** oben weich unscharf das Profilbild, Bild + Name mittig, vier Kreise **Suchen · Profil** (bzw. **Gruppe**) **· Orte-Karte · Stumm** · Inseln **Fotos · Orte · Links · Tage** (je Anzahl → Seite „Geteilt“ mit Reitern; Tag antippen springt zur Nachricht) · **Gemeinsame Reisen** · **Abstimmungen** · **Chat-Design** · **Chat leeren** · **Chat löschen** (rot). Gruppen: Name ändern (Speichern), Mitglieder (antippen = Profil, × entfernen für Admin, Mitglied hinzufügen), Gruppe verlassen, Admin-Nachfolge.
+**Suche im Chat:** Feld ersetzt den Kopf, Trefferliste (neueste zuerst), Antippen springt hin, unten „k von n“ mit Pfeilen.
+**Chat-Design (nur für mich):** Hintergrund (Farben, eigenes Foto), Blasenfarbe, Schalter, „Auf Standard zurücksetzen“.
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Kreise Suchen/Profil/Orte-Karte/Stumm | `08b` · C | ✅ `ChatInfo` |
+| Geteilt (Fotos, Orte, Links, Tage) | `08b` · chitab/chijump/chphfull · C | ✅ `ChatInfoSeiten` |
+| Orte-Karte (alle geteilten Orte auf kleiner Karte + Liste) | `08` · chPlsOpen/chplsgo · C | ⚠️ prüfen |
+| Gemeinsame Reisen, Abstimmungen | `08b` · chitrip · C | ✅ |
+| Suche im Chat mit „k von n“ | `08b` · chsgo/chsnext/chslist/chsx · C | ✅ „Im Chat suchen“ |
+| Chat-Design | `08b` · chlooktg/chlookreset · C | ✅ |
+| Gruppe: Name, Mitglieder, entfernen, hinzufügen | `08b` · chgrpren/chgrprm · C | ✅ `ChatVerwalten` |
+| Leeren / Löschen (Rückfrage) | `08b` · C | ✅ |
+| Herunterziehen: Kopf mit Zurück bleibt fest | `08b` · BEWEGUNG/FALLEN · C | ✅ System |
+
+## 5.6 Gruppen, Reisechat, Tipps holen
+
+- **Neue Gruppe:** Gewählte als runde Profilbilder oben (× entfernen, „n gewählt“), Umschalter **Freunde | Gruppen** (Freundesgruppe übernehmen), Name, „Gruppe mit Freunden erstellen“ (mind. 2). Nie automatisch. `08` · chgrp* · C · iPhone ✅ `NeuerChat`/`ChatVerwalten` (Freundesgruppen prüfen).
+- **Reisechat:** je Reise, nur Mitreisende, folgt der Reise; Systemzeilen zu Platzhaltern; Abstimmung über Alternativen („„…“ übernehmen“, „Auswählen und übernehmen“). `08` · rcOpen/rcslottake/rctakeopen · T · iPhone ✅ prüfen Übernehmen.
+- **Freunde nach Tipps fragen:** Bereich wie „Reise ankündigen“: Empfänger (Freunde/Gruppen/Alle), „An n Freunde senden“; Antworten (Orte) direkt merken. `08` · ask* · C · iPhone ⚠️ prüfen (Teilen/Ankündigen).
+
+---
+
+## Fehlliste iPhone (Chat) → Thread „Chat in der iPhone-App“
+
+1. **Nachricht zur Mitte ziehen = Antworten** (Apple-Variante: Wischen an der Blase) – ❌
+2. **Hinweis-Banner in der App** mit Schnellantwort (bis Push kommt) – ❌
+3. Suche in der Übersicht auch in Nachrichten (`chopenm`) – ⚠️
+4. Zahl ungelesener Chats am Reiter – ❌ (01)
+5. „Mehr“ beim Wischen als Bereich (Stumm · Info · Fixieren · Leeren · Löschen) statt nur Kontextmenü – ⚠️ prüfen
+6. Geteilte Ankunft (Navigation) – ❌ (abhängig von 02)
+7. Entwurf je Chat, Nach-unten-Knopf, Herunterziehen, Tag übernehmen, Orte-Karte – prüfen

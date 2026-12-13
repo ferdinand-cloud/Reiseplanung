@@ -1,0 +1,128 @@
+# 06 Profil und Konto: eigenes Profil, fremdes Profil, Freunde/Abos, Mitteilungen, Konto/Einstellungen, Highlights, Stories, Ankündigen, Markieren, Melden/Blockieren
+
+Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md). Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Profil/`, `Teilen/`, `Sicherheit/`.
+
+---
+
+## 6.1 Eigenes Profil (Leiste › Profil)
+
+**Aufbau (G, Bild):** Profilbild groß links, rechts Benutzername (bzw. „Kein Benutzername“) und Zahlen **Freunde · Reise(n) · Land/Länder · Tipps** (je antippbar) · Kapseln **Profil bearbeiten** · **Profil teilen** · Zahnrad (Konto & Einstellungen) · Glocke Mitteilungen liegt in der Leiste (Web) · **Highlights**-Reihe mit „Neu“ · Reiter als Symbole: **Reisen** (Koffer) · **Tipps** (Nadel) · **Fotos** (Raster) · **Karte** (Globus) · **Mit mir** (markiert).
+**Reiter Reisen (nur für dich):** Kapseln **Alle n · Beobachtet · Ziele** + Status-Filter (Menü: Alle/Unterwegs/Geplant/Abgeschlossen …) · Umschalter **Zeitleiste | Kacheln** (gemerkt) · **+ Neue Reise** · **Reise nachtragen** · Reisepass (Länderstempel) · Zeitleiste: Linie links, Gruppen „Unterwegs/Geplant/Jahr“, je Reise Name, Zeitraum · Sichtbarkeit/Rolle, Fotos-Reihe. Tipp auf Reise = Reiseseite (04). **Dein Reisejahr** als Story.
+**Tipps:** veröffentlichte Orte mit Kategorien; **Fotos:** Raster; **Karte:** Weltkarte mit Ländern/Orten (gelöschte Reisen aus, Punkt-Pop-up „Reise öffnen“); **Mit mir:** Markierungen anderer.
+
+| Element / Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Zahl Freunde | Freunde-Seite (6.3) | `09` · pftab · G | ✅ |
+| Zahl Reisen/Länder/Tipps | springt zum Reiter | `09` · pftab · G | ✅ |
+| Profil bearbeiten | Name, Benutzername, Profilbild (Menü: Foto wählen/aufnehmen/entfernen), Bio | `09` · editprof/avmenu · C | ✅ |
+| Profil teilen | Einladungslink (Freundschaft per Link) | `05` · invshare · C | ✅ prüfen |
+| Zahnrad | Konto & Einstellungen (6.5) | `09` · openacct · G | ✅ |
+| Highlights | eigene Highlights (6.6) | `09c` · C | ✅ |
+| Reiter | wechseln | `09` · pftab · G | ✅ `ProfilTeile` |
+| Alle / Beobachtet / Ziele / Status | filtern | `09` · pfstat/pfstatpick · G | ✅ (Status-Filter prüfen) |
+| Zeitleiste \| Kacheln | Ansicht umschalten | `09` · pfview · G | ✅ |
+| Neue Reise / Reise nachtragen | 04 › 4.3 / 4.7 | `09` · pfnew/rnopen · G | ✅ |
+| Reise-Kachel antippen | Reiseseite (Kachel wächst) | `09` · pfopen · G | ✅ |
+| Dein Reisejahr | Story aller Reisen des Jahres | `09` · yrstory · C | ⚠️ prüfen |
+| Weltkarte Vollbild | `09j` · wmfull/wmadd · C | ✅ prüfen |
+| Herunterziehen | aktualisieren | `08` · C | ⚠️ prüfen |
+| Nicht angemeldet | „Anmelden“ | `09` · C | ✅ |
+
+## 6.2 Fremdes Profil (Seite von rechts)
+
+**Herkunft:** Chat-Info › Profil, Mitglieder, Suche, Freunde, Entdecken. **Aufbau:** Kopf mit ‹ und ⋯ · Bild, Name, Zahlen (Reisen, Tipps, Freunde) · Knopf **Freund werden / Angefragt / Freunde ⌄** (Menü: Freundschaft beenden …) und **Abonnieren** (Creator) · Highlights · Reiter **Reisen** (Gruppen je Reise, Tipp = Reise mit Orten) · **Tipps** (Kategorien) · **Fotos** · **Gemeinsam** (gemeinsame Reisen). ⋯: **Melden** · **Blockieren** · noch nicht verfügbar. Privates bleibt privat (`pubOf`).
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Aufbau, Reiter, Tipps nach Kategorie, Fotos | `09b` · pfo* · C | ✅ `FremdesProfil` |
+| Freundschaft anfragen/annehmen/beenden, Abonnieren | `04` · folfol/folacc/folunf/frmenu/abotgl · C | ✅ |
+| Reise des anderen ansehen | `09b` · pfotrip/pfoup · C | ✅ prüfen |
+| Melden / Blockieren | `09b`/`09n` · pforep/pfoblk · C | ✅ `Sicherheit/` |
+
+## 6.3 Freunde, Gruppen, Abos
+
+**Aufbau:** Reiter **Freunde | Gruppen**; Freunde: Kacheln **Freunde · Abos**, Liste (Tipp = Profil, ⋯ Gruppen für Person), **Anfragen** mit Annehmen/Ablehnen, **Leute hinzufügen** (Suche nach Benutzername, „Per Link einladen“). Gruppen (privat): **Neue Gruppe** (Name, Personen hinzufügen, entfernen, Fertig, Gruppe löschen).
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Freunde, Abos, Anfragen | `05`/`04` · frmain/frtab/folacc/folrej · C | ✅ |
+| Leute suchen, per Link einladen | `05` · accview/invshare · C | ✅ prüfen Link |
+| Freundesgruppen anlegen/bearbeiten | `05` · fg* · C | ✅ (Section „Gruppen“) |
+
+## 6.4 Mitteilungen
+
+**Herkunft:** Glocke in der Leiste (Web) bzw. Glocke im Profil (iPhone, Entscheidung 13.12.). **Aufbau:** Reiter **Alle · Erwähnungen · Antworten · Kommentare · Gefällt mir · Freunde · Einladungen · Mitreisende** (je Zahl) · Liste mit Bild, Text, Zeit; Anfragen/Einladungen mit Annehmen/Ablehnen · „Alle als gelesen“.
+
+| Element / Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Eintrag antippen | öffnet Foto/Ort/Chat/Reise; Schließen führt zurück zu den Mitteilungen | `09` · T („Foto/Ort aus einer Mitteilung schließen …“) | ✅ prüfen Rückweg |
+| Wischen **links → rechts** | gelesen | `09` · T („Mitteilungen: nach rechts wischen = gelesen …“) | ✅ |
+| Wischen **rechts → links** | löschen mit **Rückgängig** | `09` · T | ⚠️ ohne Rückgängig |
+| Reiter nach Art | filtern | `09` · ntkind · C | ❌ |
+| Herunterziehen | aktualisieren (gemeinsamer Kreisel) | `09` · T | ⚠️ prüfen |
+| Zahl an der Glocke | ungelesene | `22` · bellN · C | ✅ (Profil-Reiter-Badge) |
+
+## 6.5 Konto & Einstellungen (Seite von rechts, Unterseiten von rechts)
+
+**Hauptseite:** Profilkopf · Abschnitte **Konto** („Profil, Passwort, Konto löschen“) · **Privatsphäre** („Sichtbarkeit, Standort, Kontakt“) · **Mitteilungen** („Chat, Einladungen, Erinnerungen“) · **App und Karte** („Erscheinungsbild, Karte, Offline, Fotos“) · **Daten** („Sicherung, herunterladen, Fehlerprotokoll“) · **Hilfe und Info** („App-Demo, Hilfe, Version“) · Jetzt abgleichen · **Abmelden**.
+
+| Unterseite / Einstellung | Web | iPhone |
+| --- | --- | --- |
+| Konto: Benutzername, Profilbild, Passwort ändern, Creator-Konto, **Konto löschen** (Rückfrage, „Gelöschter Nutzer“) | `09` · s-konto/pwopen/creatortgl/acdel · C | ✅ `Einstellungen`/`KontoLoeschen` |
+| Privatsphäre: Standard-Sichtbarkeit (`defvis`), In der Suche auffindbar, Standort teilen, Online-Status, Lesebestätigungen, Veröffentlichte Orte teilen, Wer mit dir in Kontakt kommt (`pvset`), Blockiert, Datenschutz | `09` · C | ✅ (einzelne prüfen) |
+| Mitteilungen: Push an/aus + Arten (`pushset/pushpv/ntkopen`), stumme Chats „Wieder an“ | `08g`/`09` · C | ⚠️ Push erst mit Apple-Konto |
+| App und Karte: Erscheinungsbild (hell/dunkel/auto), Einheiten, Karte (3D beim Hineinzoomen, Navigation in 3D, Fahrtrichtung), Entdecken-Quellen/Beispiele, Story-Dauer, Story-Archiv | `09` · theme/unit/mapset/dcsrcset/dcdemoset/stdur/staropen · C | ✅ „App und Karte“ (Navigation-Schalter ➖) |
+| Offline und Speicher, Gerätezugriff | `09` · C | ❌ |
+| Daten: Plan als Datei sichern / Sicherung laden, Alle Daten herunterladen, Fehlerprotokoll (Kopieren, Leeren, automatisch senden), Datenmüll prüfen | `09`/`05` · export/dlall/err*/muell* · C | ⚠️ „Daten“ prüfen |
+| Hilfe und Feedback (Art, senden; Eingegangenes für Admin), Meldungen (Admin), App-Demo, Version | `09`/`09n` · fb*/rep*/demo · C | ⚠️ prüfen |
+| Transitland-Schlüssel | `09` · tl* · C | ➖ |
+| Nutzungsbedingungen nachträglich | `09` · C | ✅ `Konto/Nutzungsbedingungen` |
+
+## 6.6 Highlights
+
+Eigene Highlights (nur selbst erstellt): **Neu** → Reise wählen (Alle Reisen/einzelne), Fotos auswählen („n Fotos aus …“, Top), Kategorien, **Weiter**, Name, Titelbild, Sichtbarkeit, **Fertig**; Highlight öffnen = Story-Ansicht; Bearbeiten, **Highlight löschen**. Fremde Highlights auf deren Profil.
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Anlegen, ansehen, bearbeiten, löschen | `09c` · hl* · C | ✅ `Highlights`/`Teilen/HighlightErstellen` |
+
+## 6.7 Stories
+
+**Leiste** im Entdecken (07): „Deine Story“ + Stories der Freunde (Ring = neu). **Neue Story:** Foto aufnehmen oder wählen (Kamera/Mediathek, Reisefotos je Reise), **Ort anheften** (Suche, „Keinen Ort anheften“), **Personen markieren**, Sichtbarkeit (Freunde …), Text, **Teilen**. **Story ansehen:** antippen links/rechts = zurück/weiter, halten = Pause, nach unten wischen = schließen, nach oben = antworten/Ort; Story-Archiv (abgelaufene, nur für dich).
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Story erstellen (Foto, Ort, Markieren, Sichtbarkeit) | `09d` · st* · C | ✅ `Teilen/StoryErstellen` |
+| Story ansehen mit Gesten | `09d` · T („Wischen nach unten schließt …“) | ✅ `Fotos/StoryAnsicht` |
+| Story-Archiv | `09d` · starshow · C | ✅ |
+
+## 6.8 Reise ankündigen und Tipps
+
+Bereich: Reise, Zeitraum (`andate`), Empfänger (Freunde/Gruppen, „n Freunde gewählt“, Fertig), **Mitteilung senden** (Schalter), **Als Story teilen** (Std. in ihrer Story-Leiste), Senden. Empfänger: **Tipp schicken** (Ort oder Text, Suche). Besitzer: Liste „Tipps aus deiner Ankündigung“ – Behalten/Merken, Ausblenden/Wieder zeigen, Im Chat antworten, Ankündigung beenden, Erneut ankündigen.
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Ankündigen, Tipps schicken, Tipps verwalten | `09e` · an* · C | ✅ `Teilen/Ankuendigen*` |
+
+## 6.9 Personen markieren
+
+Auf Fotos/Stories Personen markieren (Freunde mit Suche, Fertig · n markiert); Markierte sehen „Mit mir“; **Mich entfernen** (mit Rückgängig), „In meinem Profil zeigen“.
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Markieren, ansehen, Mich entfernen, im Profil zeigen | `09k` · tg* · C | ✅ `Teilen/Markieren` (Rückgängig prüfen) |
+
+## 6.10 Melden und Blockieren
+
+Melden (Grund wählen) für Profil, Kommentar, Nachricht, Foto; Blockieren (Rückfrage, „Auch blockieren“ beim Melden); Blockiert-Liste mit **Freigeben**; Admin: eingegangene Meldungen (Profil, Löschen, Status).
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Melden / Blockieren / Blockiert-Liste | `09n`/`09f` · rep*/blkoff · C | ✅ `Sicherheit/`, `Profil/` |
+| Admin-Meldungen | `09n` · repin · C | ➖ (nur Web) |
+
+---
+
+## Fehlliste iPhone (Profil/Konto) → Thread „Fotos und Profil in der iPhone-App“
+
+1. Mitteilungen: Reiter nach Art (Erwähnungen, Antworten, …), Löschen mit **Rückgängig** – ❌/⚠️
+2. Einstellungen: Offline und Speicher, Gerätezugriff – ❌
+3. Daten (Sicherung laden/sichern, alle Daten herunterladen, Fehlerprotokoll) – prüfen
+4. Hilfe und Feedback senden – prüfen
+5. Dein Reisejahr (Story), Status-Filter der Reisen, Profil teilen per Link – prüfen
+6. Push-Einstellungen – erst mit Apple-Konto
