@@ -41,7 +41,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | **Nachricht gedrückt halten** | Reaktionen-Reihe (❤️ 😂 😮 😢 😡 👍 + weitere) über der angehobenen Blase, Datum, Menü **Antworten · Kopieren · Weiterleiten · Fixieren/Fixierung lösen · Info** (eigene) **· Sticker hinzufügen** (bald) **· Melden** (fremde) **· Für dich löschen** (Rückfrage) | `08` · chMsgMenu · T („Nachricht gedrückt halten“) | ✅ contextMenu (Sticker fehlt, bewusst „bald“) |
 | Reaktionen antippen | wer hat reagiert | `08` · chrxtap · C | ⚠️ Menü: wer hat reagiert, eigene entfernen, Reaktion wählen (Web: Tipp entfernt eigene) |
 | Ort-Karte | Auf der Karte zeigen · Merken · Einplanen · Foto antippen = Galerie | `08` · chmap/chwish/chplan/chplph · C | ✅ |
-| Tag-Karte | Stopps antippen, **Tag übernehmen** | `08` · chdystop/chdytake · C | ⚠️ prüfen |
+| Tag-Karte | Stopps antippen, **Tag übernehmen** | `08` · chdystop/chdytake · C | ⚠️ **Tag übernehmen** ✅ (`TagUebernehmenBlatt`: Reise + Tag wählen, alle eigenen offenen Reisen statt nur der aktuellen); Stopp antippen = Ortskarte ✅ |
 | Foto/Album | Vollbild wie Apple Fotos (wischen, nach unten schließen); Foto einer Reise zuordnen | `08` · chalv · C | ✅ `ChatMedien` |
 | Sprachnachricht | abspielen, Stelle wählen; Aufnahme: halten/verwerfen | `08` · chvoplay/chvoseek/vrdel · C | ✅ |
 | Abstimmung | Antwort wählen (Mehrfach optional), Stimmen ansehen, Beenden (Ersteller, Rückfrage) | `08` · chvote/chpollwho/chpollend · T | ✅ |
@@ -59,7 +59,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 
 | Option | Web | iPhone |
 | --- | --- | --- |
-| Panel mit drei Stufen, Ziehen folgt dem Finger | `08j` · T | ⚠️ Apple-Sheet (Stufen prüfen) |
+| Panel mit drei Stufen, Ziehen folgt dem Finger | `08j` · T | ⚠️ Apple-Blatt mit zwei Stufen (halb/ganz, `.bereich()`), Reiter Mediathek/Reisefotos statt Fotos/Orte (Vorschlag 1, Ferdinand 13.12. 20:39); Orte über Kachel „Ort teilen“ |
 | Fotos (eigene Reisefotos; Gerät: Album bis 10) | `08j`/`08` · C | ✅ |
 | Kamera | `08j` · cpCam · C | ✅ `KameraAufnahme` |
 | Ort teilen | `08j` · C | ✅ |
@@ -86,7 +86,7 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 | --- | --- | --- |
 | Kreise Suchen/Profil/Orte-Karte/Stumm | `08b` · C | ✅ `ChatInfo` |
 | Geteilt (Fotos, Orte, Links, Tage) | `08b` · chitab/chijump/chphfull · C | ✅ `ChatInfoSeiten` |
-| Orte-Karte (alle geteilten Orte auf kleiner Karte + Liste) | `08` · chPlsOpen/chplsgo · C | ⚠️ prüfen |
+| Orte-Karte (alle geteilten Orte auf kleiner Karte + Liste) | `08` · chPlsOpen/chplsgo · C | ✅ Chat-Info › Orte-Karte (`ChatGeteiltSeite` mit Karte) |
 | Gemeinsame Reisen, Abstimmungen | `08b` · chitrip · C | ✅ |
 | Suche im Chat mit „k von n“ | `08b` · chsgo/chsnext/chslist/chsx · C | ✅ „Im Chat suchen“ |
 | Chat-Design | `08b` · chlooktg/chlookreset · C | ✅ |
@@ -98,7 +98,7 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 
 - **Neue Gruppe:** Gewählte als runde Profilbilder oben (× entfernen, „n gewählt“), Umschalter **Freunde | Gruppen** (Freundesgruppe übernehmen), Name, „Gruppe mit Freunden erstellen“ (mind. 2). Nie automatisch. `08` · chgrp* · C · iPhone ✅ `NeuerChat`/`ChatVerwalten` (Freundesgruppen prüfen).
 - **Reisechat:** je Reise, nur Mitreisende, folgt der Reise; Systemzeilen zu Platzhaltern; Abstimmung über Alternativen („„…“ übernehmen“, „Auswählen und übernehmen“). `08` · rcOpen/rcslottake/rctakeopen · T · iPhone ✅ prüfen Übernehmen.
-- **Freunde nach Tipps fragen:** Bereich wie „Reise ankündigen“: Empfänger (Freunde/Gruppen/Alle), „An n Freunde senden“; Antworten (Orte) direkt merken. `08` · ask* · C · iPhone ⚠️ prüfen (Teilen/Ankündigen).
+- **Freunde nach Tipps fragen:** Bereich wie „Reise ankündigen“: Empfänger (Freunde/Gruppen/Alle), „An n Freunde senden“; Antworten (Orte) direkt merken. `08` · ask* · C · iPhone ✅ `TippsHolenBlatt(name:untertitel:)` (Chat/TippsHolen.swift); Einstieg im Entdecken/auf der Reiseseite hängen die Bereiche Fotos/Profil bzw. Planer ein.
 
 ---
 
@@ -110,6 +110,6 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 4. Zahl ungelesener Chats am Reiter – ❌ (01)
 5. ~~„Mehr“ beim Wischen als Bereich~~ – ✅ 13.12.
 6. Geteilte Ankunft (Navigation) – ❌ (abhängig von 02)
-7. ~~Entwurf je Chat, Nach-unten-Knopf, Herunterziehen~~ – ✅ 13.12.; Tag übernehmen (braucht Schreibweg Planer), Orte-Karte – prüfen
+7. ~~Entwurf je Chat, Nach-unten-Knopf, Herunterziehen~~ – ✅ 13.12.; ~~Tag übernehmen~~ ✅ 13.12.; Orte-Karte ✅
 8. ~~Fixierte Chats per Halten und Ziehen umsortieren~~ – ✅ 13.12. (`draggable`/`dropDestination`, Kern `ChatEinstellen.reihenfolge`)
 9. Nicht gesendete Nachricht erneut senden – ✅ 13.12. (Text; Fotos/Sprache kommen bei Fehler zurück ins Feld)

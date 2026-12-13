@@ -53,6 +53,13 @@ final class EntdeckenModell {
         if gebietSchluessel == nil { gebiet(nil) }
     }
 
+    /// Herunterziehen (Web: Kreisel im Entdecken): öffentliche Empfehlungen neu abfragen
+    func neuLaden(_ mitte: (Double, Double)?) async {
+        gebietSchluessel = nil
+        gebiet(mitte)
+        try? await Task.sleep(for: .milliseconds(600))
+    }
+
     /// Öffentliche Empfehlungen: rund um die gewählte Reise über 9 Geohash-Zellen, sonst die neuesten 100 (`pubLoad`)
     func gebiet(_ mitte: (Double, Double)?) {
         let zellen = mitte.map { EntdeckenListe.zellen($0.0, $0.1) } ?? []
@@ -213,6 +220,7 @@ struct EntdeckenSeite: View {
                             }
                             .scrollTargetBehavior(.paging)
                             .scrollPosition(id: $aktuell)
+                            .refreshable { await modell.neuLaden(mitte) }
                             .scrollIndicators(.hidden)
                             .leisteScrollen()
                         }

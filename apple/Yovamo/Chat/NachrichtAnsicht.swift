@@ -85,7 +85,7 @@ struct NachrichtZeile: View {
             if let f = m.foto { FotoKarte(foto: f) }
             if let o = m.ort { OrtKarteKlein(ort: o) { aktion(.ort(o)) } }
             if let a = m.ankunft { AnkunftKarte(ankunft: a) }
-            if let t = m.tag { TagKarte(tag: t) }
+            if let t = m.tag { TagKarte(tag: t, roh: m.tagRoh, von: m.von, vonName: modell.name(m.von), kannUebernehmen: kannSchreiben) }
             if let r = m.reise { ReiseKarte(reise: r) }
             if let k = m.kontakt { KontaktKarte(kontakt: k, modell: modell) }
             if let d = m.dokument { DokumentKarte(dokument: d) { aktion(.dokument(d)) } }
@@ -485,6 +485,14 @@ struct FotoKarte: View {
 
 struct TagKarte: View {
     let tag: GeteilterTag
+    var roh: JSONWert? = nil
+    var von = ""
+    var vonName = ""
+    var kannUebernehmen = false
+    @Environment(\.chatReisen) private var reisen
+    @State private var uebernehmen = false
+    @State private var ortOffen: GeteilterOrt?
+
     var body: some View {
         Karte {
             HStack(spacing: 8) {
@@ -502,14 +510,38 @@ struct TagKarte: View {
                 .font(.caption).foregroundStyle(Farbe.leise)
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(Array(tag.stopps.enumerated()), id: \.offset) { i, s in
-                    HStack(spacing: 8) {
-                        Text("\(i + 1)").font(.caption2.monospacedDigit()).foregroundStyle(Farbe.leise).frame(width: 16)
-                        Image(systemName: kategorieSymbol(s.kategorie)).font(.caption).foregroundStyle(Farbe.leise).frame(width: 16)
-                        Text(s.name).font(.footnote).foregroundStyle(Farbe.text).lineLimit(1)
+                    // Stopp antippen = Ortskarte (chdystop)
+                    Button { ortOffen = ChatTeilen.stoppOrt(roh, i) } label: {
+                        HStack(spacing: 8) {
+                            Text("\(i + 1)").font(.caption2.monospacedDigit()).foregroundStyle(Farbe.leise).frame(width: 16)
+                            Image(systemName: kategorieSymbol(s.kategorie)).font(.caption).foregroundStyle(Farbe.leise).frame(width: 16)
+                            Text(s.name).font(.footnote).foregroundStyle(Farbe.text).lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .disabled(ChatTeilen.stoppOrt(roh, i)?.breite == nil)
                 }
             }
             .padding(.top, 2)
+            // Tag übernehmen (chdytake): Stopps in einen eigenen Tag einplanen
+            if kannUebernehmen, roh != nil, !reisen.filter({ !$0.istZiel && !$0.geloescht && !$0.abgeschlossen }).isEmpty {
+                Button { uebernehmen = true } label: {
+                    Label("Tag übernehmen", systemImage: "calendar.badge.plus")
+                        .font(.footnote.weight(.semibold))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .padding(.top, 4)
+            }
+        }
+        .sheet(item: $ortOffen) { o in OrtKarte(ort: o) }
+        .sheet(isPresented: $uebernehmen) {
+            if let roh {
+                TagUebernehmenBlatt(roh: roh, von: von, vonName: vonName,
+                                    reisen: reisen.filter { !$0.istZiel && !$0.geloescht && !$0.abgeschlossen })
+            }
         }
     }
 }

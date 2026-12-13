@@ -276,11 +276,43 @@ nonisolated private struct Achteck: Shape {
 struct EigeneWeltkarte: View {
     let welt: WeltModell
     let beitraege: [Beitrag]
+    /// für „Dein Reisejahr“ (wm-yr); leer = ohne Knopf
+    var koepfe: [ReiseKopf] = []
+    var ich = ""
     @State private var gewaehlt: String?
+    @State private var jahrStory: Int?
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            karte
+            if let y = JahresRueckblick.jahr(koepfe, heute: heuteSchluessel(), ich: ich) {
+                // Web: Knopf „Dein Reisejahr“ unter der Weltkarte (wm-yr → openYearStory)
+                Button { jahrStory = y } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "play.fill").font(.system(size: 12))
+                            .frame(width: 34, height: 34).background(Farbe.akzent, in: Circle()).foregroundStyle(.white)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Dein Reisejahr \(String(y))").font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text)
+                            Text("Alle Reisen des Jahres als Story").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
+                        }
+                        Spacer()
+                    }
+                    .padding(10)
+                    .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .fullScreenCover(item: Binding(get: { jahrStory.map(JahrZiel.init) }, set: { jahrStory = $0?.id })) { z in
+            JahresStoryLader(jahr: z.id, koepfe: koepfe, ich: ich)
+        }
+    }
+
+    private struct JahrZiel: Identifiable { let id: Int }
+
+    private var karte: some View {
         let reisen = Dictionary((welt.staedte + welt.geplant).map { ($0.reise, $0) }, uniquingKeysWith: { a, _ in a })
-        Map(selection: $gewaehlt) {
+        return Map(selection: $gewaehlt) {
             ForEach(welt.besucht) { p in
                 Annotation("", coordinate: .init(latitude: p.breite, longitude: p.laenge)) {
                     Circle().fill(Farbe.akzent.opacity(0.75)).frame(width: 7, height: 7)
