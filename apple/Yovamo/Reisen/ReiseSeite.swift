@@ -10,6 +10,7 @@ struct ReiseSeite: View {
     let beobachter: Bool
     @State private var galerie: GalerieAuswahl?
     @State private var mediathek = false
+    @State private var zuordnen = false
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     private var heute: String { heuteSchluessel() }
@@ -35,7 +36,7 @@ struct ReiseSeite: View {
         .fullScreenCover(item: $galerie) { g in
             FotoGalerie(reise: reise.id, fotos: g.fotos, aktuell: g.start, texte: reise.fotoTexte)
         }
-        .modifier(MediathekWennModell(modell: modell, offen: $mediathek))
+        .modifier(MediathekWennModell(modell: modell, offen: $mediathek, zuordnen: $zuordnen))
     }
 
     // MARK: Status
@@ -92,7 +93,10 @@ struct ReiseSeite: View {
                     RundKnopf(symbol: "bed.double", text: "Unterkünfte", zahl: reise.unterkunftKandidaten.count)
                 }
             }
-            if modell?.kannAendern == true && !reise.istOption {
+            if modell?.kannAendern == true && reise.roh["nach"]?.istWahr == true {
+                // nachgetragene Reise: Fotos je Stadt zuordnen (Web `rnPhStart`)
+                Button { zuordnen = true } label: { RundKnopf(symbol: "photo.on.rectangle", text: "Fotos zuordnen") }
+            } else if modell?.kannAendern == true && !reise.istOption {
                 Button { mediathek = true } label: { RundKnopf(symbol: "photo.on.rectangle", text: "Fotos") }
                     .accessibilityLabel("Fotos aus der Mediathek hinzufügen")
             }
@@ -308,7 +312,8 @@ struct TitelBild: View {
 private struct MediathekWennModell: ViewModifier {
     let modell: ReiseModell?
     @Binding var offen: Bool
+    @Binding var zuordnen: Bool
     func body(content: Content) -> some View {
-        if let modell { content.mediathekImport(modell, offen: $offen) } else { content }
+        if let modell { content.mediathekImport(modell, offen: $offen).fotosZuordnen(modell, offen: $zuordnen) } else { content }
     }
 }
