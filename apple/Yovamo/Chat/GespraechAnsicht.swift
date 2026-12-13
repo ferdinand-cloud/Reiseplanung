@@ -33,6 +33,9 @@ struct GespraechAnsicht: View {
     /// Uhr für „schreibt …“ (alle 2 s; statt TimelineView, siehe Absturz AsyncRenderer 13.12.)
     @State private var uhr = Date()
     @State private var blockZiel: BlockZiel?
+    @State private var fotoWahl = false
+    @State private var umfrageNeu = false
+    @State private var umfrageEnde: ChatNachricht?
     private var sicherheit: Sicherheit { .shared }
     @Environment(\.scenePhase) private var phase
 
@@ -120,6 +123,17 @@ struct GespraechAnsicht: View {
             }
         }
         .meldenAblauf($meldung)
+        .photosPicker(isPresented: $fotoWahl, selection: $auswahl, maxSelectionCount: max(1, ChatSenden.albumMax - fotos.count), matching: .images)
+        .sheet(isPresented: $umfrageNeu) {
+            UmfrageNeu { frage, antworten, mehrere in umfrageSenden(frage, antworten, mehrere) }
+        }
+        .confirmationDialog("Abstimmung beenden?", isPresented: Binding(get: { umfrageEnde != nil }, set: { if !$0 { umfrageEnde = nil } }),
+                            titleVisibility: .visible, presenting: umfrageEnde) { m in
+            Button("Beenden", role: .destructive) { g.umfrageBeenden(m) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { _ in
+            Text("Danach kann niemand mehr abstimmen.")
+        }
         .navigationDestination(isPresented: $infoOffen) {
             ChatInfo(cid: cid, modell: modell, g: g, reisen: reisen, zurListe: zurListe)
         }
@@ -171,6 +185,18 @@ struct GespraechAnsicht: View {
             g.lesestellen(mitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
                           ich: modell.ich, an: modell.lesebestaetigungAn)
         }
+    }
+
+    private func umfrageSenden(_ frage: String, _ antworten: [String], _ mehrere: Bool) {
+        guard let c = chat, let m = ChatTeilen.umfrageNachricht(von: modell.ich, frage: frage, antworten: antworten, mehrere: mehrere, at: ChatLogik.jetztMs()) else { return }
+        if Wortfilter.anstoessig(([frage] + antworten).joined(separator: " ")) { g.setzeText(Wortfilter.hinweis); return }
+        let partner = c.partner(ich: modell.ich)
+        Task {
+            _ = await g.sendenRoh(m, letzteText: ChatTeilen.umfrageLetzte(frage.trimmingCharacters(in: .whitespacesAndNewlines)), ich: modell.ich,
+                                  meinName: modell.personen.personen[modell.ich]?.name ?? "", partner: partner,
+                                  partnerName: partner.isEmpty ? "" : modell.name(partner))
+        }
+        withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
     }
 
     private func sperrText(_ c: Chat?) -> String {
@@ -278,15 +304,19 @@ struct GespraechAnsicht: View {
                     aufnahmeLeiste(c)
                 } else {
                 HStack(alignment: .bottom, spacing: 8) {
-                    PhotosPicker(selection: $auswahl, maxSelectionCount: max(1, ChatSenden.albumMax - fotos.count), matching: .images) {
+                    Menu {
+                        Button("Fotos", systemImage: "photo.on.rectangle") { fotoWahl = true }
+                            .disabled(fotos.count >= ChatSenden.albumMax)
+                        Button("Abstimmung", systemImage: "chart.bar") { umfrageNeu = true }
+                    } label: {
                         Image(systemName: "plus")
                             .font(.system(size: 19, weight: .regular))
                             .foregroundStyle(Farbe.text)
                             .frame(width: 42, height: 42)
                             .glassEffect(.regular.interactive(), in: .circle)
                     }
-                    .disabled(fotos.count >= ChatSenden.albumMax || sendet)
-                    .accessibilityLabel("Fotos anhängen")
+                    .disabled(sendet)
+                    .accessibilityLabel("Anhängen")
                     TextField(fotos.isEmpty ? "Nachricht" : "Bildunterschrift", text: $text, axis: .vertical)
                         .lineLimit(1...6)
                         .focused($fokus)
@@ -504,6 +534,10 @@ struct GespraechAnsicht: View {
             fokus = true
         case .reagieren(let e):
             g.reagieren(m, emoji: e, ich: modell.ich)
+        case .abstimmen(let k):
+            g.abstimmen(m, schluessel: k, ich: modell.ich)
+        case .umfrageBeenden:
+            umfrageEnde = m
         case .verbergen:
             modell.nachrichtVerbergen(cid, m.id)
         case .melden:
@@ -533,4 +567,6 @@ nonisolated enum NachrichtAktion {
     case reagieren(String)
     case verbergen
     case melden
+    case abstimmen(String)
+    case umfrageBeenden
 }

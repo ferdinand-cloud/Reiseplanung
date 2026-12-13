@@ -114,6 +114,7 @@ struct ChatListe: View {
                     }
                 }
                 .listStyle(.plain)
+                .leisteScrollen()
             }
         }
         .confirmationDialog("Chat löschen?", isPresented: Binding(get: { loeschenFrage != nil }, set: { if !$0 { loeschenFrage = nil } }),

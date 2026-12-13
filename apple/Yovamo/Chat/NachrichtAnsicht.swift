@@ -68,7 +68,10 @@ struct NachrichtZeile: View {
                 }
                 .buttonStyle(.plain)
             }
-            if let u = m.umfrage { UmfrageKarte(umfrage: u, modell: modell) }
+            if let u = m.umfrage {
+                UmfrageKarte(umfrage: u, modell: modell, kannAbstimmen: kannSchreiben,
+                             kannBeenden: kannSchreiben && !u.beendet && (eigen || u.platzhalter), aktion: aktion)
+            }
             if let f = m.foto { FotoKarte(foto: f) }
             if let o = m.ort { OrtKarteKlein(ort: o) { aktion(.ort(o)) } }
             if let a = m.ankunft { AnkunftKarte(ankunft: a) }
@@ -385,35 +388,93 @@ struct TagKarte: View {
 struct UmfrageKarte: View {
     let umfrage: Umfrage
     let modell: ChatModell
+    var kannAbstimmen = false
+    var kannBeenden = false
+    var aktion: (NachrichtAktion) -> Void = { _ in }
+    @State private var werOffen = false
+
     var body: some View {
         let z = umfrage.zaehlung
         let maxi = max(1, z.max() ?? 1)
         let mein = Set(umfrage.stimmen[modell.ich] ?? [])
+        let offen = kannAbstimmen && !umfrage.beendet
         Karte {
             kopfZeile("chart.bar", umfrage.frage.isEmpty ? "Abstimmung" : umfrage.frage)
             Text(umfrage.beendet ? "Beendet" : umfrage.mehrere ? "Mehrere Antworten möglich" : "Eine Antwort")
                 .font(.caption).foregroundStyle(Farbe.leise)
             ForEach(Array(umfrage.antworten.enumerated()), id: \.offset) { i, a in
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack {
-                        Image(systemName: mein.contains(a.schluessel) ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(mein.contains(a.schluessel) ? Farbe.akzent : Farbe.leise)
-                        Text(a.text).font(.footnote).foregroundStyle(Farbe.text)
-                        Spacer()
-                        Text("\(z[i])").font(.footnote.monospacedDigit()).foregroundStyle(Farbe.leise)
-                    }
-                    GeometryReader { g in
+                Button {
+                    if offen { aktion(.abstimmen(a.schluessel)) }
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Image(systemName: mein.contains(a.schluessel) ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(mein.contains(a.schluessel) ? Farbe.akzent : Farbe.leise)
+                            Text(a.text).font(.footnote).foregroundStyle(Farbe.text).multilineTextAlignment(.leading)
+                            Spacer()
+                            Text("\(z[i])").font(.footnote.monospacedDigit()).foregroundStyle(Farbe.leise)
+                        }
                         Capsule().fill(Farbe.feld)
+                            .frame(height: 4)
                             .overlay(alignment: .leading) {
-                                Capsule().fill(Farbe.akzent.opacity(0.7)).frame(width: g.size.width * CGFloat(z[i]) / CGFloat(maxi))
+                                Capsule().fill(Farbe.akzent.opacity(0.7))
+                                    .scaleEffect(x: CGFloat(z[i]) / CGFloat(maxi), y: 1, anchor: .leading)
                             }
                     }
-                    .frame(height: 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!offen)
+                .accessibilityValue(mein.contains(a.schluessel) ? "gewählt, \(z[i]) Stimmen" : "\(z[i]) Stimmen")
+            }
+            HStack {
+                Text(umfrage.teilnehmer == 1 ? "1 Person hat abgestimmt" : "\(umfrage.teilnehmer) Personen haben abgestimmt")
+                    .font(.caption2).foregroundStyle(Farbe.leise)
+                Spacer()
+                if umfrage.teilnehmer > 0 {
+                    Button("Stimmen") { werOffen = true }.font(.caption2)
+                }
+                if kannBeenden {
+                    Button("Beenden") { aktion(.umfrageBeenden) }.font(.caption2)
                 }
             }
-            Text(umfrage.teilnehmer == 1 ? "1 Person hat abgestimmt" : "\(umfrage.teilnehmer) Personen haben abgestimmt")
-                .font(.caption2).foregroundStyle(Farbe.leise)
+            if umfrage.platzhalter && !umfrage.beendet {
+                Text("Übernehmen geht im Tagesplan beim Platzhalter.")
+                    .font(.caption2).foregroundStyle(Farbe.leise)
+            }
         }
+        .sheet(isPresented: $werOffen) { StimmenAnsicht(umfrage: umfrage, modell: modell) }
+    }
+}
+
+/// Wer hat was gewählt (chPollWho)
+struct StimmenAnsicht: View {
+    let umfrage: Umfrage
+    let modell: ChatModell
+    @Environment(\.dismiss) private var schliessen
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(Array(umfrage.antworten.enumerated()), id: \.offset) { _, a in
+                    let wer = umfrage.stimmen.filter { $0.value.contains(a.schluessel) }.map(\.key)
+                        .sorted { ($0 == modell.ich ? 0 : 1, modell.name($0)) < ($1 == modell.ich ? 0 : 1, modell.name($1)) }
+                    Section("\(a.text) · \(wer.count == 1 ? "1 Stimme" : "\(wer.count) Stimmen")") {
+                        if wer.isEmpty { Text("Noch niemand").foregroundStyle(Farbe.leise) }
+                        ForEach(wer, id: \.self) { u in
+                            HStack(spacing: 10) {
+                                PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 32)
+                                Text(u == modell.ich ? "Du" : modell.name(u))
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle(umfrage.frage.isEmpty ? "Stimmen" : umfrage.frage)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 

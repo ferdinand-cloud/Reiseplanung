@@ -153,3 +153,45 @@ final class GespraechModell {
         chatRef.updateData(["typ.\(ich)": 0])
     }
 }
+
+// MARK: - Abstimmungen und geteilte Inhalte (Freigabe Ferdinand 13.12.2026 15:24)
+
+extension GespraechModell {
+    /// beliebige Nachricht mit Chat-Dokument in einem Schritt senden (`chCommit`)
+    func sendenRoh(_ nachricht: [String: Any], letzteText: String, ort: String = "", ich: String, meinName: String,
+                   partner: String, partnerName: String) async -> Bool {
+        guard !ich.isEmpty else { return false }
+        let at = (nachricht["at"] as? Int64) ?? ChatLogik.jetztMs()
+        var m = nachricht
+        m["at"] = at
+        m["from"] = ich
+        let b = Firestore.firestore().batch()
+        b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: meinName, partner: partner, partnerName: partnerName,
+                                        at: at, letzteText: letzteText, ort: ort), forDocument: Firestore.firestore().collection("chats").document(cid), merge: true)
+        b.setData(m, forDocument: Firestore.firestore().collection("chats").document(cid).collection("msgs").document())
+        do {
+            try await b.commit()
+            setzeText(nil)
+            return true
+        } catch {
+            setzeFehler(error, was: "Nachricht")
+            return false
+        }
+    }
+
+    /// Stimme umschalten (`chVote`): nur der eigene Eintrag `pv.{uid}`
+    func abstimmen(_ m: ChatNachricht, schluessel: String, ich: String) {
+        guard let u = m.umfrage, !u.beendet, !ich.isEmpty else { return }
+        let a = u.umschalten(ich: ich, schluessel)
+        Firestore.firestore().collection("chats").document(cid).collection("msgs").document(m.id)
+            .updateData(["pv.\(ich)": u.speicherWert(a)]) { [weak self] f in
+                guard f != nil else { return }
+                MainActor.assumeIsolated { self?.setzeText("Stimme nicht gespeichert") }
+            }
+    }
+
+    /// Beenden darf, wer sie gestellt hat (bei Platzhalter-Abstimmungen alle Mitreisenden)
+    func umfrageBeenden(_ m: ChatNachricht) {
+        Firestore.firestore().collection("chats").document(cid).collection("msgs").document(m.id).updateData(["poll.end": true])
+    }
+}

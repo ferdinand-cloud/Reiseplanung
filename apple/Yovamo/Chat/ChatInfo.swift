@@ -145,6 +145,7 @@ struct ChatInfo: View {
                 if let fehler { Text(fehler).foregroundStyle(Farbe.loeschen) }
             }
         }
+        .ohneLeiste()
         .navigationTitle(c.gruppe ? "Gruppeninfo" : "Kontaktinfo")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { name = c.name }
