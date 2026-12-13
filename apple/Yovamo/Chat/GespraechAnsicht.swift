@@ -14,6 +14,8 @@ struct GespraechAnsicht: View {
     var zurListe: () -> Void = {}
     /// aus „Mehr“ der Übersicht (chInfoFor): Chat öffnen und gleich die Chat-Info zeigen
     var infoBeimStart = false
+    /// aus der Nachrichtensuche: nach dem Laden zu dieser Nachricht springen
+    var springeZu: String?
 
     @State private var g: GespraechModell
     @State private var infoOffen = false
@@ -53,12 +55,13 @@ struct GespraechAnsicht: View {
     private var sicherheit: Sicherheit { .shared }
     @Environment(\.scenePhase) private var phase
 
-    init(cid: String, modell: ChatModell, reisen: [ReiseKopf], zurListe: @escaping () -> Void = {}, infoBeimStart: Bool = false) {
+    init(cid: String, modell: ChatModell, reisen: [ReiseKopf], zurListe: @escaping () -> Void = {}, infoBeimStart: Bool = false, springeZu: String? = nil) {
         self.cid = cid
         self.modell = modell
         self.reisen = reisen
         self.zurListe = zurListe
         self.infoBeimStart = infoBeimStart
+        self.springeZu = springeZu
         _g = State(initialValue: GespraechModell(cid: cid))
     }
 
@@ -92,6 +95,7 @@ struct GespraechAnsicht: View {
                     zeile(z, chat: c)
                         .id(z.id)
                 }
+                ForEach(g.fehlgeschlagen) { f in fehlZeile(f, c: c) }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -101,15 +105,8 @@ struct GespraechAnsicht: View {
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGFloat.self) { geo in
             geo.contentSize.height + geo.contentInsets.bottom - geo.containerSize.height - geo.contentOffset.y
-        } action: { _, rest in
-            let an = untenZeigen ? rest > 120 : rest > 320
-            if an != untenZeigen { withAnimation(.spring(duration: 0.3)) { untenZeigen = an } }
-        }
-        .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.3) { ids in
-            let sichtbar = Set(ids)
-            let at = sichtbar.isEmpty ? 0 : (g.nachrichten.filter { sichtbar.contains($0.id) }.map(\.at).max() ?? 0)
-            if at > gesehenBis { gesehenBis = at }
-        }
+        } action: { _, rest in untenAbstand(rest) }
+        .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.3) { sichtbarMerken($0) }
         .overlay {
             if g.laedt && g.nachrichten.isEmpty { ProgressView() }
         }
@@ -134,20 +131,7 @@ struct GespraechAnsicht: View {
                 .padding(.horizontal, 12)
             }
         }
-        .safeAreaBar(edge: .bottom) {
-            eingabe(c)
-                .overlay(alignment: .topTrailing) {
-                    if untenZeigen {
-                        let neue = sichtbar.filter { $0.von != modell.ich && $0.system == nil && $0.at > gesehenBis }.count
-                        NachUntenKnopf(neue: neue) {
-                            withAnimation(.smooth(duration: 0.35)) { position.scrollTo(edge: .bottom) }
-                        }
-                        .alignmentGuide(.top) { d in d[.bottom] + 12 }
-                        .padding(.trailing, 12)
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
-                    }
-                }
-        }
+        .safeAreaBar(edge: .bottom) { untenLeiste(c, sichtbar: sichtbar) }
         .background {
             if let a = e.aussehen, !a.istStandard { ChatHintergrund(aussehen: a, foto: e.hintergrundFoto).ignoresSafeArea() }
         }
@@ -263,8 +247,9 @@ struct GespraechAnsicht: View {
     }
 
     private func ablauf<V: View>(_ v: V, c: Chat?) -> some View {
-        v
+        folgen(v, c: c)
         .onAppear {
+            modell.offenerChat = cid
             sicherheit.starten(uid: modell.ich)
             g.starten()
             if let c, modell.ungelesen(c) { neuAb = modell.gelesenBis(c) }
@@ -278,6 +263,7 @@ struct GespraechAnsicht: View {
             lesen()
         }
         .onDisappear {
+            if modell.offenerChat == cid { modell.offenerChat = nil }
             g.tippenStopp(ich: modell.ich)
             _ = aufnahme.beenden(behalten: false)
             g.stoppen()
@@ -286,6 +272,57 @@ struct GespraechAnsicht: View {
         .onChange(of: c?.letzte?.at) { lesen() }
         .onChange(of: phase) { if phase == .active { lesen() } else { g.tippenStopp(ich: modell.ich) } }
         .onChange(of: auswahl) { Task { await fotosUebernehmen(auswahl) } }
+        .task(id: "\(c?.mitglieder.joined() ?? "")|\(modell.lesebestaetigungAn)") {
+            g.lesestellen(mitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
+                          ich: modell.ich, an: modell.lesebestaetigungAn)
+        }
+    }
+
+    /// Treffer der Suche: ältere Seiten nachladen, bis die Nachricht da ist (höchstens 10), dann mittig zeigen
+    private func zuNachricht(_ mid: String) async {
+        var n = 0
+        while !g.nachrichten.contains(where: { $0.id == mid }) && g.aeltereMoeglich && n < 10 {
+            await g.aeltereLaden()
+            n += 1
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        try? await Task.sleep(for: .milliseconds(150))
+        withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: mid, anchor: .center) }
+    }
+
+    /// Eingabe mit dem Nach-unten-Knopf darüber
+    private func untenLeiste(_ c: Chat?, sichtbar: [ChatNachricht]) -> some View {
+        eingabe(c)
+            .overlay(alignment: .topTrailing) {
+                if untenZeigen {
+                    NachUntenKnopf(neue: neueUnten(sichtbar)) {
+                        withAnimation(.smooth(duration: 0.35)) { position.scrollTo(edge: .bottom) }
+                    }
+                    .alignmentGuide(.top) { d in d[.bottom] + 12 }
+                    .padding(.trailing, 12)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                }
+            }
+    }
+
+    private func neueUnten(_ sichtbar: [ChatNachricht]) -> Int {
+        sichtbar.filter { $0.von != modell.ich && $0.system == nil && $0.at > gesehenBis }.count
+    }
+
+    private func sichtbarMerken(_ ids: [String]) {
+        let s = Set(ids)
+        let at = s.isEmpty ? 0 : (g.nachrichten.filter { s.contains($0.id) }.map(\.at).max() ?? 0)
+        if at > gesehenBis { gesehenBis = at }
+    }
+
+    private func untenAbstand(_ rest: CGFloat) {
+        let an = untenZeigen ? rest > 120 : rest > 320
+        if an != untenZeigen { withAnimation(.spring(duration: 0.3)) { untenZeigen = an } }
+    }
+
+    /// Entwurf speichern, Sprung beim Öffnen (eigene Kette, sonst prüft der Compiler zu lange)
+    private func folgen<V: View>(_ v: V, c: Chat?) -> some View {
+        v
         .onChange(of: text) {
             if kannSchreiben(c) { g.tippen(text, ich: modell.ich) }
             modell.entwurf(cid, text: text, antwort: antwort?.id ?? entwurfAntwort)
@@ -299,11 +336,11 @@ struct GespraechAnsicht: View {
             // beim Öffnen zur ersten ungelesenen Nachricht springen (Trennlinie direkt unter dem Kopf)
             guard !g.laedt, !neuGesetzt else { return }
             neuGesetzt = true
+            if let mid = springeZu {
+                Task { await zuNachricht(mid) }
+                return
+            }
             if neuAb != nil { position.scrollTo(id: "neu", anchor: .top) }
-        }
-        .task(id: "\(c?.mitglieder.joined() ?? "")|\(modell.lesebestaetigungAn)") {
-            g.lesestellen(mitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
-                          ich: modell.ich, an: modell.lesebestaetigungAn)
         }
     }
 
@@ -509,8 +546,56 @@ struct GespraechAnsicht: View {
                 ok = await g.fotosSenden(fs, text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
                 sendet = false
             }
-            if !ok && text.isEmpty && fotos.isEmpty { text = t; antwort = a; fotos = fs }
+            if ok { return }
+            if fs.isEmpty {
+                // wie die Web-App: Blase bleibt blass mit „!“ stehen, Antippen sendet erneut
+                g.fehlgeschlagen.append(.init(text: t, antwortAuf: a, at: ChatLogik.jetztMs()))
+                g.setzeText(nil)
+            } else if text.isEmpty && fotos.isEmpty {
+                text = t; antwort = a; fotos = fs
+            }
         }
+    }
+
+    /// Nicht gesendete Nachricht erneut senden (chRetry)
+    private func erneutSenden(_ f: GespraechModell.Fehlgeschlagen, c: Chat?) {
+        guard let c else { return }
+        g.fehlgeschlagen.removeAll { $0.id == f.id }
+        let partner = c.partner(ich: modell.ich)
+        let mein = modell.personen.personen[modell.ich]?.name ?? ""
+        let pn = partner.isEmpty ? "" : modell.name(partner)
+        Task {
+            let ok = await g.senden(text: f.text, antwortAuf: f.antwortAuf, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
+            if !ok { g.fehlgeschlagen.append(.init(text: f.text, antwortAuf: f.antwortAuf, at: f.at)) }
+        }
+    }
+
+    private func fehlZeile(_ f: GespraechModell.Fehlgeschlagen, c: Chat?) -> some View {
+        HStack(alignment: .bottom, spacing: 6) {
+            Spacer(minLength: 60)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(f.text)
+                    .font(.system(size: 16))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 8)
+                    .background(Farbe.akzent.opacity(0.45), in: .rect(cornerRadius: 18))
+                Text("Nicht gesendet").font(.caption2).foregroundStyle(Farbe.loeschen)
+            }
+            Menu {
+                Button("Erneut senden", systemImage: "arrow.clockwise") { erneutSenden(f, c: c) }
+                Button("Löschen", systemImage: "trash", role: .destructive) { g.fehlgeschlagen.removeAll { $0.id == f.id } }
+            } label: {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Farbe.loeschen)
+            } primaryAction: {
+                erneutSenden(f, c: c)
+            }
+            .accessibilityLabel("Nicht gesendet – antippen sendet erneut")
+            .padding(.bottom, 20)
+        }
+        .padding(.top, 4)
     }
 
     /// Ausgewählte Fotos vorbereiten (JPEG ≤ 1600 px + Vorschau)

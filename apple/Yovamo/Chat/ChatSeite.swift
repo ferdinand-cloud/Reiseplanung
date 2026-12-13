@@ -35,6 +35,8 @@ struct ChatSeite: View {
                     switch ziel {
                     case .chat(let cid):
                         GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen) { pfad = NavigationPath() }
+                    case .nachricht(let cid, let mid):
+                        GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen, zurListe: { pfad = NavigationPath() }, springeZu: mid)
                     case .info(let cid):
                         GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen, zurListe: { pfad = NavigationPath() }, infoBeimStart: true)
                     case .neu:
@@ -68,6 +70,8 @@ nonisolated enum ChatZiel: Hashable {
     case neu
     /// Chat mit offener Chat-Info („Mehr“ › Kontakt-/Gruppeninfo)
     case info(String)
+    /// Treffer der Nachrichtensuche: Chat öffnen und zur Nachricht springen (chopenm)
+    case nachricht(String, String)
 }
 
 struct ChatListe: View {
@@ -109,7 +113,7 @@ struct ChatListe: View {
                         if !msgs.isEmpty {
                             Section("Nachrichten") {
                                 ForEach(msgs, id: \.nachricht.id) { x in
-                                    NavigationLink(value: ChatZiel.chat(x.chat.id)) {
+                                    NavigationLink(value: ChatZiel.nachricht(x.chat.id, x.nachricht.id)) {
                                         NachrichtTreffer(chat: x.chat, nachricht: x.nachricht, text: x.text, modell: modell,
                                                          titel: modell.titel(x.chat, reisen: reisen))
                                     }
@@ -143,6 +147,7 @@ struct ChatListe: View {
                 .listStyle(.plain)
                 // keine Pfeile rechts in den Zeilen (Web-App zeigt keine)
                 .navigationLinkIndicatorVisibility(.hidden)
+                .refreshable { await modell.neuLaden() }
                 .leisteScrollen()
             }
         }

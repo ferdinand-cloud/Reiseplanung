@@ -21,6 +21,8 @@ final class ChatModell {
     var geladen: [String: [ChatNachricht]] = [:]
     /// Entwürfe je Chat (nur auf dem Gerät, ChatGesten.swift)
     var entwuerfe: [String: ChatEntwurf] = [:]
+    /// gerade offener Chat (kein Hinweis-Banner für ihn)
+    @ObservationIgnored var offenerChat: String?
 
     /// Durchsuchbarer Text einer Nachricht (chsText): Text, Ort, Abstimmung mit Antworten, Dokument
     static func suchText(_ m: ChatNachricht) -> String {
@@ -82,6 +84,7 @@ final class ChatModell {
         chats = (s?.documents ?? []).map { Chat(id: $0.documentID, felder: $0.data(), ich: ich) }
         personen.beobachten(Set(chats.flatMap { $0.mitglieder }))
         zustellen()
+        if s?.metadata.isFromCache == false || !chats.isEmpty { ChatHinweis.shared.pruefen(chats, modell: self) }
     }
 
     /// Bildvergleich (Vorschau): feste Chats ohne Firebase
@@ -89,9 +92,16 @@ final class ChatModell {
         self.ich = ich; self.chats = chats; self.gelesen = gelesen; laedt = false
     }
 
+    /// Herunterziehen in der Übersicht: Chats einmal vom Server holen; die Horcher zeigen das Ergebnis (Liste zuckt nicht)
+    func neuLaden() async {
+        guard FirebaseStart.an, !ich.isEmpty else { return }
+        _ = try? await db.collection("chats").whereField("members", arrayContains: ich).getDocuments(source: .server)
+    }
+
     func stoppen() {
         horcher.forEach { $0.remove() }
         horcher = []
+        ChatHinweis.shared.zuruecksetzen()
         personen.stoppen()
         chats = []
         gelesen = [:]
