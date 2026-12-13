@@ -118,6 +118,17 @@ import Testing
         #expect(w?.ort == "Katz" && ((w?.nachricht["place"] as? [String: Any])?["la"] as? Double) == 1.0)
         let u = ChatNachricht(id: "u", felder: ["from": "a", "at": 1, "poll": ["q": "?", "o": [["t": "a"], ["t": "b"]]]])
         #expect(ChatTeilen.weiterleitung(u) == nil)
+        let ph = ChatNachricht(id: "p", felder: ["from": "a", "at": 1, "t": "", "photo": ["ph": "phabc", "pid": "p1", "gid": "t1", "n": "Katz", "c": "essen", "trip": "NY"]])
+        let wp = ChatTeilen.weiterleitung(ph)
+        #expect(wp?.ort == "Foto · Katz")
+        #expect((wp?.nachricht["photo"] as? [String: Any])?["pid"] as? String == "p1")
+        let tg = ChatNachricht(id: "d", felder: ["from": "a", "at": 1, "t": "", "day": ["dn": 2, "dt": "Mi., 3. Dez.", "trip": "NY", "km": 3.5,
+                                                                                         "st": [["n": "Katz", "c": "essen"]]]])
+        let wt = ChatTeilen.weiterleitung(tg)
+        #expect(wt?.ort == "Tag 2 · Mi., 3. Dez.")
+        let tagFeld = wt?.nachricht["day"] as? [String: Any]
+        #expect(tagFeld?["dn"] as? Int64 == 2)
+        #expect(tagFeld?["km"] as? Double == 3.5)
         let f = ChatTeilen.fixierung(t, ich: "b", at: 5)
         #expect(f["id"] as? String == "m" && f["t"] as? String == "Hallo" && f["from"] as? String == "a" && f["by"] as? String == "b")
     }

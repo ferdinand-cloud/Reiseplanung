@@ -110,22 +110,48 @@ extension ChatTeilen {
 
     public static func reiseLetzte(_ name: String) -> String { "Reise · " + name }
 
-    /// Weiterleiten (`chFwdTo`): Text und Ort gehen als neue Nachricht mit `fwd: true`; nil = für diese Art noch nicht verfügbar
-    /// (Alben, Abstimmungen, Sprachnachrichten wie im Web; Foto/Tag vorerst auch nicht, weil die App deren Rohdaten nicht hält)
+    /// Weiterleiten (`chFwdTo`): Text, Ort, Foto und Tag gehen als neue Nachricht mit `fwd: true`; nil = für diese Art nicht
+    /// vorgesehen (Alben, Abstimmungen, Sprachnachrichten, Reisen, Kontakte, PDFs wie im Web). `ort` = Zeile `last.place`.
     public static func weiterleitung(_ m: ChatNachricht) -> (nachricht: [String: Any], ort: String)? {
-        if !m.album.isEmpty || m.umfrage != nil || m.sprache != nil || m.foto != nil || m.tag != nil || m.bild != nil
+        if !m.album.isEmpty || m.umfrage != nil || m.sprache != nil || m.bild != nil
             || m.reise != nil || m.kontakt != nil || m.dokument != nil || m.system != nil { return nil }
         var n: [String: Any] = ["t": m.text, "fwd": true]
         var ort = ""
-        if let o = m.ort {
+        if let f = m.foto, let roh = m.fotoRoh {
+            n["photo"] = foundation(roh)
+            ort = fotoLetzte(f.name)
+        } else if let o = m.ort {
             var p: [String: Any] = ["n": o.name, "c": o.kategorie, "addr": o.adresse]
             if let la = o.breite, let lo = o.laenge { p["la"] = la; p["lo"] = lo }
             if !o.vorschau.isEmpty { p["ph"] = o.vorschau }
             if !o.bewertung.isEmpty { p["rating"] = o.bewertung }
             n["place"] = p
             ort = o.name
-        } else if m.text.isEmpty { return nil }
+        }
+        if let t = m.tag, let roh = m.tagRoh {
+            n["day"] = foundation(roh)
+            ort = tagLetzte(t)
+        }
+        if ort.isEmpty && m.text.isEmpty { return nil }
         return (n, ort)
+    }
+
+    /// Zeile `last.place` für einen geteilten Tag (chLastPl: „Gruppe · Name“ oder „Tag n · Reise“)
+    static func tagLetzte(_ t: GeteilterTag) -> String {
+        if !t.gruppenName.isEmpty { return "Gruppe · " + t.gruppenName }
+        return "Tag \(t.nummer) · " + t.titel
+    }
+
+    /// JSONWert zurück in Foundation-Werte für Firestore (ganze Zahlen bleiben Int)
+    static func foundation(_ w: JSONWert) -> Any {
+        switch w {
+        case .objekt(let o): return o.mapValues { foundation($0) }
+        case .liste(let l): return l.map { foundation($0) }
+        case .text(let s): return s
+        case .zahl(let z): return z == z.rounded() && abs(z) < 9e15 ? Int64(z) as Any : z as Any
+        case .wahr(let b): return b
+        case .null: return NSNull()
+        }
     }
 
     /// Fixieren (`chPinSet`): `chats/{cid}.pin = {id, t, from, by, at}`
