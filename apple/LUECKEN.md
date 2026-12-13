@@ -26,10 +26,10 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 
 | | Punkt | Web-App-Vorbild | Zuständig |
 |---|---|---|---|
-| [ ] | Chat: Gruppen anlegen, Gruppen-Info (Name, Mitglieder, Admin), Chat-Info-Seite, stumm/archivieren/fixieren | 08b, 08i, 08f | Chat |
-| [ ] | Chat: Ort/Reise teilen, Reisechat je Reise, Abstimmung über Platzhalter | 08j, Reisechat | Chat |
-| [ ] | Kommentare an Orten (`trips/{id}/comments`, @Erwähnungen, Antworten) | 06-kommentare-entdecken | Chat |
-| [ ] | Online-Status und Lesebestätigungen (gegenseitig) | 08c-lesen, 08d | Chat |
+| [x] | Chat: Gruppen anlegen, Gruppen-Info (Name, Mitglieder, Admin), Chat-Info-Seite, stumm/archivieren/fixieren – 4f76742 | 08b, 08i, 08f | Chat |
+| [x] | Chat: Ort/Reise teilen, Reisechat je Reise, Abstimmung über Platzhalter – 13adb0d, c0da866, 91f3e80 (Einbau Ortskarte/Reiseseite: Planer; Übernehmen des Platzhalters: Planer; Einladen per Chat offen) | 08j, Reisechat | Chat |
+| [x] | Kommentare an Orten (`trips/{id}/comments`, @Erwähnungen, Antworten) – e41aaed (`OrtKommentare`, Einbau: Planer) | 06-kommentare-entdecken | Chat |
+| [x] | Online-Status und Lesebestätigungen (gegenseitig) – 18cc493 (Schalter `ChatPrivatsphaere`, Einbau: Profil) | 08c-lesen, 08d | Chat |
 | [x] | Veröffentlichen eines Orts (Freunde/Alle, Fotos wählen), Entdecken vollständig – 4ba6f1c0 Sichtbarkeit/Veröffentlichen (Empfehlung recs/pub), 8cfadce7 Entdecken mit Reise-Auswahl; offen: Merken-Zähler | 04 Veröffentlichen, 06 | Fotos/Profil |
 | [ ] | Stories und Highlights erstellen, Personen markieren | 09c, 09d, 09k | Stories/Ankündigen |
 | [x] | Profil bearbeiten (Bild, Name), Freunde/Anfragen/Abos, Einstellungen (Privatsphäre, Kontakt) – 73960c54 Einstellungen/Profilbild/Benutzername, 37971f71 Freunde + Suche, 3da0c3a3 Abos | 09, 09f, Konto-Seite | Fotos/Profil |
