@@ -68,6 +68,7 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.travel
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Für Sprachnachrichten im Chat."
         INFOPLIST_KEY_NSCameraUsageDescription: "Um Fotos für den Chat und deine Reise aufzunehmen."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Yovamo sichert Fotos aus deinen Reisen in deiner Mediathek."
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Um Fotos und Orte deiner Reise an deinem Standort einzuordnen und – wenn du willst – deinen Standort mit Freunden zu teilen."
   YovamoTests:
     type: bundle.unit-test
