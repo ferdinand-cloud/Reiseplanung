@@ -164,9 +164,16 @@ struct KompakterPlan: View {
     let ganzerPlan: () -> Void
     let ortTippen: (Ort) -> Void
     let verbindungen: (Ort, Ort) -> Void
+    /// Meldung unten auf der Karte (mit Rückgängig)
+    var melden: (UntenMeldung) -> Void = { _ in }
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.dismiss) private var schliessen
     @State private var offen: String?
+    @State private var loeschen: Ort?
+    @State private var ablage: String?
+
+    /// Umsortieren und Entfernen nur beim Planen der eigenen Reise (Web kvBase + kvCanPlan)
+    private var kannAendern: Bool { !unterwegs && !beobachter && modell?.darfSchreiben == true }
 
     var body: some View {
         let stopps = reise.stopps(tag.schluessel)
@@ -193,9 +200,15 @@ struct KompakterPlan: View {
                     HStack(spacing: 10) {
                         TagKreis(nummer: tag.nummer, groesse: 26, erledigt: reise.erledigt(o.id), zahl: i + 1)
                         Text(o.name).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                        Spacer(minLength: 0)
                     }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .background(ablage == o.id ? Farbe.akzent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                // iOS: Halten hebt die Zeile an (Ziehen = umsortieren), ohne Ziehen erscheint das Menü (Web: Halten + Ziehen, Menü an der Zeile)
+                .modifier(KompaktZiehen(id: o.id, an: kannAendern, ziel: $ablage) { q in verschieben(q, an: o.id) })
+                .contextMenu { if kannAendern { zeilenMenue(o, stopps: stopps) } }
             }
             if !unterwegs && !beobachter {
                 Button(action: ganzerPlan) {
@@ -207,6 +220,64 @@ struct KompakterPlan: View {
         }
         .padding(14)
         .frame(width: 270, alignment: .leading)
+        .confirmationDialog(loeschen.map { "„\($0.name)“ löschen?" } ?? "", isPresented: Binding(get: { loeschen != nil }, set: { if !$0 { loeschen = nil } }),
+                            titleVisibility: .visible, presenting: loeschen) { o in
+            Button("Löschen", role: .destructive) { aendern(.gemerkt(.loeschen(ort: o.id)), meldung: "„\(o.name)“ gelöscht") }
+        } message: { _ in
+            Text("Der Ort wird aus der Reise entfernt.")
+        }
+    }
+
+    /// Menü an der Zeile (Web „Aus Tag n entfernen“): Nach Gemerkt · Löschen, dazu Nach oben/unten
+    @ViewBuilder private func zeilenMenue(_ o: Ort, stopps: [Ort]) -> some View {
+        let ids = stopps.map(\.id)
+        if let i = ids.firstIndex(of: o.id) {
+            Section {
+                Button { tauschen(ids, i, i - 1) } label: { Label("Nach oben", systemImage: "arrow.up") }.disabled(i == 0)
+                Button { tauschen(ids, i, i + 1) } label: { Label("Nach unten", systemImage: "arrow.down") }.disabled(i == ids.count - 1)
+            }
+        }
+        Section("Aus Tag \(tag.nummer) entfernen") {
+            Button {
+                aendern(.stoppEntfernen(ort: o.id), meldung: "„\(o.name)“ zurück in Gemerkt") { m in
+                    if let f = await m.aendern(.einplanen(ort: o.id, tag: tag.schluessel)) { return f }
+                    return await m.aendern(.reihenfolge(tag: tag.schluessel, ids: ids))
+                }
+            } label: { Label("Nach Gemerkt", systemImage: "bookmark") }
+            Button(role: .destructive) { loeschen = o } label: { Label("Löschen", systemImage: "trash") }
+        }
+    }
+
+    private func tauschen(_ ids: [String], _ i: Int, _ j: Int) {
+        guard ids.indices.contains(j) else { return }
+        var n = ids
+        n.swapAt(i, j)
+        neueFolge(n, alt: ids)
+    }
+
+    /// Gezogenen Stopp an die Stelle des Ziels setzen (wie Listen in iOS)
+    private func verschieben(_ q: String, an z: String) {
+        let alt = reise.roh["order"]?[tag.schluessel]?.textListe ?? []
+        guard let i = alt.firstIndex(of: q), let j = alt.firstIndex(of: z), i != j else { return }
+        var n = alt
+        n.remove(at: i)
+        n.insert(q, at: j)
+        neueFolge(n, alt: alt)
+    }
+
+    private func neueFolge(_ n: [String], alt: [String]) {
+        let t = tag.schluessel
+        aendern(.reihenfolge(tag: t, ids: n), meldung: "Reihenfolge geändert") { m in await m.aendern(.reihenfolge(tag: t, ids: alt)) }
+    }
+
+    /// Speichern, danach Meldung unten auf der Karte; `zurueck` macht es rückgängig (liefert Fehlertext oder nil)
+    private func aendern(_ a: ReiseAenderung, meldung text: String, zurueck: (@MainActor (ReiseModell) async -> String?)? = nil) {
+        guard let m = modell else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        Task {
+            if let f = await m.aendern(a) { melden(UntenMeldung(f, fehler: true)); return }
+            melden(UntenMeldung(text, rueckgaengig: zurueck.map { z in { Task { if let f = await z(m) { melden(UntenMeldung(f, fehler: true)) } } } }))
+        }
     }
 
     private var kurzDatum: String {
@@ -272,6 +343,31 @@ struct KompakterPlan: View {
         case .rad: "bicycle"
         case .auto: "car"
         case .faehre: "ferry"
+        }
+    }
+}
+
+/// Zeile im kompakten Plan ziehbar und Ablageziel (wie im Tagesplan des Planers)
+private struct KompaktZiehen: ViewModifier {
+    let id: String
+    let an: Bool
+    @Binding var ziel: String?
+    let fallen: (String) -> Void
+
+    func body(content: Content) -> some View {
+        if an {
+            content
+                .draggable(id)
+                .dropDestination(for: String.self) { ids, _ in
+                    guard let q = ids.first, q != id else { return false }
+                    fallen(q)
+                    return true
+                } isTargeted: { drin in
+                    if drin { ziel = id } else if ziel == id { ziel = nil }
+                }
+                .sensoryFeedback(.impact(weight: .light), trigger: ziel == id) { _, neu in neu }
+        } else {
+            content
         }
     }
 }

@@ -476,7 +476,8 @@ struct KarteSeite: View {
                                       planOffen = false
                                       weg = nil
                                       etappe = Etappe(von: von, nach: nach, tag: t, uhr: r.uhrzeit(von.id))
-                                  })
+                                  },
+                                  melden: { m in meldung = m })
                         .environment(modell)
                         .presentationCompactAdaptation(.popover)
                 }

@@ -50,7 +50,7 @@ Gesammelt nach Bereich und zuständigem Thread. Einzelheiten und Abschnittsnumme
 
 ### Wichtigste Lücken (zuerst)
 
-1. **Halten und Ziehen** fehlt überall: kompakter Plan (300 ms), Plan-Bereich (1 s, inkl. Hotel), Kartenpunkt in die Tageslinie ziehen, Ort auf der Karte verschieben (03 Nr. 1–4, 02 Nr. 1)
+1. **Halten und Ziehen**: ~~kompakter Plan~~, ~~Plan-Bereich~~, ~~Ort auf der Karte verschieben~~ gebaut (13.12.); offen: Kartenpunkt in die Tageslinie ziehen, Hotel im Plan ziehen (03 Nr. 3–4, 02 Nr. 1)
 2. **Wischen an Stopp-Zeilen** (links→rechts Gemerkt, rechts→links Löschen) und Menü „Aus Tag n entfernen“ (03 Nr. 2, 5)
 3. **Meldungen mit Rückgängig** nach Löschen/Verschieben/Einplanen (01 Nr. 4, 03 Nr. 6, 06 Nr. 1)
 4. **Eigene Navigation** statt Übergabe an Apple Karten (02 Nr. 3, 03 Nr. 8, 05 Nr. 6), Entscheidung nötig
