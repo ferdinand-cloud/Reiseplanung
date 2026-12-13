@@ -143,9 +143,9 @@ struct EtappenMenue: View {
 
     private func inKartenOeffnen() {
         guard let a = etappe.von.breite, let b = etappe.von.laenge, let c = etappe.nach.breite, let d = etappe.nach.laenge else { return }
-        let start = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: a, longitude: b)))
+        let start = MKMapItem(location: CLLocation(latitude: a, longitude: b), address: nil)
         start.name = etappe.von.name
-        let ziel = MKMapItem(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(latitude: c, longitude: d)))
+        let ziel = MKMapItem(location: CLLocation(latitude: c, longitude: d), address: nil)
         ziel.name = etappe.nach.name
         let modus: String
         switch art {

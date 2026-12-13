@@ -145,7 +145,7 @@ struct OrtInhalt: View {
             Insel {
                 Button {
                     guard let k = koordinate else { return }
-                    let item = MKMapItem(placemark: MKPlacemark(coordinate: k))
+                    let item = MKMapItem(location: CLLocation(latitude: k.latitude, longitude: k.longitude), address: nil)
                     item.name = ort.name
                     _ = item.openInMaps()
                 } label: {
