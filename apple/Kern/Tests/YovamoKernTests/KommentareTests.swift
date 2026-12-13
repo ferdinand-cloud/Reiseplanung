@@ -28,3 +28,17 @@ import Testing
         #expect(KommentarLogik.erwaehnungsAnfang("@Bea ok") == nil)
     }
 }
+
+@Suite struct OnlineStatusTests {
+    @Test func texte() {
+        var k = Calendar(identifier: .gregorian)
+        k.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        let jetzt = Date(timeIntervalSince1970: 1_765_650_000) // 13.12.2025 19:20 Berlin
+        let ms = ChatLogik.jetztMs(jetzt)
+        #expect(OnlineStatus.text(t: ms - 30_000, sichtbar: true, jetzt: jetzt, kalender: k) == "online")
+        #expect(OnlineStatus.text(t: ms - 30_000, sichtbar: false, jetzt: jetzt, kalender: k).hasPrefix("zuletzt online heute um"))
+        #expect(OnlineStatus.text(t: ms - 86_400_000, sichtbar: false, jetzt: jetzt, kalender: k).hasPrefix("zuletzt online gestern um"))
+        #expect(OnlineStatus.text(t: 0, sichtbar: true, jetzt: jetzt, kalender: k) == "")
+        #expect(!OnlineStatus.online(t: ms - 100_000, sichtbar: true, jetzt: jetzt))
+    }
+}

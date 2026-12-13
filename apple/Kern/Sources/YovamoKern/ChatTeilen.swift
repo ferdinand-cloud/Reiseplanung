@@ -46,3 +46,25 @@ extension Umfrage {
         platzhalter ? a : a.compactMap { Int($0) }
     }
 }
+
+/// Online-Status `pres/{uid}` = {t, v} (Web 08d-online.js): „online“ = sichtbar und Lebenszeichen jünger als 90 s
+public enum OnlineStatus {
+    public static let herzschlag: TimeInterval = 60
+    public static let frisch: Int64 = 90_000
+
+    public static func online(t: Int64, sichtbar: Bool, jetzt: Date = Date()) -> Bool {
+        sichtbar && ChatLogik.jetztMs(jetzt) - t < frisch
+    }
+
+    public static func text(t: Int64, sichtbar: Bool, jetzt: Date = Date(), kalender: Calendar = .deutsch) -> String {
+        guard t > 0 else { return "" }
+        if online(t: t, sichtbar: sichtbar, jetzt: jetzt) { return "online" }
+        let d = Date(timeIntervalSince1970: Double(t) / 1000)
+        let hm = d.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "de_DE"), calendar: kalender, timeZone: kalender.timeZone))
+        if kalender.isDate(d, inSameDayAs: jetzt) { return "zuletzt online heute um \(hm)" }
+        if let g = kalender.date(byAdding: .day, value: -1, to: jetzt), kalender.isDate(d, inSameDayAs: g) { return "zuletzt online gestern um \(hm)" }
+        var f = Date.FormatStyle(locale: Locale(identifier: "de_DE"), calendar: kalender, timeZone: kalender.timeZone).day().month(.abbreviated)
+        if !kalender.isDate(d, equalTo: jetzt, toGranularity: .year) { f = f.year() }
+        return "zuletzt online am \(d.formatted(f)) um \(hm)"
+    }
+}

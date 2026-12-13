@@ -15,6 +15,8 @@ final class ChatPersonen {
         var geloescht = false
         /// Lesebestätigungen an (`pv.rd` != false)
         var lesen = true
+        /// Online-Status zeigen (`pv.on`, Standard an)
+        var online = true
     }
 
     private(set) var personen: [String: Person] = [:]
@@ -35,6 +37,7 @@ final class ChatPersonen {
         p.name = (f["name"] as? String) ?? ""
         p.geloescht = (f["deleted"] as? Bool) ?? false
         p.lesen = ((f["pv"] as? [String: Any])?["rd"] as? Bool) != false
+        p.online = ((f["pv"] as? [String: Any])?["on"] as? Bool) != false
         let foto = (f["photo"] as? String) ?? ""
         if bildText[u] != foto {
             bildText[u] = foto

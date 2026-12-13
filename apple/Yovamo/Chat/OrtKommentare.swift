@@ -218,7 +218,7 @@ struct OrtKommentare: View {
         let t = text
         var p: [String: String] = [:]
         for u in mitreisende where u != uid { p[u] = personen.name(u) }
-        let a = antwort.map { (id: $0.antwortAuf.isEmpty ? $0.id : $0.antwortAuf, uid: $0.von, name: personen.name($0.von)) }
+        let a = antwort.map { (id: $0.id, uid: $0.von, name: personen.name($0.von)) }
         sendet = true
         Task {
             if await modell.senden(reise: reise, ort: ort, privat: privat, text: t, ich: uid, personen: p, antwort: a) {

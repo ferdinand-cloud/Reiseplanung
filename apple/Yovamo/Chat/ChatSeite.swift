@@ -53,6 +53,11 @@ struct ChatSeite: View {
             modell.starten(uid: uid)
             Sicherheit.shared.starten(uid: uid)
         }
+        .onlineHerzschlag(uid: uid)
+        // Online-Punkt: Partner der sichtbaren Zweier-Chats beobachten
+        .onChange(of: modell.chats.filter { !$0.gruppe }.map { $0.partner(ich: uid) }, initial: true) { _, neu in
+            Online.shared.beobachten(Set(neu.filter { !$0.isEmpty && !Sicherheit.shared.istBlockiert($0) }))
+        }
         // Reisechats folgen der Reise: Mitreisende rein, Ausgetretene/Beobachter raus (rcSync)
         .onChange(of: "\(modell.chats.map { $0.id + $0.mitglieder.joined() }.joined())|\(reisen.reisen.map { $0.id + $0.mitglieder.joined() + $0.beobachter.joined() }.joined())") {
             modell.reisechatsAbgleichen(reisen.reisen)
@@ -176,6 +181,13 @@ struct ChatZeile: View {
         let v = ChatLogik.vorschau(chat, ich: modell.ich, geleert: e.geleert, name: modell.name)
         HStack(spacing: 12) {
             ChatBild(chat: chat, ich: modell.ich, personen: modell.personen)
+                .overlay(alignment: .bottomTrailing) {
+                    if !chat.gruppe, Online.shared.istOnline(chat.partner(ich: modell.ich)) {
+                        Circle().fill(Color.green.opacity(0.85)).frame(width: 13, height: 13)
+                            .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2))
+                            .accessibilityLabel("online")
+                    }
+                }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(titel)
