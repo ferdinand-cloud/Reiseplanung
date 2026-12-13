@@ -133,4 +133,18 @@ struct SichtbarkeitTests {
         #expect(Sichtbarkeit.geohash(-33.8688, 151.2093) == "r3gx2f7")
         #expect(Sichtbarkeit.geohash(40.7128, -74.006) == "dr5regw")
     }
+
+    @Test func highlightNieSichtbarerAlsOriginal() {
+        let r = Self.reise
+        #expect(Sichtbarkeit.highlightStufe(r, ort: "a", foto: "f2", ich: "ich", besitzer: "ich") == 0)
+        var a = Sichtbarkeit.auswahl(r, ort: "a"); a.gewaehlt = ["f2"]
+        let f = Sichtbarkeit.setzen(r, ort: "a", neu: .freunde, von: "ich", auswahl: a)
+        #expect(Sichtbarkeit.highlightStufe(f, ort: "a", foto: "f2", ich: "ich", besitzer: "ich") == 1)
+        #expect(Sichtbarkeit.highlightStufe(f, ort: "a2", foto: "f3", ich: "ich", besitzer: "ich") == 0)
+        #expect(Sichtbarkeit.highlightStufe(f, ort: "a", foto: "f2", ich: "du", besitzer: "ich") == 0)
+        let g = Sichtbarkeit.setzen(r, ort: "a", neu: .alle, von: "ich", auswahl: a)
+        #expect(Sichtbarkeit.highlightStufe(g, ort: "a", foto: "f2", ich: "ich", besitzer: "ich") == 2)
+        let l = Sichtbarkeit.reiseFotos(r, ich: "ich", besitzer: "ich")
+        #expect(l.count == 3 && l.allSatisfy { $0.name == "Museum" } && l.allSatisfy(\.top))
+    }
 }

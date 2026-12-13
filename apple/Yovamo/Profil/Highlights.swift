@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import FirebaseFirestore
+import YovamoKern
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“.
 // Eigene Highlights wie die Web-App (09c-highlights.js, Ferdinand 07.12.2026): nur selbst erstellte Kreise, neueste links, Antippen = Story.
@@ -91,14 +92,34 @@ struct HighlightsLeiste: View {
     let uid: String
     let ich: String
     let freund: Bool
+    /// eigene Reisen: dann „Neu“-Kreis und Bearbeiten/Löschen (nur im eigenen Profil)
+    var reisen: [ReiseKopf]?
     @State private var modell = HighlightsModell()
     @State private var offen: StoryOeffnen?
+    @State private var erstellen: HighlightZiel?
+    @State private var loeschen: Highlight?
+
+    nonisolated struct HighlightZiel: Identifiable { let id: String; let bearbeiten: String? }
+    private var eigen: Bool { reisen != nil && uid == ich }
 
     var body: some View {
         Group {
-            if !modell.liste.isEmpty {
+            if !modell.liste.isEmpty || eigen {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: 14) {
+                        if eigen {
+                            Button { erstellen = HighlightZiel(id: "neu", bearbeiten: nil) } label: {
+                                VStack(spacing: 5) {
+                                    Image(systemName: "plus").font(.title3)
+                                        .frame(width: 64, height: 64)
+                                        .padding(3)
+                                        .overlay(Circle().stroke(Farbe.leise.opacity(0.35), lineWidth: 1))
+                                    Text("Neu").font(.system(size: 11.5)).foregroundStyle(Farbe.text)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Neues Highlight")
+                        }
                         ForEach(modell.liste) { h in
                             Button {
                                 let st = modell.liste.map { StoryStapel(id: $0.id, person: uid, titel: $0.name, bilder: $0.bilder) }
@@ -121,6 +142,12 @@ struct HighlightsLeiste: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Highlight \(h.name)")
+                            .contextMenu {
+                                if eigen {
+                                    Button("Bearbeiten", systemImage: "pencil") { erstellen = HighlightZiel(id: h.id, bearbeiten: h.id) }
+                                    Button("Löschen", systemImage: "trash", role: .destructive) { loeschen = h }
+                                }
+                            }
                         }
                     }
                     .padding(.vertical, 2)
@@ -132,6 +159,17 @@ struct HighlightsLeiste: View {
         .onDisappear { modell.stoppen() }
         .fullScreenCover(item: $offen) { o in
             StoryAnsicht(stapel: o.stapel, aktuell: o.start)
+        }
+        .sheet(item: $erstellen) { z in
+            HighlightErstellen(ich: ich, reisen: reisen ?? [], bearbeiten: z.bearbeiten)
+        }
+        .alert("Highlight „\(loeschen?.name ?? "")“ löschen?", isPresented: Binding(get: { loeschen != nil }, set: { if !$0 { loeschen = nil } })) {
+            Button("Abbrechen", role: .cancel) {}
+            Button("Löschen", role: .destructive) {
+                if let h = loeschen { Task { await HighlightErstellen.highlightLoeschen(ich: ich, id: h.id) } }
+            }
+        } message: {
+            Text("Die Fotos bleiben in deinen Reisen.")
         }
     }
 }

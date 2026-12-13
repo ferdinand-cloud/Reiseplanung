@@ -23,7 +23,7 @@ struct ProfilSeite: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     ProfilKopf(uid: uid, zahlen: zahlen)
-                    HighlightsLeiste(uid: uid, ich: uid, freund: true)
+                    HighlightsLeiste(uid: uid, ich: uid, freund: true, reisen: reisen.reisen)
                     ProfilReiterLeiste(reiter: $reiter)
                     inhalt
                 }

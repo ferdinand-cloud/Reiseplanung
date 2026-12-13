@@ -367,6 +367,49 @@ public enum Sichtbarkeit {
         return (alle ? "pub/" : "recs/") + ich + "/" + s + "_"
     }
 
+    // MARK: Highlights (`hlLv`, `hlAll`)
+
+    /// Wie sichtbar darf ein Foto in einem Highlight werden? 0 = nur ich, 1 = Freunde, 2 = alle.
+    /// Nie sichtbarer als im Original: Foto für Freunde freigegeben, Ort besucht und von mir veröffentlicht.
+    public static func highlightStufe(_ roh: JSONWert, ort: String, foto: String, ich: String, besitzer: String) -> Int {
+        guard let p = orte(roh)[ort] else { return 0 }
+        let r = wurzel(roh, ort)
+        if merker(roh, "privPh")[foto]?.istWahr ?? false { return 0 }
+        guard merker(roh, "pubItem")["ph:" + foto]?.istWahr ?? false else { return 0 }
+        if istPrivat(roh, ort: ort) || (orte(roh)[r] ?? p)["k"]?.text == "hotel" { return 0 }
+        guard let pb = merker(roh, "pubP")[r], pb.istWahr else { return 0 }
+        let mein = pb.text.map { $0 == ich } ?? (besitzer.isEmpty || besitzer == ich)
+        guard mein, besucht(roh, ort: r) else { return 0 }
+        return (merker(roh, "pubA")[r]?.istWahr ?? false) ? 2 : 1
+    }
+
+    public struct ReiseFoto: Sendable, Hashable, Identifiable {
+        public let ort: String, foto: String, name: String, kategorie: String
+        /// gut bewertet (Outstanding/Must Have) oder Tages-Highlight
+        public let top: Bool
+        public var id: String { ort + "|" + foto }
+    }
+
+    /// alle Fotos einer Reise für die Highlight-Auswahl (`hlAll`)
+    public static func reiseFotos(_ roh: JSONWert, ich: String, besitzer: String) -> [ReiseFoto] {
+        let o = orte(roh)
+        var hl: Set<String> = []
+        for (_, j) in roh["journal"]?.objekt ?? [:] { if let n = j["hl"]?.text, !n.isEmpty { hl.insert(n) } }
+        var r: [ReiseFoto] = []
+        for (ort, l) in merker(roh, "photos").sorted(by: { $0.key < $1.key }) {
+            guard o[ort] != nil else { continue }
+            let w = wurzel(roh, ort), q = o[w] ?? o[ort]!
+            let b = bewertung(roh, ort: w, ich: ich, besitzer: besitzer)
+            let code = b.text ?? b.zahl.map { String(Int($0)) } ?? ""
+            let name = q["n"]?.text ?? "Ort"
+            for f in l.textListe {
+                r.append(ReiseFoto(ort: ort, foto: f, name: name, kategorie: q["c"]?.text ?? "sight",
+                                   top: code == "1" || code == "2" || hl.contains(name)))
+            }
+        }
+        return r
+    }
+
     static let gh32 = Array("0123456789bcdefghjkmnpqrstuvwxyz")
 
     /// Geohash wie `geohash()` der Web-App (für die Suche nach Gebiet)
