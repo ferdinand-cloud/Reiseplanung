@@ -87,17 +87,7 @@ struct OrtSucheAnsicht: View {
                         gewaehlt(t)
                         schliessen()
                     } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: Kategorie.symbol(t.kategorie))
-                                .foregroundStyle(Farbe.leise)
-                                .frame(width: 28)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(t.name).foregroundStyle(Farbe.text)
-                                if !t.adresse.isEmpty {
-                                    Text(t.adresse).font(.footnote).foregroundStyle(Farbe.leise).lineLimit(1)
-                                }
-                            }
-                        }
+                        OrtTrefferZeile(treffer: t)
                     }
                 }
             }
@@ -117,6 +107,24 @@ struct OrtSucheAnsicht: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { schliessen() }
+                }
+            }
+        }
+    }
+}
+
+/// Zeile eines Suchtreffers: graues Kategorie-Symbol, Name, Adresse
+struct OrtTrefferZeile: View {
+    let treffer: OrtTreffer
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: Kategorie.symbol(treffer.kategorie))
+                .foregroundStyle(Farbe.leise)
+                .frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(treffer.name).foregroundStyle(Farbe.text)
+                if !treffer.adresse.isEmpty {
+                    Text(treffer.adresse).font(.footnote).foregroundStyle(Farbe.leise).lineLimit(1)
                 }
             }
         }

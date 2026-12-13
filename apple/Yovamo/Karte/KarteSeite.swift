@@ -7,6 +7,8 @@ import YovamoKern
 struct KarteSeite: View {
     let uid: String
     let reisen: ReisenModell
+    /// Treffer aus dem Such-Reiter: Karte fliegt hin und zeigt eine Markierung.
+    @Binding var suchZiel: OrtTreffer?
     @State private var gewaehlteId: String?
     @State private var tag: String?          // nil = alle Tage
     @State private var modell = ReiseModell()
@@ -23,6 +25,11 @@ struct KarteSeite: View {
         NavigationStack {
             Map(position: $kamera, selection: $auswahl) {
                 if let weg { VerbindungAufKarte(v: weg) }
+                if let z = suchZiel {
+                    Marker(z.name, systemImage: Kategorie.symbol(z.kategorie),
+                           coordinate: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge))
+                        .tint(Farbe.akzent)
+                }
                 if let r = modell.reise {
                     ForEach(punkte(r)) { p in
                         Annotation(p.ort.name, coordinate: p.koordinate, anchor: .center) {
@@ -51,6 +58,13 @@ struct KarteSeite: View {
                 }
             }
             .toolbarVisibility(.hidden, for: .navigationBar)
+            .onChange(of: suchZiel) { _, z in
+                guard let z else { return }
+                withAnimation {
+                    kamera = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge),
+                                                        latitudinalMeters: 1200, longitudinalMeters: 1200))
+                }
+            }
             .sheet(item: $etappe) { e in
                 VerbindungenAnsicht(etappe: e, gewaehlt: $weg)
             }
