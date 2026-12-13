@@ -9,6 +9,7 @@ struct Hauptseiten: View {
     @State private var reisen = ReisenModell()
     @State private var reiter: Reiter = .karte
     @State private var suchZiel: OrtTreffer?
+    @Environment(KontoModell.self) private var konto
 
     nonisolated enum Reiter: Hashable, Sendable { case karte, entdecken, chats, profil, suche }
 
@@ -26,6 +27,7 @@ struct Hauptseiten: View {
             Tab("Profil", systemImage: "person.crop.circle", value: .profil) {
                 ProfilSeite(uid: uid, reisen: reisen)
             }
+            .badge(MitteilungenModell.shared.ungelesen)
             Tab(value: .suche, role: .search) {
                 SucheSeite { treffer in
                     suchZiel = treffer
@@ -34,6 +36,7 @@ struct Hauptseiten: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .mitteilungen(uid: uid, email: konto.email, reisen: reisen.reisen)
         .task(id: uid) { reisen.starten(uid: uid) }
     }
 }

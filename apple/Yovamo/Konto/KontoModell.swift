@@ -36,6 +36,7 @@ final class KontoModell {
     }
 
     func abmelden() {
+        MitteilungenModell.shared.stoppen()
         try? Auth.auth().signOut()
     }
 
