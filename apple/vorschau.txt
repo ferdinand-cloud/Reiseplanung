@@ -5,6 +5,16 @@
 # Haupt-Thread
 leer
 bausteine
+karte
+karte-kompakt
+karte-tag-waehlen
+karte-reise-menue
+karte-plan
+karte-suche
+karte-gemerkt
+karte-plus
+karte-ebenen
+karte-welt
 
 # Planer und Tagesplan
 planer-reise

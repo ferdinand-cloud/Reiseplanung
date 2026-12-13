@@ -92,7 +92,7 @@ jobs:
           grep -v '^#' vorschau.txt | sed 's/[[:space:]]//g' | grep -E '^[a-z0-9-]+$' | while read -r N; do
             xcrun simctl terminate "$U" com.yovamo.app 2>/dev/null || true
             xcrun simctl launch "$U" com.yovamo.app -vorschau "$N" >/dev/null
-            sleep 4
+            case "$N" in karte*) sleep 10 ;; *) sleep 4 ;; esac   # Karte: Kacheln laden
             xcrun simctl io "$U" screenshot "build/bilder/vorschau/$N.png" >/dev/null && echo "Bild: $N"
           done
 

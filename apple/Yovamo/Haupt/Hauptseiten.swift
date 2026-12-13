@@ -9,6 +9,7 @@ struct Hauptseiten: View {
     @State private var reisen = ReisenModell()
     @State private var reiter: Reiter = .karte
     @State private var suchZiel: OrtTreffer?
+    @State private var kartenZiel: ReiseAufKarteZiel?
     @Environment(KontoModell.self) private var konto
 
     nonisolated enum Reiter: Hashable, Sendable { case karte, entdecken, chats, profil, suche }
@@ -16,7 +17,7 @@ struct Hauptseiten: View {
     var body: some View {
         TabView(selection: $reiter) {
             Tab("Karte", systemImage: "map", value: .karte) {
-                KarteSeite(uid: uid, reisen: reisen, suchZiel: $suchZiel)
+                KarteSeite(uid: uid, reisen: reisen, suchZiel: $suchZiel, reiseZiel: $kartenZiel)
             }
             Tab("Entdecken", systemImage: "safari", value: .entdecken) {
                 EntdeckenSeite(uid: uid, reisen: reisen)
@@ -36,6 +37,11 @@ struct Hauptseiten: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // Reiseseite: Knopf „Karte“, Tageskreise, Heute-Insel öffnen die Karte an der Reise/dem Tag (wie Web)
+        .environment(\.reiseAufKarte, { @MainActor @Sendable id, tag in
+            kartenZiel = ReiseAufKarteZiel(reise: id, tag: tag)
+            reiter = .karte
+        })
         .mitteilungen(uid: uid, email: konto.email, reisen: reisen.reisen)
         .task(id: uid) { reisen.starten(uid: uid) }
     }

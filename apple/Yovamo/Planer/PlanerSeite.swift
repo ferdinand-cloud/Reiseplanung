@@ -20,6 +20,10 @@ struct PlanerSeite: View {
     @State private var nachtGeber: Int?
     @State private var entfernen: PlanZiel?
     @State private var flugOffen: FlugWahl?
+    @State private var zeitraumOffen = false
+    /// wohin das gesuchte Reiseziel kommt (Web `pladd` mit data-i: Ende oder zwischen zwei Zielen)
+    @State private var zielIndex = 0
+    @Environment(\.reiseAufKarte) private var aufKarte
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     private var kannAendern: Bool { !beobachter && (modell?.kannAendern ?? false) }
@@ -34,8 +38,6 @@ struct PlanerSeite: View {
                 ohneZiel
                 if !kannAendern && !beobachter {
                     NurLesenHinweis(text: "Nächte, Reihenfolge und Verkehrsmittel ändern geht vorerst in der Web-App.")
-                } else if kannAendern && reise.planZiele.count > 1 {
-                    NurLesenHinweis(text: "Ziel gedrückt halten, um die Reihenfolge zu ändern.")
                 }
             }
             .padding(.horizontal, 16)
@@ -71,9 +73,29 @@ struct PlanerSeite: View {
             Text("Die Nächte werden wieder frei. Tagespläne dieses Ziels kommen zurück zu Gemerkt.")
         }
         .sensoryFeedback(.selection, trigger: reise.naechteJeZiel)
+        .sheet(isPresented: $zeitraumOffen) {
+            ZeitraumBlatt(start: reise.start, ende: reise.ende) { s, e in
+                reiseAendern(.zeitraum(start: s, ende: e), modell, frage: $frage, meldung: $meldung)
+            }
+        }
         .ohneLeiste()
         .navigationTitle(reise.name.isEmpty ? "Planer" : reise.name)
         .navigationBarTitleDisplayMode(.inline)
+        // Web-Kopf: Reisename, darunter „Planer“; Zahnrad öffnet die Reise-Einstellungen
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text(reise.name.isEmpty ? "Reise" : reise.name)
+                        .font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                    Text("Planer").font(.system(size: 12)).foregroundStyle(Farbe.leise)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: ReiseWeg.einstellungen) { Image(systemName: "gearshape") }
+                    .accessibilityLabel("Reise-Einstellungen")
+            }
+        }
     }
 
     // MARK: Route
@@ -88,7 +110,7 @@ struct PlanerSeite: View {
         }
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Route").font(.system(size: 21, weight: .bold)).foregroundStyle(Farbe.text)
+                Text("Route").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
                 Spacer()
                 Text(teile.joined(separator: " · ")).font(.system(size: 13)).foregroundStyle(Farbe.leise)
                     .multilineTextAlignment(.trailing)
@@ -99,7 +121,7 @@ struct PlanerSeite: View {
                     .accessibilityLabel("\(v) von \(n) Nächten verteilt")
             }
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, 6)
         .padding(.top, 8)
     }
 
@@ -112,14 +134,24 @@ struct PlanerSeite: View {
                 InselLinie()
             }
             if ziele.isEmpty {
-                Text("Noch keine Reiseziele")
-                    .font(.system(size: 14.5)).foregroundStyle(Farbe.leise)
-                    .padding(16)
+                if kannAendern {
+                    Button { zielIndex = 0; zielSuche = true } label: {
+                        InselZeile(titel: "Erstes Reiseziel eintragen", unter: "Stadt suchen, Nächte verteilen", pfeil: false) {
+                            SymbolKreis(symbol: "mappin")
+                        }
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Text("Noch keine Reiseziele.")
+                        .font(.system(size: 14.5)).foregroundStyle(Farbe.leise)
+                        .padding(16)
+                }
             }
             ForEach(ziele) { z in
                 if z.index > 0 {
                     if let fs = fl.etappe[z.index] {
                         ForEach(fs) { f in flugZeile(f) }
+                        if kannAendern { HStack { Spacer(); zwischenPlus(z.index) }.padding(.trailing, 16) }
                     } else if let e = reise.etappe(zu: z.index) {
                         etappeZeile(e, a: ziele[z.index - 1], b: z)
                     }
@@ -138,29 +170,40 @@ struct PlanerSeite: View {
         let von = z.von ?? reise.start, bis = z.bis ?? reise.ende
         let unter = reise.istOption ? "Termin offen" : (reise.istKette ? "" : "ganze Reise · ") + "\(Datum.kurz(von)) – \(Datum.kurz(bis))"
         return HStack(spacing: 12) {
-            Image(systemName: "mappin")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(.white)
-                .frame(width: 32, height: 32)
-                .background(Farbe.akzent, in: Circle())
+            if reise.istKette {
+                Image(systemName: "mappin.circle")
+                    .font(.system(size: 19, weight: .light))
+                    .foregroundStyle(Farbe.leise)
+                    .frame(width: 32, height: 32)
+            } else {
+                SymbolKreis(symbol: "mappin")
+            }
             VStack(alignment: .leading, spacing: 2) {
-                Text(z.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
+                Text(z.name.isEmpty ? "Ziel" : z.name).font(.system(size: 17, weight: .semibold)).foregroundStyle(Farbe.text)
                 Text(unter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
             }
             Spacer()
             if !reise.istOption {
-                HStack(spacing: 6) {
-                    if kannAendern && reise.istKette { nachtKnopf(z, -1, aus: nn == 0) }
-                    VStack(spacing: 0) {
-                        Text("\(nn)").font(.system(size: 18, weight: .semibold)).foregroundStyle(Farbe.text)
-                            .contentTransition(.numericText())
-                        Text(nn == 1 ? "Nacht" : "Nächte").font(.system(size: 11)).foregroundStyle(Farbe.leise)
+                if kannAendern && reise.istKette {
+                    // Web `.nn-st`: graue Kapsel „− 3 Nächte +“
+                    HStack(spacing: 2) {
+                        nachtKnopf(z, -1, aus: nn == 0)
+                        HStack(alignment: .firstTextBaseline, spacing: 3) {
+                            Text("\(nn)").font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
+                                .contentTransition(.numericText())
+                            Text(nn == 1 ? "Nacht" : "Nächte").font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                        }
+                        .frame(minWidth: 62)
+                        .accessibilityElement(children: .combine)
+                        nachtKnopf(z, 1, aus: reise.naechteVerteilt >= reise.naechteGesamt)
                     }
-                    .frame(minWidth: 44)
-                    .accessibilityElement(children: .combine)
-                    if kannAendern && reise.istKette { nachtKnopf(z, 1, aus: reise.naechteVerteilt >= reise.naechteGesamt) }
+                    .padding(.horizontal, 2)
+                    .frame(height: 36)
+                    .background(Farbe.feld, in: Capsule())
+                    .animation(.smooth(duration: 0.25), value: nn)
+                } else {
+                    Text(Datum.naechteText(nn)).font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
                 }
-                .animation(.smooth(duration: 0.25), value: nn)
             }
         }
         .padding(.horizontal, 16)
@@ -188,8 +231,8 @@ struct PlanerSeite: View {
             Image(systemName: d < 0 ? "minus" : "plus")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Farbe.text)
-                .frame(width: 30, height: 30)
-                .background(Farbe.feld, in: Circle())
+                .frame(width: 32, height: 32)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(aus)
@@ -204,24 +247,33 @@ struct PlanerSeite: View {
     /// Etappe zwischen zwei Zielen: Verkehrsmittel und Dauer als weiße Kapsel; Antippen zeigt die Verkehrsmittel
     private func etappeZeile(_ e: ZielEtappe, a: PlanZiel, b: PlanZiel) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button {
-                withAnimation(.smooth(duration: 0.3)) { etappeOffen = etappeOffen == b.index ? nil : b.index }
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: WegSymbol.ziel(e.verkehr)).font(.system(size: 13))
-                    Text(e.verkehr.name).font(.system(size: 13.5, weight: .semibold))
-                    if !e.dauer.isEmpty { Text("· ca. \(e.dauer)").font(.system(size: 13.5)) }
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 10, weight: .semibold))
-                        .rotationEffect(.degrees(etappeOffen == b.index ? 180 : 0))
+            HStack(spacing: 12) {
+                Image(systemName: WegSymbol.ziel(e.verkehr))
+                    .font(.system(size: 13))
+                    .foregroundStyle(Farbe.leise)
+                    .frame(width: 32)
+                Button {
+                    withAnimation(.smooth(duration: 0.3)) { etappeOffen = etappeOffen == b.index ? nil : b.index }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(e.verkehr.name).font(.system(size: 14))
+                        if !e.dauer.isEmpty { Text("· ca. \(e.dauer)").font(.system(size: 14)) }
+                        if kannAendern {
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 10, weight: .semibold))
+                                .rotationEffect(.degrees(etappeOffen == b.index ? 180 : 0))
+                        }
+                    }
+                    .foregroundStyle(Farbe.leise)
+                    .frame(height: 30)
+                    .contentShape(Rectangle())
                 }
-                .foregroundStyle(Farbe.leise)
-                .padding(.horizontal, 12)
-                .frame(height: 30)
-                .background(Farbe.feld, in: Capsule())
+                .buttonStyle(.plain)
+                .disabled(!kannAendern)
+                .accessibilityLabel("\(a.name) → \(b.name): \(e.verkehr.name)" + (e.dauer.isEmpty ? "" : ", ca. \(e.dauer)"))
+                Spacer()
+                if kannAendern { zwischenPlus(b.index) }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(a.name) → \(b.name): \(e.verkehr.name)" + (e.dauer.isEmpty ? "" : ", ca. \(e.dauer)"))
             if etappeOffen == b.index {
                 HStack(spacing: 8) {
                     ForEach(ZielVerkehr.allCases, id: \.self) { v in
@@ -252,9 +304,22 @@ struct PlanerSeite: View {
                 .transition(.opacity)
             }
         }
-        .padding(.leading, 60)
+        .padding(.leading, 16)
         .padding(.trailing, 16)
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
+    }
+
+    /// „+“ zwischen zwei Zielen (Web `.pl-plus`): Reiseziel an dieser Stelle einfügen
+    private func zwischenPlus(_ i: Int) -> some View {
+        Button { zielIndex = i; zielSuche = true } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(Farbe.akzent)
+                .frame(width: 36, height: 36)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Ziel dazwischen einfügen")
     }
 
     @ViewBuilder private func flugZeile(_ f: Flug) -> some View {
@@ -273,35 +338,43 @@ struct PlanerSeite: View {
 
     // MARK: Runde Knöpfe
 
+    /// Runde Knöpfe wie Web `.pl-adds`: Reiseziel (wenn schon eins da ist) · Flug · Unterkünfte (Zahl = Kandidaten) · Zeitraum
     @ViewBuilder private var knoepfe: some View {
         let unterkuenfte = !beobachter && !reise.istOption && reise.naechteGesamt > 0
         if kannAendern || unterkuenfte {
-            HStack(spacing: 18) {
+            HStack(alignment: .top, spacing: 0) {
+                if kannAendern && !reise.planZiele.isEmpty {
+                    Button { zielIndex = reise.planZiele.count; zielSuche = true } label: { BeschrifteterKnopf(symbol: "plus", text: "Reiseziel") }
+                        .frame(maxWidth: .infinity)
+                }
                 if kannAendern {
-                    Button { zielSuche = true } label: { BeschrifteterKnopf(symbol: "plus", text: "Reiseziel") }
-                        .buttonStyle(.plain)
                     Button { flugOffen = FlugWahl(flug: nil) } label: { BeschrifteterKnopf(symbol: "airplane", text: "Flug") }
-                        .buttonStyle(.plain)
+                        .frame(maxWidth: .infinity)
                 }
                 if unterkuenfte {
                     NavigationLink(value: ReiseWeg.unterkuenfte) {
                         BeschrifteterKnopf(symbol: "bed.double", text: "Unterkünfte", zahl: reise.unterkunftKandidaten.count)
                     }
-                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity)
+                }
+                if kannAendern {
+                    Button { zeitraumOffen = true } label: { BeschrifteterKnopf(symbol: "calendar", text: "Zeitraum") }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityLabel(reise.istOption ? "Zeitraum wählen" : "Zeitraum ändern")
                 }
             }
-            .frame(maxWidth: .infinity)
+            .buttonStyle(.plain)
         }
     }
 
     /// Neues Reiseziel ans Ende (`plAddOrt`): freie Nächte bekommt es, sonst Rückfrage, woher die Nacht kommt
     private func zielHinzu(_ t: OrtTreffer) {
-        let f = ReiseBearbeiten.zielNachtFrage(reise.roh, index: reise.planZiele.count)
+        let f = ReiseBearbeiten.zielNachtFrage(reise.roh, index: min(zielIndex, reise.planZiele.count))
         if f.frage { nachtGeber = f.geber; neuesZiel = t } else { zielSpeichern(t, .frei) }
     }
 
     private func zielSpeichern(_ t: OrtTreffer, _ q: NachtQuelle) {
-        reiseAendern(.zielHinzu(index: reise.planZiele.count, id: ReiseBearbeiten.neueId("o"), name: t.name,
+        reiseAendern(.zielHinzu(index: min(zielIndex, reise.planZiele.count), id: ReiseBearbeiten.neueId("o"), name: t.name,
                                 breite: t.breite, laenge: t.laenge, naechte: q), modell, frage: $frage, meldung: $meldung)
     }
 
@@ -371,7 +444,7 @@ struct PlanerSeite: View {
                 EmptyView()
             } else {
                 NavigationLink(value: ReiseWeg.unterkuenfte) {
-                    InselZeile(titel: s.nachtText, unter: "noch keine Unterkunft") {
+                    InselZeile(titel: s.nachtText, unter: "noch keine Unterkunft", wert: "Suchen", wertFarbe: Farbe.akzent, pfeil: false) {
                         Image(systemName: "bed.double")
                             .font(.system(size: 13))
                             .foregroundStyle(Farbe.leise)
@@ -391,7 +464,7 @@ struct PlanerSeite: View {
                 withAnimation(.smooth(duration: 0.3)) { if auf { gemerktOffen.remove(schluessel) } else { gemerktOffen.insert(schluessel) } }
             } label: {
                 InselZeile(titel: "Gemerkt · \(g.count)",
-                           unter: auf ? nil : g.prefix(3).map(\.name).joined(separator: ", "), pfeil: false) {
+                           unter: auf ? nil : g.prefix(3).map(\.name).joined(separator: ", "), pfeil: true, pfeilDrehung: auf ? 90 : 0) {
                     SymbolKreis(symbol: "bookmark")
                 }
             }
@@ -418,25 +491,16 @@ struct PlanerSeite: View {
         let unter = stopps.isEmpty ? "noch leer"
             : "\(stopps.count) \(stopps.count == 1 ? "Stopp" : "Stopps")" + (auf ? "" : " · " + stopps.prefix(3).map(\.name).joined(separator: ", "))
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 0) {
-                Button {
-                    withAnimation(.smooth(duration: 0.3)) { if auf { offen.remove(t.id) } else { offen.insert(t.id) } }
-                } label: {
-                    InselZeile(titel: Datum.kurz(t.schluessel), unter: unter, pfeil: false) { TagKreis(nummer: t.nummer, groesse: 30) }
+            // Web `.pl-day`: ganze Zeile klappt die Stopps auf, Pfeil dreht sich
+            Button {
+                withAnimation(.smooth(duration: 0.3)) { if auf { offen.remove(t.id) } else { offen.insert(t.id) } }
+            } label: {
+                InselZeile(titel: Datum.kurz(t.schluessel), unter: unter, pfeil: true, pfeilDrehung: auf ? 90 : 0) {
+                    TagKreis(nummer: t.nummer, groesse: 32)
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint(auf ? "Stopps zuklappen" : "Stopps zeigen")
-                NavigationLink(value: ReiseWeg.tag(t.schluessel)) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Farbe.leise.opacity(0.7))
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Tagesplan Tag \(t.nummer)")
-                .padding(.trailing, 6)
             }
+            .buttonStyle(.plain)
+            .accessibilityHint(auf ? "Stopps zuklappen" : "Stopps zeigen")
             if auf {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(stopps) { o in
@@ -450,13 +514,8 @@ struct PlanerSeite: View {
                     if stopps.isEmpty {
                         Text("Noch keine Stopps").font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
                     }
-                    NavigationLink(value: ReiseWeg.tag(t.schluessel)) {
-                        Label("Tagesplan öffnen", systemImage: "list.bullet")
-                            .font(.system(size: 13.5, weight: .medium))
-                            .foregroundStyle(Farbe.akzent)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 2)
+                    tagAufKarte(t)
+                        .padding(.top, 2)
                 }
                 .padding(.leading, 64)
                 .padding(.bottom, 12)
@@ -465,11 +524,28 @@ struct PlanerSeite: View {
         }
     }
 
+    /// „Tag auf der Karte planen ›“ (Web `.pl-dmap`)
+    @ViewBuilder private func tagAufKarte(_ t: Tag) -> some View {
+        let inhalt = HStack(spacing: 8) {
+            Image(systemName: "mappin").font(.system(size: 13))
+            Text("Tag auf der Karte planen").font(.system(size: 14, weight: .medium))
+            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+        }
+        .foregroundStyle(Farbe.akzent)
+        .frame(minHeight: 32)
+        .contentShape(Rectangle())
+        if let aufKarte {
+            Button { aufKarte(reise.id, t.schluessel) } label: { inhalt }.buttonStyle(.plain)
+        } else {
+            NavigationLink(value: ReiseWeg.tag(t.schluessel)) { inhalt }.buttonStyle(.plain)
+        }
+    }
+
     @ViewBuilder private var ohneZiel: some View {
         let rest = reise.tageOhneZiel
         if !rest.isEmpty {
             VStack(spacing: 6) {
-                InselTitel(text: "Noch ohne Ziel")
+                InselTitel(text: reise.planZiele.count > 1 ? "Noch ohne Ziel · Nächte mit + bei einem Ziel verteilen" : "Noch ohne Ziel")
                 Insel {
                     ForEach(rest) { t in
                         tagZeile(t)

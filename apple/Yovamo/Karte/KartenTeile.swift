@@ -1,0 +1,718 @@
+import SwiftUI
+import MapKit
+import YovamoKern
+
+// Teile der Kartenseite, Aufbau wie die Web-App (24-karte-v1.js, Bilder Projektdateien iphone-karte/web/).
+// Optik und Gesten wie Apple (Ferdinand 13.12.2026 18:49/18:51).
+
+// MARK: Kopf (01-karte)
+
+/// Oben: Kapsel „Reise ⌄“, Kapsel „Tag ⌄“, rechts Umschalter Planen/Unterwegs (Web: kvTop)
+struct KartenKopf: View {
+    let reise: ReiseKopf?
+    let tagNummer: Int?
+    let tagText: String
+    let welt: Bool
+    @Binding var unterwegs: Bool
+    let reiseTippen: () -> Void
+    let tagTippen: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(action: reiseTippen) {
+                HStack(spacing: 8) {
+                    if welt {
+                        Image(systemName: "globe.europe.africa").fein(17)
+                    } else {
+                        ReiseKuerzel(name: reise?.name ?? "", groesse: 26)
+                    }
+                    Text(welt ? "Welt" : (reise?.name ?? "Reise"))
+                        .font(.system(size: 15.5, weight: .semibold))
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Farbe.leise)
+                }
+                .foregroundStyle(Farbe.text)
+                .glasKapsel(hoehe: 40)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Reise: \(reise?.name ?? "keine")")
+
+            if !welt, reise != nil {
+                Button(action: tagTippen) {
+                    HStack(spacing: 8) {
+                        if let n = tagNummer { TagKreis(nummer: n, groesse: 24) }
+                        Text(tagText).font(.system(size: 15.5, weight: .semibold)).lineLimit(1)
+                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Farbe.leise)
+                    }
+                    .foregroundStyle(Farbe.text)
+                    .glasKapsel(hoehe: 40)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Tag wählen")
+            }
+            Spacer(minLength: 4)
+            if !welt, reise != nil {
+                ModusUmschalter(unterwegs: $unterwegs)
+            }
+        }
+    }
+}
+
+/// Planen (Stift) / Unterwegs (Fußgänger) als zwei runde Felder in einer Glaskapsel (Web: kv-mode)
+struct ModusUmschalter: View {
+    @Binding var unterwegs: Bool
+    var body: some View {
+        HStack(spacing: 2) {
+            feld("pencil", "Planen", an: !unterwegs) { unterwegs = false }
+            feld("figure.walk", "Unterwegs", an: unterwegs) { unterwegs = true }
+        }
+        .padding(3)
+        .glassEffect(.regular.interactive(), in: Capsule())
+        .animation(Bewegung.bereich, value: unterwegs)
+    }
+
+    private func feld(_ s: String, _ t: String, an: Bool, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) {
+            Image(systemName: s)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(an ? Color.white : Farbe.text)
+                .frame(width: 34, height: 34)
+                .background(an ? Farbe.text : Color.clear, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(t)
+        .accessibilityAddTraits(an ? .isSelected : [])
+    }
+}
+
+/// Kürzel der Reise im Kreis (Web: „NY“)
+struct ReiseKuerzel: View {
+    let name: String
+    var groesse: CGFloat = 26
+    var body: some View {
+        Text(Self.kuerzel(name))
+            .font(.system(size: groesse * 0.4, weight: .semibold))
+            .foregroundStyle(Farbe.leise)
+            .frame(width: groesse, height: groesse)
+            .background(Farbe.feld, in: Circle())
+    }
+    static func kuerzel(_ n: String) -> String {
+        let w = n.split(separator: " ").filter { !$0.isEmpty }
+        if w.count >= 2 { return String(w[0].prefix(1) + w[1].prefix(1)).uppercased() }
+        return String(n.prefix(2)).uppercased()
+    }
+}
+
+// MARK: Links: Tageslinie (01-karte, 04-kompakter-plan)
+
+/// Senkrechte Linie mit den Stopps des Tages; Tipp öffnet den kompakten Plan, „+“ fügt hinzu (nur Planen)
+struct TagesLinie: View {
+    let reise: Reise
+    let tag: Tag
+    let unterwegs: Bool
+    @Binding var planOffen: Bool
+    let hinzufuegen: () -> Void
+    let ortTippen: (Ort) -> Void
+
+    var body: some View {
+        let stopps = reise.stopps(tag.schluessel)
+        let zeigen = Array(stopps.prefix(8))
+        VStack(spacing: 10) {
+            ForEach(Array(zeigen.enumerated()), id: \.element.id) { i, o in
+                Button { planOffen = true } label: {
+                    TagKreis(nummer: tag.nummer, groesse: 30, erledigt: reise.erledigt(o.id), zahl: i + 1)
+                }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    Button("Auf der Karte zeigen", systemImage: "map") { ortTippen(o) }
+                }
+                .accessibilityLabel("\(i + 1). \(o.name)")
+            }
+            if stopps.count > zeigen.count {
+                Button { planOffen = true } label: {
+                    Text("+\(stopps.count - zeigen.count)")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Farbe.text)
+                        .frame(width: 30, height: 30)
+                        .background(Farbe.feld, in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+            if !unterwegs {
+                Button(action: hinzufuegen) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Farbe.leise)
+                        .frame(width: 30, height: 30)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ort hinzufügen")
+            }
+        }
+        .padding(.vertical, 8)
+        .padding(.horizontal, 5)
+        .glassEffect(.regular, in: Capsule())
+    }
+}
+
+/// Kompakter Plan an der Linie: Tag-Kapsel „Ganzer Plan ›“, Stopps mit Etappen, Verkehrsmittel wählbar (Web: kvPlan)
+struct KompakterPlan: View {
+    let reise: Reise
+    let tag: Tag
+    let beobachter: Bool
+    let unterwegs: Bool
+    let ganzerPlan: () -> Void
+    let ortTippen: (Ort) -> Void
+    let verbindungen: (Ort, Ort) -> Void
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @Environment(\.dismiss) private var schliessen
+    @State private var offen: String?
+
+    var body: some View {
+        let stopps = reise.stopps(tag.schluessel)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Button(action: ganzerPlan) {
+                    HStack(spacing: 6) {
+                        TagKreis(nummer: tag.nummer, groesse: 20)
+                        Text(kurzDatum).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.text)
+                        Text("· Ganzer Plan").font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Farbe.leise)
+                    }
+                    .padding(.horizontal, 8)
+                    .frame(height: 28)
+                    .background(Farbe.feld, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                Button(role: .close) { schliessen() }.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.small)
+            }
+            ForEach(Array(stopps.enumerated()), id: \.element.id) { i, o in
+                if i > 0 { etappe(von: stopps[i - 1], nach: o) }
+                Button { ortTippen(o) } label: {
+                    HStack(spacing: 10) {
+                        TagKreis(nummer: tag.nummer, groesse: 26, erledigt: reise.erledigt(o.id), zahl: i + 1)
+                        Text(o.name).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            if !unterwegs && !beobachter {
+                Button(action: ganzerPlan) {
+                    Label("Ort hinzufügen", systemImage: "plus").font(.system(size: 14.5)).foregroundStyle(Farbe.leise)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 2)
+            }
+        }
+        .padding(14)
+        .frame(width: 270, alignment: .leading)
+    }
+
+    private var kurzDatum: String {
+        guard let d = tag.datum else { return "Tag \(tag.nummer)" }
+        let stil = Date.FormatStyle(date: .omitted, time: .omitted, locale: Locale(identifier: "de_DE"),
+                                    timeZone: TimeZone(identifier: "UTC")!).weekday(.abbreviated).day().month(.abbreviated)
+        return d.formatted(stil)
+    }
+
+    @ViewBuilder private func etappe(von a: Ort, nach b: Ort) -> some View {
+        if !beobachter, a.hatLage, b.hatLage {
+            let w = reise.kartenWege(tag: tag.schluessel, beobachter: false).first { $0.nach.id == b.id }
+            let art = w?.art ?? .fuss
+            let m = Self.abstand(a, b)
+            let key = "\(a.id)>\(b.id)"
+            VStack(alignment: .leading, spacing: 6) {
+                Button { withAnimation(Bewegung.bereich) { offen = offen == key ? nil : key } } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: Self.symbol(art)).font(.system(size: 11))
+                        Text("\(art.minuten(m)) min").font(.system(size: 13, weight: .medium))
+                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+                    }
+                    .foregroundStyle(Farbe.text)
+                    .padding(.horizontal, 8)
+                    .frame(height: 24)
+                    .background(Farbe.feld, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                if offen == key {
+                    HStack(spacing: 6) {
+                        ForEach(Wegart.umschalter, id: \.self) { x in
+                            Button {
+                                if x == .oepnv { verbindungen(a, b) }
+                                guard let modell else { return }
+                                Task { await modell.aendern(.wegart(tag: tag.schluessel, nach: b.id, art: x)) }
+                            } label: {
+                                VStack(spacing: 2) {
+                                    Image(systemName: Self.symbol(x)).font(.system(size: 13))
+                                    Text(x.name).font(.system(size: 10.5))
+                                }
+                                .foregroundStyle(x == art ? Color.white : Farbe.leise)
+                                .frame(width: 50, height: 40)
+                                .background(x == art ? Farbe.akzent : Farbe.feld, in: RoundedRectangle(cornerRadius: 10))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .padding(.leading, 34)
+        }
+    }
+
+    static func abstand(_ a: Ort, _ b: Ort) -> Double {
+        guard let la = a.breite, let lo = a.laenge, let lb = b.breite, let lob = b.laenge else { return 0 }
+        return EntdeckenListe.abstand((la, lo), (lb, lob))
+    }
+
+    static func symbol(_ a: Wegart) -> String {
+        switch a {
+        case .fuss: "figure.walk"
+        case .oepnv: "tram"
+        case .rad: "bicycle"
+        case .auto: "car"
+        case .faehre: "ferry"
+        }
+    }
+}
+
+// MARK: Unten (01-karte, 11-plus)
+
+/// Untere Leiste: Tavi · Kapsel [Suchen | Gemerkt | Tagebuch] · Plus (Web: k2dock)
+struct KartenUnten: View {
+    let gemerktZahl: Int
+    let suchen: () -> Void
+    let gemerkt: () -> Void
+    let tagebuch: () -> Void
+    let plus: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button {} label: {
+                Image("tavi")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 28, height: 28)
+                    .frame(width: 48, height: 48)
+                    .glassEffect(.regular.interactive(), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Tavi, KI-Assistent")
+            HStack(spacing: 0) {
+                Button(action: suchen) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").font(.system(size: 15, weight: .medium))
+                        Text("Suchen").font(.system(size: 16))
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(Farbe.leise)
+                    .padding(.leading, 16)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Button(action: gemerkt) {
+                    Image(systemName: "bookmark")
+                        .fein(18)
+                        .foregroundStyle(Farbe.text)
+                        .frame(width: 40, height: 48)
+                        .overlay(alignment: .topTrailing) {
+                            if gemerktZahl > 0 {
+                                Text("\(gemerktZahl)")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(minWidth: 16, minHeight: 16)
+                                    .background(Farbe.akzent, in: Circle())
+                                    .offset(x: -2, y: 6)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Gemerkt")
+                Button(action: tagebuch) {
+                    Image(systemName: "book")
+                        .fein(18)
+                        .foregroundStyle(Farbe.text)
+                        .frame(width: 44, height: 48)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Tagebuch öffnen")
+            }
+            .frame(height: 48)
+            .glassEffect(.regular.interactive(), in: Capsule())
+            Button(action: plus) {
+                Image(systemName: "plus")
+                    .font(.system(size: 19, weight: .regular))
+                    .foregroundStyle(Farbe.text)
+                    .frame(width: 48, height: 48)
+                    .glassEffect(.regular.interactive(), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Hinzufügen: Ort, Foto oder Standort")
+        }
+    }
+}
+
+/// Plus: Foto · Mediathek · Standort (Web: Fächer #addMenu.kvfan)
+struct PlusBlatt: View {
+    @Environment(\.dismiss) private var schliessen
+    var body: some View {
+        VStack(spacing: 0) {
+            BereichKopf(titel: "Hinzufügen")
+            HStack(spacing: 28) {
+                knopf("camera", "Foto")
+                knopf("photo.on.rectangle", "Mediathek")
+                knopf("mappin.and.ellipse", "Standort")
+            }
+            .padding(.vertical, 20)
+            Spacer(minLength: 0)
+        }
+        .presentationDetents([.height(220)])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func knopf(_ s: String, _ t: String) -> some View {
+        Button { schliessen() } label: {
+            VStack(spacing: 6) {
+                Image(systemName: s).fein(22).foregroundStyle(Farbe.text)
+                    .frame(width: 56, height: 56)
+                    .glassEffect(.regular.interactive(), in: Circle())
+                Text(t).font(.system(size: 13)).foregroundStyle(Farbe.text)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: Suche · Gemerkt · Plan (07–10)
+
+/// Bereich von unten mit Auswahl-Kapsel oben (Web: kvSel); Umschalten wechselt nur den Inhalt, Höhe bleibt
+struct KartenBereich: View {
+    let seite: KarteSeite
+    @State var art: KartenBereichArt
+
+    var body: some View {
+        VStack(spacing: 0) {
+            auswahl
+                .padding(.top, 14)
+                .padding(.bottom, 4)
+            Group {
+                switch art {
+                case .suche:
+                    OrtSucheAnsicht(titel: "Suchen") { t in seite.$suchZiel.wrappedValue = t }
+                case .gemerkt:
+                    if let r = seite.reiseModell.reise {
+                        GemerktListe(reise: r, tag: seite.aktuellerTag) { o in seite.zeigen(o) }
+                            .environment(seite.reiseModell)
+                    }
+                case .plan:
+                    if let r = seite.reiseModell.reise {
+                        NavigationStack {
+                            TagesplanSeite(reise: r, start: seite.aktuellerTag ?? r.tage.first?.schluessel ?? heuteSchluessel(), beobachter: seite.istBeobachter)
+                        }
+                        .environment(seite.reiseModell)
+                    }
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
+        .bereich(karteFrei: true)
+    }
+
+    private var auswahl: some View {
+        HStack(spacing: 2) {
+            ForEach(KartenBereichArt.allCases) { a in
+                Button { art = a } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: symbol(a)).font(.system(size: 15, weight: .medium))
+                        if art == a { Text(titel(a)).font(.system(size: 15.5, weight: .semibold)) }
+                    }
+                    .foregroundStyle(art == a ? Color.white : Farbe.text)
+                    .padding(.horizontal, art == a ? 14 : 10)
+                    .frame(height: 36)
+                    .background(art == a ? Farbe.akzent : Color.clear, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(titel(a))
+            }
+        }
+        .padding(3)
+        .glassEffect(.regular, in: Capsule())
+        .animation(Bewegung.bereich, value: art)
+    }
+
+    private func symbol(_ a: KartenBereichArt) -> String {
+        switch a { case .suche: "magnifyingglass"; case .gemerkt: "bookmark"; case .plan: "book" }
+    }
+    private func titel(_ a: KartenBereichArt) -> String {
+        switch a { case .suche: "Suche"; case .gemerkt: "Gemerkt"; case .plan: "Plan" }
+    }
+}
+
+// MARK: Reise-Menü (03)
+
+/// Reise-Menü (Web: Tipp auf die Reise-Kapsel): Kopf mit Kürzel/Name/Zeitraum, runde Knöpfe Planer · Einstellungen ·
+/// Reisechat · Ankündigen, Suche, „Wechseln“ mit Welt und den Reisen, Hauptaktion „Neue Reise“
+struct ReiseMenueBlatt: View {
+    let uid: String
+    let reisen: [ReiseKopf]
+    let aktuell: ReiseKopf?
+    let beobachter: Bool
+    let vorschau: Bool
+    let wechseln: (String) -> Void
+    let welt: () -> Void
+    let oeffnen: (ReiseWeg) -> Void
+    let neueReise: () -> Void
+    @State private var suche = ""
+    @Environment(\.dismiss) private var schliessen
+
+    var body: some View {
+        VStack(spacing: 0) {
+            kopf
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let a = aktuell { knoepfe(a) }
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(Farbe.leise)
+                        TextField("Reisen, Ziele, Freunde", text: $suche)
+                    }
+                    .padding(.horizontal, 14)
+                    .frame(height: 44)
+                    .background(Farbe.feld, in: Capsule())
+                    Text("Wechseln").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.leise).padding(.top, 4)
+                    VStack(spacing: 0) {
+                        if suche.isEmpty {
+                            zeile(symbol: "globe", titel: "Welt", unter: "Freunde auf der Karte, Reisen anderer") { welt(); schliessen() }
+                        }
+                        ForEach(reisen.filter { $0.id != aktuell?.id && (suche.isEmpty || $0.name.localizedCaseInsensitiveContains(suche)) }) { r in
+                            Divider().padding(.leading, 56)
+                            zeile(kuerzel: r.name, titel: r.name, unter: Zeitraum.text(start: r.start, ende: r.ende) ?? "") { wechseln(r.id); schliessen() }
+                        }
+                    }
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+            }
+            HauptAktion(titel: "Neue Reise", symbol: "plus") { schliessen(); neueReise() }
+        }
+        .background(Color(.systemGroupedBackground))
+        .bereich()
+    }
+
+    private var kopf: some View {
+        HStack(spacing: 12) {
+            ReiseKuerzel(name: aktuell?.name ?? "", groesse: 46)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(aktuell?.name ?? "Reise").font(.system(size: 20, weight: .semibold)).foregroundStyle(Farbe.text)
+                if let a = aktuell {
+                    HStack(spacing: 4) {
+                        if a.status(heute: heuteSchluessel()) == .jetzt { Text("Aktuell").foregroundStyle(Farbe.akzent).fontWeight(.semibold); Text("·") }
+                        Text(Zeitraum.text(start: a.start, ende: a.ende) ?? "")
+                    }
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(Farbe.leise)
+                }
+            }
+            Spacer()
+            Button(role: .close) { schliessen() }.buttonStyle(.glass).buttonBorderShape(.circle)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 20)
+        .padding(.bottom, 10)
+    }
+
+    private func knoepfe(_ a: ReiseKopf) -> some View {
+        HStack(alignment: .top) {
+            rund("calendar", "Planer") { schliessen(); oeffnen(.planer) }
+            Spacer()
+            rund("gearshape", "Einstellungen") { schliessen(); oeffnen(.einstellungen) }
+            if !beobachter && !vorschau {
+                Spacer()
+                ReisechatKnopf(reise: a, uid: uid).labelStyle(RundBeschriftet())
+                Spacer()
+                AnkuendigenKnopf(reise: a).labelStyle(RundBeschriftet())
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+    }
+
+    private func rund(_ s: String, _ t: String, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) { Label(t, systemImage: s) }.labelStyle(RundBeschriftet()).buttonStyle(.plain)
+    }
+
+    private func zeile(symbol: String? = nil, kuerzel: String? = nil, titel: String, unter: String, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) {
+            HStack(spacing: 12) {
+                if let symbol {
+                    Image(systemName: symbol).fein(18).foregroundStyle(Farbe.akzent).frame(width: 32, height: 32).background(Farbe.feld, in: Circle())
+                } else if let kuerzel { ReiseKuerzel(name: kuerzel, groesse: 32) }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(titel).font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
+                    if !unter.isEmpty { Text(unter).font(.system(size: 13)).foregroundStyle(Farbe.leise) }
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.leise)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Runder Knopf mit Beschriftung darunter (Web: rsp-b), für Labels
+struct RundBeschriftet: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 6) {
+            configuration.icon
+                .font(.system(size: 19, weight: .light))
+                .foregroundStyle(Farbe.text)
+                .frame(width: 52, height: 52)
+                .glassEffect(.regular.interactive(), in: Circle())
+            configuration.title
+                .font(.system(size: 13))
+                .foregroundStyle(Farbe.text)
+                .lineLimit(1)
+        }
+        .frame(minWidth: 70)
+    }
+}
+
+// MARK: Tag wählen (02)
+
+/// „Tag wählen“: runde Knöpfe Alle Tage · Rückblick · Teilen, darunter die Tage (Web: catPop .dp-isl)
+struct KartenTagWahl: View {
+    let reise: Reise
+    @Binding var gewaehlt: String?
+    let beobachter: Bool
+    @Environment(\.dismiss) private var schliessen
+    @State private var rueckblick = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BereichKopf(titel: "Tag wählen")
+            HStack(alignment: .top, spacing: 30) {
+                Button { gewaehlt = nil; schliessen() } label: { Label("Alle Tage", systemImage: "circle.grid.cross") }
+                    .labelStyle(RundBeschriftet()).buttonStyle(.plain)
+                Button { rueckblick = true } label: { Label("Rückblick", systemImage: "play") }
+                    .labelStyle(RundBeschriftet()).buttonStyle(.plain)
+                ShareLink(item: reise.name.isEmpty ? "Reise" : reise.name) { Label("Teilen", systemImage: "paperplane") }
+                    .labelStyle(RundBeschriftet()).buttonStyle(.plain)
+            }
+            .padding(.vertical, 10)
+            List {
+                ForEach(reise.tage) { t in
+                    let n = reise.echteStopps(t.schluessel).count
+                    let fertig = reise.echteStopps(t.schluessel).filter { reise.erledigt($0.id) }.count
+                    Button { gewaehlt = t.schluessel; schliessen() } label: {
+                        HStack(spacing: 12) {
+                            TagKreis(nummer: t.nummer, groesse: 32)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(TagesplanSeite.langesDatum(t)).font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
+                                Text(n == 0 ? "noch leer" : (n == 1 ? "1 Stopp" : "\(n) Stopps") + (fertig > 0 ? " · \(fertig) erledigt" : ""))
+                                    .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                            }
+                            Spacer()
+                            if t.schluessel == heuteSchluessel() {
+                                Text("Heute").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.akzent)
+                                    .padding(.horizontal, 8).frame(height: 22).background(Farbe.akzent.opacity(0.12), in: Capsule())
+                            }
+                        }
+                    }
+                    .listRowBackground(t.schluessel == gewaehlt ? Farbe.feld : Color.clear)
+                }
+            }
+            .listStyle(.plain)
+        }
+        .bereich()
+        .sheet(isPresented: $rueckblick) {
+            NavigationStack { ReiseRueckblickSeite(reise: reise, beobachter: beobachter) }
+        }
+    }
+}
+
+// MARK: Karten-Menü (12)
+
+/// „Karte“: oben 3D-Ansicht · Tagesroute · Privatsphäre · Freunde, darunter „Auf der Karte“ (Web: #layers)
+/// Die Schalter ohne Gegenstück in der iPhone-App stehen da (Aufbau wie Web) und sagen „noch nicht verfügbar“.
+struct KartenEbenenBlatt: View {
+    let reise: Reise?
+    let tag: String?
+    let zeigen: (Ort) -> Void
+    @AppStorage("karte.oepnv") private var oepnv = true
+    @AppStorage("karte.gemerkt") private var gemerkt = true
+    @AppStorage("karte.besucht") private var besucht = true
+    @AppStorage("karte.alleOrte") private var alleOrte = false
+    @AppStorage("karte.orte") private var orte = false
+    @AppStorage("karte.bezirke") private var bezirke = false
+    @State private var besuchtListe = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BereichKopf(titel: "Karte")
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .top) {
+                        oben("view.3d", "3D-Ansicht")
+                        oben("scope", "Tagesroute")
+                        oben("eye.slash", "Privatsphäre")
+                        oben("person.2", "Freunde")
+                    }
+                    .padding(12)
+                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+                    Text("Auf der Karte").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.leise)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: 3), spacing: 16) {
+                        schalter("tram", "ÖPNV", $oepnv)
+                        schalter("bookmark", "Gemerkt", $gemerkt)
+                        schalter("checkmark", "Besucht & Fotospots", $besucht)
+                        schalter("mappin", "Alle Orte der Reise", $alleOrte)
+                        schalter("fork.knife", "Cafés, Lokale & Sehenswertes", $orte)
+                        schalter("map", "Bezirke", $bezirke)
+                    }
+                    if reise != nil {
+                        Button { besuchtListe = true } label: {
+                            Label("Liste „Besucht“", systemImage: "list.bullet").font(.system(size: 15.5))
+                        }
+                        .padding(.top, 4)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 16)
+            }
+        }
+        .background(Color(.systemGroupedBackground))
+        .bereich()
+        .sheet(isPresented: $besuchtListe) {
+            if let r = reise { BesuchtListe(reise: r) { o, _ in zeigen(o) } }
+        }
+    }
+
+    private func oben(_ s: String, _ t: String) -> some View {
+        Menu {
+            Text("Noch nicht verfügbar")
+        } label: {
+            VStack(spacing: 6) {
+                Image(systemName: s).fein(19).foregroundStyle(Farbe.text).frame(width: 44, height: 44).background(Farbe.feld, in: Circle())
+                Text(t).font(.system(size: 12.5)).foregroundStyle(Farbe.text).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func schalter(_ s: String, _ t: String, _ an: Binding<Bool>) -> some View {
+        Button { an.wrappedValue.toggle() } label: {
+            VStack(spacing: 6) {
+                Image(systemName: s).fein(19)
+                    .foregroundStyle(an.wrappedValue ? Color.white : Farbe.text)
+                    .frame(width: 52, height: 52)
+                    .background(an.wrappedValue ? Farbe.akzent : Color(.secondarySystemGroupedBackground), in: Circle())
+                Text(t).font(.system(size: 12.5)).foregroundStyle(Farbe.text).multilineTextAlignment(.center).lineLimit(2)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(an.wrappedValue ? .isSelected : [])
+    }
+}
