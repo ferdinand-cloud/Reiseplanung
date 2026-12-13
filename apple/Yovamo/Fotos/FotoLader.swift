@@ -80,6 +80,12 @@ final class FotoLader {
         return b
     }
 
+    /// Eben hochgeladenes Reisefoto gleich auf dem Gerät ablegen (kein zweiter Download)
+    func vormerken(reise: String, foto: String, jpeg: Data) {
+        let datei = ordner.appendingPathComponent(foto.replacingOccurrences(of: "/", with: "_") + ".jpg")
+        try? jpeg.write(to: datei, options: .atomic)
+    }
+
     /// Schon geladen? (für sofortiges Zeichnen ohne Ladeumriss)
     func sofort(_ quelle: FotoQuelle, kante: CGFloat? = nil) -> UIImage? {
         speicher.object(forKey: "\(quelle.id)|\(kante.map { Int($0) } ?? 0)" as NSString)
