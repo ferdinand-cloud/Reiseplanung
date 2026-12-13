@@ -120,25 +120,37 @@ jobs:
             | tee build/xcodebuild.log | grep -E "error:|warning: .*Yovamo|Test Suite|Test case|passed|failed|\*\* (BUILD|TEST)" || true
           grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" build/xcodebuild.log
 
+      - name: Release-Bau prüfen (App Attest-Zweig)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Yovamo.xcodeproj -scheme Yovamo -configuration Release \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -clonedSourcePackagesDirPath build/spm \
+            -derivedDataPath build/dd-release \
+            -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/release.log | grep -E "error:|\*\* BUILD" || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" build/release.log
+
       - name: Grün → in main zusammenführen (nur Thread-Zweige)
         if: startsWith(github.ref, 'refs/heads/iphone/')
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          GEBAUT=$(git rev-parse HEAD)
           for i in 1 2 3 4 5; do
             if git push -q origin HEAD:main; then echo "In main zusammengeführt: $(git rev-parse --short HEAD)"; break; fi
             [ "$i" = 5 ] && { echo "::error::main hat sich zu oft bewegt, bitte erneut pushen"; exit 1; }
             sleep $((i*5)); git fetch -q origin main
             git merge --no-edit -q origin/main || { echo "::error::Konflikt mit neuem main, im Thread mergen und erneut pushen"; exit 1; }
           done
-          # main hat sich während des Laufs in apple/ geändert → diese Mischung ist ungeprüft → Prüflauf auf main
-          if ! git diff --quiet "$GEBAUT" HEAD -- apple .github/workflows/iphone-app.yml; then
-            gh api -X POST "repos/${{ github.repository }}/actions/workflows/iphone-app.yml/dispatches" -f ref=main && echo "Prüflauf auf main angestoßen"
-          fi
+          # Lauf auf main: prüft die Mischung (falls main sich bewegt hat) und macht die Simulator-Bilder.
+          # Bilder nur auf main, damit Thread-Läufe nach dem Zusammenführen sofort enden (14 min weniger je Lauf, 13.12.2026)
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/iphone-app.yml/dispatches" -f ref=main && echo "Lauf auf main angestoßen (Bilder)"
 
       - name: Bildschirmfoto der gestarteten App
+        if: github.ref == 'refs/heads/main'
         continue-on-error: true
         run: |
           U=${{ steps.sim.outputs.udid }}
@@ -160,23 +172,10 @@ jobs:
             xcrun simctl io "$U" screenshot "build/bilder/vorschau/$N.png" >/dev/null && echo "Bild: $N"
           done
 
-      - name: Release-Bau prüfen (App Attest-Zweig)
-        run: |
-          set -o pipefail
-          xcodebuild build \
-            -project Yovamo.xcodeproj -scheme Yovamo -configuration Release \
-            -destination "id=${{ steps.sim.outputs.udid }}" \
-            -clonedSourcePackagesDirPath build/spm \
-            -derivedDataPath build/dd-release \
-            -skipMacroValidation -skipPackagePluginValidation \
-            CODE_SIGNING_ALLOWED=NO \
-            | tee build/release.log | grep -E "error:|\*\* BUILD" || true
-          grep -q "\*\* BUILD SUCCEEDED \*\*" build/release.log
-
       # Artefakte lassen sich in der Cloud-Umgebung der Threads nicht laden → Bilder zusätzlich in den Zweig iphone-bilder
       # (nur erzeugte Bilder, jeder Lauf ersetzt den Zweig ganz; Abruf: git fetch origin iphone-bilder).
       - name: Bilder in Zweig iphone-bilder
-        if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/iphone/'))
+        if: always() && github.ref == 'refs/heads/main'
         continue-on-error: true
         working-directory: apple/build/bilder
         run: |
