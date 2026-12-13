@@ -211,7 +211,17 @@ final class MitteilungenModell {
 
     func gelesen(_ id: String, _ an: Bool) { liste.gelesen(id, an); sichern() }
     func alleGelesen() { liste.alleGelesen(); sichern() }
-    func entfernen(_ id: String) { liste.entfernen(id); sichern() }
+    /// zuletzt per Wischen entfernt – „Rückgängig“ wie die Web-App
+    private(set) var zuletztEntfernt: Mitteilung?
+    func entfernen(_ id: String) {
+        zuletztEntfernt = liste.items.first { $0.id == id }
+        liste.entfernen(id); sichern()
+    }
+    func rueckgaengig() {
+        guard let m = zuletztEntfernt else { return }
+        liste.hinzu(m); zuletztEntfernt = nil; sichern()
+    }
+    func rueckgaengigVerwerfen() { zuletztEntfernt = nil }
     func alleEntfernen() { liste.alleEntfernen(); sichern() }
 
     private func sichern() {
@@ -281,6 +291,7 @@ struct MitteilungenSeite: View {
     @State private var ablehnen: String?
     @State private var leeren = false
     @State private var ankuendigung: StoryBereich? // Teilen-Thread: Ankündigung/Tipps öffnen
+    @State private var art: Mitteilung.Art?
 
     var body: some View {
         List {
@@ -314,8 +325,26 @@ struct MitteilungenSeite: View {
                                        description: Text("Hier erscheinen Kommentare in gemeinsamen Reisen, neue Freunde, Einladungen und neue Mitreisende."))
                     .listRowBackground(Color.clear)
             } else {
+                let reiter = MitteilungReiter.reiter(modell.liste.items)
+                if !reiter.isEmpty {
+                    // Reiter nach Art (Web: .nt-kinds/ntkind)
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 6) {
+                            ForEach(reiter, id: \.titel) { r in
+                                Kapsel(text: r.titel, zahl: r.ungelesen > 0 ? r.ungelesen : nil, an: art == r.art) {
+                                    withAnimation(.snappy) { art = r.art }
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    .scrollIndicators(.hidden)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                }
+                let liste = MitteilungReiter.filtern(modell.liste.items, art: art)
                 Section {
-                    ForEach(modell.liste.items) { m in
+                    ForEach(liste) { m in
                         zeile(m)
                             .swipeActions(edge: .leading) {
                                 Button(m.gelesen ? "Ungelesen" : "Gelesen", systemImage: m.gelesen ? "circle.fill" : "checkmark") {
@@ -324,7 +353,9 @@ struct MitteilungenSeite: View {
                                 .tint(Farbe.akzent)
                             }
                             .swipeActions(edge: .trailing) {
-                                Button("Löschen", systemImage: "trash", role: .destructive) { modell.entfernen(m.id) }
+                                Button("Löschen", systemImage: "trash", role: .destructive) {
+                                    withAnimation { modell.entfernen(m.id) }
+                                }
                             }
                     }
                 }
@@ -347,6 +378,25 @@ struct MitteilungenSeite: View {
             }
         }
         .ankuendigungOeffnen($ankuendigung)
+        .overlay(alignment: .bottom) {
+            if let weg = modell.zuletztEntfernt {
+                // „Entfernt · Rückgängig“ wie die Web-App (verschwindet nach 5 s)
+                HStack(spacing: 14) {
+                    Text("Mitteilung entfernt").font(.subheadline)
+                    Button("Rückgängig") { withAnimation { modell.rueckgaengig() } }
+                        .font(.subheadline.weight(.semibold))
+                }
+                .padding(.horizontal, 18).padding(.vertical, 12)
+                .glassEffect(.regular, in: .capsule)
+                .padding(.bottom, 16)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task(id: weg.id) {
+                    try? await Task.sleep(for: .seconds(5))
+                    withAnimation { modell.rueckgaengigVerwerfen() }
+                }
+            }
+        }
+        .onDisappear { modell.rueckgaengigVerwerfen() }
         .confirmationDialog("Alle Mitteilungen entfernen?", isPresented: $leeren, titleVisibility: .visible) {
             Button("Alle entfernen", role: .destructive) { modell.alleEntfernen() }
         }
