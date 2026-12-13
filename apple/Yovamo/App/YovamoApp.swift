@@ -34,6 +34,7 @@ struct Wurzel: View {
             } else if let uid = konto.uid {
                 Hauptseiten(uid: uid)
                     .onlineHerzschlag(uid: uid)
+                    .chatHinweis()   // Glas-Banner bei neuer Chat-Nachricht mit Schnellantwort (Chat-Thread, Web 08c)
                     .task(id: uid) {
                         bedingungen.beobachten(uid: uid)
                         Sicherheit.shared.starten(uid: uid)
