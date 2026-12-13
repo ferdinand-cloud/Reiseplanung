@@ -63,7 +63,11 @@ struct InselZeile<Links: View>: View {
     let titel: String
     var unter: String? = nil
     var wert: String? = nil
+    /// z. B. Akzent für „Suchen“ (Web `.pl-such`)
+    var wertFarbe: Color? = nil
     var pfeil = true
+    /// Aufklappen: Pfeil dreht sich (90 = nach unten)
+    var pfeilDrehung: Double = 0
     @ViewBuilder var links: Links
 
     var body: some View {
@@ -83,12 +87,13 @@ struct InselZeile<Links: View>: View {
             }
             Spacer(minLength: 6)
             if let wert {
-                Text(wert).font(.system(size: 15)).foregroundStyle(Farbe.leise)
+                Text(wert).font(.system(size: 15, weight: wertFarbe == nil ? .regular : .medium)).foregroundStyle(wertFarbe ?? Farbe.leise)
             }
             if pfeil {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Farbe.leise.opacity(0.6))
+                    .rotationEffect(.degrees(pfeilDrehung))
             }
         }
         .padding(.horizontal, 16)
@@ -137,6 +142,60 @@ struct BeschrifteterKnopf: View {
         .frame(minWidth: 64)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Label fremder Knöpfe (z. B. Reisechat) als runder Knopf mit Text darunter, gleich wie `BeschrifteterKnopf`
+struct RundBeschriftetStil: LabelStyle {
+    var haupt = false
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 6) {
+            configuration.icon
+                .font(.system(size: 19, weight: .regular))
+                .foregroundStyle(haupt ? .white : Farbe.text)
+                .frame(width: 54, height: 54)
+                .background(haupt ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(uiColor: .secondarySystemGroupedBackground)), in: Circle())
+            configuration.title
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(Farbe.text)
+                .lineLimit(1)
+        }
+        .frame(minWidth: 64)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Label fremder Knöpfe als Insel-Zeile (Web `.rsp-row` in `.rsp-isl`): Symbol im Kreis (Akzent = blau gefüllt),
+/// Titel, Unterzeile, Pfeil
+struct InselBeschriftetStil: LabelStyle {
+    var unter: String? = nil
+    var akzent = false
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 12) {
+            configuration.icon
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(akzent ? .white : Farbe.leise)
+                .frame(width: 32, height: 32)
+                .background(akzent ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld), in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                configuration.title
+                    .font(.system(size: 15.5, weight: .medium))
+                    .foregroundStyle(Farbe.text)
+                if let unter {
+                    Text(unter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                }
+            }
+            Spacer(minLength: 6)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Farbe.leise.opacity(0.6))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 11)
+        .frame(minHeight: 52)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .contentShape(Rectangle())
     }
 }
 

@@ -400,7 +400,7 @@ struct MitteilungenSeite: View {
             // Teilen-Thread: Ankündigung → „Tipp schicken“, Tipp → Tipps-Eingang
             Button {
                 modell.gelesen(m.id, true)
-                ankuendigung = m.art == .plan ? .tippSchicken(k) : .tipps(k)
+                ankuendigung = m.art == .plan ? .ansehen(k) : .tipps(k)
             } label: { inhalt }
             .buttonStyle(.plain)
         } else if [.friend, .join, .vreq, .tag, .plan, .tip].contains(m.art) && !m.von.isEmpty {

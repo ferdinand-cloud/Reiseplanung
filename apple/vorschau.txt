@@ -5,6 +5,16 @@
 # Haupt-Thread
 leer
 bausteine
+karte
+karte-kompakt
+karte-tag-waehlen
+karte-reise-menue
+karte-plan
+karte-suche
+karte-gemerkt
+karte-plus
+karte-ebenen
+karte-welt
 
 # Planer und Tagesplan
 planer-reise
@@ -29,3 +39,30 @@ profil-fremd
 profil-einstellungen
 profil-mitteilungen
 entdecken
+
+
+# Gemerkt/Rückblick
+rueckblick-reise
+rueckblick-story-1
+rueckblick-story-2
+rueckblick-story-3
+rueckblick-story-4
+rueckblick-story-5
+rueckblick-story-6
+rueckblick-pdf
+nachgetragen-seite
+nachgetragen-bewerten
+nachgetragen-orte
+gemerkt-liste
+
+# Stories/Ankündigen
+teilen-story-neu
+teilen-story-leer
+teilen-ankuendigen
+teilen-ankuendigen-auswahl
+teilen-tipps
+teilen-tipp-schicken
+teilen-ankuendigung-freund
+teilen-freunde-planen
+teilen-highlight-fotos
+teilen-highlight-titel

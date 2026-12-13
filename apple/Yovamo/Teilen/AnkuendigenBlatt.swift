@@ -67,7 +67,7 @@ struct AnkuendigenBlatt: View {
                     TextField("Wo soll ich unbedingt hin? Hast du Tipps?", text: $nachricht, axis: .vertical)
                         .lineLimit(3...6)
                         .padding(12)
-                        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+                        .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .onChange(of: nachricht) { _, t in if t.count > 300 { nachricht = String(t.prefix(300)) } }
                     ueberschrift("Wer sieht es")
                     werKnoepfe
@@ -81,7 +81,7 @@ struct AnkuendigenBlatt: View {
                                 Image(systemName: "chevron.right").foregroundStyle(Farbe.leise)
                             }
                             .padding(12)
-                            .glassEffect(.regular, in: .rect(cornerRadius: 14))
+                            .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
                         .buttonStyle(.plain)
                     }
@@ -98,8 +98,7 @@ struct AnkuendigenBlatt: View {
                         }
                         .padding(12)
                     }
-                    .glassEffect(.regular, in: .rect(cornerRadius: 18))
-                    Text(endeText + " · Tipps siehst nur du").font(.footnote).foregroundStyle(Farbe.leise)
+                    .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     if freunde.isEmpty && !m.creator {
                         Text("Du hast noch keine Freunde, die es sehen könnten.").font(.footnote).foregroundStyle(Farbe.leise)
                     }
@@ -107,25 +106,25 @@ struct AnkuendigenBlatt: View {
                 }
                 .padding(16)
             }
-            .background(Farbe.grund)
-            .navigationTitle(bearbeiten == nil ? "Reise ankündigen" : "Ankündigung ändern")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
-            .safeAreaInset(edge: .bottom) {
-                Button { Task { await speichern() } } label: {
-                    Group {
-                        if arbeitet { ProgressView() } else { Label(bearbeiten == nil ? "Ankündigen" : "Speichern", systemImage: "paperplane") }
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                BereichKopf(titel: bearbeiten == nil ? "Reise ankündigen" : "Ankündigung ändern")
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    HauptAktion(titel: arbeitet ? "Sendet …" : (bearbeiten == nil ? "Ankündigen" : "Speichern"), symbol: "paperplane") {
+                        Task { await speichern() }
                     }
-                    .frame(maxWidth: .infinity).padding(.vertical, 6)
+                    .disabled(!kannSenden || arbeitet)
+                    // Web .an-foot: unter der Hauptaktion
+                    Text(endeText + " · Tipps siehst nur du").font(.footnote).foregroundStyle(Farbe.leise).padding(.bottom, 6)
                 }
-                .buttonStyle(.glassProminent)
-                .disabled(!kannSenden || arbeitet)
-                .padding(.horizontal, 16).padding(.bottom, 8)
             }
             .navigationDestination(isPresented: $auswahlOffen) {
                 AnkuendigenAuswahl(auswahl: $auswahl, gruppen: $gruppen, nurGruppen: waehlen == "grp")
             }
         }
+        .bereich(nurHoch: true)
         .task { await laden() }
     }
 
@@ -154,7 +153,7 @@ struct AnkuendigenBlatt: View {
             }
         }
         .padding(12)
-        .glassEffect(.regular, in: .rect(cornerRadius: 20))
+        .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private var werKnoepfe: some View {
@@ -325,25 +324,38 @@ struct AnkuendigenAuswahl: View {
             .sorted { ProfilLader.shared.name($0).localizedCaseInsensitiveCompare(ProfilLader.shared.name($1)) == .orderedAscending }
     }
 
+    @Environment(\.dismiss) private var zurueck
+
+    private var anzahl: Int { auswahl.union(ausGruppen).count }
+
     var body: some View {
         List {
             if !m.gruppen.isEmpty {
+                // Web: Gruppen als Kapseln (gewählt = Akzent mit Haken)
                 Section("Gruppen") {
-                    ForEach(m.gruppen) { g in
-                        let an = gruppen.contains(g.id)
-                        Button {
-                            if an { gruppen.remove(g.id) } else { gruppen.insert(g.id) }
-                        } label: {
-                            HStack {
-                                Image(systemName: "person.3").foregroundStyle(Farbe.leise)
-                                Text(g.name).foregroundStyle(Farbe.text)
-                                Text("\(g.mitglieder.count)").foregroundStyle(Farbe.leise)
-                                Spacer()
-                                Image(systemName: an ? "checkmark.circle.fill" : "circle").foregroundStyle(an ? Farbe.akzent : Farbe.leise)
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(m.gruppen) { g in
+                                let an = gruppen.contains(g.id)
+                                Button {
+                                    if an { gruppen.remove(g.id) } else { gruppen.insert(g.id) }
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        if an { Image(systemName: "checkmark").font(.caption.weight(.semibold)) }
+                                        Text(g.name)
+                                    }
+                                    .padding(.horizontal, 14).frame(height: 34)
+                                    .foregroundStyle(an ? .white : Farbe.text)
+                                    .background(Capsule().fill(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld)))
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(an ? .isSelected : [])
                             }
                         }
-                        .accessibilityAddTraits(an ? .isSelected : [])
                     }
+                    .scrollIndicators(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                 }
             }
             if !nurGruppen || m.gruppen.isEmpty {
@@ -379,6 +391,8 @@ struct AnkuendigenAuswahl: View {
         }
         .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Freunde suchen")
         .navigationTitle("Wer sieht es")
+        .navigationSubtitle(anzahl == 1 ? "1 Freund" : "\(anzahl) Freunde")
         .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom, spacing: 0) { HauptAktion(titel: "Fertig") { zurueck() } }
     }
 }

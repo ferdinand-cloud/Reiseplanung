@@ -37,7 +37,8 @@ struct StoryErstellen: View {
     @State private var markieren = false
     @State private var ort: StoryOrt?
     @State private var reiseName = ""
-    @State private var ortWahl = false
+    @State private var ortOffen = false
+    @State private var ortFrage = ""
     @State private var arbeitet = false
     @State private var fehler: String?
     @State private var reisen: [ReiseKopf] = []
@@ -49,127 +50,152 @@ struct StoryErstellen: View {
     private var gruppen: [Freundesgruppe] { AnkuendigenModell.shared.gruppen.filter { !$0.mitglieder.isEmpty } }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if bild == nil {
-                        Picker("Quelle", selection: $quelle) {
-                            Label("Mediathek", systemImage: "photo").tag("cam")
-                            Label("Aus meinen Reisen", systemImage: "suitcase").tag("trip")
-                        }
-                        .pickerStyle(.segmented)
-                    }
-                    if quelle == "trip" && bild == nil { reiseFotos } else { vorschau }
-                    if bild != nil {
-                        TextField("Text hinzufügen …", text: $text, axis: .vertical)
-                            .lineLimit(1...4)
-                            .padding(12)
-                            .glassEffect(.regular, in: .rect(cornerRadius: 16))
-                            .onChange(of: text) { _, t in if t.count > 200 { text = String(t.prefix(200)) } }
-                        einstellungen
-                    }
-                    if let fehler { Text(fehler).font(.footnote).foregroundStyle(Farbe.loeschen) }
+        // Aufbau wie Web „Neue Story“ (stRender): Vollbildseite von rechts, ‹ links, „Teilen“ rechts,
+        // Reiter Kamera · Mediathek / Aus meinen Reisen, Vorschau 9:14, Textfeld, Insel „Einstellungen“.
+        List {
+            Section {
+                Picker("Quelle", selection: $quelle) {
+                    Label("Mediathek", systemImage: "camera").tag("cam")
+                    Label("Aus meinen Reisen", systemImage: "suitcase").tag("trip")
                 }
-                .padding(16)
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             }
-            .background(Farbe.grund)
-            .navigationTitle("Neue Story")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } }
-            }
-            .safeAreaInset(edge: .bottom) {
-                Button { Task { await teilen() } } label: {
-                    Group { if arbeitet { ProgressView() } else { Text("Teilen") } }
-                        .frame(maxWidth: .infinity).padding(.vertical, 6)
+            if quelle == "cam" || bild != nil {
+                Section {
+                    vorschau
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                 }
-                .buttonStyle(.glassProminent)
-                .disabled(gross == nil || arbeitet || (stufe == "g" && gruppe.isEmpty))
-                .padding(.horizontal, 16).padding(.bottom, 8)
             }
-            .photosPicker(isPresented: $waehlen, selection: $auswahl, matching: .images)
-            .onChange(of: auswahl) { _, neu in
-                guard let neu else { return }
-                auswahl = nil
-                Task { await laden(neu) }
+            if quelle == "trip" && bild == nil {
+                reiseFotos
             }
-            .onChange(of: quelle) { _, q in if q == "trip" { Task { await reisenLaden() } } }
-            .sheet(isPresented: $markieren) {
-                PersonenWahl(ich: ich, gewaehlt: $markiert, titel: "Personen markieren", hoechstens: 20)
+            if bild != nil {
+                Section {
+                    TextField("Text hinzufügen …", text: $text, axis: .vertical)
+                        .lineLimit(1...4)
+                        .onChange(of: text) { _, t in if t.count > 200 { text = String(t.prefix(200)) } }
+                        .accessibilityLabel("Text auf der Story")
+                }
+                Section("Einstellungen") { einstellungen }
             }
-            .sheet(isPresented: $ortWahl) {
-                StoryOrtWahl(orte: orteAusReisen, gewaehlt: $ort)
+            if let fehler {
+                Section { Text(fehler).font(.footnote).foregroundStyle(Farbe.loeschen) }.listRowBackground(Color.clear)
             }
+        }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(12)
+        .navigationTitle("Neue Story")
+        .navigationBarTitleDisplayMode(.inline)
+        .ohneLeiste()
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(arbeitet ? "Teilt …" : "Teilen") { Task { await teilen() } }
+                    .fontWeight(.semibold)
+                    .disabled(gross == nil || arbeitet || (stufe == "g" && gruppe.isEmpty))
+            }
+        }
+        .photosPicker(isPresented: $waehlen, selection: $auswahl, matching: .images)
+        .onChange(of: auswahl) { _, neu in
+            guard let neu else { return }
+            auswahl = nil
+            Task { await laden(neu) }
+        }
+        .onChange(of: quelle) { _, q in if q == "trip" { Task { await reisenLaden() } } }
+        .sheet(isPresented: $markieren) {
+            MarkierenWahl(ich: ich, mitreisende: [], gewaehlt: $markiert, obenTitel: "Du")
         }
         .onAppear {
             stufe = creator ? "a" : "f"
             AnkuendigenModell.shared.starten(ich: ich)
-            if bild == nil && quelle == "cam" { waehlen = true }
+            if let v = TeilenVorschau.story, bild == nil { setzen(v.bild); text = v.text; ort = v.ort }   // Bildvergleich
         }
         .task { await dauerLaden() }
     }
 
     @ViewBuilder private var vorschau: some View {
         if let bild {
-            Image(uiImage: bild)
-                .resizable().scaledToFit()
-                .frame(maxWidth: .infinity, maxHeight: 420)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
+            // Web .st-prev: Breite min(260, 66 %), Seitenverhältnis 9:14, Bild füllt, Text unten links über dem Ort
+            Color.clear
+                .aspectRatio(9 / 14, contentMode: .fit)
+                .frame(maxWidth: 260)
+                .overlay { Image(uiImage: bild).resizable().scaledToFill() }
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay(alignment: .bottomLeading) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if let ort { Label(ort.name, systemImage: "mappin").font(.system(size: 13, weight: .semibold)) }
-                        if !text.isEmpty { Text(text).font(.system(size: 15)) }
+                    VStack(alignment: .leading, spacing: 8) {
+                        if !text.isEmpty {
+                            Text(text).font(.system(size: 13)).foregroundStyle(.white)
+                                .shadow(color: .black.opacity(0.6), radius: 5, y: 1).lineLimit(4)
+                        }
+                        if let ort {
+                            Label(ort.name, systemImage: "mappin.and.ellipse")
+                                .font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                                .padding(.horizontal, 10).frame(height: 28)
+                                .glassEffect(.regular, in: Capsule())
+                        }
                     }
-                    .foregroundStyle(.white).shadow(color: .black.opacity(0.55), radius: 5).padding(12)
+                    .padding(10)
                 }
                 .overlay(alignment: .topTrailing) {
                     Button("Ändern") {
                         if quelle == "cam" { waehlen = true } else { self.bild = nil; gross = nil; klein = nil }
                     }
-                    .buttonStyle(.glass).padding(10)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.6), radius: 5)
+                    .padding(12)
                 }
+                .frame(maxWidth: .infinity)
         } else {
+            // Web .st-pick: „Foto aufnehmen oder wählen“ (Kamera folgt mit NSCameraUsageDescription)
             Button { waehlen = true } label: {
                 VStack(spacing: 8) {
-                    Image(systemName: "photo.on.rectangle").font(.largeTitle)
-                    Text("Foto wählen").font(.headline)
+                    Image(systemName: "camera").fein(26).foregroundStyle(Farbe.leise)
+                        .frame(width: 56, height: 56).background(Farbe.feld, in: Circle())
+                    Text("Foto wählen").font(.headline).foregroundStyle(Farbe.text)
                     Text("Aus deiner Mediathek").font(.footnote).foregroundStyle(Farbe.leise)
                 }
-                .frame(maxWidth: .infinity, minHeight: 260)
-                .glassEffect(.regular, in: .rect(cornerRadius: 18))
+                .frame(maxWidth: .infinity).padding(.vertical, 28)
+                .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .buttonStyle(.plain)
+            .overlay { if arbeitet { ProgressView() } }
         }
     }
 
     /// „Aus meinen Reisen“ (`hlAll`): Fotos je Reise, neueste Reise zuerst
     @ViewBuilder private var reiseFotos: some View {
         if laedtReisen && daten.isEmpty {
-            ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+            Section { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 30) }.listRowBackground(Color.clear)
         } else if reisen.allSatisfy({ fotos($0).isEmpty }) {
-            ContentUnavailableView("Noch keine Fotos in deinen Reisen", systemImage: "camera")
+            Section { ContentUnavailableView("Noch keine Fotos in deinen Reisen", systemImage: "camera") }.listRowBackground(Color.clear)
         } else {
-            LazyVStack(alignment: .leading, spacing: 14) {
-                ForEach(reisen) { r in
-                    let l = fotos(r)
-                    if !l.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(r.name).font(.headline)
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 4)], spacing: 4) {
-                                ForEach(l.prefix(60)) { f in
-                                    Button { Task { await reiseFotoWaehlen(r, f) } } label: {
-                                        FotoFlaeche(quelle: .reise(reise: r.id, foto: f.foto), kante: 110)
-                                            .aspectRatio(1, contentMode: .fit)
-                                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                                            .overlay(alignment: .bottomLeading) {
-                                                Text(f.name).font(.caption2).foregroundStyle(.white).shadow(radius: 2).lineLimit(1).padding(5)
-                                            }
+            // Web: je Reise Überschrift (Name, Zeitraum), darunter 3 Spalten
+            ForEach(reisen.filter { !fotos($0).isEmpty }) { r in
+                Section {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
+                        ForEach(fotos(r).prefix(60)) { f in
+                            Button { Task { await reiseFotoWaehlen(r, f) } } label: {
+                                Color.clear.aspectRatio(1, contentMode: .fit)
+                                    .overlay { FotoFlaeche(quelle: .reise(reise: r.id, foto: f.foto), kante: 130) }
+                                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                                    .overlay(alignment: .bottomLeading) {
+                                        Text(f.name).font(.caption2).foregroundStyle(.white).shadow(radius: 2).lineLimit(1).padding(5)
                                     }
-                                    .buttonStyle(.plain)
-                                    .accessibilityLabel(f.name)
-                                }
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(f.name)
                         }
+                    }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                } header: {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(r.name).font(.headline).foregroundStyle(Farbe.text).textCase(nil)
+                        Spacer()
+                        Text(r.start.isEmpty ? "" : Ankuendigen.wann(r.start, r.ende)).font(.footnote).foregroundStyle(Farbe.leise).textCase(nil)
                     }
                 }
             }
@@ -195,33 +221,24 @@ struct StoryErstellen: View {
         return aus.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    private var einstellungen: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Button {
-                Task { await reisenLaden() }
-                ortWahl = true
-            } label: {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Ort anheften").foregroundStyle(Farbe.text)
-                        Text(ort.map { $0.name + ($0.reise.isEmpty ? "" : " · " + $0.reise) } ?? "Optional – andere können ihn antippen")
-                            .font(.footnote).foregroundStyle(Farbe.leise).lineLimit(1)
-                    }
-                } icon: { Image(systemName: "mappin") }
-            }
-            Divider()
-            Button { markieren = true } label: {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Personen markieren").foregroundStyle(Farbe.text)
-                        Text(markiert.isEmpty ? "Optional – Freunde, die auf dem Foto sind"
-                             : markiert.map { "@" + ProfilLader.shared.name($0) }.sorted().joined(separator: ", "))
-                            .font(.footnote).foregroundStyle(Farbe.leise).lineLimit(2)
-                    }
-                } icon: { Image(systemName: "person.crop.square") }
-            }
-            Divider()
-            Text("Wer sieht die Story").font(.subheadline.weight(.semibold))
+    /// Insel „Einstellungen“ wie Web: Ort anheften (klappt mit Suche auf), Personen markieren, Wer sieht die Story, Sichtbar 48 h
+    @ViewBuilder private var einstellungen: some View {
+        Button {
+            Task { await reisenLaden() }
+            withAnimation(Bewegung.bereich) { ortOffen.toggle() }
+        } label: {
+            zeile("mappin.and.ellipse", "Ort anheften",
+                  ort.map { $0.name + ($0.reise.isEmpty ? "" : " · " + $0.reise) } ?? "Optional – andere können ihn antippen", pfeil: true)
+        }
+        .accessibilityAddTraits(ortOffen ? .isSelected : [])
+        if ortOffen { ortSuche }
+        Button { markieren = true } label: {
+            zeile("tag", "Personen markieren",
+                  markiert.isEmpty ? "Optional – Freunde, die auf dem Foto sind"
+                  : markiert.map { $0 == ich ? "Du" : "@" + ProfilLader.shared.name($0) }.sorted().joined(separator: ", "), pfeil: true)
+        }
+        VStack(alignment: .leading, spacing: 8) {
+            zeile("person.2", "Wer sieht die Story", sichtbarText, pfeil: false)
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     kapsel("Freunde", stufe == "f") { stufe = "f" }
@@ -230,13 +247,66 @@ struct StoryErstellen: View {
                         kapsel(g.name, stufe == "g" && gruppe == g.id) { stufe = "g"; gruppe = g.id }
                     }
                 }
+                .padding(.leading, 44)
             }
             .scrollIndicators(.hidden)
-            Label("Sichtbar \(stunden) h · danach nur in deinem Archiv", systemImage: "clock")
-                .font(.footnote).foregroundStyle(Farbe.leise)
         }
-        .padding(14)
-        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+        zeile("clock", "Sichtbar \(stunden) h", "Danach nur in deinem Archiv · Dauer in Konto › Privatsphäre", pfeil: false)
+    }
+
+    private var sichtbarText: String {
+        switch stufe {
+        case "g": gruppen.first { $0.id == gruppe }?.name ?? "Gruppe"
+        case "a": "Freunde + Abonnenten"
+        default: "Freunde"
+        }
+    }
+
+    /// Zeile der Insel: Symbol im grauen Kreis, Titel, Untertitel, optional ›
+    private func zeile(_ symbol: String, _ titel: String, _ unter: String, pfeil: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).fein(16).foregroundStyle(Farbe.text)
+                .frame(width: 32, height: 32).background(Farbe.feld, in: Circle())
+            VStack(alignment: .leading, spacing: 1) {
+                Text(titel).foregroundStyle(Farbe.text)
+                Text(unter).font(.subheadline).foregroundStyle(Farbe.leise).lineLimit(2)
+            }
+            Spacer(minLength: 0)
+            if pfeil { Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Farbe.leise.opacity(0.7)) }
+        }
+        .contentShape(Rectangle())
+    }
+
+    /// aufgeklappte Ortssuche (Web .st-plbox / stPlResHTML)
+    @ViewBuilder private var ortSuche: some View {
+        let q = ortFrage.trimmingCharacters(in: .whitespaces).lowercased()
+        let l = orteAusReisen.filter { q.isEmpty || $0.name.lowercased().contains(q) }.prefix(40)
+        TextField("Ort aus deinen Reisen suchen", text: $ortFrage)
+            .textInputAutocapitalization(.never)
+            .padding(.horizontal, 12).frame(height: 38)
+            .background(Farbe.feld, in: Capsule())
+        if ort != nil {
+            Button { ort = nil } label: { Label("Keinen Ort anheften", systemImage: "xmark").foregroundStyle(Farbe.text) }
+        }
+        if l.isEmpty {
+            Text(laedtReisen ? "Lädt deine Orte …" : "Kein Ort gefunden.").font(.subheadline).foregroundStyle(Farbe.leise)
+        }
+        ForEach(Array(l)) { o in
+            Button {
+                ort = o
+                withAnimation(Bewegung.bereich) { ortOffen = false }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: Kategorie.symbol(o.kategorie)).fein(15).foregroundStyle(Farbe.leise).frame(width: 32)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(o.name).foregroundStyle(Farbe.text)
+                        if !o.reise.isEmpty { Text(o.reise).font(.caption).foregroundStyle(Farbe.leise) }
+                    }
+                    Spacer()
+                    if ort?.id == o.id { Image(systemName: "checkmark").foregroundStyle(Farbe.akzent) }
+                }
+            }
+        }
     }
 
     private func kapsel(_ t: String, _ an: Bool, _ tun: @escaping () -> Void) -> some View {
@@ -375,44 +445,6 @@ struct StoryErstellen: View {
             try? await Storage.storage().reference(withPath: pfad).delete()
             return (error as NSError).code == FirestoreErrorCode.permissionDenied.rawValue
                 ? "Story nicht geteilt: keine Berechtigung." : "Story nicht geteilt."
-        }
-    }
-}
-
-/// Ort anheften: Orte aus eigenen Reisen mit Suche (`stPlResHTML`)
-struct StoryOrtWahl: View {
-    let orte: [StoryOrt]
-    @Binding var gewaehlt: StoryOrt?
-    @Environment(\.dismiss) private var schliessen
-    @State private var suche = ""
-
-    var body: some View {
-        let q = suche.trimmingCharacters(in: .whitespaces).lowercased()
-        let l = orte.filter { q.isEmpty || $0.name.lowercased().contains(q) }.prefix(80)
-        NavigationStack {
-            List {
-                if gewaehlt != nil {
-                    Button { gewaehlt = nil; schliessen() } label: { Label("Keinen Ort anheften", systemImage: "xmark") }
-                }
-                if l.isEmpty { Text(orte.isEmpty ? "Lädt deine Orte …" : "Kein Ort gefunden.").foregroundStyle(Farbe.leise) }
-                ForEach(Array(l)) { o in
-                    Button { gewaehlt = o; schliessen() } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: Kategorie.symbol(o.kategorie)).foregroundStyle(Farbe.leise).frame(width: 24)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(o.name).foregroundStyle(Farbe.text)
-                                if !o.reise.isEmpty { Text(o.reise).font(.caption).foregroundStyle(Farbe.leise) }
-                            }
-                            Spacer()
-                            if gewaehlt?.id == o.id { Image(systemName: "checkmark").foregroundStyle(Farbe.akzent) }
-                        }
-                    }
-                }
-            }
-            .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Ort aus deinen Reisen suchen")
-            .navigationTitle("Ort anheften")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
         }
     }
 }

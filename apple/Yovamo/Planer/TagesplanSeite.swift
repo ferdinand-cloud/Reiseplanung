@@ -28,6 +28,7 @@ struct TagesplanSeite: View {
     @State private var meldung: String?
     @State private var frage: Rueckfrage?
     @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @Environment(\.openURL) private var oeffnen
 
     private var kannAendern: Bool { !beobachter && (modell?.kannAendern ?? false) }
 
@@ -45,7 +46,7 @@ struct TagesplanSeite: View {
                 if let t = aktuell {
                     kopf(t)
                     plan(t)
-                    if kannAendern { hinzufuegen(t) }
+                    if kannAendern { hinzufuegen(t) }   // Web „+ Ort hinzufügen“ unter dem Plan
                     if let text = reise.tagebuch(t.schluessel) { tagebuch(text, highlight: reise.istHighlightTag(t.schluessel)) }
                 } else {
                     ContentUnavailableView("Kein Tag", systemImage: "calendar", description: Text("Diese Reise hat noch keinen Zeitraum."))
@@ -59,7 +60,7 @@ struct TagesplanSeite: View {
             if reise.tage.count > 1 { TagesLeiste(tage: reise.tage, gewaehlt: $tag) }
         }
         .ohneLeiste()
-        .navigationTitle(aktuell.map { "Tag \($0.nummer)" } ?? "Tagesplan")
+        .navigationTitle(aktuell.map { "Tag \($0.nummer) · \(Datum.kurz($0.schluessel))" } ?? "Tagesplan")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if aktuell != nil && kannAendern {
@@ -67,6 +68,10 @@ struct TagesplanSeite: View {
                     Menu {
                         Button { reihenfolgeOffen = true } label: { Label("Reihenfolge ändern", systemImage: "arrow.up.arrow.down") }
                             .disabled((reise.roh["order"]?[tag]?.textListe ?? []).isEmpty && reise.tagesStart(tag) == nil)
+                        Divider()
+                        Button { tagebuchOffen = true } label: {
+                            Label(reise.tagebuch(tag) == nil ? "Tagebuch schreiben" : "Tagebuch ändern", systemImage: "book")
+                        }
                         if anreisetag {
                             Toggle(isOn: Binding(get: { reise.startImHotel(tag) }, set: { an in
                                 reiseAendern(.imHotelStarten(tag: tag, an: an), modell, frage: $frage, meldung: $meldung)
@@ -154,20 +159,25 @@ struct TagesplanSeite: View {
 
     // MARK: Hinzufügen
 
+    /// Web: ein großer Knopf „+ Ort hinzufügen“ (Suche, darin Platzhalter und Gemerkt). Hier als Menü nach Apple-Art.
     private func hinzufuegen(_ t: Tag) -> some View {
         let n = GemerktBlatt.liste(reise, t.schluessel).count
-        return HStack(spacing: 14) {
-            Button { gemerktOffen = true } label: { BeschrifteterKnopf(symbol: "bookmark", text: "Gemerkt", zahl: n) }
+        return Menu {
+            Button { sucheOffen = true } label: { Label("Ort suchen", systemImage: "magnifyingglass") }
+            Button { gemerktOffen = true } label: { Label(n > 0 ? "Aus Gemerkt (\(n))" : "Aus Gemerkt", systemImage: "bookmark") }
                 .disabled(n == 0)
-                .opacity(n == 0 ? 0.5 : 1)
-            Button { sucheOffen = true } label: { BeschrifteterKnopf(symbol: "magnifyingglass", text: "Ort suchen") }
-            Button { platzhalterNeu = true } label: { BeschrifteterKnopf(symbol: "circle.dashed", text: "Platzhalter") }
-            Button { tagebuchOffen = true } label: {
-                BeschrifteterKnopf(symbol: "book", text: reise.tagebuch(t.schluessel) == nil ? "Tagebuch" : "Tagebuch ändern")
-            }
+            Button { platzhalterNeu = true } label: { Label("Platzhalter (z. B. Mittagessen)", systemImage: "circle.dashed") }
+        } label: {
+            Label("Ort hinzufügen", systemImage: "plus")
+                .font(.body.weight(.semibold))
+                .frame(maxWidth: .infinity)
+                .frame(height: 30)
         }
-        .buttonStyle(.plain)
-        .frame(maxWidth: .infinity)
+        .menuStyle(.button)
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(Farbe.akzent)
         .padding(.top, 4)
     }
 
@@ -218,30 +228,38 @@ struct TagesplanSeite: View {
 
     // MARK: Kopf
 
+    /// Web-Kopf des Tagesplans: „2 Stopps · 2,3 km“, darunter „0 von 2 erledigt“ (Beobachter: Anzahl Orte)
     private func kopf(_ t: Tag) -> some View {
         let stopps = reise.echteStopps(t.schluessel)
         let fertig = stopps.filter { reise.erledigt($0.id) }.count
-        var teile: [String] = []
+        let meter = reise.planZeilen(t.schluessel, beobachter: beobachter).reduce(0.0) { s, z in
+            if case .weg(_, _, _, _, let m, _) = z { return s + m }
+            return s
+        }
+        var oben = stopps.isEmpty ? "Noch keine Stopps" : "\(stopps.count) \(stopps.count == 1 ? "Stopp" : "Stopps")"
+        if meter > 0 && !beobachter { oben += " · " + Geo.text(meter) }
+        var unten: [String] = []
         let ziele = reise.planZiele.filter { z in
             guard let v = z.von else { return false }
             return v <= t.schluessel && t.schluessel <= (z.bis ?? reise.ende)
         }
-        if reise.planZiele.filter({ $0.von != nil }).count > 1, !ziele.isEmpty { teile.append(ziele.map(\.name).joined(separator: " → ")) }
-        teile.append(stopps.isEmpty ? "noch leer" : beobachter ? "\(stopps.count) \(stopps.count == 1 ? "Ort" : "Orte")" : "\(fertig) von \(stopps.count) erledigt")
-        return HStack(spacing: 12) {
-            TagKreis(nummer: t.nummer, groesse: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Self.langesDatum(t))
-                    .font(.system(size: 21, weight: .bold))
-                    .foregroundStyle(Farbe.text)
-                Text(teile.joined(separator: " · "))
-                    .font(.system(size: 13.5))
+        if reise.planZiele.filter({ $0.von != nil }).count > 1, !ziele.isEmpty { unten.append(ziele.map(\.name).joined(separator: " → ")) }
+        if !stopps.isEmpty && !beobachter { unten.append("\(fertig) von \(stopps.count) erledigt") }
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(oben)
+                .font(.system(size: 16.5, weight: .medium))
+                .foregroundStyle(Farbe.text)
+                .contentTransition(.numericText())
+            if !unten.isEmpty {
+                Text(unten.joined(separator: " · "))
+                    .font(.system(size: 14))
                     .foregroundStyle(Farbe.leise)
+                    .contentTransition(.numericText())
             }
-            Spacer()
         }
-        .padding(.horizontal, 4)
-        .padding(.top, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 6)
+        .padding(.top, 10)
     }
 
     /// „Montag, 3. Mai“ – Kalendertag ohne Uhrzeit, darum in UTC formatieren
@@ -278,15 +296,9 @@ struct TagesplanSeite: View {
         case .flug(let f):
             InselZeile(titel: f.titel, unter: f.zeiten, pfeil: false) { SymbolKreis(symbol: "airplane") }
         case .unterkunftStart(let h, let wechsel):
-            InselZeile(titel: h.name, unter: "Start" + (wechsel ? " · Check-out" + (h.checkOut.map { " \($0)" } ?? "") : ""), pfeil: false) {
-                SymbolKreis(symbol: "bed.double")
-            }
+            HotelZeile(name: h.name, text: "Start" + (wechsel ? " · Check-out" : "") + (h.checkOut.map { " \($0)" } ?? ""))
         case .unterkunftEnde(let h, let beides, let wechsel):
-            InselZeile(titel: h.name,
-                       unter: (beides ? "Start und Ziel" : "Ziel") + (wechsel ? " · Check-in" + (h.checkIn.map { " \($0)" } ?? "") : ""),
-                       pfeil: false) {
-                SymbolKreis(symbol: "bed.double")
-            }
+            HotelZeile(name: h.name, text: (beides ? "Start und Ziel" : "Ziel") + (wechsel ? " · Check-in" : "") + (h.checkIn.map { " \($0)" } ?? ""))
         case .weg(let a, let b, let art, _, let meter, _):
             Button {
                 etappe = Etappe(von: a, nach: b, tag: t.schluessel, uhr: reise.uhrzeit(b.id) ?? reise.uhrzeit(a.id))
@@ -318,14 +330,57 @@ struct TagesplanSeite: View {
         let fotos = reise.fotos(o.id)
         let ph = beobachter ? nil : reise.platzhalter(fuer: o.id)
         return VStack(alignment: .leading, spacing: 0) {
-            Button { ort = o } label: {
-                InselZeile(titel: o.name.isEmpty ? "Ohne Namen" : o.name, unter: unterzeile(o)) {
-                    if o.art == "hotel" { SymbolKreis(symbol: "bed.double") }
-                    else { TagKreis(nummer: t.nummer, groesse: 32, erledigt: fertig, zahl: nummer) }
+            // Web `li.stop`: Nummer in Tagesfarbe, Name, „10:00 · Sehenswürdigkeit“, rechts Erledigt-Kreis und Navigation
+            HStack(spacing: 0) {
+                Button { ort = o } label: {
+                    HStack(spacing: 12) {
+                        if o.art == "hotel" { SymbolKreis(symbol: "bed.double") }
+                        else { TagKreis(nummer: t.nummer, groesse: 32, zahl: nummer) }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(o.name.isEmpty ? "Ohne Namen" : o.name)
+                                .font(.system(size: 16, weight: .medium))
+                                .foregroundStyle(Farbe.text)
+                                .lineLimit(2)
+                            if let u = unterzeileText(o) { u.font(.system(size: 14)).foregroundStyle(Farbe.leise).lineLimit(2) }
+                        }
+                        Spacer(minLength: 6)
+                    }
+                    .padding(.leading, 16)
+                    .padding(.vertical, 12)
+                    .contentShape(Rectangle())
+                    .opacity(fertig ? 0.55 : 1)
                 }
-                .opacity(fertig ? 0.6 : 1)
+                .buttonStyle(.plain)
+                if kannAendern && o.art != "hotel" {
+                    Button {
+                        reiseAendern(.erledigt(ort: o.id, an: !fertig), modell, frage: $frage, meldung: $meldung)
+                    } label: {
+                        Image(systemName: fertig ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 22, weight: .light))
+                            .foregroundStyle(fertig ? Farbe.akzent : Farbe.leise.opacity(0.6))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(.plain)
+                    .sensoryFeedback(.success, trigger: fertig) { _, neu in neu }
+                    .accessibilityLabel(fertig ? "Erledigt, antippen zum Zurücknehmen" : "Als erledigt markieren")
+                }
+                if let b = o.breite, let l = o.laenge {
+                    Button {
+                        if let u = URL(string: "maps://?daddr=\(b),\(l)&dirflg=w") { oeffnen(u) }
+                    } label: {
+                        Image(systemName: "location")
+                            .font(.system(size: 17, weight: .light))
+                            .foregroundStyle(Farbe.leise)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Route zu \(o.name) in Karten")
+                }
             }
-            .buttonStyle(.plain)
+            .padding(.trailing, 6)
             .contextMenu { if kannAendern { stoppMenue(o, t) } }
             if let w = geschlossen(o, t.schluessel) {
                 Label(w, systemImage: "clock.badge.exclamationmark")
@@ -369,9 +424,17 @@ struct TagesplanSeite: View {
         }
     }
 
-    private func unterzeile(_ o: Ort) -> String? {
+    /// Unterzeile mit fetter Uhrzeit (Web: „<b>10:00</b> · Sehenswürdigkeit“)
+    private func unterzeileText(_ o: Ort) -> Text? {
+        let rest = unterzeileOhneZeit(o)
+        guard let u = reise.uhrzeit(o.id) else { return rest.map { Text($0) } }
+        let zeit = Text(u).fontWeight(.semibold).foregroundStyle(Farbe.text)
+        guard let rest else { return zeit }
+        return Text("\(zeit) · \(rest)")
+    }
+
+    private func unterzeileOhneZeit(_ o: Ort) -> String? {
         var t: [String] = []
-        if let u = reise.uhrzeit(o.id) { t.append(u) }
         if o.art == "hotel" { t.append("Zwischenstopp in der Unterkunft") }
         else if let k = KategorieName.text(o) { t.append(k) }
         if let n = reise.notiz(o.id) { t.append(n) }
@@ -401,28 +464,48 @@ struct WegZeile: View {
     let art: Wegart
     let meter: Double
 
+    // Web `.leg.tleg`: graues Band, Symbol im weißen Kreis, „13 Min.“ fett, „· 1,0 km (ca.)“
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 12) {
             Image(systemName: WegSymbol.weg(art))
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(Farbe.leise)
-                .frame(width: 26, height: 22)
-                .background(Farbe.feld, in: Capsule())
-            Text("ca. \(art.minuten(meter)) Min. · \(Geo.text(meter))")
-                .font(.system(size: 13))
-                .foregroundStyle(Farbe.leise)
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(Farbe.text)
+                .frame(width: 32, height: 32)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: Circle())
+                .overlay(Circle().strokeBorder(Farbe.leise.opacity(0.18), lineWidth: 0.5))
+            Text("\(Text("\(art.minuten(meter)) Min.").font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text))\(Text(" · \(Geo.text(meter)) (ca.)").font(.system(size: 14)).foregroundStyle(Farbe.leise))")
             Spacer()
-            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Farbe.leise.opacity(0.5))
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.leise.opacity(0.5))
         }
-        .padding(.leading, 19)
+        .padding(.leading, 16)
         .padding(.trailing, 16)
-        .padding(.vertical, 4)
-        .overlay(alignment: .leading) {
-            // feine senkrechte Linie unter den Kreisen (Weg, keine Luftlinie auf der Karte)
-            Rectangle().fill(Farbe.feld).frame(width: 2).padding(.leading, 31).padding(.vertical, -2)
-                .hidden()
-        }
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity)
+        .background(Farbe.feld.opacity(0.7))
         .contentShape(Rectangle())
+    }
+}
+
+/// Start/Ende in der Unterkunft (Web `li.ht.hx`): kleines „H“, Name und „Start 11:00“, alles gedämpft in einer Zeile
+struct HotelZeile: View {
+    let name: String
+    let text: String
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("H")
+                .font(.system(size: 11.5, weight: .bold))
+                .foregroundStyle(Farbe.leise)
+                .frame(width: 24, height: 24)
+                .background(Farbe.feld, in: Circle())
+                .frame(width: 32)
+            Text("\(Text(name).font(.system(size: 14.5, weight: .medium)))  \(Text(text).font(.system(size: 13)))")
+                .foregroundStyle(Farbe.leise)
+                .lineLimit(1)
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .accessibilityElement(children: .combine)
     }
 }
 

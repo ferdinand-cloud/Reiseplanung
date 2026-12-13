@@ -74,6 +74,14 @@ final class AnkuendigenModell {
         })
     }
 
+    /// Bildvergleich (TeilenVorschau): feste Daten statt Firestore
+    func vorschau(ich: String, eigene: [Ankuendigung], eingang: [FremdeAnkuendigung], tipps: [Tipp], gruppen: [Freundesgruppe]) {
+        self.ich = ich
+        self.eigene = eigene; self.eingang = eingang; self.tipps = tipps; self.gruppen = gruppen
+        for x in eingang { gesendet[x.schluessel] = 0 }
+        abgeglichen = true
+    }
+
     func stoppen() {
         horcher.forEach { $0.remove() }
         horcher = []

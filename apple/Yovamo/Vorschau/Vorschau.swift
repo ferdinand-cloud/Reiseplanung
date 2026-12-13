@@ -1,4 +1,5 @@
 import SwiftUI
+import YovamoKern
 
 // Bildvergleich mit der Web-App (Ferdinand 13.12.2026 18:47: „SwiftUI 1:1 angleichen“).
 // Start mit Argument:  Yovamo -vorschau <name>  → zeigt diese Seite mit Beispieldaten, ohne Anmeldung und ohne Firebase.
@@ -22,9 +23,11 @@ enum Vorschau {
     static var quellen: [(String) -> AnyView?] {
         [
             chatVorschau,
+            gemerktRueckblickVorschau,
             grundVorschau,
             planerVorschau,
             profilVorschau,
+            teilenVorschau,
         ]
     }
 
@@ -53,6 +56,24 @@ func grundVorschau(_ name: String) -> AnyView? {
     switch name {
     case "leer": AnyView(Color.white.ignoresSafeArea())
     case "bausteine": AnyView(BausteineVorschau())
+    case _ where name == "karte" || name.hasPrefix("karte-"):
+        AnyView(KartenVorschau(start: name == "karte" ? nil : String(name.dropFirst(6))))
     default: nil
+    }
+}
+
+/// Kartenseite mit der Beispielreise (gleiche Daten wie tests/vergleich/web-bilder.mjs)
+struct KartenVorschau: View {
+    let start: String?
+    @State private var reisen = ReisenModell()
+    @State private var ziel: OrtTreffer?
+    private let reise = Beispielreise.reise(heute: heuteSchluessel())
+
+    var body: some View {
+        KarteSeite(uid: "u_me", reisen: reisen, suchZiel: $ziel, vorschau: reise, vorschauStart: start)
+            .onAppear {
+                let json = (try? reise.roh.jsonText()) ?? "{}"
+                reisen.vorschau([ReiseKopf(id: reise.id, felder: ["json": json, "owner": "u_me", "members": ["u_me"]])])
+            }
     }
 }

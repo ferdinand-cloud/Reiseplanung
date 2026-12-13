@@ -295,7 +295,8 @@ private struct StoryPerson: View {
             case .gesehen(let sid): StoryGesehenListe(ich: ich, sid: sid)
             case .highlight(let sid): ZuHighlightBereich(ich: ich, sid: sid)
             case .tipps(let pid): TippsSeite(pid: pid)
-            case .tippSchicken(let key): TippSchicken(schluessel: key)
+            case .tippSchicken(let key): TippSchicken(schluessel: key, direkt: true) // Teilen-Thread
+            case .ansehen(let key): TippSchicken(schluessel: key) // Teilen-Thread
             }
         }
         .alert("Story löschen?", isPresented: $loeschenFrage) {

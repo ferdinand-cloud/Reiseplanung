@@ -22,7 +22,7 @@ final class ZieleModell {
     }
 
     func starten(uid: String) {
-        guard !uid.isEmpty, uid != self.uid || horcher == nil else { return }
+        guard FirebaseStart.bereit, !uid.isEmpty, uid != self.uid || horcher == nil else { return }
         stoppen()
         self.uid = uid
         laedt = true
@@ -101,6 +101,21 @@ final class ZieleModell {
         }
         await verknuepfen(herkunft, zid + "/" + id)
         return "„\(name)“ gemerkt in „\(stadt)“ · neues Ziel"
+    }
+
+    /// Neues Ziel für eine Stadt, Region oder ein Land anlegen („+ Neues Ziel“, `zielNew`). nil = geklappt, sonst Meldung.
+    func neuesZiel(name: String, lage: Lage) async -> String? {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let da = ziele.first(where: { Gemerkt.norm($0.name) == Gemerkt.norm(n) }) { return "„\(da.name)“ gibt es schon als Ziel." }
+        let roh = GemerktZiele.neuesZiel(id: ReiseBearbeiten.neueId("z"), name: n,
+                                         gebiet: GemerktZiele.gebiet(id: ReiseBearbeiten.neueId("o"), name: n, lage))
+        do {
+            _ = try await ReiseSpeicher.anlegen(roh, uid: Auth.auth().currentUser?.uid ?? uid, mail: Auth.auth().currentUser?.email ?? "",
+                                                heute: heuteSchluessel(), minutenOst: TimeZone.current.secondsFromGMT() / 60)
+            return nil
+        } catch {
+            return (error as? LocalizedError)?.errorDescription ?? "Anlegen hat nicht geklappt (\((error as NSError).code))."
+        }
     }
 
     private func verknuepfen(_ h: Herkunft?, _ ref: String) async {

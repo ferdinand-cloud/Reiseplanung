@@ -53,7 +53,7 @@ struct AnkuendigungsKreise: View {
                 .map { Kreis(id: $0.id, name: $0.kurzname, neu: m.neueTipps($0.id), bereich: .tipps($0.id)) }
         }
         return m.eingangListe().filter { $0.von == uid }
-            .map { Kreis(id: $0.schluessel, name: $0.kurzname, neu: 0, bereich: .tippSchicken($0.schluessel)) }
+            .map { Kreis(id: $0.schluessel, name: $0.kurzname, neu: 0, bereich: .ansehen($0.schluessel)) }
     }
 
     var body: some View {
@@ -111,34 +111,39 @@ struct FreundePlanenLeiste: View {
         let l = m.eingangListe(nurFreunde: nurFreunde)
         Group {
             if !l.isEmpty {
+                // Web anDcHTML: Überschrift klein und grau mit Anzahl rechts, Karten mit Bild oben, Ziel, Name · Zeitraum, „Tipp schicken“
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text(nurFreunde == false ? "Geplant" : "Freunde planen").font(.headline)
-                        Text("\(l.count)").font(.subheadline).foregroundStyle(.secondary)
+                        Text(nurFreunde == false ? "Geplant" : "Freunde planen").font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.leise)
+                        Spacer()
+                        Text("\(l.count)").font(.subheadline).foregroundStyle(Farbe.leise)
                     }
                     .padding(.horizontal, 16)
                     ScrollView(.horizontal) {
                         HStack(spacing: 10) {
                             ForEach(l) { x in
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Button { bereich = .tippSchicken(x.schluessel) } label: {
-                                        HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Button { bereich = .ansehen(x.schluessel) } label: {
+                                        VStack(alignment: .leading, spacing: 8) {
                                             ProfilBild(uid: x.von, groesse: 34)
                                             VStack(alignment: .leading, spacing: 1) {
-                                                Text(x.ziel).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                                Text(x.ziel).font(.headline).foregroundStyle(Farbe.text).lineLimit(1)
                                                 Text((ProfilLader.shared.name(x.von).isEmpty ? x.name : ProfilLader.shared.name(x.von)) + " · " + Ankuendigen.wann(x.start, x.ende))
-                                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                                    .font(.subheadline).foregroundStyle(Farbe.leise).lineLimit(1)
                                             }
                                         }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
                                     Button { bereich = .tippSchicken(x.schluessel) } label: {
-                                        Label("Tipp schicken", systemImage: "lightbulb").font(.footnote.weight(.medium))
+                                        Label("Tipp schicken", systemImage: "lightbulb").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity)
                                     }
-                                    .buttonStyle(.glass)
+                                    .buttonStyle(.bordered)
+                                    .buttonBorderShape(.capsule)
                                 }
                                 .padding(12)
-                                .frame(width: 230, alignment: .leading)
+                                .frame(width: 176, alignment: .leading)
                                 .glassEffect(.regular, in: .rect(cornerRadius: 18))
                             }
                         }
@@ -159,7 +164,8 @@ extension View {
         sheet(item: bereich) { b in
             switch b {
             case .tipps(let p): TippsSeite(pid: p)
-            case .tippSchicken(let k): TippSchicken(schluessel: k)
+            case .tippSchicken(let k): TippSchicken(schluessel: k, direkt: true)
+            case .ansehen(let k): TippSchicken(schluessel: k)
             case .gesehen(let s): StoryGesehenListe(ich: Auth.auth().currentUser?.uid ?? "", sid: s)
             case .highlight(let s): ZuHighlightBereich(ich: Auth.auth().currentUser?.uid ?? "", sid: s)
             }

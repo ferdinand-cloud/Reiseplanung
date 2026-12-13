@@ -28,6 +28,11 @@ packages:
     from: "13.3.0"
   YovamoKern:
     path: Kern
+  # Karte wie die Web-App (Ferdinand 13.12.2026): MapLibre Native. Globus nur im offiziellen Globus-Build,
+  # stabile 7.1 kann ihn noch nicht → genau angepinnt; bei stabiler Version mit Globus umstellen.
+  MapLibre:
+    url: https://github.com/maplibre/maplibre-gl-native-distribution
+    exactVersion: 2026.11.2-globe
 targets:
   Yovamo:
     type: application
@@ -46,6 +51,8 @@ targets:
       - package: Firebase
         product: FirebaseAppCheck
       - package: YovamoKern
+      - package: MapLibre
+        product: MapLibre
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yovamo.app
