@@ -30,9 +30,9 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [ ] | Chat: Ort/Reise teilen, Reisechat je Reise, Abstimmung über Platzhalter | 08j, Reisechat | Chat |
 | [ ] | Kommentare an Orten (`trips/{id}/comments`, @Erwähnungen, Antworten) | 06-kommentare-entdecken | Chat |
 | [ ] | Online-Status und Lesebestätigungen (gegenseitig) | 08c-lesen, 08d | Chat |
-| [ ] | Veröffentlichen eines Orts (Freunde/Alle, Fotos wählen), Entdecken vollständig | 04 Veröffentlichen, 06 | Fotos/Profil |
+| [x] | Veröffentlichen eines Orts (Freunde/Alle, Fotos wählen), Entdecken vollständig – 4ba6f1c0 Sichtbarkeit/Veröffentlichen (Empfehlung recs/pub), 8cfadce7 Entdecken mit Reise-Auswahl; offen: Merken-Zähler | 04 Veröffentlichen, 06 | Fotos/Profil |
 | [ ] | Stories und Highlights erstellen, Personen markieren | 09c, 09d, 09k | Stories/Ankündigen |
-| [ ] | Profil bearbeiten (Bild, Name), Freunde/Anfragen/Abos, Einstellungen (Privatsphäre, Kontakt) | 09, 09f, Konto-Seite | Fotos/Profil |
+| [x] | Profil bearbeiten (Bild, Name), Freunde/Anfragen/Abos, Einstellungen (Privatsphäre, Kontakt) – 73960c54 Einstellungen/Profilbild/Benutzername, 37971f71 Freunde + Suche, 3da0c3a3 Abos | 09, 09f, Konto-Seite | Fotos/Profil |
 | [ ] | Reise ankündigen und Tipps sammeln | 09e-ankuendigen | Stories/Ankündigen |
 | [ ] | Standort mit Freunden teilen (CLLocationManager, `fl/`, `flcfg/`) | 23-freunde-standort | Standort/Start |
 | [ ] | Startseite je nach Lage (laufende Reise → Tag; Beobachter → Lebenszeichen, Wetter MET Norway) | 19b, 19c | Standort/Start |
@@ -42,7 +42,7 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | | Punkt | Web-App-Vorbild | Zuständig |
 |---|---|---|---|
 | [ ] | Push-Mitteilungen (APNs/FCM) – braucht bezahltes Apple-Konto | 08g-push | Haupt + Chat |
-| [ ] | Alte Reise nachtragen ✓ (12d48a1f), Fotos zuordnen, Orte schnell bewerten | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil) |
+| [ ] | Alte Reise nachtragen ✓ (12d48a1f), Fotos zuordnen, Orte schnell bewerten | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil – gebaut f84cd006, Reiseseite 94b8f27e) |
 | [x] | Tagesrückblick mit animierter Route ✓ 66d34b2d | 19-start-rueckblick | Wunschliste/Rückblick |
 | [ ] | PDF-Export der Reise | 05-export-offline | Wunschliste/Rückblick |
 | [ ] | Offline-Paket | 05, offline-modus | Haupt |
