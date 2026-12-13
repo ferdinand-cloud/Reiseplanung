@@ -32,6 +32,8 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
     public let ungefaehr: String?
     /// Nachgetragene Reise: Jahr zum Gruppieren (aus `pz`), leer wenn unbekannt
     public let ungefaehrJahr: String
+    /// Foto-IDs der Reise (`tripPhotos`, aus `photos` je Ort, ohne Doppelte) – für den Fotostreifen im Profil
+    public let fotos: [String]
 
     /// Liest ein Firestore-Dokument (`data()`), tolerant gegenüber fehlenden oder falsch getypten Feldern.
     public init(id: String, felder: [String: Any]) {
@@ -61,6 +63,11 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
         self.ungefaehr = Nachtragen.listenText(roh)
         let pz = Nachtragen.Zeit(roh["pz"])
         self.ungefaehrJahr = pz?.von.map { String($0.prefix(4)) } ?? pz?.jahr.map(String.init) ?? ""
+        var fs: [String] = []
+        for (_, l) in (roh["photos"]?.objekt ?? [:]).sorted(by: { $0.key < $1.key }) {
+            for f in l.textListe ?? [] where !fs.contains(f) { fs.append(f) }
+        }
+        self.fotos = fs
     }
 
     /// Wie `tripStatus` in src/teile/03-kategorien-zustand.js.

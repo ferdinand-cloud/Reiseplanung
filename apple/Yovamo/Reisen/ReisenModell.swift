@@ -33,6 +33,9 @@ final class ReisenModell {
             }
     }
 
+    /// Vorschau ohne Firebase (Bildvergleich, apple/Yovamo/Vorschau): feste Reisen
+    func vorschau(_ r: [ReiseKopf]) { reisen = r; laedt = false; fehler = nil }
+
     func stoppen() {
         horcher?.remove()
         horcher = nil

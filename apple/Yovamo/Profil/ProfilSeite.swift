@@ -22,39 +22,44 @@ struct ProfilSeite: View {
     var body: some View {
         NavigationStack(path: $pfad) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                // Aufbau wie die Web-App (renderProfile, .pfo-hd/.pfo-pls/.pfo-tabs): kein Seitentitel, Kopf, Knöpfe, Highlights, Symbol-Reiter
+                VStack(alignment: .leading, spacing: 0) {
                     ProfilKopf(uid: uid, zahlen: zahlen)
+                    HStack(spacing: 8) {
+                        NavigationLink(value: EinstellungenZiel(seite: .konto)) { PillText("Profil bearbeiten") }
+                            .buttonStyle(.plain)
+                        if let link = einladung {
+                            ShareLink(item: link, message: Text("Lass uns in Yovamo Freunde sein – dann sehen wir unsere Empfehlungen und können Reisen zusammen planen.")) {
+                                PillText("Profil teilen")
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            NavigationLink(value: EinstellungenZiel(seite: .benutzername)) { PillText("Profil teilen") }
+                                .buttonStyle(.plain)
+                        }
+                        // Mitteilungen als Knopf im Profil (Ferdinand 13.12.), Zahnrad wie .pf-gear
+                        NavigationLink(value: MitteilungenZiel()) { PillRund { MitteilungenGlocke() } }
+                            .buttonStyle(.plain)
+                        NavigationLink(value: EinstellungenZiel()) { PillRund { Image(systemName: "gearshape") } }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Konto und Einstellungen")
+                    }
+                    .padding(.top, 14)
                     HighlightsLeiste(uid: uid, ich: uid, freund: true, reisen: reisen.reisen)
+                        .padding(.top, 14)
                     AnkuendigungsKreise(uid: uid, ich: uid) // Teilen-Thread: eigene Ankündigungen mit neuen Tipps
                     ProfilReiterLeiste(reiter: $reiter)
-                    inhalt
+                        .padding(.horizontal, -16)
+                        .padding(.top, 12)
+                    VStack(alignment: .leading, spacing: 12) { inhalt }
+                        .padding(.top, 2)
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
             .leisteScrollen()
             .background(Farbe.grund)
-            .navigationTitle(titel)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Menu {
-                        Button { neueReise = true } label: { Label("Neue Reise", systemImage: "suitcase") }
-                        Button { nachtragen = true } label: { Label("Reise nachtragen", systemImage: "clock.arrow.circlepath") }
-                    } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("Neue Reise")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink(value: MitteilungenZiel()) { MitteilungenGlocke() }
-                }
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink(value: EinstellungenZiel()) {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel("Konto und Einstellungen")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .profilZiele(uid: uid, beitraege: beitraege.beitraege)
             .einstellungenZiele(uid: uid, abmelden: abmelden, kontoLoeschen: { kontoLoeschen = true })
             .navigationDestination(for: ReiseKopf.self) { kopf in
@@ -88,7 +93,7 @@ struct ProfilSeite: View {
             LaenderDienst.shared.laden()
             welt.starten(ich: uid)
             // eigene veröffentlichte Orte: recs/{ich} (so wie Freunde sie sehen)
-            beitraege.laden(uid: uid, alsFreund: true)
+            if let l = ProfilVorschau.beitraege { beitraege.vorschau(l) } else { beitraege.laden(uid: uid, alsFreund: true) }
         }
     }
 
@@ -97,6 +102,13 @@ struct ProfilSeite: View {
         FreundeModell.shared.stoppen()
         ProfilLader.shared.allesStoppen()
         konto.abmelden()
+    }
+
+    /// Einladungslink wie `invLink` (…/?freund=name), nil ohne Benutzernamen
+    private var einladung: URL? {
+        let n = ProfilLader.shared.profil(uid)?.nameKlein ?? ""
+        guard !n.isEmpty else { return nil }
+        return URL(string: "https://ferdinand-cloud.github.io/Reiseplanung/?freund=" + (n.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? n))
     }
 
     private var titel: String {
@@ -120,24 +132,8 @@ struct ProfilSeite: View {
     @ViewBuilder private var inhalt: some View {
         switch reiter {
         case .reisen:
-            ReisepassLeiste(stempel: welt.stempel(LaenderDienst.shared)) { withAnimation(.snappy) { reiter = .karte } }
-            // „Ziele“ der Web-App (Profil › Reisen › Ziele): gemerkte Orte fürs nächste Mal (Gemerkt-Thread)
-            NavigationLink(value: ZieleListeZiel()) {
-                HStack(spacing: 12) {
-                    Image(systemName: "mappin.and.ellipse").font(.system(size: 17, weight: .light)).frame(width: 26)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Ziele").font(.system(size: 15.5, weight: .medium))
-                        Text("Gemerkte Orte fürs nächste Mal").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
-                }
-                .padding(14)
-                .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 14))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Farbe.text)
-            EigeneReisen(uid: uid, modell: reisen)
+            EigeneReisen(uid: uid, modell: reisen, stempel: welt.stempel(LaenderDienst.shared),
+                         neueReise: $neueReise, nachtragen: $nachtragen) { withAnimation(.snappy) { reiter = .karte } }
         case .karte:
             EigeneWeltkarte(welt: welt, beitraege: beitraege.beitraege)
         case .mitmir:
@@ -160,47 +156,75 @@ struct ProfilSeite: View {
 
 struct FreundeZiel: Hashable {}
 
-/// Reiter Reisen (nur für dich): Kapseln Alle · Beobachtet, Zeitleiste Unterwegs · Geplant · Ohne Termin · Jahre (neueste zuerst)
+/// Reiter Reisen (nur für dich) wie `renderProfile`: Kapseln Alle · Beobachtet · Ziele + Umschalter Zeitleiste/Kacheln,
+/// Reisepass, Zeitleiste (.pfo-tl: Linie links, Punkt je Reise, Jahr/Gruppe, Name, Zeitraum · Rolle, Fotostreifen 76 px)
+/// oder Kacheln (.pf-grid). Oben „Neue Reise“ und „Reise nachtragen“ als Kapseln (.pf-newrow).
 private struct EigeneReisen: View {
     let uid: String
     let modell: ReisenModell
+    let stempel: [Stempel]
+    @Binding var neueReise: Bool
+    @Binding var nachtragen: Bool
+    let zurKarte: () -> Void
     @State private var beobachtet = false
+    @AppStorage("rp-pfview") private var ansicht = "tl"   // wie localStorage pfView: tl = Zeitleiste, grid = Kacheln
 
     var body: some View {
         let eigene = modell.reisen.filter { !$0.istBeobachter(uid) }
         let obs = modell.reisen.filter { $0.istBeobachter(uid) }
         let liste = beobachtet ? obs : eigene
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Kapsel(text: "Alle", zahl: eigene.count, an: !beobachtet) { beobachtet = false }
-                if !obs.isEmpty {
-                    Kapsel(text: "Beobachtet", zahl: obs.count, an: beobachtet) { beobachtet = true }
+                HStack(spacing: 6) {
+                    Kapsel(text: "Alle", zahl: eigene.count, an: !beobachtet) { beobachtet = false }
+                    Kapsel(text: "Beobachtet", zahl: obs.isEmpty ? nil : obs.count, an: beobachtet) { beobachtet = true }
+                    NavigationLink(value: ZieleListeZiel()) { KapselText(text: "Ziele") }
+                        .buttonStyle(.plain)
                 }
+                Spacer(minLength: 0)
+                AnsichtUmschalter(ansicht: $ansicht)
+            }
+            .frame(minHeight: 52)
+            if !beobachtet && !stempel.isEmpty {
+                ReisepassLeiste(stempel: stempel, alle: zurKarte)
+                    .padding(.bottom, 12)
             }
             if modell.laedt && modell.reisen.isEmpty {
                 LadeUmriss()
             } else if let f = modell.fehler {
                 ProfilLeer(text: f)
-            } else if liste.isEmpty {
-                ProfilLeer(text: beobachtet ? "Du beobachtest noch keine Reise." : "Noch keine eigene Reise. Mit + legst du eine an oder trägst eine vergangene nach.")
+            } else if beobachtet && liste.isEmpty {
+                ProfilLeer(text: "Du beobachtest noch keine Reise. Wenn dich jemand als Beobachter einlädt, erscheint sie hier.")
+            } else if ansicht == "grid" {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    ForEach(Self.gruppen(liste).flatMap(\.reisen), id: \.id) { r in
+                        NavigationLink(value: r) { ReiseKachel(reise: r, uid: uid) }.buttonStyle(.plain)
+                    }
+                    if !beobachtet && liste.isEmpty {
+                        NeuKachel(symbol: "plus", titel: "Neue Reise", unter: "Ziel, Zeitraum, Hotel") { neueReise = true }
+                        NeuKachel(symbol: "arrow.counterclockwise", titel: "Reise nachtragen", unter: "Vergangene Reise", akzent: true) { nachtragen = true }
+                    }
+                }
             } else {
-                ForEach(Self.gruppen(liste), id: \.titel) { g in
-                    Text(g.titel).font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise).padding(.top, 4)
-                    VStack(spacing: 0) {
-                        ForEach(Array(g.reisen.enumerated()), id: \.element.id) { i, r in
-                            NavigationLink(value: r) {
-                                HStack {
-                                    ReiseZeile(reise: r, uid: uid)
-                                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.leise)
-                                }
-                                .padding(.horizontal, 14).padding(.vertical, 9)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            if i < g.reisen.count - 1 { Divider().padding(.leading, 60) }
+                VStack(alignment: .leading, spacing: 0) {
+                    if !beobachtet {
+                        HStack(spacing: 8) {
+                            NeuKapsel(symbol: "plus", titel: "Neue Reise") { neueReise = true }
+                            NeuKapsel(symbol: "arrow.counterclockwise", titel: "Reise nachtragen", akzent: true) { nachtragen = true }
+                        }
+                        .padding(.bottom, 18)
+                    }
+                    ForEach(Self.gruppen(liste), id: \.titel) { g in
+                        Text(g.titel).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.leise)
+                            .padding(.leading, 22).padding(.bottom, 8)
+                        ForEach(g.reisen, id: \.id) { r in
+                            NavigationLink(value: r) { ZeitleisteEintrag(reise: r, uid: uid) }.buttonStyle(.plain)
                         }
                     }
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                }
+                .background(alignment: .topLeading) {
+                    // Linie der Zeitleiste (.pfo-tl::before: links 6 px, 2 px breit)
+                    Capsule().fill(Farbe.feld).frame(width: 2).padding(.top, beobachtet ? 6 : 66).padding(.bottom, 4).padding(.leading, 6)
                 }
             }
         }

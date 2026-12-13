@@ -5,3 +5,9 @@
 # Haupt-Thread
 leer
 bausteine
+
+# Fotos/Profil/Entdecken
+profil
+profil-fremd
+profil-einstellungen
+profil-mitteilungen

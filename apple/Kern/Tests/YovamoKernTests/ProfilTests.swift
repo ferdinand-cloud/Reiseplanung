@@ -124,3 +124,12 @@ struct AbosTests {
         #expect(a.freundAngenommen("f2").aus == ["f1"])
     }
 }
+
+@Suite("Reise-Fotos im Profil")
+struct ReiseKopfFotosTests {
+    @Test func fotosOhneDoppelte() {
+        let k = ReiseKopf(id: "t", felder: ["json": #"{"name":"A","photos":{"p1":["a","b"],"p2":["b","c"]}}"#])
+        #expect(k.fotos == ["a", "b", "c"])
+        #expect(ReiseKopf(id: "u", felder: ["json": #"{"name":"B"}"#]).fotos.isEmpty)
+    }
+}

@@ -111,7 +111,7 @@ struct FremdesProfil: View {
             LaenderDienst.shared.laden()
             // erst laden, wenn die Freundschaft bekannt ist – sonst einmal pub und gleich danach recs
             guard FreundeModell.shared.bereit || FreundeModell.shared.fehler else { return }
-            beitraege.laden(uid: uid, alsFreund: beziehung == .freund)
+            if let l = ProfilVorschau.beitraege { beitraege.vorschau(l) } else { beitraege.laden(uid: uid, alsFreund: beziehung == .freund) }
         }
         .onChange(of: FreundeModell.shared.bereit) {
             if FreundeModell.shared.bereit { beitraege.laden(uid: uid, alsFreund: beziehung == .freund) }

@@ -24,7 +24,7 @@ struct ProfilKopf: View {
                 ProfilBild(uid: uid, groesse: 84)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(ProfilLader.shared.name(uid).isEmpty ? (p == nil ? " " : "Kein Benutzername") : ProfilLader.shared.name(uid))
-                        .font(.system(size: 21, weight: .semibold))
+                        .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(Farbe.text)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -39,7 +39,7 @@ struct ProfilKopf: View {
                                 VStack(alignment: .leading, spacing: 0) {
                                     Text(z.wert).font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
                                         .contentTransition(.numericText())
-                                    Text(z.name).font(.system(size: 12)).foregroundStyle(Farbe.leise)
+                                    Text(z.name).font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
                                 }
                             }
                             .buttonStyle(.plain)
@@ -81,6 +81,7 @@ enum ProfilReiter: String, CaseIterable, Identifiable {
     }
 }
 
+/// Symbol-Reiter wie `.pfo-tabs`: 44 pt hoch, feine Trennlinie unten über die ganze Breite, Strich unter dem gewählten
 struct ProfilReiterLeiste: View {
     @Binding var reiter: ProfilReiter
     @Namespace private var ns
@@ -90,34 +91,36 @@ struct ProfilReiterLeiste: View {
             ForEach(ProfilReiter.allCases) { r in
                 let an = r == reiter
                 Button {
-                    withAnimation(.snappy(duration: 0.3)) { reiter = r }
+                    withAnimation(Bewegung.ruhig) { reiter = r }
                 } label: {
-                    VStack(spacing: 7) {
-                        Image(systemName: r.symbol(an))
-                            .font(.system(size: 19, weight: .light))
-                            .foregroundStyle(an ? Farbe.text : Farbe.leise)
-                            .frame(height: 24)
-                        ZStack {
-                            Capsule().fill(.clear).frame(height: 2)
-                            if an {
-                                Capsule().fill(Farbe.text).frame(width: 28, height: 2)
-                                    .matchedGeometryEffect(id: "strich", in: ns)
+                    Image(systemName: r.symbol(an))
+                        .fein(20)
+                        .foregroundStyle(an ? Farbe.text : Farbe.leise)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .overlay(alignment: .bottom) {
+                            GeometryReader { g in
+                                if an {
+                                    Capsule().fill(Farbe.text).frame(width: g.size.width * 0.52, height: 2)
+                                        .frame(maxWidth: .infinity)
+                                        .matchedGeometryEffect(id: "strich", in: ns)
+                                }
                             }
+                            .frame(height: 2)
                         }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(r.name)
                 .accessibilityAddTraits(an ? .isSelected : [])
             }
         }
-        .padding(.top, 4)
+        .padding(.horizontal, 4)
+        .overlay(alignment: .bottom) { Rectangle().fill(Color(uiColor: .separator)).frame(height: 0.5) }
     }
 }
 
-/// Kapsel-Auswahl (wie `.pfo-chip`)
+/// Kapsel-Auswahl (wie `.pfo-chip`: gewählt dunkel gefüllt, sonst grau)
 struct Kapsel: View {
     let text: String
     var zahl: Int?
@@ -125,18 +128,216 @@ struct Kapsel: View {
     let aktion: () -> Void
 
     var body: some View {
-        Button(action: aktion) {
-            HStack(spacing: 5) {
-                Text(text)
-                if let zahl { Text("\(zahl)").foregroundStyle(an ? .white.opacity(0.8) : Farbe.leise) }
+        Button(action: aktion) { KapselText(text: text, zahl: zahl, an: an) }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(an ? .isSelected : [])
+    }
+}
+
+/// Aussehen einer Kapsel (auch für NavigationLink, z. B. „Ziele“)
+struct KapselText: View {
+    let text: String
+    var zahl: Int?
+    var an = false
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(text)
+            if let zahl { Text("\(zahl)").opacity(0.7) }
+        }
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(an ? Color(uiColor: .systemBackground) : Farbe.text)
+        .padding(.horizontal, 12).padding(.vertical, 6)
+        .background(an ? AnyShapeStyle(Farbe.text) : AnyShapeStyle(Farbe.feld), in: Capsule())
+    }
+}
+
+/// Knopf im Profilkopf (`.pfo-pl`): Glaskapsel 38 pt, Text mittig, teilt sich die Breite
+struct PillText: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(Farbe.text)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity)
+            .frame(height: 38)
+            .glassEffect(.regular.interactive(), in: Capsule())
+    }
+}
+
+/// Runder Knopf im Profilkopf (`.pfo-pl.ic`, 38 pt), z. B. Zahnrad
+struct PillRund<Inhalt: View>: View {
+    @ViewBuilder var inhalt: () -> Inhalt
+    var body: some View {
+        inhalt()
+            .font(.system(size: 17, weight: .light))
+            .foregroundStyle(Farbe.text)
+            .frame(width: 38, height: 38)
+            .glassEffect(.regular.interactive(), in: Circle())
+    }
+}
+
+/// Umschalter Zeitleiste/Kacheln (`pfVwHTML`, gemerkt auf dem Gerät)
+struct AnsichtUmschalter: View {
+    @Binding var ansicht: String
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach([("tl", "list.bullet.below.rectangle", "Zeitleiste"), ("grid", "square.grid.2x2", "Kacheln")], id: \.0) { k, sym, name in
+                Button { withAnimation(Bewegung.ruhig) { ansicht = k } } label: {
+                    Image(systemName: sym).fein(15)
+                        .foregroundStyle(ansicht == k ? Farbe.text : Farbe.leise)
+                        .frame(width: 34, height: 28)
+                        .background(ansicht == k ? AnyShapeStyle(Color(uiColor: .systemBackground)) : AnyShapeStyle(.clear), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(name)
+                .accessibilityAddTraits(ansicht == k ? .isSelected : [])
             }
-            .font(.system(size: 13.5, weight: .medium))
-            .foregroundStyle(an ? .white : Farbe.text)
-            .padding(.horizontal, 13).padding(.vertical, 7)
-            .background(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld), in: Capsule())
+        }
+        .padding(2)
+        .background(Farbe.feld, in: Capsule())
+    }
+}
+
+/// „Neue Reise“ / „Reise nachtragen“ über der Zeitleiste (`.pf-newrow .pf-cap`)
+struct NeuKapsel: View {
+    let symbol: String
+    let titel: String
+    var akzent = false
+    let aktion: () -> Void
+    var body: some View {
+        Button(action: aktion) {
+            HStack(spacing: 7) {
+                Image(systemName: symbol).fein(15)
+                Text(titel).font(.system(size: 14.5, weight: .medium)).lineLimit(1)
+            }
+            .foregroundStyle(akzent ? Farbe.akzent : Farbe.text)
+            .frame(maxWidth: .infinity)
+            .frame(height: 42)
+            .glassEffect(akzent ? .regular.tint(Farbe.akzent.opacity(0.08)).interactive() : .regular.interactive(), in: Capsule())
+            .overlay { if akzent { Capsule().stroke(Farbe.akzent.opacity(0.45), lineWidth: 1) } }
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(an ? .isSelected : [])
+    }
+}
+
+/// Kachel „Neue Reise“ im Kachel-Raster ohne Reisen (`.pf-new`)
+struct NeuKachel: View {
+    let symbol: String
+    let titel: String
+    let unter: String
+    var akzent = false
+    let aktion: () -> Void
+    var body: some View {
+        Button(action: aktion) {
+            VStack(spacing: 6) {
+                Image(systemName: symbol).fein(22)
+                Text(titel).font(.system(size: 14.5, weight: .semibold))
+                Text(unter).font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
+            }
+            .foregroundStyle(akzent ? Farbe.akzent : Farbe.text)
+            .frame(maxWidth: .infinity)
+            .aspectRatio(0.85, contentMode: .fit)
+            .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Rolle in der Reise wie `renderProfile`: Beobachter · Privat · mit N Personen · Mitreisende/r
+func reiseRolle(_ r: ReiseKopf, uid: String) -> String {
+    if r.istBeobachter(uid) { return "Beobachter" }
+    if r.besitzer == uid || r.besitzer.isEmpty {
+        let n = r.mitglieder.count
+        return n > 1 ? "mit \(n - 1) \(n == 2 ? "Person" : "Personen")" : "Privat"
+    }
+    return "Mitreisende/r"
+}
+
+/// Zeitraum kurz wie `shortD(a)+"–"+shortD(b)` („11.12.–16.12.“), sonst ungefähre Zeit bzw. „ohne Termin“
+func reiseZeitKurz(_ r: ReiseKopf) -> String {
+    if r.option { return "ohne Termin" }
+    let k = { (s: String) -> String? in
+        let p = s.split(separator: "-").compactMap { Int($0) }
+        return p.count == 3 ? "\(p[2]).\(p[1])." : nil
+    }
+    if let a = k(r.start), let b = k(r.ende) { return "\(a)–\(b)" }
+    return r.ungefaehr ?? ""
+}
+
+/// Eintrag der Zeitleiste (`.pfo-ti`): Punkt auf der Linie, Name, Zeit · Rolle, Fotostreifen (letzte 3 + „+N“)
+struct ZeitleisteEintrag: View {
+    let reise: ReiseKopf
+    let uid: String
+
+    var body: some View {
+        let jetzt = reise.status(heute: heuteSchluessel()) == .jetzt
+        let fs = Array(reise.fotos.suffix(3).reversed())
+        VStack(alignment: .leading, spacing: 0) {
+            Text(reise.name.isEmpty ? "Reise" : reise.name).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text)
+            Text([reiseZeitKurz(reise), reiseRolle(reise, uid: uid)].filter { !$0.isEmpty }.joined(separator: " · "))
+                .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                .padding(.top, 1).padding(.bottom, fs.isEmpty ? 0 : 7)
+            if !fs.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(fs, id: \.self) { f in
+                        FotoFlaeche(quelle: .reise(reise: reise.id, foto: f), kante: 76)
+                            .frame(width: 76, height: 76)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    if reise.fotos.count > 3 {
+                        Text("+\(reise.fotos.count - 3)").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
+                            .frame(width: 76, height: 76).background(Farbe.feld, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 22)
+        .padding(.bottom, 16)
+        .overlay(alignment: .topLeading) {
+            // Punkt (.pfo-ti::before): 12 pt, Rand 2,5 pt Akzent, unterwegs gefüllt
+            Circle().fill(jetzt ? Farbe.akzent : Color(uiColor: .systemBackground))
+                .overlay(Circle().strokeBorder(Farbe.akzent, lineWidth: 2.5))
+                .frame(width: 12, height: 12)
+                .padding(.top, 4).padding(.leading, 1)
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// Kachel im Raster (`.pf-trip` im `.pf-grid`): Titelbild oder Anfangsbuchstaben, Status, Name, Zeit · Rolle
+struct ReiseKachel: View {
+    let reise: ReiseKopf
+    let uid: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Color.clear.aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    if let f = reise.fotos.last {
+                        FotoFlaeche(quelle: .reise(reise: reise.id, foto: f), kante: 180)
+                    } else {
+                        Text(Self.kuerzel(reise.name)).font(.system(size: 28, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Farbe.tag(reise.id.unicodeScalars.reduce(0) { $0 + Int($1.value) } % 7 + 1))
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+            Text(reise.name.isEmpty ? "Reise" : reise.name).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+            Text([reiseZeitKurz(reise), reiseRolle(reise, uid: uid)].filter { !$0.isEmpty }.joined(separator: " · "))
+                .font(.system(size: 12.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+        }
+        .contentShape(Rectangle())
+    }
+
+    /// `tripInitials`
+    static func kuerzel(_ n: String) -> String {
+        let w = n.split(whereSeparator: { $0 == " " || $0 == "-" || $0 == "–" })
+        if w.count > 1 { return (String(w[0].prefix(1)) + String(w[1].prefix(1))).uppercased() }
+        return String((w.first ?? "?").prefix(1)).uppercased()
     }
 }
 

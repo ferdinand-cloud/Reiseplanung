@@ -22,6 +22,7 @@ enum Vorschau {
     static var quellen: [(String) -> AnyView?] {
         [
             grundVorschau,
+            profilVorschau,
         ]
     }
 

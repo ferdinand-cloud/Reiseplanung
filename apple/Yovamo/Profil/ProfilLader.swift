@@ -56,6 +56,9 @@ final class ProfilLader {
     private init() {}
 
     /// Profil (startet das Beobachten beim ersten Aufruf). nil = noch nicht geladen oder es gibt keins.
+    /// Vorschau ohne Firebase (Bildvergleich): Profil fest setzen
+    func vorschau(_ uid: String, _ p: Profil) { profiles[uid] = p }
+
     func profil(_ uid: String) -> Profil? {
         beobachten(uid)
         return profile[uid]

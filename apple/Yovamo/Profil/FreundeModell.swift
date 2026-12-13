@@ -102,6 +102,14 @@ final class FreundeModell {
 
     func beziehung(_ uid: String) -> Freundeskreis.Beziehung { kreis.beziehung(uid) }
 
+    /// Vorschau ohne Firebase (Bildvergleich): feste Freunde
+    func vorschau(ich: String, freunde: [String], anfragen: [String] = []) {
+        uid = ich
+        kreis = Freundeskreis(zuMir: freunde.map { Folgen(von: $0, an: ich, stand: "ok") } + anfragen.map { Folgen(von: $0, an: ich, stand: "req") },
+                              vonMir: freunde.map { Folgen(von: ich, an: $0, stand: "ok") })
+        bereit = true
+    }
+
     func stoppen() {
         AboModell.shared.stoppen()
         horcher.forEach { $0.remove() }
@@ -129,6 +137,9 @@ final class BeitraegeModell {
     private(set) var quelle: Quelle = .oeffentlich
     @ObservationIgnored private var horcher: ListenerRegistration?
     @ObservationIgnored private var schluessel = ""
+
+    /// Vorschau ohne Firebase (Bildvergleich)
+    func vorschau(_ l: [Beitrag]) { beitraege = l; laedt = false; fehler = nil; quelle = .freunde; schluessel = "vorschau" }
 
     /// Live (Regel live-aktualisierung): Neues erscheint ohne Neuladen
     func laden(uid: String, alsFreund: Bool) {

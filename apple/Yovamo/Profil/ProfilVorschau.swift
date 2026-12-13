@@ -1,0 +1,77 @@
+import SwiftUI
+import UIKit
+import YovamoKern
+
+// Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“.
+// Vorschau-Seiten für den Bildvergleich mit der Web-App (apple/Yovamo/Vorschau/Vorschau.swift, Namen in apple/vorschau.txt).
+// Gleiche Beispieldaten wie das Web-Vergleichsbild (tests/smoke.mjs seed: Konto u_me, Freunde anna/Ludwig/Clara,
+// Fotos ph_a/ph_b/ph_c = rot 1, grün 2, blau 3). Nie Firestore.
+
+enum ProfilVorschau {
+    static let ich = "u_me"
+    /// Beiträge für BeitraegeModell, solange die Vorschau läuft (nil = normale App)
+    @MainActor static var beitraege: [Beitrag]?
+
+    @MainActor static func einrichten() {
+        let pl = ProfilLader.shared
+        var me = Profil(); me.name = "ferdinand"; me.nameKlein = "ferdinand"
+        pl.vorschau(ich, me)
+        for (u, n) in [("u_anna", "anna"), ("u_ludwig", "Ludwig"), ("u_clara", "Clara")] {
+            var p = Profil(); p.name = n; p.nameKlein = n.lowercased(); p.freunde = 4
+            pl.vorschau(u, p)
+        }
+        FreundeModell.shared.vorschau(ich: ich, freunde: ["u_anna", "u_ludwig", "u_clara"])
+        for (i, f) in ["ph_a", "ph_b", "ph_c"].enumerated() {
+            FotoLader.shared.vormerken(reise: "t_test", foto: f, jpeg: bild(i))
+        }
+        beitraege = [
+            Beitrag(id: "t_test_p4", von: ich, roh: .objekt(["n": .text("Brooklyn Bridge"), "c": .text("sight"), "la": .zahl(40.7061), "lo": .zahl(-73.9969),
+                                                             "trip": .text("Testreise"), "rating": .zahl(1), "at": .zahl(Date().timeIntervalSince1970 * 1000)])),
+        ]
+    }
+
+    /// Farbfläche mit Zahl wie die Testfotos der Web-App (320 × 240)
+    static func bild(_ i: Int) -> Data {
+        let farben: [UIColor] = [UIColor(hex: 0xCC3333), UIColor(hex: 0x33AA33), UIColor(hex: 0x3366CC)]
+        let r = UIGraphicsImageRenderer(size: CGSize(width: 320, height: 240), format: { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }())
+        let img = r.image { c in
+            farben[i % 3].setFill(); c.fill(CGRect(x: 0, y: 0, width: 320, height: 240))
+            let t = NSAttributedString(string: "\(i + 1)", attributes: [.font: UIFont.systemFont(ofSize: 60), .foregroundColor: UIColor.white])
+            t.draw(at: CGPoint(x: 142, y: 84))
+        }
+        return img.jpegData(compressionQuality: 0.7) ?? Data()
+    }
+
+    static func heute(_ plus: Int) -> String { Datum.plus(heuteSchluessel(), plus) }
+
+    @MainActor static var reisen: ReisenModell {
+        let m = ReisenModell()
+        let json = #"{"name":"Testreise","start":"\#(heute(-2))","end":"\#(heute(3))","orte":[{"n":"New York"}],"photos":{"p4":["ph_a","ph_b"],"p5":["ph_c"]}}"#
+        m.vorschau([ReiseKopf(id: "t_test", felder: ["json": json, "owner": ich, "members": [ich]])])
+        return m
+    }
+}
+
+/// Einstieg für Vorschau.quellen
+@MainActor
+func profilVorschau(_ name: String) -> AnyView? {
+    switch name {
+    case "profil":
+        ProfilVorschau.einrichten()
+        return AnyView(ProfilSeite(uid: ProfilVorschau.ich, reisen: ProfilVorschau.reisen).environment(KontoModell()))
+    case "profil-fremd":
+        ProfilVorschau.einrichten()
+        return AnyView(NavigationStack { FremdesProfil(uid: "u_anna", ich: ProfilVorschau.ich) }.environment(KontoModell()))
+    case "profil-einstellungen":
+        ProfilVorschau.einrichten()
+        return AnyView(NavigationStack {
+            EinstellungenSeite(uid: ProfilVorschau.ich, abmelden: {})
+                .einstellungenZiele(uid: ProfilVorschau.ich, abmelden: {}, kontoLoeschen: {})
+        }.environment(KontoModell()))
+    case "profil-mitteilungen":
+        ProfilVorschau.einrichten()
+        return AnyView(NavigationStack { MitteilungenSeite(uid: ProfilVorschau.ich) })
+    default:
+        return nil
+    }
+}
