@@ -21,6 +21,8 @@ Action **„iPhone-App“** (`.github/workflows/iphone-app.yml`) läuft bei jede
 
 ### Zweig je Thread, main nur grün (Ferdinand 13.12.2026)
 
+**Simulator-Bilder (Zweig `iphone-bilder`) entstehen nur noch im Lauf auf main**, den das Zusammenführen anstößt; Thread-Läufe enden direkt nach dem Zusammenführen (Release-Bau ist jetzt Schranke davor).
+
 **Arbeitsweise (Ferdinand 13.12.2026 21:50, „es läuft doch wieder nichts“):** Den Zug nicht beenden, solange Arbeit offen ist. Während ein Prüflauf läuft, am nächsten Punkt weiterarbeiten und den Lauf im selben Zug abwarten (z. B. `gh api …/actions/runs/<id>` in Abständen). Erst melden, wenn ein größerer Teil grün in main ist. Pushes bündeln: jeder neue Push bricht den wartenden Lauf desselben Zweigs ab.
 
 Änderungen unter `apple/` gehen **nie direkt auf main**, sondern auf den eigenen Zweig des Threads (Liste in `ZUSTAENDIGKEIT.md`).
