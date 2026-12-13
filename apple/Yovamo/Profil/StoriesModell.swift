@@ -152,16 +152,30 @@ struct StoriesLeiste: View {
     let ich: String
     let personen: [String]
     @State private var offen: StoryOeffnen?
+    @State private var neu = false
     private var m: StoriesModell { StoriesModell.shared }
 
     var body: some View {
         let reihe = m.reihe(personen)
         ScrollView(.horizontal) {
             HStack(alignment: .top, spacing: 14) {
-                kreis(uid: ich, name: "Deine Story", hat: !m.eigene.isEmpty,
-                      gesehen: m.eigene.allSatisfy { m.gesehen.contains($0.id) }) {
-                    guard !m.eigene.isEmpty else { return }
+                kreis(uid: ich, name: "Deine Story", hat: true,
+                      gesehen: m.eigene.isEmpty || m.eigene.allSatisfy { m.gesehen.contains($0.id) }, ring: !m.eigene.isEmpty) {
+                    guard !m.eigene.isEmpty else { neu = true; return }
                     offen = StoryOeffnen(stapel: [StoryStapel(id: ich, person: ich, titel: "Deine Story", bilder: m.eigene.map(\.bild))], start: ich)
+                }
+                .overlay(alignment: .topLeading) {
+                    // „+“: neue Story (Web: stNew)
+                    Button { neu = true } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 22, height: 22)
+                            .background(Farbe.akzent, in: Circle())
+                            .overlay(Circle().stroke(Color.black, lineWidth: 2))
+                    }
+                    .offset(x: 46, y: 44)
+                    .accessibilityLabel("Neue Story")
                 }
                 ForEach(reihe) { x in
                     kreis(uid: x.uid, name: ProfilLader.shared.name(x.uid), hat: true, gesehen: x.alleGesehen) {
@@ -176,6 +190,7 @@ struct StoriesLeiste: View {
         .scrollIndicators(.hidden)
         .onChange(of: personen, initial: true) { m.personenSetzen(personen) }
         .task(id: ich) { m.starten(ich: ich) }
+        .sheet(isPresented: $neu) { StoryErstellen(ich: ich) }
         .fullScreenCover(item: $offen) { o in
             StoryAnsicht(stapel: o.stapel, aktuell: o.start, gesehen: { b in
                 if case let .story(_, sid) = b.quelle { m.alsGesehen(sid) }
@@ -183,19 +198,19 @@ struct StoriesLeiste: View {
         }
     }
 
-    private func kreis(uid: String, name: String, hat: Bool, gesehen: Bool, tippen: @escaping () -> Void) -> some View {
+    private func kreis(uid: String, name: String, hat: Bool, gesehen: Bool, ring: Bool = true, tippen: @escaping () -> Void) -> some View {
         Button(action: tippen) {
             VStack(spacing: 5) {
                 ProfilBild(uid: uid, groesse: 58)
                     .padding(3)
-                    .overlay(Circle().stroke(hat ? (gesehen ? AnyShapeStyle(Color.white.opacity(0.35)) : AnyShapeStyle(Farbe.akzent)) : AnyShapeStyle(Color.clear),
+                    .overlay(Circle().stroke(hat && ring ? (gesehen ? AnyShapeStyle(Color.white.opacity(0.35)) : AnyShapeStyle(Farbe.akzent)) : AnyShapeStyle(Color.clear),
                                              lineWidth: 2.5))
                 Text(name).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).frame(width: 66)
             }
         }
         .buttonStyle(.plain)
         .disabled(!hat)
-        .accessibilityLabel(hat ? "Story von \(name)\(gesehen ? "" : ", neu")" : name)
+        .accessibilityLabel(hat && ring ? "Story von \(name)\(gesehen ? "" : ", neu")" : name)
     }
 }
 
