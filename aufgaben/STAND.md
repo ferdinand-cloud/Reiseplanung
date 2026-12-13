@@ -2,10 +2,9 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1122** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (2)
+## Wartet auf deine Entscheidung (1)
 
 - [Ersatz für Dienste mit Lizenzproblemen finden](wartet-auf-dich/2026-12-13-dienste-ersatz.md) – Ersatz je Dienst (E1 ÖPNV-Routen … E7 Madrid/Chicago/London) · Vorschläge in Projektdateien rechtliches/dienste-ersatz-2026-12-13.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4E9sdZwfBUN8Ty1MbyX9Mv))
-- [Privatsphäre-Filter auf den Server bringen](wartet-auf-dich/2026-12-13-pubof-server.md) – Lauf „Firebase Functions“ (functions-hochladen, pubSchreiben) freigeben · Vorschläge in docs/DATENMODELL.md „Reise schreiben ohne eigenen Filter“ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4gd2ukxEPjd5bNqa9JgZ6y))
 
 ## Zu testen am iPhone (42)
 
