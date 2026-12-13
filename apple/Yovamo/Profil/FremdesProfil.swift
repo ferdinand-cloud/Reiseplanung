@@ -79,7 +79,8 @@ struct FremdesProfil: View {
             .padding(.bottom, 24)
         }
         .background(Farbe.grund)
-        .navigationTitle(p.map { $0.nameKlein.isEmpty ? $0.name : "@\($0.nameKlein)" } ?? "")
+        // wie die Web-App ohne Titel: Name steht im Kopf
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // Melden/Blockieren auf fremden Profilen (Apple 1.2, docs/STORE.md 2)
@@ -405,19 +406,19 @@ struct FreundschaftKnopf: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
+                // Knöpfe wie `pfoBtns`: gleich breite Kapseln, die wichtigste gefüllt
                 switch m.beziehung(uid) {
                 case .keine:
-                    Button("Freund hinzufügen", systemImage: "person.badge.plus") { tun { await m.anfragen(uid) } }
-                        .buttonStyle(.glassProminent)
-                        .disabled(ohneName || !m.bereit)
+                    Button { tun { await m.anfragen(uid) } } label: {
+                        PillText(ProfilLader.shared.profil(uid)?.creator == true ? "Freund +" : "Anfragen", symbol: "person.badge.plus",
+                                 betont: ProfilLader.shared.profil(uid)?.creator != true)
+                    }
+                    .disabled(ohneName || !m.bereit)
                 case .anfrageAnMich:
-                    Button("Annehmen", systemImage: "checkmark") { tun { await m.annehmen(uid) } }
-                        .buttonStyle(.glassProminent)
-                    Button("Ablehnen") { frage = .ablehnen }
-                        .buttonStyle(.glass)
+                    Button { tun { await m.annehmen(uid) } } label: { PillText("Annehmen", symbol: "checkmark", betont: true) }
+                    Button { frage = .ablehnen } label: { PillText("Ablehnen", symbol: "xmark") }
                 case .angefragt:
-                    Button("Angefragt", systemImage: "clock") { frage = .zurueckziehen }
-                        .buttonStyle(.glass)
+                    Button { frage = .zurueckziehen } label: { PillText("Angefragt", symbol: "person.badge.clock") }
                 case .freund:
                     Menu {
                         // `frMenuHTML`: Abonniert = Beiträge in Entdecken, nur ich sehe das
@@ -428,15 +429,22 @@ struct FreundschaftKnopf: View {
                         }
                         Button("Freundschaft beenden", systemImage: "person.badge.minus", role: .destructive) { frage = .beenden }
                     } label: {
-                        Label("Freunde", systemImage: "person.2")
+                        PillText("Freunde", betont: true)
                     }
-                    .buttonStyle(.glass)
+                    // „Nachricht“ öffnet den Zweier-Chat (pfochat); angelegt wird er mit der ersten Nachricht
+                    NavigationLink {
+                        GespraechAnsicht(cid: ChatKennung.zweier(ich, uid), modell: .shared, reisen: [])
+                            .task { ChatModell.shared.starten(uid: ich) }
+                    } label: {
+                        PillText("Nachricht", symbol: "bubble.left")
+                    }
                 }
                 // `aboBtn`: Abonnieren ohne Freundschaft nur bei Creator-Konten
                 if m.beziehung(uid) != .freund && ProfilLader.shared.profil(uid)?.creator == true {
                     AboKnopf(uid: uid)
                 }
             }
+            .buttonStyle(.plain)
             .font(.system(size: 14, weight: .medium))
             if ohneName && m.beziehung(uid) == .keine {
                 Text("Lege zuerst einen Benutzernamen fest (Einstellungen › Konto).").font(.footnote).foregroundStyle(Farbe.leise)

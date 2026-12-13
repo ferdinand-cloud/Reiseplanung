@@ -14,7 +14,7 @@ import YovamoKern
 // teilen, Auffindbar (hide), Wer dir schreiben/dich einladen darf (pv.msg/pv.inv), Chats (ChatPrivatsphaere), Blockiert.
 
 nonisolated struct EinstellungenZiel: Hashable {
-    enum Seite: Hashable { case haupt, konto, privatsphaere, benutzername, passwort, blockiert }
+    enum Seite: Hashable { case haupt, konto, privatsphaere, benutzername, passwort, blockiert, mitteilungen, app, daten, hilfe }
     var seite: Seite = .haupt
 }
 
@@ -43,6 +43,10 @@ extension View {
             case .benutzername: BenutzernameSeite(uid: uid)
             case .passwort: PasswortSeite()
             case .blockiert: BlockiertSeite()
+            case .mitteilungen: MitteilungenEinstellungen()
+            case .app: AppEinstellungen()
+            case .daten: DatenEinstellungen()
+            case .hilfe: HilfeEinstellungen()
             }
         }
     }
@@ -54,32 +58,37 @@ struct EinstellungenSeite: View {
     @Environment(KontoModell.self) private var konto
     @State private var abmeldenFrage = false
 
+    // Aufbau wie accMainHTML: Kontokarte, Tipp ohne Benutzernamen, zwei Gruppen, Abmelden als eigene Karte
     var body: some View {
+        let n = ProfilLader.shared.name(uid)
         List {
             Section {
                 HStack(spacing: 14) {
-                    ProfilBild(uid: uid, groesse: 56)
-                    VStack(alignment: .leading, spacing: 2) {
-                        let n = ProfilLader.shared.name(uid)
-                        Text(n.isEmpty ? "Mein Konto" : "@\(n)").font(.headline)
-                        if let m = konto.email { Text(m).font(.footnote).foregroundStyle(Farbe.leise) }
+                    ProfilBild(uid: uid, groesse: 58)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(n.isEmpty ? (konto.email ?? "Mein Konto") : "@\(n)").font(.system(size: 17, weight: .semibold))
+                        if !n.isEmpty, let m = konto.email { Text(m).font(.footnote).foregroundStyle(Farbe.leise) }
+                        HStack(spacing: 6) {
+                            Circle().fill(Farbe.akzent).frame(width: 7, height: 7)
+                            Text("Synchronisiert").font(.footnote).foregroundStyle(Farbe.leise)
+                        }
                     }
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, 6)
+            } footer: {
+                if n.isEmpty {
+                    Text("Tipp: Unter „Konto“ legst du einen Benutzernamen fest, damit dich andere finden.")
+                }
             }
             Section {
-                NavigationLink(value: EinstellungenZiel(seite: .konto)) {
-                    zeile("Konto", "Profil, Passwort, Konto löschen", "person")
-                }
-                NavigationLink(value: EinstellungenZiel(seite: .privatsphaere)) {
-                    zeile("Privatsphäre", "Sichtbarkeit, Kontakt, Chats", "hand.raised")
-                }
+                NavigationLink(value: EinstellungenZiel(seite: .konto)) { EinstellungsZeile(titel: "Konto", symbol: "person") }
+                NavigationLink(value: EinstellungenZiel(seite: .privatsphaere)) { EinstellungsZeile(titel: "Privatsphäre", symbol: "shield") }
+                NavigationLink(value: EinstellungenZiel(seite: .mitteilungen)) { EinstellungsZeile(titel: "Mitteilungen", symbol: "bell") }
             }
-            // Rechtliches wie Web-App (Hilfe und Info › Rechtliches); Pflicht im App Store (docs/STORE.md 1.2, 5.1.1)
-            Section("Rechtliches") {
-                Link(destination: Recht.nutzungsbedingungen) { Label("Nutzungsbedingungen", systemImage: "doc.text") }
-                Link(destination: Recht.datenschutz) { Label("Datenschutz", systemImage: "hand.raised") }
-                Link(destination: Recht.impressum) { Label("Impressum und Kontakt", systemImage: "info.circle") }
+            Section {
+                NavigationLink(value: EinstellungenZiel(seite: .app)) { EinstellungsZeile(titel: "App und Karte", symbol: "iphone") }
+                NavigationLink(value: EinstellungenZiel(seite: .daten)) { EinstellungsZeile(titel: "Daten", symbol: "arrow.down.to.line") }
+                NavigationLink(value: EinstellungenZiel(seite: .hilfe)) { EinstellungsZeile(titel: "Hilfe und Info", symbol: "info.circle") }
             }
             Section {
                 Button("Abmelden", role: .destructive) { abmeldenFrage = true }
@@ -87,19 +96,123 @@ struct EinstellungenSeite: View {
             }
         }
         .navigationTitle("Einstellungen")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .confirmationDialog("Abmelden?", isPresented: $abmeldenFrage, titleVisibility: .visible) {
             Button("Abmelden", role: .destructive, action: abmelden)
         }
     }
+}
 
-    private func zeile(_ t: String, _ s: String, _ i: String) -> some View {
-        Label {
+/// Zeile der Einstellungen wie `.ag-row` mit Symbol im grauen Kreis (`.ag-ic`)
+struct EinstellungsZeile: View {
+    let titel: String
+    let symbol: String
+    var unter: String?
+
+    var body: some View {
+        HStack(spacing: 13) {
+            Image(systemName: symbol).fein(15).foregroundStyle(Farbe.text)
+                .frame(width: 30, height: 30)
+                .background(Farbe.feld, in: .circle)
             VStack(alignment: .leading, spacing: 2) {
-                Text(t)
-                Text(s).font(.footnote).foregroundStyle(Farbe.leise)
+                Text(titel).font(.system(size: 16, weight: .medium))
+                if let unter { Text(unter).font(.footnote).foregroundStyle(Farbe.leise) }
             }
-        } icon: { Image(systemName: i) }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+// MARK: Mitteilungen, App und Karte, Daten, Hilfe und Info (wie accSubHTML s-mitt/s-app/s-daten/s-hilfe)
+
+struct MitteilungenEinstellungen: View {
+    var body: some View {
+        List {
+            Section("Push") {
+                // Push aufs iPhone erlaubt/verbietet man in iOS selbst; die App bekommt Push mit dem Apple-Konto
+                if let u = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    Link(destination: u) { EinstellungsZeile(titel: "Mitteilungen in den iPhone-Einstellungen", symbol: "app.badge") }
+                        .foregroundStyle(Farbe.text)
+                }
+            }
+            Section {
+                NavigationLink(value: MitteilungenZiel()) { EinstellungsZeile(titel: "Alle Mitteilungen", symbol: "bell") }
+            } footer: {
+                Text("Unter „Mitteilungen“ im Profil steht alles weiterhin. Stumm schaltest du einen Chat im Chat über den Namen oben.")
+            }
+            Section {
+                EinstellungsZeile(titel: "Reise-Erinnerungen", symbol: "calendar", unter: "Noch nicht verfügbar")
+                    .opacity(0.55)
+            }
+        }
+        .navigationTitle("Mitteilungen")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct AppEinstellungen: View {
+    @AppStorage("entdecken.quelle") private var quelle = EntdeckenListe.Quelle.alle.rawValue
+
+    var body: some View {
+        List {
+            Section("Was du siehst") {
+                Picker(selection: $quelle) {
+                    Text("Abos").tag(EntdeckenListe.Quelle.abos.rawValue)
+                    Text("Freunde").tag(EntdeckenListe.Quelle.freunde.rawValue)
+                    Text("Alle").tag(EntdeckenListe.Quelle.alle.rawValue)
+                } label: { EinstellungsZeile(titel: "Entdecken zeigt", symbol: "globe") }
+            }
+            Section {
+                if let u = URL(string: UIApplication.openSettingsURLString) {
+                    Link(destination: u) { EinstellungsZeile(titel: "Gerätezugriff", symbol: "lock.shield", unter: "Standort, Fotos, Kamera, Mikrofon") }
+                        .foregroundStyle(Farbe.text)
+                }
+            } footer: {
+                Text("Erscheinungsbild und Sprache richten sich nach den iPhone-Einstellungen.")
+            }
+        }
+        .navigationTitle("App und Karte")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct DatenEinstellungen: View {
+    var body: some View {
+        List {
+            Section {
+                EinstellungsZeile(titel: "Alle Daten herunterladen", symbol: "arrow.down.to.line",
+                                  unter: "Reisen, eigene Fotos, Chats, Profil, Freunde, Mitteilungen als eine Datei – noch nicht verfügbar, bitte in der Web-App")
+                    .opacity(0.55)
+            } footer: {
+                Text("Deine Reisen, Fotos und Chats liegen in deinem Konto und sind auf jedem Gerät gleich.")
+            }
+        }
+        .navigationTitle("Daten")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct HilfeEinstellungen: View {
+    private var version: String {
+        let i = Bundle.main.infoDictionary
+        return "\(i?["CFBundleShortVersionString"] as? String ?? "?") (\(i?["CFBundleVersion"] as? String ?? "?"))"
+    }
+
+    var body: some View {
+        List {
+            // Rechtliches wie Web-App (Hilfe und Info › Rechtliches); Pflicht im App Store (docs/STORE.md 1.2, 5.1.1)
+            Section("Rechtliches") {
+                Link(destination: Recht.nutzungsbedingungen) { EinstellungsZeile(titel: "Nutzungsbedingungen", symbol: "doc.text") }
+                Link(destination: Recht.datenschutz) { EinstellungsZeile(titel: "Datenschutz", symbol: "hand.raised") }
+                Link(destination: Recht.impressum) { EinstellungsZeile(titel: "Impressum und Kontakt", symbol: "info.circle") }
+            }
+            .foregroundStyle(Farbe.text)
+            Section {
+                EinstellungsZeile(titel: "Version", symbol: "info.circle", unter: version)
+            }
+        }
+        .navigationTitle("Hilfe und Info")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

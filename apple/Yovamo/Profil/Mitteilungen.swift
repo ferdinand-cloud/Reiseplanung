@@ -331,7 +331,7 @@ struct MitteilungenSeite: View {
             }
         }
         .navigationTitle("Mitteilungen")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             if !modell.liste.items.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {

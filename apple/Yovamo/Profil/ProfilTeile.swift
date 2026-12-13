@@ -155,15 +155,20 @@ struct KapselText: View {
 /// Knopf im Profilkopf (`.pfo-pl`): Glaskapsel 38 pt, Text mittig, teilt sich die Breite
 struct PillText: View {
     let text: String
-    init(_ text: String) { self.text = text }
+    var symbol: String?
+    /// gefüllt in Akzentfarbe (`.pfo-pl.on`), z. B. „Freunde“, „Anfragen“
+    var betont = false
+    init(_ text: String, symbol: String? = nil, betont: Bool = false) { self.text = text; self.symbol = symbol; self.betont = betont }
     var body: some View {
-        Text(text)
-            .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(Farbe.text)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity)
-            .frame(height: 38)
-            .glassEffect(.regular.interactive(), in: Capsule())
+        HStack(spacing: 6) {
+            if let symbol { Image(systemName: symbol).font(.system(size: 13, weight: .regular)) }
+            Text(text).lineLimit(1)
+        }
+        .font(.system(size: 14, weight: betont ? .semibold : .medium))
+        .foregroundStyle(betont ? Color.white : Farbe.text)
+        .frame(maxWidth: .infinity)
+        .frame(height: 38)
+        .glassEffect(betont ? .regular.tint(Farbe.akzent).interactive() : .regular.interactive(), in: Capsule())
     }
 }
 
