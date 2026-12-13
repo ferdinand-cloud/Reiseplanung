@@ -22,6 +22,9 @@ planer-planer
 planer-tag
 planer-unterkuenfte
 planer-einstellungen
+planer-platzhalter
+planer-platzhalter-neu
+planer-ort
 
 # Chat
 chat-liste
