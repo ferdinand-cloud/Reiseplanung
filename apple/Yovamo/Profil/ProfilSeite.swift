@@ -35,6 +35,12 @@ struct ProfilSeite: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         if let mail = konto.email { Text(mail) }
+                        // Rechtliches wie Web-App (Hilfe und Info › Rechtliches); Pflicht im App Store (docs/STORE.md 1.2, 5.1.1)
+                        Section("Rechtliches") {
+                            Link(destination: Rechtliches.nutzungsbedingungen) { Label("Nutzungsbedingungen", systemImage: "doc.text") }
+                            Link(destination: Rechtliches.datenschutz) { Label("Datenschutz", systemImage: "hand.raised") }
+                            Link(destination: Rechtliches.impressum) { Label("Impressum und Kontakt", systemImage: "info.circle") }
+                        }
                         Button("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                             FreundeModell.shared.stoppen()
                             ProfilLader.shared.allesStoppen()
@@ -189,4 +195,12 @@ private struct EigeneReisen: View {
         }
         return r
     }
+}
+
+/// Feste Adressen der Rechtstexte (docs/STORE.md › Links); öffnen in Safari
+enum Rechtliches {
+    private static let basis = "https://ferdinand-cloud.github.io/Reiseplanung/recht/"
+    static let nutzungsbedingungen = URL(string: basis + "nutzungsbedingungen.html")!
+    static let datenschutz = URL(string: basis + "datenschutz.html")!
+    static let impressum = URL(string: basis + "impressum.html")!
 }
