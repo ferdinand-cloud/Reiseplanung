@@ -12,7 +12,7 @@ Gilt für die native App in `apple/`. Die Web-App bleibt bei ihrem Web-Push (dor
 | 1 Chat | A Schlicht · B Wie iMessage · C Mit Verlauf | B | **C Mit Verlauf** (Ferdinand 13.12.2026 22:11) |
 | 2 Kommentare, Gefällt mir, Freundschaft | A Schlicht · B Mit Bild · C Mit Bild, Herzen gesammelt und leise | C | **C** (Ferdinand 13.12.2026 22:12) |
 | 3 Reise (Einladung, Tipp, Ankündigung) | A Schlicht · B Mit Titelbild · C Mit Reisekarte | B | **C Mit Reisekarte** (Ferdinand 13.12.2026 22:14) |
-| 4 Unterwegs („Nächster Stopp“) | A Eine Zeile · B Mit Fortschritt · C Zeitleiste | B | offen |
+| 4 Unterwegs („Nächster Stopp“) | A Eine Zeile · B Mit Fortschritt · C Zeitleiste | B | **C Zeitleiste** (Ferdinand 13.12.2026 22:17) |
 | 5 Stapel | A Ein Stapel · B Je Chat und je Reise · C Je Thema | B | offen |
 
 ## Was Apple vorgibt (Recherche 13.12.2026)
