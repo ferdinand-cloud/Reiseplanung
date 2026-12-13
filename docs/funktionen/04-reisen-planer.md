@@ -1,0 +1,152 @@
+# 04 Reisen und Planer: Reiseseite, Planer, Reise anlegen/bearbeiten, Einstellungen/Rollen, Unterkünfte, Flüge, Nachtragen, Rückblick, PDF, Offline
+
+Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md). Stand Code: main 13.12.2026.
+Rollen: **Besitzer/Admin** (`canManage`), **Mitreisende** (bearbeiten), **Beobachter** (`isViewerOf`, nur sehen/kommentieren). Siehe Memory „reise-einstellungen-rollen“ und `docs/DATENMODELL.md` (trips, priv/data, share).
+
+---
+
+## 4.1 Reiseseite (Vollbild von rechts)
+
+**Herkunft:** Tipp auf eine Reise-Kachel im Profil (und Reisen-Liste). **Zurück:** ‹ oder Wischen von links → Profil (bzw. dorthin, wo man herkam). Seiten, die von hier aufgehen (Planer, Einstellungen, Chat), führen beim Zurück wieder hierher (`pgFrom().rs`).
+**Aufbau (G, Bild geprüft):** Titelbild randlos bis unter die Statusleiste mit ‹ links, rechts Tavi-Knopf (mit Hinweis „Tag 4 ist noch leer – Plan vorschlagen?“) und Zahnrad (Reise-Einstellungen); Name + „11.–16. Dez. · 6 Tage“ · Status-Kapsel mit Fortschrittsring („Läuft · Tag 3 von 6“, „Geplant · in n Tagen“, „Abgeschlossen“, „Option“) und Personen („Nur du“ / „Du, Anna +2“) · runde Knöpfe (**laufend:** Karte blau · Planer · Reisechat · Einladen; **geplant:** Planer blau …; **abgeschlossen:** Rückblick blau · Karte · Reisechat; **Beobachter:** Karte · Rückblick) · Insel **Reise ankündigen** („Freunde schicken dir Tipps“ bzw. „Tipps zu deiner Ankündigung“) · **Tage** als Pastellkreise mit „Fr 11.“ (heute umrandet) · **Heute · Ziel** mit den nächsten Stopps und „Tagesplan ›“ (nur laufend) · Insel **Reise:** Orte & Gemerkt (n Orte) · Unterkünfte (n) · Offline-Karte · Insel **Erinnerungen:** Fotos (n) · Rückblick („Bisher: Tag 1–3“) · **Aktivitäten** (Neues von Mitreisenden: Fotos, Kommentare; „Alle“).
+Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuordnen, Bewerten, Wer sieht die Reise, Lücken mit Tavi „Kommt bald“).
+
+| Element / Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| ‹ / Wischen von links | zurück | `09g` · rspclose · swbAdd · C | ✅ NavigationStack |
+| Zahnrad | Reise-Einstellungen (4.4) | `09g` · rspgo set · G | ✅ |
+| Karte | Karte an der Reise (heute bzw. erster Tag) | `09g` · rspmap · G | ✅ |
+| Planer | Planer (4.2) | `09g` · rspgo plan · G | ✅ |
+| Reisechat | Reisechat (05) – nur bei mehr als einer Person | `09g` · rspchat · C | ✅ |
+| Einladen | Einstellungen › Personen einladen (Mitreisende bzw. Beobachter) | `09g` · rspgo seti · C | ✅ |
+| Reise ankündigen / Tipps | Ankündigen-Bereich bzw. Tipps-Liste (06) | `09e` · C | ✅ `Teilen/AnkuendigenBlatt` |
+| Tageskreis | Karte an diesem Tag | `09g` · rspday · G | ✅ |
+| Heute › Tagesplan | Plan-Bereich des Tages | `09g` · C | ✅ |
+| Orte & Gemerkt | Listen-Seite Orte/Fotos (07 Besucht-Logik) | `09g` · rspls places · C | ⚠️ prüfen |
+| Unterkünfte | Unterkünfte im Planer (4.5) | `09g` · rspgo stay · C | ✅ |
+| Offline-Karte | Offline-Paket laden (4.9) | `09g` · rspoff · C | ❌ |
+| Fotos | Fotos der Reise (Raster) | `09g` · rspls photos · C | ✅ (+ Mediathek-Import als iPhone-Zusatz) |
+| Rückblick | Reise-Rückblick (4.8) | `19` · openTripRecap · C | ✅ `Rueckblick/ReiseRueckblickSeite` |
+| Aktivitäten-Zeile | öffnet Foto/Ort | `09h` · aktgo/aktall · C | ✅ `AktivitaetenInsel` |
+| Tavi-Hinweis „Plan vorschlagen?“ | Tavi mit Vorschlag für leeren Tag | `28` · tvKn · C | ❌ prüfen |
+| Pull/Scroll | Titelbild mit Parallaxe, Scrollkopf mit Glas | `26` · T („Reise-Kachel wächst zur Reiseseite …“) | ⚠️ Apple-Optik |
+| Kachel wächst zur Seite (Übergang) | Reise-Kachel wächst, schrumpft zurück | `26` · T | ⚠️ Apple-Zoom-Übergang erlaubt |
+
+## 4.2 Planer (Vollbild, „Testreise · Planer“)
+
+**Herkunft:** Reise-Menü › Planer · Reiseseite › Planer. **Zurück:** × oben rechts (bzw. ‹) → Herkunft. Laptop darf Karte zeigen, Telefon ohne Karte.
+**Aufbau (G, Bild):** Kopf: Zahnrad links (Einstellungen), Titel Reise + „Planer“, × rechts · „Route“ + „11.–16. Dez. · 5 Nächte“ · **Ziele** als Insel je Ziel (Name, „ganze Reise · Fr 11.12. – Mi 16.12.“, „5 Nächte“, mit − / + für Nächte), zwischen Zielen **Etappe** (Verkehrsmittel + Dauer, Tipp klappt Wahl auf) und **+ Ziel dazwischen** · runde Knöpfe **Reiseziel** · **Flug** · **Unterkünfte** (Zahl = Kandidaten) · **Zeitraum** · je Ziel aufklappbar („New York · 6 Tage ⌄“): Unterkunft („Hotel Test · 5 Nächte gebucht ›“), **Gemerkt · n** (aufklappbar), Tage („1 Fr 11.12. · noch leer ›“, „2 Stopps · Brooklyn Bridge …“).
+
+| Element / Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Zahnrad | Einstellungen (4.4), Zurück führt in den Planer | `16` · plset · G | ✅ |
+| × | schließt | `18` · C | ✅ |
+| Nächte − / + am Ziel | Nacht weniger/mehr; reicht der Zeitraum nicht: Rückfrage „Woher soll die Nacht kommen?“ (anderes Ziel abgeben / Reise verlängern) | `16` · plnn/plEdit · C | ✅ |
+| + zwischen Zielen | Ziel dazwischen einfügen (Suche Stadt/Region/Land, Abbrechen) | `16` · pladd/pladdx · C | ✅ |
+| Etappe zwischen Zielen | Verkehrsmittel wählen (Flug, Zug, Auto, Bus, Fähre …), Dauer ca. | `16` · plleg/plmode · C | ✅ |
+| Reiseziel | Reise bearbeiten mit neuem Ziel | `18` · zieladd · C | ✅ „Reiseziel hinzufügen“ |
+| Flug | Flug eintragen (4.6) | `16` · plfl · C | ✅ `FlugBlatt` |
+| Unterkünfte | Unterkünfte-Seite (4.5) | `16` · plstays · G | ✅ `UnterkuenfteSeite` |
+| Zeitraum | Kalender (An-/Abreise), Nächte verteilen | `16` · plrng → rngOpen · C | ✅ |
+| Ziel-Kopf ⌄ | Ziel ein-/ausklappen | `16` · plzt · C | ⚠️ prüfen |
+| Unterkunft-Zeile | Unterkunft öffnen (gebucht/Kandidat) | `16` · plstay · C | ✅ |
+| Gemerkt · n | aufklappen | `16` · plgm · C | ⚠️ prüfen |
+| Tag-Zeile | aufklappen: Stopps + **„Tag auf der Karte planen ›“** (Karte, Plan halbhoch) | `16` · pltog/plday · C | ✅ „Tag auf der Karte planen“ |
+| Ziel entfernen | aus Halten/Menü: Nächte frei, Tagespläne zurück zu Gemerkt | `16` · C | ✅ „Ziel entfernen“ + Rückfrage |
+| Ziel verschieben | Reihenfolge der Ziele | `16` · C | ✅ „Nach oben/Nach unten“ |
+| Leer | Hinweis „Reiseziele eintragen“ | `16` · zielHint · C | ✅ „Noch keine Reiseziele.“ |
+| Beobachter/Ansicht | nur lesen | `16` · isRO · C | ✅ |
+
+## 4.3 Reise anlegen / Reise bearbeiten
+
+**Neue Reise (Bereich von unten):** Name · Zeitraum mit Kalender (Monat ‹ ›, Tage antippen von–bis) oder **„Weiß ich noch nicht“** (Termin offen) · Ziele mit Nächten (Schalter je Ziel „n gemerkte Orte übernehmen“) · **Freunde einladen** (Liste mit Suche, × entfernen) · Hauptaktion **Reise anlegen**. Aus der Welt/Reise-Menü „Neue Reise“.
+**Reise bearbeiten (Reiter „Reise“ im Bereich):** Ziele mit Nächten (−/+), Flüge (Formular je Flug: Von/Nach mit Flughafen-Suche, Abflug/Ankunft Ortszeit, Flugnummer, Buchungscode, Sitz; Entfernen), Option ohne Termin (Schalter), Unterkünfte-Hinweis „n von m Nächten gebucht · im Reiter Unterkünfte ›“, „Mitreisende & Beobachter“, **Reise löschen**.
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Neue Reise mit Kalender / Termin offen / Ziele / Einladen | `17` · nw* · C | ✅ `NeueReiseBlatt` (Einladen prüfen) |
+| Gemerkte Orte aus Zielen übernehmen | `17` · nwzt · C | ⚠️ prüfen |
+| Reise bearbeiten (Ziele, Flüge, Option) | `17` · renderTrip/flFormBlk/topt · C | ✅ Planer + `FlugBlatt` (Option prüfen) |
+| Titelbild wählen | Einstellungen › Titelbild | `09g`/`17` · C | ✅ `TitelbildBlatt` |
+
+## 4.4 Reise-Einstellungen (Vollbild)
+
+**Aufbau (G):** „Reise-Einstellungen“ · Titelbild + Name mit **Ändern** · **Personen:** Mitreisende (Liste, „Einladen“, Admin/Mitreisend umschalten, Entfernen, Einladung zurückziehen; ohne Anmeldung „Melde dich an, um Reisen zu teilen“) · **Beobachter** („Sehen mit, ändern nichts“) · **Wer sieht die Reise** (Privat · Freunde · Alle, mit Erklärung; „Alle“ mit Rückfrage) · **Status:** Aktiv | Abgeschlossen · **Offline** (4.9) · **Reise löschen** (rot, Rückfrage; kommt unter „Gelöschte Reisen“) bzw. **Reise verlassen** (Rückfrage, mit „Inhalte löschen“-Wahl).
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Name ändern | `16` · plSetHTML · G | ✅ |
+| Mitreisende/Beobachter einladen (E-Mail oder Freunde), Rolle, entfernen, zurückziehen | `16`/`05` · rsinv/madmin/mremove/minvdel · C | ✅ `PersonenVerwalten` |
+| Wer sieht die Reise | `09m` · rnfreiopen · C | ✅ |
+| Status Aktiv/Abgeschlossen | `18` · pffin · G | ✅ |
+| Offline | `05` · offload/offdel/offstop · G | ❌ |
+| Reise löschen (Rückfrage) | `18` · pfdel · G | ✅ |
+| Reise verlassen (Rückfrage) | `18` · mleave → leaveAsk · C | ✅ |
+| Einladung annehmen/ablehnen (Reisen-Seite „Anfragen“) | `05` · invacc/invdec · C | ⚠️ prüfen (Mitteilungen) |
+| Gelöschte Reisen: Wiederherstellen / Endgültig löschen (Reisen-Seite „Archiv“) | `05` · triprestore/trippurge · C | ❌ („unten im Profil der Web-App“) |
+| Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv | `05` · tripsPageHTML/tripstab · C | ⚠️ iPhone: Reisen im Profil, Reiter fehlen |
+
+## 4.5 Unterkünfte (im Planer)
+
+**Aufbau:** Nächte als Leiste (je Nacht Kreis, gebucht = Farbe der Unterkunft, frei = leer; Tipp = Nacht wählen) · gebuchte Unterkünfte (Zeitraum, Nächte, „Auf der Karte zeigen“, Bearbeiten) · Lücken („Fr 11. → Sa 12.: noch keine Unterkunft – Wählen“) · Kandidaten (gemerkte Unterkünfte, sortierbar Preis/Lage/…, „Einplanen“, „Bei Booking.com ansehen“) · + (Unterkunft suchen).
+**Unterkunft-Bereich:** Nächte antippen (Check-in/out), **Buchungsdaten** (nur Mitreisende: Buchungsnummer, Preis …), „Nur zur Auswahl merken“, **einplanen**, „Nicht mehr gebucht“, Ziel-Zuordnung.
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Nächte-Leiste, Lücken, gebuchte Unterkünfte | `10` · renderStay/staynight/staygap/stayedit/stayshow · C | ✅ `UnterkuenfteSeite` |
+| Kandidaten, Sortierung, Einplanen | `10` · stayplace/staysort/staybook · C | ✅ prüfen Sortierung |
+| Booking.com-Link | `10` · staybk · C | ❌ prüfen |
+| Unterkunft-Bereich mit Buchungsdaten, merken, nicht mehr gebucht | `10` · stayPopHTML · C | ✅ `UnterkunftBlatt` |
+| Unterkunft suchen (+) | `10` · stayadd · C | ✅ |
+
+## 4.6 Flüge
+
+Formular wie 4.3; im Tagesplan als Zeile oben/unten, auf der Karte als Bogen (Tipp = „Im Tagesplan zeigen“). „Weg vom Flughafen zur Unterkunft“ im Tagesplan.
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Flug anlegen/ändern/entfernen (Flughafen-Suche, Ortszeit) | `17` · flFormBlk/ap* · C | ✅ `FlugBlatt` |
+| Flug auf der Karte + Pop-up | `13` · flPop · C | ❌ |
+
+## 4.7 Reise nachtragen (vergangene Reise)
+
+**Herkunft:** Profil › + › Reise nachtragen. Bereich von unten mit Schritten: Ort(e) suchen (mehrere, × entfernen) · Zeit (Jahr/Saison/Monat, „Genauer“, „Zeit entfernen“, Übernehmen) · **Sichern** · „Mehrere auf einmal“ (Liste einfügen, Vorschau, Reisen anlegen; Tavi „Einfach erzählen“ kommt bald) · Fertig: **Fotos zuordnen** (Fotos mit Datum wählen, übernehmen), **Wer sieht die Reise**, „Noch eine nachtragen“.
+Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout, KML, GPX, CSV; Text erkennen; Vorschau mit Auswahl), Bewerten (Stufen, Überspringen).
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Nachtragen (Ort, Zeit, Sichern) | `09i` · rn* · C | ✅ `NachtragenBlatt` |
+| Mehrere auf einmal (Liste einfügen) | `09i` · rnlist/rnpaste/rnprev/rnmulti · C | ❌ prüfen |
+| Fotos zuordnen | `09l` · rnph* · C | ✅ `Fotos/FotosZuordnen` |
+| Orte aus Datei (Takeout/KML/GPX/CSV) | `09m` · rnplfile/rnpltx · C | ❌ |
+| Bewerten nach dem Nachtragen | `09m` · rnrate* · C | ⚠️ prüfen |
+| Checkliste auf der Reiseseite | `09m` · rnpHTML · C | ✅ `Rueckblick/NachgetragenInsel` |
+
+## 4.8 Rückblick
+
+**Tagesrückblick** (Vollbild): Karte mit animierter Route, Stationen, Fotos, Tagebuch; seitlich wischen = Tag wechseln; Foto öffnet normale Ansicht über alle Tagesfotos, nach unten wegziehen schließt und bleibt im Rückblick; zukünftige Tage ausgegraut mit Hinweis.
+**Reise-Rückblick:** Zahlen (Tage, Orte, km, Fotos), Tage (öffnen den Tagesrückblick darüber), Lieblingsorte (Outstanding, Must Have), Tagebuch, Mitreisende als @Namen, Titelbild; als **Story** abspielbar.
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Tagesrückblick mit animierter Route, Wischen zwischen Tagen | `19` · openRecap · T | ✅ `Planer/TagesRueckblickSeite` (Wischen prüfen) |
+| Reise-Rückblick | `19` · openTripRecap · C | ✅ `Rueckblick/ReiseRueckblickSeite` |
+| Rückblick als Story | `19` · C | ✅ `Rueckblick/ReiseStory` |
+
+## 4.9 PDF und Offline
+
+| Funktion | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Reise als PDF | Bereich: Format A5/A4, Fotos je Tag wenige/viele, Private Notizen mit; **PDF erstellen** (Druckdialog). Nur Reisende. | `05` · pdfOpen · C | ✅ `Rueckblick/ReisePDF` |
+| Offline-Paket | Karte + ÖPNV des Reisegebiets (~300 Kacheln, ~15 MB) laden, Fortschritt, Abbrechen, Löschen; Hinweis, was ohne Netz geht | `05` · offStart/offHTML · G | ❌ |
+
+---
+
+## Fehlliste iPhone (Reisen/Planer) → Thread „Planer und Tagesplan“ bzw. „Wunschliste und Rückblick“
+
+1. **Offline-Paket** (Reiseseite + Einstellungen) – ❌
+2. **Gelöschte Reisen** wiederherstellen/endgültig löschen; Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv – ❌/⚠️
+3. Nachtragen: „Mehrere auf einmal“, Orte aus Datei (Takeout/KML/GPX/CSV) – ❌
+4. Flug als Bogen auf der Karte mit Pop-up – ❌
+5. Tavi-Hinweis „Plan vorschlagen?“ auf der Reiseseite – ❌ prüfen
+6. Booking.com-Link bei Unterkünften – prüfen
+7. Planer: Ziel und Gemerkt einklappen, Option ohne Termin – prüfen
