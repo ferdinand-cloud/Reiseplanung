@@ -3989,6 +3989,20 @@ await test("Linienkarte: Linien aus OpenStreetMap (PMTiles) auf echten Gleisen, 
   await page.unroute(/raw\.githubusercontent\.com\/ferdinand-cloud\/Reiseplanung\/linienkarte\//);
 });
 
+await test("Google-Inhalte entfernt (13.12.2026, EU-Bedingungen): Ortskarte ohne Google-Bewertungen/-Fotos, kein Places-Abruf, Link „In Google Maps öffnen“ bleibt", async () => {
+  const GQ = []; await page.route(/places\.googleapis\.com/, rt => { GQ.push(rt.request().url()); return rt.abort(); });
+  await seed();
+  await rp(`lsSet("nyc-gkey", "AIzaAlt"); true`);
+  await rp(`select("p1"); true`); await page.waitForTimeout(500);
+  await rp(`openJp && openJp("p1"); true`).catch(() => {}); await page.waitForTimeout(500);
+  ok(GQ.length===0, "Google Places wird noch abgefragt: "+GQ.join(" "));
+  ok(await rp(`typeof gLoad==="undefined" && gBlock(P("p1"))==="" && !document.querySelector(".gattr")`), "Google-Block noch vorhanden");
+  const u1 = await rp(`gmInfoUrl({n:"Katz's Deli", la:40.7223, lo:-73.9874, addr:"205 E Houston St"})`), u2 = await rp(`gmInfoUrl({n:"Café Einstein", la:52.5, lo:13.35, gid:"ChIJabc"})`);
+  ok(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Katz/.test(u1) && !/New%20York/.test(u1), "Link falsch (New York angehängt?): "+u1);
+  ok(/query_place_id=ChIJabc/.test(u2) && !/New%20York/.test(u2), "Link mit place_id falsch: "+u2);
+  await page.unroute(/places\.googleapis\.com/);
+});
+
 await test("ÖPNV von Transitland: fertige Kacheln statt Overpass, Linien im Ausschnitt, Filter, Fehler (Berlin)", async () => {
   const OVQ = [], TLQ = [];
   await page.route(/overpass-api\.de|overpass\.kumi/, rt => { OVQ.push(ovBody(rt)); return rt.fulfill({ contentType:"application/json", headers:{"access-control-allow-origin":"*"}, body:JSON.stringify({elements:[]}) }); });
@@ -4058,9 +4072,9 @@ await test("ÖPNV von Transitland: fertige Kacheln statt Overpass, Linien im Aus
   // gemeinsamer Schlüssel aktiv: Einstellungszeile nur für den Verwalter
   await rp(`var p0 = PROF; PROF = {name:"anna", nameLower:"anna"}; tlOpen = false; openSettings(); window.__p0 = p0; true`); await page.waitForTimeout(150);
   ok(await page.locator("[data-act=tltoggle]").count()===0, "Andere Nutzer sehen die Transitland-Zeile trotz gemeinsamem Schlüssel");
-  ok(await rp(`!!gKey`) || await page.locator("[data-act=gtoggle]").count()===0, "Andere Nutzer sehen die Google-Schlüssel-Zeile");
   await rp(`PROF = {name:"Ferdinand", nameLower:"ferdinand"}; refreshSettings(); true`); await page.waitForTimeout(150);
-  ok(await page.locator("[data-act=tltoggle]").count()===1 && await page.locator("[data-act=gtoggle]").count()===1, "Verwalter sieht die Schlüssel-Zeilen nicht");
+  ok(await page.locator("[data-act=tltoggle]").count()===1, "Verwalter sieht die Transitland-Zeile nicht");
+  ok(await page.locator("[data-act=gtoggle]").count()===0 && await page.locator("#gKeyIn").count()===0, "Google-Schlüssel-Zeile noch da (Google-Inhalte entfernt 13.12.2026)");
   await rp(`PROF = window.__p0; closeMenus(); true`);
   // Dokument mit automatischer ID statt „transit“ (und vertipptes Feld tikey) wird trotzdem gefunden
   await rp(`TL.cfg = ""; lsSet("rp-tlcfg", ""); var o = fbDb; fbDb = {collection:function(c){ return {doc:function(){ return {get:function(){ return Promise.resolve({exists:false}); }}; }, limit:function(){ return {get:function(){ return Promise.resolve({forEach:function(f){ f({id:"Xa9auto", data:function(){ return {tikey:" zweit "}; }}); }}); }}; }}; }}; tlCfgLoad(); fbDb = o; true`);

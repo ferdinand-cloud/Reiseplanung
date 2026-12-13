@@ -985,7 +985,6 @@ document.addEventListener("click", function(e){
     case "locset": locStart(); break;
     case "phdel": var dph = t.getAttribute("data-ph"), dsrc = jp.list || photosAll(jp.pid), rest = dsrc.filter(function(x){ return x!==dph; }), di = dsrc.indexOf(dph); if(jp.list){ jp.list = rest; RC.dirty = true; }
       delPhoto(phPlace(dph) || jp.pid, dph); jp.view = rest.length ? rest[Math.min(di, rest.length-1)] : null; if(jp.list && jp.view && phPlace(jp.view)) jp.pid = phPlace(jp.view); if(lsPage) renderLs(); if(!jp.view && !!jp.ret){ closeJPop(); break; } renderJPop(); break;
-    case "gtoggle": gOpen = !gOpen; openSettings(); break;
     case "tltoggle": tlOpen = !tlOpen; openSettings(); break;
     case "errtoggle": errOpen = !errOpen; openSettings(); break;
     case "sublist": subListOpen(); break;
@@ -1084,15 +1083,7 @@ document.addEventListener("click", function(e){
       hideDone = !hideDone; lsSet("nyc-hide-done", hideDone?"1":"0"); legSel = -1; renderSheet(); scheduleOverlay(); break;
     case "poiall": poiOff = {}; lsSet("nyc-poi-off", "{}"); applyPoi(); break;
     case "poinone": poiOff = {}; POIGROUPS.forEach(function(g){ poiOff[g[0]] = 1; }); lsSet("nyc-poi-off", JSON.stringify(poiOff)); applyPoi(); break;
-    case "gkeysave":
-      var gv = ($("gKeyIn").value||"").trim(); if(!gv){ $("gKeyIn").focus(); break; }
-      gMsg = "Prüfe Schlüssel …"; refreshSettings();
-      fetch("https://places.googleapis.com/v1/places:searchText", {method:"POST", headers:{"Content-Type":"application/json","X-Goog-Api-Key":gv,"X-Goog-FieldMask":"places.id"}, body:JSON.stringify({textQuery:"Times Square New York", maxResultCount:1})})
-        .then(function(r){ if(!r.ok) throw r.status; gKey = gv; lsSet("nyc-gkey", gv); gInfo = {}; gMsg = "Schlüssel funktioniert."; refreshSettings(); renderCard(); })
-        .catch(function(e){ gMsg = e===403||e===400 ? "Google lehnt den Schlüssel ab. Ist die Places API (New) aktiviert und die Website freigegeben?" : "Prüfung fehlgeschlagen (keine Verbindung?)."; refreshSettings(); });
-      break;
     case "tlkeydel": try { localStorage.removeItem("rp-tlkey"); } catch(e){} TL.sig = ""; tlMsg = "Schlüssel entfernt – ÖPNV wieder aus OpenStreetMap."; refreshSettings(); applyLayers(); break;
-    case "gkeydel": gKey = ""; gInfo = {}; gMsg = "Schlüssel entfernt."; try { localStorage.removeItem("nyc-gkey"); } catch(e){} refreshSettings(); renderCard(); break;
     case "gofrom": goSt.from = t.getAttribute("data-from"); renderGo(); break;
     case "gogo": var ga = t.getAttribute("data-app"); if(ga){ goApp = ga; lsSet("nyc-go-app", goApp); } setTimeout(closeCatPop, 300); break;
     case "goext": goSt.ext = true; renderGo(); break;

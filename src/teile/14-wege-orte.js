@@ -562,7 +562,6 @@ var poiRv = "";
 function poiCard(){
   var q = poiSel, D = dayByKey(cur), sub = POISUB[q.sub] || POISUB[q.cls] || (q.sub||q.cls||"").replace(/_/g," "), cc = catCol(q.c);
   var I = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
-  if(gKey && hasLoc(q) && !gInfo[gK(q)]) gLoad(q);
   var c = "<button class=\"x\" type=\"button\" data-act=\"close\" aria-label=\"Schließen\">×</button>";
   c += "<div class=\"ch\"><span class=\"cic\" style=\"--cc:"+cc+"\">"+icon(q.c)+"</span><div class=\"cht\"><h3>"+esc(q.n)+"</h3><p>"+esc([sub ? sub.charAt(0).toUpperCase()+sub.slice(1) : CATNAME[q.c], nbOf(q)].filter(Boolean).join(" · "))+"</p></div></div>";
   // Ort aus einem Profil mit Fotos (Ferdinand 10.12.2026): Aufbau wie die Ortskarte Mittel – Knopfleiste, dann Foto-Rahmen links neben der Info-Insel
@@ -628,66 +627,19 @@ function poiAdd(to, at, k, lsel){
   poiSel = null; renderAll(); select(pid);
   if(SLOTADD && to!=="day") slotAfterAdd(pid); // aus dem Platzhalter gesucht: gleich als Alternative
 }
-/* ---------- Google-Bewertungen & Fotos (Places API, Schlüssel nur auf diesem Gerät) ---------- */
-var gKey = lsGet("nyc-gkey") || "", gInfo = {}, gMsg = "";
-var GFIELDS = ["id","displayName","rating","userRatingCount","googleMapsUri","photos","priceLevel","currentOpeningHours.openNow","location"];
+/* ---------- Google: nur noch Link „In Google Maps öffnen“ ----------
+   Google-Bewertungen/-Fotos (Places API) entfernt 13.12.2026: die EU-Bedingungen von Google verbieten Places-Inhalte
+   auf/neben einer Nicht-Google-Karte (Ortskarte über MapLibre). Ersatz: offene Ortsdaten (Overture) + Link (Entscheidung Ferdinand E5).
+   Gespeicherte place_id (p.gid) darf bleiben und macht den Link genauer. gInfo bleibt leer (Altbezüge). */
+var gInfo = {};
+try { localStorage.removeItem("nyc-gkey"); } catch(e){}
 function gK(q){ return q.gid || (q.n+"@"+(+q.la).toFixed(4)+","+(+q.lo).toFixed(4)); }
-function gLoad(q){
-  if(!gKey || !hasLoc(q) || !navigator.onLine) return;
-  var k = gK(q); if(gInfo[k]) return;
-  gInfo[k] = {st:"load"};
-  var done = function(pl){
-    if(pl && pl.location && dist({la:pl.location.latitude, lo:pl.location.longitude}, q) > 400) pl = null;
-    gInfo[k] = pl ? {st:"ok", d:pl} : {st:"none"};
-    if(pl && q.id && T().places[q.id] && !T().places[q.id].gid){ T().places[q.id].gid = pl.id; save(); }
-    if(!$("card").hidden) renderCard();
-  };
-  var fail = function(code){ gInfo[k] = {st:"err", code:code}; if(!$("card").hidden) renderCard(); };
-  var hd = {"Content-Type":"application/json", "X-Goog-Api-Key":gKey, "X-Goog-FieldMask": q.gid ? GFIELDS.join(",") : GFIELDS.map(function(f){ return "places."+f; }).join(",")};
-  var req = q.gid
-    ? fetch("https://places.googleapis.com/v1/places/"+encodeURIComponent(q.gid)+"?languageCode=de", {headers:hd})
-    : fetch("https://places.googleapis.com/v1/places:searchText", {method:"POST", headers:hd, body:JSON.stringify({textQuery:q.n, languageCode:"de", maxResultCount:1, locationBias:{circle:{center:{latitude:+q.la, longitude:+q.lo}, radius:150}}})});
-  req.then(function(r){ if(!r.ok) throw r.status; return r.json(); })
-     .then(function(j){ done(q.gid ? j : (j.places||[])[0]); })
-     .catch(function(e){ fail(typeof e==="number" ? e : 0); });
-}
-function gStars(r){ var f = Math.round(r), h = ""; for(var i=1;i<=5;i++) h += i<=f ? "★" : "<s>★</s>"; return h; }
 function gmInfoUrl(q){
-  var g = gInfo[gK(q)], d = g && g.st==="ok" && g.d;
-  if(d && d.googleMapsUri) return d.googleMapsUri;
-  var gid = q.gid || (d && d.id), where = q.addr || nbOf(q) || "", qs = q.n+(where ? ", "+where : "")+", New York";
-  return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(qs)+(gid ? "&query_place_id="+encodeURIComponent(gid) : "");
+  var where = q.addr || nbOf(q) || "", qs = q.n+(where ? ", "+where : "");
+  if(!q.gid && hasLoc(q)) return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(qs || ((+q.la).toFixed(6)+","+(+q.lo).toFixed(6)));
+  return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(qs)+(q.gid ? "&query_place_id="+encodeURIComponent(q.gid) : "");
 }
-function gBlock(q){
-  if(!hasLoc(q)) return "";
-  if(!gKey) return "";
-  var g = gInfo[gK(q)];
-  if(!g){ gLoad(q); g = gInfo[gK(q)]; }
-  if(!g) return "";
-  if(g.st==="load") return "<p class=\"note\">Lade Google-Bewertung …</p>";
-  if(g.st==="none") return "<p class=\"note\">Bei Google nicht gefunden.</p>";
-  if(g.st==="err") return "<p class=\"note\">"+(g.code===403||g.code===400 ? "Google-Schlüssel ungültig oder Places API (New) nicht aktiviert." : g.code===429 ? "Google-Kontingent erreicht." : "Google-Bewertung gerade nicht abrufbar.")+"</p>";
-  var d = g.d, h = "<div class=\"gr\">";
-  var bits = [];
-  if(d.rating) bits.push("<span class=\"stars\" aria-hidden=\"true\">"+gStars(d.rating)+"</span><b>"+String(d.rating).replace(".",",")+"</b>"+(d.userRatingCount?" ("+d.userRatingCount.toLocaleString("de-DE")+")":""));
-  else bits.push("Noch keine Bewertungen");
-  var pr = {PRICE_LEVEL_INEXPENSIVE:"$",PRICE_LEVEL_MODERATE:"$$",PRICE_LEVEL_EXPENSIVE:"$$$",PRICE_LEVEL_VERY_EXPENSIVE:"$$$$"}[d.priceLevel];
-  if(pr) bits.push(pr);
-  if(d.currentOpeningHours && typeof d.currentOpeningHours.openNow==="boolean") bits.push(d.currentOpeningHours.openNow ? "<span class=\"open\">Jetzt geöffnet</span>" : "<span class=\"closed\">Geschlossen</span>");
-  h += "<div class=\"gst\">"+bits.join(" · ")+"</div>";
-  var phs = (d.photos||[]).slice(0,4);
-  if(phs.length){
-    h += "<div class=\"ph\">";
-    phs.forEach(function(ph){
-      var au = (ph.authorAttributions||[])[0];
-      h += "<figure><a href=\""+esc(ph.googleMapsUri || d.googleMapsUri || "#")+"\" target=\"_blank\" rel=\"noopener\"><img loading=\"lazy\" alt=\"Foto von "+esc(q.n)+"\" src=\"https://places.googleapis.com/v1/"+esc(ph.name)+"/media?maxHeightPx=360&maxWidthPx=600&key="+encodeURIComponent(gKey)+"\"></a>"+
-           (au ? "<figcaption>© <a href=\""+esc(au.uri||"#")+"\" target=\"_blank\" rel=\"noopener\">"+esc(au.displayName||"")+"</a></figcaption>" : "")+"</figure>";
-    });
-    h += "</div>";
-  }
-  h += "<div class=\"gattr\"><a href=\""+esc(d.googleMapsUri||"#")+"\" target=\"_blank\" rel=\"noopener\">Bewertungen &amp; alle Fotos ansehen</a><span>Daten: <b>Google Maps</b></span></div></div>";
-  return h;
-}
+function gBlock(){ return ""; }
 var GOICO = ic("route");
 var goSt = null, goApp = lsGet("nyc-go-app") || (/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "apple" : "google");
 function goLoc(p){ return hasLoc(p) ? (+p.la).toFixed(6)+","+(+p.lo).toFixed(6) : p.n+", "+(p.addr ? p.addr+(/Brooklyn|Queens|Bronx|NY|New York/.test(p.addr)?"":", New York, NY") : "New York, NY"); }
@@ -926,7 +878,6 @@ var CONFIRM = {
   trippurge:["Endgültig löschen?", "Die Reise wird mit allen Orten, Notizen und Fotos dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.", "Endgültig löschen"],
   minvdel:["Einladung zurückziehen?", "", "Zurückziehen"],
   fgdel:["Gruppe löschen?", "Die Gruppe wird entfernt. Deine Freunde bleiben, wie sie sind.", "Gruppe löschen"],
-  gkeydel:["Google-Schlüssel entfernen?", "", "Entfernen"],
   tlkeydel:["Transitland-Schlüssel entfernen?", "Der ÖPNV kommt dann wieder aus OpenStreetMap.", "Entfernen"],
   evkeydel:["Ticketmaster-Schlüssel entfernen?", "Events lassen sich dann erst nach erneutem Eintragen wieder laden.", "Entfernen"]
 };

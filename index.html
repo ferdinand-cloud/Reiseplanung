@@ -17631,7 +17631,7 @@ function tripRevs(p){
 }
 function rvChips(p, act){ act = act || "rvopen"; var tb = act==="rvtab";
   var fr = friendRecs(p), best = fr.reduce(function(m, r){ return r.rating && (!m || rateRank(r.rating) < rateRank(m)) ? r.rating : m; }, 0), RR = RATES.filter(function(x){ return x[0]===best; })[0];
-  var g = gKey && gInfo[gK(p)], gr = g && g.d && g.d.rating, nm0 = (p.n||"").toLowerCase().slice(0, 6), pn = PUB.items.filter(function(r){ var d = r.la ? dist(p, r) : 1e9; return !pubHidden()[r.pid] && (d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm0)); });
+  var gr = 0, nm0 = (p.n||"").toLowerCase().slice(0, 6), pn = PUB.items.filter(function(r){ var d = r.la ? dist(p, r) : 1e9; return !pubHidden()[r.pid] && (d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm0)); });
   if(fr.length && !tb) return "<div class=\"rvchips rv1\"><button type=\"button\" class=\"rvc\" data-act=\"rvopen\" data-v=\"public\" aria-label=\"Öffentliche Bewertungen\" title=\"Öffentlich\"><span class=\"rvi\">"+ic("globe", "ii")+"</span><span><small>"+(pn.length ? pn.length+(pn.length===1 ? " Empfehlung" : " Empfehlungen") : gr ? "★ "+String(gr).replace(".", ",")+" (Google)" : "Öffentlich: bald")+"</small></span></button></div>";
   return "<div class=\"rvchips\"><button type=\"button\" class=\"rvc"+(fr.length?" on":"")+"\" data-act=\""+act+"\" data-v=\"friends\""+(tb ? " aria-pressed=\""+(rvTab==="friends" && fr.length > 0)+"\"" : "")+" aria-label=\"Bewertungen von Freunden\" title=\"Freunde\"><span class=\"rvi\">"+ic("friends", "ii")+"</span><span><small>"+(fr.length ? (RR ? fr.length+" · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : fr.length+(fr.length===1?" Empfehlung":" Empfehlungen")) : "Freunde: keine")+"</small></span></button>"+
     "<button type=\"button\" class=\"rvc\" data-act=\""+act+"\" data-v=\""+(tb && rvTab==="public" ? "friends" : "public")+"\""+(tb ? " aria-pressed=\""+(rvTab==="public")+"\"" : "")+" aria-label=\"Öffentliche Bewertungen\" title=\"Öffentlich\"><span class=\"rvi\">"+ic("globe", "ii")+"</span><span><small>"+(pn.length ? pn.length+(pn.length===1 ? " Empfehlung" : " Empfehlungen") : gr ? "★ "+String(gr).replace(".", ",")+" (Google)" : "Öffentlich: bald")+"</small></span></button></div>";
@@ -17672,7 +17672,7 @@ function frLine(p){
     "<span class=\"rvk-cols\" aria-hidden=\"true\">"+RATES.map(function(R){ var n = s.c[R[0]]||0; return "<span"+(n ? "" : " class=\"z\"")+"><em>"+n+"</em><i style=\"height:"+Math.max(3, Math.round(30*n/s.max))+"px\"></i></span>"; }).join("")+"<u style=\"left:"+(100*(s.avg - .5)/RATES.length).toFixed(1)+"%\"></u></span>"+
     "<span class=\"rvk-ax\" aria-hidden=\"true\"><span>"+RATES[0][1]+"</span><span>"+RATES[RATES.length-1][1]+"</span></span></button>";
 }
-function rvPubVal(p){ var g = gKey && gInfo[gK(p)], gr = g && g.d && g.d.rating, nm0 = (p.n||"").toLowerCase().slice(0, 6), pn = PUB.items.filter(function(r){ var d = r.la ? dist(p, r) : 1e9; return !pubHidden()[r.pid] && (d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm0)); });
+function rvPubVal(p){ var gr = 0, nm0 = (p.n||"").toLowerCase().slice(0, 6), pn = PUB.items.filter(function(r){ var d = r.la ? dist(p, r) : 1e9; return !pubHidden()[r.pid] && (d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm0)); });
   return pn.length ? pn.length+(pn.length===1 ? " Empfehlung" : " Empfehlungen") : gr ? "★ "+String(gr).replace(".", ",")+" (Google)" : "bald"; }
 function rvSection(p){
   var fr = rvSorted(p);
@@ -17959,7 +17959,7 @@ function ntOpen(id){
   if(it.type==="join"){ tab = "trip"; }
   closeNtPage(); renderAll(); fitDay();
 }
-var gOpen = false, tlOpen = false, tlMsg = "", errOpen = false;
+var tlOpen = false, tlMsg = "", errOpen = false;
 /* Einstellungen › Fehlerprotokoll: letzte Fehler auf diesem Gerät, Kopieren zum Melden, Schalter fürs automatische Senden */
 function errText(l){ return l.map(function(e){ return new Date(e.at).toLocaleString("de-DE")+(e.v ? " · "+e.v : "")+"\n"+e.msg+(e.stack ? "\n"+e.stack : "")+(e.ctx ? "\n("+e.ctx+")" : ""); }).join("\n\n"); }
 function errBlock(){
@@ -18139,12 +18139,6 @@ function accSubHTML(v){
     h += "<div class=\"ag-lbl\">Karte</div><div class=\"ag-grp\" id=\"mapSets\">"+MAPSETS.map(function(k){ var on = mapSetOn(k[0]); return "<button type=\"button\" class=\"ag-row\" data-act=\"mapset\" data-k=\""+k[0]+"\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"ag-ic\">"+ic(k[1])+"</span><span><b>"+esc(k[2])+"</b><small>"+esc(k[3])+"</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button>"; }).join("")+"</div>";
     h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\" id=\"dcSet\"><span class=\"ag-ic\">"+ic("globe")+"</span><span><b>Entdecken zeigt</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entdecken zeigt\">"+[["abos","Abos"],["friends","Freunde"],["all","Alle"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"dcsrcset\" data-v=\""+o[0]+"\" aria-checked=\""+(dcSrc===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+
       "<button type=\"button\" class=\"ag-row\" data-act=\"dcdemoset\" role=\"switch\" aria-checked=\""+dcDemoOn()+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Beispiele in Entdecken</b><small>Beispiel-Orte, solange noch wenig von Freunden kommt</small></span><em class=\"sw-mini"+(dcDemoOn()?" on":"")+"\"></em></button>"+"</div>";
-  // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
-  if(gKey || keyAdmin()){
-  h += "<div class=\"ag-lbl\">Bewertungen &amp; Fotos</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"gtoggle\" aria-expanded=\""+gOpen+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Google-Schlüssel</b><small>"+(gKey ? "Aktiv – nur auf diesem Gerät" : "Nicht eingerichtet")+"</small></span><em class=\"chev\">"+(gOpen?"⌄":"›")+"</em></button>";
-  if(gOpen) h += "<div class=\"ag-in\"><div class=\"gkey\"><input type=\"password\" id=\"gKeyIn\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\""+(gKey?"••••••••"+esc(gKey.slice(-4)):"AIza…")+"\" aria-label=\"Google-API-Schlüssel\"><button type=\"button\" class=\"btn s\" data-act=\"gkeysave\">Speichern</button>"+(gKey?"<button type=\"button\" class=\"btn g s\" data-act=\"gkeydel\">Entfernen</button>":"")+"</div>"+(gMsg?"<p class=\"note\">"+esc(gMsg)+"</p>":"")+"</div>";
-  h += "</div>";
-  }
   // ÖPNV-Karte (Transitland): Schlüssel nur auf dem Gerät, nicht im öffentlichen Code
   var tk = lsGet("rp-tlkey") || "";
   // Gemeinsamer Schlüssel aktiv: Zeile nur für den Verwalter (Ferdinand) bzw. wenn auf dem Gerät ein eigener Schlüssel liegt
@@ -19319,7 +19313,7 @@ function refreshSettings(){
   if($("acctPop").hidden) return;
   var ae = document.activeElement;
   if(ae && ae.id==="fbTxt"){ FB.txt = ae.value; return; }   // nicht beim Schreiben neu zeichnen
-  if(ae && (ae.id==="frQ" || ae.id==="unIn" || ae.id==="gKeyIn")){ renderFrRes(); var um = $("unMsg"); if(um && unameMsg) um.textContent = unameMsg; return; }
+  if(ae && (ae.id==="frQ" || ae.id==="unIn")){ renderFrRes(); var um = $("unMsg"); if(um && unameMsg) um.textContent = unameMsg; return; }
   openSettings();
 }
 /* Anmeldefenster vor der App */
@@ -27594,7 +27588,6 @@ var poiRv = "";
 function poiCard(){
   var q = poiSel, D = dayByKey(cur), sub = POISUB[q.sub] || POISUB[q.cls] || (q.sub||q.cls||"").replace(/_/g," "), cc = catCol(q.c);
   var I = function(d){ return "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+d+"</svg>"; };
-  if(gKey && hasLoc(q) && !gInfo[gK(q)]) gLoad(q);
   var c = "<button class=\"x\" type=\"button\" data-act=\"close\" aria-label=\"Schließen\">×</button>";
   c += "<div class=\"ch\"><span class=\"cic\" style=\"--cc:"+cc+"\">"+icon(q.c)+"</span><div class=\"cht\"><h3>"+esc(q.n)+"</h3><p>"+esc([sub ? sub.charAt(0).toUpperCase()+sub.slice(1) : CATNAME[q.c], nbOf(q)].filter(Boolean).join(" · "))+"</p></div></div>";
   // Ort aus einem Profil mit Fotos (Ferdinand 10.12.2026): Aufbau wie die Ortskarte Mittel – Knopfleiste, dann Foto-Rahmen links neben der Info-Insel
@@ -27660,66 +27653,19 @@ function poiAdd(to, at, k, lsel){
   poiSel = null; renderAll(); select(pid);
   if(SLOTADD && to!=="day") slotAfterAdd(pid); // aus dem Platzhalter gesucht: gleich als Alternative
 }
-/* ---------- Google-Bewertungen & Fotos (Places API, Schlüssel nur auf diesem Gerät) ---------- */
-var gKey = lsGet("nyc-gkey") || "", gInfo = {}, gMsg = "";
-var GFIELDS = ["id","displayName","rating","userRatingCount","googleMapsUri","photos","priceLevel","currentOpeningHours.openNow","location"];
+/* ---------- Google: nur noch Link „In Google Maps öffnen“ ----------
+   Google-Bewertungen/-Fotos (Places API) entfernt 13.12.2026: die EU-Bedingungen von Google verbieten Places-Inhalte
+   auf/neben einer Nicht-Google-Karte (Ortskarte über MapLibre). Ersatz: offene Ortsdaten (Overture) + Link (Entscheidung Ferdinand E5).
+   Gespeicherte place_id (p.gid) darf bleiben und macht den Link genauer. gInfo bleibt leer (Altbezüge). */
+var gInfo = {};
+try { localStorage.removeItem("nyc-gkey"); } catch(e){}
 function gK(q){ return q.gid || (q.n+"@"+(+q.la).toFixed(4)+","+(+q.lo).toFixed(4)); }
-function gLoad(q){
-  if(!gKey || !hasLoc(q) || !navigator.onLine) return;
-  var k = gK(q); if(gInfo[k]) return;
-  gInfo[k] = {st:"load"};
-  var done = function(pl){
-    if(pl && pl.location && dist({la:pl.location.latitude, lo:pl.location.longitude}, q) > 400) pl = null;
-    gInfo[k] = pl ? {st:"ok", d:pl} : {st:"none"};
-    if(pl && q.id && T().places[q.id] && !T().places[q.id].gid){ T().places[q.id].gid = pl.id; save(); }
-    if(!$("card").hidden) renderCard();
-  };
-  var fail = function(code){ gInfo[k] = {st:"err", code:code}; if(!$("card").hidden) renderCard(); };
-  var hd = {"Content-Type":"application/json", "X-Goog-Api-Key":gKey, "X-Goog-FieldMask": q.gid ? GFIELDS.join(",") : GFIELDS.map(function(f){ return "places."+f; }).join(",")};
-  var req = q.gid
-    ? fetch("https://places.googleapis.com/v1/places/"+encodeURIComponent(q.gid)+"?languageCode=de", {headers:hd})
-    : fetch("https://places.googleapis.com/v1/places:searchText", {method:"POST", headers:hd, body:JSON.stringify({textQuery:q.n, languageCode:"de", maxResultCount:1, locationBias:{circle:{center:{latitude:+q.la, longitude:+q.lo}, radius:150}}})});
-  req.then(function(r){ if(!r.ok) throw r.status; return r.json(); })
-     .then(function(j){ done(q.gid ? j : (j.places||[])[0]); })
-     .catch(function(e){ fail(typeof e==="number" ? e : 0); });
-}
-function gStars(r){ var f = Math.round(r), h = ""; for(var i=1;i<=5;i++) h += i<=f ? "★" : "<s>★</s>"; return h; }
 function gmInfoUrl(q){
-  var g = gInfo[gK(q)], d = g && g.st==="ok" && g.d;
-  if(d && d.googleMapsUri) return d.googleMapsUri;
-  var gid = q.gid || (d && d.id), where = q.addr || nbOf(q) || "", qs = q.n+(where ? ", "+where : "")+", New York";
-  return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(qs)+(gid ? "&query_place_id="+encodeURIComponent(gid) : "");
+  var where = q.addr || nbOf(q) || "", qs = q.n+(where ? ", "+where : "");
+  if(!q.gid && hasLoc(q)) return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(qs || ((+q.la).toFixed(6)+","+(+q.lo).toFixed(6)));
+  return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(qs)+(q.gid ? "&query_place_id="+encodeURIComponent(q.gid) : "");
 }
-function gBlock(q){
-  if(!hasLoc(q)) return "";
-  if(!gKey) return "";
-  var g = gInfo[gK(q)];
-  if(!g){ gLoad(q); g = gInfo[gK(q)]; }
-  if(!g) return "";
-  if(g.st==="load") return "<p class=\"note\">Lade Google-Bewertung …</p>";
-  if(g.st==="none") return "<p class=\"note\">Bei Google nicht gefunden.</p>";
-  if(g.st==="err") return "<p class=\"note\">"+(g.code===403||g.code===400 ? "Google-Schlüssel ungültig oder Places API (New) nicht aktiviert." : g.code===429 ? "Google-Kontingent erreicht." : "Google-Bewertung gerade nicht abrufbar.")+"</p>";
-  var d = g.d, h = "<div class=\"gr\">";
-  var bits = [];
-  if(d.rating) bits.push("<span class=\"stars\" aria-hidden=\"true\">"+gStars(d.rating)+"</span><b>"+String(d.rating).replace(".",",")+"</b>"+(d.userRatingCount?" ("+d.userRatingCount.toLocaleString("de-DE")+")":""));
-  else bits.push("Noch keine Bewertungen");
-  var pr = {PRICE_LEVEL_INEXPENSIVE:"$",PRICE_LEVEL_MODERATE:"$$",PRICE_LEVEL_EXPENSIVE:"$$$",PRICE_LEVEL_VERY_EXPENSIVE:"$$$$"}[d.priceLevel];
-  if(pr) bits.push(pr);
-  if(d.currentOpeningHours && typeof d.currentOpeningHours.openNow==="boolean") bits.push(d.currentOpeningHours.openNow ? "<span class=\"open\">Jetzt geöffnet</span>" : "<span class=\"closed\">Geschlossen</span>");
-  h += "<div class=\"gst\">"+bits.join(" · ")+"</div>";
-  var phs = (d.photos||[]).slice(0,4);
-  if(phs.length){
-    h += "<div class=\"ph\">";
-    phs.forEach(function(ph){
-      var au = (ph.authorAttributions||[])[0];
-      h += "<figure><a href=\""+esc(ph.googleMapsUri || d.googleMapsUri || "#")+"\" target=\"_blank\" rel=\"noopener\"><img loading=\"lazy\" alt=\"Foto von "+esc(q.n)+"\" src=\"https://places.googleapis.com/v1/"+esc(ph.name)+"/media?maxHeightPx=360&maxWidthPx=600&key="+encodeURIComponent(gKey)+"\"></a>"+
-           (au ? "<figcaption>© <a href=\""+esc(au.uri||"#")+"\" target=\"_blank\" rel=\"noopener\">"+esc(au.displayName||"")+"</a></figcaption>" : "")+"</figure>";
-    });
-    h += "</div>";
-  }
-  h += "<div class=\"gattr\"><a href=\""+esc(d.googleMapsUri||"#")+"\" target=\"_blank\" rel=\"noopener\">Bewertungen &amp; alle Fotos ansehen</a><span>Daten: <b>Google Maps</b></span></div></div>";
-  return h;
-}
+function gBlock(){ return ""; }
 var GOICO = ic("route");
 var goSt = null, goApp = lsGet("nyc-go-app") || (/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "apple" : "google");
 function goLoc(p){ return hasLoc(p) ? (+p.la).toFixed(6)+","+(+p.lo).toFixed(6) : p.n+", "+(p.addr ? p.addr+(/Brooklyn|Queens|Bronx|NY|New York/.test(p.addr)?"":", New York, NY") : "New York, NY"); }
@@ -27958,7 +27904,6 @@ var CONFIRM = {
   trippurge:["Endgültig löschen?", "Die Reise wird mit allen Orten, Notizen und Fotos dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.", "Endgültig löschen"],
   minvdel:["Einladung zurückziehen?", "", "Zurückziehen"],
   fgdel:["Gruppe löschen?", "Die Gruppe wird entfernt. Deine Freunde bleiben, wie sie sind.", "Gruppe löschen"],
-  gkeydel:["Google-Schlüssel entfernen?", "", "Entfernen"],
   tlkeydel:["Transitland-Schlüssel entfernen?", "Der ÖPNV kommt dann wieder aus OpenStreetMap.", "Entfernen"],
   evkeydel:["Ticketmaster-Schlüssel entfernen?", "Events lassen sich dann erst nach erneutem Eintragen wieder laden.", "Entfernen"]
 };
@@ -34616,7 +34561,6 @@ document.addEventListener("click", function(e){
     case "locset": locStart(); break;
     case "phdel": var dph = t.getAttribute("data-ph"), dsrc = jp.list || photosAll(jp.pid), rest = dsrc.filter(function(x){ return x!==dph; }), di = dsrc.indexOf(dph); if(jp.list){ jp.list = rest; RC.dirty = true; }
       delPhoto(phPlace(dph) || jp.pid, dph); jp.view = rest.length ? rest[Math.min(di, rest.length-1)] : null; if(jp.list && jp.view && phPlace(jp.view)) jp.pid = phPlace(jp.view); if(lsPage) renderLs(); if(!jp.view && !!jp.ret){ closeJPop(); break; } renderJPop(); break;
-    case "gtoggle": gOpen = !gOpen; openSettings(); break;
     case "tltoggle": tlOpen = !tlOpen; openSettings(); break;
     case "errtoggle": errOpen = !errOpen; openSettings(); break;
     case "sublist": subListOpen(); break;
@@ -34715,15 +34659,7 @@ document.addEventListener("click", function(e){
       hideDone = !hideDone; lsSet("nyc-hide-done", hideDone?"1":"0"); legSel = -1; renderSheet(); scheduleOverlay(); break;
     case "poiall": poiOff = {}; lsSet("nyc-poi-off", "{}"); applyPoi(); break;
     case "poinone": poiOff = {}; POIGROUPS.forEach(function(g){ poiOff[g[0]] = 1; }); lsSet("nyc-poi-off", JSON.stringify(poiOff)); applyPoi(); break;
-    case "gkeysave":
-      var gv = ($("gKeyIn").value||"").trim(); if(!gv){ $("gKeyIn").focus(); break; }
-      gMsg = "Prüfe Schlüssel …"; refreshSettings();
-      fetch("https://places.googleapis.com/v1/places:searchText", {method:"POST", headers:{"Content-Type":"application/json","X-Goog-Api-Key":gv,"X-Goog-FieldMask":"places.id"}, body:JSON.stringify({textQuery:"Times Square New York", maxResultCount:1})})
-        .then(function(r){ if(!r.ok) throw r.status; gKey = gv; lsSet("nyc-gkey", gv); gInfo = {}; gMsg = "Schlüssel funktioniert."; refreshSettings(); renderCard(); })
-        .catch(function(e){ gMsg = e===403||e===400 ? "Google lehnt den Schlüssel ab. Ist die Places API (New) aktiviert und die Website freigegeben?" : "Prüfung fehlgeschlagen (keine Verbindung?)."; refreshSettings(); });
-      break;
     case "tlkeydel": try { localStorage.removeItem("rp-tlkey"); } catch(e){} TL.sig = ""; tlMsg = "Schlüssel entfernt – ÖPNV wieder aus OpenStreetMap."; refreshSettings(); applyLayers(); break;
-    case "gkeydel": gKey = ""; gInfo = {}; gMsg = "Schlüssel entfernt."; try { localStorage.removeItem("nyc-gkey"); } catch(e){} refreshSettings(); renderCard(); break;
     case "gofrom": goSt.from = t.getAttribute("data-from"); renderGo(); break;
     case "gogo": var ga = t.getAttribute("data-app"); if(ga){ goApp = ga; lsSet("nyc-go-app", goApp); } setTimeout(closeCatPop, 300); break;
     case "goext": goSt.ext = true; renderGo(); break;
