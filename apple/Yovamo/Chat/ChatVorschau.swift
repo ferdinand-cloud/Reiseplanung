@@ -12,7 +12,7 @@ func chatVorschau(_ name: String) -> AnyView? {
     case "chat-liste":
         return AnyView(ChatSeite(uid: ChatBeispiel.ich, reisen: ReisenModell()))
     case "chat-verlauf":
-        return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) })
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [ChatBeispiel.reise]) })
     case "chat-gruppe":
         return AnyView(NavigationStack { GespraechAnsicht(cid: "g_lissabon", modell: m, reisen: []) })
     case "chat-info":
@@ -59,7 +59,7 @@ enum ChatBeispiel {
     static let ich = "u_me"
     /// Beispielreise (Daten und Ziele stehen wie im echten Dokument im JSON-Text)
     static var reise: ReiseKopf {
-        let json = "{\"name\":\"Testreise\",\"start\":\"\(tag(-2))\",\"end\":\"\(tag(3))\",\"orte\":[{\"n\":\"New York\"}]}"
+        let json = "{\"name\":\"Testreise\",\"start\":\"\(tag(-2))\",\"end\":\"\(tag(3))\",\"orte\":[{\"n\":\"New York\"}],\"places\":{\"p1\":{\"n\":\"Katz Deli\",\"c\":\"essen\",\"la\":40.7223,\"lo\":-73.9874}}}"
         return ReiseKopf(id: "t_test", felder: ["name": "Testreise", "json": json, "members": [ich], "owner": ich])
     }
 

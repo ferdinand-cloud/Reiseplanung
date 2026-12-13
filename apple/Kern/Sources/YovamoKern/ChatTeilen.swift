@@ -163,6 +163,24 @@ extension ChatTeilen {
     public static func kontakt(uid: String, name: String) -> [String: Any] { ["t": "", "ct": ["u": uid, "n": String(name.prefix(80))]] }
     public static func kontaktLetzte(_ name: String) -> String { "Kontakt · " + String(name.prefix(80)) }
 
+    /// „In deiner Reise“ (chMatch): eigener Ort in einer Reise (kein Ziel), höchstens 120 m entfernt, Name beginnt gleich (6 Zeichen)
+    public static func inReise(name: String, breite: Double?, laenge: Double?, reisen: [ReiseKopf]) -> (reise: String, ort: String)? {
+        guard let la = breite, let lo = laenge else { return nil }
+        let n = String(name.lowercased().prefix(6))
+        for r in reisen where !r.istZiel && !r.geloescht {
+            for p in r.ortPunkte where String(p.name.lowercased().prefix(6)) == n && abstand(la, lo, p.breite, p.laenge) < 120 {
+                return (r.id, p.id)
+            }
+        }
+        return nil
+    }
+    /// Abstand in Metern (Haversine, wie dist() der Web-App)
+    static func abstand(_ la1: Double, _ lo1: Double, _ la2: Double, _ lo2: Double) -> Double {
+        let r = 6_371_000.0, g = Double.pi / 180
+        let a = pow(sin((la2 - la1) * g / 2), 2) + cos(la1 * g) * cos(la2 * g) * pow(sin((lo2 - lo1) * g / 2), 2)
+        return 2 * r * asin(min(1, sqrt(a)))
+    }
+
     /// Fotos im Plus-Bereich (`cxPhotos`): neueste zuerst, höchstens 120. Die Kennung trägt die Entstehungszeit
     /// („ph“ + Zeit zur Basis 36). Quelle sind die öffentlichen Reise-Dokumente (json = pubOf, private Fotos/Orte fehlen dort).
     public static func fotoZeit(_ ph: String) -> Int64 {
