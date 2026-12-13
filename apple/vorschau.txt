@@ -23,6 +23,10 @@ planer-planer
 planer-tag
 planer-unterkuenfte
 planer-einstellungen
+planer-platzhalter
+planer-platzhalter-neu
+planer-ort
+planer-etappe
 
 # Chat
 chat-liste
@@ -34,6 +38,7 @@ chat-neu
 chat-abstimmung-neu
 chat-reise-teilen
 chat-reise-rolle
+chat-suche
 
 # Fotos/Profil/Entdecken
 profil

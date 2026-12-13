@@ -100,7 +100,7 @@ struct NachtragenBlatt: View {
             .environment(\.locale, Locale(identifier: "de_DE"))
             .navigationTitle("Reise nachtragen")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
             .safeAreaInset(edge: .bottom) {
                 Button(action: anlegen) {
                     Group {
@@ -300,7 +300,7 @@ struct ZeitWahlBlatt: View {
                         Text(frage).font(.caption).foregroundStyle(Farbe.leise)
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } }
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
             }
             .safeAreaInset(edge: .bottom) {
                 Button(action: uebernehmen) {

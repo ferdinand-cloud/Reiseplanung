@@ -208,6 +208,21 @@ extension ChatModell {
         try await b.commit()
     }
 
+    /// Erste Nachricht aus „Neuer Chat“ (chNewPick → chSend): Zweier-Chat bei Bedarf anlegen, Text senden
+    func ersteNachricht(an u: String, text: String) async throws -> String {
+        let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(4000))
+        guard !ich.isEmpty, !u.isEmpty, !t.isEmpty else { throw NSError(domain: "Chat", code: 3) }
+        let cid = ChatKennung.zweier(ich, u)
+        let at = ChatLogik.jetztMs()
+        let b = db.batch()
+        b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: personen.personen[ich]?.name ?? "", partner: u,
+                                        partnerName: name(u), at: at, letzteText: t, ort: ""),
+                  forDocument: db.collection("chats").document(cid), merge: true)
+        b.setData(["from": ich, "at": at, "t": t], forDocument: db.collection("chats").document(cid).collection("msgs").document())
+        try await b.commit()
+        return cid
+    }
+
     /// Nachricht oben im Chat fixieren bzw. lösen (`chPinSet`, gemeinsam für alle im Chat)
     func fixieren(_ m: ChatNachricht, in cid: String) {
         guard !ich.isEmpty else { return }

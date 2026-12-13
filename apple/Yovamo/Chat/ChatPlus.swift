@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import PhotosUI
 import FirebaseFirestore
 import YovamoKern
 
@@ -9,13 +10,6 @@ import YovamoKern
 
 nonisolated enum PlusWahl: Sendable { case fotos, kamera, abstimmung, dokument }
 
-extension View {
-    /// × oben rechts auf Seiten, die IN einem Blatt geöffnet werden (Prüfliste 1): schließt das ganze Blatt, Zurück bleibt links
-    func blattSchliessen(_ schliessen: @escaping () -> Void) -> some View {
-        toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
-    }
-}
-
 struct ChatPlusBereich: View {
     let modell: ChatModell
     let reisen: [ReiseKopf]
@@ -24,7 +18,11 @@ struct ChatPlusBereich: View {
     let waehlen: (PlusWahl) -> Void
     /// fertige Nachricht senden: Nachricht, letzte Zeile, Ort-Zeile der Übersicht
     let senden: ([String: Any], String, String) -> Void
+    /// Fotos aus der Mediathek (Raster im Bereich) schicken – Vorschlag 1, Ferdinand 13.12.2026 20:39
+    var mediathek: ([PhotosPickerItem]) -> Void = { _ in }
     @Environment(\.dismiss) private var schliessen
+    @State private var quelle = 0
+    @State private var auswahl: [PhotosPickerItem] = []
 
     private var kamera: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera) && Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil
@@ -36,26 +34,117 @@ struct ChatPlusBereich: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 18) {
                     kachel("photo", "Fotos") { fertig(.fotos) }
                     kachel("camera", "Kamera", aus: !kamera) { fertig(.kamera) }
-                    NavigationLink { OrtTeilenListe(reisen: reisen, ich: modell.ich, senden: gesendet).blattSchliessen { schliessen() } } label: { kachelBild("mappin.and.ellipse", "Ort teilen") }
+                    NavigationLink { OrtTeilenListe(reisen: reisen, ich: modell.ich, senden: gesendet) } label: { kachelBild("mappin.and.ellipse", "Ort teilen") }
                         .buttonStyle(.plain)
                     kachel("dot.radiowaves.left.and.right", "Live-Standort", aus: true, bald: true) {}
                     kachel("chart.bar", "Abstimmung") { fertig(.abstimmung) }
                     NavigationLink {
-                        ReiseTeilenListe(reisen: reisen, ich: modell.ich, chatMitglieder: chatMitglieder, name: { modell.name($0) },
-                                         schliessen: { schliessen() }) { m, l in gesendet(m, l, l) }
-                            .blattSchliessen { schliessen() }
+                        ReiseTeilenListe(reisen: reisen, ich: modell.ich, chatMitglieder: chatMitglieder, name: { modell.name($0) }) { m, l in gesendet(m, l, l) }
                     } label: { kachelBild("suitcase", "Reise teilen") }
                         .buttonStyle(.plain)
-                    NavigationLink { KontaktTeilenListe(modell: modell, senden: gesendet).blattSchliessen { schliessen() } } label: { kachelBild("person.crop.circle", "Kontakt") }
+                    NavigationLink { KontaktTeilenListe(modell: modell, senden: gesendet) } label: { kachelBild("person.crop.circle", "Kontakt") }
                         .buttonStyle(.plain)
                     kachel("doc", "Dokument") { fertig(.dokument) }
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 24)
+
+                // Umschalter wie iMessage: Mediathek des iPhones (Mehrfachauswahl, unten „Senden“) oder Reisefotos (cxPhotosHTML)
+                Picker("Quelle", selection: $quelle) {
+                    Text("Mediathek").tag(0)
+                    Text("Reisefotos").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 12)
+                .padding(.top, 18)
+
+                if quelle == 0 {
+                    PhotosPicker(selection: $auswahl, maxSelectionCount: ChatSenden.albumMax, selectionBehavior: .ordered,
+                                 matching: .images, photoLibrary: .shared()) {
+                        Text("Fotos wählen")
+                    }
+                    .photosPickerStyle(.inline)
+                    .photosPickerDisabledCapabilities([.selectionActions, .search, .collectionNavigation, .stagingArea])
+                    .photosPickerAccessoryVisibility(.hidden, edges: .all)
+                    .frame(height: 440)
+                    .padding(.top, 8)
+                } else if !fotos.isEmpty {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
+                        ForEach(fotos, id: \.foto) { f in
+                            Button { fotoSenden(f.reise, f.foto) } label: {
+                                Color.clear
+                                    .aspectRatio(1, contentMode: .fit)
+                                    .overlay { FotoFlaeche(quelle: .reise(reise: f.reise, foto: f.foto), kante: 140) }
+                                    .clipped()
+                                    .overlay { if fotoLaeuft == f.foto { ProgressView().tint(.white) } }
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(fotoLaeuft != nil)
+                            .accessibilityLabel("Foto schicken")
+                        }
+                    }
+                    .padding(.top, 8)
+                } else {
+                    Text("Noch keine Fotos in deinen Reisen. Neue Fotos nimmst du mit der Kamera auf.")
+                        .font(.footnote).foregroundStyle(Farbe.leise)
+                        .multilineTextAlignment(.center)
+                        .padding(24)
+                }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .bottom) {
+                if !auswahl.isEmpty {
+                    Button {
+                        let items = auswahl
+                        schliessen()
+                        mediathek(items)
+                    } label: {
+                        Label("\(auswahl.count) ausgewählt · Senden", systemImage: "paperplane")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                }
+            }
         }
         .bereich()
+        .alert(fotoFehler ?? "", isPresented: Binding(get: { fotoFehler != nil }, set: { if !$0 { fotoFehler = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    @State private var fotoLaeuft: String?
+    @State private var fotoFehler: String?
+
+    /// eigene Reisen (nicht als Beobachter), Fotos aus dem öffentlichen Reise-Dokument
+    private var fotos: [(reise: String, foto: String)] {
+        let eigene = reisen.filter { !$0.geloescht && !$0.istZiel && $0.mitglieder.contains(modell.ich) && !$0.beobachter.contains(modell.ich) }
+        return ChatTeilen.neuesteFotos(eigene.map { ($0.id, $0.fotos) })
+    }
+
+    /// Foto schicken (cxPhotoObj): Ort und Reise aus dem Reise-Dokument, Vorschaubild ≤560 px als JPEG im Feld `th`
+    private func fotoSenden(_ reise: String, _ foto: String) {
+        guard FirebaseStart.an else { return }
+        fotoLaeuft = foto
+        Task {
+            defer { fotoLaeuft = nil }
+            guard let d = try? await Firestore.firestore().collection("trips").document(reise).getDocument(),
+                  let j = d.data()?["json"] as? String, let r = try? Reise(id: reise, jsonText: j),
+                  var p = ChatTeilen.foto(r, foto: foto) else { fotoFehler = "Foto nicht gefunden"; return }
+            if let b = await FotoLader.shared.bild(reise: reise, foto: foto, kante: 280), let th = Self.vorschau(b) { p["th"] = th }
+            gesendet(["t": "", "photo": p], "", ChatTeilen.fotoLetzte(p["n"] as? String ?? ""))
+        }
+    }
+
+    /// wie recThumb: längste Seite höchstens 560 px, JPEG 0,72, als data-URL
+    static func vorschau(_ b: UIImage) -> String? {
+        let m: CGFloat = 560, k = min(1, m / max(b.size.width * b.scale, b.size.height * b.scale))
+        let groesse = CGSize(width: (b.size.width * b.scale * k).rounded(), height: (b.size.height * b.scale * k).rounded())
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        let klein = UIGraphicsImageRenderer(size: groesse, format: f).image { _ in b.draw(in: CGRect(origin: .zero, size: groesse)) }
+        return klein.jpegData(compressionQuality: 0.72).map { "data:image/jpeg;base64," + $0.base64EncodedString() }
     }
 
     private func gesendet(_ m: [String: Any], _ letzte: String, _ ort: String) {
