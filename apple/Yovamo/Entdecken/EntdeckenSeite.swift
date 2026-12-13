@@ -21,7 +21,9 @@ final class EntdeckenModell {
     private(set) var fehler: String?
 
     @ObservationIgnored private var freundHorcher: [String: ListenerRegistration] = [:]
-    @ObservationIgnored private var pubHorcher: ListenerRegistration?
+    @ObservationIgnored private var pubHorcher: [ListenerRegistration] = []
+    @ObservationIgnored private var pubZellen: [String: [Beitrag]] = [:]
+    @ObservationIgnored private var gebietSchluessel: String?
     @ObservationIgnored private var aboHorcher: ListenerRegistration?
     @ObservationIgnored private var aboDok: ListenerRegistration?
     @ObservationIgnored private var aboSchluessel = ""
@@ -42,16 +44,34 @@ final class EntdeckenModell {
                 }
             }
         }
-        if pubHorcher == nil {
-            pubHorcher = db.collection("pub").order(by: "at", descending: true).limit(to: 100)
-                .addSnapshotListener { [weak self] q, f in
-                    MainActor.assumeIsolated {
-                        guard let self else { return }
-                        self.oeffentlichBereit = true
-                        if f != nil { self.fehler = "Öffentliche Empfehlungen konnten nicht geladen werden."; return }
-                        self.oeffentlich = (q?.documents ?? []).compactMap(Self.ausPub)
-                    }
+        if gebietSchluessel == nil { gebiet(nil) }
+    }
+
+    /// Öffentliche Empfehlungen: rund um die gewählte Reise über 9 Geohash-Zellen, sonst die neuesten 100 (`pubLoad`)
+    func gebiet(_ mitte: (Double, Double)?) {
+        let zellen = mitte.map { EntdeckenListe.zellen($0.0, $0.1) } ?? []
+        let k = zellen.isEmpty ? "neu" : zellen.joined(separator: ",")
+        guard k != gebietSchluessel, FirebaseStart.bereit else { return }
+        gebietSchluessel = k
+        pubHorcher.forEach { $0.remove() }
+        pubHorcher = []
+        pubZellen = [:]
+        oeffentlichBereit = false
+        let col = Firestore.firestore().collection("pub")
+        let abfragen: [(String, Query)] = zellen.isEmpty ? [("neu", col.order(by: "at", descending: true).limit(to: 100))]
+            : zellen.map { ($0, col.whereField("gh", isGreaterThanOrEqualTo: $0).whereField("gh", isLessThan: $0 + "~").limit(to: 80)) }
+        for (z, q) in abfragen {
+            pubHorcher.append(q.addSnapshotListener { [weak self] s, f in
+                MainActor.assumeIsolated {
+                    guard let self, self.gebietSchluessel == k else { return }
+                    if f != nil { self.fehler = "Öffentliche Empfehlungen konnten nicht geladen werden." }
+                    self.pubZellen[z] = (s?.documents ?? []).compactMap(Self.ausPub)
+                    guard self.pubZellen.count == abfragen.count else { return }
+                    var gesehen: Set<String> = []
+                    self.oeffentlich = self.pubZellen.values.flatMap { $0 }.filter { gesehen.insert("\($0.von)/\($0.id)").inserted }
+                    self.oeffentlichBereit = true
                 }
+            })
         }
     }
 
@@ -103,8 +123,10 @@ final class EntdeckenModell {
     func stoppen() {
         freundHorcher.values.forEach { $0.remove() }
         freundHorcher = [:]
-        [pubHorcher, aboHorcher, aboDok].forEach { $0?.remove() }
-        pubHorcher = nil; aboHorcher = nil; aboDok = nil
+        [aboHorcher, aboDok].forEach { $0?.remove() }
+        pubHorcher.forEach { $0.remove() }
+        pubHorcher = []; pubZellen = [:]; gebietSchluessel = nil
+        aboHorcher = nil; aboDok = nil
         aboSchluessel = ""
         freunde = [:]; oeffentlich = []; abos = []
     }
@@ -115,6 +137,9 @@ struct EntdeckenSeite: View {
     let reisen: ReisenModell
     @State private var modell = EntdeckenModell()
     @AppStorage("entdecken.quelle") private var quelleRoh = EntdeckenListe.Quelle.alle.rawValue
+    /// gewählte Reise (Vorschläge in deren Gebiet) oder leer = „Inspiration“ (ortsunabhängig), wie dcScope
+    @AppStorage("entdecken.reise") private var reiseWahl = ""
+    @State private var mitte: (Double, Double)?
     @State private var kategorien: Set<String> = []
     @State private var aktuell: String?
     @State private var meldung: Meldung?
@@ -136,6 +161,12 @@ struct EntdeckenSeite: View {
                                     ich: uid, kategorien: kategorien)
             // Blockierte nie (Apple 1.2, wie dcShowFriend), Gemeldetes für mich ausgeblendet (wie rp-pubhide)
             .filter { !sicherheit.istBlockiert($0.beitrag.von) && !sicherheit.schonGemeldet(Self.meldung($0)) }
+            // gewählte Reise: nur Vorschläge im Umkreis von 40 km (dcList)
+            .filter { v in
+                guard let m = mitte else { return true }
+                guard let la = v.beitrag.roh["la"]?.zahl, let lo = v.beitrag.roh["lo"]?.zahl else { return false }
+                return EntdeckenListe.abstand(m, (la, lo)) < 40_000
+            }
     }
 
     /// Meldung für einen öffentlichen Beitrag (`pub/{uid}_{id}`, wie dcReport) bzw. Person bei Freundes-Beiträgen
@@ -182,6 +213,10 @@ struct EntdeckenSeite: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Menu {
+                        Picker("Wo", selection: $reiseWahl) {
+                            Label("Inspiration", systemImage: "sparkles").tag("")
+                            ForEach(gebietsReisen) { r in Text(r.name.isEmpty ? "Reise" : r.name).tag(r.id) }
+                        }
                         Picker("Quelle", selection: $quelleRoh) {
                             Text("Alle").tag(EntdeckenListe.Quelle.alle.rawValue)
                             Text("Freunde").tag(EntdeckenListe.Quelle.freunde.rawValue)
@@ -243,6 +278,20 @@ struct EntdeckenSeite: View {
         .onChange(of: kreis.freunde, initial: true) {
             modell.freundeSetzen(kreis.freunde)
         }
+        .task(id: reiseWahl) {
+            // Gebiet der gewählten Reise (Mitte wie tripCenter); ohne Ort oder bei „Inspiration“ ortsunabhängig
+            guard !reiseWahl.isEmpty, gebietsReisen.contains(where: { $0.id == reiseWahl }) else {
+                mitte = nil; modell.gebiet(nil); return
+            }
+            let m = await HighlightErstellen.reiseLesen(reiseWahl).flatMap(EntdeckenListe.reiseMitte)
+            mitte = m
+            modell.gebiet(m)
+        }
+    }
+
+    /// eigene Reisen (Mitreisende), laufende/geplante zuerst
+    private var gebietsReisen: [ReiseKopf] {
+        reisen.reisen.filter { !$0.istBeobachter(uid) && !$0.geloescht && !$0.archiviert }.sorted { $0.start > $1.start }
     }
 
     private var quelleName: String {
@@ -252,7 +301,9 @@ struct EntdeckenSeite: View {
         case .freunde: q = "Freunde"
         case .abos: q = "Abos"
         }
-        return kategorien.isEmpty ? q : "\(q) · \(kategorien.count == 1 ? Kategorie.name(kategorien.first!) : "\(kategorien.count) Kategorien")"
+        let wo = gebietsReisen.first { $0.id == reiseWahl }.map { $0.name.isEmpty ? "Reise" : $0.name }
+        let a = wo.map { "\($0) · \(q)" } ?? q
+        return kategorien.isEmpty ? a : "\(a) · \(kategorien.count == 1 ? Kategorie.name(kategorien.first!) : "\(kategorien.count) Kategorien")"
     }
 
     @ViewBuilder private var leer: some View {
