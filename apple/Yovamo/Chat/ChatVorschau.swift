@@ -42,6 +42,7 @@ func chatVorschau(_ name: String) -> AnyView? {
             ChatListe(modell: m, reisen: [], suche: "an", archiv: false)
                 .navigationTitle("Chats")
                 .navigationBarTitleDisplayMode(.large)
+                .searchable(text: .constant("an"), placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen")
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button {} label: { Image(systemName: "plus") } } }
         })
     case "chat-reise-rolle":
