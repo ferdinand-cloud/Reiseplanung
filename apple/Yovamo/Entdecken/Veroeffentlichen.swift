@@ -87,6 +87,23 @@ struct SichtbarkeitKnopf: View {
                 .disabled(gesperrt)
             }
         }
+        let beob = modell.personen.beobachter.filter { $0 != modell.ich }
+        if aktuell == .privat && !beob.isEmpty {
+            // Web: privToHTML „Trotzdem freigeben für“ – nur die Ausgewählten sehen den Ort mit Notiz und Fotos
+            let an = Freigabe.fuer(roh, art: .ort, id: ort)
+            Section("Trotzdem freigeben für") {
+                ForEach(beob, id: \.self) { u in
+                    let dabei = an.contains(u)
+                    Button {
+                        freigeben(u, !dabei)
+                    } label: {
+                        Label(ProfilLader.shared.name(u).isEmpty ? "Beobachter" : ProfilLader.shared.name(u),
+                              systemImage: dabei ? "checkmark.circle.fill" : "circle")
+                    }
+                    .menuActionDismissBehavior(.disabled)
+                }
+            }
+        }
         if aktuell == .freunde || aktuell == .alle, let wer = Sichtbarkeit.veroeffentlicher(roh, ort: ort) {
             Section {
                 Text(wer == modell.ich ? "Von dir veröffentlicht" : "Veröffentlicht von \(ProfilLader.shared.profil(wer)?.name ?? "Mitreisende/r")")
@@ -101,6 +118,12 @@ struct SichtbarkeitKnopf: View {
         case .nichtBesucht: hinweis = "Veröffentlichen geht, sobald du den Ort besucht hast."
         case let .bestaetigen(t, x, k): frage = Frage(titel: t, text: x, knopf: k, neu: v)
         case let .auswaehlen(alle): auswahlOffen = AuswahlZiel(alle: alle)
+        }
+    }
+
+    private func freigeben(_ u: String, _ an: Bool) {
+        Task {
+            if let f = await modell.aendernMit({ Freigabe.setzen($0, art: .ort, id: ort, uid: u, an: an) }) { hinweis = f }
         }
     }
 

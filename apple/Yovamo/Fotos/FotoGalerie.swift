@@ -275,7 +275,7 @@ private struct Bedienung: View {
                 }
                 .buttonStyle(.plain)
             }
-            if case let .reise(r, f) = quelle {
+            if FirebaseStart.an, case let .reise(r, f) = quelle {   // ohne Firebase (Vorschau) stürzt Auth.auth() ab
                 FotoMarkiertZeile(reise: r, foto: f, ort: ortName ?? "") // Teilen-Thread: Personen markieren (09k)
             }
             if let b {

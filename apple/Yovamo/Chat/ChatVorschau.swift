@@ -54,6 +54,11 @@ func chatVorschau(_ name: String) -> AnyView? {
                     ReiseTeilenRolleSeite(kopf: ChatBeispiel.reise, ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich], name: { m.name($0) }) { _, _ in }
                 }
             })
+    case "chat-tipps":
+        // „Freunde nach Tipps fragen“ (askHTML): Bereich von unten, Wahl „Auswahl“ zeigt die Freunde
+        FreundeModell.shared.vorschau(ich: ChatBeispiel.ich, freunde: ["u1", "u2"])
+        return AnyView(Color(uiColor: .systemBackground)
+            .sheet(isPresented: .constant(true)) { TippsHolenBlatt(name: "New York", untertitel: "Ziel · 4 Orte gemerkt") })
     default:
         return nil
     }

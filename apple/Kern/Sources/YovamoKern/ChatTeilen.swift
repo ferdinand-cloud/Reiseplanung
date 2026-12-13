@@ -174,6 +174,61 @@ extension ChatTeilen {
         }
         return nil
     }
+    /// Stopp eines geteilten Tags als Ort (chdystop → Ortskarte)
+    public static func stoppOrt(_ tagRoh: JSONWert?, _ i: Int) -> GeteilterOrt? {
+        guard let l = tagRoh?["st"]?.liste, l.indices.contains(i) else { return nil }
+        return GeteilterOrt(foundation(l[i]))
+    }
+
+    /// Tage einer Reise aus Kopfdaten (für „Tag übernehmen“, ohne die ganze Reise zu laden)
+    public static func tage(start: String, ende: String) -> [Tag] {
+        guard let a = Tag.datum(start), let b = Tag.datum(ende), a <= b else { return [] }
+        var r: [Tag] = []
+        var d = a
+        while d <= b && r.count < 60 {
+            r.append(Tag(schluessel: Tag.schluessel(d), nummer: r.count + 1))
+            guard let n = Tag.utc.date(byAdding: .day, value: 1, to: d) else { break }
+            d = n
+        }
+        return r
+    }
+
+    /// „Tag übernehmen“ (chDayTake): Stopps eines geteilten Tags in einen eigenen Tag einplanen.
+    /// Vorhandener Ort (chMatchCur: kein Unterort, keine Unterkunft, < 120 m, gleicher Namensanfang) wird eingeplant,
+    /// schon eingeplante werden übersprungen, neue Orte entstehen mit Hinweis „Aus dem Tag von @Name im Chat“.
+    public static func tagUebernehmen(_ tagRoh: JSONWert, in reise: JSONWert, tag: String, von: String, vonName: String,
+                                      neueId: () -> String = { ReiseBearbeiten.neueId() })
+        -> (aenderungen: [ReiseAenderung], neu: Int, schon: Int) {
+        let orte = reise["places"]?.objekt ?? [:]
+        var a: [ReiseAenderung] = []
+        var neu = 0, schon = 0
+        var vergeben = Set<String>()
+        for s in tagRoh["st"]?.liste ?? [] {
+            let n = s["n"]?.text ?? ""
+            guard !n.isEmpty, let la = s["la"]?.zahl, let lo = s["lo"]?.zahl else { continue }
+            let kurz = String(n.lowercased().prefix(6))
+            let treffer = orte.keys.sorted().first { id in
+                guard !vergeben.contains(id), let p = orte[id], p["of"]?.text?.isEmpty ?? true, p["k"]?.text != "hotel",
+                      let pla = p["la"]?.zahl, let plo = p["lo"]?.zahl else { return false }
+                return String((p["n"]?.text ?? "").lowercased().prefix(6)) == kurz && abstand(la, lo, pla, plo) < 120
+            }
+            if let id = treffer {
+                vergeben.insert(id)
+                if ReiseBearbeiten.fehler(.einplanen(ort: id, tag: tag), in: reise) != nil { schon += 1; continue }
+                a.append(.einplanen(ort: id, tag: tag))
+            } else {
+                let id = neueId()
+                let c = s["c"]?.text ?? ""
+                let e: [String: JSONWert] = ["n": .text(n), "c": .text(c.isEmpty ? "sight" : c), "la": .zahl(la), "lo": .zahl(lo),
+                                             "addr": .text(s["addr"]?.text ?? ""), "note": .text("Aus dem Tag von @\(vonName) im Chat"),
+                                             "rec": .objekt(["by": .text(von), "name": .text(vonName)])]
+                a.append(.ortAnlegen(id: id, eintrag: .objekt(e), tag: tag))
+            }
+            neu += 1
+        }
+        return (a, neu, schon)
+    }
+
     /// Abstand in Metern (Haversine, wie dist() der Web-App)
     static func abstand(_ la1: Double, _ lo1: Double, _ la2: Double, _ lo2: Double) -> Double {
         let r = 6_371_000.0, g = Double.pi / 180
