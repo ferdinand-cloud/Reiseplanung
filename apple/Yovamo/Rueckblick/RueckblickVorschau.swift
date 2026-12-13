@@ -85,3 +85,13 @@ enum VorschauDaten {
      "done":{"p1":true,"p2":true},"rateU":{"u_me":{"p1":1}}}
     """#)) ?? Reise(id: "leer", roh: .objekt([:]))
 }
+
+#Preview("Rückblick") { gemerktRueckblickVorschau("rueckblick-reise")! }
+#Preview("Story Zahlen") { gemerktRueckblickVorschau("rueckblick-story-2")! }
+#Preview("PDF") { gemerktRueckblickVorschau("rueckblick-pdf")! }
+#Preview("Nachgetragen") { gemerktRueckblickVorschau("nachgetragen-seite")! }
+#Preview("Orte bewerten") { gemerktRueckblickVorschau("nachgetragen-bewerten")! }
+#Preview("Orte nachtragen") { gemerktRueckblickVorschau("nachgetragen-orte")! }
+#Preview("Gemerkt") { gemerktRueckblickVorschau("gemerkt-liste")! }
+#Preview("Ziele") { gemerktRueckblickVorschau("ziele-seite")! }
+#Preview("Zielseite") { gemerktRueckblickVorschau("ziel-seite")! }

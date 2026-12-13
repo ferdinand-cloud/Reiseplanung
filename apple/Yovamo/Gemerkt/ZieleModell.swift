@@ -22,7 +22,7 @@ final class ZieleModell {
     }
 
     func starten(uid: String) {
-        guard FirebaseStart.bereit, !uid.isEmpty, uid != self.uid || horcher == nil else { return }
+        guard FirebaseStart.an, !uid.isEmpty, uid != self.uid || horcher == nil else { return }
         stoppen()
         self.uid = uid
         laedt = true
@@ -70,6 +70,7 @@ final class ZieleModell {
         if let da = GemerktZiele.finden(ziele, q) {
             return "„\(name)“ ist schon in „\(da.ziel.name)“ gemerkt."
         }
+        guard FirebaseStart.an else { return "In der Vorschau wird nichts gespeichert." }
         let ich = Auth.auth().currentUser?.uid ?? uid
         let id = ReiseBearbeiten.neueId("w")
         var e = GemerktZiele.eintrag(q, uid: ich, nutzerName: ProfilLader.shared.profil(ich)?.name,
@@ -105,6 +106,7 @@ final class ZieleModell {
 
     /// Neues Ziel für eine Stadt, Region oder ein Land anlegen („+ Neues Ziel“, `zielNew`). nil = geklappt, sonst Meldung.
     func neuesZiel(name: String, lage: Lage) async -> String? {
+        guard FirebaseStart.an else { return "In der Vorschau wird nichts gespeichert." }
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if let da = ziele.first(where: { Gemerkt.norm($0.name) == Gemerkt.norm(n) }) { return "„\(da.name)“ gibt es schon als Ziel." }
         let roh = GemerktZiele.neuesZiel(id: ReiseBearbeiten.neueId("z"), name: n,
