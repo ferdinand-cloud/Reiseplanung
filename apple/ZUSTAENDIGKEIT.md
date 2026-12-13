@@ -4,7 +4,7 @@
 |---|---|---|
 | Gerüst, Kern, Projekt, Action | `Kern/` (bestehende Dateien), `project.yml`, `Basis.xcconfig`, `Yovamo/App/`, `Yovamo/Haupt/`, `Yovamo/Gestaltung/`, `.github/workflows/iphone-app.yml` | Native iPhone-App aufbauen (Haupt-Thread) |
 | Karte inkl. ÖPNV | `Yovamo/Karte/`, `Kern/…/OEPNV.swift` | Haupt-Thread |
-| Chat | `Yovamo/Chat/` (Einstieg `ChatSeite`) | Chat in der iPhone-App bauen |
+| Chat | `Yovamo/Chat/` (Einstieg `ChatSeite`), `Yovamo/Sicherheit/` (Melden, Blockieren, Wortfilter; von allen Bereichen genutzt) | Chat in der iPhone-App bauen |
 | Fotos, Profil | `Yovamo/Fotos/`, `Yovamo/Profil/` (Einstieg `ProfilSeite`) | Fotos und Profil in der iPhone-App bauen |
 | Planer, Tagesplan, Reise | `Yovamo/Reisen/`, `Yovamo/Planer/` | Planer und Tagesplan in der iPhone-App bauen |
 
