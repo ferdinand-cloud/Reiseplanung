@@ -10,6 +10,8 @@ on:
 concurrency:
   group: iphone-app-${{ github.ref }}
   cancel-in-progress: false   # mehrere Threads pushen: laufender Lauf endet, nur der neueste wartet
+permissions:
+  contents: write   # nur für den Bilder-Zweig iphone-bilder
 jobs:
   bauen:
     runs-on: macos-26
@@ -84,6 +86,15 @@ jobs:
           sleep 8
           mkdir -p build/bilder
           xcrun simctl io "$U" screenshot build/bilder/start.png
+          # Bildvergleich mit der Web-App: jede Seite aus vorschau.txt einzeln (Vorschau.swift)
+          xcrun simctl status_bar "$U" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          mkdir -p build/bilder/vorschau
+          grep -v '^#' vorschau.txt | sed 's/[[:space:]]//g' | grep -E '^[a-z0-9-]+$' | while read -r N; do
+            xcrun simctl terminate "$U" com.yovamo.app 2>/dev/null || true
+            xcrun simctl launch "$U" com.yovamo.app -vorschau "$N" >/dev/null
+            sleep 4
+            xcrun simctl io "$U" screenshot "build/bilder/vorschau/$N.png" >/dev/null && echo "Bild: $N"
+          done
 
       - name: Release-Bau prüfen (App Attest-Zweig)
         run: |
@@ -97,6 +108,21 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee build/release.log | grep -E "error:|\*\* BUILD" || true
           grep -q "\*\* BUILD SUCCEEDED \*\*" build/release.log
+
+      # Artefakte lassen sich in der Cloud-Umgebung der Threads nicht laden → Bilder zusätzlich in den Zweig iphone-bilder
+      # (nur erzeugte Bilder, jeder Lauf ersetzt den Zweig ganz; Abruf: git fetch origin iphone-bilder).
+      - name: Bilder in Zweig iphone-bilder
+        if: always() && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        working-directory: apple/build/bilder
+        run: |
+          echo "${{ github.sha }}" > STAND.txt
+          git init -q -b iphone-bilder
+          git config user.name "iPhone-App Action"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Simulator-Bilder zu ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" iphone-bilder
 
       - name: Ergebnisse hochladen
         if: always()

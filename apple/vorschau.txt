@@ -1,0 +1,6 @@
+# Seiten für den Bildvergleich (eine je Zeile). Die Action startet die App mit „-vorschau <name>“
+# und fotografiert jede Seite: build/bilder/vorschau/<name>.png (Artefakt „iphone-app“ und Zweig iphone-bilder).
+# Eintragen: siehe apple/Yovamo/Vorschau/Vorschau.swift. Je Bereich ein Block mit Überschrift.
+
+# Haupt-Thread
+leer

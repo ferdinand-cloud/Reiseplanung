@@ -10,8 +10,12 @@ struct YovamoApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Wurzel()
-                .environment(konto)
+            if let n = Vorschau.name {
+                VorschauWurzel(name: n)   // Bildvergleich (Vorschau.swift), ohne Anmeldung
+            } else {
+                Wurzel()
+                    .environment(konto)
+            }
         }
     }
 }
