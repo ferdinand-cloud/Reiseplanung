@@ -18,55 +18,46 @@ struct ReisePDFBlatt: View {
     @State private var datei: URL?
     @State private var fehler: String?
 
+    /// Aufbau wie `pdfAsk`: Bereich von unten mit Titel mittig und × rechts, Zeile mit Reise/Tagen/Fotos,
+    /// „Format“ und „Fotos je Tag“ als Umschalter, Schalter für Privates, Hauptaktion unten
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Text("\(rb.reise.name) · \(rb.zahlen.tage == 1 ? "1 Tag" : "\(rb.zahlen.tage) Tage") · \(rb.zahlen.fotos == 1 ? "1 Foto" : "\(rb.zahlen.fotos) Fotos")")
-                        .foregroundStyle(Farbe.leise)
+        VStack(alignment: .leading, spacing: 0) {
+            BereichKopf(titel: "Reise als PDF")
+            VStack(alignment: .leading, spacing: 10) {
+                Text("\(rb.reise.name.isEmpty ? "Reise" : rb.reise.name) · \(rb.zahlen.tage == 1 ? "1 Tag" : "\(rb.zahlen.tage) Tage") · \(rb.zahlen.fotos == 1 ? "1 Foto" : "\(rb.zahlen.fotos) Fotos")")
+                    .font(.footnote).foregroundStyle(Farbe.leise)
+                beschriftung("Format")
+                Picker("Format", selection: $a4) {
+                    Text("A5 wie ein Buch").tag(false)
+                    Text("A4").tag(true)
                 }
-                Section("Format") {
-                    Picker("Format", selection: $a4) {
-                        Text("A5 wie ein Buch").tag(false)
-                        Text("A4").tag(true)
-                    }
-                    .pickerStyle(.segmented)
+                .pickerStyle(.segmented)
+                beschriftung("Fotos je Tag")
+                Picker("Fotos je Tag", selection: $viele) {
+                    Text("Wenige (bis 2)").tag(false)
+                    Text("Viele (bis 6)").tag(true)
                 }
-                Section("Fotos je Tag") {
-                    Picker("Fotos je Tag", selection: $viele) {
-                        Text("Wenige (bis 2)").tag(false)
-                        Text("Viele (bis 6)").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                }
+                .pickerStyle(.segmented)
                 if !beobachter {
-                    Section {
-                        Toggle("Private Notizen und Fotos mitnehmen", isOn: $privat)
-                    }
+                    Toggle(isOn: $privat) { Text("Private Notizen und Fotos mitnehmen").font(.subheadline) }
+                        .toggleStyle(.switch)
+                        .padding(.top, 8)
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                Button { erstellen() } label: {
-                    HStack(spacing: 8) {
-                        if laeuft { ProgressView().tint(.white) }
-                        Text(laeuft ? "PDF wird vorbereitet …" : "PDF erstellen")
-                    }
-                    .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
-                }
-                .buttonStyle(.glassProminent)
+            .padding(.horizontal, 20)
+            Spacer(minLength: 16)
+            HauptAktion(titel: laeuft ? "PDF wird vorbereitet …" : "PDF erstellen") { erstellen() }
                 .disabled(laeuft)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
-            }
-            .navigationTitle("Reise als PDF")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
-            .quickLookPreview($datei)
-            .alert("PDF", isPresented: Binding(get: { fehler != nil }, set: { if !$0 { fehler = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: { Text(fehler ?? "") }
         }
-        .presentationDetents([.medium, .large])
+        .quickLookPreview($datei)
+        .alert("PDF", isPresented: Binding(get: { fehler != nil }, set: { if !$0 { fehler = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(fehler ?? "") }
+        .bereich()
+    }
+
+    private func beschriftung(_ t: String) -> some View {
+        Text(t).font(.footnote.weight(.medium)).foregroundStyle(Farbe.leise).padding(.top, 8)
     }
 
     private func erstellen() {

@@ -28,3 +28,17 @@ profil
 profil-fremd
 profil-einstellungen
 profil-mitteilungen
+
+# Gemerkt/Rückblick
+rueckblick-reise
+rueckblick-story-1
+rueckblick-story-2
+rueckblick-story-3
+rueckblick-story-4
+rueckblick-story-5
+rueckblick-story-6
+rueckblick-pdf
+nachgetragen-seite
+nachgetragen-bewerten
+nachgetragen-orte
+gemerkt-liste

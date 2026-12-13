@@ -1,6 +1,5 @@
 import SwiftUI
 import MapKit
-import FirebaseAuth
 import YovamoKern
 
 /// Reiseseite einer eigenen nachgetragenen Reise (Web `rnpHTML`, Entwurf A „Checkliste“, Ferdinand 10.12.2026):
@@ -18,7 +17,7 @@ struct NachgetragenInsel: View {
 
     nonisolated struct BewertenFolge: Identifiable { let ids: [String]; var id: String { ids.joined(separator: ",") } }
 
-    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    private var ich: String { eigeneUid() }
     private var besitzer: String { modell?.personen.besitzer ?? ich }
     private var aktuell: Reise { modell?.reise ?? reise }
 
@@ -224,7 +223,7 @@ struct OrteBewertenBlatt: View {
     @State private var laeuft = false
     @State private var meldung: String?
 
-    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    private var ich: String { eigeneUid() }
     private var besitzer: String { modell?.personen.besitzer ?? ich }
     private var aktuell: Reise { modell?.reise ?? reise }
     private var ort: Ort? { folge.indices.contains(index) ? aktuell.orte[folge[index]] : nil }

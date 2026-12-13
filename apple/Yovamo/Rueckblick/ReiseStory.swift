@@ -1,8 +1,9 @@
 import SwiftUI
 import YovamoKern
 
-/// Reise als Story (19-start-rueckblick.js `trsSlides`/`trsHTML`): Folien laufen von selbst weiter, Fotos im Mittelpunkt.
-/// Rechts tippen = weiter, links = zurück, halten = Pause, nach unten wischen schließt (BEWEGUNG.md 7.2).
+/// Reise als Story, Aufbau wie die Web-App (19-start-rueckblick.js `trsSlides`/`trsHTML`): oben Fortschrittsbalken,
+/// darunter Kreis mit Kürzel, „Reise-Story · Name“, „1 / 8“ und ×; Folien laufen von selbst weiter.
+/// Links (30 %) tippen = zurück, sonst weiter, halten = Pause (Pause-Zeichen in der Mitte), nach unten wischen schließt.
 /// Nur die aktuelle Folie wird gezeigt, das nächste Foto vorgeladen (Speicher am iPhone).
 struct ReiseStory: View {
     let rb: ReiseRueckblick
@@ -10,6 +11,12 @@ struct ReiseStory: View {
     let beobachter: Bool
     /// „Als PDF sichern“ am Ende
     let pdf: () -> Void
+
+    /// nur für den Bildvergleich: Startfolie, angehalten
+    var start = 0
+    var angehalten = false
+    /// „Tag ansehen“ (Tagesrückblick darüber)
+    var tagOeffnen: ((String) -> Void)? = nil
 
     @Environment(\.dismiss) private var schliessen
     @State private var index = 0
@@ -30,12 +37,21 @@ struct ReiseStory: View {
                 Color.black.opacity(1 - fortschritt * 0.9).ignoresSafeArea()
                 ZStack {
                     if let f = folie { inhalt(f, groesse: geo.size).id(f.id).transition(.opacity) }
-                    tippflaechen
                     kopfleiste(fs.count)
-                        .opacity(pause ? 0 : 1)
-                        .animation(.easeOut(duration: 0.2), value: pause)
+                    if pause && zug == .zero {
+                        Image(systemName: "pause.fill").font(.system(size: 22)).foregroundStyle(.white)
+                            .frame(width: 64, height: 64).background(.black.opacity(0.35), in: Circle())
+                            .allowsHitTesting(false).transition(.opacity)
+                    }
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
+                // Tippen links (30 %) = zurück, sonst weiter; Knöpfe der Folien gehen vor
+                .contentShape(Rectangle())
+                .onTapGesture { p in schritt(p.x < geo.size.width * 0.3 ? -1 : 1) }
+                .onLongPressGesture(minimumDuration: 0.2, maximumDistance: 12, perform: {}, onPressingChanged: { pause = $0 })
+                .accessibilityElement(children: .contain)
+                .accessibilityAction(named: "Weiter") { schritt(1) }
+                .accessibilityAction(named: "Zurück") { schritt(-1) }
                 .clipShape(RoundedRectangle(cornerRadius: zug == .zero ? 0 : 28))
                 .scaleEffect(1 - fortschritt * 0.35)
                 .offset(zug)
@@ -63,6 +79,7 @@ struct ReiseStory: View {
         .presentationBackground(.clear)
         .statusBarHidden()
         .task(id: index) { await laufen() }
+        .onAppear { if start > 0 { index = start }; if angehalten { pause = true } }
     }
 
     // MARK: Ablauf
@@ -110,25 +127,13 @@ struct ReiseStory: View {
 
     // MARK: Oberfläche
 
-    private var tippflaechen: some View {
-        HStack(spacing: 0) {
-            Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity).onTapGesture { schritt(-1) }
-            Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity).onTapGesture { schritt(1) }
-            Color.clear.contentShape(Rectangle()).frame(maxWidth: .infinity).onTapGesture { schritt(1) }
-        }
-        .onLongPressGesture(minimumDuration: 0.2, maximumDistance: 12, perform: {}, onPressingChanged: { pause = $0 })
-        .accessibilityElement()
-        .accessibilityLabel("Reise-Story")
-        .accessibilityAction(named: "Weiter") { schritt(1) }
-        .accessibilityAction(named: "Zurück") { schritt(-1) }
-    }
-
+    /// Kopf (`.trs-bars` + `.trs-top`): Balken, Kreis mit Kürzel in der Reisefarbe, Titel, Zähler, ×
     private func kopfleiste(_ n: Int) -> some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 4) {
+        VStack(spacing: 8) {
+            HStack(spacing: 3) {
                 ForEach(0..<n, id: \.self) { i in
                     GeometryReader { g in
-                        Capsule().fill(.white.opacity(0.35))
+                        Capsule().fill(.white.opacity(0.3))
                             .overlay(alignment: .leading) {
                                 Capsule().fill(.white).frame(width: g.size.width * (i < index ? 1 : i == index ? lauf : 0))
                             }
@@ -136,186 +141,218 @@ struct ReiseStory: View {
                     .frame(height: 2.5)
                 }
             }
-            HStack {
-                Spacer()
-                Button(role: .close) { schliessen() }.buttonStyle(.glass)
+            .padding(.horizontal, 10)
+            HStack(spacing: 9) {
+                Text(Self.kuerzel(reise.name))
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 28, height: 28)
+                    .background(Farbe.tag(1), in: Circle())
+                Text("Reise-Story · \(reise.name.isEmpty ? "Reise" : reise.name)")
+                    .font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                Spacer(minLength: 4)
+                Text("\(index + 1) / \(n)").font(.system(size: 11, weight: .semibold)).opacity(0.75)
+                Button { schliessen() } label: {
+                    Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 40)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Schließen")
             }
+            .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+            .padding(.leading, 12).padding(.trailing, 4)
             Spacer()
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 56)
+        .padding(.top, 8)
         .foregroundStyle(.white)
     }
 
-    private func hintergrund(_ foto: String?, farbe: Color) -> some View {
+    /// Kürzel der Reise (`tripInitials`): Anfangsbuchstaben der ersten zwei Wörter
+    static func kuerzel(_ name: String) -> String {
+        let w = name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init)
+        return w.isEmpty ? "R" : w.joined().uppercased()
+    }
+
+    /// Hintergrund einer Folie (`.trs-bg`): Foto mit Verlauf oben/unten, sonst Lichter (gl blau/lila, gd gold, gg grün)
+    private enum Licht { case blau, gold, gruen }
+
+    private func hintergrund(_ foto: String?, licht: Licht = .blau) -> some View {
         ZStack {
+            Color(hex: 0x0B0E14)
             if let foto, let b = bilder[foto] {
                 Image(uiImage: b).resizable().scaledToFill()
-                LinearGradient(colors: [.black.opacity(0.25), .clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+                    .scaleEffect(1 + lauf * 0.08)   // langsames Heranfahren (`trsKen`)
+                LinearGradient(stops: [.init(color: .black.opacity(0.45), location: 0), .init(color: .clear, location: 0.22),
+                                       .init(color: .clear, location: 0.55), .init(color: .black.opacity(0.78), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
             } else {
-                LinearGradient(colors: [farbe.opacity(0.9), Color(white: 0.08)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                RueckblickFarbe.grund
+                switch licht {
+                case .blau:
+                    RadialGradient(colors: [RueckblickFarbe.blau.opacity(0.55), .clear], center: UnitPoint(x: 0.2, y: 0.2), startRadius: 0, endRadius: 300)
+                    RadialGradient(colors: [RueckblickFarbe.lila.opacity(0.42), .clear], center: UnitPoint(x: 0.9, y: 0.62), startRadius: 0, endRadius: 260)
+                case .gold:
+                    RadialGradient(colors: [Color(hex: 0xFFD60A).opacity(0.32), .clear], center: UnitPoint(x: 0.8, y: 0.14), startRadius: 0, endRadius: 300)
+                case .gruen:
+                    RadialGradient(colors: [RueckblickFarbe.blau.opacity(0.5), .clear], center: UnitPoint(x: 0.3, y: 0.25), startRadius: 0, endRadius: 320)
+                    RadialGradient(colors: [Color(hex: 0x30D158).opacity(0.28), .clear], center: UnitPoint(x: 0.85, y: 0.7), startRadius: 0, endRadius: 260)
+                }
             }
         }
+        .clipped()
         .ignoresSafeArea()
     }
 
-    private func kicker(_ t: String, _ c: Color = .white) -> some View {
-        HStack(spacing: 7) {
-            Circle().fill(c).frame(width: 7, height: 7).shadow(color: c, radius: 6)
-            Text(t).font(.system(size: 13, weight: .semibold)).textCase(.uppercase).opacity(0.9)
+    private func kicker(_ t: String, _ c: Color = RueckblickFarbe.blau) -> some View { RueckblickKick(text: t, farbe: c) }
+
+    private func gross(_ t: String, _ g: CGFloat) -> some View {
+        Text(t).font(.system(size: g, weight: .semibold)).tracking(-g * 0.04).lineLimit(3).minimumScaleFactor(0.5)
+            .padding(.top, 12).padding(.bottom, 6)
+    }
+
+    /// Glasknopf (`.trs-btn`): pri = blau, sonst Glas
+    private func knopf(_ t: String, haupt: Bool = false, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) {
+            Text(t).font(.system(size: 15, weight: .semibold)).frame(maxWidth: .infinity).padding(.vertical, 14)
         }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .background { if haupt { Capsule().fill(RueckblickFarbe.blau).shadow(color: RueckblickFarbe.blau.opacity(0.45), radius: 12, y: 8) } }
+        .glassEffect(haupt ? .identity : .regular.interactive(), in: Capsule())
+        .padding(.top, 10)
     }
 
     @ViewBuilder
     private func inhalt(_ f: ReiseRueckblick.Folie, groesse: CGSize) -> some View {
         let z = rb.zahlen
+        let unten: CGFloat = 54
         switch f {
         case .titel(let foto):
             ZStack(alignment: .bottomLeading) {
-                hintergrund(foto, farbe: Farbe.akzent)
-                VStack(alignment: .leading, spacing: 8) {
+                hintergrund(foto)
+                VStack(alignment: .leading, spacing: 0) {
                     kicker(beobachter ? "Die Reise" : "Eure Reise")
-                    Text(reise.name.isEmpty ? "Reise" : reise.name).font(.system(size: 52, weight: .heavy)).lineLimit(3).minimumScaleFactor(0.5)
-                    Text(rb.zeitraum).font(.system(size: 19, weight: .medium))
-                    if !mitreisende.isEmpty { Text("mit " + mitreisende.joined(separator: ", ")).font(.system(size: 16)).opacity(0.85) }
+                    gross(reise.name.isEmpty ? "Reise" : reise.name, 60)
+                    Text(rb.zeitraum).font(.system(size: 20, weight: .semibold))
+                    if !mitreisende.isEmpty { Text("mit " + mitreisende.joined(separator: ", ")).font(.system(size: 15)).foregroundStyle(.white.opacity(0.72)).padding(.top, 6) }
                 }
-                .padding(24).padding(.bottom, 50)
+                .padding(.horizontal, 22).padding(.bottom, unten)
             }
             .foregroundStyle(.white)
         case .zahlen:
             ZStack(alignment: .topLeading) {
-                hintergrund(nil, farbe: Farbe.akzent)
-                VStack(alignment: .leading, spacing: 6) {
+                hintergrund(nil)
+                VStack(alignment: .leading, spacing: 0) {
                     kicker("In Zahlen")
-                    Text("\(z.tage)").font(.system(size: 96, weight: .heavy))
-                    Text(z.tage == 1 ? "Tag unterwegs" : "Tage unterwegs").font(.system(size: 20, weight: .medium)).opacity(0.8)
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                        zahl("\(z.orte)", z.orte == 1 ? "besuchter Ort" : "besuchte Orte")
-                        zahl(z.km > 0 ? "≈ \(z.km.formatted()) km" : "–", "unterwegs")
-                        zahl("\(z.fotos)", z.fotos == 1 ? "Foto" : "Fotos")
-                        if z.fluege > 0 { zahl("\(z.fluege)", (z.fluege == 1 ? "Flug · " : "Flüge · ") + "\(z.flugKm.formatted()) km") }
-                        else { zahl("\(z.ziele)", z.ziele == 1 ? "Ziel" : "Ziele") }
-                        zahl("\(z.lieblinge)", z.lieblinge == 1 ? "Lieblingsort" : "Lieblingsorte")
-                        zahl("\(max(1, reise.planZiele.count))", reise.planZiele.count > 1 ? "Ziele" : "Ziel")
+                    Text("\(z.tage)").font(.system(size: 96, weight: .semibold)).tracking(-4.8).padding(.top, 16)
+                    Text(z.tage == 1 ? "Tag unterwegs" : "Tage unterwegs").font(.system(size: 20, weight: .semibold)).opacity(0.8)
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        RueckblickZahl(wert: "\(z.orte)", text: z.orte == 1 ? "besuchter Ort" : "besuchte Orte")
+                        RueckblickZahl(wert: z.km > 0 ? "≈ \(z.km.formatted()) km" : "–", text: "unterwegs")
+                        RueckblickZahl(wert: "\(z.fotos)", text: z.fotos == 1 ? "Foto" : "Fotos")
+                        if z.fluege > 0 { RueckblickZahl(wert: "\(z.fluege)", text: (z.fluege == 1 ? "Flug · " : "Flüge · ") + "\(z.flugKm.formatted()) km") }
+                        else { RueckblickZahl(wert: "\(z.ziele)", text: z.ziele == 1 ? "Ziel" : "Ziele") }
+                        RueckblickZahl(wert: "\(z.lieblinge)", text: z.lieblinge == 1 ? "Lieblingsort" : "Lieblingsorte")
+                        RueckblickZahl(wert: "\(max(1, reise.ziele.count))", text: reise.ziele.count > 1 ? "Ziele" : "Ziel")
                     }
-                    .padding(.top, 18)
-                    if z.km > 0 { Text("km geschätzt aus den besuchten Orten").font(.system(size: 13)).opacity(0.7).padding(.top, 12) }
+                    .padding(.top, 26)
+                    if z.km > 0 {
+                        Text("km geschätzt aus den besuchten Orten").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.55))
+                            .frame(maxWidth: .infinity).padding(.top, 16)
+                    }
                 }
-                .padding(24).padding(.top, 110)
+                .padding(.horizontal, 22).padding(.top, 110)
             }
             .foregroundStyle(.white)
-        case .route(let punkte, let tage):
+        case .route(_, let tage):
             ZStack(alignment: .bottomLeading) {
-                hintergrund(nil, farbe: Farbe.akzent)
+                hintergrund(nil)
                 RouteSkizze(jeTag: rb.routeJeTag)
-                    .padding(.horizontal, 30)
-                    .padding(.top, 120).padding(.bottom, 200)
-                VStack(alignment: .leading, spacing: 8) {
+                    .padding(.horizontal, 18).padding(.top, 90).padding(.bottom, 170)
+                VStack(alignment: .leading, spacing: 0) {
                     kicker(beobachter ? "Die Route" : "Eure Route")
-                    Text("\(tage == 1 ? "1 Tag" : "\(tage) Tage"), \(z.orte == 1 ? "1 Ort" : "\(z.orte) Orte")").font(.system(size: 26, weight: .bold))
+                    Text("\(tage == 1 ? "1 Tag" : "\(tage) Tage"), \(z.orte == 1 ? "1 Ort" : "\(z.orte) Orte")")
+                        .font(.system(size: 24, weight: .semibold)).padding(.top, 10)
                     let fl = reise.fluege.filter { $0.von != nil && $0.nach != nil }
                     if !fl.isEmpty {
-                        Text(fl.map { "Flug \($0.von?.code ?? "") → \($0.nach?.code ?? "")" }.joined(separator: " · "))
-                            .font(.system(size: 14, weight: .medium)).padding(.horizontal, 10).padding(.vertical, 6)
-                            .glassEffect(.regular, in: Capsule())
+                        HStack(spacing: 6) {
+                            ForEach(fl.indices, id: \.self) { i in
+                                Text("Flug \(fl[i].von?.code ?? "") → \(fl[i].nach?.code ?? "")")
+                                    .font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).padding(.vertical, 7)
+                                    .glassEffect(.regular, in: Capsule())
+                            }
+                        }
+                        .padding(.top, 10)
                     }
-                    Text("\(punkte.count) Stationen").font(.system(size: 13)).opacity(0.7)
                 }
-                .padding(24).padding(.bottom, 50)
+                .padding(.horizontal, 22).padding(.bottom, unten)
             }
             .foregroundStyle(.white)
         case .tag(let t, let foto):
             ZStack(alignment: .bottomLeading) {
-                hintergrund(foto, farbe: Farbe.tag(t.tag.nummer))
-                VStack(alignment: .leading, spacing: 10) {
+                hintergrund(foto)
+                VStack(alignment: .leading, spacing: 0) {
                     kicker("Tag \(t.tag.nummer) · \(ReiseRueckblick.tagTitel(t.tag.schluessel))", Farbe.tag(t.tag.nummer))
-                    Text(tagName(t)).font(.system(size: 44, weight: .heavy)).lineLimit(3).minimumScaleFactor(0.5)
+                    gross(tagName(t), 44)
                     if let hl = t.highlight {
-                        HStack(spacing: 10) {
-                            Image(systemName: "star.fill").foregroundStyle(.yellow)
-                            VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "star.fill").font(.system(size: 18)).foregroundStyle(Color(hex: 0xFFD60A))
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text(hl).font(.system(size: 15, weight: .semibold))
-                                Text("Highlight des Tages").font(.system(size: 12)).opacity(0.8)
+                                Text("Highlight des Tages").font(.system(size: 12)).opacity(0.6)
                             }
+                            Spacer(minLength: 0)
                         }
-                        .padding(.horizontal, 12).padding(.vertical, 8)
-                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16))
+                        .padding(.horizontal, 12).padding(.vertical, 10)
+                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .padding(.top, 8)
                     }
+                    knopf("Tag ansehen") { pause = true; tagOeffnen?(t.tag.schluessel) }
                 }
-                .padding(24).padding(.bottom, 50)
+                .padding(.horizontal, 22).padding(.bottom, unten)
             }
             .foregroundStyle(.white)
         case .foto(let t, let ort, let foto):
             ZStack(alignment: .bottomLeading) {
-                hintergrund(foto, farbe: Farbe.tag(t.tag.nummer))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(reise.orte[ort]?.name ?? "").font(.system(size: 20, weight: .bold))
-                    Text("Tag \(t.tag.nummer) · \(ReiseRueckblick.tagTitel(t.tag.schluessel))").font(.system(size: 13)).opacity(0.85)
+                hintergrund(foto)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(reise.orte[ort]?.name ?? "").font(.system(size: 17, weight: .semibold))
+                    Text("Tag \(t.tag.nummer) · \(ReiseRueckblick.tagTitel(t.tag.schluessel))").font(.system(size: 13, weight: .medium)).opacity(0.75)
                 }
-                .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
-                .padding(24).padding(.bottom, 40)
+                .shadow(color: .black.opacity(0.6), radius: 5, y: 1)
+                .padding(.horizontal, 22).padding(.bottom, unten)
             }
             .foregroundStyle(.white)
         case .lieblinge:
             ZStack(alignment: .topLeading) {
-                hintergrund(nil, farbe: Color(red: 0.55, green: 0.45, blue: 0.15))
-                VStack(alignment: .leading, spacing: 10) {
-                    kicker(beobachter ? "Lieblingsorte" : "Eure Lieblingsorte", .yellow)
+                hintergrund(nil, licht: .gold)
+                VStack(alignment: .leading, spacing: 8) {
+                    kicker(beobachter ? "Lieblingsorte" : "Eure Lieblingsorte", Color(hex: 0xFFD60A)).padding(.bottom, 12)
                     ForEach(Array(rb.lieblinge.prefix(5)), id: \.ort.id) { l in
-                        HStack(spacing: 12) {
-                            Group {
-                                if let f = reise.fotos(l.ort.id).first, let b = bilder[f] { Image(uiImage: b).resizable().scaledToFill() }
-                                else { Image(systemName: Kategorie.symbol(l.ort)).frame(maxWidth: .infinity, maxHeight: .infinity).background(.white.opacity(0.15)) }
-                            }
-                            .frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 12))
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(l.ort.name).font(.system(size: 16, weight: .semibold))
-                                if let k = KategorieName.text(l.ort) { Text(k).font(.system(size: 12.5)).opacity(0.8) }
-                            }
-                            Spacer()
-                            Text(Bewertung.name(l.stufe) ?? "").font(.system(size: 12, weight: .semibold))
-                                .padding(.horizontal, 9).padding(.vertical, 4).background(.white.opacity(0.2), in: Capsule())
-                        }
-                        .padding(10)
-                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
+                        RueckblickLieblingZeile(reiseId: reise.id, ort: l.ort, stufe: l.stufe, foto: reise.fotos(l.ort.id).first)
                     }
-                    if rb.lieblinge.count > 5 { Text("+ \(rb.lieblinge.count - 5) weitere").font(.system(size: 14)).opacity(0.8) }
+                    if rb.lieblinge.count > 5 {
+                        Text("+ \(rb.lieblinge.count - 5) weitere").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.55)).frame(maxWidth: .infinity).padding(.top, 4)
+                    }
                 }
-                .padding(24).padding(.top, 110)
+                .padding(.horizontal, 22).padding(.top, 100)
             }
             .foregroundStyle(.white)
         case .ende:
             ZStack {
-                hintergrund(nil, farbe: Color(red: 0.2, green: 0.5, blue: 0.35))
-                VStack(spacing: 14) {
-                    kicker("Ende der Reise", .green)
-                    Text(reise.name.isEmpty ? "Reise" : reise.name).font(.system(size: 30, weight: .heavy)).multilineTextAlignment(.center)
-                    VStack(spacing: 10) {
-                        if !beobachter {
-                            Button { pdf() } label: { Text("Als PDF sichern").frame(maxWidth: .infinity) }
-                                .buttonStyle(.glass).controlSize(.large)
-                        }
-                        Button { withAnimation(.easeOut(duration: 0.25)) { index = 0 } } label: { Text("Nochmal ansehen").frame(maxWidth: .infinity) }
-                            .buttonStyle(.glass).controlSize(.large)
-                        Button { schliessen() } label: { Text("Zum Rückblick").frame(maxWidth: .infinity) }
-                            .buttonStyle(.glassProminent).controlSize(.large)
+                hintergrund(nil, licht: .gruen)
+                VStack(alignment: .leading, spacing: 0) {
+                    kicker("Ende der Reise", Color(hex: 0x30D158))
+                    Text(reise.name.isEmpty ? "Reise" : reise.name).font(.system(size: 30, weight: .heavy)).tracking(-0.6).padding(.top, 14)
+                    VStack(spacing: 0) {
+                        if !beobachter { knopf("Als PDF sichern") { pdf() } }
+                        knopf("Nochmal ansehen") { withAnimation(Bewegung.ruhig) { index = 0 } }
+                        knopf("Zum Rückblick") { schliessen() }
                     }
-                    .padding(.top, 20)
+                    .padding(.top, 14)
                 }
-                .padding(28)
+                .padding(.horizontal, 22).padding(.top, 90)
             }
             .foregroundStyle(.white)
         }
-    }
-
-    private func zahl(_ b: String, _ l: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(b).font(.system(size: 22, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
-            Text(l).font(.system(size: 12.5)).opacity(0.8)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16))
     }
 
     /// Ziel des Tages (bei mehreren), sonst Highlight, sonst erste Station (`trsHTML` day)
