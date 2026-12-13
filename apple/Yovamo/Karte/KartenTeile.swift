@@ -363,7 +363,7 @@ struct KartenUnten: View {
     }
 }
 
-enum PlusAktion { case foto, mediathek, standort }
+nonisolated enum PlusAktion: Equatable, Sendable { case foto, mediathek, standort }
 
 /// Plus-Fächer (Web: #addMenu.kvfan, 11-plus): drei runde Knöpfe auf einem Viertelkreis um das Plus,
 /// Foto oben, Mediathek schräg, Standort links; Beschriftung jeweils daneben. Erscheint mit Apple-Feder aus dem Plus.

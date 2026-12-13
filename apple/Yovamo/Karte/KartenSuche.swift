@@ -8,7 +8,7 @@ import YovamoKern
 // Treffer: Orte der Reise (Plan + Gemerkt) und Apples Ortssuche im Umkreis um den Suchort.
 
 /// Suchen in (Web: SRSRC)
-enum SuchQuelle: String, CaseIterable, Identifiable {
+nonisolated enum SuchQuelle: String, CaseIterable, Identifiable, Sendable {
     case alle = "", reise = "mine", neu = "neu"
     var id: String { rawValue }
     var kurz: String { switch self { case .alle: "Überall"; case .reise: "Meine Reise"; case .neu: "Neu" } }
@@ -23,7 +23,7 @@ enum SuchQuelle: String, CaseIterable, Identifiable {
 }
 
 /// Suchort (Web: srLocCands): Kartenmitte, mein Standort oder ein Reiseziel
-enum SuchOrt: Hashable {
+nonisolated enum SuchOrt: Hashable, Sendable {
     case kartenmitte, standort
     case ziel(String, Double, Double)
     var name: String {
