@@ -1,0 +1,49 @@
+import SwiftUI
+
+@main
+struct YovamoApp: App {
+    @State private var konto = KontoModell()
+
+    init() {
+        FirebaseStart.konfigurieren()
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            Wurzel()
+                .environment(konto)
+        }
+    }
+}
+
+/// Entscheidet zwischen Anmeldung und Reisen.
+struct Wurzel: View {
+    @Environment(KontoModell.self) private var konto
+
+    var body: some View {
+        Group {
+            if !FirebaseStart.bereit {
+                OhneKonfiguration()
+            } else if konto.laedt {
+                ProgressView()
+            } else if let uid = konto.uid {
+                ReisenListe(uid: uid)
+            } else {
+                AnmeldenAnsicht()
+            }
+        }
+        .tint(Farbe.akzent)
+        .task { konto.beobachten() }
+    }
+}
+
+/// Hinweis, solange `GoogleService-Info.plist` fehlt (z. B. im Test-Bau der Action).
+struct OhneKonfiguration: View {
+    var body: some View {
+        ContentUnavailableView(
+            "Firebase nicht eingerichtet",
+            systemImage: "gearshape.2",
+            description: Text("Die Datei GoogleService-Info.plist fehlt im Ordner apple/Yovamo/App. Anleitung: apple/README.md")
+        )
+    }
+}

@@ -1,0 +1,95 @@
+# Native iPhone-App (apple/): baut und testet bei jeder Änderung auf einem Mac von GitHub.
+# Kostenlos, weil das Repo öffentlich ist. Kein Signieren, kein Upload – nur Simulator.
+# Ergebnis: Tests des Datenkerns (swift test), App-Bau + App-Tests im Simulator, Bildschirmfoto als Artefakt.
+name: iPhone-App
+on:
+  push:
+    branches: [main]
+    paths: ["apple/**", ".github/workflows/iphone-app.yml"]
+  workflow_dispatch:
+concurrency:
+  group: iphone-app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bauen:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apple
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Neuestes Xcode 26 wählen
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "Gewählt: $X"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+          swift --version
+
+      - name: Datenkern testen (swift test)
+        working-directory: apple/Kern
+        run: swift test
+
+      - name: XcodeGen installieren und Projekt erzeugen
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Pakete aus dem Zwischenspeicher
+        uses: actions/cache@v4
+        with:
+          path: apple/build/spm
+          key: spm-${{ runner.os }}-${{ hashFiles('apple/project.yml') }}
+          restore-keys: spm-${{ runner.os }}-
+
+      - name: Simulator wählen
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          d=json.load(sys.stdin)["devices"]
+          rt=sorted([k for k in d if "iOS-26" in k or "iOS-27" in k], key=lambda k: [int(x) for x in k.split("iOS-")[1].split("-")])
+          for k in reversed(rt):
+              ph=[x for x in d[k] if x["name"].startswith("iPhone") and "Pro" in x["name"] and "Max" not in x["name"]] or [x for x in d[k] if x["name"].startswith("iPhone")]
+              if ph: print(ph[0]["udid"]); break
+          ')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices available | grep "$UDID"
+
+      - name: App bauen und testen (Simulator)
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Yovamo.xcodeproj -scheme Yovamo \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -clonedSourcePackagesDirPath build/spm \
+            -derivedDataPath build/dd \
+            -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/xcodebuild.log | grep -E "error:|warning: .*Yovamo|Test Suite|Test case|passed|failed|\*\* (BUILD|TEST)" || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" build/xcodebuild.log
+
+      - name: Bildschirmfoto der gestarteten App
+        continue-on-error: true
+        run: |
+          U=${{ steps.sim.outputs.udid }}
+          xcrun simctl boot "$U" 2>/dev/null || true
+          xcrun simctl bootstatus "$U" -b
+          APP=$(find build/dd/Build/Products -maxdepth 2 -name "Yovamo.app" -path "*iphonesimulator*" | head -1)
+          xcrun simctl install "$U" "$APP"
+          xcrun simctl launch "$U" com.yovamo.app
+          sleep 8
+          mkdir -p build/bilder
+          xcrun simctl io "$U" screenshot build/bilder/start.png
+
+      - name: Ergebnisse hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-app
+          path: |
+            apple/build/bilder
+            apple/build/xcodebuild.log
+          if-no-files-found: ignore

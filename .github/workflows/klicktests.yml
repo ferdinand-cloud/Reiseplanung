@@ -5,7 +5,7 @@ name: Klicktests
 on:
   push:
     branches: [main]
-    paths-ignore: ["aufgaben/**"]   # reine Aufgaben-Commits (Ablauf, STAND.md) brauchen keinen Volllauf
+    paths-ignore: ["aufgaben/**", "apple/**", ".github/workflows/iphone-app.yml"]   # reine Aufgaben-Commits (Ablauf, STAND.md) und die native iPhone-App (eigene Action „iPhone-App“) brauchen keinen Volllauf
   workflow_dispatch:
 concurrency:
   group: klicktests

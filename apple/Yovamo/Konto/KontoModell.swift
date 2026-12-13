@@ -1,0 +1,58 @@
+import Foundation
+import Observation
+import FirebaseAuth
+
+/// Anmeldung mit E-Mail und Passwort – dieselben Konten wie in der Web-App.
+@Observable
+final class KontoModell {
+    private(set) var uid: String?
+    private(set) var email: String?
+    private(set) var laedt = true
+    var fehler: String?
+    var arbeitet = false
+
+    @ObservationIgnored private var horcher: AuthStateDidChangeListenerHandle?
+
+    func beobachten() {
+        guard FirebaseStart.bereit, horcher == nil else { laedt = false; return }
+        horcher = Auth.auth().addStateDidChangeListener { [weak self] _, nutzer in
+            MainActor.assumeIsolated {
+                self?.uid = nutzer?.uid
+                self?.email = nutzer?.email
+                self?.laedt = false
+            }
+        }
+    }
+
+    func anmelden(email: String, passwort: String) async {
+        fehler = nil
+        arbeitet = true
+        defer { arbeitet = false }
+        do {
+            _ = try await Auth.auth().signIn(withEmail: email.trimmingCharacters(in: .whitespaces), password: passwort)
+        } catch {
+            fehler = Self.text(fuer: error)
+        }
+    }
+
+    func abmelden() {
+        try? Auth.auth().signOut()
+    }
+
+    /// Verständliche deutsche Meldungen statt Firebase-Codes
+    static func text(fuer fehler: Error) -> String {
+        let code = AuthErrorCode(rawValue: (fehler as NSError).code)
+        switch code {
+        case .wrongPassword, .invalidCredential, .userNotFound, .invalidEmail:
+            return "E-Mail oder Passwort stimmt nicht."
+        case .tooManyRequests:
+            return "Zu viele Versuche. Bitte kurz warten."
+        case .networkError:
+            return "Keine Verbindung. Bitte Netz prüfen."
+        case .userDisabled:
+            return "Dieses Konto ist gesperrt."
+        default:
+            return "Anmelden hat nicht geklappt."
+        }
+    }
+}

@@ -1,0 +1,9 @@
+# Wird von XcodeGen aus project.yml erzeugt – nie einchecken
+Yovamo.xcodeproj/
+build/
+DerivedData/
+.build/
+Kern/.build/
+Kern/.swiftpm/
+*.xcuserstate
+xcuserdata/
