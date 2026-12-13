@@ -104,7 +104,11 @@ enum Zeitraum {
 
     static func text(start: String, ende: String) -> String? {
         guard let a = ein.date(from: start), let b = ein.date(from: ende) else { return nil }
-        let stil = Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "de_DE"))
-        return "\(a.formatted(stil)) – \(b.formatted(stil))"
+        // wie `rangeLabel` der Web-App: „11.–16. Dez.“, über Monatsgrenzen „30.11.–2.12.“
+        var k = Calendar(identifier: .gregorian); k.timeZone = ein.timeZone   // gleiche Zone wie beim Einlesen
+        let x = k.dateComponents([.day, .month], from: a), y = k.dateComponents([.day, .month], from: b)
+        let mon = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"]
+        if x.month == y.month { return "\(x.day ?? 0).–\(y.day ?? 0). \(mon[((y.month ?? 1) - 1)])." }
+        return "\(x.day ?? 0).\(x.month ?? 0).–\(y.day ?? 0).\(y.month ?? 0)."
     }
 }

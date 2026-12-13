@@ -225,15 +225,15 @@ enum WegSymbol {
 enum KategorieName {
     static func text(_ ort: Ort) -> String? {
         switch ort.kategorie {
-        case "essen": return "Essen"
-        case "cafe": return "Café"
+        case "essen": return "Restaurant"
+        case "cafe": return "Café & Süßes"
         case "bar": return "Bar"
-        case "kultur": return "Kultur"
+        case "kultur": return "Museum & Kunst"
         case "aussicht": return "Aussicht"
-        case "sight": return "Sehenswert"
-        case "park": return "Park"
-        case "shop": return "Einkaufen"
-        case "erlebnis": return "Erlebnis"
+        case "sight": return "Sehenswürdigkeit"
+        case "park": return "Park & Spaziergang"
+        case "shop": return "Shopping & Markt"
+        case "erlebnis": return "Erlebnis & Wellness"
         case "hotel": return "Unterkunft"
         case "event": return "Event"
         default: return nil
