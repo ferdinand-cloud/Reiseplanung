@@ -13,7 +13,7 @@ Pflege: Wer etwas an Melden/Blockieren/Konto löschen/Datenerhebung ändert, pas
 | Nutzungsbedingungen mit „keine Toleranz“ (1.2, aus Ablehnungen bekannt) | Häkchen bei der Registrierung, ältere Konten bestätigen einmal (`profiles.tos`) | fehlt | Text final (recht/nutzungsbedingungen.html) |
 | Kontakt veröffentlicht (1.2, 1.5) | recht/impressum.html | Link nötig | Name/Anschrift/E-Mail eintragen |
 | Datenschutzerklärung in der App + in App Store Connect (5.1.1 i) | Einstellungen › Hilfe und Info › Datenschutz › Rechtliches | Link nötig | Platzhalter füllen, prüfen lassen |
-| Konto löschen in der App (5.1.1 v) | seit v397 | fehlt | in der iPhone-App vor Einreichung |
+| Konto löschen in der App (5.1.1 v) | seit v397 (im Browser) | über Server-Function `kontoLoeschen` (13.12.2026, Hochladen mit Freigabe) | Web-App später auch auf die Function umstellen |
 | Anmeldung mit Apple (4.8) | nicht nötig: nur eigene E-Mail-Anmeldung | dto. | Pflicht, sobald Google-/Facebook-Login dazukommt |
 | Demo-Zugang für die Prüfung (2.1) | — | — | eigenes Prüf-Konto mit Beispielreise anlegen (Ferdinand entscheidet) |
 | Privacy Manifest | — | Entwurf `docs/store/PrivacyInfo.xcprivacy` | nach `apple/Yovamo/App/` übernehmen (Haupt-Thread) |
