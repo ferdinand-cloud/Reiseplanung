@@ -8,6 +8,8 @@
 # Von Hand: regeln-veroeffentlichen = Firestore- und Storage-Regeln aus regeln/ testen und veröffentlichen (Ferdinand 09.12.2026).
 #   fotos-zaehlen = nur lesen; fotos-kopieren = Dateien nach Storage, Bild bleibt in Firestore;
 #   fotos-aufraeumen = Bild aus Firestore entfernen, nur wenn die Storage-Datei gleich ist; fotos-zurueckholen = Notfall rückwärts.
+#   bilder-* = dasselbe für Chat-Fotos, Sprachnachrichten, Stories, Profilbilder, Empfehlungen (tools/fotos-umzug/bilder.mjs, 13.12.2026);
+#   bilder-aufraeumen nur nach Extra-Freigabe von Ferdinand.
 #   altlasten-pruefen = nur lesen: Sammlungen, Altlasten, Reisegrößen, Base64-Reste zählen (tools/altlasten, Schritt 2, 10.12.2026).
 #   Läuft hier, weil die schlüssellose Anmeldung nur für diese Datei gilt; auch das wartet auf Ferdinands Freigabe.
 name: Firebase Functions
@@ -21,7 +23,7 @@ on:
         description: "Was soll passieren?"
         type: choice
         default: functions-hochladen
-        options: [functions-hochladen, regeln-veroeffentlichen, fotos-zaehlen, fotos-kopieren, fotos-aufraeumen, fotos-zurueckholen, altlasten-pruefen]
+        options: [functions-hochladen, regeln-veroeffentlichen, fotos-zaehlen, fotos-kopieren, fotos-aufraeumen, fotos-zurueckholen, bilder-zaehlen, bilder-kopieren, bilder-aufraeumen, bilder-zurueckholen, altlasten-pruefen]
 concurrency:
   group: firebase-functions
   cancel-in-progress: false
@@ -101,7 +103,7 @@ jobs:
         if: always()
         run: rm -f functions/.env
   fotos:
-    if: github.event_name == 'workflow_dispatch' && startsWith(inputs.aufgabe, 'fotos-')
+    if: github.event_name == 'workflow_dispatch' && (startsWith(inputs.aufgabe, 'fotos-') || startsWith(inputs.aufgabe, 'bilder-'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: produktion          # Pflicht-Freigabe durch Ferdinand
@@ -125,7 +127,7 @@ jobs:
         working-directory: tools/fotos-umzug
         env:
           MODUS: ${{ inputs.aufgabe }}
-        run: node umzug.mjs "${MODUS#fotos-}"
+        run: if [ "${MODUS#bilder-}" != "$MODUS" ]; then node bilder.mjs "${MODUS#bilder-}"; else node umzug.mjs "${MODUS#fotos-}"; fi
   altlasten:
     if: github.event_name == 'workflow_dispatch' && inputs.aufgabe == 'altlasten-pruefen'
     runs-on: ubuntu-latest

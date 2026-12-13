@@ -9559,3 +9559,7 @@ body.k2e #pfoView.main .chi-in{padding-bottom:calc(var(--sab) + 84px)}
 #plView .pl-zb.plh-src,#plView .pl-zb.plh-gap{visibility:hidden}
 #plView .pl-zb.plh-drag{position:fixed;margin:0;z-index:40;pointer-events:none;will-change:transform;border-radius:16px;background:var(--plis,var(--sheet,#fff));box-shadow:0 14px 34px rgba(20,22,30,.24)}
 body.plhdrag,body.plhdrag *{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none}
+
+/* Bilder aus Storage (16b-speicher.js): Platzhalter beim Nachladen, fehlgeschlagen = unsichtbar */
+img.st-ld{background:rgba(127,127,127,.14)}
+img.st-x{opacity:0}

@@ -1,4 +1,7 @@
 rules_version = '2';
+// Stand (4) 13.12.2026: NEU (4) restliche Bilder aus Firestore: Chat-Fotos chats/{chatId}/img/{id}, Sprachnachrichten chats/{chatId}/vo/{id},
+// Stories stories/{owner}/{sid} (Sichtbarkeit aus den Metadaten der Datei), Empfehlungen recs/{owner}/{name} (Freunde) und pub/{owner}/{name} (alle Angemeldeten),
+// Profilbilder profiles/{uid}/{name} (alle Angemeldeten außer Blockierte).
 // Storage-Regeln Stand (3) 10.12.2026: NEU (3) Personen auf Fotos markieren – wer im Foto-Dokument in tg steht, lädt genau dieses Foto (auch ohne Mitglied der Reise zu sein).
 // Stand (2): Reisefotos in trips/{reise}/fotos/{fotoId}; NEU (2): PDF-Dokumente im Chat in chats/{chatId}/docs/{docId}.
 // Lesen: Mitreisende immer; Beobachter nur, wenn das Foto-Dokument trips/{reise}/photos/{fotoId}
@@ -45,6 +48,72 @@ service firebase.storage {
       allow create: if member() && okFile() && resource == null;
       allow update: if false;
       allow delete: if member() && resource.metadata.by == request.auth.uid;
+    }
+    // (4) Fotos und Sprachnachrichten im Chat (13.12.2026, vorher Base64 in Firestore). Lesen wie Dokumente (Mitglieder des Chats).
+    // Hochladen: Mitglied, metadata.by = eigene uid, Zweierchat nicht bei Blockade (2 Lesungen); Überschreiben verboten, Löschen nur die eigene Datei.
+    match /chats/{chatId}/{kind}/{fileId} {
+      function signedIn() { return request.auth != null; }
+      function isGrp()    { return chatId.matches('^g[a-z0-9]+$'); }
+      function member()   { return signedIn() && (isGrp() ? request.auth.uid in firestore.get(/databases/(default)/documents/chats/$(chatId)).data.members
+                                                          : request.auth.uid in chatId.split('_')); }
+      function other()    { return chatId.split('_')[0] == request.auth.uid ? chatId.split('_')[1] : chatId.split('_')[0]; }
+      function blocked()  { return !isGrp() && (firestore.exists(/databases/(default)/documents/blocks/$(other() + '_' + request.auth.uid))
+                                              || firestore.exists(/databases/(default)/documents/blocks/$(request.auth.uid + '_' + other()))); }
+      function okType()   { return (kind == 'img' && request.resource.contentType == 'image/jpeg' && request.resource.size < 2 * 1024 * 1024)
+                              || (kind == 'vo' && request.resource.contentType.matches('audio/(mp4|aac|x-m4a|mpeg|webm|ogg|wav)')
+                                  && request.resource.size < 6 * 1024 * 1024); }
+      function okFile()   { return fileId.matches('[A-Za-z0-9_-]{1,80}') && okType() && request.resource.size > 0
+                              && request.resource.metadata.by == request.auth.uid; }
+      allow get: if (kind == 'img' || kind == 'vo') && member();
+      allow list: if false;
+      allow create: if (kind == 'img' || kind == 'vo') && member() && okFile() && resource == null && !blocked();
+      allow update: if false;
+      allow delete: if (kind == 'img' || kind == 'vo') && member() && resource.metadata.by == request.auth.uid;
+    }
+    // (4) Stories: stories/{owner}/{sid} (sid = Story-Dokument). Sichtbarkeit steht in den Metadaten der Datei (lv, exp in ms, to, tg als Komma-Liste),
+    // weil Storage-Regeln höchstens 2 Firestore-Dokumente lesen dürfen. Wie die Firestore-Regel: bis Ablauf in der Stufe, danach nur der Besitzer.
+    // 'f' = Freunde (beide Richtungen, 2 Lesungen), 'a' = Abonnenten oder von der Person angenommen (follows/{owner}_{ich} 'ok'), 'g' = to, Markierte = tg.
+    match /stories/{owner}/{sid} {
+      function signedIn() { return request.auth != null; }
+      function me()       { return request.auth.uid; }
+      function fol(a, b)  { return firestore.exists(/databases/(default)/documents/follows/$(a + '_' + b))
+                              && firestore.get(/databases/(default)/documents/follows/$(a + '_' + b)).data.get('st', 'ok') == 'ok'; }
+      function sub()      { return firestore.exists(/databases/(default)/documents/subs/$(owner)/by/$(me())); }
+      function md()       { return resource.metadata; }
+      function see()      { return md().exp.matches('[0-9]{1,15}') && int(md().exp) > request.time.toMillis() && (
+                                 me() in md().get('tg', '').split(',')
+                              || (md().lv == 'g' && me() in md().get('to', '').split(','))
+                              || (md().lv == 'f' && fol(me(), owner) && fol(owner, me()))
+                              || (md().lv == 'a' && (sub() || fol(owner, me())))); }
+      function okFile()   { let m = request.resource.metadata;
+                            return sid.matches('[A-Za-z0-9_-]{1,80}')
+                              && request.resource.contentType == 'image/jpeg' && request.resource.size > 0 && request.resource.size < 2 * 1024 * 1024
+                              && m.by == me() && m.lv in ['f', 'a', 'g']
+                              && m.exp.matches('[0-9]{1,15}') && int(m.exp) <= request.time.toMillis() + 49 * 3600000
+                              && m.get('to', '').size() <= 6000 && m.get('tg', '').size() <= 700; }
+      allow get: if signedIn() && (me() == owner || see());
+      allow list: if false;
+      allow create, update: if signedIn() && me() == owner && okFile();
+      allow delete: if signedIn() && me() == owner;
+    }
+    // (4) Bilder der Empfehlungen: recs/{owner}/{name} lesen Freunde (beide Richtungen), pub/{owner}/{name} alle Angemeldeten
+    // (nur Orte, die auf „Alle“ stehen). Schreiben und löschen nur die Person selbst, nur JPEG < 2 MB.
+    match /{col}/{owner}/{name} {
+      function signedIn() { return request.auth != null; }
+      function fol(a, b)  { return firestore.exists(/databases/(default)/documents/follows/$(a + '_' + b))
+                              && firestore.get(/databases/(default)/documents/follows/$(a + '_' + b)).data.get('st', 'ok') == 'ok'; }
+      function blockedBy(){ return firestore.exists(/databases/(default)/documents/blocks/$(owner + '_' + request.auth.uid)); }
+      function okCol()    { return col in ['recs', 'pub', 'profiles']; }
+      function okFile()   { return name.matches('[A-Za-z0-9_-]{1,120}') && request.resource.contentType == 'image/jpeg'
+                              && request.resource.size > 0 && request.resource.size < 2 * 1024 * 1024; }
+      // (4) Profilbilder profiles/{uid}/{name}: alle Angemeldeten außer von der Person Blockierte (wie profiles/{uid} in Firestore)
+      allow get: if okCol() && signedIn() && (request.auth.uid == owner
+                    || (col == 'pub')
+                    || (col == 'profiles' && !blockedBy())
+                    || (col == 'recs' && fol(request.auth.uid, owner) && fol(owner, request.auth.uid)));
+      allow list: if false;
+      allow create, update: if okCol() && signedIn() && request.auth.uid == owner && okFile();
+      allow delete: if okCol() && signedIn() && request.auth.uid == owner;
     }
     match /{rest=**} {
       allow read, write: if false;

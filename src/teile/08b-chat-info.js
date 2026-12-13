@@ -38,7 +38,8 @@ function chiTrips(c){ if(c.trip){ var lid = rcLocal(c.trip); return lid ? [lid] 
 function chiDomain(u){ try { return new URL(u).hostname.replace(/^www\./, ""); } catch(e){ return u; } }
 function chiRow(icn, label, val, act, attrs, cls){ return "<button type=\"button\" class=\"chi-row"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(attrs||"")+"><span class=\"chi-ri\">"+ic(icn)+"</span><span class=\"chi-rt\">"+label+"</span>"+
   (cls==="del" ? "" : "<span class=\"chi-rv\">"+(val!=null ? esc(String(val)) : "")+ic("chev")+"</span>")+"</button>"; }
-function chiBg(c){ var u = c.grp ? "" : chPartner(c.id), p = u && CHPROF[u]; return p && p.photo ? p.photo : ""; }
+function chiBg(c){ var u = c.grp ? "" : chPartner(c.id), p = u && CHPROF[u], ph = p && p.photo ? spSrc(p.photo) : "";
+  if(spIs(ph)){ spUrl(ph).then(function(){ if(CHI && CHI.cid===c.id && typeof chiRender==="function") chiRender(); }, function(){}); return ""; } return ph; }
 function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, grp = chIsGrp(CHI.cid), u = grp ? "" : chPartner(CHI.cid), nm = grp ? chGrpName(c) : chName(u);
   var trips = chiTrips(c), polls = chiPolls(), open = polls.filter(function(m){ return !m.poll.end; }).length, mu = chMuted(c), bg = chiBg(c);
   var sub = grp ? (c.trip ? "Reisechat · " : "")+(c.members||[]).length+" Mitglieder" : (trips.length ? trips.length+(trips.length===1 ? " gemeinsame Reise" : " gemeinsame Reisen") : frStLbl(frState(u)));

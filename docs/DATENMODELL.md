@@ -1,6 +1,6 @@
 # Datenmodell (Vertrag zwischen Web-App und iPhone-App)
 
-Stand: 09.12.2026 · Firestore-Regeln Stand 17 · Storage-Regeln Stand 2 · App v998
+Stand: 13.12.2026 · Firestore-Regeln Stand 21 · Storage-Regeln Stand 4 · App v1123
 
 Diese Datei beschreibt, **was wo in Firebase liegt, wer es lesen und schreiben darf und in welcher Form**.
 Beide Apps (Web-Prototyp und native SwiftUI-App) halten sich daran. Maßgeblich für die Rechte sind die
@@ -13,7 +13,7 @@ passt diese Datei **im selben Commit** an (zusammen mit Regeln und Regeltests).
 - **Freunde** = gegenseitiges Folgen (`follows/{a}_{b}` und `follows/{b}_{a}`, beide `st` fehlt oder `'ok'`).
 - **Blockiert** = `blocks/{ich}_{person}` existiert. Blockierte sehen kein Profil, keinen Chat, keine Anfrage.
 - **Privat ist privat:** Was Beobachter nicht sehen dürfen, steht nie im Reise-Dokument selbst, sondern nur in `trips/{id}/priv/data` (siehe Reise). Diese Trennung macht heute **die App** (`pubOf` in `src/teile/04-konto-freunde.js`). Jede App, die Reisen schreibt, muss sie genauso anwenden – bis sie in Schritt 4 auf den Server wandert.
-- **Bilder** liegen in Cloud Storage (Reisefotos seit 09.12.2026). Nie `getDownloadURL` verwenden (das wäre ein dauerhaft öffentlicher Link), sondern laden über die Regeln (`getBlob` im Web, `getData`/`Reference.data` in Swift).
+- **Bilder** liegen in Cloud Storage (Reisefotos seit 09.12.2026; Chat-Fotos, Sprachnachrichten, Stories, Profilbilder, Empfehlungen seit 13.12.2026, alte Base64-Daten bleiben bis zum Aufräumen lesbar). Ein Bild-Feld mit Text `st:<pfad>` statt `data:…` zeigt auf die Datei `<pfad>` in Storage. Nie `getDownloadURL` verwenden (das wäre ein dauerhaft öffentlicher Link), sondern laden über die Regeln (`getBlob` im Web, `getData`/`Reference.data` in Swift).
 - **App Check** (ab 10.12.2026 im Aufbau): Jede App weist sich bei Firestore, Storage und eigenen Functions-Aufrufen aus – Web mit reCAPTCHA Enterprise (Kopfzeile `X-Firebase-AppCheck` auch bei REST/fetch), iPhone-App mit App Attest. Nach dem Erzwingen lehnt Firebase Anfragen ohne gültiges Token ab.
 - Kennungen mit festem Aufbau (z. B. `{a}_{b}`) prüfen die Regeln. Wer sie anders bildet, bekommt „permission-denied“.
 
@@ -99,6 +99,21 @@ Dokumente im Chat: nur PDF (`contentType application/pdf`), größer 0 und klein
 Lesen und hochladen: Mitglieder des Chats (Zweierchat = beide uids in der Kennung, Gruppe/Reisechat `g…` = `members` im Chat-Dokument). Überschreiben verboten, löschen nur die eigene Datei, auflisten verboten.
 Reihenfolge: **erst Datei, dann** Nachricht mit `doc {id, n, sz}` (id = Dateiname im Ordner).
 
+### Storage: restliche Bilder (seit Storage-Regeln Stand 4, 13.12.2026)
+
+Immer: Name nur Buchstaben, Ziffern, `_`, `-`; auflisten verboten; nie `getDownloadURL`. **Erst Datei, dann** Firestore-Eintrag. Beide Apps lesen alt (Base64) und neu.
+
+| Pfad | Inhalt | lesen | schreiben |
+|---|---|---|---|
+| `chats/{chatId}/img/{fotoId}` | Chat-Foto (JPEG < 2 MB, max. 1600 px), `customMetadata.by` = uid. Album-Nachricht `al[i].st = 1`; ohne `st` alt Dokument `msgs/{fotoId}` = `{from, img}` | Mitglieder des Chats | Mitglied, nicht bei Blockade (Zweierchat), kein Überschreiben; löschen nur eigene |
+| `chats/{chatId}/vo/{voId}` | Sprachnachricht, eine Datei (`audio/mp4|aac|x-m4a|mpeg|webm|ogg|wav` ohne `;codecs`, < 6 MB), `by`. Nachricht `vo = {id, st:1, n:0, d, mt, wv}`; ohne `st` alt Teile `{aud}` | wie oben | wie oben |
+| `stories/{uid}/{sid}` | Story-Bild (JPEG < 2 MB). Story-Dokument `st = 1` (kein `img/0`). Sichtbarkeit in `customMetadata`: `by`, `lv` (f/a/g), `exp` (ms), `to`, `tg` (Komma-Listen) – Storage-Regeln dürfen nur 2 Dokumente lesen. Ändern sich Markierte, lädt der Besitzer die Datei mit neuen Metadaten neu | Besitzer; bis `exp`: Markierte, `g` = in `to`, `f` = Freunde (beide Richtungen), `a` = Abonnent (`subs/{uid}/by/{ich}`) oder `follows/{uid}_{ich}` angenommen | Besitzer (anlegen, ändern, löschen) |
+| `profiles/{uid}/av_{sha}` | Profilbild (JPEG). Feld `profiles/{uid}.photoSt = "st:profiles/{uid}/av_{sha}"` hat Vorrang vor `photo` (alt Base64) | alle Angemeldeten außer von der Person Blockierte | nur die Person |
+| `recs/{uid}/{key}_{sha}` | Bild einer Empfehlung, in `recs/{uid}/items/{key}.photos[]` als `st:recs/…` | Freunde (beide Richtungen) | nur die Person |
+| `pub/{uid}/{key}_{sha}` | Bild eines öffentlichen Orts (`photos[]` in `pub` **und** `recs` als `st:pub/…`) | alle Angemeldeten | nur die Person |
+
+Umzug der alten Base64-Daten: `tools/fotos-umzug/bilder.mjs` (Action „Firebase Functions“ › `bilder-zaehlen`/`-kopieren`/`-aufraeumen`/`-zurueckholen`, Freigabe produktion; Aufräumen nur nach Extra-Freigabe, nur bei md5-Gleichheit; Probelauf im Emulator `test-bilder.mjs`).
+
 ### Mitverfolgen per Link
 
 - `vlinks/{key}` = `{trip, owner, name, at}` – nur Einzelabruf (wer den Schlüssel kennt), anlegen/löschen nur der Besitzer der Reise.
@@ -108,7 +123,7 @@ Reihenfolge: **erst Datei, dann** Nachricht mit `doc {id, n, sz}` (id = Dateinam
 
 | Pfad | Felder | Rechte |
 |---|---|---|
-| `profiles/{uid}` | `name`, `nameLower` (= `name` klein, für die Suche), `photo` (Profilbild, heute Base64), `creator` (bool), `hide` (bool), `pv` `{msg: 'f'\|'a', inv: 'f'\|'a', rd: bool, on: bool}`, `nFr`, `deleted`, `at` | alle Angemeldeten (außer Blockierte); schreiben nur die Person |
+| `profiles/{uid}` | `name`, `nameLower` (= `name` klein, für die Suche), `photoSt` (Profilbild in Storage, `st:profiles/{uid}/av_{sha}`, seit 13.12.2026) bzw. alt `photo` (Base64), `creator` (bool), `hide` (bool), `pv` `{msg: 'f'\|'a', inv: 'f'\|'a', rd: bool, on: bool}`, `nFr`, `deleted`, `at` | alle Angemeldeten (außer Blockierte); schreiben nur die Person |
 | `usernames/{name}` | `uid` (Name klein, eindeutig) | alle Angemeldeten lesen; nur eigener Eintrag |
 | `follows/{von}_{an}` | `from`, `to`, `at`, `st` (`'req'` Anfrage, `'ok'`/fehlt = angenommen), `fromEmail` | nur die beiden |
 | `blocks/{ich}_{person}` | `by`, `to`, `at`, `name` | nur `by` |
@@ -129,19 +144,19 @@ Reihenfolge: **erst Datei, dann** Nachricht mit `doc {id, n, sz}` (id = Dateinam
 
 Kennungen: Zweier-Chat = beide uid sortiert mit `_` (`{a}_{b}`), Gruppe = `g` + Kleinbuchstaben/Ziffern, Reisechat = `gt` + Reise-ID (klein, nur a–z0–9).
 Im Chat-Dokument sind `read`, `mute`, `clr`, `del`, `hide`, `look` **Altlasten** (nur noch löschbar).
-Chat-Bilder und Sprachnachrichten liegen heute noch als Base64 in den Nachrichten (später Storage).
+Chat-Bilder und Sprachnachrichten: neu als Datei in Storage (`al[i].st`, `vo.st`, siehe Storage oben), alte noch als Base64 in den Nachrichten.
 
 ## Teilen und Entdecken
 
 | Pfad | Felder | Rechte |
 |---|---|---|
-| `recs/{uid}/items/{id}` | Empfehlungen der Person | Freunde lesen, nur die Person schreibt |
-| `pub/{uid}_{…}` | `by`, `name`, `n`, `c`, `la`, `lo`, `gh` (Geohash ≤ 12), `addr`, `rating`, `hl`, `note` (≤ 3000), `photos` (≤ 4), `at` | alle Angemeldeten lesen; nur Verfasser |
+| `recs/{uid}/items/{id}` | Empfehlungen der Person; `photos[]` je Eintrag `data:…` (alt) oder `st:recs/…`/`st:pub/…` | Freunde lesen, nur die Person schreibt |
+| `pub/{uid}_{…}` | `by`, `name`, `n`, `c`, `la`, `lo`, `gh` (Geohash ≤ 12), `addr`, `rating`, `hl`, `note` (≤ 3000), `photos` (≤ 4, `data:…` oder `st:pub/…`), `at` | alle Angemeldeten lesen; nur Verfasser |
 | `spots/s{hash}` | `likes`, `adds` (Zähler) + `likes/{uid}`, `adds/{uid}` = `{at}` | Zähler nur ±1 zusammen mit dem Merker |
 | `reports/{uid}_{ziel}` | `by`, `target`, `owner`, `reason` (≤ 80), `n`, `at` | nur anlegen |
 | `hls/{uid}/items/{id}_f\|_a` | `by`, `lv` (`'f'` Freunde, `'a'` alle), `n`, `ph`, `at`, `upd`, `name` | Kopie zum Zeigen; Original privat unter `users/{uid}/hls` |
 | `stidx/{uid}` | `l: [{s, exp, lv}]` (laufende Stories) | Freunde und Abonnenten |
-| `stories/{uid}/items/{sid}` | `by`, `lv` (`'f'`, `'a'`, `'g'` + `to`), `exp` (Timestamp, ≤ 49 h), `tg` (uid[], ≤ 20, Markierte sehen die Story bis Ablauf und dürfen nur sich entfernen) + `img/{n}` (Bild, Base64) + `v/{uid}` `{at, name, lk}` | bis Ablauf in der Stufe, danach nur Besitzer |
+| `stories/{uid}/items/{sid}` | `by`, `lv` (`'f'`, `'a'`, `'g'` + `to`), `exp` (Timestamp, ≤ 49 h), `tg` (uid[], ≤ 20, Markierte sehen die Story bis Ablauf und dürfen nur sich entfernen) + `st: 1` (Bild in Storage `stories/{uid}/{sid}`) bzw. alt `img/{n}` (Bild, Base64) + `v/{uid}` `{at, name, lk}` | bis Ablauf in der Stufe, danach nur Besitzer |
 | `tagIn/{markierter}/items/{id}` | „Fotos mit mir“ (seit Regeln (19), 10.12.2026): `k` (`'p'` Foto, `'s'` Story), `t` (Reise bzw. Story-Besitzer), `p` (Foto-/Story-ID), `by`, `byn` (≤ 60), `pl` (Ort, ≤ 120), `at` (ms), `sh` (bool, im Profil zeigen; neu immer `false`). ID: Foto `{reise}_{foto}`, Story `s_{besitzer}_{story}` | lesen: die Person selbst; Freunde nur mit `sh == true`. Anlegen: wer markiert (Foto: Mitreisende; Story: Besitzer). Ändern: nur die Person, nur `sh`. Löschen: Person, Markierender, Mitreisende der Reise |
 | `planIn/{empfänger}/items/{uid}_{pid}` | `by`, `byn`, `pid`, `z`, `o` (≤ 5), `from`, `to`, `msg` (≤ 300), `until`, `at`, `nt` | Reise ankündigen (Kopie je Empfänger) |
 | `planTips/{uid}/items/{id}` | `from`, `fromN`, `pid`, `kind` (`'p'`/`'t'`), `n`, `c`, `la`, `lo`, `addr`, `rate`, `note` (≤ 600), `at`, `st` (`''`, `'m'`, `'h'`) | Tipps an den Reisenden |
@@ -182,6 +197,6 @@ Geprüft am 10.12.2026 mit `tools/altlasten/pruefen.mjs` (Action „Firebase Fun
 | `chats.read` / `mute` / `hide` / `look` | 8 / 1 / 1 / 1 von 9 Chats | Web-App übernimmt nach `chread`/`chcfg` und löscht den eigenen Eintrag |
 | `trips` mit `deleted: true` | 10 von 26 | leere Hüllen gelöschter Reisen (andere Geräte bekommen so das Löschen mit) |
 
-Noch als Base64 in Firestore (später nach Storage wie die Reisefotos): Chat-Bilder 16 (5,5 MB), Sprachnachrichten-Teile 35 (3,3 MB), Empfehlungen in `recs` 6 (1,6 MB), Profilbilder 2 (0,2 MB), Stories 1. Reisefotos: keine mehr.
+Noch als Base64 in Firestore (Stand 10.12.; Umzug nach Storage seit 13.12.2026 vorbereitet, siehe oben): Chat-Bilder 16 (5,5 MB), Sprachnachrichten-Teile 35 (3,3 MB), Empfehlungen in `recs` 6 (1,6 MB), Profilbilder 2 (0,2 MB), Stories 1. Reisefotos: keine mehr.
 
 Offen, nach Schritt 4 zu entscheiden: die ganze Reise als ein JSON-Text (`json`). Gleichzeitiges Bearbeiten hängt am Abgleich in der App.

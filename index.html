@@ -9582,6 +9582,10 @@ body.k2e #pfoView.main .chi-in{padding-bottom:calc(var(--sab) + 84px)}
 #plView .pl-zb.plh-src,#plView .pl-zb.plh-gap{visibility:hidden}
 #plView .pl-zb.plh-drag{position:fixed;margin:0;z-index:40;pointer-events:none;will-change:transform;border-radius:16px;background:var(--plis,var(--sheet,#fff));box-shadow:0 14px 34px rgba(20,22,30,.24)}
 body.plhdrag,body.plhdrag *{-webkit-user-select:none !important;user-select:none !important;-webkit-touch-callout:none}
+
+/* Bilder aus Storage (16b-speicher.js): Platzhalter beim Nachladen, fehlgeschlagen = unsichtbar */
+img.st-ld{background:rgba(127,127,127,.14)}
+img.st-x{opacity:0}
 /*@@ ende @@*/
 </style>
 </head>
@@ -11167,7 +11171,7 @@ function frWatch(){
   // eigenes Profil live: Änderungen von einem anderen Gerät (Bild, Name, Einstellungen) erscheinen ohne Neuladen
   var meFirst = true, meSig = null;
   frUnsub.push(fbDb.collection("profiles").doc(uid0).onSnapshot(function(d){ var v = d.exists ? d.data() : null, sg = JSON.stringify(v);
-    if(!meFirst && sg===meSig) return; meSig = sg; PROF = v; refreshSettings(); navAv(); if(profOpen) renderProfile(); if(!meFirst) stRowRender();
+    if(!meFirst && sg===meSig) return; meSig = sg; pfPh(v); PROF = v; refreshSettings(); navAv(); if(profOpen) renderProfile(); if(!meFirst) stRowRender();
     if(meFirst){ meFirst = false; setTimeout(invCheck, 1200); setTimeout(vlCheck, 1500); } }, function(){}));
   var FI = [], FO = [], NAMES = FRNAMES, gotI = false, gotO = false, folOk = null, mailDone = {};
   var nameOf = function(u, alt){ if(u) pfWatch(u); return NAMES[u] || alt || ""; };   // Name/Creator kommen live über pfGot, danach FRUPD
@@ -12602,7 +12606,16 @@ function recCollect(){
   return out;
 }
 function recCmHTML(r, cls){ return (r.cm||[]).map(function(c){ return "<p"+(cls ? " class=\""+cls+"\"" : "")+">"+ic("comment", "ii")+" "+(c.name ? "<b>"+esc(atn(c.name))+"</b> " : "")+esc(c.text)+"</p>"; }).join(""); }
-function recSig(r){ return JSON.stringify([r.n, r.c, r.la, r.lo, r.rating, r.hl, r.note, r.cm, r.trip, r.ph, !!r.all]); }
+// "st" in der Signatur: mit Storage einmal alle Empfehlungen neu schreiben (Bilder wandern dabei aus Firestore in Dateien, 13.12.2026)
+function recSig(r){ return JSON.stringify([r.n, r.c, r.la, r.lo, r.rating, r.hl, r.note, r.cm, r.trip, r.ph, !!r.all, spOn() ? "st" : ""]); }
+// Bilder einer Empfehlung nach Storage: recs/{ich}/… (lesen Freunde) bzw. pub/{ich}/… (öffentliche Orte, lesen alle Angemeldeten). Ergebnis: ["st:pfad", …];
+// geht das nicht, bleiben es data:-Bilder wie früher. Dateiname = Schlüssel + Inhalts-Prüfsumme (gleiches Bild = gleiche Datei).
+function recStUp(me, k, all, th){ if(!spOn() || !th.length) return Promise.resolve(th);
+  var dir = (all ? "pub/" : "recs/")+me+"/"+String(k).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80)+"_";
+  return Promise.all(th.map(function(d){ var b = d2blob(d); return spHash(b).then(function(h){ var p = dir+h; return spPut(p, b, {contentType:"image/jpeg"}).then(function(){ return "st:"+p; }); }); }))
+    .catch(function(e){ errNote("Storage-Upload Empfehlung: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return th; }); }
+// eigene Dateien, auf die eine Empfehlung nicht mehr zeigt, löschen
+function recStGone(old, now){ var keep = {}; (now||[]).forEach(function(u){ keep[u] = 1; }); (old||[]).forEach(function(u){ if(spIs(u) && !keep[u] && /^st:(recs|pub)\//.test(u)) spDel(u.slice(3)).catch(function(){}); }); }
 /* Öffentliche Empfehlungen: pub/{uid}_{Schlüssel}, mit Geohash (gh) für die Suche nach Gebiet */
 var GH32 = "0123456789bcdefghjkmnpqrstuvwxyz";
 function geohash(la, lo, prec){
@@ -12629,14 +12642,16 @@ function recSync(){
     jobs.push(Promise.all(r.ph.map(recThumb)).then(function(th){
       // Dokumentgröße begrenzen: so viele Fotos wie hineinpassen (neueste zuerst behalten)
       th = th.filter(Boolean); var tot = th.reduce(function(a, x){ return a + x.length; }, 0); while(th.length > 1 && tot > 850000){ tot -= th.shift().length; }
-      var doc = {by:me, n:r.n, c:r.c, la:r.la, lo:r.lo, addr:r.addr, rating:r.rating, hl:r.hl, note:r.note, cm:r.cm||[], trip:r.trip, photos:th.filter(Boolean), at:Date.now(), name:(PROF && PROF.name)||""};
-      return recCol(me).doc(k).set(doc).then(function(){
+      var old = [];
+      return recCol(me).doc(k).get().then(function(d){ old = (d.exists && d.data().photos) || []; }, function(){}).then(function(){ return recStUp(me, k, r.all, th); }).then(function(ph){
+      var doc = {by:me, n:r.n, c:r.c, la:r.la, lo:r.lo, addr:r.addr, rating:r.rating, hl:r.hl, note:r.note, cm:r.cm||[], trip:r.trip, photos:ph.filter(Boolean), at:Date.now(), name:(PROF && PROF.name)||""};
+      return recCol(me).doc(k).set(doc).then(function(){ recStGone(old, doc.photos);
         // öffentlich: zusätzlich in pub (nicht öffentlich: dort entfernen, falls vorhanden)
         return r.all ? pubCol().doc(me+"_"+k).set(pubDoc(r, doc.photos)) : pubCol().doc(me+"_"+k).delete().catch(function(){});
-      });
+      }); });
     }).catch(function(){ delete next[k]; }));
   });
-  Object.keys(prev).forEach(function(k){ if(!want[k]) jobs.push(recCol(me).doc(k).delete().then(function(){ return pubCol().doc(me+"_"+k).delete().catch(function(){}); }).catch(function(){ next[k] = prev[k]; })); });
+  Object.keys(prev).forEach(function(k){ if(!want[k]) jobs.push(recCol(me).doc(k).get().then(function(d){ recStGone((d.exists && d.data().photos) || [], []); }, function(){}).then(function(){ return recCol(me).doc(k).delete(); }).then(function(){ return pubCol().doc(me+"_"+k).delete().catch(function(){}); }).catch(function(){ next[k] = prev[k]; })); });
   Promise.all(jobs).then(function(){ lsSet(SK, JSON.stringify(next)); recBusy = false; }, function(){ recBusy = false; });
 }
 function recWipe(){ if(!fbDb || !acct.user) return; var me = acct.user.uid;
@@ -13917,8 +13932,10 @@ function dcvSendMenu(btn){
 }
 function dcvSendTo(u, key){
   var r = DC.byKey[key || (DCV && DCV.key)]; closeJpMore(); if(!r) return; var cid = chWith(u); if(!cid) return;
-  var pl = {n:r.n, c:r.c, la:+r.la, lo:+r.lo, addr:r.addr||"", trip:r.trip||""}; if(r.rating) pl.rating = r.rating; var u0 = (r.photos||[])[DCV ? DCV.i : 0]; if(u0) pl.ph = u0;
-  dcvClose(); closeDcPage(); openChPage(cid, function(){ chDraft = pl; renderChDraft(); setTimeout(function(){ var i = $("chIn"); if(i) i.focus(); }, 80); });
+  var pl = {n:r.n, c:r.c, la:+r.la, lo:+r.lo, addr:r.addr||"", trip:r.trip||""}; if(r.rating) pl.rating = r.rating; var u0 = (r.photos||[])[DCV ? DCV.i : 0];
+  // Bild aus Storage (st:…) als kleines Bild mitschicken: Empfänger dürfen die Datei evtl. nicht lesen (Empfehlungen nur für Freunde)
+  (spIs(u0) ? spData(u0) : Promise.resolve(u0)).then(function(d){ if(d) pl.ph = d;
+    dcvClose(); closeDcPage(); openChPage(cid, function(){ chDraft = pl; renderChDraft(); setTimeout(function(){ var i = $("chIn"); if(i) i.focus(); }, 80); }); });
 }
 function dcAdd(key, dk, tid){
   closeJpMore(); tid = tid || S.cur;
@@ -13942,7 +13959,7 @@ function gsPeopleSearch(q){
   gsT = setTimeout(function(){
     fbDb.collection("profiles").where("nameLower", ">=", q).where("nameLower", "<=", q+"\uf8ff").orderBy("nameLower").limit(8).get().then(function(qs){
       if(gsQ.replace(/^@/, "").toLowerCase()!==q) return;
-      gsPeople = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted && srchOk(d.id, d.data()); }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; if(v.creator===true) subCount(d.id, function(){ if(gsPage) renderGs(); }); return {uid:d.id, name:v.name, photo:v.photo||""}; }); gsBusy = false; renderGs();
+      gsPeople = qs.docs.filter(function(d){ return d.id!==acct.user.uid && !d.data().deleted && srchOk(d.id, d.data()); }).map(function(d){ var v = d.data(); CREATOR[d.id] = v.creator===true; if(v.creator===true) subCount(d.id, function(){ if(gsPage) renderGs(); }); return {uid:d.id, name:v.name, photo:pfPh(v)}; }); gsBusy = false; renderGs();
     }, function(){ gsBusy = false; gsPeople = []; renderGs(); });
   }, 280);
 }
@@ -15002,7 +15019,7 @@ function chPlsOpen(){ if(!chOpen) return; var L = chPlsList(), me = acct.user &&
    Kostenlos in Firestore wie Sprachnachrichten: jedes Foto (max. 1600 px, JPEG) als eigenes Dokument chats/{cid}/msgs/{id} = {from, img}
    OHNE „at“ (die Verlaufsabfrage lädt es nie mit), geholt erst beim Ansehen. Die Nachricht trägt al = [{id, th (kleines Vorschaubild), w, h}].
    Bestehende msgs-Regeln genügen. */
-var CHALMAX = 10, CHALT = {}, CHALF = {};
+var CHALMAX = 10, CHALT = {}, CHALF = {}, CHALST = {};   // CHALST: Foto liegt in Storage (al[i].st)
 function chAlLbl(al){ var n = (al||[]).length; return n===1 ? "Foto" : n+" Fotos"; }
 function chImgData(file, max, q, lim){ return new Promise(function(res, rej){ var url = URL.createObjectURL(file), im = new Image();
   im.onload = function(){ var k = Math.min(1, max/Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth*k)), h = Math.max(1, Math.round(im.naturalHeight*k)), c = document.createElement("canvas");
@@ -15023,7 +15040,10 @@ function chAlSend(txt){ var me = acct.user.uid, cid = chOpen, u = chPartner(cid)
   var msg = {from:me, t:txt, at:now, al:items}, re = chRe; if(re) msg.re = re;
   var names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u); var read = {}; read[me] = now; var typ = {}; typ[me] = 0; CHTYP.at = 0;
   chSending = true; chDraft = null; if(inp){ inp.value = ""; chGrow(); } renderChDraft(); chRe = null; renderChRe(); chSugSet(null); chDrSave();
-  Promise.all(L.map(function(it, i){ return mref.doc(items[i].id).set({from:me, img:it.d}); })).then(function(){
+  // seit 13.12.2026: Bild als Datei chats/{cid}/img/{id} in Storage (al[i].st = 1, Regeln (4)); geht das nicht, wie früher als Dokument {from, img}
+  var viaFs = function(){ return Promise.all(L.map(function(it, i){ delete items[i].st; return mref.doc(items[i].id).set({from:me, img:it.d}); })); };
+  (spOn() ? Promise.all(L.map(function(it, i){ return spPut("chats/"+cid+"/img/"+items[i].id, d2blob(it.d), {contentType:"image/jpeg", customMetadata:{by:me}}).then(function(){ items[i].st = 1; }); }))
+    .catch(function(e){ errNote("Storage-Upload Chatfoto: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return viaFs(); }) : viaFs()).then(function(){
     var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
     b.set(cref, chDocSet(cid, {at:now, last:{t:txt.slice(0, 140), from:me, at:now, place:chAlLbl(items), ph:true}, typ:typ}), {merge:true});
     b.set(mref.doc(), msg); return b.commit(); }).then(function(){ chSending = false; }, function(e){ chSending = false; chDraft = {al:L}; renderChDraft(); if(inp && !inp.value){ inp.value = txt; chCompUpd(); }
@@ -15031,11 +15051,13 @@ function chAlSend(txt){ var me = acct.user.uid, cid = chOpen, u = chPartner(cid)
 // Raster wie bei Instagram/iMessage: 1 groß, 2 nebeneinander, 3 = eins groß + zwei, ab 4 ein 2×2-Raster mit „+n“
 function chAlHTML(m){ var al = m.al || [], n = al.length, k = esc(m.id), cid = chOpen; if(!n) return "";
   var show = al.slice(0, 4), cls = n===1 ? "n1" : n===2 ? "n2" : n===3 ? "n3" : "n4";
+  al.forEach(function(it){ if(it.st) CHALST["ca:"+cid+":"+it.id] = 1; });
   return "<div class=\"ch-al "+cls+"\">"+show.map(function(it, i){ var key = "ca:"+cid+":"+it.id; CHALT[key] = it.th; var src = CHALF[key] || it.th;
     return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+src+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+"</div>"; }
 function chAlView(mid, i){ var m = chMsgById(mid); if(!m || !m.al) return; var cid = chOpen;
   chGal(m.al.map(function(it){ return "ca:"+cid+":"+it.id; }), i, {trip:m.from===(acct.user && acct.user.uid) ? "Von dir" : "Von "+chName(m.from)}); }
 function chAlGet(key){ if(CHALF[key]) return Promise.resolve(CHALF[key]); if(!fbDb) return Promise.resolve(null); var p = key.split(":");
+  if(CHALST[key]) return spLoad("chats/"+p[1]+"/img/"+p[2]).then(function(u){ CHALF[key] = u; return u; }, function(){ return null; });
   return fbDb.collection("chats").doc(p[1]).collection("msgs").doc(p[2]).get().then(function(d){ var v = d.exists && d.data(); if(!v || typeof v.img!=="string") return null; CHALF[key] = v.img; return v.img; }, function(){ return null; }); }
 /* Chat-Dokument beim Senden ergänzen: Zweier-Chat mit members/names (legt ihn bei Bedarf an), Gruppe nur at/last/read/typ (Mitglieder bleiben) */
 function chIsGrp(cid){ var c = CH.byId[cid]; return !!(c && c.grp) || /^g[a-z0-9]+$/i.test(String(cid||"")) && String(cid).indexOf("_") < 0; }
@@ -15653,7 +15675,25 @@ function vrWave(pk, dur){ var n = Math.max(18, Math.min(40, Math.round(12 + dur 
   for(var i = 0; i < n; i++){ var a = Math.floor(i * pk.length / n), z = Math.max(a + 1, Math.floor((i + 1) * pk.length / n)), m = 0;
     for(var j = a; j < z && j < pk.length; j++) if(pk[j] > m) m = pk[j]; out += Math.min(9, Math.round(m / mx * 9)); }
   return out; }
+/* seit 13.12.2026: Ton als Datei chats/{cid}/vo/{id} in Storage (vo.st = 1, n = 0, Regeln (4)); geht das nicht, wie früher in Teilen als Base64 */
 function vrSend(cid, bl, dur, pk){
+  var me = acct.user && acct.user.uid; if(!me || !fbDb || !cid) return;
+  if(!spOn()){ vrSendFs(cid, bl, dur, pk); return; }
+  var cref = fbDb.collection("chats").doc(cid), mref = cref.collection("msgs"), aid = mref.doc().id, mt = String(bl.type || "audio/mp4").split(";")[0].trim() || "audio/mp4";
+  if(bl.size >= 6*1024*1024){ toast("Die Sprachnachricht ist zu groß", false); return; }
+  spPut("chats/"+cid+"/vo/"+aid, bl, {contentType:mt, customMetadata:{by:me}}).then(function(){
+    CHAUD[aid] = URL.createObjectURL(bl);
+    var now = Date.now(), u = chPartner(cid), b = fbDb.batch(), msg = {from:me, t:"", at:now, vo:{id:aid, st:1, n:0, d:Math.round(dur * 10) / 10, mt:mt, wv:vrWave(pk, dur)}};
+    if(chRe && chOpen===cid){ msg.re = chRe; chRe = null; renderChRe(); chDrSave(); }
+    b.set(cref, chDocSet(cid, {at:now, last:{t:"Sprachnachricht · "+vrFmt(dur), from:me, at:now, place:"", ph:false, vo:true}}), {merge:true});
+    b.set(mref.doc(), msg);
+    if(chOpen===cid) chNewDone(u);
+    return b.commit().then(function(){ if(chMsgErr && chOpen===cid) chOpenConv(cid); }, function(e){
+      spDel("chats/"+cid+"/vo/"+aid).catch(function(){});
+      toast("Sprachnachricht nicht gesendet: "+((e && e.code)==="permission-denied" ? "keine Berechtigung" : (e && e.message) || ""), false); });
+  }, function(e){ errNote("Storage-Upload Sprachnachricht: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); vrSendFs(cid, bl, dur, pk); });
+}
+function vrSendFs(cid, bl, dur, pk){
   var me = acct.user && acct.user.uid; if(!me || !fbDb || !cid) return;
   var fr = new FileReader();
   fr.onerror = function(){ toast("Sprachnachricht konnte nicht gelesen werden", false); };
@@ -15685,6 +15725,7 @@ function vpStop(){ if(VP.el && !VP.el.paused) try { VP.el.pause(); } catch(e){} 
 function vpLoad(vo, cid){
   if(CHAUD[vo.id]) return Promise.resolve(CHAUD[vo.id]);
   if(!fbDb) return Promise.reject(new Error("offline"));
+  if(vo.st) return spLoad("chats/"+cid+"/vo/"+vo.id).then(function(u){ return (CHAUD[vo.id] = u); });
   var mref = fbDb.collection("chats").doc(cid).collection("msgs"), ids = [];
   for(var i = 0; i < (vo.n || 1); i++) ids.push(i ? vo.id+"_"+i : vo.id);
   return Promise.all(ids.map(function(id){ return mref.doc(id).get(); })).then(function(ds){
@@ -16138,7 +16179,8 @@ function chiTrips(c){ if(c.trip){ var lid = rcLocal(c.trip); return lid ? [lid] 
 function chiDomain(u){ try { return new URL(u).hostname.replace(/^www\./, ""); } catch(e){ return u; } }
 function chiRow(icn, label, val, act, attrs, cls){ return "<button type=\"button\" class=\"chi-row"+(cls ? " "+cls : "")+"\" data-act=\""+act+"\""+(attrs||"")+"><span class=\"chi-ri\">"+ic(icn)+"</span><span class=\"chi-rt\">"+label+"</span>"+
   (cls==="del" ? "" : "<span class=\"chi-rv\">"+(val!=null ? esc(String(val)) : "")+ic("chev")+"</span>")+"</button>"; }
-function chiBg(c){ var u = c.grp ? "" : chPartner(c.id), p = u && CHPROF[u]; return p && p.photo ? p.photo : ""; }
+function chiBg(c){ var u = c.grp ? "" : chPartner(c.id), p = u && CHPROF[u], ph = p && p.photo ? spSrc(p.photo) : "";
+  if(spIs(ph)){ spUrl(ph).then(function(){ if(CHI && CHI.cid===c.id && typeof chiRender==="function") chiRender(); }, function(){}); return ""; } return ph; }
 function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, grp = chIsGrp(CHI.cid), u = grp ? "" : chPartner(CHI.cid), nm = grp ? chGrpName(c) : chName(u);
   var trips = chiTrips(c), polls = chiPolls(), open = polls.filter(function(m){ return !m.poll.end; }).length, mu = chMuted(c), bg = chiBg(c);
   var sub = grp ? (c.trip ? "Reisechat · " : "")+(c.members||[]).length+" Mitglieder" : (trips.length ? trips.length+(trips.length===1 ? " gemeinsame Reise" : " gemeinsame Reisen") : frStLbl(frState(u)));
@@ -16655,10 +16697,12 @@ function pfWatch(u){
 function pfTrim(){ var K = Object.keys(PFL.s); if(K.length <= PFL.max) return;
   K.sort(function(a, b){ return PFL.s[a].at - PFL.s[b].at; }).slice(0, K.length - PFL.max).forEach(function(u){ var e = PFL.s[u]; delete PFL.s[u]; if(e && e.un) try { e.un(); } catch(x){} }); }
 function pfStop(){ Object.keys(PFL.s).forEach(function(u){ var e = PFL.s[u]; if(e && e.un) try { e.un(); } catch(x){} }); PFL.s = {}; clearTimeout(PFL.tm); PFL.tm = 0; PFL.cr = false; }
+// Profilbild: neu in Storage (photoSt = "st:profiles/{uid}/…", seit 13.12.2026), alt Base64 in photo; setzt photo im gelesenen Objekt
+function pfPh(v){ if(v && v.photoSt) v.photo = v.photoSt; return (v && v.photo) || ""; }
 // neuer Stand eines Profils (aus dem Zuhörer oder einem einmaligen Laden)
 function pfGot(u, v){
   if(!u || !v) return;
-  var o = CHPROF[u] || {}, n = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}, cr = v.creator===true;
+  var o = CHPROF[u] || {}, n = {name:v.name||"", photo:pfPh(v), deleted:!!v.deleted}, cr = v.creator===true;
   var crCh = (CREATOR[u]===true)!==cr; CREATOR[u] = cr; if(crCh) PFL.cr = true;
   CHPROF[u] = n;
   if(v.name){ FRNAMES[u] = v.name; if(u in INVN) INVN[u] = v.name; if(u in OWNN) OWNN[u] = v.name; if(ntNames[u]) ntNames[u] = atn(v.name); }
@@ -18271,7 +18315,8 @@ function acctWipe(me){
   }).then(function(){ return fbDb.collection("abos").doc(me).delete(); }));
   var an = typeof anWipe==="function" ? quiet(anWipe(me, each)) : Promise.resolve(); // Ankündigungen, Eingang, erhaltene Tipps
   var frl = typeof frlWipe==="function" ? quiet(frlWipe(me)) : Promise.resolve(); // Standort bei Freunden + eigene Einstellungen
-  return Promise.all([trips, inv, fol, frq, pub, abo, an, frl]).then(function(){
+  var avf = avStPath() ? quiet(spDel(avStPath())) : Promise.resolve(); // Profilbild-Datei in Storage
+  return Promise.all([trips, inv, fol, frq, pub, abo, an, frl, avf]).then(function(){
     // zuletzt Benutzername freigeben und Profil durch den Platzhalter ersetzen (ohne Foto, nicht mehr suchbar)
     return (low ? quiet(fbDb.collection("usernames").doc(low).delete()) : Promise.resolve()).then(function(){
       return fbDb.collection("profiles").doc(me).set({name:DELN, nameLower:DELN.toLowerCase(), deleted:true, at:Date.now()});
@@ -18864,9 +18909,13 @@ function setAvatar(file){
 function avSrcKey(){ return "rp-avsrc-"+(acct.user ? acct.user.uid : ""); }
 function avSrcKeep(im){ try { var k = Math.min(1, 900/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k);
   c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); var d = c.toDataURL("image/jpeg", .82); c.width = c.height = 0; if(!lsSet(avSrcKey(), d)) localStorage.removeItem(avSrcKey()); } catch(e){} }
-function avEdit(){ var src = lsGet(avSrcKey()) || (PROF && PROF.photo); if(!src) return; var im = new Image();
-  im.onload = function(){ avCrop(im, src); }; im.onerror = function(){ toast("Bild konnte nicht gelesen werden.", false); }; im.src = src; }
-function avDel(){ if(!acct.user || !fbDb) return; fbDb.collection("profiles").doc(acct.user.uid).set({photo:window.firebase.firestore.FieldValue.delete()}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF); delete PROF.photo; try { localStorage.removeItem(avSrcKey()); } catch(e){} navAv(); refreshSettings(); if(profOpen) renderProfile(); toast("Profilbild entfernt", false); }, function(){ toast("Entfernen fehlgeschlagen", false); }); }
+function avEdit(){ var src0 = lsGet(avSrcKey()) || (PROF && PROF.photo); if(!src0) return;
+  spData(src0).then(function(src){ if(!src){ toast("Bild konnte nicht gelesen werden.", false); return; } var im = new Image();
+    im.onload = function(){ avCrop(im, src); }; im.onerror = function(){ toast("Bild konnte nicht gelesen werden.", false); }; im.src = src; }); }
+// Profilbild-Datei in Storage (photoSt = "st:profiles/{uid}/av_{hash}"), nur eigene; alte Datei nach dem Wechsel löschen
+function avStPath(){ return PROF && spIs(PROF.photoSt) && PROF.photoSt.indexOf("st:profiles/"+acct.user.uid+"/")===0 ? PROF.photoSt.slice(3) : ""; }
+function avDel(){ if(!acct.user || !fbDb) return; var FV = window.firebase.firestore.FieldValue, old = avStPath();
+  fbDb.collection("profiles").doc(acct.user.uid).set({photo:FV.delete(), photoSt:FV.delete()}, {merge:true}).then(function(){ if(old) spDel(old).catch(function(){}); PROF = Object.assign({}, PROF); delete PROF.photo; delete PROF.photoSt; try { localStorage.removeItem(avSrcKey()); } catch(e){} navAv(); refreshSettings(); if(profOpen) renderProfile(); toast("Profilbild entfernt", false); }, function(){ toast("Entfernen fehlgeschlagen", false); }); }
 function avMenu(){
   if(!PROF || !PROF.name){ toast("Lege zuerst einen Benutzernamen fest.", false); accGo("s-uname"); openSettings(); return; }
   var pick = function(){ var avi = $("avIn"); if(avi) avi.click(); };
@@ -18874,7 +18923,13 @@ function avMenu(){
   askChoice("Profilbild", "", [{lbl:"Ausschnitt bearbeiten", fn:avEdit}, {lbl:"Anderes Bild wählen", fn:pick}, {lbl:"Entfernen", cls:"del", fn:function(){ askConfirm("Profilbild entfernen?", "", "Entfernen", avDel); }}]);
 }
 function avSave(d){
-  fbDb.collection("profiles").doc(acct.user.uid).set({photo:d}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {photo:d}); fxXfade(function(){ navAv(); refreshSettings(); if(profOpen) renderProfile(); }, 300); toast("Profilbild gespeichert", false); },
+  var me = acct.user.uid, old = avStPath(), FV = window.firebase.firestore.FieldValue, np = "";
+  // seit 13.12.2026 nach Storage (Regeln (4)); ohne Storage wie früher als Base64 im Profil
+  var up = !spOn() ? Promise.resolve({photo:d, photoSt:FV.delete()}) : (function(){ var b = d2blob(d); return spHash(b).then(function(h){ np = "profiles/"+me+"/av_"+h;
+    return spPut(np, b, {contentType:"image/jpeg"}).then(function(){ SPU[np] = SPU[np] || URL.createObjectURL(b); return {photoSt:"st:"+np, photo:FV.delete()}; }); }); })();
+  up.then(function(o){ return fbDb.collection("profiles").doc(me).set(o, {merge:true}); }).then(function(){
+    if(old && old!==np) spDel(old).catch(function(){});
+    PROF = Object.assign({}, PROF, {photo:np ? "st:"+np : d}); if(np) PROF.photoSt = "st:"+np; else delete PROF.photoSt; fxXfade(function(){ navAv(); refreshSettings(); if(profOpen) renderProfile(); }, 300); toast("Profilbild gespeichert", false); },
     function(e){ toast("Profilbild nicht gespeichert: "+(e && e.message), false); });
 }
 function avCrop(im, url){
@@ -20120,7 +20175,7 @@ document.addEventListener("keydown", function(e){ if(e.key!=="Escape" || e.defau
    - stidx/{uid} = {l:[{s, exp, lv}]} Verzeichnis der laufenden Stories (lesen Freunde + Abonnenten); die Stories selbst gibt der Server
      nur bis Ablauf und nur an die gewählte Stufe heraus (Regel), danach nur dem Besitzer (Archiv).
    - users/{uid}/cfg/story = {dur: 24|48} ---------- */
-var ST = {own:[], by:{}, at:0, busy:false}, stUnsub = null, STED = null, STV = null, STIMG = {}, STVW = null, STAR = false;
+var ST = {own:[], by:{}, at:0, busy:false}, stUnsub = null, STED = null, STV = null, STIMG = {}, STVW = null, STAR = false, STSP = {};   // STSP: Story-Bild liegt in Storage (st = 1, seit 13.12.2026)
 var STSEEN = (function(){ try { return JSON.parse(lsGet("rp-stseen")||"{}") || {}; } catch(e){ return {}; } })();
 function stCol(u){ return fbDb.collection("stories").doc(u).collection("items"); }
 function stDur(){ var v = acct.user ? +lsGet("rp-stdur-"+acct.user.uid) : 0; return v===24 ? 24 : 48; }
@@ -20128,7 +20183,7 @@ function stDurSet(h){ if(!acct.user) return; h = +h===24 ? 24 : 48; lsSet("rp-st
   if(fbDb) fbDb.collection("users").doc(acct.user.uid).collection("cfg").doc("story").set({dur:h}, {merge:true}).catch(function(){}); }
 function stTs(ms){ var T = window.firebase && window.firebase.firestore && window.firebase.firestore.Timestamp; return T ? T.fromMillis(ms) : new Date(ms); }
 function stMs(v){ return v && typeof v.toMillis==="function" ? v.toMillis() : v instanceof Date ? v.getTime() : +v || 0; }
-function stRow1(d){ var v = d.data()||{}; return {id:d.id, tx:String(v.tx||"").slice(0, 200), by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||"", an:v.an && v.an.pid ? v.an : null, tg:Array.isArray(v.tg) ? v.tg.slice(0, 20) : []}; }
+function stRow1(d){ var v = d.data()||{}; if(v.st) STSP[d.id] = 1; return {id:d.id, tx:String(v.tx||"").slice(0, 200), by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||"", an:v.an && v.an.pid ? v.an : null, tg:Array.isArray(v.tg) ? v.tg.slice(0, 20) : []}; }
 function stLive(x){ return x.exp > Date.now(); }
 function stOwnLive(){ return ST.own.filter(stLive).sort(function(a, b){ return a.at - b.at; }); }
 function stOwnGet(id){ return ST.own.filter(function(x){ return x.id===id; })[0]; }
@@ -20176,8 +20231,15 @@ function stRowHTML(){
 function stRowRender(){ var el = $("stRowBox"); if(el) el.innerHTML = stRowHTML(); }
 function stAgo(at){ var m = Math.max(1, Math.round((Date.now() - at)/60000)); return m < 60 ? "vor "+m+" Min." : "vor "+Math.round(m/60)+" Std."; }
 function stLeft(exp){ var m = Math.round((exp - Date.now())/60000); if(m <= 0) return "abgelaufen"; return m < 60 ? "noch "+m+" Min." : "noch "+Math.round(m/60)+" Std."; }
-function stImg(owner, sid){ if(STIMG[sid]) return Promise.resolve(STIMG[sid]);
-  return stCol(owner).doc(sid).collection("img").doc("0").get().then(function(d){ var v = d.exists && (d.data()||{}).d; if(v) STIMG[sid] = v; return v || null; }, function(){ return null; }); }
+// Markierte geändert: Story-Datei in Storage mit neuen Metadaten (tg) erneut hochladen – die Storage-Regel liest die Sichtbarkeit dort
+function stTagSync(x){ var me = acct.user && acct.user.uid; if(!me || !x || x.by!==me || !STSP[x.id] || !stLive(x)) return;
+  var p = "stories/"+me+"/"+x.id, md = {by:me, lv:x.lv, exp:String(x.exp)}; if(x.to && x.to.length) md.to = x.to.join(","); if(x.tg && x.tg.length) md.tg = x.tg.join(",");
+  spLoad(p).then(function(u){ return fetch(u).then(function(r){ return r.blob(); }); }).then(function(bl){ return spPut(p, bl, {contentType:"image/jpeg", customMetadata:md}); })
+    .catch(function(e){ errNote("Story-Markierte in Storage: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); }); }
+// Bild: neu Datei stories/{besitzer}/{sid} in Storage (Story st = 1), alt Base64 in img/0; unbekannt (z. B. „Fotos mit mir“): erst img/0, sonst Storage
+function stImgSt(owner, sid){ return spLoad("stories/"+owner+"/"+sid).then(function(u){ STIMG[sid] = u; return u; }, function(){ return null; }); }
+function stImg(owner, sid){ if(STIMG[sid]) return Promise.resolve(STIMG[sid]); if(STSP[sid]) return stImgSt(owner, sid);
+  return stCol(owner).doc(sid).collection("img").doc("0").get().then(function(d){ var v = d.exists && (d.data()||{}).d; if(v){ STIMG[sid] = v; return v; } return stImgSt(owner, sid); }, function(){ return stImgSt(owner, sid); }); }
 // Vorschaubild 560 px für veröffentlichte Highlights
 function stThumb(sid){ return stImg(acct.user.uid, sid).then(function(d){ if(!d) return null; return new Promise(function(res){ var im = new Image(); im.onload = function(){ var k = Math.min(1, 560/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
   c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", .72)); }; im.onerror = function(){ res(null); }; im.src = d; }); }); }
@@ -20295,7 +20357,7 @@ function stBackTo(fr){ if(!fr || !acct.user) return; var me = acct.user.uid; if(
 function stDel(sid){ var x = stOwnGet(sid); if(!x) return; if(STV) STV.pause = true;
   askConfirm("Story löschen?", "Sie verschwindet sofort für alle und aus deinem Archiv.", "Löschen", function(){
     var me = acct.user.uid, c = stCol(me).doc(sid);
-    c.collection("img").doc("0").delete().catch(function(){}); c.delete().catch(function(){});
+    c.collection("img").doc("0").delete().catch(function(){}); c.delete().catch(function(){}); spDel("stories/"+me+"/"+sid).catch(function(){});
     ST.own = ST.own.filter(function(y){ return y.id!==sid; }); stIdxWrite(); HL.forEach(function(h){ var n = h.it.length; h.it = h.it.filter(function(y){ return !(y.t==="st" && y.p===sid); });
       if(h.it.length!==n){ hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:Date.now()}).catch(function(){}); hlPub(h); } });
     stClose(); stRowRender(); if(STAR) stArRender(); toast("Story gelöscht", false); }, null); }
@@ -20373,13 +20435,18 @@ function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.use
   var tgs = (U.tg || []).slice(0, 20); if(tgs.length) d.tg = tgs;
   var x = {id:ref.id, tx:tx, by:me, lv:U.lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};
   U.busy = true; stRender();
-  var b = fbDb.batch(); b.set(ref, d); b.set(ref.collection("img").doc("0"), {d:U.img});
+  // seit 13.12.2026: Bild als Datei stories/{ich}/{sid} in Storage; Sichtbarkeit zusätzlich in den Metadaten (Storage-Regeln (4) lesen höchstens 2 Dokumente)
+  var md = {by:me, lv:U.lv, exp:String(exp)}; if(d.to) md.to = d.to.join(","); if(tgs.length) md.tg = tgs.join(",");
+  (spOn() ? spPut("stories/"+me+"/"+ref.id, d2blob(U.img), {contentType:"image/jpeg", customMetadata:md}).then(function(){ return true; },
+    function(e){ errNote("Storage-Upload Story: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return false; }) : Promise.resolve(false)).then(function(viaSt){
+  if(viaSt){ d.st = 1; STSP[ref.id] = 1; }
+  var b = fbDb.batch(); b.set(ref, d); if(!viaSt) b.set(ref.collection("img").doc("0"), {d:U.img});
   b.set(fbDb.collection("stidx").doc(me), {l:stOwnLive().concat([x]).map(function(y){ return {s:y.id, exp:stTs(y.exp), lv:y.lv}; })});
   // Markierte (Regeln (19)): Eintrag in ihrem Verzeichnis tagIn (Mitteilung + Push „hat dich in einer Story markiert“)
   tgs.forEach(function(u){ b.set(fbDb.collection("tagIn").doc(u).collection("items").doc("s_"+me+"_"+ref.id), {k:"s", t:me, p:ref.id, by:me, byn:String(d.name||"").slice(0, 60), pl:String((pl && pl.n) || "").slice(0, 120), at:now, sh:false}); });
   STIMG[ref.id] = U.img; CVTH[ref.id] = d.th;
   b.commit().then(function(){ if(!stOwnGet(x.id)) ST.own.unshift(x); stEdClose(); stRowRender(); toast("Story geteilt · "+stDur()+" h sichtbar", false); },
-    function(e){ if(STED){ STED.busy = false; stRender(); } toast("Story nicht geteilt: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln)" : (e && e.message) || "Fehler"), false); }); }
+    function(e){ if(viaSt) spDel("stories/"+me+"/"+ref.id).catch(function(){}); if(STED){ STED.busy = false; stRender(); } toast("Story nicht geteilt: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln)" : (e && e.message) || "Fehler"), false); }); }); }
 /* ---------- Archiv (nur für dich): alle eigenen Stories, auch abgelaufene ---------- */
 function stArOpen(){ if(!acct.user) return; STAR = true; stArRender(); }
 function stArClose(){ STAR = false; var el = $("stArPop"); if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }
@@ -21732,7 +21799,7 @@ function tgWrite(k, a, b, sel, add, rem){
   bt.set(tgDocRef(k, a, b), {tg:sel.slice(0, 20)}, {merge:true});
   add.forEach(function(u){ bt.set(tgInCol(u).doc(tgInId(k, a, b)), {k:k, t:a, p:b, by:me, byn:byn.slice(0, 60), pl:pl, at:at, sh:false}); });
   rem.forEach(function(u){ bt.delete(tgInCol(u).doc(tgInId(k, a, b))); });
-  return bt.commit().then(function(){ if(k==="p") TGD[tgK(k, a, b)] = Object.assign(TGD[tgK(k, a, b)] || {}, {tg:sel.slice(0, 20), at:Date.now()}); else { var x = tgStory(a, b); if(x) x.tg = sel.slice(0, 20); }
+  return bt.commit().then(function(){ if(k==="p") TGD[tgK(k, a, b)] = Object.assign(TGD[tgK(k, a, b)] || {}, {tg:sel.slice(0, 20), at:Date.now()}); else { var x = tgStory(a, b); if(x) x.tg = sel.slice(0, 20); if(x && typeof stTagSync==="function") stTagSync(x); }
     if(jp && jp.view===b && typeof phMetaRefresh==="function") phMetaRefresh(); if(k==="s" && STV) stShow(); });
 }
 /* ---------- Mich entfernen (ohne Rückfrage, 5 s Rückgängig; erst danach wird geschrieben) ---------- */
@@ -31581,6 +31648,53 @@ function plhDragEnd(cancel){ var D = PLH && PLH.d; if(!D){ PLH = null; return; }
   document.addEventListener("selectstart", function(e){ if(PLH && PLH.mode) e.preventDefault(); }, true);
   // Seite scrollt (auch Schwung nach dem Loslassen): Halten zählt nicht
   document.addEventListener("scroll", function(e){ if(PLH && PLH.mode===0 && e.target && e.target.id==="plView"){ clearTimeout(PLH.t); PLH = null; } }, true);
+})();
+/*@@ src/teile/16b-speicher.js @@*/
+/* ---------- Restliche Bilder und Töne in Cloud Storage (13.12.2026, Storage-Regeln (4), Plan „Fotos nach Storage“ S1–S7) ----------
+   Wie die Reisefotos: laden NUR per getBlob über die Regeln, nie getDownloadURL (das wäre ein dauerhaft öffentlicher Link).
+   Pfade: chats/{chat}/img/{id} (Chat-Fotos, Nachricht al[i].st = 1), chats/{chat}/vo/{id} (Sprachnachricht, vo.st = 1),
+   stories/{besitzer}/{sid} (Story-Dokument st = 1; Sichtbarkeit in den Metadaten der Datei), recs|pub/{uid}/{name} (Empfehlungen),
+   profiles/{uid}/{name} (Profilbild, Feld photoSt). Felder mit Bild-Text tragen dann den Verweis "st:<pfad>" statt "data:…".
+   Ein <img src="st:…"> irgendwo in der App wird automatisch nachgeladen (stWatchImgs): bereits geladene Bilder sofort, sonst nach getBlob.
+   Alte Daten (Base64 in Firestore) liest die App weiter. */
+var SPU = {}, SPUP = {}, SPBAD = {}, SP_PX = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+function spIs(u){ return typeof u==="string" && u.slice(0, 3)==="st:"; }
+function spRef(path){ var s = typeof fstGet==="function" ? fstGet() : null; return s && path ? window.rpStorage.ref(s, path) : null; }
+// Pfad → Objekt-URL (zwischengespeichert, gleichzeitige Anfragen teilen sich ein getBlob)
+function spLoad(path, max){
+  if(SPU[path]) return Promise.resolve(SPU[path]); if(SPUP[path]) return SPUP[path];
+  var r = spRef(path); if(!r) return Promise.reject(new Error("Storage nicht verfügbar"));
+  return (SPUP[path] = window.rpStorage.getBlob(r, max || 8*1024*1024).then(function(b){ delete SPUP[path]; delete SPBAD[path]; return (SPU[path] = URL.createObjectURL(b)); },
+    function(e){ delete SPUP[path]; SPBAD[path] = Date.now(); throw e; })); }
+// Bild-Text (data:… oder st:…) → anzeigbare Adresse; sofort, wenn schon geladen
+function spSrc(u){ return spIs(u) ? (SPU[u.slice(3)] || u) : u; }
+function spUrl(u){ return spIs(u) ? spLoad(u.slice(3)) : Promise.resolve(u || null); }
+// Bild-Text → data:-Adresse (für Zeichenflächen/Weitergabe, wo eine Objekt-URL nicht reicht)
+function spData(u){ if(!spIs(u)) return Promise.resolve(u || null); var r = spRef(u.slice(3)); if(!r) return Promise.resolve(null);
+  return window.rpStorage.getBlob(r, 8*1024*1024).then(blob2d, function(){ return null; }); }
+function spPut(path, blob, meta){ var r = spRef(path); if(!r) return Promise.reject(new Error("Storage nicht verfügbar")); return window.rpStorage.uploadBytes(r, blob, meta || {contentType:"image/jpeg"}); }
+function spDel(path){ var r = spRef(path); if(!r) return Promise.resolve(); return window.rpStorage.deleteObject(r).then(function(){ var u = SPU[path]; delete SPU[path]; if(u) try { URL.revokeObjectURL(u); } catch(e){} },
+  function(e){ if(e && e.code==="storage/object-not-found") return; throw e; }); }
+function spOn(){ return ST_ON && !!(typeof fstGet==="function" && fstGet()); }
+// Dateiname aus dem Inhalt (SHA-256, 32 Zeichen): gleiches Bild = gleiche Datei, kein doppeltes Hochladen
+function spHash(blob){ return blob.arrayBuffer().then(function(a){ return crypto.subtle.digest("SHA-256", a); }).then(function(h){
+  return Array.prototype.map.call(new Uint8Array(h).slice(0, 16), function(x){ return ("0"+x.toString(16)).slice(-2); }).join(""); }); }
+// Bild-Kreise/Fotos mit src="st:…" nachladen. Läuft als MutationObserver (Mikroaufgabe, vor dem nächsten Zeichnen),
+// ein schon geladenes Bild erscheint daher ohne Flackern; sonst zuerst ein leerer Platzhalter.
+function spFixImg(im){
+  var s = im.getAttribute("src"); if(!spIs(s)) return; var p = s.slice(3);
+  if(SPU[p]){ im.src = SPU[p]; return; }
+  im.setAttribute("data-st", p); im.src = SP_PX; im.classList.add("st-ld");
+  spLoad(p).then(function(u){ if(im.getAttribute("data-st")!==p) return; im.removeAttribute("data-st"); im.classList.remove("st-ld"); im.src = u; },
+    function(){ if(im.getAttribute("data-st")!==p) return; im.classList.remove("st-ld"); im.classList.add("st-x"); }); }
+function spScan(n){ if(!n || n.nodeType!==1) return; if(n.tagName==="IMG"){ spFixImg(n); return; }
+  if(n.firstElementChild){ var L = n.querySelectorAll("img[src^='st:']"); for(var i = 0; i < L.length; i++) spFixImg(L[i]); } }
+(function spWatchImgs(){
+  if(typeof MutationObserver!=="function") return;
+  new MutationObserver(function(ms){ for(var i = 0; i < ms.length; i++){ var m = ms[i];
+    if(m.type==="attributes"){ if(m.target.tagName==="IMG") spFixImg(m.target); continue; }
+    for(var j = 0; j < m.addedNodes.length; j++) spScan(m.addedNodes[j]); } })
+    .observe(document.documentElement, {subtree:true, childList:true, attributes:true, attributeFilter:["src"]});
 })();
 /*@@ src/teile/17-wunschliste-reise.js @@*/
 /* ---------- Inhalt: Wunschliste ---------- */

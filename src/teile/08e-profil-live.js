@@ -15,10 +15,12 @@ function pfWatch(u){
 function pfTrim(){ var K = Object.keys(PFL.s); if(K.length <= PFL.max) return;
   K.sort(function(a, b){ return PFL.s[a].at - PFL.s[b].at; }).slice(0, K.length - PFL.max).forEach(function(u){ var e = PFL.s[u]; delete PFL.s[u]; if(e && e.un) try { e.un(); } catch(x){} }); }
 function pfStop(){ Object.keys(PFL.s).forEach(function(u){ var e = PFL.s[u]; if(e && e.un) try { e.un(); } catch(x){} }); PFL.s = {}; clearTimeout(PFL.tm); PFL.tm = 0; PFL.cr = false; }
+// Profilbild: neu in Storage (photoSt = "st:profiles/{uid}/…", seit 13.12.2026), alt Base64 in photo; setzt photo im gelesenen Objekt
+function pfPh(v){ if(v && v.photoSt) v.photo = v.photoSt; return (v && v.photo) || ""; }
 // neuer Stand eines Profils (aus dem Zuhörer oder einem einmaligen Laden)
 function pfGot(u, v){
   if(!u || !v) return;
-  var o = CHPROF[u] || {}, n = {name:v.name||"", photo:v.photo||"", deleted:!!v.deleted}, cr = v.creator===true;
+  var o = CHPROF[u] || {}, n = {name:v.name||"", photo:pfPh(v), deleted:!!v.deleted}, cr = v.creator===true;
   var crCh = (CREATOR[u]===true)!==cr; CREATOR[u] = cr; if(crCh) PFL.cr = true;
   CHPROF[u] = n;
   if(v.name){ FRNAMES[u] = v.name; if(u in INVN) INVN[u] = v.name; if(u in OWNN) OWNN[u] = v.name; if(ntNames[u]) ntNames[u] = atn(v.name); }

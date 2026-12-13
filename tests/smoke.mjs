@@ -234,6 +234,7 @@ async function seed(){
     CP = {}; CPS.forEach(function(c){ cpGet(c.id).st = {rail:"none", bus:"none"}; }); // Stadtpakete nur im eigenen Test
     LK = {l:[], st:"ok", add:{}}; // Linienkarte nur im eigenen Test
     TLKEY = ""; TL.cfg = ""; // Tests ohne echten Transitland-Schlüssel (kein Kontingent verbrauchen); der Transitland-Test setzt einen eigenen
+    ST_ON = false; // Storage nur in den eigenen Tests (sonst hängt ein echter Upload ohne Netz, 13.12.2026)
     acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true}; fbDb = null; acct.state = "ok"; lsSet("rp-dcdemo", "0"); DCSIG = "";
     S = {trips:{t_test:t}, cur:"t_test"}; cur = H; tab = "day"; sel = null; finEd = ""; finM = "";
     FR.friends = [{uid:"u_anna", name:"anna"},{uid:"u_ludwig", name:"Ludwig"},{uid:"u_clara", name:"Clara"}];
@@ -1477,6 +1478,81 @@ await test("Fotos in Storage: Hochladen als Datei (st:1 ohne data), Laden über 
   ok(r.same && r.get.length===1, "Laden über getBlob liefert nicht dasselbe Bild: "+JSON.stringify(r));
   ok(r.denied, "Fehlendes Recht wird nicht als „Kein Zugriff“ gemeldet");
   ok(r.del.length===1 && r.docGone, "Löschen entfernt Datei/Dokument nicht: "+JSON.stringify(r));
+});
+await test("Restliche Bilder in Storage (13.12.2026): Chat-Fotos, Sprachnachricht, Story, Profilbild, Empfehlungen als Datei; st:-Bilder laden nach", async () => {
+  await seed();
+  await rp(`(function(){ CH.byId.c1 = {id:"c1", members:["u_me","u_anna"], names:{u_anna:"anna"}}; CH.list = [CH.byId.c1]; openChPage("c1"); return true; })()`);
+  await page.waitForTimeout(700);
+  const r = await rp(`(function(){
+    var FILES = {}, MD = {}, log = [], W = [], n = 0, keep = {fbDb:fbDb, rs:window.rpStorage, fg:fstGet, prof:PROF, cc:chCommit};
+    window.rpStorage = {ref:function(s, p){ return {p:p}; },
+      uploadBytes:function(r, b, m){ log.push("up:"+r.p+":"+m.contentType); MD[r.p] = m; return b.arrayBuffer().then(function(a){ FILES[r.p] = a; }); },
+      getBlob:function(r){ log.push("get:"+r.p); return FILES[r.p] ? Promise.resolve(new Blob([FILES[r.p]], {type:(MD[r.p]||{}).contentType || "image/jpeg"})) : Promise.reject({code:"storage/unauthorized"}); },
+      deleteObject:function(r){ log.push("del:"+r.p); delete FILES[r.p]; return Promise.resolve(); }};
+    fstGet = function(){ return {s:1}; }; ST_ON = true;
+    var ref = function(path){ return {id:path.split("/").pop(), path:path, collection:function(c){ return col(path+"/"+c); },
+      set:function(v){ W.push(["set", path, v]); return Promise.resolve(); }, update:function(v){ W.push(["upd", path, v]); return Promise.resolve(); },
+      delete:function(){ W.push(["del", path]); return Promise.resolve(); }, get:function(){ return Promise.resolve({exists:false, data:function(){ return null; }}); }, onSnapshot:function(){ return function(){}; }}; };
+    var col = function(path){ var o = {doc:function(id){ return ref(path+"/"+(id || "auto"+(++n))); }, where:function(){ return o; }, orderBy:function(){ return o; }, limit:function(){ return o; },
+      get:function(){ return Promise.resolve({docs:[], empty:true, size:0, forEach:function(){}}); }, onSnapshot:function(){ return function(){}; }}; return o; };
+    fbDb = {collection:function(c){ return col(c); }, batch:function(){ var L = []; return {set:function(r, v){ L.push(["set", r.path, v]); }, update:function(r, v){ L.push(["upd", r.path, v]); }, delete:function(r){ L.push(["del", r.path]); },
+      commit:function(){ W.push.apply(W, L); return Promise.resolve(); }}; }};
+    var restore = function(){ fbDb = keep.fbDb; window.rpStorage = keep.rs; fstGet = keep.fg; PROF = keep.prof; chCommit = keep.cc; ST_ON = false; };
+    var d0 = "data:image/jpeg;base64,"+btoa("JPEG-"+"y".repeat(300)), out = {};
+    var wait = function(fn){ return new Promise(function(res){ var k = 0; (function w(){ if(fn() || ++k > 60) return res(); setTimeout(w, 50); })(); }); };
+    // 1) Chat-Album: Datei je Foto, al[i].st = 1, kein Dokument {img}
+    chDraft = {al:[{d:d0, th:d0, w:10, h:10}]}; chAlSend("");
+    return wait(function(){ return W.some(function(x){ return x[2] && x[2].al; }); }).then(function(){
+      var m = W.filter(function(x){ return x[2] && x[2].al; })[0], it = m && m[2].al[0];
+      out.al = {st:it && it.st, up:log.filter(function(x){ return /^up:chats\\/c1\\/img\\//.test(x); }).length, by:it && (MD["chats/c1/img/"+it.id]||{}).customMetadata, imgDoc:W.some(function(x){ return x[2] && "img" in x[2]; })};
+      delete CHALF["ca:c1:"+it.id]; CHALST["ca:c1:"+it.id] = 1;
+      return chAlGet("ca:c1:"+it.id).then(function(u){ out.al.get = /^blob:/.test(u||""); });
+    }).then(function(){
+      // 2) Sprachnachricht: eine Datei, Inhaltstyp ohne ;codecs, vo.st = 1, keine Teile
+      W.length = 0; vrSend("c1", new Blob(["TON"], {type:"audio/webm;codecs=opus"}), 3.2, [0.1, 0.5, 0.2]);
+      return wait(function(){ return W.some(function(x){ return x[2] && x[2].vo; }); });
+    }).then(function(){
+      var m = W.filter(function(x){ return x[2] && x[2].vo; })[0], vo = m && m[2].vo;
+      out.vo = {st:vo && vo.st, n:vo && vo.n, mt:vo && vo.mt, up:log.filter(function(x){ return x.indexOf("up:chats/c1/vo/"+(vo && vo.id)+":audio/webm")===0; }).length, parts:W.filter(function(x){ return x[2] && "aud" in x[2]; }).length};
+      delete CHAUD[vo.id]; return vpLoad(vo, "c1").then(function(u){ out.vo.get = /^blob:/.test(u||""); });
+    }).then(function(){
+      // 3) Story: Datei stories/{ich}/{sid} mit Sichtbarkeit in den Metadaten, Story-Dokument st = 1, kein img/0
+      W.length = 0; STED = {tab:"cam", tx:"", img:d0, th:d0, lv:"f", g:"", tg:["u_tg"], busy:false}; stPost();
+      return wait(function(){ return W.some(function(x){ return /^stories\\/u_me\\/items\\/[^/]+$/.test(x[1]); }); });
+    }).then(function(){
+      var s = W.filter(function(x){ return /^stories\\/u_me\\/items\\/[^/]+$/.test(x[1]); })[0], sid = s && s[1].split("/").pop(), md = (MD["stories/u_me/"+sid]||{}).customMetadata || {};
+      out.st = {st:s && s[2].st, img0:W.some(function(x){ return /\\/img\\/0$/.test(x[1]); }), lv:md.lv, by:md.by, tg:md.tg, exp:+md.exp > Date.now()};
+      delete STIMG[sid]; return stImg("u_me", sid).then(function(u){ out.st.get = /^blob:/.test(u||""); });
+    }).then(function(){
+      // 4) Profilbild: Datei profiles/{ich}/av_{prüfsumme}, Feld photoSt, photo gelöscht
+      W.length = 0; PROF = {name:"me", nameLower:"me"}; avSave(d0);
+      return wait(function(){ return W.some(function(x){ return x[1]==="profiles/u_me"; }); });
+    }).then(function(){
+      var w = W.filter(function(x){ return x[1]==="profiles/u_me"; })[0][2];
+      out.av = {st:String(w.photoSt||""), photoDel:!!(w.photo && w.photo.isEqual)};
+      // gelesenes Profil: photoSt hat Vorrang
+      out.av.ph = pfPh({photo:"data:alt", photoSt:"st:profiles/u_x/av_1"});
+      // 5) Empfehlungen: öffentlich nach pub/, sonst recs/
+      return Promise.all([recStUp("u_me", "t1_p1", true, [d0]), recStUp("u_me", "t1_p1", false, [d0])]);
+    }).then(function(L){
+      out.rec = L;
+      // 6) <img src="st:…"> irgendwo wird nachgeladen
+      var im = document.createElement("img"); im.id = "stTestImg"; im.setAttribute("src", L[1][0]); document.body.appendChild(im);
+      return wait(function(){ return /^blob:/.test(im.getAttribute("src")||""); }).then(function(){ out.img = /^blob:/.test(im.getAttribute("src")||""); im.remove();
+        var im2 = document.createElement("img"); im2.setAttribute("src", "st:recs/u_fremd/x"); document.body.appendChild(im2);
+        return wait(function(){ return im2.classList.contains("st-x"); }).then(function(){ out.imgDenied = im2.classList.contains("st-x"); im2.remove(); }); });
+    }).then(function(){ restore(); return out; }, function(e){ restore(); return {err:String(e && e.message || e)}; });
+  })()`);
+  ok(!r.err, "Fehler: "+r.err);
+  ok(r.al.st===1 && r.al.up===1 && r.al.by && r.al.by.by==="u_me" && !r.al.imgDoc && r.al.get, "Chat-Foto nicht in Storage: "+JSON.stringify(r.al));
+  ok(r.vo.st===1 && r.vo.n===0 && r.vo.mt==="audio/webm" && r.vo.up===1 && r.vo.parts===0 && r.vo.get, "Sprachnachricht nicht in Storage: "+JSON.stringify(r.vo));
+  ok(r.st.st===1 && !r.st.img0 && r.st.lv==="f" && r.st.by==="u_me" && r.st.tg==="u_tg" && r.st.exp && r.st.get, "Story nicht in Storage: "+JSON.stringify(r.st));
+  ok(/^st:profiles\/u_me\/av_[0-9a-f]{32}$/.test(r.av.st) && r.av.photoDel && r.av.ph==="st:profiles/u_x/av_1", "Profilbild nicht in Storage: "+JSON.stringify(r.av));
+  ok(/^st:pub\/u_me\/t1_p1_[0-9a-f]{32}$/.test(r.rec[0][0]) && /^st:recs\/u_me\/t1_p1_[0-9a-f]{32}$/.test(r.rec[1][0]), "Empfehlungs-Bilder falsch: "+JSON.stringify(r.rec));
+  ok(r.img && r.imgDenied, "st:-Bild wird nicht nachgeladen bzw. Fehler nicht markiert: "+JSON.stringify([r.img, r.imgDenied]));
+  ok(!fs.readFileSync(path.join(ROOT, "index.html"), "utf8").includes("getDownloadURL("), "App nutzt getDownloadURL");
+  await page.waitForTimeout(400);
+  await rp(`(function(){ if(STED) stEdClose(); STED = null; closeChPage(); return true; })()`); await page.waitForTimeout(300);
 });
 await test("Fehlerfänger: Fehler und abgelehnte Promises landen im Fehlerprotokoll (Einstellungen, Kopieren, Senden-Schalter)", async () => {
   await seed();

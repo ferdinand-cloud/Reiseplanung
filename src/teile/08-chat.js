@@ -723,7 +723,7 @@ function chPlsOpen(){ if(!chOpen) return; var L = chPlsList(), me = acct.user &&
    Kostenlos in Firestore wie Sprachnachrichten: jedes Foto (max. 1600 px, JPEG) als eigenes Dokument chats/{cid}/msgs/{id} = {from, img}
    OHNE „at“ (die Verlaufsabfrage lädt es nie mit), geholt erst beim Ansehen. Die Nachricht trägt al = [{id, th (kleines Vorschaubild), w, h}].
    Bestehende msgs-Regeln genügen. */
-var CHALMAX = 10, CHALT = {}, CHALF = {};
+var CHALMAX = 10, CHALT = {}, CHALF = {}, CHALST = {};   // CHALST: Foto liegt in Storage (al[i].st)
 function chAlLbl(al){ var n = (al||[]).length; return n===1 ? "Foto" : n+" Fotos"; }
 function chImgData(file, max, q, lim){ return new Promise(function(res, rej){ var url = URL.createObjectURL(file), im = new Image();
   im.onload = function(){ var k = Math.min(1, max/Math.max(im.naturalWidth, im.naturalHeight)), w = Math.max(1, Math.round(im.naturalWidth*k)), h = Math.max(1, Math.round(im.naturalHeight*k)), c = document.createElement("canvas");
@@ -744,7 +744,10 @@ function chAlSend(txt){ var me = acct.user.uid, cid = chOpen, u = chPartner(cid)
   var msg = {from:me, t:txt, at:now, al:items}, re = chRe; if(re) msg.re = re;
   var names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u); var read = {}; read[me] = now; var typ = {}; typ[me] = 0; CHTYP.at = 0;
   chSending = true; chDraft = null; if(inp){ inp.value = ""; chGrow(); } renderChDraft(); chRe = null; renderChRe(); chSugSet(null); chDrSave();
-  Promise.all(L.map(function(it, i){ return mref.doc(items[i].id).set({from:me, img:it.d}); })).then(function(){
+  // seit 13.12.2026: Bild als Datei chats/{cid}/img/{id} in Storage (al[i].st = 1, Regeln (4)); geht das nicht, wie früher als Dokument {from, img}
+  var viaFs = function(){ return Promise.all(L.map(function(it, i){ delete items[i].st; return mref.doc(items[i].id).set({from:me, img:it.d}); })); };
+  (spOn() ? Promise.all(L.map(function(it, i){ return spPut("chats/"+cid+"/img/"+items[i].id, d2blob(it.d), {contentType:"image/jpeg", customMetadata:{by:me}}).then(function(){ items[i].st = 1; }); }))
+    .catch(function(e){ errNote("Storage-Upload Chatfoto: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return viaFs(); }) : viaFs()).then(function(){
     var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
     b.set(cref, chDocSet(cid, {at:now, last:{t:txt.slice(0, 140), from:me, at:now, place:chAlLbl(items), ph:true}, typ:typ}), {merge:true});
     b.set(mref.doc(), msg); return b.commit(); }).then(function(){ chSending = false; }, function(e){ chSending = false; chDraft = {al:L}; renderChDraft(); if(inp && !inp.value){ inp.value = txt; chCompUpd(); }
@@ -752,11 +755,13 @@ function chAlSend(txt){ var me = acct.user.uid, cid = chOpen, u = chPartner(cid)
 // Raster wie bei Instagram/iMessage: 1 groß, 2 nebeneinander, 3 = eins groß + zwei, ab 4 ein 2×2-Raster mit „+n“
 function chAlHTML(m){ var al = m.al || [], n = al.length, k = esc(m.id), cid = chOpen; if(!n) return "";
   var show = al.slice(0, 4), cls = n===1 ? "n1" : n===2 ? "n2" : n===3 ? "n3" : "n4";
+  al.forEach(function(it){ if(it.st) CHALST["ca:"+cid+":"+it.id] = 1; });
   return "<div class=\"ch-al "+cls+"\">"+show.map(function(it, i){ var key = "ca:"+cid+":"+it.id; CHALT[key] = it.th; var src = CHALF[key] || it.th;
     return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+src+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+"</div>"; }
 function chAlView(mid, i){ var m = chMsgById(mid); if(!m || !m.al) return; var cid = chOpen;
   chGal(m.al.map(function(it){ return "ca:"+cid+":"+it.id; }), i, {trip:m.from===(acct.user && acct.user.uid) ? "Von dir" : "Von "+chName(m.from)}); }
 function chAlGet(key){ if(CHALF[key]) return Promise.resolve(CHALF[key]); if(!fbDb) return Promise.resolve(null); var p = key.split(":");
+  if(CHALST[key]) return spLoad("chats/"+p[1]+"/img/"+p[2]).then(function(u){ CHALF[key] = u; return u; }, function(){ return null; });
   return fbDb.collection("chats").doc(p[1]).collection("msgs").doc(p[2]).get().then(function(d){ var v = d.exists && d.data(); if(!v || typeof v.img!=="string") return null; CHALF[key] = v.img; return v.img; }, function(){ return null; }); }
 /* Chat-Dokument beim Senden ergänzen: Zweier-Chat mit members/names (legt ihn bei Bedarf an), Gruppe nur at/last/read/typ (Mitglieder bleiben) */
 function chIsGrp(cid){ var c = CH.byId[cid]; return !!(c && c.grp) || /^g[a-z0-9]+$/i.test(String(cid||"")) && String(cid).indexOf("_") < 0; }
@@ -1374,7 +1379,25 @@ function vrWave(pk, dur){ var n = Math.max(18, Math.min(40, Math.round(12 + dur 
   for(var i = 0; i < n; i++){ var a = Math.floor(i * pk.length / n), z = Math.max(a + 1, Math.floor((i + 1) * pk.length / n)), m = 0;
     for(var j = a; j < z && j < pk.length; j++) if(pk[j] > m) m = pk[j]; out += Math.min(9, Math.round(m / mx * 9)); }
   return out; }
+/* seit 13.12.2026: Ton als Datei chats/{cid}/vo/{id} in Storage (vo.st = 1, n = 0, Regeln (4)); geht das nicht, wie früher in Teilen als Base64 */
 function vrSend(cid, bl, dur, pk){
+  var me = acct.user && acct.user.uid; if(!me || !fbDb || !cid) return;
+  if(!spOn()){ vrSendFs(cid, bl, dur, pk); return; }
+  var cref = fbDb.collection("chats").doc(cid), mref = cref.collection("msgs"), aid = mref.doc().id, mt = String(bl.type || "audio/mp4").split(";")[0].trim() || "audio/mp4";
+  if(bl.size >= 6*1024*1024){ toast("Die Sprachnachricht ist zu groß", false); return; }
+  spPut("chats/"+cid+"/vo/"+aid, bl, {contentType:mt, customMetadata:{by:me}}).then(function(){
+    CHAUD[aid] = URL.createObjectURL(bl);
+    var now = Date.now(), u = chPartner(cid), b = fbDb.batch(), msg = {from:me, t:"", at:now, vo:{id:aid, st:1, n:0, d:Math.round(dur * 10) / 10, mt:mt, wv:vrWave(pk, dur)}};
+    if(chRe && chOpen===cid){ msg.re = chRe; chRe = null; renderChRe(); chDrSave(); }
+    b.set(cref, chDocSet(cid, {at:now, last:{t:"Sprachnachricht · "+vrFmt(dur), from:me, at:now, place:"", ph:false, vo:true}}), {merge:true});
+    b.set(mref.doc(), msg);
+    if(chOpen===cid) chNewDone(u);
+    return b.commit().then(function(){ if(chMsgErr && chOpen===cid) chOpenConv(cid); }, function(e){
+      spDel("chats/"+cid+"/vo/"+aid).catch(function(){});
+      toast("Sprachnachricht nicht gesendet: "+((e && e.code)==="permission-denied" ? "keine Berechtigung" : (e && e.message) || ""), false); });
+  }, function(e){ errNote("Storage-Upload Sprachnachricht: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); vrSendFs(cid, bl, dur, pk); });
+}
+function vrSendFs(cid, bl, dur, pk){
   var me = acct.user && acct.user.uid; if(!me || !fbDb || !cid) return;
   var fr = new FileReader();
   fr.onerror = function(){ toast("Sprachnachricht konnte nicht gelesen werden", false); };
@@ -1406,6 +1429,7 @@ function vpStop(){ if(VP.el && !VP.el.paused) try { VP.el.pause(); } catch(e){} 
 function vpLoad(vo, cid){
   if(CHAUD[vo.id]) return Promise.resolve(CHAUD[vo.id]);
   if(!fbDb) return Promise.reject(new Error("offline"));
+  if(vo.st) return spLoad("chats/"+cid+"/vo/"+vo.id).then(function(u){ return (CHAUD[vo.id] = u); });
   var mref = fbDb.collection("chats").doc(cid).collection("msgs"), ids = [];
   for(var i = 0; i < (vo.n || 1); i++) ids.push(i ? vo.id+"_"+i : vo.id);
   return Promise.all(ids.map(function(id){ return mref.doc(id).get(); })).then(function(ds){

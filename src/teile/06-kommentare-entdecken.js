@@ -341,7 +341,16 @@ function recCollect(){
   return out;
 }
 function recCmHTML(r, cls){ return (r.cm||[]).map(function(c){ return "<p"+(cls ? " class=\""+cls+"\"" : "")+">"+ic("comment", "ii")+" "+(c.name ? "<b>"+esc(atn(c.name))+"</b> " : "")+esc(c.text)+"</p>"; }).join(""); }
-function recSig(r){ return JSON.stringify([r.n, r.c, r.la, r.lo, r.rating, r.hl, r.note, r.cm, r.trip, r.ph, !!r.all]); }
+// "st" in der Signatur: mit Storage einmal alle Empfehlungen neu schreiben (Bilder wandern dabei aus Firestore in Dateien, 13.12.2026)
+function recSig(r){ return JSON.stringify([r.n, r.c, r.la, r.lo, r.rating, r.hl, r.note, r.cm, r.trip, r.ph, !!r.all, spOn() ? "st" : ""]); }
+// Bilder einer Empfehlung nach Storage: recs/{ich}/… (lesen Freunde) bzw. pub/{ich}/… (öffentliche Orte, lesen alle Angemeldeten). Ergebnis: ["st:pfad", …];
+// geht das nicht, bleiben es data:-Bilder wie früher. Dateiname = Schlüssel + Inhalts-Prüfsumme (gleiches Bild = gleiche Datei).
+function recStUp(me, k, all, th){ if(!spOn() || !th.length) return Promise.resolve(th);
+  var dir = (all ? "pub/" : "recs/")+me+"/"+String(k).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80)+"_";
+  return Promise.all(th.map(function(d){ var b = d2blob(d); return spHash(b).then(function(h){ var p = dir+h; return spPut(p, b, {contentType:"image/jpeg"}).then(function(){ return "st:"+p; }); }); }))
+    .catch(function(e){ errNote("Storage-Upload Empfehlung: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return th; }); }
+// eigene Dateien, auf die eine Empfehlung nicht mehr zeigt, löschen
+function recStGone(old, now){ var keep = {}; (now||[]).forEach(function(u){ keep[u] = 1; }); (old||[]).forEach(function(u){ if(spIs(u) && !keep[u] && /^st:(recs|pub)\//.test(u)) spDel(u.slice(3)).catch(function(){}); }); }
 /* Öffentliche Empfehlungen: pub/{uid}_{Schlüssel}, mit Geohash (gh) für die Suche nach Gebiet */
 var GH32 = "0123456789bcdefghjkmnpqrstuvwxyz";
 function geohash(la, lo, prec){
@@ -368,14 +377,16 @@ function recSync(){
     jobs.push(Promise.all(r.ph.map(recThumb)).then(function(th){
       // Dokumentgröße begrenzen: so viele Fotos wie hineinpassen (neueste zuerst behalten)
       th = th.filter(Boolean); var tot = th.reduce(function(a, x){ return a + x.length; }, 0); while(th.length > 1 && tot > 850000){ tot -= th.shift().length; }
-      var doc = {by:me, n:r.n, c:r.c, la:r.la, lo:r.lo, addr:r.addr, rating:r.rating, hl:r.hl, note:r.note, cm:r.cm||[], trip:r.trip, photos:th.filter(Boolean), at:Date.now(), name:(PROF && PROF.name)||""};
-      return recCol(me).doc(k).set(doc).then(function(){
+      var old = [];
+      return recCol(me).doc(k).get().then(function(d){ old = (d.exists && d.data().photos) || []; }, function(){}).then(function(){ return recStUp(me, k, r.all, th); }).then(function(ph){
+      var doc = {by:me, n:r.n, c:r.c, la:r.la, lo:r.lo, addr:r.addr, rating:r.rating, hl:r.hl, note:r.note, cm:r.cm||[], trip:r.trip, photos:ph.filter(Boolean), at:Date.now(), name:(PROF && PROF.name)||""};
+      return recCol(me).doc(k).set(doc).then(function(){ recStGone(old, doc.photos);
         // öffentlich: zusätzlich in pub (nicht öffentlich: dort entfernen, falls vorhanden)
         return r.all ? pubCol().doc(me+"_"+k).set(pubDoc(r, doc.photos)) : pubCol().doc(me+"_"+k).delete().catch(function(){});
-      });
+      }); });
     }).catch(function(){ delete next[k]; }));
   });
-  Object.keys(prev).forEach(function(k){ if(!want[k]) jobs.push(recCol(me).doc(k).delete().then(function(){ return pubCol().doc(me+"_"+k).delete().catch(function(){}); }).catch(function(){ next[k] = prev[k]; })); });
+  Object.keys(prev).forEach(function(k){ if(!want[k]) jobs.push(recCol(me).doc(k).get().then(function(d){ recStGone((d.exists && d.data().photos) || [], []); }, function(){}).then(function(){ return recCol(me).doc(k).delete(); }).then(function(){ return pubCol().doc(me+"_"+k).delete().catch(function(){}); }).catch(function(){ next[k] = prev[k]; })); });
   Promise.all(jobs).then(function(){ lsSet(SK, JSON.stringify(next)); recBusy = false; }, function(){ recBusy = false; });
 }
 function recWipe(){ if(!fbDb || !acct.user) return; var me = acct.user.uid;

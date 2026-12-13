@@ -657,7 +657,8 @@ function acctWipe(me){
   }).then(function(){ return fbDb.collection("abos").doc(me).delete(); }));
   var an = typeof anWipe==="function" ? quiet(anWipe(me, each)) : Promise.resolve(); // Ankündigungen, Eingang, erhaltene Tipps
   var frl = typeof frlWipe==="function" ? quiet(frlWipe(me)) : Promise.resolve(); // Standort bei Freunden + eigene Einstellungen
-  return Promise.all([trips, inv, fol, frq, pub, abo, an, frl]).then(function(){
+  var avf = avStPath() ? quiet(spDel(avStPath())) : Promise.resolve(); // Profilbild-Datei in Storage
+  return Promise.all([trips, inv, fol, frq, pub, abo, an, frl, avf]).then(function(){
     // zuletzt Benutzername freigeben und Profil durch den Platzhalter ersetzen (ohne Foto, nicht mehr suchbar)
     return (low ? quiet(fbDb.collection("usernames").doc(low).delete()) : Promise.resolve()).then(function(){
       return fbDb.collection("profiles").doc(me).set({name:DELN, nameLower:DELN.toLowerCase(), deleted:true, at:Date.now()});
@@ -1250,9 +1251,13 @@ function setAvatar(file){
 function avSrcKey(){ return "rp-avsrc-"+(acct.user ? acct.user.uid : ""); }
 function avSrcKeep(im){ try { var k = Math.min(1, 900/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k);
   c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); var d = c.toDataURL("image/jpeg", .82); c.width = c.height = 0; if(!lsSet(avSrcKey(), d)) localStorage.removeItem(avSrcKey()); } catch(e){} }
-function avEdit(){ var src = lsGet(avSrcKey()) || (PROF && PROF.photo); if(!src) return; var im = new Image();
-  im.onload = function(){ avCrop(im, src); }; im.onerror = function(){ toast("Bild konnte nicht gelesen werden.", false); }; im.src = src; }
-function avDel(){ if(!acct.user || !fbDb) return; fbDb.collection("profiles").doc(acct.user.uid).set({photo:window.firebase.firestore.FieldValue.delete()}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF); delete PROF.photo; try { localStorage.removeItem(avSrcKey()); } catch(e){} navAv(); refreshSettings(); if(profOpen) renderProfile(); toast("Profilbild entfernt", false); }, function(){ toast("Entfernen fehlgeschlagen", false); }); }
+function avEdit(){ var src0 = lsGet(avSrcKey()) || (PROF && PROF.photo); if(!src0) return;
+  spData(src0).then(function(src){ if(!src){ toast("Bild konnte nicht gelesen werden.", false); return; } var im = new Image();
+    im.onload = function(){ avCrop(im, src); }; im.onerror = function(){ toast("Bild konnte nicht gelesen werden.", false); }; im.src = src; }); }
+// Profilbild-Datei in Storage (photoSt = "st:profiles/{uid}/av_{hash}"), nur eigene; alte Datei nach dem Wechsel löschen
+function avStPath(){ return PROF && spIs(PROF.photoSt) && PROF.photoSt.indexOf("st:profiles/"+acct.user.uid+"/")===0 ? PROF.photoSt.slice(3) : ""; }
+function avDel(){ if(!acct.user || !fbDb) return; var FV = window.firebase.firestore.FieldValue, old = avStPath();
+  fbDb.collection("profiles").doc(acct.user.uid).set({photo:FV.delete(), photoSt:FV.delete()}, {merge:true}).then(function(){ if(old) spDel(old).catch(function(){}); PROF = Object.assign({}, PROF); delete PROF.photo; delete PROF.photoSt; try { localStorage.removeItem(avSrcKey()); } catch(e){} navAv(); refreshSettings(); if(profOpen) renderProfile(); toast("Profilbild entfernt", false); }, function(){ toast("Entfernen fehlgeschlagen", false); }); }
 function avMenu(){
   if(!PROF || !PROF.name){ toast("Lege zuerst einen Benutzernamen fest.", false); accGo("s-uname"); openSettings(); return; }
   var pick = function(){ var avi = $("avIn"); if(avi) avi.click(); };
@@ -1260,7 +1265,13 @@ function avMenu(){
   askChoice("Profilbild", "", [{lbl:"Ausschnitt bearbeiten", fn:avEdit}, {lbl:"Anderes Bild wählen", fn:pick}, {lbl:"Entfernen", cls:"del", fn:function(){ askConfirm("Profilbild entfernen?", "", "Entfernen", avDel); }}]);
 }
 function avSave(d){
-  fbDb.collection("profiles").doc(acct.user.uid).set({photo:d}, {merge:true}).then(function(){ PROF = Object.assign({}, PROF, {photo:d}); fxXfade(function(){ navAv(); refreshSettings(); if(profOpen) renderProfile(); }, 300); toast("Profilbild gespeichert", false); },
+  var me = acct.user.uid, old = avStPath(), FV = window.firebase.firestore.FieldValue, np = "";
+  // seit 13.12.2026 nach Storage (Regeln (4)); ohne Storage wie früher als Base64 im Profil
+  var up = !spOn() ? Promise.resolve({photo:d, photoSt:FV.delete()}) : (function(){ var b = d2blob(d); return spHash(b).then(function(h){ np = "profiles/"+me+"/av_"+h;
+    return spPut(np, b, {contentType:"image/jpeg"}).then(function(){ SPU[np] = SPU[np] || URL.createObjectURL(b); return {photoSt:"st:"+np, photo:FV.delete()}; }); }); })();
+  up.then(function(o){ return fbDb.collection("profiles").doc(me).set(o, {merge:true}); }).then(function(){
+    if(old && old!==np) spDel(old).catch(function(){});
+    PROF = Object.assign({}, PROF, {photo:np ? "st:"+np : d}); if(np) PROF.photoSt = "st:"+np; else delete PROF.photoSt; fxXfade(function(){ navAv(); refreshSettings(); if(profOpen) renderProfile(); }, 300); toast("Profilbild gespeichert", false); },
     function(e){ toast("Profilbild nicht gespeichert: "+(e && e.message), false); });
 }
 function avCrop(im, url){

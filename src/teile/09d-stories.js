@@ -10,7 +10,7 @@
    - stidx/{uid} = {l:[{s, exp, lv}]} Verzeichnis der laufenden Stories (lesen Freunde + Abonnenten); die Stories selbst gibt der Server
      nur bis Ablauf und nur an die gewählte Stufe heraus (Regel), danach nur dem Besitzer (Archiv).
    - users/{uid}/cfg/story = {dur: 24|48} ---------- */
-var ST = {own:[], by:{}, at:0, busy:false}, stUnsub = null, STED = null, STV = null, STIMG = {}, STVW = null, STAR = false;
+var ST = {own:[], by:{}, at:0, busy:false}, stUnsub = null, STED = null, STV = null, STIMG = {}, STVW = null, STAR = false, STSP = {};   // STSP: Story-Bild liegt in Storage (st = 1, seit 13.12.2026)
 var STSEEN = (function(){ try { return JSON.parse(lsGet("rp-stseen")||"{}") || {}; } catch(e){ return {}; } })();
 function stCol(u){ return fbDb.collection("stories").doc(u).collection("items"); }
 function stDur(){ var v = acct.user ? +lsGet("rp-stdur-"+acct.user.uid) : 0; return v===24 ? 24 : 48; }
@@ -18,7 +18,7 @@ function stDurSet(h){ if(!acct.user) return; h = +h===24 ? 24 : 48; lsSet("rp-st
   if(fbDb) fbDb.collection("users").doc(acct.user.uid).collection("cfg").doc("story").set({dur:h}, {merge:true}).catch(function(){}); }
 function stTs(ms){ var T = window.firebase && window.firebase.firestore && window.firebase.firestore.Timestamp; return T ? T.fromMillis(ms) : new Date(ms); }
 function stMs(v){ return v && typeof v.toMillis==="function" ? v.toMillis() : v instanceof Date ? v.getTime() : +v || 0; }
-function stRow1(d){ var v = d.data()||{}; return {id:d.id, tx:String(v.tx||"").slice(0, 200), by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||"", an:v.an && v.an.pid ? v.an : null, tg:Array.isArray(v.tg) ? v.tg.slice(0, 20) : []}; }
+function stRow1(d){ var v = d.data()||{}; if(v.st) STSP[d.id] = 1; return {id:d.id, tx:String(v.tx||"").slice(0, 200), by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||"", an:v.an && v.an.pid ? v.an : null, tg:Array.isArray(v.tg) ? v.tg.slice(0, 20) : []}; }
 function stLive(x){ return x.exp > Date.now(); }
 function stOwnLive(){ return ST.own.filter(stLive).sort(function(a, b){ return a.at - b.at; }); }
 function stOwnGet(id){ return ST.own.filter(function(x){ return x.id===id; })[0]; }
@@ -66,8 +66,15 @@ function stRowHTML(){
 function stRowRender(){ var el = $("stRowBox"); if(el) el.innerHTML = stRowHTML(); }
 function stAgo(at){ var m = Math.max(1, Math.round((Date.now() - at)/60000)); return m < 60 ? "vor "+m+" Min." : "vor "+Math.round(m/60)+" Std."; }
 function stLeft(exp){ var m = Math.round((exp - Date.now())/60000); if(m <= 0) return "abgelaufen"; return m < 60 ? "noch "+m+" Min." : "noch "+Math.round(m/60)+" Std."; }
-function stImg(owner, sid){ if(STIMG[sid]) return Promise.resolve(STIMG[sid]);
-  return stCol(owner).doc(sid).collection("img").doc("0").get().then(function(d){ var v = d.exists && (d.data()||{}).d; if(v) STIMG[sid] = v; return v || null; }, function(){ return null; }); }
+// Markierte geändert: Story-Datei in Storage mit neuen Metadaten (tg) erneut hochladen – die Storage-Regel liest die Sichtbarkeit dort
+function stTagSync(x){ var me = acct.user && acct.user.uid; if(!me || !x || x.by!==me || !STSP[x.id] || !stLive(x)) return;
+  var p = "stories/"+me+"/"+x.id, md = {by:me, lv:x.lv, exp:String(x.exp)}; if(x.to && x.to.length) md.to = x.to.join(","); if(x.tg && x.tg.length) md.tg = x.tg.join(",");
+  spLoad(p).then(function(u){ return fetch(u).then(function(r){ return r.blob(); }); }).then(function(bl){ return spPut(p, bl, {contentType:"image/jpeg", customMetadata:md}); })
+    .catch(function(e){ errNote("Story-Markierte in Storage: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); }); }
+// Bild: neu Datei stories/{besitzer}/{sid} in Storage (Story st = 1), alt Base64 in img/0; unbekannt (z. B. „Fotos mit mir“): erst img/0, sonst Storage
+function stImgSt(owner, sid){ return spLoad("stories/"+owner+"/"+sid).then(function(u){ STIMG[sid] = u; return u; }, function(){ return null; }); }
+function stImg(owner, sid){ if(STIMG[sid]) return Promise.resolve(STIMG[sid]); if(STSP[sid]) return stImgSt(owner, sid);
+  return stCol(owner).doc(sid).collection("img").doc("0").get().then(function(d){ var v = d.exists && (d.data()||{}).d; if(v){ STIMG[sid] = v; return v; } return stImgSt(owner, sid); }, function(){ return stImgSt(owner, sid); }); }
 // Vorschaubild 560 px für veröffentlichte Highlights
 function stThumb(sid){ return stImg(acct.user.uid, sid).then(function(d){ if(!d) return null; return new Promise(function(res){ var im = new Image(); im.onload = function(){ var k = Math.min(1, 560/Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
   c.width = Math.round(im.naturalWidth*k); c.height = Math.round(im.naturalHeight*k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL("image/jpeg", .72)); }; im.onerror = function(){ res(null); }; im.src = d; }); }); }
@@ -185,7 +192,7 @@ function stBackTo(fr){ if(!fr || !acct.user) return; var me = acct.user.uid; if(
 function stDel(sid){ var x = stOwnGet(sid); if(!x) return; if(STV) STV.pause = true;
   askConfirm("Story löschen?", "Sie verschwindet sofort für alle und aus deinem Archiv.", "Löschen", function(){
     var me = acct.user.uid, c = stCol(me).doc(sid);
-    c.collection("img").doc("0").delete().catch(function(){}); c.delete().catch(function(){});
+    c.collection("img").doc("0").delete().catch(function(){}); c.delete().catch(function(){}); spDel("stories/"+me+"/"+sid).catch(function(){});
     ST.own = ST.own.filter(function(y){ return y.id!==sid; }); stIdxWrite(); HL.forEach(function(h){ var n = h.it.length; h.it = h.it.filter(function(y){ return !(y.t==="st" && y.p===sid); });
       if(h.it.length!==n){ hlCol().doc(h.id).set({n:h.n, it:h.it, cov:h.cov, vis:h.vis, at:h.at, upd:Date.now()}).catch(function(){}); hlPub(h); } });
     stClose(); stRowRender(); if(STAR) stArRender(); toast("Story gelöscht", false); }, null); }
@@ -263,13 +270,18 @@ function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.use
   var tgs = (U.tg || []).slice(0, 20); if(tgs.length) d.tg = tgs;
   var x = {id:ref.id, tx:tx, by:me, lv:U.lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};
   U.busy = true; stRender();
-  var b = fbDb.batch(); b.set(ref, d); b.set(ref.collection("img").doc("0"), {d:U.img});
+  // seit 13.12.2026: Bild als Datei stories/{ich}/{sid} in Storage; Sichtbarkeit zusätzlich in den Metadaten (Storage-Regeln (4) lesen höchstens 2 Dokumente)
+  var md = {by:me, lv:U.lv, exp:String(exp)}; if(d.to) md.to = d.to.join(","); if(tgs.length) md.tg = tgs.join(",");
+  (spOn() ? spPut("stories/"+me+"/"+ref.id, d2blob(U.img), {contentType:"image/jpeg", customMetadata:md}).then(function(){ return true; },
+    function(e){ errNote("Storage-Upload Story: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return false; }) : Promise.resolve(false)).then(function(viaSt){
+  if(viaSt){ d.st = 1; STSP[ref.id] = 1; }
+  var b = fbDb.batch(); b.set(ref, d); if(!viaSt) b.set(ref.collection("img").doc("0"), {d:U.img});
   b.set(fbDb.collection("stidx").doc(me), {l:stOwnLive().concat([x]).map(function(y){ return {s:y.id, exp:stTs(y.exp), lv:y.lv}; })});
   // Markierte (Regeln (19)): Eintrag in ihrem Verzeichnis tagIn (Mitteilung + Push „hat dich in einer Story markiert“)
   tgs.forEach(function(u){ b.set(fbDb.collection("tagIn").doc(u).collection("items").doc("s_"+me+"_"+ref.id), {k:"s", t:me, p:ref.id, by:me, byn:String(d.name||"").slice(0, 60), pl:String((pl && pl.n) || "").slice(0, 120), at:now, sh:false}); });
   STIMG[ref.id] = U.img; CVTH[ref.id] = d.th;
   b.commit().then(function(){ if(!stOwnGet(x.id)) ST.own.unshift(x); stEdClose(); stRowRender(); toast("Story geteilt · "+stDur()+" h sichtbar", false); },
-    function(e){ if(STED){ STED.busy = false; stRender(); } toast("Story nicht geteilt: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln)" : (e && e.message) || "Fehler"), false); }); }
+    function(e){ if(viaSt) spDel("stories/"+me+"/"+ref.id).catch(function(){}); if(STED){ STED.busy = false; stRender(); } toast("Story nicht geteilt: "+((e && e.code)==="permission-denied" ? "keine Berechtigung (Firestore-Regeln)" : (e && e.message) || "Fehler"), false); }); }); }
 /* ---------- Archiv (nur für dich): alle eigenen Stories, auch abgelaufene ---------- */
 function stArOpen(){ if(!acct.user) return; STAR = true; stArRender(); }
 function stArClose(){ STAR = false; var el = $("stArPop"); if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden) document.body.classList.remove("glass"); }

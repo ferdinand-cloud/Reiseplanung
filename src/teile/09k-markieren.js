@@ -118,7 +118,7 @@ function tgWrite(k, a, b, sel, add, rem){
   bt.set(tgDocRef(k, a, b), {tg:sel.slice(0, 20)}, {merge:true});
   add.forEach(function(u){ bt.set(tgInCol(u).doc(tgInId(k, a, b)), {k:k, t:a, p:b, by:me, byn:byn.slice(0, 60), pl:pl, at:at, sh:false}); });
   rem.forEach(function(u){ bt.delete(tgInCol(u).doc(tgInId(k, a, b))); });
-  return bt.commit().then(function(){ if(k==="p") TGD[tgK(k, a, b)] = Object.assign(TGD[tgK(k, a, b)] || {}, {tg:sel.slice(0, 20), at:Date.now()}); else { var x = tgStory(a, b); if(x) x.tg = sel.slice(0, 20); }
+  return bt.commit().then(function(){ if(k==="p") TGD[tgK(k, a, b)] = Object.assign(TGD[tgK(k, a, b)] || {}, {tg:sel.slice(0, 20), at:Date.now()}); else { var x = tgStory(a, b); if(x) x.tg = sel.slice(0, 20); if(x && typeof stTagSync==="function") stTagSync(x); }
     if(jp && jp.view===b && typeof phMetaRefresh==="function") phMetaRefresh(); if(k==="s" && STV) stShow(); });
 }
 /* ---------- Mich entfernen (ohne Rückfrage, 5 s Rückgängig; erst danach wird geschrieben) ---------- */
