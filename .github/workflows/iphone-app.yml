@@ -85,6 +85,19 @@ jobs:
           mkdir -p build/bilder
           xcrun simctl io "$U" screenshot build/bilder/start.png
 
+      - name: Release-Bau prüfen (App Attest-Zweig)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Yovamo.xcodeproj -scheme Yovamo -configuration Release \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -clonedSourcePackagesDirPath build/spm \
+            -derivedDataPath build/dd-release \
+            -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/release.log | grep -E "error:|\*\* BUILD" || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" build/release.log
+
       - name: Ergebnisse hochladen
         if: always()
         uses: actions/upload-artifact@v4
@@ -93,4 +106,5 @@ jobs:
           path: |
             apple/build/bilder
             apple/build/xcodebuild.log
+            apple/build/release.log
           if-no-files-found: ignore
