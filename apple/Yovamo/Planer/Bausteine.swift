@@ -195,3 +195,24 @@ struct NurLesenHinweis: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
+
+/// Meldung, wenn nicht gespeichert wurde (die Ansicht ist dann schon auf den vorigen Stand zurückgesprungen)
+struct SpeicherMeldung: ViewModifier {
+    @Binding var text: String?
+    func body(content: Content) -> some View {
+        content.alert("Nicht gespeichert", isPresented: Binding(get: { text != nil }, set: { if !$0 { text = nil } })) {
+            Button("OK", role: .cancel) { text = nil }
+        } message: {
+            Text(text ?? "")
+        }
+    }
+}
+
+extension View {
+    func speicherMeldung(_ text: Binding<String?>) -> some View { modifier(SpeicherMeldung(text: text)) }
+}
+
+extension ReiseModell {
+    /// Schreibfunktionen sichtbar? (freigegeben und Mitreisender)
+    var kannAendern: Bool { ReiseSpeicher.freigegeben && darfSchreiben && reise != nil }
+}

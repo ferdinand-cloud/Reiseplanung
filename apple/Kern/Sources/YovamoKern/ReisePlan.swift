@@ -486,8 +486,9 @@ public extension Reise {
         if let he {
             if !beobachter, let a = vorher, stoppsDa, let la = Lage.aus(a.roh), let lb = he.lage {
                 let m = la.entfernung(lb)
-                let g = wegart(tag: k, nach: "h")
-                z.append(.weg(von: a, nach: Self.alsOrt(he), art: g ?? Self.wegVorschlag(m), gewaehlt: g != nil, meter: m, nachUnterkunft: true))
+                let ziel = Self.alsOrt(he)
+                let g = wegart(tag: k, nach: ziel.id)
+                z.append(.weg(von: a, nach: ziel, art: g ?? Self.wegVorschlag(m), gewaehlt: g != nil, meter: m, nachUnterkunft: true))
             }
             z.append(.unterkunftEnde(he, startUndZiel: einmal, wechsel: !gleich && hs != nil))
         }
@@ -495,12 +496,12 @@ public extension Reise {
         return z
     }
 
-    /// Unterkunft als Ort (für Wege und die Karte), ID „h“ wie `viaKey` (b.id || "h")
+    /// Unterkunft als Ort (für Wege und die Karte), ID = Unterkunft-ID, sonst „h“ wie `viaKey` (b.id || "h")
     static func alsOrt(_ u: Hotel) -> Ort {
         var o: [String: JSONWert] = ["n": .text(u.name), "c": .text("hotel"), "k": .text("hotel")]
         if let l = u.lage { o["la"] = .zahl(l.breite); o["lo"] = .zahl(l.laenge) }
         if let a = u.adresse { o["addr"] = .text(a) }
-        return Ort(id: "h", roh: .objekt(o))
+        return Ort(id: u.roh["id"]?.text ?? "h", roh: .objekt(o))
     }
 
     /// Stopps eines Tages ohne Unterkunft und Platzhalter (für Zähler)

@@ -1,0 +1,80 @@
+import Foundation
+import FirebaseFirestore
+import YovamoKern
+
+/// Die eine Stelle, an der die App Reisen schreibt (docs/DATENMODELL.md › „Reise schreiben ohne eigenen Filter“):
+/// Transaktion liest `trips/{id}` und `priv/data`, führt die eigene Änderung per Dreiwege-Abgleich mit dem Server-Stand
+/// zusammen und schreibt NUR `priv/data` (`json` = volle Reise, `updatedAt` größer als beide). Den öffentlichen Teil und
+/// die Freigaben für Beobachter schreibt der Server (`pubSchreiben`). Nie `trips/json`, nie `share/…`.
+enum ReiseSpeicher {
+    /// Schalter für alle Schreibfunktionen (erst nach Abstimmung mit dem Haupt-Thread an)
+    static let freigegeben = false
+
+    /// `basis` = Stand, den die Seite gezeigt hat; `lokal` = Stand mit der Änderung. Liefert den gespeicherten Stand.
+    nonisolated static func speichern(id: String, basis: JSONWert, lokal: JSONWert, heute: String, minutenOst: Int) async throws -> JSONWert {
+        let text: String = try await withCheckedThrowingContinuation { (fort: CheckedContinuation<String, Error>) in
+            Firestore.firestore().runTransaction({ (tx, fehler) -> Any? in
+                let ref = Firestore.firestore().collection("trips").document(id)
+                let privRef = ref.collection("priv").document("data")
+                do {
+                    let reise = try tx.getDocument(ref)
+                    let priv = try tx.getDocument(privRef)
+                    guard reise.exists, let d = reise.data(), (d["deleted"] as? Bool) != true else {
+                        fehler?.pointee = ReiseSchreibFehler.nichtGefunden as NSError
+                        return nil
+                    }
+                    let p = priv.data()
+                    let reiseZeit = (d["updatedAt"] as? NSNumber)?.doubleValue ?? 0
+                    let privZeit = (p?["updatedAt"] as? NSNumber)?.doubleValue ?? 0
+                    guard let fern = ReiseAbgleich.fernStand(
+                        oeffentlich: (d["json"] as? String).flatMap { try? JSONWert(jsonText: $0) }, oeffentlichZeit: reiseZeit,
+                        privat: (p?["json"] as? String).flatMap { try? JSONWert(jsonText: $0) }, privatZeit: privZeit,
+                        privatDa: priv.exists)
+                    else {
+                        fehler?.pointee = ReiseSchreibFehler.standUnklar as NSError
+                        return nil
+                    }
+                    let jetzt = Date().timeIntervalSince1970 * 1000
+                    var l = lokal
+                    if case .objekt(var o) = l { o["updatedAt"] = .zahl(jetzt); l = .objekt(o) }
+                    var m = ReiseAbgleich.dreiwege(basis: basis, lokal: l, fern: fern)
+                    m = ReiseAbgleich.mitOrtszeit(m, heute: heute, minutenOst: minutenOst)
+                    let zeit = ReiseAbgleich.zeitstempel(jetzt: jetzt, reise: reiseZeit, privat: privZeit)
+                    if case .objekt(var o) = m { o["updatedAt"] = .zahl(zeit); m = .objekt(o) }
+                    let json = try m.jsonText()
+                    tx.setData(["json": json, "updatedAt": Int64(zeit)], forDocument: privRef)
+                    return json
+                } catch {
+                    fehler?.pointee = error as NSError
+                    return nil
+                }
+            }, completion: { ergebnis, f in
+                if let f { fort.resume(throwing: f) }
+                else if let s = ergebnis as? String { fort.resume(returning: s) }
+                else { fort.resume(throwing: ReiseSchreibFehler.unbekannt) }
+            })
+        }
+        return try JSONWert(jsonText: text)
+    }
+}
+
+extension ReiseModell {
+    /// Änderung sofort zeigen und speichern; bei Fehler zurück zum vorigen Stand. Liefert eine Fehlermeldung oder nil.
+    @discardableResult
+    func aendern(_ a: ReiseAenderung) async -> String? {
+        guard ReiseSpeicher.freigegeben, darfSchreiben, let r = reise else { return "Ändern geht vorerst in der Web-App." }
+        let basis = r.roh
+        let lokal = a.anwenden(auf: basis)
+        guard lokal != basis else { return nil }
+        zeigen(lokal)
+        do {
+            let m = try await ReiseSpeicher.speichern(id: r.id, basis: basis, lokal: lokal, heute: heuteSchluessel(),
+                                                      minutenOst: TimeZone.current.secondsFromGMT() / 60)
+            zeigen(m)
+            return nil
+        } catch {
+            zeigen(basis)
+            return (error as? LocalizedError)?.errorDescription ?? "Speichern hat nicht geklappt (\((error as NSError).code))."
+        }
+    }
+}
