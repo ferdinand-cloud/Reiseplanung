@@ -215,7 +215,7 @@ struct OrtInhalt: View {
                     }
                     if ortTag != nil {
                         Button(role: .destructive) { speichern(.stoppEntfernen(ort: ort.id)) } label: {
-                            Label(ort.unterortVon != nil ? "Weiteren Besuch entfernen" : "Aus dem Tag nehmen", systemImage: "minus.circle")
+                            Label(ort.unterortVon != nil ? "Weiteren Besuch entfernen" : "Aus dem Tag nehmen", systemImage: ort.unterortVon != nil ? "minus.circle" : "bookmark")
                         }
                     }
                 } label: { aktionInhalt("Mehr", "ellipsis") }
