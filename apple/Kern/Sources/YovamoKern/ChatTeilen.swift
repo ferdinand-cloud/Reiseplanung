@@ -109,6 +109,26 @@ extension ChatTeilen {
     }
 
     public static func reiseLetzte(_ name: String) -> String { "Reise · " + name }
+
+    /// Kontakt teilen (`cxCtSend`): `ct {u, n}`, letzte Zeile „Kontakt · Name“
+    public static func kontakt(uid: String, name: String) -> [String: Any] { ["t": "", "ct": ["u": uid, "n": String(name.prefix(80))]] }
+    public static func kontaktLetzte(_ name: String) -> String { "Kontakt · " + String(name.prefix(80)) }
+
+    /// PDF (`cxDocSend`): nur PDF bis 10 MB, Datei in Storage `chats/{cid}/docs/{id}`, Nachricht `doc {id, n, sz}`
+    public static let dokumentMax = 10 * 1024 * 1024
+    public static func dokumentId(jetzt: Int64, zufall: String = UUID().uuidString) -> String {
+        "d" + String(jetzt, radix: 36) + String(zufall.lowercased().filter { $0.isLetter || $0.isNumber }.prefix(6))
+    }
+    public static func dokument(id: String, name: String, groesse: Int) -> [String: Any] {
+        ["t": "", "doc": ["id": id, "n": String((name.isEmpty ? "Dokument.pdf" : name).prefix(120)), "sz": groesse]]
+    }
+    public static func dokumentLetzte(_ name: String) -> String { "PDF · " + String((name.isEmpty ? "Dokument.pdf" : name).prefix(120)) }
+    /// Prüfung vor dem Hochladen; nil = in Ordnung
+    public static func dokumentFehler(name: String, typ: String?, groesse: Int) -> String? {
+        if typ != "application/pdf" && !name.lowercased().hasSuffix(".pdf") { return "Nur PDF-Dateien können geschickt werden" }
+        if groesse > dokumentMax - 1 { return "Das PDF ist größer als 10 MB" }
+        return nil
+    }
 }
 
 /// Wie eine Reise im Chat geteilt wird (`CXT_OPT` in 08j-chat-plus.js)

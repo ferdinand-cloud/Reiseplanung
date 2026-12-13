@@ -17,6 +17,7 @@ struct PlatzhalterBlatt: View {
     @State private var gemerktOffen = false
     @State private var sucheOffen = false
     @State private var loeschenFrage = false
+    @State private var auswahlOffen = false
     @State private var stimmen = PlatzhalterStimmen()
 
     init(reise: Reise, platzhalter: Ort, tag: String) {
@@ -76,111 +77,90 @@ struct PlatzhalterBlatt: View {
         return nil
     }
 
+    /// Untertitel wie Web: „Platzhalter · So 13.12. · 19:30“ bzw. „gewählt: Name · …“
+    private var untertitel: String {
+        let g = gewaehlterStopp.flatMap { reise.orte[$0]?.name }
+        let zeit = reise.uhrzeit(gewaehlterStopp ?? platzhalter.id)
+        return ([g.map { "gewählt: \($0)" } ?? "Platzhalter", Datum.kurz(tag)] + (zeit.map { [$0] } ?? [])).joined(separator: " · ")
+    }
+
+    // Aufbau wie Web `slotRender`: Kopf (⋯ links, Titel + Untertitel mittig, × rechts), nummerierte Alternativen mit ×,
+    // Zeile „+ Alternative hinzufügen“ mit Gemerkt/Suche, unten „Auswählen und übernehmen“
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 12) {
-                    kopf
-                    let alt = alternativenListe
-                    if alt.isEmpty {
-                        Insel {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let a = abstimmung, a.laeuft {
+                        Label(a.abgestimmt == 1 ? "Abstimmung im Reisechat · 1 Person hat abgestimmt" : "Abstimmung im Reisechat · \(a.abgestimmt) haben abgestimmt",
+                              systemImage: "chart.bar")
+                            .font(.system(size: 13.5, weight: .medium)).foregroundStyle(Farbe.akzent)
+                            .padding(.horizontal, 6)
+                    }
+                    Insel {
+                        let alt = alternativenListe
+                        ForEach(Array(alt.enumerated()), id: \.element.id) { i, o in
+                            if i > 0 { InselLinie() }
+                            alternativeZeile(o, nummer: i + 1)
+                        }
+                        if kannAendern {
+                            if !alt.isEmpty { InselLinie() }
+                            hinzuZeile
+                        } else if alt.isEmpty {
                             Text("Noch keine Alternative")
                                 .font(.system(size: 14.5)).foregroundStyle(Farbe.leise)
                                 .frame(maxWidth: .infinity).padding(.vertical, 22)
                         }
-                    } else {
-                        Insel {
-                            ForEach(Array(alt.enumerated()), id: \.element.id) { i, o in
-                                if i > 0 { InselLinie() }
-                                HStack(spacing: 0) {
-                                NavigationLink {
-                                    OrtInhalt(reise: reise, ort: o, tag: tag)
-                                } label: {
-                                    InselZeile(titel: o.name, unter: unterzeile(o)) {
-                                        ZStack {
-                                            SymbolKreis(symbol: Kategorie.symbol(o))
-                                            if istGewaehlt(o) {
-                                                Image(systemName: "checkmark.circle.fill")
-                                                    .font(.system(size: 15))
-                                                    .foregroundStyle(.white, Farbe.akzent)
-                                                    .offset(x: 12, y: 11)
-                                            }
-                                        }
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .contextMenu {
-                                    if kannAendern && !istGewaehlt(o) {
-                                        Button(role: .destructive) {
-                                            reiseAendern(.platzhalterAlternative(platzhalter: platzhalter.id, ort: o.id), modell, frage: $frage, meldung: $meldung)
-                                        } label: { Label("Als Alternative entfernen", systemImage: "minus.circle") }
-                                    }
-                                }
-                                if kannAendern && !istGewaehlt(o) && (reise.tag(von: platzhalter.id) != nil || gewaehlterStopp != nil) {
-                                    Button { waehlen(o) } label: {
-                                        Text("Wählen")
-                                            .font(.system(size: 13.5, weight: .semibold))
-                                            .foregroundStyle(Farbe.akzent)
-                                            .padding(.horizontal, 12)
-                                            .frame(height: 30)
-                                            .background(Farbe.feld, in: Capsule())
-                                    }
-                                    .buttonStyle(.plain)
-                                    .padding(.trailing, 14)
-                                    .accessibilityLabel("\(o.name) wählen")
-                                }
-                                }
-                            }
-                        }
                     }
-                    if kannAendern {
-                        HStack(spacing: 22) {
-                            Button { gemerktOffen = true } label: { BeschrifteterKnopf(symbol: "bookmark", text: "Aus Gemerkt", zahl: gemerktFrei.count) }
-                                .disabled(gemerktFrei.isEmpty)
-                                .opacity(gemerktFrei.isEmpty ? 0.5 : 1)
-                            Button { sucheOffen = true } label: { BeschrifteterKnopf(symbol: "magnifyingglass", text: "Ort suchen") }
-                        }
-                        .buttonStyle(.plain)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 4)
-                    } else {
+                    if kannAendern && alternativenListe.isEmpty {
+                        Text("Gemerkte Orte wählen oder suchen.")
+                            .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                            .padding(.horizontal, 6)
+                    }
+                    if !kannAendern {
                         NurLesenHinweis(text: "Wählen und Tauschen gehen nur für Mitreisende. Abstimmen geht im Reisechat.")
                     }
                 }
                 .padding(.horizontal, 16)
+                .padding(.top, 4)
                 .padding(.bottom, 20)
             }
-            .navigationTitle(platzhalter.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() }
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 8) {
+                BereichKopf(titel: platzhalter.name, untertitel: untertitel) {
+                    if kannAendern {
+                        Menu {
+                            if let g = gewaehlterStopp {
+                                Button { reiseAendern(.platzhalterZurueck(ort: g), modell, frage: $frage, meldung: $meldung) } label: {
+                                    Label("Zurück zum Platzhalter", systemImage: "circle.dashed")
+                                }
+                            }
+                            Button(role: .destructive) { loeschenFrage = true } label: {
+                                Label("Platzhalter löschen", systemImage: "trash")
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .frame(width: 22, height: 22)
+                        }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .accessibilityLabel("Mehr")
+                    } else {
+                        Color.clear.frame(width: 44, height: 44)
+                    }
                 }
+                .padding(.top, 14)
             }
             .safeAreaInset(edge: .bottom) {
-                if kannAendern, let g = gewaehlterStopp {
-                    Button {
-                        reiseAendern(.platzhalterZurueck(ort: g), modell, frage: $frage, meldung: $meldung)
-                    } label: {
-                        Label("Zurück zum Platzhalter", systemImage: "circle.dashed")
-                            .font(.system(size: 16.5, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 30)
-                    }
-                    .buttonStyle(.glass)
-                    .controlSize(.large)
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 8)
-                } else if kannAendern {
-                    Button(role: .destructive) { loeschenFrage = true } label: {
-                        Text("Platzhalter löschen")
-                            .font(.system(size: 16.5, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 30)
-                    }
-                    .buttonStyle(.glass)
-                    .tint(Farbe.loeschen)
-                    .controlSize(.large)
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 8)
+                let alt = alternativenListe
+                if kannAendern && !alt.isEmpty && (reise.tag(von: platzhalter.id) != nil || gewaehlterStopp != nil) {
+                    HauptAktion(titel: gewaehlterStopp == nil ? "Auswählen und übernehmen" : "Anders auswählen") { auswahlOffen = true }
                 }
             }
+            .confirmationDialog("Welche Alternative übernehmen?", isPresented: $auswahlOffen, titleVisibility: .visible) {
+                ForEach(alternativenListe.filter { !istGewaehlt($0) }) { o in
+                    Button(o.name + (abstimmung?.fuehrend == o.id ? " · meiste Stimmen" : "")) { waehlen(o) }
+                }
+            } message: { Text("Sie kommt an die Stelle von „\(platzhalter.name)“ in den Tagesplan.") }
             .confirmationDialog("„\(platzhalter.name)“ löschen?", isPresented: $loeschenFrage, titleVisibility: .visible) {
                 Button("Löschen", role: .destructive) {
                     reiseAendern(.platzhalterLoeschen(platzhalter: platzhalter.id), modell, frage: $frage, meldung: $meldung)
@@ -203,33 +183,90 @@ struct PlatzhalterBlatt: View {
             }
             .onDisappear { stimmen.stoppen() }
         }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .bereich()
     }
 
-    private var kopf: some View {
-        let n = reise.alternativen(platzhalter.id).count
-        let tagNr = reise.tage.first { $0.schluessel == tag }?.nummer ?? 1
-        return HStack(spacing: 12) {
-            Image(systemName: Self.symbol(platzhalter))
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(Farbe.tag(tagNr))
-                .frame(width: 40, height: 40)
-                .overlay(Circle().strokeBorder(Farbe.tag(tagNr), style: StrokeStyle(lineWidth: 1.8, dash: [3.4, 3])))
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Platzhalter · Tag \(tagNr)" + (reise.uhrzeit(platzhalter.id).map { " · \($0)" } ?? ""))
-                    .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
-                Text(n == 0 ? "Keine Alternative" : n == 1 ? "1 Alternative" : "\(n) Alternativen")
-                    .font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
-                if let a = abstimmung, a.laeuft {
-                    Text(a.abgestimmt == 1 ? "Abstimmung läuft · 1 Person hat abgestimmt" : "Abstimmung läuft · \(a.abgestimmt) haben abgestimmt")
-                        .font(.system(size: 13)).foregroundStyle(Farbe.akzent)
+    /// Alternative: Nummer (führend/gewählt in Akzent), Name, Weg; rechts „Gewählt“ oder ×
+    private func alternativeZeile(_ o: Ort, nummer: Int) -> some View {
+        let gew = istGewaehlt(o)
+        let vorne = gew || abstimmung?.fuehrend == o.id
+        return HStack(spacing: 0) {
+            NavigationLink {
+                OrtInhalt(reise: reise, ort: o, tag: tag)
+            } label: {
+                HStack(spacing: 12) {
+                    Text("\(nummer)")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(vorne ? .white : Farbe.leise)
+                        .frame(width: 30, height: 30)
+                        .background(vorne ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld), in: Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(o.name.isEmpty ? "Ort" : o.name).font(.system(size: 16, weight: .medium)).foregroundStyle(Farbe.text)
+                        let u = unterzeile(o)
+                        if !u.isEmpty { Text(u).font(.system(size: 14)).foregroundStyle(Farbe.leise).lineLimit(2) }
+                    }
+                    Spacer(minLength: 6)
                 }
+                .padding(.leading, 16)
+                .padding(.vertical, 11)
+                .contentShape(Rectangle())
             }
-            Spacer()
+            .buttonStyle(.plain)
+            if gew {
+                Label("Gewählt", systemImage: "checkmark")
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(Farbe.akzent)
+                    .padding(.trailing, 16)
+            } else if kannAendern {
+                Button {
+                    reiseAendern(.platzhalterAlternative(platzhalter: platzhalter.id, ort: o.id), modell, frage: $frage, meldung: $meldung)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Farbe.leise)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 6)
+                .accessibilityLabel("\(o.name) entfernen")
+            }
         }
-        .padding(.horizontal, 4)
-        .padding(.top, 6)
+    }
+
+    /// „+ Alternative hinzufügen“ mit Gemerkt und Suche rechts (Web `.plh-addr`)
+    private var hinzuZeile: some View {
+        HStack(spacing: 0) {
+            Button { gemerktOffen = true } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Farbe.akzent)
+                        .frame(width: 30, height: 30)
+                        .background(Farbe.akzent.opacity(0.12), in: Circle())
+                    Text("Alternative hinzufügen").font(.system(size: 16, weight: .medium)).foregroundStyle(Farbe.akzent)
+                    Spacer(minLength: 4)
+                }
+                .padding(.leading, 16)
+                .padding(.vertical, 11)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button { gemerktOffen = true } label: { quellSymbol("bookmark") }
+                .buttonStyle(.plain).accessibilityLabel("Aus Gemerkt")
+                .disabled(gemerktFrei.isEmpty).opacity(gemerktFrei.isEmpty ? 0.4 : 1)
+            Button { sucheOffen = true } label: { quellSymbol("magnifyingglass") }
+                .buttonStyle(.plain).accessibilityLabel("Suchen")
+                .padding(.trailing, 6)
+        }
+    }
+
+    private func quellSymbol(_ s: String) -> some View {
+        Image(systemName: s)
+            .font(.system(size: 17, weight: .light))
+            .foregroundStyle(Farbe.leise)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
     }
 
     /// Gemerkte Orte, die noch keine Alternative sind
@@ -282,7 +319,6 @@ struct PlatzhalterBlatt: View {
 
     private func unterzeile(_ o: Ort) -> String {
         var t: [String] = []
-        if istGewaehlt(o) { t.append("Gewählt") }
         if let a = abstimmung, a.laeuft {
             let n = a.stimmen[o.id] ?? 0
             if a.fuehrend == o.id { t.append("Meiste Stimmen") }
@@ -290,7 +326,7 @@ struct PlatzhalterBlatt: View {
         }
         if let b = bezug, let la = o.breite, let lo = o.laenge {
             let m = b.lage.entfernung(Lage(breite: la, laenge: lo))
-            t.append("\(Wegart.fuss.minuten(m)) Min. zu Fuß von \(b.name)")
+            t.append("\(Wegart.fuss.minuten(m)) Min. zu Fuß")
         } else if let k = KategorieName.text(o) { t.append(k) }
         return t.joined(separator: " · ")
     }

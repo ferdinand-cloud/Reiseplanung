@@ -82,4 +82,17 @@ import Testing
         let beob = ReiseTeilenRecht(rollen: rollen, ich: "c", chatMitglieder: ["c", "a"], freunde: ["a"], mails: ["a": "a@x.de"])
         #expect(!beob.erlaubt(.beobachter))
     }
+    @Test func kontaktUndDokument() {
+        let k = ChatTeilen.kontakt(uid: "u1", name: "anna")
+        let m = ChatNachricht(id: "m", felder: k.merging(["from": "a", "at": 1]) { a, _ in a })
+        #expect(m.kontakt?.uid == "u1" && m.kontakt?.name == "anna")
+        #expect(ChatTeilen.kontaktLetzte("anna") == "Kontakt · anna")
+        let id = ChatTeilen.dokumentId(jetzt: 36, zufall: "AB-CDEFG")
+        #expect(id == "d10abcdef")
+        let d = ChatNachricht(id: "d", felder: ChatTeilen.dokument(id: id, name: "Plan.pdf", groesse: 2000).merging(["from": "a", "at": 1]) { a, _ in a })
+        #expect(d.dokument?.name == "Plan.pdf" && d.dokument?.groesse == 2000)
+        #expect(ChatTeilen.dokumentFehler(name: "a.png", typ: "image/png", groesse: 10) != nil)
+        #expect(ChatTeilen.dokumentFehler(name: "a.PDF", typ: nil, groesse: 10) == nil)
+        #expect(ChatTeilen.dokumentFehler(name: "a.pdf", typ: "application/pdf", groesse: ChatTeilen.dokumentMax) != nil)
+    }
 }

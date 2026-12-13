@@ -361,4 +361,12 @@ final class FreundeStandort {
         get { UserDefaults.standard.bool(forKey: "rp-frl-ok-\(uid ?? "")") }
         set { UserDefaults.standard.set(newValue, forKey: "rp-frl-ok-\(uid ?? "")") }
     }
+
+    #if DEBUG
+    /// Vorschau ohne Firebase (Startargument „-vorschau“, Bildvergleich mit der Web-App)
+    func vorschau(uid: String, einstellung: StandortEinstellung, liste: [FreundPosition], ich: CLLocationCoordinate2D?) {
+        self.uid = uid; self.einstellung = einstellung; self.liste = liste; self.ich = ich
+        geladen = true; keineRegeln = false
+    }
+    #endif
 }

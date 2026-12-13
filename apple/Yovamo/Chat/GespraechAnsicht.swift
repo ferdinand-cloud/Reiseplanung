@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import UniformTypeIdentifiers
 import YovamoKern
 
 /// Ein Chat (Einzel, Gruppe, Reisechat) wie die Web-App: Vollbild ohne Leiste, Kopf mit Bild und Name,
@@ -37,6 +38,9 @@ struct GespraechAnsicht: View {
     @State private var umfrageNeu = false
     @State private var reiseTeilen = false
     @State private var umfrageEnde: ChatNachricht?
+    @State private var plusOffen = false
+    @State private var kameraOffen = false
+    @State private var dokumentWahl = false
     private var sicherheit: Sicherheit { .shared }
     @Environment(\.scenePhase) private var phase
 
@@ -110,18 +114,21 @@ struct GespraechAnsicht: View {
             }
         }
         .safeAreaBar(edge: .bottom) { eingabe(c) }
+        .background {
+            if let a = e.aussehen, !a.istStandard { ChatHintergrund(aussehen: a, foto: e.hintergrundFoto).ignoresSafeArea() }
+        }
+        .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
         .scrollDismissesKeyboard(.interactively)
         .ohneLeiste()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
+            // Kopf wie die Web-App: Bild und Name links neben Zurück, antippen = Chat-Info (Melden/Blockieren stehen dort)
+            ToolbarItem(placement: .topBarLeading) {
                 Button { if modell.chat(cid) != nil { infoOffen = true } } label: { kopf(c) }
                     .buttonStyle(.plain)
                     .accessibilityHint("Chat-Info öffnen")
             }
-            if let c, !c.gruppe, !c.partner(ich: modell.ich).isEmpty {
-                ToolbarItem(placement: .topBarTrailing) { personMenue(c) }
-            }
+            .sharedBackgroundVisibility(.hidden)
         }
         // aufgeteilt, weil der Compiler die ganze Kette nicht in vertretbarer Zeit prüfen kann
         return ablauf(blaetter(verlauf, c: c), c: c)
@@ -135,6 +142,29 @@ struct GespraechAnsicht: View {
             ReiseTeilenWahl(reisen: reisen, ich: modell.ich, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
                             name: { modell.name($0) }) { m, letzte in rohSenden(m, letzte: letzte, ort: letzte) }
         }
+        .sheet(isPresented: $plusOffen) {
+            ChatPlusBereich(modell: modell, reisen: reisen, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init)) { w in
+                switch w {
+                case .fotos: fotoWahl = true
+                case .kamera: kameraOffen = true
+                case .abstimmung: umfrageNeu = true
+                case .dokument: dokumentWahl = true
+                }
+            } senden: { m, letzte, ort in
+                rohSenden(m, letzte: letzte, ort: ort)
+            }
+        }
+        .fullScreenCover(isPresented: $kameraOffen) {
+            KameraAufnahme { b in
+                kameraOffen = false
+                if let b, fotos.count < ChatSenden.albumMax, let d = b.jpegData(compressionQuality: 0.9), let f = EntwurfFoto.aus(d) { fotos.append(f) }
+            }
+            .ignoresSafeArea()
+        }
+        .fileImporter(isPresented: $dokumentWahl, allowedContentTypes: [.pdf]) { r in
+            guard case .success(let url) = r else { return }
+            dokumentSenden(url)
+        }
         .sheet(isPresented: $umfrageNeu) {
             UmfrageNeu { frage, antworten, mehrere in umfrageSenden(frage, antworten, mehrere) }
         }
@@ -146,7 +176,13 @@ struct GespraechAnsicht: View {
             Text("Danach kann niemand mehr abstimmen.")
         }
         .navigationDestination(isPresented: $infoOffen) {
-            ChatInfo(cid: cid, modell: modell, g: g, reisen: reisen, zurListe: zurListe)
+            ChatInfo(cid: cid, modell: modell, g: g, reisen: reisen, zurListe: zurListe) { id in
+                infoOffen = false
+                Task {
+                    try? await Task.sleep(for: .milliseconds(450))
+                    withAnimation(Bewegung.bereich) { position.scrollTo(id: id, anchor: .center) }
+                }
+            }
         }
         .task {
             while !Task.isCancelled {
@@ -212,6 +248,20 @@ struct GespraechAnsicht: View {
         withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
     }
 
+    private func dokumentSenden(_ url: URL) {
+        guard let c = chat else { return }
+        let zugriff = url.startAccessingSecurityScopedResource()
+        defer { if zugriff { url.stopAccessingSecurityScopedResource() } }
+        guard let daten = try? Data(contentsOf: url) else { g.setzeText("PDF konnte nicht gelesen werden"); return }
+        let partner = c.partner(ich: modell.ich)
+        let name = url.lastPathComponent
+        Task {
+            _ = await g.dokumentSenden(daten: daten, name: name, ich: modell.ich, meinName: modell.personen.personen[modell.ich]?.name ?? "",
+                                       partner: partner, partnerName: partner.isEmpty ? "" : modell.name(partner))
+        }
+        withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
+    }
+
     private func umfrageSenden(_ frage: String, _ antworten: [String], _ mehrere: Bool) {
         guard let c = chat, let m = ChatTeilen.umfrageNachricht(von: modell.ich, frage: frage, antworten: antworten, mehrere: mehrere, at: ChatLogik.jetztMs()) else { return }
         if Wortfilter.anstoessig(([frage] + antworten).joined(separator: " ")) { g.setzeText(Wortfilter.hinweis); return }
@@ -228,25 +278,6 @@ struct GespraechAnsicht: View {
         guard let c else { return "Chat wird geladen …" }
         if !c.gruppe, sicherheit.istBlockiert(c.partner(ich: modell.ich)) { return "Du hast diese Person blockiert" }
         return "Dieses Konto wurde gelöscht"
-    }
-
-    /// ⋯ oben rechts im Zweier-Chat: Person melden, blockieren bzw. freigeben (wie Profil fremd in der Web-App)
-    private func personMenue(_ c: Chat) -> some View {
-        let p = c.partner(ich: modell.ich)
-        let n = modell.name(p)
-        return Menu {
-            Button("Melden", systemImage: "flag") { meldung = .person(p, name: n) }
-            if sicherheit.istBlockiert(p) {
-                Button("Nicht mehr blockieren", systemImage: "hand.raised.slash") {
-                    Task { try? await sicherheit.freigeben(p) }
-                }
-            } else {
-                Button("Blockieren", systemImage: "hand.raised", role: .destructive) { blockZiel = BlockZiel(uid: p, name: n) }
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-        }
-        .accessibilityLabel("Mehr")
     }
 
     private func lesen() {
@@ -329,20 +360,14 @@ struct GespraechAnsicht: View {
                     aufnahmeLeiste(c)
                 } else {
                 HStack(alignment: .bottom, spacing: 8) {
-                    Menu {
-                        Button("Fotos", systemImage: "photo.on.rectangle") { fotoWahl = true }
-                            .disabled(fotos.count >= ChatSenden.albumMax)
-                        Button("Abstimmung", systemImage: "chart.bar") { umfrageNeu = true }
-                        if !reisen.isEmpty {
-                            Button("Reise teilen", systemImage: "suitcase") { reiseTeilen = true }
-                        }
-                    } label: {
+                    Button { fokus = false; plusOffen = true } label: {
                         Image(systemName: "plus")
                             .font(.system(size: 19, weight: .regular))
                             .foregroundStyle(Farbe.text)
                             .frame(width: 42, height: 42)
                             .glassEffect(.regular.interactive(), in: .circle)
                     }
+                    .buttonStyle(.plain)
                     .disabled(sendet)
                     .accessibilityLabel("Anhängen")
                     TextField(fotos.isEmpty ? "Nachricht" : "Bildunterschrift", text: $text, axis: .vertical)

@@ -10,9 +10,6 @@ struct ChatSeite: View {
     @State private var modell = ChatModell.shared
     @State private var pfad: [ChatZiel] = []
     @State private var suche = ""
-    @State private var neu: NeuArt?
-
-    nonisolated enum NeuArt: String, Identifiable { case chat, gruppe; var id: String { rawValue } }
 
     var body: some View {
         NavigationStack(path: $pfad) {
@@ -20,19 +17,10 @@ struct ChatSeite: View {
                 .navigationTitle("Chats")
                 .searchable(text: $suche, prompt: "Suchen")
                 .toolbar {
+                    // „+“ wie die Web-App: Seite „Neuer Chat“ mit Feld „An:“ und Zeile „Neue Gruppe“
                     ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            Button("Neuer Chat", systemImage: "bubble.left") { neu = .chat }
-                            Button("Neue Gruppe", systemImage: "person.2") { neu = .gruppe }
-                        } label: {
-                            Image(systemName: "square.and.pencil")
-                        }
-                        .accessibilityLabel("Neuer Chat")
-                    }
-                }
-                .sheet(item: $neu) { art in
-                    NeuerChat(modell: modell, gruppe: art == .gruppe) { cid in
-                        pfad = [.chat(cid)]
+                        Button { pfad.append(.neu) } label: { Image(systemName: "plus") }
+                            .accessibilityLabel("Neuer Chat")
                     }
                 }
                 .alert(modell.hinweis ?? "", isPresented: Binding(get: { modell.hinweis != nil }, set: { if !$0 { modell.hinweis = nil } })) {
@@ -42,6 +30,8 @@ struct ChatSeite: View {
                     switch ziel {
                     case .chat(let cid):
                         GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen) { pfad = [] }
+                    case .neu:
+                        NeuerChatSeite(modell: modell) { cid in pfad = [.chat(cid)] }
                     case .archiv:
                         ChatListe(modell: modell, reisen: reisen.reisen, suche: "", archiv: true)
                             .navigationTitle("Archiviert")
@@ -68,6 +58,7 @@ struct ChatSeite: View {
 nonisolated enum ChatZiel: Hashable {
     case chat(String)
     case archiv
+    case neu
 }
 
 struct ChatListe: View {
@@ -97,8 +88,9 @@ struct ChatListe: View {
                         if treffer.isEmpty {
                             ContentUnavailableView.search(text: q)
                                 .listRowSeparator(.hidden)
+                        } else {
+                            Section("Chats") { ForEach(treffer) { zeile($0) } }
                         }
-                        ForEach(treffer) { zeile($0) }
                     } else {
                         if !l.fixiert.isEmpty {
                             FixierteChats(chats: l.fixiert, modell: modell, reisen: reisen)

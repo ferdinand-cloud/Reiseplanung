@@ -15,6 +15,7 @@ struct NachrichtZeile: View {
     let haken: ChatLogik.Haken
     let modell: ChatModell
     let aktion: (NachrichtAktion) -> Void
+    @Environment(\.chatAussehen) private var aussehen
 
     private var m: ChatNachricht { nachricht }
     /// Schnell-Reaktionen wie CHRX in der Web-App
@@ -82,11 +83,11 @@ struct NachrichtZeile: View {
             if let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen) }
             if !m.text.isEmpty {
                 Text(m.text)
-                    .font(.system(size: 16))
-                    .foregroundStyle(eigen ? Color.white : Farbe.text)
+                    .font(.system(size: aussehen.gross ? 19 : 16))
+                    .foregroundStyle(eigen ? Color.white : (aussehen.hintergrund.dunkel ? Color.white : Farbe.text))
                     .padding(.horizontal, 13)
                     .padding(.vertical, 8)
-                    .background(eigen ? Farbe.akzent : Farbe.feld, in: .rect(cornerRadius: 18))
+                    .background(eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld), in: .rect(cornerRadius: 18))
                     .textSelection(.enabled)
             }
             if !m.reaktionen.isEmpty { Reaktionen(rx: m.reaktionen, ich: modell.ich).padding(.top, -8) }
@@ -241,7 +242,7 @@ private struct Karte<Inhalt: View>: View {
     }
 }
 
-private func kategorieSymbol(_ c: String) -> String {
+func kategorieSymbol(_ c: String) -> String {
     switch c {
     case "essen": return "fork.knife"
     case "cafe": return "cup.and.saucer"
@@ -567,6 +568,7 @@ struct SprachBlase: View {
     let nachricht: String
     let vo: Sprachnachricht
     let eigen: Bool
+    @Environment(\.chatAussehen) private var aussehen
     private var spieler: SprachSpieler { .shared }
 
     var body: some View {
@@ -614,7 +616,7 @@ struct SprachBlase: View {
         .foregroundStyle(eigen ? Color.white : Farbe.text)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(eigen ? Farbe.akzent : Farbe.feld, in: .rect(cornerRadius: 18))
+        .background(eigen ? aussehen.blasenFarbe : Farbe.feld, in: .rect(cornerRadius: 18))
     }
 
     private func zeit(_ s: Double) -> String {

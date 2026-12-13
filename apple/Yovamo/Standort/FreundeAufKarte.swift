@@ -60,8 +60,72 @@ struct FreundeGruppeBild: View {
     }
 }
 
-/// Runder Glasknopf für die Kopfleiste der Karte: öffnet „Freunde auf der Karte“, hält Liste und Einstellungen.
-/// `zeigen`: Karte fliegt zu einer Person (genau = nah, Stadt = weiter weg).
+extension View {
+    /// An die Karte hängen (einmal): startet Standort mit Freunden und zeigt beim Antippen eines Profilbilds
+    /// den Bereich „Freunde“ (Hier · N / Weitere). `zeigen`: Karte fliegt zur Person (genau = nah, Stadt = weiter weg).
+    func freundeAufKarte(uid: String, zeigen: @escaping (CLLocationCoordinate2D, Bool) -> Void) -> some View {
+        modifier(FreundeAufKarteModifier(uid: uid, zeigen: zeigen))
+    }
+}
+
+struct FreundeAufKarteModifier: ViewModifier {
+    let uid: String
+    var zeigen: (CLLocationCoordinate2D, Bool) -> Void
+
+    func body(content: Content) -> some View {
+        @Bindable var mb = FreundeStandort.shared
+        content
+            .task(id: uid) { FreundeStandort.shared.starten(uid: uid) }
+            .sheet(item: $mb.offen) { o in
+                FreundeHierListe(uid: uid, hier: o.hier) { v in
+                    mb.offen = nil
+                    zeigen(CLLocationCoordinate2D(latitude: v.breite, longitude: v.laenge), v.genauigkeit == .genau)
+                }
+                .bereich(karteFrei: true)
+            }
+    }
+}
+
+/// Knopf „Freunde“ für die Werkzeug-Zeile im Karten-Menü (Web frlToolBtn, Ferdinand 08.12.2026):
+/// runder Knopf mit Beschriftung darunter und ⌄. Knopf = Freunde ein/aus (teilt man noch nicht → gleich die Einstellungen),
+/// ⌄ = Bereich „Freunde auf der Karte“ als zweiter Bereich von unten.
+struct FreundeWerkzeug: View {
+    @State private var einstellungen = false
+    private var m: FreundeStandort { .shared }
+
+    var body: some View {
+        let an = m.aktiv && m.einstellung.zeigen
+        VStack(spacing: 6) {
+            Button {
+                if !m.aktiv { einstellungen = true } else { Task { await m.zeigen(!m.einstellung.zeigen) } }
+            } label: {
+                Image(systemName: an ? "person.2.fill" : "person.2").fein(19)
+                    .foregroundStyle(an ? .white : Farbe.text)
+                    .frame(width: 46, height: 46)
+                    .background(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .overlay(alignment: .bottomTrailing) {
+                Button { einstellungen = true } label: {
+                    Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Farbe.text)
+                        .frame(width: 22, height: 22)
+                        .glassEffect(.regular.interactive(), in: Circle())
+                        .frame(width: 34, height: 34)
+                }
+                .buttonStyle(.plain)
+                .offset(x: 14, y: 8)
+                .accessibilityLabel("Freunde auf der Karte – Einstellungen")
+            }
+            .accessibilityLabel(an ? "Freunde ausblenden" : "Freunde zeigen")
+            Text("Freunde").font(.system(size: 12.5)).foregroundStyle(Farbe.text).lineLimit(1)
+        }
+        .sheet(isPresented: $einstellungen) { FreundeEinstellungen().bereich() }
+    }
+}
+
+/// Übergang, bis das Karten-Menü (MapLibre, Haupt-Thread) den FreundeWerkzeug-Knopf hat:
+/// runder Glasknopf in der Kopfleiste; hängt auch .freundeAufKarte an.
 struct FreundeKnopf: View {
     let uid: String
     var zeigen: (CLLocationCoordinate2D, Bool) -> Void = { _, _ in }
@@ -69,27 +133,10 @@ struct FreundeKnopf: View {
     private var m: FreundeStandort { .shared }
 
     var body: some View {
-        @Bindable var mb = FreundeStandort.shared
-        Button { einstellungen = true } label: {
-            Image(systemName: m.aktiv && m.einstellung.zeigen ? "person.2.fill" : "person.2")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(m.aktiv ? Farbe.akzent : Farbe.text)
-                .frame(width: 40, height: 40)
-                .glassEffect(.regular.interactive(), in: Circle())
-        }
-        .accessibilityLabel("Freunde auf der Karte")
-        .task(id: uid) { m.starten(uid: uid) }
-        .sheet(isPresented: $einstellungen) {
-            FreundeEinstellungen()
-                .presentationDetents([.medium, .large])
-        }
-        .sheet(item: $mb.offen) { o in
-            FreundeHierListe(uid: uid, hier: o.hier) { v in
-                mb.offen = nil
-                zeigen(CLLocationCoordinate2D(latitude: v.breite, longitude: v.laenge), v.genauigkeit == .genau)
-            }
-            .presentationDetents([.medium, .large])
-        }
+        RundKnopf(symbol: m.aktiv && m.einstellung.zeigen ? "person.2.fill" : "person.2",
+                  beschriftung: "Freunde auf der Karte", aktiv: m.aktiv) { einstellungen = true }
+            .freundeAufKarte(uid: uid, zeigen: zeigen)
+            .sheet(isPresented: $einstellungen) { FreundeEinstellungen().bereich() }
     }
 }
 
@@ -144,9 +191,9 @@ struct FreundeHierListe: View {
         HStack(spacing: 12) {
             Button { zeigen(v) } label: {
                 HStack(spacing: 12) {
-                    ProfilBild(uid: v.uid, groesse: 40)
+                    ProfilBild(uid: v.uid, groesse: 42)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(ProfilLader.shared.name(v.uid)).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text)
+                        Text(ProfilLader.shared.name(v.uid)).font(.system(size: 16)).foregroundStyle(Farbe.text)
                         Text([v.stadt.isEmpty ? (v.genauigkeit == .stadt ? "Ungefährer Ort" : "") : v.stadt,
                               StandortLogik.vorZeit(v.um, jetzt: Date().timeIntervalSince1970 * 1000)]
                                 .filter { !$0.isEmpty }.joined(separator: " · "))
@@ -165,10 +212,11 @@ struct FreundeHierListe: View {
                 ChatModell.shared.starten(uid: uid)
                 chat = ChatZielId(id: ChatKennung.zweier(uid, v.uid))
             } label: {
-                Image(systemName: "bubble.left")
-                    .font(.system(size: 16))
-                    .foregroundStyle(Farbe.akzent)
-                    .frame(width: 36, height: 36)
+                // Web: runder grauer Knopf mit Sprechblase
+                Image(systemName: "bubble.left").fein(17)
+                    .foregroundStyle(Farbe.text)
+                    .frame(width: 38, height: 38)
+                    .background(Farbe.feld, in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Nachricht an \(ProfilLader.shared.name(v.uid))")

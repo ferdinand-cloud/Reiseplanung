@@ -20,8 +20,7 @@ func chatVorschau(_ name: String) -> AnyView? {
     case "chat-info-gruppe":
         return AnyView(NavigationStack { ChatInfo(cid: "g_lissabon", modell: m, g: GespraechModell(cid: "g_lissabon"), reisen: [], zurListe: {}) })
     case "chat-neu":
-        return AnyView(ChatSeite(uid: ChatBeispiel.ich, reisen: ReisenModell())
-            .sheet(isPresented: .constant(true)) { NeuerChat(modell: m, gruppe: false) { _ in } })
+        return AnyView(NavigationStack { NeuerChatSeite(modell: m) { _ in } })
     case "chat-abstimmung-neu":
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) }
             .sheet(isPresented: .constant(true)) { UmfrageNeu { _, _, _ in } })

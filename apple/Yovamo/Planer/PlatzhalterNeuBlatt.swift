@@ -35,7 +35,7 @@ struct PlatzhalterNeuBlatt: View {
                     .padding(.top, 4)
 
                     Insel {
-                        TextField("Eigener Name (optional)", text: $name)
+                        TextField((PlatzhalterVorlage.zu(vorlage)?.name ?? "Platzhalter") + " – oder eigener Name", text: $name)
                             .font(.system(size: 16))
                             .padding(.horizontal, 16).frame(height: 48)
                         InselLinie()
@@ -51,9 +51,9 @@ struct PlatzhalterNeuBlatt: View {
                         }
                     }
 
-                    let liste = GemerktBlatt.liste(reise, tag)
+                    let liste = passendeGemerkte
                     if !liste.isEmpty {
-                        Text("Gemerkte Orte als Alternativen")
+                        Text("Gleich Alternativen aus Gemerkt wählen")
                             .font(.system(size: 13.5, weight: .medium)).foregroundStyle(Farbe.leise)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.top, 6)
                         Insel {
@@ -81,27 +81,35 @@ struct PlatzhalterNeuBlatt: View {
                 .padding(.bottom, 20)
             }
             .background(Farbe.grund)
-            .navigationTitle("Platzhalter")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar(.hidden, for: .navigationBar)
+            // Web: Bereich mit Titel mittig, × rechts, Hauptaktion „Hinzufügen“ unten volle Breite
+            .safeAreaInset(edge: .top, spacing: 8) {
+                BereichKopf(titel: "Platzhalter", untertitel: untertitel) { Color.clear.frame(width: 44, height: 44) }
+                    .padding(.top, 14)
+            }
             .safeAreaInset(edge: .bottom) {
-                Button {
+                HauptAktion(titel: "Hinzufügen") {
                     anlegen(.platzhalterNeu(id: ReiseBearbeiten.neueId("s"), tag: tag, vorlage: vorlage, name: name,
                                             uhrzeit: mitZeit ? Self.uhr(zeit) : nil, alternativen: gewaehlt))
                     schliessen()
-                } label: {
-                    Text("„\(titel)“ einplanen")
-                        .font(.system(size: 16.5, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 30)
                 }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .padding(.horizontal, 18)
-                .padding(.bottom, 8)
             }
         }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
+        .bereich(nurHoch: true)
         .sensoryFeedback(.selection, trigger: vorlage)
+    }
+
+    private var untertitel: String {
+        let n = reise.tage.first { $0.schluessel == tag }?.nummer
+        return (n.map { "Tag \($0) · " } ?? "") + Datum.kurz(tag)
+    }
+
+    /// Gemerkte Orte, die zur Vorlage passen (Web `slotCands` gefiltert, höchstens 8)
+    private var passendeGemerkte: [Ort] {
+        let alle = GemerktBlatt.liste(reise, tag)
+        guard let v = PlatzhalterVorlage.zu(vorlage) else { return Array(alle.prefix(8)) }
+        let ok = [v.kategorie] + (v.kategorie == "event" ? ["bar", "erlebnis", "kultur"] : ["essen", "cafe", "bar"])
+        return Array(alle.filter { ok.contains($0.kategorie) }.prefix(8))
     }
 
     private func vorlageKnopf(_ v: PlatzhalterVorlage) -> some View {

@@ -27,7 +27,7 @@ struct FreundeEinstellungen: View {
                             let an = !m.einstellung.ausgeblendet.contains(v.uid)
                             Button { Task { await m.ausblenden(v.uid) } } label: {
                                 HStack(spacing: 12) {
-                                    ProfilBild(uid: v.uid, groesse: 36)
+                                    ProfilBild(uid: v.uid, groesse: 38)
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(ProfilLader.shared.name(v.uid)).foregroundStyle(Farbe.text)
                                         Text([v.stadt, StandortLogik.vorZeit(v.um, jetzt: Date().timeIntervalSince1970 * 1000)]
@@ -35,9 +35,11 @@ struct FreundeEinstellungen: View {
                                             .font(.system(size: 13)).foregroundStyle(Farbe.leise)
                                     }
                                     Spacer()
+                                    // Web .frl-ck: gefüllter Akzentkreis mit Haken, aus = leerer Ring
                                     Image(systemName: an ? "checkmark.circle.fill" : "circle")
-                                        .font(.system(size: 20))
-                                        .foregroundStyle(an ? Farbe.akzent : Farbe.leise)
+                                        .font(.system(size: 24, weight: an ? .regular : .ultraLight))
+                                        .symbolRenderingMode(.palette)
+                                        .foregroundStyle(an ? .white : Farbe.leise, an ? Farbe.akzent : Farbe.leise)
                                 }
                             }
                             .accessibilityAddTraits(an ? .isSelected : [])
@@ -45,7 +47,7 @@ struct FreundeEinstellungen: View {
                     } header: {
                         Text("Wen du auf der Karte siehst")
                     } footer: {
-                        Text("Ändert nur, was du siehst. Ob jemand dich sieht, stellst du unter „Mein Standort teilen“ ein.")
+                        Text("Ändert nur, was du siehst. Ob jemand dich sieht, stellst du unten ein.")
                     }
                 }
                 Section {
@@ -53,10 +55,11 @@ struct FreundeEinstellungen: View {
                         StandortTeilenSeite()
                     } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "location")
-                                .font(.system(size: 16))
-                                .foregroundStyle(Farbe.akzent)
-                                .frame(width: 28)
+                            // Web .frl-ic: Auge in grauem Kreis
+                            Image(systemName: "eye").fein(17)
+                                .foregroundStyle(Farbe.leise)
+                                .frame(width: 36, height: 36)
+                                .background(Farbe.feld, in: Circle())
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Mein Standort teilen").foregroundStyle(Farbe.text)
                                 Text(m.zusammenfassung()).font(.system(size: 13)).foregroundStyle(Farbe.leise)
@@ -154,7 +157,7 @@ struct StandortTeilenSeite: View {
             } header: {
                 Text("Wer dich sieht · wie genau")
             } footer: {
-                Text("Gespeichert wird nur deine letzte Position, kein Verlauf. Nach 24 Std. ohne Aktualisierung wird sie gelöscht. Aktualisiert wird nur, solange die App offen ist.")
+                Text("Gespeichert wird nur deine letzte Position, kein Verlauf. Nach 24 Std. ohne Aktualisierung wird sie gelöscht. Aktualisiert wird, solange die App offen ist.")
             }
         }
         .navigationTitle("Mein Standort teilen")
