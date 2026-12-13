@@ -51,6 +51,9 @@ struct KarteSeite: View {
     @State private var standortOffen = false
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
     @AppStorage("karte.orte") private var orteZeigen = false
+    @AppStorage("karte.gemerkt") private var gemerktZeigen = true
+    @AppStorage("karte.besucht") private var besuchtZeigen = true
+    @AppStorage("karte.alleOrte") private var alleOrteZeigen = false
     @State private var plusStand: FotoFortschritt?
 
     nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { ort.id } }
@@ -211,6 +214,20 @@ struct KarteSeite: View {
                 n += 1
                 guard gesehen.insert(o.id).inserted else { continue }
                 i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: r.erledigt(o.id), lage: K(breite: la, laenge: lo)))
+            }
+        }
+        // weitere Orte (Kartenmenü): Gemerkt = nicht eingeplant (grau), Alle Orte = andere Tage (Tagesfarbe),
+        // Besucht & Fotospots aus = erledigte weglassen
+        for o in r.orte.values where !gesehen.contains(o.id) && !o.istPlatzhalter && o.unterortVon == nil {
+            guard let la = o.breite, let lo = o.laenge, o.art != "hotel" else { continue }
+            let erl = r.erledigt(o.id)
+            if erl && !besuchtZeigen { continue }
+            if let t = r.tag(von: o.id) {
+                guard alleOrteZeigen || (erl && besuchtZeigen && o.art == "photo"),
+                      let tg = r.tage.first(where: { $0.schluessel == t }) else { continue }
+                i.punkte.append(.init(id: o.id, farbe: Farbe.tagHex(tg.nummer), erledigt: erl, lage: K(breite: la, laenge: lo)))
+            } else if gemerktZeigen {
+                i.punkte.append(.init(id: o.id, farbe: 0x8A949E, erledigt: erl, lage: K(breite: la, laenge: lo)))
             }
         }
         if let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
