@@ -6,7 +6,8 @@ struct YovamoTests {
     @Test func zeitraumDeutsch() {
         let t = Zeitraum.text(start: "2026-12-10", ende: "2026-12-20")
         #expect(t != nil)
-        #expect(t?.contains("Dez") == true)
+        #expect(t == "10.–20. Dez.")   // wie rangeLabel der Web-App
+        #expect(Zeitraum.text(start: "2026-11-30", ende: "2026-12-02") == "30.11.–2.12.")
     }
 
     @Test func zeitraumUngueltig() {
