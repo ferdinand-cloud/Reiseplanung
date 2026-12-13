@@ -49,6 +49,8 @@ struct KarteSeite: View {
     @State private var mediathekOffen = false
     @State private var kameraOffen = false
     @State private var standortOffen = false
+    /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
+    @AppStorage("karte.orte") private var orteZeigen = false
     @State private var plusStand: FotoFortschritt?
 
     nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { ort.id } }
@@ -113,6 +115,7 @@ struct KarteSeite: View {
             if let vorschau {
                 modell.vorschauStarten(vorschau, ich: uid)
                 tag = Self.startTag(k) ?? vorschau.tage.first?.schluessel
+                orteZeigen = vorschauStart == "orte"
                 try? await Task.sleep(for: .milliseconds(600))
                 switch vorschauStart {
                 case "reise-menue": blatt = .reiseMenue
@@ -173,6 +176,10 @@ struct KarteSeite: View {
                       markenAnsicht: { markenAnsicht($0) },
                       stoppGetippt: { id in if let id { auswahl = id } },
                       markeGetippt: { markeGetippt($0) },
+                      orteZeigen: orteZeigen && !welt,
+                      ortGetippt: { name, la, lo, kat in
+                          suchZiel = OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat)
+                      },
                       kameraFertig: {
                           let b = steuerung.breiteMeter
                           FreundeStandort.shared.kartenBreite = b

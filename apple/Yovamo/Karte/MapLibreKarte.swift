@@ -112,6 +112,10 @@ struct MapLibreKarte: UIViewRepresentable {
     var markenAnsicht: (KartenMarke) -> AnyView = { _ in AnyView(EmptyView()) }
     var stoppGetippt: (String?) -> Void = { _ in }
     var markeGetippt: (KartenMarke) -> Void = { _ in }
+    /// Orte der Grundkarte (Cafés, Lokale, Sehenswertes … aus OpenStreetMap) zeigen (Kartenmenü „Cafés, Lokale & Sehenswertes“)
+    var orteZeigen = false
+    /// Tipp auf einen Ort der Grundkarte: Name, Lage, Web-Kategorie
+    var ortGetippt: (String, Double, Double, String) -> Void = { _, _, _, _ in }
     var kameraFertig: () -> Void = {}
 
     func makeCoordinator() -> Koordinator { Koordinator() }
@@ -177,12 +181,23 @@ struct MapLibreKarte: UIViewRepresentable {
             let p = g.location(in: m)
             let r = CGRect(x: p.x - 14, y: p.y - 14, width: 28, height: 28)
             let f = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.stoppKreis])
+            if f.isEmpty, eltern?.orteZeigen == true,
+               let o = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.orte]).first,
+               let name = (o.attribute(forKey: "name:latin") ?? o.attribute(forKey: "name")) as? String, !name.isEmpty {
+                let k = o.coordinate
+                let gruppe = OrteEbene.gruppe(klasse: o.attribute(forKey: "class") as? String, unter: o.attribute(forKey: "subclass") as? String)
+                eltern?.ortGetippt(name, k.latitude, k.longitude, gruppe == "food" ? "shop" : gruppe)
+                return
+            }
             eltern?.stoppGetippt(f.first?.attribute(forKey: "id") as? String)
         }
 
         func anwenden(_ m: MLNMapView) {
             mindestZoom(m)
             markenAbgleichen(m)
+            if stilFertig, let e = eltern, let l = m.style?.layer(withIdentifier: Ebene.orte), l.isVisible != e.orteZeigen {
+                l.isVisible = e.orteZeigen
+            }
             guard stilFertig, let e = eltern, gezeichnet != e.inhalt, let stil = m.style else { return }
             gezeichnet = e.inhalt
             (stil.source(withIdentifier: Ebene.stoppQuelle) as? MLNShapeSource)?.shape = Self.stoppForm(e.inhalt)
@@ -195,6 +210,7 @@ struct MapLibreKarte: UIViewRepresentable {
             static let stoppQuelle = "yv-stopps"
             static let linienQuelle = "yv-linien"
             static let stoppKreis = "yv-stopp-kreis"
+            static let orte = "yv-orte"
             static let stoppZahl = "yv-stopp-zahl"
             static let wegVoll = "yv-weg-voll"
             static let wegStrich = "yv-weg-strich"
@@ -233,6 +249,7 @@ struct MapLibreKarte: UIViewRepresentable {
             for l in ebenen {
                 if let namen { stil.insertLayer(l, below: namen) } else { stil.addLayer(l) }
             }
+            OrteEbene.anlegen(stil, sichtbar: eltern?.orteZeigen ?? false)
 
             let kreis = MLNCircleStyleLayer(identifier: Ebene.stoppKreis, source: sq)
             kreis.circleRadius = NSExpression(mglJSONObject: ["case", ["get", "gewaehlt"], 16, 13])
