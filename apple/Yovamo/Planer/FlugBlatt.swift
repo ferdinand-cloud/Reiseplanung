@@ -110,6 +110,7 @@ struct FlugBlatt: View {
                 if bestehend {
                     Section {
                         Button("Flug entfernen", role: .destructive) { loeschenFrage = true }
+                            .foregroundStyle(Farbe.loeschen)   // Löschen gedämpft rot (Regel)
                             .frame(maxWidth: .infinity)
                     }
                 }
