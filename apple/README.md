@@ -78,6 +78,10 @@ Wer welchen Ordner baut: `ZUSTAENDIGKEIT.md`.
 
 Gilt für eigene Seiten UND Apple-Standardblätter (Sheets, NavigationStack-Toolbars). Vor jedem Push durchgehen; der Mac-Prüfer prüft sie in seinen Bildern mit.
 
+**VERBINDLICH (wie Web-App): Aufbau und Bedienregeln**, Punkte 1–9 unten, dazu der Aufbau jeder Seite (was wo liegt) wie im Web.
+
+**NICHT verbindlich, stattdessen Apple-Standard** (Ferdinand 13.12.2026 20:05): alles aus `docs/BEWEGUNG.md` zu Tempo, Kurven und Gesten (1050 px/s, eigenes Wegwischen/Zurückwischen, Tastatur-Animation …), dazu Glas, Farben und Animationen. Hier gelten Liquid Glass, Systemfarben, Apple-Federn (`Bewegung`) und native Gesten (Sheet-Wischen, Rand-Zurückwischen, Systemtastatur). Web-Funktionen, die per Geste laufen, bleiben, aber mit der passenden Apple-Geste.
+
 1. **Schließen (×) immer oben rechts**: `Button(role: .close)` in `.topBarTrailing` bzw. `BereichKopf`. Kein „Abbrechen“ oder „Fertig“ links oben, kein „Fertig“ als Text oben rechts statt ×. Ausnahme: Apples Systemfenster (Foto-Auswahl, Kamera, Teilen-Blatt) – nicht änderbar.
 2. **Hauptaktion unten über die volle Breite** (`HauptAktion`), nicht als Text-Knopf in der Toolbar („Sichern“, „Senden“ …).
 3. **Mitte nur für Entscheidungen**: Rückfragen als `.confirmationDialog`/`.alert`; dort ist „Abbrechen“ (role `.cancel`) erlaubt.
