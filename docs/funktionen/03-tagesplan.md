@@ -217,7 +217,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 3. **Kartenpunkt halten und in die Tageslinie ziehen** = einplanen/verschieben; auf Platzhalter = Alternative – ❌
 4. ~~Plan-Bereich: Halten, dann ziehen = umsortieren~~ – ✅ 13.12. (iOS-Ziehen); offen: Start-/End-Hotel ziehen (`applyOrderH`)
 5. ~~Plan-Bereich: Wischen links→rechts Gemerkt, rechts→links Löschen~~ – ✅ 13.12. (iOS-Wischaktionen, Löschen mit Rückfrage)
-6. **Rückgängig** nach Löschen/Umsortieren/Einplanen (Meldung) – ⚠️ Umsortieren und Zurück zu Gemerkt ✅ (13.12.); Einplanen offen; Löschen am iPhone mit Rückfrage statt Rückgängig
+6. **Rückgängig** nach Löschen/Umsortieren/Einplanen (Meldung) – ⚠️ Umsortieren, Zurück zu Gemerkt und Einplanen aus Gemerkt ✅ (13.12.); Löschen am iPhone mit Rückfrage statt Rückgängig
 7. ~~Erledigte im Planen eingeklappt („n erledigt · zeigen“)~~ ✅ 13.12.; offen: Schalter „Erledigte ausblenden“ im Tagesablauf (Ansicht)
 8. Route am Stopp öffnet **eigene Navigations-Vorschau** statt Apple Karten – ⚠️ (Abhängigkeit 02 Navigation)
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌

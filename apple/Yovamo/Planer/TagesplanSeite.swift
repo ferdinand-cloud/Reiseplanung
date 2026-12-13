@@ -114,6 +114,10 @@ struct TagesplanSeite: View {
             GemerktBlatt(reise: reise, tag: tag) { o in
                 reiseAendern(.einplanen(ort: o.id, tag: tag), modell, frage: $frage, meldung: $meldung)
                 geschlossenPruefen(o, tag)
+                // Web: Meldung mit Rückgängig nach dem Einplanen
+                withAnimation(.smooth) {
+                    rueckgaengig = AlteReihenfolge(tag: tag, ids: [], text: "„\(o.name)“ eingeplant", wiederEntfernen: o.id)
+                }
             }
         }
         .sheet(isPresented: $sucheOffen) {
@@ -261,6 +265,7 @@ struct TagesplanSeite: View {
                     withAnimation(.smooth) { rueckgaengig = nil }
                     guard let m = modell else { return }
                     Task {
+                        if let id = r.wiederEntfernen { meldung = await m.aendern(.stoppEntfernen(ort: id)); return }
                         if let id = r.wiederEinplanen {
                             if let f = await m.aendern(.einplanen(ort: id, tag: r.tag)) { meldung = f; return }
                         }
@@ -716,6 +721,8 @@ private struct AlteReihenfolge: Equatable {
     var text = "Reihenfolge geändert"
     /// nach „Zurück zu Gemerkt“: erst wieder einplanen, dann die alte Reihenfolge
     var wiederEinplanen: String?
+    /// nach dem Einplanen: wieder aus dem Tag nehmen
+    var wiederEntfernen: String?
 }
 
 private extension View {
