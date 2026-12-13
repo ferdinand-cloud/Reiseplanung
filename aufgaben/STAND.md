@@ -2,12 +2,11 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1129** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (2)
+## Wartet auf deine Entscheidung (1)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
-- [Restliche Bilder in den Speicher umziehen](wartet-auf-dich/2026-12-13-bilder-storage.md) – Storage-Regeln (4) veröffentlichen (Lauf „Firebase Functions“ freigeben), danach Zählen-/Kopieren-Lauf freigeben · Vorschläge in diesem Thread · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFS1ji1X9xsrCZJth8SLMaWP))
 
-## Zu testen am iPhone (44)
+## Zu testen am iPhone (45)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -49,6 +48,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Tipp auf Push-Mitteilung: App öffnet abgemeldet statt im Chat](zu-testen/2026-12-12-push-tipp-meldet-ab.md) – App länger im Hintergrund lassen, Push antippen → Chat mit Nachrichten, Profil mit Namen (ggf. nach kurzem Neuladen). Falls nicht: Einstellungen › Daten › Fehlerprotokoll öffnen und Screenshot schicken · v1122
 - [Bereiche von unten oben wegziehen](zu-testen/2026-12-12-wegziehen-scrollbar.md) – Gemerkt (und Suche/Plan) öffnen, Liste oben lassen, im Inhalt nach unten ziehen → Bereich wandert mit und schließt · v1120
 - [Ziele im Planer per Gedrückthalten verschieben](zu-testen/2026-12-12-ziele-gedrueckthalten.md) – Planer › Ziel gedrückt halten (Menü), dann Finger bewegen (verschieben), Scrollen über die Ziele verschiebt nichts · v1114
+- [Restliche Bilder in den Speicher umziehen](zu-testen/2026-12-13-bilder-storage.md) – Chat-Foto, Sprachnachricht, Story, Profilbild neu senden/setzen und beim anderen Konto ansehen; alte Bilder laden weiter · v1129
 - [Ersatz für Dienste mit Lizenzproblemen finden](zu-testen/2026-12-13-dienste-ersatz.md) – Startbild einer beobachteten laufenden Reise zeigt Ortszeit + Wetter mit „Wetter: MET Norway“; Ort in einer Stadt mit Stadtpaket (z. B. Bremen) › Mehr zeigt Webseite/Anrufen, Ort-Detail › Infos ebenso; keine Google-Bewertungen mehr · v1127
 - [Chat in der iPhone-App bauen](zu-testen/2026-12-13-iphone-chat.md) – iPhone-App (Xcode) › Reiter Chats: Text senden, Antworten (gedrückt halten), Reaktion, Fotos über + senden, Sprachnachricht (Mikrofon) senden, Nachricht/Person melden, Person blockieren und wieder freigeben, Beleidigung wird vor dem Senden abgewiesen. Speicher-Regeln Stand 4 sind live (13.12. 14:55) · f1e7b16
 - [Fotos und Profil in der iPhone-App bauen](zu-testen/2026-12-13-iphone-fotos-profil.md) – iPhone-App (Xcode/Simulator, Stand f1e7b16) – Fotos im Vollbild (Zoom, nach unten wischen, Kommentare), eigenes und fremdes Profil, Reisepass, Entdecken, Stories; Melden/Blockieren, Rechtliches, Konto löschen erst nach Freigabe der Function · iPhone-App
