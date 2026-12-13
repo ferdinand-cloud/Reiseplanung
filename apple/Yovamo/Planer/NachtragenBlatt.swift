@@ -285,6 +285,7 @@ struct ZeitWahlBlatt: View {
                 if hatteZeit {
                     Section {
                         Button("Zeit entfernen", role: .destructive) { fertig(nil); schliessen() }
+                            .foregroundStyle(Farbe.loeschen)   // Löschen gedämpft rot (Regel)
                     }
                 }
             }

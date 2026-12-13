@@ -379,12 +379,8 @@ struct BenutzernameSeite: View {
         .navigationTitle("Benutzername")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            Button { Task { await speichern() } } label: {
-                Text("Speichern").frame(maxWidth: .infinity).padding(.vertical, 6)
-            }
-            .buttonStyle(.glassProminent)
-            .disabled(arbeitet)
-            .padding(.horizontal, 16).padding(.bottom, 8)
+            HauptAktion(titel: "Speichern") { Task { await speichern() } }
+                .disabled(arbeitet)
         }
         .onAppear {
             name = ProfilLader.shared.profil(uid)?.name ?? ""
@@ -456,12 +452,8 @@ struct PasswortSeite: View {
         .navigationTitle("Passwort ändern")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            Button { Task { await aendern() } } label: {
-                Text("Passwort ändern").frame(maxWidth: .infinity).padding(.vertical, 6)
-            }
-            .buttonStyle(.glassProminent)
-            .disabled(arbeitet)
-            .padding(.horizontal, 16).padding(.bottom, 8)
+            HauptAktion(titel: "Passwort ändern") { Task { await aendern() } }
+                .disabled(arbeitet)
         }
         .alert("Passwort geändert", isPresented: $fertig) {
             Button("OK") { zurueck() }

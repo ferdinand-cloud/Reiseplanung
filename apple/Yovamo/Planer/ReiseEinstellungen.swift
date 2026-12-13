@@ -127,12 +127,14 @@ struct ReiseEinstellungen: View {
             if let m = modell, m.rollen.darfVerlassen(m.ich), !m.verlassen {
                 Section {
                     Button("Reise verlassen", role: .destructive) { verlassenFrage = true }
+                        .foregroundStyle(Farbe.loeschen)
                         .frame(maxWidth: .infinity)
                 }
             }
             if kannAendern && istBesitzer {
                 Section {
                     Button("Reise löschen", role: .destructive) { loeschenFrage = true }
+                        .foregroundStyle(Farbe.loeschen)
                         .frame(maxWidth: .infinity)
                 }
             }
