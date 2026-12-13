@@ -10,7 +10,7 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 |---|---|---|---|
 | [x] | Reise anlegen und bearbeiten (Name, Zeitraum, Ziele mit Nächten) ✓ 9972742, b068298 | 16-tagesplan-planer-fotos, 09g | Planer |
 | [x] | Ort suchen und zur Reise/zum Tag hinzufügen (Apple-Suche MKLocalSearch statt Photon) ✓ b068298 | 07-ziele-suche, 14-wege-orte | Planer (Suche-Baustein: Haupt) |
-| [x] | Tagesplan bearbeiten: Reihenfolge ziehen, Ort auf anderen Tag, löschen, Uhrzeit, Notiz ✓ b068298 | 10-karte, 16 | Planer |
+| [x] | Tagesplan bearbeiten: Reihenfolge (Menü), Ort auf anderen Tag, löschen, Uhrzeit, Notiz ✓ b068298 | 10-karte, 16 | Planer |
 | [x] | Bewerten (7 Stufen, Highlight, Overrated, je Person rateU/overU) und Privat-Markierung ✓ b068298, 320d2e5 (Privat: SichtbarkeitKnopf) | 09-profil, 04 privSet | Planer |
 | [x] | Tagebuch je Tag schreiben ✓ b068298 | 16, 20-karte-aufbau | Planer |
 | [x] | Fotos zur Reise hochladen (PhotosPicker, Aufnahmeort aus Metadaten, Storage `st:1`, privat-Start) – 9ea8c19f, im Ort-Bereich; Mediathek-Import `.mediathekImport` auf der Reiseseite noch einhängen (Planer) | 16, 16b | Fotos/Profil |
@@ -20,7 +20,14 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [x] | Karte: Welt-Ansicht mit allen Reisen beim Rauszoomen (Globus, Sammelkreise mit Foto) | 24-karte-v1, 09j | Haupt |
 | [x] | Liste „Besucht“ (Orte/Highlights/Fotos) als Knopf in der Karte; Suche-Reiter (Orte: 08f87c37) | 17, 07 | Haupt |
 | [x] | Mitteilungen als Knopf im Profil (Ferdinand 13.12.: kein eigener Reiter) – Glocke mit Zahl, Anfragen annehmen/ablehnen, Wischen gelesen/löschen | 08g, Mitteilungen | Fotos/Profil |
-| [x] | Mitreisende/Beobachter einladen, Rollen, Reise verlassen ✓ 320d2e5 | 04, Reise-Einstellungen | Planer |
+| [x] | Mitreisende/Beobachter einladen, Rollen, Reise verlassen ✓ 320d2e5, Freunde mit einem Tipp 428bfd76 (per Chat: Chat-Thread mit PersonenVerwalten.einladen) | 04, Reise-Einstellungen | Planer |
+| [ ] | Planer: Reiseziel hinzufügen/entfernen (Ziel-Menü „Ziel entfernen“ mit Rückfrage), Ziel auf der Karte zeigen | 16 (plZielAdd, PLH-Menü) | Planer |
+| [ ] | Flüge eintragen/ändern/löschen (Planer-Knopf „Flug“, Flughafen-Suche) – heute nur Anzeige | 16, 15-fluege | Planer |
+| [ ] | Unterkünfte: gemerkte Unterkunft für Nächte buchen/eintragen, ändern, löschen; Check-in/-out – heute nur Anzeige | 16 Unterkünfte-Reiter | Planer |
+| [ ] | Tagesplan: Stopps per Ziehen umsortieren (heute Menü Nach oben/unten), Unterkunft am Tag verschieben/„ohne Unterkunft“ (hfree/hsIn) | 16, hotel-verschiebbar | Planer |
+| [ ] | Platzhalter anlegen (5 Vorlagen + eigener Name) und Alternativen hinzufügen/entfernen; Übernehmen aus Abstimmung (#plhTake) im Platzhalter-Bereich | 17b-platzhalter | Planer |
+| [ ] | Warnung „laut OpenStreetMap geschlossen“ in der Tageszeile und beim Einplanen (ohRowMark/ohWarn) – Kern OrtInfos.pruefen ist da | 07 ohRowMark | Planer |
+| [ ] | Reise löschen (nur Besitzer, Rückfrage), Titelbild wählen, eigene Orte umbenennen (canRename) | 09g, 04, ort-herkunft | Planer |
 
 ## B – Gemeinsam und sozial
 
