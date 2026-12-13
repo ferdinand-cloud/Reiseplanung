@@ -78,7 +78,7 @@ Wer welchen Ordner baut: `ZUSTAENDIGKEIT.md`.
 
 Gilt für eigene Seiten UND Apple-Standardblätter (Sheets, NavigationStack-Toolbars). Vor jedem Push durchgehen; der Mac-Prüfer prüft sie in seinen Bildern mit.
 
-1. **Schließen (×) immer oben rechts**: `Button(role: .close)` in `.topBarTrailing` bzw. `BereichKopf`. Kein „Abbrechen“ oder „Fertig“ links oben, kein „Fertig“ als Text oben rechts statt ×.
+1. **Schließen (×) immer oben rechts**: `Button(role: .close)` in `.topBarTrailing` bzw. `BereichKopf`. Kein „Abbrechen“ oder „Fertig“ links oben, kein „Fertig“ als Text oben rechts statt ×. Ausnahme: Apples Systemfenster (Foto-Auswahl, Kamera, Teilen-Blatt) – nicht änderbar.
 2. **Hauptaktion unten über die volle Breite** (`HauptAktion`), nicht als Text-Knopf in der Toolbar („Sichern“, „Senden“ …).
 3. **Mitte nur für Entscheidungen**: Rückfragen als `.confirmationDialog`/`.alert`; dort ist „Abbrechen“ (role `.cancel`) erlaubt.
 4. **Löschen gedämpft rot mit Bestätigung** (`role: .destructive` + `confirmationDialog`), Knopf unten volle Breite.

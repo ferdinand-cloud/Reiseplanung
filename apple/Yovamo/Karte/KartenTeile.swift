@@ -365,20 +365,27 @@ struct KartenUnten: View {
 
 nonisolated enum PlusAktion: Equatable, Sendable { case foto, mediathek, standort }
 
-/// Plus-Fächer (Web: #addMenu.kvfan, 11-plus): drei runde Knöpfe auf einem Viertelkreis um das Plus,
-/// Foto oben, Mediathek schräg, Standort links; Beschriftung jeweils daneben. Erscheint mit Apple-Feder aus dem Plus.
+/// Plus-Fächer (Web: #addMenu.kvfan, 24-karte-v1.js kvFan): drei runde Knöpfe gleichmäßig auf dem Viertelkreis um das Plus,
+/// Foto oben, Mediathek schräg, Standort links; Beschriftung oben links neben dem Knopf (kvFanLbl). Erscheint mit Apple-Feder aus dem Plus.
 struct PlusFaecher: View {
     let offen: Bool
     let aktion: (PlusAktion) -> Void
-    private static let radius: CGFloat = 118
+    private static let radius: CGFloat = 140
     private static let punkte: [(PlusAktion, String, String, Double)] = [
         (.foto, "camera", "Foto", 90), (.mediathek, "photo", "Mediathek", 135), (.standort, "mappin.and.ellipse", "Standort", 180)
     ]
+
+    /// Rechter Rand / Mitte der Beschriftung ab Knopfmitte (Web: kvFanLbl)
+    private static func beschriftung(_ grad: Double) -> CGSize {
+        let t = (180 - grad) / 90
+        return CGSize(width: -36 - 10 * sin(2 * (grad - 90) * .pi / 180), height: -(2 + 38 * t))
+    }
 
     var body: some View {
         ZStack {
             ForEach(Array(Self.punkte.enumerated()), id: \.offset) { i, p in
                 let w = p.3 * .pi / 180
+                let l = Self.beschriftung(p.3)
                 Button { aktion(p.0) } label: {
                     Image(systemName: p.1).fein(22).foregroundStyle(Farbe.text)
                         .frame(width: 56, height: 56)
@@ -386,18 +393,18 @@ struct PlusFaecher: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(p.2)
-                .overlay(alignment: p.0 == .foto ? .top : .leading) {
+                .overlay {
+                    // Breite 0, rechtsbündig: der Text endet an der Knopfmitte und wird dann verschoben
                     Text(p.2).font(.system(size: 16)).foregroundStyle(Farbe.text)
                         .fixedSize()
-                        .alignmentGuide(.leading) { d in p.0 == .foto ? 0 : d.width + 14 }
-                        .alignmentGuide(.top) { d in d.height + 10 }
-                        .offset(x: p.0 == .foto ? -36 : 0)
+                        .frame(width: 0, height: 0, alignment: .trailing)
+                        .offset(x: l.width, y: l.height)
                         .allowsHitTesting(false)
                 }
                 .offset(x: offen ? Self.radius * cos(w) : 0, y: offen ? -Self.radius * sin(w) : 0)
                 .scaleEffect(offen ? 1 : 0.3)
                 .opacity(offen ? 1 : 0)
-                .animation(Bewegung.ploppen.delay(offen ? Double(i) * 0.03 : 0), value: offen)
+                .animation(Bewegung.ploppen.delay(offen ? Double(i) * 0.035 : 0), value: offen)
                 .allowsHitTesting(offen)
             }
         }
