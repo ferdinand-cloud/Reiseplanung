@@ -1,0 +1,72 @@
+# 08 Standort mit Freunden, Startseite/Beobachter-Start, Tavi, Offline, Export, Sonstiges
+
+Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md). Stand Code: main 13.12.2026.
+
+---
+
+## 8.1 Standort mit Freunden (auf der Hauptkarte)
+
+**Herkunft:** Karten-Menü › Knopf **Freunde** (Schalter) und ⌄ → zweiter Bereich **„Freunde auf der Karte“** (‹ links, × rechts) mit „Freunde zeigen“, Liste (ausblenden je Person), **Mein Standort teilen ›** (zweite Seite: **Wie lange** 1 Std. · Heute · Immer, **Neue Freunde** Genau/Stadt/Aus, je Freund **Genau · Stadt · Aus**, Pause). Privatsphäre-Modus (Geist) ist Hauptschalter.
+**Karte:** nur Profilbilder ohne Namen, nahe Personen gebündelt mit Zahl; Antippen → Bereich **„Freunde“** (Hier · n, Weitere): Zeile = auf der Karte zeigen, Sprechblase = Nachricht.
+**Regeln:** Nur wer selbst teilt, sieht andere; „Stadt“ rundet auf ~5 km; Position nur bei offener App (Web); Ablauf +24 Std.; Daten `fl/{empfänger}/von/{absender}`, `flcfg/{uid}` (`docs/DATENMODELL.md`).
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Schalter Freunde + Bereich „Freunde auf der Karte“ | `23` · k2frl/k2frlsub · C (live mit 2 Konten geprüft, Memory „standort-freunde“) | ✅ `Standort/FreundeEinstellungen` |
+| Mein Standort teilen (Dauer, Genauigkeit je Freund, Pause) | `23` · frlpg/frlpause · C | ✅ |
+| Profilbilder auf der Karte, gebündelt, Liste „Hier · n“ | `23` · frlgo/frlchat · C | ✅ `FreundeAufKarte` |
+| Person ausblenden | `23` · frlhid · C | ⚠️ prüfen |
+| Hintergrund-Standort | ➖ (Web kann es nicht) | ⚠️ später nativ möglich |
+| Standort mit Mitreisenden teilen + Privatsphäre-Modus (Geist) | `07` · Standort teilen / ghostBtn · C | ❌ |
+
+## 8.2 Startseite je nach Lage und Beobachter-Start
+
+**Startseite** (nach Anmeldung oder > 5 Std. Pause, sonst „dort weiter, wo ich aufgehört habe“): **Der Tag** (eigene laufende Reise: Kapsel oben mit dem, was ansteht, Tagesplan öffnen), **Die Reise** (Countdown, Planungsstand je Tag farbig/grau), **Die Welt** (eigene Reisen als Bildkarten), **Beobachter** (siehe unten). Details 01 › 1.7.
+**Beobachter-Start** (beobachtete Reise läuft): „Hannah ist in New York“, Tag x von y, „vor 2 Std. aktiv“, Ortszeit + Wetter dort, „Neu seit deinem letzten Besuch“ mit Fotos (als Story), Knöpfe **Ansehen · Herz · Kommentar · Nachricht**; davor „reist in 3 Tagen“, danach „ist wieder zurück“ mit Rückblick-Story. „Nur Erlebtes“: noch nicht erlebte Orte bekommen Beobachter nicht. Danach einmal je Reise fragen, ob man Bescheid bekommen will (Push).
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Startseite Tag/Reise/Welt | `19b` · stsPick · T | ✅ `Start/Startseite` |
+| Beobachter-Start mit Wetter/Ortszeit, Neu seit Besuch, Knöpfe | `19c` · C | ✅ `Start/BeobachterKarte`, `Wetter` (MET Norway) |
+| Push-Frage nach dem Beobachten | `19c` · C | ❌ (Push mit Apple-Konto) |
+| Tipp auf Reise-Mitteilung (`?reise=ID&ort=…`) öffnet Reise/Ort | `19c` · C | ❌ (Universal Links) |
+
+## 8.3 Tavi (KI-Assistent, Oberfläche ohne angebundene KI)
+
+**KI-Bereich** (Tavi-Knopf auf der Karte bzw. Leiste): Chatfenster als Vorschau, Vorschläge mit Musterantworten (als Beispiel gekennzeichnet), **Diktieren** (Spracherkennung des Geräts), Sprachchat („noch nicht verfügbar“), Chat-Verlauf, Neuer Chat, Chat löschen. Tavi-Figur mit Zuständen hört zu / denkt nach / freut sich.
+**Tavi in den Bereichen:** Knopf im Kopf von Reiseseite, Zielseite, Ortskarte, Gruppen-/Reisechat, fremdem Profil, Tipps; Anlass (leerer Tag, Reise vorbei, viele gemerkte Orte, viele Tipps) als Glas-Sprechblase ~6 s (einmal am Tag je Anlass), danach Punkt am Knopf; Sprechblase → Vorschlagsblatt zum Abhaken („Kommt bald“, „Mit Tavi anpassen“ → Chat); × schließt nur jetzt.
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| KI-Bereich (Vorschau), Diktieren, Verlauf | `13` · C | ✅ `Karte/TaviBlatt` |
+| Tavi-Knopf in den Bereichen + Sprechblase + Vorschlagsblatt | `28` · tavikn/tavihint/tvSheet · T („Tavi in den Bereichen …“) | ❌ |
+
+## 8.4 Offline, Sicherung, Export
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Offline-Paket der Reise (04 › 4.9) | `05` · C | ❌ |
+| Ohne Netz: Plan, Standort, Fotospots, Fotos gehen weiter; Upload später | `16b`/`05` · C | ⚠️ Firestore-Offline prüfen |
+| Plan als Datei sichern / Sicherung laden, alle Daten herunterladen | `09` · export/dlall · C | ⚠️ prüfen |
+| PDF (04 › 4.9) | `05` · C | ✅ |
+| Liste per Link teilen (`#liste=…`) und empfangen | `17` · lkShare/lkCheck · C | ⚠️ teilen ✅, empfangen ❌ |
+
+## 8.5 Sonstiges, das überall gilt
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Live-Aktualisierung (Profilbild, Stories, Entdecken ohne Neuladen) | `08e` · pfWatch/onSnapshot · C | ✅ Listener prüfen |
+| Online-Status, „tippt …“, Lesebestätigungen | `08d`/`08c-lesen` · C | ✅ |
+| Erst laden, dann zeigen (keine leeren Zwischenstände) | Memory „erst-laden-dann-zeigen“ · C | ⚠️ prüfen |
+| Effekte (Tippen gibt nach, Abhaken, Konfetti, Wisch-Fläche gedämpft) | `26` · T | ➖ Apple-Effekte (Formel) |
+| Querformat/Laptop: Leiste oben, Seiten neben der Karte | `20`/`22` · T | ➖ (iPhone hoch; iPad später) |
+
+---
+
+## Fehlliste iPhone (Standort/Tavi/Sonstiges) → Haupt-Thread bzw. Standort (pausiert)
+
+1. Tavi-Knopf in den Bereichen mit Sprechblase und Vorschlagsblatt – ❌
+2. Standort mit Mitreisenden teilen + Privatsphäre-Modus – ❌
+3. Universal Links (Mitteilungen, Mails, Listen-Links) – ❌
+4. Offline-Paket, Sicherung/Export prüfen – ❌/⚠️
+5. Person auf der Karte ausblenden – prüfen
