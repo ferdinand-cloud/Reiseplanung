@@ -136,25 +136,13 @@ struct StoppZeile: View {
     }
 }
 
-/// Kategorie → SF Symbol (immer grau). Unbekanntes → Ortsnadel.
-enum Kategorie {
+/// Kategorie eines Ortes → SF Symbol (immer grau). Die Tabelle steht in `Kategorie` (Profil/ProfilTeile.swift);
+/// hier nur Platzhalter, Fotospots und Sehenswertes.
+extension Kategorie {
     static func symbol(_ ort: Ort) -> String {
         if ort.istPlatzhalter { return "circle.dashed" }
         if ort.art == "photo" { return "camera" }
-        // Kategorien wie CATS in src/teile/03-kategorien-zustand.js
-        switch ort.kategorie {
-        case "essen": return "fork.knife"
-        case "cafe": return "cup.and.saucer"
-        case "bar": return "wineglass"
-        case "kultur": return "theatermasks"
-        case "aussicht": return "binoculars"
-        case "sight": return "building.columns"
-        case "park": return "leaf"
-        case "shop": return "bag"
-        case "erlebnis": return "sparkles"
-        case "hotel": return "bed.double"
-        case "event": return "ticket"
-        default: return "mappin"
-        }
+        if ort.kategorie == "sight" { return "building.columns" }
+        return symbol(ort.kategorie)
     }
 }
