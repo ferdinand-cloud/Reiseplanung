@@ -1,0 +1,410 @@
+import SwiftUI
+import FirebaseFirestore
+import FirebaseAuth
+import YovamoKern
+
+// Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“ (apple/LUECKEN.md, Mitteilungen; Glocke im Profil oben rechts).
+// Wie die Web-App entstehen Mitteilungen auf dem Gerät aus Beobachtern und werden je Konto gespeichert (UserDefaults
+// „rp-notif-{uid}“, höchstens 100). Quellen: Kommentare/Gefällt mir in gemeinsamen Reisen (nur neue, von anderen),
+// neue Mitreisende in eigenen Reisen, Freundschaftsanfragen/-annahmen, Einladungen, Anfragen zum Mitverfolgen,
+// Markierungen (tagIn), Ankündigungen (planIn) und Tipps (planTips). Texte im Kern (`MitteilungText`).
+
+@Observable
+final class MitteilungenModell {
+    static let shared = MitteilungenModell()
+
+    private(set) var liste = MitteilungenListe()
+    /// Zahl an der Glocke
+    var ungelesen: Int { liste.ungelesen }
+
+    @ObservationIgnored private var uid = ""
+    @ObservationIgnored private var email = ""
+    @ObservationIgnored nonisolated(unsafe) private var horcher: [ListenerRegistration] = []
+    @ObservationIgnored nonisolated(unsafe) private var reiseHorcher: [String: [ListenerRegistration]] = [:]
+    @ObservationIgnored private var gemeinsame: [String: ReiseKopf] = [:]
+    /// Ort-/Fotonamen je Reise aus dem gespeicherten Reise-Text (für „von „Museum““)
+    @ObservationIgnored private var reiseTexte: [String: JSONWert] = [:]
+    @ObservationIgnored private var erstFreunde = true
+
+    private init() {}
+
+    private var schluessel: String { "rp-notif-" + uid }
+    private func merker(_ k: String) -> String { "rp-\(k)-\(uid)" }
+
+    func starten(uid: String, email: String?) {
+        guard uid != self.uid, !uid.isEmpty, FirebaseStart.bereit else { return }
+        stoppen()
+        self.uid = uid
+        self.email = (email ?? "").lowercased()
+        if let d = UserDefaults.standard.data(forKey: schluessel), let l = try? JSONDecoder().decode(MitteilungenListe.self, from: d) { liste = l }
+        let db = Firestore.firestore()
+        // Einladungen zu Reisen (invites enthält meine E-Mail)
+        if !self.email.isEmpty {
+            horcher.append(db.collection("trips").whereField("invites", arrayContains: self.email).addSnapshotListener { [weak self] s, _ in
+                MainActor.assumeIsolated { self?.einladungen(s?.documents.map { ($0.documentID, JSONWert(beliebig: $0.data())) } ?? []) }
+            })
+        }
+        // Anfragen, eigene Reisen mitzuverfolgen
+        horcher.append(db.collection("vreqs").whereField("owner", isEqualTo: uid).addSnapshotListener { [weak self] s, _ in
+            MainActor.assumeIsolated { self?.mitverfolgen(s?.documents.map { ($0.documentID, JSONWert(beliebig: $0.data())) } ?? []) }
+        })
+        // Markierungen, Ankündigungen, Tipps (je nur Neues seit dem ersten Start)
+        let tg = seit("tgsince")
+        horcher.append(db.collection("tagIn").document(uid).collection("items").order(by: "at", descending: true).limit(to: 300)
+            .addSnapshotListener { [weak self] s, _ in
+                MainActor.assumeIsolated {
+                    for ch in s?.documentChanges ?? [] where ch.type == .added {
+                        let v = JSONWert(beliebig: ch.document.data())
+                        guard (v["at"]?.zahl ?? 0) > tg, v["by"]?.text != uid else { continue }
+                        self?.neu(MitteilungText.markierung(id: ch.document.documentID, felder: v.objekt ?? [:]))
+                    }
+                }
+            })
+        let an = seit("an-in", zurueck: 21 * 86_400_000)
+        horcher.append(db.collection("planIn").document(uid).collection("items").addSnapshotListener { [weak self] s, _ in
+            MainActor.assumeIsolated {
+                for ch in s?.documentChanges ?? [] where ch.type == .added {
+                    let v = JSONWert(beliebig: ch.document.data())
+                    guard (v["at"]?.zahl ?? 0) > an, Self.aktiv(v), v["nt"] != .wahr(false) else { continue }
+                    self?.neu(MitteilungText.ankuendigung(id: ch.document.documentID, felder: v.objekt ?? [:], wann: Self.wann(v)))
+                }
+            }
+        })
+        let tp = seit("an-tip", zurueck: 21 * 86_400_000)
+        horcher.append(db.collection("planTips").document(uid).collection("items").addSnapshotListener { [weak self] s, _ in
+            MainActor.assumeIsolated {
+                for ch in s?.documentChanges ?? [] where ch.type == .added {
+                    let v = JSONWert(beliebig: ch.document.data())
+                    guard (v["at"]?.zahl ?? 0) > tp else { continue }
+                    self?.neu(MitteilungText.tipp(id: ch.document.documentID, felder: v.objekt ?? [:], ziel: nil))
+                }
+            }
+        })
+    }
+
+    func stoppen() {
+        horcher.forEach { $0.remove() }
+        horcher = []
+        reiseHorcher.values.flatMap { $0 }.forEach { $0.remove() }
+        reiseHorcher = [:]
+        gemeinsame = [:]
+        reiseTexte = [:]
+        uid = ""
+        erstFreunde = true
+        liste = MitteilungenListe()
+    }
+
+    deinit {
+        horcher.forEach { $0.remove() }
+        reiseHorcher.values.flatMap { $0 }.forEach { $0.remove() }
+    }
+
+    // MARK: Reisen (Kommentare in gemeinsamen Reisen, neue Mitreisende)
+
+    /// Reisen aus dem ReisenModell (members enthält mich) – beobachtet Kommentare gemeinsamer Reisen
+    func reisen(_ l: [ReiseKopf]) {
+        guard !uid.isEmpty else { return }
+        mitreisende(l)
+        let gemeinsam = l.filter { !$0.geloescht && ($0.mitglieder.count > 1 || !$0.beobachter.isEmpty) }
+        gemeinsame = Dictionary(gemeinsam.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for id in reiseHorcher.keys where gemeinsame[id] == nil {
+            reiseHorcher[id]?.forEach { $0.remove() }
+            reiseHorcher[id] = nil
+        }
+        let t = Firestore.firestore().collection("trips")
+        for k in gemeinsam where reiseHorcher[k.id] == nil {
+            let since = seit("ntcm-\(k.id)")
+            let ref = t.document(k.id)
+            var h = [ref.collection("comments").whereField("at", isGreaterThan: since).addSnapshotListener { [weak self] s, _ in
+                MainActor.assumeIsolated { self?.kommentare(k.id, s) }
+            }]
+            if !k.istBeobachter(uid) {
+                h.append(ref.collection("pcomments").whereField("at", isGreaterThan: since).addSnapshotListener { [weak self] s, _ in
+                    MainActor.assumeIsolated { self?.kommentare(k.id, s) }
+                })
+                // Namen von Orten/Fotos (nur Mitreisende lesen priv/data; sonst der öffentliche Stand)
+                h.append(ref.collection("priv").document("data").addSnapshotListener { [weak self] s, _ in
+                    MainActor.assumeIsolated {
+                        if let j = s?.data()?["json"] as? String, let w = try? JSONWert(jsonText: j) { self?.reiseTexte[k.id] = w }
+                    }
+                })
+            }
+            reiseHorcher[k.id] = h
+        }
+    }
+
+    private func kommentare(_ reise: String, _ s: QuerySnapshot?) {
+        guard let s, let k = gemeinsame[reise] else { return }
+        let roh = reiseTexte[reise] ?? .objekt([:])
+        for ch in s.documentChanges where ch.type == .added {
+            let v = JSONWert(beliebig: ch.document.data()).objekt ?? [:]
+            if let m = MitteilungText.kommentar(docId: ch.document.documentID, felder: v, ich: uid, reise: reise, reiseName: k.name,
+                                                fotoOrt: { Sichtbarkeit.fotoOrt(roh, foto: $0) },
+                                                ortName: { roh["places"]?[$0]?["n"]?.text }) {
+                neu(m)
+            }
+        }
+    }
+
+    /// neue Mitreisende in eigenen Reisen (`ntMembers`): Vergleich mit der zuletzt bekannten Liste
+    private func mitreisende(_ l: [ReiseKopf]) {
+        let k = merker("ntmem")
+        let alt = UserDefaults.standard.dictionary(forKey: k) as? [String: [String]]
+        var bekannt = alt ?? [:]
+        for r in l {
+            if let vorher = bekannt[r.id], r.besitzer == uid {
+                for u in r.mitglieder where u != uid && !vorher.contains(u) {
+                    neu(MitteilungText.beigetreten(reise: r.id, reiseName: r.name, von: u, ersatz: "",
+                                                   beobachter: r.beobachter.contains(u), at: Date().timeIntervalSince1970 * 1000))
+                }
+            }
+            bekannt[r.id] = r.mitglieder
+        }
+        UserDefaults.standard.set(bekannt, forKey: k)
+    }
+
+    // MARK: Freunde (aus FreundeModell)
+
+    func folgen(rein: [Folgen], raus: [Folgen]) {
+        guard !uid.isEmpty else { return }
+        let k = merker("folseen2")
+        let alt = UserDefaults.standard.stringArray(forKey: k)
+        var g = Set(alt ?? [])
+        let erstes = alt == nil && erstFreunde
+        erstFreunde = false
+        let neue = MitteilungText.freunde(rein: rein, raus: raus, gesehen: &g, erstesMal: erstes, jetzt: Date().timeIntervalSince1970 * 1000)
+        UserDefaults.standard.set(Array(g), forKey: k)
+        neue.forEach(neu)
+    }
+
+    private func einladungen(_ l: [(String, JSONWert)]) {
+        let k = merker("invseen")
+        var g = Set(UserDefaults.standard.stringArray(forKey: k) ?? [])
+        for (id, v) in l {
+            guard v["deleted"]?.istWahr != true, !(v["members"]?.textListe ?? []).contains(uid), !g.contains(id) else { continue }
+            g.insert(id)
+            let j = (v["json"]?.text).flatMap { try? JSONWert(jsonText: $0) }
+            let owner = v["owner"]?.text ?? ""
+            neu(MitteilungText.einladung(reise: id, name: v["name"]?.text ?? j?["name"]?.text ?? "Reise", von: owner,
+                                         ersatz: v["memberEmails"]?[owner]?.text ?? "", ziel: j?["ziel"]?.istWahr ?? false,
+                                         nachtraeglich: j?["nach"]?.istWahr ?? false,
+                                         beobachter: (v["viewInvites"]?.textListe ?? []).contains(email),
+                                         at: Date().timeIntervalSince1970 * 1000))
+        }
+        UserDefaults.standard.set(Array(g), forKey: k)
+    }
+
+    private func mitverfolgen(_ l: [(String, JSONWert)]) {
+        for (id, v) in l {
+            guard let t = v["trip"]?.text, let von = v["from"]?.text else { continue }
+            neu(MitteilungText.mitverfolgen(id: id, reise: t, reiseName: v["tname"]?.text ?? "Reise", von: von,
+                                            name: v["name"]?.text ?? "", at: v["at"]?.zahl ?? Date().timeIntervalSince1970 * 1000))
+        }
+    }
+
+    // MARK: Liste
+
+    private func neu(_ m: Mitteilung) {
+        guard !uid.isEmpty, !Sicherheit.shared.istBlockiert(m.von) else { return }
+        if liste.hinzu(m) { sichern() }
+    }
+
+    func gelesen(_ id: String, _ an: Bool) { liste.gelesen(id, an); sichern() }
+    func alleGelesen() { liste.alleGelesen(); sichern() }
+    func entfernen(_ id: String) { liste.entfernen(id); sichern() }
+    func alleEntfernen() { liste.alleEntfernen(); sichern() }
+
+    private func sichern() {
+        guard !uid.isEmpty, let d = try? JSONEncoder().encode(liste) else { return }
+        UserDefaults.standard.set(d, forKey: schluessel)
+    }
+
+    /// Zeitpunkt ab dem gemeldet wird (beim ersten Mal: jetzt bzw. `zurueck` ms in die Vergangenheit)
+    private func seit(_ k: String, zurueck: Double = 0) -> Double {
+        let key = merker(k)
+        let v = UserDefaults.standard.double(forKey: key)
+        if v > 0 { return v }
+        let jetzt = Date().timeIntervalSince1970 * 1000 - zurueck
+        UserDefaults.standard.set(jetzt, forKey: key)
+        return jetzt
+    }
+
+    private static func aktiv(_ v: JSONWert) -> Bool {
+        if v["end"]?.istWahr == true { return false }
+        guard let bis = v["until"]?.text, !bis.isEmpty else { return true }
+        return bis >= heuteSchluessel()
+    }
+
+    private static func wann(_ v: JSONWert) -> String {
+        let von = v["from"]?.text ?? "", bis = v["to"]?.text ?? ""
+        func kurz(_ s: String) -> String {
+            let p = s.split(separator: "-")
+            return p.count == 3 ? "\(Int(p[2]) ?? 0).\(Int(p[1]) ?? 0)." : s
+        }
+        if !von.isEmpty && !bis.isEmpty { return "\(kurz(von))–\(kurz(bis))" }
+        if !von.isEmpty { return "ab \(kurz(von))" }
+        return "ohne Datum"
+    }
+}
+
+extension View {
+    /// Mitteilungen für die angemeldete Person starten und mit den Reisen versorgen (einmal an der Wurzel)
+    func mitteilungen(uid: String, email: String?, reisen: [ReiseKopf]) -> some View {
+        self
+            .task(id: uid) { MitteilungenModell.shared.starten(uid: uid, email: email) }
+            .onChange(of: reisen, initial: true) { _, l in MitteilungenModell.shared.reisen(l) }
+    }
+}
+
+/// Glocke oben rechts im Profil mit Zahl ungelesener Mitteilungen
+struct MitteilungenGlocke: View {
+    private var n: Int { MitteilungenModell.shared.ungelesen }
+    var body: some View {
+        Image(systemName: n > 0 ? "bell.badge" : "bell")
+            .symbolRenderingMode(n > 0 ? .palette : .monochrome)
+            .foregroundStyle(n > 0 ? AnyShapeStyle(Farbe.loeschen) : AnyShapeStyle(.primary), .primary)
+            .accessibilityLabel(n > 0 ? "Mitteilungen, \(n) neu" : "Mitteilungen")
+    }
+}
+
+nonisolated struct MitteilungenZiel: Hashable {}
+
+/// Seite „Mitteilungen“ (Web: renderNt): oben offene Freundschaftsanfragen mit Annehmen/Ablehnen, darunter die Liste.
+/// Wischen nach rechts = gelesen/ungelesen, nach links = löschen (wie die Web-App).
+struct MitteilungenSeite: View {
+    let uid: String
+    /// Reise öffnen (Kommentar, Einladung …); nil = nicht möglich
+    var reiseOeffnen: ((String) -> Void)?
+
+    private var modell: MitteilungenModell { MitteilungenModell.shared }
+    private var anfragen: [String] { FreundeModell.shared.kreis.anMich.filter { !Sicherheit.shared.istBlockiert($0) } }
+    @State private var ablehnen: String?
+    @State private var leeren = false
+
+    var body: some View {
+        List {
+            if !anfragen.isEmpty {
+                Section("Freundschaftsanfragen") {
+                    ForEach(anfragen, id: \.self) { u in
+                        HStack(spacing: 12) {
+                            NavigationLink(value: ProfilZiel(uid: u)) {
+                                HStack(spacing: 12) {
+                                    ProfilBild(uid: u, groesse: 40)
+                                    ProfilName(uid: u).lineLimit(1)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            Spacer(minLength: 4)
+                            Button("Annehmen") { Task { await FreundeModell.shared.annehmen(u) } }
+                                .buttonStyle(.glassProminent)
+                            Button {
+                                ablehnen = u
+                            } label: {
+                                Image(systemName: "xmark")
+                            }
+                            .buttonStyle(.glass)
+                            .accessibilityLabel("Ablehnen")
+                        }
+                    }
+                }
+            }
+            if modell.liste.items.isEmpty {
+                ContentUnavailableView("Noch keine Mitteilungen", systemImage: "bell",
+                                       description: Text("Hier erscheinen Kommentare in gemeinsamen Reisen, neue Freunde, Einladungen und neue Mitreisende."))
+                    .listRowBackground(Color.clear)
+            } else {
+                Section {
+                    ForEach(modell.liste.items) { m in
+                        zeile(m)
+                            .swipeActions(edge: .leading) {
+                                Button(m.gelesen ? "Ungelesen" : "Gelesen", systemImage: m.gelesen ? "circle.fill" : "checkmark") {
+                                    modell.gelesen(m.id, !m.gelesen)
+                                }
+                                .tint(Farbe.akzent)
+                            }
+                            .swipeActions(edge: .trailing) {
+                                Button("Löschen", systemImage: "trash", role: .destructive) { modell.entfernen(m.id) }
+                            }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Mitteilungen")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !modell.liste.items.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Alle als gelesen markieren", systemImage: "checkmark") { modell.alleGelesen() }
+                            .disabled(modell.ungelesen == 0)
+                        Button("Alle entfernen", systemImage: "trash", role: .destructive) { leeren = true }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                    .accessibilityLabel("Mehr")
+                }
+            }
+        }
+        .confirmationDialog("Alle Mitteilungen entfernen?", isPresented: $leeren, titleVisibility: .visible) {
+            Button("Alle entfernen", role: .destructive) { modell.alleEntfernen() }
+        }
+        .alert("Anfrage ablehnen?", isPresented: Binding(get: { ablehnen != nil }, set: { if !$0 { ablehnen = nil } })) {
+            Button("Abbrechen", role: .cancel) {}
+            Button("Ablehnen", role: .destructive) {
+                if let u = ablehnen { Task { await FreundeModell.shared.ablehnen(u) } }
+            }
+        } message: {
+            Text("Die Person erfährt davon nichts.")
+        }
+    }
+
+    @ViewBuilder
+    private func zeile(_ m: Mitteilung) -> some View {
+        let inhalt = HStack(alignment: .top, spacing: 12) {
+            ZStack {
+                if m.von.isEmpty {
+                    Image(systemName: m.symbol).frame(width: 40, height: 40).glassEffect(.regular, in: .circle)
+                } else {
+                    ProfilBild(uid: m.von, groesse: 40)
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: m.symbol)
+                                .font(.system(size: 10, weight: .semibold))
+                                .frame(width: 18, height: 18)
+                                .background(.regularMaterial, in: .circle)
+                                .offset(x: 3, y: 3)
+                        }
+                }
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(m.text(name: m.von.isEmpty ? nil : ProfilLader.shared.name(m.von)))
+                    .font(.subheadline.weight(m.gelesen ? .regular : .semibold))
+                    .foregroundStyle(Farbe.text)
+                if !m.sub.isEmpty {
+                    Text("„\(m.sub)“").font(.footnote).foregroundStyle(Farbe.leise).lineLimit(2)
+                }
+                TimelineView(.periodic(from: .now, by: 60)) { t in
+                    Text(MitteilungText.vor(m.at, jetzt: t.date.timeIntervalSince1970 * 1000))
+                        .font(.caption).foregroundStyle(Farbe.leise)
+                }
+            }
+            Spacer(minLength: 0)
+            if !m.gelesen {
+                Circle().fill(Farbe.akzent).frame(width: 8, height: 8).padding(.top, 6)
+                    .accessibilityLabel("neu")
+            }
+        }
+        .contentShape(Rectangle())
+        if [.friend, .join, .vreq, .tag, .plan, .tip].contains(m.art) && !m.von.isEmpty {
+            NavigationLink(value: ProfilZiel(uid: m.von)) { inhalt }
+                .simultaneousGesture(TapGesture().onEnded { modell.gelesen(m.id, true) })
+        } else if let r = m.reise, let oeffnen = reiseOeffnen {
+            Button {
+                modell.gelesen(m.id, true)
+                oeffnen(r)
+            } label: { inhalt }
+            .buttonStyle(.plain)
+        } else {
+            inhalt.onTapGesture { modell.gelesen(m.id, true) }
+        }
+    }
+}

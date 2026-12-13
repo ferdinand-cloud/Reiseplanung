@@ -44,6 +44,58 @@ final class FreundeModell {
         let neu = Freundeskreis(zuMir: rein, vonMir: raus)
         if neu != kreis { kreis = neu }
         bereit = true
+        MitteilungenModell.shared.folgen(rein: rein, raus: raus)
+    }
+
+    // MARK: Ändern (Web: folFollow, folAccept, folDecline, folUnfollow in 04-konto-freunde.js)
+
+    private func folgenRef(_ a: String, _ b: String) -> DocumentReference {
+        Firestore.firestore().collection("follows").document("\(a)_\(b)")
+    }
+
+    private var jetzt: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+
+    /// Anfrage senden (bzw. annehmen, wenn die andere Person schon angefragt hat)
+    @discardableResult
+    func anfragen(_ u: String) async -> String? {
+        guard let me = uid, u != me else { return nil }
+        if kreis.anMich.contains(u) { return await annehmen(u) }
+        do { try await folgenRef(me, u).setData(["from": me, "to": u, "at": jetzt, "st": "req"]); return nil }
+        catch { return "Anfrage fehlgeschlagen." }
+    }
+
+    /// Annehmen: Anfrage der anderen Person auf „ok“ und eigenes Dokument „ok“ – ab dann seid ihr Freunde
+    @discardableResult
+    func annehmen(_ u: String) async -> String? {
+        guard let me = uid else { return nil }
+        let b = Firestore.firestore().batch()
+        if rein?.contains(where: { $0.von == u && $0.stand == "req" }) == true { b.updateData(["st": "ok"], forDocument: folgenRef(u, me)) }
+        if raus?.contains(where: { $0.an == u }) == true { b.updateData(["st": "ok", "at": jetzt], forDocument: folgenRef(me, u)) }
+        else { b.setData(["from": me, "to": u, "at": jetzt, "st": "ok"], forDocument: folgenRef(me, u)) }
+        do { try await b.commit(); return nil } catch { return "Annehmen fehlgeschlagen." }
+    }
+
+    /// Ablehnen: Anfrage der anderen Person löschen (sie erfährt davon nichts)
+    @discardableResult
+    func ablehnen(_ u: String) async -> String? {
+        guard let me = uid else { return nil }
+        do { try await folgenRef(u, me).delete(); return nil } catch { return "Ablehnen fehlgeschlagen." }
+    }
+
+    /// Eigene Anfrage zurückziehen
+    @discardableResult
+    func zurueckziehen(_ u: String) async -> String? {
+        guard let me = uid else { return nil }
+        do { try await folgenRef(me, u).delete(); return nil } catch { return "Zurückziehen fehlgeschlagen." }
+    }
+
+    /// Freundschaft beenden: beide Dokumente löschen (sonst bliebe eine Anfrage übrig)
+    @discardableResult
+    func beenden(_ u: String) async -> String? {
+        guard let me = uid else { return nil }
+        let b = Firestore.firestore().batch()
+        b.deleteDocument(folgenRef(me, u)); b.deleteDocument(folgenRef(u, me))
+        do { try await b.commit(); return nil } catch { return "Beenden fehlgeschlagen." }
     }
 
     func beziehung(_ uid: String) -> Freundeskreis.Beziehung { kreis.beziehung(uid) }

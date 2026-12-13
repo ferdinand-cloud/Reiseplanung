@@ -15,6 +15,7 @@ struct ProfilSeite: View {
     @State private var welt = WeltModell()
     @State private var pfad = NavigationPath()
     @State private var kontoLoeschen = false
+    @State private var neueReise = false
     private var freunde: FreundeModell { FreundeModell.shared }
 
     var body: some View {
@@ -34,6 +35,14 @@ struct ProfilSeite: View {
             .navigationTitle(titel)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { neueReise = true } label: { Image(systemName: "plus") }
+                        .accessibilityLabel("Neue Reise")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink(value: MitteilungenZiel()) { MitteilungenGlocke() }
+                }
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         if let mail = konto.email { Text(mail) }
@@ -45,6 +54,7 @@ struct ProfilSeite: View {
                         }
                         Button("Konto löschen", systemImage: "trash", role: .destructive) { kontoLoeschen = true }
                         Button("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
+                            MitteilungenModell.shared.stoppen()
                             FreundeModell.shared.stoppen()
                             ProfilLader.shared.allesStoppen()
                             konto.abmelden()
@@ -62,10 +72,20 @@ struct ProfilSeite: View {
             .navigationDestination(for: FreundeZiel.self) { _ in
                 FreundeListe(uid: uid)
             }
+            .navigationDestination(for: MitteilungenZiel.self) { _ in
+                MitteilungenSeite(uid: uid) { id in
+                    if let k = reisen.reisen.first(where: { $0.id == id }) { pfad.append(k) }
+                }
+            }
+            .mitteilungen(uid: uid, email: konto.email, reisen: reisen.reisen)
+        }
+        .sheet(isPresented: $neueReise) {
+            NeueReiseBlatt(uid: uid) { _ in neueReise = false }
         }
         .sheet(isPresented: $kontoLoeschen) {
             KontoLoeschenBereich {
                 kontoLoeschen = false
+                MitteilungenModell.shared.stoppen()
                 FreundeModell.shared.stoppen()
                 ProfilLader.shared.allesStoppen()
                 konto.abmelden()

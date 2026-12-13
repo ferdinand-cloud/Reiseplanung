@@ -13,13 +13,13 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [ ] | Tagesplan bearbeiten: Reihenfolge ziehen, Ort auf anderen Tag, löschen, Uhrzeit, Notiz | 10-karte, 16 | Planer |
 | [ ] | Bewerten (7 Stufen, Highlight, Overrated, je Person rateU/overU) und Privat-Markierung | 09-profil, 04 privSet | Planer |
 | [ ] | Tagebuch je Tag schreiben | 16, 20-karte-aufbau | Planer |
-| [ ] | Fotos zur Reise hochladen (PhotosPicker, Aufnahmeort aus Metadaten, Storage `st:1`, privat-Start) | 16, 16b | Fotos/Profil |
+| [x] | Fotos zur Reise hochladen (PhotosPicker, Aufnahmeort aus Metadaten, Storage `st:1`, privat-Start) – 9ea8c19f, im Ort-Bereich; Mediathek-Import `.mediathekImport` auf der Reiseseite noch einhängen (Planer) | 16, 16b | Fotos/Profil |
 | [ ] | Wunschliste und gemerkte Ziele („Gemerkt“) lesen, merken, einplanen | 17-wunschliste-reise, 07 | Planer |
 | [ ] | Karte: Ortskarte beim Antippen (Details, Öffnungszeiten aus OSM, Webseite/Telefon aus Overture, Apple-Ortskarte erlaubt) | 13-kartenpunkte, 15d | Haupt |
 | [ ] | Karte: Wege zu Fuß/Auto/Rad zwischen Stopps (MKDirections), keine Luftlinien | 14, 24-karte-v1 | Haupt |
 | [ ] | Karte: Welt-Ansicht mit allen Reisen beim Rauszoomen (Globus, Sammelkreise mit Foto) | 24-karte-v1, 09j | Haupt |
 | [ ] | Liste „Besucht“ (Orte/Highlights/Fotos) als Knopf in der Karte; Suche-Reiter (Orte: 08f87c37) | 17, 07 | Haupt |
-| [ ] | Mitteilungen als Knopf im Profil (Ferdinand 13.12.: kein eigener Reiter) | 08g, Mitteilungen | Fotos/Profil |
+| [x] | Mitteilungen als Knopf im Profil (Ferdinand 13.12.: kein eigener Reiter) – Glocke mit Zahl, Anfragen annehmen/ablehnen, Wischen gelesen/löschen | 08g, Mitteilungen | Fotos/Profil |
 | [ ] | Mitreisende/Beobachter einladen, Rollen, Reise verlassen | 04, Reise-Einstellungen | Planer |
 
 ## B – Gemeinsam und sozial
