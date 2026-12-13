@@ -4,7 +4,8 @@ import YovamoKern
 /// Planer „Route und Tage“ (Ferdinand 11.12.2026, Entwurf B; Vorbild `plHTML`): Vollbildseite ohne Karte.
 /// Oben eine Insel „Route“ mit allen Zielen (Nächte), Etappen und Flügen dazwischen, darunter runde Knöpfe,
 /// dann je Ziel ein Abschnitt mit Unterkunft je Nacht, Gemerkt und Tagen (aufklappbar, Tipp = Tagesplan).
-/// Nur lesen: Nächte, Reihenfolge und Verkehrsmittel ändern kommt mit dem Schreiben.
+/// Mitreisende ändern Nächte (− / +), Reihenfolge (Ziel gedrückt halten: Nach oben / Nach unten) und Verkehrsmittel.
+/// Fallen dabei Tagespläne weg oder ziehen Unterkünfte mit, kommt vorher die Rückfrage wie in der Web-App.
 struct PlanerSeite: View {
     let reise: Reise
     let beobachter: Bool
@@ -13,6 +14,7 @@ struct PlanerSeite: View {
     @State private var gemerktOffen: Set<String> = []
     @State private var etappeOffen: Int?
     @State private var meldung: String?
+    @State private var frage: Rueckfrage?
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     private var kannAendern: Bool { !beobachter && (modell?.kannAendern ?? false) }
@@ -25,13 +27,20 @@ struct PlanerSeite: View {
                 knoepfe
                 ForEach(reise.planZiele) { z in zielAbschnitt(z) }
                 ohneZiel
-                NurLesenHinweis(text: kannAendern ? "Nächte und Reihenfolge ändern geht vorerst in der Web-App." : "Nächte, Reihenfolge und Verkehrsmittel ändern geht vorerst in der Web-App.")
+                if !kannAendern && !beobachter {
+                    NurLesenHinweis(text: "Nächte, Reihenfolge und Verkehrsmittel ändern geht vorerst in der Web-App.")
+                } else if kannAendern && reise.planZiele.count > 1 {
+                    NurLesenHinweis(text: "Ziel gedrückt halten, um die Reihenfolge zu ändern.")
+                }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 92)   // Luft unter dem letzten Tag (wie v1080)
         }
         .background(Farbe.grund)
         .speicherMeldung($meldung)
+        .rueckfrage($frage, meldung: $meldung, modell: modell)
+        .sensoryFeedback(.selection, trigger: reise.naechteJeZiel)
+        .ohneLeiste()
         .navigationTitle(reise.name.isEmpty ? "Planer" : reise.name)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -109,16 +118,52 @@ struct PlanerSeite: View {
             }
             Spacer()
             if !reise.istOption {
-                VStack(spacing: 0) {
-                    Text("\(nn)").font(.system(size: 18, weight: .semibold)).foregroundStyle(Farbe.text)
-                    Text(nn == 1 ? "Nacht" : "Nächte").font(.system(size: 11)).foregroundStyle(Farbe.leise)
+                HStack(spacing: 6) {
+                    if kannAendern && reise.istKette { nachtKnopf(z, -1, aus: nn == 0) }
+                    VStack(spacing: 0) {
+                        Text("\(nn)").font(.system(size: 18, weight: .semibold)).foregroundStyle(Farbe.text)
+                            .contentTransition(.numericText())
+                        Text(nn == 1 ? "Nacht" : "Nächte").font(.system(size: 11)).foregroundStyle(Farbe.leise)
+                    }
+                    .frame(minWidth: 44)
+                    .accessibilityElement(children: .combine)
+                    if kannAendern && reise.istKette { nachtKnopf(z, 1, aus: reise.naechteVerteilt >= reise.naechteGesamt) }
                 }
-                .frame(minWidth: 44)
-                .accessibilityElement(children: .combine)
+                .animation(.smooth(duration: 0.25), value: nn)
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+        .contentShape(Rectangle())
+        .contextMenu {
+            if kannAendern && reise.planZiele.count > 1 {
+                Button { zielVerschieben(z.index, -1) } label: { Label("Nach oben", systemImage: "arrow.up") }
+                    .disabled(z.index == 0)
+                Button { zielVerschieben(z.index, 1) } label: { Label("Nach unten", systemImage: "arrow.down") }
+                    .disabled(z.index == reise.planZiele.count - 1)
+            }
+        }
+    }
+
+    /// − / + an den Nächten eines Ziels (`ortStep`); + nur, solange Nächte frei sind
+    private func nachtKnopf(_ z: PlanZiel, _ d: Int, aus: Bool) -> some View {
+        Button {
+            reiseAendern(.naechte(index: z.index, delta: d), modell, frage: $frage, meldung: $meldung)
+        } label: {
+            Image(systemName: d < 0 ? "minus" : "plus")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Farbe.text)
+                .frame(width: 30, height: 30)
+                .background(Farbe.feld, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(aus)
+        .opacity(aus ? 0.35 : 1)
+        .accessibilityLabel(d < 0 ? "Eine Nacht weniger in \(z.name)" : "Eine Nacht mehr in \(z.name)")
+    }
+
+    private func zielVerschieben(_ i: Int, _ d: Int) {
+        reiseAendern(.zielVerschieben(von: i, nach: i + d), modell, frage: $frage, meldung: $meldung)
     }
 
     /// Etappe zwischen zwei Zielen: Verkehrsmittel und Dauer als weiße Kapsel; Antippen zeigt die Verkehrsmittel

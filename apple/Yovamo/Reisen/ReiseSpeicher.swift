@@ -62,8 +62,24 @@ extension ReiseModell {
     /// Änderung sofort zeigen und speichern; bei Fehler zurück zum vorigen Stand. Liefert eine Fehlermeldung oder nil.
     @discardableResult
     func aendern(_ a: ReiseAenderung) async -> String? {
+        let ende = speicherReihe()
+        await ende.vorher?.value
+        defer { ende.fertig() }
+        return await aendernJetzt(a)
+    }
+
+    /// In die Reihe der Speichervorgänge stellen: `vorher` abwarten, danach `fertig()` aufrufen
+    func speicherReihe() -> (vorher: Task<Void, Never>?, fertig: () -> Void) {
+        let vorher = speicherKette
+        let (strom, fortsetzung) = AsyncStream<Void>.makeStream()
+        speicherKette = Task { for await _ in strom {} }
+        return (vorher, { fortsetzung.finish() })
+    }
+
+    private func aendernJetzt(_ a: ReiseAenderung) async -> String? {
         guard ReiseSpeicher.freigegeben, darfSchreiben, let r = reise else { return "Ändern geht vorerst in der Web-App." }
         let basis = r.roh
+        if let f = ReiseBearbeiten.fehler(a, in: basis) { return f }
         let lokal = a.anwenden(auf: basis)
         guard lokal != basis else { return nil }
         zeigen(lokal)

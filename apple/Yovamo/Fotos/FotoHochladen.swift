@@ -153,6 +153,14 @@ extension ReiseModell {
     /// Beliebige Änderung an der Reise (wie `aendern(_:)` des Planers, gleicher Weg über ReiseSpeicher).
     /// Sofort zeigen, speichern, bei Fehler zurück. Liefert eine Fehlermeldung oder nil.
     func aendernMit(_ aenderung: (JSONWert) -> JSONWert) async -> String? {
+        // nacheinander mit allen anderen Änderungen (speicherKette, siehe ReiseSpeicher.swift)
+        let ende = speicherReihe()
+        await ende.vorher?.value
+        defer { ende.fertig() }
+        return await aendernMitJetzt(aenderung)
+    }
+
+    private func aendernMitJetzt(_ aenderung: (JSONWert) -> JSONWert) async -> String? {
         guard ReiseSpeicher.freigegeben, darfSchreiben, let r = reise else { return "Ändern geht vorerst in der Web-App." }
         let basis = r.roh
         let lokal = aenderung(basis)

@@ -90,7 +90,39 @@ public enum ReiseAenderung: Sendable, Equatable {
     /// Verkehrsmittel zwischen zwei Zielen der Reise (`orte[i].v`)
     case zielVerkehr(index: Int, verkehr: ZielVerkehr)
 
-    public func anwenden(auf roh: JSONWert) -> JSONWert {
+    // Reise (ReiseBearbeiten.swift)
+    /// Name der Reise (nur Besitzer und Admins, wie `saveTrip`)
+    case name(String)
+    /// An- und Abreise; Nächte der Ziele werden neu verkettet, Tagespläne wandern mit
+    case zeitraum(start: String, ende: String)
+    /// Nächte eines Ziels ± (`ortStep`)
+    case naechte(index: Int, delta: Int)
+    /// Ziel in der Route verschieben (Nächte bleiben, Daten rechnen neu)
+    case zielVerschieben(von: Int, nach: Int)
+
+    // Tagesplan
+    /// Gemerkten Ort an einem Tag einplanen (`plan`)
+    case einplanen(ort: String, tag: String)
+    /// Stopp auf einen anderen Tag (`moveToDay`)
+    case stoppAufTag(ort: String, tag: String)
+    /// Reihenfolge eines Tages (gleiche Stopps, neue Folge)
+    case reihenfolge(tag: String, ids: [String])
+    /// Stopp aus dem Tag nehmen, Ort bleibt gemerkt (`unplan`)
+    case stoppEntfernen(ort: String)
+    case uhrzeit(ort: String, zeit: String?)
+    case notiz(ort: String, text: String?)
+
+    // Bewerten und Tagebuch
+    /// Stufe je Person (`rateU[uid][Ort]`, 0 = bewusst keine)
+    case bewertung(ort: String, uid: String, stufe: Int)
+    case overrated(ort: String, uid: String, an: Bool)
+    /// Highlight des Tages umschalten (`journal[Tag].hl` = Ortsname)
+    case tagesHighlight(tag: String, name: String)
+    case tagebuch(tag: String, text: String)
+    /// Gesuchten Ort anlegen (Eintrag wie `placesEintrag` der Suche), optional gleich an einem Tag einplanen
+    case ortAnlegen(id: String, eintrag: JSONWert, tag: String?)
+
+    public func anwenden(auf roh: JSONWert, jetzt: Double = Date().timeIntervalSince1970 * 1000) -> JSONWert {
         guard case .objekt(var o) = roh else { return roh }
         switch self {
         case .erledigt(let id, let an):
@@ -124,6 +156,8 @@ public enum ReiseAenderung: Sendable, Equatable {
             z["v"] = .text(v.rawValue)
             orte[i] = .objekt(z)
             o["orte"] = .liste(orte)
+        default:
+            ReiseBearbeiten.anwenden(self, &o, jetzt: jetzt)
         }
         return .objekt(o)
     }

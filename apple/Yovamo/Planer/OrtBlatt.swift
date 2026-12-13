@@ -2,8 +2,9 @@ import SwiftUI
 import MapKit
 import YovamoKern
 
-/// Ort aus dem Tagesplan als Bereich von unten (Vorbild Ortskarte/Ort-Detail, nur lesen):
-/// kleine Karte, Name, Tag und Uhrzeit, Notiz, Adresse, Fotos. × rechts.
+/// Ort aus dem Tagesplan als Bereich von unten (Vorbild Ortskarte/Ort-Detail):
+/// kleine Karte, Name, Tag und Uhrzeit, Notiz, Adresse, Fotos. × rechts. Mitreisende bewerten, setzen Uhrzeit und Notiz,
+/// fügen Fotos hinzu (`OrtBearbeiten`) und haken unten ab.
 struct OrtBlatt: View {
     let reise: Reise
     let ort: Ort
@@ -70,6 +71,9 @@ struct OrtInhalt: View {
     let ort: Ort
     let tag: String
     @State private var galerie: GalerieAuswahl?
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+
+    private var bearbeiter: ReiseModell? { modell.flatMap { $0.kannAendern ? $0 : nil } }
 
     private var koordinate: CLLocationCoordinate2D? {
         guard let la = ort.breite, let lo = ort.laenge else { return nil }
@@ -95,12 +99,13 @@ struct OrtInhalt: View {
                     .allowsHitTesting(false)
                 }
                 kopf
-                if let n = reise.notiz(ort.id) {
+                if bearbeiter == nil, let n = reise.notiz(ort.id) {
                     Insel {
                         Text(n).font(.system(size: 15)).foregroundStyle(Farbe.text).padding(16)
                     }
                 }
                 angaben
+                if let m = bearbeiter { OrtBearbeiten(basis: reise, ort: ort, modell: m) }
                 fotos
             }
             .padding(.horizontal, 16)

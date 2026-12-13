@@ -1,10 +1,12 @@
 import SwiftUI
 import YovamoKern
 
-/// Tagesplan eines Tages (Vorbild `renderDay`, Planungsmodus „Reiter oben“ der Web-App), nur lesen:
+/// Tagesplan eines Tages (Vorbild `renderDay`, Planungsmodus „Reiter oben“ der Web-App):
 /// Flug, Start in der Unterkunft, Stopps mit Tagesnummer, Wege dazwischen (Antippen = Etappen-Menü),
 /// Platzhalter (Antippen = Alternativen), Ende in der Unterkunft, Tagebuch.
 /// Oben eine Leiste mit allen Tagen zum Wechseln. Beobachter: keine Wege, keine Platzhalter.
+/// Mitreisende: Stopp gedrückt halten = Nach oben/unten, anderer Tag, zurück zu Gemerkt; unten Gemerkt einplanen,
+/// Ort suchen und Tagebuch schreiben.
 struct TagesplanSeite: View {
     let reise: Reise
     let beobachter: Bool
@@ -13,7 +15,15 @@ struct TagesplanSeite: View {
     @State private var platzhalter: Ort?
     @State private var ort: Ort?
     @State private var galerie: GalerieAuswahl?
+    @State private var tagWahl: Ort?
+    @State private var gemerktOffen = false
+    @State private var sucheOffen = false
+    @State private var tagebuchOffen = false
+    @State private var meldung: String?
+    @State private var frage: Rueckfrage?
     @Environment(ReiseModell.self) private var modell: ReiseModell?
+
+    private var kannAendern: Bool { !beobachter && (modell?.kannAendern ?? false) }
 
     init(reise: Reise, start: String, beobachter: Bool) {
         self.reise = reise
@@ -29,6 +39,7 @@ struct TagesplanSeite: View {
                 if let t = aktuell {
                     kopf(t)
                     plan(t)
+                    if kannAendern { hinzufuegen(t) }
                     if let text = reise.tagebuch(t.schluessel) { tagebuch(text, highlight: reise.istHighlightTag(t.schluessel)) }
                 } else {
                     ContentUnavailableView("Kein Tag", systemImage: "calendar", description: Text("Diese Reise hat noch keinen Zeitraum."))
@@ -41,13 +52,93 @@ struct TagesplanSeite: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if reise.tage.count > 1 { TagesLeiste(tage: reise.tage, gewaehlt: $tag) }
         }
+        .ohneLeiste()
         .navigationTitle(aktuell.map { "Tag \($0.nummer)" } ?? "Tagesplan")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $etappe) { e in EtappenMenue(etappe: e, reise: reise).environment(modell) }
         .sheet(item: $platzhalter) { p in PlatzhalterBlatt(reise: reise, platzhalter: p, tag: tag).environment(modell) }
         .sheet(item: $ort) { o in OrtBlatt(reise: reise, ort: o, tag: tag).environment(modell) }
         .fullScreenCover(item: $galerie) { g in FotoGalerie(reise: reise.id, fotos: g.fotos, aktuell: g.start, texte: reise.fotoTexte) }
+        .sheet(item: $tagWahl) { o in
+            TagWahlBlatt(reise: reise, ort: o) { k in reiseAendern(.stoppAufTag(ort: o.id, tag: k), modell, frage: $frage, meldung: $meldung) }
+        }
+        .sheet(isPresented: $gemerktOffen) {
+            GemerktBlatt(reise: reise, tag: tag) { o in reiseAendern(.einplanen(ort: o.id, tag: tag), modell, frage: $frage, meldung: $meldung) }
+        }
+        .sheet(isPresented: $sucheOffen) {
+            OrtSucheAnsicht(titel: "Ort hinzufügen", umgebung: GemerktBlatt.umgebung(reise, tag)) { treffer in ortHinzu(treffer) }
+        }
+        .sheet(isPresented: $tagebuchOffen) {
+            TagebuchBlatt(text: reise.tagebuch(tag) ?? "", titel: aktuell.map { "Tag \($0.nummer) · \(Datum.kurz($0.schluessel))" } ?? "Tagebuch") { neu in
+                reiseAendern(.tagebuch(tag: tag, text: neu), modell, frage: $frage, meldung: $meldung)
+            }
+        }
+        .speicherMeldung($meldung)
+        .rueckfrage($frage, meldung: $meldung, modell: modell)
         .sensoryFeedback(.selection, trigger: tag)
+    }
+
+    // MARK: Hinzufügen
+
+    private func hinzufuegen(_ t: Tag) -> some View {
+        let n = GemerktBlatt.liste(reise, t.schluessel).count
+        return HStack(spacing: 22) {
+            Button { gemerktOffen = true } label: { RundKnopf(symbol: "bookmark", text: "Gemerkt", zahl: n) }
+                .disabled(n == 0)
+                .opacity(n == 0 ? 0.5 : 1)
+            Button { sucheOffen = true } label: { RundKnopf(symbol: "magnifyingglass", text: "Ort suchen") }
+            Button { tagebuchOffen = true } label: {
+                RundKnopf(symbol: "book", text: reise.tagebuch(t.schluessel) == nil ? "Tagebuch" : "Tagebuch ändern")
+            }
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 4)
+    }
+
+    /// Gesuchten Ort hinzufügen: gibt es ihn schon (gleicher Name, unter 80 m, wie `poiExisting`), wird der eingeplant
+    private func ortHinzu(_ t: OrtTreffer) {
+        let kurz: (String) -> String = { String($0.lowercased().filter { $0.isLetter || $0.isNumber }.prefix(8)) }
+        let ziel = Lage(breite: t.breite, laenge: t.laenge)
+        if let da = reise.orte.values.first(where: { o in
+            guard let l = o.breite.flatMap({ la in o.laenge.map { Lage(breite: la, laenge: $0) } }) else { return false }
+            return !o.istPlatzhalter && l.entfernung(ziel) < 80 && kurz(o.name) == kurz(t.name)
+        }) {
+            let wurzel = da.unterortVon ?? da.id
+            if let k = reise.tag(von: wurzel) {
+                meldung = "\(da.name) ist schon am \(Datum.kurz(k)) eingeplant."
+            } else {
+                reiseAendern(.einplanen(ort: wurzel, tag: tag), modell, frage: $frage, meldung: $meldung)
+            }
+            return
+        }
+        let a = ReiseAenderung.ortAnlegen(id: ReiseBearbeiten.neueId(), eintrag: JSONWert(beliebig: t.placesEintrag), tag: tag)
+        reiseAendern(a, modell, frage: $frage, meldung: $meldung)
+    }
+
+    // MARK: Stopp-Menü (gedrückt halten)
+
+    @ViewBuilder private func stoppMenue(_ o: Ort, _ t: Tag) -> some View {
+        let l = reise.roh["order"]?[t.schluessel]?.textListe ?? []
+        if let i = l.firstIndex(of: o.id) {
+            Button { umsortieren(l, i, i - 1, t) } label: { Label("Nach oben", systemImage: "arrow.up") }
+                .disabled(i == 0)
+            Button { umsortieren(l, i, i + 1, t) } label: { Label("Nach unten", systemImage: "arrow.down") }
+                .disabled(i == l.count - 1)
+        }
+        Button { tagWahl = o } label: { Label("Auf anderen Tag", systemImage: "calendar") }
+        Button(role: .destructive) {
+            reiseAendern(.stoppEntfernen(ort: o.id), modell, frage: $frage, meldung: $meldung)
+        } label: {
+            Label(o.unterortVon != nil ? "Weiteren Besuch entfernen" : "Aus dem Tag nehmen", systemImage: "bookmark")
+        }
+    }
+
+    private func umsortieren(_ l: [String], _ i: Int, _ j: Int, _ t: Tag) {
+        guard l.indices.contains(j) else { return }
+        var n = l
+        n.swapAt(i, j)
+        reiseAendern(.reihenfolge(tag: t.schluessel, ids: n), modell, frage: $frage, meldung: $meldung)
     }
 
     // MARK: Kopf
@@ -160,6 +251,7 @@ struct TagesplanSeite: View {
                 .opacity(fertig ? 0.6 : 1)
             }
             .buttonStyle(.plain)
+            .contextMenu { if kannAendern { stoppMenue(o, t) } }
             if let ph {
                 Button { platzhalter = ph } label: {
                     let n = reise.alternativen(ph.id).filter { $0.id != (o.unterortVon ?? o.id) }.count
@@ -205,13 +297,18 @@ struct TagesplanSeite: View {
 
     private func tagebuch(_ text: String, highlight: Bool) -> some View {
         VStack(spacing: 6) {
-            InselTitel(text: highlight ? "Tagebuch · Highlight" : "Tagebuch")
-            Insel {
-                Text(text)
-                    .font(.system(size: 15))
-                    .foregroundStyle(Farbe.text)
-                    .padding(16)
+            InselTitel(text: reise.tagesHighlight(tag).map { "Tagebuch · Highlight: \($0)" } ?? (highlight ? "Tagebuch · Highlight" : "Tagebuch"))
+            Button { tagebuchOffen = true } label: {
+                Insel {
+                    Text(text)
+                        .font(.system(size: 15))
+                        .foregroundStyle(Farbe.text)
+                        .multilineTextAlignment(.leading)
+                        .padding(16)
+                }
             }
+            .buttonStyle(.plain)
+            .disabled(!kannAendern)
         }
     }
 }

@@ -32,6 +32,10 @@ final class ReiseModell {
     @ObservationIgnored private var zusatzDa = false
     @ObservationIgnored private var beobachter = false
     @ObservationIgnored private var id = ""
+    /// Speichervorgänge nacheinander (jede Änderung baut auf der vorigen auf)
+    @ObservationIgnored var speicherKette: Task<Void, Never>?
+    /// angemeldete Person (für Bewertung je Person)
+    private(set) var ich = ""
 
     deinit { horcher.forEach { $0.remove() } }
 
@@ -40,6 +44,7 @@ final class ReiseModell {
         if id == self.id && beobachter == self.beobachter && !horcher.isEmpty { return }
         stoppen()
         self.id = id
+        self.ich = uid
         self.beobachter = beobachter
         laedt = true
         let ref = Firestore.firestore().collection("trips").document(id)
@@ -77,6 +82,8 @@ final class ReiseModell {
 
     /// Mitreisende dürfen schreiben, Beobachter nie
     var darfSchreiben: Bool { !beobachter && !id.isEmpty }
+    /// Name ändern dürfen Besitzer und Admins (`canManage`)
+    var darfVerwalten: Bool { darfSchreiben && (personen.besitzer == ich || personen.admins.contains(ich)) }
 
     /// Stand sofort zeigen (eigene Änderung bzw. Rücksprung); der Horcher bringt danach den Server-Stand
     func zeigen(_ roh: JSONWert) {

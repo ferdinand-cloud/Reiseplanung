@@ -216,3 +216,43 @@ extension ReiseModell {
     /// Schreibfunktionen sichtbar? (freigegeben und Mitreisender)
     var kannAendern: Bool { ReiseSpeicher.freigegeben && darfSchreiben && reise != nil }
 }
+
+/// Rückfrage vor einer Änderung, bei der Tagespläne wegfallen oder Unterkünfte mitziehen (wie `plMoveText`/`askConfirm`)
+struct Rueckfrage: Identifiable {
+    let id = UUID()
+    let text: String
+    let aenderung: ReiseAenderung
+}
+
+/// Änderung speichern: erst Fehler zeigen, dann ggf. Rückfrage, sonst sofort
+@MainActor
+func reiseAendern(_ a: ReiseAenderung, _ modell: ReiseModell?, frage: Binding<Rueckfrage?>, meldung: Binding<String?>) {
+    guard let modell, let r = modell.reise else { return }
+    if let f = ReiseBearbeiten.fehler(a, in: r.roh) { meldung.wrappedValue = f; return }
+    if let t = ReiseBearbeiten.rueckfrage(a, in: r.roh) { frage.wrappedValue = Rueckfrage(text: t, aenderung: a); return }
+    Task { meldung.wrappedValue = await modell.aendern(a) }
+}
+
+/// Zeigt die Rückfrage „Ziele verschoben“ mit „Übernehmen“
+struct RueckfrageAnzeige: ViewModifier {
+    @Binding var frage: Rueckfrage?
+    @Binding var meldung: String?
+    let modell: ReiseModell?
+    func body(content: Content) -> some View {
+        content.alert("Ziele verschoben", isPresented: Binding(get: { frage != nil }, set: { if !$0 { frage = nil } }), presenting: frage) { f in
+            Button("Übernehmen") {
+                let a = f.aenderung
+                Task { meldung = await modell?.aendern(a) }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { f in
+            Text(f.text)
+        }
+    }
+}
+
+extension View {
+    func rueckfrage(_ frage: Binding<Rueckfrage?>, meldung: Binding<String?>, modell: ReiseModell?) -> some View {
+        modifier(RueckfrageAnzeige(frage: frage, meldung: meldung, modell: modell))
+    }
+}

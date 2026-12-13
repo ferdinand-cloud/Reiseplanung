@@ -1,0 +1,467 @@
+import Foundation
+
+/// Bearbeiten der Reise (iPhone-App, 13.12.2026), Logik wie die Web-App:
+/// - Reise: Name, Zeitraum, Nächte je Ziel, Reihenfolge der Ziele (`saveTrip`, `ortInit`/`ortChain`/`ortStep`,
+///   `ortMovePlan`/`ortMoveApply` in 17-wunschliste-reise.js; Tagespläne und Unterkünfte wandern mit ihrem Ziel).
+/// - Tagesplan: einplanen (`plan`), verschieben (`moveToDay`), Reihenfolge, entfernen (`unplan`), Uhrzeit, Notiz (18-aktionen.js).
+/// - Bewerten je Person (`rateSet`, `rateU`/`overU`), Highlight des Tages und Tagebuch (`journal`).
+/// - Gesuchten Ort anlegen (`poiAdd` in 14-wege-orte.js).
+/// Alles arbeitet auf dem rohen JSON; unbekannte Schlüssel bleiben erhalten.
+public enum ReiseBearbeiten {
+    typealias O = [String: JSONWert]
+
+    // MARK: Hilfen
+
+    static func ordnung(_ o: O) -> [String: [String]] {
+        (o["order"]?.objekt ?? [:]).mapValues(\.textListe)
+    }
+    static func setzeOrdnung(_ o: inout O, _ k: String, _ ids: [String]) {
+        var m = o["order"]?.objekt ?? [:]
+        m[k] = .liste(ids.map(JSONWert.text))
+        o["order"] = .objekt(m)
+    }
+    static func ort(_ o: O, _ id: String) -> O? { o["places"]?[id]?.objekt }
+    /// Hauptort eines weiteren Besuchs (`rootOf`)
+    static func wurzel(_ o: O, _ id: String) -> String {
+        if let of = ort(o, id)?["of"]?.text, ort(o, of) != nil { return of }
+        return id
+    }
+    static func tagVon(_ o: O, _ id: String) -> String? {
+        ordnung(o).filter { $0.value.contains(id) }.keys.sorted().first
+    }
+    static func istHotelStopp(_ o: O, _ id: String) -> Bool { ort(o, id)?["k"]?.text == "hotel" }
+    static func erledigt(_ o: O, _ id: String) -> Bool { o["done"]?[id]?.istWahr ?? false }
+    /// Tag mit freiem Start (`hFree`): Liste in `hfree` an diesem Tag
+    static func freierTag(_ o: O, _ k: String) -> Bool { o["hfree"]?[k]?.istWahr ?? false }
+    /// Einfügestelle wie `insertIdx`: am freien Tag vor das End-Hotel, sonst ans Ende
+    static func einfuegeStelle(_ o: O, _ k: String) -> Int {
+        let l = ordnung(o)[k] ?? []
+        if freierTag(o, k), l.count > 1, let last = l.last, istHotelStopp(o, last), !erledigt(o, last) { return l.count - 1 }
+        return l.count
+    }
+    static func eintragSetzen(_ o: inout O, _ feld: String, _ id: String, _ v: JSONWert?) {
+        var m = o[feld]?.objekt ?? [:]
+        m[id] = v
+        o[feld] = .objekt(m)
+    }
+    static func gueltig(_ s: String) -> Bool { Tag.datum(s) != nil }
+    /// „3.5.“ (`shortD`)
+    static func kurz(_ s: String) -> String {
+        guard let d = Tag.datum(s) else { return s }
+        let t = Tag.utc.dateComponents([.day, .month], from: d)
+        return "\(t.day ?? 0).\(t.month ?? 0)."
+    }
+
+    /// Neue Orts-ID wie `uid("w")`: Präfix + Zeit (Basis 36) + 4 Zufallszeichen
+    public static func neueId(_ praefix: String = "w", jetzt: Date = Date()) -> String {
+        let ms = Int64(jetzt.timeIntervalSince1970 * 1000)
+        let zeichen = Array("0123456789abcdefghijklmnopqrstuvwxyz")
+        let zufall = String((0..<4).map { _ in zeichen[Int.random(in: 0..<36)] })
+        return praefix + String(ms, radix: 36) + zufall
+    }
+
+    // MARK: Ziele und Nächte (Entwurf wie `tripToDraft`)
+
+    struct Entwurf {
+        var start: String
+        var ende: String
+        var opt: Bool
+        var orte: [ZielE]
+        var kette: Bool { !opt && Self.ok(start) && Self.ok(ende) && ende >= start && orte.count > 1 }
+        var gesamt: Int { max(0, Datum.naechte(start, ende)) }
+        var vergeben: Int { orte.reduce(0) { $0 + ($1.nn ?? 0) } }
+        static func ok(_ s: String) -> Bool { Tag.datum(s) != nil }
+    }
+    struct ZielE {
+        var roh: O
+        var nn: Int?
+        var id: String { roh["id"]?.text ?? "" }
+        var von: String { get { roh["from"]?.text ?? "" } set { roh["from"] = .text(newValue) } }
+        var bis: String { get { roh["to"]?.text ?? "" } set { roh["to"] = .text(newValue) } }
+    }
+
+    static func entwurf(_ o: O) -> Entwurf {
+        Entwurf(start: o["start"]?.text ?? "", ende: o["end"]?.text ?? "", opt: o["opt"]?.istWahr ?? false,
+                orte: (o["orte"]?.liste ?? []).compactMap { $0.objekt.map { ZielE(roh: $0, nn: nil) } })
+    }
+
+    /// `ortInit`: Nächte aus den bisherigen Daten ableiten
+    static func init_(_ d: inout Entwurf, erzwingen: Bool = false) {
+        guard !d.opt, Entwurf.ok(d.start), Entwurf.ok(d.ende), erzwingen || d.kette else { return }
+        if d.orte.allSatisfy({ $0.nn != nil }) { return }
+        let N = d.gesamt
+        if d.orte.allSatisfy({ $0.von.isEmpty && $0.nn == nil }) {
+            let k = d.orte.count, q = N / k, r = N - q * k
+            for i in d.orte.indices { d.orte[i].nn = q + (i < r ? 1 : 0) }
+            kette(&d); return
+        }
+        d.orte = d.orte.enumerated().sorted { a, b in
+            let x = a.element.von.isEmpty ? "~" : a.element.von, y = b.element.von.isEmpty ? "~" : b.element.von
+            return x != y ? x < y : a.offset < b.offset
+        }.map(\.element)
+        var rest = N
+        for i in d.orte.indices {
+            let z = d.orte[i]
+            var n = z.nn ?? (!z.von.isEmpty && !z.bis.isEmpty ? max(0, Datum.naechte(z.von, z.bis))
+                             : !z.von.isEmpty ? max(0, Datum.naechte(z.von, d.ende)) : rest)
+            n = max(0, min(n, rest))
+            d.orte[i].nn = n
+            rest -= n
+        }
+        kette(&d)
+    }
+
+    /// `ortChain`: Ziele lückenlos hintereinander, Daten aus den Nächten
+    static func kette(_ d: inout Entwurf) {
+        guard d.kette else { return }
+        var k = d.start, rest = d.gesamt
+        for i in d.orte.indices {
+            let n = max(0, min(d.orte[i].nn ?? 0, rest))
+            d.orte[i].nn = n
+            rest -= n
+            d.orte[i].von = k
+            d.orte[i].bis = Datum.plus(k, n)
+            k = d.orte[i].bis
+        }
+    }
+
+    /// Ergebnis der Planung, wohin Tagespläne wandern (`ortMovePlan`)
+    struct Umzug {
+        var M: [String: String]
+        var zielTage: Set<String>
+        var start: String
+        var ende: String
+        var verloren: [String]
+        var hotels: [(id: String, n: String, von: String, bis: String)]
+        func bleibt(_ k: String) -> Bool { M[k] == nil && !zielTage.contains(k) && k >= start && k <= ende }
+    }
+
+    /// `ortOwn`: Tag → Ziel, in dem man übernachtet; der Abreisetag gehört dem letzten Ziel
+    static func eigen(_ orte: [(id: String, von: String, bis: String)], _ start: String, _ ende: String) -> [String: String] {
+        var m: [String: String] = [:]
+        for z in orte where !z.id.isEmpty && !z.von.isEmpty {
+            var k = z.von
+            let bis = z.bis.isEmpty ? ende : z.bis
+            var n = 0
+            while k < bis && k <= ende && n < 400 { if m[k] == nil { m[k] = z.id }; k = Datum.plus(k, 1); n += 1 }
+        }
+        if let last = orte.last(where: { !$0.id.isEmpty && !$0.von.isEmpty }), m[ende] == nil,
+           (last.bis.isEmpty ? ende : last.bis) == ende { m[ende] = last.id }
+        return m
+    }
+
+    static func umzugPlanen(alt o: O, neu d: Entwurf) -> Umzug? {
+        let ts = o["start"]?.text ?? "", te = o["end"]?.text ?? ""
+        guard !(o["opt"]?.istWahr ?? false), d.kette else { return nil }
+        let alt = (o["orte"]?.liste ?? []).compactMap(\.objekt).map { z in
+            (id: z["id"]?.text ?? "", von: (z["from"]?.text).flatMap { $0.isEmpty ? nil : $0 } ?? ts,
+             bis: (z["to"]?.text).flatMap { $0.isEmpty ? nil : $0 } ?? te)
+        }.sorted { $0.von < $1.von }
+        let nw = d.orte.filter { !$0.id.isEmpty }.map { (id: $0.id, von: $0.von, bis: $0.bis) }
+        let oE = eigen(alt, ts, te), nE = eigen(nw, d.start, d.ende)
+        var byO: [String: (id: String, von: String, bis: String)] = [:], byN = byO
+        for z in alt { byO[z.id] = z }
+        for z in nw { byN[z.id] = z }
+        var M: [String: String] = [:], bewegt = false
+        for (k, id) in oE {
+            guard let a = byO[id], let b = byN[id] else { continue }
+            let nk = Datum.plus(b.von, Datum.naechte(a.von, k))
+            if nE[nk] == id { M[k] = nk; if nk != k { bewegt = true } }
+        }
+        var u = Umzug(M: M, zielTage: Set(M.values), start: d.start, ende: d.ende, verloren: [], hotels: [])
+        u.verloren = ordnung(o).filter { !$0.value.isEmpty && M[$0.key] == nil && !u.bleibt($0.key) }.keys.sorted()
+        for h in (o["hotels"]?.liste ?? []).compactMap(\.objekt) {
+            guard let hv = h["from"]?.text, let hb = h["to"]?.text, !hv.isEmpty, !hb.isEmpty,
+                  let id = oE[hv], let a = byO[id], let b = byN[id] else { continue }
+            var k = hv, ok = true, n = 0
+            while k < hb && n < 400 { if oE[k] != id { ok = false; break }; k = Datum.plus(k, 1); n += 1 }
+            guard ok else { continue }
+            let s = Datum.naechte(a.von, b.von)
+            var f = Datum.plus(hv, s), t = Datum.plus(hb, s)
+            if f < b.von { f = b.von }
+            if t > b.bis { t = b.bis }
+            if t <= f || (f == hv && t == hb) { continue }
+            u.hotels.append((h["id"]?.text ?? "", h["n"]?.text ?? "", f, t))
+        }
+        if !bewegt && u.verloren.isEmpty && u.hotels.isEmpty { return nil }
+        return u
+    }
+
+    static let tagFelder = ["order", "journal", "hfree", "hsIn", "dg"]
+
+    /// `ortMoveApply`
+    static func umziehen(_ o: inout O, _ u: Umzug) {
+        for f in tagFelder {
+            guard let src = o[f]?.objekt else { continue }
+            var out: O = [:]
+            let schluessel = src.keys.sorted()
+            for k in schluessel {
+                if let nk = u.M[k] { out[nk] = src[k] } else if u.bleibt(k) { out[k] = src[k] }
+            }
+            if f == "journal" {
+                // Tagebuchtext nie verlieren: an den letzten Tag davor anhängen, der mitwandert
+                for k in schluessel where u.M[k] == nil && !u.bleibt(k) {
+                    guard let text = src[k]?["text"]?.text, !text.isEmpty,
+                          let vk = u.M.keys.filter({ $0 < k }).sorted().last, let tk = u.M[vk] else { continue }
+                    var J = out[tk]?.objekt ?? src[tk]?.objekt ?? [:]
+                    let alt = J["text"]?.text ?? ""
+                    J["text"] = .text(alt.isEmpty ? text : alt + "\n\n" + text)
+                    out[tk] = .objekt(J)
+                }
+            }
+            o[f] = .objekt(out)
+        }
+        if let via = o["via"]?.objekt {
+            var v2: O = [:]
+            for (k, v) in via {
+                let dk = k.split(separator: "|", maxSplits: 1).first.map(String.init) ?? k
+                if let nk = u.M[dk] { v2[nk + k.dropFirst(dk.count)] = v } else if u.bleibt(dk) { v2[k] = v }
+            }
+            o["via"] = .objekt(v2)
+        }
+        if !u.hotels.isEmpty, var hs = o["hotels"]?.liste {
+            for (i, h) in hs.enumerated() {
+                guard var ho = h.objekt, let x = u.hotels.first(where: { $0.id == ho["id"]?.text }) else { continue }
+                ho["from"] = .text(x.von); ho["to"] = .text(x.bis)
+                hs[i] = .objekt(ho)
+            }
+            o["hotels"] = .liste(hs)
+        }
+    }
+
+    /// `plMoveText`: Rückfrage, wenn Pläne wegfallen oder Unterkünfte mitziehen
+    static func umzugText(_ u: Umzug) -> String? {
+        guard !u.verloren.isEmpty || !u.hotels.isEmpty else { return nil }
+        var tx = "Tagespläne wandern mit ihren Zielen."
+        if !u.verloren.isEmpty {
+            tx += " An " + (u.verloren.count == 1 ? "einem Tag" : "\(u.verloren.count) Tagen") + " ("
+                + u.verloren.map(kurz).joined(separator: ", ") + ") fallen Pläne weg – die Orte kommen zurück zu Gemerkt."
+        }
+        if !u.hotels.isEmpty {
+            let eins = u.hotels.count == 1
+            tx += " " + (eins ? "Die Unterkunft" : "Die Unterkünfte") + " " + u.hotels.map { "„\($0.n)“" }.joined(separator: ", ")
+                + " " + (eins ? "zieht" : "ziehen") + " mit (" + u.hotels.map { "\(kurz($0.von))–\(kurz($0.bis))" }.joined(separator: ", ")
+                + "). Deine echte Buchung ändert sich dadurch nicht."
+        }
+        return tx
+    }
+
+    /// Übernehmen wie `saveTrip` (Bearbeiten): Ziele, Zeitraum, Umzug, Unterkünfte begrenzen, Tage außerhalb räumen
+    static func uebernehmen(_ o: inout O, _ d: Entwurf) {
+        let u = umzugPlanen(alt: o, neu: d)
+        o["start"] = .text(d.start)
+        o["end"] = .text(d.ende)
+        o["orte"] = .liste(d.orte.map { z in
+            var r = z.roh
+            if !gueltig(r["from"]?.text ?? "") { r["from"] = .text("") }
+            if !gueltig(r["to"]?.text ?? "") { r["to"] = .text("") }
+            if (r["id"]?.text ?? "").isEmpty { r["id"] = .text(neueId("o")) }
+            return .objekt(r)
+        })
+        if let u { umziehen(&o, u) }
+        if var hs = o["hotels"]?.liste {
+            for (i, h) in hs.enumerated() {
+                guard var ho = h.objekt else { continue }
+                if let f = ho["from"]?.text, f < d.start { ho["from"] = .text(d.start) }
+                if let t = ho["to"]?.text, t > d.ende { ho["to"] = .text(d.ende) }
+                hs[i] = .objekt(ho)
+            }
+            o["hotels"] = .liste(hs)
+        }
+        if var ord = o["order"]?.objekt {
+            for k in ord.keys where k < d.start || k > d.ende { ord[k] = nil }
+            o["order"] = .objekt(ord)
+        }
+    }
+}
+
+// MARK: - Änderungen anwenden
+
+extension ReiseBearbeiten {
+    /// Fehlertext, wenn die Änderung so nicht geht (vor dem Speichern zeigen); nil = in Ordnung
+    public static func fehler(_ a: ReiseAenderung, in roh: JSONWert) -> String? {
+        guard let o = roh.objekt else { return "Reise nicht lesbar." }
+        switch a {
+        case .name(let n):
+            return n.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Bitte gib der Reise einen Namen." : nil
+        case .zeitraum(let s, let e):
+            if !gueltig(s) || !gueltig(e) { return "Bitte trage An- und Abreise ein." }
+            if e < s { return "Die Abreise liegt vor der Anreise." }
+            if Datum.naechte(s, e) > 59 { return "Eine Reise kann höchstens 60 Tage haben." }
+            return nil
+        case .naechte(let i, let dlt):
+            var d = entwurf(o)
+            guard d.kette else { return "Nächte verteilen geht erst mit Zeitraum und mindestens zwei Zielen." }
+            init_(&d)
+            guard d.orte.indices.contains(i) else { return "Ziel nicht gefunden." }
+            if dlt > 0 && d.vergeben >= d.gesamt { return "Alle Nächte sind vergeben. Erst bei einem anderen Ziel eine Nacht abziehen." }
+            if dlt < 0 && (d.orte[i].nn ?? 0) == 0 { return "Dieses Ziel hat keine Nacht mehr." }
+            return nil
+        case .stoppAufTag(let id, let k):
+            let r = wurzel(o, id)
+            guard let von = tagVon(o, id), von != k else { return nil }
+            let schonDa = (ordnung(o)[k] ?? []).contains { $0 == r || (ort(o, $0)?["of"]?.text == r && $0 != id) }
+            return schonDa ? "\(ort(o, id)?["n"]?.text ?? "Der Ort") ist an diesem Tag schon eingeplant." : nil
+        case .einplanen(let id, _):
+            return tagVon(o, id) != nil ? "\(ort(o, id)?["n"]?.text ?? "Der Ort") ist schon eingeplant." : nil
+        default:
+            return nil
+        }
+    }
+
+    /// Rückfrage vor dem Speichern (Tagespläne fallen weg / Unterkünfte ziehen mit); nil = ohne Rückfrage
+    public static func rueckfrage(_ a: ReiseAenderung, in roh: JSONWert) -> String? {
+        guard let o = roh.objekt, let d = neuerEntwurf(a, o) else { return nil }
+        return umzugPlanen(alt: o, neu: d).flatMap(umzugText)
+    }
+
+    static func neuerEntwurf(_ a: ReiseAenderung, _ o: O) -> Entwurf? {
+        var d = entwurf(o)
+        switch a {
+        case .zeitraum(let s, let e):
+            guard gueltig(s), gueltig(e), e >= s else { return nil }
+            init_(&d)
+            d.start = s; d.ende = e
+            if d.orte.count == 1, !d.opt {
+                // ein Ziel: gilt für die ganze Reise
+                d.orte[0].von = s; d.orte[0].bis = e
+            }
+            kette(&d)
+            d.opt = false
+        case .naechte(let i, let dlt):
+            guard d.kette else { return nil }
+            init_(&d)
+            guard d.orte.indices.contains(i) else { return nil }
+            if dlt > 0 && d.vergeben >= d.gesamt { return nil }
+            d.orte[i].nn = max(0, (d.orte[i].nn ?? 0) + dlt)
+            kette(&d)
+        case .zielVerschieben(let von, let nach):
+            init_(&d)
+            guard d.orte.indices.contains(von), d.orte.indices.contains(nach), von != nach else { return nil }
+            let z = d.orte.remove(at: von)
+            d.orte.insert(z, at: nach)
+            kette(&d)
+        default:
+            return nil
+        }
+        return d
+    }
+
+    static func anwenden(_ a: ReiseAenderung, _ o: inout O, jetzt: Double) {
+        if fehler(a, in: .objekt(o)) != nil { return }
+        switch a {
+        case .name(let n):
+            o["name"] = .text(String(n.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)))
+        case .zeitraum, .naechte, .zielVerschieben:
+            guard let d = neuerEntwurf(a, o) else { return }
+            if case .zeitraum = a { o["opt"] = nil }
+            uebernehmen(&o, d)
+
+        case .einplanen(let id, let k):
+            guard var p = ort(o, id) else { return }
+            p["park"] = nil
+            eintragSetzen(&o, "places", id, .objekt(p))
+            var l = ordnung(o)[k] ?? []
+            l.insert(id, at: min(einfuegeStelle(o, k), l.count))
+            setzeOrdnung(&o, k, l)
+        case .stoppAufTag(let id, let k):
+            guard let von = tagVon(o, id), von != k else { return }
+            setzeOrdnung(&o, von, (ordnung(o)[von] ?? []).filter { $0 != id })
+            var l = ordnung(o)[k] ?? []
+            l.insert(id, at: min(einfuegeStelle(o, k), l.count))
+            setzeOrdnung(&o, k, l)
+        case .reihenfolge(let k, let ids):
+            let alt = ordnung(o)[k] ?? []
+            // nur umsortieren: gleiche Menge, sonst nichts ändern
+            guard Set(alt) == Set(ids), alt.count == ids.count else { return }
+            setzeOrdnung(&o, k, ids)
+        case .stoppEntfernen(let id):
+            guard let k = tagVon(o, id) else { return }
+            setzeOrdnung(&o, k, (ordnung(o)[k] ?? []).filter { $0 != id })
+            eintragSetzen(&o, "done", id, nil)
+            if ort(o, id)?["of"]?.text != nil {
+                // weiterer Besuch: Kopie ganz entfernen
+                eintragSetzen(&o, "places", id, nil)
+                for f in ["times", "rating", "notes", "photos", "legMode", "legAlt", "legOpt", "legLine"] where o[f]?.objekt != nil {
+                    eintragSetzen(&o, f, id, nil)
+                }
+            }
+        case .uhrzeit(let id, let z):
+            let t = (z ?? "").trimmingCharacters(in: .whitespaces)
+            eintragSetzen(&o, "times", id, t.isEmpty ? nil : .text(t))
+        case .notiz(let id, let n):
+            let t = (n ?? "")
+            eintragSetzen(&o, "notes", id, t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : .text(String(t.prefix(5000))))
+        case .bewertung(let id, let uid, let stufe):
+            var M = o["rateU"]?.objekt ?? [:], u = M[uid]?.objekt ?? [:]
+            u[wurzel(o, id)] = .zahl(Double(stufe))
+            M[uid] = .objekt(u); o["rateU"] = .objekt(M)
+        case .overrated(let id, let uid, let an):
+            var M = o["overU"]?.objekt ?? [:], u = M[uid]?.objekt ?? [:]
+            u[wurzel(o, id)] = .zahl(an ? 1 : 0)
+            M[uid] = .objekt(u); o["overU"] = .objekt(M)
+        case .tagesHighlight(let k, let name):
+            var J = o["journal"]?[k]?.objekt ?? [:]
+            J["hl"] = .text(J["hl"]?.text == name ? "" : name)
+            J["at"] = .zahl(jetzt.rounded(.down))
+            eintragSetzen(&o, "journal", k, .objekt(J))
+        case .tagebuch(let k, let text):
+            var J = o["journal"]?[k]?.objekt ?? [:]
+            J["text"] = .text(text)
+            J["at"] = .zahl(jetzt.rounded(.down))
+            eintragSetzen(&o, "journal", k, .objekt(J))
+        case .ortAnlegen(let id, let eintrag, let tag):
+            guard ort(o, id) == nil else { return }
+            var p = eintrag.objekt ?? [:]
+            p["id"] = .text(id)
+            if p["list"] == nil { p["list"] = o["lists"]?.liste?.first?["id"] ?? .null }
+            if p["note"] == nil { p["note"] = .text("") }
+            if let n = p["n"]?.text { p["n"] = .text(String(n.prefix(80))) }
+            if let a = p["addr"]?.text { p["addr"] = .text(String(a.prefix(120))) }
+            eintragSetzen(&o, "places", id, .objekt(p))
+            if let k = tag {
+                var l = ordnung(o)[k] ?? []
+                l.insert(id, at: min(einfuegeStelle(o, k), l.count))
+                setzeOrdnung(&o, k, l)
+            }
+        case .erledigt, .wegart, .zielVerkehr:
+            return
+        }
+    }
+}
+
+// MARK: - Lesen: Bewertung je Person
+
+public extension Reise {
+    /// Bewertung einer Person an einem Ort (`rpGet`): eigene Stufe in `rateU`, sonst die alte gemeinsame (`rating`),
+    /// wenn sie dieser Person gehört (Veröffentlicher in `pubP`, sonst Besitzer). 0 = keine.
+    func bewertung(_ ortId: String, von uid: String, besitzer: String) -> Int {
+        Int(bewertungsWert(ortId, uid: uid, besitzer: besitzer, neu: "rateU", alt: "rating"))
+    }
+    func overrated(_ ortId: String, von uid: String, besitzer: String) -> Bool {
+        bewertungsWert(ortId, uid: uid, besitzer: besitzer, neu: "overU", alt: "overrated") != 0
+    }
+    private func bewertungsWert(_ id: String, uid: String, besitzer: String, neu: String, alt: String) -> Double {
+        guard let o = roh.objekt else { return 0 }
+        let ro = ReiseBearbeiten.wurzel(o, id)
+        if let v = roh[neu]?[uid]?[ro] { return v.zahl ?? (v.istWahr ? 1 : 0) }
+        let a = roh[alt]?[ro] ?? roh[alt]?[id]
+        let w = a?.zahl ?? ((a?.istWahr ?? false) ? 1 : 0)
+        guard w != 0 else { return 0 }
+        let pb = roh["pubP"]?[ro]?.text ?? besitzer
+        return pb == uid ? w : 0
+    }
+    /// Highlight des Tages (Name des Orts in `journal[Tag].hl`)
+    func tagesHighlight(_ tag: String) -> String? {
+        roh["journal"]?[tag]?["hl"]?.text.flatMap { $0.isEmpty ? nil : $0 }
+    }
+    /// Nächte je Ziel wie im Planer (`ortInit` ohne Speichern), Reihenfolge wie `orte`
+    var naechteJeZiel: [Int?] {
+        guard let o = roh.objekt else { return [] }
+        var d = ReiseBearbeiten.entwurf(o)
+        let ids = d.orte.map(\.id)
+        ReiseBearbeiten.init_(&d)
+        guard d.kette else { return ids.map { _ in nil } }
+        return ids.map { id in d.orte.first { $0.id == id }?.nn }
+    }
+}
