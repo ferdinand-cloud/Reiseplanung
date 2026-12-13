@@ -2,10 +2,9 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1129** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (2)
+## Wartet auf deine Entscheidung (1)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
-- [iPhone-App: Hülle oder 1:1-Nachbau vergleichen](wartet-auf-dich/2026-12-13-iphone-huelle-oder-nachbau.md) – Hülle (Capacitor), SwiftUI 1:1 oder Mischweg · Vorschläge in https://claude.ai/artifact/6DRhGyYf3cPtCx53CpZCp9 · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFWhTEYVUjk1e4qFPcJdZf4x))
 
 ## Zu testen am iPhone (49)
 
