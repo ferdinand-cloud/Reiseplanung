@@ -441,7 +441,7 @@ extension ReiseBearbeiten {
             o["obsV"] = .objekt(v)
         case .freigabe(let v, let uid):
             Nachtragen.freigeben(&o, wert: v, uid: uid)
-        case .erledigt, .wegart, .zielVerkehr:
+        case .erledigt, .wegart, .zielVerkehr, .gemerkt:
             return
         }
     }

@@ -135,6 +135,9 @@ public enum ReiseAenderung: Sendable, Equatable {
     /// Gewählten Stopp wieder zum Platzhalter machen (`slotBack`)
     case platzhalterZurueck(ort: String)
 
+    // Gemerkt (Gemerkt.swift): zurückstellen, löschen, auf Tage verteilen, mehrere anlegen
+    case gemerkt(GemerktAenderung)
+
     public func anwenden(auf roh: JSONWert, jetzt: Double = Date().timeIntervalSince1970 * 1000) -> JSONWert {
         guard case .objekt(var o) = roh else { return roh }
         switch self {
@@ -169,6 +172,8 @@ public enum ReiseAenderung: Sendable, Equatable {
             z["v"] = .text(v.rawValue)
             orte[i] = .objekt(z)
             o["orte"] = .liste(orte)
+        case .gemerkt(let g):
+            g.anwenden(&o)
         default:
             ReiseBearbeiten.anwenden(self, &o, jetzt: jetzt)
         }

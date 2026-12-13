@@ -1,0 +1,361 @@
+import Foundation
+
+/// Gemerkt (früher „Wunschliste“, Anzeige immer „Gemerkt“): Orte einer Reise, die noch nicht eingeplant sind.
+/// Nachbau von `wishes`/`parkedWishes`/`gmAll`/`gmHead`/`dsPlan`/`dsApply`/`setPark`/`placePurge`
+/// (10-karte.js, 17-wunschliste-reise.js). Daten laut docs/DATENMODELL.md › Reisen (`places`, `order`, `park`).
+
+// MARK: - Änderungen (laufen über ReiseAenderung.gemerkt → ReiseSpeicher)
+
+public struct GemerktTagPlan: Sendable, Equatable {
+    public let tag: String
+    public let ids: [String]
+    public init(tag: String, ids: [String]) { self.tag = tag; self.ids = ids }
+}
+
+public struct GemerktNeu: Sendable, Equatable {
+    public let id: String
+    public let eintrag: JSONWert
+    public init(id: String, eintrag: JSONWert) { self.id = id; self.eintrag = eintrag }
+}
+
+public enum GemerktAenderung: Sendable, Equatable {
+    /// Zurückstellen bzw. wieder merken (`setPark`, `park: 1`)
+    case zurueckstellen(ort: String, an: Bool)
+    /// Ort ganz aus der Reise löschen (`placePurge`); Fotos bleiben im Speicher, nur die Verweise fallen weg
+    case loeschen(ort: String)
+    /// „Auf Tage verteilen“ übernehmen (`dsApply`): nur Orte, die noch an keinem Tag stehen
+    case verteilen([GemerktTagPlan])
+    /// Mehrere Orte anlegen, z. B. aus Zielen übernehmen (`zTake`) oder geteilte Liste (`lkTake`); vorhandene IDs bleiben
+    case anlegen([GemerktNeu])
+    /// Ort der Reise mit seinem gemerkten Ort im Ziel verknüpfen (`fp.zl = zid/pid` in `zielMerk`)
+    case verknuepfen(ort: String, ziel: String)
+
+    typealias O = [String: JSONWert]
+
+    func anwenden(_ o: inout O) {
+        switch self {
+        case .zurueckstellen(let id, let an):
+            guard var p = ReiseBearbeiten.ort(o, id) else { return }
+            p["park"] = an ? .zahl(1) : nil
+            ReiseBearbeiten.eintragSetzen(&o, "places", id, .objekt(p))
+        case .loeschen(let id):
+            Self.loeschen(&o, id)
+        case .verknuepfen(let id, let ref):
+            guard var p = ReiseBearbeiten.ort(o, id) else { return }
+            p["zl"] = .text(ref)
+            ReiseBearbeiten.eintragSetzen(&o, "places", id, .objekt(p))
+        case .verteilen(let plan):
+            for x in plan {
+                for id in x.ids where ReiseBearbeiten.ort(o, id) != nil && ReiseBearbeiten.tagVon(o, id) == nil {
+                    if var p = ReiseBearbeiten.ort(o, id) {
+                        p["park"] = nil
+                        ReiseBearbeiten.eintragSetzen(&o, "places", id, .objekt(p))
+                    }
+                    var l = ReiseBearbeiten.ordnung(o)[x.tag] ?? []
+                    l.insert(id, at: min(ReiseBearbeiten.einfuegeStelle(o, x.tag), l.count))
+                    ReiseBearbeiten.setzeOrdnung(&o, x.tag, l)
+                }
+            }
+        case .anlegen(let neu):
+            let liste = o["lists"]?.liste?.first?["id"] ?? .null
+            for n in neu where ReiseBearbeiten.ort(o, n.id) == nil {
+                var p = n.eintrag.objekt ?? [:]
+                p["id"] = .text(n.id)
+                if p["list"] == nil { p["list"] = liste }
+                if p["note"] == nil { p["note"] = .text("") }
+                if let t = p["n"]?.text { p["n"] = .text(String(t.prefix(80))) }
+                if let a = p["addr"]?.text { p["addr"] = .text(String(a.prefix(120))) }
+                ReiseBearbeiten.eintragSetzen(&o, "places", n.id, .objekt(p))
+            }
+        }
+    }
+
+    /// `placePurge`: Ort, Tagesplan-Einträge, Zusatzfelder, Bewertungen je Person, Wege mit diesem Ort, Bildunterschriften
+    static func loeschen(_ o: inout O, _ id: String) {
+        guard ReiseBearbeiten.ort(o, id) != nil else { return }
+        let fotos = o["photos"]?[id]?.textListe ?? []
+        ReiseBearbeiten.eintragSetzen(&o, "places", id, nil)
+        if var ord = o["order"]?.objekt {
+            for (k, l) in ord where l.textListe.contains(id) { ord[k] = .liste(l.textListe.filter { $0 != id }.map(JSONWert.text)) }
+            o["order"] = .objekt(ord)
+        }
+        for f in ["done", "times", "photos", "privP", "rating", "overrated", "notes", "privN"] where o[f]?.objekt?[id] != nil {
+            ReiseBearbeiten.eintragSetzen(&o, f, id, nil)
+        }
+        for f in ["rateU", "overU"] {
+            guard var m = o[f]?.objekt else { continue }
+            for (u, w) in m { if var x = w.objekt, x[id] != nil { x[id] = nil; m[u] = .objekt(x) } }
+            o[f] = .objekt(m)
+        }
+        for f in ["legMode", "legAlt", "legOpt", "legLine", "via"] {
+            guard var m = o[f]?.objekt else { continue }
+            let weg = m.keys.filter { k in Self.wegTeile(k).contains(id) }
+            guard !weg.isEmpty else { continue }
+            for k in weg { m[k] = nil }
+            o[f] = .objekt(m)
+        }
+        for ph in fotos {
+            for f in ["capt", "privPh"] where o[f]?.objekt?[ph] != nil { ReiseBearbeiten.eintragSetzen(&o, f, ph, nil) }
+        }
+        if let c = o["cover"]?["ph"]?.text, fotos.contains(c) { o["cover"] = nil }
+    }
+
+    /// Schlüssel eines Wegs zerlegen wie `split(/\|?>/)`: „Tag|>B“, „A>B“, „Tag|A>B“
+    static func wegTeile(_ k: String) -> [String] {
+        k.replacingOccurrences(of: "|>", with: ">").split(separator: ">", omittingEmptySubsequences: false).map(String.init)
+    }
+}
+
+// MARK: - Lesen
+
+/// Stand eines gemerkten Orts (Status-Menü `gmStMenu`)
+public enum GemerktStand: String, Sendable, CaseIterable, Identifiable {
+    case offen, eingeplant, zurueckgestellt
+    public var id: String { rawValue }
+    public var titel: String {
+        switch self {
+        case .offen: return "Offen"
+        case .eingeplant: return "Schon eingeplant"
+        case .zurueckgestellt: return "Zurückgestellt"
+        }
+    }
+}
+
+/// Ordnen nach (`GMV`, ohne Bezirk/Gruppe: die kommen aus OSM-Ebenen der Web-App)
+public enum GemerktOrdnung: String, Sendable, CaseIterable, Identifiable {
+    case kategorie, entfernung, ziel, name
+    public var id: String { rawValue }
+    public var titel: String {
+        switch self {
+        case .kategorie: return "Kategorie"
+        case .entfernung: return "Entfernung"
+        case .ziel: return "Ziel"
+        case .name: return "Name"
+        }
+    }
+}
+
+public struct GemerktAbschnitt: Sendable, Equatable, Identifiable {
+    public let id: String
+    public let titel: String
+    public let orte: [Ort]
+}
+
+public enum Gemerkt {
+    /// Reihenfolge der Kategorien wie `CATS`
+    public static let kategorien = ["essen", "cafe", "bar", "kultur", "aussicht", "sight", "park", "shop", "erlebnis", "event"]
+
+    /// Kleinbuchstaben ohne Akzente (`norm`)
+    public static func norm(_ s: String) -> String {
+        s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "de_DE")).lowercased()
+    }
+
+    /// Suche in Name, Adresse, Notiz (`qMatch`)
+    public static func passt(_ o: Ort, suche: String) -> Bool {
+        let q = norm(suche.trimmingCharacters(in: .whitespaces))
+        guard !q.isEmpty else { return true }
+        let feld = [o.name, o.adresse ?? "", o.roh["note"]?.text ?? ""].map(norm).joined(separator: " ")
+        return q.split(separator: " ").allSatisfy { feld.contains($0) }
+    }
+}
+
+public extension Reise {
+    /// Alle Tage, an denen ein Ort steht → Tag
+    private var tagJeOrt: [String: String] {
+        var m: [String: String] = [:]
+        for t in tage { for id in roh["order"]?[t.schluessel]?.textListe ?? [] where m[id] == nil { m[id] = t.schluessel } }
+        return m
+    }
+
+    /// Gemerkte Orte je Stand (`gmAll`): Offen = `wishes`, Eingeplant = an einem Tag, Zurückgestellt = `parkedWishes`.
+    /// Ohne Unterkünfte, Platzhalter und weitere Besuche.
+    func gemerkt(_ stand: GemerktStand) -> [Ort] {
+        let tj = tagJeOrt
+        return orte.values.filter { o in
+            guard o.unterortVon == nil, !o.istPlatzhalter, o.kategorie != "hotel", o.art != "hotel" else { return false }
+            let park = o.roh["park"]?.istWahr ?? false
+            switch stand {
+            case .offen: return !park && tj[o.id] == nil
+            case .eingeplant: return tj[o.id] != nil
+            case .zurueckgestellt: return park && tj[o.id] == nil
+            }
+        }.sorted { Gemerkt.norm($0.name) < Gemerkt.norm($1.name) }
+    }
+
+    /// Tag eines eingeplanten Orts
+    func gemerktTag(_ ortId: String) -> String? { tagJeOrt[ortId] }
+
+    /// Bezug „nah am Tag“ (`gmAnch`): Stopps des Tages, sonst Unterkunft der Nacht, sonst Ziel des Tages, sonst erstes Ziel
+    func gemerktBezug(tag k: String?) -> [Lage] {
+        if let k {
+            let a = stopps(k).compactMap { Lage.aus($0.roh) }
+            if !a.isEmpty { return a }
+            if let h = unterkunft(nacht: k)?.lage ?? unterkunftEnde(k)?.lage { return [h] }
+            if let zid = tagZiel[k], let z = planZiele.first(where: { $0.gespeicherteId == zid })?.lage { return [z] }
+        }
+        if let z = planZiele.compactMap(\.lage).first { return [z] }
+        return []
+    }
+
+    /// Kürzeste Entfernung zum Bezug (`gmD`)
+    static func gemerktEntfernung(_ o: Ort, _ bezug: [Lage]) -> Double? {
+        guard let p = Lage.aus(o.roh), !bezug.isEmpty else { return nil }
+        return bezug.map { $0.entfernung(p) }.min()
+    }
+
+    /// Nächstes Ziel innerhalb 100 km (`zielOfP`)
+    func gemerktZiel(_ o: Ort) -> PlanZiel? {
+        guard let p = Lage.aus(o.roh) else { return nil }
+        var best: PlanZiel?, bd = 100_000.0
+        for z in planZiele { if let l = z.lage { let d = l.entfernung(p); if d < bd { bd = d; best = z } } }
+        return best
+    }
+
+    /// Liste in Abschnitten; innerhalb eines Abschnitts nah am Tag zuerst (wie `gmList`)
+    func gemerktAbschnitte(_ orte: [Ort], ordnung: GemerktOrdnung, tag: String?) -> [GemerktAbschnitt] {
+        let bezug = gemerktBezug(tag: tag)
+        let nah: (Ort, Ort) -> Bool = { a, b in
+            let x = Reise.gemerktEntfernung(a, bezug) ?? .infinity, y = Reise.gemerktEntfernung(b, bezug) ?? .infinity
+            return x != y ? x < y : Gemerkt.norm(a.name) < Gemerkt.norm(b.name)
+        }
+        switch ordnung {
+        case .name:
+            return orte.isEmpty ? [] : [GemerktAbschnitt(id: "alle", titel: "", orte: orte.sorted { Gemerkt.norm($0.name) < Gemerkt.norm($1.name) })]
+        case .entfernung:
+            return orte.isEmpty ? [] : [GemerktAbschnitt(id: "alle", titel: "", orte: orte.sorted(by: nah))]
+        case .kategorie:
+            var g: [String: [Ort]] = [:]
+            for o in orte { g[Gemerkt.kategorien.contains(o.kategorie) ? o.kategorie : "", default: []].append(o) }
+            return (Gemerkt.kategorien + [""]).compactMap { k -> GemerktAbschnitt? in
+                guard let l = g[k], !l.isEmpty else { return nil }
+                return GemerktAbschnitt(id: "k:" + k, titel: k, orte: l.sorted(by: nah))
+            }
+        case .ziel:
+            var g: [String: [Ort]] = [:], namen: [String: String] = [:], folge: [String] = []
+            for z in planZiele { folge.append(z.id); namen[z.id] = z.name }
+            for o in orte { g[gemerktZiel(o)?.id ?? "", default: []].append(o) }
+            return (folge + [""]).compactMap { k -> GemerktAbschnitt? in
+                guard let l = g[k], !l.isEmpty else { return nil }
+                return GemerktAbschnitt(id: "z:" + k, titel: k.isEmpty ? "Weiter weg" : namen[k] ?? "Ziel", orte: l.sorted(by: nah))
+            }
+        }
+    }
+}
+
+// MARK: - Auf Tage verteilen (`dsPlan`)
+
+public struct GemerktVerteilung: Sendable, Equatable {
+    public let tag: Tag
+    public let orte: [Ort]
+    /// schon geplante Stopps an dem Tag
+    public let vorher: Int
+}
+
+public extension Reise {
+    /// Tage ab heute (bzw. alle, wenn die Reise noch nicht begonnen hat), mit Reisetag-Hinweis (Flug, An-/Abreise)
+    private func verteilTage(heute: String) -> [(Tag, Bool)] {
+        let ts = tage.filter { $0.schluessel >= heute }
+        let erster = tage.first?.schluessel, letzter = tage.last?.schluessel
+        return ts.map { t -> (Tag, Bool) in
+            let k = t.schluessel
+            let hinweis = !fluege(am: k).isEmpty
+                || (k == erster && !(roh["arr"]?.text ?? "").isEmpty)
+                || (k == letzter && !(roh["dep"]?.text ?? "").isEmpty)
+            return (t, hinweis)
+        }
+    }
+
+    /// Orte nach Nähe auf die (verbleibenden) Tage verteilen. Bereits geplante Stopps bleiben, Reisetage bekommen halb so viel.
+    func gemerktVerteilen(_ pool: [Ort], heute: String) -> [GemerktVerteilung] {
+        let ps = pool.filter { Lage.aus($0.roh) != nil }
+        let ds = verteilTage(heute: heute)
+        guard !ds.isEmpty, !ps.isEmpty else { return [] }
+        let lage: (Ort) -> Lage = { Lage.aus($0.roh)! }
+        let ex: [[Lage]] = ds.map { d in stopps(d.0.schluessel).filter { $0.art != "hotel" }.compactMap { Lage.aus($0.roh) } }
+        let n = ps.count
+        let tot = n + ex.reduce(0) { $0 + $1.count }
+        let per = Int((Double(tot) / Double(ds.count)).rounded(.up))
+        var cap = ds.indices.map { i -> Int in
+            var c = per - ex[i].count
+            if ds[i].1 { c = Int((Double(c) / 2).rounded(.up)) }
+            return max(0, c)
+        }
+        while cap.reduce(0, +) < n { cap = cap.map { $0 + 1 } }
+        func mitte(_ a: [Lage]) -> Lage? {
+            guard !a.isEmpty else { return nil }
+            return Lage(breite: a.map(\.breite).reduce(0, +) / Double(a.count), laenge: a.map(\.laenge).reduce(0, +) / Double(a.count))
+        }
+        var ctr: [Lage?] = ex.map(mitte)
+        let alle = mitte(ps.map(lage))!
+        // Startpunkte: vorhandene Stopps eines Tages, sonst möglichst weit auseinanderliegende Orte
+        for i in ds.indices where ctr[i] == nil {
+            var best = ps[0], bd = -1.0
+            let da = ctr.compactMap { $0 }
+            for p in ps {
+                let m = da.isEmpty ? lage(p).entfernung(alle) : da.map { $0.entfernung(lage(p)) }.min()!
+                if m > bd { bd = m; best = p }
+            }
+            ctr[i] = lage(best)
+        }
+        var asg = [Int](repeating: -1, count: n)
+        for _ in 0..<12 {
+            var paare: [(Double, Int, Int)] = []
+            for (a, p) in ps.enumerated() { for (b, c) in ctr.enumerated() { paare.append((lage(p).entfernung(c!), a, b)) } }
+            paare.sort { $0.0 != $1.0 ? $0.0 < $1.0 : ($0.1, $0.2) < ($1.1, $1.2) }
+            var left = cap
+            asg = [Int](repeating: -1, count: n)
+            for x in paare where asg[x.1] < 0 && left[x.2] > 0 { asg[x.1] = x.2; left[x.2] -= 1 }
+            ctr = ds.indices.map { i -> Lage? in mitte(ex[i] + ps.indices.filter { asg[$0] == i }.map { lage(ps[$0]) }) ?? ctr[i] }
+        }
+        // je Tag in kurze Reihenfolge (nächster Nachbar ab letztem Stopp bzw. Unterkunft)
+        return ds.indices.compactMap { i -> GemerktVerteilung? in
+            let k = ds[i].0.schluessel
+            var rest = ps.indices.filter { asg[$0] == i }.map { ps[$0] }
+            guard !rest.isEmpty else { return nil }
+            var at: Lage? = ex[i].last ?? (unterkunft(nacht: k) ?? unterkunftEnde(k))?.lage
+            var out: [Ort] = []
+            while !rest.isEmpty {
+                var j = 0
+                if let a = at {
+                    var bd = Double.infinity
+                    for (m, p) in rest.enumerated() { let d = a.entfernung(lage(p)); if d < bd { bd = d; j = m } }
+                }
+                at = lage(rest[j])
+                out.append(rest.remove(at: j))
+            }
+            return GemerktVerteilung(tag: ds[i].0, orte: out, vorher: ex[i].count)
+        }
+    }
+}
+
+public extension Array where Element == GemerktVerteilung {
+    /// Als Änderung zum Speichern
+    var alsAenderung: GemerktAenderung { .verteilen(map { GemerktTagPlan(tag: $0.tag.schluessel, ids: $0.orte.map(\.id)) }) }
+}
+
+// MARK: - Liste per Link teilen (`lkPack`, Form „j“ ohne Kompression; die Web-App liest beide Formen)
+
+public enum GemerktTeilen {
+    public static let adresse = "https://ferdinand-cloud.github.io/Reiseplanung/"
+
+    /// Link `…#liste=j<base64url(JSON)>`: höchstens 80 Orte mit Lage, nichts wird auf einem Server gespeichert
+    public static func link(name: String, von: String, orte: [Ort]) -> URL? {
+        let p: [JSONWert] = orte.filter { Lage.aus($0.roh) != nil }.prefix(80).map { o in
+            .liste([.text(String(o.name.prefix(80))), .text(o.kategorie.isEmpty ? "sight" : o.kategorie),
+                    .zahl(GemerktZiele.runden(o.breite ?? 0, 5)), .zahl(GemerktZiele.runden(o.laenge ?? 0, 5)),
+                    .text(String((o.adresse ?? "").prefix(100))), .text(String((o.roh["note"]?.text ?? "").prefix(200)))])
+        }
+        guard !p.isEmpty else { return nil }
+        let d: JSONWert = .objekt(["v": .zahl(1), "n": .text(String((name.isEmpty ? "Liste" : name).prefix(60))),
+                                   "by": .text(von), "p": .liste(p)])
+        guard let t = try? d.jsonText() else { return nil }
+        let b = Data(t.utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        return URL(string: adresse + "#liste=j" + b)
+    }
+
+    /// Begleittext wie `lkShare`
+    public static func text(name: String, anzahl: Int) -> String {
+        "„\(name)“ – \(anzahl) \(anzahl == 1 ? "Ort" : "Orte") in Yovamo"
+    }
+}
