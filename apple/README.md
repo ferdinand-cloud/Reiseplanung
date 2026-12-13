@@ -21,6 +21,8 @@ Action **„iPhone-App“** (`.github/workflows/iphone-app.yml`) läuft bei jede
 
 ### Zweig je Thread, main nur grün (Ferdinand 13.12.2026)
 
+**Arbeitsweise (Ferdinand 13.12.2026 21:50, „es läuft doch wieder nichts“):** Den Zug nicht beenden, solange Arbeit offen ist. Während ein Prüflauf läuft, am nächsten Punkt weiterarbeiten und den Lauf im selben Zug abwarten (z. B. `gh api …/actions/runs/<id>` in Abständen). Erst melden, wenn ein größerer Teil grün in main ist. Pushes bündeln: jeder neue Push bricht den wartenden Lauf desselben Zweigs ab.
+
 Änderungen unter `apple/` gehen **nie direkt auf main**, sondern auf den eigenen Zweig des Threads (Liste in `ZUSTAENDIGKEIT.md`).
 Die Action holt den neuesten main dazu, übersetzt, testet und führt **nur bei grün** automatisch in main zusammen.
 Rot bleibt auf dem eigenen Zweig und hält die anderen Threads nicht auf. Grund: am 13.12. waren nur 14 von 162 Läufen auf main grün,

@@ -44,6 +44,8 @@ struct KarteSeite: View {
     @State private var wartenderTag: String??
     /// Plus-Fächer offen (Web: #addMenu.kvfan); Karte dahinter unscharf, Tipp daneben schließt
     @State private var plusOffen = false
+    /// Sichtbare Breite der Karte in Metern (für Sammelkreise in der Welt), gesetzt nach jeder Kamerabewegung
+    @State private var kartenBreiteM: Double = 20_000_000
     @State private var mediathekOffen = false
     @State private var kameraOffen = false
     @State private var plusStand: FotoFortschritt?
@@ -167,7 +169,12 @@ struct KarteSeite: View {
                       markenAnsicht: { markenAnsicht($0) },
                       stoppGetippt: { id in if let id { auswahl = id } },
                       markeGetippt: { markeGetippt($0) },
-                      kameraFertig: { FreundeStandort.shared.kartenBreite = steuerung.breiteMeter })
+                      kameraFertig: {
+                          let b = steuerung.breiteMeter
+                          FreundeStandort.shared.kartenBreite = b
+                          // nur bei deutlicher Änderung neu bündeln (sonst zeichnet jede kleine Bewegung alle Marken neu)
+                          if abs(log2(max(1, b) / max(1, kartenBreiteM))) > 0.4 { kartenBreiteM = b }
+                      })
             .ignoresSafeArea()
             .overlay(alignment: .bottomLeading) {
                 // Hinweis sichtbar ohne Antippen (OSM/OpenFreeMap-Bedingungen)
@@ -218,8 +225,13 @@ struct KarteSeite: View {
         typealias K = KartenInhalt.Koord
         var m: [KartenMarke] = []
         if welt {
-            for p in weltPunkte {
-                m.append(.init(id: "w|\(p.art)|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge)))
+            for g in weltGruppen {
+                if g.count == 1, let p = g.first {
+                    m.append(.init(id: "w|\(p.art)|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge)))
+                } else if let p = g.first {
+                    let la = g.map(\.breite).reduce(0, +) / Double(g.count), lo = g.map(\.laenge).reduce(0, +) / Double(g.count)
+                    m.append(.init(id: "c|\(g.count)|\(p.id)", lage: K(breite: la, laenge: lo)))
+                }
             }
         }
         if vorschau == nil {
@@ -229,6 +241,21 @@ struct KarteSeite: View {
         }
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
         return m
+    }
+
+    /// Sammelkreise wie Apple/Web (Ferdinand: „nichts berührt sich“, clPlan): Ziele näher als ein Zehntel der
+    /// sichtbaren Kartenbreite werden zu einem Kreis mit Zahl gebündelt
+    private var weltGruppen: [[WeltModell.Punkt]] {
+        let r = kartenBreiteM / 10
+        var gruppen: [[WeltModell.Punkt]] = []
+        for p in weltPunkte {
+            if let i = gruppen.firstIndex(where: { g in
+                let q = g[0]
+                let dx = (p.laenge - q.laenge) * 111_320 * cos(p.breite * .pi / 180), dy = (p.breite - q.breite) * 110_574
+                return dx * dx + dy * dy < r * r
+            }) { gruppen[i].append(p) } else { gruppen.append([p]) }
+        }
+        return gruppen
     }
 
     /// Reiseziele in der Welt; in der Vorschau aus der Beispielreise (dort lädt kein Firestore)
@@ -253,6 +280,16 @@ struct KarteSeite: View {
                 .frame(width: 16, height: 16)
                 .shadow(radius: 2)
                 .padding(8))
+        case "c":
+            // Sammelkreis (Web 15-welt): weißer Kreis, Ring in Akzentfarbe, Anzahl
+            return AnyView(Text(teile.count > 1 ? teile[1] : "")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Farbe.text)
+                .frame(width: 34, height: 34)
+                .background(Color.white, in: Circle())
+                .overlay(Circle().stroke(Farbe.akzent, lineWidth: 2.5))
+                .shadow(color: .black.opacity(0.18), radius: 4, y: 1)
+                .padding(6))
         case "f":
             if let g = FreundeStandort.shared.gruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
                 return AnyView(FreundeGruppeBild(gruppe: g))
@@ -279,6 +316,12 @@ struct KarteSeite: View {
             if let p = weltPunkte.first(where: { $0.id == pid }) {
                 gewaehlteId = p.reise
                 welt = false
+            }
+        case "c":
+            // Sammelkreis: auf seine Ziele zoomen
+            let erster = teile.count > 2 ? teile[2] : ""
+            if let g = weltGruppen.first(where: { $0.first?.id == erster }) {
+                steuerung.zeigen(g.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) })
             }
         case "f":
             if let g = FreundeStandort.shared.gruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
