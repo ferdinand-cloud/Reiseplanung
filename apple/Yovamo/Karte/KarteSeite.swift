@@ -18,6 +18,7 @@ struct KarteSeite: View {
     @State private var weg: OEPNV.Verbindung?
     @State private var wegeModell = KartenWegeModell()
     @State private var besuchtOffen = false
+    @State private var gemerktOffen = false
     @State private var ortBlatt: OrtAuswahl?
     /// Welt-Ansicht (Web: Kapsel „Welt“, 24-karte-v1): alle Reisen auf dem Globus, Tipp öffnet die Reise
     @State private var welt = false
@@ -125,6 +126,19 @@ struct KarteSeite: View {
                     }
                 }
             }
+            .sheet(isPresented: $gemerktOffen) {
+                if let r = modell.reise {
+                    GemerktListe(reise: r, tag: tag) { o in
+                        if let la = o.breite, let lo = o.laenge {
+                            withAnimation(.smooth) {
+                                kamera = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: la, longitude: lo),
+                                                                    latitudinalMeters: 900, longitudinalMeters: 900))
+                            }
+                        }
+                    }
+                    .environment(modell)
+                }
+            }
             .sheet(item: $ortBlatt, onDismiss: { auswahl = nil }) { a in
                 if let r = modell.reise {
                     OrtBlatt(reise: r, ort: a.ort, tag: a.tag)
@@ -225,6 +239,14 @@ struct KarteSeite: View {
                             .glassEffect(.regular.interactive(), in: Circle())
                     }
                     .accessibilityLabel("Besucht")
+                    Button { gemerktOffen = true } label: {
+                        Image(systemName: "bookmark")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(Farbe.text)
+                            .frame(width: 40, height: 40)
+                            .glassEffect(.regular.interactive(), in: Circle())
+                    }
+                    .accessibilityLabel("Gemerkt")
                 }
             }
             if !welt, let r = modell.reise, !r.tage.isEmpty {
