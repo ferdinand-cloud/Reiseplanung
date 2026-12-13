@@ -114,6 +114,7 @@ public struct Chat: Identifiable, Sendable, Hashable {
         alt.geleert = ChatFeld.zeiten(d["clr"])[ich] ?? 0
         alt.geloescht = ChatFeld.zeiten(d["del"])[ich] ?? 0
         alt.verborgen = Set(ChatFeld.karte(ChatFeld.karte(d["hide"])[ich]).compactMap { ChatFeld.wahr($0.value) ? $0.key : nil })
+        if let l = ChatFeld.karte(d["look"])[ich] { alt.aussehen = ChatAussehen(felder: l) }
         altEinstellung = alt
     }
 
@@ -140,6 +141,10 @@ public struct ChatEinstellung: Sendable, Hashable {
     public var fixiertAt: Int64 = 0
     /// „Als ungelesen markieren“ (`unr`), Öffnen nimmt es weg
     public var ungelesenMarkiert = false
+    /// Chat-Design (`look`), nil = nicht gesetzt
+    public var aussehen: ChatAussehen?
+    /// eigenes Hintergrundfoto (`bgph`, data-URL)
+    public var hintergrundFoto = ""
 
     public init() {}
 
@@ -151,6 +156,8 @@ public struct ChatEinstellung: Sendable, Hashable {
         archiviert = ChatFeld.wahr(d["arc"])
         fixiertAt = ChatFeld.ms(d["pin"])
         ungelesenMarkiert = ChatFeld.wahr(d["unr"])
+        if d["look"] != nil { aussehen = ChatAussehen(felder: d["look"]) }
+        hintergrundFoto = ChatFeld.text(d["bgph"])
     }
 
     /// Neue Einstellung (chcfg) vor der alten im Chat-Dokument, wie `cfgGet`/`cfgOld`
@@ -160,6 +167,7 @@ public struct ChatEinstellung: Sendable, Hashable {
         e.geleert = max(e.geleert, alt.geleert)
         e.geloescht = max(e.geloescht, alt.geloescht)
         e.verborgen.formUnion(alt.verborgen)
+        if e.aussehen == nil { e.aussehen = alt.aussehen }
         return e
     }
 }

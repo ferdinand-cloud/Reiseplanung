@@ -119,39 +119,53 @@ struct ReiseTeilenWahl: View {
     var name: (String) -> String = { _ in "" }
     let senden: ([String: Any], String) -> Void
     @Environment(\.dismiss) private var schliessen
+
+    var body: some View {
+        NavigationStack {
+            ReiseTeilenListe(reisen: reisen, ich: ich, chatMitglieder: chatMitglieder, name: name) { m, l in
+                senden(m, l)
+                schliessen()
+            }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+/// Eigene Reisen zum Teilen (cxTripsHTML: laufende/aktuelle zuerst), antippen → „Wie teilen“
+struct ReiseTeilenListe: View {
+    let reisen: [ReiseKopf]
+    let ich: String
+    var chatMitglieder: [String] = []
+    var name: (String) -> String = { _ in "" }
+    let senden: ([String: Any], String) -> Void
     @State private var gewaehlt: ReiseKopf?
 
     var body: some View {
         let L = reisen.filter { !$0.geloescht && !$0.istZiel && $0.mitglieder.contains(ich) && !$0.beobachter.contains(ich) }
-        NavigationStack {
-            List {
-                if L.isEmpty { Text("Keine eigenen Reisen").foregroundStyle(Farbe.leise) }
-                ForEach(L) { r in
-                    Button { gewaehlt = r } label: {
-                        HStack {
-                            Image(systemName: "suitcase").foregroundStyle(Farbe.leise).frame(width: 28)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(r.name.isEmpty ? "Reise" : r.name).foregroundStyle(Farbe.text)
-                                let z = ChatTeilen.zeitraum(r.start, r.ende)
-                                if !z.isEmpty { Text(z).font(.caption).foregroundStyle(Farbe.leise) }
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Farbe.leise)
+            .sorted { $0.start > $1.start }
+        List {
+            if L.isEmpty { Text("Keine eigenen Reisen").foregroundStyle(Farbe.leise) }
+            ForEach(L) { r in
+                Button { gewaehlt = r } label: {
+                    HStack {
+                        Image(systemName: "suitcase").foregroundStyle(Farbe.leise).frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(r.name.isEmpty ? "Reise" : r.name).foregroundStyle(Farbe.text)
+                            let sub = [ChatTeilen.zeitraum(r.start, r.ende), r.ziele.prefix(3).joined(separator: ", ")].filter { !$0.isEmpty }.joined(separator: " · ")
+                            if !sub.isEmpty { Text(sub).font(.caption).foregroundStyle(Farbe.leise) }
                         }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Farbe.leise)
                     }
                 }
             }
-            .navigationTitle("Reise teilen")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
-            .navigationDestination(item: $gewaehlt) { k in
-                ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name) { m, l in
-                    senden(m, l)
-                    schliessen()
-                }
-            }
         }
-        .presentationDetents([.medium, .large])
+        .navigationTitle("Reise teilen")
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $gewaehlt) { k in
+            ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, senden: senden)
+        }
     }
 }
 

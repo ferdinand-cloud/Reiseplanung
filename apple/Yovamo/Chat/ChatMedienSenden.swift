@@ -97,6 +97,32 @@ extension GespraechModell {
         }
     }
 
+    /// PDF senden (`cxDocSend`): erst Datei nach chats/{cid}/docs/{id} (by = uid), dann Nachricht `doc`
+    func dokumentSenden(daten: Data, name: String, ich: String, meinName: String, partner: String, partnerName: String) async -> Bool {
+        guard !ich.isEmpty else { return false }
+        if let f = ChatTeilen.dokumentFehler(name: name, typ: "application/pdf", groesse: daten.count) { setzeText(f); return false }
+        let at = ChatLogik.jetztMs()
+        let id = ChatTeilen.dokumentId(jetzt: at)
+        var oben = false
+        do {
+            try await Self.hochladen("chats/\(cid)/docs/\(id)", daten, typ: "application/pdf", ich: ich)
+            oben = true
+            var m = ChatTeilen.dokument(id: id, name: name, groesse: daten.count)
+            m["from"] = ich; m["at"] = at
+            let b = Firestore.firestore().batch()
+            b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: meinName, partner: partner, partnerName: partnerName,
+                                            at: at, letzteText: "", ort: ChatTeilen.dokumentLetzte(name)),
+                      forDocument: Firestore.firestore().collection("chats").document(cid), merge: true)
+            b.setData(m, forDocument: Firestore.firestore().collection("chats").document(cid).collection("msgs").document())
+            try await b.commit()
+            return true
+        } catch {
+            if oben { await Self.loeschen("chats/\(cid)/docs/\(id)") }
+            setzeFehler(error, was: "PDF")
+            return false
+        }
+    }
+
     /// Sprachnachricht senden (AAC-Datei aus der Aufnahme)
     func spracheSenden(datei: URL, dauer: Double, welle: String, antwortAuf: ChatNachricht?, ich: String,
                        meinName: String, partner: String, partnerName: String) async -> Bool {

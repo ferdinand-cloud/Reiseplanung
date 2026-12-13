@@ -1,14 +1,18 @@
 import SwiftUI
 import YovamoKern
 
-/// Chat-Info wie WhatsApp (Web `08b-chat-info.js`, M2): großes Bild, Name, Geteilt (Fotos, Links, Orte),
-/// Gruppe (Name, Mitglieder, Admin, Hinzufügen/Entfernen, Verlassen), Stumm, Leeren, Löschen; im Zweier-Chat Melden/Blockieren.
+/// Chat-Info wie die Web-App (08b-chat-info.js `chiInfoHTML`): Farbfläche oben, großes Bild, Name, Untertitel,
+/// runde Knöpfe (Suchen, Profil, Orte-Karte, Stumm), dann Inseln: Geteilt (Fotos/Orte/Links/Tage) · Chat-Design ·
+/// Gemeinsame Reisen/Abstimmungen · Gruppe (Name, Mitglieder) · Chat leeren und Chat löschen/Gruppe verlassen.
+/// Zusätzlich (App Store): im Zweier-Chat Melden/Blockieren ganz unten.
 struct ChatInfo: View {
     let cid: String
     let modell: ChatModell
     let g: GespraechModell
     let reisen: [ReiseKopf]
     let zurListe: () -> Void
+    /// zur Nachricht im Verlauf springen (Info schließt)
+    var springen: (String) -> Void = { _ in }
     @State private var name = ""
     @State private var hinzufuegen = false
     @State private var frage: Frage?
@@ -17,6 +21,7 @@ struct ChatInfo: View {
     @State private var fehler: String?
     @FocusState private var nameFokus: Bool
     private var sicherheit: Sicherheit { .shared }
+    private var freunde: FreundeModell { .shared }
 
     nonisolated enum Frage: Identifiable { case leeren, loeschen, verlassen, entfernen(String)
         var id: String { switch self { case .leeren: "l"; case .loeschen: "d"; case .verlassen: "v"; case .entfernen(let u): "r" + u } }
@@ -31,104 +36,73 @@ struct ChatInfo: View {
     }
 
     private func inhalt(_ c: Chat) -> some View {
-        let e = modell.einstellung(c)
-        let sichtbar = g.nachrichten.filter { !e.verborgen.contains($0.id) && !(e.geleert > 0 && $0.at <= e.geleert) && $0.system == nil }
-        let fotos = sichtbar.reversed().flatMap { $0.album }
-        let orte = sichtbar.reversed().compactMap { $0.ort }
-        let links = ChatInfo.links(sichtbar)
+        let geteilt = ChatGeteilt(g.nachrichten, einstellung: modell.einstellung(c))
         let partner = c.gruppe ? "" : c.partner(ich: modell.ich)
+        let gemeinsam = ChatInfo.gemeinsameReisen(c, ich: modell.ich, reisen: reisen)
+        let offen = geteilt.umfragen.filter { !($0.umfrage?.beendet ?? true) }.count
+        let stumm = modell.stumm(c)
+        let aussehen = modell.einstellung(c).aussehen ?? ChatAussehen()
         return List {
             Section {
-                VStack(spacing: 10) {
+                VStack(spacing: 6) {
                     ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 96)
                     Text(modell.titel(c, reisen: reisen)).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
-                    if c.gruppe {
-                        Text((c.istReisechat ? "Reisechat · " : "Gruppe · ") + "\(c.mitglieder.count) Mitglieder")
-                            .font(.subheadline).foregroundStyle(Farbe.leise)
+                        .padding(.top, 6)
+                    Text(untertitel(c, partner: partner, gemeinsam: gemeinsam.count)).font(.subheadline).foregroundStyle(Farbe.leise)
+                    HStack(spacing: 22) {
+                        kreis("magnifyingglass", "Suchen") { ChatInfoSuche(modell: modell, g: g, cid: cid, springen: springen) }
+                        if !partner.isEmpty {
+                            NavigationLink(value: ProfilZiel(uid: partner)) { kreisBild("person", "Profil") }.buttonStyle(.plain)
+                        }
+                        kreis("map", "Orte-Karte") { ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .orte, springen: springen) }
+                        Button { modell.stummSchalten(c) } label: { kreisBild(stumm ? "bell.slash.fill" : "bell", "Stumm", aktiv: stumm) }
+                            .buttonStyle(.plain)
                     }
+                    .padding(.top, 14)
                 }
                 .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
             }
 
-            if c.gruppe && c.mitglieder.contains(modell.ich) {
-                Section("Name") {
-                    TextField(c.istReisechat ? "Name der Reise" : "Gruppe", text: $name)
-                        .focused($nameFokus)
-                        .submitLabel(.done)
-                        .onSubmit { umbenennen(c) }
-                        .onChange(of: nameFokus) { if !nameFokus { umbenennen(c) } }
-                }
-            }
-
-            if !fotos.isEmpty || !orte.isEmpty || !links.isEmpty {
-                Section("Geteilt") {
-                    if !fotos.isEmpty {
-                        let spalten = Array(repeating: GridItem(.flexible(), spacing: 3), count: 4)
-                        LazyVGrid(columns: spalten, spacing: 3) {
-                            ForEach(fotos.prefix(24), id: \.id) { f in
-                                Color.clear
-                                    .aspectRatio(1, contentMode: .fit)
-                                    .overlay { DatenBild(datenURL: f.vorschau) }
-                                    .clipShape(.rect(cornerRadius: 6))
-                            }
-                        }
-                        .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
-                    }
-                    ForEach(orte.prefix(20)) { o in
-                        Label(o.name.isEmpty ? "Ort" : o.name, systemImage: "mappin.and.ellipse")
-                    }
-                    ForEach(links.prefix(20), id: \.self) { l in
-                        if let u = URL(string: l) {
-                            Link(destination: u) { Label(u.host() ?? l, systemImage: "link") }
-                        }
-                    }
-                }
-            }
-
-            if c.gruppe {
-                Section("Mitglieder") {
-                    if ChatGruppen.darfVerwalten(c, ich: modell.ich) {
-                        Button { hinzufuegen = true } label: { Label("Hinzufügen", systemImage: "person.badge.plus") }
-                    }
-                    ForEach(mitgliederSortiert(c), id: \.self) { u in
-                        HStack(spacing: 12) {
-                            PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 36)
-                            Text(u == modell.ich ? "Du" : modell.name(u))
-                            Spacer()
-                            if !c.istReisechat && c.admin == u {
-                                Text("Admin").font(.caption).foregroundStyle(Farbe.leise)
-                            }
-                        }
-                        .swipeActions {
-                            if ChatGruppen.darfVerwalten(c, ich: modell.ich) && u != modell.ich {
-                                Button("Entfernen", role: .destructive) { frage = .entfernen(u) }
-                            }
-                        }
-                    }
-                }
+            Section {
+                zeile("camera", "Fotos", "\(geteilt.fotos.count)") { ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .fotos, springen: springen) }
+                zeile("mappin", "Orte", "\(geteilt.orte.count)") { ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .orte, springen: springen) }
+                zeile("link", "Links", "\(geteilt.links.count)") { ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .links, springen: springen) }
+                zeile("calendar", "Tage", "\(geteilt.tage.count)") { ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .tage, springen: springen) }
             }
 
             Section {
-                Toggle(isOn: Binding(get: { modell.stumm(c) }, set: { _ in modell.stummSchalten(c) })) {
-                    Label("Stumm", systemImage: "bell.slash")
-                }
-                Button { modell.archivieren(c, !e.archiviert) } label: {
-                    Label(e.archiviert ? "Aus dem Archiv holen" : "Archivieren", systemImage: "archivebox")
-                }
-                Button { modell.fixieren(c, e.fixiertAt == 0) } label: {
-                    Label(e.fixiertAt == 0 ? "Fixieren" : "Nicht mehr fixieren", systemImage: e.fixiertAt == 0 ? "pin" : "pin.slash")
-                }
+                zeile("paintbrush", "Chat-Design", aussehen.name) { ChatDesignSeite(modell: modell, cid: cid) }
             }
 
             Section {
-                if !partner.isEmpty {
+                zeile("suitcase", "Gemeinsame Reisen", "\(gemeinsam.count)") { ChatReisenSeite(reisen: gemeinsam) }
+                zeile("chart.bar", "Abstimmungen", offen > 0 ? "\(offen) offen" : "\(geteilt.umfragen.count)") {
+                    ChatUmfragenSeite(umfragen: geteilt.umfragen, springen: springen)
+                }
+            }
+
+            if c.gruppe { gruppe(c) }
+
+            Section {
+                Button { frage = .leeren } label: { Label("Chat leeren", systemImage: "eraser").foregroundStyle(Farbe.text) }
+                if c.gruppe && !c.istReisechat && c.mitglieder.contains(modell.ich) {
+                    Button(role: .destructive) { frage = .verlassen } label: { Label("Gruppe verlassen", systemImage: "xmark") }
+                } else {
+                    Button(role: .destructive) { frage = .loeschen } label: { Label("Chat löschen", systemImage: "trash") }
+                }
+            } footer: {
+                if let fehler { Text(fehler).foregroundStyle(Farbe.loeschen) }
+            }
+
+            if !partner.isEmpty {
+                Section {
                     Button { meldung = .person(partner, name: modell.name(partner)) } label: {
-                        Label("\(modell.name(partner)) melden", systemImage: "flag")
+                        Label("\(modell.name(partner)) melden", systemImage: "flag").foregroundStyle(Farbe.text)
                     }
                     if sicherheit.istBlockiert(partner) {
                         Button { Task { try? await sicherheit.freigeben(partner) } } label: {
-                            Label("Nicht mehr blockieren", systemImage: "hand.raised.slash")
+                            Label("Nicht mehr blockieren", systemImage: "hand.raised.slash").foregroundStyle(Farbe.text)
                         }
                     } else {
                         Button(role: .destructive) { blockZiel = BlockZiel(uid: partner, name: modell.name(partner)) } label: {
@@ -136,19 +110,21 @@ struct ChatInfo: View {
                         }
                     }
                 }
-                Button(role: .destructive) { frage = .leeren } label: { Label("Chat leeren", systemImage: "eraser") }
-                Button(role: .destructive) { frage = .loeschen } label: { Label("Chat löschen", systemImage: "trash") }
-                if c.gruppe && !c.istReisechat && c.mitglieder.contains(modell.ich) {
-                    Button(role: .destructive) { frage = .verlassen } label: { Label("Gruppe verlassen", systemImage: "rectangle.portrait.and.arrow.right") }
-                }
-            } footer: {
-                if let fehler { Text(fehler).foregroundStyle(Farbe.loeschen) }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(alignment: .top) {
+            LinearGradient(colors: [kopfFarbe(c, partner: partner, aussehen: aussehen), Color(uiColor: .systemGroupedBackground)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 460)
+                .ignoresSafeArea()
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
         .ohneLeiste()
-        .navigationTitle(c.gruppe ? "Gruppeninfo" : "Kontaktinfo")
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { name = c.name }
+        .profilZiele(uid: modell.ich)
+        .onAppear { name = c.name; freunde.starten(uid: modell.ich) }
         .sheet(isPresented: $hinzufuegen) {
             MitgliedWahl(modell: modell, chat: c) { u in
                 Task { do { try await modell.gruppeHinzufuegen(c, u) } catch { fehler = ChatModell.fehlerText(error, "Nicht hinzugefügt") } }
@@ -163,6 +139,103 @@ struct ChatInfo: View {
         }
         .meldenAblauf($meldung)
         .blockierenFrage($blockZiel)
+    }
+
+    /// Gruppe direkt auf der Info-Seite (chiGrpHTML): Name mit „Speichern“, Mitglieder (antippen = Profil), Admin fügt hinzu/entfernt
+    @ViewBuilder private func gruppe(_ c: Chat) -> some View {
+        let darf = ChatGruppen.darfVerwalten(c, ich: modell.ich)
+        if c.mitglieder.contains(modell.ich) {
+            Section {
+                HStack {
+                    TextField(c.istReisechat ? "Name der Reise" : "Name der Gruppe", text: $name)
+                        .focused($nameFokus)
+                        .submitLabel(.done)
+                        .onSubmit { umbenennen(c) }
+                    Button("Speichern") { umbenennen(c); nameFokus = false }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines) == c.name)
+                }
+            }
+        }
+        Section {
+            if darf && c.mitglieder.count < ChatGruppen.mitgliederMax {
+                Button { hinzufuegen = true } label: { Label("Mitglied hinzufügen", systemImage: "person.badge.plus") }
+            }
+            ForEach(mitgliederSortiert(c), id: \.self) { u in
+                let zeile = HStack(spacing: 12) {
+                    PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 36)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(u == modell.ich ? "Du" : modell.name(u)).foregroundStyle(Farbe.text)
+                        if !c.istReisechat && c.admin == u { Text("Admin").font(.caption).foregroundStyle(Farbe.leise) }
+                    }
+                    Spacer()
+                }
+                Group {
+                    if u == modell.ich { zeile } else { NavigationLink(value: ProfilZiel(uid: u)) { zeile } }
+                }
+                .swipeActions {
+                    if darf && u != modell.ich {
+                        Button("Entfernen", role: .destructive) { frage = .entfernen(u) }
+                    }
+                }
+            }
+        } header: {
+            Text("\(c.mitglieder.count) Mitglieder")
+        } footer: {
+            if c.istReisechat {
+                Text("Alle Mitreisenden von „\(modell.titel(c, reisen: reisen))“ sind automatisch dabei. Wer die Reise verlässt, ist auch hier raus. Beobachter sind nicht im Reisechat.")
+            }
+        }
+    }
+
+    private func titel(_ c: Chat) -> String { modell.titel(c, reisen: reisen) }
+
+    /// Untertitel: Gruppe „(Reisechat · )N Mitglieder“; Zweier-Chat gemeinsame Reisen oder Freundschaft (frStLbl)
+    private func untertitel(_ c: Chat, partner: String, gemeinsam: Int) -> String {
+        if c.gruppe { return (c.istReisechat ? "Reisechat · " : "") + "\(c.mitglieder.count) Mitglieder" }
+        if gemeinsam > 0 { return gemeinsam == 1 ? "1 gemeinsame Reise" : "\(gemeinsam) gemeinsame Reisen" }
+        switch freunde.kreis.beziehung(partner) {
+        case .freund: return "Freund"
+        case .angefragt: return "Anfrage gesendet"
+        case .anfrageAnMich: return "möchte mit dir befreundet sein"
+        case .keine: return ""
+        }
+    }
+
+    /// Farbfläche oben: Chat-Design-Hintergrund, sonst die Farbe der Person (chHue)
+    private func kopfFarbe(_ c: Chat, partner: String, aussehen: ChatAussehen) -> Color {
+        if let f = Color(chatHex: aussehen.hintergrund.hex) { return f }
+        return Color(hue: ChatPersonen.ton(partner.isEmpty ? c.id : partner), saturation: 0.28, brightness: 0.96)
+    }
+
+    private func kreisBild(_ symbol: String, _ text: String, aktiv: Bool = false) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: symbol)
+                .fein(19)
+                .foregroundStyle(aktiv ? Farbe.akzent : Farbe.text)
+                .frame(width: 50, height: 50)
+                .glassEffect(.regular.interactive(), in: Circle())
+            Text(text).font(.caption).foregroundStyle(Farbe.text)
+        }
+    }
+
+    private func kreis<Z: View>(_ symbol: String, _ text: String, @ViewBuilder ziel: @escaping () -> Z) -> some View {
+        NavigationLink { ziel() } label: { kreisBild(symbol, text) }.buttonStyle(.plain)
+    }
+
+    private func zeile<Z: View>(_ symbol: String, _ text: String, _ wert: String, @ViewBuilder ziel: @escaping () -> Z) -> some View {
+        NavigationLink { ziel() } label: {
+            LabeledContent { Text(wert) } label: { Label(text, systemImage: symbol).foregroundStyle(Farbe.text) }
+        }
+    }
+
+    /// Gemeinsame Reisen (chiTrips): alle anderen Mitglieder sind in derselben Reise (Reisechat: seine Reise)
+    static func gemeinsameReisen(_ c: Chat, ich: String, reisen: [ReiseKopf]) -> [ReiseKopf] {
+        if c.istReisechat { return reisen.filter { $0.id == c.reise || ChatKennung.reisechat($0.id) == c.id } }
+        let andere = c.gruppe ? c.mitglieder.filter { $0 != ich } : [c.partner(ich: ich)].filter { !$0.isEmpty }
+        guard !andere.isEmpty else { return [] }
+        return reisen.filter { r in !r.geloescht && !r.istZiel && andere.allSatisfy { r.mitglieder.contains($0) } }
     }
 
     private func mitgliederSortiert(_ c: Chat) -> [String] {
