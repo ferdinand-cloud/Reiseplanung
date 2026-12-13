@@ -15,7 +15,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Zahl Freunde | Freunde-Seite (6.3) | `09` · pftab · G | ✅ |
 | Zahl Reisen/Länder/Tipps | springt zum Reiter | `09` · pftab · G | ✅ |
 | Profil bearbeiten | Name, Benutzername, Profilbild (Menü: Foto wählen/aufnehmen/entfernen), Bio | `09` · editprof/avmenu · C | ✅ |
-| Profil teilen | Einladungslink (Freundschaft per Link) | `05` · invshare · C | ✅ prüfen |
+| Profil teilen | Einladungslink (Freundschaft per Link) | `05` · invshare · C | ✅ `ProfilSeite` (ShareLink ?freund=nameLower, gleicher Text wie invShare; ohne Benutzernamen zuerst Benutzername festlegen) |
 | Zahnrad | Konto & Einstellungen (6.5) | `09` · openacct · G | ✅ |
 | Highlights | eigene Highlights (6.6) | `09c` · C | ✅ |
 | Reiter | wechseln | `09` · pftab · G | ✅ `ProfilTeile` |
@@ -23,7 +23,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Zeitleiste \| Kacheln | Ansicht umschalten | `09` · pfview · G | ✅ |
 | Neue Reise / Reise nachtragen | 04 › 4.3 / 4.7 | `09` · pfnew/rnopen · G | ✅ |
 | Reise-Kachel antippen | Reiseseite (Kachel wächst) | `09` · pfopen · G | ✅ |
-| Dein Reisejahr | Story aller Reisen des Jahres | `09` · yrstory · C | ⚠️ prüfen |
+| Dein Reisejahr | Story aller Reisen des Jahres | `09` · yrstory · C | ❌ (beim Rückblick-Thread angefragt: JahresStory, Knopf in Profil › Karte) |
 | Weltkarte Vollbild | `09j` · wmfull/wmadd · C | ✅ prüfen |
 | Herunterziehen | aktualisieren | `08` · C | ⚠️ prüfen |
 | Nicht angemeldet | „Anmelden“ | `09` · C | ✅ |
@@ -124,5 +124,5 @@ Melden (Grund wählen) für Profil, Kommentar, Nachricht, Foto; Blockieren (Rüc
 2. Einstellungen: ~~Gerätezugriff~~, ~~Zwischenspeicher~~ erledigt 13.12.; Offline-Karten/Stadtpakete offen (Offline-Thema)
 3. Daten (Sicherung laden/sichern, alle Daten herunterladen, Fehlerprotokoll) – prüfen
 4. ~~Hilfe und Feedback senden~~ erledigt 13.12.
-5. Dein Reisejahr (Story), Profil teilen per Link – prüfen; ~~Status-Filter~~ erledigt 13.12.
+5. Dein Reisejahr (Story) – beim Rückblick-Thread angefragt; ~~Status-Filter~~, ~~Profil teilen per Link~~ erledigt 13.12.
 6. Push-Einstellungen – erst mit Apple-Konto
