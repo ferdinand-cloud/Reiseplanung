@@ -25,7 +25,7 @@ final class AboModell {
     private init() {}
 
     func starten(uid: String) {
-        guard ich != uid, FirebaseStart.bereit else { return }
+        guard ich != uid, FirebaseStart.an else { return }
         stoppen()
         ich = uid
         horcher = Firestore.firestore().collection("abos").document(uid).addSnapshotListener { [weak self] d, f in

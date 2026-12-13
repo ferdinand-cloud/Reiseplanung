@@ -72,7 +72,7 @@ final class ProfilLader {
     }
 
     func beobachten(_ uid: String) {
-        guard !uid.isEmpty, uid != "_", FirebaseStart.bereit else { return }
+        guard !uid.isEmpty, uid != "_", FirebaseStart.an else { return }
         zaehler += 1
         zuletzt[uid] = zaehler
         guard horcher[uid] == nil else { return }

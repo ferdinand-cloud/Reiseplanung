@@ -36,7 +36,7 @@ final class EntdeckenModell {
     }
 
     func starten(ich: String) {
-        guard FirebaseStart.bereit else { return }
+        guard FirebaseStart.an else { return }
         if self.ich != ich { stoppen() }
         self.ich = ich
         let db = Firestore.firestore()
@@ -57,7 +57,7 @@ final class EntdeckenModell {
     func gebiet(_ mitte: (Double, Double)?) {
         let zellen = mitte.map { EntdeckenListe.zellen($0.0, $0.1) } ?? []
         let k = zellen.isEmpty ? "neu" : zellen.joined(separator: ",")
-        guard k != gebietSchluessel, FirebaseStart.bereit else { return }
+        guard k != gebietSchluessel, FirebaseStart.an else { return }
         gebietSchluessel = k
         pubHorcher.forEach { $0.remove() }
         pubHorcher = []
@@ -83,7 +83,7 @@ final class EntdeckenModell {
 
     /// Freunde live beobachten (je Freund `recs/{uid}/items`, neueste 150), wie `dcLoad`
     func freundeSetzen(_ uids: [String]) {
-        guard FirebaseStart.bereit else { return }
+        guard FirebaseStart.an else { return }
         let db = Firestore.firestore()
         for u in uids where freundHorcher[u] == nil {
             freundHorcher[u] = db.collection("recs").document(u).collection("items")

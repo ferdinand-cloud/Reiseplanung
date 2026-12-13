@@ -26,7 +26,7 @@ final class HighlightsModell {
 
     func laden(uid: String, ich: String, freund: Bool) {
         let k = "\(uid)|\(freund)"
-        guard k != schluessel, FirebaseStart.bereit else { return }
+        guard k != schluessel, FirebaseStart.an else { return }
         schluessel = k
         horcher?.remove()
         let db = Firestore.firestore()

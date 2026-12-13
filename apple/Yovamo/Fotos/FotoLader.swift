@@ -53,7 +53,7 @@ final class FotoLader {
         let schluessel = "\(quelle.id)|\(kante.map { Int($0) } ?? 0)"
         if let b = speicher.object(forKey: schluessel as NSString) { return b }
         if let t = laufend[schluessel] { return await t.value }
-        let netz = FirebaseStart.bereit   // Vorschau ohne Firebase: nur Gerät und Base64
+        let netz = FirebaseStart.an   // Vorschau ohne Firebase: nur Gerät und Base64
         let t = Task<UIImage?, Never> { [ordner] in
             let daten: Data?
             switch quelle {

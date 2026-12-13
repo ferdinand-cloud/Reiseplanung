@@ -65,7 +65,7 @@ final class StoriesModell {
     }
 
     func starten(ich: String) {
-        guard FirebaseStart.bereit, self.ich != ich else { return }
+        guard FirebaseStart.an, self.ich != ich else { return }
         stoppen()
         self.ich = ich
         eigeneHorcher = Firestore.firestore().collection("stories").document(ich).collection("items")

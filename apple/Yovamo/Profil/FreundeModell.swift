@@ -24,7 +24,7 @@ final class FreundeModell {
     private init() {}
 
     func starten(uid: String) {
-        guard self.uid != uid, FirebaseStart.bereit else { return }
+        guard self.uid != uid, FirebaseStart.an else { return }
         stoppen()
         self.uid = uid
         AboModell.shared.starten(uid: uid)
@@ -144,7 +144,7 @@ final class BeitraegeModell {
     /// Live (Regel live-aktualisierung): Neues erscheint ohne Neuladen
     func laden(uid: String, alsFreund: Bool) {
         let s = "\(uid)|\(alsFreund)"
-        guard s != schluessel, FirebaseStart.bereit else { return }
+        guard s != schluessel, FirebaseStart.an else { return }
         schluessel = s
         horcher?.remove()
         laedt = beitraege.isEmpty

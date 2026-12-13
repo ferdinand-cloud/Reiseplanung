@@ -62,7 +62,7 @@ final class WeltModell {
     @ObservationIgnored private var ich = ""
 
     func starten(ich: String) {
-        guard ich != self.ich, FirebaseStart.bereit else { return }
+        guard ich != self.ich, FirebaseStart.an else { return }
         horcher?.remove()
         self.ich = ich
         horcher = Firestore.firestore().collection("trips").whereField("members", arrayContains: ich)

@@ -32,7 +32,7 @@ final class MitteilungenModell {
     private func merker(_ k: String) -> String { "rp-\(k)-\(uid)" }
 
     func starten(uid: String, email: String?) {
-        guard uid != self.uid, !uid.isEmpty, FirebaseStart.bereit else { return }
+        guard uid != self.uid, !uid.isEmpty, FirebaseStart.an else { return }
         stoppen()
         self.uid = uid
         self.email = (email ?? "").lowercased()

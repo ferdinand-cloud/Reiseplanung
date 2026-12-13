@@ -37,7 +37,7 @@ final class SpotModell {
 
     /// Zähler und eigene Merker laden, höchstens alle 90 s je Ort
     func laden(_ b: Beitrag) {
-        guard FirebaseStart.bereit, let me = Auth.auth().currentUser?.uid, let id = Self.kennung(b),
+        guard FirebaseStart.an, let me = Auth.auth().currentUser?.uid, let id = Self.kennung(b),
               !laeuft.contains(id), Date().timeIntervalSince(geladen[id] ?? .distantPast) > 90 else { return }
         laeuft.insert(id)
         Task {
@@ -64,7 +64,7 @@ final class SpotModell {
         s.likes = max(0, (s.likes ?? 0) + (an ? 1 : -1))
         staende[id] = s
         Self.meinLike(id, an)
-        guard FirebaseStart.bereit, let me = Auth.auth().currentUser?.uid else { return }
+        guard FirebaseStart.an, let me = Auth.auth().currentUser?.uid else { return }
         laeuft.insert(id)
         let db = Firestore.firestore(), ref = db.collection("spots").document(id), batch = db.batch()
         if an { batch.setData(["at": Date().timeIntervalSince1970 * 1000], forDocument: ref.collection("likes").document(me)) }
@@ -91,7 +91,7 @@ final class SpotModell {
         s.ichGemerkt = true
         s.adds = (s.adds ?? 0) + 1
         staende[id] = s
-        guard FirebaseStart.bereit, let me = Auth.auth().currentUser?.uid else { return }
+        guard FirebaseStart.an, let me = Auth.auth().currentUser?.uid else { return }
         let db = Firestore.firestore(), ref = db.collection("spots").document(id), batch = db.batch()
         batch.setData(["at": Date().timeIntervalSince1970 * 1000], forDocument: ref.collection("adds").document(me))
         batch.setData(["adds": FieldValue.increment(Int64(1))], forDocument: ref, merge: true)

@@ -86,3 +86,10 @@ func profilVorschau(_ name: String) -> AnyView? {
         return nil
     }
 }
+
+// Xcode-Canvas: dieselben Beispielseiten wie der Bildvergleich
+#Preview("Profil") { profilVorschau("profil") ?? AnyView(Text("fehlt")) }
+#Preview("Fremdes Profil") { profilVorschau("profil-fremd") ?? AnyView(Text("fehlt")) }
+#Preview("Einstellungen") { profilVorschau("profil-einstellungen") ?? AnyView(Text("fehlt")) }
+#Preview("Mitteilungen") { profilVorschau("profil-mitteilungen") ?? AnyView(Text("fehlt")) }
+#Preview("Entdecken") { profilVorschau("entdecken") ?? AnyView(Text("fehlt")) }
