@@ -74,13 +74,14 @@ enum FotoHochladen {
     }
 
     /// Datei + Foto-Dokument (außerhalb des MainActor: Storage-Typen sind nicht Sendable)
-    nonisolated static func hochladen(reise: String, foto: String, jpeg: Data, ort: String, ich: String, privat: Bool) async throws {
+    nonisolated static func hochladen(reise: String, foto: String, jpeg: Data, ort: String, ich: String, privat: Bool,
+                                      teilenMit: [String] = []) async throws {
         let m = StorageMetadata()
         m.contentType = "image/jpeg"
         _ = try await Storage.storage().reference(withPath: "trips/\(reise)/fotos/\(foto)").putDataAsync(jpeg, metadata: m)
         try await Firestore.firestore().collection("trips").document(reise).collection("photos").document(foto).setData([
             "st": 1, "place": ort, "trip": reise, "by": ich, "at": Int64(Date().timeIntervalSince1970 * 1000),
-            "shareTo": [String](), "priv": privat,
+            "shareTo": teilenMit, "priv": privat,
         ])
     }
 
@@ -88,10 +89,13 @@ enum FotoHochladen {
     static func anOrt(_ modell: ReiseModell, ort: String, dateien: [FotoDatei], privat: Bool = false) async throws -> Int {
         guard modell.darfSchreiben, let r = modell.reise else { throw Fehler.beobachter }
         let ich = Auth.auth().currentUser?.uid ?? ""
+        // Foto-Dokument wie phFlush: privat auch, wenn der Ort privat ist; dann für die Beobachter des Orts freigegeben (privTo)
+        let ortPrivat = Sichtbarkeit.istPrivat(r.roh, ort: ort)
+        let teilen = privat ? [] : ortPrivat ? (r.roh["privTo"]?["p:" + Sichtbarkeit.wurzel(r.roh, ort)]?.textListe ?? []) : []
         var ids: [String] = []
         for d in dateien {
             let id = FotoEinordnen.kennung("ph")
-            try await hochladen(reise: r.id, foto: id, jpeg: d.jpeg, ort: ort, ich: ich, privat: privat)
+            try await hochladen(reise: r.id, foto: id, jpeg: d.jpeg, ort: ort, ich: ich, privat: privat || ortPrivat, teilenMit: teilen)
             FotoLader.shared.vormerken(reise: r.id, foto: id, jpeg: d.jpeg)
             ids.append(id)
         }
