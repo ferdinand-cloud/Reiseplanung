@@ -69,7 +69,7 @@ final class FreundeStandort {
 
     /// Idempotent; mehrfach aufrufbar (Karte, Startseite)
     func starten(uid: String) {
-        guard FirebaseStart.bereit, self.uid != uid else { return }
+        guard FirebaseStart.an, self.uid != uid else { return }
         stoppen()
         self.uid = uid
         FreundeModell.shared.starten(uid: uid)
@@ -268,7 +268,7 @@ final class FreundeStandort {
     // MARK: Einstellungen ändern (frlSave: sofort anzeigen, Server bestätigt per Horcher)
 
     private func speichern(_ teil: sending [String: Any]) async {
-        guard let me = uid else { return }
+        guard FirebaseStart.an, let me = uid else { return }
         var t = teil
         t["at"] = Int64(jetzt)
         do {

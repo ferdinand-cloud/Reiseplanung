@@ -80,7 +80,7 @@ final class StartModell {
 
     /// Wetter am Ziel von heute nachladen (nur „folge“ und nur, wenn der Reisende den Ort zeigt)
     func wetterLaden(_ r: Reise) async {
-        guard wahl?.modus == .folge, Beobachten.sicht(r).ort,
+        guard FirebaseStart.an, wahl?.modus == .folge, Beobachten.sicht(r).ort,
               let z = Beobachten.ziel(r, heute: heuteSchluessel(), jetzt: jetzt), let la = z.breite, let lo = z.laenge else { return }
         let s = await Wetter.shared.stand(breite: la, laenge: lo)
         if wahl?.modus == .folge { wetter = s }
@@ -88,6 +88,7 @@ final class StartModell {
 
     /// Reise-Dokumente einmal lesen: Titelbild + Lage des ersten Ziels (Globus dreht sich zur Karte vorn)
     private func kartenLaden(_ l: [ReiseKopf]) {
+        guard FirebaseStart.an else { return }
         for k in l.prefix(20) where karten[k.id] == nil {
             karten[k.id] = ReiseKarte(ziele: k.ziele.count)
             Firestore.firestore().collection("trips").document(k.id).getDocument { [weak self] s, _ in

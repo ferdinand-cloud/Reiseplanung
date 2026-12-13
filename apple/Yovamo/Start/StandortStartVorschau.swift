@@ -190,3 +190,13 @@ func standortStartVorschau(_ name: String) -> AnyView? {
     return nil
     #endif
 }
+
+#if DEBUG
+#Preview("Freunde auf der Karte") { standortStartVorschau("standort-freunde")! }
+#Preview("Mein Standort teilen") { standortStartVorschau("standort-teilen")! }
+#Preview("Freunde hier") { standortStartVorschau("standort-liste")! }
+#Preview("Start · Tag") { standortStartVorschau("start-tag")! }
+#Preview("Start · Reise") { standortStartVorschau("start-reise")! }
+#Preview("Start · Welt") { standortStartVorschau("start-welt")! }
+#Preview("Start · Beobachter") { standortStartVorschau("start-folge")! }
+#endif

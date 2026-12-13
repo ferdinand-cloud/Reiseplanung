@@ -294,9 +294,8 @@ struct BeobachterKarte: View {
     }
 
     private func herzLaden() async {
-        #if DEBUG
-        if Vorschau.name != nil { herzRechte = FotoRechte(ersteller: kopf.besitzer, mitglieder: [kopf.besitzer, uid], geladen: true); herz = false; return }
-        #endif
+        // Vorschau/Canvas: kein Firebase, Herz-Knopf trotzdem zeigen (Bildvergleich)
+        guard FirebaseStart.an else { herzRechte = FotoRechte(ersteller: kopf.besitzer, mitglieder: [kopf.besitzer, uid], geladen: true); herz = false; return }
         let f = oberstesFoto
         guard !f.isEmpty else { return }
         let rechte = await FotoRechte.laden(reise: kopf.id, foto: f)
