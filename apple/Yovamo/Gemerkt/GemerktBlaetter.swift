@@ -154,7 +154,7 @@ struct ZieleUebernehmenBlatt: View {
             }
             .speicherMeldung($meldung)
         }
-        .task { ziele.starten(uid: Auth.auth().currentUser?.uid ?? "") }
+        .task { ziele.starten(uid: eigeneUid()) }
     }
 }
 

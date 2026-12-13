@@ -49,43 +49,33 @@ struct GemerktListe: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    kategorieLeiste
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
-                    standZeile
-                        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
-                        .listRowBackground(Color.clear)
-                }
-                .listSectionSeparator(.hidden)
-                let liste = gefiltert(stand)
-                ForEach(aktuell.gemerktAbschnitte(liste, ordnung: ordnung, tag: bezugTag)) { a in
+            VStack(spacing: 0) {
+                kopfZeile
+                List {
                     Section {
-                        ForEach(a.orte) { o in zeile(o) }
-                    } header: {
-                        let kopf = ordnung == .kategorie ? (a.titel.isEmpty ? "Ohne Kategorie" : Kategorie.name(a.titel)) : a.titel
-                        if !kopf.isEmpty { Text(kopf) }
+                        kategorieLeiste
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                        standZeile
+                            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+                            .listRowBackground(Color.clear)
+                        if stand == .offen { passtZu }
+                    }
+                    .listSectionSeparator(.hidden)
+                    let liste = gefiltert(stand)
+                    ForEach(aktuell.gemerktAbschnitte(liste, ordnung: ordnung, tag: bezugTag)) { a in
+                        Section {
+                            ForEach(a.orte) { o in zeile(o) }
+                        } header: {
+                            abschnittKopf(a)
+                        }
                     }
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .overlay { leer }
             }
-            .listStyle(.insetGrouped)
-            .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "In Gemerkt suchen …")
-            .overlay { leer }
-            .navigationTitle("Gemerkt")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { mehrMenue }
-                if kannAendern {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { sucheOffen = true } label: { Image(systemName: "plus") }
-                            .accessibilityLabel("Ort suchen und merken")
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() }
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $zieleSeite) { ZieleSeite() }
             .sheet(item: $einplanen) { o in
                 TagWahlBlatt(reise: aktuell, ort: o) { k in reiseAendern(.einplanen(ort: o.id, tag: k), modell, frage: $frage, meldung: $meldung) }
@@ -113,6 +103,98 @@ struct GemerktListe: View {
     }
 
     // MARK: Kopf
+
+    /// Erste Zeile wie im Web (Entwurf A 08.12.): Suchfeld „In Gemerkt suchen …“, rechts + und ×
+    private var kopfZeile: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").fein(16).foregroundStyle(Farbe.leise)
+                TextField("In Gemerkt suchen …", text: $suche)
+                    .submitLabel(.search)
+                if !suche.isEmpty {
+                    Button { suche = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Farbe.leise) }
+                        .buttonStyle(.plain).accessibilityLabel("Suche leeren")
+                }
+            }
+            .padding(.horizontal, 14).frame(height: 44)
+            .glassEffect(.regular.interactive(), in: Capsule())
+            if kannAendern {
+                Button { sucheOffen = true } label: {
+                    Image(systemName: "plus").fein(18).frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: Circle())
+                .accessibilityLabel("Ort suchen und merken")
+            }
+            Button(role: .close) { schliessen() }
+                .buttonStyle(.glass).buttonBorderShape(.circle)
+                .accessibilityLabel("Schließen")
+        }
+        .foregroundStyle(Farbe.text)
+        .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 4)
+    }
+
+    /// „Passt zu So 13.12.“: nahe offene Orte als Kärtchen mit „+ Tag n“ (`gmCards`)
+    @ViewBuilder private var passtZu: some View {
+        if let k = bezugTag, let t = aktuell.tage.first(where: { $0.schluessel == k }) {
+            let bezug = aktuell.gemerktBezug(tag: k)
+            let vorschlaege = gefiltert(.offen)
+                .compactMap { o in Reise.gemerktEntfernung(o, bezug).map { (o, $0) } }
+                .filter { $0.1 < 5_000 }
+                .sorted { $0.1 < $1.1 }
+                .prefix(5)
+            if !vorschlaege.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Passt zu \(Datum.kurz(k))").font(.footnote.weight(.medium)).foregroundStyle(Farbe.leise)
+                        .padding(.horizontal, 20)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) {
+                            ForEach(Array(vorschlaege), id: \.0.id) { o, d in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Image(systemName: Kategorie.symbol(o)).fein(15).foregroundStyle(Farbe.leise)
+                                        .frame(width: 28, height: 28).background(Farbe.feld, in: Circle())
+                                    Button { gewaehlt(o); schliessen() } label: {
+                                        Text(o.name).font(.system(size: 15, weight: .medium)).foregroundStyle(Farbe.text).lineLimit(1)
+                                    }
+                                    .buttonStyle(.plain)
+                                    Text(Geo.text(d)).font(.footnote).foregroundStyle(Farbe.leise)
+                                    if kannAendern {
+                                        Button { reiseAendern(.einplanen(ort: o.id, tag: k), modell, frage: $frage, meldung: $meldung) } label: {
+                                            Text("+ Tag \(t.nummer)").font(.footnote.weight(.semibold)).foregroundStyle(Farbe.akzent)
+                                                .padding(.horizontal, 10).padding(.vertical, 5)
+                                                .background(Farbe.akzent.opacity(0.12), in: Capsule())
+                                        }
+                                        .buttonStyle(.plain)
+                                        .padding(.top, 2)
+                                    }
+                                }
+                                .padding(12)
+                                .frame(width: 148, alignment: .leading)
+                                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                }
+                .padding(.vertical, 6)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+        }
+    }
+
+    /// Abschnitt „West Village · 1“ mit Entfernung des nächsten Orts rechts (`gm-sec h4`)
+    private func abschnittKopf(_ a: GemerktAbschnitt) -> some View {
+        let titel = ordnung == .kategorie ? (a.titel.isEmpty ? "Ohne Kategorie" : Kategorie.name(a.titel)) : (a.titel.isEmpty ? "Alle" : a.titel)
+        let bezug = aktuell.gemerktBezug(tag: bezugTag)
+        let d = a.orte.compactMap { Reise.gemerktEntfernung($0, bezug) }.min()
+        return HStack {
+            Text("\(titel) · \(a.orte.count)").font(.system(size: 17, weight: .semibold)).foregroundStyle(Farbe.text)
+            Spacer()
+            if let d, ordnung != .entfernung { Text(Geo.text(d)).font(.footnote).foregroundStyle(Farbe.leise) }
+        }
+        .textCase(nil)
+    }
 
     /// Kategorien als runde Knöpfe mit Zahl, „Alle“ vorn (`gmHead`)
     private var kategorieLeiste: some View {
@@ -150,6 +232,9 @@ struct GemerktListe: View {
                         Text("\(s.titel) · \(gefiltert(s).count)").tag(s)
                     }
                 }
+                if kannAendern {
+                    Button { zieleOffen = true } label: { Label("Aus deinen Zielen übernehmen", systemImage: "square.and.arrow.down") }
+                }
             } label: {
                 HStack(spacing: 4) {
                     Text("\(stand.titel) · \(gefiltert(stand).count)").font(.system(size: 15, weight: .semibold))
@@ -164,6 +249,7 @@ struct GemerktListe: View {
                         Text(o.titel).tag(o.rawValue)
                     }
                 }
+                Section("Aktionen") { aktionen }
             } label: {
                 HStack(spacing: 4) {
                     Text("Nach ").foregroundStyle(Farbe.leise) + Text(ordnung.titel).foregroundStyle(Farbe.text).bold()
@@ -176,24 +262,18 @@ struct GemerktListe: View {
     }
 
     /// Aktionen (`gmSortMenu` › Aktionen)
-    private var mehrMenue: some View {
-        Menu {
-            if kannAendern {
-                Button { verteilenOffen = true } label: { Label("Auf Tage verteilen", systemImage: "calendar") }
-                    .disabled(aktuell.tage.count < 2 || gefiltert(.offen).isEmpty)
-                Button { zieleOffen = true } label: { Label("Aus deinen Zielen übernehmen", systemImage: "square.and.arrow.down") }
-            }
-            Button { zieleSeite = true } label: { Label("Gemerkte Ziele", systemImage: "bookmark") }
-            let zeigt = gefiltert(stand)
-            if let url = GemerktTeilen.link(name: aktuell.name, von: ProfilLader.shared.profil(modell?.ich ?? "")?.name ?? "", orte: zeigt) {
-                ShareLink(item: url, subject: Text(aktuell.name), message: Text(GemerktTeilen.text(name: aktuell.name, anzahl: min(zeigt.count, 80)))) {
-                    Label("Angezeigte als Link teilen", systemImage: "square.and.arrow.up")
-                }
-            }
-        } label: {
-            Image(systemName: "ellipsis")
+    @ViewBuilder private var aktionen: some View {
+        if kannAendern {
+            Button { verteilenOffen = true } label: { Label("Auf Tage verteilen", systemImage: "calendar") }
+                .disabled(aktuell.tage.count < 2 || gefiltert(.offen).isEmpty)
         }
-        .accessibilityLabel("Mehr")
+        let zeigt = gefiltert(stand)
+        if let url = GemerktTeilen.link(name: aktuell.name, von: ProfilLader.shared.profil(modell?.ich ?? "")?.name ?? "", orte: zeigt) {
+            ShareLink(item: url, subject: Text(aktuell.name), message: Text(GemerktTeilen.text(name: aktuell.name, anzahl: min(zeigt.count, 80)))) {
+                Label("Angezeigte teilen", systemImage: "square.and.arrow.up")
+            }
+        }
+        Button { zieleSeite = true } label: { Label("Gemerkte Ziele", systemImage: "bookmark") }
     }
 
     // MARK: Zeilen
