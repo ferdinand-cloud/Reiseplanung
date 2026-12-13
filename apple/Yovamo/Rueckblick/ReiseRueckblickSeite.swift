@@ -60,16 +60,9 @@ struct ReiseRueckblickSeite: View {
 
     // MARK: Teile
 
-    /// Obere Leiste (`.rc-bar`): × links, rechts „PDF“ und „▶ Als Story“
+    /// Obere Leiste (`.rc-bar`): links „PDF“ und „▶ Als Story“, × rechts
     private var leiste: some View {
         HStack(spacing: 8) {
-            Button { schliessen() } label: {
-                Image(systemName: "xmark").font(.system(size: 16, weight: .medium)).frame(width: 40, height: 40)
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: Circle())
-            .accessibilityLabel("Schließen")
-            Spacer()
             if !beobachter {
                 Button { pdf = true } label: {
                     Text("PDF").font(.system(size: 14, weight: .semibold)).padding(.horizontal, 14).frame(height: 40)
@@ -84,6 +77,14 @@ struct ReiseRueckblickSeite: View {
             }
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: Capsule())
+            Spacer()
+            // × immer oben rechts (Prüfliste apple/README.md Punkt 1; Web hat es links)
+            Button { schliessen() } label: {
+                Image(systemName: "xmark").font(.system(size: 16, weight: .medium)).frame(width: 40, height: 40)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: Circle())
+            .accessibilityLabel("Schließen")
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 14)
