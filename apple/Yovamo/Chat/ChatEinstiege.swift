@@ -122,6 +122,7 @@ struct ReiseTeilenWahl: View {
         let L = reisen.filter { !$0.geloescht && !$0.istZiel && $0.mitglieder.contains(ich) && !$0.beobachter.contains(ich) }
         NavigationStack {
             List {
+              Section {
                 if let fehler { Text(fehler).foregroundStyle(Farbe.loeschen) }
                 if L.isEmpty { Text("Keine eigenen Reisen").foregroundStyle(Farbe.leise) }
                 ForEach(L) { r in
@@ -139,8 +140,9 @@ struct ReiseTeilenWahl: View {
                     }
                     .disabled(laedt != nil)
                 }
-            } footer: {
+              } footer: {
                 Text("Nur ansehen: Titel, Zeitraum, Ziele und Tagesplan, Stand jetzt – ohne Fotos, private Orte und Notizen.")
+              }
             }
             .navigationTitle("Reise teilen")
             .navigationBarTitleDisplayMode(.inline)
