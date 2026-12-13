@@ -14,6 +14,7 @@ struct ProfilSeite: View {
     @State private var beitraege = BeitraegeModell()
     @State private var welt = WeltModell()
     @State private var pfad = NavigationPath()
+    @State private var kontoLoeschen = false
     private var freunde: FreundeModell { FreundeModell.shared }
 
     var body: some View {
@@ -41,6 +42,7 @@ struct ProfilSeite: View {
                             Link(destination: Rechtliches.datenschutz) { Label("Datenschutz", systemImage: "hand.raised") }
                             Link(destination: Rechtliches.impressum) { Label("Impressum und Kontakt", systemImage: "info.circle") }
                         }
+                        Button("Konto löschen", systemImage: "trash", role: .destructive) { kontoLoeschen = true }
                         Button("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
                             FreundeModell.shared.stoppen()
                             ProfilLader.shared.allesStoppen()
@@ -58,6 +60,14 @@ struct ProfilSeite: View {
             }
             .navigationDestination(for: FreundeZiel.self) { _ in
                 FreundeListe(uid: uid)
+            }
+        }
+        .sheet(isPresented: $kontoLoeschen) {
+            KontoLoeschenBereich {
+                kontoLoeschen = false
+                FreundeModell.shared.stoppen()
+                ProfilLader.shared.allesStoppen()
+                konto.abmelden()
             }
         }
         .task(id: uid) {
