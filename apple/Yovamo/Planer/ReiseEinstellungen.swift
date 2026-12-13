@@ -40,7 +40,7 @@ struct ReiseEinstellungen: View {
                 TitelBild(reise: reise)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
-                    .overlay(alignment: .topTrailing) {
+                    .overlay(alignment: .bottomTrailing) {
                         if kannAendern {
                             Button { titelbildOffen = true } label: {
                                 Label("Ändern", systemImage: "camera")
@@ -55,7 +55,7 @@ struct ReiseEinstellungen: View {
             Section("Name") {
                 if kannNamen {
                     TextField("Name der Reise", text: $name)
-                        .font(.system(size: 15.5))
+                        .font(.system(size: 19, weight: .bold))
                         .submitLabel(.done)
                         .focused($nameFokus)
                         .onSubmit(nameSpeichern)
@@ -66,25 +66,7 @@ struct ReiseEinstellungen: View {
                         .foregroundStyle(Farbe.text)
                 }
             }
-            if nachgetragen && reise.start.isEmpty {
-                Section("Wann") {
-                    Text(Nachtragen.listenText(reise.roh) ?? "Nachgetragen")
-                        .font(.system(size: 15.5)).foregroundStyle(Farbe.text)
-                }
-            } else if !reise.istOption || kannAendern {
-                Section("Zeitraum") {
-                    Button { zeitraumOffen = true } label: {
-                        HStack {
-                            Text(reise.istOption ? "Noch offen" : Zeitraum.text(start: reise.start, ende: reise.ende) ?? "Noch offen")
-                                .font(.system(size: 15.5)).foregroundStyle(Farbe.text)
-                            Spacer()
-                            if !reise.istOption { Text(Datum.naechteText(reise.naechteGesamt)).font(.system(size: 13.5)).foregroundStyle(Farbe.leise) }
-                            if kannAendern { Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.leise.opacity(0.6)) }
-                        }
-                    }
-                    .disabled(!kannAendern)
-                }
-            }
+            // Zeitraum ändern: im Planer (Knopf „Zeitraum“), wie in der Web-App
             Section("Personen") {
                 NavigationLink {
                     PersonenListe(titel: "Mitreisende", uids: mitreisende, einladungen: einladungenMit, personen: personen,
@@ -158,6 +140,15 @@ struct ReiseEinstellungen: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Reise-Einstellungen")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text("Reise-Einstellungen").font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
+                    Text(reise.name).font(.system(size: 12)).foregroundStyle(Farbe.leise).lineLimit(1)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
         .onAppear { name = reise.name }
         .onChange(of: reise.name) { _, n in if !nameFokus { name = n } }
         .sheet(isPresented: $zeitraumOffen) {
