@@ -2,8 +2,8 @@ import SwiftUI
 import YovamoKern
 
 /// Reise-Einstellungen (Vorbild `plSetHTML`): Titelbild, Name, Personen (Mitreisende, Beobachter mit Rollen),
-/// was Beobachter sehen, Status. Name (Besitzer/Admins) und Zeitraum (Mitreisende) lassen sich ändern;
-/// Einladen, Rollen, Status, Verlassen und Löschen kommen als Nächstes.
+/// was Beobachter sehen, Status, bei nachgetragenen Reisen „Wer sieht die Reise“ (`rnFrei`). Ändern nach Rolle
+/// wie die Web-App; Löschen geht vorerst in der Web-App.
 struct ReiseEinstellungen: View {
     let kopf: ReiseKopf
     let reise: Reise
@@ -20,6 +20,9 @@ struct ReiseEinstellungen: View {
     private var kannNamen: Bool { kannAendern && (modell?.darfVerwalten ?? false) }
     private var fertig: Bool { ReiseBearbeiten.istAbgeschlossen(reise.roh.objekt ?? [:], heute: heuteSchluessel()) }
     @State private var verlassenFrage = false
+    @State private var alleFragen = false
+    private var nachgetragen: Bool { reise.roh["nach"]?.istWahr == true }
+    private var frei: String { reise.roh["frei"]?.text ?? "p" }
 
     private var mitreisende: [String] {
         let rang: (String) -> Int = { u in u == personen.besitzer ? 0 : personen.admins.contains(u) ? 1 : 2 }
@@ -49,7 +52,12 @@ struct ReiseEinstellungen: View {
                         .foregroundStyle(Farbe.text)
                 }
             }
-            if !reise.istOption || kannAendern {
+            if nachgetragen && reise.start.isEmpty {
+                Section("Wann") {
+                    Text(Nachtragen.listenText(reise.roh) ?? "Nachgetragen")
+                        .font(.system(size: 15.5)).foregroundStyle(Farbe.text)
+                }
+            } else if !reise.istOption || kannAendern {
                 Section("Zeitraum") {
                     Button { zeitraumOffen = true } label: {
                         HStack {
@@ -80,6 +88,25 @@ struct ReiseEinstellungen: View {
                 } label: {
                     zeile("eye", "Beobachter",
                           personen.beobachter.isEmpty && einladungenBeob.isEmpty ? "Noch niemand" : anzahl(personen.beobachter.count, einladungenBeob.count))
+                }
+            }
+            if nachgetragen && kannNamen {
+                Section {
+                    Picker("Wer sieht die Reise", selection: Binding(get: { frei }, set: { v in
+                        guard v != frei else { return }
+                        if v == "a" { alleFragen = true } else { freigeben(v) }
+                    })) {
+                        Text("Privat").tag("p")
+                        Text("Freunde").tag("f")
+                        Text("Alle").tag("a")
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                } header: {
+                    Text("Wer sieht die Reise")
+                } footer: {
+                    Text("Freigabe zeigt die ganze Reise. Einzelne Orte und Fotos können privat bleiben.")
                 }
             }
             Section("Status") {
@@ -132,6 +159,18 @@ struct ReiseEinstellungen: View {
         } message: {
             Text("Du verlierst den Zugang zur Reise. Orte, die du hinzugefügt hast, und deine Fotos, Kommentare und Likes bleiben für die anderen bestehen.")
         }
+        }
+        .alert("Für alle sichtbar?", isPresented: $alleFragen) {
+            Button("Abbrechen", role: .cancel) {}
+            Button("Für alle") { freigeben("a") }
+        } message: {
+            Text("Alle Nutzer der App sehen die Orte dieser Reise mit deinen Bewertungen. Einzeln private Orte und Fotos bleiben privat. Du kannst das jederzeit zurücknehmen.")
+        }
+    }
+
+    private func freigeben(_ v: String) {
+        guard let m = modell else { return }
+        reiseAendern(.freigabe(wert: v, uid: m.ich), m, frage: $frage, meldung: $meldung)
     }
 
     private func verlassen() {

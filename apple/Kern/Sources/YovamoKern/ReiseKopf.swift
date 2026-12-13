@@ -28,6 +28,10 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
     public let geaendert: Date?
     /// Namen der Ziele (`orte[].n`)
     public let ziele: [String]
+    /// Nachgetragene Reise: ungefähre Zeit für Listen („ca. Juli 2015“, sonst „Nachgetragen“), nil = keine
+    public let ungefaehr: String?
+    /// Nachgetragene Reise: Jahr zum Gruppieren (aus `pz`), leer wenn unbekannt
+    public let ungefaehrJahr: String
 
     /// Liest ein Firestore-Dokument (`data()`), tolerant gegenüber fehlenden oder falsch getypten Feldern.
     public init(id: String, felder: [String: Any]) {
@@ -53,6 +57,10 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
         }
         let orte = inhalt["orte"] as? [[String: Any]] ?? []
         self.ziele = orte.compactMap { ($0["n"] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+        let roh = JSONWert(beliebig: inhalt)
+        self.ungefaehr = Nachtragen.listenText(roh)
+        let pz = Nachtragen.Zeit(roh["pz"])
+        self.ungefaehrJahr = pz?.von.map { String($0.prefix(4)) } ?? pz?.jahr.map(String.init) ?? ""
     }
 
     /// Wie `tripStatus` in src/teile/03-kategorien-zustand.js.

@@ -439,6 +439,8 @@ extension ReiseBearbeiten {
             var v = o["obsV"]?.objekt ?? [:]
             v[k] = w
             o["obsV"] = .objekt(v)
+        case .freigabe(let v, let uid):
+            Nachtragen.freigeben(&o, wert: v, uid: uid)
         case .erledigt, .wegart, .zielVerkehr:
             return
         }

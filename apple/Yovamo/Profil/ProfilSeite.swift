@@ -16,6 +16,7 @@ struct ProfilSeite: View {
     @State private var pfad = NavigationPath()
     @State private var kontoLoeschen = false
     @State private var neueReise = false
+    @State private var nachtragen = false
     private var freunde: FreundeModell { FreundeModell.shared }
 
     var body: some View {
@@ -36,7 +37,10 @@ struct ProfilSeite: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { neueReise = true } label: { Image(systemName: "plus") }
+                    Menu {
+                        Button { neueReise = true } label: { Label("Neue Reise", systemImage: "suitcase") }
+                        Button { nachtragen = true } label: { Label("Reise nachtragen", systemImage: "clock.arrow.circlepath") }
+                    } label: { Image(systemName: "plus") }
                         .accessibilityLabel("Neue Reise")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -67,6 +71,9 @@ struct ProfilSeite: View {
         }
         .sheet(isPresented: $neueReise) {
             NeueReiseBlatt(uid: uid) { _ in neueReise = false }
+        }
+        .sheet(isPresented: $nachtragen) {
+            NachtragenBlatt(uid: uid) { _ in nachtragen = false }
         }
         .sheet(isPresented: $kontoLoeschen) {
             KontoLoeschenBereich {
@@ -155,7 +162,7 @@ private struct EigeneReisen: View {
             } else if let f = modell.fehler {
                 ProfilLeer(text: f)
             } else if liste.isEmpty {
-                ProfilLeer(text: beobachtet ? "Du beobachtest noch keine Reise." : "Noch keine eigene Reise. Lege sie vorerst in der Web-App an.")
+                ProfilLeer(text: beobachtet ? "Du beobachtest noch keine Reise." : "Noch keine eigene Reise. Mit + legst du eine an oder trägst eine vergangene nach.")
             } else {
                 ForEach(Self.gruppen(liste), id: \.titel) { g in
                     Text(g.titel).font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise).padding(.top, 4)
@@ -192,17 +199,23 @@ private struct EigeneReisen: View {
             case .vorbei: 3
             }
         }
+        // nachgetragene Reisen ohne Zeitraum: Jahr der ungefähren Zeit (`rnKey`)
+        func jahr(_ r: ReiseKopf) -> String {
+            let d = String((r.start.isEmpty ? r.ende : r.start).prefix(4))
+            return d.isEmpty ? r.ungefaehrJahr : d
+        }
         func titel(_ r: ReiseKopf) -> String {
             switch rang(r) {
             case 0: "Unterwegs"
             case 1: "Geplant"
             case 2: "Ohne Termin"
-            default: String((r.start.isEmpty ? r.ende : r.start).prefix(4)).isEmpty ? "Abgeschlossen" : String((r.start.isEmpty ? r.ende : r.start).prefix(4))
+            default: jahr(r).isEmpty ? "Abgeschlossen" : jahr(r)
             }
         }
         let sortiert = l.sorted { a, b in
             let ra = rang(a), rb = rang(b)
             if ra != rb { return ra < rb }
+            if ra == 3 { let ja = jahr(a), jb = jahr(b); if ja != jb { return ja > jb } }
             return ra == 1 ? a.start < b.start : a.start > b.start
         }
         var r: [Gruppe] = []

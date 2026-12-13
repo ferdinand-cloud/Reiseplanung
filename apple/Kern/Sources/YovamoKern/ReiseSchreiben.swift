@@ -126,6 +126,8 @@ public enum ReiseAenderung: Sendable, Equatable {
     case statusUmschalten(heute: String)
     /// Was Beobachter sehen (`obsV`): `plan` = "done"/"today"/"all", `akt`/`ort`/`sum` = an/aus
     case beobachterSicht(schluessel: String, wert: JSONWert)
+    /// Wer sieht die (nachgetragene) Reise (`rnFreiApply`): "p" nur ich, "f" Freunde, "a" alle
+    case freigabe(wert: String, uid: String)
 
     // Platzhalter (17b-platzhalter.js)
     /// Alternative wählen (`slotPick`, ist schon eine gewählt: erst zurück wie `slotSwap`); `neueId` für einen weiteren Besuch

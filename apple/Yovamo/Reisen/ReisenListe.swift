@@ -86,6 +86,7 @@ struct ReiseZeile: View {
     private var zweiteZeile: String {
         var teile: [String] = []
         if let z = Zeitraum.text(start: reise.start, ende: reise.ende) { teile.append(z) }
+        else if let u = reise.ungefaehr { teile.append(u) }
         if reise.ziele.count > 1 { teile.append(reise.ziele.joined(separator: " · ")) }
         if reise.status(heute: heuteSchluessel()) == .option { teile.append("Option") }
         return teile.isEmpty ? "Kein Zeitraum" : teile.joined(separator: " · ")
