@@ -12,7 +12,7 @@ func chatVorschau(_ name: String) -> AnyView? {
     case "chat-liste":
         return AnyView(ChatSeite(uid: ChatBeispiel.ich, reisen: ReisenModell()))
     case "chat-verlauf":
-        return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) })
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [ChatBeispiel.reise]) })
     case "chat-gruppe":
         return AnyView(NavigationStack { GespraechAnsicht(cid: "g_lissabon", modell: m, reisen: []) })
     case "chat-info":
@@ -36,17 +36,20 @@ func chatVorschau(_ name: String) -> AnyView? {
                 ReiseTeilenWahl(reisen: [k], ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich], name: { m.name($0) }) { _, _ in }
             })
     case "chat-suche":
-        // Suche wie Web-Bild 11: Abschnitte „Chats“ und „Nachrichten“
+        // Suche wie Web-Bild 11: Abschnitte „Chats“ und „Nachrichten“. Ist die Hauptseite „Chats“ (Reiter) mit eingegebenem
+        // Suchwort – wie chat-liste ohne Zurück und ohne ×, rechts oben „+“
         return AnyView(NavigationStack {
             ChatListe(modell: m, reisen: [], suche: "an", archiv: false)
                 .navigationTitle("Chats")
                 .navigationBarTitleDisplayMode(.large)
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button {} label: { Image(systemName: "plus") } } }
         })
     case "chat-reise-rolle":
         // zweiter Schritt wie die Web-App (cxTripDraw): Reise oben, darunter „anna bekommt die Reise“ und die Rollen
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [ChatBeispiel.reise]) }
             .sheet(isPresented: .constant(true)) {
-                NavigationStack {
+                // in der App per Push aus der Reise-Liste des Blatts: ‹ Zurück links, daher kein × (Ferdinand 13.12. 20:44)
+                VorschauGeschoben(titel: "Reise teilen") {
                     ReiseTeilenRolleSeite(kopf: ChatBeispiel.reise, ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich], name: { m.name($0) }) { _, _ in }
                 }
             })
@@ -59,7 +62,7 @@ enum ChatBeispiel {
     static let ich = "u_me"
     /// Beispielreise (Daten und Ziele stehen wie im echten Dokument im JSON-Text)
     static var reise: ReiseKopf {
-        let json = "{\"name\":\"Testreise\",\"start\":\"\(tag(-2))\",\"end\":\"\(tag(3))\",\"orte\":[{\"n\":\"New York\"}]}"
+        let json = "{\"name\":\"Testreise\",\"start\":\"\(tag(-2))\",\"end\":\"\(tag(3))\",\"orte\":[{\"n\":\"New York\"}],\"places\":{\"p1\":{\"n\":\"Katz Deli\",\"c\":\"essen\",\"la\":40.7223,\"lo\":-73.9874}}}"
         return ReiseKopf(id: "t_test", felder: ["name": "Testreise", "json": json, "members": [ich], "owner": ich])
     }
 

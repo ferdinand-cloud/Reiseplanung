@@ -286,11 +286,12 @@ struct KartenUnten: View {
     let tagebuch: () -> Void
     @Binding var plusOffen: Bool
     var plusAktion: (PlusAktion) -> Void = { _ in }
+    var tavi: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 10) {
             Group {
-            Button {} label: {
+            Button(action: tavi) {
                 Image("tavi")
                     .resizable()
                     .scaledToFit()

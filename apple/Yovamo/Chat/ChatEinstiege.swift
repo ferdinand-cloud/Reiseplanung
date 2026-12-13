@@ -61,6 +61,42 @@ struct ReisechatVollbild: View {
 }
 
 /// „An Chat senden“: Liste der Chats; Tipp sendet die vorbereitete Nachricht (z. B. Ort aus `ChatTeilen.ort(…)`).
+/// „Im Chat schicken“ für ein Reisefoto (Foto-Ansicht, phsend → chPhSendTo): baut die Foto-Nachricht und zeigt dann
+/// die Chat-Auswahl von AnChatSenden. Einbau: `.sheet(isPresented: $x) { FotoAnChatSenden(uid: ich, reise: r, foto: f) }`
+struct FotoAnChatSenden: View {
+    let uid: String
+    let reise: String
+    let foto: String
+    @State private var nachricht: (nachricht: [String: Any], vorschau: String)?
+    @State private var fehlt = false
+    @Environment(\.dismiss) private var schliessen
+
+    var body: some View {
+        Group {
+            if let n = nachricht {
+                AnChatSenden(uid: uid, nachricht: n.nachricht, vorschau: n.vorschau)
+            } else {
+                NavigationStack {
+                    Group {
+                        if fehlt {
+                            ContentUnavailableView("Foto nicht gefunden", systemImage: "photo",
+                                                   description: Text("Private Fotos und Orte lassen sich nicht im Chat schicken."))
+                        } else {
+                            ProgressView()
+                        }
+                    }
+                    .navigationTitle("An Chat senden")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+                }
+            }
+        }
+        .task(id: foto) {
+            if let n = await ChatFotoNachricht.bauen(reise: reise, foto: foto) { nachricht = n } else { fehlt = true }
+        }
+    }
+}
+
 struct AnChatSenden: View {
     let uid: String
     /// Nachricht ohne from/at, z. B. ["place": ChatTeilen.ort(…)]
