@@ -2,10 +2,9 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1129** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (2)
+## Wartet auf deine Entscheidung (1)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
-- [Push-Mitteilungen der iPhone-App gestalten](wartet-auf-dich/2026-12-13-push-design.md) – Design der Push-Mitteilungen je Thema (zuerst Chat A/B/C) · Vorschläge in Projektdateien push-design-iphone/ und docs/PUSH-DESIGN.md · Thread: Push-Mitteilungen der iPhone-App gestalten
 
 ## Zu testen am iPhone (48)
 

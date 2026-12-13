@@ -258,7 +258,7 @@ struct TippSchicken: View {
             }
             .padding(16)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .hauptAktionUnten {
             HauptAktion(titel: "Tipp schicken", symbol: "lightbulb") { withAnimation(Bewegung.bereich) { schreiben = true } }
         }
     }
@@ -331,7 +331,7 @@ struct TippSchicken: View {
             }
             if let fehler { Section { Text(fehler).foregroundStyle(Farbe.loeschen) } }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .hauptAktionUnten {
             HauptAktion(titel: arbeitet ? "Sendet …" : (anzahl > 1 ? "\(anzahl) Tipps schicken" : "Tipp schicken"), symbol: "paperplane") {
                 Task { await senden(x) }
             }
