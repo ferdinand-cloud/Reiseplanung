@@ -14,8 +14,11 @@ nonisolated enum Farbe {
     static let feld = Color(red: 118 / 255, green: 118 / 255, blue: 128 / 255).opacity(0.12)
 
     /// Tagesfarben 1–7, ab Tag 8 wiederholt (`dayColor` % 7)
-    static let tage: [Color] = [0xD69189, 0x86B496, 0xD8A06C, 0x8DA4D0, 0xAC98D0, 0xD2BC70, 0xA99A8C].map { Color(hex: $0) }
+    static let tageHex: [UInt32] = [0xD69189, 0x86B496, 0xD8A06C, 0x8DA4D0, 0xAC98D0, 0xD2BC70, 0xA99A8C]
+    static let tage: [Color] = tageHex.map { Color(hex: $0) }
     static func tag(_ nummer: Int) -> Color { tage[((nummer - 1) % 7 + 7) % 7] }
+    /// Tagesfarbe als Zahl (Karte: MapLibre-Ebenen)
+    static func tagHex(_ nummer: Int) -> UInt32 { tageHex[((nummer - 1) % 7 + 7) % 7] }
 
     private static func dyn(hell: UInt32, dunkel: UInt32) -> Color {
         Color(uiColor: UIColor { @Sendable merkmale in

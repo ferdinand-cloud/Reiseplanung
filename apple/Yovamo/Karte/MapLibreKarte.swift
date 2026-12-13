@@ -1,0 +1,336 @@
+import SwiftUI
+import UIKit
+import MapLibre
+
+// Karte wie die Web-App (Ferdinand 13.12.2026 18:39): MapLibre Native statt Apple Karten.
+// Web: 10-karte.js (STYLE_URL Positron, Globus weit rausgezoomt, globeMinZ), 13-kartenpunkte.js (Stopps), 14-wege-orte.js (Wege).
+// Globus: nur im MapLibre-Globus-Build (project.yml, 2026.11.2-globe) über das Stil-Feld "projection".
+
+/// Was die Karte zeigt. Werte statt Objekte: nur bei Änderung wird neu gezeichnet.
+nonisolated struct KartenInhalt: Equatable, Sendable {
+    nonisolated struct Koord: Equatable, Sendable {
+        let breite: Double
+        let laenge: Double
+    }
+    /// Stopp des Tages: nummerierter Kreis in der Tagesfarbe (Web: Punkte im SVG-Overlay)
+    nonisolated struct Stopp: Equatable, Sendable {
+        let id: String
+        let nummer: Int
+        let farbe: UInt32
+        let erledigt: Bool
+        let lage: Koord
+    }
+    nonisolated enum LinienArt: String, Sendable {
+        case weg          // Auto: durchgezogen in der Tagesfarbe
+        case wegGestrichelt   // zu Fuß/Rad: gestrichelt in der Tagesfarbe
+        case fahrt        // ÖPNV-Fahrt in Linienfarbe
+        case fussweg      // Fußweg einer Verbindung, grau gestrichelt
+    }
+    nonisolated struct Linie: Equatable, Sendable {
+        let id: String
+        let farbe: UInt32
+        let art: LinienArt
+        let punkte: [Koord]
+    }
+    var stopps: [Stopp] = []
+    var linien: [Linie] = []
+    var gewaehlt: String?
+}
+
+/// Eigene Marken über der Karte (Freunde, Welt-Kreise, Suchtreffer) als SwiftUI-Ansicht
+nonisolated struct KartenMarke: Equatable, Identifiable, Sendable {
+    /// Schlüssel enthält alles, was die Ansicht verändert (z. B. Mitglieder einer Freundesgruppe)
+    let id: String
+    let lage: KartenInhalt.Koord
+}
+
+/// Kamera von außen bewegen (Ersatz für MapCameraPosition)
+@MainActor
+final class KartenSteuerung {
+    weak var karte: MLNMapView?
+    /// Freie Fläche für „alles zeigen“ (Kopf oben, Bedienelemente unten)
+    var rand = UIEdgeInsets(top: 150, left: 70, bottom: 230, right: 50)
+
+    /// Zoomstufe, bei der `meter` die Bildbreite füllen (MapLibre: 512er-Kacheln)
+    static func zoom(meter: Double, breite: Double, bildbreite: Double) -> Double {
+        log2(40_075_016.686 * max(0.05, cos(breite * .pi / 180)) * max(100, bildbreite) / (512 * max(50, meter)))
+    }
+
+    func fliegen(zu k: CLLocationCoordinate2D, meter: Double) {
+        guard let m = karte else { return }
+        let z = Self.zoom(meter: meter, breite: k.latitude, bildbreite: Double(m.bounds.width))
+        m.setCenter(k, zoomLevel: min(18, max(m.minimumZoomLevel, z)), animated: true)
+    }
+
+    /// Alle Punkte ins Bild (Web: k2Fit/zfit)
+    func zeigen(_ p: [CLLocationCoordinate2D]) {
+        guard let m = karte, !p.isEmpty else { return }
+        if p.count == 1 { fliegen(zu: p[0], meter: 1500); return }
+        var c = p
+        m.setVisibleCoordinates(&c, count: UInt(c.count), edgePadding: rand, animated: true)
+    }
+
+    /// Weit raus auf den Globus (Welt-Ansicht), Mitte auf `k`
+    func globus(_ k: CLLocationCoordinate2D) {
+        guard let m = karte else { return }
+        m.setCenter(k, zoomLevel: m.minimumZoomLevel, animated: true)
+    }
+
+    /// Sichtbare Breite in Metern (Bündeln der Freunde)
+    var breiteMeter: Double {
+        guard let m = karte else { return 20_000 }
+        let b = m.visibleCoordinateBounds
+        let breite = (b.ne.latitude + b.sw.latitude) / 2
+        return abs(b.ne.longitude - b.sw.longitude) * 111_320 * max(0.05, cos(breite * .pi / 180))
+    }
+}
+
+struct MapLibreKarte: UIViewRepresentable {
+    static let stilAdresse = URL(string: "https://tiles.openfreemap.org/styles/positron")!
+
+    let inhalt: KartenInhalt
+    let steuerung: KartenSteuerung
+    var marken: [KartenMarke] = []
+    var markenAnsicht: (KartenMarke) -> AnyView = { _ in AnyView(EmptyView()) }
+    var stoppGetippt: (String?) -> Void = { _ in }
+    var markeGetippt: (KartenMarke) -> Void = { _ in }
+    var kameraFertig: () -> Void = {}
+
+    func makeCoordinator() -> Koordinator { Koordinator() }
+
+    func makeUIView(context: Context) -> MLNMapView {
+        let m = MLNMapView(frame: .zero)
+        m.delegate = context.coordinator
+        // Hinweis „© OpenStreetMap“ zeigt die Seite selbst als Text (sichtbar ohne Antippen, Lizenzprüfung 12.12.)
+        m.logoView.isHidden = true
+        m.attributionButton.isHidden = true
+        m.compassViewPosition = .topRight
+        m.compassViewMargins = CGPoint(x: 14, y: 120)
+        let tipp = UITapGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.getippt(_:)))
+        for g in m.gestureRecognizers ?? [] where (g as? UITapGestureRecognizer)?.numberOfTapsRequired == 2 {
+            tipp.require(toFail: g)
+        }
+        m.addGestureRecognizer(tipp)
+        steuerung.karte = m
+        context.coordinator.eltern = self
+        context.coordinator.stilLaden(m)
+        return m
+    }
+
+    func updateUIView(_ m: MLNMapView, context: Context) {
+        context.coordinator.eltern = self
+        context.coordinator.anwenden(m)
+    }
+
+    // MARK: Koordinator
+
+    final class Koordinator: NSObject {
+        var eltern: MapLibreKarte?
+        private var stilFertig = false
+        private var gezeichnet: KartenInhalt?
+        private var markenStand: [String: MarkenPunkt] = [:]
+
+        func stilLaden(_ m: MLNMapView) {
+            // Stil holen und Globus einschalten (Web: map.setProjection({type:"globe"}))
+            Task { [weak m] in
+                var json: String?
+                if let antwort = try? await URLSession.shared.data(from: MapLibreKarte.stilAdresse),
+                   (antwort.1 as? HTTPURLResponse)?.statusCode == 200,
+                   var stil = (try? JSONSerialization.jsonObject(with: antwort.0)) as? [String: Any] {
+                    stil["projection"] = ["type": "globe"]
+                    if let neu = try? JSONSerialization.data(withJSONObject: stil) { json = String(data: neu, encoding: .utf8) }
+                }
+                guard let m else { return }
+                if let json { m.styleJSON = json } else { m.styleURL = MapLibreKarte.stilAdresse }
+            }
+        }
+
+        /// Weitestes Rauszoomen: Globus etwa 90 % der kürzeren Bildseite (Web: globeMinZ)
+        func mindestZoom(_ m: MLNMapView) {
+            let s = min(m.bounds.width, m.bounds.height)
+            guard s > 50 else { return }
+            m.minimumZoomLevel = max(0, log2(1.02 * Double(s) * .pi / 512))
+        }
+
+        @objc func getippt(_ g: UITapGestureRecognizer) {
+            guard let m = g.view as? MLNMapView, stilFertig else { return }
+            let p = g.location(in: m)
+            let r = CGRect(x: p.x - 14, y: p.y - 14, width: 28, height: 28)
+            let f = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.stoppKreis])
+            eltern?.stoppGetippt(f.first?.attribute(forKey: "id") as? String)
+        }
+
+        func anwenden(_ m: MLNMapView) {
+            mindestZoom(m)
+            markenAbgleichen(m)
+            guard stilFertig, let e = eltern, gezeichnet != e.inhalt, let stil = m.style else { return }
+            gezeichnet = e.inhalt
+            (stil.source(withIdentifier: Ebene.stoppQuelle) as? MLNShapeSource)?.shape = Self.stoppForm(e.inhalt)
+            (stil.source(withIdentifier: Ebene.linienQuelle) as? MLNShapeSource)?.shape = Self.linienForm(e.inhalt)
+        }
+
+        // MARK: Ebenen
+
+        enum Ebene {
+            static let stoppQuelle = "yv-stopps"
+            static let linienQuelle = "yv-linien"
+            static let stoppKreis = "yv-stopp-kreis"
+            static let stoppZahl = "yv-stopp-zahl"
+            static let wegVoll = "yv-weg-voll"
+            static let wegStrich = "yv-weg-strich"
+            static let fahrtRand = "yv-fahrt-rand"
+            static let fahrt = "yv-fahrt"
+            static let fussweg = "yv-fussweg"
+        }
+
+        func ebenenAnlegen(_ stil: MLNStyle) {
+            let sq = MLNShapeSource(identifier: Ebene.stoppQuelle, shape: nil, options: nil)
+            let lq = MLNShapeSource(identifier: Ebene.linienQuelle, shape: nil, options: nil)
+            stil.addSource(sq)
+            stil.addSource(lq)
+            // Unter die ersten Beschriftungen der Grundkarte, damit Straßennamen lesbar bleiben (Web: Route unter den Namen)
+            let namen = stil.layers.first { ($0 as? MLNSymbolStyleLayer) != nil }
+
+            func linie(_ id: String, art: [String], farbe: NSExpression, breite: Double, strich: [Double]? = nil, deckkraft: Double = 1) -> MLNLineStyleLayer {
+                let l = MLNLineStyleLayer(identifier: id, source: lq)
+                l.predicate = NSPredicate(format: "art IN %@", art)
+                l.lineColor = farbe
+                l.lineWidth = NSExpression(forConstantValue: breite)
+                l.lineCap = NSExpression(forConstantValue: "round")
+                l.lineJoin = NSExpression(forConstantValue: "round")
+                l.lineOpacity = NSExpression(forConstantValue: deckkraft)
+                if let strich { l.lineDashPattern = NSExpression(forConstantValue: strich) }
+                return l
+            }
+            let farbe = NSExpression(mglJSONObject: ["to-color", ["get", "farbe"]])
+            let ebenen: [MLNStyleLayer] = [
+                linie(Ebene.wegVoll, art: [KartenInhalt.LinienArt.weg.rawValue], farbe: farbe, breite: 4),
+                linie(Ebene.wegStrich, art: [KartenInhalt.LinienArt.wegGestrichelt.rawValue], farbe: farbe, breite: 3.5, strich: [0.6, 1.8]),
+                linie(Ebene.fahrtRand, art: [KartenInhalt.LinienArt.fahrt.rawValue], farbe: NSExpression(forConstantValue: UIColor.white), breite: 7.5),
+                linie(Ebene.fahrt, art: [KartenInhalt.LinienArt.fahrt.rawValue], farbe: farbe, breite: 5),
+                linie(Ebene.fussweg, art: [KartenInhalt.LinienArt.fussweg.rawValue], farbe: NSExpression(forConstantValue: UIColor(hex: 0x7E8088)), breite: 3, strich: [0.6, 2])
+            ]
+            for l in ebenen {
+                if let namen { stil.insertLayer(l, below: namen) } else { stil.addLayer(l) }
+            }
+
+            let kreis = MLNCircleStyleLayer(identifier: Ebene.stoppKreis, source: sq)
+            kreis.circleRadius = NSExpression(mglJSONObject: ["case", ["get", "gewaehlt"], 16, 13])
+            kreis.circleColor = farbe
+            kreis.circleStrokeColor = NSExpression(forConstantValue: UIColor.white)
+            kreis.circleStrokeWidth = NSExpression(forConstantValue: 2)
+            kreis.circleOpacity = NSExpression(mglJSONObject: ["case", ["get", "erledigt"], 0.55, 1])
+            kreis.circleStrokeOpacity = kreis.circleOpacity
+            kreis.circlePitchAlignment = NSExpression(forConstantValue: "viewport")
+            stil.addLayer(kreis)
+
+            let zahl = MLNSymbolStyleLayer(identifier: Ebene.stoppZahl, source: sq)
+            zahl.text = NSExpression(mglJSONObject: ["to-string", ["get", "nummer"]])
+            zahl.textFontNames = NSExpression(forConstantValue: ["Noto Sans Bold"])
+            zahl.textFontSize = NSExpression(forConstantValue: 12)
+            zahl.textColor = NSExpression(forConstantValue: UIColor.white)
+            zahl.textAllowsOverlap = NSExpression(forConstantValue: true)
+            zahl.textIgnoresPlacement = NSExpression(forConstantValue: true)
+            zahl.textOpacity = kreis.circleOpacity
+            stil.addLayer(zahl)
+        }
+
+        static func hex(_ f: UInt32) -> String { String(format: "#%06X", f) }
+
+        static func form(_ features: [[String: Any]]) -> MLNShape? {
+            let fc: [String: Any] = ["type": "FeatureCollection", "features": features]
+            guard let d = try? JSONSerialization.data(withJSONObject: fc) else { return nil }
+            return try? MLNShape(data: d, encoding: String.Encoding.utf8.rawValue)
+        }
+
+        static func stoppForm(_ i: KartenInhalt) -> MLNShape? {
+            form(i.stopps.map { s in
+                ["type": "Feature",
+                 "geometry": ["type": "Point", "coordinates": [s.lage.laenge, s.lage.breite]],
+                 "properties": ["id": s.id, "nummer": s.nummer, "farbe": hex(s.farbe),
+                                "erledigt": s.erledigt, "gewaehlt": s.id == i.gewaehlt]]
+            })
+        }
+
+        static func linienForm(_ i: KartenInhalt) -> MLNShape? {
+            form(i.linien.filter { $0.punkte.count > 1 }.map { l in
+                ["type": "Feature",
+                 "geometry": ["type": "LineString", "coordinates": l.punkte.map { [$0.laenge, $0.breite] }],
+                 "properties": ["id": l.id, "farbe": hex(l.farbe), "art": l.art.rawValue]]
+            })
+        }
+
+        // MARK: Marken (SwiftUI über der Karte)
+
+        func markenAbgleichen(_ m: MLNMapView) {
+            guard let e = eltern else { return }
+            let neu = Dictionary(e.marken.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            let weg = markenStand.filter { neu[$0.key] == nil }
+            if !weg.isEmpty { m.removeAnnotations(Array(weg.values)) }
+            for k in weg.keys { markenStand[k] = nil }
+            var dazu: [MarkenPunkt] = []
+            for (k, mk) in neu where markenStand[k] == nil {
+                let p = MarkenPunkt()
+                p.marke = mk
+                p.coordinate = CLLocationCoordinate2D(latitude: mk.lage.breite, longitude: mk.lage.laenge)
+                markenStand[k] = p
+                dazu.append(p)
+            }
+            if !dazu.isEmpty { m.addAnnotations(dazu) }
+        }
+    }
+}
+
+/// Anmerkung mit der zugehörigen Marke
+final class MarkenPunkt: MLNPointAnnotation {
+    var marke: KartenMarke?
+}
+
+/// Hält eine SwiftUI-Ansicht als Anmerkung auf der Karte
+final class MarkenAnsicht: MLNAnnotationView {
+    private var host: UIHostingController<AnyView>?
+
+    func setzen(_ v: AnyView) {
+        let h: UIHostingController<AnyView>
+        if let alt = host { alt.rootView = v; h = alt } else {
+            h = UIHostingController(rootView: v)
+            h.view.backgroundColor = .clear
+            h.sizingOptions = .intrinsicContentSize
+            addSubview(h.view)
+            host = h
+        }
+        let s = h.view.intrinsicContentSize
+        let g = CGSize(width: max(1, s.width), height: max(1, s.height))
+        frame = CGRect(origin: frame.origin, size: g)
+        h.view.frame = CGRect(origin: .zero, size: g)
+        isUserInteractionEnabled = true
+        h.view.isUserInteractionEnabled = false
+    }
+}
+
+extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
+    func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+        ebenenAnlegen(style)
+        stilFertig = true
+        mindestZoom(mapView)
+        anwenden(mapView)
+    }
+
+    func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
+        eltern?.kameraFertig()
+    }
+
+    func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
+        guard let p = annotation as? MarkenPunkt, let mk = p.marke, let e = eltern else { return nil }
+        let v = MarkenAnsicht(annotation: annotation, reuseIdentifier: nil)
+        v.setzen(e.markenAnsicht(mk))
+        return v
+    }
+
+    func mapView(_ mapView: MLNMapView, annotationCanShowCallout annotation: MLNAnnotation) -> Bool { false }
+
+    func mapView(_ mapView: MLNMapView, didSelect annotation: MLNAnnotation) {
+        mapView.deselectAnnotation(annotation, animated: false)
+        if let p = annotation as? MarkenPunkt, let mk = p.marke { eltern?.markeGetippt(mk) }
+    }
+}

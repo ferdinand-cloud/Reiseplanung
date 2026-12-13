@@ -2,186 +2,132 @@ import SwiftUI
 import MapKit
 import YovamoKern
 
-/// Karte (Apple Karten, Ferdinand 13.12.2026): Stopps der gewählten Reise als nummerierte Punkte
-/// in der Tagesfarbe. Keine Luftlinien zwischen Stopps (Regel); echte Wege folgen mit den Routen.
+/// Kartenseite wie die Web-App (Kartenansicht V1, 24-karte-v1.js), Ferdinand 13.12.2026: Aufbau wie Web, Optik/Gesten wie Apple.
+/// Aufbau (Bilder Projektdateien iphone-karte/web/):
+///  • oben: Kapsel Reise ⌄ (Reise-Menü) · Kapsel Tag ⌄ (Tag wählen) · rechts Umschalter Planen (Stift) / Unterwegs (Fußgänger)
+///  • links: Tageslinie mit den Stopps des Tages, Tipp = kompakter Plan mit Etappen
+///  • rechts unten: Kartenebenen, Standort
+///  • unten: Tavi · Kapsel [Suchen | Gemerkt | Tagebuch] · Plus
+///  • Suche · Gemerkt · Plan als Bereich von unten mit Auswahl-Kapsel oben
+/// Karte: MapLibre (Positron, Globus) statt Apple Karten (Ferdinand 13.12. 18:39).
 struct KarteSeite: View {
     let uid: String
     let reisen: ReisenModell
     /// Treffer aus dem Such-Reiter: Karte fliegt hin und zeigt eine Markierung.
     @Binding var suchZiel: OrtTreffer?
+    /// Von der Reiseseite: Karte an Reise und Tag öffnen (Umgebungswert reiseAufKarte)
+    var reiseZiel: Binding<ReiseAufKarteZiel?> = .constant(nil)
+    /// nur DEBUG-Vorschau (Bildvergleich): feste Reise ohne Firebase
+    var vorschau: Reise? = nil
+    /// nur Vorschau: welcher Bereich offen ist (karte-<name> in apple/vorschau.txt)
+    var vorschauStart: String? = nil
+
     @State private var gewaehlteId: String?
     @State private var tag: String?          // nil = alle Tage
     @State private var modell = ReiseModell()
-    @State private var kamera: MapCameraPosition = .automatic
+    @State private var steuerung = KartenSteuerung()
     @State private var auswahl: String?
     @State private var etappe: Etappe?
     @State private var weg: OEPNV.Verbindung?
     @State private var wegeModell = KartenWegeModell()
-    @State private var besuchtOffen = false
-    @State private var gemerktOffen = false
     @State private var ortBlatt: OrtAuswahl?
+    @State private var pfad = NavigationPath()
+    /// Unterwegs = Ansicht (Fußgänger), sonst Planen (Stift) – Web: Umschalter kv-mode
+    @State private var unterwegs = false
+    @State private var blatt: KartenBlatt?
+    @State private var bereich: KartenBereichArt?
+    @State private var planOffen = false
     /// Welt-Ansicht (Web: Kapsel „Welt“, 24-karte-v1): alle Reisen auf dem Globus, Tipp öffnet die Reise
     @State private var welt = false
     @State private var weltModell = WeltModell()
+    /// Tag, der nach dem Laden einer anderen Reise gelten soll (.some(nil) = alle Tage)
+    @State private var wartenderTag: String??
 
     nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { ort.id } }
 
     private var beobachter: Bool { kopf?.istBeobachter(uid) ?? true }
+    private var kopf: ReiseKopf? {
+        reisen.reisen.first { $0.id == gewaehlteId } ?? reisen.reisen.first
+    }
     private var tagesWege: [KartenWeg] {
         guard let r = modell.reise, let t = tag else { return [] }
         return r.kartenWege(tag: t, beobachter: beobachter)
     }
 
-    private var kopf: ReiseKopf? {
-        reisen.reisen.first { $0.id == gewaehlteId } ?? reisen.reisen.first
-    }
-
     var body: some View {
-        NavigationStack {
-            Map(position: $kamera, selection: $auswahl) {
-                if welt {
-                    ForEach(weltModell.staedte + weltModell.geplant) { p in
-                        Annotation(p.name, coordinate: CLLocationCoordinate2D(latitude: p.breite, longitude: p.laenge), anchor: .center) {
-                            Button {
-                                gewaehlteId = p.reise
-                                welt = false
-                            } label: {
-                                Circle()
-                                    .fill(p.art == "v" ? Farbe.akzent : Color.white)
-                                    .overlay(Circle().stroke(p.art == "v" ? Color.white : Farbe.akzent, lineWidth: 2))
-                                    .frame(width: 16, height: 16)
-                                    .shadow(radius: 2)
-                            }
-                            .accessibilityLabel("\(p.reiseName): \(p.name)")
-                        }
+        NavigationStack(path: $pfad) {
+            karte
+                .overlay(alignment: .top) { kopfleiste }
+                .overlay(alignment: .leading) { tageslinie }
+                .overlay(alignment: .bottomTrailing) { kartenKnoepfe }
+                .safeAreaInset(edge: .bottom) { untenLeiste }
+                .toolbarVisibility(.hidden, for: .navigationBar)
+                .navigationDestination(for: ReiseWeg.self) { w in
+                    if let k = kopf { ReiseWegZiel(weg: w, kopf: k, modell: modell, beobachter: beobachter) }
+                }
+                .modifier(KartenBlaetter(seite: self))
+                .modifier(KartenStart(seite: self))
+                .overlay {
+                    if reisen.laedt && vorschau == nil { ProgressView() }
+                    else if reisen.reisen.isEmpty {
+                        ContentUnavailableView("Noch keine Reise", systemImage: "suitcase",
+                                               description: Text("Lege oben über die Reise-Kapsel deine erste Reise an."))
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
+                            .padding(40)
                     }
                 }
-                // Freunde als Profilbilder (Thread „Standort und Startseite“, Ordner Standort/)
-                FreundeAufKarte()
-                if !welt, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
-                    KartenWegeAufKarte(wege: tagesWege, linien: wegeModell.linien, farbe: Farbe.tag(tg.nummer))
-                }
-                if let weg { VerbindungAufKarte(v: weg) }
-                if let z = suchZiel {
-                    Marker(z.name, systemImage: Kategorie.symbol(z.kategorie),
-                           coordinate: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge))
-                        .tint(Farbe.akzent)
-                }
-                if !welt, let r = modell.reise {
-                    ForEach(punkte(r)) { p in
-                        Annotation(p.ort.name, coordinate: p.koordinate, anchor: .center) {
-                            Punkt(nummer: p.nummer, farbe: Farbe.tag(p.tagNummer), erledigt: r.erledigt(p.ort.id),
-                                  gewaehlt: auswahl == p.id)
-                        }
-                        .tag(p.id)
-                        .annotationTitles(auswahl == p.id ? .visible : .hidden)
-                    }
-                }
-            }
-            .mapStyle(.standard(elevation: .realistic, pointsOfInterest: .including([.cafe, .restaurant, .museum, .park, .publicTransport])))
-            .mapControls {
-                MapCompass()
-                MapScaleView()
-            }
-            .onMapCameraChange(frequency: .onEnd) { c in
-                // Kartenbreite in Metern: nahe Freunde werden ab ~40 pt Abstand gebündelt
-                FreundeStandort.shared.kartenBreite = c.region.span.longitudeDelta * 111_320 * max(0.05, cos(c.region.center.latitude * .pi / 180))
-            }
-            // Startseite je nach Lage (Ordner Start/): innen, damit Kopfleiste oben und Tagesfeld unten am Rand bleiben
-            .startseite(uid: uid, reisen: reisen, gewaehlteId: $gewaehlteId, tag: $tag, welt: $welt, auswahl: $auswahl,
-                        drehen: { k in kamera = .camera(MapCamera(centerCoordinate: k, distance: 22_000_000)) }) { id in
-                weltModell.staedte.first { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
-            }
-            .safeAreaInset(edge: .top) { kopfleiste }
-            .safeAreaInset(edge: .bottom) {
-                if !welt, let r = modell.reise, let t = tag {
-                    TagesFeld(reise: r, tag: t, auswahl: $auswahl) { von, nach in
-                        weg = nil
-                        etappe = Etappe(von: von, nach: nach, tag: t, uhr: r.uhrzeit(von.id))
-                    }
-                        .padding(.horizontal, 12)
-                        .padding(.bottom, 6)
-                }
-            }
-            .toolbarVisibility(.hidden, for: .navigationBar)
-            .onChange(of: suchZiel) { _, z in
-                guard let z else { return }
-                withAnimation {
-                    kamera = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge),
-                                                        latitudinalMeters: 1200, longitudinalMeters: 1200))
-                }
-            }
-            .sheet(item: $etappe) { e in
-                VerbindungenAnsicht(etappe: e, gewaehlt: $weg)
-            }
-            .sheet(isPresented: $besuchtOffen) {
-                if let r = modell.reise {
-                    BesuchtListe(reise: r) { o, t in
-                        tag = t
-                        if let la = o.breite, let lo = o.laenge {
-                            withAnimation(.smooth) {
-                                kamera = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: la, longitude: lo),
-                                                                    latitudinalMeters: 900, longitudinalMeters: 900))
-                            }
-                        }
-                    }
-                }
-            }
-            .sheet(isPresented: $gemerktOffen) {
-                if let r = modell.reise {
-                    GemerktListe(reise: r, tag: tag) { o in
-                        if let la = o.breite, let lo = o.laenge {
-                            withAnimation(.smooth) {
-                                kamera = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: la, longitude: lo),
-                                                                    latitudinalMeters: 900, longitudinalMeters: 900))
-                            }
-                        }
-                    }
-                    .environment(modell)
-                }
-            }
-            .sheet(item: $ortBlatt, onDismiss: { auswahl = nil }) { a in
-                if let r = modell.reise {
-                    OrtBlatt(reise: r, ort: a.ort, tag: a.tag)
-                        .environment(modell)
-                        .presentationDetents([.medium, .large])
-                }
-            }
-            .onChange(of: auswahl) { _, id in
-                guard let id, let r = modell.reise, let o = r.orte[id] else { return }
-                ortBlatt = OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? "")
-            }
-            .task(id: tagesWege.map(\.id).joined(separator: ",")) { wegeModell.laden(tagesWege) }
-            .overlay {
-                if reisen.laedt { ProgressView() }
-                else if reisen.reisen.isEmpty {
-                    ContentUnavailableView("Noch keine Reise", systemImage: "suitcase",
-                                           description: Text("Lege deine erste Reise vorerst in der Web-App an."))
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
-                        .padding(40)
-                }
-            }
         }
         .task(id: kopf?.id) {
             guard let k = kopf else { return }
             tag = nil
             auswahl = nil
+            #if DEBUG
+            if let vorschau {
+                modell.vorschauStarten(vorschau, ich: uid)
+                tag = Self.startTag(k) ?? vorschau.tage.first?.schluessel
+                try? await Task.sleep(for: .milliseconds(600))
+                switch vorschauStart {
+                case "reise-menue": blatt = .reiseMenue
+                case "tag-waehlen": blatt = .tagWaehlen
+                case "ebenen": blatt = .ebenen
+                case "plus": blatt = .plus
+                case "suche": bereich = .suche
+                case "gemerkt": bereich = .gemerkt
+                case "plan": bereich = .plan
+                case "kompakt": planOffen = true
+                case "welt": welt = true
+                default: break
+                }
+                return
+            }
+            #endif
             modell.starten(id: k.id, uid: uid, beobachter: k.istBeobachter(uid))
-            tag = Self.startTag(k)
+            if let w = wartenderTag { tag = w; wartenderTag = nil } else { tag = Self.startTag(k) }
+        }
+        .onChange(of: reiseZiel.wrappedValue) { _, z in
+            guard let z else { return }
+            welt = false
+            if kopf?.id == z.reise { tag = z.tag } else { wartenderTag = .some(z.tag); gewaehlteId = z.reise }
+            reiseZiel.wrappedValue = nil
         }
         .onChange(of: welt) { _, an in
             if an {
-                weltModell.starten(ich: uid)
-                withAnimation(.smooth(duration: 0.8)) {
-                    kamera = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: 35, longitude: 10), distance: 22_000_000))
-                }
-            } else {
-                withAnimation(.smooth) { kamera = .automatic }
-            }
+                if vorschau == nil { weltModell.starten(ich: uid) }
+                steuerung.globus(CLLocationCoordinate2D(latitude: 35, longitude: 10))
+            } else { allesZeigen() }
         }
-        .onChange(of: tag) { weg = nil; withAnimation(.smooth) { kamera = .automatic } }
-        .onChange(of: weg?.id) { if weg != nil { withAnimation(.smooth) { kamera = .automatic } } }
-        .onChange(of: modell.reise?.id) { withAnimation(.smooth) { kamera = .automatic } }
+        .onChange(of: tag) { weg = nil; allesZeigen() }
+        .onChange(of: weg?.id) { if let w = weg { steuerung.zeigen(w.abschnitte.flatMap(\.verlauf).map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }) } }
+        .onChange(of: modell.reise?.id) { allesZeigen() }
+        .onChange(of: suchZiel) { _, z in
+            guard let z else { return }
+            steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge), meter: 1200)
+        }
+        .onChange(of: auswahl) { _, id in
+            guard let id, let r = modell.reise, let o = r.orte[id] else { return }
+            ortBlatt = OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? "")
+        }
+        .task(id: tagesWege.map(\.id).joined(separator: ",")) { wegeModell.laden(tagesWege) }
     }
 
     /// Laufende Reise: heute; sonst alle Tage
@@ -190,210 +136,324 @@ struct KarteSeite: View {
         return k.status(heute: heute) == .jetzt ? heute : nil
     }
 
-    // MARK: Kopfleiste (Reise wählen + Tage)
+    // MARK: Karte
 
-    private var kopfleiste: some View {
-        VStack(spacing: 8) {
-            HStack {
-                Menu {
-                    Button {
-                        welt = true
-                    } label: {
-                        Label("Welt", systemImage: "globe.europe.africa")
-                    }
-                    Divider()
-                    ForEach(reisen.reisen) { r in
-                        Button {
-                            gewaehlteId = r.id
-                            welt = false
-                        } label: {
-                            if r.id == kopf?.id { Label(r.name, systemImage: "checkmark") } else { Text(r.name) }
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        if welt { Image(systemName: "globe.europe.africa").foregroundStyle(Farbe.text) }
-                        Text(welt ? "Welt" : (kopf?.name ?? "Reise"))
-                            .font(.system(size: 15.5, weight: .semibold))
-                            .foregroundStyle(Farbe.text)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Farbe.leise)
-                    }
-                    .padding(.horizontal, 16)
-                    .frame(height: 40)
-                    .glassEffect(.regular.interactive(), in: Capsule())
-                }
-                .disabled(reisen.reisen.isEmpty)
-                Spacer()
-                FreundeKnopf(uid: uid) { c, genau in
-                    withAnimation(.smooth) {
-                        kamera = .region(MKCoordinateRegion(center: c, latitudinalMeters: genau ? 1500 : 20_000, longitudinalMeters: genau ? 1500 : 20_000))
-                    }
-                }
-                if !welt, modell.reise != nil {
-                    Button { besuchtOffen = true } label: {
-                        Image(systemName: "list.bullet")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(Farbe.text)
-                            .frame(width: 40, height: 40)
-                            .glassEffect(.regular.interactive(), in: Circle())
-                    }
-                    .accessibilityLabel("Besucht")
-                    Button { gemerktOffen = true } label: {
-                        Image(systemName: "bookmark")
-                            .font(.system(size: 16, weight: .medium))
-                            .foregroundStyle(Farbe.text)
-                            .frame(width: 40, height: 40)
-                            .glassEffect(.regular.interactive(), in: Circle())
-                    }
-                    .accessibilityLabel("Gemerkt")
-                }
+    private var karte: some View {
+        MapLibreKarte(inhalt: inhalt, steuerung: steuerung, marken: marken,
+                      markenAnsicht: { markenAnsicht($0) },
+                      stoppGetippt: { id in if let id { auswahl = id } },
+                      markeGetippt: { markeGetippt($0) },
+                      kameraFertig: { FreundeStandort.shared.kartenBreite = steuerung.breiteMeter })
+            .ignoresSafeArea()
+            .overlay(alignment: .bottomLeading) {
+                // Hinweis sichtbar ohne Antippen (OSM/OpenFreeMap-Bedingungen)
+                Text("© OpenFreeMap · © OpenMapTiles · © OpenStreetMap-Mitwirkende")
+                    .font(.system(size: 9))
+                    .foregroundStyle(Farbe.leise)
+                    .padding(.leading, 12)
+                    .padding(.bottom, 2)
+                    .allowsHitTesting(false)
             }
-            if !welt, let r = modell.reise, !r.tage.isEmpty {
-                TageLeiste(tage: r.tage, gewaehlt: $tag)
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.top, 4)
     }
 
-    // MARK: Punkte
-
-    nonisolated struct KartenPunkt: Identifiable {
-        let id: String
-        let ort: Ort
-        let nummer: Int
-        let tagNummer: Int
-        let koordinate: CLLocationCoordinate2D
-    }
-
-    private func punkte(_ r: Reise) -> [KartenPunkt] {
-        let tage = r.tage.filter { tag == nil || $0.schluessel == tag }
-        var p: [KartenPunkt] = []
+    /// Was die Karte zeichnet (Werte, damit nur bei Änderung neu gezeichnet wird)
+    private var inhalt: KartenInhalt {
+        var i = KartenInhalt()
+        guard !welt, let r = modell.reise else { return i }
+        typealias K = KartenInhalt.Koord
         var gesehen = Set<String>()
-        for t in tage {
+        for t in r.tage where tag == nil || t.schluessel == tag {
             var n = 0
             for o in r.stopps(t.schluessel) {
                 guard let la = o.breite, let lo = o.laenge else { continue }
                 n += 1
                 guard gesehen.insert(o.id).inserted else { continue }
-                p.append(KartenPunkt(id: o.id, ort: o, nummer: n, tagNummer: t.nummer,
-                                     koordinate: CLLocationCoordinate2D(latitude: la, longitude: lo)))
+                i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: r.erledigt(o.id), lage: K(breite: la, laenge: lo)))
             }
         }
-        return p
+        if let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
+            for w in tagesWege {
+                guard let l = wegeModell.linien[w.id] else { continue }
+                i.linien.append(.init(id: w.id, farbe: Farbe.tagHex(tg.nummer), art: w.art == .auto ? .weg : .wegGestrichelt,
+                                      punkte: l.map { K(breite: $0.latitude, laenge: $0.longitude) }))
+            }
+        }
+        if let v = weg {
+            for (n, a) in v.abschnitte.enumerated() where !a.verlauf.isEmpty {
+                i.linien.append(.init(id: "v\(n)", farbe: UInt32(a.farbe ?? "6E6E73", radix: 16) ?? 0x6E6E73,
+                                      art: a.istFahrt ? .fahrt : .fussweg,
+                                      punkte: a.verlauf.map { K(breite: $0.breite, laenge: $0.laenge) }))
+            }
+        }
+        i.gewaehlt = auswahl
+        return i
     }
-}
 
-/// Nummerierter Kreis in der Tagesfarbe, Zahl weiß; erledigt blasser
-struct Punkt: View {
-    let nummer: Int
-    let farbe: Color
-    let erledigt: Bool
-    let gewaehlt: Bool
-
-    var body: some View {
-        Text("\(nummer)")
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 26, height: 26)
-            .background(farbe, in: Circle())
-            .overlay(Circle().stroke(.white, lineWidth: 2))
-            .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
-            .opacity(erledigt ? 0.55 : 1)
-            .scaleEffect(gewaehlt ? 1.25 : 1)
-            .animation(.spring(duration: 0.3, bounce: 0.3), value: gewaehlt)
+    /// SwiftUI-Marken: Freunde, Welt-Kreise, Suchtreffer
+    private var marken: [KartenMarke] {
+        typealias K = KartenInhalt.Koord
+        var m: [KartenMarke] = []
+        if welt {
+            for p in weltModell.staedte + weltModell.geplant {
+                m.append(.init(id: "w|\(p.art)|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge)))
+            }
+        }
+        if vorschau == nil {
+            for g in FreundeStandort.shared.gruppen {
+                m.append(.init(id: "f|" + g.mitglieder.map(\.uid).joined(separator: "+"), lage: K(breite: g.breite, laenge: g.laenge)))
+            }
+        }
+        if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
+        return m
     }
-}
 
-/// Waagerechte Leiste: „Alle“ + Tage als Pastellkreise
-struct TageLeiste: View {
-    let tage: [Tag]
-    @Binding var gewaehlt: String?
+    private func markenAnsicht(_ mk: KartenMarke) -> AnyView {
+        let teile = mk.id.split(separator: "|", maxSplits: 2).map(String.init)
+        switch teile.first {
+        case "w":
+            let v = teile.count > 1 && teile[1] == "v"
+            return AnyView(Circle()
+                .fill(v ? Farbe.akzent : Color.white)
+                .overlay(Circle().stroke(v ? Color.white : Farbe.akzent, lineWidth: 2))
+                .frame(width: 16, height: 16)
+                .shadow(radius: 2)
+                .padding(8))
+        case "f":
+            if let g = FreundeStandort.shared.gruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
+                return AnyView(FreundeGruppeBild(gruppe: g))
+            }
+            return AnyView(EmptyView())
+        default:
+            let symbol = suchZiel.map { Kategorie.symbol($0.kategorie) } ?? "mappin"
+            return AnyView(Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(Farbe.akzent, in: Circle())
+                .overlay(Circle().stroke(.white, lineWidth: 2))
+                .shadow(radius: 2))
+        }
+    }
 
-    var body: some View {
-        ScrollViewReader { leser in
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    Button { gewaehlt = nil } label: {
-                        Text("Alle")
-                            .font(.system(size: 13.5, weight: .medium))
-                            .foregroundStyle(gewaehlt == nil ? .white : Farbe.text)
-                            .padding(.horizontal, 12)
-                            .frame(height: 32)
-                            .background(gewaehlt == nil ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color.clear), in: Capsule())
-                    }
-                    ForEach(tage) { t in
-                        Button { gewaehlt = t.schluessel } label: {
-                            Text("\(t.nummer)")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 32, height: 32)
-                                .background(Farbe.tag(t.nummer), in: Circle())
-                                .overlay(Circle().stroke(gewaehlt == t.schluessel ? Farbe.text : .clear, lineWidth: 2))
-                                .opacity(gewaehlt == nil || gewaehlt == t.schluessel ? 1 : 0.6)
-                        }
-                        .id(t.schluessel)
-                        .accessibilityLabel("Tag \(t.nummer)")
-                    }
+    private func markeGetippt(_ mk: KartenMarke) {
+        let teile = mk.id.split(separator: "|", maxSplits: 2).map(String.init)
+        switch teile.first {
+        case "w":
+            if teile.count > 2, let p = (weltModell.staedte + weltModell.geplant).first(where: { $0.id == teile[2] }) {
+                gewaehlteId = p.reise
+                welt = false
+            }
+        case "f":
+            if let g = FreundeStandort.shared.gruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
+                FreundeStandort.shared.offen = FreundeStandort.Offen(hier: g.mitglieder.map(\.uid))
+            }
+        default: break
+        }
+    }
+
+    /// Alle Stopps (des Tags) ins Bild (Web: k2Fit)
+    func allesZeigen() {
+        let p = inhalt.stopps.map { CLLocationCoordinate2D(latitude: $0.lage.breite, longitude: $0.lage.laenge) }
+        steuerung.zeigen(p)
+    }
+
+    func zeigen(_ o: Ort) {
+        guard let la = o.breite, let lo = o.laenge else { return }
+        steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: la, longitude: lo), meter: 900)
+    }
+
+    // MARK: Oben
+
+    private var kopfleiste: some View {
+        KartenKopf(reise: kopf, tagNummer: modell.reise?.tage.first { $0.schluessel == tag }?.nummer,
+                   tagText: tagKurz, welt: welt, unterwegs: $unterwegs,
+                   reiseTippen: { blatt = .reiseMenue }, tagTippen: { blatt = .tagWaehlen })
+            .padding(.horizontal, 12)
+            .padding(.top, 4)
+    }
+
+    private var tagKurz: String {
+        guard let t = tag, let tg = modell.reise?.tage.first(where: { $0.schluessel == t }), let d = tg.datum else { return "Alle Tage" }
+        let stil = Date.FormatStyle(date: .omitted, time: .omitted, locale: Locale(identifier: "de_DE"),
+                                    timeZone: TimeZone(identifier: "UTC")!).weekday(.abbreviated).day()
+        return d.formatted(stil)
+    }
+
+    // MARK: Links: Tageslinie
+
+    @ViewBuilder private var tageslinie: some View {
+        if !welt, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
+            TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
+                       hinzufuegen: { bereich = .suche }) { o in auswahl = o.id }
+                .padding(.leading, 12)
+                .popover(isPresented: $planOffen, attachmentAnchor: .rect(.bounds), arrowEdge: .leading) {
+                    KompakterPlan(reise: r, tag: tg, beobachter: beobachter, unterwegs: unterwegs,
+                                  ganzerPlan: { planOffen = false; bereich = .plan },
+                                  ortTippen: { o in planOffen = false; auswahl = o.id },
+                                  verbindungen: { von, nach in
+                                      planOffen = false
+                                      weg = nil
+                                      etappe = Etappe(von: von, nach: nach, tag: t, uhr: r.uhrzeit(von.id))
+                                  })
+                        .environment(modell)
+                        .presentationCompactAdaptation(.popover)
                 }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
+        }
+    }
+
+    // MARK: Rechts unten
+
+    private var kartenKnoepfe: some View {
+        VStack(spacing: 12) {
+            RundKnopf(symbol: "square.3.layers.3d", beschriftung: "Kartenebenen") { blatt = .ebenen }
+            RundKnopf(symbol: "location.fill", beschriftung: "Meinen Standort zeigen") { standortZeigen() }
+        }
+        .padding(.trailing, 12)
+        .padding(.bottom, 12)
+    }
+
+    private func standortZeigen() {
+        if let i = FreundeStandort.shared.ich {
+            steuerung.fliegen(zu: i, meter: 1500)
+        } else {
+            allesZeigen()
+        }
+    }
+
+    // MARK: Unten
+
+    private var untenLeiste: some View {
+        KartenUnten(gemerktZahl: modell.reise.map { r in r.orte.values.filter { r.tag(von: $0.id) == nil && !$0.istPlatzhalter }.count } ?? 0,
+                    suchen: { bereich = .suche }, gemerkt: { bereich = .gemerkt }, tagebuch: { bereich = .plan },
+                    plus: { blatt = .plus })
+            .padding(.horizontal, 12)
+            .padding(.bottom, 6)
+    }
+}
+
+// MARK: Bereiche und Blätter
+
+/// Bereiche von unten mit Auswahl-Kapsel (Web: kvSel Suche · Gemerkt · Plan)
+enum KartenBereichArt: String, Identifiable, CaseIterable {
+    case suche, gemerkt, plan
+    var id: String { rawValue }
+}
+
+/// Weitere Blätter der Kartenseite
+enum KartenBlatt: String, Identifiable {
+    case reiseMenue, tagWaehlen, ebenen, plus, neueReise
+    var id: String { rawValue }
+}
+
+/// Blätter in eigenem Modifier, damit der Compiler den Rumpf schnell prüft
+private struct KartenBlaetter: ViewModifier {
+    let seite: KarteSeite
+    func body(content: Content) -> some View { content.modifier(KartenBlaetterInnen(seite: seite)) }
+}
+
+extension KarteSeite {
+    fileprivate var blattBindung: Binding<KartenBlatt?> { $blatt }
+    var bereichBindung: Binding<KartenBereichArt?> { $bereich }
+    fileprivate var etappeBindung: Binding<Etappe?> { $etappe }
+    fileprivate var wegBindung: Binding<OEPNV.Verbindung?> { $weg }
+    fileprivate var ortBlattBindung: Binding<OrtAuswahl?> { $ortBlatt }
+    fileprivate var auswahlBindung: Binding<String?> { $auswahl }
+    fileprivate var gewaehlteIdBindung: Binding<String?> { $gewaehlteId }
+    fileprivate var tagBindung: Binding<String?> { $tag }
+    fileprivate var weltBindung: Binding<Bool> { $welt }
+    fileprivate var pfadBindung: Binding<NavigationPath> { $pfad }
+    var reiseModell: ReiseModell { modell }
+    fileprivate var aktuellerKopf: ReiseKopf? { kopf }
+    var istBeobachter: Bool { beobachter }
+    var aktuellerTag: String? { tag }
+}
+
+private struct KartenBlaetterInnen: ViewModifier {
+    let seite: KarteSeite
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: seite.etappeBindung) { e in
+                VerbindungenAnsicht(etappe: e, gewaehlt: seite.wegBindung)
             }
-            .scrollIndicators(.hidden)
-            .glassEffect(.regular, in: Capsule())
-            .onAppear { if let g = gewaehlt { leser.scrollTo(g, anchor: .center) } }
-            .onChange(of: gewaehlt) { if let g = gewaehlt { withAnimation { leser.scrollTo(g, anchor: .center) } } }
+            .sheet(item: seite.ortBlattBindung, onDismiss: { seite.auswahlBindung.wrappedValue = nil }) { a in
+                if let r = seite.reiseModell.reise {
+                    OrtBlatt(reise: r, ort: a.ort, tag: a.tag)
+                        .environment(seite.reiseModell)
+                        .bereich(karteFrei: true)
+                }
+            }
+            .sheet(item: seite.bereichBindung) { a in
+                KartenBereich(seite: seite, art: a)
+            }
+            .sheet(item: seite.blattBindung) { b in
+                blatt(b)
+            }
+    }
+
+    @ViewBuilder private func blatt(_ b: KartenBlatt) -> some View {
+        switch b {
+        case .reiseMenue:
+            ReiseMenueBlatt(uid: seite.uid, reisen: seite.reisen.reisen, aktuell: seite.aktuellerKopf,
+                            beobachter: seite.istBeobachter, vorschau: seite.vorschau != nil,
+                            wechseln: { id in seite.gewaehlteIdBindung.wrappedValue = id; seite.weltBindung.wrappedValue = false },
+                            welt: { seite.weltBindung.wrappedValue = true },
+                            oeffnen: { w in seite.pfadBindung.wrappedValue.append(w) },
+                            neueReise: { seite.blattBindung.wrappedValue = .neueReise })
+        case .tagWaehlen:
+            if let r = seite.reiseModell.reise {
+                KartenTagWahl(reise: r, gewaehlt: seite.tagBindung, beobachter: seite.istBeobachter)
+                    .environment(seite.reiseModell)
+            }
+        case .ebenen:
+            KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag) { o in seite.zeigen(o) }
+        case .plus:
+            PlusBlatt()
+        case .neueReise:
+            NeueReiseBlatt(uid: seite.uid) { id in seite.gewaehlteIdBindung.wrappedValue = id }
         }
     }
 }
 
-/// Unten: die Stopps des Tages als Glasinsel (kompakt, scrollbar)
-struct TagesFeld: View {
-    let reise: Reise
-    let tag: String
-    @Binding var auswahl: String?
-    var etappeWaehlen: (Ort, Ort) -> Void = { _, _ in }
-
-    var body: some View {
-        let stopps = reise.stopps(tag)
-        VStack(alignment: .leading, spacing: 0) {
-            if stopps.isEmpty {
-                Text("Noch nichts geplant")
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(Farbe.leise)
-                    .padding(16)
-            } else {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(Array(stopps.enumerated()), id: \.element.id) { i, o in
-                            if i > 0, stopps[i - 1].hatLage, o.hatLage {
-                                Button { etappeWaehlen(stopps[i - 1], o) } label: {
-                                    Label("Verbindungen", systemImage: "tram")
-                                        .font(.system(size: 12.5, weight: .medium))
-                                        .foregroundStyle(Farbe.akzent)
-                                        .padding(.leading, 58)
-                                        .padding(.vertical, 2)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("ÖPNV-Verbindungen von \(stopps[i - 1].name) nach \(o.name)")
-                            }
-                            Button { auswahl = o.id } label: {
-                                StoppZeile(ort: o, reise: reise)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 8)
-                                    .background(auswahl == o.id ? Farbe.feld : .clear)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .frame(maxHeight: 210)
-            }
+/// Start der Kartenseite: Startseite und Freunde (nur mit Firebase, nicht in der Vorschau)
+private struct KartenStart: ViewModifier {
+    let seite: KarteSeite
+    func body(content: Content) -> some View {
+        if seite.vorschau == nil {
+            content
+                .startseite(uid: seite.uid, reisen: seite.reisen, gewaehlteId: seite.gewaehlteIdBindung, tag: seite.tagBindung,
+                            welt: seite.weltBindung, auswahl: seite.auswahlBindung,
+                            drehen: { k in seite.steuerungGlobus(k) }) { id in seite.weltZentrum(id) }
+                .background { FreundeKnopfVersteckt(uid: seite.uid) { c, genau in seite.fliegen(c, genau: genau) } }
+        } else {
+            content
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24))
     }
+}
+
+extension KarteSeite {
+    fileprivate func steuerungGlobus(_ k: CLLocationCoordinate2D) { steuerung.globus(k) }
+    fileprivate func weltZentrum(_ id: String) -> CLLocationCoordinate2D? {
+        weltModell.staedte.first { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
+    }
+    fileprivate func fliegen(_ c: CLLocationCoordinate2D, genau: Bool) { steuerung.fliegen(zu: c, meter: genau ? 1500 : 20_000) }
+}
+
+/// Freunde-Liste beim Antippen eines Profilbilds (Knopf selbst sitzt im Karten-Menü unter „Freunde“, wie im Web)
+private struct FreundeKnopfVersteckt: View {
+    let uid: String
+    let zeigen: (CLLocationCoordinate2D, Bool) -> Void
+    var body: some View {
+        FreundeKnopf(uid: uid, zeigen: zeigen)
+            .frame(width: 1, height: 1)
+            .opacity(0.01)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Ziel „Karte an Reise und Tag öffnen“ (Reiseseite → Karte)
+nonisolated struct ReiseAufKarteZiel: Equatable, Sendable {
+    let reise: String
+    let tag: String?
 }
