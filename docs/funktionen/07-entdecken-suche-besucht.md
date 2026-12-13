@@ -107,7 +107,7 @@ Sichtbarkeit je Ort: **Privat · Reise** (Standard) **· Freunde · Alle** (mit 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Sichtbarkeit wählen (mit Rückfrage bei Alle) | `04` · placevis/placevispick · C | ✅ `Entdecken/Veroeffentlichen` |
-| Freigabe an einzelne Personen | `04` · privto/privtopick · C | ❌ prüfen |
+| Freigabe an einzelne Personen | `04` · privto/privtopick · C | ✅ `Veroeffentlichen` (Menü der Sichtbarkeit bei „Privat“: „Trotzdem freigeben für“ je Beobachter, Kern `Freigabe` = privTo; share/ schreibt der Server) |
 
 ---
 
@@ -116,5 +116,5 @@ Sichtbarkeit je Ort: **Privat · Reise** (Standard) **· Freunde · Alle** (mit 
 1. Besucht: Wischen rechts→links „Karte“ und „Sichtbarkeit“, Bereich von oben „Reise und Darstellung“, Tage einklappen – ❌/⚠️
 2. Suche (Leiste): Personen, Reisen, Orte aus allen Reisen, Empfehlungen – prüfen
 3. Ziele: Liste importieren, Link/Name einfügen, Ziel teilen – ❌
-4. Veröffentlichen: Freigabe an einzelne Personen – prüfen
+4. ~~Veröffentlichen: Freigabe an einzelne Personen~~ erledigt 13.12. (Orte; Notiz/Foto einzeln folgt bei Bedarf)
 5. Entdecken: ~~Herunterziehen~~ erledigt, Video entfällt (nur Web-Beispiele), Tipps holen beim Chat-Thread angefragt
