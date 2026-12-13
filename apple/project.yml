@@ -43,6 +43,8 @@ targets:
         product: FirebaseFirestore
       - package: Firebase
         product: FirebaseStorage
+      - package: Firebase
+        product: FirebaseAppCheck
       - package: YovamoKern
     settings:
       base:
