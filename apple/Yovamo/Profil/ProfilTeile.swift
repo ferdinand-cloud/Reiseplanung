@@ -59,7 +59,9 @@ struct ProfilKopf: View {
 
 /// Symbol-Reiter wie die Web-App (Reisen · Tipps · Fotos · Karte), gewählt = gefüllt (Regel Symbole filigran)
 enum ProfilReiter: String, CaseIterable, Identifiable {
-    case reisen, tipps, fotos, karte, mitmir
+    case reisen, tipps, fotos, karte, mitmir, gemeinsam
+    /// eigenes Profil (`PFOTABS` ohne „Gemeinsam“)
+    static let eigene: [ProfilReiter] = [.reisen, .tipps, .fotos, .karte, .mitmir]
     var id: String { rawValue }
     var name: String {
         switch self {
@@ -68,6 +70,7 @@ enum ProfilReiter: String, CaseIterable, Identifiable {
         case .fotos: "Fotos"
         case .karte: "Karte"
         case .mitmir: "Mit mir"
+        case .gemeinsam: "Gemeinsam"
         }
     }
     func symbol(_ an: Bool) -> String {
@@ -77,6 +80,7 @@ enum ProfilReiter: String, CaseIterable, Identifiable {
         case .fotos: an ? "square.grid.2x2.fill" : "square.grid.2x2"
         case .karte: an ? "globe.europe.africa.fill" : "globe.europe.africa"
         case .mitmir: an ? "person.crop.square.fill" : "person.crop.square" // Teilen-Thread: Fotos mit mir (09k)
+        case .gemeinsam: an ? "person.2.fill" : "person.2"
         }
     }
 }
@@ -84,11 +88,12 @@ enum ProfilReiter: String, CaseIterable, Identifiable {
 /// Symbol-Reiter wie `.pfo-tabs`: 44 pt hoch, feine Trennlinie unten über die ganze Breite, Strich unter dem gewählten
 struct ProfilReiterLeiste: View {
     @Binding var reiter: ProfilReiter
+    var auswahl: [ProfilReiter] = ProfilReiter.eigene
     @Namespace private var ns
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(ProfilReiter.allCases) { r in
+            ForEach(auswahl) { r in
                 let an = r == reiter
                 Button {
                     withAnimation(Bewegung.ruhig) { reiter = r }
