@@ -141,8 +141,8 @@ struct FotoGalerie: View {
     }
 }
 
-/// Knöpfe und Text über dem Foto wie `phMetaHTML`: oben Fortschritt je Foto und × rechts, unten links Ort, Text zum Foto,
-/// Tag und Sichtbarkeit, rechts wie Reels Gefällt mir/Kommentare (geteilte Reisen) und ⋯ (Zuordnen, Sichern, Löschen)
+/// Knöpfe und Text über dem Foto (Inhalte wie `phMetaHTML`, Aufbau F wie Instagram): oben Fortschritt, Person · Tag, × rechts;
+/// unten links Ort, Text zum Foto, Kapseln Tag und Sichtbarkeit; rechts Gefällt mir, Kommentare, Senden, Karte, ⋯
 private struct Bedienung: View {
     let quelle: FotoQuelle
     let text: FotoText?
@@ -165,47 +165,68 @@ private struct Bedienung: View {
         return (r, f)
     }
 
+    @Environment(\.reiseAufKarte) private var aufKarte
+    @State private var textAuf = false
+
+    /// Ort und Tag des Fotos (nur mit Reise-Modell bekannt)
+    private var ortId: String? { bearbeitbar.flatMap { FotoBearbeiten.ort($0.reise.roh, foto: $0.foto) } }
+    private var tagSchluessel: String? { ortId.flatMap { modell?.reise?.tag(von: $0) } }
+
+    // Aufbau F „Wie Instagram“ (Ferdinand 13.12. 21:04, Bild vorschlaege/3F-foto-ansicht.png):
+    // oben Fortschritt und Kopfzeile Person · Tag mit × rechts, rechts Knopfspalte, unten Ort, Text und Kapseln
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 10) {
                 if anzahl > 1 && anzahl <= 40 {
                     HStack(spacing: 4) {
                         ForEach(0..<anzahl, id: \.self) { i in
-                            Capsule().fill(.white.opacity(i == nummer - 1 ? 0.95 : 0.35)).frame(height: 3)
+                            Capsule().fill(.white.opacity(i == nummer - 1 ? 0.95 : 0.35)).frame(height: 2.5)
                         }
                     }
                     .animation(Bewegung.ruhig, value: nummer)
                     .accessibilityLabel("Foto \(nummer) von \(anzahl)")
                 }
-                HStack {
-                    if anzahl > 40 {
-                        Text("\(nummer) von \(anzahl)")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 12).padding(.vertical, 7)
-                            .glassEffect(.regular.tint(.black.opacity(0.25)), in: .capsule)
+                HStack(spacing: 8) {
+                    if let p = text?.person {
+                        ProfilBild(uid: p, groesse: 30)
+                        ProfilName(uid: p).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
                     }
-                    Spacer()
+                    if let k = tagSchluessel {
+                        Text(Self.tagText(k)).font(.system(size: 14)).foregroundStyle(.white.opacity(0.7))
+                    }
+                    if anzahl > 40 {
+                        Text("\(nummer) von \(anzahl)").font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+                    }
+                    Spacer(minLength: 8)
                     Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                         .buttonStyle(.glass)
                         .buttonBorderShape(.circle)
                         .accessibilityLabel("Schließen")
                 }
+                .shadow(color: .black.opacity(0.4), radius: 6, y: 1)
             }
             .padding(.horizontal, 12)
             .padding(.top, 6)
+            .background(alignment: .top) {
+                LinearGradient(colors: [.black.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 140).ignoresSafeArea().allowsHitTesting(false)
+            }
             Spacer()
             HStack(alignment: .bottom, spacing: 12) {
                 info
                     .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.55), radius: 6, y: 1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 seite
             }
             .padding(.horizontal, 16)
-            .padding(.bottom, 24)
+            .padding(.bottom, 20)
+            .background(alignment: .bottom) {
+                LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 260).ignoresSafeArea().allowsHitTesting(false)
+            }
         }
         .task(id: quelle) {
+            textAuf = false
             if sozial, case let .reise(r, f) = quelle { zaehler.beobachten(reise: r, foto: f) }
         }
         .onDisappear { zaehler.stoppen() }
@@ -224,27 +245,26 @@ private struct Bedienung: View {
         } message: { Text(hinweis ?? "") }
     }
 
+    private var bildText: String? {
+        bearbeitbar.flatMap { $0.reise.roh["capt"]?.objekt?[$0.foto]?.text } ?? text?.text
+    }
+
     @ViewBuilder private var info: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            if let p = text?.person {
-                HStack(spacing: 8) {
-                    ProfilBild(uid: p, groesse: 26)
-                    ProfilName(uid: p).font(.system(size: 14, weight: .semibold))
-                }
-            }
+        VStack(alignment: .leading, spacing: 6) {
             let b = bearbeitbar
-            let ortId = b.flatMap { FotoBearbeiten.ort($0.reise.roh, foto: $0.foto) }
             let ortName = ortId.flatMap { b?.reise.orte[$0]?.name } ?? text?.ort
             if let o = ortName, !o.isEmpty {
-                Text(o).font(.system(size: 17, weight: .semibold))
+                Text(o).font(.system(size: 17, weight: .bold)).shadow(color: .black.opacity(0.4), radius: 4, y: 1)
             }
-            let cap = b.flatMap { $0.reise.roh["capt"]?.objekt?[$0.foto]?.text } ?? text?.text
-            if let t = cap, !t.isEmpty {
-                Text(t).font(.system(size: 14)).lineLimit(4)
-                    .onTapGesture { if b != nil { textEntwurf = t; textFrage = true } }
+            if let t = bildText, !t.isEmpty {
+                // wie Instagram: zwei Zeilen, Antippen klappt auf
+                Text(t).font(.system(size: 14.5)).lineLimit(textAuf ? 12 : 2)
+                    .shadow(color: .black.opacity(0.4), radius: 4, y: 1)
+                    .onTapGesture { withAnimation(.snappy) { textAuf.toggle() } }
+                    .accessibilityHint(textAuf ? "Antippen zum Kürzen" : "Antippen für den ganzen Text")
             } else if b != nil {
                 Button { textEntwurf = ""; textFrage = true } label: {
-                    Label("Text zum Foto", systemImage: "plus").font(.system(size: 14))
+                    Label("Text zum Foto", systemImage: "plus").font(.system(size: 14.5))
                 }
                 .buttonStyle(.plain)
             }
@@ -252,22 +272,31 @@ private struct Bedienung: View {
                 FotoMarkiertZeile(reise: r, foto: f, ort: ortName ?? "") // Teilen-Thread: Personen markieren (09k)
             }
             if let b {
-                HStack(spacing: 6) {
-                    if let o = ortId, let k = b.reise.tag(von: o), let t = b.reise.tage.first(where: { $0.schluessel == k }) {
-                        Text("\(t.nummer)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
-                            .frame(width: 18, height: 18).background(Farbe.tag(t.nummer), in: .circle)
-                        Text(Self.tagText(k)).font(.system(size: 13, weight: .medium))
-                        Text("·").font(.system(size: 13))
+                HStack(spacing: 8) {
+                    if let k = tagSchluessel, let t = b.reise.tage.first(where: { $0.schluessel == k }) {
+                        HStack(spacing: 6) {
+                            Text("\(t.nummer)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                                .frame(width: 18, height: 18).background(Farbe.tag(t.nummer), in: .circle)
+                            Text(Self.tagText(k)).font(.system(size: 13, weight: .medium))
+                        }
+                        .padding(.leading, 5).padding(.trailing, 10).padding(.vertical, 5)
+                        .glassEffect(.regular.tint(.black.opacity(0.2)), in: .capsule)
                     }
                     let privat = FotoBearbeiten.istPrivat(b.reise.roh, foto: b.foto)
                     Menu {
                         Picker("Sichtbarkeit", selection: Binding(get: { privat }, set: { neu in aendern { FotoBearbeiten.privat($0, foto: $1, an: neu) } })) {
-                            Label("Reise", systemImage: "suitcase").tag(false)
+                            Label("Reise", systemImage: "person.2").tag(false)
                             Label("Privat", systemImage: "lock").tag(true)
                         }
                     } label: {
-                        Label(privat ? "Privat" : "Reise", systemImage: privat ? "lock" : "suitcase")
-                            .font(.system(size: 13, weight: .medium))
+                        HStack(spacing: 5) {
+                            Image(systemName: privat ? "lock" : "person.2").font(.system(size: 12, weight: .medium))
+                            Text(privat ? "Privat" : "Reise").font(.system(size: 13, weight: .medium))
+                            Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .glassEffect(.regular.tint(.black.opacity(0.2)), in: .capsule)
                     }
                     .accessibilityLabel("Sichtbarkeit des Fotos: \(privat ? "Privat" : "Reise")")
                 }
@@ -276,17 +305,30 @@ private struct Bedienung: View {
     }
 
     @ViewBuilder private var seite: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             if sozial, case .reise = quelle {
                 Seitenknopf(symbol: zaehler.meins ? "heart.fill" : "heart", zahl: zaehler.herzen,
                             aktion: zaehler.darfSchreiben ? { zaehler.herzUmschalten() } : nil, name: "Gefällt mir")
                     .sensoryFeedback(.impact(weight: .light), trigger: zaehler.meins)
                 Seitenknopf(symbol: "bubble.right", zahl: zaehler.kommentare, aktion: kommentare, name: "Kommentare")
             }
+            if case .reise = quelle {
+                // Web: phsend (Foto im Chat schicken) – in der App noch ohne Foto-Nachricht
+                Seitenknopf(symbol: "paperplane", zahl: 0, aktion: { hinweis = "Fotos im Chat schicken ist noch nicht verfügbar." },
+                            name: "Im Chat schicken", ohneZahl: true)
+            }
+            if case let .reise(rid, _) = quelle, let k = tagSchluessel, let a = aufKarte {
+                // Web: phmap – Karte an Reise und Tag des Fotos
+                Seitenknopf(symbol: "mappin.and.ellipse", zahl: 0, aktion: { schliessen(); a(rid, k) },
+                            name: "Auf der Karte zeigen", ohneZahl: true)
+            }
             if let b = bearbeitbar {
                 Menu {
                     let jetzt = FotoBearbeiten.ort(b.reise.roh, foto: b.foto)
                     let orte = b.reise.orte.values.filter { !$0.name.isEmpty }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+                    if let t = bildText, !t.isEmpty {
+                        Button("Text bearbeiten", systemImage: "pencil") { textEntwurf = t; textFrage = true }
+                    }
                     Menu {
                         ForEach(orte) { o in
                             Button { aendern { FotoBearbeiten.verschieben($0, foto: $1, nach: o.id) } } label: {
@@ -308,7 +350,7 @@ private struct Bedienung: View {
                         .frame(width: 44, height: 44)
                         .contentShape(.rect)
                 }
-                .accessibilityLabel("Mehr: Zuordnen, Sichern, Löschen")
+                .accessibilityLabel("Mehr: Text, Zuordnen, Sichern, Löschen")
             }
         }
     }
@@ -349,12 +391,13 @@ private struct Seitenknopf: View {
     let zahl: Int
     let aktion: (() -> Void)?
     let name: String
+    var ohneZahl = false
 
     var body: some View {
         Button { aktion?() } label: {
             VStack(spacing: 3) {
                 Image(systemName: symbol).font(.system(size: 25, weight: .regular))
-                Text(zahl > 0 ? "\(zahl)" : " ").font(.system(size: 12, weight: .semibold))
+                if !ohneZahl { Text(zahl > 0 ? "\(zahl)" : " ").font(.system(size: 12, weight: .semibold)) }
             }
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
