@@ -203,6 +203,12 @@ struct HilfeEinstellungen: View {
 
     var body: some View {
         List {
+            Section {
+                // Web: s-fb „Hilfe und Feedback“ (fbFormHTML)
+                NavigationLink { FeedbackSeite() } label: {
+                    EinstellungsZeile(titel: "Hilfe und Feedback", symbol: "questionmark.bubble", unter: "Frage, Fehler oder Idee schicken")
+                }
+            }
             // Rechtliches wie Web-App (Hilfe und Info › Rechtliches); Pflicht im App Store (docs/STORE.md 1.2, 5.1.1)
             Section("Rechtliches") {
                 Link(destination: Recht.nutzungsbedingungen) { EinstellungsZeile(titel: "Nutzungsbedingungen", symbol: "doc.text") }
