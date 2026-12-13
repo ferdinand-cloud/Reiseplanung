@@ -25,8 +25,8 @@ Einmalig:
 1. `brew install xcodegen`
 2. Firebase-Konsole › Projekt `reiseplan-849ef` › Projekteinstellungen › „App hinzufügen“ › iOS:
    Bundle-ID `com.yovamo.app`, Spitzname „Yovamo iPhone“. Datei **`GoogleService-Info.plist`** herunterladen
-   und nach `apple/Yovamo/App/` legen. (Laut Firebase kein Geheimnis – wie die Web-Konfiguration in `firebase.js`.
-   Geschützt wird über Regeln und App Check.)
+   und nach `apple/Yovamo/App/` legen. Sie wird **nicht eingecheckt** (`.gitignore`): laut Firebase kein Geheimnis,
+   aber für die Action unnötig, und so meldet GitHub keinen „offenen Google-Schlüssel“. Angelegt am 13.12.2026.
 3. iPhone: Einstellungen › Datenschutz & Sicherheit › Entwicklermodus an (erscheint nach dem ersten Verbinden mit Xcode).
 
 Jedes Mal:
