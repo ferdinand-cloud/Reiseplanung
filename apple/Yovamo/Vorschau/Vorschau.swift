@@ -49,6 +49,7 @@ struct VorschauWurzel: View {
 func grundVorschau(_ name: String) -> AnyView? {
     switch name {
     case "leer": AnyView(Color.white.ignoresSafeArea())
+    case "bausteine": AnyView(BausteineVorschau())
     default: nil
     }
 }

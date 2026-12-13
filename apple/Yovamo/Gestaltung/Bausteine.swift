@@ -1,0 +1,191 @@
+import SwiftUI
+
+// GEMEINSAME BAUSTEINE der iPhone-App (Haupt-Thread, 13.12.2026). Jeder Bereich nutzt diese, keine eigenen Varianten bauen.
+// Ferdinand 13.12. 18:49: Glas, Farben und Tempo wie Apple es vorsieht (iOS-26-Liquid-Glass, Systemfarben, Apples Federn),
+// flüssig wie bei Apple. Aufbau, Seiten, Menüs, Abläufe und Gesten bleiben wie in der Web-App (docs/BEWEGUNG.md Abläufe).
+//
+// Zuordnung Web → iPhone:
+//  • Bereich von unten (Griff, Titel mittig, × rechts, zwei feste Höhen, nach unten wegwischen) → `.sheet` + `.bereich()` + `BereichKopf`
+//  • Hauptaktion unten volle Breite                    → `HauptAktion`
+//  • Pop-up-Menü am Knopf („Ruhige Glasliste“)          → SwiftUI `Menu` (Apples Glasliste), nie eigene Liste
+//  • Rückfrage (Löschen, Verlassen …)                  → `.confirmationDialog` (Apples Glas), Löschen mit role: .destructive
+//  • Vollbildseite mit Zurückwischen von links         → in einen NavigationStack schieben (NavigationLink/.navigationDestination),
+//                                                       nie .fullScreenCover für Seiten, die zurückführen
+//  • Runde Glasknöpfe (Karte, Kopfzeilen)              → `RundKnopf`; Kapseln (Reise ⌄, Tag ⌄) → `.glasKapsel()`
+//  • Feine Liniensymbole (Web 1,0–1,25 px)              → `Image(systemName:).fein(groesse)`; gewählt = „.fill“-Variante
+//  • Bewegung                                          → `Bewegung.*` (Apples Federn), keine eigenen Kurven/Dauern
+
+/// Apples Federn statt Web-Tempo (Ferdinand 13.12.)
+enum Bewegung {
+    /// Bereiche, Seiten, Einrasten, Zurückfedern (Web: Apple-Kurve)
+    static let bereich = Animation.smooth
+    /// Größe: Knöpfe, Ploppen (Web: Feder)
+    static let ploppen = Animation.bouncy(duration: 0.3)
+    /// Einblenden, Schieben (Web: Ruhig)
+    static let ruhig = Animation.easeOut(duration: 0.3)
+}
+
+extension View {
+    /// Bereich von unten wie im Web: zwei feste Höhen (halbhoch, hoch), Griff, nach unten wegwischen.
+    /// `karteFrei`: halbhoch bleibt die Karte dahinter bedienbar und klar (Kartenansicht: Suche · Gemerkt · Plan),
+    /// sonst wird dahinter abgedunkelt (Web BEWEGUNG 2 Nr. 2).
+    func bereich(karteFrei: Bool = false, nurHoch: Bool = false) -> some View {
+        self
+            .presentationDetents(nurHoch ? [.large] : [.medium, .large])
+            .presentationDragIndicator(.visible)
+            .presentationBackgroundInteraction(karteFrei ? .enabled(upThrough: .medium) : .disabled)
+            .presentationContentInteraction(.scrolls)
+    }
+
+    /// Glaskapsel wie die Kopf-Kapseln der Web-Karte (Reise ⌄, Tag ⌄)
+    func glasKapsel(hoehe: CGFloat = 40) -> some View {
+        self
+            .padding(.horizontal, 14)
+            .frame(height: hoehe)
+            .glassEffect(.regular.interactive(), in: Capsule())
+    }
+}
+
+/// Kopf eines Bereichs von unten: Titel mittig, × rechts (Web-Regel 08.12.: × immer rechts), optional links ein Knopf
+struct BereichKopf<Links: View>: View {
+    let titel: String
+    var untertitel: String?
+    @ViewBuilder var links: () -> Links
+    @Environment(\.dismiss) private var schliessen
+
+    var body: some View {
+        ZStack {
+            VStack(spacing: 1) {
+                Text(titel)
+                    .font(.headline)
+                    .foregroundStyle(Farbe.text)
+                    .lineLimit(1)
+                if let untertitel {
+                    Text(untertitel)
+                        .font(.footnote)
+                        .foregroundStyle(Farbe.leise)
+                        .lineLimit(1)
+                }
+            }
+            .padding(.horizontal, 56)
+            HStack {
+                links()
+                Spacer()
+                Button(role: .close) { schliessen() }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .accessibilityLabel("Schließen")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 8)
+    }
+}
+
+extension BereichKopf where Links == EmptyView {
+    init(titel: String, untertitel: String? = nil) {
+        self.init(titel: titel, untertitel: untertitel, links: { EmptyView() })
+    }
+}
+
+/// Hauptaktion unten in voller Breite (eine je Bereich, Akzentfarbe)
+struct HauptAktion: View {
+    let titel: String
+    var symbol: String?
+    var rolle: ButtonRole?
+    let aktion: () -> Void
+
+    var body: some View {
+        Button(role: rolle, action: aktion) {
+            Label {
+                Text(titel)
+            } icon: {
+                if let symbol { Image(systemName: symbol) }
+            }
+            .font(.body.weight(.semibold))
+            .frame(maxWidth: .infinity)
+            .frame(height: 30)
+        }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(rolle == .destructive ? Farbe.loeschen : Farbe.akzent)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+}
+
+/// Runder Glasknopf (Kartenknöpfe, Kopfzeilen), 44 pt Tippfläche
+struct RundKnopf: View {
+    let symbol: String
+    let beschriftung: String
+    var groesse: CGFloat = 44
+    var aktiv = false
+    let aktion: () -> Void
+
+    var body: some View {
+        Button(action: aktion) {
+            Image(systemName: symbol)
+                .fein(17)
+                .foregroundStyle(aktiv ? Farbe.akzent : Farbe.text)
+                .frame(width: groesse, height: groesse)
+                .glassEffect(.regular.interactive(), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(beschriftung)
+    }
+}
+
+extension Image {
+    /// Feines Liniensymbol (Web-Regel „Symbole filigran“ 08.12.)
+    func fein(_ groesse: CGFloat) -> some View {
+        font(.system(size: groesse, weight: .light))
+    }
+}
+
+/// Bausteine auf einer Seite, für den Bildvergleich (Vorschau „bausteine“)
+struct BausteineVorschau: View {
+    @State private var offen = false
+    @State private var frage = false
+
+    var body: some View {
+        NavigationStack {
+            ZStack(alignment: .top) {
+                LinearGradient(colors: [Color(hex: 0xE9EEF2), Color(hex: 0xDCE6EA)], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                VStack(spacing: 18) {
+                    HStack {
+                        Text("New York").font(.system(size: 15.5, weight: .semibold)).glasKapsel()
+                        Spacer()
+                        RundKnopf(symbol: "square.3.layers.3d", beschriftung: "Kartenebenen") {}
+                        RundKnopf(symbol: "location", beschriftung: "Standort", aktiv: true) {}
+                    }
+                    Menu {
+                        Button("Planer", systemImage: "calendar") {}
+                        Button("Einstellungen", systemImage: "gearshape") {}
+                        Button("Löschen", systemImage: "trash", role: .destructive) { frage = true }
+                    } label: {
+                        Label("Menü (Glasliste)", systemImage: "ellipsis").glasKapsel()
+                    }
+                    Button("Bereich von unten") { offen = true }.glasKapsel()
+                    Spacer()
+                }
+                .padding(16)
+            }
+            .confirmationDialog("Reise löschen?", isPresented: $frage, titleVisibility: .visible) {
+                Button("Löschen", role: .destructive) {}
+            }
+            .sheet(isPresented: $offen) {
+                VStack(spacing: 0) {
+                    BereichKopf(titel: "Tag wählen", untertitel: "New York")
+                    List(1..<6) { i in Text("Tag \(i)") }
+                        .listStyle(.plain)
+                    HauptAktion(titel: "Ort hinzufügen", symbol: "plus") {}
+                }
+                .bereich()
+            }
+            .onAppear { offen = true }
+        }
+    }
+}
