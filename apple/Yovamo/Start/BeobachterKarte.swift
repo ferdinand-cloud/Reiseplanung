@@ -1,0 +1,288 @@
+import SwiftUI
+import FirebaseAuth
+import FirebaseFirestore
+import YovamoKern
+
+/// Start für Beobachter einer Reise (Web 19c, Entwurf A „Lebenszeichen auf der Karte“):
+/// „Hannah ist in New York“, Tag x von y, „vor 2 Std. aktiv“, Ortszeit + Wetter dort, „Neu seit deinem letzten Besuch“ mit Fotos,
+/// Knöpfe Ansehen · Herz · Kommentar · Nachricht. Davor (≤ 3 Tage) „reist in 3 Tagen“, danach (≤ 2 Tage) „ist wieder zurück“.
+/// Lebenszeichen und Ort von heute nur, wenn der Reisende es nicht abgeschaltet hat (obsV).
+struct BeobachterKarte: View {
+    enum Aktion { case schliessen, reiseZeigen, eigeneReise(String) }
+
+    let wahl: StartWahl
+    let kopf: ReiseKopf
+    let uid: String
+    let modell: StartModell
+    let eigene: ReiseKopf?
+    var aktion: (Aktion) -> Void
+
+    @State private var galerie: GalerieWahl?
+    @State private var chat: ChatZielId?
+    @State private var herz: Bool?
+    @State private var herzRechte: FotoRechte?
+
+    nonisolated struct GalerieWahl: Identifiable {
+        let fotos: [String]
+        let start: String
+        var id: String { start }
+    }
+
+    private var jetzt: Double { Date().timeIntervalSince1970 * 1000 }
+    private var wer: String {
+        let n = ProfilLader.shared.name(kopf.besitzer).trimmingCharacters(in: CharacterSet(charactersIn: "@"))
+        return n.isEmpty ? "Jemand" : n
+    }
+    private var freund: Bool { FreundeModell.shared.kreis.freunde.contains(kopf.besitzer) }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            karte
+            if let e = eigene, wahl.modus == .folge { eigeneZeile(e) }
+        }
+        .sheet(item: $galerie) { g in
+            FotoGalerie(reise: kopf.id, fotos: g.fotos, aktuell: g.start)
+        }
+        .fullScreenCover(item: $chat) { z in ReisechatVollbild(cid: z.id) }
+        .task(id: oberstesFoto) { await herzLaden() }
+    }
+
+    private var karte: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let r = modell.reise.reise, r.id == kopf.id {
+                switch wahl.modus {
+                case .folge: folge(r)
+                case .bald: bald(r)
+                default: zurueck(r)
+                }
+            } else {
+                kopfzeile(titel: wer, unter: kopf.name)
+                ProgressView().frame(maxWidth: .infinity)
+            }
+        }
+        .padding(14)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    // MARK: Teile
+
+    private func kopfzeile(titel: String, unter: String) -> some View {
+        HStack(alignment: .center, spacing: 11) {
+            ProfilBild(uid: kopf.besitzer, groesse: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titel).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(2)
+                if !unter.isEmpty {
+                    Text(unter).font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+            Button(role: .close) { aktion(.schliessen) }.buttonStyle(.glass)
+        }
+    }
+
+    private func folge(_ r: Reise) -> some View {
+        let s = Beobachten.sicht(r), heute = heuteSchluessel()
+        let z = s.ort ? Beobachten.ziel(r, heute: heute, jetzt: jetzt) : nil
+        let t = Beobachten.tag(r, heute: heute)
+        let zuletzt = s.aktiv ? Beobachten.zuletztAktiv(r, ich: uid, jetzt: jetzt) : 0
+        let neu = Beobachten.neu(r, gesehen: StartModell.gesehen(kopf.id), heute: heute, jetzt: jetzt)
+        let unter = [t.nummer > 0 ? "Tag \(t.nummer) von \(t.von)" : "", zuletzt > 0 ? Beobachten.aktivText(zuletzt, jetzt: jetzt) : ""]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+        let live = zuletzt > 0 && jetzt - zuletzt < 3 * 3_600_000
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 11) {
+                ProfilBild(uid: kopf.besitzer, groesse: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(z.map { "\(wer) ist in \($0.name)" } ?? "\(wer) ist unterwegs")
+                        .font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(2)
+                    HStack(spacing: 5) {
+                        if zuletzt > 0 { Circle().fill(live ? Color.green : Farbe.leise.opacity(0.5)).frame(width: 7, height: 7) }
+                        Text(unter).font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+                Button(role: .close) { aktion(.schliessen) }.buttonStyle(.glass)
+            }
+            meta(r)
+            if neu.fotos.count + neu.tagebuch.count > 0 {
+                let teile = [neu.fotos.isEmpty ? "" : "\(neu.fotos.count) \(neu.fotos.count == 1 ? "Foto" : "Fotos")",
+                             neu.tagebuch.isEmpty ? "" : "\(neu.tagebuch.count) \(neu.tagebuch.count == 1 ? "Tagebucheintrag" : "Tagebucheinträge")"]
+                    .filter { !$0.isEmpty }.joined(separator: ", ")
+                Text("\(neu.erstes ? "Neu seit gestern" : "Neu seit deinem letzten Besuch") · \(teile)")
+                    .font(.system(size: 13, weight: .medium)).foregroundStyle(Farbe.text)
+                if !neu.fotos.isEmpty { vorschau(neu.fotos.map(\.foto)) }
+            } else {
+                Text("Nichts Neues seit deinem letzten Besuch").font(.system(size: 13)).foregroundStyle(Farbe.leise)
+            }
+            knoepfe(r, ansehen: neu.fotos.map(\.foto))
+        }
+    }
+
+    private func bald(_ r: Reise) -> some View {
+        let heute = heuteSchluessel(), w = StartLage.tage(heute, r.start)
+        let ziel = r.ziele.first { !$0.name.isEmpty }?.name
+        let n = r.tage.count
+        let unter = [ziel.map { "nach \($0)" } ?? "", StartLage.zeitraum(r.start, r.ende, heute: heute), n > 0 ? "\(n) \(n == 1 ? "Tag" : "Tage")" : ""]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+        return VStack(alignment: .leading, spacing: 12) {
+            kopfzeile(titel: w == 1 ? "\(wer) reist morgen los" : "\(wer) reist in \(w) Tagen", unter: unter)
+            HStack(spacing: 8) {
+                rundKnopf("Reise ansehen", "map", haupt: true) { aktion(.reiseZeigen) }
+                if freund { rundKnopf("Nachricht", "bubble.left") { nachricht() } }
+            }
+        }
+    }
+
+    private func zurueck(_ r: Reise) -> some View {
+        let alle = Beobachten.fotos(r, jetzt: jetzt)
+        let ziel = r.ziele.first { !$0.name.isEmpty }?.name
+        let tage = r.tage.count, orte = r.orte.values.filter { $0.art != "hotel" && !$0.istPlatzhalter }.count
+        let unter = [tage > 0 ? "\(tage) \(tage == 1 ? "Tag" : "Tage")\(ziel.map { " \($0)" } ?? "")" : "",
+                     orte > 0 ? "\(orte) Orte" : "", alle.isEmpty ? "" : "\(alle.count) Fotos"].filter { !$0.isEmpty }.joined(separator: " · ")
+        return VStack(alignment: .leading, spacing: 12) {
+            kopfzeile(titel: "\(wer) ist wieder zurück", unter: unter)
+            if let f = alle.first {
+                Button { galerie = GalerieWahl(fotos: alle.reversed().map(\.foto), start: alle.last!.foto) } label: {
+                    ZStack {
+                        FotoFlaeche(quelle: .reise(reise: kopf.id, foto: f.foto), kante: 400)
+                        Color.black.opacity(0.25)
+                        Label("Rückblick ansehen", systemImage: "play.fill")
+                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                    }
+                    .frame(height: 110)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+            }
+            knoepfe(r, ansehen: [], ohneAnsehen: true)
+        }
+    }
+
+    /// Ortszeit, Wetter (MET Norway, Hinweis sichtbar), Rückkehr
+    private func meta(_ r: Reise) -> some View {
+        let w = modell.wetter
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 12) {
+                if let z = w?.zeitzone {
+                    Label("dort \(Wetter.uhr(z))", systemImage: "clock")
+                }
+                if let j = w?.jetzt, let t = j.temperatur {
+                    Label("\(t)°\(j.text.isEmpty ? "" : ", \(j.text)")", systemImage: MetWetter.sfSymbol(j.symbol))
+                }
+                if !StartLage.wochentag(r.ende).isEmpty {
+                    Label("zurück \(StartLage.wochentag(r.ende)).", systemImage: "house")
+                }
+            }
+            .font(.system(size: 12.5))
+            .foregroundStyle(Farbe.leise)
+            .labelStyle(.titleAndIcon)
+            .lineLimit(1)
+            if w?.jetzt?.temperatur != nil {
+                Link("Wetter: MET Norway", destination: Wetter.quelleLink)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Farbe.leise)
+            }
+        }
+    }
+
+    private func vorschau(_ fotos: [String]) -> some View {
+        let zeigen = Array(fotos.prefix(5)), mehr = fotos.count - zeigen.count
+        return HStack(spacing: 6) {
+            ForEach(Array(zeigen.enumerated()), id: \.element) { i, f in
+                Button { galerie = GalerieWahl(fotos: fotos, start: f) } label: {
+                    ZStack {
+                        FotoKachel(reise: kopf.id, foto: f, kante: 52)
+                        if i == zeigen.count - 1 && mehr > 0 {
+                            RoundedRectangle(cornerRadius: 10).fill(.black.opacity(0.45))
+                            Text("+\(mehr)").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                        }
+                    }
+                    .frame(width: 52, height: 52)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Foto ansehen")
+            }
+        }
+    }
+
+    private var oberstesFoto: String {
+        guard let r = modell.reise.reise, r.id == kopf.id else { return "" }
+        return Beobachten.fotos(r, jetzt: jetzt).first?.foto ?? ""
+    }
+
+    private func knoepfe(_ r: Reise, ansehen: [String], ohneAnsehen: Bool = false) -> some View {
+        let alle = Beobachten.fotos(r, jetzt: jetzt)
+        return HStack(spacing: 8) {
+            if !ohneAnsehen {
+                rundKnopf("Ansehen", "play.fill", haupt: true) {
+                    let l = ansehen.isEmpty ? alle.map(\.foto) : ansehen
+                    if let s = l.last { galerie = GalerieWahl(fotos: l.reversed(), start: s) } else { aktion(.reiseZeigen) }
+                    StartModell.gesehenSetzen(kopf.id)
+                }
+            }
+            if let top = alle.first {
+                if herzRechte?.darfSchreiben(uid) == true {
+                    rundKnopf("Herz", herz == true ? "heart.fill" : "heart") { Task { await herzUmschalten(top.foto) } }
+                }
+                rundKnopf("Kommentar", "bubble.left.and.text.bubble.right") { galerie = GalerieWahl(fotos: [top.foto], start: top.foto) }
+            }
+            if freund { rundKnopf("Nachricht", "paperplane") { nachricht() } }
+        }
+    }
+
+    private func rundKnopf(_ titel: String, _ symbol: String, haupt: Bool = false, _ tun: @escaping () -> Void) -> some View {
+        Button(action: tun) {
+            Label(titel, systemImage: symbol)
+                .font(.system(size: 13.5, weight: .semibold))
+                .labelStyle(.titleAndIcon)
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+                .foregroundStyle(haupt ? .white : Farbe.text)
+                .background(haupt ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld), in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func eigeneZeile(_ e: ReiseKopf) -> some View {
+        let w = StartLage.tage(heuteSchluessel(), e.start)
+        let ziel = e.ziele.first ?? (e.name.isEmpty ? "zu deiner Reise" : e.name)
+        return Button { aktion(.eigeneReise(e.id)) } label: {
+            HStack {
+                Text(w == 1 ? "Morgen geht deine Reise los" : "Noch \(w) Tage bis \(ziel)")
+                    .font(.system(size: 14, weight: .medium)).foregroundStyle(Farbe.text)
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+            .glassEffect(.regular.interactive(), in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Handlungen
+
+    private func nachricht() {
+        ChatModell.shared.starten(uid: uid)
+        chat = ChatZielId(id: ChatKennung.zweier(uid, kopf.besitzer))
+    }
+
+    private func herzLaden() async {
+        let f = oberstesFoto
+        guard !f.isEmpty else { return }
+        let rechte = await FotoRechte.laden(reise: kopf.id, foto: f)
+        herzRechte = rechte
+        guard rechte.darfSchreiben(uid) else { return }
+        let d = try? await Firestore.firestore().collection("trips").document(kopf.id).collection(rechte.sammlung)
+            .document("lk_\(f)_\(uid)").getDocument()
+        herz = d?.exists == true
+    }
+
+    private func herzUmschalten(_ f: String) async {
+        guard let rechte = herzRechte else { return }
+        let an = !(herz ?? false)
+        herz = an
+        do { try await FotoSozial.fotoHerz(reise: kopf.id, foto: f, rechte: rechte, an: an) }
+        catch { herz = !an }
+    }
+}

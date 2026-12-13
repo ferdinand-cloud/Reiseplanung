@@ -55,6 +55,8 @@ struct KarteSeite: View {
                         }
                     }
                 }
+                // Freunde als Profilbilder (Thread „Standort und Startseite“, Ordner Standort/)
+                FreundeAufKarte()
                 if !welt, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
                     KartenWegeAufKarte(wege: tagesWege, linien: wegeModell.linien, farbe: Farbe.tag(tg.nummer))
                 }
@@ -79,6 +81,14 @@ struct KarteSeite: View {
             .mapControls {
                 MapCompass()
                 MapScaleView()
+            }
+            .onMapCameraChange(frequency: .onEnd) { c in
+                // Kartenbreite in Metern: nahe Freunde werden ab ~40 pt Abstand gebündelt
+                FreundeStandort.shared.kartenBreite = c.region.span.longitudeDelta * 111_320 * max(0.05, cos(c.region.center.latitude * .pi / 180))
+            }
+            // Startseite je nach Lage (Ordner Start/): innen, damit Kopfleiste oben und Tagesfeld unten am Rand bleiben
+            .startseite(uid: uid, reisen: reisen, gewaehlteId: $gewaehlteId, tag: $tag, welt: $welt, kamera: $kamera, auswahl: $auswahl) { id in
+                weltModell.staedte.first { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
             }
             .safeAreaInset(edge: .top) { kopfleiste }
             .safeAreaInset(edge: .bottom) {
@@ -201,6 +211,11 @@ struct KarteSeite: View {
                 }
                 .disabled(reisen.reisen.isEmpty)
                 Spacer()
+                FreundeKnopf(uid: uid) { c, genau in
+                    withAnimation(.smooth) {
+                        kamera = .region(MKCoordinateRegion(center: c, latitudinalMeters: genau ? 1500 : 20_000, longitudinalMeters: genau ? 1500 : 20_000))
+                    }
+                }
                 if !welt, modell.reise != nil {
                     Button { besuchtOffen = true } label: {
                         Image(systemName: "list.bullet")
