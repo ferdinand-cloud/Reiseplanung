@@ -23,10 +23,16 @@ struct UmfrageNeu: View {
                 }
                 Section("Antworten") {
                     ForEach(antworten.indices, id: \.self) { i in
-                        TextField("Antwort \(i + 1)", text: $antworten[i])
-                            .focused($fokus, equals: i)
+                        HStack(spacing: 12) {
+                            Text("\(i + 1)").font(.footnote.weight(.semibold)).foregroundStyle(Farbe.akzent)
+                                .frame(width: 24, height: 24).background(Farbe.akzent.opacity(0.12), in: Circle())
+                            TextField("Text oder Name eines Orts", text: $antworten[i])
+                                .focused($fokus, equals: i)
+                        }
                     }
                     .onDelete { s in if antworten.count > 2 { antworten.remove(atOffsets: s) } }
+                    .onMove { antworten.move(fromOffsets: $0, toOffset: $1) }
+                    .deleteDisabled(antworten.count <= 2)
                     if antworten.count < ChatTeilen.antwortenMax {
                         Button("Antwort hinzufügen", systemImage: "plus") {
                             antworten.append("")
@@ -35,9 +41,16 @@ struct UmfrageNeu: View {
                     }
                 }
                 Section {
-                    Toggle("Mehrere Antworten erlauben", isOn: $mehrere)
+                    Toggle(isOn: $mehrere) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Mehrere Antworten erlauben")
+                            Text(mehrere ? "An – jeder kann mehrere wählen" : "Aus – jeder wählt eine Antwort").font(.caption).foregroundStyle(Farbe.leise)
+                        }
+                    }
                 }
             }
+            // Griffe zum Umsortieren wie im Web (≡ rechts)
+            .environment(\.editMode, .constant(.active))
             .navigationTitle("Abstimmung")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }

@@ -138,3 +138,84 @@ struct NeuerChat: View {
         }
     }
 }
+
+/// „+“ in der Übersicht wie die Web-App (chNewStart): Seite von rechts mit Feld „An: Name“, Zeile „Neue Gruppe“,
+/// Hinweis; beim Tippen erscheinen passende Freunde und bisherige Chatpartner (chCands/chNewMatch), antippen öffnet den Chat.
+struct NeuerChatSeite: View {
+    let modell: ChatModell
+    let oeffnen: (String) -> Void
+    @State private var name = ""
+    @State private var gruppe = false
+    @FocusState private var fokus: Bool
+    private var freunde: FreundeModell { .shared }
+
+    /// Freunde und alle, mit denen es schon einen Zweier-Chat gibt
+    private var kandidaten: [String] {
+        var L: [String] = []
+        for u in freunde.kreis.freunde where !L.contains(u) { L.append(u) }
+        for c in modell.chats where !c.gruppe {
+            let u = c.partner(ich: modell.ich)
+            if !u.isEmpty && !L.contains(u) { L.append(u) }
+        }
+        return L.filter { $0 != modell.ich && !Sicherheit.shared.istBlockiert($0) }
+    }
+
+    var body: some View {
+        let q = name.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "@", with: "")
+        let treffer = q.isEmpty ? [] : kandidaten.filter { ChatLogik.passt(modell.name($0), suche: q) }
+            .sorted { modell.name($0).localizedCaseInsensitiveCompare(modell.name($1)) == .orderedAscending }
+        List {
+            if q.isEmpty {
+                Section {
+                    Button { gruppe = true } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "person.2").fein(17).foregroundStyle(Farbe.akzent)
+                                .frame(width: 38, height: 38).background(Farbe.akzent.opacity(0.12), in: Circle())
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Neue Gruppe").foregroundStyle(Farbe.text)
+                                Text("Mit mehreren Freunden chatten").font(.caption).foregroundStyle(Farbe.leise)
+                            }
+                        }
+                    }
+                } footer: {
+                    Text("Gib den Namen eines Freundes ein.")
+                }
+            } else {
+                Section {
+                    if treffer.isEmpty { Text("Kein Freund mit diesem Namen.").foregroundStyle(Farbe.leise) }
+                    ForEach(treffer, id: \.self) { u in
+                        Button { oeffnen(ChatKennung.zweier(modell.ich, u)) } label: {
+                            HStack(spacing: 12) {
+                                PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 38)
+                                Text(modell.name(u)).foregroundStyle(Farbe.text)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .ohneLeiste()
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 6) {
+                    Text("An:").foregroundStyle(Farbe.leise)
+                    TextField("Name", text: $name)
+                        .focused($fokus)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.next)
+                        .onSubmit { if treffer.count == 1 { oeffnen(ChatKennung.zweier(modell.ich, treffer[0])) } }
+                }
+                .padding(.horizontal, 14)
+                .frame(height: 38)
+                .frame(maxWidth: .infinity)
+                .glassEffect(.regular.interactive(), in: Capsule())
+            }
+        }
+        .sheet(isPresented: $gruppe) { NeuerChat(modell: modell, gruppe: true, oeffnen: oeffnen) }
+        .task { freunde.starten(uid: modell.ich) }
+        .onChange(of: freunde.kreis.freunde, initial: true) { modell.personen.beobachten(freunde.kreis.freunde) }
+        .onAppear { fokus = true }
+    }
+}
