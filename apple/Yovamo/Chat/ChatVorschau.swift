@@ -35,6 +35,13 @@ func chatVorschau(_ name: String) -> AnyView? {
             .sheet(isPresented: .constant(true)) {
                 ReiseTeilenWahl(reisen: [k], ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich], name: { m.name($0) }) { _, _ in }
             })
+    case "chat-suche":
+        // Suche wie Web-Bild 11: Abschnitte „Chats“ und „Nachrichten“
+        return AnyView(NavigationStack {
+            ChatListe(modell: m, reisen: [], suche: "an", archiv: false)
+                .navigationTitle("Chats")
+                .navigationBarTitleDisplayMode(.large)
+        })
     case "chat-reise-rolle":
         // zweiter Schritt wie die Web-App (cxTripDraw): Reise oben, darunter „anna bekommt die Reise“ und die Rollen
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [ChatBeispiel.reise]) }
@@ -106,5 +113,7 @@ enum ChatBeispiel {
             "u1_u_me": paar.map { ChatNachricht(id: $0.0, felder: $0.1) },
             "g_lissabon": gruppe.map { ChatNachricht(id: $0.0, felder: $0.1) },
         ]
+        // Nachrichtensuche der Übersicht sieht den „geladenen“ Verlauf
+        ChatModell.shared.geladen = GespraechModell.vorschau
     }
 }
