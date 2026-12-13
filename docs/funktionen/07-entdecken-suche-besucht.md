@@ -11,7 +11,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
 | Senkrecht wischen | nächster/voriger Beitrag (einrasten) | `06` · dcList · C | ✅ |
-| Seitlich wischen | Fotos desselben Spots | `06`/`07` · C | ⚠️ prüfen |
+| Seitlich wischen | Fotos desselben Spots | `06`/`07` · C | ✅ `EntdeckenSeite` › VorschlagKarte (Fotos als Seiten, Zähler n/m, Doppeltipp = Gefällt mir) |
 | Doppeltipp / Gefällt mir | Like (Spot-Zähler über alle Empfehlungen) | `06` · dclike · C | ✅ |
 | Bewertungen und Kommentare | Bereich mit Bewertungen der Freunde/Öffentlich, Kommentare | `06` · dcrate · C | ✅ |
 | Merken / Übernehmen | in Gemerkt der gewählten Reise bzw. Ziel; nochmals = zurücknehmen | `06` · dctake · C | ✅ |
