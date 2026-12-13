@@ -52,10 +52,69 @@ struct ChatPlusBereich: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 24)
+
+                // wie cxPhotosHTML: neueste Fotos aller eigenen Reisen, antippen schickt das Foto
+                if !fotos.isEmpty {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
+                        ForEach(fotos, id: \.foto) { f in
+                            Button { fotoSenden(f.reise, f.foto) } label: {
+                                Color.clear
+                                    .aspectRatio(1, contentMode: .fit)
+                                    .overlay { FotoFlaeche(quelle: .reise(reise: f.reise, foto: f.foto), kante: 140) }
+                                    .clipped()
+                                    .overlay { if fotoLaeuft == f.foto { ProgressView().tint(.white) } }
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(fotoLaeuft != nil)
+                            .accessibilityLabel("Foto schicken")
+                        }
+                    }
+                    .padding(.top, 18)
+                } else {
+                    Text("Noch keine Fotos in deinen Reisen. Neue Fotos nimmst du mit der Kamera auf.")
+                        .font(.footnote).foregroundStyle(Farbe.leise)
+                        .multilineTextAlignment(.center)
+                        .padding(24)
+                }
             }
             .toolbar(.hidden, for: .navigationBar)
         }
         .bereich()
+        .alert(fotoFehler ?? "", isPresented: Binding(get: { fotoFehler != nil }, set: { if !$0 { fotoFehler = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    @State private var fotoLaeuft: String?
+    @State private var fotoFehler: String?
+
+    /// eigene Reisen (nicht als Beobachter), Fotos aus dem öffentlichen Reise-Dokument
+    private var fotos: [(reise: String, foto: String)] {
+        let eigene = reisen.filter { !$0.geloescht && !$0.istZiel && $0.mitglieder.contains(modell.ich) && !$0.beobachter.contains(modell.ich) }
+        return ChatTeilen.neuesteFotos(eigene.map { ($0.id, $0.fotos) })
+    }
+
+    /// Foto schicken (cxPhotoObj): Ort und Reise aus dem Reise-Dokument, Vorschaubild ≤560 px als JPEG im Feld `th`
+    private func fotoSenden(_ reise: String, _ foto: String) {
+        guard FirebaseStart.an else { return }
+        fotoLaeuft = foto
+        Task {
+            defer { fotoLaeuft = nil }
+            guard let d = try? await Firestore.firestore().collection("trips").document(reise).getDocument(),
+                  let j = d.data()?["json"] as? String, let r = try? Reise(id: reise, jsonText: j),
+                  var p = ChatTeilen.foto(r, foto: foto) else { fotoFehler = "Foto nicht gefunden"; return }
+            if let b = await FotoLader.shared.bild(reise: reise, foto: foto, kante: 280), let th = Self.vorschau(b) { p["th"] = th }
+            gesendet(["t": "", "photo": p], "", ChatTeilen.fotoLetzte(p["n"] as? String ?? ""))
+        }
+    }
+
+    /// wie recThumb: längste Seite höchstens 560 px, JPEG 0,72, als data-URL
+    static func vorschau(_ b: UIImage) -> String? {
+        let m: CGFloat = 560, k = min(1, m / max(b.size.width * b.scale, b.size.height * b.scale))
+        let groesse = CGSize(width: (b.size.width * b.scale * k).rounded(), height: (b.size.height * b.scale * k).rounded())
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        let klein = UIGraphicsImageRenderer(size: groesse, format: f).image { _ in b.draw(in: CGRect(origin: .zero, size: groesse)) }
+        return klein.jpegData(compressionQuality: 0.72).map { "data:image/jpeg;base64," + $0.base64EncodedString() }
     }
 
     private func gesendet(_ m: [String: Any], _ letzte: String, _ ort: String) {

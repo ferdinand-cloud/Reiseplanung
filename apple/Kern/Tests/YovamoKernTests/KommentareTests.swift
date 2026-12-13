@@ -95,6 +95,21 @@ import Testing
         #expect(ChatTeilen.dokumentFehler(name: "a.PDF", typ: nil, groesse: 10) == nil)
         #expect(ChatTeilen.dokumentFehler(name: "a.pdf", typ: "application/pdf", groesse: ChatTeilen.dokumentMax) != nil)
     }
+    @Test func fotosTeilen() throws {
+        let alt = "ph" + String(Int64(1_700_000_000_000), radix: 36), neu = "ph" + String(Int64(1_765_000_000_000), radix: 36)
+        #expect(ChatTeilen.fotoZeit(neu) > ChatTeilen.fotoZeit(alt))
+        let L = ChatTeilen.neuesteFotos([("t1", [alt, neu]), ("t2", [neu])])
+        #expect(L.map(\.foto) == [neu, alt])
+        #expect(L.first?.reise == "t1")
+        let r = try Reise(id: "t1", jsonText: "{\"name\":\"NY\",\"places\":{\"p1\":{\"n\":\"Katz\",\"c\":\"essen\"}},\"photos\":{\"p1\":[\"\(neu)\"]}}")
+        let d = try #require(ChatTeilen.foto(r, foto: neu))
+        #expect(d["pid"] as? String == "p1")
+        #expect(d["n"] as? String == "Katz")
+        #expect(d["trip"] as? String == "NY")
+        #expect(ChatTeilen.foto(r, foto: alt) == nil)
+        #expect(ChatTeilen.fotoLetzte("Katz") == "Foto · Katz")
+    }
+
     @Test func weiterleitenUndFixieren() {
         let t = ChatNachricht(id: "m", felder: ["from": "a", "at": 1, "t": "Hallo"])
         #expect((ChatTeilen.weiterleitung(t)?.nachricht["fwd"] as? Bool) == true)

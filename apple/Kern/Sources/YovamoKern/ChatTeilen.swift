@@ -137,6 +137,25 @@ extension ChatTeilen {
     public static func kontakt(uid: String, name: String) -> [String: Any] { ["t": "", "ct": ["u": uid, "n": String(name.prefix(80))]] }
     public static func kontaktLetzte(_ name: String) -> String { "Kontakt · " + String(name.prefix(80)) }
 
+    /// Fotos im Plus-Bereich (`cxPhotos`): neueste zuerst, höchstens 120. Die Kennung trägt die Entstehungszeit
+    /// („ph“ + Zeit zur Basis 36). Quelle sind die öffentlichen Reise-Dokumente (json = pubOf, private Fotos/Orte fehlen dort).
+    public static func fotoZeit(_ ph: String) -> Int64 {
+        let s = ph.dropFirst(2).prefix(8)
+        return Int64(s, radix: 36) ?? 0
+    }
+    public static func neuesteFotos(_ reisen: [(reise: String, fotos: [String])], max: Int = 120) -> [(reise: String, foto: String)] {
+        var L: [(reise: String, foto: String, at: Int64)] = []
+        var gesehen = Set<String>()
+        for r in reisen { for f in r.fotos where gesehen.insert(f).inserted { L.append((r.reise, f, fotoZeit(f))) } }
+        return L.sorted { $0.at != $1.at ? $0.at > $1.at : $0.foto > $1.foto }.prefix(max).map { ($0.reise, $0.foto) }
+    }
+    /// Foto teilen (`cxPhotoObj`): `photo {ph, pid, gid, n, c, trip}` (Vorschaubild `th` setzt die App), nil = Foto in keinem Ort
+    public static func foto(_ r: Reise, foto ph: String) -> [String: Any]? {
+        guard let e = r.orte.sorted(by: { $0.key < $1.key }).first(where: { r.fotos($0.key).contains(ph) }) else { return nil }
+        return ["ph": ph, "pid": e.key, "gid": r.id, "n": e.value.name, "c": e.value.kategorie, "trip": r.name]
+    }
+    public static func fotoLetzte(_ name: String) -> String { "Foto · " + name }
+
     /// PDF (`cxDocSend`): nur PDF bis 10 MB, Datei in Storage `chats/{cid}/docs/{id}`, Nachricht `doc {id, n, sz}`
     public static let dokumentMax = 10 * 1024 * 1024
     public static func dokumentId(jetzt: Int64, zufall: String = UUID().uuidString) -> String {
