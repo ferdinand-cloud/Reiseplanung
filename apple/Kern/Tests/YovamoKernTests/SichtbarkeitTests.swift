@@ -147,4 +147,12 @@ struct SichtbarkeitTests {
         let l = Sichtbarkeit.reiseFotos(r, ich: "ich", besitzer: "ich")
         #expect(l.count == 3 && l.allSatisfy { $0.name == "Museum" } && l.allSatisfy(\.top))
     }
+
+    @Test func entdeckenGebiet() {
+        let z = EntdeckenListe.zellen(52.52, 13.405)
+        #expect(z.count == 9 && z.contains("u33d"))
+        let m = EntdeckenListe.reiseMitte(Self.reise)
+        #expect(m != nil && abs(m!.0 - 52.46) < 0.05)
+        #expect(EntdeckenListe.reiseMitte(.objekt([:])) == nil)
+    }
 }

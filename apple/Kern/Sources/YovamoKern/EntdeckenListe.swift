@@ -14,6 +14,30 @@ public struct Vorschlag: Sendable, Equatable, Identifiable {
 }
 
 public enum EntdeckenListe {
+    /// 9 Geohash-Zellen (Genauigkeit 4) rund um einen Punkt (`pubCells`)
+    public static func zellen(_ la: Double, _ lo: Double) -> [String] {
+        var r: [String] = []
+        for dy in [-1.0, 0, 1] { for dx in [-1.0, 0, 1] {
+            let z = Sichtbarkeit.geohash(la + dy * 0.176, lo + dx * 0.352, 4)
+            if !r.contains(z) { r.append(z) }
+        } }
+        return r
+    }
+
+    /// Mitte einer Reise (`tripCenter`, vereinfacht): Unterkünfte und Ziele, sonst alle Orte; nil ohne Koordinaten
+    public static func reiseMitte(_ roh: JSONWert) -> (Double, Double)? {
+        func punkte(_ l: [JSONWert]) -> [(Double, Double)] {
+            l.compactMap { p in
+                guard let a = p["la"]?.zahl, let b = p["lo"]?.zahl, a != 0 || b != 0 else { return nil }
+                return (a, b)
+            }
+        }
+        var pts = punkte((roh["hotels"]?.liste ?? []) + (roh["orte"]?.liste ?? []))
+        if pts.isEmpty { pts = punkte(Array((roh["places"]?.objekt ?? [:]).values)) }
+        guard !pts.isEmpty else { return nil }
+        return (pts.map(\.0).reduce(0, +) / Double(pts.count), pts.map(\.1).reduce(0, +) / Double(pts.count))
+    }
+
     public enum Quelle: String, Sendable, CaseIterable { case alle, freunde, abos }
 
     /// Entfernung in Metern (Haversine wie `dist`)
