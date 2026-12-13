@@ -292,3 +292,90 @@ struct ChatMehrBlatt: View {
         }
     }
 }
+
+// MARK: - Tag übernehmen
+
+/// „Übernehmen am …“ (chdytake/chDayTake): eigene Reise und Tag wählen, die Stopps werden dort eingeplant
+/// (vorhandene Orte eingeplant, neue angelegt, schon eingeplante übersprungen). Schreibt über den Weg des Planers.
+struct TagUebernehmenBlatt: View {
+    let roh: JSONWert
+    let von: String
+    let vonName: String
+    let reisen: [ReiseKopf]
+    @Environment(\.dismiss) private var schliessen
+    @State private var laeuft: String?
+    @State private var ergebnis: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let ergebnis {
+                    Section { Text(ergebnis).foregroundStyle(Farbe.text) }
+                }
+                ForEach(reisen) { r in
+                    Section(r.name) {
+                        ForEach(ChatTeilen.tage(start: r.start, ende: r.ende)) { t in
+                            Button { Task { await uebernehmen(r, t) } } label: {
+                                HStack(spacing: 12) {
+                                    Text("\(t.nummer)")
+                                        .font(.footnote.weight(.bold)).foregroundStyle(.white)
+                                        .frame(width: 28, height: 28)
+                                        .background(Farbe.tag(t.nummer), in: .circle)
+                                    Text(Self.datum(t)).foregroundStyle(Farbe.text)
+                                    Spacer()
+                                    if laeuft == r.id + t.schluessel { ProgressView() }
+                                }
+                            }
+                            .disabled(laeuft != nil)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Übernehmen am …")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                }
+            }
+        }
+        .bereich()
+    }
+
+    static func datum(_ t: Tag) -> String {
+        guard let d = t.datum else { return t.schluessel }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "de_DE")
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.dateFormat = "EEE, d. MMM"
+        return f.string(from: d)
+    }
+
+    private func uebernehmen(_ r: ReiseKopf, _ t: Tag) async {
+        guard FirebaseStart.an else { ergebnis = "Noch nicht verfügbar"; return }
+        laeuft = r.id + t.schluessel
+        defer { laeuft = nil }
+        let m = ReiseModell()
+        m.starten(id: r.id, uid: ChatModell.shared.ich, beobachter: false)
+        defer { m.stoppen() }
+        var n = 0
+        while (m.laedt || m.reise == nil) && m.fehler == nil && n < 100 {
+            try? await Task.sleep(for: .milliseconds(100))
+            n += 1
+        }
+        guard let reise = m.reise else { ergebnis = m.fehler ?? "Reise nicht geladen."; return }
+        let x = ChatTeilen.tagUebernehmen(roh, in: reise.roh, tag: t.schluessel, von: von, vonName: vonName)
+        for a in x.aenderungen {
+            if let f = await m.aendern(a) { ergebnis = "Nicht gespeichert: \(f)"; return }
+        }
+        let tag = "Tag \(t.nummer) (\(Self.datum(t)))"
+        if x.aenderungen.isEmpty {
+            ergebnis = "Alle Stopps sind schon eingeplant."
+        } else {
+            ergebnis = "\(x.aenderungen.count) \(x.aenderungen.count == 1 ? "Stopp" : "Stopps") am \(tag) in „\(r.name)“ eingeplant"
+                + (x.schon > 0 ? " (\(x.schon) schon eingeplant)" : "") + "."
+            try? await Task.sleep(for: .seconds(1.2))
+            schliessen()
+        }
+    }
+}
