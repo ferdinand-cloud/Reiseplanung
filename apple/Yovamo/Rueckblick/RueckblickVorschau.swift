@@ -24,6 +24,10 @@ func gemerktRueckblickVorschau(_ name: String) -> AnyView? {
         return AnyView(VorschauBlatt { OrteBewertenBlatt(reise: VorschauDaten.nachgetragen, folge: ["p2"]) })
     case "nachgetragen-orte":
         return AnyView(VorschauBlatt { OrteNachtragenBlatt(reise: VorschauDaten.nachgetragen) })
+    case "ziele-seite":
+        return AnyView(NavigationStack { ZieleSeite(vorschau: [VorschauDaten.ziel]) })
+    case "ziel-seite":
+        return AnyView(NavigationStack { ZielDetail(id: "z_ny", vorschau: VorschauDaten.ziel) })
     case "gemerkt-liste":
         return AnyView(VorschauBlatt { GemerktListe(reise: r, tag: "2026-12-13") { _ in } })
     default:
@@ -43,6 +47,15 @@ private struct VorschauBlatt<Inhalt: View>: View {
 }
 
 enum VorschauDaten {
+    /// Gemerktes Ziel New York wie im Web-Bild (4 gemerkt)
+    static let ziel: Reise = (try? Reise(id: "z_ny", jsonText: #"""
+    {"id":"z_ny","name":"New York","start":"","end":"","ziel":1,
+     "orte":[{"id":"g1","n":"New York","la":40.7128,"lo":-74.006,"r":30000}],
+     "places":{"q1":{"id":"q1","n":"Ort 1","c":"essen","la":40.72,"lo":-73.99},
+               "q2":{"id":"q2","n":"Ort 2","c":"sight","la":40.73,"lo":-73.99},
+               "q3":{"id":"q3","n":"Ort 3","c":"kultur","la":40.74,"lo":-73.98},
+               "q4":{"id":"q4","n":"Ort 4","c":"park","la":40.75,"lo":-73.97}}}
+    """#)) ?? reise
     /// „Testreise“ wie der Web-Test, ohne Fotos (die Vorschau lädt nichts aus Firebase)
     static let reise: Reise = (try? Reise(id: "t_test", jsonText: #"""
     {"id":"t_test","name":"Testreise","start":"2026-12-11","end":"2026-12-16",
