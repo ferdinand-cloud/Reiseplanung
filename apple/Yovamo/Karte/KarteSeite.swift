@@ -19,6 +19,9 @@ struct KarteSeite: View {
     @State private var wegeModell = KartenWegeModell()
     @State private var besuchtOffen = false
     @State private var ortBlatt: OrtAuswahl?
+    /// Welt-Ansicht (Web: Kapsel „Welt“, 24-karte-v1): alle Reisen auf dem Globus, Tipp öffnet die Reise
+    @State private var welt = false
+    @State private var weltModell = WeltModell()
 
     nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { ort.id } }
 
@@ -35,7 +38,24 @@ struct KarteSeite: View {
     var body: some View {
         NavigationStack {
             Map(position: $kamera, selection: $auswahl) {
-                if let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
+                if welt {
+                    ForEach(weltModell.staedte + weltModell.geplant) { p in
+                        Annotation(p.name, coordinate: CLLocationCoordinate2D(latitude: p.breite, longitude: p.laenge), anchor: .center) {
+                            Button {
+                                gewaehlteId = p.reise
+                                welt = false
+                            } label: {
+                                Circle()
+                                    .fill(p.art == "v" ? Farbe.akzent : Color.white)
+                                    .overlay(Circle().stroke(p.art == "v" ? Color.white : Farbe.akzent, lineWidth: 2))
+                                    .frame(width: 16, height: 16)
+                                    .shadow(radius: 2)
+                            }
+                            .accessibilityLabel("\(p.reiseName): \(p.name)")
+                        }
+                    }
+                }
+                if !welt, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
                     KartenWegeAufKarte(wege: tagesWege, linien: wegeModell.linien, farbe: Farbe.tag(tg.nummer))
                 }
                 if let weg { VerbindungAufKarte(v: weg) }
@@ -44,7 +64,7 @@ struct KarteSeite: View {
                            coordinate: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge))
                         .tint(Farbe.akzent)
                 }
-                if let r = modell.reise {
+                if !welt, let r = modell.reise {
                     ForEach(punkte(r)) { p in
                         Annotation(p.ort.name, coordinate: p.koordinate, anchor: .center) {
                             Punkt(nummer: p.nummer, farbe: Farbe.tag(p.tagNummer), erledigt: r.erledigt(p.ort.id),
@@ -62,7 +82,7 @@ struct KarteSeite: View {
             }
             .safeAreaInset(edge: .top) { kopfleiste }
             .safeAreaInset(edge: .bottom) {
-                if let r = modell.reise, let t = tag {
+                if !welt, let r = modell.reise, let t = tag {
                     TagesFeld(reise: r, tag: t, auswahl: $auswahl) { von, nach in
                         weg = nil
                         etappe = Etappe(von: von, nach: nach, tag: t, uhr: r.uhrzeit(von.id))
@@ -124,6 +144,16 @@ struct KarteSeite: View {
             modell.starten(id: k.id, uid: uid, beobachter: k.istBeobachter(uid))
             tag = Self.startTag(k)
         }
+        .onChange(of: welt) { _, an in
+            if an {
+                weltModell.starten(ich: uid)
+                withAnimation(.smooth(duration: 0.8)) {
+                    kamera = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: 35, longitude: 10), distance: 22_000_000))
+                }
+            } else {
+                withAnimation(.smooth) { kamera = .automatic }
+            }
+        }
         .onChange(of: tag) { weg = nil; withAnimation(.smooth) { kamera = .automatic } }
         .onChange(of: weg?.id) { if weg != nil { withAnimation(.smooth) { kamera = .automatic } } }
         .onChange(of: modell.reise?.id) { withAnimation(.smooth) { kamera = .automatic } }
@@ -141,16 +171,24 @@ struct KarteSeite: View {
         VStack(spacing: 8) {
             HStack {
                 Menu {
+                    Button {
+                        welt = true
+                    } label: {
+                        Label("Welt", systemImage: "globe.europe.africa")
+                    }
+                    Divider()
                     ForEach(reisen.reisen) { r in
                         Button {
                             gewaehlteId = r.id
+                            welt = false
                         } label: {
                             if r.id == kopf?.id { Label(r.name, systemImage: "checkmark") } else { Text(r.name) }
                         }
                     }
                 } label: {
                     HStack(spacing: 6) {
-                        Text(kopf?.name ?? "Reise")
+                        if welt { Image(systemName: "globe.europe.africa").foregroundStyle(Farbe.text) }
+                        Text(welt ? "Welt" : (kopf?.name ?? "Reise"))
                             .font(.system(size: 15.5, weight: .semibold))
                             .foregroundStyle(Farbe.text)
                         Image(systemName: "chevron.down")
@@ -161,9 +199,9 @@ struct KarteSeite: View {
                     .frame(height: 40)
                     .glassEffect(.regular.interactive(), in: Capsule())
                 }
-                .disabled(reisen.reisen.count < 2)
+                .disabled(reisen.reisen.isEmpty)
                 Spacer()
-                if modell.reise != nil {
+                if !welt, modell.reise != nil {
                     Button { besuchtOffen = true } label: {
                         Image(systemName: "list.bullet")
                             .font(.system(size: 16, weight: .medium))
@@ -174,7 +212,7 @@ struct KarteSeite: View {
                     .accessibilityLabel("Besucht")
                 }
             }
-            if let r = modell.reise, !r.tage.isEmpty {
+            if !welt, let r = modell.reise, !r.tage.isEmpty {
                 TageLeiste(tage: r.tage, gewaehlt: $tag)
             }
         }

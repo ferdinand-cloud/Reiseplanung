@@ -43,7 +43,7 @@ final class LaenderDienst {
 @MainActor
 @Observable
 final class WeltModell {
-    struct Punkt: Identifiable, Hashable {
+    nonisolated struct Punkt: Identifiable, Hashable, Sendable {
         let id: String
         let name: String
         let breite: Double
