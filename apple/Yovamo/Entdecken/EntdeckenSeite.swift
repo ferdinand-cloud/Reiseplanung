@@ -173,6 +173,7 @@ struct EntdeckenSeite: View {
                         .scrollTargetBehavior(.paging)
                         .scrollPosition(id: $aktuell)
                         .scrollIndicators(.hidden)
+                        .leisteScrollen()
                     }
                 }
             }

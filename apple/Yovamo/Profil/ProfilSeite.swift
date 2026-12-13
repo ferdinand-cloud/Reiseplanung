@@ -29,6 +29,7 @@ struct ProfilSeite: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
+            .leisteScrollen()
             .background(Farbe.grund)
             .navigationTitle(titel)
             .navigationBarTitleDisplayMode(.inline)
