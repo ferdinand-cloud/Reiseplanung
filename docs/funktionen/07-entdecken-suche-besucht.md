@@ -58,11 +58,11 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | --- | --- | --- | --- |
 | Zeile antippen | Ort-Details | `09` · lsopen · C | ✅ |
 | Foto antippen | Galerie | `09` · lsph · C | ✅ |
-| Wischen **rechts → links** | Knöpfe **Karte** und **Sichtbarkeit** | `09` · lsgo/placevispick · C | ❌ |
-| Tag-Kopf antippen | einklappen | `09` · lsfold · C | ⚠️ prüfen |
-| Karte am Tag | Tag auf der Karte | `09` · lsday · C | ⚠️ prüfen |
+| Wischen **rechts → links** | Knöpfe **Karte** und **Sichtbarkeit** | `09` · lsgo/placevispick · C | ⚠️ „Karte“ ✅ (`Karte/BesuchtListe.swift`, swipeActions); „Sichtbarkeit“ in der Ortskarte, nicht in der Liste |
+| Tag-Kopf antippen | einklappen | `09` · lsfold · C | ✅ Tag-Kopf mit „n Orte ⌄“ klappt zu/auf |
+| Karte am Tag | Tag auf der Karte | `09` · lsday · C | ✅ Kartenknopf im Tag-Kopf (reiseAufKarte) |
 | Bewerten | Menü Bewertung | `09` · ratepick · C | ⚠️ prüfen |
-| Griff nach unten ziehen | Bereich von oben „Reise und Darstellung“ | `27` · fbopen/fbtab · C | ⚠️ iPhone: Picker „Anzeige“ |
+| Griff nach unten ziehen | Bereich von oben „Reise und Darstellung“ | `27` · fbopen/fbtab · C | ✅ als Menü oben links (Alle · Orte · Highlights · Fotos mit Zahlen, Filter „Noch nicht bewertet“; Apple-Bedienung statt Ziehen), Inhalt Kern `BesuchtUebersicht` |
 | Reise wählen | Liste mit Suche (ab 6) | `09` · lstrippick/lstrip · C | ⚠️ prüfen |
 | Stift (Ansicht) | Bearbeiten | `17` · edPen · C | ⚠️ prüfen |
 
@@ -113,7 +113,7 @@ Sichtbarkeit je Ort: **Privat · Reise** (Standard) **· Freunde · Alle** (mit 
 
 ## Fehlliste iPhone (Entdecken/Suche/Besucht/Ziele) → Thread „Fotos und Profil“ bzw. „Wunschliste und Rückblick“ (Ziele)
 
-1. Besucht: Wischen rechts→links „Karte“ und „Sichtbarkeit“, Bereich von oben „Reise und Darstellung“, Tage einklappen – ❌/⚠️
+1. Besucht: ~~Wischen „Karte“, Darstellung, Tage einklappen, Tag auf der Karte~~ ✅ 14.12.; offen: „Sichtbarkeit“ per Wischen, Reise wählen in der Liste, Bewerten aus der Liste – ⚠️
 2. Suche (Leiste): Personen, Reisen, Orte aus allen Reisen, Empfehlungen – prüfen
 3. Ziele: Liste importieren, Link/Name einfügen, Ziel teilen – ❌
 4. ~~Veröffentlichen: Freigabe an einzelne Personen~~ erledigt 13.12. (Orte; Notiz/Foto einzeln folgt bei Bedarf)
