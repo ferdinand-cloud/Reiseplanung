@@ -118,7 +118,7 @@ jobs:
             -skipMacroValidation -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO \
             | tee build/xcodebuild.log | grep -E "error:|warning: .*Yovamo|Test Suite|Test case|passed|failed|\*\* (BUILD|TEST)" || true
-          grep -q "\*\* TEST SUCCEEDED \*\*" build/xcodebuild.log
+          grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" build/xcodebuild.log
 
       - name: Grün → in main zusammenführen (nur Thread-Zweige)
         if: startsWith(github.ref, 'refs/heads/iphone/')
