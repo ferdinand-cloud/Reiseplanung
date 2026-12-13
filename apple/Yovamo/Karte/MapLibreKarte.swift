@@ -97,6 +97,16 @@ final class KartenSteuerung {
         ausfuehren(.punkte(p), animiert: true)
     }
 
+    /// 3D-Ansicht (Web k23d): Karte neigen bzw. wieder flach
+    var istDreiD: Bool { (karte?.camera.pitch ?? 0) > 1 }
+
+    func dreiD(_ an: Bool) {
+        guard let m = karte else { return }
+        let c = m.camera
+        c.pitch = an ? 60 : 0
+        m.setCamera(c, withDuration: 0.6, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+    }
+
     /// Weit raus auf den Globus (Welt-Ansicht), Mitte auf `k`
     func globus(_ k: CLLocationCoordinate2D) {
         ausfuehren(.globus(k), animiert: true)

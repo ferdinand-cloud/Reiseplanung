@@ -553,7 +553,8 @@ private struct KartenBlaetterInnen: ViewModifier {
                     .environment(seite.reiseModell)
             }
         case .ebenen:
-            KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag, freunde: seite.vorschau == nil) { o in seite.zeigen(o) }
+            KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag, freunde: seite.vorschau == nil,
+                              zeigen: { o in seite.zeigen(o) }, steuerung: seite.steuerung, tagesroute: { seite.allesZeigen() })
         case .neueReise:
             NeueReiseBlatt(uid: seite.uid) { id in seite.gewaehlteIdBindung.wrappedValue = id }
         case .tavi:
