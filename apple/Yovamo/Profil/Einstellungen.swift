@@ -163,9 +163,12 @@ struct AppEinstellungen: View {
                 } label: { EinstellungsZeile(titel: "Entdecken zeigt", symbol: "globe") }
             }
             Section {
-                if let u = URL(string: UIApplication.openSettingsURLString) {
-                    Link(destination: u) { EinstellungsZeile(titel: "Gerätezugriff", symbol: "lock.shield", unter: "Standort, Fotos, Kamera, Mikrofon") }
-                        .foregroundStyle(Farbe.text)
+                // Web: s-off „Offline und Speicher“, s-geraet „Gerätezugriff“
+                NavigationLink { SpeicherEinstellungen() } label: {
+                    EinstellungsZeile(titel: "Offline und Speicher", symbol: "arrow.down.circle", unter: "Offline-Karten, Stadtpakete, Zwischenspeicher")
+                }
+                NavigationLink { GeraeteZugriff() } label: {
+                    EinstellungsZeile(titel: "Gerätezugriff", symbol: "iphone", unter: "Standort, Kamera, Fotos, Mikrofon")
                 }
             } footer: {
                 Text("Erscheinungsbild und Sprache richten sich nach den iPhone-Einstellungen.")
@@ -200,6 +203,12 @@ struct HilfeEinstellungen: View {
 
     var body: some View {
         List {
+            Section {
+                // Web: s-fb „Hilfe und Feedback“ (fbFormHTML)
+                NavigationLink { FeedbackSeite() } label: {
+                    EinstellungsZeile(titel: "Hilfe und Feedback", symbol: "questionmark.bubble", unter: "Frage, Fehler oder Idee schicken")
+                }
+            }
             // Rechtliches wie Web-App (Hilfe und Info › Rechtliches); Pflicht im App Store (docs/STORE.md 1.2, 5.1.1)
             Section("Rechtliches") {
                 Link(destination: Recht.nutzungsbedingungen) { EinstellungsZeile(titel: "Nutzungsbedingungen", symbol: "doc.text") }
