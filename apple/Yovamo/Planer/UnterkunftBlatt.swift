@@ -69,6 +69,7 @@ struct UnterkunftBlatt: View {
                 if entfernen != nil {
                     Section {
                         Button("Nicht mehr gebucht", role: .destructive) { entfernenFrage = true }
+                            .foregroundStyle(Farbe.loeschen)   // Löschen gedämpft rot (Regel)
                             .frame(maxWidth: .infinity)
                     }
                 }

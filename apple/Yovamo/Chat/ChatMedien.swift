@@ -85,7 +85,7 @@ struct ChatGalerie: View {
         .offset(y: max(0, zug))
         .ignoresSafeArea()
         .overlay(alignment: .topTrailing) {
-            Button(role: .close) { schliessen() }
+            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                 .buttonStyle(.glass)
                 .padding(16)
         }
@@ -253,11 +253,12 @@ struct ChatPDF: View {
             .navigationTitle(dokument.name.isEmpty ? "Dokument" : dokument.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                // links bleibt frei, × rechts (Prüfliste); Teilen daneben
+                ToolbarItem(placement: .topBarTrailing) {
                     if let datei { ShareLink(item: datei) }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() }
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                 }
             }
         }
@@ -302,7 +303,7 @@ struct EinzelBild: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            Button(role: .close) { schliessen() }
+            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                 .buttonStyle(.glass)
                 .padding(16)
         }

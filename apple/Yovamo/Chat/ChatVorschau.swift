@@ -20,7 +20,12 @@ func chatVorschau(_ name: String) -> AnyView? {
     case "chat-info-gruppe":
         return AnyView(NavigationStack { ChatInfo(cid: "g_lissabon", modell: m, g: GespraechModell(cid: "g_lissabon"), reisen: [], zurListe: {}) })
     case "chat-neu":
-        return AnyView(NavigationStack { NeuerChatSeite(modell: m) { _ in } })
+        // wie in der App von der Übersicht aus geöffnet (Zurück links, kein Blatt → kein ×)
+        return AnyView(NavigationStack {
+            ChatListe(modell: m, reisen: [], suche: "", archiv: false)
+                .navigationTitle("Chats")
+                .navigationDestination(isPresented: .constant(true)) { NeuerChatSeite(modell: m) { _ in } }
+        })
     case "chat-abstimmung-neu":
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) }
             .sheet(isPresented: .constant(true)) { UmfrageNeu { _, _, _ in } })
@@ -36,6 +41,7 @@ func chatVorschau(_ name: String) -> AnyView? {
             .sheet(isPresented: .constant(true)) {
                 NavigationStack {
                     ReiseTeilenRolleSeite(kopf: ChatBeispiel.reise, ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich], name: { m.name($0) }) { _, _ in }
+                        .blattSchliessen {}
                 }
             })
     default:
