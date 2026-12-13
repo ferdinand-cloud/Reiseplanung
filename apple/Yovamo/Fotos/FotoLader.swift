@@ -11,10 +11,10 @@ import FirebaseStorage
 enum FotoQuelle: Hashable, Sendable, Identifiable {
     /// Reisefoto: Dokument `trips/{reise}/photos/{foto}`, Bild in Storage oder alt als Base64
     case reise(reise: String, foto: String)
-    /// Bild steht direkt im Dokument (`data:image/…;base64,…` oder reines Base64):
-    /// Profilbilder, veröffentlichte Orte (`recs`, `pub`), Stories – bis sie nach Storage umziehen
+    /// Bild aus einem Dokumentfeld: alt `data:image/…;base64,…` (oder reines Base64),
+    /// neu `st:{Pfad}` = Datei in Storage (Profilbild `photoSt`, Fotos in `recs`/`pub`), gelesen über die Regeln
     case daten(String)
-    /// Story-Bild: `stories/{von}/items/{story}/img/0` Feld `d` (Base64), lesbar bis Ablauf in der Stufe
+    /// Story-Bild: `st: 1` → Storage `stories/{von}/{story}`, sonst alt `stories/{von}/items/{story}/img/0` Feld `d` (Base64)
     case story(von: String, story: String)
 
     var id: String {
@@ -57,12 +57,14 @@ final class FotoLader {
             let daten: Data?
             switch quelle {
             case let .reise(reise, foto): daten = await Self.daten(reise: reise, foto: foto, ordner: ordner)
-            case let .daten(text): daten = await Task.detached(priority: .userInitiated) { Self.dekodieren(text) }.value
+            case let .daten(text):
+                if text.hasPrefix("st:") {
+                    daten = await Self.ausSpeicher(String(text.dropFirst(3)), ordner: ordner)
+                } else {
+                    daten = await Task.detached(priority: .userInitiated) { Self.dekodieren(text) }.value
+                }
             case let .story(von, story):
-                let d = try? await Firestore.firestore().collection("stories").document(von).collection("items").document(story)
-                    .collection("img").document("0").getDocument()
-                let text = d?.data()?["d"] as? String
-                daten = text.flatMap(Self.dekodieren)
+                daten = await Self.story(von: von, story: story, ordner: ordner)
             }
             guard let daten, let voll = UIImage(data: daten) else { return nil }
             guard let kante else { return voll }
@@ -87,6 +89,30 @@ final class FotoLader {
     nonisolated static func dekodieren(_ text: String) -> Data? {
         let teil = text.split(separator: ",", maxSplits: 1).last.map(String.init) ?? text
         return Data(base64Encoded: teil, options: .ignoreUnknownCharacters)
+    }
+
+    /// Datei aus Storage über die Regeln (nie downloadURL), auf dem Gerät zwischengespeichert.
+    /// Nur Pfade unserer Bereiche, kein „..“.
+    private static func ausSpeicher(_ pfad: String, ordner: URL) async -> Data? {
+        let erlaubt = ["profiles/", "recs/", "pub/", "stories/", "trips/", "chats/"]
+        guard erlaubt.contains(where: pfad.hasPrefix), !pfad.contains("..") else { return nil }
+        let datei = ordner.appendingPathComponent("st_" + pfad.replacingOccurrences(of: "/", with: "_"))
+        if let d = try? Data(contentsOf: datei) { return d }
+        guard let d = try? await Storage.storage().reference(withPath: pfad).data(maxSize: 4 * 1024 * 1024) else { return nil }
+        try? d.write(to: datei, options: .atomic)
+        return d
+    }
+
+    /// Story: Dokument lesen; `st: 1` → Storage, sonst alt img/0. Unbekannt → erst img/0, dann Storage.
+    private static func story(von: String, story: String, ordner: URL) async -> Data? {
+        let item = Firestore.firestore().collection("stories").document(von).collection("items").document(story)
+        let v = (try? await item.getDocument())?.data()
+        if v?["st"] != nil {
+            return await ausSpeicher("stories/\(von)/\(story)", ordner: ordner)
+        }
+        let alt = (try? await item.collection("img").document("0").getDocument())?.data()?["d"] as? String
+        if let d = alt.flatMap(dekodieren) { return d }
+        return await ausSpeicher("stories/\(von)/\(story)", ordner: ordner)
     }
 
     private static func daten(reise: String, foto: String, ordner: URL) async -> Data? {

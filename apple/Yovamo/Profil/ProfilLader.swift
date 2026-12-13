@@ -11,7 +11,7 @@ import FirebaseFirestore
 struct Profil: Equatable, Sendable {
     var name: String = ""
     var nameKlein: String = ""
-    /// Profilbild, heute Base64 (`data:image/…`)
+    /// Profilbild: neu `st:profiles/{uid}/av_…` (Storage, Feld `photoSt`, hat Vorrang), alt Base64 (`data:image/…`, Feld `photo`)
     var bild: String?
     var creator = false
     var versteckt = false
@@ -25,7 +25,8 @@ struct Profil: Equatable, Sendable {
     init(felder v: [String: Any]) {
         name = v["name"] as? String ?? ""
         nameKlein = v["nameLower"] as? String ?? ""
-        let p = v["photo"] as? String ?? ""
+        let st = v["photoSt"] as? String ?? ""
+        let p = st.hasPrefix("st:") ? st : (v["photo"] as? String ?? "")
         bild = p.isEmpty ? nil : p
         creator = v["creator"] as? Bool == true
         versteckt = v["hide"] as? Bool == true
