@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import FirebaseFirestore
 import YovamoKern
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“.
@@ -57,12 +58,8 @@ struct FremdesProfil: View {
                     if let f = freigabeFehler { Text(f).font(.footnote).foregroundStyle(Farbe.leise) }
                 } else {
                     ProfilKopf(uid: uid, zahlen: zahlen(p), unterzeile: beziehungText)
-                    if beziehung == .freund {
-                        Label("Freunde", systemImage: "person.2")
-                            .font(.system(size: 13.5, weight: .medium))
-                            .foregroundStyle(Farbe.text)
-                            .padding(.horizontal, 13).padding(.vertical, 7)
-                            .background(Farbe.feld, in: Capsule())
+                    if uid != ich && p?.geloescht != true {
+                        FreundschaftKnopf(uid: uid, ich: ich)
                     }
                     if FreundeModell.shared.bereit {
                         HighlightsLeiste(uid: uid, ich: ich, freund: beziehung == .freund)
@@ -285,9 +282,24 @@ struct BeitragAnsicht: View {
 struct FreundeListe: View {
     let uid: String
     private var m: FreundeModell { FreundeModell.shared }
+    @State private var suche = ""
+    @State private var treffer: [String] = []
+    @State private var sucht = false
 
     var body: some View {
         List {
+            if suche.trimmingCharacters(in: .whitespaces).count >= 2 {
+                Section("Suche") {
+                    if sucht && treffer.isEmpty {
+                        ProgressView().frame(maxWidth: .infinity)
+                    } else if treffer.isEmpty {
+                        Text("Niemand mit diesem Namen gefunden.").foregroundStyle(Farbe.leise)
+                    }
+                    ForEach(treffer, id: \.self) { u in
+                        PersonZeile(uid: u, zusatz: zusatz(u))
+                    }
+                }
+            }
             if !m.kreis.anMich.isEmpty {
                 Section("Anfragen") {
                     ForEach(m.kreis.anMich, id: \.self) { u in PersonZeile(uid: u, zusatz: "Möchte mit dir befreundet sein") }
@@ -310,6 +322,36 @@ struct FreundeListe: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Freunde")
         .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $suche, prompt: "Freunde finden")
+        .textInputAutocapitalization(.never)
+        .task(id: suche) {
+            // Web frDoSearch: Präfix auf nameLower, 8 Treffer; Unauffindbare (außer Freunden) und Blockierte nicht
+            let q = suche.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "^@", with: "", options: .regularExpression).lowercased()
+            guard q.count >= 2 else { treffer = []; return }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            sucht = true
+            let r = await Self.suchen(q)
+            guard !Task.isCancelled else { return }
+            treffer = r.filter { $0.uid != uid && !Sicherheit.shared.istBlockiert($0.uid) && (!$0.versteckt || m.beziehung($0.uid) == .freund) }.map(\.uid)
+            sucht = false
+        }
+    }
+
+    private func zusatz(_ u: String) -> String? {
+        switch m.beziehung(u) {
+        case .freund: "Freund"
+        case .angefragt: "Anfrage gesendet"
+        case .anfrageAnMich: "Möchte mit dir befreundet sein"
+        case .keine: nil
+        }
+    }
+
+    nonisolated static func suchen(_ q: String) async -> [(uid: String, versteckt: Bool)] {
+        let col = Firestore.firestore().collection("profiles")
+        guard let qs = try? await col.whereField("nameLower", isGreaterThanOrEqualTo: q).whereField("nameLower", isLessThanOrEqualTo: q + "\u{f8ff}")
+            .order(by: "nameLower").limit(to: 8).getDocuments() else { return [] }
+        return qs.documents.filter { ($0.data()["deleted"] as? Bool) != true }.map { ($0.documentID, ($0.data()["hide"] as? Bool) == true) }
     }
 }
 
@@ -328,5 +370,82 @@ struct PersonZeile: View {
                 }
             }
         }
+    }
+}
+
+/// Freundschaft auf fremden Profilen (Web: folBtn/folFollow/folAccept/folDecline/folUnfollow)
+struct FreundschaftKnopf: View {
+    let uid: String
+    let ich: String
+    @State private var frage: Frage?
+    @State private var fehler: String?
+
+    enum Frage: Identifiable {
+        case ablehnen, zurueckziehen, beenden
+        var id: Self { self }
+    }
+
+    private var m: FreundeModell { FreundeModell.shared }
+    private var name: String { let n = ProfilLader.shared.name(uid); return n.isEmpty ? "diese Person" : "@\(n)" }
+    private var ohneName: Bool { (ProfilLader.shared.profil(ich)?.name ?? "").isEmpty }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                switch m.beziehung(uid) {
+                case .keine:
+                    Button("Freund hinzufügen", systemImage: "person.badge.plus") { tun { await m.anfragen(uid) } }
+                        .buttonStyle(.glassProminent)
+                        .disabled(ohneName || !m.bereit)
+                case .anfrageAnMich:
+                    Button("Annehmen", systemImage: "checkmark") { tun { await m.annehmen(uid) } }
+                        .buttonStyle(.glassProminent)
+                    Button("Ablehnen") { frage = .ablehnen }
+                        .buttonStyle(.glass)
+                case .angefragt:
+                    Button("Angefragt", systemImage: "clock") { frage = .zurueckziehen }
+                        .buttonStyle(.glass)
+                case .freund:
+                    Menu {
+                        Button("Freundschaft beenden", systemImage: "person.badge.minus", role: .destructive) { frage = .beenden }
+                    } label: {
+                        Label("Freunde", systemImage: "person.2")
+                    }
+                    .buttonStyle(.glass)
+                }
+            }
+            .font(.system(size: 14, weight: .medium))
+            if ohneName && m.beziehung(uid) == .keine {
+                Text("Lege zuerst einen Benutzernamen fest (Einstellungen › Konto).").font(.footnote).foregroundStyle(Farbe.leise)
+            }
+            if let fehler { Text(fehler).font(.footnote).foregroundStyle(Farbe.loeschen) }
+        }
+        .alert(titel, isPresented: Binding(get: { frage != nil }, set: { if !$0 { frage = nil } }), presenting: frage) { f in
+            Button("Abbrechen", role: .cancel) {}
+            switch f {
+            case .ablehnen: Button("Ablehnen", role: .destructive) { tun { await m.ablehnen(uid) } }
+            case .zurueckziehen: Button("Zurückziehen", role: .destructive) { tun { await m.zurueckziehen(uid) } }
+            case .beenden: Button("Beenden", role: .destructive) { tun { await m.beenden(uid) } }
+            }
+        } message: { f in
+            switch f {
+            case .ablehnen: Text("\(name) erfährt davon nichts.")
+            case .zurueckziehen: Text("")
+            case .beenden: Text("Kein Chat, keine Einladungen und keine „Freunde“-Inhalte mehr. Gemeinsame Reisen bleiben. \(name) wird nicht benachrichtigt.")
+            }
+        }
+    }
+
+    private var titel: String {
+        switch frage {
+        case .ablehnen: "Anfrage von \(name) ablehnen?"
+        case .zurueckziehen: "Anfrage an \(name) zurückziehen?"
+        case .beenden: "Freundschaft mit \(name) beenden?"
+        case nil: ""
+        }
+    }
+
+    private func tun(_ a: @escaping () async -> String?) {
+        Task { fehler = await a() }
     }
 }
