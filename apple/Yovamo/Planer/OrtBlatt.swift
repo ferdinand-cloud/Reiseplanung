@@ -145,6 +145,15 @@ struct OrtInhalt: View {
                         }
                     }
                     OrtBearbeiten(basis: reise, ort: ort, modell: m)
+                    if ort.hatLage && ort.art != "hotel" && !ort.istPlatzhalter && ort.kategorie != "hotel" {
+                        // Gemerkt/Rückblick-Thread: merkt im passenden Ziel und verknüpft den Ort (zl)
+                        MerkenKnopf(ort: ort.roh, herkunft: .init(modell: m, ort: ort.unterortVon ?? ort.id)) {
+                            Label("Fürs nächste Mal merken", systemImage: "bookmark")
+                                .font(.system(size: 15.5, weight: .medium))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.glass)
+                    }
                 }
                 fotos
                 if let m = modell, !m.ich.isEmpty, !ort.istPlatzhalter {

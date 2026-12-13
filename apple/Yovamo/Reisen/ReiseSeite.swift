@@ -11,6 +11,8 @@ struct ReiseSeite: View {
     @State private var galerie: GalerieAuswahl?
     @State private var mediathek = false
     @State private var zuordnen = false
+    @State private var rueckblick = false
+    @State private var gemerkt = false
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     private var heute: String { heuteSchluessel() }
@@ -37,6 +39,12 @@ struct ReiseSeite: View {
             FotoGalerie(reise: reise.id, fotos: g.fotos, aktuell: g.start, texte: reise.fotoTexte)
         }
         .modifier(MediathekWennModell(modell: modell, offen: $mediathek, zuordnen: $zuordnen))
+        .fullScreenCover(isPresented: $rueckblick) {
+            ReiseRueckblickSeite(reise: reise, beobachter: beobachter).environment(modell)
+        }
+        .sheet(isPresented: $gemerkt) {
+            GemerktListe(reise: reise) { _ in }.environment(modell)
+        }
     }
 
     // MARK: Status
@@ -87,6 +95,8 @@ struct ReiseSeite: View {
             } else if status != .vorbei {
                 NavigationLink(value: ReiseWeg.planer) { RundKnopf(symbol: "calendar", text: "Planer", haupt: true) }
             } else {
+                // vorbei: Rückblick ist die Hauptaktion (Gemerkt/Rückblick-Thread: ReiseRueckblickSeite)
+                Button { rueckblick = true } label: { RundKnopf(symbol: "play.circle", text: "Rückblick", haupt: true) }
                 NavigationLink(value: ReiseWeg.planer) { RundKnopf(symbol: "calendar", text: "Planer") }
             }
             if status != .vorbei && !reise.istOption {
@@ -101,12 +111,19 @@ struct ReiseSeite: View {
                 Button { mediathek = true } label: { RundKnopf(symbol: "photo.on.rectangle", text: "Fotos") }
                     .accessibilityLabel("Fotos aus der Mediathek hinzufügen")
             }
+            if status != .vorbei && modell != nil {
+                Button { gemerkt = true } label: { RundKnopf(symbol: "bookmark", text: "Gemerkt") }
+            }
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
         if status != .vorbei {
             AnkuendigenKnopf(reise: kopf).buttonStyle(.glass) // Teilen-Thread: Reise ankündigen / Tipps (tmAnBtn)
+        }
+        if status == .jetzt {
+            Button { rueckblick = true } label: { Label("Rückblick bis heute", systemImage: "play.circle") }
+                .buttonStyle(.glass)
         }
         }
     }
