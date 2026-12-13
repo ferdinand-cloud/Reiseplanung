@@ -278,14 +278,14 @@ struct PlanerSeite: View {
         if kannAendern || unterkuenfte {
             HStack(spacing: 18) {
                 if kannAendern {
-                    Button { zielSuche = true } label: { RundKnopf(symbol: "plus", text: "Reiseziel") }
+                    Button { zielSuche = true } label: { BeschrifteterKnopf(symbol: "plus", text: "Reiseziel") }
                         .buttonStyle(.plain)
-                    Button { flugOffen = FlugWahl(flug: nil) } label: { RundKnopf(symbol: "airplane", text: "Flug") }
+                    Button { flugOffen = FlugWahl(flug: nil) } label: { BeschrifteterKnopf(symbol: "airplane", text: "Flug") }
                         .buttonStyle(.plain)
                 }
                 if unterkuenfte {
                     NavigationLink(value: ReiseWeg.unterkuenfte) {
-                        RundKnopf(symbol: "bed.double", text: "Unterkünfte", zahl: reise.unterkunftKandidaten.count)
+                        BeschrifteterKnopf(symbol: "bed.double", text: "Unterkünfte", zahl: reise.unterkunftKandidaten.count)
                     }
                     .buttonStyle(.plain)
                 }

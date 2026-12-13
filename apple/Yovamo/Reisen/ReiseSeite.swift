@@ -94,29 +94,29 @@ struct ReiseSeite: View {
         VStack(spacing: 12) {
         HStack(alignment: .top, spacing: 18) {
             if status == .jetzt, let t = heuteTag {
-                NavigationLink(value: ReiseWeg.tag(t.schluessel)) { RundKnopf(symbol: "list.bullet", text: "Heute", haupt: true) }
-                NavigationLink(value: ReiseWeg.planer) { RundKnopf(symbol: "calendar", text: "Planer") }
+                NavigationLink(value: ReiseWeg.tag(t.schluessel)) { BeschrifteterKnopf(symbol: "list.bullet", text: "Heute", haupt: true) }
+                NavigationLink(value: ReiseWeg.planer) { BeschrifteterKnopf(symbol: "calendar", text: "Planer") }
             } else if status != .vorbei {
-                NavigationLink(value: ReiseWeg.planer) { RundKnopf(symbol: "calendar", text: "Planer", haupt: true) }
+                NavigationLink(value: ReiseWeg.planer) { BeschrifteterKnopf(symbol: "calendar", text: "Planer", haupt: true) }
             } else {
                 // vorbei: Rückblick ist die Hauptaktion (Gemerkt/Rückblick-Thread: ReiseRueckblickSeite)
-                Button { rueckblick = true } label: { RundKnopf(symbol: "play.circle", text: "Rückblick", haupt: true) }
-                NavigationLink(value: ReiseWeg.planer) { RundKnopf(symbol: "calendar", text: "Planer") }
+                Button { rueckblick = true } label: { BeschrifteterKnopf(symbol: "play.circle", text: "Rückblick", haupt: true) }
+                NavigationLink(value: ReiseWeg.planer) { BeschrifteterKnopf(symbol: "calendar", text: "Planer") }
             }
             if status != .vorbei && !reise.istOption {
                 NavigationLink(value: ReiseWeg.unterkuenfte) {
-                    RundKnopf(symbol: "bed.double", text: "Unterkünfte", zahl: reise.unterkunftKandidaten.count)
+                    BeschrifteterKnopf(symbol: "bed.double", text: "Unterkünfte", zahl: reise.unterkunftKandidaten.count)
                 }
             }
             if modell?.kannAendern == true && reise.roh["nach"]?.istWahr == true {
                 // nachgetragene Reise: Fotos je Stadt zuordnen (Web `rnPhStart`)
-                Button { zuordnen = true } label: { RundKnopf(symbol: "photo.on.rectangle", text: "Fotos zuordnen") }
+                Button { zuordnen = true } label: { BeschrifteterKnopf(symbol: "photo.on.rectangle", text: "Fotos zuordnen") }
             } else if modell?.kannAendern == true && !reise.istOption {
-                Button { mediathek = true } label: { RundKnopf(symbol: "photo.on.rectangle", text: "Fotos") }
+                Button { mediathek = true } label: { BeschrifteterKnopf(symbol: "photo.on.rectangle", text: "Fotos") }
                     .accessibilityLabel("Fotos aus der Mediathek hinzufügen")
             }
             if status != .vorbei && modell != nil {
-                Button { gemerkt = true } label: { RundKnopf(symbol: "bookmark", text: "Gemerkt") }
+                Button { gemerkt = true } label: { BeschrifteterKnopf(symbol: "bookmark", text: "Gemerkt") }
             }
         }
         .buttonStyle(.plain)

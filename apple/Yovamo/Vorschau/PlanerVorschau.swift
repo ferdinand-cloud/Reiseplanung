@@ -1,23 +1,16 @@
-#if DEBUG
 import SwiftUI
 import YovamoKern
 
+#if DEBUG
+
 /// Vorschau der Reise-Seiten ohne Firebase für den Bildvergleich mit der Web-App (Ferdinand 13.12.2026: „1:1 angleichen“).
-/// Start mit dem Argument `-vorschau <seite>`: reise, planer, tag, unterkuenfte, einstellungen.
+/// Namen (apple/vorschau.txt): planer-reise, planer-planer, planer-tag, planer-unterkuenfte, planer-einstellungen.
 /// Gleiche Beispielreise wie tests/vergleich/web-bilder.mjs (Kern `Beispielreise`). Änderungen bleiben lokal.
 struct PlanerVorschau: View {
     let seite: String
     @State private var pfad = NavigationPath()
     private let heute = heuteSchluessel()
 
-    static let seiten = ["reise", "planer", "tag", "unterkuenfte", "einstellungen"]
-
-    /// Seite aus den Startargumenten (`-vorschau planer`), nil = normaler Start
-    static var gewaehlt: String? {
-        let a = ProcessInfo.processInfo.arguments
-        guard let i = a.firstIndex(of: "-vorschau"), a.indices.contains(i + 1), seiten.contains(a[i + 1]) else { return nil }
-        return a[i + 1]
-    }
 
     var body: some View {
         let r = Beispielreise.reise(heute: heute)
@@ -38,3 +31,15 @@ struct PlanerVorschau: View {
     }
 }
 #endif
+
+/// Einhängen in `Vorschau.quellen` (im Release-Bau immer nil)
+func planerVorschau(_ name: String) -> AnyView? {
+    #if DEBUG
+    guard name.hasPrefix("planer-") else { return nil }
+    let seite = String(name.dropFirst("planer-".count))
+    guard ["reise", "planer", "tag", "unterkuenfte", "einstellungen"].contains(seite) else { return nil }
+    return AnyView(PlanerVorschau(seite: seite))
+    #else
+    return nil
+    #endif
+}

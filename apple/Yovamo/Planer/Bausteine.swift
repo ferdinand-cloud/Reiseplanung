@@ -105,7 +105,7 @@ struct InselLinie: View {
 }
 
 /// Runder Knopf mit Text darunter (`.rsp-b`/`.pl-addz`); Hauptaktion blau gefüllt
-struct RundKnopf: View {
+struct BeschrifteterKnopf: View {
     let symbol: String
     let text: String
     var haupt = false

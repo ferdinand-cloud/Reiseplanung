@@ -24,6 +24,7 @@ final class ChatPersonen {
     @ObservationIgnored private var bildText: [String: String] = [:]
 
     func beobachten(_ uids: some Sequence<String>) {
+        guard FirebaseStart.bereit else { return }
         for u in uids where !u.isEmpty && horcher[u] == nil {
             horcher[u] = Firestore.firestore().collection("profiles").document(u).addSnapshotListener { [weak self] d, _ in
                 MainActor.assumeIsolated { self?.uebernehmen(u, d?.data()) }
@@ -44,6 +45,11 @@ final class ChatPersonen {
             p.bild = DatenURL.daten(foto).flatMap { UIImage(data: $0) }?.preparingThumbnail(of: CGSize(width: 144, height: 144))
         }
         if personen[u] != p { personen[u] = p }
+    }
+
+    /// Bildvergleich (Vorschau): Namen ohne Firebase
+    func vorschau(_ namen: [String: String]) {
+        for (u, n) in namen { personen[u] = Person(name: n) }
     }
 
     func stoppen() {
