@@ -203,7 +203,7 @@ struct TagesplanSeite: View {
         Button(role: .destructive) {
             reiseAendern(.stoppEntfernen(ort: o.id), modell, frage: $frage, meldung: $meldung)
         } label: {
-            Label(o.unterortVon != nil ? "Weiteren Besuch entfernen" : "Aus dem Tag nehmen", systemImage: "bookmark")
+            Label(o.unterortVon != nil ? "Weiteren Besuch entfernen" : "Aus dem Tag nehmen", systemImage: o.unterortVon != nil ? "minus.circle" : "bookmark")
         }
     }
 
