@@ -23,7 +23,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Zeitleiste \| Kacheln | Ansicht umschalten | `09` · pfview · G | ✅ |
 | Neue Reise / Reise nachtragen | 04 › 4.3 / 4.7 | `09` · pfnew/rnopen · G | ✅ |
 | Reise-Kachel antippen | Reiseseite (Kachel wächst) | `09` · pfopen · G | ✅ |
-| Dein Reisejahr | Story aller Reisen des Jahres | `09` · yrstory · C | ❌ (beim Rückblick-Thread angefragt: JahresStory, Knopf in Profil › Karte) |
+| Dein Reisejahr | Story aller Reisen des Jahres | `09` · yrstory · C | ✅ `Rueckblick/JahresStory.swift` (Kern `JahresRueckblick` wie yrTrips/yrYear/yrSlides; Knopf unter der Weltkarte in Profil › Karte)
 | Weltkarte Vollbild | `09j` · wmfull/wmadd · C | ✅ prüfen |
 | Herunterziehen | aktualisieren | `08` · C | ⚠️ prüfen |
 | Nicht angemeldet | „Anmelden“ | `09` · C | ✅ |
@@ -124,5 +124,5 @@ Melden (Grund wählen) für Profil, Kommentar, Nachricht, Foto; Blockieren (Rüc
 2. Einstellungen: ~~Gerätezugriff~~, ~~Zwischenspeicher~~ erledigt 13.12.; Offline-Karten/Stadtpakete offen (Offline-Thema)
 3. Daten (Sicherung laden/sichern, alle Daten herunterladen, Fehlerprotokoll) – prüfen
 4. ~~Hilfe und Feedback senden~~ erledigt 13.12.
-5. Dein Reisejahr (Story) – beim Rückblick-Thread angefragt; ~~Status-Filter~~, ~~Profil teilen per Link~~ erledigt 13.12.
+5. ~~Dein Reisejahr (Story), Status-Filter, Profil teilen per Link~~ erledigt 13.12.
 6. Push-Einstellungen – erst mit Apple-Konto

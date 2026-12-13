@@ -163,7 +163,7 @@ struct ProfilSeite: View {
             EigeneReisen(uid: uid, modell: reisen, stempel: welt.stempel(LaenderDienst.shared),
                          neueReise: $neueReise, nachtragen: $nachtragen) { withAnimation(.snappy) { reiter = .karte } }
         case .karte:
-            EigeneWeltkarte(welt: welt, beitraege: beitraege.beitraege)
+            EigeneWeltkarte(welt: welt, beitraege: beitraege.beitraege, koepfe: reisen.reisen, ich: uid)
         case .mitmir, .gemeinsam:
             MitMirRaster(uid: uid, ich: uid) // Teilen-Thread
         case .tipps, .fotos:
