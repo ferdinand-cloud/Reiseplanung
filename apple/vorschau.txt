@@ -54,6 +54,8 @@ nachgetragen-seite
 nachgetragen-bewerten
 nachgetragen-orte
 gemerkt-liste
+ziele-seite
+ziel-seite
 
 # Stories/Ankündigen
 teilen-story-neu
