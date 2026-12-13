@@ -111,7 +111,7 @@ struct TagesplanSeite: View {
             TagWahlBlatt(reise: reise, ort: o) { k in reiseAendern(.stoppAufTag(ort: o.id, tag: k), modell, frage: $frage, meldung: $meldung) }
         }
         .sheet(isPresented: $gemerktOffen) {
-            GemerktBlatt(reise: reise, tag: tag) { o in
+            GemerktBlatt(reise: reise, tag: tag, dazwischen: { o, i in dazwischenEinplanen(o, i) }) { o in
                 reiseAendern(.einplanen(ort: o.id, tag: tag), modell, frage: $frage, meldung: $meldung)
                 geschlossenPruefen(o, tag)
                 // Web: Meldung mit Rückgängig nach dem Einplanen
@@ -461,6 +461,25 @@ struct TagesplanSeite: View {
                         .modifier(StoppWischen(zeile: z, an: kannAendern, erledigt: { reise.erledigt($0) },
                                                gemerkt: { o in zuGemerkt(o, t) }, loeschen: { loeschen = $0 }))
                 }
+            }
+        }
+    }
+
+    /// Web „Dazwischen“: einplanen (Kern wählt die Stelle), dann an Stelle `i` setzen; Rückgängig nimmt ihn wieder heraus
+    private func dazwischenEinplanen(_ o: Ort, _ i: Int) {
+        guard let m = modell else { return }
+        let k = tag
+        Task {
+            if let f = await m.aendern(.einplanen(ort: o.id, tag: k)) { meldung = f; return }
+            var l = m.reise?.roh["order"]?[k]?.textListe ?? []
+            let neu = o.id
+            guard let alt = l.firstIndex(of: neu) else { return }
+            l.remove(at: alt)
+            l.insert(neu, at: min(i, l.count))
+            meldung = await m.aendern(.reihenfolge(tag: k, ids: l))
+            geschlossenPruefen(o, k)
+            withAnimation(.smooth) {
+                rueckgaengig = AlteReihenfolge(tag: k, ids: [], text: "„\(o.name)“ eingeplant", wiederEntfernen: neu)
             }
         }
     }

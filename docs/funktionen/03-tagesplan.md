@@ -183,7 +183,7 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 | --- | --- | --- | --- |
 | Tag-Kapsel | Tag wählen (Roadtrip: erster passender Tag vorgewählt) | `18` · plankday · C | ⚠️ iPhone: Tag wählen als Liste |
 | Ans Ende | plant am Ende ein, Meldung mit Rückgängig; Einplanen ploppt auf der Karte | `18` · planend/planDo · T | ✅ |
-| Dazwischen | Karte/Plan zeigt Einfügestellen, Tipp auf die Stelle | `18` · planins/openPlanIns · C | ❌ |
+| Dazwischen | Karte/Plan zeigt Einfügestellen, Tipp auf die Stelle | `18` · planins/openPlanIns · C | ⚠️ `TagesplanBlaetter.swift` GemerktBlatt: Halten am Ort › „Dazwischen“ › „Am Anfang“/„Nach …“, Meldung mit Rückgängig (13.12.); in GemerktListe (Wunschliste-Thread) noch nicht |
 | Als Alternative für Platzhalter | fügt als Alternative hinzu | `18` · planslot · T | ⚠️ prüfen |
 | Schon eingeplant am Tag | Meldung „… ist am … schon eingeplant“ | `18` · revisitAsk · C | ⚠️ prüfen |
 
@@ -222,7 +222,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 8. Route am Stopp öffnet **eigene Navigations-Vorschau** statt Apple Karten – ⚠️ (Abhängigkeit 02 Navigation)
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
 10. Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus – ❌
-11. Einplanen „Dazwischen“ (Einfügestelle wählen) – ❌
+11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste offen (Thread Wunschliste)
 12. Gemerkt: Ordnen nach Bezirk/Gruppe, Filter Bezirke/Gruppe/Liste, Link-Liste empfangen, „Als Hotel übernehmen“ – ❌/⚠️
 13. Gruppen am Tag (Kopf, Bearbeiten, Vorschlag, auf Tag legen, teilen) – ❌
 14. Tagesablauf: Gruppen aufklappbar – ❌
