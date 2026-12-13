@@ -160,19 +160,14 @@ struct VeroeffentlichenBereich: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                Button {
+                HauptAktion(titel: "Veröffentlichen") {
                     guard let a = auswahl else { return }
                     var t: [String: Bool] = [:]
                     for k in kommentare where (k.teilen == true) != teilen.contains(k.id) { t[k.id] = teilen.contains(k.id) }
                     fertig(a, t)
                     schliessen()
-                } label: {
-                    Text("Veröffentlichen").frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
-                .buttonStyle(.glassProminent)
                 .disabled(auswahl == nil)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
             }
         }
         .presentationDetents([.large])
