@@ -235,7 +235,7 @@ private struct StoryPerson: View {
                         .buttonStyle(.glass)
                         .accessibilityLabel("Mehr")
                     }
-                    Button(role: .close) { schliessen() }
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                         .buttonStyle(.glass)
                 }
                 Spacer()

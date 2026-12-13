@@ -156,7 +156,7 @@ struct VeroeffentlichenBereich: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() }
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                 }
             }
             .safeAreaInset(edge: .bottom) {

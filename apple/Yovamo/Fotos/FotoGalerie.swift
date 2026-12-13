@@ -144,7 +144,7 @@ private struct Bedienung: View {
                         .glassEffect(.regular.tint(.black.opacity(0.25)), in: .capsule)
                 }
                 Spacer()
-                Button(role: .close) { schliessen() }
+                Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                     .buttonStyle(.glass)
                     .accessibilityLabel("Schließen")
             }
