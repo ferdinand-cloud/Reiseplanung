@@ -42,3 +42,21 @@ import Testing
         #expect(!OnlineStatus.online(t: ms - 100_000, sichtbar: true, jetzt: jetzt))
     }
 }
+
+@Suite struct ReiseTeilenTests {
+    @Test func zeitraum() {
+        #expect(ChatTeilen.zeitraum("2026-12-03", "2026-12-07") == "3.–7. Dez.")
+        #expect(ChatTeilen.zeitraum("2026-11-28", "2026-12-02") == "28.11.–2.12.")
+    }
+    @Test func ansehen() throws {
+        let r = try Reise(id: "t", jsonText: #"{"name":"Rom","start":"2026-12-03","end":"2026-12-04","orte":[{"n":"Rom"}],"places":{"a":{"n":"Pantheon","c":"sight"},"h":{"n":"Hotel","k":"hotel"}},"order":{"2026-12-03":["a"]}}"#)
+        let o = ChatTeilen.reiseAnsehen(r, id: "g1")
+        #expect(o["role"] as? String == "view")
+        #expect(o["nd"] as? Int == 2)
+        #expect(o["np"] as? Int == 1)
+        #expect((o["dy"] as? [[String: Any]])?.count == 1)
+        #expect(((o["dy"] as? [[String: Any]])?.first?["l"] as? String) == "Tag 1 · Do 3.12.")
+        let m = ChatNachricht(id: "m", felder: ["from": "a", "at": 1, "trip": o])
+        #expect(m.reise?.name == "Rom")
+    }
+}

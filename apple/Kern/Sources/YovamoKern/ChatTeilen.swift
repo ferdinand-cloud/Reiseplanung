@@ -68,3 +68,44 @@ public enum OnlineStatus {
         return "zuletzt online am \(d.formatted(f)) um \(hm)"
     }
 }
+
+extension ChatTeilen {
+    static let wochentag = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"]
+    static let monat = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
+
+    static func kurz(_ s: String) -> String {
+        guard let d = Tag.datum(s) else { return "" }
+        let t = Tag.utc.dateComponents([.day, .month], from: d)
+        return "\(t.day ?? 0).\(t.month ?? 0)."
+    }
+
+    /// Zeitraum wie rangeLabel: „3.–7. Dez.“ bzw. „28.11.–2.12.“
+    public static func zeitraum(_ a: String, _ b: String) -> String {
+        guard let A = Tag.datum(a), let B = Tag.datum(b) else { return "" }
+        let x = Tag.utc.dateComponents([.day, .month], from: A), y = Tag.utc.dateComponents([.day, .month], from: B)
+        if x.month == y.month, let m = y.month { return "\(x.day ?? 0).–\(y.day ?? 0). \(monat[m - 1].prefix(3))." }
+        return kurz(a) + "–" + kurz(b)
+    }
+
+    /// Reise „nur ansehen“ (cxTripObj, role view) aus dem ÖFFENTLICHEN Reise-Dokument (json = pubOf, ohne Privates)
+    public static func reiseAnsehen(_ r: Reise, id: String, vorschau: String? = nil) -> [String: Any] {
+        var o: [String: Any] = ["id": id, "n": r.name.isEmpty ? "Reise" : r.name, "role": "view"]
+        let rg = zeitraum(r.start, r.ende)
+        if !rg.isEmpty { o["rg"] = rg }
+        o["ot"] = Array(r.ziele.map(\.name).filter { !$0.isEmpty }.prefix(8))
+        var dy: [[String: Any]] = []
+        for t in r.tage.prefix(40) {
+            let wd = t.datum.map { wochentag[Tag.utc.component(.weekday, from: $0) - 1] } ?? ""
+            let L = r.stopps(t.schluessel).filter { !$0.name.isEmpty }.prefix(15)
+                .map { ["n": String($0.name.prefix(80)), "c": $0.kategorie] as [String: Any] }
+            dy.append(["l": "Tag \(t.nummer) · \(wd) \(kurz(t.schluessel))", "p": Array(L)])
+        }
+        o["nd"] = dy.count
+        o["np"] = r.orte.values.filter { $0.art != "hotel" && !$0.istPlatzhalter && $0.unterortVon == nil }.count
+        o["dy"] = dy.filter { !(($0["p"] as? [Any]) ?? []).isEmpty }
+        if let vorschau, !vorschau.isEmpty { o["th"] = vorschau }
+        return o
+    }
+
+    public static func reiseLetzte(_ name: String) -> String { "Reise · " + name }
+}

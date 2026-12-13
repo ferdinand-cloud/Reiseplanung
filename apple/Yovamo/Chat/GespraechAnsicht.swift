@@ -35,6 +35,7 @@ struct GespraechAnsicht: View {
     @State private var blockZiel: BlockZiel?
     @State private var fotoWahl = false
     @State private var umfrageNeu = false
+    @State private var reiseTeilen = false
     @State private var umfrageEnde: ChatNachricht?
     private var sicherheit: Sicherheit { .shared }
     @Environment(\.scenePhase) private var phase
@@ -124,6 +125,9 @@ struct GespraechAnsicht: View {
         }
         .meldenAblauf($meldung)
         .photosPicker(isPresented: $fotoWahl, selection: $auswahl, maxSelectionCount: max(1, ChatSenden.albumMax - fotos.count), matching: .images)
+        .sheet(isPresented: $reiseTeilen) {
+            ReiseTeilenWahl(reisen: reisen, ich: modell.ich) { m, letzte in rohSenden(m, letzte: letzte, ort: letzte) }
+        }
         .sheet(isPresented: $umfrageNeu) {
             UmfrageNeu { frage, antworten, mehrere in umfrageSenden(frage, antworten, mehrere) }
         }
@@ -185,6 +189,16 @@ struct GespraechAnsicht: View {
             g.lesestellen(mitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
                           ich: modell.ich, an: modell.lesebestaetigungAn)
         }
+    }
+
+    private func rohSenden(_ m: [String: Any], letzte: String, ort: String) {
+        guard let c = chat else { return }
+        let partner = c.partner(ich: modell.ich)
+        Task {
+            _ = await g.sendenRoh(m, letzteText: "", ort: ort, ich: modell.ich, meinName: modell.personen.personen[modell.ich]?.name ?? "",
+                                  partner: partner, partnerName: partner.isEmpty ? "" : modell.name(partner))
+        }
+        withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
     }
 
     private func umfrageSenden(_ frage: String, _ antworten: [String], _ mehrere: Bool) {
@@ -308,6 +322,9 @@ struct GespraechAnsicht: View {
                         Button("Fotos", systemImage: "photo.on.rectangle") { fotoWahl = true }
                             .disabled(fotos.count >= ChatSenden.albumMax)
                         Button("Abstimmung", systemImage: "chart.bar") { umfrageNeu = true }
+                        if !reisen.isEmpty {
+                            Button("Reise teilen", systemImage: "suitcase") { reiseTeilen = true }
+                        }
                     } label: {
                         Image(systemName: "plus")
                             .font(.system(size: 19, weight: .regular))

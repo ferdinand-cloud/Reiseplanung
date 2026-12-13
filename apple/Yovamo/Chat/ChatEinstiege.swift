@@ -1,4 +1,5 @@
 import SwiftUI
+import FirebaseFirestore
 import YovamoKern
 
 // Einstiege in den Chat für andere Bereiche (Planer, Karte, Profil). Gehört dem Chat-Thread.
@@ -103,6 +104,64 @@ struct AnChatSenden: View {
         Task {
             do { try await modell.senden(an: c.id, nachricht: nachricht, ort: vorschau) }
             catch { gesendet.remove(c.id); fehler = ChatModell.fehlerText(error, "Nicht gesendet") }
+        }
+    }
+}
+
+/// Reise im Chat teilen – „Nur ansehen“: Momentaufnahme aus dem öffentlichen Reise-Dokument (json ohne Privates, Server-Filter).
+/// Einladen als Beobachter/Mitreisende folgt mit der Reise-Verwaltung (Planer).
+struct ReiseTeilenWahl: View {
+    let reisen: [ReiseKopf]
+    let ich: String
+    let senden: ([String: Any], String) -> Void
+    @Environment(\.dismiss) private var schliessen
+    @State private var laedt: String?
+    @State private var fehler: String?
+
+    var body: some View {
+        let L = reisen.filter { !$0.geloescht && !$0.istZiel && $0.mitglieder.contains(ich) && !$0.beobachter.contains(ich) }
+        NavigationStack {
+            List {
+                if let fehler { Text(fehler).foregroundStyle(Farbe.loeschen) }
+                if L.isEmpty { Text("Keine eigenen Reisen").foregroundStyle(Farbe.leise) }
+                ForEach(L) { r in
+                    Button { teilen(r) } label: {
+                        HStack {
+                            Image(systemName: "suitcase").foregroundStyle(Farbe.leise).frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(r.name.isEmpty ? "Reise" : r.name).foregroundStyle(Farbe.text)
+                                let z = ChatTeilen.zeitraum(r.start, r.ende)
+                                if !z.isEmpty { Text(z).font(.caption).foregroundStyle(Farbe.leise) }
+                            }
+                            Spacer()
+                            if laedt == r.id { ProgressView() }
+                        }
+                    }
+                    .disabled(laedt != nil)
+                }
+            } footer: {
+                Text("Nur ansehen: Titel, Zeitraum, Ziele und Tagesplan, Stand jetzt – ohne Fotos, private Orte und Notizen.")
+            }
+            .navigationTitle("Reise teilen")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func teilen(_ k: ReiseKopf) {
+        laedt = k.id
+        Task {
+            defer { laedt = nil }
+            do {
+                let d = try await Firestore.firestore().collection("trips").document(k.id).getDocument()
+                guard let j = d.data()?["json"] as? String, !j.isEmpty else { fehler = "Reise nicht gefunden"; return }
+                let r = try Reise(id: k.id, jsonText: j)
+                senden(["trip": ChatTeilen.reiseAnsehen(r, id: k.id)], ChatTeilen.reiseLetzte(r.name.isEmpty ? k.name : r.name))
+                schliessen()
+            } catch {
+                fehler = "Reise konnte nicht geladen werden"
+            }
         }
     }
 }
