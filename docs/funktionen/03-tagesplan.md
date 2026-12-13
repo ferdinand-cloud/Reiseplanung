@@ -61,7 +61,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Nach unten wegwischen | Bereich | schließt, Karte wie vorher | `15c-wegwischen.js` · WEG · T | ✅ |
 | × | oben rechts | schließt | `17` · C | ✅ |
 | Plan \| Gemerkt | Umschalter oben | wechselt den Inhalt in gleicher Höhe (kein Zu-/Auffahren) | `16` · dview / data-tab=wish · T | ✅ |
-| Zeile „n erledigt · zeigen“ / „Erledigte einklappen“ | oben in der Liste | Erledigte sind im Planen von selbst eingeklappt; Tipp zeigt/versteckt sie | `16` · hidedone (doneShow) · T | ❌ |
+| Zeile „n erledigt · zeigen“ / „Erledigte einklappen“ | oben in der Liste | Erledigte sind im Planen von selbst eingeklappt; Tipp zeigt/versteckt sie | `16` · hidedone (doneShow) · T | ✅ `Planer/TagesplanSeite.swift` (plan, erledigteZeigen) 13.12. |
 | Tageskopf (Tag + ⌄) | nur Laptop/quer | Tag wechseln (3.6) | `16` · daypop · C | ✅ (Tag-Menü im Kopf) |
 | ⋯ des Tages | Laptop/quer neben dem Tag; Telefon: Einträge in „Tag wählen“ | Menü 3.7 | `08-chat.js` · dayMoreItems · C | ⚠️ iPhone-Menü „Tag bearbeiten“ (3.7) |
 | + Ort hinzufügen | unter der Liste | öffnet Suche „neu“ für diesen Tag | `16` · dayadd · G | ⚠️ iPhone als Menü: Ort suchen · Aus Gemerkt (n) · Platzhalter |
@@ -218,7 +218,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 4. ~~Plan-Bereich: Halten, dann ziehen = umsortieren~~ – ✅ 13.12. (iOS-Ziehen); offen: Start-/End-Hotel ziehen (`applyOrderH`)
 5. ~~Plan-Bereich: Wischen links→rechts Gemerkt, rechts→links Löschen~~ – ✅ 13.12. (iOS-Wischaktionen, Löschen mit Rückfrage)
 6. **Rückgängig** nach Löschen/Umsortieren/Einplanen (Meldung) – ⚠️ Umsortieren und Zurück zu Gemerkt ✅ (13.12.); Einplanen offen; Löschen am iPhone mit Rückfrage statt Rückgängig
-7. Erledigte im Planen eingeklappt („n erledigt · zeigen“) und Schalter „Erledigte ausblenden“ in der Ansicht – ❌
+7. ~~Erledigte im Planen eingeklappt („n erledigt · zeigen“)~~ ✅ 13.12.; offen: Schalter „Erledigte ausblenden“ im Tagesablauf (Ansicht)
 8. Route am Stopp öffnet **eigene Navigations-Vorschau** statt Apple Karten – ⚠️ (Abhängigkeit 02 Navigation)
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
 10. Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus – ❌

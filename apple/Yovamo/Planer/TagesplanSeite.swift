@@ -24,6 +24,7 @@ struct TagesplanSeite: View {
     @State private var reihenfolgeOffen = false
     @State private var rueckgaengig: AlteReihenfolge?
     @State private var loeschen: Ort?
+    @State private var erledigteZeigen = false
     private let infos = OrtInfoDienst.shared
     @State private var rueckblick = false
     @State private var spaeterHinweis = false
@@ -387,8 +388,18 @@ struct TagesplanSeite: View {
     // MARK: Plan
 
     @ViewBuilder private func plan(_ t: Tag) -> some View {
-        let zeilen = reise.planZeilen(t.schluessel, beobachter: beobachter)
-        if zeilen.isEmpty {
+        let alle = reise.planZeilen(t.schluessel, beobachter: beobachter)
+        // Web `hidedone`: im Planen sind Erledigte von selbst eingeklappt, Zeile „n erledigt · zeigen“ klappt sie auf
+        let fertig = Set(reise.echteStopps(t.schluessel).filter { reise.erledigt($0.id) }.map(\.id))
+        let einklappen = kannAendern && !erledigteZeigen && !fertig.isEmpty
+        let zeilen = einklappen ? alle.filter { z in
+            switch z {
+            case .stopp(let o, _): return !fertig.contains(o.id)
+            case .weg(let a, let b, _, _, _, _): return !fertig.contains(a.id) && !fertig.contains(b.id)
+            default: return true
+            }
+        } : alle
+        if alle.isEmpty {
             Section { Insel {
                 VStack(spacing: 8) {
                     Image(systemName: "mappin.and.ellipse").font(.system(size: 22)).foregroundStyle(Farbe.leise)
@@ -400,6 +411,26 @@ struct TagesplanSeite: View {
             }.frei() }
         } else {
             Section {
+                if kannAendern && !fertig.isEmpty {
+                    Button { withAnimation(.smooth) { erledigteZeigen.toggle() } } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: erledigteZeigen ? "chevron.up" : "checkmark.circle")
+                                .font(.system(size: 15, weight: .medium))
+                                .frame(width: 32)
+                            Text(erledigteZeigen ? "Erledigte einklappen" : "\(fertig.count) erledigt · zeigen")
+                                .font(.system(size: 15, weight: .medium))
+                            Spacer()
+                        }
+                        .foregroundStyle(Farbe.leise)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 11)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
+                }
                 ForEach(zeilen) { z in
                     zeile(z, t)
                         .listRowInsets(EdgeInsets())
