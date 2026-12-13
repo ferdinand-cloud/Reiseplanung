@@ -8,6 +8,13 @@ import FirebaseAppCheck
 enum FirebaseStart {
     private(set) static var bereit = false
 
+    /// Läuft die App in Xcodes Vorschau-Canvas (#Preview)?
+    static let imCanvas = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+
+    /// Firebase darf benutzt werden: eingerichtet, nicht im Canvas, keine Bildvergleichs-Vorschau (-vorschau).
+    /// Jede Stelle, die Listener startet oder schreibt, prüft das, damit Beispieldaten nicht überschrieben werden.
+    static var an: Bool { bereit && !imCanvas && Vorschau.name == nil }
+
     static func konfigurieren() {
         guard !bereit else { return }
         guard Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return }
