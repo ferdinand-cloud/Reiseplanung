@@ -60,6 +60,7 @@ struct ProfilSeite: View {
             .navigationDestination(for: ReiseKopf.self) { kopf in
                 ReiseAnsicht(kopf: kopf, uid: uid)
             }
+            .navigationDestination(for: ZieleListeZiel.self) { _ in ZieleSeite() }
             .navigationDestination(for: FreundeZiel.self) { _ in
                 ProfilFreundeListe(uid: uid)
             }
@@ -120,6 +121,22 @@ struct ProfilSeite: View {
         switch reiter {
         case .reisen:
             ReisepassLeiste(stempel: welt.stempel(LaenderDienst.shared)) { withAnimation(.snappy) { reiter = .karte } }
+            // „Ziele“ der Web-App (Profil › Reisen › Ziele): gemerkte Orte fürs nächste Mal (Gemerkt-Thread)
+            NavigationLink(value: ZieleListeZiel()) {
+                HStack(spacing: 12) {
+                    Image(systemName: "mappin.and.ellipse").font(.system(size: 17, weight: .light)).frame(width: 26)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Ziele").font(.system(size: 15.5, weight: .medium))
+                        Text("Gemerkte Orte fürs nächste Mal").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
+                }
+                .padding(14)
+                .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Farbe.text)
             EigeneReisen(uid: uid, modell: reisen)
         case .karte:
             EigeneWeltkarte(welt: welt, beitraege: beitraege.beitraege)
@@ -234,3 +251,5 @@ private struct EigeneReisen: View {
     }
 }
 
+/// Navigationsziel „Ziele“ im eigenen Profil
+struct ZieleListeZiel: Hashable {}

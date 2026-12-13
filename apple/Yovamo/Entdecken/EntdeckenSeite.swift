@@ -416,11 +416,37 @@ private struct VorschlagKarte: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 110)   // über der Leiste unten
         }
+        .overlay(alignment: .bottomTrailing) {
+            // Merken wie dcTake bei „Inspiration“ (dcQ → merken: passendes oder neues gemerktes Ziel, Gemerkt-Thread)
+            if b.hatLage {
+                MerkenKnopf(ort: Self.merkEintrag(b)) {
+                    Image(systemName: "bookmark").font(.system(size: 20, weight: .regular))
+                        .frame(width: 48, height: 48)
+                        .glassEffect(.regular.tint(.white.opacity(0.08)).interactive(), in: .circle)
+                        .foregroundStyle(.white)
+                }
+                .accessibilityLabel("Merken")
+                .padding(.trailing, 14)
+                .padding(.bottom, 116)
+            }
+        }
         .clipped()
         .fullScreenCover(item: $galerie) { start in
             FotoGalerie(fotos: fotos, aktuell: start,
                         texte: Dictionary(fotos.map { ($0, FotoText(ort: b.name, text: b.notiz, person: b.von)) }, uniquingKeysWith: { a, _ in a }))
         }
+    }
+
+    /// `dcQ`: Eintrag zum Merken mit Herkunft „Empfehlung von @…“
+    static func merkEintrag(_ b: Beitrag) -> JSONWert {
+        let name = ProfilLader.shared.name(b.von)
+        let wer = name.isEmpty ? "Freund" : name
+        return .objekt([
+            "n": .text(b.name), "c": .text(b.kategorie), "la": .zahl(b.breite ?? 0), "lo": .zahl(b.laenge ?? 0),
+            "addr": .text(b.adresse ?? ""),
+            "note": .text("Empfehlung von @\(wer)" + (b.notiz.map { ": " + String($0.prefix(200)) } ?? "")),
+            "rec": .objekt(["by": .text(b.von), "name": .text(name)]),
+        ])
     }
 
     static func monat(_ ms: Double) -> String {
