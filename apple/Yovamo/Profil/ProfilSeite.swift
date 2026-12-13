@@ -61,7 +61,7 @@ struct ProfilSeite: View {
                 ReiseAnsicht(kopf: kopf, uid: uid)
             }
             .navigationDestination(for: FreundeZiel.self) { _ in
-                FreundeListe(uid: uid)
+                ProfilFreundeListe(uid: uid)
             }
             .navigationDestination(for: MitteilungenZiel.self) { _ in
                 MitteilungenSeite(uid: uid) { id in

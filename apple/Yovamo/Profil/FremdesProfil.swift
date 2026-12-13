@@ -292,7 +292,7 @@ struct BeitragAnsicht: View {
 }
 
 /// Freunde und offene Anfragen (nur lesen). Antippen öffnet das Profil.
-struct FreundeListe: View {
+struct ProfilFreundeListe: View {
     let uid: String
     private var m: FreundeModell { FreundeModell.shared }
     @State private var suche = ""
