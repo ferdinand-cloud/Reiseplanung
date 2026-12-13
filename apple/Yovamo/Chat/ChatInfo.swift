@@ -123,7 +123,6 @@ struct ChatInfo: View {
         .ohneLeiste()
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .profilZiele(uid: modell.ich)
         .onAppear { name = c.name; freunde.starten(uid: modell.ich) }
         .sheet(isPresented: $hinzufuegen) {
             MitgliedWahl(modell: modell, chat: c) { u in

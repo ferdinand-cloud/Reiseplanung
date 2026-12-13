@@ -49,6 +49,7 @@ struct ReisechatVollbild: View {
     var body: some View {
         NavigationStack {
             GespraechAnsicht(cid: cid, modell: .shared, reisen: []) { schliessen() }
+                .profilZiele(uid: ChatModell.shared.ich)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button(role: .close) { schliessen() }

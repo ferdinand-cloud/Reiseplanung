@@ -8,7 +8,8 @@ struct ChatSeite: View {
     let uid: String
     let reisen: ReisenModell
     @State private var modell = ChatModell.shared
-    @State private var pfad: [ChatZiel] = []
+    /// NavigationPath statt [ChatZiel]: aus dem Chat heraus werden auch Profile (ProfilZiel) geöffnet
+    @State private var pfad = NavigationPath()
     @State private var suche = ""
 
     var body: some View {
@@ -19,19 +20,20 @@ struct ChatSeite: View {
                 .toolbar {
                     // „+“ wie die Web-App: Seite „Neuer Chat“ mit Feld „An:“ und Zeile „Neue Gruppe“
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { pfad.append(.neu) } label: { Image(systemName: "plus") }
+                        Button { pfad.append(ChatZiel.neu) } label: { Image(systemName: "plus") }
                             .accessibilityLabel("Neuer Chat")
                     }
                 }
                 .alert(modell.hinweis ?? "", isPresented: Binding(get: { modell.hinweis != nil }, set: { if !$0 { modell.hinweis = nil } })) {
                     Button("OK", role: .cancel) {}
                 }
+                .profilZiele(uid: uid)
                 .navigationDestination(for: ChatZiel.self) { ziel in
                     switch ziel {
                     case .chat(let cid):
-                        GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen) { pfad = [] }
+                        GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen) { pfad = NavigationPath() }
                     case .neu:
-                        NeuerChatSeite(modell: modell) { cid in pfad = [.chat(cid)] }
+                        NeuerChatSeite(modell: modell) { cid in pfad = NavigationPath([ChatZiel.chat(cid)]) }
                     case .archiv:
                         ChatListe(modell: modell, reisen: reisen.reisen, suche: "", archiv: true)
                             .navigationTitle("Archiviert")
