@@ -149,10 +149,13 @@ struct ReiseTeilenListe: View {
             if L.isEmpty { Text("Keine eigenen Reisen").foregroundStyle(Farbe.leise) }
             ForEach(L) { r in
                 Button { gewaehlt = r } label: {
-                    HStack {
-                        Image(systemName: "suitcase").foregroundStyle(Farbe.leise).frame(width: 28)
+                    // Zeile wie die Reise-Karte der Web-App (ts-trip): Bildfeld, Name fett, darunter Zeitraum · Ziele
+                    HStack(spacing: 12) {
+                        Image(systemName: "suitcase").font(.system(size: 17, weight: .light)).foregroundStyle(Farbe.leise)
+                            .frame(width: 44, height: 44)
+                            .background(Farbe.feld, in: .rect(cornerRadius: 10))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(r.name.isEmpty ? "Reise" : r.name).foregroundStyle(Farbe.text)
+                            Text(r.name.isEmpty ? "Reise" : r.name).font(.body.weight(.semibold)).foregroundStyle(Farbe.text)
                             let sub = [ChatTeilen.zeitraum(r.start, r.ende), r.ziele.prefix(3).joined(separator: ", ")].filter { !$0.isEmpty }.joined(separator: " · ")
                             if !sub.isEmpty { Text(sub).font(.caption).foregroundStyle(Farbe.leise) }
                         }

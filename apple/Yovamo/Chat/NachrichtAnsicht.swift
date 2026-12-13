@@ -293,10 +293,21 @@ struct OrtKarteKlein: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     kopfZeile(kategorieSymbol(ort.kategorie), ort.name)
-                    let unter = [ort.adresse, bewertungText(ort.bewertung) ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                    // wie chPlaceCard: „Kategorie · Adresse · Bewertung“, darunter rechts der runde Karten-Knopf
+                    let unter = [ort.kategorie.isEmpty ? "" : Kategorie.name(ort.kategorie), ort.adresse, bewertungText(ort.bewertung) ?? ""]
+                        .filter { !$0.isEmpty }.joined(separator: " · ")
                     if !unter.isEmpty { Text(unter).font(.caption).foregroundStyle(Farbe.leise).lineLimit(2) }
                     if ort.hatLage {
-                        Label("Auf der Karte zeigen", systemImage: "map").font(.caption.weight(.medium)).foregroundStyle(Farbe.akzent).padding(.top, 2)
+                        HStack {
+                            Spacer()
+                            Image(systemName: "map")
+                                .font(.system(size: 14))
+                                .foregroundStyle(Farbe.leise)
+                                .frame(width: 32, height: 32)
+                                .background(Farbe.feld, in: .circle)
+                                .accessibilityLabel("Auf der Karte zeigen")
+                        }
+                        .padding(.top, 2)
                     }
                 }
                 .padding(12)
@@ -403,55 +414,79 @@ struct UmfrageKarte: View {
 
     var body: some View {
         let z = umfrage.zaehlung
-        let maxi = max(1, z.max() ?? 1)
         let mein = Set(umfrage.stimmen[modell.ich] ?? [])
         let offen = kannAbstimmen && !umfrage.beendet
         Karte {
             kopfZeile("chart.bar", umfrage.frage.isEmpty ? "Abstimmung" : umfrage.frage)
-            Text(umfrage.beendet ? "Beendet" : umfrage.mehrere ? "Mehrere Antworten möglich" : "Eine Antwort")
-                .font(.caption).foregroundStyle(Farbe.leise)
+            // Antworten wie chPollHTML: graue Kapsel, Füllung = Anteil der Stimmen, Bilder der Wählenden, Zahl
             ForEach(Array(umfrage.antworten.enumerated()), id: \.offset) { i, a in
-                Button {
-                    if offen { aktion(.abstimmen(a.schluessel)) }
-                } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack {
-                            Image(systemName: mein.contains(a.schluessel) ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(mein.contains(a.schluessel) ? Farbe.akzent : Farbe.leise)
-                            Text(a.text).font(.footnote).foregroundStyle(Farbe.text).multilineTextAlignment(.leading)
-                            Spacer()
-                            Text("\(z[i])").font(.footnote.monospacedDigit()).foregroundStyle(Farbe.leise)
-                        }
-                        Capsule().fill(Farbe.feld)
-                            .frame(height: 4)
-                            .overlay(alignment: .leading) {
-                                Capsule().fill(Farbe.akzent.opacity(0.7))
-                                    .scaleEffect(x: CGFloat(z[i]) / CGFloat(maxi), y: 1, anchor: .leading)
-                            }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(!offen)
-                .accessibilityValue(mein.contains(a.schluessel) ? "gewählt, \(z[i]) Stimmen" : "\(z[i]) Stimmen")
+                antwortZeile(a, stimmen: z[i], gewaehlt: mein.contains(a.schluessel), offen: offen)
             }
-            HStack {
-                Text(umfrage.teilnehmer == 1 ? "1 Person hat abgestimmt" : "\(umfrage.teilnehmer) Personen haben abgestimmt")
-                    .font(.caption2).foregroundStyle(Farbe.leise)
+            HStack(spacing: 12) {
+                Text(fussText)
+                    .font(.caption).foregroundStyle(Farbe.leise)
                 Spacer()
                 if umfrage.teilnehmer > 0 {
-                    Button("Stimmen") { werOffen = true }.font(.caption2)
+                    Button("Stimmen ansehen") { werOffen = true }.font(.caption.weight(.semibold)).foregroundStyle(Farbe.text)
                 }
                 if kannBeenden {
-                    Button("Beenden") { aktion(.umfrageBeenden) }.font(.caption2)
+                    Button("Beenden") { aktion(.umfrageBeenden) }.font(.caption.weight(.semibold)).foregroundStyle(Farbe.text)
                 }
             }
+            .padding(.top, 2)
             if umfrage.platzhalter && !umfrage.beendet {
                 Text("Übernehmen geht im Tagesplan beim Platzhalter.")
                     .font(.caption2).foregroundStyle(Farbe.leise)
             }
         }
         .sheet(isPresented: $werOffen) { StimmenAnsicht(umfrage: umfrage, modell: modell) }
+    }
+
+    private func antwortZeile(_ a: Umfrage.Antwort, stimmen: Int, gewaehlt: Bool, offen: Bool) -> some View {
+        let anteil = umfrage.teilnehmer > 0 ? CGFloat(stimmen) / CGFloat(umfrage.teilnehmer) : 0
+        let wer = umfrage.stimmen.filter { $0.value.contains(a.schluessel) }.map(\.key).sorted()
+        return Button {
+            if offen { aktion(.abstimmen(a.schluessel)) }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: gewaehlt ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 19, weight: .light))
+                    .foregroundStyle(gewaehlt ? Farbe.akzent : Farbe.leise)
+                Text(a.text).font(.subheadline).foregroundStyle(Farbe.text).multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+                if !wer.isEmpty {
+                    HStack(spacing: -6) {
+                        ForEach(wer.prefix(3), id: \.self) { u in
+                            PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 20)
+                                .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 1.5))
+                        }
+                    }
+                }
+                Text("\(stimmen)").font(.subheadline.monospacedDigit()).foregroundStyle(Farbe.leise)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(alignment: .leading) {
+                GeometryReader { g in
+                    Rectangle().fill(Farbe.akzent.opacity(gewaehlt ? 0.22 : 0.12))
+                        .frame(width: g.size.width * anteil)
+                }
+            }
+            .background(Farbe.feld, in: .rect(cornerRadius: 12))
+            .clipShape(.rect(cornerRadius: 12))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!offen)
+        .accessibilityValue(gewaehlt ? "gewählt, \(stimmen) Stimmen" : "\(stimmen) Stimmen")
+    }
+
+    /// „2 Stimmen · Mehrfachauswahl · beendet“ (ch-pollf)
+    private var fussText: String {
+        var t = umfrage.teilnehmer == 1 ? "1 Stimme" : "\(umfrage.teilnehmer) Stimmen"
+        if umfrage.mehrere { t += " · Mehrfachauswahl" }
+        if umfrage.beendet { t += " · beendet" }
+        return t
     }
 }
 
