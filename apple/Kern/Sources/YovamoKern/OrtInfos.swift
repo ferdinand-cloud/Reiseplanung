@@ -79,6 +79,28 @@ public enum OrtInfos {
         return "[out:json][timeout:20];(nwr(around:80,\(la),\(lo))[name][opening_hours];);out tags center 300;"
     }
 
+    /// Eine Abfrage für mehrere Orte (`ohLoad` sammelt höchstens 25)
+    public static func overpassAbfrage(_ lagen: [Lage]) -> String {
+        let teile = lagen.prefix(25).map { l in
+            "nwr(around:80,\(String(format: "%.5f", l.breite)),\(String(format: "%.5f", l.laenge)))[name][opening_hours];"
+        }.joined()
+        return "[out:json][timeout:20];(\(teile));out tags center 300;"
+    }
+
+    /// Kurzer Hinweis für die Tageszeile (`ohRowMark`) und ganzer Satz beim Einplanen (`ohWarn`); nil = offen oder unbekannt
+    public static func warnung(name: String, tag: String, uhrzeit: String?, oeffnung: String) -> (kurz: String, satz: String)? {
+        switch pruefen(oeffnung, tag: tag, uhrzeit: uhrzeit) {
+        case .geschlossen:
+            let wt = wochentag(tag) ?? ""
+            return ("Laut OpenStreetMap am \(wt) geschlossen", "\(name) hat am \(wt) laut OpenStreetMap geschlossen.")
+        case .zuUm(let z):
+            let u = uhrzeit ?? ""
+            return ("Um \(u) geschlossen · geöffnet \(z)", "\(name) hat um \(u) laut OpenStreetMap zu (geöffnet \(z)).")
+        default:
+            return nil
+        }
+    }
+
     /// Passende Öffnungszeiten aus der Overpass-Antwort (gleicher Namensanfang, unter 100 m), nil = keine
     public static func oeffnungszeiten(name: String, lage: Lage, antwort: JSONWert) -> String? {
         let nm = Gemerkt.norm(name)

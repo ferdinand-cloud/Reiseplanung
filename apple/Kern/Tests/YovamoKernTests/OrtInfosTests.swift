@@ -54,3 +54,19 @@ struct OrtInfosTests {
         #expect(OrtInfos.wochenText("Tu-Su 18:00-02:00; Mo off") == ["Di-So 18:00-02:00", "Mo geschlossen"])
     }
 }
+
+@Suite("Öffnungszeiten-Warnung")
+struct OeffnungWarnungTests {
+    @Test func warnungImTagesplan() {
+        // 2026-12-14 ist ein Montag
+        let w = OrtInfos.warnung(name: "Museum", tag: "2026-12-14", uhrzeit: nil, oeffnung: "Tu-Su 10:00-18:00")
+        #expect(w?.kurz == "Laut OpenStreetMap am Mo geschlossen")
+        #expect(w?.satz == "Museum hat am Mo laut OpenStreetMap geschlossen.")
+        let z = OrtInfos.warnung(name: "Museum", tag: "2026-12-15", uhrzeit: "19:00", oeffnung: "Tu-Su 10:00-18:00")
+        #expect(z?.kurz == "Um 19:00 geschlossen · geöffnet 10:00–18:00")
+        #expect(OrtInfos.warnung(name: "Museum", tag: "2026-12-15", uhrzeit: "11:00", oeffnung: "Tu-Su 10:00-18:00") == nil)
+        #expect(OrtInfos.warnung(name: "Museum", tag: "2026-12-15", uhrzeit: nil, oeffnung: "nach Absprache") == nil)
+        let q = OrtInfos.overpassAbfrage([Lage(breite: 1, laenge: 2), Lage(breite: 3, laenge: 4)])
+        #expect(q.components(separatedBy: "nwr(").count == 3)
+    }
+}

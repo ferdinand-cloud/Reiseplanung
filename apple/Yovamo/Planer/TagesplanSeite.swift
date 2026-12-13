@@ -20,6 +20,8 @@ struct TagesplanSeite: View {
     @State private var sucheOffen = false
     @State private var tagebuchOffen = false
     @State private var platzhalterNeu = false
+    @State private var geschlossenHinweis: String?
+    private let infos = OrtInfoDienst.shared
     @State private var rueckblick = false
     @State private var spaeterHinweis = false
     @State private var meldung: String?
@@ -80,7 +82,10 @@ struct TagesplanSeite: View {
             TagWahlBlatt(reise: reise, ort: o) { k in reiseAendern(.stoppAufTag(ort: o.id, tag: k), modell, frage: $frage, meldung: $meldung) }
         }
         .sheet(isPresented: $gemerktOffen) {
-            GemerktBlatt(reise: reise, tag: tag) { o in reiseAendern(.einplanen(ort: o.id, tag: tag), modell, frage: $frage, meldung: $meldung) }
+            GemerktBlatt(reise: reise, tag: tag) { o in
+                reiseAendern(.einplanen(ort: o.id, tag: tag), modell, frage: $frage, meldung: $meldung)
+                geschlossenPruefen(o, tag)
+            }
         }
         .sheet(isPresented: $sucheOffen) {
             OrtSucheAnsicht(titel: "Ort hinzufügen", umgebung: GemerktBlatt.umgebung(reise, tag)) { treffer in ortHinzu(treffer) }
@@ -96,6 +101,34 @@ struct TagesplanSeite: View {
         .speicherMeldung($meldung)
         .rueckfrage($frage, meldung: $meldung, modell: modell)
         .sensoryFeedback(.selection, trigger: tag)
+        .alert("Geschlossen?", isPresented: Binding(get: { geschlossenHinweis != nil }, set: { if !$0 { geschlossenHinweis = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(geschlossenHinweis ?? "") }
+        .task(id: tag) {
+            guard !beobachter else { return }
+            let liste: [(name: String, lage: Lage)] = reise.echteStopps(tag).compactMap { o in
+                guard !o.name.isEmpty, let l = Lage.aus(o.roh) else { return nil }
+                return (o.name, l)
+            }
+            await infos.vorladen(liste)
+        }
+    }
+
+    /// Hinweis wie `ohWarn` nach dem Einplanen: hat der Ort laut OpenStreetMap an dem Tag geschlossen?
+    private func geschlossenPruefen(_ o: Ort, _ k: String) {
+        guard o.art != "hotel", !o.name.isEmpty, let l = Lage.aus(o.roh) else { return }
+        Task {
+            guard let oh = await infos.oeffnungszeiten(name: o.name, lage: l),
+                  let w = OrtInfos.warnung(name: o.name, tag: k, uhrzeit: reise.uhrzeit(o.id), oeffnung: oh) else { return }
+            geschlossenHinweis = w.satz
+        }
+    }
+
+    /// Kurzer Hinweis in der Tageszeile (`ohRowMark`), sobald die Öffnungszeiten geladen sind
+    private func geschlossen(_ o: Ort, _ k: String) -> String? {
+        guard !beobachter, o.art != "hotel", !reise.erledigt(o.id), let l = Lage.aus(o.roh),
+              let oh = infos.bekannt(name: o.name, lage: l) else { return nil }
+        return OrtInfos.warnung(name: o.name, tag: k, uhrzeit: reise.uhrzeit(o.id), oeffnung: oh)?.kurz
     }
 
     // MARK: Hinzufügen
@@ -273,6 +306,14 @@ struct TagesplanSeite: View {
             }
             .buttonStyle(.plain)
             .contextMenu { if kannAendern { stoppMenue(o, t) } }
+            if let w = geschlossen(o, t.schluessel) {
+                Label(w, systemImage: "clock.badge.exclamationmark")
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(Farbe.loeschen)
+                    .padding(.leading, 60)
+                    .padding(.trailing, 16)
+                    .padding(.bottom, 8)
+            }
             if let ph {
                 Button { platzhalter = ph } label: {
                     let n = reise.alternativen(ph.id).filter { $0.id != (o.unterortVon ?? o.id) }.count

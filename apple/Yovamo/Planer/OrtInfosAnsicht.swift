@@ -44,11 +44,21 @@ final class OrtInfoDienst {
         return OrtInfos.kontakt(name: name, lage: lage, eintraege: alle)
     }
 
-    private func oeffnungszeiten(name: String, lage: Lage) async -> String? {
-        let s = schluessel(name, lage)
-        if let o = oeffnung[s] { return o.isEmpty ? nil : o }
-        // nach einem Fehler 5 Minuten Pause (wie `OHFAIL`), Overpass ist ein freier Dienst
-        if let f = overpassFehler, Date().timeIntervalSince(f) < 300 { return nil }
+    /// Schon geladene Öffnungszeiten (für die Tageszeilen); nil = unbekannt oder keine
+    func bekannt(name: String, lage: Lage) -> String? {
+        oeffnung[schluessel(name, lage)].flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// Öffnungszeiten für die Stopps eines Tages mit einer Abfrage vorladen (`ohWant`/`ohLoad`)
+    func vorladen(_ orte: [(name: String, lage: Lage)]) async {
+        let fehlen = orte.filter { oeffnung[schluessel($0.name, $0.lage)] == nil }.prefix(25)
+        guard !fehlen.isEmpty else { return }
+        if let f = overpassFehler, Date().timeIntervalSince(f) < 300 { return }
+        guard let j = await overpass(OrtInfos.overpassAbfrage(fehlen.map(\.lage))) else { return }
+        for o in fehlen { oeffnung[schluessel(o.name, o.lage)] = OrtInfos.oeffnungszeiten(name: o.name, lage: o.lage, antwort: j) ?? "" }
+    }
+
+    private func overpass(_ abfrage: String) async -> JSONWert? {
         guard let url = URL(string: OrtInfos.overpassAdresse) else { return nil }
         var anfrage = URLRequest(url: url)
         anfrage.httpMethod = "POST"
@@ -56,19 +66,26 @@ final class OrtInfoDienst {
         anfrage.setValue("Yovamo-iOS", forHTTPHeaderField: "User-Agent")
         var erlaubt = CharacterSet.alphanumerics
         erlaubt.insert(charactersIn: "-._~")
-        let q = OrtInfos.overpassAbfrage(lage).addingPercentEncoding(withAllowedCharacters: erlaubt) ?? ""
-        anfrage.httpBody = Data(("data=" + q).utf8)
+        anfrage.httpBody = Data(("data=" + (abfrage.addingPercentEncoding(withAllowedCharacters: erlaubt) ?? "")).utf8)
         do {
             let (daten, antwort) = try await URLSession.shared.data(for: anfrage)
             guard (antwort as? HTTPURLResponse)?.statusCode == 200 else { overpassFehler = Date(); return nil }
-            let j = try JSONWert(jsonText: String(decoding: daten, as: UTF8.self))
-            let o = OrtInfos.oeffnungszeiten(name: name, lage: lage, antwort: j)
-            oeffnung[s] = o ?? ""
-            return o
+            return try JSONWert(jsonText: String(decoding: daten, as: UTF8.self))
         } catch {
             overpassFehler = Date()
             return nil
         }
+    }
+
+    func oeffnungszeiten(name: String, lage: Lage) async -> String? {
+        let s = schluessel(name, lage)
+        if let o = oeffnung[s] { return o.isEmpty ? nil : o }
+        // nach einem Fehler 5 Minuten Pause (wie `OHFAIL`), Overpass ist ein freier Dienst
+        if let f = overpassFehler, Date().timeIntervalSince(f) < 300 { return nil }
+        guard let j = await overpass(OrtInfos.overpassAbfrage(lage)) else { return nil }
+        let o = OrtInfos.oeffnungszeiten(name: name, lage: lage, antwort: j)
+        oeffnung[s] = o ?? ""
+        return o
     }
 }
 
