@@ -17,7 +17,31 @@ Rahmen: iOS 26 (Liquid Glass von iOS), Swift 6, nur Hochformat, Firebase iOS SDK
 ## Prüfen ohne Mac
 
 Action **„iPhone-App“** (`.github/workflows/iphone-app.yml`) läuft bei jeder Änderung unter `apple/` auf einem Mac von GitHub:
-`swift test` im Kern, App bauen + Tests im Simulator, Bildschirmfoto als Artefakt `iphone-app`.
+`swift test` im Kern, Vor-Check (nur übersetzen), Tests im Simulator, Bildschirmfotos, Release-Bau.
+
+### Zweig je Thread, main nur grün (Ferdinand 13.12.2026)
+
+Änderungen unter `apple/` gehen **nie direkt auf main**, sondern auf den eigenen Zweig des Threads (Liste in `ZUSTAENDIGKEIT.md`).
+Die Action holt den neuesten main dazu, übersetzt, testet und führt **nur bei grün** automatisch in main zusammen.
+Rot bleibt auf dem eigenen Zweig und hält die anderen Threads nicht auf. Grund: am 13.12. waren nur 14 von 162 Läufen auf main grün,
+108 wurden von neueren Pushes verdrängt (Bewertung: https://claude.ai/artifact/897WVUCx3Sr6kWfbNBsALW).
+
+```bash
+# einmalig im Thread
+git fetch origin && git checkout -B iphone/<bereich> origin/main
+# jedes Mal
+git pull --no-edit origin main          # neuesten main dazuholen (mergen, kein Rebase, kein Force-Push)
+git push -u origin iphone/<bereich>
+# Ergebnis prüfen (Vor-Check meldet Übersetzungsfehler nach wenigen Minuten, ohne Warten auf andere Threads)
+gh api "repos/ferdinand-cloud/Reiseplanung/actions/workflows/iphone-app.yml/runs?branch=iphone/<bereich>&per_page=3" \
+  --jq '.workflow_runs[] | [.status, .conclusion, .head_sha[0:7]] | @tsv'
+```
+
+- Rot: auf dem eigenen Zweig beheben und erneut pushen. Erst wenn der Lauf grün ist **und** „In main zusammengeführt“ im Protokoll steht, ist die Arbeit auf main.
+- Konflikt mit main: Lauf bricht mit Hinweis ab → im Thread `git pull origin main`, Konflikt lösen, pushen.
+- Änderungen außerhalb `apple/` (Dokumente, `aufgaben/`, Web-App) weiter direkt auf main wie bisher.
+- Hat sich main während eines Laufs in `apple/` geändert, stößt die Action selbst einen Prüflauf auf main an. Ist main trotzdem rot, hat Reparieren Vorrang vor neuen Funktionen: wer es verursacht hat, behebt es sofort oder nimmt die Änderung zurück (`git revert`).
+- Der Mac-Prüfer baut weiter main und meldet Fehler an den zuständigen Thread; auf Bitte baut er auch einen Thread-Zweig vor.
 
 ## Auf dem eigenen iPhone (Mac mit Xcode)
 

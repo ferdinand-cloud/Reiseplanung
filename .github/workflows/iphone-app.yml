@@ -1,17 +1,24 @@
 # Native iPhone-App (apple/): baut und testet bei jeder Änderung auf einem Mac von GitHub.
 # Kostenlos, weil das Repo öffentlich ist. Kein Signieren, kein Upload – nur Simulator.
 # Ergebnis: Tests des Datenkerns (swift test), App-Bau + App-Tests im Simulator, Bildschirmfoto als Artefakt.
+#
+# ZWEIG-ABLAUF (seit 13.12.2026, Ferdinand): Jeder Thread pusht apple/-Änderungen auf seinen Zweig iphone/<bereich>.
+# Dieser Lauf holt main dazu, übersetzt (Vor-Check), testet und führt NUR BEI GRÜN in main zusammen.
+# Rot bleibt auf dem Zweig des Verursachers und blockiert die anderen nicht. Jeder Zweig hat eine eigene Warteschlange.
+# Pushes der Action auf main starten keinen neuen Lauf (GITHUB_TOKEN); nur wenn main sich während des Laufs in apple/
+# geändert hat, startet sie einen Prüflauf auf main.
 name: iPhone-App
 on:
   push:
-    branches: [main]
+    branches: [main, "iphone/**"]
     paths: ["apple/**", ".github/workflows/iphone-app.yml"]
   workflow_dispatch:
 concurrency:
   group: iphone-app-${{ github.ref }}
-  cancel-in-progress: false   # mehrere Threads pushen: laufender Lauf endet, nur der neueste wartet
+  cancel-in-progress: false   # je Zweig: laufender Lauf endet, nur der neueste wartet
 permissions:
-  contents: write   # nur für den Bilder-Zweig iphone-bilder
+  contents: write   # Zusammenführen in main, Bilder-Zweig iphone-bilder
+  actions: write    # Prüflauf auf main anstoßen
 jobs:
   bauen:
     runs-on: macos-26
@@ -21,6 +28,20 @@ jobs:
         working-directory: apple
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Neuesten main dazuholen (nur Thread-Zweige)
+        if: startsWith(github.ref, 'refs/heads/iphone/')
+        working-directory: .
+        run: |
+          git config user.name "iPhone-App Action"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin main
+          if ! git merge --no-edit -q origin/main; then
+            echo "::error::Zweig ${GITHUB_REF_NAME} lässt sich nicht mit main zusammenführen (Konflikt). Im Thread: git pull origin main, Konflikt lösen, erneut pushen."
+            exit 1
+          fi
 
       - name: Neuestes Xcode 26 wählen
         run: |
@@ -60,11 +81,36 @@ jobs:
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           xcrun simctl list devices available | grep "$UDID"
 
-      - name: App bauen und testen (Simulator)
+      - name: Tag für den Zwischenspeicher
+        id: tag
+        run: echo "d=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+
+      # Bereits übersetzte Pakete (Firebase) wiederverwenden → Vor-Check schneller. Höchstens ein neuer Speicher pro Tag.
+      - name: Zwischenspeicher Übersetzung (DerivedData)
+        uses: actions/cache@v4
+        with:
+          path: apple/build/dd
+          key: dd-${{ runner.os }}-${{ hashFiles('apple/project.yml') }}-${{ steps.tag.outputs.d }}
+          restore-keys: dd-${{ runner.os }}-${{ hashFiles('apple/project.yml') }}-
+
+      - name: Vor-Check – nur übersetzen
         run: |
           set -o pipefail
           mkdir -p build
-          xcodebuild test \
+          xcodebuild build-for-testing \
+            -project Yovamo.xcodeproj -scheme Yovamo \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -clonedSourcePackagesDirPath build/spm \
+            -derivedDataPath build/dd \
+            -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/uebersetzen.log | grep -E "error:|\*\* (TEST BUILD|BUILD)" || true
+          grep -q "\*\* TEST BUILD SUCCEEDED \*\*" build/uebersetzen.log
+
+      - name: App testen (Simulator)
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
             -project Yovamo.xcodeproj -scheme Yovamo \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -clonedSourcePackagesDirPath build/spm \
@@ -73,6 +119,24 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee build/xcodebuild.log | grep -E "error:|warning: .*Yovamo|Test Suite|Test case|passed|failed|\*\* (BUILD|TEST)" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" build/xcodebuild.log
+
+      - name: Grün → in main zusammenführen (nur Thread-Zweige)
+        if: startsWith(github.ref, 'refs/heads/iphone/')
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          GEBAUT=$(git rev-parse HEAD)
+          for i in 1 2 3 4 5; do
+            if git push -q origin HEAD:main; then echo "In main zusammengeführt: $(git rev-parse --short HEAD)"; break; fi
+            [ "$i" = 5 ] && { echo "::error::main hat sich zu oft bewegt, bitte erneut pushen"; exit 1; }
+            sleep $((i*5)); git fetch -q origin main
+            git merge --no-edit -q origin/main || { echo "::error::Konflikt mit neuem main, im Thread mergen und erneut pushen"; exit 1; }
+          done
+          # main hat sich während des Laufs in apple/ geändert → diese Mischung ist ungeprüft → Prüflauf auf main
+          if ! git diff --quiet "$GEBAUT" HEAD -- apple .github/workflows/iphone-app.yml; then
+            gh api -X POST "repos/${{ github.repository }}/actions/workflows/iphone-app.yml/dispatches" -f ref=main && echo "Prüflauf auf main angestoßen"
+          fi
 
       - name: Bildschirmfoto der gestarteten App
         continue-on-error: true
@@ -112,7 +176,7 @@ jobs:
       # Artefakte lassen sich in der Cloud-Umgebung der Threads nicht laden → Bilder zusätzlich in den Zweig iphone-bilder
       # (nur erzeugte Bilder, jeder Lauf ersetzt den Zweig ganz; Abruf: git fetch origin iphone-bilder).
       - name: Bilder in Zweig iphone-bilder
-        if: always() && github.ref == 'refs/heads/main'
+        if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/iphone/'))
         continue-on-error: true
         working-directory: apple/build/bilder
         run: |
@@ -131,6 +195,7 @@ jobs:
           name: iphone-app
           path: |
             apple/build/bilder
+            apple/build/uebersetzen.log
             apple/build/xcodebuild.log
             apple/build/release.log
           if-no-files-found: ignore
