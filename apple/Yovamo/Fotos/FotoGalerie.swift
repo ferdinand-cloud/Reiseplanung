@@ -165,6 +165,9 @@ private struct Bedienung: View {
                     if let t = text?.text, !t.isEmpty {
                         Text(t).font(.system(size: 14)).lineLimit(4)
                     }
+                    if case let .reise(r, f) = quelle {
+                        FotoMarkiertZeile(reise: r, foto: f, ort: text?.ort ?? "") // Teilen-Thread: Personen markieren (09k)
+                    }
                 }
                 .foregroundStyle(.white)
                 .shadow(color: .black.opacity(0.55), radius: 6, y: 1)

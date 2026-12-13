@@ -59,7 +59,7 @@ struct ProfilKopf: View {
 
 /// Symbol-Reiter wie die Web-App (Reisen · Tipps · Fotos · Karte), gewählt = gefüllt (Regel Symbole filigran)
 enum ProfilReiter: String, CaseIterable, Identifiable {
-    case reisen, tipps, fotos, karte
+    case reisen, tipps, fotos, karte, mitmir
     var id: String { rawValue }
     var name: String {
         switch self {
@@ -67,6 +67,7 @@ enum ProfilReiter: String, CaseIterable, Identifiable {
         case .tipps: "Tipps"
         case .fotos: "Fotos"
         case .karte: "Karte"
+        case .mitmir: "Mit mir"
         }
     }
     func symbol(_ an: Bool) -> String {
@@ -75,6 +76,7 @@ enum ProfilReiter: String, CaseIterable, Identifiable {
         case .tipps: an ? "mappin.circle.fill" : "mappin.circle"
         case .fotos: an ? "square.grid.2x2.fill" : "square.grid.2x2"
         case .karte: an ? "globe.europe.africa.fill" : "globe.europe.africa"
+        case .mitmir: an ? "person.crop.square.fill" : "person.crop.square" // Teilen-Thread: Fotos mit mir (09k)
         }
     }
 }

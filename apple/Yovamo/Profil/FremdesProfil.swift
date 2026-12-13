@@ -144,7 +144,9 @@ struct FremdesProfil: View {
     }
 
     @ViewBuilder private var inhalt: some View {
-        if beitraege.laedt {
+        if reiter == .mitmir {
+            MitMirRaster(uid: uid, ich: ich) // Teilen-Thread: nur, was die Person zeigt
+        } else if beitraege.laedt {
             LadeUmriss()
         } else if let f = beitraege.fehler {
             ProfilLeer(text: f)
@@ -158,6 +160,7 @@ struct FremdesProfil: View {
             case .tipps: BeitragsTipps(beitraege: beitraege.beitraege)
             case .fotos: BeitragsFotos(beitraege: beitraege.beitraege)
             case .karte: BeitragsKarte(beitraege: beitraege.beitraege)
+            case .mitmir: EmptyView()
             }
         }
     }

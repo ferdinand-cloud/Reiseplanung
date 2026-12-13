@@ -123,6 +123,8 @@ struct ProfilSeite: View {
             EigeneReisen(uid: uid, modell: reisen)
         case .karte:
             EigeneWeltkarte(welt: welt, beitraege: beitraege.beitraege)
+        case .mitmir:
+            MitMirRaster(uid: uid, ich: uid) // Teilen-Thread
         case .tipps, .fotos:
             if beitraege.laedt {
                 LadeUmriss()

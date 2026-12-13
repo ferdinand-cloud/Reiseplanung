@@ -79,6 +79,7 @@ struct ReiseSeite: View {
     // MARK: Runde Knöpfe
 
     private var knoepfe: some View {
+        VStack(spacing: 12) {
         HStack(alignment: .top, spacing: 18) {
             if status == .jetzt, let t = heuteTag {
                 NavigationLink(value: ReiseWeg.tag(t.schluessel)) { RundKnopf(symbol: "list.bullet", text: "Heute", haupt: true) }
@@ -104,6 +105,10 @@ struct ReiseSeite: View {
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
+        if status != .vorbei {
+            AnkuendigenKnopf(reise: kopf).buttonStyle(.glass) // Teilen-Thread: Reise ankündigen / Tipps (tmAnBtn)
+        }
+        }
     }
 
     // MARK: Tage
