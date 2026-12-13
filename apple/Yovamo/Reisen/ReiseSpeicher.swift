@@ -56,6 +56,23 @@ enum ReiseSpeicher {
         }
         return try JSONWert(jsonText: text)
     }
+
+    /// Neue Reise (Vertrag Punkt 2): erst `trips/{id}` mit Kurzfassung und Personen, dann `priv/data` mit größerem `updatedAt`.
+    /// Den öffentlichen Teil schreibt danach der Server.
+    nonisolated static func anlegen(_ roh: JSONWert, uid: String, mail: String, heute: String, minutenOst: Int) async throws -> String {
+        guard let id = roh["id"]?.text, !id.isEmpty, !uid.isEmpty else { throw ReiseSchreibFehler.unbekannt }
+        let ref = Firestore.firestore().collection("trips").document(id)
+        let jetzt = Int64(Date().timeIntervalSince1970 * 1000)
+        try await ref.setData([
+            "json": try ReiseAnlegen.kurzJSON(roh).jsonText(),
+            "deleted": false, "updatedAt": jetzt, "name": roh["name"]?.text ?? "",
+            "owner": uid, "members": [uid], "memberEmails": [uid: mail.lowercased()], "invites": [String]()
+        ])
+        var voll = ReiseAbgleich.mitOrtszeit(roh, heute: heute, minutenOst: minutenOst)
+        if case .objekt(var o) = voll { o["updatedAt"] = .zahl(Double(jetzt + 1)); voll = .objekt(o) }
+        try await ref.collection("priv").document("data").setData(["json": try voll.jsonText(), "updatedAt": jetzt + 1])
+        return id
+    }
 }
 
 extension ReiseModell {
