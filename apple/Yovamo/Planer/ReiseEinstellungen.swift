@@ -37,7 +37,7 @@ struct ReiseEinstellungen: View {
     var body: some View {
         List {
             Section {
-                TitelBild(reise: reise)
+                TitelBild(reise: reise, ohneText: true)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .overlay(alignment: .bottomTrailing) {
