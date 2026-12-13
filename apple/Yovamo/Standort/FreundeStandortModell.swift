@@ -230,11 +230,12 @@ final class FreundeStandort {
         Task {
             let ort = await stadt(la, lo)
             guard teilen, let me2 = uid, me2 == me else { return }
-            let ex = Timestamp(date: Date().addingTimeInterval(StandortLogik.ablauf / 1000))
+            let bis = Date().addingTimeInterval(StandortLogik.ablauf / 1000)
             for (u, g) in ziele {
                 guard let e = StandortLogik.eintrag(breite: la, laenge: lo, genauigkeit: g, stadt: ort.stadt, bezirk: ort.bezirk, nurUngefaehr: ungefaehr) else { continue }
+                // je Empfänger neu gebaut: jedes Wörterbuch geht einzeln an Firestore (Swift 6 „sending“)
                 let daten: [String: Any] = ["la": e.breite, "lo": e.laenge, "g": e.genauigkeit.rawValue, "city": e.stadt,
-                                            "at": FieldValue.serverTimestamp(), "ex": ex]
+                                            "at": FieldValue.serverTimestamp(), "ex": Timestamp(date: bis)]
                 gesendet[u] = e.genauigkeit.rawValue
                 do { try await db.collection("fl").document(u).collection("von").document(me).setData(daten) }
                 catch { stand = StandortLogik.Sendestand() }   // beim nächsten Mal erneut
@@ -266,7 +267,7 @@ final class FreundeStandort {
 
     // MARK: Einstellungen ändern (frlSave: sofort anzeigen, Server bestätigt per Horcher)
 
-    private func speichern(_ teil: [String: Any]) async {
+    private func speichern(_ teil: sending [String: Any]) async {
         guard let me = uid else { return }
         var t = teil
         t["at"] = Int64(jetzt)
@@ -279,7 +280,7 @@ final class FreundeStandort {
         }
     }
 
-    private func bisWert(_ d: StandortDauer) -> Any {
+    nonisolated private static func bisWert(_ d: StandortDauer) -> Any {
         StandortLogik.bis(d, jetzt: Date()).map { Timestamp(date: $0) } ?? NSNull()
     }
 
@@ -289,7 +290,7 @@ final class FreundeStandort {
         einstellung.an = true
         einstellung.pause = nil
         einstellung.bis = StandortLogik.bis(einstellung.dauer, jetzt: Date()).map { $0.timeIntervalSince1970 * 1000 }
-        await speichern(["on": true, "dur": einstellung.dauer.rawValue, "bis": bisWert(einstellung.dauer), "pause": NSNull()])
+        await speichern(["on": true, "dur": einstellung.dauer.rawValue, "bis": Self.bisWert(einstellung.dauer), "pause": NSNull()])
         ortung()
     }
 
@@ -304,7 +305,7 @@ final class FreundeStandort {
         einstellung.dauer = d
         var t: [String: Any] = ["dur": d.rawValue]
         if einstellung.an {
-            t["bis"] = bisWert(d)
+            t["bis"] = Self.bisWert(d)
             einstellung.bis = StandortLogik.bis(d, jetzt: Date()).map { $0.timeIntervalSince1970 * 1000 }
         }
         await speichern(t)
