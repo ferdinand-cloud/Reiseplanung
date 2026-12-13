@@ -165,3 +165,61 @@ struct ZuHighlightBereich: View {
         }
     }
 }
+
+/// Story-Archiv (nur für dich, `stArRender`): alle eigenen Stories, auch abgelaufene; Antippen öffnet die Story
+/// (dort Gesehen, Zu Highlight, Löschen)
+struct StoryArchiv: View {
+    let ich: String
+    @State private var liste: [StoryEintrag]?
+    @State private var offen: StoryOeffnen?
+
+    var body: some View {
+        ScrollView {
+            if let liste {
+                if liste.isEmpty {
+                    ContentUnavailableView("Noch keine Stories", systemImage: "archivebox",
+                                           description: Text("Abgelaufene Stories bleiben hier, nur du siehst sie."))
+                } else {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
+                        ForEach(liste) { x in
+                            Button {
+                                offen = StoryOeffnen(stapel: [StoryStapel(id: x.id, person: ich, bilder: [x.bild])], start: x.id)
+                            } label: {
+                                ZStack(alignment: .bottomLeading) {
+                                    if x.an != nil {
+                                        LinearGradient(colors: [Farbe.tag(4), Farbe.tag(2)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                            .overlay { Image(systemName: "airplane").font(.title2).foregroundStyle(.white) }
+                                    } else {
+                                        FotoFlaeche(quelle: x.bild.quelle, kante: 140)
+                                    }
+                                    Text(Date(timeIntervalSince1970: x.um / 1000).formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "de_DE"))))
+                                        .font(.caption2.weight(.semibold)).foregroundStyle(.white).shadow(radius: 2).padding(5)
+                                }
+                                .aspectRatio(9 / 16, contentMode: .fill)
+                                .clipped()
+                                .opacity(x.laeuft ? 1 : 0.8)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Story vom \(Date(timeIntervalSince1970: x.um / 1000).formatted(date: .abbreviated, time: .omitted))\(x.laeuft ? ", läuft noch" : "")")
+                        }
+                    }
+                    .padding(.horizontal, 3)
+                }
+            } else {
+                ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+            }
+        }
+        .navigationTitle("Story-Archiv")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await laden() }
+        .fullScreenCover(item: $offen, onDismiss: { Task { await laden() } }) { o in
+            StoryAnsicht(stapel: o.stapel, aktuell: o.start)
+        }
+    }
+
+    private func laden() async {
+        let q = try? await Firestore.firestore().collection("stories").document(ich).collection("items")
+            .order(by: "at", descending: true).limit(to: 200).getDocuments()
+        liste = (q?.documents ?? []).map { StoryEintrag(id: $0.documentID, von: ich, felder: $0.data()) }
+    }
+}

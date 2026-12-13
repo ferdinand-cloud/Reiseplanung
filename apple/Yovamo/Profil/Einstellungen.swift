@@ -402,6 +402,7 @@ struct PrivatsphaereEinstellungen: View {
                     Text("24 h").tag(24)
                     Text("48 h").tag(48)
                 }
+                NavigationLink { StoryArchiv(ich: uid) } label: { Label("Story-Archiv", systemImage: "archivebox") } // Teilen-Thread
             }
             Section {
                 Picker("Neues startet als", selection: Binding(get: { neuPrivat }, set: { neuPrivat = $0; GeraeteEinstellung.neuPrivat = $0 })) {
