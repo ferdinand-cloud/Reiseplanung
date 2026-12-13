@@ -473,7 +473,7 @@ struct WegZeile: View {
                 .frame(width: 32, height: 32)
                 .background(Color(uiColor: .secondarySystemGroupedBackground), in: Circle())
                 .overlay(Circle().strokeBorder(Farbe.leise.opacity(0.18), lineWidth: 0.5))
-            Text("\(Text("\(art.minuten(meter)) Min.").font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text))\(Text(" · \(Geo.text(meter)) (ca.)").font(.system(size: 14)).foregroundStyle(Farbe.leise))")
+            Text("\(Text("\(art.minuten(meter)) Min.").font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text))\(Text(" · \(Geo.text(art == .fuss ? meter * 1.25 : meter)) (ca.)").font(.system(size: 14)).foregroundStyle(Farbe.leise))")
             Spacer()
             Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.leise.opacity(0.5))
         }

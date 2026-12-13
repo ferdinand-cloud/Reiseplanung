@@ -171,8 +171,8 @@ struct PlanerSeite: View {
         let unter = reise.istOption ? "Termin offen" : (reise.istKette ? "" : "ganze Reise · ") + "\(Datum.kurz(von)) – \(Datum.kurz(bis))"
         return HStack(spacing: 12) {
             if reise.istKette {
-                Image(systemName: "mappin.circle")
-                    .font(.system(size: 19, weight: .light))
+                Image(systemName: "mappin")
+                    .font(.system(size: 17, weight: .light))
                     .foregroundStyle(Farbe.leise)
                     .frame(width: 32, height: 32)
             } else {
@@ -486,7 +486,7 @@ struct PlanerSeite: View {
     }
 
     private func tagZeile(_ t: Tag) -> some View {
-        let stopps = reise.echteStopps(t.schluessel)
+        let stopps = reise.stopps(t.schluessel).filter { $0.art != "hotel" && $0.kategorie != "hotel" }
         let auf = offen.contains(t.id)
         let unter = stopps.isEmpty ? "noch leer"
             : "\(stopps.count) \(stopps.count == 1 ? "Stopp" : "Stopps")" + (auf ? "" : " · " + stopps.prefix(3).map(\.name).joined(separator: ", "))

@@ -257,7 +257,7 @@ struct ReiseSeite: View {
     // MARK: Heute
 
     private func heuteInsel(_ t: Tag) -> some View {
-        let stopps = reise.echteStopps(t.schluessel)
+        let stopps = reise.stopps(t.schluessel).filter { $0.art != "hotel" && $0.kategorie != "hotel" }
         let ziel = reise.planZiele.first { ($0.von ?? reise.start) <= t.schluessel && t.schluessel <= ($0.bis ?? reise.ende) }
         let inhalt = Insel {
             HStack(spacing: 10) {
@@ -447,6 +447,8 @@ struct TitelBild: View {
     let reise: Reise
     /// Reiseseite: randlos bis unter die Statusleiste, größerer Name (Web `.rsp-hero`)
     var randlos = false
+    /// Reise-Einstellungen: nur Bild bzw. Buchstaben, ohne Name/Zeitraum (wie Web)
+    var ohneText = false
     @State private var bild: UIImage?
 
     var body: some View {
@@ -463,7 +465,8 @@ struct TitelBild: View {
                     }
                 }
                 .clipped()
-            LinearGradient(colors: [.clear, .black.opacity(bild == nil ? 0.15 : 0.45)], startPoint: .center, endPoint: .bottom)
+            LinearGradient(colors: [.clear, .black.opacity(ohneText ? 0.12 : bild == nil ? 0.15 : 0.45)], startPoint: .center, endPoint: .bottom)
+            if !ohneText {
             VStack(alignment: .leading, spacing: 3) {
                 Text(reise.name.isEmpty ? "Reise" : reise.name)
                     .font(.system(size: randlos ? 30 : 24, weight: .bold))
@@ -474,6 +477,7 @@ struct TitelBild: View {
                 }
             }
             .padding(randlos ? 20 : 18)
+            }
         }
         .frame(height: randlos ? 270 : 200)
         .clipShape(RoundedRectangle(cornerRadius: randlos ? 0 : 24, style: .continuous))
