@@ -602,6 +602,10 @@ document.addEventListener("click", function(e){
     case "fbsend": fbSend(); break;
     case "fbst": fbSetSt(t.getAttribute("data-id")); break;
     case "fbdel": fbDel(t.getAttribute("data-id")); break;
+    case "repgo": repGo(+t.getAttribute("data-i")); break;
+    case "repst": repSetSt(t.getAttribute("data-id")); break;
+    case "repdel": repDel(t.getAttribute("data-id")); break;
+    case "repprof": closeSettings(); pfoOpen(t.getAttribute("data-id")); break;
     case "defvis": lsSet("rp-defvis", t.getAttribute("data-v")==="priv" ? "priv" : "trip"); NEWIDS = {}; refreshSettings(); break;
     case "pvset": pvSet(t.getAttribute("data-k"), t.getAttribute("data-v")); break;
     case "hideset": hideSet(!hideOn()); break;
@@ -879,6 +883,7 @@ document.addEventListener("click", function(e){
       if(jp && jp.view){ var rrt = cmById(rcid), rlist = CMTS[rpid] || []; if(rrt) CMOPEN[cmRoot(rrt, rlist).id] = true; pvReBar(); }
       rin.focus(); rin.setSelectionRange(rin.value.length, rin.value.length); break;
     case "cmlike": cmLike(t.getAttribute("data-cid")); break;
+    case "cmrep": repCmt(t.getAttribute("data-cid")); break;
     case "cmmore": var mcid = t.getAttribute("data-cid"); CMOPEN[mcid] = !CMOPEN[mcid]; phMetaRefresh(); cmListRefresh(); break;
     case "cmemoji": var ein = $("phcIn"); if(!ein) break; ein.value = ein.value.replace(/\s*$/, ein.value.trim() ? " " : "")+t.getAttribute("data-v"); try { ein.focus({preventScroll:true}); } catch(x){ ein.focus(); } ein.setSelectionRange(ein.value.length, ein.value.length); break;
     case "cmrecancel": if(REPLY && REPLY.name){ var cin = $("phcIn"); if(cin) cin.value = cin.value.replace("@"+REPLY.name+" ", ""); } REPLY = null; pvReBar(); break;
@@ -980,12 +985,13 @@ document.addEventListener("click", function(e){
     case "addclose": closeAddMenu(); break;
     case "addpop": var wasOpen = !$("addMenu").hidden; closeMenus(); if(!wasOpen) openAddPop(); break;
     case "cardmore": moreDel = false; openCardMore(t); break;
+    case "odweb": closeJpMore(); var odu = t.getAttribute("data-url"); if(/^https?:\/\//.test(odu||"")) window.open(odu, "_blank", "noopener"); break;
+    case "odtel": closeJpMore(); var odt = t.getAttribute("data-tel"); if(odt) location.href = "tel:"+odt.replace(/[^\d+]/g, ""); break;
     case "gmopen": var gmp = P(id || sel); if(gmp) window.open(gmInfoUrl(gmp), "_blank", "noopener"); break;
     case "moredel": var mdId = id || sel; askConfirm("Ort löschen?", "„"+((P(mdId)||{}).n||"Ort")+"“ wird aus der Reise entfernt.", "Löschen", function(){ if(jp && jp.pid===mdId) closeJPop(); if(sel!==mdId) select(mdId); var tb = document.createElement("button"); tb.type = "button"; tb.setAttribute("data-act", "delplace"); tb.hidden = true; document.body.appendChild(tb); tb.click(); tb.remove(); }); break;
     case "locset": locStart(); break;
     case "phdel": var dph = t.getAttribute("data-ph"), dsrc = jp.list || photosAll(jp.pid), rest = dsrc.filter(function(x){ return x!==dph; }), di = dsrc.indexOf(dph); if(jp.list){ jp.list = rest; RC.dirty = true; }
       delPhoto(phPlace(dph) || jp.pid, dph); jp.view = rest.length ? rest[Math.min(di, rest.length-1)] : null; if(jp.list && jp.view && phPlace(jp.view)) jp.pid = phPlace(jp.view); if(lsPage) renderLs(); if(!jp.view && !!jp.ret){ closeJPop(); break; } renderJPop(); break;
-    case "gtoggle": gOpen = !gOpen; openSettings(); break;
     case "tltoggle": tlOpen = !tlOpen; openSettings(); break;
     case "errtoggle": errOpen = !errOpen; openSettings(); break;
     case "sublist": subListOpen(); break;
@@ -1084,15 +1090,7 @@ document.addEventListener("click", function(e){
       hideDone = !hideDone; lsSet("nyc-hide-done", hideDone?"1":"0"); legSel = -1; renderSheet(); scheduleOverlay(); break;
     case "poiall": poiOff = {}; lsSet("nyc-poi-off", "{}"); applyPoi(); break;
     case "poinone": poiOff = {}; POIGROUPS.forEach(function(g){ poiOff[g[0]] = 1; }); lsSet("nyc-poi-off", JSON.stringify(poiOff)); applyPoi(); break;
-    case "gkeysave":
-      var gv = ($("gKeyIn").value||"").trim(); if(!gv){ $("gKeyIn").focus(); break; }
-      gMsg = "Prüfe Schlüssel …"; refreshSettings();
-      fetch("https://places.googleapis.com/v1/places:searchText", {method:"POST", headers:{"Content-Type":"application/json","X-Goog-Api-Key":gv,"X-Goog-FieldMask":"places.id"}, body:JSON.stringify({textQuery:"Times Square New York", maxResultCount:1})})
-        .then(function(r){ if(!r.ok) throw r.status; gKey = gv; lsSet("nyc-gkey", gv); gInfo = {}; gMsg = "Schlüssel funktioniert."; refreshSettings(); renderCard(); })
-        .catch(function(e){ gMsg = e===403||e===400 ? "Google lehnt den Schlüssel ab. Ist die Places API (New) aktiviert und die Website freigegeben?" : "Prüfung fehlgeschlagen (keine Verbindung?)."; refreshSettings(); });
-      break;
     case "tlkeydel": try { localStorage.removeItem("rp-tlkey"); } catch(e){} TL.sig = ""; tlMsg = "Schlüssel entfernt – ÖPNV wieder aus OpenStreetMap."; refreshSettings(); applyLayers(); break;
-    case "gkeydel": gKey = ""; gInfo = {}; gMsg = "Schlüssel entfernt."; try { localStorage.removeItem("nyc-gkey"); } catch(e){} refreshSettings(); renderCard(); break;
     case "gofrom": goSt.from = t.getAttribute("data-from"); renderGo(); break;
     case "gogo": var ga = t.getAttribute("data-app"); if(ga){ goApp = ga; lsSet("nyc-go-app", goApp); } setTimeout(closeCatPop, 300); break;
     case "goext": goSt.ext = true; renderGo(); break;
@@ -1311,7 +1309,7 @@ document.addEventListener("submit", function(e){
   if(id==="rsForm"){ var rsq = ($("rsQ").value||"").trim().toLowerCase(); if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rsq)){ invRole = PL.ir || "member"; invSend(rsq); } return; }
   if(id==="locForm"){ locSave(); return; }
   if(id==="phcForm"){
-    var pt = ($("phcIn").value||"").trim(); if(!pt || !jp || !jp.view) return;
+    var pt = ($("phcIn").value||"").trim(); if(!pt || !jp || !jp.view || ugcStop(pt)) return;
     $("phcIn").value = "";
     var pdoc = {pid:"ph:"+jp.view, text:pt.slice(0,1000), by:acct.user.uid, email:myMail(), at:Date.now(), mentions:mentionUids(pt)};
     // Antwort gilt, solange die Zeile „Antwort an …“ steht (auch auf eigene Kommentare, ohne @)
@@ -1321,7 +1319,7 @@ document.addEventListener("submit", function(e){
     return;
   }
   if(id==="cmForm"){
-    var ct = ($("cmIn").value||"").trim(); if(!ct || !jp) return;
+    var ct = ($("cmIn").value||"").trim(); if(!ct || !jp || ugcStop(ct)) return;
     $("cmIn").value = "";
     var cdoc = {pid:jp.pid, text:ct.slice(0,1000), by:acct.user.uid, email:myMail(), at:Date.now(), mentions:mentionUids(ct)};
     if(isPubP(jp.pid) && !/^(ph|lk):/.test(jp.pid)) cdoc.share = !!CMSHARE;
@@ -1351,6 +1349,7 @@ document.addEventListener("submit", function(e){
     if(p1.length < 8){ suErr("Das Passwort braucht mindestens 8 Zeichen."); $("suPw").focus(); return; }
     if(!p2){ suErr("Bitte bestätige dein Passwort."); $("suPw2").focus(); return; }
     if(!suCheck(true)){ $("suPw2").focus(); return; }
+    if(!($("suTos") || {}).checked){ suErr("Bitte stimme den Nutzungsbedingungen zu."); return; }
     if(!window.firebase){ suErr("Konten sind gerade nicht verfügbar."); return; }
     var sb = e.target.querySelector("[type=submit]"); sb.disabled = true; sb.textContent = "Wird erstellt …"; suErr("");
     suCreate(sm, sn, p1, sb);

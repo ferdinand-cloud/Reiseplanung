@@ -21,6 +21,7 @@ struct ReiseAnsicht: View {
                 ProgressView()
             }
         }
+        .environment(modell)
         .background(Farbe.grund)
         .navigationTitle(kopf.name.isEmpty ? "Reise" : kopf.name)
         .navigationBarTitleDisplayMode(.inline)
@@ -55,16 +56,19 @@ struct ReiseWegZiel: View {
     let beobachter: Bool
 
     var body: some View {
-        if let r = modell.reise {
-            switch weg {
-            case .planer: PlanerSeite(reise: r, beobachter: beobachter)
-            case .tag(let k): TagesplanSeite(reise: r, start: k, beobachter: beobachter)
-            case .unterkuenfte: UnterkuenfteSeite(reise: r, beobachter: beobachter)
-            case .einstellungen: ReiseEinstellungen(kopf: kopf, reise: r, personen: modell.personen, beobachter: beobachter)
+        Group {
+            if let r = modell.reise {
+                switch weg {
+                case .planer: PlanerSeite(reise: r, beobachter: beobachter)
+                case .tag(let k): TagesplanSeite(reise: r, start: k, beobachter: beobachter)
+                case .unterkuenfte: UnterkuenfteSeite(reise: r, beobachter: beobachter)
+                case .einstellungen: ReiseEinstellungen(kopf: kopf, reise: r, personen: modell.personen, beobachter: beobachter)
+                }
+            } else {
+                ProgressView()
             }
-        } else {
-            ProgressView()
         }
+        .environment(modell)
     }
 }
 

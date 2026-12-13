@@ -13,9 +13,24 @@ struct EtappenMenue: View {
     @State private var art: Wegart = .fuss
     @State private var verbindungen = false
     @State private var verbindung: OEPNV.Verbindung?
+    @State private var meldung: String?
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+
+    private var aktuell: Reise { modell?.reise ?? reise }
+    private var kannAendern: Bool { modell?.kannAendern ?? false }
 
     private var gespeichert: Wegart? {
-        reise.wegart(tag: etappe.tag, nach: etappe.nach.id)
+        aktuell.wegart(tag: etappe.tag, nach: etappe.nach.id)
+    }
+
+    /// Nur Tipps der Person laufen hier durch (nicht das Vorbelegen beim Öffnen)
+    private var auswahl: Binding<Wegart> {
+        Binding(get: { art }, set: { neu in
+            art = neu
+            guard kannAendern, neu != gespeichert, let modell else { return }
+            let tag = etappe.tag, nach = etappe.nach.id
+            Task { meldung = await modell.aendern(.wegart(tag: tag, nach: nach, art: neu)) }
+        })
     }
 
     private var meter: Double? {
@@ -37,7 +52,7 @@ struct EtappenMenue: View {
                     .foregroundStyle(Farbe.leise)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
-                Picker("Verkehrsmittel", selection: $art) {
+                Picker("Verkehrsmittel", selection: auswahl) {
                     ForEach(arten, id: \.self) { a in
                         Label(a.name, systemImage: WegSymbol.weg(a)).tag(a)
                     }
@@ -76,6 +91,8 @@ struct EtappenMenue: View {
             VerbindungenAnsicht(etappe: etappe, gewaehlt: $verbindung)
         }
         .sensoryFeedback(.selection, trigger: art)
+        .speicherMeldung($meldung)
+        .onChange(of: gespeichert) { _, g in if let g { art = g } }
     }
 
     @ViewBuilder private var inhalt: some View {
@@ -111,7 +128,9 @@ struct EtappenMenue: View {
                     .buttonStyle(.plain)
                 }
             }
-            if let g = gespeichert, g != art {
+            if kannAendern {
+                if gespeichert == nil { NurLesenHinweis(text: "Vorschlag nach Entfernung. Tippe ein Verkehrsmittel, um es für diesen Weg festzulegen.") }
+            } else if let g = gespeichert, g != art {
                 NurLesenHinweis(text: "Im Plan steht „\(g.name)“. Ändern geht vorerst in der Web-App.")
             } else if gespeichert == nil {
                 NurLesenHinweis(text: "Vorschlag nach Entfernung. Festlegen geht vorerst in der Web-App.")

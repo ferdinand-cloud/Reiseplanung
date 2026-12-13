@@ -171,7 +171,7 @@ function pfoMore(){ if(!PFO) return; var u = PFO.uid, st = frState(u), nm = atn(
   var h = "<div class=\"pop-card pfo-menu\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Mehr\"><div class=\"pop-head\"><h4>"+esc(nm)+"</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div><div class=\"pop-list\">"+
     sub+soon("Profil teilen")+
     (st==="friend" ? "<button type=\"button\" class=\"del\" data-act=\"pfounf\">Freundschaft beenden</button>" : st==="requested" || st==="following" ? "<button type=\"button\" data-act=\"pfounf\">Anfrage zurückziehen</button>" : "")+
-    "<button type=\"button\" class=\"del\" data-act=\"pfoblk\">"+(isBlocked(u) ? "Nicht mehr blockieren" : "Blockieren")+"</button>"+soon("Melden")+"</div></div>";
+    "<button type=\"button\" class=\"del\" data-act=\"pfoblk\">"+(isBlocked(u) ? "Nicht mehr blockieren" : "Blockieren")+"</button><button type=\"button\" class=\"del\" data-act=\"pforep\">Melden</button></div></div>";
   var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; }
 function pfoChat(){ if(!PFO) return; var u = PFO.uid; if(!canMsg(u, PFO.prof)){ toast(isBlocked(u) ? "Du hast diese Person blockiert." : "Chatten könnt ihr, sobald ihr befreundet seid.", false); return; }
   var cid = chWith(u); if(!cid) return;
@@ -203,6 +203,7 @@ function pfoAct(a, t){ var u = PFO && PFO.uid;
     case "pfoacc": folAccept(u); pfoLater(u); break;
     case "pforej": folDecline(u); pfoLater(u); break;
     case "pfounf": pfoUnf(); break;
+    case "pforep": closeCatPop(); repUser(u, chName(u)); break;
     case "pfoblk": closeCatPop(); blkSet(u, chName(u), !isBlocked(u), function(){ pfoLater(u); }); break;
     case "pfosub": closeCatPop(); if(typeof aboSet==="function" && typeof aboOn==="function"){ var on = !aboOn(u); aboSet(u, on); pfoLater(u); } else toast("Noch nicht verfügbar", false); break;
     case "pfomytrip": var tid = t.getAttribute("data-trip"); pfoClose(true); chiClose(true); closeChPage(); if(S.trips[tid] && tid!==S.cur){ grpSel = ""; S.cur = tid; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } break;

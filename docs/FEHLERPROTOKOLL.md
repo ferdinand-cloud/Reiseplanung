@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 13.12.2026 · Gedrückt gehaltene Chat-Nachricht rutscht unter die Reaktionsleiste (gefunden beim Klicktest, v1124)
+
+**Meldung:** Klicktest „Chat: Nachricht gedrückt halten …“ schlug fehl, nachdem das Menü den Punkt „Melden“ bekam (eine Zeile höher): Reaktionsleiste überdeckte die Nachricht um 12,5 px.
+**Ursache (gemessen):** Die Kopie der Nachricht wird per `transform: translateY(dy)` hochgeschoben und von `fxLift` per `scale: 1.08` angehoben. `scale` wirkt um `transform-origin` der Ausgangslage, dadurch wird auch `dy` um ~8 % vergrößert (dy −208 → Blase 19 px höher, dy −253 → 22,5 px). Je weiter die Nachricht wandert, desto mehr rutscht sie unter die Leiste – mit dem längeren Menü über die Grenze.
+**Lösung:** `transform-origin` um `dy` versetzen (`chActM.dy`, Wrapper `chActOpen` in `26-effekte.js`), damit die Nachricht um ihre neue Mitte wächst.
+**Version:** v1124. **Test:** „Chat: Nachricht gedrückt halten …“ (Menü enthält jetzt „Melden“).
+
 ## 12.12.2026 · „Ort merken“ (Karte › Gemerkt › +) springt beim Erscheinen hin und her
 
 **Meldung (Ferdinand 11.12., Sprachchat):** Das Formular „Ort merken“ springt beim Erscheinen hin und her (iPhone).

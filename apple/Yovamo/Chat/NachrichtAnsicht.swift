@@ -11,11 +11,14 @@ struct NachrichtZeile: View {
     let ende: Bool
     let absender: Bool
     let cid: String
+    let kannSchreiben: Bool
     let haken: ChatLogik.Haken
     let modell: ChatModell
     let aktion: (NachrichtAktion) -> Void
 
     private var m: ChatNachricht { nachricht }
+    /// Schnell-Reaktionen wie CHRX in der Web-App
+    static let reaktionen = ["❤️", "😂", "😮", "😢", "😡", "👍"]
 
     var body: some View {
         VStack(alignment: eigen ? .trailing : .leading, spacing: 4) {
@@ -98,11 +101,22 @@ struct NachrichtZeile: View {
         .frame(maxWidth: 300, alignment: eigen ? .trailing : .leading)
         .frame(maxWidth: .infinity, alignment: eigen ? .trailing : .leading)
         .contextMenu {
+            if kannSchreiben && m.system == nil {
+                Button("Antworten", systemImage: "arrowshape.turn.up.left") { aktion(.antworten) }
+                Menu("Reagieren", systemImage: "face.smiling") {
+                    ForEach(NachrichtZeile.reaktionen, id: \.self) { e in
+                        Button(m.reaktionen[modell.ich] == e ? "\(e)  ✓" : e) { aktion(.reagieren(e)) }
+                    }
+                }
+            }
             if !m.text.isEmpty {
                 Button("Kopieren", systemImage: "doc.on.doc") { UIPasteboard.general.string = m.text }
             }
             if eigen && m.system == nil {
                 Button("Info", systemImage: "info.circle") { aktion(.info) }
+            }
+            if !eigen && m.system == nil {
+                Button("Melden", systemImage: "flag", role: .destructive) { aktion(.melden) }
             }
         }
         .accessibilityElement(children: .combine)

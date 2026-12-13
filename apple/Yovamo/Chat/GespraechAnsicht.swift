@@ -1,9 +1,11 @@
 import SwiftUI
+import PhotosUI
 import YovamoKern
 
 /// Ein Chat (Einzel, Gruppe, Reisechat) wie die Web-App: Vollbild ohne Leiste, Kopf mit Bild und Name,
 /// fixierte Nachricht oben, Verlauf unten verankert, „Neue Nachrichten“ beim Öffnen, ältere beim Hochscrollen.
-/// Schreiben kommt nach Absprache (siehe aufgaben/in-arbeit/2026-12-13-iphone-chat.md).
+/// Senden: Text, Antworten (Zitat), Reaktionen, „Tippt …“ (Freigabe Ferdinand 13.12.2026). Fotos/Sprache folgen über Storage.
+/// Tastatur: Die Eingabe sitzt in `safeAreaBar` und fährt mit der iOS-Tastatur (gleiche Kurve und Dauer, BEWEGUNG.md Block 5 Nr. 2/3).
 struct GespraechAnsicht: View {
     let cid: String
     let modell: ChatModell
@@ -17,6 +19,17 @@ struct GespraechAnsicht: View {
     @State private var pdf: ChatDokument?
     @State private var info: ChatNachricht?
     @State private var ort: GeteilterOrt?
+    @State private var text = ""
+    @State private var antwort: ChatNachricht?
+    @FocusState private var fokus: Bool
+    @State private var auswahl: [PhotosPickerItem] = []
+    @State private var fotos: [EntwurfFoto] = []
+    @State private var fotosLaden = false
+    @State private var sendet = false
+    @State private var aufnahme = SprachAufnahme()
+    @State private var meldung: Meldung?
+    @State private var blockZiel: BlockZiel?
+    private var sicherheit: Sicherheit { .shared }
     @Environment(\.scenePhase) private var phase
 
     init(cid: String, modell: ChatModell, reisen: [ReiseKopf]) {
@@ -31,7 +44,10 @@ struct GespraechAnsicht: View {
     var body: some View {
         let c = chat
         let e = c.map { modell.einstellung($0) } ?? ChatEinstellung()
-        let zeilen = ChatLogik.zeilen(g.nachrichten, ich: modell.ich, gruppe: c?.gruppe ?? ChatKennung.istGruppe(cid),
+        let gruppe = c?.gruppe ?? ChatKennung.istGruppe(cid)
+        // Gruppen: Nachrichten blockierter Personen ausblenden (Apple 1.2); im Zweier-Chat bleibt der Verlauf sichtbar, Schreiben ist gesperrt
+        let sichtbar = gruppe ? g.nachrichten.filter { !sicherheit.istBlockiert($0.von) } : g.nachrichten
+        let zeilen = ChatLogik.zeilen(sichtbar, ich: modell.ich, gruppe: c?.gruppe ?? ChatKennung.istGruppe(cid),
                                       einstellung: e, neuAb: neuAb, name: modell.name)
         ScrollView {
             LazyVStack(spacing: 3) {
@@ -78,20 +94,18 @@ struct GespraechAnsicht: View {
                 .padding(.horizontal, 12)
             }
         }
-        .safeAreaBar(edge: .bottom) {
-            Label(hinweisUnten(c), systemImage: "bubble.left")
-                .font(.footnote)
-                .foregroundStyle(Farbe.leise)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .glassEffect(.regular, in: .capsule)
-                .padding(.bottom, 6)
-        }
+        .safeAreaBar(edge: .bottom) { eingabe(c) }
+        .scrollDismissesKeyboard(.interactively)
         .toolbar(.hidden, for: .tabBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) { kopf(c) }
+            if let c, !c.gruppe, !c.partner(ich: modell.ich).isEmpty {
+                ToolbarItem(placement: .topBarTrailing) { personMenue(c) }
+            }
         }
+        .meldenAblauf($meldung)
+        .blockierenFrage($blockZiel)
         .fullScreenCover(item: $galerie) { w in
             Group {
                 if let e = w.einzel {
@@ -108,16 +122,21 @@ struct GespraechAnsicht: View {
         }
         .sheet(item: $ort) { o in OrtKarte(ort: o) }
         .onAppear {
+            sicherheit.starten(uid: modell.ich)
             g.starten()
             if let c, modell.ungelesen(c) { neuAb = modell.gelesenBis(c) }
             lesen()
         }
         .onDisappear {
+            g.tippenStopp(ich: modell.ich)
+            _ = aufnahme.beenden(behalten: false)
             g.stoppen()
             SprachSpieler.shared.stopp()
         }
         .onChange(of: c?.letzte?.at) { lesen() }
-        .onChange(of: phase) { if phase == .active { lesen() } }
+        .onChange(of: phase) { if phase == .active { lesen() } else { g.tippenStopp(ich: modell.ich) } }
+        .onChange(of: auswahl) { Task { await fotosUebernehmen(auswahl) } }
+        .onChange(of: text) { if kannSchreiben(c) { g.tippen(text, ich: modell.ich) } }
         .onChange(of: g.laedt) {
             // beim Öffnen zur ersten ungelesenen Nachricht springen (Trennlinie direkt unter dem Kopf)
             guard !g.laedt, !neuGesetzt else { return }
@@ -130,6 +149,31 @@ struct GespraechAnsicht: View {
         }
     }
 
+    private func sperrText(_ c: Chat?) -> String {
+        guard let c else { return "Chat wird geladen …" }
+        if !c.gruppe, sicherheit.istBlockiert(c.partner(ich: modell.ich)) { return "Du hast diese Person blockiert" }
+        return "Dieses Konto wurde gelöscht"
+    }
+
+    /// ⋯ oben rechts im Zweier-Chat: Person melden, blockieren bzw. freigeben (wie Profil fremd in der Web-App)
+    private func personMenue(_ c: Chat) -> some View {
+        let p = c.partner(ich: modell.ich)
+        let n = modell.name(p)
+        return Menu {
+            Button("Melden", systemImage: "flag") { meldung = .person(p, name: n) }
+            if sicherheit.istBlockiert(p) {
+                Button("Nicht mehr blockieren", systemImage: "hand.raised.slash") {
+                    Task { try? await sicherheit.freigeben(p) }
+                }
+            } else {
+                Button("Blockieren", systemImage: "hand.raised", role: .destructive) { blockZiel = BlockZiel(uid: p, name: n) }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .accessibilityLabel("Mehr")
+    }
+
     private func lesen() {
         guard phase == .active else { return }
         modell.alsGelesen(cid)
@@ -140,11 +184,218 @@ struct GespraechAnsicht: View {
             .padding(.top, 80)
     }
 
-    private func hinweisUnten(_ c: Chat?) -> String {
-        if let c, !c.gruppe, modell.personen.personen[c.partner(ich: modell.ich)]?.geloescht == true {
-            return "Dieses Konto wurde gelöscht"
+    /// Schreiben nur in einem bestehenden Chat, nicht mit gelöschten Konten (`chGone`)
+    private func kannSchreiben(_ c: Chat?) -> Bool {
+        guard let c else { return false }
+        if !c.gruppe, modell.personen.personen[c.partner(ich: modell.ich)]?.geloescht == true { return false }
+        if !c.gruppe, sicherheit.istBlockiert(c.partner(ich: modell.ich)) { return false }
+        return c.mitglieder.contains(modell.ich)
+    }
+
+    @ViewBuilder
+    private func eingabe(_ c: Chat?) -> some View {
+        if !kannSchreiben(c) {
+            Label(sperrText(c), systemImage: "bubble.left")
+                .font(.footnote)
+                .foregroundStyle(Farbe.leise)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .glassEffect(.regular, in: .capsule)
+                .padding(.bottom, 6)
+        } else {
+            VStack(spacing: 6) {
+                if let f = g.sendeFehler {
+                    Text(f).font(.caption).foregroundStyle(Farbe.loeschen)
+                }
+                if let a = antwort {
+                    HStack(spacing: 10) {
+                        Image(systemName: "arrowshape.turn.up.left").foregroundStyle(Farbe.akzent)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Antwort an " + (a.von == modell.ich ? "dich selbst" : modell.name(a.von)))
+                                .font(.caption.weight(.semibold)).foregroundStyle(Farbe.text)
+                            Text(ChatSenden.zitatText(a)).font(.caption).foregroundStyle(Farbe.leise).lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                        Button { antwort = nil } label: {
+                            Image(systemName: "xmark").font(.footnote.weight(.semibold)).foregroundStyle(Farbe.leise)
+                        }
+                        .accessibilityLabel("Antworten abbrechen")
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 18))
+                }
+                if let f = aufnahme.fehler {
+                    Text(f).font(.caption).foregroundStyle(Farbe.leise)
+                }
+                if !fotos.isEmpty || fotosLaden {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(fotos) { f in
+                                Image(uiImage: f.vorschau).resizable().scaledToFill()
+                                    .frame(width: 64, height: 64)
+                                    .clipShape(.rect(cornerRadius: 12))
+                                    .overlay(alignment: .topTrailing) {
+                                        Button { fotos.removeAll { $0.id == f.id } } label: {
+                                            Image(systemName: "xmark.circle.fill").symbolRenderingMode(.palette)
+                                                .foregroundStyle(.white, .black.opacity(0.55))
+                                        }
+                                        .padding(3)
+                                        .accessibilityLabel("Foto entfernen")
+                                    }
+                            }
+                            if fotosLaden { ProgressView().frame(width: 64, height: 64) }
+                        }
+                        .padding(.horizontal, 4)
+                    }
+                    .frame(height: 64)
+                }
+                if aufnahme.laeuft {
+                    aufnahmeLeiste(c)
+                } else {
+                HStack(alignment: .bottom, spacing: 8) {
+                    PhotosPicker(selection: $auswahl, maxSelectionCount: max(1, ChatSenden.albumMax - fotos.count), matching: .images) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 19, weight: .regular))
+                            .foregroundStyle(Farbe.text)
+                            .frame(width: 42, height: 42)
+                            .glassEffect(.regular.interactive(), in: .circle)
+                    }
+                    .disabled(fotos.count >= ChatSenden.albumMax || sendet)
+                    .accessibilityLabel("Fotos anhängen")
+                    TextField(fotos.isEmpty ? "Nachricht" : "Bildunterschrift", text: $text, axis: .vertical)
+                        .lineLimit(1...6)
+                        .focused($fokus)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22))
+                    if ChatSenden.bereinigt(text).isEmpty && fotos.isEmpty {
+                        Button { Task { await aufnahme.starten() } } label: {
+                            Image(systemName: "mic")
+                                .font(.system(size: 18, weight: .regular))
+                                .foregroundStyle(Farbe.text)
+                                .frame(width: 42, height: 42)
+                                .glassEffect(.regular.interactive(), in: .circle)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Sprachnachricht aufnehmen")
+                    } else {
+                        Button { senden(c) } label: {
+                            Image(systemName: "paperplane.fill")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 42, height: 42)
+                                .background(Farbe.akzent, in: .circle)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Senden")
+                        .disabled(sendet)
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    }
+                }
+                .animation(.spring(duration: 0.3, bounce: 0.25), value: ChatSenden.bereinigt(text).isEmpty && fotos.isEmpty)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.bottom, 6)
         }
-        return "Schreiben kommt bald – bis dahin in der Web-App"
+    }
+
+    private func senden(_ c: Chat?) {
+        guard let c, !sendet else { return }
+        let t = text
+        if Wortfilter.anstoessig(t) { g.setzeText(Wortfilter.hinweis); return }
+        let a = antwort
+        let fs = fotos
+        text = ""
+        antwort = nil
+        fotos = []
+        let partner = c.partner(ich: modell.ich)
+        let mein = modell.personen.personen[modell.ich]?.name ?? ""
+        let pn = partner.isEmpty ? "" : modell.name(partner)
+        withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
+        Task {
+            let ok: Bool
+            if fs.isEmpty {
+                ok = await g.senden(text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
+            } else {
+                // Fotos laden erst hoch (Datei vor Nachricht): Knopf solange gesperrt
+                sendet = true
+                ok = await g.fotosSenden(fs, text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
+                sendet = false
+            }
+            if !ok && text.isEmpty && fotos.isEmpty { text = t; antwort = a; fotos = fs }
+        }
+    }
+
+    /// Ausgewählte Fotos vorbereiten (JPEG ≤ 1600 px + Vorschau)
+    private func fotosUebernehmen(_ items: [PhotosPickerItem]) async {
+        guard !items.isEmpty else { return }
+        fotosLaden = true
+        for i in items {
+            if fotos.count >= ChatSenden.albumMax { break }
+            if let d = try? await i.loadTransferable(type: Data.self), let f = EntwurfFoto.aus(d) { fotos.append(f) }
+        }
+        fotosLaden = false
+        auswahl = []
+    }
+
+    /// Aufnahme läuft: roter Punkt, Zeit, Pegel; Verwerfen links, Senden rechts (wie „festgestellt“ in der Web-App)
+    private func aufnahmeLeiste(_ c: Chat?) -> some View {
+        HStack(spacing: 10) {
+            Button {
+                _ = aufnahme.beenden(behalten: false)
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 17))
+                    .foregroundStyle(Farbe.loeschen)
+                    .frame(width: 42, height: 42)
+                    .glassEffect(.regular.interactive(), in: .circle)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Sprachnachricht verwerfen")
+            HStack(spacing: 8) {
+                Circle().fill(Farbe.loeschen).frame(width: 9, height: 9)
+                Text(ChatSenden.dauerText(aufnahme.dauer)).font(.subheadline.monospacedDigit())
+                HStack(spacing: 2) {
+                    ForEach(Array(aufnahme.pegel.suffix(28).enumerated()), id: \.offset) { _, p in
+                        Capsule().fill(Farbe.akzent.opacity(0.8)).frame(width: 2.5, height: 4 + CGFloat(min(1, p * 3)) * 20)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .frame(height: 26)
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 42)
+            .glassEffect(.regular, in: .capsule)
+            Button {
+                spracheSenden(c)
+            } label: {
+                Image(systemName: "paperplane.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 42, height: 42)
+                    .background(Farbe.akzent, in: .circle)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Sprachnachricht senden")
+        }
+    }
+
+    private func spracheSenden(_ c: Chat?) {
+        guard let c, let r = aufnahme.beenden(behalten: true) else { return }
+        let a = antwort
+        antwort = nil
+        let partner = c.partner(ich: modell.ich)
+        let mein = modell.personen.personen[modell.ich]?.name ?? ""
+        let pn = partner.isEmpty ? "" : modell.name(partner)
+        withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
+        Task {
+            sendet = true
+            _ = await g.spracheSenden(datei: r.datei, dauer: r.dauer, welle: r.welle, antwortAuf: a, ich: modell.ich,
+                                      meinName: mein, partner: partner, partnerName: pn)
+            sendet = false
+        }
     }
 
     @ViewBuilder
@@ -203,6 +454,7 @@ struct GespraechAnsicht: View {
         case .nachricht(let m, let eigen, let ende, let absender):
             NachrichtZeile(
                 nachricht: m, eigen: eigen, ende: ende, absender: absender, cid: cid,
+                kannSchreiben: kannSchreiben(c),
                 haken: c.map { ChatLogik.haken(m, chat: $0, ich: modell.ich, gelesenVon: g.gelesenVon,
                                                 lesebestaetigungAn: modell.lesebestaetigungAn) } ?? .keiner,
                 modell: modell,
@@ -223,6 +475,13 @@ struct GespraechAnsicht: View {
         case .dokument(let d): pdf = d
         case .info: info = m
         case .ort(let o): ort = o
+        case .antworten:
+            antwort = m
+            fokus = true
+        case .reagieren(let e):
+            g.reagieren(m, emoji: e, ich: modell.ich)
+        case .melden:
+            meldung = .nachricht(chat: cid, id: m.id, von: m.von, name: modell.name(m.von), text: m.kurztext)
         case .zitat(let id):
             withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
         }
@@ -244,4 +503,7 @@ enum NachrichtAktion {
     case info
     case ort(GeteilterOrt)
     case zitat(String)
+    case antworten
+    case reagieren(String)
+    case melden
 }

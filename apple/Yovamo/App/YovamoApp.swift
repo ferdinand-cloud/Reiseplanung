@@ -19,6 +19,7 @@ struct YovamoApp: App {
 /// Entscheidet zwischen Anmeldung und Reisen.
 struct Wurzel: View {
     @Environment(KontoModell.self) private var konto
+    @State private var bedingungen = NutzungsbedingungenModell()
 
     var body: some View {
         Group {
@@ -28,6 +29,13 @@ struct Wurzel: View {
                 ProgressView()
             } else if let uid = konto.uid {
                 Hauptseiten(uid: uid)
+                    .task(id: uid) {
+                        bedingungen.beobachten(uid: uid)
+                        Sicherheit.shared.starten(uid: uid)
+                    }
+                    .fullScreenCover(isPresented: .constant(bedingungen.noetig)) {
+                        NutzungsbedingungenAnsicht(modell: bedingungen)
+                    }
             } else {
                 AnmeldenAnsicht()
             }

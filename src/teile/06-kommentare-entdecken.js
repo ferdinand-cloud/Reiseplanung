@@ -460,7 +460,7 @@ function abpLoad(force){
 }
 // Wessen Beitrag? (Schlüssel beginnt mit der Konto-ID) – nicht abonnierte Freunde erscheinen in Entdecken nirgends
 function dcBy(r){ return r.by || String(r.key||"").split("/")[0]; }
-function dcShowFriend(r){ var u = dcBy(r); return !isFriendU(u) || aboOn(u); }
+function dcShowFriend(r){ var u = dcBy(r); return !isBlocked(u) && (!isFriendU(u) || aboOn(u)); }   // Blockierte nie (Apple 1.2)
 var DCREP = ["Unangemessen oder beleidigend", "Werbung oder Spam", "Falscher Ort oder falsche Angaben", "Persönliche Daten anderer"];
 function dcReport(k){
   var r = DC.byKey[k]; if(!r || !r.pub) return;
@@ -627,7 +627,7 @@ function dcCatMenu(){
     CATS.filter(function(c){ return cc[c[0]] || dcCat[c[0]]; }).map(function(c){ return row(c[0], "<span style=\"display:grid;color:"+catCol(c[0])+"\">"+icon(c[0])+"</span>", c[1], cc[c[0]]||0, !!dcCat[c[0]]); }).join("");
 }
 function dcList(allCats){
-  var tg = dcTgt(), hid = pubHidden(), list = dcSrc==="abos" ? ABP.items.filter(function(r){ return !hid[r.pid] && !isFriendU(r.by); }) : DC.items.filter(dcShowFriend);
+  var tg = dcTgt(), hid = pubHidden(), list = dcSrc==="abos" ? ABP.items.filter(function(r){ return !hid[r.pid] && !isFriendU(r.by) && !isBlocked(r.by); }) : DC.items.filter(dcShowFriend);
   if(dcSrc==="all") PUB.items.forEach(function(r){ if(!hid[r.pid] && dcShowFriend(r) && !list.some(function(x){ return x.key===r.key; })) list.push(r); });
   if(dcDemoOn()) dcDemo().forEach(function(r){ DC.byKey[r.key] = r; if(dcSrc==="all" || (dcSrc==="friends" && !r.pub)) list.push(r); });
   if(tg && tg.z) list = list.filter(function(r){ return r.la && zielHas(tg.t, {la:+r.la, lo:+r.lo}); });

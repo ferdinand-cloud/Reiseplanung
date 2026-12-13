@@ -117,6 +117,9 @@ struct EntdeckenSeite: View {
     @AppStorage("entdecken.quelle") private var quelleRoh = EntdeckenListe.Quelle.alle.rawValue
     @State private var kategorien: Set<String> = []
     @State private var aktuell: String?
+    @State private var meldung: Meldung?
+    @State private var blockZiel: BlockZiel?
+    private var sicherheit: Sicherheit { Sicherheit.shared }
 
     private var quelle: EntdeckenListe.Quelle { EntdeckenListe.Quelle(rawValue: quelleRoh) ?? .alle }
     private var kreis: Freundeskreis { FreundeModell.shared.kreis }
@@ -131,11 +134,20 @@ struct EntdeckenSeite: View {
                                     istFreund: { kreis.freunde.contains($0) },
                                     abonniert: { u in kreis.freunde.contains(u) ? !aus.contains(u) : modell.aboCreator.contains(u) },
                                     ich: uid, kategorien: kategorien)
+            // Blockierte nie (Apple 1.2, wie dcShowFriend), Gemeldetes für mich ausgeblendet (wie rp-pubhide)
+            .filter { !sicherheit.istBlockiert($0.beitrag.von) && !sicherheit.schonGemeldet(Self.meldung($0)) }
+    }
+
+    /// Meldung für einen öffentlichen Beitrag (`pub/{uid}_{id}`, wie dcReport) bzw. Person bei Freundes-Beiträgen
+    static func meldung(_ v: Vorschlag) -> Meldung {
+        let b = v.beitrag, name = ProfilLader.shared.name(b.von)
+        return .beitrag(id: "\(b.von)_\(b.id)", von: b.von, name: name, text: b.name)
     }
 
     /// Stories von abonnierten Freunden und abonnierten Creatorn (`stPeople`)
     private var storyPersonen: [String] {
-        kreis.freunde.filter { !modell.aboAus.contains($0) } + modell.aboCreator.filter { !kreis.freunde.contains($0) }
+        (kreis.freunde.filter { !modell.aboAus.contains($0) } + modell.aboCreator.filter { !kreis.freunde.contains($0) })
+            .filter { !sicherheit.istBlockiert($0) }
     }
 
     var body: some View {
@@ -199,12 +211,32 @@ struct EntdeckenSeite: View {
                     }
                     .accessibilityLabel("Auswahl: \(quelleName)")
                 }
+                // Melden/Blockieren für den sichtbaren Beitrag (Apple 1.2, docs/STORE.md 2)
+                ToolbarItem(placement: .topBarTrailing) {
+                    let l = liste
+                    if let v = l.first(where: { $0.id == aktuell }) ?? l.first, v.beitrag.von != uid {
+                        Menu {
+                            if v.oeffentlich {
+                                Button("Beitrag melden", systemImage: "flag") { meldung = Self.meldung(v) }
+                            }
+                            Button("\(ProfilLader.shared.name(v.beitrag.von)) blockieren", systemImage: "hand.raised", role: .destructive) {
+                                blockZiel = BlockZiel(uid: v.beitrag.von, name: ProfilLader.shared.name(v.beitrag.von))
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                        }
+                        .accessibilityLabel("Mehr zum Beitrag")
+                    }
+                }
             }
             .toolbarBackground(.hidden, for: .navigationBar)
+            .meldenAblauf($meldung)
+            .blockierenFrage($blockZiel)
             .profilZiele(uid: uid)
         }
         .task(id: uid) {
             FreundeModell.shared.starten(uid: uid)
+            Sicherheit.shared.starten(uid: uid)
             modell.starten(ich: uid)
         }
         .onChange(of: kreis.freunde, initial: true) {

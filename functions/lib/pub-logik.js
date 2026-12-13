@@ -1,5 +1,5 @@
 // ERZEUGT von tools/pub-logik/erzeugen.mjs aus src/teile – nicht von Hand ändern (sonst schlägt der Test fehl).
-// Privatsphäre-Filter: öffentliche Fassung einer Reise für Beobachter (wie die App sie schreibt).
+// Privatsphäre-Filter: öffentliche Fassung einer Reise für Beobachter und Freigaben je Beobachter (wie die App sie schreibt).
 /* eslint-disable */
 function jclone(o){ return o===undefined ? undefined : JSON.parse(JSON.stringify(o)); }
 function privOf(t){ return !!(t && (["privP","privN","privPh","tickets","stayB","flB"].some(function(k){ return t[k] && Object.keys(t[k]).length; }) || obsHid(t).length)); }
@@ -46,7 +46,29 @@ function obsKeep(t){ var r = {}; if(!t || obsCfg(t).plan!=="today") return r; va
   // Kopie eines Orts braucht den Ursprung
   Object.keys(r).forEach(function(pid){ var q = t.places[pid]; if(q.of && hid.indexOf(q.of)>-1 && !P0[q.of]) r[q.of] = 1; }); return r; }
 function todayKeyGeraet(){ var n = new Date(); return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0"); }
+function shareFor(M, u){
+  var PT = M.privTo || {}, has = function(k){ return (PT[k]||[]).indexOf(u) > -1; }, H = M.privPh || {}, NN = M.privN || {}, n = 0;
+  var out = {places:{}, notes:{}, photos:{}, capt:{}, done:{}, times:{}, rating:{}, order:{}};
+  var rootM = function(pid){ var q = M.places[pid]; return q && q.of && M.places[q.of] ? q.of : pid; };
+  privSet(M).forEach(function(pid){ var ro = rootM(pid); if(!has("p:"+ro)) return;
+    out.places[pid] = jclone(M.places[pid]); n++;
+    ["done","times","rating"].forEach(function(k){ if(M[k] && M[k][pid]!=null) out[k][pid] = jclone(M[k][pid]); });
+    ["rateU","overU"].forEach(function(k){ Object.keys(M[k]||{}).forEach(function(u){ var mv = M[k][u]; if(!mv || mv[pid]==null) return; out[k] = out[k] || {}; (out[k][u] = out[k][u] || {})[pid] = mv[pid]; }); });
+    if(M.notes && M.notes[pid]!=null && (!(NN[pid] || NN[ro]) || has("n:"+ro) || has("n:"+pid))) out.notes[pid] = M.notes[pid];
+    var ph = ((M.photos||{})[pid]||[]).filter(function(x){ return !H[x] || has("ph:"+x); }); if(ph.length) out.photos[pid] = ph;
+  });
+  Object.keys(NN).forEach(function(k){ if(!has("n:"+k) || !M.notes) return; [k].concat(Object.keys(M.places||{}).filter(function(x){ return M.places[x] && M.places[x].of===k; })).forEach(function(pid){
+    if(out.places[pid] || M.notes[pid]==null || (M.privP||{})[rootM(pid)]) return; out.notes[pid] = M.notes[pid]; n++; }); });
+  Object.keys(H).forEach(function(x){ if(!has("ph:"+x)) return; var pid = ""; Object.keys(M.photos||{}).forEach(function(k){ if(!pid && (M.photos[k]||[]).indexOf(x) > -1) pid = k; });
+    if(!pid || out.places[pid] || (M.privP||{})[rootM(pid)]) return; (out.photos[pid] = out.photos[pid] || []).push(x); n++; });
+  Object.keys(out.photos).forEach(function(pid){ out.photos[pid].forEach(function(x){ if(M.capt && M.capt[x]) out.capt[x] = M.capt[x]; }); });
+  if(!n) return null;
+  var pub = pubOf(M);
+  Object.keys(M.order||{}).forEach(function(dk){ var o = M.order[dk] || []; if(!o.some(function(id){ return out.places[id]; })) return;
+    out.order[dk] = o.filter(function(id){ return out.places[id] || (pub.places && pub.places[id]); }); });
+  return out;
+}
 var HEUTE = null;
 function todayKey(){ return HEUTE || todayKeyGeraet(); }
 function mitHeute(tag, fn){ HEUTE = tag; try { return fn(); } finally { HEUTE = null; } }
-export { pubOf, privOf, privSet, mitHeute };
+export { pubOf, privOf, privSet, shareFor, mitHeute };

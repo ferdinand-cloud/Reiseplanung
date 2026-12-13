@@ -1,0 +1,142 @@
+import Foundation
+
+/// Reise schreiben (iPhone-App, seit 13.12.2026): nur `trips/{id}/priv/data`, der Server filtert (`pubSchreiben`).
+/// Vertrag: docs/DATENMODELL.md › „Reise schreiben ohne eigenen Filter“.
+/// Hier die reine Logik ohne Firebase: Dreiwege-Abgleich wie `merge3`/`mergeOrder` (04-konto-freunde.js),
+/// Zeitstempel, Ortszeit `tzo` und die einzelnen Änderungen. Unbekannte Schlüssel bleiben immer erhalten.
+public enum ReiseAbgleich {
+    /// Schlüssel, die je Eintrag zusammengeführt werden (`MAPK`)
+    public static let jeEintrag: Set<String> = [
+        "hfree", "hsIn", "dg", "places", "done", "times", "journal", "order", "legMode", "legAlt", "legOpt", "legLine", "via",
+        "rating", "rateU", "overU", "notes", "photos", "groups", "privP", "privN", "privPh", "privTo", "capt", "tickets",
+        "stayB", "flB", "akt"
+    ]
+
+    /// Fehlend und `null` gelten als gleich (wie `jeq` mit JSON.stringify)
+    static func gleich(_ a: JSONWert?, _ b: JSONWert?) -> Bool { (a ?? .null) == (b ?? .null) }
+
+    /// Dreiwege-Abgleich: `basis` = Stand, auf dem die Änderung beruht; `lokal` = geändert; `fern` = aktueller Server-Stand
+    public static func dreiwege(basis: JSONWert, lokal: JSONWert, fern: JSONWert) -> JSONWert {
+        let B = basis.objekt ?? [:], L = lokal.objekt ?? [:], R = fern.objekt ?? [:]
+        let lokalVorrang = (L["updatedAt"]?.zahl ?? 0) >= (R["updatedAt"]?.zahl ?? 0)
+        var out: [String: JSONWert] = [:]
+        for k in Set(B.keys).union(L.keys).union(R.keys) where k != "updatedAt" {
+            let b = B[k], l = L[k], r = R[k]
+            if jeEintrag.contains(k) {
+                let bo = b?.objekt ?? [:], lo = l?.objekt ?? [:], ro = r?.objekt ?? [:]
+                var m: [String: JSONWert] = [:]
+                for x in Set(bo.keys).union(lo.keys).union(ro.keys) {
+                    let bv = bo[x], lv = lo[x], rv = ro[x]
+                    let v: JSONWert?
+                    if gleich(lv, bv) { v = rv }
+                    else if gleich(rv, bv) { v = lv }
+                    else if gleich(lv, rv) { v = lv }
+                    else if k == "order" { v = .liste(reihenfolge(bv, lv, rv, lokalVorrang: lokalVorrang)) }
+                    else { v = lokalVorrang ? lv : rv }
+                    if let v { m[x] = v }
+                }
+                out[k] = .objekt(m)
+            } else {
+                let v = gleich(l, b) ? r : gleich(r, b) ? l : (lokalVorrang ? l : r)
+                if let v { out[k] = v }
+            }
+        }
+        out["updatedAt"] = .zahl(max(L["updatedAt"]?.zahl ?? 0, R["updatedAt"]?.zahl ?? 0))
+        return .objekt(out)
+    }
+
+    /// Reihenfolge eines Tages (`mergeOrder`): Gewinner-Liste, dort Neues anhängen, dort Entferntes weglassen
+    static func reihenfolge(_ b: JSONWert?, _ l: JSONWert?, _ r: JSONWert?, lokalVorrang: Bool) -> [JSONWert] {
+        let bl = b?.liste ?? [], ll = l?.liste ?? [], rl = r?.liste ?? []
+        var sieger = lokalVorrang ? ll : rl
+        let andere = lokalVorrang ? rl : ll
+        for id in andere where !bl.contains(id) && !sieger.contains(id) { sieger.append(id) }
+        return sieger.filter { !(bl.contains($0) && !andere.contains($0)) }
+    }
+
+    /// `updatedAt` für `priv/data`: muss größer sein als Reise und bisheriges `priv/data`, sonst übernimmt der Server nicht
+    public static func zeitstempel(jetzt: Double, reise: Double, privat: Double) -> Double {
+        max(jetzt.rounded(.down), reise + 1, privat + 1)
+    }
+
+    /// Ortszeit `tzo` (Minuten östlich von UTC) setzen, wenn heute in der Reise liegt (wie die Web-App)
+    public static func mitOrtszeit(_ roh: JSONWert, heute: String, minutenOst: Int) -> JSONWert {
+        guard case .objekt(var o) = roh, let s = o["start"]?.text, let e = o["end"]?.text,
+              !s.isEmpty, !e.isEmpty, s <= heute, heute <= e, o["tzo"]?.zahl != Double(minutenOst) else { return roh }
+        o["tzo"] = .zahl(Double(minutenOst))
+        return .objekt(o)
+    }
+
+    /// Welche Fassung beim Schreiben als Server-Stand gilt: `priv/data`, wenn vorhanden und mindestens so neu
+    /// wie die Reise; ohne `priv/data` die Reise selbst (dann hat sie keine privaten Teile).
+    /// `nil` = Stand unklar (nur der öffentliche Teil ist neuer) → nicht schreiben, sonst gingen private Teile verloren.
+    public static func fernStand(oeffentlich: JSONWert?, oeffentlichZeit: Double,
+                                 privat: JSONWert?, privatZeit: Double, privatDa: Bool) -> JSONWert? {
+        if privatDa {
+            guard let privat, privat.objekt != nil, privatZeit >= oeffentlichZeit else { return nil }
+            return privat
+        }
+        guard let oeffentlich, oeffentlich.objekt != nil else { return nil }
+        return oeffentlich
+    }
+}
+
+/// Eine Änderung an der Reise (eine Stelle für alle Schreibvorgänge der App)
+public enum ReiseAenderung: Sendable, Equatable {
+    /// Stopp abhaken oder zurücknehmen (`done`, erledigt rückt hinter die Erledigten wie `doneMove`)
+    case erledigt(ort: String, an: Bool)
+    /// Verkehrsmittel eines Wegs im Tag (`legMode`, Schlüssel „Tag|>Ziel-Ort“, alte Schlüssel fallen weg)
+    case wegart(tag: String, nach: String, art: Wegart)
+    /// Verkehrsmittel zwischen zwei Zielen der Reise (`orte[i].v`)
+    case zielVerkehr(index: Int, verkehr: ZielVerkehr)
+
+    public func anwenden(auf roh: JSONWert) -> JSONWert {
+        guard case .objekt(var o) = roh else { return roh }
+        switch self {
+        case .erledigt(let id, let an):
+            var done = o["done"]?.objekt ?? [:]
+            if an {
+                done[id] = .wahr(true)
+                o["done"] = .objekt(done)
+                // im Tagesplan hinter die schon erledigten Stopps rücken
+                var order = o["order"]?.objekt ?? [:]
+                for (k, l) in order {
+                    var liste = l.textListe
+                    guard l.liste?.count == liste.count, let i = liste.firstIndex(of: id) else { continue }
+                    liste.remove(at: i)
+                    var j = -1
+                    for (n, x) in liste.enumerated() where done[x]?.istWahr ?? false { j = n }
+                    liste.insert(id, at: j + 1)
+                    order[k] = .liste(liste.map(JSONWert.text))
+                }
+                o["order"] = .objekt(order)
+            } else {
+                done[id] = nil
+                o["done"] = .objekt(done)
+            }
+        case .wegart(let tag, let nach, let art):
+            var m = o["legMode"]?.objekt ?? [:]
+            for k in m.keys where k.hasPrefix("\(tag)|") && !k.contains("|>") && k.hasSuffix(">\(nach)") { m[k] = nil }
+            m["\(tag)|>\(nach)"] = .text(art.rawValue)
+            o["legMode"] = .objekt(m)
+        case .zielVerkehr(let i, let v):
+            guard var orte = o["orte"]?.liste, orte.indices.contains(i), case .objekt(var z) = orte[i] else { return roh }
+            z["v"] = .text(v.rawValue)
+            orte[i] = .objekt(z)
+            o["orte"] = .liste(orte)
+        }
+        return .objekt(o)
+    }
+}
+
+/// Gründe, warum nicht gespeichert wurde (Meldung an die Person)
+public enum ReiseSchreibFehler: LocalizedError, Sendable {
+    case standUnklar, nichtGefunden, unbekannt
+    public var errorDescription: String? {
+        switch self {
+        case .standUnklar: return "Die Reise wurde gerade woanders geändert. Nichts gespeichert, bitte noch einmal versuchen."
+        case .nichtGefunden: return "Die Reise gibt es nicht mehr. Nichts gespeichert."
+        case .unbekannt: return "Speichern hat nicht geklappt. Nichts gespeichert."
+        }
+    }
+}

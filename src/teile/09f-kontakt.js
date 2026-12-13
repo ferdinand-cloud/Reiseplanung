@@ -16,15 +16,17 @@ function blkWatch(){
 function blkStop(){ if(blkUn){ blkUn(); blkUn = null; } BLK = {list:[], by:{}, got:false}; }
 function isBlocked(u){ return !!(u && BLK.by[u]); }
 function blkRef(u){ return fbDb.collection("blocks").doc(acct.user.uid+"_"+u); }
-function blkSet(u, name, on, done){
+function blkSet(u, name, on, done, now){   // now: ohne Rückfrage (schon bestätigt, z. B. nach dem Melden)
   if(!fbDb || !acct.user || !u || u===acct.user.uid) return; var me = acct.user.uid, nm = atn(name || chName(u) || "");
   if(!on){ blkRef(u).delete().then(function(){ delete BLK.by[u]; BLK.list = BLK.list.filter(function(x){ return x.to!==u; }); toast(nm+" ist nicht mehr blockiert", false); if(done) done(); }, function(){ toast("Freigeben fehlgeschlagen", false); }); return; }
-  askChoice(nm+" blockieren?", nm+" kann dir dann nicht mehr schreiben, dich nicht anfragen oder abonnieren und dein Profil nicht öffnen. Eine Freundschaft endet. "+nm+" wird nicht benachrichtigt.", [{lbl:"Blockieren", cls:"del", fn:function(){
+  var go = function(){
     var b = fbDb.batch(); b.set(blkRef(u), {by:me, to:u, at:Date.now(), name:String(name || chName(u) || "").slice(0, 60)});
     b.delete(folRef(me, u)); b.delete(folRef(u, me));
     b.commit().then(function(){ BLK.by[u] = 1; if(typeof aboOn==="function" && aboOn(u) && typeof aboSet==="function") aboSet(u, false); if(typeof frAfter==="function") frAfter(); toast(nm+" ist blockiert", false); if(done) done(); },
       function(e){ toast("Blockieren fehlgeschlagen"+(e && e.code==="permission-denied" ? " (Regeln noch nicht veröffentlicht?)" : ""), false); });
-  }}]);
+  };
+  if(now){ go(); return; }
+  askChoice(nm+" blockieren?", nm+" kann dir dann nicht mehr schreiben, dich nicht anfragen oder abonnieren und dein Profil nicht öffnen. Eine Freundschaft endet. Kommentare und Beiträge von "+nm+" siehst du nicht mehr. "+nm+" wird nicht benachrichtigt.", [{lbl:"Blockieren", cls:"del", fn:go}]);
 }
 function pvGet(k){ var v = PROF && PROF.pv && PROF.pv[k]; return v==="a" || v==="f" ? v : (k==="msg" ? "f" : "a"); }
 function pvSet(k, v){

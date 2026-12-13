@@ -519,33 +519,33 @@ if(document.body) document.body.classList.toggle("sataus", SATAUS);
 var satOn = !SATAUS && lsGet("rp-sat")==="1", SAT = {cfg:lsGet("rp-esricfg") || "", bad:false}, satLbl = {};
 var SATATTR = "Powered by Esri · Bilder: Esri, Maxar, Earthstar Geographics, GIS User Community";
 function satKey(){ return SAT.bad ? "" : SAT.cfg; }
-function satUrl(){ var k = satKey(); return k ? "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token="+encodeURIComponent(k)
-  : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"; }
+/* nur mit Schlüssel (ArcGIS Location Platform); der frühere Notweg über server.arcgisonline.com ohne Schlüssel ist nicht durch die Esri-Bedingungen gedeckt (Lizenzprüfung 12.12.2026) → ohne Schlüssel kein Satellit */
+function satUrl(){ var k = satKey(); return k ? "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token="+encodeURIComponent(k) : ""; }
 var SATBASE = []; // Quellen der Grundkarte (vor den eigenen Ebenen gemerkt)
 function satIsBase(l){ return !!l.source && SATBASE.indexOf(l.source) > -1; }
-function satApply(){
+function satApply(){ var son = satOn && !!satKey();
   var b = document.querySelectorAll("[data-act=mapmode]"); for(var i = 0; i < b.length; i++) b[i].setAttribute("aria-pressed", String((b[i].getAttribute("data-m")==="sat")===satOn));
-  document.body.classList.toggle("sat", satOn); document.body.classList.toggle("sataus", SATAUS); attrSync();
+  document.body.classList.toggle("sat", son); document.body.classList.toggle("sataus", SATAUS); attrSync();
   if(!map || !mapReady) return;
   var st = map.getStyle(), url = satUrl();
   if(map.getSource("sat") && map.getSource("sat").tiles && map.getSource("sat").tiles[0]!==url){ if(map.getLayer("sat")) map.removeLayer("sat"); map.removeSource("sat"); }
-  if(satOn && !map.getLayer("sat")){
+  if(son && !map.getLayer("sat")){
     if(!map.getSource("sat")) map.addSource("sat", {type:"raster", tiles:[url], tileSize:256, maxzoom:19, attribution:SATATTR});
     // ganz unten über dem Hintergrund: alle eigenen Ebenen (Bezirke, ÖPNV, Route …) liegen darüber; Flächen/Linien der Grundkarte werden unten ausgeblendet
     var bef = (st.layers.filter(function(l){ return l.type!=="background"; })[0] || {}).id;
     map.addLayer({id:"sat", type:"raster", source:"sat", paint:{"raster-fade-duration":0}}, bef);
   }
-  if(map.getLayer("sat")) map.setLayoutProperty("sat", "visibility", satOn ? "visible" : "none");
-  if(map.getLayer("b3d")) map.setLayoutProperty("b3d", "visibility", satOn ? "none" : "visible"); // graue Klötze passen nicht aufs Luftbild
-  st.layers.forEach(function(l){ if(l.type==="fill" && l["source-layer"]==="building") map.setLayoutProperty(l.id, "visibility", b3dOn || satOn ? "none" : "visible"); });
+  if(map.getLayer("sat")) map.setLayoutProperty("sat", "visibility", son ? "visible" : "none");
+  if(map.getLayer("b3d")) map.setLayoutProperty("b3d", "visibility", son ? "none" : "visible"); // graue Klötze passen nicht aufs Luftbild
+  st.layers.forEach(function(l){ if(l.type==="fill" && l["source-layer"]==="building") map.setLayoutProperty(l.id, "visibility", b3dOn || son ? "none" : "visible"); });
   // Flächen und Linien der Grundkarte aus (sonst lägen Straßen und Gebäude auf dem Bild); Gebäudeflächen regelt apply3d
   st.layers.forEach(function(l){ if(!satIsBase(l) || l.type==="symbol" || l.id==="b3d" || l["source-layer"]==="building") return;
-    if(satOn){ if(!satLbl["v|"+l.id]){ satLbl["v|"+l.id] = map.getLayoutProperty(l.id, "visibility") || "visible"; map.setLayoutProperty(l.id, "visibility", "none"); } }
+    if(son){ if(!satLbl["v|"+l.id]){ satLbl["v|"+l.id] = map.getLayoutProperty(l.id, "visibility") || "visible"; map.setLayoutProperty(l.id, "visibility", "none"); } }
     else if(satLbl["v|"+l.id]){ map.setLayoutProperty(l.id, "visibility", satLbl["v|"+l.id]); delete satLbl["v|"+l.id]; } });
   // Straßen- und Ortsnamen der Grundkarte: hell mit dunklem Rand, lesbar auf dem Bild
   st.layers.forEach(function(l){ if(l.type!=="symbol" || !satIsBase(l)) return;
     var P = ["text-color","text-halo-color","text-halo-width"];
-    if(satOn){ if(!satLbl[l.id]){ satLbl[l.id] = P.map(function(k){ return map.getPaintProperty(l.id, k); }); }
+    if(son){ if(!satLbl[l.id]){ satLbl[l.id] = P.map(function(k){ return map.getPaintProperty(l.id, k); }); }
       map.setPaintProperty(l.id, "text-color", "#ffffff"); map.setPaintProperty(l.id, "text-halo-color", "rgba(0,0,0,.65)"); map.setPaintProperty(l.id, "text-halo-width", 1.3); }
     else if(satLbl[l.id]){ P.forEach(function(k, i){ map.setPaintProperty(l.id, k, satLbl[l.id][i]); }); delete satLbl[l.id]; } });
 }

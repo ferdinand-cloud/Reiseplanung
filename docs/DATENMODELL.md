@@ -12,9 +12,10 @@ passt diese Datei **im selben Commit** an (zusammen mit Regeln und Regeltests).
 - **Konto-ID (uid)** = Firebase-Auth-ID. Zeitpunkte sind, wo nicht anders genannt, **Millisekunden seit 1970** (`Date.now()`), keine Firestore-Timestamps. Ausnahmen: `stories.exp`, `fl.at/ex`, `flcfg.bis/pause` (Timestamp).
 - **Freunde** = gegenseitiges Folgen (`follows/{a}_{b}` und `follows/{b}_{a}`, beide `st` fehlt oder `'ok'`).
 - **Blockiert** = `blocks/{ich}_{person}` existiert. Blockierte sehen kein Profil, keinen Chat, keine Anfrage.
-- **Privat ist privat:** Was Beobachter nicht sehen dürfen, steht nie im Reise-Dokument selbst, sondern nur in `trips/{id}/priv/data` (siehe Reise). Diese Trennung macht heute **die App** (`pubOf` in `src/teile/04-konto-freunde.js`). Jede App, die Reisen schreibt, muss sie genauso anwenden – bis sie in Schritt 4 auf den Server wandert.
+- **Privat ist privat:** Was Beobachter nicht sehen dürfen, steht nie im Reise-Dokument selbst, sondern nur in `trips/{id}/priv/data` (siehe Reise). Die Web-App trennt selbst (`pubOf` in `src/teile/04-konto-freunde.js`). **Seit 13.12.2026 kann das der Server** (Function `pubSchreiben`, Schritt 4 Phase 2): Eine App, die nur `priv/data` schreibt (iPhone-App), muss den Filter nicht nachbauen – siehe „Reise schreiben ohne eigenen Filter“.
 - **Bilder** liegen in Cloud Storage (Reisefotos seit 09.12.2026; Chat-Fotos, Sprachnachrichten, Stories, Profilbilder, Empfehlungen seit 13.12.2026, alte Base64-Daten bleiben bis zum Aufräumen lesbar). Ein Bild-Feld mit Text `st:<pfad>` statt `data:…` zeigt auf die Datei `<pfad>` in Storage. Nie `getDownloadURL` verwenden (das wäre ein dauerhaft öffentlicher Link), sondern laden über die Regeln (`getBlob` im Web, `getData`/`Reference.data` in Swift).
 - **App Check** (ab 10.12.2026 im Aufbau): Jede App weist sich bei Firestore, Storage und eigenen Functions-Aufrufen aus – Web mit reCAPTCHA Enterprise (Kopfzeile `X-Firebase-AppCheck` auch bei REST/fetch), iPhone-App mit App Attest. Nach dem Erzwingen lehnt Firebase Anfragen ohne gültiges Token ab.
+- **Konto löschen** (seit 13.12.2026 auf dem Server): Callable-Function `kontoLoeschen` (`functions/lib/konto-loeschen.js`), Aufruf `{bestaetigt: true}` nur mit frischer Anmeldung (≤ 5 min, App fragt vorher das Passwort ab). Ergebnis wie `acctWipe` der Web-App: Reisen übergeben/verlassen/als gelöscht markiert, Einladungen, `follows`, `friendReqs`, `fl`, `flcfg`, `push`, `abos` (+ `subs` −1), `users/{uid}/plans` samt `planIn`-Kopien, `planIn`/`planTips` weg, `pub.name` = „Gelöschter Nutzer“, `usernames` frei (nur eigener), `profiles` = Platzhalter `{name, nameLower, deleted, at}`, dann Anmeldung gelöscht. Web-App macht es noch selbst im Browser.
 - Kennungen mit festem Aufbau (z. B. `{a}_{b}`) prüfen die Regeln. Wer sie anders bildet, bekommt „permission-denied“.
 
 ## Reisen
@@ -74,6 +75,21 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 
 Die Liste ist nicht abschließend (die Web-App ergänzt Schlüssel). Unbekannte Schlüssel **unverändert mitschreiben**, nie weglassen – sonst gehen Daten anderer Geräte verloren. Mehrere Geräte führen Stände per Dreiwege-Abgleich zusammen (`merge3`, Grundlage = zuletzt gelesener Stand). Schlüssel, die je Eintrag zusammengeführt werden (statt als Ganzes): `MAPK` in `src/teile/04-konto-freunde.js`.
 
+#### Reise schreiben ohne eigenen Filter (iPhone-App, seit 13.12.2026)
+
+Die iPhone-App schreibt **nur `trips/{id}/priv/data`** (`json` = vollständige Reise, `updatedAt`), nie `json` im Reise-Dokument und nie `share/…`. Die Function `pubSchreiben` (Auslöser `priv/data`) liest in einer Transaktion den aktuellen Stand beider Dokumente und, wenn `priv/data.updatedAt` **größer** als `trips/{id}.updatedAt` ist, schreibt sie:
+- `trips/{id}`: `json` = `pubOf(voll)`, `updatedAt` = der von `priv/data`, `name`;
+- `trips/{id}/share/{beobachter}` = `shareFor(voll, beobachter)` für jeden in `viewers` (höchstens 50), nur bei Änderung.
+„Heute“ (Beobachter-Stufe „Erlebtes und heute“) = Kalendertag in Ortszeit `tzo` der Reise, sonst UTC.
+
+Pflichten der schreibenden App:
+1. **Transaktion** wie die Web-App: `trips/{id}` und `priv/data` lesen, zusammenführen (Dreiwege, `MAPK`), dann `priv/data` schreiben mit `updatedAt = max(jetzt, trips.updatedAt + 1, priv.updatedAt + 1)`. Sonst (Uhr des Geräts nach) ist der Stand nicht neuer und der Server übernimmt ihn nicht.
+2. **Neue Reise:** erst `trips/{id}` anlegen (`owner`, `members`, `memberEmails`, `invites`, `name`, `updatedAt`, `deleted:false`, `json` = nur `{id, name, start, end}` – nie leer, leer heißt „gelöscht“), dann `priv/data` mit größerem `updatedAt` (die Regeln lassen `priv/data` erst zu, wenn die Reise existiert).
+3. `tzo` setzen wie die Web-App (während der Reise Minuten östlich von UTC).
+4. Löschen wie bisher direkt am Reise-Dokument (`json:""`, `deleted:true`), `priv/data` löschen.
+
+Bis der Server übernommen hat (meist unter 1–2 s), sehen Beobachter den vorigen Stand; Mitreisende lesen `priv/data`, wenn es mindestens so neu ist (`pvCombine` bzw. `ReiseQuelle`). Die Web-App schreibt weiter Reise und `priv/data` gemeinsam mit gleichem `updatedAt` – dann tut der Server nichts. Die Regeln erlauben `json` derzeit noch allen Mitreisenden; sperren erst, wenn auch die Web-App nur noch `priv/data` schreibt (eigene Freigabe).
+
 Größe (Prüfung 10.12.2026): größte Reise 47 KB öffentlich, 51 KB vollständig – weit unter der Grenze von 1 MB je Dokument.
 
 ### Unter `trips/{tripId}/…`
@@ -84,7 +100,7 @@ Größe (Prüfung 10.12.2026): größte Reise 47 KB öffentlich, 51 KB vollstän
 | `photos/{fotoId}` | `st: 1` (Bild liegt in Storage) **oder** alt `data` (Base64, nur noch Rückfall), `place`, `trip`, `by`, `at`, `priv` (bool), `shareTo` (uid[]), `tg` (uid[], ≤ 20, markierte Personen, seit Regeln (19) 10.12.2026) | Mitglieder; private nur Mitreisende und `shareTo`; **Markierte** (`tg`) lesen genau dieses Foto (auch das Bild in Storage) | Mitreisende; eine markierte Person darf nur sich selbst aus `tg` entfernen |
 | `comments/{id}` | `pid` (Ort; `lk:{fotoId}` = Gefällt mir am Foto, `lc:{kommentarId}` = Herz am Kommentar mit `cby`, `on`), `text`, `by`, `email`, `at`, `mentions`, `replyTo`, `replyToUid`, `share` | Mitglieder | Mitglieder |
 | `pcomments/{id}` | wie `comments`, zu privaten Inhalten | Mitreisende | Mitreisende |
-| `share/{beobachterUid}` | `json` (für diesen Beobachter freigegebene private Teile), `updatedAt` | nur dieser Beobachter | Mitreisende |
+| `share/{beobachterUid}` | `json` (für diesen Beobachter freigegebene private Teile), `updatedAt` | nur dieser Beobachter | Mitreisende (Web-App); Server `pubSchreiben`, wenn nur `priv/data` geschrieben wurde |
 | `loc/{uid}` | Live-Standort der Person in dieser Reise | Mitglieder | nur die Person; Besitzer darf löschen |
 
 ### Storage: `trips/{tripId}/fotos/{fotoId}`
@@ -123,7 +139,7 @@ Umzug der alten Base64-Daten: `tools/fotos-umzug/bilder.mjs` (Action „Firebase
 
 | Pfad | Felder | Rechte |
 |---|---|---|
-| `profiles/{uid}` | `name`, `nameLower` (= `name` klein, für die Suche), `photoSt` (Profilbild in Storage, `st:profiles/{uid}/av_{sha}`, seit 13.12.2026) bzw. alt `photo` (Base64), `creator` (bool), `hide` (bool), `pv` `{msg: 'f'\|'a', inv: 'f'\|'a', rd: bool, on: bool}`, `nFr`, `deleted`, `at` | alle Angemeldeten (außer Blockierte); schreiben nur die Person |
+| `profiles/{uid}` | `name`, `nameLower` (= `name` klein, für die Suche), `photoSt` (Profilbild in Storage, `st:profiles/{uid}/av_{sha}`, seit 13.12.2026) bzw. alt `photo` (Base64), `creator` (bool), `hide` (bool), `pv` `{msg: 'f'\|'a', inv: 'f'\|'a', rd: bool, on: bool}`, `nFr`, `deleted`, `at`, `tos` (Version der akzeptierten Nutzungsbedingungen, Zahl), `tosAt` | alle Angemeldeten (außer Blockierte); schreiben nur die Person |
 | `usernames/{name}` | `uid` (Name klein, eindeutig) | alle Angemeldeten lesen; nur eigener Eintrag |
 | `follows/{von}_{an}` | `from`, `to`, `at`, `st` (`'req'` Anfrage, `'ok'`/fehlt = angenommen), `fromEmail` | nur die beiden |
 | `blocks/{ich}_{person}` | `by`, `to`, `at`, `name` | nur `by` |
@@ -153,7 +169,7 @@ Chat-Bilder und Sprachnachrichten: neu als Datei in Storage (`al[i].st`, `vo.st`
 | `recs/{uid}/items/{id}` | Empfehlungen der Person; `photos[]` je Eintrag `data:…` (alt) oder `st:recs/…`/`st:pub/…` | Freunde lesen, nur die Person schreibt |
 | `pub/{uid}_{…}` | `by`, `name`, `n`, `c`, `la`, `lo`, `gh` (Geohash ≤ 12), `addr`, `rating`, `hl`, `note` (≤ 3000), `photos` (≤ 4, `data:…` oder `st:pub/…`), `at` | alle Angemeldeten lesen; nur Verfasser |
 | `spots/s{hash}` | `likes`, `adds` (Zähler) + `likes/{uid}`, `adds/{uid}` = `{at}` | Zähler nur ±1 zusammen mit dem Merker |
-| `reports/{uid}_{ziel}` | `by`, `target`, `owner`, `reason` (≤ 80), `n`, `at` | nur anlegen |
+| `reports/{uid}_{ziel}` | `by`, `target` (≤ 300), `owner` (gemeldete Person), `reason` (≤ 80), `n` (Vorschau ≤ 200), `at`, `k` (`pub` Entdecken-Beitrag – fehlt bei alten –, `user` Person, `msg` Nachricht, `cmt` Kommentar, `story` Story), `ref` (Firestore-Pfad des Inhalts ≤ 300), `st` (`neu`\|`ok`, nur Verwalter). Ziel: pub = Beitrags-ID, `u~{uid}`, `m~{chat}~{nachricht}`, `c~{reise}~{kommentar}`, `s~{besitzer}~{story}` | anlegen alle Angemeldeten (je Ziel einmal); lesen, `st` ändern, löschen nur der Verwalter (`usernames/ferdinand`), Regeln (22) |
 | `hls/{uid}/items/{id}_f\|_a` | `by`, `lv` (`'f'` Freunde, `'a'` alle), `n`, `ph`, `at`, `upd`, `name` | Kopie zum Zeigen; Original privat unter `users/{uid}/hls` |
 | `stidx/{uid}` | `l: [{s, exp, lv}]` (laufende Stories) | Freunde und Abonnenten |
 | `stories/{uid}/items/{sid}` | `by`, `lv` (`'f'`, `'a'`, `'g'` + `to`), `exp` (Timestamp, ≤ 49 h), `tg` (uid[], ≤ 20, Markierte sehen die Story bis Ablauf und dürfen nur sich entfernen) + `st: 1` (Bild in Storage `stories/{uid}/{sid}`) bzw. alt `img/{n}` (Bild, Base64) + `v/{uid}` `{at, name, lk}` | bis Ablauf in der Stufe, danach nur Besitzer |

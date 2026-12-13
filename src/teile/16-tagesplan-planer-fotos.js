@@ -663,6 +663,7 @@ var jp = null;
 function openJPop(pid, dk, view){
   if(pid && S.cur) cxSeen(S.cur, pid);   // „Zuletzt angesehen“ im Plus-Panel des Chats
   jp = {pid:pid, dk:dk || dayOf(pid) || "", view:view||null};
+  var pq = P(pid); if(pq && !pq.nl) odPrefetch(pq);
   renderJPop();
 }
 // Story-Balken statt Zähler (Ferdinand 07.12.2026): ein Strich je Foto, gesehene hell, aktuelles weiß; bei vielen Fotos ein Fenster aus PVBMAX Strichen
@@ -753,6 +754,7 @@ function renderJPop(){
   var inf = "", gUrl = (hasLoc(p) || p.addr) && !p.nl ? gmInfoUrl(p) : "", CH = "<svg class=\"jp-chev\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 5l5 5-5 5\"/></svg>";
   if(p.note) inf += "<div class=\"jp-info\"><p class=\"note\">"+esc(p.note)+"</p></div>";
   if(hasLoc(p) && !p.nl) inf += ohLine(p, jp.dk || dayOf(jp.pid));
+  if(hasLoc(p) && !p.nl) inf += odJpRows(p, CH);
   if(gUrl) inf += "<a class=\"jp-row jp-gm\" href=\""+esc(gUrl)+"\" target=\"_blank\" rel=\"noopener\">"+ic("pin", "jp-ri")+"<span class=\"jp-rt\"><b>"+esc(p.addr || "Adresse")+"</b><small>In Google Maps öffnen</small></span>"+CH+"</a>";
   if(hasLoc(p) && !p.nl) inf += stationLine(p);
   if(inf) h += "<div class=\"jp-sec jp-infs\"><div class=\"jp-h\"><span>Infos</span></div><div class=\"jp-isl jp-rows\">"+inf+"</div></div>";
@@ -883,12 +885,12 @@ function cmIgOne(c, re){
   return "<div class=\"cm ig"+(re ? " re" : "")+(mine ? " mine" : "")+"\" data-cid=\""+c.id+"\"><span class=\"pfo-lk\""+pfoA(c.by)+">"+cmAv(c.by, re ? "cmav s" : "cmav")+"</span>"+
     "<div class=\"cm-b\"><p><b"+pfoA(c.by)+">"+esc(who)+"</b> "+cmText(c.text)+"</p><div class=\"cm-m\"><span>"+cmAgo(c.at)+"</span>"+(L.length ? "<span>"+L.length+" „Gefällt mir“</span>" : "")+
     (me ? "<button type=\"button\" data-act=\"cmreply\" data-cid=\""+c.id+"\" data-by=\""+esc(c.by||"")+"\" data-name=\""+esc(nm)+"\">Antworten</button>" : "")+
-    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : "")+
+    (mine ? "<button type=\"button\" class=\"cm-del\" data-act=\"cmdel\" data-cid=\""+c.id+"\">Löschen</button>" : me && c.by ? "<button type=\"button\" class=\"cm-rep\" data-act=\"cmrep\" data-cid=\""+c.id+"\">Melden</button>" : "")+
     (cmShareable(c) ? (mine && !isROc() ? "<button type=\"button\" class=\"cmsh"+(c.share===true?" on":"")+"\" data-act=\"cmsharetog\" data-cid=\""+c.id+"\" aria-pressed=\""+(c.share===true)+"\">"+(c.share===true ? "Auch für Freunde" : "Nur Reise")+"</button>" : (c.share===true ? "<span class=\"cmsh on\">Auch für Freunde</span>" : "")) : "")+"</div></div>"+
     (me ? "<button type=\"button\" class=\"cm-hrt"+(on ? " on" : "")+"\" data-act=\"cmlike\" data-cid=\""+c.id+"\" aria-pressed=\""+on+"\" aria-label=\""+(on ? "Gefällt mir nicht mehr" : "Gefällt mir")+"\"><svg viewBox=\"0 0 20 20\" fill=\""+(on ? "currentColor" : "none")+"\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\">"+HP+"</svg><span>"+(L.length || "")+"</span></button>" : "")+"</div>";
 }
 function cmIgHTML(pid){
-  var list = CMTS[pid] || [], tops = [], kids = {};
+  var list = (CMTS[pid] || []).filter(function(c){ return !isBlocked(c.by); }), tops = [], kids = {};   // Blockierte: Kommentare ausgeblendet (Apple 1.2)
   list.forEach(function(c){ var r = cmRoot(c, list); if(r===c) tops.push(c); else (kids[r.id] = kids[r.id] || []).push(c); });
   // Antworten zugeklappt wie bei Instagram (Ferdinand 11.12.2026): der Kommentar steht immer, seine Antworten erst nach „N Antworten ansehen“,
   // „Antworten ausblenden“ schon ab der ersten Antwort. Wer selbst antwortet, klappt den Faden auf (cmreply → CMOPEN).

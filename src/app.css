@@ -889,6 +889,7 @@ body.pvfull.rc-on #rc{visibility:hidden}
 .cm-m{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:3px;font-size:12px;color:var(--muted);font-weight:500}
 .cm-m button{border:0;background:none;padding:0;font:600 12px/1.3 var(--f-body);color:var(--ink);cursor:pointer}
 .cm-m .cm-del{color:var(--muted);font-weight:500}
+.cm-m .cm-rep{color:var(--muted);font-weight:500}
 .cm-hrt{flex:0 0 26px;border:0;background:none;padding:2px 0 0;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--muted);font:500 11px/1 var(--f-body);cursor:pointer}
 .cm-hrt svg{width:16px;height:16px}
 .cm-hrt.on{color:#E0245E}
@@ -4914,6 +4915,9 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
    Neutral, Akzent ruhiges Blau NUR für Gewähltes, Haken, Zähler und eine Hauptaktion; einzige Bedeutungsfarbe sind die Tage
    (gefüllte Pastellkreise, Zahl weiß, ab Tag 8 wiederholen). Kategorien immer grau (CATCOL im Skript). Schrift Inter, nichts über 600.
    Selektoren mit Spezifität (0,2,0), damit ältere Schichten mit :root:not([data-theme=…]) nicht gewinnen: hell zuerst, dunkel danach. */
+/* Figtree lokal statt von fonts.googleapis.com (DSGVO: keine IP-Übertragung an Google, LG München I 3 O 17493/20; Lizenz SIL OFL 1.1, fonts/figtree-OFL.txt), 13.12.2026 */
+@font-face{font-family:"Figtree";font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/figtree-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/figtree-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/inter-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root:not([data-theme="dark"]),:root[data-theme="light"]{
@@ -6029,6 +6033,7 @@ img.an-av{background:var(--fill)}
 #stV .stv-n b{font:600 14.5px/1.2 var(--f-body);overflow:hidden;text-overflow:ellipsis}#stV .stv-n small{font:400 12.5px/1.2 var(--f-body);opacity:.8}
 #stV .stv-b{all:unset;width:38px;height:38px;flex:none;display:grid;place-items:center;cursor:pointer;filter:drop-shadow(0 1px 6px rgba(0,0,0,.5))}
 #stV .stv-b svg{width:22px;height:22px}
+#stV .stv-rep svg{width:19px;height:19px}
 #stV .stv-lk.on{color:#C4584F}
 #stV .stv-pl{all:unset;cursor:pointer;position:absolute;left:14px;max-width:calc(100% - 28px);bottom:calc(var(--sab) + 78px);display:inline-flex;align-items:center;gap:5px;padding:7px 10px 7px 8px;border-radius:17px;background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);color:#1C1C1E;font:600 13px/1.2 var(--f-body);box-sizing:border-box}
 #stV .stv-pl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -6107,6 +6112,7 @@ body.st-open #cfPop,body.st-open .cfpop{z-index:9100}
 .ag-pg .fb-it > span:nth-child(2){display:flex;flex-direction:column;min-width:0}
 .ag-pg .fb-tx{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
 .ag-pg .fb-acts{display:flex;gap:8px;margin-top:8px}
+.ag-pg a.ag-row{color:inherit;text-decoration:none}
 .ag-pg .fb-it.done{opacity:.6}
 .ag-pg .fb-del{color:var(--del)}
 /* Eigenes Profil im Aufbau der fremden Profilseite (D1, Ferdinand 07.12.2026): Kopf/Zahlen/Knöpfe wie .pfo, Klassen pf-* bleiben für Rundgang/Tests */
@@ -8522,6 +8528,7 @@ body.pfcard #card{z-index:50;visibility:visible}
 .obs-meta span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .obs-meta svg{width:14px;height:14px;flex:none}
 .obs-wx[hidden]{display:none}
+.obs-src{font-size:11px;opacity:.8}.obs-src a{color:inherit;text-decoration:none}
 .obs-nh{margin-top:11px;font:600 12.5px/1.3 var(--f-body);color:var(--muted)}
 .obs-nh.lo{font-weight:400}
 .obs-th{display:flex;gap:6px;margin-top:7px}
@@ -8765,6 +8772,10 @@ body.gated #suPop.su-pop > .pop-card:has(> .pop-head){margin:0 !important;width:
 .su-card .su-err{margin:10px 6px 0;min-height:2.9em;font:400 13.5px/1.45 var(--f-body);color:var(--del,#C4584F) !important}
 .su-card .su-err:empty{display:none}
 .su-card .su-after{margin:10px 0 0;text-align:center;font:400 13px/1.4 var(--f-body);color:var(--muted)}
+/* Zustimmung zu Nutzungsbedingungen bei der Registrierung (Store-Pflicht, 13.12.2026) */
+.su-card .su-tos{display:flex;gap:10px;align-items:flex-start;margin:12px 6px 0;font:400 13px/1.45 var(--f-body);color:var(--muted);cursor:pointer}
+.su-card .su-tos input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--acc,#3B82F6)}
+.su-card .su-tos a{color:var(--acc,#3B82F6);text-decoration:none}
 /* Navigation: ein Knopf für die Ausrichtung (Kompass rechts über dem Bereich unten); der allgemeine Kompass ruht solange */
 body.navon #compass{display:none !important}
 

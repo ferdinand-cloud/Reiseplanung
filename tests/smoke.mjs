@@ -2309,7 +2309,7 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
       menu:a.querySelector(".cha-menu").textContent, hid:document.querySelector('#chMsgs .ch-msg[data-mid="m28"]').style.visibility, blur:getComputedStyle(a).backdropFilter, bg:getComputedStyle(a).backgroundColor}; });
   ok(L && L.on && L.n===7, "Reaktionsleiste fehlt: "+JSON.stringify(L));
   ok(L.rxB <= L.mT + 12 && L.mnT >= L.mB - 2 && L.mnB <= L.H, "Leiste/Menü nicht über/unter der Nachricht: "+JSON.stringify(L));
-  ok(["Antworten", "Kopieren", "Weiterleiten", "Fixieren", "Sticker hinzufügen", "Für dich löschen"].every(w => L.menu.includes(w)), "Menüpunkte fehlen: "+L.menu);
+  ok(["Antworten", "Kopieren", "Weiterleiten", "Fixieren", "Sticker hinzufügen", "Melden", "Für dich löschen"].every(w => L.menu.includes(w)), "Menüpunkte fehlen (Melden bei fremder Nachricht, Apple 1.2): "+L.menu);
   // Effekte R2-4 (09.12.2026): Rest nur abgedunkelt, keine Unschärfe; die Nachricht hebt sich an
   ok(L.hid==="hidden" && !/blur/.test(L.blur) && /rgba\(0, 0, 0/.test(L.bg), "Original nicht ausgeblendet oder Hintergrund nicht nur abgedunkelt: "+L.blur+" "+L.bg);
   ok(await rp(`FXLOG.indexOf("lift") > -1`), "Nachricht hebt sich beim langen Drücken nicht an");
@@ -3019,6 +3019,15 @@ await test("Kartenebenen: Besuchte Orte & Fotospots ausblenden", async () => {
   ok(await rp(`visOn()`)===false, "Filter greift nicht");
 });
 
+await test("Schrift Figtree lokal (13.12.2026, DSGVO): keine Anfrage an Google Fonts, Schrift aus fonts/ geladen", async () => {
+  const GF = []; page.on("request", r => { if(/fonts\.(googleapis|gstatic)\.com/.test(r.url())) GF.push(r.url()); });
+  await seed();
+  ok(await page.evaluate(() => !document.querySelector('link[href*="fonts.googleapis"]')), "Google-Fonts-Link noch in der Seite");
+  const ld = await page.evaluate(async () => { await document.fonts.load('600 16px "Figtree"'); return [...document.fonts].filter(f => f.family.replace(/"/g, "")==="Figtree" && f.status==="loaded").length; });
+  ok(ld >= 1, "Figtree nicht lokal geladen");
+  ok(GF.length===0, "Anfrage an Google Fonts: "+GF.join(" "));
+});
+
 await test("Kartenart Satellit: vorerst aus und ohne Auswahl, Code bleibt (wieder einschaltbar)", async () => {
   await seed();
   // Ferdinand 07.12.: Satellit aus, keine Auswahl Kartenart; auch ein gemerktes „rp-sat=1“ schaltet ihn nicht ein
@@ -3027,12 +3036,17 @@ await test("Kartenart Satellit: vorerst aus und ohne Auswahl, Code bleibt (wiede
   ok(!(await visible("#layers .lmode")) && !(await visible("#layers .lh-art")), "Auswahl Kartenart noch sichtbar");
   await rp(`satSet(true); true`); ok(await rp(`!satOn && !(map.getLayer("sat") && map.getLayoutProperty("sat","visibility")==="visible")`), "Satellit lässt sich trotzdem einschalten");
   // wieder eingeschaltet (SATAUS = false): alte Funktion weiter intakt
-  await rp(`SATAUS = false; document.body.classList.remove("sataus"); true`); await page.waitForTimeout(150);
+  const AQ = []; await page.route(/arcgisonline\.com|ibasemaps-api\.arcgis\.com/, rt => { AQ.push(rt.request().url()); return rt.fulfill({status:404, body:""}); });
+  await rp(`SATAUS = false; SAT.cfg = ""; document.body.classList.remove("sataus"); true`); await page.waitForTimeout(150);
   ok(await visible("#layers .lmode"), "Kartenart fehlt im Ebenen-Menü");
+  // ohne Esri-Schlüssel kein Satellit (Notweg server.arcgisonline.com nicht gedeckt, 13.12.2026)
+  await click('#layers [data-act=mapmode][data-m=sat]'); await page.waitForTimeout(300);
+  ok(await rp(`satUrl()==="" && !(map.getLayer("sat") && map.getLayoutProperty("sat","visibility")==="visible")`) && !AQ.some(u => /arcgisonline/.test(u)) && !/Esri/.test(await page.locator("#attr").textContent()), "Satellit ohne Schlüssel über den Notweg: "+AQ.join(" "));
+  await rp(`satSet(false); SAT.cfg = "testschluessel"; true`);
   await click('#layers [data-act=mapmode][data-m=sat]'); await page.waitForTimeout(200);
   ok(await rp(`satOn && lsGet("rp-sat")==="1"`), "Satellit nicht gewählt/gemerkt");
   ok(await rp(`map.getLayer("sat") && map.getLayoutProperty("sat","visibility")==="visible"`), "Satellitenebene fehlt");
-  ok(await rp(`/World_Imagery/.test(map.getSource("sat").tiles[0])`), "keine Esri-Kacheln");
+  ok(await rp(`(function(){ var u = map.getSource("sat").tiles[0]; return u.indexOf("https://ibasemaps-api.arcgis.com/")===0 && u.indexOf("World_Imagery")>0 && u.indexOf("token=testschluessel")>0; })()`), "keine Esri-Kacheln mit Schlüssel");
   // Luftbild ganz unten: alle eigenen Ebenen (Route, ÖPNV, Punkte) darüber, Straßenflächen der Grundkarte aus
   ok(await rp(`(function(){ var L = map.getStyle().layers, i = L.findIndex(function(l){ return l.id==="sat"; }), G = L.filter(function(l){ return satIsBase(l) && l.type!=="symbol" && l.id!=="b3d"; });
     return G.length > 0 && L.every(function(l, j){ return j > i || l.type==="background" || l.id==="sat"; }) && G.every(function(l){ return map.getLayoutProperty(l.id,"visibility")==="none"; }); })()`), "Ebenen-Reihenfolge/Grundkarte falsch");
@@ -3042,7 +3056,7 @@ await test("Kartenart Satellit: vorerst aus und ohne Auswahl, Code bleibt (wiede
   ok(await rp(`!satOn && map.getLayoutProperty("sat","visibility")==="none"`), "Zurück zur Karte geht nicht");
   ok(await rp(`(function(){ return map.getStyle().layers.some(function(l){ return satIsBase(l) && l.type!=="symbol" && l.type!=="background" && map.getLayoutProperty(l.id,"visibility")!=="none"; }); })()`), "Straßen bleiben ausgeblendet");
   ok(!/Esri/.test(await page.locator("#attr").textContent()), "Esri-Hinweis bleibt stehen");
-  await rp(`SATAUS = true; satApply(); true`);
+  await rp(`SATAUS = true; SAT.cfg = ""; satApply(); true`); await page.unroute(/arcgisonline\.com|ibasemaps-api\.arcgis\.com/);
 });
 
 await test("Entdecken: Foto öffnet Vollbild mit allen Fotos, ohne Sichern", async () => {
@@ -4065,6 +4079,56 @@ await test("Linienkarte: Linien aus OpenStreetMap (PMTiles) auf echten Gleisen, 
   await page.unroute(/raw\.githubusercontent\.com\/ferdinand-cloud\/Reiseplanung\/linienkarte\//);
 });
 
+await test("Google-Inhalte entfernt (13.12.2026, EU-Bedingungen): Ortskarte ohne Google-Bewertungen/-Fotos, kein Places-Abruf, Link „In Google Maps öffnen“ bleibt", async () => {
+  const GQ = []; await page.route(/places\.googleapis\.com/, rt => { GQ.push(rt.request().url()); return rt.abort(); });
+  await seed();
+  await rp(`lsSet("nyc-gkey", "AIzaAlt"); true`);
+  await rp(`select("p1"); true`); await page.waitForTimeout(500);
+  await rp(`openJp && openJp("p1"); true`).catch(() => {}); await page.waitForTimeout(500);
+  ok(GQ.length===0, "Google Places wird noch abgefragt: "+GQ.join(" "));
+  ok(await rp(`typeof gLoad==="undefined" && gBlock(P("p1"))==="" && !document.querySelector(".gattr")`), "Google-Block noch vorhanden");
+  const u1 = await rp(`gmInfoUrl({n:"Katz's Deli", la:40.7223, lo:-73.9874, addr:"205 E Houston St"})`), u2 = await rp(`gmInfoUrl({n:"Café Einstein", la:52.5, lo:13.35, gid:"ChIJabc"})`);
+  ok(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Katz/.test(u1) && !/New%20York/.test(u1), "Link falsch (New York angehängt?): "+u1);
+  ok(/query_place_id=ChIJabc/.test(u2) && !/New%20York/.test(u2), "Link mit place_id falsch: "+u2);
+  await page.unroute(/places\.googleapis\.com/);
+});
+
+await test("Ortsdaten (Overture, 13.12.2026): Webseite und Telefon im Ort-Menü und im Detail, vorab geladen, nie nachträglich in die offene Karte", async () => {
+  const OQ = [];
+  await page.route(/raw\.githubusercontent\.com\/ferdinand-cloud\/Reiseplanung\/ortsdaten\/c\//, async rt => { const u = rt.request().url(); OQ.push(u);
+    await new Promise(r => setTimeout(r, 300)); // langsam: darf die offene Karte nicht verändern
+    const k = u.split("/").pop();
+    if(k!=="-7399_4072.json") return rt.fulfill({status:404, body:""});
+    return rt.fulfill({ contentType:"application/json", headers:{"access-control-allow-origin":"*"}, body:JSON.stringify({v:1, r:"test", P:[
+      ["Katz's Delicatessen", 40.72228, -73.98738, "deli", "https://www.katzsdelicatessen.com/", "+12122542246"],
+      ["Katz Parkhaus", 40.7240, -73.9890, "parking", "https://parken.example/", ""]]}) }); });
+  await seed();
+  await rp(`OD.c = {}; select("p1"); true`); await page.waitForTimeout(60);
+  const h0 = await page.evaluate(() => document.getElementById("card").innerHTML);
+  await page.waitForFunction(() => window.__rp(`odFor(P("p1"))!==undefined`), null, {timeout:6000}).catch(() => {});
+  ok(OQ.some(u => u.endsWith("/-7399_4072.json")), "Kachel nicht vorab geladen: "+OQ.join(" "));
+  ok(!(await page.evaluate(() => document.getElementById("card").innerHTML.includes("katzsdelicatessen"))) || h0.includes("katzsdelicatessen"), "Ortsdaten nachträglich in die offene Karte geschoben");
+  const o = await rp(`JSON.stringify(odFor(P("p1")))`);
+  ok(/katzsdelicatessen/.test(o) && /12122542246/.test(o), "Falscher/kein Treffer (Name Katz Deli ↔ Katz's Delicatessen): "+o);
+  // Mehr-Menü der Ortskarte: Webseite + Anrufen
+  await rp(`openCardMore(document.querySelector("#card [data-act=cardmore]") || document.body, "p1"); true`); await page.waitForTimeout(200);
+  const m = await rp(`(function(){ var m = $("jpMenu"); return m ? m.textContent : ""; })()`);
+  ok(/Webseite/.test(m) && /katzsdelicatessen\.com/.test(m) && /Anrufen/.test(m), "Menü ohne Webseite/Anrufen: "+m);
+  ok(await rp(`!!document.querySelector('#jpMenu [data-act=odtel][data-tel="+12122542246"]')`), "Anrufen-Knopf ohne Nummer");
+  await shot("ortsdaten-menue");
+  await rp(`closeJpMore(); true`);
+  // Detail: Zeilen in „Infos“
+  await rp(`openJPop("p1", dayOf("p1")); true`); await page.waitForTimeout(500);
+  ok(await rp(`!!document.querySelector('#jPop a.jp-od[href="https://www.katzsdelicatessen.com/"]') && !!document.querySelector('#jPop a.jp-od[href="tel:+12122542246"]')`), "Detail ohne Webseite/Telefon");
+  ok(/Overture Maps/.test(await rp(`$("jPop").textContent`)), "Quelle Overture fehlt im Detail");
+  await rp(`(function(){ var r = document.querySelector("#jPop .jp-od"), b = document.querySelector("#jPop .jp-body"); if(r && b) b.scrollTop = r.offsetTop - 200; return true; })()`); await page.waitForTimeout(200); await shot("ortsdaten-detail");
+  await rp(`closeJPop(); true`);
+  // anderer Ort ohne Eintrag (Washington Square Park): nichts
+  ok(await rp(`(function(){ var p = P("p2"); odPrefetch(p); return true; })()`)); await page.waitForTimeout(800);
+  ok(await rp(`odFor(P("p2"))===null`), "Fremder Eintrag zugeordnet: "+await rp(`JSON.stringify(odFor(P("p2")))`));
+  await page.unroute(/raw\.githubusercontent\.com\/ferdinand-cloud\/Reiseplanung\/ortsdaten\/c\//);
+});
+
 await test("ÖPNV von Transitland: fertige Kacheln statt Overpass, Linien im Ausschnitt, Filter, Fehler (Berlin)", async () => {
   const OVQ = [], TLQ = [];
   await page.route(/overpass-api\.de|overpass\.kumi/, rt => { OVQ.push(ovBody(rt)); return rt.fulfill({ contentType:"application/json", headers:{"access-control-allow-origin":"*"}, body:JSON.stringify({elements:[]}) }); });
@@ -4134,9 +4198,9 @@ await test("ÖPNV von Transitland: fertige Kacheln statt Overpass, Linien im Aus
   // gemeinsamer Schlüssel aktiv: Einstellungszeile nur für den Verwalter
   await rp(`var p0 = PROF; PROF = {name:"anna", nameLower:"anna"}; tlOpen = false; openSettings(); window.__p0 = p0; true`); await page.waitForTimeout(150);
   ok(await page.locator("[data-act=tltoggle]").count()===0, "Andere Nutzer sehen die Transitland-Zeile trotz gemeinsamem Schlüssel");
-  ok(await rp(`!!gKey`) || await page.locator("[data-act=gtoggle]").count()===0, "Andere Nutzer sehen die Google-Schlüssel-Zeile");
   await rp(`PROF = {name:"Ferdinand", nameLower:"ferdinand"}; refreshSettings(); true`); await page.waitForTimeout(150);
-  ok(await page.locator("[data-act=tltoggle]").count()===1 && await page.locator("[data-act=gtoggle]").count()===1, "Verwalter sieht die Schlüssel-Zeilen nicht");
+  ok(await page.locator("[data-act=tltoggle]").count()===1, "Verwalter sieht die Transitland-Zeile nicht");
+  ok(await page.locator("[data-act=gtoggle]").count()===0 && await page.locator("#gKeyIn").count()===0, "Google-Schlüssel-Zeile noch da (Google-Inhalte entfernt 13.12.2026)");
   await rp(`PROF = window.__p0; closeMenus(); true`);
   // Dokument mit automatischer ID statt „transit“ (und vertipptes Feld tikey) wird trotzdem gefunden
   await rp(`TL.cfg = ""; lsSet("rp-tlcfg", ""); var o = fbDb; fbDb = {collection:function(c){ return {doc:function(){ return {get:function(){ return Promise.resolve({exists:false}); }}; }, limit:function(){ return {get:function(){ return Promise.resolve({forEach:function(f){ f({id:"Xa9auto", data:function(){ return {tikey:" zweit "}; }}); }}); }}; }}; }}; tlCfgLoad(); fbDb = o; true`);
@@ -11823,7 +11887,7 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(await rp(`!!$("pfoView").querySelector(".pfo-hd") && !document.querySelector(".pfo.chi-gh")`), "Zurück aus der Reise geht nicht");
   // Menü ⋯
   await page.tap("#pfoView .chi-top [data-act=pfomore]"); await page.waitForTimeout(150);
-  ok(await rp(`var m = $("catPop"); !m.hidden && !!m.querySelector("[data-act=pfounf].del") && m.querySelectorAll(".pfo-soon").length===2 && !!m.querySelector("[data-act=pfoblk]")`), "Menü falsch");
+  ok(await rp(`var m = $("catPop"); !m.hidden && !!m.querySelector("[data-act=pfounf].del") && m.querySelectorAll(".pfo-soon").length===1 && !!m.querySelector("[data-act=pfoblk]") && !!m.querySelector("[data-act=pforep]")`), "Menü falsch (Melden ist seit 13.12. echt, nur „Profil teilen“ noch grau)");
   await rp(`closeCatPop(); true`);
   // Über dem Chat-Gespräch: Leiste unten ist auf dem Profil zu sehen und antippbar (Ferdinand iPhone-Test 11.12.2026)
   ok(await rp(`var t = document.querySelector("#tabbar .tb"), r = t && t.getBoundingClientRect(), e = r && document.elementFromPoint(r.x + r.width/2, r.y + r.height/2); !!chOpen && !!e && !!e.closest("#tabbar") && getComputedStyle(document.querySelector(".top")).visibility==="visible" && !document.body.classList.contains("nbg")`), "Leiste fehlt auf dem Profil, das über dem Chat geöffnet wurde: "+await rp(`var t = document.querySelector("#tabbar .tb"), r = t && t.getBoundingClientRect(), e = r && document.elementFromPoint(r.x + r.width/2, r.y + r.height/2); JSON.stringify([!!chOpen, r, e && (e.id||e.className), getComputedStyle(document.querySelector(".top")).visibility, document.body.className])`));
@@ -13243,6 +13307,62 @@ await test("Hilfe und Feedback: alle schicken Feedback, nur Ferdinand sieht „E
   await rp(`fbDb = null; PROF = null; closeSettings(); true`);
 });
 
+await test("Store-Pflichten (Apple 1.2): Melden von Person, Nachricht, Kommentar, Story; Meldungen-Eingang nur für Ferdinand; Wortfilter; Blockierte ausgeblendet", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; acct.user.uid = "u_me"; PROF = {name:"anna", nameLower:"anna"}; REPDONE = {}; lsSet("rp-repdone", "{}"); BLK = {list:[], by:{}, got:true}; window.__rw = [];
+    var NO = function(){ return function(){}; }, EMPTY = function(){ return Promise.resolve({exists:false, empty:true, docs:[], data:function(){ return {}; }}); };
+    var C = function(c){ var q = {doc:function(id){ return R(c, id); }, where:function(){ return q; }, orderBy:function(){ return c==="reports" ? Q : q; }, limit:function(){ return q; }, get:EMPTY, onSnapshot:NO, add:function(d){ __rw.push(["add", c, d]); return Promise.resolve({id:"x"}); }}; return q; };
+    var R = function(c, id){ var p = c+"/"+id; return {__p:p, id:id, get:EMPTY, onSnapshot:NO, collection:function(n){ return C(p+"/"+n); }, set:function(d){ __rw.push(["set", p, d]); return Promise.resolve(); }, update:function(o){ __rw.push(["upd", p, o]); return Promise.resolve(); }, delete:function(){ __rw.push(["del", p]); return Promise.resolve(); }}; };
+    var DOCS = [{id:"u_a_u~u_bad", data:function(){ return {by:"u_a", target:"u~u_bad", owner:"u_bad", k:"user", reason:"Belästigung oder Beleidigung", n:"bad", ref:"profiles/u_bad", at:Date.now() - 2*864e5}; }},
+      {id:"u_b_p1", data:function(){ return {by:"u_b", target:"p1", owner:"u_x", reason:"Werbung oder Spam", n:"Café", at:Date.now(), st:"ok"}; }}];
+    var Q = {limit:function(){ return Q; }, get:function(){ return Promise.resolve({docs:DOCS}); }};
+    window.__rdb = {batch:function(){ var ops = []; return {set:function(r, d){ ops.push(["set", r.__p, d]); }, delete:function(r){ ops.push(["del", r.__p]); }, commit:function(){ ops.forEach(function(o){ __rw.push(o); }); return Promise.resolve(); }}; },
+      runTransaction:function(){ return new Promise(function(){}); }, collection:C};
+    fbDb = window.__rdb; closeMenus(); true`);
+  // Person melden (Profil-Menü): Gründe, Meldung mit Art, danach „Auch blockieren?“
+  await rp(`repUser("u_bad", "bad"); true`); await page.waitForTimeout(500);
+  ok(await visible("#catPop #repList") && await rp(`document.querySelectorAll("#repList [data-act=repgo]").length===6`), "Melden-Auswahl fehlt");
+  await click('#repList [data-act=repgo][data-i="0"]'); await page.waitForTimeout(500);
+  ok(await rp(`__rw.some(function(x){ return x[0]==="set" && x[1]==="reports/u_me_u~u_bad" && x[2].k==="user" && x[2].owner==="u_bad" && x[2].by==="u_me" && x[2].reason==="Belästigung oder Beleidigung"; })`), "Meldung falsch: "+await rp(`JSON.stringify(__rw)`));
+  ok(await visible("#cfPop .cf-ok.del"), "Keine Frage „Auch blockieren?“");
+  await click("#cfPop .cf-ok.del"); await page.waitForTimeout(500);
+  ok(await rp(`isBlocked("u_bad") && __rw.some(function(x){ return x[0]==="set" && x[1]==="blocks/u_me_u_bad"; }) && !$("cfPop").querySelector(".cf-ok:not([hidden])") || isBlocked("u_bad")`), "Auch blockieren klappt nicht: "+await rp(`JSON.stringify(__rw)`));
+  // zweimal melden: nur Hinweis
+  await rp(`closeCatPop(); repUser("u_bad", "bad"); true`); await page.waitForTimeout(300);
+  ok(!(await visible("#catPop #repList")), "Zweites Melden öffnet die Auswahl erneut");
+  // Nachricht und Story melden: Ziel und Pfad
+  await rp(`repMsg("c1", {id:"m1", from:"u_x", t:"hallo du"}); true`); await page.waitForTimeout(400);
+  await click('#repList [data-act=repgo][data-i="3"]'); await page.waitForTimeout(400);
+  ok(await rp(`__rw.some(function(x){ return x[1]==="reports/u_me_m~c1~m1" && x[2].k==="msg" && x[2].ref==="chats/c1/msgs/m1" && x[2].n==="hallo du"; })`), "Nachricht melden falsch");
+  await rp(`[].forEach.call(document.querySelectorAll("#cfPop .cf-alt"), function(b){ if(/Nicht blockieren/.test(b.textContent)) b.click(); }); true`); await page.waitForTimeout(300);
+  await rp(`repStory("u_y", {id:"s9", tx:"Sonne"}); true`); await page.waitForTimeout(400);
+  await click('#repList [data-act=repgo][data-i="1"]'); await page.waitForTimeout(400);
+  ok(await rp(`__rw.some(function(x){ return x[1]==="reports/u_me_s~u_y~s9" && x[2].k==="story" && x[2].ref==="stories/u_y/items/s9"; })`), "Story melden falsch");
+  await rp(`[].forEach.call(document.querySelectorAll("#cfPop .cf-alt"), function(b){ if(/Nicht blockieren/.test(b.textContent)) b.click(); }); true`); await page.waitForTimeout(300);
+  // Kommentare: Blockierte ausgeblendet, fremde mit „Melden“
+  const cm = await rp(`CMTS.__t = [{id:"k1", pid:"__t", by:"u_bad", text:"böse", at:Date.now()}, {id:"k2", pid:"__t", by:"u_ok", text:"schön hier", at:Date.now()}, {id:"k3", pid:"__t", by:"u_me", text:"meins", at:Date.now()}]; var h = cmIgHTML("__t"); delete CMTS.__t; h`);
+  ok(!/böse/.test(cm) && /schön hier/.test(cm), "Kommentar einer blockierten Person sichtbar");
+  ok(/data-act="cmrep" data-cid="k2"/.test(cm) && !/data-act="cmrep" data-cid="k3"/.test(cm), "Melden fehlt bei fremdem bzw. steht bei eigenem Kommentar");
+  // Entdecken: Beiträge Blockierter nie
+  ok(await rp(`!dcShowFriend({by:"u_bad"}) && dcShowFriend({by:"u_neu"})`), "Entdecken zeigt Blockierte");
+  // Wortfilter
+  ok(await rp(`ugcBad("Du Arschloch") && ugcBad("4rschl0ch!") && ugcBad("so ein Riesenarschloch") && ugcBad("kill yourself")`), "Wortfilter lässt Beleidigung durch");
+  ok(await rp(`!ugcBad("Schöner Strand, super Essen") && !ugcBad("spastisch? nein, spannend") && !ugcBad("Passau ist schön") && !ugcBad("")`), "Wortfilter trifft harmlose Texte");
+  // Meldungen-Eingang: nur Ferdinand; Rechtliches unter Datenschutz
+  await rp(`closeMenus(); accView = "s-hilfe"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`!!document.querySelector('#acctPop [data-v="s-repin"]')`)), "Andere sehen den Meldungen-Eingang");
+  await click('#acctPop [data-act=accview][data-v="s-dsch"]'); await page.waitForTimeout(900);
+  ok(await rp(`var L = document.querySelectorAll("#rechtL a"); L.length===3 && /datenschutz\.html$/.test(L[1].href) && /impressum\.html$/.test(L[2].href)`), "Rechtliches (Nutzungsbedingungen, Datenschutzerklärung, Impressum) fehlt");
+  await rp(`closeSettings(); PROF = {name:"ferdinand", nameLower:"ferdinand"}; accView = "s-hilfe"; openSettings(); true`); await page.waitForTimeout(700);
+  await click('#acctPop [data-act=accview][data-v="s-repin"]'); await page.waitForTimeout(900);
+  const tx = await rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
+  ok(/Offen \(1\)/.test(tx) && /Person · Belästigung/.test(tx) && /älter als 24 Std/.test(tx) && /profiles\/u_bad/.test(tx) && /Erledigt \(1\)/.test(tx), "Eingang falsch: "+tx.slice(0, 400));
+  await shot("meldungen-eingang");
+  await click('#repOpenL [data-act=repst][data-id="u_a_u~u_bad"]'); await page.waitForTimeout(300);
+  ok(await rp(`__rw.some(function(x){ return x[0]==="upd" && x[1]==="reports/u_a_u~u_bad" && x[2].st==="ok"; })`), "Erledigt klappt nicht");
+  await rp(`fbDb = null; PROF = null; BLK = {list:[], by:{}, got:false}; closeSettings(); true`);
+});
+
 await test("Einstellungen › Privatsphäre: Standard-Sichtbarkeit Reise oder Privat für neue Orte und Fotos", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-defvis", ""); closeMenus(); accView = "s-priv"; openSettings(); true`); await page.waitForTimeout(700);
@@ -13828,6 +13948,11 @@ await test("Registrierung: Benutzername ist Pflicht und eindeutig; ohne Benutzer
   await click("#gate [data-act=acsignup]");
   ok(await visible("#suPop #suName"), "Feld „Benutzername“ fehlt bei der Registrierung");
   await page.fill("#suMail", "neu@test.de"); await page.fill("#suPw", "geheim123"); await page.fill("#suPw2", "geheim123");
+  // Store-Pflicht (Apple 1.2): ohne Häkchen bei den Nutzungsbedingungen kein Konto
+  await page.fill("#suName", "Neu_Name"); await page.locator("#suPop [type=submit]").click(); await page.waitForTimeout(150);
+  ok(/Nutzungsbedingungen/.test(await page.locator("#suErr").innerText()) && await rp(`__su.made===0`), "Ohne Zustimmung zu den Nutzungsbedingungen wird ein Konto erstellt");
+  ok(await rp(`document.querySelector("#suPop .su-tos a").href.indexOf("recht/nutzungsbedingungen.html") > -1`), "Link zu den Nutzungsbedingungen fehlt");
+  await page.check("#suTos"); await page.fill("#suName", "");
   await page.locator("#suPop [type=submit]").click(); await page.waitForTimeout(150);
   ok(/Benutzername/.test(await page.locator("#suErr").innerText()) && await rp(`__su.made===0`), "Ohne Benutzernamen wird ein Konto erstellt");
   await page.fill("#suName", "a b"); await page.locator("#suPop [type=submit]").click(); await page.waitForTimeout(150);
@@ -17325,6 +17450,32 @@ await test("Mitteilungen für Beobachter (10.12.): einmal fragen (Home-Bildschir
   // Antwort auf Kommentar: Ort öffnen (Mitreisende)
   await rp(`META.t_test = {owner:"u_me", members:["u_me"], viewers:[], admins:[]}; obsGoUrl("?reise=t_test&ort=p1"); true`); await page.waitForTimeout(500);
   ok(await rp(`!!jp && jp.pid==="p1"`), "?reise=…&ort= öffnet den Ort nicht: "+await rp(`JSON.stringify(jp && jp.pid)`));
+});
+
+await test("Beobachter-Start Wetter (13.12.2026): MET Norway statt Open-Meteo (kommerziell), Ortszeit aus Zeitzone, Quellenhinweis sichtbar", async () => {
+  const MQ = [], OM = [];
+  await page.route(/api\.open-meteo\.com/, rt => { OM.push(rt.request().url()); return rt.abort(); });
+  await page.route(/api\.met\.no/, rt => { MQ.push(rt.request()); return rt.fulfill({ contentType:"application/json", headers:{"access-control-allow-origin":"*"},
+    body:JSON.stringify({properties:{timeseries:[{time:"2026-12-13T13:00:00Z", data:{instant:{details:{air_temperature:4.6}}, next_1_hours:{summary:{symbol_code:"lightrainshowers_day"}}}}]}}) }); });
+  await seed();
+  const DK = `function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }`;
+  await rp(`(function(){ ${DK} META.t_test = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; OWNN.u_o = "lena"; KNOWN.t_test = 1;
+    var t = T(); t.start = dk(-2); t.end = dk(3); t.orte = [{id:"o1", n:"New York", la:40.7128, lo:-74.006, from:dk(-2), to:dk(3)}]; OBS.wx = {}; dirty(); renderAll(); return stsShow(true); })()`);
+  await page.waitForFunction(() => window.__rp(`(function(){ var w = document.querySelector("#stsBox .obs-wx"); return !!w && !w.hidden && /°/.test(w.textContent); })()`), null, {timeout:6000}).catch(() => {});
+  const w = await rp(`(function(){ var w = document.querySelector("#stsBox .obs-wx"); return w ? w.textContent : ""; })()`);
+  const ny = await page.evaluate(() => new Intl.DateTimeFormat("en-GB", {timeZone:"America/New_York", hour:"2-digit", minute:"2-digit", hour12:false}).format(new Date()));
+  ok(/5°, Schauer/.test(w) && /Wetter: MET Norway/.test(w), "Wetter/Quellenhinweis falsch: "+w);
+  const cl = (/dort (\d\d:\d\d)/.exec(w) || [])[1] || "", mins = s => +s.slice(0, 2)*60 + +s.slice(3);
+  ok(cl && Math.min(Math.abs(mins(cl) - mins(ny)), 1440 - Math.abs(mins(cl) - mins(ny))) <= 1, "Ortszeit nicht New York: "+cl+" statt "+ny);
+  ok(MQ.length===1 && /lat=40\.7128&lon=-74\.006$/.test(MQ[0].url()) && MQ[0].method()==="GET", "MET-Abruf falsch: "+MQ.map(r => r.url()).join(" "));
+  ok(OM.length===0, "Open-Meteo wird noch abgefragt");
+  // MET nicht erreichbar: Ortszeit bleibt, kein Wetter, kein Hinweis
+  await page.unroute(/api\.met\.no/); await page.route(/api\.met\.no/, rt => rt.abort());
+  await rp(`OBS.wx = {}; stsShow(true)`);
+  await page.waitForFunction(() => window.__rp(`(function(){ var w = document.querySelector("#stsBox .obs-wx"); return !!w && !w.hidden; })()`), null, {timeout:6000}).catch(() => {});
+  const w2 = await rp(`(function(){ var w = document.querySelector("#stsBox .obs-wx"); return w && !w.hidden ? w.textContent : "(leer)"; })()`);
+  ok(/dort \d\d:\d\d/.test(w2) && !/°|MET/.test(w2), "Ohne Wetter falsch: "+w2);
+  await page.unroute(/api\.met\.no/); await page.unroute(/api\.open-meteo\.com/);
 });
 
 await test("Startbild für Beobachter (10.12.): beobachtete laufende Reise zeigt Person und Lebenszeichen, eigene laufende Reise geht vor, bald/zurück, „Deine Reisen“ ohne fremde", async () => {

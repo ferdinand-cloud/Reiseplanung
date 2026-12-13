@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const NAMEN = ["jclone", "privOf", "privSet", "pubOf", "aktPub", "obsCfg", "obsSeenP", "obsHid", "obsKeep", "todayKey"];
+const NAMEN = ["jclone", "privOf", "privSet", "pubOf", "aktPub", "obsCfg", "obsSeenP", "obsHid", "obsKeep", "todayKey", "shareFor"];
 export const ZIEL = path.join(ROOT, "functions/lib/pub-logik.js");
 
 // Quelltext einer Funktion „function NAME(…){…}“ – Klammern zählen, Zeichenketten, Kommentare und reguläre Ausdrücke überspringen
@@ -33,8 +33,8 @@ export function erzeugen(){
   const teile = NAMEN.map((n) => ausschneiden(alle, n).replace(/^function todayKey\(/, "function todayKeyGeraet("));
   teile.push("var HEUTE = null;\nfunction todayKey(){ return HEUTE || todayKeyGeraet(); }\nfunction mitHeute(tag, fn){ HEUTE = tag; try { return fn(); } finally { HEUTE = null; } }");
   return "// ERZEUGT von tools/pub-logik/erzeugen.mjs aus src/teile – nicht von Hand ändern (sonst schlägt der Test fehl).\n" +
-    "// Privatsphäre-Filter: öffentliche Fassung einer Reise für Beobachter (wie die App sie schreibt).\n" +
-    "/* eslint-disable */\n" + teile.join("\n") + "\nexport { pubOf, privOf, privSet, mitHeute };\n";
+    "// Privatsphäre-Filter: öffentliche Fassung einer Reise für Beobachter und Freigaben je Beobachter (wie die App sie schreibt).\n" +
+    "/* eslint-disable */\n" + teile.join("\n") + "\nexport { pubOf, privOf, privSet, shareFor, mitHeute };\n";
 }
 
 if(process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])){

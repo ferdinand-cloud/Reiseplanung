@@ -16,7 +16,7 @@ function tripRevs(p){
 }
 function rvChips(p, act){ act = act || "rvopen"; var tb = act==="rvtab";
   var fr = friendRecs(p), best = fr.reduce(function(m, r){ return r.rating && (!m || rateRank(r.rating) < rateRank(m)) ? r.rating : m; }, 0), RR = RATES.filter(function(x){ return x[0]===best; })[0];
-  var g = gKey && gInfo[gK(p)], gr = g && g.d && g.d.rating, nm0 = (p.n||"").toLowerCase().slice(0, 6), pn = PUB.items.filter(function(r){ var d = r.la ? dist(p, r) : 1e9; return !pubHidden()[r.pid] && (d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm0)); });
+  var gr = 0, nm0 = (p.n||"").toLowerCase().slice(0, 6), pn = PUB.items.filter(function(r){ var d = r.la ? dist(p, r) : 1e9; return !pubHidden()[r.pid] && (d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm0)); });
   if(fr.length && !tb) return "<div class=\"rvchips rv1\"><button type=\"button\" class=\"rvc\" data-act=\"rvopen\" data-v=\"public\" aria-label=\"Öffentliche Bewertungen\" title=\"Öffentlich\"><span class=\"rvi\">"+ic("globe", "ii")+"</span><span><small>"+(pn.length ? pn.length+(pn.length===1 ? " Empfehlung" : " Empfehlungen") : gr ? "★ "+String(gr).replace(".", ",")+" (Google)" : "Öffentlich: bald")+"</small></span></button></div>";
   return "<div class=\"rvchips\"><button type=\"button\" class=\"rvc"+(fr.length?" on":"")+"\" data-act=\""+act+"\" data-v=\"friends\""+(tb ? " aria-pressed=\""+(rvTab==="friends" && fr.length > 0)+"\"" : "")+" aria-label=\"Bewertungen von Freunden\" title=\"Freunde\"><span class=\"rvi\">"+ic("friends", "ii")+"</span><span><small>"+(fr.length ? (RR ? fr.length+" · <i style=\"color:"+RR[2]+"\">"+RR[1]+"</i>" : fr.length+(fr.length===1?" Empfehlung":" Empfehlungen")) : "Freunde: keine")+"</small></span></button>"+
     "<button type=\"button\" class=\"rvc\" data-act=\""+act+"\" data-v=\""+(tb && rvTab==="public" ? "friends" : "public")+"\""+(tb ? " aria-pressed=\""+(rvTab==="public")+"\"" : "")+" aria-label=\"Öffentliche Bewertungen\" title=\"Öffentlich\"><span class=\"rvi\">"+ic("globe", "ii")+"</span><span><small>"+(pn.length ? pn.length+(pn.length===1 ? " Empfehlung" : " Empfehlungen") : gr ? "★ "+String(gr).replace(".", ",")+" (Google)" : "Öffentlich: bald")+"</small></span></button></div>";
@@ -57,7 +57,7 @@ function frLine(p){
     "<span class=\"rvk-cols\" aria-hidden=\"true\">"+RATES.map(function(R){ var n = s.c[R[0]]||0; return "<span"+(n ? "" : " class=\"z\"")+"><em>"+n+"</em><i style=\"height:"+Math.max(3, Math.round(30*n/s.max))+"px\"></i></span>"; }).join("")+"<u style=\"left:"+(100*(s.avg - .5)/RATES.length).toFixed(1)+"%\"></u></span>"+
     "<span class=\"rvk-ax\" aria-hidden=\"true\"><span>"+RATES[0][1]+"</span><span>"+RATES[RATES.length-1][1]+"</span></span></button>";
 }
-function rvPubVal(p){ var g = gKey && gInfo[gK(p)], gr = g && g.d && g.d.rating, nm0 = (p.n||"").toLowerCase().slice(0, 6), pn = PUB.items.filter(function(r){ var d = r.la ? dist(p, r) : 1e9; return !pubHidden()[r.pid] && (d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm0)); });
+function rvPubVal(p){ var gr = 0, nm0 = (p.n||"").toLowerCase().slice(0, 6), pn = PUB.items.filter(function(r){ var d = r.la ? dist(p, r) : 1e9; return !pubHidden()[r.pid] && (d < 40 || (d < 150 && (r.n||"").toLowerCase().slice(0, 6)===nm0)); });
   return pn.length ? pn.length+(pn.length===1 ? " Empfehlung" : " Empfehlungen") : gr ? "★ "+String(gr).replace(".", ",")+" (Google)" : "bald"; }
 function rvSection(p){
   var fr = rvSorted(p);
@@ -344,7 +344,7 @@ function ntOpen(id){
   if(it.type==="join"){ tab = "trip"; }
   closeNtPage(); renderAll(); fitDay();
 }
-var gOpen = false, tlOpen = false, tlMsg = "", errOpen = false;
+var tlOpen = false, tlMsg = "", errOpen = false;
 /* Einstellungen › Fehlerprotokoll: letzte Fehler auf diesem Gerät, Kopieren zum Melden, Schalter fürs automatische Senden */
 function errText(l){ return l.map(function(e){ return new Date(e.at).toLocaleString("de-DE")+(e.v ? " · "+e.v : "")+"\n"+e.msg+(e.stack ? "\n"+e.stack : "")+(e.ctx ? "\n("+e.ctx+")" : ""); }).join("\n\n"); }
 function errBlock(){
@@ -373,7 +373,7 @@ function accMainHTML(){
   if(u) h += "<div class=\"ag-grp ag-out\"><button type=\"button\" class=\"ag-row\" data-act=\"acout\"><span><b>Abmelden</b></span></button></div>";
   return h+"</div>";
 }
-var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-blk":"Blockiert", "s-uname":"Benutzername", "s-daten":"Daten", "s-muell":"Datenmüll prüfen", "s-hilfe":"Hilfe und Info"};
+var ACCPG = {main:"Konto", "s-konto":"Konto", "s-priv":"Privatsphäre", "s-mitt":"Mitteilungen", "s-app":"App und Karte", "s-off":"Offline und Speicher", "s-geraet":"Gerätezugriff", "s-dsch":"Datenschutz", "s-fb":"Hilfe und Feedback", "s-fbin":"Eingegangenes Feedback", "s-blk":"Blockiert", "s-repin":"Meldungen", "s-uname":"Benutzername", "s-daten":"Daten", "s-muell":"Datenmüll prüfen", "s-hilfe":"Hilfe und Info"};
 function accIsPg(v){ return !!ACCPG[v]; }
 /* Einstellungen › App und Karte › Karte: dieselben Schalter wie auf der Karte bzw. in der Navigation (gleiche Speicher) */
 var MAPSETS = [["v3d", "map", "3D beim Hineinzoomen", "Karte kippt nah ran und zeigt Gebäude"], ["nav3d", "route", "Navigation in 3D", "Schräge Sicht beim Navigieren"], ["navrot", "compass", "Karte in Fahrtrichtung drehen", "Beim Navigieren; aus = Norden oben"]];
@@ -444,7 +444,7 @@ function accDschHTML(){
   h += "<div class=\"ag-lbl\">Deine Rechte</div><div class=\"ag-grp\">"+
     "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-daten\"><span class=\"ag-ic\">"+ic("download")+"</span><span><b>Alle Daten herunterladen</b><small>Unter Daten</small></span><em class=\"chev\">›</em></button>"+
     "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-konto\"><span class=\"ag-ic\">"+ic("del")+"</span><span><b>Konto löschen</b><small>Unter Konto. Deine Beiträge erscheinen danach als „Gelöschter Nutzer“.</small></span><em class=\"chev\">›</em></button></div>";
-  h += "<p class=\"ag-note\">Eine vollständige Datenschutzerklärung folgt vor dem Start im App Store.</p>";
+  h += rechtHTML();
   return h;
 }
 /* Hilfe und Feedback (Ferdinand 07.12.): alle schicken Feedback, nur der Verwalter (Benutzername „ferdinand“) sieht es unter „Eingegangenes Feedback“.
@@ -524,12 +524,6 @@ function accSubHTML(v){
     h += "<div class=\"ag-lbl\">Karte</div><div class=\"ag-grp\" id=\"mapSets\">"+MAPSETS.map(function(k){ var on = mapSetOn(k[0]); return "<button type=\"button\" class=\"ag-row\" data-act=\"mapset\" data-k=\""+k[0]+"\" role=\"switch\" aria-checked=\""+on+"\"><span class=\"ag-ic\">"+ic(k[1])+"</span><span><b>"+esc(k[2])+"</b><small>"+esc(k[3])+"</small></span><em class=\"sw-mini"+(on?" on":"")+"\"></em></button>"; }).join("")+"</div>";
     h += "<div class=\"ag-lbl\">Was du siehst</div><div class=\"ag-grp\">"+"<div class=\"ag-row ag-theme\" id=\"dcSet\"><span class=\"ag-ic\">"+ic("globe")+"</span><span><b>Entdecken zeigt</b></span><span class=\"ag-seg\" role=\"radiogroup\" aria-label=\"Entdecken zeigt\">"+[["abos","Abos"],["friends","Freunde"],["all","Alle"]].map(function(o){ return "<button type=\"button\" role=\"radio\" data-act=\"dcsrcset\" data-v=\""+o[0]+"\" aria-checked=\""+(dcSrc===o[0])+"\">"+o[1]+"</button>"; }).join("")+"</span></div>"+
       "<button type=\"button\" class=\"ag-row\" data-act=\"dcdemoset\" role=\"switch\" aria-checked=\""+dcDemoOn()+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Beispiele in Entdecken</b><small>Beispiel-Orte, solange noch wenig von Freunden kommt</small></span><em class=\"sw-mini"+(dcDemoOn()?" on":"")+"\"></em></button>"+"</div>";
-  // Google: nur für den Verwalter (oder wenn auf dem Gerät schon ein Schlüssel liegt)
-  if(gKey || keyAdmin()){
-  h += "<div class=\"ag-lbl\">Bewertungen &amp; Fotos</div><div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"gtoggle\" aria-expanded=\""+gOpen+"\"><span class=\"ag-ic\">"+ic("star")+"</span><span><b>Google-Schlüssel</b><small>"+(gKey ? "Aktiv – nur auf diesem Gerät" : "Nicht eingerichtet")+"</small></span><em class=\"chev\">"+(gOpen?"⌄":"›")+"</em></button>";
-  if(gOpen) h += "<div class=\"ag-in\"><div class=\"gkey\"><input type=\"password\" id=\"gKeyIn\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\""+(gKey?"••••••••"+esc(gKey.slice(-4)):"AIza…")+"\" aria-label=\"Google-API-Schlüssel\"><button type=\"button\" class=\"btn s\" data-act=\"gkeysave\">Speichern</button>"+(gKey?"<button type=\"button\" class=\"btn g s\" data-act=\"gkeydel\">Entfernen</button>":"")+"</div>"+(gMsg?"<p class=\"note\">"+esc(gMsg)+"</p>":"")+"</div>";
-  h += "</div>";
-  }
   // ÖPNV-Karte (Transitland): Schlüssel nur auf dem Gerät, nicht im öffentlichen Code
   var tk = lsGet("rp-tlkey") || "";
   // Gemeinsamer Schlüssel aktiv: Zeile nur für den Verwalter (Ferdinand) bzw. wenn auf dem Gerät ein eigener Schlüssel liegt
@@ -559,12 +553,14 @@ function accSubHTML(v){
     h += fbFormHTML();
   } else if(v==="s-fbin"){
     h += fbInHTML();
+  } else if(v==="s-repin"){
+    h += repInHTML();
   } else if(v==="s-dsch"){
     h += accDschHTML();
   } else if(v==="s-geraet"){
     h += accDevHTML();
   } else if(v==="s-hilfe"){
-    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fb\"><span class=\"ag-ic\">"+ic("help")+"</span><span><b>Hilfe und Feedback</b><small>Frage stellen, Fehler melden, Idee schicken</small></span><em class=\"chev\">›</em></button>"+(keyAdmin() ? "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fbin\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>Eingegangenes Feedback</b><small>Nur für dich sichtbar</small></span><em class=\"chev\">›</em></button>" : "")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-dsch\"><span class=\"ag-ic\">"+ic("shield")+"</span><span><b>Datenschutz</b><small>Was privat bleibt, was andere sehen</small></span><em class=\"chev\">›</em></button>"+
+    h += "<div class=\"ag-grp\"><button type=\"button\" class=\"ag-row\" data-act=\"demo\"><span class=\"ag-ic\">"+ic("play")+"</span><span><b>App-Demo ansehen</b><small>Funktionen kurz gezeigt</small></span><em class=\"chev\">›</em></button>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fb\"><span class=\"ag-ic\">"+ic("help")+"</span><span><b>Hilfe und Feedback</b><small>Frage stellen, Fehler melden, Idee schicken</small></span><em class=\"chev\">›</em></button>"+(keyAdmin() ? "<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-fbin\"><span class=\"ag-ic\">"+ic("mail")+"</span><span><b>Eingegangenes Feedback</b><small>Nur für dich sichtbar</small></span><em class=\"chev\">›</em></button>"+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-repin\"><span class=\"ag-ic\">"+ic("flag")+"</span><span><b>Meldungen</b><small>Gemeldete Inhalte und Personen, binnen 24 Std. prüfen</small></span><em class=\"chev\">›</em></button>" : "")+"<button type=\"button\" class=\"ag-row ag-nav\" data-act=\"accview\" data-v=\"s-dsch\"><span class=\"ag-ic\">"+ic("shield")+"</span><span><b>Datenschutz</b><small>Was privat bleibt, Datenschutzerklärung, Impressum</small></span><em class=\"chev\">›</em></button>"+
       "<div class=\"ag-row\"><span class=\"ag-ic\">"+ic("info")+"</span><span><b>Version</b><small id=\"accVer\">"+esc(ACCVER || "…")+"</small></span></div></div>";
     if(!ACCVER) try { caches.keys().then(function(ks){ ACCVER = ks.filter(function(k){ return /^reiseplan-v\d/.test(k); }).map(function(k){ return k.replace("reiseplan-", ""); }).join(", ") || "unbekannt"; var e = $("accVer"); if(e) e.textContent = ACCVER; }); } catch(e){ ACCVER = "unbekannt"; }
   }
@@ -1705,7 +1701,7 @@ if(/[?&]kbdiag/.test(location.search) || (function(){ try { return !!localStorag
 /* Unteransichten im Konto-Fenster (z. B. Follower → Leute suchen): × und Tipp daneben führen zur Ansicht zurück, aus der sie geöffnet wurden */
 var ACCSTK = [];
 var ACCSC = {};   // Scrollstelle je Konto-Seite, solange eine Unterseite/Ansicht darüber liegt
-function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-muell") MUELL = null; if(v==="s-geraet") ACCDEV = null; if(v==="s-fbin") FBIN = null; if(v==="s-fb" && FB.ok) FB.msg = ""; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
+function accGo(v){ if(v==="s-off") ACCOFF = null; if(v==="s-muell") MUELL = null; if(v==="s-geraet") ACCDEV = null; if(v==="s-fbin") FBIN = null; if(v==="s-repin") REPIN = null; if(v==="s-fb" && FB.ok) FB.msg = ""; if(accIsPg(accView) && v!==accView){ var pc = $("acctPop").querySelector(":scope > .ag-pg"); ACCSC[accView] = pc ? pc.scrollTop : 0; } if(ACCSTK.length && ACCSTK[ACCSTK.length-1]===v) ACCSTK.pop(); else if(v!==accView && !$("acctPop").hidden) ACCSTK.push(accView); accView = v; }
 function accBack(){ if(!ACCSTK.length){ closeSettings(); return; } accView = ACCSTK.pop(); unameMsg = ""; openSettings(); }
 function closeSettings(){ var el = $("acctPop");
   // Konto-Seite fährt nach rechts weg (Kopie, damit die echte Ebene sofort frei ist)
@@ -1715,7 +1711,7 @@ function refreshSettings(){
   if($("acctPop").hidden) return;
   var ae = document.activeElement;
   if(ae && ae.id==="fbTxt"){ FB.txt = ae.value; return; }   // nicht beim Schreiben neu zeichnen
-  if(ae && (ae.id==="frQ" || ae.id==="unIn" || ae.id==="gKeyIn")){ renderFrRes(); var um = $("unMsg"); if(um && unameMsg) um.textContent = unameMsg; return; }
+  if(ae && (ae.id==="frQ" || ae.id==="unIn")){ renderFrRes(); var um = $("unMsg"); if(um && unameMsg) um.textContent = unameMsg; return; }
   openSettings();
 }
 /* Anmeldefenster vor der App */
@@ -1959,6 +1955,8 @@ function openSignup(){
     "<button type=\"button\" class=\"gi-eye\" data-act=\"sueye\" aria-pressed=\"false\" aria-label=\"Passwort zeigen\">"+ic("eye")+"</button></label>"+
     "<label class=\"gi-row su-p2\">"+SU_IC.lock2+"<input type=\"password\" id=\"suPw2\" autocomplete=\"new-password\" minlength=\"8\" placeholder=\"Passwort bestätigen\" aria-label=\"Passwort bestätigen\"></label></div>"+
     "<p class=\"su-hint\" id=\"suHint\">Benutzername: 3–20 Zeichen aus a–z, 0–9 und . _ -<br>Passwort: mindestens 8 Zeichen</p><p class=\"su-err\" id=\"suErr\" role=\"alert\"></p>"+
+    // Store-Pflicht (Apple 1.2): Zustimmung zu Nutzungsbedingungen mit „keine Toleranz“ vor dem Konto
+    "<label class=\"su-tos\"><input type=\"checkbox\" id=\"suTos\"><span>Ich stimme den <a href=\""+rechtUrl("nutzungsbedingungen")+"\" target=\"_blank\" rel=\"noopener\">Nutzungsbedingungen</a> zu (keine Beleidigungen, Belästigung oder anstößigen Inhalte) und habe die <a href=\""+rechtUrl("datenschutz")+"\" target=\"_blank\" rel=\"noopener\">Datenschutzerklärung</a> gelesen.</span></label>"+
     "<div class=\"pop-foot\"><button type=\"submit\" class=\"pf-go\">Konto erstellen</button><p class=\"su-after\">Danach bestätigst du deine E-Mail über einen Link.</p></div></form>");
   // Kein Fokus von selbst (Ferdinand 10.12. 18:28, „geht zu weit nach oben und wieder runter“): ein Fokus ohne Fingertipp öffnet am iPhone keine Tastatur,
   // die App hob den Bereich aber schon für die vorhergesagte Tastatur an (KBPRED) und senkte ihn wieder. Die Tastatur kommt erst beim Antippen eines Felds.
@@ -1973,6 +1971,7 @@ function suCreate(sm, sn, p1, sb){
     var u = cr && cr.user;
     return nameClaim(u.uid, sn, "").then(function(){
       acct.suBusy = false; closeSignup(); acct.msg = "";
+      try { fbDb.collection("profiles").doc(u.uid).set({tos:TOSV, tosAt:Date.now()}, {merge:true}).catch(function(){}); } catch(x){}   // Zustimmung (Häkchen) festhalten
       return sendVerify(u).then(function(){ acct.vmsg = ""; }, function(er2){ acct.vmsg = "Bestätigungs-E-Mail konnte nicht gesendet werden: "+acctErr(er2); }).then(function(){ authApply(u); });
     }, function(e){
       var taken = e && e.message==="taken";

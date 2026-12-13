@@ -1,0 +1,48 @@
+# Ortsdaten: Webseite/Telefon offener Ortsdaten (Overture Maps, Thema places) für die Städte der App, als kleine Kacheln.
+# Ersatz für Google-Places-Inhalte in der Ortskarte (Entscheidung E5, 13.12.2026). Monatlich (Overture erscheint monatlich) und von Hand.
+# Ergebnis liegt im Zweig „ortsdaten“ (nur aktuelle Dateien, ohne Verlauf); die App lädt eine Kachel erst, wenn ein Ort geöffnet wird.
+name: Ortsdaten
+on:
+  schedule:
+    - cron: "41 4 3 * *"
+  workflow_dispatch:
+    inputs:
+      staedte:
+        description: "Städte (leer = alle), z. B. bremen wien"
+        required: false
+  push:
+    branches: [main]
+    paths: ["tools/ortsdaten/**", ".github/workflows/ortsdaten.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: ortsdaten
+  cancel-in-progress: false
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pyarrow
+      - name: Letzten Stand holen
+        run: |
+          mkdir -p out
+          if git fetch --depth 1 origin ortsdaten; then git --work-tree=out checkout FETCH_HEAD -- . && git reset -q; fi
+          rm -rf out/.git
+      - name: Bauen
+        run: python3 -I tools/ortsdaten/build.py ${{ github.event.inputs.staedte }} --out out
+      - name: Veröffentlichen
+        run: |
+          cd out
+          printf '# Ortsdaten\n\nAutomatisch gebaut von .github/workflows/ortsdaten.yml – nicht von Hand ändern. Lizenzen: LIZENZ.md.\n' > README.md
+          du -sh .; ls c | wc -l
+          git init -q -b ortsdaten
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Ortsdaten $(date -u +%Y-%m-%d)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ortsdaten
