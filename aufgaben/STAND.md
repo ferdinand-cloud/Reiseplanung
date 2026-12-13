@@ -58,9 +58,10 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Stories und Ankündigen in der iPhone-App](zu-testen/2026-12-13-iphone-stories-ankuendigen.md) – iPhone-App (Xcode-Bau, nicht Web) · Story posten (Mediathek/Aus meinen Reisen, Ort, Personen markieren, Gruppe), Gesehen/Herz/Antworten/Löschen, Zu Highlight, Story-Archiv, Reise ankündigen auf der Reiseseite + Tipps schicken/merken, Reiter „Mit mir“ · Stand 5ff097ad
 - [Wunschliste (Gemerkt) und Rückblick in der iPhone-App bauen](zu-testen/2026-12-13-iphone-wunschliste-rueckblick.md) – iPhone-App (Xcode) – Reiseseite › Gemerkt (merken, einplanen, auf Tage verteilen, Ziele), Rückblick einer vergangenen Reise (Story, PDF), nachgetragene Reise (Ergänzen, Orte bewerten, Orte nachtragen) · App-Stand d3bcd94f
 
-## In Arbeit (3)
+## In Arbeit (4)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
+- [iPhone-App: Hülle oder 1:1-Nachbau vergleichen](in-arbeit/2026-12-13-iphone-huelle-oder-nachbau.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFWhTEYVUjk1e4qFPcJdZf4x))
 - [iPhone-Karte genau wie die Web-App (MapLibre)](in-arbeit/2026-12-13-iphone-karte-wie-web.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 
