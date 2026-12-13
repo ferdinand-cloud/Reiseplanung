@@ -8,12 +8,12 @@ Pflege: Wer etwas an Melden/Blockieren/Konto löschen/Datenerhebung ändert, pas
 | Pflicht (Guideline) | Web-App | iPhone-App | Offen |
 |---|---|---|---|
 | Inhalte filtern (1.2) | Wortfilter `ugcBad` für Kommentare und Story-Texte (v1124) | Kopie der Liste in `Kern/…/Sicherheit.swift` (mit Tests), im Chat beim Senden (aae771d) | Story/Kommentar in der iPhone-App (Fotos/Profil-Thread) |
-| Melden + Reaktion binnen 24 Std. (1.2) | Person, Nachricht, Kommentar, Story, Entdecken-Beitrag (`reports`, Regeln (22)); Eingang unter Hilfe und Info › Meldungen (nur Verwalter) | Chat: Nachricht und Person melden, danach „Auch blockieren?“ (`apple/Yovamo/Sicherheit/`, aae771d); Profil, Story, Kommentar, Entdecken folgen (Fotos/Profil-Thread) | Regeln (22) veröffentlichen; Push an Verwalter bei neuer Meldung; Entfernen/Sperren per Function statt Konsole |
-| Blockieren (1.2) | seit 07.12. (`blocks`, Server prüft Chat/Anfragen/Abos/Profil); Kommentare und Entdecken Blockierter ausgeblendet (v1124) | Chat: blockieren über ⋯, Nachrichten Blockierter in Gruppen ausgeblendet (aae771d) | Profil/Entdecken/Kommentare ausblenden (Fotos/Profil-Thread) |
+| Melden + Reaktion binnen 24 Std. (1.2) | Person, Nachricht, Kommentar, Story, Entdecken-Beitrag (`reports`, Regeln (22)); Eingang unter Hilfe und Info › Meldungen (nur Verwalter) | Chat: Nachricht und Person melden, danach „Auch blockieren?“ (`apple/Yovamo/Sicherheit/`, aae771d); fremdes Profil (⋯), Story (⋯ oben), Kommentar (gedrückt halten), Entdecken-Beitrag (⋯ oben rechts) | Regeln (22) veröffentlichen; Push an Verwalter bei neuer Meldung; Entfernen/Sperren per Function statt Konsole |
+| Blockieren (1.2) | seit 07.12. (`blocks`, Server prüft Chat/Anfragen/Abos/Profil); Kommentare und Entdecken Blockierter ausgeblendet (v1124) | Chat: blockieren über ⋯, Nachrichten Blockierter in Gruppen ausgeblendet (aae771d); fremdes Profil (⋯, Aufheben auf dem Profil), Entdecken, Story; Blockierte in Entdecken, Stories-Leiste, Kommentaren und Profil ausgeblendet | — |
 | Nutzungsbedingungen mit „keine Toleranz“ (1.2, aus Ablehnungen bekannt) | Häkchen bei der Registrierung, ältere Konten bestätigen einmal (`profiles.tos`) | fehlt | Text final (recht/nutzungsbedingungen.html) |
-| Kontakt veröffentlicht (1.2, 1.5) | recht/impressum.html | Link nötig | Name/Anschrift/E-Mail eintragen |
-| Datenschutzerklärung in der App + in App Store Connect (5.1.1 i) | Einstellungen › Hilfe und Info › Datenschutz › Rechtliches | Link nötig | Platzhalter füllen, prüfen lassen |
-| Konto löschen in der App (5.1.1 v) | seit v397 | fehlt | in der iPhone-App vor Einreichung |
+| Kontakt veröffentlicht (1.2, 1.5) | recht/impressum.html | Profil › Zahnrad › Rechtliches (2d94ec8) | Name/Anschrift/E-Mail eintragen |
+| Datenschutzerklärung in der App + in App Store Connect (5.1.1 i) | Einstellungen › Hilfe und Info › Datenschutz › Rechtliches | Profil › Zahnrad › Rechtliches (2d94ec8) | Platzhalter füllen, prüfen lassen |
+| Konto löschen in der App (5.1.1 v) | seit v397 (im Browser) | über Server-Function `kontoLoeschen` (13.12.2026, Hochladen mit Freigabe) | Web-App später auch auf die Function umstellen |
 | Anmeldung mit Apple (4.8) | nicht nötig: nur eigene E-Mail-Anmeldung | dto. | Pflicht, sobald Google-/Facebook-Login dazukommt |
 | Demo-Zugang für die Prüfung (2.1) | — | — | eigenes Prüf-Konto mit Beispielreise anlegen (Ferdinand entscheidet) |
 | Privacy Manifest | — | Entwurf `docs/store/PrivacyInfo.xcprivacy` | nach `apple/Yovamo/App/` übernehmen (Haupt-Thread) |

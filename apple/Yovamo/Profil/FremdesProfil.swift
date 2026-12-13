@@ -29,8 +29,12 @@ struct FremdesProfil: View {
     let ich: String
     @State private var reiter: ProfilReiter = .reisen
     @State private var beitraege = BeitraegeModell()
+    @State private var meldung: Meldung?
+    @State private var blockZiel: BlockZiel?
+    @State private var freigabeFehler: String?
 
     private var beziehung: Freundeskreis.Beziehung { FreundeModell.shared.beziehung(uid) }
+    private var blockiert: Bool { Sicherheit.shared.istBlockiert(uid) }
 
     var body: some View {
         let p = ProfilLader.shared.profil(uid)
@@ -39,6 +43,18 @@ struct FremdesProfil: View {
                 if p?.geloescht == true {
                     ProfilKopf(uid: uid, zahlen: [])
                     ProfilLeer(text: "Dieses Konto wurde gelöscht.")
+                } else if blockiert {
+                    // Inhalte Blockierter ausblenden (Apple 1.2); Freigeben wie in der Web-App
+                    ProfilKopf(uid: uid, zahlen: [])
+                    ProfilLeer(text: "Du hast diese Person blockiert. Ihr seht eure Inhalte nicht mehr und könnt euch nicht schreiben.")
+                    Button("Blockierung aufheben") {
+                        Task {
+                            do { try await Sicherheit.shared.freigeben(uid) } catch { freigabeFehler = Sicherheit.text(error) }
+                        }
+                    }
+                    .buttonStyle(.glass)
+                    .frame(maxWidth: .infinity)
+                    if let f = freigabeFehler { Text(f).font(.footnote).foregroundStyle(Farbe.leise) }
                 } else {
                     ProfilKopf(uid: uid, zahlen: zahlen(p), unterzeile: beziehungText)
                     if beziehung == .freund {
@@ -66,8 +82,29 @@ struct FremdesProfil: View {
         .background(Farbe.grund)
         .navigationTitle(p.map { $0.nameKlein.isEmpty ? $0.name : "@\($0.nameKlein)" } ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // Melden/Blockieren auf fremden Profilen (Apple 1.2, docs/STORE.md 2)
+            if uid != ich && p?.geloescht != true {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Melden", systemImage: "flag") { meldung = .person(uid, name: p?.name ?? "") }
+                        if !blockiert {
+                            Button("Blockieren", systemImage: "hand.raised", role: .destructive) {
+                                blockZiel = BlockZiel(uid: uid, name: p?.name ?? "")
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                    .accessibilityLabel("Mehr")
+                }
+            }
+        }
+        .meldenAblauf($meldung)
+        .blockierenFrage($blockZiel)
         .task(id: beziehung == .freund) {
             FreundeModell.shared.starten(uid: ich)
+            Sicherheit.shared.starten(uid: ich)
             LaenderDienst.shared.laden()
             // erst laden, wenn die Freundschaft bekannt ist – sonst einmal pub und gleich danach recs
             guard FreundeModell.shared.bereit || FreundeModell.shared.fehler else { return }

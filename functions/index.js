@@ -9,6 +9,8 @@
    6) pubSchreiben: schreibt die öffentliche Fassung einer Reise und die Freigaben je Beobachter selbst, wenn eine App
       nur trips/{id}/priv/data geändert hat (iPhone-App; Schritt 4 Phase 2, 13.12.2026). Web-Schreibvorgänge: nichts zu tun.
 
+   7) kontoLoeschen: Konto mit frischer Anmeldung löschen (iPhone-App, später Web-App; Ferdinand 13.12.2026), lib/konto-loeschen.js
+
    Kostenbremsen im Code: wenige Instanzen (maxInstances), kleiner Speicher, keine Wiederholung bei Fehlern,
    höchstens MAX_EMPF Empfänger und MAX_GERAETE Geräte je Person, alte Ereignisse werden übersprungen.
    Deploy nur über die GitHub Action „Firebase Functions“ (manuell gestartet). */
@@ -30,6 +32,7 @@ import { faellig, beobachter, reiseAus, reiseNachricht, markiert, markiertNachri
 import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS } from "./lib/mitteilung-logik.js";
 import { vergleiche } from "./lib/pub-vergleich.js";
 import { planen, freigabe, gleich } from "./lib/pub-schreiben.js";
+import { pruefen as kontoPruefen, abraeumen as kontoAbraeumen } from "./lib/konto-loeschen.js";
 
 initializeApp();
 const db = getFirestore();
@@ -506,4 +509,21 @@ export const pubSchreiben = onDocumentWritten({ document: "trips/{tid}/priv/data
     return { art: "geschrieben", freigaben: n };
   });
   if(r.art === "geschrieben") logger.info("pubSchreiben: öffentliche Fassung vom Server", { freigaben: r.freigaben });
+});
+
+/* ---------- 7) Konto löschen (Ferdinand 13.12.2026: „Auf dem Server (Function)“) ----------
+   Aufruf nur angemeldet und mit frischer Anmeldung (App fragt vorher das Passwort ab, höchstens 5 min alt).
+   Räumt ab wie acctWipe in der Web-App (lib/konto-loeschen.js), dann wird die Anmeldung gelöscht.
+   Dienstkonto mail-versand: hat genau Firestore + Firebase Auth (functions/mail-einrichten.sh). */
+export const kontoLoeschen = onCall({ serviceAccount: SA_MAIL, maxInstances: 2, concurrency: 1, timeoutSeconds: 120 }, async (req) => {
+  const nein = kontoPruefen(req.auth, Date.now());
+  if (nein === "unauthenticated") throw new HttpsError("unauthenticated", "anmelden");
+  if (nein) throw new HttpsError("failed-precondition", "passwort-erneut");
+  if (!req.data || req.data.bestaetigt !== true) throw new HttpsError("invalid-argument", "bestaetigen");
+  const me = req.auth.uid, mail = adresse(req.auth.token && req.auth.token.email) || "";
+  const { zahl, fehler } = await kontoAbraeumen(db, FieldValue, me, mail);
+  if (fehler.length) logger.warn("Konto löschen: einzelne Schritte fehlgeschlagen", { uid: me, n: fehler.length, erste: fehler.slice(0, 5) });
+  await getAuth().deleteUser(me);
+  logger.info("Konto gelöscht", { uid: me, ...zahl });
+  return { ok: true };
 });

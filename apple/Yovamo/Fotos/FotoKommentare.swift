@@ -2,6 +2,7 @@ import SwiftUI
 import Observation
 import FirebaseFirestore
 import FirebaseAuth
+import YovamoKern
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“.
 // Kommentare am Foto wie die Web-App (`cmIgHTML`, 16-tagesplan-planer-fotos.js): `trips/{reise}/comments` (+ `pcomments` für
@@ -17,9 +18,12 @@ struct FotoKommentar: Identifiable, Hashable, Sendable {
     let von: String
     let um: Double
     let antwortAuf: String
+    /// `comments` oder `pcomments` (für Melden: Pfad des Kommentars)
+    var sammlung = "comments"
 
-    init(id: String, felder: [String: Any]) {
+    init(id: String, felder: [String: Any], sammlung: String = "comments") {
         self.id = id
+        self.sammlung = sammlung
         pid = felder["pid"] as? String ?? ""
         text = felder["text"] as? String ?? ""
         von = felder["by"] as? String ?? ""
@@ -72,7 +76,7 @@ final class FotoKommentarQuelle {
                     .addSnapshotListener { [weak self] s, _ in
                         MainActor.assumeIsolated {
                             guard let self else { return }
-                            self.teile[schluessel] = s?.documents.map { FotoKommentar(id: $0.documentID, felder: $0.data()) } ?? []
+                            self.teile[schluessel] = s?.documents.map { FotoKommentar(id: $0.documentID, felder: $0.data(), sammlung: sammlung) } ?? []
                             self.melden(self.teile.values.flatMap { $0 }.sorted { $0.um < $1.um })
                         }
                     })
@@ -149,7 +153,8 @@ final class FotoKommentarModell {
         }
         var oben: [FotoKommentar] = []
         var kinder: [String: [FotoKommentar]] = [:]
-        for c in kommentare {
+        // Kommentare Blockierter ausblenden (Apple 1.2, wie die Web-App seit v1124)
+        for c in kommentare where !Sicherheit.shared.istBlockiert(c.von) {
             let w = wurzel(c)
             if w.id == c.id { oben.append(c) } else { kinder[w.id, default: []].append(c) }
         }
@@ -162,7 +167,10 @@ struct FotoKommentareBereich: View {
     let foto: String
     @State private var modell = FotoKommentarModell()
     @State private var offen: Set<String> = []
+    @State private var meldung: Meldung?
+    @State private var blockZiel: BlockZiel?
     @Environment(\.dismiss) private var schliessen
+    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
 
     var body: some View {
         NavigationStack {
@@ -204,8 +212,27 @@ struct FotoKommentareBereich: View {
                 }
             }
         }
-        .task { modell.beobachten(reise: reise, foto: foto) }
+        .meldenAblauf($meldung)
+        .blockierenFrage($blockZiel)
+        .task {
+            Sicherheit.shared.starten(uid: ich)
+            modell.beobachten(reise: reise, foto: foto)
+        }
         .onDisappear { modell.stoppen() }
+    }
+
+    /// Gedrückt halten: Kommentar melden, Person blockieren (Apple 1.2, wie repCmt); nicht bei eigenen
+    @ViewBuilder
+    private func mehr(_ c: FotoKommentar) -> some View {
+        if c.von != ich && !c.von.isEmpty {
+            let name = ProfilLader.shared.name(c.von)
+            Button("Kommentar melden", systemImage: "flag") {
+                meldung = .kommentar(reise: reise, id: c.id, sammlung: c.sammlung, von: c.von, name: name, text: c.text)
+            }
+            Button("\(name) blockieren", systemImage: "hand.raised", role: .destructive) {
+                blockZiel = BlockZiel(uid: c.von, name: name)
+            }
+        }
     }
 
     private var gefaelltText: String {
@@ -221,8 +248,10 @@ struct FotoKommentareBereich: View {
         let rest = k.count - bleibt
         VStack(alignment: .leading, spacing: 12) {
             KommentarZeile(c: w, antwort: false, herzen: modell.kommentarHerzen[w.id] ?? 0)
+                .contextMenu { mehr(w) }
             ForEach(gezeigt) { c in
                 KommentarZeile(c: c, antwort: true, herzen: modell.kommentarHerzen[c.id] ?? 0)
+                    .contextMenu { mehr(c) }
             }
             if rest > 0 {
                 Button {

@@ -1,4 +1,6 @@
 import SwiftUI
+import FirebaseAuth
+import YovamoKern
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“.
 // Story-Vollbild wie die Web-App (`stOpen`/`stShow`, 09d-stories.js; Highlights `hlOpen`, 09c-highlights.js) und BEWEGUNG.md 7:
@@ -117,6 +119,8 @@ private struct StoryPerson: View {
     @State private var lauf: Double = 0      // 0 … 1 im aktuellen Bild
     @State private var pause = false
     @State private var bild: UIImage?
+    @State private var meldung: Meldung?
+    @State private var blockZiel: BlockZiel?
     @Environment(\.dismiss) private var schliessen
 
     private var aktuellesBild: StoryBild? { stapel.bilder.indices.contains(index) ? stapel.bilder[index] : nil }
@@ -165,6 +169,21 @@ private struct StoryPerson: View {
                         }
                     }
                     Spacer()
+                    // Story melden / Person blockieren (Apple 1.2, wie repStory); nur echte Stories anderer
+                    if case let .story(von, sid)? = aktuellesBild?.quelle, von != Auth.auth().currentUser?.uid {
+                        Menu {
+                            Button("Story melden", systemImage: "flag") {
+                                meldung = .story(besitzer: von, id: sid, name: ProfilLader.shared.name(von), text: aktuellesBild?.text ?? "")
+                            }
+                            Button("Blockieren", systemImage: "hand.raised", role: .destructive) {
+                                blockZiel = BlockZiel(uid: von, name: ProfilLader.shared.name(von))
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis").frame(width: 30, height: 30)
+                        }
+                        .buttonStyle(.glass)
+                        .accessibilityLabel("Mehr")
+                    }
                     Button(role: .close) { schliessen() }
                         .buttonStyle(.glass)
                 }
@@ -205,6 +224,9 @@ private struct StoryPerson: View {
             if !Task.isCancelled && lauf >= 1 { schritt(1) }
         }
         .onChange(of: aktiv) { if !aktiv { lauf = 0 } }
+        .onChange(of: meldung != nil || blockZiel != nil) { _, offen in pause = offen }
+        .meldenAblauf($meldung)
+        .blockierenFrage($blockZiel)
     }
 
     private func schritt(_ d: Int) {
