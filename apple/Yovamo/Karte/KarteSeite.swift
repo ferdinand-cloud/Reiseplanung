@@ -58,6 +58,8 @@ struct KarteSeite: View {
     /// Tageslinie im Fenster (Kartenpunkt hineinziehen) und Einfügestelle während des Ziehens
     @State private var linienRahmen: CGRect = .zero
     @State private var einfuegeStelle: Int?
+    /// Tageslinie geblättert (Web kvOff)
+    @State private var linienVersatz = 0
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
     @AppStorage("karte.orte") private var orteZeigen = false
     @AppStorage("karte.oepnv") private var oepnvZeigen = true
@@ -68,6 +70,7 @@ struct KarteSeite: View {
     @AppStorage("karte.oepnvAus") private var oepnvAus = ""
     @AppStorage("karte.gemerktAus") private var gemerktAus = ""
     @AppStorage("karte.orteAus") private var orteAus = ""
+    @AppStorage("karte.routeAus") private var routeAus = ""
     @State private var plusStand: FotoFortschritt?
 
     /// Feste ID: Wechselt man in der Ortskarte seitlich zum nächsten Stopp, bleibt der Bereich offen und zeigt nur den neuen Ort
@@ -170,7 +173,7 @@ struct KarteSeite: View {
                 steuerung.globus(CLLocationCoordinate2D(latitude: 35, longitude: 10))
             } else { allesZeigen() }
         }
-        .onChange(of: tag) { weg = nil; allesZeigen() }
+        .onChange(of: tag) { weg = nil; linienVersatz = 0; allesZeigen() }
         .onChange(of: weg?.id) { if let w = weg { steuerung.zeigen(w.abschnitte.flatMap(\.verlauf).map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }) } }
         .onChange(of: modell.reise?.id) { allesZeigen() }
         // Reise kommt erst nach dem Tag an: sobald Stopps da sind, einmal auf sie zoomen (Web: k2Fit beim Start)
@@ -216,7 +219,7 @@ struct KarteSeite: View {
                       langGedrueckt: welt ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) },
                       kannVerschieben: { id in kannZiehen(id) },
                       verschoben: { id, la, lo, p in
-                          if let i = stelleInLinie(p) { inLinie(id, an: i) }
+                          if let i = stelleInLinie(p) { inLinie(id, an: linienErster + i) }
                           else if modell.reise?.kannVerschieben(id) == true { ortVerschieben(id, la, lo) }
                       },
                       ziehtBei: { p in
@@ -267,7 +270,7 @@ struct KarteSeite: View {
                 i.punkte.append(.init(id: o.id, farbe: 0x8A949E, erledigt: erl, lage: K(breite: la, laenge: lo)))
             }
         }
-        if let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
+        if let t = tag, !KartenFilter.menge(routeAus).contains(t), let tg = r.tage.first(where: { $0.schluessel == t }) {
             for w in tagesWege {
                 guard let l = wegeModell.linien[w.id] else { continue }
                 i.linien.append(.init(id: w.id, farbe: Farbe.tagHex(tg.nummer), art: w.art == .auto ? .weg : .wegGestrichelt,
@@ -436,11 +439,19 @@ struct KarteSeite: View {
     }
 
     /// Fingerstelle über der Tageslinie → Einfügestelle (0 … Anzahl sichtbarer Stopps), sonst nil
+    /// erster gezeigter Stopp der Tageslinie
+    private var linienErster: Int {
+        guard let r = modell.reise, let t = tag else { return 0 }
+        return TagesLinie.erster(linienVersatz, anzahl: r.stopps(t).count)
+    }
+
     private func stelleInLinie(_ p: CGPoint) -> Int? {
         guard tag != nil, !unterwegs, !beobachter, linienRahmen.width > 0,
               linienRahmen.insetBy(dx: -24, dy: -20).contains(p), let r = modell.reise, let t = tag else { return nil }
-        let n = min(r.stopps(t).count, TagesLinie.sichtbar)
-        let i = Int(((p.y - linienRahmen.minY - TagesLinie.randOben) / TagesLinie.raster).rounded())
+        let ab = linienErster
+        let n = min(r.stopps(t).count - ab, TagesLinie.sichtbar)
+        let oben = TagesLinie.randOben + (ab > 0 ? TagesLinie.raster : 0)
+        let i = Int(((p.y - linienRahmen.minY - oben) / TagesLinie.raster).rounded())
         return max(0, min(n, i))
     }
 
@@ -531,7 +542,8 @@ struct KarteSeite: View {
     @ViewBuilder private var tageslinie: some View {
         if !welt, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
             TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
-                       hinzufuegen: { bereich = .suche }, ortTippen: { o in auswahl = o.id }, einfuegeStelle: einfuegeStelle)
+                       hinzufuegen: { bereich = .suche }, ortTippen: { o in auswahl = o.id }, einfuegeStelle: einfuegeStelle,
+                       versatz: $linienVersatz)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { linienRahmen = $0 }
                 .padding(.leading, 12)
                 .popover(isPresented: $planOffen, attachmentAnchor: .rect(.bounds), arrowEdge: .leading) {

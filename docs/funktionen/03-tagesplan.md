@@ -16,7 +16,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
 | Stopp antippen | Kreis in der Linie | Öffnet/schließt den **kompakten Plan** (3.2) | `24-karte-v1.js` · kvplan · G·T | ✅ `Karte/KartenTeile.swift` (Tipp öffnet Plan) |
-| „+n“ oben/unten | kleine Kapsel über/unter der Kette | Blättert den sichtbaren Ausschnitt (`kvOff`) | `24` · kvshift · C | ❌ (prüfen: iPhone zeigt alle bzw. scrollt) |
+| „+n“ oben/unten | kleine Kapsel über/unter der Kette | Blättert den sichtbaren Ausschnitt (`kvOff`) | `24` · kvshift · C | ✅ „+n“ oben/unten blättert je 8, zusätzlich Wischen hoch/runter auf der Linie (`Karte/KartenTeile` TagesLinie) |
 | + | unter der Kette (nur Planen) | „Ort hinzufügen“: öffnet die Suche mit Quelle „neu“, Treffer landen im gewählten Tag | `18-aktionen.js` · dayadd · C | ✅ (über Plan „Ort hinzufügen“) |
 | Leer und Planen | nur das + | Tag ohne Stopps zeigt nur + | `24` · kvLineRender · C | ⚠️ prüfen |
 | Leer und Ansicht | – | Linie und kompakter Plan verschwinden | `24` · C | ✅ |
@@ -32,7 +32,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
 | × | oben rechts | Plan schließen | `24` · kvplanx · G | ✅ |
-| Tipp daneben (Karte) | überall außer Plan/Linie/Menüs/Meldung | Schließt den Plan, der Tipp wirkt nicht weiter | `24` · pointerdown · C | ⚠️ prüfen |
+| Tipp daneben (Karte) | überall außer Plan/Linie/Menüs/Meldung | Schließt den Plan, der Tipp wirkt nicht weiter | `24` · pointerdown · C | ✅ iOS-Popover: Tipp daneben schließt nur den Plan (`KarteSeite` popover) |
 | Tag-Kapsel | oben links | Planen: **Ganzer Plan** = Plan-Bereich (3.3) halbhoch öffnen. Unterwegs: Tagebuch des Tages | `24` · kvfull · G | ✅ „Ganzer Plan“ |
 | Stopp-Zeile antippen | Zeile | Plan schließt, Ort wird gewählt (Ortskarte), Karte fährt hin (0,5 s) | `24` · kvgo · G | ✅ |
 | Etappe antippen (Planen) | Zeile zwischen Stopps | Klappt darunter den Umschalter **Zu Fuß · ÖPNV · Rad · Auto** auf; Auswahl speichert das Verkehrsmittel der Etappe | `24` · kvleg / lmode · G·T | ✅ |
@@ -166,8 +166,8 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 | Eintrag | Web | iPhone |
 | --- | --- | --- |
 | Rückblick | `08`/`18` · recap · T | ✅ Knopf ▷ |
-| Route auf der Karte zeigen/ausblenden | `18` · rtoggle · C | ❌ |
-| Wege zwischen den Orten zeigen/ausblenden | `18` · legslist · C | ❌ (iPhone zeigt Wege immer) |
+| Route auf der Karte zeigen/ausblenden | `18` · rtoggle · C | ⚠️ ⋯ im kompakten Plan an der Linie, je Tag (`Karte/KartenTeile` tagMenue); im Tag-Menü des Planers fehlt es noch |
+| Wege zwischen den Orten zeigen/ausblenden | `18` · legslist · C | ⚠️ ⋯ im kompakten Plan (blendet dort die Etappen aus); Plan-Bereich des Planers zeigt sie weiter |
 | Im Hotel starten | `18` · hsin · C | ✅ Schalter im Tag-Menü |
 | Platzhalter hinzufügen | `17b` · slotnew · T | ✅ über „Ort hinzufügen“ |
 | Tag im Chat schicken | `08` · dayshare · C | ✅ prüfen |
@@ -221,10 +221,10 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 7. ~~Erledigte im Planen eingeklappt („n erledigt · zeigen“)~~ ✅ 13.12.; offen: Schalter „Erledigte ausblenden“ im Tagesablauf (Ansicht)
 8. Route am Stopp öffnet **eigene Navigations-Vorschau** statt Apple Karten – ⚠️ (Abhängigkeit 02 Navigation)
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
-10. Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus – ❌
+10. ~~Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus~~ ⚠️ 14.12. im ⋯ des kompakten Plans (Karte); offen: auch im Tag-Menü des Planers
 11. Einplanen „Dazwischen“ (Einfügestelle wählen) – ❌
 12. Gemerkt: Ordnen nach Bezirk/Gruppe, Filter Bezirke/Gruppe/Liste, Link-Liste empfangen, „Als Hotel übernehmen“ – ❌/⚠️
 13. Gruppen am Tag (Kopf, Bearbeiten, Vorschlag, auf Tag legen, teilen) – ❌
 14. Tagesablauf: Gruppen aufklappbar – ❌
-15. Tageslinie „+n“ blättern, Tipp neben den kompakten Plan schließt – prüfen
+15. ~~Tageslinie „+n“ blättern, Tipp neben den kompakten Plan schließt~~ ✅ 14.12. (Blättern + Wischen; Plan ist ein iOS-Popover, Tipp daneben schließt)
 16. Hinweis „Reiseziele eintragen“ bei Reise ohne Ziele – prüfen
