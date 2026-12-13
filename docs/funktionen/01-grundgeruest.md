@@ -1,0 +1,154 @@
+# 01 Grundgerüst: Start, Anmeldung, Leiste, Zurück, Wischen, Meldungen, Rückfragen
+
+Gilt für alle Seiten. Maßstab ist das **Telefon hoch** (Web: `body.k2e`). Laptop/Querformat weichen ab (Seiten neben der Karte, Leiste oben) und sind hier nur am Rand erwähnt.
+Legende und Pflicht zum Nachpflegen: [../FUNKTIONEN.md](../FUNKTIONEN.md). Stand Code: main 13.12.2026 (sw.js-Version siehe Repo).
+
+---
+
+## 1.1 Logo-Start und Laden
+
+**Herkunft:** App öffnen.
+**Aufbau:** Vollbild-Logo (`#splash`, steht schon im HTML vor jedem Skript), danach Karte oder Anmeldung.
+
+| Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
+| --- | --- | --- | --- | --- |
+| Logo-Start | Vollbild, Logo auf Grün-Blau | Verdeckt das halbfertige Gerüst; verschwindet, sobald das erste echte Bild steht (`splashOff`, 0,42 s Ausblenden). Die Ladeanzeige (`GATELOAD`) sieht gleich aus, damit nichts springt. | `19b-willkommen.js` · splashOff · C | ⚠️ `Wurzel` zeigt nur `ProgressView` (kein Logo-Bild) – `App/YovamoApp.swift` |
+| Laden nach Anmeldung | Anmeldefenster mit Ladeanzeige | Solange `acct.boot` (Reisen kommen noch): Anmeldefenster bleibt mit Ladeanzeige stehen; spätestens nach `BOOTMAX` still beendet. | `09-profil.js` · renderGate/bootDone · C | ⚠️ `ProgressView` |
+| Ohne Firebase-Datei | – | – (gibt es im Web nicht) | – | ✅ `OhneKonfiguration` (nur Testbau) |
+
+## 1.2 Anmeldung (Anmeldefenster `#gate`)
+
+**Herkunft:** App öffnen ohne angemeldetes Konto; nach „Abmelden“.
+**Aufbau (von oben):** Hintergrund-Kartenbild, großes Bild (`gi-art`), Zeile Logo + „Yovamo“ + Untertitel „Planen, empfehlen, bewerten – mit Freunden.“, eine Glasinsel mit zwei Feldern (Symbol Brief + „E-Mail“, Symbol Schloss + „Passwort“ mit Text-Knopf „Vergessen?“ rechts im Feld), blauer Knopf „Anmelden“ volle Breite, darunter „Noch kein Konto? **Konto erstellen**“, Hinweiszeile (Fehler).
+
+| Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
+| --- | --- | --- | --- | --- |
+| Feld E-Mail / Passwort antippen | Insel Mitte | Tastatur kommt; Bild schrumpft gleichzeitig (0,5 s, Tastaturkurve), bis Kopf, Felder und Knopf über der Tastatur liegen; bei wenig Platz weicht erst die Zeile Logo+Name, dann klappt das Bild ganz zu (`giFit`, `giFlip`). Echte Tastatur höher als vorhergesagt → sofort weiter verkleinern, nie wieder vergrößern solange Feld aktiv. | `09-profil.js` · giKb/giFit · C | ⚠️ Standard-Formular ohne Bild (`Konto/AnmeldenAnsicht.swift`) |
+| Anmelden | blauer Knopf unten im Formular | Firebase Auth E-Mail/Passwort. Fehlertexte deutsch (`acctErr`): „E-Mail oder Passwort stimmt nicht.“, „Keine Verbindung …“, „Zu viele Versuche …“ | `09-profil.js` · acForm · C | ✅ `AnmeldenAnsicht` |
+| Vergessen? | rechts im Passwortfeld | Öffnet Bereich von unten **„Passwort vergessen“** (`fgOpen`, 1.3) mit der eingetippten E-Mail | `18-aktionen.js` · acforgot · C | ❌ (Hinweis „vorerst in der Web-App“) |
+| Konto erstellen | Textknopf unter „Anmelden“ | Öffnet Bereich von unten **„Konto erstellen“** (1.4) | `18-aktionen.js` · acsignup · C | ❌ (Hinweis „vorerst in der Web-App“) |
+| Links aus Yovamo-Mails | Mail-Link `?mode=resetPassword|verifyEmail&oobCode=…` | App öffnet sich selbst mit eigener Seite (statt Firebase-Seite): neues Passwort setzen bzw. E-Mail bestätigen; abgelaufener Link → „Link ungültig“ + Hinweis; Adresse wird aus der URL entfernt (`AKT`, `akRender`). | `09-profil.js` · AKT/akSubmit · C | ❌ (Universal Links fehlen) |
+
+### 1.3 Bereich von unten „Passwort vergessen“ (`#fgPop`)
+Kopf mit × rechts (`fgx`). Schritt **Formular**: E-Mail-Feld (vorausgefüllt), Hauptaktion unten „Link senden“. Schritt **Gesendet**: Haken-Symbol, „Mail ist unterwegs an …“ (bei mehreren: „· n. Mail“), Insel mit „Nichts da? – Spam-Ordner, Absender Yovamo“ und „Nur der neueste Link gilt“; ist das Limit erreicht: „Erst einmal genug Mails – neue Mail wieder ab HH:MM“. Wurde in der letzten Minute schon an dieselbe Adresse gesendet, öffnet direkt der Schritt „Gesendet“ (kein Doppelversand). Wegwischen nach unten = schließen. · Web `09-profil.js` fgOpen/fgRender · C · iPhone ❌
+
+### 1.4 Bereich von unten „Konto erstellen“ (`#suPop`)
+Kopf „Konto erstellen“, × rechts (`suclose`). Eine Insel mit vier Feldern: E-Mail (aus Anmeldung übernommen), Benutzername (@-Symbol, Haken rechts = Format stimmt: 3–20 Zeichen a–z 0–9 . _ -), Passwort (Auge-Knopf `sueye` zeigt/verbirgt **beide** Passwortfelder), Passwort bestätigen. Darunter die Regeln (Fehlertext ersetzt sie: „Die Passwörter stimmen nicht überein.“ sobald das zweite Feld so lang ist wie das erste). Häkchen Nutzungsbedingungen + Datenschutz (Pflicht, Links öffnen `recht/`). Hauptaktion unten „Konto erstellen“, darunter „Danach bestätigst du deine E-Mail über einen Link.“ Kein Fokus von selbst (Tastatur erst beim Antippen).
+**Speichern:** erst Auth-Konto, sofort danach Benutzername belegen (`nameClaim` → `usernames/{name}`); ist der Name vergeben, wird das neue Konto wieder gelöscht und „Der Benutzername @x ist schon vergeben“ gezeigt. Zustimmung `profiles/{uid}.tos/tosAt`. Danach Bestätigungs-Mail. · Web `09-profil.js` openSignup/suCreate · C · iPhone ❌
+
+### 1.5 „E-Mail bestätigen“ (Anmeldefenster, Konto unbestätigt)
+Titel, Text „Wir haben dir einen Bestätigungslink an **mail** geschickt …“, Hinweis Spam. Knöpfe: „Ich habe bestätigt“ (`vcheck`, prüft neu), „E-Mail erneut senden“ (`vresend`, bei zu vielen: „Gerade erst gesendet – bitte ein paar Minuten warten.“), „Abmelden“ (`vout`, meldet erst Push ab). · Web `09-profil.js` renderGate · C · iPhone ❌
+
+### 1.6 Nutzungsbedingungen nachträglich
+Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `NutzungsbedingungenAnsicht` als Vollbild, wenn `tos` fehlt/alt (`Konto/Nutzungsbedingungen.swift`) – Web hat dafür keine eigene Seite (⚠️ Abweichung zugunsten Store-Pflicht).
+
+---
+
+## 1.7 Startseite je nach Lage und „dort weiter, wo ich aufgehört habe“
+
+**Herkunft:** App öffnen (nach dem Anmeldefenster).
+
+| Fall | Bedingung | Wirkung | Web | iPhone |
+| --- | --- | --- | --- | --- |
+| Kurze Pause | weniger als 5 Std. seit Verlassen (`rp-last` im Gerät) | Exakt die alte Lage: Reise, Seite der Leiste (Karte, Profil samt offener Reiseseite, Mitteilungen, Besucht, Entdecken, Suche, Chats samt offenem Gespräch), Scrollstand; auf der Karte Tagesplan-Bereich (Höhe, Reiter, Tag, Scrollstand), Reise-Menü, Ortskarte, Kartenausschnitt (`lstSave`/`lstRestore`, `mapSnap`). Gespeichert bei `visibilitychange: hidden` und `pagehide`. | `19b-willkommen.js` · C | ⚠️ nur solange iOS die App im Speicher hält; nach Beenden kein Wiederherstellen (`StartModell` merkt nur die Zeit `rp-last-at`) |
+| „Der Tag“ | eigene Reise läuft heute | Reise + heutiger Tag gewählt, Karte auf den Tag (`fitDay`), oben Kapsel „Tag n · Als Nächstes: Ort HH:MM“; Tipp auf Stopp → Ortskarte, sonst Tagesplan halbhoch; × schließt Kapsel | `19b` · stsTagHTML/stsWire · C | ✅ `Start/Startseite.swift` |
+| „Die Reise“ | eigene Reise beginnt in ≤ 14 Tagen | ganze Reise auf der Karte, unten Karte mit Countdown-Ring „Noch n Tage bis Ziel“ und Planungsstand je Tag (farbig = geplant, grau = leer); Tipp auf Tag → Karte auf den Tag; „Öffnen“ → Tagesplan halbhoch | `19b` · stsReiseHTML · C | ✅ `Startseite.swift` |
+| „Die Welt“ | sonst (mindestens eine Reise) | Globus ganz sichtbar, unten eigene Reisen als Bildkarten zum waagerechten Wischen (laufende, kommende, vergangene, ohne Datum; eigene vor beobachteten). Wischen → Globus dreht zur vorderen Karte; Tipp → Reise wählen, ganze Reise zeigen | `19b` · stsWeltHTML · C | ✅ `Startseite.swift` |
+| Beobachter-Start | beobachtete Reise läuft / beginnt in ≤ 3 Tagen / endete vor ≤ 2 Tagen | „Lebenszeichen“-Karte (siehe [08](08-standort-tavi-sonstiges.md) Beobachter-Start), Wetter, Frage „Neues ansehen?“ | `19c-beobachter-start.js` · C | ✅ `Start/BeobachterKarte.swift`, `Wetter.swift` |
+| Weichen | – | Kapsel/Karte verschwindet von selbst, sobald Tagesplan geöffnet oder Reise von Hand gewechselt wird | `19b` · setSheet/tripSwitch-Hülle · C | ✅ |
+| Noch keine Reise | – | nichts | `19b` · stsPick · C | ✅ |
+
+---
+
+## 1.8 Leiste unten (Navigationsleiste)
+
+**Aufbau Web:** helle Glaskapsel unten über dem Home-Balken (Abstand Safe Area + 2 px). **7 Plätze** in dieser Reihenfolge (live geprüft):
+
+| # | Knopf | Symbol | Aktion | Wirkung | Web | iPhone |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Karte | gefaltete Karte | `navmap` | Kartenseite (schließt Chat, Profil, Mitteilungen, Besucht, Entdecken, Suche, Planer, Menüs) | G | ✅ Reiter „Karte“ |
+| 2 | Besucht | Liste mit Punkten | `navlist` | Besucht-Liste (Orte/Highlights/Fotos) | G | ⚠️ Knopf in der Karte statt Reiter (Entscheidung 13.12. 16:31) – `Karte/BesuchtListe.swift` |
+| 3 | Entdecken | Kompass | `navdisc` | Entdecken-Seite | G | ✅ Reiter |
+| 4 | Suche | Lupe (nie gefüllt) | `navsrch` | Suche-Seite | G | ✅ runde Suche (`role: .search`) |
+| 5 | Chats | Sprechblase + Zahl ungelesen (`#chBadge`) | `navchat` | Chat-Übersicht | G | ⚠️ Reiter ohne Zahl ungelesen (`Haupt/Hauptseiten.swift` hat nur am Profil `.badge`) |
+| 6 | Mitteilungen | Glocke + Zahl (`#bellN`) | `bell` | Mitteilungen-Seite; blendet laufende Meldung aus | G | ⚠️ Glocke im Profil, Zahl als Badge am Profil-Reiter (Entscheidung 13.12.) |
+| 7 | Profil | eigenes Profilbild (`#tbAv`) | `navprof` | eigenes Profil | G | ⚠️ Symbol statt Profilbild |
+
+| Geste / Zustand | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Antippen | Glaslinse (`#tbPill`) bläht sich beim Drücken auf, gleitet unter den Finger, schrumpft beim Loslassen (0,6 s); gewählter Punkt gefülltes Symbol (Lupe nie gefüllt) | `22-leiste-unten.js` · C | ✅ Apple-TabView (Liquid Glass) |
+| **Erneut antippen** (Punkt ist schon offen) | Startansicht + nach oben (`tbHome`): **Karte:** Ortskarte, Tagesplan-Bereich, Suche, Menüs schließen, Kartenausschnitt bleibt. **Seiten:** offene Menüs und Filterbereich schließen, Profil zurück auf ersten Reiter („Meine“) und Reiseseite zu, dann nach oben scrollen. Chats: nur wenn Übersicht offen (nicht im Gespräch). Mitteilungen: nach oben. | `22-leiste-unten.js` tbHome, `18-aktionen.js` nav* · C | ⚠️ TabView scrollt nur nach oben/poppt den Stapel (Apple-Standard); Karte: Bereiche schließen ❌ prüfen |
+| Antippen, während ein Bereich von unten offen ist | erst den Bereich schließen (`WEG`-Liste), dann wechseln; fremdes Profil + Chat-Info schließen | `22` · C | ✅ (Sheets gehören zur Seite) |
+| Bereich von unten offen | Kapsel wird klein (`body.nbo`), Bereich endet als Karte darüber (Abstand Safe Area + 58 px, 8 px Rand, Ecken 26 px) | `22` nbSync · G | ➖ Apple-Sheets |
+| Vollbild (Formulare, Foto/Story, Chat-Gespräch, Planer, Tastatur offen) | Leiste ausgeblendet; Bereiche docken ganz unten an | `22` NB_FULL/NB_GONE · C | ✅ `.ohneLeiste()` |
+| Scrollen nach unten | Kapsel wird klein; nach oben bzw. oben angekommen wieder groß. Nicht in Fenstern innerhalb einer Seite (Tagesplan der Kartenansicht, Konto-Bereich) | `22` · C | ✅ `.tabBarMinimizeBehavior(.onScrollDown)` |
+| Tippen hinter/unter der Kapsel | wird abgefangen (Inhalte dort nicht antippbar) | `22` nbBlocks · C | ✅ (System) |
+| **Waagerecht wischen zwischen den Seiten** | Auf Besucht, Entdecken, Suche, Chats, Mitteilungen, Profil: Wischen ←/→ wechselt zur Nachbarseite in Leisten-Reihenfolge, beide Seiten folgen dem Finger 1:1, Linse und Färbung wandern mit (Wechsel ab halbem Weg); am Rand Gummiband. **Auf der Karte nur vom rechten Rand (22 px).** Nicht bei offenem Bereich von unten, im offenen Chat-Gespräch, in Eingaben/Karten/Schiebern/waagerecht scrollbaren Leisten; Reiter innerhalb einer Seite haben Vorrang. Schwelle halber Weg oder Schwung. | `21b-seitenwischen.js` · C | ❌ TabView kann nicht wischen (Ferdinand entscheidet ggf. per Vorschlag) |
+
+## 1.9 Zurück und Verlauf (gilt überall)
+
+| Regel | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| **Zurück führt dorthin, wo man herkam** | Pfeil und Wischen führen zur tatsächlichen Vorgängerseite, nicht zur logischen Elternseite (Profil › Profil bearbeiten → zurück aufs Profil). Seiten, die die vorige Seite schließen (Chat, Planer), merken sie mit `pgFrom()` und öffnen sie beim Zurück still wieder (`pgBack`), inkl. Scrollstand und offener Reiseseite. | `21-zurueckwischen.js` · C | ✅ NavigationStack-Push (Prüfliste Punkt 7) |
+| Ausgangslage der Karte | Öffnet ein Tipp auf der Karte etwas Großes (Seite, Bereich, Pop-up) und schließt dabei das Reise-Menü oder klappt den Tagesplan ein, kommt nach dem Schließen die Lage zurück: Bereich mit Höhe, Reiter, Tag, Scrollstand, Reise-Menü (Filter, Scroll), Ortskarte, Ausschnitt (`RETW`, `mapSnap`/`mapRestore`). Ausnahme: laufende Navigation („Los“ ist abgeschlossen). | `21` · C | ⚠️ nur, was SwiftUI selbst hält; Reise-Menü/Tagesplanhöhe nach Schließen eines Blatts prüfen |
+| **Zurückwischen** (Vollbildseiten ohne Leiste) | Wischen von links nach rechts bringt eine Ebene zurück, die obere Seite folgt dem Finger, die untere steht 30 % links und kommt mit; Schwelle halber Weg oder Schwung; sonst zurückfedern und Zustand wie vorher. Gilt für: Story-Editor, fremdes Profil, Reiseseite, Zielseite, Chat-Info, Konto-Seite (+Unterseiten), Planer; Chat-Gespräch hat eigenes Wischen. Nicht auf Eingaben, Karten, Schiebern, Griffen, Zeilen mit eigenem Wischen; vom linken Rand (24 px) auch über waagerecht gescrollten Leisten. | `21-zurueckwischen.js` swbAdd · C | ✅ Apple-Rand-Zurückwischen |
+
+## 1.10 Bereiche von unten: Wegwischen, Höhen, Hauptaktion
+
+| Regel | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| **Wegwischen nach unten** | Jeder Bereich von unten folgt dem Finger; halber Weg oder Schwung → fährt mit Fingertempo weg (0,12–0,3 s) und schließt, sonst zurückfedern. Innen scrollbarer Inhalt nur, wenn oben am Anfang. Nicht an Reglern, aktiven Textfeldern, Sortier-Griffen (`.grip`), im untersten 24-px-Streifen. Tastatur geht beim Ziehen mit weg. Maus: nur am Kopf (44 px). Liste `WEG`: Reise-Menü, Ebenen, Filter, Menüs `#jpMenu`, Suche, Ort-Detail, Reise-Formular, Platzhalter, Story-Archiv, Highlight, Teilen, Konto-Bereiche, Rückfragen (= Abbrechen), Ankündigen, Umbenennen, Unterkunft, Tag wählen, Tavi, alle `.pop` mit Kopf, Ortskarte. | `15c-wegwischen.js` · C | ✅ Apple-Sheet-Wischen |
+| Zweistufige Bereiche | Suche (Kartenansicht): halbhoch ⇄ hoch per Ziehen, von halbhoch nach unten schließt. Ortskarte: öffnet groß; Ziehen nach unten rastet erst **klein** ein (nur Kopf, Tag/Reise, Knopfleiste), weiter ziehen schließt; nach oben wischen oder Kopf/Griff antippen → wieder groß. Kartenknöpfe folgen der Ortskarte. | `15c` cardMini, `15d` · C | ⚠️ `presentationDetents` – je Bereich prüfen (siehe 02/03) |
+| Hauptaktion | Fertig, Sichern, Weiter, Hinzufügen … als blauer Knopf **unten volle Breite** (`.sh-foot`) | `15c` footPlace · C | ✅ `HauptAktion` |
+| × immer rechts, Titel mittig, Griff oben | REGEL 08.12. | CSS · G | ✅ `BereichKopf` |
+| Kopf nahtlos | Kopf eines Bereichs bekommt erst beim Scrollen weiches Glas | `15c` · C | ✅ (Toolbar-Standard) |
+
+## 1.11 Meldungen (Glasinsel unten)
+
+**Aufbau:** Insel unten über dem untersten Bedienstreifen (Planungsleiste, Bereich, Leiste, Chat-Eingabe; bei offener Tastatur darüber), nie über der Kopfzeile. Links Symbol im grauen Kreis (Fehler gedämpft rot), Text bis zwei Zeilen + leise zweite Zeile, rechts eine Aktion in Blau, feiner Strich unten = Restzeit. Kartenknöpfe rechts weichen nach oben aus.
+
+| Element / Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Erscheinen | fährt von unten ein; Symbol nach Inhalt: Fehler, gelöscht (Papierkorb), gemerkt (Lesezeichen), Erfolg (Haken), Person, Frage, Info | `18-aktionen.js` tShow/tKind · C | ❌ keine gemeinsamen Meldungen (nur einzelne Fehlertexte) |
+| Dauer | Standard 5 s, mit Aktion länger (Freundschafts-Meldung 7 s) | `18` · C | ❌ |
+| **Rückgängig** | nach Löschen/Verschieben im Plan: Knopf „Rückgängig“ stellt den vorigen Stand her (`undo`), sonst wird nach 5 s endgültig gespeichert | `18` toast/undo · C | ❌ |
+| Tipp auf Text | je nach Meldung (z. B. „Ansehen“ öffnet Freunde/Profil) | `18` frToast · C | ❌ |
+| Nach unten wischen | schließt die Meldung | `18` · C | ❌ |
+
+## 1.12 Rückfragen (Entscheidungen)
+
+**Aufbau (Entwurf C „Schwebende Glasinseln“, 11.12.2026):** zwei Inseln unten mit 8 px Rand – oben Symbol (rot bei Löschen/Verlassen), Titel, Text und die Aktion(en) volle Breite (Löschen gedämpft rot), darunter eigene Insel „Abbrechen“ (optional mit Hinweis). Fährt von unten ein. **Wegwischen nach unten oder Tipp daneben = Abbrechen**, Esc am Laptop.
+
+| Rückfrage | Text | Aktion | Web | iPhone |
+| --- | --- | --- | --- | --- |
+| Foto löschen | „Das Foto wird aus der Reise entfernt, auch für alle Mitreisenden.“ | Löschen | `14-wege-orte.js` CONFIRM.phdel · C | ✅ confirmationDialog (prüfen je Stelle) |
+| Kommentar löschen | – | Löschen | CONFIRM.cmdel · C | ✅ |
+| Reise löschen | „… kommt unter ‚Gelöschte Reisen‘ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.“ | Löschen | CONFIRM.deltrip/pfdel · C | ⚠️ Text prüfen (`ReiseEinstellungen.swift`) |
+| Endgültig löschen | „… dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.“ | Endgültig löschen | CONFIRM.trippurge · C | ❌ (Gelöschte Reisen, siehe 06) |
+| Einladung zurückziehen | – | Zurückziehen | CONFIRM.minvdel · C | prüfen |
+| Gruppe löschen | „Die Gruppe wird entfernt. Deine Freunde bleiben, wie sie sind.“ | Gruppe löschen | CONFIRM.fgdel · C | prüfen |
+| Ort löschen | „„Name“ wird aus der Reise entfernt.“ | Löschen | `18` moredel · C | ✅ |
+| Weitere | `askConfirm(Titel, Text, Knopf, …)` und `askChoice` an vielen Stellen; jeweils in den Bereichsdateien genannt | – | `14` askConfirm · C | – |
+
+## 1.13 Tastatur (gilt für alle Eingabefelder)
+
+| Regel | Web | iPhone |
+| --- | --- | --- |
+| Tastatur verdeckt nie ein aktives Feld oder dessen Vorschläge; Bereiche heben sich gleichzeitig mit der Tastatur (Vorhersage der Höhe, gleiche Kurve) | `docs/BEWEGUNG.md` Block Tastatur, `regel-tastatur-fluessig` · C | ✅ System |
+| Beim Wegwischen eines Bereichs geht die Tastatur mit | `15c` kbAway · C | ✅ `.scrollDismissesKeyboard`/Sheet |
+| Kein Fokus von selbst in Formularen, wo das die Seite springen ließe (Konto erstellen) | `09-profil.js` · C | ✅ |
+
+---
+
+## Fehlliste iPhone (Grundgerüst)
+
+1. Konto erstellen (Bereich 1.4, inkl. Benutzername belegen, Zustimmung) – ❌
+2. Passwort vergessen (1.3) und E-Mail bestätigen (1.5) – ❌
+3. Links aus Yovamo-Mails (Passwort setzen, E-Mail bestätigen) als Universal Link – ❌
+4. Gemeinsame **Meldungen** unten mit Symbol, Aktion und **Rückgängig** nach Löschen/Verschieben – ❌
+5. Erneut antippen des Reiters Karte: Ortskarte, Tagesplan, Suche, Menüs schließen – prüfen/❌
+6. Lage nach dem Beenden der App wiederherstellen (Seite, Reise, Ausschnitt, offenes Gespräch) wie `rp-last` – ⚠️
+7. Zwischen den Hauptseiten wischen – ❌ (nur mit Entscheidung, TabView kann es nicht)
+8. Logo-Start statt leerer Ladeanzeige – ⚠️
+9. Profil-Reiter mit eigenem Profilbild – ⚠️
+10. Zahl ungelesener Chats am Reiter Chats – ❌
