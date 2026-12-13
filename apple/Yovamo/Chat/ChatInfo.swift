@@ -49,10 +49,11 @@ struct ChatInfo: View {
                     Text(modell.titel(c, reisen: reisen)).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
                         .padding(.top, 6)
                     Text(untertitel(c, partner: partner, gemeinsam: gemeinsam.count)).font(.subheadline).foregroundStyle(Farbe.leise)
-                    HStack(spacing: 22) {
+                    HStack(spacing: 0) {
                         kreis("magnifyingglass", "Suchen") { ChatInfoSuche(modell: modell, g: g, cid: cid, springen: springen) }
                         if !partner.isEmpty {
                             NavigationLink(value: ProfilZiel(uid: partner)) { kreisBild("person", "Profil") }.buttonStyle(.plain)
+                                .navigationLinkIndicatorVisibility(.hidden)
                         }
                         kreis("map", "Orte-Karte") { ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .orte, springen: springen) }
                         Button { modell.stummSchalten(c) } label: { kreisBild(stumm ? "bell.slash.fill" : "bell", "Stumm", aktiv: stumm) }
@@ -85,11 +86,11 @@ struct ChatInfo: View {
             if c.gruppe { gruppe(c) }
 
             Section {
-                Button { frage = .leeren } label: { Label("Chat leeren", systemImage: "eraser").foregroundStyle(Farbe.text) }
+                Button { frage = .leeren } label: { Label { Text("Chat leeren").foregroundStyle(Farbe.text) } icon: { ChatInfo.symbolKreis("eraser") } }
                 if c.gruppe && !c.istReisechat && c.mitglieder.contains(modell.ich) {
-                    Button(role: .destructive) { frage = .verlassen } label: { Label("Gruppe verlassen", systemImage: "xmark") }
+                    Button(role: .destructive) { frage = .verlassen } label: { Label { Text("Gruppe verlassen") } icon: { ChatInfo.symbolKreis("rectangle.portrait.and.arrow.right", farbe: Farbe.loeschen) } }
                 } else {
-                    Button(role: .destructive) { frage = .loeschen } label: { Label("Chat löschen", systemImage: "trash") }
+                    Button(role: .destructive) { frage = .loeschen } label: { Label { Text("Chat löschen") } icon: { ChatInfo.symbolKreis("trash", farbe: Farbe.loeschen) } }
                 }
             } footer: {
                 if let fehler { Text(fehler).foregroundStyle(Farbe.loeschen) }
@@ -98,15 +99,15 @@ struct ChatInfo: View {
             if !partner.isEmpty {
                 Section {
                     Button { meldung = .person(partner, name: modell.name(partner)) } label: {
-                        Label("\(modell.name(partner)) melden", systemImage: "flag").foregroundStyle(Farbe.text)
+                        Label { Text("\(modell.name(partner)) melden").foregroundStyle(Farbe.text) } icon: { ChatInfo.symbolKreis("flag") }
                     }
                     if sicherheit.istBlockiert(partner) {
                         Button { Task { try? await sicherheit.freigeben(partner) } } label: {
-                            Label("Nicht mehr blockieren", systemImage: "hand.raised.slash").foregroundStyle(Farbe.text)
+                            Label { Text("Nicht mehr blockieren").foregroundStyle(Farbe.text) } icon: { ChatInfo.symbolKreis("hand.raised.slash") }
                         }
                     } else {
                         Button(role: .destructive) { blockZiel = BlockZiel(uid: partner, name: modell.name(partner)) } label: {
-                            Label("\(modell.name(partner)) blockieren", systemImage: "hand.raised")
+                            Label { Text("\(modell.name(partner)) blockieren") } icon: { ChatInfo.symbolKreis("hand.raised", farbe: Farbe.loeschen) }
                         }
                     }
                 }
@@ -215,18 +216,29 @@ struct ChatInfo: View {
                 .foregroundStyle(aktiv ? Farbe.akzent : Farbe.text)
                 .frame(width: 50, height: 50)
                 .glassEffect(.regular.interactive(), in: Circle())
-            Text(text).font(.caption).foregroundStyle(Farbe.text)
+            Text(text).font(.caption).foregroundStyle(Farbe.text).lineLimit(1).fixedSize()
         }
+        .frame(maxWidth: .infinity)
     }
 
     private func kreis<Z: View>(_ symbol: String, _ text: String, @ViewBuilder ziel: @escaping () -> Z) -> some View {
         NavigationLink { ziel() } label: { kreisBild(symbol, text) }.buttonStyle(.plain)
+            .navigationLinkIndicatorVisibility(.hidden)
     }
 
     private func zeile<Z: View>(_ symbol: String, _ text: String, _ wert: String, @ViewBuilder ziel: @escaping () -> Z) -> some View {
         NavigationLink { ziel() } label: {
-            LabeledContent { Text(wert) } label: { Label(text, systemImage: symbol).foregroundStyle(Farbe.text) }
+            LabeledContent { Text(wert) } label: { Label { Text(text).foregroundStyle(Farbe.text) } icon: { ChatInfo.symbolKreis(symbol) } }
         }
+    }
+
+    /// Zeilen-Symbol wie die Web-App: feines graues Symbol in hellgrauem Kreis
+    static func symbolKreis(_ symbol: String, farbe: Color = Farbe.leise) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 13, weight: .light))
+            .foregroundStyle(farbe)
+            .frame(width: 30, height: 30)
+            .background(farbe.opacity(0.12), in: .circle)
     }
 
     /// Gemeinsame Reisen (chiTrips): alle anderen Mitglieder sind in derselben Reise (Reisechat: seine Reise)

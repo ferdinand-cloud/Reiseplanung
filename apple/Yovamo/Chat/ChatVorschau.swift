@@ -25,11 +25,18 @@ func chatVorschau(_ name: String) -> AnyView? {
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) }
             .sheet(isPresented: .constant(true)) { UmfrageNeu { _, _, _ in } })
     case "chat-reise-teilen":
-        let k = ReiseKopf(id: "t_test", felder: ["name": "Testreise", "start": ChatBeispiel.tag(-2), "end": ChatBeispiel.tag(3),
-                                                 "members": [ChatBeispiel.ich], "owner": ChatBeispiel.ich])
+        let k = ChatBeispiel.reise
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [k]) }
             .sheet(isPresented: .constant(true)) {
                 ReiseTeilenWahl(reisen: [k], ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich], name: { m.name($0) }) { _, _ in }
+            })
+    case "chat-reise-rolle":
+        // zweiter Schritt wie die Web-App (cxTripDraw): Reise oben, darunter „anna bekommt die Reise“ und die Rollen
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [ChatBeispiel.reise]) }
+            .sheet(isPresented: .constant(true)) {
+                NavigationStack {
+                    ReiseTeilenRolleSeite(kopf: ChatBeispiel.reise, ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich], name: { m.name($0) }) { _, _ in }
+                }
             })
     default:
         return nil
@@ -38,6 +45,11 @@ func chatVorschau(_ name: String) -> AnyView? {
 
 enum ChatBeispiel {
     static let ich = "u_me"
+    /// Beispielreise (Daten und Ziele stehen wie im echten Dokument im JSON-Text)
+    static var reise: ReiseKopf {
+        let json = "{\"name\":\"Testreise\",\"start\":\"\(tag(-2))\",\"end\":\"\(tag(3))\",\"orte\":[{\"n\":\"New York\"}]}"
+        return ReiseKopf(id: "t_test", felder: ["name": "Testreise", "json": json, "members": [ich], "owner": ich])
+    }
 
     /// für #Preview: Seite mit Beispieldaten
     static func ansicht(_ name: String) -> AnyView {

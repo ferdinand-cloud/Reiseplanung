@@ -16,7 +16,8 @@ struct ChatSeite: View {
         NavigationStack(path: $pfad) {
             ChatListe(modell: modell, reisen: reisen.reisen, suche: suche, archiv: false)
                 .navigationTitle("Chats")
-                .searchable(text: $suche, prompt: "Suchen")
+                // Suche oben unter dem Titel wie die Web-App (iOS 26 legt sie sonst unten in die Leiste)
+                .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen")
                 .toolbar {
                     // „+“ wie die Web-App: Seite „Neuer Chat“ mit Feld „An:“ und Zeile „Neue Gruppe“
                     ToolbarItem(placement: .topBarTrailing) {
@@ -117,6 +118,8 @@ struct ChatListe: View {
                     }
                 }
                 .listStyle(.plain)
+                // keine Pfeile rechts in den Zeilen (Web-App zeigt keine)
+                .navigationLinkIndicatorVisibility(.hidden)
                 .leisteScrollen()
             }
         }

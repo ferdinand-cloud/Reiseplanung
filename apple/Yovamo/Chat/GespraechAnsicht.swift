@@ -126,7 +126,8 @@ struct GespraechAnsicht: View {
         .toolbar {
             // Kopf wie die Web-App: Bild und Name links neben Zurück, antippen = Chat-Info (Melden/Blockieren stehen dort)
             ToolbarItem(placement: .topBarLeading) {
-                Button { if modell.chat(cid) != nil { infoOffen = true } } label: { kopf(c) }
+                // fixedSize: sonst kürzt die Leiste den Namen auf null Breite (nur das Bild blieb sichtbar, Vergleich 13.12.)
+                Button { if modell.chat(cid) != nil { infoOffen = true } } label: { kopf(c).fixedSize() }
                     .buttonStyle(.plain)
                     .accessibilityHint("Chat-Info öffnen")
             }
