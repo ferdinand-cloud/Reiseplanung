@@ -33,14 +33,10 @@ struct ReiseAnsicht: View {
         .background(Farbe.grund)
         .navigationTitle(kopf.name.isEmpty ? "Reise" : kopf.name)
         .navigationBarTitleDisplayMode(.inline)
+        // Web: Zurück links, Zahnrad rechts über dem Titelbild; Name steht im Bild (kein Titel in der Leiste).
+        // Reisechat ist ein runder Knopf auf der Seite (nur mit Mitreisenden).
         .toolbar {
-            if !beobachter {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ReisechatKnopf(reise: kopf, uid: uid)
-                        .labelStyle(.iconOnly)
-                        .accessibilityLabel("Reisechat")
-                }
-            }
+            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: ReiseWeg.einstellungen) {
                     Image(systemName: "gearshape")
@@ -67,6 +63,10 @@ enum ReiseWeg: Hashable {
     case tag(String)
     case unterkuenfte
     case einstellungen
+    /// Mitreisende (Web `setm`, Tipp auf „Nur du“/Personen)
+    case personen
+    /// Einladen (Web `seti`): Verwalter laden Mitreisende ein, sonst Beobachter
+    case einladen
 }
 
 struct ReiseWegZiel: View {
@@ -89,12 +89,21 @@ struct ReiseWegZiel: View {
                 case .tag(let k): TagesplanSeite(reise: r, start: k, beobachter: beobachter)
                 case .unterkuenfte: UnterkuenfteSeite(reise: r, beobachter: beobachter)
                 case .einstellungen: ReiseEinstellungen(kopf: kopf, reise: r, personen: modell.personen, beobachter: beobachter)
+                case .personen: personen(beobachterListe: false)
+                case .einladen: personen(beobachterListe: !modell.darfVerwalten)
                 }
             } else {
                 ProgressView()
             }
         }
         .environment(modell)
+    }
+
+    private func personen(beobachterListe b: Bool) -> some View {
+        PersonenListe(titel: b ? "Beobachter" : "Mitreisende", uids: [], einladungen: [], personen: modell.personen,
+                      hinweis: b ? "Beobachter sehen die Reise und können kommentieren, aber nichts ändern."
+                                 : "Mitreisende planen mit. Admins verwalten zusätzlich Personen, Name und Status. Löschen kann nur der Besitzer.",
+                      reise: nil)
     }
 }
 

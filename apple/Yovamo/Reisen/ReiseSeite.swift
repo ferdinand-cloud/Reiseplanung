@@ -1,9 +1,11 @@
 import SwiftUI
 import YovamoKern
 
-/// Inhalt der Reiseseite (Vorbild `rspHTML`): Kopf mit Titelbild, Status, runde Knöpfe (Hauptaktion blau je nach Zeitpunkt),
-/// Tage als Pastellkreise, „Heute“ (nur laufend), Inseln „Reise“ und „Erinnerungen“.
-/// Beobachter: keine Planung, keine Unterkünfte (wie in der Web-App).
+/// Inhalt der Reiseseite, Aufbau 1:1 wie `rspHTML` der Web-App (09g-reiseseite.js, Ferdinand 13.12.2026: Aufbau wie Web,
+/// Optik/Tempo/Gesten wie Apple): Titelbild randlos bis unter die Statusleiste, Status mit Fortschrittsring + Personen,
+/// runde Knöpfe (laufend: Karte blau · Planer · Reisechat · Einladen; geplant: Planer blau; abgeschlossen: Rückblick blau ·
+/// Karte · Reisechat; Beobachter: Karte · Rückblick), Insel „Reise ankündigen“, Tage als Pastellkreise in einer Reihe,
+/// „Heute“ (nur laufend), Inseln „Reise“ (Orte & Gemerkt, Unterkünfte) und „Erinnerungen“ (Fotos, Rückblick), Aktivitäten.
 struct ReiseSeite: View {
     let kopf: ReiseKopf
     let reise: Reise
@@ -14,30 +16,46 @@ struct ReiseSeite: View {
     @State private var rueckblick = false
     @State private var gemerkt = false
     @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @Environment(\.reiseAufKarte) private var aufKarte
 
     private var heute: String { heuteSchluessel() }
     private var status: ReiseKopf.Status { kopf.status(heute: heute) }
     private var heuteTag: Tag? { reise.tage.first { $0.schluessel == heute } }
+    private var begonnen: Bool { !reise.start.isEmpty && reise.start <= heute }
+    /// eigene nachgetragene Reise: Checkliste statt Status und Knöpfe (wie `rnpOk` der Web-App)
+    private var checkliste: Bool { !beobachter && NachgetragenSeite.gilt(reise, kannAendern: modell?.kannAendern == true) }
+    private var ich: String { modell?.ich ?? "" }
+    private var mitreisende: [String] {
+        kopf.mitglieder.filter { !kopf.beobachter.contains($0) && $0 != ich }
+    }
+    /// Reisechat als Knopf nur, wenn mehr als eine Person mitreist (Web `rcMates(...).length > 1`)
+    private var chat: Bool { !beobachter && kopf.mitglieder.count - kopf.beobachter.count > 1 }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
-                TitelBild(reise: reise)
-                statusZeile
-                if !beobachter { knoepfe }
-                if !beobachter && status != .vorbei { ZieleAngebotHinweis(reise: reise) } // Gemerkt-Thread: aus gemerkten Zielen übernehmen
-                if !beobachter && NachgetragenSeite.gilt(reise, kannAendern: modell?.kannAendern == true) {
-                    NachgetragenInsel(reise: reise) { zuordnen = true } // Gemerkt-Thread: Checkliste nachgetragene Reise (09m)
+            VStack(spacing: 0) {
+                TitelBild(reise: reise, randlos: true)
+                VStack(spacing: 18) {
+                    if !checkliste {
+                        metaZeile
+                        knoepfe
+                    } else {
+                        NachgetragenInsel(reise: reise) { zuordnen = true } // Gemerkt-Thread: Checkliste nachgetragene Reise (09m)
+                    }
+                    if !beobachter && status != .vorbei && FirebaseStart.bereit { ankuendigen } // ohne Firebase (Vorschau) kein Auth-Aufruf
+                    if !beobachter && status != .vorbei { ZieleAngebotHinweis(reise: reise) } // Gemerkt-Thread: aus gemerkten Zielen übernehmen
+                    tage
+                    if status == .jetzt, let t = heuteTag { heuteInsel(t) }
+                    if !beobachter && !checkliste { reiseInsel }
+                    erinnerungen
+                    AktivitaetenInsel(reise: reise, beobachter: beobachter)
                 }
-                tage
-                if status == .jetzt, let t = heuteTag { heuteInsel(t) }
-                if !beobachter { reiseInsel }
-                erinnerungen
-                AktivitaetenInsel(reise: reise, beobachter: beobachter)
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 24)
         }
+        .ignoresSafeArea(edges: .top)
         .background(Farbe.grund)
         .fullScreenCover(item: $galerie) { g in
             FotoGalerie(reise: reise.id, fotos: g.fotos, aktuell: g.start, texte: reise.fotoTexte)
@@ -51,26 +69,54 @@ struct ReiseSeite: View {
         }
     }
 
-    // MARK: Status
+    // MARK: Status + Personen
 
-    private var statusZeile: some View {
+    private var metaZeile: some View {
         HStack(spacing: 8) {
-            Circle().fill(status == .jetzt ? Farbe.akzent : Farbe.leise.opacity(0.5)).frame(width: 8, height: 8)
-            Text(statusText)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Farbe.text)
-            Spacer()
+            HStack(spacing: 8) {
+                if let f = fortschritt {
+                    FortschrittRing(anteil: f)
+                } else {
+                    Circle().fill(Farbe.leise.opacity(0.5)).frame(width: 8, height: 8)
+                }
+                Text(statusText)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Farbe.text)
+                    .contentTransition(.numericText())
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 32)
+            .background(Farbe.feld, in: Capsule())
+            Spacer(minLength: 8)
             if beobachter {
                 Label("Beobachter", systemImage: "eye")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(Farbe.leise)
-            } else if kopf.mitglieder.count - kopf.beobachter.count > 1 {
-                Label("\(kopf.mitglieder.count - kopf.beobachter.count) Mitreisende", systemImage: "person.2")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Farbe.leise)
+            } else {
+                NavigationLink(value: ReiseWeg.personen) {
+                    Label(werText, systemImage: "person.2")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Farbe.leise)
+                        .lineLimit(1)
+                }
+                .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 4)
+    }
+
+    /// Fortschritt (Web R3-9): läuft = Tag x von n, geplant = Anteil geplanter Tage, abgeschlossen = voll
+    private var fortschritt: Double? {
+        let n = reise.tage.count
+        guard n > 0 else { return nil }
+        switch status {
+        case .jetzt: return heuteTag.map { Double($0.nummer) / Double(n) }
+        case .vorbei: return 1
+        case .geplant:
+            guard Datum.naechte(heute, reise.start) > 0 else { return nil }
+            let geplant = reise.tage.filter { !reise.echteStopps($0.schluessel).isEmpty }.count
+            return Double(geplant) / Double(n)
+        case .option: return nil
+        }
     }
 
     private var statusText: String {
@@ -80,7 +126,7 @@ struct ReiseSeite: View {
             if let t = heuteTag { return "Läuft · Tag \(t.nummer) von \(n)" }
             return "Läuft"
         case .vorbei: return "Abgeschlossen"
-        case .option: return "Option · ohne Termin"
+        case .option: return "Option"
         case .geplant:
             let bis = Datum.naechte(heute, reise.start)
             if bis > 0 { return "Geplant · in \(bis) \(bis == 1 ? "Tag" : "Tagen")" }
@@ -88,78 +134,124 @@ struct ReiseSeite: View {
         }
     }
 
+    /// „Nur du“ oder „Du, Anna, Ben +2“ (Web `rspMates`)
+    private var werText: String {
+        let m = mitreisende
+        guard !m.isEmpty else { return "Nur du" }
+        let namen = m.prefix(2).map { u in (FirebaseStart.bereit ? ProfilLader.shared.profil(u)?.name : nil) ?? modell?.personen.emails[u] ?? "Unbekannt" }
+        return "Du, " + namen.joined(separator: ", ") + (m.count > 2 ? " +\(m.count - 2)" : "")
+    }
+
     // MARK: Runde Knöpfe
 
     private var knoepfe: some View {
-        VStack(spacing: 12) {
-        HStack(alignment: .top, spacing: 18) {
-            if status == .jetzt, let t = heuteTag {
-                NavigationLink(value: ReiseWeg.tag(t.schluessel)) { BeschrifteterKnopf(symbol: "list.bullet", text: "Heute", haupt: true) }
-                NavigationLink(value: ReiseWeg.planer) { BeschrifteterKnopf(symbol: "calendar", text: "Planer") }
-            } else if status != .vorbei {
-                NavigationLink(value: ReiseWeg.planer) { BeschrifteterKnopf(symbol: "calendar", text: "Planer", haupt: true) }
+        HStack(alignment: .top, spacing: 0) {
+            if beobachter {
+                karteKnopf(haupt: true)
+                if begonnen { rueckblickKnopf(haupt: false) }
+            } else if status == .vorbei {
+                if begonnen { rueckblickKnopf(haupt: true) }
+                karteKnopf(haupt: !begonnen)
+                if chat { chatKnopf }
             } else {
-                // vorbei: Rückblick ist die Hauptaktion (Gemerkt/Rückblick-Thread: ReiseRueckblickSeite)
-                Button { rueckblick = true } label: { BeschrifteterKnopf(symbol: "play.circle", text: "Rückblick", haupt: true) }
-                NavigationLink(value: ReiseWeg.planer) { BeschrifteterKnopf(symbol: "calendar", text: "Planer") }
-            }
-            if status != .vorbei && !reise.istOption {
-                NavigationLink(value: ReiseWeg.unterkuenfte) {
-                    BeschrifteterKnopf(symbol: "bed.double", text: "Unterkünfte", zahl: reise.unterkunftKandidaten.count)
-                }
-            }
-            if modell?.kannAendern == true && reise.roh["nach"]?.istWahr == true {
-                // nachgetragene Reise: Fotos je Stadt zuordnen (Web `rnPhStart`)
-                Button { zuordnen = true } label: { BeschrifteterKnopf(symbol: "photo.on.rectangle", text: "Fotos zuordnen") }
-            } else if modell?.kannAendern == true && !reise.istOption {
-                Button { mediathek = true } label: { BeschrifteterKnopf(symbol: "photo.on.rectangle", text: "Fotos") }
-                    .accessibilityLabel("Fotos aus der Mediathek hinzufügen")
-            }
-            if status != .vorbei && modell != nil {
-                Button { gemerkt = true } label: { BeschrifteterKnopf(symbol: "bookmark", text: "Gemerkt") }
+                karteKnopf(haupt: status == .jetzt)
+                NavigationLink(value: ReiseWeg.planer) { BeschrifteterKnopf(symbol: "calendar", text: "Planer", haupt: status != .jetzt) }
+                    .frame(maxWidth: .infinity)
+                if chat { chatKnopf }
+                NavigationLink(value: ReiseWeg.einladen) { BeschrifteterKnopf(symbol: "person.badge.plus", text: "Einladen") }
+                    .frame(maxWidth: .infinity)
             }
         }
         .buttonStyle(.plain)
+    }
+
+    private func karteKnopf(haupt: Bool) -> some View {
+        Group {
+            if let aufKarte {
+                Button { aufKarte(kopf.id, status == .jetzt ? heuteTag?.schluessel : nil) } label: {
+                    BeschrifteterKnopf(symbol: "map", text: "Karte", haupt: haupt)
+                }
+            } else {
+                // ohne Karte (Vorschau): Tagesplan des passenden Tages
+                NavigationLink(value: ReiseWeg.tag(heuteTag?.schluessel ?? reise.tage.first?.schluessel ?? reise.start)) {
+                    BeschrifteterKnopf(symbol: "map", text: "Karte", haupt: haupt)
+                }
+            }
+        }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 4)
-        if status != .vorbei {
-            AnkuendigenKnopf(reise: kopf).buttonStyle(.glass) // Teilen-Thread: Reise ankündigen / Tipps (tmAnBtn)
+    }
+
+    private func rueckblickKnopf(haupt: Bool) -> some View {
+        Button { rueckblick = true } label: { BeschrifteterKnopf(symbol: "sparkles", text: "Rückblick", haupt: haupt) }
+            .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var chatKnopf: some View {
+        if let m = modell {
+            ReisechatKnopf(reise: kopf, uid: m.ich)
+                .labelStyle(RundBeschriftetStil())
+                .frame(maxWidth: .infinity)
         }
-        if status == .jetzt {
-            Button { rueckblick = true } label: { Label("Rückblick bis heute", systemImage: "play.circle") }
-                .buttonStyle(.glass)
-        }
-        }
+    }
+
+    // MARK: Reise ankündigen (Insel wie Web `anopen`/`antips`)
+
+    private var ankuendigen: some View {
+        let k = AnkuendigenModell.shared.knopf(quelle: kopf.id)
+        let unter: String? = k.laeuft ? (k.neu > 0 ? (k.neu == 1 ? "1 neuer Tipp" : "\(k.neu) neue Tipps") : "Angekündigt")
+            : k.id.isEmpty ? "Freunde schicken dir Tipps" : (k.neu > 0 ? (k.neu == 1 ? "1 neuer Tipp" : "\(k.neu) neue Tipps") : "Ankündigung beendet")
+        return AnkuendigenKnopf(reise: kopf)
+            .labelStyle(InselBeschriftetStil(unter: unter, akzent: k.id.isEmpty && !k.laeuft))
+            .buttonStyle(.plain)
     }
 
     // MARK: Tage
 
     @ViewBuilder private var tage: some View {
         if !reise.tage.isEmpty {
-            VStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 8) {
                 InselTitel(text: "Tage")
-                Insel {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 50), spacing: 6)], spacing: 10) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 13) {
                         ForEach(reise.tage) { t in
-                            NavigationLink(value: ReiseWeg.tag(t.schluessel)) {
-                                VStack(spacing: 4) {
-                                    TagKreis(nummer: t.nummer, groesse: 34)
-                                        .overlay(Circle().stroke(Farbe.text, lineWidth: t.schluessel == heute ? 2 : 0).padding(-3))
-                                    Text(Datum.kurz(t.schluessel).split(separator: " ").first.map(String.init) ?? "")
-                                        .font(.system(size: 11.5, weight: .medium))
-                                        .foregroundStyle(Farbe.leise)
-                                }
-                                .opacity(status == .jetzt && t.schluessel < heute ? 0.55 : 1)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Tag \(t.nummer), \(Datum.kurz(t.schluessel))")
+                            tagKnopf(t)
                         }
                     }
-                    .padding(14)
+                    .padding(.horizontal, 2)
+                    .padding(.vertical, 3)
                 }
+                .scrollClipDisabled()
             }
         }
+    }
+
+    /// „So 13.“ (Web `rspDays`: Wochentag + Tag)
+    static func tagLabel(_ k: String) -> String {
+        let s = Datum.kurz(k)
+        guard let p = s.firstIndex(of: ".") else { return s }
+        return String(s[...p])
+    }
+
+    private func tagKnopf(_ t: Tag) -> some View {
+        let jetzt = t.schluessel == heute && status == .jetzt
+        let inhalt = VStack(spacing: 5) {
+            TagKreis(nummer: t.nummer, groesse: 36)
+                .overlay(Circle().stroke(Farbe.akzent, lineWidth: jetzt ? 2 : 0).padding(-3))
+            Text(Self.tagLabel(t.schluessel))
+                .font(.system(size: 12, weight: jetzt ? .semibold : .regular))
+                .foregroundStyle(jetzt ? Farbe.text : Farbe.leise)
+        }
+        .opacity(status == .jetzt && t.schluessel < heute ? 0.55 : 1)
+        .contentShape(Rectangle())
+        return Group {
+            if let aufKarte {
+                Button { aufKarte(kopf.id, t.schluessel) } label: { inhalt }
+            } else {
+                NavigationLink(value: ReiseWeg.tag(t.schluessel)) { inhalt }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Tag \(t.nummer), \(Datum.kurz(t.schluessel))")
     }
 
     // MARK: Heute
@@ -167,37 +259,45 @@ struct ReiseSeite: View {
     private func heuteInsel(_ t: Tag) -> some View {
         let stopps = reise.echteStopps(t.schluessel)
         let ziel = reise.planZiele.first { ($0.von ?? reise.start) <= t.schluessel && t.schluessel <= ($0.bis ?? reise.ende) }
-        return NavigationLink(value: ReiseWeg.tag(t.schluessel)) {
-            Insel {
-                HStack(spacing: 10) {
-                    TagKreis(nummer: t.nummer)
-                    Text("Heute" + (ziel.map { " · \($0.name)" } ?? ""))
-                        .font(.system(size: 15.5, weight: .semibold))
-                        .foregroundStyle(Farbe.text)
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise.opacity(0.6))
-                }
-                .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 8)
+        let inhalt = Insel {
+            HStack(spacing: 10) {
+                TagKreis(nummer: t.nummer)
+                Text("Heute" + (ziel.map { " · \($0.name)" } ?? ""))
+                    .font(.system(size: 15.5, weight: .semibold))
+                    .foregroundStyle(Farbe.text)
+                    .lineLimit(1)
+                Spacer()
+                Text("Tagesplan").font(.system(size: 14)).foregroundStyle(Farbe.leise)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise.opacity(0.6))
+            }
+            .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 8)
+            VStack(alignment: .leading, spacing: 9) {
                 if stopps.isEmpty {
                     Text("Für heute ist noch nichts geplant")
-                        .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
-                        .padding(.horizontal, 16).padding(.bottom, 14)
+                        .font(.system(size: 14)).foregroundStyle(Farbe.leise)
                 } else {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(stopps.prefix(4)) { o in
-                            HStack(spacing: 10) {
-                                Circle().fill(Farbe.tag(t.nummer)).frame(width: 7, height: 7)
-                                Text(o.name).font(.system(size: 14.5)).foregroundStyle(Farbe.text)
-                                    .strikethrough(reise.erledigt(o.id), color: Farbe.leise)
-                                    .opacity(reise.erledigt(o.id) ? 0.55 : 1)
-                            }
-                        }
-                        if stopps.count > 4 {
-                            Text("+\(stopps.count - 4) weitere").font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                    ForEach(stopps.prefix(4)) { o in
+                        HStack(spacing: 12) {
+                            Circle().fill(Farbe.tag(t.nummer)).frame(width: 8, height: 8)
+                            Text(o.name).font(.system(size: 15)).foregroundStyle(Farbe.text)
+                                .strikethrough(reise.erledigt(o.id), color: Farbe.leise)
+                                .opacity(reise.erledigt(o.id) ? 0.55 : 1)
                         }
                     }
-                    .padding(.horizontal, 20).padding(.bottom, 14)
+                    if stopps.count > 4 {
+                        Text("+\(stopps.count - 4) weitere").font(.system(size: 14)).foregroundStyle(Farbe.leise)
+                    }
                 }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20).padding(.bottom, 16)
+        }
+        // Web: Tipp öffnet die Karte am Tag mit dem Tagesplan
+        return Group {
+            if let aufKarte {
+                Button { aufKarte(kopf.id, t.schluessel) } label: { inhalt }
+            } else {
+                NavigationLink(value: ReiseWeg.tag(t.schluessel)) { inhalt }
             }
         }
         .buttonStyle(.plain)
@@ -206,30 +306,27 @@ struct ReiseSeite: View {
     // MARK: Reise
 
     private var reiseInsel: some View {
-        let orte = reise.orte.values.filter { $0.art != "hotel" && !$0.istPlatzhalter && $0.unterortVon == nil }.count
-        let gemerkt = reise.gemerkt.count
+        let orte = reise.orte.values.filter { $0.art != "hotel" && $0.kategorie != "hotel" }.count
         let nh = reise.hotels.count
-        return VStack(spacing: 6) {
+        return VStack(alignment: .leading, spacing: 8) {
             InselTitel(text: "Reise")
             Insel {
-                InselZeile(titel: "Orte & Gemerkt",
-                           unter: orte == 0 ? "Noch keine Orte" : "\(orte) \(orte == 1 ? "Ort" : "Orte") · \(gemerkt) gemerkt",
-                           pfeil: false) { SymbolKreis(symbol: "mappin") }
-                if status != .vorbei && !reise.istOption {
+                Button { gemerkt = true } label: {
+                    InselZeile(titel: "Orte & Gemerkt", unter: orte == 0 ? "Noch keine Orte" : "\(orte) \(orte == 1 ? "Ort" : "Orte")") {
+                        SymbolKreis(symbol: "mappin")
+                    }
+                }
+                .buttonStyle(.plain)
+                .disabled(modell == nil)
+                if status != .vorbei {
                     InselLinie()
                     NavigationLink(value: ReiseWeg.unterkuenfte) {
                         InselZeile(titel: "Unterkünfte",
-                                   unter: nh == 0 ? "Noch keine Unterkunft" : "\(nh) \(nh == 1 ? "Unterkunft" : "Unterkünfte") · \(reise.naechteGebucht) von \(reise.naechteGesamt) Nächten") {
+                                   unter: nh == 0 ? "Noch keine Unterkunft" : "\(nh) \(nh == 1 ? "Unterkunft" : "Unterkünfte")") {
                             SymbolKreis(symbol: "bed.double")
                         }
                     }
                     .buttonStyle(.plain)
-                }
-                if !reise.fluege.isEmpty {
-                    InselLinie()
-                    InselZeile(titel: "Flüge", unter: reise.fluege.map(\.titel).joined(separator: " · "), pfeil: false) {
-                        SymbolKreis(symbol: "airplane")
-                    }
                 }
             }
         }
@@ -239,25 +336,69 @@ struct ReiseSeite: View {
 
     @ViewBuilder private var erinnerungen: some View {
         let fotos = alleFotos
-        if !fotos.isEmpty {
-            VStack(spacing: 6) {
+        // Rückblick als Zeile nur, wenn er nicht schon oben als Knopf steht (Web: keine Doppelungen)
+        let rueckblickZeile = begonnen && !(beobachter || status == .vorbei)
+        let hinzufuegen = modell?.kannAendern == true && !reise.istOption && !beobachter
+        if !fotos.isEmpty || rueckblickZeile {
+            VStack(alignment: .leading, spacing: 8) {
                 InselTitel(text: "Erinnerungen")
-                Insel {
-                    InselZeile(titel: "Fotos", unter: fotos.count == 1 ? "1 Foto" : "\(fotos.count) Fotos", pfeil: false) {
-                        SymbolKreis(symbol: "square.grid.2x2")
-                    }
-                    HStack(spacing: 6) {
-                        ForEach(fotos.suffix(4).reversed(), id: \.self) { f in
-                            Button { galerie = GalerieAuswahl(fotos: fotos, start: f) } label: {
-                                FotoKachel(reise: reise.id, foto: f, kante: 72)
+                if !fotos.isEmpty {
+                    Insel {
+                        Button { galerie = GalerieAuswahl(fotos: fotos, start: fotos[0]) } label: {
+                            InselZeile(titel: "Fotos", unter: fotos.count == 1 ? "1 Foto" : "\(fotos.count) Fotos") {
+                                SymbolKreis(symbol: "square.grid.2x2")
                             }
-                            .buttonStyle(.plain)
                         }
+                        .buttonStyle(.plain)
+                        HStack(spacing: 6) {
+                            ForEach(fotos.suffix(4).reversed(), id: \.self) { f in
+                                Button { galerie = GalerieAuswahl(fotos: fotos, start: f) } label: {
+                                    FotoKachel(reise: reise.id, foto: f, kante: 72)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            if fotos.count > 4 {
+                                Text("+\(fotos.count - 4)")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(Farbe.leise)
+                                    .frame(width: 72, height: 72)
+                                    .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, hinzufuegen ? 4 : 14)
+                        if hinzufuegen { fotosHinzu }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 14)
+                }
+                if rueckblickZeile {
+                    Insel {
+                        Button { rueckblick = true } label: {
+                            InselZeile(titel: "Rückblick",
+                                       unter: "Bisher: Tag 1" + ((heuteTag?.nummer ?? 1) > 1 ? "–\(heuteTag!.nummer)" : "")) {
+                                SymbolKreis(symbol: "sparkles")
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
+        }
+    }
+
+    /// Fotos aus der Mediathek (in der Web-App über Tagesplan/Liste; in der App hier, damit der Weg nicht fehlt)
+    private var fotosHinzu: some View {
+        VStack(spacing: 0) {
+            InselLinie()
+            Button {
+                if reise.roh["nach"]?.istWahr == true { zuordnen = true } else { mediathek = true }
+            } label: {
+                InselZeile(titel: reise.roh["nach"]?.istWahr == true ? "Fotos zuordnen" : "Fotos hinzufügen") {
+                    SymbolKreis(symbol: "plus")
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Fotos aus der Mediathek hinzufügen")
         }
     }
 
@@ -274,6 +415,27 @@ struct ReiseSeite: View {
     }
 }
 
+/// Karte am Tag öffnen (Reise-ID, Tag oder nil). Setzt die Hauptseite (Haupt-Thread: Reiter Karte wählen, Reise und Tag
+/// übernehmen); ohne Wert führen die Knöpfe zum Tagesplan.
+extension EnvironmentValues {
+    @Entry var reiseAufKarte: (@MainActor @Sendable (String, String?) -> Void)? = nil
+}
+
+/// Fortschrittsring vor dem Status (Web `rspRing`)
+struct FortschrittRing: View {
+    let anteil: Double
+    var body: some View {
+        ZStack {
+            Circle().stroke(Farbe.leise.opacity(0.25), lineWidth: 2.5)
+            Circle().trim(from: 0, to: max(0.02, min(1, anteil)))
+                .stroke(Farbe.akzent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(width: 17, height: 17)
+        .accessibilityHidden(true)
+    }
+}
+
 struct GalerieAuswahl: Identifiable {
     let fotos: [String]
     let start: String
@@ -283,6 +445,8 @@ struct GalerieAuswahl: Identifiable {
 /// Titelbild der Reise (`cover.ph`) oder Pastellfläche mit Anfangsbuchstaben, darüber Name und Zeitraum
 struct TitelBild: View {
     let reise: Reise
+    /// Reiseseite: randlos bis unter die Statusleiste, größerer Name (Web `.rsp-hero`)
+    var randlos = false
     @State private var bild: UIImage?
 
     var body: some View {
@@ -302,17 +466,17 @@ struct TitelBild: View {
             LinearGradient(colors: [.clear, .black.opacity(bild == nil ? 0.15 : 0.45)], startPoint: .center, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 3) {
                 Text(reise.name.isEmpty ? "Reise" : reise.name)
-                    .font(.system(size: 24, weight: .bold))
+                    .font(.system(size: randlos ? 30 : 24, weight: .bold))
                     .foregroundStyle(.white)
                     .lineLimit(2)
                 if let z = untertitel {
-                    Text(z).font(.system(size: 13.5, weight: .medium)).foregroundStyle(.white.opacity(0.9))
+                    Text(z).font(.system(size: randlos ? 15 : 13.5, weight: .medium)).foregroundStyle(.white.opacity(0.9))
                 }
             }
-            .padding(18)
+            .padding(randlos ? 20 : 18)
         }
-        .frame(height: 200)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .frame(height: randlos ? 270 : 200)
+        .clipShape(RoundedRectangle(cornerRadius: randlos ? 0 : 24, style: .continuous))
         .task(id: reise.titelbildAnzeige) {
             guard let f = reise.titelbildAnzeige else { bild = nil; return }
             bild = await FotoLader.shared.bild(reise: reise.id, foto: f, kante: 400)

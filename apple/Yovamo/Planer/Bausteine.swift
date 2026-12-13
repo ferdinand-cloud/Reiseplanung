@@ -140,6 +140,60 @@ struct BeschrifteterKnopf: View {
     }
 }
 
+/// Label fremder Knöpfe (z. B. Reisechat) als runder Knopf mit Text darunter, gleich wie `BeschrifteterKnopf`
+struct RundBeschriftetStil: LabelStyle {
+    var haupt = false
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 6) {
+            configuration.icon
+                .font(.system(size: 19, weight: .regular))
+                .foregroundStyle(haupt ? .white : Farbe.text)
+                .frame(width: 54, height: 54)
+                .background(haupt ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(uiColor: .secondarySystemGroupedBackground)), in: Circle())
+            configuration.title
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(Farbe.text)
+                .lineLimit(1)
+        }
+        .frame(minWidth: 64)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Label fremder Knöpfe als Insel-Zeile (Web `.rsp-row` in `.rsp-isl`): Symbol im Kreis (Akzent = blau gefüllt),
+/// Titel, Unterzeile, Pfeil
+struct InselBeschriftetStil: LabelStyle {
+    var unter: String? = nil
+    var akzent = false
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 12) {
+            configuration.icon
+                .font(.system(size: 14, weight: .regular))
+                .foregroundStyle(akzent ? .white : Farbe.leise)
+                .frame(width: 32, height: 32)
+                .background(akzent ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld), in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                configuration.title
+                    .font(.system(size: 15.5, weight: .medium))
+                    .foregroundStyle(Farbe.text)
+                if let unter {
+                    Text(unter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                }
+            }
+            Spacer(minLength: 6)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Farbe.leise.opacity(0.6))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 11)
+        .frame(minHeight: 52)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .contentShape(Rectangle())
+    }
+}
+
 /// SF Symbols für Verkehrsmittel und Wege
 enum WegSymbol {
     static func ziel(_ v: ZielVerkehr) -> String {

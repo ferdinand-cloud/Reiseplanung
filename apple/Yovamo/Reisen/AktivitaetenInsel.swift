@@ -70,7 +70,7 @@ struct AktivitaetenInsel: View {
                 }
             }
         }
-        .task(id: reise.id) { kommentare.starten(reise: reise.id, mitPrivat: !beobachter) }
+        .task(id: reise.id) { if FirebaseStart.bereit { kommentare.starten(reise: reise.id, mitPrivat: !beobachter) } } // Vorschau ohne Firebase
         .sheet(item: $ort) { o in OrtBlatt(reise: reise, ort: o, tag: reise.tag(von: o.id) ?? "").environment(modell) }
     }
 
