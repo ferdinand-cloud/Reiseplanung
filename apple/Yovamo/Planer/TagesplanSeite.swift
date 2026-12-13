@@ -32,9 +32,16 @@ struct TagesplanSeite: View {
 
     private var kannAendern: Bool { !beobachter && (modell?.kannAendern ?? false) }
 
-    init(reise: Reise, start: String, beobachter: Bool) {
+    /// Im Kartenbereich „Plan“ (wie Web): kompakter Kopf „2 Stopps · 2,3 km / 0 von 2 erledigt“ mit × rechts,
+    /// ohne Navigationsleiste und Tagesreihe. Tag (Tag-Kapsel der Karte) und Schließen kommen von außen.
+    let imKartenBereich: (() -> Void)?
+    private let startTag: String
+
+    init(reise: Reise, start: String, beobachter: Bool, imKartenBereich: (() -> Void)? = nil) {
         self.reise = reise
         self.beobachter = beobachter
+        self.imKartenBereich = imKartenBereich
+        self.startTag = start
         _tag = State(initialValue: start)
     }
 
@@ -57,39 +64,19 @@ struct TagesplanSeite: View {
         }
         .background(Farbe.grund)
         .safeAreaInset(edge: .top, spacing: 0) {
-            if reise.tage.count > 1 { TagesLeiste(tage: reise.tage, gewaehlt: $tag) }
+            if imKartenBereich == nil && reise.tage.count > 1 { TagesLeiste(tage: reise.tage, gewaehlt: $tag) }
         }
+        .toolbar(imKartenBereich == nil ? .automatic : .hidden, for: .navigationBar)
+        .onChange(of: startTag) { _, neu in tag = neu }
         .ohneLeiste()
         .navigationTitle(aktuell.map { "Tag \($0.nummer) · \(Datum.kurz($0.schluessel))" } ?? "Tagesplan")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if aktuell != nil && kannAendern {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button { reihenfolgeOffen = true } label: { Label("Reihenfolge ändern", systemImage: "arrow.up.arrow.down") }
-                            .disabled((reise.roh["order"]?[tag]?.textListe ?? []).isEmpty && reise.tagesStart(tag) == nil)
-                        Divider()
-                        Button { tagebuchOffen = true } label: {
-                            Label(reise.tagebuch(tag) == nil ? "Tagebuch schreiben" : "Tagebuch ändern", systemImage: "book")
-                        }
-                        if anreisetag {
-                            Toggle(isOn: Binding(get: { reise.startImHotel(tag) }, set: { an in
-                                reiseAendern(.imHotelStarten(tag: tag, an: an), modell, frage: $frage, meldung: $meldung)
-                            })) { Label("Im Hotel starten", systemImage: "bed.double") }
-                        }
-                    } label: { Image(systemName: "ellipsis") }
-                    .accessibilityLabel("Tag bearbeiten")
-                }
+                ToolbarItem(placement: .topBarTrailing) { tagMenue }
             }
             if aktuell != nil {
-                ToolbarItem(placement: .topBarTrailing) {
-                    let spaeter = TagesRueckblick.zukunft(tag, heute: heuteSchluessel())
-                    Button { if spaeter { spaeterHinweis = true } else { rueckblick = true } } label: {
-                        Image(systemName: "play.circle")
-                    }
-                    .opacity(spaeter ? 0.4 : 1)
-                    .accessibilityLabel(tag == heuteSchluessel() ? "Heute bisher" : "Rückblick")
-                }
+                ToolbarItem(placement: .topBarTrailing) { rueckblickKnopf }
             }
         }
         .fullScreenCover(isPresented: $rueckblick) { TagesRueckblickSeite(reise: reise, tag: tag).environment(modell) }
@@ -226,6 +213,32 @@ struct TagesplanSeite: View {
         reiseAendern(.reihenfolge(tag: t.schluessel, ids: n), modell, frage: $frage, meldung: $meldung)
     }
 
+    private var tagMenue: some View {
+        Menu {
+            Button { reihenfolgeOffen = true } label: { Label("Reihenfolge ändern", systemImage: "arrow.up.arrow.down") }
+                .disabled((reise.roh["order"]?[tag]?.textListe ?? []).isEmpty && reise.tagesStart(tag) == nil)
+            Divider()
+            Button { tagebuchOffen = true } label: {
+                Label(reise.tagebuch(tag) == nil ? "Tagebuch schreiben" : "Tagebuch ändern", systemImage: "book")
+            }
+            if anreisetag {
+                Toggle(isOn: Binding(get: { reise.startImHotel(tag) }, set: { an in
+                    reiseAendern(.imHotelStarten(tag: tag, an: an), modell, frage: $frage, meldung: $meldung)
+                })) { Label("Im Hotel starten", systemImage: "bed.double") }
+            }
+        } label: { Image(systemName: "ellipsis") }
+        .accessibilityLabel("Tag bearbeiten")
+    }
+
+    @ViewBuilder private var rueckblickKnopf: some View {
+        let spaeter = TagesRueckblick.zukunft(tag, heute: heuteSchluessel())
+        Button { if spaeter { spaeterHinweis = true } else { rueckblick = true } } label: {
+            Image(systemName: "play.circle")
+        }
+        .opacity(spaeter ? 0.4 : 1)
+        .accessibilityLabel(tag == heuteSchluessel() ? "Heute bisher" : "Rückblick")
+    }
+
     // MARK: Kopf
 
     /// Web-Kopf des Tagesplans: „2 Stopps · 2,3 km“, darunter „0 von 2 erledigt“ (Beobachter: Anzahl Orte)
@@ -245,7 +258,8 @@ struct TagesplanSeite: View {
         }
         if reise.planZiele.filter({ $0.von != nil }).count > 1, !ziele.isEmpty { unten.append(ziele.map(\.name).joined(separator: " → ")) }
         if !stopps.isEmpty && !beobachter { unten.append("\(fertig) von \(stopps.count) erledigt") }
-        return VStack(alignment: .leading, spacing: 2) {
+        return HStack(alignment: .top, spacing: 8) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(oben)
                 .font(.system(size: 16.5, weight: .medium))
                 .foregroundStyle(Farbe.text)
@@ -258,6 +272,14 @@ struct TagesplanSeite: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        if let zu = imKartenBereich {
+            if kannAendern { tagMenue.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large) }
+            Button(role: .close) { zu() } label: { Image(systemName: "xmark") }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
+        }
+        }
         .padding(.horizontal, 6)
         .padding(.top, 10)
     }
