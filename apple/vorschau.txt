@@ -49,6 +49,10 @@ profil-einstellungen
 profil-mitteilungen
 entdecken
 foto
+anmelden
+konto-erstellen
+passwort-vergessen
+konto-bestaetigen
 
 
 # Gemerkt/Rückblick
