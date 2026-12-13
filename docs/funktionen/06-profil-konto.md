@@ -19,7 +19,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Zahnrad | Konto & Einstellungen (6.5) | `09` · openacct · G | ✅ |
 | Highlights | eigene Highlights (6.6) | `09c` · C | ✅ |
 | Reiter | wechseln | `09` · pftab · G | ✅ `ProfilTeile` |
-| Alle / Beobachtet / Ziele / Status | filtern | `09` · pfstat/pfstatpick · G | ✅ (Status-Filter prüfen) |
+| Alle / Beobachtet / Ziele / Status | filtern | `09` · pfstat/pfstatpick · G | ✅ `ProfilSeite` (Status-Menü Aktuell/In Planung/Option/Abgeschlossen mit Zahl, Mehrfachauswahl, ab 2 Reisen) |
 | Zeitleiste \| Kacheln | Ansicht umschalten | `09` · pfview · G | ✅ |
 | Neue Reise / Reise nachtragen | 04 › 4.3 / 4.7 | `09` · pfnew/rnopen · G | ✅ |
 | Reise-Kachel antippen | Reiseseite (Kachel wächst) | `09` · pfopen · G | ✅ |
@@ -124,5 +124,5 @@ Melden (Grund wählen) für Profil, Kommentar, Nachricht, Foto; Blockieren (Rüc
 2. Einstellungen: ~~Gerätezugriff~~, ~~Zwischenspeicher~~ erledigt 13.12.; Offline-Karten/Stadtpakete offen (Offline-Thema)
 3. Daten (Sicherung laden/sichern, alle Daten herunterladen, Fehlerprotokoll) – prüfen
 4. ~~Hilfe und Feedback senden~~ erledigt 13.12.
-5. Dein Reisejahr (Story), Status-Filter der Reisen, Profil teilen per Link – prüfen
+5. Dein Reisejahr (Story), Profil teilen per Link – prüfen; ~~Status-Filter~~ erledigt 13.12.
 6. Push-Einstellungen – erst mit Apple-Konto

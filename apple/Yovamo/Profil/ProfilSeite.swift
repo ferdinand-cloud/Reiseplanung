@@ -195,12 +195,14 @@ private struct EigeneReisen: View {
     @Binding var nachtragen: Bool
     let zurKarte: () -> Void
     @State private var beobachtet = false
+    @State private var statusWahl: Set<ReiseKopf.Status> = []   // Web: pfStat (Mehrfachauswahl, leer = alle)
     @AppStorage("rp-pfview") private var ansicht = "tl"   // wie localStorage pfView: tl = Zeitleiste, grid = Kacheln
 
     var body: some View {
         let eigene = modell.reisen.filter { !$0.istBeobachter(uid) }
         let obs = modell.reisen.filter { $0.istBeobachter(uid) }
-        let liste = beobachtet ? obs : eigene
+        let heute = heuteSchluessel()
+        let liste = beobachtet ? obs : (statusWahl.isEmpty ? eigene : eigene.filter { statusWahl.contains($0.status(heute: heute)) })
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 HStack(spacing: 6) {
@@ -208,6 +210,9 @@ private struct EigeneReisen: View {
                     Kapsel(text: "Beobachtet", zahl: obs.isEmpty ? nil : obs.count, an: beobachtet) { beobachtet = true }
                     NavigationLink(value: ZieleListeZiel()) { KapselText(text: "Ziele") }
                         .buttonStyle(.plain)
+                    if !beobachtet && (eigene.count > 1 || !statusWahl.isEmpty) {
+                        statusMenue(eigene, heute: heute)
+                    }
                 }
                 Spacer(minLength: 0)
                 AnsichtUmschalter(ansicht: $ansicht)
@@ -221,6 +226,8 @@ private struct EigeneReisen: View {
                 LadeUmriss()
             } else if let f = modell.fehler {
                 ProfilLeer(text: f)
+            } else if !beobachtet && !statusWahl.isEmpty && liste.isEmpty {
+                ProfilLeer(text: "Keine Reisen mit diesem Status.")
             } else if beobachtet && liste.isEmpty {
                 ProfilLeer(text: "Du beobachtest noch keine Reise. Wenn dich jemand als Beobachter einlädt, erscheint sie hier.")
             } else if ansicht == "grid" {
@@ -256,6 +263,40 @@ private struct EigeneReisen: View {
                 }
             }
         }
+    }
+
+    /// Status-Filter wie `pfStatMenu`: Alle · Aktuell · In Planung · Option · Abgeschlossen, mit Zahl
+    private func statusMenue(_ eigene: [ReiseKopf], heute: String) -> some View {
+        let arten: [(ReiseKopf.Status, String)] = [(.jetzt, "Aktuell"), (.geplant, "In Planung"), (.option, "Option"), (.vorbei, "Abgeschlossen")]
+        let titel = statusWahl.isEmpty ? nil : statusWahl.count == 1 ? arten.first { statusWahl.contains($0.0) }?.1 : "\(statusWahl.count) Status"
+        return Menu {
+            Button { statusWahl = [] } label: {
+                if statusWahl.isEmpty { Label("Alle", systemImage: "checkmark") } else { Text("Alle") }
+            }
+            ForEach(arten, id: \.0) { a in
+                let n = eigene.filter { $0.status(heute: heute) == a.0 }.count
+                Button {
+                    if statusWahl.contains(a.0) { statusWahl.remove(a.0) } else { statusWahl.insert(a.0) }
+                } label: {
+                    if statusWahl.contains(a.0) { Label("\(a.1) (\(n))", systemImage: "checkmark") } else { Text("\(a.1) (\(n))") }
+                }
+            }
+        } label: {
+            if let titel {
+                HStack(spacing: 4) { Text(titel); Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)) }
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Color(uiColor: .systemBackground))
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(Farbe.text, in: Capsule())
+            } else {
+                Image(systemName: "line.3.horizontal.decrease").font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Farbe.text)
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(Farbe.feld, in: Capsule())
+            }
+        }
+        .menuActionDismissBehavior(.disabled)
+        .accessibilityLabel("Status")
     }
 
     struct Gruppe { let titel: String; let reisen: [ReiseKopf] }
