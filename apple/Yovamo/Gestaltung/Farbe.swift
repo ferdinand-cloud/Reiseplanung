@@ -3,7 +3,9 @@ import UIKit
 
 /// Designsprache „Helles Glas, Pastell-Tage“ (gewählt 07.12.2026), Werte wie src/app.css (letzte Schicht).
 /// Akzent nur für: gewählter Knopf, Haken, Zähler-Punkte, eine Hauptaktion je Bereich.
-enum Farbe {
+/// nonisolated: UIKit/SwiftUI lösen dynamische Farben auch im Hintergrund auf (com.apple.SwiftUI.AsyncRenderer).
+/// Mit dem MainActor-Standard stürzte die App dort ab (_dispatch_assert_queue_fail, 13.12.2026).
+nonisolated enum Farbe {
     static let text = dyn(hell: 0x1C1C1E, dunkel: 0xF2F2F7)
     static let leise = dyn(hell: 0x7E8088, dunkel: 0x98989F)
     static let akzent = dyn(hell: 0x4F74B3, dunkel: 0x8BA9DD)
@@ -16,16 +18,18 @@ enum Farbe {
     static func tag(_ nummer: Int) -> Color { tage[((nummer - 1) % 7 + 7) % 7] }
 
     private static func dyn(hell: UInt32, dunkel: UInt32) -> Color {
-        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dunkel) : UIColor(hex: hell) })
+        Color(uiColor: UIColor { @Sendable merkmale in
+            merkmale.userInterfaceStyle == .dark ? UIColor(hex: dunkel) : UIColor(hex: hell)
+        })
     }
 }
 
 extension Color {
-    init(hex: UInt32) { self.init(uiColor: UIColor(hex: hex)) }
+    nonisolated init(hex: UInt32) { self.init(uiColor: UIColor(hex: hex)) }
 }
 
 extension UIColor {
-    convenience init(hex: UInt32) {
+    nonisolated convenience init(hex: UInt32) {
         self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
                   blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
     }

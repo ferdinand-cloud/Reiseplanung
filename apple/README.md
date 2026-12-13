@@ -44,8 +44,9 @@ Wer welchen Ordner baut: `ZUSTAENDIGKEIT.md`.
 
 ## Regeln für diese App
 
-- **Nur lesen**, bis der Privatsphäre-Filter auf dem Server läuft (Backend-Plan Schritt 4, Phase 2). Erst dann schreibt die App Reisen.
+- **Schreiben** von Reisen nur nach docs/DATENMODELL.md „Reise schreiben ohne eigenen Filter“ (nur `priv/data`, Server-Filter pubSchreiben ist seit 13.12.2026 live).
 - Reise-JSON: unbekannte Schlüssel nie weglassen (siehe DATENMODELL.md).
 - Bilder nie per `downloadURL`, sondern `Reference.data` (Regeln).
 - **App Check:** Wird es erzwungen, braucht die iPhone-App App Attest (bezahltes Konto) oder einen Debug-Token aus der Konsole – vorher prüfen, sonst ist die App ausgesperrt.
 - Gestaltung: „Helles Glas, Pastell-Tage“ (`Gestaltung/Farbe.swift`), × rechts, Hauptaktion unten volle Breite. Bewegungen: iOS-eigene (System-Sheets, Wischen zurück), Ziele aus `docs/BEWEGUNG.md` gelten sinngemäß.
+- **Swift 6 / MainActor-Standard – Absturzfalle:** Alles, was UIKit oder SwiftUI im Hintergrund aufruft, muss `nonisolated` sein: dynamische Farben (`UIColor { … }`), `Shape.path`, Layouts, Werte-Typen in `ForEach`/`Map`, `scrollTransition`/`visualEffect`-Closures, `TimelineView`-Inhalte. Sonst EXC_BREAKPOINT in `_dispatch_assert_queue_fail` auf `com.apple.SwiftUI.AsyncRenderer` (13.12.2026, Ursache war `Farbe.dyn`). Der Simulator-Test der Action findet das nicht immer.
