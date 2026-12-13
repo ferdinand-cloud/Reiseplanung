@@ -1,0 +1,176 @@
+import Foundation
+import Testing
+@testable import YovamoKern
+
+@Suite("Chat: Daten und Logik wie die Web-App")
+struct ChatTests {
+    let ich = "aaa"
+    let du = "bbb"
+    func name(_ u: String) -> String { ["aaa": "Ferdinand", "bbb": "Hannah", "ccc": "Max"][u] ?? "Freund" }
+
+    var berlin: Calendar {
+        var k = Calendar(identifier: .gregorian)
+        k.locale = Locale(identifier: "de_DE")
+        k.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        return k
+    }
+
+    func d(_ x: [String: Any]) -> [String: Any] { x }
+    func chat(_ id: String, _ felder: [String: Any]) -> Chat { Chat(id: id, felder: felder, ich: ich) }
+    func msg(_ id: String, _ felder: [String: Any]) -> ChatNachricht { ChatNachricht(id: id, felder: felder) }
+
+    @Test func kennungen() {
+        #expect(ChatKennung.zweier("zz", "aa") == "aa_zz")
+        #expect(ChatKennung.istGruppe("gabc123"))
+        #expect(!ChatKennung.istGruppe("aaa_bbb"))
+        #expect(!ChatKennung.istGruppe("g"))
+        #expect(ChatKennung.reisechat("Ab-C_9") == "gtabc9")
+    }
+
+    @Test func chatDokumentLesen() {
+        let c = chat("aaa_bbb", [
+            "members": ["aaa", "bbb"], "names": ["bbb": "Hannah"], "at": NSNumber(value: 1_765_000_000_000 as Int64),
+            "last": d(["t": "Hallo", "from": "bbb", "at": 1_765_000_000_000 as Int64]),
+            "dl": ["bbb": 5], "read": ["aaa": 7], "mute": ["aaa": true], "hide": ["aaa": ["m1": true]],
+            "pin": ["id": "m9", "t": "Treffpunkt", "from": "bbb"]
+        ])
+        #expect(!c.gruppe)
+        #expect(c.partner(ich: ich) == du)
+        #expect(c.letzte?.text == "Hallo")
+        #expect(c.zugestellt[du] == 5)
+        #expect(c.altGelesen == 7)
+        #expect(c.altEinstellung.stumm == true)
+        #expect(c.altEinstellung.verborgen == ["m1"])
+        #expect(c.fixiert?.id == "m9")
+    }
+
+    @Test func ungelesen() {
+        let c = chat("aaa_bbb", ["members": ["aaa", "bbb"], "last": d(["t": "x", "from": "bbb", "at": 100])])
+        #expect(ChatLogik.ungelesen(c, ich: ich, chread: 50))
+        #expect(!ChatLogik.ungelesen(c, ich: ich, chread: 100))
+        let eigen = chat("aaa_bbb", ["members": ["aaa", "bbb"], "last": d(["t": "x", "from": "aaa", "at": 100])])
+        #expect(!ChatLogik.ungelesen(eigen, ich: ich, chread: 0))
+        let alt = chat("aaa_bbb", ["members": ["aaa", "bbb"], "read": ["aaa": 200], "last": d(["t": "x", "from": "bbb", "at": 100])])
+        #expect(!ChatLogik.ungelesen(alt, ich: ich, chread: 0))
+    }
+
+    @Test func listeFixiertArchivGeloescht() {
+        let a = chat("aaa_bbb", ["at": 300, "last": d(["at": 300, "from": "bbb", "t": "a"])])
+        let b = chat("aaa_ccc", ["at": 200, "last": d(["at": 200, "from": "ccc", "t": "b"])])
+        let g = chat("gxyz", ["at": 100, "grp": true, "last": d(["at": 100, "from": "ccc", "t": "g"])])
+        let d = chat("aaa_ddd", ["at": 50, "last": d(["at": 50, "from": "ddd", "t": "d"])])
+        var e: [String: ChatEinstellung] = [:]
+        e["aaa_ccc"] = ChatEinstellung(felder: ["pin": 10])
+        e["gxyz"] = ChatEinstellung(felder: ["arc": true])
+        e["aaa_ddd"] = ChatEinstellung(felder: ["del": 60])
+        let l = ChatLogik.liste([d, g, b, a]) { e[$0.id] ?? ChatEinstellung() }
+        #expect(l.fixiert.map(\.id) == ["aaa_ccc"])
+        #expect(l.archiviert.map(\.id) == ["gxyz"])
+        #expect(l.haupt.map(\.id) == ["aaa_bbb"])
+    }
+
+    @Test func titelUndVorschau() {
+        let g = chat("gabc", ["grp": true, "members": ["aaa", "bbb", "ccc"], "last": d(["t": "Hi", "from": "bbb", "at": 10])])
+        #expect(ChatLogik.titel(g, ich: ich, reiseName: nil, name: name) == "Hannah, Max")
+        let v = ChatLogik.vorschau(g, ich: ich, geleert: 0, name: name)
+        #expect(v.wer == "Hannah: ")
+        #expect(v.text == "Hi")
+        #expect(ChatLogik.vorschau(g, ich: ich, geleert: 10, name: name).text == "")
+        let r = chat("gtxyz", ["grp": true, "trip": "xyz", "members": ["aaa", "bbb", "ccc"], "last": d(["place": "Café", "ph": true, "from": "aaa", "at": 5])])
+        #expect(ChatLogik.titel(r, ich: ich, reiseName: "New York", name: name) == "New York")
+        let rv = ChatLogik.vorschau(r, ich: ich, geleert: 0, name: name)
+        #expect(rv.wer == "Du: ")
+        #expect(rv.symbol == "camera")
+    }
+
+    @Test func zeitTexte() {
+        let jetzt = Date(timeIntervalSince1970: 1_765_620_000) // 13.12.2025 ~11:00 Berlin
+        let heute = Int64(1_765_620_000 - 3600) * 1000
+        let gestern = Int64(1_765_620_000 - 86_400) * 1000
+        let frueher = Int64(1_765_620_000 - 10 * 86_400) * 1000
+        #expect(ChatLogik.zeit(heute, jetzt: jetzt, kalender: berlin).contains(":"))
+        #expect(ChatLogik.zeit(gestern, jetzt: jetzt, kalender: berlin) == "Gestern")
+        #expect(ChatLogik.zeit(gestern, jetzt: jetzt, lang: true, kalender: berlin).hasPrefix("Gestern, "))
+        #expect(ChatLogik.zeit(frueher, jetzt: jetzt, kalender: berlin).contains("Dez"))
+        #expect(ChatLogik.zeit(0) == "")
+    }
+
+    @Test func hakenWieWhatsApp() {
+        let c = chat("gabc", ["grp": true, "members": ["aaa", "bbb", "ccc"], "dl": ["bbb": 100, "ccc": 100]])
+        let m = msg("m1", ["from": "aaa", "at": 100, "t": "Hallo"])
+        #expect(ChatLogik.haken(m, chat: c, ich: ich, gelesenVon: [:], lesebestaetigungAn: true) == .zugestellt)
+        #expect(ChatLogik.haken(m, chat: c, ich: ich, gelesenVon: ["bbb": 100], lesebestaetigungAn: true) == .zugestellt)
+        #expect(ChatLogik.haken(m, chat: c, ich: ich, gelesenVon: ["bbb": 100, "ccc": 150], lesebestaetigungAn: true) == .gelesen)
+        // eigene Lesebestätigungen aus: nie blau
+        #expect(ChatLogik.haken(m, chat: c, ich: ich, gelesenVon: ["bbb": 100, "ccc": 150], lesebestaetigungAn: false) == .zugestellt)
+        let c2 = chat("aaa_bbb", ["members": ["aaa", "bbb"]])
+        #expect(ChatLogik.haken(m, chat: c2, ich: ich, gelesenVon: ["bbb": -1], lesebestaetigungAn: true) == .gesendet)
+        let fremd = msg("m2", ["from": "bbb", "at": 100, "t": "x"])
+        #expect(ChatLogik.haken(fremd, chat: c2, ich: ich, gelesenVon: [:], lesebestaetigungAn: true) == .keiner)
+        let i = ChatLogik.info(m, chat: c, ich: ich, gelesenVon: ["bbb": 100], lesebestaetigungAn: true)
+        #expect(i.gelesen == ["bbb"])
+        #expect(i.zugestellt == ["ccc"])
+    }
+
+    @Test func nachrichtenArten() {
+        let foto = msg("f", ["from": "bbb", "at": 1, "photo": ["ph": "p123", "pid": "o1", "gid": "t1", "n": "Brücke", "trip": "NY"]])
+        #expect(foto.foto?.foto == "p123")
+        #expect(foto.ort == nil)
+        // alter „Foto“-Eintrag mit Vorschaubild = eigentlich ein Ort
+        let altOrt = msg("o", ["from": "bbb", "at": 1, "photo": d(["ph": "data:image/jpeg;base64,AAAA", "n": "Café", "la": 40.7, "lo": -74.0])])
+        #expect(altOrt.foto == nil)
+        #expect(altOrt.ort?.name == "Café")
+        #expect(altOrt.ort?.hatLage == true)
+        let al = msg("a", ["from": "aaa", "at": 1, "al": [d(["id": "al1", "th": "data:x", "w": 800, "h": 600]), d(["th": "ohne id"])]])
+        #expect(al.album.count == 1)
+        #expect(al.kurztext == "Foto")
+        let vo = msg("v", ["from": "aaa", "at": 1, "vo": d(["id": "vo1", "n": 3, "d": 4.2, "mt": "audio/mp4", "wv": "123"])])
+        #expect(vo.sprache?.teilIds == ["vo1", "vo1_1", "vo1_2"])
+        #expect(vo.sprache?.welle == [1, 2, 3])
+        let poll = msg("p", ["from": "aaa", "at": 1, "poll": d(["q": "Wohin?", "o": ["A", ["t": "B"]] as [Any], "mu": true]), "pv": ["aaa": [0], "bbb": [0, 1], "ccc": [7]]])
+        #expect(poll.umfrage?.antworten.map(\.text) == ["A", "B"])
+        #expect(poll.umfrage?.zaehlung == [2, 1])
+        #expect(poll.umfrage?.teilnehmer == 2)
+        let sys = msg("s", ["from": "bbb", "at": 1, "sys": d(["k": "add", "u": ["aaa", "ccc"]])])
+        #expect(ChatLogik.systemText(sys, ich: ich, name: name) == "Hannah hat dich, Max hinzugefügt")
+        let re = msg("r", ["from": "bbb", "at": 1, "t": "Ja", "re": ["id": "x", "from": "aaa", "t": "Kommst du?"]])
+        #expect(ChatLogik.zitatTitel(re, ich: ich, name: name) == "Hannah hat dir geantwortet")
+    }
+
+    @Test func verlaufZeilen() {
+        let t0: Int64 = 1_765_620_000_000
+        let L = [
+            msg("1", ["from": "bbb", "at": t0, "t": "a"]),
+            msg("2", ["from": "bbb", "at": t0 + 1000, "t": "b"]),
+            msg("3", ["from": "ccc", "at": t0 + 2000, "t": "c"]),
+            msg("4", ["from": "aaa", "at": t0 + 400_000, "t": "d"]),
+            msg("5", ["from": "bbb", "at": t0 + 86_400_000, "t": "e"])
+        ]
+        var e = ChatEinstellung()
+        e.verborgen = ["3"]
+        let z = ChatLogik.zeilen(L, ich: ich, gruppe: true, einstellung: e, neuAb: t0 + 500_000, name: name, kalender: berlin)
+        let ids = z.map(\.id)
+        #expect(ids == ["tag-1", "1", "2", "4", "tag-5", "neu", "5"])
+        if case .nachricht(_, _, let ende, let absender) = z[1] { #expect(!ende); #expect(absender) }
+        if case .nachricht(_, _, let ende, let absender) = z[2] { #expect(ende); #expect(!absender) }
+        if case .nachricht(_, let eigen, _, _) = z[3] { #expect(eigen) }
+    }
+
+    @Test func zusammenfuehren() {
+        let alt = [msg("a", ["at": 1]), msg("b", ["at": 2]), msg("c", ["at": 3])]
+        let neu = [msg("c", ["at": 3]), msg("d", ["at": 4])]
+        #expect(ChatLogik.zusammenfuehren(alt: alt, neu: neu).map(\.id) == ["a", "b", "c", "d"])
+    }
+
+    @Test func datenURL() {
+        #expect(DatenURL.daten("data:image/png;base64,SGFsbG8=") == Data("Hallo".utf8))
+        #expect(DatenURL.daten("SGFsbG8=") == Data("Hallo".utf8))
+        #expect(DatenURL.daten("") == nil)
+    }
+
+    @Test func suche() {
+        #expect(ChatLogik.passt("Café Müller", suche: "cafe"))
+        #expect(ChatLogik.passt("Hannah", suche: "@han"))
+        #expect(!ChatLogik.passt("Max", suche: "han"))
+    }
+}

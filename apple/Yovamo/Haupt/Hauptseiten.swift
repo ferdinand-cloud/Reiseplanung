@@ -24,7 +24,7 @@ struct Hauptseiten: View {
                 EntdeckenSeite(uid: uid, reisen: reisen)
             }
             Tab("Chats", systemImage: "bubble.left", value: .chats) {
-                ChatSeite(uid: uid)
+                ChatSeite(uid: uid, reisen: reisen)
             }
             Tab("Profil", systemImage: "person.crop.circle", value: .profil) {
                 ProfilSeite(uid: uid, reisen: reisen)

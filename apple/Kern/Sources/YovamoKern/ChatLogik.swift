@@ -1,0 +1,263 @@
+import Foundation
+
+// Chat-Logik wie die Web-App (src/teile/08-chat.js, 08b-chat-info.js, 08c-lesen.js, 08i-chat-gesten.js).
+// Ohne Firebase und ohne Oberfläche, damit `swift test` sie prüft.
+
+/// Kennungen der Chats (Regeln prüfen den Aufbau)
+public enum ChatKennung {
+    /// Zweier-Chat = beide uid sortiert mit `_`
+    public static func zweier(_ a: String, _ b: String) -> String { [a, b].sorted().joined(separator: "_") }
+
+    /// Gruppe/Reisechat = `g` + Kleinbuchstaben/Ziffern (ohne `_`)
+    public static func istGruppe(_ id: String) -> Bool {
+        guard id.count > 1, id.first == "g", !id.contains("_") else { return false }
+        return id.dropFirst().allSatisfy { ($0 >= "a" && $0 <= "z") || ($0 >= "0" && $0 <= "9") || ($0 >= "A" && $0 <= "Z") }
+    }
+
+    /// Reisechat zur geteilten Reise-ID (`rcId`)
+    public static func reisechat(_ reise: String) -> String {
+        "gt" + reise.lowercased().filter { ($0 >= "a" && $0 <= "z") || ($0 >= "0" && $0 <= "9") }
+    }
+}
+
+public enum ChatLogik {
+    /// höchstens so viele fixierte Chats oben (CHPINMAX)
+    public static let fixiertMax = 3
+    /// Nachrichten je Laden (CHN)
+    public static let seite = 100
+
+    /// Eigene gelesene Stelle: chread oder Altlast im Chat-Dokument (`chMyRead`)
+    public static func gelesen(_ chat: Chat, chread: Int64) -> Int64 { max(chread, chat.altGelesen) }
+
+    /// Ungelesen = letzte Nachricht von jemand anderem und neuer als die eigene Stelle (`chUnread`)
+    public static func ungelesen(_ chat: Chat, ich: String, chread: Int64) -> Bool {
+        guard let l = chat.letzte, l.at > 0, !l.von.isEmpty, l.von != ich else { return false }
+        return l.at > gelesen(chat, chread: chread)
+    }
+
+    /// „Chat löschen“ blendet aus, bis eine neue Nachricht kommt (`chDelHid`)
+    public static func ausgeblendet(_ chat: Chat, _ e: ChatEinstellung) -> Bool {
+        e.geloescht > 0 && (chat.letzte?.at ?? 0) <= e.geloescht
+    }
+
+    public struct Liste: Sendable, Equatable {
+        public var fixiert: [Chat] = []
+        public var archiviert: [Chat] = []
+        public var haupt: [Chat] = []
+    }
+
+    /// Übersicht: neueste zuerst; fixiert (höchstens 3, nach Zeitpunkt des Fixierens), Archiv getrennt (`chPinned`, `chArcList`, `chMainList`)
+    public static func liste(_ chats: [Chat], einstellung: (Chat) -> ChatEinstellung) -> Liste {
+        let sortiert = chats.sorted { $0.at != $1.at ? $0.at > $1.at : $0.id < $1.id }
+        var l = Liste()
+        var fix: [(Int64, Chat)] = []
+        for c in sortiert {
+            let e = einstellung(c)
+            if ausgeblendet(c, e) { continue }
+            if e.archiviert { l.archiviert.append(c); continue }
+            if e.fixiertAt > 0 { fix.append((e.fixiertAt, c)) }
+        }
+        l.fixiert = fix.sorted { $0.0 < $1.0 }.prefix(fixiertMax).map { $0.1 }
+        let fixIds = Set(l.fixiert.map(\.id))
+        l.haupt = sortiert.filter { c in
+            let e = einstellung(c)
+            return !ausgeblendet(c, e) && !e.archiviert && !fixIds.contains(c.id)
+        }
+        return l
+    }
+
+    /// Anzeigename eines Chats: Gruppenname, Reisename, sonst bis zu 3 Mitglieder bzw. die andere Person (`chGrpName`)
+    public static func titel(_ chat: Chat, ich: String, reiseName: String?, name: (String) -> String) -> String {
+        if !chat.gruppe { return name(chat.partner(ich: ich)) }
+        if !chat.name.isEmpty { return chat.name }
+        if chat.istReisechat { return reiseName.flatMap { $0.isEmpty ? nil : $0 } ?? "Reise" }
+        let n = chat.mitglieder.filter { $0 != ich }.prefix(3).map(name).joined(separator: ", ")
+        return n.isEmpty ? "Gruppe" : n
+    }
+
+    public struct Vorschau: Sendable, Equatable {
+        /// „Du: “ bzw. „Name: “ in Gruppen
+        public var wer: String
+        public var text: String
+        /// SF Symbol vor dem Text (Foto/Ort)
+        public var symbol: String?
+    }
+
+    /// Zweite Zeile in der Übersicht (`chListRow`); nach „Chat leeren“ leer
+    public static func vorschau(_ chat: Chat, ich: String, geleert: Int64, name: (String) -> String) -> Vorschau {
+        guard let l = chat.letzte, !(l.at > 0 && l.at <= geleert) else { return Vorschau(wer: "", text: "", symbol: nil) }
+        var wer = ""
+        if l.von == ich { wer = "Du: " }
+        else if chat.gruppe, !l.von.isEmpty, !l.text.isEmpty || !l.ort.isEmpty { wer = name(l.von) + ": " }
+        if !l.text.isEmpty { return Vorschau(wer: wer, text: l.text, symbol: nil) }
+        if !l.ort.isEmpty { return Vorschau(wer: wer, text: l.ort, symbol: l.foto ? "camera" : "mappin") }
+        return Vorschau(wer: "", text: "", symbol: nil)
+    }
+
+    /// Zeit in der Übersicht/unter Nachrichten (`chTime`): heute „14:05“, gestern „Gestern“, sonst „3. Dez.“; lang mit Uhrzeit
+    public static func zeit(_ ms: Int64, jetzt: Date = Date(), lang: Bool = false, kalender: Calendar = .deutsch) -> String {
+        guard ms > 0 else { return "" }
+        let d = Date(timeIntervalSince1970: Double(ms) / 1000)
+        let uhr = d.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "de_DE"), calendar: kalender, timeZone: kalender.timeZone))
+        if kalender.isDate(d, inSameDayAs: jetzt) { return uhr }
+        if let g = kalender.date(byAdding: .day, value: -1, to: jetzt), kalender.isDate(d, inSameDayAs: g) {
+            return lang ? "Gestern, \(uhr)" : "Gestern"
+        }
+        var f = Date.FormatStyle(locale: Locale(identifier: "de_DE"), calendar: kalender, timeZone: kalender.timeZone).day().month(.abbreviated)
+        if !kalender.isDate(d, equalTo: jetzt, toGranularity: .year) { f = f.year() }
+        let tag = d.formatted(f)
+        return lang ? "\(tag), \(uhr)" : tag
+    }
+
+    /// Tagestrenner im Verlauf: „Sa., 13. Dezember“
+    public static func tagTitel(_ ms: Int64, kalender: Calendar = .deutsch) -> String {
+        let d = Date(timeIntervalSince1970: Double(ms) / 1000)
+        return d.formatted(Date.FormatStyle(locale: Locale(identifier: "de_DE"), calendar: kalender, timeZone: kalender.timeZone)
+            .weekday(.abbreviated).day().month(.wide))
+    }
+
+    // MARK: Lesebestätigungen (08c-lesen.js)
+
+    public enum Haken: Int, Sendable { case keiner = 0, gesendet, zugestellt, gelesen }
+
+    /// Zustand einer eigenen Nachricht (`rdState`): gelesen erst, wenn ALLE anderen gelesen haben.
+    /// `gelesenVon` = gelesene Stellen der anderen (nur sichtbar, wenn beide Lesebestätigungen an haben; -1 = verweigert).
+    public static func haken(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64], lesebestaetigungAn: Bool) -> Haken {
+        guard m.von == ich, m.system == nil else { return .keiner }
+        let andere = chat.mitglieder.filter { $0 != ich }
+        if andere.isEmpty { return .gesendet }
+        let rd = lesebestaetigungAn ? gelesenVon : [:]
+        if andere.allSatisfy({ (rd[$0] ?? 0) >= m.at }) { return .gelesen }
+        if andere.allSatisfy({ (rd[$0] ?? 0) >= m.at || (chat.zugestellt[$0] ?? 0) >= m.at }) { return .zugestellt }
+        return .gesendet
+    }
+
+    /// Nachrichteninfo: wer hat gelesen, wem zugestellt, wem noch nicht (`rdInfoOpen`)
+    public static func info(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64], lesebestaetigungAn: Bool)
+        -> (gelesen: [String], zugestellt: [String], offen: [String]) {
+        let andere = chat.mitglieder.filter { $0 != ich }
+        let rd = lesebestaetigungAn ? gelesenVon : [:]
+        let g = andere.filter { (rd[$0] ?? 0) >= m.at }
+        let z = andere.filter { !g.contains($0) && (chat.zugestellt[$0] ?? 0) >= m.at }
+        let o = andere.filter { !g.contains($0) && !z.contains($0) }
+        return (g, z, o)
+    }
+
+    /// Wer tippt gerade (Zeitstempel jünger als 7 s, nicht ich)
+    public static func tippen(_ chat: Chat, ich: String, jetzt: Int64) -> [String] {
+        chat.tippt.filter { $0.key != ich && $0.value > 0 && jetzt - $0.value < 7000 }.map(\.key).sorted()
+    }
+
+    // MARK: Systemnachrichten (`chSysText`)
+
+    public static func systemText(_ m: ChatNachricht, ich: String, name: (String) -> String) -> String {
+        guard let s = m.system else { return "" }
+        let du = m.von == ich
+        let wer = du ? "Du" : name(m.von)
+        let hat = du ? " hast" : " hat"
+        let us = s.personen.map { $0 == ich ? "dich" : name($0) }.joined(separator: ", ")
+        switch s.art {
+        case "slot": return "\(wer)\(hat) „\(s.auswahl)“ für „\(s.name)“ übernommen"
+        case "pollend": return "\(wer)\(hat) die Abstimmung zu „\(s.name)“ ohne Übernahme beendet"
+        case "slotalt": return "\(wer)\(hat) „\(s.auswahl)“ als Alternative für „\(s.name)“ hinzugefügt – steht in der Abstimmung"
+        case "trip": return "\(wer)\(hat) den Reisechat erstellt – alle Mitreisenden sind dabei"
+        case "new": return "\(wer)\(hat) die Gruppe „\(s.name)“ erstellt"
+        case "add": return "\(wer)\(hat) \(us) hinzugefügt"
+        case "rm": return "\(wer)\(hat) \(us) entfernt"
+        case "leave": return "\(wer)\(hat) die Gruppe verlassen"
+        case "ren": return "\(wer)\(hat) die Gruppe in „\(s.name)“ umbenannt"
+        default: return ""
+        }
+    }
+
+    /// Zitat-Zeile über einer Antwort (`chReQuote`)
+    public static func zitatTitel(_ m: ChatNachricht, ich: String, name: (String) -> String) -> String {
+        guard let r = m.antwortAuf else { return "" }
+        if m.von == ich {
+            return "Du hast " + (r.von == ich ? "dir selbst" : name(r.von)) + " geantwortet"
+        }
+        return name(m.von) + " hat " + (r.von == m.von ? "sich selbst" : r.von == ich ? "dir" : name(r.von)) + " geantwortet"
+    }
+
+    // MARK: Verlauf
+
+    public enum Zeile: Sendable, Hashable, Identifiable {
+        case tag(id: String, titel: String)
+        case neu
+        case system(id: String, text: String)
+        /// `ende` = letzte Blase einer Folge (Zeit + Haken darunter), `absender` = Name darüber (Gruppen)
+        case nachricht(ChatNachricht, eigen: Bool, ende: Bool, absender: Bool)
+
+        public var id: String {
+            switch self {
+            case .tag(let id, _): return "tag-" + id
+            case .neu: return "neu"
+            case .system(let id, _): return id
+            case .nachricht(let m, _, _, _): return m.id
+            }
+        }
+    }
+
+    /// Verlauf wie `chMsgsHTML`: Tagestrenner, „Neue Nachrichten“ über der ersten ungelesenen fremden, Folgen (5 min) zusammengefasst.
+    /// Ausgeblendet: „Für dich löschen“ und alles bis „Chat leeren“.
+    public static func zeilen(_ nachrichten: [ChatNachricht], ich: String, gruppe: Bool, einstellung: ChatEinstellung,
+                              neuAb: Int64?, name: (String) -> String, kalender: Calendar = .deutsch) -> [Zeile] {
+        let L = nachrichten.filter { !einstellung.verborgen.contains($0.id) && !($0.at <= einstellung.geleert && einstellung.geleert > 0) }
+        var out: [Zeile] = []
+        var letzterTag: DateComponents?
+        var neu = neuAb
+        for (i, m) in L.enumerated() {
+            let d = kalender.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: Double(m.at) / 1000))
+            if d != letzterTag {
+                letzterTag = d
+                out.append(.tag(id: m.id, titel: tagTitel(m.at, kalender: kalender)))
+            }
+            if let n = neu, m.von != ich, m.at > n {
+                neu = nil
+                out.append(.neu)
+            }
+            if m.system != nil {
+                out.append(.system(id: m.id, text: systemText(m, ich: ich, name: name)))
+                continue
+            }
+            let eigen = m.von == ich
+            let nx = i + 1 < L.count ? L[i + 1] : nil
+            let ende = nx == nil || nx!.von != m.von || nx!.system != nil || nx!.at - m.at > 300_000
+            var absender = false
+            if gruppe && !eigen {
+                let pv = i > 0 ? L[i - 1] : nil
+                let pd = pv.map { kalender.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: Double($0.at) / 1000)) }
+                absender = pv == nil || pv!.von != m.von || pv!.system != nil || m.at - pv!.at > 300_000 || pd != d
+            }
+            out.append(.nachricht(m, eigen: eigen, ende: ende, absender: absender))
+        }
+        return out
+    }
+
+    /// Verlauf aus dem Fenster der letzten Nachrichten mit schon geladenen älteren zusammenführen (`chMerge`)
+    public static func zusammenfuehren(alt: [ChatNachricht], neu: [ChatNachricht]) -> [ChatNachricht] {
+        guard let erste = neu.first else { return alt.isEmpty ? neu : alt }
+        let ids = Set(neu.map(\.id))
+        return alt.filter { $0.at < erste.at && !ids.contains($0.id) } + neu
+    }
+
+    /// Suche in der Übersicht: Name, Gruppenname oder Mitglied enthält den Suchtext (Akzente egal)
+    public static func passt(_ text: String, suche: String) -> Bool {
+        let q = suche.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "@", with: "")
+        if q.isEmpty { return true }
+        return text.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+    }
+
+    /// Ganzzahlige Millisekunden jetzt
+    public static func jetztMs(_ d: Date = Date()) -> Int64 { Int64((d.timeIntervalSince1970 * 1000).rounded()) }
+}
+
+extension Calendar {
+    /// Gregorianisch, deutsche Wochentage, Zeitzone des Geräts
+    public static var deutsch: Calendar {
+        var k = Calendar(identifier: .gregorian)
+        k.locale = Locale(identifier: "de_DE")
+        k.timeZone = .current
+        return k
+    }
+}

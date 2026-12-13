@@ -1,0 +1,598 @@
+import SwiftUI
+import MapKit
+import UIKit
+import YovamoKern
+
+/// Eine Nachricht: Blase (eigene rechts in Akzentblau, fremde links grau), darüber Name (Gruppen) und Zitat,
+/// Anhänge als Karten, darunter Reaktionen und an der letzten Blase einer Folge Zeit + Haken (`chMsgsHTML`).
+struct NachrichtZeile: View {
+    let nachricht: ChatNachricht
+    let eigen: Bool
+    let ende: Bool
+    let absender: Bool
+    let cid: String
+    let haken: ChatLogik.Haken
+    let modell: ChatModell
+    let aktion: (NachrichtAktion) -> Void
+
+    private var m: ChatNachricht { nachricht }
+
+    var body: some View {
+        VStack(alignment: eigen ? .trailing : .leading, spacing: 4) {
+            if absender {
+                Text(modell.name(m.von))
+                    .font(.caption)
+                    .foregroundStyle(Farbe.leise)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 6)
+            }
+            if m.weitergeleitet {
+                Label("Weitergeleitet", systemImage: "arrowshape.turn.up.right")
+                    .font(.caption2)
+                    .foregroundStyle(Farbe.leise)
+                    .padding(.horizontal, 8)
+            }
+            if let r = m.antwortAuf {
+                Button { aktion(.zitat(r.id)) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Label(ChatLogik.zitatTitel(m, ich: modell.ich, name: modell.name), systemImage: "arrowshape.turn.up.left")
+                            .font(.caption2)
+                            .foregroundStyle(Farbe.leise)
+                        Text(r.text)
+                            .font(.footnote)
+                            .foregroundStyle(Farbe.text.opacity(0.8))
+                            .lineLimit(2)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Farbe.feld.opacity(0.6), in: .rect(cornerRadius: 14))
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            if let s = m.story {
+                VStack(alignment: eigen ? .trailing : .leading, spacing: 4) {
+                    Text(s.besitzer == modell.ich ? "Antwort auf deine Story" : eigen ? "Antwort auf \(modell.name(s.besitzer))s Story" : "Antwort auf eine Story")
+                        .font(.caption2).foregroundStyle(Farbe.leise)
+                    if !s.vorschau.isEmpty {
+                        DatenBild(datenURL: s.vorschau).frame(width: 90, height: 160).clipShape(.rect(cornerRadius: 12))
+                    }
+                }
+            }
+            if !m.album.isEmpty { AlbumRaster(bilder: m.album) { aktion(.album($0)) } }
+            if let b = m.bild {
+                Button { aktion(.bild) } label: {
+                    DatenBild(datenURL: b).frame(width: 220, height: 220).clipShape(.rect(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+            }
+            if let u = m.umfrage { UmfrageKarte(umfrage: u, modell: modell) }
+            if let f = m.foto { FotoKarte(foto: f) }
+            if let o = m.ort { OrtKarteKlein(ort: o) { aktion(.ort(o)) } }
+            if let a = m.ankunft { AnkunftKarte(ankunft: a) }
+            if let t = m.tag { TagKarte(tag: t) }
+            if let r = m.reise { ReiseKarte(reise: r) }
+            if let k = m.kontakt { KontaktKarte(kontakt: k, modell: modell) }
+            if let d = m.dokument { DokumentKarte(dokument: d) { aktion(.dokument(d)) } }
+            if let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen) }
+            if !m.text.isEmpty {
+                Text(m.text)
+                    .font(.system(size: 16))
+                    .foregroundStyle(eigen ? Color.white : Farbe.text)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 8)
+                    .background(eigen ? Farbe.akzent : Farbe.feld, in: .rect(cornerRadius: 18))
+                    .textSelection(.enabled)
+            }
+            if !m.reaktionen.isEmpty { Reaktionen(rx: m.reaktionen, ich: modell.ich).padding(.top, -8) }
+            if ende {
+                HStack(spacing: 3) {
+                    Text(ChatLogik.zeit(m.at, lang: true))
+                    if haken != .keiner { HakenZeichen(haken: haken) }
+                }
+                .font(.caption2)
+                .foregroundStyle(Farbe.leise)
+                .padding(.horizontal, 6)
+                .padding(.bottom, 6)
+            }
+        }
+        .frame(maxWidth: 300, alignment: eigen ? .trailing : .leading)
+        .frame(maxWidth: .infinity, alignment: eigen ? .trailing : .leading)
+        .contextMenu {
+            if !m.text.isEmpty {
+                Button("Kopieren", systemImage: "doc.on.doc") { UIPasteboard.general.string = m.text }
+            }
+            if eigen && m.system == nil {
+                Button("Info", systemImage: "info.circle") { aktion(.info) }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// ✓ gesendet · ✓✓ grau zugestellt · ✓✓ blau gelesen (wie RDTICK1/RDTICK2 in 08c-lesen.js)
+struct HakenZeichen: View {
+    let haken: ChatLogik.Haken
+    var body: some View {
+        HakenForm(doppelt: haken != .gesendet)
+            .stroke(haken == .gelesen ? Farbe.akzent : Farbe.leise, style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
+            .frame(width: 16, height: 11)
+            .accessibilityLabel(haken == .gelesen ? "Gelesen" : haken == .zugestellt ? "Zugestellt" : "Gesendet")
+    }
+}
+
+private struct HakenForm: Shape {
+    let doppelt: Bool
+    func path(in r: CGRect) -> Path {
+        let sx = r.width / 16, sy = r.height / 11
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * sx, y: r.minY + y * sy) }
+        var w = Path()
+        if doppelt {
+            w.move(to: p(1, 5.6)); w.addLine(to: p(4.3, 8.9)); w.addLine(to: p(10.9, 1.5))
+            w.move(to: p(6.6, 7.7)); w.addLine(to: p(7.8, 8.9)); w.addLine(to: p(14.4, 1.5))
+        } else {
+            w.move(to: p(1.5, 5.8)); w.addLine(to: p(4.6, 8.9)); w.addLine(to: p(11, 1.5))
+        }
+        return w
+    }
+}
+
+/// Reaktionen: häufigste zuerst, höchstens 3 Emojis, Zahl ab 2 (`chRxHTML`)
+struct Reaktionen: View {
+    let rx: [String: String]
+    let ich: String
+    var body: some View {
+        var zahl: [String: Int] = [:]
+        for e in rx.values { zahl[e, default: 0] += 1 }
+        let reihe = zahl.keys.sorted { (zahl[$0]!, $1) > (zahl[$1]!, $0) }
+        return HStack(spacing: 1) {
+            Text(reihe.prefix(3).joined())
+            if rx.count > 1 { Text("\(rx.count)").font(.caption).foregroundStyle(Farbe.leise).padding(.leading, 2) }
+        }
+        .font(.footnote)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(.regularMaterial, in: .capsule)
+        .overlay(Capsule().stroke(rx[ich] != nil ? Farbe.akzent.opacity(0.5) : .clear, lineWidth: 1))
+        .padding(.horizontal, 8)
+    }
+}
+
+/// Raster wie iMessage: 1 groß, 2 nebeneinander, 3 = eins groß + zwei, ab 4 ein 2×2-Raster mit „+n“ (`chAlHTML`)
+struct AlbumRaster: View {
+    let bilder: [AlbumBild]
+    let tippen: (String) -> Void
+    private let breite: CGFloat = 240
+
+    var body: some View {
+        let n = bilder.count
+        let zeig = Array(bilder.prefix(4))
+        Group {
+            if n == 1, let b = zeig.first {
+                let v = b.breite > 0 && b.hoehe > 0 ? max(0.6, min(1.8, b.breite / b.hoehe)) : 1
+                kachel(b, 0).frame(width: breite, height: breite / v)
+            } else if n == 2 {
+                HStack(spacing: 2) { ForEach(0..<2, id: \.self) { kachel(zeig[$0], $0).frame(width: (breite - 2) / 2, height: 160) } }
+            } else if n == 3 {
+                VStack(spacing: 2) {
+                    kachel(zeig[0], 0).frame(width: breite, height: 150)
+                    HStack(spacing: 2) { ForEach(1..<3, id: \.self) { kachel(zeig[$0], $0).frame(width: (breite - 2) / 2, height: 110) } }
+                }
+            } else {
+                Grid(horizontalSpacing: 2, verticalSpacing: 2) {
+                    GridRow { kachel(zeig[0], 0); kachel(zeig[1], 1) }
+                    GridRow { kachel(zeig[2], 2); kachel(zeig[3], 3) }
+                }
+                .frame(width: breite)
+            }
+        }
+        .clipShape(.rect(cornerRadius: 16))
+    }
+
+    private func kachel(_ b: AlbumBild, _ i: Int) -> some View {
+        Button { tippen(b.id) } label: {
+            Color.clear
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .aspectRatio(bilder.count >= 4 ? 1 : nil, contentMode: .fit)
+                .overlay { DatenBild(datenURL: b.vorschau) }
+                .overlay {
+                    if i == 3 && bilder.count > 4 {
+                        ZStack {
+                            Color.black.opacity(0.35)
+                            Text("+\(bilder.count - 4)").font(.title3.weight(.semibold)).foregroundStyle(.white)
+                        }
+                    }
+                }
+                .clipped()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Foto \(i + 1) von \(bilder.count) ansehen")
+    }
+}
+
+/// Rahmen der Anhang-Karten (Ort, Tag, Reise …): heller Hintergrund, abgerundet
+private struct Karte<Inhalt: View>: View {
+    @ViewBuilder let inhalt: Inhalt
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) { inhalt }
+            .padding(12)
+            .frame(width: 250, alignment: .leading)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Farbe.feld, lineWidth: 1))
+    }
+}
+
+private func kategorieSymbol(_ c: String) -> String {
+    switch c {
+    case "essen": return "fork.knife"
+    case "cafe": return "cup.and.saucer"
+    case "bar": return "wineglass"
+    case "kultur": return "theatermasks"
+    case "aussicht": return "binoculars"
+    case "sight": return "building.columns"
+    case "park": return "leaf"
+    case "shop": return "bag"
+    case "erlebnis": return "sparkles"
+    case "hotel": return "bed.double"
+    case "event": return "ticket"
+    default: return "mappin"
+    }
+}
+
+/// Bewertungen wie RATES in der Web-App
+private func bewertungText(_ r: String) -> String? {
+    ["1": "Outstanding", "2": "Must Have", "6": "Very Good", "3": "Nice", "4": "Okay", "7": "Not So Good", "8": "Bad"][r]
+}
+
+private func kopfZeile(_ symbol: String, _ titel: String) -> some View {
+    HStack(spacing: 8) {
+        Image(systemName: symbol)
+            .font(.system(size: 13))
+            .foregroundStyle(Farbe.leise)
+            .frame(width: 24, height: 24)
+            .background(Farbe.feld, in: .circle)
+        Text(titel).font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text).lineLimit(2)
+    }
+}
+
+struct OrtKarteKlein: View {
+    let ort: GeteilterOrt
+    let tippen: () -> Void
+    var body: some View {
+        Button(action: tippen) {
+            VStack(alignment: .leading, spacing: 0) {
+                if !ort.vorschau.isEmpty {
+                    DatenBild(datenURL: ort.vorschau).frame(width: 250, height: 130).clipped()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    kopfZeile(kategorieSymbol(ort.kategorie), ort.name)
+                    let unter = [ort.adresse, bewertungText(ort.bewertung) ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                    if !unter.isEmpty { Text(unter).font(.caption).foregroundStyle(Farbe.leise).lineLimit(2) }
+                    if ort.hatLage {
+                        Label("Auf der Karte zeigen", systemImage: "map").font(.caption.weight(.medium)).foregroundStyle(Farbe.akzent).padding(.top, 2)
+                    }
+                }
+                .padding(12)
+            }
+            .frame(width: 250, alignment: .leading)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Farbe.feld, lineWidth: 1))
+            .clipShape(.rect(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
+        .disabled(!ort.hatLage)
+    }
+}
+
+/// Geteilter Ort auf Apple Karten, als Bereich von unten
+struct OrtKarte: View {
+    let ort: GeteilterOrt
+    @Environment(\.dismiss) private var schliessen
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let b = ort.breite, let l = ort.laenge {
+                    let p = CLLocationCoordinate2D(latitude: b, longitude: l)
+                    Map(initialPosition: .region(MKCoordinateRegion(center: p, latitudinalMeters: 900, longitudinalMeters: 900))) {
+                        Marker(ort.name, systemImage: kategorieSymbol(ort.kategorie), coordinate: p).tint(Farbe.akzent)
+                    }
+                }
+            }
+            .navigationTitle(ort.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+struct FotoKarte: View {
+    let foto: GeteiltesFoto
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Group {
+                if !foto.vorschau.isEmpty {
+                    DatenBild(datenURL: foto.vorschau)
+                } else if !foto.reise.isEmpty && !foto.foto.isEmpty {
+                    FotoKachel(reise: foto.reise, foto: foto.foto, kante: 250)
+                } else {
+                    DatenBild(datenURL: "")
+                }
+            }
+            .frame(width: 250, height: 190)
+            .clipped()
+            VStack(alignment: .leading, spacing: 2) {
+                kopfZeile(kategorieSymbol(foto.kategorie), foto.name.isEmpty ? "Foto" : foto.name)
+                if !foto.reiseName.isEmpty { Text(foto.reiseName).font(.caption).foregroundStyle(Farbe.leise) }
+            }
+            .padding(12)
+        }
+        .frame(width: 250, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+        .clipShape(.rect(cornerRadius: 16))
+    }
+}
+
+struct TagKarte: View {
+    let tag: GeteilterTag
+    var body: some View {
+        Karte {
+            HStack(spacing: 8) {
+                Text("\(tag.nummer)")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(Farbe.tag(tag.nummer), in: .circle)
+                Text(tag.gruppenName.isEmpty ? tag.titel : tag.gruppenName)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text).lineLimit(2)
+            }
+            let n = tag.stopps.count
+            let km = tag.km > 0 ? (tag.km < 1 ? "\(Int(tag.km * 1000)) m" : String(format: "%.1f km", tag.km).replacingOccurrences(of: ".", with: ",")) : ""
+            Text([tag.reiseName, n == 1 ? "1 Stopp" : "\(n) Stopps", km].filter { !$0.isEmpty }.joined(separator: " · "))
+                .font(.caption).foregroundStyle(Farbe.leise)
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(Array(tag.stopps.enumerated()), id: \.offset) { i, s in
+                    HStack(spacing: 8) {
+                        Text("\(i + 1)").font(.caption2.monospacedDigit()).foregroundStyle(Farbe.leise).frame(width: 16)
+                        Image(systemName: kategorieSymbol(s.kategorie)).font(.caption).foregroundStyle(Farbe.leise).frame(width: 16)
+                        Text(s.name).font(.footnote).foregroundStyle(Farbe.text).lineLimit(1)
+                    }
+                }
+            }
+            .padding(.top, 2)
+        }
+    }
+}
+
+struct UmfrageKarte: View {
+    let umfrage: Umfrage
+    let modell: ChatModell
+    var body: some View {
+        let z = umfrage.zaehlung
+        let maxi = max(1, z.max() ?? 1)
+        let mein = Set(umfrage.stimmen[modell.ich] ?? [])
+        Karte {
+            kopfZeile("chart.bar", umfrage.frage.isEmpty ? "Abstimmung" : umfrage.frage)
+            Text(umfrage.beendet ? "Beendet" : umfrage.mehrere ? "Mehrere Antworten möglich" : "Eine Antwort")
+                .font(.caption).foregroundStyle(Farbe.leise)
+            ForEach(Array(umfrage.antworten.enumerated()), id: \.offset) { i, a in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Image(systemName: mein.contains(a.schluessel) ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(mein.contains(a.schluessel) ? Farbe.akzent : Farbe.leise)
+                        Text(a.text).font(.footnote).foregroundStyle(Farbe.text)
+                        Spacer()
+                        Text("\(z[i])").font(.footnote.monospacedDigit()).foregroundStyle(Farbe.leise)
+                    }
+                    GeometryReader { g in
+                        Capsule().fill(Farbe.feld)
+                            .overlay(alignment: .leading) {
+                                Capsule().fill(Farbe.akzent.opacity(0.7)).frame(width: g.size.width * CGFloat(z[i]) / CGFloat(maxi))
+                            }
+                    }
+                    .frame(height: 4)
+                }
+            }
+            Text(umfrage.teilnehmer == 1 ? "1 Person hat abgestimmt" : "\(umfrage.teilnehmer) Personen haben abgestimmt")
+                .font(.caption2).foregroundStyle(Farbe.leise)
+        }
+    }
+}
+
+struct AnkunftKarte: View {
+    let ankunft: Ankunft
+    var body: some View {
+        let art = ["walk": "zu Fuß", "bike": "mit dem Rad", "oepnv": "mit Bus und Bahn", "ferry": "mit der Fähre", "car": "mit dem Auto"][ankunft.art] ?? ""
+        let uhr = Date(timeIntervalSince1970: Double(ankunft.at) / 1000).formatted(date: .omitted, time: .shortened)
+        let t1 = ankunft.zustand == "arr" ? "Angekommen" : ankunft.zustand == "end" ? "Unterwegs beendet" : "Ankunft \(uhr)"
+        let ziel = ankunft.ziel.isEmpty ? "Ziel" : ankunft.ziel
+        let t2 = ankunft.zustand == "go" ? "Unterwegs zu \(ziel)\(art.isEmpty ? "" : " · \(art)")" : ankunft.zustand == "arr" ? "\(ziel) · \(uhr)" : ziel
+        Karte {
+            kopfZeile(ankunft.zustand == "arr" ? "checkmark" : "flag", t1)
+            Text(t2).font(.caption).foregroundStyle(Farbe.leise)
+        }
+    }
+}
+
+struct ReiseKarte: View {
+    let reise: GeteilteReise
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if !reise.vorschau.isEmpty {
+                DatenBild(datenURL: reise.vorschau).frame(width: 250, height: 120).clipped()
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                kopfZeile("suitcase", reise.name.isEmpty ? "Reise" : reise.name)
+                let tage = reise.tage > 0 ? (reise.tage == 1 ? "1 Tag" : "\(reise.tage) Tage") : ""
+                Text([reise.zeitraum, tage, reise.ziele.prefix(3).joined(separator: ", ")].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.caption).foregroundStyle(Farbe.leise)
+                if reise.rolle == "member" || reise.rolle == "viewer" {
+                    Text(reise.rolle == "member" ? "Einladung zum Mitplanen" : "Einladung als Beobachter")
+                        .font(.caption.weight(.medium)).foregroundStyle(Farbe.akzent)
+                }
+            }
+            .padding(12)
+        }
+        .frame(width: 250, alignment: .leading)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+        .clipShape(.rect(cornerRadius: 16))
+    }
+}
+
+struct KontaktKarte: View {
+    let kontakt: GeteilterKontakt
+    let modell: ChatModell
+    var body: some View {
+        let n = kontakt.name.isEmpty ? modell.name(kontakt.uid) : kontakt.name
+        Karte {
+            HStack(spacing: 10) {
+                PersonBild(uid: kontakt.uid, personen: modell.personen, name: n, groesse: 36)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(n).font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text)
+                    Text("Yovamo-Profil").font(.caption).foregroundStyle(Farbe.leise)
+                }
+            }
+        }
+        .onAppear { modell.personen.beobachten([kontakt.uid]) }
+    }
+}
+
+struct DokumentKarte: View {
+    let dokument: ChatDokument
+    let tippen: () -> Void
+    var body: some View {
+        Button(action: tippen) {
+            Karte {
+                HStack(spacing: 10) {
+                    Image(systemName: "doc.richtext")
+                        .font(.system(size: 22, weight: .light))
+                        .foregroundStyle(Farbe.loeschen)
+                        .frame(width: 36, height: 44)
+                        .background(Farbe.feld, in: .rect(cornerRadius: 6))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(dokument.name.isEmpty ? "Dokument" : dokument.name)
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text).lineLimit(2)
+                        Text("PDF" + (dokument.groesse > 0 ? " · " + ByteCountFormatter.string(fromByteCount: Int64(dokument.groesse), countStyle: .file) : ""))
+                            .font(.caption).foregroundStyle(Farbe.leise)
+                    }
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Sprachnachricht: Abspielen, Wellenform füllt sich mit, Tippen auf die Welle springt (`chVoHTML`)
+struct SprachBlase: View {
+    let cid: String
+    let nachricht: String
+    let vo: Sprachnachricht
+    let eigen: Bool
+    private var spieler: SprachSpieler { .shared }
+
+    var body: some View {
+        let aktiv = spieler.aktuell == nachricht
+        HStack(spacing: 10) {
+            Button {
+                spieler.umschalten(cid: cid, nachricht: nachricht, vo: vo)
+            } label: {
+                ZStack {
+                    if spieler.laedt == nachricht {
+                        ProgressView().tint(eigen ? .white : Farbe.akzent)
+                    } else {
+                        Image(systemName: aktiv && spieler.spielt ? "pause.fill" : "play.fill")
+                    }
+                }
+                .frame(width: 30, height: 30)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(aktiv && spieler.spielt ? "Sprachnachricht anhalten" : "Sprachnachricht abspielen")
+            TimelineView(.animation(paused: !(aktiv && spieler.spielt))) { _ in
+                let anteil = aktiv && spieler.dauer > 0 ? spieler.zeit / spieler.dauer : 0
+                HStack(alignment: .center, spacing: 2) {
+                    ForEach(Array(vo.welle.enumerated()), id: \.offset) { i, w in
+                        let an = Double(i) / Double(max(1, vo.welle.count)) < anteil
+                        Capsule()
+                            .fill((eigen ? Color.white : Farbe.akzent).opacity(an ? 1 : 0.4))
+                            .frame(width: 2.5, height: 4 + CGFloat(w) * 2.2)
+                    }
+                }
+                .frame(height: 26)
+                .contentShape(Rectangle())
+                .onTapGesture(coordinateSpace: .local) { p in
+                    guard aktiv else { return }
+                    let w = CGFloat(vo.welle.count) * 4.5
+                    spieler.springen(anteil: Double(p.x / max(1, w)))
+                }
+            }
+            if let f = spieler.fehler[nachricht] {
+                Text(f).font(.caption2)
+            } else {
+                Text(zeit(aktiv && spieler.zeit > 0 ? spieler.zeit : vo.dauer))
+                    .font(.caption.monospacedDigit())
+            }
+        }
+        .foregroundStyle(eigen ? Color.white : Farbe.text)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(eigen ? Farbe.akzent : Farbe.feld, in: .rect(cornerRadius: 18))
+    }
+
+    private func zeit(_ s: Double) -> String {
+        let t = Int(s.rounded())
+        return "\(t / 60):" + String(format: "%02d", t % 60)
+    }
+}
+
+/// Nachrichteninfo: wer hat gelesen, wem zugestellt (`rdInfoOpen`), als Bereich von unten
+struct NachrichtInfo: View {
+    let nachricht: ChatNachricht
+    let chat: Chat
+    let modell: ChatModell
+    let gelesenVon: [String: Int64]
+    @Environment(\.dismiss) private var schliessen
+
+    var body: some View {
+        let i = ChatLogik.info(nachricht, chat: chat, ich: modell.ich, gelesenVon: gelesenVon, lesebestaetigungAn: modell.lesebestaetigungAn)
+        NavigationStack {
+            List {
+                Section {
+                    if !nachricht.kurztext.isEmpty { Text(nachricht.kurztext).lineLimit(4) }
+                    Text("Gesendet " + Date(timeIntervalSince1970: Double(nachricht.at) / 1000)
+                        .formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
+                        .font(.footnote).foregroundStyle(Farbe.leise)
+                }
+                abschnitt("Gelesen", .gelesen, i.gelesen)
+                abschnitt("Zugestellt", .zugestellt, i.zugestellt)
+                abschnitt("Noch nicht zugestellt", .gesendet, i.offen)
+                Section {
+                    Text(modell.lesebestaetigungAn
+                         ? "Wer Lesebestätigungen ausgeschaltet hat, erscheint nur unter „Zugestellt“."
+                         : "Deine Lesebestätigungen sind aus. Darum siehst du auch bei anderen nicht, ob sie gelesen haben.")
+                        .font(.footnote).foregroundStyle(Farbe.leise)
+                }
+            }
+            .navigationTitle("Nachrichteninfo")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    @ViewBuilder
+    private func abschnitt(_ titel: String, _ h: ChatLogik.Haken, _ us: [String]) -> some View {
+        if !us.isEmpty {
+            Section {
+                ForEach(us, id: \.self) { u in
+                    HStack(spacing: 10) {
+                        PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 32)
+                        Text(modell.name(u))
+                    }
+                }
+            } header: {
+                HStack(spacing: 6) { HakenZeichen(haken: h); Text(titel) }
+            }
+        }
+    }
+}

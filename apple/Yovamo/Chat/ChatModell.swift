@@ -1,0 +1,140 @@
+import Foundation
+import Observation
+import FirebaseFirestore
+import YovamoKern
+
+/// Chat-Übersicht live wie `chWatch` in der Web-App:
+/// `chats` mit `members` enthält mich, dazu die eigene gelesene Stelle (`chread/{uid}`, privat)
+/// und die persönlichen Einstellungen (`chcfg/{uid}/c`). Profil-Schalter Lesebestätigungen aus `profiles/{uid}.pv.rd`.
+/// Geschrieben wird nur die eigene Lese-/Zustell-Stelle wie in der Web-App (Freigabe Ferdinand 13.12.2026).
+@Observable
+final class ChatModell {
+    private(set) var chats: [Chat] = []
+    private(set) var gelesen: [String: Int64] = [:]
+    private(set) var einstellungen: [String: ChatEinstellung] = [:]
+    private(set) var laedt = true
+    private(set) var fehler: String?
+    let personen = ChatPersonen()
+    private(set) var ich = ""
+
+    @ObservationIgnored private var horcher: [ListenerRegistration] = []
+    @ObservationIgnored private var zugestelltGeschrieben: [String: Int64] = [:]
+
+    var db: Firestore { Firestore.firestore() }
+
+    func starten(uid: String) {
+        guard uid != ich || horcher.isEmpty else { return }
+        stoppen()
+        ich = uid
+        laedt = true
+        personen.beobachten([uid])
+        horcher.append(db.collection("chats").whereField("members", arrayContains: uid).addSnapshotListener { [weak self] s, f in
+            MainActor.assumeIsolated { self?.chatsGeladen(s, f) }
+        })
+        horcher.append(db.collection("chread").document(uid).addSnapshotListener { [weak self] d, _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                for (k, v) in (d?.data()?["m"] as? [String: Any]) ?? [:] {
+                    let at = Self.ms(v)
+                    if at > (self.gelesen[k] ?? 0) { self.gelesen[k] = at }
+                }
+            }
+        })
+        horcher.append(db.collection("chcfg").document(uid).collection("c").addSnapshotListener { [weak self] s, _ in
+            MainActor.assumeIsolated {
+                guard let self, let s else { return }
+                var n: [String: ChatEinstellung] = [:]
+                for d in s.documents { n[d.documentID] = ChatEinstellung(felder: d.data()) }
+                self.einstellungen = n
+            }
+        })
+    }
+
+    private func chatsGeladen(_ s: QuerySnapshot?, _ f: Error?) {
+        laedt = false
+        if let f {
+            fehler = "Chats konnten nicht geladen werden (\((f as NSError).code))."
+            return
+        }
+        fehler = nil
+        chats = (s?.documents ?? []).map { Chat(id: $0.documentID, felder: $0.data(), ich: ich) }
+        personen.beobachten(Set(chats.flatMap { $0.mitglieder }))
+        zustellen()
+    }
+
+    func stoppen() {
+        horcher.forEach { $0.remove() }
+        horcher = []
+        personen.stoppen()
+        chats = []
+        gelesen = [:]
+        einstellungen = [:]
+        zugestelltGeschrieben = [:]
+        ich = ""
+    }
+
+    // MARK: Abfragen
+
+    func chat(_ id: String) -> Chat? { chats.first { $0.id == id } }
+
+    func einstellung(_ c: Chat) -> ChatEinstellung {
+        ChatEinstellung.zusammen(neu: einstellungen[c.id], alt: c.altEinstellung)
+    }
+
+    func ungelesen(_ c: Chat) -> Bool { ChatLogik.ungelesen(c, ich: ich, chread: gelesen[c.id] ?? 0) }
+
+    func gelesenBis(_ c: Chat) -> Int64 { ChatLogik.gelesen(c, chread: gelesen[c.id] ?? 0) }
+
+    func stumm(_ c: Chat) -> Bool { einstellung(c).stumm == true }
+
+    var liste: ChatLogik.Liste { ChatLogik.liste(chats) { self.einstellung($0) } }
+
+    /// Zahl am Reiter: ungelesene, nicht archivierte Chats (`chBadge`)
+    var ungelesenZahl: Int {
+        chats.filter { c in
+            let e = einstellung(c)
+            return ungelesen(c) && !e.archiviert && !ChatLogik.ausgeblendet(c, e)
+        }.count
+    }
+
+    func name(_ u: String) -> String { personen.name(u, chats: chats) }
+
+    var lesebestaetigungAn: Bool { personen.personen[ich]?.lesen ?? true }
+
+    func titel(_ c: Chat, reisen: [ReiseKopf]) -> String {
+        let rn = c.istReisechat ? reisen.first { $0.id == c.reise || ChatKennung.reisechat($0.id) == c.id }?.name : nil
+        return ChatLogik.titel(c, ich: ich, reiseName: rn, name: name)
+    }
+
+    // MARK: Schreiben – nur eigene Lese-/Zustell-Stelle (Ferdinand 13.12.2026 per Entscheidungskarte freigegeben)
+
+    /// Chat gelesen: eigene Stelle privat + geteilte Stelle (andere sehen sie nur, wenn beide Lesebestätigungen an haben) – `chMarkRead`
+    func alsGelesen(_ cid: String) {
+        guard let c = chat(cid), !ich.isEmpty, ungelesen(c) else { return }
+        let at = max(ChatLogik.jetztMs(), c.letzte?.at ?? 0)
+        guard at > (gelesen[cid] ?? 0) else { return }
+        gelesen[cid] = at
+        db.collection("chread").document(ich).setData(["m": [cid: at]], merge: true)
+        db.collection("chats").document(cid).collection("rd").document(ich).setData(["r": at])
+    }
+
+    /// Zugestellt: neue fremde Nachricht ist in der App angekommen (`rdDeliver`)
+    private func zustellen() {
+        for c in chats {
+            guard let l = c.letzte, l.at > 0, !l.von.isEmpty, l.von != ich else { continue }
+            guard l.at > max(c.zugestellt[ich] ?? 0, zugestelltGeschrieben[c.id] ?? 0) else { continue }
+            zugestelltGeschrieben[c.id] = l.at
+            let cid = c.id
+            db.collection("chats").document(cid).updateData(["dl.\(ich)": l.at]) { [weak self] f in
+                guard f != nil else { return }
+                MainActor.assumeIsolated { self?.zugestelltGeschrieben[cid] = nil }
+            }
+        }
+    }
+
+    static func ms(_ v: Any?) -> Int64 {
+        if let n = v as? NSNumber { return n.int64Value }
+        if let i = v as? Int { return Int64(i) }
+        return 0
+    }
+}
