@@ -2943,6 +2943,15 @@ await test("Kartenebenen: Besuchte Orte & Fotospots ausblenden", async () => {
   ok(await rp(`visOn()`)===false, "Filter greift nicht");
 });
 
+await test("Schrift Figtree lokal (13.12.2026, DSGVO): keine Anfrage an Google Fonts, Schrift aus fonts/ geladen", async () => {
+  const GF = []; page.on("request", r => { if(/fonts\.(googleapis|gstatic)\.com/.test(r.url())) GF.push(r.url()); });
+  await seed();
+  ok(await page.evaluate(() => !document.querySelector('link[href*="fonts.googleapis"]')), "Google-Fonts-Link noch in der Seite");
+  const ld = await page.evaluate(async () => { await document.fonts.load('600 16px "Figtree"'); return [...document.fonts].filter(f => f.family.replace(/"/g, "")==="Figtree" && f.status==="loaded").length; });
+  ok(ld >= 1, "Figtree nicht lokal geladen");
+  ok(GF.length===0, "Anfrage an Google Fonts: "+GF.join(" "));
+});
+
 await test("Kartenart Satellit: vorerst aus und ohne Auswahl, Code bleibt (wieder einschaltbar)", async () => {
   await seed();
   // Ferdinand 07.12.: Satellit aus, keine Auswahl Kartenart; auch ein gemerktes „rp-sat=1“ schaltet ihn nicht ein
@@ -2951,12 +2960,17 @@ await test("Kartenart Satellit: vorerst aus und ohne Auswahl, Code bleibt (wiede
   ok(!(await visible("#layers .lmode")) && !(await visible("#layers .lh-art")), "Auswahl Kartenart noch sichtbar");
   await rp(`satSet(true); true`); ok(await rp(`!satOn && !(map.getLayer("sat") && map.getLayoutProperty("sat","visibility")==="visible")`), "Satellit lässt sich trotzdem einschalten");
   // wieder eingeschaltet (SATAUS = false): alte Funktion weiter intakt
-  await rp(`SATAUS = false; document.body.classList.remove("sataus"); true`); await page.waitForTimeout(150);
+  const AQ = []; await page.route(/arcgisonline\.com|ibasemaps-api\.arcgis\.com/, rt => { AQ.push(rt.request().url()); return rt.fulfill({status:404, body:""}); });
+  await rp(`SATAUS = false; SAT.cfg = ""; document.body.classList.remove("sataus"); true`); await page.waitForTimeout(150);
   ok(await visible("#layers .lmode"), "Kartenart fehlt im Ebenen-Menü");
+  // ohne Esri-Schlüssel kein Satellit (Notweg server.arcgisonline.com nicht gedeckt, 13.12.2026)
+  await click('#layers [data-act=mapmode][data-m=sat]'); await page.waitForTimeout(300);
+  ok(await rp(`satUrl()==="" && !(map.getLayer("sat") && map.getLayoutProperty("sat","visibility")==="visible")`) && !AQ.some(u => /arcgisonline/.test(u)) && !/Esri/.test(await page.locator("#attr").textContent()), "Satellit ohne Schlüssel über den Notweg: "+AQ.join(" "));
+  await rp(`satSet(false); SAT.cfg = "testschluessel"; true`);
   await click('#layers [data-act=mapmode][data-m=sat]'); await page.waitForTimeout(200);
   ok(await rp(`satOn && lsGet("rp-sat")==="1"`), "Satellit nicht gewählt/gemerkt");
   ok(await rp(`map.getLayer("sat") && map.getLayoutProperty("sat","visibility")==="visible"`), "Satellitenebene fehlt");
-  ok(await rp(`/World_Imagery/.test(map.getSource("sat").tiles[0])`), "keine Esri-Kacheln");
+  ok(await rp(`(function(){ var u = map.getSource("sat").tiles[0]; return u.indexOf("https://ibasemaps-api.arcgis.com/")===0 && u.indexOf("World_Imagery")>0 && u.indexOf("token=testschluessel")>0; })()`), "keine Esri-Kacheln mit Schlüssel");
   // Luftbild ganz unten: alle eigenen Ebenen (Route, ÖPNV, Punkte) darüber, Straßenflächen der Grundkarte aus
   ok(await rp(`(function(){ var L = map.getStyle().layers, i = L.findIndex(function(l){ return l.id==="sat"; }), G = L.filter(function(l){ return satIsBase(l) && l.type!=="symbol" && l.id!=="b3d"; });
     return G.length > 0 && L.every(function(l, j){ return j > i || l.type==="background" || l.id==="sat"; }) && G.every(function(l){ return map.getLayoutProperty(l.id,"visibility")==="none"; }); })()`), "Ebenen-Reihenfolge/Grundkarte falsch");
@@ -2966,7 +2980,7 @@ await test("Kartenart Satellit: vorerst aus und ohne Auswahl, Code bleibt (wiede
   ok(await rp(`!satOn && map.getLayoutProperty("sat","visibility")==="none"`), "Zurück zur Karte geht nicht");
   ok(await rp(`(function(){ return map.getStyle().layers.some(function(l){ return satIsBase(l) && l.type!=="symbol" && l.type!=="background" && map.getLayoutProperty(l.id,"visibility")!=="none"; }); })()`), "Straßen bleiben ausgeblendet");
   ok(!/Esri/.test(await page.locator("#attr").textContent()), "Esri-Hinweis bleibt stehen");
-  await rp(`SATAUS = true; satApply(); true`);
+  await rp(`SATAUS = true; SAT.cfg = ""; satApply(); true`); await page.unroute(/arcgisonline\.com|ibasemaps-api\.arcgis\.com/);
 });
 
 await test("Entdecken: Foto öffnet Vollbild mit allen Fotos, ohne Sichern", async () => {

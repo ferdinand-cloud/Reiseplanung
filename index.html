@@ -15,8 +15,6 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="stylesheet" href="maplibre-gl.css">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <script src="maplibre-gl.js"></script>
 <script src="pmtiles.js"></script>
 <style>
@@ -4938,6 +4936,9 @@ button.pl-zn{border:0;background:none;font:inherit;color:inherit;text-align:left
    Neutral, Akzent ruhiges Blau NUR für Gewähltes, Haken, Zähler und eine Hauptaktion; einzige Bedeutungsfarbe sind die Tage
    (gefüllte Pastellkreise, Zahl weiß, ab Tag 8 wiederholen). Kategorien immer grau (CATCOL im Skript). Schrift Inter, nichts über 600.
    Selektoren mit Spezifität (0,2,0), damit ältere Schichten mit :root:not([data-theme=…]) nicht gewinnen: hell zuerst, dunkel danach. */
+/* Figtree lokal statt von fonts.googleapis.com (DSGVO: keine IP-Übertragung an Google, LG München I 3 O 17493/20; Lizenz SIL OFL 1.1, fonts/figtree-OFL.txt), 13.12.2026 */
+@font-face{font-family:"Figtree";font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/figtree-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Figtree";font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/figtree-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/inter-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root:not([data-theme="dark"]),:root[data-theme="light"]{
@@ -22767,33 +22768,33 @@ if(document.body) document.body.classList.toggle("sataus", SATAUS);
 var satOn = !SATAUS && lsGet("rp-sat")==="1", SAT = {cfg:lsGet("rp-esricfg") || "", bad:false}, satLbl = {};
 var SATATTR = "Powered by Esri · Bilder: Esri, Maxar, Earthstar Geographics, GIS User Community";
 function satKey(){ return SAT.bad ? "" : SAT.cfg; }
-function satUrl(){ var k = satKey(); return k ? "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token="+encodeURIComponent(k)
-  : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"; }
+/* nur mit Schlüssel (ArcGIS Location Platform); der frühere Notweg über server.arcgisonline.com ohne Schlüssel ist nicht durch die Esri-Bedingungen gedeckt (Lizenzprüfung 12.12.2026) → ohne Schlüssel kein Satellit */
+function satUrl(){ var k = satKey(); return k ? "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token="+encodeURIComponent(k) : ""; }
 var SATBASE = []; // Quellen der Grundkarte (vor den eigenen Ebenen gemerkt)
 function satIsBase(l){ return !!l.source && SATBASE.indexOf(l.source) > -1; }
-function satApply(){
+function satApply(){ var son = satOn && !!satKey();
   var b = document.querySelectorAll("[data-act=mapmode]"); for(var i = 0; i < b.length; i++) b[i].setAttribute("aria-pressed", String((b[i].getAttribute("data-m")==="sat")===satOn));
-  document.body.classList.toggle("sat", satOn); document.body.classList.toggle("sataus", SATAUS); attrSync();
+  document.body.classList.toggle("sat", son); document.body.classList.toggle("sataus", SATAUS); attrSync();
   if(!map || !mapReady) return;
   var st = map.getStyle(), url = satUrl();
   if(map.getSource("sat") && map.getSource("sat").tiles && map.getSource("sat").tiles[0]!==url){ if(map.getLayer("sat")) map.removeLayer("sat"); map.removeSource("sat"); }
-  if(satOn && !map.getLayer("sat")){
+  if(son && !map.getLayer("sat")){
     if(!map.getSource("sat")) map.addSource("sat", {type:"raster", tiles:[url], tileSize:256, maxzoom:19, attribution:SATATTR});
     // ganz unten über dem Hintergrund: alle eigenen Ebenen (Bezirke, ÖPNV, Route …) liegen darüber; Flächen/Linien der Grundkarte werden unten ausgeblendet
     var bef = (st.layers.filter(function(l){ return l.type!=="background"; })[0] || {}).id;
     map.addLayer({id:"sat", type:"raster", source:"sat", paint:{"raster-fade-duration":0}}, bef);
   }
-  if(map.getLayer("sat")) map.setLayoutProperty("sat", "visibility", satOn ? "visible" : "none");
-  if(map.getLayer("b3d")) map.setLayoutProperty("b3d", "visibility", satOn ? "none" : "visible"); // graue Klötze passen nicht aufs Luftbild
-  st.layers.forEach(function(l){ if(l.type==="fill" && l["source-layer"]==="building") map.setLayoutProperty(l.id, "visibility", b3dOn || satOn ? "none" : "visible"); });
+  if(map.getLayer("sat")) map.setLayoutProperty("sat", "visibility", son ? "visible" : "none");
+  if(map.getLayer("b3d")) map.setLayoutProperty("b3d", "visibility", son ? "none" : "visible"); // graue Klötze passen nicht aufs Luftbild
+  st.layers.forEach(function(l){ if(l.type==="fill" && l["source-layer"]==="building") map.setLayoutProperty(l.id, "visibility", b3dOn || son ? "none" : "visible"); });
   // Flächen und Linien der Grundkarte aus (sonst lägen Straßen und Gebäude auf dem Bild); Gebäudeflächen regelt apply3d
   st.layers.forEach(function(l){ if(!satIsBase(l) || l.type==="symbol" || l.id==="b3d" || l["source-layer"]==="building") return;
-    if(satOn){ if(!satLbl["v|"+l.id]){ satLbl["v|"+l.id] = map.getLayoutProperty(l.id, "visibility") || "visible"; map.setLayoutProperty(l.id, "visibility", "none"); } }
+    if(son){ if(!satLbl["v|"+l.id]){ satLbl["v|"+l.id] = map.getLayoutProperty(l.id, "visibility") || "visible"; map.setLayoutProperty(l.id, "visibility", "none"); } }
     else if(satLbl["v|"+l.id]){ map.setLayoutProperty(l.id, "visibility", satLbl["v|"+l.id]); delete satLbl["v|"+l.id]; } });
   // Straßen- und Ortsnamen der Grundkarte: hell mit dunklem Rand, lesbar auf dem Bild
   st.layers.forEach(function(l){ if(l.type!=="symbol" || !satIsBase(l)) return;
     var P = ["text-color","text-halo-color","text-halo-width"];
-    if(satOn){ if(!satLbl[l.id]){ satLbl[l.id] = P.map(function(k){ return map.getPaintProperty(l.id, k); }); }
+    if(son){ if(!satLbl[l.id]){ satLbl[l.id] = P.map(function(k){ return map.getPaintProperty(l.id, k); }); }
       map.setPaintProperty(l.id, "text-color", "#ffffff"); map.setPaintProperty(l.id, "text-halo-color", "rgba(0,0,0,.65)"); map.setPaintProperty(l.id, "text-halo-width", 1.3); }
     else if(satLbl[l.id]){ P.forEach(function(k, i){ map.setPaintProperty(l.id, k, satLbl[l.id][i]); }); delete satLbl[l.id]; } });
 }
@@ -25078,7 +25079,7 @@ function tlList(){
 /* Quellenangabe: Transitland verlangt den Namen mit Link zu den Nutzungsbedingungen, sichtbar für alle */
 function attrSync(){ var el = $("attr"); if(!el) return;
   var h = "© OpenFreeMap · © OpenMapTiles · © OpenStreetMap-Mitwirkende" + (cpView() && cpView().rail ? " · ÖPNV: "+esc(cpView().rail.meta.src)+(cpView().rail.meta.lic ? " ("+esc(cpView().rail.meta.lic)+")" : "") : tlOn() ? " · ÖPNV: <a href=\"https://www.transit.land/terms\" target=\"_blank\" rel=\"noopener\">Transitland</a>" : DEST || VT.out ? "" : " · ÖPNV: MTA");
-  if(typeof satOn!=="undefined" && satOn) h = SATATTR+" · "+h;
+  if(typeof satOn!=="undefined" && satOn && satKey()) h = SATATTR+" · "+h;
   if(el.innerHTML!==h) el.innerHTML = h; }
 function tlSoon(){ clearTimeout(TL.tm); TL.tm = setTimeout(tlList, 250); }
 /* Fehler der Transitland-Kacheln: Schlüssel ungültig → zurück zu OpenStreetMap; Kontingent/Server → Hinweis im Menü */
