@@ -9,6 +9,8 @@ struct ReiseSeite: View {
     let reise: Reise
     let beobachter: Bool
     @State private var galerie: GalerieAuswahl?
+    @State private var mediathek = false
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     private var heute: String { heuteSchluessel() }
     private var status: ReiseKopf.Status { kopf.status(heute: heute) }
@@ -24,6 +26,7 @@ struct ReiseSeite: View {
                 if status == .jetzt, let t = heuteTag { heuteInsel(t) }
                 if !beobachter { reiseInsel }
                 erinnerungen
+                AktivitaetenInsel(reise: reise, beobachter: beobachter)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
@@ -32,6 +35,7 @@ struct ReiseSeite: View {
         .fullScreenCover(item: $galerie) { g in
             FotoGalerie(reise: reise.id, fotos: g.fotos, aktuell: g.start, texte: reise.fotoTexte)
         }
+        .modifier(MediathekWennModell(modell: modell, offen: $mediathek))
     }
 
     // MARK: Status
@@ -87,6 +91,10 @@ struct ReiseSeite: View {
                 NavigationLink(value: ReiseWeg.unterkuenfte) {
                     RundKnopf(symbol: "bed.double", text: "Unterkünfte", zahl: reise.unterkunftKandidaten.count)
                 }
+            }
+            if modell?.kannAendern == true && !reise.istOption {
+                Button { mediathek = true } label: { RundKnopf(symbol: "photo.on.rectangle", text: "Fotos") }
+                    .accessibilityLabel("Fotos aus der Mediathek hinzufügen")
             }
         }
         .buttonStyle(.plain)
@@ -293,5 +301,14 @@ struct TitelBild: View {
         else if let z = Zeitraum.text(start: reise.start, ende: reise.ende) { t.append(z) }
         if !reise.tage.isEmpty { t.append(reise.tage.count == 1 ? "1 Tag" : "\(reise.tage.count) Tage") }
         return t.isEmpty ? nil : t.joined(separator: " · ")
+    }
+}
+
+/// `.mediathekImport` braucht ein Modell; ohne (z. B. Vorschau) bleibt die Seite unverändert
+private struct MediathekWennModell: ViewModifier {
+    let modell: ReiseModell?
+    @Binding var offen: Bool
+    func body(content: Content) -> some View {
+        if let modell { content.mediathekImport(modell, offen: $offen) } else { content }
     }
 }
