@@ -36,17 +36,20 @@ func chatVorschau(_ name: String) -> AnyView? {
                 ReiseTeilenWahl(reisen: [k], ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich], name: { m.name($0) }) { _, _ in }
             })
     case "chat-suche":
-        // Suche wie Web-Bild 11: Abschnitte „Chats“ und „Nachrichten“
+        // Suche wie Web-Bild 11: Abschnitte „Chats“ und „Nachrichten“. Ist die Hauptseite „Chats“ (Reiter) mit eingegebenem
+        // Suchwort – wie chat-liste ohne Zurück und ohne ×, rechts oben „+“
         return AnyView(NavigationStack {
             ChatListe(modell: m, reisen: [], suche: "an", archiv: false)
                 .navigationTitle("Chats")
                 .navigationBarTitleDisplayMode(.large)
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button {} label: { Image(systemName: "plus") } } }
         })
     case "chat-reise-rolle":
         // zweiter Schritt wie die Web-App (cxTripDraw): Reise oben, darunter „anna bekommt die Reise“ und die Rollen
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [ChatBeispiel.reise]) }
             .sheet(isPresented: .constant(true)) {
-                NavigationStack {
+                // in der App per Push aus der Reise-Liste des Blatts: ‹ Zurück links, daher kein × (Ferdinand 13.12. 20:44)
+                VorschauGeschoben(titel: "Reise teilen") {
                     ReiseTeilenRolleSeite(kopf: ChatBeispiel.reise, ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich], name: { m.name($0) }) { _, _ in }
                 }
             })
