@@ -339,7 +339,7 @@ struct OrtKarte: View {
             .navigationTitle(ort.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } }
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
             }
         }
         .presentationDetents([.medium, .large])
@@ -520,7 +520,7 @@ struct StimmenAnsicht: View {
             }
             .navigationTitle(umfrage.frage.isEmpty ? "Stimmen" : umfrage.frage)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -702,7 +702,7 @@ struct NachrichtInfo: View {
             }
             .navigationTitle("Nachrichteninfo")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
         }
         .presentationDetents([.medium, .large])
     }
