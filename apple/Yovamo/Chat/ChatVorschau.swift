@@ -39,6 +39,16 @@ func chatVorschau(_ name: String) -> AnyView? {
 enum ChatBeispiel {
     static let ich = "u_me"
 
+    /// Xcode-Vorschau (Canvas): dort läuft die App mit Firebase-Datei, aber ohne Anmeldung → Beispieldaten statt Firebase
+    nonisolated static let imCanvas = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
+    /// Firebase im Chat nur in der echten App (nicht im Bildvergleich, nicht im Canvas, nicht ohne Konfigurationsdatei)
+    static var firebaseAn: Bool { FirebaseStart.bereit && !imCanvas && Vorschau.name == nil }
+
+    /// für #Preview: Seite mit Beispieldaten
+    static func ansicht(_ name: String) -> AnyView {
+        chatVorschau(name) ?? AnyView(Text("Vorschau „\(name)“ fehlt"))
+    }
+
     static func tag(_ n: Int) -> String {
         let d = Calendar.current.date(byAdding: .day, value: n, to: Date()) ?? Date()
         let k = Calendar.current.dateComponents([.year, .month, .day], from: d)

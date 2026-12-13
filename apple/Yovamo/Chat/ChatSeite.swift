@@ -272,3 +272,6 @@ struct ChatMenue: View {
         Button("Chat löschen", systemImage: "trash", role: .destructive) { loeschen() }
     }
 }
+
+// Xcode-Vorschau mit Beispieldaten ohne Firebase (ChatVorschau.swift)
+#Preview("Chats") { ChatBeispiel.ansicht("chat-liste") }

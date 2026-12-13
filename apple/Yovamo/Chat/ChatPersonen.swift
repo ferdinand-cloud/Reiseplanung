@@ -24,7 +24,7 @@ final class ChatPersonen {
     @ObservationIgnored private var bildText: [String: String] = [:]
 
     func beobachten(_ uids: some Sequence<String>) {
-        guard FirebaseStart.bereit else { return }
+        guard ChatBeispiel.firebaseAn else { return }
         for u in uids where !u.isEmpty && horcher[u] == nil {
             horcher[u] = Firestore.firestore().collection("profiles").document(u).addSnapshotListener { [weak self] d, _ in
                 MainActor.assumeIsolated { self?.uebernehmen(u, d?.data()) }

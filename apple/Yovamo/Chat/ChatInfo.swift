@@ -332,3 +332,7 @@ struct MitgliedWahl: View {
         .onAppear { modell.personen.beobachten(freunde.kreis.freunde) }
     }
 }
+
+// Xcode-Vorschau mit Beispieldaten ohne Firebase (ChatVorschau.swift)
+#Preview("Chat-Info") { ChatBeispiel.ansicht("chat-info") }
+#Preview("Gruppen-Info") { ChatBeispiel.ansicht("chat-info-gruppe") }

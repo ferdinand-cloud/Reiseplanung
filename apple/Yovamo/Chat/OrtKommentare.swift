@@ -23,7 +23,7 @@ final class OrtKommentarModell {
     /// mitPrivat: Mitreisende lesen zusätzlich `pcomments` (Beobachter dürfen es nicht)
     func beobachten(reise: String, ort: String, mitPrivat: Bool) {
         let s = "\(reise)|\(ort)|\(mitPrivat)"
-        guard FirebaseStart.bereit, s != schluessel else { return }
+        guard ChatBeispiel.firebaseAn, s != schluessel else { return }
         stoppen()
         schluessel = s
         let sammlungen = mitPrivat ? ["comments", "pcomments"] : ["comments"]

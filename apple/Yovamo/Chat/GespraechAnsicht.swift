@@ -658,3 +658,9 @@ nonisolated enum NachrichtAktion {
     case weiterleiten
     case fixieren
 }
+
+// Xcode-Vorschau mit Beispieldaten ohne Firebase (ChatVorschau.swift)
+#Preview("Chat") { ChatBeispiel.ansicht("chat-verlauf") }
+#Preview("Gruppe") { ChatBeispiel.ansicht("chat-gruppe") }
+#Preview("Abstimmung neu") { ChatBeispiel.ansicht("chat-abstimmung-neu") }
+#Preview("Reise teilen") { ChatBeispiel.ansicht("chat-reise-teilen") }

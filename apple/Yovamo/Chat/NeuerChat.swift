@@ -219,3 +219,6 @@ struct NeuerChatSeite: View {
         .onAppear { fokus = true }
     }
 }
+
+// Xcode-Vorschau mit Beispieldaten ohne Firebase (ChatVorschau.swift)
+#Preview("Neuer Chat") { ChatBeispiel.ansicht("chat-neu") }

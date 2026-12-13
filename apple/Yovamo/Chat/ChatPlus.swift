@@ -124,7 +124,7 @@ struct OrtTeilenListe: View {
     }
 
     private func laden() async {
-        guard FirebaseStart.bereit else { laedt = false; return }
+        guard ChatBeispiel.firebaseAn else { laedt = false; return }
         let eigene = reisen.filter { !$0.geloescht && !$0.istZiel && $0.mitglieder.contains(ich) && !$0.beobachter.contains(ich) }
             .sorted { $0.start > $1.start }
         var aus: [(ReiseKopf, Ort)] = []

@@ -149,7 +149,7 @@ extension ChatModell {
 
     /// Alle Reisechats an ihre Reisen angleichen (jedes Mitglied darf das, Regeln Reisechat)
     func reisechatsAbgleichen(_ reisen: [ReiseKopf]) {
-        guard FirebaseStart.bereit else { return }
+        guard ChatBeispiel.firebaseAn else { return }
         for c in chats where c.istReisechat {
             guard let r = reisen.first(where: { $0.id == c.reise || ChatKennung.reisechat($0.id) == c.id }), !r.geloescht else { continue }
             let soll = Reisechat.mitreisende(mitglieder: r.mitglieder, beobachter: r.beobachter)
