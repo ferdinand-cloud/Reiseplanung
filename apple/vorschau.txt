@@ -12,3 +12,13 @@ planer-planer
 planer-tag
 planer-unterkuenfte
 planer-einstellungen
+
+# Chat
+chat-liste
+chat-verlauf
+chat-gruppe
+chat-info
+chat-info-gruppe
+chat-neu
+chat-abstimmung-neu
+chat-reise-teilen

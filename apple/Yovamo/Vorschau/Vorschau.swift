@@ -21,6 +21,7 @@ enum Vorschau {
     /// Je Bereich eine Zeile (alphabetisch, damit Merges selten kollidieren)
     static var quellen: [(String) -> AnyView?] {
         [
+            chatVorschau,
             grundVorschau,
             planerVorschau,
         ]

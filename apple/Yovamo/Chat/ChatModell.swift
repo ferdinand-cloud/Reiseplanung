@@ -29,7 +29,7 @@ final class ChatModell {
     var db: Firestore { Firestore.firestore() }
 
     func starten(uid: String) {
-        guard uid != ich || horcher.isEmpty else { return }
+        guard FirebaseStart.bereit, uid != ich || horcher.isEmpty else { return }
         stoppen()
         ich = uid
         laedt = true
@@ -67,6 +67,11 @@ final class ChatModell {
         chats = (s?.documents ?? []).map { Chat(id: $0.documentID, felder: $0.data(), ich: ich) }
         personen.beobachten(Set(chats.flatMap { $0.mitglieder }))
         zustellen()
+    }
+
+    /// Bildvergleich (Vorschau): feste Chats ohne Firebase
+    func vorschauFuellen(ich: String, chats: [Chat], gelesen: [String: Int64]) {
+        self.ich = ich; self.chats = chats; self.gelesen = gelesen; laedt = false
     }
 
     func stoppen() {
@@ -120,7 +125,7 @@ final class ChatModell {
 
     /// Chat gelesen: eigene Stelle privat + geteilte Stelle (andere sehen sie nur, wenn beide Lesebestätigungen an haben) – `chMarkRead`
     func alsGelesen(_ cid: String) {
-        guard let c = chat(cid), !ich.isEmpty else { return }
+        guard FirebaseStart.bereit, let c = chat(cid), !ich.isEmpty else { return }
         if einstellung(c).ungelesenMarkiert { einstellen(cid, ChatEinstellen.ungelesen(false)) }
         guard ChatLogik.ungelesen(c, ich: ich, chread: gelesen[c.id] ?? 0) else { return }
         let at = max(ChatLogik.jetztMs(), c.letzte?.at ?? 0)

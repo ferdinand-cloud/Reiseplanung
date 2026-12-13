@@ -1,0 +1,88 @@
+import SwiftUI
+import YovamoKern
+
+// Bildvergleich mit der Web-App (Vorschau.swift): Chat-Seiten mit festen Beispieldaten, ohne Firebase.
+// Gleiche Daten wie tests/vergleich/chat-bilder.mjs (anna, Lissabon 2027, Ludwig, Clara).
+
+func chatVorschau(_ name: String) -> AnyView? {
+    guard name.hasPrefix("chat-") else { return nil }
+    ChatBeispiel.fuellen()
+    let m = ChatModell.shared
+    switch name {
+    case "chat-liste":
+        return AnyView(ChatSeite(uid: ChatBeispiel.ich, reisen: ReisenModell()))
+    case "chat-verlauf":
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) })
+    case "chat-gruppe":
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "g_lissabon", modell: m, reisen: []) })
+    case "chat-info":
+        return AnyView(NavigationStack { ChatInfo(cid: "u1_u_me", modell: m, g: GespraechModell(cid: "u1_u_me"), reisen: [], zurListe: {}) })
+    case "chat-info-gruppe":
+        return AnyView(NavigationStack { ChatInfo(cid: "g_lissabon", modell: m, g: GespraechModell(cid: "g_lissabon"), reisen: [], zurListe: {}) })
+    case "chat-neu":
+        return AnyView(ChatSeite(uid: ChatBeispiel.ich, reisen: ReisenModell())
+            .sheet(isPresented: .constant(true)) { NeuerChat(modell: m, gruppe: false) { _ in } })
+    case "chat-abstimmung-neu":
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) }
+            .sheet(isPresented: .constant(true)) { UmfrageNeu { _, _, _ in } })
+    case "chat-reise-teilen":
+        let k = ReiseKopf(id: "t_test", felder: ["name": "Testreise", "start": ChatBeispiel.tag(-2), "end": ChatBeispiel.tag(3),
+                                                 "members": [ChatBeispiel.ich], "owner": ChatBeispiel.ich])
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [k]) }
+            .sheet(isPresented: .constant(true)) {
+                ReiseTeilenWahl(reisen: [k], ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich], name: { m.name($0) }) { _, _ in }
+            })
+    default:
+        return nil
+    }
+}
+
+enum ChatBeispiel {
+    static let ich = "u_me"
+
+    static func tag(_ n: Int) -> String {
+        let d = Calendar.current.date(byAdding: .day, value: n, to: Date()) ?? Date()
+        let k = Calendar.current.dateComponents([.year, .month, .day], from: d)
+        return String(format: "%04d-%02d-%02d", k.year ?? 2026, k.month ?? 1, k.day ?? 1)
+    }
+
+    static func fuellen() {
+        let n = Int64(Date().timeIntervalSince1970 * 1000)
+        let felder: [(String, [String: Any])] = [
+            ("u1_u_me", ["members": ["u1", ich], "names": ["u1": "anna"], "at": n - 60_000,
+                         "last": ["t": "Bis morgen am Bahnhof!", "from": "u1", "at": n - 60_000]]),
+            ("g_lissabon", ["grp": true, "name": "Lissabon 2027", "members": [ich, "u1", "u2", "u3"], "admin": ich,
+                            "names": ["u1": "anna", "u2": "Ludwig", "u3": "Clara"], "at": n - 3_600_000,
+                            "last": ["t": "Abstimmung: Wohin am Samstag?", "from": "u2", "at": n - 3_600_000]]),
+            ("u2_u_me", ["members": ["u2", ich], "names": ["u2": "Ludwig"], "at": n - 90_000_000,
+                         "last": ["t": "", "place": "Brooklyn Bridge", "from": ich, "at": n - 90_000_000]]),
+            ("u3_u_me", ["members": ["u3", ich], "names": ["u3": "Clara"], "at": n - 400_000_000,
+                         "last": ["t": "Danke für die Tipps 😊", "from": "u3", "at": n - 400_000_000]]),
+        ]
+        let chats = felder.map { Chat(id: $0.0, felder: $0.1, ich: ich) }
+        ChatModell.shared.vorschauFuellen(ich: ich, chats: chats,
+                                          gelesen: ["g_lissabon": n, "u2_u_me": n, "u3_u_me": n])
+        ChatModell.shared.personen.vorschau([ich: "Ferdinand", "u1": "anna", "u2": "Ludwig", "u3": "Clara"])
+        let paar: [(String, [String: Any])] = [
+            ("m1", ["from": "u1", "t": "Hey, wie war New York?", "at": n - 86_400_000]),
+            ("m2", ["from": ich, "t": "Großartig! Die High Line war das Beste.", "at": n - 86_000_000, "rx": ["u1": "❤️"]]),
+            ("m3", ["from": ich, "t": "", "at": n - 85_000_000,
+                    "place": ["n": "Katz Deli", "c": "essen", "la": 40.7223, "lo": -73.9874, "addr": "205 E Houston St"]]),
+            ("m4", ["from": "u1", "t": "Da muss ich auch hin 😍", "at": n - 84_000_000, "re": ["id": "m3", "from": ich, "t": "Katz Deli"]]),
+            ("m5", ["from": "u1", "at": n - 7_000_000, "poll": ["q": "Wann treffen wir uns?", "o": [["t": "Freitag"], ["t": "Samstag"], ["t": "Sonntag"]]],
+                    "pv": ["u1": [1], ich: [1]]]),
+            ("m6", ["from": ich, "t": "Samstag passt perfekt", "at": n - 6_500_000]),
+            ("m7", ["from": "u1", "t": "Bis morgen am Bahnhof!", "at": n - 60_000]),
+        ]
+        let gruppe: [(String, [String: Any])] = [
+            ("g1", ["from": "u1", "t": "Wer kommt alles mit nach Lissabon?", "at": n - 7_200_000]),
+            ("g2", ["from": "u3", "t": "Ich bin dabei!", "at": n - 7_000_000]),
+            ("g3", ["from": "u2", "at": n - 3_600_000, "poll": ["q": "Wohin am Samstag?", "o": [["t": "Belém"], ["t": "Sintra"]]],
+                    "pv": ["u2": [1], "u3": [1]]]),
+        ]
+        GespraechModell.vorschau = [
+            "u1_u_me": paar.map { ChatNachricht(id: $0.0, felder: $0.1) },
+            "g_lissabon": gruppe.map { ChatNachricht(id: $0.0, felder: $0.1) },
+        ]
+    }
+}
