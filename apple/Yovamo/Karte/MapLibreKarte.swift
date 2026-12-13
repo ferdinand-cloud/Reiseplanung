@@ -97,6 +97,12 @@ final class KartenSteuerung {
         ausfuehren(.punkte(p), animiert: true)
     }
 
+    /// Mitte verschieben, Zoom bleibt (Ortskarte seitlich wischen)
+    func mitte(_ k: CLLocationCoordinate2D) {
+        guard let m = karte, bereit else { return }
+        m.setCenter(k, animated: true)
+    }
+
     /// 3D-Ansicht (Web k23d): Karte neigen bzw. wieder flach
     var istDreiD: Bool { (karte?.camera.pitch ?? 0) > 1 }
 
@@ -152,8 +158,9 @@ struct MapLibreKarte: UIViewRepresentable {
         // Hinweis „© OpenStreetMap“ zeigt die Seite selbst als Text (sichtbar ohne Antippen, Lizenzprüfung 12.12.)
         m.logoView.isHidden = true
         m.attributionButton.isHidden = true
-        m.compassViewPosition = .topRight
-        m.compassViewMargins = CGPoint(x: 14, y: 120)
+        // Kompass wie Web rechts bei den Kartenknöpfen (über Ebenen/Standort), erscheint nur bei gedrehter Karte
+        m.compassViewPosition = .bottomRight
+        m.compassViewMargins = CGPoint(x: 16, y: 232)
         let tipp = UITapGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.getippt(_:)))
         for g in m.gestureRecognizers ?? [] where (g as? UITapGestureRecognizer)?.numberOfTapsRequired == 2 {
             tipp.require(toFail: g)

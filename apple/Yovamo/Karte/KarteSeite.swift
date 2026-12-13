@@ -63,7 +63,8 @@ struct KarteSeite: View {
     @AppStorage("karte.alleOrte") private var alleOrteZeigen = false
     @State private var plusStand: FotoFortschritt?
 
-    nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { ort.id } }
+    /// Feste ID: Wechselt man in der Ortskarte seitlich zum nächsten Stopp, bleibt der Bereich offen und zeigt nur den neuen Ort
+    nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { "ortkarte" } }
 
     private var beobachter: Bool { kopf?.istBeobachter(uid) ?? true }
     private var kopf: ReiseKopf? {
@@ -384,6 +385,14 @@ struct KarteSeite: View {
         }
     }
 
+    /// Ortskarte seitlich gewischt: Punkt auf der Karte wählen und hinschieben (Zoom bleibt)
+    func ortGewechselt(_ id: String) {
+        auswahl = id
+        if let o = modell.reise?.orte[id], let la = o.breite, let lo = o.laenge {
+            steuerung.mitte(CLLocationCoordinate2D(latitude: la, longitude: lo))
+        }
+    }
+
     /// Web tbHome auf der Karte: Ortskarte, Bereiche, Suche, Menüs zu, geschobene Seiten zurück; Ausschnitt bleibt
     private func allesSchliessen() {
         blatt = nil
@@ -581,7 +590,7 @@ private struct KartenBlaetterInnen: ViewModifier {
             }
             .sheet(item: seite.ortBlattBindung, onDismiss: { seite.auswahlBindung.wrappedValue = nil }) { a in
                 if let r = seite.reiseModell.reise {
-                    OrtBlatt(reise: r, ort: a.ort, tag: a.tag)
+                    OrtSeiten(reise: r, ort: a.ort, tag: a.tag) { id in seite.ortGewechselt(id) }
                         .environment(seite.reiseModell)
                         .bereich(karteFrei: true)
                 }
