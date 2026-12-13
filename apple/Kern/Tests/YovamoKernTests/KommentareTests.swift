@@ -95,6 +95,21 @@ import Testing
         #expect(ChatTeilen.dokumentFehler(name: "a.PDF", typ: nil, groesse: 10) == nil)
         #expect(ChatTeilen.dokumentFehler(name: "a.pdf", typ: "application/pdf", groesse: ChatTeilen.dokumentMax) != nil)
     }
+    @Test func fotosTeilen() throws {
+        let alt = "ph" + String(Int64(1_700_000_000_000), radix: 36), neu = "ph" + String(Int64(1_765_000_000_000), radix: 36)
+        #expect(ChatTeilen.fotoZeit(neu) > ChatTeilen.fotoZeit(alt))
+        let L = ChatTeilen.neuesteFotos([("t1", [alt, neu]), ("t2", [neu])])
+        #expect(L.map(\.foto) == [neu, alt])
+        #expect(L.first?.reise == "t1")
+        let r = try Reise(id: "t1", jsonText: "{\"name\":\"NY\",\"places\":{\"p1\":{\"n\":\"Katz\",\"c\":\"essen\"}},\"photos\":{\"p1\":[\"\(neu)\"]}}")
+        let d = try #require(ChatTeilen.foto(r, foto: neu))
+        #expect(d["pid"] as? String == "p1")
+        #expect(d["n"] as? String == "Katz")
+        #expect(d["trip"] as? String == "NY")
+        #expect(ChatTeilen.foto(r, foto: alt) == nil)
+        #expect(ChatTeilen.fotoLetzte("Katz") == "Foto · Katz")
+    }
+
     @Test func weiterleitenUndFixieren() {
         let t = ChatNachricht(id: "m", felder: ["from": "a", "at": 1, "t": "Hallo"])
         #expect((ChatTeilen.weiterleitung(t)?.nachricht["fwd"] as? Bool) == true)
@@ -103,6 +118,17 @@ import Testing
         #expect(w?.ort == "Katz" && ((w?.nachricht["place"] as? [String: Any])?["la"] as? Double) == 1.0)
         let u = ChatNachricht(id: "u", felder: ["from": "a", "at": 1, "poll": ["q": "?", "o": [["t": "a"], ["t": "b"]]]])
         #expect(ChatTeilen.weiterleitung(u) == nil)
+        let ph = ChatNachricht(id: "p", felder: ["from": "a", "at": 1, "t": "", "photo": ["ph": "phabc", "pid": "p1", "gid": "t1", "n": "Katz", "c": "essen", "trip": "NY"]])
+        let wp = ChatTeilen.weiterleitung(ph)
+        #expect(wp?.ort == "Foto · Katz")
+        #expect((wp?.nachricht["photo"] as? [String: Any])?["pid"] as? String == "p1")
+        let tg = ChatNachricht(id: "d", felder: ["from": "a", "at": 1, "t": "", "day": ["dn": 2, "dt": "Mi., 3. Dez.", "trip": "NY", "km": 3.5,
+                                                                                         "st": [["n": "Katz", "c": "essen"]]]])
+        let wt = ChatTeilen.weiterleitung(tg)
+        #expect(wt?.ort == "Tag 2 · Mi., 3. Dez.")
+        let tagFeld = wt?.nachricht["day"] as? [String: Any]
+        #expect(tagFeld?["dn"] as? Int64 == 2)
+        #expect(tagFeld?["km"] as? Double == 3.5)
         let f = ChatTeilen.fixierung(t, ich: "b", at: 5)
         #expect(f["id"] as? String == "m" && f["t"] as? String == "Hallo" && f["from"] as? String == "a" && f["by"] as? String == "b")
     }

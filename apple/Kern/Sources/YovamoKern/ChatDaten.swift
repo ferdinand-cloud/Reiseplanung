@@ -198,6 +198,9 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
     public let weitergeleitet: Bool
     /// uid → Emoji
     public let reaktionen: [String: String]
+    /// Rohdaten von `photo` und `day` (Weiterleiten schickt sie unverändert wie chFwdTo)
+    public let fotoRoh: JSONWert?
+    public let tagRoh: JSONWert?
 
     public init(id: String, felder d: [String: Any]) {
         self.id = id
@@ -216,6 +219,8 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
             ort = GeteilterOrt(d["place"])
         }
         tag = GeteilterTag(d["day"])
+        fotoRoh = foto == nil ? nil : JSONWert(beliebig: d["photo"])
+        tagRoh = tag == nil ? nil : JSONWert(beliebig: d["day"])
         umfrage = Umfrage(d["poll"], stimmen: d["pv"])
         sprache = Sprachnachricht(d["vo"])
         ankunft = Ankunft(d["eta"])

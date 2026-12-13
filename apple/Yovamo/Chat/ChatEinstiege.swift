@@ -124,7 +124,7 @@ struct ReiseTeilenWahl: View {
 
     var body: some View {
         NavigationStack {
-            ReiseTeilenListe(reisen: reisen, ich: ich, chatMitglieder: chatMitglieder, name: name, schliessen: { schliessen() }) { m, l in
+            ReiseTeilenListe(reisen: reisen, ich: ich, chatMitglieder: chatMitglieder, name: name) { m, l in
                 senden(m, l)
                 schliessen()
             }
@@ -140,8 +140,6 @@ struct ReiseTeilenListe: View {
     let ich: String
     var chatMitglieder: [String] = []
     var name: (String) -> String = { _ in "" }
-    /// schließt das umgebende Blatt (× auf der Rollen-Seite)
-    var schliessen: (() -> Void)?
     let senden: ([String: Any], String) -> Void
     @State private var gewaehlt: ReiseKopf?
 
@@ -171,11 +169,8 @@ struct ReiseTeilenListe: View {
         .navigationTitle("Reise teilen")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $gewaehlt) { k in
-            if let schliessen {
-                ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, senden: senden).blattSchliessen(schliessen)
-            } else {
-                ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, senden: senden)
-            }
+            // Seite mit Zurück links: kein × (Ferdinand 13.12.2026 20:44)
+            ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, senden: senden)
         }
     }
 }
@@ -286,6 +281,8 @@ struct ReiseTeilenRolleSeite: View {
     }
 
     private func laden() async {
+        // Vorschau/Canvas: kein Firebase, Seite ohne Fehlermeldung zeigen
+        guard FirebaseStart.an else { return }
         do {
             let d = try await Firestore.firestore().collection("trips").document(kopf.id).getDocument()
             let f = d.data() ?? [:]
