@@ -49,21 +49,21 @@ _nichts_
 - [Bereiche von unten oben wegziehen](zu-testen/2026-12-12-wegziehen-scrollbar.md) – Gemerkt (und Suche/Plan) öffnen, Liste oben lassen, im Inhalt nach unten ziehen → Bereich wandert mit und schließt · v1120
 - [Ziele im Planer per Gedrückthalten verschieben](zu-testen/2026-12-12-ziele-gedrueckthalten.md) – Planer › Ziel gedrückt halten (Menü), dann Finger bewegen (verschieben), Scrollen über die Ziele verschiebt nichts · v1114
 
-## In Arbeit (1)
+## In Arbeit (2)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
+- [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
 _nichts_
 
-## Später (14)
+## Später (13)
 
 - [Echte KI, KI-Kartenfilter, Sprachchat](spaeter/2026-12-06-echte-ki-ki-kartenfilter-sprachchat.md)
 - [Eingaben schützen und prüfen](spaeter/2026-12-06-eingaben-schuetzen-und-pruefen.md)
 - [Entdecken nach Freundesgruppe filtern](spaeter/2026-12-06-entdecken-nach-freundesgruppe-filtern.md)
 - [Etappen und Karte lesbar](spaeter/2026-12-06-etappen-und-karte-lesbar.md)
-- [Native iPhone-App](spaeter/2026-12-06-native-iphone-app.md)
 - [Offene Fragen klären](spaeter/2026-12-06-offene-fragen-klaeren.md)
 - [PDF-Export am iPhone](spaeter/2026-12-06-pdf-export-am-iphone.md)
 - [Tagebuch leichter](spaeter/2026-12-06-tagebuch-leichter.md)
