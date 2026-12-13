@@ -83,7 +83,7 @@ struct KontoLoeschenBereich: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() }.disabled(arbeitet)
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.disabled(arbeitet)
                 }
             }
             .safeAreaInset(edge: .bottom) {

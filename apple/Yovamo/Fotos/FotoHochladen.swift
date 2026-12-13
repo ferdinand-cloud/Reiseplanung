@@ -353,7 +353,7 @@ private struct EinordnenBereich: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .navigationTitle(anzahl == 1 ? "Foto einordnen" : "\(anzahl) Fotos einordnen")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
         }
     }
 

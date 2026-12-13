@@ -136,7 +136,7 @@ struct ProfilSeite: View {
                          neueReise: $neueReise, nachtragen: $nachtragen) { withAnimation(.snappy) { reiter = .karte } }
         case .karte:
             EigeneWeltkarte(welt: welt, beitraege: beitraege.beitraege)
-        case .mitmir:
+        case .mitmir, .gemeinsam:
             MitMirRaster(uid: uid, ich: uid) // Teilen-Thread
         case .tipps, .fotos:
             if beitraege.laedt {

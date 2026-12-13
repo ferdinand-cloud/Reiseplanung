@@ -64,13 +64,27 @@ func profilVorschau(_ name: String) -> AnyView? {
         return AnyView(NavigationStack { FremdesProfil(uid: "u_anna", ich: ProfilVorschau.ich) }.environment(KontoModell()))
     case "profil-einstellungen":
         ProfilVorschau.einrichten()
+        // als Unterseite geöffnet (mit Zurück), wie in der App aus dem Profil
         return AnyView(NavigationStack {
-            EinstellungenSeite(uid: ProfilVorschau.ich, abmelden: {})
-                .einstellungenZiele(uid: ProfilVorschau.ich, abmelden: {}, kontoLoeschen: {})
+            Color.clear.navigationDestination(isPresented: .constant(true)) {
+                EinstellungenSeite(uid: ProfilVorschau.ich, abmelden: {})
+            }
+            .einstellungenZiele(uid: ProfilVorschau.ich, abmelden: {}, kontoLoeschen: {})
         }.environment(KontoModell()))
     case "profil-mitteilungen":
         ProfilVorschau.einrichten()
-        return AnyView(NavigationStack { MitteilungenSeite(uid: ProfilVorschau.ich) })
+        return AnyView(NavigationStack {
+            Color.clear.navigationDestination(isPresented: .constant(true)) { MitteilungenSeite(uid: ProfilVorschau.ich) }
+        })
+    case "foto", "foto-mehr":
+        ProfilVorschau.einrichten()
+        let tag = ProfilVorschau.heute(1)
+        let json = #"{"name":"Testreise","start":"\#(ProfilVorschau.heute(-2))","end":"\#(ProfilVorschau.heute(3))","places":{"p4":{"n":"Brooklyn Bridge","c":"sight","la":40.7061,"lo":-73.9969},"p5":{"n":"MoMA","c":"kultur","la":40.7614,"lo":-73.9776}},"order":{"\#(tag)":["p4"]},"photos":{"p4":["ph_a","ph_b"],"p5":["ph_c"]}}"#
+        let m = ReiseModell()
+        #if DEBUG
+        if let r = try? Reise(id: "t_test", jsonText: json) { m.vorschauStarten(r, ich: ProfilVorschau.ich) }
+        #endif
+        return AnyView(FotoGalerie(reise: "t_test", fotos: ["ph_a", "ph_b"], aktuell: "ph_a", modell: m))
     case "entdecken":
         ProfilVorschau.einrichten()
         let jetzt = Date().timeIntervalSince1970 * 1000
@@ -92,4 +106,5 @@ func profilVorschau(_ name: String) -> AnyView? {
 #Preview("Fremdes Profil") { profilVorschau("profil-fremd") ?? AnyView(Text("fehlt")) }
 #Preview("Einstellungen") { profilVorschau("profil-einstellungen") ?? AnyView(Text("fehlt")) }
 #Preview("Mitteilungen") { profilVorschau("profil-mitteilungen") ?? AnyView(Text("fehlt")) }
+#Preview("Foto-Ansicht") { profilVorschau("foto") ?? AnyView(Text("fehlt")) }
 #Preview("Entdecken") { profilVorschau("entdecken") ?? AnyView(Text("fehlt")) }
