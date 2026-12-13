@@ -17,7 +17,34 @@ struct ProfilSeite: View {
     @State private var kontoLoeschen = false
     @State private var neueReise = false
     @State private var nachtragen = false
+    @State private var storyNeu = false
+    @State private var highlightNeu = false
     private var freunde: FreundeModell { FreundeModell.shared }
+
+    /// Navigationsleiste: links „+“ (Neue Reise, Reise nachtragen, Story, Highlight), rechts Mitteilungen und Einstellungen
+    @ToolbarContentBuilder
+    private var leiste: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Menu {
+                Button("Neue Reise", systemImage: "suitcase") { neueReise = true }
+                Button("Reise nachtragen", systemImage: "arrow.counterclockwise") { nachtragen = true }
+                Divider()
+                Button("Story", systemImage: "camera.circle") { storyNeu = true }
+                Button("Highlight", systemImage: "star.circle") { highlightNeu = true }
+            } label: {
+                Image(systemName: "plus")
+            }
+            .accessibilityLabel("Neu")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            NavigationLink(value: MitteilungenZiel()) { MitteilungenGlocke() }
+        }
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        ToolbarItem(placement: .topBarTrailing) {
+            NavigationLink(value: EinstellungenZiel()) { Image(systemName: "gearshape") }
+                .accessibilityLabel("Konto und Einstellungen")
+        }
+    }
 
     var body: some View {
         NavigationStack(path: $pfad) {
@@ -25,6 +52,7 @@ struct ProfilSeite: View {
                 // Aufbau wie die Web-App (renderProfile, .pfo-hd/.pfo-pls/.pfo-tabs): kein Seitentitel, Kopf, Knöpfe, Highlights, Symbol-Reiter
                 VStack(alignment: .leading, spacing: 0) {
                     ProfilKopf(uid: uid, zahlen: zahlen)
+                    // Glocke/Zahnrad stehen oben rechts, Plus-Menü oben links (Ferdinand 13.12. 21:00, Vorschlag A)
                     HStack(spacing: 8) {
                         NavigationLink(value: EinstellungenZiel(seite: .konto)) { PillText("Profil bearbeiten") }
                             .buttonStyle(.plain)
@@ -37,12 +65,6 @@ struct ProfilSeite: View {
                             NavigationLink(value: EinstellungenZiel(seite: .benutzername)) { PillText("Profil teilen") }
                                 .buttonStyle(.plain)
                         }
-                        // Mitteilungen als Knopf im Profil (Ferdinand 13.12.), Zahnrad wie .pf-gear
-                        NavigationLink(value: MitteilungenZiel()) { PillRund { MitteilungenGlocke() } }
-                            .buttonStyle(.plain)
-                        NavigationLink(value: EinstellungenZiel()) { PillRund { Image(systemName: "gearshape") } }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Konto und Einstellungen")
                     }
                     .padding(.top, 14)
                     HighlightsLeiste(uid: uid, ich: uid, freund: true, reisen: reisen.reisen)
@@ -59,7 +81,9 @@ struct ProfilSeite: View {
             }
             .leisteScrollen()
             .background(Farbe.grund)
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { leiste }
             .profilZiele(uid: uid, beitraege: beitraege.beitraege)
             .einstellungenZiele(uid: uid, abmelden: abmelden, kontoLoeschen: { kontoLoeschen = true })
             .navigationDestination(for: ReiseKopf.self) { kopf in
@@ -75,6 +99,10 @@ struct ProfilSeite: View {
                 }
             }
             .mitteilungen(uid: uid, email: konto.email, reisen: reisen.reisen)
+            .navigationDestination(isPresented: $storyNeu) { StoryErstellen(ich: uid) } // Teilen-Thread
+        }
+        .sheet(isPresented: $highlightNeu) {
+            HighlightErstellen(ich: uid, reisen: reisen.reisen, bearbeiten: nil) // Teilen-Thread
         }
         .sheet(isPresented: $neueReise) {
             NeueReiseBlatt(uid: uid) { _ in neueReise = false }
@@ -207,12 +235,12 @@ private struct EigeneReisen: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
-                    if !beobachtet {
+                    // „Neue Reise“/„Reise nachtragen“ stehen im Plus-Menü oben links (Ferdinand 13.12. 21:00); ohne Reise zusätzlich hier
+                    if !beobachtet && liste.isEmpty {
                         HStack(spacing: 8) {
                             NeuKapsel(symbol: "plus", titel: "Neue Reise") { neueReise = true }
                             NeuKapsel(symbol: "arrow.counterclockwise", titel: "Reise nachtragen", akzent: true) { nachtragen = true }
                         }
-                        .padding(.bottom, 18)
                     }
                     ForEach(Self.gruppen(liste), id: \.titel) { g in
                         Text(g.titel).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.leise)
@@ -224,7 +252,7 @@ private struct EigeneReisen: View {
                 }
                 .background(alignment: .topLeading) {
                     // Linie der Zeitleiste (.pfo-tl::before: links 6 px, 2 px breit)
-                    Capsule().fill(Farbe.feld).frame(width: 2).padding(.top, beobachtet ? 6 : 66).padding(.bottom, 4).padding(.leading, 6)
+                    Capsule().fill(Farbe.feld).frame(width: 2).padding(.top, 6).padding(.bottom, 4).padding(.leading, 6)
                 }
             }
         }
