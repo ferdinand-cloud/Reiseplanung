@@ -242,6 +242,23 @@ struct TagesplanSeite: View {
     /// Gezogenen Ort `q` an die Stelle von `z` setzen (wie Listen in iOS: nach unten gezogen landet er hinter `z`)
     private func verschieben(_ q: String, an z: String, _ t: Tag) {
         let alt = reise.roh["order"]?[t.schluessel]?.textListe ?? []
+        if q.hasPrefix("@") || z.hasPrefix("@") {
+            // Start-/End-Unterkunft gezogen oder als Ziel (Web `applyOrderH`): Tag wird frei, Hotel zu Hotel-Stopps;
+            // zurück an Anfang und Ende stellt die Vorlage wieder her. Kein Rückgängig (neue Hotel-Stopps).
+            var vis: [String] = []
+            if reise.tagesStart(t.schluessel) != nil { vis.append("@hs") }
+            vis += alt
+            if reise.tagesEnde(t.schluessel) != nil { vis.append("@he") }
+            guard let i = vis.firstIndex(of: q), let j = vis.firstIndex(of: z), i != j else { return }
+            vis.remove(at: i)
+            vis.insert(q, at: j)
+            withAnimation(.smooth) {
+                reiseAendern(.tagesReihenfolge(tag: t.schluessel, sichtbar: vis,
+                                               startId: ReiseBearbeiten.neueId("v"), endeId: ReiseBearbeiten.neueId("v")),
+                             modell, frage: $frage, meldung: $meldung)
+            }
+            return
+        }
         guard let i = alt.firstIndex(of: q), let j = alt.firstIndex(of: z), i != j else { return }
         var n = alt
         n.remove(at: i)
@@ -464,8 +481,10 @@ struct TagesplanSeite: View {
             InselZeile(titel: f.titel, unter: f.zeiten, pfeil: false) { SymbolKreis(symbol: "airplane") }
         case .unterkunftStart(let h, let wechsel):
             HotelZeile(name: h.name, text: "Start" + (wechsel ? " · Check-out" : "") + (h.checkOut.map { " \($0)" } ?? ""))
+                .modifier(Verschiebbar(id: "@hs", an: kannAendern) { q in verschieben(q, an: "@hs", t) })
         case .unterkunftEnde(let h, let beides, let wechsel):
             HotelZeile(name: h.name, text: (beides ? "Start und Ziel" : "Ziel") + (wechsel ? " · Check-in" : "") + (h.checkIn.map { " \($0)" } ?? ""))
+                .modifier(Verschiebbar(id: "@he", an: kannAendern && !beides) { q in verschieben(q, an: "@he", t) })
         case .weg(let a, let b, let art, _, let meter, _):
             Button {
                 etappe = Etappe(von: a, nach: b, tag: t.schluessel, uhr: reise.uhrzeit(b.id) ?? reise.uhrzeit(a.id))

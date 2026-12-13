@@ -46,6 +46,7 @@ final class FotoZaehler {
 
     func beobachten(reise: String, foto: String) {
         stoppen()
+        guard FirebaseStart.an else { return }   // Vorschau ohne Firebase
         ort = (reise, foto)
         let ich = Auth.auth().currentUser?.uid ?? ""
         let q = FotoKommentarQuelle(reise: reise, pids: ["ph:\(foto)", "lk:\(foto)"]) { [weak self] alle in
@@ -59,7 +60,7 @@ final class FotoZaehler {
         Task { rechte = await FotoRechte.laden(reise: reise, foto: foto) }
     }
 
-    var darfSchreiben: Bool { rechte.darfSchreiben(Auth.auth().currentUser?.uid ?? "") }
+    var darfSchreiben: Bool { FirebaseStart.an && rechte.darfSchreiben(Auth.auth().currentUser?.uid ?? "") }
 
     /// Herz am Foto umschalten (wie phLike): sofort anzeigen, bei Fehler zurück
     func herzUmschalten() {
