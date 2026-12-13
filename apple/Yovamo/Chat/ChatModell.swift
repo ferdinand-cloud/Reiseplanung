@@ -17,6 +17,18 @@ final class ChatModell {
     /// sofort sichtbare eigene Änderung, bis der Server sie bestätigt
     var lokal: [String: ChatEinstellung] = [:]
     var hinweis: String?
+    /// Geladener Verlauf je Chat (für die Nachrichtensuche der Übersicht)
+    var geladen: [String: [ChatNachricht]] = [:]
+
+    /// Durchsuchbarer Text einer Nachricht (chsText): Text, Ort, Abstimmung mit Antworten, Dokument
+    static func suchText(_ m: ChatNachricht) -> String {
+        if m.system != nil { return "" }
+        var t = [m.text]
+        if let o = m.ort { t.append(o.name) }
+        if let u = m.umfrage { t.append(u.frage + " · " + u.antworten.map(\.text).joined(separator: " ")) }
+        if let d = m.dokument { t.append(d.name) }
+        return t.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
     @ObservationIgnored var abgeglichen: [String: String] = [:]
     private(set) var laedt = true
     private(set) var fehler: String?

@@ -36,7 +36,7 @@ struct TitelbildBlatt: View {
             .background(Farbe.grund)
             .navigationTitle("Titelbild")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
             .safeAreaInset(edge: .bottom) {
                 if art != "photo" {
                     let aktiv = reise.titelbildArt == art
