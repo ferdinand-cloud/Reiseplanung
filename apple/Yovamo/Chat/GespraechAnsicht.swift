@@ -120,6 +120,7 @@ struct GespraechAnsicht: View {
             if let a = e.aussehen, !a.istStandard { ChatHintergrund(aussehen: a, foto: e.hintergrundFoto).ignoresSafeArea() }
         }
         .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
+        .environment(\.chatReisen, reisen.filter { $0.mitglieder.contains(modell.ich) && !$0.beobachter.contains(modell.ich) })
         .scrollDismissesKeyboard(.interactively)
         .ohneLeiste()
         .navigationBarTitleDisplayMode(.inline)

@@ -28,6 +28,15 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
     public let geaendert: Date?
     /// Namen der Ziele (`orte[].n`)
     public let ziele: [String]
+    /// Orte mit Lage (ohne Teil-Orte `of`), für „In deiner Reise“ im Chat (chMatch) – Chat-Thread
+    public let ortPunkte: [OrtPunkt]
+
+    public struct OrtPunkt: Hashable, Sendable {
+        public let id: String
+        public let name: String
+        public let breite: Double
+        public let laenge: Double
+    }
     /// Nachgetragene Reise: ungefähre Zeit für Listen („ca. Juli 2015“, sonst „Nachgetragen“), nil = keine
     public let ungefaehr: String?
     /// Nachgetragene Reise: Jahr zum Gruppieren (aus `pz`), leer wenn unbekannt
@@ -60,6 +69,12 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
         let orte = inhalt["orte"] as? [[String: Any]] ?? []
         self.ziele = orte.compactMap { ($0["n"] as? String).flatMap { $0.isEmpty ? nil : $0 } }
         let roh = JSONWert(beliebig: inhalt)
+        var punkte: [OrtPunkt] = []
+        for (pid, w) in (roh["places"]?.objekt ?? [:]).sorted(by: { $0.key < $1.key }) {
+            guard (w["of"]?.text ?? "").isEmpty, let la = w["la"]?.zahl, let lo = w["lo"]?.zahl else { continue }
+            punkte.append(OrtPunkt(id: pid, name: w["n"]?.text ?? "", breite: la, laenge: lo))
+        }
+        self.ortPunkte = punkte
         self.ungefaehr = Nachtragen.listenText(roh)
         let pz = Nachtragen.Zeit(roh["pz"])
         self.ungefaehrJahr = pz?.von.map { String($0.prefix(4)) } ?? pz?.jahr.map(String.init) ?? ""
