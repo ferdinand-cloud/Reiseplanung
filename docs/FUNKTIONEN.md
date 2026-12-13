@@ -25,7 +25,7 @@ Spalten der Tabellen:
 | Element / Geste | Knopf, Zeile, Geste (Tippen, Halten, Ziehen, Wischen ←→↑↓, Pinch, erneut antippen) |
 | Ort · Symbol | Position auf der Seite und Symbol bzw. Beschriftung |
 | Wirkung | was passiert, inkl. Rückfrage und was gespeichert wird |
-| Web | Quelle im Code (`datei.js` · Funktion/Aktion) · **G** = im iPhone-Format live/im Testbrowser durchgeklickt, **C** = nur aus dem Code gelesen |
+| Web | Quelle im Code (`datei.js` · Funktion/Aktion) · **G** = im iPhone-Format live/im Testbrowser durchgeklickt, **C** = nur aus dem Code gelesen, **T** = von einem Klicktest in `tests/smoke.mjs` abgedeckt (Testname in Klammern) |
 | iPhone | ✅ vorhanden (Datei) · ❌ fehlt · ⚠️ abweichend (wie) · ➖ entfällt bewusst (Entscheidung) |
 
 Die iPhone-Spalte beschreibt die **Funktion**, nicht das Aussehen: Nach Ferdinands Formel (13.12.2026) gilt **Aufbau = Web-App; Glas, Farben,
