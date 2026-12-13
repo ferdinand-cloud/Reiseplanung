@@ -11811,7 +11811,7 @@ await test("Profil anderer Personen (D1): aus Chat-Info › Profil von rechts, K
   ok(await rp(`!!$("pfoView").querySelector(".pfo-hd") && !document.querySelector(".pfo.chi-gh")`), "Zurück aus der Reise geht nicht");
   // Menü ⋯
   await page.tap("#pfoView .chi-top [data-act=pfomore]"); await page.waitForTimeout(150);
-  ok(await rp(`var m = $("catPop"); !m.hidden && !!m.querySelector("[data-act=pfounf].del") && m.querySelectorAll(".pfo-soon").length===2 && !!m.querySelector("[data-act=pfoblk]")`), "Menü falsch");
+  ok(await rp(`var m = $("catPop"); !m.hidden && !!m.querySelector("[data-act=pfounf].del") && m.querySelectorAll(".pfo-soon").length===1 && !!m.querySelector("[data-act=pfoblk]") && !!m.querySelector("[data-act=pforep]")`), "Menü falsch (Melden ist seit 13.12. echt, nur „Profil teilen“ noch grau)");
   await rp(`closeCatPop(); true`);
   // Über dem Chat-Gespräch: Leiste unten ist auf dem Profil zu sehen und antippbar (Ferdinand iPhone-Test 11.12.2026)
   ok(await rp(`var t = document.querySelector("#tabbar .tb"), r = t && t.getBoundingClientRect(), e = r && document.elementFromPoint(r.x + r.width/2, r.y + r.height/2); !!chOpen && !!e && !!e.closest("#tabbar") && getComputedStyle(document.querySelector(".top")).visibility==="visible" && !document.body.classList.contains("nbg")`), "Leiste fehlt auf dem Profil, das über dem Chat geöffnet wurde: "+await rp(`var t = document.querySelector("#tabbar .tb"), r = t && t.getBoundingClientRect(), e = r && document.elementFromPoint(r.x + r.width/2, r.y + r.height/2); JSON.stringify([!!chOpen, r, e && (e.id||e.className), getComputedStyle(document.querySelector(".top")).visibility, document.body.className])`));
