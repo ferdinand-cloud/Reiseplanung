@@ -41,14 +41,15 @@ struct NachgetragenSeiteTests {
         let r = try Self.reise()
         let s = NachgetragenSeite.stand(r, ich: "u1", besitzer: "u1")
         #expect(s.map(\.art) == [.staedte, .orte, .fotos])
-        #expect(s.allSatisfy(\.ok))
+        #expect(s.allSatisfy { $0.ok })
         let a = NachgetragenSeite.alle(r, ich: "u1", besitzer: "u1")
         #expect(a[.bewertungen]?.anzahl == 1 && a[.bewertungen]?.von == 3 && a[.bewertungen]?.ok == false)
         #expect(a[.zeit]?.ok == false)   // Porto ohne genaue Zeit
         #expect(NachgetragenSeite.bewertenFolge(r, ich: "u1", besitzer: "u1") == ["p2", "p3"])
         #expect(NachgetragenSeite.bewertenFolge(r, ich: "u1", besitzer: "u1", ort: "p1") == ["p1"])
         let leer = try Reise(id: "n", jsonText: #"{"id":"n","name":"X","nach":1}"#)
-        #expect(NachgetragenSeite.stand(leer, ich: "u1", besitzer: "u1").allSatisfy { !$0.ok })
+        let leerStand = NachgetragenSeite.stand(leer, ich: "u1", besitzer: "u1")
+        #expect(leerStand.allSatisfy { !$0.ok })
     }
 
     @Test func nachtragenUndDoppelte() throws {
@@ -61,7 +62,8 @@ struct NachgetragenSeiteTests {
         #expect(roh["places"]?["n1"]?["c"]?.text == "sight")
         #expect(roh["places"]?["n1"]?["list"]?.text == "l_main")
         #expect(roh["done"]?["n1"]?.istWahr == true)
-        #expect(NachgetragenSeite.stadt(Reise(id: "t", roh: roh), Reise(id: "t", roh: roh).orte["n1"]!) == "b")
+        let neu = Reise(id: "t", roh: roh)
+        #expect(NachgetragenSeite.stadt(neu, neu.orte["n1"]!) == "b")
     }
 
     @Test func linksUndNamen() {
