@@ -85,6 +85,8 @@ public struct TagesRueckblick: Sendable, Equatable {
         for i in seg.indices {
             if acc + seg[i] >= ziel {
                 let f = seg[i] > 0 ? (ziel - acc) / seg[i] : 1
+                // am Ende genau den Punkt übernehmen (keine Rundungsreste)
+                if f >= 1 { out.append(l[i + 1]); return (out, i) }
                 out.append(Lage(breite: l[i].breite + (l[i + 1].breite - l[i].breite) * f,
                                 laenge: l[i].laenge + (l[i + 1].laenge - l[i].laenge) * f))
                 return (out, i)
