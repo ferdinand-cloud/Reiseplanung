@@ -157,3 +157,43 @@ struct ZieleUebernehmenBlatt: View {
         .task { ziele.starten(uid: Auth.auth().currentUser?.uid ?? "") }
     }
 }
+
+/// Hinweis auf der Reiseseite einer neuen, noch leeren Reise (`zOfferHint`): gemerkte Orte aus passenden Zielen übernehmen.
+/// Lädt die Ziele nur, solange die Reise noch keine Orte hat.
+struct ZieleAngebotHinweis: View {
+    let reise: Reise
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @State private var ziele = ZieleModell.shared
+    @State private var offen = false
+
+    private var leer: Bool { !reise.orte.values.contains { $0.kategorie != "hotel" && $0.art != "hotel" } }
+
+    var body: some View {
+        let a = leer && (modell?.kannAendern ?? false) ? GemerktZiele.angebot(fuer: reise, ziele: ziele.ziele) : []
+        let namen = a.map(\.zielName).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        Group {
+            if !a.isEmpty {
+                Button { offen = true } label: {
+                    HStack(spacing: 12) {
+                        SymbolKreis(symbol: "bookmark")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(a.count == 1 ? "1 gemerkter Ort" : "\(a.count) gemerkte Orte")
+                                .font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text)
+                            Text("aus " + namen.map { "„\($0)“" }.joined(separator: ", "))
+                                .font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+                        }
+                        Spacer()
+                        Text("Übernehmen").font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.akzent)
+                    }
+                    .padding(12)
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20))
+                }
+                .buttonStyle(.plain)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: a.count)
+        .task(id: leer) { if leer { ziele.starten(uid: modell?.ich ?? "") } }
+        .sheet(isPresented: $offen) { ZieleUebernehmenBlatt(reise: reise).environment(modell) }
+    }
+}

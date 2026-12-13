@@ -25,6 +25,7 @@ struct ReiseSeite: View {
                 TitelBild(reise: reise)
                 statusZeile
                 if !beobachter { knoepfe }
+                if !beobachter && status != .vorbei { ZieleAngebotHinweis(reise: reise) } // Gemerkt-Thread: aus gemerkten Zielen übernehmen
                 tage
                 if status == .jetzt, let t = heuteTag { heuteInsel(t) }
                 if !beobachter { reiseInsel }
