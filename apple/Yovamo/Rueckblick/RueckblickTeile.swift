@@ -4,9 +4,9 @@ import YovamoKern
 
 /// Gemeinsames für Reise-Rückblick, Reise-Story und nachgetragene Reise (Gemerkt/Rückblick-Thread).
 
-/// Eigene uid; in der Vorschau (Bildvergleich, ohne Firebase) fest „u_me“
+/// Eigene uid; in Vorschau und Xcode-Canvas (ohne Firebase) fest „u_me“
 func eigeneUid() -> String {
-    if Vorschau.name != nil { return "u_me" }
+    guard FirebaseStart.an else { return "u_me" }
     return Auth.auth().currentUser?.uid ?? ""
 }
 
