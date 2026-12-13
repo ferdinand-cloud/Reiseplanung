@@ -1,7 +1,7 @@
 # Privatsphäre-Filter auf den Server bringen
 
 Eingang: 2026-12-13 · Quelle: Projektchat · Thread: [Privatsphäre-Filter auf den Server bringen](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4gd2ukxEPjd5bNqa9JgZ6y)
-Entscheiden: Lauf „Firebase Functions“ (functions-hochladen, pubSchreiben) freigeben · Vorschläge in docs/DATENMODELL.md „Reise schreiben ohne eigenen Filter“
+Entschieden: 2026-12-13 – Hochladen freigegeben, pubSchreiben live (Lauf 49113836120)
 
 ## Auftrag
 
