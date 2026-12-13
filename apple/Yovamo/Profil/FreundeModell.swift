@@ -1,0 +1,130 @@
+import SwiftUI
+import Observation
+import FirebaseFirestore
+import YovamoKern
+
+// Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“. Gemeinsam benutzbar (z. B. Chat): FreundeModell.shared.
+// Wie `frWatch` in der Web-App: `follows` mit `to == ich` und `from == ich` live, daraus Freunde und Anfragen (YovamoKern.Freundeskreis).
+
+@MainActor
+@Observable
+final class FreundeModell {
+    static let shared = FreundeModell()
+
+    private(set) var kreis = Freundeskreis()
+    /// beide Abfragen haben einmal geantwortet
+    private(set) var bereit = false
+    private(set) var fehler = false
+    private(set) var uid: String?
+
+    @ObservationIgnored private var horcher: [ListenerRegistration] = []
+    @ObservationIgnored private var rein: [Folgen]?
+    @ObservationIgnored private var raus: [Folgen]?
+
+    private init() {}
+
+    func starten(uid: String) {
+        guard self.uid != uid, FirebaseStart.bereit else { return }
+        stoppen()
+        self.uid = uid
+        let col = Firestore.firestore().collection("follows")
+        horcher.append(col.whereField("to", isEqualTo: uid).addSnapshotListener { [weak self] s, f in
+            MainActor.assumeIsolated { self?.antwort(rein: s.map { $0.documents.map { Folgen(felder: $0.data()) } }, fehler: f != nil) }
+        })
+        horcher.append(col.whereField("from", isEqualTo: uid).addSnapshotListener { [weak self] s, f in
+            MainActor.assumeIsolated { self?.antwort(raus: s.map { $0.documents.map { Folgen(felder: $0.data()) } }, fehler: f != nil) }
+        })
+    }
+
+    private func antwort(rein r: [Folgen]? = nil, raus o: [Folgen]? = nil, fehler f: Bool) {
+        if let r { rein = r }
+        if let o { raus = o }
+        if f { fehler = true }
+        guard let rein, let raus else { return }
+        let neu = Freundeskreis(zuMir: rein, vonMir: raus)
+        if neu != kreis { kreis = neu }
+        bereit = true
+    }
+
+    func beziehung(_ uid: String) -> Freundeskreis.Beziehung { kreis.beziehung(uid) }
+
+    func stoppen() {
+        horcher.forEach { $0.remove() }
+        horcher = []
+        rein = nil
+        raus = nil
+        uid = nil
+        bereit = false
+        fehler = false
+        kreis = Freundeskreis()
+    }
+}
+
+/// Veröffentlichte Orte einer Person, so wie ich sie sehen darf (`pfoLoad`/`pfmLoad`):
+/// Freunde und ich selbst → `recs/{uid}/items` (Freunde + Alle), sonst → `pub` mit `by == uid` (nur „Alle“).
+/// Nie geladen: Privates, Gemerkt, Pläne/Routen, Abos, Freundesliste.
+@MainActor
+@Observable
+final class BeitraegeModell {
+    enum Quelle { case freunde, oeffentlich }
+
+    private(set) var beitraege: [Beitrag] = []
+    private(set) var laedt = true
+    private(set) var fehler: String?
+    private(set) var quelle: Quelle = .oeffentlich
+    @ObservationIgnored private var horcher: ListenerRegistration?
+    @ObservationIgnored private var schluessel = ""
+
+    /// Live (Regel live-aktualisierung): Neues erscheint ohne Neuladen
+    func laden(uid: String, alsFreund: Bool) {
+        let s = "\(uid)|\(alsFreund)"
+        guard s != schluessel, FirebaseStart.bereit else { return }
+        schluessel = s
+        horcher?.remove()
+        laedt = beitraege.isEmpty
+        fehler = nil
+        let db = Firestore.firestore()
+        if alsFreund {
+            quelle = .freunde
+            horcher = db.collection("recs").document(uid).collection("items")
+                .order(by: "at", descending: true).limit(to: 300)
+                .addSnapshotListener { [weak self] q, f in
+                    MainActor.assumeIsolated {
+                        guard let self else { return }
+                        if f != nil, self.beitraege.isEmpty {
+                            // Rückfall wie die Web-App: dann eben nur Öffentliches
+                            self.schluessel = ""
+                            self.laden(uid: uid, alsFreund: false)
+                            return
+                        }
+                        self.setzen(q?.documents.map { Beitrag(id: $0.documentID, von: uid, roh: JSONWert(beliebig: $0.data())) })
+                    }
+                }
+        } else {
+            quelle = .oeffentlich
+            horcher = db.collection("pub").whereField("by", isEqualTo: uid).limit(to: 300)
+                .addSnapshotListener { [weak self] q, f in
+                    MainActor.assumeIsolated {
+                        guard let self else { return }
+                        if f != nil { self.laedt = false; self.fehler = "Inhalte konnten nicht geladen werden."; return }
+                        self.setzen(q?.documents.map {
+                            Beitrag(id: String($0.documentID.dropFirst(uid.count + 1)), von: uid, roh: JSONWert(beliebig: $0.data()))
+                        })
+                    }
+                }
+        }
+    }
+
+    private func setzen(_ l: [Beitrag]?) {
+        guard let l else { return }
+        beitraege = Beitraege.sortiert(l)
+        laedt = false
+        fehler = nil
+    }
+
+    func stoppen() {
+        horcher?.remove()
+        horcher = nil
+        schluessel = ""
+    }
+}

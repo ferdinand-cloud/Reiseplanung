@@ -1,6 +1,7 @@
 import SwiftUI
 import Observation
 import FirebaseFirestore
+import FirebaseAuth
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“.
 // Kommentare am Foto wie die Web-App (`cmIgHTML`, 16-tagesplan-planer-fotos.js): `trips/{reise}/comments` (+ `pcomments` für
@@ -194,6 +195,7 @@ struct FotoKommentareBereich: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
             }
+            .profilZiele(uid: Auth.auth().currentUser?.uid ?? "")
             .navigationTitle("Kommentare")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -248,7 +250,11 @@ private struct KommentarZeile: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            ProfilBild(uid: c.von, groesse: antwort ? 24 : 32)
+            NavigationLink(value: ProfilZiel(uid: c.von)) {
+                ProfilBild(uid: c.von, groesse: antwort ? 24 : 32)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Profil von \(ProfilLader.shared.name(c.von))")
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(Text(ProfilLader.shared.name(c.von)).fontWeight(.semibold)) \(c.text)")
                     .font(.system(size: 14))
