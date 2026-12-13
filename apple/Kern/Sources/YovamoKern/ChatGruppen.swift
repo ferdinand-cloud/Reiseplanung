@@ -71,6 +71,24 @@ public enum ChatEinstellen {
         loeschen ? ["clr": at, "del": at, "pin": nil] : ["clr": at]
     }
     public static func verbergen(_ nachricht: String) -> [String: Any?] { ["hide": [nachricht: true]] }
+    /// Fixierte Chats umsortieren (chFdSave): die vorhandenen Zeitstempel in neuer Reihenfolge verteilen,
+    /// gleiche eindeutig machen; zurück kommen nur die Chats, deren Wert sich ändert
+    public static func reihenfolge(_ ids: [String], zeiten: [String: Int64]) -> [String: Int64] {
+        var ts = ids.map { zeiten[$0] ?? 0 }.sorted()
+        if zeiten.isEmpty || ts.isEmpty { return [:] }
+        if zip(ts, ts.dropFirst()).contains(where: { $0 == $1 }) { ts = ts.indices.map { ts[0] + Int64($0) } }
+        var neu: [String: Int64] = [:]
+        for (i, id) in ids.enumerated() where zeiten[id] != ts[i] { neu[id] = ts[i] }
+        return neu
+    }
+    /// Gezogenen Chat vor bzw. hinter das Ziel setzen (Reihenfolge der Kreise)
+    public static func verschieben(_ ids: [String], von: String, zu: String) -> [String] {
+        guard von != zu, let a = ids.firstIndex(of: von), let b = ids.firstIndex(of: zu) else { return ids }
+        var r = ids
+        r.remove(at: a)
+        r.insert(von, at: b)
+        return r
+    }
 }
 
 /// Reisechat je Reise (Web rcOpen/rcSync): Mitglieder = Mitreisende ohne Beobachter, folgen der Reise

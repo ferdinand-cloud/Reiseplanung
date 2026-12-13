@@ -22,6 +22,9 @@ struct TagesplanSeite: View {
     @State private var platzhalterNeu = false
     @State private var geschlossenHinweis: String?
     @State private var reihenfolgeOffen = false
+    @State private var rueckgaengig: AlteReihenfolge?
+    @State private var loeschen: Ort?
+    @State private var erledigteZeigen = false
     private let infos = OrtInfoDienst.shared
     @State private var rueckblick = false
     @State private var spaeterHinweis = false
@@ -48,21 +51,39 @@ struct TagesplanSeite: View {
     private var aktuell: Tag? { reise.tage.first { $0.schluessel == tag } }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                if let t = aktuell {
-                    kopf(t)
-                    plan(t)
-                    if kannAendern { hinzufuegen(t) }   // Web „+ Ort hinzufügen“ unter dem Plan
-                    if let text = reise.tagebuch(t.schluessel) { tagebuch(text, highlight: reise.istHighlightTag(t.schluessel)) }
+        // Liste (statt ScrollView), damit Stopps die iOS-Wischaktionen haben (Web 3.3: links→rechts Gemerkt, rechts→links Löschen)
+        List {
+            if let t = aktuell {
+                Section { kopf(t).frei() }
+                plan(t)
+                if kannAendern { Section { hinzufuegen(t).frei() } }   // Web „+ Ort hinzufügen“ unter dem Plan
+                if let text = reise.tagebuch(t.schluessel) {
+                    Section { tagebuch(text, highlight: reise.istHighlightTag(t.schluessel)).frei() }
+                }
+            } else {
+                ContentUnavailableView("Kein Tag", systemImage: "calendar", description: Text("Diese Reise hat noch keinen Zeitraum."))
+                    .frei()
+            }
+        }
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(12)
+        .environment(\.defaultMinListRowHeight, 0)
+        .scrollContentBackground(.hidden)
+        .background(Farbe.grund)
+        .confirmationDialog("Ort löschen?", isPresented: Binding(get: { loeschen != nil }, set: { if !$0 { loeschen = nil } }),
+                            titleVisibility: .visible, presenting: loeschen) { o in
+            Button("Löschen", role: .destructive) {
+                if o.istPlatzhalter {
+                    reiseAendern(.platzhalterLoeschen(platzhalter: o.id), modell, frage: $frage, meldung: $meldung)
                 } else {
-                    ContentUnavailableView("Kein Tag", systemImage: "calendar", description: Text("Diese Reise hat noch keinen Zeitraum."))
+                    reiseAendern(.gemerkt(.loeschen(ort: o.id)), modell, frage: $frage, meldung: $meldung)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 28)
+        } message: { o in
+            Text(o.istPlatzhalter ? "Der Platzhalter „\(o.name)“ wird mit seinen Alternativen-Verweisen entfernt."
+                                  : "„\(o.name)“ wird aus der Reise entfernt.")
         }
-        .background(Farbe.grund)
+        .overlay(alignment: .bottom) { rueckgaengigHinweis }
         .toolbar(imKartenBereich == nil ? .automatic : .hidden, for: .navigationBar)
         .onChange(of: startTag) { _, neu in tag = neu }
         .ohneLeiste()
@@ -93,6 +114,10 @@ struct TagesplanSeite: View {
             GemerktBlatt(reise: reise, tag: tag) { o in
                 reiseAendern(.einplanen(ort: o.id, tag: tag), modell, frage: $frage, meldung: $meldung)
                 geschlossenPruefen(o, tag)
+                // Web: Meldung mit Rückgängig nach dem Einplanen
+                withAnimation(.smooth) {
+                    rueckgaengig = AlteReihenfolge(tag: tag, ids: [], text: "„\(o.name)“ eingeplant", wiederEntfernen: o.id)
+                }
             }
         }
         .sheet(isPresented: $sucheOffen) {
@@ -211,7 +236,55 @@ struct TagesplanSeite: View {
         guard l.indices.contains(j) else { return }
         var n = l
         n.swapAt(i, j)
-        reiseAendern(.reihenfolge(tag: t.schluessel, ids: n), modell, frage: $frage, meldung: $meldung)
+        neueReihenfolge(n, alt: l, t)
+    }
+
+    /// Gezogenen Ort `q` an die Stelle von `z` setzen (wie Listen in iOS: nach unten gezogen landet er hinter `z`)
+    private func verschieben(_ q: String, an z: String, _ t: Tag) {
+        let alt = reise.roh["order"]?[t.schluessel]?.textListe ?? []
+        guard let i = alt.firstIndex(of: q), let j = alt.firstIndex(of: z), i != j else { return }
+        var n = alt
+        n.remove(at: i)
+        n.insert(q, at: j)
+        neueReihenfolge(n, alt: alt, t)
+    }
+
+    private func neueReihenfolge(_ n: [String], alt: [String], _ t: Tag) {
+        withAnimation(.smooth) {
+            reiseAendern(.reihenfolge(tag: t.schluessel, ids: n), modell, frage: $frage, meldung: $meldung)
+            rueckgaengig = AlteReihenfolge(tag: t.schluessel, ids: alt)
+        }
+    }
+
+    /// Hinweis „Reihenfolge geändert · Rückgängig“ (Web: Rückgängig nach dem Verschieben), verschwindet nach 5 s
+    @ViewBuilder private var rueckgaengigHinweis: some View {
+        if let r = rueckgaengig {
+            HStack(spacing: 14) {
+                Text(r.text).font(.system(size: 15)).foregroundStyle(Farbe.text).lineLimit(1)
+                Button("Rückgängig") {
+                    withAnimation(.smooth) { rueckgaengig = nil }
+                    guard let m = modell else { return }
+                    Task {
+                        if let id = r.wiederEntfernen { meldung = await m.aendern(.stoppEntfernen(ort: id)); return }
+                        if let id = r.wiederEinplanen {
+                            if let f = await m.aendern(.einplanen(ort: id, tag: r.tag)) { meldung = f; return }
+                        }
+                        meldung = await m.aendern(.reihenfolge(tag: r.tag, ids: r.ids))
+                    }
+                }
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Farbe.akzent)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .glassEffect(.regular, in: Capsule())
+            .padding(.bottom, 12)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .task(id: r) {
+                try? await Task.sleep(for: .seconds(5))
+                withAnimation(.smooth) { if rueckgaengig == r { rueckgaengig = nil } }
+            }
+        }
     }
 
     private func tagWahl(_ t: Tag) -> some View {
@@ -320,9 +393,19 @@ struct TagesplanSeite: View {
     // MARK: Plan
 
     @ViewBuilder private func plan(_ t: Tag) -> some View {
-        let zeilen = reise.planZeilen(t.schluessel, beobachter: beobachter)
-        if zeilen.isEmpty {
-            Insel {
+        let alle = reise.planZeilen(t.schluessel, beobachter: beobachter)
+        // Web `hidedone`: im Planen sind Erledigte von selbst eingeklappt, Zeile „n erledigt · zeigen“ klappt sie auf
+        let fertig = Set(reise.echteStopps(t.schluessel).filter { reise.erledigt($0.id) }.map(\.id))
+        let einklappen = kannAendern && !erledigteZeigen && !fertig.isEmpty
+        let zeilen = einklappen ? alle.filter { z in
+            switch z {
+            case .stopp(let o, _): return !fertig.contains(o.id)
+            case .weg(let a, let b, _, _, _, _): return !fertig.contains(a.id) && !fertig.contains(b.id)
+            default: return true
+            }
+        } : alle
+        if alle.isEmpty {
+            Section { Insel {
                 VStack(spacing: 8) {
                     Image(systemName: "mappin.and.ellipse").font(.system(size: 22)).foregroundStyle(Farbe.leise)
                     Text("Noch keine Stopps an diesem Tag")
@@ -330,11 +413,48 @@ struct TagesplanSeite: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 26)
-            }
+            }.frei() }
         } else {
-            Insel {
-                ForEach(zeilen) { z in zeile(z, t) }
+            Section {
+                if kannAendern && !fertig.isEmpty {
+                    Button { withAnimation(.smooth) { erledigteZeigen.toggle() } } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: erledigteZeigen ? "chevron.up" : "checkmark.circle")
+                                .font(.system(size: 15, weight: .medium))
+                                .frame(width: 32)
+                            Text(erledigteZeigen ? "Erledigte einklappen" : "\(fertig.count) erledigt · zeigen")
+                                .font(.system(size: 15, weight: .medium))
+                            Spacer()
+                        }
+                        .foregroundStyle(Farbe.leise)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 11)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
+                }
+                ForEach(zeilen) { z in
+                    zeile(z, t)
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
+                        .modifier(StoppWischen(zeile: z, an: kannAendern, erledigt: { reise.erledigt($0) },
+                                               gemerkt: { o in zuGemerkt(o, t) }, loeschen: { loeschen = $0 }))
+                }
             }
+        }
+    }
+
+    /// Wischen links→rechts (Web `unplan`): zurück zu Gemerkt, danach „Rückgängig“ (wieder an derselben Stelle einplanen)
+    private func zuGemerkt(_ o: Ort, _ t: Tag) {
+        let alt = reise.roh["order"]?[t.schluessel]?.textListe ?? []
+        reiseAendern(.stoppEntfernen(ort: o.id), modell, frage: $frage, meldung: $meldung)
+        guard o.unterortVon == nil else { return }   // weiterer Besuch ist danach ganz weg
+        withAnimation(.smooth) {
+            rueckgaengig = AlteReihenfolge(tag: t.schluessel, ids: alt, text: "„\(o.name)“ zurück in Gemerkt", wiederEinplanen: o.id)
         }
     }
 
@@ -369,6 +489,7 @@ struct TagesplanSeite: View {
                 }
             }
             .buttonStyle(.plain)
+            .modifier(Verschiebbar(id: p.id, an: kannAendern) { q in verschieben(q, an: p.id, t) })
         }
     }
 
@@ -429,6 +550,8 @@ struct TagesplanSeite: View {
             }
             .padding(.trailing, 6)
             .contextMenu { if kannAendern { stoppMenue(o, t) } }
+            // Wie Web (12.12.): Halten zeigt das Menü, Finger bewegen hebt den Ort an, Loslassen auf einem anderen sortiert
+            .modifier(Verschiebbar(id: o.id, an: kannAendern) { q in verschieben(q, an: o.id, t) })
             if let w = geschlossen(o, t.schluessel) {
                 Label(w, systemImage: "clock.badge.exclamationmark")
                     .font(.system(size: 12.5, weight: .medium))
@@ -587,6 +710,87 @@ struct TagesLeiste: View {
             .padding(.vertical, 6)
             .onAppear { leser.scrollTo(gewaehlt, anchor: .center) }
             .onChange(of: gewaehlt) { withAnimation(.smooth) { leser.scrollTo(gewaehlt, anchor: .center) } }
+        }
+    }
+}
+
+/// Reihenfolge vor dem Verschieben (für „Rückgängig“)
+private struct AlteReihenfolge: Equatable {
+    let tag: String
+    let ids: [String]
+    var text = "Reihenfolge geändert"
+    /// nach „Zurück zu Gemerkt“: erst wieder einplanen, dann die alte Reihenfolge
+    var wiederEinplanen: String?
+    /// nach dem Einplanen: wieder aus dem Tag nehmen
+    var wiederEntfernen: String?
+}
+
+private extension View {
+    /// Zeile ohne Listen-Hintergrund und -Einzug (Kopf, Knopf, Inseln)
+    func frei() -> some View {
+        listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+    }
+}
+
+/// iOS-Wischaktionen an Stopps (Web 3.3.1): links→rechts „Gemerkt“ (nicht bei erledigten Stopps und Platzhaltern),
+/// rechts→links „Löschen“ (rot, mit Rückfrage – iPhone-Regel). Weiterer Besuch: links „Besuch entfernen“.
+private struct StoppWischen: ViewModifier {
+    let zeile: PlanZeile
+    let an: Bool
+    let erledigt: (String) -> Bool
+    let gemerkt: (Ort) -> Void
+    let loeschen: (Ort) -> Void
+
+    private var ort: Ort? {
+        switch zeile {
+        case .stopp(let o, _): o.art == "hotel" ? nil : o
+        case .platzhalter(let p, _): p
+        default: nil
+        }
+    }
+
+    func body(content: Content) -> some View {
+        if an, let o = ort {
+            content
+                .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                    if !o.istPlatzhalter && !erledigt(o.id) {
+                        Button { gemerkt(o) } label: {
+                            Label(o.unterortVon != nil ? "Besuch entfernen" : "Gemerkt",
+                                  systemImage: o.unterortVon != nil ? "minus.circle" : "bookmark")
+                        }
+                        .tint(Farbe.akzent)
+                    }
+                }
+                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    Button { loeschen(o) } label: { Label("Löschen", systemImage: "trash") }
+                        .tint(Farbe.loeschen)
+                }
+        } else {
+            content
+        }
+    }
+}
+
+/// Ort im Tagesplan ziehbar und Ablageziel (iOS: Halten hebt an, gemeinsam mit dem Kontextmenü)
+private struct Verschiebbar: ViewModifier {
+    let id: String
+    let an: Bool
+    let fallen: (String) -> Void
+    @State private var ziel = false
+
+    func body(content: Content) -> some View {
+        if an {
+            content
+                .draggable(id)
+                .dropDestination(for: String.self) { ids, _ in
+                    guard let q = ids.first, q != id else { return false }
+                    fallen(q)
+                    return true
+                } isTargeted: { ziel = $0 }
+                .background(ziel ? Farbe.akzent.opacity(0.12) : .clear)
+                .sensoryFeedback(.impact(weight: .light), trigger: ziel) { _, neu in neu }
+        } else {
+            content
         }
     }
 }
