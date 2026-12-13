@@ -34,8 +34,8 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [ ] | Stories und Highlights erstellen, Personen markieren | 09c, 09d, 09k | Stories/Ankündigen |
 | [x] | Profil bearbeiten (Bild, Name), Freunde/Anfragen/Abos, Einstellungen (Privatsphäre, Kontakt) – 73960c54 Einstellungen/Profilbild/Benutzername, 37971f71 Freunde + Suche, 3da0c3a3 Abos | 09, 09f, Konto-Seite | Fotos/Profil |
 | [ ] | Reise ankündigen und Tipps sammeln | 09e-ankuendigen | Stories/Ankündigen |
-| [ ] | Standort mit Freunden teilen (CLLocationManager, `fl/`, `flcfg/`) | 23-freunde-standort | Standort/Start |
-| [ ] | Startseite je nach Lage (laufende Reise → Tag; Beobachter → Lebenszeichen, Wetter MET Norway) | 19b, 19c | Standort/Start |
+| [x] | Standort mit Freunden teilen (CLLocationManager, `fl/`, `flcfg/`) – 89e0048, cce5415: Knopf in der Kopfleiste der Karte, Profilbilder gebündelt, nur bei offener App | 23-freunde-standort | Standort/Start |
+| [x] | Startseite je nach Lage (laufende Reise → Tag; Beobachter → Lebenszeichen, Wetter MET Norway) – 89e0048: nach ≥ 5 Std. Pause auf der Karte | 19b, 19c | Standort/Start |
 
 ## C – Später
 
