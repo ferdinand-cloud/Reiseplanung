@@ -43,7 +43,7 @@ struct StartseiteModifier: ViewModifier {
                         m.schliessen()
                         if let ortId { auswahl = ortId }
                     }
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, 14)
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
@@ -77,7 +77,7 @@ struct StartseiteModifier: ViewModifier {
                         EmptyView()
                     }
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, md == .welt ? 0 : 14)
                 .padding(.bottom, 6)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
@@ -193,20 +193,20 @@ struct ReiseCountdown: View {
         let titel = warten == 1 ? "Morgen geht’s los" : "Noch \(warten) Tage bis \(ziel)"
         let unter = "\(StartLage.wochentag(reise.start)), \(StartLage.zeitraum(reise.start, reise.start, heute: heute)) · \(geplant.count) von \(tage.count) Tagen geplant"
         let anteil = max(0.04, min(1, Double(StartLage.nah - warten + 1) / Double(StartLage.nah)))
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .top, spacing: 12) {
                 Button { tagWaehlen(tage.first?.schluessel) } label: {
                     HStack(spacing: 12) {
                         ZStack {
                             Circle().stroke(Farbe.feld, lineWidth: 4)
                             Circle().trim(from: 0, to: anteil).stroke(Farbe.akzent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
-                            Text("\(warten)").font(.system(size: 17, weight: .semibold)).foregroundStyle(Farbe.text)
+                            Text("\(warten)").font(.system(size: 21, weight: .semibold)).foregroundStyle(Farbe.text)
                         }
-                        .frame(width: 48, height: 48)
+                        .frame(width: 52, height: 52)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(titel).font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(2)
-                            Text(unter).font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
+                            Text(unter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
                         }
                     }
                     .contentShape(Rectangle())
@@ -218,15 +218,18 @@ struct ReiseCountdown: View {
                     .buttonStyle(.glass)
             }
             if tage.count > 1 && tage.count <= 14 {
-                HStack(spacing: 6) {
+                // Web .sts-d: gleich breite Kapseln, geplante Tage in ihrer Tagesfarbe
+                HStack(spacing: 5) {
                     ForEach(tage) { t in
                         let an = geplant.contains(t.schluessel)
                         Button { tagWaehlen(t.schluessel) } label: {
                             Text("\(t.nummer)")
-                                .font(.system(size: 12.5, weight: .semibold))
+                                .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(an ? .white : Farbe.leise)
-                                .frame(width: 28, height: 28)
-                                .background(an ? AnyShapeStyle(Farbe.tag(t.nummer)) : AnyShapeStyle(Farbe.feld), in: Circle())
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 24)
+                                .background(an ? AnyShapeStyle(Farbe.tag(t.nummer)) : AnyShapeStyle(Farbe.feld), in: Capsule())
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Tag \(t.nummer)\(an ? "" : ", noch leer")")
@@ -242,7 +245,9 @@ struct ReiseCountdown: View {
                 .frame(height: 6)
             }
         }
-        .padding(14)
+        .padding(.vertical, 12)
+        .padding(.leading, 14)
+        .padding(.trailing, 12)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }
@@ -262,15 +267,12 @@ struct WeltKarten: View {
 
     var body: some View {
         let eigene = reisen.contains { !$0.istBeobachter(uid) }, fremde = reisen.contains { $0.istBeobachter(uid) }
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(eigene && !fremde ? "Deine Reisen" : !eigene ? "Reisen, denen du folgst" : "Reisen")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Farbe.text)
-                Spacer()
-                Button(role: .close) { schliessen() }.buttonStyle(.glass)
-            }
-            .padding(.horizontal, 4)
+        // Web .sts-wh/.sts-wl: Überschrift frei über der Karte, darunter Bildkarten ohne gemeinsamen Rahmen
+        VStack(alignment: .leading, spacing: 10) {
+            Text(eigene && !fremde ? "Deine Reisen" : !eigene ? "Reisen, denen du folgst" : "Reisen")
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(Farbe.text)
+                .padding(.horizontal, 18)
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 10) {
                     ForEach(reisen) { k in
@@ -284,10 +286,9 @@ struct WeltKarten: View {
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $position, anchor: .leading)
-            .contentMargins(.horizontal, 4, for: .scrollContent)
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .scrollClipDisabled()
         }
-        .padding(12)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .onAppear { if !start.isEmpty { position = start } }
         .onChange(of: position) { _, p in if let p { vorn(p) } }
         .onChange(of: karten[position ?? start]) { _, _ in if let p = position ?? (start.isEmpty ? nil : start) { vorn(p) } }
@@ -306,32 +307,38 @@ struct WeltKarte: View {
         let n = karte?.ziele ?? kopf.ziele.count
         let unter = [StartLage.zeitraum(kopf.start, kopf.ende, heute: heute), n > 1 ? "\(n) Ziele" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
         ZStack(alignment: .bottomLeading) {
-            LinearGradient(colors: [Farbe.tag(farbe), Farbe.tag(farbe + 3)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            // Web: linear-gradient(160deg, Reisefarbe 78 % mit Weiß → 86 % mit Nachtblau)
+            LinearGradient(colors: [Farbe.tag(farbe).mix(with: .white, by: 0.22), Farbe.tag(farbe).mix(with: Color(hex: 0x1C2440), by: 0.14)],
+                           startPoint: UnitPoint(x: 0.33, y: 0), endPoint: UnitPoint(x: 0.67, y: 1))
             if let f = karte?.titelbild {
                 FotoFlaeche(quelle: .reise(reise: kopf.id, foto: f), kante: 300)
             }
-            LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
+            LinearGradient(stops: [.init(color: .clear, location: 0.36), .init(color: Color(red: 30/255, green: 20/255, blue: 50/255).opacity(0.62), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 5) {
-                    if beob { Image(systemName: "eye").font(.system(size: 10.5, weight: .semibold)) }
-                    else if kapsel == "Läuft gerade" || kapsel == "Morgen" || kapsel.hasPrefix("In ") { Circle().fill(Color.green).frame(width: 6, height: 6) }
-                    Text(kapsel).font(.system(size: 11.5, weight: .semibold))
+                // Web .sts-pl: helle Kapsel, dunkle Schrift, Punkt in Akzentfarbe
+                HStack(spacing: 6) {
+                    if beob { Image(systemName: "eye").fein(11) }
+                    else if kapsel == "Läuft gerade" || kapsel == "Morgen" || kapsel.hasPrefix("In ") { Circle().fill(Farbe.akzent).frame(width: 7, height: 7) }
+                    Text(kapsel).font(.system(size: 12, weight: .semibold))
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 8)
-                .frame(height: 22)
-                .background(.black.opacity(0.28), in: Capsule())
+                .foregroundStyle(Color(hex: 0x1C1C1E))
+                .padding(.horizontal, 11)
+                .frame(height: 26)
+                .background(.white.opacity(0.88), in: Capsule())
                 Spacer()
                 Text(kopf.name.isEmpty ? "Reise" : kopf.name)
-                    .font(.system(size: 16, weight: .semibold)).foregroundStyle(.white).lineLimit(2)
+                    .font(.system(size: 18, weight: .semibold)).foregroundStyle(.white).lineLimit(2)
                 if !unter.isEmpty {
-                    Text(unter).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.9)).lineLimit(1)
+                    Text(unter).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white.opacity(0.92)).lineLimit(1)
                 }
             }
-            .padding(12)
+            .padding(.top, 10).padding(.leading, 10).padding(.bottom, 12).padding(.trailing, 13)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(width: 210, height: 150)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .frame(width: 214, height: 150)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .shadow(color: Color(red: 30/255, green: 40/255, blue: 60/255).opacity(0.16), radius: 11, y: 8)
         .accessibilityElement(children: .combine)
     }
 

@@ -68,3 +68,12 @@ teilen-ankuendigung-freund
 teilen-freunde-planen
 teilen-highlight-fotos
 teilen-highlight-titel
+
+# Standort und Startseite
+standort-freunde
+standort-teilen
+standort-liste
+start-tag
+start-reise
+start-welt
+start-folge

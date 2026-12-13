@@ -66,11 +66,21 @@ struct BeobachterKarte: View {
 
     // MARK: Teile
 
+    /// Profilbild mit Farbring (Web .obs-ring: conic Akzent → Grün → Orange)
+    private var ringBild: some View {
+        ProfilBild(uid: kopf.besitzer, groesse: 42)
+            .padding(2)
+            .background(Color(uiColor: .systemBackground), in: Circle())
+            .padding(2)
+            .background(AngularGradient(colors: [Farbe.akzent, Color(hex: 0x86B496), Color(hex: 0xD8A06C), Farbe.akzent],
+                                        center: .center, angle: .degrees(110)), in: Circle())
+    }
+
     private func kopfzeile(titel: String, unter: String) -> some View {
-        HStack(alignment: .center, spacing: 11) {
-            ProfilBild(uid: kopf.besitzer, groesse: 40)
+        HStack(alignment: .center, spacing: 12) {
+            ringBild
             VStack(alignment: .leading, spacing: 2) {
-                Text(titel).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(2)
+                Text(titel).font(.system(size: 17, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(2)
                 if !unter.isEmpty {
                     Text(unter).font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
                 }
@@ -90,14 +100,15 @@ struct BeobachterKarte: View {
             .filter { !$0.isEmpty }.joined(separator: " · ")
         let live = zuletzt > 0 && jetzt - zuletzt < 3 * 3_600_000
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 11) {
-                ProfilBild(uid: kopf.besitzer, groesse: 40)
+            HStack(alignment: .center, spacing: 12) {
+                ringBild
                 VStack(alignment: .leading, spacing: 2) {
                     Text(z.map { "\(wer) ist in \($0.name)" } ?? "\(wer) ist unterwegs")
-                        .font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(2)
+                        .font(.system(size: 17, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(2)
                     HStack(spacing: 5) {
-                        if zuletzt > 0 { Circle().fill(live ? Color.green : Farbe.leise.opacity(0.5)).frame(width: 7, height: 7) }
-                        Text(unter).font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
+                        if zuletzt > 0 { Circle().fill(live ? Color(hex: 0x5BA272) : Farbe.leise.opacity(0.5)).frame(width: 7, height: 7)
+                            .background(Circle().fill(live ? Color(hex: 0x5BA272).opacity(0.22) : .clear).padding(-3)) }
+                        Text(unter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
@@ -109,10 +120,10 @@ struct BeobachterKarte: View {
                              neu.tagebuch.isEmpty ? "" : "\(neu.tagebuch.count) \(neu.tagebuch.count == 1 ? "Tagebucheintrag" : "Tagebucheinträge")"]
                     .filter { !$0.isEmpty }.joined(separator: ", ")
                 Text("\(neu.erstes ? "Neu seit gestern" : "Neu seit deinem letzten Besuch") · \(teile)")
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(Farbe.text)
+                    .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.leise)
                 if !neu.fotos.isEmpty { vorschau(neu.fotos.map(\.foto)) }
             } else {
-                Text("Nichts Neues seit deinem letzten Besuch").font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                Text("Nichts Neues seit deinem letzten Besuch").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
             }
             knoepfe(r, ansehen: neu.fotos.map(\.foto))
         }
@@ -126,9 +137,9 @@ struct BeobachterKarte: View {
             .filter { !$0.isEmpty }.joined(separator: " · ")
         return VStack(alignment: .leading, spacing: 12) {
             kopfzeile(titel: w == 1 ? "\(wer) reist morgen los" : "\(wer) reist in \(w) Tagen", unter: unter)
-            HStack(spacing: 8) {
+            HStack(spacing: 0) {
                 rundKnopf("Reise ansehen", "map", haupt: true) { aktion(.reiseZeigen) }
-                if freund { rundKnopf("Nachricht", "bubble.left") { nachricht() } }
+                if freund { rundKnopf("Nachricht", "paperplane") { nachricht() } }
             }
         }
     }
@@ -149,7 +160,7 @@ struct BeobachterKarte: View {
                         Label("Rückblick ansehen", systemImage: "play.fill")
                             .font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                     }
-                    .frame(height: 110)
+                    .frame(height: 120)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -173,14 +184,14 @@ struct BeobachterKarte: View {
                     Label("zurück \(StartLage.wochentag(r.ende)).", systemImage: "house")
                 }
             }
-            .font(.system(size: 12.5))
+            .font(.system(size: 13))
             .foregroundStyle(Farbe.leise)
-            .labelStyle(.titleAndIcon)
+            .labelStyle(MetaLabel())
             .lineLimit(1)
             if w?.jetzt?.temperatur != nil {
                 Link("Wetter: MET Norway", destination: Wetter.quelleLink)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(Farbe.leise)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Farbe.leise.opacity(0.8))
             }
         }
     }
@@ -191,13 +202,14 @@ struct BeobachterKarte: View {
             ForEach(Array(zeigen.enumerated()), id: \.element) { i, f in
                 Button { galerie = GalerieWahl(fotos: fotos, start: f) } label: {
                     ZStack {
-                        FotoKachel(reise: kopf.id, foto: f, kante: 52)
+                        FotoKachel(reise: kopf.id, foto: f, kante: 62)
                         if i == zeigen.count - 1 && mehr > 0 {
-                            RoundedRectangle(cornerRadius: 10).fill(.black.opacity(0.45))
+                            RoundedRectangle(cornerRadius: 12).fill(.black.opacity(0.36))
                             Text("+\(mehr)").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
                         }
                     }
-                    .frame(width: 52, height: 52)
+                    .frame(width: 62, height: 62)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Foto ansehen")
@@ -212,7 +224,7 @@ struct BeobachterKarte: View {
 
     private func knoepfe(_ r: Reise, ansehen: [String], ohneAnsehen: Bool = false) -> some View {
         let alle = Beobachten.fotos(r, jetzt: jetzt)
-        return HStack(spacing: 8) {
+        return HStack(spacing: 0) {
             if !ohneAnsehen {
                 rundKnopf("Ansehen", "play.fill", haupt: true) {
                     let l = ansehen.isEmpty ? alle.map(\.foto) : ansehen
@@ -222,23 +234,37 @@ struct BeobachterKarte: View {
             }
             if let top = alle.first {
                 if herzRechte?.darfSchreiben(uid) == true {
-                    rundKnopf("Herz", herz == true ? "heart.fill" : "heart") { Task { await herzUmschalten(top.foto) } }
+                    rundKnopf("Herz", herz == true ? "heart.fill" : "heart", an: herz == true) { Task { await herzUmschalten(top.foto) } }
                 }
-                rundKnopf("Kommentar", "bubble.left.and.text.bubble.right") { galerie = GalerieWahl(fotos: [top.foto], start: top.foto) }
+                rundKnopf("Kommentar", "bubble.left") { galerie = GalerieWahl(fotos: [top.foto], start: top.foto) }
             }
             if freund { rundKnopf("Nachricht", "paperplane") { nachricht() } }
         }
+        .padding(.top, 3)
     }
 
-    private func rundKnopf(_ titel: String, _ symbol: String, haupt: Bool = false, _ tun: @escaping () -> Void) -> some View {
+    /// Web .obs-rb: runder Knopf 52 pt, Beschriftung darunter; Hauptknopf in Akzentfarbe, Herz an = rot gefüllt
+    private func rundKnopf(_ titel: String, _ symbol: String, haupt: Bool = false, an: Bool = false,
+                           _ tun: @escaping () -> Void) -> some View {
         Button(action: tun) {
-            Label(titel, systemImage: symbol)
-                .font(.system(size: 13.5, weight: .semibold))
-                .labelStyle(.titleAndIcon)
-                .padding(.horizontal, 12)
-                .frame(height: 36)
-                .foregroundStyle(haupt ? .white : Farbe.text)
-                .background(haupt ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Farbe.feld), in: Capsule())
+            VStack(spacing: 6) {
+                Group {
+                    if haupt {
+                        Image(systemName: symbol).font(.system(size: 20, weight: .regular))
+                            .foregroundStyle(.white)
+                            .frame(width: 52, height: 52)
+                            .background(Farbe.akzent, in: Circle())
+                    } else {
+                        Image(systemName: symbol).fein(21)
+                            .foregroundStyle(an ? Color(hex: 0xC4584F) : Farbe.text)
+                            .frame(width: 52, height: 52)
+                            .glassEffect(.regular.interactive(), in: Circle())
+                    }
+                }
+                Text(titel).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Farbe.text).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -249,12 +275,12 @@ struct BeobachterKarte: View {
         return Button { aktion(.eigeneReise(e.id)) } label: {
             HStack {
                 Text(w == 1 ? "Morgen geht deine Reise los" : "Noch \(w) Tage bis \(ziel)")
-                    .font(.system(size: 14, weight: .medium)).foregroundStyle(Farbe.text)
+                    .font(.system(size: 13.5, weight: .medium)).foregroundStyle(Farbe.text)
                 Spacer()
                 Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
             }
-            .padding(.horizontal, 16)
-            .frame(height: 44)
+            .padding(.leading, 14).padding(.trailing, 12)
+            .frame(height: 38)
             .glassEffect(.regular.interactive(), in: Capsule())
         }
         .buttonStyle(.plain)
@@ -268,6 +294,9 @@ struct BeobachterKarte: View {
     }
 
     private func herzLaden() async {
+        #if DEBUG
+        if Vorschau.name != nil { herzRechte = FotoRechte(ersteller: kopf.besitzer, mitglieder: [kopf.besitzer, uid], geladen: true); herz = false; return }
+        #endif
         let f = oberstesFoto
         guard !f.isEmpty else { return }
         let rechte = await FotoRechte.laden(reise: kopf.id, foto: f)
@@ -284,5 +313,15 @@ struct BeobachterKarte: View {
         herz = an
         do { try await FotoSozial.fotoHerz(reise: kopf.id, foto: f, rechte: rechte, an: an) }
         catch { herz = !an }
+    }
+}
+
+/// Meta-Zeile wie Web .obs-meta: Symbol 14 pt, Abstand 5
+private struct MetaLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 5) {
+            configuration.icon.font(.system(size: 13, weight: .light))
+            configuration.title
+        }
     }
 }

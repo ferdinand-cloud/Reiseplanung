@@ -102,4 +102,15 @@ final class StartModell {
             }
         }
     }
+
+    #if DEBUG
+    /// Vorschau ohne Firebase (Startargument „-vorschau“, Bildvergleich mit der Web-App)
+    func vorschau(_ w: StartWahl, reise r: Reise?, ich: String, wetter: Wetter.Stand? = nil, karten: [String: ReiseKarte] = [:]) {
+        schonGezeigt = true
+        wahl = w
+        if let r { reise.vorschauStarten(r, ich: ich) }
+        self.wetter = wetter
+        self.karten = karten
+    }
+    #endif
 }
