@@ -196,7 +196,7 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 | --- | --- | --- | --- |
 | Eintrag antippen | Ort-Detail mit Fotos/Notiz/Kommentaren | `18` · jopen · T | ✅ |
 | Gruppe aufklappen | zeigt die Spots der Gruppe | `18` · jgtoggle · C | ❌ |
-| Erledigte ausblenden | Schalter | `18` · hidedone · T („Ansicht: Tagesablauf …“) | ❌ |
+| Erledigte ausblenden | Schalter | `18` · hidedone · T („Ansicht: Tagesablauf …“) | ✅ `TagesplanSeite.swift` (erledigteAusblenden, in der Ansicht oben im Plan) 13.12. |
 | Alle Tage | je Tag Kopf (Tipp = Tag öffnen), Highlight, Erledigtes, Notizen | `16` · renderAllDays · T | ⚠️ prüfen |
 
 ## 3.10 Gruppen am Tag (Spots zusammenfassen)
@@ -218,7 +218,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 4. ~~Plan-Bereich: Halten, dann ziehen = umsortieren~~ – ✅ 13.12. (iOS-Ziehen, inkl. Start-/End-Hotel)
 5. ~~Plan-Bereich: Wischen links→rechts Gemerkt, rechts→links Löschen~~ – ✅ 13.12. (iOS-Wischaktionen, Löschen mit Rückfrage)
 6. **Rückgängig** nach Löschen/Umsortieren/Einplanen (Meldung) – ⚠️ Umsortieren, Zurück zu Gemerkt und Einplanen aus Gemerkt ✅ (13.12.); Löschen am iPhone mit Rückfrage statt Rückgängig
-7. ~~Erledigte im Planen eingeklappt („n erledigt · zeigen“)~~ ✅ 13.12.; offen: Schalter „Erledigte ausblenden“ im Tagesablauf (Ansicht)
+7. ~~Erledigte im Planen eingeklappt („n erledigt · zeigen“) und Schalter „Erledigte ausblenden“ in der Ansicht~~ ✅ 13.12.
 8. Route am Stopp öffnet **eigene Navigations-Vorschau** statt Apple Karten – ⚠️ (Abhängigkeit 02 Navigation)
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
 10. Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus – ❌

@@ -25,6 +25,8 @@ struct TagesplanSeite: View {
     @State private var rueckgaengig: AlteReihenfolge?
     @State private var loeschen: Ort?
     @State private var erledigteZeigen = false
+    /// Ansicht (Web 3.9 Tagesablauf): Schalter „Erledigte ausblenden“
+    @State private var erledigteAusblenden = false
     private let infos = OrtInfoDienst.shared
     @State private var rueckblick = false
     @State private var spaeterHinweis = false
@@ -413,7 +415,7 @@ struct TagesplanSeite: View {
         let alle = reise.planZeilen(t.schluessel, beobachter: beobachter)
         // Web `hidedone`: im Planen sind Erledigte von selbst eingeklappt, Zeile „n erledigt · zeigen“ klappt sie auf
         let fertig = Set(reise.echteStopps(t.schluessel).filter { reise.erledigt($0.id) }.map(\.id))
-        let einklappen = kannAendern && !erledigteZeigen && !fertig.isEmpty
+        let einklappen = !fertig.isEmpty && (kannAendern ? !erledigteZeigen : erledigteAusblenden)
         let zeilen = einklappen ? alle.filter { z in
             switch z {
             case .stopp(let o, _): return !fertig.contains(o.id)
@@ -433,6 +435,16 @@ struct TagesplanSeite: View {
             }.frei() }
         } else {
             Section {
+                if !kannAendern && !fertig.isEmpty {
+                    Toggle(isOn: $erledigteAusblenden.animation(.smooth)) {
+                        Text("Erledigte ausblenden").font(.system(size: 15)).foregroundStyle(Farbe.text)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
+                }
                 if kannAendern && !fertig.isEmpty {
                     Button { withAnimation(.smooth) { erledigteZeigen.toggle() } } label: {
                         HStack(spacing: 10) {
