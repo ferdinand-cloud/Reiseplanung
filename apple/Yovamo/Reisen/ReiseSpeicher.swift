@@ -8,7 +8,7 @@ import YovamoKern
 /// die Freigaben für Beobachter schreibt der Server (`pubSchreiben`). Nie `trips/json`, nie `share/…`.
 enum ReiseSpeicher {
     /// Schalter für alle Schreibfunktionen (erst nach Abstimmung mit dem Haupt-Thread an)
-    static let freigegeben = false
+    static let freigegeben = true
 
     /// `basis` = Stand, den die Seite gezeigt hat; `lokal` = Stand mit der Änderung. Liefert den gespeicherten Stand.
     nonisolated static func speichern(id: String, basis: JSONWert, lokal: JSONWert, heute: String, minutenOst: Int) async throws -> JSONWert {
