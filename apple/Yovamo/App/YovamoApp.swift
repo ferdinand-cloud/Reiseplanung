@@ -29,6 +29,7 @@ struct Wurzel: View {
                 ProgressView()
             } else if let uid = konto.uid {
                 Hauptseiten(uid: uid)
+                    .onlineHerzschlag(uid: uid)
                     .task(id: uid) {
                         bedingungen.beobachten(uid: uid)
                         Sicherheit.shared.starten(uid: uid)

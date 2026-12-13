@@ -16,6 +16,17 @@ struct KarteSeite: View {
     @State private var auswahl: String?
     @State private var etappe: Etappe?
     @State private var weg: OEPNV.Verbindung?
+    @State private var wegeModell = KartenWegeModell()
+    @State private var besuchtOffen = false
+    @State private var ortBlatt: OrtAuswahl?
+
+    nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { ort.id } }
+
+    private var beobachter: Bool { kopf?.istBeobachter(uid) ?? true }
+    private var tagesWege: [KartenWeg] {
+        guard let r = modell.reise, let t = tag else { return [] }
+        return r.kartenWege(tag: t, beobachter: beobachter)
+    }
 
     private var kopf: ReiseKopf? {
         reisen.reisen.first { $0.id == gewaehlteId } ?? reisen.reisen.first
@@ -24,6 +35,9 @@ struct KarteSeite: View {
     var body: some View {
         NavigationStack {
             Map(position: $kamera, selection: $auswahl) {
+                if let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
+                    KartenWegeAufKarte(wege: tagesWege, linien: wegeModell.linien, farbe: Farbe.tag(tg.nummer))
+                }
                 if let weg { VerbindungAufKarte(v: weg) }
                 if let z = suchZiel {
                     Marker(z.name, systemImage: Kategorie.symbol(z.kategorie),
@@ -68,6 +82,31 @@ struct KarteSeite: View {
             .sheet(item: $etappe) { e in
                 VerbindungenAnsicht(etappe: e, gewaehlt: $weg)
             }
+            .sheet(isPresented: $besuchtOffen) {
+                if let r = modell.reise {
+                    BesuchtListe(reise: r) { o, t in
+                        tag = t
+                        if let la = o.breite, let lo = o.laenge {
+                            withAnimation(.smooth) {
+                                kamera = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: la, longitude: lo),
+                                                                    latitudinalMeters: 900, longitudinalMeters: 900))
+                            }
+                        }
+                    }
+                }
+            }
+            .sheet(item: $ortBlatt, onDismiss: { auswahl = nil }) { a in
+                if let r = modell.reise {
+                    OrtBlatt(reise: r, ort: a.ort, tag: a.tag)
+                        .environment(modell)
+                        .presentationDetents([.medium, .large])
+                }
+            }
+            .onChange(of: auswahl) { _, id in
+                guard let id, let r = modell.reise, let o = r.orte[id] else { return }
+                ortBlatt = OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? "")
+            }
+            .task(id: tagesWege.map(\.id).joined(separator: ",")) { wegeModell.laden(tagesWege) }
             .overlay {
                 if reisen.laedt { ProgressView() }
                 else if reisen.reisen.isEmpty {
@@ -124,6 +163,16 @@ struct KarteSeite: View {
                 }
                 .disabled(reisen.reisen.count < 2)
                 Spacer()
+                if modell.reise != nil {
+                    Button { besuchtOffen = true } label: {
+                        Image(systemName: "list.bullet")
+                            .font(.system(size: 16, weight: .medium))
+                            .foregroundStyle(Farbe.text)
+                            .frame(width: 40, height: 40)
+                            .glassEffect(.regular.interactive(), in: Circle())
+                    }
+                    .accessibilityLabel("Besucht")
+                }
             }
             if let r = modell.reise, !r.tage.isEmpty {
                 TageLeiste(tage: r.tage, gewaehlt: $tag)
