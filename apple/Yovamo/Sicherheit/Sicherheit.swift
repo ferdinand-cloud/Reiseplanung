@@ -13,8 +13,8 @@ import YovamoKern
 final class Sicherheit {
     static let shared = Sicherheit()
 
-    /// Schreiben (Meldung/Blockierung anlegen) erst nach Ferdinands Freigabe.
-    static let schreibenFreigegeben = false
+    /// Schreiben (Meldung/Blockierung anlegen): reports + blocks + beide follows löschen wie die Web-App.
+    static let schreibenFreigegeben = true  // Freigabe Ferdinand 13.12.2026 13:32 („Ja, wie die Web-App“)
 
     private(set) var blockiert: Set<String> = []
     private(set) var liste: [(uid: String, name: String, at: Int64)] = []
