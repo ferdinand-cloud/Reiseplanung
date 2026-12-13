@@ -63,6 +63,10 @@ public struct Stempel: Sendable, Equatable, Identifiable {
     public let um: Double
     public let reisen: Int
     public var id: String { cc }
+
+    public init(cc: String, unterzeile: String, um: Double, reisen: Int) {
+        self.cc = cc; self.unterzeile = unterzeile; self.um = um; self.reisen = reisen
+    }
 }
 
 public enum Reisepass {
