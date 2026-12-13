@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import FirebaseFirestore
+import FirebaseStorage
 import YovamoKern
 
 /// Ein offener Chat: die letzten 100 Nachrichten live (`chQ`), ältere beim Hochscrollen (`chOlder`),
@@ -117,6 +118,18 @@ final class GespraechModell {
             return false
         }
     }
+
+    func setzeFehler(_ error: Error, was: String) {
+        let ns = error as NSError
+        if ns.domain == FirestoreErrorDomain && ns.code == FirestoreErrorCode.Code.permissionDenied.rawValue
+            || ns.domain == StorageErrorDomain && ns.code == StorageErrorCode.unauthorized.rawValue {
+            sendeFehler = "\(was) nicht gesendet: keine Berechtigung (Speicher-Regeln noch nicht veröffentlicht?)"
+        } else {
+            sendeFehler = "\(was) nicht gesendet. Bitte erneut versuchen."
+        }
+    }
+
+    func setzeText(_ t: String?) { sendeFehler = t }
 
     /// Reaktion setzen/ändern; gleiche erneut = entfernen (`chReact`, Regeln: nur der eigene Eintrag in rx)
     func reagieren(_ m: ChatNachricht, emoji: String, ich: String) {
