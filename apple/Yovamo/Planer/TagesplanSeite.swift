@@ -412,8 +412,9 @@ struct TagesplanSeite: View {
                 .controlSize(.large)
         }
         }
-        .padding(.horizontal, 6)
-        .padding(.top, 10)
+        // Abstand zum Rand: die Listen-Abschnitte runden ihre Ecken ab und schnitten sonst das erste Zeichen an (Mac-Prüfer 13.12.)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
     }
 
     /// „Montag, 3. Mai“ – Kalendertag ohne Uhrzeit, darum in UTC formatieren
