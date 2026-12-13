@@ -182,7 +182,8 @@ struct EntdeckenSeite: View {
                                     Text("Alle Kategorien")
                                 }
                             }
-                            ForEach(Kategorie.alle, id: \.0) { k in
+                            ForEach(Kategorie.alle.indices, id: \.self) { i in
+                                let k = Kategorie.alle[i]
                                 Button {
                                     if kategorien.contains(k.0) { kategorien.remove(k.0) } else { kategorien.insert(k.0) }
                                 } label: {

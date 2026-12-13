@@ -50,7 +50,7 @@ public enum EntdeckenListe {
     /// - Freunde, die man nicht abonniert hat, erscheinen nirgends (`dcShowFriend`).
     /// - Sortierung: Highlight zuerst, dann Bewertung, dann neueste; derselbe Ort von mehreren = ein Vorschlag.
     public static func liste(quelle: Quelle, freunde: [Beitrag], oeffentlich: [Beitrag], abos: [Beitrag],
-                             istFreund: (String) -> Bool, abonniert: (String) -> Bool, ich: String,
+                             istFreund: @escaping (String) -> Bool, abonniert: @escaping (String) -> Bool, ich: String,
                              kategorien: Set<String> = []) -> [Vorschlag] {
         let zeigen: (Beitrag) -> Bool = { !istFreund($0.von) || abonniert($0.von) }
         var l: [Vorschlag]

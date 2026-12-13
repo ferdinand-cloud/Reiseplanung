@@ -105,7 +105,7 @@ final class WeltModell {
         guard laender.karte != nil else { return [] }
         return Reisepass.stempel(staedte.compactMap { p in
             guard let cc = laender.land(p.breite, p.laenge) else { return nil }
-            return (cc, p.name, Self.ms(startJe[p.reise] ?? ""), p.reise)
+            return (cc: cc, unter: p.name, um: Self.ms(startJe[p.reise] ?? ""), reise: p.reise)
         })
     }
 
@@ -133,7 +133,7 @@ extension Beitraege {
         let roh: [(cc: String, unter: String, um: Double, reise: String)] = l.compactMap { b in
             guard let la = b.breite, let lo = b.laenge, let cc = laender.land(la, lo) else { return nil }
             orte[cc, default: 0] += 1
-            return (cc, "", b.um, b.reise)
+            return (cc: cc, unter: "", um: b.um, reise: b.reise)
         }
         return Reisepass.stempel(roh).map { s in
             let n = orte[s.cc] ?? 0

@@ -254,7 +254,8 @@ struct BeitragsTipps: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
                         Kapsel(text: "Alle", an: kategorie.isEmpty) { kategorie = "" }
-                        ForEach(kats, id: \.0) { k in
+                        ForEach(kats.indices, id: \.self) { i in
+                            let k = kats[i]
                             Kapsel(text: Kategorie.name(k.0), zahl: k.1, an: kategorie == k.0) { kategorie = k.0 }
                         }
                     }
