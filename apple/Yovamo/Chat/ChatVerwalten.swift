@@ -24,6 +24,8 @@ extension ChatModell {
             case "clr": e.geleert = (v as? Int64) ?? e.geleert
             case "del": e.geloescht = (v as? Int64) ?? e.geloescht
             case "hide": for id in ((v as? [String: Bool]) ?? [:]).keys { e.verborgen.insert(id) }
+            case "look": e.aussehen = v.map { ChatAussehen(felder: $0) } ?? ChatAussehen()
+            case "bgph": e.hintergrundFoto = (v as? String) ?? ""
             default: break
             }
         }

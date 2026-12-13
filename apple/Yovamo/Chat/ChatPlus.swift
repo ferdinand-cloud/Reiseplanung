@@ -1,0 +1,199 @@
+import SwiftUI
+import UIKit
+import FirebaseFirestore
+import YovamoKern
+
+// Plus im Chat wie die Web-App (08j-chat-plus.js `cxOpen`): Bereich von unten mit acht runden Kacheln
+// Fotos · Kamera · Ort teilen · Live-Standort · Abstimmung · Reise teilen · Kontakt · Dokument.
+// Ort/Reise/Kontakt öffnen eine zweite Seite im selben Bereich (von rechts), der Rest schließt den Bereich und startet das Passende.
+
+nonisolated enum PlusWahl: Sendable { case fotos, kamera, abstimmung, dokument }
+
+struct ChatPlusBereich: View {
+    let modell: ChatModell
+    let reisen: [ReiseKopf]
+    let chatMitglieder: [String]
+    /// Bereich schließt, danach startet die Wahl (Auswahl, Kamera, Abstimmung, Datei)
+    let waehlen: (PlusWahl) -> Void
+    /// fertige Nachricht senden: Nachricht, letzte Zeile, Ort-Zeile der Übersicht
+    let senden: ([String: Any], String, String) -> Void
+    @Environment(\.dismiss) private var schliessen
+
+    private var kamera: Bool {
+        UIImagePickerController.isSourceTypeAvailable(.camera) && Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 18) {
+                    kachel("photo", "Fotos") { fertig(.fotos) }
+                    kachel("camera", "Kamera", aus: !kamera) { fertig(.kamera) }
+                    NavigationLink { OrtTeilenListe(reisen: reisen, ich: modell.ich, senden: gesendet) } label: { kachelBild("mappin.and.ellipse", "Ort teilen") }
+                        .buttonStyle(.plain)
+                    kachel("dot.radiowaves.left.and.right", "Live-Standort", aus: true, bald: true) {}
+                    kachel("chart.bar", "Abstimmung") { fertig(.abstimmung) }
+                    NavigationLink {
+                        ReiseTeilenListe(reisen: reisen, ich: modell.ich, chatMitglieder: chatMitglieder, name: { modell.name($0) }) { m, l in gesendet(m, l, l) }
+                    } label: { kachelBild("suitcase", "Reise teilen") }
+                        .buttonStyle(.plain)
+                    NavigationLink { KontaktTeilenListe(modell: modell, senden: gesendet) } label: { kachelBild("person.crop.circle", "Kontakt") }
+                        .buttonStyle(.plain)
+                    kachel("doc", "Dokument") { fertig(.dokument) }
+                }
+                .padding(.horizontal, 12)
+                .padding(.top, 24)
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .bereich()
+    }
+
+    private func gesendet(_ m: [String: Any], _ letzte: String, _ ort: String) {
+        senden(m, letzte, ort)
+        schliessen()
+    }
+
+    private func fertig(_ w: PlusWahl) {
+        schliessen()
+        // erst nach dem Schließen öffnen (zwei Bereiche gleichzeitig zeigt iOS nicht)
+        Task { try? await Task.sleep(for: .milliseconds(350)); waehlen(w) }
+    }
+
+    private func kachelBild(_ symbol: String, _ text: String, aus: Bool = false, bald: Bool = false) -> some View {
+        VStack(spacing: 7) {
+            Image(systemName: symbol)
+                .fein(21)
+                .foregroundStyle(aus ? Farbe.leise : Farbe.text)
+                .frame(width: 58, height: 58)
+                .glassEffect(.regular.interactive(), in: Circle())
+            Text(text).font(.caption).foregroundStyle(aus ? Farbe.leise : Farbe.text).lineLimit(1).minimumScaleFactor(0.8)
+            if bald { Text("bald").font(.caption2).foregroundStyle(Farbe.leise) }
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    private func kachel(_ symbol: String, _ text: String, aus: Bool = false, bald: Bool = false, aktion: @escaping () -> Void) -> some View {
+        Button(action: aktion) { kachelBild(symbol, text, aus: aus, bald: bald) }
+            .buttonStyle(.plain)
+            .disabled(aus)
+            .accessibilityHint(bald ? "noch nicht verfügbar" : "")
+    }
+}
+
+/// Ort teilen (cxList): Orte aus den eigenen Reisen, ohne Unterkünfte, Platzhalter und Unterorte; Suche „Orte in deinen Reisen suchen“.
+/// Gelesen wird die öffentliche Fassung der Reise (`trips/{id}.json`), private Orte stehen dort nicht drin.
+struct OrtTeilenListe: View {
+    let reisen: [ReiseKopf]
+    let ich: String
+    let senden: ([String: Any], String, String) -> Void
+    @State private var orte: [(reise: ReiseKopf, ort: Ort)] = []
+    @State private var laedt = true
+    @State private var suche = ""
+
+    var body: some View {
+        let q = suche.trimmingCharacters(in: .whitespaces).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+        let L = q.isEmpty ? orte : orte.filter { $0.ort.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current).contains(q) }
+        List {
+            if laedt { ProgressView().frame(maxWidth: .infinity) }
+            if !laedt && L.isEmpty { Text(q.isEmpty ? "Noch keine Orte in deinen Reisen." : "Keine Treffer.").foregroundStyle(Farbe.leise) }
+            ForEach(Array(L.enumerated()), id: \.offset) { _, x in
+                Button { teilen(x.reise, x.ort) } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: kategorieSymbol(x.ort.kategorie)).fein(17).foregroundStyle(Farbe.leise).frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(x.ort.name).foregroundStyle(Farbe.text)
+                            Text(x.reise.name.isEmpty ? "Reise" : x.reise.name).font(.caption).foregroundStyle(Farbe.leise)
+                        }
+                    }
+                }
+            }
+        }
+        .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Orte in deinen Reisen suchen")
+        .navigationTitle("Ort teilen")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await laden() }
+    }
+
+    private func teilen(_ k: ReiseKopf, _ o: Ort) {
+        guard let la = o.breite, let lo = o.laenge else { return }
+        let p = ChatTeilen.ort(name: o.name, kategorie: o.kategorie, breite: la, laenge: lo, adresse: o.adresse ?? "",
+                               reise: k.name, ortId: o.id, reiseId: k.id)
+        senden(["t": "", "place": p], "", o.name)
+    }
+
+    private func laden() async {
+        guard FirebaseStart.bereit else { laedt = false; return }
+        let eigene = reisen.filter { !$0.geloescht && !$0.istZiel && $0.mitglieder.contains(ich) && !$0.beobachter.contains(ich) }
+            .sorted { $0.start > $1.start }
+        var aus: [(ReiseKopf, Ort)] = []
+        for k in eigene {
+            guard let d = try? await Firestore.firestore().collection("trips").document(k.id).getDocument(),
+                  let j = d.data()?["json"] as? String, let r = try? Reise(id: k.id, jsonText: j) else { continue }
+            for o in r.orte.values.sorted(by: { $0.name < $1.name })
+            where o.hatLage && !o.name.isEmpty && o.art != "hotel" && !o.istPlatzhalter && o.unterortVon == nil {
+                aus.append((k, o))
+            }
+        }
+        orte = aus.map { (reise: $0.0, ort: $0.1) }
+        laedt = false
+    }
+}
+
+/// Kontakt teilen (cxCtBox): Freunde, antippen schickt die Profilkarte `ct`
+struct KontaktTeilenListe: View {
+    let modell: ChatModell
+    let senden: ([String: Any], String, String) -> Void
+    @State private var suche = ""
+    private var freunde: FreundeModell { .shared }
+
+    var body: some View {
+        let q = suche.trimmingCharacters(in: .whitespaces).lowercased()
+        let L = freunde.kreis.freunde.filter { !Sicherheit.shared.istBlockiert($0) }
+            .filter { q.isEmpty || modell.name($0).lowercased().contains(q) }
+            .sorted { modell.name($0).localizedCaseInsensitiveCompare(modell.name($1)) == .orderedAscending }
+        List {
+            if L.isEmpty { Text(q.isEmpty ? "Noch keine Freunde." : "Keine Treffer.").foregroundStyle(Farbe.leise) }
+            ForEach(L, id: \.self) { u in
+                Button {
+                    let n = modell.name(u)
+                    senden(ChatTeilen.kontakt(uid: u, name: n), "", ChatTeilen.kontaktLetzte(n))
+                } label: {
+                    HStack(spacing: 12) {
+                        PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 38)
+                        Text(modell.name(u)).foregroundStyle(Farbe.text)
+                    }
+                }
+            }
+        }
+        .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Freunde suchen")
+        .navigationTitle("Kontakt teilen")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { freunde.starten(uid: modell.ich) }
+        .onChange(of: freunde.kreis.freunde, initial: true) { modell.personen.beobachten(freunde.kreis.freunde) }
+    }
+}
+
+/// Kamera (cpCam): ein Foto aufnehmen, geht danach wie ein ausgewähltes Foto in den Entwurf
+struct KameraAufnahme: UIViewControllerRepresentable {
+    let fertig: (UIImage?) -> Void
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let p = UIImagePickerController()
+        p.sourceType = .camera
+        p.delegate = context.coordinator
+        return p
+    }
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
+    func makeCoordinator() -> Koordinator { Koordinator(fertig: fertig) }
+
+    final class Koordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let fertig: (UIImage?) -> Void
+        init(fertig: @escaping (UIImage?) -> Void) { self.fertig = fertig }
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            fertig(info[.originalImage] as? UIImage)
+        }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { fertig(nil) }
+    }
+}
