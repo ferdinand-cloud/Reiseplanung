@@ -46,4 +46,40 @@ Tempo und Gesten = Apple**. Eine Web-Geste (z. B. eigenes Wegwischen) gilt am iP
 
 ## Fehlliste für die iPhone-App
 
-Steht am Ende jeder Bereichsdatei und gesammelt hier (wird mit dem Dokument fertiggestellt).
+Gesammelt nach Bereich und zuständigem Thread. Einzelheiten und Abschnittsnummern stehen in der jeweiligen Datei. Wer einen Punkt baut, streicht ihn hier und dort.
+
+### Wichtigste Lücken (zuerst)
+
+1. **Halten und Ziehen** fehlt überall: kompakter Plan (300 ms), Plan-Bereich (1 s, inkl. Hotel), Kartenpunkt in die Tageslinie ziehen, Ort auf der Karte verschieben (03 Nr. 1–4, 02 Nr. 1)
+2. **Wischen an Stopp-Zeilen** (links→rechts Gemerkt, rechts→links Löschen) und Menü „Aus Tag n entfernen“ (03 Nr. 2, 5)
+3. **Meldungen mit Rückgängig** nach Löschen/Verschieben/Einplanen (01 Nr. 4, 03 Nr. 6, 06 Nr. 1)
+4. **Eigene Navigation** statt Übergabe an Apple Karten (02 Nr. 3, 03 Nr. 8, 05 Nr. 6), Entscheidung nötig
+5. **Halten auf leerer Karte** = „Markierter Punkt“ (02 Nr. 2)
+
+### Karte/ÖPNV → Haupt-Thread
+
+[02 Karte](funktionen/02-karte.md#fehlliste-iphone-karteöpnv--haupt-thread) Nr. 1–10 · [03 Tagesplan](funktionen/03-tagesplan.md) Nr. 1–3, 10, 15 (Tageslinie, kompakter Plan) · [01 Grundgerüst](funktionen/01-grundgeruest.md) Nr. 4–8 · [08](funktionen/08-standort-tavi-sonstiges.md) Nr. 1, 3
+
+### Planer/Tagesplan → Thread „Planer und Tagesplan“
+
+[03 Tagesplan](funktionen/03-tagesplan.md) Nr. 4–9, 11–14, 16 · [04 Reisen/Planer](funktionen/04-reisen-planer.md) Nr. 2, 3, 4, 5, 7 · Offline-Paket [04](funktionen/04-reisen-planer.md) Nr. 1
+
+### Chat → Thread „Chat in der iPhone-App“
+
+[05 Chat](funktionen/05-chat.md) Nr. 1–7 (vor allem Ziehen = Antworten, Banner in der App, ungelesene Zahl am Reiter)
+
+### Fotos/Profil/Entdecken → Thread „Fotos und Profil“
+
+[06 Profil/Konto](funktionen/06-profil-konto.md) Nr. 1–6 · [07 Entdecken/Suche/Besucht](funktionen/07-entdecken-suche-besucht.md) Nr. 1, 2, 4, 5 · [01](funktionen/01-grundgeruest.md) Nr. 1–3, 9 (Konto erstellen, Passwort vergessen, Profil-Reiter)
+
+### Standort (pausiert)
+
+[08](funktionen/08-standort-tavi-sonstiges.md) Nr. 2, 5 (Teilen mit Mitreisenden, Privatsphäre-Modus, ausblenden)
+
+### Stories/Teilen (pausiert)
+
+[07](funktionen/07-entdecken-suche-besucht.md) Nr. 4 · [06](funktionen/06-profil-konto.md) Nr. 5 · Listen-Link empfangen [08](funktionen/08-standort-tavi-sonstiges.md) 8.4
+
+### Gemerkt/Rückblick → Thread „Wunschliste und Rückblick“
+
+[03](funktionen/03-tagesplan.md) Nr. 12 (Gemerkt ordnen/filtern) · [07](funktionen/07-entdecken-suche-besucht.md) Nr. 3 (Ziele) · Sicherung/Export [08](funktionen/08-standort-tavi-sonstiges.md) Nr. 4
