@@ -221,6 +221,11 @@ struct OrtInhalt: View {
                 .disabled(koordinate == nil)
             }
         }
+        // Öffnungszeiten (OpenStreetMap), Webseite und Telefon (Overture) wie die Ortskarte der Web-App
+        if let la = ort.breite, let lo = ort.laenge, ort.art != "hotel", !ort.istPlatzhalter, ort.art != "photo" {
+            OrtInfosInsel(name: ort.name, lage: Lage(breite: la, laenge: lo), tag: ortTag?.schluessel,
+                          uhrzeit: reise.uhrzeit(ort.id))
+        }
     }
 
     @ViewBuilder private var fotos: some View {
