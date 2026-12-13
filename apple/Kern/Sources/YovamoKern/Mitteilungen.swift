@@ -1,0 +1,213 @@
+import Foundation
+
+/// Mitteilungen wie die Web-App (06-kommentare-entdecken.js `NT`, `ntAdd`, `ntSyncTrips`, `ntMembers`; 04 `frNotify`, `vlWatch`;
+/// 05 `invWatch`; 09k `tgWatch`; 09e `anWatch`). Sie entstehen auf dem Gerät aus Beobachtern (kein Server-Eingang) und
+/// werden je Konto gespeichert (höchstens 100, neueste zuerst). Der Text beginnt immer mit dem Namen der Person (`von`);
+/// den Namen setzt die Anzeige ein, so passt er auch nach einer Namensänderung.
+public struct Mitteilung: Codable, Sendable, Equatable, Identifiable {
+    public enum Art: String, Codable, Sendable {
+        case comment, reply, mention, like, friend, invite, join, vreq, tag, plan, tip
+    }
+
+    public let id: String
+    public let art: Art
+    /// Person, mit deren Namen der Text beginnt (leer = „Jemand“ bzw. `ersatz`)
+    public let von: String
+    /// Name, falls das Profil fehlt (z. B. E-Mail oder gespeicherter Name)
+    public let ersatz: String
+    /// Text nach dem Namen, z. B. „ hat ein Foto kommentiert“
+    public let rest: String
+    public let sub: String
+    public let at: Double
+    public var reise: String?
+    public var ort: String?
+    public var foto: String?
+    /// Schlüssel der Markierung/Ankündigung
+    public var schluessel: String?
+    public var gelesen: Bool
+
+    public init(id: String, art: Art, von: String, ersatz: String = "", rest: String, sub: String = "", at: Double,
+                reise: String? = nil, ort: String? = nil, foto: String? = nil, schluessel: String? = nil, gelesen: Bool = false) {
+        self.id = id; self.art = art; self.von = von; self.ersatz = ersatz; self.rest = rest; self.sub = sub; self.at = at
+        self.reise = reise; self.ort = ort; self.foto = foto; self.schluessel = schluessel; self.gelesen = gelesen
+    }
+
+    /// ganzer Text mit Namen (Web: `atn(name)` = @name)
+    public func text(name: String?) -> String {
+        let n = (name?.isEmpty == false ? name! : ersatz.isEmpty ? "Jemand" : ersatz)
+        return (n.contains("@") || n == "Jemand" || n == "Gelöschter Nutzer" ? n : "@" + n) + rest
+    }
+
+    /// Gruppe für Einstellungen/Symbol (`ntGrp`)
+    public var gruppe: String {
+        switch art {
+        case .comment, .reply, .mention: "cmt"
+        case .like: "like"
+        case .friend: "friend"
+        case .invite, .join, .vreq: "trip"
+        case .plan, .tip: "plan"
+        case .tag: "tag"
+        }
+    }
+
+    /// SF Symbol je Art (Web: NTIC)
+    public var symbol: String {
+        switch art {
+        case .mention: "at"
+        case .reply: "arrowshape.turn.up.left"
+        case .comment: "bubble.left"
+        case .friend: "person.badge.plus"
+        case .invite: "envelope"
+        case .like: "heart"
+        case .join: "person.2"
+        case .vreq: "eye"
+        case .tag: "person.crop.square"
+        case .plan: "airplane"
+        case .tip: "lightbulb"
+        }
+    }
+}
+
+public struct MitteilungenListe: Codable, Sendable, Equatable {
+    public private(set) var items: [Mitteilung] = []
+    public init(items: [Mitteilung] = []) { self.items = items }
+
+    public var ungelesen: Int { items.filter { !$0.gelesen }.count }
+
+    /// neu hinzufügen (`ntAdd`): jede Kennung nur einmal, neueste zuerst, höchstens 100
+    @discardableResult
+    public mutating func hinzu(_ m: Mitteilung) -> Bool {
+        guard !items.contains(where: { $0.id == m.id }) else { return false }
+        items.append(m)
+        items.sort { $0.at > $1.at }
+        if items.count > 100 { items.removeLast(items.count - 100) }
+        return true
+    }
+
+    public mutating func gelesen(_ id: String, _ an: Bool) {
+        if let i = items.firstIndex(where: { $0.id == id }) { items[i].gelesen = an }
+    }
+
+    public mutating func alleGelesen() { for i in items.indices { items[i].gelesen = true } }
+    public mutating func entfernen(_ id: String) { items.removeAll { $0.id == id } }
+    public mutating func alleEntfernen() { items = [] }
+}
+
+/// Texte der Mitteilungen (gleiche Wortwahl wie die Web-App)
+public enum MitteilungText {
+    static func kurz(_ t: String) -> String {
+        let x = t.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return x.count > 90 ? String(x.prefix(88)) + " …" : x
+    }
+
+    /// Kommentar/Gefällt mir in einer gemeinsamen Reise aus einem Dokument von comments/pcomments.
+    /// `ich` = eigene uid; nil, wenn es keine Mitteilung gibt (eigener Eintrag, Herz an fremdem Kommentar).
+    /// `fotoOrt` findet den Ort zu einem Foto, `ortName` den Namen eines Orts.
+    public static func kommentar(docId: String, felder v: [String: JSONWert], ich: String, reise: String, reiseName: String,
+                                 fotoOrt: (String) -> String, ortName: (String) -> String?) -> Mitteilung? {
+        let by = v["by"]?.text ?? "", pid = v["pid"]?.text ?? "", at = v["at"]?.zahl ?? 0
+        guard by != ich, !pid.isEmpty else { return nil }
+        let mail = v["email"]?.text ?? ""
+        if pid.hasPrefix("lc:") {
+            guard v["cby"]?.text == ich else { return nil }
+            let on = v["on"]?.text ?? ""
+            let ph = on.hasPrefix("ph:") ? String(on.dropFirst(3)) : ""
+            return Mitteilung(id: "lc:\(docId):\(Int64(at))", art: .like, von: by, ersatz: mail,
+                              rest: " gefällt dein Kommentar in „\(reiseName)“", at: at, reise: reise,
+                              ort: ph.isEmpty ? on : fotoOrt(ph), foto: ph.isEmpty ? nil : ph)
+        }
+        let men = (v["mentions"]?.textListe ?? []).contains(ich)
+        let rpl = v["replyToUid"]?.text == ich
+        let txt = kurz(v["text"]?.text ?? "")
+        if pid.hasPrefix("ph:") || pid.hasPrefix("lk:") {
+            let like = pid.hasPrefix("lk:"), ph = String(pid.dropFirst(3)), o = fotoOrt(ph)
+            let von = ortName(o).map { " von „\($0)“" } ?? ""
+            let was = like ? " gefällt ein Foto" : men ? " hat dich in einem Kommentar zu einem Foto erwähnt"
+                : rpl ? " hat auf deinen Kommentar zu einem Foto geantwortet" : " hat ein Foto kommentiert"
+            return Mitteilung(id: like ? "lk:\(docId):\(Int64(at))" : "cm:\(docId)", art: like ? .like : men ? .mention : rpl ? .reply : .comment,
+                              von: by, ersatz: mail, rest: was + von + " in „\(reiseName)“", sub: like ? "" : txt, at: at,
+                              reise: reise, ort: o.isEmpty ? nil : o, foto: ph)
+        }
+        let p = ortName(pid)
+        let ortT = p.map { "„\($0)“" }
+        let rest = men ? " hat dich bei \(ortT ?? "„einem Punkt“") in „\(reiseName)“ erwähnt"
+            : rpl ? " hat auf deinen Kommentar zu \(ortT ?? "„einem Punkt“") geantwortet"
+            : " hat \(ortT ?? "einen Punkt") in „\(reiseName)“ kommentiert"
+        return Mitteilung(id: "cm:\(docId)", art: men ? .mention : rpl ? .reply : .comment, von: by, ersatz: mail,
+                          rest: rest, sub: txt, at: at, reise: reise, ort: pid)
+    }
+
+    /// Freundschaft: neue Anfragen an mich, angenommene eigene Anfragen (`frNotify`).
+    /// `gesehen` merkt sich je Konto, was schon gemeldet ist („r:{von}:{at}“, „p:{an}“ = offene eigene Anfrage).
+    public static func freunde(rein: [Folgen], raus: [Folgen], gesehen: inout Set<String>, erstesMal: Bool, jetzt: Double) -> [Mitteilung] {
+        var r: [Mitteilung] = []
+        for f in rein where f.stand == "req" {
+            let k = "r:\(f.von):\(Int64(f.um))"
+            if gesehen.insert(k).inserted {
+                r.append(Mitteilung(id: "fol:\(f.von):\(Int64(f.um)):29", art: .friend, von: f.von, rest: " möchte mit dir befreundet sein", at: f.um))
+            }
+        }
+        for f in raus {
+            let k = "p:\(f.an)"
+            if f.stand == "req" { gesehen.insert(k); continue }
+            if gesehen.remove(k) != nil && !erstesMal {
+                r.append(Mitteilung(id: "fol:\(f.an):\(Int64(jetzt)):72", art: .friend, von: f.an,
+                                    rest: " hat deine Freundschaftsanfrage angenommen – ihr seid jetzt Freunde", at: jetzt))
+            }
+        }
+        let offen = Set(raus.map { "p:\($0.an)" })
+        gesehen = gesehen.filter { !$0.hasPrefix("p:") || offen.contains($0) }
+        return r
+    }
+
+    /// Einladung zu einer Reise (`invWatch`)
+    public static func einladung(reise: String, name: String, von: String, ersatz: String, ziel: Bool, nachtraeglich: Bool, beobachter: Bool, at: Double) -> Mitteilung {
+        let rest = ziel ? " teilt das Ziel „\(name)“ mit dir"
+            : nachtraeglich && !beobachter ? " fragt: Warst du bei „\(name)“ dabei?" : " lädt dich zur Reise „\(name)“ ein"
+        return Mitteilung(id: "inv:\(reise)", art: .invite, von: von, ersatz: ersatz, rest: rest + (beobachter ? " (als Beobachter)" : ""), at: at, reise: reise)
+    }
+
+    /// neue Mitreisende in meiner Reise (`ntMembers`)
+    public static func beigetreten(reise: String, reiseName: String, von: String, ersatz: String, beobachter: Bool, at: Double) -> Mitteilung {
+        Mitteilung(id: "mem:\(reise):\(von)", art: .join, von: von, ersatz: ersatz,
+                   rest: " ist „\(reiseName)“ beigetreten" + (beobachter ? " (als Beobachter)" : ""), at: at, reise: reise)
+    }
+
+    /// Anfrage, eine Reise mitzuverfolgen (`vlWatch`)
+    public static func mitverfolgen(id: String, reise: String, reiseName: String, von: String, name: String, at: Double) -> Mitteilung {
+        Mitteilung(id: "vreq:\(id)", art: .vreq, von: von, ersatz: name, rest: " möchte „\(reiseName)“ mitverfolgen", at: at, reise: reise)
+    }
+
+    /// Markierung auf Foto oder Story (`tgWatch`, tagIn/{ich}/items)
+    public static func markierung(id: String, felder v: [String: JSONWert]) -> Mitteilung {
+        let at = v["at"]?.zahl ?? 0
+        return Mitteilung(id: "tg:\(id):\(Int64(at))", art: .tag, von: v["by"]?.text ?? "", ersatz: v["byn"]?.text ?? "",
+                          rest: " hat dich " + (v["k"]?.text == "s" ? "in einer Story" : "auf einem Foto") + " markiert",
+                          sub: v["pl"]?.text ?? "", at: at, schluessel: id)
+    }
+
+    /// Ankündigung einer Reise im Eingang (planIn) bzw. Tipp an mich (planTips)
+    public static func ankuendigung(id: String, felder v: [String: JSONWert], wann: String) -> Mitteilung {
+        let at = v["at"]?.zahl ?? 0
+        return Mitteilung(id: "an:\(id):\(Int64(at))", art: .plan, von: v["by"]?.text ?? "", ersatz: v["byn"]?.text ?? "",
+                          rest: " fährt nach \(v["z"]?.text ?? "…")", sub: wann + " · Hast du Tipps?", at: at, schluessel: id)
+    }
+
+    public static func tipp(id: String, felder v: [String: JSONWert], ziel: String?) -> Mitteilung {
+        let sub = v["kind"]?.text == "t" ? String((v["note"]?.text ?? "").prefix(90)) : (v["n"]?.text ?? "")
+        return Mitteilung(id: "tip:\(id)", art: .tip, von: v["from"]?.text ?? "", ersatz: v["fromN"]?.text ?? "",
+                          rest: " hat dir einen Tipp" + (ziel.map { " für \($0)" } ?? "") + " geschickt", sub: sub,
+                          at: v["at"]?.zahl ?? 0, schluessel: v["pid"]?.text)
+    }
+
+    /// Zeit wie `ntAgo`
+    public static func vor(_ at: Double, jetzt: Double) -> String {
+        let d = Int(((jetzt - at) / 60000).rounded())
+        if d < 1 { return "gerade eben" }
+        if d < 60 { return "vor \(d) Min." }
+        if d < 1440 { return "vor \(Int((Double(d) / 60).rounded())) Std." }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "de_DE"); f.dateFormat = "dd.MM. HH:mm"
+        return f.string(from: Date(timeIntervalSince1970: at / 1000))
+    }
+}
