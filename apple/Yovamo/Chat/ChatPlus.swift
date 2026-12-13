@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import PhotosUI
 import FirebaseFirestore
 import YovamoKern
 
@@ -24,7 +25,11 @@ struct ChatPlusBereich: View {
     let waehlen: (PlusWahl) -> Void
     /// fertige Nachricht senden: Nachricht, letzte Zeile, Ort-Zeile der Übersicht
     let senden: ([String: Any], String, String) -> Void
+    /// Fotos aus der Mediathek (Raster im Bereich) schicken – Vorschlag 1, Ferdinand 13.12.2026 20:39
+    var mediathek: ([PhotosPickerItem]) -> Void = { _ in }
     @Environment(\.dismiss) private var schliessen
+    @State private var quelle = 0
+    @State private var auswahl: [PhotosPickerItem] = []
 
     private var kamera: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera) && Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil
@@ -53,8 +58,26 @@ struct ChatPlusBereich: View {
                 .padding(.horizontal, 12)
                 .padding(.top, 24)
 
-                // wie cxPhotosHTML: neueste Fotos aller eigenen Reisen, antippen schickt das Foto
-                if !fotos.isEmpty {
+                // Umschalter wie iMessage: Mediathek des iPhones (Mehrfachauswahl, unten „Senden“) oder Reisefotos (cxPhotosHTML)
+                Picker("Quelle", selection: $quelle) {
+                    Text("Mediathek").tag(0)
+                    Text("Reisefotos").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 12)
+                .padding(.top, 18)
+
+                if quelle == 0 {
+                    PhotosPicker(selection: $auswahl, maxSelectionCount: ChatSenden.albumMax, selectionBehavior: .ordered,
+                                 matching: .images, photoLibrary: .shared()) {
+                        Text("Fotos wählen")
+                    }
+                    .photosPickerStyle(.inline)
+                    .photosPickerDisabledCapabilities([.selectionActions, .search, .collectionNavigation, .stagingArea])
+                    .photosPickerAccessoryVisibility(.hidden, edges: .all)
+                    .frame(height: 440)
+                    .padding(.top, 8)
+                } else if !fotos.isEmpty {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
                         ForEach(fotos, id: \.foto) { f in
                             Button { fotoSenden(f.reise, f.foto) } label: {
@@ -69,7 +92,7 @@ struct ChatPlusBereich: View {
                             .accessibilityLabel("Foto schicken")
                         }
                     }
-                    .padding(.top, 18)
+                    .padding(.top, 8)
                 } else {
                     Text("Noch keine Fotos in deinen Reisen. Neue Fotos nimmst du mit der Kamera auf.")
                         .font(.footnote).foregroundStyle(Farbe.leise)
@@ -78,6 +101,22 @@ struct ChatPlusBereich: View {
                 }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .bottom) {
+                if !auswahl.isEmpty {
+                    Button {
+                        let items = auswahl
+                        schliessen()
+                        mediathek(items)
+                    } label: {
+                        Label("\(auswahl.count) ausgewählt · Senden", systemImage: "paperplane")
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 8)
+                }
+            }
         }
         .bereich()
         .alert(fotoFehler ?? "", isPresented: Binding(get: { fotoFehler != nil }, set: { if !$0 { fotoFehler = nil } })) {

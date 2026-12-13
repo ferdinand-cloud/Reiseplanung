@@ -140,10 +140,7 @@ struct NachrichtZeile: View {
             if eigen && m.system == nil {
                 Button("Info", systemImage: "info.circle") { aktion(.info) }
             }
-            if kannSchreiben && m.system == nil {
-                // wie die Web-App: Vorschau-Funktion sichtbar, aber gesperrt
-                Button("Sticker hinzufügen – noch nicht verfügbar", systemImage: "face.dashed") {}.disabled(true)
-            }
+            // „Sticker“ bewusst weggelassen (Ferdinand 13.12.2026 20:39, Vorschlag 3)
             if m.system == nil {
                 Button("Für dich löschen", systemImage: "trash", role: .destructive) { aktion(.verbergen) }
             }
@@ -316,6 +313,11 @@ struct OrtKarteKlein: View {
         VStack(alignment: .leading, spacing: 0) {
             if !ort.vorschau.isEmpty {
                 DatenBild(datenURL: ort.vorschau).frame(width: 250, height: 130).clipped()
+            } else if let la = ort.breite, let lo = ort.laenge {
+                // kleine Kartenvorschau wie ein Standort in iMessage (Vorschlag 2, Ferdinand 13.12.2026 20:39)
+                OrtKartenBild(breite: la, laenge: lo)
+                    .frame(width: 250, height: 120)
+                    .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 4) {
                 kopfZeile(kategorieSymbol(ort.kategorie), ort.name)
@@ -352,6 +354,48 @@ struct OrtKarteKlein: View {
             .foregroundStyle(Farbe.leise)
             .frame(width: 32, height: 32)
             .background(Farbe.feld, in: .circle)
+    }
+}
+
+/// Kartenbild (MKMapSnapshotter, kein lebendes Map im Verlauf) mit Stecknadel; je Ort und Farbschema zwischengespeichert
+struct OrtKartenBild: View {
+    let breite: Double
+    let laenge: Double
+    @Environment(\.colorScheme) private var schema
+    @Environment(\.displayScale) private var massstab
+    @State private var bild: UIImage?
+
+    private static let speicher = NSCache<NSString, UIImage>()
+
+    var body: some View {
+        ZStack {
+            Farbe.feld
+            if let bild {
+                Image(uiImage: bild).resizable().scaledToFill()
+                Image(systemName: "mappin.circle.fill")
+                    .font(.system(size: 26))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, Farbe.akzent)
+                    .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
+            }
+        }
+        .clipped()
+        .task(id: "\(breite),\(laenge),\(schema == .dark)") { await laden() }
+    }
+
+    private func laden() async {
+        let schluessel = "\(breite),\(laenge),\(schema == .dark)" as NSString
+        if let b = Self.speicher.object(forKey: schluessel) { bild = b; return }
+        let o = MKMapSnapshotter.Options()
+        o.region = MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: breite, longitude: laenge),
+                                      latitudinalMeters: 450, longitudinalMeters: 900)
+        o.size = CGSize(width: 250, height: 120)
+        o.scale = massstab
+        o.traitCollection = UITraitCollection(userInterfaceStyle: schema == .dark ? .dark : .light)
+        o.pointOfInterestFilter = .excludingAll
+        guard let s = try? await MKMapSnapshotter(options: o).start() else { return }
+        Self.speicher.setObject(s.image, forKey: schluessel)
+        bild = s.image
     }
 }
 
