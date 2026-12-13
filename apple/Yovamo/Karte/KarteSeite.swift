@@ -17,6 +17,8 @@ struct KarteSeite: View {
     @Binding var suchZiel: OrtTreffer?
     /// Von der Reiseseite: Karte an Reise und Tag öffnen (Umgebungswert reiseAufKarte)
     var reiseZiel: Binding<ReiseAufKarteZiel?> = .constant(nil)
+    /// Reiter Karte erneut angetippt (Zähler aus Hauptseiten): alles Offene schließen, Ausschnitt bleibt
+    var nochmal = 0
     /// nur DEBUG-Vorschau (Bildvergleich): feste Reise ohne Firebase
     var vorschau: Reise? = nil
     /// nur Vorschau: welcher Bereich offen ist (karte-<name> in apple/vorschau.txt)
@@ -165,6 +167,7 @@ struct KarteSeite: View {
         .onChange(of: modell.reise?.id) { allesZeigen() }
         // Reise kommt erst nach dem Tag an: sobald Stopps da sind, einmal auf sie zoomen (Web: k2Fit beim Start)
         .onChange(of: inhalt.stopps.isEmpty) { _, leer in if !leer && !welt { allesZeigen() } }
+        .onChange(of: nochmal) { _, _ in allesSchliessen() }
         .onChange(of: suchZiel) { _, z in
             guard let z else { return }
             steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge), meter: 1200)
@@ -379,6 +382,22 @@ struct KarteSeite: View {
             }
         default: break
         }
+    }
+
+    /// Web tbHome auf der Karte: Ortskarte, Bereiche, Suche, Menüs zu, geschobene Seiten zurück; Ausschnitt bleibt
+    private func allesSchliessen() {
+        blatt = nil
+        bereich = nil
+        ortBlatt = nil
+        etappe = nil
+        auswahl = nil
+        markiert = nil
+        suchZiel = nil
+        withAnimation(Bewegung.bereich) {
+            plusOffen = false
+            planOffen = false
+        }
+        if !pfad.isEmpty { pfad = NavigationPath() }
     }
 
     /// Eigenen Ort auf der Karte verschoben (Web mvEnd): speichern, Meldung mit Rückgängig

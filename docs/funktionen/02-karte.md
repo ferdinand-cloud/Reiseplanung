@@ -175,5 +175,5 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 6. Karten-Menü: Filter-Bereiche ⌄ für ÖPNV (Verkehrsmittel/Linien), Gemerkt (Kategorien), Cafés (Kategorien); 3D-Schloss; Bezirk hervorheben – ❌
 7. Etappen-Menü: Routenoptionen, Linie festlegen, Wegpunkte – ❌
 8. Kartenpunkte: Haltestelle (Abfahrten, Hinlaufen), Leihrad-Station, Flug-Pop-up, Ort der Orte-Ebene vollständig – ⚠️/❌
-9. Erneut auf Reiter Karte schließt alles – prüfen
+9. ~~Erneut auf Reiter Karte schließt alles~~ gebaut (`KarteSeite.allesSchliessen`)
 10. Kompass bei gedrehter Karte – prüfen

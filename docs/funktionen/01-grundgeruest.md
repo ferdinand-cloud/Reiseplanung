@@ -77,7 +77,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 | Geste / Zustand | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
 | Antippen | Glaslinse (`#tbPill`) bläht sich beim Drücken auf, gleitet unter den Finger, schrumpft beim Loslassen (0,6 s); gewählter Punkt gefülltes Symbol (Lupe nie gefüllt) | `22-leiste-unten.js` · C | ✅ Apple-TabView (Liquid Glass) |
-| **Erneut antippen** (Punkt ist schon offen) | Startansicht + nach oben (`tbHome`): **Karte:** Ortskarte, Tagesplan-Bereich, Suche, Menüs schließen, Kartenausschnitt bleibt. **Seiten:** offene Menüs und Filterbereich schließen, Profil zurück auf ersten Reiter („Meine“) und Reiseseite zu, dann nach oben scrollen. Chats: nur wenn Übersicht offen (nicht im Gespräch). Mitteilungen: nach oben. | `22-leiste-unten.js` tbHome, `18-aktionen.js` nav* · C | ⚠️ TabView scrollt nur nach oben/poppt den Stapel (Apple-Standard); Karte: Bereiche schließen ❌ prüfen |
+| **Erneut antippen** (Punkt ist schon offen) | Startansicht + nach oben (`tbHome`): **Karte:** Ortskarte, Tagesplan-Bereich, Suche, Menüs schließen, Kartenausschnitt bleibt. **Seiten:** offene Menüs und Filterbereich schließen, Profil zurück auf ersten Reiter („Meine“) und Reiseseite zu, dann nach oben scrollen. Chats: nur wenn Übersicht offen (nicht im Gespräch). Mitteilungen: nach oben. | `22-leiste-unten.js` tbHome, `18-aktionen.js` nav* · C | ⚠️ TabView scrollt nach oben/poppt den Stapel (Apple-Standard); Karte: Ortskarte, Bereiche, Suche, Menüs schließen ✅ `KarteSeite.allesSchliessen`; Profil zurück auf „Meine“ prüfen |
 | Antippen, während ein Bereich von unten offen ist | erst den Bereich schließen (`WEG`-Liste), dann wechseln; fremdes Profil + Chat-Info schließen | `22` · C | ✅ (Sheets gehören zur Seite) |
 | Bereich von unten offen | Kapsel wird klein (`body.nbo`), Bereich endet als Karte darüber (Abstand Safe Area + 58 px, 8 px Rand, Ecken 26 px) | `22` nbSync · G | ➖ Apple-Sheets |
 | Vollbild (Formulare, Foto/Story, Chat-Gespräch, Planer, Tastatur offen) | Leiste ausgeblendet; Bereiche docken ganz unten an | `22` NB_FULL/NB_GONE · C | ✅ `.ohneLeiste()` |
@@ -146,7 +146,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 2. Passwort vergessen (1.3) und E-Mail bestätigen (1.5) – ❌
 3. Links aus Yovamo-Mails (Passwort setzen, E-Mail bestätigen) als Universal Link – ❌
 4. Gemeinsame **Meldungen** unten mit Symbol, Aktion und **Rückgängig** nach Löschen/Verschieben – ⚠️ Baustein `Gestaltung/UntenMeldung` (`.untenMeldung($m)`, Rückgängig 5 s) da, genutzt beim Verschieben auf der Karte; Bereiche stellen nach und nach um
-5. Erneut antippen des Reiters Karte: Ortskarte, Tagesplan, Suche, Menüs schließen – prüfen/❌
+5. ~~Erneut antippen des Reiters Karte: Ortskarte, Tagesplan, Suche, Menüs schließen~~ gebaut (`Haupt/Hauptseiten` Zähler → `KarteSeite.allesSchliessen`, auch geschobene Seiten zurück); andere Reiter: Apple scrollt/geht selbst zurück – ⚠️ prüfen
 6. Lage nach dem Beenden der App wiederherstellen (Seite, Reise, Ausschnitt, offenes Gespräch) wie `rp-last` – ⚠️
 7. Zwischen den Hauptseiten wischen – ❌ (nur mit Entscheidung, TabView kann es nicht)
 8. Logo-Start statt leerer Ladeanzeige – ⚠️
