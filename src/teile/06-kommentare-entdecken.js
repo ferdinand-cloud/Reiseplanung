@@ -380,6 +380,8 @@ function recSync(){
       var old = [];
       return recCol(me).doc(k).get().then(function(d){ old = (d.exists && d.data().photos) || []; }, function(){}).then(function(){ return recStUp(me, k, r.all, th); }).then(function(ph){
       var doc = {by:me, n:r.n, c:r.c, la:r.la, lo:r.lo, addr:r.addr, rating:r.rating, hl:r.hl, note:r.note, cm:r.cm||[], trip:r.trip, photos:ph.filter(Boolean), at:Date.now(), name:(PROF && PROF.name)||""};
+      // Storage noch nicht erreichbar (z. B. Regeln nicht veröffentlicht): Base64 wie früher, beim nächsten Abgleich erneut versuchen
+      if(spOn() && doc.photos.some(function(u){ return !spIs(u); })) delete next[k];
       return recCol(me).doc(k).set(doc).then(function(){ recStGone(old, doc.photos);
         // öffentlich: zusätzlich in pub (nicht öffentlich: dort entfernen, falls vorhanden)
         return r.all ? pubCol().doc(me+"_"+k).set(pubDoc(r, doc.photos)) : pubCol().doc(me+"_"+k).delete().catch(function(){});
