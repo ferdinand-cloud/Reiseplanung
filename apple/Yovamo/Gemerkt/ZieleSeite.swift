@@ -172,7 +172,7 @@ struct ZielDetail: View {
                     }
                     HStack(spacing: 0) {
                         if let url = GemerktTeilen.link(name: z.name, von: "", orte: Self.offen(z)) {
-                            ShareLink(item: url) { ZielRundKnopfInhalt(symbol: "square.and.arrow.up", text: "Teilen", haupt: true) }
+                            ShareLink(item: url) { ZielRundKnopfInhalt(symbol: "paperplane", text: "Teilen", haupt: true) }
                                 .buttonStyle(.plain).frame(maxWidth: .infinity)
                         }
                     }

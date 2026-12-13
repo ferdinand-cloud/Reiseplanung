@@ -53,7 +53,7 @@ struct UmfrageNeu: View {
             .environment(\.editMode, .constant(.active))
             .navigationTitle("Abstimmung")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
             .safeAreaBar(edge: .bottom) {
                 Button {
                     senden(frage, antworten, mehrere)

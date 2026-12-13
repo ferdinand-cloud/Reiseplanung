@@ -52,7 +52,7 @@ struct BesuchtListe: View {
                     .frame(width: 170)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() }
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                 }
             }
         }

@@ -51,8 +51,9 @@ struct ReisechatVollbild: View {
             GespraechAnsicht(cid: cid, modell: .shared, reisen: []) { schliessen() }
                 .profilZiele(uid: ChatModell.shared.ich)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(role: .close) { schliessen() }
+                    // × einheitlich oben rechts (links steht der Chatkopf)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                     }
                 }
         }
@@ -95,7 +96,7 @@ struct AnChatSenden: View {
             .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chats suchen")
             .navigationTitle("An Chat senden")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
         }
         .task { modell.starten(uid: uid) }
     }
@@ -123,11 +124,11 @@ struct ReiseTeilenWahl: View {
 
     var body: some View {
         NavigationStack {
-            ReiseTeilenListe(reisen: reisen, ich: ich, chatMitglieder: chatMitglieder, name: name) { m, l in
+            ReiseTeilenListe(reisen: reisen, ich: ich, chatMitglieder: chatMitglieder, name: name, schliessen: { schliessen() }) { m, l in
                 senden(m, l)
                 schliessen()
             }
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -139,6 +140,8 @@ struct ReiseTeilenListe: View {
     let ich: String
     var chatMitglieder: [String] = []
     var name: (String) -> String = { _ in "" }
+    /// schließt das umgebende Blatt (× auf der Rollen-Seite)
+    var schliessen: (() -> Void)?
     let senden: ([String: Any], String) -> Void
     @State private var gewaehlt: ReiseKopf?
 
@@ -168,7 +171,11 @@ struct ReiseTeilenListe: View {
         .navigationTitle("Reise teilen")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $gewaehlt) { k in
-            ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, senden: senden)
+            if let schliessen {
+                ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, senden: senden).blattSchliessen(schliessen)
+            } else {
+                ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, senden: senden)
+            }
         }
     }
 }
@@ -212,7 +219,7 @@ struct ReiseTeilenRolleSeite: View {
             }
             if let fehler { Text(fehler).foregroundStyle(Farbe.loeschen) }
         }
-        .navigationTitle("Wie teilen")
+        .navigationTitle("Reise teilen")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) {
             Button { los() } label: {

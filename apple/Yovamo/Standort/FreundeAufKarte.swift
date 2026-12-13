@@ -181,7 +181,7 @@ struct FreundeHierListe: View {
             .navigationTitle("Freunde")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } }
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
             }
         }
         .fullScreenCover(item: $chat) { z in ReisechatVollbild(cid: z.id) }
