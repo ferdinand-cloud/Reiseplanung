@@ -43,6 +43,24 @@ final class FotoLader {
 
     private init() { speicher.totalCostLimit = 80 * 1024 * 1024 }
 
+    /// Größe der Fotos im Gerätespeicher (Einstellungen › Offline und Speicher)
+    nonisolated static func geraeteGroesse() -> Int64 {
+        let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("fotos", isDirectory: true)
+        guard let e = FileManager.default.enumerator(at: u, includingPropertiesForKeys: [.totalFileAllocatedSizeKey]) else { return 0 }
+        var summe: Int64 = 0
+        for case let f as URL in e {
+            summe += Int64((try? f.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize) ?? 0)
+        }
+        return summe
+    }
+
+    /// Fotos aus dem Gerätespeicher löschen (werden bei Bedarf neu geladen)
+    func geraetLeeren() {
+        speicher.removeAllObjects()
+        try? FileManager.default.removeItem(at: ordner)
+        try? FileManager.default.createDirectory(at: ordner, withIntermediateDirectories: true)
+    }
+
     /// Vorschaubild (kurze Seite ~ `kante` pt) oder volles Bild (`kante` = nil)
     func bild(reise: String, foto: String, kante: CGFloat? = nil) async -> UIImage? {
         await bild(.reise(reise: reise, foto: foto), kante: kante)
