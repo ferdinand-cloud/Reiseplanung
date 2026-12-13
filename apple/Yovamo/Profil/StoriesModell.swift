@@ -80,6 +80,7 @@ final class StoriesModell {
 
     /// Personen, deren Stories man sieht (`stPeople`)
     func personenSetzen(_ uids: [String]) {
+        guard FirebaseStart.an else { return }
         let db = Firestore.firestore()
         for u in uids where horcher[u] == nil && u != ich {
             horcher[u] = db.collection("stidx").document(u).addSnapshotListener { [weak self] d, _ in
@@ -177,7 +178,7 @@ struct StoriesLeiste: View {
                             .foregroundStyle(.white)
                             .frame(width: 22, height: 22)
                             .background(Farbe.akzent, in: Circle())
-                            .overlay(Circle().stroke(Color.black, lineWidth: 2))
+                            .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2))
                     }
                     .offset(x: 46, y: 44)
                     .accessibilityLabel("Neue Story")
@@ -208,9 +209,9 @@ struct StoriesLeiste: View {
             VStack(spacing: 5) {
                 ProfilBild(uid: uid, groesse: 58)
                     .padding(3)
-                    .overlay(Circle().stroke(hat && ring ? (gesehen ? AnyShapeStyle(Color.white.opacity(0.35)) : AnyShapeStyle(Farbe.akzent)) : AnyShapeStyle(Color.clear),
+                    .overlay(Circle().stroke(hat && ring ? (gesehen ? AnyShapeStyle(Farbe.leise.opacity(0.4)) : AnyShapeStyle(Farbe.akzent)) : AnyShapeStyle(Color.clear),
                                              lineWidth: 2.5))
-                Text(name).font(.system(size: 11.5)).foregroundStyle(.white.opacity(0.9)).lineLimit(1).frame(width: 66)
+                Text(name).font(.system(size: 11.5)).foregroundStyle(Farbe.text).lineLimit(1).frame(width: 66)
             }
         }
         .buttonStyle(.plain)
