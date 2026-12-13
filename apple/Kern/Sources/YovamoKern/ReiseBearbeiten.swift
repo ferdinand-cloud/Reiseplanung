@@ -497,6 +497,10 @@ extension ReiseBearbeiten {
             o["obsV"] = .objekt(v)
         case .freigabe(let v, let uid):
             Nachtragen.freigeben(&o, wert: v, uid: uid)
+        case .flugSpeichern(let f, let bk):
+            flugSpeichern(&o, f, bk)
+        case .flugLoeschen(let id):
+            flugLoeschen(&o, id)
         case .loeschen:
             if !(o["arch"]?.istWahr ?? false) { o["arch"] = .zahl(jetzt.rounded()) }
         case .titelbild(let f, let b):

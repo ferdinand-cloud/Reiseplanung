@@ -22,7 +22,7 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [x] | Mitteilungen als Knopf im Profil (Ferdinand 13.12.: kein eigener Reiter) – Glocke mit Zahl, Anfragen annehmen/ablehnen, Wischen gelesen/löschen | 08g, Mitteilungen | Fotos/Profil |
 | [x] | Mitreisende/Beobachter einladen, Rollen, Reise verlassen ✓ 320d2e5, Freunde mit einem Tipp 428bfd76 (per Chat: Chat-Thread mit PersonenVerwalten.einladen) | 04, Reise-Einstellungen | Planer |
 | [x] | Planer: Reiseziel hinzufügen/entfernen (Ziel-Menü „Ziel entfernen“ mit Rückfrage) – e986bf89; „Auf der Karte zeigen“ im Ziel-Menü noch offen | 16 (plZielAdd, PLH-Menü) | Planer |
-| [ ] | Flüge eintragen/ändern/löschen (Planer-Knopf „Flug“, Flughafen-Suche) – heute nur Anzeige | 16, 15-fluege | Planer |
+| [x] | Flüge eintragen/ändern/löschen (Planer-Knopf „Flug“, Flughafen-Suche, Buchungscode/Sitz privat in flB) | 16, 15-fluege | Planer |
 | [ ] | Unterkünfte: gemerkte Unterkunft für Nächte buchen/eintragen, ändern, löschen; Check-in/-out – heute nur Anzeige | 16 Unterkünfte-Reiter | Planer |
 | [ ] | Tagesplan: Stopps per Ziehen umsortieren (heute Menü Nach oben/unten), Unterkunft am Tag verschieben/„ohne Unterkunft“ (hfree/hsIn) | 16, hotel-verschiebbar | Planer |
 | [x] | Platzhalter anlegen (5 Vorlagen + eigener Name) und Alternativen hinzufügen/entfernen; Übernehmen aus Abstimmung (#plhTake) im Platzhalter-Bereich – 04feecff | 17b-platzhalter | Planer |

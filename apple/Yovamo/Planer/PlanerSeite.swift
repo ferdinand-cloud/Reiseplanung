@@ -19,6 +19,7 @@ struct PlanerSeite: View {
     @State private var neuesZiel: OrtTreffer?          // wartet auf die Wahl, woher die Nacht kommt
     @State private var nachtGeber: Int?
     @State private var entfernen: PlanZiel?
+    @State private var flugOffen: FlugWahl?
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     private var kannAendern: Bool { !beobachter && (modell?.kannAendern ?? false) }
@@ -43,6 +44,9 @@ struct PlanerSeite: View {
         .background(Farbe.grund)
         .speicherMeldung($meldung)
         .rueckfrage($frage, meldung: $meldung, modell: modell)
+        .sheet(item: $flugOffen) { w in
+            FlugBlatt(reise: reise, flug: w.flug) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
+        }
         .sheet(isPresented: $zielSuche) {
             OrtSucheAnsicht(titel: "Reiseziel suchen") { t in zielHinzu(t) }
         }
@@ -253,8 +257,18 @@ struct PlanerSeite: View {
         .padding(.vertical, 4)
     }
 
-    private func flugZeile(_ f: Flug) -> some View {
-        InselZeile(titel: f.titel, unter: f.zeiten, pfeil: false) { SymbolKreis(symbol: "airplane") }
+    @ViewBuilder private func flugZeile(_ f: Flug) -> some View {
+        let bk = beobachter ? nil : reise.flugBuchung(f.id)
+        let privat = [bk?["seat"]?.text.map { "Sitz \($0)" }, bk?["bc"]?.text.map { "Buchung \($0)" }].compactMap { $0 }.joined(separator: " · ")
+        let unter = f.zeiten + (privat.isEmpty ? "" : "\n" + privat)
+        if kannAendern {
+            Button { flugOffen = FlugWahl(flug: f) } label: {
+                InselZeile(titel: f.titel, unter: unter, pfeil: true) { SymbolKreis(symbol: "airplane") }
+            }
+            .buttonStyle(.plain)
+        } else {
+            InselZeile(titel: f.titel, unter: unter, pfeil: false) { SymbolKreis(symbol: "airplane") }
+        }
     }
 
     // MARK: Runde Knöpfe
@@ -265,6 +279,8 @@ struct PlanerSeite: View {
             HStack(spacing: 18) {
                 if kannAendern {
                     Button { zielSuche = true } label: { RundKnopf(symbol: "plus", text: "Reiseziel") }
+                        .buttonStyle(.plain)
+                    Button { flugOffen = FlugWahl(flug: nil) } label: { RundKnopf(symbol: "airplane", text: "Flug") }
                         .buttonStyle(.plain)
                 }
                 if unterkuenfte {
@@ -463,4 +479,10 @@ struct PlanerSeite: View {
             }
         }
     }
+}
+
+/// Flug zum Bearbeiten (nil = neuer Flug)
+struct FlugWahl: Identifiable {
+    let id = UUID()
+    let flug: Flug?
 }
