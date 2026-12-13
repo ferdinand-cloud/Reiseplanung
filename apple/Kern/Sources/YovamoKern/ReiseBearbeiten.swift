@@ -310,6 +310,8 @@ extension ReiseBearbeiten {
             return nil
         case .zielEntfernen(let i):
             return (o["orte"]?.liste ?? []).indices.contains(i) ? nil : "Ziel nicht gefunden."
+        case .unterkunftSpeichern(let e):
+            return e.fehler
         default:
             return nil
         }
@@ -497,6 +499,10 @@ extension ReiseBearbeiten {
             o["obsV"] = .objekt(v)
         case .freigabe(let v, let uid):
             Nachtragen.freigeben(&o, wert: v, uid: uid)
+        case .unterkunftSpeichern(let e):
+            unterkunftSpeichern(&o, e)
+        case .unterkunftEntfernen(let id, let neu):
+            unterkunftEntfernen(&o, id, neu)
         case .flugSpeichern(let f, let bk):
             flugSpeichern(&o, f, bk)
         case .flugLoeschen(let id):

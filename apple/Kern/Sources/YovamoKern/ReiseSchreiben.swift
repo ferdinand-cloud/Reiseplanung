@@ -133,6 +133,10 @@ public enum ReiseAenderung: Sendable, Equatable {
     /// Flug speichern (neu oder ändern; `FlugEntwurf.eintrag()`), Buchungscode/Sitz privat in `flB`
     case flugSpeichern(flug: JSONWert, buchung: JSONWert?)
     case flugLoeschen(id: String)
+    /// Unterkunft einplanen oder ändern (`staySave`)
+    case unterkunftSpeichern(UnterkunftEntwurf)
+    /// Nicht mehr gebucht, bleibt Kandidat (`stayUnbook`); `neueOrtId` falls kein Quell-Ort da ist
+    case unterkunftEntfernen(id: String, neueOrtId: String)
     /// Reise löschen = Papierkorb für alle (`pfdel`: `arch` = Zeitpunkt, wiederherstellbar unter „Gelöschte Reisen“)
     case loeschen
     /// Titelbild (`coverSave`): Foto-ID, Buchstaben (Farbe bleibt) oder nil = automatisch (neuestes Foto)
