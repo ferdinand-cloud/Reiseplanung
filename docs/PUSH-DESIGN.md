@@ -9,7 +9,7 @@ Gilt für die native App in `apple/`. Die Web-App bleibt bei ihrem Web-Push (dor
 
 | Thema | Varianten | Empfehlung | Entschieden |
 | --- | --- | --- | --- |
-| 1 Chat | A Schlicht · B Wie iMessage · C Mit Verlauf | B | offen |
+| 1 Chat | A Schlicht · B Wie iMessage · C Mit Verlauf | B | **C Mit Verlauf** (Ferdinand 13.12.2026 22:11) |
 | 2 Kommentare, Gefällt mir, Freundschaft | A Schlicht · B Mit Bild · C Mit Bild, Herzen gesammelt und leise | C | offen |
 | 3 Reise (Einladung, Tipp, Ankündigung) | A Schlicht · B Mit Titelbild · C Mit Reisekarte | B | offen |
 | 4 Unterwegs („Nächster Stopp“) | A Eine Zeile · B Mit Fortschritt · C Zeitleiste | B | offen |
