@@ -37,16 +37,43 @@ struct FotoKommentar: Identifiable, Hashable, Sendable {
 final class FotoZaehler {
     private(set) var herzen = 0
     private(set) var kommentare = 0
+    /// eigenes „Gefällt mir“ (sofort umgeschaltet, Server bestätigt über den Horcher)
+    private(set) var meins = false
+    private(set) var rechte = FotoRechte()
+    var fehler: String?
     @ObservationIgnored private var quelle: FotoKommentarQuelle?
+    @ObservationIgnored private var ort: (reise: String, foto: String)?
 
     func beobachten(reise: String, foto: String) {
         stoppen()
+        ort = (reise, foto)
+        let ich = Auth.auth().currentUser?.uid ?? ""
         let q = FotoKommentarQuelle(reise: reise, pids: ["ph:\(foto)", "lk:\(foto)"]) { [weak self] alle in
             guard let self else { return }
-            self.herzen = Set(alle.filter { $0.pid == "lk:\(foto)" }.map(\.von)).count
-            self.kommentare = alle.filter { $0.pid == "ph:\(foto)" }.count
+            let von = Set(alle.filter { $0.pid == "lk:\(foto)" }.map(\.von).filter { !Sicherheit.shared.istBlockiert($0) })
+            self.herzen = von.count
+            self.meins = von.contains(ich)
+            self.kommentare = alle.filter { $0.pid == "ph:\(foto)" && !Sicherheit.shared.istBlockiert($0.von) }.count
         }
         quelle = q
+        Task { rechte = await FotoRechte.laden(reise: reise, foto: foto) }
+    }
+
+    var darfSchreiben: Bool { rechte.darfSchreiben(Auth.auth().currentUser?.uid ?? "") }
+
+    /// Herz am Foto umschalten (wie phLike): sofort anzeigen, bei Fehler zurück
+    func herzUmschalten() {
+        guard let ort, darfSchreiben else { return }
+        let an = !meins
+        meins = an
+        herzen = max(0, herzen + (an ? 1 : -1))
+        Task {
+            do { try await FotoSozial.fotoHerz(reise: ort.reise, foto: ort.foto, rechte: rechte, an: an) } catch {
+                meins = !an
+                herzen = max(0, herzen + (an ? -1 : 1))
+                fehler = "Gefällt mir nicht gespeichert."
+            }
+        }
     }
 
     func stoppen() {
@@ -54,6 +81,8 @@ final class FotoZaehler {
         quelle = nil
         herzen = 0
         kommentare = 0
+        meins = false
+        rechte = FotoRechte()
     }
 }
 
@@ -90,14 +119,17 @@ final class FotoKommentarQuelle {
     }
 }
 
-/// Kommentare eines Fotos als Bereich von unten (Entwurf A „Bereich von unten“, 07.12.2026), nur lesen
+/// Kommentare eines Fotos als Bereich von unten (Entwurf A „Bereich von unten“, 07.12.2026); Schreiben über FotoSozial
 @Observable
 final class FotoKommentarModell {
     private(set) var kommentare: [FotoKommentar] = []
     private(set) var herzen: [String] = []          // uids
     private(set) var kommentarHerzen: [String: Int] = [:]
+    /// Kommentare, denen ich ein Herz gegeben habe
+    private(set) var meineHerzen: Set<String> = []
     private(set) var geladen = false
-    private(set) var ersteller = ""
+    private(set) var rechte = FotoRechte()
+    var ersteller: String { rechte.ersteller }
     @ObservationIgnored private var haupt: FotoKommentarQuelle?
     @ObservationIgnored private var herzQuelle: FotoKommentarQuelle?
     @ObservationIgnored private var herzIds: [String] = []
@@ -112,11 +144,7 @@ final class FotoKommentarModell {
             self.geladen = true
             self.herzenBeobachten(reise: reise)
         }
-        Task {
-            let d = try? await Firestore.firestore().collection("trips").document(reise)
-                .collection("photos").document(foto).getDocument()
-            ersteller = d?.data()?["by"] as? String ?? ""
-        }
+        Task { rechte = await FotoRechte.laden(reise: reise, foto: foto) }
     }
 
     private func herzenBeobachten(reise: String) {
@@ -124,16 +152,30 @@ final class FotoKommentarModell {
         guard ids != herzIds else { return }
         herzIds = ids
         herzQuelle?.stoppen()
+        let ich = Auth.auth().currentUser?.uid ?? ""
         herzQuelle = FotoKommentarQuelle(reise: reise, pids: ids.map { "lc:\($0)" }) { [weak self] alle in
             var z: [String: Set<String>] = [:]
             for c in alle { z[String(c.pid.dropFirst(3)), default: []].insert(c.von) }
             self?.kommentarHerzen = z.mapValues(\.count)
+            self?.meineHerzen = Set(z.filter { $0.value.contains(ich) }.keys)
         }
     }
 
     func stoppen() {
         haupt?.stoppen()
         herzQuelle?.stoppen()
+    }
+
+    /// Herz am Kommentar umschalten (wie cmLike), sofort anzeigen
+    func kommentarHerz(_ k: FotoKommentar, reise: String) async throws {
+        let an = !meineHerzen.contains(k.id)
+        if an { meineHerzen.insert(k.id) } else { meineHerzen.remove(k.id) }
+        kommentarHerzen[k.id] = max(0, (kommentarHerzen[k.id] ?? 0) + (an ? 1 : -1))
+        do { try await FotoSozial.kommentarHerz(reise: reise, kommentar: k, rechte: rechte, an: an) } catch {
+            if an { meineHerzen.remove(k.id) } else { meineHerzen.insert(k.id) }
+            kommentarHerzen[k.id] = max(0, (kommentarHerzen[k.id] ?? 0) + (an ? -1 : 1))
+            throw error
+        }
     }
 
     /// Fäden: Wurzel = erster Kommentar, auf den (über Antworten) geantwortet wurde (`cmRoot`)
@@ -169,8 +211,14 @@ struct FotoKommentareBereich: View {
     @State private var offen: Set<String> = []
     @State private var meldung: Meldung?
     @State private var blockZiel: BlockZiel?
+    @State private var entwurf = ""
+    @State private var antwortAuf: FotoKommentar?
+    @State private var sendet = false
+    @State private var fehler: String?
+    @FocusState private var feld: Bool
     @Environment(\.dismiss) private var schliessen
     private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    private var darf: Bool { modell.rechte.darfSchreiben(ich) }
 
     var body: some View {
         NavigationStack {
@@ -190,7 +238,7 @@ struct FotoKommentareBereich: View {
                     if modell.geladen && modell.kommentare.isEmpty {
                         VStack(spacing: 4) {
                             Text("Noch keine Kommentare").font(.system(size: 15, weight: .semibold))
-                            Text("Kommentieren geht bald auch hier. Bis dahin in der Web-App.")
+                            Text(darf ? "Schreib den ersten Kommentar." : "Kommentieren können hier nur Mitreisende.")
                                 .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
                         }
                         .frame(maxWidth: .infinity)
@@ -204,6 +252,8 @@ struct FotoKommentareBereich: View {
                 .padding(.vertical, 12)
             }
             .profilZiele(uid: Auth.auth().currentUser?.uid ?? "")
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) { if darf { eingabe } }
             .navigationTitle("Kommentare")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -219,6 +269,84 @@ struct FotoKommentareBereich: View {
             modell.beobachten(reise: reise, foto: foto)
         }
         .onDisappear { modell.stoppen() }
+    }
+
+    private func zeile(_ c: FotoKommentar, antwort: Bool) -> some View {
+        var herz: (() -> Void)?
+        var antworten: (() -> Void)?
+        if darf {
+            herz = {
+                Task {
+                    do { try await modell.kommentarHerz(c, reise: reise) } catch { fehler = "Gefällt mir nicht gespeichert." }
+                }
+            }
+            antworten = {
+                antwortAuf = c
+                feld = true
+            }
+        }
+        return KommentarZeile(c: c, antwort: antwort, herzen: modell.kommentarHerzen[c.id] ?? 0,
+                              meins: modell.meineHerzen.contains(c.id), herz: herz, antworten: antworten)
+            .contextMenu { mehr(c) }
+    }
+
+    /// Eingabe unten wie Instagram: eigenes Profilbild, Feld, Senden-Pfeil; darüber „Antwort an …“ mit ×
+    private var eingabe: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let a = antwortAuf {
+                HStack {
+                    Text(a.von == ich ? "Antwort auf deinen Kommentar" : "Antwort an \(ProfilLader.shared.name(a.von))")
+                    Spacer()
+                    Button { antwortAuf = nil } label: { Image(systemName: "xmark").frame(width: 28, height: 28) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Antwort abbrechen")
+                }
+                .font(.system(size: 12.5))
+                .foregroundStyle(Farbe.leise)
+            }
+            if let fehler {
+                Text(fehler).font(.system(size: 12.5)).foregroundStyle(.red.opacity(0.8))
+            }
+            HStack(alignment: .bottom, spacing: 10) {
+                ProfilBild(uid: ich, groesse: 32)
+                TextField("Kommentieren …", text: $entwurf, axis: .vertical)
+                    .lineLimit(1...5)
+                    .focused($feld)
+                    .font(.system(size: 15))
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                Button { Task { await senden() } } label: {
+                    Image(systemName: "arrow.up").font(.system(size: 15, weight: .semibold))
+                        .frame(width: 36, height: 36)
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.circle)
+                .disabled(sendet || entwurf.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityLabel("Senden")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(.bar)
+        .onChange(of: entwurf) { if fehler != nil { fehler = nil } }
+    }
+
+    private func senden() async {
+        guard !sendet else { return }
+        sendet = true
+        defer { sendet = false }
+        do {
+            try await FotoSozial.kommentieren(reise: reise, foto: foto, text: entwurf, antwortAuf: antwortAuf, rechte: modell.rechte)
+            entwurf = ""
+            if let a = antwortAuf { offen.insert(wurzelId(a)) }   // eigene Antwort klappt den Faden auf
+            antwortAuf = nil
+        } catch {
+            fehler = (error as? LocalizedError)?.errorDescription ?? "Kommentar nicht gespeichert."
+        }
+    }
+
+    private func wurzelId(_ c: FotoKommentar) -> String {
+        modell.faeden.first { $0.wurzel.id == c.id || $0.antworten.contains { $0.id == c.id } }?.wurzel.id ?? c.id
     }
 
     /// Gedrückt halten: Kommentar melden, Person blockieren (Apple 1.2, wie repCmt); nicht bei eigenen
@@ -247,11 +375,9 @@ struct FotoKommentareBereich: View {
         let gezeigt = auf ? k : Array(k.prefix(bleibt))
         let rest = k.count - bleibt
         VStack(alignment: .leading, spacing: 12) {
-            KommentarZeile(c: w, antwort: false, herzen: modell.kommentarHerzen[w.id] ?? 0)
-                .contextMenu { mehr(w) }
+            zeile(w, antwort: false)
             ForEach(gezeigt) { c in
-                KommentarZeile(c: c, antwort: true, herzen: modell.kommentarHerzen[c.id] ?? 0)
-                    .contextMenu { mehr(c) }
+                zeile(c, antwort: true)
             }
             if rest > 0 {
                 Button {
@@ -276,6 +402,10 @@ private struct KommentarZeile: View {
     let c: FotoKommentar
     let antwort: Bool
     let herzen: Int
+    var meins = false
+    /// nil = nur lesen (Beobachter bei privaten Fotos, Reise ohne Mitglied)
+    var herz: (() -> Void)?
+    var antworten: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -291,12 +421,26 @@ private struct KommentarZeile: View {
                 HStack(spacing: 12) {
                     Text(Self.vor(c.um))
                     if herzen > 0 { Text(herzen == 1 ? "1 „Gefällt mir“" : "\(herzen) „Gefällt mir“") }
+                    if let antworten {
+                        Button("Antworten", action: antworten).fontWeight(.semibold).buttonStyle(.plain)
+                    }
                 }
                 .font(.system(size: 12))
                 .foregroundStyle(Farbe.leise)
             }
             Spacer(minLength: 0)
-            if herzen > 0 {
+            if let herz {
+                Button(action: herz) {
+                    Image(systemName: meins ? "heart.fill" : "heart")
+                        .font(.system(size: 13))
+                        .foregroundStyle(meins ? Color.red.opacity(0.85) : Farbe.leise)
+                        .contentTransition(.symbolEffect(.replace))
+                        .frame(width: 30, height: 30)
+                }
+                .buttonStyle(.plain)
+                .sensoryFeedback(.impact(weight: .light), trigger: meins)
+                .accessibilityLabel(meins ? "Gefällt mir nicht mehr" : "Gefällt mir")
+            } else if herzen > 0 {
                 Image(systemName: "heart").font(.system(size: 12)).foregroundStyle(Farbe.leise)
             }
         }

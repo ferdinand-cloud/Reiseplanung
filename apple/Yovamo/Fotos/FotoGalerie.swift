@@ -171,7 +171,9 @@ private struct Bedienung: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if sozial, case .reise = quelle {
                     VStack(spacing: 18) {
-                        Seitenknopf(symbol: "heart", zahl: zaehler.herzen, aktion: nil, name: "Gefällt mir")
+                        Seitenknopf(symbol: zaehler.meins ? "heart.fill" : "heart", zahl: zaehler.herzen,
+                                    aktion: zaehler.darfSchreiben ? { zaehler.herzUmschalten() } : nil, name: "Gefällt mir")
+                            .sensoryFeedback(.impact(weight: .light), trigger: zaehler.meins)
                         Seitenknopf(symbol: "bubble.right", zahl: zaehler.kommentare, aktion: kommentare, name: "Kommentare")
                     }
                 }
