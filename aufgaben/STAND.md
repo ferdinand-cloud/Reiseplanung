@@ -2,10 +2,9 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1129** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (2)
+## Wartet auf deine Entscheidung (1)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
-- [Funktionen der Apple-Watch-App festlegen](wartet-auf-dich/2026-12-13-watch-app-umfang.md) – Funktionsumfang Stufe 1/2 freigeben · Vorschläge in docs/WATCH-APP.md und Projektdateien watch-app/entwurf/uebersicht.png · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7m1zvpgSjm5xJntXoU8uMZ))
 
 ## Zu testen am iPhone (48)
 
