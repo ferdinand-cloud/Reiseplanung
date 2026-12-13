@@ -281,9 +281,10 @@ struct MapLibreKarte: UIViewRepresentable {
     }
 }
 
-/// Anmerkung mit der zugehörigen Marke
-final class MarkenPunkt: MLNPointAnnotation {
-    var marke: KartenMarke?
+/// Anmerkung mit der zugehörigen Marke. nonisolated: MLNPointAnnotation ist nicht an den MainActor gebunden
+/// (sonst passen die geerbten init() nicht, Swift 6 mit MainActor-Standard)
+nonisolated final class MarkenPunkt: MLNPointAnnotation {
+    nonisolated(unsafe) var marke: KartenMarke?
 }
 
 /// Hält eine SwiftUI-Ansicht als Anmerkung auf der Karte
