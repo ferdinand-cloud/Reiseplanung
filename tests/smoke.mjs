@@ -2233,7 +2233,7 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
       menu:a.querySelector(".cha-menu").textContent, hid:document.querySelector('#chMsgs .ch-msg[data-mid="m28"]').style.visibility, blur:getComputedStyle(a).backdropFilter, bg:getComputedStyle(a).backgroundColor}; });
   ok(L && L.on && L.n===7, "Reaktionsleiste fehlt: "+JSON.stringify(L));
   ok(L.rxB <= L.mT + 12 && L.mnT >= L.mB - 2 && L.mnB <= L.H, "Leiste/Menü nicht über/unter der Nachricht: "+JSON.stringify(L));
-  ok(["Antworten", "Kopieren", "Weiterleiten", "Fixieren", "Sticker hinzufügen", "Für dich löschen"].every(w => L.menu.includes(w)), "Menüpunkte fehlen: "+L.menu);
+  ok(["Antworten", "Kopieren", "Weiterleiten", "Fixieren", "Sticker hinzufügen", "Melden", "Für dich löschen"].every(w => L.menu.includes(w)), "Menüpunkte fehlen (Melden bei fremder Nachricht, Apple 1.2): "+L.menu);
   // Effekte R2-4 (09.12.2026): Rest nur abgedunkelt, keine Unschärfe; die Nachricht hebt sich an
   ok(L.hid==="hidden" && !/blur/.test(L.blur) && /rgba\(0, 0, 0/.test(L.bg), "Original nicht ausgeblendet oder Hintergrund nicht nur abgedunkelt: "+L.blur+" "+L.bg);
   ok(await rp(`FXLOG.indexOf("lift") > -1`), "Nachricht hebt sich beim langen Drücken nicht an");
@@ -13181,6 +13181,62 @@ await test("Hilfe und Feedback: alle schicken Feedback, nur Ferdinand sieht „E
   await rp(`fbDb = null; PROF = null; closeSettings(); true`);
 });
 
+await test("Store-Pflichten (Apple 1.2): Melden von Person, Nachricht, Kommentar, Story; Meldungen-Eingang nur für Ferdinand; Wortfilter; Blockierte ausgeblendet", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; acct.user.uid = "u_me"; PROF = {name:"anna", nameLower:"anna"}; REPDONE = {}; lsSet("rp-repdone", "{}"); BLK = {list:[], by:{}, got:true}; window.__rw = [];
+    var NO = function(){ return function(){}; }, EMPTY = function(){ return Promise.resolve({exists:false, empty:true, docs:[], data:function(){ return {}; }}); };
+    var C = function(c){ var q = {doc:function(id){ return R(c, id); }, where:function(){ return q; }, orderBy:function(){ return c==="reports" ? Q : q; }, limit:function(){ return q; }, get:EMPTY, onSnapshot:NO, add:function(d){ __rw.push(["add", c, d]); return Promise.resolve({id:"x"}); }}; return q; };
+    var R = function(c, id){ var p = c+"/"+id; return {__p:p, id:id, get:EMPTY, onSnapshot:NO, collection:function(n){ return C(p+"/"+n); }, set:function(d){ __rw.push(["set", p, d]); return Promise.resolve(); }, update:function(o){ __rw.push(["upd", p, o]); return Promise.resolve(); }, delete:function(){ __rw.push(["del", p]); return Promise.resolve(); }}; };
+    var DOCS = [{id:"u_a_u~u_bad", data:function(){ return {by:"u_a", target:"u~u_bad", owner:"u_bad", k:"user", reason:"Belästigung oder Beleidigung", n:"bad", ref:"profiles/u_bad", at:Date.now() - 2*864e5}; }},
+      {id:"u_b_p1", data:function(){ return {by:"u_b", target:"p1", owner:"u_x", reason:"Werbung oder Spam", n:"Café", at:Date.now(), st:"ok"}; }}];
+    var Q = {limit:function(){ return Q; }, get:function(){ return Promise.resolve({docs:DOCS}); }};
+    window.__rdb = {batch:function(){ var ops = []; return {set:function(r, d){ ops.push(["set", r.__p, d]); }, delete:function(r){ ops.push(["del", r.__p]); }, commit:function(){ ops.forEach(function(o){ __rw.push(o); }); return Promise.resolve(); }}; },
+      runTransaction:function(){ return new Promise(function(){}); }, collection:C};
+    fbDb = window.__rdb; closeMenus(); true`);
+  // Person melden (Profil-Menü): Gründe, Meldung mit Art, danach „Auch blockieren?“
+  await rp(`repUser("u_bad", "bad"); true`); await page.waitForTimeout(500);
+  ok(await visible("#catPop #repList") && await rp(`document.querySelectorAll("#repList [data-act=repgo]").length===6`), "Melden-Auswahl fehlt");
+  await click('#repList [data-act=repgo][data-i="0"]'); await page.waitForTimeout(500);
+  ok(await rp(`__rw.some(function(x){ return x[0]==="set" && x[1]==="reports/u_me_u~u_bad" && x[2].k==="user" && x[2].owner==="u_bad" && x[2].by==="u_me" && x[2].reason==="Belästigung oder Beleidigung"; })`), "Meldung falsch: "+await rp(`JSON.stringify(__rw)`));
+  ok(await visible("#cfPop .cf-ok.del"), "Keine Frage „Auch blockieren?“");
+  await click("#cfPop .cf-ok.del"); await page.waitForTimeout(500);
+  ok(await rp(`isBlocked("u_bad") && __rw.some(function(x){ return x[0]==="set" && x[1]==="blocks/u_me_u_bad"; }) && !$("cfPop").querySelector(".cf-ok:not([hidden])") || isBlocked("u_bad")`), "Auch blockieren klappt nicht: "+await rp(`JSON.stringify(__rw)`));
+  // zweimal melden: nur Hinweis
+  await rp(`closeCatPop(); repUser("u_bad", "bad"); true`); await page.waitForTimeout(300);
+  ok(!(await visible("#catPop #repList")), "Zweites Melden öffnet die Auswahl erneut");
+  // Nachricht und Story melden: Ziel und Pfad
+  await rp(`repMsg("c1", {id:"m1", from:"u_x", t:"hallo du"}); true`); await page.waitForTimeout(400);
+  await click('#repList [data-act=repgo][data-i="3"]'); await page.waitForTimeout(400);
+  ok(await rp(`__rw.some(function(x){ return x[1]==="reports/u_me_m~c1~m1" && x[2].k==="msg" && x[2].ref==="chats/c1/msgs/m1" && x[2].n==="hallo du"; })`), "Nachricht melden falsch");
+  await rp(`[].forEach.call(document.querySelectorAll("#cfPop .cf-alt"), function(b){ if(/Nicht blockieren/.test(b.textContent)) b.click(); }); true`); await page.waitForTimeout(300);
+  await rp(`repStory("u_y", {id:"s9", tx:"Sonne"}); true`); await page.waitForTimeout(400);
+  await click('#repList [data-act=repgo][data-i="1"]'); await page.waitForTimeout(400);
+  ok(await rp(`__rw.some(function(x){ return x[1]==="reports/u_me_s~u_y~s9" && x[2].k==="story" && x[2].ref==="stories/u_y/items/s9"; })`), "Story melden falsch");
+  await rp(`[].forEach.call(document.querySelectorAll("#cfPop .cf-alt"), function(b){ if(/Nicht blockieren/.test(b.textContent)) b.click(); }); true`); await page.waitForTimeout(300);
+  // Kommentare: Blockierte ausgeblendet, fremde mit „Melden“
+  const cm = await rp(`CMTS.__t = [{id:"k1", pid:"__t", by:"u_bad", text:"böse", at:Date.now()}, {id:"k2", pid:"__t", by:"u_ok", text:"schön hier", at:Date.now()}, {id:"k3", pid:"__t", by:"u_me", text:"meins", at:Date.now()}]; var h = cmIgHTML("__t"); delete CMTS.__t; h`);
+  ok(!/böse/.test(cm) && /schön hier/.test(cm), "Kommentar einer blockierten Person sichtbar");
+  ok(/data-act="cmrep" data-cid="k2"/.test(cm) && !/data-act="cmrep" data-cid="k3"/.test(cm), "Melden fehlt bei fremdem bzw. steht bei eigenem Kommentar");
+  // Entdecken: Beiträge Blockierter nie
+  ok(await rp(`!dcShowFriend({by:"u_bad"}) && dcShowFriend({by:"u_neu"})`), "Entdecken zeigt Blockierte");
+  // Wortfilter
+  ok(await rp(`ugcBad("Du Arschloch") && ugcBad("4rschl0ch!") && ugcBad("so ein Riesenarschloch") && ugcBad("kill yourself")`), "Wortfilter lässt Beleidigung durch");
+  ok(await rp(`!ugcBad("Schöner Strand, super Essen") && !ugcBad("spastisch? nein, spannend") && !ugcBad("Passau ist schön") && !ugcBad("")`), "Wortfilter trifft harmlose Texte");
+  // Meldungen-Eingang: nur Ferdinand; Rechtliches unter Datenschutz
+  await rp(`closeMenus(); accView = "s-hilfe"; openSettings(); true`); await page.waitForTimeout(700);
+  ok(!(await rp(`!!document.querySelector('#acctPop [data-v="s-repin"]')`)), "Andere sehen den Meldungen-Eingang");
+  await click('#acctPop [data-act=accview][data-v="s-dsch"]'); await page.waitForTimeout(900);
+  ok(await rp(`var L = document.querySelectorAll("#rechtL a"); L.length===3 && /datenschutz\.html$/.test(L[1].href) && /impressum\.html$/.test(L[2].href)`), "Rechtliches (Nutzungsbedingungen, Datenschutzerklärung, Impressum) fehlt");
+  await rp(`closeSettings(); PROF = {name:"ferdinand", nameLower:"ferdinand"}; accView = "s-hilfe"; openSettings(); true`); await page.waitForTimeout(700);
+  await click('#acctPop [data-act=accview][data-v="s-repin"]'); await page.waitForTimeout(900);
+  const tx = await rp(`document.querySelector("#acctPop > .ag-pg").textContent`);
+  ok(/Offen \(1\)/.test(tx) && /Person · Belästigung/.test(tx) && /älter als 24 Std/.test(tx) && /profiles\/u_bad/.test(tx) && /Erledigt \(1\)/.test(tx), "Eingang falsch: "+tx.slice(0, 400));
+  await shot("meldungen-eingang");
+  await click('#repOpenL [data-act=repst][data-id="u_a_u~u_bad"]'); await page.waitForTimeout(300);
+  ok(await rp(`__rw.some(function(x){ return x[0]==="upd" && x[1]==="reports/u_a_u~u_bad" && x[2].st==="ok"; })`), "Erledigt klappt nicht");
+  await rp(`fbDb = null; PROF = null; BLK = {list:[], by:{}, got:false}; closeSettings(); true`);
+});
+
 await test("Einstellungen › Privatsphäre: Standard-Sichtbarkeit Reise oder Privat für neue Orte und Fotos", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; lsSet("rp-defvis", ""); closeMenus(); accView = "s-priv"; openSettings(); true`); await page.waitForTimeout(700);
@@ -13766,6 +13822,11 @@ await test("Registrierung: Benutzername ist Pflicht und eindeutig; ohne Benutzer
   await click("#gate [data-act=acsignup]");
   ok(await visible("#suPop #suName"), "Feld „Benutzername“ fehlt bei der Registrierung");
   await page.fill("#suMail", "neu@test.de"); await page.fill("#suPw", "geheim123"); await page.fill("#suPw2", "geheim123");
+  // Store-Pflicht (Apple 1.2): ohne Häkchen bei den Nutzungsbedingungen kein Konto
+  await page.fill("#suName", "Neu_Name"); await page.locator("#suPop [type=submit]").click(); await page.waitForTimeout(150);
+  ok(/Nutzungsbedingungen/.test(await page.locator("#suErr").innerText()) && await rp(`__su.made===0`), "Ohne Zustimmung zu den Nutzungsbedingungen wird ein Konto erstellt");
+  ok(await rp(`document.querySelector("#suPop .su-tos a").href.indexOf("recht/nutzungsbedingungen.html") > -1`), "Link zu den Nutzungsbedingungen fehlt");
+  await page.check("#suTos"); await page.fill("#suName", "");
   await page.locator("#suPop [type=submit]").click(); await page.waitForTimeout(150);
   ok(/Benutzername/.test(await page.locator("#suErr").innerText()) && await rp(`__su.made===0`), "Ohne Benutzernamen wird ein Konto erstellt");
   await page.fill("#suName", "a b"); await page.locator("#suPop [type=submit]").click(); await page.waitForTimeout(150);

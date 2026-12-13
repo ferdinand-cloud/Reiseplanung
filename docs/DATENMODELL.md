@@ -123,7 +123,7 @@ Reihenfolge: **erst Datei, dann** Nachricht mit `doc {id, n, sz}` (id = Dateinam
 
 | Pfad | Felder | Rechte |
 |---|---|---|
-| `profiles/{uid}` | `name`, `nameLower` (= `name` klein, für die Suche), `photo` (Profilbild, heute Base64), `creator` (bool), `hide` (bool), `pv` `{msg: 'f'\|'a', inv: 'f'\|'a', rd: bool, on: bool}`, `nFr`, `deleted`, `at` | alle Angemeldeten (außer Blockierte); schreiben nur die Person |
+| `profiles/{uid}` | `name`, `nameLower` (= `name` klein, für die Suche), `photo` (Profilbild, heute Base64), `creator` (bool), `hide` (bool), `pv` `{msg: 'f'\|'a', inv: 'f'\|'a', rd: bool, on: bool}`, `nFr`, `deleted`, `at`, `tos` (Version der akzeptierten Nutzungsbedingungen, Zahl), `tosAt` | alle Angemeldeten (außer Blockierte); schreiben nur die Person |
 | `usernames/{name}` | `uid` (Name klein, eindeutig) | alle Angemeldeten lesen; nur eigener Eintrag |
 | `follows/{von}_{an}` | `from`, `to`, `at`, `st` (`'req'` Anfrage, `'ok'`/fehlt = angenommen), `fromEmail` | nur die beiden |
 | `blocks/{ich}_{person}` | `by`, `to`, `at`, `name` | nur `by` |
@@ -153,7 +153,7 @@ Chat-Bilder und Sprachnachrichten liegen heute noch als Base64 in den Nachrichte
 | `recs/{uid}/items/{id}` | Empfehlungen der Person | Freunde lesen, nur die Person schreibt |
 | `pub/{uid}_{…}` | `by`, `name`, `n`, `c`, `la`, `lo`, `gh` (Geohash ≤ 12), `addr`, `rating`, `hl`, `note` (≤ 3000), `photos` (≤ 4), `at` | alle Angemeldeten lesen; nur Verfasser |
 | `spots/s{hash}` | `likes`, `adds` (Zähler) + `likes/{uid}`, `adds/{uid}` = `{at}` | Zähler nur ±1 zusammen mit dem Merker |
-| `reports/{uid}_{ziel}` | `by`, `target`, `owner`, `reason` (≤ 80), `n`, `at` | nur anlegen |
+| `reports/{uid}_{ziel}` | `by`, `target` (≤ 300), `owner` (gemeldete Person), `reason` (≤ 80), `n` (Vorschau ≤ 200), `at`, `k` (`pub` Entdecken-Beitrag – fehlt bei alten –, `user` Person, `msg` Nachricht, `cmt` Kommentar, `story` Story), `ref` (Firestore-Pfad des Inhalts ≤ 300), `st` (`neu`\|`ok`, nur Verwalter). Ziel: pub = Beitrags-ID, `u~{uid}`, `m~{chat}~{nachricht}`, `c~{reise}~{kommentar}`, `s~{besitzer}~{story}` | anlegen alle Angemeldeten (je Ziel einmal); lesen, `st` ändern, löschen nur der Verwalter (`usernames/ferdinand`), Regeln (22) |
 | `hls/{uid}/items/{id}_f\|_a` | `by`, `lv` (`'f'` Freunde, `'a'` alle), `n`, `ph`, `at`, `upd`, `name` | Kopie zum Zeigen; Original privat unter `users/{uid}/hls` |
 | `stidx/{uid}` | `l: [{s, exp, lv}]` (laufende Stories) | Freunde und Abonnenten |
 | `stories/{uid}/items/{sid}` | `by`, `lv` (`'f'`, `'a'`, `'g'` + `to`), `exp` (Timestamp, ≤ 49 h), `tg` (uid[], ≤ 20, Markierte sehen die Story bis Ablauf und dürfen nur sich entfernen) + `img/{n}` (Bild, Base64) + `v/{uid}` `{at, name, lk}` | bis Ablauf in der Stufe, danach nur Besitzer |

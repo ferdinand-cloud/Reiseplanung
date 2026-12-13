@@ -36,6 +36,8 @@ self.addEventListener("fetch", (e) => {
   // Linienkarte (PMTiles): Teil-Abrufe per Range, nicht zwischenspeichern (Cache API kennt keine Teilantworten)
   if (req.headers.has("range") || url.pathname.endsWith(".pmtiles")) return;
 
+  // Eigene Unterseiten (recht/nutzungsbedingungen.html usw.) normal laden – nie als App-Seite zwischenspeichern (sonst stünde offline die Unterseite statt der App)
+  if (req.mode === "navigate" && url.origin === location.origin && !url.pathname.endsWith("/") && !url.pathname.endsWith("/index.html")) return;
   // App-Seite: zuerst Netz (für Updates), sonst Zwischenspeicher
   if (req.mode === "navigate" || (url.origin === location.origin && url.pathname.endsWith("/index.html"))) {
     // ohne Browser-Zwischenspeicher nachfragen: GitHub Pages lässt die Seite sonst bis zu 10 Min. veraltet ausliefern
