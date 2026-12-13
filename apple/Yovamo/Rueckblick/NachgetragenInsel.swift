@@ -14,12 +14,25 @@ struct NachgetragenInsel: View {
     @State private var bewerten: BewertenFolge?
     @State private var nachtragen = false
     @State private var staedteHinweis = false
+    @State private var zeitHinweis = false
+    @State private var taviHinweis = false
 
     nonisolated struct BewertenFolge: Identifiable { let ids: [String]; var id: String { ids.joined(separator: ",") } }
 
     private var ich: String { eigeneUid() }
     private var besitzer: String { modell?.personen.besitzer ?? ich }
     private var aktuell: Reise { modell?.reise ?? reise }
+    private var zeitText: String {
+        let t = Nachtragen.Zeit(aktuell.roh["pz"])?.text ?? ""
+        return t.isEmpty ? "Monat oder Zeitraum" : "Bisher: ca. " + t
+    }
+    /// „Du, Anna +2“ bzw. Einladung „Warst du dabei?“ (`rnpHTML` B7)
+    private var mitreisendeText: String {
+        let m = (modell?.personen.mitglieder ?? []).filter { $0 != ich }
+        guard !m.isEmpty else { return "Wer war dabei? Sie bekommen die Frage „Warst du dabei?“" }
+        let n = m.prefix(2).map { ProfilLader.shared.name($0) }.filter { !$0.isEmpty }
+        return (["Du"] + n).joined(separator: ", ") + (m.count > 2 ? " +\(m.count - 2)" : "")
+    }
 
     var body: some View {
         let alle = NachgetragenSeite.alle(aktuell, ich: ich, besitzer: besitzer)
@@ -44,17 +57,43 @@ struct NachgetragenInsel: View {
                     }
                 }
             }
-            if let b = alle[.bewertungen], b.von > 0, !b.ok {
-                VStack(spacing: 6) {
-                    InselTitel(text: "Freiwillig")
-                    Insel {
+            // Freiwillig (zählt nicht zur Vollständigkeit): genaue Zeit, Orte bewerten, Mitreisende (`rnpHTML` fw)
+            VStack(spacing: 6) {
+                InselTitel(text: "Freiwillig")
+                Insel {
+                    if alle[.zeit]?.ok == false {
+                        Button { zeitHinweis = true } label: {
+                            InselZeile(titel: "Genaue Zeit", unter: zeitText) { SymbolKreis(symbol: "calendar") }
+                        }
+                        .buttonStyle(.plain)
+                        InselLinie()
+                    }
+                    if let b = alle[.bewertungen], b.von > 0, !b.ok {
                         Button { bewertenStarten(nil) } label: {
                             InselZeile(titel: "Orte bewerten", unter: "\(b.anzahl) von \(b.von) bewertet") { SymbolKreis(symbol: "star") }
                         }
                         .buttonStyle(.plain)
+                        InselLinie()
                     }
+                    NavigationLink(value: ReiseWeg.einstellungen) {
+                        InselZeile(titel: "Mitreisende", unter: mitreisendeText) { SymbolKreis(symbol: "person.2") }
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+            // Tavi „Lücken füllen“ (Kommt bald)
+            Button { taviHinweis = true } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "sparkles").fein(18).foregroundStyle(Farbe.akzent).frame(width: 32, height: 32)
+                    Text("Lücken füllen mit Tavi").font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
+                    Spacer()
+                    Text("Kommt bald").font(.caption).foregroundStyle(Farbe.leise)
+                        .padding(.horizontal, 8).padding(.vertical, 3).background(Farbe.feld, in: Capsule())
+                }
+                .padding(.horizontal, 16).frame(minHeight: 56)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            }
+            .buttonStyle(.plain)
             orteListe
         }
         .sheet(item: $bewerten) { f in
@@ -62,6 +101,16 @@ struct NachgetragenInsel: View {
         }
         .sheet(isPresented: $nachtragen) {
             OrteNachtragenBlatt(reise: aktuell).environment(modell)
+        }
+        .alert("Genaue Zeit", isPresented: $zeitHinweis) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Die Zeit nachträglich ändern ist in der iPhone-App noch nicht verfügbar. Das geht vorerst in der Web-App.")
+        }
+        .alert("Kommt bald", isPresented: $taviHinweis) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Tavi schaut, was der Reise noch fehlt, und fragt nach – du bestätigst.")
         }
         .alert("Städte ergänzen", isPresented: $staedteHinweis) {
             Button("OK", role: .cancel) {}
@@ -192,8 +241,8 @@ struct NachgetragenInsel: View {
                     Text(n).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Farbe.text)
                         .padding(.horizontal, 10).padding(.vertical, 5).background(Farbe.feld, in: Capsule())
                 } else {
-                    Label("Bewerten", systemImage: "star").font(.system(size: 12.5, weight: .medium)).foregroundStyle(Farbe.leise)
-                        .padding(.horizontal, 10).padding(.vertical, 5).overlay(Capsule().stroke(Farbe.leise.opacity(0.35), lineWidth: 1))
+                    Label("Bewerten", systemImage: "star").font(.system(size: 13, weight: .medium)).foregroundStyle(Farbe.akzent)
+                        .padding(.horizontal, 10).padding(.vertical, 5).overlay(Capsule().stroke(Farbe.leise.opacity(0.3), lineWidth: 1))
                 }
             }
             .padding(.horizontal, 16).padding(.vertical, 9)
@@ -229,69 +278,75 @@ struct OrteBewertenBlatt: View {
     private var ort: Ort? { folge.indices.contains(index) ? aktuell.orte[folge[index]] : nil }
     private var mehrere: Bool { folge.count > 1 }
 
+    /// Aufbau wie `rnpRateHTML`: Titel = Ort mittig (darunter Kategorie · Stadt · Zeit), × rechts,
+    /// „Wie war es?“ mit Kapseln, „Dein Tipp“, Punkte bei mehreren, unten „Sichern (und weiter)“ und „Überspringen“
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            BereichKopf(titel: ort.map { $0.name.isEmpty ? "Ort" : $0.name } ?? "Bewerten", untertitel: untertitel)
             ScrollView {
-                if let o = ort {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text("Wie war es?").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
-                        FlussLayout(abstand: 8) {
-                            ForEach(Bewertung.stufen, id: \.code) { s in
-                                Button { stufe = stufe == s.code ? 0 : s.code } label: {
-                                    Text(s.name).font(.system(size: 14.5, weight: .medium))
-                                        .foregroundStyle(stufe == s.code ? .white : Farbe.text)
-                                        .padding(.horizontal, 14).padding(.vertical, 8)
-                                        .background(stufe == s.code ? Farbe.akzent : Farbe.feld, in: Capsule())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityAddTraits(stufe == s.code ? .isSelected : [])
+                VStack(alignment: .leading, spacing: 10) {
+                    beschriftung("Wie war es?")
+                    FlussLayout(abstand: 8) {
+                        ForEach(Bewertung.stufen, id: \.code) { s in
+                            Button { stufe = stufe == s.code ? 0 : s.code } label: {
+                                Text(s.name).font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(stufe == s.code ? .white : Farbe.text)
+                                    .padding(.horizontal, 14).padding(.vertical, 9)
+                                    .background(stufe == s.code ? Farbe.akzent : Farbe.feld, in: Capsule())
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(stufe == s.code ? .isSelected : [])
                         }
-                        Text("Dein Tipp").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
+                    }
+                    beschriftung("Dein Tipp").padding(.top, 8)
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "pencil").fein(15).foregroundStyle(Farbe.leise).padding(.top, 2)
                         TextField("Was sollte man wissen?", text: $tipp, axis: .vertical)
                             .lineLimit(2...5)
-                            .padding(12)
-                            .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .onChange(of: tipp) { _, n in if n.count > 400 { tipp = String(n.prefix(400)) } }
-                        if mehrere {
-                            HStack(spacing: 6) {
-                                ForEach(folge.indices, id: \.self) { i in
-                                    Circle().fill(i == index ? Farbe.akzent : Farbe.leise.opacity(0.3)).frame(width: 6, height: 6)
-                                }
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
                     }
-                    .padding(20)
-                    .navigationTitle(o.name.isEmpty ? "Ort" : o.name)
-                } else {
-                    ContentUnavailableView("Ort nicht gefunden", systemImage: "mappin.slash")
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { schliessen() } label: { Image(systemName: "xmark") }.accessibilityLabel("Schließen")
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 6) {
-                    Button { weiter(sichern: true) } label: {
-                        Text(mehrere && index < folge.count - 1 ? "Sichern und weiter" : "Sichern")
-                            .font(.system(size: 16.5, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 30)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .disabled(laeuft || ort == nil)
+                    .padding(14)
+                    .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     if mehrere {
-                        Button("Überspringen") { weiter(sichern: false) }.font(.system(size: 15)).disabled(laeuft)
+                        HStack(spacing: 6) {
+                            ForEach(folge.indices, id: \.self) { i in
+                                Circle().fill(i == index ? Farbe.akzent : Farbe.leise.opacity(0.3)).frame(width: 6, height: 6)
+                            }
+                        }
+                        .frame(maxWidth: .infinity).padding(.top, 6)
                     }
                 }
-                .padding(.horizontal, 20).padding(.bottom, 8)
+                .padding(.horizontal, 20)
             }
-            .onAppear(perform: laden)
-            .speicherMeldung($meldung)
+            HauptAktion(titel: mehrere && index < folge.count - 1 ? "Sichern und weiter" : "Sichern") { weiter(sichern: true) }
+                .disabled(laeuft || ort == nil)
+            if mehrere {
+                Button("Überspringen") { weiter(sichern: false) }.font(.subheadline).foregroundStyle(Farbe.leise)
+                    .disabled(laeuft).padding(.bottom, 8)
+            }
         }
-        .presentationDetents([.medium, .large])
+        .onAppear(perform: laden)
+        .speicherMeldung($meldung)
+        .bereich()
+    }
+
+    /// „Sehenswürdigkeit · Porto · Juli 2015“
+    private var untertitel: String? {
+        guard let o = ort else { return nil }
+        let r = aktuell, sid = NachgetragenSeite.stadt(r, o)
+        let st = (r.roh["orte"]?.liste ?? []).first { $0["id"]?.text == sid }
+        var z = Nachtragen.Zeit(st?["pz"]) ?? Nachtragen.Zeit(r.roh["pz"])
+        if z?.jahr == nil { z?.jahr = Nachtragen.Zeit(r.roh["pz"])?.jahr }
+        let teile = [Kategorie.name(o.kategorie), st?["n"]?.text ?? "", z.map(\.text) ?? ""].filter { !$0.isEmpty }
+        return teile.joined(separator: " · ")
+    }
+
+    private func beschriftung(_ t: String) -> some View {
+        HStack {
+            Text(t).font(.footnote.weight(.medium)).foregroundStyle(Farbe.leise)
+            Spacer()
+            Text("optional").font(.footnote).foregroundStyle(Farbe.leise)
+        }
     }
 
     private func laden() {
@@ -378,69 +433,93 @@ struct OrteNachtragenBlatt: View {
     }
     private var gewaehlt: [Kandidat] { vorschau.filter { $0.an && $0.gefunden && !$0.doppelt } }
 
+    /// Aufbau wie `rnpPlHTML`: Titel mittig mit Reisename, × rechts; „Suchen“, „Links oder Namen“ mit „Erkennen“,
+    /// darunter die erkannten Orte zum An- und Abwählen, Hauptaktion „n Orte nachtragen“
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Button { suche = true } label: { Label("Ort suchen", systemImage: "magnifyingglass") }
-                } footer: { Text("Café, Museum, Strand …") }
-                Section {
+        VStack(spacing: 0) {
+            BereichKopf(titel: "Orte nachtragen", untertitel: aktuell.name)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    beschriftung("Suchen", rechts: "Café, Museum, Strand …")
+                    Button { suche = true } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "safari").fein(16)
+                            Text("Ort suchen")
+                            Spacer()
+                        }
+                        .foregroundStyle(Farbe.leise)
+                        .padding(.horizontal, 16).frame(height: 46)
+                        .background(Farbe.feld, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    beschriftung("Links oder Namen", rechts: "eine Zeile je Ort").padding(.top, 8)
                     TextField("Link aus Google Maps oder Apple Karten\noder einfach der Name", text: $text, axis: .vertical)
                         .lineLimit(3...8)
-                    Button { erkennen() } label: { Label("Erkennen", systemImage: "checkmark") }
-                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sucht)
-                } header: { Text("Links oder Namen") } footer: {
-                    Text("Eine Zeile je Ort. Apple Karten: „Teilen“ › „Kopieren“ und hier einfügen. Listen aus Dateien gehen vorerst in der Web-App.")
-                }
-                if !vorschau.isEmpty {
-                    Section(sucht ? "Lage wird gesucht …" : vorschau.count == 1 ? "1 Ort erkannt" : "\(vorschau.count) Orte erkannt") {
-                        ForEach($vorschau) { $k in
-                            Button { if k.gefunden && !k.doppelt { k.an.toggle() } } label: {
-                                HStack(spacing: 12) {
-                                    SymbolKreis(symbol: Kategorie.symbol(k.kategorie))
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(k.name).foregroundStyle(Farbe.text)
-                                        Text(k.doppelt ? "schon in der Reise" : !k.gefunden ? "nicht gefunden" : k.adresse)
-                                            .font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                        .padding(14)
+                        .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    Button { erkennen() } label: {
+                        Label("Erkennen", systemImage: "checkmark").font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 14).frame(height: 36)
+                            .background(Farbe.feld, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Farbe.text)
+                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sucht)
+                    if vorschau.isEmpty {
+                        Text("Listen aus Dateien (Google Takeout, KML, GPX) gehen vorerst in der Web-App. Apple Karten bietet keinen Export. Einzelne Orte: in Apple Karten „Teilen“ › „Kopieren“ und oben einfügen.")
+                            .font(.footnote).foregroundStyle(Farbe.leise).padding(.top, 8)
+                    } else {
+                        beschriftung(sucht ? "Lage wird gesucht …" : vorschau.count == 1 ? "1 Ort erkannt" : "\(vorschau.count) Orte erkannt", rechts: "Antippen zum An- oder Abwählen")
+                            .padding(.top, 8)
+                        VStack(spacing: 0) {
+                            ForEach($vorschau) { $k in
+                                Button { if k.gefunden && !k.doppelt { k.an.toggle() } } label: {
+                                    HStack(spacing: 12) {
+                                        SymbolKreis(symbol: Kategorie.symbol(k.kategorie))
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(k.name).foregroundStyle(Farbe.text)
+                                            Text(k.doppelt ? "schon in der Reise" : !k.gefunden ? "nicht gefunden" : k.adresse)
+                                                .font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
+                                        }
+                                        Spacer()
+                                        Image(systemName: k.an && k.gefunden && !k.doppelt ? "checkmark.circle.fill" : "circle")
+                                            .foregroundStyle(k.an && k.gefunden && !k.doppelt ? Farbe.akzent : Farbe.leise.opacity(0.5))
                                     }
-                                    Spacer()
-                                    Image(systemName: k.an && k.gefunden && !k.doppelt ? "checkmark.circle.fill" : "circle")
-                                        .foregroundStyle(k.an && k.gefunden && !k.doppelt ? Farbe.akzent : Farbe.leise.opacity(0.5))
+                                    .padding(.horizontal, 14).padding(.vertical, 10)
+                                    .contentShape(Rectangle())
                                 }
+                                .buttonStyle(.plain)
+                                .disabled(!k.gefunden || k.doppelt)
                             }
-                            .buttonStyle(.plain)
-                            .disabled(!k.gefunden || k.doppelt)
                         }
+                        .background(Farbe.feld.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
                 }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 12)
             }
-            .navigationTitle("Orte nachtragen")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { schliessen() } label: { Image(systemName: "xmark") }.accessibilityLabel("Schließen")
-                }
-            }
-            .safeAreaInset(edge: .bottom) {
-                if !vorschau.isEmpty {
-                    let n = gewaehlt.count
-                    Button { sichern(gewaehlt) } label: {
-                        Text(n == 1 ? "1 Ort nachtragen" : n > 0 ? "\(n) Orte nachtragen" : "Nichts ausgewählt")
-                            .font(.system(size: 16.5, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 30)
-                    }
-                    .buttonStyle(.glassProminent)
+            if !vorschau.isEmpty {
+                let n = gewaehlt.count
+                HauptAktion(titel: n == 1 ? "1 Ort nachtragen" : n > 0 ? "\(n) Orte nachtragen" : "Nichts ausgewählt") { sichern(gewaehlt) }
                     .disabled(n == 0 || laeuft || sucht)
-                    .padding(.horizontal, 20).padding(.bottom, 8)
-                }
             }
-            .sheet(isPresented: $suche) {
-                OrtSucheAnsicht(titel: "Ort nachtragen", umgebung: umgebung) { t in
-                    let k = Kandidat(name: t.name, adresse: t.adresse, kategorie: t.kategorie, lage: Lage(breite: t.breite, laenge: t.laenge))
-                    if NachgetragenSeite.doppelt(aktuell, name: k.name, lage: k.lage) { meldung = "„\(k.name)“ ist schon in der Reise." }
-                    else { sichern([k], schliessenDanach: false) }
-                }
+        }
+        .sheet(isPresented: $suche) {
+            OrtSucheAnsicht(titel: "Ort nachtragen", umgebung: umgebung) { t in
+                let k = Kandidat(name: t.name, adresse: t.adresse, kategorie: t.kategorie, lage: Lage(breite: t.breite, laenge: t.laenge))
+                if NachgetragenSeite.doppelt(aktuell, name: k.name, lage: k.lage) { meldung = "„\(k.name)“ ist schon in der Reise." }
+                else { sichern([k], schliessenDanach: false) }
             }
-            .speicherMeldung($meldung)
+        }
+        .speicherMeldung($meldung)
+        .bereich()
+    }
+
+    private func beschriftung(_ t: String, rechts: String) -> some View {
+        HStack {
+            Text(t).font(.footnote.weight(.medium)).foregroundStyle(Farbe.leise)
+            Spacer()
+            Text(rechts).font(.footnote).foregroundStyle(Farbe.leise).lineLimit(1)
         }
     }
 
