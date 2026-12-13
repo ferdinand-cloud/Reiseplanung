@@ -21,8 +21,7 @@ struct Hauptseiten: View {
                           text: "Deine besuchten Orte, Highlights und Fotos. Bis dahin in der Web-App.")
             }
             Tab("Entdecken", systemImage: "safari", value: .entdecken) {
-                BaldSeite(titel: "Entdecken", symbol: "safari",
-                          text: "Tipps und Stories deiner Freunde. Bis dahin in der Web-App.")
+                EntdeckenSeite(uid: uid, reisen: reisen)
             }
             Tab("Chats", systemImage: "bubble.left", value: .chats) {
                 ChatSeite(uid: uid)
