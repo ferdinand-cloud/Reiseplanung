@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 
-## Zu testen am iPhone (48)
+## Zu testen am iPhone (49)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -56,11 +56,11 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Planer und Tagesplan in der iPhone-App bauen](zu-testen/2026-12-13-iphone-planer.md) – iPhone-App (Xcode) › Profil › + (Neue Reise / Reise nachtragen), Reise antippen: Reiseseite, Planer (Nächte −/+, Ziel gedrückt halten), Tag öffnen (Stopp gedrückt halten, Gemerkt/Ort suchen/Tagebuch, ▶ Rückblick), Ort antippen (Bewertung, Uhrzeit, Notiz, Teilen), Platzhalter wählen, Zahnrad (Name, Zeitraum, Status, Einladen, Rollen, Verlassen) · Stand 66d34b2d
 - [Standort und Startseite in der iPhone-App bauen](zu-testen/2026-12-13-iphone-standort-start.md) – iPhone-App (Xcode ▶︎) – Karte: Knopf mit zwei Personen oben rechts › Mein Standort teilen einschalten, Freund mit Web-App sieht dich und umgekehrt; App nach ≥ 5 Std. öffnen → Startseite je Lage (Tag-Kapsel/Countdown/Reisekarten/Lebenszeichen mit Wetter) · 89e0048, cce5415
 - [Stories und Ankündigen in der iPhone-App](zu-testen/2026-12-13-iphone-stories-ankuendigen.md) – iPhone-App (Xcode-Bau, nicht Web) · Story posten (Mediathek/Aus meinen Reisen, Ort, Personen markieren, Gruppe), Gesehen/Herz/Antworten/Löschen, Zu Highlight, Story-Archiv, Reise ankündigen auf der Reiseseite + Tipps schicken/merken, Reiter „Mit mir“ · Stand 5ff097ad
+- [Wunschliste (Gemerkt) und Rückblick in der iPhone-App bauen](zu-testen/2026-12-13-iphone-wunschliste-rueckblick.md) – iPhone-App (Xcode) – Reiseseite › Gemerkt (merken, einplanen, auf Tage verteilen, Ziele), Rückblick einer vergangenen Reise (Story, PDF), nachgetragene Reise (Ergänzen, Orte bewerten, Orte nachtragen) · App-Stand d3bcd94f
 
-## In Arbeit (3)
+## In Arbeit (2)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
-- [Wunschliste (Gemerkt) und Rückblick in der iPhone-App bauen](in-arbeit/2026-12-13-iphone-wunschliste-rueckblick.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6Rt7ajrQJii7FxvyqA6wDS))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
