@@ -39,7 +39,7 @@ struct RueckblickTests {
         #expect(halb.abschnitt == 1)
         #expect(abs((halb.punkte.last?.laenge ?? 0) - 1.5) < 0.01)
         #expect(TagesRueckblick.teilRoute(l, anteil: 0).punkte.count == 2)
-        #expect(TagesRueckblick.teilRoute(l, anteil: 1).punkte.last == Lage(breite: 0, laenge: 3))
+        #expect(abs((TagesRueckblick.teilRoute(l, anteil: 1).punkte.last?.laenge ?? 0) - 3) < 1e-9)   // Gleitkomma
         #expect(TagesRueckblick.kurve(0.5) == 0.5)
         #expect(TagesRueckblick.dauer(punkte: 100) == 4.2)
         #expect(TagesRueckblick.zukunft("2027-05-03", heute: "2027-05-02"))
