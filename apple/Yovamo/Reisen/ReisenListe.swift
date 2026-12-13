@@ -19,9 +19,14 @@ struct ReisenListe: View {
                                            description: Text("Lege deine erste Reise vorerst in der Web-App an."))
                 } else {
                     List(modell.reisen) { reise in
-                        ReiseZeile(reise: reise, uid: uid)
+                        NavigationLink(value: reise) {
+                            ReiseZeile(reise: reise, uid: uid)
+                        }
                     }
                     .listStyle(.insetGrouped)
+                    .navigationDestination(for: ReiseKopf.self) { kopf in
+                        ReiseAnsicht(kopf: kopf, uid: uid)
+                    }
                 }
             }
             .navigationTitle("Reisen")

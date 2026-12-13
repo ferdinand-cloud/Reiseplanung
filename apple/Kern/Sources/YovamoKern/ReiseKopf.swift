@@ -3,7 +3,7 @@ import Foundation
 /// Kopfdaten einer Reise für Listen: aus dem Dokument `trips/{id}` (Felder + JSON-Text `json`).
 /// Vertrag: docs/DATENMODELL.md › Reisen. Nur lesen – Schreiben kommt erst, wenn der
 /// Privatsphäre-Filter (`pubOf`) auf dem Server läuft (Backend-Plan Schritt 4, Phase 2).
-public struct ReiseKopf: Identifiable, Equatable, Sendable {
+public struct ReiseKopf: Identifiable, Hashable, Sendable {
     public enum Status: String, Sendable {
         case jetzt      // läuft gerade („now“ in der Web-App)
         case geplant    // „plan“
