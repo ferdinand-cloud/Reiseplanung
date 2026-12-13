@@ -8,11 +8,11 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 
 | | Punkt | Web-App-Vorbild | Zuständig |
 |---|---|---|---|
-| [ ] | Reise anlegen und bearbeiten (Name, Zeitraum, Ziele mit Nächten) | 16-tagesplan-planer-fotos, 09g | Planer |
-| [ ] | Ort suchen und zur Reise/zum Tag hinzufügen (Apple-Suche MKLocalSearch statt Photon) | 07-ziele-suche, 14-wege-orte | Planer (Suche-Baustein: Haupt) |
-| [ ] | Tagesplan bearbeiten: Reihenfolge ziehen, Ort auf anderen Tag, löschen, Uhrzeit, Notiz | 10-karte, 16 | Planer |
-| [ ] | Bewerten (7 Stufen, Highlight, Overrated, je Person rateU/overU) und Privat-Markierung | 09-profil, 04 privSet | Planer |
-| [ ] | Tagebuch je Tag schreiben | 16, 20-karte-aufbau | Planer |
+| [x] | Reise anlegen und bearbeiten (Name, Zeitraum, Ziele mit Nächten) ✓ 9972742, b068298 | 16-tagesplan-planer-fotos, 09g | Planer |
+| [x] | Ort suchen und zur Reise/zum Tag hinzufügen (Apple-Suche MKLocalSearch statt Photon) ✓ b068298 | 07-ziele-suche, 14-wege-orte | Planer (Suche-Baustein: Haupt) |
+| [x] | Tagesplan bearbeiten: Reihenfolge ziehen, Ort auf anderen Tag, löschen, Uhrzeit, Notiz ✓ b068298 | 10-karte, 16 | Planer |
+| [x] | Bewerten (7 Stufen, Highlight, Overrated, je Person rateU/overU) und Privat-Markierung ✓ b068298, 320d2e5 (Privat: SichtbarkeitKnopf) | 09-profil, 04 privSet | Planer |
+| [x] | Tagebuch je Tag schreiben ✓ b068298 | 16, 20-karte-aufbau | Planer |
 | [x] | Fotos zur Reise hochladen (PhotosPicker, Aufnahmeort aus Metadaten, Storage `st:1`, privat-Start) – 9ea8c19f, im Ort-Bereich; Mediathek-Import `.mediathekImport` auf der Reiseseite noch einhängen (Planer) | 16, 16b | Fotos/Profil |
 | [ ] | Wunschliste und gemerkte Ziele („Gemerkt“) lesen, merken, einplanen | 17-wunschliste-reise, 07 | Wunschliste/Rückblick |
 | [~] | Karte: Ortskarte beim Antippen – öffnet OrtBlatt (91027482); offen: Öffnungszeiten aus OSM, Webseite/Telefon aus Overture | 13-kartenpunkte, 15d | Haupt |
@@ -20,7 +20,7 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [x] | Karte: Welt-Ansicht mit allen Reisen beim Rauszoomen (Globus, Sammelkreise mit Foto) | 24-karte-v1, 09j | Haupt |
 | [x] | Liste „Besucht“ (Orte/Highlights/Fotos) als Knopf in der Karte; Suche-Reiter (Orte: 08f87c37) | 17, 07 | Haupt |
 | [x] | Mitteilungen als Knopf im Profil (Ferdinand 13.12.: kein eigener Reiter) – Glocke mit Zahl, Anfragen annehmen/ablehnen, Wischen gelesen/löschen | 08g, Mitteilungen | Fotos/Profil |
-| [ ] | Mitreisende/Beobachter einladen, Rollen, Reise verlassen | 04, Reise-Einstellungen | Planer |
+| [x] | Mitreisende/Beobachter einladen, Rollen, Reise verlassen ✓ 320d2e5 | 04, Reise-Einstellungen | Planer |
 
 ## B – Gemeinsam und sozial
 
@@ -42,10 +42,10 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | | Punkt | Web-App-Vorbild | Zuständig |
 |---|---|---|---|
 | [ ] | Push-Mitteilungen (APNs/FCM) – braucht bezahltes Apple-Konto | 08g-push | Haupt + Chat |
-| [ ] | Alte Reise nachtragen, Fotos zuordnen, Orte schnell bewerten | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil) |
-| [ ] | Tagesrückblick mit animierter Route | 19-start-rueckblick | Wunschliste/Rückblick |
+| [ ] | Alte Reise nachtragen ✓ (12d48a1f), Fotos zuordnen, Orte schnell bewerten | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil) |
+| [x] | Tagesrückblick mit animierter Route ✓ 66d34b2d | 19-start-rueckblick | Wunschliste/Rückblick |
 | [ ] | PDF-Export der Reise | 05-export-offline | Wunschliste/Rückblick |
 | [ ] | Offline-Paket | 05, offline-modus | Haupt |
 | [ ] | ÖPNV-Linien/Stadtviertel als Kartenebenen | 12-kartenebenen | Haupt |
 | [ ] | Tavi (Vorschläge in Bereichen) | 28-tavi-bereiche | offen (Ferdinand fragen) |
-| [ ] | Letzte Aktivitäten auf Reise-/Zielseite | 09h | Wunschliste/Rückblick |
+| [x] | Letzte Aktivitäten auf Reise-/Zielseite ✓ a8cfc5b | 09h | Wunschliste/Rückblick |
