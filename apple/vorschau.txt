@@ -28,6 +28,7 @@ planer-platzhalter
 planer-platzhalter-neu
 planer-ort
 planer-etappe
+planer-tag-karte
 
 # Chat
 chat-liste
@@ -47,6 +48,7 @@ profil-fremd
 profil-einstellungen
 profil-mitteilungen
 entdecken
+foto
 
 
 # Gemerkt/Rückblick
