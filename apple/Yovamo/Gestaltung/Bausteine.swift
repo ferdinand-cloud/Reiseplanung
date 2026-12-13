@@ -116,6 +116,23 @@ struct HauptAktion: View {
     }
 }
 
+extension View {
+    /// Hauptaktion unten über die volle Breite (Prüfliste Punkt 2). Der Inhalt läuft darunter weiter, aber ein
+    /// weicher Grund dahinter sorgt dafür, dass der Knopf nie auf Text liegt (Mac-Prüfer 13.12.: „verdeckt Ort anheften“).
+    func hauptAktionUnten<K: View>(@ViewBuilder _ knopf: () -> K) -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) {
+            knopf()
+                .padding(.top, 14)
+                .background {
+                    LinearGradient(stops: [.init(color: Farbe.grund.opacity(0), location: 0),
+                                           .init(color: Farbe.grund, location: 0.35)],
+                                   startPoint: .top, endPoint: .bottom)
+                        .ignoresSafeArea(edges: .bottom)
+                }
+        }
+    }
+}
+
 /// Runder Glasknopf (Kartenknöpfe, Kopfzeilen), 44 pt Tippfläche
 struct RundKnopf: View {
     let symbol: String

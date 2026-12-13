@@ -91,11 +91,9 @@ struct StoryErstellen: View {
         .navigationBarTitleDisplayMode(.inline)
         .ohneLeiste()
         // Hauptaktion unten über die volle Breite (Prüfliste apple/README.md Punkt 2); Zurück über ‹ der Seite
-        .safeAreaInset(edge: .bottom) {
+        .hauptAktionUnten {
             HauptAktion(titel: arbeitet ? "Teilt …" : "Teilen", symbol: "paperplane") { Task { await teilen() } }
                 .disabled(gross == nil || arbeitet || (stufe == "g" && gruppe.isEmpty))
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
         }
         .photosPicker(isPresented: $waehlen, selection: $auswahl, matching: .images)
         .onChange(of: auswahl) { _, neu in
