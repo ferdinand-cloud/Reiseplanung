@@ -21,6 +21,10 @@ Action **„iPhone-App“** (`.github/workflows/iphone-app.yml`) läuft bei jede
 
 ### Zweig je Thread, main nur grün (Ferdinand 13.12.2026)
 
+**Simulator-Bilder (Zweig `iphone-bilder`) entstehen nur noch im Lauf auf main**, den das Zusammenführen anstößt; Thread-Läufe enden direkt nach dem Zusammenführen (Release-Bau ist jetzt Schranke davor).
+
+**Arbeitsweise (Ferdinand 13.12.2026 21:50, „es läuft doch wieder nichts“):** Den Zug nicht beenden, solange Arbeit offen ist. Während ein Prüflauf läuft, am nächsten Punkt weiterarbeiten und den Lauf im selben Zug abwarten (z. B. `gh api …/actions/runs/<id>` in Abständen). Erst melden, wenn ein größerer Teil grün in main ist. Pushes bündeln: jeder neue Push bricht den wartenden Lauf desselben Zweigs ab.
+
 Änderungen unter `apple/` gehen **nie direkt auf main**, sondern auf den eigenen Zweig des Threads (Liste in `ZUSTAENDIGKEIT.md`).
 Die Action holt den neuesten main dazu, übersetzt, testet und führt **nur bei grün** automatisch in main zusammen.
 Rot bleibt auf dem eigenen Zweig und hält die anderen Threads nicht auf. Grund: am 13.12. waren nur 14 von 162 Läufen auf main grün,
@@ -82,7 +86,7 @@ Gilt für eigene Seiten UND Apple-Standardblätter (Sheets, NavigationStack-Tool
 
 **NICHT verbindlich, stattdessen Apple-Standard** (Ferdinand 13.12.2026 20:05): alles aus `docs/BEWEGUNG.md` zu Tempo, Kurven und Gesten (1050 px/s, eigenes Wegwischen/Zurückwischen, Tastatur-Animation …), dazu Glas, Farben und Animationen. Hier gelten Liquid Glass, Systemfarben, Apple-Federn (`Bewegung`) und native Gesten (Sheet-Wischen, Rand-Zurückwischen, Systemtastatur). Web-Funktionen, die per Geste laufen, bleiben, aber mit der passenden Apple-Geste.
 
-1. **Schließen (×) immer oben rechts**: `Button(role: .close) { … } label: { Image(systemName: "xmark") }` (ohne Label zeigt iOS 27 außerhalb der Toolbar den Text „Schließen“) in `.topBarTrailing` bzw. `BereichKopf`. Kein „Abbrechen“ oder „Fertig“ links oben, kein „Fertig“ als Text oben rechts statt ×. Ausnahme: Apples Systemfenster (Foto-Auswahl, Kamera, Teilen-Blatt) – nicht änderbar.
+1. **Schließen (×) immer oben rechts** – nur bei Blättern und Bereichen von unten; Seiten mit ‹ Zurück oben links (Push) bekommen KEIN × (Ferdinand 13.12. 21:44): `Button(role: .close) { … } label: { Image(systemName: "xmark") }` (ohne Label zeigt iOS 27 außerhalb der Toolbar den Text „Schließen“) in `.topBarTrailing` bzw. `BereichKopf`. Kein „Abbrechen“ oder „Fertig“ links oben, kein „Fertig“ als Text oben rechts statt ×. Ausnahme: Apples Systemfenster (Foto-Auswahl, Kamera, Teilen-Blatt) – nicht änderbar.
 2. **Hauptaktion unten über die volle Breite** (`HauptAktion`), nicht als Text-Knopf in der Toolbar („Sichern“, „Senden“ …).
 3. **Mitte nur für Entscheidungen**: Rückfragen als `.confirmationDialog`/`.alert`; dort ist „Abbrechen“ (role `.cancel`) erlaubt.
 4. **Löschen gedämpft rot mit Bestätigung** (`role: .destructive` + `confirmationDialog`), Knopf unten volle Breite.
