@@ -12,6 +12,9 @@ final class ChatModell {
     private(set) var chats: [Chat] = []
     private(set) var gelesen: [String: Int64] = [:]
     private(set) var einstellungen: [String: ChatEinstellung] = [:]
+    /// sofort sichtbare eigene Änderung, bis der Server sie bestätigt
+    var lokal: [String: ChatEinstellung] = [:]
+    var hinweis: String?
     private(set) var laedt = true
     private(set) var fehler: String?
     let personen = ChatPersonen()
@@ -46,6 +49,7 @@ final class ChatModell {
                 var n: [String: ChatEinstellung] = [:]
                 for d in s.documents { n[d.documentID] = ChatEinstellung(felder: d.data()) }
                 self.einstellungen = n
+                self.lokal = [:]
             }
         })
     }
@@ -78,10 +82,13 @@ final class ChatModell {
     func chat(_ id: String) -> Chat? { chats.first { $0.id == id } }
 
     func einstellung(_ c: Chat) -> ChatEinstellung {
-        ChatEinstellung.zusammen(neu: einstellungen[c.id], alt: c.altEinstellung)
+        ChatEinstellung.zusammen(neu: lokal[c.id] ?? einstellungen[c.id], alt: c.altEinstellung)
     }
 
-    func ungelesen(_ c: Chat) -> Bool { ChatLogik.ungelesen(c, ich: ich, chread: gelesen[c.id] ?? 0) }
+    /// ungelesen oder von Hand „als ungelesen“ markiert (`unr`)
+    func ungelesen(_ c: Chat) -> Bool {
+        ChatLogik.ungelesen(c, ich: ich, chread: gelesen[c.id] ?? 0) || einstellung(c).ungelesenMarkiert
+    }
 
     func gelesenBis(_ c: Chat) -> Int64 { ChatLogik.gelesen(c, chread: gelesen[c.id] ?? 0) }
 
@@ -110,7 +117,9 @@ final class ChatModell {
 
     /// Chat gelesen: eigene Stelle privat + geteilte Stelle (andere sehen sie nur, wenn beide Lesebestätigungen an haben) – `chMarkRead`
     func alsGelesen(_ cid: String) {
-        guard let c = chat(cid), !ich.isEmpty, ungelesen(c) else { return }
+        guard let c = chat(cid), !ich.isEmpty else { return }
+        if einstellung(c).ungelesenMarkiert { einstellen(cid, ChatEinstellen.ungelesen(false)) }
+        guard ChatLogik.ungelesen(c, ich: ich, chread: gelesen[c.id] ?? 0) else { return }
         let at = max(ChatLogik.jetztMs(), c.letzte?.at ?? 0)
         guard at > (gelesen[cid] ?? 0) else { return }
         gelesen[cid] = at

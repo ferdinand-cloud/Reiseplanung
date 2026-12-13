@@ -10,16 +10,38 @@ struct ChatSeite: View {
     @State private var modell = ChatModell()
     @State private var pfad: [ChatZiel] = []
     @State private var suche = ""
+    @State private var neu: NeuArt?
+
+    nonisolated enum NeuArt: String, Identifiable { case chat, gruppe; var id: String { rawValue } }
 
     var body: some View {
         NavigationStack(path: $pfad) {
             ChatListe(modell: modell, reisen: reisen.reisen, suche: suche, archiv: false)
                 .navigationTitle("Chats")
                 .searchable(text: $suche, prompt: "Suchen")
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Menu {
+                            Button("Neuer Chat", systemImage: "bubble.left") { neu = .chat }
+                            Button("Neue Gruppe", systemImage: "person.2") { neu = .gruppe }
+                        } label: {
+                            Image(systemName: "square.and.pencil")
+                        }
+                        .accessibilityLabel("Neuer Chat")
+                    }
+                }
+                .sheet(item: $neu) { art in
+                    NeuerChat(modell: modell, gruppe: art == .gruppe) { cid in
+                        pfad = [.chat(cid)]
+                    }
+                }
+                .alert(modell.hinweis ?? "", isPresented: Binding(get: { modell.hinweis != nil }, set: { if !$0 { modell.hinweis = nil } })) {
+                    Button("OK", role: .cancel) {}
+                }
                 .navigationDestination(for: ChatZiel.self) { ziel in
                     switch ziel {
                     case .chat(let cid):
-                        GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen)
+                        GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen) { pfad = [] }
                     case .archiv:
                         ChatListe(modell: modell, reisen: reisen.reisen, suche: "", archiv: true)
                             .navigationTitle("Archiviert")
@@ -27,7 +49,10 @@ struct ChatSeite: View {
                     }
                 }
         }
-        .task(id: uid) { modell.starten(uid: uid) }
+        .task(id: uid) {
+            modell.starten(uid: uid)
+            Sicherheit.shared.starten(uid: uid)
+        }
     }
 }
 
@@ -41,6 +66,7 @@ struct ChatListe: View {
     let reisen: [ReiseKopf]
     let suche: String
     let archiv: Bool
+    @State private var loeschenFrage: Chat?
 
     var body: some View {
         let l = modell.liste
@@ -52,7 +78,7 @@ struct ChatListe: View {
                 ContentUnavailableView("Chats nicht geladen", systemImage: "exclamationmark.bubble", description: Text(f))
             } else if modell.chats.isEmpty {
                 ContentUnavailableView("Noch keine Chats", systemImage: "bubble.left.and.bubble.right",
-                                       description: Text("Chatten kannst du mit Freunden. Neue Chats startest du bis auf Weiteres in der Web-App."))
+                                       description: Text("Chatten kannst du mit Freunden. Oben rechts startest du einen neuen Chat oder eine Gruppe."))
             } else {
                 List {
                     if archiv {
@@ -90,6 +116,13 @@ struct ChatListe: View {
                 .listStyle(.plain)
             }
         }
+        .confirmationDialog("Chat löschen?", isPresented: Binding(get: { loeschenFrage != nil }, set: { if !$0 { loeschenFrage = nil } }),
+                            titleVisibility: .visible, presenting: loeschenFrage) { c in
+            Button("Löschen", role: .destructive) { modell.leeren(c, loeschen: true) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { _ in
+            Text("Der Chat verschwindet aus deiner Liste, alle Nachrichten nur für dich. Schreibt jemand neu, taucht er wieder auf.")
+        }
     }
 
     private func passt(_ c: Chat, _ q: String) -> Bool {
@@ -98,10 +131,31 @@ struct ChatListe: View {
     }
 
     private func zeile(_ c: Chat) -> some View {
-        NavigationLink(value: ChatZiel.chat(c.id)) {
+        let e = modell.einstellung(c)
+        let un = modell.ungelesen(c)
+        return NavigationLink(value: ChatZiel.chat(c.id)) {
             ChatZeile(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen))
         }
         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        // Wischen wie die Web-App (08i): rechts Gelesen/Ungelesen, links Archivieren und Mehr
+        .swipeActions(edge: .leading) {
+            Button { modell.ungelesenMarkieren(c, !un) } label: {
+                Label(un ? "Gelesen" : "Ungelesen", systemImage: un ? "envelope.open" : "envelope.badge")
+            }
+            .tint(Farbe.akzent)
+        }
+        .swipeActions(edge: .trailing) {
+            Button { modell.archivieren(c, !e.archiviert) } label: {
+                Label(e.archiviert ? "Zurückholen" : "Archivieren", systemImage: "archivebox")
+            }
+            .tint(Farbe.leise)
+            Button { modell.stummSchalten(c) } label: {
+                Label(e.stumm == true ? "Ton an" : "Stumm", systemImage: e.stumm == true ? "bell" : "bell.slash")
+            }
+            .tint(Farbe.tage[4])
+        }
+        .contextMenu { ChatMenue(chat: c, modell: modell, loeschen: { loeschenFrage = c }) }
+    }
     }
 }
 
@@ -179,8 +233,32 @@ struct FixierteChats: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .contextMenu {
+                    Button("Nicht mehr fixieren", systemImage: "pin.slash") { modell.fixieren(c, false) }
+                }
             }
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// Menü beim Gedrückthalten einer Chat-Zeile (chMoreOpen)
+struct ChatMenue: View {
+    let chat: Chat
+    let modell: ChatModell
+    let loeschen: () -> Void
+
+    var body: some View {
+        let e = modell.einstellung(chat)
+        let un = modell.ungelesen(chat)
+        Button(e.fixiertAt > 0 ? "Nicht mehr fixieren" : "Fixieren", systemImage: e.fixiertAt > 0 ? "pin.slash" : "pin") {
+            modell.fixieren(chat, e.fixiertAt == 0)
+        }
+        Button(un ? "Als gelesen markieren" : "Als ungelesen markieren", systemImage: un ? "envelope.open" : "envelope.badge") {
+            modell.ungelesenMarkieren(chat, !un)
+        }
+        Button(e.stumm == true ? "Ton an" : "Stumm", systemImage: e.stumm == true ? "bell" : "bell.slash") { modell.stummSchalten(chat) }
+        Button(e.archiviert ? "Aus dem Archiv holen" : "Archivieren", systemImage: "archivebox") { modell.archivieren(chat, !e.archiviert) }
+        Button("Chat löschen", systemImage: "trash", role: .destructive) { loeschen() }
     }
 }

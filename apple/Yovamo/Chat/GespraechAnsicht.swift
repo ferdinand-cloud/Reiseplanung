@@ -10,8 +10,10 @@ struct GespraechAnsicht: View {
     let cid: String
     let modell: ChatModell
     let reisen: [ReiseKopf]
+    var zurListe: () -> Void = {}
 
     @State private var g: GespraechModell
+    @State private var infoOffen = false
     @State private var neuAb: Int64?
     @State private var neuGesetzt = false
     @State private var position = ScrollPosition(idType: String.self)
@@ -34,14 +36,21 @@ struct GespraechAnsicht: View {
     private var sicherheit: Sicherheit { .shared }
     @Environment(\.scenePhase) private var phase
 
-    init(cid: String, modell: ChatModell, reisen: [ReiseKopf]) {
+    init(cid: String, modell: ChatModell, reisen: [ReiseKopf], zurListe: @escaping () -> Void = {}) {
         self.cid = cid
         self.modell = modell
         self.reisen = reisen
+        self.zurListe = zurListe
         _g = State(initialValue: GespraechModell(cid: cid))
     }
 
-    private var chat: Chat? { modell.chat(cid) }
+    /// Neuer Zweier-Chat (aus „Neuer Chat“): gibt es noch nicht, entsteht mit der ersten Nachricht
+    private var chat: Chat? {
+        if let c = modell.chat(cid) { return c }
+        let teile = cid.split(separator: "_").map(String.init)
+        guard !modell.ich.isEmpty, teile.count == 2, teile.contains(modell.ich) else { return nil }
+        return Chat(id: cid, felder: ["members": teile], ich: modell.ich)
+    }
 
     var body: some View {
         let c = chat
@@ -101,12 +110,19 @@ struct GespraechAnsicht: View {
         .toolbar(.hidden, for: .tabBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) { kopf(c) }
+            ToolbarItem(placement: .principal) {
+                Button { if modell.chat(cid) != nil { infoOffen = true } } label: { kopf(c) }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Chat-Info öffnen")
+            }
             if let c, !c.gruppe, !c.partner(ich: modell.ich).isEmpty {
                 ToolbarItem(placement: .topBarTrailing) { personMenue(c) }
             }
         }
         .meldenAblauf($meldung)
+        .navigationDestination(isPresented: $infoOffen) {
+            ChatInfo(cid: cid, modell: modell, g: g, reisen: reisen, zurListe: zurListe)
+        }
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2))
@@ -488,6 +504,8 @@ struct GespraechAnsicht: View {
             fokus = true
         case .reagieren(let e):
             g.reagieren(m, emoji: e, ich: modell.ich)
+        case .verbergen:
+            modell.nachrichtVerbergen(cid, m.id)
         case .melden:
             meldung = .nachricht(chat: cid, id: m.id, von: m.von, name: modell.name(m.von), text: m.kurztext)
         case .zitat(let id):
@@ -513,5 +531,6 @@ nonisolated enum NachrichtAktion {
     case zitat(String)
     case antworten
     case reagieren(String)
+    case verbergen
     case melden
 }

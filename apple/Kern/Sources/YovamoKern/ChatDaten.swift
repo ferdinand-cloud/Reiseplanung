@@ -138,6 +138,8 @@ public struct ChatEinstellung: Sendable, Hashable {
     public var archiviert = false
     /// Chat oben fixiert (Zeitpunkt = Reihenfolge), 0 = nicht fixiert
     public var fixiertAt: Int64 = 0
+    /// „Als ungelesen markieren“ (`unr`), Öffnen nimmt es weg
+    public var ungelesenMarkiert = false
 
     public init() {}
 
@@ -148,6 +150,7 @@ public struct ChatEinstellung: Sendable, Hashable {
         verborgen = Set(ChatFeld.karte(d["hide"]).compactMap { ChatFeld.wahr($0.value) ? $0.key : nil })
         archiviert = ChatFeld.wahr(d["arc"])
         fixiertAt = ChatFeld.ms(d["pin"])
+        ungelesenMarkiert = ChatFeld.wahr(d["unr"])
     }
 
     /// Neue Einstellung (chcfg) vor der alten im Chat-Dokument, wie `cfgGet`/`cfgOld`

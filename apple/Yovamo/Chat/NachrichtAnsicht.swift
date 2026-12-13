@@ -115,6 +115,9 @@ struct NachrichtZeile: View {
             if eigen && m.system == nil {
                 Button("Info", systemImage: "info.circle") { aktion(.info) }
             }
+            if m.system == nil {
+                Button("Für mich löschen", systemImage: "trash") { aktion(.verbergen) }
+            }
             if !eigen && m.system == nil {
                 Button("Melden", systemImage: "flag", role: .destructive) { aktion(.melden) }
             }
