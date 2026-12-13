@@ -134,7 +134,7 @@ struct HakenZeichen: View {
     }
 }
 
-private struct HakenForm: Shape {
+nonisolated private struct HakenForm: Shape {
     let doppelt: Bool
     func path(in r: CGRect) -> Path {
         let sx = r.width / 16, sy = r.height / 11

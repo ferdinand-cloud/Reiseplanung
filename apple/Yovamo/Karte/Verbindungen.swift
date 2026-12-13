@@ -3,7 +3,7 @@ import MapKit
 import YovamoKern
 
 /// Eine Etappe zwischen zwei Stopps, für die ÖPNV-Verbindungen gesucht werden
-struct Etappe: Identifiable, Equatable {
+nonisolated struct Etappe: Identifiable, Equatable {
     let von: Ort
     let nach: Ort
     let tag: String

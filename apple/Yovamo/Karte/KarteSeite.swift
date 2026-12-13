@@ -121,7 +121,7 @@ struct KarteSeite: View {
 
     // MARK: Punkte
 
-    struct KartenPunkt: Identifiable {
+    nonisolated struct KartenPunkt: Identifiable {
         let id: String
         let ort: Ort
         let nummer: Int

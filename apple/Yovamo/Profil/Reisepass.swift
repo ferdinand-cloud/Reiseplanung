@@ -254,7 +254,7 @@ struct StempelBild: View {
     }
 }
 
-private struct Achteck: Shape {
+nonisolated private struct Achteck: Shape {
     func path(in r: CGRect) -> Path {
         let e = min(r.width, r.height) * 0.29
         var p = Path()
