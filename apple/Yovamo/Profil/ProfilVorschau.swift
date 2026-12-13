@@ -64,13 +64,18 @@ func profilVorschau(_ name: String) -> AnyView? {
         return AnyView(NavigationStack { FremdesProfil(uid: "u_anna", ich: ProfilVorschau.ich) }.environment(KontoModell()))
     case "profil-einstellungen":
         ProfilVorschau.einrichten()
+        // als Unterseite geöffnet (mit Zurück), wie in der App aus dem Profil
         return AnyView(NavigationStack {
-            EinstellungenSeite(uid: ProfilVorschau.ich, abmelden: {})
-                .einstellungenZiele(uid: ProfilVorschau.ich, abmelden: {}, kontoLoeschen: {})
+            Color.clear.navigationDestination(isPresented: .constant(true)) {
+                EinstellungenSeite(uid: ProfilVorschau.ich, abmelden: {})
+            }
+            .einstellungenZiele(uid: ProfilVorschau.ich, abmelden: {}, kontoLoeschen: {})
         }.environment(KontoModell()))
     case "profil-mitteilungen":
         ProfilVorschau.einrichten()
-        return AnyView(NavigationStack { MitteilungenSeite(uid: ProfilVorschau.ich) })
+        return AnyView(NavigationStack {
+            Color.clear.navigationDestination(isPresented: .constant(true)) { MitteilungenSeite(uid: ProfilVorschau.ich) }
+        })
     case "entdecken":
         ProfilVorschau.einrichten()
         let jetzt = Date().timeIntervalSince1970 * 1000
