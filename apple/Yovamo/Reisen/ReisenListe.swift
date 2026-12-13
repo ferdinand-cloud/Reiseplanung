@@ -1,11 +1,11 @@
 import SwiftUI
 import YovamoKern
 
-/// Schritt 1: Liste der eigenen Reisen (nur lesen) als Inseln.
+/// Liste der eigenen Reisen (nur lesen) als Inseln – vorerst Inhalt des Profils.
 struct ReisenListe: View {
     let uid: String
+    let modell: ReisenModell
     @Environment(KontoModell.self) private var konto
-    @State private var modell = ReisenModell()
 
     var body: some View {
         NavigationStack {
@@ -29,7 +29,7 @@ struct ReisenListe: View {
                     }
                 }
             }
-            .navigationTitle("Reisen")
+            .navigationTitle("Profil")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -44,8 +44,6 @@ struct ReisenListe: View {
                 }
             }
         }
-        .task(id: uid) { modell.starten(uid: uid) }
-        .onDisappear { modell.stoppen() }
     }
 }
 

@@ -27,7 +27,7 @@ struct Wurzel: View {
             } else if konto.laedt {
                 ProgressView()
             } else if let uid = konto.uid {
-                ReisenListe(uid: uid)
+                Hauptseiten(uid: uid)
             } else {
                 AnmeldenAnsicht()
             }
