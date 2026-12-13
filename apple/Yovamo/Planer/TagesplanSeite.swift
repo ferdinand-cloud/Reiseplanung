@@ -63,15 +63,16 @@ struct TagesplanSeite: View {
             .padding(.bottom, 28)
         }
         .background(Farbe.grund)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if imKartenBereich == nil && reise.tage.count > 1 { TagesLeiste(tage: reise.tage, gewaehlt: $tag) }
-        }
         .toolbar(imKartenBereich == nil ? .automatic : .hidden, for: .navigationBar)
         .onChange(of: startTag) { _, neu in tag = neu }
         .ohneLeiste()
         .navigationTitle(aktuell.map { "Tag \($0.nummer) · \(Datum.kurz($0.schluessel))" } ?? "Tagesplan")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // Vorschlag 1 (Ferdinand): Tag-Kapsel mit Menü statt eigener Tagesreihe
+            if let t = aktuell, reise.tage.count > 1 {
+                ToolbarItem(placement: .principal) { tagWahl(t) }
+            }
             if aktuell != nil && kannAendern {
                 ToolbarItem(placement: .topBarTrailing) { tagMenue }
             }
@@ -211,6 +212,30 @@ struct TagesplanSeite: View {
         var n = l
         n.swapAt(i, j)
         reiseAendern(.reihenfolge(tag: t.schluessel, ids: n), modell, frage: $frage, meldung: $meldung)
+    }
+
+    private func tagWahl(_ t: Tag) -> some View {
+        Menu {
+            Picker("Tag", selection: $tag) {
+                ForEach(reise.tage) { d in
+                    Label("Tag \(d.nummer) · \(Datum.kurz(d.schluessel))", systemImage: d.nummer <= 50 ? "\(d.nummer).circle" : "calendar")
+                        .tag(d.schluessel)
+                }
+            }
+        } label: {
+            HStack(spacing: 7) {
+                TagKreis(nummer: t.nummer, groesse: 24)
+                Text(Datum.kurz(t.schluessel))
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Farbe.text)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Farbe.leise)
+            }
+            .padding(.leading, 4)
+            .padding(.trailing, 8)
+        }
+        .accessibilityLabel("Tag \(t.nummer), \(Datum.kurz(t.schluessel)) – Tag wählen")
     }
 
     private var tagMenue: some View {
