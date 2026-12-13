@@ -139,6 +139,10 @@ struct MapLibreKarte: UIViewRepresentable {
     var kameraFertig: () -> Void = {}
     /// Leere Karte lange halten (Web lpFire, 750 ms): Lage des Fingers; nil = abgeschaltet (z. B. Welt-Ansicht)
     var langGedrueckt: ((Double, Double) -> Void)?
+    /// Eigenen Ort halten (0,3 s) und ziehen (Web mvStart/mvEnd): darf dieser Punkt verschoben werden?
+    var kannVerschieben: (String) -> Bool = { _ in false }
+    /// Loslassen an neuer Stelle: Punkt-ID, neue Lage
+    var verschoben: (String, Double, Double) -> Void = { _, _, _ in }
 
     func makeCoordinator() -> Koordinator { Koordinator() }
 
@@ -158,6 +162,12 @@ struct MapLibreKarte: UIViewRepresentable {
         let halten = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.gehalten(_:)))
         halten.minimumPressDuration = 0.75
         m.addGestureRecognizer(halten)
+        // Verschieben beginnt nur auf einem eigenen Punkt (Delegat prüft), dann hat es Vorrang vor dem Markieren
+        let ziehen = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.ziehen(_:)))
+        ziehen.minimumPressDuration = 0.3
+        ziehen.delegate = context.coordinator
+        m.addGestureRecognizer(ziehen)
+        halten.require(toFail: ziehen)
         steuerung.karte = m
         context.coordinator.eltern = self
         context.coordinator.stilLaden(m)
@@ -222,6 +232,60 @@ struct MapLibreKarte: UIViewRepresentable {
                 return
             }
             eltern?.stoppGetippt(f.first?.attribute(forKey: "id") as? String)
+        }
+
+        // MARK: Verschieben (02 Nr. 1)
+
+        private var zieht: (id: String, ansicht: UIView)?
+
+        /// Punkt-ID unter dem Finger, wenn er verschoben werden darf
+        func verschiebbar(_ m: MLNMapView, _ p: CGPoint) -> String? {
+            guard stilFertig, let e = eltern else { return nil }
+            let r = CGRect(x: p.x - 16, y: p.y - 16, width: 32, height: 32)
+            for f in m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.stoppKreis, Ebene.punktKreis]) {
+                if let id = f.attribute(forKey: "id") as? String, e.kannVerschieben(id) { return id }
+            }
+            return nil
+        }
+
+        @objc func ziehen(_ g: UILongPressGestureRecognizer) {
+            guard let m = g.view as? MLNMapView else { return }
+            // Punkt schwebt etwas über dem Finger, damit man sieht, wo er landet
+            let p = g.location(in: m)
+            let ziel = CGPoint(x: p.x, y: p.y - 28)
+            switch g.state {
+            case .began:
+                guard let id = verschiebbar(m, p) else { g.isEnabled = false; g.isEnabled = true; return }
+                m.isScrollEnabled = false   // Karte bleibt stehen, solange der Punkt am Finger hängt
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                let v = UIView(frame: CGRect(x: 0, y: 0, width: 30, height: 30))
+                v.layer.cornerRadius = 15
+                v.backgroundColor = UIColor(Farbe.akzent)
+                v.layer.borderColor = UIColor.white.cgColor
+                v.layer.borderWidth = 3
+                v.layer.shadowOpacity = 0.3
+                v.layer.shadowRadius = 6
+                v.layer.shadowOffset = CGSize(width: 0, height: 3)
+                v.center = p
+                v.isUserInteractionEnabled = false
+                m.addSubview(v)
+                UIView.animate(withDuration: 0.2) { v.center = ziel; v.transform = CGAffineTransform(scaleX: 1.25, y: 1.25) }
+                zieht = (id, v)
+            case .changed:
+                zieht?.ansicht.center = ziel
+            case .ended:
+                m.isScrollEnabled = true
+                guard let z = zieht else { return }
+                zieht = nil
+                let k = m.convert(ziel, toCoordinateFrom: m)
+                UIView.animate(withDuration: 0.18, animations: { z.ansicht.transform = .identity; z.ansicht.alpha = 0 }) { _ in z.ansicht.removeFromSuperview() }
+                UISelectionFeedbackGenerator().selectionChanged()
+                eltern?.verschoben(z.id, k.latitude, k.longitude)
+            default:
+                m.isScrollEnabled = true
+                zieht?.ansicht.removeFromSuperview()
+                zieht = nil
+            }
         }
 
         /// Halten auf leerer Karte = „Markierter Punkt“; auf eigenen Punkten nicht (dort später Verschieben, 02 Nr. 1)
@@ -411,6 +475,14 @@ final class MarkenAnsicht: MLNAnnotationView {
         h.view.frame = CGRect(origin: .zero, size: g)
         isUserInteractionEnabled = true
         h.view.isUserInteractionEnabled = false
+    }
+}
+
+extension MapLibreKarte.Koordinator: @MainActor UIGestureRecognizerDelegate {
+    /// Verschieben nur auf einem eigenen Punkt beginnen, sonst bleibt das Halten fürs Markieren frei
+    func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+        guard let m = g.view as? MLNMapView else { return false }
+        return verschiebbar(m, g.location(in: m)) != nil
     }
 }
 

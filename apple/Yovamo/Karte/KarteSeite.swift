@@ -51,6 +51,8 @@ struct KarteSeite: View {
     @State private var standortOffen = false
     /// Lange gehaltene Stelle der Karte (Web „Markierter Punkt“)
     @State private var markiert: MarkierterPunkt?
+    /// Meldung unten mit Rückgängig (Verschieben)
+    @State private var meldung: UntenMeldung?
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
     @AppStorage("karte.orte") private var orteZeigen = false
     @AppStorage("karte.oepnv") private var oepnvZeigen = true
@@ -105,6 +107,7 @@ struct KarteSeite: View {
                     StandortSetzenBlatt(modell: modell) { t in plusStand = FotoFortschritt(text: t, fertig: true) }
                 }
                 .fotoFortschritt($plusStand)
+                .untenMeldung($meldung)
                 .modifier(KartenStart(seite: self))
                 .overlay {
                     if reisen.laedt && vorschau == nil { ProgressView() }
@@ -197,7 +200,9 @@ struct KarteSeite: View {
                           // nur bei deutlicher Änderung neu bündeln (sonst zeichnet jede kleine Bewegung alle Marken neu)
                           if abs(log2(max(1, b) / max(1, kartenBreiteM))) > 0.4 { kartenBreiteM = b }
                       },
-                      langGedrueckt: welt ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) })
+                      langGedrueckt: welt ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) },
+                      kannVerschieben: { id in !welt && modell.darfSchreiben && (modell.reise?.kannVerschieben(id) ?? false) },
+                      verschoben: { id, la, lo in ortVerschieben(id, la, lo) })
             .ignoresSafeArea()
             .overlay(alignment: .bottomLeading) {
                 // Hinweis sichtbar ohne Antippen (OSM/OpenFreeMap-Bedingungen)
@@ -373,6 +378,24 @@ struct KarteSeite: View {
                 FreundeStandort.shared.offen = FreundeStandort.Offen(hier: g.mitglieder.map(\.uid))
             }
         default: break
+        }
+    }
+
+    /// Eigenen Ort auf der Karte verschoben (Web mvEnd): speichern, Meldung mit Rückgängig
+    private func ortVerschieben(_ id: String, _ la: Double, _ lo: Double) {
+        guard let r = modell.reise, let o = r.orte[id] else { return }
+        let wurzel = o.roh["of"]?.text ?? id
+        let alt = r.orte[wurzel] ?? o
+        guard let ala = alt.breite, let alo = alt.laenge else { return }
+        let name = alt.name
+        Task {
+            if let f = await modell.aendernMit({ ReiseAenderung.ortVerschieben(ort: id, breite: la, laenge: lo).anwenden(auf: $0) }) {
+                meldung = UntenMeldung(f, fehler: true)
+                return
+            }
+            meldung = UntenMeldung("„\(name)“ verschoben", symbol: "arrow.up.and.down.and.arrow.left.and.right") {
+                Task { _ = await modell.aendernMit { ReiseAenderung.ortVerschieben(ort: wurzel, breite: ala, laenge: alo).anwenden(auf: $0) } }
+            }
         }
     }
 

@@ -145,7 +145,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 1. Konto erstellen (Bereich 1.4, inkl. Benutzername belegen, Zustimmung) – ❌
 2. Passwort vergessen (1.3) und E-Mail bestätigen (1.5) – ❌
 3. Links aus Yovamo-Mails (Passwort setzen, E-Mail bestätigen) als Universal Link – ❌
-4. Gemeinsame **Meldungen** unten mit Symbol, Aktion und **Rückgängig** nach Löschen/Verschieben – ❌
+4. Gemeinsame **Meldungen** unten mit Symbol, Aktion und **Rückgängig** nach Löschen/Verschieben – ⚠️ Baustein `Gestaltung/UntenMeldung` (`.untenMeldung($m)`, Rückgängig 5 s) da, genutzt beim Verschieben auf der Karte; Bereiche stellen nach und nach um
 5. Erneut antippen des Reiters Karte: Ortskarte, Tagesplan, Suche, Menüs schließen – prüfen/❌
 6. Lage nach dem Beenden der App wiederherstellen (Seite, Reise, Ausschnitt, offenes Gespräch) wie `rp-last` – ⚠️
 7. Zwischen den Hauptseiten wischen – ❌ (nur mit Entscheidung, TabView kann es nicht)
