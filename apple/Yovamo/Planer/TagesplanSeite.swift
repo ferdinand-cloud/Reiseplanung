@@ -25,6 +25,7 @@ struct TagesplanSeite: View {
     @State private var rueckgaengig: AlteReihenfolge?
     @State private var loeschen: Ort?
     @State private var erledigteZeigen = false
+    @State private var gruppeWahl: OrtsGruppe?
     /// Ansicht (Web 3.9 Tagesablauf): Schalter „Erledigte ausblenden“
     @State private var erledigteAusblenden = false
     private let infos = OrtInfoDienst.shared
@@ -125,6 +126,12 @@ struct TagesplanSeite: View {
         .sheet(isPresented: $sucheOffen) {
             OrtSucheAnsicht(titel: "Ort hinzufügen", umgebung: GemerktBlatt.umgebung(reise, tag)) { treffer in ortHinzu(treffer) }
         }
+        .sheet(item: $gruppeWahl) { g in
+            GruppeEinplanenBlatt(reise: reise, gruppe: g, tag: tag) { a, k in
+                reiseAendern(a, modell, frage: $frage, meldung: $meldung)
+                if k != tag { withAnimation(.smooth) { tag = k } }
+            }
+        }
         .sheet(isPresented: $reihenfolgeOffen) {
             ReihenfolgeBlatt(reise: reise, tag: tag) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
         }
@@ -182,6 +189,14 @@ struct TagesplanSeite: View {
             Button { gemerktOffen = true } label: { Label(n > 0 ? "Aus Gemerkt (\(n))" : "Aus Gemerkt", systemImage: "bookmark") }
                 .disabled(n == 0)
             Button { platzhalterNeu = true } label: { Label("Platzhalter (z. B. Mittagessen)", systemImage: "circle.dashed") }
+            // Web 17c `gtOpen`: ganze Gruppe auf diesen Tag legen
+            if !reise.gruppen.isEmpty {
+                Menu {
+                    ForEach(reise.gruppen) { g in
+                        Button(g.name) { gruppeWahl = g }
+                    }
+                } label: { Label("Gruppe einplanen", systemImage: "square.stack.3d.up") }
+            }
         } label: {
             Label("Ort hinzufügen", systemImage: "plus")
                 .font(.body.weight(.semibold))
@@ -465,13 +480,21 @@ struct TagesplanSeite: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
                 }
-                ForEach(zeilen) { z in
+                ForEach(planEintraege(zeilen, t)) { e in
+                    switch e {
+                    case .kopf(let g, let n):
+                        gruppenKopf(g, n)
+                            .listRowInsets(EdgeInsets())
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
+                    case .zeile(let z):
                     zeile(z, t)
                         .listRowInsets(EdgeInsets())
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
                         .modifier(StoppWischen(zeile: z, an: kannAendern, erledigt: { reise.erledigt($0) },
                                                gemerkt: { o in zuGemerkt(o, t) }, loeschen: { loeschen = $0 }))
+                    }
                 }
             }
         }
@@ -494,6 +517,48 @@ struct TagesplanSeite: View {
                 rueckgaengig = AlteReihenfolge(tag: k, ids: [], text: "„\(o.name)“ eingeplant", wiederEntfernen: neu)
             }
         }
+    }
+
+    /// Zeilen mit Gruppenköpfen (Web 3.10: Ortsgruppe am Tag als Überschrift vor ihrem ersten Stopp, `dg`)
+    private func planEintraege(_ zeilen: [PlanZeile], _ t: Tag) -> [PlanEintrag] {
+        let gids = reise.tagesGruppen(t.schluessel)
+        guard !gids.isEmpty else { return zeilen.map { .zeile($0) } }
+        var offen = Set(gids)
+        var out: [PlanEintrag] = []
+        for z in zeilen {
+            if case .stopp(let o, _) = z, let w = reise.orte[o.unterortVon ?? o.id] {
+                for gid in reise.gruppenIds(w) where offen.contains(gid) {
+                    offen.remove(gid)
+                    if let g = reise.gruppen.first(where: { $0.id == gid }) {
+                        let n = reise.stopps(t.schluessel).filter { s in
+                            reise.orte[s.unterortVon ?? s.id].map { reise.gruppenIds($0).contains(gid) } ?? false
+                        }.count
+                        out.append(.kopf(g, n))
+                    }
+                }
+            }
+            out.append(.zeile(z))
+        }
+        return out
+    }
+
+    private func gruppenKopf(_ g: OrtsGruppe, _ n: Int) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: reise.gruppeIstOrt(g.id) ? "mappin" : "square.stack.3d.up")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Farbe.leise)
+                .frame(width: 32, height: 32)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(g.name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text)
+                Text("\(n) \(n == 1 ? "Spot" : "Spots")").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
     /// Wischen links→rechts (Web `unplan`): zurück zu Gemerkt, danach „Rückgängig“ (wieder an derselben Stelle einplanen)
@@ -841,6 +906,18 @@ private struct Verschiebbar: ViewModifier {
                 .sensoryFeedback(.impact(weight: .light), trigger: ziel) { _, neu in neu }
         } else {
             content
+        }
+    }
+}
+
+/// Eintrag im Plan: Gruppenkopf oder Planzeile
+private enum PlanEintrag: Identifiable {
+    case kopf(OrtsGruppe, Int)
+    case zeile(PlanZeile)
+    var id: String {
+        switch self {
+        case .kopf(let g, _): "k:" + g.id
+        case .zeile(let z): z.id
         }
     }
 }

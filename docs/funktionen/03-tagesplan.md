@@ -205,8 +205,8 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Gruppenkopf im Plan + bearbeiten | `17c-gruppen.js` · C | ❌ |
-| Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ❌ |
+| Gruppenkopf im Plan + bearbeiten | `17c-gruppen.js` · C | ⚠️ Kopf (Symbol, Name, „n Spots“) ✅ `TagesplanSeite.swift` planEintraege 13.12.; Bearbeiten (Stift) ❌ |
+| Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ⚠️ Auf Tag legen ✅ (`GruppeEinplanenBlatt.swift`, „Ort hinzufügen“ › Gruppe einplanen; Kern `gruppeAufTag` wie gtSave) 13.12.; Vorschlag, Chat ❌ |
 
 ---
 
@@ -224,7 +224,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 10. Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus – ❌
 11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste offen (Thread Wunschliste)
 12. Gemerkt: Ordnen nach Bezirk/Gruppe, Filter Bezirke/Gruppe/Liste, Link-Liste empfangen, „Als Hotel übernehmen“ – ❌/⚠️
-13. Gruppen am Tag (Kopf, Bearbeiten, Vorschlag, auf Tag legen, teilen) – ❌
+13. Gruppen am Tag – ⚠️ Kopf + auf Tag legen ✅ 13.12.; offen: Bearbeiten, Vorschlag, im Chat teilen/übernehmen
 14. Tagesablauf: Gruppen aufklappbar – ❌
 15. Tageslinie „+n“ blättern, Tipp neben den kompakten Plan schließt – prüfen
 16. Hinweis „Reiseziele eintragen“ bei Reise ohne Ziele – prüfen
