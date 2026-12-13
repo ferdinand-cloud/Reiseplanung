@@ -10,6 +10,28 @@ import YovamoKern
 
 nonisolated enum PlusWahl: Sendable { case fotos, kamera, abstimmung, dokument }
 
+/// Reisefoto als Chat-Nachricht (cxPhotoObj/chPhotoFrom): Ort und Reise aus dem öffentlichen Reise-Dokument,
+/// Vorschaubild ≤560 px als JPEG im Feld `th`. Auch für „Im Chat schicken“ der Foto-Ansicht (FotoAnChatSenden).
+enum ChatFotoNachricht {
+    static func bauen(reise: String, foto: String) async -> (nachricht: [String: Any], vorschau: String)? {
+        guard FirebaseStart.an,
+              let d = try? await Firestore.firestore().collection("trips").document(reise).getDocument(),
+              let j = d.data()?["json"] as? String, let r = try? Reise(id: reise, jsonText: j),
+              var p = ChatTeilen.foto(r, foto: foto) else { return nil }
+        if let b = await FotoLader.shared.bild(reise: reise, foto: foto, kante: 280), let th = vorschau(b) { p["th"] = th }
+        return (["t": "", "photo": p], ChatTeilen.fotoLetzte(p["n"] as? String ?? ""))
+    }
+
+    /// wie recThumb: längste Seite höchstens 560 px, JPEG 0,72, als data-URL
+    static func vorschau(_ b: UIImage) -> String? {
+        let m: CGFloat = 560, k = min(1, m / max(b.size.width * b.scale, b.size.height * b.scale))
+        let groesse = CGSize(width: (b.size.width * b.scale * k).rounded(), height: (b.size.height * b.scale * k).rounded())
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        let klein = UIGraphicsImageRenderer(size: groesse, format: f).image { _ in b.draw(in: CGRect(origin: .zero, size: groesse)) }
+        return klein.jpegData(compressionQuality: 0.72).map { "data:image/jpeg;base64," + $0.base64EncodedString() }
+    }
+}
+
 struct ChatPlusBereich: View {
     let modell: ChatModell
     let reisen: [ReiseKopf]
@@ -124,27 +146,14 @@ struct ChatPlusBereich: View {
         return ChatTeilen.neuesteFotos(eigene.map { ($0.id, $0.fotos) })
     }
 
-    /// Foto schicken (cxPhotoObj): Ort und Reise aus dem Reise-Dokument, Vorschaubild ≤560 px als JPEG im Feld `th`
+    /// Foto schicken (cxPhotoObj): Nachricht bauen lassen, dann wie die anderen Kacheln senden
     private func fotoSenden(_ reise: String, _ foto: String) {
-        guard FirebaseStart.an else { return }
         fotoLaeuft = foto
         Task {
             defer { fotoLaeuft = nil }
-            guard let d = try? await Firestore.firestore().collection("trips").document(reise).getDocument(),
-                  let j = d.data()?["json"] as? String, let r = try? Reise(id: reise, jsonText: j),
-                  var p = ChatTeilen.foto(r, foto: foto) else { fotoFehler = "Foto nicht gefunden"; return }
-            if let b = await FotoLader.shared.bild(reise: reise, foto: foto, kante: 280), let th = Self.vorschau(b) { p["th"] = th }
-            gesendet(["t": "", "photo": p], "", ChatTeilen.fotoLetzte(p["n"] as? String ?? ""))
+            guard let n = await ChatFotoNachricht.bauen(reise: reise, foto: foto) else { fotoFehler = "Foto nicht gefunden"; return }
+            gesendet(n.nachricht, "", n.vorschau)
         }
-    }
-
-    /// wie recThumb: längste Seite höchstens 560 px, JPEG 0,72, als data-URL
-    static func vorschau(_ b: UIImage) -> String? {
-        let m: CGFloat = 560, k = min(1, m / max(b.size.width * b.scale, b.size.height * b.scale))
-        let groesse = CGSize(width: (b.size.width * b.scale * k).rounded(), height: (b.size.height * b.scale * k).rounded())
-        let f = UIGraphicsImageRendererFormat(); f.scale = 1
-        let klein = UIGraphicsImageRenderer(size: groesse, format: f).image { _ in b.draw(in: CGRect(origin: .zero, size: groesse)) }
-        return klein.jpegData(compressionQuality: 0.72).map { "data:image/jpeg;base64," + $0.base64EncodedString() }
     }
 
     private func gesendet(_ m: [String: Any], _ letzte: String, _ ort: String) {

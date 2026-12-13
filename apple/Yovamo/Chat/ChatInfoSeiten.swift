@@ -59,6 +59,8 @@ struct ChatGeteilt {
 extension EnvironmentValues {
     /// Chat-Design des offenen Chats (Blasenfarbe, Schriftgröße, dunkler Hintergrund)
     @Entry var chatAussehen = ChatAussehen()
+    /// Reisen des Nutzers im offenen Chat (Ortskarte „In deiner Reise“)
+    @Entry var chatReisen: [ReiseKopf] = []
 }
 
 /// App-Farbe außerhalb von ChatAussehen holen (dort verdeckt ChatAussehen.Farbe das App-enum Farbe)

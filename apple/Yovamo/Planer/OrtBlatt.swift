@@ -57,8 +57,8 @@ struct OrtBlatt: View {
 }
 
 /// Ortskarte wie die Web-App (`card`, Stufe Mittel): Kopf mit Kategorie, Name, Art; Kapseln Tag ⌄ und Sichtbarkeit;
-/// Leiste Abhaken · Bewerten · Route · Details · Mehr; darunter Foto-Kachel und Angaben (Adresse, Öffnungszeiten, Kontakt).
-/// „Details“ öffnet als Seite von rechts Bewertung, Uhrzeit, Notiz, Fotos, Merken und Kommentare.
+/// Leiste Abhaken · Bewerten · Route · Mehr; darunter Foto-Kachel und Angaben (Adresse, Öffnungszeiten, Kontakt)
+/// und direkt die Details (Bewertung, Uhrzeit, Notiz, Merken, Kommentare) – Vorschlag 4 statt eigener Seite.
 struct OrtInhalt: View {
     let reise: Reise
     let ort: Ort
@@ -95,6 +95,8 @@ struct OrtInhalt: View {
                     Insel { Text(n).font(.system(size: 15)).foregroundStyle(Farbe.text).padding(16) }
                 }
                 fotos
+                // Vorschlag 4 (Ferdinand): Details direkt darunter statt eigener Seite – in der hohen Stufe sichtbar
+                OrtDetailsInhalt(reise: aktuell, ort: ort, mitNotiz: false)
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 20)
@@ -200,14 +202,9 @@ struct OrtInhalt: View {
                     item.name = ort.name
                     _ = item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
                 }
-                trenner
+                if bearbeiter != nil && echterOrt { trenner }
             }
-            NavigationLink {
-                OrtDetails(reise: aktuell, ort: ort).environment(modell)
-            } label: { aktionInhalt("Details", "doc.text") }
-            .buttonStyle(.plain)
             if bearbeiter != nil && echterOrt {
-                trenner
                 Menu {
                     if let k = ortTag?.schluessel {
                         Button { speichern(.tagesHighlight(tag: k, name: ort.name)) } label: {
@@ -304,45 +301,39 @@ struct OrtInhalt: View {
     }
 }
 
-/// Details eines Orts als Seite von rechts (Web `jpedit`): Bewertung, Uhrzeit, Notiz, Fotos, Merken, Kommentare
-struct OrtDetails: View {
+/// Details eines Orts (Web `jpedit`): Bewertung, Uhrzeit, Notiz, Merken, Kommentare – in der Ortskarte unter den Angaben
+struct OrtDetailsInhalt: View {
     let reise: Reise
     let ort: Ort
+    var mitNotiz = true
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 12) {
-                if let m = modell, m.kannAendern {
-                    OrtBearbeiten(basis: reise, ort: ort, modell: m)
-                    if ort.hatLage && ort.art != "hotel" && !ort.istPlatzhalter && ort.kategorie != "hotel" {
-                        // Gemerkt/Rückblick-Thread: merkt im passenden Ziel und verknüpft den Ort (zl)
-                        MerkenKnopf(ort: ort.roh, herkunft: .init(modell: m, ort: ort.unterortVon ?? ort.id)) {
-                            Label("Fürs nächste Mal merken", systemImage: "bookmark")
-                                .font(.system(size: 15.5, weight: .medium))
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.glass)
+        VStack(spacing: 12) {
+            if let m = modell, m.kannAendern {
+                OrtBearbeiten(basis: reise, ort: ort, modell: m)
+                if ort.hatLage && ort.art != "hotel" && !ort.istPlatzhalter && ort.kategorie != "hotel" {
+                    // Gemerkt/Rückblick-Thread: merkt im passenden Ziel und verknüpft den Ort (zl)
+                    MerkenKnopf(ort: ort.roh, herkunft: .init(modell: m, ort: ort.unterortVon ?? ort.id)) {
+                        Label("Fürs nächste Mal merken", systemImage: "bookmark")
+                            .font(.system(size: 15.5, weight: .medium))
+                            .frame(maxWidth: .infinity)
                     }
-                } else if let n = reise.notiz(ort.id) {
-                    Insel { Text(n).font(.system(size: 15)).foregroundStyle(Farbe.text).padding(16) }
+                    .buttonStyle(.glass)
                 }
-                if let m = modell, !m.ich.isEmpty, !ort.istPlatzhalter {
-                    let wurzel = ort.unterortVon ?? ort.id
-                    VStack(spacing: 6) {
-                        InselTitel(text: "Kommentare")
-                        OrtKommentare(reise: reise.id, ort: wurzel,
-                                      privat: reise.roh["privP"]?[wurzel]?.istWahr ?? false,
-                                      mitreisende: m.personen.mitglieder.filter { !m.personen.beobachter.contains($0) },
-                                      mitPrivatLesen: m.darfSchreiben, uid: m.ich)
-                    }
+            } else if mitNotiz, let n = reise.notiz(ort.id) {
+                Insel { Text(n).font(.system(size: 15)).foregroundStyle(Farbe.text).padding(16) }
+            }
+            if FirebaseStart.an, let m = modell, !m.ich.isEmpty, !ort.istPlatzhalter {
+                let wurzel = ort.unterortVon ?? ort.id
+                VStack(spacing: 6) {
+                    InselTitel(text: "Kommentare")
+                    OrtKommentare(reise: reise.id, ort: wurzel,
+                                  privat: reise.roh["privP"]?[wurzel]?.istWahr ?? false,
+                                  mitreisende: m.personen.mitglieder.filter { !m.personen.beobachter.contains($0) },
+                                  mitPrivatLesen: m.darfSchreiben, uid: m.ich)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 20)
         }
-        .background(Farbe.grund)
-        .navigationTitle("Details")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }

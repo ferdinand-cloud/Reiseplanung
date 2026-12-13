@@ -15,6 +15,7 @@ karte-gemerkt
 karte-plus
 karte-ebenen
 karte-welt
+karte-orte
 
 # Planer und Tagesplan
 planer-reise
@@ -26,6 +27,7 @@ planer-platzhalter
 planer-platzhalter-neu
 planer-ort
 planer-etappe
+planer-tag-karte
 
 # Chat
 chat-liste

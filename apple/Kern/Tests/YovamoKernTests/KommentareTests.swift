@@ -110,6 +110,14 @@ import Testing
         #expect(ChatTeilen.fotoLetzte("Katz") == "Foto · Katz")
     }
 
+    @Test func inDeinerReise() {
+        let k = ReiseKopf(id: "t1", felder: ["json": #"{"name":"NY","places":{"p1":{"n":"Katz's Delicatessen","la":40.7223,"lo":-73.9874},"p2":{"n":"Katz Teil","la":40.7223,"lo":-73.9874,"of":"p1"}}}"#])
+        #expect(k.ortPunkte.count == 1)
+        #expect(ChatTeilen.inReise(name: "Katz's Deli", breite: 40.7224, laenge: -73.9875, reisen: [k])?.ort == "p1")
+        #expect(ChatTeilen.inReise(name: "Katz's Deli", breite: 40.73, laenge: -73.9875, reisen: [k]) == nil)
+        #expect(ChatTeilen.inReise(name: "Joe's Pizza", breite: 40.7224, laenge: -73.9875, reisen: [k]) == nil)
+    }
+
     @Test func weiterleitenUndFixieren() {
         let t = ChatNachricht(id: "m", felder: ["from": "a", "at": 1, "t": "Hallo"])
         #expect((ChatTeilen.weiterleitung(t)?.nachricht["fwd"] as? Bool) == true)
