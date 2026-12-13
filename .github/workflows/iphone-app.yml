@@ -61,6 +61,7 @@ jobs:
       - name: App bauen und testen (Simulator)
         run: |
           set -o pipefail
+          mkdir -p build
           xcodebuild test \
             -project Yovamo.xcodeproj -scheme Yovamo \
             -destination "id=${{ steps.sim.outputs.udid }}" \
