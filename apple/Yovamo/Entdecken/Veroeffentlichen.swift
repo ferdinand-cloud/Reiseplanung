@@ -277,7 +277,8 @@ enum SichtbarkeitAbgleich {
         if let neu = modell.reise?.roh, Sichtbarkeit.mitPubCm(neu, cm) != neu {
             _ = await modell.aendernMit { Sichtbarkeit.mitPubCm($0, cm) }
         }
-        guard let stand = modell.reise?.roh else { return }
+        // „Veröffentlichte Orte teilen“ aus: keine Empfehlungen schreiben (Web: recShare)
+        guard GeraeteEinstellung.empfehlungenTeilen, let stand = modell.reise?.roh else { return }
         let e = Sichtbarkeit.empfehlung(stand, reise: reise, ort: ort, ich: ich, besitzer: modell.personen.besitzer)
         await empfehlungAbgleichen(reise: reise, schluessel: Sichtbarkeit.schluessel(reise: reise, ort: Sichtbarkeit.wurzel(stand, ort)),
                                    e: e, ich: ich, name: ProfilLader.shared.profil(ich)?.name ?? "")

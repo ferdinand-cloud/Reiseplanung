@@ -1,0 +1,515 @@
+import SwiftUI
+import PhotosUI
+import CryptoKit
+import FirebaseAuth
+import FirebaseFirestore
+import FirebaseStorage
+import YovamoKern
+
+// Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“ (apple/LUECKEN.md „Profil bearbeiten, Einstellungen“).
+// Wie Web-App Konto (09-profil.js accMainHTML/accSubHTML): Hauptseite mit Bereichen, Unterseiten von rechts.
+// Konto: Profilbild (Storage profiles/{uid}/av_{sha}, photoSt; alte Datei weg), Benutzername (usernames/{klein} per
+// Transaktion wie nameClaim), E-Mail, Passwort ändern (frische Anmeldung), Creator-Konto, Konto löschen.
+// Privatsphäre: Stories 24/48 h, „Neues startet als“ (Reise/Privat, nur dieses Gerät wie rp-defvis), Veröffentlichte Orte
+// teilen, Auffindbar (hide), Wer dir schreiben/dich einladen darf (pv.msg/pv.inv), Chats (ChatPrivatsphaere), Blockiert.
+
+nonisolated struct EinstellungenZiel: Hashable {
+    enum Seite: Hashable { case haupt, konto, privatsphaere, benutzername, passwort, blockiert }
+    var seite: Seite = .haupt
+}
+
+/// Einstellungen dieses Geräts (Web: localStorage)
+enum GeraeteEinstellung {
+    /// „Neues startet als“: true = Privat (Web rp-defvis = "priv")
+    static var neuPrivat: Bool {
+        get { UserDefaults.standard.string(forKey: "rp-defvis") == "priv" }
+        set { UserDefaults.standard.set(newValue ? "priv" : "trip", forKey: "rp-defvis") }
+    }
+    /// Veröffentlichte Orte als Empfehlung an Freunde (Web rp-recshare, Standard an)
+    static var empfehlungenTeilen: Bool {
+        get { UserDefaults.standard.string(forKey: "rp-recshare") != "0" }
+        set { UserDefaults.standard.set(newValue ? "1" : "0", forKey: "rp-recshare") }
+    }
+}
+
+extension View {
+    /// Ziele der Einstellungen – an der Wurzel des Profil-Stapels
+    func einstellungenZiele(uid: String, abmelden: @escaping () -> Void, kontoLoeschen: @escaping () -> Void) -> some View {
+        navigationDestination(for: EinstellungenZiel.self) { z in
+            switch z.seite {
+            case .haupt: EinstellungenSeite(uid: uid, abmelden: abmelden)
+            case .konto: KontoEinstellungen(uid: uid, kontoLoeschen: kontoLoeschen)
+            case .privatsphaere: PrivatsphaereEinstellungen(uid: uid)
+            case .benutzername: BenutzernameSeite(uid: uid)
+            case .passwort: PasswortSeite()
+            case .blockiert: BlockiertSeite()
+            }
+        }
+    }
+}
+
+struct EinstellungenSeite: View {
+    let uid: String
+    let abmelden: () -> Void
+    @Environment(KontoModell.self) private var konto
+    @State private var abmeldenFrage = false
+
+    var body: some View {
+        List {
+            Section {
+                HStack(spacing: 14) {
+                    ProfilBild(uid: uid, groesse: 56)
+                    VStack(alignment: .leading, spacing: 2) {
+                        let n = ProfilLader.shared.name(uid)
+                        Text(n.isEmpty ? "Mein Konto" : "@\(n)").font(.headline)
+                        if let m = konto.email { Text(m).font(.footnote).foregroundStyle(Farbe.leise) }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            Section {
+                NavigationLink(value: EinstellungenZiel(seite: .konto)) {
+                    zeile("Konto", "Profil, Passwort, Konto löschen", "person")
+                }
+                NavigationLink(value: EinstellungenZiel(seite: .privatsphaere)) {
+                    zeile("Privatsphäre", "Sichtbarkeit, Kontakt, Chats", "hand.raised")
+                }
+            }
+            // Rechtliches wie Web-App (Hilfe und Info › Rechtliches); Pflicht im App Store (docs/STORE.md 1.2, 5.1.1)
+            Section("Rechtliches") {
+                Link(destination: Recht.nutzungsbedingungen) { Label("Nutzungsbedingungen", systemImage: "doc.text") }
+                Link(destination: Recht.datenschutz) { Label("Datenschutz", systemImage: "hand.raised") }
+                Link(destination: Recht.impressum) { Label("Impressum und Kontakt", systemImage: "info.circle") }
+            }
+            Section {
+                Button("Abmelden", role: .destructive) { abmeldenFrage = true }
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .navigationTitle("Einstellungen")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Abmelden?", isPresented: $abmeldenFrage, titleVisibility: .visible) {
+            Button("Abmelden", role: .destructive, action: abmelden)
+        }
+    }
+
+    private func zeile(_ t: String, _ s: String, _ i: String) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t)
+                Text(s).font(.footnote).foregroundStyle(Farbe.leise)
+            }
+        } icon: { Image(systemName: i) }
+    }
+}
+
+// MARK: Konto
+
+struct KontoEinstellungen: View {
+    let uid: String
+    let kontoLoeschen: () -> Void
+    @Environment(KontoModell.self) private var konto
+    @State private var auswahl: PhotosPickerItem?
+    @State private var bildFrage = false
+    @State private var waehlen = false
+    @State private var arbeitet = false
+    @State private var fehler: String?
+
+    private var profil: Profil? { ProfilLader.shared.profil(uid) }
+
+    var body: some View {
+        List {
+            Section {
+                VStack(spacing: 10) {
+                    Button { if profil?.bild == nil { waehlen = true } else { bildFrage = true } } label: {
+                        ProfilBild(uid: uid, groesse: 96)
+                            .overlay { if arbeitet { ProgressView() } }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(arbeitet || (profil?.name ?? "").isEmpty)
+                    Button(profil?.bild == nil ? "Profilbild hinzufügen" : "Profilbild ändern") {
+                        if profil?.bild == nil { waehlen = true } else { bildFrage = true }
+                    }
+                    .font(.subheadline)
+                    .disabled(arbeitet || (profil?.name ?? "").isEmpty)
+                    if (profil?.name ?? "").isEmpty {
+                        Text("Lege zuerst einen Benutzernamen fest.").font(.footnote).foregroundStyle(Farbe.leise)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+            }
+            Section {
+                NavigationLink(value: EinstellungenZiel(seite: .benutzername)) {
+                    LabeledContent("Benutzername", value: (profil?.name).map { $0.isEmpty ? "Noch keiner" : "@\($0)" } ?? "Noch keiner")
+                }
+                LabeledContent("E-Mail", value: konto.email ?? "")
+                NavigationLink("Passwort ändern", value: EinstellungenZiel(seite: .passwort))
+            }
+            if let p = profil, !p.name.isEmpty {
+                Section {
+                    Toggle("Creator-Konto", isOn: Binding(get: { p.creator }, set: { v in Task { await setzen(["creator": v]) } }))
+                } header: {
+                    Text("Creator")
+                } footer: {
+                    Text("Auch Leute, mit denen du nicht befreundet bist, können dich abonnieren und sehen deine öffentlichen Beiträge in Entdecken. Deine Abonnenten-Zahl ist dann für alle sichtbar.")
+                }
+            }
+            if let fehler {
+                Section { Text(fehler).foregroundStyle(Farbe.loeschen) }
+            }
+            Section {
+                Button("Konto löschen", role: .destructive, action: kontoLoeschen)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .navigationTitle("Konto")
+        .navigationBarTitleDisplayMode(.inline)
+        .photosPicker(isPresented: $waehlen, selection: $auswahl, matching: .images)
+        .confirmationDialog("Profilbild", isPresented: $bildFrage) {
+            Button("Anderes Bild wählen") { waehlen = true }
+            Button("Entfernen", role: .destructive) { Task { await bildEntfernen() } }
+        }
+        .onChange(of: auswahl) { _, neu in
+            guard let neu else { return }
+            auswahl = nil
+            Task { await bildSetzen(neu) }
+        }
+    }
+
+    private func setzen(_ felder: [String: Any]) async {
+        do { try await Firestore.firestore().collection("profiles").document(uid).setData(felder, merge: true); fehler = nil }
+        catch { fehler = "Ändern fehlgeschlagen." }
+    }
+
+    /// Profilbild: quadratisch aus der Mitte, 480 px, JPEG (Web avCrop AVZ = 480), nach Storage
+    private func bildSetzen(_ item: PhotosPickerItem) async {
+        arbeitet = true
+        defer { arbeitet = false }
+        guard let d = try? await item.loadTransferable(type: Data.self), let b = UIImage(data: d), let j = Self.quadrat(b, kante: 480) else {
+            fehler = "Bild konnte nicht gelesen werden."
+            return
+        }
+        let alt = altePfad()
+        if let f = await Self.hochladen(uid: uid, jpeg: j, alt: alt) { fehler = f } else { fehler = nil }
+    }
+
+    private func bildEntfernen() async {
+        arbeitet = true
+        defer { arbeitet = false }
+        if let f = await Self.entfernen(uid: uid, alt: altePfad()) { fehler = f } else { fehler = nil }
+    }
+
+    private func altePfad() -> String? {
+        guard let b = profil?.bild, b.hasPrefix("st:profiles/\(uid)/") else { return nil }
+        return String(b.dropFirst(3))
+    }
+
+    static func quadrat(_ b: UIImage, kante: CGFloat) -> Data? {
+        let s = min(b.size.width, b.size.height)
+        guard s > 0 else { return nil }
+        let k = min(kante, s)
+        let f = UIGraphicsImageRendererFormat.default(); f.scale = 1
+        let bild = UIGraphicsImageRenderer(size: CGSize(width: k, height: k), format: f).image { _ in
+            let z = k / s
+            b.draw(in: CGRect(x: -(b.size.width - s) / 2 * z, y: -(b.size.height - s) / 2 * z, width: b.size.width * z, height: b.size.height * z))
+        }
+        return bild.jpegData(compressionQuality: 0.85)
+    }
+
+    nonisolated static func hochladen(uid: String, jpeg: Data, alt: String?) async -> String? {
+        let h = SHA256.hash(data: jpeg).prefix(16).map { String(format: "%02x", $0) }.joined()
+        let pfad = "profiles/\(uid)/av_\(h)"
+        let m = StorageMetadata(); m.contentType = "image/jpeg"
+        do {
+            _ = try await Storage.storage().reference(withPath: pfad).putDataAsync(jpeg, metadata: m)
+            try await Firestore.firestore().collection("profiles").document(uid)
+                .setData(["photoSt": "st:" + pfad, "photo": FieldValue.delete()], merge: true)
+            if let alt, alt != pfad { try? await Storage.storage().reference(withPath: alt).delete() }
+            return nil
+        } catch {
+            return "Profilbild nicht gespeichert."
+        }
+    }
+
+    nonisolated static func entfernen(uid: String, alt: String?) async -> String? {
+        do {
+            try await Firestore.firestore().collection("profiles").document(uid)
+                .setData(["photoSt": FieldValue.delete(), "photo": FieldValue.delete()], merge: true)
+            if let alt { try? await Storage.storage().reference(withPath: alt).delete() }
+            return nil
+        } catch { return "Entfernen fehlgeschlagen." }
+    }
+}
+
+struct BenutzernameSeite: View {
+    let uid: String
+    @Environment(\.dismiss) private var zurueck
+    @State private var name = ""
+    @State private var meldung: String?
+    @State private var arbeitet = false
+    @FocusState private var fokus: Bool
+
+    var body: some View {
+        List {
+            Section {
+                TextField("z. B. ferdinand", text: $name)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused($fokus)
+                    .submitLabel(.done)
+                    .onSubmit { Task { await speichern() } }
+            } footer: {
+                Text(meldung ?? "3–20 Zeichen: Buchstaben, Zahlen, Punkt, Minus oder Unterstrich. Unter diesem Namen finden dich andere.")
+            }
+        }
+        .navigationTitle("Benutzername")
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) {
+            Button { Task { await speichern() } } label: {
+                Text("Speichern").frame(maxWidth: .infinity).padding(.vertical, 6)
+            }
+            .buttonStyle(.glassProminent)
+            .disabled(arbeitet)
+            .padding(.horizontal, 16).padding(.bottom, 8)
+        }
+        .onAppear {
+            name = ProfilLader.shared.profil(uid)?.name ?? ""
+            fokus = true
+        }
+    }
+
+    private func speichern() async {
+        let n = name.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "^@", with: "", options: .regularExpression)
+        guard n.range(of: "^[a-zA-Z0-9._-]{3,20}$", options: .regularExpression) != nil else {
+            meldung = "3–20 Zeichen: Buchstaben, Zahlen, Punkt, Minus oder Unterstrich."
+            return
+        }
+        arbeitet = true
+        meldung = "Wird gespeichert …"
+        let alt = ProfilLader.shared.profil(uid)?.nameKlein
+        let f = await Self.belegen(uid: uid, name: n, alt: alt)
+        arbeitet = false
+        if let f { meldung = f == "taken" ? "@\(n) ist schon vergeben." : "Speichern fehlgeschlagen." } else { zurueck() }
+    }
+
+    /// Wie nameClaim: usernames/{klein} = {uid} belegen und ins Profil schreiben, in einer Transaktion
+    nonisolated static func belegen(uid: String, name: String, alt: String?) async -> String? {
+        let db = Firestore.firestore()
+        let klein = name.lowercased()
+        do {
+            _ = try await db.runTransaction { tx, fehler -> Any? in
+                let ref = db.collection("usernames").document(klein)
+                do {
+                    let s = try tx.getDocument(ref)
+                    if s.exists, (s.data()?["uid"] as? String) != uid {
+                        fehler?.pointee = NSError(domain: "yovamo", code: 1, userInfo: [NSLocalizedDescriptionKey: "taken"])
+                        return nil
+                    }
+                    if !s.exists { tx.setData(["uid": uid], forDocument: ref) }
+                } catch let e as NSError {
+                    fehler?.pointee = e
+                    return nil
+                }
+                if let alt, !alt.isEmpty, alt != klein { tx.deleteDocument(db.collection("usernames").document(alt)) }
+                tx.setData(["name": name, "nameLower": klein], forDocument: db.collection("profiles").document(uid), merge: true)
+                return nil
+            }
+            return nil
+        } catch {
+            return (error as NSError).localizedDescription == "taken" ? "taken" : "fehler"
+        }
+    }
+}
+
+struct PasswortSeite: View {
+    @Environment(\.dismiss) private var zurueck
+    @State private var alt = ""
+    @State private var neu = ""
+    @State private var neu2 = ""
+    @State private var meldung: String?
+    @State private var arbeitet = false
+    @State private var fertig = false
+
+    var body: some View {
+        List {
+            Section {
+                SecureField("Aktuelles Passwort", text: $alt).textContentType(.password)
+                SecureField("Neues Passwort", text: $neu).textContentType(.newPassword)
+                SecureField("Neues Passwort wiederholen", text: $neu2).textContentType(.newPassword)
+            } footer: {
+                if let meldung { Text(meldung).foregroundStyle(Farbe.loeschen) }
+            }
+        }
+        .navigationTitle("Passwort ändern")
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom) {
+            Button { Task { await aendern() } } label: {
+                Text("Passwort ändern").frame(maxWidth: .infinity).padding(.vertical, 6)
+            }
+            .buttonStyle(.glassProminent)
+            .disabled(arbeitet)
+            .padding(.horizontal, 16).padding(.bottom, 8)
+        }
+        .alert("Passwort geändert", isPresented: $fertig) {
+            Button("OK") { zurueck() }
+        }
+    }
+
+    private func aendern() async {
+        if alt.isEmpty { meldung = "Bitte dein aktuelles Passwort eingeben."; return }
+        if neu.count < 6 { meldung = "Das neue Passwort braucht mindestens 6 Zeichen."; return }
+        if neu != neu2 { meldung = "Die beiden neuen Passwörter sind nicht gleich."; return }
+        if neu == alt { meldung = "Das neue Passwort ist dasselbe wie das alte."; return }
+        arbeitet = true
+        meldung = await Self.setzen(alt: alt, neu: neu)
+        arbeitet = false
+        if meldung == nil { fertig = true }
+    }
+
+    nonisolated static func setzen(alt: String, neu: String) async -> String? {
+        guard let u = Auth.auth().currentUser, let mail = u.email else { return "Nicht angemeldet." }
+        do {
+            _ = try await u.reauthenticate(with: EmailAuthProvider.credential(withEmail: mail, password: alt))
+            try await u.updatePassword(to: neu)
+            return nil
+        } catch {
+            switch AuthErrorCode(rawValue: (error as NSError).code) {
+            case .wrongPassword, .invalidCredential: return "Das aktuelle Passwort stimmt nicht."
+            case .tooManyRequests: return "Zu viele Versuche – bitte später erneut."
+            case .weakPassword: return "Das neue Passwort ist zu schwach."
+            case .networkError: return "Zum Ändern bitte online gehen."
+            default: return "Ändern fehlgeschlagen."
+            }
+        }
+    }
+}
+
+// MARK: Privatsphäre
+
+struct PrivatsphaereEinstellungen: View {
+    let uid: String
+    @State private var neuPrivat = GeraeteEinstellung.neuPrivat
+    @State private var teilen = GeraeteEinstellung.empfehlungenTeilen
+    @State private var storyStunden = 48
+    @State private var fehler: String?
+
+    private var profil: Profil? { ProfilLader.shared.profil(uid) }
+
+    var body: some View {
+        List {
+            Section("Stories") {
+                Picker("Stories sichtbar", selection: Binding(get: { storyStunden }, set: { storyDauer($0) })) {
+                    Text("24 h").tag(24)
+                    Text("48 h").tag(48)
+                }
+            }
+            Section {
+                Picker("Neues startet als", selection: Binding(get: { neuPrivat }, set: { neuPrivat = $0; GeraeteEinstellung.neuPrivat = $0 })) {
+                    Text("Reise").tag(false)
+                    Text("Privat").tag(true)
+                }
+                Toggle(isOn: Binding(get: { teilen }, set: { teilen = $0; GeraeteEinstellung.empfehlungenTeilen = $0 })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Veröffentlichte Orte teilen")
+                        Text("Nur Orte, die du unter „Sichtbarkeit“ bewusst veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.")
+                            .font(.footnote).foregroundStyle(Farbe.leise)
+                    }
+                }
+                Toggle(isOn: Binding(get: { !(profil?.versteckt ?? false) }, set: { v in Task { await setzen(["hide": !v]) } })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("In der Suche auffindbar")
+                        Text("Aus: Nur Freunde finden dich über deinen Namen.").font(.footnote).foregroundStyle(Farbe.leise)
+                    }
+                }
+            } header: {
+                Text("Wer deine Inhalte sieht")
+            } footer: {
+                Text("„Neues startet als“ gilt für neue Orte und Fotos von diesem Gerät.")
+            }
+            Section("Wer mit dir in Kontakt kommt") {
+                kontakt("msg", "Wer dir schreiben darf")
+                kontakt("inv", "Wer dich zu Reisen einladen darf")
+            }
+            ChatPrivatsphaere(uid: uid)
+            Section("Personen") {
+                NavigationLink(value: FreundeZiel()) { Label("Freunde", systemImage: "person.2") }
+                NavigationLink(value: EinstellungenZiel(seite: .blockiert)) {
+                    LabeledContent {
+                        Text("\(Sicherheit.shared.blockiert.count)")
+                    } label: {
+                        Label("Blockiert", systemImage: "nosign")
+                    }
+                }
+            }
+            if let fehler { Section { Text(fehler).foregroundStyle(Farbe.loeschen) } }
+        }
+        .navigationTitle("Privatsphäre")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            let lokal = UserDefaults.standard.integer(forKey: "rp-stdur-\(uid)")
+            storyStunden = lokal == 24 ? 24 : 48
+        }
+    }
+
+    /// Web pvGet: msg Standard „Freunde“, inv Standard „Alle“
+    private func kontakt(_ k: String, _ titel: String) -> some View {
+        let v = ProfilLader.shared.profil(uid)?.kontakt[k] ?? (k == "msg" ? "f" : "a")
+        return Picker(titel, selection: Binding(get: { v == "a" ? "a" : "f" }, set: { neu in Task { await pvSetzen(k, neu) } })) {
+            Text("Freunde").tag("f")
+            Text("Alle").tag("a")
+        }
+    }
+
+    /// merge: true führt Maps zusammen – rd/on bleiben erhalten
+    private func pvSetzen(_ k: String, _ v: String) async {
+        await setzen(["pv": [k: v]])
+    }
+
+    private func setzen(_ felder: [String: Any]) async {
+        do { try await Firestore.firestore().collection("profiles").document(uid).setData(felder, merge: true); fehler = nil }
+        catch { fehler = "Ändern fehlgeschlagen." }
+    }
+
+    private func storyDauer(_ h: Int) {
+        storyStunden = h
+        UserDefaults.standard.set(h, forKey: "rp-stdur-\(uid)")
+        Task {
+            try? await Firestore.firestore().collection("users").document(uid).collection("cfg").document("story").setData(["dur": h], merge: true)
+        }
+    }
+}
+
+struct BlockiertSeite: View {
+    @State private var fehler: String?
+    private var s: Sicherheit { Sicherheit.shared }
+
+    var body: some View {
+        List {
+            if s.liste.isEmpty {
+                ContentUnavailableView("Niemand blockiert", systemImage: "nosign")
+                    .listRowBackground(Color.clear)
+            } else {
+                Section {
+                    ForEach(s.liste, id: \.uid) { b in
+                        HStack(spacing: 12) {
+                            ProfilBild(uid: b.uid, groesse: 36)
+                            Text(b.name.isEmpty ? ProfilLader.shared.name(b.uid) : b.name).lineLimit(1)
+                            Spacer()
+                            Button("Freigeben") {
+                                Task {
+                                    do { try await s.freigeben(b.uid) } catch { fehler = "Freigeben fehlgeschlagen." }
+                                }
+                            }
+                            .buttonStyle(.glass)
+                        }
+                    }
+                } footer: {
+                    Text(fehler ?? "Blockierte können dir nicht schreiben, dich nicht anfragen und dein Profil nicht öffnen. Sie werden nicht benachrichtigt.")
+                }
+            }
+        }
+        .navigationTitle("Blockiert")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

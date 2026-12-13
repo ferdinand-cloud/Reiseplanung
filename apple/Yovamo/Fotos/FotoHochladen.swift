@@ -86,7 +86,7 @@ enum FotoHochladen {
     }
 
     /// Fotos an einen bestehenden Ort (`addPhotos`). Liefert die Zahl der hinzugefügten Fotos.
-    static func anOrt(_ modell: ReiseModell, ort: String, dateien: [FotoDatei], privat: Bool = false) async throws -> Int {
+    static func anOrt(_ modell: ReiseModell, ort: String, dateien: [FotoDatei], privat: Bool = GeraeteEinstellung.neuPrivat) async throws -> Int {
         guard modell.darfSchreiben, let r = modell.reise else { throw Fehler.beobachter }
         let ich = Auth.auth().currentUser?.uid ?? ""
         // Foto-Dokument wie phFlush: privat auch, wenn der Ort privat ist; dann für die Beobachter des Orts freigegeben (privTo)
@@ -113,6 +113,7 @@ enum FotoHochladen {
                                    wann: $0.wann.map { $0.timeIntervalSince1970 * 1000 })
         }
         let reiseTage = r.tage.map(\.schluessel)
+        let neuPrivat = GeraeteEinstellung.neuPrivat
         var n = 0
         for g in FotoEinordnen.gruppen(aufn, mitMetadaten: mitMetadaten) {
             let wann = g.aktuell ? nil : g.wann.map { Date(timeIntervalSince1970: $0 / 1000) }
@@ -129,7 +130,7 @@ enum FotoHochladen {
             var ids: [String] = []
             for i in g.indizes {
                 let id = FotoEinordnen.kennung("ph")
-                try await hochladen(reise: r.id, foto: id, jpeg: dateien[i].jpeg, ort: spot, ich: ich, privat: false)
+                try await hochladen(reise: r.id, foto: id, jpeg: dateien[i].jpeg, ort: spot, ich: ich, privat: neuPrivat)
                 FotoLader.shared.vormerken(reise: r.id, foto: id, jpeg: dateien[i].jpeg)
                 ids.append(id)
             }
@@ -137,7 +138,9 @@ enum FotoHochladen {
             if let f = await modell.aendernMit({ roh in
                 let mitSpot = FotoEinordnen.fotospot(roh, id: spot, breite: la, laenge: lo, name: name, notiz: notiz,
                                                      tag: tag, reiseTage: reiseTage, zeit: zeit)
-                return FotoEinordnen.anhaengen(mitSpot, ort: spot, fotos: ids, privat: false)
+                // Standard „Privat“ (Einstellungen › Privatsphäre, wie defVisApply): neuer Ort und Fotos starten privat
+                let mitFotos = FotoEinordnen.anhaengen(mitSpot, ort: spot, fotos: ids, privat: neuPrivat)
+                return neuPrivat ? Sichtbarkeit.setzen(mitFotos, ort: spot, neu: .privat, von: ich) : mitFotos
             }) { throw Fehler.reise(f) }
             n += 1
         }

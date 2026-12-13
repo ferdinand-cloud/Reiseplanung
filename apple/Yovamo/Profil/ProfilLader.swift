@@ -19,6 +19,8 @@ nonisolated struct Profil: Equatable, Sendable {
     var bio: String?
     /// Zahl der Freunde, die die Person selbst einträgt (`nFr`), die Liste bleibt privat
     var freunde: Int?
+    /// Kontakt-Einstellungen `pv.msg`/`pv.inv`: „f“ Freunde, „a“ Alle
+    var kontakt: [String: String] = [:]
 
     init() {}
 
@@ -34,6 +36,9 @@ nonisolated struct Profil: Equatable, Sendable {
         let b = (v["bio"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         bio = b.isEmpty ? nil : b
         freunde = (v["nFr"] as? NSNumber)?.intValue
+        if let pv = v["pv"] as? [String: Any] {
+            for k in ["msg", "inv"] { if let x = pv[k] as? String { kontakt[k] = x } }
+        }
     }
 }
 

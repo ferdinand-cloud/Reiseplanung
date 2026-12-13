@@ -44,28 +44,14 @@ struct ProfilSeite: View {
                 }
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        if let mail = konto.email { Text(mail) }
-                        // Rechtliches wie Web-App (Hilfe und Info › Rechtliches); Pflicht im App Store (docs/STORE.md 1.2, 5.1.1)
-                        Section("Rechtliches") {
-                            Link(destination: Recht.nutzungsbedingungen) { Label("Nutzungsbedingungen", systemImage: "doc.text") }
-                            Link(destination: Recht.datenschutz) { Label("Datenschutz", systemImage: "hand.raised") }
-                            Link(destination: Recht.impressum) { Label("Impressum und Kontakt", systemImage: "info.circle") }
-                        }
-                        Button("Konto löschen", systemImage: "trash", role: .destructive) { kontoLoeschen = true }
-                        Button("Abmelden", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
-                            MitteilungenModell.shared.stoppen()
-                            FreundeModell.shared.stoppen()
-                            ProfilLader.shared.allesStoppen()
-                            konto.abmelden()
-                        }
-                    } label: {
+                    NavigationLink(value: EinstellungenZiel()) {
                         Image(systemName: "gearshape")
                     }
                     .accessibilityLabel("Konto und Einstellungen")
                 }
             }
             .profilZiele(uid: uid, beitraege: beitraege.beitraege)
+            .einstellungenZiele(uid: uid, abmelden: abmelden, kontoLoeschen: { kontoLoeschen = true })
             .navigationDestination(for: ReiseKopf.self) { kopf in
                 ReiseAnsicht(kopf: kopf, uid: uid)
             }
@@ -85,10 +71,7 @@ struct ProfilSeite: View {
         .sheet(isPresented: $kontoLoeschen) {
             KontoLoeschenBereich {
                 kontoLoeschen = false
-                MitteilungenModell.shared.stoppen()
-                FreundeModell.shared.stoppen()
-                ProfilLader.shared.allesStoppen()
-                konto.abmelden()
+                abmelden()
             }
         }
         .task(id: uid) {
@@ -98,6 +81,13 @@ struct ProfilSeite: View {
             // eigene veröffentlichte Orte: recs/{ich} (so wie Freunde sie sehen)
             beitraege.laden(uid: uid, alsFreund: true)
         }
+    }
+
+    private func abmelden() {
+        MitteilungenModell.shared.stoppen()
+        FreundeModell.shared.stoppen()
+        ProfilLader.shared.allesStoppen()
+        konto.abmelden()
     }
 
     private var titel: String {
