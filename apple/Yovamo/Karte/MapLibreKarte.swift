@@ -32,7 +32,15 @@ nonisolated struct KartenInhalt: Equatable, Sendable {
         let art: LinienArt
         let punkte: [Koord]
     }
+    /// Weitere Orte der Reise (Kartenmenü: Gemerkt, Alle Orte, Besucht): kleiner Punkt, Tagesfarbe bzw. grau
+    nonisolated struct Punkt: Equatable, Sendable {
+        let id: String
+        let farbe: UInt32
+        let erledigt: Bool
+        let lage: Koord
+    }
     var stopps: [Stopp] = []
+    var punkte: [Punkt] = []
     var linien: [Linie] = []
     var gewaehlt: String?
 }
@@ -112,6 +120,12 @@ struct MapLibreKarte: UIViewRepresentable {
     var markenAnsicht: (KartenMarke) -> AnyView = { _ in AnyView(EmptyView()) }
     var stoppGetippt: (String?) -> Void = { _ in }
     var markeGetippt: (KartenMarke) -> Void = { _ in }
+    /// Orte der Grundkarte (Cafés, Lokale, Sehenswertes … aus OpenStreetMap) zeigen (Kartenmenü „Cafés, Lokale & Sehenswertes“)
+    var orteZeigen = false
+    /// ÖPNV-Linien der Linienkarte (Kartenmenü „ÖPNV“)
+    var oepnvZeigen = false
+    /// Tipp auf einen Ort der Grundkarte: Name, Lage, Web-Kategorie
+    var ortGetippt: (String, Double, Double, String) -> Void = { _, _, _, _ in }
     var kameraFertig: () -> Void = {}
 
     func makeCoordinator() -> Koordinator { Koordinator() }
@@ -145,6 +159,13 @@ struct MapLibreKarte: UIViewRepresentable {
     final class Koordinator: NSObject {
         var eltern: MapLibreKarte?
         private var stilFertig = false
+        private let linien = LinienkarteEbene()
+        private var oepnvGezeigt: Bool?
+        func linienAbgleichen(_ m: MLNMapView) {
+            guard stilFertig, let e = eltern else { return }
+            oepnvGezeigt = e.oepnvZeigen
+            linien.abgleichen(m, an: e.oepnvZeigen, unter: m.style?.layer(withIdentifier: Ebene.wegVoll))
+        }
         private var gezeichnet: KartenInhalt?
         private var markenStand: [String: MarkenPunkt] = [:]
 
@@ -176,17 +197,30 @@ struct MapLibreKarte: UIViewRepresentable {
             guard let m = g.view as? MLNMapView, stilFertig else { return }
             let p = g.location(in: m)
             let r = CGRect(x: p.x - 14, y: p.y - 14, width: 28, height: 28)
-            let f = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.stoppKreis])
+            let f = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.stoppKreis, Ebene.punktKreis])
+            if f.isEmpty, eltern?.orteZeigen == true,
+               let o = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.orte]).first,
+               let name = (o.attribute(forKey: "name:latin") ?? o.attribute(forKey: "name")) as? String, !name.isEmpty {
+                let k = o.coordinate
+                let gruppe = OrteEbene.gruppe(klasse: o.attribute(forKey: "class") as? String, unter: o.attribute(forKey: "subclass") as? String)
+                eltern?.ortGetippt(name, k.latitude, k.longitude, gruppe == "food" ? "shop" : gruppe)
+                return
+            }
             eltern?.stoppGetippt(f.first?.attribute(forKey: "id") as? String)
         }
 
         func anwenden(_ m: MLNMapView) {
             mindestZoom(m)
             markenAbgleichen(m)
+            if stilFertig, let e = eltern, let l = m.style?.layer(withIdentifier: Ebene.orte), l.isVisible != e.orteZeigen {
+                l.isVisible = e.orteZeigen
+            }
+            if stilFertig, let e = eltern, oepnvGezeigt != e.oepnvZeigen { linienAbgleichen(m) }
             guard stilFertig, let e = eltern, gezeichnet != e.inhalt, let stil = m.style else { return }
             gezeichnet = e.inhalt
             (stil.source(withIdentifier: Ebene.stoppQuelle) as? MLNShapeSource)?.shape = Self.stoppForm(e.inhalt)
             (stil.source(withIdentifier: Ebene.linienQuelle) as? MLNShapeSource)?.shape = Self.linienForm(e.inhalt)
+            (stil.source(withIdentifier: Ebene.punktQuelle) as? MLNShapeSource)?.shape = Self.punktForm(e.inhalt)
         }
 
         // MARK: Ebenen
@@ -195,6 +229,9 @@ struct MapLibreKarte: UIViewRepresentable {
             static let stoppQuelle = "yv-stopps"
             static let linienQuelle = "yv-linien"
             static let stoppKreis = "yv-stopp-kreis"
+            static let orte = "yv-orte"
+            static let punktQuelle = "yv-punkte"
+            static let punktKreis = "yv-punkt-kreis"
             static let stoppZahl = "yv-stopp-zahl"
             static let wegVoll = "yv-weg-voll"
             static let wegStrich = "yv-weg-strich"
@@ -233,6 +270,20 @@ struct MapLibreKarte: UIViewRepresentable {
             for l in ebenen {
                 if let namen { stil.insertLayer(l, below: namen) } else { stil.addLayer(l) }
             }
+            OrteEbene.anlegen(stil, sichtbar: eltern?.orteZeigen ?? false)
+
+            // weitere Orte der Reise unter den Stopps (Web: kleine Punkte für Gemerkt/andere Tage)
+            let pq = MLNShapeSource(identifier: Ebene.punktQuelle, shape: nil, options: nil)
+            stil.addSource(pq)
+            let punkt = MLNCircleStyleLayer(identifier: Ebene.punktKreis, source: pq)
+            punkt.circleRadius = NSExpression(mglJSONObject: ["case", ["get", "gewaehlt"], 9, 6])
+            punkt.circleColor = farbe
+            punkt.circleStrokeColor = NSExpression(forConstantValue: UIColor.white)
+            punkt.circleStrokeWidth = NSExpression(forConstantValue: 2)
+            punkt.circleOpacity = NSExpression(mglJSONObject: ["case", ["get", "erledigt"], 0.55, 1])
+            punkt.circleStrokeOpacity = punkt.circleOpacity
+            punkt.circlePitchAlignment = NSExpression(forConstantValue: "viewport")
+            stil.addLayer(punkt)
 
             let kreis = MLNCircleStyleLayer(identifier: Ebene.stoppKreis, source: sq)
             kreis.circleRadius = NSExpression(mglJSONObject: ["case", ["get", "gewaehlt"], 16, 13])
@@ -269,6 +320,14 @@ struct MapLibreKarte: UIViewRepresentable {
                  "geometry": ["type": "Point", "coordinates": [s.lage.laenge, s.lage.breite]],
                  "properties": ["id": s.id, "nummer": s.nummer, "farbe": hex(s.farbe),
                                 "erledigt": s.erledigt, "gewaehlt": s.id == i.gewaehlt]]
+            })
+        }
+
+        static func punktForm(_ i: KartenInhalt) -> MLNShape? {
+            form(i.punkte.map { p in
+                ["type": "Feature",
+                 "geometry": ["type": "Point", "coordinates": [p.lage.laenge, p.lage.breite]],
+                 "properties": ["id": p.id, "farbe": hex(p.farbe), "erledigt": p.erledigt, "gewaehlt": p.id == i.gewaehlt]]
             })
         }
 
@@ -336,9 +395,11 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
         mindestZoom(mapView)
         anwenden(mapView)
         eltern?.steuerung.bereit = true
+        linienAbgleichen(mapView)
     }
 
     func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
+        linienAbgleichen(mapView)
         eltern?.kameraFertig()
     }
 

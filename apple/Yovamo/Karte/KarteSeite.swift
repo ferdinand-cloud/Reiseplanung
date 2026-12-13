@@ -44,8 +44,17 @@ struct KarteSeite: View {
     @State private var wartenderTag: String??
     /// Plus-Fächer offen (Web: #addMenu.kvfan); Karte dahinter unscharf, Tipp daneben schließt
     @State private var plusOffen = false
+    /// Sichtbare Breite der Karte in Metern (für Sammelkreise in der Welt), gesetzt nach jeder Kamerabewegung
+    @State private var kartenBreiteM: Double = 20_000_000
     @State private var mediathekOffen = false
     @State private var kameraOffen = false
+    @State private var standortOffen = false
+    /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
+    @AppStorage("karte.orte") private var orteZeigen = false
+    @AppStorage("karte.oepnv") private var oepnvZeigen = true
+    @AppStorage("karte.gemerkt") private var gemerktZeigen = true
+    @AppStorage("karte.besucht") private var besuchtZeigen = true
+    @AppStorage("karte.alleOrte") private var alleOrteZeigen = false
     @State private var plusStand: FotoFortschritt?
 
     nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { ort.id } }
@@ -87,6 +96,9 @@ struct KarteSeite: View {
                     }
                     .ignoresSafeArea()
                 }
+                .sheet(isPresented: $standortOffen) {
+                    StandortSetzenBlatt(modell: modell) { t in plusStand = FotoFortschritt(text: t, fertig: true) }
+                }
                 .fotoFortschritt($plusStand)
                 .modifier(KartenStart(seite: self))
                 .overlay {
@@ -107,6 +119,7 @@ struct KarteSeite: View {
             if let vorschau {
                 modell.vorschauStarten(vorschau, ich: uid)
                 tag = Self.startTag(k) ?? vorschau.tage.first?.schluessel
+                orteZeigen = vorschauStart == "orte"
                 try? await Task.sleep(for: .milliseconds(600))
                 switch vorschauStart {
                 case "reise-menue": blatt = .reiseMenue
@@ -167,7 +180,17 @@ struct KarteSeite: View {
                       markenAnsicht: { markenAnsicht($0) },
                       stoppGetippt: { id in if let id { auswahl = id } },
                       markeGetippt: { markeGetippt($0) },
-                      kameraFertig: { FreundeStandort.shared.kartenBreite = steuerung.breiteMeter })
+                      orteZeigen: orteZeigen && !welt,
+                      oepnvZeigen: oepnvZeigen && !welt,
+                      ortGetippt: { name, la, lo, kat in
+                          suchZiel = OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat)
+                      },
+                      kameraFertig: {
+                          let b = steuerung.breiteMeter
+                          FreundeStandort.shared.kartenBreite = b
+                          // nur bei deutlicher Änderung neu bündeln (sonst zeichnet jede kleine Bewegung alle Marken neu)
+                          if abs(log2(max(1, b) / max(1, kartenBreiteM))) > 0.4 { kartenBreiteM = b }
+                      })
             .ignoresSafeArea()
             .overlay(alignment: .bottomLeading) {
                 // Hinweis sichtbar ohne Antippen (OSM/OpenFreeMap-Bedingungen)
@@ -195,6 +218,20 @@ struct KarteSeite: View {
                 i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: r.erledigt(o.id), lage: K(breite: la, laenge: lo)))
             }
         }
+        // weitere Orte (Kartenmenü): Gemerkt = nicht eingeplant (grau), Alle Orte = andere Tage (Tagesfarbe),
+        // Besucht & Fotospots aus = erledigte weglassen
+        for o in r.orte.values where !gesehen.contains(o.id) && !o.istPlatzhalter && o.unterortVon == nil {
+            guard let la = o.breite, let lo = o.laenge, o.art != "hotel" else { continue }
+            let erl = r.erledigt(o.id)
+            if erl && !besuchtZeigen { continue }
+            if let t = r.tag(von: o.id) {
+                guard alleOrteZeigen || (erl && besuchtZeigen && o.art == "photo"),
+                      let tg = r.tage.first(where: { $0.schluessel == t }) else { continue }
+                i.punkte.append(.init(id: o.id, farbe: Farbe.tagHex(tg.nummer), erledigt: erl, lage: K(breite: la, laenge: lo)))
+            } else if gemerktZeigen {
+                i.punkte.append(.init(id: o.id, farbe: 0x8A949E, erledigt: erl, lage: K(breite: la, laenge: lo)))
+            }
+        }
         if let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
             for w in tagesWege {
                 guard let l = wegeModell.linien[w.id] else { continue }
@@ -218,8 +255,13 @@ struct KarteSeite: View {
         typealias K = KartenInhalt.Koord
         var m: [KartenMarke] = []
         if welt {
-            for p in weltPunkte {
-                m.append(.init(id: "w|\(p.art)|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge)))
+            for g in weltGruppen {
+                if g.count == 1, let p = g.first {
+                    m.append(.init(id: "w|\(p.art)|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge)))
+                } else if let p = g.first {
+                    let la = g.map(\.breite).reduce(0, +) / Double(g.count), lo = g.map(\.laenge).reduce(0, +) / Double(g.count)
+                    m.append(.init(id: "c|\(g.count)|\(p.id)", lage: K(breite: la, laenge: lo)))
+                }
             }
         }
         if vorschau == nil {
@@ -229,6 +271,21 @@ struct KarteSeite: View {
         }
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
         return m
+    }
+
+    /// Sammelkreise wie Apple/Web (Ferdinand: „nichts berührt sich“, clPlan): Ziele näher als ein Zehntel der
+    /// sichtbaren Kartenbreite werden zu einem Kreis mit Zahl gebündelt
+    private var weltGruppen: [[WeltModell.Punkt]] {
+        let r = kartenBreiteM / 10
+        var gruppen: [[WeltModell.Punkt]] = []
+        for p in weltPunkte {
+            if let i = gruppen.firstIndex(where: { g in
+                let q = g[0]
+                let dx = (p.laenge - q.laenge) * 111_320 * cos(p.breite * .pi / 180), dy = (p.breite - q.breite) * 110_574
+                return dx * dx + dy * dy < r * r
+            }) { gruppen[i].append(p) } else { gruppen.append([p]) }
+        }
+        return gruppen
     }
 
     /// Reiseziele in der Welt; in der Vorschau aus der Beispielreise (dort lädt kein Firestore)
@@ -253,6 +310,16 @@ struct KarteSeite: View {
                 .frame(width: 16, height: 16)
                 .shadow(radius: 2)
                 .padding(8))
+        case "c":
+            // Sammelkreis (Web 15-welt): weißer Kreis, Ring in Akzentfarbe, Anzahl
+            return AnyView(Text(teile.count > 1 ? teile[1] : "")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Farbe.text)
+                .frame(width: 34, height: 34)
+                .background(Color.white, in: Circle())
+                .overlay(Circle().stroke(Farbe.akzent, lineWidth: 2.5))
+                .shadow(color: .black.opacity(0.18), radius: 4, y: 1)
+                .padding(6))
         case "f":
             if let g = FreundeStandort.shared.gruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
                 return AnyView(FreundeGruppeBild(gruppe: g))
@@ -279,6 +346,12 @@ struct KarteSeite: View {
             if let p = weltPunkte.first(where: { $0.id == pid }) {
                 gewaehlteId = p.reise
                 welt = false
+            }
+        case "c":
+            // Sammelkreis: auf seine Ziele zoomen
+            let erster = teile.count > 2 ? teile[2] : ""
+            if let g = weltGruppen.first(where: { $0.first?.id == erster }) {
+                steuerung.zeigen(g.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) })
             }
         case "f":
             if let g = FreundeStandort.shared.gruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
@@ -362,7 +435,7 @@ struct KarteSeite: View {
         case .mediathek:
             mediathekOffen = true
         case .standort:
-            plusStand = FotoFortschritt(text: "Standort setzen: noch nicht verfügbar", fertig: true)
+            standortOffen = true
         }
     }
 
