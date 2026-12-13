@@ -6,9 +6,12 @@ import Testing
 struct MitteilungenTests {
     @Test func listeOhneDoppelteNeuesteZuerst() {
         var l = MitteilungenListe()
-        #expect(l.hinzu(Mitteilung(id: "a", art: .comment, von: "u", rest: " x", at: 1)))
-        #expect(l.hinzu(Mitteilung(id: "b", art: .like, von: "u", rest: " y", at: 5)))
-        #expect(!l.hinzu(Mitteilung(id: "a", art: .comment, von: "u", rest: " x", at: 9)))
+        let a1 = l.hinzu(Mitteilung(id: "a", art: .comment, von: "u", rest: " x", at: 1))
+        #expect(a1)
+        let b1 = l.hinzu(Mitteilung(id: "b", art: .like, von: "u", rest: " y", at: 5))
+        #expect(b1)
+        let a2 = l.hinzu(Mitteilung(id: "a", art: .comment, von: "u", rest: " x", at: 9))
+        #expect(!a2)
         #expect(l.items.map(\.id) == ["b", "a"])
         #expect(l.ungelesen == 2)
         l.gelesen("a", true)
