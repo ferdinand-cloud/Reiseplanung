@@ -22,6 +22,7 @@ struct TagesplanSeite: View {
     @State private var platzhalterNeu = false
     @State private var geschlossenHinweis: String?
     @State private var reihenfolgeOffen = false
+    @State private var rueckgaengig: AlteReihenfolge?
     private let infos = OrtInfoDienst.shared
     @State private var rueckblick = false
     @State private var spaeterHinweis = false
@@ -63,6 +64,7 @@ struct TagesplanSeite: View {
             .padding(.bottom, 28)
         }
         .background(Farbe.grund)
+        .overlay(alignment: .bottom) { rueckgaengigHinweis }
         .toolbar(imKartenBereich == nil ? .automatic : .hidden, for: .navigationBar)
         .onChange(of: startTag) { _, neu in tag = neu }
         .ohneLeiste()
@@ -211,7 +213,50 @@ struct TagesplanSeite: View {
         guard l.indices.contains(j) else { return }
         var n = l
         n.swapAt(i, j)
-        reiseAendern(.reihenfolge(tag: t.schluessel, ids: n), modell, frage: $frage, meldung: $meldung)
+        neueReihenfolge(n, alt: l, t)
+    }
+
+    /// Gezogenen Ort `q` an die Stelle von `z` setzen (wie Listen in iOS: nach unten gezogen landet er hinter `z`)
+    private func verschieben(_ q: String, an z: String, _ t: Tag) {
+        let alt = reise.roh["order"]?[t.schluessel]?.textListe ?? []
+        guard let i = alt.firstIndex(of: q), let j = alt.firstIndex(of: z), i != j else { return }
+        var n = alt
+        n.remove(at: i)
+        n.insert(q, at: j)
+        neueReihenfolge(n, alt: alt, t)
+    }
+
+    private func neueReihenfolge(_ n: [String], alt: [String], _ t: Tag) {
+        withAnimation(.smooth) {
+            reiseAendern(.reihenfolge(tag: t.schluessel, ids: n), modell, frage: $frage, meldung: $meldung)
+            rueckgaengig = AlteReihenfolge(tag: t.schluessel, ids: alt)
+        }
+    }
+
+    /// Hinweis „Reihenfolge geändert · Rückgängig“ (Web: Rückgängig nach dem Verschieben), verschwindet nach 5 s
+    @ViewBuilder private var rueckgaengigHinweis: some View {
+        if let r = rueckgaengig {
+            HStack(spacing: 14) {
+                Text("Reihenfolge geändert").font(.system(size: 15)).foregroundStyle(Farbe.text)
+                Button("Rückgängig") {
+                    withAnimation(.smooth) {
+                        reiseAendern(.reihenfolge(tag: r.tag, ids: r.ids), modell, frage: $frage, meldung: $meldung)
+                        rueckgaengig = nil
+                    }
+                }
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Farbe.akzent)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .glassEffect(.regular, in: Capsule())
+            .padding(.bottom, 12)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .task(id: r) {
+                try? await Task.sleep(for: .seconds(5))
+                withAnimation(.smooth) { if rueckgaengig == r { rueckgaengig = nil } }
+            }
+        }
     }
 
     private func tagWahl(_ t: Tag) -> some View {
@@ -369,6 +414,7 @@ struct TagesplanSeite: View {
                 }
             }
             .buttonStyle(.plain)
+            .modifier(Verschiebbar(id: p.id, an: kannAendern) { q in verschieben(q, an: p.id, t) })
         }
     }
 
@@ -429,6 +475,8 @@ struct TagesplanSeite: View {
             }
             .padding(.trailing, 6)
             .contextMenu { if kannAendern { stoppMenue(o, t) } }
+            // Wie Web (12.12.): Halten zeigt das Menü, Finger bewegen hebt den Ort an, Loslassen auf einem anderen sortiert
+            .modifier(Verschiebbar(id: o.id, an: kannAendern) { q in verschieben(q, an: o.id, t) })
             if let w = geschlossen(o, t.schluessel) {
                 Label(w, systemImage: "clock.badge.exclamationmark")
                     .font(.system(size: 12.5, weight: .medium))
@@ -587,6 +635,36 @@ struct TagesLeiste: View {
             .padding(.vertical, 6)
             .onAppear { leser.scrollTo(gewaehlt, anchor: .center) }
             .onChange(of: gewaehlt) { withAnimation(.smooth) { leser.scrollTo(gewaehlt, anchor: .center) } }
+        }
+    }
+}
+
+/// Reihenfolge vor dem Verschieben (für „Rückgängig“)
+private struct AlteReihenfolge: Equatable {
+    let tag: String
+    let ids: [String]
+}
+
+/// Ort im Tagesplan ziehbar und Ablageziel (iOS: Halten hebt an, gemeinsam mit dem Kontextmenü)
+private struct Verschiebbar: ViewModifier {
+    let id: String
+    let an: Bool
+    let fallen: (String) -> Void
+    @State private var ziel = false
+
+    func body(content: Content) -> some View {
+        if an {
+            content
+                .draggable(id)
+                .dropDestination(for: String.self) { ids, _ in
+                    guard let q = ids.first, q != id else { return false }
+                    fallen(q)
+                    return true
+                } isTargeted: { ziel = $0 }
+                .background(ziel ? Farbe.akzent.opacity(0.12) : .clear)
+                .sensoryFeedback(.impact(weight: .light), trigger: ziel) { _, neu in neu }
+        } else {
+            content
         }
     }
 }
