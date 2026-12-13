@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import FirebaseFirestore
+import FirebaseStorage
 import YovamoKern
 
 /// Ein offener Chat: die letzten 100 Nachrichten live (`chQ`), ältere beim Hochscrollen (`chOlder`),
@@ -88,4 +89,67 @@ final class GespraechModell {
     }
 
     func nachricht(_ id: String) -> ChatNachricht? { nachrichten.first { $0.id == id } }
+
+    // MARK: Senden (Freigabe Ferdinand 13.12.2026)
+
+    private(set) var sendeFehler: String?
+    @ObservationIgnored private var tippenAt: Int64 = 0
+
+    private var chatRef: DocumentReference { Firestore.firestore().collection("chats").document(cid) }
+
+    /// Text senden: Chat-Dokument (at, last, typ) und Nachricht in einem Schritt (`chCommit`).
+    /// Die Nachricht erscheint sofort (Firestore zeigt eigene Schreibvorgänge vorab); scheitert es, kommt der Text zurück.
+    func senden(text: String, antwortAuf: ChatNachricht?, ich: String, meinName: String, partner: String, partnerName: String) async -> Bool {
+        let t = ChatSenden.bereinigt(text)
+        guard !t.isEmpty, !ich.isEmpty else { return false }
+        let at = ChatLogik.jetztMs()
+        tippenAt = 0
+        let b = Firestore.firestore().batch()
+        b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: meinName, partner: partner, partnerName: partnerName,
+                                        at: at, letzteText: t), forDocument: chatRef, merge: true)
+        b.setData(ChatSenden.textNachricht(von: ich, text: t, at: at, antwortAuf: antwortAuf), forDocument: msgs.document())
+        do {
+            try await b.commit()
+            sendeFehler = nil
+            return true
+        } catch {
+            sendeFehler = (error as NSError).code == FirestoreErrorCode.Code.permissionDenied.rawValue
+                ? "Nicht gesendet: keine Berechtigung" : "Nicht gesendet. Bitte erneut versuchen."
+            return false
+        }
+    }
+
+    func setzeFehler(_ error: Error, was: String) {
+        let ns = error as NSError
+        if ns.domain == FirestoreErrorDomain && ns.code == FirestoreErrorCode.Code.permissionDenied.rawValue
+            || ns.domain == StorageErrorDomain && ns.code == StorageErrorCode.unauthorized.rawValue {
+            sendeFehler = "\(was) nicht gesendet: keine Berechtigung (Speicher-Regeln noch nicht veröffentlicht?)"
+        } else {
+            sendeFehler = "\(was) nicht gesendet. Bitte erneut versuchen."
+        }
+    }
+
+    func setzeText(_ t: String?) { sendeFehler = t }
+
+    /// Reaktion setzen/ändern; gleiche erneut = entfernen (`chReact`, Regeln: nur der eigene Eintrag in rx)
+    func reagieren(_ m: ChatNachricht, emoji: String, ich: String) {
+        let neu = ChatSenden.reaktion(alt: m.reaktionen[ich], neu: emoji)
+        msgs.document(m.id).updateData(["rx.\(ich)": neu])
+    }
+
+    /// „Tippt …“: höchstens alle 4 s `typ.{uid}` = jetzt, leer = 0 (`chTypPing`/`chTypStop`)
+    func tippen(_ text: String, ich: String) {
+        guard !ich.isEmpty else { return }
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { tippenStopp(ich: ich); return }
+        let jetzt = ChatLogik.jetztMs()
+        guard jetzt - tippenAt >= ChatSenden.tippenAbstand else { return }
+        tippenAt = jetzt
+        chatRef.updateData(["typ.\(ich)": jetzt])
+    }
+
+    func tippenStopp(ich: String) {
+        guard tippenAt > 0, !ich.isEmpty else { return }
+        tippenAt = 0
+        chatRef.updateData(["typ.\(ich)": 0])
+    }
 }

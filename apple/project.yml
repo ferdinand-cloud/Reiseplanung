@@ -43,6 +43,8 @@ targets:
         product: FirebaseFirestore
       - package: Firebase
         product: FirebaseStorage
+      - package: Firebase
+        product: FirebaseAppCheck
       - package: YovamoKern
     settings:
       base:
@@ -57,6 +59,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.travel
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Für Sprachnachrichten im Chat."
   YovamoTests:
     type: bundle.unit-test
     platform: iOS

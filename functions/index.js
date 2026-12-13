@@ -6,6 +6,8 @@
       und bei Antworten auf eigene Kommentare (Ferdinand 10.12.2026, F4)
    5) pubVergleich: Privatsphäre-Filter parallel auf dem Server nachrechnen und mit dem Stand der App vergleichen
       (Schritt 4 Backend-Plan, nur lesen + Zählung in srv/pubvergleich, ändert keine Reise)
+   6) pubSchreiben: schreibt die öffentliche Fassung einer Reise und die Freigaben je Beobachter selbst, wenn eine App
+      nur trips/{id}/priv/data geändert hat (iPhone-App; Schritt 4 Phase 2, 13.12.2026). Web-Schreibvorgänge: nichts zu tun.
 
    Kostenbremsen im Code: wenige Instanzen (maxInstances), kleiner Speicher, keine Wiederholung bei Fehlern,
    höchstens MAX_EMPF Empfänger und MAX_GERAETE Geräte je Person, alte Ereignisse werden übersprungen.
@@ -27,6 +29,7 @@ import { faellig, beobachter, reiseAus, reiseNachricht, markiert, markiertNachri
 
 import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS } from "./lib/mitteilung-logik.js";
 import { vergleiche } from "./lib/pub-vergleich.js";
+import { planen, freigabe, gleich } from "./lib/pub-schreiben.js";
 
 initializeApp();
 const db = getFirestore();
@@ -476,4 +479,31 @@ export const pubVergleich = onDocumentWritten({ document: "trips/{tid}", retry: 
   if(r.art === "uebersprungen") upd.gruende = { [r.grund]: FieldValue.increment(1) };
   await db.doc("srv/pubvergleich").set(upd, { merge: true });
   if(r.art === "anders") logger.warn("pubVergleich: Abweichung", { schluessel: r.schluessel });
+});
+
+/* ---------- 6) Privatsphäre-Filter auf dem Server (Schritt 4 Phase 2, 13.12.2026) ----------
+   Auslöser priv/data. Ist priv/data neuer als die Reise (nur die iPhone-App schreibt so), rechnet der Server
+   json = pubOf(voll) und share/{beobachter} = shareFor(voll, beobachter) – in einer Transaktion mit dem
+   AKTUELLEN Stand beider Dokumente (Ereignisse kommen mindestens einmal und nicht in Reihenfolge, daher nie den
+   Ereignis-Inhalt verwenden). Schreibt die Web-App (Reise + priv/data mit gleichem updatedAt), passiert nichts. */
+export const pubSchreiben = onDocumentWritten({ document: "trips/{tid}/priv/data", retry: false, serviceAccount: SA_PUSH, maxInstances: 2, timeoutSeconds: 30 }, async (ev) => {
+  const nach = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
+  if(!nach || !nach.json) return; // gelöscht oder leer
+  const tid = ev.params.tid, tripRef = db.doc(`trips/${tid}`), privRef = db.doc(`trips/${tid}/priv/data`);
+  const r = await db.runTransaction(async (tx) => {
+    const [ts, ps] = await Promise.all([tx.get(tripRef), tx.get(privRef)]);
+    const plan = planen(ts.exists ? ts.data() : null, ps.exists ? ps.data() : null, Date.now());
+    if(plan.art !== "schreiben") return plan;
+    const refs = plan.beob.map((u) => db.doc(`trips/${tid}/share/${u}`));
+    const alt = refs.length ? await tx.getAll(...refs) : [];
+    let n = 0;
+    plan.beob.forEach((u, i) => {
+      const js = freigabe(plan.voll, u, plan.tag), a = alt[i] && alt[i].exists ? alt[i].data() : null;
+      if(gleich(a ? a.json : "", js)) return;
+      tx.set(refs[i], { json: js, updatedAt: Date.now() }); n++;
+    });
+    tx.set(tripRef, plan.reise, { merge: true });
+    return { art: "geschrieben", freigaben: n };
+  });
+  if(r.art === "geschrieben") logger.info("pubSchreiben: öffentliche Fassung vom Server", { freigaben: r.freigaben });
 });

@@ -173,4 +173,33 @@ struct ChatTests {
         #expect(ChatLogik.passt("Hannah", suche: "@han"))
         #expect(!ChatLogik.passt("Max", suche: "han"))
     }
+
+    @Test func sendenFelder() {
+        let z = ChatSenden.chatFelder(cid: "aaa_bbb", ich: ich, meinName: "Ferdinand", partner: du, partnerName: "Hannah",
+                                      at: 5, letzteText: String(repeating: "x", count: 200))
+        #expect(z["members"] as? [String] == ["aaa", "bbb"])
+        #expect((z["names"] as? [String: String])?["bbb"] == "Hannah")
+        #expect(((z["last"] as? [String: Any])?["t"] as? String)?.count == 140)
+        #expect(z["read"] == nil)
+        let g = ChatSenden.chatFelder(cid: "gabc", ich: ich, meinName: "F", partner: "", partnerName: "", at: 5, letzteText: "Hi")
+        #expect(g["members"] == nil)
+        #expect(g["names"] == nil)
+        let ziel = msg("z", ["from": "bbb", "at": 1, "t": "  Kommst\n du?  "])
+        let m = ChatSenden.textNachricht(von: ich, text: "Ja", at: 9, antwortAuf: ziel)
+        #expect((m["re"] as? [String: Any])?["t"] as? String == "Kommst du?")
+        #expect(ChatSenden.bereinigt("  hallo \n") == "hallo")
+        #expect(ChatSenden.reaktion(alt: "👍", neu: "👍") == "")
+        #expect(ChatSenden.reaktion(alt: nil, neu: "👍") == "👍")
+    }
+
+    @Test func sprachHilfen() {
+        #expect(ChatSenden.dauerText(72.4) == "1:12")
+        #expect(ChatSenden.dauerText(5) == "0:05")
+        #expect(ChatSenden.welle([0.1, 0.5, 1.0], dauer: 1).count == 18)
+        #expect(ChatSenden.welle([0.1, 0.5, 1.0], dauer: 1).contains("9"))
+        #expect(ChatSenden.teile("abcdefg", groesse: 3) == ["abc", "def", "g"])
+        let vo = msg("v", ["from": "aaa", "at": 1, "vo": d(["id": "vo1", "st": 1, "n": 0, "d": 3])])
+        #expect(vo.sprache?.imSpeicher == true)
+        #expect(ChatSenden.zitatText(vo) == "Sprachnachricht · 0:03")
+    }
 }

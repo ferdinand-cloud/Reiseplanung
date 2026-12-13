@@ -17312,6 +17312,32 @@ await test("Mitteilungen für Beobachter (10.12.): einmal fragen (Home-Bildschir
   ok(await rp(`!!jp && jp.pid==="p1"`), "?reise=…&ort= öffnet den Ort nicht: "+await rp(`JSON.stringify(jp && jp.pid)`));
 });
 
+await test("Beobachter-Start Wetter (13.12.2026): MET Norway statt Open-Meteo (kommerziell), Ortszeit aus Zeitzone, Quellenhinweis sichtbar", async () => {
+  const MQ = [], OM = [];
+  await page.route(/api\.open-meteo\.com/, rt => { OM.push(rt.request().url()); return rt.abort(); });
+  await page.route(/api\.met\.no/, rt => { MQ.push(rt.request()); return rt.fulfill({ contentType:"application/json", headers:{"access-control-allow-origin":"*"},
+    body:JSON.stringify({properties:{timeseries:[{time:"2026-12-13T13:00:00Z", data:{instant:{details:{air_temperature:4.6}}, next_1_hours:{summary:{symbol_code:"lightrainshowers_day"}}}}]}}) }); });
+  await seed();
+  const DK = `function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }`;
+  await rp(`(function(){ ${DK} META.t_test = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[]}; OWNN.u_o = "lena"; KNOWN.t_test = 1;
+    var t = T(); t.start = dk(-2); t.end = dk(3); t.orte = [{id:"o1", n:"New York", la:40.7128, lo:-74.006, from:dk(-2), to:dk(3)}]; OBS.wx = {}; dirty(); renderAll(); return stsShow(true); })()`);
+  await page.waitForFunction(() => window.__rp(`(function(){ var w = document.querySelector("#stsBox .obs-wx"); return !!w && !w.hidden && /°/.test(w.textContent); })()`), null, {timeout:6000}).catch(() => {});
+  const w = await rp(`(function(){ var w = document.querySelector("#stsBox .obs-wx"); return w ? w.textContent : ""; })()`);
+  const ny = await page.evaluate(() => new Intl.DateTimeFormat("en-GB", {timeZone:"America/New_York", hour:"2-digit", minute:"2-digit", hour12:false}).format(new Date()));
+  ok(/5°, Schauer/.test(w) && /Wetter: MET Norway/.test(w), "Wetter/Quellenhinweis falsch: "+w);
+  const cl = (/dort (\d\d:\d\d)/.exec(w) || [])[1] || "", mins = s => +s.slice(0, 2)*60 + +s.slice(3);
+  ok(cl && Math.min(Math.abs(mins(cl) - mins(ny)), 1440 - Math.abs(mins(cl) - mins(ny))) <= 1, "Ortszeit nicht New York: "+cl+" statt "+ny);
+  ok(MQ.length===1 && /lat=40\.7128&lon=-74\.006$/.test(MQ[0].url()) && MQ[0].method()==="GET", "MET-Abruf falsch: "+MQ.map(r => r.url()).join(" "));
+  ok(OM.length===0, "Open-Meteo wird noch abgefragt");
+  // MET nicht erreichbar: Ortszeit bleibt, kein Wetter, kein Hinweis
+  await page.unroute(/api\.met\.no/); await page.route(/api\.met\.no/, rt => rt.abort());
+  await rp(`OBS.wx = {}; stsShow(true)`);
+  await page.waitForFunction(() => window.__rp(`(function(){ var w = document.querySelector("#stsBox .obs-wx"); return !!w && !w.hidden; })()`), null, {timeout:6000}).catch(() => {});
+  const w2 = await rp(`(function(){ var w = document.querySelector("#stsBox .obs-wx"); return w && !w.hidden ? w.textContent : "(leer)"; })()`);
+  ok(/dort \d\d:\d\d/.test(w2) && !/°|MET/.test(w2), "Ohne Wetter falsch: "+w2);
+  await page.unroute(/api\.met\.no/); await page.unroute(/api\.open-meteo\.com/);
+});
+
 await test("Startbild für Beobachter (10.12.): beobachtete laufende Reise zeigt Person und Lebenszeichen, eigene laufende Reise geht vor, bald/zurück, „Deine Reisen“ ohne fremde", async () => {
   await seed();
   const DK = `function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }`;

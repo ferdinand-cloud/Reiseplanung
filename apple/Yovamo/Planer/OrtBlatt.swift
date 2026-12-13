@@ -9,18 +9,59 @@ struct OrtBlatt: View {
     let ort: Ort
     let tag: String
     @Environment(\.dismiss) private var schliessen
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @State private var meldung: String?
+
+    private var aktuell: Reise { modell?.reise ?? reise }
 
     var body: some View {
         NavigationStack {
-            OrtInhalt(reise: reise, ort: ort, tag: tag)
+            OrtInhalt(reise: aktuell, ort: ort, tag: tag)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(role: .close) { schliessen() }
                     }
                 }
+                .safeAreaInset(edge: .bottom) { abhaken }
         }
+        .speicherMeldung($meldung)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+}
+
+extension OrtBlatt {
+    /// Hauptaktion unten über die volle Breite: Abhaken (nur Mitreisende, nur eingeplante Stopps)
+    @ViewBuilder var abhaken: some View {
+        if let modell, modell.kannAendern, aktuell.tag(von: ort.id) != nil, ort.art != "hotel", !ort.istPlatzhalter {
+            let fertig = aktuell.erledigt(ort.id)
+            Group {
+                if fertig {
+                    Button { speichern(an: false) } label: { knopfText("Erledigt · zurücknehmen", "checkmark.circle.fill") }
+                        .buttonStyle(.glass)
+                } else {
+                    Button { speichern(an: true) } label: { knopfText("Abhaken", "checkmark.circle") }
+                        .buttonStyle(.glassProminent)
+                }
+            }
+            .controlSize(.large)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 8)
+            .sensoryFeedback(.success, trigger: fertig) { alt, neu in !alt && neu }
+        }
+    }
+
+    private func knopfText(_ t: String, _ symbol: String) -> some View {
+        Label(t, systemImage: symbol)
+            .font(.system(size: 16.5, weight: .semibold))
+            .frame(maxWidth: .infinity)
+            .frame(height: 30)
+    }
+
+    private func speichern(an: Bool) {
+        guard let modell else { return }
+        let id = ort.id
+        Task { meldung = await modell.aendern(.erledigt(ort: id, an: an)) }
     }
 }
 

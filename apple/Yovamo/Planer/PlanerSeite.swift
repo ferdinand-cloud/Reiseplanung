@@ -12,6 +12,10 @@ struct PlanerSeite: View {
     @State private var offen: Set<String> = []     // aufgeklappte Tage
     @State private var gemerktOffen: Set<String> = []
     @State private var etappeOffen: Int?
+    @State private var meldung: String?
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+
+    private var kannAendern: Bool { !beobachter && (modell?.kannAendern ?? false) }
 
     var body: some View {
         ScrollView {
@@ -21,12 +25,13 @@ struct PlanerSeite: View {
                 knoepfe
                 ForEach(reise.planZiele) { z in zielAbschnitt(z) }
                 ohneZiel
-                NurLesenHinweis(text: "Nächte, Reihenfolge und Verkehrsmittel ändern geht vorerst in der Web-App.")
+                NurLesenHinweis(text: kannAendern ? "Nächte und Reihenfolge ändern geht vorerst in der Web-App." : "Nächte, Reihenfolge und Verkehrsmittel ändern geht vorerst in der Web-App.")
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 92)   // Luft unter dem letzten Tag (wie v1080)
         }
         .background(Farbe.grund)
+        .speicherMeldung($meldung)
         .navigationTitle(reise.name.isEmpty ? "Planer" : reise.name)
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -140,6 +145,12 @@ struct PlanerSeite: View {
             if etappeOffen == b.index {
                 HStack(spacing: 8) {
                     ForEach(ZielVerkehr.allCases, id: \.self) { v in
+                        Button {
+                            guard kannAendern, v != e.verkehr || !e.gewaehlt, let modell else { return }
+                            let i = b.index
+                            withAnimation(.smooth(duration: 0.3)) { etappeOffen = nil }
+                            Task { meldung = await modell.aendern(.zielVerkehr(index: i, verkehr: v)) }
+                        } label: {
                         VStack(spacing: 4) {
                             Image(systemName: WegSymbol.ziel(v))
                                 .font(.system(size: 15))
@@ -150,6 +161,11 @@ struct PlanerSeite: View {
                         }
                         .frame(maxWidth: .infinity)
                         .opacity(v == e.verkehr ? 1 : 0.6)
+                        .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!kannAendern)
+                        .accessibilityLabel(v.name)
                         .accessibilityAddTraits(v == e.verkehr ? .isSelected : [])
                     }
                 }

@@ -75,6 +75,15 @@ final class ReiseModell {
         })
     }
 
+    /// Mitreisende dürfen schreiben, Beobachter nie
+    var darfSchreiben: Bool { !beobachter && !id.isEmpty }
+
+    /// Stand sofort zeigen (eigene Änderung bzw. Rücksprung); der Horcher bringt danach den Server-Stand
+    func zeigen(_ roh: JSONWert) {
+        guard !id.isEmpty else { return }
+        reise = Reise(id: id, roh: roh)
+    }
+
     func stoppen() {
         horcher.forEach { $0.remove() }
         horcher = []

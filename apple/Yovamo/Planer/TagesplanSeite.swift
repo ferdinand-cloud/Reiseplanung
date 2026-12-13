@@ -13,6 +13,7 @@ struct TagesplanSeite: View {
     @State private var platzhalter: Ort?
     @State private var ort: Ort?
     @State private var galerie: GalerieAuswahl?
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     init(reise: Reise, start: String, beobachter: Bool) {
         self.reise = reise
@@ -42,9 +43,9 @@ struct TagesplanSeite: View {
         }
         .navigationTitle(aktuell.map { "Tag \($0.nummer)" } ?? "Tagesplan")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $etappe) { e in EtappenMenue(etappe: e, reise: reise) }
-        .sheet(item: $platzhalter) { p in PlatzhalterBlatt(reise: reise, platzhalter: p, tag: tag) }
-        .sheet(item: $ort) { o in OrtBlatt(reise: reise, ort: o, tag: tag) }
+        .sheet(item: $etappe) { e in EtappenMenue(etappe: e, reise: reise).environment(modell) }
+        .sheet(item: $platzhalter) { p in PlatzhalterBlatt(reise: reise, platzhalter: p, tag: tag).environment(modell) }
+        .sheet(item: $ort) { o in OrtBlatt(reise: reise, ort: o, tag: tag).environment(modell) }
         .fullScreenCover(item: $galerie) { g in FotoGalerie(reise: reise.id, fotos: g.fotos, aktuell: g.start, texte: reise.fotoTexte) }
         .sensoryFeedback(.selection, trigger: tag)
     }
