@@ -159,7 +159,6 @@ struct ReiseEinstellungen: View {
         } message: {
             Text("Du verlierst den Zugang zur Reise. Orte, die du hinzugefügt hast, und deine Fotos, Kommentare und Likes bleiben für die anderen bestehen.")
         }
-        }
         .alert("Für alle sichtbar?", isPresented: $alleFragen) {
             Button("Abbrechen", role: .cancel) {}
             Button("Für alle") { freigeben("a") }
