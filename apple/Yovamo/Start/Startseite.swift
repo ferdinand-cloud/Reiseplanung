@@ -12,10 +12,11 @@ import YovamoKern
 extension View {
     /// An die Karte hängen; setzt Reise, Tag und Welt passend zur Lage.
     func startseite(uid: String, reisen: ReisenModell, gewaehlteId: Binding<String?>, tag: Binding<String?>,
-                    welt: Binding<Bool>, kamera: Binding<MapCameraPosition>, auswahl: Binding<String?>,
+                    welt: Binding<Bool>, auswahl: Binding<String?>,
+                    drehen: @escaping (CLLocationCoordinate2D) -> Void,
                     zentrum: @escaping (String) -> CLLocationCoordinate2D? = { _ in nil }) -> some View {
         modifier(StartseiteModifier(uid: uid, reisen: reisen, gewaehlteId: gewaehlteId, tag: tag, welt: welt,
-                                    kamera: kamera, auswahl: auswahl, zentrum: zentrum))
+                                    auswahl: auswahl, globus: drehen, zentrum: zentrum))
     }
 }
 
@@ -25,8 +26,9 @@ struct StartseiteModifier: ViewModifier {
     @Binding var gewaehlteId: String?
     @Binding var tag: String?
     @Binding var welt: Bool
-    @Binding var kamera: MapCameraPosition
     @Binding var auswahl: String?
+    /// Karte/Globus zu einem Punkt drehen (Kamera gehört der Karte)
+    var globus: (CLLocationCoordinate2D) -> Void
     var zentrum: (String) -> CLLocationCoordinate2D?
     @State private var m = StartModell()
     @Environment(\.scenePhase) private var phase
@@ -115,8 +117,7 @@ struct StartseiteModifier: ViewModifier {
             return CLLocationCoordinate2D(latitude: la, longitude: lo)
         }) ?? zentrum(id) else { return }
         withAnimation(.smooth(duration: 0.9)) {
-            kamera = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: max(-35, min(42, c.latitude)), longitude: c.longitude),
-                                       distance: 22_000_000))
+            globus(CLLocationCoordinate2D(latitude: max(-35, min(42, c.latitude)), longitude: c.longitude))
         }
     }
 

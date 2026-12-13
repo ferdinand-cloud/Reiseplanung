@@ -88,7 +88,8 @@ struct KarteSeite: View {
                 FreundeStandort.shared.kartenBreite = c.region.span.longitudeDelta * 111_320 * max(0.05, cos(c.region.center.latitude * .pi / 180))
             }
             // Startseite je nach Lage (Ordner Start/): innen, damit Kopfleiste oben und Tagesfeld unten am Rand bleiben
-            .startseite(uid: uid, reisen: reisen, gewaehlteId: $gewaehlteId, tag: $tag, welt: $welt, kamera: $kamera, auswahl: $auswahl) { id in
+            .startseite(uid: uid, reisen: reisen, gewaehlteId: $gewaehlteId, tag: $tag, welt: $welt, auswahl: $auswahl,
+                        drehen: { k in kamera = .camera(MapCamera(centerCoordinate: k, distance: 22_000_000)) }) { id in
                 weltModell.staedte.first { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
             }
             .safeAreaInset(edge: .top) { kopfleiste }
