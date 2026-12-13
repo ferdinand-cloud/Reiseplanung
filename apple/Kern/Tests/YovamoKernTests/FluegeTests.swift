@@ -12,7 +12,7 @@ struct FluegeTests {
     @Test func flughafenSuchen() {
         #expect(Flughaefen.finden("lis", in: Self.liste).first?["c"]?.text == "LIS")
         #expect(Flughaefen.finden("MUC", in: Self.liste).first?["c"]?.text == "MUC")
-        #expect(Flughaefen.finden("mu", in: Self.liste).map { $0["c"]?.text } == ["MUC", "MUH"])
+        #expect(Flughaefen.finden("mu", in: Self.liste).map { $0["c"]?.text } == ["MUC"])   // wie apFind: kein Code-Präfix, MUH passt nicht
         #expect(Flughaefen.finden("m", in: Self.liste).isEmpty)
         #expect(Flughaefen.finden("lisbon", in: Self.liste).first?["la"]?.zahl == 38.7813)
     }
