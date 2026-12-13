@@ -45,6 +45,8 @@ struct OrtBlatt: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                     }
+                    // Name steht groß im Kopf (wie Web) – oben nicht doppelt
+                    ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
                 }
                 .sheet(isPresented: $teilen) {
                     AnChatSenden(uid: modell?.ich ?? "", nachricht: ["place": chatOrt], vorschau: ort.name)
@@ -258,7 +260,7 @@ struct OrtInhalt: View {
         } else if let m = bearbeiter, echterOrt {
             OrtFotosKnopf(modell: m, ort: ort.id) {
                 VStack(spacing: 8) {
-                    Image(systemName: "camera.badge.plus").font(.system(size: 22, weight: .light)).foregroundStyle(Farbe.text)
+                    Image(systemName: "photo.badge.plus").font(.system(size: 22, weight: .light)).foregroundStyle(Farbe.text)
                     Text("Foto hinzufügen").font(.system(size: 14)).foregroundStyle(Farbe.text).multilineTextAlignment(.center)
                 }
                 .frame(width: 120, height: 150)
