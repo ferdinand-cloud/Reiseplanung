@@ -122,6 +122,8 @@ struct MapLibreKarte: UIViewRepresentable {
     var markeGetippt: (KartenMarke) -> Void = { _ in }
     /// Orte der Grundkarte (Cafés, Lokale, Sehenswertes … aus OpenStreetMap) zeigen (Kartenmenü „Cafés, Lokale & Sehenswertes“)
     var orteZeigen = false
+    /// ÖPNV-Linien der Linienkarte (Kartenmenü „ÖPNV“)
+    var oepnvZeigen = false
     /// Tipp auf einen Ort der Grundkarte: Name, Lage, Web-Kategorie
     var ortGetippt: (String, Double, Double, String) -> Void = { _, _, _, _ in }
     var kameraFertig: () -> Void = {}
@@ -157,6 +159,13 @@ struct MapLibreKarte: UIViewRepresentable {
     final class Koordinator: NSObject {
         var eltern: MapLibreKarte?
         private var stilFertig = false
+        private let linien = LinienkarteEbene()
+        private var oepnvGezeigt: Bool?
+        func linienAbgleichen(_ m: MLNMapView) {
+            guard stilFertig, let e = eltern else { return }
+            oepnvGezeigt = e.oepnvZeigen
+            linien.abgleichen(m, an: e.oepnvZeigen, unter: m.style?.layer(withIdentifier: Ebene.wegVoll))
+        }
         private var gezeichnet: KartenInhalt?
         private var markenStand: [String: MarkenPunkt] = [:]
 
@@ -206,6 +215,7 @@ struct MapLibreKarte: UIViewRepresentable {
             if stilFertig, let e = eltern, let l = m.style?.layer(withIdentifier: Ebene.orte), l.isVisible != e.orteZeigen {
                 l.isVisible = e.orteZeigen
             }
+            if stilFertig, let e = eltern, oepnvGezeigt != e.oepnvZeigen { linienAbgleichen(m) }
             guard stilFertig, let e = eltern, gezeichnet != e.inhalt, let stil = m.style else { return }
             gezeichnet = e.inhalt
             (stil.source(withIdentifier: Ebene.stoppQuelle) as? MLNShapeSource)?.shape = Self.stoppForm(e.inhalt)
@@ -385,9 +395,11 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
         mindestZoom(mapView)
         anwenden(mapView)
         eltern?.steuerung.bereit = true
+        linienAbgleichen(mapView)
     }
 
     func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
+        linienAbgleichen(mapView)
         eltern?.kameraFertig()
     }
 

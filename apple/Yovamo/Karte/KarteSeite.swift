@@ -51,6 +51,7 @@ struct KarteSeite: View {
     @State private var standortOffen = false
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
     @AppStorage("karte.orte") private var orteZeigen = false
+    @AppStorage("karte.oepnv") private var oepnvZeigen = true
     @AppStorage("karte.gemerkt") private var gemerktZeigen = true
     @AppStorage("karte.besucht") private var besuchtZeigen = true
     @AppStorage("karte.alleOrte") private var alleOrteZeigen = false
@@ -180,6 +181,7 @@ struct KarteSeite: View {
                       stoppGetippt: { id in if let id { auswahl = id } },
                       markeGetippt: { markeGetippt($0) },
                       orteZeigen: orteZeigen && !welt,
+                      oepnvZeigen: oepnvZeigen && !welt,
                       ortGetippt: { name, la, lo, kat in
                           suchZiel = OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat)
                       },
