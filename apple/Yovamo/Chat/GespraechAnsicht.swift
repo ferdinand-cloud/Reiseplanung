@@ -496,7 +496,7 @@ struct GespraechAnsicht: View {
     }
 }
 
-struct GalerieWahl: Identifiable {
+nonisolated struct GalerieWahl: Identifiable {
     let bilder: [AlbumBild]
     let start: String
     let unterschrift: String
@@ -504,7 +504,7 @@ struct GalerieWahl: Identifiable {
     var id: String { start + (einzel.map { String($0.count) } ?? "") }
 }
 
-enum NachrichtAktion {
+nonisolated enum NachrichtAktion {
     case album(String)
     case bild
     case dokument(ChatDokument)

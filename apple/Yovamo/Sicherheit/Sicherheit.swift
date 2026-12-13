@@ -96,7 +96,7 @@ final class Sicherheit {
 }
 
 /// Zu blockierende Person (für `.blockierenFrage`).
-struct BlockZiel: Identifiable, Equatable { let uid: String; let name: String; var id: String { uid } }
+nonisolated struct BlockZiel: Identifiable, Equatable { let uid: String; let name: String; var id: String { uid } }
 
 extension View {
     /// Melde-Ablauf wie repOpen/repGo: Gründe wählen → senden → „Auch blockieren?“ (bei Person, nicht schon blockiert).

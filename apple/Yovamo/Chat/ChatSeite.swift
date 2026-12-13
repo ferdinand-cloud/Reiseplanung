@@ -31,7 +31,7 @@ struct ChatSeite: View {
     }
 }
 
-enum ChatZiel: Hashable {
+nonisolated enum ChatZiel: Hashable {
     case chat(String)
     case archiv
 }
