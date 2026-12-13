@@ -211,3 +211,34 @@ public enum MitteilungText {
         return f.string(from: Date(timeIntervalSince1970: at / 1000))
     }
 }
+
+/// Reiter nach Art wie die Web-App (`NTKINDS`/`renderNt`): „Alle“ plus jede vorhandene Art, erst ab zwei Arten;
+/// Zahl = ungelesene dieser Art. Arten ohne eigenen Reiter (Mitverfolgen, Markiert, Ankündigung, Tipp) stehen nur unter „Alle“.
+public enum MitteilungReiter {
+    public static let arten: [(Mitteilung.Art, String)] = [
+        (.mention, "Erwähnungen"), (.reply, "Antworten"), (.comment, "Kommentare"), (.like, "Gefällt mir"),
+        (.friend, "Freunde"), (.invite, "Einladungen"), (.join, "Mitreisende"),
+    ]
+
+    public struct Eintrag: Equatable, Sendable {
+        public let art: Mitteilung.Art?   // nil = Alle
+        public let titel: String
+        public let ungelesen: Int
+    }
+
+    /// Reiter für die Liste; leer, wenn es weniger als zwei Arten gibt
+    public static func reiter(_ items: [Mitteilung]) -> [Eintrag] {
+        let da = Set(items.map(\.art))
+        let vorhanden = arten.filter { da.contains($0.0) }
+        guard vorhanden.count >= 2 else { return [] }
+        let neu = items.filter { !$0.gelesen }
+        return [Eintrag(art: nil, titel: "Alle", ungelesen: neu.count)]
+            + vorhanden.map { a in Eintrag(art: a.0, titel: a.1, ungelesen: neu.filter { $0.art == a.0 }.count) }
+    }
+
+    /// gefilterte Liste; eine Art ohne Reiter fällt auf „Alle“ zurück
+    public static func filtern(_ items: [Mitteilung], art: Mitteilung.Art?) -> [Mitteilung] {
+        guard let art, reiter(items).contains(where: { $0.art == art }) else { return items }
+        return items.filter { $0.art == art }
+    }
+}
