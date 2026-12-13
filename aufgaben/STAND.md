@@ -2,9 +2,9 @@
 
 _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1122** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (0)
+## Wartet auf deine Entscheidung (1)
 
-_nichts_
+- [Ersatz für Dienste mit Lizenzproblemen finden](wartet-auf-dich/2026-12-13-dienste-ersatz.md) – Ersatz je Dienst (E1 ÖPNV-Routen … E7 Madrid/Chicago/London) · Vorschläge in Projektdateien rechtliches/dienste-ersatz-2026-12-13.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4E9sdZwfBUN8Ty1MbyX9Mv))
 
 ## Zu testen am iPhone (40)
 
@@ -49,13 +49,15 @@ _nichts_
 - [Bereiche von unten oben wegziehen](zu-testen/2026-12-12-wegziehen-scrollbar.md) – Gemerkt (und Suche/Plan) öffnen, Liste oben lassen, im Inhalt nach unten ziehen → Bereich wandert mit und schließt · v1120
 - [Ziele im Planer per Gedrückthalten verschieben](zu-testen/2026-12-12-ziele-gedrueckthalten.md) – Planer › Ziel gedrückt halten (Menü), dann Finger bewegen (verschieben), Scrollen über die Ziele verschiebt nichts · v1114
 
-## In Arbeit (5)
+## In Arbeit (7)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
+- [Restliche Bilder in den Speicher umziehen](in-arbeit/2026-12-13-bilder-storage.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFS1ji1X9xsrCZJth8SLMaWP))
 - [Chat in der iPhone-App bauen](in-arbeit/2026-12-13-iphone-chat.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFHWibmJZpMrzsHftUhUidUT))
 - [Fotos und Profil in der iPhone-App bauen](in-arbeit/2026-12-13-iphone-fotos-profil.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF9H1eQ39SkaboSfCRGJhyo8))
 - [Planer und Tagesplan in der iPhone-App bauen](in-arbeit/2026-12-13-iphone-planer.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFJDczA1Kvh3jXfvLMnrgqQh))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
+- [Store-Pflichten für den App Store vorbereiten](in-arbeit/2026-12-13-store-pflichten.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7trG6uoK1TEzfbziWCszNg))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
