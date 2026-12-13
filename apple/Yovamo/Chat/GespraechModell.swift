@@ -10,7 +10,10 @@ import YovamoKern
 @Observable
 final class GespraechModell {
     let cid: String
-    private(set) var nachrichten: [ChatNachricht] = []
+    private(set) var nachrichten: [ChatNachricht] = [] {
+        // für die Suche in der Übersicht („Nachrichten“ aus dem geladenen Verlauf, wie CHMC der Web-App)
+        didSet { ChatModell.shared.geladen[cid] = nachrichten }
+    }
     private(set) var laedt = true
     private(set) var fehler: String?
     private(set) var aeltereMoeglich = true
