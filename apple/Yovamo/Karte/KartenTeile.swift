@@ -672,6 +672,12 @@ struct KartenEbenenBlatt: View {
     /// Freunde-Werkzeug (Standort/), nur mit Firebase
     var freunde = true
     let zeigen: (Ort) -> Void
+    /// Kamera der Karte (3D-Ansicht wie Web k23d)
+    var steuerung: KartenSteuerung?
+    /// Tagesroute ins Bild (Web k2fit, nur mit gewähltem Tag)
+    var tagesroute: (() -> Void)?
+    @State private var dreiD = false
+    @Environment(\.dismiss) private var schliessen
     @AppStorage("karte.oepnv") private var oepnv = true
     @AppStorage("karte.gemerkt") private var gemerkt = true
     @AppStorage("karte.besucht") private var besucht = true
@@ -686,9 +692,12 @@ struct KartenEbenenBlatt: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .top) {
-                        oben("view.3d", "3D-Ansicht")
-                        oben("scope", "Tagesroute")
-                        oben("eye.slash", "Privatsphäre")
+                        // Privatsphäre-Modus (Web ghostBtn) erscheint dort nur, wenn der Standort mit Mitreisenden geteilt wird –
+                        // das gibt es in der iPhone-App noch nicht; Standort mit Freunden steuert „Freunde“
+                        schalter("view.3d", "3D-Ansicht", Binding(get: { dreiD }, set: { an in dreiD = an; steuerung?.dreiD(an) }), grund: Farbe.feld)
+                        if tag != nil, let tagesroute {
+                            werkzeug("scope", "Tagesroute") { schliessen(); tagesroute() }
+                        }
                         if freunde { FreundeWerkzeug().frame(maxWidth: .infinity) } else { oben("person.2", "Freunde") }
                     }
                     .padding(12)
@@ -715,6 +724,7 @@ struct KartenEbenenBlatt: View {
         }
         .background(Color(.systemGroupedBackground))
         .bereich()
+        .onAppear { dreiD = steuerung?.istDreiD ?? false }
         .sheet(isPresented: $besuchtListe) {
             if let r = reise { BesuchtListe(reise: r) { o, _ in zeigen(o) } }
         }
@@ -732,13 +742,25 @@ struct KartenEbenenBlatt: View {
         }
     }
 
-    private func schalter(_ s: String, _ t: String, _ an: Binding<Bool>) -> some View {
+    /// Werkzeug ohne Schalter (Tagesroute): runder Knopf, Text darunter
+    private func werkzeug(_ s: String, _ t: String, _ aktion: @escaping () -> Void) -> some View {
+        Button(action: aktion) {
+            VStack(spacing: 6) {
+                Image(systemName: s).fein(19).foregroundStyle(Farbe.text).frame(width: 52, height: 52).background(Farbe.feld, in: Circle())
+                Text(t).font(.system(size: 12.5)).foregroundStyle(Farbe.text).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func schalter(_ s: String, _ t: String, _ an: Binding<Bool>, grund: Color = Color(.secondarySystemGroupedBackground)) -> some View {
         Button { an.wrappedValue.toggle() } label: {
             VStack(spacing: 6) {
                 Image(systemName: s).fein(19)
                     .foregroundStyle(an.wrappedValue ? Color.white : Farbe.text)
                     .frame(width: 52, height: 52)
-                    .background(an.wrappedValue ? Farbe.akzent : Color(.secondarySystemGroupedBackground), in: Circle())
+                    .background(an.wrappedValue ? Farbe.akzent : grund, in: Circle())
                 Text(t).font(.system(size: 12.5)).foregroundStyle(Farbe.text).multilineTextAlignment(.center).lineLimit(2)
             }
         }

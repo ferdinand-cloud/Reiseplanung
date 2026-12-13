@@ -151,8 +151,11 @@ jobs:
           done
           xcrun simctl terminate "$U" com.yovamo.app 2>/dev/null || true
           if [ "$FEHLER" = 1 ]; then
-            R=$(ls -t ~/Library/Logs/DiagnosticReports/Yovamo* 2>/dev/null | head -1)
-            [ -n "$R" ] && head -c 6000 "$R"
+            sleep 10   # Absturzbericht wird verzögert geschrieben
+            R=$(ls -t ~/Library/Logs/DiagnosticReports/*Yovamo* 2>/dev/null | head -1)
+            if [ -n "$R" ]; then echo "Absturzbericht: $R"; head -c 8000 "$R"; else echo "Kein Absturzbericht gefunden"; fi
+            echo "--- Simulator-Log (letzte 3 min, Yovamo) ---"
+            xcrun simctl spawn "$U" log show --last 3m --style compact --predicate 'process == "Yovamo"' 2>/dev/null | grep -iE "exception|fault|error|terminat" | tail -40 || true
             exit 1
           fi
 
