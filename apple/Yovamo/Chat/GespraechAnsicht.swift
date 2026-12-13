@@ -170,6 +170,9 @@ struct GespraechAnsicht: View {
                 }
             } senden: { m, letzte, ort in
                 rohSenden(m, letzte: letzte, ort: ort)
+            } mediathek: { items in
+                // Fotos aus der Mediathek im Plus-Bereich: vorbereiten und gleich schicken (Text im Feld wird Bildunterschrift)
+                Task { await fotosUebernehmen(items); if !fotos.isEmpty { senden(c) } }
             }
         }
         .fullScreenCover(isPresented: $kameraOffen) {

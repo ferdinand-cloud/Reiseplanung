@@ -69,6 +69,7 @@ struct UnterkunftBlatt: View {
                 if entfernen != nil {
                     Section {
                         Button("Nicht mehr gebucht", role: .destructive) { entfernenFrage = true }
+                            .foregroundStyle(Farbe.loeschen)   // Löschen gedämpft rot (Regel)
                             .frame(maxWidth: .infinity)
                     }
                 }
@@ -77,7 +78,7 @@ struct UnterkunftBlatt: View {
             .environment(\.locale, Locale(identifier: "de_DE"))
             .navigationTitle(e.hotelId == nil ? "Unterkunft einplanen" : "Aufenthalt")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
             .safeAreaInset(edge: .bottom) {
                 Button(action: sichern) {
                     Text(e.hotelId != nil ? "Speichern" : naechte == 1 ? "1 Nacht einplanen" : "\(max(0, naechte)) Nächte einplanen")

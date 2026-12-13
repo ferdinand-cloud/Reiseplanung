@@ -51,8 +51,9 @@ struct ReisechatVollbild: View {
             GespraechAnsicht(cid: cid, modell: .shared, reisen: []) { schliessen() }
                 .profilZiele(uid: ChatModell.shared.ich)
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(role: .close) { schliessen() }
+                    // × einheitlich oben rechts (links steht der Chatkopf)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                     }
                 }
         }
@@ -95,7 +96,7 @@ struct AnChatSenden: View {
             .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chats suchen")
             .navigationTitle("An Chat senden")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
         }
         .task { modell.starten(uid: uid) }
     }
@@ -127,7 +128,7 @@ struct ReiseTeilenWahl: View {
                 senden(m, l)
                 schliessen()
             }
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -168,6 +169,7 @@ struct ReiseTeilenListe: View {
         .navigationTitle("Reise teilen")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $gewaehlt) { k in
+            // Seite mit Zurück links: kein × (Ferdinand 13.12.2026 20:44)
             ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name, senden: senden)
         }
     }
@@ -212,7 +214,7 @@ struct ReiseTeilenRolleSeite: View {
             }
             if let fehler { Text(fehler).foregroundStyle(Farbe.loeschen) }
         }
-        .navigationTitle("Wie teilen")
+        .navigationTitle("Reise teilen")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) {
             Button { los() } label: {
@@ -279,6 +281,8 @@ struct ReiseTeilenRolleSeite: View {
     }
 
     private func laden() async {
+        // Vorschau/Canvas: kein Firebase, Seite ohne Fehlermeldung zeigen
+        guard FirebaseStart.an else { return }
         do {
             let d = try await Firestore.firestore().collection("trips").document(kopf.id).getDocument()
             let f = d.data() ?? [:]

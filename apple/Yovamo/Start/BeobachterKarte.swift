@@ -86,7 +86,7 @@ struct BeobachterKarte: View {
                 }
             }
             Spacer(minLength: 0)
-            Button(role: .close) { aktion(.schliessen) }.buttonStyle(.glass)
+            Button(role: .close) { aktion(.schliessen) } label: { Image(systemName: "xmark") }.buttonStyle(.glass)
         }
     }
 
@@ -112,7 +112,7 @@ struct BeobachterKarte: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Button(role: .close) { aktion(.schliessen) }.buttonStyle(.glass)
+                Button(role: .close) { aktion(.schliessen) } label: { Image(systemName: "xmark") }.buttonStyle(.glass)
             }
             meta(r)
             if neu.fotos.count + neu.tagebuch.count > 0 {

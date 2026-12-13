@@ -71,7 +71,7 @@ struct FreundeEinstellungen: View {
             .navigationTitle("Freunde auf der Karte")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } }
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
             }
         }
     }

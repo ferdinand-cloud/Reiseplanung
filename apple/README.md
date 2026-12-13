@@ -72,5 +72,25 @@ Wer welchen Ordner baut: `ZUSTAENDIGKEIT.md`.
 - Reise-JSON: unbekannte Schlüssel nie weglassen (siehe DATENMODELL.md).
 - Bilder nie per `downloadURL`, sondern `Reference.data` (Regeln).
 - **App Check:** Wird es erzwungen, braucht die iPhone-App App Attest (bezahltes Konto) oder einen Debug-Token aus der Konsole – vorher prüfen, sonst ist die App ausgesperrt.
-- Gestaltung: „Helles Glas, Pastell-Tage“ (`Gestaltung/Farbe.swift`), × rechts, Hauptaktion unten volle Breite. Bewegungen: iOS-eigene (System-Sheets, Wischen zurück), Ziele aus `docs/BEWEGUNG.md` gelten sinngemäß.
+- Gestaltung: „Helles Glas, Pastell-Tage“ (`Gestaltung/Farbe.swift`), gemeinsame Bausteine in `Gestaltung/Bausteine.swift`. Formel (Ferdinand 13.12.2026): **Aufbau = Web-App; Glas, Farben, Tempo und Gesten = Apple.** Designvorschläge nur mit Bild + Entscheidungskarte, bauen erst nach Freigabe.
+
+### Prüfliste für jede Seite (Ferdinand 13.12.2026: „denk dran die Regeln einzuhalten“)
+
+Gilt für eigene Seiten UND Apple-Standardblätter (Sheets, NavigationStack-Toolbars). Vor jedem Push durchgehen; der Mac-Prüfer prüft sie in seinen Bildern mit.
+
+**VERBINDLICH (wie Web-App): Aufbau und Bedienregeln**, Punkte 1–9 unten, dazu der Aufbau jeder Seite (was wo liegt) wie im Web.
+
+**NICHT verbindlich, stattdessen Apple-Standard** (Ferdinand 13.12.2026 20:05): alles aus `docs/BEWEGUNG.md` zu Tempo, Kurven und Gesten (1050 px/s, eigenes Wegwischen/Zurückwischen, Tastatur-Animation …), dazu Glas, Farben und Animationen. Hier gelten Liquid Glass, Systemfarben, Apple-Federn (`Bewegung`) und native Gesten (Sheet-Wischen, Rand-Zurückwischen, Systemtastatur). Web-Funktionen, die per Geste laufen, bleiben, aber mit der passenden Apple-Geste.
+
+1. **Schließen (×) immer oben rechts**: `Button(role: .close) { … } label: { Image(systemName: "xmark") }` (ohne Label zeigt iOS 27 außerhalb der Toolbar den Text „Schließen“) in `.topBarTrailing` bzw. `BereichKopf`. Kein „Abbrechen“ oder „Fertig“ links oben, kein „Fertig“ als Text oben rechts statt ×. Ausnahme: Apples Systemfenster (Foto-Auswahl, Kamera, Teilen-Blatt) – nicht änderbar.
+2. **Hauptaktion unten über die volle Breite** (`HauptAktion`), nicht als Text-Knopf in der Toolbar („Sichern“, „Senden“ …).
+3. **Mitte nur für Entscheidungen**: Rückfragen als `.confirmationDialog`/`.alert`; dort ist „Abbrechen“ (role `.cancel`) erlaubt.
+4. **Löschen gedämpft rot mit Bestätigung** (`role: .destructive` + `confirmationDialog`), Knopf unten volle Breite.
+5. **Gleiche Funktion = gleiches Symbol** (z. B. Gemerkt `bookmark`, Tagebuch `book`, Suche `magnifyingglass`, Teilen `paperplane`); Symbole fein (`Image.fein`).
+6. **Keine Emojis in Bedienelementen.**
+7. **Zurück führt dorthin, wo man herkam**: Seiten per NavigationStack-Push (Wischen vom Rand = Apple), Schließen eines Blatts stellt den Zustand davor wieder her (offene Menüs, Höhe, Scrollstand).
+8. Größere Bereiche als Blatt von unten (`.bereich()`: Griff, Titel mittig, × rechts); kleine Auswahl als `Menu` am Knopf.
+9. Vorschau-Funktionen mit „Noch nicht verfügbar“, nie tote Knöpfe ohne Hinweis.
+
+**Verbesserungsvorschläge zum Aufbau** (Ferdinand 13.12.2026 20:25): Beim Angleichen weiter nach Web-Aufbau bauen, nicht warten. Was umständlich ist oder nativ besser passt, sammeln (je Thread z. B. in `aufgaben/in-arbeit/…` oder einer Notiz) und Ferdinand **gebündelt** vorlegen: Bilder Ist und Vorschlag (Entwürfe mit Fable 5.2, wo möglich) + Entscheidungskarte – nicht einzeln je Kleinigkeit. Gebaut wird erst nach seiner Wahl.
 - **Swift 6 / MainActor-Standard – Absturzfalle:** Alles, was UIKit oder SwiftUI im Hintergrund aufruft, muss `nonisolated` sein: dynamische Farben (`UIColor { … }`), `Shape.path`, Layouts, Werte-Typen in `ForEach`/`Map`, `scrollTransition`/`visualEffect`-Closures, `TimelineView`-Inhalte. Sonst EXC_BREAKPOINT in `_dispatch_assert_queue_fail` auf `com.apple.SwiftUI.AsyncRenderer` (13.12.2026, Ursache war `Farbe.dyn`). Der Simulator-Test der Action findet das nicht immer.

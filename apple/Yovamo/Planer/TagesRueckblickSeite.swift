@@ -43,7 +43,7 @@ struct TagesRueckblickSeite: View {
             }
             .navigationTitle("Rückblick")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
             .fullScreenCover(item: $galerie) { g in
                 FotoGalerie(reise: reise.id, fotos: g.fotos, aktuell: g.start, texte: aktuelleReise.fotoTexte)
             }

@@ -105,7 +105,7 @@ struct KartenSuche: View {
             .padding(.horizontal, 14)
             .frame(height: 46)
             .background(Color(.tertiarySystemFill), in: Capsule())
-            Button(role: .close) { schliessen() }
+            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                 .buttonStyle(.glass)
                 .accessibilityLabel("Schließen")
         }

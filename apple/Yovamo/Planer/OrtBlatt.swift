@@ -43,13 +43,12 @@ struct OrtBlatt: View {
                         }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(role: .close) { schliessen() }
+                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                     }
                 }
                 .sheet(isPresented: $teilen) {
                     AnChatSenden(uid: modell?.ich ?? "", nachricht: ["place": chatOrt], vorschau: ort.name)
                 }
-                .safeAreaInset(edge: .bottom) { abhaken }
         }
         .speicherMeldung($meldung)
         .presentationDetents([.medium, .large])
@@ -57,49 +56,20 @@ struct OrtBlatt: View {
     }
 }
 
-extension OrtBlatt {
-    /// Hauptaktion unten über die volle Breite: Abhaken (nur Mitreisende, nur eingeplante Stopps)
-    @ViewBuilder var abhaken: some View {
-        if let modell, modell.kannAendern, aktuell.tag(von: ort.id) != nil, ort.art != "hotel", !ort.istPlatzhalter {
-            let fertig = aktuell.erledigt(ort.id)
-            Group {
-                if fertig {
-                    Button { speichern(an: false) } label: { knopfText("Erledigt · zurücknehmen", "checkmark.circle.fill") }
-                        .buttonStyle(.glass)
-                } else {
-                    Button { speichern(an: true) } label: { knopfText("Abhaken", "checkmark.circle") }
-                        .buttonStyle(.glassProminent)
-                }
-            }
-            .controlSize(.large)
-            .padding(.horizontal, 18)
-            .padding(.bottom, 8)
-            .sensoryFeedback(.success, trigger: fertig) { alt, neu in !alt && neu }
-        }
-    }
-
-    private func knopfText(_ t: String, _ symbol: String) -> some View {
-        Label(t, systemImage: symbol)
-            .font(.system(size: 16.5, weight: .semibold))
-            .frame(maxWidth: .infinity)
-            .frame(height: 30)
-    }
-
-    private func speichern(an: Bool) {
-        guard let modell else { return }
-        let id = ort.id
-        Task { meldung = await modell.aendern(.erledigt(ort: id, an: an)) }
-    }
-}
-
+/// Ortskarte wie die Web-App (`card`, Stufe Mittel): Kopf mit Kategorie, Name, Art; Kapseln Tag ⌄ und Sichtbarkeit;
+/// Leiste Abhaken · Bewerten · Route · Details · Mehr; darunter Foto-Kachel und Angaben (Adresse, Öffnungszeiten, Kontakt).
+/// „Details“ öffnet als Seite von rechts Bewertung, Uhrzeit, Notiz, Fotos, Merken und Kommentare.
 struct OrtInhalt: View {
     let reise: Reise
     let ort: Ort
     let tag: String
     @State private var galerie: GalerieAuswahl?
+    @State private var meldung: String?
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
+    private var aktuell: Reise { modell?.reise ?? reise }
     private var bearbeiter: ReiseModell? { modell.flatMap { $0.kannAendern ? $0 : nil } }
+    private var echterOrt: Bool { ort.art != "hotel" && !ort.istPlatzhalter }
 
     private var koordinate: CLLocationCoordinate2D? {
         guard let la = ort.breite, let lo = ort.laenge else { return nil }
@@ -107,43 +77,243 @@ struct OrtInhalt: View {
     }
 
     private var ortTag: Tag? {
-        let k = reise.tag(von: ort.id) ?? tag
-        return reise.tage.first { $0.schluessel == k && reise.tag(von: ort.id) != nil }
+        guard let k = aktuell.tag(von: ort.id) else { return nil }
+        return aktuell.tage.first { $0.schluessel == k }
     }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 12) {
-                if let k = koordinate {
-                    Map(initialPosition: .region(MKCoordinateRegion(center: k, latitudinalMeters: 900, longitudinalMeters: 900)),
-                        interactionModes: []) {
-                        Marker(ort.name, systemImage: Kategorie.symbol(ort), coordinate: k)
-                            .tint(ortTag.map { Farbe.tag($0.nummer) } ?? Farbe.leise)
-                    }
-                    .frame(height: 150)
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                    .allowsHitTesting(false)
-                }
+            VStack(alignment: .leading, spacing: 14) {
                 kopf
-                if bearbeiter == nil, let n = reise.notiz(ort.id) {
-                    Insel {
-                        Text(n).font(.system(size: 15)).foregroundStyle(Farbe.text).padding(16)
-                    }
+                kapseln
+                aktionen
+                HStack(alignment: .top, spacing: 10) {
+                    fotoKachel
+                    angaben
                 }
-                angaben
-                if let m = bearbeiter {
-                    if ort.art != "hotel" && !ort.istPlatzhalter {
-                        Insel {
-                            HStack(spacing: 12) {
-                                SymbolKreis(symbol: "eye")
-                                Text("Sichtbar für").font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
-                                Spacer()
-                                SichtbarkeitKnopf(modell: m, ort: ort.unterortVon ?? ort.id)
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
+                if bearbeiter == nil, let n = aktuell.notiz(ort.id) {
+                    Insel { Text(n).font(.system(size: 15)).foregroundStyle(Farbe.text).padding(16) }
+                }
+                fotos
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 20)
+        }
+        .navigationTitle(ort.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .speicherMeldung($meldung)
+        .fullScreenCover(item: $galerie) { g in FotoGalerie(reise: aktuell.id, fotos: g.fotos, aktuell: g.start, texte: aktuell.fotoTexte) }
+    }
+
+    private func speichern(_ a: ReiseAenderung) {
+        guard let m = bearbeiter else { return }
+        Task { meldung = await m.aendern(a) }
+    }
+
+    // MARK: Kopf
+
+    private var kopf: some View {
+        HStack(alignment: .top, spacing: 12) {
+            SymbolKreis(symbol: Kategorie.symbol(ort), groesse: 40)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(ort.name.isEmpty ? "Ohne Namen" : ort.name)
+                    .font(.system(size: 23, weight: .bold))
+                    .foregroundStyle(Farbe.text)
+                let unter = [KategorieName.text(ort), aktuell.erledigt(ort.id) ? "Erledigt" : nil].compactMap { $0 }
+                if !unter.isEmpty {
+                    Text(unter.joined(separator: " · ")).font(.system(size: 15)).foregroundStyle(Farbe.leise)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.top, 4)
+    }
+
+    /// „3 So 13.12. ⌄“ (Tag wechseln, zurück zu Gemerkt) und Sichtbarkeit (Web: Kapseln unter dem Namen)
+    private var kapseln: some View {
+        HStack(spacing: 14) {
+            let inhalt = HStack(spacing: 8) {
+                if let t = ortTag {
+                    TagKreis(nummer: t.nummer, groesse: 24)
+                    Text(Datum.kurz(t.schluessel) + (aktuell.uhrzeit(ort.id).map { " · \($0)" } ?? "")).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text)
+                } else {
+                    Image(systemName: "bookmark").font(.system(size: 14)).foregroundStyle(Farbe.leise)
+                    Text("Gemerkt").font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text)
+                }
+                if bearbeiter != nil && echterOrt {
+                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Farbe.leise)
+                }
+            }
+            if bearbeiter != nil && echterOrt && !aktuell.tage.isEmpty {
+                Menu {
+                    ForEach(aktuell.tage) { t in
+                        Button("Tag \(t.nummer) · \(Datum.kurz(t.schluessel))") { speichern(.stoppAufTag(ort: ort.id, tag: t.schluessel)) }
+                            .disabled(t.schluessel == ortTag?.schluessel)
+                    }
+                    if ortTag != nil {
+                        Divider()
+                        Button { speichern(.stoppEntfernen(ort: ort.id)) } label: { Label("Zurück zu Gemerkt", systemImage: "bookmark") }
+                    }
+                } label: { inhalt }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Tag wählen")
+            } else {
+                inhalt
+            }
+            if let m = bearbeiter, echterOrt {
+                SichtbarkeitKnopf(modell: m, ort: ort.unterortVon ?? ort.id)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    // MARK: Aktionen
+
+    private var aktionen: some View {
+        let ich = modell?.ich ?? ""
+        let stufe = aktuell.bewertung(ort.id, von: ich, besitzer: modell?.personen.besitzer ?? "")
+        let eingeplant = ortTag != nil
+        let fertig = aktuell.erledigt(ort.id)
+        return HStack(spacing: 0) {
+            if bearbeiter != nil && eingeplant && echterOrt {
+                aktion(fertig ? "Erledigt" : "Abhaken", fertig ? "checkmark.circle.fill" : "circle", an: fertig) {
+                    speichern(.erledigt(ort: ort.id, an: !fertig))
+                }
+                .sensoryFeedback(.success, trigger: fertig) { alt, neu in !alt && neu }
+                trenner
+            }
+            if bearbeiter != nil && echterOrt {
+                Menu {
+                    Picker("Bewertung", selection: Binding(get: { stufe }, set: { speichern(.bewertung(ort: ort.id, uid: ich, stufe: $0)) })) {
+                        ForEach(Bewertung.stufen, id: \.code) { s in Text(s.name).tag(s.code) }
+                        Text("Keine Bewertung").tag(0)
+                    }
+                } label: {
+                    aktionInhalt(stufe == 0 ? "Bewerten" : (Bewertung.name(stufe) ?? "Bewertet"), stufe == 0 ? "star" : "star.fill", an: stufe != 0)
+                }
+                .buttonStyle(.plain)
+                trenner
+            }
+            if let k = koordinate {
+                aktion("Route", "location") {
+                    let item = MKMapItem(location: CLLocation(latitude: k.latitude, longitude: k.longitude), address: nil)
+                    item.name = ort.name
+                    _ = item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
+                }
+                trenner
+            }
+            NavigationLink {
+                OrtDetails(reise: aktuell, ort: ort).environment(modell)
+            } label: { aktionInhalt("Details", "doc.text") }
+            .buttonStyle(.plain)
+            if bearbeiter != nil && echterOrt {
+                trenner
+                Menu {
+                    if let k = ortTag?.schluessel {
+                        Button { speichern(.tagesHighlight(tag: k, name: ort.name)) } label: {
+                            Label(aktuell.tagesHighlight(k) == ort.name ? "Kein Highlight mehr" : "Highlight des Tages", systemImage: "sparkles")
                         }
                     }
+                    if ortTag != nil {
+                        Button(role: .destructive) { speichern(.stoppEntfernen(ort: ort.id)) } label: {
+                            Label(ort.unterortVon != nil ? "Weiteren Besuch entfernen" : "Aus dem Tag nehmen", systemImage: "minus.circle")
+                        }
+                    }
+                } label: { aktionInhalt("Mehr", "ellipsis") }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.vertical, 10)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    private var trenner: some View {
+        Rectangle().fill(Farbe.leise.opacity(0.2)).frame(width: 0.5, height: 34)
+    }
+
+    private func aktion(_ t: String, _ s: String, an: Bool = false, _ tun: @escaping () -> Void) -> some View {
+        Button(action: tun) { aktionInhalt(t, s, an: an) }.buttonStyle(.plain)
+    }
+
+    private func aktionInhalt(_ t: String, _ s: String, an: Bool = false) -> some View {
+        VStack(spacing: 5) {
+            Image(systemName: s)
+                .font(.system(size: 20, weight: .light))
+                .foregroundStyle(an ? Farbe.akzent : Farbe.text)
+                .contentTransition(.symbolEffect(.replace))
+            Text(t).font(.system(size: 13)).foregroundStyle(Farbe.text).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, minHeight: 50)
+        .contentShape(Rectangle())
+    }
+
+    // MARK: Foto-Kachel und Angaben
+
+    @ViewBuilder private var fotoKachel: some View {
+        let f = aktuell.fotos(ort.id)
+        if let erstes = f.first {
+            Button { galerie = GalerieAuswahl(fotos: f, start: erstes) } label: {
+                FotoFlaeche(quelle: .reise(reise: aktuell.id, foto: erstes), kante: 240)
+                    .frame(width: 120, height: 150)
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+            .buttonStyle(.plain)
+        } else if let m = bearbeiter, echterOrt {
+            OrtFotosKnopf(modell: m, ort: ort.id) {
+                VStack(spacing: 8) {
+                    Image(systemName: "camera.badge.plus").font(.system(size: 22, weight: .light)).foregroundStyle(Farbe.text)
+                    Text("Foto hinzufügen").font(.system(size: 14)).foregroundStyle(Farbe.text).multilineTextAlignment(.center)
+                }
+                .frame(width: 120, height: 150)
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder private var angaben: some View {
+        VStack(spacing: 10) {
+            if let a = ort.adresse {
+                Insel {
+                    Text(a).font(.system(size: 15)).foregroundStyle(Farbe.text)
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            // Öffnungszeiten (OpenStreetMap), Webseite und Telefon (Overture) wie die Ortskarte der Web-App
+            if let la = ort.breite, let lo = ort.laenge, echterOrt, ort.art != "photo" {
+                OrtInfosInsel(name: ort.name, lage: Lage(breite: la, laenge: lo), tag: ortTag?.schluessel,
+                              uhrzeit: aktuell.uhrzeit(ort.id))
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var fotos: some View {
+        let f = aktuell.fotos(ort.id)
+        if f.count > 1 {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 4)], spacing: 4) {
+                ForEach(f, id: \.self) { x in
+                    Button { galerie = GalerieAuswahl(fotos: f, start: x) } label: {
+                        FotoKachel(reise: aktuell.id, foto: x, kante: 110)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+}
+
+/// Details eines Orts als Seite von rechts (Web `jpedit`): Bewertung, Uhrzeit, Notiz, Fotos, Merken, Kommentare
+struct OrtDetails: View {
+    let reise: Reise
+    let ort: Ort
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                if let m = modell, m.kannAendern {
                     OrtBearbeiten(basis: reise, ort: ort, modell: m)
                     if ort.hatLage && ort.art != "hotel" && !ort.istPlatzhalter && ort.kategorie != "hotel" {
                         // Gemerkt/Rückblick-Thread: merkt im passenden Ziel und verknüpft den Ort (zl)
@@ -154,8 +324,9 @@ struct OrtInhalt: View {
                         }
                         .buttonStyle(.glass)
                     }
+                } else if let n = reise.notiz(ort.id) {
+                    Insel { Text(n).font(.system(size: 15)).foregroundStyle(Farbe.text).padding(16) }
                 }
-                fotos
                 if let m = modell, !m.ich.isEmpty, !ort.istPlatzhalter {
                     let wurzel = ort.unterortVon ?? ort.id
                     VStack(spacing: 6) {
@@ -170,75 +341,8 @@ struct OrtInhalt: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 20)
         }
-        .navigationTitle(ort.name)
+        .background(Farbe.grund)
+        .navigationTitle("Details")
         .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(item: $galerie) { g in FotoGalerie(reise: reise.id, fotos: g.fotos, aktuell: g.start, texte: reise.fotoTexte) }
-    }
-
-    private var kopf: some View {
-        HStack(spacing: 12) {
-            if let t = ortTag {
-                TagKreis(nummer: t.nummer, groesse: 36, erledigt: reise.erledigt(ort.id))
-            } else {
-                SymbolKreis(symbol: Kategorie.symbol(ort), groesse: 36)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(ort.name.isEmpty ? "Ohne Namen" : ort.name)
-                    .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(Farbe.text)
-                Text(zeile)
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(Farbe.leise)
-            }
-            Spacer()
-        }
-        .padding(.horizontal, 4)
-    }
-
-    private var zeile: String {
-        var t: [String] = []
-        if let k = KategorieName.text(ort) { t.append(k) }
-        if let d = ortTag { t.append("Tag \(d.nummer) · \(Datum.kurz(d.schluessel))") } else { t.append("Gemerkt") }
-        if let u = reise.uhrzeit(ort.id) { t.append(u) }
-        if reise.erledigt(ort.id) { t.append("Erledigt") }
-        return t.joined(separator: " · ")
-    }
-
-    @ViewBuilder private var angaben: some View {
-        if let a = ort.adresse {
-            Insel {
-                Button {
-                    guard let k = koordinate else { return }
-                    let item = MKMapItem(location: CLLocation(latitude: k.latitude, longitude: k.longitude), address: nil)
-                    item.name = ort.name
-                    _ = item.openInMaps()
-                } label: {
-                    InselZeile(titel: a, unter: koordinate == nil ? nil : "In Apple Karten zeigen", pfeil: koordinate != nil) {
-                        SymbolKreis(symbol: "mappin.and.ellipse")
-                    }
-                }
-                .buttonStyle(.plain)
-                .disabled(koordinate == nil)
-            }
-        }
-        // Öffnungszeiten (OpenStreetMap), Webseite und Telefon (Overture) wie die Ortskarte der Web-App
-        if let la = ort.breite, let lo = ort.laenge, ort.art != "hotel", !ort.istPlatzhalter, ort.art != "photo" {
-            OrtInfosInsel(name: ort.name, lage: Lage(breite: la, laenge: lo), tag: ortTag?.schluessel,
-                          uhrzeit: reise.uhrzeit(ort.id))
-        }
-    }
-
-    @ViewBuilder private var fotos: some View {
-        let f = reise.fotos(ort.id)
-        if !f.isEmpty {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 4)], spacing: 4) {
-                ForEach(f, id: \.self) { x in
-                    Button { galerie = GalerieAuswahl(fotos: f, start: x) } label: {
-                        FotoKachel(reise: reise.id, foto: x, kante: 110)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
     }
 }

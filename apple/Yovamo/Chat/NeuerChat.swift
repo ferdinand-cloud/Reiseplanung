@@ -84,7 +84,7 @@ struct NeuerChat: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() }
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                 }
             }
             .safeAreaBar(edge: .bottom) {
@@ -146,6 +146,12 @@ struct NeuerChatSeite: View {
     let oeffnen: (String) -> Void
     @State private var name = ""
     @State private var gruppe = false
+    /// gewählter Freund (chNewU) und erste Nachricht
+    @State private var gewaehlt: String?
+    @State private var text = ""
+    @State private var sendet = false
+    @State private var fehler: String?
+    @FocusState private var textFokus: Bool
     /// Breite der Seite: das Feld „An:“ füllt die Zeile neben Zurück wie die Web-App (principal wäre sonst nur so breit wie der Inhalt)
     @State private var breite: CGFloat = 390
     @FocusState private var fokus: Bool
@@ -186,7 +192,11 @@ struct NeuerChatSeite: View {
                 Section {
                     if treffer.isEmpty { Text("Kein Freund mit diesem Namen.").foregroundStyle(Farbe.leise) }
                     ForEach(treffer, id: \.self) { u in
-                        Button { oeffnen(ChatKennung.zweier(modell.ich, u)) } label: {
+                        // wie chNewPick: Name ins Feld, weiter zur Nachricht unten (besteht der Chat schon, direkt öffnen)
+                        Button {
+                            if modell.chat(ChatKennung.zweier(modell.ich, u)) != nil { oeffnen(ChatKennung.zweier(modell.ich, u)); return }
+                            gewaehlt = u; name = modell.name(u); textFokus = true
+                        } label: {
                             HStack(spacing: 12) {
                                 PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 38)
                                 Text(modell.name(u)).foregroundStyle(Farbe.text)
@@ -216,10 +226,47 @@ struct NeuerChatSeite: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { breite = $0 }
+        .onChange(of: name) { _, n in if let g = gewaehlt, n != modell.name(g) { gewaehlt = nil } }
+        // Nachrichtenleiste wie im Chat (Web: chIn unter „Neuer Chat“), Senden legt den Chat an und öffnet ihn
+        .safeAreaBar(edge: .bottom) {
+            HStack(spacing: 8) {
+                TextField(gewaehlt == nil ? "Erst einen Freund wählen" : "Nachricht", text: $text, axis: .vertical)
+                    .lineLimit(1...5)
+                    .focused($textFokus)
+                    .disabled(gewaehlt == nil)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                Button { ersteSenden() } label: {
+                    Image(systemName: "arrow.up").font(.system(size: 16, weight: .semibold))
+                        .frame(width: 38, height: 38)
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.circle)
+                .disabled(gewaehlt == nil || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sendet)
+                .accessibilityLabel("Senden")
+            }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 8)
+        }
+        .alert(fehler ?? "", isPresented: Binding(get: { fehler != nil }, set: { if !$0 { fehler = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
         .sheet(isPresented: $gruppe) { NeuerChat(modell: modell, gruppe: true, oeffnen: oeffnen) }
         .task { freunde.starten(uid: modell.ich) }
         .onChange(of: freunde.kreis.freunde, initial: true) { modell.personen.beobachten(freunde.kreis.freunde) }
         .onAppear { fokus = true }
+    }
+
+    private func ersteSenden() {
+        guard let u = gewaehlt, FirebaseStart.an else { return }
+        if Wortfilter.anstoessig(text) { fehler = Wortfilter.hinweis; return }
+        sendet = true
+        Task {
+            defer { sendet = false }
+            do { let cid = try await modell.ersteNachricht(an: u, text: text); text = ""; oeffnen(cid) }
+            catch { fehler = "Nachricht nicht gesendet" }
+        }
     }
 }
 

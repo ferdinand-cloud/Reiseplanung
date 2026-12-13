@@ -16,6 +16,8 @@ struct ChatSeite: View {
         NavigationStack(path: $pfad) {
             ChatListe(modell: modell, reisen: reisen.reisen, suche: suche, archiv: false)
                 .navigationTitle("Chats")
+                // großer Titel links wie die Web-App (mit der Suchleiste oben sonst klein in der Mitte)
+                .navigationBarTitleDisplayMode(.large)
                 // Suche oben unter dem Titel wie die Web-App (iOS 26 legt sie sonst unten in die Leiste)
                 .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen")
                 .toolbar {
@@ -88,11 +90,25 @@ struct ChatListe: View {
                         ForEach(l.archiviert) { zeile($0) }
                     } else if !q.isEmpty {
                         let treffer = (l.fixiert + l.haupt + l.archiviert).filter { passt($0, q) }
-                        if treffer.isEmpty {
+                        let msgs = nachrichtTreffer(q, in: l.fixiert + l.haupt + l.archiviert)
+                        if treffer.isEmpty && msgs.isEmpty {
                             ContentUnavailableView.search(text: q)
                                 .listRowSeparator(.hidden)
-                        } else {
+                        }
+                        if !treffer.isEmpty {
                             Section("Chats") { ForEach(treffer) { zeile($0) } }
+                        }
+                        // wie chSearchHTML: Nachrichten mit dem Suchwort aus dem geladenen Verlauf jedes Chats, neueste zuerst
+                        if !msgs.isEmpty {
+                            Section("Nachrichten") {
+                                ForEach(msgs, id: \.nachricht.id) { x in
+                                    NavigationLink(value: ChatZiel.chat(x.chat.id)) {
+                                        NachrichtTreffer(chat: x.chat, nachricht: x.nachricht, text: x.text, modell: modell,
+                                                         titel: modell.titel(x.chat, reisen: reisen))
+                                    }
+                                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                                }
+                            }
                         }
                     } else {
                         if !l.fixiert.isEmpty {
@@ -132,6 +148,19 @@ struct ChatListe: View {
         }
     }
 
+    private struct Treffer { let chat: Chat; let nachricht: ChatNachricht; let text: String }
+
+    private func nachrichtTreffer(_ q: String, in chats: [Chat]) -> [Treffer] {
+        var L: [Treffer] = []
+        for c in chats {
+            for m in modell.geladen[c.id] ?? [] {
+                let t = ChatModell.suchText(m)
+                if !t.isEmpty && ChatLogik.passt(t, suche: q) { L.append(Treffer(chat: c, nachricht: m, text: t)) }
+            }
+        }
+        return Array(L.sorted { $0.nachricht.at > $1.nachricht.at }.prefix(80))
+    }
+
     private func passt(_ c: Chat, _ q: String) -> Bool {
         if ChatLogik.passt(modell.titel(c, reisen: reisen), suche: q) { return true }
         return c.mitglieder.contains { $0 != modell.ich && ChatLogik.passt(modell.name($0), suche: q) }
@@ -166,6 +195,30 @@ struct ChatListe: View {
 }
 
 /// Eine Zeile: Bild, Name, Zeit, letzte Nachricht, stumm und Ungelesen-Punkt
+/// Treffer der Nachrichtensuche: Bild des Chats, Absender bzw. Chat, Zeit, Text (chSearchHTML › ch-mlist)
+struct NachrichtTreffer: View {
+    let chat: Chat
+    let nachricht: ChatNachricht
+    let text: String
+    let modell: ChatModell
+    let titel: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 52)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(chat.gruppe ? titel : modell.name(nachricht.von)).font(.body.weight(.semibold)).lineLimit(1)
+                    Spacer()
+                    Text(ChatLogik.zeit(nachricht.at)).font(.footnote).foregroundStyle(Farbe.leise)
+                }
+                Text((chat.gruppe ? modell.name(nachricht.von) + ": " : "") + text)
+                    .font(.subheadline).foregroundStyle(Farbe.leise).lineLimit(2)
+            }
+        }
+    }
+}
+
 struct ChatZeile: View {
     let chat: Chat
     let modell: ChatModell

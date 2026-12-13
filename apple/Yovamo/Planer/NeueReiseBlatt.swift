@@ -63,7 +63,7 @@ struct NeueReiseBlatt: View {
             .environment(\.locale, Locale(identifier: "de_DE"))
             .navigationTitle("Neue Reise")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
             .safeAreaInset(edge: .bottom) {
                 Button(action: anlegen) {
                     Group {
