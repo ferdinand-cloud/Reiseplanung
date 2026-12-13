@@ -284,10 +284,12 @@ struct KartenUnten: View {
     let suchen: () -> Void
     let gemerkt: () -> Void
     let tagebuch: () -> Void
-    let plus: () -> Void
+    @Binding var plusOffen: Bool
+    var plusAktion: (PlusAktion) -> Void = { _ in }
 
     var body: some View {
         HStack(spacing: 10) {
+            Group {
             Button {} label: {
                 Image("tavi")
                     .resizable()
@@ -340,47 +342,65 @@ struct KartenUnten: View {
             }
             .frame(height: 48)
             .glassEffect(.regular.interactive(), in: Capsule())
-            Button(action: plus) {
+            }
+            // Fächer offen: Rest der Leiste tritt zurück (Web: unscharf hinter dem Schleier)
+            .opacity(plusOffen ? 0.35 : 1)
+            .blur(radius: plusOffen ? 3 : 0)
+            .allowsHitTesting(!plusOffen)
+            Button { withAnimation(Bewegung.ploppen) { plusOffen.toggle() } } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 19, weight: .regular))
-                    .foregroundStyle(Farbe.text)
+                    .rotationEffect(.degrees(plusOffen ? 45 : 0))
+                    .foregroundStyle(plusOffen ? Color.white : Farbe.text)
                     .frame(width: 48, height: 48)
-                    .glassEffect(.regular.interactive(), in: Circle())
+                    .background(plusOffen ? Farbe.text : Color.clear, in: Circle())
+                    .glassEffect(plusOffen ? .identity : .regular.interactive(), in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Hinzufügen: Ort, Foto oder Standort")
+            .accessibilityLabel(plusOffen ? "Schließen" : "Hinzufügen: Foto, Mediathek oder Standort")
+            .overlay { PlusFaecher(offen: plusOffen) { a in withAnimation(Bewegung.ploppen) { plusOffen = false }; plusAktion(a) } }
         }
     }
 }
 
-/// Plus: Foto · Mediathek · Standort (Web: Fächer #addMenu.kvfan)
-struct PlusBlatt: View {
-    @Environment(\.dismiss) private var schliessen
-    var body: some View {
-        VStack(spacing: 0) {
-            BereichKopf(titel: "Hinzufügen")
-            HStack(spacing: 28) {
-                knopf("camera", "Foto")
-                knopf("photo.on.rectangle", "Mediathek")
-                knopf("mappin.and.ellipse", "Standort")
-            }
-            .padding(.vertical, 20)
-            Spacer(minLength: 0)
-        }
-        .presentationDetents([.height(220)])
-        .presentationDragIndicator(.visible)
-    }
+nonisolated enum PlusAktion: Equatable, Sendable { case foto, mediathek, standort }
 
-    private func knopf(_ s: String, _ t: String) -> some View {
-        Button { schliessen() } label: {
-            VStack(spacing: 6) {
-                Image(systemName: s).fein(22).foregroundStyle(Farbe.text)
-                    .frame(width: 56, height: 56)
-                    .glassEffect(.regular.interactive(), in: Circle())
-                Text(t).font(.system(size: 13)).foregroundStyle(Farbe.text)
+/// Plus-Fächer (Web: #addMenu.kvfan, 11-plus): drei runde Knöpfe auf einem Viertelkreis um das Plus,
+/// Foto oben, Mediathek schräg, Standort links; Beschriftung jeweils daneben. Erscheint mit Apple-Feder aus dem Plus.
+struct PlusFaecher: View {
+    let offen: Bool
+    let aktion: (PlusAktion) -> Void
+    private static let radius: CGFloat = 118
+    private static let punkte: [(PlusAktion, String, String, Double)] = [
+        (.foto, "camera", "Foto", 90), (.mediathek, "photo", "Mediathek", 135), (.standort, "mappin.and.ellipse", "Standort", 180)
+    ]
+
+    var body: some View {
+        ZStack {
+            ForEach(Array(Self.punkte.enumerated()), id: \.offset) { i, p in
+                let w = p.3 * .pi / 180
+                Button { aktion(p.0) } label: {
+                    Image(systemName: p.1).fein(22).foregroundStyle(Farbe.text)
+                        .frame(width: 56, height: 56)
+                        .glassEffect(.regular.interactive(), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(p.2)
+                .overlay(alignment: p.0 == .foto ? .top : .leading) {
+                    Text(p.2).font(.system(size: 16)).foregroundStyle(Farbe.text)
+                        .fixedSize()
+                        .alignmentGuide(.leading) { d in p.0 == .foto ? 0 : d.width + 14 }
+                        .alignmentGuide(.top) { d in d.height + 10 }
+                        .offset(x: p.0 == .foto ? -36 : 0)
+                        .allowsHitTesting(false)
+                }
+                .offset(x: offen ? Self.radius * cos(w) : 0, y: offen ? -Self.radius * sin(w) : 0)
+                .scaleEffect(offen ? 1 : 0.3)
+                .opacity(offen ? 1 : 0)
+                .animation(Bewegung.ploppen.delay(offen ? Double(i) * 0.03 : 0), value: offen)
+                .allowsHitTesting(offen)
             }
         }
-        .buttonStyle(.plain)
     }
 }
 
@@ -399,7 +419,7 @@ struct KartenBereich: View {
             Group {
                 switch art {
                 case .suche:
-                    OrtSucheAnsicht(titel: "Suchen") { t in seite.$suchZiel.wrappedValue = t }
+                    KartenSuche(seite: seite)
                 case .gemerkt:
                     if let r = seite.reiseModell.reise {
                         GemerktListe(reise: r, tag: seite.aktuellerTag) { o in seite.zeigen(o) }
