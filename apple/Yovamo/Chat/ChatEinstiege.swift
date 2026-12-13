@@ -286,6 +286,8 @@ struct ReiseTeilenRolleSeite: View {
     }
 
     private func laden() async {
+        // Vorschau/Canvas: kein Firebase, Seite ohne Fehlermeldung zeigen
+        guard FirebaseStart.an else { return }
         do {
             let d = try await Firestore.firestore().collection("trips").document(kopf.id).getDocument()
             let f = d.data() ?? [:]

@@ -16,6 +16,8 @@ struct ChatSeite: View {
         NavigationStack(path: $pfad) {
             ChatListe(modell: modell, reisen: reisen.reisen, suche: suche, archiv: false)
                 .navigationTitle("Chats")
+                // großer Titel links wie die Web-App (mit der Suchleiste oben sonst klein in der Mitte)
+                .navigationBarTitleDisplayMode(.large)
                 // Suche oben unter dem Titel wie die Web-App (iOS 26 legt sie sonst unten in die Leiste)
                 .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen")
                 .toolbar {
