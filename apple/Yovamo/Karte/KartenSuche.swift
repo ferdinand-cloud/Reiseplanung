@@ -1,0 +1,301 @@
+import SwiftUI
+import MapKit
+import YovamoKern
+
+// Kartensuche wie die Web-App (09-suche, 10-karte.js renderSearch, Design „Ruhig · Glas“ 07.12.2026):
+// kein Titel, Feld mit × daneben, Filterzeile „Überall · Kartenmitte · 10 km“, Arten als runde Knöpfe zum Wischen,
+// darunter Hinweis bzw. Treffer. Öffnet OHNE Tastatur (Web: Lupe auf der Karte fokussiert erst beim Antippen des Felds).
+// Treffer: Orte der Reise (Plan + Gemerkt) und Apples Ortssuche im Umkreis um den Suchort.
+
+/// Suchen in (Web: SRSRC)
+enum SuchQuelle: String, CaseIterable, Identifiable {
+    case alle = "", reise = "mine", neu = "neu"
+    var id: String { rawValue }
+    var kurz: String { switch self { case .alle: "Überall"; case .reise: "Meine Reise"; case .neu: "Neu" } }
+    var name: String { switch self { case .alle: "Alle Orte"; case .reise: "Meine Reise"; case .neu: "Neu entdecken" } }
+    var erklaerung: String {
+        switch self {
+        case .alle: "Plan, Gemerkt und neue Orte"
+        case .reise: "nur Plan und Gemerkt"
+        case .neu: "nur Orte, die noch nicht in der Reise sind"
+        }
+    }
+}
+
+/// Suchort (Web: srLocCands): Kartenmitte, mein Standort oder ein Reiseziel
+enum SuchOrt: Hashable {
+    case kartenmitte, standort
+    case ziel(String, Double, Double)
+    var name: String {
+        switch self { case .kartenmitte: "Kartenmitte"; case .standort: "Mein Standort"; case let .ziel(n, _, _): n }
+    }
+}
+
+struct KartenSuche: View {
+    let seite: KarteSeite
+    @State private var modell = OrtSucheModell()
+    @AppStorage("rp-sr-rad") private var umkreis = 10_000
+    @AppStorage("rp-sr-src") private var quelleRoh = ""
+    @State private var ort: SuchOrt = .kartenmitte
+    @State private var art: String?
+    @State private var artTreffer: [OrtTreffer] = []
+    @FocusState private var fokus: Bool
+    @Environment(\.dismiss) private var schliessen
+
+    /// Web: SRRAD
+    static let umkreise: [(Int, String)] = [(500, "500 m"), (1000, "1 km"), (2000, "2 km"), (5000, "5 km"),
+                                            (10_000, "10 km"), (25_000, "25 km"), (50_000, "50 km"), (0, "Unbegrenzt")]
+    /// Arten ohne Event (Web: CATS ohne event, Kurznamen SRSHORT)
+    static let arten: [(String, String)] = [("essen", "Essen"), ("cafe", "Café"), ("bar", "Bar"), ("kultur", "Kultur"),
+                                            ("aussicht", "Aussicht"), ("sight", "Sehenswert"), ("park", "Natur"),
+                                            ("shop", "Shopping"), ("erlebnis", "Erlebnis"), ("hotel", "Hotel")]
+    /// Suchwort für Apples Ortssuche je Art (Aussicht hat keine Apple-Kategorie)
+    static let artWort: [String: String] = ["essen": "Restaurant", "cafe": "Café", "bar": "Bar", "kultur": "Museum",
+                                            "aussicht": "Aussichtspunkt", "sight": "Sehenswürdigkeit", "park": "Park",
+                                            "shop": "Geschäft", "erlebnis": "Erlebnis", "hotel": "Hotel"]
+
+    private var quelle: SuchQuelle { SuchQuelle(rawValue: quelleRoh) ?? .alle }
+    private var frage: String { modell.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            feld
+                .padding(.horizontal, 18)
+                .padding(.top, 10)
+            filter
+                .padding(.horizontal, 18)
+                .padding(.top, 12)
+            if frage.isEmpty {
+                artenReihe
+                    .padding(.top, 14)
+            }
+            ScrollView {
+                inhalt
+                    .padding(.horizontal, 18)
+                    .padding(.top, 14)
+                    .padding(.bottom, 30)
+            }
+            .scrollDismissesKeyboard(.immediately)
+        }
+        .onChange(of: modell.text) { suchen() }
+        .onChange(of: umkreis) { suchen(); artSuchen() }
+        .onChange(of: ort) { suchen(); artSuchen() }
+        .onChange(of: art) { artSuchen() }
+    }
+
+    // MARK: Kopf
+
+    private var feld: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .light)).foregroundStyle(Farbe.leise)
+                TextField("Orte, Adressen, Notizen", text: $modell.text)
+                    .focused($fokus)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                if !modell.text.isEmpty {
+                    Button { modell.text = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Farbe.leise)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Suchbegriff löschen")
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 46)
+            .background(Color(.tertiarySystemFill), in: Capsule())
+            Button(role: .close) { schliessen() }
+                .buttonStyle(.glass)
+                .accessibilityLabel("Schließen")
+        }
+    }
+
+    private var filter: some View {
+        HStack(spacing: 22) {
+            Menu {
+                Picker("Suchen in", selection: $quelleRoh) {
+                    ForEach(SuchQuelle.allCases) { q in
+                        Text(q.name).tag(q.rawValue)
+                    }
+                }
+            } label: { filterText(quelle.kurz, stark: true) }
+            if quelle != .reise {
+                Menu {
+                    Picker("Suchen bei", selection: $ort) {
+                        ForEach(orte, id: \.self) { o in Text(o.name).tag(o) }
+                    }
+                } label: { filterText(ort.name) }
+                Menu {
+                    Picker("Umkreis", selection: $umkreis) {
+                        ForEach(Self.umkreise, id: \.0) { u in Text(u.1).tag(u.0) }
+                    }
+                } label: { filterText(Self.umkreise.first { $0.0 == umkreis }?.1 ?? "10 km") }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func filterText(_ t: String, stark: Bool = false) -> some View {
+        HStack(spacing: 5) {
+            Text(t).font(.system(size: 16, weight: stark ? .semibold : .regular))
+            Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
+        }
+        .foregroundStyle(stark ? Farbe.text : Farbe.leise)
+    }
+
+    private var orte: [SuchOrt] {
+        var a: [SuchOrt] = [.kartenmitte, .standort]
+        for z in seite.reiseModell.reise?.ziele ?? [] {
+            if let la = z.breite, let lo = z.laenge, !z.name.isEmpty { a.append(.ziel(z.name, la, lo)) }
+        }
+        return a
+    }
+
+    private var artenReihe: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 14) {
+                artKnopf(nil, "Alle", symbol: "square.grid.2x2.fill")
+                ForEach(Self.arten, id: \.0) { a in artKnopf(a.0, a.1, symbol: Kategorie.symbol(a.0)) }
+            }
+            .padding(.horizontal, 18)
+        }
+    }
+
+    private func artKnopf(_ k: String?, _ name: String, symbol: String) -> some View {
+        let an = art == k
+        return Button { withAnimation(Bewegung.ploppen) { art = k } } label: {
+            VStack(spacing: 6) {
+                Image(systemName: symbol)
+                    .font(.system(size: 21, weight: .light))
+                    .foregroundStyle(an ? Color.white : Farbe.leise)
+                    .frame(width: 52, height: 52)
+                    .background(an ? Farbe.akzent : Color.clear, in: Circle())
+                    .glassEffect(an ? .identity : .regular, in: Circle())
+                Text(name).font(.system(size: 12.5, weight: an ? .semibold : .regular)).foregroundStyle(Farbe.text)
+            }
+            .frame(width: 60)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(an ? .isSelected : [])
+    }
+
+    // MARK: Treffer
+
+    @ViewBuilder private var inhalt: some View {
+        let eigene = eigeneTreffer
+        let neue = quelle == .reise ? [] : (frage.isEmpty ? artTreffer : modell.treffer).filter { t in !eigene.contains { $0.name == t.name } }
+        if frage.isEmpty && art == nil {
+            Text("Durchsucht deinen Plan, deine gemerkten Orte, die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „\(ort.name)“.")
+                .font(.system(size: 15))
+                .foregroundStyle(Farbe.leise)
+        } else if eigene.isEmpty && neue.isEmpty {
+            if modell.laedt { ProgressView().frame(maxWidth: .infinity) }
+            else {
+                Text(frage.isEmpty ? "Keine \(artName) in der Nähe. Gib einen Suchbegriff ein, um weiter zu suchen." : "Nichts gefunden.")
+                    .font(.system(size: 15)).foregroundStyle(Farbe.leise)
+            }
+        } else {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if !eigene.isEmpty && quelle != .neu {
+                    abschnitt("In deiner Reise")
+                    ForEach(eigene) { o in
+                        zeile(name: o.name, unter: o.adresse ?? Kategorie.name(o.kategorie), kategorie: o.kategorie) {
+                            seite.zeigen(o)
+                            schliessen()
+                        }
+                    }
+                }
+                if !neue.isEmpty {
+                    abschnitt(frage.isEmpty ? "\(artName) in der Nähe · \(neue.count)" : "Weitere Orte")
+                    ForEach(neue) { t in
+                        zeile(name: t.name, unter: t.adresse, kategorie: t.kategorie, abstand: abstand(t)) {
+                            seite.$suchZiel.wrappedValue = t
+                            schliessen()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var artName: String { Self.arten.first { $0.0 == art }?.1 ?? "Orte" }
+
+    private func abschnitt(_ t: String) -> some View {
+        Text(t).font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
+            .padding(.top, 6).padding(.bottom, 4)
+    }
+
+    private func zeile(name: String, unter: String, kategorie: String, abstand: String? = nil, aktion: @escaping () -> Void) -> some View {
+        Button(action: aktion) {
+            HStack(spacing: 12) {
+                Image(systemName: Kategorie.symbol(kategorie)).font(.system(size: 16, weight: .light))
+                    .foregroundStyle(Farbe.leise).frame(width: 34, height: 34)
+                    .glassEffect(.regular, in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).font(.system(size: 16)).foregroundStyle(Farbe.text).lineLimit(1)
+                    if !unter.isEmpty { Text(unter).font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1) }
+                }
+                Spacer(minLength: 0)
+                if let abstand { Text(abstand).font(.system(size: 13)).foregroundStyle(Farbe.leise) }
+            }
+            .padding(.vertical, 8)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Orte der Reise, die zum Suchbegriff bzw. zur Art passen
+    private var eigeneTreffer: [Ort] {
+        guard quelle != .neu, let r = seite.reiseModell.reise else { return [] }
+        let f = frage.lowercased()
+        guard !f.isEmpty || art != nil else { return [] }
+        return r.orte.values
+            .filter { o in o.hatLage && !o.istPlatzhalter
+                && (f.isEmpty || o.name.lowercased().contains(f) || (o.adresse?.lowercased().contains(f) ?? false))
+                && (art == nil || o.kategorie == art) }
+            .sorted { $0.name < $1.name }
+            .prefix(30).map { $0 }
+    }
+
+    // MARK: Suche
+
+    private var mitte: CLLocationCoordinate2D? {
+        switch ort {
+        case .kartenmitte: seite.steuerung.karte?.centerCoordinate
+        case .standort: FreundeStandort.shared.ich ?? seite.steuerung.karte?.centerCoordinate
+        case let .ziel(_, la, lo): CLLocationCoordinate2D(latitude: la, longitude: lo)
+        }
+    }
+
+    private var region: MKCoordinateRegion? {
+        guard let m = mitte, umkreis > 0 else { return nil }
+        return MKCoordinateRegion(center: m, latitudinalMeters: Double(umkreis) * 2, longitudinalMeters: Double(umkreis) * 2)
+    }
+
+    private func suchen() {
+        guard quelle != .reise else { return }
+        modell.suchen(umgebung: region)
+    }
+
+    private func artSuchen() {
+        artTreffer = []
+        guard let a = art, quelle != .reise, let wort = Self.artWort[a] else { return }
+        let anfrage = MKLocalSearch.Request()
+        anfrage.naturalLanguageQuery = wort
+        anfrage.resultTypes = .pointOfInterest
+        if let region { anfrage.region = region }
+        let gewollt = a
+        Task {
+            guard let antwort = try? await MKLocalSearch(request: anfrage).start(), art == gewollt else { return }
+            artTreffer = antwort.mapItems.prefix(25).map(OrtSucheModell.treffer(aus:))
+        }
+    }
+
+    private func abstand(_ t: OrtTreffer) -> String? {
+        guard let m = mitte else { return nil }
+        let d = CLLocation(latitude: m.latitude, longitude: m.longitude).distance(from: CLLocation(latitude: t.breite, longitude: t.laenge))
+        return d < 1000 ? "\(Int((d / 10).rounded()) * 10) m" : String(format: "%.1f km", d / 1000).replacingOccurrences(of: ".", with: ",")
+    }
+}

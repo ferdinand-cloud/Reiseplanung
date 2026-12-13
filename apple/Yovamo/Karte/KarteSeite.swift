@@ -25,7 +25,7 @@ struct KarteSeite: View {
     @State private var gewaehlteId: String?
     @State private var tag: String?          // nil = alle Tage
     @State private var modell = ReiseModell()
-    @State private var steuerung = KartenSteuerung()
+    @State var steuerung = KartenSteuerung()
     @State private var auswahl: String?
     @State private var etappe: Etappe?
     @State private var weg: OEPNV.Verbindung?
@@ -42,6 +42,8 @@ struct KarteSeite: View {
     @State private var weltModell = WeltModell()
     /// Tag, der nach dem Laden einer anderen Reise gelten soll (.some(nil) = alle Tage)
     @State private var wartenderTag: String??
+    /// Plus-Fächer offen (Web: #addMenu.kvfan); Karte dahinter unscharf, Tipp daneben schließt
+    @State private var plusOffen = false
 
     nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { ort.id } }
 
@@ -60,6 +62,14 @@ struct KarteSeite: View {
                 .overlay(alignment: .top) { kopfleiste }
                 .overlay(alignment: .leading) { tageslinie }
                 .overlay(alignment: .bottomTrailing) { kartenKnoepfe }
+                .overlay {
+                    if plusOffen {
+                        Rectangle().fill(.ultraThinMaterial)
+                            .ignoresSafeArea()
+                            .onTapGesture { withAnimation(Bewegung.ploppen) { plusOffen = false } }
+                            .transition(.opacity)
+                    }
+                }
                 .safeAreaInset(edge: .bottom) { untenLeiste }
                 .toolbarVisibility(.hidden, for: .navigationBar)
                 .navigationDestination(for: ReiseWeg.self) { w in
@@ -90,7 +100,7 @@ struct KarteSeite: View {
                 case "reise-menue": blatt = .reiseMenue
                 case "tag-waehlen": blatt = .tagWaehlen
                 case "ebenen": blatt = .ebenen
-                case "plus": blatt = .plus
+                case "plus": plusOffen = true
                 case "suche": bereich = .suche
                 case "gemerkt": bereich = .gemerkt
                 case "plan": bereich = .plan
@@ -119,6 +129,8 @@ struct KarteSeite: View {
         .onChange(of: tag) { weg = nil; allesZeigen() }
         .onChange(of: weg?.id) { if let w = weg { steuerung.zeigen(w.abschnitte.flatMap(\.verlauf).map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }) } }
         .onChange(of: modell.reise?.id) { allesZeigen() }
+        // Reise kommt erst nach dem Tag an: sobald Stopps da sind, einmal auf sie zoomen (Web: k2Fit beim Start)
+        .onChange(of: inhalt.stopps.isEmpty) { _, leer in if !leer && !welt { allesZeigen() } }
         .onChange(of: suchZiel) { _, z in
             guard let z else { return }
             steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge), meter: 1200)
@@ -194,7 +206,7 @@ struct KarteSeite: View {
         typealias K = KartenInhalt.Koord
         var m: [KartenMarke] = []
         if welt {
-            for p in weltModell.staedte + weltModell.geplant {
+            for p in weltPunkte {
                 m.append(.init(id: "w|\(p.art)|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge)))
             }
         }
@@ -205,6 +217,17 @@ struct KarteSeite: View {
         }
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
         return m
+    }
+
+    /// Reiseziele in der Welt; in der Vorschau aus der Beispielreise (dort lädt kein Firestore)
+    var weltPunkte: [WeltModell.Punkt] {
+        if let r = vorschau {
+            return r.ziele.compactMap { z in
+                guard let la = z.breite, let lo = z.laenge else { return nil }
+                return WeltModell.Punkt(id: "\(r.id)|z|\(z.name)", name: z.name, breite: la, laenge: lo, reise: r.id, reiseName: r.name, art: "v")
+            }
+        }
+        return weltModell.staedte + weltModell.geplant
     }
 
     private func markenAnsicht(_ mk: KartenMarke) -> AnyView {
@@ -239,7 +262,9 @@ struct KarteSeite: View {
         let teile = mk.id.split(separator: "|", maxSplits: 2).map(String.init)
         switch teile.first {
         case "w":
-            if teile.count > 2, let p = (weltModell.staedte + weltModell.geplant).first(where: { $0.id == teile[2] }) {
+            // Kennung „w|<art>|<Punkt-ID>“, die Punkt-ID enthält selbst „|“
+            let pid = String(mk.id.dropFirst(4))
+            if let p = weltPunkte.first(where: { $0.id == pid }) {
                 gewaehlteId = p.reise
                 welt = false
             }
@@ -325,7 +350,7 @@ struct KarteSeite: View {
     private var untenLeiste: some View {
         KartenUnten(gemerktZahl: modell.reise.map { r in r.orte.values.filter { r.tag(von: $0.id) == nil && !$0.istPlatzhalter }.count } ?? 0,
                     suchen: { bereich = .suche }, gemerkt: { bereich = .gemerkt }, tagebuch: { bereich = .plan },
-                    plus: { blatt = .plus })
+                    plusOffen: $plusOffen)
             .padding(.horizontal, 12)
             .padding(.bottom, 6)
     }
@@ -341,7 +366,7 @@ enum KartenBereichArt: String, Identifiable, CaseIterable {
 
 /// Weitere Blätter der Kartenseite
 enum KartenBlatt: String, Identifiable {
-    case reiseMenue, tagWaehlen, ebenen, plus, neueReise
+    case reiseMenue, tagWaehlen, ebenen, neueReise
     var id: String { rawValue }
 }
 
@@ -407,8 +432,6 @@ private struct KartenBlaetterInnen: ViewModifier {
             }
         case .ebenen:
             KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag, freunde: seite.vorschau == nil) { o in seite.zeigen(o) }
-        case .plus:
-            PlusBlatt()
         case .neueReise:
             NeueReiseBlatt(uid: seite.uid) { id in seite.gewaehlteIdBindung.wrappedValue = id }
         }
