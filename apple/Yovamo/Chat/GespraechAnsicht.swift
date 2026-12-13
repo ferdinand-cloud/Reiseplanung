@@ -39,6 +39,8 @@ struct GespraechAnsicht: View {
     @State private var reiseTeilen = false
     @State private var umfrageEnde: ChatNachricht?
     @State private var plusOffen = false
+    @State private var loeschFrage: ChatNachricht?
+    @State private var weiterleiten: ChatNachricht?
     @State private var kameraOffen = false
     @State private var dokumentWahl = false
     private var sicherheit: Sicherheit { .shared }
@@ -141,6 +143,21 @@ struct GespraechAnsicht: View {
         .sheet(isPresented: $reiseTeilen) {
             ReiseTeilenWahl(reisen: reisen, ich: modell.ich, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
                             name: { modell.name($0) }) { m, letzte in rohSenden(m, letzte: letzte, ort: letzte) }
+        }
+        .confirmationDialog("Für dich löschen?", isPresented: Binding(get: { loeschFrage != nil }, set: { if !$0 { loeschFrage = nil } }),
+                            titleVisibility: .visible, presenting: loeschFrage) { m in
+            Button("Löschen", role: .destructive) { modell.nachrichtVerbergen(cid, m.id) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { m in
+            Text("Die Nachricht verschwindet nur bei dir. " + (m.von == modell.ich ? "Dein Chatpartner sieht sie weiterhin." : "Für die andere Person bleibt sie sichtbar."))
+        }
+        .sheet(item: $weiterleiten) { m in
+            WeiterleitenWahl(modell: modell) { u in
+                Task {
+                    do { try await modell.weiterleiten(m, an: u); modell.hinweis = "An \(modell.name(u)) weitergeleitet" }
+                    catch { modell.hinweis = "Weiterleiten fehlgeschlagen" }
+                }
+            }
         }
         .sheet(isPresented: $plusOffen) {
             ChatPlusBereich(modell: modell, reisen: reisen, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init)) { w in
@@ -571,7 +588,8 @@ struct GespraechAnsicht: View {
                 haken: c.map { ChatLogik.haken(m, chat: $0, ich: modell.ich, gelesenVon: g.gelesenVon,
                                                 lesebestaetigungAn: modell.lesebestaetigungAn) } ?? .keiner,
                 modell: modell,
-                aktion: { a in handeln(a, m) }
+                aktion: { a in handeln(a, m) },
+                fixiert: c?.fixiert?.id == m.id
             )
         }
     }
@@ -598,7 +616,16 @@ struct GespraechAnsicht: View {
         case .umfrageBeenden:
             umfrageEnde = m
         case .verbergen:
-            modell.nachrichtVerbergen(cid, m.id)
+            loeschFrage = m
+        case .weiterleiten:
+            if ChatTeilen.weiterleitung(m) == nil {
+                g.setzeText((!m.album.isEmpty ? "Alben" : m.umfrage != nil ? "Abstimmungen" : m.sprache != nil ? "Sprachnachrichten" : "Diese Nachricht")
+                            + " weiterleiten ist noch nicht verfügbar")
+            } else {
+                weiterleiten = m
+            }
+        case .fixieren:
+            modell.fixieren(m, in: cid)
         case .melden:
             meldung = .nachricht(chat: cid, id: m.id, von: m.von, name: modell.name(m.von), text: m.kurztext)
         case .zitat(let id):
@@ -628,4 +655,6 @@ nonisolated enum NachrichtAktion {
     case melden
     case abstimmen(String)
     case umfrageBeenden
+    case weiterleiten
+    case fixieren
 }

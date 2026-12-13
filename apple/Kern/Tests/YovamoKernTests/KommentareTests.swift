@@ -95,4 +95,15 @@ import Testing
         #expect(ChatTeilen.dokumentFehler(name: "a.PDF", typ: nil, groesse: 10) == nil)
         #expect(ChatTeilen.dokumentFehler(name: "a.pdf", typ: "application/pdf", groesse: ChatTeilen.dokumentMax) != nil)
     }
+    @Test func weiterleitenUndFixieren() {
+        let t = ChatNachricht(id: "m", felder: ["from": "a", "at": 1, "t": "Hallo"])
+        #expect((ChatTeilen.weiterleitung(t)?.nachricht["fwd"] as? Bool) == true)
+        let o = ChatNachricht(id: "o", felder: ["from": "a", "at": 1, "t": "", "place": ["n": "Katz", "c": "essen", "la": 1.0, "lo": 2.0]])
+        let w = ChatTeilen.weiterleitung(o)
+        #expect(w?.ort == "Katz" && ((w?.nachricht["place"] as? [String: Any])?["la"] as? Double) == 1.0)
+        let u = ChatNachricht(id: "u", felder: ["from": "a", "at": 1, "poll": ["q": "?", "o": [["t": "a"], ["t": "b"]]]])
+        #expect(ChatTeilen.weiterleitung(u) == nil)
+        let f = ChatTeilen.fixierung(t, ich: "b", at: 5)
+        #expect(f["id"] as? String == "m" && f["t"] as? String == "Hallo" && f["from"] as? String == "a" && f["by"] as? String == "b")
+    }
 }

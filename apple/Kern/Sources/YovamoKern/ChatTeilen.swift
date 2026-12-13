@@ -110,6 +110,29 @@ extension ChatTeilen {
 
     public static func reiseLetzte(_ name: String) -> String { "Reise · " + name }
 
+    /// Weiterleiten (`chFwdTo`): Text und Ort gehen als neue Nachricht mit `fwd: true`; nil = für diese Art noch nicht verfügbar
+    /// (Alben, Abstimmungen, Sprachnachrichten wie im Web; Foto/Tag vorerst auch nicht, weil die App deren Rohdaten nicht hält)
+    public static func weiterleitung(_ m: ChatNachricht) -> (nachricht: [String: Any], ort: String)? {
+        if !m.album.isEmpty || m.umfrage != nil || m.sprache != nil || m.foto != nil || m.tag != nil || m.bild != nil
+            || m.reise != nil || m.kontakt != nil || m.dokument != nil || m.system != nil { return nil }
+        var n: [String: Any] = ["t": m.text, "fwd": true]
+        var ort = ""
+        if let o = m.ort {
+            var p: [String: Any] = ["n": o.name, "c": o.kategorie, "addr": o.adresse]
+            if let la = o.breite, let lo = o.laenge { p["la"] = la; p["lo"] = lo }
+            if !o.vorschau.isEmpty { p["ph"] = o.vorschau }
+            if !o.bewertung.isEmpty { p["rating"] = o.bewertung }
+            n["place"] = p
+            ort = o.name
+        } else if m.text.isEmpty { return nil }
+        return (n, ort)
+    }
+
+    /// Fixieren (`chPinSet`): `chats/{cid}.pin = {id, t, from, by, at}`
+    public static func fixierung(_ m: ChatNachricht, ich: String, at: Int64) -> [String: Any] {
+        ["id": m.id, "t": ChatSenden.zitatText(m), "from": m.von, "by": ich, "at": at]
+    }
+
     /// Kontakt teilen (`cxCtSend`): `ct {u, n}`, letzte Zeile „Kontakt · Name“
     public static func kontakt(uid: String, name: String) -> [String: Any] { ["t": "", "ct": ["u": uid, "n": String(name.prefix(80))]] }
     public static func kontaktLetzte(_ name: String) -> String { "Kontakt · " + String(name.prefix(80)) }

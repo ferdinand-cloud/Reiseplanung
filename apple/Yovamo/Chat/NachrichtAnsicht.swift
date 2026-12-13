@@ -15,6 +15,7 @@ struct NachrichtZeile: View {
     let haken: ChatLogik.Haken
     let modell: ChatModell
     let aktion: (NachrichtAktion) -> Void
+    var fixiert = false
     @Environment(\.chatAussehen) private var aussehen
 
     private var m: ChatNachricht { nachricht }
@@ -116,11 +117,17 @@ struct NachrichtZeile: View {
             if !m.text.isEmpty {
                 Button("Kopieren", systemImage: "doc.on.doc") { UIPasteboard.general.string = m.text }
             }
+            if m.system == nil {
+                Button("Weiterleiten", systemImage: "paperplane") { aktion(.weiterleiten) }
+            }
+            if kannSchreiben && m.system == nil {
+                Button(fixiert ? "Fixierung lösen" : "Fixieren", systemImage: fixiert ? "pin.slash" : "pin") { aktion(.fixieren) }
+            }
             if eigen && m.system == nil {
                 Button("Info", systemImage: "info.circle") { aktion(.info) }
             }
             if m.system == nil {
-                Button("Für mich löschen", systemImage: "trash") { aktion(.verbergen) }
+                Button("Für dich löschen", systemImage: "trash", role: .destructive) { aktion(.verbergen) }
             }
             if !eigen && m.system == nil {
                 Button("Melden", systemImage: "flag", role: .destructive) { aktion(.melden) }

@@ -145,33 +145,14 @@ struct OrtTeilenListe: View {
 struct KontaktTeilenListe: View {
     let modell: ChatModell
     let senden: ([String: Any], String, String) -> Void
-    @State private var suche = ""
-    private var freunde: FreundeModell { .shared }
 
     var body: some View {
-        let q = suche.trimmingCharacters(in: .whitespaces).lowercased()
-        let L = freunde.kreis.freunde.filter { !Sicherheit.shared.istBlockiert($0) }
-            .filter { q.isEmpty || modell.name($0).lowercased().contains(q) }
-            .sorted { modell.name($0).localizedCaseInsensitiveCompare(modell.name($1)) == .orderedAscending }
-        List {
-            if L.isEmpty { Text(q.isEmpty ? "Noch keine Freunde." : "Keine Treffer.").foregroundStyle(Farbe.leise) }
-            ForEach(L, id: \.self) { u in
-                Button {
-                    let n = modell.name(u)
-                    senden(ChatTeilen.kontakt(uid: u, name: n), "", ChatTeilen.kontaktLetzte(n))
-                } label: {
-                    HStack(spacing: 12) {
-                        PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 38)
-                        Text(modell.name(u)).foregroundStyle(Farbe.text)
-                    }
-                }
-            }
+        FreundWahlListe(modell: modell) { u in
+            let n = modell.name(u)
+            senden(ChatTeilen.kontakt(uid: u, name: n), "", ChatTeilen.kontaktLetzte(n))
         }
-        .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Freunde suchen")
         .navigationTitle("Kontakt teilen")
         .navigationBarTitleDisplayMode(.inline)
-        .task { freunde.starten(uid: modell.ich) }
-        .onChange(of: freunde.kreis.freunde, initial: true) { modell.personen.beobachten(freunde.kreis.freunde) }
     }
 }
 
@@ -195,5 +176,54 @@ struct KameraAufnahme: UIViewControllerRepresentable {
             fertig(info[.originalImage] as? UIImage)
         }
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { fertig(nil) }
+    }
+}
+
+/// Weiterleiten an (chFwdOpen): Freund wählen, Nachricht geht in dessen Chat
+struct WeiterleitenWahl: View {
+    let modell: ChatModell
+    let waehlen: (String) -> Void
+    @Environment(\.dismiss) private var schliessen
+
+    var body: some View {
+        NavigationStack {
+            FreundWahlListe(modell: modell, prompt: "Freunde suchen") { u in waehlen(u); schliessen() }
+                .navigationTitle("Weiterleiten an")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+        }
+        .bereich()
+    }
+}
+
+/// Freunde mit Suche (frSearchHTML), antippen wählt
+struct FreundWahlListe: View {
+    let modell: ChatModell
+    var prompt = "Freunde suchen"
+    let waehlen: (String) -> Void
+    @State private var suche = ""
+    private var freunde: FreundeModell { .shared }
+
+    var body: some View {
+        let q = suche.trimmingCharacters(in: .whitespaces)
+        let L = freunde.kreis.freunde.filter { !Sicherheit.shared.istBlockiert($0) }
+            .filter { q.isEmpty || ChatLogik.passt(modell.name($0), suche: q) }
+            .sorted { modell.name($0).localizedCaseInsensitiveCompare(modell.name($1)) == .orderedAscending }
+        List {
+            if L.isEmpty {
+                Text(q.isEmpty ? "Werdet zuerst Freunde (Freundschaftsanfrage)." : "Keine Treffer.").foregroundStyle(Farbe.leise)
+            }
+            ForEach(L, id: \.self) { u in
+                Button { waehlen(u) } label: {
+                    HStack(spacing: 12) {
+                        PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 38)
+                        Text(modell.name(u)).foregroundStyle(Farbe.text)
+                    }
+                }
+            }
+        }
+        .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: prompt)
+        .task { freunde.starten(uid: modell.ich) }
+        .onChange(of: freunde.kreis.freunde, initial: true) { modell.personen.beobachten(freunde.kreis.freunde) }
     }
 }

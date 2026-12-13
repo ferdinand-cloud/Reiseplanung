@@ -192,4 +192,30 @@ extension ChatModell {
         b.setData(m, forDocument: db.collection("chats").document(cid).collection("msgs").document())
         try await b.commit()
     }
+
+    /// Weiterleiten an einen Freund (`chFwdTo`): neue Nachricht im Zweier-Chat, legt ihn bei Bedarf an
+    func weiterleiten(_ m: ChatNachricht, an u: String) async throws {
+        guard !ich.isEmpty, let w = ChatTeilen.weiterleitung(m) else { throw NSError(domain: "Chat", code: 2) }
+        let cid = ChatKennung.zweier(ich, u)
+        let at = ChatLogik.jetztMs()
+        var n = w.nachricht
+        n["from"] = ich; n["at"] = at
+        let b = db.batch()
+        b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: personen.personen[ich]?.name ?? "", partner: u,
+                                        partnerName: name(u), at: at, letzteText: m.text, ort: w.ort),
+                  forDocument: db.collection("chats").document(cid), merge: true)
+        b.setData(n, forDocument: db.collection("chats").document(cid).collection("msgs").document())
+        try await b.commit()
+    }
+
+    /// Nachricht oben im Chat fixieren bzw. lösen (`chPinSet`, gemeinsam für alle im Chat)
+    func fixieren(_ m: ChatNachricht, in cid: String) {
+        guard !ich.isEmpty else { return }
+        let aktuell = chat(cid)?.fixiert?.id == m.id
+        let wert: Any = aktuell ? NSNull() : ChatTeilen.fixierung(m, ich: ich, at: ChatLogik.jetztMs())
+        db.collection("chats").document(cid).updateData(["pin": wert]) { [weak self] f in
+            guard f != nil else { return }
+            MainActor.assumeIsolated { self?.hinweis = "Fixieren fehlgeschlagen" }
+        }
+    }
 }
