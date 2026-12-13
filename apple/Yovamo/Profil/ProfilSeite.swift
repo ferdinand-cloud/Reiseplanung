@@ -12,6 +12,7 @@ struct ProfilSeite: View {
     @Environment(KontoModell.self) private var konto
     @State private var reiter: ProfilReiter = .reisen
     @State private var beitraege = BeitraegeModell()
+    @State private var welt = WeltModell()
     @State private var pfad = NavigationPath()
     private var freunde: FreundeModell { FreundeModell.shared }
 
@@ -55,6 +56,8 @@ struct ProfilSeite: View {
         }
         .task(id: uid) {
             FreundeModell.shared.starten(uid: uid)
+            LaenderDienst.shared.laden()
+            welt.starten(ich: uid)
             // eigene veröffentlichte Orte: recs/{ich} (so wie Freunde sie sehen)
             beitraege.laden(uid: uid, alsFreund: true)
         }
@@ -69,9 +72,11 @@ struct ProfilSeite: View {
         let eigene = reisen.reisen.filter { !$0.istBeobachter(uid) }.count
         let f = freunde.kreis.freunde.count
         let t = beitraege.beitraege.count
+        let laender = welt.stempel(LaenderDienst.shared).count
         return [
             (freunde.bereit ? "\(f)" : "–", f == 1 ? "Freund" : "Freunde", { pfad.append(FreundeZiel()) }),
             (reisen.laedt ? "–" : "\(eigene)", eigene == 1 ? "Reise" : "Reisen", { withAnimation(.snappy) { reiter = .reisen } }),
+            (LaenderDienst.shared.karte == nil ? "–" : "\(laender)", laender == 1 ? "Land" : "Länder", { withAnimation(.snappy) { reiter = .karte } }),
             (beitraege.laedt ? "–" : "\(t)", "Tipps", { withAnimation(.snappy) { reiter = .tipps } })
         ]
     }
@@ -79,8 +84,11 @@ struct ProfilSeite: View {
     @ViewBuilder private var inhalt: some View {
         switch reiter {
         case .reisen:
+            ReisepassLeiste(stempel: welt.stempel(LaenderDienst.shared)) { withAnimation(.snappy) { reiter = .karte } }
             EigeneReisen(uid: uid, modell: reisen)
-        case .tipps, .fotos, .karte:
+        case .karte:
+            EigeneWeltkarte(welt: welt, beitraege: beitraege.beitraege)
+        case .tipps, .fotos:
             if beitraege.laedt {
                 LadeUmriss()
             } else if let f = beitraege.fehler {
@@ -89,10 +97,8 @@ struct ProfilSeite: View {
                 ProfilLeer(text: "Du hast noch keine Orte veröffentlicht. Veröffentlichte Orte (Freunde oder Alle) erscheinen hier so, wie andere sie sehen.")
             } else if reiter == .tipps {
                 BeitragsTipps(beitraege: beitraege.beitraege)
-            } else if reiter == .fotos {
-                BeitragsFotos(beitraege: beitraege.beitraege)
             } else {
-                BeitragsKarte(beitraege: beitraege.beitraege)
+                BeitragsFotos(beitraege: beitraege.beitraege)
             }
         }
     }

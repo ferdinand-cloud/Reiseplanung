@@ -68,6 +68,7 @@ struct FremdesProfil: View {
         .navigationBarTitleDisplayMode(.inline)
         .task(id: beziehung == .freund) {
             FreundeModell.shared.starten(uid: ich)
+            LaenderDienst.shared.laden()
             // erst laden, wenn die Freundschaft bekannt ist – sonst einmal pub und gleich danach recs
             guard FreundeModell.shared.bereit || FreundeModell.shared.fehler else { return }
             beitraege.laden(uid: uid, alsFreund: beziehung == .freund)
@@ -89,9 +90,11 @@ struct FremdesProfil: View {
     private func zahlen(_ p: Profil?) -> [(wert: String, name: String, aktion: (() -> Void)?)] {
         let reisen = Beitraege.reisen(beitraege.beitraege).filter { !$0.name.isEmpty }.count
         let n = p?.freunde
+        let laender = Beitraege.stempel(beitraege.beitraege, LaenderDienst.shared).count
         return [
             (n.map { String($0) } ?? "–", n == 1 ? "Freund" : "Freunde", nil),
             (beitraege.laedt ? "–" : "\(reisen)", reisen == 1 ? "Reise" : "Reisen", { withAnimation(.snappy) { reiter = .reisen } }),
+            (beitraege.laedt || LaenderDienst.shared.karte == nil ? "–" : "\(laender)", laender == 1 ? "Land" : "Länder", { withAnimation(.snappy) { reiter = .karte } }),
             (beitraege.laedt ? "–" : "\(beitraege.beitraege.count)", "Tipps", { withAnimation(.snappy) { reiter = .tipps } })
         ]
     }
@@ -105,7 +108,9 @@ struct FremdesProfil: View {
             ProfilLeer(text: "\(ProfilLader.shared.name(uid).isEmpty ? "Diese Person" : ProfilLader.shared.name(uid)) hat noch keine Orte veröffentlicht.")
         } else {
             switch reiter {
-            case .reisen: BeitragsReisenListe(reisen: Beitraege.reisen(beitraege.beitraege))
+            case .reisen:
+                ReisepassLeiste(stempel: Beitraege.stempel(beitraege.beitraege, LaenderDienst.shared)) { withAnimation(.snappy) { reiter = .karte } }
+                BeitragsReisenListe(reisen: Beitraege.reisen(beitraege.beitraege))
             case .tipps: BeitragsTipps(beitraege: beitraege.beitraege)
             case .fotos: BeitragsFotos(beitraege: beitraege.beitraege)
             case .karte: BeitragsKarte(beitraege: beitraege.beitraege)

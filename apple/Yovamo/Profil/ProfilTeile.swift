@@ -33,7 +33,7 @@ struct ProfilKopf: View {
                     if !zeile.isEmpty {
                         Text(zeile).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
                     }
-                    HStack(spacing: 18) {
+                    HStack(spacing: 14) {
                         ForEach(Array(zahlen.enumerated()), id: \.offset) { _, z in
                             Button { z.aktion?() } label: {
                                 VStack(alignment: .leading, spacing: 0) {

@@ -87,3 +87,22 @@ struct EntdeckenTests {
         #expect(!EntdeckenListe.ausEigenerReise(x, reisen: ["t_2"]))
     }
 }
+
+@Suite("Länder ohne Netz (wmPip) und Reisepass")
+struct LaenderTests {
+    let geo = #"{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"cc":"AA"},"geometry":{"type":"Polygon","coordinates":[[[0,0],[10,0],[10,10],[0,10],[0,0]],[[4,4],[6,4],[6,6],[4,6],[4,4]]]}},{"type":"Feature","properties":{"cc":"BB"},"geometry":{"type":"MultiPolygon","coordinates":[[[[20,20],[30,20],[30,30],[20,30],[20,20]]]]}}]}"#
+
+    @Test func punktImPolygonMitLoch() throws {
+        let k = try LaenderKarte(geojson: Data(geo.utf8))
+        #expect(k.land(breite: 2, laenge: 2) == "AA")
+        #expect(k.land(breite: 5, laenge: 5) == nil)      // Loch
+        #expect(k.land(breite: 25, laenge: 25) == "BB")
+        #expect(k.land(breite: 50, laenge: 50) == nil)
+    }
+
+    @Test func stempelJeLandNeuesteZuerst() {
+        let s = Reisepass.stempel([("DE", "Berlin", 10, "a"), ("DE", "München", 30, "b"), ("FR", "Paris", 20, "c"), ("", "x", 99, "d")])
+        #expect(s.map(\.cc) == ["DE", "FR"])
+        #expect(s[0].unterzeile == "München" && s[0].reisen == 2)
+    }
+}
