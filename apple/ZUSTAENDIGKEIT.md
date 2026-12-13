@@ -8,8 +8,8 @@
 | Fotos, Profil | `Yovamo/Fotos/`, `Yovamo/Profil/` (Einstieg `ProfilSeite`) | Fotos und Profil in der iPhone-App bauen |
 | Planer, Tagesplan, Reise | `Yovamo/Reisen/`, `Yovamo/Planer/`; Schreibweg `ReiseSpeicher`/`ReiseAenderung` (alle Reise-Änderungen laufen hierüber) | Planer und Tagesplan in der iPhone-App bauen |
 | Standort mit Freunden, Startseite | `Yovamo/Standort/`, `Yovamo/Start/` (Einstieg auf der Karte als MapContent nach Absprache) | Standort und Startseite in der iPhone-App bauen |
-| Wunschliste, Rückblick (angefragt) | `Yovamo/Gemerkt/`, `Yovamo/Rueckblick/` | Wunschliste und Rückblick (Thread folgt) |
-| Stories, Highlights, Ankündigen (angefragt) | `Yovamo/Teilen/` | Stories, Highlights und Ankündigen (Thread folgt) |
+| Wunschliste, Rückblick, Nachtragen, PDF | `Yovamo/Gemerkt/`, `Yovamo/Rueckblick/` | Wunschliste und Rückblick in der iPhone-App bauen |
+| Stories, Highlights, Markieren, Ankündigen | `Yovamo/Teilen/` | Stories und Ankündigen in der iPhone-App bauen |
 
 Regeln:
 - Nur in den eigenen Ordnern ändern. Neue Kern-Logik als **neue Datei** in `Kern/Sources/YovamoKern/` mit eigenem Namen (z. B. `Chat….swift`) plus Tests in `Kern/Tests/`; bestehende Kern-Dateien, `project.yml` (z. B. neue Firebase-Produkte) und `Yovamo/Haupt/` nur nach Absprache mit dem Haupt-Thread.

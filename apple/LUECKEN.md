@@ -14,11 +14,11 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [ ] | Bewerten (7 Stufen, Highlight, Overrated, je Person rateU/overU) und Privat-Markierung | 09-profil, 04 privSet | Planer |
 | [ ] | Tagebuch je Tag schreiben | 16, 20-karte-aufbau | Planer |
 | [x] | Fotos zur Reise hochladen (PhotosPicker, Aufnahmeort aus Metadaten, Storage `st:1`, privat-Start) – 9ea8c19f, im Ort-Bereich; Mediathek-Import `.mediathekImport` auf der Reiseseite noch einhängen (Planer) | 16, 16b | Fotos/Profil |
-| [ ] | Wunschliste und gemerkte Ziele („Gemerkt“) lesen, merken, einplanen | 17-wunschliste-reise, 07 | Planer |
-| [ ] | Karte: Ortskarte beim Antippen (Details, Öffnungszeiten aus OSM, Webseite/Telefon aus Overture, Apple-Ortskarte erlaubt) | 13-kartenpunkte, 15d | Haupt |
-| [ ] | Karte: Wege zu Fuß/Auto/Rad zwischen Stopps (MKDirections), keine Luftlinien | 14, 24-karte-v1 | Haupt |
-| [ ] | Karte: Welt-Ansicht mit allen Reisen beim Rauszoomen (Globus, Sammelkreise mit Foto) | 24-karte-v1, 09j | Haupt |
-| [ ] | Liste „Besucht“ (Orte/Highlights/Fotos) als Knopf in der Karte; Suche-Reiter (Orte: 08f87c37) | 17, 07 | Haupt |
+| [ ] | Wunschliste und gemerkte Ziele („Gemerkt“) lesen, merken, einplanen | 17-wunschliste-reise, 07 | Wunschliste/Rückblick |
+| [x] | Karte: Ortskarte beim Antippen (Details, Öffnungszeiten aus OSM, Webseite/Telefon aus Overture, Apple-Ortskarte erlaubt) | 13-kartenpunkte, 15d | Haupt |
+| [x] | Karte: Wege zu Fuß/Auto/Rad zwischen Stopps (MKDirections), keine Luftlinien | 14, 24-karte-v1 | Haupt |
+| [x] | Karte: Welt-Ansicht mit allen Reisen beim Rauszoomen (Globus, Sammelkreise mit Foto) | 24-karte-v1, 09j | Haupt |
+| [x] | Liste „Besucht“ (Orte/Highlights/Fotos) als Knopf in der Karte; Suche-Reiter (Orte: 08f87c37) | 17, 07 | Haupt |
 | [x] | Mitteilungen als Knopf im Profil (Ferdinand 13.12.: kein eigener Reiter) – Glocke mit Zahl, Anfragen annehmen/ablehnen, Wischen gelesen/löschen | 08g, Mitteilungen | Fotos/Profil |
 | [ ] | Mitreisende/Beobachter einladen, Rollen, Reise verlassen | 04, Reise-Einstellungen | Planer |
 
@@ -31,21 +31,21 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [ ] | Kommentare an Orten (`trips/{id}/comments`, @Erwähnungen, Antworten) | 06-kommentare-entdecken | Chat |
 | [ ] | Online-Status und Lesebestätigungen (gegenseitig) | 08c-lesen, 08d | Chat |
 | [ ] | Veröffentlichen eines Orts (Freunde/Alle, Fotos wählen), Entdecken vollständig | 04 Veröffentlichen, 06 | Fotos/Profil |
-| [ ] | Stories und Highlights erstellen, Personen markieren | 09c, 09d, 09k | Fotos/Profil |
+| [ ] | Stories und Highlights erstellen, Personen markieren | 09c, 09d, 09k | Stories/Ankündigen |
 | [ ] | Profil bearbeiten (Bild, Name), Freunde/Anfragen/Abos, Einstellungen (Privatsphäre, Kontakt) | 09, 09f, Konto-Seite | Fotos/Profil |
-| [ ] | Reise ankündigen und Tipps sammeln | 09e-ankuendigen | Fotos/Profil |
-| [ ] | Standort mit Freunden teilen (CLLocationManager, `fl/`, `flcfg/`) | 23-freunde-standort | Haupt |
-| [ ] | Startseite je nach Lage (laufende Reise → Tag; Beobachter → Lebenszeichen, Wetter MET Norway) | 19b, 19c | Haupt |
+| [ ] | Reise ankündigen und Tipps sammeln | 09e-ankuendigen | Stories/Ankündigen |
+| [ ] | Standort mit Freunden teilen (CLLocationManager, `fl/`, `flcfg/`) | 23-freunde-standort | Standort/Start |
+| [ ] | Startseite je nach Lage (laufende Reise → Tag; Beobachter → Lebenszeichen, Wetter MET Norway) | 19b, 19c | Standort/Start |
 
 ## C – Später
 
 | | Punkt | Web-App-Vorbild | Zuständig |
 |---|---|---|---|
 | [ ] | Push-Mitteilungen (APNs/FCM) – braucht bezahltes Apple-Konto | 08g-push | Haupt + Chat |
-| [ ] | Alte Reise nachtragen, Fotos zuordnen, Orte schnell bewerten | 09i, 09l, 09m | Planer (Fotos zuordnen: Fotos/Profil) |
-| [ ] | Tagesrückblick mit animierter Route | 19-start-rueckblick | Planer |
-| [ ] | PDF-Export der Reise | 05-export-offline | Planer |
+| [ ] | Alte Reise nachtragen, Fotos zuordnen, Orte schnell bewerten | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil) |
+| [ ] | Tagesrückblick mit animierter Route | 19-start-rueckblick | Wunschliste/Rückblick |
+| [ ] | PDF-Export der Reise | 05-export-offline | Wunschliste/Rückblick |
 | [ ] | Offline-Paket | 05, offline-modus | Haupt |
 | [ ] | ÖPNV-Linien/Stadtviertel als Kartenebenen | 12-kartenebenen | Haupt |
 | [ ] | Tavi (Vorschläge in Bereichen) | 28-tavi-bereiche | offen (Ferdinand fragen) |
-| [ ] | Letzte Aktivitäten auf Reise-/Zielseite | 09h | Planer |
+| [ ] | Letzte Aktivitäten auf Reise-/Zielseite | 09h | Wunschliste/Rückblick |
