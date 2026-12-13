@@ -14,7 +14,7 @@ import YovamoKern
 // Beobachter kommentieren nur öffentliche Fotos (pcomments dürfen sie nicht schreiben, Regeln).
 
 /// Was man an einem Foto darf: aus dem Foto-Dokument (`by`, `priv`) und der Reise (`members`, `viewers`)
-struct FotoRechte: Equatable, Sendable {
+nonisolated struct FotoRechte: Equatable, Sendable {
     var ersteller = ""
     var privat = false
     var mitglieder: [String] = []

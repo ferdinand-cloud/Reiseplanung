@@ -8,7 +8,7 @@ import YovamoKern
 // zwischen Personen Würfel drehen wie Instagram (7.3), Wischen nach unten schließt (7.2: folgt dem Finger, wird kleiner, Hintergrund blendet aus).
 // Nur ansehen: „Gesehen“, Gefällt mir und Antworten schreibt die App noch nicht (Schreiben erst nach dem Server-Filter).
 
-struct StoryBild: Identifiable, Hashable {
+nonisolated struct StoryBild: Identifiable, Hashable {
     let quelle: FotoQuelle
     var text: String?
     var ort: String?
@@ -17,7 +17,7 @@ struct StoryBild: Identifiable, Hashable {
 }
 
 /// Eine Person (Stories) oder ein Highlight
-struct StoryStapel: Identifiable, Hashable {
+nonisolated struct StoryStapel: Identifiable, Hashable {
     let id: String
     /// uid der Person (Profilbild/Name oben)
     let person: String
@@ -48,14 +48,7 @@ struct StoryAnsicht: View {
                                         zurueck: { vorheriger(vor: s.id) })
                                 .frame(width: geo.size.width, height: geo.size.height)
                                 // Würfel: die Seite dreht um ihre Kante (BEWEGUNG.md 7.3)
-                                .scrollTransition(axis: .horizontal) { inhalt, phase in
-                                    inhalt
-                                        .rotation3DEffect(.degrees(phase.value * -80),
-                                                          axis: (x: 0, y: 1, z: 0),
-                                                          anchor: phase.value < 0 ? .trailing : .leading,
-                                                          perspective: 0.6)
-                                        .brightness(-abs(phase.value) * 0.25)
-                                }
+                                .scrollTransition(axis: .horizontal, transition: Self.wuerfel)
                                 .id(s.id)
                         }
                     }
@@ -89,6 +82,14 @@ struct StoryAnsicht: View {
         .ignoresSafeArea()
         .presentationBackground(.clear)
         .statusBarHidden()
+    }
+
+    /// Würfel-Übergang: läuft im Hintergrund-Zeichner von SwiftUI, daher nonisolated und nur mit Werten
+    nonisolated private static func wuerfel(_ inhalt: EmptyVisualEffect, _ phase: ScrollTransitionPhase) -> some VisualEffect {
+        inhalt
+            .rotation3DEffect(.degrees(phase.value * -80), axis: (x: 0, y: 1, z: 0),
+                              anchor: phase.value < 0 ? .trailing : .leading, perspective: 0.6)
+            .brightness(-abs(phase.value) * 0.25)
     }
 
     private func naechster(nach id: String) {

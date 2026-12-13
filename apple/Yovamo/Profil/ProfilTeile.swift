@@ -7,7 +7,7 @@ import YovamoKern
 // Instagram-Zahlenreihe unter dem Namen, Zahlen neben dem Bild). Designsprache „Helles Glas, Pastell-Tage“.
 
 /// Ziel für NavigationLink: Profil einer Person öffnen (Antippen einer Person öffnet ihr Profil, Ferdinand 07.12.2026)
-struct ProfilZiel: Hashable {
+nonisolated struct ProfilZiel: Hashable {
     let uid: String
 }
 

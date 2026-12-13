@@ -8,7 +8,7 @@ import FirebaseStorage
 // FotoGalerie(reise:fotos:aktuell:) werden von anderen Bereichen benutzt.
 
 /// Woher ein Bild kommt
-enum FotoQuelle: Hashable, Sendable, Identifiable {
+nonisolated enum FotoQuelle: Hashable, Sendable, Identifiable {
     /// Reisefoto: Dokument `trips/{reise}/photos/{foto}`, Bild in Storage oder alt als Base64
     case reise(reise: String, foto: String)
     /// Bild aus einem Dokumentfeld: alt `data:image/…;base64,…` (oder reines Base64),

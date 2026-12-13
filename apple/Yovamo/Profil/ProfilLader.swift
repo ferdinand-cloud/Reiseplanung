@@ -8,7 +8,7 @@ import FirebaseFirestore
 // damit neue Profilbilder und Namen ohne Neuladen überall erscheinen (Regel live-aktualisierung).
 
 /// Öffentliches Profil `profiles/{uid}` (docs/DATENMODELL.md › Personen)
-struct Profil: Equatable, Sendable {
+nonisolated struct Profil: Equatable, Sendable {
     var name: String = ""
     var nameKlein: String = ""
     /// Profilbild: neu `st:profiles/{uid}/av_…` (Storage, Feld `photoSt`, hat Vorrang), alt Base64 (`data:image/…`, Feld `photo`)

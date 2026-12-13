@@ -7,7 +7,7 @@ import FirebaseFirestore
 // Eigene: Original `users/{ich}/hls/{id}` = {n, it:[{t, p, ph}], cov, vis, at, upd} (t = Reise-ID oder „st“ für eine Story).
 // Andere: veröffentlichte Kopie `hls/{uid}/items/{id}_f|_a` mit `lv` (Freunde „f“, sonst „a“) = {n, ph:[{u, n, tr, cov}], upd}.
 
-struct Highlight: Identifiable, Hashable {
+nonisolated struct Highlight: Identifiable, Hashable {
     let id: String
     let name: String
     let bilder: [StoryBild]

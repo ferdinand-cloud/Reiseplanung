@@ -11,7 +11,7 @@ import YovamoKern
 // die erste Antwort bleibt stehen, wenn sie von der Person ist, die das Foto gepostet hat (photos/{id}.by).
 // NUR LESEN: Schreiben erst nach dem Privatsphäre-Filter auf dem Server (apple/ZUSTAENDIGKEIT.md).
 
-struct FotoKommentar: Identifiable, Hashable, Sendable {
+nonisolated struct FotoKommentar: Identifiable, Hashable, Sendable {
     let id: String
     let pid: String
     let text: String

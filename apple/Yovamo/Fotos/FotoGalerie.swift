@@ -6,7 +6,7 @@ import YovamoKern
 // Regeln: docs/BEWEGUNG.md Block 7 (Fotos und Stories), docs/FALLEN.md Abschnitt 7.
 
 /// Text unter einem Foto im Vollbild (unten links, weiß mit weichem Schatten wie die Web-App)
-struct FotoText: Hashable, Sendable {
+nonisolated struct FotoText: Hashable, Sendable {
     var ort: String?
     var text: String?
     var person: String?   // uid der Person, die das Foto veröffentlicht hat (Profilbild + Name)

@@ -7,7 +7,7 @@ import FirebaseFirestore
 // laufender Stories), neue Einträge einzeln aus `stories/{uid}/items/{sid}` nachladen. Personen = abonnierte Freunde + abonnierte Creator.
 // Eigene Stories live aus `stories/{ich}/items`. „Gesehen“ nur auf dem Gerät (die App schreibt noch nichts).
 
-struct StoryEintrag: Identifiable, Hashable {
+nonisolated struct StoryEintrag: Identifiable, Hashable {
     let id: String
     let von: String
     let um: Double
