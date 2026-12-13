@@ -88,8 +88,8 @@ extension ChatTeilen {
     }
 
     /// Reise „nur ansehen“ (cxTripObj, role view) aus dem ÖFFENTLICHEN Reise-Dokument (json = pubOf, ohne Privates)
-    public static func reiseAnsehen(_ r: Reise, id: String, vorschau: String? = nil) -> [String: Any] {
-        var o: [String: Any] = ["id": id, "n": r.name.isEmpty ? "Reise" : r.name, "role": "view"]
+    public static func reiseAnsehen(_ r: Reise, id: String, vorschau: String? = nil, rolle: ReiseTeilenRolle = .ansehen) -> [String: Any] {
+        var o: [String: Any] = ["id": id, "n": r.name.isEmpty ? "Reise" : r.name, "role": rolle.rawValue]
         let rg = zeitraum(r.start, r.ende)
         if !rg.isEmpty { o["rg"] = rg }
         o["ot"] = Array(r.ziele.map(\.name).filter { !$0.isEmpty }.prefix(8))
@@ -102,10 +102,76 @@ extension ChatTeilen {
         }
         o["nd"] = dy.count
         o["np"] = r.orte.values.filter { $0.art != "hotel" && !$0.istPlatzhalter && $0.unterortVon == nil }.count
-        o["dy"] = dy.filter { !(($0["p"] as? [Any]) ?? []).isEmpty }
+        // Tagesplan nur bei „ansehen“ (cxTripObj); Eingeladene sehen die Reise selbst
+        if rolle == .ansehen { o["dy"] = dy.filter { !(($0["p"] as? [Any]) ?? []).isEmpty } }
         if let vorschau, !vorschau.isEmpty { o["th"] = vorschau }
         return o
     }
 
     public static func reiseLetzte(_ name: String) -> String { "Reise · " + name }
+}
+
+/// Wie eine Reise im Chat geteilt wird (`CXT_OPT` in 08j-chat-plus.js)
+public enum ReiseTeilenRolle: String, CaseIterable, Sendable {
+    case ansehen = "view", beobachter = "viewer", mitreisend = "member"
+
+    public var titel: String {
+        switch self { case .ansehen: "Nur ansehen"; case .beobachter: "Als Beobachter einladen"; case .mitreisend: "Als Mitreisende einladen" }
+    }
+    public var unterzeile: String {
+        switch self {
+        case .ansehen: "Titelbild, Daten, Ziele und Tagesplan, ohne Privates"
+        case .beobachter: "Sieht die Reise und kann kommentieren"
+        case .mitreisend: "Kann die Reise mitplanen"
+        }
+    }
+    /// Was die Person damit sieht und kann (`CXT_INF`): (ja/nein, Text)
+    public var info: [(Bool, String)] {
+        switch self {
+        case .ansehen: [(true, "Titelbild, Zeitraum und Ziele"), (true, "Tagesplan mit den Orten, Stand jetzt"), (false, "Spätere Änderungen an der Reise"),
+                        (false, "Fotos, private Orte und Notizen"), (false, "Kommentieren oder mitplanen")]
+        case .beobachter: [(true, "Die Reise laufend, mit Tagesplan und Fotos"), (true, "Fotos und Orte kommentieren"), (false, "Routen, Gemerkt und ÖPNV"),
+                           (false, "Private Orte, Fotos und Notizen"), (false, "Etwas ändern oder Fotos laden")]
+        case .mitreisend: [(true, "Die ganze Reise, auch Routen und Gemerkt"), (true, "Orte, Tage und Fotos ändern, bewerten"), (true, "Reisechat und Beobachter einladen"),
+                           (false, "Andere Mitreisende einladen oder entfernen"), (false, "Die Reise löschen")]
+        }
+    }
+}
+
+/// Wer im Chat wie eingeladen werden darf (`cxTripAsk`, `cxRcpts`, `cxTripSend`)
+public struct ReiseTeilenRecht: Sendable {
+    /// Empfänger mit Adresse; nil, wenn jemand im Chat kein Freund mit E-Mail ist
+    public let empfaenger: [(uid: String, mail: String)]?
+    public let rollen: ReiseRollen
+    public let ich: String
+
+    public init(rollen: ReiseRollen, ich: String, chatMitglieder: [String], freunde: [String], mails: [String: String]) {
+        self.rollen = rollen; self.ich = ich
+        let us = chatMitglieder.filter { !$0.isEmpty && $0 != ich }
+        let out = us.map { u -> (uid: String, mail: String)? in
+            guard freunde.contains(u), let m = mails[u], !m.isEmpty else { return nil }
+            return (u, ReiseRollen.normal(m))
+        }
+        empfaenger = us.isEmpty || out.contains(where: { $0 == nil }) ? nil : out.compactMap { $0 }
+    }
+
+    public func erlaubt(_ r: ReiseTeilenRolle) -> Bool {
+        switch r {
+        case .ansehen: true
+        case .beobachter: empfaenger != nil && rollen.darfBeobachterEinladen(ich)
+        case .mitreisend: empfaenger != nil && rollen.darfVerwalten(ich)
+        }
+    }
+
+    /// Erklärung unter den Zeilen, wenn etwas gesperrt ist
+    public var grund: String? {
+        if empfaenger == nil { return "Einladen geht nur, wenn alle in diesem Chat mit dir befreundet sind." }
+        if !rollen.darfVerwalten(ich) { return "Als Mitreisende einladen können nur Admins der Reise." }
+        return nil
+    }
+
+    /// Adressen, die eingeladen werden (wer schon in der Reise ist, nicht)
+    public var einzuladen: [String] {
+        (empfaenger ?? []).filter { !rollen.mitglieder.contains($0.uid) }.map(\.mail)
+    }
 }

@@ -132,7 +132,8 @@ struct GespraechAnsicht: View {
         .meldenAblauf($meldung)
         .photosPicker(isPresented: $fotoWahl, selection: $auswahl, maxSelectionCount: max(1, ChatSenden.albumMax - fotos.count), matching: .images)
         .sheet(isPresented: $reiseTeilen) {
-            ReiseTeilenWahl(reisen: reisen, ich: modell.ich) { m, letzte in rohSenden(m, letzte: letzte, ort: letzte) }
+            ReiseTeilenWahl(reisen: reisen, ich: modell.ich, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
+                            name: { modell.name($0) }) { m, letzte in rohSenden(m, letzte: letzte, ort: letzte) }
         }
         .sheet(isPresented: $umfrageNeu) {
             UmfrageNeu { frage, antworten, mehrere in umfrageSenden(frage, antworten, mehrere) }

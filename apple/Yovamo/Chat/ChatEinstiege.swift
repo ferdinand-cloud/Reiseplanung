@@ -113,20 +113,21 @@ struct AnChatSenden: View {
 struct ReiseTeilenWahl: View {
     let reisen: [ReiseKopf]
     let ich: String
+    /// Mitglieder des Chats (für Einladungen)
+    var chatMitglieder: [String] = []
+    /// Anzeigename je uid (Kopfzeile „… bekommt die Reise“)
+    var name: (String) -> String = { _ in "" }
     let senden: ([String: Any], String) -> Void
     @Environment(\.dismiss) private var schliessen
-    @State private var laedt: String?
-    @State private var fehler: String?
+    @State private var gewaehlt: ReiseKopf?
 
     var body: some View {
         let L = reisen.filter { !$0.geloescht && !$0.istZiel && $0.mitglieder.contains(ich) && !$0.beobachter.contains(ich) }
         NavigationStack {
             List {
-              Section {
-                if let fehler { Text(fehler).foregroundStyle(Farbe.loeschen) }
                 if L.isEmpty { Text("Keine eigenen Reisen").foregroundStyle(Farbe.leise) }
                 ForEach(L) { r in
-                    Button { teilen(r) } label: {
+                    Button { gewaehlt = r } label: {
                         HStack {
                             Image(systemName: "suitcase").foregroundStyle(Farbe.leise).frame(width: 28)
                             VStack(alignment: .leading, spacing: 2) {
@@ -135,35 +136,169 @@ struct ReiseTeilenWahl: View {
                                 if !z.isEmpty { Text(z).font(.caption).foregroundStyle(Farbe.leise) }
                             }
                             Spacer()
-                            if laedt == r.id { ProgressView() }
+                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Farbe.leise)
                         }
                     }
-                    .disabled(laedt != nil)
                 }
-              } footer: {
-                Text("Nur ansehen: Titel, Zeitraum, Ziele und Tagesplan, Stand jetzt – ohne Fotos, private Orte und Notizen.")
-              }
             }
             .navigationTitle("Reise teilen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } } }
+            .navigationDestination(item: $gewaehlt) { k in
+                ReiseTeilenRolleSeite(kopf: k, ich: ich, chatMitglieder: chatMitglieder, name: name) { m, l in
+                    senden(m, l)
+                    schliessen()
+                }
+            }
         }
         .presentationDetents([.medium, .large])
     }
+}
 
-    private func teilen(_ k: ReiseKopf) {
-        laedt = k.id
-        Task {
-            defer { laedt = nil }
-            do {
-                let d = try await Firestore.firestore().collection("trips").document(k.id).getDocument()
-                guard let j = d.data()?["json"] as? String, !j.isEmpty else { fehler = "Reise nicht gefunden"; return }
-                let r = try Reise(id: k.id, jsonText: j)
-                senden(["trip": ChatTeilen.reiseAnsehen(r, id: k.id)], ChatTeilen.reiseLetzte(r.name.isEmpty ? k.name : r.name))
-                schliessen()
-            } catch {
-                fehler = "Reise konnte nicht geladen werden"
+/// Wie teilen: Nur ansehen / Als Beobachter / Als Mitreisende einladen (Entwurf A der Web-App, `cxTripAsk`/`cxTripSend`)
+struct ReiseTeilenRolleSeite: View {
+    let kopf: ReiseKopf
+    let ich: String
+    let chatMitglieder: [String]
+    let name: (String) -> String
+    let senden: ([String: Any], String) -> Void
+    @State private var reise: Reise?
+    @State private var recht: ReiseTeilenRecht?
+    @State private var wahl: ReiseTeilenRolle = .ansehen
+    @State private var info: ReiseTeilenRolle?
+    @State private var fehler: String?
+    @State private var laeuft = false
+    @State private var freunde = FreundeModell.shared
+
+    private var andere: [String] { chatMitglieder.filter { !$0.isEmpty && $0 != ich } }
+    private var einer: String? { andere.count == 1 ? name(andere[0]) : nil }
+
+    var body: some View {
+        List {
+            Section {
+                HStack(spacing: 12) {
+                    Image(systemName: "suitcase").foregroundStyle(Farbe.leise).frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(kopf.name.isEmpty ? "Reise" : kopf.name).foregroundStyle(Farbe.text)
+                        let z = ChatTeilen.zeitraum(kopf.start, kopf.ende)
+                        Text(z.isEmpty ? "Ohne Datum" : z).font(.caption).foregroundStyle(Farbe.leise)
+                    }
+                }
             }
+            Section {
+                ForEach(ReiseTeilenRolle.allCases, id: \.self) { r in zeile(r) }
+            } header: {
+                Text(einer.map { $0.isEmpty ? "Bekommt die Reise" : "\($0) bekommt die Reise" } ?? "Alle im Chat bekommen die Reise")
+            } footer: {
+                if let g = recht?.grund { Label(g, systemImage: "lock").font(.footnote) }
+            }
+            if let fehler { Text(fehler).foregroundStyle(Farbe.loeschen) }
+        }
+        .navigationTitle("Wie teilen")
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaBar(edge: .bottom) {
+            Button { los() } label: {
+                Group { if laeuft { ProgressView() } else { Text("Senden") } }
+                    .frame(maxWidth: .infinity).padding(.vertical, 6)
+            }
+            .buttonStyle(.glassProminent)
+            .disabled(reise == nil || laeuft)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+        }
+        .task(id: kopf.id) { await laden() }
+        .onChange(of: freunde.kreis.mails) { _, _ in rechtNeu(nil) }
+    }
+
+    @ViewBuilder private func zeile(_ r: ReiseTeilenRolle) -> some View {
+        let frei = recht?.erlaubt(r) ?? (r == .ansehen)
+        HStack(spacing: 12) {
+            Button { if frei { wahl = r } } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: r == .ansehen ? "eye" : r == .beobachter ? "bubble.left" : "person.2")
+                        .foregroundStyle(Farbe.leise).frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(r.titel).foregroundStyle(frei ? Farbe.text : Farbe.leise)
+                        Text(r.unterzeile).font(.caption).foregroundStyle(Farbe.leise)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(wahl == r ? .isSelected : [])
+            .accessibilityHint(frei ? "" : "gesperrt")
+            Button { info = r } label: { Image(systemName: "info.circle").foregroundStyle(Farbe.leise) }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Was bedeutet „\(r.titel)“?")
+                .popover(isPresented: Binding(get: { info == r }, set: { if !$0 { info = nil } })) {
+                    infoInsel(r).presentationCompactAdaptation(.popover)
+                }
+            Image(systemName: frei ? (wahl == r ? "checkmark.circle.fill" : "circle") : "lock")
+                .foregroundStyle(wahl == r && frei ? Color.accentColor : Farbe.leise)
+                .imageScale(.large)
+                .frame(width: 26)
+        }
+    }
+
+    private func infoInsel(_ r: ReiseTeilenRolle) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(r == .ansehen ? (einer.map { "Was \($0) sieht" } ?? "Was alle im Chat sehen")
+                               : (einer.map { "Was \($0) sieht und kann" } ?? "Was alle im Chat sehen und können"))
+                .font(.subheadline.weight(.semibold))
+            ForEach(Array(r.info.enumerated()), id: \.offset) { _, x in
+                Label(x.1, systemImage: x.0 ? "checkmark" : "minus")
+                    .font(.subheadline)
+                    .foregroundStyle(x.0 ? Farbe.text : Farbe.leise)
+            }
+            Text(r == .ansehen ? "Eine Momentaufnahme in diesem Chat. Niemand muss etwas annehmen."
+                               : (einer.map { "\($0) bekommt eine Einladung und kann sie annehmen oder ablehnen." }
+                                  ?? "Alle im Chat bekommen eine Einladung und können sie annehmen oder ablehnen."))
+                .font(.caption).foregroundStyle(Farbe.leise)
+        }
+        .padding(16)
+        .frame(maxWidth: 300, alignment: .leading)
+    }
+
+    private func laden() async {
+        do {
+            let d = try await Firestore.firestore().collection("trips").document(kopf.id).getDocument()
+            let f = d.data() ?? [:]
+            guard let j = f["json"] as? String, !j.isEmpty else { fehler = "Reise nicht gefunden"; return }
+            reise = try Reise(id: kopf.id, jsonText: j)
+            rechtNeu(ReiseRollen(besitzer: f["owner"] as? String ?? "", mitglieder: f["members"] as? [String] ?? [],
+                                 beobachter: f["viewers"] as? [String] ?? [], admins: f["admins"] as? [String] ?? [],
+                                 einladungen: f["invites"] as? [String] ?? [], beobachterEinladungen: f["viewInvites"] as? [String] ?? [],
+                                 emails: f["memberEmails"] as? [String: String] ?? [:]))
+        } catch {
+            fehler = "Reise konnte nicht geladen werden"
+        }
+    }
+
+    private func rechtNeu(_ rollen: ReiseRollen?) {
+        guard let rollen = rollen ?? recht?.rollen else { return }
+        let k = freunde.kreis
+        recht = ReiseTeilenRecht(rollen: rollen, ich: ich, chatMitglieder: chatMitglieder, freunde: k.freunde, mails: k.mails)
+        if let recht, !recht.erlaubt(wahl) { wahl = .ansehen }
+    }
+
+    private func los() {
+        guard let reise, let recht, recht.erlaubt(wahl) else { return }
+        laeuft = true; fehler = nil
+        Task {
+            defer { laeuft = false }
+            if wahl != .ansehen {
+                do {
+                    for m in recht.einzuladen {
+                        try await PersonenVerwalten.einladen(reise: kopf.id, mail: m, alsBeobachter: wahl == .beobachter)
+                    }
+                } catch {
+                    fehler = PersonenVerwalten.meldung(error, "Einladen")
+                    return
+                }
+            }
+            senden(["trip": ChatTeilen.reiseAnsehen(reise, id: kopf.id, rolle: wahl)],
+                   ChatTeilen.reiseLetzte(reise.name.isEmpty ? kopf.name : reise.name))
         }
     }
 }

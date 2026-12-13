@@ -60,4 +60,26 @@ import Testing
         let m = ChatNachricht(id: "m", felder: ["from": "a", "at": 1, "trip": o])
         #expect(m.reise?.name == "Rom")
     }
+    @Test func einladenOhneTagesplan() throws {
+        let r = try Reise(id: "t", jsonText: #"{"name":"Rom","start":"2026-12-03","end":"2026-12-04","places":{"a":{"n":"Pantheon"}},"order":{"2026-12-03":["a"]}}"#)
+        let o = ChatTeilen.reiseAnsehen(r, id: "g1", rolle: .beobachter)
+        #expect(o["role"] as? String == "viewer")
+        #expect(o["dy"] == nil)
+        #expect(o["nd"] as? Int == 2)
+    }
+    @Test func rechte() {
+        let rollen = ReiseRollen(besitzer: "ich", mitglieder: ["ich", "b", "c"], beobachter: ["c"], admins: [])
+        let alle = ReiseTeilenRecht(rollen: rollen, ich: "ich", chatMitglieder: ["ich", "a", "b"], freunde: ["a", "b"], mails: ["a": " A@x.de ", "b": "b@x.de"])
+        #expect(alle.erlaubt(.ansehen) && alle.erlaubt(.beobachter) && alle.erlaubt(.mitreisend))
+        #expect(alle.grund == nil)
+        #expect(alle.einzuladen == ["a@x.de"])   // b ist schon in der Reise
+        let fremd = ReiseTeilenRecht(rollen: rollen, ich: "ich", chatMitglieder: ["ich", "a", "z"], freunde: ["a"], mails: ["a": "a@x.de"])
+        #expect(fremd.empfaenger == nil && !fremd.erlaubt(.beobachter))
+        #expect(fremd.grund?.hasPrefix("Einladen geht nur") == true)
+        let mit = ReiseTeilenRecht(rollen: rollen, ich: "b", chatMitglieder: ["b", "a"], freunde: ["a"], mails: ["a": "a@x.de"])
+        #expect(mit.erlaubt(.beobachter) && !mit.erlaubt(.mitreisend))
+        #expect(mit.grund?.hasPrefix("Als Mitreisende") == true)
+        let beob = ReiseTeilenRecht(rollen: rollen, ich: "c", chatMitglieder: ["c", "a"], freunde: ["a"], mails: ["a": "a@x.de"])
+        #expect(!beob.erlaubt(.beobachter))
+    }
 }
