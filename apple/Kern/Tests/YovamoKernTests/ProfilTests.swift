@@ -106,3 +106,21 @@ struct LaenderTests {
         #expect(s[0].unterzeile == "München" && s[0].reisen == 2)
     }
 }
+
+@Suite("Abonnieren")
+struct AbosTests {
+    @Test func abonnierenWieWebApp() {
+        var a = Abos(felder: ["c": ["c1", ""], "off": ["f2"], "cnt": ["c1", "c9"]])
+        #expect(a.creator == ["c1"] && a.aus == ["f2"])
+        #expect(a.an("f1", freund: true) && !a.an("f2", freund: true))
+        #expect(a.an("c1", freund: false) && !a.an("x", freund: false))
+        #expect(a.setzen("x", an: true, freund: false, istCreator: false) == nil)   // nur Creator
+        a = a.setzen("c2", an: true, freund: false, istCreator: true)!
+        a = a.setzen("f1", an: false, freund: true, istCreator: false)!
+        #expect(a.creator == ["c1", "c2"] && a.aus == ["f2", "f1"])
+        let z = a.zaehlen(freunde: ["f1", "f2", "c1"]) { $0 == "c2" }
+        #expect(z.plus == ["c2"])            // c1 ist jetzt Freund → zählt nicht mehr extra
+        #expect(z.minus == ["c1", "c9"])
+        #expect(a.freundAngenommen("f2").aus == ["f1"])
+    }
+}

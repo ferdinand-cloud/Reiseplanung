@@ -27,6 +27,7 @@ final class FreundeModell {
         guard self.uid != uid, FirebaseStart.bereit else { return }
         stoppen()
         self.uid = uid
+        AboModell.shared.starten(uid: uid)
         let col = Firestore.firestore().collection("follows")
         horcher.append(col.whereField("to", isEqualTo: uid).addSnapshotListener { [weak self] s, f in
             MainActor.assumeIsolated { self?.antwort(rein: s.map { $0.documents.map { Folgen(felder: $0.data()) } }, fehler: f != nil) }
@@ -45,6 +46,7 @@ final class FreundeModell {
         if neu != kreis { kreis = neu }
         bereit = true
         MitteilungenModell.shared.folgen(rein: rein, raus: raus)
+        AboModell.shared.abgleichen()
     }
 
     // MARK: Ändern (Web: folFollow, folAccept, folDecline, folUnfollow in 04-konto-freunde.js)
@@ -72,7 +74,7 @@ final class FreundeModell {
         if rein?.contains(where: { $0.von == u && $0.stand == "req" }) == true { b.updateData(["st": "ok"], forDocument: folgenRef(u, me)) }
         if raus?.contains(where: { $0.an == u }) == true { b.updateData(["st": "ok", "at": jetzt], forDocument: folgenRef(me, u)) }
         else { b.setData(["from": me, "to": u, "at": jetzt, "st": "ok"], forDocument: folgenRef(me, u)) }
-        do { try await b.commit(); return nil } catch { return "Annehmen fehlgeschlagen." }
+        do { try await b.commit(); AboModell.shared.freundAngenommen(u); return nil } catch { return "Annehmen fehlgeschlagen." }
     }
 
     /// Ablehnen: Anfrage der anderen Person löschen (sie erfährt davon nichts)
@@ -101,6 +103,7 @@ final class FreundeModell {
     func beziehung(_ uid: String) -> Freundeskreis.Beziehung { kreis.beziehung(uid) }
 
     func stoppen() {
+        AboModell.shared.stoppen()
         horcher.forEach { $0.remove() }
         horcher = []
         rein = nil

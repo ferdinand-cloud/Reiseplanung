@@ -33,6 +33,7 @@ struct FremdesProfil: View {
     @State private var meldung: Meldung?
     @State private var blockZiel: BlockZiel?
     @State private var freigabeFehler: String?
+    @State private var abonnenten: Int?
 
     private var beziehung: Freundeskreis.Beziehung { FreundeModell.shared.beziehung(uid) }
     private var blockiert: Bool { Sicherheit.shared.istBlockiert(uid) }
@@ -99,6 +100,10 @@ struct FremdesProfil: View {
         }
         .meldenAblauf($meldung)
         .blockierenFrage($blockZiel)
+        .task(id: ProfilLader.shared.profil(uid)?.creator == true) {
+            guard ProfilLader.shared.profil(uid)?.creator == true else { return }
+            abonnenten = await AboModell.abonnenten(uid)
+        }
         .task(id: beziehung == .freund) {
             FreundeModell.shared.starten(uid: ich)
             Sicherheit.shared.starten(uid: ich)
@@ -125,8 +130,12 @@ struct FremdesProfil: View {
         let reisen = Beitraege.reisen(beitraege.beitraege).filter { !$0.name.isEmpty }.count
         let n = p?.freunde
         let laender = Beitraege.stempel(beitraege.beitraege, LaenderDienst.shared).count
+        // Creator: Abonnenten-Zahl = Freunde + Abos ohne Freundschaft (`subCount`)
+        let erste: (wert: String, name: String, aktion: (() -> Void)?) = p?.creator == true
+            ? (abonnenten.map { String($0) } ?? "–", abonnenten == 1 ? "Abonnent" : "Abonnenten", nil)
+            : (n.map { String($0) } ?? "–", n == 1 ? "Freund" : "Freunde", nil)
         return [
-            (n.map { String($0) } ?? "–", n == 1 ? "Freund" : "Freunde", nil),
+            erste,
             (beitraege.laedt ? "–" : "\(reisen)", reisen == 1 ? "Reise" : "Reisen", { withAnimation(.snappy) { reiter = .reisen } }),
             (beitraege.laedt || LaenderDienst.shared.karte == nil ? "–" : "\(laender)", laender == 1 ? "Land" : "Länder", { withAnimation(.snappy) { reiter = .karte } }),
             (beitraege.laedt ? "–" : "\(beitraege.beitraege.count)", "Tipps", { withAnimation(.snappy) { reiter = .tipps } })
@@ -407,11 +416,21 @@ struct FreundschaftKnopf: View {
                         .buttonStyle(.glass)
                 case .freund:
                     Menu {
+                        // `frMenuHTML`: Abonniert = Beiträge in Entdecken, nur ich sehe das
+                        Toggle(isOn: Binding(get: { AboModell.shared.an(uid) },
+                                             set: { v in tun { await AboModell.shared.setzen(uid, an: v) } })) {
+                            Label("Abonniert", systemImage: "rectangle.stack.badge.person.crop")
+                            Text("Beiträge in Entdecken – nur du siehst das")
+                        }
                         Button("Freundschaft beenden", systemImage: "person.badge.minus", role: .destructive) { frage = .beenden }
                     } label: {
                         Label("Freunde", systemImage: "person.2")
                     }
                     .buttonStyle(.glass)
+                }
+                // `aboBtn`: Abonnieren ohne Freundschaft nur bei Creator-Konten
+                if m.beziehung(uid) != .freund && ProfilLader.shared.profil(uid)?.creator == true {
+                    AboKnopf(uid: uid)
                 }
             }
             .font(.system(size: 14, weight: .medium))

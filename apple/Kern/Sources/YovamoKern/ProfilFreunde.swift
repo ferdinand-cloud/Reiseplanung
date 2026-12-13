@@ -65,3 +65,59 @@ public struct Freundeskreis: Sendable, Equatable {
         return l.filter { !$0.isEmpty && g.insert($0).inserted }
     }
 }
+
+/// Abonnieren wie die Web-App (04-konto-freunde.js `ABO`, `aboOn`, `aboSet`, `aboSync`):
+/// `abos/{ich}` = {c: abonnierte Creator (keine Freunde), off: Freunde, die ich NICHT abonniert habe,
+/// cnt: Creator, bei denen ich in der Abonnenten-Zahl mitgezählt bin}. Nur ich lese das Dokument.
+/// Freunde sind standardmäßig abonniert; Nicht-Freunde lassen sich nur abonnieren, wenn sie ein Creator-Konto haben.
+public struct Abos: Sendable, Equatable {
+    public var creator: [String] = []
+    public var aus: [String] = []
+    public var gezaehlt: [String] = []
+
+    public init(creator: [String] = [], aus: [String] = [], gezaehlt: [String] = []) {
+        self.creator = creator; self.aus = aus; self.gezaehlt = gezaehlt
+    }
+
+    public init(felder v: [String: Any]?) {
+        let l: (String) -> [String] = { k in (v?[k] as? [Any] ?? []).compactMap { $0 as? String }.filter { !$0.isEmpty } }
+        creator = l("c"); aus = l("off"); gezaehlt = l("cnt")
+    }
+
+    public func felder(jetzt: Int64) -> [String: Any] { ["c": creator, "off": aus, "cnt": gezaehlt, "at": jetzt] }
+
+    /// `aboOn`
+    public func an(_ u: String, freund: Bool) -> Bool { freund ? !aus.contains(u) : creator.contains(u) }
+
+    /// `aboSet`; nil = nicht erlaubt (kein Freund und kein Creator)
+    public func setzen(_ u: String, an: Bool, freund: Bool, istCreator: Bool) -> Abos? {
+        var n = self
+        if freund {
+            n.aus.removeAll { $0 == u }
+            if !an { n.aus.append(u) }
+        } else {
+            if an && !istCreator { return nil }
+            n.creator.removeAll { $0 == u }
+            if an { n.creator.append(u) }
+        }
+        return n
+    }
+
+    /// Nach dem Annehmen einer Freundschaft: neue Freunde sind abonniert
+    public func freundAngenommen(_ u: String) -> Abos {
+        var n = self
+        n.aus.removeAll { $0 == u }
+        return n
+    }
+
+    /// Abonnierte Creator ohne Freundschaft (`aboCreators`)
+    public func creatorOhneFreundschaft(freunde: [String]) -> [String] { creator.filter { !freunde.contains($0) } }
+
+    /// `aboSync`: wo die Abonnenten-Zahl +1 bzw. −1 braucht (nur Abos ohne Freundschaft zählen; `istCreator` = Creator-Konto bestätigt)
+    public func zaehlen(freunde: [String], istCreator: (String) -> Bool) -> (plus: [String], minus: [String]) {
+        let kand = Set(creatorOhneFreundschaft(freunde: freunde))
+        let plus = kand.filter { istCreator($0) && !gezaehlt.contains($0) }.sorted()
+        let minus = gezaehlt.filter { !kand.contains($0) }
+        return (plus, minus)
+    }
+}

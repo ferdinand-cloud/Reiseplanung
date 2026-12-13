@@ -295,10 +295,10 @@ struct BenutzernameSeite: View {
 
     /// Wie nameClaim: usernames/{klein} = {uid} belegen und ins Profil schreiben, in einer Transaktion
     nonisolated static func belegen(uid: String, name: String, alt: String?) async -> String? {
-        let db = Firestore.firestore()
         let klein = name.lowercased()
-        do {
-            _ = try await db.runTransaction { tx, fehler -> Any? in
+        return await withCheckedContinuation { (fort: CheckedContinuation<String?, Never>) in
+            Firestore.firestore().runTransaction({ (tx, fehler) -> Any? in
+                let db = Firestore.firestore()
                 let ref = db.collection("usernames").document(klein)
                 do {
                     let s = try tx.getDocument(ref)
@@ -314,10 +314,9 @@ struct BenutzernameSeite: View {
                 if let alt, !alt.isEmpty, alt != klein { tx.deleteDocument(db.collection("usernames").document(alt)) }
                 tx.setData(["name": name, "nameLower": klein], forDocument: db.collection("profiles").document(uid), merge: true)
                 return nil
-            }
-            return nil
-        } catch {
-            return (error as NSError).localizedDescription == "taken" ? "taken" : "fehler"
+            }, completion: { _, f in
+                fort.resume(returning: f.map { ($0 as NSError).localizedDescription == "taken" ? "taken" : "fehler" })
+            })
         }
     }
 }
