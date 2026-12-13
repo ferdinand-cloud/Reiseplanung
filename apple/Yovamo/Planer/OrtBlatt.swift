@@ -119,7 +119,7 @@ struct OrtInhalt: View {
                 Text(ort.name.isEmpty ? "Ohne Namen" : ort.name)
                     .font(.system(size: 23, weight: .bold))
                     .foregroundStyle(Farbe.text)
-                let unter = [KategorieName.text(ort), aktuell.uhrzeit(ort.id), aktuell.erledigt(ort.id) ? "Erledigt" : nil].compactMap { $0 }
+                let unter = [KategorieName.text(ort), aktuell.erledigt(ort.id) ? "Erledigt" : nil].compactMap { $0 }
                 if !unter.isEmpty {
                     Text(unter.joined(separator: " · ")).font(.system(size: 15)).foregroundStyle(Farbe.leise)
                 }
@@ -135,7 +135,7 @@ struct OrtInhalt: View {
             let inhalt = HStack(spacing: 8) {
                 if let t = ortTag {
                     TagKreis(nummer: t.nummer, groesse: 24)
-                    Text(Datum.kurz(t.schluessel)).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text)
+                    Text(Datum.kurz(t.schluessel) + (aktuell.uhrzeit(ort.id).map { " · \($0)" } ?? "")).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text)
                 } else {
                     Image(systemName: "bookmark").font(.system(size: 14)).foregroundStyle(Farbe.leise)
                     Text("Gemerkt").font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text)

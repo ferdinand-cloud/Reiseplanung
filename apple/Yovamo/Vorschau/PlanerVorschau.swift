@@ -52,6 +52,9 @@ struct PlanerBlattVorschau: View {
                     if let p = r.orte["s1"] { PlatzhalterBlatt(reise: r, platzhalter: p, tag: heute) }
                 case "platzhalter-neu":
                     PlatzhalterNeuBlatt(reise: r, tag: heute) { _ in }
+                case "etappe":
+                    let s = r.echteStopps(heute)
+                    if s.count > 1 { EtappenMenue(etappe: Etappe(von: s[0], nach: s[1], tag: heute, uhr: nil), reise: r) }
                 default:
                     if let o = r.echteStopps(heute).first { OrtBlatt(reise: r, ort: o, tag: heute) }
                 }
@@ -67,7 +70,7 @@ func planerVorschau(_ name: String) -> AnyView? {
     #if DEBUG
     guard name.hasPrefix("planer-") else { return nil }
     let seite = String(name.dropFirst("planer-".count))
-    if ["platzhalter", "platzhalter-neu", "ort"].contains(seite) { return AnyView(PlanerBlattVorschau(blatt: seite)) }
+    if ["platzhalter", "platzhalter-neu", "ort", "etappe"].contains(seite) { return AnyView(PlanerBlattVorschau(blatt: seite)) }
     guard ["reise", "planer", "tag", "unterkuenfte", "einstellungen"].contains(seite) else { return nil }
     return AnyView(PlanerVorschau(seite: seite))
     #else
@@ -83,5 +86,6 @@ func planerVorschau(_ name: String) -> AnyView? {
 #Preview("Reise-Einstellungen") { planerVorschau("planer-einstellungen") ?? AnyView(Text("fehlt")) }
 #Preview("Platzhalter") { planerVorschau("planer-platzhalter") ?? AnyView(Text("fehlt")) }
 #Preview("Platzhalter anlegen") { planerVorschau("planer-platzhalter-neu") ?? AnyView(Text("fehlt")) }
+#Preview("Unterwegs") { planerVorschau("planer-etappe") ?? AnyView(Text("fehlt")) }
 #Preview("Ortskarte") { planerVorschau("planer-ort") ?? AnyView(Text("fehlt")) }
 #endif

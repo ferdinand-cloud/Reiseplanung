@@ -59,4 +59,6 @@ await bild("05-einstellungen", `plOpen("set"); true`, 1000);
 await bild("06-unterkuenfte", `plOpen("stay"); true`, 1000);
 await bild("07-platzhalter", `closePl(); setSheet("half"); slotOpen("s1"); true`, 1200);
 await bild("08-platzhalter-neu", `slotClose(); slotOpenNew(cur); true`, 1200);
+await bild("09-etappe", `slotClose(); setSheet("full"); var b = document.querySelector("#body .tleg button"); openLegModes(1, b); true`, 1400);
+await bild("10-ortskarte", `var M = $("jpMenu"); if(M) M.hidden = true; var s = $("lmScrim"); if(s) s.remove(); setSheet("min"); select("p1"); true`, 1400);
 await browser.close(); srv.close();

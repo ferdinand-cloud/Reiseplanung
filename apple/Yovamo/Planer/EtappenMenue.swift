@@ -14,6 +14,7 @@ struct EtappenMenue: View {
     @State private var verbindungen = false
     @State private var verbindung: OEPNV.Verbindung?
     @State private var meldung: String?
+    @State private var abStandort = false
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     private var aktuell: Reise { modell?.reise ?? reise }
@@ -46,15 +47,19 @@ struct EtappenMenue: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
-                Text("\(etappe.von.name) → \(etappe.nach.name)")
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(Farbe.leise)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
+            VStack(spacing: 12) {
+                BereichKopf(titel: "Unterwegs", untertitel: "\(etappe.von.name) → \(etappe.nach.name)") { EmptyView() }
+                // Start wie in der Web-App: vom vorigen Stopp oder vom eigenen Standort
+                Picker("Start", selection: $abStandort) {
+                    Label(etappe.von.name, systemImage: "smallcircle.filled.circle").tag(false)
+                    Label("Mein Standort", systemImage: "location.fill").tag(true)
+                }
+                .pickerStyle(.segmented)
                 Picker("Verkehrsmittel", selection: auswahl) {
                     ForEach(arten, id: \.self) { a in
-                        Label(a.name, systemImage: WegSymbol.weg(a)).tag(a)
+                        Image(systemName: WegSymbol.weg(a))
+                            .accessibilityLabel(a.name)
+                            .tag(a)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -62,26 +67,11 @@ struct EtappenMenue: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 18)
-            .padding(.top, 4)
-            .navigationTitle("Unterwegs")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
-                }
-            }
+            .padding(.top, 10)
+            .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .bottom) {
-                Button(action: inKartenOeffnen) {
-                    Text("In Apple Karten öffnen")
-                        .font(.system(size: 16.5, weight: .semibold))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 30)
-                }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .padding(.horizontal, 18)
-                .padding(.bottom, 8)
-                .disabled(meter == nil)
+                HauptAktion(titel: "In Apple Karten öffnen", symbol: "map") { inKartenOeffnen() }
+                    .disabled(meter == nil && !abStandort)
             }
         }
         .presentationDetents([.medium, .large])
@@ -100,22 +90,22 @@ struct EtappenMenue: View {
             Insel {
                 HStack(spacing: 14) {
                     Image(systemName: WegSymbol.weg(art))
-                        .font(.system(size: 20))
+                        .font(.system(size: 17))
                         .foregroundStyle(Farbe.text)
-                        .frame(width: 44, height: 44)
-                        .background(Farbe.feld, in: Circle())
+                        .frame(width: 40, height: 40)
+                        .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("ca. \(art.minuten(m)) Min.")
-                            .font(.system(size: 22, weight: .semibold))
+                        Text(art.name)
+                            .font(.system(size: 17, weight: .semibold))
                             .foregroundStyle(Farbe.text)
-                            .contentTransition(.numericText())
-                        Text("\(Geo.text(m)) Luftlinie · geschätzt")
-                            .font(.system(size: 13.5))
+                        Text("\(art.minuten(m)) Min. · \(Geo.text(art == .fuss ? m * 1.25 : m)) (ca.)")
+                            .font(.system(size: 14))
                             .foregroundStyle(Farbe.leise)
+                            .contentTransition(.numericText())
                     }
                     Spacer()
                 }
-                .padding(16)
+                .padding(14)
                 .animation(.smooth(duration: 0.3), value: art)
                 if art == .oepnv || art == .faehre {
                     InselLinie(einzug: 16)
@@ -142,9 +132,15 @@ struct EtappenMenue: View {
     }
 
     private func inKartenOeffnen() {
-        guard let a = etappe.von.breite, let b = etappe.von.laenge, let c = etappe.nach.breite, let d = etappe.nach.laenge else { return }
-        let start = MKMapItem(location: CLLocation(latitude: a, longitude: b), address: nil)
-        start.name = etappe.von.name
+        guard let c = etappe.nach.breite, let d = etappe.nach.laenge else { return }
+        let start: MKMapItem
+        if abStandort {
+            start = MKMapItem.forCurrentLocation()
+        } else {
+            guard let a = etappe.von.breite, let b = etappe.von.laenge else { return }
+            start = MKMapItem(location: CLLocation(latitude: a, longitude: b), address: nil)
+            start.name = etappe.von.name
+        }
         let ziel = MKMapItem(location: CLLocation(latitude: c, longitude: d), address: nil)
         ziel.name = etappe.nach.name
         let modus: String

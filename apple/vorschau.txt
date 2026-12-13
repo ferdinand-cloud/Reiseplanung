@@ -25,6 +25,7 @@ planer-einstellungen
 planer-platzhalter
 planer-platzhalter-neu
 planer-ort
+planer-etappe
 
 # Chat
 chat-liste
