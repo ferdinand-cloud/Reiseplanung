@@ -27,6 +27,9 @@ struct GespraechAnsicht: View {
     @State private var fotosLaden = false
     @State private var sendet = false
     @State private var aufnahme = SprachAufnahme()
+    @State private var meldung: Meldung?
+    @State private var blockZiel: BlockZiel?
+    private var sicherheit: Sicherheit { .shared }
     @Environment(\.scenePhase) private var phase
 
     init(cid: String, modell: ChatModell, reisen: [ReiseKopf]) {
@@ -41,7 +44,10 @@ struct GespraechAnsicht: View {
     var body: some View {
         let c = chat
         let e = c.map { modell.einstellung($0) } ?? ChatEinstellung()
-        let zeilen = ChatLogik.zeilen(g.nachrichten, ich: modell.ich, gruppe: c?.gruppe ?? ChatKennung.istGruppe(cid),
+        let gruppe = c?.gruppe ?? ChatKennung.istGruppe(cid)
+        // Gruppen: Nachrichten blockierter Personen ausblenden (Apple 1.2); im Zweier-Chat bleibt der Verlauf sichtbar, Schreiben ist gesperrt
+        let sichtbar = gruppe ? g.nachrichten.filter { !sicherheit.istBlockiert($0.von) } : g.nachrichten
+        let zeilen = ChatLogik.zeilen(sichtbar, ich: modell.ich, gruppe: c?.gruppe ?? ChatKennung.istGruppe(cid),
                                       einstellung: e, neuAb: neuAb, name: modell.name)
         ScrollView {
             LazyVStack(spacing: 3) {
@@ -94,7 +100,12 @@ struct GespraechAnsicht: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) { kopf(c) }
+            if let c, !c.gruppe, !c.partner(ich: modell.ich).isEmpty {
+                ToolbarItem(placement: .topBarTrailing) { personMenue(c) }
+            }
         }
+        .meldenAblauf($meldung)
+        .blockierenFrage($blockZiel)
         .fullScreenCover(item: $galerie) { w in
             Group {
                 if let e = w.einzel {
@@ -111,6 +122,7 @@ struct GespraechAnsicht: View {
         }
         .sheet(item: $ort) { o in OrtKarte(ort: o) }
         .onAppear {
+            sicherheit.starten(uid: modell.ich)
             g.starten()
             if let c, modell.ungelesen(c) { neuAb = modell.gelesenBis(c) }
             lesen()
@@ -137,6 +149,31 @@ struct GespraechAnsicht: View {
         }
     }
 
+    private func sperrText(_ c: Chat?) -> String {
+        guard let c else { return "Chat wird geladen …" }
+        if !c.gruppe, sicherheit.istBlockiert(c.partner(ich: modell.ich)) { return "Du hast diese Person blockiert" }
+        return "Dieses Konto wurde gelöscht"
+    }
+
+    /// ⋯ oben rechts im Zweier-Chat: Person melden, blockieren bzw. freigeben (wie Profil fremd in der Web-App)
+    private func personMenue(_ c: Chat) -> some View {
+        let p = c.partner(ich: modell.ich)
+        let n = modell.name(p)
+        return Menu {
+            Button("Melden", systemImage: "flag") { meldung = .person(p, name: n) }
+            if sicherheit.istBlockiert(p) {
+                Button("Nicht mehr blockieren", systemImage: "hand.raised.slash") {
+                    Task { try? await sicherheit.freigeben(p) }
+                }
+            } else {
+                Button("Blockieren", systemImage: "hand.raised", role: .destructive) { blockZiel = BlockZiel(uid: p, name: n) }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .accessibilityLabel("Mehr")
+    }
+
     private func lesen() {
         guard phase == .active else { return }
         modell.alsGelesen(cid)
@@ -151,13 +188,14 @@ struct GespraechAnsicht: View {
     private func kannSchreiben(_ c: Chat?) -> Bool {
         guard let c else { return false }
         if !c.gruppe, modell.personen.personen[c.partner(ich: modell.ich)]?.geloescht == true { return false }
+        if !c.gruppe, sicherheit.istBlockiert(c.partner(ich: modell.ich)) { return false }
         return c.mitglieder.contains(modell.ich)
     }
 
     @ViewBuilder
     private func eingabe(_ c: Chat?) -> some View {
         if !kannSchreiben(c) {
-            Label(c == nil ? "Chat wird geladen …" : "Dieses Konto wurde gelöscht", systemImage: "bubble.left")
+            Label(sperrText(c), systemImage: "bubble.left")
                 .font(.footnote)
                 .foregroundStyle(Farbe.leise)
                 .padding(.horizontal, 16)
@@ -266,6 +304,7 @@ struct GespraechAnsicht: View {
     private func senden(_ c: Chat?) {
         guard let c, !sendet else { return }
         let t = text
+        if Wortfilter.anstoessig(t) { g.setzeText(Wortfilter.hinweis); return }
         let a = antwort
         let fs = fotos
         text = ""
@@ -441,6 +480,8 @@ struct GespraechAnsicht: View {
             fokus = true
         case .reagieren(let e):
             g.reagieren(m, emoji: e, ich: modell.ich)
+        case .melden:
+            meldung = .nachricht(chat: cid, id: m.id, von: m.von, name: modell.name(m.von), text: m.kurztext)
         case .zitat(let id):
             withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
         }
@@ -464,4 +505,5 @@ enum NachrichtAktion {
     case zitat(String)
     case antworten
     case reagieren(String)
+    case melden
 }
