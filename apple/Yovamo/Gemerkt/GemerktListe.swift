@@ -64,9 +64,8 @@ struct GemerktListe: View {
                     Section {
                         ForEach(a.orte) { o in zeile(o) }
                     } header: {
-                        if !a.titel.isEmpty {
-                            Text(ordnung == .kategorie ? (a.titel.isEmpty ? "Ohne Kategorie" : Kategorie.name(a.titel)) : a.titel)
-                        }
+                        let kopf = ordnung == .kategorie ? (a.titel.isEmpty ? "Ohne Kategorie" : Kategorie.name(a.titel)) : a.titel
+                        if !kopf.isEmpty { Text(kopf) }
                     }
                 }
             }
