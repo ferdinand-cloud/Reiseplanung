@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 
-## Zu testen am iPhone (45)
+## Zu testen am iPhone (47)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -50,15 +50,15 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Ziele im Planer per Gedrückthalten verschieben](zu-testen/2026-12-12-ziele-gedrueckthalten.md) – Planer › Ziel gedrückt halten (Menü), dann Finger bewegen (verschieben), Scrollen über die Ziele verschiebt nichts · v1114
 - [Restliche Bilder in den Speicher umziehen](zu-testen/2026-12-13-bilder-storage.md) – Chat-Foto, Sprachnachricht, Story, Profilbild neu senden/setzen und beim anderen Konto ansehen; alte Bilder laden weiter · v1129
 - [Ersatz für Dienste mit Lizenzproblemen finden](zu-testen/2026-12-13-dienste-ersatz.md) – Startbild einer beobachteten laufenden Reise zeigt Ortszeit + Wetter mit „Wetter: MET Norway“; Ort in einer Stadt mit Stadtpaket (z. B. Bremen) › Mehr zeigt Webseite/Anrufen, Ort-Detail › Infos ebenso; keine Google-Bewertungen mehr · v1127
+- [Chat in der iPhone-App: Lücken zur Web-App schließen](zu-testen/2026-12-13-iphone-chat-luecken.md) – iPhone-App › Chats: oben rechts Neuer Chat/Neue Gruppe, Kopf antippen = Chat-Info (Name, Mitglieder, Stumm, Archiv, Fixieren, Leeren, Löschen, Verlassen), Zeile wischen/gedrückt halten, + › Abstimmung und Reise teilen, abstimmen, online-Punkt und „zuletzt online“ · 5ff097a
 - [Chat in der iPhone-App bauen](zu-testen/2026-12-13-iphone-chat.md) – iPhone-App (Xcode) › Reiter Chats: Text senden, Antworten (gedrückt halten), Reaktion, Fotos über + senden, Sprachnachricht (Mikrofon) senden, Nachricht/Person melden, Person blockieren und wieder freigeben, Beleidigung wird vor dem Senden abgewiesen. Speicher-Regeln Stand 4 sind live (13.12. 14:55) · f1e7b16
 - [Fotos und Profil in der iPhone-App bauen](zu-testen/2026-12-13-iphone-fotos-profil.md) – iPhone-App (Xcode/Simulator, Stand f1e7b16) – Fotos im Vollbild (Zoom, nach unten wischen, Kommentare), eigenes und fremdes Profil, Reisepass, Entdecken, Stories; Melden/Blockieren, Rechtliches, Konto löschen erst nach Freigabe der Function · iPhone-App
 - [Planer und Tagesplan in der iPhone-App bauen](zu-testen/2026-12-13-iphone-planer.md) – iPhone-App (Xcode) › Profil › + (Neue Reise / Reise nachtragen), Reise antippen: Reiseseite, Planer (Nächte −/+, Ziel gedrückt halten), Tag öffnen (Stopp gedrückt halten, Gemerkt/Ort suchen/Tagebuch, ▶ Rückblick), Ort antippen (Bewertung, Uhrzeit, Notiz, Teilen), Platzhalter wählen, Zahnrad (Name, Zeitraum, Status, Einladen, Rollen, Verlassen) · Stand 66d34b2d
+- [Standort und Startseite in der iPhone-App bauen](zu-testen/2026-12-13-iphone-standort-start.md) – iPhone-App (Xcode ▶︎) – Karte: Knopf mit zwei Personen oben rechts › Mein Standort teilen einschalten, Freund mit Web-App sieht dich und umgekehrt; App nach ≥ 5 Std. öffnen → Startseite je Lage (Tag-Kapsel/Countdown/Reisekarten/Lebenszeichen mit Wetter) · 89e0048, cce5415
 
-## In Arbeit (6)
+## In Arbeit (4)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
-- [Chat in der iPhone-App: Lücken zur Web-App schließen](in-arbeit/2026-12-13-iphone-chat-luecken.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFHWibmJZpMrzsHftUhUidUT))
-- [Standort und Startseite in der iPhone-App bauen](in-arbeit/2026-12-13-iphone-standort-start.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSfaeNzs5rbsAFwLDVgajjd))
 - [Stories und Ankündigen in der iPhone-App](in-arbeit/2026-12-13-iphone-stories-ankuendigen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVk2TphvrPaBkp6uPizs2YT))
 - [Wunschliste (Gemerkt) und Rückblick in der iPhone-App bauen](in-arbeit/2026-12-13-iphone-wunschliste-rueckblick.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF6Rt7ajrQJii7FxvyqA6wDS))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
