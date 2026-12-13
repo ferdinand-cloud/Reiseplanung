@@ -84,7 +84,7 @@ struct FreundeKnopf: View {
                 .presentationDetents([.medium, .large])
         }
         .sheet(item: $mb.offen) { o in
-            FreundeListe(uid: uid, hier: o.hier) { v in
+            FreundeHierListe(uid: uid, hier: o.hier) { v in
                 mb.offen = nil
                 zeigen(CLLocationCoordinate2D(latitude: v.breite, longitude: v.laenge), v.genauigkeit == .genau)
             }
@@ -102,7 +102,7 @@ extension FreundeStandort {
 }
 
 /// Bereich von unten „Freunde“: Hier · N, darunter Weitere (nach Entfernung); Tipp zeigt die Person, Sprechblase öffnet den Chat
-struct FreundeListe: View {
+struct FreundeHierListe: View {
     let uid: String
     let hier: [String]
     var zeigen: (FreundPosition) -> Void
