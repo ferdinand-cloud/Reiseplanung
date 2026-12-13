@@ -115,3 +115,78 @@ extension ChatModell {
             ? "\(was): keine Berechtigung" : "\(was) hat nicht geklappt"
     }
 }
+
+// MARK: - Reisechat (Web rcOpen, rcEnsure, rcSync)
+
+extension ChatModell {
+    /// Reisechat sicherstellen → Chat-ID. Gibt es ihn schon ohne mich, nehme ich mich als Mitreisende/r selbst auf.
+    func reisechat(_ r: ReiseKopf) async throws -> String {
+        if let h = Reisechat.hindernis(ich: ich, mitglieder: r.mitglieder, beobachter: r.beobachter) {
+            throw NSError(domain: "Reisechat", code: 1, userInfo: [NSLocalizedDescriptionKey: h])
+        }
+        let soll = Reisechat.mitreisende(mitglieder: r.mitglieder, beobachter: r.beobachter)
+        let cid = ChatKennung.reisechat(r.id)
+        if let c = chat(cid) { abgleichen(c, soll: soll); return cid }
+        let ref = db.collection("chats").document(cid)
+        do {
+            let d = try await ref.getDocument()
+            if d.exists { return cid }
+            personen.beobachten(soll)
+            var namen: [String: String] = [:]
+            for u in soll { namen[u] = u == ich ? (personen.personen[ich]?.name ?? "") : name(u) }
+            let at = ChatLogik.jetztMs()
+            try await ref.setData(Reisechat.felder(reise: r.id, ich: ich, mitreisende: soll, namen: namen, at: at))
+            try await ref.collection("msgs").document().setData(ChatGruppen.systemNachricht(ich: ich, at: at, art: "trip", name: r.name))
+            return cid
+        } catch let e as NSError where e.domain == FirestoreErrorDomain && e.code == FirestoreErrorCode.Code.permissionDenied.rawValue {
+            // Chat besteht, ich bin (noch) nicht drin
+            try await ref.updateData(["members": FieldValue.arrayUnion([ich]), "names.\(ich)": personen.personen[ich]?.name ?? ""])
+            return cid
+        }
+    }
+
+    /// Alle Reisechats an ihre Reisen angleichen (jedes Mitglied darf das, Regeln Reisechat)
+    func reisechatsAbgleichen(_ reisen: [ReiseKopf]) {
+        for c in chats where c.istReisechat {
+            guard let r = reisen.first(where: { $0.id == c.reise || ChatKennung.reisechat($0.id) == c.id }), !r.geloescht else { continue }
+            let soll = Reisechat.mitreisende(mitglieder: r.mitglieder, beobachter: r.beobachter)
+            guard soll.contains(ich), soll.count <= ChatGruppen.mitgliederMax else { continue }
+            abgleichen(c, soll: soll)
+        }
+    }
+
+    private func abgleichen(_ c: Chat, soll: [String]) {
+        guard Reisechat.abweichend(c, soll: soll) else { return }
+        let sig = soll.sorted().joined(separator: ",")
+        guard abgeglichen[c.id] != sig else { return }
+        abgeglichen[c.id] = sig
+        var namen = c.namen
+        for u in soll where (namen[u] ?? "").isEmpty { namen[u] = u == ich ? (personen.personen[ich]?.name ?? "") : name(u) }
+        let cid = c.id
+        db.collection("chats").document(cid).updateData(["members": soll, "names": namen]) { [weak self] f in
+            guard f != nil else { return }
+            MainActor.assumeIsolated { self?.abgeglichen[cid] = nil }
+        }
+    }
+}
+
+// MARK: - Von außen in einen Chat senden (Ort/Reise teilen aus Planer, Karte, Profil)
+
+extension ChatModell {
+    /// Nachricht (z. B. `{place: …}` oder `{trip: …}`) in einen bestehenden Chat senden
+    func senden(an cid: String, nachricht: [String: Any], letzteText: String = "", ort: String) async throws {
+        guard !ich.isEmpty, let c = chat(cid) else { throw NSError(domain: "Chat", code: 1) }
+        let at = ChatLogik.jetztMs()
+        var m = nachricht
+        m["from"] = ich
+        m["at"] = at
+        if m["t"] == nil { m["t"] = "" }
+        let partner = c.gruppe ? "" : c.partner(ich: ich)
+        let b = db.batch()
+        b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: personen.personen[ich]?.name ?? "", partner: partner,
+                                        partnerName: partner.isEmpty ? "" : name(partner), at: at, letzteText: letzteText, ort: ort),
+                  forDocument: db.collection("chats").document(cid), merge: true)
+        b.setData(m, forDocument: db.collection("chats").document(cid).collection("msgs").document())
+        try await b.commit()
+    }
+}

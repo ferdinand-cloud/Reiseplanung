@@ -9,12 +9,15 @@ import YovamoKern
 /// Geschrieben wird nur die eigene Lese-/Zustell-Stelle wie in der Web-App (Freigabe Ferdinand 13.12.2026).
 @Observable
 final class ChatModell {
+    /// eine Instanz für Chat-Reiter, Reisechat aus der Reise und „An Chat senden“
+    static let shared = ChatModell()
     private(set) var chats: [Chat] = []
     private(set) var gelesen: [String: Int64] = [:]
     private(set) var einstellungen: [String: ChatEinstellung] = [:]
     /// sofort sichtbare eigene Änderung, bis der Server sie bestätigt
     var lokal: [String: ChatEinstellung] = [:]
     var hinweis: String?
+    @ObservationIgnored var abgeglichen: [String: String] = [:]
     private(set) var laedt = true
     private(set) var fehler: String?
     let personen = ChatPersonen()

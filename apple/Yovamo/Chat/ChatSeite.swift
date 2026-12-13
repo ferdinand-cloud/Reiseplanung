@@ -7,7 +7,7 @@ import YovamoKern
 struct ChatSeite: View {
     let uid: String
     let reisen: ReisenModell
-    @State private var modell = ChatModell()
+    @State private var modell = ChatModell.shared
     @State private var pfad: [ChatZiel] = []
     @State private var suche = ""
     @State private var neu: NeuArt?
@@ -52,6 +52,10 @@ struct ChatSeite: View {
         .task(id: uid) {
             modell.starten(uid: uid)
             Sicherheit.shared.starten(uid: uid)
+        }
+        // Reisechats folgen der Reise: Mitreisende rein, Ausgetretene/Beobachter raus (rcSync)
+        .onChange(of: "\(modell.chats.map { $0.id + $0.mitglieder.joined() }.joined())|\(reisen.reisen.map { $0.id + $0.mitglieder.joined() + $0.beobachter.joined() }.joined())") {
+            modell.reisechatsAbgleichen(reisen.reisen)
         }
     }
 }

@@ -72,3 +72,30 @@ public enum ChatEinstellen {
     }
     public static func verbergen(_ nachricht: String) -> [String: Any?] { ["hide": [nachricht: true]] }
 }
+
+/// Reisechat je Reise (Web rcOpen/rcSync): Mitglieder = Mitreisende ohne Beobachter, folgen der Reise
+public enum Reisechat {
+    public static func mitreisende(mitglieder: [String], beobachter: [String]) -> [String] {
+        mitglieder.filter { !beobachter.contains($0) }
+    }
+
+    /// Fehlertext, wenn kein Reisechat möglich ist (sonst nil)
+    public static func hindernis(ich: String, mitglieder: [String], beobachter: [String]) -> String? {
+        if beobachter.contains(ich) { return "Den Reisechat haben nur Mitreisende" }
+        let m = mitreisende(mitglieder: mitglieder, beobachter: beobachter)
+        if !m.contains(ich) { return "Den Reisechat haben nur Mitreisende" }
+        if m.count < 2 { return "Lade zuerst Mitreisende ein" }
+        if m.count > ChatGruppen.mitgliederMax { return "Zu viele Mitreisende für einen Chat" }
+        return nil
+    }
+
+    public static func felder(reise: String, ich: String, mitreisende: [String], namen: [String: String], at: Int64) -> [String: Any] {
+        var n: [String: String] = [:]
+        for u in mitreisende { n[u] = namen[u] ?? "" }
+        return ["grp": true, "trip": reise, "name": "", "members": mitreisende, "admin": ich, "names": n, "at": at,
+                "last": ["t": "Reisechat erstellt", "from": ich, "at": at, "place": "", "ph": false] as [String: Any]]
+    }
+
+    /// Abgleich nötig? (gleiche Menge = nein)
+    public static func abweichend(_ c: Chat, soll: [String]) -> Bool { Set(c.mitglieder) != Set(soll) }
+}
