@@ -61,8 +61,11 @@ extension EnvironmentValues {
     @Entry var chatAussehen = ChatAussehen()
 }
 
+/// App-Farbe außerhalb von ChatAussehen holen (dort verdeckt ChatAussehen.Farbe das App-enum Farbe)
+private var yovamoAkzent: Color { Farbe.akzent }
+
 extension ChatAussehen {
-    var blasenFarbe: Color { Color(chatHex: blase.hex) ?? Farbe.akzent }
+    var blasenFarbe: Color { Color(chatHex: blase.hex) ?? yovamoAkzent }
 }
 
 extension Color {

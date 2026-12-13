@@ -205,7 +205,7 @@ struct ChatInfo: View {
     /// Farbfläche oben: Chat-Design-Hintergrund, sonst die Farbe der Person (chHue)
     private func kopfFarbe(_ c: Chat, partner: String, aussehen: ChatAussehen) -> Color {
         if let f = Color(chatHex: aussehen.hintergrund.hex) { return f }
-        return Color(hue: ChatPersonen.ton(partner.isEmpty ? c.id : partner), saturation: 0.28, brightness: 0.96)
+        return Color(hue: PersonBild.ton(partner.isEmpty ? c.id : partner), saturation: 0.28, brightness: 0.96)
     }
 
     private func kreisBild(_ symbol: String, _ text: String, aktiv: Bool = false) -> some View {
