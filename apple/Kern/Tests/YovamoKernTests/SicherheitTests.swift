@@ -7,7 +7,7 @@ import Testing
         #expect(Wortfilter.anstoessig("Riesenarschloch!"))
         #expect(!Wortfilter.anstoessig("a r s c h"))
         #expect(Wortfilter.anstoessig("W1chs3r"))
-        #expect(Wortfilter.anstoessig("schlaaaampe"))
+        #expect(Wortfilter.anstoessig("drecksauuuu"))  // wie Web: 3+ gleiche → 2, Wortteil zählt
         #expect(Wortfilter.anstoessig("ich bring dich um."))
         #expect(Wortfilter.anstoessig("KYS"))
     }
