@@ -61,6 +61,10 @@ struct KarteSeite: View {
     @AppStorage("karte.gemerkt") private var gemerktZeigen = true
     @AppStorage("karte.besucht") private var besuchtZeigen = true
     @AppStorage("karte.alleOrte") private var alleOrteZeigen = false
+    /// Filter aus dem Kartenmenü (⌄): ausgeschaltete Verkehrsmittel, Kategorien von Gemerkt, Gruppen der Orte-Ebene (Komma-Listen)
+    @AppStorage("karte.oepnvAus") private var oepnvAus = ""
+    @AppStorage("karte.gemerktAus") private var gemerktAus = ""
+    @AppStorage("karte.orteAus") private var orteAus = ""
     @State private var plusStand: FotoFortschritt?
 
     /// Feste ID: Wechselt man in der Ortskarte seitlich zum nächsten Stopp, bleibt der Bereich offen und zeigt nur den neuen Ort
@@ -195,6 +199,8 @@ struct KarteSeite: View {
                       markeGetippt: { markeGetippt($0) },
                       orteZeigen: orteZeigen && !welt,
                       oepnvZeigen: oepnvZeigen && !welt,
+                      oepnvAus: KartenFilter.menge(oepnvAus),
+                      orteAus: KartenFilter.menge(orteAus),
                       ortGetippt: { name, la, lo, kat in
                           suchZiel = OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat)
                       },
@@ -244,7 +250,7 @@ struct KarteSeite: View {
                 guard alleOrteZeigen || (erl && besuchtZeigen && o.art == "photo"),
                       let tg = r.tage.first(where: { $0.schluessel == t }) else { continue }
                 i.punkte.append(.init(id: o.id, farbe: Farbe.tagHex(tg.nummer), erledigt: erl, lage: K(breite: la, laenge: lo)))
-            } else if gemerktZeigen {
+            } else if gemerktZeigen && !KartenFilter.menge(gemerktAus).contains(o.kategorie) {
                 i.punkte.append(.init(id: o.id, farbe: 0x8A949E, erledigt: erl, lage: K(breite: la, laenge: lo)))
             }
         }

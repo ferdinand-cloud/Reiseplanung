@@ -69,9 +69,9 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Tagesroute | alle Stopps des Tages ins Bild | `20` · k2fit · C | ✅ |
 | Privatsphäre | Standort kurz verbergen (Geist) | `20` · k2ghost · C | ➖ noch nicht (kein Standort mit Mitreisenden) |
 | Freunde + ⌄ | Standort mit Freunden ein/aus; ⌄ öffnet Bereich Freunde (08) | `23` · frlToolBtn · C | ✅ `FreundeWerkzeug` |
-| ÖPNV ⌄ | zweiter Bereich über dem Menü: Verkehrsmittel (U-Bahn, Bus, Bahn, Fähre …) und Linien einzeln (Alle/Keine, Linien-Pfeil = zweite Seite) | `12` · k2lsub/lsub/lbus/dln · C | ⚠️ nur Schalter an/aus, ⌄ fehlt |
-| Gemerkt ⌄ | Kategorien der gemerkten Orte auf der Karte (Alle/Keine, „wirkt auch auf Gemerkt“) | `14` · lwcat/lwnone · C | ⚠️ nur Schalter |
-| Cafés … ⌄ | Kategorien der Orte-Ebene (Alle/Keine) | `14` · poicat/poiall · C | ⚠️ nur Schalter |
+| ÖPNV ⌄ | zweiter Bereich über dem Menü: Verkehrsmittel (U-Bahn, Bus, Bahn, Fähre …) und Linien einzeln (Alle/Keine, Linien-Pfeil = zweite Seite) | `12` · k2lsub/lsub/lbus/dln · C | ⚠️ ⌄ am Knopf als Apple-Menü mit Häkchen (bleibt offen): Verkehrsmittel U-Bahn/S-Bahn/Stadtbahn/Tram/Bahn/Fähre/Seilbahn, Alle/Keine (`KartenEbenenBlatt.mitAuswahl`, `LinienkarteEbene.arten`). Fehlt: Linien einzeln, Busse |
+| Gemerkt ⌄ | Kategorien der gemerkten Orte auf der Karte (Alle/Keine, „wirkt auch auf Gemerkt“) | `14` · lwcat/lwnone · C | ✅ ⌄ am Knopf: Kategorien (Alle/Keine) blenden gemerkte Orte auf der Karte aus (`karte.gemerktAus`); wirkt noch nicht auf die Liste Gemerkt |
+| Cafés … ⌄ | Kategorien der Orte-Ebene (Alle/Keine) | `14` · poicat/poiall · C | ✅ ⌄ am Knopf: Gruppen der Orte-Ebene (Alle/Keine), Filter direkt in der Kartenebene (`OrteEbene.filter`) |
 | Besucht & Fotospots / Alle Orte / Bezirke | Ebene an/aus | `20` · k2lk · C | ✅ |
 | Bezirk hervorheben | Bezirke wählen, hervorheben, einzeln × | `12` · nbrem/nbclear · C | ❌ |
 | (iPhone) Liste „Besucht“ | – (Web: eigener Reiter Besucht in der Leiste) | – | ⚠️ Knopf im Menü (Entscheidung Leiste 13.12.) |
@@ -172,7 +172,7 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 3. **Eigene Navigation** (Vorschau mit Los, Wege, Wegoptionen, Führung, Ansagen, Ankunft teilen, Gemerktes am Weg, Ruhe-Anzeige, Beenden) – ❌; Route öffnet heute Apple Karten (Entscheidung nötig, ob die native App Apple-Karten-Übergabe als Ersatz akzeptiert)
 4. ~~Ortskarte: **seitlich wischen** zum nächsten/vorigen Stopp~~ gebaut (`Karte/OrtSeiten`)
 5. Ortskarte „Mehr“-Menü vollständig (Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Webseite/Telefon, Löschen) – ⚠️
-6. Karten-Menü: Filter-Bereiche ⌄ für ÖPNV (Verkehrsmittel/Linien), Gemerkt (Kategorien), Cafés (Kategorien); 3D-Schloss; Bezirk hervorheben – ❌
+6. Karten-Menü: ~~Filter ⌄ für ÖPNV-Verkehrsmittel, Gemerkt-Kategorien, Cafés-Kategorien~~ gebaut; offen: ÖPNV-Linien einzeln, 3D-Schloss, Bezirke/Bezirk hervorheben – ⚠️
 7. Etappen-Menü: Routenoptionen, Linie festlegen, Wegpunkte – ❌
 8. Kartenpunkte: Haltestelle (Abfahrten, Hinlaufen), Leihrad-Station, Flug-Pop-up, Ort der Orte-Ebene vollständig – ⚠️/❌
 9. ~~Erneut auf Reiter Karte schließt alles~~ gebaut (`KarteSeite.allesSchliessen`)

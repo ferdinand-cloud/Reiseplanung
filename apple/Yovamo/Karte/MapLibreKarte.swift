@@ -140,6 +140,10 @@ struct MapLibreKarte: UIViewRepresentable {
     var orteZeigen = false
     /// ÖPNV-Linien der Linienkarte (Kartenmenü „ÖPNV“)
     var oepnvZeigen = false
+    /// Kartenmenü ÖPNV ⌄: ausgeschaltete Verkehrsmittel (LinienkarteEbene.arten)
+    var oepnvAus: Set<String> = []
+    /// Kartenmenü Cafés … ⌄: ausgeschaltete Gruppen der Orte-Ebene
+    var orteAus: Set<String> = []
     /// Tipp auf einen Ort der Grundkarte: Name, Lage, Web-Kategorie
     var ortGetippt: (String, Double, Double, String) -> Void = { _, _, _, _ in }
     var kameraFertig: () -> Void = {}
@@ -193,10 +197,13 @@ struct MapLibreKarte: UIViewRepresentable {
         private var stilFertig = false
         private let linien = LinienkarteEbene()
         private var oepnvGezeigt: Bool?
+        private var oepnvAusGezeigt: Set<String> = []
+        private var orteAusGezeigt: Set<String> = []
         func linienAbgleichen(_ m: MLNMapView) {
             guard stilFertig, let e = eltern else { return }
             oepnvGezeigt = e.oepnvZeigen
-            linien.abgleichen(m, an: e.oepnvZeigen, unter: Ebene.wegVoll)
+            oepnvAusGezeigt = e.oepnvAus
+            linien.abgleichen(m, an: e.oepnvZeigen, unter: Ebene.wegVoll, aus: e.oepnvAus)
         }
         private var gezeichnet: KartenInhalt?
         private var markenStand: [String: MarkenPunkt] = [:]
@@ -312,7 +319,11 @@ struct MapLibreKarte: UIViewRepresentable {
             if stilFertig, let e = eltern, let l = m.style?.layer(withIdentifier: Ebene.orte), l.isVisible != e.orteZeigen {
                 l.isVisible = e.orteZeigen
             }
-            if stilFertig, let e = eltern, oepnvGezeigt != e.oepnvZeigen { linienAbgleichen(m) }
+            if stilFertig, let e = eltern, oepnvGezeigt != e.oepnvZeigen || oepnvAusGezeigt != e.oepnvAus { linienAbgleichen(m) }
+            if stilFertig, let e = eltern, orteAusGezeigt != e.orteAus, let stil = m.style {
+                orteAusGezeigt = e.orteAus
+                OrteEbene.filtern(stil, aus: e.orteAus)
+            }
             guard stilFertig, let e = eltern, gezeichnet != e.inhalt, let stil = m.style else { return }
             gezeichnet = e.inhalt
             (stil.source(withIdentifier: Ebene.stoppQuelle) as? MLNShapeSource)?.shape = Self.stoppForm(e.inhalt)
@@ -367,7 +378,8 @@ struct MapLibreKarte: UIViewRepresentable {
             for l in ebenen {
                 if let namen { stil.insertLayer(l, below: namen) } else { stil.addLayer(l) }
             }
-            OrteEbene.anlegen(stil, sichtbar: eltern?.orteZeigen ?? false)
+            orteAusGezeigt = eltern?.orteAus ?? []
+            OrteEbene.anlegen(stil, sichtbar: eltern?.orteZeigen ?? false, aus: orteAusGezeigt)
 
             // weitere Orte der Reise unter den Stopps (Web: kleine Punkte für Gemerkt/andere Tage)
             let pq = MLNShapeSource(identifier: Ebene.punktQuelle, shape: nil, options: nil)
