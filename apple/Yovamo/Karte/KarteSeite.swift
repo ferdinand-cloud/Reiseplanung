@@ -48,6 +48,7 @@ struct KarteSeite: View {
     @State private var kartenBreiteM: Double = 20_000_000
     @State private var mediathekOffen = false
     @State private var kameraOffen = false
+    @State private var standortOffen = false
     @State private var plusStand: FotoFortschritt?
 
     nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { ort.id } }
@@ -88,6 +89,9 @@ struct KarteSeite: View {
                         if let bild { fotoAufgenommen(bild) }
                     }
                     .ignoresSafeArea()
+                }
+                .sheet(isPresented: $standortOffen) {
+                    StandortSetzenBlatt(modell: modell) { t in plusStand = FotoFortschritt(text: t, fertig: true) }
                 }
                 .fotoFortschritt($plusStand)
                 .modifier(KartenStart(seite: self))
@@ -405,7 +409,7 @@ struct KarteSeite: View {
         case .mediathek:
             mediathekOffen = true
         case .standort:
-            plusStand = FotoFortschritt(text: "Standort setzen: noch nicht verfügbar", fertig: true)
+            standortOffen = true
         }
     }
 
