@@ -4,7 +4,7 @@ import YovamoKern
 /// Planer „Route und Tage“ (Ferdinand 11.12.2026, Entwurf B; Vorbild `plHTML`): Vollbildseite ohne Karte.
 /// Oben eine Insel „Route“ mit allen Zielen (Nächte), Etappen und Flügen dazwischen, darunter runde Knöpfe,
 /// dann je Ziel ein Abschnitt mit Unterkunft je Nacht, Gemerkt und Tagen (aufklappbar, Tipp = Tagesplan).
-/// Mitreisende ändern Nächte (− / +), Reihenfolge (Ziel gedrückt halten: Nach oben / Nach unten) und Verkehrsmittel.
+/// Mitreisende ändern Nächte (− / +), Reihenfolge und Entfernen (Ziel gedrückt halten), Verkehrsmittel; „Reiseziel“ fügt hinzu.
 /// Fallen dabei Tagespläne weg oder ziehen Unterkünfte mit, kommt vorher die Rückfrage wie in der Web-App.
 struct PlanerSeite: View {
     let reise: Reise
@@ -15,6 +15,10 @@ struct PlanerSeite: View {
     @State private var etappeOffen: Int?
     @State private var meldung: String?
     @State private var frage: Rueckfrage?
+    @State private var zielSuche = false
+    @State private var neuesZiel: OrtTreffer?          // wartet auf die Wahl, woher die Nacht kommt
+    @State private var nachtGeber: Int?
+    @State private var entfernen: PlanZiel?
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     private var kannAendern: Bool { !beobachter && (modell?.kannAendern ?? false) }
@@ -39,6 +43,29 @@ struct PlanerSeite: View {
         .background(Farbe.grund)
         .speicherMeldung($meldung)
         .rueckfrage($frage, meldung: $meldung, modell: modell)
+        .sheet(isPresented: $zielSuche) {
+            OrtSucheAnsicht(titel: "Reiseziel suchen") { t in zielHinzu(t) }
+        }
+        .confirmationDialog("Alle Nächte sind vergeben", isPresented: Binding(get: { neuesZiel != nil }, set: { if !$0 { neuesZiel = nil } }),
+                            titleVisibility: .visible, presenting: neuesZiel) { t in
+            Button("Reise um 1 Nacht verlängern") { zielSpeichern(t, .verlaengern) }
+            if let g = nachtGeber, reise.planZiele.indices.contains(g) {
+                Button("1 Nacht von „\(reise.planZiele[g].name)“ abgeben") { zielSpeichern(t, .abgeben(g)) }
+            }
+            Button("Ohne Nächte anlegen") { zielSpeichern(t, .keine) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { t in
+            Text("Woher soll die Nacht für „\(t.name)“ kommen?")
+        }
+        .alert(entfernen.map { "„\($0.name)“ entfernen?" } ?? "", isPresented: Binding(get: { entfernen != nil }, set: { if !$0 { entfernen = nil } }),
+               presenting: entfernen) { z in
+            Button("Entfernen", role: .destructive) {
+                reiseAendern(.zielEntfernen(index: z.index), modell, frage: $frage, meldung: $meldung)
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { _ in
+            Text("Die Nächte werden wieder frei. Tagespläne dieses Ziels kommen zurück zu Gemerkt.")
+        }
         .sensoryFeedback(.selection, trigger: reise.naechteJeZiel)
         .ohneLeiste()
         .navigationTitle(reise.name.isEmpty ? "Planer" : reise.name)
@@ -142,6 +169,10 @@ struct PlanerSeite: View {
                 Button { zielVerschieben(z.index, 1) } label: { Label("Nach unten", systemImage: "arrow.down") }
                     .disabled(z.index == reise.planZiele.count - 1)
             }
+            if kannAendern {
+                Divider()
+                Button(role: .destructive) { entfernen = z } label: { Label("Ziel entfernen", systemImage: "trash") }
+            }
         }
     }
 
@@ -229,15 +260,33 @@ struct PlanerSeite: View {
     // MARK: Runde Knöpfe
 
     @ViewBuilder private var knoepfe: some View {
-        if !beobachter && !reise.istOption && reise.naechteGesamt > 0 {
+        let unterkuenfte = !beobachter && !reise.istOption && reise.naechteGesamt > 0
+        if kannAendern || unterkuenfte {
             HStack(spacing: 18) {
-                NavigationLink(value: ReiseWeg.unterkuenfte) {
-                    RundKnopf(symbol: "bed.double", text: "Unterkünfte", zahl: reise.unterkunftKandidaten.count)
+                if kannAendern {
+                    Button { zielSuche = true } label: { RundKnopf(symbol: "plus", text: "Reiseziel") }
+                        .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
+                if unterkuenfte {
+                    NavigationLink(value: ReiseWeg.unterkuenfte) {
+                        RundKnopf(symbol: "bed.double", text: "Unterkünfte", zahl: reise.unterkunftKandidaten.count)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             .frame(maxWidth: .infinity)
         }
+    }
+
+    /// Neues Reiseziel ans Ende (`plAddOrt`): freie Nächte bekommt es, sonst Rückfrage, woher die Nacht kommt
+    private func zielHinzu(_ t: OrtTreffer) {
+        let f = ReiseBearbeiten.zielNachtFrage(reise.roh, index: reise.planZiele.count)
+        if f.frage { nachtGeber = f.geber; neuesZiel = t } else { zielSpeichern(t, .frei) }
+    }
+
+    private func zielSpeichern(_ t: OrtTreffer, _ q: NachtQuelle) {
+        reiseAendern(.zielHinzu(index: reise.planZiele.count, id: ReiseBearbeiten.neueId("o"), name: t.name,
+                                breite: t.breite, laenge: t.laenge, naechte: q), modell, frage: $frage, meldung: $meldung)
     }
 
     // MARK: Ziele

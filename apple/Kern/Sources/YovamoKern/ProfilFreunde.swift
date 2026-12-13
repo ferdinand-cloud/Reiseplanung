@@ -17,7 +17,7 @@ public struct Folgen: Sendable, Equatable {
         self.an = an
         self.stand = stand
         self.um = um
-        self.vonMail = vonMail
+        self.vonMail = vonMail.lowercased()
     }
 
     public init(felder v: [String: Any]) {

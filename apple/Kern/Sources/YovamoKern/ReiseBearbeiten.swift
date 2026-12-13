@@ -304,6 +304,12 @@ extension ReiseBearbeiten {
             return schonDa ? "\(ort(o, id)?["n"]?.text ?? "Der Ort") ist an diesem Tag schon eingeplant." : nil
         case .einplanen(let id, _):
             return tagVon(o, id) != nil ? "\(ort(o, id)?["n"]?.text ?? "Der Ort") ist schon eingeplant." : nil
+        case .zielHinzu(_, _, let n, _, _, let q):
+            if n.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Bitte wähle ein Reiseziel." }
+            if q == .verlaengern, Datum.naechte(o["start"]?.text ?? "", o["end"]?.text ?? "") >= 59 { return "Eine Reise kann höchstens 60 Tage haben." }
+            return nil
+        case .zielEntfernen(let i):
+            return (o["orte"]?.liste ?? []).indices.contains(i) ? nil : "Ziel nicht gefunden."
         default:
             return nil
         }
@@ -341,10 +347,51 @@ extension ReiseBearbeiten {
             let z = d.orte.remove(at: von)
             d.orte.insert(z, at: nach)
             kette(&d)
+        case .zielHinzu(let i, let id, let name, let la, let lo, let q):
+            let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !n.isEmpty else { return nil }
+            d.orte = d.orte.filter { !($0.roh["n"]?.text ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
+            init_(&d, erzwingen: true)
+            var r: O = ["id": .text(id.isEmpty ? neueId("o") : id), "n": .text(String(n.prefix(60))), "from": .text(""), "to": .text("")]
+            if let la, let lo { r["la"] = .zahl(la); r["lo"] = .zahl(lo) }
+            var z = ZielE(roh: r, nn: nil)
+            let mitNaechten = !d.opt && Entwurf.ok(d.start) && Entwurf.ok(d.ende) && d.ende >= d.start && !d.orte.isEmpty
+            if mitNaechten {
+                switch q {
+                case .frei: z.nn = max(0, d.gesamt - d.vergeben)
+                case .verlaengern: d.ende = Datum.plus(d.ende, 1); z.nn = 1
+                case .abgeben(let g):
+                    if d.orte.indices.contains(g), (d.orte[g].nn ?? 0) >= 1 { d.orte[g].nn = (d.orte[g].nn ?? 0) - 1; z.nn = 1 } else { z.nn = 0 }
+                case .keine: z.nn = 0
+                }
+            }
+            d.orte.insert(z, at: max(0, min(i, d.orte.count)))
+            kette(&d)
+        case .zielEntfernen(let i):
+            init_(&d)
+            guard d.orte.indices.contains(i) else { return nil }
+            d.orte.remove(at: i)
+            // Verkehrsmittel zum nächsten Ziel gilt nicht mehr (neuer Vorgänger)
+            if d.orte.indices.contains(i) { d.orte[i].roh["v"] = nil }
+            kette(&d)
         default:
             return nil
         }
         return d
+    }
+
+    /// Braucht ein neues Reiseziel eine Rückfrage, woher die Nacht kommt (`plAddOrt`: alle Nächte vergeben)?
+    /// `geber` = Ziel, das eine Nacht abgeben kann (Vorgänger, sonst das letzte mit Nächten)
+    public static func zielNachtFrage(_ roh: JSONWert, index: Int) -> (frage: Bool, geber: Int?) {
+        guard let o = roh.objekt else { return (false, nil) }
+        var d = entwurf(o)
+        d.orte = d.orte.filter { !($0.roh["n"]?.text ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
+        guard !d.opt, Entwurf.ok(d.start), Entwurf.ok(d.ende), d.ende >= d.start, !d.orte.isEmpty else { return (false, nil) }
+        init_(&d, erzwingen: true)
+        if d.gesamt - d.vergeben > 0 { return (false, nil) }
+        let at = max(0, min(index, d.orte.count))
+        if at > 0, (d.orte[at - 1].nn ?? 0) >= 1 { return (true, at - 1) }
+        return (true, d.orte.indices.last(where: { (d.orte[$0].nn ?? 0) >= 1 }))
     }
 
     static func anwenden(_ a: ReiseAenderung, _ o: inout O, jetzt: Double) {
@@ -352,7 +399,7 @@ extension ReiseBearbeiten {
         switch a {
         case .name(let n):
             o["name"] = .text(String(n.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)))
-        case .zeitraum, .naechte, .zielVerschieben:
+        case .zeitraum, .naechte, .zielVerschieben, .zielHinzu, .zielEntfernen:
             guard let d = neuerEntwurf(a, o) else { return }
             if case .zeitraum = a { o["opt"] = nil }
             uebernehmen(&o, d)

@@ -99,6 +99,10 @@ public enum ReiseAenderung: Sendable, Equatable {
     case naechte(index: Int, delta: Int)
     /// Ziel in der Route verschieben (Nächte bleiben, Daten rechnen neu)
     case zielVerschieben(von: Int, nach: Int)
+    /// Reiseziel an Stelle `index` einfügen (`plAddOrt`); woher die Nächte kommen, sagt `naechte`
+    case zielHinzu(index: Int, id: String, name: String, breite: Double?, laenge: Double?, naechte: NachtQuelle)
+    /// Reiseziel entfernen (Planer-Menü „Ziel entfernen“): Nächte werden frei, Tagespläne wandern mit
+    case zielEntfernen(index: Int)
 
     // Tagesplan
     /// Gemerkten Ort an einem Tag einplanen (`plan`)
@@ -191,4 +195,10 @@ public enum ReiseSchreibFehler: LocalizedError, Sendable {
         case .unbekannt: return "Speichern hat nicht geklappt. Nichts gespeichert."
         }
     }
+}
+
+/// Woher ein neues Reiseziel seine Nächte bekommt (`plAddOrt`): freie Nächte, Reise um 1 Nacht verlängern,
+/// 1 Nacht von einem anderen Ziel (Index) oder ohne Nächte (Tagesausflug)
+public enum NachtQuelle: Sendable, Equatable {
+    case frei, verlaengern, abgeben(Int), keine
 }

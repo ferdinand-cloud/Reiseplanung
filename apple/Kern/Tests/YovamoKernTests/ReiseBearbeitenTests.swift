@@ -203,3 +203,42 @@ struct PlatzhalterWaehlenTests {
         #expect(z["times"]?["s"]?.text == "12:30")
     }
 }
+
+@Suite("Reiseziele hinzufügen und entfernen")
+struct ZielHinzuTests {
+    @Test func alleNaechteVergebenFragt() throws {
+        let r = try ReisePlanTests.reise()
+        let f = ReiseBearbeiten.zielNachtFrage(r.roh, index: 2)
+        #expect(f.frage && f.geber == 1)
+        let a = ReiseAenderung.zielHinzu(index: 2, id: "z3", name: "Coimbra", breite: 40.2, laenge: -8.4, naechte: .abgeben(1)).anwenden(auf: r.roh)
+        let orte = a["orte"]?.liste ?? []
+        #expect(orte.map { $0["n"]?.text } == ["Lissabon", "Porto", "Coimbra"])
+        #expect(orte.map { $0["from"]?.text } == ["2027-05-01", "2027-05-03", "2027-05-04"])
+        #expect(orte.last?["to"]?.text == "2027-05-05")
+        #expect(orte.last?["la"] == .zahl(40.2))
+    }
+
+    @Test func verlaengernUndOhneNaechte() throws {
+        let r = try ReisePlanTests.reise()
+        let v = ReiseAenderung.zielHinzu(index: 2, id: "z3", name: "Coimbra", breite: nil, laenge: nil, naechte: .verlaengern).anwenden(auf: r.roh)
+        #expect(v["end"]?.text == "2027-05-06")
+        #expect(v["orte"]?.liste?.last?["from"]?.text == "2027-05-05")
+        let k = ReiseAenderung.zielHinzu(index: 1, id: "z3", name: "Sintra", breite: nil, laenge: nil, naechte: .keine).anwenden(auf: r.roh)
+        #expect(k["orte"]?.liste?.map { $0["n"]?.text } == ["Lissabon", "Sintra", "Porto"])
+        #expect(k["orte"]?.liste?[1]["from"]?.text == k["orte"]?.liste?[1]["to"]?.text)
+        #expect(ReiseBearbeiten.fehler(.zielHinzu(index: 0, id: "", name: " ", breite: nil, laenge: nil, naechte: .frei), in: r.roh) != nil)
+    }
+
+    @Test func ersteZielOhneZeitraumUndEntfernen() throws {
+        let opt = try JSONWert(jsonText: #"{"id":"t","name":"X","start":"","end":"","opt":true,"orte":[]}"#)
+        #expect(!ReiseBearbeiten.zielNachtFrage(opt, index: 0).frage)
+        let a = ReiseAenderung.zielHinzu(index: 0, id: "z1", name: "Rom", breite: nil, laenge: nil, naechte: .frei).anwenden(auf: opt)
+        #expect(a["orte"]?.liste?.first?["n"] == .text("Rom"))
+        let r = try ReisePlanTests.reise()
+        let e = ReiseAenderung.zielEntfernen(index: 0).anwenden(auf: r.roh)
+        #expect(e["orte"]?.liste?.map { $0["n"]?.text } == ["Porto"])
+        #expect(e["orte"]?.liste?.first?["v"] == nil)      // Verkehrsmittel vom alten Vorgänger fällt weg
+        #expect(ReiseBearbeiten.fehler(.zielEntfernen(index: 5), in: r.roh) != nil)
+    }
+}
+
