@@ -64,7 +64,7 @@ struct GespraechAnsicht: View {
         let sichtbar = gruppe ? g.nachrichten.filter { !sicherheit.istBlockiert($0.von) } : g.nachrichten
         let zeilen = ChatLogik.zeilen(sichtbar, ich: modell.ich, gruppe: c?.gruppe ?? ChatKennung.istGruppe(cid),
                                       einstellung: e, neuAb: neuAb, name: modell.name)
-        ScrollView {
+        let verlauf = ScrollView {
             LazyVStack(spacing: 3) {
                 if g.aeltereMoeglich && !g.nachrichten.isEmpty {
                     ProgressView()
@@ -123,6 +123,12 @@ struct GespraechAnsicht: View {
                 ToolbarItem(placement: .topBarTrailing) { personMenue(c) }
             }
         }
+        // aufgeteilt, weil der Compiler die ganze Kette nicht in vertretbarer Zeit prüfen kann
+        return ablauf(blaetter(verlauf, c: c), c: c)
+    }
+
+    private func blaetter<V: View>(_ v: V, c: Chat?) -> some View {
+        v
         .meldenAblauf($meldung)
         .photosPicker(isPresented: $fotoWahl, selection: $auswahl, maxSelectionCount: max(1, ChatSenden.albumMax - fotos.count), matching: .images)
         .sheet(isPresented: $reiseTeilen) {
@@ -163,6 +169,10 @@ struct GespraechAnsicht: View {
             if let c { NachrichtInfo(nachricht: m, chat: c, modell: modell, gelesenVon: g.gelesenVon) }
         }
         .sheet(item: $ort) { o in OrtKarte(ort: o) }
+    }
+
+    private func ablauf<V: View>(_ v: V, c: Chat?) -> some View {
+        v
         .onAppear {
             sicherheit.starten(uid: modell.ich)
             g.starten()
