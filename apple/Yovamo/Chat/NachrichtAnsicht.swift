@@ -300,6 +300,7 @@ private func kopfZeile(_ symbol: String, _ titel: String) -> some View {
 struct OrtKarteKlein: View {
     let ort: GeteilterOrt
     let tippen: () -> Void
+    @Environment(\.chatReisen) private var reisen
 
     /// Ort für „Merken“ (zMkBtn der Web-App) im Format von MerkenKnopf
     private var merkOrt: JSONWert {
@@ -327,6 +328,12 @@ struct OrtKarteKlein: View {
                 if !unter.isEmpty { Text(unter).font(.caption).foregroundStyle(Farbe.leise).lineLimit(2) }
                 if ort.hatLage {
                     HStack(spacing: 8) {
+                        if ChatTeilen.inReise(name: ort.name, breite: ort.breite, laenge: ort.laenge, reisen: reisen) != nil {
+                            Label("In deiner Reise", systemImage: "checkmark")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Farbe.akzent)
+                                .labelStyle(.titleAndIcon)
+                        }
                         Spacer()
                         MerkenKnopf(ort: merkOrt) { rund("bookmark") }
                             .buttonStyle(.plain)
