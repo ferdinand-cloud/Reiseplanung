@@ -6,14 +6,31 @@ import YovamoKern
 // Story-Vollbild wie die Web-App (`stOpen`/`stShow`, 09d-stories.js; Highlights `hlOpen`, 09c-highlights.js) und BEWEGUNG.md 7:
 // 5 s je Bild mit Fortschrittsbalken oben, Tipp links = zurück, rechts = weiter, Halten = Pause,
 // zwischen Personen Würfel drehen wie Instagram (7.3), Wischen nach unten schließt (7.2: folgt dem Finger, wird kleiner, Hintergrund blendet aus).
-// Nur ansehen: „Gesehen“, Gefällt mir und Antworten schreibt die App noch nicht (Schreiben erst nach dem Server-Filter).
+// Gesehen, Herz, Antworten, eigene Story verwalten und Ankündigungs-Stories baut der Teilen-Thread (Teilen/StoryVerwalten.swift).
 
 nonisolated struct StoryBild: Identifiable, Hashable {
     let quelle: FotoQuelle
     var text: String?
     var ort: String?
     var um: Double = 0
+    /// Ankündigung als Story (Feld `an`, Teilen-Thread): statt Foto eine Karte mit „Tipp schicken“/„Tipps ansehen“
+    var an: StoryAnkuendigung?
+    /// kleines Vorschaubild `th` (für die Antwort im Chat)
+    var vorschau: String = ""
     var id: String { quelle.id }
+}
+
+/// Feld `an` einer Story = {pid, z, from, tt, msg} (09e-ankuendigen.js anStory)
+nonisolated struct StoryAnkuendigung: Hashable, Sendable {
+    let pid: String, ziel: String, von: String, bis: String, nachricht: String
+    init?(_ v: Any?) {
+        guard let d = v as? [String: Any], let pid = d["pid"] as? String, !pid.isEmpty else { return nil }
+        self.pid = pid
+        ziel = d["z"] as? String ?? ""
+        von = d["from"] as? String ?? ""
+        bis = d["tt"] as? String ?? ""
+        nachricht = d["msg"] as? String ?? ""
+    }
 }
 
 /// Eine Person (Stories) oder ein Highlight
@@ -122,14 +139,33 @@ private struct StoryPerson: View {
     @State private var bild: UIImage?
     @State private var meldung: Meldung?
     @State private var blockZiel: BlockZiel?
+    // Teilen-Thread: eigene Story verwalten, Herz, Antwort, Ankündigung
+    @State private var bereich: StoryBereich?
+    @State private var loeschenFrage = false
+    @State private var herz: [String: Bool] = [:]
+    @State private var antwort = ""
+    @State private var antwortHinweis: String?
+    @FocusState private var tippt: Bool
     @Environment(\.dismiss) private var schliessen
 
     private var aktuellesBild: StoryBild? { stapel.bilder.indices.contains(index) ? stapel.bilder[index] : nil }
+    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+    /// (Besitzer, Story) der aktuellen echten Story
+    private var echteStory: (von: String, sid: String)? {
+        if case let .story(von, sid)? = aktuellesBild?.quelle { return (von, sid) }
+        return nil
+    }
 
     var body: some View {
         ZStack {
             Color.black
-            if let bild {
+            if aktuellesBild?.an != nil {
+                LinearGradient(colors: [Color(hex: 0x4F74B3), Color(hex: 0x86B496)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .overlay {
+                        if let bild { Image(uiImage: bild).resizable().scaledToFill().blur(radius: 18).opacity(0.55) }
+                    }
+                    .clipped()
+            } else if let bild {
                 Image(uiImage: bild).resizable().scaledToFit()
                     .transition(.opacity)
             }
@@ -170,6 +206,20 @@ private struct StoryPerson: View {
                         }
                     }
                     Spacer()
+                    // eigene Story: Gesehen, Zu Highlight, Löschen (Teilen-Thread, wie stViews/stHlPanel/stDel)
+                    if let e = echteStory, e.von == ich {
+                        Menu {
+                            Button("Gesehen von …", systemImage: "eye") { bereich = .gesehen(e.sid) }
+                            if aktuellesBild?.an == nil {
+                                Button("Zu Highlight hinzufügen", systemImage: "plus.circle") { bereich = .highlight(e.sid) }
+                            }
+                            Button("Story löschen", systemImage: "trash", role: .destructive) { loeschenFrage = true }
+                        } label: {
+                            Image(systemName: "ellipsis").frame(width: 30, height: 30)
+                        }
+                        .buttonStyle(.glass)
+                        .accessibilityLabel("Mehr")
+                    }
                     // Story melden / Person blockieren (Apple 1.2, wie repStory); nur echte Stories anderer
                     if case let .story(von, sid)? = aktuellesBild?.quelle, von != Auth.auth().currentUser?.uid {
                         Menu {
@@ -189,23 +239,36 @@ private struct StoryPerson: View {
                         .buttonStyle(.glass)
                 }
                 Spacer()
-                if let a = aktuellesBild, a.text != nil || a.ort != nil {
+                if let an = aktuellesBild?.an, let e = echteStory {
+                    AnkuendigungStoryKarte(an: an, besitzer: e.von, ich: ich) { z in bereich = z }
+                    Spacer()
+                }
+                if let a = aktuellesBild, a.an == nil, a.text != nil || a.ort != nil {
                     VStack(alignment: .leading, spacing: 4) {
                         if let o = a.ort { Label(o, systemImage: "mappin").font(.system(size: 14, weight: .semibold)) }
                         if let t = a.text { Text(t).font(.system(size: 15)) }
                     }
-                    .padding(.bottom, 30)
+                    .padding(.bottom, echteStory.map { $0.von != ich } ?? false ? 8 : 30)
+                }
+                // fremde Story: Antworten (nur Freunde, Chats gibt es nur unter Freunden) und Herz – stReply/stLike
+                if let e = echteStory, e.von != ich, !ich.isEmpty {
+                    antwortZeile(e)
                 }
             }
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
             .padding(.horizontal, 12)
             .padding(.top, 56)
-            .opacity(pause ? 0 : 1)
+            .opacity(pause && !tippt && bereich == nil ? 0 : 1)
             .animation(.easeOut(duration: 0.2), value: pause)
         }
         .task(id: "\(stapel.id)|\(index)") {
             guard let a = aktuellesBild else { return }
+            if a.an != nil {
+                // Ankündigung: Vorschaubild (Titelbild der Reise) nur als weicher Hintergrund
+                bild = a.vorschau.isEmpty ? nil : await FotoLader.shared.bild(.daten(a.vorschau))
+                return
+            }
             if let b = FotoLader.shared.sofort(a.quelle) { bild = b } else {
                 bild = nil
                 let b = await FotoLader.shared.bild(a.quelle)
@@ -214,9 +277,10 @@ private struct StoryPerson: View {
             // nächstes Bild schon laden
             if stapel.bilder.indices.contains(index + 1) { _ = await FotoLader.shared.bild(stapel.bilder[index + 1].quelle) }
         }
-        .task(id: "\(aktiv)|\(index)|\(bild != nil)") {
-            guard aktiv, bild != nil, let a = aktuellesBild else { return }
+        .task(id: "\(aktiv)|\(index)|\(bild != nil || aktuellesBild?.an != nil)") {
+            guard aktiv, let a = aktuellesBild, bild != nil || a.an != nil else { return }
             gesehen?(a)
+            if let e = echteStory, e.von != ich { StoryVerwalten.gesehen(besitzer: e.von, sid: e.sid, ich: ich) }
             // Fortschritt in kleinen Schritten, Pause hält an
             while !Task.isCancelled && lauf < 1 {
                 try? await Task.sleep(for: .milliseconds(50))
@@ -225,9 +289,78 @@ private struct StoryPerson: View {
             if !Task.isCancelled && lauf >= 1 { schritt(1) }
         }
         .onChange(of: aktiv) { if !aktiv { lauf = 0 } }
-        .onChange(of: meldung != nil || blockZiel != nil) { _, offen in pause = offen }
+        .onChange(of: meldung != nil || blockZiel != nil || bereich != nil || loeschenFrage || tippt) { _, offen in pause = offen }
+        .sheet(item: $bereich) { b in
+            switch b {
+            case .gesehen(let sid): StoryGesehenListe(ich: ich, sid: sid)
+            case .highlight(let sid): ZuHighlightBereich(ich: ich, sid: sid)
+            case .tipps(let pid): TippsSeite(pid: pid)
+            case .tippSchicken(let key): TippSchicken(schluessel: key)
+            }
+        }
+        .alert("Story löschen?", isPresented: $loeschenFrage) {
+            Button("Abbrechen", role: .cancel) {}
+            Button("Löschen", role: .destructive) {
+                guard let e = echteStory else { return }
+                Task { await StoryVerwalten.loeschen(ich: ich, sid: e.sid, reisen: []) }
+                schliessen()
+            }
+        } message: {
+            Text("Sie verschwindet sofort für alle und aus deinem Archiv.")
+        }
         .meldenAblauf($meldung)
         .blockierenFrage($blockZiel)
+    }
+
+    @ViewBuilder private func antwortZeile(_ e: (von: String, sid: String)) -> some View {
+        let freund = FreundeModell.shared.kreis.freunde.contains(e.von)
+        let an = herz[e.sid] ?? false
+        HStack(spacing: 10) {
+            if freund {
+                TextField("Antworten …", text: $antwort)
+                    .focused($tippt)
+                    .submitLabel(.send)
+                    .onSubmit { senden(e) }
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .glassEffect(.clear, in: .capsule)
+                    .onChange(of: antwort) { _, t in if t.count > 500 { antwort = String(t.prefix(500)) } }
+            } else {
+                Spacer()
+            }
+            if tippt && !antwort.trimmingCharacters(in: .whitespaces).isEmpty {
+                Button { senden(e) } label: { Image(systemName: "paperplane.fill").frame(width: 30, height: 30) }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel("Senden")
+            } else {
+                Button {
+                    herz[e.sid] = !an
+                    StoryVerwalten.gesehen(besitzer: e.von, sid: e.sid, ich: ich, herz: !an)
+                } label: {
+                    Image(systemName: an ? "heart.fill" : "heart").frame(width: 30, height: 30)
+                        .foregroundStyle(an ? Farbe.loeschen : .white)
+                }
+                .buttonStyle(.glass)
+                .accessibilityLabel(an ? "Gefällt mir nicht mehr" : "Gefällt mir")
+            }
+        }
+        .padding(.bottom, 22)
+        .overlay(alignment: .top) {
+            if let antwortHinweis { Text(antwortHinweis).font(.footnote).padding(8).glassEffect(.regular, in: .capsule).offset(y: -44) }
+        }
+    }
+
+    private func senden(_ e: (von: String, sid: String)) {
+        let t = antwort
+        guard !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        antwort = ""
+        tippt = false
+        let a = aktuellesBild
+        Task {
+            let ok = await StoryVerwalten.antworten(ich: ich, besitzer: e.von, sid: e.sid, vorschau: a?.vorschau ?? "", ort: a?.ort ?? "", text: t)
+            antwortHinweis = ok ? "Antwort gesendet" : "Senden fehlgeschlagen"
+            try? await Task.sleep(for: .seconds(1.6))
+            antwortHinweis = nil
+        }
     }
 
     private func schritt(_ d: Int) {

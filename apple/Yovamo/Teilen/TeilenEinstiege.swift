@@ -1,0 +1,168 @@
+import SwiftUI
+import FirebaseAuth
+import YovamoKern
+
+// Zuständig: Thread „Stories und Ankündigen in der iPhone-App bauen“.
+// Einstiege für andere Bereiche (je eine Zeile dort, Kommentar „Teilen-Thread“):
+// - `AnkuendigenKnopf(reise:)` auf der Reise-/Zielseite (Web: tmAnBtn, zAnTile): „Reise ankündigen“ bzw. „Tipps“ mit Zahl neuer Tipps
+// - `AnkuendigungsKreise(uid:ich:)` im Profil neben den Highlights (anOwnCircles/anFriendCircles)
+// - `FreundePlanenLeiste(ich:nurFreunde:)` oben im Entdecken (anDcHTML)
+// - `.ankuendigungOeffnen($bereich)` für Mitteilungen (Art plan/tip)
+
+struct AnkuendigenKnopf: View {
+    let reise: ReiseKopf
+    @State private var blatt = false
+    @State private var tipps: StoryBereich?
+    private var m: AnkuendigenModell { .shared }
+    private var ich: String { Auth.auth().currentUser?.uid ?? "" }
+
+    var body: some View {
+        let k = m.knopf(quelle: reise.id)
+        Group {
+            if !ich.isEmpty && !reise.istBeobachter(ich) && !reise.geloescht {
+                Button {
+                    if k.laeuft || !k.id.isEmpty { tipps = .tipps(k.id) } else { blatt = true }
+                } label: {
+                    Label(k.laeuft ? (k.neu > 0 ? "Tipps · \(k.neu) neu" : "Tipps") : (k.id.isEmpty ? (reise.istZiel ? "Ankündigen" : "Reise ankündigen") : "Tipps"),
+                          systemImage: k.laeuft || !k.id.isEmpty ? "lightbulb" : "paperplane")
+                }
+            }
+        }
+        .task(id: ich) { m.starten(ich: ich) }
+        .sheet(isPresented: $blatt) {
+            AnkuendigenBlatt(reise: reise) { id in
+                Task { try? await Task.sleep(for: .milliseconds(450)); tipps = .tipps(id) }
+            }
+        }
+        .ankuendigungOeffnen($tipps)
+    }
+}
+
+/// Kreise im Profil: eigene laufende Ankündigungen (Zahl neuer Tipps) bzw. Ankündigungen einer befreundeten Person an mich
+struct AnkuendigungsKreise: View {
+    let uid: String
+    let ich: String
+    @State private var bereich: StoryBereich?
+    private var m: AnkuendigenModell { .shared }
+
+    nonisolated struct Kreis: Identifiable { let id: String; let name: String; let neu: Int; let bereich: StoryBereich }
+
+    private var eintraege: [Kreis] {
+        if uid == ich {
+            return m.eigene.filter { $0.aktiv(heute: m.heute) }.sorted { $0.um > $1.um }
+                .map { Kreis(id: $0.id, name: $0.kurzname, neu: m.neueTipps($0.id), bereich: .tipps($0.id)) }
+        }
+        return m.eingangListe().filter { $0.von == uid }
+            .map { Kreis(id: $0.schluessel, name: $0.kurzname, neu: 0, bereich: .tippSchicken($0.schluessel)) }
+    }
+
+    var body: some View {
+        let l = eintraege
+        Group {
+            if !l.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(alignment: .top, spacing: 14) {
+                        ForEach(l) { e in
+                            Button { bereich = e.bereich } label: {
+                                VStack(spacing: 5) {
+                                    Image(systemName: "airplane")
+                                        .font(.system(size: 22, weight: .regular))
+                                        .foregroundStyle(Farbe.akzent)
+                                        .frame(width: 64, height: 64)
+                                        .background(Circle().fill(Farbe.feld))
+                                        .padding(3)
+                                        .overlay(Circle().stroke(Farbe.akzent.opacity(0.6), lineWidth: 1.5))
+                                        .overlay(alignment: .bottomTrailing) {
+                                            Image(systemName: "calendar").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
+                                                .frame(width: 20, height: 20).background(Farbe.akzent, in: Circle())
+                                        }
+                                        .overlay(alignment: .topTrailing) {
+                                            if e.neu > 0 {
+                                                Text("\(e.neu)").font(.caption2.bold()).foregroundStyle(.white)
+                                                    .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18).background(Farbe.loeschen, in: Capsule())
+                                            }
+                                        }
+                                    Text(e.name).font(.system(size: 11.5)).foregroundStyle(Farbe.text).lineLimit(1).frame(width: 72)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(uid == ich ? "Deine Ankündigung \(e.name)\(e.neu > 0 ? ", \(e.neu) neue Tipps" : "")" : "Ankündigung \(e.name)")
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+        .task(id: ich) { m.starten(ich: ich) }
+        .ankuendigungOeffnen($bereich)
+    }
+}
+
+/// „Freunde planen“ oben im Entdecken: aktive Ankündigungen an mich mit „Tipp schicken“
+struct FreundePlanenLeiste: View {
+    let ich: String
+    /// true = nur Freunde („Freunde planen“), false = nur Abos („Geplant“), nil = alle
+    var nurFreunde: Bool? = true
+    @State private var bereich: StoryBereich?
+    private var m: AnkuendigenModell { .shared }
+
+    var body: some View {
+        let l = m.eingangListe(nurFreunde: nurFreunde)
+        Group {
+            if !l.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(nurFreunde == false ? "Geplant" : "Freunde planen").font(.headline)
+                        Text("\(l.count)").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 16)
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 10) {
+                            ForEach(l) { x in
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Button { bereich = .tippSchicken(x.schluessel) } label: {
+                                        HStack(spacing: 10) {
+                                            ProfilBild(uid: x.von, groesse: 34)
+                                            VStack(alignment: .leading, spacing: 1) {
+                                                Text(x.ziel).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                                Text((ProfilLader.shared.name(x.von).isEmpty ? x.name : ProfilLader.shared.name(x.von)) + " · " + Ankuendigen.wann(x.start, x.ende))
+                                                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                            }
+                                        }
+                                    }
+                                    .buttonStyle(.plain)
+                                    Button { bereich = .tippSchicken(x.schluessel) } label: {
+                                        Label("Tipp schicken", systemImage: "lightbulb").font(.footnote.weight(.medium))
+                                    }
+                                    .buttonStyle(.glass)
+                                }
+                                .padding(12)
+                                .frame(width: 230, alignment: .leading)
+                                .glassEffect(.regular, in: .rect(cornerRadius: 18))
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    .scrollIndicators(.hidden)
+                }
+            }
+        }
+        .task(id: ich) { m.starten(ich: ich) }
+        .ankuendigungOeffnen($bereich)
+    }
+}
+
+extension View {
+    /// öffnet Tipps-Eingang bzw. „Tipp schicken“ als Bereich von unten
+    func ankuendigungOeffnen(_ bereich: Binding<StoryBereich?>) -> some View {
+        sheet(item: bereich) { b in
+            switch b {
+            case .tipps(let p): TippsSeite(pid: p)
+            case .tippSchicken(let k): TippSchicken(schluessel: k)
+            case .gesehen(let s): StoryGesehenListe(ich: Auth.auth().currentUser?.uid ?? "", sid: s)
+            case .highlight(let s): ZuHighlightBereich(ich: Auth.auth().currentUser?.uid ?? "", sid: s)
+            }
+        }
+    }
+}

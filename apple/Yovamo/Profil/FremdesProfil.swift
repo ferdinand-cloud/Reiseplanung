@@ -64,6 +64,7 @@ struct FremdesProfil: View {
                     }
                     if FreundeModell.shared.bereit {
                         HighlightsLeiste(uid: uid, ich: ich, freund: beziehung == .freund)
+                        AnkuendigungsKreise(uid: uid, ich: ich) // Teilen-Thread: Ankündigungen dieser Person an mich
                     }
                     ProfilReiterLeiste(reiter: $reiter)
                     inhalt

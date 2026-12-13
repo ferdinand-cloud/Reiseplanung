@@ -14,6 +14,9 @@ nonisolated struct StoryEintrag: Identifiable, Hashable {
     let ablauf: Double
     let text: String?
     let ort: String?
+    /// Ankündigung als Story und Vorschaubild (Teilen-Thread)
+    let an: StoryAnkuendigung?
+    let vorschau: String
 
     init(id: String, von: String, felder v: [String: Any]) {
         self.id = id
@@ -24,6 +27,8 @@ nonisolated struct StoryEintrag: Identifiable, Hashable {
         text = t.isEmpty ? nil : String(t.prefix(200))
         let o = ((v["pl"] as? [String: Any])?["n"] as? String ?? "").trimmingCharacters(in: .whitespaces)
         ort = o.isEmpty ? nil : o
+        an = StoryAnkuendigung(v["an"])
+        vorschau = v["th"] as? String ?? ""
     }
 
     /// Timestamp oder Zahl → ms (`stMs`)
@@ -35,7 +40,7 @@ nonisolated struct StoryEintrag: Identifiable, Hashable {
 
     var laeuft: Bool { ablauf > Date().timeIntervalSince1970 * 1000 }
 
-    var bild: StoryBild { StoryBild(quelle: .story(von: von, story: id), text: text, ort: ort, um: um) }
+    var bild: StoryBild { StoryBild(quelle: .story(von: von, story: id), text: text, ort: ort, um: um, an: an, vorschau: vorschau) }
 }
 
 @MainActor

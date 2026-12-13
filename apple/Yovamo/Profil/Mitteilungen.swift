@@ -280,6 +280,7 @@ struct MitteilungenSeite: View {
     private var anfragen: [String] { FreundeModell.shared.kreis.anMich.filter { !Sicherheit.shared.istBlockiert($0) } }
     @State private var ablehnen: String?
     @State private var leeren = false
+    @State private var ankuendigung: StoryBereich? // Teilen-Thread: Ankündigung/Tipps öffnen
 
     var body: some View {
         List {
@@ -345,6 +346,7 @@ struct MitteilungenSeite: View {
                 }
             }
         }
+        .ankuendigungOeffnen($ankuendigung)
         .confirmationDialog("Alle Mitteilungen entfernen?", isPresented: $leeren, titleVisibility: .visible) {
             Button("Alle entfernen", role: .destructive) { modell.alleEntfernen() }
         }
@@ -394,7 +396,14 @@ struct MitteilungenSeite: View {
             }
         }
         .contentShape(Rectangle())
-        if [.friend, .join, .vreq, .tag, .plan, .tip].contains(m.art) && !m.von.isEmpty {
+        if m.art == .plan || m.art == .tip, let k = m.schluessel, !k.isEmpty {
+            // Teilen-Thread: Ankündigung → „Tipp schicken“, Tipp → Tipps-Eingang
+            Button {
+                modell.gelesen(m.id, true)
+                ankuendigung = m.art == .plan ? .tippSchicken(k) : .tipps(k)
+            } label: { inhalt }
+            .buttonStyle(.plain)
+        } else if [.friend, .join, .vreq, .tag, .plan, .tip].contains(m.art) && !m.von.isEmpty {
             NavigationLink(value: ProfilZiel(uid: m.von)) { inhalt }
                 .simultaneousGesture(TapGesture().onEnded { modell.gelesen(m.id, true) })
         } else if let r = m.reise, let oeffnen = reiseOeffnen {

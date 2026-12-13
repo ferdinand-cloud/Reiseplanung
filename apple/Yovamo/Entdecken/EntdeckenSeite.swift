@@ -185,6 +185,7 @@ struct EntdeckenSeite: View {
         NavigationStack {
             VStack(spacing: 0) {
             StoriesLeiste(ich: uid, personen: storyPersonen)
+            FreundePlanenLeiste(ich: uid).padding(.bottom, 8) // Teilen-Thread: „Freunde planen“ (anDcHTML)
             GeometryReader { geo in
                 let l = liste
                 ZStack {

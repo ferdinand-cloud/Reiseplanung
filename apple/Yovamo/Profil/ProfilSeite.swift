@@ -25,6 +25,7 @@ struct ProfilSeite: View {
                 VStack(alignment: .leading, spacing: 18) {
                     ProfilKopf(uid: uid, zahlen: zahlen)
                     HighlightsLeiste(uid: uid, ich: uid, freund: true, reisen: reisen.reisen)
+                    AnkuendigungsKreise(uid: uid, ich: uid) // Teilen-Thread: eigene Ankündigungen mit neuen Tipps
                     ProfilReiterLeiste(reiter: $reiter)
                     inhalt
                 }

@@ -3,15 +3,19 @@ import UIKit
 import FirebaseFirestore
 import YovamoKern
 
-// Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“ (apple/LUECKEN.md „Highlights erstellen“).
+// Zuständig: Thread „Stories und Ankündigen in der iPhone-App bauen“ (übernommen vom Fotos/Profil-Thread, 1f3e2f8e).
 // Wie die Web-App (09c-highlights.js hlNew/hlEdit/hlSave/hlDel/hlPub):
 // Original `users/{ich}/hls/{id}` = {n, it:[{t, p, ph}], cov, vis, at, upd}; vis „me“ Nur ich · „fr“ Freunde · „all“ Alle.
 // Veröffentlicht als Kopie `hls/{ich}/items/{id}_f` (Freunde) bzw. `{id}_a` (alle) mit verkleinerten Bildern (560 px, JPEG 0,72,
 // als data-URL wie die Web-App, zusammen < 850 KB) – nur Fotos, die im Original mindestens so sichtbar sind (`highlightStufe`).
 
+/// Eintrag eines Highlights: Reisefoto (reise, ort, foto) oder eigene Story (reise „st“, ort = foto = Story-Kennung, wie die Web-App)
 nonisolated struct HighlightEintrag: Hashable, Sendable {
     let reise: String, ort: String, foto: String
     var schluessel: String { "\(reise)|\(ort)|\(foto)" }
+    var istStory: Bool { reise == "st" }
+    static func story(_ sid: String) -> HighlightEintrag { HighlightEintrag(reise: "st", ort: sid, foto: sid) }
+    func quelle(ich: String) -> FotoQuelle { istStory ? .story(von: ich, story: ort) : .reise(reise: reise, foto: foto) }
 }
 
 struct HighlightErstellen: View {
@@ -19,6 +23,8 @@ struct HighlightErstellen: View {
     let reisen: [ReiseKopf]
     /// bestehendes Highlight bearbeiten (Kennung), sonst neu
     var bearbeiten: String?
+    /// neu aus einer Story („Zu Highlight“ › Neues Highlight): vorausgewählt, startet bei Name/Titelbild
+    var vorauswahl: [HighlightEintrag] = []
     @Environment(\.dismiss) private var schliessen
 
     @State private var stufe = 1
@@ -32,6 +38,7 @@ struct HighlightErstellen: View {
     @State private var arbeitet = false
     @State private var fehler: String?
     @State private var erstellt: Double?
+    @State private var storyStufen: [String: Int] = [:]
 
     private var eigene: [ReiseKopf] {
         reisen.filter { !$0.istBeobachter(ich) && !$0.geloescht && !$0.archiviert }.sorted { $0.start > $1.start }
@@ -147,7 +154,7 @@ struct HighlightErstellen: View {
                     HStack(spacing: 8) {
                         ForEach(gewaehlt, id: \.self) { e in
                             Button { titelbild = e.foto } label: {
-                                FotoFlaeche(quelle: .reise(reise: e.reise, foto: e.foto), kante: 64)
+                                FotoFlaeche(quelle: e.quelle(ich: ich), kante: 64)
                                     .frame(width: 64, height: 64)
                                     .clipShape(Circle())
                                     .overlay(Circle().stroke(titel == e.foto ? Farbe.akzent : .clear, lineWidth: 3))
@@ -186,6 +193,7 @@ struct HighlightErstellen: View {
     private var titel: String { gewaehlt.contains { $0.foto == titelbild } ? titelbild : (gewaehlt.first?.foto ?? "") }
 
     private func lv(_ e: HighlightEintrag) -> Int {
+        if e.istStory { return storyStufen[e.ort] ?? 0 }
         guard let d = daten[e.reise], let r = reisen.first(where: { $0.id == e.reise }) else { return 0 }
         return Sichtbarkeit.highlightStufe(d, ort: e.ort, foto: e.foto, ich: ich, besitzer: r.besitzer)
     }
@@ -210,9 +218,14 @@ struct HighlightErstellen: View {
         }
         if let b = bearbeiten, let alt = await Self.originalLesen(ich: ich, id: b) {
             name = alt.n; titelbild = alt.cov; sicht = alt.vis; erstellt = alt.at
-            gewaehlt = alt.it.filter { e in daten[e.reise].map { Sichtbarkeit.fotosAlle($0, ort: e.ort).contains(e.foto) } ?? false }
+            gewaehlt = alt.it.filter { e in e.istStory || (daten[e.reise].map { Sichtbarkeit.fotosAlle($0, ort: e.ort).contains(e.foto) } ?? false) }
+            stufe = 2
+        } else if !vorauswahl.isEmpty {
+            gewaehlt = vorauswahl
+            titelbild = vorauswahl[0].foto
             stufe = 2
         }
+        for e in gewaehlt where e.istStory { storyStufen[e.ort] = await Self.storyStufe(ich: ich, sid: e.ort) }
         laedt = false
     }
 
@@ -226,7 +239,7 @@ struct HighlightErstellen: View {
         guard let d = try? await Firestore.firestore().collection("users").document(ich).collection("hls").document(id).getDocument(),
               let v = d.data() else { return nil }
         let it = (v["it"] as? [[String: Any]] ?? []).compactMap { x -> HighlightEintrag? in
-            guard let t = x["t"] as? String, t != "st", let p = x["p"] as? String, let ph = x["ph"] as? String else { return nil }
+            guard let t = x["t"] as? String, let p = x["p"] as? String, let ph = x["ph"] as? String, !t.isEmpty else { return nil }
             return HighlightEintrag(reise: t, ort: p, foto: ph)
         }
         return (v["n"] as? String ?? "", it, v["cov"] as? String ?? "", v["vis"] as? String ?? "fr", (v["at"] as? NSNumber)?.doubleValue ?? 0)
@@ -249,27 +262,82 @@ struct HighlightErstellen: View {
             fehler = "Highlight nicht gespeichert."
             return
         }
-        // veröffentlichte Kopien je Stufe
-        let f = sicht == "me" ? [] : gewaehlt.filter { lv($0) >= 1 }
-        let a = sicht == "all" ? gewaehlt.filter { lv($0) == 2 } : []
+        await Self.veroeffentlichen(ich: ich, id: id, n: n, it: gewaehlt, cov: cov, vis: sicht, at: erstellt ?? jetzt, jetzt: jetzt,
+                                    reisen: reisen, daten: daten, storyStufen: storyStufen)
+        schliessen()
+    }
+
+    /// Sichtbarkeit einer eigenen Story für Highlights (Web `hlLv`): a → 2, f → 1, g (Auswahl) → 0
+    nonisolated static func storyStufe(ich: String, sid: String) async -> Int {
+        guard let d = try? await Firestore.firestore().collection("stories").document(ich).collection("items").document(sid).getDocument(),
+              let lv = d.data()?["lv"] as? String else { return 0 }
+        return lv == "a" ? 2 : lv == "f" ? 1 : 0
+    }
+
+    /// Veröffentlichte Kopien je Stufe neu schreiben (`hlPub`): nur Fotos, die im Original mindestens so sichtbar sind
+    static func veroeffentlichen(ich: String, id: String, n: String, it: [HighlightEintrag], cov: String, vis: String, at: Double, jetzt: Double,
+                                 reisen: [ReiseKopf], daten: [String: JSONWert], storyStufen: [String: Int]) async {
+        func lv(_ e: HighlightEintrag) -> Int {
+            if e.istStory { return storyStufen[e.ort] ?? 0 }
+            guard let d = daten[e.reise], let r = reisen.first(where: { $0.id == e.reise }) else { return 0 }
+            return Sichtbarkeit.highlightStufe(d, ort: e.ort, foto: e.foto, ich: ich, besitzer: r.besitzer)
+        }
+        let f = vis == "me" ? [] : it.filter { lv($0) >= 1 }
+        let a = vis == "all" ? it.filter { lv($0) == 2 } : []
         let profilName = ProfilLader.shared.profil(ich)?.name ?? ""
         for (stufe, l) in [("f", f), ("a", a)] {
             var bilder: [[String: Any]] = []
             var summe = 0
             for e in l {
-                guard let b = await FotoLader.shared.bild(reise: e.reise, foto: e.foto),
+                guard let b = await FotoLader.shared.bild(e.quelle(ich: ich)),
                       let j = StoryErstellen.jpeg(b, kante: 560, guete: 0.72, hoechstens: nil) else { continue }
                 let u = "data:image/jpeg;base64," + j.base64EncodedString()
                 if summe + u.count > 850_000 && !bilder.isEmpty { break }
                 summe += u.count
-                let ort = daten[e.reise]?["places"]?[Sichtbarkeit.wurzel(daten[e.reise] ?? .null, e.ort)]
+                let ort = e.istStory ? nil : daten[e.reise]?["places"]?[Sichtbarkeit.wurzel(daten[e.reise] ?? .null, e.ort)]
                 bilder.append(["u": u, "n": ort?["n"]?.text ?? "", "c": ort?["c"]?.text ?? "",
-                               "tr": reisen.first { $0.id == e.reise }?.name ?? "", "cov": e.foto == cov])
+                               "tr": e.istStory ? "" : (reisen.first { $0.id == e.reise }?.name ?? ""), "cov": e.foto == cov])
             }
-            await Self.kopieSetzen(ich: ich, id: id, lv: stufe, daten: bilder.isEmpty ? nil : [
-                "by": ich, "lv": stufe, "n": n, "ph": bilder, "at": Int64(erstellt ?? jetzt), "upd": Int64(jetzt), "name": profilName])
+            await kopieSetzen(ich: ich, id: id, lv: stufe, daten: bilder.isEmpty ? nil : [
+                "by": ich, "lv": stufe, "n": n, "ph": bilder, "at": Int64(at), "upd": Int64(jetzt), "name": profilName])
         }
-        schliessen()
+    }
+
+    /// Story zu einem bestehenden Highlight hinzufügen (`stHlAdd`): Original ergänzen, Kopien neu veröffentlichen
+    static func storyHinzu(ich: String, hid: String, sid: String, reisen: [ReiseKopf]) async -> String? {
+        guard let alt = await originalLesen(ich: ich, id: hid) else { return "Highlight nicht gefunden." }
+        guard !alt.it.contains(.story(sid)) else { return nil }
+        let it = alt.it + [.story(sid)]
+        let jetzt = Date().timeIntervalSince1970 * 1000
+        do {
+            try await Firestore.firestore().collection("users").document(ich).collection("hls").document(hid)
+                .setData(["n": alt.n, "it": it.map { ["t": $0.reise, "p": $0.ort, "ph": $0.foto] }, "cov": alt.cov.isEmpty ? sid : alt.cov,
+                          "vis": alt.vis, "at": Int64(alt.at), "upd": Int64(jetzt)])
+        } catch { return "Nicht hinzugefügt." }
+        var daten: [String: JSONWert] = [:], stufen: [String: Int] = [:]
+        for r in Set(it.filter { !$0.istStory }.map(\.reise)) { if let w = await reiseLesen(r) { daten[r] = w } }
+        for e in it where e.istStory { stufen[e.ort] = await storyStufe(ich: ich, sid: e.ort) }
+        await veroeffentlichen(ich: ich, id: hid, n: alt.n, it: it, cov: alt.cov.isEmpty ? sid : alt.cov, vis: alt.vis, at: alt.at, jetzt: jetzt,
+                               reisen: reisen, daten: daten, storyStufen: stufen)
+        return nil
+    }
+
+    /// Story aus allen Highlights entfernen (Story gelöscht, `stDel`)
+    static func storyEntfernen(ich: String, sid: String, reisen: [ReiseKopf]) async {
+        guard let q = try? await Firestore.firestore().collection("users").document(ich).collection("hls").getDocuments() else { return }
+        for d in q.documents {
+            guard let alt = await originalLesen(ich: ich, id: d.documentID), alt.it.contains(.story(sid)) else { continue }
+            let it = alt.it.filter { $0 != .story(sid) }
+            let jetzt = Date().timeIntervalSince1970 * 1000
+            let cov = alt.cov == sid ? (it.first?.foto ?? "") : alt.cov
+            try? await d.reference.setData(["n": alt.n, "it": it.map { ["t": $0.reise, "p": $0.ort, "ph": $0.foto] }, "cov": cov,
+                                            "vis": alt.vis, "at": Int64(alt.at), "upd": Int64(jetzt)])
+            var daten: [String: JSONWert] = [:], stufen: [String: Int] = [:]
+            for r in Set(it.filter { !$0.istStory }.map(\.reise)) { if let w = await reiseLesen(r) { daten[r] = w } }
+            for e in it where e.istStory { stufen[e.ort] = await storyStufe(ich: ich, sid: e.ort) }
+            await veroeffentlichen(ich: ich, id: d.documentID, n: alt.n, it: it, cov: cov, vis: alt.vis, at: alt.at, jetzt: jetzt,
+                                   reisen: reisen, daten: daten, storyStufen: stufen)
+        }
     }
 
     nonisolated static func kopieSetzen(ich: String, id: String, lv: String, daten: sending [String: Any]?) async {
