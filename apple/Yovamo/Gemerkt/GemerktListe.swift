@@ -126,7 +126,7 @@ struct GemerktListe: View {
                 .glassEffect(.regular.interactive(), in: Circle())
                 .accessibilityLabel("Ort suchen und merken")
             }
-            Button(role: .close) { schliessen() }
+            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                 .buttonStyle(.glass).buttonBorderShape(.circle)
                 .accessibilityLabel("Schließen")
         }
@@ -270,7 +270,7 @@ struct GemerktListe: View {
         let zeigt = gefiltert(stand)
         if let url = GemerktTeilen.link(name: aktuell.name, von: ProfilLader.shared.profil(modell?.ich ?? "")?.name ?? "", orte: zeigt) {
             ShareLink(item: url, subject: Text(aktuell.name), message: Text(GemerktTeilen.text(name: aktuell.name, anzahl: min(zeigt.count, 80)))) {
-                Label("Angezeigte teilen", systemImage: "square.and.arrow.up")
+                Label("Angezeigte teilen", systemImage: "paperplane")
             }
         }
         Button { zieleSeite = true } label: { Label("Gemerkte Ziele", systemImage: "bookmark") }

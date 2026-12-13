@@ -185,7 +185,7 @@ struct KompakterPlan: View {
                 }
                 .buttonStyle(.plain)
                 Spacer()
-                Button(role: .close) { schliessen() }.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.small)
+                Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.small)
             }
             ForEach(Array(stopps.enumerated()), id: \.element.id) { i, o in
                 if i > 0 { etappe(von: stopps[i - 1], nach: o) }
@@ -542,7 +542,7 @@ struct ReiseMenueBlatt: View {
                 }
             }
             Spacer()
-            Button(role: .close) { schliessen() }.buttonStyle(.glass).buttonBorderShape(.circle)
+            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.buttonStyle(.glass).buttonBorderShape(.circle)
         }
         .padding(.horizontal, 16)
         .padding(.top, 20)

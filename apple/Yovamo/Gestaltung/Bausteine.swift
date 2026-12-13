@@ -71,7 +71,7 @@ struct BereichKopf<Links: View>: View {
             HStack {
                 links()
                 Spacer()
-                Button(role: .close) { schliessen() }
+                Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .accessibilityLabel("Schließen")
