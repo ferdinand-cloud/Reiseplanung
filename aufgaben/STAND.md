@@ -1,10 +1,11 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1125** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1126** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (1)
+## Wartet auf deine Entscheidung (2)
 
 - [Ersatz für Dienste mit Lizenzproblemen finden](wartet-auf-dich/2026-12-13-dienste-ersatz.md) – Ersatz je Dienst (E1 ÖPNV-Routen … E7 Madrid/Chicago/London) · Vorschläge in Projektdateien rechtliches/dienste-ersatz-2026-12-13.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4E9sdZwfBUN8Ty1MbyX9Mv))
+- [Store-Pflichten für den App Store vorbereiten](wartet-auf-dich/2026-12-13-store-pflichten.md) – Regeln (22) Melden veröffentlichen; Name, Anschrift und Kontakt-E-Mail für Impressum/Datenschutzerklärung; Prüf-Konto für Apple · Vorschläge in docs/STORE.md und recht/ · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7trG6uoK1TEzfbziWCszNg))
 
 ## Zu testen am iPhone (41)
 
@@ -50,7 +51,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Ziele im Planer per Gedrückthalten verschieben](zu-testen/2026-12-12-ziele-gedrueckthalten.md) – Planer › Ziel gedrückt halten (Menü), dann Finger bewegen (verschieben), Scrollen über die Ziele verschiebt nichts · v1114
 - [Planer und Tagesplan in der iPhone-App bauen](zu-testen/2026-12-13-iphone-planer.md) – iPhone-App (Xcode) › Profil › Reise antippen: Reiseseite, Planer, Tag öffnen, Weg antippen (Etappen-Menü), Platzhalter, Unterkünfte, Zahnrad · Stand 12af8ce
 
-## In Arbeit (7)
+## In Arbeit (6)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [App Check für Web- und iPhone-App vorbereiten](in-arbeit/2026-12-13-app-check.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
@@ -58,7 +59,6 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Chat in der iPhone-App bauen](in-arbeit/2026-12-13-iphone-chat.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFHWibmJZpMrzsHftUhUidUT))
 - [Fotos und Profil in der iPhone-App bauen](in-arbeit/2026-12-13-iphone-fotos-profil.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF9H1eQ39SkaboSfCRGJhyo8))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
-- [Store-Pflichten für den App Store vorbereiten](in-arbeit/2026-12-13-store-pflichten.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF7trG6uoK1TEzfbziWCszNg))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
