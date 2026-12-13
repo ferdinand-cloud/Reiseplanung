@@ -16,6 +16,9 @@ struct ReiseAnsicht: View {
             if modell.verlassen {
                 ContentUnavailableView("Reise verlassen", systemImage: "rectangle.portrait.and.arrow.right",
                                        description: Text("Du bist nicht mehr in dieser Reise."))
+            } else if modell.reise?.geloescht == true {
+                ContentUnavailableView("Reise gelöscht", systemImage: "trash",
+                                       description: Text("Sie liegt in der Web-App unter „Gelöschte Reisen“ und kann dort wiederhergestellt werden."))
             } else if let r = modell.reise {
                 ReiseSeite(kopf: kopf, reise: r, beobachter: beobachter)
             } else if let f = modell.fehler {
@@ -70,6 +73,9 @@ struct ReiseWegZiel: View {
             if modell.verlassen {
                 ContentUnavailableView("Reise verlassen", systemImage: "rectangle.portrait.and.arrow.right",
                                        description: Text("Du bist nicht mehr in dieser Reise."))
+            } else if modell.reise?.geloescht == true {
+                ContentUnavailableView("Reise gelöscht", systemImage: "trash",
+                                       description: Text("Sie liegt in der Web-App unter „Gelöschte Reisen“ und kann dort wiederhergestellt werden."))
             } else if let r = modell.reise {
                 switch weg {
                 case .planer: PlanerSeite(reise: r, beobachter: beobachter)

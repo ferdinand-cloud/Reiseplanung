@@ -3,7 +3,7 @@ import YovamoKern
 
 /// Reise-Einstellungen (Vorbild `plSetHTML`): Titelbild, Name, Personen (Mitreisende, Beobachter mit Rollen),
 /// was Beobachter sehen, Status, bei nachgetragenen Reisen „Wer sieht die Reise“ (`rnFrei`). Ändern nach Rolle
-/// wie die Web-App; Löschen geht vorerst in der Web-App.
+/// wie die Web-App; Titelbild wählen (Mitreisende), Reise löschen nur der Besitzer (Papierkorb, `arch`).
 struct ReiseEinstellungen: View {
     let kopf: ReiseKopf
     let reise: Reise
@@ -21,6 +21,9 @@ struct ReiseEinstellungen: View {
     private var fertig: Bool { ReiseBearbeiten.istAbgeschlossen(reise.roh.objekt ?? [:], heute: heuteSchluessel()) }
     @State private var verlassenFrage = false
     @State private var alleFragen = false
+    @State private var titelbildOffen = false
+    @State private var loeschenFrage = false
+    private var istBesitzer: Bool { modell.map { !$0.ich.isEmpty && $0.personen.besitzer == $0.ich } ?? false }
     private var nachgetragen: Bool { reise.roh["nach"]?.istWahr == true }
     private var frei: String { reise.roh["frei"]?.text ?? "p" }
 
@@ -37,6 +40,17 @@ struct ReiseEinstellungen: View {
                 TitelBild(reise: reise)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
+                    .overlay(alignment: .topTrailing) {
+                        if kannAendern {
+                            Button { titelbildOffen = true } label: {
+                                Label("Ändern", systemImage: "camera")
+                                    .font(.system(size: 13.5, weight: .semibold))
+                            }
+                            .buttonStyle(.glass)
+                            .padding(12)
+                            .accessibilityLabel("Titelbild ändern")
+                        }
+                    }
             }
             Section("Name") {
                 if kannNamen {
@@ -134,11 +148,11 @@ struct ReiseEinstellungen: View {
                         .frame(maxWidth: .infinity)
                 }
             }
-            Section {
-                NurLesenHinweis(text: kannAendern ? "Reise löschen geht vorerst in der Web-App."
-                                                  : "Einladen, Rollen, Name, Zeitraum, Status, Verlassen und Löschen gehen vorerst in der Web-App.")
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+            if kannAendern && istBesitzer {
+                Section {
+                    Button("Reise löschen", role: .destructive) { loeschenFrage = true }
+                        .frame(maxWidth: .infinity)
+                }
             }
         }
         .listStyle(.insetGrouped)
@@ -158,6 +172,15 @@ struct ReiseEinstellungen: View {
             Button("Abbrechen", role: .cancel) {}
         } message: {
             Text("Du verlierst den Zugang zur Reise. Orte, die du hinzugefügt hast, und deine Fotos, Kommentare und Likes bleiben für die anderen bestehen.")
+        }
+        .sheet(isPresented: $titelbildOffen) {
+            TitelbildBlatt(reise: reise) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
+        }
+        .alert("Reise löschen?", isPresented: $loeschenFrage) {
+            Button("Löschen", role: .destructive) { reiseAendern(.loeschen, modell, frage: $frage, meldung: $meldung) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil der Web-App) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.")
         }
         .alert("Für alle sichtbar?", isPresented: $alleFragen) {
             Button("Abbrechen", role: .cancel) {}

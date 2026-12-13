@@ -312,3 +312,49 @@ struct PlatzhalterAbstimmungTests {
         #expect(PlatzhalterAbstimmung.verweis(e) == nil)
     }
 }
+
+@Suite("Reise löschen, Titelbild, umbenennen")
+struct ReiseLoeschenTitelbildTests {
+    @Test func loeschenTitelbildUmbenennen() throws {
+        let r = try JSONWert(jsonText: #"""
+        {"cover":{"txt":1,"col":"#abc"},
+         "places":{"a":{"id":"a","n":"Gesucht"},"b":{"id":"b","n":"Mein Ort","own":true},"v":{"id":"v","of":"b","n":"Mein Ort"},"f":{"id":"f","k":"photo","n":"Foto"}}}
+        """#)
+        let g = ReiseAenderung.loeschen.anwenden(auf: r, jetzt: 1234)
+        #expect(g["arch"]?.zahl == 1234)
+        #expect(Reise(id: "t", roh: g).geloescht)
+        #expect(ReiseAenderung.loeschen.anwenden(auf: g, jetzt: 9999)["arch"]?.zahl == 1234)
+        let f = ReiseAenderung.titelbild(foto: "p1", buchstaben: false).anwenden(auf: r)
+        #expect(f["cover"]?["ph"]?.text == "p1")
+        let b = ReiseAenderung.titelbild(foto: nil, buchstaben: true).anwenden(auf: f)
+        #expect(b["cover"]?["txt"]?.zahl == 1)
+        let b2 = ReiseAenderung.titelbild(foto: nil, buchstaben: true).anwenden(auf: r)
+        #expect(b2["cover"]?["col"]?.text == "#abc")
+        #expect(ReiseAenderung.titelbild(foto: nil, buchstaben: false).anwenden(auf: r)["cover"] == nil)
+        let reise = Reise(id: "t", roh: r)
+        #expect(!reise.kannUmbenennen("a"))
+        #expect(reise.kannUmbenennen("b"))
+        #expect(reise.kannUmbenennen("v"))
+        #expect(reise.kannUmbenennen("f"))
+        #expect(ReiseAenderung.ortUmbenennen(ort: "a", name: "X").anwenden(auf: r) == r)
+        let u = ReiseAenderung.ortUmbenennen(ort: "b", name: "  Lieblingsbank ").anwenden(auf: r)
+        #expect(u["places"]?["b"]?["n"]?.text == "Lieblingsbank")
+        #expect(ReiseAenderung.ortUmbenennen(ort: "b", name: " ").anwenden(auf: r) == r)
+    }
+}
+
+@Suite("Titelbild anzeigen")
+struct TitelbildAnzeigeTests {
+    @Test func wieTripCover() throws {
+        let auto = Reise(id: "t", roh: try JSONWert(jsonText: #"{"photos":{"a":["p1"],"b":["p2"]}}"#))
+        #expect(auto.titelbildAnzeige == "p2")
+        #expect(auto.titelbildArt == "auto")
+        let foto = Reise(id: "t", roh: try JSONWert(jsonText: #"{"cover":{"ph":"p1"},"photos":{"a":["p1"],"b":["p2"]}}"#))
+        #expect(foto.titelbildAnzeige == "p1")
+        let weg = Reise(id: "t", roh: try JSONWert(jsonText: #"{"cover":{"ph":"x"},"photos":{"a":["p1"]}}"#))
+        #expect(weg.titelbildAnzeige == "p1")
+        let txt = Reise(id: "t", roh: try JSONWert(jsonText: #"{"cover":{"txt":1},"photos":{"a":["p1"]}}"#))
+        #expect(txt.titelbildAnzeige == nil)
+        #expect(txt.titelbildArt == "letters")
+    }
+}

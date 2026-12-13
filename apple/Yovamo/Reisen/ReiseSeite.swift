@@ -313,8 +313,8 @@ struct TitelBild: View {
         }
         .frame(height: 200)
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .task(id: reise.titelbild) {
-            guard let f = reise.titelbild else { bild = nil; return }
+        .task(id: reise.titelbildAnzeige) {
+            guard let f = reise.titelbildAnzeige else { bild = nil; return }
             bild = await FotoLader.shared.bild(reise: reise.id, foto: f, kante: 400)
         }
         .accessibilityElement(children: .combine)

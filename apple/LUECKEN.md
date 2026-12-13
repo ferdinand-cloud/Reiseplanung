@@ -27,7 +27,7 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [ ] | Tagesplan: Stopps per Ziehen umsortieren (heute Menü Nach oben/unten), Unterkunft am Tag verschieben/„ohne Unterkunft“ (hfree/hsIn) | 16, hotel-verschiebbar | Planer |
 | [x] | Platzhalter anlegen (5 Vorlagen + eigener Name) und Alternativen hinzufügen/entfernen; Übernehmen aus Abstimmung (#plhTake) im Platzhalter-Bereich – 04feecff | 17b-platzhalter | Planer |
 | [x] | Warnung „laut OpenStreetMap geschlossen“ in der Tageszeile und beim Einplanen (ohRowMark/ohWarn) – Kern OrtInfos.pruefen ist da | 07 ohRowMark | Planer |
-| [ ] | Reise löschen (nur Besitzer, Rückfrage), Titelbild wählen, eigene Orte umbenennen (canRename) | 09g, 04, ort-herkunft | Planer |
+| [x] | Reise löschen (nur Besitzer, Rückfrage), Titelbild wählen, eigene Orte umbenennen (canRename) | 09g, 04, ort-herkunft | Planer |
 
 ## B – Gemeinsam und sozial
 

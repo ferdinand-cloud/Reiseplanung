@@ -130,6 +130,12 @@ public enum ReiseAenderung: Sendable, Equatable {
     case statusUmschalten(heute: String)
     /// Was Beobachter sehen (`obsV`): `plan` = "done"/"today"/"all", `akt`/`ort`/`sum` = an/aus
     case beobachterSicht(schluessel: String, wert: JSONWert)
+    /// Reise löschen = Papierkorb für alle (`pfdel`: `arch` = Zeitpunkt, wiederherstellbar unter „Gelöschte Reisen“)
+    case loeschen
+    /// Titelbild (`coverSave`): Foto-ID, Buchstaben (Farbe bleibt) oder nil = automatisch (neuestes Foto)
+    case titelbild(foto: String?, buchstaben: Bool)
+    /// Selbst gesetzten Ort umbenennen (`rename`, nur wenn `canRename`)
+    case ortUmbenennen(ort: String, name: String)
     /// Wer sieht die (nachgetragene) Reise (`rnFreiApply`): "p" nur ich, "f" Freunde, "a" alle
     case freigabe(wert: String, uid: String)
 

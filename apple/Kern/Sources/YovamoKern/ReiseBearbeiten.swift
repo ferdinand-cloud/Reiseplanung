@@ -497,6 +497,24 @@ extension ReiseBearbeiten {
             o["obsV"] = .objekt(v)
         case .freigabe(let v, let uid):
             Nachtragen.freigeben(&o, wert: v, uid: uid)
+        case .loeschen:
+            if !(o["arch"]?.istWahr ?? false) { o["arch"] = .zahl(jetzt.rounded()) }
+        case .titelbild(let f, let b):
+            let col = o["cover"]?["col"]
+            if let f, !f.isEmpty {
+                o["cover"] = .objekt(["ph": .text(f)])
+            } else if b {
+                var c: O = ["txt": .zahl(1)]
+                if let col { c["col"] = col }
+                o["cover"] = .objekt(c)
+            } else {
+                o["cover"] = nil
+            }
+        case .ortUmbenennen(let id, let n):
+            let nn = String(n.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+            guard !nn.isEmpty, kannUmbenennen(o, id), var p = ort(o, id) else { return }
+            p["n"] = .text(nn)
+            eintragSetzen(&o, "places", id, .objekt(p))
         case .erledigt, .wegart, .zielVerkehr, .gemerkt:
             return
         }
@@ -534,6 +552,13 @@ extension ReiseBearbeiten {
         setzeOrdnung(&o, k, l)
         if let t = o["times"]?[sid] { eintragSetzen(&o, "times", use, t); eintragSetzen(&o, "times", sid, nil) }
         if use != r, var c = ort(o, use) { c["phx"] = .text(sid); eintragSetzen(&o, "places", use, .objekt(c)) }
+    }
+
+    /// `canRename`: nur eigene Orte (gesetzt, Foto-Ort, Spot, Platzhalter), nicht gesuchte
+    static func kannUmbenennen(_ o: O, _ id: String) -> Bool {
+        guard let p = ort(o, id) else { return false }
+        let r = p["of"]?.text.flatMap { ort(o, $0) } ?? p
+        return (r["own"]?.istWahr ?? false) || ["photo", "spot", "slot"].contains(r["k"]?.text ?? "")
     }
 
     /// `slotNew`: eigener Name behält das Symbol der gewählten Vorlage
@@ -617,5 +642,29 @@ public extension Reise {
         ReiseBearbeiten.init_(&d)
         guard d.kette else { return ids.map { _ in nil } }
         return ids.map { id in d.orte.first { $0.id == id }?.nn }
+    }
+}
+
+public extension Reise {
+    /// Darf der Ort umbenannt werden (`canRename`)? Nur selbst gesetzte, keine gesuchten
+    func kannUmbenennen(_ ortId: String) -> Bool { ReiseBearbeiten.kannUmbenennen(roh.objekt ?? [:], ortId) }
+    /// Gelöscht (Papierkorb, `arch`)
+    var geloescht: Bool { roh["arch"]?.istWahr ?? false }
+}
+
+public extension Reise {
+    /// Alle Fotos der Reise in Tagesreihenfolge (`tripPhotos`)
+    var alleFotoIds: [String] { ReiseRueckblick.alleFotos(self) }
+    /// Titelbild wie `tripCover`: Buchstaben = keins, gewähltes Foto (wenn noch da), sonst das neueste
+    var titelbildAnzeige: String? {
+        if roh["cover"]?["txt"]?.istWahr ?? false { return nil }
+        let alle = alleFotoIds
+        if let t = titelbild, alle.contains(t) { return t }
+        return alle.last
+    }
+    /// Titelbild-Art für die Auswahl: "photo", "letters" oder "auto"
+    var titelbildArt: String {
+        if roh["cover"]?["txt"]?.istWahr ?? false { return "letters" }
+        return titelbild != nil ? "photo" : "auto"
     }
 }

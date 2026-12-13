@@ -16,6 +16,8 @@ struct OrtBearbeiten: View {
     @State private var zeitAn = false
     @State private var zeitAufgabe: Task<Void, Never>?
     @FocusState private var notizFokus: Bool
+    @State private var name = ""
+    @FocusState private var nameFokus: Bool
 
     private static let utc = TimeZone(identifier: "UTC")!
     private var ich: String { modell.ich }
@@ -27,6 +29,7 @@ struct OrtBearbeiten: View {
 
     var body: some View {
         VStack(spacing: 12) {
+            if reise.kannUmbenennen(ort.id) { umbenennen }
             if echterOrt { bewerten }
             if tag != nil { planung }
             notizFeld
@@ -56,6 +59,32 @@ struct OrtBearbeiten: View {
     }
 
     // MARK: Bewerten
+
+    /// Eigene Orte umbenennen (`rename`, nur `canRename`): speichert beim Bestätigen oder Verlassen des Felds
+    private var umbenennen: some View {
+        Insel {
+            HStack(spacing: 12) {
+                SymbolKreis(symbol: "pencil")
+                TextField("Name", text: $name)
+                    .font(.system(size: 15.5))
+                    .focused($nameFokus)
+                    .submitLabel(.done)
+                    .onSubmit(namenSpeichern)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+        }
+        .onAppear { name = reise.orte[ort.id]?.name ?? ort.name }
+        .onChange(of: nameFokus) { _, an in if !an { namenSpeichern() } }
+    }
+
+    private func namenSpeichern() {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let alt = reise.orte[ort.id]?.name ?? ort.name
+        guard !n.isEmpty else { name = alt; return }
+        guard n != alt else { return }
+        Task { meldung = await modell.aendern(.ortUmbenennen(ort: ort.id, name: n)) }
+    }
 
     private var bewerten: some View {
         VStack(spacing: 6) {
