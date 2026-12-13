@@ -1,7 +1,7 @@
 # Chat in der iPhone-App bauen
 
 Eingang: 2026-12-13 · Quelle: Sprachchat · Thread: [Chat in der iPhone-App bauen](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFHWibmJZpMrzsHftUhUidUT)
-Prüfen: iPhone-App (Xcode) › Reiter Chats: Text senden, Antworten (gedrückt halten), Reaktion, Fotos über + senden, Sprachnachricht (Mikrofon) senden, Nachricht/Person melden, Person blockieren und wieder freigeben, Beleidigung wird vor dem Senden abgewiesen. Fotos/Sprache erst nach Veröffentlichung der Speicher-Regeln (Stand 4) · f1e7b16
+Prüfen: iPhone-App (Xcode) › Reiter Chats: Text senden, Antworten (gedrückt halten), Reaktion, Fotos über + senden, Sprachnachricht (Mikrofon) senden, Nachricht/Person melden, Person blockieren und wieder freigeben, Beleidigung wird vor dem Senden abgewiesen. Speicher-Regeln Stand 4 sind live (13.12. 14:55) · f1e7b16
 
 ## Auftrag
 
