@@ -126,6 +126,7 @@ struct KarteSeite: View {
                 case "tag-waehlen": blatt = .tagWaehlen
                 case "ebenen": blatt = .ebenen
                 case "plus": plusOffen = true
+                case "tavi": blatt = .tavi
                 case "suche": bereich = .suche
                 case "gemerkt": bereich = .gemerkt
                 case "plan": bereich = .plan
@@ -471,7 +472,7 @@ struct KarteSeite: View {
     private var untenLeiste: some View {
         KartenUnten(gemerktZahl: modell.reise.map { r in r.orte.values.filter { r.tag(von: $0.id) == nil && !$0.istPlatzhalter }.count } ?? 0,
                     suchen: { bereich = .suche }, gemerkt: { bereich = .gemerkt }, tagebuch: { bereich = .plan },
-                    plusOffen: $plusOffen, plusAktion: plusAktion)
+                    plusOffen: $plusOffen, plusAktion: plusAktion, tavi: { blatt = .tavi })
             .padding(.horizontal, 12)
             .padding(.bottom, 6)
     }
@@ -487,7 +488,7 @@ enum KartenBereichArt: String, Identifiable, CaseIterable {
 
 /// Weitere Blätter der Kartenseite
 enum KartenBlatt: String, Identifiable {
-    case reiseMenue, tagWaehlen, ebenen, neueReise
+    case reiseMenue, tagWaehlen, ebenen, neueReise, tavi
     var id: String { rawValue }
 }
 
@@ -555,6 +556,8 @@ private struct KartenBlaetterInnen: ViewModifier {
             KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag, freunde: seite.vorschau == nil) { o in seite.zeigen(o) }
         case .neueReise:
             NeueReiseBlatt(uid: seite.uid) { id in seite.gewaehlteIdBindung.wrappedValue = id }
+        case .tavi:
+            TaviBlatt(lage: TaviLage.aus(seite.reisen.reisen, uid: seite.uid))
         }
     }
 }
