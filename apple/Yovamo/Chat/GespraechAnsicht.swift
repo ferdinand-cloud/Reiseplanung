@@ -43,6 +43,11 @@ struct GespraechAnsicht: View {
     @State private var weiterleiten: ChatNachricht?
     @State private var kameraOffen = false
     @State private var dokumentWahl = false
+    /// Nach-unten-Knopf (chDnUpd): sichtbar mit Abstand vom Ende, Zähler ab der zuletzt gesehenen Nachricht
+    @State private var untenZeigen = false
+    @State private var gesehenBis: Int64 = 0
+    /// Entwurf: Antwort-Bezug, bis der Verlauf geladen ist
+    @State private var entwurfAntwort: String?
     private var sicherheit: Sicherheit { .shared }
     @Environment(\.scenePhase) private var phase
 
@@ -91,6 +96,17 @@ struct GespraechAnsicht: View {
         }
         .defaultScrollAnchor(.bottom)
         .scrollPosition($position)
+        .onScrollGeometryChange(for: CGFloat.self) { geo in
+            geo.contentSize.height + geo.contentInsets.bottom - geo.containerSize.height - geo.contentOffset.y
+        } action: { _, rest in
+            let an = untenZeigen ? rest > 120 : rest > 320
+            if an != untenZeigen { withAnimation(.spring(duration: 0.3)) { untenZeigen = an } }
+        }
+        .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.3) { ids in
+            let sichtbar = Set(ids)
+            let at = sichtbar.isEmpty ? 0 : (g.nachrichten.filter { sichtbar.contains($0.id) }.map(\.at).max() ?? 0)
+            if at > gesehenBis { gesehenBis = at }
+        }
         .overlay {
             if g.laedt && g.nachrichten.isEmpty { ProgressView() }
         }
@@ -115,7 +131,20 @@ struct GespraechAnsicht: View {
                 .padding(.horizontal, 12)
             }
         }
-        .safeAreaBar(edge: .bottom) { eingabe(c) }
+        .safeAreaBar(edge: .bottom) {
+            eingabe(c)
+                .overlay(alignment: .topTrailing) {
+                    if untenZeigen {
+                        let neue = sichtbar.filter { $0.von != modell.ich && $0.system == nil && $0.at > gesehenBis }.count
+                        NachUntenKnopf(neue: neue) {
+                            withAnimation(.smooth(duration: 0.35)) { position.scrollTo(edge: .bottom) }
+                        }
+                        .alignmentGuide(.top) { d in d[.bottom] + 12 }
+                        .padding(.trailing, 12)
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    }
+                }
+        }
         .background {
             if let a = e.aussehen, !a.istStandard { ChatHintergrund(aussehen: a, foto: e.hintergrundFoto).ignoresSafeArea() }
         }
@@ -236,6 +265,12 @@ struct GespraechAnsicht: View {
             sicherheit.starten(uid: modell.ich)
             g.starten()
             if let c, modell.ungelesen(c) { neuAb = modell.gelesenBis(c) }
+            // Entwurf je Chat zurückholen (chDrLoad)
+            if let d = modell.entwuerfe[cid] {
+                if text.isEmpty { text = d.t }
+                if antwort == nil { entwurfAntwort = d.re }
+                entwurfAntwortSetzen()
+            }
             lesen()
         }
         .onDisappear {
@@ -247,7 +282,15 @@ struct GespraechAnsicht: View {
         .onChange(of: c?.letzte?.at) { lesen() }
         .onChange(of: phase) { if phase == .active { lesen() } else { g.tippenStopp(ich: modell.ich) } }
         .onChange(of: auswahl) { Task { await fotosUebernehmen(auswahl) } }
-        .onChange(of: text) { if kannSchreiben(c) { g.tippen(text, ich: modell.ich) } }
+        .onChange(of: text) {
+            if kannSchreiben(c) { g.tippen(text, ich: modell.ich) }
+            modell.entwurf(cid, text: text, antwort: antwort?.id ?? entwurfAntwort)
+        }
+        .onChange(of: antwort?.id) {
+            entwurfAntwort = nil
+            modell.entwurf(cid, text: text, antwort: antwort?.id)
+        }
+        .onChange(of: g.nachrichten.count) { entwurfAntwortSetzen() }
         .onChange(of: g.laedt) {
             // beim Öffnen zur ersten ungelesenen Nachricht springen (Trennlinie direkt unter dem Kopf)
             guard !g.laedt, !neuGesetzt else { return }
@@ -257,6 +300,15 @@ struct GespraechAnsicht: View {
         .task(id: "\(c?.mitglieder.joined() ?? "")|\(modell.lesebestaetigungAn)") {
             g.lesestellen(mitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
                           ich: modell.ich, an: modell.lesebestaetigungAn)
+        }
+    }
+
+    /// Antwort-Bezug des Entwurfs setzen, sobald die Nachricht im geladenen Verlauf steht
+    private func entwurfAntwortSetzen() {
+        guard let id = entwurfAntwort, antwort == nil, kannSchreiben(chat) else { return }
+        if let m = g.nachrichten.first(where: { $0.id == id }) {
+            entwurfAntwort = nil
+            antwort = m
         }
     }
 
@@ -596,6 +648,7 @@ struct GespraechAnsicht: View {
                 aktion: { a in handeln(a, m) },
                 fixiert: c?.fixiert?.id == m.id
             )
+            .modifier(AntwortWischen(eigen: eigen, aktiv: kannSchreiben(c) && m.system == nil) { handeln(.antworten, m) })
         }
     }
 

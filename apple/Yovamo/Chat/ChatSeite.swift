@@ -112,7 +112,7 @@ struct ChatListe: View {
                         }
                     } else {
                         if !l.fixiert.isEmpty {
-                            FixierteChats(chats: l.fixiert, modell: modell, reisen: reisen)
+                            FixierteChats(chats: l.fixiert, modell: modell, reisen: reisen, loeschen: { loeschenFrage = $0 })
                                 .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
                                 .listRowSeparator(.hidden)
                         }
@@ -196,7 +196,11 @@ struct ChatListe: View {
             }
             .tint(Farbe.tage[4])
         }
-        .contextMenu { ChatMenue(chat: c, modell: modell, loeschen: { loeschenFrage = c }) }
+        .contextMenu {
+            ChatMenue(chat: c, modell: modell, loeschen: { loeschenFrage = c })
+        } preview: {
+            ChatHaltenVorschau(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen))
+        }
     }
 }
 
@@ -262,6 +266,12 @@ struct ChatZeile: View {
                             .font(.subheadline)
                             .foregroundStyle(Farbe.leise)
                             .lineLimit(1)
+                    } else if let d = modell.entwurfText(chat.id) {
+                        // Entwurf wie WhatsApp (Web ch-drl): statt der letzten Nachricht
+                        Text("\(Text("Entwurf:").foregroundStyle(Farbe.akzent).fontWeight(.semibold)) \(Text(verbatim: d))")
+                            .font(.subheadline)
+                            .foregroundStyle(Farbe.leise)
+                            .lineLimit(2)
                     } else {
                         let sym = v.symbol.map { Text("\(Image(systemName: $0)) ") } ?? Text(verbatim: "")
                         Text("\(Text(verbatim: v.wer).foregroundStyle(Farbe.leise))\(sym)\(Text(verbatim: v.text))")
@@ -293,6 +303,9 @@ struct FixierteChats: View {
     let chats: [Chat]
     let modell: ChatModell
     let reisen: [ReiseKopf]
+    var loeschen: (Chat) -> Void = { _ in }
+    /// Kreis, über dem gerade ein gezogener Chat schwebt
+    @State private var ziel: String?
 
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
@@ -314,8 +327,24 @@ struct FixierteChats: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .scaleEffect(ziel == c.id ? 1.08 : 1)
+                .animation(.spring(duration: 0.3), value: ziel)
                 .contextMenu {
-                    Button("Nicht mehr fixieren", systemImage: "pin.slash") { modell.fixieren(c, false) }
+                    ChatMenue(chat: c, modell: modell, loeschen: { loeschen(c) })
+                } preview: {
+                    ChatHaltenVorschau(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen))
+                }
+                // Umsortieren wie Apple Nachrichten: halten, dann ziehen (chFd…); Reihenfolge privat in chcfg pin
+                .draggable(c.id) {
+                    ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 68)
+                }
+                .dropDestination(for: String.self) { ids, _ in
+                    guard let von = ids.first, chats.contains(where: { $0.id == von }) else { return false }
+                    let neu = ChatEinstellen.verschieben(chats.map(\.id), von: von, zu: c.id)
+                    withAnimation(.spring(duration: 0.3)) { modell.fixiertSortieren(neu) }
+                    return true
+                } isTargeted: { an in
+                    if an { ziel = c.id } else if ziel == c.id { ziel = nil }
                 }
             }
         }

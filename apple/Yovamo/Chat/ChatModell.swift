@@ -19,6 +19,8 @@ final class ChatModell {
     var hinweis: String?
     /// Geladener Verlauf je Chat (für die Nachrichtensuche der Übersicht)
     var geladen: [String: [ChatNachricht]] = [:]
+    /// Entwürfe je Chat (nur auf dem Gerät, ChatGesten.swift)
+    var entwuerfe: [String: ChatEntwurf] = [:]
 
     /// Durchsuchbarer Text einer Nachricht (chsText): Text, Ort, Abstimmung mit Antworten, Dokument
     static func suchText(_ m: ChatNachricht) -> String {
@@ -44,6 +46,7 @@ final class ChatModell {
         guard FirebaseStart.an, uid != ich || horcher.isEmpty else { return }
         stoppen()
         ich = uid
+        entwuerfe = ChatEntwurf.alle(ich: uid)
         laedt = true
         personen.beobachten([uid])
         horcher.append(db.collection("chats").whereField("members", arrayContains: uid).addSnapshotListener { [weak self] s, f in
