@@ -1,0 +1,120 @@
+# 07 Entdecken, Suche, Besucht, Ziele, Fotos, Kommentare, Veröffentlichen
+
+Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md). Stand Code: main 13.12.2026.
+
+---
+
+## 7.1 Entdecken (Leiste › Entdecken)
+
+**Aufbau (G):** Kopf mit Auswahl **Wo** (laufende/kommende Reisen, Ziele, **Inspiration** = ortsunabhängig) und Quelle (Freunde · Abos · Öffentlich · Beispiele) · **Stories-Leiste** („Deine Story“ + Freunde, Ring = neu) · Beiträge als **Reels** (Vollbild-Fotos/Videos eines Spots): rechts Knöpfe wie Reels **Gefällt mir** (Zahl) · **Bewertungen und Kommentare** · **Merken/Übernehmen** („n× gemerkt“) · **Im Chat schicken** · **Mehr** (Melden, Blockieren); unten Name, Kategorie, Text (ausklappbar `dcx`), Person. Kategorie-Menü (Alle Kategorien …). Leer: „Für „Testreise“ gibt es noch keine Vorschläge. Schau unter „Inspiration“.“ mit **Inspiration**, **Freunde nach Tipps fragen**, **Beispiele einblenden**, „Leute finden“.
+
+| Element / Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Senkrecht wischen | nächster/voriger Beitrag (einrasten) | `06` · dcList · C | ✅ |
+| Seitlich wischen | Fotos desselben Spots | `06`/`07` · C | ⚠️ prüfen |
+| Doppeltipp / Gefällt mir | Like (Spot-Zähler über alle Empfehlungen) | `06` · dclike · C | ✅ |
+| Bewertungen und Kommentare | Bereich mit Bewertungen der Freunde/Öffentlich, Kommentare | `06` · dcrate · C | ✅ |
+| Merken / Übernehmen | in Gemerkt der gewählten Reise bzw. Ziel; nochmals = zurücknehmen | `06` · dctake · C | ✅ |
+| Im Chat schicken | Freundeliste mit Suche | `06` · dcsendto · C | ✅ |
+| Mehr | Melden (Grund), Blockieren | `06` · dcmore/dcrepgo · C | ✅ |
+| Vollbild | Beitrag im Vollbild, Fotos wischen, ‹ ›, Kommentare, Auf der Karte, Zu Gemerkt, im Chat antworten | `07` · dcfs/dcFull/dcv* · C | ✅ (Vollbild) prüfen Einzelknöpfe |
+| Video | Ton an/aus, Tipp = Pause | `06` · dcvsnd/dcvtap · C | ⚠️ prüfen |
+| Herunterziehen | aktualisieren (zieht auch auf Fotos) | `06` · T | ⚠️ prüfen |
+| Wo / Quelle / Kategorie | Auswahl-Menüs | `06` · dcscopeset/dcsrc/dccat · C | ✅ |
+| Freunde nach Tipps fragen | Bereich „Tipps holen“ (05 › 5.6) | `08` · askopen · C | ⚠️ prüfen |
+| Stories | 06 › 6.7 | `09d` · C | ✅ |
+| Live | Neues ohne Neuladen | `06` · onSnapshot · C | ✅ prüfen |
+
+## 7.2 Suche (Leiste › Suche)
+
+**Aufbau:** Suchfeld oben, leer: „Suche nach Personen, deinen Reisen, Orten aus allen Reisen und Empfehlungen deiner Freunde.“ Treffer in Gruppen: **Personen** (Benutzername, @), **Reisen** (Titelbild), **Orte aus allen Reisen**, **Empfehlungen** der Freunde. Erneut auf den Reiter: Feld leeren/oben.
+
+| Element | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Personen-Treffer | fremdes Profil | `07` · gsPeopleSearch/pfoopen · C | ⚠️ prüfen |
+| Reise-Treffer | Reise öffnen | `07` · gstrip · C | ⚠️ prüfen |
+| Ort-Treffer | Ort in seiner Reise auf der Karte | `07` · gsplace · C | ⚠️ prüfen |
+| Empfehlung | Spot/Ort | `07` · gsrec · C | ⚠️ prüfen |
+| iPhone-Suche | – | – | ⚠️ `SucheSeite`: Ortssuche (Cafés, Sehenswürdigkeiten, Adressen) mit Sprung auf die Karte – Personen/Reisen/Empfehlungen prüfen |
+
+## 7.3 Suche auf der Karte (Auswahl „Suche“ im Kartenbereich)
+
+**Aufbau:** Suchfeld (Lupe öffnet ohne Tastatur, „Ort hinzufügen“ fokussiert sofort) · Zeile mit Menüs **Suchen in** (Alle · Meine Reise = Plan & Gemerkt · Neu entdecken = Karte & weitere Orte), **Suchen bei** (Kartenmitte · mein Standort · Hotel · Reiseziel · anderer Ort mit Suche), **Umkreis**, **Art** (Kategorien als Kapseln) · Verlauf · Treffer mit Entfernung (Websuche beim Tippen über Photon, OSM-Punkte) · bei „Ort hinzufügen“ zusätzlich „Platzhalter z. B. Mittagessen – Ort später wählen“. Treffer antippen = Ortskarte; in „Ort hinzufügen“ direkt in den Tag.
+
+| Element | Web | iPhone |
+| --- | --- | --- |
+| Suchen in / bei / Umkreis | `10` · srsrc/srlocset/srradset · C | ✅ `KartenSuche` (Picker) |
+| Art (Kategorie) | `10` · srcat/srcatset · C | ⚠️ prüfen |
+| Verlauf | `10` · srhist · C | ⚠️ prüfen |
+| Treffer → Ortskarte / in den Tag | `10` · srchgo · T | ✅ |
+| Platzhalter aus der Suche | `10` · srslot · C | ✅ über „Ort hinzufügen“-Menü |
+| Höhe: halbhoch, hochziehen bis unter die Auswahl, Karte bewegt sich nicht | `24`/`15` · T | ✅ |
+
+## 7.4 Besucht (Leiste › Besucht; iPhone: Knopf im Karten-Menü)
+
+**Aufbau (G, Bild):** Kopf = feiner Griff mit Reisenamen; **Ziehen nach unten** öffnet den Bereich von oben „Reise und Darstellung“ (Reiter: Reise wählen mit Suche, Darstellung **Orte · Highlights · Fotos · Alle**, Filter alle besuchten/noch nicht bewertet, Sichtbarkeit) · Tage als Gruppen: Tageskreis, „Tag 2 · Sa 12.12.“, „2 Orte ⌄“ (Tipp klappt zu/auf), Karte-Knopf (Tag auf der Karte) · Zeilen: Foto, Name, „Kategorie · n Fotos“, Bewertung, ›.
+
+| Element / Geste | Wirkung | Web | iPhone |
+| --- | --- | --- | --- |
+| Zeile antippen | Ort-Details | `09` · lsopen · C | ✅ |
+| Foto antippen | Galerie | `09` · lsph · C | ✅ |
+| Wischen **rechts → links** | Knöpfe **Karte** und **Sichtbarkeit** | `09` · lsgo/placevispick · C | ❌ |
+| Tag-Kopf antippen | einklappen | `09` · lsfold · C | ⚠️ prüfen |
+| Karte am Tag | Tag auf der Karte | `09` · lsday · C | ⚠️ prüfen |
+| Bewerten | Menü Bewertung | `09` · ratepick · C | ⚠️ prüfen |
+| Griff nach unten ziehen | Bereich von oben „Reise und Darstellung“ | `27` · fbopen/fbtab · C | ⚠️ iPhone: Picker „Anzeige“ |
+| Reise wählen | Liste mit Suche (ab 6) | `09` · lstrippick/lstrip · C | ⚠️ prüfen |
+| Stift (Ansicht) | Bearbeiten | `17` · edPen · C | ⚠️ prüfen |
+
+## 7.5 Ziele (Orte für später, auch ohne Reise)
+
+**Liste** (Profil › Ziele): je Ziel Bild, Name, „n gemerkt“; **+ Neues Ziel** (Stadt, Region oder Land), **Liste importieren** (Google Maps Takeout, KML, GPX, CSV).
+**Zielseite:** Kopf mit Zahnrad · **Karte** · **Reise planen** · **Ziel ankündigen** / Tipps · Link oder Name einfügen (Google Maps, Apple Maps, Instagram/TikTok → Treffer „Merken“) · Kategorien-Filter (Zurücksetzen) · **Gemerkt** und **Besucht auf Reisen** („Alle anzeigen“), Reisen zu diesem Ziel · Teilen (Link `lkzshare`), mit Freunden teilen (Eingeladene, Zurückziehen, Entfernen).
+**Einstellungen:** Name und Gebiet (Gebiete hinzufügen/entfernen), Titelbild, Ziel löschen/verlassen. Ort aus Ziel entfernen (×), verschieben in anderes Ziel.
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Liste, neues Ziel, Zielseite mit Gemerkt/Besucht, Kategorie | `07` · z* · C | ✅ `Gemerkt/ZieleSeite` |
+| Liste importieren (Takeout/KML/GPX/CSV) | `07` · zimp/ziPop · C | ❌ |
+| Link/Name einfügen (Maps, Instagram, TikTok) | `07` · zLinkRender/zlkadd · C | ❌ prüfen |
+| Ziel teilen (Mitglieder) | `07` · zShareHTML · C | ❌ prüfen |
+| Ziel ankündigen | `09e` · anopen · C | ⚠️ prüfen |
+| Reise planen aus Ziel | `07` · zplan/zsplan · C | ⚠️ prüfen |
+| Stöbern (Welt ohne Reise: Karte frei, ÖPNV/Bezirke nach Ausschnitt) | `07` · brw/zsclose · C | ✅ Welt-Ansicht |
+
+## 7.6 Fotos (Galerie, Vollbild)
+
+**Vollbild:** wischen links/rechts, nach unten wegziehen schließt (flüssig), kein Seitenzoom; Pinch zoomt das Foto. Unten/rechts: **Gefällt mir**, **Kommentare**, **Auf der Karte**, **Im Chat schicken**, **Mehr** (Text zum Foto, Zuordnen = anderem Ort/Tag, In Fotos sichern, Foto löschen mit Rückfrage), **Sichtbarkeit** (Privat · Reise · Freunde · Alle). Markierte Personen. Erneut laden bei Fehler.
+
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Vollbild, Wischen, nach unten schließen | `16`/`08` · T („Wischen nach unten schließt jede Foto-/Story-Vollansicht“) | ✅ `FotoGalerie` |
+| Gefällt mir, Kommentare, Im Chat schicken | `16` · phlike/pvcm/phsend · C | ✅ `FotoSozial`/`FotoKommentare` |
+| Mehr: Text, Zuordnen, Sichern, Löschen | `16` · phmore/phmoveto/capedit · C | ✅ |
+| Sichtbarkeit je Foto | `16` · itemvispick · C | ✅ |
+| Fotos hinzufügen (Kamera, Mediathek, Aufnahmeort aus Metadaten) | `16` · libpick/libexif · C | ✅ `FotoHochladen` |
+
+## 7.7 Kommentare (Orte und Fotos, wie Instagram)
+
+Liste mit Profilbild, Name, Text, Zeit, **Herz** je Kommentar, **Antworten** (Faden, „weitere Antworten ansehen“), **Melden** (fremde) / **Löschen** (eigene), Emoji-Leiste, @Erwähnungen von Mitreisenden, Schalter **„Auch für Freunde“** (eigener Kommentar bei veröffentlichtem Ort), Antwort abbrechen.
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Kommentare mit Herz, Antworten, Melden/Löschen, Emoji, @ | `16`/`06` · cm* · T | ✅ `FotoKommentare`/`OrtKommentare` (Emoji-Leiste, „Auch für Freunde“ prüfen) |
+
+## 7.8 Veröffentlichen (Sichtbarkeit von Orten)
+
+Sichtbarkeit je Ort: **Privat · Reise** (Standard) **· Freunde · Alle** (mit Rückfrage); Inhalt nie sichtbarer als der Ort; Veröffentlichen erst nach Besuch; Freigabe an einzelne Personen (`privto`); Standard-Sichtbarkeit in den Einstellungen.
+| Funktion | Web | iPhone |
+| --- | --- | --- |
+| Sichtbarkeit wählen (mit Rückfrage bei Alle) | `04` · placevis/placevispick · C | ✅ `Entdecken/Veroeffentlichen` |
+| Freigabe an einzelne Personen | `04` · privto/privtopick · C | ❌ prüfen |
+
+---
+
+## Fehlliste iPhone (Entdecken/Suche/Besucht/Ziele) → Thread „Fotos und Profil“ bzw. „Wunschliste und Rückblick“ (Ziele)
+
+1. Besucht: Wischen rechts→links „Karte“ und „Sichtbarkeit“, Bereich von oben „Reise und Darstellung“, Tage einklappen – ❌/⚠️
+2. Suche (Leiste): Personen, Reisen, Orte aus allen Reisen, Empfehlungen – prüfen
+3. Ziele: Liste importieren, Link/Name einfügen, Ziel teilen – ❌
+4. Veröffentlichen: Freigabe an einzelne Personen – prüfen
+5. Entdecken: Video-Steuerung, Herunterziehen, Tipps holen – prüfen

@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import FirebaseAuth
 import YovamoKern
 
 // Zuständig: Thread „Fotos und Profil in der iPhone-App bauen“.
@@ -167,6 +168,7 @@ private struct Bedienung: View {
 
     @Environment(\.reiseAufKarte) private var aufKarte
     @State private var textAuf = false
+    @State private var chatOffen = false
 
     /// Ort und Tag des Fotos (nur mit Reise-Modell bekannt)
     private var ortId: String? { bearbeitbar.flatMap { FotoBearbeiten.ort($0.reise.roh, foto: $0.foto) } }
@@ -230,6 +232,11 @@ private struct Bedienung: View {
             if sozial, case let .reise(r, f) = quelle { zaehler.beobachten(reise: r, foto: f) }
         }
         .onDisappear { zaehler.stoppen() }
+        .sheet(isPresented: $chatOffen) {
+            if case let .reise(r, f) = quelle {
+                FotoAnChatSenden(uid: Auth.auth().currentUser?.uid ?? "", reise: r, foto: f)
+            }
+        }
         .alert("Text zum Foto", isPresented: $textFrage) {
             TextField("Text", text: $textEntwurf, axis: .vertical)
             Button("Abbrechen", role: .cancel) {}
@@ -313,9 +320,8 @@ private struct Bedienung: View {
                 Seitenknopf(symbol: "bubble.right", zahl: zaehler.kommentare, aktion: kommentare, name: "Kommentare")
             }
             if case .reise = quelle {
-                // Web: phsend (Foto im Chat schicken) – in der App noch ohne Foto-Nachricht
-                Seitenknopf(symbol: "paperplane", zahl: 0, aktion: { hinweis = "Fotos im Chat schicken ist noch nicht verfügbar." },
-                            name: "Im Chat schicken", ohneZahl: true)
+                // Web: phsend (Foto im Chat schicken) – Blatt aus dem Chat-Thread (FotoAnChatSenden)
+                Seitenknopf(symbol: "paperplane", zahl: 0, aktion: { chatOffen = true }, name: "Im Chat schicken", ohneZahl: true)
             }
             if case let .reise(rid, _) = quelle, let k = tagSchluessel, let a = aufKarte {
                 // Web: phmap – Karte an Reise und Tag des Fotos

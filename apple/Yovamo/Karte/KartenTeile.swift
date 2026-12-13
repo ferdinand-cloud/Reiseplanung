@@ -436,7 +436,8 @@ struct KartenBereich: View {
                 case .plan:
                     if let r = seite.reiseModell.reise {
                         NavigationStack {
-                            TagesplanSeite(reise: r, start: seite.aktuellerTag ?? r.tage.first?.schluessel ?? heuteSchluessel(), beobachter: seite.istBeobachter)
+                            TagesplanSeite(reise: r, start: seite.aktuellerTag ?? r.tage.first?.schluessel ?? heuteSchluessel(), beobachter: seite.istBeobachter,
+                                           imKartenBereich: { seite.bereichBindung.wrappedValue = nil })
                         }
                         .environment(seite.reiseModell)
                     }
