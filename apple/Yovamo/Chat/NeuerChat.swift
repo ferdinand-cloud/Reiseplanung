@@ -152,7 +152,8 @@ struct NeuerChatSeite: View {
     @State private var sendet = false
     @State private var fehler: String?
     @FocusState private var textFokus: Bool
-    /// Breite der Seite: das Feld „An:“ füllt die Zeile neben Zurück wie die Web-App (principal wäre sonst nur so breit wie der Inhalt)
+    /// Breite der Seite: das Feld „An:“ füllt die Zeile neben Zurück wie die Web-App (feste Breite; links als topBarLeading
+    /// rutschte es zu breit ins „…“-Menü, Bild 13.12.)
     @State private var breite: CGFloat = 390
     @FocusState private var fokus: Bool
     private var freunde: FreundeModell { .shared }
@@ -209,7 +210,7 @@ struct NeuerChatSeite: View {
         .ohneLeiste()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItem(placement: .principal) {
                 HStack(spacing: 6) {
                     Text("An:").foregroundStyle(Farbe.leise)
                     TextField("Name", text: $name)
@@ -220,7 +221,7 @@ struct NeuerChatSeite: View {
                         .onSubmit { if treffer.count == 1 { oeffnen(ChatKennung.zweier(modell.ich, treffer[0])) } }
                 }
                 .padding(.horizontal, 14)
-                .frame(width: max(180, breite - 92), height: 38, alignment: .leading)
+                .frame(width: max(160, breite - 120), height: 38, alignment: .leading)
                 .glassEffect(.regular.interactive(), in: Capsule())
             }
             .sharedBackgroundVisibility(.hidden)
