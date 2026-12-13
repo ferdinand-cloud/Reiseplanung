@@ -54,9 +54,10 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Fotos und Profil in der iPhone-App bauen](zu-testen/2026-12-13-iphone-fotos-profil.md) – iPhone-App (Xcode/Simulator, Stand f1e7b16) – Fotos im Vollbild (Zoom, nach unten wischen, Kommentare), eigenes und fremdes Profil, Reisepass, Entdecken, Stories; Melden/Blockieren, Rechtliches, Konto löschen erst nach Freigabe der Function · iPhone-App
 - [Planer und Tagesplan in der iPhone-App bauen](zu-testen/2026-12-13-iphone-planer.md) – iPhone-App (Xcode) › Profil › Reise antippen: Reiseseite, Planer, Tag öffnen, Weg antippen (Etappen-Menü), Platzhalter, Unterkünfte, Zahnrad · Stand 4473646
 
-## In Arbeit (2)
+## In Arbeit (3)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
+- [Chat in der iPhone-App: Lücken zur Web-App schließen](in-arbeit/2026-12-13-iphone-chat-luecken.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFHWibmJZpMrzsHftUhUidUT))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
