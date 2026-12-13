@@ -40,7 +40,7 @@ final class AnkuendigenModell {
     var heute: String { heuteSchluessel() }
 
     func starten(ich: String) {
-        guard FirebaseStart.bereit, !ich.isEmpty, self.ich != ich else { return }
+        guard FirebaseStart.an, !ich.isEmpty, self.ich != ich else { return }
         stoppen()
         self.ich = ich
         horcher.append(plaene().addSnapshotListener { [weak self] q, _ in

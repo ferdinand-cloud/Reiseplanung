@@ -119,3 +119,15 @@ private struct AnkuendigenAuswahlVorschau: View {
         NavigationStack { AnkuendigenAuswahl(auswahl: $auswahl, gruppen: $gruppen) }
     }
 }
+
+// Xcode-Canvas: dieselben Seiten wie im Bildvergleich
+#Preview("Neue Story") { teilenVorschau("teilen-story-neu") ?? AnyView(Text("fehlt")) }
+#Preview("Neue Story leer") { teilenVorschau("teilen-story-leer") ?? AnyView(Text("fehlt")) }
+#Preview("Reise ankündigen") { teilenVorschau("teilen-ankuendigen") ?? AnyView(Text("fehlt")) }
+#Preview("Wer sieht es") { teilenVorschau("teilen-ankuendigen-auswahl") ?? AnyView(Text("fehlt")) }
+#Preview("Tipps") { teilenVorschau("teilen-tipps") ?? AnyView(Text("fehlt")) }
+#Preview("Tipp schicken") { teilenVorschau("teilen-tipp-schicken") ?? AnyView(Text("fehlt")) }
+#Preview("Ankündigung ansehen") { teilenVorschau("teilen-ankuendigung-freund") ?? AnyView(Text("fehlt")) }
+#Preview("Freunde planen") { teilenVorschau("teilen-freunde-planen") ?? AnyView(Text("fehlt")) }
+#Preview("Highlight: Fotos") { teilenVorschau("teilen-highlight-fotos") ?? AnyView(Text("fehlt")) }
+#Preview("Highlight: Titel") { teilenVorschau("teilen-highlight-titel") ?? AnyView(Text("fehlt")) }

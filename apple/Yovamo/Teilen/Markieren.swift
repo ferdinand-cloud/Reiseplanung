@@ -58,7 +58,7 @@ final class MarkierenModell {
     }
 
     func starten(ich: String) {
-        guard FirebaseStart.bereit, !ich.isEmpty, self.ich != ich else { return }
+        guard FirebaseStart.an, !ich.isEmpty, self.ich != ich else { return }
         horcher?.remove()
         self.ich = ich
         horcher = Self.verzeichnis(ich).order(by: "at", descending: true).limit(to: 300).addSnapshotListener { [weak self] q, _ in
