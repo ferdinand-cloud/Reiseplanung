@@ -214,7 +214,7 @@ struct ReiseCountdown: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(titel) – Tagesplan öffnen")
                 Spacer(minLength: 0)
-                Button(role: .close) { schliessen() }
+                Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                     .buttonStyle(.glass)
             }
             if tage.count > 1 && tage.count <= 14 {

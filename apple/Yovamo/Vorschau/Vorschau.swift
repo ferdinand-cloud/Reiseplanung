@@ -78,3 +78,19 @@ struct KartenVorschau: View {
             }
     }
 }
+
+/// Vorschau einer Seite, die in der App per Push erscheint: zeigt sie mit ‹ Zurück wie im echten Ablauf
+struct VorschauGeschoben<Inhalt: View>: View {
+    var titel = "Zurück"
+    @ViewBuilder let inhalt: () -> Inhalt
+    @State private var offen = false
+
+    var body: some View {
+        NavigationStack {
+            Color.clear
+                .navigationTitle(titel)
+                .navigationDestination(isPresented: $offen) { inhalt() }
+                .onAppear { offen = true }
+        }
+    }
+}

@@ -44,6 +44,9 @@ struct KarteSeite: View {
     @State private var wartenderTag: String??
     /// Plus-Fächer offen (Web: #addMenu.kvfan); Karte dahinter unscharf, Tipp daneben schließt
     @State private var plusOffen = false
+    @State private var mediathekOffen = false
+    @State private var kameraOffen = false
+    @State private var plusStand: FotoFortschritt?
 
     nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { ort.id } }
 
@@ -76,6 +79,15 @@ struct KarteSeite: View {
                     if let k = kopf { ReiseWegZiel(weg: w, kopf: k, modell: modell, beobachter: beobachter) }
                 }
                 .modifier(KartenBlaetter(seite: self))
+                .mediathekImport(modell, offen: $mediathekOffen)
+                .fullScreenCover(isPresented: $kameraOffen) {
+                    KameraAufnahme { bild in
+                        kameraOffen = false
+                        if let bild { fotoAufgenommen(bild) }
+                    }
+                    .ignoresSafeArea()
+                }
+                .fotoFortschritt($plusStand)
                 .modifier(KartenStart(seite: self))
                 .overlay {
                     if reisen.laedt && vorschau == nil { ProgressView() }
@@ -337,6 +349,42 @@ struct KarteSeite: View {
         .padding(.bottom, 12)
     }
 
+    /// Plus-Fächer (Web: camshot · libpick · locset)
+    private func plusAktion(_ a: PlusAktion) {
+        guard modell.darfSchreiben else {
+            plusStand = FotoFortschritt(text: "Als Beobachter kannst du nichts hinzufügen.", fertig: true, fehler: true)
+            return
+        }
+        switch a {
+        case .foto:
+            if UIImagePickerController.isSourceTypeAvailable(.camera) { kameraOffen = true }
+            else { plusStand = FotoFortschritt(text: "Keine Kamera verfügbar.", fertig: true, fehler: true) }
+        case .mediathek:
+            mediathekOffen = true
+        case .standort:
+            plusStand = FotoFortschritt(text: "Standort setzen: noch nicht verfügbar", fertig: true)
+        }
+    }
+
+    /// Kamera-Foto: Fotospot am aktuellen Standort im Plan von heute (Web: camShot → camTarget)
+    private func fotoAufgenommen(_ bild: UIImage) {
+        plusStand = FotoFortschritt(text: "Foto wird eingeordnet …")
+        Task {
+            guard let roh = bild.jpegData(compressionQuality: 0.95),
+                  let datei = await Task.detached(priority: .userInitiated, operation: { FotoDatei.aus(roh) }).value else {
+                plusStand = FotoFortschritt(text: FotoHochladen.Fehler.nichtLesbar.errorDescription ?? "", fertig: true, fehler: true)
+                return
+            }
+            let ort = await EinmalStandort().holen()
+            do {
+                _ = try await FotoHochladen.alsFotospots(modell, dateien: [datei], mitMetadaten: false, standort: ort)
+                plusStand = FotoFortschritt(text: "Fotospot angelegt", fertig: true)
+            } catch {
+                plusStand = FotoFortschritt(text: (error as? LocalizedError)?.errorDescription ?? "Foto nicht gespeichert.", fertig: true, fehler: true)
+            }
+        }
+    }
+
     private func standortZeigen() {
         if let i = FreundeStandort.shared.ich {
             steuerung.fliegen(zu: i, meter: 1500)
@@ -350,7 +398,7 @@ struct KarteSeite: View {
     private var untenLeiste: some View {
         KartenUnten(gemerktZahl: modell.reise.map { r in r.orte.values.filter { r.tag(von: $0.id) == nil && !$0.istPlatzhalter }.count } ?? 0,
                     suchen: { bereich = .suche }, gemerkt: { bereich = .gemerkt }, tagebuch: { bereich = .plan },
-                    plusOffen: $plusOffen)
+                    plusOffen: $plusOffen, plusAktion: plusAktion)
             .padding(.horizontal, 12)
             .padding(.bottom, 6)
     }

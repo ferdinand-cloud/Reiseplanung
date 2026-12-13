@@ -116,7 +116,7 @@ private struct AnkuendigenAuswahlVorschau: View {
     @State private var auswahl: Set<String> = []
     @State private var gruppen: Set<String> = ["g1"]
     var body: some View {
-        NavigationStack { AnkuendigenAuswahl(auswahl: $auswahl, gruppen: $gruppen) }
+        VorschauGeschoben(titel: "Reise ankündigen") { AnkuendigenAuswahl(auswahl: $auswahl, gruppen: $gruppen) }
     }
 }
 
