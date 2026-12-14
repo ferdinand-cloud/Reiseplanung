@@ -18,6 +18,9 @@ struct BeobachterKarte: View {
     var aktion: (Aktion) -> Void
 
     @State private var galerie: GalerieWahl?
+    /// „Ansehen“: das Neue als Story (Web obsSlides, „Neu von …“), sonst die ganze Reise als Story
+    @State private var neuStory: StoryStapel?
+    @State private var reiseStory = false
     @State private var chat: ChatZielId?
     @State private var herz: Bool?
     @State private var herzRechte: FotoRechte?
@@ -44,6 +47,12 @@ struct BeobachterKarte: View {
             FotoGalerie(reise: kopf.id, fotos: g.fotos, aktuell: g.start)
         }
         .fullScreenCover(item: $chat) { z in ReisechatVollbild(cid: z.id) }
+        .fullScreenCover(item: $neuStory) { s in StoryAnsicht(stapel: [s], aktuell: s.id) }
+        .fullScreenCover(isPresented: $reiseStory) {
+            if let r = modell.reise.reise {
+                ReiseStory(rb: ReiseRueckblick(reise: r, ich: uid, besitzer: kopf.besitzer), mitreisende: [], beobachter: true, pdf: {})
+            }
+        }
         .task(id: oberstesFoto) { await herzLaden() }
     }
 
@@ -156,7 +165,7 @@ struct BeobachterKarte: View {
         return VStack(alignment: .leading, spacing: 12) {
             kopfzeile(titel: "\(wer) ist wieder zurück", unter: unter)
             if let f = alle.first {
-                Button { galerie = GalerieWahl(fotos: alle.reversed().map(\.foto), start: alle.last!.foto) } label: {
+                Button { reiseStory = true } label: {
                     ZStack {
                         FotoFlaeche(quelle: .reise(reise: kopf.id, foto: f.foto), kante: 400)
                         Color.black.opacity(0.25)
@@ -230,8 +239,13 @@ struct BeobachterKarte: View {
         return HStack(spacing: 0) {
             if !ohneAnsehen {
                 rundKnopf("Ansehen", "play.fill", haupt: true) {
-                    let l = ansehen.isEmpty ? alle.map(\.foto) : ansehen
-                    if let s = l.last { galerie = GalerieWahl(fotos: l.reversed(), start: s) } else { aktion(.reiseZeigen) }
+                    // Web obsView: Neues als Story (älteste zuerst), sonst die Reise-Story
+                    let neu = alle.filter { ansehen.contains($0.foto) }.reversed()
+                    if neu.isEmpty { reiseStory = true } else {
+                        neuStory = StoryStapel(id: kopf.id, person: kopf.besitzer, titel: "Neu von \(wer)",
+                                               bilder: neu.map { f in StoryBild(quelle: .reise(reise: kopf.id, foto: f.foto),
+                                                                                ort: r.orte[f.ort]?.name, um: f.zeit) })
+                    }
                     StartModell.gesehenSetzen(kopf.id)
                 }
             }
