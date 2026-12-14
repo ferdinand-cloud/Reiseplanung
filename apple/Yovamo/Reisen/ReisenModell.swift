@@ -8,6 +8,8 @@ import YovamoKern
 @Observable
 final class ReisenModell {
     private(set) var reisen: [ReiseKopf] = []
+    /// Gelöschte (archivierte) eigene Reisen – „Gelöschte Reisen“ (Web Reisen-Seite › Archiv, `triprestore`)
+    private(set) var geloeschte: [ReiseKopf] = []
     private(set) var laedt = true
     private(set) var fehler: String?
 
@@ -29,6 +31,8 @@ final class ReisenModell {
                     self.fehler = nil
                     let alle = schnappschuss?.documents.map { ReiseKopf(id: $0.documentID, felder: $0.data()) } ?? []
                     self.reisen = ReiseKopf.sortiert(ReiseKopf.sichtbar(alle), heute: heuteSchluessel())
+                    self.geloeschte = alle.filter { $0.archiviert && !$0.geloescht && !$0.istZiel && $0.besitzer == uid }
+                        .sorted { ($0.geaendert ?? .distantPast) > ($1.geaendert ?? .distantPast) }
                 }
             }
     }

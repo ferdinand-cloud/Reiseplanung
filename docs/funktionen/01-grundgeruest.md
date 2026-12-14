@@ -70,7 +70,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 | 2 | Besucht | Liste mit Punkten | `navlist` | Besucht-Liste (Orte/Highlights/Fotos) | G | ⚠️ Knopf in der Karte statt Reiter (Entscheidung 13.12. 16:31) – `Karte/BesuchtListe.swift` |
 | 3 | Entdecken | Kompass | `navdisc` | Entdecken-Seite | G | ✅ Reiter |
 | 4 | Suche | Lupe (nie gefüllt) | `navsrch` | Suche-Seite | G | ✅ runde Suche (`role: .search`) |
-| 5 | Chats | Sprechblase + Zahl ungelesen (`#chBadge`) | `navchat` | Chat-Übersicht | G | ⚠️ Reiter ohne Zahl ungelesen (`Haupt/Hauptseiten.swift` hat nur am Profil `.badge`) |
+| 5 | Chats | Sprechblase + Zahl ungelesen (`#chBadge`) | `navchat` | Chat-Übersicht | G | ✅ `.badge(ChatModell.shared.ungelesenAnzahl)` (`Haupt/Hauptseiten.swift`) |
 | 6 | Mitteilungen | Glocke + Zahl (`#bellN`) | `bell` | Mitteilungen-Seite; blendet laufende Meldung aus | G | ⚠️ Glocke im Profil, Zahl als Badge am Profil-Reiter (Entscheidung 13.12.) |
 | 7 | Profil | eigenes Profilbild (`#tbAv`) | `navprof` | eigenes Profil | G | ⚠️ Symbol statt Profilbild |
 
@@ -151,4 +151,4 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 7. Zwischen den Hauptseiten wischen – ❌ (nur mit Entscheidung, TabView kann es nicht)
 8. ~~Logo-Start statt leerer Ladeanzeige~~ ✅ 14.12. (Startbildschirm + `LogoStart`)
 9. Profil-Reiter mit eigenem Profilbild – ⚠️
-10. Zahl ungelesener Chats am Reiter Chats – ❌
+10. ~~Zahl ungelesener Chats am Reiter Chats~~ ✅ 14.12. (`Haupt/Hauptseiten` `.badge(ChatModell.shared.ungelesenAnzahl)`)

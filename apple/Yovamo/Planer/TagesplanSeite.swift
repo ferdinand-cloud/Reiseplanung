@@ -25,6 +25,8 @@ struct TagesplanSeite: View {
     @State private var rueckgaengig: AlteReihenfolge?
     @State private var loeschen: Ort?
     @State private var erledigteZeigen = false
+    /// Ansicht (Web 3.9 Tagesablauf): Schalter „Erledigte ausblenden“
+    @State private var erledigteAusblenden = false
     private let infos = OrtInfoDienst.shared
     @State private var rueckblick = false
     @State private var spaeterHinweis = false
@@ -111,7 +113,7 @@ struct TagesplanSeite: View {
             TagWahlBlatt(reise: reise, ort: o) { k in reiseAendern(.stoppAufTag(ort: o.id, tag: k), modell, frage: $frage, meldung: $meldung) }
         }
         .sheet(isPresented: $gemerktOffen) {
-            GemerktBlatt(reise: reise, tag: tag) { o in
+            GemerktBlatt(reise: reise, tag: tag, dazwischen: { o, i in dazwischenEinplanen(o, i) }) { o in
                 reiseAendern(.einplanen(ort: o.id, tag: tag), modell, frage: $frage, meldung: $meldung)
                 geschlossenPruefen(o, tag)
                 // Web: Meldung mit Rückgängig nach dem Einplanen
@@ -413,7 +415,7 @@ struct TagesplanSeite: View {
         let alle = reise.planZeilen(t.schluessel, beobachter: beobachter)
         // Web `hidedone`: im Planen sind Erledigte von selbst eingeklappt, Zeile „n erledigt · zeigen“ klappt sie auf
         let fertig = Set(reise.echteStopps(t.schluessel).filter { reise.erledigt($0.id) }.map(\.id))
-        let einklappen = kannAendern && !erledigteZeigen && !fertig.isEmpty
+        let einklappen = !fertig.isEmpty && (kannAendern ? !erledigteZeigen : erledigteAusblenden)
         let zeilen = einklappen ? alle.filter { z in
             switch z {
             case .stopp(let o, _): return !fertig.contains(o.id)
@@ -433,6 +435,16 @@ struct TagesplanSeite: View {
             }.frei() }
         } else {
             Section {
+                if !kannAendern && !fertig.isEmpty {
+                    Toggle(isOn: $erledigteAusblenden.animation(.smooth)) {
+                        Text("Erledigte ausblenden").font(.system(size: 15)).foregroundStyle(Farbe.text)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .listRowInsets(EdgeInsets())
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
+                }
                 if kannAendern && !fertig.isEmpty {
                     Button { withAnimation(.smooth) { erledigteZeigen.toggle() } } label: {
                         HStack(spacing: 10) {
@@ -461,6 +473,25 @@ struct TagesplanSeite: View {
                         .modifier(StoppWischen(zeile: z, an: kannAendern, erledigt: { reise.erledigt($0) },
                                                gemerkt: { o in zuGemerkt(o, t) }, loeschen: { loeschen = $0 }))
                 }
+            }
+        }
+    }
+
+    /// Web „Dazwischen“: einplanen (Kern wählt die Stelle), dann an Stelle `i` setzen; Rückgängig nimmt ihn wieder heraus
+    private func dazwischenEinplanen(_ o: Ort, _ i: Int) {
+        guard let m = modell else { return }
+        let k = tag
+        Task {
+            if let f = await m.aendern(.einplanen(ort: o.id, tag: k)) { meldung = f; return }
+            var l = m.reise?.roh["order"]?[k]?.textListe ?? []
+            let neu = o.id
+            guard let alt = l.firstIndex(of: neu) else { return }
+            l.remove(at: alt)
+            l.insert(neu, at: min(i, l.count))
+            meldung = await m.aendern(.reihenfolge(tag: k, ids: l))
+            geschlossenPruefen(o, k)
+            withAnimation(.smooth) {
+                rueckgaengig = AlteReihenfolge(tag: k, ids: [], text: "„\(o.name)“ eingeplant", wiederEntfernen: neu)
             }
         }
     }

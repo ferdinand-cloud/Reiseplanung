@@ -183,7 +183,7 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 | --- | --- | --- | --- |
 | Tag-Kapsel | Tag wählen (Roadtrip: erster passender Tag vorgewählt) | `18` · plankday · C | ⚠️ iPhone: Tag wählen als Liste |
 | Ans Ende | plant am Ende ein, Meldung mit Rückgängig; Einplanen ploppt auf der Karte | `18` · planend/planDo · T | ✅ |
-| Dazwischen | Karte/Plan zeigt Einfügestellen, Tipp auf die Stelle | `18` · planins/openPlanIns · C | ❌ |
+| Dazwischen | Karte/Plan zeigt Einfügestellen, Tipp auf die Stelle | `18` · planins/openPlanIns · C | ⚠️ `TagesplanBlaetter.swift` GemerktBlatt: Halten am Ort › „Dazwischen“ › „Am Anfang“/„Nach …“, Meldung mit Rückgängig (13.12.); in GemerktListe (Wunschliste-Thread) noch nicht |
 | Als Alternative für Platzhalter | fügt als Alternative hinzu | `18` · planslot · T | ⚠️ prüfen |
 | Schon eingeplant am Tag | Meldung „… ist am … schon eingeplant“ | `18` · revisitAsk · C | ⚠️ prüfen |
 
@@ -196,7 +196,7 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 | --- | --- | --- | --- |
 | Eintrag antippen | Ort-Detail mit Fotos/Notiz/Kommentaren | `18` · jopen · T | ✅ |
 | Gruppe aufklappen | zeigt die Spots der Gruppe | `18` · jgtoggle · C | ❌ |
-| Erledigte ausblenden | Schalter | `18` · hidedone · T („Ansicht: Tagesablauf …“) | ❌ |
+| Erledigte ausblenden | Schalter | `18` · hidedone · T („Ansicht: Tagesablauf …“) | ✅ `TagesplanSeite.swift` (erledigteAusblenden, in der Ansicht oben im Plan) 13.12. |
 | Alle Tage | je Tag Kopf (Tipp = Tag öffnen), Highlight, Erledigtes, Notizen | `16` · renderAllDays · T | ⚠️ prüfen |
 
 ## 3.10 Gruppen am Tag (Spots zusammenfassen)
@@ -218,11 +218,11 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 4. ~~Plan-Bereich: Halten, dann ziehen = umsortieren~~ – ✅ 13.12. (iOS-Ziehen, inkl. Start-/End-Hotel)
 5. ~~Plan-Bereich: Wischen links→rechts Gemerkt, rechts→links Löschen~~ – ✅ 13.12. (iOS-Wischaktionen, Löschen mit Rückfrage)
 6. **Rückgängig** nach Löschen/Umsortieren/Einplanen (Meldung) – ⚠️ Umsortieren, Zurück zu Gemerkt und Einplanen aus Gemerkt ✅ (13.12.); Löschen am iPhone mit Rückfrage statt Rückgängig
-7. ~~Erledigte im Planen eingeklappt („n erledigt · zeigen“)~~ ✅ 13.12.; offen: Schalter „Erledigte ausblenden“ im Tagesablauf (Ansicht)
+7. ~~Erledigte im Planen eingeklappt („n erledigt · zeigen“) und Schalter „Erledigte ausblenden“ in der Ansicht~~ ✅ 13.12.
 8. Route am Stopp öffnet **eigene Navigations-Vorschau** statt Apple Karten – ⚠️ (Abhängigkeit 02 Navigation)
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
 10. ~~Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus~~ ⚠️ 14.12. im ⋯ des kompakten Plans (Karte); offen: auch im Tag-Menü des Planers
-11. Einplanen „Dazwischen“ (Einfügestelle wählen) – ❌
+11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste offen (Thread Wunschliste)
 12. Gemerkt: Ordnen nach Bezirk/Gruppe, Filter Bezirke/Gruppe/Liste, Link-Liste empfangen, „Als Hotel übernehmen“ – ❌/⚠️
 13. Gruppen am Tag (Kopf, Bearbeiten, Vorschlag, auf Tag legen, teilen) – ❌
 14. Tagesablauf: Gruppen aufklappbar – ❌

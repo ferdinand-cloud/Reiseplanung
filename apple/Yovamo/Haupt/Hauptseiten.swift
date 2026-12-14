@@ -32,6 +32,7 @@ struct Hauptseiten: View {
             Tab("Chats", systemImage: "bubble.left", value: .chats) {
                 ChatSeite(uid: uid, reisen: reisen)
             }
+            .badge(ChatModell.shared.ungelesenAnzahl)   // ungelesene Chats ohne Archiv/Gelöschte (Web chBadge, Chat-Thread)
             Tab("Profil", systemImage: "person.crop.circle", value: .profil) {
                 ProfilSeite(uid: uid, reisen: reisen)
             }

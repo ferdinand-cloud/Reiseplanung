@@ -123,6 +123,12 @@ final class ChatModell {
         ChatLogik.ungelesen(c, ich: ich, chread: gelesen[c.id] ?? 0) || einstellung(c).ungelesenMarkiert
     }
 
+    /// Zahl am Reiter „Chats“ (chBadge): ungelesene Chats ohne archivierte und gelöschte
+    var ungelesenAnzahl: Int {
+        let l = liste
+        return (l.fixiert + l.haupt).filter { ungelesen($0) }.count
+    }
+
     func gelesenBis(_ c: Chat) -> Int64 { ChatLogik.gelesen(c, chread: gelesen[c.id] ?? 0) }
 
     func stumm(_ c: Chat) -> Bool { einstellung(c).stumm == true }
