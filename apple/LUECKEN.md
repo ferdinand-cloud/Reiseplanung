@@ -21,7 +21,7 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [x] | Liste „Besucht“ (Orte/Highlights/Fotos) als Knopf in der Karte; Suche-Reiter (Orte: 08f87c37) | 17, 07 | Haupt |
 | [x] | Mitteilungen als Knopf im Profil (Ferdinand 13.12.: kein eigener Reiter) – Glocke mit Zahl, Anfragen annehmen/ablehnen, Wischen gelesen/löschen | 08g, Mitteilungen | Fotos/Profil |
 | [x] | Mitreisende/Beobachter einladen, Rollen, Reise verlassen ✓ 320d2e5, Freunde mit einem Tipp 428bfd76 (per Chat: Chat-Thread mit PersonenVerwalten.einladen) | 04, Reise-Einstellungen | Planer |
-| [x] | Planer: Reiseziel hinzufügen/entfernen (Ziel-Menü „Ziel entfernen“ mit Rückfrage) – e986bf89; „Auf der Karte zeigen“ im Ziel-Menü noch offen | 16 (plZielAdd, PLH-Menü) | Planer |
+| [x] | Planer: Reiseziel hinzufügen/entfernen (Ziel-Menü „Ziel entfernen“ mit Rückfrage) – e986bf89; „Auf der Karte zeigen“ im Ziel-Menü ✓ 14.12. | 16 (plZielAdd, PLH-Menü) | Planer |
 | [x] | Flüge eintragen/ändern/löschen (Planer-Knopf „Flug“, Flughafen-Suche, Buchungscode/Sitz privat in flB) | 16, 15-fluege | Planer |
 | [x] | Unterkünfte: gemerkte oder gesuchte Unterkunft für Nächte einplanen, ändern, „Nicht mehr gebucht“; Check-in/-out, Buchungsdaten privat (stayB) | 16 Unterkünfte-Reiter | Planer |
 | [x] | Tagesplan: Stopps per Ziehen umsortieren (⋯ › Reihenfolge ändern), Unterkunft am Tag verschieben (hfree), Anreisetag „Im Hotel starten“ (hsIn) | 16, hotel-verschiebbar | Planer |

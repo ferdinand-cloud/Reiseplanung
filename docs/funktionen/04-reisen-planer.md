@@ -54,6 +54,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Tag-Zeile | aufklappen: Stopps + **„Tag auf der Karte planen ›“** (Karte, Plan halbhoch) | `16` · pltog/plday · C | ✅ „Tag auf der Karte planen“ |
 | Ziel entfernen | aus Halten/Menü: Nächte frei, Tagespläne zurück zu Gemerkt | `16` · C | ✅ „Ziel entfernen“ + Rückfrage |
 | Ziel verschieben | Reihenfolge der Ziele | `16` · C | ✅ „Nach oben/Nach unten“ |
+| Ziel auf der Karte zeigen | Halten-Menü „Auf der Karte zeigen“ (PLH) | `16` · plhMenu · C | ✅ Kontextmenü am Ziel → Karte an der Reise, erster Tag des Ziels (`PlanerSeite`) 14.12. |
 | Leer | Hinweis „Reiseziele eintragen“ | `16` · zielHint · C | ✅ „Noch keine Reiseziele.“ |
 | Beobachter/Ansicht | nur lesen | `16` · isRO · C | ✅ |
 
