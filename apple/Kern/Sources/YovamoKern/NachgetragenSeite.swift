@@ -138,11 +138,12 @@ public enum NachgetragenSeite {
     }
 
     /// Eintrag für einen nachgetragenen Ort (`rnpAddPlace`); `quelle` = Herkunft einer Liste (`imp`)
-    public static func eintrag(name: String, kategorie: String, adresse: String, lage: Lage?, quelle: String? = nil) -> JSONWert {
+    public static func eintrag(name: String, kategorie: String, adresse: String, lage: Lage?, quelle: String? = nil, notiz: String = "") -> JSONWert {
         var p: [String: JSONWert] = ["n": .text(String((name.isEmpty ? "Ort" : name).prefix(80))),
                                      "c": .text(kategorie.isEmpty ? "sight" : kategorie), "addr": .text(adresse)]
         if let l = lage { p["la"] = .zahl(l.breite); p["lo"] = .zahl(l.laenge) }
         if let q = quelle, !q.isEmpty { p["imp"] = .text(q) }
+        if !notiz.isEmpty { p["note"] = .text(notiz) }
         return .objekt(p)
     }
 

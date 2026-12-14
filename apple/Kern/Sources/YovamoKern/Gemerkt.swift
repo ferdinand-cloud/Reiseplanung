@@ -29,7 +29,8 @@ public enum GemerktAenderung: Sendable, Equatable {
     case anlegen([GemerktNeu])
     /// Ort der Reise mit seinem gemerkten Ort im Ziel verknüpfen (`fp.zl = zid/pid` in `zielMerk`)
     case verknuepfen(ort: String, ziel: String)
-    /// Besuchte Orte einer nachgetragenen Reise anlegen (`rnpAddPlace`): wie `anlegen`, zusätzlich als besucht (`done`)
+    /// Besuchte Orte einer nachgetragenen Reise anlegen (`rnpAddPlace`): wie `anlegen`, zusätzlich als besucht (`done`);
+    /// eine Notiz im Eintrag (`note`, z. B. aus der Datei) landet wie im Web in `notes[id]`
     case nachtragen([GemerktNeu])
     /// Ziel bearbeiten (`zSaveEdit`): Name (höchstens 60 Zeichen) und Gebiete `orte[]`
     case zielBearbeiten(name: String, gebiete: [JSONWert])
@@ -85,6 +86,13 @@ public enum GemerktAenderung: Sendable, Equatable {
             var done = o["done"]?.objekt ?? [:]
             for n in neu where ReiseBearbeiten.ort(o, n.id) != nil { done[n.id] = .wahr(true) }
             o["done"] = .objekt(done)
+            for n in neu {
+                guard let t = n.eintrag["note"]?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty,
+                      var p = ReiseBearbeiten.ort(o, n.id) else { continue }
+                p["note"] = .text("")
+                ReiseBearbeiten.eintragSetzen(&o, "places", n.id, .objekt(p))
+                ReiseBearbeiten.eintragSetzen(&o, "notes", n.id, .text(String(t.prefix(2000))))
+            }
         case .anlegen(let neu):
             let liste = o["lists"]?.liste?.first?["id"] ?? .null
             for n in neu where ReiseBearbeiten.ort(o, n.id) == nil {
