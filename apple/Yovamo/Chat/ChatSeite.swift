@@ -378,6 +378,7 @@ struct FixierteChats: View {
     @Environment(\.chatOeffnen) private var oeffnen
 
     var body: some View {
+        ScrollView(.horizontal) {
         HStack(alignment: .top, spacing: 20) {
             ForEach(chats) { c in
                 // Knopf statt NavigationLink: mehrere NavigationLinks in EINER Listenzeile lösen beim Tippen alle aus
@@ -422,7 +423,14 @@ struct FixierteChats: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .containerRelativeFrame(.horizontal)
+        }
+        // Eigene (waagrechte) Scrollfläche statt nackter Listenzeile: sonst behandelt die Liste die Zeile als Ganzes –
+        // Antippen färbte die ganze Zeile grau, Halten zeigte keine Vorschau (Halten ging an die Zeile/das Ziehen,
+        // Ferdinand 14.12.2026). In der eigenen Fläche bekommen Kreise Tippen, Halten-Vorschau und Ziehen selbst.
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
     }
 }
 

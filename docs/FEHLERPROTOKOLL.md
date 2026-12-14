@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 14.12.2026 · iPhone-App: Fixierter Chat zeigt beim Halten keine Vorschau, Antippen färbt die ganze Zeile grau (Ferdinand, iPhone)
+
+**Meldung:** Chats › fixierte Kreise: Gedrückthalten zeigt keine Vorschau (anders als bei normalen Chat-Zeilen); Antippen eines Kreises hinterlegt die ganze Zeile grau.
+**Ursache (Code):** Die Kreise lagen direkt in EINER Zeile der `List`. Die Liste behandelt die Zeile als ein Ganzes: Tippen hebt die ganze Zelle hervor (grau, bei NavigationLinks erst recht), und das Halten ging an die Zelle bzw. an `.draggable` (Ziehen zum Sortieren) statt an das `contextMenu` mit Vorschau des einzelnen Kreises. Normale Chat-Zeilen haben je Zelle nur ein Element, dort passt es.
+**Lösung:** Kreise in eine eigene waagrechte `ScrollView` in der Zeile (`containerRelativeFrame`, federt nur bei Überbreite). Darin bekommen Kreise Tippen, Halten-Vorschau und Ziehen selbst, die Zelle wird nicht mehr hervorgehoben. Zusammen mit dem Eintrag darunter (Knöpfe `.borderless`).
+**Commit:** Zweig iphone/chat 14.12. **Test:** keiner automatisch, Prüfung am iPhone.
+
 ## 14.12.2026 · iPhone-App: Bei zwei fixierten Chats geht immer der letzte auf, Zurück führt zum davor (Ferdinand, iPhone)
 
 **Meldung:** Chats › Leiste „Fixiert“ mit 2 Chats: Tippen auf einen öffnet immer den zuletzt fixierten; Zurück aus dem Chat führt in den anderen fixierten Chat statt in die Liste.
