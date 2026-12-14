@@ -44,7 +44,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Element | Web | iPhone |
 | --- | --- | --- |
 | Suchen in / bei / Umkreis | `10` · srsrc/srlocset/srradset · C | ✅ `KartenSuche` (Picker) |
-| Art (Kategorie) | `10` · srcat/srcatset · C | ⚠️ prüfen |
+| Art (Kategorie) | `10` · srcat/srcatset · C | ✅ anders: Kategorien als Vorschlagszeilen unter dem Suchfeld, solange nichts getippt ist (wie Apple Karten); gewählte Kategorie als blaue Kapsel mit × – Ferdinand 14.12.2026 Vorschlag 3; `Karte/KartenSuche.swift` |
 | Verlauf | `10` · srhist · C | ⚠️ prüfen |
 | Treffer → Ortskarte / in den Tag | `10` · srchgo · T | ✅ |
 | Platzhalter aus der Suche | `10` · srslot · C | ✅ über „Ort hinzufügen“-Menü |

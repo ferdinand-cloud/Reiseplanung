@@ -159,6 +159,8 @@ Gleicher Aufbau mit anderem Titel beim **Verschieben** („Auf welchen Tag versc
 | Teilen | Freundeliste mit Suche → Tag als Karte in den Chat | `08-chat.js` · chDayMenu/chdayto · C | ✅ prüfen |
 | Wegwischen / × | schließt | WEG · T | ✅ |
 
+**iPhone (Ferdinand 14.12.2026, Vorschlag 1):** an der Tageskapsel der Karte als Apple-Menü statt Bereich von unten (`Karte/KartenTeile.swift` › `KartenKopf.tagMenue`); Rückblick öffnet den Reise-Rückblick, Teilen als Systemfreigabe.
+
 ## 3.7 Menü des Tages (⋯ bzw. Einträge im Telefon-Aufbau)
 
 Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte zeigen/ausblenden** · **Wege zwischen den Orten zeigen/ausblenden** · **Im Hotel starten / Nicht im Hotel starten** (nur Anreisetag) · **Platzhalter hinzufügen** · **Tag im Chat schicken**. „Im Hotel starten“ meldet mit Rückgängig.
