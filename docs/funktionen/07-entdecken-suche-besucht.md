@@ -78,7 +78,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Liste importieren (Takeout/KML/GPX/CSV) | `07` · zimp/ziPop · C | ❌ |
 | Link/Name einfügen (Maps, Instagram, TikTok) | `07` · zLinkRender/zlkadd · C | ⚠️ `LinkMerkenFeld`: Name/Maps-Link über Apple-Suche → merken; Instagram/TikTok fehlt |
 | Ziel teilen (Mitglieder) | `07` · zShareHTML · C | ❌ prüfen |
-| Ziel ankündigen | `09e` · anopen · C | ✅ runder Knopf neben „Teilen“ (`AnkuendigenKnopf`, Teilen-Thread) |
+| Ziel ankündigen | `09e` · anopen · C | ✅ runder Knopf neben „Teilen“ auf der Zielseite (`ZielAnkuendigenKnopf(zielId:)`, Teilen-Thread) |
 | Reise planen aus Ziel | `07` · zplan/zsplan · C | ⚠️ Knopf öffnet „Neue Reise“ (`NeueReiseBlatt`), Ziel wird noch nicht vorausgefüllt |
 | Stöbern (Welt ohne Reise: Karte frei, ÖPNV/Bezirke nach Ausschnitt) | `07` · brw/zsclose · C | ✅ Welt-Ansicht |
 

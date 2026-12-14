@@ -249,9 +249,9 @@ struct ZielDetail: View {
                 ShareLink(item: url) { ZielRundKnopfInhalt(symbol: "square.and.arrow.up", text: "Teilen", haupt: false) }
                     .buttonStyle(.plain).frame(maxWidth: .infinity)
             }
-            if vorschau == nil, let k = ziele.zielKoepfe[z.id] {
+            if vorschau == nil {
                 // Teilen-Thread: Ziel ankündigen bzw. Tipps (Web zAnTile/anBtnInfo), neben „Teilen“
-                AnkuendigenKnopf(reise: k).labelStyle(RundBeschriftet()).buttonStyle(.plain).frame(maxWidth: .infinity)
+                ZielAnkuendigenKnopf(zielId: z.id).labelStyle(RundBeschriftet()).buttonStyle(.plain).frame(maxWidth: .infinity)
             }
         }
     }

@@ -106,7 +106,7 @@ Bereich: Reise, Zeitraum (`andate`), Empfänger (Freunde/Gruppen, „n Freunde g
 Auf Fotos/Stories Personen markieren (Freunde mit Suche, Fertig · n markiert); Markierte sehen „Mit mir“; **Mich entfernen** (mit Rückgängig), „In meinem Profil zeigen“.
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Markieren, ansehen, Mich entfernen, im Profil zeigen | `09k` · tg* · C | ✅ `Teilen/Markieren` (Rückgängig prüfen) |
+| Markieren, ansehen, Mich entfernen, im Profil zeigen | `09k` · tg* · C | ✅ `Teilen/Markieren` (Mich entfernen ohne Rückfrage, 5 s „Rückgängig“, erst danach geschrieben – wie Web) |
 
 ## 6.10 Melden und Blockieren
 

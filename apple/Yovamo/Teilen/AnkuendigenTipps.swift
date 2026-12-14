@@ -137,10 +137,10 @@ struct TippsSeite: View {
     private func zeile(_ t: Tipp) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             if t.istText {
-                Label { Text(t.notiz).foregroundStyle(Farbe.text) } icon: { Image(systemName: "text.alignleft").foregroundStyle(Farbe.leise) }
+                Label { Text(t.notiz).foregroundStyle(Farbe.text) } icon: { Image(systemName: "text.alignleft").fein(15).foregroundStyle(Farbe.text).frame(width: 32, height: 32).background(Farbe.feld, in: Circle()) }
             } else {
                 HStack(spacing: 10) {
-                    Image(systemName: Kategorie.symbol(t.kategorie)).foregroundStyle(Farbe.leise).frame(width: 24)
+                    Image(systemName: Kategorie.symbol(t.kategorie)).fein(15).foregroundStyle(Farbe.text).frame(width: 32, height: 32).background(Farbe.feld, in: Circle())
                     VStack(alignment: .leading, spacing: 1) {
                         Text(t.ortName.isEmpty ? "Ort" : t.ortName).foregroundStyle(Farbe.text)
                         let sub = [Kategorie.name(t.kategorie), t.adresse].filter { !$0.isEmpty }.joined(separator: " · ")
@@ -152,7 +152,7 @@ struct TippsSeite: View {
                             .padding(.horizontal, 8).padding(.vertical, 3).background(Farbe.feld, in: Capsule())
                     }
                 }
-                if !t.notiz.isEmpty { Text("„\(t.notiz)“").font(.subheadline).foregroundStyle(Farbe.text).padding(.leading, 34) }
+                if !t.notiz.isEmpty { Text("„\(t.notiz)“").font(.subheadline).foregroundStyle(Farbe.text).padding(.leading, 42) }
             }
             HStack(spacing: 8) {
                 switch t.stand {
@@ -165,7 +165,6 @@ struct TippsSeite: View {
                         .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
                     Button("Ausblenden") { setzen(t, "h") }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Farbe.text)
                 }
-                Spacer()
                 if FreundeModell.shared.kreis.freunde.contains(t.von) {
                     Button {
                         ChatModell.shared.starten(uid: m.ich)
@@ -175,6 +174,7 @@ struct TippsSeite: View {
                         .accessibilityLabel("Im Chat antworten")
                 }
             }
+            .padding(.leading, 42)
         }
         .padding(.vertical, 4)
     }
@@ -227,7 +227,7 @@ struct TippSchicken: View {
                 ContentUnavailableView("Diese Ankündigung ist beendet.", systemImage: "airplane")
             }
         }
-        .bereich()
+        .bereich(nurHoch: schreiben)
         .task {
             if let v = TeilenVorschau.tippOrte { eigene = v; return }   // Bildvergleich ohne Firebase
             guard let x = m.fremde(schluessel) else { return }
@@ -261,6 +261,7 @@ struct TippSchicken: View {
                         .font(.footnote).foregroundStyle(Farbe.leise)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
         }
         .hauptAktionUnten {
@@ -350,7 +351,7 @@ struct TippSchicken: View {
             if an { gewaehlt.removeAll { $0.id == o.id } } else { gewaehlt.append(o) }
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: Kategorie.symbol(o.kategorie)).foregroundStyle(Farbe.leise).frame(width: 24)
+                Image(systemName: Kategorie.symbol(o.kategorie)).fein(15).foregroundStyle(Farbe.text).frame(width: 32, height: 32).background(Farbe.feld, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
                     Text(o.name).foregroundStyle(Farbe.text)
                     let sub = [Kategorie.name(o.kategorie), o.adresse].filter { !$0.isEmpty }.joined(separator: " · ")
@@ -370,7 +371,7 @@ struct TippSchicken: View {
                 .lineLimit(2...4)
                 .padding(12)
                 .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .padding(.leading, 34)
+                .padding(.leading, 42)
         }
     }
 

@@ -48,8 +48,11 @@ final class MarkierenModell {
     /// markierte Personen je Reisefoto (einmal je Sitzung gelesen)
     private(set) var aufFoto: [String: [String]] = [:]
     private(set) var privat: Set<String> = []
+    /// Meldung „Du bist nicht mehr markiert“ mit Rückgängig (Web tgMeOff/tgUndo)
+    var meldung: UntenMeldung?
     @ObservationIgnored private var horcher: ListenerRegistration?
     @ObservationIgnored private var ich = ""
+    @ObservationIgnored private var ausstehend: (schreiben: Task<Void, Never>, sofort: @MainActor () async -> Void)?
 
     private init() {}
 
@@ -118,6 +121,40 @@ final class MarkierenModell {
             return (error as NSError).code == FirestoreErrorCode.permissionDenied.rawValue
                 ? "Nicht gespeichert: keine Berechtigung." : "Nicht gespeichert."
         }
+    }
+
+    /// Mich entfernen wie im Web (ohne Rückfrage): sofort ausgeblendet, 5 s „Rückgängig“, erst danach wird geschrieben.
+    /// Ein zweites Entfernen schreibt das vorige sofort.
+    func michEntfernenSpaeter(istStory: Bool, reise: String, foto: String) {
+        Task { await ausstehendSchreiben() }
+        let id = istStory ? "s_\(reise)_\(foto)" : "\(reise)_\(foto)"
+        let k = Self.k(reise, foto)
+        let altMeine = meine, altAuf = aufFoto[k]
+        meine.removeAll { $0.id == id }
+        if !istStory, let l = altAuf { aufFoto[k] = l.filter { $0 != ich } }
+        let sofort: @MainActor () async -> Void = { [weak self] in await self?.michEntfernen(istStory: istStory, reise: reise, foto: foto) }
+        let t = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            self?.ausstehend = nil
+            await sofort()
+        }
+        ausstehend = (t, sofort)
+        meldung = UntenMeldung("Du bist nicht mehr markiert", symbol: "person.crop.square") { [weak self] in
+            guard let self else { return }
+            self.ausstehend?.schreiben.cancel()
+            self.ausstehend = nil
+            self.meine = altMeine
+            if let altAuf { self.aufFoto[k] = altAuf }
+        }
+    }
+
+    /// noch nicht geschriebenes Entfernen jetzt schreiben (z. B. App geht in den Hintergrund)
+    func ausstehendSchreiben() async {
+        guard let a = ausstehend else { return }
+        ausstehend = nil
+        a.schreiben.cancel()
+        await a.sofort()
     }
 
     /// Mich entfernen (Foto oder Story): nur mich aus tg, Verzeichnis-Eintrag weg
@@ -258,7 +295,7 @@ struct AufDiesemFoto: View {
                             }
                         }
                         Button("Mich entfernen", role: .destructive) {
-                            Task { await m.michEntfernen(istStory: false, reise: reise, foto: foto); schliessen() }
+                            m.michEntfernenSpaeter(istStory: false, reise: reise, foto: foto)
                         }
                     }
                 }
@@ -279,6 +316,7 @@ struct AufDiesemFoto: View {
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
             .profilZiele(uid: ich)
         }
+        .untenMeldung(Binding(get: { m.meldung }, set: { m.meldung = $0 }))
         .presentationDetents([.medium, .large])
         .sheet(isPresented: $waehlen, onDismiss: { pruefen() }) {
             MarkierenWahl(ich: ich, mitreisende: mitglieder.filter { !beobachter.contains($0) }, gewaehlt: $auswahl)
@@ -417,6 +455,7 @@ struct MitMirRaster: View {
             if eigen { m.starten(ich: ich) } else { fremde = await MarkierenModell.gezeigt(uid) }
         }
         .sheet(item: $offen) { x in MitMirEintrag(eintrag: x) }
+        .untenMeldung(Binding(get: { m.meldung }, set: { m.meldung = $0 }))
         .fullScreenCover(item: $ansehen) { o in StoryAnsicht(stapel: o.stapel, aktuell: o.start) }
     }
 
@@ -466,7 +505,7 @@ struct MitMirEintrag: View {
                 }
                 Section {
                     Button("Mich entfernen", role: .destructive) {
-                        Task { await m.michEntfernen(istStory: x.istStory, reise: x.reise, foto: x.foto); schliessen() }
+                        m.michEntfernenSpaeter(istStory: x.istStory, reise: x.reise, foto: x.foto); schliessen()
                     }
                     .frame(maxWidth: .infinity)
                 }

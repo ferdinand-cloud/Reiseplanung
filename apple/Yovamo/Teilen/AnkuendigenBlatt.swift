@@ -160,7 +160,7 @@ struct AnkuendigenBlatt: View {
         HStack(alignment: .top, spacing: 14) {
             rund("Alle Freunde", "person.2", wer == "fr") { wer = "fr" }
             if !m.gruppen.isEmpty {
-                rund("Gruppen", "person.3", wer == "sel" && waehlen == "grp") { wer = "sel"; waehlen = "grp"; auswahlOffen = true }
+                rund("Gruppen", "square.grid.2x2", wer == "sel" && waehlen == "grp") { wer = "sel"; waehlen = "grp"; auswahlOffen = true }
             }
             rund("Auswahl", "person.badge.plus", wer == "sel" && waehlen == "sel") { wer = "sel"; waehlen = "sel"; auswahlOffen = true }
             if m.creator {
