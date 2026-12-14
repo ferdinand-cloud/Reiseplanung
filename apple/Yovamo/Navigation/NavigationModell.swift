@@ -189,6 +189,7 @@ final class NavigationModell {
     }
 
     func beenden() {
+        AnkunftTeilen.shared.ende(ziel: fuehrungName, art: art, eta: ankunftMs, angekommen: angekommen)
         sprecher.stopSpeaking(at: .immediate)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         laeuft = false
@@ -209,6 +210,11 @@ final class NavigationModell {
         return w.sekunden * min(1, f.restMeter / w.meter)
     }
 
+    /// Ankunftszeit in ms, auf die Minute gerundet (Web navShEta)
+    var ankunftMs: Double {
+        ((Date().timeIntervalSince1970 + restSekunden) / 60).rounded() * 60_000
+    }
+
     var naechsterSchritt: Navigation.Schritt? {
         guard let w = fuehrung, let i = fortschritt?.schritt, i < w.schritte.count else { return nil }
         return w.schritte[i]
@@ -220,6 +226,7 @@ final class NavigationModell {
         fortschritt = f
         ab = f.abseits < 50 ? f.index : ab
         zwischen.removeAll { $0.entfernung(s) < 40 }
+        AnkunftTeilen.shared.nachfuehren(ziel: fuehrungName, art: art, eta: ankunftMs, angekommen: f.angekommen)
         if f.angekommen {
             angekommen = true
             if !ankunftGesagt { ankunftGesagt = true; sagen("Du hast dein Ziel erreicht: \(fuehrungName)", stufe: 2) }

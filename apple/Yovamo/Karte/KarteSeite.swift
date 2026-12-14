@@ -1090,7 +1090,7 @@ private struct KartenNavigation: ViewModifier {
                 if n.laeuft {
                     NavigationFuehrung(norden: seite.navNordenBindung,
                                        abhaken: seite.reiseModell.darfSchreiben ? { o in seite.navAbhaken(o) } : nil,
-                                       naechster: seite.navNaechster(n.fuehrungOrt))
+                                       naechster: seite.navNaechster(n.fuehrungOrt), reisen: seite.reisen.reisen)
                         .transition(.opacity)
                 }
             }

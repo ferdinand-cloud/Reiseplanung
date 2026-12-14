@@ -9,6 +9,9 @@ struct NavigationFuehrung: View {
     var abhaken: ((String) -> Void)?
     /// Nächster offener Stopp des Tages nach dem Ziel (Web navnext „Weiter zu …“)
     var naechster: NavigationModell.Ziel?
+    /// für die Namen der Reisechats in „Ankunft teilen“
+    var reisen: [ReiseKopf] = []
+    @State private var teilen = false
     @State private var schritte = false
     @State private var beendenFrage = false
     private var m: NavigationModell { .shared }
@@ -21,6 +24,7 @@ struct NavigationFuehrung: View {
         }
         .padding(.horizontal, 12)
         .sheet(isPresented: $schritte) { SchritteListe().bereich() }
+        .sheet(isPresented: $teilen) { AnkunftTeilenBlatt(reisen: reisen).bereich() }
         .confirmationDialog("Navigation beenden?", isPresented: $beendenFrage, titleVisibility: .visible) {
             Button("Beenden", role: .destructive) { m.beenden() }
             Button("Weiter", role: .cancel) {}
@@ -98,6 +102,7 @@ struct NavigationFuehrung: View {
             Spacer(minLength: 0)
             rund(norden ? "location.north.line" : "location.north.line.fill", norden ? "Fahrtrichtung oben" : "Norden oben") { norden.toggle() }
             rund(["speaker.slash", "bell", "speaker.wave.2"][m.ton], "Ton: \(["Stumm", "Hinweiston", "Ansagen"][m.ton]) – tippen zum Wechseln") { m.tonWeiter() }
+            rund(AnkunftTeilen.shared.geteilt.isEmpty ? "paperplane" : "paperplane.fill", "Ankunft teilen") { teilen = true }
             rund("list.bullet", "Schritte") { schritte = true }
             Button { beendenFrage = true } label: {
                 Text("Beenden").font(.system(size: 15.5, weight: .semibold)).padding(.horizontal, 6)
@@ -112,7 +117,7 @@ struct NavigationFuehrung: View {
 
     private func rund(_ s: String, _ t: String, _ a: @escaping () -> Void) -> some View {
         Button(action: a) {
-            Image(systemName: s).fein(18).foregroundStyle(Farbe.text).frame(width: 44, height: 44)
+            Image(systemName: s).fein(17).foregroundStyle(Farbe.text).frame(width: 38, height: 44)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(t)
