@@ -86,6 +86,11 @@ struct FremdesProfil: View {
         .toolbar {
             // Melden/Blockieren auf fremden Profilen (Apple 1.2, docs/STORE.md 2)
             if uid != ich && p?.geloescht != true {
+                // Tavi im Kopf des fremden Profils (Web 28-tavi-bereiche.js, docs/funktionen/08 Nr. 1)
+                ToolbarItem(placement: .topBarTrailing) {
+                    TaviKnopf(kontext: .profil(p?.name ?? "", creator: p?.creator ?? false))
+                }
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Melden", systemImage: "flag") { meldung = .person(uid, name: p?.name ?? "") }
