@@ -115,7 +115,7 @@ public enum StartLage {
         if start.prefix(7) == ende.prefix(7) {
             return start == ende ? "\(ta). \(mb)\(jahr)" : "\(ta).–\(tb). \(mb)\(jahr)"
         }
-        return "\(ta). \(ma). – \(tb). \(mb).\(jahr)"
+        return "\(ta). \(ma) – \(tb). \(mb)\(jahr)"  // Web stsDate: Monat ohne Punkt
     }
 
     /// Wochentag kurz („Mo“) eines Datums JJJJ-MM-TT

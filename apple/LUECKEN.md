@@ -38,10 +38,10 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [x] | Kommentare an Orten (`trips/{id}/comments`, @Erwähnungen, Antworten) – e41aaed (`OrtKommentare`, Einbau: Planer) | 06-kommentare-entdecken | Chat |
 | [x] | Online-Status und Lesebestätigungen (gegenseitig) – 18cc493 (Schalter `ChatPrivatsphaere`, Einbau: Profil) | 08c-lesen, 08d | Chat |
 | [x] | Veröffentlichen eines Orts (Freunde/Alle, Fotos wählen), Entdecken vollständig – 4ba6f1c0 Sichtbarkeit/Veröffentlichen (Empfehlung recs/pub), 8cfadce7 Entdecken mit Reise-Auswahl; offen: Merken-Zähler | 04 Veröffentlichen, 06 | Fotos/Profil |
-| [x] | Stories und Highlights erstellen, Personen markieren – 682222a5 Story/Highlights, 7860eb79 Markieren + Reiter „Mit mir“, fddb4a45 Story aus Reisen/Ort/Gruppe + Archiv; offen: Kamera-Aufnahme (braucht NSCameraUsageDescription) | 09c, 09d, 09k | Stories/Ankündigen |
+| [x] | Stories und Highlights erstellen, Personen markieren – 682222a5 Story/Highlights, 7860eb79 Markieren + Reiter „Mit mir“, fddb4a45 Story aus Reisen/Ort/Gruppe + Archiv, Kamera-Aufnahme in Neue Story | 09c, 09d, 09k | Stories/Ankündigen |
 | [x] | Profil bearbeiten (Bild, Name), Freunde/Anfragen/Abos, Einstellungen (Privatsphäre, Kontakt) – 73960c54 Einstellungen/Profilbild/Benutzername, 37971f71 Freunde + Suche, 3da0c3a3 Abos | 09, 09f, Konto-Seite | Fotos/Profil |
 | [x] | Reise ankündigen und Tipps sammeln – 682222a5 (Kern `Ankuendigen`, Blatt, Tipps, Merken über ReiseSpeicher), Einstiege Reiseseite/Profil/Entdecken/Mitteilungen 7860eb79 | 09e-ankuendigen | Stories/Ankündigen |
-| [x] | Standort mit Freunden teilen (CLLocationManager, `fl/`, `flcfg/`) – 89e0048, cce5415: Knopf in der Kopfleiste der Karte, Profilbilder gebündelt, nur bei offener App | 23-freunde-standort | Standort/Start |
+| [x] | Standort mit Freunden teilen (CLLocationManager, `fl/`, `flcfg/`) – 89e0048, cce5415: Knopf „Freunde“ mit ⌄ im Karten-Menü (FreundeWerkzeug, dbfb1dfa), Profilbilder gebündelt, nur bei offener App; Aufbau an Web angeglichen 14.12. | 23-freunde-standort | Standort/Start |
 | [x] | Startseite je nach Lage (laufende Reise → Tag; Beobachter → Lebenszeichen, Wetter MET Norway) – 89e0048: nach ≥ 5 Std. Pause auf der Karte | 19b, 19c | Standort/Start |
 
 ## C – Später
