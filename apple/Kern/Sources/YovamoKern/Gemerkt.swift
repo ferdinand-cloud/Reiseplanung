@@ -33,6 +33,9 @@ public enum GemerktAenderung: Sendable, Equatable {
     case nachtragen([GemerktNeu])
     /// Ziel bearbeiten (`zSaveEdit`): Name (höchstens 60 Zeichen) und Gebiete `orte[]`
     case zielBearbeiten(name: String, gebiete: [JSONWert])
+    /// Geteilte Liste „Merken“ (`lkTake(false)`): neue Liste `{id, name}` (Name höchstens 40) und die Orte darin;
+    /// Orte, die schon in der Reise sind (`samePl`), werden übersprungen
+    case listeUebernehmen(liste: String, name: String, orte: [GemerktNeu])
 
     typealias O = [String: JSONWert]
 
@@ -64,6 +67,19 @@ public enum GemerktAenderung: Sendable, Equatable {
             let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
             if !n.isEmpty { o["name"] = .text(String(n.prefix(60))) }
             if !gebiete.isEmpty { o["orte"] = .liste(gebiete) }
+        case .listeUebernehmen(let lid, let name, let neu):
+            let da = (o["places"]?.objekt ?? [:]).values
+            let frisch = neu.filter { n in !da.contains { GemerktZiele.gleich($0, n.eintrag) } }
+            var ls = o["lists"]?.liste ?? []
+            if !ls.contains(where: { $0["id"]?.text == lid }) {
+                ls.append(.objekt(["id": .text(lid), "name": .text(String((name.isEmpty ? "Liste" : name).prefix(40)))]))
+                o["lists"] = .liste(ls)
+            }
+            GemerktAenderung.anlegen(frisch.map { n in
+                var p = n.eintrag.objekt ?? [:]
+                p["list"] = .text(lid)
+                return GemerktNeu(id: n.id, eintrag: .objekt(p))
+            }).anwenden(&o)
         case .nachtragen(let neu):
             GemerktAenderung.anlegen(neu).anwenden(&o)
             var done = o["done"]?.objekt ?? [:]
@@ -389,6 +405,67 @@ public enum GemerktTeilen {
         let b = Data(t.utf8).base64EncodedString()
             .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
         return URL(string: adresse + "#liste=j" + b)
+    }
+
+    /// Empfangene Liste (`lkUnpack`)
+    public struct Geteilt: Sendable, Equatable {
+        public let name: String
+        /// Benutzername der Person, die geteilt hat (ohne @), kann leer sein
+        public let von: String
+        /// Orte mit `n`, `c`, `la`, `lo`, `addr`, `note`
+        public let orte: [JSONWert]
+    }
+
+    /// Code aus einem Text holen: ganzer Link `…#liste=<code>` oder nur `#liste=<code>`
+    public static func code(in text: String) -> String? {
+        guard let r = text.range(of: "#liste=") else { return nil }
+        let c = text[r.upperBound...].prefix { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+        return c.count > 1 ? String(c) : nil
+    }
+
+    /// `lkUnpack`: „j“ = base64url(JSON), „z“ = base64url(deflate-raw(JSON)); höchstens 80 Orte, nur gültige Lagen.
+    /// nil = unvollständig oder beschädigt
+    public static func lesen(_ code: String) -> Geteilt? {
+        guard let art = code.first, art == "j" || art == "z" else { return nil }
+        var b = String(code.dropFirst()).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while b.count % 4 != 0 { b += "=" }
+        guard var d = Data(base64Encoded: b) else { return nil }
+        if art == "z" {
+            guard let e = entpacken(d) else { return nil }
+            d = e
+        }
+        guard let j = try? JSONWert(jsonText: String(decoding: d, as: UTF8.self)), j["v"]?.zahl == 1, let p = j["p"]?.liste else { return nil }
+        let orte: [JSONWert] = p.prefix(80).compactMap { r in
+            guard let z = r.liste, let la = z.count > 2 ? z[2].zahl : nil, let lo = z.count > 3 ? z[3].zahl : nil,
+                  la.isFinite, lo.isFinite, abs(la) <= 90, abs(lo) <= 180 else { return nil }
+            let feld = { (i: Int) -> String in z.count > i ? (z[i].text ?? "") : "" }
+            let c = feld(1)
+            return .objekt(["n": .text(String((feld(0).isEmpty ? "Ort" : feld(0)).prefix(80))),
+                            "c": .text(Gemerkt.kategorien.contains(c) || c == "hotel" ? c : "sight"),
+                            "la": .zahl(la), "lo": .zahl(lo),
+                            "addr": .text(String(feld(4).prefix(100))), "note": .text(String(feld(5).prefix(200)))])
+        }
+        let n = j["n"]?.text ?? ""
+        return Geteilt(name: String((n.isEmpty ? "Liste" : n).prefix(60)), von: String((j["by"]?.text ?? "").prefix(20)), orte: orte)
+    }
+
+    /// deflate-raw entpacken (Web `DecompressionStream("deflate-raw")`); Apples `.zlib` ist rohes DEFLATE
+    static func entpacken(_ d: Data) -> Data? {
+        #if canImport(Darwin)
+        return try? (d as NSData).decompressed(using: .zlib) as Data
+        #else
+        return nil
+        #endif
+    }
+
+    /// Rahmen um alle Orte als Gebiet eines neuen Ziels (`lkTake(true)`: Mitte + `bb` [W, S, O, N])
+    public static func gebiet(id: String, name: String, orte: [JSONWert]) -> JSONWert? {
+        let l = orte.compactMap(Lage.aus)
+        guard !l.isEmpty else { return nil }
+        let w = l.map(\.laenge).min()!, o = l.map(\.laenge).max()!, s = l.map(\.breite).min()!, n = l.map(\.breite).max()!
+        return .objekt(["id": .text(id), "n": .text(name),
+                        "la": .zahl(GemerktZiele.runden((s + n) / 2, 5)), "lo": .zahl(GemerktZiele.runden((w + o) / 2, 5)),
+                        "bb": .liste([w, s, o, n].map { .zahl(GemerktZiele.runden($0, 4)) })])
     }
 
     /// Begleittext wie `lkShare`

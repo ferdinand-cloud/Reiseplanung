@@ -109,7 +109,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | --- | --- | --- | --- | --- |
 | Kategorie-Kreis | oben | filtert, mehrere zugleich; „Alle“ hebt auf | `17` · gmcat · T („Gemerkt (Entwurf C2)“) | ✅ `Gemerkt/GemerktListe.swift` |
 | Status ⌄ | „Offen · n“ | Menü **Anzeigen:** Offen · Schon eingeplant · Zurückgestellt (je Zahl), dazu **Aus deinen Zielen übernehmen** (n) | `17` · gmstpick/gmst/zoffer · T | ✅ |
-| Ordnen ⌄ | „Nach …“ | Menü **Ordnen nach:** Bezirk · Gruppe (wenn Gruppen) · Kategorie · Entfernung. **Filter:** Bezirke · Gruppe · Liste · Ziel (Roadtrip). **Aktionen:** Auf Tage verteilen (ab 2 Tagen) · Angezeigte teilen · Gruppen bearbeiten | `17` · gmsortpick/gmsort/wfilt/dsopen/lkshare/grpmanage · T | ⚠️ iPhone ordnet nach **Bezirk** (14.12., Standard wie Web; Grenzen aus der Bezirke-Ebene der Karte, „Ohne Bezirk“ zuletzt, ohne Bezirke → Kategorie) · Gruppe (Ort in mehreren Gruppen in jeder, „Ohne Gruppe“ zuletzt) · Kategorie · Entfernung · Ziel · Name; Filter Gruppe (inkl. „Ohne Gruppe“) und Liste (inkl. „Ohne Liste“) ✅ 14.12.; Bezirk-Filter fehlt; Verteilen + Teilen ✅; „Gruppen bearbeiten“ ✅ 14.12. (`GruppenBlatt`: Gruppen mit Art/Anzahl, Tipp = Gruppe bearbeiten (Name, Art Ort/Thema, Löschen rot mit Rückfrage), „Neue Gruppe“ + Art, Vorschläge) |
+| Ordnen ⌄ | „Nach …“ | Menü **Ordnen nach:** Bezirk · Gruppe (wenn Gruppen) · Kategorie · Entfernung. **Filter:** Bezirke · Gruppe · Liste · Ziel (Roadtrip). **Aktionen:** Auf Tage verteilen (ab 2 Tagen) · Angezeigte teilen · Gruppen bearbeiten | `17` · gmsortpick/gmsort/wfilt/dsopen/lkshare/grpmanage · T | ⚠️ iPhone ordnet nach **Bezirk** (14.12., Standard wie Web; Grenzen aus der Bezirke-Ebene der Karte, „Ohne Bezirk“ zuletzt, ohne Bezirke → Kategorie) · Gruppe (Ort in mehreren Gruppen in jeder, „Ohne Gruppe“ zuletzt) · Kategorie · Entfernung · Ziel · Name; Filter Gruppe (inkl. „Ohne Gruppe“) und Liste (inkl. „Ohne Liste“) ✅ 14.12.; Filter **Bezirke** (Mehrfachauswahl mit Anzahl) ✅ 14.12.; Verteilen + Teilen ✅; „Gruppen bearbeiten“ ✅ 14.12. (`GruppenBlatt`: Gruppen mit Art/Anzahl, Tipp = Gruppe bearbeiten (Name, Art Ort/Thema, Löschen rot mit Rückfrage), „Neue Gruppe“ + Art, Vorschläge) |
 | „+ Tag n“ auf Kärtchen | Passt zu … | plant den Ort an der besten Stelle ein (kleinster Umweg) | `18` · plan · T | ✅ |
 | Zeile antippen | Liste | Ort auf der Karte zeigen (Bereich klappt ein, Ortskarte) | `18` · wopen/focus · C | ✅ |
 | „+“ rechts an Zeile | Zeile (nicht eingeplant) | **Einplanen** (3.8) in den Kartentag | `18` · planpick · C | ✅ runder +-Knopf an der Zeile (14.12.), dazu Wischen/Kontextmenü „Einplanen“; Zeile wie Web: **Entfernung** fett · Bezirk · Adresse |
@@ -124,7 +124,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Leer/gefiltert leer | Liste | „Nichts gefunden“ + **Filter zurücksetzen** | `17` · wreset · C | ✅ |
 | Auf Tage verteilen | Aktion | Bereich von unten: Vorschlag je Tag nach Nähe (`dsPlan`), **Übernehmen** | `17` · dsopen/dsapply · C | ✅ `GemerktBlaetter.swift` |
 | Angezeigte teilen | Aktion | Link `#liste=…` (Orte stecken komprimiert im Link, kein Server) | `17` · lkShare · C | ✅ |
-| Link öffnen (Empfänger) | nach Anmeldung | Bereich „Liste“ mit **Merken** / **Als Ziel merken** | `17` · renderLkIn/lkwish/lkziel · C | ❌ |
+| Link öffnen (Empfänger) | nach Anmeldung | Bereich „Liste“ mit **Merken** / **Als Ziel merken** | `17` · renderLkIn/lkwish/lkziel · C | ⚠️ `Gemerkt/ListeEmpfangen.swift` (14.12., Kern `GemerktTeilen.lesen` j/z, `.listeUebernehmen`): Link in „In Gemerkt suchen“ oder „Link oder Name einfügen“ (Ziele) einfügen → Bereich mit Orten, **Merken** (neue Liste, ohne Doppelte, `rec`) / **Als Ziel merken** (Gebiet = Rahmen); Link direkt öffnen braucht Universal Links (Apple-Konto) |
 
 **Zustände:** Beobachter sehen Gemerkt nicht. Ansicht: Planen-Aktionen fehlen.
 
@@ -225,7 +225,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
 10. ~~Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus~~ ✅ 14.12. im ⋯ des kompakten Plans (Karte) und im ⋯ des Tagesplans (`TagesplanSeite.tagMenue`, gleiche Einstellung; „Wege ausblenden“ blendet auch die Etappen im Plan aus)
 11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste offen (Thread Wunschliste)
-12. Gemerkt: Ordnen/Filter nach Gruppe ✅ 14.12., Tag-Kapseln ✅ 14.12.; Filter Liste ✅ 14.12.; Bezirk, Link-Liste empfangen (braucht Universal Links/Apple-Konto) – ❌; „Als Hotel übernehmen“ ✅ 14.12. (Ortskarte › Mehr)
+12. Gemerkt: Ordnen/Filter nach Gruppe ✅ 14.12., Tag-Kapseln ✅ 14.12.; Filter Liste ✅ 14.12.; ~~Bezirk~~ ✅ 14.12.; Link-Liste empfangen ✅ 14.12. per Einfügen (direktes Öffnen braucht Universal Links/Apple-Konto) – ⚠️; „Als Hotel übernehmen“ ✅ 14.12. (Ortskarte › Mehr)
 13. Gruppen am Tag – ⚠️ Kopf + auf Tag legen ✅ 13.12.; Bearbeiten/Auflösen + „Am Tag gruppieren“ ✅ 14.12.; Übernehmen aus dem Chat ✅ 14.12. (Chat-Thread); offen: Vorschlag, Schicken in den Chat
 14. ~~Tagesablauf: Gruppen aufklappbar~~ ✅ 14.12.
 15. ~~Tageslinie „+n“ blättern, Tipp neben den kompakten Plan schließt~~ ✅ 14.12. (Blättern + Wischen; Plan ist ein iOS-Popover, Tipp daneben schließt)

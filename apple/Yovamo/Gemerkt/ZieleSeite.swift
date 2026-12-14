@@ -135,6 +135,7 @@ struct LinkMerkenFeld: View {
     @State private var ziele = ZieleModell.shared
     @State private var hinweis: String?
     @State private var laeuft = false
+    @State private var liste: ListeEmpfangenWahl?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -149,9 +150,16 @@ struct LinkMerkenFeld: View {
         .alert("Gemerkt", isPresented: Binding(get: { hinweis != nil }, set: { if !$0 { hinweis = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(hinweis ?? "") }
+        .sheet(item: $liste) { w in ListeEmpfangenBlatt(geteilt: w.geteilt, modell: nil) { hinweis = $0 } }
     }
 
     private func merken() {
+        // geteilte Liste (`#liste=…`, Web `lkCheck`)
+        switch ListeEmpfangen.pruefen(text) {
+        case .liste(let g): liste = ListeEmpfangenWahl(geteilt: g); text = ""; return
+        case .kaputt: hinweis = ListeEmpfangen.kaputtText; return
+        case .keinLink: break
+        }
         guard let z = NachgetragenSeite.zeilen(text).first else { return }
         laeuft = true
         Task {

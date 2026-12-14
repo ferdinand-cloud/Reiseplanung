@@ -24,6 +24,8 @@ struct GemerktListe: View {
     @State private var stand = GemerktStand.offen
     @State private var kategorien: Set<String> = []
     @State private var suche = ""
+    /// geteilte Liste, deren Link in die Suche eingefügt wurde
+    @State private var geteilteListe: ListeEmpfangenWahl?
     @State private var einplanen: Ort?
     @State private var loeschen: Ort?
     @State private var alsHotel: UnterkunftWahl?
@@ -33,6 +35,8 @@ struct GemerktListe: View {
     @State private var gruppenOffen = false
     /// Filter „Liste“ (Web `activeList`, `inList`): leer = alle, "none" = ohne Liste
     @State private var listeFilter = ""
+    /// Filter „Bezirke“ (Web `nbSel`, Mehrfachauswahl), leer = alle
+    @State private var bezirkFilter: Set<String> = []
     /// Listen der Reise (`lists`), Name wie `lstNm` („Wunschliste“ heißt „Gemerkt“)
     private var listen: [(id: String, name: String)] {
         (aktuell.roh["lists"]?.liste ?? []).compactMap { l in
@@ -74,7 +78,8 @@ struct GemerktListe: View {
     private func gefiltert(_ s: GemerktStand) -> [Ort] {
         basis(s).filter { (kategorien.isEmpty || kategorien.contains($0.kategorie))
             && (gruppeFilter.isEmpty || (gruppeFilter == "none" ? aktuell.gruppenIds($0).isEmpty : aktuell.gruppenIds($0).contains(gruppeFilter)))
-            && (listeFilter.isEmpty || ($0.roh["list"]?.text.flatMap { $0.isEmpty ? nil : $0 } ?? "none") == listeFilter) }
+            && (listeFilter.isEmpty || ($0.roh["list"]?.text.flatMap { $0.isEmpty ? nil : $0 } ?? "none") == listeFilter)
+            && (bezirkFilter.isEmpty || bezirk($0).map(bezirkFilter.contains) == true) }
     }
 
     var body: some View {
@@ -140,6 +145,17 @@ struct GemerktListe: View {
                 Button("Löschen", role: .destructive) { reiseAendern(.gemerkt(.loeschen(ort: o.id)), modell, frage: $frage, meldung: $meldung) }
             } message: { o in
                 Text("„\(o.name)“ wird aus der Reise entfernt.")
+            }
+            .sheet(item: $geteilteListe) { w in
+                ListeEmpfangenBlatt(geteilt: w.geteilt, modell: modell) { meldung = $0 }
+            }
+            .onChange(of: suche) {
+                // Link einer geteilten Liste in die Suche eingefügt (Web `lkCheck`)
+                switch ListeEmpfangen.pruefen(suche) {
+                case .liste(let g): suche = ""; geteilteListe = ListeEmpfangenWahl(geteilt: g)
+                case .kaputt: suche = ""; meldung = ListeEmpfangen.kaputtText
+                case .keinLink: break
+                }
             }
             .speicherMeldung($meldung)
             .rueckfrage($frage, meldung: $meldung, modell: modell)
@@ -292,6 +308,22 @@ struct GemerktListe: View {
                     ForEach(GemerktOrdnung.allCases.filter { ($0 != .ziel || aktuell.planZiele.count > 1) && ($0 != .gruppe || !aktuell.gruppen.isEmpty) && ($0 != .bezirk || bezirkMoeglich) }) { o in
                         Text(o.titel).tag(o.rawValue)
                     }
+                }
+                if bezirkMoeglich {
+                    // Web `openNbPop`: Bezirke mit Anzahl, mehrere wählbar
+                    Menu {
+                        Button("Alle Bezirke") { bezirkFilter = [] }
+                        let zahl = Dictionary(grouping: basis(stand).compactMap(bezirk), by: { $0 }).mapValues(\.count)
+                        ForEach(zahl.keys.sorted(), id: \.self) { b in
+                            Button { if bezirkFilter.contains(b) { bezirkFilter.remove(b) } else { bezirkFilter.insert(b) } } label: {
+                                if bezirkFilter.contains(b) { Label("\(b) · \(zahl[b] ?? 0)", systemImage: "checkmark") } else { Text("\(b) · \(zahl[b] ?? 0)") }
+                            }
+                        }
+                    } label: {
+                        Text("Filter: Bezirke")
+                        Text(bezirkFilter.isEmpty ? "Alle" : bezirkFilter.sorted().joined(separator: ", "))
+                    }
+                    .menuActionDismissBehavior(.disabled)
                 }
                 if !aktuell.gruppen.isEmpty {
                     Picker("Filter: Gruppe", selection: $gruppeFilter) {
@@ -471,11 +503,11 @@ struct GemerktListe: View {
 
     @ViewBuilder private var leer: some View {
         if gefiltert(stand).isEmpty {
-            if !suche.isEmpty || !kategorien.isEmpty || !gruppeFilter.isEmpty || !listeFilter.isEmpty {
+            if !suche.isEmpty || !kategorien.isEmpty || !gruppeFilter.isEmpty || !listeFilter.isEmpty || !bezirkFilter.isEmpty {
                 ContentUnavailableView {
                     Label("Nichts gefunden", systemImage: "magnifyingglass")
                 } actions: {
-                    Button("Filter zurücksetzen") { suche = ""; kategorien = []; gruppeFilter = ""; listeFilter = "" }
+                    Button("Filter zurücksetzen") { suche = ""; kategorien = []; gruppeFilter = ""; listeFilter = ""; bezirkFilter = [] }
                 }
             } else {
                 switch stand {
