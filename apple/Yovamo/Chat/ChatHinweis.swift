@@ -59,8 +59,19 @@ private struct ChatHinweisSchicht: ViewModifier {
     @State private var h = ChatHinweis.shared
     private let modell = ChatModell.shared
 
+    @State private var spieler = SprachSpieler.shared
+
     func body(content: Content) -> some View {
+        let leiste = spieler.chat.map { $0 != modell.offenerChat } ?? false
         content
+            // Laufende Sprachnachricht, Chat verlassen: Leiste oben schiebt die Seiten nach unten (wie WhatsApp, Ferdinand 14.12.2026)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if leiste, let cid = spieler.chat {
+                    SprachLeiste(cid: cid, modell: modell, spieler: spieler) { oeffnen(cid) }
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+            .animation(.smooth(duration: 0.3), value: leiste)
             .overlay(alignment: .top) {
                 VStack(spacing: 8) {
                     if let o = h.oben {
@@ -218,5 +229,74 @@ private struct HinweisBanner: View {
             sendet = false
             if ok { antwort = ""; weg() } else { fehler = g.sendeFehler ?? "Nicht gesendet. Bitte erneut versuchen." }
         }
+    }
+}
+
+/// Leiste oben bei laufender Sprachnachricht außerhalb ihres Chats: Pause/Weiter · Profilbild mit Mikrofon · Name ·
+/// × beendet; Tipp auf Bild/Name öffnet den Chat; dünner Fortschritt unten. Glas statt WhatsApp-Grün.
+private struct SprachLeiste: View {
+    let cid: String
+    let modell: ChatModell
+    let spieler: SprachSpieler
+    let oeffnen: () -> Void
+
+    var body: some View {
+        let von = spieler.von ?? ""
+        let c = modell.chat(cid)
+        let name = von == modell.ich ? "Du" : (von.isEmpty ? (c.map { modell.titel($0, reisen: []) } ?? "Sprachnachricht") : modell.name(von))
+        let anteil = spieler.dauer > 0 ? min(1, spieler.zeit / spieler.dauer) : 0
+        HStack(spacing: 12) {
+            Button { spieler.pauseUmschalten() } label: {
+                Image(systemName: spieler.spielt ? "pause.fill" : "play.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Farbe.akzent)
+                    .frame(width: 36, height: 36)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(KreisStil())
+            .accessibilityLabel(spieler.spielt ? "Sprachnachricht anhalten" : "Sprachnachricht weiter abspielen")
+            Button(action: oeffnen) {
+                HStack(spacing: 10) {
+                    PersonBild(uid: von.isEmpty ? modell.ich : von, personen: modell.personen, name: name, groesse: 32)
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "mic.fill")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(Farbe.akzent)
+                                .padding(3)
+                                .background(.background, in: .circle)
+                                .offset(x: 4, y: 3)
+                        }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                        if let c, c.gruppe {
+                            Text(modell.titel(c, reisen: [])).font(.caption).foregroundStyle(Farbe.leise).lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(KreisStil())
+            .accessibilityLabel("Sprachnachricht von \(name), Chat öffnen")
+            Button(role: .close) { spieler.stopp() } label: { Image(systemName: "xmark") }
+                .buttonStyle(KreisStil())
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Farbe.leise)
+                .frame(width: 36, height: 36)
+                .accessibilityLabel("Sprachnachricht beenden")
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .overlay(alignment: .bottomLeading) {
+            GeometryReader { geo in
+                Capsule().fill(Farbe.akzent).frame(width: geo.size.width * anteil, height: 2)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .padding(.horizontal, 18)
+            .allowsHitTesting(false)
+        }
+        .glassEffect(.regular, in: .rect(cornerRadius: 24))
+        .padding(.horizontal, 8)
+        .padding(.bottom, 4)
     }
 }
