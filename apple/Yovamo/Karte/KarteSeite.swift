@@ -121,7 +121,7 @@ struct KarteSeite: View {
                     .ignoresSafeArea()
                 }
                 .sheet(item: $flugOffen) { f in
-                    FlugBlatt(flug: f, imPlan: modell.reise?.tage.contains { $0.schluessel == f.abTag } == true) {
+                    FlugKartenBlatt(flug: f, imPlan: modell.reise?.tage.contains { $0.schluessel == f.abTag } == true) {
                         flugOffen = nil
                         welt = false
                         tag = f.abTag

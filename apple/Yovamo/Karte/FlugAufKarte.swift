@@ -47,8 +47,8 @@ nonisolated struct FlugBogen: Sendable {
     }
 }
 
-/// Flug angetippt (Web flPop): Strecke, Zeiten, Flugnummer, „Im Tagesplan zeigen“
-struct FlugBlatt: View {
+/// Flug auf der Karte angetippt (Web flPop): Strecke, Zeiten, Flugnummer, „Im Tagesplan zeigen“
+struct FlugKartenBlatt: View {
     let flug: Flug
     let imPlan: Bool
     let zeigen: () -> Void
