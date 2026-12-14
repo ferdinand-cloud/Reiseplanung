@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 14.12.2026 · iPhone-App: Kompakter Plan zeigt unmögliche Wegzeiten (Auto „1.161 min“, Web 297 min) und × ist abgeschnitten (Ferdinand, IMG_3476/3477)
+
+**Meldung:** Tagesleiste links auf der Karte → Plan: Auto 1.161 / 573 / 575 / 1.181 min, Web zeigt für dieselben Etappen 297 / 143 min. Oben rechts ragt das × über den Rand, ⋯ und × überlappen.
+**Ursache (Code):** `KompakterPlan.etappe` (apple/Yovamo/Karte/KartenTeile.swift) zeigte immer `Wegart.minuten(Luftlinie)` – eine Schätzung mit 7 m/s (≈ 25 km/h Stadtverkehr, wie Web `carEst`). Für Etappen über Hunderte km (Las Vegas → Los Angeles) ergibt das ≈ 4-fache Zeit. Die Web-App zeigt stattdessen die Dauer des echten Weges (OSRM/Valhalla) und die Schätzung nur als Rückfall. Die Wege der Karte holte die App zudem über Apples MKDirections – auf einer MapLibre-Karte lizenzrechtlich nicht erlaubt (DPLA Anhang 6) und ohne Dauer an den Plan weitergegeben. Das × war `Button(role: .close)` mit `.glass` + `.controlSize(.small)` neben zwei `fixedSize`-Texten in der Kapsel: die Kopfzeile wurde breiter als die 300-pt-Insel, das × wurde hinausgeschoben.
+**Lösung:** `KartenWegeModell` holt die Tageswege über `NavigationModell.wegHolen` (Valhalla, sonst OSRM, nacheinander, wie Web) und liefert Linie UND Sekunden; der Plan zeigt die echte Dauer, solange sie lädt „…“, ohne Ergebnis/ÖPNV die Schätzung. Kopf: Kapsel-Texte kürzen sich (`lineLimit`), ⋯ und × sind feste 30-pt-Kreise.
+**Commit:** Zweig iphone/haupt 14.12. **Test:** keiner automatisch (Netz), Prüfung am iPhone.
+
 ## 14.12.2026 · iPhone-App: Profil › Reisen – Filter „Beobachtet“ bricht zweizeilig um (Ferdinand, iPhone, per Sprache)
 
 **Meldung:** Im Profil im Reiter Reisen steht in der Filterreihe (Alle · Beobachtet · Ziele …) „Beobachtet“ auf zwei Zeilen.

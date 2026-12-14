@@ -66,6 +66,8 @@ final class NavigationModell {
     @ObservationIgnored private var letzteAnfrage = Date.distantPast
     @ObservationIgnored private var pauseBis = Date.distantPast
     @ObservationIgnored private var schlange: Task<Void, Never>?
+    /// alle Weg-Anfragen nacheinander (FOSSGIS: nie parallel), auch die Tageswege der Karte
+    @ObservationIgnored private var kette: Task<Void, Never>?
 
     private init() {
         optionenLesen()
@@ -173,6 +175,18 @@ final class NavigationModell {
             self.laedt.remove(a)
             if w.isEmpty { self.fehler[a] = "Kein Weg gefunden" } else { self.wege[a] = w }
         }
+    }
+
+    /// Tageswege der Karte (Web legRoute): ein Weg über dieselbe Quelle wie die Navigation, hinter allen laufenden Anfragen
+    func wegHolen(_ a: Navigation.Art, punkte: [Lage]) async -> Navigation.Weg? {
+        let vorher = kette, o = optionen
+        let t = Task { [weak self] () -> Navigation.Weg? in
+            await vorher?.value
+            guard let self else { return nil }
+            return await self.holen(a, punkte: punkte, optionen: o).first
+        }
+        kette = Task { _ = await t.value }
+        return await t.value
     }
 
     /// Valhalla, sonst OSRM (Web navRoutes)

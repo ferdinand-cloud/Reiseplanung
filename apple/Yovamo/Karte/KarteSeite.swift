@@ -824,12 +824,20 @@ struct KarteSeite: View {
 
     @ViewBuilder private var tageslinie: some View {
         if !welt, zielAnsicht == nil, !NavigationModell.shared.laeuft, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
-            TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
-                       hinzufuegen: { bereich = .suche }, ortTippen: { o in auswahl = o.id }, einfuegeStelle: einfuegeStelle,
-                       versatz: $linienVersatz)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { linienRahmen = $0 }
-                .padding(.leading, 12)
-                .popover(isPresented: $planOffen, attachmentAnchor: .rect(.bounds), arrowEdge: .leading) {
+            // Tipp auf die Leiste: sie wächst an derselben Stelle zur Glas-Insel mit dem Plan (Web kvPlan, Ferdinand 14.12.
+            // IMG_3476/3477: kein zweites Menü mit Pfeil daneben, die schmale Leiste verschwindet solange)
+            ZStack(alignment: .leading) {
+                if planOffen {
+                    Color.clear.contentShape(Rectangle()).onTapGesture { planOffen = false }
+                }
+                TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
+                           hinzufuegen: { bereich = .suche }, ortTippen: { o in auswahl = o.id }, einfuegeStelle: einfuegeStelle,
+                           versatz: $linienVersatz)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { linienRahmen = $0 }
+                    .padding(.leading, 12)
+                    .opacity(planOffen ? 0 : 1)
+                    .allowsHitTesting(!planOffen)
+                if planOffen {
                     KompakterPlan(reise: r, tag: tg, beobachter: beobachter, unterwegs: unterwegs,
                                   ganzerPlan: { planOffen = false; bereich = .plan },
                                   ortTippen: { o in planOffen = false; auswahl = o.id },
@@ -838,10 +846,18 @@ struct KarteSeite: View {
                                       weg = nil
                                       etappe = Etappe(von: von, nach: nach, tag: t, uhr: r.uhrzeit(von.id))
                                   },
-                                  melden: { m in meldung = m })
+                                  melden: { m in meldung = m },
+                                  dauer: wegeModell.sekunden, ohneWeg: wegeModell.fehlgeschlagen,
+                                  schliessen: { planOffen = false })
                         .environment(modell)
-                        .presentationCompactAdaptation(.popover)
+                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 26))
+                        .padding(.leading, 12)
+                        .padding(.top, 56).padding(.bottom, 8)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .transition(.scale(scale: 0.2, anchor: .topLeading).combined(with: .opacity))
                 }
+            }
+            .animation(.spring(duration: 0.35, bounce: 0.12), value: planOffen)
         }
     }
 

@@ -258,167 +258,14 @@ struct TagesLinie: View {
 
     var body: some View {
         let stopps = reise.stopps(tag.schluessel)
-        let ab = Self.erster(versatz.wrappedValue, anzahl: stopps.count)
-        let zeigen = Array(stopps.dropFirst(ab).prefix(Self.sichtbar))
-        VStack(spacing: 10) {
-            if ab > 0 { blaettern("+\(ab)", hoch: true) }
-            if einfuegeStelle == 0 { luecke }
-            ForEach(Array(zeigen.enumerated()), id: \.element.id) { i, o in
-                Button { planOffen = true } label: {
-                    TagKreis(nummer: tag.nummer, groesse: 30, erledigt: reise.erledigt(o.id), zahl: ab + i + 1)
-                }
-                .buttonStyle(.plain)
-                .contextMenu {
-                    Button("Auf der Karte zeigen", systemImage: "map") { ortTippen(o) }
-                }
-                .accessibilityLabel("\(ab + i + 1). \(o.name)")
-                if einfuegeStelle == i + 1 { luecke }
-            }
-            if stopps.count > ab + zeigen.count { blaettern("+\(stopps.count - ab - zeigen.count)", hoch: false) }
-            if !unterwegs {
-                Button(action: hinzufuegen) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Farbe.leise)
-                        .frame(width: 30, height: 30)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Ort hinzufügen")
+        VStack(alignment: .leading, spacing: 8) {
+            kopf(stopps)
+            ViewThatFits(in: .vertical) {
+                liste(stopps)
+                ScrollView { liste(stopps) }.scrollIndicators(.hidden)
             }
         }
-        .padding(.vertical, Self.randOben)
-        .padding(.horizontal, 5)
-        .glassEffect(.regular, in: Capsule())
-        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { g in
-            let n = stopps.count
-            guard n > Self.sichtbar, abs(g.translation.height) > abs(g.translation.width) else { return }
-            let neu = Self.erster(ab + (g.translation.height < 0 ? Self.sichtbar : -Self.sichtbar), anzahl: n)
-            guard neu != ab else { return }
-            withAnimation(Bewegung.bereich) { versatz.wrappedValue = neu }
-            UISelectionFeedbackGenerator().selectionChanged()
-        })
-        .animation(Bewegung.bereich, value: einfuegeStelle)
-    }
-
-    /// Erster gezeigter Stopp: in Schritten von `sichtbar`, nie über das Ende hinaus
-    static func erster(_ v: Int, anzahl: Int) -> Int {
-        guard anzahl > sichtbar else { return 0 }
-        return max(0, min(v, anzahl - sichtbar))
-    }
-
-    /// „+n“ oben/unten blättert die Kette (Web kvshift); Wischen hoch/runter auf der Linie tut dasselbe
-    private func blaettern(_ text: String, hoch: Bool) -> some View {
-        Button {
-            let n = reise.stopps(tag.schluessel).count
-            withAnimation(Bewegung.bereich) {
-                versatz.wrappedValue = Self.erster(Self.erster(versatz.wrappedValue, anzahl: n) + (hoch ? -Self.sichtbar : Self.sichtbar), anzahl: n)
-            }
-            UISelectionFeedbackGenerator().selectionChanged()
-        } label: {
-            Text(text)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Farbe.text)
-                .frame(width: 30, height: 30)
-                .background(Farbe.feld, in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(hoch ? "Frühere Stopps zeigen" : "Weitere Stopps zeigen")
-    }
-
-    /// Lücke an der Einfügestelle: gestrichelter Kreis in Tagesfarbe
-    private var luecke: some View {
-        Circle()
-            .strokeBorder(Farbe.tag(tag.nummer), style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
-            .frame(width: 30, height: 30)
-            .transition(.scale.combined(with: .opacity))
-    }
-}
-
-/// Kompakter Plan an der Linie: Tag-Kapsel „Ganzer Plan ›“, Stopps mit Etappen, Verkehrsmittel wählbar (Web: kvPlan)
-struct KompakterPlan: View {
-    let reise: Reise
-    let tag: Tag
-    let beobachter: Bool
-    let unterwegs: Bool
-    let ganzerPlan: () -> Void
-    let ortTippen: (Ort) -> Void
-    let verbindungen: (Ort, Ort) -> Void
-    /// Meldung unten auf der Karte (mit Rückgängig)
-    var melden: (UntenMeldung) -> Void = { _ in }
-    @Environment(ReiseModell.self) private var modell: ReiseModell?
-    @Environment(\.dismiss) private var schliessen
-    @State private var offen: String?
-    @State private var loeschen: Ort?
-    @State private var ablage: String?
-    /// Tage, deren Route auf der Karte ausgeblendet ist (Web rtoggle/legHid), Komma-Liste
-    @AppStorage("karte.routeAus") private var routeAus = ""
-    /// Wege zwischen den Orten im Plan ausgeblendet (Web legsList, rp-legs)
-    @AppStorage("karte.wegeAus") private var wegeAus = false
-
-    /// Umsortieren und Entfernen nur beim Planen der eigenen Reise (Web kvBase + kvCanPlan)
-    private var kannAendern: Bool { !unterwegs && !beobachter && modell?.darfSchreiben == true }
-
-    var body: some View {
-        let stopps = reise.stopps(tag.schluessel)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Button(action: ganzerPlan) {
-                    HStack(spacing: 6) {
-                        TagKreis(nummer: tag.nummer, groesse: 20)
-                        Text(kurzDatum).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.text).fixedSize()
-                        Text("· Ganzer Plan").font(.system(size: 13.5)).foregroundStyle(Farbe.leise).fixedSize()
-                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Farbe.leise)
-                    }
-                    .padding(.horizontal, 8)
-                    .frame(height: 28)
-                    .background(Farbe.feld, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                Spacer()
-                if !beobachter && stopps.count > 1 { tagMenue }
-                Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.small)
-            }
-            ForEach(Array(stopps.enumerated()), id: \.element.id) { i, o in
-                if i > 0 && !wegeAus { etappe(von: stopps[i - 1], nach: o) }
-                Button { ortTippen(o) } label: {
-                    HStack(spacing: 10) {
-                        TagKreis(nummer: tag.nummer, groesse: 26, erledigt: reise.erledigt(o.id), zahl: i + 1)
-                        Text(o.name).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
-                        Spacer(minLength: 0)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .overlay(alignment: .trailing) {
-                    // Unterwegs: Navigation je Stopp (Web kvnav → Vorschau mit Los)
-                    if unterwegs, !reise.erledigt(o.id), let la = o.breite, let lo = o.laenge {
-                        Button {
-                            schliessen()
-                            NavigationModell.shared.vorschau(.init(id: o.id, name: o.name, lage: Lage(breite: la, laenge: lo), ortId: o.id))
-                        } label: {
-                            Image(systemName: "location.fill").font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Farbe.akzent)
-                                .frame(width: 32, height: 32)
-                                .background(Farbe.akzent.opacity(0.12), in: Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Navigation zu \(o.name)")
-                    }
-                }
-                .background(ablage == o.id ? Farbe.akzent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 8))
-                // iOS: Halten hebt die Zeile an (Ziehen = umsortieren), ohne Ziehen erscheint das Menü (Web: Halten + Ziehen, Menü an der Zeile)
-                .modifier(KompaktZiehen(id: o.id, an: kannAendern, ziel: $ablage) { q in verschieben(q, an: o.id) })
-                .contextMenu { if kannAendern { zeilenMenue(o, stopps: stopps) } }
-            }
-            if !unterwegs && !beobachter {
-                Button(action: ganzerPlan) {
-                    Label("Ort hinzufügen", systemImage: "plus").font(.system(size: 14.5)).foregroundStyle(Farbe.leise)
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 2)
-            }
-        }
-        .padding(14)
+        .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 10)
         .frame(width: 300, alignment: .leading)
         .confirmationDialog(loeschen.map { "„\($0.name)“ löschen?" } ?? "", isPresented: Binding(get: { loeschen != nil }, set: { if !$0 { loeschen = nil } }),
                             titleVisibility: .visible, presenting: loeschen) { o in
@@ -426,6 +273,139 @@ struct KompakterPlan: View {
         } message: { _ in
             Text("Der Ort wird aus der Reise entfernt.")
         }
+    }
+
+    /// Kopf: Tag-Kapsel „Sa 12. Dez · Ganzer Plan ›“ (kürzt sich), rechts ⋯ und × als gleich große runde Knöpfe – nichts ragt über den Rand
+    private func kopf(_ stopps: [Ort]) -> some View {
+        HStack(spacing: 8) {
+            Button(action: ganzerPlan) {
+                HStack(spacing: 6) {
+                    TagKreis(nummer: tag.nummer, groesse: 20)
+                    Text(kurzDatum).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1).layoutPriority(1)
+                    Text("· Ganzer Plan").font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Farbe.leise)
+                }
+                .padding(.horizontal, 8)
+                .frame(height: 30)
+                .background(Farbe.feld, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            Spacer(minLength: 0)
+            if !beobachter && stopps.count > 1 { tagMenue }
+            Button(action: schliessen) {
+                Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.text)
+                    .frame(width: 30, height: 30).background(Farbe.feld, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Schließen")
+        }
+    }
+
+    /// Stopps mit gestrichelter Linie, Wege als Kapseln, Platzhalter mit „n Alternativen“ (Web kvPlan)
+    private func liste(_ stopps: [Ort]) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(stopps.enumerated()), id: \.element.id) { i, o in
+                if i > 0 && !wegeAus { etappe(von: stopps[i - 1], nach: o) }
+                zeile(o, nummer: stopps[...i].filter { !$0.istPlatzhalter }.count, stopps: stopps)
+            }
+            if !unterwegs && !beobachter {
+                Button(action: ganzerPlan) {
+                    Label("Ort hinzufügen", systemImage: "plus").font(.system(size: 15)).foregroundStyle(Farbe.leise)
+                        .padding(.leading, 3).frame(height: 36)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .coordinateSpace(.named("kplan"))
+    }
+
+    private func zeile(_ o: Ort, nummer: Int, stopps: [Ort]) -> some View {
+        let hoch = gehoben == o.id
+        return HStack(spacing: 10) {
+            if o.istPlatzhalter {
+                Circle().strokeBorder(Farbe.tag(tag.nummer), lineWidth: 1.5)
+                    .overlay(Circle().fill(Farbe.tag(tag.nummer)).frame(width: 3, height: 3))
+                    .frame(width: 26, height: 26)
+            } else {
+                TagKreis(nummer: tag.nummer, groesse: 26, erledigt: reise.erledigt(o.id), zahl: nummer)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(o.name).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                if o.istPlatzhalter {
+                    let n = reise.alternativen(o.id).count
+                    Text(n == 1 ? "1 Alternative" : "\(n) Alternativen").font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                }
+            }
+            Spacer(minLength: 0)
+            // Unterwegs: Navigation je Stopp (Web kvnav → Vorschau mit Los)
+            if unterwegs, !o.istPlatzhalter, !reise.erledigt(o.id), let la = o.breite, let lo = o.laenge {
+                Button {
+                    schliessen()
+                    NavigationModell.shared.vorschau(.init(id: o.id, name: o.name, lage: Lage(breite: la, laenge: lo), ortId: o.id))
+                } label: {
+                    Image(systemName: "location.fill").font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Farbe.akzent)
+                        .frame(width: 32, height: 32)
+                        .background(Farbe.akzent.opacity(0.12), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Navigation zu \(o.name)")
+            }
+        }
+        .padding(.vertical, 4).padding(.horizontal, 4)
+        .background {
+            RoundedRectangle(cornerRadius: 14)
+                .fill(hoch ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(ablage == o.id ? Farbe.akzent.opacity(0.12) : .clear))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Farbe.akzent.opacity(hoch ? 0.55 : 0), lineWidth: 2))
+                .shadow(color: Farbe.akzent.opacity(hoch ? 0.35 : 0), radius: 10)
+        }
+        .padding(.horizontal, -4)
+        .contentShape(Rectangle())
+        .scaleEffect(hoch ? 1.04 : 1)
+        .offset(hoch ? zug : .zero)
+        .zIndex(hoch ? 1 : 0)
+        .animation(.spring(duration: 0.3), value: hoch)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("kplan")) } action: { rahmen[o.id] = $0 }
+        .onTapGesture { if gehoben == nil { ortTippen(o) } }
+        .gesture(halten(o, stopps: stopps), including: kannAendern ? .all : .subviews)
+        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { v in
+            // rechts → links wischen: Menü an der Zeile (Web kvSwipe)
+            guard kannAendern, gehoben == nil, v.translation.width < -60, abs(v.translation.height) < 34 else { return }
+            zeilenMenueFuer = o.id
+        })
+        .sensoryFeedback(.impact(weight: .medium), trigger: hoch) { _, neu in neu }
+        .confirmationDialog("„\(o.name)“", isPresented: Binding(get: { zeilenMenueFuer == o.id }, set: { if !$0 { zeilenMenueFuer = nil } }),
+                            titleVisibility: .visible) {
+            zeilenMenue(o, stopps: stopps)
+        }
+    }
+
+    /// Halten 0,3 s hebt die Zeile an, der Finger zieht sie; Loslassen über einer anderen Zeile = dorthin, weit seitlich
+    /// herausgezogen oder ohne Bewegung = Menü an der Zeile (Nach Gemerkt · Löschen)
+    private func halten(_ o: Ort, stopps: [Ort]) -> some Gesture {
+        LongPressGesture(minimumDuration: 0.3)
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named("kplan")))
+            .onChanged { w in
+                switch w {
+                case .first(true): gehoben = o.id; zug = .zero
+                case .second(true, let d): gehoben = o.id; zug = d?.translation ?? .zero
+                    ablage = ziel(fuer: o, y: (rahmen[o.id]?.midY ?? 0) + zug.height)
+                default: break
+                }
+            }
+            .onEnded { _ in
+                let z = zug, ab = ablage
+                withAnimation(.spring(duration: 0.3)) { gehoben = nil; zug = .zero }
+                ablage = nil
+                if abs(z.width) > 90 || (abs(z.width) < 6 && abs(z.height) < 6) { zeilenMenueFuer = o.id; return }
+                if let ab, ab != o.id { verschieben(o.id, an: ab) }
+            }
+    }
+
+    /// Zeile unter dem Finger (Mitte der gehobenen Zeile)
+    private func ziel(fuer o: Ort, y: CGFloat) -> String? {
+        rahmen.filter { $0.key != o.id }.min { abs($0.value.midY - y) < abs($1.value.midY - y) }
+            .flatMap { abs($0.value.midY - y) < 30 ? $0.key : nil }
     }
 
     /// Menü des Tages (Web dayMoreItems): Route auf der Karte, Wege zwischen den Orten
@@ -514,11 +494,17 @@ struct KompakterPlan: View {
             let art = w?.art ?? .fuss
             let m = Self.abstand(a, b)
             let key = "\(a.id)>\(b.id)"
+            // echte Dauer aus dem Weg (Valhalla/OSRM); solange er lädt „…“ wie Web, ohne Weg/ÖPNV die Schätzung
+            let zeit: String = {
+                if let w, let sek = dauer[w.id] { return "\(max(1, Int((sek / 60).rounded()))) min" }
+                if let w, art != .oepnv, art != .faehre, !ohneWeg.contains(w.id) { return "…" }
+                return "\(art.minuten(m)) min"
+            }()
             VStack(alignment: .leading, spacing: 6) {
                 Button { withAnimation(Bewegung.bereich) { offen = offen == key ? nil : key } } label: {
                     HStack(spacing: 4) {
                         Image(systemName: Self.symbol(art)).font(.system(size: 11))
-                        Text("\(art.minuten(m)) min").font(.system(size: 13, weight: .medium))
+                        Text(zeit).font(.system(size: 13, weight: .medium)).monospacedDigit()
                         Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
                     }
                     .foregroundStyle(Farbe.text)
@@ -548,7 +534,15 @@ struct KompakterPlan: View {
                     }
                 }
             }
-            .padding(.leading, 34)
+            .padding(.leading, 36)
+            .padding(.vertical, 2)
+            .background(alignment: .leading) {
+                // gestrichelte Linie zwischen den Stopps (Web kv-leg)
+                Path { p in p.move(to: CGPoint(x: 13, y: -4)); p.addLine(to: CGPoint(x: 13, y: 200)) }
+                    .stroke(Farbe.leise.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [2, 4]))
+                    .frame(width: 26)
+                    .clipped()
+            }
         }
     }
 
