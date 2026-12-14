@@ -283,14 +283,6 @@ struct NeuerChatSeite: View {
         .onChange(of: name) { _, n in if let g = gewaehlt, n != modell.name(g) { gewaehlt = nil } }
         // Nachrichtenleiste wie im Chat (Web: chIn unter „Neuer Chat“), Senden legt den Chat an und öffnet ihn
         .safeAreaBar(edge: .bottom) {
-            VStack(spacing: 8) {
-                if let h = hinweis {
-                    Text(h)
-                        .font(.footnote)
-                        .padding(.horizontal, 14).padding(.vertical, 8)
-                        .glassEffect(.regular, in: Capsule())
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
                 // gleiche Leiste wie im Chat (+ · Feld · Mikrofon/Senden); + und Mikrofon brauchen einen offenen Chat (Web: Toast)
                 HStack(spacing: 8) {
                     Button { erstFreund() } label: {
@@ -323,10 +315,20 @@ struct NeuerChatSeite: View {
                         .accessibilityLabel("Senden")
                     }
                 }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+            // Hinweis über der Leiste als Auflage: die Leiste behält ihre Höhe (kein Nachrechnen der Seite)
+            .overlay(alignment: .top) {
+                if let h = hinweis {
+                    Text(h)
+                        .font(.footnote)
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .glassEffect(.regular, in: Capsule())
+                        .fixedSize()
+                        .offset(y: -44)
+                        .allowsHitTesting(false)
+                }
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 8)
-            .animation(.snappy, value: hinweis)
         }
         .alert(fehler ?? "", isPresented: Binding(get: { fehler != nil }, set: { if !$0 { fehler = nil } })) {
             Button("OK", role: .cancel) {}
