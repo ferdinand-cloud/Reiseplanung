@@ -113,31 +113,36 @@ struct TagesLinie: View {
     @Binding var planOffen: Bool
     let hinzufuegen: () -> Void
     let ortTippen: (Ort) -> Void
+    /// Ein Kartenpunkt wird auf die Linie gezogen: hier geht eine Lücke auf (Web kvDropHint)
+    var einfuegeStelle: Int? = nil
+    /// Blättern bei mehr als `sichtbar` Stopps (Web kvOff): erster gezeigter Stopp
+    var versatz: Binding<Int> = .constant(0)
+
+    /// höchstens so viele Kreise, Rest als „+n“
+    static let sichtbar = 8
+    /// Raster der Kreise (Höhe 30 + Abstand 10) und Rand oben, für die Einfügestelle aus der Fingerhöhe
+    static let raster: CGFloat = 40
+    static let randOben: CGFloat = 8
 
     var body: some View {
         let stopps = reise.stopps(tag.schluessel)
-        let zeigen = Array(stopps.prefix(8))
+        let ab = Self.erster(versatz.wrappedValue, anzahl: stopps.count)
+        let zeigen = Array(stopps.dropFirst(ab).prefix(Self.sichtbar))
         VStack(spacing: 10) {
+            if ab > 0 { blaettern("+\(ab)", hoch: true) }
+            if einfuegeStelle == 0 { luecke }
             ForEach(Array(zeigen.enumerated()), id: \.element.id) { i, o in
                 Button { planOffen = true } label: {
-                    TagKreis(nummer: tag.nummer, groesse: 30, erledigt: reise.erledigt(o.id), zahl: i + 1)
+                    TagKreis(nummer: tag.nummer, groesse: 30, erledigt: reise.erledigt(o.id), zahl: ab + i + 1)
                 }
                 .buttonStyle(.plain)
                 .contextMenu {
                     Button("Auf der Karte zeigen", systemImage: "map") { ortTippen(o) }
                 }
-                .accessibilityLabel("\(i + 1). \(o.name)")
+                .accessibilityLabel("\(ab + i + 1). \(o.name)")
+                if einfuegeStelle == i + 1 { luecke }
             }
-            if stopps.count > zeigen.count {
-                Button { planOffen = true } label: {
-                    Text("+\(stopps.count - zeigen.count)")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Farbe.text)
-                        .frame(width: 30, height: 30)
-                        .background(Farbe.feld, in: Circle())
-                }
-                .buttonStyle(.plain)
-            }
+            if stopps.count > ab + zeigen.count { blaettern("+\(stopps.count - ab - zeigen.count)", hoch: false) }
             if !unterwegs {
                 Button(action: hinzufuegen) {
                     Image(systemName: "plus")
@@ -149,9 +154,51 @@ struct TagesLinie: View {
                 .accessibilityLabel("Ort hinzufügen")
             }
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, Self.randOben)
         .padding(.horizontal, 5)
         .glassEffect(.regular, in: Capsule())
+        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { g in
+            let n = stopps.count
+            guard n > Self.sichtbar, abs(g.translation.height) > abs(g.translation.width) else { return }
+            let neu = Self.erster(ab + (g.translation.height < 0 ? Self.sichtbar : -Self.sichtbar), anzahl: n)
+            guard neu != ab else { return }
+            withAnimation(Bewegung.bereich) { versatz.wrappedValue = neu }
+            UISelectionFeedbackGenerator().selectionChanged()
+        })
+        .animation(Bewegung.bereich, value: einfuegeStelle)
+    }
+
+    /// Erster gezeigter Stopp: in Schritten von `sichtbar`, nie über das Ende hinaus
+    static func erster(_ v: Int, anzahl: Int) -> Int {
+        guard anzahl > sichtbar else { return 0 }
+        return max(0, min(v, anzahl - sichtbar))
+    }
+
+    /// „+n“ oben/unten blättert die Kette (Web kvshift); Wischen hoch/runter auf der Linie tut dasselbe
+    private func blaettern(_ text: String, hoch: Bool) -> some View {
+        Button {
+            let n = reise.stopps(tag.schluessel).count
+            withAnimation(Bewegung.bereich) {
+                versatz.wrappedValue = Self.erster(Self.erster(versatz.wrappedValue, anzahl: n) + (hoch ? -Self.sichtbar : Self.sichtbar), anzahl: n)
+            }
+            UISelectionFeedbackGenerator().selectionChanged()
+        } label: {
+            Text(text)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Farbe.text)
+                .frame(width: 30, height: 30)
+                .background(Farbe.feld, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(hoch ? "Frühere Stopps zeigen" : "Weitere Stopps zeigen")
+    }
+
+    /// Lücke an der Einfügestelle: gestrichelter Kreis in Tagesfarbe
+    private var luecke: some View {
+        Circle()
+            .strokeBorder(Farbe.tag(tag.nummer), style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+            .frame(width: 30, height: 30)
+            .transition(.scale.combined(with: .opacity))
     }
 }
 
@@ -164,9 +211,20 @@ struct KompakterPlan: View {
     let ganzerPlan: () -> Void
     let ortTippen: (Ort) -> Void
     let verbindungen: (Ort, Ort) -> Void
+    /// Meldung unten auf der Karte (mit Rückgängig)
+    var melden: (UntenMeldung) -> Void = { _ in }
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.dismiss) private var schliessen
     @State private var offen: String?
+    @State private var loeschen: Ort?
+    @State private var ablage: String?
+    /// Tage, deren Route auf der Karte ausgeblendet ist (Web rtoggle/legHid), Komma-Liste
+    @AppStorage("karte.routeAus") private var routeAus = ""
+    /// Wege zwischen den Orten im Plan ausgeblendet (Web legsList, rp-legs)
+    @AppStorage("karte.wegeAus") private var wegeAus = false
+
+    /// Umsortieren und Entfernen nur beim Planen der eigenen Reise (Web kvBase + kvCanPlan)
+    private var kannAendern: Bool { !unterwegs && !beobachter && modell?.darfSchreiben == true }
 
     var body: some View {
         let stopps = reise.stopps(tag.schluessel)
@@ -185,17 +243,24 @@ struct KompakterPlan: View {
                 }
                 .buttonStyle(.plain)
                 Spacer()
+                if !beobachter && stopps.count > 1 { tagMenue }
                 Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.small)
             }
             ForEach(Array(stopps.enumerated()), id: \.element.id) { i, o in
-                if i > 0 { etappe(von: stopps[i - 1], nach: o) }
+                if i > 0 && !wegeAus { etappe(von: stopps[i - 1], nach: o) }
                 Button { ortTippen(o) } label: {
                     HStack(spacing: 10) {
                         TagKreis(nummer: tag.nummer, groesse: 26, erledigt: reise.erledigt(o.id), zahl: i + 1)
                         Text(o.name).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                        Spacer(minLength: 0)
                     }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .background(ablage == o.id ? Farbe.akzent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                // iOS: Halten hebt die Zeile an (Ziehen = umsortieren), ohne Ziehen erscheint das Menü (Web: Halten + Ziehen, Menü an der Zeile)
+                .modifier(KompaktZiehen(id: o.id, an: kannAendern, ziel: $ablage) { q in verschieben(q, an: o.id) })
+                .contextMenu { if kannAendern { zeilenMenue(o, stopps: stopps) } }
             }
             if !unterwegs && !beobachter {
                 Button(action: ganzerPlan) {
@@ -207,6 +272,85 @@ struct KompakterPlan: View {
         }
         .padding(14)
         .frame(width: 270, alignment: .leading)
+        .confirmationDialog(loeschen.map { "„\($0.name)“ löschen?" } ?? "", isPresented: Binding(get: { loeschen != nil }, set: { if !$0 { loeschen = nil } }),
+                            titleVisibility: .visible, presenting: loeschen) { o in
+            Button("Löschen", role: .destructive) { aendern(.gemerkt(.loeschen(ort: o.id)), meldung: "„\(o.name)“ gelöscht") }
+        } message: { _ in
+            Text("Der Ort wird aus der Reise entfernt.")
+        }
+    }
+
+    /// Menü des Tages (Web dayMoreItems): Route auf der Karte, Wege zwischen den Orten
+    private var tagMenue: some View {
+        let aus = KartenFilter.menge(routeAus).contains(tag.schluessel)
+        return Menu {
+            Button {
+                var m = KartenFilter.menge(routeAus)
+                if aus { m.remove(tag.schluessel) } else { m.insert(tag.schluessel) }
+                routeAus = KartenFilter.text(m)
+            } label: { Label(aus ? "Route auf der Karte zeigen" : "Route auf der Karte ausblenden", systemImage: aus ? "eye" : "eye.slash") }
+            Button { wegeAus.toggle() } label: {
+                Label(wegeAus ? "Wege zwischen den Orten zeigen" : "Wege ausblenden", systemImage: "figure.walk")
+            }
+        } label: { Image(systemName: "ellipsis") }
+        .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.small)
+        .accessibilityLabel("Menü des Tages")
+    }
+
+    /// Menü an der Zeile (Web „Aus Tag n entfernen“): Nach Gemerkt · Löschen, dazu Nach oben/unten
+    @ViewBuilder private func zeilenMenue(_ o: Ort, stopps: [Ort]) -> some View {
+        let ids = stopps.map(\.id)
+        if let i = ids.firstIndex(of: o.id) {
+            Section {
+                Button { tauschen(ids, i, i - 1) } label: { Label("Nach oben", systemImage: "arrow.up") }.disabled(i == 0)
+                Button { tauschen(ids, i, i + 1) } label: { Label("Nach unten", systemImage: "arrow.down") }.disabled(i == ids.count - 1)
+            }
+        }
+        Section("Aus Tag \(tag.nummer) entfernen") {
+            Button {
+                aendern(.stoppEntfernen(ort: o.id), meldung: "„\(o.name)“ zurück in Gemerkt") { m in
+                    if let f = await m.aendern(.einplanen(ort: o.id, tag: tag.schluessel)) { return f }
+                    return await m.aendern(.reihenfolge(tag: tag.schluessel, ids: ids))
+                }
+            } label: { Label("Nach Gemerkt", systemImage: "bookmark") }
+            Button(role: .destructive) { loeschen = o } label: { Label("Löschen", systemImage: "trash") }
+        }
+    }
+
+    private func tauschen(_ ids: [String], _ i: Int, _ j: Int) {
+        guard ids.indices.contains(j) else { return }
+        var n = ids
+        n.swapAt(i, j)
+        neueFolge(n, alt: ids)
+    }
+
+    /// Gezogenen Stopp an die Stelle des Ziels setzen (wie Listen in iOS)
+    private func verschieben(_ q: String, an z: String) {
+        let alt = reise.roh["order"]?[tag.schluessel]?.textListe ?? []
+        guard let i = alt.firstIndex(of: q), let j = alt.firstIndex(of: z), i != j else { return }
+        var n = alt
+        n.remove(at: i)
+        n.insert(q, at: j)
+        neueFolge(n, alt: alt)
+    }
+
+    private func neueFolge(_ n: [String], alt: [String]) {
+        let t = tag.schluessel
+        aendern(.reihenfolge(tag: t, ids: n), meldung: "Reihenfolge geändert") { m in await m.aendern(.reihenfolge(tag: t, ids: alt)) }
+    }
+
+    /// Speichern, danach Meldung unten auf der Karte; `zurueck` macht es rückgängig (liefert Fehlertext oder nil)
+    private func aendern(_ a: ReiseAenderung, meldung text: String, zurueck: (@MainActor (ReiseModell) async -> String?)? = nil) {
+        guard let m = modell else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+        Task {
+            if let f = await m.aendern(a) { melden(UntenMeldung(f, fehler: true)); return }
+            var rueck: (@MainActor () -> Void)?
+            if let z = zurueck {
+                rueck = { _ = Task { if let f = await z(m) { melden(UntenMeldung(f, fehler: true)) } } }
+            }
+            melden(UntenMeldung(text, rueckgaengig: rueck))
+        }
     }
 
     private var kurzDatum: String {
@@ -272,6 +416,31 @@ struct KompakterPlan: View {
         case .rad: "bicycle"
         case .auto: "car"
         case .faehre: "ferry"
+        }
+    }
+}
+
+/// Zeile im kompakten Plan ziehbar und Ablageziel (wie im Tagesplan des Planers)
+private struct KompaktZiehen: ViewModifier {
+    let id: String
+    let an: Bool
+    @Binding var ziel: String?
+    let fallen: (String) -> Void
+
+    func body(content: Content) -> some View {
+        if an {
+            content
+                .draggable(id)
+                .dropDestination(for: String.self) { ids, _ in
+                    guard let q = ids.first, q != id else { return false }
+                    fallen(q)
+                    return true
+                } isTargeted: { drin in
+                    if drin { ziel = id } else if ziel == id { ziel = nil }
+                }
+                .sensoryFeedback(.impact(weight: .light), trigger: ziel == id) { _, neu in neu }
+        } else {
+            content
         }
     }
 }
@@ -685,6 +854,8 @@ struct KartenEbenenBlatt: View {
     @AppStorage("karte.alleOrte") private var alleOrte = false
     @AppStorage("karte.orte") private var orte = false
     @AppStorage("karte.bezirke") private var bezirke = false
+    /// 3D gesperrt: Kippen mit zwei Fingern aus (Web k23dlock)
+    @AppStorage("karte.kippenAus") private var kippenAus = false
     @AppStorage("karte.oepnvAus") private var oepnvAus = ""
     @AppStorage("karte.gemerktAus") private var gemerktAus = ""
     @AppStorage("karte.orteAus") private var orteAus = ""
@@ -699,6 +870,7 @@ struct KartenEbenenBlatt: View {
                         // Privatsphäre-Modus (Web ghostBtn) erscheint dort nur, wenn der Standort mit Mitreisenden geteilt wird –
                         // das gibt es in der iPhone-App noch nicht; Standort mit Freunden steuert „Freunde“
                         schalter("view.3d", "3D-Ansicht", Binding(get: { dreiD }, set: { an in dreiD = an; steuerung?.dreiD(an) }), grund: Farbe.feld)
+                            .overlay(alignment: .top) { schloss }
                         if tag != nil, let tagesroute {
                             werkzeug("scope", "Tagesroute") { schliessen(); tagesroute() }
                         }
@@ -735,6 +907,23 @@ struct KartenEbenenBlatt: View {
         .sheet(isPresented: $besuchtListe) {
             if let r = reise { BesuchtListe(reise: r) { o, _ in zeigen(o) } }
         }
+    }
+
+    /// Kleines Schloss am 3D-Knopf (Web: gesperrt = blass, Schloss blau)
+    private var schloss: some View {
+        Button { kippenAus.toggle() } label: {
+            Image(systemName: kippenAus ? "lock.fill" : "lock.open")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(kippenAus ? Color.white : Farbe.leise)
+                .frame(width: 22, height: 22)
+                .background(kippenAus ? Farbe.akzent : Color(.systemBackground), in: Circle())
+                .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: kippenAus)
+        .accessibilityLabel(kippenAus ? "Kippen erlauben" : "Kippen sperren")
+        .offset(x: 24, y: 34)
     }
 
     private func oben(_ s: String, _ t: String) -> some View {

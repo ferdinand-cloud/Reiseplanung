@@ -525,10 +525,11 @@ struct TagKarte: View {
                 }
             }
             .padding(.top, 2)
-            // Tag übernehmen (chdytake): Stopps in einen eigenen Tag einplanen
+            // Tag übernehmen (chdytake): Stopps in einen eigenen Tag einplanen; Gruppe (chgrptake): Orte als Gruppe in eine Reise
             if kannUebernehmen, roh != nil, !reisen.filter({ !$0.istZiel && !$0.geloescht && !$0.abgeschlossen }).isEmpty {
                 Button { uebernehmen = true } label: {
-                    Label("Tag übernehmen", systemImage: "calendar.badge.plus")
+                    Label(tag.gruppenName.isEmpty ? "Tag übernehmen" : "Gruppe übernehmen",
+                          systemImage: tag.gruppenName.isEmpty ? "calendar.badge.plus" : "square.stack.3d.up")
                         .font(.footnote.weight(.semibold))
                 }
                 .buttonStyle(.bordered)
@@ -538,7 +539,10 @@ struct TagKarte: View {
         }
         .sheet(item: $ortOffen) { o in OrtKarte(ort: o) }
         .sheet(isPresented: $uebernehmen) {
-            if let roh {
+            if let roh, !tag.gruppenName.isEmpty {
+                GruppeUebernehmenBlatt(roh: roh, von: von, vonName: vonName,
+                                       reisen: reisen.filter { !$0.istZiel && !$0.geloescht && !$0.abgeschlossen })
+            } else if let roh {
                 TagUebernehmenBlatt(roh: roh, von: von, vonName: vonName,
                                     reisen: reisen.filter { !$0.istZiel && !$0.geloescht && !$0.abgeschlossen })
             }
