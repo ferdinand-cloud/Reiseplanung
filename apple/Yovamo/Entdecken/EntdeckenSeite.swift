@@ -30,6 +30,8 @@ final class EntdeckenModell {
     @ObservationIgnored private var ich = ""
     /// Beispiel-Beiträge für den Bildvergleich (Vorschau ohne Firebase), nil = normale App
     static var vorschau: [String: [Beitrag]]?
+    /// gemeinsam mit der Suche (Empfehlungen der Freunde, renderGs → DC.items)
+    static let shared = EntdeckenModell()
 
     init() {
         if let v = Self.vorschau { freunde = v; oeffentlichBereit = true }
@@ -149,7 +151,7 @@ final class EntdeckenModell {
 struct EntdeckenSeite: View {
     let uid: String
     let reisen: ReisenModell
-    @State private var modell = EntdeckenModell()
+    @State private var modell = EntdeckenModell.shared
     @AppStorage("entdecken.quelle") private var quelleRoh = EntdeckenListe.Quelle.alle.rawValue
     /// gewählte Reise (Vorschläge in deren Gebiet) oder leer = „Inspiration“ (ortsunabhängig), wie dcScope
     @AppStorage("entdecken.reise") private var reiseWahl = ""
