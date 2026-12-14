@@ -82,7 +82,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | --- | --- | --- | --- |
 | Stopp / gemerkter Ort / Fotospot | wählt den Ort, **Ortskarte** (2.7) | `13` · select · G | ✅ `OrtBlatt` |
 | Hotel | Unterkunft-Karte | `13` · C | ⚠️ prüfen |
-| Ort der Orte-Ebene (Café …) | Ortskarte „Ort der Karte“ mit **Merken**, **Zur Planung**, Route, Fotos, Mehr, Unterkunft | `14` · poiCard · C | ⚠️ prüfen (`OrteEbene`) |
+| Ort der Orte-Ebene (Café …) | Ortskarte „Ort der Karte“ mit **Merken**, **Zur Planung**, Route, Fotos, Mehr, Unterkunft | `14` · poiCard · C | ⚠️ `Karte/OrtTrefferBlatt` (14.12., auch für Suchtreffer): Kopf Kategorie · Adresse, **Zur Planung** (mit Tag), **Merken** (nah: Gemerkt der Reise, weit/ohne Reise: Ziele, 60 km wie Web), **Route** (Apple Karten), **Mehr** (Fürs nächste Mal merken, In Google Maps öffnen); schon vorhanden → Hinweis. Fehlt: Unterkunft-Knopf bei Hotels, Bewertungen/ÖPNV-Zeile, Fotos |
 | Haltestelle | Abfahrten, Linien, „Hinlaufen“ (Navigation zur Station) | `14` · stationLine/depopen/navsub · C | ⚠️ `Karte/HaltestelleBlatt` (14.12.): Stationen der Linienkarte als weiße Punkte mit Rand in Verkehrsmittelfarbe (ab Zoom 11, Name ab 14, Tram-Halte ab 14), Tipp = Blatt mit Name, Art, Linien an der Stelle, **Hinlaufen** (Apple Karten zu Fuß). Fehlt: Abfahrten (Web nur New York), Bus-Haltestellen (Stadtpakete) |
 | Leihrad-Station | Räder/Plätze live, Aktualisieren | `15` · cbCard · C | ❌ |
 | Flug (Linie) | Flug-Pop-up „Im Tagesplan zeigen“ | `13` · flday · C | ✅ Flüge als gestrichelter Großkreisbogen mit Flugzeug (am Tag bzw. alle bei „Alle Tage“); Tipp aufs Flugzeug = Blatt mit Strecke, Zeiten, Nummer, **Im Tagesplan zeigen** (`Karte/FlugAufKarte` FlugKartenBlatt); Tipp auf den Bogen selbst öffnet dasselbe Blatt (14.12.) |
@@ -174,6 +174,6 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 5. Ortskarte „Mehr“-Menü vollständig (Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Webseite/Telefon, Löschen) – ⚠️
 6. Karten-Menü: ~~Filter ⌄ für ÖPNV-Verkehrsmittel, Gemerkt-Kategorien, Cafés-Kategorien~~ gebaut; 3D-Schloss gebaut (14.12.); ÖPNV-Linien einzeln gebaut (14.12.); Bezirke und Bezirk hervorheben gebaut (14.12.) – ✅
 7. Etappen-Menü: Routenoptionen, Linie festlegen, Wegpunkte – ❌
-8. Kartenpunkte: ~~Haltestelle Linien + Hinlaufen~~ (gebaut 14.12., Abfahrten nur NYC offen), Leihrad-Station, ~~Flug-Pop-up~~ (gebaut 14.12., `Karte/FlugAufKarte`), Ort der Orte-Ebene vollständig – ⚠️/❌
+8. Kartenpunkte: ~~Haltestelle Linien + Hinlaufen~~ (gebaut 14.12., Abfahrten nur NYC offen), Leihrad-Station, ~~Flug-Pop-up~~ (gebaut 14.12., `Karte/FlugAufKarte`), Ort der Orte-Ebene (Grundkarte gebaut 14.12., `Karte/OrtTrefferBlatt`; offen Unterkunft/Bewertungen/Fotos) – ⚠️/❌
 9. ~~Erneut auf Reiter Karte schließt alles~~ gebaut (`KarteSeite.allesSchliessen`)
 10. ~~Kompass: rechts über den Kartenknöpfen, Tipp = Norden und flach~~ ✅ 14.12. (`MapLibreKarte` kompass), erscheint gedreht oder gekippt
