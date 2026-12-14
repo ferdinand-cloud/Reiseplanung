@@ -20,6 +20,8 @@ struct KartenKopf: View {
     var gewaehlt: String?
     var tagWaehlen: (String?) -> Void = { _ in }
     var rueckblick: () -> Void = {}
+    /// nur Vorschau (karte-tag): Menü gleich offen
+    var tagStartOffen = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -42,9 +44,7 @@ struct KartenKopf: View {
             .accessibilityLabel("Reise: \(reise?.name ?? "keine")")
 
             if !welt, reise != nil {
-                Menu {
-                    tagMenue
-                } label: {
+                Button { tagOffen = true } label: {
                     HStack(spacing: 8) {
                         if let n = tagNummer { TagKreis(nummer: n, groesse: 24) }
                         Text(tagText).font(.system(size: 15.5, weight: .semibold)).lineLimit(1)
@@ -53,40 +53,140 @@ struct KartenKopf: View {
                     .foregroundStyle(Farbe.text)
                     .glasKapsel(hoehe: 40)
                 }
-                .menuOrder(.fixed)
+                .buttonStyle(.plain)
                 .accessibilityLabel("Tag wählen")
+                .popover(isPresented: $tagOffen, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+                    if let r = plan {
+                        TagWahlMenue(reise: r, gewaehlt: gewaehlt,
+                                     waehlen: { t in tagOffen = false; tagWaehlen(t) },
+                                     rueckblick: { tagOffen = false; rueckblick() })
+                            .presentationCompactAdaptation(.popover)
+                    }
+                }
             }
             Spacer(minLength: 4)
             if !welt, reise != nil {
                 ModusUmschalter(unterwegs: $unterwegs)
             }
         }
+        .task(id: tagStartOffen) {
+            guard tagStartOffen else { return }
+            try? await Task.sleep(for: .milliseconds(900))
+            tagOffen = true
+        }
     }
 
-    /// Menü „Tag wählen“ (Web daypop): oben Alle Tage · Rückblick · Teilen, darunter die Tage mit Stopps und „Heute“
-    @ViewBuilder private var tagMenue: some View {
-        if let r = plan {
-            Section {
-                Button { tagWaehlen(nil) } label: { Label("Alle Tage", systemImage: "circle.grid.cross") }
-                Button(action: rueckblick) { Label("Rückblick", systemImage: "play") }
-                ShareLink(item: r.name.isEmpty ? "Reise" : r.name) { Label("Teilen", systemImage: "paperplane") }
-            }
-            Section {
-                ForEach(r.tage) { t in
-                    let n = r.echteStopps(t.schluessel).count
-                    let fertig = r.echteStopps(t.schluessel).filter { r.erledigt($0.id) }.count
-                    let heute = t.schluessel == heuteSchluessel()
-                    Button { tagWaehlen(t.schluessel) } label: {
-                        Label {
-                            Text("Tag \(t.nummer) · \(TagesplanSeite.langesDatum(t))" + (heute ? " · Heute" : ""))
-                            Text(n == 0 ? "noch leer" : (n == 1 ? "1 Stopp" : "\(n) Stopps") + (fertig > 0 ? " · \(fertig) erledigt" : ""))
-                        } icon: {
-                            Image(systemName: t.schluessel == gewaehlt ? "checkmark" : "\(min(t.nummer, 50)).circle")
-                        }
+    @State private var tagOffen = false
+}
+
+/// „Tag wählen“ an der Tageskapsel (Web daypop/Zeitleiste C v780, Ferdinand 14.12.2026 Vorschlag 1 Bild v-tag; nach IMG_3468:
+/// eigener Baustein statt Apple-Menü, kompakt einzeilig): Glas-Insel unter der Kapsel, oben Alle Tage · Rückblick · Teilen,
+/// abgesetzt die Tage mit farbigem Tageskreis, kurzem Datum, Stopps/„Heute“ und Haken rechts; bei mehreren Zielen
+/// Abschnitte „Ziel · n Tage“.
+struct TagWahlMenue: View {
+    let reise: Reise
+    let gewaehlt: String?
+    let waehlen: (String?) -> Void
+    let rueckblick: () -> Void
+
+    private struct Abschnitt: Identifiable { let id: Int; let titel: String?; let tage: [Tag] }
+
+    /// Tage nach Ziel (von…bis), nur bei mehr als einem Ziel mit Überschrift
+    private var abschnitte: [Abschnitt] {
+        let ziele = reise.ziele.filter { !$0.von.isEmpty && !$0.bis.isEmpty }
+        guard ziele.count > 1 else { return [Abschnitt(id: 0, titel: nil, tage: reise.tage)] }
+        var r: [Abschnitt] = []
+        var rest = reise.tage
+        for (i, z) in ziele.enumerated() {
+            let tage = rest.filter { $0.schluessel >= z.von && $0.schluessel <= z.bis }
+            guard !tage.isEmpty else { continue }
+            rest.removeAll { t in tage.contains { $0.schluessel == t.schluessel } }
+            r.append(Abschnitt(id: i + 1, titel: "\(z.name) · \(tage.count == 1 ? "1 Tag" : "\(tage.count) Tage")", tage: tage))
+        }
+        if !rest.isEmpty { r.append(Abschnitt(id: 999, titel: r.isEmpty ? nil : "Weitere Tage", tage: rest)) }
+        return r.sorted { ($0.tage.first?.nummer ?? 0) < ($1.tage.first?.nummer ?? 0) }
+    }
+
+    private var hoehe: CGFloat {
+        let a = abschnitte
+        return min(3 * 44 + 8 + CGFloat(reise.tage.count) * 52 + CGFloat(a.filter { $0.titel != nil }.count) * 30, 520)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                zeile(symbol: "smallcircle.filled.circle", "Alle Tage", haken: gewaehlt == nil) { waehlen(nil) }
+                trenner
+                zeile(symbol: "play", "Rückblick", haken: false, rueckblick)
+                trenner
+                ShareLink(item: reise.name.isEmpty ? "Reise" : reise.name) {
+                    zeilenInhalt(symbol: "arrow.up.right", "Teilen", haken: false)
+                }
+                .buttonStyle(.plain)
+                Rectangle().fill(Farbe.leise.opacity(0.12)).frame(height: 8)
+                ForEach(abschnitte) { a in
+                    if let t = a.titel {
+                        Text(t).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.leise).lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16).frame(height: 30)
+                    }
+                    ForEach(Array(a.tage.enumerated()), id: \.element.id) { i, t in
+                        if i > 0 { Divider().padding(.leading, 50) }
+                        Button { waehlen(t.schluessel) } label: { tagZeile(t) }.buttonStyle(.plain)
                     }
                 }
             }
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(width: 248, height: hoehe)
+    }
+
+    private var trenner: some View { Divider().padding(.leading, 16) }
+
+    private func zeile(symbol: String, _ text: String, haken: Bool, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) { zeilenInhalt(symbol: symbol, text, haken: haken) }.buttonStyle(.plain)
+    }
+
+    private func zeilenInhalt(symbol: String, _ text: String, haken: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).fein(15).frame(width: 22)
+            Text(text).font(.system(size: 16)).lineLimit(1)
+            Spacer(minLength: 0)
+            if haken { Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(Farbe.akzent) }
+        }
+        .foregroundStyle(Farbe.text)
+        .padding(.horizontal, 16)
+        .frame(height: 44)
+        .contentShape(Rectangle())
+    }
+
+    private func tagZeile(_ t: Tag) -> some View {
+        let stopps = reise.echteStopps(t.schluessel)
+        let fertig = stopps.filter { reise.erledigt($0.id) }.count
+        var teile: [String] = []
+        if t.schluessel == heuteSchluessel() { teile.append("Heute") }
+        teile.append(stopps.isEmpty ? "noch leer" : (stopps.count == 1 ? "1 Stopp" : "\(stopps.count) Stopps"))
+        if fertig > 0 { teile.append("\(fertig) erledigt") }
+        return HStack(spacing: 12) {
+            TagKreis(nummer: t.nummer, groesse: 26)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Self.kurzesDatum(t)).font(.system(size: 16)).foregroundStyle(Farbe.text).lineLimit(1)
+                Text(teile.joined(separator: " · ")).font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            if t.schluessel == gewaehlt { Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(Farbe.akzent) }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 52)
+        .contentShape(Rectangle())
+    }
+
+    /// „Sa 12. Dez.“ (einzeilig, Web daypop)
+    static func kurzesDatum(_ t: Tag) -> String {
+        guard let d = t.datum else { return "Tag \(t.nummer)" }
+        let stil = Date.FormatStyle(date: .omitted, time: .omitted, locale: Locale(identifier: "de_DE"), timeZone: TimeZone(identifier: "UTC")!)
+        let w = d.formatted(stil.weekday(.abbreviated)).replacingOccurrences(of: ".", with: "")
+        return "\(w) \(d.formatted(stil.day().month(.abbreviated)))"
     }
 }
 
