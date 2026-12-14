@@ -28,6 +28,8 @@ struct TagesplanSeite: View {
     @State private var gruppeWahl: OrtsGruppe?
     /// Gruppe am Tag bearbeiten (Stift am Gruppenkopf, Web `dgedit`)
     @State private var tagesGruppeWahl: OrtsGruppe?
+    /// Ansicht: aufgeklappte Gruppen am Tag (Web `jgtoggle`, Standard zu)
+    @State private var offeneGruppen: Set<String> = []
     /// Ansicht (Web 3.9 Tagesablauf): Schalter „Erledigte ausblenden“
     @State private var erledigteAusblenden = false
     private let infos = OrtInfoDienst.shared
@@ -448,13 +450,19 @@ struct TagesplanSeite: View {
         // Web `hidedone`: im Planen sind Erledigte von selbst eingeklappt, Zeile „n erledigt · zeigen“ klappt sie auf
         let fertig = Set(reise.echteStopps(t.schluessel).filter { reise.erledigt($0.id) }.map(\.id))
         let einklappen = !fertig.isEmpty && (kannAendern ? !erledigteZeigen : erledigteAusblenden)
-        let zeilen = einklappen ? alle.filter { z in
+        // Web 3.9 `jgtoggle`: in der Ansicht stehen Spots einer Gruppe am Tag ab zwei besuchten als ein aufklappbarer Eintrag
+        let zuGruppen = kannAendern ? [] : reise.tagesGruppen(t.schluessel).filter { gid in
+            !offeneGruppen.contains(gid) && reise.tagesGruppeMitglieder(t.schluessel, gid).filter { reise.erledigt($0) }.count >= 2
+        }
+        let inGruppe = Set(zuGruppen.flatMap { reise.tagesGruppeMitglieder(t.schluessel, $0) })
+        let weg = einklappen ? fertig.union(inGruppe) : inGruppe
+        let zeilen = weg.isEmpty ? alle : alle.filter { z in
             switch z {
-            case .stopp(let o, _): return !fertig.contains(o.id)
-            case .weg(let a, let b, _, _, _, _): return !fertig.contains(a.id) && !fertig.contains(b.id)
+            case .stopp(let o, _): return !weg.contains(o.id)
+            case .weg(let a, let b, _, _, _, _): return !weg.contains(a.id) && !weg.contains(b.id)
             default: return true
             }
-        } : alle
+        }
         if alle.isEmpty {
             Section { Insel {
                 VStack(spacing: 8) {
@@ -497,10 +505,10 @@ struct TagesplanSeite: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
                 }
-                ForEach(planEintraege(zeilen, t)) { e in
+                ForEach(planEintraege(alle, sichtbar: Set(zeilen.map(\.id)), t)) { e in
                     switch e {
                     case .kopf(let g, let n):
-                        gruppenKopf(g, n)
+                        gruppenKopf(g, n, zu: zuGruppen.contains(g.id), aufklappbar: aufklappbar(g.id, t))
                             .listRowInsets(EdgeInsets())
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground))
@@ -537,12 +545,13 @@ struct TagesplanSeite: View {
     }
 
     /// Zeilen mit Gruppenköpfen (Web 3.10: Ortsgruppe am Tag als Überschrift vor ihrem ersten Stopp, `dg`)
-    private func planEintraege(_ zeilen: [PlanZeile], _ t: Tag) -> [PlanEintrag] {
+    /// `sichtbar`: Ids der gezeigten Zeilen (ohne eingeklappte); Köpfe stehen auch vor eingeklappten Gruppen
+    private func planEintraege(_ alle: [PlanZeile], sichtbar: Set<String>, _ t: Tag) -> [PlanEintrag] {
         let gids = reise.tagesGruppen(t.schluessel)
-        guard !gids.isEmpty else { return zeilen.map { .zeile($0) } }
+        guard !gids.isEmpty else { return alle.filter { sichtbar.contains($0.id) }.map { .zeile($0) } }
         var offen = Set(gids)
         var out: [PlanEintrag] = []
-        for z in zeilen {
+        for z in alle {
             if case .stopp(let o, _) = z, let w = reise.orte[o.unterortVon ?? o.id] {
                 for gid in reise.gruppenIds(w) where offen.contains(gid) {
                     offen.remove(gid)
@@ -554,12 +563,17 @@ struct TagesplanSeite: View {
                     }
                 }
             }
-            out.append(.zeile(z))
+            if sichtbar.contains(z.id) { out.append(.zeile(z)) }
         }
         return out
     }
 
-    private func gruppenKopf(_ g: OrtsGruppe, _ n: Int) -> some View {
+    /// Ansicht: Gruppe mit mindestens zwei besuchten Spots lässt sich auf- und zuklappen (`jgtoggle`)
+    private func aufklappbar(_ gid: String, _ t: Tag) -> Bool {
+        !kannAendern && reise.tagesGruppeMitglieder(t.schluessel, gid).filter { reise.erledigt($0) }.count >= 2
+    }
+
+    private func gruppenKopf(_ g: OrtsGruppe, _ n: Int, zu: Bool, aufklappbar: Bool) -> some View {
         HStack(spacing: 12) {
             Image(systemName: reise.gruppeIstOrt(g.id) ? "mappin" : "square.stack.3d.up")
                 .font(.system(size: 13, weight: .medium))
@@ -570,6 +584,13 @@ struct TagesplanSeite: View {
                 Text("\(n) \(n == 1 ? "Spot" : "Spots")").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
             }
             Spacer()
+            if aufklappbar {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Farbe.leise)
+                    .rotationEffect(.degrees(zu ? -90 : 0))
+                    .frame(width: 36, height: 36)
+            }
             if kannAendern {
                 Button { tagesGruppeWahl = g } label: {
                     Image(systemName: "pencil").fein(15).foregroundStyle(Farbe.leise).frame(width: 36, height: 36)
@@ -583,6 +604,15 @@ struct TagesplanSeite: View {
         .padding(.bottom, 2)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard aufklappbar else { return }
+            withAnimation(.smooth) {
+                if offeneGruppen.contains(g.id) { offeneGruppen.remove(g.id) } else { offeneGruppen.insert(g.id) }
+            }
+        }
+        .accessibilityAddTraits(aufklappbar ? .isButton : [])
+        .accessibilityHint(aufklappbar ? (zu ? "Spots zeigen" : "Spots einklappen") : "")
     }
 
     /// Wischen links→rechts (Web `unplan`): zurück zu Gemerkt, danach „Rückgängig“ (wieder an derselben Stelle einplanen)
