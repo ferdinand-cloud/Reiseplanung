@@ -64,10 +64,10 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 ## In Arbeit (6)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
-- [Standort und Startseite in der iPhone-App bauen](in-arbeit/2026-12-13-iphone-standort-start.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSfaeNzs5rbsAFwLDVgajjd))
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [iPhone-App: Gemerkt und Rückblick an die Web-App angleichen](in-arbeit/2026-12-14-iphone-gemerkt-angleichen.md) · Thread: Wunschliste und Rückblick in der iPhone-App bauen
+- [Standort und Startseite in der iPhone-App an die Web-App angleichen](in-arbeit/2026-12-14-iphone-standort-angleichen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSfaeNzs5rbsAFwLDVgajjd))
 - [iPhone-App: Stories und Ankündigen an die Web-App angleichen](in-arbeit/2026-12-14-iphone-stories-angleichen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVk2TphvrPaBkp6uPizs2YT))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
