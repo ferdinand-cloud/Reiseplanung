@@ -35,6 +35,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Reise-Treffer | Reise öffnen | `07` · gstrip · C | ✅ öffnet die Reiseseite |
 | Ort-Treffer | Ort in seiner Reise auf der Karte | `07` · gsplace · C | ✅ Ort auf der Karte (Kern `AppSuche`) |
 | Empfehlung | Spot/Ort | `07` · gsrec · C | ✅ „Empfehlungen von Freunden“ (aus dem Entdecken-Modell), Tipp zeigt den Ort auf der Karte |
+| Ziele / Gemerkte Orte | `07` · zopen/zshow · C | ✅ `Gemerkt/GemerktSuche.swift` (Kern `ZielSuche`, 14.12.): „Ziele · n“ (Name, „n gemerkt“, Tipp = Zielseite), „Gemerkte Orte · n“ (Name, Adresse, Notiz, Kategorie; „gemerkt in „Ziel“ · Kategorie“, Tipp = Ort auf der Karte), höchstens 40 |
 | iPhone-Suche | – | – | ✅ zusätzlich Apples Ortssuche (Cafés, Adressen) unter „Orte“ |
 
 ## 7.3 Suche auf der Karte (Auswahl „Suche“ im Kartenbereich)
@@ -114,7 +115,7 @@ Sichtbarkeit je Ort: **Privat · Reise** (Standard) **· Freunde · Alle** (mit 
 ## Fehlliste iPhone (Entdecken/Suche/Besucht/Ziele) → Thread „Fotos und Profil“ bzw. „Wunschliste und Rückblick“ (Ziele)
 
 1. Besucht: ~~Wischen „Karte“, Darstellung, Tage einklappen, Tag auf der Karte~~ ✅ 14.12.; ~~„Sichtbarkeit“ per Wischen, Bewerten aus der Liste~~ ✅ 14.12.; offen: Reise wählen in der Liste (iPhone: Liste gilt für die Reise der Karte) – ⚠️
-2. Suche (Leiste): ~~Personen, Reisen, Orte aus allen Reisen, Empfehlungen~~ ✅ 14.12.; Ziele, Gemerkte Orte (Wunschliste-Thread) – ❌
+2. Suche (Leiste): ~~Personen, Reisen, Orte aus allen Reisen, Empfehlungen~~ ✅ 14.12.; ~~Ziele, Gemerkte Orte~~ ✅ 14.12. (Wunschliste-Thread)
 3. Ziele: ~~Liste importieren (auch ohne Ziel), Ziel teilen~~ ✅ 14.12.; Link einfügen: Instagram/TikTok – ⚠️
 4. ~~Veröffentlichen: Freigabe an einzelne Personen~~ erledigt 13.12. (Orte; Notiz/Foto einzeln folgt bei Bedarf)
 5. Entdecken: ~~Herunterziehen~~ erledigt, Video entfällt (nur Web-Beispiele), ~~Tipps holen~~ ✅ 14.12.

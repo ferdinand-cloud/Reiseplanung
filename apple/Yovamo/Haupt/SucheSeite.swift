@@ -50,6 +50,8 @@ struct SucheSeite: View {
                         }
                     }
                 }
+                // Ziele und gemerkte Orte (Wunschliste-Thread, `Gemerkt/GemerktSuche.swift`)
+                GemerktSuchAbschnitte(anfrage: q, gewaehlt: gewaehlt)
                 if !os.isEmpty {
                     Section("Orte in deinen Reisen · \(os.count)") {
                         ForEach(os) { t in
@@ -100,8 +102,8 @@ struct SucheSeite: View {
             .overlay {
                 if q.isEmpty {
                     ContentUnavailableView("Suchen", systemImage: "magnifyingglass",
-                                           description: Text("Suche nach Personen, deinen Reisen, Orten aus allen Reisen und Orten auf der Karte."))
-                } else if personen.isEmpty, rs.isEmpty, os.isEmpty, es.isEmpty, modell.treffer.isEmpty {
+                                           description: Text("Suche nach Personen, deinen Reisen, Zielen, Orten aus allen Reisen und Orten auf der Karte."))
+                } else if personen.isEmpty, rs.isEmpty, os.isEmpty, es.isEmpty, modell.treffer.isEmpty, GemerktSuchAbschnitte.leer(q) {
                     if modell.laedt || personenLaedt { ProgressView() }
                     else { ContentUnavailableView(modell.fehler ?? "Nichts gefunden.", systemImage: "magnifyingglass") }
                 }
@@ -113,12 +115,14 @@ struct SucheSeite: View {
             .task(id: uid) {
                 FreundeModell.shared.starten(uid: uid)
                 EntdeckenModell.shared.starten(ich: uid)
+                ZieleModell.shared.starten(uid: uid)
             }
             .onChange(of: FreundeModell.shared.kreis.freunde, initial: true) {
                 EntdeckenModell.shared.freundeSetzen(FreundeModell.shared.kreis.freunde)
             }
             .profilZiele(uid: uid)
             .navigationDestination(for: ReiseKopf.self) { kopf in ReiseAnsicht(kopf: kopf, uid: uid) }
+            .navigationDestination(for: ZielZiel.self) { z in ZielDetail(id: z.id) }
         }
     }
 
