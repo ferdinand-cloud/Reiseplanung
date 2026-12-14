@@ -10,6 +10,9 @@ struct ZieleSeite: View {
     @State private var ziele = ZieleModell.shared
     @State private var neu = false
     @State private var meldung: String?
+    @State private var dateiWahl = false
+    @State private var importDatei: ZielImportStart?
+    @State private var importHinweis = ZielImportHinweis.shared
     /// nur für den Bildvergleich
     var vorschau: [Reise]? = nil
 
@@ -36,6 +39,19 @@ struct ZieleSeite: View {
                             .strokeBorder(Farbe.leise.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
                     }
                     .buttonStyle(.plain)
+                    // Web: Kachel „Liste importieren“ (`ziPick` ohne Ziel) – jeder Ort ins passende Ziel, sonst neues Ziel nach Stadt
+                    Button { dateiWahl = true } label: {
+                        VStack(spacing: 8) {
+                            Image(systemName: "square.and.arrow.down").font(.system(size: 20, weight: .medium)).foregroundStyle(Farbe.akzent)
+                                .frame(width: 46, height: 46).background(Farbe.akzent.opacity(0.12), in: Circle())
+                            Text("Liste importieren").font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
+                            Text("Google Maps, KML, GPX, CSV").font(.footnote).foregroundStyle(Farbe.leise)
+                        }
+                        .frame(maxWidth: .infinity).frame(height: 214)
+                        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .strokeBorder(Farbe.leise.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             .padding(16)
@@ -53,6 +69,20 @@ struct ZieleSeite: View {
             }
         }
         .speicherMeldung($meldung)
+        .fileImporter(isPresented: $dateiWahl, allowedContentTypes: ZielImportDatei.arten) { r in
+            guard case .success(let url) = r else { return }
+            switch ZielImportDatei.lesen(url) {
+            case .fehler(let f): meldung = f
+            case .orte(let q, let orte, let gekuerzt):
+                if orte.isEmpty { meldung = "In der Datei wurden keine Orte gefunden." } else { importDatei = ZielImportStart(quelle: q, orte: orte, gekuerzt: gekuerzt) }
+            }
+        }
+        .sheet(item: $importDatei) { d in
+            ZielImportBlatt(ziel: nil, modell: nil, quelle: d.quelle, gekuerzt: d.gekuerzt, start: d.orte)
+        }
+        .alert("Importiert", isPresented: Binding(get: { importHinweis.text != nil }, set: { if !$0 { importHinweis.text = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(importHinweis.text ?? "") }
         .task { if vorschau == nil { ziele.starten(uid: eigeneUid()) } }
     }
 }
@@ -235,7 +265,14 @@ struct ZielDetail: View {
         .sheet(item: $importDatei) { d in
             if let m, let z { ZielImportBlatt(ziel: z, modell: m, quelle: d.quelle, gekuerzt: d.gekuerzt, start: d.orte) }
         }
-        .sheet(isPresented: $planen) { NeueReiseBlatt(uid: eigeneUid()) }
+        .sheet(isPresented: $planen) {
+            // Web `zPlanTrip`: Name = Zielname, Reiseziele = Gebiete des Ziels (Planer-Schnittstelle 7ecbd25b)
+            if let z {
+                NeueReiseBlatt(uid: eigeneUid(), vorlageName: z.name, vorlageZiele: (z.roh["orte"]?.liste ?? []).compactMap { g in
+                    Lage.aus(g).map { l in ReiseAnlegen.Ziel(name: g["n"]?.text.flatMap { $0.isEmpty ? nil : $0 } ?? z.name, breite: l.breite, laenge: l.laenge) }
+                })
+            }
+        }
         .sheet(isPresented: $tipps) {
             if let z { TippsHolenBlatt(name: z.name, untertitel: "Ziel · \(Self.offen(z).count) Orte gemerkt") }
         }
