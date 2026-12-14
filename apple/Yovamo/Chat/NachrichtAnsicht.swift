@@ -19,10 +19,10 @@ struct NachrichtZeile: View {
     /// „Gelesen“/„Zugestellt“ darunter – nur an der letzten eigenen Nachricht
     var status = false
     @Environment(\.chatAussehen) private var aussehen
+    @Environment(\.nachrichtHalten) private var halten
+    @State private var rahmenSpeicher = RahmenSpeicher()
 
     private var m: ChatNachricht { nachricht }
-    /// Schnell-Reaktionen wie CHRX in der Web-App
-    static let reaktionen = ["❤️", "😂", "😮", "😢", "😡", "👍"]
 
     /// Kopf des Halten-Menüs wie die Web-App: „So., 13. Dez., 11:01“
     static func menueDatum(_ ms: Int64) -> String {
@@ -103,7 +103,6 @@ struct NachrichtZeile: View {
                     .padding(.horizontal, 13)
                     .padding(.vertical, 8)
                     .background(eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld), in: .rect(cornerRadius: 18))
-                    .textSelection(.enabled)
             }
             if !m.reaktionen.isEmpty {
                 // Antippen (chrxtap): wer hat reagiert, eigene entfernen, selbst reagieren
@@ -119,7 +118,7 @@ struct NachrichtZeile: View {
                             Button("Deine Reaktion entfernen", systemImage: "xmark") { aktion(.reagieren(mein)) }
                         }
                         ControlGroup {
-                            ForEach(NachrichtZeile.reaktionen, id: \.self) { e in
+                            ForEach(Reaktionswahl.shared.standard, id: \.self) { e in
                                 Button { aktion(.reagieren(e)) } label: { Text(e) }
                             }
                         }
@@ -149,41 +148,12 @@ struct NachrichtZeile: View {
         }
         .frame(maxWidth: 300, alignment: eigen ? .trailing : .leading)
         .frame(maxWidth: .infinity, alignment: eigen ? .trailing : .leading)
-        .contextMenu {
-            // Aufbau wie chMsgMenu der Web-App: Reaktionen als Reihe oben, Datum, dann die Befehle
-            if kannSchreiben && m.system == nil {
-                ControlGroup {
-                    ForEach(NachrichtZeile.reaktionen, id: \.self) { e in
-                        Button { aktion(.reagieren(e)) } label: { Text(e) }
-                            .accessibilityLabel(m.reaktionen[modell.ich] == e ? "\(e), gewählt" : e)
-                    }
-                }
-                .controlGroupStyle(.palette)
-            }
-            Text(NachrichtZeile.menueDatum(m.at))
-            if kannSchreiben && m.system == nil {
-                Button("Antworten", systemImage: "arrowshape.turn.up.left") { aktion(.antworten) }
-            }
-            if !m.text.isEmpty {
-                Button("Kopieren", systemImage: "doc.on.doc") { UIPasteboard.general.string = m.text }
-            }
-            if m.system == nil {
-                Button("Weiterleiten", systemImage: "paperplane") { aktion(.weiterleiten) }
-            }
-            if kannSchreiben && m.system == nil {
-                Button(fixiert ? "Fixierung lösen" : "Fixieren", systemImage: fixiert ? "pin.slash" : "pin") { aktion(.fixieren) }
-            }
-            if eigen && m.system == nil {
-                Button("Info", systemImage: "info.circle") { aktion(.info) }
-            }
-            // „Sticker“ bewusst weggelassen (Ferdinand 13.12.2026 20:39, Vorschlag 3)
-            if m.system == nil {
-                Button("Für dich löschen", systemImage: "trash", role: .destructive) { aktion(.verbergen) }
-            }
-            if !eigen && m.system == nil {
-                Button("Melden", systemImage: "flag", role: .destructive) { aktion(.melden) }
-            }
-        }
+        // Halten: eigene Ebene wie WhatsApp (NachrichtHalten.swift) statt contextMenu – Reaktionen als eigene Kapsel
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { rahmenSpeicher.rahmen = $0 }
+        // gleichzeitig, damit auch Fotos, Karten und Zitate (eigene Knöpfe) gehalten werden können;
+        // die Ebene erscheint mitten in der Berührung, dadurch löst der Knopf darunter nicht mehr aus
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.35).onEnded { _ in halten?(m, rahmenSpeicher.rahmen) })
+        .accessibilityAction(named: "Reagieren und mehr") { halten?(m, rahmenSpeicher.rahmen) }
         .accessibilityElement(children: .combine)
     }
 }

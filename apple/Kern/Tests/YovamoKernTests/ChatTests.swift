@@ -163,6 +163,17 @@ struct ChatTests {
         #expect(zp.map(\.id) == ["tag-a", "a", "b", "zeit-c", "c"])
     }
 
+    @Test func listenHaken() {
+        let c = chat("aaa_bbb", ["members": ["aaa", "bbb"], "last": ["from": ich, "t": "Hi", "at": 100], "dl": ["bbb": 50]])
+        #expect(ChatLogik.listenHaken(c, ich: ich, partnerGelesen: nil, lesebestaetigungAn: true) == .gesendet)
+        #expect(ChatLogik.listenHaken(c, ich: ich, partnerGelesen: 100, lesebestaetigungAn: true) == .gelesen)
+        #expect(ChatLogik.listenHaken(c, ich: ich, partnerGelesen: 100, lesebestaetigungAn: false) == .zugestellt)
+        let z = chat("aaa_bbb", ["members": ["aaa", "bbb"], "last": ["from": ich, "t": "Hi", "at": 100], "dl": ["bbb": 120]])
+        #expect(ChatLogik.listenHaken(z, ich: ich, partnerGelesen: -1, lesebestaetigungAn: true) == .zugestellt)
+        let fremd = chat("aaa_bbb", ["members": ["aaa", "bbb"], "last": ["from": "bbb", "t": "Hi", "at": 100]])
+        #expect(ChatLogik.listenHaken(fremd, ich: ich, partnerGelesen: 200, lesebestaetigungAn: true) == .keiner)
+    }
+
     @Test func filter() {
         let zwei = Chat(id: "aaa_bbb", felder: ["members": ["aaa", "bbb"]], ich: ich)
         let gruppe = Chat(id: "gabc", felder: ["members": ["aaa", "bbb", "ccc"]], ich: ich)

@@ -23,6 +23,8 @@ struct GespraechAnsicht: View {
     @State private var zeilenSpeicher = ZeilenSpeicher()
     /// wie weit der Verlauf zum Uhrzeit-Zeigen nach links gezogen ist
     @State private var zeitZug: CGFloat = 0
+    /// gehaltene Nachricht: Halten-Ebene wie WhatsApp (NachrichtHalten.swift)
+    @State private var gehalten: GehalteneNachricht?
     private static let zeitBreite: CGFloat = 58
     @State private var entwurfAufgabe: Task<Void, Never>?
     @State private var neuGesetzt = false
@@ -158,6 +160,14 @@ struct GespraechAnsicht: View {
             if let a = e.aussehen, !a.istStandard { ChatHintergrund(aussehen: a, foto: e.hintergrundFoto).ignoresSafeArea() }
         }
         .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
+        .environment(\.nachrichtHalten) { m, r in
+            ohneAnimation { gehalten = GehalteneNachricht(nachricht: m, rahmen: r) }
+        }
+        .fullScreenCover(item: $gehalten) { h in
+            haltenEbene(h, chat: c)
+                .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
+                .presentationBackground(.clear)
+        }
         .environment(\.chatReisen, reisen.filter { $0.mitglieder.contains(modell.ich) && !$0.beobachter.contains(modell.ich) })
         .scrollDismissesKeyboard(.interactively)
         .ohneLeiste()
@@ -347,7 +357,9 @@ struct GespraechAnsicht: View {
                     NachUntenKnopf(neue: neueUnten(sichtbar)) {
                         withAnimation(.smooth(duration: 0.35)) { position.scrollTo(edge: .bottom) }
                     }
-                    .alignmentGuide(.top) { d in d[.bottom] + 12 }
+                    // klar über der Eingabeleiste (lag über dem Mikrofon, Ferdinand 14.12.2026): Oberkante der Leiste
+                    // minus Knopfhöhe (44) minus Abstand – Ausrichtungshilfe allein reichte in der safeAreaBar nicht
+                    .offset(y: -56)
                     .padding(.trailing, 12)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
                 }
@@ -783,6 +795,29 @@ struct GespraechAnsicht: View {
         }
     }
 
+    private func ohneAnimation(_ tun: () -> Void) {
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t, tun)
+    }
+
+    private func haltenEbene(_ h: GehalteneNachricht, chat c: Chat?) -> some View {
+        let m = h.nachricht
+        let eigen = m.von == modell.ich
+        let fix = c?.fixiert?.id == m.id
+        let haken = c.map { ChatLogik.haken(m, chat: $0, ich: modell.ich, gelesenVon: g.gelesenVon,
+                                            lesebestaetigungAn: modell.lesebestaetigungAn) } ?? .keiner
+        return HaltenEbene(
+            gehalten: h, eigen: eigen, eigeneReaktion: m.reaktionen[modell.ich],
+            punkte: HaltenPunkt.fuer(m, eigen: eigen, kannSchreiben: kannSchreiben(c), fixiert: fix) { a in handeln(a, m) },
+            reagieren: { e in handeln(.reagieren(e), m) },
+            schliessen: { ohneAnimation { gehalten = nil } }
+        ) {
+            NachrichtZeile(nachricht: m, eigen: eigen, ende: false, absender: false, cid: cid,
+                           kannSchreiben: false, haken: haken, modell: modell, aktion: { _ in }, fixiert: fix)
+        }
+    }
+
     @ViewBuilder
     private func zeile(_ z: ChatLogik.Zeile, chat c: Chat?, letzteEigene: String?) -> some View {
         switch z {
@@ -828,6 +863,7 @@ struct GespraechAnsicht: View {
             // Antworten = jede Nachricht nach rechts ziehen (Apple); nach links gehört zum Uhrzeit-Zeigen
             .modifier(AntwortWischen(eigen: false, aktiv: kannSchreiben(c) && m.system == nil) { handeln(.antworten, m) })
             .offset(x: eigen ? -zeitZug : 0)
+            .opacity(gehalten?.id == m.id ? 0 : 1)
             .overlay(alignment: .trailing) {
                 if zeitZug > 0 {
                     Text(ChatLogik.uhrzeit(m.at))
