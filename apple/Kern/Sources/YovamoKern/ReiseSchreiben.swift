@@ -150,6 +150,16 @@ public enum ReiseAenderung: Sendable, Equatable {
     /// Termin wieder offen = Option (`topt` + saveOptTrip im Bearbeiten): Zeitraum, An-/Abreise und Ziel-Zeiträume leeren,
     /// geplante Tage wandern zurück zu Gemerkt (`order` leer). Rückweg: `.zeitraum` beendet die Option.
     case terminOffen
+    /// Weiterer Besuch an einem Tag (`revisit`), `neueId` für die Kopie mit `of`
+    case nochmalBesuchen(ort: String, tag: String, neueId: String)
+    /// Zwischenstopp im Hotel des Tages nach einem Stopp (`hotelStop`, Menü „Danach ins Hotel“)
+    case hotelDanach(tag: String, nach: String, neueId: String)
+    /// „Als Unterkunft vormerken“ bzw. „Keine Unterkunft“ (`stayMark`, umschalten)
+    case unterkunftVormerken(ort: String)
+    /// Spots am Tag gruppieren / Gruppe am Tag speichern (`dgSave`); `gruppe` nil = neu, `neueGruppe` = Id, falls keine gleichnamige da ist
+    case tagesGruppe(tag: String, gruppe: String?, name: String, neueGruppe: String, orte: [String])
+    /// Gruppe am Tag auflösen (`dgDel`): Spots bleiben, nur die Zusammenfassung fällt weg
+    case tagesGruppeAufloesen(tag: String, gruppe: String)
     /// Ganze Gruppe auf einen Tag legen (`gtSave`, 17c-gruppen.js): gewählte Gruppenorte, `neueIds` für weitere Besuche
     case gruppeAufTag(gruppe: String, tag: String, orte: [String], neueIds: [String])
     /// Titelbild (`coverSave`): Foto-ID, Buchstaben (Farbe bleibt) oder nil = automatisch (neuestes Foto)
