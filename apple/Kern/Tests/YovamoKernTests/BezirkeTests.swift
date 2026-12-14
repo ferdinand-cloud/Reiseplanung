@@ -1,0 +1,48 @@
+import Testing
+@testable import YovamoKern
+
+struct BezirkeTests {
+    private func j(_ s: String) throws -> JSONWert { try JSONWert(jsonText: s) }
+
+    @Test func kandidatenFeinsteZuerst() throws {
+        let a = try j("""
+        {"elements":[
+          {"id":1,"tags":{"admin_level":"4","name":"Land"},"bounds":{"minlat":38,"minlon":-10,"maxlat":40,"maxlon":-8}},
+          {"id":2,"tags":{"admin_level":"8","name":"Lissabon"},"bounds":{"minlat":38.69,"minlon":-9.23,"maxlat":38.80,"maxlon":-9.08}},
+          {"id":3,"tags":{"admin_level":"2","name":"Staat"},"bounds":{"minlat":30,"minlon":-20,"maxlat":45,"maxlon":0}},
+          {"id":4,"tags":{"admin_level":"10","name":"Klein"},"bounds":{"minlat":38.710,"minlon":-9.140,"maxlat":38.712,"maxlon":-9.138}}
+        ]}
+        """)
+        let k = Bezirke.kandidaten(a, la: 38.711, lo: -9.139)
+        #expect(k.map(\.id) == [2, 1])   // Stufe 2 zu grob, Stufe 10 zu klein (< 4 km)
+    }
+
+    @Test func unterStufeGroebsteMitDreiBis120() throws {
+        let c = Bezirke.Grenze(id: 2, stufe: 8, name: "Stadt", minB: 0, minL: 0, maxB: 1, maxL: 1)
+        let a = try j("""
+        {"elements":[
+          {"id":10,"tags":{"admin_level":"9"},"bounds":{"minlat":0.1,"minlon":0.1,"maxlat":0.2,"maxlon":0.2}},
+          {"id":11,"tags":{"admin_level":"9"},"bounds":{"minlat":0.3,"minlon":0.3,"maxlat":0.4,"maxlon":0.4}},
+          {"id":20,"tags":{"admin_level":"10"},"bounds":{"minlat":0.1,"minlon":0.1,"maxlat":0.15,"maxlon":0.15}},
+          {"id":21,"tags":{"admin_level":"10"},"bounds":{"minlat":0.2,"minlon":0.2,"maxlat":0.25,"maxlon":0.25}},
+          {"id":22,"tags":{"admin_level":"10"},"bounds":{"minlat":0.3,"minlon":0.3,"maxlat":0.35,"maxlon":0.35}},
+          {"id":30,"tags":{"admin_level":"10"},"bounds":{"minlat":0.5,"minlon":0.5,"maxlat":1.5,"maxlon":1.5}}
+        ]}
+        """)
+        #expect(Bezirke.unterStufe(a, in: c) == [20, 21, 22])   // Stufe 9 hat nur 2, 30 ragt hinaus
+    }
+
+    @Test func ringeAusZweiWegen() throws {
+        let a = try j("""
+        {"elements":[{"type":"relation","tags":{"name":"Alfama"},"members":[
+          {"type":"way","role":"outer","geometry":[{"lat":0,"lon":0},{"lat":0,"lon":1},{"lat":1,"lon":1}]},
+          {"type":"way","role":"outer","geometry":[{"lat":0,"lon":0},{"lat":1,"lon":0},{"lat":1,"lon":1}]},
+          {"type":"way","role":"inner","geometry":[{"lat":0.4,"lon":0.4},{"lat":0.5,"lon":0.5}]}
+        ]},{"type":"relation","tags":{"name":"Baixa"},"members":[]}]}
+        """)
+        let b = Bezirke.auswerten(a)
+        #expect(b.count == 1)
+        #expect(b.first?.name == "Alfama")
+        #expect(b.first?.ringe.first?.count == 4)   // geschlossener Ring mit 5 Punkten, Schlusspunkt weg
+    }
+}
