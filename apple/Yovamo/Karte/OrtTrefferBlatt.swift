@@ -15,6 +15,7 @@ struct OrtTrefferBlatt: View {
     @State private var adresse = ""
     @State private var arbeitet = false
     @State private var fehler: String?
+    @State private var hotel: UnterkunftEntwurf?
     @Environment(\.dismiss) private var schliessen
 
     private var reise: Reise? { modell.reise }
@@ -45,7 +46,10 @@ struct OrtTrefferBlatt: View {
                 .filter { !$0.isEmpty }.joined(separator: " · "))
             HStack(alignment: .top, spacing: 0) {
                 let schreibt = reise != nil && modell.darfSchreiben
-                if let t = tagDaten, schreibt {
+                if treffer.kategorie == "hotel", schreibt {
+                    // Web poiStayOk: Hauptknopf „Unterkunft“ öffnet die Nächte-Wahl
+                    knopf("bed.double", "Unterkunft", haupt: true) { hotelOeffnen() }
+                } else if let t = tagDaten, schreibt {
                     knopf("plus", "Zur Planung", haupt: true) { Task { await anlegen(tag: t.schluessel) } }
                 }
                 if weit || !schreibt {
@@ -78,6 +82,11 @@ struct OrtTrefferBlatt: View {
         .padding(20)
         .bereich(karteFrei: true)
         .task { if treffer.adresse.isEmpty { await adresseSuchen() } }
+        .sheet(item: Binding(get: { hotel.map(TrefferHotel.init) }, set: { hotel = $0?.entwurf })) { w in
+            if let r = reise {
+                UnterkunftBlatt(reise: r, entwurf: w.entwurf) { e in Task { await hotelSpeichern(e) } }
+            }
+        }
     }
 
     /// Link „In Google Maps öffnen“ (Entscheidung E5: nur Link, keine Google-Inhalte)
@@ -133,4 +142,31 @@ struct OrtTrefferBlatt: View {
         fertig(tag != nil ? "„\(treffer.name)“ im Tagesplan" : "„\(treffer.name)“ gemerkt")
         schliessen()
     }
+
+    private func hotelOeffnen() {
+        guard let r = reise else { return }
+        let z = r.planZiele.flatMap { r.nachtAbschnitte($0) }.first { $0.unterkunft == nil }.map { ($0.von, $0.bis) } ?? (r.start, r.ende)
+        hotel = UnterkunftEntwurf(neueId: ReiseBearbeiten.neueId("h"), ort: ReiseBearbeiten.neueId("w"), name: treffer.name,
+                                  breite: treffer.breite, laenge: treffer.laenge,
+                                  adresse: treffer.adresse.isEmpty ? adresse : treffer.adresse, von: z.0, bis: z.1)
+    }
+
+    private func hotelSpeichern(_ e: UnterkunftEntwurf) async {
+        guard let id = e.ort else { return }
+        let ort = eintrag
+        if let f = await modell.aendernMit({ roh in
+            ReiseAenderung.unterkunftSpeichern(e).anwenden(auf: ReiseAenderung.ortAnlegen(id: id, eintrag: ort, tag: nil).anwenden(auf: roh))
+        }) {
+            fehler = f
+            return
+        }
+        fertig("„\(e.name)“ als Unterkunft übernommen")
+        hotel = nil
+        schliessen()
+    }
+}
+
+private struct TrefferHotel: Identifiable {
+    let entwurf: UnterkunftEntwurf
+    var id: String { entwurf.neueId }
 }
