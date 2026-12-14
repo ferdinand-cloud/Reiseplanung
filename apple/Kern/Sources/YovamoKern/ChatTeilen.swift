@@ -277,6 +277,43 @@ extension ChatTeilen {
         return (a, neu, schon)
     }
 
+    /// „Gruppe übernehmen“ (`chGrpTake`): vorhandene Orte der Reise bekommen die Gruppe, fehlende kommen in die Wunschliste
+    public static func gruppeUebernehmen(_ tagRoh: JSONWert, in reise: JSONWert, von: String, vonName: String,
+                                         neueId: () -> String = { ReiseBearbeiten.neueId() },
+                                         neueGruppe: String = ReiseBearbeiten.neueId("g"))
+        -> (aenderungen: [ReiseAenderung], neu: Int, schon: Int)? {
+        let gn = String((tagRoh["gn"]?.text ?? "").prefix(40))
+        guard !gn.isEmpty else { return nil }
+        let orte = reise["places"]?.objekt ?? [:]
+        var a: [ReiseAenderung] = [], ids: [String] = []
+        var neu = 0, schon = 0
+        for s in tagRoh["st"]?.liste ?? [] {
+            let n = s["n"]?.text ?? ""
+            guard !n.isEmpty, let la = s["la"]?.zahl, let lo = s["lo"]?.zahl else { continue }
+            if let id = passenderOrt(orte, name: n, la, lo) { schon += 1; ids.append(id); continue }
+            let id = neueId()
+            let c = s["c"]?.text ?? ""
+            let e: [String: JSONWert] = ["n": .text(n), "c": .text(c.isEmpty ? "sight" : c), "la": .zahl(la), "lo": .zahl(lo),
+                                         "addr": .text(s["addr"]?.text ?? ""), "note": .text("Aus der Gruppe von @\(vonName) im Chat"),
+                                         "rec": .objekt(["by": .text(von), "name": .text(vonName)])]
+            a.append(.ortAnlegen(id: id, eintrag: .objekt(e), tag: nil))
+            ids.append(id); neu += 1
+        }
+        guard !ids.isEmpty else { return nil }
+        a.append(.gruppeZuordnen(orte: ids, name: gn, neueGruppe: neueGruppe))
+        return (a, neu, schon)
+    }
+
+    /// Gleicher Ort in der Reise (`chMatchCur`): gleiche ersten 6 Buchstaben, weniger als 120 m entfernt, kein Hotel/Unterort
+    static func passenderOrt(_ orte: [String: JSONWert], name n: String, _ la: Double, _ lo: Double, ausser: Set<String> = []) -> String? {
+        let kurz = String(n.lowercased().prefix(6))
+        return orte.keys.sorted().first { id in
+            guard !ausser.contains(id), let p = orte[id], p["of"]?.text?.isEmpty ?? true, p["k"]?.text != "hotel",
+                  let pla = p["la"]?.zahl, let plo = p["lo"]?.zahl else { return false }
+            return String((p["n"]?.text ?? "").lowercased().prefix(6)) == kurz && abstand(la, lo, pla, plo) < 120
+        }
+    }
+
     /// Abstand in Metern (Haversine, wie dist() der Web-App)
     static func abstand(_ la1: Double, _ lo1: Double, _ la2: Double, _ lo2: Double) -> Double {
         let r = 6_371_000.0, g = Double.pi / 180

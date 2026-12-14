@@ -16,11 +16,11 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
 | Stopp antippen | Kreis in der Linie | Öffnet/schließt den **kompakten Plan** (3.2) | `24-karte-v1.js` · kvplan · G·T | ✅ `Karte/KartenTeile.swift` (Tipp öffnet Plan) |
-| „+n“ oben/unten | kleine Kapsel über/unter der Kette | Blättert den sichtbaren Ausschnitt (`kvOff`) | `24` · kvshift · C | ❌ (prüfen: iPhone zeigt alle bzw. scrollt) |
+| „+n“ oben/unten | kleine Kapsel über/unter der Kette | Blättert den sichtbaren Ausschnitt (`kvOff`) | `24` · kvshift · C | ✅ „+n“ oben/unten blättert je 8, zusätzlich Wischen hoch/runter auf der Linie (`Karte/KartenTeile` TagesLinie) |
 | + | unter der Kette (nur Planen) | „Ort hinzufügen“: öffnet die Suche mit Quelle „neu“, Treffer landen im gewählten Tag | `18-aktionen.js` · dayadd · C | ✅ (über Plan „Ort hinzufügen“) |
 | Leer und Planen | nur das + | Tag ohne Stopps zeigt nur + | `24` · kvLineRender · C | ⚠️ prüfen |
 | Leer und Ansicht | – | Linie und kompakter Plan verschwinden | `24` · C | ✅ |
-| Kartenpunkt **in die Linie ziehen** | Ort auf der Karte 300 ms halten, dann auf die Linie ziehen | Schwebende Karte folgt dem Finger 1:1 (`kvDropHint`), Punkte der Linie gleiten an der Einfügestelle auseinander; Loslassen = an dieser Stelle **einplanen** (gemerkter Ort, Ort der Karte, Stopp eines anderen Tages = verschieben). Loslassen auf einem **Platzhalter** = als Alternative hinzufügen. Meldung mit Rückgängig. | `10-karte.js` mvStart · `24` kvDropAt · G·T („mit dem Finger in die Linie ziehen“) | ❌ |
+| Kartenpunkt **in die Linie ziehen** | Ort auf der Karte 300 ms halten, dann auf die Linie ziehen | Schwebende Karte folgt dem Finger 1:1 (`kvDropHint`), Punkte der Linie gleiten an der Einfügestelle auseinander; Loslassen = an dieser Stelle **einplanen** (gemerkter Ort, Ort der Karte, Stopp eines anderen Tages = verschieben). Loslassen auf einem **Platzhalter** = als Alternative hinzufügen. Meldung mit Rückgängig. | `10-karte.js` mvStart · `24` kvDropAt · G·T („mit dem Finger in die Linie ziehen“) | ⚠️ `Karte/KarteSeite.inLinie`: Ort der Reise 0,3 s halten, auf die Linie ziehen, dort geht an der Einfügestelle eine gestrichelte Lücke auf (Vibration je Stelle); Loslassen = einplanen / vom anderen Tag holen / umsortieren, Meldung mit **Rückgängig**. Fehlt: Orte der Orte-Ebene (OSM) und Platzhalter als Ziel (Alternative) |
 | Stopp halten (iPhone) | – | – | – | ⚠️ iPhone: Kontextmenü „Auf der Karte zeigen“ (gibt es im Web nicht; Web: Halten = Verschieben im kompakten Plan) |
 | Tag/Reise wechseln | – | Ausschnitt springt wieder um den nächsten Stopp | `24` · kvCur0 · C | ✅ |
 
@@ -32,16 +32,16 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
 | × | oben rechts | Plan schließen | `24` · kvplanx · G | ✅ |
-| Tipp daneben (Karte) | überall außer Plan/Linie/Menüs/Meldung | Schließt den Plan, der Tipp wirkt nicht weiter | `24` · pointerdown · C | ⚠️ prüfen |
+| Tipp daneben (Karte) | überall außer Plan/Linie/Menüs/Meldung | Schließt den Plan, der Tipp wirkt nicht weiter | `24` · pointerdown · C | ✅ iOS-Popover: Tipp daneben schließt nur den Plan (`KarteSeite` popover) |
 | Tag-Kapsel | oben links | Planen: **Ganzer Plan** = Plan-Bereich (3.3) halbhoch öffnen. Unterwegs: Tagebuch des Tages | `24` · kvfull · G | ✅ „Ganzer Plan“ |
 | Stopp-Zeile antippen | Zeile | Plan schließt, Ort wird gewählt (Ortskarte), Karte fährt hin (0,5 s) | `24` · kvgo · G | ✅ |
 | Etappe antippen (Planen) | Zeile zwischen Stopps | Klappt darunter den Umschalter **Zu Fuß · ÖPNV · Rad · Auto** auf; Auswahl speichert das Verkehrsmittel der Etappe | `24` · kvleg / lmode · G·T | ✅ |
 | Etappe antippen (Unterwegs) | – | Öffnet das Etappen-Menü als Bereich von unten (Routenoptionen) | `24` · kvlegm → openLegModes · T | ⚠️ prüfen |
 | Navigation je Stopp (Unterwegs) | Knopf an der Zeile | Startet die Navigations-Vorschau zu diesem Stopp | `24` · kvnav → openGo · T | ❌ (siehe 02 Navigation) |
-| **Halten + Ziehen** (umsortieren) | Stopp-Zeile **300 ms halten** | Leuchtring unter dem Finger, kurze Vibration, Zeile hebt sich als schwebende Karte; ziehen = die anderen Zeilen gleiten sanft beiseite; Loslassen in der Liste = **neue Reihenfolge** (gespeichert in `order[tag]`). Scrollt die Liste vorher oder bewegt sich der Finger > 8 px, startet nichts. Nur wenn der Ort im Tag geplant werden darf (`kvCanPlan`). | `24` · KVLP/lift/kvDropAt · G·T („Tagesleiste … Ort gedrückt halten, verschieben“) | ❌ **fehlt** (Anlass dieses Dokuments) |
-| Halten + **herausziehen** | Zeile aus der Insel ziehen | Schwebende Karte zeigt „Loslassen zum Entfernen“; Loslassen öffnet das **Menü an der Zeile** (unten) | `24` · outCard/kvRowAsk · T | ❌ |
-| Wischen **rechts → links** | Stopp-Zeile | Zeile folgt dem Finger, dahinter gedämpft rot „Entfernen“; über halber Weg oder Schwung → **Menü an der Zeile**; sonst gleitet sie zurück. **Nach rechts passiert nichts.** | `24` · swMove/swEnd/wischGo · T („Wischrichtung einheitlich“) | ❌ |
-| Menü an der Zeile „Aus Tag n entfernen“ | Zeile hebt sich federnd (108 %), Rest dunkler, Glasmenü direkt darunter (oben, wenn unten kein Platz) | **Nach Gemerkt** („Bleibt in der Reise“) = aus dem Tag nehmen · **Löschen** („Aus der Reise entfernen“, rot) · **Abbrechen**. Escape/Tipp daneben = Abbrechen | `24` · kvRowAsk · T | ⚠️ iPhone nur im Tagesplan-Kontextmenü „Aus dem Tag nehmen“, ohne Löschen |
+| **Halten + Ziehen** (umsortieren) | Stopp-Zeile **300 ms halten** | Leuchtring unter dem Finger, kurze Vibration, Zeile hebt sich als schwebende Karte; ziehen = die anderen Zeilen gleiten sanft beiseite; Loslassen in der Liste = **neue Reihenfolge** (gespeichert in `order[tag]`). Scrollt die Liste vorher oder bewegt sich der Finger > 8 px, startet nichts. Nur wenn der Ort im Tag geplant werden darf (`kvCanPlan`). | `24` · KVLP/lift/kvDropAt · G·T („Tagesleiste … Ort gedrückt halten, verschieben“) | ✅ `Karte/KartenTeile` KompakterPlan: iOS-Halten hebt die Zeile an, Ziehen auf eine andere Zeile = neue Reihenfolge (Ablage hell markiert, leichte Vibration), Meldung „Reihenfolge geändert“ mit **Rückgängig** |
+| Halten + **herausziehen** | Zeile aus der Insel ziehen | Schwebende Karte zeigt „Loslassen zum Entfernen“; Loslassen öffnet das **Menü an der Zeile** (unten) | `24` · outCard/kvRowAsk · T | ⚠️ iOS: Halten ohne Ziehen öffnet das Menü an der Zeile (Kontextmenü) statt Herausziehen |
+| Wischen **rechts → links** | Stopp-Zeile | Zeile folgt dem Finger, dahinter gedämpft rot „Entfernen“; über halber Weg oder Schwung → **Menü an der Zeile**; sonst gleitet sie zurück. **Nach rechts passiert nichts.** | `24` · swMove/swEnd/wischGo · T („Wischrichtung einheitlich“) | ⚠️ im kompakten Plan kein Wischen (Insel ist keine Liste); Menü an der Zeile per Halten. Im Plan-Bereich iOS-Wischaktionen (3.3) |
+| Menü an der Zeile „Aus Tag n entfernen“ | Zeile hebt sich federnd (108 %), Rest dunkler, Glasmenü direkt darunter (oben, wenn unten kein Platz) | **Nach Gemerkt** („Bleibt in der Reise“) = aus dem Tag nehmen · **Löschen** („Aus der Reise entfernen“, rot) · **Abbrechen**. Escape/Tipp daneben = Abbrechen | `24` · kvRowAsk · T | ✅ KompakterPlan: Kontextmenü „Aus Tag n entfernen“ mit **Nach Gemerkt** (Meldung mit Rückgängig) und **Löschen** (rot, Rückfrage), dazu Nach oben/unten |
 | + Ort hinzufügen | unten (Planen) | wie + in der Linie | `24` · dayadd · G | ✅ |
 
 **Zustände:** Beobachter: keine Etappen. Unterwegs: keine Umsortier-/Entfernen-Gesten (nur `kvBase()` + `kvCanPlan`).
@@ -166,8 +166,8 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 | Eintrag | Web | iPhone |
 | --- | --- | --- |
 | Rückblick | `08`/`18` · recap · T | ✅ Knopf ▷ |
-| Route auf der Karte zeigen/ausblenden | `18` · rtoggle · C | ❌ |
-| Wege zwischen den Orten zeigen/ausblenden | `18` · legslist · C | ❌ (iPhone zeigt Wege immer) |
+| Route auf der Karte zeigen/ausblenden | `18` · rtoggle · C | ⚠️ ⋯ im kompakten Plan an der Linie, je Tag (`Karte/KartenTeile` tagMenue); im Tag-Menü des Planers fehlt es noch |
+| Wege zwischen den Orten zeigen/ausblenden | `18` · legslist · C | ⚠️ ⋯ im kompakten Plan (blendet dort die Etappen aus); Plan-Bereich des Planers zeigt sie weiter |
 | Im Hotel starten | `18` · hsin · C | ✅ Schalter im Tag-Menü |
 | Platzhalter hinzufügen | `17b` · slotnew · T | ✅ über „Ort hinzufügen“ |
 | Tag im Chat schicken | `08` · dayshare · C | ✅ prüfen |
@@ -206,25 +206,25 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Gruppenkopf im Plan + bearbeiten | `17c-gruppen.js` · C | ⚠️ Kopf (Symbol, Name, „n Spots“) ✅ `TagesplanSeite.swift` planEintraege 13.12.; Bearbeiten (Stift) ❌ |
-| Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ⚠️ Auf Tag legen ✅ (`GruppeEinplanenBlatt.swift`, „Ort hinzufügen“ › Gruppe einplanen; Kern `gruppeAufTag` wie gtSave) 13.12.; Vorschlag, Chat ❌ |
+| Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ⚠️ Auf Tag legen ✅ (`GruppeEinplanenBlatt.swift`, „Ort hinzufügen“ › Gruppe einplanen; Kern `gruppeAufTag` wie gtSave) 13.12.; Übernehmen aus dem Chat ✅ (`Chat/ChatGesten.swift` GruppeUebernehmenBlatt, Kern `ReiseAenderung.gruppeZuordnen`) 14.12.; Vorschlag, Schicken in den Chat ❌ |
 
 ---
 
 ## Fehlliste iPhone (Tagesplan) → Thread „Planer und Tagesplan“, Linie/kompakter Plan → Haupt-Thread (Karte)
 
-1. **Kompakter Plan: Stopp 300 ms halten und ziehen = Reihenfolge ändern** (mit Anheben, Ausweichen, Vibration) – ❌ *(Ferdinands Beispiel)*
-2. Kompakter Plan: herausziehen oder Wischen rechts→links → **Menü an der Zeile** „Aus Tag n entfernen“: Nach Gemerkt / Löschen / Abbrechen – ❌
-3. **Kartenpunkt halten und in die Tageslinie ziehen** = einplanen/verschieben; auf Platzhalter = Alternative – ❌
+1. ~~**Kompakter Plan: Stopp halten und ziehen = Reihenfolge ändern**~~ ✅ 13.12. (iOS-Ziehen mit Rückgängig, `Karte/KartenTeile`)
+2. ~~Kompakter Plan: **Menü an der Zeile** „Aus Tag n entfernen“: Nach Gemerkt / Löschen~~ ✅ 13.12. als iOS-Kontextmenü (Halten); Herausziehen/Wischen bewusst nicht – ⚠️
+3. ~~**Kartenpunkt halten und in die Tageslinie ziehen** = einplanen/verschieben~~ ✅ 13.12. (`KarteSeite.inLinie`); offen: auf Platzhalter = Alternative, OSM-Orte – ⚠️
 4. ~~Plan-Bereich: Halten, dann ziehen = umsortieren~~ – ✅ 13.12. (iOS-Ziehen, inkl. Start-/End-Hotel)
 5. ~~Plan-Bereich: Wischen links→rechts Gemerkt, rechts→links Löschen~~ – ✅ 13.12. (iOS-Wischaktionen, Löschen mit Rückfrage)
 6. **Rückgängig** nach Löschen/Umsortieren/Einplanen (Meldung) – ⚠️ Umsortieren, Zurück zu Gemerkt und Einplanen aus Gemerkt ✅ (13.12.); Löschen am iPhone mit Rückfrage statt Rückgängig
 7. ~~Erledigte im Planen eingeklappt („n erledigt · zeigen“) und Schalter „Erledigte ausblenden“ in der Ansicht~~ ✅ 13.12.
 8. Route am Stopp öffnet **eigene Navigations-Vorschau** statt Apple Karten – ⚠️ (Abhängigkeit 02 Navigation)
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
-10. Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus – ❌
+10. ~~Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus~~ ⚠️ 14.12. im ⋯ des kompakten Plans (Karte); offen: auch im Tag-Menü des Planers
 11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste offen (Thread Wunschliste)
 12. Gemerkt: Ordnen nach Bezirk/Gruppe, Filter Bezirke/Gruppe/Liste, Link-Liste empfangen, „Als Hotel übernehmen“ – ❌/⚠️
 13. Gruppen am Tag – ⚠️ Kopf + auf Tag legen ✅ 13.12.; offen: Bearbeiten, Vorschlag, im Chat teilen/übernehmen
 14. Tagesablauf: Gruppen aufklappbar – ❌
-15. Tageslinie „+n“ blättern, Tipp neben den kompakten Plan schließt – prüfen
+15. ~~Tageslinie „+n“ blättern, Tipp neben den kompakten Plan schließt~~ ✅ 14.12. (Blättern + Wischen; Plan ist ein iOS-Popover, Tipp daneben schließt)
 16. ~~Hinweis „Reiseziele eintragen“ bei Reise ohne Ziele~~ ✅ 14.12.

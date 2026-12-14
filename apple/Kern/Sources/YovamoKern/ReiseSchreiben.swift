@@ -174,6 +174,8 @@ public enum ReiseAenderung: Sendable, Equatable {
     case platzhalterLoeschen(platzhalter: String)
     /// Platzhalter merkt sich seine Abstimmung im Reisechat (`rcSlotPoll`: vote = {m, c, at}, vmu weg)
     case platzhalterAbstimmung(platzhalter: String, chat: String, nachricht: String, at: Int64)
+    /// Orte einer Gruppe zuordnen (`dgSetIn`); gibt es keine Gruppe dieses Namens, entsteht sie mit `neueGruppe` (`chGrpTake`)
+    case gruppeZuordnen(orte: [String], name: String, neueGruppe: String)
 
     // Gemerkt (Gemerkt.swift): zurückstellen, löschen, auf Tage verteilen, mehrere anlegen
     case gemerkt(GemerktAenderung)

@@ -99,7 +99,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 Liste mit Profilbild, Name, Text, Zeit, **Herz** je Kommentar, **Antworten** (Faden, „weitere Antworten ansehen“), **Melden** (fremde) / **Löschen** (eigene), Emoji-Leiste, @Erwähnungen von Mitreisenden, Schalter **„Auch für Freunde“** (eigener Kommentar bei veröffentlichtem Ort), Antwort abbrechen.
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Kommentare mit Herz, Antworten, Melden/Löschen, Emoji, @ | `16`/`06` · cm* · T | ✅ `FotoKommentare`/`OrtKommentare` (Emoji-Leiste, „Auch für Freunde“ prüfen) |
+| Kommentare mit Herz, Antworten, Melden/Löschen, Emoji, @ | `16`/`06` · cm* · T | ✅ `FotoKommentare` (mit Emoji-Leiste) / `Chat/OrtKommentare` (Herz je Kommentar `lc:`, Antworten zugeklappt „N Antworten ansehen“, Melden/Löschen im Halten-Menü, @); **„Auch für Freunde“** ✅ in `OrtKommentare`: Menü über dem Feld beim veröffentlichten Ort, Umschalter an eigenen Kommentaren, Kopien `pubCm` per Reise-Schreibweg (braucht `reiseModell:` vom Aufrufer) |
 
 ## 7.8 Veröffentlichen (Sichtbarkeit von Orten)
 
