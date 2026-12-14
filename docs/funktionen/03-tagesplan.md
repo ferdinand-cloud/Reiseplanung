@@ -20,7 +20,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | + | unter der Kette (nur Planen) | „Ort hinzufügen“: öffnet die Suche mit Quelle „neu“, Treffer landen im gewählten Tag | `18-aktionen.js` · dayadd · C | ✅ (über Plan „Ort hinzufügen“) |
 | Leer und Planen | nur das + | Tag ohne Stopps zeigt nur + | `24` · kvLineRender · C | ⚠️ prüfen |
 | Leer und Ansicht | – | Linie und kompakter Plan verschwinden | `24` · C | ✅ |
-| Kartenpunkt **in die Linie ziehen** | Ort auf der Karte 300 ms halten, dann auf die Linie ziehen | Schwebende Karte folgt dem Finger 1:1 (`kvDropHint`), Punkte der Linie gleiten an der Einfügestelle auseinander; Loslassen = an dieser Stelle **einplanen** (gemerkter Ort, Ort der Karte, Stopp eines anderen Tages = verschieben). Loslassen auf einem **Platzhalter** = als Alternative hinzufügen. Meldung mit Rückgängig. | `10-karte.js` mvStart · `24` kvDropAt · G·T („mit dem Finger in die Linie ziehen“) | ⚠️ `Karte/KarteSeite.inLinie`: Ort der Reise 0,3 s halten, auf die Linie ziehen, dort geht an der Einfügestelle eine gestrichelte Lücke auf (Vibration je Stelle); Loslassen = einplanen / vom anderen Tag holen / umsortieren, Meldung mit **Rückgängig**. Fehlt: Orte der Orte-Ebene (OSM) und Platzhalter als Ziel (Alternative) |
+| Kartenpunkt **in die Linie ziehen** | Ort auf der Karte 300 ms halten, dann auf die Linie ziehen | Schwebende Karte folgt dem Finger 1:1 (`kvDropHint`), Punkte der Linie gleiten an der Einfügestelle auseinander; Loslassen = an dieser Stelle **einplanen** (gemerkter Ort, Ort der Karte, Stopp eines anderen Tages = verschieben). Loslassen auf einem **Platzhalter** = als Alternative hinzufügen. Meldung mit Rückgängig. | `10-karte.js` mvStart · `24` kvDropAt · G·T („mit dem Finger in die Linie ziehen“) | ⚠️ `Karte/KarteSeite.inLinie`: Ort der Reise 0,3 s halten, auf die Linie ziehen, dort geht an der Einfügestelle eine gestrichelte Lücke auf (Vibration je Stelle); Loslassen = einplanen / vom anderen Tag holen / umsortieren, Meldung mit **Rückgängig**. Loslassen auf einem Platzhalter (mittlere Hälfte) = gemerkter Ort wird Alternative (14.12., `alsAlternative`). Fehlt: Orte der Orte-Ebene (OSM) |
 | Stopp halten (iPhone) | – | – | – | ⚠️ iPhone: Kontextmenü „Auf der Karte zeigen“ (gibt es im Web nicht; Web: Halten = Verschieben im kompakten Plan) |
 | Tag/Reise wechseln | – | Ausschnitt springt wieder um den nächsten Stopp | `24` · kvCur0 · C | ✅ |
 
@@ -141,7 +141,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Alternativen hinzufügen/entfernen | `17b` · T | ✅ `PlatzhalterBlatt` |
 | Abstimmen im Reisechat | `17b` · slotvotestart/slotvote · T | ✅ `PlatzhalterStimmen` |
 | Ohne Abstimmung wählen, tauschen, zurück | `17b` · slottake/slotswapopen/slotback · T | ⚠️ prüfen (Tauschen) |
-| Ort auf Platzhalter **ziehen** (Linie) | `24` · kvDropAt · T | ❌ |
+| Ort auf Platzhalter **ziehen** (Linie) | `24` · kvDropAt · T | ✅ `Karte/KarteSeite.alsAlternative` (gemerkter Ort, Rückgängig; ohne Hervorheben des Platzhalters beim Ziehen) |
 | Wischen rechts → links = Löschen | `17b` · slotdelsw · T | ❌ |
 | Beobachter sehen keine Platzhalter | `17b` · slotHidden · T | ✅ prüfen |
 
@@ -214,7 +214,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 
 1. ~~**Kompakter Plan: Stopp halten und ziehen = Reihenfolge ändern**~~ ✅ 13.12. (iOS-Ziehen mit Rückgängig, `Karte/KartenTeile`)
 2. ~~Kompakter Plan: **Menü an der Zeile** „Aus Tag n entfernen“: Nach Gemerkt / Löschen~~ ✅ 13.12. als iOS-Kontextmenü (Halten); Herausziehen/Wischen bewusst nicht – ⚠️
-3. ~~**Kartenpunkt halten und in die Tageslinie ziehen** = einplanen/verschieben~~ ✅ 13.12. (`KarteSeite.inLinie`); offen: auf Platzhalter = Alternative, OSM-Orte – ⚠️
+3. ~~**Kartenpunkt halten und in die Tageslinie ziehen** = einplanen/verschieben~~ ✅ 13.12. (`KarteSeite.inLinie`); auf Platzhalter = Alternative ✅ 14.12. (`KarteSeite.alsAlternative`, mittlere Hälfte des Platzhalters wie kvSlotHit, Rückgängig); offen: Orte der Grundkarte (OSM) ziehen – ⚠️
 4. ~~Plan-Bereich: Halten, dann ziehen = umsortieren~~ – ✅ 13.12. (iOS-Ziehen, inkl. Start-/End-Hotel)
 5. ~~Plan-Bereich: Wischen links→rechts Gemerkt, rechts→links Löschen~~ – ✅ 13.12. (iOS-Wischaktionen, Löschen mit Rückfrage)
 6. **Rückgängig** nach Löschen/Umsortieren/Einplanen (Meldung) – ⚠️ Umsortieren, Zurück zu Gemerkt und Einplanen aus Gemerkt ✅ (13.12.); Löschen am iPhone mit Rückfrage statt Rückgängig

@@ -261,7 +261,8 @@ struct KarteSeite: View {
                       langGedrueckt: welt ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) },
                       kannVerschieben: { id in kannZiehen(id) },
                       verschoben: { id, la, lo, p in
-                          if let i = stelleInLinie(p) { inLinie(id, an: linienErster + i) }
+                          if let sid = platzhalterUnter(p, fuer: id) { alsAlternative(id, fuer: sid) }
+                          else if let i = stelleInLinie(p) { inLinie(id, an: linienErster + i) }
                           else if modell.reise?.kannVerschieben(id) == true { ortVerschieben(id, la, lo) }
                       },
                       ziehtBei: { p in
@@ -526,6 +527,35 @@ struct KarteSeite: View {
         let oben = TagesLinie.randOben + (ab > 0 ? TagesLinie.raster : 0)
         let i = Int(((p.y - linienRahmen.minY - oben) / TagesLinie.raster).rounded())
         return max(0, min(n, i))
+    }
+
+    /// Platzhalter der Tageslinie unter dem Finger (Web kvSlotHit: mittlere Hälfte des Eintrags), nur für gemerkte Orte (kvSlotCan)
+    private func platzhalterUnter(_ p: CGPoint, fuer id: String) -> String? {
+        guard tag != nil, !unterwegs, !beobachter, linienRahmen.width > 0,
+              linienRahmen.insetBy(dx: -24, dy: 0).contains(p), let r = modell.reise, let t = tag,
+              let o = r.orte[id], !o.istPlatzhalter, o.art != "hotel", o.unterortVon == nil, r.tag(von: id) == nil else { return nil }
+        let ab = linienErster
+        let stopps = Array(r.stopps(t).dropFirst(ab).prefix(TagesLinie.sichtbar))
+        let oben = TagesLinie.randOben + (ab > 0 ? TagesLinie.raster : 0)
+        let y = (p.y - linienRahmen.minY - oben) / TagesLinie.raster
+        let k = Int(y.rounded(.down)), rest = y - Double(k)
+        guard k >= 0, k < stopps.count, rest >= 0.25, rest <= 0.75, stopps[k].istPlatzhalter else { return nil }
+        return stopps[k].id
+    }
+
+    /// Gemerkten Ort auf einen Platzhalter gezogen: wird dessen Alternative (Web slotAfterAdd), mit Rückgängig
+    private func alsAlternative(_ id: String, fuer sid: String) {
+        guard let r = modell.reise else { return }
+        let name = r.orte[id]?.name ?? "Ort", pn = r.orte[sid]?.name ?? "Platzhalter"
+        Task {
+            if let f = await modell.aendern(.platzhalterAlternative(platzhalter: sid, ort: id)) {
+                meldung = UntenMeldung(f, fehler: true)
+                return
+            }
+            meldung = UntenMeldung("„\(name)“ ist Alternative für „\(pn)“", symbol: "arrow.triangle.branch") {
+                _ = Task { _ = await modell.aendern(.platzhalterAlternative(platzhalter: sid, ort: id)) }
+            }
+        }
     }
 
     /// Kartenpunkt auf die Tageslinie gezogen (Web kvDropAt): einplanen bzw. vom anderen Tag holen bzw. umsortieren,
