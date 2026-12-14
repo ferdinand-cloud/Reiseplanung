@@ -107,6 +107,24 @@ struct UnterkuenfteSeite: View {
         }
     }
 
+    /// Web `bkUrl`: Suche bei Booking.com nach Name + Ort (letzter Teil der Adresse), mit Zeitraum und Personenzahl
+    private func bookingLink(_ name: String, _ adresse: String?, _ z: (von: String, bis: String)) -> URL? {
+        let n = name.trimmingCharacters(in: .whitespaces)
+        guard !n.isEmpty else { return nil }
+        let teile = (adresse ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let suche = ([n] + (teile.count > 1 ? [teile[teile.count - 1]] : [])).joined(separator: ", ")
+        var c = URLComponents(string: "https://www.booking.com/searchresults.html")
+        var q = [URLQueryItem(name: "ss", value: suche)]
+        if !reise.istOption, Datum.naechte(z.von, z.bis) > 0 {
+            q += [URLQueryItem(name: "checkin", value: z.von), URLQueryItem(name: "checkout", value: z.bis)]
+        }
+        let personen = max(1, modell?.personen.mitglieder.count ?? 1)
+        q += [URLQueryItem(name: "group_adults", value: "\(personen)"), URLQueryItem(name: "no_rooms", value: "1"),
+              URLQueryItem(name: "group_children", value: "0")]
+        c?.queryItems = q
+        return c?.url
+    }
+
     private var untertitel: String {
         let zeit = reise.istOption ? "Termin noch offen" : (Zeitraum.text(start: reise.start, ende: reise.ende) ?? "")
         return zeit.isEmpty ? reise.name : "\(reise.name) · \(zeit)"
@@ -175,6 +193,9 @@ struct UnterkuenfteSeite: View {
             .buttonStyle(.plain)
             .disabled(!kannAendern)
             if let url { kreisKnopf("arrow.up.right.square", "Link öffnen") { oeffnen(url) } }
+            else if let b = bookingLink(h.name, h.adresse, (h.von, h.bis)) {
+                kreisKnopf("arrow.up.right.square", "Bei Booking.com ansehen") { oeffnen(b) }
+            }
             if let l = h.lage { kreisKnopf("map", "Auf der Karte zeigen") { karte(h.name, l) } }
         }
         .padding(14)
@@ -234,6 +255,9 @@ struct UnterkuenfteSeite: View {
             }
             Spacer(minLength: 4)
             if let url { kreisKnopf("arrow.up.right.square", "Link öffnen") { oeffnen(url) } }
+            else if let b = bookingLink(o.name, o.adresse, standardZeitraum) {
+                kreisKnopf("arrow.up.right.square", "Bei Booking.com ansehen") { oeffnen(b) }
+            }
             if kannAendern {
                 Button {
                     let z = standardZeitraum

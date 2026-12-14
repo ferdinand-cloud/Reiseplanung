@@ -25,7 +25,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Reise-Kachel antippen | Reiseseite (Kachel wächst) | `09` · pfopen · G | ✅ |
 | Dein Reisejahr | Story aller Reisen des Jahres | `09` · yrstory · C | ✅ `Rueckblick/JahresStory.swift` (Kern `JahresRueckblick` wie yrTrips/yrYear/yrSlides; Knopf unter der Weltkarte in Profil › Karte)
 | Weltkarte Vollbild | `09j` · wmfull/wmadd · C | ✅ prüfen |
-| Herunterziehen | aktualisieren | `08` · C | ⚠️ prüfen |
+| Herunterziehen | aktualisieren | `08` · C | ➖ nicht nötig: Profil, Reisen und Beiträge kommen live (Firestore-Beobachter), geprüft 14.12. |
 | Nicht angemeldet | „Anmelden“ | `09` · C | ✅ |
 
 ## 6.2 Fremdes Profil (Seite von rechts)
@@ -59,7 +59,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Wischen **links → rechts** | gelesen | `09` · T („Mitteilungen: nach rechts wischen = gelesen …“) | ✅ |
 | Wischen **rechts → links** | löschen mit **Rückgängig** | `09` · T | ✅ `Mitteilungen.swift` (Wischen → Löschen, Kapsel „Rückgängig“ 5 s) |
 | Reiter nach Art | filtern | `09` · ntkind · C | ✅ `Mitteilungen.swift` (Kern `MitteilungReiter`, ab zwei Arten, Zahl ungelesen) |
-| Herunterziehen | aktualisieren (gemeinsamer Kreisel) | `09` · T | ⚠️ prüfen |
+| Herunterziehen | aktualisieren (gemeinsamer Kreisel) | `09` · T | ➖ nicht nötig: Mitteilungen kommen live (Beobachter je Art), geprüft 14.12. |
 | Zahl an der Glocke | ungelesene | `22` · bellN · C | ✅ (Profil-Reiter-Badge) |
 
 ## 6.5 Konto & Einstellungen (Seite von rechts, Unterseiten von rechts)
