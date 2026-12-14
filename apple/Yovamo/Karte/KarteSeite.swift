@@ -403,6 +403,13 @@ struct KarteSeite: View {
                 m.append(.init(id: "f|" + g.mitglieder.map(\.uid).joined(separator: "+"), lage: K(breite: g.breite, laenge: g.laenge)))
             }
         }
+        if vorschau == nil {
+            // Mitreisende (Web drawLocs): Schlüssel mit „alt“, damit die Marke beim Verblassen neu gezeichnet wird
+            let t = Date().timeIntervalSince1970 * 1000
+            for p in MitreisendeStandort.shared.sichtbar(jetzt: t) {
+                m.append(.init(id: "r|\(p.alt(jetzt: t) ? 1 : 0)|\(p.uid)", lage: K(breite: p.breite, laenge: p.laenge)))
+            }
+        }
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
         if let p = markiert { m.append(.init(id: "m|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge))) }
         // Flugzeug in der Mitte des Bogens (Web fl-pl), Richtung im Schlüssel
@@ -476,6 +483,11 @@ struct KarteSeite: View {
                 .foregroundStyle(Farbe.loeschen)
                 .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
                 .offset(y: -14))
+        case "r":
+            if let p = MitreisendeStandort.shared.liste.first(where: { $0.uid == (teile.count > 2 ? teile[2] : "") }) {
+                return AnyView(MitreisenderMarke(position: p))
+            }
+            return AnyView(EmptyView())
         case "f":
             if let g = FreundeStandort.shared.gruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
                 return AnyView(FreundeGruppeBild(gruppe: g))
@@ -512,6 +524,8 @@ struct KarteSeite: View {
         case "p":
             let fid = teile.count > 2 ? teile[2] : ""
             flugOffen = modell.reise?.fluege.first { $0.id == fid }
+        case "r":
+            MitreisendeStandort.shared.getippt(teile.count > 2 ? teile[2] : "")
         case "f":
             if let g = FreundeStandort.shared.gruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
                 FreundeStandort.shared.offen = FreundeStandort.Offen(hier: g.mitglieder.map(\.uid))
@@ -816,7 +830,7 @@ struct KarteSeite: View {
     }
 
     private func standortZeigen() {
-        if let i = FreundeStandort.shared.ich {
+        if let i = MitreisendeStandort.shared.ich ?? FreundeStandort.shared.ich {
             steuerung.fliegen(zu: i, meter: 1500)
         } else {
             allesZeigen()
@@ -935,6 +949,7 @@ private struct KartenStart: ViewModifier {
                             welt: seite.weltBindung, auswahl: seite.auswahlBindung,
                             drehen: { k in seite.steuerungGlobus(k) }) { id in seite.weltZentrum(id) }
                 .freundeAufKarte(uid: seite.uid) { c, genau in seite.fliegen(c, genau: genau) }
+                .mitreisendeStandort(uid: seite.uid, reisen: seite.reisen.reisen, aktuell: seite.aktuellerKopf?.id)
         } else {
             content
         }

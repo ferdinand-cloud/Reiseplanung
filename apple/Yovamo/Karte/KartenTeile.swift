@@ -873,8 +873,12 @@ struct KartenEbenenBlatt: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .top) {
-                        // Privatsphäre-Modus (Web ghostBtn) erscheint dort nur, wenn der Standort mit Mitreisenden geteilt wird –
-                        // das gibt es in der iPhone-App noch nicht; Standort mit Freunden steuert „Freunde“
+                        // Privatsphäre-Modus (Web ghostBtn/k2ghost): nur angemeldet; an = Standort mit niemandem teilen
+                        if freunde {
+                            schalter("eye.slash", "Privatsphäre", Binding(get: { MitreisendeStandort.shared.geist },
+                                                                         set: { MitreisendeStandort.shared.geistSetzen($0) }), grund: Farbe.feld)
+                                .frame(maxWidth: .infinity)
+                        }
                         schalter("view.3d", "3D-Ansicht", Binding(get: { dreiD }, set: { an in dreiD = an; steuerung?.dreiD(an) }), grund: Farbe.feld)
                             .overlay(alignment: .top) { schloss }
                         if tag != nil, let tagesroute {

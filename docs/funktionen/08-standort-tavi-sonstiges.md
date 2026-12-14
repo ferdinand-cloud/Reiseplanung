@@ -17,7 +17,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Profilbilder auf der Karte, gebündelt, Liste „Hier · n“ | `23` · frlgo/frlchat · C | ✅ `FreundeAufKarte` |
 | Person ausblenden | `23` · frlhid · C | ✅ `Standort/FreundeEinstellungen` (Zeile antippen = Haken an/aus, `flcfg.hid` wie Web; geprüft 14.12.) |
 | Hintergrund-Standort | ➖ (Web kann es nicht) | ⚠️ später nativ möglich |
-| Standort mit Mitreisenden teilen + Privatsphäre-Modus (Geist) | `07` · Standort teilen / ghostBtn · C | ❌ |
+| Standort mit Mitreisenden teilen + Privatsphäre-Modus (Geist) | `07` · Standort teilen / ghostBtn · C | ✅ `Standort/MitreisendeStandort.swift` (laufende gemeinsame Reise ±1 Tag → `trips/{id}/loc/{uid}`, nur bei offener App; lila Marke mit Bild/Buchstabe + Name, blass ab 10 Min., weg nach 45 Min., Tipp → „… war hier · vor N Min.“; iPhone zusätzlich: einmal Hinweis vor dem ersten Teilen, Ferdinand 14.12.2026; Geist ist auch Hauptschalter für Freunde) |
 
 ## 8.2 Startseite je nach Lage und Beobachter-Start
 
@@ -66,7 +66,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 ## Fehlliste iPhone (Standort/Tavi/Sonstiges) → Haupt-Thread bzw. Standort (pausiert)
 
 1. Tavi-Knopf in den Bereichen mit Sprechblase und Vorschlagsblatt – ⚠️ 14.12. Baustein `TaviKnopf` gebaut (`Karte/TaviBereiche`); eingehängt: Reiseseite + Ortskarte (Planer), Chat, fremdes Profil + Tipps (Profil-Thread), Zielseite (14.12.); „Reise dorthin geplant“ ✅ 14.12.
-2. Standort mit Mitreisenden teilen + Privatsphäre-Modus – ❌
+2. ~~Standort mit Mitreisenden teilen + Privatsphäre-Modus~~ – ✅ (Schalter „Standort teilen“ in den Konto-Einstellungen fehlt noch, Bereich Profil)
 3. Universal Links (Mitteilungen, Mails, Listen-Links) – ❌
 4. Offline-Paket, Sicherung/Export prüfen – ❌/⚠️
 5. ~~Person auf der Karte ausblenden~~ – ✅ geprüft 14.12. (`FreundeEinstellungen`, gleiches Feld `hid`)

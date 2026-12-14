@@ -67,7 +67,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | 3D-Ansicht | Karte kippen an/aus | `20` · k23d · G | ✅ |
 | Schloss an 3D | 3D sperren (Kippen mit Fingern aus) | `20` · k23dlock · C | ✅ kleines Schloss am 3D-Knopf (blau = gesperrt), `MLNMapView.allowsTilting` aus (`KartenEbenenBlatt.schloss`) |
 | Tagesroute | alle Stopps des Tages ins Bild | `20` · k2fit · C | ✅ |
-| Privatsphäre | Standort kurz verbergen (Geist) | `20` · k2ghost · C | ➖ noch nicht (kein Standort mit Mitreisenden) |
+| Privatsphäre | Standort kurz verbergen (Geist) | `20` · k2ghost · C | ✅ `Karte/KartenTeile.swift` (Schalter „Privatsphäre“, Symbol eye.slash, nur angemeldet; Meldung unten wie Web) |
 | Freunde + ⌄ | Standort mit Freunden ein/aus; ⌄ öffnet Bereich Freunde (08) | `23` · frlToolBtn · C | ✅ `FreundeWerkzeug` |
 | ÖPNV ⌄ | zweiter Bereich über dem Menü: Verkehrsmittel (U-Bahn, Bus, Bahn, Fähre …) und Linien einzeln (Alle/Keine, Linien-Pfeil = zweite Seite) | `12` · k2lsub/lsub/lbus/dln · C | ⚠️ ⌄ am Knopf als Apple-Menü mit Häkchen (bleibt offen): Verkehrsmittel U-Bahn/S-Bahn/Stadtbahn/Tram/Bahn/Fähre/Seilbahn, Alle/Keine (`KartenEbenenBlatt.mitAuswahl`, `LinienkarteEbene.arten`). Linien einzeln als Untermenü „Linien im Bild“ (gerade gezeichnete und ausgeschaltete, Schlüssel m:k wie Web DOFF, `LinienkarteEbene.imBild`). Fehlt: Busse |
 | Gemerkt ⌄ | Kategorien der gemerkten Orte auf der Karte (Alle/Keine, „wirkt auch auf Gemerkt“) | `14` · lwcat/lwnone · C | ✅ ⌄ am Knopf: Kategorien (Alle/Keine) blenden gemerkte Orte auf der Karte aus (`karte.gemerktAus`); wirkt noch nicht auf die Liste Gemerkt |

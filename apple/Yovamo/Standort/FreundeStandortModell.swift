@@ -131,7 +131,15 @@ final class FreundeStandort {
         return r
     }
 
-    private var teilen: Bool { einstellung.aktiv(jetzt: jetzt) && einstellung.pausiertBis(jetzt: jetzt) == nil && uid != nil }
+    /// Privatsphäre-Modus (Kartenmenü) ist Hauptschalter auch hier (Web frlWant: !ghostOn())
+    private var teilen: Bool { einstellung.aktiv(jetzt: jetzt) && einstellung.pausiertBis(jetzt: jetzt) == nil && uid != nil
+        && !MitreisendeStandort.geistAn(uid) }
+
+    /// Privatsphäre-Modus umgeschaltet: Ortung/Senden neu bewerten (aus → sofort senden, an → Kopien löschen)
+    func privatsphaereGeaendert() {
+        nachEinstellung()
+        if teilen { senden(erzwingen: true) }
+    }
 
     private func nachEinstellung() {
         lesen(einstellung.aktiv(jetzt: jetzt))
