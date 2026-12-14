@@ -287,9 +287,8 @@ struct OrtInhalt: View {
             }
             if let k = koordinate {
                 aktion("Route", "location") {
-                    let item = MKMapItem(location: CLLocation(latitude: k.latitude, longitude: k.longitude), address: nil)
-                    item.name = ort.name
-                    _ = item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
+                    // eigene Navigation (Ferdinand 14.12.2026): Vorschau auf der Karte, Apple Karten dort unter „In Apple Karten öffnen“
+                    NavigationModell.shared.vorschau(.init(id: ort.id, name: ort.name, lage: Lage(breite: k.latitude, laenge: k.longitude), ortId: ort.id))
                 }
                 if bearbeiter != nil && echterOrt { trenner }
             }

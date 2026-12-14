@@ -59,9 +59,7 @@ struct OrtTrefferBlatt: View {
                     knopf("bookmark", "Merken", haupt: tagDaten == nil) { Task { await anlegen(tag: nil) } }
                 }
                 knopf("location", "Route", haupt: false) {
-                    let item = MKMapItem(location: CLLocation(latitude: treffer.breite, longitude: treffer.laenge), address: nil)
-                    item.name = treffer.name
-                    _ = item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
+                    NavigationModell.shared.vorschau(.init(id: treffer.id, name: treffer.name, lage: Lage(breite: treffer.breite, laenge: treffer.laenge)))
                 }
                 Menu {
                     if !weit && schreibt {

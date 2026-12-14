@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import YovamoKern
 
 /// Station der Linienkarte (Web rtCard für Haltestellen außerhalb des NYC-Netzes, 15-blatt-navigation.js dstAt):
 /// Name, Art, Linien, die dort gezeichnet sind, Hauptaktion „Hinlaufen“.
@@ -39,9 +40,8 @@ struct HaltestelleBlatt: View {
             }
             Spacer(minLength: 0)
             HauptAktion(titel: "Hinlaufen", symbol: "location", aktion: {
-                let item = MKMapItem(location: CLLocation(latitude: station.breite, longitude: station.laenge), address: nil)
-                item.name = station.name
-                _ = item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
+                NavigationModell.shared.vorschau(.init(id: "st|\(station.name)", name: station.name,
+                                                       lage: Lage(breite: station.breite, laenge: station.laenge)), art: .zuFuss)
             })
         }
         .padding(20)

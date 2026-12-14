@@ -65,9 +65,10 @@ struct KartenSuche: View {
             filter
                 .padding(.horizontal, 18)
                 .padding(.top, 12)
-            if frage.isEmpty {
-                artenReihe
-                    .padding(.top, 14)
+            if frage.isEmpty, art != nil {
+                artKapsel
+                    .padding(.horizontal, 18)
+                    .padding(.top, 12)
             }
             ScrollView {
                 inhalt
@@ -152,33 +153,45 @@ struct KartenSuche: View {
         return a
     }
 
-    private var artenReihe: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 14) {
-                artKnopf(nil, "Alle", symbol: "square.grid.2x2.fill")
-                ForEach(Self.arten, id: \.0) { a in artKnopf(a.0, a.1, symbol: Kategorie.symbol(a.0)) }
+    /// Kategorien als Vorschlagszeilen, solange nichts getippt ist (Ferdinand 14.12.2026, Vorschlag 3, wie Apple Karten)
+    private var artVorschlaege: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(Self.arten, id: \.0) { a in
+                Button { withAnimation(Bewegung.ploppen) { art = a.0 } } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: Kategorie.symbol(a.0))
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(.white)
+                            .frame(width: 34, height: 34)
+                            .background(Farbe.akzent, in: Circle())
+                        Text(a.1).font(.system(size: 16)).foregroundStyle(Farbe.text)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(a.1) in der Nähe suchen")
+                Divider().padding(.leading, 46)
             }
-            .padding(.horizontal, 18)
         }
     }
 
-    private func artKnopf(_ k: String?, _ name: String, symbol: String) -> some View {
-        let an = art == k
-        return Button { withAnimation(Bewegung.ploppen) { art = k } } label: {
-            VStack(spacing: 6) {
-                Image(systemName: symbol)
-                    .font(.system(size: 21, weight: .light))
-                    .foregroundStyle(an ? Color.white : Farbe.leise)
-                    .frame(width: 52, height: 52)
-                    .background(an ? Farbe.akzent : Color.clear, in: Circle())
-                    .glassEffect(an ? .identity : .regular, in: Circle())
-                Text(name).font(.system(size: 12.5, weight: an ? .semibold : .regular)).foregroundStyle(Farbe.text)
+    /// Gewählte Kategorie als Kapsel mit × (zurück zu den Vorschlägen)
+    private var artKapsel: some View {
+        Button { withAnimation(Bewegung.ploppen) { art = nil } } label: {
+            HStack(spacing: 6) {
+                Image(systemName: Kategorie.symbol(art ?? "")).font(.system(size: 13, weight: .medium))
+                Text(artName).font(.system(size: 14.5, weight: .semibold))
+                Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
             }
-            .frame(width: 60)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            .frame(height: 32)
+            .background(Farbe.akzent, in: Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(name)
-        .accessibilityAddTraits(an ? .isSelected : [])
+        .accessibilityLabel("Kategorie \(artName) aufheben")
     }
 
     // MARK: Treffer
@@ -187,9 +200,12 @@ struct KartenSuche: View {
         let eigene = eigeneTreffer
         let neue = quelle == .reise ? [] : (frage.isEmpty ? artTreffer : modell.treffer).filter { t in !eigene.contains { $0.name == t.name } }
         if frage.isEmpty && art == nil {
-            Text("Durchsucht deinen Plan, deine gemerkten Orte, die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „\(ort.name)“.")
-                .font(.system(size: 15))
-                .foregroundStyle(Farbe.leise)
+            VStack(alignment: .leading, spacing: 14) {
+                if quelle != .reise { artVorschlaege }
+                Text("Durchsucht deinen Plan, deine gemerkten Orte, die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „\(ort.name)“.")
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(Farbe.leise)
+            }
         } else if eigene.isEmpty && neue.isEmpty {
             if modell.laedt { ProgressView().frame(maxWidth: .infinity) }
             else {

@@ -18,7 +18,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
 | Reise ⌄ | oben links | Reise-Menü (2.3) | `24` · kvtrip · G | ✅ `KartenKopf` → `ReiseMenueBlatt` |
-| Tag ⌄ | oben Mitte | Tag wählen (03 › 3.6) | `24` · daypop · G·T | ✅ `KartenTagWahl` |
+| Tag ⌄ | oben Mitte | Tag wählen (03 › 3.6) | `24` · daypop · G·T | ✅ anders: Apple-Menü direkt an der Tageskapsel (Alle Tage · Rückblick · Teilen, darunter die Tage mit Stopps/erledigt/Heute), Karte bleibt sichtbar – Ferdinand 14.12.2026 Vorschlag 1; `KartenKopf.tagMenue` |
 | Planen \| Unterwegs | oben rechts | Planen = Bearbeiten (Tageslinie mit +, Gesten, Etappen wählbar); Unterwegs = Ansicht (nächster Stopp mit Gehzeit, Navigation je Stopp, Tagesablauf statt Plan). Gespeichert je Reise (`tripMode`). | `18` · tripmode · G·T | ✅ `ModusUmschalter` |
 | Karte ziehen / Pinch / zwei Finger drehen / kippen | Karte | verschieben, zoomen, drehen, 3D kippen (sofern nicht gesperrt, 2.4) | MapLibre · C | ✅ MapLibre |
 | Doppeltipp | Karte | hineinzoomen | MapLibre · C | ✅ |
@@ -29,7 +29,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Suchen | Kapsel | Suche als Bereich von unten mit Auswahl-Kapsel **Suche · Gemerkt · Plan** (Umschalten wechselt nur den Inhalt, gleiche Höhe; höchste Stufe direkt unter der Auswahl) | `24` · kvsrch/kvsel · T | ✅ `KartenBereich` |
 | Gemerkt (Zahl) | Kapsel | Gemerkt (03 › 3.4) im selben Bereich | `24` · kvwish · T | ✅ |
 | Tagebuch/Plan | Kapsel | Plan-Bereich des Tages (03 › 3.3) | `24` · sheetOpen · T | ✅ |
-| + | unten rechts | **Plus-Fächer**: drei runde Knöpfe auf dem Viertelkreis – **Foto aufnehmen** (Fotospot am Standort im Plan von heute), **Foto aus Mediathek** (danach Wahl „Aktueller Standort – im Plan von heute“ oder „Aufnahmeort aus Metadaten“), **Standort setzen**; Karte dahinter unscharf, Tipp daneben/× schließt | `24` · kvFan · `16` camshot/libpick/locset/libcur/libexif · T | ✅ `PlusFaecher` (Mediathek-Wahl prüfen) |
+| + | unten rechts | **Plus-Fächer**: drei runde Knöpfe auf dem Viertelkreis – **Foto aufnehmen** (Fotospot am Standort im Plan von heute), **Foto aus Mediathek** (danach Wahl „Aktueller Standort – im Plan von heute“ oder „Aufnahmeort aus Metadaten“), **Standort setzen**; Karte dahinter unscharf, Tipp daneben/× schließt | `24` · kvFan · `16` camshot/libpick/locset/libcur/libexif · T | ✅ anders: Apple-Menü am Plus (Foto aufnehmen · Aus Mediathek · Standort setzen · Ort suchen), Karte bleibt sichtbar – Ferdinand 14.12.2026 Vorschlag 2; `KartenUnten` in `Karte/KartenTeile.swift` |
 | Erneut auf Reiter Karte | Leiste | schließt Ortskarte/Bereiche/Menüs (01 › 1.8) | `22` · tbHome · C | ✅ `KarteSeite.allesSchliessen` (siehe Fehlliste Nr. 9) |
 | Ohne Reise | – | „Welt“: Freunde auf der Karte, Reisen anderer, Reisen als Fotokreise; Tipp öffnet Reise | `15` tmWelt · `09j` · C | ✅ Welt-Ansicht mit Sammelkreisen |
 
@@ -111,7 +111,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Abhaken | erledigt an/aus | `18` · done · C | ✅ prüfen |
 | Bewerten | Menü Bewertung + Highlight/Overrated (je Person) | `16` · openRatePick/rate · C | ✅ |
 | Freunde / Öffentlich (Insel) | „Freunde: keine“ bzw. „n · beste Bewertung“, „Öffentlich: bald“ bzw. „n Empfehlungen“ (Empfehlungen ≤ 40 m oder ≤ 150 m mit gleichem Namensanfang); Tipp = Bewertungen | `09` · rvChips/rvopen · C | ✅ 14.12. `OrtEmpfehlungenInsel` (Kern `OrtEmpfehlungen`), Tipp = Bereich Bewertungen; Mitreisenden-Bewertungen dort nicht mitgezählt |
-| Route | Navigations-Vorschau (2.10) | `18` · go · C | ⚠️ Apple Karten |
+| Route | Navigations-Vorschau (2.10) | `18` · go · C | ✅ eigene Vorschau (2.10), auch Ortskarte der Orte-Ebene/Suche, Haltestelle und Leihrad „Hinlaufen“ |
 | Einplanen / Zur Planung | Einplanen-Bereich (03 › 3.8) | `18` · planpick/revisit · C | ✅ Tag wählen |
 | Fotos / Foto hinzufügen | Galerie / hinzufügen | `14` · cphopen/cphpick · C | ✅ |
 | Gemerkte im Bezirk zeigen | | `14` · nbshow/nbtoggle · C | ⚠️ `Karte/BezirkeEbene` BezirkBlatt (14.12.): Bezirk antippen (bei eingeschalteten Grenzen) = Blatt mit Name, Stadt, „n Orte gemerkt, davon m offen“, Kategorien; **Gemerkte hier zeigen** (Ausschnitt auf den Bezirk, Gemerkt an – die Web-Liste nach Bezirk gefiltert fehlt), **Hervorheben/Hervorhebung aufheben** |
@@ -155,14 +155,14 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Vorschau mit Los, Wege, Wegoptionen (Valhalla, OSRM-Rückfall) | `15` · navPreview · T | ❌ (Apple Karten statt eigener Navigation) |
-| Unterwegs-Führung, Fahrtrichtung, Glättung, Schritte | `15` · navRender/NAVSM · T | ❌ |
-| Ansagen 3 Stufen | `15` · navSnd · T | ❌ |
+| Vorschau mit Los, Wege, Wegoptionen (Valhalla, OSRM-Rückfall) | `15` · navPreview · T | ⚠️ `Navigation/NavigationVorschau` + `NavigationModell` (14.12., Ferdinand: alles selbst): Bereich von unten, Umschalter Zu Fuß · Rad · Auto mit Dauer, bis 3 Wege (Min. · km · Ankunft), Wegoptionen (Treppen meiden, Weniger Steigung, Ruhige Straßen), **Los**, „In Apple Karten öffnen“; Valhalla FOSSGIS mit OSRM-Rückfall wie Web (Kern `Navigation.swift`), gewählter Weg blau, andere grau. Fehlt: ÖPNV/Fähre in der Vorschau, Start „Mein Standort“ ändern. Apple-Wege (MKDirections) dürfen laut Apple-Lizenz nicht auf MapLibre |
+| Unterwegs-Führung, Fahrtrichtung, Glättung, Schritte | `15` · navRender/NAVSM · T | ⚠️ `Navigation/NavigationFuehrung` (14.12.): oben nächster Schritt (Pfeil, Entfernung, Text), unten Glas-Kapsel Restzeit · Ankunft · Strecke, Norden/Fahrtrichtung, **Schritte**-Liste, Karte folgt geneigt in Fahrtrichtung, eigener Standort als Pfeil, Neuberechnung nach 8 s > 50 m abseits, Bildschirm bleibt an. Fehlt: Glättung |
+| Ansagen 3 Stufen | `15` · navSnd · T | ✅ `NavigationModell.tonWeiter` (14.12.): Knopf in der Kapsel Stumm → Hinweiston → Ansagen, je Gruppe Auto/sonst gemerkt (`rp-navsnd`, Standard Auto an), Vorankündigung 80/150/300 m und „Jetzt“, Ankunft; Sprache Apple (AVSpeech de-DE), andere Töne werden leiser; nur bei offener App |
 | Ankunft teilen | `15` · NAVSHP · T | ❌ |
-| Gemerktes am Weg | `15` · navNear · T | ❌ |
+| Gemerktes am Weg | `15` · navNear · T | ✅ (14.12.) gemerkte Orte der Reise nah am Weg (zu Fuß 250 m, Rad 400 m, Auto 800 m, höchstens 6) als kleine Lesezeichen; Tipp = Rückfrage mit Umweg in Min. → **Als Zwischenstopp** (Weg neu über den Ort, Kern `Navigation.amWeg`) |
 | Ruhe-Anzeige | `15` · NAVREST · T | ❌ |
-| Beenden mit Rückfrage, Weiter zum nächsten Stopp | `15` · navEndAsk/navnext · T | ❌ |
-| In anderer App navigieren | `14` · goext · C | ✅ (einziger Weg im iPhone) |
+| Beenden mit Rückfrage, Weiter zum nächsten Stopp | `15` · navEndAsk/navnext · T | ⚠️ Beenden mit Rückfrage (Weiter · Beenden), am Ziel **Abhaken** (Ort der Reise) und Fertig; fehlt „Weiter zu <nächster Stopp>“ |
+| In anderer App navigieren | `14` · goext · C | ✅ „In Apple Karten öffnen“ in der Vorschau |
 
 ---
 
@@ -170,7 +170,7 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 
 1. ~~**Halten auf eigenem Ort/Stopp = verschieben** (mit Rückgängig) und **in die Tageslinie ziehen**~~ gebaut
 2. ~~Halten auf leerer Karte = „Markierter Punkt“~~ gebaut (`Karte/MarkierterPunkt`); „Für später merken“ gebaut (14.12.); offen nur Wegpunkt – ⚠️
-3. **Eigene Navigation** (Vorschau mit Los, Wege, Wegoptionen, Führung, Ansagen, Ankunft teilen, Gemerktes am Weg, Ruhe-Anzeige, Beenden) – ❌; Route öffnet heute Apple Karten (Entscheidung nötig, ob die native App Apple-Karten-Übergabe als Ersatz akzeptiert)
+3. **Eigene Navigation** – ENTSCHIEDEN 14.12.2026 (Ferdinand): alles selbst wie Web. Gebaut: Vorschau mit Los, Wege, Wegoptionen, Führung, Schritte, Beenden, Abhaken am Ziel – ⚠️; offen: Ankunft teilen, Ruhe-Anzeige, ÖPNV in der Vorschau, Weiter zum nächsten Stopp
 4. ~~Ortskarte: **seitlich wischen** zum nächsten/vorigen Stopp~~ gebaut (`Karte/OrtSeiten`)
 5. Ortskarte „Mehr“-Menü vollständig (Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Webseite/Telefon, Löschen) – ⚠️
 6. Karten-Menü: ~~Filter ⌄ für ÖPNV-Verkehrsmittel, Gemerkt-Kategorien, Cafés-Kategorien~~ gebaut; 3D-Schloss gebaut (14.12.); ÖPNV-Linien einzeln gebaut (14.12.); Bezirke und Bezirk hervorheben gebaut (14.12.) – ✅
