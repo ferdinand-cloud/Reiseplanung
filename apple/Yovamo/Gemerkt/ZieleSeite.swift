@@ -155,6 +155,10 @@ struct ZielDetail: View {
     @State private var planen = false
     @State private var tipps = false
     @State private var einstellungen = false
+    @State private var dateiWahl = false
+    /// Filter „Importiert“ (`zImpF`)
+    @State private var nurImportiert = false
+    @State private var importDatei: ZielImportStart?
     /// Reisen im Gebiet, geladen für „Besucht auf Reisen“ (Web `zVisited` braucht die ganzen Reisen)
     @State private var besuchtModelle: [String: ReiseModell] = [:]
     @Environment(\.dismiss) private var zurueck
@@ -189,6 +193,7 @@ struct ZielDetail: View {
                         gemerkt(z, kann: kann, modell: m)
                         reisenHierhin(z)
                         besucht(z)
+                        if kann { mehr }
                     }
                     .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 32)
                 }
@@ -219,6 +224,17 @@ struct ZielDetail: View {
             if let m { ZielEinstellungen(modell: m) { einstellungen = false; zurueck() } }
         }
         .task(id: z.map { ziele.reisenIn($0).map(\.id) } ?? []) { besuchtLaden(z) }
+        .fileImporter(isPresented: $dateiWahl, allowedContentTypes: ZielImportDatei.arten) { r in
+            guard case .success(let url) = r else { return }
+            switch ZielImportDatei.lesen(url) {
+            case .fehler(let f): meldung = f
+            case .orte(let q, let orte, let gekuerzt):
+                if orte.isEmpty { meldung = "In der Datei wurden keine Orte gefunden." } else { importDatei = ZielImportStart(quelle: q, orte: orte, gekuerzt: gekuerzt) }
+            }
+        }
+        .sheet(item: $importDatei) { d in
+            if let m, let z { ZielImportBlatt(ziel: z, modell: m, quelle: d.quelle, gekuerzt: d.gekuerzt, start: d.orte) }
+        }
         .sheet(isPresented: $planen) { NeueReiseBlatt(uid: eigeneUid()) }
         .sheet(isPresented: $tipps) {
             if let z { TippsHolenBlatt(name: z.name, untertitel: "Ziel · \(Self.offen(z).count) Orte gemerkt") }
@@ -279,10 +295,11 @@ struct ZielDetail: View {
 
     @ViewBuilder private func gemerkt(_ z: Reise, kann: Bool, modell m: ReiseModell?) -> some View {
         let alleOrte = Self.offen(z)
-        let gezeigt = alleOrte.filter { kategorie == nil || $0.kategorie == kategorie }
+        let mitImport = alleOrte.contains { $0.roh["imp"] != nil }
+        let gezeigt = alleOrte.filter { (kategorie == nil || $0.kategorie == kategorie) && (!nurImportiert || !mitImport || $0.roh["imp"] != nil) }
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Gemerkt · \(gezeigt.count)" + (kategorie != nil ? " von \(alleOrte.count)" : ""))
+                Text("Gemerkt · \(gezeigt.count)" + (gezeigt.count != alleOrte.count ? " von \(alleOrte.count)" : ""))
                     .font(.footnote.weight(.medium)).foregroundStyle(Farbe.leise)
                 Spacer()
                 if alleOrte.count > 1 {
@@ -293,6 +310,7 @@ struct ZielDetail: View {
                                 Text(Kategorie.name(k)).tag(String?.some(k))
                             }
                         }
+                        if mitImport { Toggle("Nur importierte", isOn: $nurImportiert) }
                     } label: {
                         HStack(spacing: 3) {
                             Text(kategorie.map(Kategorie.name) ?? "Alle Kategorien")
@@ -355,6 +373,28 @@ struct ZielDetail: View {
                     }
                 }
             }
+        }
+    }
+
+    /// „Mehr“ (`zDetailHTML`): Liste importieren (Google Maps, KML, GPX, CSV)
+    private var mehr: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Mehr").font(.footnote.weight(.medium)).foregroundStyle(Farbe.leise).padding(.horizontal, 4)
+            Button { dateiWahl = true } label: {
+                HStack(spacing: 12) {
+                    SymbolKreis(symbol: "square.and.arrow.down", groesse: 40)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Liste importieren").font(.system(size: 16, weight: .medium)).foregroundStyle(Farbe.text)
+                        Text("Google Maps, KML, GPX, CSV").font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 10)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
     }
 
@@ -506,4 +546,12 @@ struct MerkenKnopf<Inhalt: View>: View {
         } message: { Text(hinweis ?? "") }
         .sensoryFeedback(.success, trigger: hinweis) { _, neu in neu != nil }
     }
+}
+
+/// gelesene Datei für den Import-Bereich
+struct ZielImportStart: Identifiable {
+    let id = UUID()
+    let quelle: String
+    let orte: [OrteDatei.Ort]
+    let gekuerzt: Bool
 }
