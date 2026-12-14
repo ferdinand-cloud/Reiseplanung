@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 14.12.2026 · iPhone-App: Bei zwei fixierten Chats geht immer der letzte auf, Zurück führt zum davor (Ferdinand, iPhone)
+
+**Meldung:** Chats › Leiste „Fixiert“ mit 2 Chats: Tippen auf einen öffnet immer den zuletzt fixierten; Zurück aus dem Chat führt in den anderen fixierten Chat statt in die Liste.
+**Ursache (Code):** `FixierteChats` (apple/Yovamo/Chat/ChatSeite.swift) legte alle Kreise als `NavigationLink(value:)` in EINE Zeile der `List`. SwiftUI macht aus einer Listenzeile mit NavigationLinks eine einzige Tippfläche und löst beim Tippen alle Links der Zeile aus – beide Ziele landen auf dem Pfad, sichtbar ist der letzte, Zurück zeigt den davor. `.buttonStyle(.plain)` ändert daran nichts. Gleiches Muster steckte in den Kreisen im Kopf der Chat-Info (Suchen/Profil/Orte-Karte/Stumm).
+**Lösung:** Kreise als `Button` mit `.buttonStyle(.borderless)` (eigene Tippfläche je Knopf) – Fixiert hängt über `\.chatOeffnen` an den Pfad der Chat-Seite an, Chat-Info nutzt ein Ziel (`navigationDestination(item:)`). Regel: in einer Listenzeile nie mehrere NavigationLinks; in apple/README.md Prüfliste ergänzt.
+**Commit:** siehe Zweig iphone/chat 14.12. **Test:** keiner automatisch (SwiftUI-Listen-Tippen im Simulator nicht im Test), Prüfung am iPhone.
+
 ## 13.12.2026 · Gedrückt gehaltene Chat-Nachricht rutscht unter die Reaktionsleiste (gefunden beim Klicktest, v1124)
 
 **Meldung:** Klicktest „Chat: Nachricht gedrückt halten …“ schlug fehl, nachdem das Menü den Punkt „Melden“ bekam (eine Zeile höher): Reaktionsleiste überdeckte die Nachricht um 12,5 px.

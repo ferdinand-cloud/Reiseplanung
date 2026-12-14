@@ -61,6 +61,8 @@ extension EnvironmentValues {
     @Entry var chatAussehen = ChatAussehen()
     /// Reisen des Nutzers im offenen Chat (Ortskarte „In deiner Reise“)
     @Entry var chatReisen: [ReiseKopf] = []
+    /// Seite im Chat-Stapel öffnen (ChatSeite hängt an ihren Pfad an); nil = kein Stapel (Vorschau)
+    @Entry var chatOeffnen: ((ChatZiel) -> Void)? = nil
 }
 
 /// App-Farbe außerhalb von ChatAussehen holen (dort verdeckt ChatAussehen.Farbe das App-enum Farbe)
