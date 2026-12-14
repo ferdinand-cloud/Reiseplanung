@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 14.12.2026 · iPhone-App: Profil › Reisen – Filter „Beobachtet“ bricht zweizeilig um (Ferdinand, iPhone, per Sprache)
+
+**Meldung:** Im Profil im Reiter Reisen steht in der Filterreihe (Alle · Beobachtet · Ziele …) „Beobachtet“ auf zwei Zeilen.
+**Ursache (Code):** `apple/Yovamo/Profil/ProfilSeite.swift`: Kapseln Alle/Beobachtet/Ziele/Status-Menü und rechts der Ansicht-Umschalter lagen in einem festen `HStack` ohne Scrollen. Wird die Reihe zu breit (Zahl an „Alle“ und „Beobachtet“, Status-Kapsel, schmales iPhone), staucht SwiftUI die Kinder; `KapselText` hatte kein `lineLimit(1)`/`fixedSize`, also brach der längste Text („Beobachtet“) um. Web (`.pfo-chips`) lässt die Reihe stattdessen seitlich wischen.
+**Lösung:** `KapselText` und Status-Kapsel einzeilig mit `fixedSize()`; Kapseln in einer waagrechten `ScrollView` wie Web (federt nur bei Überbreite), Ansicht-Umschalter bleibt fest rechts.
+**Commit:** Zweig iphone/planer 14.12. **Test:** keiner automatisch, Prüfung am iPhone.
+
 ## 14.12.2026 · iPhone-App: Fixierter Chat zeigt beim Halten keine Vorschau, Antippen färbt die ganze Zeile grau (Ferdinand, iPhone)
 
 **Meldung:** Chats › fixierte Kreise: Gedrückthalten zeigt keine Vorschau (anders als bei normalen Chat-Zeilen); Antippen eines Kreises hinterlegt die ganze Zeile grau.

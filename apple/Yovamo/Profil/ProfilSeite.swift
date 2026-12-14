@@ -221,6 +221,8 @@ private struct EigeneReisen: View {
         let liste = beobachtet ? obs : (statusWahl.isEmpty ? eigene : eigene.filter { statusWahl.contains($0.status(heute: heute)) })
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
+                // Web `.pfo-chips`: Kapseln in einer Reihe, bei zu wenig Platz seitlich wischbar statt umbrechen
+                ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     Kapsel(text: "Alle", zahl: eigene.count, an: !beobachtet) { beobachtet = false }
                     Kapsel(text: "Beobachtet", zahl: obs.isEmpty ? nil : obs.count, an: beobachtet) { beobachtet = true }
@@ -230,7 +232,8 @@ private struct EigeneReisen: View {
                         statusMenue(eigene, heute: heute)
                     }
                 }
-                Spacer(minLength: 0)
+                }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 AnsichtUmschalter(ansicht: $ansicht)
             }
             .frame(minHeight: 52)
@@ -299,7 +302,7 @@ private struct EigeneReisen: View {
             }
         } label: {
             if let titel {
-                HStack(spacing: 4) { Text(titel); Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)) }
+                HStack(spacing: 4) { Text(titel).lineLimit(1); Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)) }.fixedSize()
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Color(uiColor: .systemBackground))
                     .padding(.horizontal, 12).padding(.vertical, 6)
