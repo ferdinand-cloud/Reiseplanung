@@ -203,7 +203,6 @@ struct KarteSeite: View {
             guard let z else { return }
             steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge), meter: 1200)
         }
-        .onChange(of: bezirkeZeigen) { _, an in if an { bezirkeLaden() } }
         .onChange(of: auswahl) { _, id in
             guard let id, let r = modell.reise, let o = r.orte[id] else { return }
             ortBlatt = OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? "")
@@ -280,6 +279,7 @@ struct KarteSeite: View {
                     .padding(.bottom, 2)
                     .allowsHitTesting(false)
             }
+            .onChange(of: bezirkeZeigen) { _, an in if an { bezirkeLaden() } }
     }
 
     /// Was die Karte zeichnet (Werte, damit nur bei Änderung neu gezeichnet wird)
