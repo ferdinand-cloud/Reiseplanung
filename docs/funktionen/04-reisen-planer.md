@@ -66,7 +66,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | --- | --- | --- |
 | Neue Reise mit Kalender / Termin offen / Ziele / Einladen | `17` · nw* · C | ✅ `NeueReiseBlatt` (Einladen prüfen) |
 | Gemerkte Orte aus Zielen übernehmen | `17` · nwzt · C | ⚠️ prüfen |
-| Reise bearbeiten (Ziele, Flüge, Option) | `17` · renderTrip/flFormBlk/topt · C | ✅ Planer + `FlugBlatt` (Option prüfen) |
+| Reise bearbeiten (Ziele, Flüge, Option) | `17` · renderTrip/flFormBlk/topt · C | ✅ Planer + `FlugBlatt`; Option: „Termin wieder offen“ im Bereich „Zeitraum“ (14.12.) |
 | Titelbild wählen | Einstellungen › Titelbild | `09g`/`17` · C | ✅ `TitelbildBlatt` |
 
 ## 4.4 Reise-Einstellungen (Vollbild)
@@ -149,4 +149,4 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 4. Flug als Bogen auf der Karte mit Pop-up – ❌
 5. Tavi-Hinweis „Plan vorschlagen?“ auf der Reiseseite – ❌ prüfen
 6. ~~Booking.com-Link bei Unterkünften~~ ✅ 14.12.
-7. Planer: Ziel und Gemerkt einklappen, Option ohne Termin – geprüft 13.12.: Gemerkt- und Tageszeilen klappen auf/zu ✅ (`PlanerSeite.swift`); Option: „Zeitraum“ setzen beendet die Option ✅ (Kern `.zeitraum` löscht `opt`); Rückweg „Termin wieder offen“ (Web `topt`/saveOptTrip) ❌
+7. Planer: Ziel und Gemerkt einklappen, Option ohne Termin – geprüft 13.12.: Gemerkt- und Tageszeilen klappen auf/zu ✅ (`PlanerSeite.swift`); Option: „Zeitraum“ setzen beendet die Option ✅ (Kern `.zeitraum` löscht `opt`); Rückweg „Termin wieder offen“ ✅ 14.12. (im Bereich „Zeitraum“, mit Rückfrage; Kern `.terminOffen` wie saveOptTrip)

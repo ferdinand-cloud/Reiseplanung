@@ -20,6 +20,14 @@ struct ReiseKopfTests {
         #expect(r.geaendert != nil)
     }
 
+    @Test func gemeinsamWieWebIsShared() {
+        #expect(!ReiseKopf(id: "a", felder: ["members": ["u1"]]).gemeinsam)
+        #expect(ReiseKopf(id: "b", felder: ["members": ["u1", "u2"]]).gemeinsam)
+        let c = ReiseKopf(id: "c", felder: ["members": ["u1"], "invites": ["x@y.de"]])
+        #expect(c.gemeinsam)
+        #expect(c.einladungen == ["x@y.de"])
+    }
+
     @Test func toleriertKaputtesJson() {
         let r = ReiseKopf(id: "t2", felder: ["json": "{kaputt", "name": "Paris"])
         #expect(r.name == "Paris")
