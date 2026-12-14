@@ -316,7 +316,7 @@ struct GespraechAnsicht: View {
             g.tippenStopp(ich: modell.ich)
             _ = aufnahme.beenden(behalten: false)
             g.stoppen()
-            SprachSpieler.shared.stopp()
+            // Sprachnachricht läuft weiter; oben erscheint die Leiste (SprachLeiste in ChatHinweis.swift, Ferdinand 14.12.2026)
         }
         .onChange(of: c?.letzte?.at) { lesen() }
         .onChange(of: phase) { if phase == .active { lesen() } else { g.tippenStopp(ich: modell.ich) } }

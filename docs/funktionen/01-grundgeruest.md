@@ -69,7 +69,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 | 1 | Karte | gefaltete Karte | `navmap` | Kartenseite (schließt Chat, Profil, Mitteilungen, Besucht, Entdecken, Suche, Planer, Menüs) | G | ✅ Reiter „Karte“ |
 | 2 | Besucht | Liste mit Punkten | `navlist` | Besucht-Liste (Orte/Highlights/Fotos) | G | ⚠️ Knopf in der Karte statt Reiter (Entscheidung 13.12. 16:31) – `Karte/BesuchtListe.swift` |
 | 3 | Entdecken | Kompass | `navdisc` | Entdecken-Seite | G | ✅ Reiter |
-| 4 | Suche | Lupe (nie gefüllt) | `navsrch` | Suche-Seite | G | ✅ Reiter „Suchen“ in der Mitte (Karte · Entdecken · Suchen · Chats · Profil, Ferdinand 14.12.; ohne `role: .search`, weil iOS 26 die Suche sonst fest als Kreis ganz rechts setzt), Feld beim Öffnen aktiv |
+| 4 | Suche | Lupe (nie gefüllt) | `navsrch` | Suche-Seite | G | ✅ Reiter „Suchen“ in der Mitte (Karte · Entdecken · Suchen · Chats · Profil, Ferdinand 14.12.; ohne `role: .search`, weil iOS 26 die Suche sonst fest als Kreis ganz rechts setzt); Tastatur erst beim Tipp ins Suchfeld oben, nicht beim Öffnen (Ferdinand 14.12.) |
 | 5 | Chats | Sprechblase + Zahl ungelesen (`#chBadge`) | `navchat` | Chat-Übersicht | G | ✅ `.badge(ChatModell.shared.ungelesenAnzahl)` (`Haupt/Hauptseiten.swift`) |
 | 6 | Mitteilungen | Glocke + Zahl (`#bellN`) | `bell` | Mitteilungen-Seite; blendet laufende Meldung aus | G | ⚠️ Glocke im Profil, Zahl als Badge am Profil-Reiter (Entscheidung 13.12.) |
 | 7 | Profil | eigenes Profilbild (`#tbAv`) | `navprof` | eigenes Profil | G | ✅ Profilbild bzw. Anfangsbuchstabe im Reiter (`Profil/ProfilReiterBild.swift`), Personensymbol bis zum Laden |

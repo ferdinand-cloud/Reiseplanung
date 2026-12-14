@@ -95,7 +95,7 @@ struct NachrichtZeile: View {
             if let r = m.reise { ReiseKarte(reise: r) }
             if let k = m.kontakt { KontaktKarte(kontakt: k, modell: modell) }
             if let d = m.dokument { DokumentKarte(dokument: d) { aktion(.dokument(d)) } }
-            if let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen) }
+            if let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen, von: m.von) }
             if !m.text.isEmpty {
                 Text(m.text)
                     .font(.system(size: aussehen.gross ? 19 : 16))
@@ -841,6 +841,7 @@ struct SprachBlase: View {
     let nachricht: String
     let vo: Sprachnachricht
     let eigen: Bool
+    var von = ""
     @Environment(\.chatAussehen) private var aussehen
     private var spieler: SprachSpieler { .shared }
 
@@ -848,7 +849,7 @@ struct SprachBlase: View {
         let aktiv = spieler.aktuell == nachricht
         HStack(spacing: 10) {
             Button {
-                spieler.umschalten(cid: cid, nachricht: nachricht, vo: vo)
+                spieler.umschalten(cid: cid, nachricht: nachricht, vo: vo, von: von)
             } label: {
                 ZStack {
                     if spieler.laedt == nachricht {
