@@ -1035,7 +1035,7 @@ extension KarteSeite {
     /// gezeigtes Ziel (aus ZieleModell, wie die Zielseite)
     var zielReise: Reise? { zielAnsicht.flatMap { ZieleModell.shared.modelle[$0]?.reise } }
     /// gemerkte Orte des Ziels (gleiche Auswahl wie die Zielseite)
-    var zielOrte: [Ort] { zielReise.map(ZieleSeite.offen) ?? [] }
+    var zielOrte: [Ort] { zielReise.map(ZielDetail.offen) ?? [] }
     fileprivate var zielAnsichtBindung: Binding<String?> { $zielAnsicht }
 
     /// Web zsFit: gemerkte Orte in den Ausschnitt, ohne Orte das Gebiet (Rahmen bb oder Umkreis r, sonst 30 km)
