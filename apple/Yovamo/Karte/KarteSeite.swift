@@ -79,7 +79,8 @@ struct KarteSeite: View {
     @AppStorage("karte.routeAus") private var routeAus = ""
     @AppStorage("karte.kippenAus") private var kippenAus = false
     @AppStorage("karte.bezirke") private var bezirkeZeigen = false
-    @State private var bezirkeModell = BezirkeModell()
+    @AppStorage("karte.bezirkHervor") private var bezirkHervor = ""
+    @State private var bezirkeModell = BezirkeModell.shared
     @State private var plusStand: FotoFortschritt?
 
     /// Feste ID: Wechselt man in der Ortskarte seitlich zum nächsten Stopp, bleibt der Bereich offen und zeigt nur den neuen Ort
@@ -211,8 +212,8 @@ struct KarteSeite: View {
     }
 
     /// Bezirke des Reiseziels nahe der Kartenmitte (Web destNeed("nb") für DEST)
-    private func bezirkeLaden() {
-        guard bezirkeZeigen, !welt, let r = modell.reise ?? vorschau, let k = steuerung.kamera, steuerung.breiteMeter < 150_000 else { return }
+    func bezirkeLaden(immer: Bool = false) {
+        guard immer || bezirkeZeigen || !bezirkHervor.isEmpty, !welt, let r = modell.reise ?? vorschau, let k = steuerung.kamera, steuerung.breiteMeter < 150_000 else { return }
         let ziele = r.ziele.compactMap { z -> (String, Double, Double)? in
             guard let la = z.breite, let lo = z.laenge else { return nil }
             return (z.name, la, lo)
@@ -242,6 +243,7 @@ struct KarteSeite: View {
                       kippenAus: kippenAus,
                       bezirke: bezirkeModell.stand,
                       bezirkeZeigen: bezirkeZeigen && !welt,
+                      bezirkeHervor: welt ? [] : BezirkeModell.menge(bezirkHervor),
                       oepnvZeigen: oepnvZeigen && !welt,
                       oepnvAus: KartenFilter.menge(oepnvAus),
                       orteAus: KartenFilter.menge(orteAus),
@@ -798,7 +800,8 @@ private struct KartenBlaetterInnen: ViewModifier {
             }
         case .ebenen:
             KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag, freunde: seite.vorschau == nil,
-                              zeigen: { o in seite.zeigen(o) }, steuerung: seite.steuerung, tagesroute: { seite.allesZeigen() })
+                              zeigen: { o in seite.zeigen(o) }, steuerung: seite.steuerung, tagesroute: { seite.allesZeigen() },
+                              bezirkeLaden: { seite.bezirkeLaden(immer: true) })
         case .neueReise:
             NeueReiseBlatt(uid: seite.uid) { id in seite.gewaehlteIdBindung.wrappedValue = id }
         case .tavi:

@@ -166,6 +166,7 @@ struct MapLibreKarte: UIViewRepresentable {
     /// Kartenmenü „Bezirke“: Grenzen des Reiseziels (BezirkeModell) und ob sie gezeigt werden
     var bezirke: Bezirke.Stand?
     var bezirkeZeigen = false
+    var bezirkeHervor: Set<String> = []
     /// ÖPNV-Linien der Linienkarte (Kartenmenü „ÖPNV“)
     var oepnvZeigen = false
     /// Kartenmenü ÖPNV ⌄: ausgeschaltete Verkehrsmittel (LinienkarteEbene.arten)
@@ -370,11 +371,11 @@ struct MapLibreKarte: UIViewRepresentable {
                 OrteEbene.filtern(stil, aus: e.orteAus)
             }
             if stilFertig, let e = eltern, let stil = m.style {
-                let k = "\(e.bezirkeZeigen)|\(e.bezirke?.zeit ?? 0)|\(e.bezirke?.stadt ?? "")"
+                let k = "\(e.bezirkeZeigen)|\(e.bezirke?.zeit ?? 0)|\(e.bezirke?.stadt ?? "")|\(e.bezirkeHervor.sorted())"
                 if bezirkeGezeigt != k {
                     bezirkeGezeigt = k
                     let namen = stil.layers.first { $0 is MLNSymbolStyleLayer }?.identifier
-                    BezirkeEbene.abgleichen(stil, stand: e.bezirke, an: e.bezirkeZeigen, unter: namen)
+                    BezirkeEbene.abgleichen(stil, stand: e.bezirke, an: e.bezirkeZeigen, hervor: e.bezirkeHervor, unter: namen)
                 }
             }
             guard stilFertig, let e = eltern, gezeichnet != e.inhalt, let stil = m.style else { return }

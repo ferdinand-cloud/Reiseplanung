@@ -10,8 +10,22 @@ import YovamoKern
 @MainActor
 @Observable
 final class BezirkeModell {
+    /// eine Quelle für Karte und Kartenmenü („Bezirk hervorheben“ braucht die Namen)
+    static let shared = BezirkeModell()
     private(set) var stand: Bezirke.Stand?
+    private(set) var laedt = false
     @ObservationIgnored private var laedtFuer: String?
+
+    /// Hervorgehobene Bezirke (Web nbHi, im Gerät gemerkt), Zeilen getrennt
+    static func menge(_ s: String) -> Set<String> { Set(s.split(separator: "\n").map(String.init)) }
+    static func text(_ m: Set<String>) -> String { m.sorted().joined(separator: "\n") }
+
+    /// Text der Auswahl wie Web applyNb
+    var hinweis: String {
+        if laedt { return "Bezirke werden geladen …" }
+        if let s = stand { return s.bezirke.isEmpty ? "Keine Bezirke gefunden" : "Bezirk wählen …" }
+        return laedtFuer == nil ? "Bezirk wählen …" : "Keine Bezirke gefunden"
+    }
 
     /// Zielpunkt der Reise (Mitte der Karte entscheidet, welches Ziel), Suchradius in Metern
     func laden(schluessel: String, la: Double, lo: Double, radius: Double = 10_000) {
@@ -22,8 +36,12 @@ final class BezirkeModell {
             return
         }
         stand = nil
+        laedt = true
         Task {
-            guard let s = await Self.holen(la: la, lo: lo, radius: radius), laedtFuer == schluessel else { return }
+            let s = await Self.holen(la: la, lo: lo, radius: radius)
+            guard laedtFuer == schluessel else { return }
+            laedt = false
+            guard let s else { laedtFuer = nil; return }
             stand = s
             Self.speichern(s, schluessel)
         }
@@ -79,9 +97,12 @@ final class BezirkeModell {
 enum BezirkeEbene {
     static let quelle = "yv-bezirke"
     static let linie = "yv-bezirke-linie"
+    static let fuellung = "yv-bezirke-fuellung"
+    static let hervor = "yv-bezirke-hervor"
 
     /// Grenzen setzen bzw. aus-/einblenden; `unter` = Name der Ebene, unter der sie liegen (Beschriftungen)
-    static func abgleichen(_ stil: MLNStyle, stand: Bezirke.Stand?, an: Bool, unter: String?) {
+    /// `hervor`: gewählte Bezirke (Web nb-fill/nb-hi, Violett) – auch bei ausgeschalteten Grenzen sichtbar
+    static func abgleichen(_ stil: MLNStyle, stand: Bezirke.Stand?, an: Bool, hervor gewaehlt: Set<String>, unter: String?) {
         if stil.source(withIdentifier: quelle) == nil {
             let q = MLNShapeSource(identifier: quelle, shape: nil, options: nil)
             stil.addSource(q)
@@ -89,10 +110,20 @@ enum BezirkeEbene {
             l.lineColor = NSExpression(forConstantValue: UIColor(red: 23 / 255, green: 33 / 255, blue: 44 / 255, alpha: 0.28))
             l.lineWidth = NSExpression(forConstantValue: 1.2)
             l.lineDashPattern = NSExpression(forConstantValue: [4, 3])
-            if let u = unter, let n = stil.layer(withIdentifier: u) { stil.insertLayer(l, below: n) } else { stil.addLayer(l) }
+            let f = MLNFillStyleLayer(identifier: fuellung, source: q)
+            f.fillColor = NSExpression(forConstantValue: UIColor(red: 109 / 255, green: 40 / 255, blue: 217 / 255, alpha: 0.13))
+            let h = MLNLineStyleLayer(identifier: hervor, source: q)
+            h.lineColor = NSExpression(forConstantValue: UIColor(red: 109 / 255, green: 40 / 255, blue: 217 / 255, alpha: 1))
+            h.lineWidth = NSExpression(forConstantValue: 2.4)
+            for e in [f, l, h] as [MLNStyleLayer] {
+                if let u = unter, let n = stil.layer(withIdentifier: u) { stil.insertLayer(e, below: n) } else { stil.addLayer(e) }
+            }
         }
+        let wahl = NSPredicate(format: "n IN %@", Array(gewaehlt))
+        (stil.layer(withIdentifier: fuellung) as? MLNFillStyleLayer)?.predicate = wahl
+        (stil.layer(withIdentifier: hervor) as? MLNLineStyleLayer)?.predicate = wahl
         guard let q = stil.source(withIdentifier: quelle) as? MLNShapeSource else { return }
-        let fs: [[String: Any]] = (an ? stand?.bezirke ?? [] : []).map { b in
+        let fs: [[String: Any]] = (stand?.bezirke ?? []).map { b in
             ["type": "Feature", "properties": ["n": b.name],
              "geometry": ["type": "MultiPolygon", "coordinates": b.ringe.map { r in [r + (r.first.map { [$0] } ?? [])] }]]
         }

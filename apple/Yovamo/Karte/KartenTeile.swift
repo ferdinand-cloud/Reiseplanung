@@ -846,7 +846,11 @@ struct KartenEbenenBlatt: View {
     var steuerung: KartenSteuerung?
     /// Tagesroute ins Bild (Web k2fit, nur mit gewähltem Tag)
     var tagesroute: (() -> Void)?
+    /// Bezirke des Ziels holen (Web destNeed("nb") beim Öffnen des Menüs)
+    var bezirkeLaden: () -> Void = {}
     @State private var dreiD = false
+    @AppStorage("karte.bezirkHervor") private var bezirkHervor = ""
+    private var bezirkeModell: BezirkeModell { .shared }
     @Environment(\.dismiss) private var schliessen
     @AppStorage("karte.oepnv") private var oepnv = true
     @AppStorage("karte.gemerkt") private var gemerkt = true
@@ -891,6 +895,7 @@ struct KartenEbenenBlatt: View {
                                    eintraege: OrteEbene.gruppen.map { ($0.0, OrteEbene.namen[$0.0] ?? $0.0, OrteEbene.symbol($0.0)) })
                         schalter("map", "Bezirke", $bezirke)
                     }
+                    if reise != nil { bezirkHervorheben }
                     if reise != nil {
                         Button { besuchtListe = true } label: {
                             Label("Liste „Besucht“", systemImage: "list.bullet").font(.system(size: 15.5))
@@ -904,10 +909,59 @@ struct KartenEbenenBlatt: View {
         }
         .background(Color(.systemGroupedBackground))
         .bereich()
-        .onAppear { dreiD = steuerung?.istDreiD ?? false }
+        .onAppear { dreiD = steuerung?.istDreiD ?? false; bezirkeLaden() }
         .sheet(isPresented: $besuchtListe) {
             if let r = reise { BesuchtListe(reise: r) { o, _ in zeigen(o) } }
         }
+    }
+
+    /// „Bezirk hervorheben“ (Web nbAdd/nbList): Auswahl als Menü, gewählte als Kapseln mit ×, „Alle aufheben“ ab zwei
+    private var bezirkHervorheben: some View {
+        let gewaehlt = BezirkeModell.menge(bezirkHervor)
+        let namen = bezirkeModell.stand?.bezirke.map(\.name) ?? []
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Bezirk hervorheben").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.leise)
+            Menu {
+                ForEach(namen, id: \.self) { n in
+                    Button(n) { bezirkHervor = BezirkeModell.text(gewaehlt.union([n])) }
+                        .disabled(gewaehlt.contains(n))
+                }
+            } label: {
+                HStack {
+                    Text(bezirkeModell.hinweis).foregroundStyle(namen.isEmpty ? Farbe.leise : Farbe.text)
+                    Spacer()
+                    Image(systemName: "chevron.up.chevron.down").fein(13).foregroundStyle(Farbe.leise)
+                }
+                .font(.system(size: 15.5))
+                .padding(.horizontal, 14).frame(height: 44)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+            }
+            .disabled(namen.isEmpty)
+            if !gewaehlt.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(gewaehlt.sorted(), id: \.self) { n in
+                            Button { bezirkHervor = BezirkeModell.text(gewaehlt.subtracting([n])) } label: {
+                                HStack(spacing: 5) {
+                                    Text(n).lineLimit(1)
+                                    Image(systemName: "xmark").font(.system(size: 10, weight: .semibold))
+                                }
+                                .font(.system(size: 14))
+                                .foregroundStyle(Color(red: 109 / 255, green: 40 / 255, blue: 217 / 255))
+                                .padding(.horizontal, 12).frame(height: 32)
+                                .background(Color(red: 109 / 255, green: 40 / 255, blue: 217 / 255).opacity(0.12), in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("\(n) nicht mehr hervorheben")
+                        }
+                        if gewaehlt.count > 1 {
+                            Button("Alle aufheben") { bezirkHervor = "" }.font(.system(size: 14))
+                        }
+                    }
+                }
+            }
+        }
+        .sensoryFeedback(.selection, trigger: bezirkHervor)
     }
 
     /// Kleines Schloss am 3D-Knopf (Web: gesperrt = blass, Schloss blau)
