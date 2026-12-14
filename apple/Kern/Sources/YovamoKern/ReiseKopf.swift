@@ -33,6 +33,8 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
     public let geaendert: Date?
     /// Namen der Ziele (`orte[].n`)
     public let ziele: [String]
+    /// Lagen der Ziele (`orte[].la/lo`) – Planer-Thread: „Reise dorthin geplant“ auf der Zielseite (`zTripsIn`)
+    public let zielLagen: [Lage]
     /// Orte mit Lage (ohne Teil-Orte `of`), für „In deiner Reise“ im Chat (chMatch) – Chat-Thread
     public let ortPunkte: [OrtPunkt]
 
@@ -74,6 +76,7 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
         }
         let orte = inhalt["orte"] as? [[String: Any]] ?? []
         self.ziele = orte.compactMap { ($0["n"] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+        self.zielLagen = orte.compactMap { Lage.aus(JSONWert(beliebig: $0)) }
         let roh = JSONWert(beliebig: inhalt)
         var punkte: [OrtPunkt] = []
         for (pid, w) in (roh["places"]?.objekt ?? [:]).sorted(by: { $0.key < $1.key }) {

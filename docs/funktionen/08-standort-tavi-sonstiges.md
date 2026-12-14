@@ -39,7 +39,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | KI-Bereich (Vorschau), Diktieren, Verlauf | `13` · C | ✅ `Karte/TaviBlatt` |
-| Tavi-Knopf in den Bereichen + Sprechblase + Vorschlagsblatt | `28` · tavikn/tavihint/tvSheet · T („Tavi in den Bereichen …“) | ⚠️ Baustein fertig: `TaviKnopf(kontext: .reise/.ziel/.ort/.chat/.profil/.tipps)` mit Punkt, Sprechblase als iOS-Popover (einmal am Tag je Anlass, 6 s), `TaviVorschlagBlatt` zum Abhaken, Chat mit Kontext (`Karte/TaviBereiche`); eingehängt 14.12.: Reiseseite (`Reisen/ReiseAnsicht`, neben dem Zahnrad), Ortskarte (`Planer/OrtBlatt`, neben ×), Gruppen-/Reisechat (`Chat/GespraechAnsicht` rechts im Kopf), fremdes Profil (`Profil/FremdesProfil.swift`, Kopf rechts vor ⋯), Tipps zur Ankündigung (`Teilen/AnkuendigenTipps.swift`, Kopf links), Zielseite (`Gemerkt/ZieleSeite.swift` ZielDetail, Kopf rechts, 14.12.); offen: „Reise dorthin geplant“ (zTripsIn) erkennen |
+| Tavi-Knopf in den Bereichen + Sprechblase + Vorschlagsblatt | `28` · tavikn/tavihint/tvSheet · T („Tavi in den Bereichen …“) | ⚠️ Baustein fertig: `TaviKnopf(kontext: .reise/.ziel/.ort/.chat/.profil/.tipps)` mit Punkt, Sprechblase als iOS-Popover (einmal am Tag je Anlass, 6 s), `TaviVorschlagBlatt` zum Abhaken, Chat mit Kontext (`Karte/TaviBereiche`); eingehängt 14.12.: Reiseseite (`Reisen/ReiseAnsicht`, neben dem Zahnrad), Ortskarte (`Planer/OrtBlatt`, neben ×), Gruppen-/Reisechat (`Chat/GespraechAnsicht` rechts im Kopf), fremdes Profil (`Profil/FremdesProfil.swift`, Kopf rechts vor ⋯), Tipps zur Ankündigung (`Teilen/AnkuendigenTipps.swift`, Kopf links), Zielseite (`Gemerkt/ZieleSeite.swift` ZielDetail, Kopf rechts, 14.12.); „Reise dorthin geplant“ (zTripsIn) ✅ 14.12. (`ZieleModell.reisenIn`, `ReiseKopf.zielLagen`) |
 
 ## 8.4 Offline, Sicherung, Export
 
@@ -65,7 +65,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 ## Fehlliste iPhone (Standort/Tavi/Sonstiges) → Haupt-Thread bzw. Standort (pausiert)
 
-1. Tavi-Knopf in den Bereichen mit Sprechblase und Vorschlagsblatt – ⚠️ 14.12. Baustein `TaviKnopf` gebaut (`Karte/TaviBereiche`); eingehängt: Reiseseite + Ortskarte (Planer), Chat, fremdes Profil + Tipps (Profil-Thread), Zielseite (14.12.); offen nur „Reise dorthin geplant“ erkennen
+1. Tavi-Knopf in den Bereichen mit Sprechblase und Vorschlagsblatt – ⚠️ 14.12. Baustein `TaviKnopf` gebaut (`Karte/TaviBereiche`); eingehängt: Reiseseite + Ortskarte (Planer), Chat, fremdes Profil + Tipps (Profil-Thread), Zielseite (14.12.); „Reise dorthin geplant“ ✅ 14.12.
 2. Standort mit Mitreisenden teilen + Privatsphäre-Modus – ❌
 3. Universal Links (Mitteilungen, Mails, Listen-Links) – ❌
 4. Offline-Paket, Sicherung/Export prüfen – ❌/⚠️
