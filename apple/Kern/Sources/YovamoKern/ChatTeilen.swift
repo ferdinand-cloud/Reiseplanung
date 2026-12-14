@@ -213,8 +213,8 @@ extension ChatTeilen {
 
     /// Abstimmung über die Alternativen (rcSlotPoll, v2): Stimmen = Ort-IDs, höchstens 12 Antworten
     public static func platzhalterUmfrage(_ r: Reise, platzhalter sid: String, reise gid: String, mehrere: Bool) -> [String: Any]? {
-        guard let o = r.orte[sid], o.istPlatzhalter else { return nil }
-        let w = abstimmbarePlatzhalter(r).first { $0.id == sid } ?? PlatzhalterWahl(id: sid, name: o.name, tag: "", tagText: "")
+        guard let ph = r.orte[sid], ph.istPlatzhalter else { return nil }
+        let w = abstimmbarePlatzhalter(r).first { $0.id == sid } ?? PlatzhalterWahl(id: sid, name: ph.name, tag: "", tagText: "")
         let alts = r.alternativen(sid)
         guard alts.count >= 2 else { return nil }
         let o: [[String: Any]] = alts.prefix(12).map { a in
