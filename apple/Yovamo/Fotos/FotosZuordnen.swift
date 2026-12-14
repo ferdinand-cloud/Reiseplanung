@@ -170,6 +170,7 @@ struct FotosZuordnenBlatt: View {
                     }
                 }
                 .clipped()
+                .contentShape(Rectangle())
                 .background(Farbe.feld)
                 .opacity(f.an ? 1 : 0.45)
                 .overlay(alignment: .topTrailing) {

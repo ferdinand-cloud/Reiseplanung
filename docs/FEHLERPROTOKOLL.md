@@ -6,6 +6,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 14.12.2026 · iPhone-App: Profil › Foto-Raster – Tipp auf den Reiter „Stecknadel“ öffnet das Foto darunter (Ferdinand, iPhone)
+
+**Meldung:** Im Profil bei offenem Foto-Raster: Tipp auf das Stecknadel-Symbol der Reiterleiste öffnet ein Foto aus der ersten Rasterzeile statt den Reiter zu wechseln.
+**Ursache (Code):** Rasterzellen zeigen das Foto per `FotoFlaeche` (apple/Yovamo/Fotos/FotoLader.swift) mit `.resizable().scaledToFill()` + `.clipped()`. `.clipped()` schneidet nur die Darstellung ab, die Tippfläche bleibt so groß wie das ganze, überstehende Bild. Hochformat-Fotos ragen dadurch unsichtbar nach oben über die Reiterleiste (liegt nur 2 pt über dem Raster), und der Knopf der Zelle fängt den Tipp ab.
+**Lösung:** `.contentShape(Rectangle())` direkt nach `.clipped()` in `FotoFlaeche` (gilt für alle Raster) sowie in den Zellen von `BeitragsFotos` und „Fotos zuordnen“. Regel in docs/FALLEN.md (7).
+**Commit:** Zweig iphone/fotos-profil 14.12. **Test:** keiner automatisch (Tippflächen im Simulator-Test nicht prüfbar), Prüfung am iPhone.
+
 ## 14.12.2026 · iPhone-App: Fixierter Chat zeigt beim Halten keine Vorschau, Antippen färbt die ganze Zeile grau (Ferdinand, iPhone)
 
 **Meldung:** Chats › fixierte Kreise: Gedrückthalten zeigt keine Vorschau (anders als bei normalen Chat-Zeilen); Antippen eines Kreises hinterlegt die ganze Zeile grau.
