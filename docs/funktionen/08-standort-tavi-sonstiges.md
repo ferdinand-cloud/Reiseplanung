@@ -15,7 +15,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Schalter Freunde + Bereich „Freunde auf der Karte“ | `23` · k2frl/k2frlsub · C (live mit 2 Konten geprüft, Memory „standort-freunde“) | ✅ `Standort/FreundeEinstellungen` |
 | Mein Standort teilen (Dauer, Genauigkeit je Freund, Pause) | `23` · frlpg/frlpause · C | ✅ |
 | Profilbilder auf der Karte, gebündelt, Liste „Hier · n“ | `23` · frlgo/frlchat · C | ✅ `FreundeAufKarte` |
-| Person ausblenden | `23` · frlhid · C | ⚠️ prüfen |
+| Person ausblenden | `23` · frlhid · C | ✅ `Standort/FreundeEinstellungen` (Zeile antippen = Haken an/aus, `flcfg.hid` wie Web; geprüft 14.12.) |
 | Hintergrund-Standort | ➖ (Web kann es nicht) | ⚠️ später nativ möglich |
 | Standort mit Mitreisenden teilen + Privatsphäre-Modus (Geist) | `07` · Standort teilen / ghostBtn · C | ❌ |
 
@@ -69,4 +69,4 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 2. Standort mit Mitreisenden teilen + Privatsphäre-Modus – ❌
 3. Universal Links (Mitteilungen, Mails, Listen-Links) – ❌
 4. Offline-Paket, Sicherung/Export prüfen – ❌/⚠️
-5. Person auf der Karte ausblenden – prüfen
+5. ~~Person auf der Karte ausblenden~~ – ✅ geprüft 14.12. (`FreundeEinstellungen`, gleiches Feld `hid`)
