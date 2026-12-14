@@ -117,7 +117,7 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 | Nachtragen (Ort, Zeit, Sichern) | `09i` · rn* · C | ✅ `NachtragenBlatt` |
 | Mehrere auf einmal (Liste einfügen) | `09i` · rnlist/rnpaste/rnprev/rnmulti · C | ✅ `Planer/NachtragenListeSeite.swift` (Kern `Nachtragen.listeLesen` wie rnParse, Lage über Apple-Suche statt Photon) 14.12. |
 | Fotos zuordnen | `09l` · rnph* · C | ✅ `Fotos/FotosZuordnen` |
-| Orte aus Datei (Takeout/KML/GPX/CSV) | `09m` · rnplfile/rnpltx · C | ❌ |
+| Orte aus Datei (Takeout/KML/GPX/CSV) | `09m` · rnplfile/rnpltx · C | ✅ `Rueckblick/NachgetragenInsel.swift` › OrteNachtragenBlatt „Datei wählen“ (Kern `OrteDatei.lesen` wie ziParse, Lage per Apple-Suche, Herkunft als `imp`; Notizen aus der Datei werden noch nicht übernommen) 14.12. |
 | Bewerten nach dem Nachtragen | `09m` · rnrate* · C | ⚠️ prüfen |
 | Checkliste auf der Reiseseite | `09m` · rnpHTML · C | ✅ `Rueckblick/NachgetragenInsel` |
 
@@ -145,7 +145,7 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 
 1. **Offline-Paket** (Reiseseite + Einstellungen) – ❌
 2. **Gelöschte Reisen** wiederherstellen ✅ 13.12. (Seite fertig, Einstieg im Profil offen), endgültig löschen offen; Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv – ❌/⚠️
-3. Nachtragen: „Mehrere auf einmal“ ✅ 14.12.; Orte aus Datei (Takeout/KML/GPX/CSV) – ❌
+3. Nachtragen: „Mehrere auf einmal“ ✅ 14.12.; Orte aus Datei (Takeout/KML/GPX/CSV) ✅ 14.12.
 4. Flug als Bogen auf der Karte mit Pop-up – ❌
 5. Tavi-Hinweis „Plan vorschlagen?“ auf der Reiseseite – ❌ prüfen
 6. ~~Booking.com-Link bei Unterkünften~~ ✅ 14.12.
