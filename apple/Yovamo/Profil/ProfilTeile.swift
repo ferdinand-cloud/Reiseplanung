@@ -537,6 +537,7 @@ struct BeitragsFotos: View {
                         Color.clear.aspectRatio(1, contentMode: .fit)
                             .overlay(FotoFlaeche(quelle: x.1, kante: 130))
                             .clipped()
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(x.0.name.isEmpty ? "Foto" : x.0.name)

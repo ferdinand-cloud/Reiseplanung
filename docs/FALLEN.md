@@ -100,6 +100,7 @@
 - **Reiter-Zeile im Profil lässt Inhalt durchscheinen** · *falsch:* `sticky; top:0` rechnet ab dem Innenabstand · *richtig:* Abstand messen (`pfStick`), randbündig · v785/v791.
 
 ## 7 Fotos und Stories
+- **iPhone-App: Tipp auf Reiter über dem Foto-Raster öffnet ein Foto (Profil)** · *falsch:* Foto mit `scaledToFill()` nur `.clipped()` – schneidet die Darstellung, nicht die Tippfläche · *richtig:* immer `.clipped().contentShape(Rectangle())` (in `FotoFlaeche` zentral) · Prüfung am iPhone · Zweig iphone/fotos-profil 14.12.
 - **Zoomen im Highlight verzerrt die Seite, App stürzt ab** · *falsch:* Safari-`gesture*` nicht abgefangen, ganze Seite gezoomt · *richtig:* `noPinch(el)`, sehr große Fotos auf 2048 px · v742.
 - **Leiste unten bleibt über dem Foto-Vollbild sichtbar (Foto aus der Ortskarte)** · *falsch:* Leiste bei offenem Bereich von unten (`body.nbo`) auf z-index 130 gehoben, Vollbild (`#pvLayer`) liegt mit 68 darunter · *richtig:* offenes Vollbild aus `NB_FULL` setzt `body.nbh` (Leiste ganz weg) → Regel 7 Nr. 10 · Test „Foto-Vollbild aus der Ortskarte …“ · v997.
 - **Ort-Details (Groß): drei Fotos als breite Streifen untereinander** · *falsch:* `.jp-grid.g3` ohne Spalten-Regel (Raster mit einer Spalte) · *richtig:* Fotos NUR nebeneinander (Ferdinand 10.12.2026: untereinander verboten), g3 = drei Spalten · Test „Profil: Ort aus eigener Reise … Fotos in Groß nur nebeneinander“ · v1017.
