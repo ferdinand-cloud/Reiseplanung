@@ -226,7 +226,11 @@ struct TagesplanSeite: View {
                 } label: { Label("Gruppe einplanen", systemImage: "square.stack.3d.up") }
             }
         } label: {
-            Label("Ort hinzufügen", systemImage: "plus")
+            // Web „+ Ort hinzufügen“: Plus sichtbar (Label zeigte im Menü-Knopf nur den Text)
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                Text("Ort hinzufügen")
+            }
                 .font(.body.weight(.semibold))
                 .frame(maxWidth: .infinity)
                 .frame(height: 30)

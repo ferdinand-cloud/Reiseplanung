@@ -13,6 +13,8 @@ final class ZieleModell {
 
     private(set) var laedt = true
     private(set) var modelle: [String: ReiseModell] = [:]
+    /// eigene laufende Reisen (keine Ziele) – Planer-Thread: „Reise dorthin geplant“ (`zTripsIn`) auf der Zielseite
+    private(set) var reisen: [ReiseKopf] = []
     @ObservationIgnored private var horcher: ListenerRegistration?
     @ObservationIgnored private var uid = ""
 
@@ -33,7 +35,9 @@ final class ZieleModell {
                     guard let self else { return }
                     self.laedt = false
                     guard f == nil else { return }
-                    let ids = Set((s?.documents ?? []).map { ReiseKopf(id: $0.documentID, felder: $0.data()) }
+                    let koepfe = (s?.documents ?? []).map { ReiseKopf(id: $0.documentID, felder: $0.data()) }
+                    self.reisen = koepfe.filter { !$0.istZiel && !$0.geloescht && !$0.archiviert }
+                    let ids = Set(koepfe
                         .filter { $0.istZiel && !$0.geloescht && !$0.archiviert && !$0.istBeobachter(uid) }.map(\.id))
                     for id in self.modelle.keys where !ids.contains(id) { self.modelle[id]?.stoppen(); self.modelle[id] = nil }
                     for id in ids where self.modelle[id] == nil {
@@ -136,5 +140,13 @@ final class ZieleModell {
     nonisolated static func stadtAusAdresse(_ a: String?) -> String? {
         let t = (a ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         return t.count > 1 ? t.last : nil
+    }
+}
+
+extension ZieleModell {
+    /// `zTripsIn`: eigene Reisen mit einem Ziel im Gebiet des Ziels
+    func reisenIn(_ z: Reise) -> [ReiseKopf] {
+        let gebiete = z.roh["orte"]?.liste ?? []
+        return reisen.filter { k in k.zielLagen.contains { p in gebiete.contains { GemerktZiele.imGebiet($0, p) } } }
     }
 }

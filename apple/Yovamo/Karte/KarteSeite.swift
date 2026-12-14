@@ -829,6 +829,11 @@ extension KarteSeite {
     fileprivate var aktuellerKopf: ReiseKopf? { kopf }
     var istBeobachter: Bool { beobachter }
     var aktuellerTag: String? { tag }
+    /// Planer-Thread: Tag-Kapsel in Gemerkt (`gotoday`) – Karte auf den Tag, Plan öffnen
+    func tagZeigen(_ k: String) {
+        tag = k
+        Task { try? await Task.sleep(for: .milliseconds(450)); bereich = .plan }
+    }
 }
 
 private struct KartenBlaetterInnen: ViewModifier {
