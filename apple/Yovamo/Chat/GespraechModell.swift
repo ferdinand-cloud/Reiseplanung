@@ -12,8 +12,10 @@ final class GespraechModell {
     let cid: String
     private(set) var nachrichten: [ChatNachricht] = [] {
         // für die Suche in der Übersicht („Nachrichten“ aus dem geladenen Verlauf, wie CHMC der Web-App)
-        didSet { ChatModell.shared.geladen[cid] = nachrichten }
+        didSet { ChatModell.shared.geladen[cid] = nachrichten; stand &+= 1 }
     }
+    /// zählt jede Änderung am Verlauf – Schlüssel für den Zeilen-Speicher der Ansicht (kein Neuaufbau beim Tippen)
+    private(set) var stand = 0
     private(set) var laedt = true
     private(set) var fehler: String?
     private(set) var aeltereMoeglich = true
@@ -37,6 +39,11 @@ final class GespraechModell {
 
     func starten() {
         guard FirebaseStart.an, horcher == nil else { return }
+        // Wieder geöffneter Chat: zuletzt geladenen Verlauf sofort zeigen, der Horcher gleicht danach ab (kein Ladekreis)
+        if nachrichten.isEmpty, let alt = ChatModell.shared.geladen[cid], !alt.isEmpty {
+            nachrichten = alt
+            laedt = false
+        }
         horcher = msgs.order(by: "at").limit(toLast: ChatLogik.seite).addSnapshotListener { [weak self] s, f in
             MainActor.assumeIsolated {
                 guard let self else { return }
