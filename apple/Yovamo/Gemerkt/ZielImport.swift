@@ -7,9 +7,10 @@ import YovamoKern
 /// Datei (Google Takeout, GeoJSON, KML, GPX, CSV) lesen mit Kern `OrteDatei`, Orte ohne Lage nacheinander über die Apple-Suche
 /// im Gebiet des Ziels finden, Vorschau mit Haken (Alle/Keine, „schon gemerkt“, „nicht gefunden“), „n Orte merken“.
 /// Gespeichert wird wie `zielAdd` (mit `imp` = Quelle) über `ReiseModell.aendern`.
+/// Ohne Ziel (Profil › Ziele, Kachel „Liste importieren“): jeder Ort ins passende Ziel, sonst neues Ziel nach Stadt.
 struct ZielImportBlatt: View {
-    let ziel: Reise
-    let modell: ReiseModell
+    let ziel: Reise?
+    let modell: ReiseModell?
     let quelle: String
     let gekuerzt: Bool
     let start: [OrteDatei.Ort]
@@ -34,7 +35,7 @@ struct ZielImportBlatt: View {
     @State private var laeuft = false
     @State private var meldung: String?
 
-    private var gebiete: [JSONWert] { ziel.roh["orte"]?.liste ?? [] }
+    private var gebiete: [JSONWert] { ziel?.roh["orte"]?.liste ?? [] }
     private var mitte: Lage? { gebiete.compactMap(Lage.aus).first }
     private var gewaehlt: [Eintrag] { eintraege.filter { $0.an && $0.stand == .ok && !$0.doppelt } }
     private var sucht: Int { eintraege.filter { $0.stand == .suchen }.count }
@@ -65,7 +66,7 @@ struct ZielImportBlatt: View {
                     }
                 } header: {
                     HStack {
-                        Text("Ins Ziel „\(ziel.name)“")
+                        Text(ziel.map { "Ins Ziel „\($0.name)“" } ?? "Ins passende Ziel, sonst neues Ziel nach Stadt")
                         Spacer()
                         Button("Alle") { alle(true) }
                         Text("·")
@@ -122,10 +123,12 @@ struct ZielImportBlatt: View {
     /// `zFind`/`samePl`: schon als gemerkter Ort im Ziel
     private func schonGemerkt(_ name: String, _ l: Lage) -> Bool {
         let q: JSONWert = .objekt(["n": .text(name), "la": .zahl(l.breite), "lo": .zahl(l.laenge)])
+        guard let ziel else { return GemerktZiele.finden(ZieleModell.shared.ziele, q) != nil }
         return (ziel.roh["places"]?.objekt ?? [:]).values.contains { GemerktZiele.gleich($0, q) }
     }
 
-    private func imZiel(_ l: Lage) -> Bool { gebiete.contains { GemerktZiele.imGebiet($0, l) } }
+    /// ohne Ziel gilt jeder Treffer (Web: erster Photon-Treffer)
+    private func imZiel(_ l: Lage) -> Bool { ziel == nil || gebiete.contains { GemerktZiele.imGebiet($0, l) } }
 
     /// `ziFind`: eine Anfrage nach der anderen; Treffer im Gebiet zuerst, sonst bis 80 km um das Ziel
     private func lageSuchen() async {
@@ -162,6 +165,7 @@ struct ZielImportBlatt: View {
 
     /// `ziSave` mit Ziel: jeder gewählte Ort wie `zielAdd` (Quelle als `imp`)
     private func merken() {
+        guard let modell else { ohneZielMerken(); return }
         let ich = eigeneUid()
         let name = ProfilLader.shared.profil(ich)?.name
         let jetzt = Date().timeIntervalSince1970 * 1000
@@ -181,6 +185,33 @@ struct ZielImportBlatt: View {
             schliessen()
         }
     }
+}
+
+extension ZielImportBlatt {
+    /// `ziSave` ohne Ziel über `ZieleModell.importieren`
+    fileprivate func ohneZielMerken() {
+        let orte: [JSONWert] = gewaehlt.compactMap { e in
+            guard let l = e.lage else { return nil }
+            var q: [String: JSONWert] = ["n": .text(e.name), "c": .text(e.kategorie), "la": .zahl(l.breite), "lo": .zahl(l.laenge),
+                                         "addr": .text(e.adresse), "note": .text(e.notiz), "imp": .text(quelle)]
+            if let s = e.link { q["src"] = .text(s) }
+            return .objekt(q)
+        }
+        guard !orte.isEmpty else { return }
+        laeuft = true
+        Task {
+            let t = await ZieleModell.shared.importieren(orte)
+            laeuft = false
+            ZielImportHinweis.shared.text = t
+            schliessen()
+        }
+    }
+}
+
+/// Hinweis nach dem Import ohne Ziel (der Bereich ist dann schon zu): zeigt die Ziele-Seite
+@MainActor @Observable final class ZielImportHinweis {
+    static let shared = ZielImportHinweis()
+    var text: String?
 }
 
 /// Dateiarten für „Liste importieren“ (wie Web `accept`): CSV, JSON/GeoJSON, KML, GPX
