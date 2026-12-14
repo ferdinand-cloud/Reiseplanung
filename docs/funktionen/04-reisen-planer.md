@@ -28,7 +28,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Fotos | Fotos der Reise (Raster) | `09g` · rspls photos · C | ✅ (+ Mediathek-Import als iPhone-Zusatz) |
 | Rückblick | Reise-Rückblick (4.8) | `19` · openTripRecap · C | ✅ `Rueckblick/ReiseRueckblickSeite` |
 | Aktivitäten-Zeile | öffnet Foto/Ort | `09h` · aktgo/aktall · C | ✅ `AktivitaetenInsel` |
-| Tavi-Hinweis „Plan vorschlagen?“ | Tavi mit Vorschlag für leeren Tag | `28` · tvKn · C | ❌ prüfen |
+| Tavi-Hinweis „Plan vorschlagen?“ | Tavi mit Vorschlag für leeren Tag | `28` · tvKn · C | ✅ `TaviKnopf(kontext: .reise)` in `Reisen/ReiseAnsicht.swift` (Sprechblase, Vorschlagsblatt) 14.12. |
 | Pull/Scroll | Titelbild mit Parallaxe, Scrollkopf mit Glas | `26` · T („Reise-Kachel wächst zur Reiseseite …“) | ⚠️ Apple-Optik |
 | Kachel wächst zur Seite (Übergang) | Reise-Kachel wächst, schrumpft zurück | `26` · T | ⚠️ Apple-Zoom-Übergang erlaubt |
 
@@ -54,6 +54,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Tag-Zeile | aufklappen: Stopps + **„Tag auf der Karte planen ›“** (Karte, Plan halbhoch) | `16` · pltog/plday · C | ✅ „Tag auf der Karte planen“ |
 | Ziel entfernen | aus Halten/Menü: Nächte frei, Tagespläne zurück zu Gemerkt | `16` · C | ✅ „Ziel entfernen“ + Rückfrage |
 | Ziel verschieben | Reihenfolge der Ziele | `16` · C | ✅ „Nach oben/Nach unten“ |
+| Ziel auf der Karte zeigen | Halten-Menü „Auf der Karte zeigen“ (PLH) | `16` · plhMenu · C | ✅ Kontextmenü am Ziel → Karte an der Reise, erster Tag des Ziels (`PlanerSeite`) 14.12. |
 | Leer | Hinweis „Reiseziele eintragen“ | `16` · zielHint · C | ✅ „Noch keine Reiseziele.“ |
 | Beobachter/Ansicht | nur lesen | `16` · isRO · C | ✅ |
 
@@ -118,7 +119,7 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 | Mehrere auf einmal (Liste einfügen) | `09i` · rnlist/rnpaste/rnprev/rnmulti · C | ✅ `Planer/NachtragenListeSeite.swift` (Kern `Nachtragen.listeLesen` wie rnParse, Lage über Apple-Suche statt Photon) 14.12. |
 | Fotos zuordnen | `09l` · rnph* · C | ✅ `Fotos/FotosZuordnen` |
 | Orte aus Datei (Takeout/KML/GPX/CSV) | `09m` · rnplfile/rnpltx · C | ✅ `Rueckblick/NachgetragenInsel.swift` › OrteNachtragenBlatt „Datei wählen“ (Kern `OrteDatei.lesen` wie ziParse, Lage per Apple-Suche, Herkunft als `imp`; Notizen aus der Datei werden noch nicht übernommen) 14.12. |
-| Bewerten nach dem Nachtragen | `09m` · rnrate* · C | ⚠️ prüfen |
+| Bewerten nach dem Nachtragen | `09m` · rnrate* · C | ✅ `Rueckblick/NachgetragenInsel.swift` OrteBewertenBlatt (Kapseln, „Dein Tipp“, „Sichern und weiter“, „Überspringen“) – geprüft 14.12. |
 | Checkliste auf der Reiseseite | `09m` · rnpHTML · C | ✅ `Rueckblick/NachgetragenInsel` |
 
 ## 4.8 Rückblick
@@ -147,6 +148,6 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 2. **Gelöschte Reisen** wiederherstellen ✅ 13.12.; Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv ✅ 14.12. (Einstieg im Profil ✅ 14.12.); endgültig löschen offen (eigene Freigabe)
 3. Nachtragen: „Mehrere auf einmal“ ✅ 14.12.; Orte aus Datei (Takeout/KML/GPX/CSV) ✅ 14.12.
 4. Flug als Bogen auf der Karte mit Pop-up – ❌
-5. Tavi-Hinweis „Plan vorschlagen?“ auf der Reiseseite – ❌ prüfen
+5. ~~Tavi-Hinweis „Plan vorschlagen?“ auf der Reiseseite~~ ✅ 14.12.
 6. ~~Booking.com-Link bei Unterkünften~~ ✅ 14.12.
 7. Planer: Ziel und Gemerkt einklappen, Option ohne Termin – geprüft 13.12.: Gemerkt- und Tageszeilen klappen auf/zu ✅ (`PlanerSeite.swift`); Option: „Zeitraum“ setzen beendet die Option ✅ (Kern `.zeitraum` löscht `opt`); Rückweg „Termin wieder offen“ ✅ 14.12. (im Bereich „Zeitraum“, mit Rückfrage; Kern `.terminOffen` wie saveOptTrip)

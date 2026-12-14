@@ -166,8 +166,8 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 | Eintrag | Web | iPhone |
 | --- | --- | --- |
 | Rückblick | `08`/`18` · recap · T | ✅ Knopf ▷ |
-| Route auf der Karte zeigen/ausblenden | `18` · rtoggle · C | ⚠️ ⋯ im kompakten Plan an der Linie, je Tag (`Karte/KartenTeile` tagMenue); im Tag-Menü des Planers fehlt es noch |
-| Wege zwischen den Orten zeigen/ausblenden | `18` · legslist · C | ⚠️ ⋯ im kompakten Plan (blendet dort die Etappen aus); Plan-Bereich des Planers zeigt sie weiter |
+| Route auf der Karte zeigen/ausblenden | `18` · rtoggle · C | ✅ ⋯ im kompakten Plan an der Linie, je Tag (`Karte/KartenTeile` tagMenue) und ⋯ des Tagesplans (`TagesplanSeite.tagMenue`, gleiche Einstellung `karte.routeAus`) 14.12. |
+| Wege zwischen den Orten zeigen/ausblenden | `18` · legslist · C | ✅ ⋯ im kompakten Plan und ⋯ des Tagesplans (gleiche Einstellung `karte.wegeAus`, blendet die Etappen in beiden aus) 14.12. |
 | Im Hotel starten | `18` · hsin · C | ✅ Schalter im Tag-Menü |
 | Platzhalter hinzufügen | `17b` · slotnew · T | ✅ über „Ort hinzufügen“ |
 | Tag im Chat schicken | `08` · dayshare · C | ✅ prüfen |
@@ -206,7 +206,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Gruppenkopf im Plan + bearbeiten | `17c-gruppen.js` · C | ✅ Kopf (Symbol, Name, „n Spots“) `TagesplanSeite.swift` planEintraege 13.12.; Stift → `GruppeAmTagBlatt` (Name, Spots an/aus, „Speichern · n Spots“, „Gruppe auflösen“ rot mit Rückfrage; Kern `.tagesGruppe`/`.tagesGruppeAufloesen` wie dgSave/dgDel) 14.12.; Ortskarte › Mehr › „Am Tag gruppieren“ (dgpick) 14.12. |
-| Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ⚠️ Auf Tag legen ✅ (`GruppeEinplanenBlatt.swift`, „Ort hinzufügen“ › Gruppe einplanen; Kern `gruppeAufTag` wie gtSave) 13.12.; Übernehmen aus dem Chat ✅ (`Chat/ChatGesten.swift` GruppeUebernehmenBlatt, Kern `ReiseAenderung.gruppeZuordnen`) 14.12.; Vorschlag, Schicken in den Chat ❌ |
+| Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ⚠️ Auf Tag legen ✅ (`GruppeEinplanenBlatt.swift`, „Ort hinzufügen“ › Gruppe einplanen; Kern `gruppeAufTag` wie gtSave) 13.12.; Übernehmen aus dem Chat ✅ (`Chat/ChatGesten.swift` GruppeUebernehmenBlatt, Kern `ReiseAenderung.gruppeZuordnen`) 14.12.; Schicken in den Chat: Baustein ✅ (`ChatTeilen.gruppeNachricht` + `AnChatSenden`), Knopf am Gruppenkopf hängt der Planer ein; Vorschlag ❌ |
 
 ---
 
@@ -221,7 +221,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 7. ~~Erledigte im Planen eingeklappt („n erledigt · zeigen“) und Schalter „Erledigte ausblenden“ in der Ansicht~~ ✅ 13.12.
 8. Route am Stopp öffnet **eigene Navigations-Vorschau** statt Apple Karten – ⚠️ (Abhängigkeit 02 Navigation)
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
-10. ~~Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus~~ ⚠️ 14.12. im ⋯ des kompakten Plans (Karte); offen: auch im Tag-Menü des Planers
+10. ~~Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus~~ ✅ 14.12. im ⋯ des kompakten Plans (Karte) und im ⋯ des Tagesplans (`TagesplanSeite.tagMenue`, gleiche Einstellung; „Wege ausblenden“ blendet auch die Etappen im Plan aus)
 11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste offen (Thread Wunschliste)
 12. Gemerkt: Ordnen nach Bezirk/Gruppe, Filter Bezirke/Gruppe/Liste, Link-Liste empfangen – ❌/⚠️; „Als Hotel übernehmen“ ✅ 14.12. (Ortskarte › Mehr)
 13. Gruppen am Tag – ⚠️ Kopf + auf Tag legen ✅ 13.12.; Bearbeiten/Auflösen + „Am Tag gruppieren“ ✅ 14.12.; Übernehmen aus dem Chat ✅ 14.12. (Chat-Thread); offen: Vorschlag, Schicken in den Chat
