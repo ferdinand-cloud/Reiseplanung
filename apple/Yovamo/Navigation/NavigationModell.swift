@@ -257,6 +257,13 @@ final class NavigationModell {
         ((Date().timeIntervalSince1970 + restSekunden) / 60).rounded() * 60_000
     }
 
+    /// angezeigte Lage in der Führung: auf den Weg gezogen (Glättung), sonst roh
+    var anzeigeLage: Lage? {
+        guard let s = start else { return nil }
+        guard laeuft, let w = fuehrung, let f = fortschritt else { return s }
+        return Navigation.aufWeg(w, lage: s, index: f.index)
+    }
+
     var naechsterSchritt: Navigation.Schritt? {
         guard let w = fuehrung, let i = fortschritt?.schritt, i < w.schritte.count else { return nil }
         return w.schritte[i]

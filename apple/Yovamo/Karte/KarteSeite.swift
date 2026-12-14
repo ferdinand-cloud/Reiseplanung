@@ -410,7 +410,7 @@ struct KarteSeite: View {
         for g in nav.laeuft ? nav.amWeg : [] {
             m.append(.init(id: "g|\(g.id)", lage: K(breite: g.lage.breite, laenge: g.lage.laenge)))
         }
-        if nav.laeuft, let p = nav.start {
+        if nav.laeuft, let p = nav.anzeigeLage {
             m.append(.init(id: "n|\(navNorden ? Int(nav.richtung.rounded()) : 0)", lage: K(breite: p.breite, laenge: p.laenge)))
         }
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
@@ -1061,7 +1061,7 @@ extension KarteSeite {
 
     fileprivate func navKamera() {
         let n = NavigationModell.shared
-        if n.laeuft, let p = n.start {
+        if n.laeuft, let p = n.anzeigeLage {
             steuerung.fuehren(CLLocationCoordinate2D(latitude: p.breite, longitude: p.laenge),
                               richtung: navNorden ? 0 : n.richtung, geneigt: !navNorden)
         } else if navZiel != nil, let w = n.weg {

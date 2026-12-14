@@ -267,6 +267,30 @@ public enum Navigation {
         return Fortschritt(index: best, abseits: bestD, schritt: schritt, meterBisSchritt: bisSchritt, restMeter: rest)
     }
 
+    /// Glättung (Web navSmFix): Lage auf den Weg ziehen, wenn sie nah daran liegt (≤ 25 m) – der Pfeil springt nicht neben die Straße
+    public static func aufWeg(_ w: Weg, lage: Lage, index: Int, grenze: Double = 25) -> Lage {
+        let p = w.punkte
+        guard p.count > 1 else { return lage }
+        var best = lage, bd = Double.infinity
+        for i in max(0, index - 1)...min(p.count - 2, index) {
+            let q = projektion(lage, p[i], p[i + 1])
+            let d = q.entfernung(lage)
+            if d < bd { bd = d; best = q }
+        }
+        return bd <= grenze ? best : lage
+    }
+
+    /// Fußpunkt auf der Strecke a–b (flach genähert, reicht für wenige hundert Meter)
+    static func projektion(_ l: Lage, _ a: Lage, _ b: Lage) -> Lage {
+        let k = cos(a.breite * .pi / 180)
+        let bx = (b.laenge - a.laenge) * k, by = b.breite - a.breite
+        let lx = (l.laenge - a.laenge) * k, ly = l.breite - a.breite
+        let n = bx * bx + by * by
+        guard n > 0 else { return a }
+        let t = max(0, min(1, (lx * bx + ly * by) / n))
+        return Lage(breite: a.breite + by * t, laenge: a.laenge + (b.laenge - a.laenge) * t)
+    }
+
     static func naechsterIndex(_ p: [Lage], _ l: Lage, ab: Int) -> Int? {
         var b: Int?, bd = 15.0
         for i in max(0, ab)..<p.count { let d = p[i].entfernung(l); if d < bd { bd = d; b = i; if d < 0.5 { break } } }
