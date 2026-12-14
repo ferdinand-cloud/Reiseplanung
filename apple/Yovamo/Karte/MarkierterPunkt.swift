@@ -50,7 +50,8 @@ struct MarkierterPunktBlatt: View {
                     }
                 }
                 if reise == nil {
-                    Section { Text("Wähle zuerst eine Reise, um den Punkt zu übernehmen.").foregroundStyle(Farbe.leise) }
+                    // Web lpRender ohne Reise: nur „Für später merken“ (merken → passendes oder neues Ziel)
+                    Section { spaeterMerken }
                 } else if !modell.darfSchreiben {
                     Section { Text("Als Beobachter kannst du nichts übernehmen.").foregroundStyle(Farbe.leise) }
                 } else {
@@ -61,6 +62,7 @@ struct MarkierterPunktBlatt: View {
                         aktion("Merken", "bookmark") { Task { await anlegen(tag: nil) } }
                         aktion("Als Fotospot – Fotos hinzufügen", "camera") { fotosWaehlen = true }
                         aktion("Als Hotel übernehmen", "bed.double") { hotelOeffnen() }
+                        spaeterMerken
                     }
                 }
                 if let fehler {
@@ -86,6 +88,15 @@ struct MarkierterPunktBlatt: View {
                 UnterkunftBlatt(reise: r, entwurf: w.entwurf) { e in Task { await hotelSpeichern(e) } }
             }
         }
+    }
+
+    /// Web lpmerk: in die Ziele merken (fürs nächste Mal), unabhängig von der gewählten Reise
+    private var spaeterMerken: some View {
+        MerkenKnopf(ort: .objekt(["n": .text(ortName), "c": .text("sight"), "addr": .text(String(adresse.prefix(120))),
+                                  "la": .zahl((punkt.breite * 1e6).rounded() / 1e6), "lo": .zahl((punkt.laenge * 1e6).rounded() / 1e6)])) {
+            Label("Für später merken", systemImage: "bookmark").foregroundStyle(Farbe.text)
+        }
+        .disabled(sucht)
     }
 
     private func aktion(_ t: String, _ s: String, _ a: @escaping () -> Void) -> some View {
