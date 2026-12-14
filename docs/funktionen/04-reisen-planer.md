@@ -83,8 +83,8 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Reise löschen (Rückfrage) | `18` · pfdel · G | ✅ |
 | Reise verlassen (Rückfrage) | `18` · mleave → leaveAsk · C | ✅ |
 | Einladung annehmen/ablehnen (Reisen-Seite „Anfragen“) | `05` · invacc/invdec · C | ✅ `Reisen/ReisenSeite.swift` Reiter „Anfragen (n)“ (EinladungenModell wie invWatch, ohne Blockierte; „Ja, dabei“/„Warst du dabei?“ bei nachgetragenen Reisen; Schreiben über `ReiseEinladung`) 14.12. |
-| Gelöschte Reisen: Wiederherstellen / Endgültig löschen (Reisen-Seite „Archiv“) | `05` · triprestore/trippurge · C | ⚠️ `Reisen/GeloeschteReisen.swift` (GeloeschteReisenSeite, Kern `.wiederherstellen`): Wiederherstellen ✅ 13.12.; Endgültig löschen fehlt bewusst (unumkehrbar, eigene Freigabe); Einstieg im Profil hängt der Profil-Thread ein |
-| Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv | `05` · tripsPageHTML/tripstab · C | ✅ `Reisen/ReisenSeite.swift` (Seite von rechts, Reiter als Segmente; Privat/Gemeinsam wie isShared mit „mit n Personen · du beobachtest · n Einladungen offen“, „Neue Reise“ unter Privat; Archiv = Gelöschte Reisen) 14.12.; Einstieg im Profil hängt der Profil-Thread ein |
+| Gelöschte Reisen: Wiederherstellen / Endgültig löschen (Reisen-Seite „Archiv“) | `05` · triprestore/trippurge · C | ⚠️ `Reisen/GeloeschteReisen.swift` (GeloeschteReisenSeite, Kern `.wiederherstellen`): Wiederherstellen ✅ 13.12.; Endgültig löschen fehlt bewusst (unumkehrbar, eigene Freigabe); Einstieg im Profil: Zeile „Gelöschte Reisen“ (nur wenn es welche gibt) öffnet die Reisen-Seite im Reiter Archiv ✅ 14.12. |
+| Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv | `05` · tripsPageHTML/tripstab · C | ✅ `Reisen/ReisenSeite.swift` (Seite von rechts, Reiter als Segmente; Privat/Gemeinsam wie isShared mit „mit n Personen · du beobachtest · n Einladungen offen“, „Neue Reise“ unter Privat; Archiv = Gelöschte Reisen) 14.12.; Einstieg im Profil ✅ 14.12. (Zeile „Gelöschte Reisen“ → Reiter Archiv) |
 
 ## 4.5 Unterkünfte (im Planer)
 
@@ -144,7 +144,7 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 ## Fehlliste iPhone (Reisen/Planer) → Thread „Planer und Tagesplan“ bzw. „Wunschliste und Rückblick“
 
 1. **Offline-Paket** (Reiseseite + Einstellungen) – ❌
-2. **Gelöschte Reisen** wiederherstellen ✅ 13.12.; Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv ✅ 14.12. (Einstieg im Profil offen); endgültig löschen offen (eigene Freigabe)
+2. **Gelöschte Reisen** wiederherstellen ✅ 13.12.; Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv ✅ 14.12. (Einstieg im Profil ✅ 14.12.); endgültig löschen offen (eigene Freigabe)
 3. Nachtragen: „Mehrere auf einmal“ ✅ 14.12.; Orte aus Datei (Takeout/KML/GPX/CSV) ✅ 14.12.
 4. Flug als Bogen auf der Karte mit Pop-up – ❌
 5. Tavi-Hinweis „Plan vorschlagen?“ auf der Reiseseite – ❌ prüfen

@@ -90,6 +90,7 @@ struct ProfilSeite: View {
                 ReiseAnsicht(kopf: kopf, uid: uid)
             }
             .navigationDestination(for: ZieleListeZiel.self) { _ in ZieleSeite() }
+            .navigationDestination(for: GeloeschteReisenZiel.self) { _ in ReisenSeite(uid: uid, reisen: reisen, start: .archiv) }
             .navigationDestination(for: FreundeZiel.self) { _ in
                 ProfilFreundeListe(uid: uid)
             }
@@ -162,6 +163,21 @@ struct ProfilSeite: View {
         case .reisen:
             EigeneReisen(uid: uid, modell: reisen, stempel: welt.stempel(LaenderDienst.shared),
                          neueReise: $neueReise, nachtragen: $nachtragen) { withAnimation(.snappy) { reiter = .karte } }
+            // Web: „Gelöschte Reisen“ unten im Profil, nur wenn es welche gibt → Reisen-Seite im Reiter Archiv (opentrips data-v=arch, Seite vom Planer-Thread)
+            if !reisen.geloeschte.isEmpty {
+                NavigationLink(value: GeloeschteReisenZiel()) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "trash").fein(15).foregroundStyle(Farbe.leise)
+                            .frame(width: 32, height: 32).background(Farbe.feld, in: Circle())
+                        Text("Gelöschte Reisen").font(.system(size: 15.5)).foregroundStyle(Farbe.text)
+                        Spacer()
+                        Text("\(reisen.geloeschte.count)").font(.footnote).foregroundStyle(Farbe.leise)
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.leise.opacity(0.6))
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 14)
+                }
+                .buttonStyle(.plain)
+            }
         case .karte:
             EigeneWeltkarte(welt: welt, beitraege: beitraege.beitraege, koepfe: reisen.reisen, ich: uid)
         case .mitmir, .gemeinsam:
@@ -346,3 +362,6 @@ private struct EigeneReisen: View {
 
 /// Navigationsziel „Ziele“ im eigenen Profil
 struct ZieleListeZiel: Hashable {}
+
+/// Ziel „Gelöschte Reisen“ im Profil-Stapel
+nonisolated struct GeloeschteReisenZiel: Hashable {}
