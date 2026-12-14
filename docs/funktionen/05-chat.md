@@ -22,7 +22,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Neuer Chat | Freunde + bestehende Chats mit Suche, „Neue Gruppe“ | `08` · chnewtog/chnew · C | ✅ `NeuerChat` |
 | Herunterziehen | aktualisieren (gemeinsamer Kreisel, Liste zuckt nicht) | `08` · T („Herunterziehen zum Aktualisieren“) | ✅ `.refreshable` (holt Chats vom Server, Liste zuckt nicht) |
 | Seitenwischen | nur vom Bildschirmrand (Zeilen haben eigene Wischgesten) | `21b` · C | ➖ |
-| Zahl am Reiter Chats | ungelesene Chats | `22` · chBadge · C | ❌ (siehe 01) |
+| Zahl am Reiter Chats | ungelesene Chats | `22` · chBadge · C | ⚠️ Zahl liefert `ChatModell.shared.ungelesenAnzahl`; Einhängen am Reiter macht der Haupt-Thread (01) |
 
 ## 5.2 Gespräch (Vollbild von rechts)
 
@@ -41,7 +41,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | **Nachricht gedrückt halten** | Reaktionen-Reihe (❤️ 😂 😮 😢 😡 👍 + weitere) über der angehobenen Blase, Datum, Menü **Antworten · Kopieren · Weiterleiten · Fixieren/Fixierung lösen · Info** (eigene) **· Sticker hinzufügen** (bald) **· Melden** (fremde) **· Für dich löschen** (Rückfrage) | `08` · chMsgMenu · T („Nachricht gedrückt halten“) | ✅ contextMenu (Sticker fehlt, bewusst „bald“) |
 | Reaktionen antippen | wer hat reagiert | `08` · chrxtap · C | ⚠️ Menü: wer hat reagiert, eigene entfernen, Reaktion wählen (Web: Tipp entfernt eigene) |
 | Ort-Karte | Auf der Karte zeigen · Merken · Einplanen · Foto antippen = Galerie | `08` · chmap/chwish/chplan/chplph · C | ✅ |
-| Tag-Karte | Stopps antippen, **Tag übernehmen** | `08` · chdystop/chdytake · C | ⚠️ **Tag übernehmen** ✅ (`TagUebernehmenBlatt`: Reise + Tag wählen, alle eigenen offenen Reisen statt nur der aktuellen); Stopp antippen = Ortskarte ✅ |
+| Tag-Karte | Stopps antippen, **Tag übernehmen** | `08` · chdystop/chdytake · C | ✅ **Tag übernehmen** (`TagUebernehmenBlatt`: Reise + Tag wählen, alle eigenen offenen Reisen statt nur der aktuellen); Stopp antippen = Ortskarte ✅ |
 | Foto/Album | Vollbild wie Apple Fotos (wischen, nach unten schließen); Foto einer Reise zuordnen | `08` · chalv · C | ✅ `ChatMedien` |
 | Sprachnachricht | abspielen, Stelle wählen; Aufnahme: halten/verwerfen | `08` · chvoplay/chvoseek/vrdel · C | ✅ |
 | Abstimmung | Antwort wählen (Mehrfach optional), Stimmen ansehen, Beenden (Ersteller, Rückfrage) | `08` · chvote/chpollwho/chpollend · T | ✅ |
@@ -49,7 +49,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Kontakt-Karte | Profil ansehen | `08j` · chct · C | ✅ |
 | PDF-Karte | öffnen, teilen/sichern | `08j` · chdoc/chdocshare · C | ✅ `DokumentKarte` |
 | Geteilte Ankunft | Ziel + Ankunftszeit, aktualisiert sich | `15` · chEtaCard · C | ❌ (Navigation fehlt) |
-| Herunterziehen oben | aktualisieren | `08` · C | ⚠️ prüfen |
+| Herunterziehen oben | aktualisieren | `08` · C | ⚠️ Verlauf ist live (Horcher); ganz oben lädt ältere Nachrichten automatisch, kein eigenes Aktualisieren |
 
 ## 5.3 Plus-Panel (+ links neben dem Feld)
 

@@ -63,8 +63,21 @@ struct GemerktBlatt: View {
     let tag: String
     var titel = "Gemerkt einplanen"
     var ohne: Set<String> = []
+    /// Web „Dazwischen“ (`planins`): an Stelle `index` der Tagesreihenfolge einplanen (0 = am Anfang)
+    var dazwischen: ((Ort, Int) -> Void)? = nil
     let gewaehlt: (Ort) -> Void
     @Environment(\.dismiss) private var schliessen
+
+    /// Einfügestellen: „Am Anfang“, „Nach <Stopp>“ … (ohne letzte = Ans Ende)
+    private var stellen: [(index: Int, text: String)] {
+        let l = reise.roh["order"]?[tag]?.textListe ?? []
+        guard !l.isEmpty else { return [] }
+        var out: [(index: Int, text: String)] = [(0, "Am Anfang")]
+        for (i, id) in l.enumerated().dropLast() {
+            out.append((i + 1, "Nach „\(reise.orte[id]?.name ?? "Stopp")“"))
+        }
+        return out
+    }
 
     private var eintraege: [Ort] { Self.liste(reise, tag).filter { !ohne.contains($0.id) } }
 
@@ -106,6 +119,16 @@ struct GemerktBlatt: View {
                             }
                             Spacer()
                             Image(systemName: "plus.circle").foregroundStyle(Farbe.akzent)
+                        }
+                    }
+                    .contextMenu {
+                        if let d = dazwischen, !stellen.isEmpty {
+                            Button { gewaehlt(o); schliessen() } label: { Label("Ans Ende", systemImage: "arrow.down.to.line") }
+                            Menu {
+                                ForEach(stellen, id: \.index) { st in
+                                    Button(st.text) { d(o, st.index); schliessen() }
+                                }
+                            } label: { Label("Dazwischen", systemImage: "arrow.right.to.line") }
                         }
                     }
                 }
