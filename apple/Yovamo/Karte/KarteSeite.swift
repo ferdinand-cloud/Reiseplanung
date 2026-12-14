@@ -279,7 +279,8 @@ struct KarteSeite: View {
                       langGedrueckt: welt ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) },
                       kannVerschieben: { id in kannZiehen(id) },
                       verschoben: { id, la, lo, p in
-                          if let sid = platzhalterUnter(p, fuer: id) { alsAlternative(id, fuer: sid) }
+                          if id.hasPrefix("poi|") { if let i = stelleInLinie(p) { poiInLinie(id, an: linienErster + i) } }
+                          else if let sid = platzhalterUnter(p, fuer: id) { alsAlternative(id, fuer: sid) }
                           else if let i = stelleInLinie(p) { inLinie(id, an: linienErster + i) }
                           else if modell.reise?.kannVerschieben(id) == true { ortVerschieben(id, la, lo) }
                       },
@@ -537,6 +538,7 @@ struct KarteSeite: View {
     /// Halten + Ziehen erlaubt: eigener Ort (verschieben) oder, beim Planen mit sichtbarer Tageslinie, jeder Ort der Reise (einplanen)
     private func kannZiehen(_ id: String) -> Bool {
         guard !welt, modell.darfSchreiben, let r = modell.reise else { return false }
+        if id.hasPrefix("poi|") { return tag != nil && !unterwegs && !beobachter }
         if r.kannVerschieben(id) { return true }
         return tag != nil && !unterwegs && !beobachter && r.orte[id].map { !$0.istPlatzhalter && $0.art != "hotel" } == true
     }
@@ -570,6 +572,35 @@ struct KarteSeite: View {
         let k = Int(y.rounded(.down)), rest = y - Double(k)
         guard k >= 0, k < stopps.count, rest >= 0.25, rest <= 0.75, stopps[k].istPlatzhalter else { return nil }
         return stopps[k].id
+    }
+
+    /// Ort der Grundkarte auf die Tageslinie gezogen (Web kvDropAt „poi“ → poiAdd("day", at)): als Ort der Reise anlegen,
+    /// an der Stelle einplanen; schon in der Reise → wie ein vorhandener Ort behandeln. Rückgängig löscht den neuen Ort wieder.
+    private func poiInLinie(_ kennung: String, an i: Int) {
+        let teile = kennung.split(separator: "|", maxSplits: 4).map(String.init)
+        guard teile.count == 5, let la = Double(teile[2]), let lo = Double(teile[3]), let r = modell.reise, let t = tag else { return }
+        let name = teile[4], lage = Lage(breite: la, laenge: lo)
+        if let da = r.orte.values.first(where: { o in
+            guard !o.istPlatzhalter, let l = Lage.aus(o.roh) else { return false }
+            return l.entfernung(lage) < 120 && GemerktZiele.schluessel(o.name) == GemerktZiele.schluessel(name)
+        }) {
+            inLinie(da.unterortVon ?? da.id, an: i)
+            return
+        }
+        let vor = r.stopps(t).map(\.id)
+        let neu = ReiseBearbeiten.neueId("w")
+        let e = JSONWert(beliebig: OrtTreffer(id: neu, name: name, adresse: "", breite: la, laenge: lo, kategorie: teile[1]).placesEintrag)
+        let tagNr = r.tage.first { $0.schluessel == t }?.nummer ?? 0
+        Task {
+            if let f = await modell.aendern(.ortAnlegen(id: neu, eintrag: e, tag: t)) { meldung = UntenMeldung(f, fehler: true); return }
+            var folge = (modell.reise?.roh["order"]?[t]?.textListe ?? []).filter { $0 != neu }
+            let ziel = i < vor.count ? folge.firstIndex(of: vor[i]) ?? folge.count : (vor.last.flatMap { folge.firstIndex(of: $0) }.map { $0 + 1 } ?? folge.count)
+            folge.insert(neu, at: min(ziel, folge.count))
+            _ = await modell.aendern(.reihenfolge(tag: t, ids: folge))
+            meldung = UntenMeldung("„\(name)“ an Tag \(tagNr) eingeplant", symbol: "calendar.badge.plus") {
+                _ = Task { _ = await modell.aendern(.gemerkt(.loeschen(ort: neu))) }
+            }
+        }
     }
 
     /// Gemerkten Ort auf einen Platzhalter gezogen: wird dessen Alternative (Web slotAfterAdd), mit Rückgängig

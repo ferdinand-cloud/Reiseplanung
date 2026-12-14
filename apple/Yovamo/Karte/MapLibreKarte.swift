@@ -315,6 +315,14 @@ struct MapLibreKarte: UIViewRepresentable {
             for f in m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.stoppKreis, Ebene.punktKreis]) {
                 if let id = f.attribute(forKey: "id") as? String, e.kannVerschieben(id) { return id }
             }
+            // Ort der Grundkarte (Café …) in die Tageslinie ziehen (Web kvDropAt mit id "poi"): Kennung trägt Name, Lage, Kategorie
+            if e.orteZeigen, let o = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.orte]).first,
+               let name = (o.attribute(forKey: "name:latin") ?? o.attribute(forKey: "name")) as? String, !name.isEmpty {
+                let gruppe = OrteEbene.gruppe(klasse: o.attribute(forKey: "class") as? String, unter: o.attribute(forKey: "subclass") as? String)
+                let k = o.coordinate
+                let id = "poi|\(gruppe == "food" ? "shop" : gruppe)|\(k.latitude)|\(k.longitude)|\(name)"
+                if e.kannVerschieben(id) { return id }
+            }
             return nil
         }
 
