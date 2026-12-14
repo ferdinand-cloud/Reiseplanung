@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import UIKit
 import MapLibre
 import YovamoKern
@@ -99,6 +100,8 @@ enum BezirkeEbene {
     static let linie = "yv-bezirke-linie"
     static let fuellung = "yv-bezirke-fuellung"
     static let hervor = "yv-bezirke-hervor"
+    /// fast unsichtbare Fläche nur zum Antippen eines Bezirks
+    static let treffer = "yv-bezirke-treffer"
 
     /// Grenzen setzen bzw. aus-/einblenden; `unter` = Name der Ebene, unter der sie liegen (Beschriftungen)
     /// `hervor`: gewählte Bezirke (Web nb-fill/nb-hi, Violett) – auch bei ausgeschalteten Grenzen sichtbar
@@ -115,7 +118,10 @@ enum BezirkeEbene {
             let h = MLNLineStyleLayer(identifier: hervor, source: q)
             h.lineColor = NSExpression(forConstantValue: UIColor(red: 109 / 255, green: 40 / 255, blue: 217 / 255, alpha: 1))
             h.lineWidth = NSExpression(forConstantValue: 2.4)
-            for e in [f, l, h] as [MLNStyleLayer] {
+            let t = MLNFillStyleLayer(identifier: treffer, source: q)
+            t.fillColor = NSExpression(forConstantValue: UIColor.black)
+            t.fillOpacity = NSExpression(forConstantValue: 0.01)
+            for e in [t, f, l, h] as [MLNStyleLayer] {
                 if let u = unter, let n = stil.layer(withIdentifier: u) { stil.insertLayer(e, below: n) } else { stil.addLayer(e) }
             }
         }
@@ -132,5 +138,62 @@ enum BezirkeEbene {
             q.shape = s
         }
         stil.layer(withIdentifier: linie)?.isVisible = an
+        stil.layer(withIdentifier: treffer)?.isVisible = an
+    }
+
+    /// Bezirk unter dem Finger (nur bei eingeschalteten Grenzen)
+    static func bezirk(_ m: MLNMapView, bei p: CGPoint) -> String? {
+        guard let l = m.style?.layer(withIdentifier: treffer), l.isVisible else { return nil }
+        return m.visibleFeatures(at: p, styleLayerIdentifiers: [treffer]).first?.attribute(forKey: "n") as? String
+    }
+}
+
+/// Bezirk antippen (Web Karte „nb:“): Name, Stadt, gemerkte Orte darin (davon offen) je Kategorie,
+/// **Gemerkte hier zeigen** (Ausschnitt auf den Bezirk, Gemerkt an) und **Hervorheben** / **Hervorhebung aufheben**.
+struct BezirkBlatt: View {
+    let name: String
+    let reise: Reise?
+    let beobachter: Bool
+    let zeigen: ([Bezirke.Bezirk]) -> Void
+    @AppStorage("karte.bezirkHervor") private var bezirkHervor = ""
+    @Environment(\.dismiss) private var schliessen
+
+    var body: some View {
+        let b = BezirkeModell.shared.stand?.bezirke.first { $0.name == name }
+        let alle = reise.map { Array($0.orte.values) } ?? []
+        let orte = b.map { b in
+            alle.filter { o in
+                o.unterortVon == nil && !o.istPlatzhalter && Lage.aus(o.roh).map { Bezirke.enthaelt(b, la: $0.breite, lo: $0.laenge) } == true
+            }
+        } ?? []
+        let offen = orte.filter { reise?.tag(von: $0.id) == nil }.count
+        let gewaehlt = BezirkeModell.menge(bezirkHervor)
+        let kat = Dictionary(grouping: orte, by: { $0.kategorie.isEmpty ? "sight" : $0.kategorie }).mapValues(\.count).sorted { $0.value > $1.value }
+        VStack(alignment: .leading, spacing: 12) {
+            BereichKopf(titel: name, untertitel: [BezirkeModell.shared.stand?.stadt ?? "",
+                                                  beobachter ? "" : "\(orte.count) \(orte.count == 1 ? "Ort" : "Orte") gemerkt, davon \(offen) offen"]
+                .filter { !$0.isEmpty }.joined(separator: " · "))
+            if !beobachter && !kat.isEmpty {
+                HStack(spacing: 12) {
+                    ForEach(kat.prefix(6), id: \.key) { k in
+                        Label("\(k.value)", systemImage: Kategorie.symbol(k.key)).font(.subheadline).foregroundStyle(Farbe.leise)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            HStack(spacing: 10) {
+                if !orte.isEmpty && !beobachter, let b {
+                    Button("Gemerkte hier zeigen") { zeigen([b]); schliessen() }
+                        .buttonStyle(.borderedProminent)
+                }
+                Button(gewaehlt.contains(name) ? "Hervorhebung aufheben" : "Hervorheben") {
+                    bezirkHervor = BezirkeModell.text(gewaehlt.contains(name) ? gewaehlt.subtracting([name]) : gewaehlt.union([name]))
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+        .padding(20)
+        .bereich(karteFrei: true)
+        .sensoryFeedback(.selection, trigger: bezirkHervor)
     }
 }

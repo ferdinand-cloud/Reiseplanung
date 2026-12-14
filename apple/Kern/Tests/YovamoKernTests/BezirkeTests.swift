@@ -45,4 +45,11 @@ struct BezirkeTests {
         #expect(b.first?.name == "Alfama")
         #expect(b.first?.ringe.first?.count == 4)   // geschlossener Ring mit 5 Punkten, Schlusspunkt weg
     }
+
+    @Test func punktImBezirk() {
+        let b = Bezirke.Bezirk(name: "Quadrat", ringe: [[[0, 0], [2, 0], [2, 2], [0, 2]]])
+        #expect(Bezirke.enthaelt(b, la: 1, lo: 1))
+        #expect(!Bezirke.enthaelt(b, la: 3, lo: 1))
+        #expect(!Bezirke.enthaelt(b, la: 1, lo: -0.5))
+    }
 }

@@ -66,6 +66,7 @@ struct KarteSeite: View {
     @State private var flugOffen: Flug?
     @State private var haltestelle: Haltestelle?
     @State private var leihradStation: LeihradWahl?
+    @State private var bezirkOffen: LeihradWahl?
     @AppStorage("karte.leihrad") private var leihradAn = false
     /// Tageslinie geblättert (Web kvOff)
     @State private var linienVersatz = 0
@@ -268,6 +269,7 @@ struct KarteSeite: View {
                       },
                       haltestelleGetippt: { haltestelle = $0 },
                       leihradGetippt: { leihradStation = LeihradWahl(id: $0) },
+                      bezirkGetippt: { bezirkOffen = LeihradWahl(id: $0) },
                       kameraFertig: {
                           let b = steuerung.breiteMeter
                           FreundeStandort.shared.kartenBreite = b
@@ -309,6 +311,13 @@ struct KarteSeite: View {
                     try? await Task.sleep(for: .seconds(60))
                     if leihradAn && oepnvZeigen && !welt { LeihradModell.shared.statusLaden() }
                 }
+            }
+            .sheet(item: $bezirkOffen) { w in
+                BezirkBlatt(name: w.id, reise: modell.reise, beobachter: beobachter) { bs in
+                    gemerktZeigen = true
+                    steuerung.zeigen(bs.flatMap { $0.ringe.flatMap { $0 } }.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) })
+                }
+                .presentationDetents([.height(220)])
             }
             .sheet(item: $leihradStation) { w in
                 LeihradBlatt(id: w.id).presentationDetents([.height(330)])

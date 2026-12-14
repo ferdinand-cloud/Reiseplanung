@@ -181,6 +181,7 @@ struct MapLibreKarte: UIViewRepresentable {
     /// Tipp auf eine Station der Linienkarte (Web dstAt → rtCard)
     var haltestelleGetippt: (Haltestelle) -> Void = { _ in }
     var leihradGetippt: (String) -> Void = { _ in }
+    var bezirkGetippt: (String) -> Void = { _ in }
     var kameraFertig: () -> Void = {}
     /// Leere Karte lange halten (Web lpFire, 750 ms): Lage des Fingers; nil = abgeschaltet (z. B. Welt-Ansicht)
     var langGedrueckt: ((Double, Double) -> Void)?
@@ -299,6 +300,11 @@ struct MapLibreKarte: UIViewRepresentable {
                let id = l.attribute(forKey: "id") as? String, id.hasPrefix("fl|") {
                 let k = m.convert(p, toCoordinateFrom: m)
                 eltern?.markeGetippt(KartenMarke(id: "p|0|" + id.dropFirst(3), lage: .init(breite: k.latitude, laenge: k.longitude)))
+                return
+            }
+            // Bezirk antippen (nur bei eingeschalteten Grenzen, Web Karte „nb:“)
+            if f.isEmpty, eltern?.bezirkeZeigen == true, let n = BezirkeEbene.bezirk(m, bei: p) {
+                eltern?.bezirkGetippt(n)
                 return
             }
             eltern?.stoppGetippt(f.first?.attribute(forKey: "id") as? String)
