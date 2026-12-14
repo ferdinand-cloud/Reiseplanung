@@ -66,6 +66,14 @@ struct NachgetragenSeiteTests {
         #expect(NachgetragenSeite.stadt(neu, neu.orte["n1"]!) == "b")
     }
 
+    @Test func notizAusDatei() throws {
+        let r = try Self.reise()
+        let e = NachgetragenSeite.eintrag(name: "Lello", kategorie: "", adresse: "", lage: Lage(breite: 41.1469, laenge: -8.6149), notiz: " Früh kommen ")
+        let roh = ReiseAenderung.gemerkt(.nachtragen([GemerktNeu(id: "n2", eintrag: e)])).anwenden(auf: r.roh)
+        #expect(roh["notes"]?["n2"]?.text == "Früh kommen")
+        #expect(roh["places"]?["n2"]?["note"]?.text == "")
+    }
+
     @Test func linksUndNamen() {
         let z = NachgetragenSeite.zeilen("""
         Café A Brasileira
