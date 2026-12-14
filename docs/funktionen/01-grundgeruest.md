@@ -12,7 +12,7 @@ Legende und Pflicht zum Nachpflegen: [../FUNKTIONEN.md](../FUNKTIONEN.md). Stand
 
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
-| Logo-Start | Vollbild, Logo auf Grün-Blau | Verdeckt das halbfertige Gerüst; verschwindet, sobald das erste echte Bild steht (`splashOff`, 0,42 s Ausblenden). Die Ladeanzeige (`GATELOAD`) sieht gleich aus, damit nichts springt. | `19b-willkommen.js` · splashOff · C | ⚠️ `Wurzel` zeigt nur `ProgressView` (kein Logo-Bild) – `App/YovamoApp.swift` |
+| Logo-Start | Vollbild, Logo auf Grün-Blau | Verdeckt das halbfertige Gerüst; verschwindet, sobald das erste echte Bild steht (`splashOff`, 0,42 s Ausblenden). Die Ladeanzeige (`GATELOAD`) sieht gleich aus, damit nichts springt. | `19b-willkommen.js` · splashOff · C | ✅ Startbildschirm (Info.plist `UILaunchScreen`: Grund `StartGrund`, Bild `logo-start`) und danach `LogoStart` mit gleichem Logo + „Yovamo“, bis die Anmeldung geprüft ist (`App/YovamoApp.swift`) |
 | Laden nach Anmeldung | Anmeldefenster mit Ladeanzeige | Solange `acct.boot` (Reisen kommen noch): Anmeldefenster bleibt mit Ladeanzeige stehen; spätestens nach `BOOTMAX` still beendet. | `09-profil.js` · renderGate/bootDone · C | ⚠️ `ProgressView` |
 | Ohne Firebase-Datei | – | – (gibt es im Web nicht) | – | ✅ `OhneKonfiguration` (nur Testbau) |
 
@@ -149,6 +149,6 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 5. ~~Erneut antippen des Reiters Karte: Ortskarte, Tagesplan, Suche, Menüs schließen~~ gebaut (`Haupt/Hauptseiten` Zähler → `KarteSeite.allesSchliessen`, auch geschobene Seiten zurück); andere Reiter: Apple scrollt/geht selbst zurück – ⚠️ prüfen
 6. Lage nach dem Beenden der App wiederherstellen wie `rp-last` – ⚠️ 14.12. Reiter, Reise, Tag, Welt, Ausschnitt gebaut (`Karte/LetzteLage`); offen: offenes Gespräch (Chat), Reiseseite (Profil), Scrollstand
 7. Zwischen den Hauptseiten wischen – ❌ (nur mit Entscheidung, TabView kann es nicht)
-8. Logo-Start statt leerer Ladeanzeige – ⚠️
+8. ~~Logo-Start statt leerer Ladeanzeige~~ ✅ 14.12. (Startbildschirm + `LogoStart`)
 9. Profil-Reiter mit eigenem Profilbild – ⚠️
 10. Zahl ungelesener Chats am Reiter Chats – ❌

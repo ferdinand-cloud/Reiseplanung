@@ -30,7 +30,7 @@ struct Wurzel: View {
             if !FirebaseStart.bereit {
                 OhneKonfiguration()
             } else if konto.laedt {
-                ProgressView()
+                LogoStart()
             } else if let uid = konto.uid {
                 Hauptseiten(uid: uid)
                     .onlineHerzschlag(uid: uid)
@@ -59,5 +59,31 @@ struct OhneKonfiguration: View {
             systemImage: "gearshape.2",
             description: Text("Die Datei GoogleService-Info.plist fehlt im Ordner apple/Yovamo/App. Anleitung: apple/README.md")
         )
+    }
+}
+
+/// Logo-Start (Web #splash, 08.12.2026): heller Grund, Logo mittig, darunter „Yovamo“ – gleich wie der
+/// Startbildschirm (Info.plist UILaunchScreen), damit beim Übergang nichts springt
+struct LogoStart: View {
+    @State private var name = false
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Image("logo-start")
+                .resizable()
+                .frame(width: 96, height: 96)
+                .shadow(color: Color(red: 79 / 255, green: 116 / 255, blue: 179 / 255).opacity(0.16), radius: 17, y: 10)
+            Text("Yovamo")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(Farbe.text)
+                .opacity(name ? 1 : 0)
+        }
+        // Logo bleibt an der Stelle des Startbildschirms (Mitte), der Name kommt darunter dazu
+        .offset(y: 22)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color("StartGrund").ignoresSafeArea())
+        .task { withAnimation(.easeOut(duration: 0.3)) { name = true } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Yovamo wird geladen")
     }
 }
