@@ -185,14 +185,8 @@ struct OrtInhalt: View {
                 }
             } label: { Label("Als Alternative für …", systemImage: "rectangle.dashed") }
         }
-        if ort.unterortVon == nil, ort.kategorie == "hotel", aktuell.unterkunftAusOrt(ort.id) == nil, ort.breite != nil,
-           !aktuell.start.isEmpty, !aktuell.ende.isEmpty {
-            Button {
-                var e = UnterkunftEntwurf(neueId: ReiseBearbeiten.neueId("h"), ort: ort.id, name: ort.name, breite: ort.breite, laenge: ort.laenge,
-                                          adresse: ort.adresse ?? "", von: aktuell.start, bis: aktuell.ende)
-                e.preis = aktuell.unterkunftBuchung(ort.id)?["pr"]?.text ?? ""
-                alsHotel = UnterkunftWahl(entwurf: e, neuerOrt: nil)
-            } label: { Label("Als Hotel übernehmen", systemImage: "bed.double") }
+        if let e = UnterkunftEntwurf.alsHotel(ort, in: aktuell) {
+            Button { alsHotel = UnterkunftWahl(entwurf: e, neuerOrt: nil) } label: { Label("Als Hotel übernehmen", systemImage: "bed.double") }
         }
         if aktuell.kannUnterkunft(ort) {
             Button { speichern(.unterkunftVormerken(ort: ort.id)) } label: {
@@ -438,5 +432,17 @@ struct OrtDetailsInhalt: View {
                 }
             }
         }
+    }
+}
+
+extension UnterkunftEntwurf {
+    /// Gemerkte Unterkunft als Hotel der Reise übernehmen (`stay2h`): nur Hotels mit Lage, noch nicht übernommen, Reise mit Zeitraum
+    static func alsHotel(_ o: Ort, in r: Reise) -> UnterkunftEntwurf? {
+        guard o.unterortVon == nil, o.kategorie == "hotel", r.unterkunftAusOrt(o.id) == nil, o.breite != nil,
+              !r.start.isEmpty, !r.ende.isEmpty else { return nil }
+        var e = UnterkunftEntwurf(neueId: ReiseBearbeiten.neueId("h"), ort: o.id, name: o.name, breite: o.breite, laenge: o.laenge,
+                                  adresse: o.adresse ?? "", von: r.start, bis: r.ende)
+        e.preis = r.unterkunftBuchung(o.id)?["pr"]?.text ?? ""
+        return e
     }
 }
