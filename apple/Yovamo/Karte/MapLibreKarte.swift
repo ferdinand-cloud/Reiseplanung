@@ -279,6 +279,13 @@ struct MapLibreKarte: UIViewRepresentable {
                 eltern?.ortGetippt(name, k.latitude, k.longitude, gruppe == "food" ? "shop" : gruppe)
                 return
             }
+            // Tipp auf den Flugbogen selbst (Web: Klick auf die Fluglinie öffnet dasselbe Pop-up wie das Flugzeug)
+            if f.isEmpty, let l = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.flug]).first,
+               let id = l.attribute(forKey: "id") as? String, id.hasPrefix("fl|") {
+                let k = m.convert(p, toCoordinateFrom: m)
+                eltern?.markeGetippt(KartenMarke(id: "p|0|" + id.dropFirst(3), lage: .init(breite: k.latitude, laenge: k.longitude)))
+                return
+            }
             eltern?.stoppGetippt(f.first?.attribute(forKey: "id") as? String)
         }
 

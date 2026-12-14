@@ -85,7 +85,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Ort der Orte-Ebene (Café …) | Ortskarte „Ort der Karte“ mit **Merken**, **Zur Planung**, Route, Fotos, Mehr, Unterkunft | `14` · poiCard · C | ⚠️ prüfen (`OrteEbene`) |
 | Haltestelle | Abfahrten, Linien, „Hinlaufen“ (Navigation zur Station) | `14` · stationLine/depopen/navsub · C | ⚠️ prüfen |
 | Leihrad-Station | Räder/Plätze live, Aktualisieren | `15` · cbCard · C | ❌ |
-| Flug (Linie) | Flug-Pop-up „Im Tagesplan zeigen“ | `13` · flday · C | ⚠️ Flüge als gestrichelter Großkreisbogen mit Flugzeug (am Tag bzw. alle bei „Alle Tage“); Tipp aufs Flugzeug = Blatt mit Strecke, Zeiten, Nummer, **Im Tagesplan zeigen** (`Karte/FlugAufKarte` FlugKartenBlatt); Tipp auf den Bogen selbst noch nicht |
+| Flug (Linie) | Flug-Pop-up „Im Tagesplan zeigen“ | `13` · flday · C | ✅ Flüge als gestrichelter Großkreisbogen mit Flugzeug (am Tag bzw. alle bei „Alle Tage“); Tipp aufs Flugzeug = Blatt mit Strecke, Zeiten, Nummer, **Im Tagesplan zeigen** (`Karte/FlugAufKarte` FlugKartenBlatt); Tipp auf den Bogen selbst öffnet dasselbe Blatt (14.12.) |
 | Freund | Freund-Karte (08) | `23` · C | ✅ |
 | Tipp auf leere Karte | schließt Ortskarte/Menüs | `10` · C | ✅ |
 
