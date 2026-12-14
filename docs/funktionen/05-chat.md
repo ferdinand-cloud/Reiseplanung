@@ -18,7 +18,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | **Gedrückt halten** | große Vorschau des Chats oben (nicht als gelesen markiert), Menü darunter; Hochschieben des Menüs verkleinert die Vorschau; Tipp auf Vorschau öffnet | `08i` · chPvHTML/chpvgo · T | ✅ contextMenu mit Vorschau |
 | Fixierten Chat **halten, dann ziehen** | Kreise umsortieren (wie Apple Nachrichten), Reihenfolge privat in chcfg pin | `08i` · chFd* · C | ✅ draggable/dropDestination |
 | Archiviert | Liste als Seite von rechts; neue Nachrichten holen Chats nicht zurück | `08i` · charc/charcx · C | ✅ |
-| Suche | Feld; Treffer Chats und Nachrichten (`chopenm` springt zur Nachricht); „Suche beenden“ | `08` · chlsx · C | ✅ Abschnitte Chats + Nachrichten, Treffer springt zur Nachricht (`ChatZiel.nachricht`) |
+| Suche | Feld; Treffer Chats und Nachrichten (`chopenm` springt zur Nachricht); „Suche beenden“ | `08` · chlsx · C | ✅ Abschnitte Chats + Nachrichten, Suchwort hinterlegt (`Suchmarke`), Treffer springt zur Nachricht (`ChatZiel.nachricht`) |
 | Neuer Chat | Freunde + bestehende Chats mit Suche, „Neue Gruppe“ | `08` · chnewtog/chnew · C | ✅ `NeuerChat` |
 | Herunterziehen | aktualisieren (gemeinsamer Kreisel, Liste zuckt nicht) | `08` · T („Herunterziehen zum Aktualisieren“) | ✅ `.refreshable` (holt Chats vom Server, Liste zuckt nicht) |
 | Seitenwischen | nur vom Bildschirmrand (Zeilen haben eigene Wischgesten) | `21b` · C | ➖ |
@@ -31,7 +31,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
 | ‹ / Wischen nach rechts | zurück zur Übersicht, Position und Chat bleiben | `08` · chback · T | ✅ |
-| Kopf (Bild/Name) | Chat-Info (5.5) | `08` · chinfo · C | ✅ |
+| Kopf (Bild/Name) | Chat-Info (5.5); Gruppen-/Reisechat rechts Tavi „nur für dich“ (`tvKn`) | `08` · chinfo · C | ✅ (Tavi: `TaviKnopf(kontext: .chat)`) |
 | Senden | Nachricht; nicht gesendet: Blase blasser mit rotem !, Tipp sendet erneut | `08` · chsend/chretry · C | ✅ Text: blasse Blase, rotes „!“ antippen = erneut senden (Menü: Löschen) |
 | Entwurf | Text bleibt je Chat nach Verlassen und Neustart | `08` · rp-chdr · C | ✅ UserDefaults rp-chdr inkl. Antwort-Bezug, „Entwurf:“ in der Übersicht |
 | „Tippt …“ | beim Schreiben, höchstens alle 4 s | `08` · C | ✅ |
