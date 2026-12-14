@@ -434,7 +434,7 @@ struct OrtDetailsInhalt: View {
                     OrtKommentare(reise: reise.id, ort: wurzel,
                                   privat: reise.roh["privP"]?[wurzel]?.istWahr ?? false,
                                   mitreisende: m.personen.mitglieder.filter { !m.personen.beobachter.contains($0) },
-                                  mitPrivatLesen: m.darfSchreiben, uid: m.ich)
+                                  mitPrivatLesen: m.darfSchreiben, uid: m.ich, reiseModell: m)
                 }
             }
         }
