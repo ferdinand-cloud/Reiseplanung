@@ -140,6 +140,8 @@ final class GespraechModell {
     }
 
     func setzeText(_ t: String?) { sendeFehler = t }
+    /// Kennung der zuletzt mit `sendenRoh` gesendeten Nachricht (Platzhalter merkt sich seine Abstimmung)
+    @ObservationIgnored private(set) var zuletztGesendet: String?
 
     /// Nicht gesendete Texte (CHFAIL der Web-App): bleiben blass mit rotem „!“ im Verlauf, Antippen sendet erneut
     struct Fehlgeschlagen: Identifiable {
@@ -187,10 +189,12 @@ extension GespraechModell {
         let b = Firestore.firestore().batch()
         b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: meinName, partner: partner, partnerName: partnerName,
                                         at: at, letzteText: letzteText, ort: ort), forDocument: Firestore.firestore().collection("chats").document(cid), merge: true)
-        b.setData(m, forDocument: Firestore.firestore().collection("chats").document(cid).collection("msgs").document())
+        let ref = Firestore.firestore().collection("chats").document(cid).collection("msgs").document()
+        b.setData(m, forDocument: ref)
         do {
             try await b.commit()
             setzeText(nil)
+            zuletztGesendet = ref.documentID
             return true
         } catch {
             setzeFehler(error, was: "Nachricht")

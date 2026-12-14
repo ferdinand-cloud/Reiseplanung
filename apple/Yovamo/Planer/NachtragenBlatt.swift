@@ -62,6 +62,14 @@ struct NachtragenBlatt: View {
                     Text("Optional. Je Stadt lässt sich eine eigene Zeit wählen.")
                 }
                 Section {
+                    // Web „Mehrere auf einmal“ (rnlist): eine Zeile je Reise
+                    NavigationLink {
+                        NachtragenListeSeite(uid: uid) { fertig(""); schliessen() }
+                    } label: {
+                        Label("Mehrere auf einmal", systemImage: "list.bullet")
+                    }
+                }
+                Section {
                     Picker("Jahr", selection: $jahr) {
                         Text("Weiß ich nicht").tag(Int?.none)
                         ForEach(Self.jahre, id: \.self) { Text(String($0)).tag(Int?.some($0)) }

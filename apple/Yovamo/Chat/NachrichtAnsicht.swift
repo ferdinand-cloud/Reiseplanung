@@ -581,9 +581,24 @@ struct UmfrageKarte: View {
                 }
             }
             .padding(.top, 2)
-            if umfrage.platzhalter && !umfrage.beendet {
-                Text("Übernehmen geht im Tagesplan beim Platzhalter.")
-                    .font(.caption2).foregroundStyle(Farbe.leise)
+            // Reisechat (rcslottake/rctakeopen): führende Alternative direkt übernehmen oder eine auswählen und übernehmen
+            if umfrage.platzhalter && !umfrage.beendet && kannAbstimmen && !umfrage.reise.isEmpty && !umfrage.platzhalterId.isEmpty,
+               let erste = umfrage.nachStimmen.first {
+                HStack(spacing: 8) {
+                    if umfrage.teilnehmer > 0 {
+                        Button("„\(erste.text)“ übernehmen") { aktion(.platzhalterUebernehmen(erste.schluessel, erste.text)) }
+                            .buttonStyle(.bordered).controlSize(.small)
+                            .lineLimit(1)
+                    }
+                    Menu("Auswählen und übernehmen") {
+                        ForEach(umfrage.nachStimmen, id: \.schluessel) { a in
+                            Button(a.text) { aktion(.platzhalterUebernehmen(a.schluessel, a.text)) }
+                        }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .controlSize(.small)
+                }
+                .padding(.top, 4)
             }
         }
         .sheet(isPresented: $werOffen) { StimmenAnsicht(umfrage: umfrage, modell: modell) }
@@ -685,6 +700,17 @@ struct AnkunftKarte: View {
 
 struct ReiseKarte: View {
     let reise: GeteilteReise
+    @Environment(\.chatReisen) private var reisen
+    @Environment(\.reiseAufKarte) private var reiseAufKarte
+    @State private var ansehen = false
+    @State private var einladung: Bool?   // offen: true = als Beobachter
+    @State private var meldung: String?
+    @State private var laeuft = false
+
+    /// Knopf wie chTripCard: Öffnen (Reise schon da) · Einladung ansehen · Ansehen
+    private var lokal: Bool { reisen.contains { $0.id == reise.id } }
+    private var knopf: String { lokal ? "Öffnen" : reise.istEinladung ? "Einladung ansehen" : "Ansehen" }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !reise.vorschau.isEmpty {
@@ -695,16 +721,60 @@ struct ReiseKarte: View {
                 let tage = reise.tage > 0 ? (reise.tage == 1 ? "1 Tag" : "\(reise.tage) Tage") : ""
                 Text([reise.zeitraum, tage, reise.ziele.prefix(3).joined(separator: ", ")].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(Farbe.leise)
-                if reise.rolle == "member" || reise.rolle == "viewer" {
+                if reise.istEinladung {
                     Text(reise.rolle == "member" ? "Einladung zum Mitplanen" : "Einladung als Beobachter")
                         .font(.caption.weight(.medium)).foregroundStyle(Farbe.akzent)
                 }
+                Button { Task { await tippen() } } label: {
+                    if laeuft { ProgressView().controlSize(.small) } else { Text(knopf).font(.footnote.weight(.semibold)) }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .padding(.top, 4)
+                .disabled(laeuft)
             }
             .padding(12)
         }
         .frame(width: 250, alignment: .leading)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
         .clipShape(.rect(cornerRadius: 16))
+        .sheet(isPresented: $ansehen) { ReiseMomentBlatt(reise: reise) }
+        .confirmationDialog("Einladung zu „\(reise.name.isEmpty ? "Reise" : reise.name)“",
+                            isPresented: Binding(get: { einladung != nil }, set: { if !$0 { einladung = nil } }),
+                            titleVisibility: .visible, presenting: einladung) { b in
+            Button("Annehmen") { Task { await antworten(b, annehmen: true) } }
+            Button("Ablehnen", role: .destructive) { Task { await antworten(b, annehmen: false) } }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { b in
+            Text(b ? "Als Beobachter siehst du die Reise und kannst kommentieren." : "Als Mitreisende planst du die Reise mit.")
+        }
+        .alert(meldung ?? "", isPresented: Binding(get: { meldung != nil }, set: { if !$0 { meldung = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    /// chTripTap: offene Einladung → Annehmen/Ablehnen · eigene Reise → öffnen · Momentaufnahme → ansehen
+    private func tippen() async {
+        if reise.istEinladung {
+            laeuft = true
+            let o = await ReiseEinladung.offen(reise.id)
+            laeuft = false
+            if let o { einladung = o; return }
+        }
+        if lokal, let f = reiseAufKarte { f(reise.id, nil); return }
+        if !reise.momentTage.isEmpty || reise.rolle == "view" { ansehen = true; return }
+        meldung = "Diese Einladung gilt nicht mehr"
+    }
+
+    private func antworten(_ beobachter: Bool, annehmen: Bool) async {
+        laeuft = true
+        defer { laeuft = false }
+        do {
+            if annehmen { try await ReiseEinladung.annehmen(reise.id, beobachter: beobachter) } else { try await ReiseEinladung.ablehnen(reise.id, beobachter: beobachter) }
+            meldung = annehmen ? "Einladung angenommen" : "Einladung abgelehnt"
+        } catch {
+            meldung = annehmen ? "Annehmen fehlgeschlagen" : "Ablehnen fehlgeschlagen"
+        }
     }
 }
 
