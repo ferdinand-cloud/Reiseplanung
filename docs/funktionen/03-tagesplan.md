@@ -114,7 +114,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Zeile antippen | Liste | Ort auf der Karte zeigen (Bereich klappt ein, Ortskarte) | `18` · wopen/focus · C | ✅ |
 | „+“ rechts an Zeile | Zeile (nicht eingeplant) | **Einplanen** (3.8) in den Kartentag | `18` · planpick · C | ✅ Wischen/Kontextmenü „Einplanen“ |
 | Tag-Kapseln rechts | Zeile (eingeplant) | „Tag 2“ springt zu dem Tag; „+ Tag“ = weiterer Besuch | `18` · gotoday · C | ⚠️ prüfen |
-| Unterkunft-Knopf | Zeile einer gemerkten Unterkunft | „Als Hotel der Reise übernehmen“ | `18` · stay2h · C | ❌ prüfen |
+| Unterkunft-Knopf | Zeile einer gemerkten Unterkunft | „Als Hotel der Reise übernehmen“ | `18` · stay2h · C | ✅ 14.12. Bett-Knopf an der Zeile + Kontextmenü (`GemerktListe.swift`, `UnterkunftEntwurf.alsHotel`) → Bereich Unterkunft |
 | Zurückgestellte: „Zurück“ | Zeile | „Wieder zu Gemerkt“ | `17` · wunpark · C | ✅ „Zurück zu Gemerkt“ |
 | Wischen rechts → links | Zeile | „Löschen“ (wie 3.3.1, > 55 % sofort, Rückgängig) | `17` · swdel · T | ⚠️ iPhone: Wischaktion mit **Rückfrage** „Ort löschen?“, ohne Rückgängig |
 | Wischen links → rechts | Zeile | – (nur bei Stopps im Plan) | – | ⚠️ iPhone: „Einplanen“/„Zurück zu Gemerkt“ (Apple-Geste, Zusatz) |
@@ -140,9 +140,9 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Anlegen mit Vorlage | `17b-platzhalter.js` · slotnew/slottpl/slotcreate · T | ✅ `PlatzhalterNeuBlatt` |
 | Alternativen hinzufügen/entfernen | `17b` · T | ✅ `PlatzhalterBlatt` |
 | Abstimmen im Reisechat | `17b` · slotvotestart/slotvote · T | ✅ `PlatzhalterStimmen` |
-| Ohne Abstimmung wählen, tauschen, zurück | `17b` · slottake/slotswapopen/slotback · T | ⚠️ prüfen (Tauschen) |
+| Ohne Abstimmung wählen, tauschen, zurück | `17b` · slottake/slotswapopen/slotback · T | ✅ `PlatzhalterBlatt` (Wählen, Tauschen, Zurück zum Platzhalter) |
 | Ort auf Platzhalter **ziehen** (Linie) | `24` · kvDropAt · T | ✅ `Karte/KarteSeite.alsAlternative` (gemerkter Ort, Rückgängig; ohne Hervorheben des Platzhalters beim Ziehen) |
-| Wischen rechts → links = Löschen | `17b` · slotdelsw · T | ❌ |
+| Wischen rechts → links = Löschen | `17b` · slotdelsw · T | ✅ Wischaktion „Löschen“ mit Rückfrage (`TagesplanSeite` Wischen) |
 | Beobachter sehen keine Platzhalter | `17b` · slotHidden · T | ✅ prüfen |
 
 ## 3.6 Tag wählen (Bereich von unten „Zeitleiste“)
@@ -206,7 +206,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Gruppenkopf im Plan + bearbeiten | `17c-gruppen.js` · C | ✅ Kopf (Symbol, Name, „n Spots“) `TagesplanSeite.swift` planEintraege 13.12.; Stift → `GruppeAmTagBlatt` (Name, Spots an/aus, „Speichern · n Spots“, „Gruppe auflösen“ rot mit Rückfrage; Kern `.tagesGruppe`/`.tagesGruppeAufloesen` wie dgSave/dgDel) 14.12.; Ortskarte › Mehr › „Am Tag gruppieren“ (dgpick) 14.12. |
-| Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ⚠️ Auf Tag legen ✅ (`GruppeEinplanenBlatt.swift`, „Ort hinzufügen“ › Gruppe einplanen; Kern `gruppeAufTag` wie gtSave) 13.12.; Übernehmen aus dem Chat ✅ (`Chat/ChatGesten.swift` GruppeUebernehmenBlatt, Kern `ReiseAenderung.gruppeZuordnen`) 14.12.; Schicken in den Chat: Baustein ✅ (`ChatTeilen.gruppeNachricht` + `AnChatSenden`), Knopf am Gruppenkopf hängt der Planer ein; Vorschlag ❌ |
+| Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ⚠️ Auf Tag legen ✅ (`GruppeEinplanenBlatt.swift`, „Ort hinzufügen“ › Gruppe einplanen; Kern `gruppeAufTag` wie gtSave) 13.12.; Übernehmen aus dem Chat ✅ (`Chat/ChatGesten.swift` GruppeUebernehmenBlatt, Kern `ReiseAenderung.gruppeZuordnen`) 14.12.; Schicken in den Chat: Baustein ✅ (`ChatTeilen.gruppeNachricht` + `AnChatSenden`), Knopf (Papierflieger) am Gruppenkopf im Tagesplan ✅ 14.12. (`TagesplanSeite` gruppeSenden); Vorschlag ❌ |
 
 ---
 

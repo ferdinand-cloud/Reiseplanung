@@ -30,6 +30,8 @@ struct TagesplanSeite: View {
     @State private var tagesGruppeWahl: OrtsGruppe?
     /// Ansicht: aufgeklappte Gruppen am Tag (Web `jgtoggle`, Standard zu)
     @State private var offeneGruppen: Set<String> = []
+    /// Gruppe im Chat schicken (Web grpshare am Gruppenkopf)
+    @State private var gruppeSenden: OrtsGruppe?
     /// Gemeinsam mit dem kompakten Plan der Karte (Web dayMoreItems: rtoggle/legHid, legsList rp-legs)
     @AppStorage("karte.routeAus") private var routeAus = ""
     @AppStorage("karte.wegeAus") private var wegeAus = false
@@ -148,6 +150,11 @@ struct TagesplanSeite: View {
             GruppeEinplanenBlatt(reise: reise, gruppe: g, tag: tag) { a, k in
                 reiseAendern(a, modell, frage: $frage, meldung: $meldung)
                 if k != tag { withAnimation(.smooth) { tag = k } }
+            }
+        }
+        .sheet(item: $gruppeSenden) { g in
+            if let x = ChatTeilen.gruppeNachricht(reise, gruppe: g.id) {
+                AnChatSenden(uid: modell?.ich ?? "", nachricht: x.nachricht, vorschau: x.vorschau)
             }
         }
         .sheet(item: $tagesGruppeWahl) { g in
@@ -606,6 +613,13 @@ struct TagesplanSeite: View {
                     .foregroundStyle(Farbe.leise)
                     .rotationEffect(.degrees(zu ? -90 : 0))
                     .frame(width: 36, height: 36)
+            }
+            if !beobachter, let ich = modell?.ich, !ich.isEmpty, ChatTeilen.gruppeNachricht(reise, gruppe: g.id) != nil {
+                Button { gruppeSenden = g } label: {
+                    Image(systemName: "paperplane").fein(15).foregroundStyle(Farbe.leise).frame(width: 36, height: 36)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Gruppe \(g.name) im Chat schicken")
             }
             if kannAendern {
                 Button { tagesGruppeWahl = g } label: {
