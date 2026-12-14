@@ -30,6 +30,14 @@ struct Hauptseiten: View {
             Tab("Entdecken", systemImage: "safari", value: .entdecken) {
                 EntdeckenSeite(uid: uid, reisen: reisen)
             }
+            // Suche als normaler Reiter in der Mitte (Ferdinand 14.12. 12:48): mit role: .search setzt iOS 26 sie fest
+            // als eigenen Kreis ganz rechts, die Reihenfolge lässt sich dann nicht ändern
+            Tab("Suchen", systemImage: "magnifyingglass", value: .suche) {
+                SucheSeite(uid: uid, reisen: reisen) { treffer in   // Fotos-Thread: Personen/Reisen/Orte wie renderGs
+                    suchZiel = treffer
+                    reiter = .karte
+                }
+            }
             Tab("Chats", systemImage: "bubble.left", value: .chats) {
                 ChatSeite(uid: uid, reisen: reisen)
             }
@@ -41,12 +49,6 @@ struct Hauptseiten: View {
                 Label { Text("Profil") } icon: { ProfilReiterSymbol() }
             }
             .badge(MitteilungenModell.shared.ungelesen)
-            Tab(value: .suche, role: .search) {
-                SucheSeite(uid: uid, reisen: reisen) { treffer in   // Fotos-Thread: Personen/Reisen/Orte wie renderGs
-                    suchZiel = treffer
-                    reiter = .karte
-                }
-            }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         // Reiseseite: Knopf „Karte“, Tageskreise, Heute-Insel öffnen die Karte an der Reise/dem Tag (wie Web)
