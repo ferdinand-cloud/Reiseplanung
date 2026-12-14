@@ -273,6 +273,34 @@ public enum Navigation {
         return b
     }
 
+    // MARK: Gemerktes am Weg (Web navNearFind)
+
+    public struct AmWeg: Sendable, Equatable, Identifiable {
+        public let id: String
+        public let name: String
+        public let lage: Lage
+        public let abstand: Double
+        public init(id: String, name: String, lage: Lage, abstand: Double) {
+            self.id = id; self.name = name; self.lage = lage; self.abstand = abstand
+        }
+    }
+
+    /// Gemerkte Orte nahe am Weg (zu Fuß 250 m, Rad 400 m, Auto 800 m), nächste zuerst, höchstens 6; nicht das Ziel selbst
+    public static func amWeg(_ w: Weg, orte: [AmWeg], art: Art, ziel: Lage) -> [AmWeg] {
+        let grenze: Double = art == .auto ? 800 : art == .rad ? 400 : 250
+        let p = w.punkte
+        guard !p.isEmpty else { return [] }
+        let schritt = max(1, p.count / 400)
+        var aus: [AmWeg] = []
+        for o in orte where o.lage.entfernung(ziel) >= 40 {
+            var bd = Double.infinity
+            var i = 0
+            while i < p.count { bd = min(bd, p[i].entfernung(o.lage)); i += schritt }
+            if bd <= grenze { aus.append(AmWeg(id: o.id, name: o.name, lage: o.lage, abstand: bd)) }
+        }
+        return Array(aus.sorted { $0.abstand < $1.abstand }.prefix(6))
+    }
+
     // MARK: Ansagen (Web navSay)
 
     /// „In 80 Metern“, „In 300 Metern“, „In 1,2 Kilometern“ (gerundet, wie man es spricht)

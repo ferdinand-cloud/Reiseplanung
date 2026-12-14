@@ -98,4 +98,15 @@ struct NavigationTests {
         #expect(Navigation.entfernungGesprochen(2000) == "In 2 Kilometern")
         #expect(Navigation.entfernungGesprochen(320) == "In 300 Metern")
     }
+
+    @Test func gemerktesAmWeg() {
+        let p = (0..<6).map { Lage(breite: 52.0 + Double($0) * 0.001, laenge: 13.0) }
+        let w = Navigation.Weg(punkte: p, schritte: [], meter: 556, sekunden: 400)
+        let orte = [Navigation.AmWeg(id: "a", name: "Café", lage: Lage(breite: 52.002, laenge: 13.002), abstand: 0),
+                    Navigation.AmWeg(id: "b", name: "Weit", lage: Lage(breite: 52.002, laenge: 13.02), abstand: 0),
+                    Navigation.AmWeg(id: "z", name: "Ziel", lage: p[5], abstand: 0)]
+        let n = Navigation.amWeg(w, orte: orte, art: .zuFuss, ziel: p[5])
+        #expect(n.map(\.id) == ["a"])
+        #expect(Navigation.amWeg(w, orte: orte, art: .auto, ziel: p[5]).count == 1)
+    }
 }

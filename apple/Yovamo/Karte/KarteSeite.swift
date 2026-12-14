@@ -57,6 +57,8 @@ struct KarteSeite: View {
     /// Navigation: offene Vorschau (eigene Kopie, damit andere Blätter erst schließen können) und Norden oben
     @State private var navZiel: NavigationModell.Ziel?
     @State private var navNorden = false
+    /// Gemerktes am Weg angetippt (ID)
+    @State private var navAmWeg: String?
     /// Tageslinie im Fenster (Kartenpunkt hineinziehen) und Einfügestelle während des Ziehens
     @State private var linienRahmen: CGRect = .zero
     @State private var einfuegeStelle: Int?
@@ -405,6 +407,9 @@ struct KarteSeite: View {
             }
         }
         let nav = NavigationModell.shared
+        for g in nav.laeuft ? nav.amWeg : [] {
+            m.append(.init(id: "g|\(g.id)", lage: K(breite: g.lage.breite, laenge: g.lage.laenge)))
+        }
         if nav.laeuft, let p = nav.start {
             m.append(.init(id: "n|\(navNorden ? Int(nav.richtung.rounded()) : 0)", lage: K(breite: p.breite, laenge: p.laenge)))
         }
@@ -481,6 +486,15 @@ struct KarteSeite: View {
                 .foregroundStyle(Farbe.loeschen)
                 .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
                 .offset(y: -14))
+        case "g":
+            // Gemerktes am Weg (Web navNear): kleines Lesezeichen
+            return AnyView(Image(systemName: "bookmark.fill")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 26, height: 26)
+                .background(Farbe.akzent.opacity(0.85), in: Circle())
+                .overlay(Circle().stroke(.white, lineWidth: 2))
+                .padding(6))
         case "n":
             // eigener Standort in der Navigation: blauer Kreis mit Pfeil (bei Norden oben in Fahrtrichtung gedreht)
             let grad = teile.count > 1 ? Double(teile[1]) ?? 0 : 0
@@ -533,6 +547,8 @@ struct KarteSeite: View {
         case "p":
             let fid = teile.count > 2 ? teile[2] : ""
             flugOffen = modell.reise?.fluege.first { $0.id == fid }
+        case "g":
+            navAmWeg = String(mk.id.dropFirst(2))
         case "r":
             MitreisendeStandort.shared.getippt(teile.count > 2 ? teile[2] : "")
         case "f":
@@ -1011,6 +1027,15 @@ extension KarteSeite {
 
     fileprivate var navZielBindung: Binding<NavigationModell.Ziel?> { $navZiel }
     fileprivate var navNordenBindung: Binding<Bool> { $navNorden }
+    fileprivate var navAmWegBindung: Binding<String?> { $navAmWeg }
+
+    /// Gemerkte Orte der Reise als Kandidaten für „am Weg“
+    fileprivate var gemerktAmWeg: [Navigation.AmWeg] {
+        (modell.reise?.gemerkt ?? []).compactMap { o in
+            guard let la = o.breite, let lo = o.laenge else { return nil }
+            return Navigation.AmWeg(id: o.id, name: o.name, lage: Lage(breite: la, laenge: lo), abstand: 0)
+        }
+    }
 
     /// Vorschau angefordert: offene Blätter und Seiten schließen, dann die Vorschau zeigen
     fileprivate func navAngefordert(_ z: NavigationModell.Ziel?) {
@@ -1057,13 +1082,24 @@ private struct KartenNavigation: ViewModifier {
                         .transition(.opacity)
                 }
             }
+            .confirmationDialog(n.amWeg.first { $0.id == seite.navAmWegBindung.wrappedValue }?.name ?? "Gemerkt",
+                                isPresented: Binding(get: { seite.navAmWegBindung.wrappedValue != nil },
+                                                     set: { if !$0 { seite.navAmWegBindung.wrappedValue = nil } }),
+                                titleVisibility: .visible) {
+                if let id = seite.navAmWegBindung.wrappedValue, let o = n.amWeg.first(where: { $0.id == id }) {
+                    Button("Als Zwischenstopp · Umweg ca. \(n.umwegMinuten(o)) Min.") { n.zwischenstopp(id) }
+                }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text("Liegt am Weg – gemerkt in dieser Reise.")
+            }
             .onChange(of: n.ziel) { _, z in seite.navAngefordert(z) }
             .onChange(of: n.weg) { seite.navKamera() }
             .onChange(of: n.start) { if n.laeuft { seite.navKamera() } }
             .onChange(of: n.laeuft) { seite.navKamera() }
             .onChange(of: seite.navNordenBindung.wrappedValue) { seite.navKamera() }
             .sheet(item: seite.navZielBindung, onDismiss: { NavigationModell.shared.schliessen() }) { _ in
-                NavigationVorschau(los: { NavigationModell.shared.los() })
+                NavigationVorschau(los: { NavigationModell.shared.los(gemerkt: seite.gemerktAmWeg) })
                     .bereich(karteFrei: true)
             }
     }

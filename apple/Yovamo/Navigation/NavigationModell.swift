@@ -44,6 +44,10 @@ final class NavigationModell {
     @ObservationIgnored private var abseitsSeit: Date?
     @ObservationIgnored private var neuBerechnet = Date.distantPast
     @ObservationIgnored private var fuehrungsZiel: Ziel?
+    /// Gemerktes am Weg (Web navNear): höchstens 6, Tipp = als Zwischenstopp
+    private(set) var amWeg: [Navigation.AmWeg] = []
+    @ObservationIgnored private var kandidaten: [Navigation.AmWeg] = []
+    @ObservationIgnored private var zwischen: [Lage] = []
     /// Ton: 0 Stumm · 1 Hinweiston · 2 Ansagen (Web rp-navsnd, je Gruppe „car“ / „o“; Standard Auto an, sonst stumm)
     private(set) var ton = 0
     @ObservationIgnored private var gesagt: [Int: Int] = [:]
@@ -166,8 +170,10 @@ final class NavigationModell {
     // MARK: Führung
 
     /// Los: gewählten Weg führen; Vorschau schließt
-    func los() {
+    func los(gemerkt: [Navigation.AmWeg] = []) {
         guard let w = weg, let z = ziel else { return }
+        kandidaten = gemerkt.filter { $0.id != z.ortId }
+        zwischen = []
         fuehrung = w
         fuehrungsZiel = z
         ab = 0; abseitsSeit = nil; angekommen = false
@@ -178,6 +184,7 @@ final class NavigationModell {
         quelle.genau(true)
         quelle.starten()
         UIApplication.shared.isIdleTimerDisabled = true
+        amWegSuchen()
         weiter()
     }
 
@@ -186,6 +193,7 @@ final class NavigationModell {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         laeuft = false
         fuehrung = nil; fortschritt = nil; fuehrungsZiel = nil
+        amWeg = []; kandidaten = []; zwischen = []
         angekommen = false
         quelle.genau(false)
         quelle.stoppen()
@@ -211,6 +219,7 @@ final class NavigationModell {
         let f = Navigation.fortschritt(w, lage: s, ab: ab)
         fortschritt = f
         ab = f.abseits < 50 ? f.index : ab
+        zwischen.removeAll { $0.entfernung(s) < 40 }
         if f.angekommen {
             angekommen = true
             if !ankunftGesagt { ankunftGesagt = true; sagen("Du hast dein Ziel erreicht: \(fuehrungName)", stufe: 2) }
@@ -229,14 +238,45 @@ final class NavigationModell {
                 let o = optionen, art = self.art
                 Task { [weak self] in
                     guard let self else { return }
-                    let neu = await self.holen(art, punkte: [s, z.lage], optionen: o)
+                    let neu = await self.holen(art, punkte: [s] + self.zwischen + [z.lage], optionen: o)
                     guard self.laeuft, let n = neu.first else { return }
-                    self.fuehrung = n; self.ab = 0; self.abseitsSeit = nil
+                    self.fuehrung = n; self.ab = 0; self.abseitsSeit = nil; self.gesagt = [:]
+                    self.amWegSuchen()
                     self.weiter()
                 }
             }
         } else {
             abseitsSeit = nil
+        }
+    }
+
+    // MARK: Gemerktes am Weg
+
+    private func amWegSuchen() {
+        guard let w = fuehrung, let z = fuehrungsZiel else { amWeg = []; return }
+        amWeg = Navigation.amWeg(w, orte: kandidaten, art: art, ziel: z.lage)
+    }
+
+    /// Umweg grob: hin und zurück vom Weg mit der Geschwindigkeit der Art
+    func umwegMinuten(_ o: Navigation.AmWeg) -> Int {
+        let v: Double = art == .auto ? 11 : art == .rad ? 4.5 : 1.3
+        return max(1, Int((2 * o.abstand / v / 60).rounded()))
+    }
+
+    /// Ort als Zwischenstopp einfügen (Web navNearAdd): Weg über den Ort neu berechnen
+    func zwischenstopp(_ id: String) {
+        guard let o = amWeg.first(where: { $0.id == id }), let s = start, let z = fuehrungsZiel else { return }
+        zwischen.append(o.lage)
+        kandidaten.removeAll { $0.id == id }
+        amWeg.removeAll { $0.id == id }
+        let pts = [s] + zwischen + [z.lage], o2 = optionen, a = art
+        Task { [weak self] in
+            guard let self else { return }
+            let neu = await self.holen(a, punkte: pts, optionen: o2)
+            guard self.laeuft, let n = neu.first else { return }
+            self.fuehrung = n; self.ab = 0; self.gesagt = [:]
+            self.amWegSuchen()
+            self.weiter()
         }
     }
 
