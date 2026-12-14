@@ -115,7 +115,7 @@ struct ChatListe: View {
                                 ForEach(msgs, id: \.nachricht.id) { x in
                                     NavigationLink(value: ChatZiel.nachricht(x.chat.id, x.nachricht.id)) {
                                         NachrichtTreffer(chat: x.chat, nachricht: x.nachricht, text: x.text, modell: modell,
-                                                         titel: modell.titel(x.chat, reisen: reisen))
+                                                         titel: modell.titel(x.chat, reisen: reisen), suche: q)
                                     }
                                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                                 }
@@ -208,7 +208,7 @@ struct ChatListe: View {
             if !mm.isEmpty { mitglieder = mm.joined(separator: ", ") }
         }
         return NavigationLink(value: ChatZiel.chat(c.id)) {
-            ChatZeile(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen), mitglieder: mitglieder)
+            ChatZeile(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen), mitglieder: mitglieder, suche: q)
         }
         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         // Wischen wie die Web-App (08i): rechts Gelesen/Ungelesen, links Archivieren und Mehr
@@ -236,6 +236,24 @@ struct ChatListe: View {
 }
 
 /// Eine Zeile: Bild, Name, Zeit, letzte Nachricht, stumm und Ungelesen-Punkt
+/// Suchwort im Treffer hinterlegen wie `mark` in chSearchHTML (Groß/klein und Akzente egal)
+enum Suchmarke {
+    static func text(_ t: String, _ q: String) -> AttributedString {
+        var a = AttributedString(t)
+        let q = q.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return a }
+        var von = t.startIndex
+        while let r = t.range(of: q, options: [.caseInsensitive, .diacriticInsensitive], range: von..<t.endIndex) {
+            if let ar = Range(r, in: a) {
+                a[ar].backgroundColor = Farbe.akzent.opacity(0.14)
+                a[ar].foregroundColor = Farbe.text
+            }
+            von = r.upperBound
+        }
+        return a
+    }
+}
+
 /// Treffer der Nachrichtensuche: Bild des Chats, Absender bzw. Chat, Zeit, Text (chSearchHTML › ch-mlist)
 struct NachrichtTreffer: View {
     let chat: Chat
@@ -243,6 +261,7 @@ struct NachrichtTreffer: View {
     let text: String
     let modell: ChatModell
     let titel: String
+    var suche = ""
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
@@ -253,7 +272,7 @@ struct NachrichtTreffer: View {
                     Spacer()
                     Text(ChatLogik.zeit(nachricht.at)).font(.footnote).foregroundStyle(Farbe.leise)
                 }
-                Text((chat.gruppe ? modell.name(nachricht.von) + ": " : "") + text)
+                Text(Suchmarke.text((chat.gruppe ? modell.name(nachricht.von) + ": " : "") + text, suche))
                     .font(.subheadline).foregroundStyle(Farbe.leise).lineLimit(2)
             }
         }
@@ -266,6 +285,7 @@ struct ChatZeile: View {
     let titel: String
     /// Suche: passende Mitglieder statt der letzten Nachricht
     var mitglieder: String?
+    var suche = ""
 
     var body: some View {
         let un = modell.ungelesen(chat)
@@ -293,7 +313,7 @@ struct ChatZeile: View {
                 }
                 HStack(alignment: .top, spacing: 6) {
                     if let mitglieder {
-                        Text("\(Image(systemName: "person.2")) \(mitglieder)")
+                        Text("\(Image(systemName: "person.2")) \(Suchmarke.text(mitglieder, suche))")
                             .font(.subheadline)
                             .foregroundStyle(Farbe.leise)
                             .lineLimit(1)

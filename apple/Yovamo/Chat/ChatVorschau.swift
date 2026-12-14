@@ -49,10 +49,10 @@ func chatVorschau(_ name: String) -> AnyView? {
         // zweiter Schritt wie die Web-App (cxTripDraw): Reise oben, darunter „anna bekommt die Reise“ und die Rollen
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [ChatBeispiel.reise]) }
             .sheet(isPresented: .constant(true)) {
-                // in der App per Push aus der Reise-Liste des Blatts: ‹ Zurück links, daher kein × (Ferdinand 13.12. 20:44)
-                VorschauGeschoben(titel: "Reise teilen") {
-                    ReiseTeilenRolleSeite(kopf: ChatBeispiel.reise, ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich], name: { m.name($0) }) { _, _ in }
-                }
+                // in der App per Push aus der Reise-Liste des Blatts: ‹ Zurück links, daher kein × (Ferdinand 13.12. 20:44).
+                // Gleicher Stapel wie in der App, Reise vorgewählt (VorschauGeschoben im Blatt zeigte kein Blatt)
+                ReiseTeilenWahl(reisen: [ChatBeispiel.reise], ich: ChatBeispiel.ich, chatMitglieder: ["u1", ChatBeispiel.ich],
+                                name: { m.name($0) }, vorgewaehlt: ChatBeispiel.reise) { _, _ in }
             })
     case "chat-tipps":
         // „Freunde nach Tipps fragen“ (askHTML): Bereich von unten, Wahl „Auswahl“ zeigt die Freunde

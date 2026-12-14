@@ -155,12 +155,14 @@ struct ReiseTeilenWahl: View {
     var chatMitglieder: [String] = []
     /// Anzeigename je uid (Kopfzeile „… bekommt die Reise“)
     var name: (String) -> String = { _ in "" }
+    /// nur für Vorschau-Bilder: Reise schon gewählt (zweiter Schritt sichtbar)
+    var vorgewaehlt: ReiseKopf? = nil
     let senden: ([String: Any], String) -> Void
     @Environment(\.dismiss) private var schliessen
 
     var body: some View {
         NavigationStack {
-            ReiseTeilenListe(reisen: reisen, ich: ich, chatMitglieder: chatMitglieder, name: name) { m, l in
+            ReiseTeilenListe(reisen: reisen, ich: ich, chatMitglieder: chatMitglieder, name: name, vorgewaehlt: vorgewaehlt) { m, l in
                 senden(m, l)
                 schliessen()
             }
@@ -178,6 +180,12 @@ struct ReiseTeilenListe: View {
     var name: (String) -> String = { _ in "" }
     let senden: ([String: Any], String) -> Void
     @State private var gewaehlt: ReiseKopf?
+
+    init(reisen: [ReiseKopf], ich: String, chatMitglieder: [String] = [], name: @escaping (String) -> String = { _ in "" },
+         vorgewaehlt: ReiseKopf? = nil, senden: @escaping ([String: Any], String) -> Void) {
+        self.reisen = reisen; self.ich = ich; self.chatMitglieder = chatMitglieder; self.name = name; self.senden = senden
+        _gewaehlt = State(initialValue: vorgewaehlt)
+    }
 
     var body: some View {
         let L = reisen.filter { !$0.geloescht && !$0.istZiel && $0.mitglieder.contains(ich) && !$0.beobachter.contains(ich) }
