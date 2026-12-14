@@ -8,6 +8,8 @@ import YovamoKern
 struct TaviBlatt: View {
     /// Lage wie Web aiLage(): laufende Reise = tag, Reise in ≤ 14 Tagen = reise, sonst welt
     let lage: TaviLage
+    /// Tavi in einem Bereich (Reiseseite, Ortskarte, Chat …): eigene Begrüßung und Vorschläge (Web tvCtx)
+    var kontext: TaviKontext? = nil
 
     @State private var chat = TaviChat.neu()
     @State private var ansicht: Ansicht = .chat
@@ -86,13 +88,17 @@ struct TaviBlatt: View {
         .padding(.bottom, 8)
     }
 
+    private func antwort(_ frage: String) -> String {
+        kontext?.antwort(auf: frage) ?? TaviText.antwort(auf: frage)
+    }
+
     private var titel: String {
         switch ansicht { case .chat: "Tavi"; case .verlauf: "Verlauf"; case .sprache: "Sprachchat" }
     }
 
     private var untertitel: String {
         switch ansicht {
-        case .chat: "KI-Assistent · Vorschau"
+        case .chat: kontext?.untertitel ?? "KI-Assistent · Vorschau"
         case .sprache: "Vorschau"
         case .verlauf: gespeichert.isEmpty ? "Noch keine Chats" : "\(gespeichert.count) \(gespeichert.count == 1 ? "Chat" : "Chats") auf diesem Gerät"
         }
@@ -151,7 +157,7 @@ struct TaviBlatt: View {
         VStack(spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(TaviText.vorschlaege(lage), id: \.frage) { v in
+                    ForEach(kontext?.vorschlaege ?? TaviText.vorschlaege(lage), id: \.frage) { v in
                         Button { eingabe = v.frage; feldAktiv = true } label: {
                             Label(v.frage, systemImage: "sparkles")
                                 .font(.subheadline)
@@ -257,7 +263,7 @@ struct TaviBlatt: View {
 
     private func begruessen() async {
         guard chat.nachrichten.count == 1, chat.nachrichten[0].text.isEmpty else { return }
-        await schreiben(TaviText.begruessung(lage), index: 0)
+        await schreiben(kontext?.begruessung ?? TaviText.begruessung(lage), index: 0)
     }
 
     /// Text Wort für Wort aufbauen (Web aiStream: zwei Wörter je 28 ms)
@@ -299,7 +305,7 @@ struct TaviBlatt: View {
             try? await Task.sleep(for: .milliseconds(wenigBewegung ? 0 : 750))
             guard chat.id == id else { arbeitet = false; return }
             chat.nachrichten.append(TaviNachricht(vonMir: false, text: ""))
-            await schreiben(TaviText.antwort(auf: t), index: chat.nachrichten.count - 1)
+            await schreiben(antwort(t), index: chat.nachrichten.count - 1)
         }
     }
 
@@ -316,9 +322,9 @@ struct TaviBlatt: View {
     /// Laufende Antwort sofort fertig zeigen (Web aiFinish)
     private func abschliessen() {
         if let i = chat.nachrichten.indices.last, !chat.nachrichten[i].vonMir, chat.nachrichten[i].text.isEmpty, i > 0 {
-            chat.nachrichten[i].text = TaviText.antwort(auf: chat.nachrichten[i - 1].text)
+            chat.nachrichten[i].text = antwort(chat.nachrichten[i - 1].text)
         } else if chat.nachrichten.last?.vonMir == true {
-            chat.nachrichten.append(TaviNachricht(vonMir: false, text: TaviText.antwort(auf: chat.nachrichten.last!.text)))
+            chat.nachrichten.append(TaviNachricht(vonMir: false, text: antwort(chat.nachrichten.last!.text)))
         }
         arbeitet = false
         speichern()
