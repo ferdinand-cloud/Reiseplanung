@@ -1,9 +1,11 @@
 import SwiftUI
+import FirebaseFirestore
 import YovamoKern
 
 /// Ziel-Einstellungen (Web `zSetHTML`, Unterseite der Zielseite über das Zahnrad): Titelbild ändern,
 /// „Name und Gebiet“ (`zEditHTML`), „Mit Freunden teilen“ (`zShareHTML`, gleiche Personenliste wie bei Reisen),
-/// Ziel löschen (Besitzer) bzw. verlassen. Schreiben nur über `ReiseModell.aendern` (ReiseSpeicher).
+/// Ziel löschen (Besitzer) bzw. verlassen. Ändern über `ReiseModell.aendern` (ReiseSpeicher); Löschen wie das Web-Sync
+/// (04-konto-freunde.js): Dokument `{json:"", deleted:true, updatedAt}` und `priv/data` weg – endgültig, kein Papierkorb.
 struct ZielEinstellungen: View {
     let modell: ReiseModell
     /// nach Löschen/Verlassen: Zielseite schließen
@@ -101,8 +103,18 @@ struct ZielEinstellungen: View {
                 } catch { meldung = PersonenVerwalten.meldung(error, "Verlassen") }
             }
         } else {
+            guard FirebaseStart.an, let id = modell.reise?.id else { return }
             Task {
-                if let f = await modell.aendern(.loeschen) { meldung = f } else { weg() }
+                let ref = Firestore.firestore().collection("trips").document(id)
+                do {
+                    try await ref.setData(["json": "", "deleted": true, "updatedAt": Int64(Date().timeIntervalSince1970 * 1000)], merge: true)
+                } catch {
+                    meldung = "Das Ziel konnte nicht gelöscht werden."
+                    return
+                }
+                try? await ref.collection("priv").document("data").delete()
+                modell.verlassen = true
+                weg()
             }
         }
     }
