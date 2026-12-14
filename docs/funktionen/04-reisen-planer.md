@@ -118,7 +118,7 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 | Mehrere auf einmal (Liste einfügen) | `09i` · rnlist/rnpaste/rnprev/rnmulti · C | ✅ `Planer/NachtragenListeSeite.swift` (Kern `Nachtragen.listeLesen` wie rnParse, Lage über Apple-Suche statt Photon) 14.12. |
 | Fotos zuordnen | `09l` · rnph* · C | ✅ `Fotos/FotosZuordnen` |
 | Orte aus Datei (Takeout/KML/GPX/CSV) | `09m` · rnplfile/rnpltx · C | ✅ `Rueckblick/NachgetragenInsel.swift` › OrteNachtragenBlatt „Datei wählen“ (Kern `OrteDatei.lesen` wie ziParse, Lage per Apple-Suche, Herkunft als `imp`; Notizen aus der Datei werden noch nicht übernommen) 14.12. |
-| Bewerten nach dem Nachtragen | `09m` · rnrate* · C | ⚠️ prüfen |
+| Bewerten nach dem Nachtragen | `09m` · rnrate* · C | ✅ `Rueckblick/NachgetragenInsel.swift` OrteBewertenBlatt (Kapseln, „Dein Tipp“, „Sichern und weiter“, „Überspringen“) – geprüft 14.12. |
 | Checkliste auf der Reiseseite | `09m` · rnpHTML · C | ✅ `Rueckblick/NachgetragenInsel` |
 
 ## 4.8 Rückblick
