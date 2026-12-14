@@ -46,7 +46,7 @@ extension View {
             case .mitteilungen: MitteilungenEinstellungen()
             case .app: AppEinstellungen()
             case .daten: DatenEinstellungen(uid: uid)
-            case .hilfe: HilfeEinstellungen()
+            case .hilfe: HilfeEinstellungen(uid: uid)
             }
         }
     }
@@ -196,6 +196,7 @@ struct DatenEinstellungen: View {
 }
 
 struct HilfeEinstellungen: View {
+    let uid: String
     private var version: String {
         let i = Bundle.main.infoDictionary
         return "\(i?["CFBundleShortVersionString"] as? String ?? "?") (\(i?["CFBundleVersion"] as? String ?? "?"))"
@@ -207,6 +208,15 @@ struct HilfeEinstellungen: View {
                 // Web: s-fb „Hilfe und Feedback“ (fbFormHTML)
                 NavigationLink { FeedbackSeite() } label: {
                     EinstellungsZeile(titel: "Hilfe und Feedback", symbol: "questionmark.bubble", unter: "Frage, Fehler oder Idee schicken")
+                }
+                // nur für den Verwalter (keyAdmin), Verwaltung.swift
+                if Verwaltung.istVerwalter(uid) {
+                    NavigationLink { EingangSeite(art: .feedback) } label: {
+                        EinstellungsZeile(titel: "Eingegangenes Feedback", symbol: "envelope", unter: "Nur für dich sichtbar")
+                    }
+                    NavigationLink { EingangSeite(art: .meldungen) } label: {
+                        EinstellungsZeile(titel: "Meldungen", symbol: "flag", unter: "Gemeldete Inhalte und Personen, binnen 24 Std. prüfen")
+                    }
                 }
             }
             // Rechtliches wie Web-App (Hilfe und Info › Rechtliches); Pflicht im App Store (docs/STORE.md 1.2, 5.1.1)
