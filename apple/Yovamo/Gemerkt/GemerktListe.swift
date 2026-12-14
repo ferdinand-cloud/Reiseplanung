@@ -13,6 +13,8 @@ struct GemerktListe: View {
     /// Tag für „nah am Tag“ (Karte: gewählter Tag), sonst heute bzw. erstes Ziel
     var tag: String? = nil
     let gewaehlt: (Ort) -> Void
+    /// Tag-Kapsel an eingeplanten Orten (Web `gotoday`): springt zu dem Tag; nil = Kapsel ohne Sprung
+    var tagOeffnen: ((String) -> Void)? = nil
 
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.dismiss) private var schliessen
@@ -23,6 +25,20 @@ struct GemerktListe: View {
     @State private var einplanen: Ort?
     @State private var loeschen: Ort?
     @State private var alsHotel: UnterkunftWahl?
+    @State private var weitererBesuch: Ort?
+    /// Filter „Gruppe“ (Web `wfilt` g:…), leer = alle
+    @State private var gruppeFilter = ""
+    @State private var gruppenOffen = false
+    /// Filter „Liste“ (Web `activeList`, `inList`): leer = alle, "none" = ohne Liste
+    @State private var listeFilter = ""
+    /// Listen der Reise (`lists`), Name wie `lstNm` („Wunschliste“ heißt „Gemerkt“)
+    private var listen: [(id: String, name: String)] {
+        (aktuell.roh["lists"]?.liste ?? []).compactMap { l in
+            guard let id = l["id"]?.text, !id.isEmpty else { return nil }
+            let n = l["name"]?.text ?? ""
+            return (id, id == "l_main" && n == "Wunschliste" ? "Gemerkt" : (n.isEmpty ? "Liste" : n))
+        }
+    }
     @State private var sucheOffen = false
     @State private var verteilenOffen = false
     @State private var zieleOffen = false
@@ -34,6 +50,7 @@ struct GemerktListe: View {
     private var kannAendern: Bool { modell?.kannAendern ?? false }
     private var ordnung: GemerktOrdnung {
         let o = GemerktOrdnung(rawValue: ordnungRoh) ?? .kategorie
+        if o == .gruppe && aktuell.gruppen.isEmpty { return .kategorie }
         return o == .ziel && aktuell.planZiele.count < 2 ? .kategorie : o
     }
     private var bezugTag: String? {
@@ -45,7 +62,9 @@ struct GemerktListe: View {
     /// Stand + Suche (ohne Kategorie): Grundlage der Zähler an den Kategorie-Knöpfen
     private func basis(_ s: GemerktStand) -> [Ort] { aktuell.gemerkt(s).filter { Gemerkt.passt($0, suche: suche) } }
     private func gefiltert(_ s: GemerktStand) -> [Ort] {
-        basis(s).filter { kategorien.isEmpty || kategorien.contains($0.kategorie) }
+        basis(s).filter { (kategorien.isEmpty || kategorien.contains($0.kategorie))
+            && (gruppeFilter.isEmpty || (gruppeFilter == "none" ? aktuell.gruppenIds($0).isEmpty : aktuell.gruppenIds($0).contains(gruppeFilter)))
+            && (listeFilter.isEmpty || ($0.roh["list"]?.text.flatMap { $0.isEmpty ? nil : $0 } ?? "none") == listeFilter) }
     }
 
     var body: some View {
@@ -80,6 +99,15 @@ struct GemerktListe: View {
             .navigationDestination(isPresented: $zieleSeite) { ZieleSeite() }
             .sheet(item: $einplanen) { o in
                 TagWahlBlatt(reise: aktuell, ort: o) { k in reiseAendern(.einplanen(ort: o.id, tag: k), modell, frage: $frage, meldung: $meldung) }
+            }
+            .sheet(isPresented: $gruppenOffen) {
+                GruppenBlatt(reise: aktuell) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
+                    .environment(modell)
+            }
+            .sheet(item: $weitererBesuch) { o in
+                TagWahlBlatt(reise: aktuell, ort: o) { k in
+                    reiseAendern(.nochmalBesuchen(ort: o.id, tag: k, neueId: ReiseBearbeiten.neueId("v")), modell, frage: $frage, meldung: $meldung)
+                }
             }
             .sheet(item: $alsHotel) { w in
                 UnterkunftBlatt(reise: aktuell, entwurf: w.entwurf, entfernen: nil) { e in
@@ -251,9 +279,25 @@ struct GemerktListe: View {
             Spacer()
             Menu {
                 Picker("Ordnen nach", selection: $ordnungRoh) {
-                    ForEach(GemerktOrdnung.allCases.filter { $0 != .ziel || aktuell.planZiele.count > 1 }) { o in
+                    ForEach(GemerktOrdnung.allCases.filter { ($0 != .ziel || aktuell.planZiele.count > 1) && ($0 != .gruppe || !aktuell.gruppen.isEmpty) }) { o in
                         Text(o.titel).tag(o.rawValue)
                     }
+                }
+                if !aktuell.gruppen.isEmpty {
+                    Picker("Filter: Gruppe", selection: $gruppeFilter) {
+                        Text("Alle Gruppen").tag("")
+                        ForEach(aktuell.gruppen) { g in Text(g.name).tag(g.id) }
+                        Text("Ohne Gruppe").tag("none")
+                    }
+                    .pickerStyle(.menu)
+                }
+                if !listen.isEmpty {
+                    Picker("Filter: Liste", selection: $listeFilter) {
+                        Text("Alle Listen").tag("")
+                        ForEach(listen, id: \.id) { l in Text(l.name).tag(l.id) }
+                        Text("Ohne Liste").tag("none")
+                    }
+                    .pickerStyle(.menu)
                 }
                 Section("Aktionen") { aktionen }
             } label: {
@@ -280,6 +324,7 @@ struct GemerktListe: View {
             }
         }
         Button { zieleSeite = true } label: { Label("Gemerkte Ziele", systemImage: "bookmark") }
+        if kannAendern { Button { gruppenOffen = true } label: { Label("Gruppen bearbeiten", systemImage: "square.stack") } }
     }
 
     // MARK: Zeilen
@@ -311,6 +356,7 @@ struct GemerktListe: View {
                     }
                 }
                 Spacer(minLength: 0)
+                if k != nil { tagKapseln(o) }
                 if kannAendern, k == nil, let e = UnterkunftEntwurf.alsHotel(o, in: aktuell) {
                     Button { alsHotel = UnterkunftWahl(entwurf: e, neuerOrt: nil) } label: {
                         Image(systemName: "bed.double").fein(15).foregroundStyle(Farbe.akzent).frame(width: 36, height: 36)
@@ -370,13 +416,42 @@ struct GemerktListe: View {
         }
     }
 
+    /// „Tag 2“ je Besuchstag (Tipp = zu dem Tag) und „+ Tag“ = weiterer Besuch (Web `gotoday`, Nochmal besuchen)
+    private func tagKapseln(_ o: Ort) -> some View {
+        let tage = aktuell.tage.filter { t in aktuell.stopps(t.schluessel).contains { ($0.unterortVon ?? $0.id) == o.id } }
+        return HStack(spacing: 6) {
+            ForEach(tage.prefix(3)) { t in
+                Button {
+                    tagOeffnen?(t.schluessel)
+                    if tagOeffnen != nil { schliessen() }
+                } label: {
+                    Text("Tag \(t.nummer)").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.text)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(Farbe.feld, in: Capsule())
+                }
+                .buttonStyle(.borderless)
+                .disabled(tagOeffnen == nil)
+                .accessibilityLabel("Zu Tag \(t.nummer)")
+            }
+            if kannAendern, tage.count < aktuell.tage.count {
+                Button { weitererBesuch = o } label: {
+                    Text("+ Tag").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.akzent)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(Farbe.feld, in: Capsule())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Weiterer Besuch an einem anderen Tag")
+            }
+        }
+    }
+
     @ViewBuilder private var leer: some View {
         if gefiltert(stand).isEmpty {
-            if !suche.isEmpty || !kategorien.isEmpty {
+            if !suche.isEmpty || !kategorien.isEmpty || !gruppeFilter.isEmpty || !listeFilter.isEmpty {
                 ContentUnavailableView {
                     Label("Nichts gefunden", systemImage: "magnifyingglass")
                 } actions: {
-                    Button("Filter zurücksetzen") { suche = ""; kategorien = [] }
+                    Button("Filter zurücksetzen") { suche = ""; kategorien = []; gruppeFilter = ""; listeFilter = "" }
                 }
             } else {
                 switch stand {

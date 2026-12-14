@@ -599,7 +599,7 @@ struct KartenBereich: View {
                     KartenSuche(seite: seite)
                 case .gemerkt:
                     if let r = seite.reiseModell.reise {
-                        GemerktListe(reise: r, tag: seite.aktuellerTag) { o in seite.zeigen(o) }
+                        GemerktListe(reise: r, tag: seite.aktuellerTag, gewaehlt: { o in seite.zeigen(o) }, tagOeffnen: { k in seite.tagZeigen(k) })
                             .environment(seite.reiseModell)
                     }
                 case .plan:

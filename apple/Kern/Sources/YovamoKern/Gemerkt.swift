@@ -130,10 +130,11 @@ public enum GemerktStand: String, Sendable, CaseIterable, Identifiable {
 
 /// Ordnen nach (`GMV`, ohne Bezirk/Gruppe: die kommen aus OSM-Ebenen der Web-App)
 public enum GemerktOrdnung: String, Sendable, CaseIterable, Identifiable {
-    case kategorie, entfernung, ziel, name
+    case gruppe, kategorie, entfernung, ziel, name
     public var id: String { rawValue }
     public var titel: String {
         switch self {
+        case .gruppe: return "Gruppe"
         case .kategorie: return "Kategorie"
         case .entfernung: return "Entfernung"
         case .ziel: return "Ziel"
@@ -237,6 +238,17 @@ public extension Reise {
                 guard let l = g[k], !l.isEmpty else { return nil }
                 return GemerktAbschnitt(id: "k:" + k, titel: k, orte: l.sorted(by: nah))
             }
+        case .gruppe:
+            // Web `gmsort` „Gruppe“: ein Ort in mehreren Gruppen steht in jeder; ohne Gruppe zuletzt
+            let gs = gruppen
+            var out: [GemerktAbschnitt] = gs.compactMap { gr in
+                let l = orte.filter { gruppenIds($0).contains(gr.id) }
+                return l.isEmpty ? nil : GemerktAbschnitt(id: "g:" + gr.id, titel: gr.name, orte: l.sorted(by: nah))
+            }
+            let bekannt = Set(gs.map(\.id))
+            let ohne = orte.filter { gruppenIds($0).allSatisfy { !bekannt.contains($0) } }
+            if !ohne.isEmpty { out.append(GemerktAbschnitt(id: "g:", titel: "Ohne Gruppe", orte: ohne.sorted(by: nah))) }
+            return out
         case .ziel:
             var g: [String: [Ort]] = [:], namen: [String: String] = [:], folge: [String] = []
             for z in planZiele { folge.append(z.id); namen[z.id] = z.name }

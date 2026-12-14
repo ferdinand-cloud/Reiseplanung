@@ -109,11 +109,11 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | --- | --- | --- | --- | --- |
 | Kategorie-Kreis | oben | filtert, mehrere zugleich; „Alle“ hebt auf | `17` · gmcat · T („Gemerkt (Entwurf C2)“) | ✅ `Gemerkt/GemerktListe.swift` |
 | Status ⌄ | „Offen · n“ | Menü **Anzeigen:** Offen · Schon eingeplant · Zurückgestellt (je Zahl), dazu **Aus deinen Zielen übernehmen** (n) | `17` · gmstpick/gmst/zoffer · T | ✅ |
-| Ordnen ⌄ | „Nach …“ | Menü **Ordnen nach:** Bezirk · Gruppe (wenn Gruppen) · Kategorie · Entfernung. **Filter:** Bezirke · Gruppe · Liste · Ziel (Roadtrip). **Aktionen:** Auf Tage verteilen (ab 2 Tagen) · Angezeigte teilen · Gruppen bearbeiten | `17` · gmsortpick/gmsort/wfilt/dsopen/lkshare/grpmanage · T | ⚠️ iPhone ordnet nach Kategorie · Entfernung · Ziel · Name (kein Bezirk/Gruppe); Filter Bezirke/Gruppe/Liste fehlen; Verteilen + Teilen ✅ |
+| Ordnen ⌄ | „Nach …“ | Menü **Ordnen nach:** Bezirk · Gruppe (wenn Gruppen) · Kategorie · Entfernung. **Filter:** Bezirke · Gruppe · Liste · Ziel (Roadtrip). **Aktionen:** Auf Tage verteilen (ab 2 Tagen) · Angezeigte teilen · Gruppen bearbeiten | `17` · gmsortpick/gmsort/wfilt/dsopen/lkshare/grpmanage · T | ⚠️ iPhone ordnet nach Gruppe (14.12., Ort in mehreren Gruppen in jeder, „Ohne Gruppe“ zuletzt) · Kategorie · Entfernung · Ziel · Name; Filter Gruppe (inkl. „Ohne Gruppe“) und Liste (inkl. „Ohne Liste“) ✅ 14.12.; Bezirk (Ordnen + Filter) fehlt; Verteilen + Teilen ✅; „Gruppen bearbeiten“ ✅ 14.12. (`GruppenBlatt`: Gruppen mit Art/Anzahl, Tipp = Gruppe bearbeiten (Name, Art Ort/Thema, Löschen rot mit Rückfrage), „Neue Gruppe“ + Art, Vorschläge) |
 | „+ Tag n“ auf Kärtchen | Passt zu … | plant den Ort an der besten Stelle ein (kleinster Umweg) | `18` · plan · T | ✅ |
 | Zeile antippen | Liste | Ort auf der Karte zeigen (Bereich klappt ein, Ortskarte) | `18` · wopen/focus · C | ✅ |
 | „+“ rechts an Zeile | Zeile (nicht eingeplant) | **Einplanen** (3.8) in den Kartentag | `18` · planpick · C | ✅ Wischen/Kontextmenü „Einplanen“ |
-| Tag-Kapseln rechts | Zeile (eingeplant) | „Tag 2“ springt zu dem Tag; „+ Tag“ = weiterer Besuch | `18` · gotoday · C | ⚠️ prüfen |
+| Tag-Kapseln rechts | Zeile (eingeplant) | „Tag 2“ springt zu dem Tag; „+ Tag“ = weiterer Besuch | `18` · gotoday · C | ✅ 14.12. Kapseln „Tag n“ (Tipp = Karte auf den Tag, Plan öffnet) und „+ Tag“ (Tag wählen → weiterer Besuch) in `GemerktListe.swift` |
 | Unterkunft-Knopf | Zeile einer gemerkten Unterkunft | „Als Hotel der Reise übernehmen“ | `18` · stay2h · C | ✅ 14.12. Bett-Knopf an der Zeile + Kontextmenü (`GemerktListe.swift`, `UnterkunftEntwurf.alsHotel`) → Bereich Unterkunft |
 | Zurückgestellte: „Zurück“ | Zeile | „Wieder zu Gemerkt“ | `17` · wunpark · C | ✅ „Zurück zu Gemerkt“ |
 | Wischen rechts → links | Zeile | „Löschen“ (wie 3.3.1, > 55 % sofort, Rückgängig) | `17` · swdel · T | ⚠️ iPhone: Wischaktion mit **Rückfrage** „Ort löschen?“, ohne Rückgängig |
@@ -206,7 +206,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Gruppenkopf im Plan + bearbeiten | `17c-gruppen.js` · C | ✅ Kopf (Symbol, Name, „n Spots“) `TagesplanSeite.swift` planEintraege 13.12.; Stift → `GruppeAmTagBlatt` (Name, Spots an/aus, „Speichern · n Spots“, „Gruppe auflösen“ rot mit Rückfrage; Kern `.tagesGruppe`/`.tagesGruppeAufloesen` wie dgSave/dgDel) 14.12.; Ortskarte › Mehr › „Am Tag gruppieren“ (dgpick) 14.12. |
-| Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ⚠️ Auf Tag legen ✅ (`GruppeEinplanenBlatt.swift`, „Ort hinzufügen“ › Gruppe einplanen; Kern `gruppeAufTag` wie gtSave) 13.12.; Übernehmen aus dem Chat ✅ (`Chat/ChatGesten.swift` GruppeUebernehmenBlatt, Kern `ReiseAenderung.gruppeZuordnen`) 14.12.; Schicken in den Chat: Baustein ✅ (`ChatTeilen.gruppeNachricht` + `AnChatSenden`), Knopf (Papierflieger) am Gruppenkopf im Tagesplan ✅ 14.12. (`TagesplanSeite` gruppeSenden); Vorschlag ❌ |
+| Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ✅ Auf Tag legen ✅ (`GruppeEinplanenBlatt.swift`, „Ort hinzufügen“ › Gruppe einplanen; Kern `gruppeAufTag` wie gtSave) 13.12.; Übernehmen aus dem Chat ✅ (`Chat/ChatGesten.swift` GruppeUebernehmenBlatt, Kern `ReiseAenderung.gruppeZuordnen`) 14.12.; Schicken in den Chat: Baustein ✅ (`ChatTeilen.gruppeNachricht` + `AnChatSenden`), Knopf (Papierflieger) am Gruppenkopf im Tagesplan ✅ 14.12. (`TagesplanSeite` gruppeSenden); Vorschlag ✅ 14.12. (Gemerkt › Ordnen › „Gruppen bearbeiten“ → `GruppenBlatt`/`GruppenVorschlagBlatt`, Kern `gruppenVorschlaege` wie grpSugs; Name ohne Viertel-Ebene immer „Bei „…““) |
 
 ---
 
@@ -223,7 +223,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
 10. ~~Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus~~ ✅ 14.12. im ⋯ des kompakten Plans (Karte) und im ⋯ des Tagesplans (`TagesplanSeite.tagMenue`, gleiche Einstellung; „Wege ausblenden“ blendet auch die Etappen im Plan aus)
 11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste offen (Thread Wunschliste)
-12. Gemerkt: Ordnen nach Bezirk/Gruppe, Filter Bezirke/Gruppe/Liste, Link-Liste empfangen – ❌/⚠️; „Als Hotel übernehmen“ ✅ 14.12. (Ortskarte › Mehr)
+12. Gemerkt: Ordnen/Filter nach Gruppe ✅ 14.12., Tag-Kapseln ✅ 14.12.; Filter Liste ✅ 14.12.; Bezirk, Link-Liste empfangen (braucht Universal Links/Apple-Konto) – ❌; „Als Hotel übernehmen“ ✅ 14.12. (Ortskarte › Mehr)
 13. Gruppen am Tag – ⚠️ Kopf + auf Tag legen ✅ 13.12.; Bearbeiten/Auflösen + „Am Tag gruppieren“ ✅ 14.12.; Übernehmen aus dem Chat ✅ 14.12. (Chat-Thread); offen: Vorschlag, Schicken in den Chat
 14. ~~Tagesablauf: Gruppen aufklappbar~~ ✅ 14.12.
 15. ~~Tageslinie „+n“ blättern, Tipp neben den kompakten Plan schließt~~ ✅ 14.12. (Blättern + Wischen; Plan ist ein iOS-Popover, Tipp daneben schließt)

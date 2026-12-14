@@ -217,10 +217,10 @@ struct ZielDetail: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            // Tavi im Kopf der Zielseite (Web 28-tavi-bereiche.js, docs/funktionen/08 Nr. 1); „Reise dorthin geplant“ (zTripsIn) noch nicht erkannt
+            // Tavi im Kopf der Zielseite (Web 28-tavi-bereiche.js, docs/funktionen/08 Nr. 1); „Reise dorthin geplant“ = zTripsIn
             if let z {
                 ToolbarItem(placement: .topBarTrailing) {
-                    TaviKnopf(kontext: .ziel(name: z.name, gemerkt: Self.offen(z).count, reiseGeplant: false, id: z.id), groesse: 32)
+                    TaviKnopf(kontext: .ziel(name: z.name, gemerkt: Self.offen(z).count, reiseGeplant: !ziele.reisenIn(z).isEmpty, id: z.id), groesse: 32)
                 }
             }
         }
