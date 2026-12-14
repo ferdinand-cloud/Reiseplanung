@@ -19,6 +19,10 @@ struct ChatInfo: View {
     @State private var meldung: Meldung?
     @State private var blockZiel: BlockZiel?
     @State private var fehler: String?
+    /// Ziel der Kreise im Kopf. Mehrere NavigationLinks in EINER Listenzeile lösen beim Tippen alle aus
+    /// (gleicher Fehler wie bei „Fixiert“, Ferdinand 14.12.2026) – daher Knöpfe + ein Ziel.
+    @State private var kopfZiel: KopfZiel?
+    private enum KopfZiel: Hashable { case suchen, orte, profil(String) }
     @FocusState private var nameFokus: Bool
     private var sicherheit: Sicherheit { .shared }
     private var freunde: FreundeModell { .shared }
@@ -50,14 +54,16 @@ struct ChatInfo: View {
                         .padding(.top, 6)
                     Text(untertitel(c, partner: partner, gemeinsam: gemeinsam.count)).font(.subheadline).foregroundStyle(Farbe.leise)
                     HStack(spacing: 0) {
-                        kreis("magnifyingglass", "Suchen") { ChatInfoSuche(modell: modell, g: g, cid: cid, springen: springen) }
+                        Button { kopfZiel = .suchen } label: { kreisBild("magnifyingglass", "Suchen") }
+                            .buttonStyle(.borderless)
                         if !partner.isEmpty {
-                            NavigationLink(value: ProfilZiel(uid: partner)) { kreisBild("person", "Profil") }.buttonStyle(.plain)
-                                .navigationLinkIndicatorVisibility(.hidden)
+                            Button { kopfZiel = .profil(partner) } label: { kreisBild("person", "Profil") }
+                                .buttonStyle(.borderless)
                         }
-                        kreis("map", "Orte-Karte") { ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .orte, springen: springen) }
+                        Button { kopfZiel = .orte } label: { kreisBild("map", "Orte-Karte") }
+                            .buttonStyle(.borderless)
                         Button { modell.stummSchalten(c) } label: { kreisBild(stumm ? "bell.slash.fill" : "bell", "Stumm", aktiv: stumm) }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.borderless)
                     }
                     .padding(.top, 14)
                 }
@@ -139,6 +145,13 @@ struct ChatInfo: View {
         }
         .meldenAblauf($meldung)
         .blockierenFrage($blockZiel)
+        .navigationDestination(item: $kopfZiel) { z in
+            switch z {
+            case .suchen: ChatInfoSuche(modell: modell, g: g, cid: cid, springen: springen)
+            case .orte: ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .orte, springen: springen)
+            case .profil(let u): FremdesProfil(uid: u, ich: modell.ich)
+            }
+        }
     }
 
     /// Gruppe direkt auf der Info-Seite (chiGrpHTML): Name mit „Speichern“, Mitglieder (antippen = Profil), Admin fügt hinzu/entfernt
