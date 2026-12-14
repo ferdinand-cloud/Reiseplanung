@@ -65,6 +65,8 @@ struct KarteSeite: View {
     /// Flug angetippt (Web flPop)
     @State private var flugOffen: Flug?
     @State private var haltestelle: Haltestelle?
+    @State private var leihradStation: LeihradWahl?
+    @AppStorage("karte.leihrad") private var leihradAn = false
     /// Tageslinie geblättert (Web kvOff)
     @State private var linienVersatz = 0
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
@@ -213,7 +215,19 @@ struct KarteSeite: View {
 
     /// Bezirke des Reiseziels nahe der Kartenmitte (Web destNeed("nb") für DEST)
     func bezirkeLaden(immer: Bool = false) {
-        guard immer || bezirkeZeigen || !bezirkHervor.isEmpty, !welt, let r = modell.reise ?? vorschau, let k = steuerung.kamera, steuerung.breiteMeter < 150_000 else { return }
+        guard immer || bezirkeZeigen || !bezirkHervor.isEmpty, let z = naechstesZiel() else { return }
+        bezirkeModell.laden(schluessel: "\(z.0)|\(Int(z.1 * 100))|\(Int(z.2 * 100))", la: z.1, lo: z.2)
+    }
+
+    /// Leihräder am Ziel nahe der Kartenmitte (Web cbLoad mit DEST)
+    private func leihradLaden() {
+        guard leihradAn, oepnvZeigen, let z = naechstesZiel() else { return }
+        LeihradModell.shared.laden(schluessel: "\(z.0)|\(Int(z.1 * 100))|\(Int(z.2 * 100))", name: z.0, la: z.1, lo: z.2)
+    }
+
+    /// Reiseziel nahe der Kartenmitte (Web DEST), nur bei Stadt-Ausschnitt
+    private func naechstesZiel() -> (String, Double, Double)? {
+        guard !welt, let r = modell.reise ?? vorschau, let k = steuerung.kamera, steuerung.breiteMeter < 150_000 else { return nil }
         let ziele = r.ziele.compactMap { z -> (String, Double, Double)? in
             guard let la = z.breite, let lo = z.laenge else { return nil }
             return (z.name, la, lo)
@@ -222,8 +236,8 @@ struct KarteSeite: View {
             let dx = (lo - k.laenge) * cos(k.breite * .pi / 180), dy = la - k.breite
             return dx * dx + dy * dy
         }
-        guard let z = ziele.min(by: { abstand($0.1, $0.2) < abstand($1.1, $1.2) }), abstand(z.1, z.2) < 0.25 else { return }
-        bezirkeModell.laden(schluessel: "\(z.0)|\(Int(z.1 * 100))|\(Int(z.2 * 100))", la: z.1, lo: z.2)
+        guard let z = ziele.min(by: { abstand($0.1, $0.2) < abstand($1.1, $1.2) }), abstand(z.1, z.2) < 0.25 else { return nil }
+        return z
     }
 
     /// Laufende Reise: heute; sonst alle Tage
@@ -244,6 +258,8 @@ struct KarteSeite: View {
                       bezirke: bezirkeModell.stand,
                       bezirkeZeigen: bezirkeZeigen && !welt,
                       bezirkeHervor: welt ? [] : BezirkeModell.menge(bezirkHervor),
+                      leihrad: LeihradModell.shared.stand,
+                      leihradZeigen: leihradAn && oepnvZeigen && !welt,
                       oepnvZeigen: oepnvZeigen && !welt,
                       oepnvAus: KartenFilter.menge(oepnvAus),
                       orteAus: KartenFilter.menge(orteAus),
@@ -251,12 +267,14 @@ struct KarteSeite: View {
                           suchZiel = OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat)
                       },
                       haltestelleGetippt: { haltestelle = $0 },
+                      leihradGetippt: { leihradStation = LeihradWahl(id: $0) },
                       kameraFertig: {
                           let b = steuerung.breiteMeter
                           FreundeStandort.shared.kartenBreite = b
                           // nur bei deutlicher Änderung neu bündeln (sonst zeichnet jede kleine Bewegung alle Marken neu)
                           if abs(log2(max(1, b) / max(1, kartenBreiteM))) > 0.4 { kartenBreiteM = b }
                           bezirkeLaden()
+                          leihradLaden()
                       },
                       langGedrueckt: welt ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) },
                       kannVerschieben: { id in kannZiehen(id) },
@@ -283,6 +301,17 @@ struct KarteSeite: View {
                     .allowsHitTesting(false)
             }
             .onChange(of: bezirkeZeigen) { _, an in if an { bezirkeLaden() } }
+            .onChange(of: leihradAn) { _, an in if an { leihradLaden() } }
+            .task {
+                // Live-Stand der Leihräder jede Minute, solange die Karte sichtbar ist (Web setInterval 30 s, Abruf ab 60 s)
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(60))
+                    if leihradAn && oepnvZeigen && !welt { LeihradModell.shared.statusLaden() }
+                }
+            }
+            .sheet(item: $leihradStation) { w in
+                LeihradBlatt(id: w.id).presentationDetents([.height(330)])
+            }
             // Ort der Grundkarte oder Suchtreffer: Ortskarte wie Web poiCard
             .sheet(item: $suchZiel) { t in
                 OrtTrefferBlatt(treffer: t, modell: modell, tag: tag) { text in meldung = UntenMeldung(text, symbol: "mappin.and.ellipse") }
@@ -879,4 +908,9 @@ extension KarteSeite {
 nonisolated struct ReiseAufKarteZiel: Equatable, Sendable {
     let reise: String
     let tag: String?
+}
+
+/// Gewählte Leihrad-Station (Blatt)
+struct LeihradWahl: Identifiable {
+    let id: String
 }

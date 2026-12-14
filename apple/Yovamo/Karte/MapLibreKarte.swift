@@ -167,6 +167,9 @@ struct MapLibreKarte: UIViewRepresentable {
     var bezirke: Bezirke.Stand?
     var bezirkeZeigen = false
     var bezirkeHervor: Set<String> = []
+    /// Kartenmenü ÖPNV ⌄ › Leihrad: Stationen mit Live-Stand (LeihradModell)
+    var leihrad: Leihrad.Stand?
+    var leihradZeigen = false
     /// ÖPNV-Linien der Linienkarte (Kartenmenü „ÖPNV“)
     var oepnvZeigen = false
     /// Kartenmenü ÖPNV ⌄: ausgeschaltete Verkehrsmittel (LinienkarteEbene.arten)
@@ -177,6 +180,7 @@ struct MapLibreKarte: UIViewRepresentable {
     var ortGetippt: (String, Double, Double, String) -> Void = { _, _, _, _ in }
     /// Tipp auf eine Station der Linienkarte (Web dstAt → rtCard)
     var haltestelleGetippt: (Haltestelle) -> Void = { _ in }
+    var leihradGetippt: (String) -> Void = { _ in }
     var kameraFertig: () -> Void = {}
     /// Leere Karte lange halten (Web lpFire, 750 ms): Lage des Fingers; nil = abgeschaltet (z. B. Welt-Ansicht)
     var langGedrueckt: ((Double, Double) -> Void)?
@@ -235,6 +239,7 @@ struct MapLibreKarte: UIViewRepresentable {
         private var oepnvAusGezeigt: Set<String> = []
         private var orteAusGezeigt: Set<String> = []
         private var bezirkeGezeigt: String?
+        private var leihradGezeigt: (Leihrad.Stand?, Bool)?
         func linienAbgleichen(_ m: MLNMapView) {
             guard stilFertig, let e = eltern else { return }
             oepnvGezeigt = e.oepnvZeigen
@@ -279,6 +284,10 @@ struct MapLibreKarte: UIViewRepresentable {
                 let k = o.coordinate
                 let gruppe = OrteEbene.gruppe(klasse: o.attribute(forKey: "class") as? String, unter: o.attribute(forKey: "subclass") as? String)
                 eltern?.ortGetippt(name, k.latitude, k.longitude, gruppe == "food" ? "shop" : gruppe)
+                return
+            }
+            if f.isEmpty, eltern?.leihradZeigen == true, let id = LeihradEbene.station(m, bei: p) {
+                eltern?.leihradGetippt(id)
                 return
             }
             if f.isEmpty, eltern?.oepnvZeigen == true, let h = LinienkarteEbene.station(m, bei: p) {
@@ -390,6 +399,10 @@ struct MapLibreKarte: UIViewRepresentable {
                     let namen = stil.layers.first { $0 is MLNSymbolStyleLayer }?.identifier
                     BezirkeEbene.abgleichen(stil, stand: e.bezirke, an: e.bezirkeZeigen, hervor: e.bezirkeHervor, unter: namen)
                 }
+            }
+            if stilFertig, let e = eltern, let stil = m.style, leihradGezeigt.map({ $0.0 != e.leihrad || $0.1 != e.leihradZeigen }) ?? true {
+                leihradGezeigt = (e.leihrad, e.leihradZeigen)
+                LeihradEbene.abgleichen(stil, stand: e.leihrad, an: e.leihradZeigen)
             }
             guard stilFertig, let e = eltern, gezeichnet != e.inhalt, let stil = m.style else { return }
             gezeichnet = e.inhalt
@@ -578,6 +591,7 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
     func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
         ebenenAnlegen(style)
         bezirkeGezeigt = nil
+        leihradGezeigt = nil
         stilFertig = true
         mindestZoom(mapView)
         anwenden(mapView)

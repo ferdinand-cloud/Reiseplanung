@@ -858,6 +858,8 @@ struct KartenEbenenBlatt: View {
     @AppStorage("karte.alleOrte") private var alleOrte = false
     @AppStorage("karte.orte") private var orte = false
     @AppStorage("karte.bezirke") private var bezirke = false
+    /// Leihrad-Stationen (Web „Bike Share“ in der ÖPNV-Gruppe, standardmäßig aus)
+    @AppStorage("karte.leihrad") private var leihrad = false
     /// 3D gesperrt: Kippen mit zwei Fingern aus (Web k23dlock)
     @AppStorage("karte.kippenAus") private var kippenAus = false
     @AppStorage("karte.oepnvAus") private var oepnvAus = ""
@@ -886,7 +888,7 @@ struct KartenEbenenBlatt: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: 3), spacing: 16) {
                         mitAuswahl(schalter("tram", "ÖPNV", $oepnv), titel: "Verkehrsmittel", liste: $oepnvAus,
                                    eintraege: LinienkarteEbene.arten.map { ($0.1.joined(separator: "+"), $0.0, "tram") },
-                                   weitere: oepnvLinien)
+                                   weitere: oepnvLinien, zusatz: ("Leihrad", "bicycle", $leihrad))
                         mitAuswahl(schalter("bookmark", "Gemerkt", $gemerkt), titel: "Kategorien", liste: $gemerktAus,
                                    eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) })
                         schalter("checkmark", "Besucht & Fotospots", $besucht)
@@ -1006,7 +1008,8 @@ struct KartenEbenenBlatt: View {
     }
 
     private func mitAuswahl(_ knopf: some View, titel: String, liste: Binding<String>, eintraege: [(String, String, String)],
-                            weitere: (String, [(String, String, String)])? = nil) -> some View {
+                            weitere: (String, [(String, String, String)])? = nil,
+                            zusatz: (String, String, Binding<Bool>)? = nil) -> some View {
         let aus = KartenFilter.menge(liste.wrappedValue)
         return knopf.overlay(alignment: .top) {
             Menu {
@@ -1021,6 +1024,10 @@ struct KartenEbenenBlatt: View {
                             liste.wrappedValue = KartenFilter.text(an ? aus.subtracting(teile) : aus.union(teile))
                         })) { Label(e.1, systemImage: e.2) }
                         .menuActionDismissBehavior(.disabled)
+                    }
+                    if let zusatz {
+                        Toggle(isOn: zusatz.2) { Label(zusatz.0, systemImage: zusatz.1) }
+                            .menuActionDismissBehavior(.disabled)
                     }
                 }
                 if let weitere {
