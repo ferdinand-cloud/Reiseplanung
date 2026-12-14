@@ -120,7 +120,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Wischen links → rechts | Zeile | – (nur bei Stopps im Plan) | – | ⚠️ iPhone: „Einplanen“/„Zurück zu Gemerkt“ (Apple-Geste, Zusatz) |
 | Halten | Zeile | – | – | ⚠️ iPhone Kontextmenü: Auf der Karte zeigen · Einplanen · Zurück zu Gemerkt · Löschen |
 | Suche | Feld | filtert nach Name/Adresse; × leert | `17` · sclear · C | ✅ |
-| + | rechts oben | neuer gemerkter Ort (Formular: Name, Kategorie, Adresse/„Auf der Karte wählen“, Notiz, Liste) | `17` · newwish/wishForm · C | ⚠️ iPhone „Ort suchen und merken“ (Suche statt Formular) |
+| + | rechts oben | neuer gemerkter Ort (Formular: Name, Kategorie, Adresse/„Auf der Karte wählen“, Notiz, Liste) | `17` · newwish/wishForm · C | ✅ 14.12. „+“ als Menü: **Ort suchen** (Apples Suche, Zusatz) · **Eigenen Ort eintragen** = Formular wie Web (`Gemerkt/OrtMerkenFormular.swift`: Name, Kategorie, Liste, Adresse, Lage per Link/Koordinaten, Notiz; ohne Lage wird die Adresse bei Apple gesucht; Kern `OrtEingabe`); „Auf der Karte wählen“ fehlt – ⚠️ |
 | Leer/gefiltert leer | Liste | „Nichts gefunden“ + **Filter zurücksetzen** | `17` · wreset · C | ✅ |
 | Auf Tage verteilen | Aktion | Bereich von unten: Vorschlag je Tag nach Nähe (`dsPlan`), **Übernehmen** | `17` · dsopen/dsapply · C | ✅ `GemerktBlaetter.swift` |
 | Angezeigte teilen | Aktion | Link `#liste=…` (Orte stecken komprimiert im Link, kein Server) | `17` · lkShare · C | ✅ |

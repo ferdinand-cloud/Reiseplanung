@@ -102,3 +102,30 @@ struct ListeEmpfangenWahl: Identifiable {
     let id = UUID()
     let geteilt: GemerktTeilen.Geteilt
 }
+
+/// Kurze Erfolgsmeldung oben (wie `toast` der Web-App, Symbol Lesezeichen), verschwindet nach 2,5 s
+struct GemerktHinweis: ViewModifier {
+    @Binding var text: String?
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .top) {
+            if let t = text {
+                Label(t, systemImage: "bookmark.fill")
+                    .font(.system(size: 14.5, weight: .medium))
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .glassEffect(.regular, in: Capsule())
+                    .padding(.top, 8).padding(.horizontal, 16)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .task(id: t) {
+                        try? await Task.sleep(for: .seconds(2.5))
+                        withAnimation(.smooth) { text = nil }
+                    }
+                    .onTapGesture { withAnimation(.smooth) { text = nil } }
+            }
+        }
+        .animation(.smooth, value: text)
+    }
+}
+
+extension View {
+    func gemerktHinweis(_ text: Binding<String?>) -> some View { modifier(GemerktHinweis(text: text)) }
+}

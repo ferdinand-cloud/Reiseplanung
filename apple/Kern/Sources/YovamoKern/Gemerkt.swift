@@ -473,3 +473,33 @@ public enum GemerktTeilen {
         "„\(name)“ – \(anzahl) \(anzahl == 1 ? "Ort" : "Orte") in Yovamo"
     }
 }
+
+// MARK: - Formular „Ort merken“ (`wishForm`)
+
+public enum OrtEingabe {
+    public enum Lageergebnis: Sendable, Equatable { case leer, lage(Lage), unbekannt }
+
+    /// Feld „Lage auf der Karte“ (`parseLoc`): langer Google-Maps-Link oder „40.7580, -73.9855“; leer erlaubt
+    public static func lage(_ s: String) -> Lageergebnis {
+        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return .leer }
+        if let l = OrteDatei.lageAusLink(t) { return .lage(l) }
+        let teile = t.split(whereSeparator: { $0 == "," || $0 == ";" }).map { $0.trimmingCharacters(in: .whitespaces) }
+        if teile.count == 2, let la = Double(teile[0]), let lo = Double(teile[1]), abs(la) <= 90, abs(lo) <= 180 {
+            return .lage(Lage(breite: la, laenge: lo))
+        }
+        return .unbekannt
+    }
+
+    /// Eintrag wie `wForm` (`own: 1`, Name ≤ 80, Notiz ≤ 200, Adresse ≤ 120); nil = Name fehlt
+    public static func eintrag(name: String, kategorie: String, liste: String?, adresse: String, notiz: String, lage: Lage?) -> JSONWert? {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty else { return nil }
+        var p: [String: JSONWert] = ["own": .zahl(1), "n": .text(String(n.prefix(80))), "c": .text(kategorie.isEmpty ? "sight" : kategorie),
+                                     "list": liste.map(JSONWert.text) ?? .null,
+                                     "note": .text(String(notiz.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))),
+                                     "addr": .text(String(adresse.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120)))]
+        if let lage { p["la"] = .zahl(lage.breite); p["lo"] = .zahl(lage.laenge) }
+        return .objekt(p)
+    }
+}

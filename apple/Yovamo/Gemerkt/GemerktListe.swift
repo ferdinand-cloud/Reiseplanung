@@ -46,6 +46,9 @@ struct GemerktListe: View {
         }
     }
     @State private var sucheOffen = false
+    @State private var formularOffen = false
+    /// Erfolgsmeldung (Web `toast`)
+    @State private var hinweis: String?
     @State private var verteilenOffen = false
     @State private var zieleOffen = false
     @State private var zieleSeite = false
@@ -129,6 +132,15 @@ struct GemerktListe: View {
                     reiseAendern(.unterkunftSpeichern(e), modell, frage: $frage, meldung: $meldung)
                 }
             }
+            .sheet(isPresented: $formularOffen) {
+                OrtMerkenFormular(listen: listen, umgebung: umgebung) { e in
+                    guard let modell else { return "In der Vorschau wird nichts gespeichert." }
+                    let id = ReiseBearbeiten.neueId("w")
+                    if let f = await modell.aendern(.ortAnlegen(id: id, eintrag: e, tag: nil)) { return f }
+                    hinweis = "\(e["n"]?.text ?? "Ort") ist gemerkt"
+                    return nil
+                }
+            }
             .sheet(isPresented: $sucheOffen) {
                 OrtSucheAnsicht(titel: "Ort merken", umgebung: umgebung) { t in merken(t) }
             }
@@ -147,7 +159,7 @@ struct GemerktListe: View {
                 Text("„\(o.name)“ wird aus der Reise entfernt.")
             }
             .sheet(item: $geteilteListe) { w in
-                ListeEmpfangenBlatt(geteilt: w.geteilt, modell: modell) { meldung = $0 }
+                ListeEmpfangenBlatt(geteilt: w.geteilt, modell: modell) { hinweis = $0 }
             }
             .onChange(of: suche) {
                 // Link einer geteilten Liste in die Suche eingefügt (Web `lkCheck`)
@@ -157,6 +169,7 @@ struct GemerktListe: View {
                 case .keinLink: break
                 }
             }
+            .gemerktHinweis($hinweis)
             .speicherMeldung($meldung)
             .rueckfrage($frage, meldung: $meldung, modell: modell)
         }
@@ -179,12 +192,16 @@ struct GemerktListe: View {
             .padding(.horizontal, 14).frame(height: 44)
             .glassEffect(.regular.interactive(), in: Capsule())
             if kannAendern {
-                Button { sucheOffen = true } label: {
+                // Web „+“ = Formular „Ort merken“ (`newwish`); iPhone zusätzlich Apples Ortssuche
+                Menu {
+                    Button { sucheOffen = true } label: { Label("Ort suchen", systemImage: "magnifyingglass") }
+                    Button { formularOffen = true } label: { Label("Eigenen Ort eintragen", systemImage: "square.and.pencil") }
+                } label: {
                     Image(systemName: "plus").fein(18).frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: Circle())
-                .accessibilityLabel("Ort suchen und merken")
+                .accessibilityLabel("Ort merken")
             }
             Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                 .buttonStyle(.glass).buttonBorderShape(.circle)

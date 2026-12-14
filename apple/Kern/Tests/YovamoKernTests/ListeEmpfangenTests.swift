@@ -55,3 +55,23 @@ struct ListeEmpfangenTests {
         #expect(o["lists"]?.liste?.count == 2)
     }
 }
+
+@Suite("Formular Ort merken")
+struct OrtEingabeTests {
+    @Test func lage() {
+        #expect(OrtEingabe.lage("") == .leer)
+        #expect(OrtEingabe.lage("40.7580, -73.9855") == .lage(Lage(breite: 40.758, laenge: -73.9855)))
+        #expect(OrtEingabe.lage("https://www.google.com/maps/place/X/@48.13,11.57,15z") == .lage(Lage(breite: 48.13, laenge: 11.57)))
+        #expect(OrtEingabe.lage("irgendwo") == .unbekannt)
+        #expect(OrtEingabe.lage("95, 10") == .unbekannt)
+    }
+
+    @Test func eintrag() {
+        #expect(OrtEingabe.eintrag(name: "  ", kategorie: "", liste: nil, adresse: "", notiz: "", lage: nil) == nil)
+        let e = OrtEingabe.eintrag(name: " Joe’s Pizza ", kategorie: "essen", liste: "l_main", adresse: "51 Grove St", notiz: "", lage: nil)
+        #expect(e?["n"]?.text == "Joe’s Pizza")
+        #expect(e?["own"]?.zahl == 1)
+        #expect(e?["la"] == nil)
+        #expect(e?["list"]?.text == "l_main")
+    }
+}
