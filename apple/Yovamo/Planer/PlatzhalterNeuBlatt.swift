@@ -24,7 +24,7 @@ struct PlatzhalterNeuBlatt: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
-                    HStack(spacing: 4) {
+                    HStack(alignment: .top, spacing: 4) {
                         ForEach(PlatzhalterVorlage.alle) { v in
                             Button { vorlage = v.id } label: { vorlageKnopf(v) }
                                 .buttonStyle(.plain)
@@ -120,11 +120,13 @@ struct PlatzhalterNeuBlatt: View {
                 .foregroundStyle(an ? .white : Farbe.text)
                 .frame(width: 50, height: 50)
                 .background(an ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(uiColor: .secondarySystemGroupedBackground)), in: Circle())
-            Text(v.name)
+            // Web trennt lange Namen („Abend-programm“): weiches Trennzeichen, zwei Zeilen statt Verkleinern
+            Text(v.name.replacingOccurrences(of: "programm", with: "\u{00AD}programm"))
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Farbe.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())

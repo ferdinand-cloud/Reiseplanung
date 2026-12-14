@@ -183,8 +183,9 @@ struct UnterkuenfteSeite: View {
                         Text(h.name.isEmpty ? "Unterkunft" : h.name).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Farbe.text)
                         Text("\(Datum.kurz(h.von)) – \(Datum.kurz(h.bis)) · \(Datum.naechteText(max(0, Datum.naechte(h.von, h.bis))))")
                             .font(.system(size: 14)).foregroundStyle(Farbe.leise)
+                            .lineLimit(1).minimumScaleFactor(0.85) // Web: eine Zeile
                         let ci = [h.checkIn.map { "Check-in \($0)" }, h.checkOut.map { "Check-out \($0)" }].compactMap { $0 }
-                        if !ci.isEmpty { Text(ci.joined(separator: " · ")).font(.system(size: 14)).foregroundStyle(Farbe.leise) }
+                        if !ci.isEmpty { Text(ci.joined(separator: " · ")).font(.system(size: 14)).foregroundStyle(Farbe.leise).lineLimit(1).minimumScaleFactor(0.85) }
                     }
                     Spacer(minLength: 4)
                 }
