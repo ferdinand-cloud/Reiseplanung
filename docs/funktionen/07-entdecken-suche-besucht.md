@@ -21,7 +21,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Video | Ton an/aus, Tipp = Pause | `06` · dcvsnd/dcvtap · C | ➖ Videos gibt es nur in den Web-Beispielen („Beispiele einblenden“, dcDemo); echte Beiträge haben kein Video |
 | Herunterziehen | aktualisieren (zieht auch auf Fotos) | `06` · T | ✅ `EntdeckenSeite` (.refreshable, fragt öffentliche Empfehlungen neu ab; Freunde laufen live) |
 | Wo / Quelle / Kategorie | Auswahl-Menüs | `06` · dcscopeset/dcsrc/dccat · C | ✅ |
-| Freunde nach Tipps fragen | Bereich „Tipps holen“ (05 › 5.6) | `08` · askopen · C | ❌ (Blatt beim Chat-Thread angefragt, Einstieg im Entdecken folgt) |
+| Freunde nach Tipps fragen | Bereich „Tipps holen“ (05 › 5.6) | `08` · askopen · C | ✅ im leeren Entdecken einer Reise (`Entdecken/EntdeckenSeite.swift` → `TippsHolenBlatt`), dazu „Inspiration“ |
 | Stories | 06 › 6.7 | `09d` · C | ✅ |
 | Live | Neues ohne Neuladen | `06` · onSnapshot · C | ✅ prüfen |
 
@@ -117,4 +117,4 @@ Sichtbarkeit je Ort: **Privat · Reise** (Standard) **· Freunde · Alle** (mit 
 2. Suche (Leiste): Personen, Reisen, Orte aus allen Reisen, Empfehlungen – prüfen
 3. Ziele: Liste importieren, Link/Name einfügen, Ziel teilen – ❌
 4. ~~Veröffentlichen: Freigabe an einzelne Personen~~ erledigt 13.12. (Orte; Notiz/Foto einzeln folgt bei Bedarf)
-5. Entdecken: ~~Herunterziehen~~ erledigt, Video entfällt (nur Web-Beispiele), Tipps holen beim Chat-Thread angefragt
+5. Entdecken: ~~Herunterziehen~~ erledigt, Video entfällt (nur Web-Beispiele), ~~Tipps holen~~ ✅ 14.12.
