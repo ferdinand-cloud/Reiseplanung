@@ -145,6 +145,8 @@ public enum ReiseAenderung: Sendable, Equatable {
     case unterkunftEntfernen(id: String, neueOrtId: String)
     /// Reise löschen = Papierkorb für alle (`pfdel`: `arch` = Zeitpunkt, wiederherstellbar unter „Gelöschte Reisen“)
     case loeschen
+    /// Gelöschte Reise wiederherstellen (`triprestore`: `arch` entfernen) – erscheint wieder für alle Mitreisenden
+    case wiederherstellen
     /// Titelbild (`coverSave`): Foto-ID, Buchstaben (Farbe bleibt) oder nil = automatisch (neuestes Foto)
     case titelbild(foto: String?, buchstaben: Bool)
     /// Selbst gesetzten Ort umbenennen (`rename`, nur wenn `canRename`)
