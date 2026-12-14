@@ -195,7 +195,7 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 | Element | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
 | Eintrag antippen | Ort-Detail mit Fotos/Notiz/Kommentaren | `18` · jopen · T | ✅ |
-| Gruppe aufklappen | zeigt die Spots der Gruppe | `18` · jgtoggle · C | ❌ |
+| Gruppe aufklappen | zeigt die Spots der Gruppe | `18` · jgtoggle · C | ✅ `TagesplanSeite.swift` (Ansicht: Gruppe am Tag ab zwei erledigten Spots zugeklappt, Kopf mit ⌄ antippen) 14.12. |
 | Erledigte ausblenden | Schalter | `18` · hidedone · T („Ansicht: Tagesablauf …“) | ✅ `TagesplanSeite.swift` (erledigteAusblenden, in der Ansicht oben im Plan) 13.12. |
 | Alle Tage | je Tag Kopf (Tipp = Tag öffnen), Highlight, Erledigtes, Notizen | `16` · renderAllDays · T | ⚠️ prüfen |
 
@@ -205,7 +205,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Gruppenkopf im Plan + bearbeiten | `17c-gruppen.js` · C | ⚠️ Kopf (Symbol, Name, „n Spots“) ✅ `TagesplanSeite.swift` planEintraege 13.12.; Bearbeiten (Stift) ❌ |
+| Gruppenkopf im Plan + bearbeiten | `17c-gruppen.js` · C | ✅ Kopf (Symbol, Name, „n Spots“) `TagesplanSeite.swift` planEintraege 13.12.; Stift → `GruppeAmTagBlatt` (Name, Spots an/aus, „Speichern · n Spots“, „Gruppe auflösen“ rot mit Rückfrage; Kern `.tagesGruppe`/`.tagesGruppeAufloesen` wie dgSave/dgDel) 14.12.; Ortskarte › Mehr › „Am Tag gruppieren“ (dgpick) 14.12. |
 | Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ⚠️ Auf Tag legen ✅ (`GruppeEinplanenBlatt.swift`, „Ort hinzufügen“ › Gruppe einplanen; Kern `gruppeAufTag` wie gtSave) 13.12.; Übernehmen aus dem Chat ✅ (`Chat/ChatGesten.swift` GruppeUebernehmenBlatt, Kern `ReiseAenderung.gruppeZuordnen`) 14.12.; Vorschlag, Schicken in den Chat ❌ |
 
 ---
@@ -223,8 +223,8 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
 10. ~~Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus~~ ⚠️ 14.12. im ⋯ des kompakten Plans (Karte); offen: auch im Tag-Menü des Planers
 11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste offen (Thread Wunschliste)
-12. Gemerkt: Ordnen nach Bezirk/Gruppe, Filter Bezirke/Gruppe/Liste, Link-Liste empfangen, „Als Hotel übernehmen“ – ❌/⚠️
-13. Gruppen am Tag – ⚠️ Kopf + auf Tag legen ✅ 13.12.; offen: Bearbeiten, Vorschlag, im Chat teilen/übernehmen
-14. Tagesablauf: Gruppen aufklappbar – ❌
+12. Gemerkt: Ordnen nach Bezirk/Gruppe, Filter Bezirke/Gruppe/Liste, Link-Liste empfangen – ❌/⚠️; „Als Hotel übernehmen“ ✅ 14.12. (Ortskarte › Mehr)
+13. Gruppen am Tag – ⚠️ Kopf + auf Tag legen ✅ 13.12.; Bearbeiten/Auflösen + „Am Tag gruppieren“ ✅ 14.12.; Übernehmen aus dem Chat ✅ 14.12. (Chat-Thread); offen: Vorschlag, Schicken in den Chat
+14. ~~Tagesablauf: Gruppen aufklappbar~~ ✅ 14.12.
 15. ~~Tageslinie „+n“ blättern, Tipp neben den kompakten Plan schließt~~ ✅ 14.12. (Blättern + Wischen; Plan ist ein iOS-Popover, Tipp daneben schließt)
 16. ~~Hinweis „Reiseziele eintragen“ bei Reise ohne Ziele~~ ✅ 14.12.

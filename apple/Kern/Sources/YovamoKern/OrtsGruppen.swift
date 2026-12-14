@@ -179,3 +179,69 @@ extension ReiseBearbeiten {
         return out
     }
 }
+
+extension Reise {
+    /// Mitglieder einer Gruppe am Tag (`dgMembers`): Stopps des Tages, deren Ort (bzw. Ursprungsort) in der Gruppe ist
+    public func tagesGruppeMitglieder(_ k: String, _ gid: String) -> [String] {
+        (roh["order"]?[k]?.liste ?? []).compactMap(\.text).filter { id in
+            guard let p = orte[id], p.art != "hotel" else { return false }
+            let w = orte[p.unterortVon ?? id] ?? p
+            return gruppenIds(w).contains(gid)
+        }
+    }
+}
+
+extension ReiseBearbeiten {
+    /// Spots am Tag gruppieren bzw. Gruppe am Tag speichern (`dgSave`): Gruppe gleichen Namens wiederverwenden,
+    /// sonst `groups[neueGruppe] = {n, k:"o"}`; gewählte Spots in die Gruppe, abgewählte Spots des Tages heraus;
+    /// gewählte rücken an die Stelle des ersten zusammen; `dg[Tag][gid] = 1`.
+    static func tagesGruppeSpeichern(_ o: inout O, _ k: String, _ gid0: String?, _ name: String, _ neueGruppe: String, _ ids: [String]) {
+        let nm = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+        let liste = ordnung(o)[k] ?? []
+        let sel = liste.filter { ids.contains($0) && ort(o, $0) != nil && !istHotelStopp(o, $0) }
+        guard sel.count >= 2, !nm.isEmpty else { return }
+        var gruppen = o["groups"]?.objekt ?? [:]
+        var gid = ""
+        if let g = gid0, var alt = gruppen[g]?.objekt {
+            gid = g
+            if alt["n"]?.text != nm { alt["n"] = .text(nm); gruppen[g] = .objekt(alt) }
+        } else if let ex = gruppen.sorted(by: { $0.key < $1.key }).first(where: { ($0.value["n"]?.text ?? "").lowercased() == nm.lowercased() }) {
+            gid = ex.key
+        } else {
+            gid = neueGruppe
+            gruppen[gid] = .objekt(["n": .text(nm), "k": .text("o")])
+        }
+        o["groups"] = .objekt(gruppen)
+        for id in liste where ort(o, id) != nil && !istHotelStopp(o, id) {
+            gruppeSetzen(&o, wurzel(o, id), gid, sel.contains(id))
+        }
+        guard let erster = liste.firstIndex(where: { sel.contains($0) }) else { return }
+        let rest = liste.filter { !sel.contains($0) }
+        let vorher = liste.prefix(erster).filter { !sel.contains($0) }.count
+        setzeOrdnung(&o, k, Array(rest.prefix(vorher)) + sel + Array(rest.dropFirst(vorher)))
+        var dg = o["dg"]?.objekt ?? [:]
+        var t = dg[k]?.objekt ?? [:]
+        t[gid] = .zahl(1)
+        dg[k] = .objekt(t)
+        o["dg"] = .objekt(dg)
+    }
+
+    /// Gruppe am Tag auflösen (`dgDel`): nur die Überschrift `dg[Tag][gid]` fällt weg, Spots bleiben
+    static func tagesGruppeAufloesen(_ o: inout O, _ k: String, _ gid: String) {
+        guard var dg = o["dg"]?.objekt, var t = dg[k]?.objekt else { return }
+        t[gid] = nil
+        dg[k] = t.isEmpty ? nil : .objekt(t)
+        o["dg"] = .objekt(dg)
+    }
+
+    /// Ort in Gruppe aufnehmen/entfernen (`dgSetIn` + `setGids`: ein Eintrag als Text, mehrere als Liste)
+    static func gruppeSetzen(_ o: inout O, _ id: String, _ gid: String, _ an: Bool) {
+        guard var p = ort(o, id) else { return }
+        var a: [String] = p["g"]?.liste?.compactMap(\.text) ?? (p["g"]?.text).map { [$0] } ?? []
+        let drin = a.contains(gid)
+        if an == drin { return }
+        if an { a.append(gid) } else { a.removeAll { $0 == gid } }
+        p["g"] = a.isEmpty ? nil : a.count == 1 ? .text(a[0]) : .liste(a.map { .text($0) })
+        eintragSetzen(&o, "places", id, .objekt(p))
+    }
+}
