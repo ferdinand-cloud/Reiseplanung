@@ -45,7 +45,7 @@ extension View {
             case .blockiert: BlockiertSeite()
             case .mitteilungen: MitteilungenEinstellungen()
             case .app: AppEinstellungen()
-            case .daten: DatenEinstellungen()
+            case .daten: DatenEinstellungen(uid: uid)
             case .hilfe: HilfeEinstellungen()
             }
         }
@@ -180,12 +180,12 @@ struct AppEinstellungen: View {
 }
 
 struct DatenEinstellungen: View {
+    let uid: String
+
     var body: some View {
         List {
             Section {
-                EinstellungsZeile(titel: "Alle Daten herunterladen", symbol: "arrow.down.to.line",
-                                  unter: "Reisen, eigene Fotos, Chats, Profil, Freunde, Mitteilungen als eine Datei – noch nicht verfügbar, bitte in der Web-App")
-                    .opacity(0.55)
+                AlleDatenZeile(uid: uid)   // DatenExport.swift (dlAllData)
             } footer: {
                 Text("Deine Reisen, Fotos und Chats liegen in deinem Konto und sind auf jedem Gerät gleich.")
             }

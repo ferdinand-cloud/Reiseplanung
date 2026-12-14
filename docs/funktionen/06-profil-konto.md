@@ -73,7 +73,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Mitteilungen: Push an/aus + Arten (`pushset/pushpv/ntkopen`), stumme Chats „Wieder an“ | `08g`/`09` · C | ⚠️ Push erst mit Apple-Konto |
 | App und Karte: Erscheinungsbild (hell/dunkel/auto), Einheiten, Karte (3D beim Hineinzoomen, Navigation in 3D, Fahrtrichtung), Entdecken-Quellen/Beispiele, Story-Dauer, Story-Archiv | `09` · theme/unit/mapset/dcsrcset/dcdemoset/stdur/staropen · C | ✅ „App und Karte“ (Navigation-Schalter ➖) |
 | Offline und Speicher, Gerätezugriff | `09` · C | ⚠️ `GeraetEinstellungen.swift`: Gerätezugriff ✅ (Standort, Kamera, Fotos, Mikrofon, Link in die iPhone-Einstellungen); Speicher: Fotos-Zwischenspeicher mit Größe und Leeren ✅, Offline-Karten/Stadtpakete „noch nicht verfügbar“ (Offline in apple/LUECKEN.md) |
-| Daten: Plan als Datei sichern / Sicherung laden, Alle Daten herunterladen, Fehlerprotokoll (Kopieren, Leeren, automatisch senden), Datenmüll prüfen | `09`/`05` · export/dlall/err*/muell* · C | ⚠️ „Daten“ prüfen |
+| Daten: Plan als Datei sichern / Sicherung laden, Alle Daten herunterladen, Fehlerprotokoll (Kopieren, Leeren, automatisch senden), Datenmüll prüfen | `09`/`05` · export/dlall/err*/muell* · C | ⚠️ „Alle Daten herunterladen“ ✅ (`Profil/DatenExport.swift`, JSON wie dlAllData, über das Teilen-Blatt); Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen nur in der Web-App (Laden überschreibt Reisen, bewusst nicht in der App) |
 | Hilfe und Feedback (Art, senden; Eingegangenes für Admin), Meldungen (Admin), App-Demo, Version | `09`/`09n` · fb*/rep*/demo · C | ⚠️ Feedback senden ✅ `Feedback.swift` (Frage/Fehler/Idee, feedback/{id}); Eingegangenes/Meldungen (Admin) und App-Demo nur Web; Version ✅ |
 | Transitland-Schlüssel | `09` · tl* · C | ➖ |
 | Nutzungsbedingungen nachträglich | `09` · C | ✅ `Konto/Nutzungsbedingungen` |
@@ -122,7 +122,7 @@ Melden (Grund wählen) für Profil, Kommentar, Nachricht, Foto; Blockieren (Rüc
 
 1. ~~Mitteilungen: Reiter nach Art, Löschen mit Rückgängig~~ – erledigt 13.12. (iPhone)
 2. Einstellungen: ~~Gerätezugriff~~, ~~Zwischenspeicher~~ erledigt 13.12.; Offline-Karten/Stadtpakete offen (Offline-Thema)
-3. Daten (Sicherung laden/sichern, alle Daten herunterladen, Fehlerprotokoll) – prüfen
+3. Daten: ~~alle Daten herunterladen~~ ✅ 14.12.; Sicherung laden/sichern, Fehlerprotokoll – nur Web (Entscheidung offen, ob nötig)
 4. ~~Hilfe und Feedback senden~~ erledigt 13.12.
 5. ~~Dein Reisejahr (Story), Status-Filter, Profil teilen per Link~~ erledigt 13.12.
 6. Push-Einstellungen – erst mit Apple-Konto

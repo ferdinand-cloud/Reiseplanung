@@ -482,6 +482,11 @@ extension ReiseBearbeiten {
             platzhalterNeu(&o, sid, k, st, n, tm, alts)
         case .platzhalterAlternative(let sid, let pid):
             platzhalterAlternative(&o, sid, pid)
+        case .platzhalterAbstimmung(let sid, let c, let m, let at):
+            guard var sl = ort(o, sid), sl["k"]?.text == "slot" else { return }
+            sl["vote"] = .objekt(["m": .text(m), "c": .text(c), "at": .zahl(Double(at))])
+            sl["vmu"] = nil
+            eintragSetzen(&o, "places", sid, .objekt(sl))
         case .platzhalterLoeschen(let sid):
             guard ort(o, sid)?["k"]?.text == "slot" else { return }
             if let k = tagVon(o, sid) { setzeOrdnung(&o, k, (ordnung(o)[k] ?? []).filter { $0 != sid }) }
