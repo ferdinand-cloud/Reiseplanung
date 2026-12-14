@@ -221,16 +221,21 @@ private struct EigeneReisen: View {
         let liste = beobachtet ? obs : (statusWahl.isEmpty ? eigene : eigene.filter { statusWahl.contains($0.status(heute: heute)) })
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
+                // Web `.pfo-chips`: Kapseln in einer Reihe, bei zu wenig Platz seitlich wischbar statt umbrechen
+                ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    Kapsel(text: "Alle", zahl: eigene.count, an: !beobachtet) { beobachtet = false }
+                    // Entscheidung Ferdinand 14.12. (Karte, Entwurf A): Status steckt im Alle-Knopf – „Alle 11 ⌄“ / „Aktuell 2 ⌄“
+                    if eigene.count > 1 || !statusWahl.isEmpty {
+                        statusMenue(eigene, heute: heute)
+                    } else {
+                        Kapsel(text: "Alle", zahl: eigene.count, an: !beobachtet) { beobachtet = false }
+                    }
                     Kapsel(text: "Beobachtet", zahl: obs.isEmpty ? nil : obs.count, an: beobachtet) { beobachtet = true }
                     NavigationLink(value: ZieleListeZiel()) { KapselText(text: "Ziele") }
                         .buttonStyle(.plain)
-                    if !beobachtet && (eigene.count > 1 || !statusWahl.isEmpty) {
-                        statusMenue(eigene, heute: heute)
-                    }
                 }
-                Spacer(minLength: 0)
+                }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 AnsichtUmschalter(ansicht: $ansicht)
             }
             .frame(minHeight: 52)
@@ -281,38 +286,43 @@ private struct EigeneReisen: View {
         }
     }
 
-    /// Status-Filter wie `pfStatMenu`: Alle · Aktuell · In Planung · Option · Abgeschlossen, mit Zahl
+    /// Alle-Knopf mit Status-Filter wie `pfStatMenu` (Mehrfachauswahl Aktuell · In Planung · Option · Abgeschlossen, je mit Zahl).
+    /// Beschriftung: „Alle 11“, ein Status „Aktuell 2“, mehrere „2 Status 5“; Wahl schaltet von Beobachtet zurück auf eigene Reisen.
     private func statusMenue(_ eigene: [ReiseKopf], heute: String) -> some View {
         let arten: [(ReiseKopf.Status, String)] = [(.jetzt, "Aktuell"), (.geplant, "In Planung"), (.option, "Option"), (.vorbei, "Abgeschlossen")]
-        let titel = statusWahl.isEmpty ? nil : statusWahl.count == 1 ? arten.first { statusWahl.contains($0.0) }?.1 : "\(statusWahl.count) Status"
+        let zahl: (ReiseKopf.Status) -> Int = { st in eigene.filter { $0.status(heute: heute) == st }.count }
+        let titel = statusWahl.isEmpty ? "Alle" : statusWahl.count == 1 ? (arten.first { statusWahl.contains($0.0) }?.1 ?? "Alle") : "\(statusWahl.count) Status"
+        let n = statusWahl.isEmpty ? eigene.count : statusWahl.reduce(0) { $0 + zahl($1) }
+        let an = !beobachtet
         return Menu {
-            Button { statusWahl = [] } label: {
-                if statusWahl.isEmpty { Label("Alle", systemImage: "checkmark") } else { Text("Alle") }
+            Button { statusWahl = []; beobachtet = false } label: {
+                if statusWahl.isEmpty { Label("Alle (\(eigene.count))", systemImage: "checkmark") } else { Text("Alle (\(eigene.count))") }
             }
+            Divider()
             ForEach(arten, id: \.0) { a in
-                let n = eigene.filter { $0.status(heute: heute) == a.0 }.count
+                let k = zahl(a.0)
                 Button {
+                    beobachtet = false
                     if statusWahl.contains(a.0) { statusWahl.remove(a.0) } else { statusWahl.insert(a.0) }
                 } label: {
-                    if statusWahl.contains(a.0) { Label("\(a.1) (\(n))", systemImage: "checkmark") } else { Text("\(a.1) (\(n))") }
+                    if statusWahl.contains(a.0) { Label("\(a.1) (\(k))", systemImage: "checkmark") } else { Text("\(a.1) (\(k))") }
                 }
             }
         } label: {
-            if let titel {
-                HStack(spacing: 4) { Text(titel); Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)) }
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Color(uiColor: .systemBackground))
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(Farbe.text, in: Capsule())
-            } else {
-                Image(systemName: "line.3.horizontal.decrease").font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Farbe.text)
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(Farbe.feld, in: Capsule())
+            HStack(spacing: 5) {
+                Text(titel)
+                Text("\(n)").opacity(0.7)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
             }
+            .lineLimit(1)
+            .fixedSize()
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(an ? Color(uiColor: .systemBackground) : Farbe.text)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(an ? AnyShapeStyle(Farbe.text) : AnyShapeStyle(Farbe.feld), in: Capsule())
         }
         .menuActionDismissBehavior(.disabled)
-        .accessibilityLabel("Status")
+        .accessibilityLabel("Eigene Reisen, Status: \(titel)")
     }
 
     struct Gruppe { let titel: String; let reisen: [ReiseKopf] }

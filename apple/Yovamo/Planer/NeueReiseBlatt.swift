@@ -8,6 +8,9 @@ import YovamoKern
 /// Einbinden: `.sheet(isPresented: $neu) { NeueReiseBlatt(uid: uid) { id in … } }`
 struct NeueReiseBlatt: View {
     let uid: String
+    /// Vorgaben (Web `zPlanTrip`, „Reise planen“ auf der Zielseite): füllen Name und Reiseziele beim Öffnen, nur wenn leer
+    var vorlageName = ""
+    var vorlageZiele: [ReiseAnlegen.Ziel] = []
     var fertig: (String) -> Void = { _ in }
     @State private var name = ""
     @State private var mitZeitraum = true
@@ -78,7 +81,11 @@ struct NeueReiseBlatt: View {
                 .padding(.bottom, 8)
             }
             .onChange(of: an) { _, neu in if ab < neu { ab = neu } }
-            .onAppear { nameFokus = true }
+            .onAppear {
+                if name.isEmpty && !vorlageName.isEmpty { name = vorlageName }
+                if ziele.isEmpty && !vorlageZiele.isEmpty { ziele = vorlageZiele }
+                nameFokus = name.isEmpty
+            }
             .sheet(isPresented: $suche) {
                 OrtSucheAnsicht(titel: "Reiseziel suchen") { t in
                     ziele.append(.init(name: t.name, breite: t.breite, laenge: t.laenge))

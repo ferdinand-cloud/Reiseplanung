@@ -19,7 +19,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Zahnrad | Konto & Einstellungen (6.5) | `09` · openacct · G | ✅ |
 | Highlights | eigene Highlights (6.6) | `09c` · C | ✅ |
 | Reiter | wechseln | `09` · pftab · G | ✅ `ProfilTeile` |
-| Alle / Beobachtet / Ziele / Status | filtern | `09` · pfstat/pfstatpick · G | ✅ `ProfilSeite` (Status-Menü Aktuell/In Planung/Option/Abgeschlossen mit Zahl, Mehrfachauswahl, ab 2 Reisen) |
+| Alle / Beobachtet / Ziele / Status | filtern | `09` · pfstat/pfstatpick · G | ✅ `ProfilSeite` (Status-Menü Aktuell/In Planung/Option/Abgeschlossen mit Zahl, Mehrfachauswahl, ab 2 Reisen; iPhone: Status steckt im Alle-Knopf „Alle 11 ⌄“ → „Aktuell 2 ⌄“, eine Zeile, Entscheidung Ferdinand 14.12. Entwurf A, Bilder Projektdateien iphone-planer/profil-filter/) |
 | Zeitleiste \| Kacheln | Ansicht umschalten | `09` · pfview · G | ✅ |
 | Neue Reise / Reise nachtragen | 04 › 4.3 / 4.7 | `09` · pfnew/rnopen · G | ✅ |
 | Reise-Kachel antippen | Reiseseite (Kachel wächst) | `09` · pfopen · G | ✅ |

@@ -150,6 +150,9 @@ struct KapselText: View {
             Text(text)
             if let zahl { Text("\(zahl)").opacity(0.7) }
         }
+        // nie umbrechen (Ferdinand 14.12.: „Beobachtet“ stand zweizeilig, weil die Reihe die Kapseln stauchte)
+        .lineLimit(1)
+        .fixedSize()
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(an ? Color(uiColor: .systemBackground) : Farbe.text)
         .padding(.horizontal, 12).padding(.vertical, 6)
