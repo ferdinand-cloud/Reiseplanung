@@ -26,6 +26,8 @@ struct TagesplanSeite: View {
     @State private var loeschen: Ort?
     @State private var erledigteZeigen = false
     @State private var gruppeWahl: OrtsGruppe?
+    /// Gruppe am Tag bearbeiten (Stift am Gruppenkopf, Web `dgedit`)
+    @State private var tagesGruppeWahl: OrtsGruppe?
     /// Ansicht (Web 3.9 Tagesablauf): Schalter „Erledigte ausblenden“
     @State private var erledigteAusblenden = false
     private let infos = OrtInfoDienst.shared
@@ -142,6 +144,9 @@ struct TagesplanSeite: View {
                 reiseAendern(a, modell, frage: $frage, meldung: $meldung)
                 if k != tag { withAnimation(.smooth) { tag = k } }
             }
+        }
+        .sheet(item: $tagesGruppeWahl) { g in
+            GruppeAmTagBlatt(reise: reise, tag: tag, gruppe: g.id) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
         }
         .sheet(isPresented: $reihenfolgeOffen) {
             ReihenfolgeBlatt(reise: reise, tag: tag) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
@@ -565,6 +570,13 @@ struct TagesplanSeite: View {
                 Text("\(n) \(n == 1 ? "Spot" : "Spots")").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
             }
             Spacer()
+            if kannAendern {
+                Button { tagesGruppeWahl = g } label: {
+                    Image(systemName: "pencil").fein(15).foregroundStyle(Farbe.leise).frame(width: 36, height: 36)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Gruppe \(g.name) bearbeiten")
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 10)

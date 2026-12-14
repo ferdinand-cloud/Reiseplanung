@@ -284,6 +284,9 @@ extension ReiseBearbeiten {
         switch a {
         case .name(let n):
             return n.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Bitte gib der Reise einen Namen." : nil
+        case .tagesGruppe(_, _, let n, _, let ids):
+            if ids.count < 2 { return "Wähle mindestens zwei Spots." }
+            return n.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Gib der Gruppe einen Namen." : nil
         case .zeitraum(let s, let e):
             if !gueltig(s) || !gueltig(e) { return "Bitte trage An- und Abreise ein." }
             if e < s { return "Die Abreise liegt vor der Anreise." }
@@ -520,6 +523,10 @@ extension ReiseBearbeiten {
             if !(o["arch"]?.istWahr ?? false) { o["arch"] = .zahl(jetzt.rounded()) }
         case .wiederherstellen:
             o["arch"] = nil
+        case .tagesGruppe(let k, let g, let n, let neu, let ids):
+            tagesGruppeSpeichern(&o, k, g, n, neu, ids)
+        case .tagesGruppeAufloesen(let k, let g):
+            tagesGruppeAufloesen(&o, k, g)
         case .terminOffen:
             o["opt"] = .wahr(true)
             for k in ["start", "end", "arr", "dep"] { o[k] = .text("") }

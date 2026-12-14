@@ -67,9 +67,17 @@ struct OrtInhalt: View {
     let tag: String
     @State private var galerie: GalerieAuswahl?
     @State private var meldung: String?
+    /// „Am Tag gruppieren“ / „Gruppe am Tag“ (Web `dgpick`): Tag des Orts
+    @State private var gruppierenTag: GruppierenTag?
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
+    struct GruppierenTag: Identifiable { let id: String }
+
     private var aktuell: Reise { modell?.reise ?? reise }
+    /// Gruppe am Tag, zu der dieser Ort gehört (`dgFor`)
+    private func tagesGruppe(_ k: String) -> String? {
+        aktuell.tagesGruppen(k).first { aktuell.tagesGruppeMitglieder(k, $0).contains(ort.id) }
+    }
     private var bearbeiter: ReiseModell? { modell.flatMap { $0.kannAendern ? $0 : nil } }
     private var echterOrt: Bool { ort.art != "hotel" && !ort.istPlatzhalter }
 
@@ -107,6 +115,9 @@ struct OrtInhalt: View {
         .navigationBarTitleDisplayMode(.inline)
         .speicherMeldung($meldung)
         .fullScreenCover(item: $galerie) { g in FotoGalerie(reise: aktuell.id, fotos: g.fotos, aktuell: g.start, texte: aktuell.fotoTexte) }
+        .sheet(item: $gruppierenTag) { t in
+            GruppeAmTagBlatt(reise: aktuell, tag: t.id, gruppe: tagesGruppe(t.id), ausgehend: ort.id) { a in speichern(a) }
+        }
     }
 
     private func speichern(_ a: ReiseAenderung) {
@@ -211,6 +222,10 @@ struct OrtInhalt: View {
                     if let k = ortTag?.schluessel {
                         Button { speichern(.tagesHighlight(tag: k, name: ort.name)) } label: {
                             Label(aktuell.tagesHighlight(k) == ort.name ? "Kein Highlight mehr" : "Highlight des Tages", systemImage: "sparkles")
+                        }
+                        Button { gruppierenTag = GruppierenTag(id: k) } label: {
+                            Label(tagesGruppe(k).flatMap { aktuell.gruppenName($0) }.map { "Gruppe am Tag · \($0)" } ?? "Am Tag gruppieren",
+                                  systemImage: "square.stack.3d.up")
                         }
                     }
                     if ortTag != nil {
