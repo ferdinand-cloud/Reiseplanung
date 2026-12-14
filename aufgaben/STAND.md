@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 
-## Zu testen am iPhone (53)
+## Zu testen am iPhone (54)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -60,15 +60,15 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Wunschliste (Gemerkt) und Rückblick in der iPhone-App bauen](zu-testen/2026-12-13-iphone-wunschliste-rueckblick.md) – iPhone-App (Xcode) – Reiseseite › Gemerkt (merken, einplanen, auf Tage verteilen, Ziele), Rückblick einer vergangenen Reise (Story, PDF), nachgetragene Reise (Ergänzen, Orte bewerten, Orte nachtragen) · App-Stand d3bcd94f
 - [Chat: Fixiert-Fehler beheben und flüssiger machen](zu-testen/2026-12-14-chat-fixiert-fluessig.md)
 - [Chat in der iPhone-App: Abläufe und Gesten wie die Web-App](zu-testen/2026-12-14-iphone-chat-ablaeufe.md) – iPhone-App › Chats: Nachricht zur Seite wischen = Antworten, Entwurf bleibt je Chat („Entwurf:“ in der Liste), Nach-unten-Knopf mit Zahl, fixierte Chats halten und ziehen, Zeile wischen › Mehr, Halten = Vorschau; Hinweis-Banner bei neuer Nachricht (nach unten ziehen = Schnellantwort); Tag-/Gruppen-Karte übernehmen, Reise-Einladung annehmen, im Reisechat Platzhalter abstimmen und übernehmen; Ortskommentare: Herz, „N Antworten ansehen“, „Auch für Freunde“ · iphone/chat bis 9e98c576
+- [Standort und Startseite in der iPhone-App an die Web-App angleichen](zu-testen/2026-12-14-iphone-standort-angleichen.md) – iPhone-App – Karten-Menü › Freunde ⌄ (Bereich wie Web, zweite Seite ‹ und ×); App nach ≥ 5 Std. öffnen: Countdown mit Tages-Kapseln, „Deine Reisen“ als Bildkarten unten, Beobachter-Karte „Ansehen“ zeigt das Neue als Story · 2cb31016, d486f614
 - [iPhone-App: Stories und Ankündigen an die Web-App angleichen](zu-testen/2026-12-14-iphone-stories-angleichen.md) – iPhone-App (Xcode-Bau) · Neue Story als Seite mit Zurückwischen, Reise ankündigen/Wer sieht es, Tipps, Tipp schicken, Highlight erstellen (Filter), Markierung „Mich entfernen“ mit Rückgängig · Stand bd84661a
 
-## In Arbeit (5)
+## In Arbeit (4)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [iPhone-App: Gemerkt und Rückblick an die Web-App angleichen](in-arbeit/2026-12-14-iphone-gemerkt-angleichen.md) · Thread: Wunschliste und Rückblick in der iPhone-App bauen
-- [Standort und Startseite in der iPhone-App an die Web-App angleichen](in-arbeit/2026-12-14-iphone-standort-angleichen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSfaeNzs5rbsAFwLDVgajjd))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
