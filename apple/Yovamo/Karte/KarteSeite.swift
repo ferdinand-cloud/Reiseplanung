@@ -64,6 +64,7 @@ struct KarteSeite: View {
     @Environment(\.scenePhase) private var phase
     /// Flug angetippt (Web flPop)
     @State private var flugOffen: Flug?
+    @State private var haltestelle: Haltestelle?
     /// Tageslinie geblättert (Web kvOff)
     @State private var linienVersatz = 0
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
@@ -249,6 +250,7 @@ struct KarteSeite: View {
                       ortGetippt: { name, la, lo, kat in
                           suchZiel = OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat)
                       },
+                      haltestelleGetippt: { haltestelle = $0 },
                       kameraFertig: {
                           let b = steuerung.breiteMeter
                           FreundeStandort.shared.kartenBreite = b
@@ -280,6 +282,9 @@ struct KarteSeite: View {
                     .allowsHitTesting(false)
             }
             .onChange(of: bezirkeZeigen) { _, an in if an { bezirkeLaden() } }
+            .sheet(item: $haltestelle) { h in
+                HaltestelleBlatt(station: h).presentationDetents([.height(h.linien.isEmpty ? 190 : 230)])
+            }
     }
 
     /// Was die Karte zeichnet (Werte, damit nur bei Änderung neu gezeichnet wird)

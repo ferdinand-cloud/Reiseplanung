@@ -175,6 +175,8 @@ struct MapLibreKarte: UIViewRepresentable {
     var orteAus: Set<String> = []
     /// Tipp auf einen Ort der Grundkarte: Name, Lage, Web-Kategorie
     var ortGetippt: (String, Double, Double, String) -> Void = { _, _, _, _ in }
+    /// Tipp auf eine Station der Linienkarte (Web dstAt → rtCard)
+    var haltestelleGetippt: (Haltestelle) -> Void = { _ in }
     var kameraFertig: () -> Void = {}
     /// Leere Karte lange halten (Web lpFire, 750 ms): Lage des Fingers; nil = abgeschaltet (z. B. Welt-Ansicht)
     var langGedrueckt: ((Double, Double) -> Void)?
@@ -277,6 +279,10 @@ struct MapLibreKarte: UIViewRepresentable {
                 let k = o.coordinate
                 let gruppe = OrteEbene.gruppe(klasse: o.attribute(forKey: "class") as? String, unter: o.attribute(forKey: "subclass") as? String)
                 eltern?.ortGetippt(name, k.latitude, k.longitude, gruppe == "food" ? "shop" : gruppe)
+                return
+            }
+            if f.isEmpty, eltern?.oepnvZeigen == true, let h = LinienkarteEbene.station(m, bei: p) {
+                eltern?.haltestelleGetippt(h)
                 return
             }
             // Tipp auf den Flugbogen selbst (Web: Klick auf die Fluglinie öffnet dasselbe Pop-up wie das Flugzeug)
