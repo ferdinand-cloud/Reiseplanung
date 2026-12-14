@@ -2,4 +2,4 @@
 
 Eingang: 2026-12-14 · Quelle: Projektchat · Thread: Wunschliste und Rückblick in der iPhone-App bauen
 
-Prüfen: Gemerkt (Ordnen nach Bezirk, +-Knopf je Zeile), Zielseite (Knopf Karte, Besucht auf Reisen, Zahnrad › Ziel-Einstellungen: Name und Gebiet, Teilen, Löschen), Reise-Story (Kopf unter Dynamic Island) · dbeb9595
+Prüfen: Gemerkt (Ordnen nach Bezirk, Filter Bezirke, +-Knopf je Zeile, + › Eigenen Ort eintragen, Halten › Dazwischen, Listen-Link in die Suche einfügen), Zielseite (Karte, Reise planen vorgefüllt, Besucht auf Reisen, Mehr › Liste importieren, Zahnrad › Ziel-Einstellungen inkl. endgültig löschen, Feld „Link oder Name“ mit Treffern), Profil › Ziele › Liste importieren (ohne Ziel), Suche (Ziele, Gemerkte Orte), Reise-Story · 514a5a58

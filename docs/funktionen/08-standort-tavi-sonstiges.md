@@ -49,7 +49,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Ohne Netz: Plan, Standort, Fotospots, Fotos gehen weiter; Upload später | `16b`/`05` · C | ⚠️ Firestore-Offline prüfen |
 | Plan als Datei sichern / Sicherung laden, alle Daten herunterladen | `09` · export/dlall · C | ⚠️ prüfen |
 | PDF (04 › 4.9) | `05` · C | ✅ |
-| Liste per Link teilen (`#liste=…`) und empfangen | `17` · lkShare/lkCheck · C | ⚠️ teilen ✅, empfangen ❌ |
+| Liste per Link teilen (`#liste=…`) und empfangen | `17` · lkShare/lkCheck · C | ⚠️ teilen ✅, empfangen ✅ per Einfügen des Links (Gemerkt-Suche, Ziele-Feld; 14.12.), direktes Öffnen ❌ (Universal Links) |
 
 ## 8.5 Sonstiges, das überall gilt
 

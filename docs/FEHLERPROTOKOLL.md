@@ -27,6 +27,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Lösung:** `.contentShape(Rectangle())` direkt nach `.clipped()` in `FotoFlaeche` (gilt für alle Raster) sowie in den Zellen von `BeitragsFotos` und „Fotos zuordnen“. Regel in docs/FALLEN.md (7).
 **Commit:** Zweig iphone/fotos-profil 14.12. **Test:** keiner automatisch (Tippflächen im Simulator-Test nicht prüfbar), Prüfung am iPhone.
 
+## 14.12.2026 · iPhone-App: Halten hebt die ganze Fixiert-Zeile an, Kapseln und Namen unterstrichen (Ferdinand, iPhone, Bild IMG_3471)
+
+**Meldung:** Nach dem Fix darunter hob Gedrückthalten eines fixierten Kreises weiter die GANZE Zeile als weißen Balken an; Filter-Kapseln, Namen unter den Kreisen und das „A“ waren unterstrichen.
+**Ursache (Code):** (1) `.draggable` (Halten+Ziehen zum Sortieren) gilt in einer `List` für die ganze Zelle – iOS hebt beim Halten die Zelle als Zieh-Vorschau an, die eigene Scrollfläche half nicht. (2) Ferdinand hat in den Bedienungshilfen „Tastenformen“ an: iOS unterstreicht dann Text in Knöpfen mit `.borderless`/`.plain`.
+**Lösung:** (1) Kein `.draggable` in Listenzeilen; Umsortieren der fixierten über „Nach links/Nach rechts“ im Halten-Menü. (2) Kreise und Kapseln reagieren per Tippen (`onTapGesture`, als Knopf für VoiceOver gekennzeichnet) statt als `Button` – so keine Unterstreichung und eigene Tippfläche in der Listenzeile; außerhalb von Listen eigener Knopfstil `KreisStil`. Regel in apple/README.md Prüfliste.
+**Commit:** Zweig iphone/chat 14.12. **Test:** keiner automatisch (Tastenformen/Halten nur am Gerät), Prüfung am iPhone.
+
 ## 14.12.2026 · iPhone-App: Fixierter Chat zeigt beim Halten keine Vorschau, Antippen färbt die ganze Zeile grau (Ferdinand, iPhone)
 
 **Meldung:** Chats › fixierte Kreise: Gedrückthalten zeigt keine Vorschau (anders als bei normalen Chat-Zeilen); Antippen eines Kreises hinterlegt die ganze Zeile grau.

@@ -108,6 +108,111 @@ final class ZieleModell {
         return "„\(name)“ gemerkt in „\(stadt)“ · neues Ziel"
     }
 
+    /// „Liste importieren“ ohne Ziel (Web `ziSave` ohne `zid`): jeder Ort ins passende Ziel, sonst in ein neues Ziel
+    /// nach Stadt; Orte derselben Stadt landen im selben neuen Ziel. Je Ziel eine Änderung. Liefert den Hinweis.
+    func importieren(_ orte: [JSONWert]) async -> String {
+        guard FirebaseStart.an else { return "In der Vorschau wird nichts gespeichert." }
+        let ich = Auth.auth().currentUser?.uid ?? uid
+        let nutzer = ProfilLader.shared.profil(ich)?.name
+        let jetzt = Date().timeIntervalSince1970 * 1000
+        var proZiel: [String: [GemerktNeu]] = [:]
+        var neueStaedte: [(stadt: String, lage: Lage, orte: [JSONWert])] = []
+        var dup = 0, fehler: String?
+        for q in orte {
+            guard let l = Lage.von(q) else { continue }
+            if GemerktZiele.finden(ziele, q) != nil { dup += 1; continue }
+            let e = GemerktZiele.eintrag(q, uid: ich, nutzerName: nutzer, jetzt: jetzt)
+            if let z = GemerktZiele.zielFuer(ziele, l) {
+                if proZiel[z.id]?.contains(where: { GemerktZiele.gleich($0.eintrag, e) }) == true { dup += 1; continue }
+                proZiel[z.id, default: []].append(GemerktNeu(id: ReiseBearbeiten.neueId("w"), eintrag: e))
+                continue
+            }
+            // schon ein neues Ziel in dieser Importrunde, dessen Umkreis passt?
+            if let i = neueStaedte.firstIndex(where: { $0.lage.entfernung(l) <= GemerktZiele.umkreis }) {
+                if neueStaedte[i].orte.contains(where: { GemerktZiele.gleich($0, e) }) { dup += 1 } else { neueStaedte[i].orte.append(e) }
+                continue
+            }
+            let stadt = await Self.stadt(l) ?? Self.stadtAusAdresse(q["addr"]?.text) ?? (q["n"]?.text ?? "Neues Ziel")
+            if let i = neueStaedte.firstIndex(where: { Gemerkt.norm($0.stadt) == Gemerkt.norm(stadt) }) {
+                neueStaedte[i].orte.append(e)
+            } else {
+                neueStaedte.append((stadt, l, [e]))
+            }
+        }
+        var add = 0, zielNamen: [String] = []
+        for (zid, neu) in proZiel {
+            guard let m = modelle[zid] else { continue }
+            if let f = await m.aendern(.gemerkt(.anlegen(neu))) { fehler = f; continue }
+            add += neu.count
+            zielNamen.append(m.reise?.name ?? "Ziel")
+        }
+        for s in neueStaedte {
+            let zid = ReiseBearbeiten.neueId("z")
+            var roh = GemerktZiele.neuesZiel(id: zid, name: s.stadt, gebiet: GemerktZiele.gebiet(id: ReiseBearbeiten.neueId("o"), name: s.stadt, s.lage))
+            if case .objekt(var o) = roh {
+                var ps = o["places"]?.objekt ?? [:]
+                for e in s.orte {
+                    let id = ReiseBearbeiten.neueId("w")
+                    var p = e.objekt ?? [:]
+                    p["id"] = .text(id)
+                    p["list"] = .text("l_main")
+                    ps[id] = .objekt(p)
+                }
+                o["places"] = .objekt(ps)
+                roh = .objekt(o)
+            }
+            do {
+                _ = try await ReiseSpeicher.anlegen(roh, uid: ich, mail: Auth.auth().currentUser?.email ?? "",
+                                                    heute: heuteSchluessel(), minutenOst: TimeZone.current.secondsFromGMT() / 60)
+                add += s.orte.count
+                zielNamen.append(s.stadt)
+            } catch {
+                fehler = (error as? LocalizedError)?.errorDescription ?? "Merken hat nicht geklappt (\((error as NSError).code))."
+            }
+        }
+        if let fehler, add == 0 { return fehler }
+        var t = add == 1 ? "1 Ort gemerkt" : "\(add) Orte gemerkt"
+        if zielNamen.count == 1 { t += " in „\(zielNamen[0])“" } else if zielNamen.count > 1 { t += " in \(zielNamen.count) Zielen" }
+        if dup > 0 { t += " · \(dup) schon vorhanden" }
+        return t
+    }
+
+    /// Geteilte Liste „Als Ziel merken“ (`lkTake(true)`): neues Ziel mit dem Namen der Liste, Gebiet = Rahmen um alle Orte,
+    /// jeder Ort mit Empfehlung `rec {by:"", name}` der Person, die geteilt hat. Liefert den Hinweis.
+    func listeAlsZiel(_ g: GemerktTeilen.Geteilt) async -> String {
+        guard FirebaseStart.an else { return "In der Vorschau wird nichts gespeichert." }
+        guard let geb = GemerktTeilen.gebiet(id: ReiseBearbeiten.neueId("o"), name: g.name, orte: g.orte) else { return "Die Liste enthält keine Orte." }
+        let ich = Auth.auth().currentUser?.uid ?? uid
+        let nutzer = ProfilLader.shared.profil(ich)?.name
+        let jetzt = Date().timeIntervalSince1970 * 1000
+        var roh = GemerktZiele.neuesZiel(id: ReiseBearbeiten.neueId("z"), name: g.name, gebiet: geb)
+        var n = 0
+        if case .objekt(var o) = roh {
+            var ps: [String: JSONWert] = [:]
+            for q in g.orte {
+                var e = q.objekt ?? [:]
+                if !g.von.isEmpty { e["rec"] = .objekt(["by": .text(""), "name": .text(g.von)]) }
+                let eintrag = GemerktZiele.eintrag(.objekt(e), uid: ich, nutzerName: nutzer, jetzt: jetzt)
+                if ps.values.contains(where: { GemerktZiele.gleich($0, eintrag) }) { continue }
+                let id = ReiseBearbeiten.neueId("w")
+                var p = eintrag.objekt ?? [:]
+                p["id"] = .text(id)
+                p["list"] = .text("l_main")
+                ps[id] = .objekt(p)
+                n += 1
+            }
+            o["places"] = .objekt(ps)
+            roh = .objekt(o)
+        }
+        do {
+            _ = try await ReiseSpeicher.anlegen(roh, uid: ich, mail: Auth.auth().currentUser?.email ?? "",
+                                                heute: heuteSchluessel(), minutenOst: TimeZone.current.secondsFromGMT() / 60)
+        } catch {
+            return (error as? LocalizedError)?.errorDescription ?? "Merken hat nicht geklappt (\((error as NSError).code))."
+        }
+        return "\(n) \(n == 1 ? "Ort" : "Orte") im Ziel „\(g.name)“ gemerkt"
+    }
+
     /// Neues Ziel für eine Stadt, Region oder ein Land anlegen („+ Neues Ziel“, `zielNew`). nil = geklappt, sonst Meldung.
     func neuesZiel(name: String, lage: Lage) async -> String? {
         guard FirebaseStart.an else { return "In der Vorschau wird nichts gespeichert." }

@@ -29,10 +29,14 @@ public enum GemerktAenderung: Sendable, Equatable {
     case anlegen([GemerktNeu])
     /// Ort der Reise mit seinem gemerkten Ort im Ziel verknüpfen (`fp.zl = zid/pid` in `zielMerk`)
     case verknuepfen(ort: String, ziel: String)
-    /// Besuchte Orte einer nachgetragenen Reise anlegen (`rnpAddPlace`): wie `anlegen`, zusätzlich als besucht (`done`)
+    /// Besuchte Orte einer nachgetragenen Reise anlegen (`rnpAddPlace`): wie `anlegen`, zusätzlich als besucht (`done`);
+    /// eine Notiz im Eintrag (`note`, z. B. aus der Datei) landet wie im Web in `notes[id]`
     case nachtragen([GemerktNeu])
     /// Ziel bearbeiten (`zSaveEdit`): Name (höchstens 60 Zeichen) und Gebiete `orte[]`
     case zielBearbeiten(name: String, gebiete: [JSONWert])
+    /// Geteilte Liste „Merken“ (`lkTake(false)`): neue Liste `{id, name}` (Name höchstens 40) und die Orte darin;
+    /// Orte, die schon in der Reise sind (`samePl`), werden übersprungen
+    case listeUebernehmen(liste: String, name: String, orte: [GemerktNeu])
 
     typealias O = [String: JSONWert]
 
@@ -64,11 +68,31 @@ public enum GemerktAenderung: Sendable, Equatable {
             let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
             if !n.isEmpty { o["name"] = .text(String(n.prefix(60))) }
             if !gebiete.isEmpty { o["orte"] = .liste(gebiete) }
+        case .listeUebernehmen(let lid, let name, let neu):
+            let da = (o["places"]?.objekt ?? [:]).values
+            let frisch = neu.filter { n in !da.contains { GemerktZiele.gleich($0, n.eintrag) } }
+            var ls = o["lists"]?.liste ?? []
+            if !ls.contains(where: { $0["id"]?.text == lid }) {
+                ls.append(.objekt(["id": .text(lid), "name": .text(String((name.isEmpty ? "Liste" : name).prefix(40)))]))
+                o["lists"] = .liste(ls)
+            }
+            GemerktAenderung.anlegen(frisch.map { n in
+                var p = n.eintrag.objekt ?? [:]
+                p["list"] = .text(lid)
+                return GemerktNeu(id: n.id, eintrag: .objekt(p))
+            }).anwenden(&o)
         case .nachtragen(let neu):
             GemerktAenderung.anlegen(neu).anwenden(&o)
             var done = o["done"]?.objekt ?? [:]
             for n in neu where ReiseBearbeiten.ort(o, n.id) != nil { done[n.id] = .wahr(true) }
             o["done"] = .objekt(done)
+            for n in neu {
+                guard let t = n.eintrag["note"]?.text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty,
+                      var p = ReiseBearbeiten.ort(o, n.id) else { continue }
+                p["note"] = .text("")
+                ReiseBearbeiten.eintragSetzen(&o, "places", n.id, .objekt(p))
+                ReiseBearbeiten.eintragSetzen(&o, "notes", n.id, .text(String(t.prefix(2000))))
+            }
         case .anlegen(let neu):
             let liste = o["lists"]?.liste?.first?["id"] ?? .null
             for n in neu where ReiseBearbeiten.ort(o, n.id) == nil {
@@ -391,8 +415,147 @@ public enum GemerktTeilen {
         return URL(string: adresse + "#liste=j" + b)
     }
 
+    /// Empfangene Liste (`lkUnpack`)
+    public struct Geteilt: Sendable, Equatable {
+        public let name: String
+        /// Benutzername der Person, die geteilt hat (ohne @), kann leer sein
+        public let von: String
+        /// Orte mit `n`, `c`, `la`, `lo`, `addr`, `note`
+        public let orte: [JSONWert]
+    }
+
+    /// Code aus einem Text holen: ganzer Link `…#liste=<code>` oder nur `#liste=<code>`
+    public static func code(in text: String) -> String? {
+        guard let r = text.range(of: "#liste=") else { return nil }
+        let c = text[r.upperBound...].prefix { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+        return c.count > 1 ? String(c) : nil
+    }
+
+    /// `lkUnpack`: „j“ = base64url(JSON), „z“ = base64url(deflate-raw(JSON)); höchstens 80 Orte, nur gültige Lagen.
+    /// nil = unvollständig oder beschädigt
+    public static func lesen(_ code: String) -> Geteilt? {
+        guard let art = code.first, art == "j" || art == "z" else { return nil }
+        var b = String(code.dropFirst()).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while b.count % 4 != 0 { b += "=" }
+        guard var d = Data(base64Encoded: b) else { return nil }
+        if art == "z" {
+            guard let e = entpacken(d) else { return nil }
+            d = e
+        }
+        guard let j = try? JSONWert(jsonText: String(decoding: d, as: UTF8.self)), j["v"]?.zahl == 1, let p = j["p"]?.liste else { return nil }
+        let orte: [JSONWert] = p.prefix(80).compactMap { r in
+            guard let z = r.liste, let la = z.count > 2 ? z[2].zahl : nil, let lo = z.count > 3 ? z[3].zahl : nil,
+                  la.isFinite, lo.isFinite, abs(la) <= 90, abs(lo) <= 180 else { return nil }
+            let feld = { (i: Int) -> String in z.count > i ? (z[i].text ?? "") : "" }
+            let c = feld(1)
+            return .objekt(["n": .text(String((feld(0).isEmpty ? "Ort" : feld(0)).prefix(80))),
+                            "c": .text(Gemerkt.kategorien.contains(c) || c == "hotel" ? c : "sight"),
+                            "la": .zahl(la), "lo": .zahl(lo),
+                            "addr": .text(String(feld(4).prefix(100))), "note": .text(String(feld(5).prefix(200)))])
+        }
+        let n = j["n"]?.text ?? ""
+        return Geteilt(name: String((n.isEmpty ? "Liste" : n).prefix(60)), von: String((j["by"]?.text ?? "").prefix(20)), orte: orte)
+    }
+
+    /// deflate-raw entpacken (Web `DecompressionStream("deflate-raw")`); Apples `.zlib` ist rohes DEFLATE
+    static func entpacken(_ d: Data) -> Data? {
+        #if canImport(Darwin)
+        return try? (d as NSData).decompressed(using: .zlib) as Data
+        #else
+        return nil
+        #endif
+    }
+
+    /// Rahmen um alle Orte als Gebiet eines neuen Ziels (`lkTake(true)`: Mitte + `bb` [W, S, O, N])
+    public static func gebiet(id: String, name: String, orte: [JSONWert]) -> JSONWert? {
+        let l = orte.compactMap(Lage.aus)
+        guard !l.isEmpty else { return nil }
+        let w = l.map(\.laenge).min()!, o = l.map(\.laenge).max()!, s = l.map(\.breite).min()!, n = l.map(\.breite).max()!
+        return .objekt(["id": .text(id), "n": .text(name),
+                        "la": .zahl(GemerktZiele.runden((s + n) / 2, 5)), "lo": .zahl(GemerktZiele.runden((w + o) / 2, 5)),
+                        "bb": .liste([w, s, o, n].map { .zahl(GemerktZiele.runden($0, 4)) })])
+    }
+
     /// Begleittext wie `lkShare`
     public static func text(name: String, anzahl: Int) -> String {
         "„\(name)“ – \(anzahl) \(anzahl == 1 ? "Ort" : "Orte") in Yovamo"
+    }
+}
+
+// MARK: - Formular „Ort merken“ (`wishForm`)
+
+public enum OrtEingabe {
+    public enum Lageergebnis: Sendable, Equatable { case leer, lage(Lage), unbekannt }
+
+    /// Feld „Lage auf der Karte“ (`parseLoc`): langer Google-Maps-Link oder „40.7580, -73.9855“; leer erlaubt
+    public static func lage(_ s: String) -> Lageergebnis {
+        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return .leer }
+        if let l = OrteDatei.lageAusLink(t) { return .lage(l) }
+        let teile = t.split(whereSeparator: { $0 == "," || $0 == ";" }).map { $0.trimmingCharacters(in: .whitespaces) }
+        if teile.count == 2, let la = Double(teile[0]), let lo = Double(teile[1]), abs(la) <= 90, abs(lo) <= 180 {
+            return .lage(Lage(breite: la, laenge: lo))
+        }
+        return .unbekannt
+    }
+
+    /// Eintrag wie `wForm` (`own: 1`, Name ≤ 80, Notiz ≤ 200, Adresse ≤ 120); nil = Name fehlt
+    public static func eintrag(name: String, kategorie: String, liste: String?, adresse: String, notiz: String, lage: Lage?) -> JSONWert? {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty else { return nil }
+        var p: [String: JSONWert] = ["own": .zahl(1), "n": .text(String(n.prefix(80))), "c": .text(kategorie.isEmpty ? "sight" : kategorie),
+                                     "list": liste.map(JSONWert.text) ?? .null,
+                                     "note": .text(String(notiz.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))),
+                                     "addr": .text(String(adresse.trimmingCharacters(in: .whitespacesAndNewlines).prefix(120)))]
+        if let lage { p["la"] = .zahl(lage.breite); p["lo"] = .zahl(lage.laenge) }
+        return .objekt(p)
+    }
+}
+
+// MARK: - Feld „Link oder Name einfügen“ (`zLinkParse`)
+
+public enum LinkEingabe {
+    public struct Ergebnis: Sendable, Equatable {
+        /// erster Link im Text (wird als Quelle `src` gespeichert)
+        public var quelle = ""
+        public var name = ""
+        public var lage: Lage?
+        /// Hinweis wie Web (Kurzlink, Instagram/TikTok …)
+        public var hinweis = ""
+    }
+
+    public static func lesen(_ text: String) -> Ergebnis {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var out = Ergebnis()
+        guard let r = t.range(of: #"https?://[^\s<>"]+"#, options: [.regularExpression, .caseInsensitive]) else {
+            out.name = String(t.prefix(120)); return out
+        }
+        let url = String(t[r])
+        out.quelle = url
+        let rest = t.replacingCharacters(in: r, with: " ").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let u = URLComponents(string: url)
+        let host = (u?.host ?? "").lowercased().replacingOccurrences(of: #"^www\."#, with: "", options: .regularExpression)
+        let q = { (k: String) -> String? in u?.queryItems?.first { $0.name == k }?.value.flatMap { $0.isEmpty ? nil : $0 } }
+        if case .lage(let l) = OrtEingabe.lage(url) { out.lage = l }
+        let istKoord = { (s: String) in s.range(of: #"^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$"#, options: .regularExpression) != nil }
+        if host.range(of: #"(^|\.)google\.[a-z.]+$"#, options: .regularExpression) != nil || host.hasPrefix("maps.google.") {
+            let pfad = u?.percentEncodedPath ?? ""
+            if let m = pfad.range(of: #"/maps/place/[^/@]+"#, options: .regularExpression) {
+                let roh = String(pfad[m].dropFirst("/maps/place/".count)).replacingOccurrences(of: "+", with: " ")
+                out.name = roh.removingPercentEncoding ?? roh
+            }
+            if out.name.isEmpty, let x = q("q") ?? q("query") ?? q("destination"), !istKoord(x) { out.name = x }
+        } else if host == "maps.apple.com" {
+            if let c = q("ll") ?? q("coordinate") ?? q("sll"), case .lage(let l) = OrtEingabe.lage(c) { out.lage = l }
+            out.name = q("q") ?? q("name") ?? q("address") ?? ""
+        } else if ["maps.app.goo.gl", "goo.gl", "maps.apple"].contains(host) {
+            out.hinweis = "Kurzlinks kann die App nicht öffnen. Öffne den Link in Maps, kopiere dort den langen Link oder gib den Namen ein."
+        } else if host.range(of: #"(^|\.)(instagram\.com|tiktok\.com|facebook\.com|youtube\.com|youtu\.be)$"#, options: .regularExpression) != nil {
+            let dienst = host.contains("instagram") ? "Instagram" : host.contains("tiktok") ? "TikTok" : "diesem Dienst"
+            out.hinweis = "Aus \(dienst) kann die App den Ort nicht lesen. Gib den Namen des Orts ein, der Link wird als Quelle gespeichert."
+        }
+        if out.name.isEmpty, !rest.isEmpty { out.name = String(rest.prefix(120)) }
+        out.name = String(out.name.trimmingCharacters(in: .whitespaces).prefix(120))
+        return out
     }
 }

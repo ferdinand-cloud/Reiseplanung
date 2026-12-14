@@ -11,17 +11,41 @@ struct ChatSeite: View {
     /// NavigationPath statt [ChatZiel]: aus dem Chat heraus werden auch Profile (ProfilZiel) geöffnet
     @State private var pfad = NavigationPath()
     @State private var suche = ""
+    /// Auswählen über das ⋯-Menü (Ferdinand 14.12.2026, Vorschlag A)
+    @State private var auswahl = false
+    @State private var gewaehlt = Set<String>()
 
     var body: some View {
         NavigationStack(path: $pfad) {
-            ChatListe(modell: modell, reisen: reisen.reisen, suche: suche, archiv: false)
+            ChatListe(modell: modell, reisen: reisen.reisen, suche: suche, archiv: false, auswahl: auswahl, gewaehlt: $gewaehlt)
                 .environment(\.chatOeffnen) { pfad.append($0) }
                 .navigationTitle("Chats")
                 // großer Titel links wie die Web-App (mit der Suchleiste oben sonst klein in der Mitte)
                 .navigationBarTitleDisplayMode(.large)
                 // Suche oben unter dem Titel wie die Web-App (iOS 26 legt sie sonst unten in die Leiste)
                 .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen")
+                .toolbar(auswahl ? .hidden : .visible, for: .tabBar)
+                .safeAreaBar(edge: .bottom) {
+                    if auswahl {
+                        ChatAuswahlLeiste(modell: modell, gewaehlt: gewaehlt) { auswahlEnde() }
+                    }
+                }
                 .toolbar {
+                    // oben links: ⋯-Menü bzw. „Fertig“ beim Auswählen (Vorschlag A, 14.12.2026)
+                    ToolbarItem(placement: .topBarLeading) {
+                        if auswahl {
+                            Button("Fertig") { auswahlEnde() }
+                        } else {
+                            ChatUebersichtMenue(modell: modell, auswaehlen: {
+                                withAnimation(.smooth(duration: 0.3)) { suche = ""; auswahl = true }
+                            }, oeffnen: { pfad.append($0) })
+                        }
+                    }
+                    if auswahl {
+                        ToolbarItem(placement: .principal) {
+                            Text(gewaehlt.isEmpty ? "Chats auswählen" : "\(gewaehlt.count) ausgewählt").font(.headline)
+                        }
+                    }
                     // „+“ wie die Web-App: Seite „Neuer Chat“ mit Feld „An:“ und Zeile „Neue Gruppe“
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { pfad.append(ChatZiel.neu) } label: { Image(systemName: "plus") }
@@ -47,8 +71,17 @@ struct ChatSeite: View {
                             .environment(\.chatOeffnen) { pfad.append($0) }
                             .navigationTitle("Archiviert")
                             .navigationBarTitleDisplayMode(.inline)
+                    case .einstellungen:
+                        ChatEinstellungenSeite(modell: modell) { pfad.append($0) }
                     }
                 }
+        }
+        // Haken vor der letzten eigenen Nachricht in Zweier-Chats: Lesestelle des Partners beobachten
+        .onChange(of: modell.chats.filter { !$0.gruppe && $0.letzte?.von == uid }.map { "\($0.id)|\($0.partner(ich: uid))" }, initial: true) { _, neu in
+            UebersichtLesen.shared.beobachten(neu.compactMap { k in
+                let t = k.split(separator: "|").map(String.init)
+                return t.count == 2 ? (cid: t[0], partner: t[1]) : nil
+            })
         }
         .task(id: uid) {
             modell.starten(uid: uid)
@@ -64,6 +97,10 @@ struct ChatSeite: View {
             modell.reisechatsAbgleichen(reisen.reisen)
         }
     }
+
+    private func auswahlEnde() {
+        withAnimation(.smooth(duration: 0.3)) { auswahl = false; gewaehlt = [] }
+    }
 }
 
 nonisolated enum ChatZiel: Hashable {
@@ -74,6 +111,8 @@ nonisolated enum ChatZiel: Hashable {
     case info(String)
     /// Treffer der Nachrichtensuche: Chat öffnen und zur Nachricht springen (chopenm)
     case nachricht(String, String)
+    /// ⋯-Menü › Chat-Einstellungen
+    case einstellungen
 }
 
 struct ChatListe: View {
@@ -81,6 +120,9 @@ struct ChatListe: View {
     let reisen: [ReiseKopf]
     let suche: String
     let archiv: Bool
+    /// Auswahlmodus (⋯ › Auswählen): Kreise oben weg, alle Chats als wählbare Zeilen
+    var auswahl = false
+    var gewaehlt: Binding<Set<String>> = .constant([])
     @State private var loeschenFrage: Chat?
     @State private var leerenFrage: Chat?
     @State private var mehr: Chat?
@@ -100,8 +142,10 @@ struct ChatListe: View {
                 ContentUnavailableView("Noch keine Chats", systemImage: "bubble.left.and.bubble.right",
                                        description: Text("Chatten kannst du mit Freunden. Oben rechts startest du einen neuen Chat oder eine Gruppe."))
             } else {
-                List {
-                    if archiv {
+                List(selection: gewaehlt) {
+                    if auswahl {
+                        ForEach(l.fixiert + l.haupt) { zeile($0) }
+                    } else if archiv {
                         ForEach(l.archiviert) { zeile($0) }
                     } else if !q.isEmpty {
                         let treffer = (l.fixiert + l.haupt + l.archiviert).filter { passt($0, q) }
@@ -153,8 +197,11 @@ struct ChatListe: View {
                                         .frame(width: 52)
                                     Text("Archiviert").font(.body.weight(.medium))
                                     Spacer()
+                                    // Anzahl rechts wie WhatsApp: ungelesene in Akzent, sonst alle archivierten grau
                                     let n = l.archiviert.filter { modell.ungelesen($0) }.count
-                                    if n > 0 { Text("\(n)").font(.subheadline).foregroundStyle(Farbe.akzent) }
+                                    Text("\(n > 0 ? n : l.archiviert.count)")
+                                        .font(.subheadline)
+                                        .foregroundStyle(n > 0 ? Farbe.akzent : Farbe.leise)
                                 }
                             }
                         }
@@ -163,6 +210,7 @@ struct ChatListe: View {
                     }
                 }
                 .listStyle(.plain)
+                .environment(\.editMode, .constant(auswahl ? .active : .inactive))
                 // keine Pfeile rechts in den Zeilen (Web-App zeigt keine)
                 .navigationLinkIndicatorVisibility(.hidden)
                 .refreshable { await modell.neuLaden() }
@@ -343,10 +391,15 @@ struct ChatZeile: View {
                             .lineLimit(2)
                     } else {
                         let sym = v.symbol.map { Text("\(Image(systemName: $0)) ") } ?? Text(verbatim: "")
-                        Text("\(Text(verbatim: v.wer).foregroundStyle(Farbe.leise))\(sym)\(Text(verbatim: v.text))")
-                            .font(.subheadline)
-                            .foregroundStyle(un ? Farbe.text : Farbe.leise)
-                            .lineLimit(2)
+                        // Zweier-Chat, letzte von mir: Haken statt „Du:“ (wie WhatsApp, Ferdinand 14.12.2026)
+                        let h = UebersichtLesen.shared.haken(chat, modell: modell)
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            if h != .keiner { HakenZeichen(haken: h).alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 1 } }
+                            Text("\(Text(verbatim: h != .keiner ? "" : v.wer).foregroundStyle(Farbe.leise))\(sym)\(Text(verbatim: v.text))")
+                                .font(.subheadline)
+                                .foregroundStyle(un ? Farbe.text : Farbe.leise)
+                                .lineLimit(2)
+                        }
                     }
                     Spacer(minLength: 4)
                     if e.stumm == true {
@@ -373,19 +426,16 @@ struct FixierteChats: View {
     let modell: ChatModell
     let reisen: [ReiseKopf]
     var loeschen: (Chat) -> Void = { _ in }
-    /// Kreis, über dem gerade ein gezogener Chat schwebt
-    @State private var ziel: String?
     @Environment(\.chatOeffnen) private var oeffnen
 
     var body: some View {
         ScrollView(.horizontal) {
         HStack(alignment: .top, spacing: 20) {
             ForEach(chats) { c in
-                // Knopf statt NavigationLink: mehrere NavigationLinks in EINER Listenzeile lösen beim Tippen alle aus
-                // (iOS hängt alle an den Pfad → man sah den letzten, Zurück führte zum davor; Ferdinand 14.12.2026).
-                // .borderless gibt jedem Knopf in der Zeile seine eigene Tippfläche.
-                Button { oeffnen?(.chat(c.id)) } label: {
-                    VStack(spacing: 6) {
+                // Tippen statt NavigationLink/Button: mehrere Links in EINER Listenzeile lösen beim Tippen alle aus
+                // (man sah den letzten, Zurück führte zum davor), .borderless wird bei „Tastenformen“ unterstrichen
+                // (Ferdinand 14.12.2026, Fehlerprotokoll).
+                VStack(spacing: 6) {
                         ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 68)
                             .overlay(alignment: .topTrailing) {
                                 if modell.ungelesen(c) {
@@ -400,26 +450,24 @@ struct FixierteChats: View {
                             .frame(width: 80)
                     }
                     .contentShape(.rect)
-                }
-                .buttonStyle(.borderless)
-                .scaleEffect(ziel == c.id ? 1.08 : 1)
-                .animation(.spring(duration: 0.3), value: ziel)
+                    .onTapGesture { oeffnen?(.chat(c.id)) }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
                 .contextMenu {
+                    // Umsortieren hier statt Halten+Ziehen: .draggable in einer Listenzeile hebt die GANZE Zeile an
+                    // (Ferdinand 14.12.2026, Fehlerprotokoll). Reihenfolge privat in chcfg pin wie chFdSave.
+                    if let i = chats.firstIndex(where: { $0.id == c.id }), chats.count > 1 {
+                        if i > 0 {
+                            Button("Nach links", systemImage: "arrow.left") { schieben(c, zu: chats[i - 1]) }
+                        }
+                        if i < chats.count - 1 {
+                            Button("Nach rechts", systemImage: "arrow.right") { schieben(c, zu: chats[i + 1]) }
+                        }
+                        Divider()
+                    }
                     ChatMenue(chat: c, modell: modell, loeschen: { loeschen(c) })
                 } preview: {
                     ChatHaltenVorschau(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen))
-                }
-                // Umsortieren wie Apple Nachrichten: halten, dann ziehen (chFd…); Reihenfolge privat in chcfg pin
-                .draggable(c.id) {
-                    ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 68)
-                }
-                .dropDestination(for: String.self) { ids, _ in
-                    guard let von = ids.first, chats.contains(where: { $0.id == von }) else { return false }
-                    let neu = ChatEinstellen.verschieben(chats.map(\.id), von: von, zu: c.id)
-                    withAnimation(.spring(duration: 0.3)) { modell.fixiertSortieren(neu) }
-                    return true
-                } isTargeted: { an in
-                    if an { ziel = c.id } else if ziel == c.id { ziel = nil }
                 }
             }
         }
@@ -431,6 +479,21 @@ struct FixierteChats: View {
         // Ferdinand 14.12.2026). In der eigenen Fläche bekommen Kreise Tippen, Halten-Vorschau und Ziehen selbst.
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicators(.hidden)
+    }
+
+    private func schieben(_ c: Chat, zu z: Chat) {
+        let neu = ChatEinstellen.verschieben(chats.map(\.id), von: c.id, zu: z.id)
+        withAnimation(.spring(duration: 0.3)) { modell.fixiertSortieren(neu) }
+    }
+}
+
+/// Eigener Knopfstil für Kreise und Kapseln: leicht dunkler beim Drücken. Mit .borderless/.plain unterstreicht iOS
+/// bei eingeschalteten „Tastenformen“ (Bedienungshilfen) Text und Buchstaben im Knopf (Ferdinand 14.12.2026)
+struct KreisStil: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }
 }
 
@@ -469,19 +532,17 @@ struct FilterKapseln: View {
             HStack(spacing: 8) {
                 ForEach(ChatLogik.Filter.allCases) { f in
                     let an = f == wahl
-                    Button {
-                        withAnimation(.snappy(duration: 0.25)) { wahl = f }
-                    } label: {
-                        Text(f.rawValue)
+                    Text(f.rawValue)
                             .font(.subheadline.weight(an ? .semibold : .regular))
                             .foregroundStyle(an ? Color.white : Farbe.text)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 7)
                             .background(an ? Farbe.akzent : Farbe.feld, in: .capsule)
                             .contentShape(.capsule)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityAddTraits(an ? .isSelected : [])
+                            // Tippen statt Button: in Listenzeilen löst sonst die Zeile alle Knöpfe aus bzw. iOS
+                            // unterstreicht bei „Tastenformen“ (Fehlerprotokoll 14.12.2026)
+                            .onTapGesture { withAnimation(.snappy(duration: 0.25)) { wahl = f } }
+                            .accessibilityAddTraits(an ? [.isButton, .isSelected] : .isButton)
                 }
             }
             .padding(.horizontal, 16)

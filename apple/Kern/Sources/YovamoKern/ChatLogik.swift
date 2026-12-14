@@ -133,6 +133,18 @@ public enum ChatLogik {
         return .gesendet
     }
 
+    /// Haken vor der letzten Nachricht in der Übersicht, nur Zweier-Chats und nur, wenn sie von mir ist
+    /// (wie WhatsApp, Ferdinand 14.12.2026). `partnerGelesen` = Lesestelle des anderen (`rd/{uid}.r`, -1 = verweigert).
+    public static func listenHaken(_ c: Chat, ich: String, partnerGelesen: Int64?, lesebestaetigungAn: Bool) -> Haken {
+        guard !c.gruppe, let l = c.letzte, l.von == ich, l.at > 0 else { return .keiner }
+        let p = c.partner(ich: ich)
+        guard !p.isEmpty else { return .gesendet }
+        let r = partnerGelesen ?? 0
+        if lesebestaetigungAn && r >= l.at { return .gelesen }
+        if (c.zugestellt[p] ?? 0) >= l.at || r >= l.at { return .zugestellt }
+        return .gesendet
+    }
+
     /// Nachrichteninfo: wer hat gelesen, wem zugestellt, wem noch nicht (`rdInfoOpen`)
     public static func info(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64], lesebestaetigungAn: Bool)
         -> (gelesen: [String], zugestellt: [String], offen: [String]) {

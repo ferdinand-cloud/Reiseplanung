@@ -24,6 +24,8 @@ struct GemerktListe: View {
     @State private var stand = GemerktStand.offen
     @State private var kategorien: Set<String> = []
     @State private var suche = ""
+    /// geteilte Liste, deren Link in die Suche eingefügt wurde
+    @State private var geteilteListe: ListeEmpfangenWahl?
     @State private var einplanen: Ort?
     @State private var loeschen: Ort?
     @State private var alsHotel: UnterkunftWahl?
@@ -33,6 +35,8 @@ struct GemerktListe: View {
     @State private var gruppenOffen = false
     /// Filter „Liste“ (Web `activeList`, `inList`): leer = alle, "none" = ohne Liste
     @State private var listeFilter = ""
+    /// Filter „Bezirke“ (Web `nbSel`, Mehrfachauswahl), leer = alle
+    @State private var bezirkFilter: Set<String> = []
     /// Listen der Reise (`lists`), Name wie `lstNm` („Wunschliste“ heißt „Gemerkt“)
     private var listen: [(id: String, name: String)] {
         (aktuell.roh["lists"]?.liste ?? []).compactMap { l in
@@ -42,6 +46,9 @@ struct GemerktListe: View {
         }
     }
     @State private var sucheOffen = false
+    @State private var formularOffen = false
+    /// Erfolgsmeldung (Web `toast`)
+    @State private var hinweis: String?
     @State private var verteilenOffen = false
     @State private var zieleOffen = false
     @State private var zieleSeite = false
@@ -74,7 +81,8 @@ struct GemerktListe: View {
     private func gefiltert(_ s: GemerktStand) -> [Ort] {
         basis(s).filter { (kategorien.isEmpty || kategorien.contains($0.kategorie))
             && (gruppeFilter.isEmpty || (gruppeFilter == "none" ? aktuell.gruppenIds($0).isEmpty : aktuell.gruppenIds($0).contains(gruppeFilter)))
-            && (listeFilter.isEmpty || ($0.roh["list"]?.text.flatMap { $0.isEmpty ? nil : $0 } ?? "none") == listeFilter) }
+            && (listeFilter.isEmpty || ($0.roh["list"]?.text.flatMap { $0.isEmpty ? nil : $0 } ?? "none") == listeFilter)
+            && (bezirkFilter.isEmpty || bezirk($0).map(bezirkFilter.contains) == true) }
     }
 
     var body: some View {
@@ -124,6 +132,15 @@ struct GemerktListe: View {
                     reiseAendern(.unterkunftSpeichern(e), modell, frage: $frage, meldung: $meldung)
                 }
             }
+            .sheet(isPresented: $formularOffen) {
+                OrtMerkenFormular(listen: listen, umgebung: umgebung) { e in
+                    guard let modell else { return "In der Vorschau wird nichts gespeichert." }
+                    let id = ReiseBearbeiten.neueId("w")
+                    if let f = await modell.aendern(.ortAnlegen(id: id, eintrag: e, tag: nil)) { return f }
+                    hinweis = "\(e["n"]?.text ?? "Ort") ist gemerkt"
+                    return nil
+                }
+            }
             .sheet(isPresented: $sucheOffen) {
                 OrtSucheAnsicht(titel: "Ort merken", umgebung: umgebung) { t in merken(t) }
             }
@@ -141,6 +158,18 @@ struct GemerktListe: View {
             } message: { o in
                 Text("„\(o.name)“ wird aus der Reise entfernt.")
             }
+            .sheet(item: $geteilteListe) { w in
+                ListeEmpfangenBlatt(geteilt: w.geteilt, modell: modell) { hinweis = $0 }
+            }
+            .onChange(of: suche) {
+                // Link einer geteilten Liste in die Suche eingefügt (Web `lkCheck`)
+                switch ListeEmpfangen.pruefen(suche) {
+                case .liste(let g): suche = ""; geteilteListe = ListeEmpfangenWahl(geteilt: g)
+                case .kaputt: suche = ""; meldung = ListeEmpfangen.kaputtText
+                case .keinLink: break
+                }
+            }
+            .gemerktHinweis($hinweis)
             .speicherMeldung($meldung)
             .rueckfrage($frage, meldung: $meldung, modell: modell)
         }
@@ -163,12 +192,16 @@ struct GemerktListe: View {
             .padding(.horizontal, 14).frame(height: 44)
             .glassEffect(.regular.interactive(), in: Capsule())
             if kannAendern {
-                Button { sucheOffen = true } label: {
+                // Web „+“ = Formular „Ort merken“ (`newwish`); iPhone zusätzlich Apples Ortssuche
+                Menu {
+                    Button { sucheOffen = true } label: { Label("Ort suchen", systemImage: "magnifyingglass") }
+                    Button { formularOffen = true } label: { Label("Eigenen Ort eintragen", systemImage: "square.and.pencil") }
+                } label: {
                     Image(systemName: "plus").fein(18).frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
                 .glassEffect(.regular.interactive(), in: Circle())
-                .accessibilityLabel("Ort suchen und merken")
+                .accessibilityLabel("Ort merken")
             }
             Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                 .buttonStyle(.glass).buttonBorderShape(.circle)
@@ -292,6 +325,22 @@ struct GemerktListe: View {
                     ForEach(GemerktOrdnung.allCases.filter { ($0 != .ziel || aktuell.planZiele.count > 1) && ($0 != .gruppe || !aktuell.gruppen.isEmpty) && ($0 != .bezirk || bezirkMoeglich) }) { o in
                         Text(o.titel).tag(o.rawValue)
                     }
+                }
+                if bezirkMoeglich {
+                    // Web `openNbPop`: Bezirke mit Anzahl, mehrere wählbar
+                    Menu {
+                        Button("Alle Bezirke") { bezirkFilter = [] }
+                        let zahl = Dictionary(grouping: basis(stand).compactMap(bezirk), by: { $0 }).mapValues(\.count)
+                        ForEach(zahl.keys.sorted(), id: \.self) { b in
+                            Button { if bezirkFilter.contains(b) { bezirkFilter.remove(b) } else { bezirkFilter.insert(b) } } label: {
+                                if bezirkFilter.contains(b) { Label("\(b) · \(zahl[b] ?? 0)", systemImage: "checkmark") } else { Text("\(b) · \(zahl[b] ?? 0)") }
+                            }
+                        }
+                    } label: {
+                        Text("Filter: Bezirke")
+                        Text(bezirkFilter.isEmpty ? "Alle" : bezirkFilter.sorted().joined(separator: ", "))
+                    }
+                    .menuActionDismissBehavior(.disabled)
                 }
                 if !aktuell.gruppen.isEmpty {
                     Picker("Filter: Gruppe", selection: $gruppeFilter) {
@@ -423,6 +472,7 @@ struct GemerktListe: View {
             if kannAendern {
                 if k == nil {
                     Button { einplanen = o } label: { Label("Einplanen", systemImage: "calendar.badge.plus") }
+                    dazwischenMenue(o)
                     if let e = UnterkunftEntwurf.alsHotel(o, in: aktuell) {
                         Button { alsHotel = UnterkunftWahl(entwurf: e, neuerOrt: nil) } label: { Label("Als Hotel übernehmen", systemImage: "bed.double") }
                     }
@@ -437,6 +487,37 @@ struct GemerktListe: View {
                 }
                 Button(role: .destructive) { loeschen = o } label: { Label("Löschen", systemImage: "trash") }
             }
+        }
+    }
+
+    /// Web „Dazwischen“ (`planins`): Tag wählen, dann Einfügestelle „Am Anfang“ / „Nach …“ (nur Tage mit Stopps)
+    @ViewBuilder private func dazwischenMenue(_ o: Ort) -> some View {
+        let tage = aktuell.tage.filter { (aktuell.roh["order"]?[$0.schluessel]?.textListe ?? []).count > 1 }
+        if !tage.isEmpty {
+            Menu {
+                ForEach(tage) { t in
+                    let l = aktuell.roh["order"]?[t.schluessel]?.textListe ?? []
+                    Menu("Tag \(t.nummer)") {
+                        Button("Am Anfang") { dazwischen(o, t.schluessel, 0) }
+                        ForEach(Array(l.enumerated().dropLast()), id: \.offset) { i, id in
+                            Button("Nach „\(aktuell.orte[id]?.name ?? "Stopp")“") { dazwischen(o, t.schluessel, i + 1) }
+                        }
+                    }
+                }
+            } label: { Label("Dazwischen", systemImage: "arrow.right.to.line") }
+        }
+    }
+
+    /// einplanen (Kern wählt die Stelle), dann an Stelle `i` der Tagesreihenfolge setzen
+    private func dazwischen(_ o: Ort, _ k: String, _ i: Int) {
+        guard let m = modell else { return }
+        Task {
+            if let f = await m.aendern(.einplanen(ort: o.id, tag: k)) { meldung = f; return }
+            var l = m.reise?.roh["order"]?[k]?.textListe ?? []
+            guard let alt = l.firstIndex(of: o.id) else { return }
+            l.remove(at: alt)
+            l.insert(o.id, at: min(i, l.count))
+            if let f = await m.aendern(.reihenfolge(tag: k, ids: l)) { meldung = f }
         }
     }
 
@@ -471,11 +552,11 @@ struct GemerktListe: View {
 
     @ViewBuilder private var leer: some View {
         if gefiltert(stand).isEmpty {
-            if !suche.isEmpty || !kategorien.isEmpty || !gruppeFilter.isEmpty || !listeFilter.isEmpty {
+            if !suche.isEmpty || !kategorien.isEmpty || !gruppeFilter.isEmpty || !listeFilter.isEmpty || !bezirkFilter.isEmpty {
                 ContentUnavailableView {
                     Label("Nichts gefunden", systemImage: "magnifyingglass")
                 } actions: {
-                    Button("Filter zurücksetzen") { suche = ""; kategorien = []; gruppeFilter = ""; listeFilter = "" }
+                    Button("Filter zurücksetzen") { suche = ""; kategorien = []; gruppeFilter = ""; listeFilter = ""; bezirkFilter = [] }
                 }
             } else {
                 switch stand {

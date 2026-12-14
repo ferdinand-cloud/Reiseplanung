@@ -35,6 +35,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Reise-Treffer | Reise öffnen | `07` · gstrip · C | ✅ öffnet die Reiseseite |
 | Ort-Treffer | Ort in seiner Reise auf der Karte | `07` · gsplace · C | ✅ Ort auf der Karte (Kern `AppSuche`) |
 | Empfehlung | Spot/Ort | `07` · gsrec · C | ✅ „Empfehlungen von Freunden“ (aus dem Entdecken-Modell), Tipp zeigt den Ort auf der Karte |
+| Ziele / Gemerkte Orte | `07` · zopen/zshow · C | ✅ `Gemerkt/GemerktSuche.swift` (Kern `ZielSuche`, 14.12.): „Ziele · n“ (Name, „n gemerkt“, Tipp = Zielseite), „Gemerkte Orte · n“ (Name, Adresse, Notiz, Kategorie; „gemerkt in „Ziel“ · Kategorie“, Tipp = Ort auf der Karte), höchstens 40 |
 | iPhone-Suche | – | – | ✅ zusätzlich Apples Ortssuche (Cafés, Adressen) unter „Orte“ |
 
 ## 7.3 Suche auf der Karte (Auswahl „Suche“ im Kartenbereich)
@@ -75,11 +76,11 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Liste, neues Ziel, Zielseite mit Gemerkt/Besucht, Kategorie | `07` · z* · C | ✅ `Gemerkt/ZieleSeite` (14.12. Aufbau wie Web): Kacheln + „Neues Ziel“; Zielseite randloses Titelbild mit Gebiet, Kapsel „Ziel · n gemerkt“/„Nur du“, runde Knöpfe, Gemerkt neueste zuerst (4 + „Alle n anzeigen“), Kategorie-Menü, × mit Rückfrage, „Reisen hierhin“. „Besucht auf Reisen“ mit eigener Bewertung (Kern `ZielBesucht`, Tipp = Reise öffnen) und Zahnrad › `ZielEinstellungen` (Titelbild, Name und Gebiet, Mit Freunden teilen, Ziel löschen/verlassen) ✅ 14.12.; Knopf **Karte** (blau, erster runder Knopf) → `zielAufKarte` des Haupt-Threads ✅ 14.12. |
-| Liste importieren (Takeout/KML/GPX/CSV) | `07` · zimp/ziPop · C | ✅ Zielseite › Mehr › „Liste importieren“ (14.12., `Gemerkt/ZielImport.swift`): Datei über Kern `OrteDatei`, Orte ohne Lage per Apple-Suche im Gebiet (bis 80 km), Haken mit Alle/Keine, „schon gemerkt“/„nicht gefunden“, „n Orte merken“ mit `imp`; Filter „Nur importierte“ im Kategorie-Menü. Import ohne Ziel (Profil › Ziele) fehlt noch |
-| Link/Name einfügen (Maps, Instagram, TikTok) | `07` · zLinkRender/zlkadd · C | ⚠️ `LinkMerkenFeld`: Name/Maps-Link über Apple-Suche → merken; Instagram/TikTok fehlt |
+| Liste importieren (Takeout/KML/GPX/CSV) | `07` · zimp/ziPop · C | ✅ Zielseite › Mehr › „Liste importieren“ (14.12., `Gemerkt/ZielImport.swift`): Datei über Kern `OrteDatei`, Orte ohne Lage per Apple-Suche im Gebiet (bis 80 km), Haken mit Alle/Keine, „schon gemerkt“/„nicht gefunden“, „n Orte merken“ mit `imp`; Filter „Nur importierte“ im Kategorie-Menü. Ohne Ziel: Kachel „Liste importieren“ auf Profil › Ziele – jeder Ort ins passende Ziel, sonst neues Ziel je Stadt (`ZieleModell.importieren`) |
+| Link/Name einfügen (Maps, Instagram, TikTok) | `07` · zLinkRender/zlkadd · C | ✅ 14.12. `LinkMerkenFeld` wie `zLinkRun`: beim Tippen Treffer (Apple-Suche, auf der Zielseite nur im Gebiet) mit **Merken** bzw. „schon gemerkt in …“; Google-Maps-/Apple-Karten-Link → Name + Lage (Kern `LinkEingabe`), Kurzlinks/Instagram/TikTok mit dem Hinweis der Web-App, Link wird `src`; `#liste=…` öffnet die geteilte Liste |
 | Ziel teilen (Mitglieder) | `07` · zShareHTML · C | ✅ Ziel-Einstellungen › Mit Freunden teilen (Personenliste wie bei Reisen: einladen, zurückziehen, entfernen) |
 | Ziel ankündigen | `09e` · anopen · C | ✅ runder Knopf neben „Teilen“ auf der Zielseite (`ZielAnkuendigenKnopf(zielId:)`, Teilen-Thread) |
-| Reise planen aus Ziel | `07` · zplan/zsplan · C | ⚠️ Knopf öffnet „Neue Reise“ (`NeueReiseBlatt`), Ziel wird noch nicht vorausgefüllt |
+| Reise planen aus Ziel | `07` · zplan/zsplan · C | ✅ Zielseite › „Reise planen“ öffnet „Neue Reise“ mit Name = Ziel und Reisezielen = Gebiete des Ziels (`NeueReiseBlatt(vorlageName:vorlageZiele:)`, 14.12.); anders: Zeitraum ist vorausgewählt (Web leer) |
 | Stöbern (Welt ohne Reise: Karte frei, ÖPNV/Bezirke nach Ausschnitt) | `07` · brw/zsclose · C | ✅ Welt-Ansicht |
 
 ## 7.6 Fotos (Galerie, Vollbild)
@@ -114,7 +115,7 @@ Sichtbarkeit je Ort: **Privat · Reise** (Standard) **· Freunde · Alle** (mit 
 ## Fehlliste iPhone (Entdecken/Suche/Besucht/Ziele) → Thread „Fotos und Profil“ bzw. „Wunschliste und Rückblick“ (Ziele)
 
 1. Besucht: ~~Wischen „Karte“, Darstellung, Tage einklappen, Tag auf der Karte~~ ✅ 14.12.; ~~„Sichtbarkeit“ per Wischen, Bewerten aus der Liste~~ ✅ 14.12.; offen: Reise wählen in der Liste (iPhone: Liste gilt für die Reise der Karte) – ⚠️
-2. Suche (Leiste): ~~Personen, Reisen, Orte aus allen Reisen, Empfehlungen~~ ✅ 14.12.; Ziele, Gemerkte Orte (Wunschliste-Thread) – ❌
-3. Ziele: Liste importieren, Link/Name einfügen, Ziel teilen – ❌
+2. Suche (Leiste): ~~Personen, Reisen, Orte aus allen Reisen, Empfehlungen~~ ✅ 14.12.; ~~Ziele, Gemerkte Orte~~ ✅ 14.12. (Wunschliste-Thread)
+3. Ziele: ~~Liste importieren (auch ohne Ziel), Ziel teilen~~ ✅ 14.12.; ~~Link einfügen: Instagram/TikTok~~ ✅ 14.12.
 4. ~~Veröffentlichen: Freigabe an einzelne Personen~~ erledigt 13.12. (Orte; Notiz/Foto einzeln folgt bei Bedarf)
 5. Entdecken: ~~Herunterziehen~~ erledigt, Video entfällt (nur Web-Beispiele), ~~Tipps holen~~ ✅ 14.12.
