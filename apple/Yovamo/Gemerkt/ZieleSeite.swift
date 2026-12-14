@@ -235,7 +235,14 @@ struct ZielDetail: View {
         .sheet(item: $importDatei) { d in
             if let m, let z { ZielImportBlatt(ziel: z, modell: m, quelle: d.quelle, gekuerzt: d.gekuerzt, start: d.orte) }
         }
-        .sheet(isPresented: $planen) { NeueReiseBlatt(uid: eigeneUid()) }
+        .sheet(isPresented: $planen) {
+            // Web `zPlanTrip`: Name = Zielname, Reiseziele = Gebiete des Ziels (Planer-Schnittstelle 7ecbd25b)
+            if let z {
+                NeueReiseBlatt(uid: eigeneUid(), vorlageName: z.name, vorlageZiele: (z.roh["orte"]?.liste ?? []).compactMap { g in
+                    Lage.aus(g).map { l in ReiseAnlegen.Ziel(name: g["n"]?.text.flatMap { $0.isEmpty ? nil : $0 } ?? z.name, breite: l.breite, laenge: l.laenge) }
+                })
+            }
+        }
         .sheet(isPresented: $tipps) {
             if let z { TippsHolenBlatt(name: z.name, untertitel: "Ziel · \(Self.offen(z).count) Orte gemerkt") }
         }

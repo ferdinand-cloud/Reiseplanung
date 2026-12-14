@@ -79,7 +79,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Link/Name einfügen (Maps, Instagram, TikTok) | `07` · zLinkRender/zlkadd · C | ⚠️ `LinkMerkenFeld`: Name/Maps-Link über Apple-Suche → merken; Instagram/TikTok fehlt |
 | Ziel teilen (Mitglieder) | `07` · zShareHTML · C | ✅ Ziel-Einstellungen › Mit Freunden teilen (Personenliste wie bei Reisen: einladen, zurückziehen, entfernen) |
 | Ziel ankündigen | `09e` · anopen · C | ✅ runder Knopf neben „Teilen“ auf der Zielseite (`ZielAnkuendigenKnopf(zielId:)`, Teilen-Thread) |
-| Reise planen aus Ziel | `07` · zplan/zsplan · C | ⚠️ Knopf öffnet „Neue Reise“ (`NeueReiseBlatt`), Ziel wird noch nicht vorausgefüllt |
+| Reise planen aus Ziel | `07` · zplan/zsplan · C | ✅ Zielseite › „Reise planen“ öffnet „Neue Reise“ mit Name = Ziel und Reisezielen = Gebiete des Ziels (`NeueReiseBlatt(vorlageName:vorlageZiele:)`, 14.12.); anders: Zeitraum ist vorausgewählt (Web leer) |
 | Stöbern (Welt ohne Reise: Karte frei, ÖPNV/Bezirke nach Ausschnitt) | `07` · brw/zsclose · C | ✅ Welt-Ansicht |
 
 ## 7.6 Fotos (Galerie, Vollbild)
