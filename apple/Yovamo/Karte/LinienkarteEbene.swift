@@ -36,8 +36,11 @@ final class LinienkarteEbene {
         if neuAus != aus {
             aus = neuAus
             let p = praedikat
+            let sp = stationPraedikat
             for l in laender ?? [] {
                 for e in ["lk-\(l.id)-rand", "lk-\(l.id)-ln"] { (stil.layer(withIdentifier: e) as? MLNLineStyleLayer)?.predicate = p }
+                (stil.layer(withIdentifier: "lk-\(l.id)-st") as? MLNCircleStyleLayer)?.predicate = sp
+                (stil.layer(withIdentifier: "lk-\(l.id)-stn") as? MLNSymbolStyleLayer)?.predicate = sp
             }
         }
         if laender == nil { indexLaden(m, an: an, unter: unter); return }
@@ -50,8 +53,16 @@ final class LinienkarteEbene {
         }
         for l in laender ?? [] {
             let sichtbar = an && hier.contains { $0.id == l.id }
-            for e in ["lk-\(l.id)-rand", "lk-\(l.id)-ln"] { stil.layer(withIdentifier: e)?.isVisible = sichtbar }
+            for e in ["lk-\(l.id)-rand", "lk-\(l.id)-ln", "lk-\(l.id)-st", "lk-\(l.id)-stn"] { stil.layer(withIdentifier: e)?.isVisible = sichtbar }
         }
+    }
+
+    /// Stationen (Feld m) nur, wenn ihr Verkehrsmittel an ist; Tram-Halte (r = 0) erst ab Zoom 14
+    private var stationPraedikat: NSPredicate {
+        let artenAus = aus.filter { !$0.contains(":") }.sorted()
+        let m: [Any] = ["get", "m"]
+        return NSPredicate(mglJSONObject: ["all", ["!", ["in", m, ["literal", artenAus]]],
+                                           ["step", ["zoom"], [">", ["coalesce", ["get", "r"], 1], 0], 14, true]])
     }
 
     private func indexLaden(_ m: MLNMapView, an: Bool, unter: String?) {
@@ -148,6 +159,62 @@ final class LinienkarteEbene {
         for l in [rand, ln] where stil.layer(withIdentifier: l.identifier) == nil {
             if let name = unter, let darueber = stil.layer(withIdentifier: name) { stil.insertLayer(l, below: darueber) } else { stil.addLayer(l) }
         }
+
+        // Stationen (Web dst/STPAINT: weißer Punkt mit Rand in der Farbe des Verkehrsmittels, wächst mit dem Zoom; Name ab Zoom 14)
+        let st = MLNCircleStyleLayer(identifier: "lk-\(id)-st", source: q)
+        st.sourceLayerIdentifier = "st"
+        st.minimumZoomLevel = 11
+        st.predicate = stationPraedikat
+        st.circleColor = NSExpression(forConstantValue: UIColor.white)
+        st.circleStrokeColor = NSExpression(mglJSONObject: ["to-color", farbe])
+        st.circleStrokeWidth = NSExpression(mglJSONObject: Self.zoomReihe([(11, 1), (14, 1.6), (17, 2.2)]))
+        st.circleRadius = NSExpression(mglJSONObject: Self.zoomReihe([(11, 1.8), (13, 3), (15, 4.2), (17, 5.5)]))
+        let name = MLNSymbolStyleLayer(identifier: "lk-\(id)-stn", source: q)
+        name.sourceLayerIdentifier = "st"
+        name.minimumZoomLevel = 14
+        name.predicate = stationPraedikat
+        name.text = NSExpression(mglJSONObject: ["to-string", ["get", "n"]])
+        name.textFontNames = NSExpression(forConstantValue: ["Noto Sans Regular"])
+        name.textFontSize = NSExpression(forConstantValue: 11)
+        name.textAnchor = NSExpression(forConstantValue: "top")
+        name.textOffset = NSExpression(forConstantValue: NSValue(cgVector: CGVector(dx: 0, dy: 0.7)))
+        name.maximumTextWidth = NSExpression(forConstantValue: 9)
+        name.textOptional = NSExpression(forConstantValue: true)
+        name.textColor = NSExpression(forConstantValue: UIColor(red: 23 / 255, green: 33 / 255, blue: 44 / 255, alpha: 1))
+        name.textHaloColor = NSExpression(forConstantValue: UIColor.white)
+        name.textHaloWidth = NSExpression(forConstantValue: 1.4)
+        // über den Linien, aber unter den Punkten der Reise (die liegen über allen Beschriftungen)
+        let punkte = stil.layers.first { ["yv-orte", "yv-punkt-kreis", "yv-stopp-kreis"].contains($0.identifier) }?.identifier
+        for l in [st, name] as [MLNStyleLayer] where stil.layer(withIdentifier: l.identifier) == nil {
+            if let punkte, let darueber = stil.layer(withIdentifier: punkte) { stil.insertLayer(l, below: darueber) } else { stil.addLayer(l) }
+        }
+    }
+
+    /// Station unter dem Finger (Web dstAt): Name, Art, Lage, Linien, die dort gezeichnet sind
+    static func station(_ m: MLNMapView, bei p: CGPoint) -> Haltestelle? {
+        guard let stil = m.style else { return nil }
+        let ids = Set(stil.layers.map(\.identifier).filter { $0.hasPrefix("lk-") && $0.hasSuffix("-st") })
+        guard !ids.isEmpty else { return nil }
+        let r = CGRect(x: p.x - 14, y: p.y - 14, width: 28, height: 28)
+        let treffer = m.visibleFeatures(in: r, styleLayerIdentifiers: ids).min { a, b in
+            let pa = m.convert(a.coordinate, toPointTo: m), pb = m.convert(b.coordinate, toPointTo: m)
+            return hypot(pa.x - p.x, pa.y - p.y) < hypot(pb.x - p.x, pb.y - p.y)
+        }
+        guard let f = treffer else { return nil }
+        let k = f.coordinate, z = m.convert(k, toPointTo: m)
+        let lnIds = Set(stil.layers.map(\.identifier).filter { $0.hasPrefix("lk-") && $0.hasSuffix("-ln") })
+        var linien: [Haltestelle.Linie] = []
+        var gesehen = Set<String>()
+        for l in m.visibleFeatures(in: CGRect(x: z.x - 8, y: z.y - 8, width: 16, height: 16), styleLayerIdentifiers: lnIds) {
+            guard let art = l.attribute(forKey: "m") as? String, let n = l.attribute(forKey: "k") as? String,
+                  !n.isEmpty, !n.contains(","), gesehen.insert("\(art):\(n)").inserted else { continue }
+            let c = l.attribute(forKey: "c") as? String ?? ""
+            linien.append(.init(name: String(n.prefix(24)), farbe: c.count == 7 ? c : farben[art] ?? "#808183"))
+        }
+        let art = f.attribute(forKey: "m") as? String ?? "train"
+        return Haltestelle(name: (f.attribute(forKey: "n") as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Haltestelle",
+                           art: art == "ferry" ? "Anleger" : "Station", breite: k.latitude, laenge: k.longitude,
+                           linien: Array(linien.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }.prefix(16)))
     }
 
     /// Linien, die gerade im Bild gezeichnet sind (Kartenmenü ÖPNV ⌄ › Linien einzeln): Schlüssel „m:k“, Name, Farbe
