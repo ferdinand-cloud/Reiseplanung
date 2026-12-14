@@ -39,7 +39,7 @@ struct Hauptseiten: View {
             }
             .badge(MitteilungenModell.shared.ungelesen)
             Tab(value: .suche, role: .search) {
-                SucheSeite { treffer in
+                SucheSeite(uid: uid, reisen: reisen) { treffer in   // Fotos-Thread: Personen/Reisen/Orte wie renderGs
                     suchZiel = treffer
                     reiter = .karte
                 }
