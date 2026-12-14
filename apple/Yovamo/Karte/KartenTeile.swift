@@ -345,7 +345,11 @@ struct KompakterPlan: View {
         UISelectionFeedbackGenerator().selectionChanged()
         Task {
             if let f = await m.aendern(a) { melden(UntenMeldung(f, fehler: true)); return }
-            melden(UntenMeldung(text, rueckgaengig: zurueck.map { z in { Task { if let f = await z(m) { melden(UntenMeldung(f, fehler: true)) } } } }))
+            var rueck: (@MainActor () -> Void)?
+            if let z = zurueck {
+                rueck = { _ = Task { if let f = await z(m) { melden(UntenMeldung(f, fehler: true)) } } }
+            }
+            melden(UntenMeldung(text, rueckgaengig: rueck))
         }
     }
 
