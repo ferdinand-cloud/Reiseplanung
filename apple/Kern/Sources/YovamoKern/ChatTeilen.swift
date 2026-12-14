@@ -277,6 +277,23 @@ extension ChatTeilen {
         return (a, neu, schon)
     }
 
+    /// „Gruppe im Chat schicken“ (`chGrpFrom`): Orte der Gruppe mit Lage, ohne private, ab Mitte nach nächstem Nachbarn, höchstens 25.
+    /// Liefert die Nachricht (`day` mit `gn`) und die Zeile für die Chat-Liste („Gruppe · Name“); nil, wenn nichts zu teilen ist.
+    public static func gruppeNachricht(_ r: Reise, gruppe gid: String) -> (nachricht: [String: Any], vorschau: String)? {
+        guard let gn = r.gruppenName(gid), case .objekt(let o) = r.roh else { return nil }
+        let priv = r.roh["privP"]?.objekt ?? [:]
+        let ps = r.gruppenOrte(gid).filter { $0.hatLage && !(priv[$0.id]?.istWahr ?? false) }
+        guard !ps.isEmpty else { return nil }
+        let mitte = Lage(breite: ps.compactMap(\.breite).reduce(0, +) / Double(ps.count),
+                         laenge: ps.compactMap(\.laenge).reduce(0, +) / Double(ps.count))
+        let ids = ReiseBearbeiten.laufReihenfolge(ps.map(\.id), ab: mitte, o).prefix(25)
+        let st: [[String: Any]] = ids.compactMap { id in
+            guard let p = r.orte[id], let la = p.breite, let lo = p.laenge else { return nil }
+            return ["n": p.name, "c": p.kategorie, "la": la, "lo": lo, "addr": p.adresse ?? ""]
+        }
+        return (["day": ["gn": gn, "trip": r.name, "st": st] as [String: Any]], "Gruppe · " + gn)
+    }
+
     /// „Gruppe übernehmen“ (`chGrpTake`): vorhandene Orte der Reise bekommen die Gruppe, fehlende kommen in die Wunschliste
     public static func gruppeUebernehmen(_ tagRoh: JSONWert, in reise: JSONWert, von: String, vonName: String,
                                          neueId: () -> String = { ReiseBearbeiten.neueId() },
