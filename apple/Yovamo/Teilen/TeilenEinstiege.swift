@@ -23,7 +23,7 @@ struct AnkuendigenKnopf: View {
                 Button {
                     if k.laeuft || !k.id.isEmpty { tipps = .tipps(k.id) } else { blatt = true }
                 } label: {
-                    Label(k.laeuft ? (k.neu > 0 ? "Tipps · \(k.neu) neu" : "Tipps") : (k.id.isEmpty ? (reise.istZiel ? "Ankündigen" : "Reise ankündigen") : "Tipps"),
+                    Label(k.laeuft ? (k.neu > 0 ? "Tipps · \(k.neu) neu" : "Tipps") : (k.id.isEmpty ? (reise.istZiel ? "Ziel ankündigen" : "Reise ankündigen") : "Tipps"),
                           systemImage: k.laeuft || !k.id.isEmpty ? "lightbulb" : "paperplane")
                 }
             }
@@ -35,6 +35,23 @@ struct AnkuendigenKnopf: View {
             }
         }
         .ankuendigungOeffnen($tipps)
+    }
+}
+
+/// „Ziel ankündigen“ / „Tipps“ auf der Zielseite (Web zAnTile): lädt den Kopf des Ziels und zeigt `AnkuendigenKnopf`.
+/// Einbau (Gemerkt-Bereich): `ZielAnkuendigenKnopf(zielId: z.id).labelStyle(RundBeschriftet())` neben „Teilen“.
+struct ZielAnkuendigenKnopf: View {
+    let zielId: String
+    @State private var kopf: ReiseKopf?
+
+    var body: some View {
+        Group {
+            if let kopf { AnkuendigenKnopf(reise: kopf) }
+        }
+        .task(id: zielId) {
+            guard FirebaseStart.an, kopf == nil else { return }
+            kopf = await TippsSeite.reiseKopf(zielId)
+        }
     }
 }
 
