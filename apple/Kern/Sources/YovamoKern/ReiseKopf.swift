@@ -4,6 +4,9 @@ import Foundation
 /// Vertrag: docs/DATENMODELL.md › Reisen. Nur lesen – Schreiben kommt erst, wenn der
 /// Privatsphäre-Filter (`pubOf`) auf dem Server läuft (Backend-Plan Schritt 4, Phase 2).
 public struct ReiseKopf: Identifiable, Hashable, Sendable {
+    /// Gemeinsame Reise wie Web `isShared`: mehr als ein Mitglied oder offene Einladungen
+    public var gemeinsam: Bool { mitglieder.count > 1 || !einladungen.isEmpty }
+
     public enum Status: String, Sendable {
         case jetzt      // läuft gerade („now“ in der Web-App)
         case geplant    // „plan“
@@ -19,6 +22,8 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
     public let besitzer: String
     public let mitglieder: [String]
     public let beobachter: [String]
+    /// Offene Einladungen (E-Mails, Feld `invites`) – Web `isShared`
+    public let einladungen: [String]
     public let geloescht: Bool
     public let istZiel: Bool
     public let option: Bool
@@ -55,6 +60,7 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
         self.besitzer = felder["owner"] as? String ?? ""
         self.mitglieder = felder["members"] as? [String] ?? []
         self.beobachter = felder["viewers"] as? [String] ?? []
+        self.einladungen = felder["invites"] as? [String] ?? []
         self.geloescht = (felder["deleted"] as? Bool) ?? false
         self.istZiel = ReiseKopf.wahr(inhalt["ziel"])
         self.option = ReiseKopf.wahr(inhalt["opt"])

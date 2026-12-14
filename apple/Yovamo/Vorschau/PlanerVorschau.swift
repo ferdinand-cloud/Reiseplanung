@@ -66,6 +66,25 @@ struct PlanerBlattVorschau: View {
         }
     }
 }
+
+/// Seite „Reisen“ mit Reitern (Privat zuerst), eine private und eine gemeinsame Beispielreise
+struct ReisenSeiteVorschau: View {
+    @State private var reisen = ReisenModell()
+
+    var body: some View {
+        VorschauGeschoben(titel: "Profil") { ReisenSeite(uid: "u_me", reisen: reisen) }
+            .environment(KontoModell())
+            .onAppear {
+                let r = Beispielreise.reise(heute: heuteSchluessel())
+                let json = (try? r.roh.jsonText()) ?? "{}"
+                reisen.vorschau([
+                    ReiseKopf(id: r.id, felder: ["json": json, "owner": "u_me", "members": ["u_me"]]),
+                    ReiseKopf(id: "t_rom", felder: ["json": #"{"name":"Rom","start":"2027-04-02","end":"2027-04-06"}"#,
+                                                    "owner": "u_me", "members": ["u_me"]])
+                ])
+            }
+    }
+}
 #endif
 
 /// Einhängen in `Vorschau.quellen` (im Release-Bau immer nil)
@@ -74,6 +93,7 @@ func planerVorschau(_ name: String) -> AnyView? {
     guard name.hasPrefix("planer-") else { return nil }
     let seite = String(name.dropFirst("planer-".count))
     if ["platzhalter", "platzhalter-neu", "ort", "etappe", "tag-karte"].contains(seite) { return AnyView(PlanerBlattVorschau(blatt: seite)) }
+    if seite == "reisen" { return AnyView(ReisenSeiteVorschau()) }
     guard ["reise", "planer", "tag", "unterkuenfte", "einstellungen"].contains(seite) else { return nil }
     return AnyView(PlanerVorschau(seite: seite))
     #else

@@ -29,6 +29,7 @@ planer-platzhalter-neu
 planer-ort
 planer-etappe
 planer-tag-karte
+planer-reisen
 
 # Chat
 chat-liste

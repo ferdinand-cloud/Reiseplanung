@@ -147,6 +147,9 @@ public enum ReiseAenderung: Sendable, Equatable {
     case loeschen
     /// Gelöschte Reise wiederherstellen (`triprestore`: `arch` entfernen) – erscheint wieder für alle Mitreisenden
     case wiederherstellen
+    /// Termin wieder offen = Option (`topt` + saveOptTrip im Bearbeiten): Zeitraum, An-/Abreise und Ziel-Zeiträume leeren,
+    /// geplante Tage wandern zurück zu Gemerkt (`order` leer). Rückweg: `.zeitraum` beendet die Option.
+    case terminOffen
     /// Ganze Gruppe auf einen Tag legen (`gtSave`, 17c-gruppen.js): gewählte Gruppenorte, `neueIds` für weitere Besuche
     case gruppeAufTag(gruppe: String, tag: String, orte: [String], neueIds: [String])
     /// Titelbild (`coverSave`): Foto-ID, Buchstaben (Farbe bleibt) oder nil = automatisch (neuestes Foto)

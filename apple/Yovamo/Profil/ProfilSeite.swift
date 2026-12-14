@@ -90,7 +90,7 @@ struct ProfilSeite: View {
                 ReiseAnsicht(kopf: kopf, uid: uid)
             }
             .navigationDestination(for: ZieleListeZiel.self) { _ in ZieleSeite() }
-            .navigationDestination(for: GeloeschteReisenZiel.self) { _ in GeloeschteReisenSeite(uid: uid, reisen: reisen) }
+            .navigationDestination(for: GeloeschteReisenZiel.self) { _ in ReisenSeite(uid: uid, reisen: reisen, start: .archiv) }
             .navigationDestination(for: FreundeZiel.self) { _ in
                 ProfilFreundeListe(uid: uid)
             }
@@ -163,7 +163,7 @@ struct ProfilSeite: View {
         case .reisen:
             EigeneReisen(uid: uid, modell: reisen, stempel: welt.stempel(LaenderDienst.shared),
                          neueReise: $neueReise, nachtragen: $nachtragen) { withAnimation(.snappy) { reiter = .karte } }
-            // Web: „Gelöschte Reisen“ unten im Profil, nur wenn es welche gibt (Seite vom Planer-Thread)
+            // Web: „Gelöschte Reisen“ unten im Profil, nur wenn es welche gibt → Reisen-Seite im Reiter Archiv (opentrips data-v=arch, Seite vom Planer-Thread)
             if !reisen.geloeschte.isEmpty {
                 NavigationLink(value: GeloeschteReisenZiel()) {
                     HStack(spacing: 12) {
