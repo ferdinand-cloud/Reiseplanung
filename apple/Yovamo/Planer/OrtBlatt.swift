@@ -69,6 +69,8 @@ struct OrtInhalt: View {
     @State private var meldung: String?
     /// „Am Tag gruppieren“ / „Gruppe am Tag“ (Web `dgpick`): Tag des Orts
     @State private var gruppierenTag: GruppierenTag?
+    @State private var loeschenFragen = false
+    @Environment(\.dismiss) private var schliessen
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     struct GruppierenTag: Identifiable { let id: String }
@@ -115,8 +117,61 @@ struct OrtInhalt: View {
         .navigationBarTitleDisplayMode(.inline)
         .speicherMeldung($meldung)
         .fullScreenCover(item: $galerie) { g in FotoGalerie(reise: aktuell.id, fotos: g.fotos, aktuell: g.start, texte: aktuell.fotoTexte) }
+        .confirmationDialog("Ort löschen?", isPresented: $loeschenFragen, titleVisibility: .visible) {
+            Button("Löschen", role: .destructive) {
+                guard let m = bearbeiter else { return }
+                Task {
+                    if let f = await m.aendern(.gemerkt(.loeschen(ort: ort.id))) { meldung = f } else { schliessen() }
+                }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("„\(ort.name.isEmpty ? "Ort" : ort.name)“ wird aus der Reise entfernt.")
+        }
         .sheet(item: $gruppierenTag) { t in
             GruppeAmTagBlatt(reise: aktuell, tag: t.id, gruppe: tagesGruppe(t.id), ausgehend: ort.id) { a in speichern(a) }
+        }
+    }
+
+    /// Menü „Mehr“ › Planen (Web `openCardMore`): Danach ins Hotel · Nochmal besuchen · Zurückstellen / Wieder zu Gemerkt
+    @ViewBuilder private var planenMenue: some View {
+        let k = ortTag?.schluessel
+        if let k, aktuell.hotelDesTages(k)?.lage != nil, !aktuell.erledigt(ort.id) {
+            Button { speichern(.hotelDanach(tag: k, nach: ort.id, neueId: ReiseBearbeiten.neueId("v"))) } label: {
+                Label("Danach ins Hotel", systemImage: "bed.double")
+            }
+        }
+        if k != nil {
+            Menu {
+                ForEach(aktuell.tage) { t in
+                    Button("Tag \(t.nummer) · \(Datum.kurz(t.schluessel))") {
+                        speichern(.nochmalBesuchen(ort: ort.id, tag: t.schluessel, neueId: ReiseBearbeiten.neueId("v")))
+                    }
+                    .disabled(t.schluessel == k)
+                }
+            } label: { Label("Nochmal besuchen", systemImage: "arrow.clockwise") }
+        }
+        if k == nil, ort.unterortVon == nil {
+            let park = aktuell.zurueckgestellt(ort.id)
+            Button { speichern(.gemerkt(.zurueckstellen(ort: ort.id, an: !park))) } label: {
+                Label(park ? "Wieder zu Gemerkt" : "Zurückstellen", systemImage: park ? "arrow.uturn.backward" : "archivebox")
+            }
+        }
+    }
+
+    /// Menü „Mehr“ › Zuordnen: Als Alternative für … (Platzhalter)
+    @ViewBuilder private var zuordnenMenue: some View {
+        let ph = aktuell.offenePlatzhalter
+        if !ph.isEmpty, ort.breite != nil {
+            Menu {
+                ForEach(ph, id: \.id) { p in
+                    let an = aktuell.istAlternative(ort.id, fuer: p.id)
+                    Button { speichern(.platzhalterAlternative(platzhalter: p.id, ort: ort.unterortVon ?? ort.id)) } label: {
+                        if an { Label("\(p.name) · \(Datum.kurz(p.tag))", systemImage: "checkmark") }
+                        else { Text("\(p.name) · \(Datum.kurz(p.tag))") }
+                    }
+                }
+            } label: { Label("Als Alternative für …", systemImage: "rectangle.dashed") }
         }
     }
 
@@ -233,6 +288,10 @@ struct OrtInhalt: View {
                             Label(ort.unterortVon != nil ? "Weiteren Besuch entfernen" : "Aus dem Tag nehmen", systemImage: ort.unterortVon != nil ? "minus.circle" : "bookmark")
                         }
                     }
+                    planenMenue
+                    zuordnenMenue
+                    Divider()
+                    Button(role: .destructive) { loeschenFragen = true } label: { Label("Löschen", systemImage: "trash") }
                 } label: { aktionInhalt("Mehr", "ellipsis") }
                 .buttonStyle(.plain)
             }

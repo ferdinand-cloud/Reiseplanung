@@ -150,6 +150,10 @@ public enum ReiseAenderung: Sendable, Equatable {
     /// Termin wieder offen = Option (`topt` + saveOptTrip im Bearbeiten): Zeitraum, An-/Abreise und Ziel-Zeiträume leeren,
     /// geplante Tage wandern zurück zu Gemerkt (`order` leer). Rückweg: `.zeitraum` beendet die Option.
     case terminOffen
+    /// Weiterer Besuch an einem Tag (`revisit`), `neueId` für die Kopie mit `of`
+    case nochmalBesuchen(ort: String, tag: String, neueId: String)
+    /// Zwischenstopp im Hotel des Tages nach einem Stopp (`hotelStop`, Menü „Danach ins Hotel“)
+    case hotelDanach(tag: String, nach: String, neueId: String)
     /// Spots am Tag gruppieren / Gruppe am Tag speichern (`dgSave`); `gruppe` nil = neu, `neueGruppe` = Id, falls keine gleichnamige da ist
     case tagesGruppe(tag: String, gruppe: String?, name: String, neueGruppe: String, orte: [String])
     /// Gruppe am Tag auflösen (`dgDel`): Spots bleiben, nur die Zusammenfassung fällt weg
