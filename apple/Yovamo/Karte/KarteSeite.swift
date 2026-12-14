@@ -805,7 +805,8 @@ struct KarteSeite: View {
         KartenKopf(reise: kopf, tagNummer: modell.reise?.tage.first { $0.schluessel == tag }?.nummer,
                    tagText: tagKurz, welt: welt, unterwegs: $unterwegs,
                    reiseTippen: { blatt = .reiseMenue },
-                   plan: modell.reise, gewaehlt: tag, tagWaehlen: { tag = $0 }, rueckblick: { blatt = .rueckblick })
+                   plan: modell.reise, gewaehlt: tag, tagWaehlen: { tag = $0 }, rueckblick: { blatt = .rueckblick },
+                   tagStartOffen: vorschauStart == "tag")
             .padding(.horizontal, 12)
             .padding(.top, 4)
             .opacity(NavigationModell.shared.laeuft ? 0 : 1)
