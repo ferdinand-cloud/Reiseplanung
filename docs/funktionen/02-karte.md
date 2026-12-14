@@ -161,7 +161,7 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 | Ankunft teilen | `15` · NAVSHP · T | ❌ |
 | Gemerktes am Weg | `15` · navNear · T | ✅ (14.12.) gemerkte Orte der Reise nah am Weg (zu Fuß 250 m, Rad 400 m, Auto 800 m, höchstens 6) als kleine Lesezeichen; Tipp = Rückfrage mit Umweg in Min. → **Als Zwischenstopp** (Weg neu über den Ort, Kern `Navigation.amWeg`) |
 | Ruhe-Anzeige | `15` · NAVREST · T | ❌ |
-| Beenden mit Rückfrage, Weiter zum nächsten Stopp | `15` · navEndAsk/navnext · T | ⚠️ Beenden mit Rückfrage (Weiter · Beenden), am Ziel **Abhaken** (Ort der Reise) und Fertig; fehlt „Weiter zu <nächster Stopp>“ |
+| Beenden mit Rückfrage, Weiter zum nächsten Stopp | `15` · navEndAsk/navnext · T | ⚠️ Beenden mit Rückfrage (Weiter · Beenden), am Ziel **Abhaken** (Ort der Reise), Fertig und **Weiter zu <nächster offener Stopp des Tages>** (hakt ab, öffnet die Vorschau zum nächsten) |
 | In anderer App navigieren | `14` · goext · C | ✅ „In Apple Karten öffnen“ in der Vorschau |
 
 ---
@@ -170,7 +170,7 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 
 1. ~~**Halten auf eigenem Ort/Stopp = verschieben** (mit Rückgängig) und **in die Tageslinie ziehen**~~ gebaut
 2. ~~Halten auf leerer Karte = „Markierter Punkt“~~ gebaut (`Karte/MarkierterPunkt`); „Für später merken“ gebaut (14.12.); offen nur Wegpunkt – ⚠️
-3. **Eigene Navigation** – ENTSCHIEDEN 14.12.2026 (Ferdinand): alles selbst wie Web. Gebaut: Vorschau mit Los, Wege, Wegoptionen, Führung, Schritte, Beenden, Abhaken am Ziel – ⚠️; offen: Ankunft teilen, Ruhe-Anzeige, ÖPNV in der Vorschau, Weiter zum nächsten Stopp
+3. **Eigene Navigation** – ENTSCHIEDEN 14.12.2026 (Ferdinand): alles selbst wie Web. Gebaut: Vorschau mit Los, Wege, Wegoptionen, Führung, Schritte, Beenden, Abhaken am Ziel – ⚠️; offen: Ankunft teilen, Ruhe-Anzeige, ÖPNV in der Vorschau
 4. ~~Ortskarte: **seitlich wischen** zum nächsten/vorigen Stopp~~ gebaut (`Karte/OrtSeiten`)
 5. Ortskarte „Mehr“-Menü vollständig (Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Webseite/Telefon, Löschen) – ⚠️
 6. Karten-Menü: ~~Filter ⌄ für ÖPNV-Verkehrsmittel, Gemerkt-Kategorien, Cafés-Kategorien~~ gebaut; 3D-Schloss gebaut (14.12.); ÖPNV-Linien einzeln gebaut (14.12.); Bezirke und Bezirk hervorheben gebaut (14.12.) – ✅

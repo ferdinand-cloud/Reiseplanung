@@ -1061,6 +1061,17 @@ extension KarteSeite {
         }
     }
 
+    /// Nächster offener Stopp nach `ort` am selben Tag
+    fileprivate func navNaechster(_ ort: String?) -> NavigationModell.Ziel? {
+        guard let ort, let r = modell.reise, let t = r.tag(von: ort) else { return nil }
+        let st = r.echteStopps(t)
+        guard let i = st.firstIndex(where: { $0.id == ort }) else { return nil }
+        for o in st[(i + 1)...] where !r.erledigt(o.id) {
+            if let la = o.breite, let lo = o.laenge { return .init(id: o.id, name: o.name, lage: Lage(breite: la, laenge: lo), ortId: o.id) }
+        }
+        return nil
+    }
+
     fileprivate func navAbhaken(_ ort: String) {
         Task {
             if let f = await modell.aendern(.erledigt(ort: ort, an: true)) { meldung = UntenMeldung(f, fehler: true) }
@@ -1078,7 +1089,8 @@ private struct KartenNavigation: ViewModifier {
             .overlay {
                 if n.laeuft {
                     NavigationFuehrung(norden: seite.navNordenBindung,
-                                       abhaken: seite.reiseModell.darfSchreiben ? { o in seite.navAbhaken(o) } : nil)
+                                       abhaken: seite.reiseModell.darfSchreiben ? { o in seite.navAbhaken(o) } : nil,
+                                       naechster: seite.navNaechster(n.fuehrungOrt))
                         .transition(.opacity)
                 }
             }

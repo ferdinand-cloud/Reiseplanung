@@ -7,6 +7,8 @@ struct NavigationFuehrung: View {
     @Binding var norden: Bool
     /// Ort abhaken (Ziel ist ein Ort der Reise)
     var abhaken: ((String) -> Void)?
+    /// Nächster offener Stopp des Tages nach dem Ziel (Web navnext „Weiter zu …“)
+    var naechster: NavigationModell.Ziel?
     @State private var schritte = false
     @State private var beendenFrage = false
     private var m: NavigationModell { .shared }
@@ -41,6 +43,17 @@ struct NavigationFuehrung: View {
                         .buttonStyle(.glass)
                 }
                 .controlSize(.large)
+                if let n = naechster {
+                    Button {
+                        if let o = m.fuehrungOrt, let abhaken { abhaken(o) }
+                        m.beenden()
+                        m.vorschau(n)
+                    } label: {
+                        Label("Weiter zu \(n.name)", systemImage: "arrow.turn.up.right").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
