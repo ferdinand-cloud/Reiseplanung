@@ -258,6 +258,117 @@ struct TagesLinie: View {
 
     var body: some View {
         let stopps = reise.stopps(tag.schluessel)
+        let ab = Self.erster(versatz.wrappedValue, anzahl: stopps.count)
+        let zeigen = Array(stopps.dropFirst(ab).prefix(Self.sichtbar))
+        VStack(spacing: 10) {
+            if ab > 0 { blaettern("+\(ab)", hoch: true) }
+            if einfuegeStelle == 0 { luecke }
+            ForEach(Array(zeigen.enumerated()), id: \.element.id) { i, o in
+                Button { planOffen = true } label: {
+                    TagKreis(nummer: tag.nummer, groesse: 30, erledigt: reise.erledigt(o.id), zahl: ab + i + 1)
+                }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    Button("Auf der Karte zeigen", systemImage: "map") { ortTippen(o) }
+                }
+                .accessibilityLabel("\(ab + i + 1). \(o.name)")
+                if einfuegeStelle == i + 1 { luecke }
+            }
+            if stopps.count > ab + zeigen.count { blaettern("+\(stopps.count - ab - zeigen.count)", hoch: false) }
+            if !unterwegs {
+                Button(action: hinzufuegen) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Farbe.leise)
+                        .frame(width: 30, height: 30)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ort hinzufügen")
+            }
+        }
+        .padding(.vertical, Self.randOben)
+        .padding(.horizontal, 5)
+        .glassEffect(.regular, in: Capsule())
+        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { g in
+            let n = stopps.count
+            guard n > Self.sichtbar, abs(g.translation.height) > abs(g.translation.width) else { return }
+            let neu = Self.erster(ab + (g.translation.height < 0 ? Self.sichtbar : -Self.sichtbar), anzahl: n)
+            guard neu != ab else { return }
+            withAnimation(Bewegung.bereich) { versatz.wrappedValue = neu }
+            UISelectionFeedbackGenerator().selectionChanged()
+        })
+        .animation(Bewegung.bereich, value: einfuegeStelle)
+    }
+
+    /// Erster gezeigter Stopp: in Schritten von `sichtbar`, nie über das Ende hinaus
+    static func erster(_ v: Int, anzahl: Int) -> Int {
+        guard anzahl > sichtbar else { return 0 }
+        return max(0, min(v, anzahl - sichtbar))
+    }
+
+    /// „+n“ oben/unten blättert die Kette (Web kvshift); Wischen hoch/runter auf der Linie tut dasselbe
+    private func blaettern(_ text: String, hoch: Bool) -> some View {
+        Button {
+            let n = reise.stopps(tag.schluessel).count
+            withAnimation(Bewegung.bereich) {
+                versatz.wrappedValue = Self.erster(Self.erster(versatz.wrappedValue, anzahl: n) + (hoch ? -Self.sichtbar : Self.sichtbar), anzahl: n)
+            }
+            UISelectionFeedbackGenerator().selectionChanged()
+        } label: {
+            Text(text)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Farbe.text)
+                .frame(width: 30, height: 30)
+                .background(Farbe.feld, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(hoch ? "Frühere Stopps zeigen" : "Weitere Stopps zeigen")
+    }
+
+    /// Lücke an der Einfügestelle: gestrichelter Kreis in Tagesfarbe
+    private var luecke: some View {
+        Circle()
+            .strokeBorder(Farbe.tag(tag.nummer), style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
+            .frame(width: 30, height: 30)
+            .transition(.scale.combined(with: .opacity))
+    }
+}
+
+/// Kompakter Plan an der Linie: Tag-Kapsel „Ganzer Plan ›“, Stopps mit Etappen, Verkehrsmittel wählbar (Web: kvPlan)
+struct KompakterPlan: View {
+    let reise: Reise
+    let tag: Tag
+    let beobachter: Bool
+    let unterwegs: Bool
+    let ganzerPlan: () -> Void
+    let ortTippen: (Ort) -> Void
+    let verbindungen: (Ort, Ort) -> Void
+    /// Meldung unten auf der Karte (mit Rückgängig)
+    var melden: (UntenMeldung) -> Void = { _ in }
+    /// echte Fahrzeiten der Tageswege (Weg-ID → Sekunden) und Wege ohne Ergebnis (dann Schätzung)
+    var dauer: [String: Double] = [:]
+    var ohneWeg: Set<String> = []
+    /// Insel schließen (wächst aus der Tagesleiste, Web kvPlan)
+    var schliessen: () -> Void = {}
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @State private var offen: String?
+    /// Halten + Ziehen (Web: Anheben 0,3 s, Leuchtring, Finger folgt; Herausziehen = Menü an der Zeile)
+    @State private var gehoben: String?
+    @State private var zug: CGSize = .zero
+    @State private var rahmen: [String: CGRect] = [:]
+    @State private var zeilenMenueFuer: String?
+    @State private var loeschen: Ort?
+    @State private var ablage: String?
+    /// Tage, deren Route auf der Karte ausgeblendet ist (Web rtoggle/legHid), Komma-Liste
+    @AppStorage("karte.routeAus") private var routeAus = ""
+    /// Wege zwischen den Orten im Plan ausgeblendet (Web legsList, rp-legs)
+    @AppStorage("karte.wegeAus") private var wegeAus = false
+
+    /// Umsortieren und Entfernen nur beim Planen der eigenen Reise (Web kvBase + kvCanPlan)
+    private var kannAendern: Bool { !unterwegs && !beobachter && modell?.darfSchreiben == true }
+
+    var body: some View {
+        let stopps = reise.stopps(tag.schluessel)
         VStack(alignment: .leading, spacing: 8) {
             kopf(stopps)
             ViewThatFits(in: .vertical) {
