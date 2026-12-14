@@ -22,7 +22,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Neuer Chat | Freunde + bestehende Chats mit Suche, „Neue Gruppe“ | `08` · chnewtog/chnew · C | ✅ `NeuerChat` |
 | Herunterziehen | aktualisieren (gemeinsamer Kreisel, Liste zuckt nicht) | `08` · T („Herunterziehen zum Aktualisieren“) | ✅ `.refreshable` (holt Chats vom Server, Liste zuckt nicht) |
 | Seitenwischen | nur vom Bildschirmrand (Zeilen haben eigene Wischgesten) | `21b` · C | ➖ |
-| Zahl am Reiter Chats | ungelesene Chats | `22` · chBadge · C | ⚠️ Zahl liefert `ChatModell.shared.ungelesenAnzahl`; Einhängen am Reiter macht der Haupt-Thread (01) |
+| Zahl am Reiter Chats | ungelesene Chats | `22` · chBadge · C | ✅ `ChatModell.shared.ungelesenAnzahl` als `.badge` am Reiter (`Haupt/Hauptseiten`) |
 
 ## 5.2 Gespräch (Vollbild von rechts)
 
@@ -107,7 +107,7 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 1. ~~Nachricht zur Mitte ziehen = Antworten~~ – ✅ 13.12.
 2. ~~Hinweis-Banner in der App mit Schnellantwort~~ – ✅ 13.12.
 3. ~~Suche in der Übersicht auch in Nachrichten (`chopenm`)~~ – ✅ 13.12.
-4. Zahl ungelesener Chats am Reiter – ❌ (01)
+4. ~~Zahl ungelesener Chats am Reiter~~ ✅ 14.12. (01)
 5. ~~„Mehr“ beim Wischen als Bereich~~ – ✅ 13.12.
 6. Geteilte Ankunft – Anzeige ✅; Senden ❌ (abhängig von eigener Navigation, 02)
 7. ~~Entwurf je Chat, Nach-unten-Knopf, Herunterziehen~~ – ✅ 13.12.; ~~Tag übernehmen~~ ✅ 13.12.; Orte-Karte ✅

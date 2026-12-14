@@ -25,6 +25,7 @@ nonisolated struct KartenInhalt: Equatable, Sendable {
         case wegGestrichelt   // zu Fuß/Rad: gestrichelt in der Tagesfarbe
         case fahrt        // ÖPNV-Fahrt in Linienfarbe
         case fussweg      // Fußweg einer Verbindung, grau gestrichelt
+        case flug         // Flug: Großkreisbogen, dunkel gestrichelt (Web fl-line)
     }
     nonisolated struct Linie: Equatable, Sendable {
         let id: String
@@ -65,7 +66,7 @@ final class KartenSteuerung {
     }
 
     /// Wunsch, solange die Karte noch nicht bereit ist (ohne Größe oder Stil); wird nach dem Stil-Laden ausgeführt
-    private enum Ziel { case punkt(CLLocationCoordinate2D, Double), punkte([CLLocationCoordinate2D]), globus(CLLocationCoordinate2D) }
+    private enum Ziel { case punkt(CLLocationCoordinate2D, Double), punkte([CLLocationCoordinate2D]), globus(CLLocationCoordinate2D), kamera(LetzteLage.Kamera) }
     private var wartend: Ziel?
     /// true, sobald der Stil geladen ist (setzt der Koordinator)
     var bereit = false {
@@ -83,6 +84,10 @@ final class KartenSteuerung {
             m.setVisibleCoordinates(&c, count: UInt(c.count), edgePadding: rand, animated: animiert)
         case let .globus(k):
             m.setCenter(k, zoomLevel: m.minimumZoomLevel, animated: animiert)
+        case let .kamera(c):
+            m.setCenter(CLLocationCoordinate2D(latitude: c.breite, longitude: c.laenge), zoomLevel: c.zoom,
+                        direction: c.richtung, animated: false)
+            if c.neigung > 1 { let k = m.camera; k.pitch = c.neigung; m.setCamera(k, animated: false) }
         }
     }
 
@@ -101,6 +106,23 @@ final class KartenSteuerung {
     func mitte(_ k: CLLocationCoordinate2D) {
         guard let m = karte, bereit else { return }
         m.setCenter(k, animated: true)
+    }
+
+    /// Ausschnitt merken/wiederherstellen (Web rp-last · mapSnap)
+    var kamera: LetzteLage.Kamera? {
+        guard let m = karte, bereit else { return nil }
+        return .init(breite: m.centerCoordinate.latitude, laenge: m.centerCoordinate.longitude, zoom: m.zoomLevel,
+                     richtung: m.direction, neigung: Double(m.camera.pitch))
+    }
+
+    func kameraSetzen(_ c: LetzteLage.Kamera) {
+        ausfuehren(.kamera(c), animiert: false)
+    }
+
+    /// ÖPNV-Linien im Bild (Kartenmenü, Linien einzeln)
+    var linienImBild: [(schluessel: String, name: String, farbe: String)] {
+        guard let m = karte else { return [] }
+        return LinienkarteEbene.imBild(m)
     }
 
     /// 3D-Ansicht (Web k23d): Karte neigen bzw. wieder flach
@@ -138,6 +160,8 @@ struct MapLibreKarte: UIViewRepresentable {
     var markeGetippt: (KartenMarke) -> Void = { _ in }
     /// Orte der Grundkarte (Cafés, Lokale, Sehenswertes … aus OpenStreetMap) zeigen (Kartenmenü „Cafés, Lokale & Sehenswertes“)
     var orteZeigen = false
+    /// Kartenmenü: 3D gesperrt (Kippen mit zwei Fingern aus)
+    var kippenAus = false
     /// ÖPNV-Linien der Linienkarte (Kartenmenü „ÖPNV“)
     var oepnvZeigen = false
     /// Kartenmenü ÖPNV ⌄: ausgeschaltete Verkehrsmittel (LinienkarteEbene.arten)
@@ -151,8 +175,10 @@ struct MapLibreKarte: UIViewRepresentable {
     var langGedrueckt: ((Double, Double) -> Void)?
     /// Eigenen Ort halten (0,3 s) und ziehen (Web mvStart/mvEnd): darf dieser Punkt verschoben werden?
     var kannVerschieben: (String) -> Bool = { _ in false }
-    /// Loslassen an neuer Stelle: Punkt-ID, neue Lage
-    var verschoben: (String, Double, Double) -> Void = { _, _, _ in }
+    /// Loslassen an neuer Stelle: Punkt-ID, neue Lage, Fingerstelle im Fenster (für „in die Tageslinie ziehen“)
+    var verschoben: (String, Double, Double, CGPoint) -> Void = { _, _, _, _ in }
+    /// Während des Ziehens: Fingerstelle im Fenster, nil = losgelassen/abgebrochen
+    var ziehtBei: (CGPoint?) -> Void = { _ in }
 
     func makeCoordinator() -> Koordinator { Koordinator() }
 
@@ -165,6 +191,8 @@ struct MapLibreKarte: UIViewRepresentable {
         // Kompass wie Web rechts bei den Kartenknöpfen (über Ebenen/Standort), erscheint nur bei gedrehter Karte
         m.compassViewPosition = .bottomRight
         m.compassViewMargins = CGPoint(x: 16, y: 232)
+        // Tipp auf den Kompass: nach Norden UND flach (Web: Kompass setzt Drehung und Neigung zurück)
+        m.compassView.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.kompass(_:))))
         let tipp = UITapGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.getippt(_:)))
         for g in m.gestureRecognizers ?? [] where (g as? UITapGestureRecognizer)?.numberOfTapsRequired == 2 {
             tipp.require(toFail: g)
@@ -287,6 +315,7 @@ struct MapLibreKarte: UIViewRepresentable {
                 zieht = (id, v)
             case .changed:
                 zieht?.ansicht.center = ziel
+                if zieht != nil { eltern?.ziehtBei(g.location(in: nil)) }
             case .ended:
                 m.isScrollEnabled = true
                 guard let z = zieht else { return }
@@ -294,12 +323,22 @@ struct MapLibreKarte: UIViewRepresentable {
                 let k = m.convert(ziel, toCoordinateFrom: m)
                 UIView.animate(withDuration: 0.18, animations: { z.ansicht.transform = .identity; z.ansicht.alpha = 0 }) { _ in z.ansicht.removeFromSuperview() }
                 UISelectionFeedbackGenerator().selectionChanged()
-                eltern?.verschoben(z.id, k.latitude, k.longitude)
+                eltern?.ziehtBei(nil)
+                eltern?.verschoben(z.id, k.latitude, k.longitude, g.location(in: nil))
             default:
                 m.isScrollEnabled = true
+                if zieht != nil { eltern?.ziehtBei(nil) }
                 zieht?.ansicht.removeFromSuperview()
                 zieht = nil
             }
+        }
+
+        @objc func kompass(_ g: UITapGestureRecognizer) {
+            guard let m = eltern?.steuerung.karte else { return }
+            let c = m.camera
+            c.heading = 0
+            c.pitch = 0
+            m.setCamera(c, withDuration: 0.4, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
         }
 
         /// Halten auf leerer Karte = „Markierter Punkt“; auf eigenen Punkten nicht (dort später Verschieben, 02 Nr. 1)
@@ -315,6 +354,7 @@ struct MapLibreKarte: UIViewRepresentable {
 
         func anwenden(_ m: MLNMapView) {
             mindestZoom(m)
+            if let e = eltern, m.allowsTilting == e.kippenAus { m.allowsTilting = !e.kippenAus }
             markenAbgleichen(m)
             if stilFertig, let e = eltern, let l = m.style?.layer(withIdentifier: Ebene.orte), l.isVisible != e.orteZeigen {
                 l.isVisible = e.orteZeigen
@@ -346,6 +386,7 @@ struct MapLibreKarte: UIViewRepresentable {
             static let fahrtRand = "yv-fahrt-rand"
             static let fahrt = "yv-fahrt"
             static let fussweg = "yv-fussweg"
+            static let flug = "yv-flug"
         }
 
         func ebenenAnlegen(_ stil: MLNStyle) {
@@ -373,7 +414,8 @@ struct MapLibreKarte: UIViewRepresentable {
                 linie(Ebene.wegStrich, art: [KartenInhalt.LinienArt.wegGestrichelt.rawValue], farbe: farbe, breite: 3.5, strich: [0.6, 1.8]),
                 linie(Ebene.fahrtRand, art: [KartenInhalt.LinienArt.fahrt.rawValue], farbe: NSExpression(forConstantValue: UIColor.white), breite: 7.5),
                 linie(Ebene.fahrt, art: [KartenInhalt.LinienArt.fahrt.rawValue], farbe: farbe, breite: 5),
-                linie(Ebene.fussweg, art: [KartenInhalt.LinienArt.fussweg.rawValue], farbe: NSExpression(forConstantValue: UIColor(hex: 0x7E8088)), breite: 3, strich: [0.6, 2])
+                linie(Ebene.fussweg, art: [KartenInhalt.LinienArt.fussweg.rawValue], farbe: NSExpression(forConstantValue: UIColor(hex: 0x7E8088)), breite: 3, strich: [0.6, 2]),
+                linie(Ebene.flug, art: [KartenInhalt.LinienArt.flug.rawValue], farbe: NSExpression(forConstantValue: UIColor.label), breite: 1.8, strich: [3, 2.5], deckkraft: 0.55)
             ]
             for l in ebenen {
                 if let namen { stil.insertLayer(l, below: namen) } else { stil.addLayer(l) }
@@ -517,6 +559,9 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
 
     func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
         linienAbgleichen(mapView)
+        // Kompass auch bei nur geneigter Karte zeigen (Web: gedreht ODER gekippt)
+        let gekippt: MLNOrnamentVisibility = mapView.camera.pitch > 1 ? .visible : .adaptive
+        if mapView.compassView.compassVisibility != gekippt { mapView.compassView.compassVisibility = gekippt }
         eltern?.kameraFertig()
     }
 

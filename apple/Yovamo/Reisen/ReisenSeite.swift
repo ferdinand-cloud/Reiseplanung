@@ -15,6 +15,13 @@ struct ReisenSeite: View {
 
     enum Reiter: Hashable { case privat, gemeinsam, anfragen, archiv }
 
+    /// Fotos-Thread: Start-Reiter wie tripsTab der Web-App (Profil › „Gelöschte Reisen“ → Archiv)
+    init(uid: String, reisen: ReisenModell, start: Reiter = .privat) {
+        self.uid = uid
+        self.reisen = reisen
+        _reiter = State(initialValue: start)
+    }
+
     var body: some View {
         List {
             Section {

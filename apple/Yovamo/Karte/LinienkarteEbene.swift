@@ -82,6 +82,11 @@ final class LinienkarteEbene {
             filter.append(z)
             filter.append(["in", m, ["literal", Self.abZoom.filter { $0.1 <= z && !aus.contains($0.0) }.map(\.0)]])
         }
+        // einzelne Linien aus (Schlüssel „m:k“ wie Web DOFF)
+        let linienAus = aus.filter { $0.contains(":") }.sorted()
+        if !linienAus.isEmpty {
+            filter = ["all", filter, ["!", ["in", ["concat", m, ":", ["coalesce", ["get", "k"], ""]], ["literal", linienAus]]]]
+        }
         return NSPredicate(mglJSONObject: filter)
     }
 
@@ -143,5 +148,21 @@ final class LinienkarteEbene {
         for l in [rand, ln] where stil.layer(withIdentifier: l.identifier) == nil {
             if let name = unter, let darueber = stil.layer(withIdentifier: name) { stil.insertLayer(l, below: darueber) } else { stil.addLayer(l) }
         }
+    }
+
+    /// Linien, die gerade im Bild gezeichnet sind (Kartenmenü ÖPNV ⌄ › Linien einzeln): Schlüssel „m:k“, Name, Farbe
+    static func imBild(_ m: MLNMapView) -> [(schluessel: String, name: String, farbe: String)] {
+        guard let stil = m.style else { return [] }
+        let ids = Set(stil.layers.map(\.identifier).filter { $0.hasPrefix("lk-") && $0.hasSuffix("-ln") })
+        guard !ids.isEmpty else { return [] }
+        var gesehen: [String: (String, String)] = [:]
+        for f in m.visibleFeatures(in: m.bounds, styleLayerIdentifiers: ids) {
+            guard let art = f.attribute(forKey: "m") as? String, let k = f.attribute(forKey: "k") as? String,
+                  !k.isEmpty, !k.contains(",") else { continue }
+            let c = f.attribute(forKey: "c") as? String ?? ""
+            gesehen["\(art):\(k)"] = (k, c.count == 7 ? c : farben[art] ?? "#808183")
+        }
+        return gesehen.map { (schluessel: $0.key, name: $0.value.0, farbe: $0.value.1) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }
