@@ -20,6 +20,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Archiviert | Liste als Seite von rechts; neue Nachrichten holen Chats nicht zurück | `08i` · charc/charcx · C | ✅ |
 | Suche | Feld; Treffer Chats und Nachrichten (`chopenm` springt zur Nachricht); „Suche beenden“ | `08` · chlsx · C | ✅ Abschnitte Chats + Nachrichten, Suchwort hinterlegt (`Suchmarke`), Treffer springt zur Nachricht (`ChatZiel.nachricht`) |
 | Neuer Chat | Freunde + bestehende Chats mit Suche, „Neue Gruppe“ | `08` · chnewtog/chnew · C | ✅ `NeuerChat` („An:“, Leiste + · Nachricht · Mikrofon/Senden wie im Chat; + und Mikrofon vor dem ersten Senden mit Hinweis wie der Web-Toast) |
+| Filter-Kapseln | — (nur iPhone) | — | ✅ `FilterKapseln` unter der Suche: Alle · Ungelesen · Gruppen · Reisen (Ferdinand 14.12.2026, Vorschlag 3; gefiltert ohne Kreise/Archiv-Zeile, Archivierte mit drin) |
 | Herunterziehen | aktualisieren (gemeinsamer Kreisel, Liste zuckt nicht) | `08` · T („Herunterziehen zum Aktualisieren“) | ✅ `.refreshable` (holt Chats vom Server, Liste zuckt nicht) |
 | Seitenwischen | nur vom Bildschirmrand (Zeilen haben eigene Wischgesten) | `21b` · C | ➖ |
 | Zahl am Reiter Chats | ungelesene Chats | `22` · chBadge · C | ✅ `ChatModell.shared.ungelesenAnzahl` als `.badge` am Reiter (`Haupt/Hauptseiten`) |
@@ -37,7 +38,8 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | „Tippt …“ | beim Schreiben, höchstens alle 4 s | `08` · C | ✅ |
 | Hochscrollen | ältere Nachrichten nachladen | `08` · chOlder · C | ✅ |
 | Nach unten | springt ans Ende | `08h` · chdown · C | ✅ Glas-Knopf mit Zähler neuer Nachrichten (`NachUntenKnopf`) |
-| **Nachricht zur Mitte ziehen** | markiert zum Antworten (Zitat), Zitat antippen springt zur Originalnachricht | `08` · chrejump · T („Nachricht zur Mitte ziehen“) | ✅ `AntwortWischen` (fremde nach rechts, eigene nach links, Tick an der Schwelle) |
+| **Nachricht zur Mitte ziehen** | markiert zum Antworten (Zitat), Zitat antippen springt zur Originalnachricht | `08` · chrejump · T („Nachricht zur Mitte ziehen“) | ⚠️ `AntwortWischen`: alle nach rechts wie iMessage (Web: eigene nach links), Tick an der Schwelle |
+| Uhrzeiten | letzte Blase einer Folge mit Zeit + Haken | `08` · C | ⚠️ ruhiger (Ferdinand 14.12.2026, Vorschlag 1): Uhrzeit am Tagestrenner und mittig nach Pausen ab 15 min, „Gelesen/Zugestellt/Gesendet“ nur unter der letzten eigenen Nachricht, **Verlauf nach links wischen** zeigt die Uhrzeit jeder Nachricht |
 | **Nachricht gedrückt halten** | Reaktionen-Reihe (❤️ 😂 😮 😢 😡 👍 + weitere) über der angehobenen Blase, Datum, Menü **Antworten · Kopieren · Weiterleiten · Fixieren/Fixierung lösen · Info** (eigene) **· Sticker hinzufügen** (bald) **· Melden** (fremde) **· Für dich löschen** (Rückfrage) | `08` · chMsgMenu · T („Nachricht gedrückt halten“) | ✅ contextMenu (Sticker fehlt, bewusst „bald“) |
 | Reaktionen antippen | wer hat reagiert | `08` · chrxtap · C | ⚠️ Menü: wer hat reagiert, eigene entfernen, Reaktion wählen (Web: Tipp entfernt eigene) |
 | Ort-Karte | Auf der Karte zeigen · Merken · Einplanen · Foto antippen = Galerie | `08` · chmap/chwish/chplan/chplph · C | ✅ |

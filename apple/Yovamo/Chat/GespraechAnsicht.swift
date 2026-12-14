@@ -21,6 +21,9 @@ struct GespraechAnsicht: View {
     @State private var infoOffen = false
     @State private var neuAb: Int64?
     @State private var zeilenSpeicher = ZeilenSpeicher()
+    /// wie weit der Verlauf zum Uhrzeit-Zeigen nach links gezogen ist
+    @State private var zeitZug: CGFloat = 0
+    private static let zeitBreite: CGFloat = 58
     @State private var entwurfAufgabe: Task<Void, Never>?
     @State private var neuGesetzt = false
     @State private var position = ScrollPosition(idType: String.self)
@@ -91,6 +94,8 @@ struct GespraechAnsicht: View {
         let zeilen = zeilenSpeicher.zeilen(schluessel) {
             ChatLogik.zeilen(sichtbar, ich: modell.ich, gruppe: gruppe, einstellung: e, neuAb: neuAb, name: modell.name)
         }
+        // „Gelesen/Zugestellt“ nur unter der letzten eigenen Nachricht (Vorschlag 1, 14.12.2026)
+        let letzteEigene = sichtbar.last { $0.von == modell.ich && $0.system == nil }?.id
         let verlauf = ScrollView {
             LazyVStack(spacing: 3) {
                 if g.aeltereMoeglich && !g.nachrichten.isEmpty {
@@ -102,7 +107,7 @@ struct GespraechAnsicht: View {
                     leer
                 }
                 ForEach(zeilen) { z in
-                    zeile(z, chat: c)
+                    zeile(z, chat: c, letzteEigene: letzteEigene)
                         .id(z.id)
                 }
                 ForEach(g.fehlgeschlagen) { f in fehlZeile(f, c: c) }
@@ -112,6 +117,13 @@ struct GespraechAnsicht: View {
             .scrollTargetLayout()
         }
         .defaultScrollAnchor(.bottom)
+        // Wischen nach links zeigt die Uhrzeit jeder Nachricht (wie iMessage), Loslassen federt zurück
+        .gesture(SeitlichZiehen(richtung: -1, aenderung: { x in
+            let w = max(0, -x), s = Self.zeitBreite
+            zeitZug = w <= s ? w : s + (w - s) * 0.2
+        }, ende: { _ in
+            withAnimation(.spring(duration: 0.35, bounce: 0.15)) { zeitZug = 0 }
+        }))
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGFloat.self) { geo in
             geo.contentSize.height + geo.contentInsets.bottom - geo.containerSize.height - geo.contentOffset.y
@@ -348,7 +360,8 @@ struct GespraechAnsicht: View {
 
     private func sichtbarMerken(_ ids: [String]) {
         let s = Set(ids)
-        let at = s.isEmpty ? 0 : (g.nachrichten.filter { s.contains($0.id) }.map(\.at).max() ?? 0)
+        // Verlauf ist nach Zeit sortiert: von hinten die erste sichtbare ist die neueste (statt alle Nachrichten je Scrollschritt zu filtern)
+        let at = s.isEmpty ? 0 : (g.nachrichten.last { s.contains($0.id) }?.at ?? 0)
         if at > gesehenBis { gesehenBis = at }
     }
 
@@ -771,7 +784,7 @@ struct GespraechAnsicht: View {
     }
 
     @ViewBuilder
-    private func zeile(_ z: ChatLogik.Zeile, chat c: Chat?) -> some View {
+    private func zeile(_ z: ChatLogik.Zeile, chat c: Chat?, letzteEigene: String?) -> some View {
         switch z {
         case .tag(_, let titel):
             Text(titel)
@@ -779,6 +792,12 @@ struct GespraechAnsicht: View {
                 .foregroundStyle(Farbe.leise)
                 .padding(.top, 12)
                 .padding(.bottom, 4)
+        case .zeit(_, let titel):
+            Text(titel)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(Farbe.leise)
+                .padding(.top, 10)
+                .padding(.bottom, 2)
         case .neu:
             HStack(spacing: 12) {
                 Rectangle().fill(Farbe.leise.opacity(0.5)).frame(height: 1)
@@ -803,9 +822,23 @@ struct GespraechAnsicht: View {
                                                 lesebestaetigungAn: modell.lesebestaetigungAn) } ?? .keiner,
                 modell: modell,
                 aktion: { a in handeln(a, m) },
-                fixiert: c?.fixiert?.id == m.id
+                fixiert: c?.fixiert?.id == m.id,
+                status: m.id == letzteEigene
             )
-            .modifier(AntwortWischen(eigen: eigen, aktiv: kannSchreiben(c) && m.system == nil) { handeln(.antworten, m) })
+            // Antworten = jede Nachricht nach rechts ziehen (Apple); nach links gehört zum Uhrzeit-Zeigen
+            .modifier(AntwortWischen(eigen: false, aktiv: kannSchreiben(c) && m.system == nil) { handeln(.antworten, m) })
+            .offset(x: eigen ? -zeitZug : 0)
+            .overlay(alignment: .trailing) {
+                if zeitZug > 0 {
+                    Text(ChatLogik.uhrzeit(m.at))
+                        .font(.caption2)
+                        .foregroundStyle(Farbe.leise)
+                        .fixedSize()
+                        .offset(x: Self.zeitBreite - zeitZug)
+                        .opacity(Double(min(1, zeitZug / Self.zeitBreite)))
+                        .accessibilityHidden(true)
+                }
+            }
         }
     }
 

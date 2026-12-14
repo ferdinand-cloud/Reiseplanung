@@ -184,6 +184,8 @@ public enum ChatLogik {
 
     public enum Zeile: Sendable, Hashable, Identifiable {
         case tag(id: String, titel: String)
+        /// Uhrzeit mittig über einer Nachricht nach einer Pause (wie iMessage; Ferdinand 14.12.2026 „Zeiten ruhiger“)
+        case zeit(id: String, titel: String)
         case neu
         case system(id: String, text: String)
         /// `ende` = letzte Blase einer Folge (Zeit + Haken darunter), `absender` = Name darüber (Gruppen)
@@ -192,6 +194,7 @@ public enum ChatLogik {
         public var id: String {
             switch self {
             case .tag(let id, _): return "tag-" + id
+            case .zeit(let id, _): return "zeit-" + id
             case .neu: return "neu"
             case .system(let id, _): return id
             case .nachricht(let m, _, _, _): return m.id
@@ -199,7 +202,17 @@ public enum ChatLogik {
         }
     }
 
-    /// Verlauf wie `chMsgsHTML`: Tagestrenner, „Neue Nachrichten“ über der ersten ungelesenen fremden, Folgen (5 min) zusammengefasst.
+    /// Ab dieser Pause steht die Uhrzeit mittig über der nächsten Nachricht (15 min)
+    public static let zeitPause: Int64 = 900_000
+
+    /// Uhrzeit „7:09“
+    public static func uhrzeit(_ ms: Int64, kalender: Calendar = .deutsch) -> String {
+        Date(timeIntervalSince1970: Double(ms) / 1000)
+            .formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Locale(identifier: "de_DE"), calendar: kalender, timeZone: kalender.timeZone))
+    }
+
+    /// Verlauf wie `chMsgsHTML`: Tagestrenner (mit Uhrzeit), „Neue Nachrichten“ über der ersten ungelesenen fremden, Folgen (5 min) zusammengefasst.
+    /// Uhrzeiten nicht unter jeder Folge, sondern mittig nach einer Pause ab 15 min (Ferdinand 14.12.2026, Vorschlag 1).
     /// Ausgeblendet: „Für dich löschen“ und alles bis „Chat leeren“.
     public static func zeilen(_ nachrichten: [ChatNachricht], ich: String, gruppe: Bool, einstellung: ChatEinstellung,
                               neuAb: Int64?, name: (String) -> String, kalender: Calendar = .deutsch) -> [Zeile] {
@@ -211,7 +224,9 @@ public enum ChatLogik {
             let d = kalender.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: Double(m.at) / 1000))
             if d != letzterTag {
                 letzterTag = d
-                out.append(.tag(id: m.id, titel: tagTitel(m.at, kalender: kalender)))
+                out.append(.tag(id: m.id, titel: tagTitel(m.at, kalender: kalender) + " " + uhrzeit(m.at, kalender: kalender)))
+            } else if i > 0, m.at - L[i - 1].at >= zeitPause {
+                out.append(.zeit(id: m.id, titel: uhrzeit(m.at, kalender: kalender)))
             }
             if let n = neu, m.von != ich, m.at > n {
                 neu = nil
@@ -247,6 +262,21 @@ public enum ChatLogik {
         let q = suche.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "@", with: "")
         if q.isEmpty { return true }
         return text.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+    }
+
+    /// Filter-Kapseln der Übersicht (Ferdinand 14.12.2026, Vorschlag 3): Alle · Ungelesen · Gruppen · Reisen
+    public enum Filter: String, CaseIterable, Sendable, Identifiable {
+        case alle = "Alle", ungelesen = "Ungelesen", gruppen = "Gruppen", reisen = "Reisen"
+        public var id: String { rawValue }
+        /// `ungelesen` kommt aus dem App-Modell (Lesestelle + „als ungelesen markiert“)
+        public func passt(_ c: Chat, ungelesen: Bool) -> Bool {
+            switch self {
+            case .alle: return true
+            case .ungelesen: return ungelesen
+            case .gruppen: return c.gruppe && !c.istReisechat
+            case .reisen: return c.istReisechat
+            }
+        }
     }
 
     /// Ganzzahlige Millisekunden jetzt

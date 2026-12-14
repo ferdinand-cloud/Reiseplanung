@@ -4,7 +4,7 @@ import UIKit
 import YovamoKern
 
 /// Eine Nachricht: Blase (eigene rechts in Akzentblau, fremde links grau), darüber Name (Gruppen) und Zitat,
-/// Anhänge als Karten, darunter Reaktionen und an der letzten Blase einer Folge Zeit + Haken (`chMsgsHTML`).
+/// Anhänge als Karten, darunter Reaktionen; Zustand (Haken) nur unter der letzten eigenen Nachricht.
 struct NachrichtZeile: View {
     let nachricht: ChatNachricht
     let eigen: Bool
@@ -16,6 +16,8 @@ struct NachrichtZeile: View {
     let modell: ChatModell
     let aktion: (NachrichtAktion) -> Void
     var fixiert = false
+    /// „Gelesen“/„Zugestellt“ darunter – nur an der letzten eigenen Nachricht
+    var status = false
     @Environment(\.chatAussehen) private var aussehen
 
     private var m: ChatNachricht { nachricht }
@@ -130,15 +132,19 @@ struct NachrichtZeile: View {
                 .padding(.top, -8)
                 .accessibilityHint("Zeigt, wer reagiert hat")
             }
-            if ende {
-                HStack(spacing: 3) {
-                    Text(ChatLogik.zeit(m.at, lang: true))
-                    if haken != .keiner { HakenZeichen(haken: haken) }
+            // Zeiten ruhiger (Ferdinand 14.12.2026, Vorschlag 1): keine Uhrzeit mehr unter jeder Folge –
+            // die steht mittig nach Pausen und erscheint beim Wischen nach links; Zustand nur unter der letzten eigenen
+            if status && haken != .keiner {
+                HStack(spacing: 4) {
+                    HakenZeichen(haken: haken)
+                    Text(haken == .gelesen ? "Gelesen" : haken == .zugestellt ? "Zugestellt" : "Gesendet")
                 }
-                .font(.caption2)
+                .font(.caption2.weight(.medium))
                 .foregroundStyle(Farbe.leise)
                 .padding(.horizontal, 6)
-                .padding(.bottom, 6)
+                .padding(.bottom, 4)
+            } else if ende {
+                Color.clear.frame(height: 4)
             }
         }
         .frame(maxWidth: 300, alignment: eigen ? .trailing : .leading)
