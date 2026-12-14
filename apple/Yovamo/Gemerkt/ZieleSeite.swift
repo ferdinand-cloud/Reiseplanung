@@ -154,6 +154,10 @@ struct ZielDetail: View {
     @State private var alle = false
     @State private var planen = false
     @State private var tipps = false
+    @State private var einstellungen = false
+    /// Reisen im Gebiet, geladen für „Besucht auf Reisen“ (Web `zVisited` braucht die ganzen Reisen)
+    @State private var besuchtModelle: [String: ReiseModell] = [:]
+    @Environment(\.dismiss) private var zurueck
 
     /// gemerkte Orte, neueste zuerst (Web: `at` absteigend, dann Name)
     static func offen(_ z: Reise) -> [Ort] {
@@ -182,6 +186,7 @@ struct ZielDetail: View {
                         LinkMerkenFeld(zielName: z.name)
                         gemerkt(z, kann: kann, modell: m)
                         reisenHierhin(z)
+                        besucht(z)
                     }
                     .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 32)
                 }
@@ -200,8 +205,18 @@ struct ZielDetail: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     TaviKnopf(kontext: .ziel(name: z.name, gemerkt: Self.offen(z).count, reiseGeplant: !ziele.reisenIn(z).isEmpty, id: z.id), groesse: 32)
                 }
+                if m != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { einstellungen = true } label: { Image(systemName: "gearshape") }
+                            .accessibilityLabel("Ziel-Einstellungen")
+                    }
+                }
             }
         }
+        .navigationDestination(isPresented: $einstellungen) {
+            if let m { ZielEinstellungen(modell: m) { einstellungen = false; zurueck() } }
+        }
+        .task(id: z.map { ziele.reisenIn($0).map(\.id) } ?? []) { besuchtLaden(z) }
         .sheet(isPresented: $planen) { NeueReiseBlatt(uid: eigeneUid()) }
         .sheet(isPresented: $tipps) {
             if let z { TippsHolenBlatt(name: z.name, untertitel: "Ziel · \(Self.offen(z).count) Orte gemerkt") }
@@ -334,6 +349,68 @@ struct ZielDetail: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Reisen im Gebiet laden (höchstens 12, neueste zuerst); nicht mehr passende abbestellen
+    private func besuchtLaden(_ z: Reise?) {
+        guard vorschau == nil, FirebaseStart.an, let z else { return }
+        let ids = Set(ziele.reisenIn(z).sorted { $0.start > $1.start }.prefix(12).map(\.id))
+        for id in besuchtModelle.keys where !ids.contains(id) { besuchtModelle[id]?.stoppen(); besuchtModelle[id] = nil }
+        for id in ids where besuchtModelle[id] == nil {
+            let m = ReiseModell()
+            m.starten(id: id, uid: eigeneUid(), beobachter: false)
+            besuchtModelle[id] = m
+        }
+    }
+
+    /// „Besucht auf Reisen · n“ (`zVisited`): erledigte Orte im Gebiet mit eigener Bewertung, Tipp = Reise öffnen
+    @ViewBuilder private func besucht(_ z: Reise) -> some View {
+        let koepfe = Dictionary(ziele.reisenIn(z).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let reisen: [(reise: Reise, besitzer: String)] = besuchtModelle.values.compactMap { m in
+            guard let r = m.reise else { return nil }
+            return (r, koepfe[r.id]?.besitzer ?? "")
+        }
+        let alleB = ZielBesucht.liste(ziel: z, reisen: reisen, ich: eigeneUid())
+        let gezeigt = alleB.filter { kategorie == nil || $0.ort.kategorie == kategorie }
+        if !alleB.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Besucht auf Reisen · \(gezeigt.count)" + (kategorie != nil ? " von \(alleB.count)" : ""))
+                    .font(.footnote.weight(.medium)).foregroundStyle(Farbe.leise).padding(.horizontal, 4)
+                VStack(spacing: 0) {
+                    ForEach(Array(gezeigt.enumerated()), id: \.element.id) { i, e in
+                        if i > 0 { Divider().padding(.leading, 66) }
+                        besuchtZeile(e, kopf: koepfe[e.reise])
+                    }
+                }
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+        }
+    }
+
+    @ViewBuilder private func besuchtZeile(_ e: ZielBesucht.Eintrag, kopf: ReiseKopf?) -> some View {
+        let inhalt = HStack(spacing: 12) {
+            SymbolKreis(symbol: Kategorie.symbol(e.ort), groesse: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(e.ort.name).font(.system(size: 16, weight: .medium)).foregroundStyle(Farbe.text).lineLimit(1)
+                HStack(spacing: 0) {
+                    Text(e.reiseName.isEmpty ? "Reise" : e.reiseName).foregroundStyle(Farbe.leise)
+                    if let n = Bewertung.name(e.bewertung), let f = Bewertung.farbe(e.bewertung) {
+                        Text(" · ").foregroundStyle(Farbe.leise)
+                        Text(n).foregroundStyle(Color(hex: f)).italic()
+                    }
+                }
+                .font(.system(size: 13.5)).lineLimit(1)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .contentShape(Rectangle())
+        if let kopf {
+            NavigationLink(value: kopf) { inhalt }.buttonStyle(.plain)
+        } else {
+            inhalt
         }
     }
 

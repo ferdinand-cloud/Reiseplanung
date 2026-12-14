@@ -31,6 +31,8 @@ public enum GemerktAenderung: Sendable, Equatable {
     case verknuepfen(ort: String, ziel: String)
     /// Besuchte Orte einer nachgetragenen Reise anlegen (`rnpAddPlace`): wie `anlegen`, zusätzlich als besucht (`done`)
     case nachtragen([GemerktNeu])
+    /// Ziel bearbeiten (`zSaveEdit`): Name (höchstens 60 Zeichen) und Gebiete `orte[]`
+    case zielBearbeiten(name: String, gebiete: [JSONWert])
 
     typealias O = [String: JSONWert]
 
@@ -58,6 +60,10 @@ public enum GemerktAenderung: Sendable, Equatable {
                     ReiseBearbeiten.setzeOrdnung(&o, x.tag, l)
                 }
             }
+        case .zielBearbeiten(let name, let gebiete):
+            let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !n.isEmpty { o["name"] = .text(String(n.prefix(60))) }
+            if !gebiete.isEmpty { o["orte"] = .liste(gebiete) }
         case .nachtragen(let neu):
             GemerktAenderung.anlegen(neu).anwenden(&o)
             var done = o["done"]?.objekt ?? [:]
