@@ -26,6 +26,8 @@ struct GemerktListe: View {
     @State private var loeschen: Ort?
     @State private var alsHotel: UnterkunftWahl?
     @State private var weitererBesuch: Ort?
+    /// Filter „Gruppe“ (Web `wfilt` g:…), leer = alle
+    @State private var gruppeFilter = ""
     @State private var sucheOffen = false
     @State private var verteilenOffen = false
     @State private var zieleOffen = false
@@ -37,6 +39,7 @@ struct GemerktListe: View {
     private var kannAendern: Bool { modell?.kannAendern ?? false }
     private var ordnung: GemerktOrdnung {
         let o = GemerktOrdnung(rawValue: ordnungRoh) ?? .kategorie
+        if o == .gruppe && aktuell.gruppen.isEmpty { return .kategorie }
         return o == .ziel && aktuell.planZiele.count < 2 ? .kategorie : o
     }
     private var bezugTag: String? {
@@ -48,7 +51,8 @@ struct GemerktListe: View {
     /// Stand + Suche (ohne Kategorie): Grundlage der Zähler an den Kategorie-Knöpfen
     private func basis(_ s: GemerktStand) -> [Ort] { aktuell.gemerkt(s).filter { Gemerkt.passt($0, suche: suche) } }
     private func gefiltert(_ s: GemerktStand) -> [Ort] {
-        basis(s).filter { kategorien.isEmpty || kategorien.contains($0.kategorie) }
+        basis(s).filter { (kategorien.isEmpty || kategorien.contains($0.kategorie))
+            && (gruppeFilter.isEmpty || aktuell.gruppenIds($0).contains(gruppeFilter)) }
     }
 
     var body: some View {
@@ -259,9 +263,16 @@ struct GemerktListe: View {
             Spacer()
             Menu {
                 Picker("Ordnen nach", selection: $ordnungRoh) {
-                    ForEach(GemerktOrdnung.allCases.filter { $0 != .ziel || aktuell.planZiele.count > 1 }) { o in
+                    ForEach(GemerktOrdnung.allCases.filter { ($0 != .ziel || aktuell.planZiele.count > 1) && ($0 != .gruppe || !aktuell.gruppen.isEmpty) }) { o in
                         Text(o.titel).tag(o.rawValue)
                     }
+                }
+                if !aktuell.gruppen.isEmpty {
+                    Picker("Filter: Gruppe", selection: $gruppeFilter) {
+                        Text("Alle Gruppen").tag("")
+                        ForEach(aktuell.gruppen) { g in Text(g.name).tag(g.id) }
+                    }
+                    .pickerStyle(.menu)
                 }
                 Section("Aktionen") { aktionen }
             } label: {
@@ -410,11 +421,11 @@ struct GemerktListe: View {
 
     @ViewBuilder private var leer: some View {
         if gefiltert(stand).isEmpty {
-            if !suche.isEmpty || !kategorien.isEmpty {
+            if !suche.isEmpty || !kategorien.isEmpty || !gruppeFilter.isEmpty {
                 ContentUnavailableView {
                     Label("Nichts gefunden", systemImage: "magnifyingglass")
                 } actions: {
-                    Button("Filter zurücksetzen") { suche = ""; kategorien = [] }
+                    Button("Filter zurücksetzen") { suche = ""; kategorien = []; gruppeFilter = "" }
                 }
             } else {
                 switch stand {
