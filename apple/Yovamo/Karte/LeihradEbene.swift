@@ -226,9 +226,7 @@ struct LeihradBlatt: View {
                 }
                 .font(.subheadline)
                 HauptAktion(titel: "Hinlaufen", symbol: "location", aktion: {
-                    let item = MKMapItem(location: CLLocation(latitude: s.breite, longitude: s.laenge), address: nil)
-                    item.name = s.name
-                    _ = item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeWalking])
+                    NavigationModell.shared.vorschau(.init(id: "lr|\(s.id)", name: s.name, lage: Lage(breite: s.breite, laenge: s.laenge)), art: .zuFuss)
                 })
             } else {
                 Text("Station nicht gefunden.").foregroundStyle(Farbe.leise)
