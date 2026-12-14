@@ -195,6 +195,10 @@ struct FotoFlaeche: View {
                 }
             }
             .clipped()
+            // .clipped() schneidet nur das Bild ab, nicht die Tippfläche: ohne
+            // contentShape fängt ein hohes Foto Tipps über seiner Zelle ab
+            // (Profil: Reiter über dem Raster öffnete das Foto, 14.12.)
+            .contentShape(Rectangle())
             .task(id: quelle) {
                 if let b = FotoLader.shared.sofort(quelle, kante: kante) { bild = b; return }
                 let b = await FotoLader.shared.bild(quelle, kante: kante)
