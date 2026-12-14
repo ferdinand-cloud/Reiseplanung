@@ -178,6 +178,9 @@ struct FreundeHierListe: View {
                         .foregroundStyle(Farbe.leise)
                 }
             }
+            // Web: Inseln dicht unter dem Titel
+            .listSectionSpacing(.compact)
+            .contentMargins(.top, 4, for: .scrollContent)
             .navigationTitle("Freunde")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

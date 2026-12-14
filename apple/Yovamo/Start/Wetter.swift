@@ -86,8 +86,11 @@ final class Wetter {
 
     /// Uhrzeit in der Zeitzone des Ziels
     static func uhr(_ z: TimeZone) -> String {
-        var f = Date.FormatStyle(date: .omitted, time: .shortened)
+        // Web: „dort 12:53“ – immer 24 Std.
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "de_DE")
         f.timeZone = z
-        return Date().formatted(f)
+        f.dateFormat = "HH:mm"
+        return f.string(from: Date())
     }
 }

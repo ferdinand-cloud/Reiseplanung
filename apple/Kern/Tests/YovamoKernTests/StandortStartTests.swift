@@ -167,7 +167,7 @@ struct StartLageTests {
 
     @Test func zeitraumText() {
         #expect(StartLage.zeitraum("2026-12-03", "2026-12-09", heute: "2026-12-01") == "3.–9. Dez")
-        #expect(StartLage.zeitraum("2026-12-28", "2027-01-04", heute: "2026-12-01") == "28. Dez. – 4. Jan. 2027")
+        #expect(StartLage.zeitraum("2026-12-28", "2027-01-04", heute: "2026-12-01") == "28. Dez – 4. Jan 2027")
         #expect(StartLage.wochentag("2026-12-13") == "So")
         #expect(StartLage.tage("2026-12-13", "2026-12-27") == 14)
     }
