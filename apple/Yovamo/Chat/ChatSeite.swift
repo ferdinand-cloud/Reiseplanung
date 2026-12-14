@@ -85,6 +85,8 @@ struct ChatListe: View {
     @State private var leerenFrage: Chat?
     @State private var mehr: Chat?
     @State private var infoZiel: String?
+    /// Filter-Kapseln unter der Suche (Vorschlag 3, Ferdinand 14.12.2026)
+    @State private var filter: ChatLogik.Filter = .alle
 
     var body: some View {
         let l = modell.liste
@@ -124,6 +126,19 @@ struct ChatListe: View {
                             }
                         }
                     } else {
+                        FilterKapseln(wahl: $filter)
+                            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 6, trailing: 0))
+                            .listRowSeparator(.hidden)
+                        if filter != .alle {
+                            // gefiltert: fixierte und archivierte mit in der Liste, ohne Kreise und Archiv-Zeile
+                            let f = (l.fixiert + l.haupt + l.archiviert).filter { filter.passt($0, ungelesen: modell.ungelesen($0)) }
+                            if f.isEmpty {
+                                ContentUnavailableView(filter == .ungelesen ? "Alles gelesen" : filter == .gruppen ? "Keine Gruppen" : "Keine Reisechats",
+                                                       systemImage: filter == .reisen ? "suitcase" : filter == .gruppen ? "person.3" : "checkmark.bubble")
+                                    .listRowSeparator(.hidden)
+                            }
+                            ForEach(f) { zeile($0) }
+                        } else {
                         if !l.fixiert.isEmpty {
                             FixierteChats(chats: l.fixiert, modell: modell, reisen: reisen, loeschen: { loeschenFrage = $0 })
                                 .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
@@ -144,6 +159,7 @@ struct ChatListe: View {
                             }
                         }
                         ForEach(l.haupt) { zeile($0) }
+                        }
                     }
                 }
                 .listStyle(.plain)
@@ -433,3 +449,36 @@ struct ChatMenue: View {
 
 // Xcode-Vorschau mit Beispieldaten ohne Firebase (ChatVorschau.swift)
 #Preview("Chats") { ChatBeispiel.ansicht("chat-liste") }
+
+
+/// Kapselreihe „Alle · Ungelesen · Gruppen · Reisen“ wie Nachrichten/WhatsApp. Eigene Knöpfe mit .borderless,
+/// sonst löst ein Tipp in der Listenzeile alle Knöpfe aus (Fehlerprotokoll 14.12.2026, Fixiert-Fehler)
+struct FilterKapseln: View {
+    @Binding var wahl: ChatLogik.Filter
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(ChatLogik.Filter.allCases) { f in
+                    let an = f == wahl
+                    Button {
+                        withAnimation(.snappy(duration: 0.25)) { wahl = f }
+                    } label: {
+                        Text(f.rawValue)
+                            .font(.subheadline.weight(an ? .semibold : .regular))
+                            .foregroundStyle(an ? Color.white : Farbe.text)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(an ? Farbe.akzent : Farbe.feld, in: .capsule)
+                            .contentShape(.capsule)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityAddTraits(an ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .scrollIndicators(.hidden)
+        .sensoryFeedback(.selection, trigger: wahl)
+    }
+}

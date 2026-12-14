@@ -50,7 +50,7 @@ struct SeitlichZiehen: UIGestureRecognizerRepresentable {
     }
 }
 
-/// Nachricht zur Mitte ziehen = Antworten (Web: fremde nach rechts, eigene nach links). Sie folgt dem Finger,
+/// Nachricht nach rechts ziehen = Antworten (seit 14.12.2026 alle nach rechts wie iMessage; links zeigt die Uhrzeiten). Sie folgt dem Finger,
 /// ab der Schwelle gebremst; das Antwort-Symbol erscheint, ein leichter Tick sagt „reicht“, Loslassen federt zurück.
 struct AntwortWischen: ViewModifier {
     let eigen: Bool

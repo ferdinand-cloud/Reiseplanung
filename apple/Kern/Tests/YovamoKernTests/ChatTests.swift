@@ -154,6 +154,26 @@ struct ChatTests {
         if case .nachricht(_, _, let ende, let absender) = z[1] { #expect(!ende); #expect(absender) }
         if case .nachricht(_, _, let ende, let absender) = z[2] { #expect(ende); #expect(!absender) }
         if case .nachricht(_, let eigen, _, _) = z[3] { #expect(eigen) }
+        if case .tag(_, let titel) = z[0] { #expect(titel.hasSuffix(ChatLogik.uhrzeit(t0, kalender: berlin))) }
+        // Pause ab 15 min: Uhrzeit mittig, kürzere Pausen ohne
+        let P = [msg("a", ["from": "bbb", "at": t0, "t": "a"]),
+                 msg("b", ["from": "bbb", "at": t0 + 600_000, "t": "b"]),
+                 msg("c", ["from": "aaa", "at": t0 + 600_000 + ChatLogik.zeitPause, "t": "c"])]
+        let zp = ChatLogik.zeilen(P, ich: ich, gruppe: false, einstellung: ChatEinstellung(), neuAb: nil, name: name, kalender: berlin)
+        #expect(zp.map(\.id) == ["tag-a", "a", "b", "zeit-c", "c"])
+    }
+
+    @Test func filter() {
+        let zwei = Chat(id: "aaa_bbb", felder: ["members": ["aaa", "bbb"]], ich: ich)
+        let gruppe = Chat(id: "gabc", felder: ["members": ["aaa", "bbb", "ccc"]], ich: ich)
+        let reise = Chat(id: "gtx1", felder: ["members": ["aaa", "bbb"]], ich: ich)
+        #expect(ChatLogik.Filter.gruppen.passt(gruppe, ungelesen: false))
+        #expect(!ChatLogik.Filter.gruppen.passt(zwei, ungelesen: false))
+        #expect(!ChatLogik.Filter.gruppen.passt(reise, ungelesen: false))
+        #expect(ChatLogik.Filter.reisen.passt(reise, ungelesen: false))
+        #expect(ChatLogik.Filter.ungelesen.passt(zwei, ungelesen: true))
+        #expect(!ChatLogik.Filter.ungelesen.passt(zwei, ungelesen: false))
+        #expect(ChatLogik.Filter.alle.passt(zwei, ungelesen: false))
     }
 
     @Test func zusammenfuehren() {
