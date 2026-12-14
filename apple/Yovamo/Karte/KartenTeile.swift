@@ -289,6 +289,22 @@ struct KompakterPlan: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .overlay(alignment: .trailing) {
+                    // Unterwegs: Navigation je Stopp (Web kvnav → Vorschau mit Los)
+                    if unterwegs, !reise.erledigt(o.id), let la = o.breite, let lo = o.laenge {
+                        Button {
+                            schliessen()
+                            NavigationModell.shared.vorschau(.init(id: o.id, name: o.name, lage: Lage(breite: la, laenge: lo), ortId: o.id))
+                        } label: {
+                            Image(systemName: "location.fill").font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(Farbe.akzent)
+                                .frame(width: 32, height: 32)
+                                .background(Farbe.akzent.opacity(0.12), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Navigation zu \(o.name)")
+                    }
+                }
                 .background(ablage == o.id ? Farbe.akzent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 8))
                 // iOS: Halten hebt die Zeile an (Ziehen = umsortieren), ohne Ziehen erscheint das Menü (Web: Halten + Ziehen, Menü an der Zeile)
                 .modifier(KompaktZiehen(id: o.id, an: kannAendern, ziel: $ablage) { q in verschieben(q, an: o.id) })
