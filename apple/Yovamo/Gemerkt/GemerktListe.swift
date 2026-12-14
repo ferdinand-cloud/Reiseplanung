@@ -13,6 +13,8 @@ struct GemerktListe: View {
     /// Tag für „nah am Tag“ (Karte: gewählter Tag), sonst heute bzw. erstes Ziel
     var tag: String? = nil
     let gewaehlt: (Ort) -> Void
+    /// Tag-Kapsel an eingeplanten Orten (Web `gotoday`): springt zu dem Tag; nil = Kapsel ohne Sprung
+    var tagOeffnen: ((String) -> Void)? = nil
 
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.dismiss) private var schliessen
@@ -23,6 +25,7 @@ struct GemerktListe: View {
     @State private var einplanen: Ort?
     @State private var loeschen: Ort?
     @State private var alsHotel: UnterkunftWahl?
+    @State private var weitererBesuch: Ort?
     @State private var sucheOffen = false
     @State private var verteilenOffen = false
     @State private var zieleOffen = false
@@ -80,6 +83,11 @@ struct GemerktListe: View {
             .navigationDestination(isPresented: $zieleSeite) { ZieleSeite() }
             .sheet(item: $einplanen) { o in
                 TagWahlBlatt(reise: aktuell, ort: o) { k in reiseAendern(.einplanen(ort: o.id, tag: k), modell, frage: $frage, meldung: $meldung) }
+            }
+            .sheet(item: $weitererBesuch) { o in
+                TagWahlBlatt(reise: aktuell, ort: o) { k in
+                    reiseAendern(.nochmalBesuchen(ort: o.id, tag: k, neueId: ReiseBearbeiten.neueId("v")), modell, frage: $frage, meldung: $meldung)
+                }
             }
             .sheet(item: $alsHotel) { w in
                 UnterkunftBlatt(reise: aktuell, entwurf: w.entwurf, entfernen: nil) { e in
@@ -311,6 +319,7 @@ struct GemerktListe: View {
                     }
                 }
                 Spacer(minLength: 0)
+                if k != nil { tagKapseln(o) }
                 if kannAendern, k == nil, let e = UnterkunftEntwurf.alsHotel(o, in: aktuell) {
                     Button { alsHotel = UnterkunftWahl(entwurf: e, neuerOrt: nil) } label: {
                         Image(systemName: "bed.double").fein(15).foregroundStyle(Farbe.akzent).frame(width: 36, height: 36)
@@ -366,6 +375,35 @@ struct GemerktListe: View {
                     }
                 }
                 Button(role: .destructive) { loeschen = o } label: { Label("Löschen", systemImage: "trash") }
+            }
+        }
+    }
+
+    /// „Tag 2“ je Besuchstag (Tipp = zu dem Tag) und „+ Tag“ = weiterer Besuch (Web `gotoday`, Nochmal besuchen)
+    private func tagKapseln(_ o: Ort) -> some View {
+        let tage = aktuell.tage.filter { t in aktuell.stopps(t.schluessel).contains { ($0.unterortVon ?? $0.id) == o.id } }
+        return HStack(spacing: 6) {
+            ForEach(tage.prefix(3)) { t in
+                Button {
+                    tagOeffnen?(t.schluessel)
+                    if tagOeffnen != nil { schliessen() }
+                } label: {
+                    Text("Tag \(t.nummer)").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.text)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(Farbe.feld, in: Capsule())
+                }
+                .buttonStyle(.borderless)
+                .disabled(tagOeffnen == nil)
+                .accessibilityLabel("Zu Tag \(t.nummer)")
+            }
+            if kannAendern, tage.count < aktuell.tage.count {
+                Button { weitererBesuch = o } label: {
+                    Text("+ Tag").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.akzent)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(Farbe.feld, in: Capsule())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Weiterer Besuch an einem anderen Tag")
             }
         }
     }

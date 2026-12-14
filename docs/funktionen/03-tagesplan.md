@@ -113,7 +113,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | „+ Tag n“ auf Kärtchen | Passt zu … | plant den Ort an der besten Stelle ein (kleinster Umweg) | `18` · plan · T | ✅ |
 | Zeile antippen | Liste | Ort auf der Karte zeigen (Bereich klappt ein, Ortskarte) | `18` · wopen/focus · C | ✅ |
 | „+“ rechts an Zeile | Zeile (nicht eingeplant) | **Einplanen** (3.8) in den Kartentag | `18` · planpick · C | ✅ Wischen/Kontextmenü „Einplanen“ |
-| Tag-Kapseln rechts | Zeile (eingeplant) | „Tag 2“ springt zu dem Tag; „+ Tag“ = weiterer Besuch | `18` · gotoday · C | ⚠️ prüfen |
+| Tag-Kapseln rechts | Zeile (eingeplant) | „Tag 2“ springt zu dem Tag; „+ Tag“ = weiterer Besuch | `18` · gotoday · C | ✅ 14.12. Kapseln „Tag n“ (Tipp = Karte auf den Tag, Plan öffnet) und „+ Tag“ (Tag wählen → weiterer Besuch) in `GemerktListe.swift` |
 | Unterkunft-Knopf | Zeile einer gemerkten Unterkunft | „Als Hotel der Reise übernehmen“ | `18` · stay2h · C | ✅ 14.12. Bett-Knopf an der Zeile + Kontextmenü (`GemerktListe.swift`, `UnterkunftEntwurf.alsHotel`) → Bereich Unterkunft |
 | Zurückgestellte: „Zurück“ | Zeile | „Wieder zu Gemerkt“ | `17` · wunpark · C | ✅ „Zurück zu Gemerkt“ |
 | Wischen rechts → links | Zeile | „Löschen“ (wie 3.3.1, > 55 % sofort, Rückgängig) | `17` · swdel · T | ⚠️ iPhone: Wischaktion mit **Rückfrage** „Ort löschen?“, ohne Rückgängig |
