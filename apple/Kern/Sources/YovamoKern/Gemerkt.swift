@@ -503,3 +503,51 @@ public enum OrtEingabe {
         return .objekt(p)
     }
 }
+
+// MARK: - Feld „Link oder Name einfügen“ (`zLinkParse`)
+
+public enum LinkEingabe {
+    public struct Ergebnis: Sendable, Equatable {
+        /// erster Link im Text (wird als Quelle `src` gespeichert)
+        public var quelle = ""
+        public var name = ""
+        public var lage: Lage?
+        /// Hinweis wie Web (Kurzlink, Instagram/TikTok …)
+        public var hinweis = ""
+    }
+
+    public static func lesen(_ text: String) -> Ergebnis {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var out = Ergebnis()
+        guard let r = t.range(of: #"https?://[^\s<>"]+"#, options: [.regularExpression, .caseInsensitive]) else {
+            out.name = String(t.prefix(120)); return out
+        }
+        let url = String(t[r])
+        out.quelle = url
+        let rest = t.replacingCharacters(in: r, with: " ").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let u = URLComponents(string: url)
+        let host = (u?.host ?? "").lowercased().replacingOccurrences(of: #"^www\."#, with: "", options: .regularExpression)
+        let q = { (k: String) -> String? in u?.queryItems?.first { $0.name == k }?.value.flatMap { $0.isEmpty ? nil : $0 } }
+        if case .lage(let l) = OrtEingabe.lage(url) { out.lage = l }
+        let istKoord = { (s: String) in s.range(of: #"^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$"#, options: .regularExpression) != nil }
+        if host.range(of: #"(^|\.)google\.[a-z.]+$"#, options: .regularExpression) != nil || host.hasPrefix("maps.google.") {
+            let pfad = u?.percentEncodedPath ?? ""
+            if let m = pfad.range(of: #"/maps/place/[^/@]+"#, options: .regularExpression) {
+                let roh = String(pfad[m].dropFirst("/maps/place/".count)).replacingOccurrences(of: "+", with: " ")
+                out.name = roh.removingPercentEncoding ?? roh
+            }
+            if out.name.isEmpty, let x = q("q") ?? q("query") ?? q("destination"), !istKoord(x) { out.name = x }
+        } else if host == "maps.apple.com" {
+            if let c = q("ll") ?? q("coordinate") ?? q("sll"), case .lage(let l) = OrtEingabe.lage(c) { out.lage = l }
+            out.name = q("q") ?? q("name") ?? q("address") ?? ""
+        } else if ["maps.app.goo.gl", "goo.gl", "maps.apple"].contains(host) {
+            out.hinweis = "Kurzlinks kann die App nicht öffnen. Öffne den Link in Maps, kopiere dort den langen Link oder gib den Namen ein."
+        } else if host.range(of: #"(^|\.)(instagram\.com|tiktok\.com|facebook\.com|youtube\.com|youtu\.be)$"#, options: .regularExpression) != nil {
+            let dienst = host.contains("instagram") ? "Instagram" : host.contains("tiktok") ? "TikTok" : "diesem Dienst"
+            out.hinweis = "Aus \(dienst) kann die App den Ort nicht lesen. Gib den Namen des Orts ein, der Link wird als Quelle gespeichert."
+        }
+        if out.name.isEmpty, !rest.isEmpty { out.name = String(rest.prefix(120)) }
+        out.name = String(out.name.trimmingCharacters(in: .whitespaces).prefix(120))
+        return out
+    }
+}

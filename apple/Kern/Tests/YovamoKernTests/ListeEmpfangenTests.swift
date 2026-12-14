@@ -75,3 +75,33 @@ struct OrtEingabeTests {
         #expect(e?["list"]?.text == "l_main")
     }
 }
+
+@Suite("Link oder Name einfügen")
+struct LinkEingabeTests {
+    @Test func name() {
+        #expect(LinkEingabe.lesen("  Café Central ").name == "Café Central")
+        #expect(LinkEingabe.lesen("Café Central").quelle == "")
+    }
+
+    @Test func google() {
+        let e = LinkEingabe.lesen("https://www.google.com/maps/place/Caf%C3%A9+Central/@48.2104,16.3655,17z")
+        #expect(e.name == "Café Central")
+        #expect(e.lage == Lage(breite: 48.2104, laenge: 16.3655))
+        #expect(e.hinweis == "")
+    }
+
+    @Test func apple() {
+        let e = LinkEingabe.lesen("https://maps.apple.com/?q=Prater&ll=48.2166,16.3959")
+        #expect(e.name == "Prater")
+        #expect(e.lage == Lage(breite: 48.2166, laenge: 16.3959))
+    }
+
+    @Test func instagramMitName() {
+        let e = LinkEingabe.lesen("https://www.instagram.com/reel/abc/ Café Sperl")
+        #expect(e.quelle == "https://www.instagram.com/reel/abc/")
+        #expect(e.name == "Café Sperl")
+        #expect(e.hinweis.hasPrefix("Aus Instagram"))
+        #expect(LinkEingabe.lesen("https://vm.tiktok.com/xyz").hinweis.hasPrefix("Aus TikTok"))
+        #expect(LinkEingabe.lesen("https://maps.app.goo.gl/abc").hinweis.hasPrefix("Kurzlinks"))
+    }
+}

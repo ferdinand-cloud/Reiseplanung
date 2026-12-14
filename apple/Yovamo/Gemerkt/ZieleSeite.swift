@@ -128,51 +128,112 @@ struct ZielKachel: View {
     }
 }
 
-/// Feld „Link oder Name einfügen …“ (`zLinkHTML`): Link aus Google Maps/Apple Karten oder Name → Ort suchen und merken
+/// Feld „Link oder Name einfügen …“ (`zLinkHTML`/`zLinkParse`/`zLinkRun`): beim Tippen (350 ms) Treffer mit **Merken**;
+/// Google-Maps-/Apple-Karten-Link liefert Name und Lage, Instagram/TikTok/Kurzlinks zeigen den Hinweis der Web-App,
+/// der Link wird als Quelle `src` gespeichert. Auf der Zielseite nur Treffer im Gebiet (wenn es welche gibt).
+/// Ein Link `#liste=…` öffnet die geteilte Liste.
 struct LinkMerkenFeld: View {
     var zielName: String? = nil
+    /// Gebiete des Ziels (Zielseite) für Suche und Filter
+    var gebiete: [JSONWert] = []
     @State private var text = ""
     @State private var ziele = ZieleModell.shared
     @State private var hinweis: String?
     @State private var laeuft = false
     @State private var liste: ListeEmpfangenWahl?
+    @State private var treffer: [OrtTreffer] = []
+    @State private var notiz = ""
+    @State private var quelle = ""
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "bookmark").fein(16).foregroundStyle(Farbe.leise)
-            TextField("Link oder Name einfügen …", text: $text)
-                .submitLabel(.done)
-                .onSubmit(merken)
-            if laeuft { ProgressView() }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Image(systemName: "bookmark").fein(16).foregroundStyle(Farbe.leise)
+                TextField("Link oder Name einfügen …", text: $text)
+                    .submitLabel(.search)
+                if laeuft { ProgressView() }
+            }
+            .padding(.horizontal, 16).frame(height: 50)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            if !notiz.isEmpty {
+                Text(notiz).font(.footnote).foregroundStyle(Farbe.leise).padding(.horizontal, 4)
+            }
+            if !treffer.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(treffer) { t in
+                        let da = GemerktZiele.finden(ziele.ziele, .objekt(["n": .text(t.name), "la": .zahl(t.breite), "lo": .zahl(t.laenge)]))
+                        HStack(spacing: 12) {
+                            SymbolKreis(symbol: Kategorie.symbol(t.kategorie))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(t.name).font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text).lineLimit(1)
+                                Text(da.map { "schon gemerkt in „\($0.ziel.name)“" } ?? t.adresse)
+                                    .font(.footnote).foregroundStyle(Farbe.leise).lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                            if da == nil {
+                                Button("Merken") { merken(t) }
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .buttonStyle(.glass)
+                            }
+                        }
+                        .padding(.horizontal, 14).padding(.vertical, 9)
+                    }
+                }
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
         }
-        .padding(.horizontal, 16).frame(height: 50)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .task(id: text) { await suchen(text) }
         .alert("Gemerkt", isPresented: Binding(get: { hinweis != nil }, set: { if !$0 { hinweis = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(hinweis ?? "") }
         .sheet(item: $liste) { w in ListeEmpfangenBlatt(geteilt: w.geteilt, modell: nil) { hinweis = $0 } }
     }
 
-    private func merken() {
+    private var mitte: Lage? { gebiete.compactMap(Lage.aus).first }
+
+    /// `zLinkRun`
+    private func suchen(_ v: String) async {
+        guard !v.trimmingCharacters(in: .whitespaces).isEmpty else { treffer = []; notiz = ""; quelle = ""; return }
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled else { return }
         // geteilte Liste (`#liste=…`, Web `lkCheck`)
-        switch ListeEmpfangen.pruefen(text) {
+        switch ListeEmpfangen.pruefen(v) {
         case .liste(let g): liste = ListeEmpfangenWahl(geteilt: g); text = ""; return
         case .kaputt: hinweis = ListeEmpfangen.kaputtText; return
         case .keinLink: break
         }
-        guard let z = NachgetragenSeite.zeilen(text).first else { return }
+        let r = LinkEingabe.lesen(v)
+        if !r.quelle.isEmpty { quelle = r.quelle }
+        notiz = r.hinweis
+        if let l = r.lage {
+            treffer = [OrtTreffer(id: "link", name: r.name.isEmpty ? "Ort aus dem Link" : r.name, adresse: r.name.isEmpty ? "Lage aus dem Link" : "aus dem Link",
+                                  breite: l.breite, laenge: l.laenge, kategorie: "sight")]
+            return
+        }
+        guard r.name.count >= 2 else { treffer = []; return }
+        laeuft = true
+        defer { laeuft = false }
+        let a = MKLocalSearch.Request()
+        a.naturalLanguageQuery = r.name
+        if let m = mitte {
+            a.region = MKCoordinateRegion(center: .init(latitude: m.breite, longitude: m.laenge), latitudinalMeters: 60_000, longitudinalMeters: 60_000)
+        }
+        let alle = ((try? await MKLocalSearch(request: a).start())?.mapItems ?? []).prefix(6).map { OrtSucheModell.treffer(aus: $0) }
+        guard !Task.isCancelled else { return }
+        let imGebiet = alle.filter { t in gebiete.contains { GemerktZiele.imGebiet($0, Lage(breite: t.breite, laenge: t.laenge)) } }
+        treffer = imGebiet.isEmpty ? Array(alle) : imGebiet
+        if treffer.isEmpty && notiz.isEmpty { notiz = "Nichts gefunden. Versuche es mit einem anderen Namen." }
+    }
+
+    /// `zLinkAdd`: mit Quelle `src`
+    private func merken(_ t: OrtTreffer) {
+        var e = t.placesEintrag
+        if !quelle.isEmpty { e["src"] = quelle }
         laeuft = true
         Task {
             defer { laeuft = false }
-            let a = MKLocalSearch.Request()
-            a.naturalLanguageQuery = [z.name, zielName ?? ""].filter { !$0.isEmpty && $0 != "Ort" }.joined(separator: " ")
-            if let l = z.lage { a.region = MKCoordinateRegion(center: .init(latitude: l.breite, longitude: l.laenge), latitudinalMeters: 500, longitudinalMeters: 500) }
-            guard let r = try? await MKLocalSearch(request: a).start(), let m = r.mapItems.first else {
-                hinweis = "Nichts gefunden"; return
-            }
-            let t = OrtSucheModell.treffer(aus: m)
-            hinweis = await ziele.merken(JSONWert(beliebig: t.placesEintrag))
-            text = ""
+            hinweis = await ziele.merken(JSONWert(beliebig: e))
+            text = ""; treffer = []; notiz = ""; quelle = ""
         }
     }
 }
@@ -227,7 +288,7 @@ struct ZielDetail: View {
                             Label("Nur du", systemImage: "person.2").font(.footnote).foregroundStyle(Farbe.leise)
                         }
                         knoepfe(z)
-                        LinkMerkenFeld(zielName: z.name)
+                        LinkMerkenFeld(zielName: z.name, gebiete: z.roh["orte"]?.liste ?? [])
                         gemerkt(z, kann: kann, modell: m)
                         reisenHierhin(z)
                         besucht(z)
