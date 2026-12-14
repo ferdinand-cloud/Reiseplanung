@@ -216,6 +216,14 @@ struct ZielDetail: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            // Tavi im Kopf der Zielseite (Web 28-tavi-bereiche.js, docs/funktionen/08 Nr. 1); „Reise dorthin geplant“ (zTripsIn) noch nicht erkannt
+            if let z {
+                ToolbarItem(placement: .topBarTrailing) {
+                    TaviKnopf(kontext: .ziel(name: z.name, gemerkt: Self.offen(z).count, reiseGeplant: false, id: z.id), groesse: 32)
+                }
+            }
+        }
         .confirmationDialog("Ort löschen?", isPresented: Binding(get: { loeschen != nil }, set: { if !$0 { loeschen = nil } }),
                             titleVisibility: .visible, presenting: loeschen) { o in
             Button("Löschen", role: .destructive) {

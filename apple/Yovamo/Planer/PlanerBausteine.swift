@@ -82,7 +82,7 @@ struct InselZeile<Links: View>: View {
                     Text(unter)
                         .font(.system(size: 13.5))
                         .foregroundStyle(Farbe.leise)
-                        .lineLimit(2)
+                        .lineLimit(1) // Web `.pl-zr small`: eine Zeile mit …
                 }
             }
             Spacer(minLength: 6)
