@@ -41,14 +41,14 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | **Nachricht gedrückt halten** | Reaktionen-Reihe (❤️ 😂 😮 😢 😡 👍 + weitere) über der angehobenen Blase, Datum, Menü **Antworten · Kopieren · Weiterleiten · Fixieren/Fixierung lösen · Info** (eigene) **· Sticker hinzufügen** (bald) **· Melden** (fremde) **· Für dich löschen** (Rückfrage) | `08` · chMsgMenu · T („Nachricht gedrückt halten“) | ✅ contextMenu (Sticker fehlt, bewusst „bald“) |
 | Reaktionen antippen | wer hat reagiert | `08` · chrxtap · C | ⚠️ Menü: wer hat reagiert, eigene entfernen, Reaktion wählen (Web: Tipp entfernt eigene) |
 | Ort-Karte | Auf der Karte zeigen · Merken · Einplanen · Foto antippen = Galerie | `08` · chmap/chwish/chplan/chplph · C | ✅ |
-| Tag-Karte | Stopps antippen, **Tag übernehmen** | `08` · chdystop/chdytake · C | ✅ **Tag übernehmen** (`TagUebernehmenBlatt`: Reise + Tag wählen, alle eigenen offenen Reisen statt nur der aktuellen); Stopp antippen = Ortskarte ✅ |
+| Tag-Karte | Stopps antippen, **Tag übernehmen** | `08` · chdystop/chdytake · C | ✅ **Tag übernehmen** (`TagUebernehmenBlatt`: Reise + Tag wählen, alle eigenen offenen Reisen statt nur der aktuellen); Stopp antippen = Ortskarte ✅; Gruppen-Karte (`gn`): **Gruppe übernehmen** ✅ (`GruppeUebernehmenBlatt`, chGrpTake: vorhandene Orte bekommen die Gruppe, fehlende in die Wunschliste) |
 | Foto/Album | Vollbild wie Apple Fotos (wischen, nach unten schließen); Foto einer Reise zuordnen | `08` · chalv · C | ✅ `ChatMedien` |
 | Sprachnachricht | abspielen, Stelle wählen; Aufnahme: halten/verwerfen | `08` · chvoplay/chvoseek/vrdel · C | ✅ |
 | Abstimmung | Antwort wählen (Mehrfach optional), Stimmen ansehen, Beenden (Ersteller, Rückfrage) | `08` · chvote/chpollwho/chpollend · T | ✅ |
 | Reise-Karte | Ansehen bzw. Einladung **Annehmen/Ablehnen** | `08j` · chtrip · C | ✅ Knopf Öffnen/Einladung ansehen/Ansehen: Einladung annehmen/ablehnen (`ReiseEinladung`), Momentaufnahme (`ReiseMomentBlatt`), eigene Reise öffnen |
 | Kontakt-Karte | Profil ansehen | `08j` · chct · C | ✅ |
 | PDF-Karte | öffnen, teilen/sichern | `08j` · chdoc/chdocshare · C | ✅ `DokumentKarte` |
-| Geteilte Ankunft | Ziel + Ankunftszeit, aktualisiert sich | `15` · chEtaCard · C | ❌ (Navigation fehlt) |
+| Geteilte Ankunft | Ziel + Ankunftszeit, aktualisiert sich | `15` · chEtaCard · C | ⚠️ Empfangen ✅ (`AnkunftKarte`, aktualisiert sich über den Horcher); Senden ❌ (eigene Navigation fehlt, 02) |
 | Herunterziehen oben | aktualisieren | `08` · C | ⚠️ Verlauf ist live (Horcher); ganz oben lädt ältere Nachrichten automatisch, kein eigenes Aktualisieren |
 
 ## 5.3 Plus-Panel (+ links neben dem Feld)
@@ -109,7 +109,7 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 3. ~~Suche in der Übersicht auch in Nachrichten (`chopenm`)~~ – ✅ 13.12.
 4. Zahl ungelesener Chats am Reiter – ❌ (01)
 5. ~~„Mehr“ beim Wischen als Bereich~~ – ✅ 13.12.
-6. Geteilte Ankunft (Navigation) – ❌ (abhängig von 02)
+6. Geteilte Ankunft – Anzeige ✅; Senden ❌ (abhängig von eigener Navigation, 02)
 7. ~~Entwurf je Chat, Nach-unten-Knopf, Herunterziehen~~ – ✅ 13.12.; ~~Tag übernehmen~~ ✅ 13.12.; Orte-Karte ✅
 8. ~~Fixierte Chats per Halten und Ziehen umsortieren~~ – ✅ 13.12. (`draggable`/`dropDestination`, Kern `ChatEinstellen.reihenfolge`)
 9. Nicht gesendete Nachricht erneut senden – ✅ 13.12. (Text; Fotos/Sprache kommen bei Fehler zurück ins Feld)

@@ -21,6 +21,11 @@ public enum ReiseBearbeiten {
         o["order"] = .objekt(m)
     }
     static func ort(_ o: O, _ id: String) -> O? { o["places"]?[id]?.objekt }
+    /// Gruppe gleichen Namens (ohne Groß/Klein), wie `groups().filter(n.toLowerCase())` der Web-App
+    static func gruppeMitNamen(_ o: O, _ n: String) -> String? {
+        let k = n.lowercased()
+        return (o["groups"]?.objekt ?? [:]).keys.sorted().first { o["groups"]?[$0]?["n"]?.text?.lowercased() == k }
+    }
     /// Hauptort eines weiteren Besuchs (`rootOf`)
     static func wurzel(_ o: O, _ id: String) -> String {
         if let of = ort(o, id)?["of"]?.text, ort(o, of) != nil { return of }
@@ -496,6 +501,19 @@ extension ReiseBearbeiten {
             sl["vote"] = .objekt(["m": .text(m), "c": .text(c), "at": .zahl(Double(at))])
             sl["vmu"] = nil
             eintragSetzen(&o, "places", sid, .objekt(sl))
+        case .gruppeZuordnen(let ids, let name, let neu):
+            let n = String(name.prefix(40))
+            guard !n.isEmpty else { return }
+            let gid = gruppeMitNamen(o, n) ?? neu
+            if gruppeMitNamen(o, n) == nil { eintragSetzen(&o, "groups", gid, .objekt(["n": .text(n)])) }
+            for id in ids {
+                guard var p = ort(o, id) else { continue }
+                var g: [String] = p["g"]?.liste?.compactMap(\.text) ?? (p["g"]?.text.map { [$0] } ?? [])
+                guard !g.contains(gid) else { continue }
+                g.append(gid)
+                p["g"] = g.count == 1 ? .text(g[0]) : .liste(g.map { .text($0) })
+                eintragSetzen(&o, "places", id, .objekt(p))
+            }
         case .platzhalterLoeschen(let sid):
             guard ort(o, sid)?["k"]?.text == "slot" else { return }
             if let k = tagVon(o, sid) { setzeOrdnung(&o, k, (ordnung(o)[k] ?? []).filter { $0 != sid }) }
