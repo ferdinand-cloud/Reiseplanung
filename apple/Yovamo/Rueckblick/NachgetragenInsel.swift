@@ -423,6 +423,8 @@ struct OrteNachtragenBlatt: View {
         var adresse = ""
         var kategorie = "sight"
         var lage: Lage?
+        /// Notiz aus der Datei (Web `r.note` → `notes`)
+        var notiz = ""
         var an = true
         var doppelt = false
         var gefunden = true
@@ -554,7 +556,7 @@ struct OrteNachtragenBlatt: View {
         case .orte(let q, let orte, _):
             quelle = q
             vorschau = orte.prefix(300).map { o in
-                var k = Kandidat(name: o.name, adresse: o.adresse, kategorie: o.kategorie, lage: o.lage)
+                var k = Kandidat(name: o.name, adresse: o.adresse, kategorie: o.kategorie, lage: o.lage, notiz: o.notiz)
                 k.gefunden = o.lage != nil
                 return k
             }
@@ -625,7 +627,7 @@ struct OrteNachtragenBlatt: View {
         guard !l.isEmpty else { return }
         let neu = l.map { k in
             GemerktNeu(id: ReiseBearbeiten.neueId(), eintrag: NachgetragenSeite.eintrag(name: k.name, kategorie: k.kategorie, adresse: k.adresse, lage: k.lage,
-                                                                                        quelle: schliessenDanach ? quelle : nil))
+                                                                                        quelle: schliessenDanach ? quelle : nil, notiz: k.notiz))
         }
         laeuft = true
         Task {
