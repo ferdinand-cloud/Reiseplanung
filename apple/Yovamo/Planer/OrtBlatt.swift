@@ -374,6 +374,10 @@ struct OrtInhalt: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
+            // Freunde/Öffentlich wie `rvChips` der Web-App: Empfehlungen anderer zum selben Ort
+            if let la = ort.breite, let lo = ort.laenge, echterOrt, !ort.istPlatzhalter {
+                OrtEmpfehlungenInsel(reise: aktuell, name: ort.name, breite: la, laenge: lo, ich: modell?.ich ?? "")
+            }
             // Öffnungszeiten (OpenStreetMap), Webseite und Telefon (Overture) wie die Ortskarte der Web-App
             if let la = ort.breite, let lo = ort.laenge, echterOrt, ort.art != "photo" {
                 OrtInfosInsel(name: ort.name, lage: Lage(breite: la, laenge: lo), tag: ortTag?.schluessel,
@@ -444,5 +448,55 @@ extension UnterkunftEntwurf {
                                   adresse: o.adresse ?? "", von: r.start, bis: r.ende)
         e.preis = r.unterkunftBuchung(o.id)?["pr"]?.text ?? ""
         return e
+    }
+}
+
+/// Zwei Zeilen „Freunde“ und „Öffentlich“ (Web `rvChips`): Anzahl und beste Bewertung; Tipp = Bewertungen im Bereich von unten
+struct OrtEmpfehlungenInsel: View {
+    let reise: Reise
+    let name: String
+    let breite: Double
+    let laenge: Double
+    let ich: String
+    @State private var zeigen: Vorschlag?
+    private var e: EntdeckenModell { .shared }
+
+    var body: some View {
+        let fr = OrtEmpfehlungen.passend(name: name, breite: breite, laenge: laenge,
+                                         in: e.freunde.values.flatMap { $0 }.filter { $0.von != ich && !Sicherheit.shared.istBlockiert($0.von) })
+        let pu = OrtEmpfehlungen.passend(name: name, breite: breite, laenge: laenge,
+                                         in: e.oeffentlich.filter { !Sicherheit.shared.istBlockiert($0.von) })
+        Insel {
+            VStack(spacing: 0) {
+                zeile(symbol: "person.2", text: OrtEmpfehlungen.freundeText(fr), farbe: OrtEmpfehlungen.beste(fr), liste: fr, oeffentlich: false)
+                Divider().padding(.leading, 48)
+                zeile(symbol: "globe", text: OrtEmpfehlungen.oeffentlichText(pu), farbe: nil, liste: pu, oeffentlich: true)
+            }
+        }
+        .task(id: ich) {
+            guard !ich.isEmpty else { return }
+            e.starten(ich: ich)
+            e.freundeSetzen(FreundeModell.shared.kreis.freunde)
+            if let m = EntdeckenListe.reiseMitte(reise.roh) { e.gebiet(m) }
+        }
+        .sheet(item: $zeigen) { v in BewertungenBlatt(v: v).bereich() }
+    }
+
+    private func zeile(symbol: String, text: String, farbe: Int?, liste: [Beitrag], oeffentlich: Bool) -> some View {
+        Button {
+            if let erst = liste.first { zeigen = Vorschlag(beitrag: erst, oeffentlich: oeffentlich, mit: Array(liste.dropFirst())) }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: symbol).fein(15).foregroundStyle(Farbe.leise).frame(width: 22)
+                Text(text).font(.system(size: 14.5))
+                    .foregroundStyle(farbe.flatMap { Bewertung.farbe($0) }.map { Color(hex: $0) } ?? (liste.isEmpty ? Farbe.leise : Farbe.text))
+                Spacer(minLength: 0)
+                if !liste.isEmpty { Image(systemName: "chevron.right").fein(12).foregroundStyle(Farbe.leise) }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 11)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(liste.isEmpty)
     }
 }
