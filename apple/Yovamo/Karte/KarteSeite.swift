@@ -75,6 +75,7 @@ struct KarteSeite: View {
     @AppStorage("karte.gemerktAus") private var gemerktAus = ""
     @AppStorage("karte.orteAus") private var orteAus = ""
     @AppStorage("karte.routeAus") private var routeAus = ""
+    @AppStorage("karte.kippenAus") private var kippenAus = false
     @State private var plusStand: FotoFortschritt?
 
     /// Feste ID: Wechselt man in der Ortskarte seitlich zum nächsten Stopp, bleibt der Bereich offen und zeigt nur den neuen Ort
@@ -210,6 +211,7 @@ struct KarteSeite: View {
                       stoppGetippt: { id in if let id { auswahl = id } },
                       markeGetippt: { markeGetippt($0) },
                       orteZeigen: orteZeigen && !welt,
+                      kippenAus: kippenAus,
                       oepnvZeigen: oepnvZeigen && !welt,
                       oepnvAus: KartenFilter.menge(oepnvAus),
                       orteAus: KartenFilter.menge(orteAus),

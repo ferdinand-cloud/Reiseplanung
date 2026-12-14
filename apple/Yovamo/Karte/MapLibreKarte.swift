@@ -153,6 +153,8 @@ struct MapLibreKarte: UIViewRepresentable {
     var markeGetippt: (KartenMarke) -> Void = { _ in }
     /// Orte der Grundkarte (Cafés, Lokale, Sehenswertes … aus OpenStreetMap) zeigen (Kartenmenü „Cafés, Lokale & Sehenswertes“)
     var orteZeigen = false
+    /// Kartenmenü: 3D gesperrt (Kippen mit zwei Fingern aus)
+    var kippenAus = false
     /// ÖPNV-Linien der Linienkarte (Kartenmenü „ÖPNV“)
     var oepnvZeigen = false
     /// Kartenmenü ÖPNV ⌄: ausgeschaltete Verkehrsmittel (LinienkarteEbene.arten)
@@ -345,6 +347,7 @@ struct MapLibreKarte: UIViewRepresentable {
 
         func anwenden(_ m: MLNMapView) {
             mindestZoom(m)
+            if let e = eltern, m.allowsTilting == e.kippenAus { m.allowsTilting = !e.kippenAus }
             markenAbgleichen(m)
             if stilFertig, let e = eltern, let l = m.style?.layer(withIdentifier: Ebene.orte), l.isVisible != e.orteZeigen {
                 l.isVisible = e.orteZeigen

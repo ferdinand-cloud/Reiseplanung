@@ -854,6 +854,8 @@ struct KartenEbenenBlatt: View {
     @AppStorage("karte.alleOrte") private var alleOrte = false
     @AppStorage("karte.orte") private var orte = false
     @AppStorage("karte.bezirke") private var bezirke = false
+    /// 3D gesperrt: Kippen mit zwei Fingern aus (Web k23dlock)
+    @AppStorage("karte.kippenAus") private var kippenAus = false
     @AppStorage("karte.oepnvAus") private var oepnvAus = ""
     @AppStorage("karte.gemerktAus") private var gemerktAus = ""
     @AppStorage("karte.orteAus") private var orteAus = ""
@@ -868,6 +870,7 @@ struct KartenEbenenBlatt: View {
                         // Privatsphäre-Modus (Web ghostBtn) erscheint dort nur, wenn der Standort mit Mitreisenden geteilt wird –
                         // das gibt es in der iPhone-App noch nicht; Standort mit Freunden steuert „Freunde“
                         schalter("view.3d", "3D-Ansicht", Binding(get: { dreiD }, set: { an in dreiD = an; steuerung?.dreiD(an) }), grund: Farbe.feld)
+                            .overlay(alignment: .top) { schloss }
                         if tag != nil, let tagesroute {
                             werkzeug("scope", "Tagesroute") { schliessen(); tagesroute() }
                         }
@@ -904,6 +907,23 @@ struct KartenEbenenBlatt: View {
         .sheet(isPresented: $besuchtListe) {
             if let r = reise { BesuchtListe(reise: r) { o, _ in zeigen(o) } }
         }
+    }
+
+    /// Kleines Schloss am 3D-Knopf (Web: gesperrt = blass, Schloss blau)
+    private var schloss: some View {
+        Button { kippenAus.toggle() } label: {
+            Image(systemName: kippenAus ? "lock.fill" : "lock.open")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(kippenAus ? Color.white : Farbe.leise)
+                .frame(width: 22, height: 22)
+                .background(kippenAus ? Farbe.akzent : Color(.systemBackground), in: Circle())
+                .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: kippenAus)
+        .accessibilityLabel(kippenAus ? "Kippen erlauben" : "Kippen sperren")
+        .offset(x: 24, y: 34)
     }
 
     private func oben(_ s: String, _ t: String) -> some View {
