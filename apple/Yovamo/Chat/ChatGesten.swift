@@ -379,3 +379,81 @@ struct TagUebernehmenBlatt: View {
         }
     }
 }
+
+// MARK: - Platzhalter abstimmen (Reisechat)
+
+/// „Platzhalter abstimmen“ im Reisechat (rcSlotPollMenu/rcSlotPoll): Platzhalter mit mindestens zwei Alternativen wählen,
+/// Abstimmung geht in den Reisechat, der Platzhalter merkt sie sich (vote) – über den Schreibweg des Planers.
+struct PlatzhalterAbstimmenBlatt: View {
+    let reise: String
+    let chat: String
+    let ich: String
+    /// sendet die Abstimmung, liefert die Nachrichten-ID
+    let senden: ([String: Any]) async -> String?
+    @Environment(\.dismiss) private var schliessen
+    @State private var modell = ReiseModell()
+    @State private var mehrere = true
+    @State private var laeuft = false
+    @State private var fehler: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let r = modell.reise {
+                    let l = ChatTeilen.abstimmbarePlatzhalter(r)
+                    if l.isEmpty {
+                        Text("Kein Platzhalter mit mindestens zwei Alternativen").foregroundStyle(Farbe.leise)
+                    } else {
+                        Section {
+                            Toggle("Mehrere Antworten erlauben", isOn: $mehrere)
+                        }
+                        Section {
+                            ForEach(l) { p in
+                                Button { Task { await abstimmen(r, p.id) } } label: {
+                                    HStack(spacing: 12) {
+                                        Image(systemName: "chart.bar").foregroundStyle(Farbe.akzent)
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(p.name).foregroundStyle(Farbe.text)
+                                            Text(p.tagText).font(.caption).foregroundStyle(Farbe.leise)
+                                        }
+                                    }
+                                }
+                                .disabled(laeuft)
+                            }
+                        }
+                    }
+                } else if let f = modell.fehler {
+                    Text(f).foregroundStyle(Farbe.leise)
+                } else {
+                    ProgressView()
+                }
+                if let fehler { Text(fehler).font(.footnote).foregroundStyle(Farbe.loeschen) }
+            }
+            .navigationTitle("Platzhalter abstimmen")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                }
+            }
+        }
+        .bereich()
+        .onAppear { if FirebaseStart.an { modell.starten(id: reise, uid: ich, beobachter: false) } }
+        .onDisappear { modell.stoppen() }
+    }
+
+    private func abstimmen(_ r: Reise, _ sid: String) async {
+        guard let poll = ChatTeilen.platzhalterUmfrage(r, platzhalter: sid, reise: reise, mehrere: mehrere) else {
+            fehler = "Der Platzhalter braucht mindestens zwei Alternativen"
+            return
+        }
+        laeuft = true
+        defer { laeuft = false }
+        guard let mid = await senden(poll) else { fehler = "Abstimmung nicht gesendet"; return }
+        if let f = await modell.aendern(.platzhalterAbstimmung(platzhalter: sid, chat: chat, nachricht: mid, at: ChatLogik.jetztMs())) {
+            fehler = "Abstimmung gesendet, am Platzhalter nicht gespeichert: \(f)"
+            return
+        }
+        schliessen()
+    }
+}

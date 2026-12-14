@@ -40,6 +40,9 @@ struct GespraechAnsicht: View {
     @State private var blockZiel: BlockZiel?
     @State private var fotoWahl = false
     @State private var umfrageNeu = false
+    /// Reisechat: „Neue Abstimmung“ oder „Platzhalter abstimmen“ (rcSlotPollAsk)
+    @State private var abstimmungWahl = false
+    @State private var platzhalterWahl = false
     @State private var reiseTeilen = false
     @State private var umfrageEnde: ChatNachricht?
     @State private var plusOffen = false
@@ -182,7 +185,8 @@ struct GespraechAnsicht: View {
                 switch w {
                 case .fotos: fotoWahl = true
                 case .kamera: kameraOffen = true
-                case .abstimmung: umfrageNeu = true
+                case .abstimmung:
+                    if let c, c.istReisechat, !c.reise.isEmpty { abstimmungWahl = true } else { umfrageNeu = true }
                 case .dokument: dokumentWahl = true
                 }
             } senden: { m, letzte, ort in
@@ -202,6 +206,24 @@ struct GespraechAnsicht: View {
         .fileImporter(isPresented: $dokumentWahl, allowedContentTypes: [.pdf]) { r in
             guard case .success(let url) = r else { return }
             dokumentSenden(url)
+        }
+        .confirmationDialog("Abstimmung", isPresented: $abstimmungWahl) {
+            Button("Neue Abstimmung") { umfrageNeu = true }
+            Button("Platzhalter abstimmen") { platzhalterWahl = true }
+            Button("Abbrechen", role: .cancel) {}
+        }
+        .sheet(isPresented: $platzhalterWahl) {
+            if let c {
+                PlatzhalterAbstimmenBlatt(reise: c.reise, chat: c.id, ich: modell.ich) { poll in
+                    guard let q = poll["q"] as? String else { return nil }
+                    let partner = c.partner(ich: modell.ich)
+                    let ok = await g.sendenRoh(["t": "", "poll": poll], letzteText: "Abstimmung: " + String(q.prefix(120)), ich: modell.ich,
+                                               meinName: modell.personen.personen[modell.ich]?.name ?? "", partner: partner,
+                                               partnerName: partner.isEmpty ? "" : modell.name(partner))
+                    withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
+                    return ok ? g.zuletztGesendet : nil
+                }
+            }
         }
         .sheet(isPresented: $umfrageNeu) {
             UmfrageNeu { frage, antworten, mehrere in umfrageSenden(frage, antworten, mehrere) }
@@ -342,6 +364,31 @@ struct GespraechAnsicht: View {
             }
             if neuAb != nil { position.scrollTo(id: "neu", anchor: .top) }
         }
+    }
+
+    /// rcSlotTake: Alternative über den Schreibweg des Planers wählen (vorhandene Wahl wird getauscht),
+    /// danach Systemzeile „„X“ für „Platzhalter“ übernommen“ und eigene Abstimmung beenden
+    private func platzhalterUebernehmen(_ m: ChatNachricht, ort: String, name: String) async {
+        guard let u = m.umfrage, FirebaseStart.an else { return }
+        let r = ReiseModell()
+        r.starten(id: u.reise, uid: modell.ich, beobachter: false)
+        defer { r.stoppen() }
+        var n = 0
+        while (r.laedt || r.reise == nil) && r.fehler == nil && n < 100 {
+            try? await Task.sleep(for: .milliseconds(100))
+            n += 1
+        }
+        guard let reise = r.reise, let slot = reise.orte[u.platzhalterId] else {
+            g.setzeText("Nicht übernommen – Platzhalter oder Ort gibt es nicht mehr")
+            return
+        }
+        if let f = await r.aendern(.platzhalterWaehlen(platzhalter: u.platzhalterId, ort: ort, neueId: ReiseBearbeiten.neueId("v"))) {
+            g.setzeText("Nicht übernommen: \(f)")
+            return
+        }
+        await PlatzhalterStimmen.uebernommen(chat: cid, nachricht: m.id, ich: modell.ich, vonMir: m.von == modell.ich,
+                                             platzhalter: slot.name, auswahl: name)
+        g.setzeText(nil)
     }
 
     /// Antwort-Bezug des Entwurfs setzen, sobald die Nachricht im geladenen Verlauf steht
@@ -773,6 +820,8 @@ struct GespraechAnsicht: View {
             }
         case .fixieren:
             modell.fixieren(m, in: cid)
+        case .platzhalterUebernehmen(let ort, let name):
+            Task { await platzhalterUebernehmen(m, ort: ort, name: name) }
         case .melden:
             meldung = .nachricht(chat: cid, id: m.id, von: m.von, name: modell.name(m.von), text: m.kurztext)
         case .zitat(let id):
@@ -804,6 +853,8 @@ nonisolated enum NachrichtAktion {
     case umfrageBeenden
     case weiterleiten
     case fixieren
+    /// Platzhalter-Abstimmung: Alternative (Ort-ID, Name) in den Tagesplan übernehmen
+    case platzhalterUebernehmen(String, String)
 }
 
 // Xcode-Vorschau mit Beispieldaten ohne Firebase (ChatVorschau.swift)

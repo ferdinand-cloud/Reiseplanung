@@ -31,8 +31,11 @@ struct Hauptseiten: View {
             Tab("Chats", systemImage: "bubble.left", value: .chats) {
                 ChatSeite(uid: uid, reisen: reisen)
             }
-            Tab("Profil", systemImage: "person.crop.circle", value: .profil) {
+            // Fotos-Thread (docs/funktionen/01 Nr. 9): eigenes Profilbild im Reiter wie navAv der Web-App
+            Tab(value: .profil) {
                 ProfilSeite(uid: uid, reisen: reisen)
+            } label: {
+                Label { Text("Profil") } icon: { ProfilReiterSymbol() }
             }
             .badge(MitteilungenModell.shared.ungelesen)
             Tab(value: .suche, role: .search) {
@@ -50,6 +53,9 @@ struct Hauptseiten: View {
         })
         .mitteilungen(uid: uid, email: konto.email, reisen: reisen.reisen)
         .task(id: uid) { reisen.starten(uid: uid) }
+        .task(id: ProfilLader.shared.profil(uid)) {   // Fotos-Thread: Profilbild für den Reiter
+            await ProfilReiterBild.shared.laden(uid: uid, profil: ProfilLader.shared.profil(uid))
+        }
     }
 }
 

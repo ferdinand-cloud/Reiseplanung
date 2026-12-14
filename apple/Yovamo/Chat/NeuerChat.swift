@@ -14,7 +14,16 @@ struct NeuerChat: View {
     @State private var name = ""
     @State private var erstellt = false
     @State private var fehler: String?
+    /// Umschalter Freunde | Gruppen (chgrptab): Freundesgruppe ganz an/ab (chgrpfg)
+    @State private var reiterGruppen = false
     private var freunde: FreundeModell { .shared }
+    private var freundesgruppen: [Freundesgruppe] {
+        let f = Set(freunde.kreis.freunde)
+        return AnkuendigenModell.shared.gruppen.compactMap { g in
+            let m = g.mitglieder.filter { f.contains($0) }
+            return m.isEmpty ? nil : Freundesgruppe(id: g.id, name: g.name, mitglieder: m)
+        }
+    }
 
     var body: some View {
         let alle = freunde.kreis.freunde.filter { $0 != modell.ich && !Sicherheit.shared.istBlockiert($0) }
@@ -53,6 +62,48 @@ struct NeuerChat: View {
                         Text("\(gewaehlt.count) gewählt")
                     }
                 }
+                if gruppe && !freundesgruppen.isEmpty {
+                    Picker("Auswahl", selection: $reiterGruppen) {
+                        Text("Freunde").tag(false)
+                        Text("Gruppen").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+                if gruppe && reiterGruppen && !freundesgruppen.isEmpty {
+                    Section {
+                        ForEach(freundesgruppen) { g in
+                            let an = g.mitglieder.allSatisfy { gewaehlt.contains($0) }
+                            Button {
+                                if an { gewaehlt.removeAll { g.mitglieder.contains($0) } }
+                                else { for u in g.mitglieder where !gewaehlt.contains(u) { gewaehlt.append(u) } }
+                            } label: {
+                                HStack(spacing: 12) {
+                                    ZStack(alignment: .bottomTrailing) {
+                                        PersonBild(uid: g.mitglieder[0], personen: modell.personen, name: modell.name(g.mitglieder[0]), groesse: 40)
+                                        if g.mitglieder.count > 1 {
+                                            Text("+\(g.mitglieder.count - 1)").font(.caption2.weight(.semibold))
+                                                .padding(3).background(Farbe.feld, in: .circle).offset(x: 6, y: 4)
+                                        }
+                                    }
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(g.name).foregroundStyle(Farbe.text)
+                                        Text(g.mitglieder.map { modell.name($0) }.joined(separator: ", "))
+                                            .font(.caption).foregroundStyle(Farbe.leise).lineLimit(1)
+                                    }
+                                    Spacer()
+                                    Image(systemName: an ? "checkmark.circle.fill" : "circle")
+                                        .font(.title3.weight(.light))
+                                        .foregroundStyle(an ? Farbe.akzent : Farbe.leise)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(an ? .isSelected : [])
+                        }
+                    }
+                } else {
                 Section {
                     if !freunde.bereit {
                         ProgressView()
@@ -77,6 +128,7 @@ struct NeuerChat: View {
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(gruppe && gewaehlt.contains(u) ? .isSelected : [])
                     }
+                }
                 }
             }
             .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Freunde suchen")
