@@ -129,6 +129,13 @@ final class KartenSteuerung {
     /// 3D-Ansicht (Web k23d): Karte neigen bzw. wieder flach
     var istDreiD: Bool { (karte?.camera.pitch ?? 0) > 1 }
 
+    /// Navigation: Karte folgt dem Standort, in Fahrtrichtung gedreht und geneigt (Web navRender, Kompass = Norden oben)
+    func fuehren(_ k: CLLocationCoordinate2D, richtung: Double?, geneigt: Bool) {
+        guard let m = karte, bereit else { return }
+        let c = MLNMapCamera(lookingAtCenter: k, altitude: geneigt ? 520 : 900, pitch: geneigt ? 50 : 0, heading: richtung ?? 0)
+        m.setCamera(c, withDuration: 0.8, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+    }
+
     func dreiD(_ an: Bool) {
         guard let m = karte else { return }
         let c = m.camera

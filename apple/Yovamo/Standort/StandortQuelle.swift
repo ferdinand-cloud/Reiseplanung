@@ -33,6 +33,14 @@ final class StandortQuelle: NSObject, CLLocationManagerDelegate {
         if erlaubnis == .notDetermined { manager.requestWhenInUseAuthorization() }
     }
 
+    /// Navigation: genaue Ortung mit kleinem Abstandsfilter (sonst 100 m, akkuschonend)
+    func genau(_ an: Bool) {
+        manager.desiredAccuracy = an ? kCLLocationAccuracyBestForNavigation : kCLLocationAccuracyHundredMeters
+        manager.distanceFilter = an ? 4 : 100
+        manager.activityType = an ? .otherNavigation : .other
+        manager.pausesLocationUpdatesAutomatically = !an
+    }
+
     func starten() {
         guard erlaubt, !laeuft else { return }
         laeuft = true

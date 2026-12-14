@@ -1,0 +1,291 @@
+import Foundation
+
+/// Navigation in der App (Web: src/teile/15-blatt-navigation.js, Ferdinand 14.12.2026 „Alles selbst wie in der Web-App“).
+/// Wege kommen wie im Web von Valhalla (FOSSGIS, wie openstreetmap.org), Rückfall OSRM (routing.openstreetmap.de).
+/// Apple-Wege (MKDirections) dürfen laut Apple-Lizenz nur auf einer Apple-Karte gezeigt werden – hier also nicht.
+/// FOSSGIS: höchstens 1 Anfrage je Sekunde, nie mehrere gleichzeitig; vor dem Store-Start eigenen Server (wie Transitous).
+public enum Navigation {
+    public enum Art: String, Sendable, CaseIterable, Identifiable {
+        case zuFuss = "walk", rad = "bike", auto = "car"
+        public var id: String { rawValue }
+        public var name: String {
+            switch self { case .zuFuss: "Zu Fuß"; case .rad: "Rad"; case .auto: "Auto" }
+        }
+    }
+
+    /// Wegoptionen (Web NAVOPTS, `rp-navopt`): zu Fuß ws/wh, Rad bq/bh
+    public struct Optionen: Sendable, Equatable {
+        public var treppenMeiden = false      // ws
+        public var fussFlach = false          // wh
+        public var ruhigeStrassen = false     // bq
+        public var radFlach = false           // bh
+        public init() {}
+        public static let namen: [Art: [(String, String)]] = [
+            .zuFuss: [("ws", "Treppen meiden"), ("wh", "Weniger Steigung")],
+            .rad: [("bq", "Ruhige Straßen"), ("bh", "Weniger Steigung")]
+        ]
+        public func an(_ k: String) -> Bool {
+            switch k { case "ws": treppenMeiden; case "wh": fussFlach; case "bq": ruhigeStrassen; case "bh": radFlach; default: false }
+        }
+        public mutating func setzen(_ k: String, _ v: Bool) {
+            switch k { case "ws": treppenMeiden = v; case "wh": fussFlach = v; case "bq": ruhigeStrassen = v; case "bh": radFlach = v; default: break }
+        }
+    }
+
+    public struct Schritt: Sendable, Equatable {
+        public let lage: Lage
+        public let text: String
+        /// Pfeilrichtung in Grad (0 = geradeaus, 90 = rechts); nil bei Ankunft
+        public let winkel: Double?
+        public let start: Bool
+        public let ankunft: Bool
+        public let abbiegen: Bool
+        /// Valhalla-Ansagen: vorab („In 200 Metern …“) und beim Abbiegen
+        public let ansageVorab: String
+        public let ansageJetzt: String
+        public init(lage: Lage, text: String, winkel: Double?, start: Bool, ankunft: Bool, abbiegen: Bool, ansageVorab: String = "", ansageJetzt: String = "") {
+            self.lage = lage; self.text = text; self.winkel = winkel; self.start = start; self.ankunft = ankunft
+            self.abbiegen = abbiegen; self.ansageVorab = ansageVorab; self.ansageJetzt = ansageJetzt
+        }
+    }
+
+    public struct Weg: Sendable, Equatable {
+        public let punkte: [Lage]
+        public let schritte: [Schritt]
+        public let meter: Double
+        public let sekunden: Double
+        public init(punkte: [Lage], schritte: [Schritt], meter: Double, sekunden: Double) {
+            self.punkte = punkte; self.schritte = schritte; self.meter = meter; self.sekunden = sekunden
+        }
+    }
+
+    // MARK: Texte (Web navText)
+
+    static let richtung: [String: String] = ["left": "links", "right": "rechts", "slight left": "leicht links", "slight right": "leicht rechts",
+                                             "sharp left": "scharf links", "sharp right": "scharf rechts", "straight": "geradeaus", "uturn": "wenden"]
+    static let winkel: [String: Double] = ["straight": 0, "slight right": 40, "right": 90, "sharp right": 135, "uturn": 180,
+                                           "sharp left": -135, "left": -90, "slight left": -40]
+
+    public static func text(typ: String, modifier: String? = nil, name: String = "", ausfahrt: Int? = nil) -> String {
+        let md = modifier.flatMap { richtung[$0] } ?? ""
+        let auf = name.isEmpty ? "" : " auf \(name)"
+        switch typ {
+        case "depart": return name.isEmpty ? "Losgehen" : "Los auf \(name)"
+        case "arrive": return "Ziel erreicht"
+        case "roundabout", "rotary": return "Im Kreisverkehr die \(ausfahrt ?? 1). Ausfahrt" + auf
+        case "fork": return "An der Gabelung \(md.isEmpty ? "weiter" : md) halten" + auf
+        case "end of road": return "Am Ende der Straße \(md.isEmpty ? "abbiegen" : md)" + (!md.isEmpty && md != "wenden" ? " abbiegen" : "") + auf
+        default: break
+        }
+        if typ == "new name" || (typ == "continue" && (md.isEmpty || md == "geradeaus")) { return name.isEmpty ? "Geradeaus weiter" : "Weiter auf \(name)" }
+        if md == "wenden" { return "Wenden" + auf }
+        if md == "geradeaus" { return "Geradeaus" + auf }
+        if md.isEmpty { return "Weiter" + auf }
+        let gross: String = md.prefix(1).uppercased() + String(md.dropFirst())
+        return gross + " abbiegen" + auf
+    }
+
+    // MARK: Valhalla
+
+    public static let valhalla = "https://valhalla1.openstreetmap.de/"
+    static let valRichtung: [Int: String] = [9: "slight right", 10: "right", 11: "sharp right", 12: "uturn", 13: "uturn", 14: "sharp left", 15: "left",
+                                             16: "slight left", 18: "slight right", 19: "slight left", 20: "slight right", 21: "slight left",
+                                             23: "slight right", 24: "slight left", 37: "slight right", 38: "slight left"]
+    static let valText: [Int: String] = [28: "Auf die Fähre", 29: "Fähre verlassen", 39: "Aufzug nehmen", 40: "Treppe nehmen", 41: "Rolltreppe nehmen"]
+
+    /// Anfrage wie Web navVal/valCost
+    public static func valhallaAdresse(art: Art, punkte: [Lage], optionen: Optionen, alternativen: Int = 2) -> URL? {
+        var kosten: [String: Any] = [:]
+        let costing: String
+        switch art {
+        case .auto: costing = "auto"
+        case .rad:
+            costing = "bicycle"
+            kosten["bicycle_type"] = "city"
+            if optionen.ruhigeStrassen { kosten["use_roads"] = 0; kosten["use_living_streets"] = 1 }
+            if optionen.radFlach { kosten["use_hills"] = 0 }
+        case .zuFuss:
+            costing = "pedestrian"
+            if optionen.treppenMeiden { kosten["step_penalty"] = 600 }
+            if optionen.fussFlach { kosten["use_hills"] = 0 }
+        }
+        let r6 = { (v: Double) in (v * 1_000_000).rounded() / 1_000_000 }
+        var q: [String: Any] = [
+            "costing": costing, "costing_options": [costing: kosten], "language": "de-DE", "units": "kilometers",
+            "locations": punkte.enumerated().map { i, p in
+                ["lat": r6(p.breite), "lon": r6(p.laenge), "type": i == 0 || i == punkte.count - 1 ? "break" : "through"] as [String: Any]
+            }
+        ]
+        if alternativen > 0 && punkte.count == 2 { q["alternates"] = alternativen }
+        guard let d = try? JSONSerialization.data(withJSONObject: q, options: [.sortedKeys]), let s = String(data: d, encoding: .utf8) else { return nil }
+        var c = URLComponents(string: valhalla + "route")
+        c?.queryItems = [URLQueryItem(name: "json", value: s)]
+        return c?.url
+    }
+
+    /// Googles Linien-Kurzform mit 6 Nachkommastellen (Web valPoly)
+    public static func polyline6(_ s: String) -> [Lage] {
+        let b = Array(s.utf8)
+        var i = 0, la = 0, lo = 0
+        var aus: [Lage] = []
+        while i < b.count {
+            for k in 0..<2 {
+                var sh = 0, res = 0, c = 0
+                repeat {
+                    guard i < b.count else { break }
+                    c = Int(b[i]) - 63; i += 1
+                    res |= (c & 31) << sh; sh += 5
+                } while c >= 32
+                let d = (res & 1) != 0 ? ~(res >> 1) : (res >> 1)
+                if k == 0 { la += d } else { lo += d }
+            }
+            aus.append(Lage(breite: Double(la) / 1e6, laenge: Double(lo) / 1e6))
+        }
+        return aus
+    }
+
+    /// Antwort lesen: Hauptweg + Alternativen, höchstens 3 (Web valTrip)
+    public static func valhallaLesen(_ daten: Data) -> [Weg] {
+        guard let j = try? JSONSerialization.jsonObject(with: daten) as? [String: Any] else { return [] }
+        var trips: [[String: Any]] = []
+        if let t = j["trip"] as? [String: Any] { trips.append(t) }
+        for a in j["alternates"] as? [[String: Any]] ?? [] { if let t = a["trip"] as? [String: Any] { trips.append(t) } }
+        return Array(trips.map(trip).filter { $0.punkte.count > 1 && $0.sekunden > 0 }.prefix(3))
+    }
+
+    static func trip(_ t: [String: Any]) -> Weg {
+        var punkte: [Lage] = []
+        var schritte: [Schritt] = []
+        for lg in t["legs"] as? [[String: Any]] ?? [] {
+            let form = polyline6(lg["shape"] as? String ?? "")
+            punkte.append(contentsOf: form)
+            for m in lg["maneuvers"] as? [[String: Any]] ?? [] {
+                let typ = (m["type"] as? NSNumber)?.intValue ?? 0
+                let bi = (m["begin_shape_index"] as? NSNumber)?.intValue ?? -1
+                guard bi >= 0, bi < form.count, typ != 27 else { continue }
+                let start = (1...3).contains(typ), ankunft = (4...6).contains(typ)
+                let name = (m["street_names"] as? [String])?.first ?? ""
+                let md = valRichtung[typ]
+                let tx: String
+                if start { tx = text(typ: "depart", name: name) }
+                else if ankunft { tx = "Ziel erreicht" }
+                else if let v = valText[typ] { tx = v }
+                else if typ == 26 { tx = text(typ: "roundabout", ausfahrt: (m["roundabout_exit_count"] as? NSNumber)?.intValue) }
+                else if let md { tx = text(typ: "turn", modifier: md, name: name) }
+                else { tx = text(typ: "new name", name: name) }
+                schritte.append(Schritt(lage: form[bi], text: tx, winkel: ankunft ? nil : (start ? 0 : (md.flatMap { winkel[$0] } ?? 0)),
+                                        start: start, ankunft: ankunft, abbiegen: !start && !ankunft && md != nil,
+                                        ansageVorab: String((m["verbal_transition_alert_instruction"] as? String ?? "").prefix(200)),
+                                        ansageJetzt: String((m["verbal_pre_transition_instruction"] as? String ?? "").prefix(300))))
+            }
+        }
+        // mehrere Teilstücke: nur das letzte „Ziel erreicht“ zählt
+        if let letzte = schritte.lastIndex(where: { $0.ankunft }) {
+            schritte = schritte.enumerated().filter { !$0.element.ankunft || $0.offset == letzte }.map(\.element)
+        }
+        let sm = t["summary"] as? [String: Any] ?? [:]
+        return Weg(punkte: punkte, schritte: schritte,
+                   meter: ((sm["length"] as? NSNumber)?.doubleValue ?? 0) * 1000, sekunden: (sm["time"] as? NSNumber)?.doubleValue ?? 0)
+    }
+
+    // MARK: OSRM (Rückfall)
+
+    public static func osrmAdresse(art: Art, punkte: [Lage]) -> URL? {
+        let basis = switch art {
+        case .auto: "https://routing.openstreetmap.de/routed-car/"
+        case .rad: "https://routing.openstreetmap.de/routed-bike/"
+        case .zuFuss: "https://routing.openstreetmap.de/routed-foot/"
+        }
+        let pts = punkte.map { String(format: "%.6f,%.6f", $0.laenge, $0.breite) }.joined(separator: ";")
+        return URL(string: basis + "route/v1/driving/" + pts + "?overview=full&geometries=geojson&steps=true&continue_straight=false")
+    }
+
+    public static func osrmLesen(_ daten: Data) -> Weg? {
+        guard let j = try? JSONSerialization.jsonObject(with: daten) as? [String: Any],
+              let rt = (j["routes"] as? [[String: Any]])?.first,
+              let geo = (rt["geometry"] as? [String: Any])?["coordinates"] as? [[Double]] else { return nil }
+        let punkte = geo.compactMap { $0.count >= 2 ? Lage(breite: $0[1], laenge: $0[0]) : nil }
+        var schritte: [Schritt] = []
+        for lg in rt["legs"] as? [[String: Any]] ?? [] {
+            for st in lg["steps"] as? [[String: Any]] ?? [] {
+                guard let m = st["maneuver"] as? [String: Any], let l = m["location"] as? [Double], l.count >= 2 else { continue }
+                let typ = m["type"] as? String ?? "", md = m["modifier"] as? String
+                let tx = text(typ: typ, modifier: md, name: st["name"] as? String ?? "", ausfahrt: (m["exit"] as? NSNumber)?.intValue)
+                schritte.append(Schritt(lage: Lage(breite: l[1], laenge: l[0]), text: tx,
+                                        winkel: typ == "arrive" ? nil : (typ == "depart" ? 0 : (md.flatMap { winkel[$0] } ?? 0)),
+                                        start: typ == "depart", ankunft: typ == "arrive", abbiegen: typ != "depart" && typ != "arrive"))
+            }
+        }
+        guard punkte.count > 1 else { return nil }
+        return Weg(punkte: punkte, schritte: schritte, meter: (rt["distance"] as? NSNumber)?.doubleValue ?? 0,
+                   sekunden: (rt["duration"] as? NSNumber)?.doubleValue ?? 0)
+    }
+
+    // MARK: Führung (Web navProgress/navAlong)
+
+    public struct Fortschritt: Sendable, Equatable {
+        /// Index des nächstgelegenen Wegpunkts
+        public let index: Int
+        /// Abstand vom Weg in Metern (Neuberechnung ab ~50 m)
+        public let abseits: Double
+        /// nächster Schritt (Abbiegen/Ankunft) nach der aktuellen Lage
+        public let schritt: Int?
+        public let meterBisSchritt: Double
+        public let restMeter: Double
+        public var angekommen: Bool { restMeter < 25 }
+    }
+
+    /// Lage auf dem Weg einordnen. `ab`: frühester Index (nie zurückspringen, außer weit abseits)
+    public static func fortschritt(_ w: Weg, lage: Lage, ab: Int = 0) -> Fortschritt {
+        let p = w.punkte
+        guard p.count > 1 else { return Fortschritt(index: 0, abseits: 0, schritt: nil, meterBisSchritt: 0, restMeter: 0) }
+        var best = max(0, min(ab, p.count - 1)), bestD = Double.infinity
+        // nur ein Fenster nach vorn absuchen (schnell, keine Sprünge auf parallele Abschnitte)
+        let bis = min(p.count - 1, best + 400)
+        for i in best...bis {
+            let d = lage.entfernung(p[i])
+            if d < bestD { bestD = d; best = i }
+        }
+        if bestD > 80 {   // weit weg: ganzen Weg absuchen
+            for i in p.indices { let d = lage.entfernung(p[i]); if d < bestD { bestD = d; best = i } }
+        }
+        var rest = lage.entfernung(p[min(best + 1, p.count - 1)])
+        if best + 1 < p.count - 1 { for i in (best + 1)..<(p.count - 1) { rest += p[i].entfernung(p[i + 1]) } }
+        if best == p.count - 1 { rest = bestD }
+        // nächster Schritt: erster Schritt, dessen Lage auf dem Weg hinter `best` liegt
+        var schritt: Int?
+        var bisSchritt = 0.0
+        for (si, s) in w.schritte.enumerated() where !s.start {
+            guard let wi = naechsterIndex(p, s.lage, ab: best) else { continue }
+            if wi > best || (wi == best && s.ankunft) {
+                schritt = si
+                bisSchritt = lage.entfernung(p[min(best + 1, p.count - 1)])
+                if best + 1 < wi { for i in (best + 1)..<wi { bisSchritt += p[i].entfernung(p[i + 1]) } }
+                break
+            }
+        }
+        return Fortschritt(index: best, abseits: bestD, schritt: schritt, meterBisSchritt: bisSchritt, restMeter: rest)
+    }
+
+    static func naechsterIndex(_ p: [Lage], _ l: Lage, ab: Int) -> Int? {
+        var b: Int?, bd = 15.0
+        for i in max(0, ab)..<p.count { let d = p[i].entfernung(l); if d < bd { bd = d; b = i; if d < 0.5 { break } } }
+        return b
+    }
+
+    // MARK: Anzeige
+
+    /// „12 Min.“ · „1 Std. 5 Min.“
+    public static func dauer(_ s: Double) -> String {
+        let m = max(1, Int((s / 60).rounded()))
+        if m < 60 { return "\(m) Min." }
+        return m % 60 == 0 ? "\(m / 60) Std." : "\(m / 60) Std. \(m % 60) Min."
+    }
+
+    /// „850 m“ · „2,4 km“ · „12 km“
+    public static func strecke(_ m: Double) -> String {
+        if m < 1000 { return "\(max(10, Int((m / 10).rounded()) * 10)) m" }
+        if m < 10_000 { return String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",") }
+        return "\(Int((m / 1000).rounded())) km"
+    }
+}

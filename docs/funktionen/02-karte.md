@@ -111,7 +111,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Abhaken | erledigt an/aus | `18` · done · C | ✅ prüfen |
 | Bewerten | Menü Bewertung + Highlight/Overrated (je Person) | `16` · openRatePick/rate · C | ✅ |
 | Freunde / Öffentlich (Insel) | „Freunde: keine“ bzw. „n · beste Bewertung“, „Öffentlich: bald“ bzw. „n Empfehlungen“ (Empfehlungen ≤ 40 m oder ≤ 150 m mit gleichem Namensanfang); Tipp = Bewertungen | `09` · rvChips/rvopen · C | ✅ 14.12. `OrtEmpfehlungenInsel` (Kern `OrtEmpfehlungen`), Tipp = Bereich Bewertungen; Mitreisenden-Bewertungen dort nicht mitgezählt |
-| Route | Navigations-Vorschau (2.10) | `18` · go · C | ⚠️ Apple Karten |
+| Route | Navigations-Vorschau (2.10) | `18` · go · C | ✅ eigene Vorschau (2.10), auch Ortskarte der Orte-Ebene/Suche, Haltestelle und Leihrad „Hinlaufen“ |
 | Einplanen / Zur Planung | Einplanen-Bereich (03 › 3.8) | `18` · planpick/revisit · C | ✅ Tag wählen |
 | Fotos / Foto hinzufügen | Galerie / hinzufügen | `14` · cphopen/cphpick · C | ✅ |
 | Gemerkte im Bezirk zeigen | | `14` · nbshow/nbtoggle · C | ⚠️ `Karte/BezirkeEbene` BezirkBlatt (14.12.): Bezirk antippen (bei eingeschalteten Grenzen) = Blatt mit Name, Stadt, „n Orte gemerkt, davon m offen“, Kategorien; **Gemerkte hier zeigen** (Ausschnitt auf den Bezirk, Gemerkt an – die Web-Liste nach Bezirk gefiltert fehlt), **Hervorheben/Hervorhebung aufheben** |
@@ -155,14 +155,14 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Vorschau mit Los, Wege, Wegoptionen (Valhalla, OSRM-Rückfall) | `15` · navPreview · T | ❌ (Apple Karten statt eigener Navigation) |
-| Unterwegs-Führung, Fahrtrichtung, Glättung, Schritte | `15` · navRender/NAVSM · T | ❌ |
+| Vorschau mit Los, Wege, Wegoptionen (Valhalla, OSRM-Rückfall) | `15` · navPreview · T | ⚠️ `Navigation/NavigationVorschau` + `NavigationModell` (14.12., Ferdinand: alles selbst): Bereich von unten, Umschalter Zu Fuß · Rad · Auto mit Dauer, bis 3 Wege (Min. · km · Ankunft), Wegoptionen (Treppen meiden, Weniger Steigung, Ruhige Straßen), **Los**, „In Apple Karten öffnen“; Valhalla FOSSGIS mit OSRM-Rückfall wie Web (Kern `Navigation.swift`), gewählter Weg blau, andere grau. Fehlt: ÖPNV/Fähre in der Vorschau, Start „Mein Standort“ ändern. Apple-Wege (MKDirections) dürfen laut Apple-Lizenz nicht auf MapLibre |
+| Unterwegs-Führung, Fahrtrichtung, Glättung, Schritte | `15` · navRender/NAVSM · T | ⚠️ `Navigation/NavigationFuehrung` (14.12.): oben nächster Schritt (Pfeil, Entfernung, Text), unten Glas-Kapsel Restzeit · Ankunft · Strecke, Norden/Fahrtrichtung, **Schritte**-Liste, Karte folgt geneigt in Fahrtrichtung, eigener Standort als Pfeil, Neuberechnung nach 8 s > 50 m abseits, Bildschirm bleibt an. Fehlt: Glättung |
 | Ansagen 3 Stufen | `15` · navSnd · T | ❌ |
 | Ankunft teilen | `15` · NAVSHP · T | ❌ |
 | Gemerktes am Weg | `15` · navNear · T | ❌ |
 | Ruhe-Anzeige | `15` · NAVREST · T | ❌ |
-| Beenden mit Rückfrage, Weiter zum nächsten Stopp | `15` · navEndAsk/navnext · T | ❌ |
-| In anderer App navigieren | `14` · goext · C | ✅ (einziger Weg im iPhone) |
+| Beenden mit Rückfrage, Weiter zum nächsten Stopp | `15` · navEndAsk/navnext · T | ⚠️ Beenden mit Rückfrage (Weiter · Beenden), am Ziel **Abhaken** (Ort der Reise) und Fertig; fehlt „Weiter zu <nächster Stopp>“ |
+| In anderer App navigieren | `14` · goext · C | ✅ „In Apple Karten öffnen“ in der Vorschau |
 
 ---
 
@@ -170,7 +170,7 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 
 1. ~~**Halten auf eigenem Ort/Stopp = verschieben** (mit Rückgängig) und **in die Tageslinie ziehen**~~ gebaut
 2. ~~Halten auf leerer Karte = „Markierter Punkt“~~ gebaut (`Karte/MarkierterPunkt`); „Für später merken“ gebaut (14.12.); offen nur Wegpunkt – ⚠️
-3. **Eigene Navigation** (Vorschau mit Los, Wege, Wegoptionen, Führung, Ansagen, Ankunft teilen, Gemerktes am Weg, Ruhe-Anzeige, Beenden) – ❌; Route öffnet heute Apple Karten (Entscheidung nötig, ob die native App Apple-Karten-Übergabe als Ersatz akzeptiert)
+3. **Eigene Navigation** – ENTSCHIEDEN 14.12.2026 (Ferdinand): alles selbst wie Web. Gebaut: Vorschau mit Los, Wege, Wegoptionen, Führung, Schritte, Beenden, Abhaken am Ziel – ⚠️; offen: Ansagen, Ankunft teilen, Gemerktes am Weg, Ruhe-Anzeige, ÖPNV in der Vorschau, Weiter zum nächsten Stopp
 4. ~~Ortskarte: **seitlich wischen** zum nächsten/vorigen Stopp~~ gebaut (`Karte/OrtSeiten`)
 5. Ortskarte „Mehr“-Menü vollständig (Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Webseite/Telefon, Löschen) – ⚠️
 6. Karten-Menü: ~~Filter ⌄ für ÖPNV-Verkehrsmittel, Gemerkt-Kategorien, Cafés-Kategorien~~ gebaut; 3D-Schloss gebaut (14.12.); ÖPNV-Linien einzeln gebaut (14.12.); Bezirke und Bezirk hervorheben gebaut (14.12.) – ✅
