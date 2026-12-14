@@ -206,7 +206,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Gruppenkopf im Plan + bearbeiten | `17c-gruppen.js` · C | ✅ Kopf (Symbol, Name, „n Spots“) `TagesplanSeite.swift` planEintraege 13.12.; Stift → `GruppeAmTagBlatt` (Name, Spots an/aus, „Speichern · n Spots“, „Gruppe auflösen“ rot mit Rückfrage; Kern `.tagesGruppe`/`.tagesGruppeAufloesen` wie dgSave/dgDel) 14.12.; Ortskarte › Mehr › „Am Tag gruppieren“ (dgpick) 14.12. |
-| Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ⚠️ Auf Tag legen ✅ (`GruppeEinplanenBlatt.swift`, „Ort hinzufügen“ › Gruppe einplanen; Kern `gruppeAufTag` wie gtSave) 13.12.; Übernehmen aus dem Chat ✅ (`Chat/ChatGesten.swift` GruppeUebernehmenBlatt, Kern `ReiseAenderung.gruppeZuordnen`) 14.12.; Vorschlag, Schicken in den Chat ❌ |
+| Gruppen-Vorschlag, auf Tag legen, im Chat schicken/übernehmen | `17c` · C | ⚠️ Auf Tag legen ✅ (`GruppeEinplanenBlatt.swift`, „Ort hinzufügen“ › Gruppe einplanen; Kern `gruppeAufTag` wie gtSave) 13.12.; Übernehmen aus dem Chat ✅ (`Chat/ChatGesten.swift` GruppeUebernehmenBlatt, Kern `ReiseAenderung.gruppeZuordnen`) 14.12.; Schicken in den Chat: Baustein ✅ (`ChatTeilen.gruppeNachricht` + `AnChatSenden`), Knopf am Gruppenkopf hängt der Planer ein; Vorschlag ❌ |
 
 ---
 

@@ -207,6 +207,7 @@ struct NeuerChatSeite: View {
     /// Breite der Seite: das Feld „An:“ füllt die Zeile neben Zurück wie die Web-App (feste Breite; links als topBarLeading
     /// rutschte es zu breit ins „…“-Menü, Bild 13.12.)
     @State private var breite: CGFloat = 390
+    @State private var hinweis: String?
     @FocusState private var fokus: Bool
     private var freunde: FreundeModell { .shared }
 
@@ -282,25 +283,50 @@ struct NeuerChatSeite: View {
         .onChange(of: name) { _, n in if let g = gewaehlt, n != modell.name(g) { gewaehlt = nil } }
         // Nachrichtenleiste wie im Chat (Web: chIn unter „Neuer Chat“), Senden legt den Chat an und öffnet ihn
         .safeAreaBar(edge: .bottom) {
-            HStack(spacing: 8) {
-                TextField(gewaehlt == nil ? "Erst einen Freund wählen" : "Nachricht", text: $text, axis: .vertical)
-                    .lineLimit(1...5)
-                    .focused($textFokus)
-                    .disabled(gewaehlt == nil)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 20))
-                Button { ersteSenden() } label: {
-                    Image(systemName: "arrow.up").font(.system(size: 16, weight: .semibold))
-                        .frame(width: 38, height: 38)
+            VStack(spacing: 8) {
+                if let h = hinweis {
+                    Text(h)
+                        .font(.footnote)
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .glassEffect(.regular, in: Capsule())
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.circle)
-                .disabled(gewaehlt == nil || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sendet)
-                .accessibilityLabel("Senden")
+                // gleiche Leiste wie im Chat (+ · Feld · Mikrofon/Senden); + und Mikrofon brauchen einen offenen Chat (Web: Toast)
+                HStack(spacing: 8) {
+                    Button { erstFreund() } label: {
+                        Image(systemName: "plus").font(.system(size: 17, weight: .regular)).frame(width: 38, height: 38)
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .accessibilityLabel("Mehr: Fotos, Ort, Abstimmung …")
+                    TextField(gewaehlt == nil ? "Nachricht" : "Nachricht an \(name)", text: $text, axis: .vertical)
+                        .lineLimit(1...5)
+                        .focused($textFokus)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                    if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Button { erstFreund() } label: {
+                            Image(systemName: "mic").font(.system(size: 17, weight: .regular)).frame(width: 38, height: 38)
+                        }
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .accessibilityLabel("Sprachnachricht")
+                    } else {
+                        Button { gewaehlt == nil ? erstFreund() : ersteSenden() } label: {
+                            Image(systemName: "arrow.up").font(.system(size: 16, weight: .semibold))
+                                .frame(width: 38, height: 38)
+                        }
+                        .buttonStyle(.glassProminent)
+                        .buttonBorderShape(.circle)
+                        .disabled(sendet)
+                        .accessibilityLabel("Senden")
+                    }
+                }
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 8)
+            .animation(.snappy, value: hinweis)
         }
         .alert(fehler ?? "", isPresented: Binding(get: { fehler != nil }, set: { if !$0 { fehler = nil } })) {
             Button("OK", role: .cancel) {}
@@ -309,6 +335,17 @@ struct NeuerChatSeite: View {
         .task { freunde.starten(uid: modell.ich) }
         .onChange(of: freunde.kreis.freunde, initial: true) { modell.personen.beobachten(freunde.kreis.freunde) }
         .onAppear { fokus = true }
+    }
+
+    /// wie chSend/chPlus im Web bei „Neuer Chat“ ohne offenen Chat: Hinweis, Fokus ins Feld „An:“
+    private func erstFreund() {
+        let h = gewaehlt == nil ? "Gib zuerst oben den Namen eines Freundes ein" : "Schick zuerst eine Nachricht, dann ist der Chat offen"
+        hinweis = h
+        if gewaehlt == nil { fokus = true }
+        Task {
+            try? await Task.sleep(for: .seconds(2.6))
+            if hinweis == h { hinweis = nil }
+        }
     }
 
     private func ersteSenden() {
