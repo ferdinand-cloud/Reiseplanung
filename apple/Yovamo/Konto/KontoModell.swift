@@ -10,6 +10,12 @@ final class KontoModell {
     private(set) var laedt = true
     var fehler: String?
     var arbeitet = false
+    /// Fotos-Thread (docs/funktionen/01 Nr. 1–2): E-Mail bestätigt? Unbestätigt → „E-Mail bestätigen“ statt App (wie authApply).
+    var bestaetigt = true
+    /// Konto wird gerade erstellt (acct.suBusy): erst Benutzername belegen, dann erst „E-Mail bestätigen“ zeigen
+    var erstelltGerade = false
+    /// Hinweis auf „E-Mail bestätigen“ (acct.vmsg)
+    var bestaetigenMeldung: String?
 
     @ObservationIgnored private var horcher: AuthStateDidChangeListenerHandle?
 
@@ -19,6 +25,7 @@ final class KontoModell {
             MainActor.assumeIsolated {
                 self?.uid = nutzer?.uid
                 self?.email = nutzer?.email
+                self?.bestaetigt = nutzer?.isEmailVerified ?? true
                 self?.laedt = false
             }
         }
