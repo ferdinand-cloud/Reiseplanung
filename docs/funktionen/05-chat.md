@@ -16,8 +16,8 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Wischen **rechts → links** | Knöpfe **Mehr** (grau) und **Archivieren**; voller Wisch archiviert | `08i` · chswarc/chswmore · T | ✅ |
 | Mehr | Bereich von unten: Kopf mit Profilbild, Name, ×; Insel **Stumm · Info · Fixieren · Leeren**; Insel **Chat löschen** (rot, Rückfrage) | `08i` · C | ✅ `ChatMehrBlatt` (ChatGesten.swift), Wischen links › Mehr |
 | **Gedrückt halten** | große Vorschau des Chats oben (nicht als gelesen markiert), Menü darunter; Hochschieben des Menüs verkleinert die Vorschau; Tipp auf Vorschau öffnet | `08i` · chPvHTML/chpvgo · T | ✅ contextMenu mit Vorschau |
-| Fixierten Chat **halten, dann ziehen** | Kreise umsortieren (wie Apple Nachrichten), Reihenfolge privat in chcfg pin | `08i` · chFd* · C | ✅ draggable/dropDestination |
-| Archiviert | Liste als Seite von rechts; neue Nachrichten holen Chats nicht zurück | `08i` · charc/charcx · C | ✅ |
+| Fixierten Chat **halten, dann ziehen** | Kreise umsortieren (wie Apple Nachrichten), Reihenfolge privat in chcfg pin | `08i` · chFd* · C | ⚠️ „Nach links/Nach rechts“ im Halten-Menü (Ziehen hob in der Liste die ganze Zeile an, 14.12.2026) |
+| Archiviert | Liste als Seite von rechts; neue Nachrichten holen Chats nicht zurück | `08i` · charc/charcx · C | ✅ Zeile mit Anzahl rechts (ungelesene blau, sonst alle grau, wie WhatsApp) |
 | Suche | Feld; Treffer Chats und Nachrichten (`chopenm` springt zur Nachricht); „Suche beenden“ | `08` · chlsx · C | ✅ Abschnitte Chats + Nachrichten, Suchwort hinterlegt (`Suchmarke`), Treffer springt zur Nachricht (`ChatZiel.nachricht`) |
 | Neuer Chat | Freunde + bestehende Chats mit Suche, „Neue Gruppe“ | `08` · chnewtog/chnew · C | ✅ `NeuerChat` („An:“, Leiste + · Nachricht · Mikrofon/Senden wie im Chat; + und Mikrofon vor dem ersten Senden mit Hinweis wie der Web-Toast) |
 | Filter-Kapseln | — (nur iPhone) | — | ✅ `FilterKapseln` unter der Suche: Alle · Ungelesen · Gruppen · Reisen (Ferdinand 14.12.2026, Vorschlag 3; gefiltert ohne Kreise/Archiv-Zeile, Archivierte mit drin) |
@@ -46,6 +46,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Tag-Karte | Stopps antippen, **Tag übernehmen** | `08` · chdystop/chdytake · C | ✅ **Tag übernehmen** (`TagUebernehmenBlatt`: Reise + Tag wählen, alle eigenen offenen Reisen statt nur der aktuellen); Stopp antippen = Ortskarte ✅; Gruppen-Karte (`gn`): **Gruppe übernehmen** ✅ (`GruppeUebernehmenBlatt`, chGrpTake: vorhandene Orte bekommen die Gruppe, fehlende in die Wunschliste) |
 | Foto/Album | Vollbild wie Apple Fotos (wischen, nach unten schließen); Foto einer Reise zuordnen | `08` · chalv · C | ✅ `ChatMedien` |
 | Sprachnachricht | abspielen, Stelle wählen; Aufnahme: halten/verwerfen | `08` · chvoplay/chvoseek/vrdel · C | ✅ |
+| Sprachnachricht läuft, Chat verlassen | Web: stoppt beim Verlassen (vpStop in chCloseConv) | `08` · C | ✅ läuft weiter, **Leiste oben** (Glas): Pause/Weiter · Bild mit Mikrofon + Name · ×; Tipp öffnet den Chat, Fortschrittslinie (`SprachLeiste`, Ferdinand 14.12.2026, Vorbild WhatsApp) |
 | Abstimmung | Antwort wählen (Mehrfach optional), Stimmen ansehen, Beenden (Ersteller, Rückfrage) | `08` · chvote/chpollwho/chpollend · T | ✅ |
 | Reise-Karte | Ansehen bzw. Einladung **Annehmen/Ablehnen** | `08j` · chtrip · C | ✅ Knopf Öffnen/Einladung ansehen/Ansehen: Einladung annehmen/ablehnen (`ReiseEinladung`), Momentaufnahme (`ReiseMomentBlatt`), eigene Reise öffnen |
 | Kontakt-Karte | Profil ansehen | `08j` · chct · C | ✅ |
