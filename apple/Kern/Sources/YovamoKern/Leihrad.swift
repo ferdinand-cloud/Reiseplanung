@@ -23,6 +23,9 @@ public enum Leihrad {
         public let anbieter: String
         public let web: String
         public let status: String
+        public init(name: String, anbieter: String, web: String, status: String) {
+            self.name = name; self.anbieter = anbieter; self.web = web; self.status = status
+        }
     }
 
     public struct Station: Codable, Sendable, Equatable, Identifiable {
