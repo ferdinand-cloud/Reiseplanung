@@ -39,7 +39,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | KI-Bereich (Vorschau), Diktieren, Verlauf | `13` · C | ✅ `Karte/TaviBlatt` |
-| Tavi-Knopf in den Bereichen + Sprechblase + Vorschlagsblatt | `28` · tavikn/tavihint/tvSheet · T („Tavi in den Bereichen …“) | ⚠️ Baustein fertig: `TaviKnopf(kontext: .reise/.ziel/.ort/.chat/.profil/.tipps)` mit Punkt, Sprechblase als iOS-Popover (einmal am Tag je Anlass, 6 s), `TaviVorschlagBlatt` zum Abhaken, Chat mit Kontext (`Karte/TaviBereiche`); einhängen in Reiseseite/Zielseite/Ortskarte (Planer), Gruppen-/Reisechat (Chat), fremdes Profil ✅ 14.12. (`Profil/FremdesProfil.swift`, Kopf rechts vor ⋯) und Tipps zur Ankündigung ✅ 14.12. (`Teilen/AnkuendigenTipps.swift`, Kopf links) |
+| Tavi-Knopf in den Bereichen + Sprechblase + Vorschlagsblatt | `28` · tavikn/tavihint/tvSheet · T („Tavi in den Bereichen …“) | ⚠️ Baustein fertig: `TaviKnopf(kontext: .reise/.ziel/.ort/.chat/.profil/.tipps)` mit Punkt, Sprechblase als iOS-Popover (einmal am Tag je Anlass, 6 s), `TaviVorschlagBlatt` zum Abhaken, Chat mit Kontext (`Karte/TaviBereiche`); einhängen in Reiseseite/Zielseite/Ortskarte (Planer), Gruppen-/Reisechat ✅ 14.12. (`Chat/GespraechAnsicht` rechts im Kopf), fremdes Profil ✅ 14.12. (`Profil/FremdesProfil.swift`, Kopf rechts vor ⋯) und Tipps zur Ankündigung ✅ 14.12. (`Teilen/AnkuendigenTipps.swift`, Kopf links) |
 
 ## 8.4 Offline, Sicherung, Export
 
