@@ -33,8 +33,11 @@ struct Hauptseiten: View {
                 ChatSeite(uid: uid, reisen: reisen)
             }
             .badge(ChatModell.shared.ungelesenAnzahl)   // ungelesene Chats ohne Archiv/Gelöschte (Web chBadge, Chat-Thread)
-            Tab("Profil", systemImage: "person.crop.circle", value: .profil) {
+            // Fotos-Thread (docs/funktionen/01 Nr. 9): eigenes Profilbild im Reiter wie navAv der Web-App
+            Tab(value: .profil) {
                 ProfilSeite(uid: uid, reisen: reisen)
+            } label: {
+                Label { Text("Profil") } icon: { ProfilReiterSymbol() }
             }
             .badge(MitteilungenModell.shared.ungelesen)
             Tab(value: .suche, role: .search) {
@@ -57,6 +60,9 @@ struct Hauptseiten: View {
             if let r = LetzteLage.lesen()?.reiter.flatMap(Reiter.init(rawValue:)), r != .suche { reiter = r }
         }
         .task(id: uid) { reisen.starten(uid: uid) }
+        .task(id: ProfilLader.shared.profil(uid)) {   // Fotos-Thread: Profilbild für den Reiter
+            await ProfilReiterBild.shared.laden(uid: uid, profil: ProfilLader.shared.profil(uid))
+        }
     }
 }
 

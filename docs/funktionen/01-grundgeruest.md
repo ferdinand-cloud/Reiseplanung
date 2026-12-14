@@ -72,7 +72,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 | 4 | Suche | Lupe (nie gefüllt) | `navsrch` | Suche-Seite | G | ✅ runde Suche (`role: .search`) |
 | 5 | Chats | Sprechblase + Zahl ungelesen (`#chBadge`) | `navchat` | Chat-Übersicht | G | ✅ `.badge(ChatModell.shared.ungelesenAnzahl)` (`Haupt/Hauptseiten.swift`) |
 | 6 | Mitteilungen | Glocke + Zahl (`#bellN`) | `bell` | Mitteilungen-Seite; blendet laufende Meldung aus | G | ⚠️ Glocke im Profil, Zahl als Badge am Profil-Reiter (Entscheidung 13.12.) |
-| 7 | Profil | eigenes Profilbild (`#tbAv`) | `navprof` | eigenes Profil | G | ⚠️ Symbol statt Profilbild |
+| 7 | Profil | eigenes Profilbild (`#tbAv`) | `navprof` | eigenes Profil | G | ✅ Profilbild bzw. Anfangsbuchstabe im Reiter (`Profil/ProfilReiterBild.swift`), Personensymbol bis zum Laden |
 
 | Geste / Zustand | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
@@ -150,5 +150,5 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 6. Lage nach dem Beenden der App wiederherstellen wie `rp-last` – ⚠️ 14.12. Reiter, Reise, Tag, Welt, Ausschnitt gebaut (`Karte/LetzteLage`); offen: offenes Gespräch (Chat), Reiseseite (Profil), Scrollstand
 7. Zwischen den Hauptseiten wischen – ❌ (nur mit Entscheidung, TabView kann es nicht)
 8. ~~Logo-Start statt leerer Ladeanzeige~~ ✅ 14.12. (Startbildschirm + `LogoStart`)
-9. Profil-Reiter mit eigenem Profilbild – ⚠️
+9. ~~Profil-Reiter mit eigenem Profilbild~~ – ✅ 14.12.
 10. ~~Zahl ungelesener Chats am Reiter Chats~~ ✅ 14.12. (`Haupt/Hauptseiten` `.badge(ChatModell.shared.ungelesenAnzahl)`)
