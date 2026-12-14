@@ -22,6 +22,7 @@ struct GemerktListe: View {
     @State private var suche = ""
     @State private var einplanen: Ort?
     @State private var loeschen: Ort?
+    @State private var alsHotel: UnterkunftWahl?
     @State private var sucheOffen = false
     @State private var verteilenOffen = false
     @State private var zieleOffen = false
@@ -79,6 +80,11 @@ struct GemerktListe: View {
             .navigationDestination(isPresented: $zieleSeite) { ZieleSeite() }
             .sheet(item: $einplanen) { o in
                 TagWahlBlatt(reise: aktuell, ort: o) { k in reiseAendern(.einplanen(ort: o.id, tag: k), modell, frage: $frage, meldung: $meldung) }
+            }
+            .sheet(item: $alsHotel) { w in
+                UnterkunftBlatt(reise: aktuell, entwurf: w.entwurf, entfernen: nil) { e in
+                    reiseAendern(.unterkunftSpeichern(e), modell, frage: $frage, meldung: $meldung)
+                }
             }
             .sheet(isPresented: $sucheOffen) {
                 OrtSucheAnsicht(titel: "Ort merken", umgebung: umgebung) { t in merken(t) }
@@ -305,6 +311,13 @@ struct GemerktListe: View {
                     }
                 }
                 Spacer(minLength: 0)
+                if kannAendern, k == nil, let e = UnterkunftEntwurf.alsHotel(o, in: aktuell) {
+                    Button { alsHotel = UnterkunftWahl(entwurf: e, neuerOrt: nil) } label: {
+                        Image(systemName: "bed.double").fein(15).foregroundStyle(Farbe.akzent).frame(width: 36, height: 36)
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Als Hotel der Reise übernehmen")
+                }
             }
             .contentShape(Rectangle())
         }
@@ -340,6 +353,9 @@ struct GemerktListe: View {
             if kannAendern {
                 if k == nil {
                     Button { einplanen = o } label: { Label("Einplanen", systemImage: "calendar.badge.plus") }
+                    if let e = UnterkunftEntwurf.alsHotel(o, in: aktuell) {
+                        Button { alsHotel = UnterkunftWahl(entwurf: e, neuerOrt: nil) } label: { Label("Als Hotel übernehmen", systemImage: "bed.double") }
+                    }
                     let park = o.roh["park"]?.istWahr ?? false
                     Button { zurueckstellen(o, !park) } label: {
                         Label(park ? "Wieder merken" : "Zurückstellen", systemImage: park ? "bookmark" : "moon.zzz")

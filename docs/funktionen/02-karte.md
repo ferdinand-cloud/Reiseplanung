@@ -110,6 +110,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Nach unten wegwischen / × | schließt, Karte/Plan wie vorher (`shRetSave`) | WEG · T | ✅ |
 | Abhaken | erledigt an/aus | `18` · done · C | ✅ prüfen |
 | Bewerten | Menü Bewertung + Highlight/Overrated (je Person) | `16` · openRatePick/rate · C | ✅ |
+| Freunde / Öffentlich (Insel) | „Freunde: keine“ bzw. „n · beste Bewertung“, „Öffentlich: bald“ bzw. „n Empfehlungen“ (Empfehlungen ≤ 40 m oder ≤ 150 m mit gleichem Namensanfang); Tipp = Bewertungen | `09` · rvChips/rvopen · C | ✅ 14.12. `OrtEmpfehlungenInsel` (Kern `OrtEmpfehlungen`), Tipp = Bereich Bewertungen; Mitreisenden-Bewertungen dort nicht mitgezählt |
 | Route | Navigations-Vorschau (2.10) | `18` · go · C | ⚠️ Apple Karten |
 | Einplanen / Zur Planung | Einplanen-Bereich (03 › 3.8) | `18` · planpick/revisit · C | ✅ Tag wählen |
 | Fotos / Foto hinzufügen | Galerie / hinzufügen | `14` · cphopen/cphpick · C | ✅ |
