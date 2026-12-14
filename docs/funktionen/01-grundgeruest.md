@@ -12,7 +12,7 @@ Legende und Pflicht zum Nachpflegen: [../FUNKTIONEN.md](../FUNKTIONEN.md). Stand
 
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
-| Logo-Start | Vollbild, Logo auf Grün-Blau | Verdeckt das halbfertige Gerüst; verschwindet, sobald das erste echte Bild steht (`splashOff`, 0,42 s Ausblenden). Die Ladeanzeige (`GATELOAD`) sieht gleich aus, damit nichts springt. | `19b-willkommen.js` · splashOff · C | ⚠️ `Wurzel` zeigt nur `ProgressView` (kein Logo-Bild) – `App/YovamoApp.swift` |
+| Logo-Start | Vollbild, Logo auf Grün-Blau | Verdeckt das halbfertige Gerüst; verschwindet, sobald das erste echte Bild steht (`splashOff`, 0,42 s Ausblenden). Die Ladeanzeige (`GATELOAD`) sieht gleich aus, damit nichts springt. | `19b-willkommen.js` · splashOff · C | ✅ Startbildschirm (Info.plist `UILaunchScreen`: Grund `StartGrund`, Bild `logo-start`) und danach `LogoStart` mit gleichem Logo + „Yovamo“, bis die Anmeldung geprüft ist (`App/YovamoApp.swift`) |
 | Laden nach Anmeldung | Anmeldefenster mit Ladeanzeige | Solange `acct.boot` (Reisen kommen noch): Anmeldefenster bleibt mit Ladeanzeige stehen; spätestens nach `BOOTMAX` still beendet. | `09-profil.js` · renderGate/bootDone · C | ⚠️ `ProgressView` |
 | Ohne Firebase-Datei | – | – (gibt es im Web nicht) | – | ✅ `OhneKonfiguration` (nur Testbau) |
 
@@ -50,7 +50,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 
 | Fall | Bedingung | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
-| Kurze Pause | weniger als 5 Std. seit Verlassen (`rp-last` im Gerät) | Exakt die alte Lage: Reise, Seite der Leiste (Karte, Profil samt offener Reiseseite, Mitteilungen, Besucht, Entdecken, Suche, Chats samt offenem Gespräch), Scrollstand; auf der Karte Tagesplan-Bereich (Höhe, Reiter, Tag, Scrollstand), Reise-Menü, Ortskarte, Kartenausschnitt (`lstSave`/`lstRestore`, `mapSnap`). Gespeichert bei `visibilitychange: hidden` und `pagehide`. | `19b-willkommen.js` · C | ⚠️ nur solange iOS die App im Speicher hält; nach Beenden kein Wiederherstellen (`StartModell` merkt nur die Zeit `rp-last-at`) |
+| Kurze Pause | weniger als 5 Std. seit Verlassen (`rp-last` im Gerät) | Exakt die alte Lage: Reise, Seite der Leiste (Karte, Profil samt offener Reiseseite, Mitteilungen, Besucht, Entdecken, Suche, Chats samt offenem Gespräch), Scrollstand; auf der Karte Tagesplan-Bereich (Höhe, Reiter, Tag, Scrollstand), Reise-Menü, Ortskarte, Kartenausschnitt (`lstSave`/`lstRestore`, `mapSnap`). Gespeichert bei `visibilitychange: hidden` und `pagehide`. | `19b-willkommen.js` · C | ⚠️ Reiter, Reise, Tag, Welt und Kartenausschnitt auch nach Beenden (`Karte/LetzteLage` `rp-last`, gemerkt beim Wechsel in den Hintergrund); offen: offenes Gespräch, Reiseseite im Profil, Scrollstand, Tagesplan-Bereich |
 | „Der Tag“ | eigene Reise läuft heute | Reise + heutiger Tag gewählt, Karte auf den Tag (`fitDay`), oben Kapsel „Tag n · Als Nächstes: Ort HH:MM“; Tipp auf Stopp → Ortskarte, sonst Tagesplan halbhoch; × schließt Kapsel | `19b` · stsTagHTML/stsWire · C | ✅ `Start/Startseite.swift` |
 | „Die Reise“ | eigene Reise beginnt in ≤ 14 Tagen | ganze Reise auf der Karte, unten Karte mit Countdown-Ring „Noch n Tage bis Ziel“ und Planungsstand je Tag (farbig = geplant, grau = leer); Tipp auf Tag → Karte auf den Tag; „Öffnen“ → Tagesplan halbhoch | `19b` · stsReiseHTML · C | ✅ `Startseite.swift` |
 | „Die Welt“ | sonst (mindestens eine Reise) | Globus ganz sichtbar, unten eigene Reisen als Bildkarten zum waagerechten Wischen (laufende, kommende, vergangene, ohne Datum; eigene vor beobachteten). Wischen → Globus dreht zur vorderen Karte; Tipp → Reise wählen, ganze Reise zeigen | `19b` · stsWeltHTML · C | ✅ `Startseite.swift` |
@@ -70,7 +70,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 | 2 | Besucht | Liste mit Punkten | `navlist` | Besucht-Liste (Orte/Highlights/Fotos) | G | ⚠️ Knopf in der Karte statt Reiter (Entscheidung 13.12. 16:31) – `Karte/BesuchtListe.swift` |
 | 3 | Entdecken | Kompass | `navdisc` | Entdecken-Seite | G | ✅ Reiter |
 | 4 | Suche | Lupe (nie gefüllt) | `navsrch` | Suche-Seite | G | ✅ runde Suche (`role: .search`) |
-| 5 | Chats | Sprechblase + Zahl ungelesen (`#chBadge`) | `navchat` | Chat-Übersicht | G | ⚠️ Reiter ohne Zahl ungelesen (`Haupt/Hauptseiten.swift` hat nur am Profil `.badge`) |
+| 5 | Chats | Sprechblase + Zahl ungelesen (`#chBadge`) | `navchat` | Chat-Übersicht | G | ✅ `.badge(ChatModell.shared.ungelesenAnzahl)` (`Haupt/Hauptseiten.swift`) |
 | 6 | Mitteilungen | Glocke + Zahl (`#bellN`) | `bell` | Mitteilungen-Seite; blendet laufende Meldung aus | G | ⚠️ Glocke im Profil, Zahl als Badge am Profil-Reiter (Entscheidung 13.12.) |
 | 7 | Profil | eigenes Profilbild (`#tbAv`) | `navprof` | eigenes Profil | G | ✅ Profilbild bzw. Anfangsbuchstabe im Reiter (`Profil/ProfilReiterBild.swift`), Personensymbol bis zum Laden |
 
@@ -147,8 +147,8 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 3. Links aus Yovamo-Mails (Passwort setzen, E-Mail bestätigen) als Universal Link – ❌
 4. Gemeinsame **Meldungen** unten mit Symbol, Aktion und **Rückgängig** nach Löschen/Verschieben – ⚠️ Baustein `Gestaltung/UntenMeldung` (`.untenMeldung($m)`, Rückgängig 5 s) da, genutzt beim Verschieben auf der Karte; Bereiche stellen nach und nach um
 5. ~~Erneut antippen des Reiters Karte: Ortskarte, Tagesplan, Suche, Menüs schließen~~ gebaut (`Haupt/Hauptseiten` Zähler → `KarteSeite.allesSchliessen`, auch geschobene Seiten zurück); andere Reiter: Apple scrollt/geht selbst zurück – ⚠️ prüfen
-6. Lage nach dem Beenden der App wiederherstellen (Seite, Reise, Ausschnitt, offenes Gespräch) wie `rp-last` – ⚠️
+6. Lage nach dem Beenden der App wiederherstellen wie `rp-last` – ⚠️ 14.12. Reiter, Reise, Tag, Welt, Ausschnitt gebaut (`Karte/LetzteLage`); offen: offenes Gespräch (Chat), Reiseseite (Profil), Scrollstand
 7. Zwischen den Hauptseiten wischen – ❌ (nur mit Entscheidung, TabView kann es nicht)
-8. Logo-Start statt leerer Ladeanzeige – ⚠️
+8. ~~Logo-Start statt leerer Ladeanzeige~~ ✅ 14.12. (Startbildschirm + `LogoStart`)
 9. ~~Profil-Reiter mit eigenem Profilbild~~ – ✅ 14.12.
-10. Zahl ungelesener Chats am Reiter Chats – ❌
+10. ~~Zahl ungelesener Chats am Reiter Chats~~ ✅ 14.12. (`Haupt/Hauptseiten` `.badge(ChatModell.shared.ungelesenAnzahl)`)
