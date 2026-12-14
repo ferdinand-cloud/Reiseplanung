@@ -185,7 +185,7 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 | --- | --- | --- | --- |
 | Tag-Kapsel | Tag wählen (Roadtrip: erster passender Tag vorgewählt) | `18` · plankday · C | ⚠️ iPhone: Tag wählen als Liste |
 | Ans Ende | plant am Ende ein, Meldung mit Rückgängig; Einplanen ploppt auf der Karte | `18` · planend/planDo · T | ✅ |
-| Dazwischen | Karte/Plan zeigt Einfügestellen, Tipp auf die Stelle | `18` · planins/openPlanIns · C | ⚠️ `TagesplanBlaetter.swift` GemerktBlatt: Halten am Ort › „Dazwischen“ › „Am Anfang“/„Nach …“, Meldung mit Rückgängig (13.12.); in GemerktListe (Wunschliste-Thread) noch nicht |
+| Dazwischen | Karte/Plan zeigt Einfügestellen, Tipp auf die Stelle | `18` · planins/openPlanIns · C | ⚠️ `TagesplanBlaetter.swift` GemerktBlatt: Halten am Ort › „Dazwischen“ › „Am Anfang“/„Nach …“, Meldung mit Rückgängig (13.12.); in GemerktListe ✅ 14.12. (Halten › „Dazwischen“ › Tag › Stelle, ohne Rückgängig) |
 | Als Alternative für Platzhalter | fügt als Alternative hinzu | `18` · planslot · T | ⚠️ prüfen |
 | Schon eingeplant am Tag | Meldung „… ist am … schon eingeplant“ | `18` · revisitAsk · C | ⚠️ prüfen |
 
@@ -224,7 +224,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 8. Route am Stopp öffnet **eigene Navigations-Vorschau** statt Apple Karten – ⚠️ (Abhängigkeit 02 Navigation)
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
 10. ~~Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus~~ ✅ 14.12. im ⋯ des kompakten Plans (Karte) und im ⋯ des Tagesplans (`TagesplanSeite.tagMenue`, gleiche Einstellung; „Wege ausblenden“ blendet auch die Etappen im Plan aus)
-11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste offen (Thread Wunschliste)
+11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste ✅ 14.12. (Halten › „Dazwischen“ › Tag › „Am Anfang“/„Nach …“)
 12. Gemerkt: Ordnen/Filter nach Gruppe ✅ 14.12., Tag-Kapseln ✅ 14.12.; Filter Liste ✅ 14.12.; ~~Bezirk~~ ✅ 14.12.; Link-Liste empfangen ✅ 14.12. per Einfügen (direktes Öffnen braucht Universal Links/Apple-Konto) – ⚠️; „Als Hotel übernehmen“ ✅ 14.12. (Ortskarte › Mehr)
 13. Gruppen am Tag – ⚠️ Kopf + auf Tag legen ✅ 13.12.; Bearbeiten/Auflösen + „Am Tag gruppieren“ ✅ 14.12.; Übernehmen aus dem Chat ✅ 14.12. (Chat-Thread); offen: Vorschlag, Schicken in den Chat
 14. ~~Tagesablauf: Gruppen aufklappbar~~ ✅ 14.12.

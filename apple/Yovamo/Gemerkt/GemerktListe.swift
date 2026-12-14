@@ -455,6 +455,7 @@ struct GemerktListe: View {
             if kannAendern {
                 if k == nil {
                     Button { einplanen = o } label: { Label("Einplanen", systemImage: "calendar.badge.plus") }
+                    dazwischenMenue(o)
                     if let e = UnterkunftEntwurf.alsHotel(o, in: aktuell) {
                         Button { alsHotel = UnterkunftWahl(entwurf: e, neuerOrt: nil) } label: { Label("Als Hotel übernehmen", systemImage: "bed.double") }
                     }
@@ -469,6 +470,37 @@ struct GemerktListe: View {
                 }
                 Button(role: .destructive) { loeschen = o } label: { Label("Löschen", systemImage: "trash") }
             }
+        }
+    }
+
+    /// Web „Dazwischen“ (`planins`): Tag wählen, dann Einfügestelle „Am Anfang“ / „Nach …“ (nur Tage mit Stopps)
+    @ViewBuilder private func dazwischenMenue(_ o: Ort) -> some View {
+        let tage = aktuell.tage.filter { (aktuell.roh["order"]?[$0.schluessel]?.textListe ?? []).count > 1 }
+        if !tage.isEmpty {
+            Menu {
+                ForEach(tage) { t in
+                    let l = aktuell.roh["order"]?[t.schluessel]?.textListe ?? []
+                    Menu("Tag \(t.nummer)") {
+                        Button("Am Anfang") { dazwischen(o, t.schluessel, 0) }
+                        ForEach(Array(l.enumerated().dropLast()), id: \.offset) { i, id in
+                            Button("Nach „\(aktuell.orte[id]?.name ?? "Stopp")“") { dazwischen(o, t.schluessel, i + 1) }
+                        }
+                    }
+                }
+            } label: { Label("Dazwischen", systemImage: "arrow.right.to.line") }
+        }
+    }
+
+    /// einplanen (Kern wählt die Stelle), dann an Stelle `i` der Tagesreihenfolge setzen
+    private func dazwischen(_ o: Ort, _ k: String, _ i: Int) {
+        guard let m = modell else { return }
+        Task {
+            if let f = await m.aendern(.einplanen(ort: o.id, tag: k)) { meldung = f; return }
+            var l = m.reise?.roh["order"]?[k]?.textListe ?? []
+            guard let alt = l.firstIndex(of: o.id) else { return }
+            l.remove(at: alt)
+            l.insert(o.id, at: min(i, l.count))
+            if let f = await m.aendern(.reihenfolge(tag: k, ids: l)) { meldung = f }
         }
     }
 
