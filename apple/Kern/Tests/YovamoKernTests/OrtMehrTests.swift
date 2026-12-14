@@ -30,4 +30,17 @@ struct OrtMehrTests {
         let ohne = try! JSONWert(jsonText: #"{"order":{},"places":{}}"#)
         #expect(ReiseBearbeiten.fehler(.hotelDanach(tag: "2027-05-02", nach: "a", neueId: "v9"), in: ohne) != nil)
     }
+
+    @Test func unterkunftVormerkenUmschalten() throws {
+        let r = try JSONWert(jsonText: #"{"places":{"p":{"n":"Rua Augusta 12","c":"sight","la":38.7,"lo":-9.1},"q":{"n":"Café","c":"cafe","la":1,"lo":2,"cls":"amenity"}}}"#)
+        let reise = Reise(id: "t", roh: r)
+        #expect(reise.kannUnterkunft(reise.orte["p"]!))
+        #expect(!reise.kannUnterkunft(reise.orte["q"]!))
+        let w = ReiseAenderung.unterkunftVormerken(ort: "p").anwenden(auf: r)
+        #expect(w["places"]?["p"]?["c"]?.text == "hotel")
+        #expect(w["places"]?["p"]?["c0"]?.text == "sight")
+        let z = ReiseAenderung.unterkunftVormerken(ort: "p").anwenden(auf: w)
+        #expect(z["places"]?["p"]?["c"]?.text == "sight")
+        #expect(z["places"]?["p"]?["c0"] == nil)
+    }
 }

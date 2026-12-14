@@ -537,6 +537,8 @@ extension ReiseBearbeiten {
             nochmalBesuchen(&o, id, k, neu)
         case .hotelDanach(let k, let nach, let neu):
             hotelZwischenstopp(&o, k, nach, neu)
+        case .unterkunftVormerken(let id):
+            unterkunftVormerken(&o, id)
         case .terminOffen:
             o["opt"] = .wahr(true)
             for k in ["start", "end", "arr", "dep"] { o[k] = .text("") }

@@ -1,7 +1,22 @@
 import Foundation
 
-/// Menü „Mehr“ an der Ortskarte (Web `openCardMore`, 14-wege-orte.js): Danach ins Hotel, Nochmal besuchen.
+/// Menü „Mehr“ an der Ortskarte (Web `openCardMore`, 14-wege-orte.js): Danach ins Hotel, Nochmal besuchen,
+/// Als Unterkunft vormerken.
 extension ReiseBearbeiten {
+    /// „Als Unterkunft vormerken“ / „Keine Unterkunft“ (`stayMark`): Kategorie Unterkunft an/aus, alte Kategorie in `c0`
+    static func unterkunftVormerken(_ o: inout O, _ id: String) {
+        guard var p = ort(o, id) else { return }
+        if p["c"]?.text == "hotel" {
+            let alt = p["c0"]?.text ?? ""
+            p["c"] = .text(!alt.isEmpty && alt != "hotel" && OrteDatei.kategorien.contains { $0.0 == alt } ? alt : "sight")
+            p["c0"] = nil
+        } else {
+            p["c0"] = p["c"] ?? .text("sight")
+            p["c"] = .text("hotel")
+        }
+        eintragSetzen(&o, "places", id, .objekt(p))
+    }
+
     /// Weiterer Besuch eines Orts an Tag `k` (`revisit`): Kopie mit `of` = Ursprungsort an der Einfügestelle;
     /// ist der Ursprungsort noch gar nicht eingeplant, wird er selbst eingeplant.
     static func nochmalBesuchen(_ o: inout O, _ id: String, _ k: String, _ neueId: String) {
@@ -44,6 +59,18 @@ extension ReiseBearbeiten {
 extension Reise {
     /// Unterkunft des Tages mit Lage (`D.hotel`, für „Danach ins Hotel“)
     public func hotelDesTages(_ k: String) -> Hotel? { unterkunftEnde(k) }
+
+    /// „Als Unterkunft vormerken“ möglich? (`canStay` + `adrLike`): Unterkunft, eigener Punkt oder adressähnlich
+    public func kannUnterkunft(_ o: Ort) -> Bool {
+        let r = o.roh
+        guard o.art != "photo", !o.istPlatzhalter, o.unterortVon == nil else { return false }
+        if o.kategorie == "hotel" || r["own"]?.istWahr == true { return true }
+        guard o.breite != nil, o.laenge != nil else { return false }
+        return (o.kategorie == "sight" && r["cls"] == nil && r["gid"] == nil) || o.name.contains { $0.isNumber }
+    }
+
+    /// Unterkunft der Reise, die aus diesem Ort übernommen wurde (`stayHotel`: `src`)
+    public func unterkunftAusOrt(_ id: String) -> Hotel? { hotels.first { $0.roh["src"]?.text == id } }
 
     /// Zurückgestellt (`park`)
     public func zurueckgestellt(_ id: String) -> Bool { orte[id]?.roh["park"]?.istWahr ?? false }

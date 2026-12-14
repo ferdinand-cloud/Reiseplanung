@@ -70,6 +70,9 @@ struct OrtInhalt: View {
     /// „Am Tag gruppieren“ / „Gruppe am Tag“ (Web `dgpick`): Tag des Orts
     @State private var gruppierenTag: GruppierenTag?
     @State private var loeschenFragen = false
+    /// „Als Hotel übernehmen“ (Web `stay2h` → Unterkunft mit Quell-Ort)
+    @State private var alsHotel: UnterkunftWahl?
+    @State private var frage: Rueckfrage?
     @Environment(\.dismiss) private var schliessen
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
@@ -128,6 +131,12 @@ struct OrtInhalt: View {
         } message: {
             Text("„\(ort.name.isEmpty ? "Ort" : ort.name)“ wird aus der Reise entfernt.")
         }
+        .sheet(item: $alsHotel) { w in
+            UnterkunftBlatt(reise: aktuell, entwurf: w.entwurf, entfernen: nil) { e in
+                reiseAendern(.unterkunftSpeichern(e), bearbeiter, frage: $frage, meldung: $meldung)
+            }
+        }
+        .rueckfrage($frage, meldung: $meldung, modell: bearbeiter)
         .sheet(item: $gruppierenTag) { t in
             GruppeAmTagBlatt(reise: aktuell, tag: t.id, gruppe: tagesGruppe(t.id), ausgehend: ort.id) { a in speichern(a) }
         }
@@ -172,6 +181,21 @@ struct OrtInhalt: View {
                     }
                 }
             } label: { Label("Als Alternative für …", systemImage: "rectangle.dashed") }
+        }
+        if ort.unterortVon == nil, ort.kategorie == "hotel", aktuell.unterkunftAusOrt(ort.id) == nil, ort.breite != nil,
+           !aktuell.start.isEmpty, !aktuell.ende.isEmpty {
+            Button {
+                var e = UnterkunftEntwurf(neueId: ReiseBearbeiten.neueId("h"), ort: ort.id, name: ort.name, breite: ort.breite, laenge: ort.laenge,
+                                          adresse: ort.adresse ?? "", von: aktuell.start, bis: aktuell.ende)
+                e.preis = aktuell.unterkunftBuchung(ort.id)?["pr"]?.text ?? ""
+                alsHotel = UnterkunftWahl(entwurf: e, neuerOrt: nil)
+            } label: { Label("Als Hotel übernehmen", systemImage: "bed.double") }
+        }
+        if aktuell.kannUnterkunft(ort) {
+            Button { speichern(.unterkunftVormerken(ort: ort.id)) } label: {
+                Label(ort.kategorie == "hotel" ? "Keine Unterkunft" : "Als Unterkunft vormerken",
+                      systemImage: ort.kategorie == "hotel" ? "bed.double.fill" : "bed.double")
+            }
         }
     }
 
