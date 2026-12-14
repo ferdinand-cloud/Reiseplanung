@@ -58,6 +58,10 @@ struct KarteSeite: View {
     /// Tageslinie im Fenster (Kartenpunkt hineinziehen) und Einfügestelle während des Ziehens
     @State private var linienRahmen: CGRect = .zero
     @State private var einfuegeStelle: Int?
+    /// Gemerkte Lage beim Start (rp-last): Ausschnitt gilt statt „alles zeigen“, bis die Reise geladen ist
+    @State private var lageKamera: LetzteLage.Kamera?
+    @State private var lageGeprueft = false
+    @Environment(\.scenePhase) private var phase
     /// Tageslinie geblättert (Web kvOff)
     @State private var linienVersatz = 0
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
@@ -170,7 +174,7 @@ struct KarteSeite: View {
         .onChange(of: welt) { _, an in
             if an {
                 if vorschau == nil { weltModell.starten(ich: uid) }
-                steuerung.globus(CLLocationCoordinate2D(latitude: 35, longitude: 10))
+                if lageKamera == nil { steuerung.globus(CLLocationCoordinate2D(latitude: 35, longitude: 10)) }
             } else { allesZeigen() }
         }
         .onChange(of: tag) { weg = nil; linienVersatz = 0; allesZeigen() }
@@ -179,6 +183,8 @@ struct KarteSeite: View {
         // Reise kommt erst nach dem Tag an: sobald Stopps da sind, einmal auf sie zoomen (Web: k2Fit beim Start)
         .onChange(of: inhalt.stopps.isEmpty) { _, leer in if !leer && !welt { allesZeigen() } }
         .onChange(of: nochmal) { _, _ in allesSchliessen() }
+        .onChange(of: phase) { _, p in if p == .background && vorschau == nil { lageMerken() } }
+        .onAppear { lageHolen() }
         .onChange(of: suchZiel) { _, z in
             guard let z else { return }
             steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge), meter: 1200)
@@ -511,8 +517,33 @@ struct KarteSeite: View {
 
     /// Alle Stopps (des Tags) ins Bild (Web: k2Fit)
     func allesZeigen() {
+        if let c = lageKamera { steuerung.kameraSetzen(c); return }
         let p = inhalt.stopps.map { CLLocationCoordinate2D(latitude: $0.lage.breite, longitude: $0.lage.laenge) }
         steuerung.zeigen(p)
+    }
+
+    /// Web lstSave: Reise, Tag, Welt, Ausschnitt
+    private func lageMerken() {
+        let id = kopf?.id, t = tag, w = welt, c = steuerung.kamera
+        LetzteLage.merken { l in l.reise = id; l.tag = t; l.welt = w; l.kamera = c }
+    }
+
+    /// Web lstRestore (einmal beim Start): Reise und Tag wählen, Ausschnitt setzen
+    private func lageHolen() {
+        guard !lageGeprueft else { return }
+        lageGeprueft = true
+        guard vorschau == nil, let l = LetzteLage.lesen() else { return }
+        if let id = l.reise, reisen.reisen.isEmpty || reisen.reisen.contains(where: { $0.id == id }) {
+            wartenderTag = .some(l.tag)
+            gewaehlteId = id
+        }
+        welt = l.welt
+        if let c = l.kamera {
+            lageKamera = c
+            steuerung.kameraSetzen(c)
+            // danach wieder wie gewohnt (Tag wechseln zeigt den Tag)
+            Task { try? await Task.sleep(for: .seconds(6)); lageKamera = nil }
+        }
     }
 
     func zeigen(_ o: Ort) {

@@ -50,7 +50,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 
 | Fall | Bedingung | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
-| Kurze Pause | weniger als 5 Std. seit Verlassen (`rp-last` im Gerät) | Exakt die alte Lage: Reise, Seite der Leiste (Karte, Profil samt offener Reiseseite, Mitteilungen, Besucht, Entdecken, Suche, Chats samt offenem Gespräch), Scrollstand; auf der Karte Tagesplan-Bereich (Höhe, Reiter, Tag, Scrollstand), Reise-Menü, Ortskarte, Kartenausschnitt (`lstSave`/`lstRestore`, `mapSnap`). Gespeichert bei `visibilitychange: hidden` und `pagehide`. | `19b-willkommen.js` · C | ⚠️ nur solange iOS die App im Speicher hält; nach Beenden kein Wiederherstellen (`StartModell` merkt nur die Zeit `rp-last-at`) |
+| Kurze Pause | weniger als 5 Std. seit Verlassen (`rp-last` im Gerät) | Exakt die alte Lage: Reise, Seite der Leiste (Karte, Profil samt offener Reiseseite, Mitteilungen, Besucht, Entdecken, Suche, Chats samt offenem Gespräch), Scrollstand; auf der Karte Tagesplan-Bereich (Höhe, Reiter, Tag, Scrollstand), Reise-Menü, Ortskarte, Kartenausschnitt (`lstSave`/`lstRestore`, `mapSnap`). Gespeichert bei `visibilitychange: hidden` und `pagehide`. | `19b-willkommen.js` · C | ⚠️ Reiter, Reise, Tag, Welt und Kartenausschnitt auch nach Beenden (`Karte/LetzteLage` `rp-last`, gemerkt beim Wechsel in den Hintergrund); offen: offenes Gespräch, Reiseseite im Profil, Scrollstand, Tagesplan-Bereich |
 | „Der Tag“ | eigene Reise läuft heute | Reise + heutiger Tag gewählt, Karte auf den Tag (`fitDay`), oben Kapsel „Tag n · Als Nächstes: Ort HH:MM“; Tipp auf Stopp → Ortskarte, sonst Tagesplan halbhoch; × schließt Kapsel | `19b` · stsTagHTML/stsWire · C | ✅ `Start/Startseite.swift` |
 | „Die Reise“ | eigene Reise beginnt in ≤ 14 Tagen | ganze Reise auf der Karte, unten Karte mit Countdown-Ring „Noch n Tage bis Ziel“ und Planungsstand je Tag (farbig = geplant, grau = leer); Tipp auf Tag → Karte auf den Tag; „Öffnen“ → Tagesplan halbhoch | `19b` · stsReiseHTML · C | ✅ `Startseite.swift` |
 | „Die Welt“ | sonst (mindestens eine Reise) | Globus ganz sichtbar, unten eigene Reisen als Bildkarten zum waagerechten Wischen (laufende, kommende, vergangene, ohne Datum; eigene vor beobachteten). Wischen → Globus dreht zur vorderen Karte; Tipp → Reise wählen, ganze Reise zeigen | `19b` · stsWeltHTML · C | ✅ `Startseite.swift` |
@@ -147,7 +147,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 3. Links aus Yovamo-Mails (Passwort setzen, E-Mail bestätigen) als Universal Link – ❌
 4. Gemeinsame **Meldungen** unten mit Symbol, Aktion und **Rückgängig** nach Löschen/Verschieben – ⚠️ Baustein `Gestaltung/UntenMeldung` (`.untenMeldung($m)`, Rückgängig 5 s) da, genutzt beim Verschieben auf der Karte; Bereiche stellen nach und nach um
 5. ~~Erneut antippen des Reiters Karte: Ortskarte, Tagesplan, Suche, Menüs schließen~~ gebaut (`Haupt/Hauptseiten` Zähler → `KarteSeite.allesSchliessen`, auch geschobene Seiten zurück); andere Reiter: Apple scrollt/geht selbst zurück – ⚠️ prüfen
-6. Lage nach dem Beenden der App wiederherstellen (Seite, Reise, Ausschnitt, offenes Gespräch) wie `rp-last` – ⚠️
+6. Lage nach dem Beenden der App wiederherstellen wie `rp-last` – ⚠️ 14.12. Reiter, Reise, Tag, Welt, Ausschnitt gebaut (`Karte/LetzteLage`); offen: offenes Gespräch (Chat), Reiseseite (Profil), Scrollstand
 7. Zwischen den Hauptseiten wischen – ❌ (nur mit Entscheidung, TabView kann es nicht)
 8. Logo-Start statt leerer Ladeanzeige – ⚠️
 9. Profil-Reiter mit eigenem Profilbild – ⚠️

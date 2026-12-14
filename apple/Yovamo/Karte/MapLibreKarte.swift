@@ -65,7 +65,7 @@ final class KartenSteuerung {
     }
 
     /// Wunsch, solange die Karte noch nicht bereit ist (ohne Größe oder Stil); wird nach dem Stil-Laden ausgeführt
-    private enum Ziel { case punkt(CLLocationCoordinate2D, Double), punkte([CLLocationCoordinate2D]), globus(CLLocationCoordinate2D) }
+    private enum Ziel { case punkt(CLLocationCoordinate2D, Double), punkte([CLLocationCoordinate2D]), globus(CLLocationCoordinate2D), kamera(LetzteLage.Kamera) }
     private var wartend: Ziel?
     /// true, sobald der Stil geladen ist (setzt der Koordinator)
     var bereit = false {
@@ -83,6 +83,10 @@ final class KartenSteuerung {
             m.setVisibleCoordinates(&c, count: UInt(c.count), edgePadding: rand, animated: animiert)
         case let .globus(k):
             m.setCenter(k, zoomLevel: m.minimumZoomLevel, animated: animiert)
+        case let .kamera(c):
+            m.setCenter(CLLocationCoordinate2D(latitude: c.breite, longitude: c.laenge), zoomLevel: c.zoom,
+                        direction: c.richtung, animated: false)
+            if c.neigung > 1 { let k = m.camera; k.pitch = c.neigung; m.setCamera(k, animated: false) }
         }
     }
 
@@ -101,6 +105,17 @@ final class KartenSteuerung {
     func mitte(_ k: CLLocationCoordinate2D) {
         guard let m = karte, bereit else { return }
         m.setCenter(k, animated: true)
+    }
+
+    /// Ausschnitt merken/wiederherstellen (Web rp-last · mapSnap)
+    var kamera: LetzteLage.Kamera? {
+        guard let m = karte, bereit else { return nil }
+        return .init(breite: m.centerCoordinate.latitude, laenge: m.centerCoordinate.longitude, zoom: m.zoomLevel,
+                     richtung: m.direction, neigung: Double(m.camera.pitch))
+    }
+
+    func kameraSetzen(_ c: LetzteLage.Kamera) {
+        ausfuehren(.kamera(c), animiert: false)
     }
 
     /// 3D-Ansicht (Web k23d): Karte neigen bzw. wieder flach

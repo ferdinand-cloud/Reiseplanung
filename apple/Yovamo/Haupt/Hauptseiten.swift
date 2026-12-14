@@ -14,7 +14,8 @@ struct Hauptseiten: View {
     @State private var karteNochmal = 0
     @Environment(KontoModell.self) private var konto
 
-    nonisolated enum Reiter: Hashable, Sendable { case karte, entdecken, chats, profil, suche }
+    nonisolated enum Reiter: String, Hashable, Sendable { case karte, entdecken, chats, profil, suche }
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         // Erneut antippen des offenen Reiters kommt als Setzen desselben Werts an
@@ -49,6 +50,11 @@ struct Hauptseiten: View {
             reiter = .karte
         })
         .mitteilungen(uid: uid, email: konto.email, reisen: reisen.reisen)
+        // „Dort weiter, wo ich aufgehört habe“ (Web rp-last): Reiter merken und nach kurzer Pause wieder öffnen
+        .onChange(of: phase) { _, p in if p == .background { let r = reiter.rawValue; LetzteLage.merken { $0.reiter = r } } }
+        .onAppear {
+            if let r = LetzteLage.lesen()?.reiter.flatMap(Reiter.init(rawValue:)), r != .suche { reiter = r }
+        }
         .task(id: uid) { reisen.starten(uid: uid) }
     }
 }
