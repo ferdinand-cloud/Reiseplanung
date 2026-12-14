@@ -538,6 +538,17 @@ extension ReiseBearbeiten {
             if !(o["arch"]?.istWahr ?? false) { o["arch"] = .zahl(jetzt.rounded()) }
         case .wiederherstellen:
             o["arch"] = nil
+        case .terminOffen:
+            o["opt"] = .wahr(true)
+            for k in ["start", "end", "arr", "dep"] { o[k] = .text("") }
+            if let l = o["orte"]?.liste {
+                o["orte"] = .liste(l.map { z in
+                    guard var w = z.objekt else { return z }
+                    w["from"] = .text(""); w["to"] = .text(""); w["nn"] = nil
+                    return .objekt(w)
+                })
+            }
+            o["order"] = .objekt([:])
         case .gruppeAufTag(let gid, let k, let ids, let neu):
             gruppeAufTag(&o, gid, k, ids, neu)
         case .titelbild(let f, let b):

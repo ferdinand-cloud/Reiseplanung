@@ -66,7 +66,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | --- | --- | --- |
 | Neue Reise mit Kalender / Termin offen / Ziele / Einladen | `17` · nw* · C | ✅ `NeueReiseBlatt` (Einladen prüfen) |
 | Gemerkte Orte aus Zielen übernehmen | `17` · nwzt · C | ⚠️ prüfen |
-| Reise bearbeiten (Ziele, Flüge, Option) | `17` · renderTrip/flFormBlk/topt · C | ✅ Planer + `FlugBlatt` (Option prüfen) |
+| Reise bearbeiten (Ziele, Flüge, Option) | `17` · renderTrip/flFormBlk/topt · C | ✅ Planer + `FlugBlatt`; Option: „Termin wieder offen“ im Bereich „Zeitraum“ (14.12.) |
 | Titelbild wählen | Einstellungen › Titelbild | `09g`/`17` · C | ✅ `TitelbildBlatt` |
 
 ## 4.4 Reise-Einstellungen (Vollbild)
@@ -82,9 +82,9 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Offline | `05` · offload/offdel/offstop · G | ❌ |
 | Reise löschen (Rückfrage) | `18` · pfdel · G | ✅ |
 | Reise verlassen (Rückfrage) | `18` · mleave → leaveAsk · C | ✅ |
-| Einladung annehmen/ablehnen (Reisen-Seite „Anfragen“) | `05` · invacc/invdec · C | ⚠️ prüfen (Mitteilungen) |
+| Einladung annehmen/ablehnen (Reisen-Seite „Anfragen“) | `05` · invacc/invdec · C | ✅ `Reisen/ReisenSeite.swift` Reiter „Anfragen (n)“ (EinladungenModell wie invWatch, ohne Blockierte; „Ja, dabei“/„Warst du dabei?“ bei nachgetragenen Reisen; Schreiben über `ReiseEinladung`) 14.12. |
 | Gelöschte Reisen: Wiederherstellen / Endgültig löschen (Reisen-Seite „Archiv“) | `05` · triprestore/trippurge · C | ⚠️ `Reisen/GeloeschteReisen.swift` (GeloeschteReisenSeite, Kern `.wiederherstellen`): Wiederherstellen ✅ 13.12.; Endgültig löschen fehlt bewusst (unumkehrbar, eigene Freigabe); Einstieg im Profil hängt der Profil-Thread ein |
-| Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv | `05` · tripsPageHTML/tripstab · C | ⚠️ iPhone: Reisen im Profil, Reiter fehlen |
+| Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv | `05` · tripsPageHTML/tripstab · C | ✅ `Reisen/ReisenSeite.swift` (Seite von rechts, Reiter als Segmente; Privat/Gemeinsam wie isShared mit „mit n Personen · du beobachtest · n Einladungen offen“, „Neue Reise“ unter Privat; Archiv = Gelöschte Reisen) 14.12.; Einstieg im Profil hängt der Profil-Thread ein |
 
 ## 4.5 Unterkünfte (im Planer)
 
@@ -117,7 +117,7 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 | Nachtragen (Ort, Zeit, Sichern) | `09i` · rn* · C | ✅ `NachtragenBlatt` |
 | Mehrere auf einmal (Liste einfügen) | `09i` · rnlist/rnpaste/rnprev/rnmulti · C | ✅ `Planer/NachtragenListeSeite.swift` (Kern `Nachtragen.listeLesen` wie rnParse, Lage über Apple-Suche statt Photon) 14.12. |
 | Fotos zuordnen | `09l` · rnph* · C | ✅ `Fotos/FotosZuordnen` |
-| Orte aus Datei (Takeout/KML/GPX/CSV) | `09m` · rnplfile/rnpltx · C | ❌ |
+| Orte aus Datei (Takeout/KML/GPX/CSV) | `09m` · rnplfile/rnpltx · C | ✅ `Rueckblick/NachgetragenInsel.swift` › OrteNachtragenBlatt „Datei wählen“ (Kern `OrteDatei.lesen` wie ziParse, Lage per Apple-Suche, Herkunft als `imp`; Notizen aus der Datei werden noch nicht übernommen) 14.12. |
 | Bewerten nach dem Nachtragen | `09m` · rnrate* · C | ⚠️ prüfen |
 | Checkliste auf der Reiseseite | `09m` · rnpHTML · C | ✅ `Rueckblick/NachgetragenInsel` |
 
@@ -144,9 +144,9 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 ## Fehlliste iPhone (Reisen/Planer) → Thread „Planer und Tagesplan“ bzw. „Wunschliste und Rückblick“
 
 1. **Offline-Paket** (Reiseseite + Einstellungen) – ❌
-2. **Gelöschte Reisen** wiederherstellen ✅ 13.12. (Seite fertig, Einstieg im Profil offen), endgültig löschen offen; Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv – ❌/⚠️
-3. Nachtragen: „Mehrere auf einmal“ ✅ 14.12.; Orte aus Datei (Takeout/KML/GPX/CSV) – ❌
+2. **Gelöschte Reisen** wiederherstellen ✅ 13.12.; Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv ✅ 14.12. (Einstieg im Profil offen); endgültig löschen offen (eigene Freigabe)
+3. Nachtragen: „Mehrere auf einmal“ ✅ 14.12.; Orte aus Datei (Takeout/KML/GPX/CSV) ✅ 14.12.
 4. Flug als Bogen auf der Karte mit Pop-up – ❌
 5. Tavi-Hinweis „Plan vorschlagen?“ auf der Reiseseite – ❌ prüfen
 6. ~~Booking.com-Link bei Unterkünften~~ ✅ 14.12.
-7. Planer: Ziel und Gemerkt einklappen, Option ohne Termin – geprüft 13.12.: Gemerkt- und Tageszeilen klappen auf/zu ✅ (`PlanerSeite.swift`); Option: „Zeitraum“ setzen beendet die Option ✅ (Kern `.zeitraum` löscht `opt`); Rückweg „Termin wieder offen“ (Web `topt`/saveOptTrip) ❌
+7. Planer: Ziel und Gemerkt einklappen, Option ohne Termin – geprüft 13.12.: Gemerkt- und Tageszeilen klappen auf/zu ✅ (`PlanerSeite.swift`); Option: „Zeitraum“ setzen beendet die Option ✅ (Kern `.zeitraum` löscht `opt`); Rückweg „Termin wieder offen“ ✅ 14.12. (im Bereich „Zeitraum“, mit Rückfrage; Kern `.terminOffen` wie saveOptTrip)
