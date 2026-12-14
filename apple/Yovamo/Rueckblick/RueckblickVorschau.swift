@@ -29,7 +29,7 @@ func gemerktRueckblickVorschau(_ name: String) -> AnyView? {
     case "ziel-seite":
         return AnyView(NavigationStack { ZielDetail(id: "z_ny", vorschau: VorschauDaten.ziel) })
     case "gemerkt-liste":
-        return AnyView(VorschauBlatt { GemerktListe(reise: r, tag: "2026-12-13") { _ in } })
+        return AnyView(VorschauBlatt { GemerktListe(reise: r, tag: "2026-12-13", gewaehlt: { _ in }, vorschauKann: true) })
     default:
         return nil
     }

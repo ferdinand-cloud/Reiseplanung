@@ -107,6 +107,15 @@ struct GemerktTests {
         #expect(e.first?.orte.map(\.id) == ["w1", "w2"])
     }
 
+    @Test func abschnitteNachBezirk() throws {
+        let r = Reise(id: "t", roh: try Self.reise())
+        let offen = r.gemerkt(.offen)
+        // w2 ohne Bezirk → „Ohne Bezirk“ zuletzt
+        let b = r.gemerktAbschnitte(offen, ordnung: .bezirk, tag: "2026-05-01") { $0.id == "w1" ? "Cais do Sodré" : nil }
+        #expect(b.map(\.titel) == ["Cais do Sodré", "Ohne Bezirk"])
+        #expect(b.first?.orte.map(\.id) == ["w1"])
+    }
+
     @Test func wegSchluessel() {
         #expect(GemerktAenderung.wegTeile("2026-05-01|>p1") == ["2026-05-01", "p1"])
         #expect(GemerktAenderung.wegTeile("a>b") == ["a", "b"])

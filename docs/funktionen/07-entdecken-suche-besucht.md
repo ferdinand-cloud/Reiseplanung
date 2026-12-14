@@ -74,12 +74,12 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Liste, neues Ziel, Zielseite mit Gemerkt/Besucht, Kategorie | `07` · z* · C | ✅ `Gemerkt/ZieleSeite` |
+| Liste, neues Ziel, Zielseite mit Gemerkt/Besucht, Kategorie | `07` · z* · C | ⚠️ `Gemerkt/ZieleSeite` (14.12. Aufbau wie Web): Kacheln + „Neues Ziel“; Zielseite randloses Titelbild mit Gebiet, Kapsel „Ziel · n gemerkt“/„Nur du“, runde Knöpfe, Gemerkt neueste zuerst (4 + „Alle n anzeigen“), Kategorie-Menü, × mit Rückfrage, „Reisen hierhin“. Fehlt: Knopf **Karte** (Karte kann noch kein Ziel zeigen), **Besucht auf Reisen**, Zahnrad (Ziel-Einstellungen) |
 | Liste importieren (Takeout/KML/GPX/CSV) | `07` · zimp/ziPop · C | ❌ |
-| Link/Name einfügen (Maps, Instagram, TikTok) | `07` · zLinkRender/zlkadd · C | ❌ prüfen |
+| Link/Name einfügen (Maps, Instagram, TikTok) | `07` · zLinkRender/zlkadd · C | ⚠️ `LinkMerkenFeld`: Name/Maps-Link über Apple-Suche → merken; Instagram/TikTok fehlt |
 | Ziel teilen (Mitglieder) | `07` · zShareHTML · C | ❌ prüfen |
-| Ziel ankündigen | `09e` · anopen · C | ⚠️ prüfen |
-| Reise planen aus Ziel | `07` · zplan/zsplan · C | ⚠️ prüfen |
+| Ziel ankündigen | `09e` · anopen · C | ✅ runder Knopf neben „Teilen“ (`AnkuendigenKnopf`, Teilen-Thread) |
+| Reise planen aus Ziel | `07` · zplan/zsplan · C | ⚠️ Knopf öffnet „Neue Reise“ (`NeueReiseBlatt`), Ziel wird noch nicht vorausgefüllt |
 | Stöbern (Welt ohne Reise: Karte frei, ÖPNV/Bezirke nach Ausschnitt) | `07` · brw/zsclose · C | ✅ Welt-Ansicht |
 
 ## 7.6 Fotos (Galerie, Vollbild)

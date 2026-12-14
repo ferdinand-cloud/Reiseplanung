@@ -15,10 +15,12 @@ struct GemerktListe: View {
     let gewaehlt: (Ort) -> Void
     /// Tag-Kapsel an eingeplanten Orten (Web `gotoday`): springt zu dem Tag; nil = Kapsel ohne Sprung
     var tagOeffnen: ((String) -> Void)? = nil
+    /// nur für den Bildvergleich: Planen-Knöpfe ohne ReiseModell zeigen
+    var vorschauKann = false
 
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.dismiss) private var schliessen
-    @AppStorage("gemerkt.ordnung") private var ordnungRoh = GemerktOrdnung.kategorie.rawValue
+    @AppStorage("gemerkt.ordnung") private var ordnungRoh = GemerktOrdnung.bezirk.rawValue
     @State private var stand = GemerktStand.offen
     @State private var kategorien: Set<String> = []
     @State private var suche = ""
@@ -47,9 +49,17 @@ struct GemerktListe: View {
     @State private var frage: Rueckfrage?
 
     private var aktuell: Reise { modell?.reise ?? reise }
-    private var kannAendern: Bool { modell?.kannAendern ?? false }
+    private var kannAendern: Bool { modell?.kannAendern ?? vorschauKann }
+    /// Bezirk eines Orts aus den Bezirksgrenzen der Karte (Web `nbOf`)
+    private func bezirk(_ o: Ort) -> String? {
+        guard let s = BezirkeModell.shared.stand, let l = Lage.aus(o.roh) else { return nil }
+        return s.bezirke.first { Bezirke.enthaelt($0, la: l.breite, lo: l.laenge) }?.name
+    }
+    /// Web `gmView0`: Bezirk nur, wenn mindestens ein Ort in einem Bezirk liegt
+    private var bezirkMoeglich: Bool { basis(stand).contains { bezirk($0) != nil } }
     private var ordnung: GemerktOrdnung {
-        let o = GemerktOrdnung(rawValue: ordnungRoh) ?? .kategorie
+        let o = GemerktOrdnung(rawValue: ordnungRoh) ?? .bezirk
+        if o == .bezirk && !bezirkMoeglich { return .kategorie }
         if o == .gruppe && aktuell.gruppen.isEmpty { return .kategorie }
         return o == .ziel && aktuell.planZiele.count < 2 ? .kategorie : o
     }
@@ -83,7 +93,7 @@ struct GemerktListe: View {
                     }
                     .listSectionSeparator(.hidden)
                     let liste = gefiltert(stand)
-                    ForEach(aktuell.gemerktAbschnitte(liste, ordnung: ordnung, tag: bezugTag)) { a in
+                    ForEach(aktuell.gemerktAbschnitte(liste, ordnung: ordnung, tag: bezugTag, bezirk: bezirk)) { a in
                         Section {
                             ForEach(a.orte) { o in zeile(o) }
                         } header: {
@@ -204,7 +214,7 @@ struct GemerktListe: View {
                                 }
                                 .padding(12)
                                 .frame(width: 148, alignment: .leading)
-                                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .background(Farbe.feld.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                             }
                         }
                         .padding(.horizontal, 16)
@@ -279,7 +289,7 @@ struct GemerktListe: View {
             Spacer()
             Menu {
                 Picker("Ordnen nach", selection: $ordnungRoh) {
-                    ForEach(GemerktOrdnung.allCases.filter { ($0 != .ziel || aktuell.planZiele.count > 1) && ($0 != .gruppe || !aktuell.gruppen.isEmpty) }) { o in
+                    ForEach(GemerktOrdnung.allCases.filter { ($0 != .ziel || aktuell.planZiele.count > 1) && ($0 != .gruppe || !aktuell.gruppen.isEmpty) && ($0 != .bezirk || bezirkMoeglich) }) { o in
                         Text(o.titel).tag(o.rawValue)
                     }
                 }
@@ -333,11 +343,14 @@ struct GemerktListe: View {
         let k = aktuell.gemerktTag(o.id)
         let t = k.flatMap { s in aktuell.tage.first { $0.schluessel == s } }
         let bezug = aktuell.gemerktBezug(tag: bezugTag)
+        // Zeile wie Web `wishRow`: Entfernung fett · Bezirk (wenn nicht danach geordnet) · Adresse
         var unter: [String] = []
         if let t { unter.append("Tag \(t.nummer) · \(Datum.kurz(t.schluessel))") }
-        if ordnung != .kategorie, let n = KategorieName.text(o) { unter.append(n) }
-        if let d = Reise.gemerktEntfernung(o, bezug), ordnung == .entfernung || d < 200_000 { unter.append(Geo.text(d)) }
-        if unter.isEmpty, let a = o.adresse { unter.append(a) }
+        if o.roh["park"]?.istWahr == true, k == nil { unter.append("zurückgestellt") }
+        let dist = Reise.gemerktEntfernung(o, bezug).flatMap { d in ordnung == .entfernung || d < 200_000 ? Geo.text(d) : nil }
+        if ordnung != .bezirk, let b = bezirk(o) { unter.append(b) }
+        if let a = o.adresse, !a.isEmpty { unter.append(a) }
+        if Lage.aus(o.roh) == nil { unter.append("ohne Ort") }
         return Button {
             gewaehlt(o)
             schliessen()
@@ -348,8 +361,10 @@ struct GemerktListe: View {
                     Text(o.name.isEmpty ? "Ohne Namen" : o.name)
                         .font(.system(size: 15.5, weight: .medium))
                         .foregroundStyle(Farbe.text)
-                    if !unter.isEmpty {
-                        Text(unter.joined(separator: " · ")).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+                    if dist != nil || !unter.isEmpty {
+                        (Text(dist ?? "").foregroundStyle(Farbe.text).fontWeight(.semibold)
+                         + Text((dist != nil && !unter.isEmpty ? " · " : "") + unter.joined(separator: " · ")).foregroundStyle(Farbe.leise))
+                            .font(.system(size: 13.5)).lineLimit(1)
                     }
                     if let n = o.roh["note"]?.text, !n.isEmpty {
                         Text(n).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(2)
@@ -363,6 +378,15 @@ struct GemerktListe: View {
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel("Als Hotel der Reise übernehmen")
+                }
+                if kannAendern, k == nil {
+                    // „+“ an der Zeile = Einplanen (Web `planpick`)
+                    Button { einplanen = o } label: {
+                        Image(systemName: "plus").fein(15).foregroundStyle(Farbe.text).frame(width: 36, height: 36)
+                            .background(Farbe.feld, in: Circle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Einplanen")
                 }
             }
             .contentShape(Rectangle())

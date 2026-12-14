@@ -15,6 +15,8 @@ final class ZieleModell {
     private(set) var modelle: [String: ReiseModell] = [:]
     /// eigene laufende Reisen (keine Ziele) – Planer-Thread: „Reise dorthin geplant“ (`zTripsIn`) auf der Zielseite
     private(set) var reisen: [ReiseKopf] = []
+    /// Köpfe der Ziele (für Ankündigen auf der Zielseite)
+    private(set) var zielKoepfe: [String: ReiseKopf] = [:]
     @ObservationIgnored private var horcher: ListenerRegistration?
     @ObservationIgnored private var uid = ""
 
@@ -37,6 +39,7 @@ final class ZieleModell {
                     guard f == nil else { return }
                     let koepfe = (s?.documents ?? []).map { ReiseKopf(id: $0.documentID, felder: $0.data()) }
                     self.reisen = koepfe.filter { !$0.istZiel && !$0.geloescht && !$0.archiviert }
+                    self.zielKoepfe = Dictionary(koepfe.filter(\.istZiel).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
                     let ids = Set(koepfe
                         .filter { $0.istZiel && !$0.geloescht && !$0.archiviert && !$0.istBeobachter(uid) }.map(\.id))
                     for id in self.modelle.keys where !ids.contains(id) { self.modelle[id]?.stoppen(); self.modelle[id] = nil }

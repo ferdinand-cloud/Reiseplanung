@@ -31,13 +31,15 @@ struct ReiseStory: View {
 
     var body: some View {
         let fs = folien
+        // äußerer Leser nur für den Abstand unter Statusleiste/Dynamic Island (Kopfleiste darf nicht darunter liegen)
+        GeometryReader { aussen in
         GeometryReader { geo in
             let fortschritt = min(1, max(0, zug.height) / 420)
             ZStack {
                 Color.black.opacity(1 - fortschritt * 0.9).ignoresSafeArea()
                 ZStack {
                     if let f = folie { inhalt(f, groesse: geo.size).id(f.id).transition(.opacity) }
-                    kopfleiste(fs.count)
+                    kopfleiste(fs.count, oben: aussen.safeAreaInsets.top)
                     if pause && zug == .zero {
                         Image(systemName: "pause.fill").font(.system(size: 22)).foregroundStyle(.white)
                             .frame(width: 64, height: 64).background(.black.opacity(0.35), in: Circle())
@@ -76,6 +78,8 @@ struct ReiseStory: View {
             )
         }
         .ignoresSafeArea()
+        }
+        .environment(\.colorScheme, .dark)
         .presentationBackground(.clear)
         .statusBarHidden()
         .task(id: index) { await laufen() }
@@ -128,7 +132,7 @@ struct ReiseStory: View {
     // MARK: Oberfläche
 
     /// Kopf (`.trs-bars` + `.trs-top`): Balken, Kreis mit Kürzel in der Reisefarbe, Titel, Zähler, ×
-    private func kopfleiste(_ n: Int) -> some View {
+    private func kopfleiste(_ n: Int, oben: CGFloat) -> some View {
         VStack(spacing: 8) {
             HStack(spacing: 3) {
                 ForEach(0..<n, id: \.self) { i in
@@ -146,7 +150,7 @@ struct ReiseStory: View {
                 Text(Self.kuerzel(reise.name))
                     .font(.system(size: 11, weight: .semibold))
                     .frame(width: 28, height: 28)
-                    .background(Farbe.tag(1), in: Circle())
+                    .background(ZielFarbe.von(reise.id), in: Circle())
                 Text("Reise-Story · \(reise.name.isEmpty ? "Reise" : reise.name)")
                     .font(.system(size: 13, weight: .semibold)).lineLimit(1)
                 Spacer(minLength: 4)
@@ -161,7 +165,7 @@ struct ReiseStory: View {
             .padding(.leading, 12).padding(.trailing, 4)
             Spacer()
         }
-        .padding(.top, 8)
+        .padding(.top, max(8, oben + 2))
         .foregroundStyle(.white)
     }
 

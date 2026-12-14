@@ -139,9 +139,10 @@ struct LinkMerkenFeld: View {
     }
 }
 
-/// Zielseite (Aufbau wie die Reiseseite eines Ziels in der Web-App): großes Kürzel auf der Ziel-Farbe mit Name,
-/// Kapsel „Ziel · n gemerkt“, runder Knopf Teilen, Feld „Link oder Name einfügen“,
-/// „Gemerkt · n“ mit Kategorie-Menü und Zeilen mit × (Löschen mit Rückfrage), Wischen zum Löschen.
+/// Zielseite (Web `zDetailHTML`, Aufbau wie die Reiseseite): Titelbild mit Kürzel über die ganze Breite (‹ und Tavi oben),
+/// Kapsel „Ziel · n gemerkt“ und „Nur du“, runde Knöpfe Reise planen · Tipps holen · Teilen · Ankündigen,
+/// Feld „Link oder Name einfügen“, „Gemerkt · n“ (neueste zuerst, 4 sichtbar, „Alle n anzeigen“) mit Kategorie-Menü
+/// und Zeilen mit × (Löschen mit Rückfrage), darunter „Reisen hierhin“.
 struct ZielDetail: View {
     let id: String
     /// nur für den Bildvergleich
@@ -150,65 +151,42 @@ struct ZielDetail: View {
     @State private var loeschen: Ort?
     @State private var meldung: String?
     @State private var kategorie: String?
+    @State private var alle = false
+    @State private var planen = false
+    @State private var tipps = false
 
+    /// gemerkte Orte, neueste zuerst (Web: `at` absteigend, dann Name)
     static func offen(_ z: Reise) -> [Ort] {
-        z.orte.values.filter { $0.unterortVon == nil && !$0.istPlatzhalter }.sorted { Gemerkt.norm($0.name) < Gemerkt.norm($1.name) }
+        z.orte.values.filter { $0.unterortVon == nil && !$0.istPlatzhalter }.sorted { a, b in
+            let x = a.roh["at"]?.zahl ?? 0, y = b.roh["at"]?.zahl ?? 0
+            return x != y ? x > y : Gemerkt.norm(a.name) < Gemerkt.norm(b.name)
+        }
     }
 
     var body: some View {
         let m = ziele.modelle[id]
         let z = vorschau ?? m?.reise
         let kann = m?.kannAendern ?? (vorschau != nil)
-        List {
+        ScrollView {
             if let z {
-                kopf(z)
-                    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
-                VStack(spacing: 14) {
-                    HStack {
-                        Label("Ziel · \(Self.offen(z).count) gemerkt", systemImage: "circle.fill")
-                            .labelStyle(ZielKapselStil())
-                        Spacer()
-                        Label("Nur du", systemImage: "person.2").font(.footnote).foregroundStyle(Farbe.leise)
-                    }
-                    HStack(spacing: 0) {
-                        if let url = GemerktTeilen.link(name: z.name, von: "", orte: Self.offen(z)) {
-                            ShareLink(item: url) { ZielRundKnopfInhalt(symbol: "paperplane", text: "Teilen", haupt: true) }
-                                .buttonStyle(.plain).frame(maxWidth: .infinity)
+                VStack(spacing: 0) {
+                    kopf(z)
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack {
+                            Label("Ziel · \(Self.offen(z).count) gemerkt", systemImage: "circle.fill")
+                                .labelStyle(ZielKapselStil())
+                            Spacer()
+                            Label("Nur du", systemImage: "person.2").font(.footnote).foregroundStyle(Farbe.leise)
                         }
+                        knoepfe(z)
+                        LinkMerkenFeld(zielName: z.name)
+                        gemerkt(z, kann: kann, modell: m)
+                        reisenHierhin(z)
                     }
-                    LinkMerkenFeld(zielName: z.name)
-                }
-                .padding(.horizontal, 16)
-                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
-                let alle = Self.offen(z)
-                let gezeigt = alle.filter { kategorie == nil || $0.kategorie == kategorie }
-                Section {
-                    ForEach(gezeigt) { o in zeile(o, kann: kann) }
-                } header: {
-                    HStack {
-                        Text("Gemerkt · \(gezeigt.count)").font(.footnote.weight(.medium)).foregroundStyle(Farbe.leise)
-                        Spacer()
-                        Menu {
-                            Picker("Kategorie", selection: $kategorie) {
-                                Text("Alle Kategorien").tag(String?.none)
-                                ForEach(Gemerkt.kategorien.filter { k in alle.contains { $0.kategorie == k } }, id: \.self) { k in
-                                    Text(Kategorie.name(k)).tag(String?.some(k))
-                                }
-                            }
-                        } label: {
-                            HStack(spacing: 3) {
-                                Text(kategorie.map(Kategorie.name) ?? "Alle Kategorien")
-                                Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
-                            }
-                            .font(.footnote).foregroundStyle(Farbe.leise)
-                        }
-                    }
-                    .textCase(nil)
+                    .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 32)
                 }
             }
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
         .background(Farbe.grund)
         .ignoresSafeArea(edges: .top)
         .overlay {
@@ -224,6 +202,10 @@ struct ZielDetail: View {
                 }
             }
         }
+        .sheet(isPresented: $planen) { NeueReiseBlatt(uid: eigeneUid()) }
+        .sheet(isPresented: $tipps) {
+            if let z { TippsHolenBlatt(name: z.name, untertitel: "Ziel · \(Self.offen(z).count) Orte gemerkt") }
+        }
         .confirmationDialog("Ort löschen?", isPresented: Binding(get: { loeschen != nil }, set: { if !$0 { loeschen = nil } }),
                             titleVisibility: .visible, presenting: loeschen) { o in
             Button("Löschen", role: .destructive) {
@@ -235,21 +217,124 @@ struct ZielDetail: View {
         .speicherMeldung($meldung)
     }
 
-    /// Großes Kürzel auf der Ziel-Farbe, unten Name und Gebiet (`zsView` Kopf)
+    /// Großes Kürzel auf der Ziel-Farbe über die ganze Breite bis unter die Statusleiste, unten Name und Gebiet (`zHero`)
     private func kopf(_ z: Reise) -> some View {
-        ZStack(alignment: .bottomLeading) {
-            LinearGradient(colors: [ZielFarbe.von(z.id), ZielFarbe.von(z.id).mix(with: .black, by: 0.45)], startPoint: .top, endPoint: .bottom)
-            Text(ZielFarbe.kuerzel(z.name)).font(.system(size: 92, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
-                .frame(maxWidth: .infinity, maxHeight: .infinity).padding(.top, 30)
+        let gebiet = (z.roh["orte"]?.liste ?? []).compactMap { $0["n"]?.text }.filter { !$0.isEmpty }.joined(separator: ", ")
+        return ZStack(alignment: .bottomLeading) {
+            LinearGradient(colors: [ZielFarbe.von(z.id).mix(with: .white, by: 0.1), ZielFarbe.von(z.id).mix(with: .black, by: 0.5)], startPoint: .top, endPoint: .bottom)
+            Text(ZielFarbe.kuerzel(z.name)).font(.system(size: 76, weight: .semibold)).foregroundStyle(.white.opacity(0.55))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             VStack(alignment: .leading, spacing: 2) {
                 Text(z.name.isEmpty ? "Ziel" : z.name).font(.system(size: 28, weight: .semibold))
-                if let g = z.ziele.first?.name, !g.isEmpty { Text(g).font(.subheadline).opacity(0.85) }
+                Text(gebiet.isEmpty ? "Gebiet noch nicht festgelegt" : gebiet).font(.subheadline).opacity(0.85)
             }
             .foregroundStyle(.white)
-            .padding(.horizontal, 20).padding(.bottom, 20)
+            .padding(.horizontal, 20).padding(.bottom, 18)
         }
-        .frame(height: 270)
+        .frame(height: 290)
         .clipped()
+    }
+
+    /// Runde Knöpfe (`rsp-bs`): Reise planen · Tipps holen (mit Freunden) · Teilen (mit Orten)
+    @ViewBuilder private func knoepfe(_ z: Reise) -> some View {
+        let orte = Self.offen(z)
+        HStack(alignment: .top, spacing: 0) {
+            Button { planen = true } label: { ZielRundKnopfInhalt(symbol: "calendar", text: "Reise planen", haupt: true) }
+                .buttonStyle(.plain).frame(maxWidth: .infinity)
+            if vorschau != nil || !FreundeModell.shared.kreis.freunde.isEmpty {
+                Button { tipps = true } label: { ZielRundKnopfInhalt(symbol: "lightbulb", text: "Tipps holen", haupt: false) }
+                    .buttonStyle(.plain).frame(maxWidth: .infinity)
+            }
+            if orte.contains(where: { Lage.aus($0.roh) != nil }), let url = GemerktTeilen.link(name: z.name, von: "", orte: orte) {
+                ShareLink(item: url) { ZielRundKnopfInhalt(symbol: "square.and.arrow.up", text: "Teilen", haupt: false) }
+                    .buttonStyle(.plain).frame(maxWidth: .infinity)
+            }
+            if vorschau == nil, let k = ziele.zielKoepfe[z.id] {
+                // Teilen-Thread: Ziel ankündigen bzw. Tipps (Web zAnTile/anBtnInfo), neben „Teilen“
+                AnkuendigenKnopf(reise: k).labelStyle(RundBeschriftet()).buttonStyle(.plain).frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    @ViewBuilder private func gemerkt(_ z: Reise, kann: Bool, modell m: ReiseModell?) -> some View {
+        let alleOrte = Self.offen(z)
+        let gezeigt = alleOrte.filter { kategorie == nil || $0.kategorie == kategorie }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Gemerkt · \(gezeigt.count)" + (kategorie != nil ? " von \(alleOrte.count)" : ""))
+                    .font(.footnote.weight(.medium)).foregroundStyle(Farbe.leise)
+                Spacer()
+                if alleOrte.count > 1 {
+                    Menu {
+                        Picker("Kategorie", selection: $kategorie) {
+                            Text("Alle Kategorien").tag(String?.none)
+                            ForEach(Gemerkt.kategorien.filter { k in alleOrte.contains { $0.kategorie == k } }, id: \.self) { k in
+                                Text(Kategorie.name(k)).tag(String?.some(k))
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 3) {
+                            Text(kategorie.map(Kategorie.name) ?? "Alle Kategorien")
+                            Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
+                        }
+                        .font(.footnote).foregroundStyle(Farbe.leise)
+                    }
+                }
+            }
+            .padding(.horizontal, 4)
+            if gezeigt.isEmpty {
+                Text(alleOrte.isEmpty ? "Noch nichts gemerkt. Füge oben einen Link oder Namen ein oder tippe auf der Karte, in Entdecken oder im Chat auf das Merken-Zeichen."
+                                      : "Keine gemerkten Orte in dieser Auswahl.")
+                    .font(.footnote).foregroundStyle(Farbe.leise).padding(.horizontal, 4)
+            } else {
+                VStack(spacing: 0) {
+                    let sichtbar = alle ? gezeigt : Array(gezeigt.prefix(4))
+                    ForEach(Array(sichtbar.enumerated()), id: \.element.id) { i, o in
+                        if i > 0 { Divider().padding(.leading, 66) }
+                        zeile(o, kann: kann)
+                    }
+                    if gezeigt.count > 4 {
+                        Divider()
+                        Button { withAnimation(Bewegung.ruhig) { alle.toggle() } } label: {
+                            Text(alle ? "Weniger anzeigen" : "Alle \(gezeigt.count) anzeigen")
+                                .font(.system(size: 15, weight: .medium)).foregroundStyle(Farbe.akzent)
+                                .frame(maxWidth: .infinity).padding(.vertical, 12)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            }
+        }
+    }
+
+    /// „Reisen hierhin“ (`zTripsIn`): eigene Reisen in diesem Gebiet, neueste zuerst
+    @ViewBuilder private func reisenHierhin(_ z: Reise) -> some View {
+        let tr = ziele.reisenIn(z).sorted { $0.start > $1.start }
+        if !tr.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Reisen hierhin").font(.footnote.weight(.medium)).foregroundStyle(Farbe.leise).padding(.horizontal, 4)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(tr) { k in
+                            NavigationLink(value: k) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(ZielFarbe.von(k.id).gradient)
+                                        Text(ZielFarbe.kuerzel(k.name)).font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
+                                    }
+                                    .frame(width: 120, height: 90)
+                                    Text(k.name.isEmpty ? "Reise" : k.name).font(.system(size: 14, weight: .medium)).foregroundStyle(Farbe.text).lineLimit(1)
+                                    if !k.start.isEmpty { Text(String(k.start.prefix(7))).font(.caption).foregroundStyle(Farbe.leise) }
+                                }
+                                .frame(width: 120, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private func zeile(_ o: Ort, kann: Bool) -> some View {
@@ -269,8 +354,10 @@ struct ZielDetail: View {
                 .accessibilityLabel("„\(o.name)“ löschen")
             }
         }
-        .swipeActions(edge: .trailing) {
-            if kann { Button { loeschen = o } label: { Label("Löschen", systemImage: "trash") }.tint(Farbe.loeschen) }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .contextMenu {
+            if kann { Button(role: .destructive) { loeschen = o } label: { Label("Löschen", systemImage: "trash") } }
         }
     }
 }
@@ -297,7 +384,8 @@ private struct ZielRundKnopfInhalt: View {
             Image(systemName: symbol).fein(20)
                 .foregroundStyle(haupt ? .white : Farbe.text)
                 .frame(width: 52, height: 52)
-                .background(haupt ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(uiColor: .secondarySystemGroupedBackground)), in: Circle())
+                .background(haupt ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color.clear), in: Circle())
+                .glassEffect(haupt ? .identity : .regular.interactive(), in: Circle())
             Text(text).font(.footnote).foregroundStyle(Farbe.text)
         }
     }

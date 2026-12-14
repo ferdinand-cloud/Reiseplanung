@@ -128,12 +128,13 @@ public enum GemerktStand: String, Sendable, CaseIterable, Identifiable {
     }
 }
 
-/// Ordnen nach (`GMV`, ohne Bezirk/Gruppe: die kommen aus OSM-Ebenen der Web-App)
+/// Ordnen nach (`GMV`); Bezirk braucht die Bezirksgrenzen der Karte (Web `nbOf`), sonst fällt er auf Kategorie zurück (`gmView0`)
 public enum GemerktOrdnung: String, Sendable, CaseIterable, Identifiable {
-    case gruppe, kategorie, entfernung, ziel, name
+    case bezirk, gruppe, kategorie, entfernung, ziel, name
     public var id: String { rawValue }
     public var titel: String {
         switch self {
+        case .bezirk: return "Bezirk"
         case .gruppe: return "Gruppe"
         case .kategorie: return "Kategorie"
         case .entfernung: return "Entfernung"
@@ -220,13 +221,24 @@ public extension Reise {
     }
 
     /// Liste in Abschnitten; innerhalb eines Abschnitts nah am Tag zuerst (wie `gmList`)
-    func gemerktAbschnitte(_ orte: [Ort], ordnung: GemerktOrdnung, tag: String?) -> [GemerktAbschnitt] {
+    /// `bezirk`: Bezirk eines Orts (Web `nbOf`), nur für Ordnen nach Bezirk
+    func gemerktAbschnitte(_ orte: [Ort], ordnung: GemerktOrdnung, tag: String?, bezirk: ((Ort) -> String?)? = nil) -> [GemerktAbschnitt] {
         let bezug = gemerktBezug(tag: tag)
         let nah: (Ort, Ort) -> Bool = { a, b in
             let x = Reise.gemerktEntfernung(a, bezug) ?? .infinity, y = Reise.gemerktEntfernung(b, bezug) ?? .infinity
             return x != y ? x < y : Gemerkt.norm(a.name) < Gemerkt.norm(b.name)
         }
         switch ordnung {
+        case .bezirk:
+            // Web `gmList` sonst-Zweig: je Bezirk, Abschnitte nach nächstem Ort, „Ohne Bezirk“ zuletzt
+            var g: [String: [Ort]] = [:]
+            for o in orte { g[bezirk?(o) ?? "", default: []].append(o) }
+            let abst: ([Ort]) -> Double = { l in l.compactMap { Reise.gemerktEntfernung($0, bezug) }.min() ?? .infinity }
+            return g.keys.sorted { a, b in
+                if a.isEmpty != b.isEmpty { return b.isEmpty }
+                let x = abst(g[a]!), y = abst(g[b]!)
+                return x != y ? x < y : a < b
+            }.map { k in GemerktAbschnitt(id: "b:" + k, titel: k.isEmpty ? "Ohne Bezirk" : k, orte: g[k]!.sorted(by: nah)) }
         case .name:
             return orte.isEmpty ? [] : [GemerktAbschnitt(id: "alle", titel: "", orte: orte.sorted { Gemerkt.norm($0.name) < Gemerkt.norm($1.name) })]
         case .entfernung:
