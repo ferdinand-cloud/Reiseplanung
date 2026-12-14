@@ -66,7 +66,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | ⋯ des Tages | Laptop/quer neben dem Tag; Telefon: Einträge in „Tag wählen“ | Menü 3.7 | `08-chat.js` · dayMoreItems · C | ⚠️ iPhone-Menü „Tag bearbeiten“ (3.7) |
 | + Ort hinzufügen | unter der Liste | öffnet Suche „neu“ für diesen Tag | `16` · dayadd · G | ⚠️ iPhone als Menü: Ort suchen · Aus Gemerkt (n) · Platzhalter |
 | Leer | Liste | „Noch keine Stopps an diesem Tag.“ mit Nadel-Symbol | `16` · renderDay · G | ✅ |
-| Reise ohne Ziele | ganz oben | Hinweis „Reiseziele eintragen – Städte mit Nächten, danach Flüge und Unterkünfte“ → öffnet Reise bearbeiten mit Zielfeld | `16` · zieladd · C | ❌ prüfen |
+| Reise ohne Ziele | ganz oben | Hinweis „Reiseziele eintragen – Städte mit Nächten, danach Flüge und Unterkünfte“ → öffnet Reise bearbeiten mit Zielfeld | `16` · zieladd · C | ✅ `TagesplanSeite.swift` (öffnet den Planer) 14.12. |
 | Option ohne Termin | – | „Option ohne Termin: Sammle Orte unter Gemerkt …“ | `16` · C | ⚠️ iPhone: „Kein Tag – Diese Reise hat noch keinen Zeitraum.“ |
 | Beobachter | Hinweis oben | „Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.“ | `16` · C | ⚠️ prüfen |
 
@@ -227,4 +227,4 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 13. Gruppen am Tag – ⚠️ Kopf + auf Tag legen ✅ 13.12.; offen: Bearbeiten, Vorschlag, im Chat teilen/übernehmen
 14. Tagesablauf: Gruppen aufklappbar – ❌
 15. Tageslinie „+n“ blättern, Tipp neben den kompakten Plan schließt – prüfen
-16. Hinweis „Reiseziele eintragen“ bei Reise ohne Ziele – prüfen
+16. ~~Hinweis „Reiseziele eintragen“ bei Reise ohne Ziele~~ ✅ 14.12.

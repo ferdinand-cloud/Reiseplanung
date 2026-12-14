@@ -95,7 +95,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | --- | --- | --- |
 | Nächte-Leiste, Lücken, gebuchte Unterkünfte | `10` · renderStay/staynight/staygap/stayedit/stayshow · C | ✅ `UnterkuenfteSeite` |
 | Kandidaten, Sortierung, Einplanen | `10` · stayplace/staysort/staybook · C | ✅ prüfen Sortierung |
-| Booking.com-Link | `10` · staybk · C | ❌ prüfen |
+| Booking.com-Link | `10` · staybk · C | ✅ `UnterkuenfteSeite.swift` bookingLink (Kandidaten und Unterkünfte ohne eigenen Link, wie bkUrl) 14.12. |
 | Unterkunft-Bereich mit Buchungsdaten, merken, nicht mehr gebucht | `10` · stayPopHTML · C | ✅ `UnterkunftBlatt` |
 | Unterkunft suchen (+) | `10` · stayadd · C | ✅ |
 
@@ -148,5 +148,5 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 3. Nachtragen: „Mehrere auf einmal“, Orte aus Datei (Takeout/KML/GPX/CSV) – ❌
 4. Flug als Bogen auf der Karte mit Pop-up – ❌
 5. Tavi-Hinweis „Plan vorschlagen?“ auf der Reiseseite – ❌ prüfen
-6. Booking.com-Link bei Unterkünften – prüfen
+6. ~~Booking.com-Link bei Unterkünften~~ ✅ 14.12.
 7. Planer: Ziel und Gemerkt einklappen, Option ohne Termin – geprüft 13.12.: Gemerkt- und Tageszeilen klappen auf/zu ✅ (`PlanerSeite.swift`); Option: „Zeitraum“ setzen beendet die Option ✅ (Kern `.zeitraum` löscht `opt`); Rückweg „Termin wieder offen“ (Web `topt`/saveOptTrip) ❌

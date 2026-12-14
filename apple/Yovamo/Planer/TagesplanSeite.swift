@@ -58,6 +58,17 @@ struct TagesplanSeite: View {
         List {
             if let t = aktuell {
                 Section { kopf(t).frei() }
+                // Web `zieladd`: Reise ohne Ziele → Hinweis „Reiseziele eintragen“ öffnet den Planer
+                if kannAendern && imKartenBereich == nil && reise.planZiele.isEmpty {
+                    Section {
+                        NavigationLink(value: ReiseWeg.planer) {
+                            InselZeile(titel: "Reiseziele eintragen", unter: "Städte mit Nächten, danach Flüge und Unterkünfte", pfeil: false) {
+                                SymbolKreis(symbol: "mappin")
+                            }
+                        }
+                        .listRowInsets(EdgeInsets())
+                    }
+                }
                 plan(t)
                 if kannAendern { Section { hinzufuegen(t).frei() } }   // Web „+ Ort hinzufügen“ unter dem Plan
                 if let text = reise.tagebuch(t.schluessel) {
