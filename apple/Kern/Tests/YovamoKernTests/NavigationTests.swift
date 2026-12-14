@@ -124,4 +124,13 @@ struct NavigationTests {
         #expect(w.punkte.count == 6)
         #expect(w.meter > 2000)
     }
+
+    @Test func glaettung() {
+        let p = [Lage(breite: 52.0, laenge: 13.0), Lage(breite: 52.001, laenge: 13.0), Lage(breite: 52.002, laenge: 13.0)]
+        let w = Navigation.Weg(punkte: p, schritte: [], meter: 222, sekunden: 160)
+        let g = Navigation.aufWeg(w, lage: Lage(breite: 52.0005, laenge: 13.0001), index: 0)
+        #expect(abs(g.laenge - 13.0) < 1e-9 && abs(g.breite - 52.0005) < 1e-6)
+        let weit = Lage(breite: 52.0005, laenge: 13.001)
+        #expect(Navigation.aufWeg(w, lage: weit, index: 0) == weit)
+    }
 }
