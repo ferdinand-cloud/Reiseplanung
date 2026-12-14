@@ -15,6 +15,7 @@ struct ChatSeite: View {
     var body: some View {
         NavigationStack(path: $pfad) {
             ChatListe(modell: modell, reisen: reisen.reisen, suche: suche, archiv: false)
+                .environment(\.chatOeffnen) { pfad.append($0) }
                 .navigationTitle("Chats")
                 // großer Titel links wie die Web-App (mit der Suchleiste oben sonst klein in der Mitte)
                 .navigationBarTitleDisplayMode(.large)
@@ -43,6 +44,7 @@ struct ChatSeite: View {
                         NeuerChatSeite(modell: modell) { cid in pfad = NavigationPath([ChatZiel.chat(cid)]) }
                     case .archiv:
                         ChatListe(modell: modell, reisen: reisen.reisen, suche: "", archiv: true)
+                            .environment(\.chatOeffnen) { pfad.append($0) }
                             .navigationTitle("Archiviert")
                             .navigationBarTitleDisplayMode(.inline)
                     }
@@ -357,11 +359,15 @@ struct FixierteChats: View {
     var loeschen: (Chat) -> Void = { _ in }
     /// Kreis, über dem gerade ein gezogener Chat schwebt
     @State private var ziel: String?
+    @Environment(\.chatOeffnen) private var oeffnen
 
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
             ForEach(chats) { c in
-                NavigationLink(value: ChatZiel.chat(c.id)) {
+                // Knopf statt NavigationLink: mehrere NavigationLinks in EINER Listenzeile lösen beim Tippen alle aus
+                // (iOS hängt alle an den Pfad → man sah den letzten, Zurück führte zum davor; Ferdinand 14.12.2026).
+                // .borderless gibt jedem Knopf in der Zeile seine eigene Tippfläche.
+                Button { oeffnen?(.chat(c.id)) } label: {
                     VStack(spacing: 6) {
                         ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 68)
                             .overlay(alignment: .topTrailing) {
@@ -376,8 +382,9 @@ struct FixierteChats: View {
                             .lineLimit(1)
                             .frame(width: 80)
                     }
+                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.borderless)
                 .scaleEffect(ziel == c.id ? 1.08 : 1)
                 .animation(.spring(duration: 0.3), value: ziel)
                 .contextMenu {
