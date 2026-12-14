@@ -151,6 +151,8 @@ public enum ReiseAenderung: Sendable, Equatable {
     case titelbild(foto: String?, buchstaben: Bool)
     /// Selbst gesetzten Ort umbenennen (`rename`, nur wenn `canRename`)
     case ortUmbenennen(ort: String, name: String)
+    /// Selbst gesetzten Ort auf der Karte verschieben (`mvEnd`, nur wenn `canMove`): neue Lage für den Ort und alle weiteren Besuche (`of`)
+    case ortVerschieben(ort: String, breite: Double, laenge: Double)
     /// Wer sieht die (nachgetragene) Reise (`rnFreiApply`): "p" nur ich, "f" Freunde, "a" alle
     case freigabe(wert: String, uid: String)
 

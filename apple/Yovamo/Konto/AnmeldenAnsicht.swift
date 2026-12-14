@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// Erste Fassung der Anmeldung. Registrieren und „Passwort vergessen“ folgen
-/// (bis dahin in der Web-App). Gestaltung nach „Helles Glas, Pastell-Tage“.
+/// Anmeldung. „Vergessen?“ und „Konto erstellen“ öffnen Bereiche von unten (Konto/KontoErstellen.swift,
+/// Fotos-Thread, docs/funktionen/01 1.2–1.4). Gestaltung nach „Helles Glas, Pastell-Tage“.
 struct AnmeldenAnsicht: View {
     @Environment(KontoModell.self) private var konto
     @State private var email = ""
     @State private var passwort = ""
     @FocusState private var feld: Feld?
+    @State private var vergessen = false
+    @State private var neu = false
 
     enum Feld { case email, passwort }
 
@@ -32,12 +34,17 @@ struct AnmeldenAnsicht: View {
                     .onSubmit { feld = .passwort }
                     .modifier(Kapselfeld())
 
-                SecureField("Passwort", text: $passwort)
-                    .textContentType(.password)
-                    .focused($feld, equals: .passwort)
-                    .submitLabel(.go)
-                    .onSubmit(absenden)
-                    .modifier(Kapselfeld())
+                HStack {
+                    SecureField("Passwort", text: $passwort)
+                        .textContentType(.password)
+                        .focused($feld, equals: .passwort)
+                        .submitLabel(.go)
+                        .onSubmit(absenden)
+                    Button("Vergessen?") { feld = nil; vergessen = true }
+                        .font(.system(size: 13.5, weight: .medium))
+                        .foregroundStyle(Farbe.akzent)
+                }
+                .modifier(Kapselfeld())
 
                 if let f = konto.fehler {
                     Text(f)
@@ -57,16 +64,27 @@ struct AnmeldenAnsicht: View {
                 .disabled(email.isEmpty || passwort.isEmpty || konto.arbeitet)
                 .padding(.top, 6)
 
-                Text("Neues Konto oder Passwort vergessen: vorerst in der Web-App.")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Farbe.leise)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 8)
+                HStack(spacing: 4) {
+                    Text("Noch kein Konto?").foregroundStyle(Farbe.leise)
+                    Button("Konto erstellen") { feld = nil; neu = true }
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Farbe.akzent)
+                }
+                .font(.system(size: 14))
+                .padding(.top, 8)
             }
             .padding(.horizontal, 24)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Farbe.grund.ignoresSafeArea())
+        .sheet(isPresented: $vergessen) {
+            PasswortVergessenBereich(email: email.trimmingCharacters(in: .whitespaces)) { m in
+                if email.trimmingCharacters(in: .whitespaces).isEmpty { email = m }
+            }
+        }
+        .sheet(isPresented: $neu) {
+            KontoErstellenBereich(email: email.trimmingCharacters(in: .whitespaces))
+        }
     }
 
     private func absenden() {

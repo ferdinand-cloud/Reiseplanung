@@ -22,7 +22,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Planen \| Unterwegs | oben rechts | Planen = Bearbeiten (Tageslinie mit +, Gesten, Etappen wählbar); Unterwegs = Ansicht (nächster Stopp mit Gehzeit, Navigation je Stopp, Tagesablauf statt Plan). Gespeichert je Reise (`tripMode`). | `18` · tripmode · G·T | ✅ `ModusUmschalter` |
 | Karte ziehen / Pinch / zwei Finger drehen / kippen | Karte | verschieben, zoomen, drehen, 3D kippen (sofern nicht gesperrt, 2.4) | MapLibre · C | ✅ MapLibre |
 | Doppeltipp | Karte | hineinzoomen | MapLibre · C | ✅ |
-| Kompass | rechts, nur gedreht | Norden oben, flach | `10` · compass · C | ⚠️ prüfen |
+| Kompass | rechts, nur gedreht | Norden oben, flach | `10` · compass · C | ⚠️ MapLibre-Kompass rechts über den Kartenknöpfen, nur gedreht; Tipp = Norden oben (bleibt geneigt) |
 | Standort | rechts unten | Standort zeigen (Punkt mit Genauigkeit), Karte fährt hin | `10` · locBtn · C | ✅ (Standort/) |
 | Kartenebenen | rechts unten | Karten-Menü (2.4) | `20` · layersBtn · G | ✅ `KartenEbenenBlatt` |
 | Tavi | unten links | KI-Bereich (08) | `28` · k2ai · C | ✅ `TaviBlatt` |
@@ -69,9 +69,9 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Tagesroute | alle Stopps des Tages ins Bild | `20` · k2fit · C | ✅ |
 | Privatsphäre | Standort kurz verbergen (Geist) | `20` · k2ghost · C | ➖ noch nicht (kein Standort mit Mitreisenden) |
 | Freunde + ⌄ | Standort mit Freunden ein/aus; ⌄ öffnet Bereich Freunde (08) | `23` · frlToolBtn · C | ✅ `FreundeWerkzeug` |
-| ÖPNV ⌄ | zweiter Bereich über dem Menü: Verkehrsmittel (U-Bahn, Bus, Bahn, Fähre …) und Linien einzeln (Alle/Keine, Linien-Pfeil = zweite Seite) | `12` · k2lsub/lsub/lbus/dln · C | ⚠️ nur Schalter an/aus, ⌄ fehlt |
-| Gemerkt ⌄ | Kategorien der gemerkten Orte auf der Karte (Alle/Keine, „wirkt auch auf Gemerkt“) | `14` · lwcat/lwnone · C | ⚠️ nur Schalter |
-| Cafés … ⌄ | Kategorien der Orte-Ebene (Alle/Keine) | `14` · poicat/poiall · C | ⚠️ nur Schalter |
+| ÖPNV ⌄ | zweiter Bereich über dem Menü: Verkehrsmittel (U-Bahn, Bus, Bahn, Fähre …) und Linien einzeln (Alle/Keine, Linien-Pfeil = zweite Seite) | `12` · k2lsub/lsub/lbus/dln · C | ⚠️ ⌄ am Knopf als Apple-Menü mit Häkchen (bleibt offen): Verkehrsmittel U-Bahn/S-Bahn/Stadtbahn/Tram/Bahn/Fähre/Seilbahn, Alle/Keine (`KartenEbenenBlatt.mitAuswahl`, `LinienkarteEbene.arten`). Fehlt: Linien einzeln, Busse |
+| Gemerkt ⌄ | Kategorien der gemerkten Orte auf der Karte (Alle/Keine, „wirkt auch auf Gemerkt“) | `14` · lwcat/lwnone · C | ✅ ⌄ am Knopf: Kategorien (Alle/Keine) blenden gemerkte Orte auf der Karte aus (`karte.gemerktAus`); wirkt noch nicht auf die Liste Gemerkt |
+| Cafés … ⌄ | Kategorien der Orte-Ebene (Alle/Keine) | `14` · poicat/poiall · C | ✅ ⌄ am Knopf: Gruppen der Orte-Ebene (Alle/Keine), Filter direkt in der Kartenebene (`OrteEbene.filter`) |
 | Besucht & Fotospots / Alle Orte / Bezirke | Ebene an/aus | `20` · k2lk · C | ✅ |
 | Bezirk hervorheben | Bezirke wählen, hervorheben, einzeln × | `12` · nbrem/nbclear · C | ❌ |
 | (iPhone) Liste „Besucht“ | – (Web: eigener Reiter Besucht in der Leiste) | – | ⚠️ Knopf im Menü (Entscheidung Leiste 13.12.) |
@@ -93,7 +93,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 
 | Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
-| **Eigenen Ort / Fotospot / Stopp 300 ms halten** | Leuchtring, Vibration, Punkt hebt sich (**Verschieben**): Meldung „Verschieben: an die neue Stelle ziehen“, Loslassen = neue Lage, Meldung „„Name“ verschoben“ mit **Rückgängig**. Zieht man auf die **Tageslinie**: einplanen/umsortieren/anderer Tag (03 › 3.1). Nur eigene Orte (nicht gesuchte). | `10` · mvStart (kv 300 ms, sonst 420 ms) · `24` kvDropAt · T | ❌ |
+| **Eigenen Ort / Fotospot / Stopp 300 ms halten** | Leuchtring, Vibration, Punkt hebt sich (**Verschieben**): Meldung „Verschieben: an die neue Stelle ziehen“, Loslassen = neue Lage, Meldung „„Name“ verschoben“ mit **Rückgängig**. Zieht man auf die **Tageslinie**: einplanen/umsortieren/anderer Tag (03 › 3.1). Nur eigene Orte (nicht gesuchte). | `10` · mvStart (kv 300 ms, sonst 420 ms) · `24` kvDropAt · T | ⚠️ `Karte/MapLibreKarte` (Halten 0,3 s, Vibration, Punkt schwebt über dem Finger, Karte steht still) + Kern `ReiseAenderung.ortVerschieben` (Ort und weitere Besuche `of`), Meldung „„Name“ verschoben“ mit **Rückgängig** (`Gestaltung/UntenMeldung`). Fehlt: auf die Tageslinie ziehen (einplanen/umsortieren) |
 | Wegpunkt halten und ziehen | Wegpunkt der Etappe verschieben | `10` · C | ❌ |
 | **Leere Karte 750 ms halten** | Nadel + Bereich **„Markierter Punkt“** (Adresse per Photon, offline Hinweis): **Zum Tagesplan … hinzufügen** · **Als Wegpunkt für die Gehroute** (wenn Etappen) · **Merken** · **Als Fotospot – Fotos hinzufügen** · **Als Hotel übernehmen**; ohne Reise nur **Für später merken**; Beobachter: „Als Beobachter kannst du nichts übernehmen.“; abgeschlossen: „Zum Übernehmen erst „Reise bearbeiten“ wählen.“ × schließt, Nadel verschwindet | `10` · lpFire/lpRender/planpick/lpvia/lpwish/lpphoto/lphotel/lpmerk · C | ⚠️ `Karte/MarkierterPunkt` (Halten 0,75 s, Vibration, rote Nadel, Adresse per Apple-Geocoder): Zum Tagesplan Tag n · Merken (sofort als eigener Ort, ohne Formular) · Als Fotospot (Fotos an diese Stelle) · Als Hotel (Unterkunft-Formular des Planers); Beobachter-Hinweis. Fehlt: Wegpunkt für die Gehroute, ohne Reise „Für später merken“ (Hinweis „Wähle zuerst eine Reise“), Offline-Hinweis |
 
@@ -106,7 +106,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
 | Hochziehen Mittel → Groß (fingergeführt, rastet ein) und zurück | wie Apple Karten, gemeinsame Teile gleiten | `15d` · OG · C | ✅ Sheet-Stufen `OrtBlatt` (Details in hoher Stufe) |
-| **Seitlich wischen** | links = nächster, rechts = voriger Stopp des Tages, ohne Nachbarn Gummiband | `26`/`14` · T („Ortskarte seitlich wischen“) | ❌ |
+| **Seitlich wischen** | links = nächster, rechts = voriger Stopp des Tages, ohne Nachbarn Gummiband | `26`/`14` · T („Ortskarte seitlich wischen“) | ✅ `Karte/OrtSeiten` (Seitenansicht wie in Fotos über die Stopps des Tages mit Lage, Karte wählt den Stopp und schiebt hin, Zoom bleibt; am Rand federt es) |
 | Nach unten wegwischen / × | schließt, Karte/Plan wie vorher (`shRetSave`) | WEG · T | ✅ |
 | Abhaken | erledigt an/aus | `18` · done · C | ✅ prüfen |
 | Bewerten | Menü Bewertung + Highlight/Overrated (je Person) | `16` · openRatePick/rate · C | ✅ |
@@ -167,13 +167,13 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 
 ## Fehlliste iPhone (Karte/ÖPNV) → Haupt-Thread
 
-1. **Halten auf eigenem Ort/Stopp = verschieben** (mit Rückgängig) und **in die Tageslinie ziehen** – ❌
+1. ~~**Halten auf eigenem Ort/Stopp = verschieben** (mit Rückgängig)~~ gebaut; offen: **in die Tageslinie ziehen** – ⚠️
 2. ~~Halten auf leerer Karte = „Markierter Punkt“~~ gebaut (`Karte/MarkierterPunkt`); offen nur Wegpunkt und „Für später merken“ ohne Reise – ⚠️
 3. **Eigene Navigation** (Vorschau mit Los, Wege, Wegoptionen, Führung, Ansagen, Ankunft teilen, Gemerktes am Weg, Ruhe-Anzeige, Beenden) – ❌; Route öffnet heute Apple Karten (Entscheidung nötig, ob die native App Apple-Karten-Übergabe als Ersatz akzeptiert)
-4. Ortskarte: **seitlich wischen** zum nächsten/vorigen Stopp – ❌
+4. ~~Ortskarte: **seitlich wischen** zum nächsten/vorigen Stopp~~ gebaut (`Karte/OrtSeiten`)
 5. Ortskarte „Mehr“-Menü vollständig (Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Webseite/Telefon, Löschen) – ⚠️
-6. Karten-Menü: Filter-Bereiche ⌄ für ÖPNV (Verkehrsmittel/Linien), Gemerkt (Kategorien), Cafés (Kategorien); 3D-Schloss; Bezirk hervorheben – ❌
+6. Karten-Menü: ~~Filter ⌄ für ÖPNV-Verkehrsmittel, Gemerkt-Kategorien, Cafés-Kategorien~~ gebaut; offen: ÖPNV-Linien einzeln, 3D-Schloss, Bezirke/Bezirk hervorheben – ⚠️
 7. Etappen-Menü: Routenoptionen, Linie festlegen, Wegpunkte – ❌
 8. Kartenpunkte: Haltestelle (Abfahrten, Hinlaufen), Leihrad-Station, Flug-Pop-up, Ort der Orte-Ebene vollständig – ⚠️/❌
-9. Erneut auf Reiter Karte schließt alles – prüfen
-10. Kompass bei gedrehter Karte – prüfen
+9. ~~Erneut auf Reiter Karte schließt alles~~ gebaut (`KarteSeite.allesSchliessen`)
+10. Kompass: rechts über den Kartenknöpfen, erscheint nur gedreht – ⚠️ Tipp macht die Karte nicht flach
