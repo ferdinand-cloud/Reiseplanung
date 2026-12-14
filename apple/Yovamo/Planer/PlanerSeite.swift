@@ -211,6 +211,11 @@ struct PlanerSeite: View {
         .padding(.vertical, 12)
         .contentShape(Rectangle())
         .contextMenu {
+            // Web PLH-Menü „Auf der Karte zeigen“: Karte an der Reise, am ersten Tag dieses Ziels
+            if let aufKarte {
+                Button { aufKarte(reise.id, z.von ?? reise.tage.first?.schluessel) } label: { Label("Auf der Karte zeigen", systemImage: "map") }
+                Divider()
+            }
             if kannAendern && reise.planZiele.count > 1 {
                 Button { zielVerschieben(z.index, -1) } label: { Label("Nach oben", systemImage: "arrow.up") }
                     .disabled(z.index == 0)

@@ -30,6 +30,9 @@ struct TagesplanSeite: View {
     @State private var tagesGruppeWahl: OrtsGruppe?
     /// Ansicht: aufgeklappte Gruppen am Tag (Web `jgtoggle`, Standard zu)
     @State private var offeneGruppen: Set<String> = []
+    /// Gemeinsam mit dem kompakten Plan der Karte (Web dayMoreItems: rtoggle/legHid, legsList rp-legs)
+    @AppStorage("karte.routeAus") private var routeAus = ""
+    @AppStorage("karte.wegeAus") private var wegeAus = false
     /// Ansicht (Web 3.9 Tagesablauf): Schalter „Erledigte ausblenden“
     @State private var erledigteAusblenden = false
     private let infos = OrtInfoDienst.shared
@@ -376,6 +379,18 @@ struct TagesplanSeite: View {
                     reiseAendern(.imHotelStarten(tag: tag, an: an), modell, frage: $frage, meldung: $meldung)
                 })) { Label("Im Hotel starten", systemImage: "bed.double") }
             }
+            Divider()
+            let routeVersteckt = KartenFilter.menge(routeAus).contains(tag)
+            Button {
+                var m = KartenFilter.menge(routeAus)
+                if routeVersteckt { m.remove(tag) } else { m.insert(tag) }
+                routeAus = KartenFilter.text(m)
+            } label: {
+                Label(routeVersteckt ? "Route auf der Karte zeigen" : "Route auf der Karte ausblenden", systemImage: routeVersteckt ? "eye" : "eye.slash")
+            }
+            Button { withAnimation(.smooth) { wegeAus.toggle() } } label: {
+                Label(wegeAus ? "Wege zwischen den Orten zeigen" : "Wege ausblenden", systemImage: "figure.walk")
+            }
         } label: { Image(systemName: "ellipsis") }
         .accessibilityLabel("Tag bearbeiten")
     }
@@ -456,8 +471,9 @@ struct TagesplanSeite: View {
         }
         let inGruppe = Set(zuGruppen.flatMap { reise.tagesGruppeMitglieder(t.schluessel, $0) })
         let weg = einklappen ? fertig.union(inGruppe) : inGruppe
-        let zeilen = weg.isEmpty ? alle : alle.filter { z in
+        let zeilen = weg.isEmpty && !wegeAus ? alle : alle.filter { z in
             switch z {
+            case .weg where wegeAus: return false
             case .stopp(let o, _): return !weg.contains(o.id)
             case .weg(let a, let b, _, _, _, _): return !weg.contains(a.id) && !weg.contains(b.id)
             default: return true

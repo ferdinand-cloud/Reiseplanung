@@ -43,6 +43,9 @@ struct OrtBlatt: View {
                         }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
+                        TaviKnopf(kontext: .ort(ort.name), groesse: 32)
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
                         Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
                     }
                     // Name steht groß im Kopf (wie Web) – oben nicht doppelt
