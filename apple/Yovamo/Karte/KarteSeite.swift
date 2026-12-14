@@ -17,6 +17,8 @@ struct KarteSeite: View {
     @Binding var suchZiel: OrtTreffer?
     /// Von der Reiseseite: Karte an Reise und Tag öffnen (Umgebungswert reiseAufKarte)
     var reiseZiel: Binding<ReiseAufKarteZiel?> = .constant(nil)
+    /// Von der Zielseite (Knopf „Karte“, Web zmap): Ziel-ID (trips mit ziel:1), Umgebungswert zielAufKarte
+    var zielKarte: Binding<String?> = .constant(nil)
     /// Reiter Karte erneut angetippt (Zähler aus Hauptseiten): alles Offene schließen, Ausschnitt bleibt
     var nochmal = 0
     /// nur DEBUG-Vorschau (Bildvergleich): feste Reise ohne Firebase
@@ -25,6 +27,8 @@ struct KarteSeite: View {
     var vorschauStart: String? = nil
 
     @State private var gewaehlteId: String?
+    /// Gezeigtes Ziel statt der Reise (Web zSel): Gebiet im Ausschnitt, gemerkte Orte als Lesezeichen
+    @State private var zielAnsicht: String?
     @State private var tag: String?          // nil = alle Tage
     @State private var modell = ReiseModell()
     @State var steuerung = KartenSteuerung()
@@ -326,13 +330,14 @@ struct KarteSeite: View {
                 HaltestelleBlatt(station: h).presentationDetents([.height(h.linien.isEmpty ? 190 : 230)])
             }
             .modifier(KartenNavigation(seite: self))
+            .modifier(KartenZielAnsicht(seite: self))
     }
 
     /// Was die Karte zeichnet (Werte, damit nur bei Änderung neu gezeichnet wird)
     private var inhalt: KartenInhalt {
         var i = KartenInhalt()
         navLinien(&i)
-        guard !welt, let r = modell.reise else { return i }
+        guard !welt, zielAnsicht == nil, let r = modell.reise else { return i }
         typealias K = KartenInhalt.Koord
         var gesehen = Set<String>()
         for t in r.tage where tag == nil || t.schluessel == tag {
@@ -413,6 +418,11 @@ struct KarteSeite: View {
         if nav.laeuft, let p = nav.anzeigeLage {
             m.append(.init(id: "n|\(navNorden ? Int(nav.richtung.rounded()) : 0)", lage: K(breite: p.breite, laenge: p.laenge)))
         }
+        // gemerkte Orte des gezeigten Ziels (Web zsItems): Lesezeichen
+        for o in zielOrte {
+            guard let la = o.breite, let lo = o.laenge else { continue }
+            m.append(.init(id: "z|\(o.id)", lage: K(breite: la, laenge: lo)))
+        }
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
         if let p = markiert { m.append(.init(id: "m|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge))) }
         // Flugzeug in der Mitte des Bogens (Web fl-pl), Richtung im Schlüssel
@@ -486,6 +496,16 @@ struct KarteSeite: View {
                 .foregroundStyle(Farbe.loeschen)
                 .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
                 .offset(y: -14))
+        case "z":
+            // gemerkter Ort des Ziels (Web zsItems, Symbol save): Lesezeichen in der Ziel-Farbe
+            return AnyView(Image(systemName: "bookmark.fill")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(ZielFarbe.von(zielAnsicht ?? ""), in: Circle())
+                .overlay(Circle().stroke(.white, lineWidth: 2))
+                .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
+                .padding(6))
         case "g":
             // Gemerktes am Weg (Web navNear): kleines Lesezeichen
             return AnyView(Image(systemName: "bookmark.fill")
@@ -549,6 +569,11 @@ struct KarteSeite: View {
             flugOffen = modell.reise?.fluege.first { $0.id == fid }
         case "g":
             navAmWeg = String(mk.id.dropFirst(2))
+        case "z":
+            // Ortskarte wie ein Suchtreffer (Web zsQ): dort „Zum Tag“/Merken
+            if let o = zielOrte.first(where: { $0.id == String(mk.id.dropFirst(2)) }), let la = o.breite, let lo = o.laenge {
+                suchZiel = OrtTreffer(id: o.id, name: o.name, adresse: o.roh["addr"]?.text ?? "", breite: la, laenge: lo, kategorie: o.kategorie)
+            }
         case "r":
             MitreisendeStandort.shared.getippt(teile.count > 2 ? teile[2] : "")
         case "f":
@@ -728,7 +753,7 @@ struct KarteSeite: View {
 
     /// Flüge mit Bogen: am gewählten Tag (Abflug oder Ankunft), ohne Tag alle
     private var sichtbareFluege: [FlugBogen] {
-        guard !welt, let r = modell.reise else { return [] }
+        guard !welt, zielAnsicht == nil, let r = modell.reise else { return [] }
         return r.fluege.compactMap { f in
             guard tag == nil || f.abTag == tag || f.anTag == tag, let a = f.von?.lage, let b = f.nach?.lage else { return nil }
             return FlugBogen(flug: f, von: a, nach: b)
@@ -766,7 +791,17 @@ struct KarteSeite: View {
 
     // MARK: Oben
 
-    private var kopfleiste: some View {
+    @ViewBuilder private var kopfleiste: some View {
+        if let z = zielReise {
+            ZielKartenKopf(ziel: z, gemerkt: zielOrte.count) { zielAnsicht = nil; allesZeigen() }
+                .padding(.horizontal, 12)
+                .padding(.top, 4)
+        } else {
+            reiseKopfleiste
+        }
+    }
+
+    private var reiseKopfleiste: some View {
         KartenKopf(reise: kopf, tagNummer: modell.reise?.tage.first { $0.schluessel == tag }?.nummer,
                    tagText: tagKurz, welt: welt, unterwegs: $unterwegs,
                    reiseTippen: { blatt = .reiseMenue },
@@ -787,7 +822,7 @@ struct KarteSeite: View {
     // MARK: Links: Tageslinie
 
     @ViewBuilder private var tageslinie: some View {
-        if !welt, !NavigationModell.shared.laeuft, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
+        if !welt, zielAnsicht == nil, !NavigationModell.shared.laeuft, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
             TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
                        hinzufuegen: { bereich = .suche }, ortTippen: { o in auswahl = o.id }, einfuegeStelle: einfuegeStelle,
                        versatz: $linienVersatz)
@@ -992,6 +1027,90 @@ extension KarteSeite {
         weltModell.staedte.first { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
     }
     fileprivate func fliegen(_ c: CLLocationCoordinate2D, genau: Bool) { steuerung.fliegen(zu: c, meter: genau ? 1500 : 20_000) }
+}
+
+// MARK: Ziel auf der Karte (Web zmap/zsSet/zsFit)
+
+extension KarteSeite {
+    /// gezeigtes Ziel (aus ZieleModell, wie die Zielseite)
+    var zielReise: Reise? { zielAnsicht.flatMap { ZieleModell.shared.modelle[$0]?.reise } }
+    /// gemerkte Orte des Ziels (gleiche Auswahl wie die Zielseite)
+    var zielOrte: [Ort] { zielReise.map(ZieleSeite.offen) ?? [] }
+    fileprivate var zielAnsichtBindung: Binding<String?> { $zielAnsicht }
+
+    /// Web zsFit: gemerkte Orte in den Ausschnitt, ohne Orte das Gebiet (Rahmen bb oder Umkreis r, sonst 30 km)
+    func zielZeigen() {
+        guard let z = zielReise else { return }
+        var p = zielOrte.compactMap { o -> CLLocationCoordinate2D? in
+            guard let la = o.breite, let lo = o.laenge else { return nil }
+            return CLLocationCoordinate2D(latitude: la, longitude: lo)
+        }
+        if p.isEmpty {
+            for g in z.roh["orte"]?.liste ?? [] {
+                if let bb = g["bb"]?.liste?.compactMap(\.zahl), bb.count == 4 {
+                    p += [CLLocationCoordinate2D(latitude: bb[1], longitude: bb[0]), CLLocationCoordinate2D(latitude: bb[3], longitude: bb[2])]
+                } else if let la = g["la"]?.zahl, let lo = g["lo"]?.zahl {
+                    let d = (g["r"]?.zahl ?? 30_000) / 111_000
+                    p += [CLLocationCoordinate2D(latitude: la - d, longitude: lo - d), CLLocationCoordinate2D(latitude: la + d, longitude: lo + d)]
+                }
+            }
+        }
+        if p.count == 1, let a = p.first {
+            p = [CLLocationCoordinate2D(latitude: a.latitude + 0.008, longitude: a.longitude + 0.008),
+                 CLLocationCoordinate2D(latitude: a.latitude - 0.008, longitude: a.longitude - 0.008)]
+        }
+        if !p.isEmpty { steuerung.zeigen(p) }
+    }
+}
+
+/// Zielseite → Karte: Ziel übernehmen (wartet, bis ZieleModell es geladen hat), Welt/Reisewechsel beenden die Ziel-Ansicht
+private struct KartenZielAnsicht: ViewModifier {
+    let seite: KarteSeite
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: seite.zielKarte.wrappedValue) { _, id in
+                guard let id else { return }
+                ZieleModell.shared.starten(uid: seite.uid)
+                seite.weltBindung.wrappedValue = false
+                seite.zielAnsichtBindung.wrappedValue = id
+                seite.zielKarte.wrappedValue = nil
+                seite.zielZeigen()
+            }
+            // Ziel kommt erst nach dem Umschalten an: dann einmal hinzoomen
+            .onChange(of: seite.zielReise?.id) { _, id in if id != nil { seite.zielZeigen() } }
+            .onChange(of: seite.weltBindung.wrappedValue) { _, an in if an { seite.zielAnsichtBindung.wrappedValue = nil } }
+            .onChange(of: seite.gewaehlteIdBindung.wrappedValue) { seite.zielAnsichtBindung.wrappedValue = nil }
+    }
+}
+
+/// Kopf der Karte bei gezeigtem Ziel (Web zsListHTML ctx map): Kreis in Ziel-Farbe, Name, Anzahl gemerkt, × rechts
+struct ZielKartenKopf: View {
+    let ziel: Reise
+    let gemerkt: Int
+    let schliessen: () -> Void
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(ZielFarbe.kuerzel(ziel.name))
+                .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(ZielFarbe.von(ziel.id), in: Circle())
+            VStack(alignment: .leading, spacing: 0) {
+                Text(ziel.name.isEmpty ? "Ziel" : ziel.name).font(.headline).lineLimit(1)
+                Text("Ziel · \(gemerkt) gemerkt").font(.caption).foregroundStyle(Farbe.leise)
+            }
+            Spacer(minLength: 4)
+            Button(action: schliessen) { Image(systemName: "xmark") }
+                .buttonStyle(.glass).buttonBorderShape(.circle)
+                .accessibilityLabel("Ziel schließen")
+        }
+        .padding(.leading, 8).padding(.trailing, 6).padding(.vertical, 6)
+        .glassEffect(.regular, in: Capsule())
+    }
+}
+
+/// Zielseite → Karte (Knopf „Karte“, Web zmap): Ziel-ID. Gesetzt in Hauptseiten (Reiter Karte wählen, Ziel zeigen).
+extension EnvironmentValues {
+    @Entry var zielAufKarte: (@MainActor @Sendable (String) -> Void)? = nil
 }
 
 /// Ziel „Karte an Reise und Tag öffnen“ (Reiseseite → Karte)

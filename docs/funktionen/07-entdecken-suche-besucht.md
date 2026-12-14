@@ -74,7 +74,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Liste, neues Ziel, Zielseite mit Gemerkt/Besucht, Kategorie | `07` · z* · C | ⚠️ `Gemerkt/ZieleSeite` (14.12. Aufbau wie Web): Kacheln + „Neues Ziel“; Zielseite randloses Titelbild mit Gebiet, Kapsel „Ziel · n gemerkt“/„Nur du“, runde Knöpfe, Gemerkt neueste zuerst (4 + „Alle n anzeigen“), Kategorie-Menü, × mit Rückfrage, „Reisen hierhin“. Fehlt: Knopf **Karte** (Karte kann noch kein Ziel zeigen), **Besucht auf Reisen**, Zahnrad (Ziel-Einstellungen) |
+| Liste, neues Ziel, Zielseite mit Gemerkt/Besucht, Kategorie | `07` · z* · C | ⚠️ `Gemerkt/ZieleSeite` (14.12. Aufbau wie Web): Kacheln + „Neues Ziel“; Zielseite randloses Titelbild mit Gebiet, Kapsel „Ziel · n gemerkt“/„Nur du“, runde Knöpfe, Gemerkt neueste zuerst (4 + „Alle n anzeigen“), Kategorie-Menü, × mit Rückfrage, „Reisen hierhin“. Karte kann ein Ziel zeigen (14.12., Haupt-Thread: Umgebungswert `zielAufKarte(id)` → Reiter Karte, Kopf-Kapsel mit Ziel-Kürzel, Name, „Ziel · n gemerkt“ und ×, gemerkte Orte als Lesezeichen in Ziel-Farbe, Tipp → Ortskarte, Ausschnitt wie zsFit: Orte, sonst Gebiet bb/Umkreis r/30 km; Welt oder Reisewechsel beendet die Ansicht). Fehlt: Knopf **Karte** auf der Zielseite einhängen, **Besucht auf Reisen**, Zahnrad (Ziel-Einstellungen) |
 | Liste importieren (Takeout/KML/GPX/CSV) | `07` · zimp/ziPop · C | ❌ |
 | Link/Name einfügen (Maps, Instagram, TikTok) | `07` · zLinkRender/zlkadd · C | ⚠️ `LinkMerkenFeld`: Name/Maps-Link über Apple-Suche → merken; Instagram/TikTok fehlt |
 | Ziel teilen (Mitglieder) | `07` · zShareHTML · C | ❌ prüfen |

@@ -10,6 +10,7 @@ struct Hauptseiten: View {
     @State private var reiter: Reiter = .karte
     @State private var suchZiel: OrtTreffer?
     @State private var kartenZiel: ReiseAufKarteZiel?
+    @State private var kartenZielId: String?
     /// Zähler: Reiter Karte erneut angetippt (Web tbHome) → Karte schließt Ortskarte, Bereiche, Menüs
     @State private var karteNochmal = 0
     @Environment(KontoModell.self) private var konto
@@ -24,7 +25,7 @@ struct Hauptseiten: View {
             reiter = neu
         })) {
             Tab("Karte", systemImage: "map", value: .karte) {
-                KarteSeite(uid: uid, reisen: reisen, suchZiel: $suchZiel, reiseZiel: $kartenZiel, nochmal: karteNochmal)
+                KarteSeite(uid: uid, reisen: reisen, suchZiel: $suchZiel, reiseZiel: $kartenZiel, zielKarte: $kartenZielId, nochmal: karteNochmal)
             }
             Tab("Entdecken", systemImage: "safari", value: .entdecken) {
                 EntdeckenSeite(uid: uid, reisen: reisen)
@@ -51,6 +52,11 @@ struct Hauptseiten: View {
         // Reiseseite: Knopf „Karte“, Tageskreise, Heute-Insel öffnen die Karte an der Reise/dem Tag (wie Web)
         .environment(\.reiseAufKarte, { @MainActor @Sendable id, tag in
             kartenZiel = ReiseAufKarteZiel(reise: id, tag: tag)
+            reiter = .karte
+        })
+        // Zielseite: Knopf „Karte“ (Web zmap) zeigt das Ziel auf der Karte (Gebiet + gemerkte Orte)
+        .environment(\.zielAufKarte, { @MainActor @Sendable id in
+            kartenZielId = id
             reiter = .karte
         })
         .mitteilungen(uid: uid, email: konto.email, reisen: reisen.reisen)
