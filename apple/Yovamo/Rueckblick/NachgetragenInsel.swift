@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import UniformTypeIdentifiers
 import YovamoKern
 
 /// Reiseseite einer eigenen nachgetragenen Reise (Web `rnpHTML`, Entwurf A „Checkliste“, Ferdinand 10.12.2026):
@@ -401,7 +402,7 @@ nonisolated struct FlussLayout: Layout {
 // MARK: - Orte nachtragen (B4b)
 
 /// Bereich von unten (`rnpPlHTML`): Apple-Suche, „Links oder Namen“ (eine Zeile je Ort) → Vorschau mit Haken.
-/// Dateien (Google Takeout, KML, GPX) bietet vorerst nur die Web-App.
+/// „Liste aus einer Datei“: Google Takeout, KML, GPX, CSV (Kern `OrteDatei` wie `ziParse`).
 struct OrteNachtragenBlatt: View {
     let reise: Reise
     @Environment(ReiseModell.self) private var modell: ReiseModell?
@@ -412,6 +413,9 @@ struct OrteNachtragenBlatt: View {
     @State private var sucht = false
     @State private var laeuft = false
     @State private var meldung: String?
+    @State private var datei = false
+    /// Herkunft der Datei-Liste (`imp`, z. B. „KML · Porto Tipps“), nil bei Zeilen/Suche
+    @State private var quelle: String?
 
     nonisolated struct Kandidat: Identifiable {
         let id = UUID()
@@ -466,10 +470,28 @@ struct OrteNachtragenBlatt: View {
                     .foregroundStyle(Farbe.text)
                     .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sucht)
                     if vorschau.isEmpty {
-                        Text("Listen aus Dateien (Google Takeout, KML, GPX) gehen vorerst in der Web-App. Apple Karten bietet keinen Export. Einzelne Orte: in Apple Karten „Teilen“ › „Kopieren“ und oben einfügen.")
+                        beschriftung("Liste aus einer Datei", rechts: "").padding(.top, 8)
+                        Button { datei = true } label: {
+                            HStack(spacing: 12) {
+                                SymbolKreis(symbol: "square.and.arrow.down")
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Datei wählen").foregroundStyle(Farbe.text)
+                                    Text("Google Takeout (Listen, markierte Orte), KML, GPX, CSV")
+                                        .font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").fein(13).foregroundStyle(Farbe.leise)
+                            }
+                            .padding(.horizontal, 14).padding(.vertical, 10)
+                            .background(Farbe.feld.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(sucht)
+                        Text("Apple Karten bietet keinen Export. Einzelne Orte: in Apple Karten „Teilen“ › „Kopieren“ und oben einfügen.")
                             .font(.footnote).foregroundStyle(Farbe.leise).padding(.top, 8)
                     } else {
-                        beschriftung(sucht ? "Lage wird gesucht …" : vorschau.count == 1 ? "1 Ort erkannt" : "\(vorschau.count) Orte erkannt", rechts: "Antippen zum An- oder Abwählen")
+                        beschriftung(sucht ? "Lage wird gesucht …" : vorschau.count == 1 ? "1 Ort erkannt" : "\(vorschau.count) Orte erkannt", rechts: quelle ?? "Antippen zum An- oder Abwählen")
                             .padding(.top, 8)
                         VStack(spacing: 0) {
                             ForEach($vorschau) { $k in
@@ -511,8 +533,33 @@ struct OrteNachtragenBlatt: View {
                 else { sichern([k], schliessenDanach: false) }
             }
         }
+        .fileImporter(isPresented: $datei, allowedContentTypes: Self.dateiArten) { r in
+            if case .success(let url) = r { dateiLesen(url) }
+        }
         .speicherMeldung($meldung)
         .bereich()
+    }
+
+    static let dateiArten: [UTType] = [.commaSeparatedText, .tabSeparatedText, .json, .xml, .plainText]
+        + ["kml", "gpx", "geojson"].compactMap { UTType(filenameExtension: $0) }
+
+    /// Datei lesen (`rnpFileIn` → `ziParse`) und wie „Erkennen“ in die Vorschau
+    private func dateiLesen(_ url: URL) {
+        let zugriff = url.startAccessingSecurityScopedResource()
+        defer { if zugriff { url.stopAccessingSecurityScopedResource() } }
+        guard let d = try? Data(contentsOf: url) else { meldung = "Die Datei ließ sich nicht öffnen."; return }
+        let text = String(decoding: d, as: UTF8.self)
+        switch OrteDatei.lesen(name: url.lastPathComponent, text: text) {
+        case .fehler(let f): meldung = f
+        case .orte(let q, let orte, _):
+            quelle = q
+            vorschau = orte.prefix(300).map { o in
+                var k = Kandidat(name: o.name, adresse: o.adresse, kategorie: o.kategorie, lage: o.lage)
+                k.gefunden = o.lage != nil
+                return k
+            }
+            lageSuchen()
+        }
     }
 
     private func beschriftung(_ t: String, rechts: String) -> some View {
@@ -527,11 +574,17 @@ struct OrteNachtragenBlatt: View {
     private func erkennen() {
         let zeilen = NachgetragenSeite.zeilen(text)
         guard !zeilen.isEmpty else { meldung = "Keine Orte erkannt."; return }
+        quelle = nil
         vorschau = zeilen.map { z in
             var k = Kandidat(name: z.name, lage: z.lage)
             k.gefunden = z.lage != nil
             return k
         }
+        lageSuchen()
+    }
+
+    /// Orte ohne Lage (oder ohne Adresse) nacheinander über die Apple-Suche finden (`rnpFind`)
+    private func lageSuchen() {
         sucht = true
         Task {
             for i in vorschau.indices {
@@ -571,7 +624,8 @@ struct OrteNachtragenBlatt: View {
     private func sichern(_ l: [Kandidat], schliessenDanach: Bool = true) {
         guard !l.isEmpty else { return }
         let neu = l.map { k in
-            GemerktNeu(id: ReiseBearbeiten.neueId(), eintrag: NachgetragenSeite.eintrag(name: k.name, kategorie: k.kategorie, adresse: k.adresse, lage: k.lage))
+            GemerktNeu(id: ReiseBearbeiten.neueId(), eintrag: NachgetragenSeite.eintrag(name: k.name, kategorie: k.kategorie, adresse: k.adresse, lage: k.lage,
+                                                                                        quelle: schliessenDanach ? quelle : nil))
         }
         laeuft = true
         Task {

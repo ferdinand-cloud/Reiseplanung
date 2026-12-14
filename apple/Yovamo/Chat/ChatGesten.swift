@@ -380,6 +380,76 @@ struct TagUebernehmenBlatt: View {
     }
 }
 
+// MARK: - Gruppe übernehmen
+
+/// „Gruppe übernehmen“ (chGrpTake): Reise wählen; vorhandene Orte bekommen die Gruppe, fehlende kommen in die Wunschliste
+struct GruppeUebernehmenBlatt: View {
+    let roh: JSONWert
+    let von: String
+    let vonName: String
+    let reisen: [ReiseKopf]
+    @Environment(\.dismiss) private var schliessen
+    @State private var laeuft: String?
+    @State private var ergebnis: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let ergebnis {
+                    Section { Text(ergebnis).foregroundStyle(Farbe.text) }
+                }
+                Section {
+                    ForEach(reisen) { r in
+                        Button { Task { await uebernehmen(r) } } label: {
+                            HStack {
+                                Text(r.name).foregroundStyle(Farbe.text)
+                                Spacer()
+                                if laeuft == r.id { ProgressView() }
+                            }
+                        }
+                        .disabled(laeuft != nil)
+                    }
+                } footer: {
+                    Text("Orte, die schon in der Reise sind, kommen in die Gruppe. Die anderen landen in der Wunschliste.")
+                }
+            }
+            .navigationTitle("„\(roh["gn"]?.text ?? "")“ übernehmen in …")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                }
+            }
+        }
+        .bereich()
+    }
+
+    private func uebernehmen(_ r: ReiseKopf) async {
+        guard FirebaseStart.an else { ergebnis = "Noch nicht verfügbar"; return }
+        laeuft = r.id
+        defer { laeuft = nil }
+        let m = ReiseModell()
+        m.starten(id: r.id, uid: ChatModell.shared.ich, beobachter: false)
+        defer { m.stoppen() }
+        var n = 0
+        while (m.laedt || m.reise == nil) && m.fehler == nil && n < 100 {
+            try? await Task.sleep(for: .milliseconds(100))
+            n += 1
+        }
+        guard let reise = m.reise else { ergebnis = m.fehler ?? "Reise nicht geladen."; return }
+        guard let x = ChatTeilen.gruppeUebernehmen(roh, in: reise.roh, von: von, vonName: vonName) else {
+            ergebnis = "Die Gruppe enthält keine Orte."; return
+        }
+        for a in x.aenderungen {
+            if let f = await m.aendern(a) { ergebnis = "Nicht gespeichert: \(f)"; return }
+        }
+        ergebnis = "„\(roh["gn"]?.text ?? "")“ übernommen: \(x.neu) \(x.neu == 1 ? "neuer Ort" : "neue Orte")"
+            + (x.schon > 0 ? ", \(x.schon) schon vorhanden" : "") + "."
+        try? await Task.sleep(for: .seconds(1.2))
+        schliessen()
+    }
+}
+
 // MARK: - Platzhalter abstimmen (Reisechat)
 
 /// „Platzhalter abstimmen“ im Reisechat (rcSlotPollMenu/rcSlotPoll): Platzhalter mit mindestens zwei Alternativen wählen,

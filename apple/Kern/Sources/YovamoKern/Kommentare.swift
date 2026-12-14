@@ -12,6 +12,8 @@ public struct Kommentar: Identifiable, Sendable, Hashable {
     public let antwortAuf: String
     public let antwortAn: String
     public let privat: Bool
+    /// „Auch für Freunde“ (`share`): true/false gewählt, nil = noch nicht entschieden
+    public let teilen: Bool?
 
     public init(id: String, felder d: [String: Any], privat: Bool) {
         self.id = id
@@ -23,6 +25,7 @@ public struct Kommentar: Identifiable, Sendable, Hashable {
         antwortAuf = ChatFeld.text(d["replyTo"])
         antwortAn = ChatFeld.text(d["replyToUid"])
         self.privat = privat
+        teilen = d["share"] as? Bool
     }
 
     /// echter Kommentar (kein Like/Herz/Foto-Kommentar)
