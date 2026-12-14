@@ -109,4 +109,19 @@ struct NavigationTests {
         #expect(n.map(\.id) == ["a"])
         #expect(Navigation.amWeg(w, orte: orte, art: .auto, ziel: p[5]).count == 1)
     }
+
+    @Test func oepnvAlsWeg() {
+        func h(_ n: String, _ la: Double) -> OEPNV.Halt { OEPNV.Halt(name: n, breite: la, laenge: 13, zeit: nil, gleis: n == "Hbf" ? "3" : nil) }
+        func ab(_ art: String, _ a: OEPNV.Halt, _ b: OEPNV.Halt) -> OEPNV.Abschnitt {
+            OEPNV.Abschnitt(art: art, linie: art == "WALK" ? "" : "S1", farbe: nil, textFarbe: nil, richtung: art == "WALK" ? "" : "Wannsee",
+                            betreiber: "", von: a, nach: b, dauer: 300, strecke: 0, zwischenhalte: [], verlauf: [])
+        }
+        let v = OEPNV.Verbindung(id: "v", dauer: 1500, start: nil, ende: nil, umstiege: 0, abschnitte: [
+            ab("WALK", h("Start", 52.0), h("Hbf", 52.001)), ab("SUBURBAN", h("Hbf", 52.001), h("Zoo", 52.02)), ab("WALK", h("Zoo", 52.02), h("Ziel", 52.021))])
+        let w = Navigation.ausVerbindung(v)
+        #expect(w.schritte.map(\.text) == ["Zu Fuß zu Hbf", "Einsteigen: S-Bahn S1 Richtung Wannsee an Hbf · Gleis 3", "Aussteigen an Zoo", "Zu Fuß zum Ziel", "Ziel erreicht"])
+        #expect(w.sekunden == 1500)
+        #expect(w.punkte.count == 6)
+        #expect(w.meter > 2000)
+    }
 }

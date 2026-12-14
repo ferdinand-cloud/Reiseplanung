@@ -17,6 +17,8 @@ struct NavigationVorschau: View {
                         hinweis("Ohne deinen Standort lässt sich kein Weg berechnen. Erlaube den Standort in den Einstellungen.")
                     } else if m.start == nil {
                         hinweis("Standort wird ermittelt …", laedt: true)
+                    } else if m.oepnv {
+                        oepnvListe
                     } else if let f = m.fehler[m.art] {
                         hinweis(f)
                     } else if let w = m.wege[m.art] {
@@ -47,8 +49,10 @@ struct NavigationVorschau: View {
 
     private var artenZeile: some View {
         HStack(spacing: 6) {
+            kachel("tram", m.verbindungen?.first.map { Navigation.dauer(Double($0.dauer)) } ?? (m.oepnvLaedt ? "…" : (m.oepnvFehler != nil ? "–" : "ÖPNV")),
+                   an: m.oepnv, name: "ÖPNV") { m.oepnvWaehlen() }
             ForEach(Navigation.Art.allCases) { a in
-                let an = m.art == a
+                let an = m.art == a && !m.oepnv
                 Button { withAnimation(Bewegung.ploppen) { m.artWaehlen(a) } } label: {
                     VStack(spacing: 3) {
                         Image(systemName: Self.symbol(a)).fein(18)
@@ -63,6 +67,42 @@ struct NavigationVorschau: View {
                 .accessibilityLabel("\(a.name), \(dauer(a))")
                 .accessibilityAddTraits(an ? .isSelected : [])
             }
+        }
+    }
+
+    private func kachel(_ sym: String, _ text: String, an: Bool, name: String, _ aktion: @escaping () -> Void) -> some View {
+        Button { withAnimation(Bewegung.ploppen) { aktion() } } label: {
+            VStack(spacing: 3) {
+                Image(systemName: sym).fein(18)
+                Text(text).font(.system(size: 12.5, weight: .semibold)).monospacedDigit().lineLimit(1)
+            }
+            .foregroundStyle(an ? Color.white : Farbe.text)
+            .frame(maxWidth: .infinity)
+            .frame(height: 54)
+            .background(an ? Farbe.akzent : Farbe.feld, in: RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(name), \(text)")
+        .accessibilityAddTraits(an ? .isSelected : [])
+    }
+
+    /// Verbindungen (Transitous) mit Umstiegen, Tipp wählt aus und zeigt sie auf der Karte
+    @ViewBuilder private var oepnvListe: some View {
+        if let v = m.verbindungen, !v.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(v.indices, id: \.self) { i in
+                    VerbindungZeile(v: v[i], offen: false, gewaehlt: m.verbindungWahl == i)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                        .onTapGesture { withAnimation(Bewegung.ploppen) { m.verbindungWahl = i } }
+                }
+            }
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+            Text("Fahrplan: Transitous (offene Fahrplandaten)").font(.system(size: 12)).foregroundStyle(Farbe.leise)
+        } else if let f = m.oepnvFehler {
+            hinweis(f)
+        } else {
+            hinweis("Verbindungen werden gesucht …", laedt: true)
         }
     }
 
@@ -98,7 +138,7 @@ struct NavigationVorschau: View {
     }
 
     @ViewBuilder private var optionenZeile: some View {
-        if let o = Navigation.Optionen.namen[m.art] {
+        if !m.oepnv, let o = Navigation.Optionen.namen[m.art] {
             HStack(spacing: 8) {
                 ForEach(o, id: \.0) { k in
                     let an = m.optionen.an(k.0)
