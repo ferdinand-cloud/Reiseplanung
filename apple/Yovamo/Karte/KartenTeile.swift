@@ -15,7 +15,11 @@ struct KartenKopf: View {
     let welt: Bool
     @Binding var unterwegs: Bool
     let reiseTippen: () -> Void
-    let tagTippen: () -> Void
+    /// Tage fürs Menü an der Kapsel (Ferdinand 14.12.2026, Vorschlag 1: Apple-Menü statt Bereich von unten)
+    var plan: Reise?
+    var gewaehlt: String?
+    var tagWaehlen: (String?) -> Void = { _ in }
+    var rueckblick: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 8) {
@@ -38,7 +42,9 @@ struct KartenKopf: View {
             .accessibilityLabel("Reise: \(reise?.name ?? "keine")")
 
             if !welt, reise != nil {
-                Button(action: tagTippen) {
+                Menu {
+                    tagMenue
+                } label: {
                     HStack(spacing: 8) {
                         if let n = tagNummer { TagKreis(nummer: n, groesse: 24) }
                         Text(tagText).font(.system(size: 15.5, weight: .semibold)).lineLimit(1)
@@ -47,12 +53,38 @@ struct KartenKopf: View {
                     .foregroundStyle(Farbe.text)
                     .glasKapsel(hoehe: 40)
                 }
-                .buttonStyle(.plain)
+                .menuOrder(.fixed)
                 .accessibilityLabel("Tag wählen")
             }
             Spacer(minLength: 4)
             if !welt, reise != nil {
                 ModusUmschalter(unterwegs: $unterwegs)
+            }
+        }
+    }
+
+    /// Menü „Tag wählen“ (Web daypop): oben Alle Tage · Rückblick · Teilen, darunter die Tage mit Stopps und „Heute“
+    @ViewBuilder private var tagMenue: some View {
+        if let r = plan {
+            Section {
+                Button { tagWaehlen(nil) } label: { Label("Alle Tage", systemImage: "circle.grid.cross") }
+                Button(action: rueckblick) { Label("Rückblick", systemImage: "play") }
+                ShareLink(item: r.name.isEmpty ? "Reise" : r.name) { Label("Teilen", systemImage: "paperplane") }
+            }
+            Section {
+                ForEach(r.tage) { t in
+                    let n = r.echteStopps(t.schluessel).count
+                    let fertig = r.echteStopps(t.schluessel).filter { r.erledigt($0.id) }.count
+                    let heute = t.schluessel == heuteSchluessel()
+                    Button { tagWaehlen(t.schluessel) } label: {
+                        Label {
+                            Text("Tag \(t.nummer) · \(TagesplanSeite.langesDatum(t))" + (heute ? " · Heute" : ""))
+                            Text(n == 0 ? "noch leer" : (n == 1 ? "1 Stopp" : "\(n) Stopps") + (fertig > 0 ? " · \(fertig) erledigt" : ""))
+                        } icon: {
+                            Image(systemName: t.schluessel == gewaehlt ? "checkmark" : "\(min(t.nummer, 50)).circle")
+                        }
+                    }
+                }
             }
         }
     }
@@ -453,13 +485,11 @@ struct KartenUnten: View {
     let suchen: () -> Void
     let gemerkt: () -> Void
     let tagebuch: () -> Void
-    @Binding var plusOffen: Bool
     var plusAktion: (PlusAktion) -> Void = { _ in }
     var tavi: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 10) {
-            Group {
             Button(action: tavi) {
                 Image("tavi")
                     .resizable()
@@ -512,74 +542,27 @@ struct KartenUnten: View {
             }
             .frame(height: 48)
             .glassEffect(.regular.interactive(), in: Capsule())
-            }
-            // Fächer offen: Rest der Leiste tritt zurück (Web: unscharf hinter dem Schleier)
-            .opacity(plusOffen ? 0.35 : 1)
-            .blur(radius: plusOffen ? 3 : 0)
-            .allowsHitTesting(!plusOffen)
-            Button { withAnimation(Bewegung.ploppen) { plusOffen.toggle() } } label: {
+            // Plus als Apple-Menü (Ferdinand 14.12.2026, Vorschlag 2): Karte bleibt sichtbar, kein Schleier/Fächer mehr
+            Menu {
+                Button { plusAktion(.foto) } label: { Label("Foto aufnehmen", systemImage: "camera") }
+                Button { plusAktion(.mediathek) } label: { Label("Aus Mediathek", systemImage: "photo") }
+                Button { plusAktion(.standort) } label: { Label("Standort setzen", systemImage: "mappin.and.ellipse") }
+                Button(action: suchen) { Label("Ort suchen", systemImage: "magnifyingglass") }
+            } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 19, weight: .regular))
-                    .rotationEffect(.degrees(plusOffen ? 45 : 0))
-                    .foregroundStyle(plusOffen ? Color.white : Farbe.text)
+                    .foregroundStyle(Farbe.text)
                     .frame(width: 48, height: 48)
-                    .background(plusOffen ? Farbe.text : Color.clear, in: Circle())
-                    .glassEffect(plusOffen ? .identity : .regular.interactive(), in: Circle())
+                    .glassEffect(.regular.interactive(), in: Circle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(plusOffen ? "Schließen" : "Hinzufügen: Foto, Mediathek oder Standort")
-            .overlay { PlusFaecher(offen: plusOffen) { a in withAnimation(Bewegung.ploppen) { plusOffen = false }; plusAktion(a) } }
+            .menuOrder(.fixed)
+            .accessibilityLabel("Hinzufügen: Foto, Mediathek, Standort oder Ort")
         }
     }
 }
 
 nonisolated enum PlusAktion: Equatable, Sendable { case foto, mediathek, standort }
 
-/// Plus-Fächer (Web: #addMenu.kvfan, 24-karte-v1.js kvFan): drei runde Knöpfe gleichmäßig auf dem Viertelkreis um das Plus,
-/// Foto oben, Mediathek schräg, Standort links; Beschriftung oben links neben dem Knopf (kvFanLbl). Erscheint mit Apple-Feder aus dem Plus.
-struct PlusFaecher: View {
-    let offen: Bool
-    let aktion: (PlusAktion) -> Void
-    private static let radius: CGFloat = 140
-    private static let punkte: [(PlusAktion, String, String, Double)] = [
-        (.foto, "camera", "Foto", 90), (.mediathek, "photo", "Mediathek", 135), (.standort, "mappin.and.ellipse", "Standort", 180)
-    ]
-
-    /// Rechter Rand / Mitte der Beschriftung ab Knopfmitte (Web: kvFanLbl)
-    private static func beschriftung(_ grad: Double) -> CGSize {
-        let t = (180 - grad) / 90
-        return CGSize(width: -36 - 10 * sin(2 * (grad - 90) * .pi / 180), height: -(2 + 38 * t))
-    }
-
-    var body: some View {
-        ZStack {
-            ForEach(Array(Self.punkte.enumerated()), id: \.offset) { i, p in
-                let w = p.3 * .pi / 180
-                let l = Self.beschriftung(p.3)
-                Button { aktion(p.0) } label: {
-                    Image(systemName: p.1).fein(22).foregroundStyle(Farbe.text)
-                        .frame(width: 56, height: 56)
-                        .glassEffect(.regular.interactive(), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(p.2)
-                .overlay {
-                    // Breite 0, rechtsbündig: der Text endet an der Knopfmitte und wird dann verschoben
-                    Text(p.2).font(.system(size: 16)).foregroundStyle(Farbe.text)
-                        .fixedSize()
-                        .frame(width: 0, height: 0, alignment: .trailing)
-                        .offset(x: l.width, y: l.height)
-                        .allowsHitTesting(false)
-                }
-                .offset(x: offen ? Self.radius * cos(w) : 0, y: offen ? -Self.radius * sin(w) : 0)
-                .scaleEffect(offen ? 1 : 0.3)
-                .opacity(offen ? 1 : 0)
-                .animation(Bewegung.ploppen.delay(offen ? Double(i) * 0.035 : 0), value: offen)
-                .allowsHitTesting(offen)
-            }
-        }
-    }
-}
 
 // MARK: Suche · Gemerkt · Plan (07–10)
 
@@ -779,59 +762,6 @@ struct RundBeschriftet: LabelStyle {
     }
 }
 
-// MARK: Tag wählen (02)
-
-/// „Tag wählen“: runde Knöpfe Alle Tage · Rückblick · Teilen, darunter die Tage (Web: catPop .dp-isl)
-struct KartenTagWahl: View {
-    let reise: Reise
-    @Binding var gewaehlt: String?
-    let beobachter: Bool
-    @Environment(\.dismiss) private var schliessen
-    @State private var rueckblick = false
-
-    var body: some View {
-        VStack(spacing: 0) {
-            BereichKopf(titel: "Tag wählen")
-            HStack(alignment: .top, spacing: 30) {
-                Button { gewaehlt = nil; schliessen() } label: { Label("Alle Tage", systemImage: "circle.grid.cross") }
-                    .labelStyle(RundBeschriftet()).buttonStyle(.plain)
-                Button { rueckblick = true } label: { Label("Rückblick", systemImage: "play") }
-                    .labelStyle(RundBeschriftet()).buttonStyle(.plain)
-                ShareLink(item: reise.name.isEmpty ? "Reise" : reise.name) { Label("Teilen", systemImage: "paperplane") }
-                    .labelStyle(RundBeschriftet()).buttonStyle(.plain)
-            }
-            .padding(.vertical, 10)
-            List {
-                ForEach(reise.tage) { t in
-                    let n = reise.echteStopps(t.schluessel).count
-                    let fertig = reise.echteStopps(t.schluessel).filter { reise.erledigt($0.id) }.count
-                    Button { gewaehlt = t.schluessel; schliessen() } label: {
-                        HStack(spacing: 12) {
-                            TagKreis(nummer: t.nummer, groesse: 32)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(TagesplanSeite.langesDatum(t)).font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
-                                Text(n == 0 ? "noch leer" : (n == 1 ? "1 Stopp" : "\(n) Stopps") + (fertig > 0 ? " · \(fertig) erledigt" : ""))
-                                    .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
-                            }
-                            Spacer()
-                            if t.schluessel == heuteSchluessel() {
-                                Text("Heute").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.akzent)
-                                    .padding(.horizontal, 8).frame(height: 22).background(Farbe.akzent.opacity(0.12), in: Capsule())
-                            }
-                        }
-                    }
-                    .listRowBackground(t.schluessel == gewaehlt ? Farbe.feld : Color.clear)
-                }
-            }
-            .listStyle(.plain)
-        }
-        .bereich()
-        .sheet(isPresented: $rueckblick) {
-            NavigationStack { ReiseRueckblickSeite(reise: reise, beobachter: beobachter) }
-        }
-    }
-}
-
 // MARK: Karten-Menü (12)
 
 /// „Karte“: oben 3D-Ansicht · Tagesroute · Privatsphäre · Freunde, darunter „Auf der Karte“ (Web: #layers)
@@ -873,16 +803,16 @@ struct KartenEbenenBlatt: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .top) {
+                        schalter("view.3d", "3D-Ansicht", Binding(get: { dreiD }, set: { an in dreiD = an; steuerung?.dreiD(an) }), grund: Farbe.feld)
+                            .overlay(alignment: .top) { schloss }
+                        if tag != nil, let tagesroute {
+                            werkzeug("scope", "Tagesroute") { schliessen(); tagesroute() }
+                        }
                         // Privatsphäre-Modus (Web ghostBtn/k2ghost): nur angemeldet; an = Standort mit niemandem teilen
                         if freunde {
                             schalter("eye.slash", "Privatsphäre", Binding(get: { MitreisendeStandort.shared.geist },
                                                                          set: { MitreisendeStandort.shared.geistSetzen($0) }), grund: Farbe.feld)
                                 .frame(maxWidth: .infinity)
-                        }
-                        schalter("view.3d", "3D-Ansicht", Binding(get: { dreiD }, set: { an in dreiD = an; steuerung?.dreiD(an) }), grund: Farbe.feld)
-                            .overlay(alignment: .top) { schloss }
-                        if tag != nil, let tagesroute {
-                            werkzeug("scope", "Tagesroute") { schliessen(); tagesroute() }
                         }
                         if freunde { FreundeWerkzeug().frame(maxWidth: .infinity) } else { oben("person.2", "Freunde") }
                     }

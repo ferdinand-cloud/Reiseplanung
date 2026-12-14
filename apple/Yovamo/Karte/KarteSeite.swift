@@ -45,7 +45,6 @@ struct KarteSeite: View {
     /// Tag, der nach dem Laden einer anderen Reise gelten soll (.some(nil) = alle Tage)
     @State private var wartenderTag: String??
     /// Plus-Fächer offen (Web: #addMenu.kvfan); Karte dahinter unscharf, Tipp daneben schließt
-    @State private var plusOffen = false
     /// Sichtbare Breite der Karte in Metern (für Sammelkreise in der Welt), gesetzt nach jeder Kamerabewegung
     @State private var kartenBreiteM: Double = 20_000_000
     @State private var mediathekOffen = false
@@ -55,6 +54,9 @@ struct KarteSeite: View {
     @State private var markiert: MarkierterPunkt?
     /// Meldung unten mit Rückgängig (Verschieben)
     @State private var meldung: UntenMeldung?
+    /// Navigation: offene Vorschau (eigene Kopie, damit andere Blätter erst schließen können) und Norden oben
+    @State private var navZiel: NavigationModell.Ziel?
+    @State private var navNorden = false
     /// Tageslinie im Fenster (Kartenpunkt hineinziehen) und Einfügestelle während des Ziehens
     @State private var linienRahmen: CGRect = .zero
     @State private var einfuegeStelle: Int?
@@ -105,14 +107,6 @@ struct KarteSeite: View {
                 .overlay(alignment: .top) { kopfleiste }
                 .overlay(alignment: .leading) { tageslinie }
                 .overlay(alignment: .bottomTrailing) { kartenKnoepfe }
-                .overlay {
-                    if plusOffen {
-                        Rectangle().fill(.ultraThinMaterial)
-                            .ignoresSafeArea()
-                            .onTapGesture { withAnimation(Bewegung.ploppen) { plusOffen = false } }
-                            .transition(.opacity)
-                    }
-                }
                 .safeAreaInset(edge: .bottom) { untenLeiste }
                 .toolbarVisibility(.hidden, for: .navigationBar)
                 .navigationDestination(for: ReiseWeg.self) { w in
@@ -166,9 +160,7 @@ struct KarteSeite: View {
                 try? await Task.sleep(for: .milliseconds(600))
                 switch vorschauStart {
                 case "reise-menue": blatt = .reiseMenue
-                case "tag-waehlen": blatt = .tagWaehlen
                 case "ebenen": blatt = .ebenen
-                case "plus": plusOffen = true
                 case "tavi": blatt = .tavi
                 case "suche": bereich = .suche
                 case "gemerkt": bereich = .gemerkt
@@ -331,11 +323,13 @@ struct KarteSeite: View {
             .sheet(item: $haltestelle) { h in
                 HaltestelleBlatt(station: h).presentationDetents([.height(h.linien.isEmpty ? 190 : 230)])
             }
+            .modifier(KartenNavigation(seite: self))
     }
 
     /// Was die Karte zeichnet (Werte, damit nur bei Änderung neu gezeichnet wird)
     private var inhalt: KartenInhalt {
         var i = KartenInhalt()
+        navLinien(&i)
         guard !welt, let r = modell.reise else { return i }
         typealias K = KartenInhalt.Koord
         var gesehen = Set<String>()
@@ -410,6 +404,10 @@ struct KarteSeite: View {
                 m.append(.init(id: "r|\(p.alt(jetzt: t) ? 1 : 0)|\(p.uid)", lage: K(breite: p.breite, laenge: p.laenge)))
             }
         }
+        let nav = NavigationModell.shared
+        if nav.laeuft, let p = nav.start {
+            m.append(.init(id: "n|\(navNorden ? Int(nav.richtung.rounded()) : 0)", lage: K(breite: p.breite, laenge: p.laenge)))
+        }
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
         if let p = markiert { m.append(.init(id: "m|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge))) }
         // Flugzeug in der Mitte des Bogens (Web fl-pl), Richtung im Schlüssel
@@ -483,6 +481,17 @@ struct KarteSeite: View {
                 .foregroundStyle(Farbe.loeschen)
                 .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
                 .offset(y: -14))
+        case "n":
+            // eigener Standort in der Navigation: blauer Kreis mit Pfeil (bei Norden oben in Fahrtrichtung gedreht)
+            let grad = teile.count > 1 ? Double(teile[1]) ?? 0 : 0
+            return AnyView(Image(systemName: "location.north.fill")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(.white)
+                .rotationEffect(.degrees(grad))
+                .frame(width: 34, height: 34)
+                .background(Farbe.akzent, in: Circle())
+                .overlay(Circle().stroke(.white, lineWidth: 3))
+                .shadow(color: .black.opacity(0.25), radius: 3, y: 1))
         case "r":
             if let p = MitreisendeStandort.shared.liste.first(where: { $0.uid == (teile.count > 2 ? teile[2] : "") }) {
                 return AnyView(MitreisenderMarke(position: p))
@@ -552,7 +561,6 @@ struct KarteSeite: View {
         markiert = nil
         suchZiel = nil
         withAnimation(Bewegung.bereich) {
-            plusOffen = false
             planOffen = false
         }
         if !pfad.isEmpty { pfad = NavigationPath() }
@@ -745,9 +753,12 @@ struct KarteSeite: View {
     private var kopfleiste: some View {
         KartenKopf(reise: kopf, tagNummer: modell.reise?.tage.first { $0.schluessel == tag }?.nummer,
                    tagText: tagKurz, welt: welt, unterwegs: $unterwegs,
-                   reiseTippen: { blatt = .reiseMenue }, tagTippen: { blatt = .tagWaehlen })
+                   reiseTippen: { blatt = .reiseMenue },
+                   plan: modell.reise, gewaehlt: tag, tagWaehlen: { tag = $0 }, rueckblick: { blatt = .rueckblick })
             .padding(.horizontal, 12)
             .padding(.top, 4)
+            .opacity(NavigationModell.shared.laeuft ? 0 : 1)
+            .allowsHitTesting(!NavigationModell.shared.laeuft)
     }
 
     private var tagKurz: String {
@@ -760,7 +771,7 @@ struct KarteSeite: View {
     // MARK: Links: Tageslinie
 
     @ViewBuilder private var tageslinie: some View {
-        if !welt, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
+        if !welt, !NavigationModell.shared.laeuft, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
             TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
                        hinzufuegen: { bereich = .suche }, ortTippen: { o in auswahl = o.id }, einfuegeStelle: einfuegeStelle,
                        versatz: $linienVersatz)
@@ -791,6 +802,8 @@ struct KarteSeite: View {
         }
         .padding(.trailing, 12)
         .padding(.bottom, 12)
+        .opacity(NavigationModell.shared.laeuft ? 0 : 1)
+        .allowsHitTesting(!NavigationModell.shared.laeuft)
     }
 
     /// Plus-Fächer (Web: camshot · libpick · locset)
@@ -842,9 +855,11 @@ struct KarteSeite: View {
     private var untenLeiste: some View {
         KartenUnten(gemerktZahl: modell.reise.map { r in r.orte.values.filter { r.tag(von: $0.id) == nil && !$0.istPlatzhalter }.count } ?? 0,
                     suchen: { bereich = .suche }, gemerkt: { bereich = .gemerkt }, tagebuch: { bereich = .plan },
-                    plusOffen: $plusOffen, plusAktion: plusAktion, tavi: { blatt = .tavi })
+                    plusAktion: plusAktion, tavi: { blatt = .tavi })
             .padding(.horizontal, 12)
             .padding(.bottom, 6)
+            .opacity(NavigationModell.shared.laeuft ? 0 : 1)
+            .allowsHitTesting(!NavigationModell.shared.laeuft)
     }
 }
 
@@ -858,7 +873,7 @@ enum KartenBereichArt: String, Identifiable, CaseIterable {
 
 /// Weitere Blätter der Kartenseite
 enum KartenBlatt: String, Identifiable {
-    case reiseMenue, tagWaehlen, ebenen, neueReise, tavi
+    case reiseMenue, rueckblick, ebenen, neueReise, tavi
     var id: String { rawValue }
 }
 
@@ -922,10 +937,9 @@ private struct KartenBlaetterInnen: ViewModifier {
                             welt: { seite.weltBindung.wrappedValue = true },
                             oeffnen: { w in seite.pfadBindung.wrappedValue.append(w) },
                             neueReise: { seite.blattBindung.wrappedValue = .neueReise })
-        case .tagWaehlen:
+        case .rueckblick:
             if let r = seite.reiseModell.reise {
-                KartenTagWahl(reise: r, gewaehlt: seite.tagBindung, beobachter: seite.istBeobachter)
-                    .environment(seite.reiseModell)
+                NavigationStack { ReiseRueckblickSeite(reise: r, beobachter: seite.istBeobachter) }
             }
         case .ebenen:
             KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag, freunde: seite.vorschau == nil,
@@ -973,4 +987,84 @@ nonisolated struct ReiseAufKarteZiel: Equatable, Sendable {
 /// Gewählte Leihrad-Station (Blatt)
 struct LeihradWahl: Identifiable {
     let id: String
+}
+
+// MARK: Navigation (Web 15-blatt-navigation.js)
+
+extension KarteSeite {
+    /// Weg der Vorschau (gewählt blau, andere grau gestrichelt) bzw. der laufenden Führung
+    fileprivate func navLinien(_ i: inout KartenInhalt) {
+        typealias K = KartenInhalt.Koord
+        let n = NavigationModell.shared
+        if n.laeuft, let w = n.fuehrung {
+            i.linien.append(.init(id: "nav", farbe: 0x4F74B3, art: .weg, punkte: w.punkte.map { K(breite: $0.breite, laenge: $0.laenge) }))
+        } else if navZiel != nil, let alle = n.wege[n.art] {
+            let g = min(n.gewaehlt[n.art] ?? 0, alle.count - 1)
+            for (k, w) in alle.enumerated() where k != g {
+                i.linien.append(.init(id: "nav\(k)", farbe: 0x8E8E93, art: .wegGestrichelt, punkte: w.punkte.map { K(breite: $0.breite, laenge: $0.laenge) }))
+            }
+            if g >= 0, g < alle.count {
+                i.linien.append(.init(id: "nav", farbe: 0x4F74B3, art: .weg, punkte: alle[g].punkte.map { K(breite: $0.breite, laenge: $0.laenge) }))
+            }
+        }
+    }
+
+    fileprivate var navZielBindung: Binding<NavigationModell.Ziel?> { $navZiel }
+    fileprivate var navNordenBindung: Binding<Bool> { $navNorden }
+
+    /// Vorschau angefordert: offene Blätter und Seiten schließen, dann die Vorschau zeigen
+    fileprivate func navAngefordert(_ z: NavigationModell.Ziel?) {
+        guard let z else { navZiel = nil; return }
+        let offen = blatt != nil || bereich != nil || ortBlatt != nil || etappe != nil || suchZiel != nil || haltestelle != nil
+            || leihradStation != nil || bezirkOffen != nil || markiert != nil
+        blatt = nil; bereich = nil; ortBlatt = nil; etappe = nil; suchZiel = nil; haltestelle = nil
+        leihradStation = nil; bezirkOffen = nil; markiert = nil
+        if !pfad.isEmpty { pfad = NavigationPath() }
+        Task {
+            if offen { try? await Task.sleep(for: .milliseconds(450)) }
+            if NavigationModell.shared.ziel == z { navZiel = z }
+        }
+    }
+
+    fileprivate func navKamera() {
+        let n = NavigationModell.shared
+        if n.laeuft, let p = n.start {
+            steuerung.fuehren(CLLocationCoordinate2D(latitude: p.breite, longitude: p.laenge),
+                              richtung: navNorden ? 0 : n.richtung, geneigt: !navNorden)
+        } else if navZiel != nil, let w = n.weg {
+            steuerung.zeigen(w.punkte.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) })
+        }
+    }
+
+    fileprivate func navAbhaken(_ ort: String) {
+        Task {
+            if let f = await modell.aendern(.erledigt(ort: ort, an: true)) { meldung = UntenMeldung(f, fehler: true) }
+            else { meldung = UntenMeldung("Abgehakt", symbol: "checkmark") }
+        }
+    }
+}
+
+private struct KartenNavigation: ViewModifier {
+    let seite: KarteSeite
+
+    func body(content: Content) -> some View {
+        let n = NavigationModell.shared
+        content
+            .overlay {
+                if n.laeuft {
+                    NavigationFuehrung(norden: seite.navNordenBindung,
+                                       abhaken: seite.reiseModell.darfSchreiben ? { o in seite.navAbhaken(o) } : nil)
+                        .transition(.opacity)
+                }
+            }
+            .onChange(of: n.ziel) { _, z in seite.navAngefordert(z) }
+            .onChange(of: n.weg) { seite.navKamera() }
+            .onChange(of: n.start) { if n.laeuft { seite.navKamera() } }
+            .onChange(of: n.laeuft) { seite.navKamera() }
+            .onChange(of: seite.navNordenBindung.wrappedValue) { seite.navKamera() }
+            .sheet(item: seite.navZielBindung, onDismiss: { NavigationModell.shared.schliessen() }) { _ in
+                NavigationVorschau(los: { NavigationModell.shared.los() })
+                    .bereich(karteFrei: true)
+            }
+    }
 }
