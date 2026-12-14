@@ -62,6 +62,8 @@ struct KarteSeite: View {
     @State private var lageKamera: LetzteLage.Kamera?
     @State private var lageGeprueft = false
     @Environment(\.scenePhase) private var phase
+    /// Flug angetippt (Web flPop)
+    @State private var flugOffen: Flug?
     /// Tageslinie geblättert (Web kvOff)
     @State private var linienVersatz = 0
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
@@ -117,6 +119,14 @@ struct KarteSeite: View {
                         if let bild { fotoAufgenommen(bild) }
                     }
                     .ignoresSafeArea()
+                }
+                .sheet(item: $flugOffen) { f in
+                    FlugBlatt(flug: f, imPlan: modell.reise?.tage.contains { $0.schluessel == f.abTag } == true) {
+                        flugOffen = nil
+                        welt = false
+                        tag = f.abTag
+                    }
+                    .presentationDetents([.height(250)])
                 }
                 .sheet(item: $markiert) { p in
                     MarkierterPunktBlatt(punkt: p, modell: modell, tag: tag) { f in plusStand = f }
@@ -285,6 +295,10 @@ struct KarteSeite: View {
                                       punkte: l.map { K(breite: $0.latitude, laenge: $0.longitude) }))
             }
         }
+        // Flüge der Reise als Bogen (Web flSet: am gewählten Tag bzw. alle bei „Alle Tage“)
+        for f in sichtbareFluege {
+            i.linien.append(.init(id: "fl|\(f.flug.id)", farbe: 0x17212C, art: .flug, punkte: f.bogen))
+        }
         if let v = weg {
             for (n, a) in v.abschnitte.enumerated() where !a.verlauf.isEmpty {
                 i.linien.append(.init(id: "v\(n)", farbe: UInt32(a.farbe ?? "6E6E73", radix: 16) ?? 0x6E6E73,
@@ -317,6 +331,11 @@ struct KarteSeite: View {
         }
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
         if let p = markiert { m.append(.init(id: "m|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge))) }
+        // Flugzeug in der Mitte des Bogens (Web fl-pl), Richtung im Schlüssel
+        for f in sichtbareFluege where f.bogen.count > 2 {
+            let mi = f.bogen.count / 2
+            m.append(.init(id: "p|\(Int(f.richtung.rounded()))|\(f.flug.id)", lage: f.bogen[mi]))
+        }
         return m
     }
 
@@ -367,6 +386,15 @@ struct KarteSeite: View {
                 .overlay(Circle().stroke(Farbe.akzent, lineWidth: 2.5))
                 .shadow(color: .black.opacity(0.18), radius: 4, y: 1)
                 .padding(6))
+        case "p":
+            // Flugzeug auf dem Flugbogen, in Flugrichtung gedreht (Web flplane)
+            let grad = teile.count > 1 ? Double(teile[1]) ?? 0 : 0
+            return AnyView(Image(systemName: "airplane")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Farbe.text)
+                .shadow(color: .white, radius: 1.5)
+                .rotationEffect(.degrees(grad - 90))
+                .padding(10))
         case "m":
             // Nadel des markierten Punkts (Web lpMark)
             return AnyView(Image(systemName: "mappin")
@@ -407,6 +435,9 @@ struct KarteSeite: View {
             if let g = weltGruppen.first(where: { $0.first?.id == erster }) {
                 steuerung.zeigen(g.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) })
             }
+        case "p":
+            let fid = teile.count > 2 ? teile[2] : ""
+            flugOffen = modell.reise?.fluege.first { $0.id == fid }
         case "f":
             if let g = FreundeStandort.shared.gruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
                 FreundeStandort.shared.offen = FreundeStandort.Offen(hier: g.mitglieder.map(\.uid))
@@ -522,6 +553,15 @@ struct KarteSeite: View {
         if let c = lageKamera { steuerung.kameraSetzen(c); return }
         let p = inhalt.stopps.map { CLLocationCoordinate2D(latitude: $0.lage.breite, longitude: $0.lage.laenge) }
         steuerung.zeigen(p)
+    }
+
+    /// Flüge mit Bogen: am gewählten Tag (Abflug oder Ankunft), ohne Tag alle
+    private var sichtbareFluege: [FlugBogen] {
+        guard !welt, let r = modell.reise else { return [] }
+        return r.fluege.compactMap { f in
+            guard tag == nil || f.abTag == tag || f.anTag == tag, let a = f.von?.lage, let b = f.nach?.lage else { return nil }
+            return FlugBogen(flug: f, von: a, nach: b)
+        }
     }
 
     /// Web lstSave: Reise, Tag, Welt, Ausschnitt

@@ -25,6 +25,7 @@ nonisolated struct KartenInhalt: Equatable, Sendable {
         case wegGestrichelt   // zu Fuß/Rad: gestrichelt in der Tagesfarbe
         case fahrt        // ÖPNV-Fahrt in Linienfarbe
         case fussweg      // Fußweg einer Verbindung, grau gestrichelt
+        case flug         // Flug: Großkreisbogen, dunkel gestrichelt (Web fl-line)
     }
     nonisolated struct Linie: Equatable, Sendable {
         let id: String
@@ -379,6 +380,7 @@ struct MapLibreKarte: UIViewRepresentable {
             static let fahrtRand = "yv-fahrt-rand"
             static let fahrt = "yv-fahrt"
             static let fussweg = "yv-fussweg"
+            static let flug = "yv-flug"
         }
 
         func ebenenAnlegen(_ stil: MLNStyle) {
@@ -406,7 +408,8 @@ struct MapLibreKarte: UIViewRepresentable {
                 linie(Ebene.wegStrich, art: [KartenInhalt.LinienArt.wegGestrichelt.rawValue], farbe: farbe, breite: 3.5, strich: [0.6, 1.8]),
                 linie(Ebene.fahrtRand, art: [KartenInhalt.LinienArt.fahrt.rawValue], farbe: NSExpression(forConstantValue: UIColor.white), breite: 7.5),
                 linie(Ebene.fahrt, art: [KartenInhalt.LinienArt.fahrt.rawValue], farbe: farbe, breite: 5),
-                linie(Ebene.fussweg, art: [KartenInhalt.LinienArt.fussweg.rawValue], farbe: NSExpression(forConstantValue: UIColor(hex: 0x7E8088)), breite: 3, strich: [0.6, 2])
+                linie(Ebene.fussweg, art: [KartenInhalt.LinienArt.fussweg.rawValue], farbe: NSExpression(forConstantValue: UIColor(hex: 0x7E8088)), breite: 3, strich: [0.6, 2]),
+                linie(Ebene.flug, art: [KartenInhalt.LinienArt.flug.rawValue], farbe: NSExpression(forConstantValue: UIColor.label), breite: 1.8, strich: [3, 2.5], deckkraft: 0.55)
             ]
             for l in ebenen {
                 if let namen { stil.insertLayer(l, below: namen) } else { stil.addLayer(l) }

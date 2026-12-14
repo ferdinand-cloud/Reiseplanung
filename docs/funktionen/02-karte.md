@@ -85,7 +85,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Ort der Orte-Ebene (Café …) | Ortskarte „Ort der Karte“ mit **Merken**, **Zur Planung**, Route, Fotos, Mehr, Unterkunft | `14` · poiCard · C | ⚠️ prüfen (`OrteEbene`) |
 | Haltestelle | Abfahrten, Linien, „Hinlaufen“ (Navigation zur Station) | `14` · stationLine/depopen/navsub · C | ⚠️ prüfen |
 | Leihrad-Station | Räder/Plätze live, Aktualisieren | `15` · cbCard · C | ❌ |
-| Flug (Linie) | Flug-Pop-up „Im Tagesplan zeigen“ | `13` · flday · C | ❌ |
+| Flug (Linie) | Flug-Pop-up „Im Tagesplan zeigen“ | `13` · flday · C | ⚠️ Flüge als gestrichelter Großkreisbogen mit Flugzeug (am Tag bzw. alle bei „Alle Tage“); Tipp aufs Flugzeug = Blatt mit Strecke, Zeiten, Nummer, **Im Tagesplan zeigen** (`Karte/FlugAufKarte`); Tipp auf den Bogen selbst noch nicht |
 | Freund | Freund-Karte (08) | `23` · C | ✅ |
 | Tipp auf leere Karte | schließt Ortskarte/Menüs | `10` · C | ✅ |
 
@@ -174,6 +174,6 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 5. Ortskarte „Mehr“-Menü vollständig (Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Webseite/Telefon, Löschen) – ⚠️
 6. Karten-Menü: ~~Filter ⌄ für ÖPNV-Verkehrsmittel, Gemerkt-Kategorien, Cafés-Kategorien~~ gebaut; 3D-Schloss gebaut (14.12.); offen: ÖPNV-Linien einzeln, Bezirke/Bezirk hervorheben – ⚠️
 7. Etappen-Menü: Routenoptionen, Linie festlegen, Wegpunkte – ❌
-8. Kartenpunkte: Haltestelle (Abfahrten, Hinlaufen), Leihrad-Station, Flug-Pop-up, Ort der Orte-Ebene vollständig – ⚠️/❌
+8. Kartenpunkte: Haltestelle (Abfahrten, Hinlaufen), Leihrad-Station, ~~Flug-Pop-up~~ (gebaut 14.12., `Karte/FlugAufKarte`), Ort der Orte-Ebene vollständig – ⚠️/❌
 9. ~~Erneut auf Reiter Karte schließt alles~~ gebaut (`KarteSeite.allesSchliessen`)
 10. ~~Kompass: rechts über den Kartenknöpfen, Tipp = Norden und flach~~ ✅ 14.12. (`MapLibreKarte` kompass), erscheint gedreht oder gekippt
