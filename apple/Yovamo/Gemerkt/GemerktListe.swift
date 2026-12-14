@@ -28,6 +28,16 @@ struct GemerktListe: View {
     @State private var weitererBesuch: Ort?
     /// Filter „Gruppe“ (Web `wfilt` g:…), leer = alle
     @State private var gruppeFilter = ""
+    /// Filter „Liste“ (Web `activeList`, `inList`): leer = alle, "none" = ohne Liste
+    @State private var listeFilter = ""
+    /// Listen der Reise (`lists`), Name wie `lstNm` („Wunschliste“ heißt „Gemerkt“)
+    private var listen: [(id: String, name: String)] {
+        (aktuell.roh["lists"]?.liste ?? []).compactMap { l in
+            guard let id = l["id"]?.text, !id.isEmpty else { return nil }
+            let n = l["name"]?.text ?? ""
+            return (id, id == "l_main" && n == "Wunschliste" ? "Gemerkt" : (n.isEmpty ? "Liste" : n))
+        }
+    }
     @State private var sucheOffen = false
     @State private var verteilenOffen = false
     @State private var zieleOffen = false
@@ -52,7 +62,8 @@ struct GemerktListe: View {
     private func basis(_ s: GemerktStand) -> [Ort] { aktuell.gemerkt(s).filter { Gemerkt.passt($0, suche: suche) } }
     private func gefiltert(_ s: GemerktStand) -> [Ort] {
         basis(s).filter { (kategorien.isEmpty || kategorien.contains($0.kategorie))
-            && (gruppeFilter.isEmpty || aktuell.gruppenIds($0).contains(gruppeFilter)) }
+            && (gruppeFilter.isEmpty || (gruppeFilter == "none" ? aktuell.gruppenIds($0).isEmpty : aktuell.gruppenIds($0).contains(gruppeFilter)))
+            && (listeFilter.isEmpty || ($0.roh["list"]?.text.flatMap { $0.isEmpty ? nil : $0 } ?? "none") == listeFilter) }
     }
 
     var body: some View {
@@ -271,6 +282,15 @@ struct GemerktListe: View {
                     Picker("Filter: Gruppe", selection: $gruppeFilter) {
                         Text("Alle Gruppen").tag("")
                         ForEach(aktuell.gruppen) { g in Text(g.name).tag(g.id) }
+                        Text("Ohne Gruppe").tag("none")
+                    }
+                    .pickerStyle(.menu)
+                }
+                if !listen.isEmpty {
+                    Picker("Filter: Liste", selection: $listeFilter) {
+                        Text("Alle Listen").tag("")
+                        ForEach(listen, id: \.id) { l in Text(l.name).tag(l.id) }
+                        Text("Ohne Liste").tag("none")
                     }
                     .pickerStyle(.menu)
                 }
@@ -421,11 +441,11 @@ struct GemerktListe: View {
 
     @ViewBuilder private var leer: some View {
         if gefiltert(stand).isEmpty {
-            if !suche.isEmpty || !kategorien.isEmpty || !gruppeFilter.isEmpty {
+            if !suche.isEmpty || !kategorien.isEmpty || !gruppeFilter.isEmpty || !listeFilter.isEmpty {
                 ContentUnavailableView {
                     Label("Nichts gefunden", systemImage: "magnifyingglass")
                 } actions: {
-                    Button("Filter zurücksetzen") { suche = ""; kategorien = []; gruppeFilter = "" }
+                    Button("Filter zurücksetzen") { suche = ""; kategorien = []; gruppeFilter = ""; listeFilter = "" }
                 }
             } else {
                 switch stand {
