@@ -536,6 +536,8 @@ extension ReiseBearbeiten {
             flugLoeschen(&o, id)
         case .loeschen:
             if !(o["arch"]?.istWahr ?? false) { o["arch"] = .zahl(jetzt.rounded()) }
+        case .wiederherstellen:
+            o["arch"] = nil
         case .titelbild(let f, let b):
             let col = o["cover"]?["col"]
             if let f, !f.isEmpty {

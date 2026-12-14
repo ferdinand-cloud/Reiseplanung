@@ -153,6 +153,8 @@ struct EntdeckenSeite: View {
     @AppStorage("entdecken.quelle") private var quelleRoh = EntdeckenListe.Quelle.alle.rawValue
     /// gewählte Reise (Vorschläge in deren Gebiet) oder leer = „Inspiration“ (ortsunabhängig), wie dcScope
     @AppStorage("entdecken.reise") private var reiseWahl = ""
+    /// „Freunde nach Tipps fragen“ (askopen) → Blatt des Chat-Threads
+    @State private var tippsOffen = false
     @State private var mitte: (Double, Double)?
     @State private var kategorien: Set<String> = []
     @State private var aktuell: String?
@@ -323,6 +325,12 @@ struct EntdeckenSeite: View {
                 Text(leerText).font(.system(size: 15)).foregroundStyle(Farbe.text).multilineTextAlignment(.center)
                 if !kategorien.isEmpty {
                     Button("Alle Kategorien") { kategorien = [] }.buttonStyle(.glass)
+                } else if let r = gebietsReisen.first(where: { $0.id == reiseWahl }) {
+                    // wie die Web-App bei leerer Reise: Inspiration und „Freunde nach Tipps fragen“
+                    Button("Inspiration") { reiseWahl = "" }.buttonStyle(.glass)
+                    Button { tippsOffen = true } label: { Label("Freunde nach Tipps fragen", systemImage: "bubble.left.and.text.bubble.right") }
+                        .buttonStyle(.glass)
+                        .sheet(isPresented: $tippsOffen) { TippsHolenBlatt(name: r.name.isEmpty ? "Reise" : r.name) }
                 }
                 if let f = modell.fehler { Text(f).font(.system(size: 13)).foregroundStyle(Farbe.leise) }
             }
@@ -335,7 +343,11 @@ struct EntdeckenSeite: View {
         switch quelle {
         case .abos: return "Noch keine Abos. Abonnierst du Creator, erscheinen ihre öffentlichen Beiträge hier."
         case .freunde: return kreis.freunde.isEmpty ? "Noch keine Freunde. Sind Freunde da, erscheinen ihre veröffentlichten Orte hier." : "Deine Freunde haben noch nichts veröffentlicht."
-        case .alle: return "Noch keine Vorschläge."
+        case .alle:
+            if let r = gebietsReisen.first(where: { $0.id == reiseWahl }) {
+                return "Für „\(r.name.isEmpty ? "Reise" : r.name)“ gibt es noch keine Vorschläge. Schau unter „Inspiration“."
+            }
+            return "Noch keine Vorschläge."
         }
     }
 }
