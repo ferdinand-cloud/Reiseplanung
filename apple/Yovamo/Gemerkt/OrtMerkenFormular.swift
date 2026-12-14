@@ -20,6 +20,7 @@ struct OrtMerkenFormular: View {
     @State private var notiz = ""
     @State private var fehler: String?
     @State private var laeuft = false
+    @State private var karteOffen = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -42,6 +43,7 @@ struct OrtMerkenFormular: View {
                         .textContentType(.fullStreetAddress)
                     TextField("Google-Maps-Link oder 40.7580, -73.9855", text: $lageText)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Button { karteOffen = true } label: { Label("Auf der Karte wählen", systemImage: "map") }
                 } header: { Text("Adresse und Lage (optional)") } footer: {
                     Text("Ohne Lage sucht die App die Adresse auf der Karte.")
                 }
@@ -59,6 +61,15 @@ struct OrtMerkenFormular: View {
         }
         .bereich()
         .onAppear { if liste.isEmpty { liste = listen.first?.id ?? "" } }
+        .sheet(isPresented: $karteOffen) {
+            KarteWaehlenBlatt(start: startLage) { l in lageText = String(format: "%.6f, %.6f", l.breite, l.laenge) }
+        }
+    }
+
+    /// Start der Karte: Lage aus dem Feld, sonst Mitte der Umgebung (Ziel/Tag)
+    private var startLage: Lage? {
+        if case .lage(let l) = OrtEingabe.lage(lageText) { return l }
+        return umgebung.map { Lage(breite: $0.center.latitude, laenge: $0.center.longitude) }
     }
 
     private func speichern() {
@@ -90,5 +101,41 @@ struct OrtMerkenFormular: View {
             if let f = await merken(e) { fehler = f; return }
             schliessen()
         }
+    }
+}
+
+/// „Auf der Karte wählen“ (Web `pick` mit `data-target="wish"`): Karte wie die Hauptkarte (MapLibre), fester Punkt
+/// in der Mitte, Karte darunter verschieben (Apple-Geste statt Tippen), **Diesen Ort übernehmen** unten.
+struct KarteWaehlenBlatt: View {
+    let start: Lage?
+    let gewaehlt: (Lage) -> Void
+    @Environment(\.dismiss) private var schliessen
+    @State private var steuerung = KartenSteuerung()
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BereichKopf(titel: "Auf der Karte wählen", untertitel: "Karte verschieben, bis der Punkt passt")
+            ZStack {
+                MapLibreKarte(inhalt: KartenInhalt(), steuerung: steuerung)
+                    .task {
+                        if let s = start { steuerung.fliegen(zu: .init(latitude: s.breite, longitude: s.laenge), meter: 1_500) }
+                    }
+                Image(systemName: "mappin")
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(Farbe.akzent)
+                    .shadow(radius: 2)
+                    .offset(y: -15)
+                    .allowsHitTesting(false)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding(.horizontal, 16).padding(.bottom, 8)
+            HauptAktion(titel: "Diesen Ort übernehmen", symbol: "checkmark") {
+                guard let c = steuerung.karte?.centerCoordinate else { return }
+                gewaehlt(Lage(breite: (c.latitude * 1e6).rounded() / 1e6, laenge: (c.longitude * 1e6).rounded() / 1e6))
+                schliessen()
+            }
+            .padding(.horizontal, 16).padding(.bottom, 8)
+        }
+        .bereich(nurHoch: true)
     }
 }
