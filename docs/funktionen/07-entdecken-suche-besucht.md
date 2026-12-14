@@ -75,7 +75,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Liste, neues Ziel, Zielseite mit Gemerkt/Besucht, Kategorie | `07` · z* · C | ✅ `Gemerkt/ZieleSeite` (14.12. Aufbau wie Web): Kacheln + „Neues Ziel“; Zielseite randloses Titelbild mit Gebiet, Kapsel „Ziel · n gemerkt“/„Nur du“, runde Knöpfe, Gemerkt neueste zuerst (4 + „Alle n anzeigen“), Kategorie-Menü, × mit Rückfrage, „Reisen hierhin“. „Besucht auf Reisen“ mit eigener Bewertung (Kern `ZielBesucht`, Tipp = Reise öffnen) und Zahnrad › `ZielEinstellungen` (Titelbild, Name und Gebiet, Mit Freunden teilen, Ziel löschen/verlassen) ✅ 14.12.; Knopf **Karte** (blau, erster runder Knopf) → `zielAufKarte` des Haupt-Threads ✅ 14.12. |
-| Liste importieren (Takeout/KML/GPX/CSV) | `07` · zimp/ziPop · C | ❌ |
+| Liste importieren (Takeout/KML/GPX/CSV) | `07` · zimp/ziPop · C | ✅ Zielseite › Mehr › „Liste importieren“ (14.12., `Gemerkt/ZielImport.swift`): Datei über Kern `OrteDatei`, Orte ohne Lage per Apple-Suche im Gebiet (bis 80 km), Haken mit Alle/Keine, „schon gemerkt“/„nicht gefunden“, „n Orte merken“ mit `imp`; Filter „Nur importierte“ im Kategorie-Menü. Import ohne Ziel (Profil › Ziele) fehlt noch |
 | Link/Name einfügen (Maps, Instagram, TikTok) | `07` · zLinkRender/zlkadd · C | ⚠️ `LinkMerkenFeld`: Name/Maps-Link über Apple-Suche → merken; Instagram/TikTok fehlt |
 | Ziel teilen (Mitglieder) | `07` · zShareHTML · C | ✅ Ziel-Einstellungen › Mit Freunden teilen (Personenliste wie bei Reisen: einladen, zurückziehen, entfernen) |
 | Ziel ankündigen | `09e` · anopen · C | ✅ runder Knopf neben „Teilen“ auf der Zielseite (`ZielAnkuendigenKnopf(zielId:)`, Teilen-Thread) |
