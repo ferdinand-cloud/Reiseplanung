@@ -18,7 +18,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
 | Reise ⌄ | oben links | Reise-Menü (2.3) | `24` · kvtrip · G | ✅ `KartenKopf` → `ReiseMenueBlatt` |
-| Tag ⌄ | oben Mitte | Tag wählen (03 › 3.6) | `24` · daypop · G·T | ✅ `KartenTagWahl` |
+| Tag ⌄ | oben Mitte | Tag wählen (03 › 3.6) | `24` · daypop · G·T | ✅ anders: Apple-Menü direkt an der Tageskapsel (Alle Tage · Rückblick · Teilen, darunter die Tage mit Stopps/erledigt/Heute), Karte bleibt sichtbar – Ferdinand 14.12.2026 Vorschlag 1; `KartenKopf.tagMenue` |
 | Planen \| Unterwegs | oben rechts | Planen = Bearbeiten (Tageslinie mit +, Gesten, Etappen wählbar); Unterwegs = Ansicht (nächster Stopp mit Gehzeit, Navigation je Stopp, Tagesablauf statt Plan). Gespeichert je Reise (`tripMode`). | `18` · tripmode · G·T | ✅ `ModusUmschalter` |
 | Karte ziehen / Pinch / zwei Finger drehen / kippen | Karte | verschieben, zoomen, drehen, 3D kippen (sofern nicht gesperrt, 2.4) | MapLibre · C | ✅ MapLibre |
 | Doppeltipp | Karte | hineinzoomen | MapLibre · C | ✅ |
@@ -29,7 +29,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Suchen | Kapsel | Suche als Bereich von unten mit Auswahl-Kapsel **Suche · Gemerkt · Plan** (Umschalten wechselt nur den Inhalt, gleiche Höhe; höchste Stufe direkt unter der Auswahl) | `24` · kvsrch/kvsel · T | ✅ `KartenBereich` |
 | Gemerkt (Zahl) | Kapsel | Gemerkt (03 › 3.4) im selben Bereich | `24` · kvwish · T | ✅ |
 | Tagebuch/Plan | Kapsel | Plan-Bereich des Tages (03 › 3.3) | `24` · sheetOpen · T | ✅ |
-| + | unten rechts | **Plus-Fächer**: drei runde Knöpfe auf dem Viertelkreis – **Foto aufnehmen** (Fotospot am Standort im Plan von heute), **Foto aus Mediathek** (danach Wahl „Aktueller Standort – im Plan von heute“ oder „Aufnahmeort aus Metadaten“), **Standort setzen**; Karte dahinter unscharf, Tipp daneben/× schließt | `24` · kvFan · `16` camshot/libpick/locset/libcur/libexif · T | ✅ `PlusFaecher` (Mediathek-Wahl prüfen) |
+| + | unten rechts | **Plus-Fächer**: drei runde Knöpfe auf dem Viertelkreis – **Foto aufnehmen** (Fotospot am Standort im Plan von heute), **Foto aus Mediathek** (danach Wahl „Aktueller Standort – im Plan von heute“ oder „Aufnahmeort aus Metadaten“), **Standort setzen**; Karte dahinter unscharf, Tipp daneben/× schließt | `24` · kvFan · `16` camshot/libpick/locset/libcur/libexif · T | ✅ anders: Apple-Menü am Plus (Foto aufnehmen · Aus Mediathek · Standort setzen · Ort suchen), Karte bleibt sichtbar – Ferdinand 14.12.2026 Vorschlag 2; `KartenUnten` in `Karte/KartenTeile.swift` |
 | Erneut auf Reiter Karte | Leiste | schließt Ortskarte/Bereiche/Menüs (01 › 1.8) | `22` · tbHome · C | ✅ `KarteSeite.allesSchliessen` (siehe Fehlliste Nr. 9) |
 | Ohne Reise | – | „Welt“: Freunde auf der Karte, Reisen anderer, Reisen als Fotokreise; Tipp öffnet Reise | `15` tmWelt · `09j` · C | ✅ Welt-Ansicht mit Sammelkreisen |
 

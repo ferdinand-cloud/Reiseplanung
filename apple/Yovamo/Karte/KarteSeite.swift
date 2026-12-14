@@ -45,7 +45,6 @@ struct KarteSeite: View {
     /// Tag, der nach dem Laden einer anderen Reise gelten soll (.some(nil) = alle Tage)
     @State private var wartenderTag: String??
     /// Plus-Fächer offen (Web: #addMenu.kvfan); Karte dahinter unscharf, Tipp daneben schließt
-    @State private var plusOffen = false
     /// Sichtbare Breite der Karte in Metern (für Sammelkreise in der Welt), gesetzt nach jeder Kamerabewegung
     @State private var kartenBreiteM: Double = 20_000_000
     @State private var mediathekOffen = false
@@ -105,14 +104,6 @@ struct KarteSeite: View {
                 .overlay(alignment: .top) { kopfleiste }
                 .overlay(alignment: .leading) { tageslinie }
                 .overlay(alignment: .bottomTrailing) { kartenKnoepfe }
-                .overlay {
-                    if plusOffen {
-                        Rectangle().fill(.ultraThinMaterial)
-                            .ignoresSafeArea()
-                            .onTapGesture { withAnimation(Bewegung.ploppen) { plusOffen = false } }
-                            .transition(.opacity)
-                    }
-                }
                 .safeAreaInset(edge: .bottom) { untenLeiste }
                 .toolbarVisibility(.hidden, for: .navigationBar)
                 .navigationDestination(for: ReiseWeg.self) { w in
@@ -166,9 +157,7 @@ struct KarteSeite: View {
                 try? await Task.sleep(for: .milliseconds(600))
                 switch vorschauStart {
                 case "reise-menue": blatt = .reiseMenue
-                case "tag-waehlen": blatt = .tagWaehlen
                 case "ebenen": blatt = .ebenen
-                case "plus": plusOffen = true
                 case "tavi": blatt = .tavi
                 case "suche": bereich = .suche
                 case "gemerkt": bereich = .gemerkt
@@ -552,7 +541,6 @@ struct KarteSeite: View {
         markiert = nil
         suchZiel = nil
         withAnimation(Bewegung.bereich) {
-            plusOffen = false
             planOffen = false
         }
         if !pfad.isEmpty { pfad = NavigationPath() }
@@ -745,7 +733,8 @@ struct KarteSeite: View {
     private var kopfleiste: some View {
         KartenKopf(reise: kopf, tagNummer: modell.reise?.tage.first { $0.schluessel == tag }?.nummer,
                    tagText: tagKurz, welt: welt, unterwegs: $unterwegs,
-                   reiseTippen: { blatt = .reiseMenue }, tagTippen: { blatt = .tagWaehlen })
+                   reiseTippen: { blatt = .reiseMenue },
+                   plan: modell.reise, gewaehlt: tag, tagWaehlen: { tag = $0 }, rueckblick: { blatt = .rueckblick })
             .padding(.horizontal, 12)
             .padding(.top, 4)
     }
@@ -842,7 +831,7 @@ struct KarteSeite: View {
     private var untenLeiste: some View {
         KartenUnten(gemerktZahl: modell.reise.map { r in r.orte.values.filter { r.tag(von: $0.id) == nil && !$0.istPlatzhalter }.count } ?? 0,
                     suchen: { bereich = .suche }, gemerkt: { bereich = .gemerkt }, tagebuch: { bereich = .plan },
-                    plusOffen: $plusOffen, plusAktion: plusAktion, tavi: { blatt = .tavi })
+                    plusAktion: plusAktion, tavi: { blatt = .tavi })
             .padding(.horizontal, 12)
             .padding(.bottom, 6)
     }
@@ -858,7 +847,7 @@ enum KartenBereichArt: String, Identifiable, CaseIterable {
 
 /// Weitere Blätter der Kartenseite
 enum KartenBlatt: String, Identifiable {
-    case reiseMenue, tagWaehlen, ebenen, neueReise, tavi
+    case reiseMenue, rueckblick, ebenen, neueReise, tavi
     var id: String { rawValue }
 }
 
@@ -922,10 +911,9 @@ private struct KartenBlaetterInnen: ViewModifier {
                             welt: { seite.weltBindung.wrappedValue = true },
                             oeffnen: { w in seite.pfadBindung.wrappedValue.append(w) },
                             neueReise: { seite.blattBindung.wrappedValue = .neueReise })
-        case .tagWaehlen:
+        case .rueckblick:
             if let r = seite.reiseModell.reise {
-                KartenTagWahl(reise: r, gewaehlt: seite.tagBindung, beobachter: seite.istBeobachter)
-                    .environment(seite.reiseModell)
+                NavigationStack { ReiseRueckblickSeite(reise: r, beobachter: seite.istBeobachter) }
             }
         case .ebenen:
             KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag, freunde: seite.vorschau == nil,
