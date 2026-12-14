@@ -1012,6 +1012,14 @@ extension KarteSeite {
     fileprivate func navLinien(_ i: inout KartenInhalt) {
         typealias K = KartenInhalt.Koord
         let n = NavigationModell.shared
+        // ÖPNV: Abschnitte in Linienfarbe bzw. Fußwege grau (Vorschau und Führung)
+        if let v = n.laeuft ? n.fuehrungVerbindung : (navZiel != nil ? n.verbindung : nil) {
+            for (k, a) in v.abschnitte.enumerated() where !a.verlauf.isEmpty {
+                i.linien.append(.init(id: "navv\(k)", farbe: UInt32(a.farbe ?? "6E6E73", radix: 16) ?? 0x6E6E73,
+                                      art: a.istFahrt ? .fahrt : .fussweg, punkte: a.verlauf.map { K(breite: $0.breite, laenge: $0.laenge) }))
+            }
+            return
+        }
         if n.laeuft, let w = n.fuehrung {
             i.linien.append(.init(id: "nav", farbe: 0x4F74B3, art: .weg, punkte: w.punkte.map { K(breite: $0.breite, laenge: $0.laenge) }))
         } else if navZiel != nil, let alle = n.wege[n.art] {

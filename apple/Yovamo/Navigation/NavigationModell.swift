@@ -26,6 +26,14 @@ final class NavigationModell {
     /// Vorschau offen für dieses Ziel
     var ziel: Ziel?
     var art: Navigation.Art = .zuFuss
+    /// ÖPNV gewählt (Web navPvModes „oepnv“): Verbindungen von Transitous statt Weg
+    private(set) var oepnv = false
+    private(set) var verbindungen: [OEPNV.Verbindung]?
+    var verbindungWahl = 0
+    private(set) var oepnvLaedt = false
+    private(set) var oepnvFehler: String?
+    /// laufende Führung entlang einer Verbindung (Linien farbig zeichnen, keine Neuberechnung)
+    private(set) var fuehrungVerbindung: OEPNV.Verbindung?
     private(set) var wege: [Navigation.Art: [Navigation.Weg]] = [:]
     var gewaehlt: [Navigation.Art: Int] = [:]
     private(set) var laedt: Set<Navigation.Art> = []
@@ -76,7 +84,13 @@ final class NavigationModell {
         }
     }
 
+    var verbindung: OEPNV.Verbindung? {
+        guard oepnv, let v = verbindungen, !v.isEmpty else { return nil }
+        return v[min(verbindungWahl, v.count - 1)]
+    }
+
     var weg: Navigation.Weg? {
+        if oepnv { return verbindung.map { Navigation.ausVerbindung($0) } }
         guard let a = wege[art], !a.isEmpty else { return nil }
         return a[min(gewaehlt[art] ?? 0, a.count - 1)]
     }
@@ -86,7 +100,8 @@ final class NavigationModell {
     /// Vorschau öffnen (Route an Stopp, Ortskarte, Suchtreffer, Haltestelle …)
     func vorschau(_ z: Ziel, art a: Navigation.Art? = nil) {
         wege = [:]; gewaehlt = [:]; fehler = [:]; laedt = []
-        if let a { art = a }
+        verbindungen = nil; verbindungWahl = 0; oepnvFehler = nil; oepnvLaedt = false
+        if let a { art = a; oepnv = false }
         ziel = z
         standortFehlt = quelle.abgelehnt
         quelle.fragen()
@@ -101,7 +116,31 @@ final class NavigationModell {
         if !laeuft { quelle.stoppen() }
     }
 
+    func oepnvWaehlen() {
+        oepnv = true
+        if verbindungen == nil { oepnvLaden() }
+    }
+
+    private func oepnvLaden() {
+        guard let s = start, let z = ziel, !oepnvLaedt else { return }
+        oepnvLaedt = true
+        oepnvFehler = nil
+        let url = OEPNV.anfrage(von: .init(breite: s.breite, laenge: s.laenge), nach: .init(breite: z.lage.breite, laenge: z.lage.laenge), zeit: Date())
+        Task { [weak self] in
+            let antwort = try? await URLSession.shared.data(from: url)
+            guard let self, self.ziel == z else { return }
+            self.oepnvLaedt = false
+            if let antwort, (antwort.1 as? HTTPURLResponse)?.statusCode == 200, let v = try? OEPNV.verbindungen(aus: antwort.0) {
+                self.verbindungen = v
+                if v.isEmpty { self.oepnvFehler = "Keine Verbindung gefunden" }
+            } else {
+                self.oepnvFehler = "Fahrplan gerade nicht erreichbar"
+            }
+        }
+    }
+
     func artWaehlen(_ a: Navigation.Art) {
+        oepnv = false
         art = a
         if wege[a] == nil { laden(a) }
     }
@@ -117,6 +156,7 @@ final class NavigationModell {
     private func allesLaden() {
         laden(art)
         for a in Navigation.Art.allCases where a != art { laden(a) }
+        oepnvLaden()
     }
 
     private func laden(_ a: Navigation.Art) {
@@ -172,6 +212,8 @@ final class NavigationModell {
     /// Los: gewählten Weg führen; Vorschau schließt
     func los(gemerkt: [Navigation.AmWeg] = []) {
         guard let w = weg, let z = ziel else { return }
+        fuehrungVerbindung = oepnv ? verbindung : nil
+        if oepnv { art = .zuFuss }
         kandidaten = gemerkt.filter { $0.id != z.ortId }
         zwischen = []
         fuehrung = w
@@ -193,7 +235,7 @@ final class NavigationModell {
         sprecher.stopSpeaking(at: .immediate)
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         laeuft = false
-        fuehrung = nil; fortschritt = nil; fuehrungsZiel = nil
+        fuehrung = nil; fortschritt = nil; fuehrungsZiel = nil; fuehrungVerbindung = nil
         amWeg = []; kandidaten = []; zwischen = []
         angekommen = false
         quelle.genau(false)
@@ -238,7 +280,7 @@ final class NavigationModell {
             sagen(a.text, stufe: a.stufe)
         }
         // weiter als 50 m abseits für 8 s → neu berechnen (höchstens alle 20 s)
-        if f.abseits > 50 {
+        if f.abseits > 50 && fuehrungVerbindung == nil {
             if abseitsSeit == nil { abseitsSeit = Date() }
             if let a = abseitsSeit, Date().timeIntervalSince(a) > 8, Date().timeIntervalSince(neuBerechnet) > 20, let z = fuehrungsZiel {
                 neuBerechnet = Date()
@@ -260,7 +302,7 @@ final class NavigationModell {
     // MARK: Gemerktes am Weg
 
     private func amWegSuchen() {
-        guard let w = fuehrung, let z = fuehrungsZiel else { amWeg = []; return }
+        guard let w = fuehrung, let z = fuehrungsZiel, fuehrungVerbindung == nil else { amWeg = []; return }
         amWeg = Navigation.amWeg(w, orte: kandidaten, art: art, ziel: z.lage)
     }
 
@@ -347,11 +389,12 @@ final class NavigationModell {
         guard let z = ziel else { return }
         let item = MKMapItem(location: CLLocation(latitude: z.lage.breite, longitude: z.lage.laenge), address: nil)
         item.name = z.name
-        let modus = switch art {
+        var modus = switch art {
         case .zuFuss: MKLaunchOptionsDirectionsModeWalking
         case .rad: MKLaunchOptionsDirectionsModeCycling
         case .auto: MKLaunchOptionsDirectionsModeDriving
         }
+        if oepnv { modus = MKLaunchOptionsDirectionsModeTransit }
         _ = item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: modus])
     }
 }
