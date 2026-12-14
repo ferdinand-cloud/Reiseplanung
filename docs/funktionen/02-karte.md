@@ -157,7 +157,7 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 | --- | --- | --- |
 | Vorschau mit Los, Wege, Wegoptionen (Valhalla, OSRM-Rückfall) | `15` · navPreview · T | ⚠️ `Navigation/NavigationVorschau` + `NavigationModell` (14.12., Ferdinand: alles selbst): Bereich von unten, Umschalter Zu Fuß · Rad · Auto mit Dauer, bis 3 Wege (Min. · km · Ankunft), Wegoptionen (Treppen meiden, Weniger Steigung, Ruhige Straßen), **Los**, „In Apple Karten öffnen“; Valhalla FOSSGIS mit OSRM-Rückfall wie Web (Kern `Navigation.swift`), gewählter Weg blau, andere grau. Fehlt: ÖPNV/Fähre in der Vorschau, Start „Mein Standort“ ändern. Apple-Wege (MKDirections) dürfen laut Apple-Lizenz nicht auf MapLibre |
 | Unterwegs-Führung, Fahrtrichtung, Glättung, Schritte | `15` · navRender/NAVSM · T | ⚠️ `Navigation/NavigationFuehrung` (14.12.): oben nächster Schritt (Pfeil, Entfernung, Text), unten Glas-Kapsel Restzeit · Ankunft · Strecke, Norden/Fahrtrichtung, **Schritte**-Liste, Karte folgt geneigt in Fahrtrichtung, eigener Standort als Pfeil, Neuberechnung nach 8 s > 50 m abseits, Bildschirm bleibt an. Fehlt: Glättung |
-| Ansagen 3 Stufen | `15` · navSnd · T | ❌ |
+| Ansagen 3 Stufen | `15` · navSnd · T | ✅ `NavigationModell.tonWeiter` (14.12.): Knopf in der Kapsel Stumm → Hinweiston → Ansagen, je Gruppe Auto/sonst gemerkt (`rp-navsnd`, Standard Auto an), Vorankündigung 80/150/300 m und „Jetzt“, Ankunft; Sprache Apple (AVSpeech de-DE), andere Töne werden leiser; nur bei offener App |
 | Ankunft teilen | `15` · NAVSHP · T | ❌ |
 | Gemerktes am Weg | `15` · navNear · T | ❌ |
 | Ruhe-Anzeige | `15` · NAVREST · T | ❌ |
@@ -170,7 +170,7 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 
 1. ~~**Halten auf eigenem Ort/Stopp = verschieben** (mit Rückgängig) und **in die Tageslinie ziehen**~~ gebaut
 2. ~~Halten auf leerer Karte = „Markierter Punkt“~~ gebaut (`Karte/MarkierterPunkt`); „Für später merken“ gebaut (14.12.); offen nur Wegpunkt – ⚠️
-3. **Eigene Navigation** – ENTSCHIEDEN 14.12.2026 (Ferdinand): alles selbst wie Web. Gebaut: Vorschau mit Los, Wege, Wegoptionen, Führung, Schritte, Beenden, Abhaken am Ziel – ⚠️; offen: Ansagen, Ankunft teilen, Gemerktes am Weg, Ruhe-Anzeige, ÖPNV in der Vorschau, Weiter zum nächsten Stopp
+3. **Eigene Navigation** – ENTSCHIEDEN 14.12.2026 (Ferdinand): alles selbst wie Web. Gebaut: Vorschau mit Los, Wege, Wegoptionen, Führung, Schritte, Beenden, Abhaken am Ziel – ⚠️; offen: Ankunft teilen, Gemerktes am Weg, Ruhe-Anzeige, ÖPNV in der Vorschau, Weiter zum nächsten Stopp
 4. ~~Ortskarte: **seitlich wischen** zum nächsten/vorigen Stopp~~ gebaut (`Karte/OrtSeiten`)
 5. Ortskarte „Mehr“-Menü vollständig (Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Webseite/Telefon, Löschen) – ⚠️
 6. Karten-Menü: ~~Filter ⌄ für ÖPNV-Verkehrsmittel, Gemerkt-Kategorien, Cafés-Kategorien~~ gebaut; 3D-Schloss gebaut (14.12.); ÖPNV-Linien einzeln gebaut (14.12.); Bezirke und Bezirk hervorheben gebaut (14.12.) – ✅

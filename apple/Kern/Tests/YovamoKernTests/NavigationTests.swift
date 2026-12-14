@@ -86,4 +86,16 @@ struct NavigationTests {
         let weit = Navigation.fortschritt(w, lage: Lage(breite: 52.002, laenge: 13.01), ab: 0)
         #expect(weit.abseits > 600)
     }
+
+    @Test func ansagen() {
+        let s = Navigation.Schritt(lage: Lage(breite: 0, laenge: 0), text: "Links abbiegen auf Ring", winkel: -90, start: false, ankunft: false, abbiegen: true)
+        #expect(Navigation.ansage(s, meterBis: 200, art: .zuFuss, gesagt: 0) == nil)
+        #expect(Navigation.ansage(s, meterBis: 76, art: .zuFuss, gesagt: 0)?.text == "In 80 Metern links abbiegen auf Ring")
+        #expect(Navigation.ansage(s, meterBis: 60, art: .zuFuss, gesagt: 1) == nil)
+        #expect(Navigation.ansage(s, meterBis: 10, art: .zuFuss, gesagt: 1)?.text == "Jetzt links abbiegen auf Ring")
+        #expect(Navigation.ansage(s, meterBis: 280, art: .auto, gesagt: 0)?.stufe == 1)
+        #expect(Navigation.entfernungGesprochen(1240) == "In 1,2 Kilometern")
+        #expect(Navigation.entfernungGesprochen(2000) == "In 2 Kilometern")
+        #expect(Navigation.entfernungGesprochen(320) == "In 300 Metern")
+    }
 }

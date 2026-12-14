@@ -84,6 +84,7 @@ struct NavigationFuehrung: View {
             .foregroundStyle(Farbe.text)
             Spacer(minLength: 0)
             rund(norden ? "location.north.line" : "location.north.line.fill", norden ? "Fahrtrichtung oben" : "Norden oben") { norden.toggle() }
+            rund(["speaker.slash", "bell", "speaker.wave.2"][m.ton], "Ton: \(["Stumm", "Hinweiston", "Ansagen"][m.ton]) – tippen zum Wechseln") { m.tonWeiter() }
             rund("list.bullet", "Schritte") { schritte = true }
             Button { beendenFrage = true } label: {
                 Text("Beenden").font(.system(size: 15.5, weight: .semibold)).padding(.horizontal, 6)

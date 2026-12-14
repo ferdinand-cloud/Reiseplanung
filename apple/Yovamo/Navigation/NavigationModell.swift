@@ -3,6 +3,8 @@ import Observation
 import CoreLocation
 import MapKit
 import UIKit
+import AVFoundation
+import AudioToolbox
 import YovamoKern
 
 /// Navigation in der App (Web 15-blatt-navigation.js: navPreview/navStart). Ferdinand 14.12.2026: „Alles selbst wie in der Web-App“.
@@ -42,6 +44,11 @@ final class NavigationModell {
     @ObservationIgnored private var abseitsSeit: Date?
     @ObservationIgnored private var neuBerechnet = Date.distantPast
     @ObservationIgnored private var fuehrungsZiel: Ziel?
+    /// Ton: 0 Stumm · 1 Hinweiston · 2 Ansagen (Web rp-navsnd, je Gruppe „car“ / „o“; Standard Auto an, sonst stumm)
+    private(set) var ton = 0
+    @ObservationIgnored private var gesagt: [Int: Int] = [:]
+    @ObservationIgnored private var ankunftGesagt = false
+    @ObservationIgnored private let sprecher = AVSpeechSynthesizer()
 
     @ObservationIgnored private let quelle = StandortQuelle()
     @ObservationIgnored private var letzteAnfrage = Date.distantPast
@@ -164,6 +171,8 @@ final class NavigationModell {
         fuehrung = w
         fuehrungsZiel = z
         ab = 0; abseitsSeit = nil; angekommen = false
+        gesagt = [:]; ankunftGesagt = false
+        ton = Self.tonLesen(art)
         laeuft = true
         ziel = nil
         quelle.genau(true)
@@ -173,6 +182,8 @@ final class NavigationModell {
     }
 
     func beenden() {
+        sprecher.stopSpeaking(at: .immediate)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         laeuft = false
         fuehrung = nil; fortschritt = nil; fuehrungsZiel = nil
         angekommen = false
@@ -200,7 +211,16 @@ final class NavigationModell {
         let f = Navigation.fortschritt(w, lage: s, ab: ab)
         fortschritt = f
         ab = f.abseits < 50 ? f.index : ab
-        if f.angekommen { angekommen = true; return }
+        if f.angekommen {
+            angekommen = true
+            if !ankunftGesagt { ankunftGesagt = true; sagen("Du hast dein Ziel erreicht: \(fuehrungName)", stufe: 2) }
+            return
+        }
+        if let i = f.schritt, i < w.schritte.count,
+           let a = Navigation.ansage(w.schritte[i], meterBis: f.meterBisSchritt, art: art, gesagt: gesagt[i] ?? 0) {
+            gesagt[i] = a.stufe
+            sagen(a.text, stufe: a.stufe)
+        }
         // weiter als 50 m abseits für 8 s → neu berechnen (höchstens alle 20 s)
         if f.abseits > 50 {
             if abseitsSeit == nil { abseitsSeit = Date() }
@@ -218,6 +238,47 @@ final class NavigationModell {
         } else {
             abseitsSeit = nil
         }
+    }
+
+    // MARK: Ton (Web navSnd)
+
+    private static func tonGruppe(_ a: Navigation.Art) -> String { a == .auto ? "car" : "o" }
+
+    private static func tonLesen(_ a: Navigation.Art) -> Int {
+        let d = UserDefaults.standard.dictionary(forKey: "rp-navsnd") as? [String: Int] ?? [:]
+        if let v = d[tonGruppe(a)], (0...2).contains(v) { return v }
+        return a == .auto ? 2 : 0
+    }
+
+    /// Stumm → Hinweiston → Ansagen → Stumm; sagt kurz, was gilt
+    func tonWeiter() {
+        ton = (ton + 1) % 3
+        var d = UserDefaults.standard.dictionary(forKey: "rp-navsnd") as? [String: Int] ?? [:]
+        d[Self.tonGruppe(art)] = ton
+        UserDefaults.standard.set(d, forKey: "rp-navsnd")
+        if ton == 1 { AudioServicesPlaySystemSound(1057) }
+        else if ton == 2 { sprechen("Ansagen an") }
+        else { sprecher.stopSpeaking(at: .immediate) }
+    }
+
+    /// Hinweis ausgeben: Ansage (Stufe 2) bzw. Ton (Stufe 1 = ein Ton, „Jetzt“/Ankunft = zwei)
+    private func sagen(_ text: String, stufe: Int) {
+        guard ton > 0, UIApplication.shared.applicationState == .active else { return }
+        if ton == 2 { sprechen(text) }
+        else {
+            AudioServicesPlaySystemSound(1057)
+            if stufe == 2 { Task { try? await Task.sleep(for: .milliseconds(220)); AudioServicesPlaySystemSound(1057) } }
+        }
+    }
+
+    private func sprechen(_ text: String) {
+        let sitzung = AVAudioSession.sharedInstance()
+        try? sitzung.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
+        try? sitzung.setActive(true)
+        sprecher.stopSpeaking(at: .immediate)
+        let u = AVSpeechUtterance(string: text)
+        u.voice = AVSpeechSynthesisVoice(language: "de-DE")
+        sprecher.speak(u)
     }
 
     // MARK: Optionen (Web rp-navopt)

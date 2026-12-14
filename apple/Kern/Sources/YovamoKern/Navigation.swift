@@ -273,6 +273,38 @@ public enum Navigation {
         return b
     }
 
+    // MARK: Ansagen (Web navSay)
+
+    /// „In 80 Metern“, „In 300 Metern“, „In 1,2 Kilometern“ (gerundet, wie man es spricht)
+    public static func entfernungGesprochen(_ m: Double) -> String {
+        if m >= 950 {
+            let km = (m / 100).rounded() / 10
+            return "In " + String(format: "%.1f", km).replacingOccurrences(of: ".", with: ",").replacingOccurrences(of: ",0", with: "") + " Kilometern"
+        }
+        let r = m < 100 ? max(10, Int((m / 10).rounded()) * 10) : Int((m / 50).rounded()) * 50
+        return "In \(r) Metern"
+    }
+
+    /// Je Schritt zwei Hinweise: Vorankündigung (zu Fuß 80 m, Rad 150 m, Auto 300 m) und „Jetzt“ an der Stelle.
+    /// `gesagt`: 0 = noch nichts, 1 = Vorankündigung, 2 = Jetzt. Liefert neue Stufe und Text oder nil.
+    public static func ansage(_ s: Schritt, meterBis dn: Double, art: Art, gesagt: Int) -> (stufe: Int, text: String)? {
+        guard !s.ankunft else { return nil }
+        let fern: Double = art == .auto ? 300 : art == .rad ? 150 : 80
+        let nah: Double = art == .auto ? 40 : art == .rad ? 25 : 15
+        let klein = s.text.prefix(1).lowercased() + String(s.text.dropFirst())
+        if dn <= nah {
+            guard gesagt < 2 else { return nil }
+            return (2, s.ansageJetzt.isEmpty ? "Jetzt " + klein : s.ansageJetzt)
+        }
+        if dn <= fern && gesagt == 0 {
+            var vp = s.ansageVorab
+            if vp.hasSuffix(".") { vp.removeLast() }
+            let t = vp.isEmpty ? klein : vp.prefix(1).lowercased() + String(vp.dropFirst())
+            return (1, entfernungGesprochen(dn) + " " + t)
+        }
+        return nil
+    }
+
     // MARK: Anzeige
 
     /// „12 Min.“ · „1 Std. 5 Min.“
