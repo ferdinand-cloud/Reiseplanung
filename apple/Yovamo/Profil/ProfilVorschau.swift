@@ -96,6 +96,16 @@ func profilVorschau(_ name: String) -> AnyView? {
                                                                          "rating": .zahl(3), "photos": .liste([url(2)]), "at": .zahl(jetzt - 1000)]))],
         ]
         return AnyView(EntdeckenSeite(uid: ProfilVorschau.ich, reisen: ProfilVorschau.reisen))
+    case "anmelden":
+        return AnyView(AnmeldenAnsicht().environment(KontoModell()))
+    case "konto-erstellen":
+        return AnyView(AnmeldenAnsicht().sheet(isPresented: .constant(true)) { KontoErstellenBereich(email: "anna@beispiel.de") }
+            .environment(KontoModell()))
+    case "passwort-vergessen":
+        return AnyView(AnmeldenAnsicht().sheet(isPresented: .constant(true)) { PasswortVergessenBereich(email: "anna@beispiel.de") { _ in } }
+            .environment(KontoModell()))
+    case "konto-bestaetigen":
+        return AnyView(EmailBestaetigenAnsicht().environment(KontoModell()))
     default:
         return nil
     }
@@ -108,3 +118,5 @@ func profilVorschau(_ name: String) -> AnyView? {
 #Preview("Mitteilungen") { profilVorschau("profil-mitteilungen") ?? AnyView(Text("fehlt")) }
 #Preview("Foto-Ansicht") { profilVorschau("foto") ?? AnyView(Text("fehlt")) }
 #Preview("Entdecken") { profilVorschau("entdecken") ?? AnyView(Text("fehlt")) }
+#Preview("Konto erstellen") { profilVorschau("konto-erstellen") ?? AnyView(Text("fehlt")) }
+#Preview("Passwort vergessen") { profilVorschau("passwort-vergessen") ?? AnyView(Text("fehlt")) }

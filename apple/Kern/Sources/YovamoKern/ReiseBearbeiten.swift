@@ -534,9 +534,25 @@ extension ReiseBearbeiten {
             guard !nn.isEmpty, kannUmbenennen(o, id), var p = ort(o, id) else { return }
             p["n"] = .text(nn)
             eintragSetzen(&o, "places", id, .objekt(p))
+        case .ortVerschieben(let id, let la, let lo):
+            let r = wurzel(o, id)
+            guard kannVerschieben(o, r), la.isFinite, lo.isFinite, abs(la) <= 90, abs(lo) <= 180 else { return }
+            let nla = (la * 1e6).rounded() / 1e6, nlo = (lo * 1e6).rounded() / 1e6
+            for (k, v) in o["places"]?.objekt ?? [:] where k == r || v["of"]?.text == r {
+                guard var p = v.objekt else { continue }
+                p["la"] = .zahl(nla)
+                p["lo"] = .zahl(nlo)
+                eintragSetzen(&o, "places", k, .objekt(p))
+            }
         case .erledigt, .wegart, .zielVerkehr, .gemerkt:
             return
         }
+    }
+
+    /// `canMove`: eigener Ort, Fotospot oder Standort mit Lage (nicht gesuchte Orte)
+    static func kannVerschieben(_ o: O, _ id: String) -> Bool {
+        guard let p = ort(o, id), p["la"]?.zahl != nil, p["lo"]?.zahl != nil else { return false }
+        return (p["own"]?.istWahr ?? false) || ["photo", "spot"].contains(p["k"]?.text ?? "")
     }
 
     /// `tripStatus(t) === "done"`
@@ -727,6 +743,11 @@ public extension Reise {
 public extension Reise {
     /// Darf der Ort umbenannt werden (`canRename`)? Nur selbst gesetzte, keine gesuchten
     func kannUmbenennen(_ ortId: String) -> Bool { ReiseBearbeiten.kannUmbenennen(roh.objekt ?? [:], ortId) }
+    /// Auf der Karte verschiebbar (`canMove`, gilt für den ursprünglichen Ort weiterer Besuche)
+    func kannVerschieben(_ ortId: String) -> Bool {
+        let o = roh.objekt ?? [:]
+        return ReiseBearbeiten.kannVerschieben(o, ReiseBearbeiten.wurzel(o, ortId))
+    }
     /// Gelöscht (Papierkorb, `arch`)
     var geloescht: Bool { roh["arch"]?.istWahr ?? false }
 }

@@ -13,6 +13,12 @@ final class LinienkarteEbene {
     private struct Land { let id: String; let bb: [Double] }
     private var laender: [Land]?
     private var laedt = false
+    /// ausgeschaltete Verkehrsmittel (Kartenmenü ÖPNV ⌄)
+    private var aus: Set<String> = []
+
+    /// Gruppen im Menü (Web lTr-Gruppen): Name, Verkehrsmittel
+    static let arten: [(String, [String])] = [("U-Bahn", ["metro"]), ("S-Bahn", ["sbahn"]), ("Stadtbahn", ["light"]), ("Tram", ["tram"]),
+                                              ("Bahn", ["reg", "train", "long"]), ("Fähre", ["ferry"]), ("Seilbahn", ["funi"])]
 
     /// Farben je Verkehrsmittel (OV.col.mode), Fähre fein in Petrolblau
     static let farben: [String: String] = ["metro": "#C8102E", "light": "#2A9D8F", "tram": "#D99A00", "sbahn": "#3F8A5A",
@@ -25,8 +31,15 @@ final class LinienkarteEbene {
     /// `unter` ist nur der Name der Ebene, über der die Linien liegen sollen: der Stil kann sich zwischen Aufruf und
     /// Laden des Index ändern (neu geladen) – eine festgehaltene Ebene aus dem alten Stil lässt insertLayer abstürzen
     /// (NSException, Mac-Prüfer 13.12. main 03bcb656). Darum immer im aktuellen Stil nachsehen.
-    func abgleichen(_ m: MLNMapView, an: Bool, unter: String?) {
+    func abgleichen(_ m: MLNMapView, an: Bool, unter: String?, aus neuAus: Set<String> = []) {
         guard let stil = m.style else { return }
+        if neuAus != aus {
+            aus = neuAus
+            let p = praedikat
+            for l in laender ?? [] {
+                for e in ["lk-\(l.id)-rand", "lk-\(l.id)-ln"] { (stil.layer(withIdentifier: e) as? MLNLineStyleLayer)?.predicate = p }
+            }
+        }
         if laender == nil { indexLaden(m, an: an, unter: unter); return }
         let b = m.visibleCoordinateBounds
         let hier = m.zoomLevel >= 5 ? (laender ?? []).filter { l in
@@ -56,8 +69,20 @@ final class LinienkarteEbene {
             guard let self else { return }
             self.laender = liste
             self.laedt = false
-            if let m { self.abgleichen(m, an: an, unter: unter) }
+            if let m { self.abgleichen(m, an: an, unter: unter, aus: self.aus) }
         }
+    }
+
+    /// Verkehrsmittel erst ab ihrer Zoomstufe, Busse nie (Web lnZ + rail), ohne ausgeschaltete
+    private var praedikat: NSPredicate {
+        let m: [Any] = ["get", "m"]
+        var filter: [Any] = ["step", ["zoom"], false]
+        let stufen = Array(Set(Self.abZoom.map(\.1))).sorted()
+        for z in stufen {
+            filter.append(z)
+            filter.append(["in", m, ["literal", Self.abZoom.filter { $0.1 <= z && !aus.contains($0.0) }.map(\.0)]])
+        }
+        return NSPredicate(mglJSONObject: filter)
     }
 
     private static func zoomReihe(_ a: [(Double, Any)]) -> [Any] {
@@ -76,6 +101,7 @@ final class LinienkarteEbene {
             stil.addSource(q)
         }
         let m: [Any] = ["get", "m"]
+        let praedikat = self.praedikat
         // Breite je Zoom (OV.w.rail; Fähre OV.w.ferry)
         let breite: [(Double, Any)] = [
             (10, ["match", m, "tram", 0.6, "funi", 0.7, "ferry", 0.5, 0.8]),
@@ -92,14 +118,6 @@ final class LinienkarteEbene {
         farbe.append(Self.farben["train"]!)
         let linienfarbe: [Any] = ["case", ["==", m, "ferry"], Self.farben["ferry"]!,
                                   ["==", ["length", ["coalesce", ["get", "c"], ""]], 7], ["get", "c"], farbe]
-        // Verkehrsmittel erst ab ihrer Zoomstufe, Busse nie (Web lnZ + rail)
-        var filter: [Any] = ["step", ["zoom"], false]
-        let stufen = Array(Set(Self.abZoom.map(\.1))).sorted()
-        for z in stufen {
-            filter.append(z)
-            filter.append(["in", m, ["literal", Self.abZoom.filter { $0.1 <= z }.map(\.0)]])
-        }
-        let praedikat = NSPredicate(mglJSONObject: filter)
 
         let rand = MLNLineStyleLayer(identifier: "lk-\(id)-rand", source: q)
         rand.sourceLayerIdentifier = "lines"
