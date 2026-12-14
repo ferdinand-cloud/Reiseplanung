@@ -74,7 +74,8 @@ struct PlanerSeite: View {
         }
         .sensoryFeedback(.selection, trigger: reise.naechteJeZiel)
         .sheet(isPresented: $zeitraumOffen) {
-            ZeitraumBlatt(start: reise.start, ende: reise.ende) { s, e in
+            ZeitraumBlatt(start: reise.start, ende: reise.ende,
+                          terminOffen: reise.istOption ? nil : { reiseAendern(.terminOffen, modell, frage: $frage, meldung: $meldung) }) { s, e in
                 reiseAendern(.zeitraum(start: s, ende: e), modell, frage: $frage, meldung: $meldung)
             }
         }

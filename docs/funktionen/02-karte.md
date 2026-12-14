@@ -116,7 +116,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Gemerkte im Bezirk zeigen | | `14` · nbshow/nbtoggle · C | ❌ |
 | Mehr → Menü **Planen:** Danach ins Hotel · Zum Tagesplan · Nochmal besuchen · Tag n öffnen · Nur als Wegpunkt · Zurück zu Gemerkt / Diesen Besuch entfernen · Zurückstellen / Wieder zu Gemerkt · **Zuordnen:** Am Tag gruppieren · Als Alternative für … · Gruppe(n) · Als Hotel übernehmen · Als Unterkunft vormerken · Fürs nächste Mal merken · **Teilen:** Im Chat schicken · Als privat markieren (Hotel) · **Infos:** Location (Event) · Webseite/Telefon (Ortsdaten) · In Google Maps öffnen · **Löschen** (rot, mit Rückfrage) | `14` · openCardMore · C | ⚠️ iPhone: Tag wählen, Zurück zu Gemerkt, Fürs nächste Mal merken, Im Chat teilen; fehlen: Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Löschen |
 | Ort-Details: Uhrzeit, Name ändern (eigene Orte), Notiz, Sichtbarkeit je Notiz/Foto | `16` · renderJPop/time/rename/vis/itemvispick · C | ⚠️ prüfen (`OrtBearbeiten`) |
-| Kommentare (Herz, Antworten, Melden, Löschen, Emoji, „Auch für Freunde“) | `16` · cm* · T | ✅ `Fotos/FotoKommentare`/`Chat/OrtKommentare` prüfen |
+| Kommentare (Herz, Antworten, Melden, Löschen, Emoji, „Auch für Freunde“) | `16` · cm* · T | ✅ `Fotos/FotoKommentare` / `Chat/OrtKommentare` (Herz, Antworten zugeklappt, Melden/Löschen, „Auch für Freunde“ bei veröffentlichtem Ort) |
 | Ansicht/Beobachter | Stift neben × startet Bearbeiten (eigene Reise), Beobachter nur kommentieren | `17` · edPen · C | ⚠️ prüfen |
 
 ## 2.8 Etappen-Menü (Bereich von unten)

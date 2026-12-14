@@ -154,7 +154,8 @@ struct ReiseEinstellungen: View {
         .onAppear { name = reise.name }
         .onChange(of: reise.name) { _, n in if !nameFokus { name = n } }
         .sheet(isPresented: $zeitraumOffen) {
-            ZeitraumBlatt(start: reise.start, ende: reise.ende) { s, e in
+            ZeitraumBlatt(start: reise.start, ende: reise.ende,
+                          terminOffen: reise.istOption ? nil : { reiseAendern(.terminOffen, modell, frage: $frage, meldung: $meldung) }) { s, e in
                 reiseAendern(.zeitraum(start: s, ende: e), modell, frage: $frage, meldung: $meldung)
             }
         }
@@ -401,14 +402,18 @@ struct MitgliedZeile: View {
 /// Zeitraum ändern als Bereich von unten: An- und Abreise, Hauptaktion unten über die volle Breite, × rechts
 struct ZeitraumBlatt: View {
     let fertig: (String, String) -> Void
+    /// „Termin wieder offen“ (Web Bearbeiten › Option `topt`); nil = nicht anbieten (schon Option, nur lesen)
+    var terminOffen: (() -> Void)? = nil
     @State private var an: Date
+    @State private var offenFragen = false
     @State private var ab: Date
     @Environment(\.dismiss) private var schliessen
 
     private static let utc = TimeZone(identifier: "UTC")!
 
-    init(start: String, ende: String, fertig: @escaping (String, String) -> Void) {
+    init(start: String, ende: String, terminOffen: (() -> Void)? = nil, fertig: @escaping (String, String) -> Void) {
         self.fertig = fertig
+        self.terminOffen = terminOffen
         let heute = Self.datum(Self.schluessel(Date(), zone: .current)) ?? Date()
         let a = Self.datum(start) ?? heute
         _an = State(initialValue: a)
@@ -442,6 +447,19 @@ struct ZeitraumBlatt: View {
                 } footer: {
                     Text("Tagespläne und Unterkünfte wandern mit ihren Zielen. Tage außerhalb des neuen Zeitraums kommen zurück zu Gemerkt.")
                 }
+                if terminOffen != nil {
+                    Section {
+                        Button("Termin wieder offen", systemImage: "calendar.badge.minus") { offenFragen = true }
+                    } footer: {
+                        Text("Noch nicht fest? Die Reise wird zur Option ohne Termin.")
+                    }
+                }
+            }
+            .confirmationDialog("Termin wieder offen?", isPresented: $offenFragen, titleVisibility: .visible) {
+                Button("Ohne Termin weiter") { terminOffen?(); schliessen() }
+                Button("Abbrechen", role: .cancel) {}
+            } message: {
+                Text("Geplante Tage wandern zurück zu Gemerkt, An- und Abreise werden geleert.")
             }
             .environment(\.timeZone, Self.utc)
             .environment(\.locale, Locale(identifier: "de_DE"))

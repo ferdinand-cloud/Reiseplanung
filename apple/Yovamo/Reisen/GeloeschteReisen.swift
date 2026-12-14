@@ -6,15 +6,29 @@ import YovamoKern
 struct GeloeschteReisenSeite: View {
     let uid: String
     let reisen: ReisenModell
+
+    var body: some View {
+        List { GeloeschteReisenAbschnitt(uid: uid, reisen: reisen) }
+            .listStyle(.insetGrouped)
+            .navigationTitle("Gelöschte Reisen")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Inhalt „Gelöschte Reisen“ – auch Reiter „Archiv“ der Seite „Reisen“
+struct GeloeschteReisenAbschnitt: View {
+    let uid: String
+    let reisen: ReisenModell
     @State private var arbeitet: String?
     @State private var meldung: String?
 
     var body: some View {
-        List {
+        Group {
             if reisen.geloeschte.isEmpty {
-                ContentUnavailableView("Keine gelöschten Reisen", systemImage: "trash",
-                                       description: Text("Gelöschte Reisen kannst du hier wiederherstellen."))
-                    .listRowBackground(Color.clear)
+                Section {
+                    Text("Keine gelöschten Reisen. Gelöschte Reisen landen hier und können wiederhergestellt werden.")
+                        .font(.subheadline).foregroundStyle(Farbe.leise)
+                }
             } else {
                 Section {
                     ForEach(reisen.geloeschte) { r in
@@ -36,9 +50,6 @@ struct GeloeschteReisenSeite: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
-        .navigationTitle("Gelöschte Reisen")
-        .navigationBarTitleDisplayMode(.inline)
         .speicherMeldung($meldung)
     }
 
