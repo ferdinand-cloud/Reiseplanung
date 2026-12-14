@@ -119,6 +119,12 @@ final class KartenSteuerung {
         ausfuehren(.kamera(c), animiert: false)
     }
 
+    /// ÖPNV-Linien im Bild (Kartenmenü, Linien einzeln)
+    var linienImBild: [(schluessel: String, name: String, farbe: String)] {
+        guard let m = karte else { return [] }
+        return LinienkarteEbene.imBild(m)
+    }
+
     /// 3D-Ansicht (Web k23d): Karte neigen bzw. wieder flach
     var istDreiD: Bool { (karte?.camera.pitch ?? 0) > 1 }
 

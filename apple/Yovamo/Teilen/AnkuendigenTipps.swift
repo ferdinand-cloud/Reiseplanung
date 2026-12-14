@@ -35,7 +35,12 @@ struct TippsSeite: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BereichKopf(titel: "Tipps · " + (m.ankuendigung(pid)?.ziel ?? ""))
+            BereichKopf(titel: "Tipps · " + (m.ankuendigung(pid)?.ziel ?? "")) {
+                // Fotos-Thread: Tavi im Kopf der Tipps (Web 28-tavi-bereiche.js, docs/funktionen/08 Nr. 1)
+                let t = m.tipps(fuer: pid).filter { $0.stand != "h" }
+                TaviKnopf(kontext: .tipps(ziel: m.ankuendigung(pid)?.ziel ?? "", id: pid, anzahl: t.count,
+                                          personen: Set(t.map(\.von)).count))
+            }
             if let x = m.ankuendigung(pid) { inhalt(x) } else {
                 ContentUnavailableView("Diese Ankündigung gibt es nicht mehr.", systemImage: "airplane")
             }

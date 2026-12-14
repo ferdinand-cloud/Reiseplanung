@@ -18,6 +18,7 @@ struct SucheSeite: View {
         let q = modell.text.trimmingCharacters(in: .whitespaces)
         let rs = AppSuche.reisen(reisen.reisen, q)
         let os = AppSuche.orte(reisen.reisen, q)
+        let es = empfehlungen(q)
         NavigationStack {
             List {
                 if !personen.isEmpty {
@@ -68,6 +69,26 @@ struct SucheSeite: View {
                         }
                     }
                 }
+                if !es.isEmpty {
+                    Section("Empfehlungen von Freunden · \(es.count)") {
+                        ForEach(es) { b in
+                            Button {
+                                if let la = b.breite, let lo = b.laenge {
+                                    gewaehlt(OrtTreffer(id: b.id, name: b.name, adresse: b.adresse ?? "", breite: la, laenge: lo, kategorie: b.kategorie))
+                                }
+                            } label: {
+                                HStack(spacing: 12) {
+                                    ProfilBild(uid: b.von, groesse: 32)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(b.name).font(.system(size: 15.5)).foregroundStyle(Farbe.text)
+                                        let teile = ["@" + ProfilLader.shared.name(b.von), Bewertung.name(b.bewertung), b.reise.isEmpty ? nil : b.reise].compactMap { $0 }
+                                        Text(teile.joined(separator: " · ")).font(.footnote).foregroundStyle(Farbe.leise).lineLimit(1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 if !modell.treffer.isEmpty {
                     Section("Orte") {
                         ForEach(modell.treffer) { t in
@@ -80,7 +101,7 @@ struct SucheSeite: View {
                 if q.isEmpty {
                     ContentUnavailableView("Suchen", systemImage: "magnifyingglass",
                                            description: Text("Suche nach Personen, deinen Reisen, Orten aus allen Reisen und Orten auf der Karte."))
-                } else if personen.isEmpty, rs.isEmpty, os.isEmpty, modell.treffer.isEmpty {
+                } else if personen.isEmpty, rs.isEmpty, os.isEmpty, es.isEmpty, modell.treffer.isEmpty {
                     if modell.laedt || personenLaedt { ProgressView() }
                     else { ContentUnavailableView(modell.fehler ?? "Nichts gefunden.", systemImage: "magnifyingglass") }
                 }
@@ -89,9 +110,26 @@ struct SucheSeite: View {
             .searchable(text: $modell.text, prompt: "Personen, Reisen, Orte …")
             .onChange(of: modell.text) { modell.suchen(umgebung: nil) }
             .task(id: q) { await personenSuchen(q) }
+            .task(id: uid) {
+                FreundeModell.shared.starten(uid: uid)
+                EntdeckenModell.shared.starten(ich: uid)
+            }
+            .onChange(of: FreundeModell.shared.kreis.freunde, initial: true) {
+                EntdeckenModell.shared.freundeSetzen(FreundeModell.shared.kreis.freunde)
+            }
             .profilZiele(uid: uid)
             .navigationDestination(for: ReiseKopf.self) { kopf in ReiseAnsicht(kopf: kopf, uid: uid) }
         }
+    }
+
+    /// Empfehlungen der Freunde (DC.items): Name, Adresse, Notiz, Person, Reise, Kategorie; höchstens 30
+    private func empfehlungen(_ q: String) -> [Beitrag] {
+        guard !q.isEmpty else { return [] }
+        let alle = EntdeckenModell.shared.freunde.values.flatMap { $0 }
+            .filter { !Sicherheit.shared.istBlockiert($0.von) }
+        return Array(alle.filter { b in
+            AppSuche.passt([b.name, b.adresse ?? "", b.notiz ?? "", ProfilLader.shared.name(b.von), b.reise, Kategorie.name(b.kategorie)].joined(separator: " "), q)
+        }.prefix(30))
     }
 
     /// gsPeopleSearch: Benutzernamen ab 2 Zeichen (Präfix auf nameLower), ohne mich, gelöschte, versteckte Nicht-Freunde, Blockierte
