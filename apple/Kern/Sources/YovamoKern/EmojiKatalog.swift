@@ -93,7 +93,8 @@ public enum EmojiKatalog {
         let flaggen = flaggenLaender.map { code in
             String(String.UnicodeScalarView(code.unicodeScalars.compactMap { Unicode.Scalar(0x1F1E6 + $0.value - 65) }))
         }
-        out.append(Kategorie(id: "flaggen", titel: "Flaggen", symbol: "flag", emojis: ["🏳️", "🏴", "🏁", "🚩"] + flaggen))
+        out.append(Kategorie(id: "flaggen", titel: "Flaggen", symbol: "flag",
+                           emojis: (["🏳️", "🏴", "🏁", "🚩"] + flaggen).filter { gesehen.insert($0).inserted }))
         return out
     }
 
