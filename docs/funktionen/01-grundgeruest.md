@@ -25,19 +25,19 @@ Legende und Pflicht zum Nachpflegen: [../FUNKTIONEN.md](../FUNKTIONEN.md). Stand
 | --- | --- | --- | --- | --- |
 | Feld E-Mail / Passwort antippen | Insel Mitte | Tastatur kommt; Bild schrumpft gleichzeitig (0,5 s, Tastaturkurve), bis Kopf, Felder und Knopf über der Tastatur liegen; bei wenig Platz weicht erst die Zeile Logo+Name, dann klappt das Bild ganz zu (`giFit`, `giFlip`). Echte Tastatur höher als vorhergesagt → sofort weiter verkleinern, nie wieder vergrößern solange Feld aktiv. | `09-profil.js` · giKb/giFit · C | ⚠️ Standard-Formular ohne Bild (`Konto/AnmeldenAnsicht.swift`) |
 | Anmelden | blauer Knopf unten im Formular | Firebase Auth E-Mail/Passwort. Fehlertexte deutsch (`acctErr`): „E-Mail oder Passwort stimmt nicht.“, „Keine Verbindung …“, „Zu viele Versuche …“ | `09-profil.js` · acForm · C | ✅ `AnmeldenAnsicht` |
-| Vergessen? | rechts im Passwortfeld | Öffnet Bereich von unten **„Passwort vergessen“** (`fgOpen`, 1.3) mit der eingetippten E-Mail | `18-aktionen.js` · acforgot · C | ❌ (Hinweis „vorerst in der Web-App“) |
-| Konto erstellen | Textknopf unter „Anmelden“ | Öffnet Bereich von unten **„Konto erstellen“** (1.4) | `18-aktionen.js` · acsignup · C | ❌ (Hinweis „vorerst in der Web-App“) |
+| Vergessen? | rechts im Passwortfeld | Öffnet Bereich von unten **„Passwort vergessen“** (`fgOpen`, 1.3) mit der eingetippten E-Mail | `18-aktionen.js` · acforgot · C | ✅ `Konto/KontoErstellen.swift` PasswortVergessenBereich (Textknopf im Passwortfeld) |
+| Konto erstellen | Textknopf unter „Anmelden“ | Öffnet Bereich von unten **„Konto erstellen“** (1.4) | `18-aktionen.js` · acsignup · C | ✅ `Konto/KontoErstellen.swift` KontoErstellenBereich |
 | Links aus Yovamo-Mails | Mail-Link `?mode=resetPassword|verifyEmail&oobCode=…` | App öffnet sich selbst mit eigener Seite (statt Firebase-Seite): neues Passwort setzen bzw. E-Mail bestätigen; abgelaufener Link → „Link ungültig“ + Hinweis; Adresse wird aus der URL entfernt (`AKT`, `akRender`). | `09-profil.js` · AKT/akSubmit · C | ❌ (Universal Links fehlen) |
 
 ### 1.3 Bereich von unten „Passwort vergessen“ (`#fgPop`)
-Kopf mit × rechts (`fgx`). Schritt **Formular**: E-Mail-Feld (vorausgefüllt), Hauptaktion unten „Link senden“. Schritt **Gesendet**: Haken-Symbol, „Mail ist unterwegs an …“ (bei mehreren: „· n. Mail“), Insel mit „Nichts da? – Spam-Ordner, Absender Yovamo“ und „Nur der neueste Link gilt“; ist das Limit erreicht: „Erst einmal genug Mails – neue Mail wieder ab HH:MM“. Wurde in der letzten Minute schon an dieselbe Adresse gesendet, öffnet direkt der Schritt „Gesendet“ (kein Doppelversand). Wegwischen nach unten = schließen. · Web `09-profil.js` fgOpen/fgRender · C · iPhone ❌
+Kopf mit × rechts (`fgx`). Schritt **Formular**: E-Mail-Feld (vorausgefüllt), Hauptaktion unten „Link senden“. Schritt **Gesendet**: Haken-Symbol, „Mail ist unterwegs an …“ (bei mehreren: „· n. Mail“), Insel mit „Nichts da? – Spam-Ordner, Absender Yovamo“ und „Nur der neueste Link gilt“; ist das Limit erreicht: „Erst einmal genug Mails – neue Mail wieder ab HH:MM“. Wurde in der letzten Minute schon an dieselbe Adresse gesendet, öffnet direkt der Schritt „Gesendet“ (kein Doppelversand). Wegwischen nach unten = schließen. · Web `09-profil.js` fgOpen/fgRender · C · iPhone ✅ `Konto/KontoErstellen.swift` (Sendungen je Adresse in `rp-fgsent`, Regeln Kern `MailSendungen`; Mail über mailPasswort, sonst Firebase-Mail)
 
 ### 1.4 Bereich von unten „Konto erstellen“ (`#suPop`)
 Kopf „Konto erstellen“, × rechts (`suclose`). Eine Insel mit vier Feldern: E-Mail (aus Anmeldung übernommen), Benutzername (@-Symbol, Haken rechts = Format stimmt: 3–20 Zeichen a–z 0–9 . _ -), Passwort (Auge-Knopf `sueye` zeigt/verbirgt **beide** Passwortfelder), Passwort bestätigen. Darunter die Regeln (Fehlertext ersetzt sie: „Die Passwörter stimmen nicht überein.“ sobald das zweite Feld so lang ist wie das erste). Häkchen Nutzungsbedingungen + Datenschutz (Pflicht, Links öffnen `recht/`). Hauptaktion unten „Konto erstellen“, darunter „Danach bestätigst du deine E-Mail über einen Link.“ Kein Fokus von selbst (Tastatur erst beim Antippen).
-**Speichern:** erst Auth-Konto, sofort danach Benutzername belegen (`nameClaim` → `usernames/{name}`); ist der Name vergeben, wird das neue Konto wieder gelöscht und „Der Benutzername @x ist schon vergeben“ gezeigt. Zustimmung `profiles/{uid}.tos/tosAt`. Danach Bestätigungs-Mail. · Web `09-profil.js` openSignup/suCreate · C · iPhone ❌
+**Speichern:** erst Auth-Konto, sofort danach Benutzername belegen (`nameClaim` → `usernames/{name}`); ist der Name vergeben, wird das neue Konto wieder gelöscht und „Der Benutzername @x ist schon vergeben“ gezeigt. Zustimmung `profiles/{uid}.tos/tosAt`. Danach Bestätigungs-Mail. · Web `09-profil.js` openSignup/suCreate · C · iPhone ✅ `Konto/KontoErstellen.swift` (Prüfregeln Kern `KontoRegeln`, Benutzername über `BenutzernameSeite.belegen`, Häkchen mit Links auf recht/)
 
 ### 1.5 „E-Mail bestätigen“ (Anmeldefenster, Konto unbestätigt)
-Titel, Text „Wir haben dir einen Bestätigungslink an **mail** geschickt …“, Hinweis Spam. Knöpfe: „Ich habe bestätigt“ (`vcheck`, prüft neu), „E-Mail erneut senden“ (`vresend`, bei zu vielen: „Gerade erst gesendet – bitte ein paar Minuten warten.“), „Abmelden“ (`vout`, meldet erst Push ab). · Web `09-profil.js` renderGate · C · iPhone ❌
+Titel, Text „Wir haben dir einen Bestätigungslink an **mail** geschickt …“, Hinweis Spam. Knöpfe: „Ich habe bestätigt“ (`vcheck`, prüft neu), „E-Mail erneut senden“ (`vresend`, bei zu vielen: „Gerade erst gesendet – bitte ein paar Minuten warten.“), „Abmelden“ (`vout`, meldet erst Push ab). · Web `09-profil.js` renderGate · C · iPhone ✅ `EmailBestaetigenAnsicht` (prüft alle 5 s, solange die App vorne ist; Push-Abmelden erst mit Apple-Konto)
 
 ### 1.6 Nutzungsbedingungen nachträglich
 Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `NutzungsbedingungenAnsicht` als Vollbild, wenn `tos` fehlt/alt (`Konto/Nutzungsbedingungen.swift`) – Web hat dafür keine eigene Seite (⚠️ Abweichung zugunsten Store-Pflicht).
@@ -142,8 +142,8 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 
 ## Fehlliste iPhone (Grundgerüst)
 
-1. Konto erstellen (Bereich 1.4, inkl. Benutzername belegen, Zustimmung) – ❌
-2. Passwort vergessen (1.3) und E-Mail bestätigen (1.5) – ❌
+1. ~~Konto erstellen (Bereich 1.4, inkl. Benutzername belegen, Zustimmung)~~ – ✅ 13.12.
+2. ~~Passwort vergessen (1.3) und E-Mail bestätigen (1.5)~~ – ✅ 13.12.
 3. Links aus Yovamo-Mails (Passwort setzen, E-Mail bestätigen) als Universal Link – ❌
 4. Gemeinsame **Meldungen** unten mit Symbol, Aktion und **Rückgängig** nach Löschen/Verschieben – ⚠️ Baustein `Gestaltung/UntenMeldung` (`.untenMeldung($m)`, Rückgängig 5 s) da, genutzt beim Verschieben auf der Karte; Bereiche stellen nach und nach um
 5. ~~Erneut antippen des Reiters Karte: Ortskarte, Tagesplan, Suche, Menüs schließen~~ gebaut (`Haupt/Hauptseiten` Zähler → `KarteSeite.allesSchliessen`, auch geschobene Seiten zurück); andere Reiter: Apple scrollt/geht selbst zurück – ⚠️ prüfen

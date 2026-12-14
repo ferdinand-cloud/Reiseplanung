@@ -31,6 +31,11 @@ struct Wurzel: View {
                 OhneKonfiguration()
             } else if konto.laedt {
                 ProgressView()
+            } else if konto.uid == nil || konto.erstelltGerade {
+                // Ein Zweig für beides: der Bereich „Konto erstellen“ bleibt offen, bis der Benutzername belegt ist (Fotos-Thread)
+                AnmeldenAnsicht()
+            } else if !konto.bestaetigt {
+                EmailBestaetigenAnsicht()   // wie renderGate: unbestätigte E-Mail sperrt die App (Fotos-Thread, docs/funktionen/01 1.5)
             } else if let uid = konto.uid {
                 Hauptseiten(uid: uid)
                     .onlineHerzschlag(uid: uid)
@@ -41,8 +46,6 @@ struct Wurzel: View {
                     .fullScreenCover(isPresented: .constant(bedingungen.noetig)) {
                         NutzungsbedingungenAnsicht(modell: bedingungen)
                     }
-            } else {
-                AnmeldenAnsicht()
             }
         }
         .tint(Farbe.akzent)
