@@ -24,11 +24,15 @@ struct NachrichtZeile: View {
 
     /// Kopf des Halten-Menüs wie die Web-App: „So., 13. Dez., 11:01“
     static func menueDatum(_ ms: Int64) -> String {
+        menueFormat.string(from: Date(timeIntervalSince1970: TimeInterval(ms) / 1000))
+    }
+    /// einmal gebaut statt je Zeile und Neuzeichnen (Halten-Menü wird mit der Zeile aufgebaut)
+    private static let menueFormat: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "de_DE")
         f.dateFormat = "EEE, d. MMM, HH:mm"
-        return f.string(from: Date(timeIntervalSince1970: TimeInterval(ms) / 1000))
-    }
+        return f
+    }()
 
     var body: some View {
         VStack(alignment: eigen ? .trailing : .leading, spacing: 4) {

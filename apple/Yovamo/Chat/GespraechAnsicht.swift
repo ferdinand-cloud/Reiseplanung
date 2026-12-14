@@ -20,6 +20,8 @@ struct GespraechAnsicht: View {
     @State private var g: GespraechModell
     @State private var infoOffen = false
     @State private var neuAb: Int64?
+    @State private var zeilenSpeicher = ZeilenSpeicher()
+    @State private var entwurfAufgabe: Task<Void, Never>?
     @State private var neuGesetzt = false
     @State private var position = ScrollPosition(idType: String.self)
     @State private var galerie: GalerieWahl?
@@ -82,8 +84,13 @@ struct GespraechAnsicht: View {
         let gruppe = c?.gruppe ?? ChatKennung.istGruppe(cid)
         // Gruppen: Nachrichten blockierter Personen ausblenden (Apple 1.2); im Zweier-Chat bleibt der Verlauf sichtbar, Schreiben ist gesperrt
         let sichtbar = gruppe ? g.nachrichten.filter { !sicherheit.istBlockiert($0.von) } : g.nachrichten
-        let zeilen = ChatLogik.zeilen(sichtbar, ich: modell.ich, gruppe: c?.gruppe ?? ChatKennung.istGruppe(cid),
-                                      einstellung: e, neuAb: neuAb, name: modell.name)
+        // Zeilen nur neu bauen, wenn sich Verlauf, Einstellung, Blockierte oder Namen ändern – nicht bei jedem Tastendruck
+        // (vorher lief ChatLogik.zeilen samt Kalender für alle Nachrichten bei jeder Eingabe; Ferdinand 14.12.: „flüssiger“)
+        let schluessel = ZeilenSchluessel(stand: g.stand, einstellung: e, neuAb: neuAb, blockiert: gruppe ? sicherheit.blockiert : [],
+                                          namen: (c?.mitglieder ?? []).map { modell.name($0) }.joined(separator: "|"), ich: modell.ich)
+        let zeilen = zeilenSpeicher.zeilen(schluessel) {
+            ChatLogik.zeilen(sichtbar, ich: modell.ich, gruppe: gruppe, einstellung: e, neuAb: neuAb, name: modell.name)
+        }
         let verlauf = ScrollView {
             LazyVStack(spacing: 3) {
                 if g.aeltereMoeglich && !g.nachrichten.isEmpty {
@@ -291,6 +298,8 @@ struct GespraechAnsicht: View {
             lesen()
         }
         .onDisappear {
+            entwurfAufgabe?.cancel()
+            modell.entwurf(cid, text: text, antwort: antwort?.id ?? entwurfAntwort)
             if modell.offenerChat == cid { modell.offenerChat = nil }
             g.tippenStopp(ich: modell.ich)
             _ = aufnahme.beenden(behalten: false)
@@ -353,7 +362,13 @@ struct GespraechAnsicht: View {
         v
         .onChange(of: text) {
             if kannSchreiben(c) { g.tippen(text, ich: modell.ich) }
-            modell.entwurf(cid, text: text, antwort: antwort?.id ?? entwurfAntwort)
+            // Entwurf erst nach kurzer Tipp-Pause sichern (vorher: UserDefaults + Liste neu bei jedem Buchstaben)
+            entwurfAufgabe?.cancel()
+            let t = text, re = antwort?.id ?? entwurfAntwort
+            entwurfAufgabe = Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                if !Task.isCancelled { modell.entwurf(cid, text: t, antwort: re) }
+            }
         }
         .onChange(of: antwort?.id) {
             entwurfAntwort = nil
@@ -868,3 +883,26 @@ nonisolated enum NachrichtAktion {
 #Preview("Gruppe") { ChatBeispiel.ansicht("chat-gruppe") }
 #Preview("Abstimmung neu") { ChatBeispiel.ansicht("chat-abstimmung-neu") }
 #Preview("Reise teilen") { ChatBeispiel.ansicht("chat-reise-teilen") }
+
+/// Schlüssel für den Zeilen-Speicher des Verlaufs
+struct ZeilenSchluessel: Equatable {
+    let stand: Int
+    let einstellung: ChatEinstellung
+    let neuAb: Int64?
+    let blockiert: Set<String>
+    let namen: String
+    let ich: String
+}
+
+/// merkt sich die zuletzt gebauten Zeilen; kein @Observable – Lesen löst keine Neuberechnung aus
+final class ZeilenSpeicher {
+    private var schluessel: ZeilenSchluessel?
+    private var wert: [ChatLogik.Zeile] = []
+
+    func zeilen(_ k: ZeilenSchluessel, bauen: () -> [ChatLogik.Zeile]) -> [ChatLogik.Zeile] {
+        if k == schluessel { return wert }
+        wert = bauen()
+        schluessel = k
+        return wert
+    }
+}

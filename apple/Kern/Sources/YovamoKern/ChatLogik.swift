@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 // Chat-Logik wie die Web-App (src/teile/08-chat.js, 08b-chat-info.js, 08c-lesen.js, 08i-chat-gesten.js).
 // Ohne Firebase und ohne Oberfläche, damit `swift test` sie prüft.
@@ -253,11 +254,18 @@ public enum ChatLogik {
 }
 
 extension Calendar {
-    /// Gregorianisch, deutsche Wochentage, Zeitzone des Geräts
+    /// Gregorianisch, deutsche Wochentage, Zeitzone des Geräts.
+    /// Zwischengespeichert (je Zeitzone neu, wichtig auf Reisen): wurde für jede Chat-Zeile und jede Uhrzeit neu gebaut
     public static var deutsch: Calendar {
-        var k = Calendar(identifier: .gregorian)
-        k.locale = Locale(identifier: "de_DE")
-        k.timeZone = .current
-        return k
+        let tz = TimeZone.current
+        return deutschSpeicher.withLock { k in
+            if let k, k.timeZone == tz { return k }
+            var n = Calendar(identifier: .gregorian)
+            n.locale = Locale(identifier: "de_DE")
+            n.timeZone = tz
+            k = n
+            return n
+        }
     }
+    private static let deutschSpeicher = Mutex<Calendar?>(nil)
 }
