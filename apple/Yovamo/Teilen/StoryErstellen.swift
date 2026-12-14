@@ -27,6 +27,7 @@ struct StoryErstellen: View {
     @State private var quelle = "cam"
     @State private var auswahl: PhotosPickerItem?
     @State private var waehlen = false
+    @State private var kameraOffen = false
     @State private var bild: UIImage?
     @State private var gross: Data?
     @State private var klein: Data?
@@ -55,7 +56,7 @@ struct StoryErstellen: View {
         List {
             Section {
                 Picker("Quelle", selection: $quelle) {
-                    Label("Mediathek", systemImage: "camera").tag("cam")
+                    Label("Kamera · Mediathek", systemImage: "camera").tag("cam")
                     Label("Aus meinen Reisen", systemImage: "suitcase").tag("trip")
                 }
                 .pickerStyle(.segmented)
@@ -96,6 +97,14 @@ struct StoryErstellen: View {
                 .disabled(gross == nil || arbeitet || (stufe == "g" && gruppe.isEmpty))
         }
         .photosPicker(isPresented: $waehlen, selection: $auswahl, matching: .images)
+        .fullScreenCover(isPresented: $kameraOffen) {
+            // gemeinsamer Baustein aus Chat/ChatPlus.swift
+            KameraAufnahme { b in
+                kameraOffen = false
+                if let b { setzen(b) }
+            }
+            .ignoresSafeArea()
+        }
         .onChange(of: auswahl) { _, neu in
             guard let neu else { return }
             auswahl = nil
@@ -137,8 +146,12 @@ struct StoryErstellen: View {
                     .padding(10)
                 }
                 .overlay(alignment: .topTrailing) {
-                    Button("Ändern") {
-                        if quelle == "cam" { waehlen = true } else { self.bild = nil; gross = nil; klein = nil }
+                    Group {
+                        if quelle == "cam" {
+                            Menu("Ändern") { fotoQuelleMenue }
+                        } else {
+                            Button("Ändern") { self.bild = nil; gross = nil; klein = nil }
+                        }
                     }
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
@@ -147,13 +160,13 @@ struct StoryErstellen: View {
                 }
                 .frame(maxWidth: .infinity)
         } else {
-            // Web .st-pick: „Foto aufnehmen oder wählen“ (Kamera folgt mit NSCameraUsageDescription)
-            Button { waehlen = true } label: {
+            // Web .st-pick: „Foto aufnehmen oder wählen“ – iOS zeigt im Web dieselbe Auswahl Kamera/Mediathek
+            Menu { fotoQuelleMenue } label: {
                 VStack(spacing: 8) {
                     Image(systemName: "camera").fein(26).foregroundStyle(Farbe.leise)
                         .frame(width: 56, height: 56).background(Farbe.feld, in: Circle())
-                    Text("Foto wählen").font(.headline).foregroundStyle(Farbe.text)
-                    Text("Aus deiner Mediathek").font(.footnote).foregroundStyle(Farbe.leise)
+                    Text(kameraDa ? "Foto aufnehmen oder wählen" : "Foto wählen").font(.headline).foregroundStyle(Farbe.text)
+                    Text(kameraDa ? "Kamera oder Mediathek" : "Aus deiner Mediathek").font(.footnote).foregroundStyle(Farbe.leise)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 28)
                 .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -161,6 +174,16 @@ struct StoryErstellen: View {
             .buttonStyle(.plain)
             .overlay { if arbeitet { ProgressView() } }
         }
+    }
+
+    /// Kamera nur, wenn das Gerät eine hat und die Freigabe-Beschreibung in der Info.plist steht (wie ChatPlus)
+    private var kameraDa: Bool {
+        UIImagePickerController.isSourceTypeAvailable(.camera) && Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil
+    }
+
+    @ViewBuilder private var fotoQuelleMenue: some View {
+        if kameraDa { Button("Foto aufnehmen", systemImage: "camera") { kameraOffen = true } }
+        Button("Aus Mediathek wählen", systemImage: "photo.on.rectangle") { waehlen = true }
     }
 
     /// „Aus meinen Reisen“ (`hlAll`): Fotos je Reise, neueste Reise zuerst

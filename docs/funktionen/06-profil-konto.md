@@ -90,7 +90,7 @@ Eigene Highlights (nur selbst erstellt): **Neu** → Reise wählen (Alle Reisen/
 **Leiste** im Entdecken (07): „Deine Story“ + Stories der Freunde (Ring = neu). **Neue Story:** Foto aufnehmen oder wählen (Kamera/Mediathek, Reisefotos je Reise), **Ort anheften** (Suche, „Keinen Ort anheften“), **Personen markieren**, Sichtbarkeit (Freunde …), Text, **Teilen**. **Story ansehen:** antippen links/rechts = zurück/weiter, halten = Pause, nach unten wischen = schließen, nach oben = antworten/Ort; Story-Archiv (abgelaufene, nur für dich).
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Story erstellen (Foto, Ort, Markieren, Sichtbarkeit) | `09d` · st* · C | ✅ `Teilen/StoryErstellen` |
+| Story erstellen (Foto, Ort, Markieren, Sichtbarkeit) | `09d` · st* · C | ✅ `Teilen/StoryErstellen` (Foto aufnehmen oder Mediathek als Menü wie iOS-Web, Kamera über `KameraAufnahme`) |
 | Story ansehen mit Gesten | `09d` · T („Wischen nach unten schließt …“) | ✅ `Fotos/StoryAnsicht` |
 | Story-Archiv | `09d` · starshow · C | ✅ |
 
