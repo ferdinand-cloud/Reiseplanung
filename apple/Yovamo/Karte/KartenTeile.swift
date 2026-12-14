@@ -685,6 +685,9 @@ struct KartenEbenenBlatt: View {
     @AppStorage("karte.alleOrte") private var alleOrte = false
     @AppStorage("karte.orte") private var orte = false
     @AppStorage("karte.bezirke") private var bezirke = false
+    @AppStorage("karte.oepnvAus") private var oepnvAus = ""
+    @AppStorage("karte.gemerktAus") private var gemerktAus = ""
+    @AppStorage("karte.orteAus") private var orteAus = ""
     @State private var besuchtListe = false
 
     var body: some View {
@@ -705,11 +708,14 @@ struct KartenEbenenBlatt: View {
                     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
                     Text("Auf der Karte").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.leise)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: 3), spacing: 16) {
-                        schalter("tram", "ÖPNV", $oepnv)
-                        schalter("bookmark", "Gemerkt", $gemerkt)
+                        mitAuswahl(schalter("tram", "ÖPNV", $oepnv), titel: "Verkehrsmittel", liste: $oepnvAus,
+                                   eintraege: LinienkarteEbene.arten.map { ($0.1.joined(separator: "+"), $0.0, "tram") })
+                        mitAuswahl(schalter("bookmark", "Gemerkt", $gemerkt), titel: "Kategorien", liste: $gemerktAus,
+                                   eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) })
                         schalter("checkmark", "Besucht & Fotospots", $besucht)
                         schalter("mappin", "Alle Orte der Reise", $alleOrte)
-                        schalter("fork.knife", "Cafés, Lokale & Sehenswertes", $orte)
+                        mitAuswahl(schalter("fork.knife", "Cafés, Lokale & Sehenswertes", $orte), titel: "Kategorien", liste: $orteAus,
+                                   eintraege: OrteEbene.gruppen.map { ($0.0, OrteEbene.namen[$0.0] ?? $0.0, OrteEbene.symbol($0.0)) })
                         schalter("map", "Bezirke", $bezirke)
                     }
                     if reise != nil {
@@ -743,6 +749,38 @@ struct KartenEbenenBlatt: View {
         }
     }
 
+    /// Schalter mit ⌄ am Knopf (Web k2lsub): Auswahl der Arten/Kategorien als Apple-Menü mit Häkchen, bleibt beim Antippen offen.
+    /// `liste` hält die AUSGESCHALTETEN Schlüssel (Komma-Liste), ein Eintrag kann mehrere Schlüssel bündeln („reg+train+long“).
+    private func mitAuswahl(_ knopf: some View, titel: String, liste: Binding<String>, eintraege: [(String, String, String)]) -> some View {
+        let aus = KartenFilter.menge(liste.wrappedValue)
+        return knopf.overlay(alignment: .top) {
+            Menu {
+                Section(titel) {
+                    Button("Alle zeigen") { liste.wrappedValue = "" }
+                    Button("Keine zeigen") { liste.wrappedValue = KartenFilter.text(Set(eintraege.flatMap { $0.0.split(separator: "+").map(String.init) })) }
+                }
+                Section {
+                    ForEach(eintraege, id: \.0) { e in
+                        let teile = Set(e.0.split(separator: "+").map(String.init))
+                        Toggle(isOn: Binding(get: { teile.isDisjoint(with: aus) }, set: { an in
+                            liste.wrappedValue = KartenFilter.text(an ? aus.subtracting(teile) : aus.union(teile))
+                        })) { Label(e.1, systemImage: e.2) }
+                        .menuActionDismissBehavior(.disabled)
+                    }
+                }
+            } label: {
+                Image(systemName: aus.isEmpty ? "chevron.down" : "line.3.horizontal.decrease")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(aus.isEmpty ? Farbe.text : Color.white)
+                    .frame(width: 22, height: 22)
+                    .background(aus.isEmpty ? Color(.systemBackground) : Farbe.akzent, in: Circle())
+                    .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+            }
+            .accessibilityLabel("\(titel) auswählen")
+            .offset(x: 24, y: 34)   // unten rechts am runden Knopf (52 pt)
+        }
+    }
+
     /// Werkzeug ohne Schalter (Tagesroute): runder Knopf, Text darunter
     private func werkzeug(_ s: String, _ t: String, _ aktion: @escaping () -> Void) -> some View {
         Button(action: aktion) {
@@ -768,4 +806,10 @@ struct KartenEbenenBlatt: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(an.wrappedValue ? .isSelected : [])
     }
+}
+
+/// Filter des Kartenmenüs als Komma-Liste in AppStorage
+nonisolated enum KartenFilter {
+    static func menge(_ s: String) -> Set<String> { Set(s.split(separator: ",").map(String.init)) }
+    static func text(_ m: Set<String>) -> String { m.sorted().joined(separator: ",") }
 }

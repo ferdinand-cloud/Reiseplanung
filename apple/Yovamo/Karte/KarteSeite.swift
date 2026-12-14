@@ -17,6 +17,8 @@ struct KarteSeite: View {
     @Binding var suchZiel: OrtTreffer?
     /// Von der Reiseseite: Karte an Reise und Tag öffnen (Umgebungswert reiseAufKarte)
     var reiseZiel: Binding<ReiseAufKarteZiel?> = .constant(nil)
+    /// Reiter Karte erneut angetippt (Zähler aus Hauptseiten): alles Offene schließen, Ausschnitt bleibt
+    var nochmal = 0
     /// nur DEBUG-Vorschau (Bildvergleich): feste Reise ohne Firebase
     var vorschau: Reise? = nil
     /// nur Vorschau: welcher Bereich offen ist (karte-<name> in apple/vorschau.txt)
@@ -51,15 +53,22 @@ struct KarteSeite: View {
     @State private var standortOffen = false
     /// Lange gehaltene Stelle der Karte (Web „Markierter Punkt“)
     @State private var markiert: MarkierterPunkt?
+    /// Meldung unten mit Rückgängig (Verschieben)
+    @State private var meldung: UntenMeldung?
     /// Kartenmenü „Cafés, Lokale & Sehenswertes“ (Web: poiOn)
     @AppStorage("karte.orte") private var orteZeigen = false
     @AppStorage("karte.oepnv") private var oepnvZeigen = true
     @AppStorage("karte.gemerkt") private var gemerktZeigen = true
     @AppStorage("karte.besucht") private var besuchtZeigen = true
     @AppStorage("karte.alleOrte") private var alleOrteZeigen = false
+    /// Filter aus dem Kartenmenü (⌄): ausgeschaltete Verkehrsmittel, Kategorien von Gemerkt, Gruppen der Orte-Ebene (Komma-Listen)
+    @AppStorage("karte.oepnvAus") private var oepnvAus = ""
+    @AppStorage("karte.gemerktAus") private var gemerktAus = ""
+    @AppStorage("karte.orteAus") private var orteAus = ""
     @State private var plusStand: FotoFortschritt?
 
-    nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { ort.id } }
+    /// Feste ID: Wechselt man in der Ortskarte seitlich zum nächsten Stopp, bleibt der Bereich offen und zeigt nur den neuen Ort
+    nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { "ortkarte" } }
 
     private var beobachter: Bool { kopf?.istBeobachter(uid) ?? true }
     private var kopf: ReiseKopf? {
@@ -105,6 +114,7 @@ struct KarteSeite: View {
                     StandortSetzenBlatt(modell: modell) { t in plusStand = FotoFortschritt(text: t, fertig: true) }
                 }
                 .fotoFortschritt($plusStand)
+                .untenMeldung($meldung)
                 .modifier(KartenStart(seite: self))
                 .overlay {
                     if reisen.laedt && vorschau == nil { ProgressView() }
@@ -162,6 +172,7 @@ struct KarteSeite: View {
         .onChange(of: modell.reise?.id) { allesZeigen() }
         // Reise kommt erst nach dem Tag an: sobald Stopps da sind, einmal auf sie zoomen (Web: k2Fit beim Start)
         .onChange(of: inhalt.stopps.isEmpty) { _, leer in if !leer && !welt { allesZeigen() } }
+        .onChange(of: nochmal) { _, _ in allesSchliessen() }
         .onChange(of: suchZiel) { _, z in
             guard let z else { return }
             steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge), meter: 1200)
@@ -188,6 +199,8 @@ struct KarteSeite: View {
                       markeGetippt: { markeGetippt($0) },
                       orteZeigen: orteZeigen && !welt,
                       oepnvZeigen: oepnvZeigen && !welt,
+                      oepnvAus: KartenFilter.menge(oepnvAus),
+                      orteAus: KartenFilter.menge(orteAus),
                       ortGetippt: { name, la, lo, kat in
                           suchZiel = OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat)
                       },
@@ -197,7 +210,9 @@ struct KarteSeite: View {
                           // nur bei deutlicher Änderung neu bündeln (sonst zeichnet jede kleine Bewegung alle Marken neu)
                           if abs(log2(max(1, b) / max(1, kartenBreiteM))) > 0.4 { kartenBreiteM = b }
                       },
-                      langGedrueckt: welt ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) })
+                      langGedrueckt: welt ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) },
+                      kannVerschieben: { id in !welt && modell.darfSchreiben && (modell.reise?.kannVerschieben(id) ?? false) },
+                      verschoben: { id, la, lo in ortVerschieben(id, la, lo) })
             .ignoresSafeArea()
             .overlay(alignment: .bottomLeading) {
                 // Hinweis sichtbar ohne Antippen (OSM/OpenFreeMap-Bedingungen)
@@ -235,7 +250,7 @@ struct KarteSeite: View {
                 guard alleOrteZeigen || (erl && besuchtZeigen && o.art == "photo"),
                       let tg = r.tage.first(where: { $0.schluessel == t }) else { continue }
                 i.punkte.append(.init(id: o.id, farbe: Farbe.tagHex(tg.nummer), erledigt: erl, lage: K(breite: la, laenge: lo)))
-            } else if gemerktZeigen {
+            } else if gemerktZeigen && !KartenFilter.menge(gemerktAus).contains(o.kategorie) {
                 i.punkte.append(.init(id: o.id, farbe: 0x8A949E, erledigt: erl, lage: K(breite: la, laenge: lo)))
             }
         }
@@ -373,6 +388,48 @@ struct KarteSeite: View {
                 FreundeStandort.shared.offen = FreundeStandort.Offen(hier: g.mitglieder.map(\.uid))
             }
         default: break
+        }
+    }
+
+    /// Ortskarte seitlich gewischt: Punkt auf der Karte wählen und hinschieben (Zoom bleibt)
+    func ortGewechselt(_ id: String) {
+        auswahl = id
+        if let o = modell.reise?.orte[id], let la = o.breite, let lo = o.laenge {
+            steuerung.mitte(CLLocationCoordinate2D(latitude: la, longitude: lo))
+        }
+    }
+
+    /// Web tbHome auf der Karte: Ortskarte, Bereiche, Suche, Menüs zu, geschobene Seiten zurück; Ausschnitt bleibt
+    private func allesSchliessen() {
+        blatt = nil
+        bereich = nil
+        ortBlatt = nil
+        etappe = nil
+        auswahl = nil
+        markiert = nil
+        suchZiel = nil
+        withAnimation(Bewegung.bereich) {
+            plusOffen = false
+            planOffen = false
+        }
+        if !pfad.isEmpty { pfad = NavigationPath() }
+    }
+
+    /// Eigenen Ort auf der Karte verschoben (Web mvEnd): speichern, Meldung mit Rückgängig
+    private func ortVerschieben(_ id: String, _ la: Double, _ lo: Double) {
+        guard let r = modell.reise, let o = r.orte[id] else { return }
+        let wurzel = o.roh["of"]?.text ?? id
+        let alt = r.orte[wurzel] ?? o
+        guard let ala = alt.breite, let alo = alt.laenge else { return }
+        let name = alt.name
+        Task {
+            if let f = await modell.aendernMit({ ReiseAenderung.ortVerschieben(ort: id, breite: la, laenge: lo).anwenden(auf: $0) }) {
+                meldung = UntenMeldung(f, fehler: true)
+                return
+            }
+            meldung = UntenMeldung("„\(name)“ verschoben", symbol: "arrow.up.and.down.and.arrow.left.and.right") {
+                Task { _ = await modell.aendernMit { ReiseAenderung.ortVerschieben(ort: wurzel, breite: ala, laenge: alo).anwenden(auf: $0) } }
+            }
         }
     }
 
@@ -539,7 +596,7 @@ private struct KartenBlaetterInnen: ViewModifier {
             }
             .sheet(item: seite.ortBlattBindung, onDismiss: { seite.auswahlBindung.wrappedValue = nil }) { a in
                 if let r = seite.reiseModell.reise {
-                    OrtBlatt(reise: r, ort: a.ort, tag: a.tag)
+                    OrtSeiten(reise: r, ort: a.ort, tag: a.tag) { id in seite.ortGewechselt(id) }
                         .environment(seite.reiseModell)
                         .bereich(karteFrei: true)
                 }
