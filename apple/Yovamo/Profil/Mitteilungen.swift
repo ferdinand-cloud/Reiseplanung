@@ -290,6 +290,7 @@ struct MitteilungenSeite: View {
     private var anfragen: [String] { FreundeModell.shared.kreis.anMich.filter { !Sicherheit.shared.istBlockiert($0) } }
     @State private var ablehnen: String?
     @State private var leeren = false
+    @State private var meldung: UntenMeldung?
     @State private var ankuendigung: StoryBereich? // Teilen-Thread: Ankündigung/Tipps öffnen
     @State private var art: Mitteilung.Art?
 
@@ -355,6 +356,7 @@ struct MitteilungenSeite: View {
                             .swipeActions(edge: .trailing) {
                                 Button("Löschen", systemImage: "trash", role: .destructive) {
                                     withAnimation { modell.entfernen(m.id) }
+                                    meldung = UntenMeldung("Mitteilung entfernt", symbol: "trash") { withAnimation { modell.rueckgaengig() } }
                                 }
                             }
                     }
@@ -378,24 +380,7 @@ struct MitteilungenSeite: View {
             }
         }
         .ankuendigungOeffnen($ankuendigung)
-        .overlay(alignment: .bottom) {
-            if let weg = modell.zuletztEntfernt {
-                // „Entfernt · Rückgängig“ wie die Web-App (verschwindet nach 5 s)
-                HStack(spacing: 14) {
-                    Text("Mitteilung entfernt").font(.subheadline)
-                    Button("Rückgängig") { withAnimation { modell.rueckgaengig() } }
-                        .font(.subheadline.weight(.semibold))
-                }
-                .padding(.horizontal, 18).padding(.vertical, 12)
-                .glassEffect(.regular, in: .capsule)
-                .padding(.bottom, 16)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .task(id: weg.id) {
-                    try? await Task.sleep(for: .seconds(5))
-                    withAnimation { modell.rueckgaengigVerwerfen() }
-                }
-            }
-        }
+        .untenMeldung($meldung)   // gemeinsame Meldung mit Rückgängig (Gestaltung/UntenMeldung, 01 Nr. 4)
         .onDisappear { modell.rueckgaengigVerwerfen() }
         .confirmationDialog("Alle Mitteilungen entfernen?", isPresented: $leeren, titleVisibility: .visible) {
             Button("Alle entfernen", role: .destructive) { modell.alleEntfernen() }

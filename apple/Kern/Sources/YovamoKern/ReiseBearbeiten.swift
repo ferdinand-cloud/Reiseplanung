@@ -289,6 +289,15 @@ extension ReiseBearbeiten {
         switch a {
         case .name(let n):
             return n.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Bitte gib der Reise einen Namen." : nil
+        case .nochmalBesuchen(let id, let k, _):
+            let r = wurzel(o, id)
+            guard ort(o, r) != nil else { return "Ort nicht gefunden." }
+            return besuchtAm(o, r, k) ? "\(ort(o, r)?["n"]?.text ?? "Der Ort") ist am \(kurz(k)) schon eingeplant." : nil
+        case .hotelDanach(let k, _, _):
+            return Reise(id: "", roh: roh).unterkunftEnde(k)?.lage == nil ? "Für diesen Tag ist kein Hotel mit Adresse hinterlegt." : nil
+        case .tagesGruppe(_, _, let n, _, let ids):
+            if ids.count < 2 { return "Wähle mindestens zwei Spots." }
+            return n.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Gib der Gruppe einen Namen." : nil
         case .zeitraum(let s, let e):
             if !gueltig(s) || !gueltig(e) { return "Bitte trage An- und Abreise ein." }
             if e < s { return "Die Abreise liegt vor der Anreise." }
@@ -538,6 +547,16 @@ extension ReiseBearbeiten {
             if !(o["arch"]?.istWahr ?? false) { o["arch"] = .zahl(jetzt.rounded()) }
         case .wiederherstellen:
             o["arch"] = nil
+        case .tagesGruppe(let k, let g, let n, let neu, let ids):
+            tagesGruppeSpeichern(&o, k, g, n, neu, ids)
+        case .tagesGruppeAufloesen(let k, let g):
+            tagesGruppeAufloesen(&o, k, g)
+        case .nochmalBesuchen(let id, let k, let neu):
+            nochmalBesuchen(&o, id, k, neu)
+        case .hotelDanach(let k, let nach, let neu):
+            hotelZwischenstopp(&o, k, nach, neu)
+        case .unterkunftVormerken(let id):
+            unterkunftVormerken(&o, id)
         case .terminOffen:
             o["opt"] = .wahr(true)
             for k in ["start", "end", "arr", "dep"] { o[k] = .text("") }
