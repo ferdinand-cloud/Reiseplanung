@@ -881,7 +881,8 @@ struct KartenEbenenBlatt: View {
                     Text("Auf der Karte").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.leise)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: 3), spacing: 16) {
                         mitAuswahl(schalter("tram", "ÖPNV", $oepnv), titel: "Verkehrsmittel", liste: $oepnvAus,
-                                   eintraege: LinienkarteEbene.arten.map { ($0.1.joined(separator: "+"), $0.0, "tram") })
+                                   eintraege: LinienkarteEbene.arten.map { ($0.1.joined(separator: "+"), $0.0, "tram") },
+                                   weitere: oepnvLinien)
                         mitAuswahl(schalter("bookmark", "Gemerkt", $gemerkt), titel: "Kategorien", liste: $gemerktAus,
                                    eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) })
                         schalter("checkmark", "Besucht & Fotospots", $besucht)
@@ -940,7 +941,18 @@ struct KartenEbenenBlatt: View {
 
     /// Schalter mit ⌄ am Knopf (Web k2lsub): Auswahl der Arten/Kategorien als Apple-Menü mit Häkchen, bleibt beim Antippen offen.
     /// `liste` hält die AUSGESCHALTETEN Schlüssel (Komma-Liste), ein Eintrag kann mehrere Schlüssel bündeln („reg+train+long“).
-    private func mitAuswahl(_ knopf: some View, titel: String, liste: Binding<String>, eintraege: [(String, String, String)]) -> some View {
+    /// Linien einzeln (Web Linien-Liste im ÖPNV-Menü): gerade im Bild gezeichnete und ausgeschaltete
+    private var oepnvLinien: (String, [(String, String, String)])? {
+        guard oepnv else { return nil }
+        var l = (steuerung?.linienImBild ?? []).map { ($0.schluessel, $0.name, "circle.fill") }
+        for k in KartenFilter.menge(oepnvAus) where k.contains(":") && !l.contains(where: { $0.0 == k }) {
+            l.append((k, String(k.split(separator: ":", maxSplits: 1).last ?? ""), "circle.fill"))
+        }
+        return l.isEmpty ? nil : ("Linien im Bild", l.sorted { $0.1.localizedStandardCompare($1.1) == .orderedAscending })
+    }
+
+    private func mitAuswahl(_ knopf: some View, titel: String, liste: Binding<String>, eintraege: [(String, String, String)],
+                            weitere: (String, [(String, String, String)])? = nil) -> some View {
         let aus = KartenFilter.menge(liste.wrappedValue)
         return knopf.overlay(alignment: .top) {
             Menu {
@@ -955,6 +967,16 @@ struct KartenEbenenBlatt: View {
                             liste.wrappedValue = KartenFilter.text(an ? aus.subtracting(teile) : aus.union(teile))
                         })) { Label(e.1, systemImage: e.2) }
                         .menuActionDismissBehavior(.disabled)
+                    }
+                }
+                if let weitere {
+                    Menu(weitere.0) {
+                        ForEach(weitere.1, id: \.0) { e in
+                            Toggle(isOn: Binding(get: { !aus.contains(e.0) }, set: { an in
+                                liste.wrappedValue = KartenFilter.text(an ? aus.subtracting([e.0]) : aus.union([e.0]))
+                            })) { Text(e.1) }
+                            .menuActionDismissBehavior(.disabled)
+                        }
                     }
                 }
             } label: {
