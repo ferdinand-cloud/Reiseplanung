@@ -140,7 +140,7 @@ struct LinkMerkenFeld: View {
 }
 
 /// Zielseite (Web `zDetailHTML`, Aufbau wie die Reiseseite): Titelbild mit Kürzel über die ganze Breite (‹ und Tavi oben),
-/// Kapsel „Ziel · n gemerkt“ und „Nur du“, runde Knöpfe Reise planen · Tipps holen · Teilen · Ankündigen,
+/// Kapsel „Ziel · n gemerkt“ und „Nur du“, runde Knöpfe Karte (blau) · Reise planen · Tipps holen · Teilen · Ankündigen,
 /// Feld „Link oder Name einfügen“, „Gemerkt · n“ (neueste zuerst, 4 sichtbar, „Alle n anzeigen“) mit Kategorie-Menü
 /// und Zeilen mit × (Löschen mit Rückfrage), darunter „Reisen hierhin“.
 struct ZielDetail: View {
@@ -158,6 +158,8 @@ struct ZielDetail: View {
     /// Reisen im Gebiet, geladen für „Besucht auf Reisen“ (Web `zVisited` braucht die ganzen Reisen)
     @State private var besuchtModelle: [String: ReiseModell] = [:]
     @Environment(\.dismiss) private var zurueck
+    /// Haupt-Thread: Karte zeigt das Ziel (Web `zmap`)
+    @Environment(\.zielAufKarte) private var zielAufKarte
 
     /// gemerkte Orte, neueste zuerst (Web: `at` absteigend, dann Name)
     static func offen(_ z: Reise) -> [Ort] {
@@ -254,7 +256,11 @@ struct ZielDetail: View {
     @ViewBuilder private func knoepfe(_ z: Reise) -> some View {
         let orte = Self.offen(z)
         HStack(alignment: .top, spacing: 0) {
-            Button { planen = true } label: { ZielRundKnopfInhalt(symbol: "calendar", text: "Reise planen", haupt: true) }
+            if let zielAufKarte {
+                Button { zielAufKarte(z.id) } label: { ZielRundKnopfInhalt(symbol: "map", text: "Karte", haupt: true) }
+                    .buttonStyle(.plain).frame(maxWidth: .infinity)
+            }
+            Button { planen = true } label: { ZielRundKnopfInhalt(symbol: "calendar", text: "Reise planen", haupt: zielAufKarte == nil) }
                 .buttonStyle(.plain).frame(maxWidth: .infinity)
             if vorschau != nil || !FreundeModell.shared.kreis.freunde.isEmpty {
                 Button { tipps = true } label: { ZielRundKnopfInhalt(symbol: "lightbulb", text: "Tipps holen", haupt: false) }
