@@ -79,4 +79,31 @@ extension ReiseBearbeiten {
             eintragSetzen(&o, "places", id, .objekt(p))
         }
     }
+
+    static func gruppeNeu(_ o: inout O, _ id: String, _ name: String, _ art: String) {
+        let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+        guard !n.isEmpty, gruppeMitNamen(o, n) == nil else { return }
+        eintragSetzen(&o, "groups", id, .objekt(["n": .text(n), "k": .text(art == "t" ? "t" : "o")]))
+    }
+
+    static func gruppeBearbeiten(_ o: inout O, _ gid: String, _ name: String, _ art: String) {
+        guard var g = o["groups"]?[gid]?.objekt else { return }
+        let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+        if !n.isEmpty { g["n"] = .text(n) }
+        if art == "o" || art == "t" { g["k"] = .text(art) } else { g["k"] = nil }
+        eintragSetzen(&o, "groups", gid, .objekt(g))
+    }
+
+    static func gruppeLoeschen(_ o: inout O, _ gid: String) {
+        guard o["groups"]?[gid] != nil else { return }
+        eintragSetzen(&o, "groups", gid, nil)
+        for (id, w) in o["places"]?.objekt ?? [:] {
+            guard var p = w.objekt else { continue }
+            let g: [String] = p["g"]?.liste?.compactMap(\.text) ?? (p["g"]?.text.map { [$0] } ?? [])
+            guard g.contains(gid) else { continue }
+            let rest = g.filter { $0 != gid }
+            p["g"] = rest.isEmpty ? nil : (rest.count == 1 ? .text(rest[0]) : .liste(rest.map { .text($0) }))
+            eintragSetzen(&o, "places", id, .objekt(p))
+        }
+    }
 }

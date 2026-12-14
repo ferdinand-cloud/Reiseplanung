@@ -293,6 +293,8 @@ extension ReiseBearbeiten {
             let r = wurzel(o, id)
             guard ort(o, r) != nil else { return "Ort nicht gefunden." }
             return besuchtAm(o, r, k) ? "\(ort(o, r)?["n"]?.text ?? "Der Ort") ist am \(kurz(k)) schon eingeplant." : nil
+        case .gruppeNeu(_, let n, _), .gruppeBearbeiten(_, let n, _):
+            return n.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Gib der Gruppe einen Namen." : nil
         case .gruppenVorschlag(_, let ids, let n, _, _, let annehmen):
             guard annehmen else { return nil }
             if ids.count < 2 { return "Wähle mindestens zwei Orte." }
@@ -563,6 +565,12 @@ extension ReiseBearbeiten {
             unterkunftVormerken(&o, id)
         case .gruppenVorschlag(let key, let ids, let n, let art, let neu, let annehmen):
             gruppenVorschlag(&o, key, ids, n, art, neu, annehmen)
+        case .gruppeNeu(let id, let n, let art):
+            gruppeNeu(&o, id, n, art)
+        case .gruppeBearbeiten(let g, let n, let art):
+            gruppeBearbeiten(&o, g, n, art)
+        case .gruppeLoeschen(let g):
+            gruppeLoeschen(&o, g)
         case .terminOffen:
             o["opt"] = .wahr(true)
             for k in ["start", "end", "arr", "dep"] { o[k] = .text("") }

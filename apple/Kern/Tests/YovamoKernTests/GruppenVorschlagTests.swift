@@ -35,3 +35,22 @@ struct GruppenVorschlagTests {
         #expect(Reise(id: "t", roh: n).gruppenVorschlaege.count == 1)
     }
 }
+
+@Suite("Gruppen bearbeiten (grpNew/grpRen/grpdel)")
+struct GruppeBearbeitenTests {
+    let roh = try! JSONWert(jsonText: #"{"places":{"a":{"n":"A","g":["g0","g1"]},"b":{"n":"B","g":"g0"}},"groups":{"g0":{"n":"Alt"},"g1":{"n":"Zwei"}}}"#)
+
+    @Test func neuUmbenennenLoeschen() {
+        let n = ReiseAenderung.gruppeNeu(id: "g2", name: " Neu ", art: "t").anwenden(auf: roh)
+        #expect(n["groups"]?["g2"]?["n"]?.text == "Neu")
+        #expect(n["groups"]?["g2"]?["k"]?.text == "t")
+        #expect(ReiseAenderung.gruppeNeu(id: "g3", name: "alt", art: "o").anwenden(auf: roh)["groups"]?["g3"] == nil)
+        let r = ReiseAenderung.gruppeBearbeiten(gruppe: "g0", name: "Altstadt", art: "o").anwenden(auf: roh)
+        #expect(r["groups"]?["g0"]?["n"]?.text == "Altstadt" && r["groups"]?["g0"]?["k"]?.text == "o")
+        let d = ReiseAenderung.gruppeLoeschen(gruppe: "g0").anwenden(auf: roh)
+        #expect(d["groups"]?["g0"] == nil)
+        #expect(d["places"]?["a"]?["g"]?.text == "g1")
+        #expect(d["places"]?["b"]?["g"] == nil)
+        #expect(d["places"]?["b"]?["n"]?.text == "B")
+    }
+}

@@ -188,6 +188,12 @@ public enum ReiseAenderung: Sendable, Equatable {
     case gruppeZuordnen(orte: [String], name: String, neueGruppe: String)
     /// Gruppen-Vorschlag annehmen (`gsSave`: Art "o"/"t", gleichnamige Gruppe wird genutzt) oder ablehnen (`gsNo`, `gsugNo[key]`)
     case gruppenVorschlag(key: String, orte: [String], name: String, art: String, neueGruppe: String, annehmen: Bool)
+    /// Neue Gruppe ohne Orte (`grpNew`; gleichnamige wird nicht doppelt angelegt), Art "o"/"t"
+    case gruppeNeu(id: String, name: String, art: String)
+    /// Gruppe umbenennen und Art setzen (`grpRen`/`grpKindSet`)
+    case gruppeBearbeiten(gruppe: String, name: String, art: String)
+    /// Gruppe löschen (`grpdel`): die Orte bleiben gemerkt, nur ohne diese Gruppe
+    case gruppeLoeschen(gruppe: String)
 
     // Gemerkt (Gemerkt.swift): zurückstellen, löschen, auf Tage verteilen, mehrere anlegen
     case gemerkt(GemerktAenderung)
