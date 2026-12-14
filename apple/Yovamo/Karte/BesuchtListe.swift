@@ -4,9 +4,10 @@ import YovamoKern
 /// Liste „Besucht“ als Bereich von unten auf der Karte (Ferdinand 13.12.2026: Liste in der Karte statt eigener Reiter).
 /// Fotos-Thread (docs/funktionen/07 Nr. 1, 7.4) nach renderList der Web-App: Darstellung Alle · Orte · Highlights · Fotos
 /// (Menü oben links statt Bereich von oben, Apple-Bedienung), Filter „Noch nicht bewertet“, Tage einklappen, Tag auf der Karte,
-/// Zeile nach links wischen = „Karte“. Inhalt aus Kern `BesuchtUebersicht`.
+/// Zeile nach links wischen = „Karte“ und „Sichtbarkeit“, „Bewerten“ bei „Noch nicht bewertet“ (live über ein eigenes ReiseModell).
+/// Inhalt aus Kern `BesuchtUebersicht`.
 struct BesuchtListe: View {
-    let reise: Reise
+    let start: Reise
     let gewaehlt: (Ort, String) -> Void
     @Environment(KontoModell.self) private var konto: KontoModell?   // optional: Vorschauen ohne Konto
     @Environment(\.dismiss) private var schliessen
@@ -15,6 +16,19 @@ struct BesuchtListe: View {
     @State private var filter: BesuchtUebersicht.Filter = .alle
     @State private var zu: Set<String> = []
     @State private var galerie: GalerieZiel?
+    @State private var modell = ReiseModell()
+    @State private var sichtbarOrt: SichtbarZiel?
+    @State private var hinweis: UntenMeldung?
+
+    struct SichtbarZiel: Identifiable { let id: String; let name: String }
+
+    init(reise: Reise, gewaehlt: @escaping (Ort, String) -> Void) {
+        self.start = reise
+        self.gewaehlt = gewaehlt
+    }
+
+    /// aktueller Stand (live), sonst der übergebene
+    private var reise: Reise { modell.reise ?? start }
 
     struct GalerieZiel: Identifiable { let fotos: [String]; let aktuell: String; var id: String { aktuell } }
 
@@ -44,8 +58,33 @@ struct BesuchtListe: View {
                 }
             }
             .fullScreenCover(item: $galerie) { g in
-                FotoGalerie(reise: reise.id, fotos: g.fotos, aktuell: g.aktuell)
+                FotoGalerie(reise: reise.id, fotos: g.fotos, aktuell: g.aktuell, modell: modell)
             }
+            .sheet(item: $sichtbarOrt) { z in
+                // Sichtbarkeit je Ort (placevispick) mit den Rückfragen des gemeinsamen Knopfs
+                NavigationStack {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("Wer sieht „\(z.name)“?").font(.subheadline).foregroundStyle(Farbe.leise)
+                        SichtbarkeitKnopf(modell: modell, ort: z.id)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .navigationTitle("Sichtbarkeit")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button(role: .close) { sichtbarOrt = nil } label: { Image(systemName: "xmark") }
+                        }
+                    }
+                }
+                .presentationDetents([.height(220)])
+            }
+            .untenMeldung($hinweis)
+        }
+        .task(id: start.id) {
+            guard FirebaseStart.an, let ich = konto?.uid else { return }
+            modell.starten(id: start.id, uid: ich, beobachter: false)
         }
     }
 
@@ -124,7 +163,12 @@ struct BesuchtListe: View {
             if !vs.isEmpty {
                 Section {
                     if !zu.contains(t.schluessel) {
-                        ForEach(vs, id: \.ort) { v in zeile(v.ort, tag: t.schluessel, highlight: false, u: u) }
+                        ForEach(vs, id: \.ort) { v in
+                            HStack(spacing: 8) {
+                                zeile(v.ort, tag: t.schluessel, highlight: false, u: u)
+                                if filter == .unbewertet { bewerten(v.ort) }
+                            }
+                        }
                     }
                 } header: { kopf(t, "\(vs.count) \(vs.count == 1 ? "Ort" : "Orte")", karte: true) }
             }
@@ -229,11 +273,42 @@ struct BesuchtListe: View {
         }
         .buttonStyle(.plain)
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if let o, o.art != "hotel", modell.reise != nil {
+                Button { sichtbarOrt = SichtbarZiel(id: id, name: o.name) } label: {
+                    Label("Sichtbarkeit", systemImage: Self.sichtSymbol(Sichtbarkeit.stufe(reise.roh, ort: id)))
+                }
+                .tint(Farbe.leise)
+            }
             if let o, o.hatLage {
                 Button { gewaehlt(o, tag); schliessen() } label: { Label("Karte", systemImage: "map") }
                     .tint(Farbe.akzent)
             }
         }
+    }
+
+    static func sichtSymbol(_ s: Sichtbarkeit.Stufe) -> String {
+        switch s { case .privat: "lock"; case .reise: "suitcase"; case .freunde: "person.2"; case .alle: "globe" }
+    }
+
+    /// „Bewerten“ (ratepick) bei „Noch nicht bewertet“: Stufen wie die Web-App
+    private func bewerten(_ ort: String) -> some View {
+        Menu {
+            ForEach(Bewertung.stufen, id: \.code) { s in
+                Button(s.name) {
+                    guard let ich = konto?.uid else { return }
+                    Task {
+                        if let f = await modell.aendern(.bewertung(ort: ort, uid: ich, stufe: s.code)) {
+                            hinweis = UntenMeldung(f, fehler: true)
+                        }
+                    }
+                }
+            }
+        } label: {
+            Label("Bewerten", systemImage: "star").font(.system(size: 13, weight: .medium))
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(Farbe.feld, in: Capsule())
+        }
+        .disabled(modell.reise == nil)
     }
 
     /// Fotos als Raster (ls-grid); Tipp öffnet die Galerie mit allen Fotos der Gruppe
