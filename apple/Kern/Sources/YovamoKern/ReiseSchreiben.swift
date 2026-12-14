@@ -147,6 +147,8 @@ public enum ReiseAenderung: Sendable, Equatable {
     case loeschen
     /// Gelöschte Reise wiederherstellen (`triprestore`: `arch` entfernen) – erscheint wieder für alle Mitreisenden
     case wiederherstellen
+    /// Ganze Gruppe auf einen Tag legen (`gtSave`, 17c-gruppen.js): gewählte Gruppenorte, `neueIds` für weitere Besuche
+    case gruppeAufTag(gruppe: String, tag: String, orte: [String], neueIds: [String])
     /// Titelbild (`coverSave`): Foto-ID, Buchstaben (Farbe bleibt) oder nil = automatisch (neuestes Foto)
     case titelbild(foto: String?, buchstaben: Bool)
     /// Selbst gesetzten Ort umbenennen (`rename`, nur wenn `canRename`)
@@ -167,6 +169,8 @@ public enum ReiseAenderung: Sendable, Equatable {
     case platzhalterAlternative(platzhalter: String, ort: String)
     /// Platzhalter löschen, die Orte bleiben gemerkt (`slotDel`)
     case platzhalterLoeschen(platzhalter: String)
+    /// Platzhalter merkt sich seine Abstimmung im Reisechat (`rcSlotPoll`: vote = {m, c, at}, vmu weg)
+    case platzhalterAbstimmung(platzhalter: String, chat: String, nachricht: String, at: Int64)
 
     // Gemerkt (Gemerkt.swift): zurückstellen, löschen, auf Tage verteilen, mehrere anlegen
     case gemerkt(GemerktAenderung)

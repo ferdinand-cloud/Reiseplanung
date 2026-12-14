@@ -180,6 +180,54 @@ extension ChatTeilen {
         return GeteilterOrt(foundation(l[i]))
     }
 
+    /// Platzhalter im Reisechat abstimmbar (rcSlots): offen an einem Tag oder gewählt und noch nicht erledigt, mit ≥ 2 Alternativen
+    public struct PlatzhalterWahl: Sendable, Equatable, Identifiable {
+        public let id: String
+        public let name: String
+        public let tag: String
+        public let tagText: String
+    }
+
+    public static func abstimmbarePlatzhalter(_ r: Reise) -> [PlatzhalterWahl] {
+        var l: [(String, String)] = []
+        for t in r.tage {
+            for id in r.roh["order"]?[t.schluessel]?.textListe ?? [] where r.orte[id]?.istPlatzhalter == true { l.append((id, t.schluessel)) }
+        }
+        for (id, o) in r.orte.sorted(by: { $0.key < $1.key }) where o.istPlatzhalter {
+            guard let p = o.roh["pick"]?.text, let k = r.tag(von: p), !r.erledigt(p) else { continue }
+            l.append((id, k))
+        }
+        return l.compactMap { id, k in
+            guard r.alternativen(id).count >= 2, let o = r.orte[id], let t = r.tage.first(where: { $0.schluessel == k }) else { return nil }
+            return PlatzhalterWahl(id: id, name: o.name, tag: k, tagText: tagKurz(t))
+        }
+    }
+
+    /// „Mo 1.12.“ wie `lbl` der Web-App
+    static func tagKurz(_ t: Tag) -> String {
+        guard let d = t.datum else { return t.schluessel }
+        let wd = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][(Tag.utc.component(.weekday, from: d) - 1) % 7]
+        let c = Tag.utc.dateComponents([.day, .month], from: d)
+        return "\(wd) \(c.day ?? 0).\(c.month ?? 0)."
+    }
+
+    /// Abstimmung über die Alternativen (rcSlotPoll, v2): Stimmen = Ort-IDs, höchstens 12 Antworten
+    public static func platzhalterUmfrage(_ r: Reise, platzhalter sid: String, reise gid: String, mehrere: Bool) -> [String: Any]? {
+        guard let ph = r.orte[sid], ph.istPlatzhalter else { return nil }
+        let w = abstimmbarePlatzhalter(r).first { $0.id == sid } ?? PlatzhalterWahl(id: sid, name: ph.name, tag: "", tagText: "")
+        let alts = r.alternativen(sid)
+        guard alts.count >= 2 else { return nil }
+        let o: [[String: Any]] = alts.prefix(12).map { a in
+            var x: [String: Any] = ["t": a.name, "pid": a.id]
+            if let la = a.breite, let lo = a.laenge {
+                x["pl"] = ["n": a.name, "c": a.roh["c"]?.text ?? "", "la": la, "lo": lo, "addr": a.roh["addr"]?.text ?? ""] as [String: Any]
+            }
+            return x
+        }
+        let q = w.name + (w.tagText.isEmpty ? "" : " · " + w.tagText) + ": was nehmen wir?"
+        return ["q": q, "o": o, "mu": mehrere, "trip": gid, "ph": sid, "v": 2]
+    }
+
     /// Tage einer Reise aus Kopfdaten (für „Tag übernehmen“, ohne die ganze Reise zu laden)
     public static func tage(start: String, ende: String) -> [Tag] {
         guard let a = Tag.datum(start), let b = Tag.datum(ende), a <= b else { return [] }

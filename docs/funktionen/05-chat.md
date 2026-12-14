@@ -45,7 +45,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Foto/Album | Vollbild wie Apple Fotos (wischen, nach unten schließen); Foto einer Reise zuordnen | `08` · chalv · C | ✅ `ChatMedien` |
 | Sprachnachricht | abspielen, Stelle wählen; Aufnahme: halten/verwerfen | `08` · chvoplay/chvoseek/vrdel · C | ✅ |
 | Abstimmung | Antwort wählen (Mehrfach optional), Stimmen ansehen, Beenden (Ersteller, Rückfrage) | `08` · chvote/chpollwho/chpollend · T | ✅ |
-| Reise-Karte | Ansehen bzw. Einladung **Annehmen/Ablehnen** | `08j` · chtrip · C | ✅ prüfen |
+| Reise-Karte | Ansehen bzw. Einladung **Annehmen/Ablehnen** | `08j` · chtrip · C | ✅ Knopf Öffnen/Einladung ansehen/Ansehen: Einladung annehmen/ablehnen (`ReiseEinladung`), Momentaufnahme (`ReiseMomentBlatt`), eigene Reise öffnen |
 | Kontakt-Karte | Profil ansehen | `08j` · chct · C | ✅ |
 | PDF-Karte | öffnen, teilen/sichern | `08j` · chdoc/chdocshare · C | ✅ `DokumentKarte` |
 | Geteilte Ankunft | Ziel + Ankunftszeit, aktualisiert sich | `15` · chEtaCard · C | ❌ (Navigation fehlt) |
@@ -64,7 +64,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Kamera | `08j` · cpCam · C | ✅ `KameraAufnahme` |
 | Ort teilen | `08j` · C | ✅ |
 | Live-Standort | `08j` · „bald“ · C | ✅ (ebenfalls „bald“) |
-| Abstimmung / Platzhalter abstimmen | `08`/`08j` · chpoll/rcslots · T | ✅ `UmfrageNeu` (Platzhalter prüfen) |
+| Abstimmung / Platzhalter abstimmen | `08`/`08j` · chpoll/rcslots · T | ✅ `UmfrageNeu`; im Reisechat Auswahl „Neue Abstimmung“/„Platzhalter abstimmen“ (`PlatzhalterAbstimmenBlatt`, Platzhalter merkt vote) |
 | Reise teilen (3 Arten, i-Knopf) | `08j` · C | ✅ |
 | Kontakt | `08j` · C | ✅ |
 | Dokument (PDF) | `08j` · cpDoc · C | ✅ |
@@ -96,8 +96,8 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 
 ## 5.6 Gruppen, Reisechat, Tipps holen
 
-- **Neue Gruppe:** Gewählte als runde Profilbilder oben (× entfernen, „n gewählt“), Umschalter **Freunde | Gruppen** (Freundesgruppe übernehmen), Name, „Gruppe mit Freunden erstellen“ (mind. 2). Nie automatisch. `08` · chgrp* · C · iPhone ✅ `NeuerChat`/`ChatVerwalten` (Freundesgruppen prüfen).
-- **Reisechat:** je Reise, nur Mitreisende, folgt der Reise; Systemzeilen zu Platzhaltern; Abstimmung über Alternativen („„…“ übernehmen“, „Auswählen und übernehmen“). `08` · rcOpen/rcslottake/rctakeopen · T · iPhone ✅ prüfen Übernehmen.
+- **Neue Gruppe:** Gewählte als runde Profilbilder oben (× entfernen, „n gewählt“), Umschalter **Freunde | Gruppen** (Freundesgruppe übernehmen), Name, „Gruppe mit Freunden erstellen“ (mind. 2). Nie automatisch. `08` · chgrp* · C · iPhone ✅ `NeuerChat`/`ChatVerwalten`, Umschalter Freunde | Gruppen (ganze Freundesgruppe an/ab).
+- **Reisechat:** je Reise, nur Mitreisende, folgt der Reise; Systemzeilen zu Platzhaltern; Abstimmung über Alternativen („„…“ übernehmen“, „Auswählen und übernehmen“). `08` · rcOpen/rcslottake/rctakeopen · T · iPhone ✅ „„X“ übernehmen“ und „Auswählen und übernehmen“ an der Abstimmung (Planer-Schreibweg `platzhalterWaehlen`, Systemzeile `PlatzhalterStimmen.uebernommen`).
 - **Freunde nach Tipps fragen:** Bereich wie „Reise ankündigen“: Empfänger (Freunde/Gruppen/Alle), „An n Freunde senden“; Antworten (Orte) direkt merken. `08` · ask* · C · iPhone ✅ `TippsHolenBlatt(name:untertitel:)` (Chat/TippsHolen.swift); Einstieg im Entdecken/auf der Reiseseite hängen die Bereiche Fotos/Profil bzw. Planer ein.
 
 ---
