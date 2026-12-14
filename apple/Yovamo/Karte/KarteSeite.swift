@@ -78,6 +78,9 @@ struct KarteSeite: View {
     @AppStorage("karte.orteAus") private var orteAus = ""
     @AppStorage("karte.routeAus") private var routeAus = ""
     @AppStorage("karte.kippenAus") private var kippenAus = false
+    @AppStorage("karte.bezirke") private var bezirkeZeigen = false
+    @AppStorage("karte.bezirkHervor") private var bezirkHervor = ""
+    @State private var bezirkeModell = BezirkeModell.shared
     @State private var plusStand: FotoFortschritt?
 
     /// Feste ID: Wechselt man in der Ortskarte seitlich zum nächsten Stopp, bleibt der Bereich offen und zeigt nur den neuen Ort
@@ -207,6 +210,21 @@ struct KarteSeite: View {
         .task(id: tagesWege.map(\.id).joined(separator: ",")) { wegeModell.laden(tagesWege) }
     }
 
+    /// Bezirke des Reiseziels nahe der Kartenmitte (Web destNeed("nb") für DEST)
+    func bezirkeLaden(immer: Bool = false) {
+        guard immer || bezirkeZeigen || !bezirkHervor.isEmpty, !welt, let r = modell.reise ?? vorschau, let k = steuerung.kamera, steuerung.breiteMeter < 150_000 else { return }
+        let ziele = r.ziele.compactMap { z -> (String, Double, Double)? in
+            guard let la = z.breite, let lo = z.laenge else { return nil }
+            return (z.name, la, lo)
+        }
+        func abstand(_ la: Double, _ lo: Double) -> Double {
+            let dx = (lo - k.laenge) * cos(k.breite * .pi / 180), dy = la - k.breite
+            return dx * dx + dy * dy
+        }
+        guard let z = ziele.min(by: { abstand($0.1, $0.2) < abstand($1.1, $1.2) }), abstand(z.1, z.2) < 0.25 else { return }
+        bezirkeModell.laden(schluessel: "\(z.0)|\(Int(z.1 * 100))|\(Int(z.2 * 100))", la: z.1, lo: z.2)
+    }
+
     /// Laufende Reise: heute; sonst alle Tage
     static func startTag(_ k: ReiseKopf) -> String? {
         let heute = heuteSchluessel()
@@ -222,6 +240,9 @@ struct KarteSeite: View {
                       markeGetippt: { markeGetippt($0) },
                       orteZeigen: orteZeigen && !welt,
                       kippenAus: kippenAus,
+                      bezirke: bezirkeModell.stand,
+                      bezirkeZeigen: bezirkeZeigen && !welt,
+                      bezirkeHervor: welt ? [] : BezirkeModell.menge(bezirkHervor),
                       oepnvZeigen: oepnvZeigen && !welt,
                       oepnvAus: KartenFilter.menge(oepnvAus),
                       orteAus: KartenFilter.menge(orteAus),
@@ -233,6 +254,7 @@ struct KarteSeite: View {
                           FreundeStandort.shared.kartenBreite = b
                           // nur bei deutlicher Änderung neu bündeln (sonst zeichnet jede kleine Bewegung alle Marken neu)
                           if abs(log2(max(1, b) / max(1, kartenBreiteM))) > 0.4 { kartenBreiteM = b }
+                          bezirkeLaden()
                       },
                       langGedrueckt: welt ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) },
                       kannVerschieben: { id in kannZiehen(id) },
@@ -257,6 +279,7 @@ struct KarteSeite: View {
                     .padding(.bottom, 2)
                     .allowsHitTesting(false)
             }
+            .onChange(of: bezirkeZeigen) { _, an in if an { bezirkeLaden() } }
     }
 
     /// Was die Karte zeichnet (Werte, damit nur bei Änderung neu gezeichnet wird)
@@ -777,7 +800,8 @@ private struct KartenBlaetterInnen: ViewModifier {
             }
         case .ebenen:
             KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag, freunde: seite.vorschau == nil,
-                              zeigen: { o in seite.zeigen(o) }, steuerung: seite.steuerung, tagesroute: { seite.allesZeigen() })
+                              zeigen: { o in seite.zeigen(o) }, steuerung: seite.steuerung, tagesroute: { seite.allesZeigen() },
+                              bezirkeLaden: { seite.bezirkeLaden(immer: true) })
         case .neueReise:
             NeueReiseBlatt(uid: seite.uid) { id in seite.gewaehlteIdBindung.wrappedValue = id }
         case .tavi:

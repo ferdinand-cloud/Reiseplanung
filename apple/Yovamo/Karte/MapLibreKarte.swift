@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import MapLibre
+import YovamoKern
 
 // Karte wie die Web-App (Ferdinand 13.12.2026 18:39): MapLibre Native statt Apple Karten.
 // Web: 10-karte.js (STYLE_URL Positron, Globus weit rausgezoomt, globeMinZ), 13-kartenpunkte.js (Stopps), 14-wege-orte.js (Wege).
@@ -162,6 +163,10 @@ struct MapLibreKarte: UIViewRepresentable {
     var orteZeigen = false
     /// Kartenmenü: 3D gesperrt (Kippen mit zwei Fingern aus)
     var kippenAus = false
+    /// Kartenmenü „Bezirke“: Grenzen des Reiseziels (BezirkeModell) und ob sie gezeigt werden
+    var bezirke: Bezirke.Stand?
+    var bezirkeZeigen = false
+    var bezirkeHervor: Set<String> = []
     /// ÖPNV-Linien der Linienkarte (Kartenmenü „ÖPNV“)
     var oepnvZeigen = false
     /// Kartenmenü ÖPNV ⌄: ausgeschaltete Verkehrsmittel (LinienkarteEbene.arten)
@@ -227,6 +232,7 @@ struct MapLibreKarte: UIViewRepresentable {
         private var oepnvGezeigt: Bool?
         private var oepnvAusGezeigt: Set<String> = []
         private var orteAusGezeigt: Set<String> = []
+        private var bezirkeGezeigt: String?
         func linienAbgleichen(_ m: MLNMapView) {
             guard stilFertig, let e = eltern else { return }
             oepnvGezeigt = e.oepnvZeigen
@@ -363,6 +369,14 @@ struct MapLibreKarte: UIViewRepresentable {
             if stilFertig, let e = eltern, orteAusGezeigt != e.orteAus, let stil = m.style {
                 orteAusGezeigt = e.orteAus
                 OrteEbene.filtern(stil, aus: e.orteAus)
+            }
+            if stilFertig, let e = eltern, let stil = m.style {
+                let k = "\(e.bezirkeZeigen)|\(e.bezirke?.zeit ?? 0)|\(e.bezirke?.stadt ?? "")|\(e.bezirkeHervor.sorted())"
+                if bezirkeGezeigt != k {
+                    bezirkeGezeigt = k
+                    let namen = stil.layers.first { $0 is MLNSymbolStyleLayer }?.identifier
+                    BezirkeEbene.abgleichen(stil, stand: e.bezirke, an: e.bezirkeZeigen, hervor: e.bezirkeHervor, unter: namen)
+                }
             }
             guard stilFertig, let e = eltern, gezeichnet != e.inhalt, let stil = m.style else { return }
             gezeichnet = e.inhalt
@@ -550,6 +564,7 @@ extension MapLibreKarte.Koordinator: @MainActor UIGestureRecognizerDelegate {
 extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
     func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
         ebenenAnlegen(style)
+        bezirkeGezeigt = nil
         stilFertig = true
         mindestZoom(mapView)
         anwenden(mapView)

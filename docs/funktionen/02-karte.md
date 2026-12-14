@@ -72,8 +72,8 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | ÖPNV ⌄ | zweiter Bereich über dem Menü: Verkehrsmittel (U-Bahn, Bus, Bahn, Fähre …) und Linien einzeln (Alle/Keine, Linien-Pfeil = zweite Seite) | `12` · k2lsub/lsub/lbus/dln · C | ⚠️ ⌄ am Knopf als Apple-Menü mit Häkchen (bleibt offen): Verkehrsmittel U-Bahn/S-Bahn/Stadtbahn/Tram/Bahn/Fähre/Seilbahn, Alle/Keine (`KartenEbenenBlatt.mitAuswahl`, `LinienkarteEbene.arten`). Linien einzeln als Untermenü „Linien im Bild“ (gerade gezeichnete und ausgeschaltete, Schlüssel m:k wie Web DOFF, `LinienkarteEbene.imBild`). Fehlt: Busse |
 | Gemerkt ⌄ | Kategorien der gemerkten Orte auf der Karte (Alle/Keine, „wirkt auch auf Gemerkt“) | `14` · lwcat/lwnone · C | ✅ ⌄ am Knopf: Kategorien (Alle/Keine) blenden gemerkte Orte auf der Karte aus (`karte.gemerktAus`); wirkt noch nicht auf die Liste Gemerkt |
 | Cafés … ⌄ | Kategorien der Orte-Ebene (Alle/Keine) | `14` · poicat/poiall · C | ✅ ⌄ am Knopf: Gruppen der Orte-Ebene (Alle/Keine), Filter direkt in der Kartenebene (`OrteEbene.filter`) |
-| Besucht & Fotospots / Alle Orte / Bezirke | Ebene an/aus | `20` · k2lk · C | ⚠️ Besucht & Fotospots, Alle Orte ✅; **Bezirke: Schalter ohne Wirkung** (Web lädt Bezirke je Ziel per Overpass, `12-kartenebenen.js` nbFetch – iPhone fehlt Laden und Zeichnen) |
-| Bezirk hervorheben | Bezirke wählen, hervorheben, einzeln × | `12` · nbrem/nbclear · C | ❌ |
+| Besucht & Fotospots / Alle Orte / Bezirke | Ebene an/aus | `20` · k2lk · C | ✅ Besucht & Fotospots, Alle Orte; Bezirke ✅ `Karte/BezirkeEbene.swift` + Kern `Bezirke.swift` (Overpass wie nbFetch, Ziel nahe Kartenmitte, Gerätespeicher 60 Tage, gestrichelte Grenzen unter den Namen; öffentliches Overpass nur Testphase) |
+| Bezirk hervorheben | Bezirke wählen, hervorheben, einzeln × | `12` · nbrem/nbclear · C | ✅ `KartenTeile.swift` KartenEbenenBlatt.bezirkHervorheben (Apple-Menü statt Auswahlfeld, Kapseln mit ×, „Alle aufheben“ ab zwei; Füllung + Rand violett, auch bei ausgeschalteten Grenzen) |
 | (iPhone) Liste „Besucht“ | – (Web: eigener Reiter Besucht in der Leiste) | – | ⚠️ Knopf im Menü (Entscheidung Leiste 13.12.) |
 
 ## 2.5 Kartenpunkte antippen
@@ -172,7 +172,7 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 3. **Eigene Navigation** (Vorschau mit Los, Wege, Wegoptionen, Führung, Ansagen, Ankunft teilen, Gemerktes am Weg, Ruhe-Anzeige, Beenden) – ❌; Route öffnet heute Apple Karten (Entscheidung nötig, ob die native App Apple-Karten-Übergabe als Ersatz akzeptiert)
 4. ~~Ortskarte: **seitlich wischen** zum nächsten/vorigen Stopp~~ gebaut (`Karte/OrtSeiten`)
 5. Ortskarte „Mehr“-Menü vollständig (Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Webseite/Telefon, Löschen) – ⚠️
-6. Karten-Menü: ~~Filter ⌄ für ÖPNV-Verkehrsmittel, Gemerkt-Kategorien, Cafés-Kategorien~~ gebaut; 3D-Schloss gebaut (14.12.); ÖPNV-Linien einzeln gebaut (14.12.); offen: Bezirke (Schalter wirkt noch nicht) / Bezirk hervorheben – ⚠️
+6. Karten-Menü: ~~Filter ⌄ für ÖPNV-Verkehrsmittel, Gemerkt-Kategorien, Cafés-Kategorien~~ gebaut; 3D-Schloss gebaut (14.12.); ÖPNV-Linien einzeln gebaut (14.12.); Bezirke und Bezirk hervorheben gebaut (14.12.) – ✅
 7. Etappen-Menü: Routenoptionen, Linie festlegen, Wegpunkte – ❌
 8. Kartenpunkte: Haltestelle (Abfahrten, Hinlaufen), Leihrad-Station, ~~Flug-Pop-up~~ (gebaut 14.12., `Karte/FlugAufKarte`), Ort der Orte-Ebene vollständig – ⚠️/❌
 9. ~~Erneut auf Reiter Karte schließt alles~~ gebaut (`KarteSeite.allesSchliessen`)
