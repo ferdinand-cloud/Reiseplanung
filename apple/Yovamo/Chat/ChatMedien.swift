@@ -139,6 +139,9 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
     private(set) var spielt = false
     private(set) var laedt: String?
     private(set) var fehler: [String: String] = [:]
+    /// Chat und Absender der laufenden Nachricht – für die Leiste oben, wenn man den Chat verlässt (wie WhatsApp)
+    private(set) var chat: String?
+    private(set) var von: String?
     @ObservationIgnored private var spieler: AVAudioPlayer?
     @ObservationIgnored private var daten: [String: Data] = [:]
 
@@ -147,9 +150,9 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var takt: Task<Void, Never>?
     var dauer: TimeInterval { spieler?.duration ?? 0 }
 
-    func umschalten(cid: String, nachricht: String, vo: Sprachnachricht) {
-        if aktuell == nachricht, let s = spieler {
-            if s.isPlaying { s.pause(); spielt = false; zeit = s.currentTime } else { s.play(); spielt = true; mitlaufen() }
+    func umschalten(cid: String, nachricht: String, vo: Sprachnachricht, von: String = "") {
+        if aktuell == nachricht, spieler != nil {
+            pauseUmschalten()
             return
         }
         stopp()
@@ -165,6 +168,8 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
                 s.prepareToPlay()
                 spieler = s
                 aktuell = nachricht
+                chat = cid
+                self.von = von
                 spielt = s.play()
                 mitlaufen()
             } catch {
@@ -172,6 +177,12 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
                     ? "Nur in der Web-App abspielbar" : "Lässt sich nicht abspielen"
             }
         }
+    }
+
+    /// Anhalten/Weiter für die laufende Nachricht (Blase und Leiste oben)
+    func pauseUmschalten() {
+        guard let s = spieler else { return }
+        if s.isPlaying { s.pause(); spielt = false; zeit = s.currentTime } else { s.play(); spielt = true; mitlaufen() }
     }
 
     func springen(anteil: Double) {
@@ -197,6 +208,8 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
         takt?.cancel()
         zeit = 0
         aktuell = nil
+        chat = nil
+        von = nil
         spielt = false
     }
 
@@ -223,6 +236,8 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
         Task { @MainActor in
             self.spielt = false
             self.aktuell = nil
+            self.chat = nil
+            self.von = nil
             self.takt?.cancel()
             self.zeit = 0
         }
