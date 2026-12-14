@@ -30,7 +30,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Gemerkt (Zahl) | Kapsel | Gemerkt (03 › 3.4) im selben Bereich | `24` · kvwish · T | ✅ |
 | Tagebuch/Plan | Kapsel | Plan-Bereich des Tages (03 › 3.3) | `24` · sheetOpen · T | ✅ |
 | + | unten rechts | **Plus-Fächer**: drei runde Knöpfe auf dem Viertelkreis – **Foto aufnehmen** (Fotospot am Standort im Plan von heute), **Foto aus Mediathek** (danach Wahl „Aktueller Standort – im Plan von heute“ oder „Aufnahmeort aus Metadaten“), **Standort setzen**; Karte dahinter unscharf, Tipp daneben/× schließt | `24` · kvFan · `16` camshot/libpick/locset/libcur/libexif · T | ✅ `PlusFaecher` (Mediathek-Wahl prüfen) |
-| Erneut auf Reiter Karte | Leiste | schließt Ortskarte/Bereiche/Menüs (01 › 1.8) | `22` · tbHome · C | ❌ prüfen |
+| Erneut auf Reiter Karte | Leiste | schließt Ortskarte/Bereiche/Menüs (01 › 1.8) | `22` · tbHome · C | ✅ `KarteSeite.allesSchliessen` (siehe Fehlliste Nr. 9) |
 | Ohne Reise | – | „Welt“: Freunde auf der Karte, Reisen anderer, Reisen als Fotokreise; Tipp öffnet Reise | `15` tmWelt · `09j` · C | ✅ Welt-Ansicht mit Sammelkreisen |
 
 ## 2.2 Systemrand und Wischen auf der Karte
@@ -114,7 +114,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Route | Navigations-Vorschau (2.10) | `18` · go · C | ⚠️ Apple Karten |
 | Einplanen / Zur Planung | Einplanen-Bereich (03 › 3.8) | `18` · planpick/revisit · C | ✅ Tag wählen |
 | Fotos / Foto hinzufügen | Galerie / hinzufügen | `14` · cphopen/cphpick · C | ✅ |
-| Gemerkte im Bezirk zeigen | | `14` · nbshow/nbtoggle · C | ❌ |
+| Gemerkte im Bezirk zeigen | | `14` · nbshow/nbtoggle · C | ⚠️ `Karte/BezirkeEbene` BezirkBlatt (14.12.): Bezirk antippen (bei eingeschalteten Grenzen) = Blatt mit Name, Stadt, „n Orte gemerkt, davon m offen“, Kategorien; **Gemerkte hier zeigen** (Ausschnitt auf den Bezirk, Gemerkt an – die Web-Liste nach Bezirk gefiltert fehlt), **Hervorheben/Hervorhebung aufheben** |
 | Mehr → Menü **Planen:** Danach ins Hotel · Zum Tagesplan · Nochmal besuchen · Tag n öffnen · Nur als Wegpunkt · Zurück zu Gemerkt / Diesen Besuch entfernen · Zurückstellen / Wieder zu Gemerkt · **Zuordnen:** Am Tag gruppieren · Als Alternative für … · Gruppe(n) · Als Hotel übernehmen · Als Unterkunft vormerken · Fürs nächste Mal merken · **Teilen:** Im Chat schicken · Als privat markieren (Hotel) · **Infos:** Location (Event) · Webseite/Telefon (Ortsdaten) · In Google Maps öffnen · **Löschen** (rot, mit Rückfrage) | `14` · openCardMore · C | ⚠️ iPhone (`Planer/OrtBlatt.swift`): Tag wählen, Zurück zu Gemerkt, Fürs nächste Mal merken, Im Chat teilen; 14.12.: Am Tag gruppieren, Danach ins Hotel, Nochmal besuchen (Tag wählen), Zurückstellen/Wieder zu Gemerkt, Als Alternative für … (Platzhalter an/aus), Löschen (rot, Rückfrage; Kern `.nochmalBesuchen`/`.hotelDanach`); Als Hotel übernehmen (Unterkunft-Bereich mit Quell-Ort), Als Unterkunft vormerken/Keine Unterkunft (Kern `.unterkunftVormerken` wie stayMark, `kannUnterkunft` wie canStay); fehlen: Nur als Wegpunkt (braucht Wegpunkte der Etappe), Gruppe zuordnen |
 | Ort-Details: Uhrzeit, Name ändern (eigene Orte), Notiz, Sichtbarkeit je Notiz/Foto | `16` · renderJPop/time/rename/vis/itemvispick · C | ⚠️ prüfen (`OrtBearbeiten`) |
 | Kommentare (Herz, Antworten, Melden, Löschen, Emoji, „Auch für Freunde“) | `16` · cm* · T | ✅ `Fotos/FotoKommentare` / `Chat/OrtKommentare` (Herz, Antworten zugeklappt, Melden/Löschen, „Auch für Freunde“ bei veröffentlichtem Ort) |

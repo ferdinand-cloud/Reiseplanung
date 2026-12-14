@@ -95,6 +95,20 @@ public enum Bezirke {
         return aus.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
+    /// Liegt der Punkt im Bezirk? (Strahlverfahren über alle Ringe, gerade/ungerade)
+    public static func enthaelt(_ b: Bezirk, la: Double, lo: Double) -> Bool {
+        var drin = false
+        for r in b.ringe where r.count >= 3 {
+            var j = r.count - 1
+            for i in 0..<r.count {
+                let xi = r[i][0], yi = r[i][1], xj = r[j][0], yj = r[j][1]
+                if (yi > la) != (yj > la) && lo < (xj - xi) * (la - yi) / (yj - yi) + xi { drin.toggle() }
+                j = i
+            }
+        }
+        return drin
+    }
+
     /// Wege zu geschlossenen Ringen zusammensetzen (Web joinRings)
     static func ringeVerbinden(_ wege: [[[Double]]]) -> [[[Double]]] {
         var rest = wege.filter { $0.count > 1 }
