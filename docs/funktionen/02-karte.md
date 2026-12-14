@@ -18,7 +18,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
 | Reise ⌄ | oben links | Reise-Menü (2.3) | `24` · kvtrip · G | ✅ `KartenKopf` → `ReiseMenueBlatt` |
-| Tag ⌄ | oben Mitte | Tag wählen (03 › 3.6) | `24` · daypop · G·T | ✅ anders: Apple-Menü direkt an der Tageskapsel (Alle Tage · Rückblick · Teilen, darunter die Tage mit Stopps/erledigt/Heute), Karte bleibt sichtbar – Ferdinand 14.12.2026 Vorschlag 1; `KartenKopf.tagMenue` |
+| Tag ⌄ | oben Mitte | Tag wählen (03 › 3.6) | `24` · daypop · G·T | ✅ anders: Glas-Insel (Popover) direkt an der Tageskapsel statt Bereich von unten – Ferdinand 14.12.2026 Vorschlag 1; eigener Baustein `TagWahlMenue` (nach IMG_3468 kein Apple-Menü mehr: das brach zweizeilig um, ohne Tagesfarben): oben Alle Tage · Rückblick · Teilen, abgesetzt die Tage einzeilig mit farbigem Tageskreis, „Sa 12. Dez.“, darunter Heute/Stopps/erledigt, Haken rechts; bei mehreren Zielen Abschnitte „Ziel · n Tage“; Vorschau `karte-tag` |
 | Planen \| Unterwegs | oben rechts | Planen = Bearbeiten (Tageslinie mit +, Gesten, Etappen wählbar); Unterwegs = Ansicht (nächster Stopp mit Gehzeit, Navigation je Stopp, Tagesablauf statt Plan). Gespeichert je Reise (`tripMode`). | `18` · tripmode · G·T | ✅ `ModusUmschalter` |
 | Karte ziehen / Pinch / zwei Finger drehen / kippen | Karte | verschieben, zoomen, drehen, 3D kippen (sofern nicht gesperrt, 2.4) | MapLibre · C | ✅ MapLibre |
 | Doppeltipp | Karte | hineinzoomen | MapLibre · C | ✅ |

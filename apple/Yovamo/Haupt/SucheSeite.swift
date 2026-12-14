@@ -10,6 +10,8 @@ struct SucheSeite: View {
     let reisen: ReisenModell
     let gewaehlt: (OrtTreffer) -> Void
     @State private var modell = OrtSucheModell()
+    /// Reiter Suchen geöffnet → Feld gleich aktiv (wie vorher der runde Suchkreis, Web navsrch)
+    @FocusState private var feldAktiv: Bool
     @State private var personen: [String] = []
     @State private var personenLaedt = false
     @Environment(\.reiseAufKarte) private var reiseAufKarte
@@ -108,6 +110,8 @@ struct SucheSeite: View {
             }
             .navigationTitle("Suche")
             .searchable(text: $modell.text, prompt: "Personen, Reisen, Orte …")
+            .searchFocused($feldAktiv)
+            .onAppear { if modell.text.isEmpty { feldAktiv = true } }
             .onChange(of: modell.text) { modell.suchen(umgebung: nil) }
             .task(id: q) { await personenSuchen(q) }
             .task(id: uid) {
