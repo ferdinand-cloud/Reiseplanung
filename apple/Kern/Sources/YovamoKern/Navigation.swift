@@ -267,10 +267,65 @@ public enum Navigation {
         return Fortschritt(index: best, abseits: bestD, schritt: schritt, meterBisSchritt: bisSchritt, restMeter: rest)
     }
 
+    /// Glättung (Web navSmFix): Lage auf den Weg ziehen, wenn sie nah daran liegt (≤ 25 m) – der Pfeil springt nicht neben die Straße
+    public static func aufWeg(_ w: Weg, lage: Lage, index: Int, grenze: Double = 25) -> Lage {
+        let p = w.punkte
+        guard p.count > 1 else { return lage }
+        var best = lage, bd = Double.infinity
+        for i in max(0, index - 1)...min(p.count - 2, index) {
+            let q = projektion(lage, p[i], p[i + 1])
+            let d = q.entfernung(lage)
+            if d < bd { bd = d; best = q }
+        }
+        return bd <= grenze ? best : lage
+    }
+
+    /// Fußpunkt auf der Strecke a–b (flach genähert, reicht für wenige hundert Meter)
+    static func projektion(_ l: Lage, _ a: Lage, _ b: Lage) -> Lage {
+        let k = cos(a.breite * .pi / 180)
+        let bx = (b.laenge - a.laenge) * k, by = b.breite - a.breite
+        let lx = (l.laenge - a.laenge) * k, ly = l.breite - a.breite
+        let n = bx * bx + by * by
+        guard n > 0 else { return a }
+        let t = max(0, min(1, (lx * bx + ly * by) / n))
+        return Lage(breite: a.breite + by * t, laenge: a.laenge + (b.laenge - a.laenge) * t)
+    }
+
     static func naechsterIndex(_ p: [Lage], _ l: Lage, ab: Int) -> Int? {
         var b: Int?, bd = 15.0
         for i in max(0, ab)..<p.count { let d = p[i].entfernung(l); if d < bd { bd = d; b = i; if d < 0.5 { break } } }
         return b
+    }
+
+    // MARK: ÖPNV (Web navTransit: Führung entlang der Verbindung)
+
+    /// Verbindung als führbarer Weg: Fußwege „Zu Fuß zu …“, Fahrten „Einsteigen …“ und „Aussteigen an …“, am Ende Ankunft
+    public static func ausVerbindung(_ v: OEPNV.Verbindung) -> Weg {
+        var punkte: [Lage] = []
+        var schritte: [Schritt] = []
+        for (i, a) in v.abschnitte.enumerated() {
+            let form = a.verlauf.isEmpty ? [OEPNV.Punkt(breite: a.von.breite, laenge: a.von.laenge), OEPNV.Punkt(breite: a.nach.breite, laenge: a.nach.laenge)] : a.verlauf
+            let start = Lage(breite: a.von.breite, laenge: a.von.laenge)
+            if a.istFahrt {
+                let gleis = a.von.gleis.map { " · Gleis \($0)" } ?? ""
+                let richtung = a.richtung.isEmpty ? "" : " Richtung \(a.richtung)"
+                let t = "Einsteigen: \(a.artName) \(a.linie)\(richtung) an \(a.von.name)\(gleis)"
+                schritte.append(Schritt(lage: start, text: t, winkel: 0, start: i == 0, ankunft: false, abbiegen: i > 0, ansageJetzt: t))
+                // Aussteigen am letzten Punkt der Fahrt (nicht am Ende der ganzen Verbindung, dort gilt die Ankunft)
+                if i < v.abschnitte.count - 1 {
+                    let t2 = "Aussteigen an \(a.nach.name)"
+                    schritte.append(Schritt(lage: Lage(breite: a.nach.breite, laenge: a.nach.laenge), text: t2, winkel: 0, start: false,
+                                            ankunft: false, abbiegen: true, ansageVorab: "Gleich aussteigen an \(a.nach.name)", ansageJetzt: t2))
+                }
+            } else {
+                let ziel = i == v.abschnitte.count - 1 ? "zum Ziel" : "zu \(a.nach.name)"
+                schritte.append(Schritt(lage: start, text: "Zu Fuß \(ziel)", winkel: 0, start: i == 0, ankunft: false, abbiegen: i > 0))
+            }
+            punkte.append(contentsOf: form.map { Lage(breite: $0.breite, laenge: $0.laenge) })
+        }
+        if let l = punkte.last { schritte.append(Schritt(lage: l, text: "Ziel erreicht", winkel: nil, start: false, ankunft: true, abbiegen: false)) }
+        let meter = zip(punkte, punkte.dropFirst()).reduce(0.0) { $0 + $1.0.entfernung($1.1) }
+        return Weg(punkte: punkte, schritte: schritte, meter: meter, sekunden: Double(v.dauer))
     }
 
     // MARK: Gemerktes am Weg (Web navNearFind)

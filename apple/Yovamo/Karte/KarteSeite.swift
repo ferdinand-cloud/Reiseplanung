@@ -410,7 +410,7 @@ struct KarteSeite: View {
         for g in nav.laeuft ? nav.amWeg : [] {
             m.append(.init(id: "g|\(g.id)", lage: K(breite: g.lage.breite, laenge: g.lage.laenge)))
         }
-        if nav.laeuft, let p = nav.start {
+        if nav.laeuft, let p = nav.anzeigeLage {
             m.append(.init(id: "n|\(navNorden ? Int(nav.richtung.rounded()) : 0)", lage: K(breite: p.breite, laenge: p.laenge)))
         }
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
@@ -1012,6 +1012,14 @@ extension KarteSeite {
     fileprivate func navLinien(_ i: inout KartenInhalt) {
         typealias K = KartenInhalt.Koord
         let n = NavigationModell.shared
+        // ÖPNV: Abschnitte in Linienfarbe bzw. Fußwege grau (Vorschau und Führung)
+        if let v = n.laeuft ? n.fuehrungVerbindung : (navZiel != nil ? n.verbindung : nil) {
+            for (k, a) in v.abschnitte.enumerated() where !a.verlauf.isEmpty {
+                i.linien.append(.init(id: "navv\(k)", farbe: UInt32(a.farbe ?? "6E6E73", radix: 16) ?? 0x6E6E73,
+                                      art: a.istFahrt ? .fahrt : .fussweg, punkte: a.verlauf.map { K(breite: $0.breite, laenge: $0.laenge) }))
+            }
+            return
+        }
         if n.laeuft, let w = n.fuehrung {
             i.linien.append(.init(id: "nav", farbe: 0x4F74B3, art: .weg, punkte: w.punkte.map { K(breite: $0.breite, laenge: $0.laenge) }))
         } else if navZiel != nil, let alle = n.wege[n.art] {
@@ -1053,12 +1061,23 @@ extension KarteSeite {
 
     fileprivate func navKamera() {
         let n = NavigationModell.shared
-        if n.laeuft, let p = n.start {
+        if n.laeuft, let p = n.anzeigeLage {
             steuerung.fuehren(CLLocationCoordinate2D(latitude: p.breite, longitude: p.laenge),
                               richtung: navNorden ? 0 : n.richtung, geneigt: !navNorden)
         } else if navZiel != nil, let w = n.weg {
             steuerung.zeigen(w.punkte.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) })
         }
+    }
+
+    /// Nächster offener Stopp nach `ort` am selben Tag
+    fileprivate func navNaechster(_ ort: String?) -> NavigationModell.Ziel? {
+        guard let ort, let r = modell.reise, let t = r.tag(von: ort) else { return nil }
+        let st = r.echteStopps(t)
+        guard let i = st.firstIndex(where: { $0.id == ort }) else { return nil }
+        for o in st[(i + 1)...] where !r.erledigt(o.id) {
+            if let la = o.breite, let lo = o.laenge { return .init(id: o.id, name: o.name, lage: Lage(breite: la, laenge: lo), ortId: o.id) }
+        }
+        return nil
     }
 
     fileprivate func navAbhaken(_ ort: String) {
@@ -1078,7 +1097,8 @@ private struct KartenNavigation: ViewModifier {
             .overlay {
                 if n.laeuft {
                     NavigationFuehrung(norden: seite.navNordenBindung,
-                                       abhaken: seite.reiseModell.darfSchreiben ? { o in seite.navAbhaken(o) } : nil)
+                                       abhaken: seite.reiseModell.darfSchreiben ? { o in seite.navAbhaken(o) } : nil,
+                                       naechster: seite.navNaechster(n.fuehrungOrt), reisen: seite.reisen.reisen)
                         .transition(.opacity)
                 }
             }
