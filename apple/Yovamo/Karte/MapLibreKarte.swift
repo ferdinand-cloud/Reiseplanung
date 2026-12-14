@@ -182,6 +182,8 @@ struct MapLibreKarte: UIViewRepresentable {
         // Kompass wie Web rechts bei den Kartenknöpfen (über Ebenen/Standort), erscheint nur bei gedrehter Karte
         m.compassViewPosition = .bottomRight
         m.compassViewMargins = CGPoint(x: 16, y: 232)
+        // Tipp auf den Kompass: nach Norden UND flach (Web: Kompass setzt Drehung und Neigung zurück)
+        m.compassView.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.kompass(_:))))
         let tipp = UITapGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.getippt(_:)))
         for g in m.gestureRecognizers ?? [] where (g as? UITapGestureRecognizer)?.numberOfTapsRequired == 2 {
             tipp.require(toFail: g)
@@ -320,6 +322,14 @@ struct MapLibreKarte: UIViewRepresentable {
                 zieht?.ansicht.removeFromSuperview()
                 zieht = nil
             }
+        }
+
+        @objc func kompass(_ g: UITapGestureRecognizer) {
+            guard let m = eltern?.steuerung.karte else { return }
+            let c = m.camera
+            c.heading = 0
+            c.pitch = 0
+            m.setCamera(c, withDuration: 0.4, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
         }
 
         /// Halten auf leerer Karte = „Markierter Punkt“; auf eigenen Punkten nicht (dort später Verschieben, 02 Nr. 1)
@@ -537,6 +547,9 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
 
     func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
         linienAbgleichen(mapView)
+        // Kompass auch bei nur geneigter Karte zeigen (Web: gedreht ODER gekippt)
+        let gekippt: MLNOrnamentVisibility = mapView.camera.pitch > 1 ? .visible : .adaptive
+        if mapView.compassView.compassVisibility != gekippt { mapView.compassView.compassVisibility = gekippt }
         eltern?.kameraFertig()
     }
 

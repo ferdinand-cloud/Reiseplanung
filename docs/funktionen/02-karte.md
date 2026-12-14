@@ -22,7 +22,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Planen \| Unterwegs | oben rechts | Planen = Bearbeiten (Tageslinie mit +, Gesten, Etappen wählbar); Unterwegs = Ansicht (nächster Stopp mit Gehzeit, Navigation je Stopp, Tagesablauf statt Plan). Gespeichert je Reise (`tripMode`). | `18` · tripmode · G·T | ✅ `ModusUmschalter` |
 | Karte ziehen / Pinch / zwei Finger drehen / kippen | Karte | verschieben, zoomen, drehen, 3D kippen (sofern nicht gesperrt, 2.4) | MapLibre · C | ✅ MapLibre |
 | Doppeltipp | Karte | hineinzoomen | MapLibre · C | ✅ |
-| Kompass | rechts, nur gedreht | Norden oben, flach | `10` · compass · C | ⚠️ MapLibre-Kompass rechts über den Kartenknöpfen, nur gedreht; Tipp = Norden oben (bleibt geneigt) |
+| Kompass | rechts, nur gedreht | Norden oben, flach | `10` · compass · C | ✅ MapLibre-Kompass rechts über den Kartenknöpfen, erscheint gedreht oder gekippt; Tipp = Norden oben und flach (`MapLibreKarte`) |
 | Standort | rechts unten | Standort zeigen (Punkt mit Genauigkeit), Karte fährt hin | `10` · locBtn · C | ✅ (Standort/) |
 | Kartenebenen | rechts unten | Karten-Menü (2.4) | `20` · layersBtn · G | ✅ `KartenEbenenBlatt` |
 | Tavi | unten links | KI-Bereich (08) | `28` · k2ai · C | ✅ `TaviBlatt` |
@@ -176,4 +176,4 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 7. Etappen-Menü: Routenoptionen, Linie festlegen, Wegpunkte – ❌
 8. Kartenpunkte: Haltestelle (Abfahrten, Hinlaufen), Leihrad-Station, Flug-Pop-up, Ort der Orte-Ebene vollständig – ⚠️/❌
 9. ~~Erneut auf Reiter Karte schließt alles~~ gebaut (`KarteSeite.allesSchliessen`)
-10. Kompass: rechts über den Kartenknöpfen, erscheint nur gedreht – ⚠️ Tipp macht die Karte nicht flach
+10. ~~Kompass: rechts über den Kartenknöpfen, Tipp = Norden und flach~~ ✅ 14.12. (`MapLibreKarte` kompass), erscheint gedreht oder gekippt
