@@ -163,6 +163,8 @@ public enum ReiseAenderung: Sendable, Equatable {
     case platzhalterAlternative(platzhalter: String, ort: String)
     /// Platzhalter löschen, die Orte bleiben gemerkt (`slotDel`)
     case platzhalterLoeschen(platzhalter: String)
+    /// Platzhalter merkt sich seine Abstimmung im Reisechat (`rcSlotPoll`: vote = {m, c, at}, vmu weg)
+    case platzhalterAbstimmung(platzhalter: String, chat: String, nachricht: String, at: Int64)
 
     // Gemerkt (Gemerkt.swift): zurückstellen, löschen, auf Tage verteilen, mehrere anlegen
     case gemerkt(GemerktAenderung)

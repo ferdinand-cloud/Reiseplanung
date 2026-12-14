@@ -379,10 +379,15 @@ public struct Umfrage: Sendable, Hashable {
     public let platzhalter: Bool
     /// uid → gewählte Schlüssel
     public let stimmen: [String: [String]]
+    /// Platzhalter-Abstimmung: Reise (`trip`) und Platzhalter-Ort (`ph`)
+    public let reise: String
+    public let platzhalterId: String
 
     init?(_ v: Any?, stimmen roh: Any?) {
         guard let d = v as? [String: Any], !d.isEmpty else { return nil }
         frage = ChatFeld.text(d["q"])
+        reise = ChatFeld.text(d["trip"])
+        platzhalterId = ChatFeld.text(d["ph"])
         mehrere = ChatFeld.wahr(d["mu"])
         beendet = ChatFeld.wahr(d["end"])
         platzhalter = ChatFeld.zahl(d["v"]) == 2
@@ -416,6 +421,12 @@ public struct Umfrage: Sendable, Hashable {
         antworten.map { a in stimmen.values.filter { $0.contains(a.schluessel) }.count }
     }
     public var teilnehmer: Int { stimmen.count }
+
+    /// Antworten nach Stimmen, vorn die führende (bei Gleichstand die Reihenfolge der Abstimmung)
+    public var nachStimmen: [Antwort] {
+        let z = zaehlung
+        return antworten.indices.sorted { (z[$0], -$0) > (z[$1], -$1) }.map { antworten[$0] }
+    }
 }
 
 /// Sprachnachricht (`vo`); Ton in Teilen unter `{id}`, `{id}_1` …
@@ -469,11 +480,35 @@ public struct GeteilteReise: Sendable, Hashable {
     public let tage: Int
     public let ziele: [String]
     public let vorschau: String
+    /// Zahl der Orte (`np`) und Momentaufnahme der Tage (`dy`: l = Beschriftung, p = Orte {n, c}) für „Nur ansehen“
+    public let orteAnzahl: Int
+    public let momentTage: [MomentTag]
+
+    public struct MomentTag: Sendable, Hashable {
+        public let titel: String
+        public let orte: [MomentOrt]
+    }
+    public struct MomentOrt: Sendable, Hashable {
+        public let name: String
+        public let kategorie: String
+    }
+
+    /// Einladung (Mitreisende/Beobachter) statt Momentaufnahme
+    public var istEinladung: Bool { rolle == "member" || rolle == "viewer" }
 
     init?(_ v: Any?) {
         guard let d = v as? [String: Any], !d.isEmpty else { return nil }
         id = ChatFeld.text(d["id"]); name = ChatFeld.text(d["n"]); rolle = ChatFeld.text(d["role"]); zeitraum = ChatFeld.text(d["rg"])
         tage = Int(ChatFeld.zahl(d["nd"]) ?? 0); ziele = ChatFeld.texte(d["ot"]); vorschau = ChatFeld.text(d["th"])
+        orteAnzahl = Int(ChatFeld.zahl(d["np"]) ?? 0)
+        momentTage = ((d["dy"] as? [Any]) ?? []).compactMap { x in
+            guard let t = x as? [String: Any] else { return nil }
+            let orte = ((t["p"] as? [Any]) ?? []).compactMap { p -> MomentOrt? in
+                guard let o = p as? [String: Any] else { return nil }
+                return MomentOrt(name: ChatFeld.text(o["n"]), kategorie: ChatFeld.text(o["c"]))
+            }
+            return MomentTag(titel: ChatFeld.text(t["l"]), orte: orte)
+        }
     }
 }
 
