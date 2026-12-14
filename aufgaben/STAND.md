@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 
-## Zu testen am iPhone (49)
+## Zu testen am iPhone (52)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -54,17 +54,21 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-Chat: Vorschläge zum Aufbau](zu-testen/2026-12-13-iphone-chat-vorschlaege.md) – Chat in der iPhone-App – Plus › Mediathek (mehrere Fotos wählen, Senden), Ortskarte mit Kartenbild und „In deiner Reise“, Halten-Menü ohne Sticker · main d1cf1601
 - [Chat in der iPhone-App bauen](zu-testen/2026-12-13-iphone-chat.md) – iPhone-App (Xcode) › Reiter Chats: Text senden, Antworten (gedrückt halten), Reaktion, Fotos über + senden, Sprachnachricht (Mikrofon) senden, Nachricht/Person melden, Person blockieren und wieder freigeben, Beleidigung wird vor dem Senden abgewiesen. Speicher-Regeln Stand 4 sind live (13.12. 14:55) · f1e7b16
 - [Fotos und Profil in der iPhone-App bauen](zu-testen/2026-12-13-iphone-fotos-profil.md) – iPhone-App (Xcode/Simulator, Stand f1e7b16) – Fotos im Vollbild (Zoom, nach unten wischen, Kommentare), eigenes und fremdes Profil, Reisepass, Entdecken, Stories; Melden/Blockieren, Rechtliches, Konto löschen erst nach Freigabe der Function · iPhone-App
+- [iPhone-Karte genau wie die Web-App (MapLibre)](zu-testen/2026-12-13-iphone-karte-wie-web.md) – iPhone-Karte nach `git pull && xcodegen` · Navigation (Route an Stopp/Ortskarte → Vorschau mit Zu Fuß/ÖPNV/Rad/Auto, Los, Ansagen, Ankunft teilen), Standort mit Mitreisenden (Hinweis, Privatsphäre im Kartenmenü), Tag-Menü an der Kapsel, Plus-Menü, Suchkategorien, Bezirke, Haltestellen, Leihrad · main 61413034
 - [Planer und Tagesplan in der iPhone-App bauen](zu-testen/2026-12-13-iphone-planer.md) – iPhone-App (Xcode) › Profil › + (Neue Reise / Reise nachtragen), Reise antippen: Reiseseite, Planer (Nächte −/+, Ziel gedrückt halten), Tag öffnen (Stopp gedrückt halten, Gemerkt/Ort suchen/Tagebuch, ▶ Rückblick), Ort antippen (Bewertung, Uhrzeit, Notiz, Teilen), Platzhalter wählen, Zahnrad (Name, Zeitraum, Status, Einladen, Rollen, Verlassen) · Stand 66d34b2d
 - [Stories und Ankündigen in der iPhone-App](zu-testen/2026-12-13-iphone-stories-ankuendigen.md) – iPhone-App (Xcode-Bau, nicht Web) · Story posten (Mediathek/Aus meinen Reisen, Ort, Personen markieren, Gruppe), Gesehen/Herz/Antworten/Löschen, Zu Highlight, Story-Archiv, Reise ankündigen auf der Reiseseite + Tipps schicken/merken, Reiter „Mit mir“ · Stand 5ff097ad
 - [Wunschliste (Gemerkt) und Rückblick in der iPhone-App bauen](zu-testen/2026-12-13-iphone-wunschliste-rueckblick.md) – iPhone-App (Xcode) – Reiseseite › Gemerkt (merken, einplanen, auf Tage verteilen, Ziele), Rückblick einer vergangenen Reise (Story, PDF), nachgetragene Reise (Ergänzen, Orte bewerten, Orte nachtragen) · App-Stand d3bcd94f
+- [Chat: Fixiert-Fehler beheben und flüssiger machen](zu-testen/2026-12-14-chat-fixiert-fluessig.md)
+- [Chat in der iPhone-App: Abläufe und Gesten wie die Web-App](zu-testen/2026-12-14-iphone-chat-ablaeufe.md) – iPhone-App › Chats: Nachricht zur Seite wischen = Antworten, Entwurf bleibt je Chat („Entwurf:“ in der Liste), Nach-unten-Knopf mit Zahl, fixierte Chats halten und ziehen, Zeile wischen › Mehr, Halten = Vorschau; Hinweis-Banner bei neuer Nachricht (nach unten ziehen = Schnellantwort); Tag-/Gruppen-Karte übernehmen, Reise-Einladung annehmen, im Reisechat Platzhalter abstimmen und übernehmen; Ortskommentare: Herz, „N Antworten ansehen“, „Auch für Freunde“ · iphone/chat bis 9e98c576
 
-## In Arbeit (5)
+## In Arbeit (6)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
-- [iPhone-Karte genau wie die Web-App (MapLibre)](in-arbeit/2026-12-13-iphone-karte-wie-web.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
-- [Standort und Startseite in der iPhone-App bauen](in-arbeit/2026-12-13-iphone-standort-start.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSfaeNzs5rbsAFwLDVgajjd))
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
+- [iPhone-App: Gemerkt und Rückblick an die Web-App angleichen](in-arbeit/2026-12-14-iphone-gemerkt-angleichen.md) · Thread: Wunschliste und Rückblick in der iPhone-App bauen
+- [Standort und Startseite in der iPhone-App an die Web-App angleichen](in-arbeit/2026-12-14-iphone-standort-angleichen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSfaeNzs5rbsAFwLDVgajjd))
+- [iPhone-App: Stories und Ankündigen an die Web-App angleichen](in-arbeit/2026-12-14-iphone-stories-angleichen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVk2TphvrPaBkp6uPizs2YT))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
