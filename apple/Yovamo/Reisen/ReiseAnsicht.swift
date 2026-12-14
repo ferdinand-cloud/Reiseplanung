@@ -37,6 +37,12 @@ struct ReiseAnsicht: View {
         // Reisechat ist ein runder Knopf auf der Seite (nur mit Mitreisenden).
         .toolbar {
             ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+            // Web 28-tavi-bereiche: Tavi-Knopf links neben dem Zahnrad (Hinweis z. B. „Tag 4 ist noch leer“)
+            if let r = modell.reise {
+                ToolbarItem(placement: .topBarTrailing) {
+                    TaviKnopf(kontext: .reise(r, beobachter: beobachter), groesse: 32)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: ReiseWeg.einstellungen) {
                     Image(systemName: "gearshape")
