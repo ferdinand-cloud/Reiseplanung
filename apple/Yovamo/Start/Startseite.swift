@@ -214,8 +214,7 @@ struct ReiseCountdown: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(titel) – Tagesplan öffnen")
                 Spacer(minLength: 0)
-                Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
-                    .buttonStyle(.glass)
+                StartSchliessen { schliessen() }
             }
             if tage.count > 1 && tage.count <= 14 {
                 // Web .sts-d: gleich breite Kapseln, geplante Tage in ihrer Tagesfarbe
@@ -288,6 +287,7 @@ struct WeltKarten: View {
             .scrollPosition(id: $position, anchor: .leading)
             .contentMargins(.horizontal, 16, for: .scrollContent)
             .scrollClipDisabled()
+            .frame(height: 150)
         }
         .onAppear { if !start.isEmpty { position = start } }
         .onChange(of: position) { _, p in if let p { vorn(p) } }
@@ -308,7 +308,7 @@ struct WeltKarte: View {
         let unter = [StartLage.zeitraum(kopf.start, kopf.ende, heute: heute), n > 1 ? "\(n) Ziele" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
         ZStack(alignment: .bottomLeading) {
             // Web: linear-gradient(160deg, Reisefarbe 78 % mit Weiß → 86 % mit Nachtblau)
-            LinearGradient(colors: [Farbe.tag(farbe).mix(with: .white, by: 0.22), Farbe.tag(farbe).mix(with: Color(hex: 0x1C2440), by: 0.14)],
+            LinearGradient(colors: [grund.mix(with: .white, by: 0.22), grund.mix(with: Color(hex: 0x1C2440), by: 0.14)],
                            startPoint: UnitPoint(x: 0.33, y: 0), endPoint: UnitPoint(x: 0.67, y: 1))
             if let f = karte?.titelbild {
                 FotoFlaeche(quelle: .reise(reise: kopf.id, foto: f), kante: 300)
@@ -343,5 +343,23 @@ struct WeltKarte: View {
     }
 
     /// feste Farbe je Reise (wie tripColor: aus der Kennung)
-    private var farbe: Int { Int(ProfilBild.farbton(kopf.id)) % 7 + 1 }
+    private var grund: Color { ZielFarbe.von(kopf.id) }
+}
+
+/// × oben rechts in Startseite-Karten (Web .sts-x: 30 pt, grauer Kreis; Tippfläche 44 pt)
+struct StartSchliessen: View {
+    let aktion: () -> Void
+    var body: some View {
+        Button(action: aktion) {
+            Image(systemName: "xmark").font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Farbe.leise)
+                .frame(width: 30, height: 30)
+                .background(Farbe.feld, in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, -8).padding(.trailing, -8)
+        .accessibilityLabel("Schließen")
+    }
 }

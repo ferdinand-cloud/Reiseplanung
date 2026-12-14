@@ -86,7 +86,7 @@ struct BeobachterKarte: View {
                 }
             }
             Spacer(minLength: 0)
-            Button(role: .close) { aktion(.schliessen) } label: { Image(systemName: "xmark") }.buttonStyle(.glass)
+            StartSchliessen { aktion(.schliessen) }
         }
     }
 
@@ -96,8 +96,6 @@ struct BeobachterKarte: View {
         let t = Beobachten.tag(r, heute: heute)
         let zuletzt = s.aktiv ? Beobachten.zuletztAktiv(r, ich: uid, jetzt: jetzt) : 0
         let neu = Beobachten.neu(r, gesehen: StartModell.gesehen(kopf.id), heute: heute, jetzt: jetzt)
-        let unter = [t.nummer > 0 ? "Tag \(t.nummer) von \(t.von)" : "", zuletzt > 0 ? Beobachten.aktivText(zuletzt, jetzt: jetzt) : ""]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
         let live = zuletzt > 0 && jetzt - zuletzt < 3 * 3_600_000
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
@@ -105,14 +103,19 @@ struct BeobachterKarte: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(z.map { "\(wer) ist in \($0.name)" } ?? "\(wer) ist unterwegs")
                         .font(.system(size: 17, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(2)
+                    // Web: „Tag 3 von 6 · ● gerade aktiv“ – Punkt direkt vor der Aktivität
                     HStack(spacing: 5) {
-                        if zuletzt > 0 { Circle().fill(live ? Color(hex: 0x5BA272) : Farbe.leise.opacity(0.5)).frame(width: 7, height: 7)
-                            .background(Circle().fill(live ? Color(hex: 0x5BA272).opacity(0.22) : .clear).padding(-3)) }
-                        Text(unter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+                        if t.nummer > 0 { Text("Tag \(t.nummer) von \(t.von)\(zuletzt > 0 ? " ·" : "")") }
+                        if zuletzt > 0 {
+                            Circle().fill(live ? Color(hex: 0x5BA272) : Farbe.leise.opacity(0.5)).frame(width: 7, height: 7)
+                                .background(Circle().fill(live ? Color(hex: 0x5BA272).opacity(0.22) : .clear).padding(-3))
+                            Text(Beobachten.aktivText(zuletzt, jetzt: jetzt))
+                        }
                     }
+                    .font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                Button(role: .close) { aktion(.schliessen) } label: { Image(systemName: "xmark") }.buttonStyle(.glass)
+                StartSchliessen { aktion(.schliessen) }
             }
             meta(r)
             if neu.fotos.count + neu.tagebuch.count > 0 {

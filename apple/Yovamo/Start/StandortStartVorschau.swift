@@ -154,7 +154,7 @@ private struct StandortVorschau: View {
                 Group {
                     switch seite {
                     case "teilen":
-                        VorschauGeschoben(titel: "Freunde auf der Karte") { StandortTeilenSeite() }
+                        VorschauGeschoben(titel: "Freunde auf der Karte") { StandortTeilenSeite(schliessen: {}) }
                     case "liste":
                         FreundeHierListe(uid: StandortStartBeispiel.ich, hier: ["u_anna", "u_clara"]) { _ in }
                     default:

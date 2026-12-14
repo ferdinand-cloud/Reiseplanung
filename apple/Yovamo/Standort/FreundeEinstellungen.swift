@@ -52,7 +52,7 @@ struct FreundeEinstellungen: View {
                 }
                 Section {
                     NavigationLink {
-                        StandortTeilenSeite()
+                        StandortTeilenSeite(schliessen: { schliessen() })
                     } label: {
                         HStack(spacing: 12) {
                             // Web .frl-ic: Auge in grauem Kreis
@@ -68,6 +68,9 @@ struct FreundeEinstellungen: View {
                     }
                 }
             }
+            // Web: Inseln dicht unter dem Titel
+            .listSectionSpacing(.compact)
+            .contentMargins(.top, 4, for: .scrollContent)
             .navigationTitle("Freunde auf der Karte")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -79,6 +82,8 @@ struct FreundeEinstellungen: View {
 
 /// Zweite Seite: Schalter, Dauer, neue Freunde, je Freund Genau/Stadt/Aus, Pausieren
 struct StandortTeilenSeite: View {
+    /// schließt den ganzen Bereich (Web: ‹ links, × bleibt rechts)
+    var schliessen: (() -> Void)?
     @State private var fragen = false
     private var m: FreundeStandort { .shared }
 
@@ -160,8 +165,16 @@ struct StandortTeilenSeite: View {
                 Text("Gespeichert wird nur deine letzte Position, kein Verlauf. Nach 24 Std. ohne Aktualisierung wird sie gelöscht. Aktualisiert wird, solange die App offen ist.")
             }
         }
+        // Web: Inseln dicht unter dem Titel
+        .listSectionSpacing(.compact)
+        .contentMargins(.top, 4, for: .scrollContent)
         .navigationTitle("Mein Standort teilen")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let schliessen {
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
+            }
+        }
         .safeAreaInset(edge: .bottom) {
             if m.aktiv {
                 Button {

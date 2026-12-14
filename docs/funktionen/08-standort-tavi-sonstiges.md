@@ -12,7 +12,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Schalter Freunde + Bereich „Freunde auf der Karte“ | `23` · k2frl/k2frlsub · C (live mit 2 Konten geprüft, Memory „standort-freunde“) | ✅ `Standort/FreundeEinstellungen` |
+| Schalter Freunde + Bereich „Freunde auf der Karte“ | `23` · k2frl/k2frlsub · C (live mit 2 Konten geprüft, Memory „standort-freunde“) | ✅ `Standort/FreundeEinstellungen`, Knopf `FreundeWerkzeug` im Karten-Menü (Knopf = Schalter, ⌄ = Bereich); zweite Seite ‹ links, × rechts wie Web (14.12.) |
 | Mein Standort teilen (Dauer, Genauigkeit je Freund, Pause) | `23` · frlpg/frlpause · C | ✅ |
 | Profilbilder auf der Karte, gebündelt, Liste „Hier · n“ | `23` · frlgo/frlchat · C | ✅ `FreundeAufKarte` |
 | Person ausblenden | `23` · frlhid · C | ✅ `Standort/FreundeEinstellungen` (Zeile antippen = Haken an/aus, `flcfg.hid` wie Web; geprüft 14.12.) |
@@ -26,8 +26,8 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Startseite Tag/Reise/Welt | `19b` · stsPick · T | ✅ `Start/Startseite` |
-| Beobachter-Start mit Wetter/Ortszeit, Neu seit Besuch, Knöpfe | `19c` · C | ✅ `Start/BeobachterKarte`, `Wetter` (MET Norway) |
+| Startseite Tag/Reise/Welt | `19b` · stsPick · T | ✅ `Start/Startseite` (14.12. Bildvergleich: Countdown-Kapseln, „Deine Reisen“ frei über Bildkarten in Reisefarbe `ZielFarbe`, Zeitraum „28. Dez – 1. Jan 2027“, kleines graues ×) |
+| Beobachter-Start mit Wetter/Ortszeit, Neu seit Besuch, Knöpfe | `19c` · C | ✅ `Start/BeobachterKarte`, `Wetter` (MET Norway; Ortszeit 24 Std., „Tag 3 von 6 · ● gerade aktiv“, runde Knöpfe mit Beschriftung, 14.12.) |
 | Push-Frage nach dem Beobachten | `19c` · C | ❌ (Push mit Apple-Konto) |
 | Tipp auf Reise-Mitteilung (`?reise=ID&ort=…`) öffnet Reise/Ort | `19c` · C | ❌ (Universal Links) |
 
