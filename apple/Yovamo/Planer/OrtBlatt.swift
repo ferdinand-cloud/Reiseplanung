@@ -67,9 +67,22 @@ struct OrtInhalt: View {
     let tag: String
     @State private var galerie: GalerieAuswahl?
     @State private var meldung: String?
+    /// „Am Tag gruppieren“ / „Gruppe am Tag“ (Web `dgpick`): Tag des Orts
+    @State private var gruppierenTag: GruppierenTag?
+    @State private var loeschenFragen = false
+    /// „Als Hotel übernehmen“ (Web `stay2h` → Unterkunft mit Quell-Ort)
+    @State private var alsHotel: UnterkunftWahl?
+    @State private var frage: Rueckfrage?
+    @Environment(\.dismiss) private var schliessen
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
+    struct GruppierenTag: Identifiable { let id: String }
+
     private var aktuell: Reise { modell?.reise ?? reise }
+    /// Gruppe am Tag, zu der dieser Ort gehört (`dgFor`)
+    private func tagesGruppe(_ k: String) -> String? {
+        aktuell.tagesGruppen(k).first { aktuell.tagesGruppeMitglieder(k, $0).contains(ort.id) }
+    }
     private var bearbeiter: ReiseModell? { modell.flatMap { $0.kannAendern ? $0 : nil } }
     private var echterOrt: Bool { ort.art != "hotel" && !ort.istPlatzhalter }
 
@@ -107,6 +120,83 @@ struct OrtInhalt: View {
         .navigationBarTitleDisplayMode(.inline)
         .speicherMeldung($meldung)
         .fullScreenCover(item: $galerie) { g in FotoGalerie(reise: aktuell.id, fotos: g.fotos, aktuell: g.start, texte: aktuell.fotoTexte) }
+        .confirmationDialog("Ort löschen?", isPresented: $loeschenFragen, titleVisibility: .visible) {
+            Button("Löschen", role: .destructive) {
+                guard let m = bearbeiter else { return }
+                Task {
+                    if let f = await m.aendern(.gemerkt(.loeschen(ort: ort.id))) { meldung = f } else { schliessen() }
+                }
+            }
+            Button("Abbrechen", role: .cancel) {}
+        } message: {
+            Text("„\(ort.name.isEmpty ? "Ort" : ort.name)“ wird aus der Reise entfernt.")
+        }
+        .sheet(item: $alsHotel) { w in
+            UnterkunftBlatt(reise: aktuell, entwurf: w.entwurf, entfernen: nil) { e in
+                reiseAendern(.unterkunftSpeichern(e), bearbeiter, frage: $frage, meldung: $meldung)
+            }
+        }
+        .rueckfrage($frage, meldung: $meldung, modell: bearbeiter)
+        .sheet(item: $gruppierenTag) { t in
+            GruppeAmTagBlatt(reise: aktuell, tag: t.id, gruppe: tagesGruppe(t.id), ausgehend: ort.id) { a in speichern(a) }
+        }
+    }
+
+    /// Menü „Mehr“ › Planen (Web `openCardMore`): Danach ins Hotel · Nochmal besuchen · Zurückstellen / Wieder zu Gemerkt
+    @ViewBuilder private var planenMenue: some View {
+        let k = ortTag?.schluessel
+        if let k, aktuell.hotelDesTages(k)?.lage != nil, !aktuell.erledigt(ort.id) {
+            Button { speichern(.hotelDanach(tag: k, nach: ort.id, neueId: ReiseBearbeiten.neueId("v"))) } label: {
+                Label("Danach ins Hotel", systemImage: "bed.double")
+            }
+        }
+        if k != nil {
+            Menu {
+                ForEach(aktuell.tage) { t in
+                    Button("Tag \(t.nummer) · \(Datum.kurz(t.schluessel))") {
+                        speichern(.nochmalBesuchen(ort: ort.id, tag: t.schluessel, neueId: ReiseBearbeiten.neueId("v")))
+                    }
+                    .disabled(t.schluessel == k)
+                }
+            } label: { Label("Nochmal besuchen", systemImage: "arrow.clockwise") }
+        }
+        if k == nil, ort.unterortVon == nil {
+            let park = aktuell.zurueckgestellt(ort.id)
+            Button { speichern(.gemerkt(.zurueckstellen(ort: ort.id, an: !park))) } label: {
+                Label(park ? "Wieder zu Gemerkt" : "Zurückstellen", systemImage: park ? "arrow.uturn.backward" : "archivebox")
+            }
+        }
+    }
+
+    /// Menü „Mehr“ › Zuordnen: Als Alternative für … (Platzhalter)
+    @ViewBuilder private var zuordnenMenue: some View {
+        let ph = aktuell.offenePlatzhalter
+        if !ph.isEmpty, ort.breite != nil {
+            Menu {
+                ForEach(ph, id: \.id) { p in
+                    let an = aktuell.istAlternative(ort.id, fuer: p.id)
+                    Button { speichern(.platzhalterAlternative(platzhalter: p.id, ort: ort.unterortVon ?? ort.id)) } label: {
+                        if an { Label("\(p.name) · \(Datum.kurz(p.tag))", systemImage: "checkmark") }
+                        else { Text("\(p.name) · \(Datum.kurz(p.tag))") }
+                    }
+                }
+            } label: { Label("Als Alternative für …", systemImage: "rectangle.dashed") }
+        }
+        if ort.unterortVon == nil, ort.kategorie == "hotel", aktuell.unterkunftAusOrt(ort.id) == nil, ort.breite != nil,
+           !aktuell.start.isEmpty, !aktuell.ende.isEmpty {
+            Button {
+                var e = UnterkunftEntwurf(neueId: ReiseBearbeiten.neueId("h"), ort: ort.id, name: ort.name, breite: ort.breite, laenge: ort.laenge,
+                                          adresse: ort.adresse ?? "", von: aktuell.start, bis: aktuell.ende)
+                e.preis = aktuell.unterkunftBuchung(ort.id)?["pr"]?.text ?? ""
+                alsHotel = UnterkunftWahl(entwurf: e, neuerOrt: nil)
+            } label: { Label("Als Hotel übernehmen", systemImage: "bed.double") }
+        }
+        if aktuell.kannUnterkunft(ort) {
+            Button { speichern(.unterkunftVormerken(ort: ort.id)) } label: {
+                Label(ort.kategorie == "hotel" ? "Keine Unterkunft" : "Als Unterkunft vormerken",
+                      systemImage: ort.kategorie == "hotel" ? "bed.double.fill" : "bed.double")
+            }
+        }
     }
 
     private func speichern(_ a: ReiseAenderung) {
@@ -212,12 +302,20 @@ struct OrtInhalt: View {
                         Button { speichern(.tagesHighlight(tag: k, name: ort.name)) } label: {
                             Label(aktuell.tagesHighlight(k) == ort.name ? "Kein Highlight mehr" : "Highlight des Tages", systemImage: "sparkles")
                         }
+                        Button { gruppierenTag = GruppierenTag(id: k) } label: {
+                            Label(tagesGruppe(k).flatMap { aktuell.gruppenName($0) }.map { "Gruppe am Tag · \($0)" } ?? "Am Tag gruppieren",
+                                  systemImage: "square.stack.3d.up")
+                        }
                     }
                     if ortTag != nil {
                         Button(role: .destructive) { speichern(.stoppEntfernen(ort: ort.id)) } label: {
                             Label(ort.unterortVon != nil ? "Weiteren Besuch entfernen" : "Aus dem Tag nehmen", systemImage: ort.unterortVon != nil ? "minus.circle" : "bookmark")
                         }
                     }
+                    planenMenue
+                    zuordnenMenue
+                    Divider()
+                    Button(role: .destructive) { loeschenFragen = true } label: { Label("Löschen", systemImage: "trash") }
                 } label: { aktionInhalt("Mehr", "ellipsis") }
                 .buttonStyle(.plain)
             }
