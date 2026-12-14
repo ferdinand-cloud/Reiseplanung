@@ -60,7 +60,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Wunschliste (Gemerkt) und Rückblick in der iPhone-App bauen](zu-testen/2026-12-13-iphone-wunschliste-rueckblick.md) – iPhone-App (Xcode) – Reiseseite › Gemerkt (merken, einplanen, auf Tage verteilen, Ziele), Rückblick einer vergangenen Reise (Story, PDF), nachgetragene Reise (Ergänzen, Orte bewerten, Orte nachtragen) · App-Stand d3bcd94f
 - [Chat: Fixiert-Fehler beheben und flüssiger machen](zu-testen/2026-12-14-chat-fixiert-fluessig.md)
 - [Chat in der iPhone-App: Abläufe und Gesten wie die Web-App](zu-testen/2026-12-14-iphone-chat-ablaeufe.md) – iPhone-App › Chats: Nachricht zur Seite wischen = Antworten, Entwurf bleibt je Chat („Entwurf:“ in der Liste), Nach-unten-Knopf mit Zahl, fixierte Chats halten und ziehen, Zeile wischen › Mehr, Halten = Vorschau; Hinweis-Banner bei neuer Nachricht (nach unten ziehen = Schnellantwort); Tag-/Gruppen-Karte übernehmen, Reise-Einladung annehmen, im Reisechat Platzhalter abstimmen und übernehmen; Ortskommentare: Herz, „N Antworten ansehen“, „Auch für Freunde“ · iphone/chat bis 9e98c576
-- [iPhone-App: Stories und Ankündigen an die Web-App angleichen](zu-testen/2026-12-14-iphone-stories-angleichen.md)
+- [iPhone-App: Stories und Ankündigen an die Web-App angleichen](zu-testen/2026-12-14-iphone-stories-angleichen.md) – iPhone-App (Xcode-Bau) · Neue Story als Seite mit Zurückwischen, Reise ankündigen/Wer sieht es, Tipps, Tipp schicken, Highlight erstellen (Filter), Markierung „Mich entfernen“ mit Rückgängig · Stand bd84661a
 
 ## In Arbeit (5)
 
