@@ -233,8 +233,8 @@ struct KompakterPlan: View {
                 Button(action: ganzerPlan) {
                     HStack(spacing: 6) {
                         TagKreis(nummer: tag.nummer, groesse: 20)
-                        Text(kurzDatum).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.text)
-                        Text("· Ganzer Plan").font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                        Text(kurzDatum).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.text).fixedSize()
+                        Text("· Ganzer Plan").font(.system(size: 13.5)).foregroundStyle(Farbe.leise).fixedSize()
                         Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Farbe.leise)
                     }
                     .padding(.horizontal, 8)
@@ -271,7 +271,7 @@ struct KompakterPlan: View {
             }
         }
         .padding(14)
-        .frame(width: 270, alignment: .leading)
+        .frame(width: 300, alignment: .leading)
         .confirmationDialog(loeschen.map { "„\($0.name)“ löschen?" } ?? "", isPresented: Binding(get: { loeschen != nil }, set: { if !$0 { loeschen = nil } }),
                             titleVisibility: .visible, presenting: loeschen) { o in
             Button("Löschen", role: .destructive) { aendern(.gemerkt(.loeschen(ort: o.id)), meldung: "„\(o.name)“ gelöscht") }
