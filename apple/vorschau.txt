@@ -41,6 +41,7 @@ chat-abstimmung-neu
 chat-reise-teilen
 chat-reise-rolle
 chat-suche
+chat-tipps
 
 # Fotos/Profil/Entdecken
 profil

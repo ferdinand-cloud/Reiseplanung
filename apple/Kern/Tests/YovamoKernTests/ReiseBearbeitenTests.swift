@@ -341,6 +341,24 @@ struct ReiseLoeschenTitelbildTests {
         #expect(u["places"]?["b"]?["n"]?.text == "Lieblingsbank")
         #expect(ReiseAenderung.ortUmbenennen(ort: "b", name: " ").anwenden(auf: r) == r)
     }
+
+    @Test func verschieben() throws {
+        let r = try JSONWert(jsonText: #"""
+        {"places":{"a":{"id":"a","n":"Gesucht","la":1,"lo":2},"b":{"id":"b","n":"Mein Ort","own":true,"la":1,"lo":2},
+                   "v":{"id":"v","of":"b","n":"Mein Ort","la":1,"lo":2},"f":{"id":"f","k":"photo","n":"Foto"}}}
+        """#)
+        let reise = Reise(id: "t", roh: r)
+        #expect(!reise.kannVerschieben("a"))
+        #expect(reise.kannVerschieben("b"))
+        #expect(reise.kannVerschieben("v"))
+        #expect(!reise.kannVerschieben("f"))   // ohne Lage
+        #expect(ReiseAenderung.ortVerschieben(ort: "a", breite: 5, laenge: 6).anwenden(auf: r) == r)
+        let u = ReiseAenderung.ortVerschieben(ort: "v", breite: 38.7123456789, laenge: -9.1).anwenden(auf: r)
+        #expect(u["places"]?["b"]?["la"]?.zahl == 38.712346)
+        #expect(u["places"]?["v"]?["la"]?.zahl == 38.712346)
+        #expect(u["places"]?["v"]?["lo"]?.zahl == -9.1)
+        #expect(u["places"]?["a"]?["la"]?.zahl == 1)
+    }
 }
 
 @Suite("Titelbild anzeigen")

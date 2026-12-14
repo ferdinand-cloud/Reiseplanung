@@ -67,18 +67,32 @@ enum OrteEbene {
         }
     }
 
-    static func anlegen(_ stil: MLNStyle, sichtbar: Bool) {
+    /// Namen für das Kategorien-Menü (Web poiCats)
+    static let namen: [String: String] = ["essen": "Restaurants", "cafe": "Cafés & Süßes", "bar": "Bars", "kultur": "Museen & Kunst",
+                                          "sight": "Sehenswertes", "park": "Parks", "food": "Lebensmittel", "shop": "Läden"]
+
+    /// Filter: weit draußen nur Sehenswertes/Museen/Parks (ohne Kirchen), ab Zoom 14 alle (Web poiZoomF), ohne ausgeschaltete Gruppen.
+    /// Zoom nur als oberstes step (wie Web zStep), sonst lehnt die Filter-Prüfung den Ausdruck ab
+    static func filter(aus: Set<String>) -> NSPredicate {
+        let grp = gruppenAusdruck
+        let an: [Any] = ["!", ["in", grp, ["literal", Array(aus)]]]
+        return NSPredicate(mglJSONObject: ["step", ["zoom"],
+            ["all", ["in", grp, ["literal", Array(weitDraussen)]], ["!=", ["coalesce", ["get", "subclass"], ""], "place_of_worship"], an],
+            14, an])
+    }
+
+    static func filtern(_ stil: MLNStyle, aus: Set<String>) {
+        (stil.layer(withIdentifier: "yv-orte") as? MLNSymbolStyleLayer)?.predicate = filter(aus: aus)
+    }
+
+    static func anlegen(_ stil: MLNStyle, sichtbar: Bool, aus: Set<String> = []) {
         guard let quelle = stil.sources.first(where: { $0 is MLNVectorTileSource }) as? MLNVectorTileSource else { return }
         for g in gruppen { stil.setImage(bild(g.0, farbe: g.1), forName: "pi|\(g.0)") }
         let l = MLNSymbolStyleLayer(identifier: "yv-orte", source: quelle)
         l.sourceLayerIdentifier = "poi"
         l.minimumZoomLevel = 13
         let grp = gruppenAusdruck
-        // weit draußen nur Sehenswertes/Museen/Parks (ohne Kirchen), ab Zoom 14 alle (Web poiZoomF)
-        // Zoom nur als oberstes step (wie Web zStep), sonst lehnt die Filter-Prüfung den Ausdruck ab
-        l.predicate = NSPredicate(mglJSONObject: ["step", ["zoom"],
-            ["all", ["in", grp, ["literal", Array(weitDraussen)]], ["!=", ["coalesce", ["get", "subclass"], ""], "place_of_worship"]],
-            14, true])
+        l.predicate = filter(aus: aus)
         l.iconImageName = NSExpression(mglJSONObject: ["concat", "pi|", grp])
         l.iconScale = NSExpression(mglJSONObject: ["interpolate", ["linear"], ["zoom"], 13, 0.82, 15, 0.92, 16, 1])
         l.iconAllowsOverlap = NSExpression(forConstantValue: false)

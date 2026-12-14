@@ -10,14 +10,20 @@ struct Hauptseiten: View {
     @State private var reiter: Reiter = .karte
     @State private var suchZiel: OrtTreffer?
     @State private var kartenZiel: ReiseAufKarteZiel?
+    /// Zähler: Reiter Karte erneut angetippt (Web tbHome) → Karte schließt Ortskarte, Bereiche, Menüs
+    @State private var karteNochmal = 0
     @Environment(KontoModell.self) private var konto
 
     nonisolated enum Reiter: Hashable, Sendable { case karte, entdecken, chats, profil, suche }
 
     var body: some View {
-        TabView(selection: $reiter) {
+        // Erneut antippen des offenen Reiters kommt als Setzen desselben Werts an
+        TabView(selection: Binding(get: { reiter }, set: { neu in
+            if neu == reiter && neu == .karte { karteNochmal += 1 }
+            reiter = neu
+        })) {
             Tab("Karte", systemImage: "map", value: .karte) {
-                KarteSeite(uid: uid, reisen: reisen, suchZiel: $suchZiel, reiseZiel: $kartenZiel)
+                KarteSeite(uid: uid, reisen: reisen, suchZiel: $suchZiel, reiseZiel: $kartenZiel, nochmal: karteNochmal)
             }
             Tab("Entdecken", systemImage: "safari", value: .entdecken) {
                 EntdeckenSeite(uid: uid, reisen: reisen)
