@@ -152,6 +152,12 @@ struct GespraechAnsicht: View {
                     .accessibilityHint("Chat-Info öffnen")
             }
             .sharedBackgroundVisibility(.hidden)
+            // Tavi „nur für dich“ im Kopf von Gruppen- und Reisechat (tvKn("chat") in chHead, Web 28-tavi-bereiche.js)
+            if let c, c.gruppe {
+                ToolbarItem(placement: .topBarTrailing) {
+                    TaviKnopf(kontext: .chat(modell.titel(c, reisen: reisen)))
+                }
+            }
         }
         // aufgeteilt, weil der Compiler die ganze Kette nicht in vertretbarer Zeit prüfen kann
         return ablauf(blaetter(verlauf, c: c), c: c)

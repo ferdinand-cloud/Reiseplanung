@@ -31,7 +31,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
 | ‹ / Wischen nach rechts | zurück zur Übersicht, Position und Chat bleiben | `08` · chback · T | ✅ |
-| Kopf (Bild/Name) | Chat-Info (5.5) | `08` · chinfo · C | ✅ |
+| Kopf (Bild/Name) | Chat-Info (5.5); Gruppen-/Reisechat rechts Tavi „nur für dich“ (`tvKn`) | `08` · chinfo · C | ✅ (Tavi: `TaviKnopf(kontext: .chat)`) |
 | Senden | Nachricht; nicht gesendet: Blase blasser mit rotem !, Tipp sendet erneut | `08` · chsend/chretry · C | ✅ Text: blasse Blase, rotes „!“ antippen = erneut senden (Menü: Löschen) |
 | Entwurf | Text bleibt je Chat nach Verlassen und Neustart | `08` · rp-chdr · C | ✅ UserDefaults rp-chdr inkl. Antwort-Bezug, „Entwurf:“ in der Übersicht |
 | „Tippt …“ | beim Schreiben, höchstens alle 4 s | `08` · C | ✅ |
