@@ -28,6 +28,7 @@ struct GemerktListe: View {
     @State private var weitererBesuch: Ort?
     /// Filter „Gruppe“ (Web `wfilt` g:…), leer = alle
     @State private var gruppeFilter = ""
+    @State private var gruppenOffen = false
     /// Filter „Liste“ (Web `activeList`, `inList`): leer = alle, "none" = ohne Liste
     @State private var listeFilter = ""
     /// Listen der Reise (`lists`), Name wie `lstNm` („Wunschliste“ heißt „Gemerkt“)
@@ -98,6 +99,10 @@ struct GemerktListe: View {
             .navigationDestination(isPresented: $zieleSeite) { ZieleSeite() }
             .sheet(item: $einplanen) { o in
                 TagWahlBlatt(reise: aktuell, ort: o) { k in reiseAendern(.einplanen(ort: o.id, tag: k), modell, frage: $frage, meldung: $meldung) }
+            }
+            .sheet(isPresented: $gruppenOffen) {
+                GruppenBlatt(reise: aktuell) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
+                    .environment(modell)
             }
             .sheet(item: $weitererBesuch) { o in
                 TagWahlBlatt(reise: aktuell, ort: o) { k in
@@ -319,6 +324,7 @@ struct GemerktListe: View {
             }
         }
         Button { zieleSeite = true } label: { Label("Gemerkte Ziele", systemImage: "bookmark") }
+        if kannAendern { Button { gruppenOffen = true } label: { Label("Gruppen bearbeiten", systemImage: "square.stack") } }
     }
 
     // MARK: Zeilen

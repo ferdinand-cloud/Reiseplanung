@@ -186,6 +186,8 @@ public enum ReiseAenderung: Sendable, Equatable {
     case platzhalterAbstimmung(platzhalter: String, chat: String, nachricht: String, at: Int64)
     /// Orte einer Gruppe zuordnen (`dgSetIn`); gibt es keine Gruppe dieses Namens, entsteht sie mit `neueGruppe` (`chGrpTake`)
     case gruppeZuordnen(orte: [String], name: String, neueGruppe: String)
+    /// Gruppen-Vorschlag annehmen (`gsSave`: Art "o"/"t", gleichnamige Gruppe wird genutzt) oder ablehnen (`gsNo`, `gsugNo[key]`)
+    case gruppenVorschlag(key: String, orte: [String], name: String, art: String, neueGruppe: String, annehmen: Bool)
 
     // Gemerkt (Gemerkt.swift): zurückstellen, löschen, auf Tage verteilen, mehrere anlegen
     case gemerkt(GemerktAenderung)

@@ -1,0 +1,37 @@
+import Testing
+@testable import YovamoKern
+
+@Suite("Gruppen-Vorschläge (grpSugs/gsSave/gsNo)")
+struct GruppenVorschlagTests {
+    // a, b, c nah beieinander (< 300 m); d–g Museen weit verstreut; h hat schon eine Gruppe
+    let roh = try! JSONWert(jsonText: #"""
+    {"places":{
+      "a":{"n":"Alfama Blick","c":"aussicht","la":38.7110,"lo":-9.1300},
+      "b":{"n":"Kirche","c":"sight","la":38.7115,"lo":-9.1305},
+      "c":{"n":"Café","c":"cafe","la":38.7112,"lo":-9.1298},
+      "d":{"n":"M1","c":"kultur","la":38.70,"lo":-9.20},
+      "e":{"n":"M2","c":"kultur","la":38.75,"lo":-9.10},
+      "f":{"n":"M3","c":"kultur","la":38.80,"lo":-9.15},
+      "g":{"n":"M4","c":"kultur","la":38.65,"lo":-9.05},
+      "h":{"n":"Turm","c":"sight","la":38.7111,"lo":-9.1301,"g":"g0"}},
+     "groups":{"g0":{"n":"Belém"}}}
+    """#)
+
+    @Test func vorschlaege() {
+        let v = Reise(id: "t", roh: roh).gruppenVorschlaege
+        #expect(v.count == 2)
+        #expect(v[0].art == "o" && Set(v[0].orte) == ["a", "b", "c"] && v[0].name == "Bei „Alfama Blick“")
+        #expect(v[1].key == "t:kultur" && v[1].name == "Museum & Kunst" && v[1].orte.count == 4)
+    }
+
+    @Test func annehmenUndAblehnen() {
+        let w = ReiseAenderung.gruppenVorschlag(key: "t:kultur", orte: ["d", "e"], name: "Museen", art: "t", neueGruppe: "g1", annehmen: true).anwenden(auf: roh)
+        #expect(w["groups"]?["g1"]?["n"]?.text == "Museen")
+        #expect(w["groups"]?["g1"]?["k"]?.text == "t")
+        #expect(w["places"]?["d"]?["g"]?.text == "g1")
+        #expect(ReiseBearbeiten.fehler(.gruppenVorschlag(key: "x", orte: ["d"], name: "M", art: "t", neueGruppe: "g2", annehmen: true), in: roh) != nil)
+        let n = ReiseAenderung.gruppenVorschlag(key: "t:kultur", orte: [], name: "", art: "t", neueGruppe: "", annehmen: false).anwenden(auf: roh)
+        #expect(n["gsugNo"]?["t:kultur"] != nil)
+        #expect(Reise(id: "t", roh: n).gruppenVorschlaege.count == 1)
+    }
+}
