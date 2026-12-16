@@ -22,8 +22,27 @@ public enum ReiseAnlegen {
     }
 
     /// Vollständige Reise (`newTripObj`), Nächte bei mehreren Zielen gleichmäßig verteilt (Rest vorne)
+    /// Nächte gleichmäßig auf `anzahl` Ziele (Rest vorne) wie `ortInit` beim Anlegen
+    public static func naechteVorschlag(start: String, ende: String, anzahl: Int) -> [Int] {
+        guard anzahl > 0 else { return [] }
+        let n = max(0, Datum.naechte(start, ende)), q = n / anzahl, r = n - q * anzahl
+        return (0..<anzahl).map { q + ($0 < r ? 1 : 0) }
+    }
+
+    /// Zeitraum je Ziel aus den Nächten (`ortChain`): lückenlos ab Anreise; ohne Kette leer
+    public static func zeitraeume(start: String, ende: String, naechte: [Int]) -> [(von: String, bis: String)] {
+        guard naechte.count > 1, Tag.datum(start) != nil, Tag.datum(ende) != nil, ende >= start else { return [] }
+        var k = start, rest = max(0, Datum.naechte(start, ende))
+        return naechte.map { n0 in
+            let n = max(0, min(n0, rest)); rest -= n
+            defer { k = Datum.plus(k, n) }
+            return (k, Datum.plus(k, n))
+        }
+    }
+
+    /// `naechte`: Nächte je Ziel aus Schritt 2 (− / +); nil = gleichmäßig verteilen
     public static func reise(id: String, name: String, start: String?, ende: String?, ziele: [Ziel],
-                             zielIds: [String]? = nil) -> JSONWert {
+                             zielIds: [String]? = nil, naechte: [Int]? = nil) -> JSONWert {
         let opt = start == nil || ende == nil
         var orte: [ReiseBearbeiten.ZielE] = []
         for (i, z) in ziele.enumerated() where !z.name.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -36,7 +55,14 @@ public enum ReiseAnlegen {
             orte.append(.init(roh: r, nn: nil))
         }
         var d = ReiseBearbeiten.Entwurf(start: start ?? "", ende: ende ?? "", opt: opt, orte: orte)
-        if !opt && orte.count > 1 { ReiseBearbeiten.init_(&d, erzwingen: true) }
+        if !opt && orte.count > 1 {
+            if let naechte, naechte.count == orte.count {
+                for i in d.orte.indices { d.orte[i].nn = naechte[i] }
+                ReiseBearbeiten.kette(&d)
+            } else {
+                ReiseBearbeiten.init_(&d, erzwingen: true)
+            }
+        }
         var o: [String: JSONWert] = [
             "id": .text(id), "name": .text(String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))),
             "start": .text(start ?? ""), "end": .text(ende ?? ""), "arr": .text(""), "dep": .text(""),

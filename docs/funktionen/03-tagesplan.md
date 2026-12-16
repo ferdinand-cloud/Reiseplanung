@@ -15,10 +15,10 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
-| Stopp antippen | Kreis in der Linie | Öffnet/schließt den **kompakten Plan** (3.2) | `24-karte-v1.js` · kvplan · G·T | ✅ `Karte/KartenTeile.swift` (Tipp öffnet Plan) |
+| Stopp antippen | Kreis in der Linie | Öffnet/schließt den **kompakten Plan** (3.2) | `24-karte-v1.js` · kvplan · G·T | ✅ `Karte/KartenTeile.swift` (Tipp öffnet Plan); heute nächster offener Stopp mit Ring in Tagesfarbe, Unterwegs daneben Name · Symbol · „12 min“ (16.12., wie Web kv-nxl) |
 | „+n“ oben/unten | kleine Kapsel über/unter der Kette | Blättert den sichtbaren Ausschnitt (`kvOff`) | `24` · kvshift · C | ✅ „+n“ oben/unten blättert je 8, zusätzlich Wischen hoch/runter auf der Linie (`Karte/KartenTeile` TagesLinie) |
 | + | unter der Kette (nur Planen) | „Ort hinzufügen“: öffnet die Suche mit Quelle „neu“, Treffer landen im gewählten Tag | `18-aktionen.js` · dayadd · C | ✅ (über Plan „Ort hinzufügen“) |
-| Leer und Planen | nur das + | Tag ohne Stopps zeigt nur + | `24` · kvLineRender · C | ⚠️ prüfen |
+| Leer und Planen | nur das + | Tag ohne Stopps zeigt nur + | `24` · kvLineRender · C | ✅ nur „+“; in der Ansicht (Unterwegs/Beobachter) keine Linie (16.12.) |
 | Leer und Ansicht | – | Linie und kompakter Plan verschwinden | `24` · C | ✅ |
 | Kartenpunkt **in die Linie ziehen** | Ort auf der Karte 300 ms halten, dann auf die Linie ziehen | Schwebende Karte folgt dem Finger 1:1 (`kvDropHint`), Punkte der Linie gleiten an der Einfügestelle auseinander; Loslassen = an dieser Stelle **einplanen** (gemerkter Ort, Ort der Karte, Stopp eines anderen Tages = verschieben). Loslassen auf einem **Platzhalter** = als Alternative hinzufügen. Meldung mit Rückgängig. | `10-karte.js` mvStart · `24` kvDropAt · G·T („mit dem Finger in die Linie ziehen“) | ✅ `Karte/KarteSeite.inLinie`: Ort der Reise 0,3 s halten, auf die Linie ziehen, dort geht an der Einfügestelle eine gestrichelte Lücke auf (Vibration je Stelle); Loslassen = einplanen / vom anderen Tag holen / umsortieren, Meldung mit **Rückgängig**. Loslassen auf einem Platzhalter (mittlere Hälfte) = gemerkter Ort wird Alternative (14.12., `alsAlternative`). Orte der Grundkarte (Cafés …) 0,3 s halten und in die Linie ziehen = neuer Ort an der Stelle (14.12., `poiInLinie`); ein schon vorhandener Ort gleichen Namens (< 120 m) wird stattdessen eingeplant. |
 | Stopp halten (iPhone) | – | – | – | ⚠️ iPhone: Kontextmenü „Auf der Karte zeigen“ (gibt es im Web nicht; Web: Halten = Verschieben im kompakten Plan) |
@@ -35,10 +35,10 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | --- | --- | --- | --- | --- |
 | × | oben rechts | Plan schließen | `24` · kvplanx · G | ✅ |
 | Tipp daneben (Karte) | überall außer Plan/Linie/Menüs/Meldung | Schließt den Plan, der Tipp wirkt nicht weiter | `24` · pointerdown · C | ✅ Tipp daneben schließt nur den Plan (14.12.: Insel statt Popover) |
-| Tag-Kapsel | oben links | Planen: **Ganzer Plan** = Plan-Bereich (3.3) halbhoch öffnen. Unterwegs: Tagebuch des Tages | `24` · kvfull · G | ✅ „Ganzer Plan“ |
+| Tag-Kapsel | oben links | Planen: **Ganzer Plan** = Plan-Bereich (3.3) halbhoch öffnen. Unterwegs: Tagebuch des Tages | `24` · kvfull · G | ✅ „Ganzer Plan“, nur lesend (Beobachter) „Tagebuch“ wie Web `isRO` (16.12.) |
 | Stopp-Zeile antippen | Zeile | Plan schließt, Ort wird gewählt (Ortskarte), Karte fährt hin (0,5 s) | `24` · kvgo · G | ✅ |
 | Etappe antippen (Planen) | Zeile zwischen Stopps | Klappt darunter den Umschalter **Zu Fuß · ÖPNV · Rad · Auto** auf; Auswahl speichert das Verkehrsmittel der Etappe | `24` · kvleg / lmode · G·T | ✅ |
-| Etappe antippen (Unterwegs) | – | Öffnet das Etappen-Menü als Bereich von unten (Routenoptionen) | `24` · kvlegm → openLegModes · T | ⚠️ prüfen |
+| Etappe antippen (Unterwegs) | – | Öffnet das Etappen-Menü als Bereich von unten (Routenoptionen) | `24` · kvlegm → openLegModes · T | ✅ 16.12.: Tipp öffnet das Etappen-Menü (vorher klappte auch Unterwegs der Umschalter auf) |
 | Navigation je Stopp (Unterwegs) | Knopf an der Zeile | Startet die Navigations-Vorschau zu diesem Stopp | `24` · kvnav → openGo · T | ✅ `KompakterPlan` (14.12.): blauer Standort-Knopf rechts an jedem offenen Stopp im Modus Unterwegs → eigene Vorschau mit Los (02 › 2.10), am Ziel Abhaken |
 | **Halten + Ziehen** (umsortieren) | Stopp-Zeile **300 ms halten** | Leuchtring unter dem Finger, kurze Vibration, Zeile hebt sich als schwebende Karte; ziehen = die anderen Zeilen gleiten sanft beiseite; Loslassen in der Liste = **neue Reihenfolge** (gespeichert in `order[tag]`). Scrollt die Liste vorher oder bewegt sich der Finger > 8 px, startet nichts. Nur wenn der Ort im Tag geplant werden darf (`kvCanPlan`). | `24` · KVLP/lift/kvDropAt · G·T („Tagesleiste … Ort gedrückt halten, verschieben“) | ✅ 14.12. (IMG_3476): 0,3 s halten hebt die Zeile (Leuchtring, Vibration), Finger zieht sie, Loslassen über einer Zeile = neue Reihenfolge mit Rückgängig (`KompakterPlan.halten`) |
 | Halten + **herausziehen** | Zeile aus der Insel ziehen | Schwebende Karte zeigt „Loslassen zum Entfernen“; Loslassen öffnet das **Menü an der Zeile** (unten) | `24` · outCard/kvRowAsk · T | ✅ 14.12.: weit seitlich herausgezogen oder ohne Bewegung losgelassen → Menü an der Zeile |
@@ -65,7 +65,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Plan \| Gemerkt | Umschalter oben | wechselt den Inhalt in gleicher Höhe (kein Zu-/Auffahren) | `16` · dview / data-tab=wish · T | ✅ |
 | Zeile „n erledigt · zeigen“ / „Erledigte einklappen“ | oben in der Liste | Erledigte sind im Planen von selbst eingeklappt; Tipp zeigt/versteckt sie | `16` · hidedone (doneShow) · T | ✅ `Planer/TagesplanSeite.swift` (plan, erledigteZeigen) 13.12. |
 | Tageskopf (Tag + ⌄) | nur Laptop/quer | Tag wechseln (3.6) | `16` · daypop · C | ✅ (Tag-Menü im Kopf) |
-| ⋯ des Tages | Laptop/quer neben dem Tag; Telefon: Einträge in „Tag wählen“ | Menü 3.7 | `08-chat.js` · dayMoreItems · C | ⚠️ iPhone-Menü „Tag bearbeiten“ (3.7): Reihenfolge, Tagebuch, Im Hotel starten, Route/Wege, seit 16.12. **Tag im Chat schicken** (Kern `ChatTeilen.tagNachricht` wie chDayFrom, `AnChatSenden`); Platzhalter über „+“ |
+| ⋯ des Tages | Laptop/quer neben dem Tag; Telefon: Einträge in „Tag wählen“ | Menü 3.7 | `08-chat.js` · dayMoreItems · C | ⚠️ iPhone-Menü „Tag bearbeiten“ (3.7): Reihenfolge, Tagebuch, Im Hotel starten, Route/Wege, seit 16.12. **Tag im Chat schicken** (Kern `ChatTeilen.tagNachricht` wie chDayFrom, `AnChatSenden`); 16.12. Reihenfolge wie Web: Rückblick des Tages · Route · Wege · Im Hotel starten · Platzhalter hinzufügen · Tag im Chat schicken, danach Reihenfolge ändern · Tagebuch; eigener ▷-Knopf entfällt (Web 2E), Menü auch für Beobachter (nur Rückblick) |
 | + Ort hinzufügen | unter der Liste | öffnet Suche „neu“ für diesen Tag | `16` · dayadd · G | ⚠️ iPhone als Menü: Ort suchen · Aus Gemerkt (n) · Platzhalter |
 | Leer | Liste | „Noch keine Stopps an diesem Tag.“ mit Nadel-Symbol | `16` · renderDay · G | ✅ |
 | Reise ohne Ziele | ganz oben | Hinweis „Reiseziele eintragen – Städte mit Nächten, danach Flüge und Unterkünfte“ → öffnet Reise bearbeiten mit Zielfeld | `16` · zieladd · C | ✅ `TagesplanSeite.swift` (öffnet den Planer) 14.12. |
@@ -169,7 +169,7 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 
 | Eintrag | Web | iPhone |
 | --- | --- | --- |
-| Rückblick | `08`/`18` · recap · T | ✅ Knopf ▷ |
+| Rückblick | `08`/`18` · recap · T | ✅ ⋯ › „Rückblick des Tages“ (16.12., nur ab dem Tag selbst und mit Stopps, wie `rcFut`) |
 | Route auf der Karte zeigen/ausblenden | `18` · rtoggle · C | ✅ ⋯ im kompakten Plan an der Linie, je Tag (`Karte/KartenTeile` tagMenue) und ⋯ des Tagesplans (`TagesplanSeite.tagMenue`, gleiche Einstellung `karte.routeAus`) 14.12. |
 | Wege zwischen den Orten zeigen/ausblenden | `18` · legslist · C | ✅ ⋯ im kompakten Plan und ⋯ des Tagesplans (gleiche Einstellung `karte.wegeAus`, blendet die Etappen in beiden aus) 14.12. |
 | Im Hotel starten | `18` · hsin · C | ✅ Schalter im Tag-Menü |

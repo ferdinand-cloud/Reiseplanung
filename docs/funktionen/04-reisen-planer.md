@@ -65,10 +65,10 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Neue Reise mit Kalender / Termin offen / Ziele / Einladen | `17` · nw* · C | ✅ `NeueReiseBlatt` (Einladen prüfen) |
+| Neue Reise mit Kalender / Termin offen / Ziele / Einladen | `17` · nw* · C | ✅ `NeueReiseBlatt` seit 16.12. in zwei Schritten wie Web: 1 großer Name, „Termin steht · Weiß ich noch nicht“, Kalender im Bereich (Anreise, dann Abreise antippen; ‹ › und Wischen blättern), „Weiter“; 2 (Push, Zurückwischen) Reiseziele mit − n Nächte + (Kern `ReiseAnlegen.naechteVorschlag/zeitraeume`), Halten = Nach oben/unten/Entfernen, Mitreisende optional (Freunde mit Haken, Einladung nach dem Anlegen), gemerkte Orte übernehmen, „Anlegen“ |
 | Gemerkte Orte aus Zielen übernehmen | `17` · nwzt · C | ✅ `Planer/NeueReiseBlatt` 16.12.: Abschnitt „Gemerkte Orte“ mit Schalter „n gemerkte Orte übernehmen“ (an, „3 in Lissabon · 2 in Porto“), beim Anlegen gleich in der Reise (Kern `GemerktZiele.angebot/uebernehmen`); sonst Hinweis auf der Reiseseite (`ZieleAngebotHinweis`) |
 | Reise bearbeiten (Ziele, Flüge, Option) | `17` · renderTrip/flFormBlk/topt · C | ✅ Planer + `FlugBlatt`; Option: „Termin wieder offen“ im Bereich „Zeitraum“ (14.12.) |
-| Titelbild wählen | Einstellungen › Titelbild | `09g`/`17` · C | ✅ `TitelbildBlatt` |
+| Titelbild wählen | Einstellungen › Titelbild | `09g`/`17` · C | ✅ `TitelbildBlatt`; ohne Foto Fläche in der Farbe der Reise wie `tripColor`/`.rsp-hero.lt` (eigene Farbe, alte Farben als Pastell, sonst aus der ID; Kürzel wie `tripInitials`) 16.12. |
 
 ## 4.4 Reise-Einstellungen (Vollbild)
 

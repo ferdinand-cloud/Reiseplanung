@@ -98,6 +98,7 @@ struct OrtTrefferBlatt: View {
         .presentationDragIndicator(.visible)
         .presentationBackgroundInteraction(.enabled(upThrough: .height(hoehe)))
         .presentationContentInteraction(.scrolls)
+        .blattObenMelden()
         .task { if treffer.adresse.isEmpty { await adresseSuchen() } }
         .sheet(item: $einplanen) { o in
             if let r = reise {

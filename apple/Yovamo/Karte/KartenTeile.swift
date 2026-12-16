@@ -250,6 +250,37 @@ struct TagesLinie: View {
     var einfuegeStelle: Int? = nil
     /// Blättern bei mehr als `sichtbar` Stopps (Web kvOff): erster gezeigter Stopp
     var versatz: Binding<Int> = .constant(0)
+    /// Dauer der Wege (Sekunden je Weg-ID) für „Name · 12 min“ am nächsten Stopp (Unterwegs, Web kv-nxl)
+    var dauer: [String: Double] = [:]
+
+    /// Nächster offener Stopp, nur heute (Web kvNext): Ring um den Kreis, unterwegs mit Name und Wegzeit daneben
+    private func naechster(_ stopps: [Ort]) -> Int? {
+        guard tag.schluessel == heuteSchluessel() else { return nil }
+        return stopps.firstIndex { !reise.erledigt($0.id) }
+    }
+
+    /// „Name · 🚶 12 min“ neben dem nächsten Stopp (Web kv-nxl), Zeit aus dem Weg dorthin
+    private func naechsterHinweis(_ o: Ort) -> some View {
+        let w = reise.kartenWege(tag: tag.schluessel, beobachter: false).first { $0.nach.id == o.id }
+        let zeit: String? = {
+            guard let w else { return nil }
+            if let sek = dauer[w.id] { return "\(max(1, Int((sek / 60).rounded()))) min" }
+            let von = w.von
+            guard von.hatLage, o.hatLage else { return nil }
+            return "\(w.art.minuten(KompakterPlan.abstand(von, o))) min"
+        }()
+        return HStack(spacing: 5) {
+            Text(o.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+            if let w, let zeit {
+                Image(systemName: KompakterPlan.symbol(w.art)).font(.system(size: 10)).foregroundStyle(Farbe.leise)
+                Text(zeit).font(.system(size: 12.5)).foregroundStyle(Farbe.leise).monospacedDigit()
+            }
+        }
+        .padding(.horizontal, 10).frame(height: 28)
+        .glassEffect(.regular, in: Capsule())
+        .fixedSize()
+        .allowsHitTesting(false)
+    }
 
     /// höchstens so viele Kreise, Rest als „+n“
     static let sichtbar = 8
@@ -261,14 +292,22 @@ struct TagesLinie: View {
         let stopps = reise.stopps(tag.schluessel)
         let ab = Self.erster(versatz.wrappedValue, anzahl: stopps.count)
         let zeigen = Array(stopps.dropFirst(ab).prefix(Self.sichtbar))
+        let nx = naechster(stopps)
         VStack(spacing: 10) {
             if ab > 0 { blaettern("+\(ab)", hoch: true) }
             if einfuegeStelle == 0 { luecke }
             ForEach(Array(zeigen.enumerated()), id: \.element.id) { i, o in
                 Button { planOffen = true } label: {
                     TagKreis(nummer: tag.nummer, groesse: 30, erledigt: reise.erledigt(o.id), zahl: ab + i + 1)
+                        .overlay {
+                            // nächster Stopp heute: Ring in Tagesfarbe (Web .kv-st.nx)
+                            if nx == ab + i { Circle().strokeBorder(Farbe.tag(tag.nummer), lineWidth: 2).frame(width: 38, height: 38) }
+                        }
                 }
                 .buttonStyle(.plain)
+                .overlay(alignment: .leading) {
+                    if unterwegs, nx == ab + i { naechsterHinweis(o).offset(x: 46) }
+                }
                 .contextMenu {
                     Button("Auf der Karte zeigen", systemImage: "map") { ortTippen(o) }
                 }
@@ -394,7 +433,8 @@ struct KompakterPlan: View {
                 HStack(spacing: 6) {
                     TagKreis(nummer: tag.nummer, groesse: 20)
                     Text(kurzDatum).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1).layoutPriority(1)
-                    Text("· Ganzer Plan").font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+                    // Web kvPlan: nur lesen (Beobachter) „Tagebuch“, sonst „Ganzer Plan“
+                    Text(beobachter ? "· Tagebuch" : "· Ganzer Plan").font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
                     Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Farbe.leise)
                 }
                 .padding(.horizontal, 8)
@@ -613,7 +653,10 @@ struct KompakterPlan: View {
                 return "\(art.minuten(m)) min"
             }()
             VStack(alignment: .leading, spacing: 6) {
-                Button { withAnimation(Bewegung.bereich) { offen = offen == key ? nil : key } } label: {
+                Button {
+                    // Unterwegs: Etappen-Menü als Bereich von unten (Web kvlegm → openLegModes); Planen: Umschalter aufklappen
+                    if unterwegs { verbindungen(a, b) } else { withAnimation(Bewegung.bereich) { offen = offen == key ? nil : key } }
+                } label: {
                     HStack(spacing: 4) {
                         Image(systemName: Self.symbol(art)).font(.system(size: 11))
                         Text(zeit).font(.system(size: 13, weight: .medium)).monospacedDigit()

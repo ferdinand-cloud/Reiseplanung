@@ -31,6 +31,7 @@ planer-tag-karte
 planer-einplanen
 planer-alletage
 planer-rueckblick-tag
+planer-neu
 planer-reisen
 
 # Chat

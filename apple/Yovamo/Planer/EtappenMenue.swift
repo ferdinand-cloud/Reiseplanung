@@ -1,9 +1,8 @@
 import SwiftUI
-import MapKit
 import YovamoKern
 
 /// Etappen-Menü (Vorbild: Bereich von unten mit Umschalter Auto · Zu Fuß · ÖPNV · Rad, Web-App v628–v641):
-/// Titel mittig, × rechts, Hauptaktion unten über die volle Breite. Die Zeiten sind Schätzungen ohne Netz;
+/// Titel mittig, × rechts, ohne Hauptaktion wie im Web (Navigation läuft über die eigene Vorschau am Stopp). Die Zeiten sind Schätzungen ohne Netz;
 /// bei ÖPNV holt „Verbindungen“ den Fahrplan (Transitous, Karte/Verbindungen.swift).
 /// Nur lesen: Die gewählte Art wird erst gespeichert, wenn die App Reisen bearbeiten darf.
 struct EtappenMenue: View {
@@ -15,6 +14,10 @@ struct EtappenMenue: View {
     @State private var verbindung: OEPNV.Verbindung?
     @State private var meldung: String?
     @State private var abStandort = false
+    /// „Mein Standort“ als Start (Web `lmfrom`/`lmMe`): eigener Standort, nur solange der Bereich offen ist
+    @State private var quelle: StandortQuelle?
+    @State private var ich: Lage?
+    @State private var standortGesperrt = false
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     private var aktuell: Reise { modell?.reise ?? reise }
@@ -35,8 +38,39 @@ struct EtappenMenue: View {
     }
 
     private var meter: Double? {
-        guard let a = etappe.von.breite, let b = etappe.von.laenge, let c = etappe.nach.breite, let d = etappe.nach.laenge else { return nil }
+        guard let c = etappe.nach.breite, let d = etappe.nach.laenge else { return nil }
+        if abStandort {
+            guard let ich else { return nil }
+            return Geo.entfernung((ich.breite, ich.laenge), (c, d))
+        }
+        guard let a = etappe.von.breite, let b = etappe.von.laenge else { return nil }
         return Geo.entfernung((a, b), (c, d))
+    }
+
+    /// ÖPNV ab „Mein Standort“ (Web `lmMe` → `transit(a, b, …)`): Start = eigener Standort, Abfahrt jetzt
+    private var verbindungsEtappe: Etappe {
+        guard abStandort, let ich else { return etappe }
+        let start = Ort(id: "ich", roh: .objekt(["n": .text("Mein Standort"), "la": .zahl(ich.breite), "lo": .zahl(ich.laenge)]))
+        return Etappe(von: start, nach: etappe.nach, tag: heuteSchluessel(), uhr: nil)
+    }
+
+    /// Start „Mein Standort“: Erlaubnis erfragen (nur beim Antippen, Apple 5.1.5), einmal orten, dann aufhören
+    private func standortStart(_ an: Bool) {
+        guard an else { quelle?.stoppen(); return }
+        let q = quelle ?? StandortQuelle()
+        quelle = q
+        if let l = q.letzter { ich = Lage(breite: l.coordinate.latitude, laenge: l.coordinate.longitude) }
+        q.neu = { [weak q] l in
+            ich = Lage(breite: l.coordinate.latitude, laenge: l.coordinate.longitude)
+            q?.stoppen()
+        }
+        q.erlaubnisGeaendert = { [weak q] in
+            guard let q else { return }
+            standortGesperrt = q.abgelehnt
+            if q.erlaubt && abStandort { q.starten() }
+        }
+        standortGesperrt = q.abgelehnt
+        if q.erlaubt { q.starten() } else { q.fragen() }
     }
 
     private var arten: [Wegart] {
@@ -48,7 +82,8 @@ struct EtappenMenue: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 12) {
-                BereichKopf(titel: "Unterwegs", untertitel: "\(etappe.von.name) → \(etappe.nach.name)") { EmptyView() }
+                // Web `.lm-tt small`: Start ist der vorige Stopp oder „Mein Standort“
+                BereichKopf(titel: "Unterwegs", untertitel: "\(abStandort ? "Mein Standort" : etappe.von.name) → \(etappe.nach.name)") { EmptyView() }
                 // Start wie in der Web-App: vom vorigen Stopp oder vom eigenen Standort
                 Picker("Start", selection: $abStandort) {
                     Label(etappe.von.name, systemImage: "smallcircle.filled.circle").tag(false)
@@ -69,24 +104,31 @@ struct EtappenMenue: View {
             .padding(.horizontal, 18)
             .padding(.top, 10)
             .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .bottom) {
-                HauptAktion(titel: "In Apple Karten öffnen", symbol: "map") { inKartenOeffnen() }
-                    .disabled(meter == nil && !abStandort)
-            }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .onAppear { art = gespeichert ?? Reise.wegVorschlag(meter ?? 0) }
         .sheet(isPresented: $verbindungen) {
-            VerbindungenAnsicht(etappe: etappe, gewaehlt: $verbindung)
+            VerbindungenAnsicht(etappe: verbindungsEtappe, gewaehlt: $verbindung)
         }
         .sensoryFeedback(.selection, trigger: art)
         .speicherMeldung($meldung)
         .onChange(of: gespeichert) { _, g in if let g { art = g } }
+        .onChange(of: abStandort) { _, an in verbindung = nil; standortStart(an) }
+        .onDisappear { quelle?.stoppen() }
     }
 
     @ViewBuilder private var inhalt: some View {
-        if let m = meter {
+        if abStandort && ich == nil {
+            // Web `noMe`: „Standort wird bestimmt …“ bzw. „Standort nicht freigegeben“
+            Insel {
+                InselZeile(titel: "Mein Standort",
+                           unter: standortGesperrt ? "Standort nicht freigegeben – in den Einstellungen erlauben" : "Standort wird bestimmt …",
+                           pfeil: false) {
+                    SymbolKreis(symbol: "location")
+                }
+            }
+        } else if let m = meter {
             Insel {
                 HStack(spacing: 14) {
                     Image(systemName: WegSymbol.weg(art))
@@ -118,38 +160,15 @@ struct EtappenMenue: View {
                     .buttonStyle(.plain)
                 }
             }
-            if kannAendern {
-                if gespeichert == nil { NurLesenHinweis(text: "Vorschlag nach Entfernung. Tippe ein Verkehrsmittel, um es für diesen Weg festzulegen.") }
-            } else if let g = gespeichert, g != art {
+            // Web: kein Hinweis für Mitreisende (Tipp auf ein Verkehrsmittel legt es fest); Navigation über den Stopp (eigene Vorschau)
+            if !kannAendern, let g = gespeichert, g != art {
                 NurLesenHinweis(text: "Im Plan steht „\(g.name)“. Ändern geht vorerst in der Web-App.")
-            } else if gespeichert == nil {
+            } else if !kannAendern && gespeichert == nil {
                 NurLesenHinweis(text: "Vorschlag nach Entfernung. Festlegen geht vorerst in der Web-App.")
             }
         } else {
             ContentUnavailableView("Ohne Lage", systemImage: "mappin.slash",
                                    description: Text("Für diesen Weg fehlt die Lage eines Ortes."))
         }
-    }
-
-    private func inKartenOeffnen() {
-        guard let c = etappe.nach.breite, let d = etappe.nach.laenge else { return }
-        let start: MKMapItem
-        if abStandort {
-            start = MKMapItem.forCurrentLocation()
-        } else {
-            guard let a = etappe.von.breite, let b = etappe.von.laenge else { return }
-            start = MKMapItem(location: CLLocation(latitude: a, longitude: b), address: nil)
-            start.name = etappe.von.name
-        }
-        let ziel = MKMapItem(location: CLLocation(latitude: c, longitude: d), address: nil)
-        ziel.name = etappe.nach.name
-        let modus: String
-        switch art {
-        case .fuss: modus = MKLaunchOptionsDirectionsModeWalking
-        case .rad: modus = MKLaunchOptionsDirectionsModeCycling
-        case .auto: modus = MKLaunchOptionsDirectionsModeDriving
-        case .oepnv, .faehre: modus = MKLaunchOptionsDirectionsModeTransit
-        }
-        _ = MKMapItem.openMaps(with: [start, ziel], launchOptions: [MKLaunchOptionsDirectionsModeKey: modus])
     }
 }
