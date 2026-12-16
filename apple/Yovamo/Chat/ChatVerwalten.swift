@@ -82,7 +82,20 @@ extension ChatModell {
         var namen: [String: String] = [ich: meinName()]
         for u in auswahl { namen[u] = self.name(u) }
         let ref = db.collection("chats").document(cid)
-        try await ref.setData(ChatGruppen.gruppeFelder(ich: ich, auswahl: auswahl, namen: namen, name: name, at: at))
+        // Regeln (24): Anlegen nur mit ich + 2 Freunden (höchstens 10 Nachschlagungen je Schreibvorgang); die übrigen
+        // nacheinander einzeln hinzufügen (je Update genau ein Mitglied mehr), erst danach die Systemzeile – wie Web chGrpCreate
+        let alle = ChatGruppen.gruppeFelder(ich: ich, auswahl: auswahl, namen: namen, name: name, at: at)
+        let mitglieder = alle["members"] as? [String] ?? []
+        var erst = alle
+        erst["members"] = Array(mitglieder.prefix(3))
+        erst["names"] = namen.filter { mitglieder.prefix(3).contains($0.key) }
+        try await ref.setData(erst)
+        if mitglieder.count > 3 {
+            for i in 3..<mitglieder.count {
+                let u = mitglieder[i]
+                try await ref.updateData(["members": Array(mitglieder.prefix(i + 1)), "names.\(u)": namen[u] ?? ""])
+            }
+        }
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         try await ref.collection("msgs").document().setData(
             ChatGruppen.systemNachricht(ich: ich, at: at, art: "new", name: n.isEmpty ? "Gruppe" : String(n.prefix(ChatGruppen.nameMax))))
