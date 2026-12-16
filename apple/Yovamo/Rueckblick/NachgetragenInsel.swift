@@ -16,6 +16,7 @@ struct NachgetragenInsel: View {
     @State private var nachtragen = false
     @State private var staedteHinweis = false
     @State private var zeitHinweis = false
+    @State private var meldung: String?
     @State private var taviHinweis = false
 
     nonisolated struct BewertenFolge: Identifiable { let ids: [String]; var id: String { ids.joined(separator: ",") } }
@@ -103,20 +104,22 @@ struct NachgetragenInsel: View {
         .sheet(isPresented: $nachtragen) {
             OrteNachtragenBlatt(reise: aktuell).environment(modell)
         }
-        .alert("Genaue Zeit", isPresented: $zeitHinweis) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Die Zeit nachträglich ändern ist in der iPhone-App noch nicht verfügbar. Das geht vorerst in der Web-App.")
+        // Genaue Zeit ändern wie Web `rnpEdit(id, "zeit")` → `rnTimeOpen(-1)`, gespeichert wie `rnpEditSave`
+        .sheet(isPresented: $zeitHinweis) {
+            ZeitWahlBlatt(titel: "Ganze Reise", frage: "Wann war die Reise?", zeit: Nachtragen.Zeit(aktuell.roh["pz"]), reiseJahr: nil) { neu in
+                let z = (neu?.gesetzt ?? false) ? neu : nil
+                Task { meldung = await modell?.aendern(.nachtragZeit(z)) }
+            }
         }
+        .speicherMeldung($meldung)
         .alert("Kommt bald", isPresented: $taviHinweis) {
             Button("OK", role: .cancel) {}
         } message: {
             Text("Tavi schaut, was der Reise noch fehlt, und fragt nach – du bestätigst.")
         }
-        .alert("Städte ergänzen", isPresented: $staedteHinweis) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Städte nachträglich ändern ist in der iPhone-App noch nicht verfügbar. Das geht vorerst in der Web-App.")
+        // Städte ergänzen wie Web `rnpEdit(id, "staedte")`: Formular der Reise mit Name, Städten und Zeit
+        .sheet(isPresented: $staedteHinweis) {
+            NachtragenBlatt(uid: ich, bearbeiten: aktuell).environment(modell)
         }
     }
 
@@ -141,7 +144,9 @@ struct NachgetragenInsel: View {
                 InselZeile(titel: "Orte bewerten", unter: "\(p.anzahl) von \(p.von) bewertet") { SymbolKreis(symbol: "star") }
             }.buttonStyle(.plain)
         case .zeit:
-            EmptyView()
+            Button { zeitHinweis = true } label: {
+                InselZeile(titel: "Genaue Zeit", unter: zeitText) { SymbolKreis(symbol: "calendar") }
+            }.buttonStyle(.plain)
         }
     }
 
@@ -154,6 +159,7 @@ struct NachgetragenInsel: View {
                     case .orte: nachtragen = true
                     case .fotos: zuordnen()
                     case .staedte: staedteHinweis = true
+                    case .zeit: zeitHinweis = true
                     default: break
                     }
                 } label: {
@@ -173,7 +179,9 @@ struct NachgetragenInsel: View {
         case .orte: return "\(p.anzahl) \(p.anzahl == 1 ? "Ort" : "Orte")"
         case .fotos: return "\(p.anzahl) \(p.anzahl == 1 ? "Foto" : "Fotos")"
         case .bewertungen: return "bewertet"
-        case .zeit: return "Zeit"
+        case .zeit: // Web rnLbl(t.pz)
+            let t = Nachtragen.Zeit(aktuell.roh["pz"])?.text ?? ""
+            return t.isEmpty ? "Zeit" : t
         }
     }
 

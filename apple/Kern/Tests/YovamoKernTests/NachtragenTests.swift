@@ -76,6 +76,35 @@ struct NachtragenTests {
         #expect(p["frei"] == nil && p["pubP"]?["p1"] == nil)
     }
 
+    /// `rnpEditSave`: Zeit ändern; genauer Zeitraum bis 59 Tage setzt Start/Ende, sonst bleiben sie leer
+    @Test func zeitAendern() throws {
+        let roh = try JSONWert(jsonText: #"{"nach":1,"name":"Rom","start":"","end":"","pz":{"y":2015,"auto":true}}"#)
+        let m = ReiseAenderung.nachtragZeit(Nachtragen.Zeit(jahr: 2015, monate: [7])).anwenden(auf: roh)
+        #expect(Nachtragen.Zeit(m["pz"])?.text == "Juli 2015")
+        #expect(m["pz"]?["auto"] == nil && m["start"] == .text(""))
+        let g = ReiseAenderung.nachtragZeit(Nachtragen.Zeit(von: "2015-07-03", bis: "2015-07-10")).anwenden(auf: roh)
+        #expect(g["start"] == .text("2015-07-03") && g["end"] == .text("2015-07-10"))
+        let weg = ReiseAenderung.nachtragZeit(nil).anwenden(auf: g)
+        #expect(weg["pz"] == nil && weg["start"] == .text(""))
+    }
+
+    /// `rnpEditSave`: Name, Städte und Zeit ändern; vorhandene Städte behalten id und Land/Art
+    @Test func bearbeiten() throws {
+        let roh = try JSONWert(jsonText: #"{"nach":1,"name":"Alt","start":"","end":"","orte":[{"id":"o1","n":"Lissabon","la":38.7,"lo":-9.1,"cc":"PT","ty":"city","from":"","to":""}],"pz":{"y":2015}}"#)
+        let a = ReiseAenderung.nachtragBearbeiten(name: "Portugal 2015", ziele: [
+            .init(name: "Porto", breite: 41.1, laenge: -8.6),
+            .init(name: "Lissabon", breite: 38.7, laenge: -9.1, zeit: Nachtragen.Zeit(monate: [7]))
+        ], zielIds: ["o2", "o1"], handZeit: Nachtragen.Zeit(jahr: 2015))
+        let m = a.anwenden(auf: roh)
+        #expect(m["name"] == .text("Portugal 2015"))
+        let orte = m["orte"]?.liste ?? []
+        #expect(orte.map { $0["id"]?.text } == ["o2", "o1"])
+        #expect(orte[1]["cc"] == .text("PT") && orte[1]["ty"] == .text("city"))
+        #expect(Nachtragen.Zeit(orte[1]["pz"])?.text == "Juli 2015")
+        #expect(Nachtragen.Zeit(m["pz"])?.jahr == 2015)
+        #expect(ReiseBearbeiten.fehler(.nachtragBearbeiten(name: " ", ziele: [], zielIds: [], handZeit: nil), in: roh) != nil)
+    }
+
     @Test func neueOrteFolgenDerFreigabe() throws {
         let roh = try JSONWert(jsonText: """
         {"nach":1,"frei":"f","freiS":{"p1":1},"places":{"p1":{"n":"Alt"},"p2":{"n":"Neu"}},"done":{}}

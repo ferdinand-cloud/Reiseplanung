@@ -10,8 +10,14 @@ import YovamoKern
 struct NachtragenBlatt: View {
     let uid: String
     var fertig: (String) -> Void = { _ in }
+    /// Vorhandene nachgetragene Reise bearbeiten (Web `rnpEdit`: Name, Städte, Zeit; „Sichern“ statt „Reise anlegen“)
+    var bearbeiten: Reise? = nil
+    @Environment(ReiseModell.self) private var modell: ReiseModell?
     @State private var name = ""
     @State private var ziele: [Nachtragen.Ziel] = []
+    /// ids parallel zu `ziele` (nur beim Bearbeiten: vorhandene Ziele behalten ihre id)
+    @State private var zielIds: [String] = []
+    @State private var geladen = false
     @State private var jahr: Int?
     /// von Hand genauer gewählte Zeit der ganzen Reise (Jahreszeit, Monate oder Zeitraum)
     @State private var genauer: Nachtragen.Zeit?
@@ -53,20 +59,22 @@ struct NachtragenBlatt: View {
                             }
                         }
                     }
-                    .onDelete { ziele.remove(atOffsets: $0) }
-                    .onMove { ziele.move(fromOffsets: $0, toOffset: $1) }
+                    .onDelete { ziele.remove(atOffsets: $0); if zielIds.count > ziele.count { zielIds.remove(atOffsets: $0) } }
+                    .onMove { ziele.move(fromOffsets: $0, toOffset: $1); if bearbeiten != nil { zielIds.move(fromOffsets: $0, toOffset: $1) } }
                     Button { suche = true } label: { Label("Stadt, Region oder Land", systemImage: "plus") }
                 } header: {
                     Text("Besuchte Städte")
                 } footer: {
                     Text("Optional. Je Stadt lässt sich eine eigene Zeit wählen.")
                 }
-                Section {
-                    // Web „Mehrere auf einmal“ (rnlist): eine Zeile je Reise
-                    NavigationLink {
-                        NachtragenListeSeite(uid: uid) { fertig(""); schliessen() }
-                    } label: {
-                        Label("Mehrere auf einmal", systemImage: "list.bullet")
+                if bearbeiten == nil {
+                    Section {
+                        // Web „Mehrere auf einmal“ (rnlist): eine Zeile je Reise
+                        NavigationLink {
+                            NachtragenListeSeite(uid: uid) { fertig(""); schliessen() }
+                        } label: {
+                            Label("Mehrere auf einmal", systemImage: "list.bullet")
+                        }
                     }
                 }
                 Section {
@@ -88,6 +96,7 @@ struct NachtragenBlatt: View {
                 } footer: {
                     Text("Optional – das Jahr genügt.")
                 }
+                if bearbeiten == nil {
                 Section {
                     Picker("Wer sieht die Reise", selection: Binding(get: { frei }, set: { v in
                         if v == "a" { alleFragen = true } else { frei = v }
@@ -103,16 +112,17 @@ struct NachtragenBlatt: View {
                     Text(frei == "p" ? "Erst nur für dich sichtbar. Freigeben kannst du später – je Reise."
                                      : "Freigabe zeigt die ganze Reise. Einzelne Orte und Fotos können privat bleiben.")
                 }
+                }
             }
             .environment(\.timeZone, ZeitWahlBlatt.utc)
             .environment(\.locale, Locale(identifier: "de_DE"))
-            .navigationTitle("Reise nachtragen")
+            .navigationTitle(bearbeiten == nil ? "Reise nachtragen" : "Reise bearbeiten")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
             .safeAreaInset(edge: .bottom) {
                 Button(action: anlegen) {
                     Group {
-                        if laeuft { ProgressView() } else { Text("Reise anlegen") }
+                        if laeuft { ProgressView() } else { Text(bearbeiten == nil ? "Reise anlegen" : "Sichern") }
                     }
                     .font(.system(size: 16.5, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 30)
                 }
@@ -122,10 +132,11 @@ struct NachtragenBlatt: View {
                 .padding(.horizontal, 18)
                 .padding(.bottom, 8)
             }
-            .onAppear { nameFokus = true }
+            .onAppear { if let r = bearbeiten { laden(r) } else { nameFokus = true } }
             .sheet(isPresented: $suche) {
                 OrtSucheAnsicht(titel: "Stadt, Region oder Land") { t in
                     ziele.append(.init(name: t.name, breite: t.breite, laenge: t.laenge))
+                    if bearbeiten != nil { zielIds.append(ReiseBearbeiten.neueId("o")) }
                 }
             }
             .sheet(item: $zeitFuer) { ziel in
@@ -143,7 +154,7 @@ struct NachtragenBlatt: View {
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .interactiveDismissDisabled(!name.isEmpty || !ziele.isEmpty)
+        .interactiveDismissDisabled(bearbeiten == nil && (!name.isEmpty || !ziele.isEmpty))
     }
 
     static var jahre: [Int] {
@@ -185,8 +196,41 @@ struct NachtragenBlatt: View {
         }
     }
 
+    /// Felder aus der Reise füllen (Web `rnpEdit`)
+    private func laden(_ r: Reise) {
+        guard !geladen else { return }
+        geladen = true
+        name = r.name
+        let pz = Nachtragen.Zeit(r.roh["pz"])
+        jahr = pz?.jahr ?? pz?.von.flatMap { Int($0.prefix(4)) }
+        genauer = (pz?.genau ?? false) ? pz : nil
+        var zs: [Nachtragen.Ziel] = [], ids: [String] = []
+        for w in r.roh["orte"]?.liste ?? [] {
+            guard let n = w["n"]?.text, !n.isEmpty else { continue }
+            var z = Nachtragen.Zeit(w["pz"])
+            // gleiches Jahr wie die Reise nicht doppelt merken (wie beim Anlegen)
+            if let y = z?.jahr, y == jahr, z?.von == nil { z?.jahr = nil }
+            zs.append(.init(name: n, breite: w["la"]?.zahl, laenge: w["lo"]?.zahl, zeit: (z?.gesetzt == true || z?.genau == true) ? z : nil))
+            ids.append(w["id"]?.text ?? ReiseBearbeiten.neueId("o"))
+        }
+        ziele = zs; zielIds = ids
+    }
+
     private func anlegen() {
         if let f = Nachtragen.fehler(name: name) { meldung = f; return }
+        if bearbeiten != nil {
+            guard let modell else { return }
+            laeuft = true
+            Task {
+                defer { laeuft = false }
+                if let f = await modell.aendern(.nachtragBearbeiten(name: name, ziele: ziele, zielIds: zielIds, handZeit: handZeit)) {
+                    meldung = f
+                } else {
+                    schliessen()
+                }
+            }
+            return
+        }
         var roh = Nachtragen.reise(id: ReiseBearbeiten.neueId("t"), name: name, ziele: ziele, handZeit: handZeit)
         if frei != "p" { roh = ReiseAenderung.freigabe(wert: frei, uid: uid).anwenden(auf: roh) }
         let mail = Auth.auth().currentUser?.email ?? ""
