@@ -35,6 +35,7 @@ final class MitteilungenModell {
         guard uid != self.uid, !uid.isEmpty, FirebaseStart.an else { return }
         stoppen()
         self.uid = uid
+        startZeit = Date().timeIntervalSince1970 * 1000
         self.email = (email ?? "").lowercased()
         if let d = UserDefaults.standard.data(forKey: schluessel), let l = try? JSONDecoder().decode(MitteilungenListe.self, from: d) { liste = l }
         let db = Firestore.firestore()
@@ -206,8 +207,16 @@ final class MitteilungenModell {
 
     private func neu(_ m: Mitteilung) {
         guard !uid.isEmpty, !Sicherheit.shared.istBlockiert(m.von) else { return }
-        if liste.hinzu(m) { sichern() }
+        if liste.hinzu(m) {
+            sichern()
+            // Hinweis oben wie Web ntAdd → frToast, nur für wirklich Neues seit dem Start und wenn die Art an ist (Einstellungen › Mitteilungen)
+            if m.at >= startZeit - 60_000, MitteilungsArt.an(m.gruppe) { hinweis = m }
+        }
     }
+
+    /// kurzer Hinweis oben für eine neue Mitteilung (Web frToast), nil = keiner
+    var hinweis: Mitteilung?
+    @ObservationIgnored private var startZeit: Double = Date().timeIntervalSince1970 * 1000
 
     #if DEBUG
     /// nur Vorschau (Bildvergleich): feste Liste ohne Firebase
@@ -268,7 +277,41 @@ extension View {
         self
             .task(id: uid) { MitteilungenModell.shared.starten(uid: uid, email: email) }
             .onChange(of: reisen, initial: true) { _, l in MitteilungenModell.shared.reisen(l) }
+            .overlay(alignment: .top) { MitteilungHinweis() }
     }
+}
+
+/// Glas-Kapsel oben bei neuer Mitteilung (Web frToast): Profilbild + Text, verschwindet nach 4 s, Wischen nach oben/Tipp schließt
+struct MitteilungHinweis: View {
+    private var modell: MitteilungenModell { MitteilungenModell.shared }
+
+    var body: some View {
+        ZStack {
+            if let m = modell.hinweis {
+                HStack(spacing: 10) {
+                    ProfilBild(uid: m.von, groesse: 30)
+                    Text(m.text(name: ProfilLader.shared.profil(m.von)?.name))
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Farbe.text)
+                        .lineLimit(2)
+                }
+                .padding(.leading, 6).padding(.trailing, 14).padding(.vertical, 6)
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .padding(.horizontal, 16)
+                .onTapGesture { schliessen() }
+                .gesture(DragGesture(minimumDistance: 8).onEnded { if $0.translation.height < -10 { schliessen() } })
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .task(id: m.id) {
+                    try? await Task.sleep(for: .seconds(4))
+                    if modell.hinweis?.id == m.id { schliessen() }
+                }
+                .accessibilityAddTraits(.isButton)
+            }
+        }
+        .animation(.spring(duration: 0.4, bounce: 0.15), value: modell.hinweis?.id)
+    }
+
+    private func schliessen() { modell.hinweis = nil }
 }
 
 /// Glocke oben rechts im Profil mit Zahl ungelesener Mitteilungen

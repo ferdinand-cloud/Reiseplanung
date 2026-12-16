@@ -133,6 +133,9 @@ struct EinstellungsZeile: View {
 // MARK: Mitteilungen, App und Karte, Daten, Hilfe und Info (wie accSubHTML s-mitt/s-app/s-daten/s-hilfe)
 
 struct MitteilungenEinstellungen: View {
+    @State private var offeneArt: MitteilungsArt?
+    @State private var stand = 0   // zeichnet die Liste nach dem Umschalten neu (Stand steht in UserDefaults)
+
     var body: some View {
         List {
             Section("Push") {
@@ -142,10 +145,36 @@ struct MitteilungenEinstellungen: View {
                         .foregroundStyle(Farbe.text)
                 }
             }
+            // wie Web „Was du bekommst“ (ntKindsHTML): in der Liste nichts zum Umschalten, rechts nur der Stand,
+            // Tipp öffnet je Art einen Bereich von unten mit dem Schalter (ntkRender)
+            Section {
+                ForEach(MitteilungsArt.alle) { a in
+                    Button { offeneArt = a } label: {
+                        HStack(spacing: 10) {
+                            EinstellungsZeile(titel: a.name, symbol: a.symbol)
+                            Spacer(minLength: 4)
+                            if !a.nurPush {
+                                Image(systemName: a.an ? "iphone" : "iphone.slash")
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(a.an ? Farbe.akzent : Farbe.leise)
+                            }
+                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(.tertiary)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(a.name): \(a.nurPush ? "nur als Push" : a.an ? "Hinweis in der App" : "Aus")")
+                }
+            } header: {
+                Text("Was du bekommst")
+            } footer: {
+                Text("Handy = Hinweis in der App. Tippe auf eine Art, um sie zu ändern. Unter „Mitteilungen“ im Profil steht alles weiterhin.")
+            }
+            .id(stand)
             Section {
                 NavigationLink(value: MitteilungenZiel()) { EinstellungsZeile(titel: "Alle Mitteilungen", symbol: "bell") }
             } footer: {
-                Text("Unter „Mitteilungen“ im Profil steht alles weiterhin. Stumm schaltest du einen Chat im Chat über den Namen oben.")
+                Text("Stumm schaltest du einen Chat im Chat über den Namen oben.")
             }
             Section {
                 EinstellungsZeile(titel: "Reise-Erinnerungen", symbol: "calendar", unter: "Noch nicht verfügbar")
@@ -154,6 +183,67 @@ struct MitteilungenEinstellungen: View {
         }
         .navigationTitle("Mitteilungen")
         .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
+        .sheet(item: $offeneArt, onDismiss: { stand += 1 }) { a in MitteilungsArtBlatt(art: a) }
+    }
+}
+
+/// Mitteilungen je Art (Web NTK, localStorage rp-ntoff): Aus = kein Hinweis oben, der Eintrag bleibt in der Liste
+struct MitteilungsArt: Identifiable, Hashable {
+    let id: String
+    let symbol: String
+    let name: String
+    let enthaelt: String
+    /// nur Push, kein Hinweis in der App (Web NTNOAPP)
+    var nurPush: Bool { id == "reise" }
+
+    static let alle: [MitteilungsArt] = [
+        .init(id: "chat", symbol: "bubble.left", name: "Chat-Nachrichten", enthaelt: "Neue Nachrichten in Chats und Reisechats"),
+        .init(id: "cmt", symbol: "text.bubble", name: "Kommentare und Erwähnungen", enthaelt: "Erwähnungen, Antworten, Kommentare zu deinem Foto und Kommentare in deinen Reisen."),
+        .init(id: "like", symbol: "heart", name: "Gefällt mir", enthaelt: "Herzen für dein Foto oder deinen Kommentar."),
+        .init(id: "friend", symbol: "person.2", name: "Freunde und Abos", enthaelt: "Neue Freunde, Anfragen, Abos"),
+        .init(id: "trip", symbol: "airplane", name: "Reisen", enthaelt: "Einladungen, neue Mitreisende und Beobachter, Anfragen zum Mitverfolgen."),
+        .init(id: "plan", symbol: "airplane", name: "Reisepläne und Tipps", enthaelt: "Angekündigte Reisen von Freunden und Tipps für deine Reisen."),
+        .init(id: "tag", symbol: "tag", name: "Markierungen", enthaelt: "Wenn dich jemand auf einem Foto oder in einer Story markiert"),
+        .init(id: "reise", symbol: "eye", name: "Reisen, denen du folgst", enthaelt: "Losgereist, Tagesrückblick am Abend, wieder zurück"),
+    ]
+
+    private static let schluessel = "mitteilungen.aus"
+    private static var aus: Set<String> { Set((UserDefaults.standard.string(forKey: schluessel) ?? "").split(separator: ",").map(String.init)) }
+    /// Hinweis in der App an? (Web ntOn)
+    static func an(_ id: String) -> Bool { !aus.contains(id) }
+    var an: Bool { Self.an(id) }
+    static func setzen(_ id: String, an: Bool) {
+        var a = aus
+        if an { a.remove(id) } else { a.insert(id) }
+        UserDefaults.standard.set(a.sorted().joined(separator: ","), forKey: schluessel)
+    }
+}
+
+/// Bereich von unten je Art (Web #ntkPop): Schalter „Hinweis in der App“, Push mit dem Apple-Konto, was dazugehört
+struct MitteilungsArtBlatt: View {
+    let art: MitteilungsArt
+    @State private var an = true
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BereichKopf(titel: art.name)
+            List {
+                Section {
+                    if !art.nurPush {
+                        Toggle(isOn: Binding(get: { an }, set: { an = $0; MitteilungsArt.setzen(art.id, an: $0) })) {
+                            EinstellungsZeile(titel: "Hinweis in der App", symbol: "iphone", unter: "Oben, solange Yovamo offen ist")
+                        }
+                    }
+                    EinstellungsZeile(titel: "Push aufs iPhone", symbol: "bell", unter: "Noch nicht verfügbar")
+                        .opacity(0.55)
+                } footer: {
+                    Text(art.enthaelt)
+                }
+            }
+            .scrollContentBackground(.hidden)
+        }
+        .bereich()
+        .onAppear { an = art.an }
     }
 }
 
@@ -303,11 +393,15 @@ struct KontoEinstellungen: View {
                 .listRowBackground(Color.clear)
             }
             Section {
+                // wie Web s-konto: Zeilen mit Symbol, Wert als Unterzeile
                 NavigationLink(value: EinstellungenZiel(seite: .benutzername)) {
-                    LabeledContent("Benutzername", value: (profil?.name).map { $0.isEmpty ? "Noch keiner" : "@\($0)" } ?? "Noch keiner")
+                    EinstellungsZeile(titel: "Benutzername", symbol: "person",
+                                      unter: (profil?.name).flatMap { $0.isEmpty ? nil : "@\($0)" } ?? "Noch keiner – jetzt festlegen")
                 }
-                LabeledContent("E-Mail", value: konto.email ?? "")
-                NavigationLink("Passwort ändern", value: EinstellungenZiel(seite: .passwort))
+                EinstellungsZeile(titel: "E-Mail", symbol: "envelope", unter: konto.email ?? "")
+                NavigationLink(value: EinstellungenZiel(seite: .passwort)) {
+                    EinstellungsZeile(titel: "Passwort ändern", symbol: "lock")
+                }
             }
             if let p = profil, !p.name.isEmpty {
                 Section {
