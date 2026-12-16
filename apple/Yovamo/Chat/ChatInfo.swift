@@ -357,7 +357,7 @@ struct MitgliedWahl: View {
             }
             .navigationTitle("Zur Gruppe hinzufügen")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
         }
         .presentationDetents([.medium, .large])
         .task { freunde.starten(uid: modell.ich) }
