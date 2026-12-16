@@ -9578,3 +9578,10 @@ body.plhdrag,body.plhdrag *{-webkit-user-select:none !important;user-select:none
 /* Bilder aus Storage (16b-speicher.js): Platzhalter beim Nachladen, fehlgeschlagen = unsichtbar */
 img.st-ld{background:rgba(127,127,127,.14)}
 img.st-x{opacity:0}
+
+/* Freund antippen: Karte für eine Person (16.12.2026) */
+.frl-one{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 16px}
+.frl-one small{font:400 13.5px var(--f-body);color:var(--ink-3,#8a8a8e);text-align:center}
+.frl-oav{border:0;background:none;padding:0;cursor:pointer}
+.frl-oav .frl-avbig{width:72px;height:72px;font-size:28px}
+.frl-bs{margin-bottom:8px}
