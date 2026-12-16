@@ -17,16 +17,37 @@ Rahmen: iOS 26 (Liquid Glass von iOS), Swift 6, nur Hochformat, Firebase iOS SDK
 ## Prüfen ohne Mac
 
 Action **„iPhone-App“** (`.github/workflows/iphone-app.yml`) läuft bei jeder Änderung unter `apple/` auf einem Mac von GitHub:
-`swift test` im Kern, Vor-Check (nur übersetzen), Tests im Simulator, Bildschirmfotos, Release-Bau.
+`swift test` im Kern, Vor-Check (nur übersetzen), Unit-Tests im Simulator, Release-Bau, Start-Check; Oberflächentests nur vor dem Zusammenführen (`[main]`, siehe unten), Bildschirmfotos auf main.
 
 ### Zweig je Thread, main nur grün (Ferdinand 13.12.2026)
+
+**Schnell prüfen, voll nur vor main (Ferdinand 16.12.2026, Option 3):** Ein normaler Push auf `iphone/<bereich>` prüft nur schnell
+(Kern-Tests, Übersetzen, Unit-Tests `YovamoTests`, Release-Bau, Start-Check; ca. 10–15 min) und führt **nicht** in main zusammen.
+Die langen Oberflächentests (`YovamoUITests`, 35–45 min) laufen nur direkt vor dem Zusammenführen. Grund: GitHub gibt dem
+kostenlosen Konto höchstens 5 Mac-Läufe gleichzeitig, die Oberflächentests belegten sie stundenlang.
+
+| Push / Aufruf | Was läuft | Zusammenführen |
+|---|---|---|
+| normaler Push | schnell | nein |
+| eine Commit-Nachricht im Push enthält `[main]` | schnell + Oberflächentests | ja, nur bei Grün |
+| Commit-Nachricht enthält `[ui]` | schnell + Oberflächentests (Ablauf-Bilder) | nein |
+| `workflow_dispatch` auf den Zweig mit `zusammenfuehren=true` bzw. `oberflaechentests=true` | wie `[main]` bzw. `[ui]` | wie dort |
+| Lauf auf main (nach dem Zusammenführen) | schnell + Simulator-Bilder | – |
+
+```bash
+# fertig für main: letzten Commit so benennen (oder ohne neue Änderung per Aufruf)
+git commit -m "Chat: Archiv wischen [main]" && git push origin iphone/<bereich>
+gh api -X POST repos/ferdinand-cloud/Reiseplanung/actions/workflows/iphone-app.yml/dispatches \
+  -f ref=iphone/<bereich> -f 'inputs[zusammenfuehren]=true'
+```
+Während der Arbeit normal pushen (schnelle Rückmeldung), erst den fertigen Stand mit `[main]` – möglichst gebündelt, nicht jeden Zwischenschritt.
 
 **Simulator-Bilder (Zweig `iphone-bilder`) entstehen nur noch im Lauf auf main**, den das Zusammenführen anstößt; Thread-Läufe enden direkt nach dem Zusammenführen (Release-Bau ist jetzt Schranke davor).
 
 **Arbeitsweise (Ferdinand 13.12.2026 21:50, „es läuft doch wieder nichts“):** Den Zug nicht beenden, solange Arbeit offen ist. Während ein Prüflauf läuft, am nächsten Punkt weiterarbeiten und den Lauf im selben Zug abwarten (z. B. `gh api …/actions/runs/<id>` in Abständen). Erst melden, wenn ein größerer Teil grün in main ist. Pushes bündeln: jeder neue Push bricht den wartenden Lauf desselben Zweigs ab.
 
 Änderungen unter `apple/` gehen **nie direkt auf main**, sondern auf den eigenen Zweig des Threads (Liste in `ZUSTAENDIGKEIT.md`).
-Die Action holt den neuesten main dazu, übersetzt, testet und führt **nur bei grün** automatisch in main zusammen.
+Die Action holt den neuesten main dazu, übersetzt, testet und führt bei `[main]` **nur bei grün** (inkl. Oberflächentests) automatisch in main zusammen.
 Rot bleibt auf dem eigenen Zweig und hält die anderen Threads nicht auf. Grund: am 13.12. waren nur 14 von 162 Läufen auf main grün,
 108 wurden von neueren Pushes verdrängt (Bewertung: https://claude.ai/artifact/897WVUCx3Sr6kWfbNBsALW).
 
@@ -41,7 +62,7 @@ gh api "repos/ferdinand-cloud/Reiseplanung/actions/workflows/iphone-app.yml/runs
   --jq '.workflow_runs[] | [.status, .conclusion, .head_sha[0:7]] | @tsv'
 ```
 
-- Rot: auf dem eigenen Zweig beheben und erneut pushen. Erst wenn der Lauf grün ist **und** „In main zusammengeführt“ im Protokoll steht, ist die Arbeit auf main.
+- Rot: auf dem eigenen Zweig beheben und erneut pushen. Erst wenn ein `[main]`-Lauf grün ist **und** „In main zusammengeführt“ im Protokoll steht, ist die Arbeit auf main. Ein grüner schneller Lauf heißt nur: übersetzt und Unit-Tests grün.
 - Konflikt mit main: Lauf bricht mit Hinweis ab → im Thread `git pull origin main`, Konflikt lösen, pushen.
 - Änderungen außerhalb `apple/` (Dokumente, `aufgaben/`, Web-App) weiter direkt auf main wie bisher.
 - Hat sich main während eines Laufs in `apple/` geändert, stößt die Action selbst einen Prüflauf auf main an. Ist main trotzdem rot, hat Reparieren Vorrang vor neuen Funktionen: wer es verursacht hat, behebt es sofort oder nimmt die Änderung zurück (`git revert`).
