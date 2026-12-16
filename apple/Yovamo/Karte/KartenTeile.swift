@@ -580,8 +580,12 @@ struct KompakterPlan: View {
             Button { wegeAus.toggle() } label: {
                 Label(wegeAus ? "Wege zwischen den Orten zeigen" : "Wege ausblenden", systemImage: "figure.walk")
             }
-        } label: { Image(systemName: "ellipsis") }
-        .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.small)
+        } label: {
+            // wie das × daneben: grauer Kreis, dunkles Zeichen (vorher Glas mit App-Blau)
+            Image(systemName: "ellipsis").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.text)
+                .frame(width: 30, height: 30).background(Farbe.feld, in: Circle())
+        }
+        .buttonStyle(.plain)
         .accessibilityLabel("Menü des Tages")
     }
 
@@ -968,6 +972,7 @@ struct KartenBereich: View {
         .padding(3)
         .glassEffect(.regular, in: Capsule())
         .animation(Bewegung.bereich, value: art)
+        .sensoryFeedback(.selection, trigger: art)
     }
 
     private func symbol(_ a: KartenBereichArt) -> String {
