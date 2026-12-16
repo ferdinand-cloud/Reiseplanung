@@ -1,12 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1138** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1141** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (1)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 
-## Zu testen am iPhone (59)
+## Zu testen am iPhone (60)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -63,17 +63,19 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-App: Gemerkt und Rückblick an die Web-App angleichen](zu-testen/2026-12-14-iphone-gemerkt-angleichen.md) – Gemerkt (Ordnen nach Bezirk, Filter Bezirke, +-Knopf je Zeile, + › Eigenen Ort eintragen, Halten › Dazwischen, Listen-Link in die Suche einfügen), Zielseite (Karte, Reise planen vorgefüllt, Besucht auf Reisen, Mehr › Liste importieren, Zahnrad › Ziel-Einstellungen inkl. endgültig löschen, Feld „Link oder Name“ mit Treffern), Profil › Ziele › Liste importieren (ohne Ziel), Suche (Ziele, Gemerkte Orte), Formular › Auf der Karte wählen, Reise-Story · e75863bd
 - [Standort und Startseite in der iPhone-App an die Web-App angleichen](zu-testen/2026-12-14-iphone-standort-angleichen.md) – iPhone-App – Karten-Menü › Freunde ⌄ (Bereich wie Web, zweite Seite ‹ und ×); App nach ≥ 5 Std. öffnen: Countdown mit Tages-Kapseln, „Deine Reisen“ als Bildkarten unten, Beobachter-Karte „Ansehen“ zeigt das Neue als Story · 2cb31016, d486f614
 - [iPhone-App: Stories und Ankündigen an die Web-App angleichen](zu-testen/2026-12-14-iphone-stories-angleichen.md) – iPhone-App (Xcode-Bau) · Neue Story als Seite mit Zurückwischen, Reise ankündigen/Wer sieht es, Tipps, Tipp schicken, Highlight erstellen (Filter), Markierung „Mich entfernen“ mit Rückgängig · Stand bd84661a
+- [Zwei Lücken in Firestore-Regeln schließen](zu-testen/2026-12-16-firestore-luecken.md) – Neue Gruppe mit 3 oder mehr Freunden anlegen, alle sind danach in der Gruppe (Regeln 24 live seit 16.12. ~21:55) · v1140
 - [iPhone-App: Seiten beim ersten Öffnen schneller (Chats, erster Chat …)](zu-testen/2026-12-16-iphone-app-schneller.md) – Nach dem Start einige Sekunden warten, dann erstmals „Chats“ und einen der neuesten Chats öffnen – ohne Ladekreis, Profilbilder und Fotos sofort da; Zahl am Reiter Chats stimmt schon vorher · iPhone-App main nach grünem Lauf iphone/schneller
 - [iPhone-Karte und Grundgerüst angleichen](zu-testen/2026-12-16-iphone-karte-geruest.md) – iPhone-Karte – kompakter Plan (Uhrzeit, Navigation, Platzhalter ohne Nummer), Ortskarte Gruppen und kleine Raststufe, Etappe aufklappen hebt sie hervor, Vorschläge auf dem Weg (Reiter), Markierter Punkt, × dunkel, Logo-Start bis Reisen geladen · main 535e6539 (Namen neben Stopps folgen mit iphone/haupt a1b58a05)
 - [iPhone-Planer, Tagesplan und Gemerkt angleichen](zu-testen/2026-12-16-iphone-planer-gemerkt.md) – iPhone-App (main): Reiseseite (Titelbild in Reisefarbe, Reise-Zeilen), Planer, Tagesplan (Flug-Zeile, ⋯ › Tag im Chat schicken, Etappen-Menü mit „Mein Standort“), Gemerkt › Einplanen, Neue Reise mit gemerkten Orten, Tagesrückblick dunkel mit Wischen, Platzhalter › Auf der Karte; dazu (2. Runde) Neue Reise in zwei Schritten mit Kalender, Abhaken (Weg zum nächsten Stopp bleibt), Gemerkt › Ordnen › Filter Ziel, nachgetragene Reise › Genaue Zeit / Städte ergänzen, ×/⋯/Zahnrad dunkel · iPhone-App main 16.12.
 - [iPhone-Profil, Fotos, Entdecken und Stories angleichen](zu-testen/2026-12-16-iphone-profil-fotos.md) – iPhone-App (Xcode-Bau) · Einstellungen › Unterseiten und Zurück (kein doppeltes Zurück), Mitteilungen (Abschnitte, Alle gelesen/entfernen, Kommentar öffnet Ort/Foto, je Art an/aus, Hinweis oben), Erscheinungsbild Hell/Dunkel, Entdecken „Wo“ mit Ziele/Vergangen/Beobachtet, Foto-Ansicht Hintergrund, Anmeldung/Konto erstellen, fremdes Profil › Nachricht, eigene Story unten · Stand dd7b31df
 
-## In Arbeit (7)
+## In Arbeit (8)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Reiseankündigungen an Freunde weiterleiten](in-arbeit/2026-12-16-ankuendigung-weiterleiten.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFNrp2rnvpoXELiGfpSVmYtw))
+- [Beobachter-Ausbau nach Polarsteps-Vergleich bauen](in-arbeit/2026-12-16-beobachter-ausbau.md)
 - [iPhone-App an Web-App angleichen und fertig bauen](in-arbeit/2026-12-16-iphone-app-angleichen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFWLY7GizpXpjdJxgebB8XPc))
 - [iPhone-Prüfläufe auf GitHub beschleunigen](in-arbeit/2026-12-16-pruefl%C3%A4ufe-beschleunigen.md) · Thread: iPhone-Prüfläufe auf GitHub beschleunigen
 - [Push- und Fotozugriff in der iPhone-App abfragen](in-arbeit/2026-12-16-push-und-fotozugriff.md) · Thread: Push- und Fotozugriff in der App abfragen

@@ -104,9 +104,11 @@ struct HighlightsLeiste: View {
 
     var body: some View {
         Group {
-            if !modell.liste.isEmpty || eigen {
+            if !modell.liste.isEmpty || eigen || AnkuendigungsKreise.vorhanden(uid: uid, ich: ich) {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: 14) {
+                        // Reiseankündigungen ganz links in derselben Leiste wie Web (fremdes Profil: zuerst; eigenes: nach „Neu“)
+                        if !eigen { AnkuendigungsKreise(uid: uid, ich: ich, inLeiste: true) } // Teilen-Thread
                         if eigen {
                             Button { erstellen = HighlightZiel(id: "neu", bearbeiten: nil) } label: {
                                 VStack(spacing: 5) {
@@ -122,6 +124,7 @@ struct HighlightsLeiste: View {
                             .buttonStyle(.plain)
                             .accessibilityLabel("Neues Highlight")
                         }
+                        if eigen { AnkuendigungsKreise(uid: uid, ich: ich, inLeiste: true) } // Teilen-Thread
                         ForEach(modell.liste) { h in
                             Button {
                                 let st = modell.liste.map { StoryStapel(id: $0.id, person: uid, titel: $0.name, bilder: $0.bilder) }

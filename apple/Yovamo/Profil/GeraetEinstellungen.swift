@@ -122,7 +122,7 @@ struct GeraeteZugriff: View {
         case .authorized: "Erlaubt"
         case .limited: "Ausgewählte"
         case .denied, .restricted: "Nicht erlaubt"
-        default: "Noch nicht gefragt"
+        default: "Privat, nur gewählte Fotos"
         }
         let mic: String = switch AVAudioApplication.shared.recordPermission {
         case .granted: "Erlaubt"

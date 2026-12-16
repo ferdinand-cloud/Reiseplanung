@@ -6,6 +6,12 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · Zwei Personen an derselben Stelle: man sieht nur eine (Ferdinand, Web + iPhone)
+
+**Meldung:** Ferdinand 16.12. 22:21: „Wenn 2 Leute am gleichen Standort sind, wird aktuell nur einer angezeigt.“
+**Ursache (Code):** Nur die Freunde-Ebene bündelt nahe Personen mit Zahl (`frlDraw`, iPhone `StandortLogik.buendeln`). Die Mitreisenden-Ebene (`drawLocs`, iPhone Marken `r|…`) zeichnete jede Person einzeln und ohne Rücksicht auf die Freunde. Seit der Korrektur am selben Abend (doppeltes Zeichen) erschien ein Freund, der auch Mitreisender ist, nur noch als lila Mitreisenden-Punkt, also ungebündelt. Stand er neben einem zweiten Freund, lagen ein Profilbild und ein lila Punkt genau übereinander.
+**Lösung:** Wer als Freund teilt, erscheint nur als Freund (Profilbild, gebündelt). Mitreisende direkt neben einem Freund zählen in dessen Zahl mit (Web `LOCNEAR`, iPhone `extra`), die Karte des Freundes nennt sie mit „Auch hier: …“. Mehrere Mitreisende an einer Stelle werden ein Kreis mit Zahl und „Anna +1“, beim Antippen „Anna und Ben sind hier“. **Commit:** main v1139 + Zweig iphone/haupt. **Test:** „Standort mit Freunden: mehrere Personen an einer Stelle zeigen eine Zahl“.
+
 ## 16.12.2026 · iPhone-App: Seiten sind beim ersten Öffnen langsam (erster Tipp auf „Chats“, erstes Öffnen eines Chats)
 
 **Meldung:** Ferdinand 16.12. 18:26: „App ist generell relativ langsam – vor allem, wenn man Sachen zum ersten Mal aufmacht“, 18:27: „nicht beim Öffnen der App, sondern wenn man das erste Mal auf Chats klickt oder das erste Mal auf einen Chat“.
@@ -1355,4 +1361,10 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: Nach dem Wegziehen schloss `dismiss()` das Vollbild mit der Standard-Animation; die Abdunklung (bis 10 % Rest) stand noch und fuhr als Ganzes nach unten.
 - Lösung: Abdunklung in derselben Animation wie das Bild auf 0, danach ohne Animation schließen (StoryAnsicht, FotoGalerie gleich).
 - Test: am Gerät; FALLEN §11.
+
+## 16.12.2026 – Tipp auf Beobachter-Mitteilung bei geschlossener App öffnet die Reise nicht (Web)
+- Symptom (Analyse „Reise teilen und Rückblick mit Polarsteps vergleichen“, live v1140 nachgestellt): Ziel der Mitteilung `…/?reise=<Reise-ID>&ort=…` öffnet die Reise nicht; nach der Anmeldung kommt „Dieser Link gilt nicht mehr – frag nach einem neuen“.
+- Ursache: Mitverfolgen-Link (`?reise=<Schlüssel>`) und Mitteilungsziel (`?reise=<Reise-ID>`) hießen gleich. `VLIN` in `04-konto-freunde.js` läuft vor `19c-beobachter-start.js`, nahm jeden 8–40 Zeichen langen Wert als Schlüssel (Reise-IDs `t…` haben 13), merkte ihn als `rp-vlink` und entfernte `reise=` aus der Adresse → `obsGoUrl` sah nichts, `vlCheck` fand keinen Link. Tests riefen `obsGoUrl` nur direkt auf, nie über die Adresse beim Start.
+- Lösung (v1141): Neue Links `?folgen=<Schlüssel>` (`vlUrl`); `vlFromUrl` nimmt `?reise=` nur noch als Schlüssel, wenn er genau dem Format von `vlKey` entspricht (16 Zeichen ohne l/o), sonst bleibt er für `obsGoUrl`.
+- Test: Klicktest „Mitteilung für Beobachter bei geschlossener App (16.12.)“ (Seite mit `?reise=<ID>&ort=` laden → Reise und Ort offen, kein `rp-vlink`; `?folgen=` wird gemerkt).
 

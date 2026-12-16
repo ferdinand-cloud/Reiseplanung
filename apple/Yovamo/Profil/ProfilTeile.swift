@@ -572,7 +572,8 @@ struct BeitragsFotos: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .fullScreenCover(item: $galerie) { start in
-                FotoGalerie(fotos: alle.map(\.1), aktuell: start, texte: Self.texte(alle))
+                FotoGalerie(fotos: alle.map(\.1), aktuell: start, texte: Self.texte(alle),
+                            beitraege: Dictionary(alle.map { ($0.1, $0.0) }, uniquingKeysWith: { a, _ in a }))
             }
         }
     }
@@ -581,7 +582,7 @@ struct BeitragsFotos: View {
 extension BeitragsFotos {
     static func texte(_ alle: [(Beitrag, FotoQuelle)]) -> [FotoQuelle: FotoText] {
         var t: [FotoQuelle: FotoText] = [:]
-        for (b, q) in alle { t[q] = FotoText(ort: b.name, text: b.notiz) }
+        for (b, q) in alle { t[q] = FotoText(ort: b.name, text: b.notiz, person: b.von) }
         return t
     }
 }

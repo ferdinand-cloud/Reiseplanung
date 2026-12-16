@@ -71,7 +71,7 @@ function tap(x, y){
   if(typeof frlTap==="function" && frlTap(x, y)) return; // Freunde (Profilbild) antippen → Liste von unten
   var lhit = LOCMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 20; })[0];
   if(!lhit && flTap(x, y)) return;
-  if(lhit){ toast(atn(lhit.nm)+" war hier · "+locAgo(lhit.at), false); return; }
+  if(lhit){ toast(lhit.alle && lhit.alle.length > 1 ? lhit.alle.map(atn).join(", ").replace(/, ([^,]*)$/, " und $1")+" sind hier" : atn(lhit.nm)+" war hier · "+locAgo(lhit.at), false); return; }
   if(TCMK.length && farTap(x, y)) return;
   if(CLMK.length && clTap(x, y)) return;
   var vhit = !isRO() && VIAMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 16; }).sort(function(a, b){ return Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y); })[0];
