@@ -137,8 +137,10 @@ struct StoryErstellen: View {
                                 .shadow(color: .black.opacity(0.6), radius: 5, y: 1).lineLimit(4)
                         }
                         if let ort {
-                            Label(ort.name, systemImage: "mappin.and.ellipse")
+                            // wie Web (.stc-loc): Nadel und Name dunkel auf heller Kapsel, nicht Akzentblau
+                            Label(ort.name, systemImage: "mappin")
                                 .font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                                .foregroundStyle(Farbe.text)
                                 .padding(.horizontal, 10).frame(height: 28)
                                 .glassEffect(.regular, in: Capsule())
                         }
@@ -513,7 +515,7 @@ struct PersonenWahl: View {
             .navigationTitle(titel)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) }
             }
             .safeAreaInset(edge: .bottom) {
                 Button { schliessen() } label: {

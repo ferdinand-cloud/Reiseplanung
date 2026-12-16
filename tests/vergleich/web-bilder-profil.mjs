@@ -76,10 +76,10 @@ await bild("entdecken", `closeNtPage(); var mk2 = function(k, by, fn, n, la, lo,
     DC.byKey = {}; DC.items.forEach(function(r){ DC.byKey[r.key] = r; }); DC.at = Date.now(); dcSrc = "friends"; dcScope = "here"; PUB.items = []; openDcPage(); true`, 1200);
 await bild("foto", `closeDcPage(); openJPop("p4", dayOf("p4"), "ph_a"); true`, 1200);
 await bild("foto-mehr", `document.querySelector("#pvLayer [data-act=phmore]").click(); true`, 700);
-await bild("profil-fremd", `var L = $("pvLayer"); if(L) L.hidden = true; closeMenus(); pfoOpen("u_anna"); PFO.prof = {name:"anna", nFr:4}; PFO.busy = false;
+await bild("profil-fremd", `closeJpMore(); var L = $("pvLayer"); if(L) L.hidden = true; closeMenus(); pfoOpen("u_anna"); PFO.prof = {name:"anna", nFr:4}; PFO.busy = false;
   PFO.items = [{id:"t_test_p4", key:"pfo:u_anna/t_test_p4", n:"Brooklyn Bridge", c:"sight", la:40.7061, lo:-73.9969, trip:"Testreise", rating:1, at:Date.now(), photos:[], cm:[], src:"recs", fname:"anna"}]; PFO.src = "recs"; pfoRender(); true`, 1200);
 // Startseite je nach Lage (19b-willkommen.js): Tag (Kapsel oben), Reise (Countdown), Welt (Reisekarten)
-await bild("start-tag", `if(typeof pfoClose==="function") pfoClose(); closeMenus(); stsApply({mode:"tag", id:S.cur}); true`, 1200);
+await bild("start-tag", `if(typeof pfoClose==="function") pfoClose(); closeMenus(); closeJpMore(); stsApply({mode:"tag", id:S.cur}); true`, 1200);
 await bild("start-reise", `stsApply({mode:"reise", id:S.cur}); true`, 1200);
 await bild("start-welt", `stsApply({mode:"welt"}); true`, 1500);
 await rp(`stsOff(); true`);
