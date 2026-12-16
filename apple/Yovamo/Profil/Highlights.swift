@@ -110,10 +110,12 @@ struct HighlightsLeiste: View {
                         if eigen {
                             Button { erstellen = HighlightZiel(id: "neu", bearbeiten: nil) } label: {
                                 VStack(spacing: 5) {
-                                    Image(systemName: "plus").font(.title3)
+                                    // Web .hl-new: grau gefüllt, gestrichelter Rand, Plus im Akzent
+                                    Image(systemName: "plus").font(.system(size: 22, weight: .light)).foregroundStyle(Farbe.akzent)
                                         .frame(width: 64, height: 64)
+                                        .background(Color(.tertiarySystemFill), in: Circle())
+                                        .overlay(Circle().strokeBorder(Farbe.leise.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
                                         .padding(3)
-                                        .overlay(Circle().stroke(Farbe.leise.opacity(0.35), lineWidth: 1))
                                     Text("Neu").font(.system(size: 11.5)).foregroundStyle(Farbe.text)
                                 }
                             }
