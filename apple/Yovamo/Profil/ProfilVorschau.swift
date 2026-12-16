@@ -11,6 +11,8 @@ enum ProfilVorschau {
     static let ich = "u_me"
     /// Beiträge für BeitraegeModell, solange die Vorschau läuft (nil = normale App)
     @MainActor static var beitraege: [Beitrag]?
+    /// nur in der Vorschau gesetzt: Reise, die ReiseAnsicht ohne Firestore zeigt
+    @MainActor static var beispielReise: Reise?
 
     @MainActor static func einrichten() {
         let pl = ProfilLader.shared
@@ -24,6 +26,10 @@ enum ProfilVorschau {
         for (i, f) in ["ph_a", "ph_b", "ph_c"].enumerated() {
             FotoLader.shared.vormerken(reise: "t_test", foto: f, jpeg: bild(i))
         }
+        // Beispielreise für Wege aus dem Profil in die Reise (Mac-Prüfer 16.12.: Profil › Reisen › Foto zeigte nur Ladekreis)
+        let tag = heute(1)
+        let json = #"{"name":"Testreise","start":"\#(heute(-2))","end":"\#(heute(3))","orte":[{"n":"New York","la":40.7128,"lo":-74.006}],"places":{"p4":{"n":"Brooklyn Bridge","c":"sight","la":40.7061,"lo":-73.9969},"p5":{"n":"MoMA","c":"kultur","la":40.7614,"lo":-73.9776}},"order":{"\#(tag)":["p4"]},"photos":{"p4":["ph_a","ph_b"],"p5":["ph_c"]}}"#
+        beispielReise = try? Reise(id: "t_test", jsonText: json)
         beitraege = [
             Beitrag(id: "t_test_p4", von: ich, roh: .objekt(["n": .text("Brooklyn Bridge"), "c": .text("sight"), "la": .zahl(40.7061), "lo": .zahl(-73.9969),
                                                              "trip": .text("Testreise"), "rating": .zahl(1), "at": .zahl(Date().timeIntervalSince1970 * 1000)])),

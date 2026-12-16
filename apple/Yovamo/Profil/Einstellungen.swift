@@ -98,7 +98,9 @@ struct EinstellungenSeite: View {
                 NavigationLink(value: EinstellungenZiel(seite: .hilfe)) { EinstellungsZeile(titel: "Hilfe und Info", symbol: "info.circle") }
             }
             Section {
+                // gedämpft rot wie „Chat löschen“/„Konto löschen“ (Farbe.loeschen), nicht Systemrot
                 Button("Abmelden", role: .destructive) { abmeldenFrage = true }
+                    .foregroundStyle(Farbe.loeschen)
                     .frame(maxWidth: .infinity)
             }
         }
@@ -139,15 +141,26 @@ struct SegmentZeile<W: Hashable, Inhalt: View>: View {
     @ViewBuilder var inhalt: () -> Inhalt
 
     var body: some View {
-        HStack(spacing: 8) {
-            EinstellungsZeile(titel: titel, symbol: symbol, unter: unter)
-                .layoutPriority(1)
-            Spacer(minLength: 4)
-            Picker(titel, selection: $wahl) { inhalt() }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
+        // Passt der Titel neben die Segmente, stehen sie rechts in der Zeile; sonst darunter in voller Breite
+        // (vorher brach „Erscheinungsbild“ mitten im Wort um, Mac-Prüfer 16.12.)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                EinstellungsZeile(titel: titel, symbol: symbol, unter: unter)
+                    .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 4)
+                auswahl.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                EinstellungsZeile(titel: titel, symbol: symbol, unter: unter)
+                auswahl.frame(maxWidth: .infinity)
+            }
         }
+    }
+
+    private var auswahl: some View {
+        Picker(titel, selection: $wahl) { inhalt() }
+            .pickerStyle(.segmented)
+            .labelsHidden()
     }
 }
 
