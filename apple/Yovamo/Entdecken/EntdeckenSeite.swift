@@ -542,11 +542,14 @@ private struct VorschlagKarte: View {
                 Button { bewertungen = true } label: {
                     HStack(spacing: 6) {
                         Text("Ø").font(.system(size: 13, weight: .bold))
-                        Text(r).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color(hex: Bewertung.farbe(a.code) ?? 0xFFFFFF))
+                        // Web .dc-rt: Bewertungsfarbe zu 55 % mit Weiß gemischt, auf hellem Glas (.dc-avg rgba(255,255,255,.18))
+                        Text(r).font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Color(hex: Bewertung.farbe(a.code) ?? 0xFFFFFF).mix(with: .white, by: 0.45))
                         if a.anzahl > 1 { Text("\(a.anzahl) Bewertungen").font(.system(size: 11.5)).opacity(0.85) }
                     }
-                    .padding(.horizontal, 11).padding(.vertical, 5)
-                    .glassEffect(.regular.tint(.black.opacity(0.3)), in: .capsule)
+                    .frame(height: 28)
+                    .padding(.horizontal, 10)
+                    .glassEffect(.regular.tint(.white.opacity(0.18)), in: .capsule)
                 }
             }
             // Text wie dcTxtHTML: eingeklappt Notiz + „empfehlen das“ in höchstens 2 Zeilen; aufgeklappt zusätzlich Kommentare
