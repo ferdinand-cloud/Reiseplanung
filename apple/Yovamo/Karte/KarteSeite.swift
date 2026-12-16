@@ -100,6 +100,8 @@ struct KarteSeite: View {
     /// Filter aus dem Kartenmenü (⌄): ausgeschaltete Verkehrsmittel, Kategorien von Gemerkt, Gruppen der Orte-Ebene (Komma-Listen)
     @AppStorage("karte.oepnvAus") private var oepnvAus = ""
     @AppStorage("karte.gemerktAus") private var gemerktAus = ""
+    /// Bezirk für den Gemerkt-Bereich (Bezirk › „Gemerkte hier zeigen“, Web nbSel); gilt nur für das nächste Öffnen
+    @State private var gemerktBezirk: String?
     @AppStorage("karte.orteAus") private var orteAus = ""
     @AppStorage("karte.routeAus") private var routeAus = ""
     /// Auge je Etappe (Web legHid): ausgeblendete Wege „Tag|>Ziel-ID“
@@ -281,6 +283,9 @@ struct KarteSeite: View {
                 BezirkBlatt(name: w.id, reise: modell.reise, beobachter: beobachter) { bs in
                     gemerktZeigen = true
                     steuerung.zeigen(bs.flatMap { $0.ringe.flatMap { $0 } }.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) })
+                    // Web nbshow: Gemerkt-Liste (offen) nach diesem Bezirk gefiltert öffnen, nach dem Schließen des Blatts
+                    gemerktBezirk = bs.first?.name
+                    Task { try? await Task.sleep(for: .milliseconds(350)); bereich = .gemerkt }
                 }
                 .presentationDetents([.height(220)])
             }
@@ -1043,6 +1048,7 @@ extension KarteSeite {
     fileprivate var aktuellerKopf: ReiseKopf? { kopf }
     var istBeobachter: Bool { beobachter }
     var aktuellerTag: String? { tag }
+    var gemerktBezirkBindung: Binding<String?> { $gemerktBezirk }
     /// ÖPNV in der Nähe für die Ortskarte (Haltestellen der Linienkarte); Beobachter ohne
     var stationSuche: (@MainActor @Sendable (Double, Double) -> (Haltestelle, Double)?)? {
         if beobachter { return nil }

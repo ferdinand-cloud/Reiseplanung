@@ -910,8 +910,10 @@ struct KartenBereich: View {
                     KartenSuche(seite: seite)
                 case .gemerkt:
                     if let r = seite.reiseModell.reise {
-                        GemerktListe(reise: r, tag: seite.aktuellerTag, gewaehlt: { o in seite.zeigen(o) }, tagOeffnen: { k in seite.tagZeigen(k) })
+                        GemerktListe(reise: r, tag: seite.aktuellerTag, gewaehlt: { o in seite.zeigen(o) }, tagOeffnen: { k in seite.tagZeigen(k) },
+                                     startBezirk: seite.gemerktBezirkBindung.wrappedValue)
                             .environment(seite.reiseModell)
+                            .onDisappear { seite.gemerktBezirkBindung.wrappedValue = nil }
                     }
                 case .plan:
                     if let r = seite.reiseModell.reise {
