@@ -465,6 +465,11 @@ struct TitelBild: View {
                     }
                 }
                 .clipped()
+                // Reiseseite: beim Herunterziehen dehnt sich das Titelbild nach oben (Apple-Optik statt Web-Parallaxe, FUNKTIONEN 4.1)
+                .visualEffect { [randlos] inhalt, geo in
+                    let y = randlos ? geo.frame(in: .scrollView(axis: .vertical)).minY : 0
+                    return inhalt.scaleEffect(y > 0 ? 1 + y / max(1, geo.size.height) : 1, anchor: .bottom)
+                }
             LinearGradient(colors: [.clear, .black.opacity(ohneText ? 0.12 : bild == nil ? 0.15 : 0.45)], startPoint: .center, endPoint: .bottom)
             if !ohneText {
             VStack(alignment: .leading, spacing: 3) {
@@ -480,7 +485,7 @@ struct TitelBild: View {
             }
         }
         .frame(height: randlos ? 270 : 200)
-        .clipShape(RoundedRectangle(cornerRadius: randlos ? 0 : 24, style: .continuous))
+        .titelEcken(randlos ? nil : 24)   // randlos nicht beschneiden, sonst wird das gedehnte Bild abgeschnitten
         .task(id: reise.titelbildAnzeige) {
             guard let f = reise.titelbildAnzeige else { bild = nil; return }
             bild = await FotoLader.shared.bild(reise: reise.id, foto: f, kante: 400)
@@ -509,5 +514,12 @@ private struct MediathekWennModell: ViewModifier {
     @Binding var zuordnen: Bool
     func body(content: Content) -> some View {
         if let modell { content.mediathekImport(modell, offen: $offen).fotosZuordnen(modell, offen: $zuordnen) } else { content }
+    }
+}
+
+private extension View {
+    /// Abgerundete Ecken nur, wenn ein Radius da ist (randloses Titelbild bleibt unbeschnitten zum Dehnen)
+    @ViewBuilder func titelEcken(_ r: CGFloat?) -> some View {
+        if let r { clipShape(RoundedRectangle(cornerRadius: r, style: .continuous)) } else { self }
     }
 }
