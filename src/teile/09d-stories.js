@@ -18,7 +18,7 @@ function stDurSet(h){ if(!acct.user) return; h = +h===24 ? 24 : 48; lsSet("rp-st
   if(fbDb) fbDb.collection("users").doc(acct.user.uid).collection("cfg").doc("story").set({dur:h}, {merge:true}).catch(function(){}); }
 function stTs(ms){ var T = window.firebase && window.firebase.firestore && window.firebase.firestore.Timestamp; return T ? T.fromMillis(ms) : new Date(ms); }
 function stMs(v){ return v && typeof v.toMillis==="function" ? v.toMillis() : v instanceof Date ? v.getTime() : +v || 0; }
-function stRow1(d){ var v = d.data()||{}; if(v.st) STSP[d.id] = 1; return {id:d.id, tx:String(v.tx||"").slice(0, 200), by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||"", an:v.an && v.an.pid ? v.an : null, tg:Array.isArray(v.tg) ? v.tg.slice(0, 20) : []}; }
+function stRow1(d){ var v = d.data()||{}; if(v.st) STSP[d.id] = 1; return {id:d.id, tx:String(v.tx||"").slice(0, 200), by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||"", an:v.an && v.an.pid ? v.an : null, tg:Array.isArray(v.tg) ? v.tg.slice(0, 20) : [], fw:v.fw!==false, rp:v.rp && v.rp.o ? v.rp : null}; }
 function stLive(x){ return x.exp > Date.now(); }
 function stOwnLive(){ return ST.own.filter(stLive).sort(function(a, b){ return a.at - b.at; }); }
 function stOwnGet(id){ return ST.own.filter(function(x){ return x.id===id; })[0]; }
@@ -106,18 +106,19 @@ function stOpen(u, only){ // only = eine bestimmte Story (Archiv)
 function stCur(){ return STV && STV.Q[STV.q] && STV.Q[STV.q].L[STV.i]; }
 function stMine(){ return !!(STV && acct.user && STV.Q[STV.q].u===acct.user.uid); }
 function stShow(){
-  var el = $("stV"), x = stCur(); if(!el || !x) return; var P = STV.Q[STV.q], mine = stMine(), seq = (STV.seq += 1), fr = !mine && isFriendU(P.u);
+  var el = $("stV"), x = stCur(); if(!el || !x) return; var P = STV.Q[STV.q], mine = stMine(), seq = (STV.seq += 1), fr = !mine && isFriendU(P.u), me = acct.user.uid;
+  var canRp = fr && stCanRepost(P.u, x);
   STV.el = 0; STV.t0 = performance.now(); STV.pause = false; STVW = null;
   el.setAttribute("aria-label", mine ? "Deine Story" : "Story von "+chName(P.u));
   el.innerHTML = "<div class=\"stv-img\">"+(x.th ? "<img class=\"stv-th\" src=\""+x.th+"\" alt=\"\">" : "")+"</div><div class=\"stv-bars\">"+P.L.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
-    "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? " · Gruppe" : "")+"</small></span>"+
+    "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? " · Gruppe" : "")+(x.rp ? " · geteilt von "+(x.rp.o===me ? "dir" : atn(x.rp.n || chName(x.rp.o))) : "")+"</small></span>"+
     (mine ? "" : "<button type=\"button\" class=\"stv-b stv-rep\" data-sv=\"report\" aria-label=\"Story melden\">"+ic("flag")+"</button>")+
     "<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
     "<div class=\"stv-sh\"></div>"+(x.an && typeof anStoryHTML==="function" ? anStoryHTML(x, P.u, mine) : "")+(x.tx ? "<div class=\"stv-tx\">"+esc(x.tx).replace(/\n/g, "<br>")+"</div>" : "")+(typeof tgLine==="function" ? tgLine("s", P.u, x.id, "stv-tg") : "")+
     (x.pl && x.pl.n ? "<button type=\"button\" class=\"stv-pl\" data-sv=\"place\">"+ic("pin")+"<span>"+esc(x.pl.n)+(x.tr ? " · "+esc(x.tr) : "")+"</span>"+ic("chev")+"</button>" : "")+
     (mine ? "<div class=\"stv-own\"><button type=\"button\" data-sv=\"views\"><span>"+ic("eye")+"</span>Gesehen</button><button type=\"button\" data-sv=\"hl\"><span>"+ic("plus")+"</span>Zu Highlight</button><button type=\"button\" data-sv=\"del\" class=\"del\"><span>"+ic("del")+"</span>Löschen</button></div>"
       : "<div class=\"stv-rp kbdock\">"+(fr ? "<input id=\"stRe\" type=\"text\" maxlength=\"500\" autocomplete=\"off\" enterkeyhint=\"send\" placeholder=\"Antworten …\" aria-label=\"Auf die Story antworten\">" : "<span class=\"stv-sp\"></span>")+
-        "<button type=\"button\" class=\"stv-b stv-lk"+(STV.lk && STV.lk[x.id] ? " on" : "")+"\" data-sv=\"like\" aria-pressed=\""+!!(STV.lk && STV.lk[x.id])+"\" aria-label=\"Gefällt mir\">"+(STV.lk && STV.lk[x.id] ? icf("like") : ic("like"))+"</button>"+(fr ? "<button type=\"button\" class=\"stv-b\" data-sv=\"send\" aria-label=\"Antwort senden\">"+ic("send")+"</button>" : "")+"</div>");
+        "<button type=\"button\" class=\"stv-b stv-lk"+(STV.lk && STV.lk[x.id] ? " on" : "")+"\" data-sv=\"like\" aria-pressed=\""+!!(STV.lk && STV.lk[x.id])+"\" aria-label=\"Gefällt mir\">"+(STV.lk && STV.lk[x.id] ? icf("like") : ic("like"))+"</button>"+(canRp ? "<button type=\"button\" class=\"stv-b\" data-sv=\"repost\" aria-label=\"In meiner Story teilen\">"+ic("again")+"</button>" : "")+(fr ? "<button type=\"button\" class=\"stv-b\" data-sv=\"send\" aria-label=\"Antwort senden\">"+ic("send")+"</button>" : "")+"</div>");
   el.querySelectorAll(".stv-bars b").forEach(function(b, k){ b.style.width = k < STV.i ? "100%" : "0%"; });
   var box = el.querySelector(".stv-img");
   stImg(P.u, x.id).then(function(u){ if(!STV || STV.seq!==seq || !u) return; box.innerHTML = "<img src=\""+u+"\" alt=\""+esc((x.pl && x.pl.n) || "Story")+"\">"; });
@@ -158,9 +159,30 @@ function stBind(el){
     if(a==="close") stClose(); else if(a==="report"){ var ow = STV && STV.Q[STV.q].u; stClose(true); repStory(ow, x); } else if(a==="like") stLike(); else if(a==="send") stReply(); else if(a==="place") stPlace(x);
     else if(a==="views") stViews(); else if(a==="vwclose") stViewsClose(); else if(a==="hl") stHlPanel(); else if(a==="hladd") stHlAdd(x && x.id, b.getAttribute("data-v")); else if(a==="hlnew") stHlNew(x && x.id);
     else if(a==="del") stDel(x && x.id);
+    else if(a==="repost"){ var ow2 = STV && STV.Q[STV.q].u; stRepost(ow2, x); }
     else if(a==="ansend"){ var k = b.getAttribute("data-v"); stClose(true); if(typeof closeDcPage==="function") closeDcPage(); anSendOpen(k); }
     else if(a==="antips"){ var pid = b.getAttribute("data-v"); stClose(true); anTipsOpen(pid); } });
 }
+/* Story teilen (Repost, Ferdinand 16.12.2026, Regeln 23): fremde Story eines Freundes in der eigenen Story zeigen, wenn der Besitzer Teilen
+   erlaubt (fw nicht false). Nur eine Stufe (der Repost selbst hat fw:false). Ankündigungs-Story → anRepost (Weiterleiten an alle Freunde + Story). */
+function stCanRepost(owner, x){ if(!x || x.fw===false || x.rp) return false;
+  if(x.an){ var k = (x.an.by || owner)+"_"+x.an.pid, v = typeof anIn==="function" && anIn(k); return !!(v && typeof anCanFw==="function" && anCanFw(v) && (x.an.by || owner)!==acct.user.uid); }
+  return true; }
+function stRepost(owner, x){ if(!x || !acct.user || !stCanRepost(owner, x)) return;
+  if(x.an){ stClose(true); anRepost((x.an.by || owner)+"_"+x.an.pid); return; }
+  { var me = acct.user.uid, now = Date.now(), exp = now + stDur()*3600000;
+    if(!fbDb){ ST.own.unshift({id:"rp"+now, tx:x.tx||"", by:me, lv:"f", to:[], at:now, exp:exp, th:x.th||"", pl:x.pl||null, tr:x.tr||"", name:(PROF && PROF.name)||"", rp:{o:owner, s:x.id, n:x.name||""}, fw:false}); stRowRender(); toast("In deiner Story geteilt", false); return; }
+    var ref = stCol(me).doc(), rp = {o:owner, s:x.id, n:String(x.name || chName(owner) || "").slice(0, 60)};
+    var d = {by:me, lv:"f", at:now, tx:String(x.tx||"").slice(0, 200), exp:stTs(exp), th:x.th||"", pl:x.pl||null, tr:x.tr||"", name:(PROF && PROF.name)||"", rp:rp, fw:false};
+    var y = {id:ref.id, tx:d.tx, by:me, lv:"f", to:[], at:now, exp:exp, th:d.th, pl:d.pl, tr:d.tr, name:d.name, rp:rp, fw:false};
+    stImg(owner, x.id).then(function(u){ if(!u) throw 0; return fetch(u).then(function(r){ return r.blob(); }); }).then(function(bl){
+      var md = {by:me, lv:"f", exp:String(exp)};
+      return (spOn() ? spPut("stories/"+me+"/"+ref.id, bl, {contentType:"image/jpeg", customMetadata:md}).then(function(){ return true; }, function(){ return false; }) : Promise.resolve(false)).then(function(viaSt){
+        var b = fbDb.batch(); if(viaSt){ d.st = 1; STSP[ref.id] = 1; b.set(ref, d); return b.commit(); }
+        return chImgData(bl, 1440, 0.82, 650000).then(function(r){ b.set(ref, d); b.set(ref.collection("img").doc("0"), {d:r.d}); return b.commit(); }); }); })
+      .then(function(){ if(!stOwnGet(y.id)) ST.own.unshift(y); if(y.th) CVTH[y.id] = y.th; stIdxWrite(); stRowRender(); toast("In deiner Story geteilt", false); },
+        function(e){ toast("Story konnte nicht geteilt werden"+((e && e.code)==="permission-denied" ? " (Teilen nicht erlaubt)" : ""), false); })
+; } }
 function stMarkSeen(u, x){ if(STSEEN[x.id]) return; STSEEN[x.id] = Date.now();
   var now = Date.now(); Object.keys(STSEEN).forEach(function(k){ if(now - STSEEN[k] > 3*86400000) delete STSEEN[k]; }); lsSet("rp-stseen", JSON.stringify(STSEEN));
   if(fbDb && acct.user) stCol(u).doc(x.id).collection("v").doc(acct.user.uid).set({at:now, name:(PROF && PROF.name)||""}, {merge:true}).catch(function(){}); }
@@ -260,6 +282,7 @@ function stRender(){
       "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(U.lv==="f" ? " on" : "")+"\" aria-checked=\""+(U.lv==="f")+"\" data-act=\"stlv\" data-v=\"f\"><span>Freunde</span></button>"+
       (stCreator() ? "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(U.lv==="a" ? " on" : "")+"\" aria-checked=\""+(U.lv==="a")+"\" data-act=\"stlv\" data-v=\"a\"><span>Freunde + Abonnenten</span></button>" : "")+
       (Array.isArray(FG) ? FG : []).filter(function(g){ return g.m && g.m.length; }).map(function(g){ var on = U.lv==="g" && U.g===g.id; return "<button type=\"button\" role=\"radio\" class=\"hl-chip"+(on ? " on" : "")+"\" aria-checked=\""+on+"\" data-act=\"stlv\" data-v=\"g\" data-g=\""+esc(g.id)+"\"><span>"+esc(g.n)+"</span></button>"; }).join("")+"</div>"+
+      "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"stfw\" aria-pressed=\""+(U.fw!==false)+"\"><span class=\"hl-ri\">"+ic("share")+"</span><span class=\"hl-rt\">Freunde dürfen teilen<small>In ihrer eigenen Story zeigen</small></span>"+anTgl(U.fw!==false)+"</button>"+
       "<div class=\"hl-row1\"><span class=\"hl-ri\">"+ic("clock")+"</span><span class=\"hl-rt\">Sichtbar "+stDur()+" h<small>Danach nur in deinem Archiv · Dauer in Konto › Privatsphäre</small></span></div></div>";
   }
   var first = el.hidden; el.innerHTML = top+"<div class=\"stpg-body st-card\">"+h+"</div><input id=\"stFile\" type=\"file\" accept=\"image/*\" hidden>";
@@ -287,6 +310,7 @@ function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.use
   if(U.lv==="g" && !g){ toast("Wähle eine Gruppe", false); return; }
   var pl = U.pl ? {n:U.pl.n, c:U.pl.c, la:U.pl.la, lo:U.pl.lo, addr:U.pl.addr||""} : null;
   var tx = String(U.tx||"").trim().slice(0, 200); if(ugcStop(tx)) return; var d = {by:me, lv:U.lv, at:now, tx:tx, exp:stTs(exp), th:U.th||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
+  if(U.fw===false) d.fw = false;
   if(g) d.to = g.m.slice(0, 200);
   var tgs = (U.tg || []).slice(0, 20); if(tgs.length) d.tg = tgs;
   var x = {id:ref.id, tx:tx, by:me, lv:U.lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};
@@ -324,6 +348,7 @@ function stAct(a, t){
     case "sttrippick": stTripPick(t.getAttribute("data-k")); break;
     case "stplopen": if(STED){ STED.plOpen = !STED.plOpen; stRender(); } break;
     case "stplset": if(STED){ var v = t.getAttribute("data-v"); STED.pl = v==="" ? null : stPlaces(STED.plq)[+v] || null; STED.plOpen = false; stRender(); } break;
+    case "stfw": if(STED){ STED.fw = STED.fw===false; stRender(); } break;
     case "stlv": if(STED){ STED.lv = t.getAttribute("data-v"); STED.g = t.getAttribute("data-g") || ""; stRender(); } break;
     case "stpost": stPost(); break;
     case "sthladd": stHlAdd(t.getAttribute("data-s"), t.getAttribute("data-v")); break;
