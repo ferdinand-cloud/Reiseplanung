@@ -66,7 +66,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 
 | Element | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
-| 3D-Ansicht | Karte kippen an/aus | `20` · k23d · G | ✅ |
+| 3D-Ansicht | Karte kippen an/aus | `20` · k23d · G | ✅ Symbol gefaltete Karte wie Web, obere Knöpfe gleich breit (16.12.) |
 | Schloss an 3D | 3D sperren (Kippen mit Fingern aus) | `20` · k23dlock · C | ✅ kleines Schloss am 3D-Knopf (blau = gesperrt), `MLNMapView.allowsTilting` aus (`KartenEbenenBlatt.schloss`) |
 | Tagesroute | alle Stopps des Tages ins Bild | `20` · k2fit · C | ✅ |
 | Privatsphäre | Standort kurz verbergen (Geist) | `20` · k2ghost · C | ✅ `Karte/KartenTeile.swift` (Schalter „Privatsphäre“, Symbol eye.slash, nur angemeldet; Meldung unten wie Web) |

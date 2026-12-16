@@ -915,10 +915,13 @@ struct KartenEbenenBlatt: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .top) {
-                        schalter("view.3d", "3D-Ansicht", Binding(get: { dreiD }, set: { an in dreiD = an; steuerung?.dreiD(an) }), grund: Farbe.feld)
+                        // gleich breite Spalten wie Web (.k2tools flex:1); Symbol 3D wie Web: gefaltete Karte (Abgleich 16.12.)
+                        schalter("map", "3D-Ansicht", Binding(get: { dreiD }, set: { an in dreiD = an; steuerung?.dreiD(an) }), grund: Farbe.feld)
                             .overlay(alignment: .top) { schloss }
+                            .frame(maxWidth: .infinity)
                         if tag != nil, let tagesroute {
                             werkzeug("scope", "Tagesroute") { schliessen(); tagesroute() }
+                                .frame(maxWidth: .infinity)
                         }
                         // Privatsphäre-Modus (Web ghostBtn/k2ghost): nur angemeldet; an = Standort mit niemandem teilen
                         if freunde {
