@@ -41,7 +41,9 @@ struct OrtBlatt: View {
                         TaviKnopf(kontext: .ort(ort.name), groesse: 32, mitBlase: false)   // Ortskarte hat keinen Anlass; Popover aus der Leiste sitzt unter iOS 26 falsch
                     }
                     ToolbarItem(placement: .topBarTrailing) {
+                        // dunkles × wie alle Bereiche (OFFENE-FRAGEN: Glasknopf mit dunklem ×), nicht in App-Farbe
                         Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                            .tint(Farbe.text)
                     }
                     // Name steht groß im Kopf (wie Web) – oben nicht doppelt
                     ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
@@ -75,6 +77,7 @@ struct OrtInhalt: View {
     var imChat: (() -> Void)? = nil
     @Environment(\.dismiss) private var schliessen
     @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @Environment(\.stationBei) private var stationBei
 
     struct GruppierenTag: Identifiable { let id: String }
 
@@ -105,6 +108,10 @@ struct OrtInhalt: View {
                 HStack(alignment: .top, spacing: 10) {
                     fotoKachel
                     angaben
+                }
+                // ÖPNV in der Nähe (Web stationLine): nur in Ortskarten der Karte, nächste gezeichnete Station
+                if echterOrt, let la = ort.breite, let lo = ort.laenge, let s = stationBei?(la, lo) {
+                    StationZeile(h: s.0, meter: s.1)
                 }
                 if bearbeiter == nil, let n = aktuell.notiz(ort.id) {
                     Insel { Text(n).font(.system(size: 15)).foregroundStyle(Farbe.text).padding(16) }
@@ -249,7 +256,10 @@ struct OrtInhalt: View {
                 inhalt
             }
             if let m = bearbeiter, echterOrt {
+                // Web: Sichtbarkeit leise grau neben der Tag-Kapsel, nicht in App-Farbe
                 SichtbarkeitKnopf(modell: m, ort: ort.unterortVon ?? ort.id)
+                    .font(.system(size: 15))
+                    .tint(Farbe.leise)
             }
             Spacer(minLength: 0)
         }

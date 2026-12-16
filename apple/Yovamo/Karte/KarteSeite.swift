@@ -780,10 +780,11 @@ struct KarteSeite: View {
     }
 
     private var tagKurz: String {
-        guard let t = tag, let tg = modell.reise?.tage.first(where: { $0.schluessel == t }), let d = tg.datum else { return "Alle Tage" }
-        let stil = Date.FormatStyle(date: .omitted, time: .omitted, locale: Locale(identifier: "de_DE"),
-                                    timeZone: TimeZone(identifier: "UTC")!).weekday(.abbreviated).day()
-        return d.formatted(stil)
+        // Web kv-day: „So 13.“ (Wochentag ohne Punkt), bei allen Tagen „Alle“
+        guard let t = tag, let tg = modell.reise?.tage.first(where: { $0.schluessel == t }), let d = tg.datum else { return "Alle" }
+        let basis = Date.FormatStyle(date: .omitted, time: .omitted, locale: Locale(identifier: "de_DE"), timeZone: TimeZone(identifier: "UTC")!)
+        let wt = d.formatted(basis.weekday(.abbreviated)).replacingOccurrences(of: ".", with: "")
+        return "\(wt) \(d.formatted(basis.day()))."
     }
 
     // MARK: Links: Tageslinie
@@ -963,8 +964,10 @@ private struct KartenBlaetterInnen: ViewModifier {
             }
             .sheet(item: seite.ortBlattBindung, onDismiss: { seite.auswahlBindung.wrappedValue = nil }) { a in
                 if let r = seite.reiseModell.reise {
+                    let st = seite.steuerung
                     OrtSeiten(reise: r, ort: a.ort, tag: a.tag) { id in seite.ortGewechselt(id) }
                         .environment(seite.reiseModell)
+                        .environment(\.stationBei, seite.istBeobachter ? nil : { la, lo in st.naechsteHaltestelle(breite: la, laenge: lo) })
                         .bereich(karteFrei: true)
                 }
             }

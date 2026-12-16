@@ -317,10 +317,12 @@ struct TagesLinie: View {
             if stopps.count > ab + zeigen.count { blaettern("+\(stopps.count - ab - zeigen.count)", hoch: false) }
             if !unterwegs {
                 Button(action: hinzufuegen) {
+                    // Web kv-add: „+“ im hellgrauen Kreis wie die Tageskreise
                     Image(systemName: "plus")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Farbe.leise)
                         .frame(width: 30, height: 30)
+                        .background(Farbe.feld, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Ort hinzufügen")
