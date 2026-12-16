@@ -38,7 +38,7 @@ final class ChatAblaufTests: XCTestCase {
         von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
-    private func zeile(_ name: String) -> XCUIElement { app.staticTexts[name].firstMatch }
+    private func zeile(_ name: String) -> XCUIElement { app.descendants(matching: .any)[name].firstMatch }
 
     /// nach dem Zurück: Ziel-Seite steht, kein Chat mehr offen – auch nicht nach einer Weile (Doppelt-Öffnen)
     private func pruefeZurueck(auf titel: String, _ was: String) {
@@ -134,5 +134,31 @@ final class ChatAblaufTests: XCTestCase {
         sleep(1); bild("chat-0-verlauf")
         let m = app.staticTexts["Samstag passt perfekt"].firstMatch
         if m.waitForExistence(timeout: 3) { m.press(forDuration: 1.0); sleep(1); bild("chat-1-nachricht-halten") }
+    }
+
+    /// Halten + Ziehen sortiert die fixierten Kreise um (Web chFd*, FixierteReihe.swift)
+    func testFixierteUmsortieren() {
+        let a = app.descendants(matching: .any)["fixiert-g_lissabon"].firstMatch
+        let b = app.descendants(matching: .any)["fixiert-u2_u_me"].firstMatch
+        XCTAssertTrue(a.waitForExistence(timeout: 4) && b.exists, "fixierte Kreise fehlen")
+        let links = a.frame.minX < b.frame.minX ? a : b
+        let rechts = links == a ? b : a
+        let linksId = links.identifier
+        bild("fixiert-0-vorher")
+        links.press(forDuration: 0.9, thenDragTo: rechts, withVelocity: .slow, thenHoldForDuration: 0.6)
+        sleep(2)
+        bild("fixiert-1-nachher")
+        let l2 = app.descendants(matching: .any)[linksId].firstMatch
+        let r2 = app.descendants(matching: .any)[rechts.identifier].firstMatch
+        XCTAssertGreaterThan(l2.frame.minX, r2.frame.minX, "Umsortieren per Halten + Ziehen hat nicht gewirkt")
+    }
+
+    /// Halten auf einen fixierten Kreis zeigt Vorschau und Menü (nicht die ganze Zeile)
+    func testFixiertHalten() {
+        let a = app.descendants(matching: .any)["fixiert-g_lissabon"].firstMatch
+        XCTAssertTrue(a.waitForExistence(timeout: 4))
+        a.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Nicht mehr fixieren"].waitForExistence(timeout: 3), "Halten-Menü erscheint nicht")
+        bild("fixiert-2-halten")
     }
 }

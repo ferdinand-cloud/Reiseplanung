@@ -126,7 +126,7 @@ struct ChatListe: View {
     @State private var loeschenFrage: Chat?
     @State private var leerenFrage: Chat?
     @State private var mehr: Chat?
-    @State private var infoZiel: String?
+    @Environment(\.chatOeffnen) private var oeffnen
     /// Filter-Kapseln unter der Suche (Vorschlag 3, Ferdinand 14.12.2026)
     @State private var filter: ChatLogik.Filter = .alle
 
@@ -184,7 +184,7 @@ struct ChatListe: View {
                             ForEach(f) { zeile($0) }
                         } else {
                         if !l.fixiert.isEmpty {
-                            FixierteChats(chats: l.fixiert, modell: modell, reisen: reisen, loeschen: { loeschenFrage = $0 })
+                            FixierteReihe(chats: l.fixiert, modell: modell, reisen: reisen, oeffnen: { oeffnen?(.chat($0)) }, loeschen: { loeschenFrage = $0 })
                                 .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
                                 .listRowSeparator(.hidden)
                         }
@@ -221,14 +221,13 @@ struct ChatListe: View {
             ChatMehrBlatt(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen)) { wahl in
                 mehr = nil
                 switch wahl {
-                case .info: infoZiel = c.id
+                // als Wert auf den Pfad (vorher navigationDestination(item:): Ansichts-Ziele neben dem Pfad lassen SwiftUI
+                // beim nächsten Wert-Push alles neu schieben, 16.12.2026)
+                case .info: oeffnen?(.info(c.id))
                 case .leeren: leerenFrage = c
                 case .loeschen: loeschenFrage = c
                 }
             }
-        }
-        .navigationDestination(item: $infoZiel) { cid in
-            GespraechAnsicht(cid: cid, modell: modell, reisen: reisen, infoBeimStart: true)
         }
         .confirmationDialog("Chat leeren?", isPresented: Binding(get: { leerenFrage != nil }, set: { if !$0 { leerenFrage = nil } }),
                             titleVisibility: .visible, presenting: leerenFrage) { c in
@@ -420,72 +419,7 @@ struct ChatZeile: View {
     }
 }
 
-/// Fixierte Chats (bis zu 3) als runde Bilder in einer Reihe (68 pt)
-struct FixierteChats: View {
-    let chats: [Chat]
-    let modell: ChatModell
-    let reisen: [ReiseKopf]
-    var loeschen: (Chat) -> Void = { _ in }
-    @Environment(\.chatOeffnen) private var oeffnen
-
-    var body: some View {
-        ScrollView(.horizontal) {
-        HStack(alignment: .top, spacing: 20) {
-            ForEach(chats) { c in
-                // Tippen statt NavigationLink/Button: mehrere Links in EINER Listenzeile lösen beim Tippen alle aus
-                // (man sah den letzten, Zurück führte zum davor), .borderless wird bei „Tastenformen“ unterstrichen
-                // (Ferdinand 14.12.2026, Fehlerprotokoll).
-                VStack(spacing: 6) {
-                        ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 68)
-                            .overlay(alignment: .topTrailing) {
-                                if modell.ungelesen(c) {
-                                    Circle().fill(Farbe.akzent).frame(width: 14, height: 14)
-                                        .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2))
-                                }
-                            }
-                        Text(modell.titel(c, reisen: reisen))
-                            .font(.caption)
-                            .foregroundStyle(Farbe.text)
-                            .lineLimit(1)
-                            .frame(width: 80)
-                    }
-                    .contentShape(.rect)
-                    .onTapGesture { oeffnen?(.chat(c.id)) }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                .contextMenu {
-                    // Umsortieren hier statt Halten+Ziehen: .draggable in einer Listenzeile hebt die GANZE Zeile an
-                    // (Ferdinand 14.12.2026, Fehlerprotokoll). Reihenfolge privat in chcfg pin wie chFdSave.
-                    if let i = chats.firstIndex(where: { $0.id == c.id }), chats.count > 1 {
-                        if i > 0 {
-                            Button("Nach links", systemImage: "arrow.left") { schieben(c, zu: chats[i - 1]) }
-                        }
-                        if i < chats.count - 1 {
-                            Button("Nach rechts", systemImage: "arrow.right") { schieben(c, zu: chats[i + 1]) }
-                        }
-                        Divider()
-                    }
-                    ChatMenue(chat: c, modell: modell, loeschen: { loeschen(c) })
-                } preview: {
-                    ChatHaltenVorschau(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen))
-                }
-            }
-        }
-        .padding(.vertical, 4)
-        .containerRelativeFrame(.horizontal)
-        }
-        // Eigene (waagrechte) Scrollfläche statt nackter Listenzeile: sonst behandelt die Liste die Zeile als Ganzes –
-        // Antippen färbte die ganze Zeile grau, Halten zeigte keine Vorschau (Halten ging an die Zeile/das Ziehen,
-        // Ferdinand 14.12.2026). In der eigenen Fläche bekommen Kreise Tippen, Halten-Vorschau und Ziehen selbst.
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollIndicators(.hidden)
-    }
-
-    private func schieben(_ c: Chat, zu z: Chat) {
-        let neu = ChatEinstellen.verschieben(chats.map(\.id), von: c.id, zu: z.id)
-        withAnimation(.spring(duration: 0.3)) { modell.fixiertSortieren(neu) }
-    }
-}
+// Fixierte Chats: FixierteReihe.swift (UIKit, Halten = Vorschau, Halten + Ziehen = Umsortieren)
 
 /// Eigener Knopfstil für Kreise und Kapseln: leicht dunkler beim Drücken. Mit .borderless/.plain unterstreicht iOS
 /// bei eingeschalteten „Tastenformen“ (Bedienungshilfen) Text und Buchstaben im Knopf (Ferdinand 14.12.2026)

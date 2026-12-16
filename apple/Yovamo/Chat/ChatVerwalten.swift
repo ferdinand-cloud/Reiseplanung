@@ -30,6 +30,8 @@ extension ChatModell {
             }
         }
         lokal[cid] = e
+        // Vorschau/Oberflächentests ohne Firebase: nur lokal (sonst Absturz beim Zugriff auf Firestore)
+        guard FirebaseStart.an else { return }
         db.collection("chcfg").document(ich).collection("c").document(cid).setData(d, merge: true) { [weak self] f in
             guard f != nil else { return }
             MainActor.assumeIsolated {
