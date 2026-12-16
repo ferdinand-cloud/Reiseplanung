@@ -394,6 +394,8 @@ struct KompakterPlan: View {
     var ohneWeg: Set<String> = []
     /// Insel schließen (wächst aus der Tagesleiste, Web kvPlan)
     var schliessen: () -> Void = {}
+    /// Etappe aufgeklappt (a, b) bzw. wieder zu (nil): Karte zeigt die Etappe bzw. den Tag (Web legsel: fitPoints/fitDay)
+    var etappeGewaehlt: ((Ort, Ort)?) -> Void = { _ in }
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @State private var offen: String?
     /// Halten + Ziehen (Web: Anheben 0,3 s, Leuchtring, Finger folgt; Herausziehen = Menü an der Zeile)
@@ -662,7 +664,11 @@ struct KompakterPlan: View {
             VStack(alignment: .leading, spacing: 6) {
                 Button {
                     // Unterwegs: Etappen-Menü als Bereich von unten (Web kvlegm → openLegModes); Planen: Umschalter aufklappen
-                    if unterwegs { verbindungen(a, b) } else { withAnimation(Bewegung.bereich) { offen = offen == key ? nil : key } }
+                    if unterwegs { verbindungen(a, b) } else {
+                        let neu: String? = offen == key ? nil : key
+                        withAnimation(Bewegung.bereich) { offen = neu }
+                        etappeGewaehlt(neu == nil ? nil : (a, b))
+                    }
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: Self.symbol(art)).font(.system(size: 11))

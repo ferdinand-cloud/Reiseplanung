@@ -768,6 +768,16 @@ struct KarteSeite: View {
         }
     }
 
+    /// Etappe im kompakten Plan aufgeklappt (Web legsel): von, nach und Wegpunkte ins Bild; zugeklappt wieder alle Stopps
+    func etappeZeigen(_ e: (Ort, Ort)?, tag k: String) {
+        guard let e else { allesZeigen(); return }
+        let a = e.0, b = e.1
+        let v = modell.reise?.wegpunkte(tag: k, nach: b.id) ?? []
+        let p = [a, b].compactMap { o in o.breite.flatMap { la in o.laenge.map { CLLocationCoordinate2D(latitude: la, longitude: $0) } } }
+            + v.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
+        if p.count > 1 { steuerung.zeigen(p) }
+    }
+
     /// Alle Stopps (des Tags) ins Bild (Web: k2Fit)
     func allesZeigen() {
         if let c = lageKamera { steuerung.kameraSetzen(c); return }
@@ -893,7 +903,8 @@ struct KarteSeite: View {
                                   },
                                   melden: { m in meldung = m },
                                   dauer: wegeModell.sekunden, ohneWeg: wegeModell.fehlgeschlagen,
-                                  schliessen: { planOffen = false })
+                                  schliessen: { planOffen = false },
+                                  etappeGewaehlt: { e in etappeZeigen(e, tag: t) })
                         .environment(modell)
                         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 26))
                         .padding(.leading, 12)

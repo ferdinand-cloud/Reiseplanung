@@ -93,7 +93,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Element | Web | iPhone |
 | --- | --- | --- |
 | Verkehrsmittel wählen | `15` · openLegModes · T | ✅ `EtappenMenue` |
-| Etappe auf der Karte hervorheben | `18` · legsel · C | ⚠️ prüfen |
+| Etappe auf der Karte hervorheben | `18` · legsel · C | ✅ 16.12. Karte › kompakter Plan: Etappe aufklappen zeigt Start, Ziel und Wegpunkte im Bild, zuklappen wieder den Tag (`KarteSeite.etappeZeigen`); eigene Hervorhebung der Linie fehlt (Web zeichnet sie auch nicht anders) |
 | ÖPNV-Wegbeschreibung mit Umstiegen + Alternativen | `14`/`11` · legopen/legalt · T | ⚠️ siehe 02 (Haupt-Thread) |
 | Rad mit Leihrad-Stationen | `16` · bikeRoute · T | ✅ 16.12. `LeihradEtappe` unter Rad-Etappen (Tagesplan und aufgeklappte Etappe im kompakten Plan): „System · ca. n min inkl. Wege zur Station“, **Rad holen** (nächste Station mit Rad bis 900 m, Weg zu Fuß, Live-Stand) und **Rad abgeben** (nächste mit Platz), sonst „Kein … in der Nähe“ (Kern `Leihrad.paar/dauer/verfuegbar` wie cbPair/cbAvail). Weg auf der Karte bleibt der Radweg von Stopp zu Stopp |
 | Vorschläge auf dem Weg (Stern) | `07` · sugopen · C | ⚠️ Karte › kompakter Plan › Etappe aufklappen › Stern (nur zu Fuß, Zahl naher gemerkter Orte): Bereich mit Reitern Gemerkt/Öffentlich (Overpass), Kategorien, „+“ plant vor dem Ziel ein (`WegVorschlaegeBlatt`, 16.12.); Reiter „Gemerkt in Zielen“/„Freunde“ fehlen |
