@@ -15,6 +15,7 @@ Legende und Pflicht zum Nachpflegen: [../FUNKTIONEN.md](../FUNKTIONEN.md). Stand
 | Logo-Start | Vollbild, Logo auf Grün-Blau | Verdeckt das halbfertige Gerüst; verschwindet, sobald das erste echte Bild steht (`splashOff`, 0,42 s Ausblenden). Die Ladeanzeige (`GATELOAD`) sieht gleich aus, damit nichts springt. | `19b-willkommen.js` · splashOff · C | ✅ Startbildschirm (Info.plist `UILaunchScreen`: Grund `StartGrund`, Bild `logo-start`) und danach `LogoStart` mit gleichem Logo + „Yovamo“, bis die Anmeldung geprüft ist (`App/YovamoApp.swift`) |
 | Laden nach Anmeldung | Anmeldefenster mit Ladeanzeige | Solange `acct.boot` (Reisen kommen noch): Anmeldefenster bleibt mit Ladeanzeige stehen; spätestens nach `BOOTMAX` still beendet. | `09-profil.js` · renderGate/bootDone · C | ✅ 16.12.: Logo-Start bleibt über den Hauptseiten stehen, bis die Reisen da sind (höchstens 8 s statt 45 s, `Hauptseiten` + `LogoStart(mitName:)`), dann blendet er aus |
 | Ohne Firebase-Datei | – | – (gibt es im Web nicht) | – | ✅ `OhneKonfiguration` (nur Testbau) |
+| Vorladen nach dem Start | – (unsichtbar) | Web lädt Chats, Freunde und Entdecken beim Start mit (ein Skript, alle Seiten zugleich). | `08`/`22` · chWatch beim Start · C | ✅ 16.12.: 1,2 s nach dem Start leise Chat-Übersicht (auch Zahl am Reiter Chats), Sperrliste, Freunde, 1,5 s später Entdecken; Verläufe der 8 neuesten Chats in den Zwischenspeicher (liegt der Verlauf schon auf dem Gerät, nur neuere Nachrichten), Vorschaubilder im Hintergrund entpackt. Erstes Öffnen von Chats/Chat/Entdecken ohne Wartezeit (`Leistung/Vorladen.swift`, `.vorladen(uid:)` in `Hauptseiten`) |
 
 ## 1.2 Anmeldung (Anmeldefenster `#gate`)
 
@@ -72,7 +73,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 | 2 | Besucht | Liste mit Punkten | `navlist` | Besucht-Liste (Orte/Highlights/Fotos) | G | ⚠️ Knopf in der Karte statt Reiter (Entscheidung 13.12. 16:31) – `Karte/BesuchtListe.swift` |
 | 3 | Entdecken | Kompass | `navdisc` | Entdecken-Seite | G | ✅ Reiter |
 | 4 | Suche | Lupe (nie gefüllt) | `navsrch` | Suche-Seite | G | ✅ Reiter „Suchen“ in der Mitte (Karte · Entdecken · Suchen · Chats · Profil, Ferdinand 14.12.; ohne `role: .search`, weil iOS 26 die Suche sonst fest als Kreis ganz rechts setzt); Tastatur erst beim Tipp ins Suchfeld oben, nicht beim Öffnen (Ferdinand 14.12.) |
-| 5 | Chats | Sprechblase + Zahl ungelesen (`#chBadge`) | `navchat` | Chat-Übersicht | G | ✅ `.badge(ChatModell.shared.ungelesenAnzahl)` (`Haupt/Hauptseiten.swift`) |
+| 5 | Chats | Sprechblase + Zahl ungelesen (`#chBadge`) | `navchat` | Chat-Übersicht | G | ✅ `.badge(ChatModell.shared.ungelesenAnzahl)` (`Haupt/Hauptseiten.swift`); stimmt seit 16.12. schon vor dem ersten Öffnen der Chats (Vorladen) |
 | 6 | Mitteilungen | Glocke + Zahl (`#bellN`) | `bell` | Mitteilungen-Seite; blendet laufende Meldung aus | G | ⚠️ Glocke im Profil, Zahl als Badge am Profil-Reiter (Entscheidung 13.12.) |
 | 7 | Profil | eigenes Profilbild (`#tbAv`) | `navprof` | eigenes Profil | G | ✅ Profilbild bzw. Anfangsbuchstabe im Reiter (`Profil/ProfilReiterBild.swift`), Personensymbol bis zum Laden |
 

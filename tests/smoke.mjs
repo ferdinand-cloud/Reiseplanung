@@ -11555,6 +11555,26 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   ok(await rp(`chStoryRef({from:"u1", sr:{o:"u_me", th:"x"}}).indexOf("Antwort auf deine Story") > -1`), "Chat zeigt Story-Antwort nicht");
   await rp(`stClose(true); true`);
   ok(await rp(`$("stV").hidden && document.querySelector("#stRowBox [data-u=u1]").closest(".st-c").classList.contains("seen")`), "Nach Ansehen nicht als gesehen markiert");
+  // Herz bleibt nach Schließen/Öffnen (16.12.2026): erst aus dem Zwischenspeicher, dann vom Server (v/{ich}.lk)
+  await page.tap("#stRowBox [data-u=u1]"); await page.waitForTimeout(300);
+  ok(await rp(`$("stV").querySelector(".stv-lk").classList.contains("on")`), "Herz nach erneutem Öffnen weg");
+  await rp(`stClose(true); STLK = {}; window.__c0 = fbDb.collection;
+    var wc = function(c, k){ var d0 = c.doc; c.doc = function(i){ var x = d0.apply(c, arguments); if(k==="v") x.get = function(){ return Promise.resolve({exists:true, data:function(){ return {lk:true, at:1}; }}); };
+      if(x.collection){ var c1 = x.collection; x.collection = function(n){ return wc(c1.apply(x, arguments), n); }; } return x; }; return c; };
+    fbDb.collection = function(n){ return wc(__c0(n), n); }; true`);
+  await page.tap("#stRowBox [data-u=u1]"); await page.waitForTimeout(300);
+  ok(await rp(`$("stV").querySelector(".stv-lk").classList.contains("on") && $("stV").querySelector(".stv-lk").getAttribute("aria-pressed")==="true"`), "Herz vom Server nicht übernommen");
+  await rp(`stClose(true); fbDb.collection = __c0; true`);
+  // Herz an eigener Story → Mitteilung beim Besitzer
+  ok(await rp(`var L = []; ntUid = ntUid || "u_nt"; acct.user = acct.user || {uid:"u_me"}; var me = acct.user.uid, cb = null; lsSet("rp-stlk-"+me, "1000"); var c0 = fbDb.collection;
+    var wc = function(c, k){ if(k==="v") c.where = function(){ return {onSnapshot:function(f){ cb = f; return function(){}; }}; }; var d0 = c.doc; c.doc = function(i){ var x = d0.apply(c, arguments);
+      if(x.collection){ var c1 = x.collection; x.collection = function(n){ return wc(c1.apply(x, arguments), n); }; } return x; }; return c; };
+    fbDb.collection = function(n){ return wc(c0(n), n); };
+    ST.own = [{id:"so1", by:me, exp:Date.now()+3600e3, at:Date.now()}]; stLkWatch(); fbDb.collection = c0;
+    var n0 = NT.items.length; cb && cb({docChanges:function(){ return [{type:"added", doc:{id:"u1", data:function(){ return {lk:true, at:Date.now(), name:"Anna"}; }}}]; }});
+    stLkStop(); ST.own = []; !!cb`), "Kein Beobachter auf Herzen der eigenen Story");
+  await page.waitForTimeout(150);
+  ok(await rp(`NT.items.some(function(x){ return x.id==="stlk:so1:u1" && x.st==="so1" && / gefällt deine Story$/.test(x.text); })`), "Keine Mitteilung „gefällt deine Story“: "+JSON.stringify(await rp(`NT.items.slice(0, 3)`)));
   // Erstellen: Bereich von unten, Reiter, Foto aus der Mediathek, Teilen
   await page.tap("#stRowBox .st-plus"); await page.waitForTimeout(650);
   ok(await rp(`var r = $("stPop").getBoundingClientRect(); !$("stPop").hidden && r.left===0 && r.top===0 && r.width===innerWidth && r.height===innerHeight && $("stPop").querySelectorAll(".st-tabs button").length===2 && $("stPop").querySelector("[data-act=stpost]").disabled`), "Neue Story: keine Vollbildseite");

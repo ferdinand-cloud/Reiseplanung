@@ -24,6 +24,16 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Ursache (Code):** Es gibt zwei unabhängige Standort-Wege: „Standort mit Mitreisenden“ (`trips/{id}/loc/{uid}`, Web `drawLocs` lila Kreis r 13, iPhone Marke `r|…`) und „Standort mit Freunden“ (`loc`, Web `frlDraw` Profilbild r 17, iPhone Marke `f|…`). Ist der Freund zugleich Mitreisender der laufenden gemeinsamen Reise (die beiden Testkonten sind das), sendet sein Gerät auf beiden Wegen, und beide Ebenen zeichnen ihn – ohne voneinander zu wissen (`13-kartenpunkte.js`: `drawLocs() + frlDraw()`; iPhone `KarteSeite.marken`). Daher zwei Zeichen an derselben Stelle in zwei Größen.
 **Lösung:** Eine Person nur einmal: steht sie schon als Mitreisende (frisch, ≤ 45 Min.) auf der Karte, lässt die Freunde-Ebene sie weg (Web `frlDraw` überspringt Personen aus `LOCMK`; iPhone `FreundeStandort.gruppen(ohne:)` mit den sichtbaren Mitreisenden, gleiche Liste auch für Antippen). **Commit:** main v1133 + Zweig iphone/haupt. **Test:** „Standort mit Freunden: Mitreisender, der auch als Freund teilt, nur einmal auf der Karte“.
 
+## 16.12.2026 · iPhone-App: Seiten sind beim ersten Öffnen langsam (erster Tipp auf „Chats“, erstes Öffnen eines Chats)
+
+**Meldung:** Ferdinand 16.12. 18:26: „App ist generell relativ langsam – vor allem, wenn man Sachen zum ersten Mal aufmacht“, 18:27: „nicht beim Öffnen der App, sondern wenn man das erste Mal auf Chats klickt oder das erste Mal auf einen Chat“.
+**Ursache (Code, Apple-/Firebase-Doku):**
+1. Apples `TabView` baut einen Reiter erst beim ersten Antippen. `ChatModell.starten` hing am `.task` der `ChatSeite` – die Firestore-Abfragen (`chats`, `chread`, `chcfg`, je Person `profiles`) begannen also erst beim ersten Tipp auf „Chats“. Nebenfund: die Zahl ungelesener Chats am Reiter blieb bis dahin 0.
+2. Ein nie geöffneter Chat hat keinen Verlauf im Firestore-Zwischenspeicher; der Horcher (`limit(toLast: 100)`) liefert dann erst nach einer Server-Runde (Firestore gibt einen leeren Zwischenstand nicht aus).
+3. Bilder wurden auf dem Haupt-Thread entpackt: `ChatPersonen.uebernehmen` (Base64 + Verkleinern je Profil), `DatenBild` (Base64 im `body` jeder Bild-Nachricht), `FotoLader` (Datei lesen und `UIImage(data:)` im MainActor-Task; `UIImage(data:)` entpackt erst beim ersten Zeichnen, ebenfalls auf dem Haupt-Thread).
+Nicht nachgemessen am Gerät (Cloud ohne Mac/iPhone): Messpunkte in der Konsole (Kategorie „Leistung“) zeigen künftig „Vorladen beginnt“, „Chat-Verläufe vorgeladen“, „Chat-Verlauf da nach … ms, aus Zwischenspeicher: …“.
+**Lösung:** `Leistung/Vorladen.swift`: 1,2 s nach dem Start Chats, Sperrliste, Freunde, danach Entdecken vorladen; Verläufe der 8 neuesten Chats mit derselben Abfrage in den Zwischenspeicher und als geladenen Verlauf ablegen (liegt schon einer auf dem Gerät, nur Nachrichten nach der letzten gespeicherten = kleine Lesekosten), Vorschaubilder vorbereiten. Entpacken immer im Hintergrund mit `preparingForDisplay()`/`preparingThumbnail` (`ChatBilder.vorbereiten`, `DatenBild`, `FotoLader`, Profilbilder im Chat über `FotoLader`). Nebenfund behoben: Profilbilder im Chat lasen nur das alte Feld `photo`, nicht `photoSt` (Storage) – neue Profilbilder fehlten im Chat. Firestore-Indizes für den Zwischenspeicher selbst anlegen lassen (`enableIndexAutoCreation`).
+**Commit:** Zweig iphone/schneller 16.12. **Test:** `YovamoTests/LeistungTests`.
 ## 16.12.2026 · iPhone-App: untere Leiste nach links verschoben und schmaler („Karte“ am linken Rand, rechts Lücke) (Ferdinand, echtes iPhone, Profil)
 
 **Meldung:** Ferdinand 16.12. 18:25 (Bild): Leiste im Profil nicht mittig, „Karte“ klebt links, rechts Lücke.
@@ -1345,3 +1355,22 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache (vermutet, aus dem Ablauf): das Blatt wird gesetzt, während die Wisch-Knöpfe der Zeile noch zufahren; iOS verwirft die Darstellung dann.
 - Lösung: „Mehr“ setzt das Blatt erst nach 350 ms (ChatSeite.swift, iphone/chat).
 - Test: `testWischenLinksMehr`.
+
+## 16.12.2026 – iPhone-App: Neue Story – Tastatur lässt sich nicht schließen, Bild nicht groß
+- Symptom (Ferdinand am iPhone, 19:29): Nach „Text hinzufügen“ und Eingabe geht die Tastatur nicht mehr weg, man kommt aus dem Feld nicht heraus. Außerdem lässt sich das gewählte Foto im Story-Menü nicht mehr groß anzeigen, um Text darauf zu setzen.
+- Ursache: Das Textfeld ist mehrzeilig (`axis: .vertical`), Return fügt dort eine Zeile ein statt zu schließen; die Liste hatte weder „Fertig“ über der Tastatur noch Schließen beim Ziehen. Die Vorschau war ein reines Bild ohne Tipp-Aktion (Web: ebenso nur kleine Vorschau `.st-prev`).
+- Lösung: „Fertig“ über der Tastatur + `.scrollDismissesKeyboard(.interactively)`; Tipp auf die Vorschau öffnet `StoryEntwurfVoll` (Story im Vollbild wie beim Ansehen, „Aa“ schreibt Text direkt aufs Bild). Teilen/StoryErstellen.swift.
+- Test: `testNeueStoryTextUndVollbild` (YovamoUITests/ProfilAblaufTests).
+
+## 16.12.2026 – Story-Herz geht nach Schließen verloren, Ersteller erfährt nichts (Web + iPhone)
+- Symptom (Ferdinand): Herz an einer Story ist nach Schließen/Öffnen weg; wer die Story geteilt hat, bekommt keine Mitteilung.
+- Ursache: Das Herz wurde schon immer in `stories/{besitzer}/items/{sid}/v/{ich}.lk` gespeichert, aber die Anzeige las nur einen Zustand im Speicher der offenen Ansicht (`STV.lk` bzw. `@State herz`), nie den gespeicherten Wert. Der Besitzer sah Herzen nur in „Gesehen“, eine Mitteilung gab es nicht.
+- Lösung: Beim Öffnen `v/{ich}` lesen (Web `stLkLoad`, iPhone `StoryVerwalten.herzLaden`, Zwischenspeicher je App-Start); Besitzer beobachtet `v` mit `lk == true` seiner laufenden Stories und bekommt „… gefällt deine Story“ (Web `stLkWatch`, iPhone `MitteilungenModell.eigeneStories`, Kern `MitteilungText.storyHerz`). Regeln unverändert (Betrachter darf sein `v` lesen, Besitzer alle).
+- Test: Klicktest „Stories: Leiste …“ (Herz nach erneutem Öffnen, vom Server, Mitteilung), Kern-Test `weitereArten`.
+
+## 16.12.2026 – iPhone-App: Story nach unten schließen – dunkler Schleier fährt hinterher
+- Symptom (Ferdinand): Beim Runterziehen ist erst das Bild weg, danach fährt ein halbtransparenter dunkler Bereich von oben nach unten weg.
+- Ursache: Nach dem Wegziehen schloss `dismiss()` das Vollbild mit der Standard-Animation; die Abdunklung (bis 10 % Rest) stand noch und fuhr als Ganzes nach unten.
+- Lösung: Abdunklung in derselben Animation wie das Bild auf 0, danach ohne Animation schließen (StoryAnsicht, FotoGalerie gleich).
+- Test: am Gerät; FALLEN §11.
+

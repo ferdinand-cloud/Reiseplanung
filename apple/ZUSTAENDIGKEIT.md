@@ -13,6 +13,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Standort mit Freunden, Startseite | `Yovamo/Standort/`, `Yovamo/Start/` (Einstieg auf der Karte als MapContent nach Absprache) | Standort und Startseite in der iPhone-App bauen | `iphone/standort` |
 | Wunschliste, Rückblick, Nachtragen, PDF | `Yovamo/Gemerkt/`, `Yovamo/Rueckblick/` | Wunschliste und Rückblick in der iPhone-App bauen | `iphone/gemerkt` |
 | Stories, Highlights, Markieren, Ankündigen | `Yovamo/Teilen/` | Stories und Ankündigen in der iPhone-App bauen | `iphone/teilen` |
+| Leistung (Vorladen, Bilder im Hintergrund) | `Yovamo/Leistung/`; kleine Eingriffe in `ChatMedien`/`ChatPersonen`/`GespraechModell`/`FotoLader`/`Hauptseiten` (16.12.) | Seiten der iPhone-App beim ersten Öffnen schneller | `iphone/schneller` |
 
 Regeln:
 - Nur in den eigenen Ordnern ändern. Neue Kern-Logik als **neue Datei** in `Kern/Sources/YovamoKern/` mit eigenem Namen (z. B. `Chat….swift`) plus Tests in `Kern/Tests/`; bestehende Kern-Dateien, `project.yml` (z. B. neue Firebase-Produkte) und `Yovamo/Haupt/` nur nach Absprache mit dem Haupt-Thread.

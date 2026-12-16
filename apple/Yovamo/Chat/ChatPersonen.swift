@@ -39,12 +39,24 @@ final class ChatPersonen {
         p.geloescht = (f["deleted"] as? Bool) ?? false
         p.lesen = ((f["pv"] as? [String: Any])?["rd"] as? Bool) != false
         p.online = ((f["pv"] as? [String: Any])?["on"] as? Bool) != false
-        let foto = (f["photo"] as? String) ?? ""
-        if bildText[u] != foto {
+        // wie Profil(felder:): neues Profilbild in Storage (`photoSt`) hat Vorrang vor altem Base64 (`photo`)
+        let st = (f["photoSt"] as? String) ?? ""
+        let foto = st.hasPrefix("st:") ? st : ((f["photo"] as? String) ?? "")
+        let neuesBild = bildText[u] != foto
+        if neuesBild {
             bildText[u] = foto
-            p.bild = DatenURL.daten(foto).flatMap { UIImage(data: $0) }?.preparingThumbnail(of: CGSize(width: 144, height: 144))
+            if foto.isEmpty { p.bild = nil }
         }
         if personen[u] != p { personen[u] = p }
+        // Entpacken im Hintergrund über den gemeinsamen Foto-Lader (Gerätespeicher, Storage über die Regeln) –
+        // vorher lief Base64 + Verkleinern für jedes Profil auf dem Haupt-Thread (Fehlerprotokoll 16.12.2026)
+        guard neuesBild, !foto.isEmpty else { return }
+        Task { [weak self] in
+            let b = await FotoLader.shared.bild(.daten(foto), kante: 48)
+            guard let self, self.bildText[u] == foto, var q = self.personen[u] else { return }
+            q.bild = b
+            if self.personen[u] != q { self.personen[u] = q }
+        }
     }
 
     /// Bildvergleich (Vorschau): Namen ohne Firebase
