@@ -195,6 +195,8 @@ struct MapLibreKarte: UIViewRepresentable {
     var haltestelleGetippt: (Haltestelle) -> Void = { _ in }
     var leihradGetippt: (String) -> Void = { _ in }
     var bezirkGetippt: (String) -> Void = { _ in }
+    /// Länder als Fläche (Profil-Weltkarte, Web wml/wmlp): bereist grün gefüllt, geplant gestrichelt; nil = aus
+    var laender: KartenLaender?
     var kameraFertig: () -> Void = {}
     /// Leere Karte lange halten (Web lpFire, 750 ms): Lage des Fingers; nil = abgeschaltet (z. B. Welt-Ansicht)
     var langGedrueckt: ((Double, Double) -> Void)?
@@ -258,6 +260,7 @@ struct MapLibreKarte: UIViewRepresentable {
         private var oepnvAusGezeigt: Set<String> = []
         private var orteAusGezeigt: Set<String> = []
         private var bezirkeGezeigt: String?
+        private var laenderGezeigt: KartenLaender??
         private var leihradGezeigt: (Leihrad.Stand?, Bool)?
         func linienAbgleichen(_ m: MLNMapView) {
             guard stilFertig, let e = eltern else { return }
@@ -436,6 +439,10 @@ struct MapLibreKarte: UIViewRepresentable {
                     let namen = stil.layers.first { $0 is MLNSymbolStyleLayer }?.identifier
                     BezirkeEbene.abgleichen(stil, stand: e.bezirke, an: e.bezirkeZeigen, hervor: e.bezirkeHervor, unter: namen)
                 }
+            }
+            if stilFertig, let e = eltern, let stil = m.style, laenderGezeigt != .some(e.laender) {
+                laenderGezeigt = .some(e.laender)
+                LaenderEbene.abgleichen(stil, laender: e.laender, unter: stil.layers.first { $0 is MLNSymbolStyleLayer }?.identifier)
             }
             if stilFertig, let e = eltern, let stil = m.style, leihradGezeigt.map({ $0.0 != e.leihrad || $0.1 != e.leihradZeigen }) ?? true {
                 leihradGezeigt = (e.leihrad, e.leihradZeigen)
@@ -629,6 +636,7 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
         ebenenAnlegen(style)
         bezirkeGezeigt = nil
         leihradGezeigt = nil
+        laenderGezeigt = nil
         stilFertig = true
         mindestZoom(mapView)
         anwenden(mapView)
