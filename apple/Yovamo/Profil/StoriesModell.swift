@@ -18,6 +18,10 @@ nonisolated struct StoryEintrag: Identifiable, Hashable {
     /// Ankündigung als Story und Vorschaubild (Teilen-Thread)
     let an: StoryAnkuendigung?
     let vorschau: String
+    /// Teilen-Thread (16.12.2026): fw:false = Freunde dürfen nicht teilen; rp = {o, s, n} geteilte Story einer anderen Person
+    let teilbar: Bool
+    let repostVon: String, repostName: String
+    let roh: StoryRoh
 
     init(id: String, von: String, felder v: [String: Any]) {
         self.id = id
@@ -31,6 +35,11 @@ nonisolated struct StoryEintrag: Identifiable, Hashable {
         ortLage = StoryOrtLage(v["pl"])
         an = StoryAnkuendigung(v["an"])
         vorschau = v["th"] as? String ?? ""
+        teilbar = (v["fw"] as? Bool) != false
+        let rp = v["rp"] as? [String: Any]
+        repostVon = rp?["o"] as? String ?? ""
+        repostName = rp?["n"] as? String ?? ""
+        roh = StoryRoh(text: text ?? "", pl: v["pl"] as? [String: Any], reise: v["tr"] as? String ?? "", name: v["name"] as? String ?? "")
     }
 
     /// Timestamp oder Zahl → ms (`stMs`)
@@ -42,7 +51,8 @@ nonisolated struct StoryEintrag: Identifiable, Hashable {
 
     var laeuft: Bool { ablauf > Date().timeIntervalSince1970 * 1000 }
 
-    var bild: StoryBild { StoryBild(quelle: .story(von: von, story: id), text: text, ort: ort, ortLage: ortLage, um: um, ablauf: ablauf, an: an, vorschau: vorschau) }
+    var bild: StoryBild { StoryBild(quelle: .story(von: von, story: id), text: text, ort: ort, ortLage: ortLage, um: um, ablauf: ablauf, an: an, vorschau: vorschau,
+                                  teilbar: teilbar, repostVon: repostVon, repostName: repostName, roh: roh) }
 }
 
 @MainActor

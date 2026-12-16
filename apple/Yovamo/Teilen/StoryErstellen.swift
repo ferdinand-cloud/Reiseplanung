@@ -33,6 +33,8 @@ struct StoryErstellen: View {
     @State private var klein: Data?
     @State private var text = ""
     @State private var stufe = "f"
+    /// „Freunde dürfen teilen“ (Ferdinand 16.12.2026, Standard an; aus = fw:false)
+    @State private var teilen = true
     @State private var gruppe = ""
     @State private var markiert: Set<String> = []
     @State private var markieren = false
@@ -293,6 +295,7 @@ struct StoryErstellen: View {
             }
             .scrollIndicators(.hidden)
         }
+        Toggle(isOn: $teilen) { zeile("square.and.arrow.up", "Freunde dürfen teilen", "In ihrer Story erneut teilen", pfeil: false) }
         zeile("clock", "Sichtbar \(stunden) h", "Danach nur in deinem Archiv · Dauer in Konto › Privatsphäre", pfeil: false)
     }
 
@@ -441,12 +444,14 @@ struct StoryErstellen: View {
         let name = ProfilLader.shared.profil(ich)?.name ?? ""
         let f = await Self.posten(ich: ich, name: name, jpeg: gross, vorschau: "data:image/jpeg;base64," + klein.base64EncodedString(),
                                   text: String(tx.prefix(200)), stufe: stufe, markiert: Array(markiert.prefix(20)), stunden: stunden,
-                                  ort: ort?.felder, reise: ort?.reise ?? reiseName, an: an.map { Array($0.prefix(200)) })
+                                  ort: ort?.felder, reise: ort?.reise ?? reiseName, an: an.map { Array($0.prefix(200)) },
+                                  extra: teilen ? [:] : ["fw": false])
         if let f { fehler = f } else { schliessen() }
     }
 
     nonisolated static func posten(ich: String, name: String, jpeg: Data, vorschau: String, text: String, stufe: String,
-                                   markiert: [String], stunden: Int, ort: [String: Any]? = nil, reise: String = "", an: [String]? = nil) async -> String? {
+                                   markiert: [String], stunden: Int, ort: [String: Any]? = nil, reise: String = "", an: [String]? = nil,
+                                   extra: [String: Any] = [:]) async -> String? {
         let db = Firestore.firestore()
         let ref = db.collection("stories").document(ich).collection("items").document()
         let jetzt = Date().timeIntervalSince1970 * 1000
@@ -465,6 +470,8 @@ struct StoryErstellen: View {
                                 "pl": ort ?? NSNull(), "tr": reise, "name": name, "st": 1]
         if let an { d["to"] = an }
         if !markiert.isEmpty { d["tg"] = markiert }
+        // fw:false (Freunde dürfen nicht teilen), rp (Repost einer fremden Story) – Ferdinand 16.12.2026, Regeln 23
+        for (k, v) in extra { d[k] = v }
         // laufende eigene Stories im Verzeichnis behalten, neue anhängen
         let idx = db.collection("stidx").document(ich)
         var l: [[String: Any]] = []
