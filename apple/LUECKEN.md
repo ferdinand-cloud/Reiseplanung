@@ -74,4 +74,5 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Tagesrückblick hell, Web dunkel und bildschirmfüllend | `rc-*`: Tage-Kapseln, Glanz-Titel, Zeitleiste, Momente, Zitat, Nächster Tag, Wischen | neu gebaut – 0844066 |
 | [x] | Reise-Rückblick: Titel ohne wandernden Glanz | `rcShine` 6 s | gemeinsamer `RueckblickGlanz` (RueckblickTeile) |
 | [x] | Platzhalter: „Auf der Karte“ fehlte neben Gemerkt/Suche | `slotmap` | `AlternativeKarteBlatt` (PlatzhalterBlatt) |
+| [x] | Reisen-Seite: Zeile mit Koffer-Symbol, „Jetzt“-Kapsel, Städten | Status-Wort · Zeitraum · Personen | `ReiseZeile` wie `tripsPageHTML` |
 | [ ] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | braucht Haupt (`Hauptseiten`/`KarteSeite`), an Koordinator gemeldet |
