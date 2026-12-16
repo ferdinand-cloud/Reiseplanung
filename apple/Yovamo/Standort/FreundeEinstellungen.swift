@@ -74,7 +74,7 @@ struct FreundeEinstellungen: View {
             .navigationTitle("Freunde auf der Karte")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) }
             }
         }
     }
@@ -172,7 +172,7 @@ struct StandortTeilenSeite: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if let schliessen {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) }
             }
         }
         .safeAreaInset(edge: .bottom) {

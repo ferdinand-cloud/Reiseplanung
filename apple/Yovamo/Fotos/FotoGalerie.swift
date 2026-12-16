@@ -204,7 +204,8 @@ private struct Bedienung: View {
                         Text("\(nummer) von \(anzahl)").font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.7))
                     }
                     Spacer(minLength: 8)
-                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(.white) }
+                        .tint(.white)   // weißes × auf dem Foto wie Web (nicht Akzentblau)
                         .buttonStyle(.glass)
                         .buttonBorderShape(.circle)
                         .accessibilityLabel("Schließen")

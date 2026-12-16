@@ -242,7 +242,8 @@ private struct StoryPerson: View {
                         .buttonStyle(.glass)
                         .accessibilityLabel("Mehr")
                     }
-                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(.white) }
+                        .tint(.white)   // weißes × auf dem Foto wie Web (nicht Akzentblau)
                         .buttonStyle(.glass)
                 }
                 Spacer()
