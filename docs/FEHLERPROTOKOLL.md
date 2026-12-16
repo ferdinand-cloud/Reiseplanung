@@ -1272,3 +1272,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom (Ferdinand allgemein für die iPhone-App: „man kommt noch mal hinein und erst dann wieder raus“): Gefahr in jedem Stapel mit Pfad, in dem Wert-Links und Ansichts-Links gemischt sind.
 - Ursache (Apple-Doku `NavigationStack`, Hinweis des Planer-Threads): Wird ein Wert gepusht, während ein Ansichts-Link (`NavigationLink { Ziel } label:`) auf dem Stapel liegt, entfernt SwiftUI alle Ansichts-Ziele; `navigationDestination(isPresented:)` neben einem Pfad-Stapel verhält sich ähnlich. Im Profil: Einstellungen › App und Karte › Offline/Gerätezugriff, Hilfe › Feedback/Eingang, Privatsphäre › Story-Archiv, fremdes Profil › Nachricht und Plus › Story waren Ansichts-Links bzw. isPresented.
 - Lösung: nur Wert-Links (`EinstellungenZiel` mit neuen Seiten, `ZweierChatZiel` in `profilZiele`, `StoryNeuZiel` im Profil-Pfad). Prüfung im Simulator-Lauf der Action; am iPhone zu testen.
+
+## 16.12.2026 – iPhone-App: Bau bricht auf dem Mac ab „unable to type-check this expression in reasonable time“ (KarteSeite.swift:194)
+- Symptom: Ferdinands Mac (Xcode 27.3, Debug/Simulator) baut main 0a0a95e4 nicht; die Action (Xcode 26) war grün.
+- Ursache: `KarteSeite.body` hing an einem einzigen Ausdruck: NavigationStack mit rund 20 Modifikatoren plus `.task` und neun `.onChange` dahinter. Jeder weitere Modifikator (zuletzt caa9a2a9 und meine `pfad`-Zeilen in `.onChange(of: reiseZiel)`/`suchZiel`) vergrößert den Ausdruck; der neuere Typprüfer gibt früher auf. Bekannte Falle (Merker „body am Limit“), aber nicht durchgesetzt.
+- Lösung: `.task` als Funktion `reiseStarten()`, die `.onChange`-Kette in zwei eigene `ViewModifier` (`KartenBeobachterA/B` → `beobachterA/B` in einer Erweiterung). Regel: an `KarteSeite.body` keine Modifikatoren mehr anhängen, neue in eigene Modifier.
+- Test: Action „iPhone-App“ übersetzt; am Mac mit Xcode 27.3 neu bauen.

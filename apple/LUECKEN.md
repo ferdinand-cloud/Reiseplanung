@@ -74,7 +74,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [x] | × in Bereichen | grauer Kreis, dunkles × | Glasknopf mit **blauem** × (App-Farbe) | gebaut 0533c2da (`SchliessenKnopf` in BereichKopf, Suche, Tavi, Reise-Menü); andere Bereiche: Threads stellen auf `SchliessenKnopf` um |
 | [x] | Meldungen unten (01 › 1.11) | Insel, Symbol im grauen Kreis, 2 Zeilen + leise Zeile, Aktion rechts, Restzeit-Strich, nach unten wischen, 5 s / mit Aktion 7 s | Kapsel, 2,5 s, nicht wegwischbar, nur „Rückgängig“ | gebaut (`UntenMeldung`, eigene Aktionen möglich) |
 | [ ] | Kompakter Plan bei vielen Stopps | Insel bleibt zwischen Kopf und Suchleiste, scrollt innen | iPhone-Bild 14.12.: Insel deckt Reise-/Tag-Kapsel und reicht bis zur Suche | Simulator-Bild 065cdbb (3 Stopps): Insel unter dem Kopf, endet über der Suchleiste; bei vielen Stopps `ViewThatFits` → scrollt innen, unten 8 pt über der Suchleiste. Ferdinands Bild war vor ecaadf7c (Abstand oben 56) – am Gerät noch einmal prüfen |
-| [ ] | Erneut auf Reiter tippen (Profil, Chats) | Profil zurück auf „Meine“, nach oben; Chats nur in der Übersicht | Apple-Standard (Stapel zurück, nach oben) | offen (Profil-/Chat-Bereich) |
+| [ ] | Erneut auf Reiter tippen (Profil, Chats) | Profil zurück auf „Meine“, nach oben; Chats nur in der Übersicht | Apple-Standard (Stapel zurück, nach oben) | Einstieg gebaut: Umgebungswert `reiterNochmal` je Reiter (Haupt/OrtAufKarte.swift); Profil-/Chat-Thread hängen „Meine“/Übersicht daran |
 | [x] | ÖPNV: Teilschritt navigieren (02 › 2.9) | „Route“ je Teilschritt öffnet die Vorschau | fehlt | gebaut (Knopf je Schritt, `Verbindungen.swift`) |
 | [x] | Ortskarte eines Cafés/Suchtreffers (02 › 2.5) | Freunde/Öffentlich, Öffnungszeiten, ÖPNV in der Nähe über den Knöpfen | nur Knöpfe | gebaut inkl. ÖPNV-Zeile (nächste Station, Hinlaufen); Höhe nach Inhalt |
 | [x] | Karten-Menü oben (02 › 2.4) | vier gleich breite Knöpfe, 3D mit Kartensymbol | Lücken zwischen den Knöpfen, Symbol „3D“ | gebaut df8c223b |
@@ -108,7 +108,7 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Fremdes Profil: Reisen als Zeitleiste (Linie, Kreis, „Dez. · 1 Ort“, Fotostreifen) statt Karten mit Pfeil; Zahl Freunde nicht mehr ausgegraut; „@name“ nur, wenn er vom Namen abweicht | 09b pfoTripsHTML | fotos-profil |
 | [x] | Standort teilen: „Für 1 Stunde pausieren“ lag als durchsichtiger Glasknopf über der Liste → blaue Hauptaktion auf deckendem Grund | .frl-foot | fotos-profil |
 | [x] | Eigene Story: „Deine Story“ + Restzeit, Gesehen/Zu Highlight/Löschen als Reihe unten statt ⋯; Text über dem Ort | stShow .stv-own | fotos-profil |
-| [ ] | Story: Ort antippen öffnet ihn auf der Karte (stPlace) – braucht Einstieg in die Karte (Haupt-Thread) | stPlace | – |
+| [x] | Story: Ort antippen öffnet ihn auf der Karte (stPlace) über ortAufKarte (Haupt) | stPlace | fotos-profil |
 | [x] | Neue Story / Highlight mit Web-Bildern verglichen: Aufbau gleich (Teilen unten = Prüfliste Punkt 2, Highlight Schritt 2 mit Zurück wie hlback) | stpg, hlRender | fotos-profil |
 | [x] | Standort mit Freunden und Startseite mit Web-Bildern verglichen (web-bilder-profil.mjs: start-*, standort-*): Aufbau gleich; Tag-Kapsel jetzt inhaltsbreit und mittig wie .sts-cap | 23, 19b | fotos-profil |
 | [x] | Einstellungen: Unterseiten mit großem Titel wie Web; Privatsphäre „Standort teilen“ fehlte; Profilbild entfernen ohne eigene Rückfrage | accSubHTML, locshareset, avMenu | fotos-profil |
