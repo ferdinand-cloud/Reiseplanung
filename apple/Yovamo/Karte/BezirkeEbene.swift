@@ -32,20 +32,32 @@ final class BezirkeModell {
     func laden(schluessel: String, la: Double, lo: Double, radius: Double = 10_000) {
         guard laedtFuer != schluessel else { return }
         laedtFuer = schluessel
-        if let s = Self.gespeichert(schluessel), Date().timeIntervalSince1970 * 1000 - s.zeit < 60 * 864e5 {
+        let alt = Self.gespeichert(schluessel)
+        if let s = alt, Date().timeIntervalSince1970 * 1000 - s.zeit < 60 * 864e5 {
             stand = s
             return
         }
-        stand = nil
-        laedt = true
+        // älterer Stand (z. B. aus der Offline-Karte) gilt, bis ein neuer da ist – ohne Netz bleibt er
+        stand = alt
+        laedt = alt == nil
         Task {
             let s = await Self.holen(la: la, lo: lo, radius: radius)
             guard laedtFuer == schluessel else { return }
             laedt = false
-            guard let s else { laedtFuer = nil; return }
+            guard let s else { if alt == nil { laedtFuer = nil }; return }
             stand = s
             Self.speichern(s, schluessel)
         }
+    }
+
+    /// Schlüssel je Ziel (Name + Lage auf 0,01° gerundet), gleich für Karte und Offline-Karte
+    static func schluessel(_ name: String, _ la: Double, _ lo: Double) -> String { "\(name)|\(Int(la * 100))|\(Int(lo * 100))" }
+
+    /// Offline-Karte (Ferdinand 16.12.2026): Bezirke eines Ziels neu holen und speichern, damit sie ohne Netz da sind.
+    /// true, wenn danach ein gespeicherter Stand vorliegt.
+    static func vorladen(schluessel k: String, la: Double, lo: Double) async -> Bool {
+        if let s = await holen(la: la, lo: lo, radius: 10_000) { speichern(s, k); return true }
+        return gespeichert(k) != nil
     }
 
     private static func datei(_ k: String) -> URL? {

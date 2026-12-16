@@ -26,4 +26,11 @@ struct OfflineGebietTests {
         let r = try Reise(id: "t", jsonText: #"{"name":"T","places":{"x":{"n":"Ohne Lage"}}}"#)
         #expect(r.offlineGebiet == nil)
     }
+
+    @Test func laenderDerLinienkarte() throws {
+        let g = try #require(OfflineGebiet(punkte: [(38.7, -9.2), (38.75, -9.1)]))
+        #expect(g.schneidet([-9.6, 36.9, -6.1, 42.2]))        // Portugal
+        #expect(!g.schneidet([-8.765, 35.154, 5.099, 44.149]))  // Spanien beginnt östlich
+        #expect(!g.schneidet([1, 2, 3]))
+    }
 }
