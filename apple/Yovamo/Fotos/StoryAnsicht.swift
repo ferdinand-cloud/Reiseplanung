@@ -262,7 +262,15 @@ private struct StoryPerson: View {
                                 schliessen()
                                 f(OrtTreffer(id: "story|\(a.id)", name: o, adresse: l.adresse, breite: l.breite, laenge: l.laenge, kategorie: l.kategorie))
                             } label: {
-                                Label(o, systemImage: "mappin").font(.system(size: 14, weight: .semibold))
+                                // wie Web .st-place: Nadel · Name · › (zeigt, dass die Kapsel zur Karte führt)
+                                HStack(spacing: 6) {
+                                    Image(systemName: "mappin")
+                                    Text(o).lineLimit(1)
+                                    if a.ortLage != nil && ortAufKarte != nil {
+                                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                                    }
+                                }
+                                .font(.system(size: 14, weight: .semibold))
                                     .padding(.horizontal, 12).padding(.vertical, 7)
                                     .glassEffect(.clear.interactive(a.ortLage != nil), in: .capsule)
                             }
