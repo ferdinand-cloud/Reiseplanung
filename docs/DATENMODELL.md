@@ -132,6 +132,7 @@ Umzug der alten Base64-Daten: `tools/fotos-umzug/bilder.mjs` (Action „Firebase
 
 ### Mitverfolgen per Link
 
+- Link-Adresse: `…/?folgen=<key>` (seit v1141; alte Links `?reise=<key>` gelten weiter, wenn der Wert ein 16-Zeichen-Schlüssel ist). `?reise=<Reise-ID>` ist das Ziel von Reise-Mitteilungen, nie ein Link-Schlüssel.
 - `vlinks/{key}` = `{trip, owner, name, at}` – nur Einzelabruf (wer den Schlüssel kennt), anlegen/löschen nur der Besitzer der Reise.
 - `vreqs/{tripId}_{uid}` = `{trip, owner, from, key, name, email, tname, at}` – Anfrage, Beobachter zu werden.
 

@@ -1362,3 +1362,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung: Abdunklung in derselben Animation wie das Bild auf 0, danach ohne Animation schließen (StoryAnsicht, FotoGalerie gleich).
 - Test: am Gerät; FALLEN §11.
 
+## 16.12.2026 – Tipp auf Beobachter-Mitteilung bei geschlossener App öffnet die Reise nicht (Web)
+- Symptom (Analyse „Reise teilen und Rückblick mit Polarsteps vergleichen“, live v1140 nachgestellt): Ziel der Mitteilung `…/?reise=<Reise-ID>&ort=…` öffnet die Reise nicht; nach der Anmeldung kommt „Dieser Link gilt nicht mehr – frag nach einem neuen“.
+- Ursache: Mitverfolgen-Link (`?reise=<Schlüssel>`) und Mitteilungsziel (`?reise=<Reise-ID>`) hießen gleich. `VLIN` in `04-konto-freunde.js` läuft vor `19c-beobachter-start.js`, nahm jeden 8–40 Zeichen langen Wert als Schlüssel (Reise-IDs `t…` haben 13), merkte ihn als `rp-vlink` und entfernte `reise=` aus der Adresse → `obsGoUrl` sah nichts, `vlCheck` fand keinen Link. Tests riefen `obsGoUrl` nur direkt auf, nie über die Adresse beim Start.
+- Lösung (v1141): Neue Links `?folgen=<Schlüssel>` (`vlUrl`); `vlFromUrl` nimmt `?reise=` nur noch als Schlüssel, wenn er genau dem Format von `vlKey` entspricht (16 Zeichen ohne l/o), sonst bleibt er für `obsGoUrl`.
+- Test: Klicktest „Mitteilung für Beobachter bei geschlossener App (16.12.)“ (Seite mit `?reise=<ID>&ort=` laden → Reise und Ort offen, kein `rp-vlink`; `?folgen=` wird gemerkt).
+

@@ -10179,7 +10179,7 @@ await test("Mitverfolgen per Link: Besitzer schaltet Link ein, Empfänger fragt 
   ok(/^[a-z0-9]{16}$/.test(key) && await rp(`__fs.vlinks["${key}"] && __fs.vlinks["${key}"].trip==="t_test" && __fs.vlinks["${key}"].owner==="u_me"`), "Link nicht angelegt: "+key);
   ok(await rp(`__upd.some(function(u){ return u.c==="trips" && u.id==="t_test" && u.v.vlink==="${key}"; })`), "Reise kennt den Link nicht");
   ok(await page.locator("#shPop [data-act=vlshare]").count()===1, "„Link teilen“ fehlt");
-  ok((await rp(`vlUrl("${key}")`)).endsWith("?reise="+key), "Link-Adresse falsch");
+  ok((await rp(`vlUrl("${key}")`)).endsWith("?folgen="+key), "Link-Adresse falsch");
   await shot("link-mitverfolgen-an");
   // Empfänger (anderes Konto, kennt die Reise nicht): Link öffnen → Anfrage
   await rp(`shClose(); window.__me = {u:acct.user, S:S}; acct.user = {uid:"u_anna", email:"anna@test.de", emailVerified:true}; S = {trips:{}, cur:""}; PROF = {name:"anna"}; VLIN = "${key}"; vlCheck(); true`);
@@ -17553,6 +17553,23 @@ await test("Was Beobachter sehen (10.12.): „Nur Erlebtes“ blendet kommende S
   ok(await rp(`(function(){ META[S.cur] = {owner:"u_me", members:["u_me"], viewers:[], admins:[]}; return /noch nicht bewertet/.test(dayFlow(dayByKey(todayKey()))); })()`), "Mitreisende verlieren „noch nicht bewertet“");
 });
 
+await test("Mitteilung für Beobachter bei geschlossener App (16.12.): ?reise=<Reise-ID> öffnet die Reise und wird nicht als Mitverfolgen-Link gelesen; Links ?folgen= und alte 16-Zeichen-Schlüssel", async () => {
+  // Fehler bis v1140: VLIN (04) lief vor 19c, hielt die Reise-ID für einen Link-Schlüssel, entfernte reise= aus der Adresse → Reise öffnete nicht
+  await page.goto(URL0 + "&reise=tmj3k9x2ab12&ort=p4");
+  await page.waitForFunction(() => typeof window.__rp === "function" && window.__rp("mapReady"), null, { timeout: 20000 });
+  ok(await rp(`!lsGet("rp-vlink") && VLIN===""`), "Reise-ID als Mitverfolgen-Schlüssel gemerkt: "+await rp(`VLIN`));
+  await seed();
+  await rp(`(function(){ var t = JSON.parse(JSON.stringify(T())); t.id = "tmj3k9x2ab12"; t.name = "Lenas Reise"; S.trips.tmj3k9x2ab12 = t;
+    META.tmj3k9x2ab12 = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[], admins:[]}; OWNN.u_o = "lena"; dirty(); return true; })()`);
+  await page.waitForFunction(() => window.__rp("S.cur===\"tmj3k9x2ab12\""), null, { timeout: 8000 }).catch(() => {});
+  ok(await rp(`S.cur==="tmj3k9x2ab12" && !!jp && jp.pid==="p4"`), "Mitteilungsziel öffnet Reise/Ort nicht: "+await rp(`S.cur+" "+JSON.stringify(jp && jp.pid)`));
+  ok(!/reise=/.test(page.url()), "reise= bleibt in der Adresse: "+page.url());
+  ok(await rp(`vlFromUrl("?reise=tmj3k9x2ab12")===null && vlFromUrl("?reise=abcdefghijkmnpqr").k==="abcdefghijkmnpqr" && vlFromUrl("?folgen=abcdefghijkmnpqr").p==="folgen" && vlFromUrl("?reise=t_test")===null`), "Unterscheidung Link/Reise falsch");
+  await page.goto(URL0 + "&folgen=abcdefghijkmnpqr");
+  await page.waitForFunction(() => typeof window.__rp === "function", null, { timeout: 20000 });
+  ok(await rp(`lsGet("rp-vlink")==="abcdefghijkmnpqr" && VLIN==="abcdefghijkmnpqr"`), "?folgen= wird nicht als Link gemerkt");
+  ok(!/folgen=/.test(page.url()), "folgen= bleibt in der Adresse");
+});
 await test("Mitteilungen für Beobachter (10.12.): einmal fragen (Home-Bildschirm-Anleitung bzw. Erlaubnis), Link ?reise= öffnet das Neue bzw. den Ort, Schalter „Reisen, denen du folgst“", async () => {
   await seed();
   await rp(`acct.user = {uid:"u_me", email:"u_me@test.de", emailVerified:true}; META.t_test = {owner:"u_o", members:["u_o","u_me"], viewers:["u_me"], admins:[], memberEmails:{}, invites:[], viewInvites:[]}; OWNN.u_o = "lena";
