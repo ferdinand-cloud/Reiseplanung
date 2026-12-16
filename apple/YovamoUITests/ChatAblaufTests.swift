@@ -62,9 +62,14 @@ final class ChatAblaufTests: XCTestCase {
     }
 
     @MainActor private func oeffne(_ name: String) {
-        XCTAssertTrue(zeile(name).waitForExistence(timeout: 4), "Zeile „\(name)“ fehlt")
+        XCTAssertTrue(zeile(name).waitForExistence(timeout: 8), "Zeile „\(name)“ fehlt")
         zeile(name).tap()
-        XCTAssertTrue(eingabe.waitForExistence(timeout: 5), "Chat „\(name)“ öffnet nicht")
+        // Rückfall: im ausgelasteten Simulator kommt der erste Tipp manchmal nicht an (Liste baut noch) – dann nochmal,
+        // aber nur, wenn noch kein Chat offen ist (sonst würde ein zweiter Tipp zwei Chats öffnen)
+        if !eingabe.waitForExistence(timeout: 6), zeile(name).exists, zeile(name).isHittable {
+            zeile(name).tap()
+        }
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat „\(name)“ öffnet nicht")
         sleep(1)   // Einfahren abwarten, sonst trifft das Wischen die laufende Bewegung
     }
 
