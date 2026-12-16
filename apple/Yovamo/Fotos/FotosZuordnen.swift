@@ -96,7 +96,7 @@ struct FotosZuordnenBlatt: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if schritt != .speichern {
-                    ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
+                    ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) }
                 }
             }
         }

@@ -348,7 +348,7 @@ struct GruppeBearbeiten: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text)
                 }
             }
             .safeAreaInset(edge: .bottom) {

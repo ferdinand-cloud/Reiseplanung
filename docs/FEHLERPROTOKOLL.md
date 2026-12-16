@@ -1298,3 +1298,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung: nur Wege zu eingeklappten Stopps ausblenden; Kern startet Wege am vorigen offenen Stopp, Heimweg vom letzten offenen.
 - Test: Kern `wegeMitErledigten`; Ablauf-Test Abhaken prüft, dass ein Weg vor dem zweiten Stopp bleibt.
 
+## 16.12.2026 – iPhone-App: Kalender „Neue Reise“ ohne die Tage 1–6
+- Symptom: Simulator-Bild `planer-neu` (Dezember 2026): erste Woche leer, Kalender beginnt mit dem 7.
+- Ursache: `ReiseKalender` hatte im selben `LazyVGrid` Wochentage mit id 0–6 (Index) und Tage mit id 1–31; doppelte Kennungen 1–6 lässt das Raster weg.
+- Lösung: Tage mit Schlüssel „JJJJ-MM-TT“, Wochentage mit Namen, Leerfelder „leerN“ als Kennung.
+- Test: Simulator-Bild `planer-neu` nach dem nächsten main-Lauf prüfen.
+

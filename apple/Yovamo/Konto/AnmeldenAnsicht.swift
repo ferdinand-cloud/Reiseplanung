@@ -26,8 +26,21 @@ struct AnmeldenAnsicht: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: feld == nil ? nil : 120)
                     .clipped()
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.72),
-                                                 .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                    .mask {
+                        // Wie .gi-bgd läuft nur der Hintergrund aus, die Karte „Café Lisboa“ bleibt deckend
+                        // (sie liegt im Bild bei 15–86 % Breite, 82–99 % Höhe; Abgleich 16.12.: war halb durchsichtig)
+                        GeometryReader { g in
+                            ZStack(alignment: .topLeading) {
+                                LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.72),
+                                                       .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
+                                if feld == nil {
+                                    RoundedRectangle(cornerRadius: g.size.width * 0.045, style: .continuous)
+                                        .frame(width: g.size.width * 0.72, height: g.size.height * 0.175)
+                                        .offset(x: g.size.width * 0.143, y: g.size.height * 0.815)
+                                }
+                            }
+                        }
+                    }
                     .padding(.horizontal, -20)   // volle Breite trotz Rand der Spalte
                     .accessibilityHidden(true)
                 // Logo + Name: ohne Tastatur untereinander, mit Tastatur als Zeile links (wie #gate.gi-kb)
