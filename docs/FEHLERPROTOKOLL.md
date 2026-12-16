@@ -6,6 +6,12 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: Reise-Kachel oben links öffnet das Reise-Menü nicht, wenn Suche, Gemerkt oder Tagesplan unten offen ist (Ferdinand, Sprachchat)
+
+**Meldung:** Ferdinand 16.12. 19:43: Knopf reagiert, Menü geht nicht auf; die Tag-Kapsel funktioniert dagegen.
+**Ursache (Code):** Suche/Gemerkt/Plan sind ein Blatt (`bereich`), Reise-Menü/Kartenebenen/Tavi/Rückblick ein zweites (`blatt`) an derselben Ansicht (KarteSeite). SwiftUI zeigt pro Ansicht nur ein Blatt; das zweite wird stumm verworfen. Die Tag-Kapsel ist ein `Menu` am Knopf, kein Blatt – darum ging sie.
+**Lösung:** `blattOeffnen` nutzt `mitPlatz` wie die Ortskarte: offener Bereich fährt weg, danach öffnet das Menü; beim Schließen kommt der Bereich in alter Höhe zurück (nicht, wenn eine Seite geöffnet wurde). **Commit:** Zweig iphone/haupt 16.12. **Test:** keiner (Simulator-Oberflächentest möglich, noch offen); FALLEN 2.
+
 ## 16.12.2026 · iPhone-App: untere Leiste nach links verschoben und schmaler („Karte“ am linken Rand, rechts Lücke) (Ferdinand, echtes iPhone, Profil)
 
 **Meldung:** Ferdinand 16.12. 18:25 (Bild): Leiste im Profil nicht mittig, „Karte“ klebt links, rechts Lücke.

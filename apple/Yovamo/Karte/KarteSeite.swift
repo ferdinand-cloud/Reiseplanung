@@ -628,6 +628,9 @@ struct KarteSeite: View {
     /// Ort der Grundkarte/Suchtreffer bzw. Haltestelle: ebenso Platz machen lassen
     private func trefferOeffnen(_ t: OrtTreffer) { mitPlatz { suchZiel = t } }
     private func haltestelleOeffnen(_ h: Haltestelle) { mitPlatz { haltestelle = h } }
+    /// Reise-Menü, Kartenebenen, Tavi, Rückblick: auch bei offener Suche/Gemerkt/Plan (Ferdinand 16.12.2026: Kachel reagierte,
+    /// Menü ging nicht auf – zwei Blätter an derselben Ansicht gehen nicht). Bereich fährt weg, beim Schließen kommt er zurück.
+    fileprivate func blattOeffnen(_ b: KartenBlatt) { mitPlatz { blatt = b } }
 
     /// Offener Kartenbereich fährt zuerst weg (zwei Blätter gleichzeitig gehen nicht), danach öffnet das neue Blatt
     private func mitPlatz(_ oeffnen: @escaping () -> Void) {
@@ -883,8 +886,8 @@ struct KarteSeite: View {
     private var reiseKopfleiste: some View {
         KartenKopf(reise: kopf, tagNummer: modell.reise?.tage.first { $0.schluessel == tag }?.nummer,
                    tagText: tagKurz, welt: welt, unterwegs: $unterwegs,
-                   reiseTippen: { blatt = .reiseMenue },
-                   plan: modell.reise, gewaehlt: tag, tagWaehlen: { tag = $0 }, rueckblick: { blatt = .rueckblick },
+                   reiseTippen: { blattOeffnen(.reiseMenue) },
+                   plan: modell.reise, gewaehlt: tag, tagWaehlen: { tag = $0 }, rueckblick: { blattOeffnen(.rueckblick) },
                    tagStartOffen: vorschauStart == "tag")
             .padding(.horizontal, 12)
             .padding(.top, 4)
@@ -957,7 +960,7 @@ struct KarteSeite: View {
             Color.clear
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { kartenUnten = $0 }
             VStack(spacing: 12) {
-                RundKnopf(symbol: "square.3.layers.3d", beschriftung: "Kartenebenen") { blatt = .ebenen }
+                RundKnopf(symbol: "square.3.layers.3d", beschriftung: "Kartenebenen") { blattOeffnen(.ebenen) }
                 RundKnopf(symbol: "location.fill", beschriftung: "Meinen Standort zeigen") { standortZeigen() }
             }
             .padding(.trailing, 12)
@@ -1019,7 +1022,7 @@ struct KarteSeite: View {
         KartenUnten(gemerktZahl: modell.reise?.gemerkt.count ?? 0,
                     gemerktZeigen: !welt && zielAnsicht == nil && !beobachter && modell.reise != nil,
                     suchen: { bereich = .suche }, gemerkt: { bereich = .gemerkt }, tagebuch: { bereich = .plan },
-                    plusAktion: plusAktion, tavi: { blatt = .tavi })
+                    plusAktion: plusAktion, tavi: { blattOeffnen(.tavi) })
             .padding(.horizontal, 12)
             .padding(.bottom, 6)
             .opacity(NavigationModell.shared.laeuft ? 0 : 1)
@@ -1065,7 +1068,7 @@ extension KarteSeite {
         bereichNachOrt = nil
         Task {
             try? await Task.sleep(for: .milliseconds(300))
-            guard ortBlatt == nil, bereich == nil, blatt == nil, suchZiel == nil, haltestelle == nil else { return }
+            guard ortBlatt == nil, bereich == nil, blatt == nil, suchZiel == nil, haltestelle == nil, pfad.isEmpty else { return }
             bereichZurueck = true
             bereich = b
         }
@@ -1131,7 +1134,7 @@ private struct KartenBlaetterInnen: ViewModifier {
             .sheet(item: seite.bereichBindung) { a in
                 KartenBereich(seite: seite, art: a)
             }
-            .sheet(item: seite.blattBindung) { b in
+            .sheet(item: seite.blattBindung, onDismiss: { seite.bereichZurueckHolen() }) { b in
                 blatt(b)
             }
             // Reise-Menü › „Reise-Details“ (Beobachter, Web opentrip): Reiseseite als Wert-Link im Stapel der Karte
