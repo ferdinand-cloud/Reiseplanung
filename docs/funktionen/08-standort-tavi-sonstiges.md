@@ -13,7 +13,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Schalter Freunde + Bereich „Freunde auf der Karte“ | `23` · k2frl/k2frlsub · C (live mit 2 Konten geprüft, Memory „standort-freunde“) | ✅ `Standort/FreundeEinstellungen`, Knopf `FreundeWerkzeug` im Karten-Menü (Knopf = Schalter, ⌄ = Bereich); zweite Seite ‹ links, × rechts wie Web (14.12.) |
-| Mein Standort teilen (Dauer, Genauigkeit je Freund, Pause) | `23` · frlpg/frlpause · C | ✅ |
+| Mein Standort teilen (Dauer, Genauigkeit je Freund, Pause) | `23` · frlpg/frlpause · C | ✅; iPhone seit 16.12. (Ferdinand): je Freund **Schalter Ein/Aus** + daneben Menü **Genau/Stadt** (Einschalten = Stadt), **Suche** über der Liste (ab 2 Freunden, „Niemand gefunden“); Web noch Genau · Stadt · Aus ohne Suche |
 | Profilbilder auf der Karte, gebündelt, Liste „Hier · n“ | `23` · frlgo/frlchat · C | ✅ `FreundeAufKarte` |
 | Person ausblenden | `23` · frlhid · C | ✅ `Standort/FreundeEinstellungen` (Zeile antippen = Haken an/aus, `flcfg.hid` wie Web; geprüft 14.12.) |
 | Hintergrund-Standort | ➖ (Web kann es nicht) | ⚠️ später nativ möglich |
