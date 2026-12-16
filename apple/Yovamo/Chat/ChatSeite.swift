@@ -340,7 +340,11 @@ struct ChatListe: View {
             }
             .tint(Farbe.akzent.opacity(0.75))
             // „Mehr“ wie die Web-App (chMoreOpen): Bereich von unten mit Stumm, Info, Fixieren, Leeren, Löschen
-            Button { mehr = c } label: { Label("Mehr", systemImage: "ellipsis") }
+            // erst nach dem Zuklappen der Zeile zeigen: während die Wisch-Knöpfe noch zufahren, verwirft iOS das Blatt
+            // (Oberflächentest 16.12.2026: Tipp auf „Mehr“ ohne Bereich)
+            Button {
+                Task { try? await Task.sleep(for: .milliseconds(350)); mehr = c }
+            } label: { Label("Mehr", systemImage: "ellipsis") }
                 .tint(Farbe.leise)
         }
         .contextMenu {
