@@ -48,7 +48,7 @@ struct AlleTageSeite: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let schliessen {
-                Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text)
                     .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
             }
         }

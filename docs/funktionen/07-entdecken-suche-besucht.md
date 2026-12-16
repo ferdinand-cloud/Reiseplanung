@@ -115,7 +115,7 @@ Sichtbarkeit je Ort: **Privat · Reise** (Standard) **· Freunde · Alle** (mit 
 
 ## Fehlliste iPhone (Entdecken/Suche/Besucht/Ziele) → Thread „Fotos und Profil“ bzw. „Wunschliste und Rückblick“ (Ziele)
 
-1. Besucht: ~~Wischen „Karte“, Darstellung, Tage einklappen, Tag auf der Karte~~ ✅ 14.12.; ~~„Sichtbarkeit“ per Wischen, Bewerten aus der Liste~~ ✅ 14.12.; offen: Reise wählen in der Liste (iPhone: Liste gilt für die Reise der Karte) – ⚠️
+1. Besucht: ~~Wischen „Karte“, Darstellung, Tage einklappen, Tag auf der Karte~~ ✅ 14.12.; ~~„Sichtbarkeit“ per Wischen, Bewerten aus der Liste~~ ✅ 14.12.; Reise wählen in der Liste ➖ bewusst anders (Liste folgt der Reise der Karte, Wechsel über das Reise-Menü, Zeile „Reise wählen“ oben)
 2. Suche (Leiste): ~~Personen, Reisen, Orte aus allen Reisen, Empfehlungen~~ ✅ 14.12.; ~~Ziele, Gemerkte Orte~~ ✅ 14.12. (Wunschliste-Thread)
 3. Ziele: ~~Liste importieren (auch ohne Ziel), Ziel teilen~~ ✅ 14.12.; ~~Link einfügen: Instagram/TikTok~~ ✅ 14.12.
 4. ~~Veröffentlichen: Freigabe an einzelne Personen~~ erledigt 13.12. (Orte; Notiz/Foto einzeln folgt bei Bedarf)

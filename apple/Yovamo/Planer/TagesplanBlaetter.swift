@@ -50,7 +50,7 @@ struct TagWahlBlatt: View {
             }
             .navigationTitle("Auf welchen Tag verschieben?")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -140,7 +140,7 @@ struct GemerktBlatt: View {
             }
             .navigationTitle(titel)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -179,7 +179,7 @@ struct TagebuchBlatt: View {
             .background(Farbe.grund)
             .navigationTitle(titel)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
             .safeAreaInset(edge: .bottom) {
                 Button {
                     fertig(text)

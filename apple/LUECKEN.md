@@ -109,7 +109,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Zurück aus Seite des Reise-Menüs (01 › Ausgangslage) | Reise-Menü ist wieder offen | Karte ohne Menü | gebaut (`menueZurueck`) |
 | [ ] | Tageslinie: nächster Stopp (03 › 3.1) | heute Ring um den nächsten offenen Stopp, Unterwegs Name + Wegzeit daneben | fehlte | gebaut (`TagesLinie.naechster`) |
 | [ ] | Kartenknöpfe hinter Ortskarte/Suchtreffer (01 › Zweistufige Bereiche) | fahren über die Ortskarte | blieben unten, vom Bereich verdeckt | gebaut (`BlattOben`) |
-| [ ] | Etappen-Details (03 › 9, 02 › Wegpunkte) | Wegpunkte (Knopf mit Zahl, Karte im Wählmodus, Wegpunkt antippen = Menü), Auge je Etappe, Stern „Vorschläge auf dem Weg“ | fehlte | gebaut: Knöpfe in der aufgeklappten Etappe des kompakten Plans (`Wegpunkte.swift`, `WegVorschlaegeBlatt.swift`, Kern `WegVorschlaege`, `ReiseAenderung.wegpunkte`); Route über die Wegpunkte; Stern ohne „Gemerkt in Zielen“/„Freunde“ |
+| [ ] | Etappen-Details (03 › 9, 02 › Wegpunkte) | Wegpunkte (Knopf mit Zahl, Karte im Wählmodus, Wegpunkt antippen = Menü), Auge je Etappe, Stern „Vorschläge auf dem Weg“ | fehlte | gebaut: Knöpfe in der aufgeklappten Etappe des kompakten Plans (`Wegpunkte.swift`, `WegVorschlaegeBlatt.swift`, Kern `WegVorschlaege`, `ReiseAenderung.wegpunkte`); Route über die Wegpunkte; Stern mit Reitern Gemerkt · Ziele · Freunde · Öffentlich |
 | [ ] | Tag-Kapsel (02 › oben) | „So 13.“, bei allen Tagen „Alle“ | „Mi. 16.“ / „Alle Tage“ | gebaut |
 | [ ] | Tageslinie „+“ | im hellgrauen Kreis | nur Zeichen | gebaut |
 | [ ] | Ortskarte der Karte: ÖPNV-Zeile, × und Sichtbarkeit | ÖPNV in der Nähe; × dunkel; Sichtbarkeit grau | ÖPNV fehlte; × und „Reise“ in App-Blau | gebaut (`StationZeile` über Umgebungswert `stationBei`, `.tint`) |
@@ -123,6 +123,9 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Punkt antippen bei offenem Plan/Suche/Gemerkt (01 › Ausgangslage) | Plan klappt ein, Ortskarte (auch Café/Haltestelle); danach Plan in derselben Höhe zurück | Ortskarte öffnete nicht (zweites Blatt), Höhe ging verloren | gebaut |
 | [ ] | Ansicht/Planen je Reise (02 › Kopf, 2.5 edPen) | abgeschlossene Reise startet in der Ansicht (Unterwegs); Ortskarte dort nur lesen, Stift neben × schaltet aufs Planen | immer Planen; Ortskarte in Unterwegs voll bearbeitbar | gebaut (`modusReise`, Umgebungswert `ansichtStift`) |
 | [ ] | Kurze Pause: offenes Gespräch und Reiseseite (01 › Ausgangslage) | Chats samt offenem Gespräch, Profil samt Reiseseite | nur Reiter | Reiseseite gebaut (`LetzteLage.profilReise`, `beimStart`); Gespräch baut der Chat-Thread im Chat-Zweig (Feld `LetzteLage.chat` bereit) |
+| [ ] | Ortskarte › Mehr › Gruppe(n) (02 › Mehr, grppick) | Gruppen an/ab, Keine Gruppe, Neue Gruppe & zuordnen | fehlte | gebaut (Untermenü in `OrtBlatt`, Kern `.ortGruppe`) |
+| [ ] | Ortskarte Kompakt (01 › Zweistufige Bereiche, cardMini) | nach unten ziehen rastet erst klein ein | nur halbhoch/hoch | gebaut (`.bereich(klein: 190)`), am Gerät Höhe prüfen |
+| [ ] | Etappe im kompakten Plan aufklappen (03 › legsel) | Etappe ins Bild, andere Wege blass | nichts auf der Karte | gebaut (`etappeZeigen`, Linien-Eigenschaft `blass`) |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 

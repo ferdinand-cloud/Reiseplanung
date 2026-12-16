@@ -62,6 +62,22 @@ struct LeihradTests {
         #expect(Leihrad.hatRaeder(nil))
     }
 
+    @Test func freiAbgestellteRaeder() throws {
+        let t = Leihrad.radTypen(try j(#"{"data":{"vehicle_types":[{"vehicle_type_id":"r","form_factor":"bicycle","propulsion_type":"human"},{"vehicle_type_id":"e","form_factor":"bicycle","propulsion_type":"electric_assist"},{"vehicle_type_id":"s","form_factor":"scooter_standing","propulsion_type":"electric"}]}}"#))
+        #expect(t?.alle == ["r", "e"] && t?.e == ["e"])
+        let sys = Leihrad.System(name: "Rad", anbieter: "Rad", web: "", status: "", frei: "https://x", radTypen: t?.alle, eTypen: t?.e)
+        let f = try j(#"{"data":{"bikes":[{"bike_id":"1","lat":52.5,"lon":13.4,"vehicle_type_id":"r"},{"bike_id":"2","lat":52.501,"lon":13.4,"vehicle_type_id":"e"},{"bike_id":"3","lat":52.5,"lon":13.4,"vehicle_type_id":"s"},{"bike_id":"4","lat":52.5,"lon":13.4,"vehicle_type_id":"r","is_reserved":true},{"bike_id":"5","lat":52.5,"lon":13.4,"vehicle_type_id":"r","station_id":"9"},{"bike_id":"6","lat":53.5,"lon":13.4,"vehicle_type_id":"r"}]}}"#)
+        let fr = Leihrad.freieRaeder(f, system: 0, sys: sys, la: 52.5, lo: 13.4, radius: 1000)
+        #expect(fr.map(\.id) == ["0~f1", "0~f2"])
+        #expect(fr[0].raeder == 1 && fr[1].ebikes == 1 && fr.allSatisfy(\.istFrei))
+        var st = [Leihrad.Station(id: "0~a", name: "A", breite: 52.5, laenge: 13.401, plaetzeGesamt: 5, system: 0)] + fr
+        Leihrad.freieErsetzen([], system: 0, in: &st)
+        #expect(st.map(\.id) == ["0~a"])
+        // zum Abgeben zählen frei abgestellte Räder nicht
+        #expect(Leihrad.naechste(fr, la: 52.5, lo: 13.4, holen: false, max: 900) == nil)
+        #expect(Leihrad.naechste(fr, la: 52.5, lo: 13.4, holen: true, max: 900)?.0.id == "0~f1")
+    }
+
     @Test func kurzname() {
         #expect(Leihrad.kurzname("Citi Bike Bikeshare") == "Citi Bike")
         #expect(Leihrad.kurzname("nextbike Berlin") == "nextbike")

@@ -235,7 +235,16 @@ struct GemerktListe: View {
         .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 4)
     }
 
-    /// „Passt zu So 13.12.“: nahe offene Orte als Kärtchen mit „+ Tag n“ (`gmCards`)
+    /// Web k2DayLbl: „So, 13. Dez“ (Wochentag, Komma, Monat dreibuchstabig ohne Punkt)
+    static func passtDatum(_ k: String) -> String {
+        let teile = Datum.kurz(k).split(separator: " ")
+        let tm = Datum.tagMonat(k).replacingOccurrences(of: ".", with: "")
+        let monat = tm.split(separator: " ").last.map { String($0.prefix(3)) } ?? ""
+        let tag = tm.split(separator: " ").first.map(String.init) ?? ""
+        return "\(teile.first ?? ""), \(tag). \(monat)"
+    }
+
+    /// „Passt zu So, 13. Dez“: nahe offene Orte als Kärtchen mit „+ Tag n“ (`gmCards`)
     @ViewBuilder private var passtZu: some View {
         if let k = bezugTag, let t = aktuell.tage.first(where: { $0.schluessel == k }) {
             let bezug = aktuell.gemerktBezug(tag: k)
@@ -246,7 +255,7 @@ struct GemerktListe: View {
                 .prefix(5)
             if !vorschlaege.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Passt zu \(Datum.kurz(k))").font(.footnote.weight(.medium)).foregroundStyle(Farbe.leise)
+                    Text("Passt zu \(Self.passtDatum(k))").font(.footnote.weight(.medium)).foregroundStyle(Farbe.leise)
                         .padding(.horizontal, 20)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 10) {
