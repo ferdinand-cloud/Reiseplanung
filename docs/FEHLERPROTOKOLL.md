@@ -6,6 +6,12 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · Zwei Personen an derselben Stelle: man sieht nur eine (Ferdinand, Web + iPhone)
+
+**Meldung:** Ferdinand 16.12. 22:21: „Wenn 2 Leute am gleichen Standort sind, wird aktuell nur einer angezeigt.“
+**Ursache (Code):** Nur die Freunde-Ebene bündelt nahe Personen mit Zahl (`frlDraw`, iPhone `StandortLogik.buendeln`). Die Mitreisenden-Ebene (`drawLocs`, iPhone Marken `r|…`) zeichnete jede Person einzeln und ohne Rücksicht auf die Freunde. Seit der Korrektur am selben Abend (doppeltes Zeichen) erschien ein Freund, der auch Mitreisender ist, nur noch als lila Mitreisenden-Punkt, also ungebündelt. Stand er neben einem zweiten Freund, lagen ein Profilbild und ein lila Punkt genau übereinander.
+**Lösung:** Wer als Freund teilt, erscheint nur als Freund (Profilbild, gebündelt). Mitreisende direkt neben einem Freund zählen in dessen Zahl mit (Web `LOCNEAR`, iPhone `extra`), die Karte des Freundes nennt sie mit „Auch hier: …“. Mehrere Mitreisende an einer Stelle werden ein Kreis mit Zahl und „Anna +1“, beim Antippen „Anna und Ben sind hier“. **Commit:** main v1139 + Zweig iphone/haupt. **Test:** „Standort mit Freunden: mehrere Personen an einer Stelle zeigen eine Zahl“.
+
 ## 16.12.2026 · iPhone-App: Seiten sind beim ersten Öffnen langsam (erster Tipp auf „Chats“, erstes Öffnen eines Chats)
 
 **Meldung:** Ferdinand 16.12. 18:26: „App ist generell relativ langsam – vor allem, wenn man Sachen zum ersten Mal aufmacht“, 18:27: „nicht beim Öffnen der App, sondern wenn man das erste Mal auf Chats klickt oder das erste Mal auf einen Chat“.

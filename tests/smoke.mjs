@@ -11239,6 +11239,21 @@ const CHMOCK = `window.__sent = []; window.__upd = []; window.__sets = []; windo
         onSnapshot:function(cb){ if(n!=="msgs") return function(){}; window.__snap = function(){ cb(qs(ql(q))); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }; return top; }};
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}, {uid:"u3", name:"Clara"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; CHPROF.u3 = {name:"Clara"};
     CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;`;
+await test("Chat: Gruppe mit 3 Freunden – erst mit 2 anlegen, dann einzeln hinzufügen (Regeln 24)", async () => {
+  await seed();
+  await rp(`window.__M = []; ${CHMOCK} openChPage(); true`);
+  await page.waitForTimeout(200);
+  await rp(`chGrpNew(); true`); await page.waitForTimeout(200);
+  for(const u of ["u1", "u2", "u3"]){ await page.tap(`#catPop [data-act=chgrppick][data-uid="${u}"]`); await page.waitForTimeout(80); }
+  await page.tap("#catPop [data-act=chgrpmk]");
+  await page.waitForFunction(() => window.__rp(`!!chOpen && chIsGrp(chOpen)`), null, {timeout:4000});
+  const G = JSON.parse(await rp(`JSON.stringify(__sets.filter(function(d){ return d.grp; })[0])`));
+  ok(G && G.members.join()==="u_me,u1,u2" && Object.keys(G.names).sort().join()==="u1,u2,u_me", "Anlegen nicht mit genau 2 Freunden: "+JSON.stringify(G));
+  const U = JSON.parse(await rp(`JSON.stringify(__upd.filter(function(u){ return /^g/.test(u[0]); }))`));
+  ok(U.length===1 && U[0][1].members.join()==="u_me,u1,u2,u3" && U[0][1]["names.u3"]==="Clara", "Dritter Freund nicht einzeln hinzugefügt: "+JSON.stringify(U));
+  ok(await rp(`CH.byId[chOpen].members.length===4 && document.querySelector("#chView .ch-head").textContent.includes("4 Mitglieder")`), "Gruppe zeigt nicht 4 Mitglieder");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Chat: Tag teilen – Tagesplan als Karte schicken, Empfänger übernimmt ihn auf einen eigenen Tag", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} true`);
@@ -17755,7 +17770,7 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
 
 /* Rückläufer 10.12.2026 (Ferdinand, iPhone): beide teilen „Genau“, keiner sieht den anderen. Ursache: 26-effekte.js hatte eine zweite
    function frlTick (Gleiten der Profilbilder) – sie überschrieb das Senden der Position, es wurde nie etwas geschrieben (Fehlerprotokoll 10.12.). */
-/* Fund Ferdinand 16.12.2026: Freund, der teilt UND Mitreisender ist, stand doppelt (lila Mitreisende-Marke + Profilbild) */
+/* Fund Ferdinand 16.12.2026: Freund, der teilt UND Mitreisender ist, stand doppelt (lila Mitreisende-Marke + Profilbild) – jetzt nur als Freund */
 await test("Standort mit Freunden: Mitreisender, der auch als Freund teilt, nur einmal auf der Karte", async () => {
   await seed();
   const r = await rp(`(function(){ var c = map.getCenter(), now = Date.now();
@@ -17791,6 +17806,20 @@ await test("Standort mit Freunden: Antippen am Globus zoomt hinein, sonst Karte 
   await page.evaluate(() => Promise.all(document.getElementById("frlPop").getAnimations({subtree:true}).map(a => a.finished.catch(() => {})))); await shot("freunde-eins");
   await page.click('#frlPop .frl-bs [data-act=frlprof]'); await page.waitForTimeout(300);
   ok(await rp(`$("frlPop").hidden`), "Profil-Knopf schließt den Bereich nicht");
+});
+
+/* Ferdinand 16.12.2026: zwei Personen an derselben Stelle – man muss sehen, dass es zwei sind */
+await test("Standort mit Freunden: mehrere Personen an einer Stelle zeigen eine Zahl", async () => {
+  await seed();
+  const r = await rp(`(function(){ var c = map.getCenter(), now = Date.now();
+    FRL.got = true; FRL.cfg = {show:true}; FR.friends = [{uid:"u_anna"}]; FRL.list = [];
+    LOC.list = [{uid:"u_ben", la:c.lat, lo:c.lng, at:now, name:"Ben"}, {uid:"u_cem", la:c.lat, lo:c.lng, at:now-1000, name:"Cem"}];
+    var a = drawLocs(); var zweiMit = {mk:LOCMK.length, alle:(LOCMK[0]||{}).alle, zahl:/>2</.test(a)};
+    FRL.list = [{uid:"u_anna", la:c.lat, lo:c.lng, at:now}]; LOC.list = LOC.list.slice(0, 1);
+    drawLocs(); var b = frlDraw();
+    return {zweiMit:zweiMit, mitFreund:{loc:LOCMK.length, fr:FRLMK.length, ex:FRLMK[0] && FRLMK[0].ex, zahl:/>2</.test(b)}}; })()`);
+  ok(r.zweiMit.mk===1 && r.zweiMit.alle.length===2 && r.zweiMit.zahl, "Zwei Mitreisende an einer Stelle ohne Zahl: "+JSON.stringify(r));
+  ok(r.mitFreund.loc===0 && r.mitFreund.fr===1 && r.mitFreund.ex.length===1 && r.mitFreund.zahl, "Freund + Mitreisender an einer Stelle ohne Zahl: "+JSON.stringify(r));
 });
 
 await test("Standort mit Freunden: eigene Position wird wirklich an Freunde gesendet (frlTick nicht überschrieben)", async () => {

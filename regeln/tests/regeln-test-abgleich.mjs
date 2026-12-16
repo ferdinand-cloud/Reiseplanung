@@ -3,7 +3,7 @@ import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebas
 import fs from "fs";
 import { doc, setDoc, getDoc, runTransaction } from "firebase/firestore";
 const env = await initializeTestEnvironment({projectId:"demo-rp", firestore:{rules:fs.readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"), host:"127.0.0.1", port:8085}});
-const db = (u) => env.authenticatedContext(u, {email:u+"@t.de"}).firestore();
+const db = (u) => env.authenticatedContext(u, {email:u+"@t.de", email_verified:true}).firestore();
 const R = []; const chk = async (name, p, ok) => { try { await (ok ? assertSucceeds(p()) : assertFails(p())); R.push("✓ "+name); } catch(e){ R.push("✗ "+name+" "+e.message.slice(0,160)); } };
 const neu = (id) => ({json:"{}", deleted:false, updatedAt:1, name:"N", owner:"a", members:["a"], memberEmails:{a:"a@t.de"}, invites:[]});
 // so lehnen die Regeln ab – deshalb legt acctPush eine neue Reise erst ohne priv/data an (Fehlerprotokoll 11.12.2026)
