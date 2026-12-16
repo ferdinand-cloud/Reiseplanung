@@ -6,7 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
-## 16.12.2026 · iPhone-App: Listen springen nach jeder Änderung (Tagesplan, Gemerkt, Planer) und Zurück landet an der falschen Stelle (Ferdinand: „unflüssige Übergänge“, Abgleich Planer-Thread)
+## 16.12.2026 · iPhone-App: Tavi-Hinweis „Tag 4 ist noch leer – Plan vorschlagen?“ liegt oben links über Zurück und sperrt die Reiseseite (Mac-Prüfer, main 311cb070)
+
+**Meldung:** Mac-Prüfer 16.12., Bild Projektdatei `ablauf-2026-12-16-planer-planer-hinweis-verdeckt-kopf.jpg`: Sprechblase oben links über ‹ und Titel; solange sie da ist, kommt man nicht zurück.
+**Ursache:** `TaviKnopf` zeigt die Sprechblase als `.popover` am Knopf. Der Knopf steht in `ToolbarItem` (ReiseAnsicht). Unter iOS 26 werden Toolbar-Inhalte neu eingebettet; verankerte Präsentationen aus Toolbar-Knöpfen sitzen dort falsch bzw. erscheinen gar nicht (Apple-Foren 804298 Bestätigungsdialog, 804587 popoverTip an Toolbar-Knöpfen). Ein Popover ist modal: jeder Tipp daneben schließt nur die Blase, Zurück reagiert nicht.
+**Lösung:** `TaviKnopf(mitBlase: false)` im Navigationskopf; neue `TaviHinweisBlase` als Überlagerung oben rechts unter dem Kopf (nicht modal, gleiche Regeln: einmal am Tag je Anlass, ~6 s, Tipp → Vorschlagsblatt). Eingebaut in Reiseseite und Zielseite, Ortskarte ohne Blase (kein Anlass). Andere Toolbar-Stellen (Chat, fremdes Profil, Ankündigen-Tipps) an Koordinator gemeldet.
+**Commit:** Zweig iphone/planer (siehe git log „Tavi-Hinweis“). **Test:** keiner automatisch (Mac-Prüfer-Ablauf planer-planer).
+
+ nach jeder Änderung (Tagesplan, Gemerkt, Planer) und Zurück landet an der falschen Stelle (Ferdinand: „unflüssige Übergänge“, Abgleich Planer-Thread)
 
 **Meldung:** Ferdinand allgemein (16.12. Sprachchat): unflüssige Übergänge, Rein-/Rauswischen landet an der falschen Stelle.
 **Ursache 1 (Code):** Alle Reise-Änderungen laufen über `reiseAendern` → `Task { await modell.aendern(a) }` (Planer/PlanerBausteine.swift). Der neue Stand wird erst im Task gesetzt (`ReiseModell.zeigen`) bzw. kommt vom Firestore-Horcher (`zusammensetzen`). Ein `withAnimation { reiseAendern(…) }` an der Tippstelle erreicht diese spätere Zuweisung nicht – SwiftUI-`List` übernimmt Änderungen ohne Animation im Vorgang sofort: Zeilen springen (erledigt abhaken, Reihenfolge, Einplanen, Löschen, Nächte). Zusätzlich wurde jeder gleiche Server-Stand neu zugewiesen und alles neu gezeichnet.
