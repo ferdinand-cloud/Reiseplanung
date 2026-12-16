@@ -323,6 +323,10 @@ struct AppEinstellungen: View {
                 NavigationLink(value: EinstellungenZiel(seite: .speicher)) {
                     EinstellungsZeile(titel: "Offline und Speicher", symbol: "arrow.down.circle", unter: "Offline-Karten, Stadtpakete, Zwischenspeicher")
                 }
+                // Web: „Fotoqualität“ als ausgegraute Zeile (noch nicht verfügbar)
+                EinstellungsZeile(titel: "Fotoqualität", symbol: "camera", unter: "Beim Hochladen und im Mobilfunk · noch nicht verfügbar")
+                    .opacity(0.55)
+                    .accessibilityHint("Noch nicht verfügbar")
                 NavigationLink(value: EinstellungenZiel(seite: .geraete)) {
                     EinstellungsZeile(titel: "Gerätezugriff", symbol: "iphone", unter: "Standort, Kamera, Fotos, Mikrofon")
                 }
