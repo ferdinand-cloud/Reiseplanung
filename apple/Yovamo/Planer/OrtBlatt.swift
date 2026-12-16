@@ -244,9 +244,14 @@ struct OrtInhalt: View {
             Divider()
             Button { neueGruppe = "" ; neueGruppeFragen = true } label: { Label("Neue Gruppe …", systemImage: "plus") }
         } label: {
-            Label(drin.count > 1 ? "Gruppen · \(drin.count)" : drin.first.flatMap { aktuell.gruppenName($0) }.map { "Gruppe · \($0)" } ?? "Zu Gruppe hinzufügen",
-                  systemImage: "square.stack")
+            Label(gruppenTitel(drin), systemImage: "square.stack")
         }
+    }
+
+    private func gruppenTitel(_ drin: [String]) -> String {
+        if drin.count > 1 { return "Gruppen · \(drin.count)" }
+        if let g = drin.first, let n = aktuell.gruppenName(g) { return "Gruppe · \(n)" }
+        return "Zu Gruppe hinzufügen"
     }
 
     /// „Anlegen & zuordnen“ (Web `grpNew` mit Ort): gleichnamige Gruppe wird genutzt, Art wie Web-Standard „Ort“
