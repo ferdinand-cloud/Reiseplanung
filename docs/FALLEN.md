@@ -146,6 +146,8 @@
 
 - **iPhone: ×, ⋯, Zahnrad, + in der Leiste akzentblau statt dunkel** · *falsch:* Knöpfe in der Leiste ohne Farbe – iOS färbt sie mit der App-Farbe · *richtig:* `.tint(Farbe.text)` am Knopf bzw. `SchliessenKnopf` (Bausteine); Blau nur für Hauptaktionen · Test Simulator-Bild `planer-neu`, Mac-Prüfer · iPhone 16.12.
 
+- **Freund steht doppelt auf der Karte (zwei Zeichen übereinander, verschieden groß)** · *falsch:* Mitreisende-Ebene und Freunde-Ebene zeichnen dieselbe Person unabhängig · *richtig:* Freunde-Ebene lässt Personen weg, die schon als Mitreisende zu sehen sind (Web `frlDraw`/`LOCMK`, iPhone `gruppen(ohne:)`) · *Test:* „Mitreisender, der auch als Freund teilt, nur einmal“ · v1133
+
 ## 11 Darstellung (Layout, Glas, Statusleiste)
 - **iPhone-App: Filterknopf „Kartenmitte“/Reiseziel in der Kartensuche zweizeilig** · *falsch:* `Text` in `Menu`-Etikett ohne Zeilengrenze neben anderen Knöpfen · *richtig:* `.lineLimit(1).truncationMode(.tail)`, kurze Nachbarn `.fixedSize()` (Web `.srloc` kürzt schon mit …) · Test: nur Bild · iphone/haupt 16.12.2026
 - **iPhone-App: Reisechat/Ankündigen im Reise-Menü farbig hinterlegt, Planer/Einstellungen nicht** · *falsch:* fremde Knopf-Bausteine (`ReisechatKnopf`, `AnkuendigenKnopf`) nur mit `.labelStyle(RundBeschriftet())` – sie behalten den Standard-Knopfstil · *richtig:* jeder Knopf/`Menu` mit eigenem Glas-Etikett bekommt `.buttonStyle(.plain).tint(Farbe.text)` (auch Plus auf der Karte und im Reisepass, Foto-Sichtbarkeit, Entdecken-Vollbild nachgezogen) · Test: nur Bild · iphone/haupt 70ce9b7b (16.12.2026)
