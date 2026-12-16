@@ -42,6 +42,16 @@ final class ChatAblaufTests: XCTestCase {
         von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
+    /// Randwischen, bis es greift: im ausgelasteten Simulator kommt die eingespielte Systemgeste manchmal nicht an
+    /// (Lauf 49835477499: Chat blieb offen, kein App-Fehler). Ohne Wirkung genau einmal nochmal – ein Doppel-Öffnen
+    /// (zurück und wieder rein) prüft pruefeZurueck weiter streng.
+    @MainActor private func randWischen(bis titel: String) {
+        randWischen()
+        if app.navigationBars[titel].waitForExistence(timeout: 4) { return }
+        bild("rand-wischen-ohne-wirkung")
+        randWischen()
+    }
+
     /// Wischen aus der Mitte (iOS 26: Zurück geht von überall, wo keine eigene Geste liegt).
     /// Auf einer Nachricht heißt Wischen nach rechts „Antworten“ (wie WhatsApp) – darum auf der Datumszeile oben.
     @MainActor private func mitteWischen() {
@@ -97,7 +107,7 @@ final class ChatAblaufTests: XCTestCase {
     @MainActor func testChatRandWischenZurUebersicht() {
         starten()
         oeffne("anna")
-        randWischen()
+        randWischen(bis: "Chats")
         pruefeZurueck(auf: "Chats", "Chat anna, Randwischen")
     }
 
@@ -119,9 +129,9 @@ final class ChatAblaufTests: XCTestCase {
         starten()
         oeffne("Archiviert", nurListe: true)
         oeffne("Clara")
-        randWischen()
+        randWischen(bis: "Archiviert")
         pruefeZurueck(auf: "Archiviert", "Archivierter Chat, Randwischen")
-        randWischen()
+        randWischen(bis: "Chats")
         XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 4), "Archiv: nicht zurück zur Übersicht")
         sleep(1)
         XCTAssertFalse(app.navigationBars["Archiviert"].exists, "Archiv erscheint nach dem Zurück wieder")
@@ -142,7 +152,7 @@ final class ChatAblaufTests: XCTestCase {
         starten()
         oeffne("Archiviert", nurListe: true)
         bild("archiv-0-offen")
-        randWischen()
+        randWischen(bis: "Chats")
         XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 4), "Archiv: Zurück führt nicht zur Übersicht")
         sleep(1)
         bild("archiv-1-zurueck")
@@ -162,10 +172,10 @@ final class ChatAblaufTests: XCTestCase {
         // zwei fixierte Kreise: Tipp auf den ersten öffnet genau ihn (nicht den letzten), Zurück führt in die Übersicht
         oeffne("Lissabon 2027")
         XCTAssertTrue(app.navigationBars.staticTexts["Lissabon 2027"].exists || app.staticTexts["Lissabon 2027"].exists)
-        randWischen()
+        randWischen(bis: "Chats")
         pruefeZurueck(auf: "Chats", "Fixierter Chat Lissabon")
         oeffne("Ludwig")
-        randWischen()
+        randWischen(bis: "Chats")
         pruefeZurueck(auf: "Chats", "Fixierter Chat Ludwig")
     }
 
