@@ -133,6 +133,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Tageslinie: Platzhalter (03 › kvLine) | Kreis mit Punkt ohne Nummer, Nummern zählen nur Orte | Platzhalter als „3“ gezählt | gebaut |
 | [ ] | Kompakter Plan: Uhrzeit, Navigation (03 › kvPlan) | Uhrzeit unter dem Namen; Navigation grau, nächster Stopp blau | ohne Uhrzeit, alle blau getönt | gebaut |
 | [ ] | Markierter Punkt (02 › lpRender) | Knöpfe in voller Breite, erster blau „Zum Tagesplan Mi 16.12. hinzufügen“ | Liste mit Symbolen | gebaut |
+| [ ] | Name neben dem Stopp auf der Karte (02 › mkLbl) | nah herangezoomt und beim gewählten Stopp | nur Nummern | gebaut (`yv-stopp-name`) |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 
