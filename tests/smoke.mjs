@@ -17658,6 +17658,23 @@ await test("Standort mit Freunden: Mitreisender, der auch als Freund teilt, nur 
   ok(r.nurFreund===1, "Ohne Mitreisende-Standort fehlt das Profilbild: "+JSON.stringify(r));
 });
 
+/* Ferdinand 16.12.2026: Freunde am Globus antippen zoomt hinein wie bei Reisen, sonst Liste */
+await test("Standort mit Freunden: Antippen am Globus zoomt hinein, sonst Liste", async () => {
+  await seed();
+  const r = await rp(`(function(){ var c = map.getCenter(), now = Date.now();
+    FRL.got = true; FRL.cfg = {show:true}; FR.friends = [{uid:"u_anna"}]; LOC.list = [];
+    FRL.list = [{uid:"u_anna", la:c.lat, lo:c.lng, at:now, g:"e"}];
+    drawLocs(); frlDraw(); var m = FRLMK[0]; if(!m) return {fehlt:true};
+    var fl = [], orig = map.flyTo; map.flyTo = function(o){ fl.push(o); };
+    document.body.classList.add("mapspace"); var t1 = frlTap(m.x, m.y), offen1 = !!document.getElementById("frlPop") && !document.getElementById("frlPop").hidden;
+    document.body.classList.remove("mapspace"); var t2 = frlTap(m.x, m.y);
+    map.flyTo = orig;
+    return {t1:t1, flog:fl.length, zoom:fl[0] && fl[0].zoom, offen1:offen1, t2:t2, offen2:!!document.getElementById("frlPop") && !document.getElementById("frlPop").hidden}; })()`);
+  ok(!r.fehlt, "Freund nicht gezeichnet");
+  ok(r.t1 && r.flog===1 && r.zoom >= 9 && !r.offen1, "Am Globus zoomt der Tipp nicht hinein: "+JSON.stringify(r));
+  ok(r.t2 && r.offen2, "Ohne Globus öffnet die Liste nicht: "+JSON.stringify(r));
+});
+
 await test("Standort mit Freunden: eigene Position wird wirklich an Freunde gesendet (frlTick nicht überschrieben)", async () => {
   await seed();
   const r = await rp(`(function(){
