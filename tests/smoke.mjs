@@ -17604,7 +17604,24 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
   await click("#lsB [data-act=frlon]"); await page.waitForTimeout(150);
   ok(await rp(`frlOn() && FRL.cfg.dur==="immer"`) && (await page.locator("#lsB [data-act=frlon]").getAttribute("aria-checked"))==="true", "Schalter „Standort teilen“ wirkt nicht");
   ok(await rp(`frlG("u_anna")==="off"`), "Standard für Freunde sollte Aus sein");
-  await click('#lsB [data-act=frlje][data-uid=u_anna][data-v=e]'); await click('#lsB [data-act=frlje][data-uid=u_clara][data-v=c]'); await page.waitForTimeout(100);
+  ok(/Noch niemand sieht dich/.test(await page.locator("#lsB .frl-st").innerText()), "Sendestand fehlt");
+  // ohne Standort: Hinweis + Knopf „Standort jetzt bestimmen“ (Ortung startet nach dem Neuladen nur, wenn schon erlaubt)
+  await rp(`FRL.cfg.je = {u_anna:"c"}; window.__w0 = watchId; watchId = null; FRL.noPos = true; frlUi(); true`);
+  ok(/noch nicht bestimmt/.test(await page.locator("#lsB .frl-st").innerText()) && await visible("#lsB [data-act=frlloc]"), "Hinweis/Knopf ohne Standort fehlt");
+  await rp(`FRL.cfg.je = {}; watchId = window.__w0; FRL.noPos = false; frlUi(); true`);
+  // je Freund Schalter Ein/Aus (Einschalten = Stadt), Genau/Stadt erst daneben, wenn an (Ferdinand 16.12.2026)
+  ok(!(await page.locator('#lsB [data-act=frlje][data-uid=u_anna]').count()), "Genau/Stadt sollte bei „Aus“ fehlen");
+  await click('#lsB [data-act=frlja][data-uid=u_anna]'); await page.waitForTimeout(80);
+  ok(await rp(`frlG("u_anna")==="c"`) && (await page.locator('#lsB [data-act=frlja][data-uid=u_anna]').getAttribute("aria-checked"))==="true", "Schalter je Freund wirkt nicht");
+  ok(!(await page.locator('#lsB [data-act=frlje][data-uid=u_anna][data-v=off]').count()), "Genau/Stadt hat noch „Aus“");
+  await click('#lsB [data-act=frlje][data-uid=u_anna][data-v=e]'); await click('#lsB [data-act=frlja][data-uid=u_clara]'); await page.waitForTimeout(100);
+  // Suche über der Liste blendet Zeilen aus, „Niemand gefunden“
+  await page.fill("#frlQ", "clar"); await page.waitForTimeout(50);
+  const vq = await page.evaluate(() => [...document.querySelectorAll("#lsB .frl-li[data-q]")].filter(r => !r.hidden).map(r => r.getAttribute("data-q")));
+  ok(vq.length===1 && /clara/.test(vq[0]), "Suche filtert nicht: "+JSON.stringify(vq));
+  await page.fill("#frlQ", "zzz"); await page.waitForTimeout(50);
+  ok(await visible("#lsB .frl-none"), "„Niemand gefunden“ fehlt");
+  await page.fill("#frlQ", ""); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(50);
   ok(await rp(`frlG("u_anna")==="e" && frlG("u_clara")==="c" && frlG("u_ludwig")==="off" && frlTargets().length===2`), "Genau/Stadt/Aus je Freund wirkt nicht: "+await rp(`JSON.stringify(FRL.cfg.je)`));
   await click('#lsB [data-act=frldur][data-v="1h"]'); ok(await rp(`FRL.cfg.dur==="1h" && frlMs(FRL.cfg.bis) > Date.now() + 3500e3`), "Dauer 1 Std. setzt kein Ende");
   await click("#lsB [data-act=frlpause]"); await page.waitForTimeout(100);
@@ -17634,6 +17651,7 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
   const lt = await page.locator("#frlPop").innerText();
   ok(/Hier · 2/.test(lt) && /Weitere/.test(lt) && /Ludwig/.test(lt) && /vor 4 Min\./.test(lt), "Liste unvollständig: "+lt);
   ok(await page.locator("#frlPop [data-act=frlchat]").count()===3, "Chat-Knopf je Freund fehlt");
+  await page.evaluate(() => Promise.all(document.getElementById("frlPop").getAnimations({subtree:true}).map(a => a.finished.catch(() => {}))));   // Einfahren abwarten statt fester Zeit
   const fb = await page.evaluate(() => { const r = document.querySelector("#frlPop .pop-card").getBoundingClientRect(); return {b:Math.round(r.bottom), H:innerHeight}; });
   ok(Math.abs(fb.b - (fb.H - await LIFT())) < 3 || Math.abs(fb.b - fb.H) < 3, "Liste nicht als Bereich von unten: "+JSON.stringify(fb));
   await shot("freunde-liste");
@@ -17645,6 +17663,38 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
 
 /* Rückläufer 10.12.2026 (Ferdinand, iPhone): beide teilen „Genau“, keiner sieht den anderen. Ursache: 26-effekte.js hatte eine zweite
    function frlTick (Gleiten der Profilbilder) – sie überschrieb das Senden der Position, es wurde nie etwas geschrieben (Fehlerprotokoll 10.12.). */
+/* Fund Ferdinand 16.12.2026: Freund, der teilt UND Mitreisender ist, stand doppelt (lila Mitreisende-Marke + Profilbild) */
+await test("Standort mit Freunden: Mitreisender, der auch als Freund teilt, nur einmal auf der Karte", async () => {
+  await seed();
+  const r = await rp(`(function(){ var c = map.getCenter(), now = Date.now();
+    FRL.got = true; FRL.cfg = {show:true}; FR.friends = [{uid:"u_anna"}];
+    FRL.list = [{uid:"u_anna", la:c.lat, lo:c.lng, at:now}];
+    LOC.list = [{uid:"u_anna", la:c.lat, lo:c.lng, at:now, name:"Anna"}];
+    var a = drawLocs(), b = frlDraw();
+    var beide = LOCMK.length + FRLMK.length;
+    LOC.list = []; drawLocs(); frlDraw();
+    return {beide:beide, nurFreund:FRLMK.length}; })()`);
+  ok(r.beide===1, "Person doppelt gezeichnet: "+JSON.stringify(r));
+  ok(r.nurFreund===1, "Ohne Mitreisende-Standort fehlt das Profilbild: "+JSON.stringify(r));
+});
+
+/* Ferdinand 16.12.2026: Freunde am Globus antippen zoomt hinein wie bei Reisen, sonst Liste */
+await test("Standort mit Freunden: Antippen am Globus zoomt hinein, sonst Liste", async () => {
+  await seed();
+  const r = await rp(`(function(){ var c = map.getCenter(), now = Date.now();
+    FRL.got = true; FRL.cfg = {show:true}; FR.friends = [{uid:"u_anna"}]; LOC.list = [];
+    FRL.list = [{uid:"u_anna", la:c.lat, lo:c.lng, at:now, g:"e"}];
+    drawLocs(); frlDraw(); var m = FRLMK[0]; if(!m) return {fehlt:true};
+    var fl = [], orig = map.flyTo; map.flyTo = function(o){ fl.push(o); };
+    document.body.classList.add("mapspace"); var t1 = frlTap(m.x, m.y), offen1 = !!document.getElementById("frlPop") && !document.getElementById("frlPop").hidden;
+    document.body.classList.remove("mapspace"); var t2 = frlTap(m.x, m.y);
+    map.flyTo = orig;
+    return {t1:t1, flog:fl.length, zoom:fl[0] && fl[0].zoom, offen1:offen1, t2:t2, offen2:!!document.getElementById("frlPop") && !document.getElementById("frlPop").hidden}; })()`);
+  ok(!r.fehlt, "Freund nicht gezeichnet");
+  ok(r.t1 && r.flog===1 && r.zoom >= 9 && !r.offen1, "Am Globus zoomt der Tipp nicht hinein: "+JSON.stringify(r));
+  ok(r.t2 && r.offen2, "Ohne Globus öffnet die Liste nicht: "+JSON.stringify(r));
+});
+
 await test("Standort mit Freunden: eigene Position wird wirklich an Freunde gesendet (frlTick nicht überschrieben)", async () => {
   await seed();
   const r = await rp(`(function(){

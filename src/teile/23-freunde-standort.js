@@ -39,8 +39,12 @@ function frlStop(){
 }
 function frlCfgGot(){
   frlListen(frlOn());
-  if(frlOn() && !frlPaused() && !ghostOn() && watchId===null && navigator.permissions && navigator.permissions.query){
-    navigator.permissions.query({name:"geolocation"}).then(function(r){ if(r.state==="granted" && watchId===null) startLocate(true); }, function(){});
+  // Wer teilt, braucht die Ortung: starten, sobald sie nicht ausdrücklich abgelehnt ist. Safari meldet bei erlaubter Ortung oft
+  // „prompt“ statt „granted“ – dann startete sie nie und es wurde nichts gesendet (Testkonto, Ferdinand 16.12.2026, Fehlerprotokoll)
+  if(frlOn() && !frlPaused() && !ghostOn() && watchId===null && "geolocation" in navigator){
+    var go = function(){ if(watchId===null && frlOn()) startLocate(true); };
+    if(navigator.permissions && navigator.permissions.query) navigator.permissions.query({name:"geolocation"}).then(function(r){ if(r.state!=="denied") go(); }, go);
+    else go();
   }
   frlTick(); frlUi(); scheduleOverlay();
 }
@@ -111,6 +115,8 @@ function frlTick(force){
   var drop = Object.keys(FRL.sent).filter(function(u){ return !want[u]; });
   drop.forEach(function(u){ frlBox(u).doc(me0).delete().catch(function(){}); delete FRL.sent[u]; });
   if(drop.length) frlSentSave();
+  // Sendestand für die Anzeige in „Mein Standort teilen“ (16.12.2026: sehen, ob wirklich gesendet wird)
+  var noPos0 = !!FRL.noPos; FRL.noPos = !me && tg.length > 0; if(noPos0!==FRL.noPos) frlUi();
   if(!me || !tg.length) return;
   var now = Date.now(), sig = JSON.stringify(want), cell = frlRound(me.la)+","+frlRound(me.lo);
   var changed = sig!==FRL.lastSig, moved = !FRL.lastP || dist(FRL.lastP, me) > 300, cellCh = !FRL.lastP || cell!==frlRound(FRL.lastP.la)+","+frlRound(FRL.lastP.lo);
@@ -126,7 +132,8 @@ function frlTick(force){
     tg.forEach(function(f){ var g = want[f.uid];
       var d = g==="e" ? {la:+p.la.toFixed(5), lo:+p.lo.toFixed(5), g:"e", city:[geo.c, geo.d].filter(Boolean).join(", ")} : {la:frlRound(p.la), lo:frlRound(p.lo), g:"c", city:geo.c};
       d.at = FV.serverTimestamp(); d.ex = ex;
-      frlBox(f.uid).doc(me0).set(d).then(function(){ FRL.sent[f.uid] = g; frlSentSave(); }, function(){ FRL.lastSig = ""; FRL.lastW = 0; }); // fehlgeschlagen: beim nächsten Mal erneut
+      frlBox(f.uid).doc(me0).set(d).then(function(){ FRL.sent[f.uid] = g; frlSentSave(); FRL.okAt = Date.now(); FRL.okN = Object.keys(want).length; FRL.err = ""; frlUi(); },
+        function(e){ FRL.lastSig = ""; FRL.lastW = 0; FRL.err = (e && (e.code || e.message)) || "unbekannt"; frlUi(); }); // fehlgeschlagen: beim nächsten Mal erneut
       FRL.sent[f.uid] = g; });
     frlSentSave();
   });
@@ -152,8 +159,8 @@ function frlAvSvg(x, y, r, u, op){
 function frlDraw(){
   if(!FRL) return ""; FRLMK = [];
   if(!frlShow() || !FRL.list.length) return "";
-  var now = Date.now(), pts = [];
-  frlVisible().forEach(function(v){ var q = pt(frlGlide(v)); if(!onScreen(q, 30)) return; pts.push({v:v, x:q[0], y:q[1]}); });   // neue Position: gleitet ~1 s (R2-15, 26-effekte.js)
+  var now = Date.now(), pts = [], dop = {}; (typeof LOCMK!=="undefined" && LOCMK || []).forEach(function(m){ dop[m.uid] = 1; });   // schon als Mitreisende (drawLocs) gezeichnet → nicht doppelt
+  frlVisible().forEach(function(v){ if(dop[v.uid]) return; var q = pt(frlGlide(v)); if(!onScreen(q, 30)) return; pts.push({v:v, x:q[0], y:q[1]}); });   // neue Position: gleitet ~1 s (R2-15, 26-effekte.js)
   pts.sort(function(a, b){ return b.v.at - a.v.at; });
   var cl = [];
   pts.forEach(function(p){ var c = cl.filter(function(c){ return Math.hypot(c.x - p.x, c.y - p.y) < 40; })[0];
@@ -170,7 +177,11 @@ function frlDraw(){
 }
 function frlTap(x, y){
   if(!FRLMK) return false; var h = FRLMK.filter(function(m){ return Math.hypot(m.x - x, m.y - y) < 24; }).sort(function(a, b){ return Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y); })[0];
-  if(!h) return false; frlListOpen(h.uids); return true;
+  if(!h) return false;
+  // am Globus erst hineinzoomen wie bei Reisen (Ferdinand 16.12.2026), danach öffnet ein Tipp die Liste
+  if(map && document.body.classList.contains("mapspace")){ var by = {}; frlVisible().forEach(function(v){ by[v.uid] = v; }); var v = by[h.uids[0]];
+    if(v){ map.flyTo({center:[v.lo, v.la], zoom:v.g==="c" ? 9 : 11, duration:1200}); return true; } }
+  frlListOpen(h.uids); return true;
 }
 
 /* ---------- Liste beim Antippen: Bereich von unten „Freunde“ (Hier · N, Weitere) ---------- */
@@ -230,6 +241,14 @@ function frlMainHtml(){
   h += "<div class=\"frl-isl\"><button type=\"button\" class=\"frl-li\" data-act=\"frlpg\"><span class=\"frl-ic\">"+ic("eye")+"</span><span class=\"frl-lt\"><b>Mein Standort teilen</b><small>"+esc(frlShareSub())+"</small></span><span class=\"frl-go\" aria-hidden=\"true\">›</span></button></div>";
   return h;
 }
+function frlStText(){
+  if(!frlTargets().length) return "Noch niemand sieht dich: oben bei einer Person einschalten.";
+  if(FRL.err) return "Senden fehlgeschlagen ("+FRL.err+"). Wird gleich erneut versucht.";
+  if(FRL.noPos) return watchId===null ? "Dein Standort ist noch nicht bestimmt – ohne Standort sieht dich niemand." : "Standort wird bestimmt … Ohne Freigabe der Ortung sieht dich niemand.";
+  if(FRL.okAt) return "Zuletzt gesendet um "+frlHm(FRL.okAt)+(FRL.okN===1 ? " an 1 Freund" : " an "+FRL.okN+" Freunde")+".";
+  return "Wird gesendet, sobald dein Standort da ist …";
+}
+function frlQHit(nm, q){ q = (q || "").trim().toLowerCase(); return !q || String(nm || "").toLowerCase().indexOf(q) >= 0; }
 function frlPageHtml(){
   var on = frlOn(), c = FRL.cfg, p = frlPaused();
   if(FRL.noRules) return "<p class=\"frl-note\">Standort teilen ist noch nicht freigeschaltet (Firestore-Regeln 16 werden gerade veröffentlicht). Bitte später noch einmal versuchen.</p>";
@@ -238,12 +257,30 @@ function frlPageHtml(){
     "<div class=\"frl-li\"><span class=\"frl-lt\"><b>Neue Freunde</b><small>Was Freunde ohne eigene Auswahl sehen</small></span>"+frlSeg("frlnf", [["c", "Stadt"], ["off", "Aus"]], c.nf==="c" ? "c" : "off", "Neue Freunde")+"</div></div>";
   if(ghostOn()) h += "<p class=\"frl-note\">Privatsphäre-Modus ist an: Dein Standort wird gerade mit niemandem geteilt.</p>";
   h += "<div class=\"frl-h\">Wer dich sieht · wie genau</div>";
-  h += FR.friends.length ? "<div class=\"frl-isl\" role=\"list\">"+FR.friends.map(function(f){ return "<div class=\"frl-li\" role=\"listitem\">"+chAv(f.uid, "frl-av")+"<span class=\"frl-lt\"><b>"+esc(chName(f.uid))+"</b></span>"+frlSeg("frlje", FRL_G, frlG(f.uid), "Wie genau sieht "+chName(f.uid)+" dich", f.uid)+"</div>"; }).join("")+"</div>"
+  // je Freund Schalter Ein/Aus, daneben Genau/Stadt; Suche über der Liste (Ferdinand 16.12.2026, wie iPhone-App)
+  var q = FRL.q || "";
+  h += FR.friends.length ? (FR.friends.length > 1 ? "<label class=\"frl-q\"><input id=\"frlQ\" type=\"search\" enterkeyhint=\"search\" autocomplete=\"off\" placeholder=\"Freunde suchen\" aria-label=\"Freunde suchen\" value=\""+esc(q)+"\"></label>" : "")+
+    "<div class=\"frl-isl\" role=\"list\">"+FR.friends.map(function(f){ var g = frlG(f.uid), on = g!=="off", nm = chName(f.uid);
+      return "<div class=\"frl-li\" role=\"listitem\" data-q=\""+esc(nm.toLowerCase())+"\""+(frlQHit(nm, q) ? "" : " hidden")+">"+chAv(f.uid, "frl-av")+"<span class=\"frl-lt\"><b>"+esc(nm)+"</b></span>"+
+        (on ? frlSeg("frlje", FRL_G.slice(0, 2), g, "Wie genau sieht "+nm+" dich", f.uid) : "")+
+        frlSw("frlja", on, nm+" sieht dich").replace("<button ", "<button data-uid=\""+esc(f.uid)+"\" ")+"</div>"; }).join("")+
+    "<p class=\"frl-none\""+(FR.friends.some(function(f){ return frlQHit(chName(f.uid), q); }) ? " hidden" : "")+">Niemand gefunden</p></div>"
     : "<p class=\"frl-note\">Du hast noch keine Freunde. Teilen geht nur mit Freunden.</p>";
   h += "<p class=\"frl-note\">Gespeichert wird nur deine letzte Position, kein Verlauf. Nach 24 Std. ohne Aktualisierung wird sie gelöscht. Aktualisiert wird, solange die App offen ist.</p>";
+  if(on && !p && !ghostOn()) h += "<p class=\"frl-note frl-st\">"+esc(frlStText())+"</p>"+
+    // Ortung startet nach dem Neuladen nur, wenn sie schon erlaubt ist – sonst hier per Tipp erfragen (16.12.2026, Testkonto sendete nie)
+    (FRL.noPos && watchId===null ? "<div class=\"frl-foot\"><button type=\"button\" class=\"frl-pause\" data-act=\"frlloc\">Standort jetzt bestimmen</button></div>" : "");
   if(on) h += "<div class=\"frl-foot\"><button type=\"button\" class=\"frl-pause\" data-act=\"frlpause\">"+(p ? "Wieder teilen" : "Für 1 Stunde pausieren")+"</button></div>";
   return h;
 }
+// Suche: nur Zeilen ein-/ausblenden (kein Neuzeichnen, Feld behält Fokus und Tastatur)
+document.addEventListener("input", function(e){
+  if(!e.target || e.target.id!=="frlQ") return;
+  FRL.q = e.target.value; var any = false;
+  document.querySelectorAll("#lsB .frl-li[data-q]").forEach(function(r){ var hit = frlQHit(r.getAttribute("data-q"), FRL.q); r.hidden = !hit; if(hit) any = true; });
+  var n = document.querySelector("#lsB .frl-none"); if(n) n.hidden = any;
+  var b = $("lsB"); if(b) b._frl = frlPageHtml();
+});
 function frlUi(){
   if(typeof LF==="undefined") return;
   if(LF.k==="frl"){ var b = $("lsB"), st = $("laySub").scrollTop, h = LF.pg ? frlPageHtml() : frlMainHtml(); if(b._frl!==h){ b._frl = h; b.innerHTML = h; $("laySub").scrollTop = st; } lfHead(); }
@@ -256,9 +293,11 @@ document.addEventListener("click", function(e){
   if(a==="frlshow") frlSave({show:!frlShow()});
   else if(a==="frlpg"){ LF.pg = {kind:"frl", k:"frl-teilen", t:"Mein Standort teilen"}; $("lsB")._frl = ""; frlUi(); $("laySub").scrollTop = 0; }
   else if(a==="frlon") frlSetOn(!frlOn());
+  else if(a==="frlloc"){ startLocate(true); setTimeout(frlUi, 300); }
   else if(a==="frldur"){ var pt0 = {dur:v}; if(frlOn()) pt0.bis = frlBisFor(v); frlSave(pt0); }
   else if(a==="frlnf") frlSave({nf:v});
   else if(a==="frlje"){ var je = {}; je[u] = v; frlSave({je:je}); }
+  else if(a==="frlja"){ var ja = {}; ja[u] = frlG(u)==="off" ? "c" : "off"; frlSave({je:ja}); }   // Einschalten beginnt mit „Stadt“
   else if(a==="frlhid"){ var hd = {}; hd[u] = !(FRL.cfg.hid || {})[u]; frlSave({hid:hd}); }
   else if(a==="frlpause"){ if(frlPaused()) frlSave({pause:null}); else { frlSave({pause:frlTs(Date.now() + 3600e3)}); toast("Pausiert bis "+frlHm(Date.now() + 3600e3), false); } }
 }, true);
