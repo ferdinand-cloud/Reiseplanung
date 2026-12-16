@@ -1,6 +1,6 @@
 # Datenmodell (Vertrag zwischen Web-App und iPhone-App)
 
-Stand: 16.12.2026 · Firestore-Regeln Stand 24 (noch nicht veröffentlicht) · Storage-Regeln Stand 4 · App v1140
+Stand: 16.12.2026 · Firestore-Regeln Stand 24 (veröffentlicht 16.12. ~21:55) · Storage-Regeln Stand 4 · App v1140
 
 Diese Datei beschreibt, **was wo in Firebase liegt, wer es lesen und schreiben darf und in welcher Form**.
 Beide Apps (Web-Prototyp und native SwiftUI-App) halten sich daran. Maßgeblich für die Rechte sind die
