@@ -130,11 +130,11 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Element | Web | iPhone |
 | --- | --- | --- |
 | Verkehrsmittel wählen (speichert) | `15` · openLegModes/lmode · T | ✅ `EtappenMenue` (speichert, sobald Schreiben frei) |
-| Start ab Standort/vorigem Stopp | `15` · lmfrom · C | ⚠️ prüfen |
+| Start ab Standort/vorigem Stopp | `15` · lmfrom · C | ✅ `EtappenMenue` (16.12.): Umschalter vorigem Stopp / Mein Standort, Untertitel „Mein Standort → Ziel“, Dauer ab eigenem Standort, „Standort wird bestimmt …“/„nicht freigegeben“; Erlaubnis erst beim Antippen. Verbindungen (ÖPNV) rechnen weiter ab dem vorigen Stopp |
 | Routenoptionen (Zeit, Verkehrsmittel, Auto) | `11` · lopt* · T | ❌ |
 | Linie festlegen („bestimmte Linie für diese Fahrt“) | `11` · lnmenu/lnpick/lnset · C | ❌ |
 | Wegpunkte bearbeiten/löschen/zuordnen | `10` · viaedit/viadel/viaclear/viamovepick · C | ❌ |
-| Hauptaktion „In Karten öffnen“ | – | ⚠️ iPhone-Zusatz (Apple Karten) |
+| Hauptaktion „In Karten öffnen“ | – (keine Hauptaktion) | ✅ entfernt 16.12. wie Web; andere App nur noch über die Navigations-Vorschau (2.10) |
 
 ## 2.9 ÖPNV (Transitous) in Etappe und Karte
 
