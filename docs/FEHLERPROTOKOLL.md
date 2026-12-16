@@ -1296,3 +1296,10 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: `KarteSeite.body` hing an einem einzigen Ausdruck: NavigationStack mit rund 20 Modifikatoren plus `.task` und neun `.onChange` dahinter. Jeder weitere Modifikator (zuletzt caa9a2a9 und meine `pfad`-Zeilen in `.onChange(of: reiseZiel)`/`suchZiel`) vergrößert den Ausdruck; der neuere Typprüfer gibt früher auf. Bekannte Falle (Merker „body am Limit“), aber nicht durchgesetzt.
 - Lösung: `.task` als Funktion `reiseStarten()`, die `.onChange`-Kette in zwei eigene `ViewModifier` (`KartenBeobachterA/B` → `beobachterA/B` in einer Erweiterung). Regel: an `KarteSeite.body` keine Modifikatoren mehr anhängen, neue in eigene Modifier.
 - Test: Action „iPhone-App“ übersetzt; am Mac mit Xcode 27.3 neu bauen.
+
+## 16.12.2026 – iPhone-App: Nach dem Abhaken fehlt im Tagesplan der Weg zum nächsten Stopp
+- Symptom (Mac-Prüfer, main 6e445abf): planer-tag, Stopp 1 abhaken → klappt zu „1 erledigt · zeigen“, die Etappe vor Stopp 2 verschwindet.
+- Ursache: `TagesplanSeite.plan(_:)` filterte beim Einklappen jeden Weg mit eingeklapptem Start ODER Ziel; zudem rechnete Kern `planZeilen` Wege vom zuletzt besuchten statt vom vorigen offenen Stopp (Web `dayLegs`: prevOpen || Standort || lastAny).
+- Lösung: nur Wege zu eingeklappten Stopps ausblenden; Kern startet Wege am vorigen offenen Stopp, Heimweg vom letzten offenen.
+- Test: Kern `wegeMitErledigten`; Ablauf-Test Abhaken prüft, dass ein Weg vor dem zweiten Stopp bleibt.
+

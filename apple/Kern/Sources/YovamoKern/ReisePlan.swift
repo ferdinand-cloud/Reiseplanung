@@ -467,7 +467,10 @@ public extension Reise {
         let gleich = hs != nil && hs?.id == he?.id
         let einmal = gleich && !stoppsDa
         if let hs, !einmal { z.append(.unterkunftStart(hs, wechsel: !gleich && he != nil)) }
+        // Web `dayLegs`: Wege nur zu offenen Stopps, Start am vorigen OFFENEN Stopp (prevOpen), sonst am zuletzt
+        // erledigten bzw. der Unterkunft (lastAny); zurück zum Hotel vom letzten offenen Stopp
         var vorher: Ort? = hs.map { Self.alsOrt($0) }
+        var vorherOffen: Ort?
         var nummer = 0
         for id in ids {
             guard let o = alle[id] else { continue }
@@ -476,16 +479,16 @@ public extension Reise {
                 continue
             }
             if o.art != "hotel" { nummer += 1 }
-            if !beobachter, let a = vorher, let la = Lage.aus(a.roh), let lb = Lage.aus(o.roh), !erledigt(o.id) {
+            if !beobachter, let a = vorherOffen ?? vorher, let la = Lage.aus(a.roh), let lb = Lage.aus(o.roh), !erledigt(o.id) {
                 let m = la.entfernung(lb)
                 let g = wegart(tag: k, nach: o.id)
                 z.append(.weg(von: a, nach: o, art: g ?? Self.wegVorschlag(m), gewaehlt: g != nil, meter: m, nachUnterkunft: false))
             }
             z.append(.stopp(o, nummer: nummer))
-            if Lage.aus(o.roh) != nil { vorher = o }
+            if Lage.aus(o.roh) != nil { vorher = o; if !erledigt(o.id) { vorherOffen = o } }
         }
         if let he {
-            if !beobachter, let a = vorher, stoppsDa, let la = Lage.aus(a.roh), let lb = he.lage {
+            if !beobachter, let a = vorherOffen ?? vorher, stoppsDa, let la = Lage.aus(a.roh), let lb = he.lage {
                 let m = la.entfernung(lb)
                 let ziel = Self.alsOrt(he)
                 let g = wegart(tag: k, nach: ziel.id)
