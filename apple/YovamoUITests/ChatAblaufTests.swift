@@ -181,7 +181,12 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(zeile("anna").waitForExistence(timeout: 8))
         sleep(1)
         // Wischen nach links: Archivieren / Mehr
-        zeile("anna").swipeLeft()
+        // wie ein Daumen von rechts über die ganze Zeile (swipeLeft auf dem Namen war zu kurz für die Zeilen-Aktionen)
+        let r = zeile("anna").frame
+        let y = (r.midY + 12) / app.frame.height
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: y))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: y)),
+                   withVelocity: XCUIGestureVelocity(900), thenHoldForDuration: 0.1)
         sleep(1); bild("menue-3-wischen-links")
         XCTAssertTrue(app.buttons["Mehr"].waitForExistence(timeout: 3), "Wischen nach links zeigt kein „Mehr“")
         app.buttons["Mehr"].tap(); sleep(1); bild("menue-4-mehr")
@@ -322,8 +327,11 @@ final class ChatAblaufTests: XCTestCase {
         bild("aeltere-1-geladen")
         // kein Sprung an den Anfang: die älteste nachgeladene ist nicht plötzlich im Bild, und der Verlauf steht still
         XCTAssertFalse(app.staticTexts["Älter 1"].firstMatch.isHittable, "Verlauf ist ganz an den Anfang gesprungen")
-        let sichtbar = (1...30).lazy.map { app.staticTexts["Ludwig \($0): Tipp Nummer \($0) für New York"].firstMatch }
-            .first { $0.exists && $0.isHittable }
+        var sichtbar: XCUIElement?
+        for i in 1...30 {
+            let e = app.staticTexts["Ludwig \(i): Tipp Nummer \(i) für New York"].firstMatch
+            if e.exists && e.isHittable { sichtbar = e; break }
+        }
         if let s = sichtbar {
             let y1 = s.frame.minY
             sleep(1)
