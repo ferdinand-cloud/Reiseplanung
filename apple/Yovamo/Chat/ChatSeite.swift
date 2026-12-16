@@ -365,7 +365,7 @@ struct ChatZeile: View {
         let e = modell.einstellung(chat)
         let v = ChatLogik.vorschau(chat, ich: modell.ich, geleert: e.geleert, name: modell.name)
         HStack(spacing: 12) {
-            ChatBild(chat: chat, ich: modell.ich, personen: modell.personen)
+            ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 54)
                 .overlay(alignment: .bottomTrailing) {
                     if !chat.gruppe, Online.shared.istOnline(chat.partner(ich: modell.ich)) {
                         Circle().fill(Color.green.opacity(0.85)).frame(width: 13, height: 13)
