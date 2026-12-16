@@ -338,31 +338,33 @@ struct KarteSeite: View {
         guard !welt, zielAnsicht == nil, let r = modell.reise else { return i }
         typealias K = KartenInhalt.Koord
         var gesehen = Set<String>()
-        for t in r.tage where tag == nil || t.schluessel == tag {
+        // Orte, Tage und Tag je Ort nur einmal je Durchlauf (vorher je Tag bzw. je Ort neu, Leistung 16.12.2026)
+        let ix = ReiseIndex(r)
+        for t in ix.tage where tag == nil || t.schluessel == tag {
             var n = 0
-            for o in r.stopps(t.schluessel) {
+            for o in ix.stopps(t.schluessel) {
                 // Unterkunft im Tag: kein nummerierter Stopp, sie steht als Haus-Punkt auf der Karte (Web: p.k==="hotel" → return)
                 guard let la = o.breite, let lo = o.laenge, o.art != "hotel" else { continue }
                 n += 1
                 guard gesehen.insert(o.id).inserted else { continue }
-                i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: r.erledigt(o.id), lage: K(breite: la, laenge: lo), name: o.name))
+                i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: ix.erledigt(o.id), lage: K(breite: la, laenge: lo), name: o.name))
             }
         }
         // weitere Orte (Kartenmenü): Gemerkt = nicht eingeplant (grau), Alle Orte = andere Tage (Tagesfarbe),
         // Besucht & Fotospots aus = erledigte weglassen
-        for o in r.orte.values where !gesehen.contains(o.id) && !o.istPlatzhalter && o.unterortVon == nil {
+        for o in ix.orte.values where !gesehen.contains(o.id) && !o.istPlatzhalter && o.unterortVon == nil {
             guard let la = o.breite, let lo = o.laenge, o.art != "hotel" else { continue }
-            let erl = r.erledigt(o.id)
+            let erl = ix.erledigt(o.id)
             if erl && !besuchtZeigen { continue }
-            if let t = r.tag(von: o.id) {
+            if let t = ix.tag(von: o.id) {
                 guard alleOrteZeigen || (erl && besuchtZeigen && o.art == "photo"),
-                      let tg = r.tage.first(where: { $0.schluessel == t }) else { continue }
+                      let tg = ix.tagNach[t] else { continue }
                 i.punkte.append(.init(id: o.id, farbe: Farbe.tagHex(tg.nummer), erledigt: erl, lage: K(breite: la, laenge: lo), name: o.name))
             } else if gemerktZeigen && !KartenFilter.menge(gemerktAus).contains(o.kategorie) {
                 i.punkte.append(.init(id: o.id, farbe: 0x8A949E, erledigt: erl, lage: K(breite: la, laenge: lo), name: o.name))
             }
         }
-        if let t = tag, !KartenFilter.menge(routeAus).contains(t), let tg = r.tage.first(where: { $0.schluessel == t }) {
+        if let t = tag, !KartenFilter.menge(routeAus).contains(t), let tg = ix.tagNach[t] {
             let aus = KartenFilter.menge(etappenAus)
             for w in tagesWege where !aus.contains(EtappenAus.schluessel(tag: t, nach: w.nach.id)) {
                 guard let l = wegeModell.linien[w.id] else { continue }

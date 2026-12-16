@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: Karte deutlich träger als in der Web-App (Ferdinand)
+
+**Meldung:** Ferdinand 16.12. 21:46: „Generell ist die Karte deutlich unperformanter. Gucke dir an, wie in der Web-App die Karte auch mit dem Vorladen drumherum das gemacht hat.“
+**Vergleich Web ↔ iPhone (Code):** Web: Karte entsteht beim Start und bleibt (`#gl`, 10-karte.js); Stil und Kacheln liefert der Service Worker aus dem Zwischenspeicher (Stil sofort + Hintergrund, Kacheln bis 3000, `sw.js`); Punkte/Wege werden nur bei Änderung neu gesetzt. iPhone: (1) jede Karte holte ihren Stil erst aus dem Netz, bevor sie zeichnen konnte (`MapLibreKarte.stilLaden`, auch Profil-Weltkarte, Platzhalter, Standort setzen); (2) war zuletzt ein anderer Reiter offen, baute Apples TabView die Karte erst beim ersten Tipp; (3) MapLibre-Kachelspeicher nur 50 MB (Standard); (4) `KarteSeite.inhalt` lief bei jedem Neuzeichnen der Seite und baute dabei je Tag alle Orte neu (`Reise.stopps`) und je Ort alle Tage samt Kalender (`Reise.tag(von:)`) – Aufwand Tage × Orte.
+Nicht am Gerät gemessen (Auswertung folgt, getrennt nach gemessen/abgeleitet).
+**Lösung:** `Leistung/KartenStil.swift` (Stil aus Gerätespeicher sofort, einmal je Start auffrischen, Kachelspeicher 200 MB), Kartenreiter unter dem Logo-Start aufbauen (`Hauptseiten` › `reiterNachStart`), `ReiseIndex` (Kern) für `inhalt` – gleiche Ausgabe, Aufwand Tage + Orte.
+**Commit:** Zweig iphone/schneller 16.12. **Test:** `ReiseIndexTests` (Kern), `LeistungTests.kartenStilAufbereiten`.
+
 ## 16.12.2026 · iPhone-App: Seiten sind beim ersten Öffnen langsam (erster Tipp auf „Chats“, erstes Öffnen eines Chats)
 
 **Meldung:** Ferdinand 16.12. 18:26: „App ist generell relativ langsam – vor allem, wenn man Sachen zum ersten Mal aufmacht“, 18:27: „nicht beim Öffnen der App, sondern wenn man das erste Mal auf Chats klickt oder das erste Mal auf einen Chat“.

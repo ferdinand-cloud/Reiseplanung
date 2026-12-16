@@ -281,17 +281,15 @@ struct MapLibreKarte: UIViewRepresentable {
         private var markenStand: [String: MarkenPunkt] = [:]
 
         func stilLaden(_ m: MLNMapView) {
-            // Stil holen und Globus einschalten (Web: map.setProjection({type:"globe"}))
+            // Stil mit Globus (Web: map.setProjection({type:"globe"})) aus dem Gerätespeicher, sofort ohne Netz;
+            // nur beim allerersten Start aus dem Netz (Leistung/KartenStil.swift, wie der Service Worker der Web-App)
+            if let json = KartenStil.sofort() {
+                m.styleJSON = json
+                KartenStil.auffrischen()
+                return
+            }
             Task { [weak m] in
-                var json: String?
-                if let antwort = try? await URLSession.shared.data(from: MapLibreKarte.stilAdresse),
-                   (antwort.1 as? HTTPURLResponse)?.statusCode == 200,
-                   var stil = (try? JSONSerialization.jsonObject(with: antwort.0)) as? [String: Any] {
-                    stil["projection"] = ["type": "globe"]
-                    // Kamera bestimmt die Seite, nicht der Stil (sonst springt sie beim Laden auf dessen Mitte)
-                    for k in ["center", "zoom", "bearing", "pitch"] { stil.removeValue(forKey: k) }
-                    if let neu = try? JSONSerialization.data(withJSONObject: stil) { json = String(data: neu, encoding: .utf8) }
-                }
+                let json = await KartenStil.json()
                 guard let m else { return }
                 if let json { m.styleJSON = json } else { m.styleURL = MapLibreKarte.stilAdresse }
             }
