@@ -99,7 +99,7 @@ final class PlanerAblaufTests: XCTestCase {
         warte(route, "Stopp ohne Route-Knopf")
         haken.tap()
         // Im Planen klappt der abgehakte Stopp wie Web `hidedone` von selbst ein: Zeile „1 erledigt · zeigen“
-        let zeigen = knopf("1 erledigt")
+        let zeigen = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "1 erledigt")).firstMatch
         warte(zeigen, "Abhaken wirkt nicht (keine Zeile „1 erledigt · zeigen“)")
         ruhig(zeigen, "Zeile „1 erledigt“ nach dem Abhaken")
         zeigen.tap()
