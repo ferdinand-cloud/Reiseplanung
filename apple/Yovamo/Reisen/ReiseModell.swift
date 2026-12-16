@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import FirebaseFirestore
 import YovamoKern
 
@@ -90,7 +91,19 @@ final class ReiseModell {
     /// Stand sofort zeigen (eigene Änderung bzw. Rücksprung); der Horcher bringt danach den Server-Stand
     func zeigen(_ roh: JSONWert) {
         guard !id.isEmpty else { return }
-        reise = Reise(id: id, roh: roh)
+        setzen(roh)
+    }
+
+    /// Neuen Stand übernehmen. Gleicher Stand: nichts tun (kein neues Zeichnen). Geänderter Stand derselben Reise: mit Animation,
+    /// damit Listen Zeilen einblenden, verschieben und entfernen statt zu springen. Die Änderungen kommen aus `Task`s
+    /// (Speichern) bzw. Firestore-Horchern – ein `withAnimation` beim Antippen erreicht sie nicht (Fehler 16.12.2026).
+    private func setzen(_ roh: JSONWert) {
+        if let alt = reise, alt.id == id {
+            guard alt.roh != roh else { return }
+            withAnimation(.smooth(duration: 0.32)) { reise = Reise(id: id, roh: roh) }
+        } else {
+            reise = Reise(id: id, roh: roh)
+        }
     }
 
     #if DEBUG
@@ -119,7 +132,7 @@ final class ReiseModell {
             ? ReiseQuelle.fuerBeobachter(oeffentlich: pub, freigabe: zusatz)
             : ReiseQuelle.fuerMitreisende(oeffentlich: pub, oeffentlichGeaendert: oeffentlichZeit,
                                           privat: zusatz, privatGeaendert: zusatzZeit)
-        reise = Reise(id: id, roh: roh)
+        setzen(roh)
         fehler = nil
         laedt = false
     }
