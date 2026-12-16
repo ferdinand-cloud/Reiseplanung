@@ -56,32 +56,43 @@ final class OfflineKarten {
         staende.map { Eintrag(id: $0.key, stand: $0.value) }.sorted { ($0.stand.am ?? .distantFuture) > ($1.stand.am ?? .distantFuture) }
     }
 
-    /// Laden oder Aktualisieren (Web `offStart`): altes Paket der Reise weg, neues Gebiet anlegen und laden
+    /// Laden oder Aktualisieren (Web `offStart`): altes Paket der Reise weg, neues Gebiet anlegen und laden.
+    /// Rückmeldungen von MapLibre kommen als @Sendable-Schließungen; über die Grenze gehen nur Werte, die Pakete
+    /// holt der Hauptfaden selbst aus `MLNOfflineStorage.shared.packs` (Swift 6: kein Paket über Isolationsgrenzen reichen).
     func starten(_ reise: Reise) {
         guard let g = reise.offlineGebiet, staende[reise.id]?.laeuft != true else { return }
-        let neu = { [weak self] in
-            guard let self else { return }
-            let gebiet = MLNCoordinateBounds(sw: CLLocationCoordinate2D(latitude: g.sued, longitude: g.west),
-                                             ne: CLLocationCoordinate2D(latitude: g.nord, longitude: g.ost))
-            let region = MLNTilePyramidOfflineRegion(styleURL: MapLibreKarte.stilAdresse, bounds: gebiet,
-                                                     fromZoomLevel: Double(OfflineGebiet.vonZoom), toZoomLevel: Double(g.bisZoom))
-            let inhalt = Self.inhalt(id: reise.id, name: reise.name, am: nil, z: g.bisZoom)
-            staende[reise.id] = Stand(laeuft: true, gesamt: g.kacheln, bisZoom: g.bisZoom, name: reise.name)
-            MLNOfflineStorage.shared.addPack(for: region, withContext: inhalt) { pack, fehler in
-                MainActor.assumeIsolated {
-                    guard let pack, fehler == nil else { self.staende[reise.id] = nil; return }
-                    self.packs[reise.id] = pack
-                    pack.resume()
-                }
-            }
-        }
-        if let alt = packs[reise.id] {
+        let id = reise.id, name = reise.name
+        staende[id] = Stand(laeuft: true, gesamt: g.kacheln, bisZoom: g.bisZoom, name: name)
+        if let alt = packs.removeValue(forKey: id) {
             alt.suspend()
-            packs[reise.id] = nil
-            MLNOfflineStorage.shared.removePack(alt) { _ in MainActor.assumeIsolated { neu() } }
+            MLNOfflineStorage.shared.removePack(alt) { @Sendable _ in
+                Task { @MainActor in OfflineKarten.shared.anlegen(id: id, name: name, gebiet: g) }
+            }
         } else {
-            neu()
+            anlegen(id: id, name: name, gebiet: g)
         }
+    }
+
+    private func anlegen(id: String, name: String, gebiet g: OfflineGebiet) {
+        guard staende[id]?.laeuft == true else { return }   // inzwischen abgebrochen
+        let gebiet = MLNCoordinateBounds(sw: CLLocationCoordinate2D(latitude: g.sued, longitude: g.west),
+                                         ne: CLLocationCoordinate2D(latitude: g.nord, longitude: g.ost))
+        let region = MLNTilePyramidOfflineRegion(styleURL: MapLibreKarte.stilAdresse, bounds: gebiet,
+                                                 fromZoomLevel: Double(OfflineGebiet.vonZoom), toZoomLevel: Double(g.bisZoom))
+        MLNOfflineStorage.shared.addPack(for: region, withContext: Self.inhalt(id: id, name: name, am: nil, z: g.bisZoom)) { @Sendable _, fehler in
+            let ok = fehler == nil
+            Task { @MainActor in OfflineKarten.shared.angelegt(id: id, ok: ok) }
+        }
+    }
+
+    private func angelegt(id: String, ok: Bool) {
+        guard ok, staende[id]?.laeuft == true,
+              let p = (MLNOfflineStorage.shared.packs ?? []).last(where: { $0.state != .invalid && Self.reiseId($0) == id }) else {
+            if !ok { staende[id] = nil }
+            return
+        }
+        packs[id] = p
+        p.resume()
     }
 
     /// Abbrechen (Web `offStop`): Laden anhalten und das halbe Paket verwerfen
@@ -101,7 +112,8 @@ final class OfflineKarten {
 
     private func einlesen() {
         for p in MLNOfflineStorage.shared.packs ?? [] {
-            guard let id = Self.reiseId(p), packs[id] == nil else { continue }
+            // entfernte Pakete sind „invalid“, bis die Liste nachzieht
+            guard p.state != .invalid, let id = Self.reiseId(p), packs[id] == nil else { continue }
             packs[id] = p
             let k = Self.kontext(p)
             staende[id] = Stand(laeuft: k.am == nil, am: k.am, bisZoom: k.z, name: k.name)
