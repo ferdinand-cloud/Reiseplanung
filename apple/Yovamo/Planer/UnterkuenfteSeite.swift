@@ -15,6 +15,7 @@ struct UnterkuenfteSeite: View {
     @State private var meldung: String?
     @State private var frage: Rueckfrage?
     @Environment(\.openURL) private var oeffnen
+    @Environment(\.reiseAufKarte) private var aufKarte
 
     private var kannAendern: Bool { !beobachter && (modell?.kannAendern ?? false) }
 
@@ -197,7 +198,7 @@ struct UnterkuenfteSeite: View {
             else if let b = bookingLink(h.name, h.adresse, (h.von, h.bis)) {
                 kreisKnopf("arrow.up.right.square", "Bei Booking.com ansehen") { oeffnen(b) }
             }
-            if let l = h.lage { kreisKnopf("map", "Auf der Karte zeigen") { karte(h.name, l) } }
+            if let l = h.lage { kreisKnopf("map", "Auf der Karte zeigen") { karte(h.name, l, tag: h.von) } }
         }
         .padding(14)
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -287,7 +288,13 @@ struct UnterkuenfteSeite: View {
         .accessibilityLabel(text)
     }
 
-    private func karte(_ name: String, _ l: Lage) {
+    /// Web `stayshow`: in der App-Karte zeigen (Reise am ersten Tag der Unterkunft); ohne Karte (Vorschau) Apple Karten
+    private func karte(_ name: String, _ l: Lage, tag: String? = nil) {
+        if let aufKarte {
+            let k = tag.flatMap { t in reise.tage.first { $0.schluessel >= t }?.schluessel }
+            aufKarte(reise.id, k)
+            return
+        }
         let q = name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
         if let u = URL(string: "maps://?q=\(q)&ll=\(l.breite),\(l.laenge)") { oeffnen(u) }
     }

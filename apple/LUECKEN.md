@@ -83,3 +83,21 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Einhängen für Planer: „Route“ aus Ortskarten anderer Reiter | Karte öffnet sich mit der Vorschau | blieb auf dem Reiter | gebaut (`Hauptseiten` wechselt bei `NavigationModell.ziel` auf Karte) |
 | [ ] | Einhängen für Planer: Reise auf Karte aus Seiten im Karten-Stapel | Karte zeigt die Reise/den Tag | Seite (Unterkünfte, Tagesplan) blieb darüber | gebaut (`KarteSeite` leert `pfad` bei `reiseZiel`) |
 | [ ] | Gemerkt-Knopf in der Suchleiste (02 › 2.1) | nur bei eigener Reise; Zahl = offene gemerkte Orte | auch in Welt/Ziel/als Beobachter, Zahl inkl. Unterkünfte | gebaut |
+
+### Reiseseite, Planer, Tagesplan, Unterkünfte, Gemerkt, Rückblick (Thread „iPhone-Planer, Tagesplan und Gemerkt angleichen“, Zweig iphone/planer)
+
+Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Format (Beispielreise „Lissabon und Porto“), dazu `docs/funktionen/02–04`.
+
+| | Abweichung | Web | Stand |
+|---|---|---|---|
+| [x] | Liste springt nach Abhaken/Löschen/Einplanen (Änderung kam ohne Animation aus dem Speicher-Task) | gleitet | `ReiseModell.setzen` mit `withAnimation` – d0ffd74 |
+| [x] | Gelöschte Reisen › Reise › Zurück landet nicht auf der Liste (Ansichts-Link im Stapel mit Wert-Links) | zurück wie hergekommen | `NavigationLink(value:)` – d0ffd74 (gleiche Falle in Chat/Profil/Standort an Koordinator gemeldet) |
+| [x] | Tagesplan: Route am Stopp öffnete Apple Karten | eigene Navigation (Vorschau auf der Karte) | `NavigationModell.vorschau`, außerhalb der Karte über `reiseAufKarte` – 26305b2 |
+| [x] | Unterkünfte: Karte-Knopf öffnete Apple Karten | Reise auf der App-Karte am Tag | `reiseAufKarte` – 26305b2 |
+| [x] | Tagesplan leer bei Option ohne Termin / ohne gültige Daten: kein Hinweis; Beobachter-Hinweis fehlte | Hinweise | 26305b2 |
+| [x] | Gemerkt „Passt zu“ ohne Umweg, Sortierung nur nach Abstand, Einplanen ohne Meldung | „+ n Min.“, Wert nach Umweg/Essen, Meldung „ist jetzt Stopp n“ mit Rückgängig | Kern `GemerktVorschlaege` (+Tests) – 26305b2 |
+| [x] | Tagesrückblick hell, Web dunkel und bildschirmfüllend | `rc-*`: Tage-Kapseln, Glanz-Titel, Zeitleiste, Momente, Zitat, Nächster Tag, Wischen | neu gebaut – 0844066 |
+| [x] | Reise-Rückblick: Titel ohne wandernden Glanz | `rcShine` 6 s | gemeinsamer `RueckblickGlanz` (RueckblickTeile) |
+| [x] | Platzhalter: „Auf der Karte“ fehlte neben Gemerkt/Suche | `slotmap` | `AlternativeKarteBlatt` (PlatzhalterBlatt) |
+| [x] | Reisen-Seite: Zeile mit Koffer-Symbol, „Jetzt“-Kapsel, Städten | Status-Wort · Zeitraum · Personen | `ReiseZeile` wie `tripsPageHTML` |
+| [ ] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | braucht Haupt (`Hauptseiten`/`KarteSeite`), an Koordinator gemeldet |
