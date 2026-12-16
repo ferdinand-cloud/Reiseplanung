@@ -451,7 +451,7 @@ private struct VorschlagKarte: View {
                             .animation(Bewegung.ruhig, value: foto)
                     }
                     Button { galerie = fotos[min(foto, fotos.count - 1)] } label: {
-                        Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 13, weight: .medium))
+                        Image(systemName: "viewfinder").font(.system(size: 13, weight: .medium))
                             .frame(width: 34, height: 34)
                             .glassEffect(.regular.tint(.black.opacity(0.15)).interactive(), in: .circle)
                     }
