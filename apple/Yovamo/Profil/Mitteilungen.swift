@@ -373,6 +373,7 @@ struct MitteilungenSeite: View {
                                 Image(systemName: "xmark")
                             }
                             .buttonStyle(.glass)
+                            .tint(Farbe.text)   // dunkles ×, nicht Akzentblau
                             .accessibilityLabel("Ablehnen")
                         }
                     }
