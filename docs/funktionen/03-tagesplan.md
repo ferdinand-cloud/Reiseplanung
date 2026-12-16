@@ -35,7 +35,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | --- | --- | --- | --- | --- |
 | × | oben rechts | Plan schließen | `24` · kvplanx · G | ✅ |
 | Tipp daneben (Karte) | überall außer Plan/Linie/Menüs/Meldung | Schließt den Plan, der Tipp wirkt nicht weiter | `24` · pointerdown · C | ✅ Tipp daneben schließt nur den Plan (14.12.: Insel statt Popover) |
-| Tag-Kapsel | oben links | Planen: **Ganzer Plan** = Plan-Bereich (3.3) halbhoch öffnen. Unterwegs: Tagebuch des Tages | `24` · kvfull · G | ✅ „Ganzer Plan“ |
+| Tag-Kapsel | oben links | Planen: **Ganzer Plan** = Plan-Bereich (3.3) halbhoch öffnen. Unterwegs: Tagebuch des Tages | `24` · kvfull · G | ✅ „Ganzer Plan“, nur lesend (Beobachter) „Tagebuch“ wie Web `isRO` (16.12.) |
 | Stopp-Zeile antippen | Zeile | Plan schließt, Ort wird gewählt (Ortskarte), Karte fährt hin (0,5 s) | `24` · kvgo · G | ✅ |
 | Etappe antippen (Planen) | Zeile zwischen Stopps | Klappt darunter den Umschalter **Zu Fuß · ÖPNV · Rad · Auto** auf; Auswahl speichert das Verkehrsmittel der Etappe | `24` · kvleg / lmode · G·T | ✅ |
 | Etappe antippen (Unterwegs) | – | Öffnet das Etappen-Menü als Bereich von unten (Routenoptionen) | `24` · kvlegm → openLegModes · T | ✅ 16.12.: Tipp öffnet das Etappen-Menü (vorher klappte auch Unterwegs der Umschalter auf) |
