@@ -98,6 +98,16 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertFalse(app.navigationBars["Archiviert"].exists, "Archiv erscheint nach dem Zurück wieder")
     }
 
+    /// Im Chat ist die Leiste unten weg (Web: Vollbild ohne Leiste, `ohneLeiste()`)
+    @MainActor func testChatOhneLeiste() {
+        starten()
+        oeffne("anna")
+        sleep(1)
+        bild("chat-ohne-leiste")
+        let leiste = app.tabBars.buttons["Profil"]
+        XCTAssertFalse(leiste.exists && leiste.isHittable, "Im Chat ist die Leiste unten sichtbar")
+    }
+
     /// Archiv öffnen und gleich zurückwischen (ohne Chat): darf nur EINMAL auf dem Pfad liegen
     @MainActor func testArchivZurueck() {
         starten()
@@ -174,7 +184,7 @@ final class ChatAblaufTests: XCTestCase {
         let rechts = links == a ? b : a
         let linksId = links.identifier
         bild("fixiert-0-vorher")
-        links.press(forDuration: 0.9, thenDragTo: rechts, withVelocity: .slow, thenHoldForDuration: 0.6)
+        links.press(forDuration: 0.6, thenDragTo: rechts, withVelocity: .slow, thenHoldForDuration: 0.6)
         sleep(2)
         bild("fixiert-1-nachher")
         let l2 = app.descendants(matching: .any)[linksId].firstMatch
