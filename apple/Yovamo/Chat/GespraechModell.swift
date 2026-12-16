@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import FirebaseFirestore
 import FirebaseStorage
 import YovamoKern
@@ -55,7 +56,16 @@ final class GespraechModell {
                 self.fehler = nil
                 let neu = (s?.documents ?? []).map { ChatNachricht(id: $0.documentID, felder: $0.data()) }
                 if neu.count < ChatLogik.seite { self.aeltereMoeglich = false }
-                self.nachrichten = ChatLogik.zusammenfuehren(alt: self.nachrichten, neu: neu)
+                let zusammen = ChatLogik.zusammenfuehren(alt: self.nachrichten, neu: neu)
+                // neue Nachricht unten (eigene oder fremde): sanft einblenden statt hart einsetzen (Ferdinand 16.12.:
+                // „unflüssige Übergänge“); erstes Laden und ältere Nachrichten oben bleiben ohne Bewegung
+                let nurUntenDazu = !self.nachrichten.isEmpty && zusammen.count > self.nachrichten.count
+                    && zusammen.first?.id == self.nachrichten.first?.id
+                if nurUntenDazu {
+                    withAnimation(.smooth(duration: 0.25)) { self.nachrichten = zusammen }
+                } else {
+                    self.nachrichten = zusammen
+                }
             }
         }
     }

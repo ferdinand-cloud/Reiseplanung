@@ -16,6 +16,8 @@ karte-ebenen
 karte-welt
 karte-orte
 karte-tavi
+karte-vorschlaege
+karte-wegpunkte
 
 # Planer und Tagesplan
 planer-reise
@@ -72,6 +74,7 @@ profil-welt-dunkel
 einst-app-dunkel
 entdecken
 foto
+story
 anmelden
 konto-erstellen
 passwort-vergessen

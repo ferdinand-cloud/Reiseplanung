@@ -15,3 +15,14 @@ extension EnvironmentValues {
 extension EnvironmentValues {
     @Entry var reiterNochmal: Int = 0
 }
+
+/// Nächste gezeichnete ÖPNV-Station zu einer Lage (Web stationLine in der Ortskarte); setzt die Karte für ihre Ortskarten,
+/// nil = keine ÖPNV-Zeile (Beobachter, Ortskarte außerhalb der Karte)
+extension EnvironmentValues {
+    @Entry var stationBei: (@MainActor @Sendable (Double, Double) -> (Haltestelle, Double)?)? = nil
+}
+
+/// Ortskarte in der Ansicht (Karte „Unterwegs“, Web finRO/edPen): gesetzt = nur lesen, Stift neben × schaltet aufs Planen
+extension EnvironmentValues {
+    @Entry var ansichtStift: (@MainActor @Sendable () -> Void)? = nil
+}

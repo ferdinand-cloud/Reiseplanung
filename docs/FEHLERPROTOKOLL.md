@@ -6,6 +6,19 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: Voller Wisch „Archivieren“ zeigt „Ändern fehlgeschlagen“ und nimmt auch das vorherige Fixieren zurück (Mac-Prüfer, Simulator main 253888c6)
+
+**Ursache (Code):** `ChatModell.einstellen` (ChatVerwalten.swift) setzte bei einem Schreibfehler `lokal[cid] = nil` – damit verschwanden auch frühere, noch nicht vom Server bestätigte Änderungen desselben Chats. In der Vorschau ohne Firebase schlug jedes Schreiben fehl.
+**Lösung:** ohne Firebase nur lokal (`guard FirebaseStart.an`), bei Fehler nur die eine Änderung zurücknehmen (vorheriger lokaler Stand, falls inzwischen nichts Neues kam). **Commit:** Zweig iphone/chat 16.12. **Test:** Oberflächentests in der Vorschau `chat-ablauf` (Archivieren/Fixieren klickbar).
+
+## 16.12.2026 · iPhone-App: Aus dem (archivierten) Chat rauswischen führt erst wieder ins Archiv bzw. in den Chat, erst danach zurück; Leiste unten im Chat sichtbar (Ferdinand, Sprachchat)
+
+**Meldung:** Ferdinand 16.12.: „Wenn man aus dem Chat rauswischt, kommt man noch mal in den Chat und erst dann zurück – vor allem bei archivierten Chats.“
+**Nachgestellt:** neuer Oberflächentest `YovamoUITests/ChatAblaufTests` (Vorschau `chat-ablauf`, Bilder im Zweig `ablauf-bilder-iphone-chat`). Lauf 49686801299: Archiv › Clara › Rauswischen → „Archiviert“ › nochmal Wischen → wieder „Archiviert“ statt „Chats“ (Seite lag doppelt im Stapel).
+**Ursache (Code + Apple-Doku):** Die Übersicht war eine `List(selection:)` mit `NavigationLink(value:)`-Zeilen. Mit einer Auswahl-Bindung behandelt SwiftUI den Tipp auf einen Wert-Link zusätzlich als Auswahl und schiebt den Wert erneut auf den Pfad. Dazu kamen Ziele neben dem Pfad (`navigationDestination(item:)` für „Mehr › Info“, Ansichts-Links in der Chat-Info): laut „Understanding the navigation stack“ räumt SwiftUI Ansichts-Ziele beim nächsten Wert-Push ab und schiebt neu. Die Leiste im Chat: die Übersicht setzte `.toolbar(.visible, for: .tabBar)` fest – das gewann gegen `.hidden` im geöffneten Chat.
+**Lösung:** Auswahl-Bindung nur im Auswahlmodus (`List(selection:)` nur dann), „Mehr › Info“ als Wert `ChatZiel.info` auf den Pfad, Chat-Info-Unterseiten über ein `navigationDestination(item:)`, Leiste `.automatic` statt `.visible`. Fixierte Kreise als UIKit-Reihe (`FixierteReihe`).
+**Commit:** Zweig iphone/chat e396af4 + 8a461d55 (Wischen grün in Lauf 49694612692: testArchivierterChatRandWischen, testArchivierterChatMitteWischen, testArchivZurueck, testChatRandWischen, testFixierteChatsOeffnen), Leiste 16.12. folgend. **Test:** `ChatAblaufTests`.
+
 ## 16.12.2026 · iPhone-App: Tavi-Hinweis „Tag 4 ist noch leer – Plan vorschlagen?“ liegt oben links über Zurück und sperrt die Reiseseite (Mac-Prüfer, main 311cb070)
 
 **Meldung:** Mac-Prüfer 16.12., Bild Projektdatei `ablauf-2026-12-16-planer-planer-hinweis-verdeckt-kopf.jpg`: Sprechblase oben links über ‹ und Titel; solange sie da ist, kommt man nicht zurück.
@@ -13,7 +26,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Lösung:** `TaviKnopf(mitBlase: false)` im Navigationskopf; neue `TaviHinweisBlase` als Überlagerung oben rechts unter dem Kopf (nicht modal, gleiche Regeln: einmal am Tag je Anlass, ~6 s, Tipp → Vorschlagsblatt). Eingebaut in Reiseseite und Zielseite, Ortskarte ohne Blase (kein Anlass). Andere Toolbar-Stellen (Chat, fremdes Profil, Ankündigen-Tipps) an Koordinator gemeldet.
 **Commit:** Zweig iphone/planer (siehe git log „Tavi-Hinweis“). **Test:** keiner automatisch (Mac-Prüfer-Ablauf planer-planer).
 
- nach jeder Änderung (Tagesplan, Gemerkt, Planer) und Zurück landet an der falschen Stelle (Ferdinand: „unflüssige Übergänge“, Abgleich Planer-Thread)
+## 16.12.2026 · iPhone-App: Listen springen nach jeder Änderung (Tagesplan, Gemerkt, Planer) und Zurück landet an der falschen Stelle (Ferdinand: „unflüssige Übergänge“, Abgleich Planer-Thread)
 
 **Meldung:** Ferdinand allgemein (16.12. Sprachchat): unflüssige Übergänge, Rein-/Rauswischen landet an der falschen Stelle.
 **Ursache 1 (Code):** Alle Reise-Änderungen laufen über `reiseAendern` → `Task { await modell.aendern(a) }` (Planer/PlanerBausteine.swift). Der neue Stand wird erst im Task gesetzt (`ReiseModell.zeigen`) bzw. kommt vom Firestore-Horcher (`zusammensetzen`). Ein `withAnimation { reiseAendern(…) }` an der Tippstelle erreicht diese spätere Zuweisung nicht – SwiftUI-`List` übernimmt Änderungen ohne Animation im Vorgang sofort: Zeilen springen (erledigt abhaken, Reihenfolge, Einplanen, Löschen, Nächte). Zusätzlich wurde jeder gleiche Server-Stand neu zugewiesen und alles neu gezeichnet.

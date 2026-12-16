@@ -281,7 +281,8 @@ struct ReiseMenueBlatt: View {
             ([z.name] + (z.roh["orte"]?.liste ?? []).compactMap { $0["n"]?.text }).joined(separator: " ").localizedCaseInsensitiveContains(q)
         }
         let fs = alleSeite ? [] : freunde.filter { f in
-            name(f.uid).localizedCaseInsensitiveContains(q) || f.stadt.localizedCaseInsensitiveContains(q)
+            name(f.uid).localizedCaseInsensitiveContains(q) || (f.position?.stadt ?? "").localizedCaseInsensitiveContains(q)
+                || (f.reise?.name ?? "").localizedCaseInsensitiveContains(q)
         }
         if rs.isEmpty && zs.isEmpty && fs.isEmpty {
             leer("Nichts gefunden")
@@ -321,12 +322,12 @@ struct ReiseMenueBlatt: View {
             insel {
                 ForEach(Array(fs.enumerated()), id: \.element.id) { i, f in
                     if i > 0 { Divider().padding(.leading, 60) }
-                    Button { freundZeigen(f); schliessen() } label: {
+                    Button { if let p = f.position { freundZeigen(p); schliessen() } else if let r = f.reise { waehlen(r.id) } } label: {
                         HStack(spacing: 12) {
                             PersonBild(uid: f.uid, personen: ChatModell.shared.personen, name: name(f.uid), groesse: 36)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(name(f.uid)).font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
-                                Text("Standort geteilt" + (f.stadt.isEmpty ? "" : " · \(f.stadt)")).font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                                Text(f.reise?.name ?? (f.position.map { "Standort geteilt" + ($0.stadt.isEmpty ? "" : " · \($0.stadt)") } ?? "")).font(.system(size: 13)).foregroundStyle(Farbe.leise)
                             }
                             Spacer()
                         }
@@ -340,9 +341,9 @@ struct ReiseMenueBlatt: View {
 
     // MARK: Freunde unterwegs (Web Entwurf B: Reihe seitlich wischbar)
 
-    /// Freunde mit geteiltem Standort, die gerade sichtbar sind (Web `tmFriends`; laufende beobachtete Reisen stehen unter „Wechseln“)
-    private var freunde: [FreundPosition] {
-        vorschau ? [] : FreundeStandort.shared.sichtbar()
+    /// Web `tmFriends`: Freunde mit sichtbarem Standort und Besitzer laufender Reisen, die ich beobachte
+    private var freunde: [ReiseMenue.FreundUnterwegs] {
+        vorschau ? [] : ReiseMenue.freundeUnterwegs(FreundeStandort.shared.sichtbar(), listen, heute: heute)
     }
 
     @ViewBuilder private var freundeReihe: some View {
@@ -351,13 +352,27 @@ struct ReiseMenueBlatt: View {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(freunde) { f in
-                        Button { freundZeigen(f); schliessen() } label: {
+                        // Antippen: zum Standort, sonst zu seiner laufenden Reise (Web tmfr, nie das Profil)
+                        Button {
+                            if let p = f.position { freundZeigen(p); schliessen() } else if let r = f.reise { waehlen(r.id) }
+                        } label: {
                             VStack(spacing: 4) {
                                 PersonBild(uid: f.uid, personen: ChatModell.shared.personen, name: name(f.uid), groesse: 52)
-                                    .overlay(Circle().strokeBorder(Farbe.akzent, lineWidth: 2).padding(-3))
+                                    .overlay {
+                                        if f.position != nil { Circle().strokeBorder(Farbe.akzent, lineWidth: 2).padding(-3) }
+                                    }
+                                    .overlay(alignment: .bottomTrailing) {
+                                        // Web tm-fb: Bild der Reise klein unten rechts am Profilbild
+                                        if let r = f.reise {
+                                            ReiseBildKreis(reise: r, groesse: 22)
+                                                .overlay(Circle().strokeBorder(Farbe.grund, lineWidth: 2))
+                                                .offset(x: 3, y: 3)
+                                        }
+                                    }
                                     .padding(3)
                                 Text(name(f.uid)).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
-                                Text(f.stadt.isEmpty ? "Standort geteilt" : f.stadt).font(.system(size: 11.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+                                Text(f.reise?.name ?? (f.position.map { $0.stadt.isEmpty ? "Standort geteilt" : $0.stadt } ?? ""))
+                                    .font(.system(size: 11.5)).foregroundStyle(Farbe.leise).lineLimit(1)
                             }
                             .frame(width: 64)
                         }

@@ -91,22 +91,35 @@ private struct ChatHinweisSchicht: ViewModifier {
                 }
                 .padding(.horizontal, 8)
             }
+            // Chat aus dem Hinweis: Seite von rechts über der aktuellen Seite, Zurück (‹ oder Wischen vom linken Rand)
+            // führt genau dorthin zurück, wo man war (Web chopen + pgFrom). Vorher Vollbild von unten ohne Zurückwischen.
             .fullScreenCover(item: $h.offen) { o in
-                NavigationStack {
-                    GespraechAnsicht(cid: o.id, modell: modell, reisen: [])
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button { h.offen = nil } label: { Image(systemName: "chevron.left") }
-                                    .accessibilityLabel("Zurück")
+                SeiteVonRechts { zu in
+                    NavigationStack {
+                        GespraechAnsicht(cid: o.id, modell: modell, reisen: [])
+                            .navigationBarBackButtonHidden()
+                            .toolbar {
+                                ToolbarItem(placement: .topBarLeading) {
+                                    Button { zu() } label: { Image(systemName: "chevron.left") }
+                                        .accessibilityLabel("Zurück")
+                                }
                             }
-                        }
+                    }
+                } fertig: {
+                    var t = Transaction()
+                    t.disablesAnimations = true
+                    withTransaction(t) { h.offen = nil }
                 }
+                .presentationBackground(.clear)
             }
     }
 
     private func oeffnen(_ cid: String) {
         if modell.offenerChat == cid { return }
-        h.offen = .init(id: cid)
+        // ohne Hochfahr-Animation des Vollbilds: die Seite fährt selbst von rechts herein (SeiteVonRechts)
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { h.offen = .init(id: cid) }
     }
 }
 
@@ -299,5 +312,47 @@ private struct SprachLeiste: View {
         .glassEffect(.regular, in: .rect(cornerRadius: 24))
         .padding(.horizontal, 8)
         .padding(.bottom, 4)
+    }
+}
+
+/// Seite, die wie ein Push von rechts hereinfährt, obwohl sie als Vollbild über allem liegt (Hinweis-Banner, Sprachleiste).
+/// Zurückwischen vom linken Rand folgt dem Finger, die Seite darunter bleibt sichtbar und wird leicht abgedunkelt.
+struct SeiteVonRechts<Inhalt: View>: View {
+    @ViewBuilder let inhalt: (_ schliessen: @escaping () -> Void) -> Inhalt
+    let fertig: () -> Void
+    @State private var x: CGFloat = 0
+    @State private var da = false
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width + geo.safeAreaInsets.leading + geo.safeAreaInsets.trailing
+            ZStack(alignment: .leading) {
+                Color.black.opacity(da ? 0.18 * (1 - min(1, x / max(1, w))) : 0)
+                    .ignoresSafeArea()
+                inhalt({ zu(w) })
+                    .background(Color(uiColor: .systemBackground).ignoresSafeArea())
+                    .offset(x: da ? x : w)
+                    .shadow(color: .black.opacity(da ? 0.12 : 0), radius: 12, x: -2)
+                // Randstreifen für das Zurückwischen (der Rest des Chats behält seine eigenen Gesten)
+                Color.clear
+                    .frame(width: 22)
+                    .contentShape(.rect)
+                    .ignoresSafeArea()
+                    .gesture(
+                        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                            .onChanged { g in x = max(0, g.translation.width) }
+                            .onEnded { g in
+                                let schwung = g.predictedEndTranslation.width
+                                if g.translation.width > w * 0.33 || schwung > w * 0.6 { zu(w) }
+                                else { withAnimation(.spring(duration: 0.3, bounce: 0.1)) { x = 0 } }
+                            }
+                    )
+            }
+            .onAppear { withAnimation(.spring(duration: 0.42, bounce: 0.05)) { da = true } }
+        }
+    }
+
+    private func zu(_ w: CGFloat) {
+        withAnimation(.spring(duration: 0.32, bounce: 0)) { x = w } completion: { fertig() }
     }
 }

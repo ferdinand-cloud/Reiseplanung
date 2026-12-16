@@ -54,3 +54,20 @@ struct GruppeBearbeitenTests {
         #expect(d["places"]?["b"]?["n"]?.text == "B")
     }
 }
+
+@Suite("Ort einer Gruppe zuordnen (grpset/setGroup)")
+struct OrtGruppeTests {
+    let roh = try! JSONWert(jsonText: #"{"places":{"a":{"n":"A","g":"g0"},"v":{"n":"A","of":"a"},"b":{"n":"B"}},"groups":{"g0":{"n":"Alt"},"g1":{"n":"Zwei"}}}"#)
+
+    @Test func anAbUndKeine() {
+        let zwei = ReiseAenderung.ortGruppe(ort: "v", gruppe: "g1", an: true).anwenden(auf: roh)
+        #expect(zwei["places"]?["a"]?["g"]?.liste?.compactMap(\.text) == ["g0", "g1"])
+        #expect(zwei["places"]?["v"]?["g"] == nil)
+        let eins = ReiseAenderung.ortGruppe(ort: "a", gruppe: "g0", an: false).anwenden(auf: zwei)
+        #expect(eins["places"]?["a"]?["g"]?.text == "g1")
+        let keine = ReiseAenderung.ortGruppe(ort: "a", gruppe: "", an: false).anwenden(auf: zwei)
+        #expect(keine["places"]?["a"]?["g"] == nil)
+        let b = ReiseAenderung.ortGruppe(ort: "b", gruppe: "g0", an: true).anwenden(auf: roh)
+        #expect(b["places"]?["b"]?["g"]?.text == "g0")
+    }
+}

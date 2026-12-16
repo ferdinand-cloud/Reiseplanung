@@ -571,6 +571,15 @@ extension ReiseBearbeiten {
             gruppeBearbeiten(&o, g, n, art)
         case .gruppeLoeschen(let g):
             gruppeLoeschen(&o, g)
+        case .ortGruppe(let id, let g, let an):
+            let r = wurzel(o, id)
+            if g.isEmpty {
+                guard var p = ort(o, r) else { return }
+                p["g"] = nil
+                eintragSetzen(&o, "places", r, .objekt(p))
+            } else {
+                gruppeSetzen(&o, r, g, an)
+            }
         case .terminOffen:
             o["opt"] = .wahr(true)
             for k in ["start", "end", "arr", "dep"] { o[k] = .text("") }
@@ -610,7 +619,7 @@ extension ReiseBearbeiten {
                 p["lo"] = .zahl(nlo)
                 eintragSetzen(&o, "places", k, .objekt(p))
             }
-        case .erledigt, .wegart, .zielVerkehr, .gemerkt:
+        case .erledigt, .wegart, .wegpunkte, .wegOptionen, .zielVerkehr, .gemerkt:
             return
         }
     }

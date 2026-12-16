@@ -17,6 +17,8 @@ struct GemerktListe: View {
     var tagOeffnen: ((String) -> Void)? = nil
     /// nur für den Bildvergleich: Planen-Knöpfe ohne ReiseModell zeigen
     var vorschauKann = false
+    /// Karte › Bezirk › „Gemerkte hier zeigen“ (Web nbshow): mit diesem Bezirk als Filter und „Offen“ starten
+    var startBezirk: String? = nil
 
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.dismiss) private var schliessen
@@ -105,6 +107,7 @@ struct GemerktListe: View {
         NavigationStack {
             VStack(spacing: 0) {
                 kopfZeile
+                    .onAppear { if let b = startBezirk { bezirkFilter = [b]; stand = .offen } }
                 List {
                     Section {
                         kategorieLeiste
