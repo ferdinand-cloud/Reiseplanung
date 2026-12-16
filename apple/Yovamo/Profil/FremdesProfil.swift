@@ -71,7 +71,6 @@ struct FremdesProfil: View {
                     }
                     if FreundeModell.shared.bereit {
                         HighlightsLeiste(uid: uid, ich: ich, freund: beziehung == .freund)
-                        AnkuendigungsKreise(uid: uid, ich: ich) // Teilen-Thread: Ankündigungen dieser Person an mich
                     }
                     // wie PFOTABS: „Markiert“ und „Gemeinsam“ nur bei Freunden
                     ProfilReiterLeiste(reiter: $reiter, auswahl: beziehung == .freund ? ProfilReiter.allCases : [.reisen, .tipps, .fotos, .karte])

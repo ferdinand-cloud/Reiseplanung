@@ -5,4 +5,4 @@ Eingang: 16.12.2026 (Sicherheitsprüfung, Ferdinand „Ja, beide Regeln nachbess
 1. Gruppenchat anlegen nur mit eigenen Freunden, die nicht blockiert sind.
 2. Reise-Einladung nur mit bestätigter E-Mail annehmen.
 
-Entscheiden: Regeln (24) veröffentlichen? · Vorschläge in regeln/firestore.rules, Tests regeln/tests/regeln-test-sicherheit.mjs
+Prüfen: Neue Gruppe mit 3 oder mehr Freunden anlegen, alle sind danach in der Gruppe (Regeln 24 live seit 16.12. ~21:55) · v1140

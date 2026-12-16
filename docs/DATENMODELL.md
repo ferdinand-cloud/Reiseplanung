@@ -1,6 +1,6 @@
 # Datenmodell (Vertrag zwischen Web-App und iPhone-App)
 
-Stand: 16.12.2026 · Firestore-Regeln Stand 24 (noch nicht veröffentlicht) · Storage-Regeln Stand 4 · App v1140
+Stand: 16.12.2026 · Firestore-Regeln Stand 24 (veröffentlicht 16.12. ~21:55) · Storage-Regeln Stand 4 · App v1140
 
 Diese Datei beschreibt, **was wo in Firebase liegt, wer es lesen und schreiben darf und in welcher Form**.
 Beide Apps (Web-Prototyp und native SwiftUI-App) halten sich daran. Maßgeblich für die Rechte sind die
@@ -132,6 +132,7 @@ Umzug der alten Base64-Daten: `tools/fotos-umzug/bilder.mjs` (Action „Firebase
 
 ### Mitverfolgen per Link
 
+- Link-Adresse: `…/?folgen=<key>&von=<Name>&n=<Reise>` (seit v1141, Name/Reise seit v1142 nur zur Anzeige auf der Anmeldeseite, nicht geprüft; alte Links `?reise=<key>` gelten weiter, wenn der Wert ein 16-Zeichen-Schlüssel ist). `?reise=<Reise-ID>` ist das Ziel von Reise-Mitteilungen, nie ein Link-Schlüssel.
 - `vlinks/{key}` = `{trip, owner, name, at}` – nur Einzelabruf (wer den Schlüssel kennt), anlegen/löschen nur der Besitzer der Reise.
 - `vreqs/{tripId}_{uid}` = `{trip, owner, from, key, name, email, tname, at}` – Anfrage, Beobachter zu werden.
 

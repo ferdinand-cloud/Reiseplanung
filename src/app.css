@@ -7269,6 +7269,9 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 .gi-logo{width:68px;height:68px;flex:none;border-radius:19px;box-shadow:0 8px 22px rgba(79,116,150,.28);display:grid;place-items:center}
 .gate-in .gi-head h1{margin:0;font:600 28px/1.15 var(--f-body);letter-spacing:-.5px;color:var(--ink);display:inline-block}
 .gate-in .gi-head .sub{margin:3px 0 0;font-size:14.5px;color:var(--muted)}
+/* Einladung per Mitverfolgen-Link (16.12.2026): wer zu welcher Reise einlädt, statt Werbezeile; mit Tastatur wie .sub ausgeblendet */
+.gate-in .gi-head .sub.gi-inv{max-width:330px;line-height:1.35;text-wrap:balance}
+.gate-in .gi-head .sub.gi-inv b{font-weight:600;color:var(--ink)}
 .gate-in .af{display:block}
 .gi-isl{background:var(--gi-fld);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .gi-row{display:flex;align-items:center;gap:12px;height:54px;padding:0 16px;color:var(--muted);cursor:text}

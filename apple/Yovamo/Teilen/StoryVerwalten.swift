@@ -16,8 +16,23 @@ enum StoryVerwalten {
     static func gesehen(besitzer: String, sid: String, ich: String, herz: Bool? = nil) {
         guard !ich.isEmpty, besitzer != ich, !sid.isEmpty else { return }
         var d: [String: Any] = ["at": Int64(Date().timeIntervalSince1970 * 1000), "name": ProfilLader.shared.profil(ich)?.name ?? ""]
-        if let herz { d["lk"] = herz }
+        if let herz { d["lk"] = herz; herzen[sid] = herz }
         items(besitzer).document(sid).collection("v").document(ich).setData(d, merge: true)
+    }
+
+    /// Eigenes Herz an fremden Stories (je App-Start), damit es nach Schließen/Öffnen bleibt (Ferdinand 16.12.)
+    static var herzen: [String: Bool] = [:]
+
+    /// Herz vom Server (`v/{ich}.lk`, Regeln: der Betrachter liest sein eigenes Dokument) wie `stLkLoad`
+    static func herzLaden(besitzer: String, sid: String, ich: String) async -> Bool {
+        if let h = herzen[sid] { return h }
+        guard !ich.isEmpty, besitzer != ich, !sid.isEmpty, FirebaseStart.an else { return false }
+        let ref = items(besitzer).document(sid).collection("v").document(ich)
+        let an = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+            ref.getDocument { s, _ in c.resume(returning: s?.data()?["lk"] as? Bool == true) }
+        }
+        if herzen[sid] == nil || an { herzen[sid] = an }
+        return herzen[sid] ?? an
     }
 
     /// Antwort auf eine Story: Nachricht im Zweier-Chat mit Vorschau (`sr` = {o, s, th, n}); nur unter Freunden

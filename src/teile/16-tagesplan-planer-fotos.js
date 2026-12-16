@@ -425,7 +425,7 @@ function renderDay(){
     h += "<div class=\"sec k2plan\"><p class=\"k2meta\"><span>"+esc((sIds.length ? sIds.length+(sIds.length===1 ? " Stopp" : " Stopps") : "Noch leer")+(pts.length ? " · "+fmtDist(km) : ""))+"</span>"+(sIds.length ? "<span>"+nDone+" von "+sIds.length+" erledigt</span>" : "")+"</p><ol class=\"plan\">";
     if(nDoneAll) h += "<li class=\"leg k2dn\"><button type=\"button\" class=\"tdet\" data-act=\"hidedone\" aria-expanded=\""+doneShow+"\">"+ic("ok", "ii")+(doneShow ? "Erledigte einklappen" : nDoneAll+" erledigt · zeigen")+"</button></li>";
   }
-  else h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4></div>"+(ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
+  else h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4></div>"+(!isViewer() && ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
   var LG = isRO() ? [] : dayLegs(cur); // Beobachter sehen keine Etappen und Verbindungen
   var legLi0 = function(a, b, i){
     var m = legMode(a, b);
@@ -628,7 +628,7 @@ function dayFlow(D){
   if(J.hl) h += "<p class=\"jhl\"><span class=\"star\">★</span> Highlight: <b>"+esc(J.hl)+"</b></p>";
   var flush = function(){ if(run.length) h += jItems(run, dk); run = []; };
   // „Erledigte ausblenden“ bleibt auch in der Ansicht (Ferdinand 07.12. 21:21)
-  if(ids.some(function(x){ return T().done[x]; })) h += "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>";
+  if(!isViewer() && ids.some(function(x){ return T().done[x]; })) h += "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>";
   var nHid = 0;
   h += "<ul class=\"jlist\">"+hrow(HS && HS.k!=="apt" ? HS : null, "Start");
   ids.forEach(function(id){ if(hid(id)){ nHid++; return; } if(P(id).k==="hotel"){ flush(); h += hrow(P(id), "Hotel"); } else run.push(id); });

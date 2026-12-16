@@ -11,6 +11,12 @@ public struct Vorschlag: Sendable, Equatable, Identifiable {
     public var auch: [Beitrag]
     /// `{uid}/{id}` wie `r.key`
     public var id: String { "\(beitrag.von)/\(beitrag.id)" }
+
+    public init(beitrag: Beitrag, oeffentlich: Bool, auch: [Beitrag]) {
+        self.beitrag = beitrag
+        self.oeffentlich = oeffentlich
+        self.auch = auch
+    }
 }
 
 public enum EntdeckenListe {

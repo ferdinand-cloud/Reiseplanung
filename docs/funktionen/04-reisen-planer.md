@@ -125,7 +125,7 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 ## 4.8 Rückblick
 
 **Tagesrückblick** (Vollbild): Karte mit animierter Route, Stationen, Fotos, Tagebuch; seitlich wischen = Tag wechseln; Foto öffnet normale Ansicht über alle Tagesfotos, nach unten wegziehen schließt und bleibt im Rückblick; zukünftige Tage ausgegraut mit Hinweis.
-**Reise-Rückblick:** Zahlen (Tage, Orte, km, Fotos), Tage (öffnen den Tagesrückblick darüber), Lieblingsorte (Outstanding, Must Have), Tagebuch, Mitreisende als @Namen, Titelbild; als **Story** abspielbar.
+**Reise-Rückblick:** Zahlen (Tage, Orte, km, Fotos), Tage (öffnen den Tagesrückblick darüber), Lieblingsorte (Outstanding, Must Have), Tagebuch, Mitreisende als @Namen, Titelbild; als **Story** abspielbar. Beobachter lesen „lenas Reise/Route/Lieblingsorte“ statt „Eure …“ (`trsWhose`) und im Tagesrückblick nie „geplante Orte“ (16.12.2026).
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |

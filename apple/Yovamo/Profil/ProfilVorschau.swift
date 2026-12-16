@@ -34,7 +34,9 @@ enum ProfilVorschau {
         beispielReise = try? Reise(id: "t_test", jsonText: json)
         beitraege = [
             Beitrag(id: "t_test_p4", von: ich, roh: .objekt(["n": .text("Brooklyn Bridge"), "c": .text("sight"), "la": .zahl(40.7061), "lo": .zahl(-73.9969),
-                                                             "trip": .text("Testreise"), "rating": .zahl(1), "at": .zahl(Date().timeIntervalSince1970 * 1000)])),
+                                                             "trip": .text("Testreise"), "rating": .zahl(1), "at": .zahl(Date().timeIntervalSince1970 * 1000),
+                                                             // Foto für Reiter „Fotos“ (Vollbild mit Herz/Kommentaren/Karte, Oberflächentest)
+                                                             "photos": .liste([.text("data:image/jpeg;base64," + bild(0).base64EncodedString())])])),
         ]
     }
 
