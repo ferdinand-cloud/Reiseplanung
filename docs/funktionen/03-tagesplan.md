@@ -228,7 +228,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 10. ~~Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus~~ ✅ 14.12. im ⋯ des kompakten Plans (Karte) und im ⋯ des Tagesplans (`TagesplanSeite.tagMenue`, gleiche Einstellung; „Wege ausblenden“ blendet auch die Etappen im Plan aus)
 11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste ✅ 14.12. (Halten › „Dazwischen“ › Tag › „Am Anfang“/„Nach …“)
 12. Gemerkt: Ordnen/Filter nach Gruppe ✅ 14.12., Tag-Kapseln ✅ 14.12.; Filter Liste ✅ 14.12.; ~~Bezirk~~ ✅ 14.12.; Link-Liste empfangen ✅ 14.12. per Einfügen (direktes Öffnen braucht Universal Links/Apple-Konto) – ⚠️; „Als Hotel übernehmen“ ✅ 14.12. (Ortskarte › Mehr)
-13. Gruppen am Tag – ⚠️ Kopf + auf Tag legen ✅ 13.12.; Bearbeiten/Auflösen + „Am Tag gruppieren“ ✅ 14.12.; Übernehmen aus dem Chat ✅ 14.12. (Chat-Thread); offen: Vorschlag, Schicken in den Chat
+13. Gruppen am Tag – ⚠️ Kopf + auf Tag legen ✅ 13.12.; Bearbeiten/Auflösen + „Am Tag gruppieren“ ✅ 14.12.; Übernehmen aus dem Chat ✅ 14.12. (Chat-Thread); Vorschlag ✅ 14.12. (`GruppenBlatt`, Kern `GruppenVorschlaege`), Gruppe in den Chat schicken ✅ 14.12. (Papierflieger am Gruppenkopf), ganzer Tag ✅ 16.12. (⋯ › „Tag im Chat schicken“)
 14. ~~Tagesablauf: Gruppen aufklappbar~~ ✅ 14.12.
 15. ~~Tageslinie „+n“ blättern, Tipp neben den kompakten Plan schließt~~ ✅ 14.12. (Blättern + Wischen; Plan ist ein iOS-Popover, Tipp daneben schließt)
 16. ~~Hinweis „Reiseziele eintragen“ bei Reise ohne Ziele~~ ✅ 14.12.
