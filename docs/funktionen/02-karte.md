@@ -133,7 +133,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Start ab Standort/vorigem Stopp | `15` · lmfrom · C | ⚠️ prüfen |
 | Routenoptionen (Zeit, Verkehrsmittel, Auto) | `11` · lopt* · T | ❌ |
 | Linie festlegen („bestimmte Linie für diese Fahrt“) | `11` · lnmenu/lnpick/lnset · C | ❌ |
-| Wegpunkte bearbeiten/löschen/zuordnen | `10` · viaedit/viadel/viaclear/viamovepick · C | ❌ |
+| Wegpunkte bearbeiten/löschen/zuordnen | `10` · viaedit/viadel/viaclear/viamovepick · C | ✅ Wegpunkt antippen → Menü „Wegpunkt“ (löschen, alle löschen, bearbeiten); Wählmodus mit Kapsel „Fußweg lenken · A → B“ + Fertig, Tipp setzt an günstigster Stelle, Tipp auf Punkt entfernt (`Karte/Wegpunkte.swift`, 16.12.). „Andere Strecke zuordnen“ ❌ |
 | Hauptaktion „In Karten öffnen“ | – | ⚠️ iPhone-Zusatz (Apple Karten) |
 
 ## 2.9 ÖPNV (Transitous) in Etappe und Karte

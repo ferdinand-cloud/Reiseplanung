@@ -610,7 +610,7 @@ extension ReiseBearbeiten {
                 p["lo"] = .zahl(nlo)
                 eintragSetzen(&o, "places", k, .objekt(p))
             }
-        case .erledigt, .wegart, .zielVerkehr, .gemerkt:
+        case .erledigt, .wegart, .wegpunkte, .zielVerkehr, .gemerkt:
             return
         }
     }

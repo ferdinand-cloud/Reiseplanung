@@ -198,6 +198,8 @@ struct MapLibreKarte: UIViewRepresentable {
     var kameraFertig: () -> Void = {}
     /// Leere Karte lange halten (Web lpFire, 750 ms): Lage des Fingers; nil = abgeschaltet (z. B. Welt-Ansicht)
     var langGedrueckt: ((Double, Double) -> Void)?
+    /// Wählmodus (z. B. Wegpunkte setzen, Web viaPick): jeder Tipp auf die Karte liefert nur die Lage, Marken bleiben antippbar
+    var kartenTipp: ((Double, Double) -> Void)?
     /// Eigenen Ort halten (0,3 s) und ziehen (Web mvStart/mvEnd): darf dieser Punkt verschoben werden?
     var kannVerschieben: (String) -> Bool = { _ in false }
     /// Loslassen an neuer Stelle: Punkt-ID, neue Lage, Fingerstelle im Fenster (für „in die Tageslinie ziehen“)
@@ -293,6 +295,11 @@ struct MapLibreKarte: UIViewRepresentable {
         @objc func getippt(_ g: UITapGestureRecognizer) {
             guard let m = g.view as? MLNMapView, stilFertig else { return }
             let p = g.location(in: m)
+            if let t = eltern?.kartenTipp {
+                let k = m.convert(p, toCoordinateFrom: m)
+                t(k.latitude, k.longitude)
+                return
+            }
             let r = CGRect(x: p.x - 14, y: p.y - 14, width: 28, height: 28)
             let f = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.stoppKreis, Ebene.punktKreis])
             if f.isEmpty, eltern?.orteZeigen == true,

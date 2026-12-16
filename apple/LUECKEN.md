@@ -88,6 +88,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Zurück aus Seite des Reise-Menüs (01 › Ausgangslage) | Reise-Menü ist wieder offen | Karte ohne Menü | gebaut (`menueZurueck`) |
 | [ ] | Tageslinie: nächster Stopp (03 › 3.1) | heute Ring um den nächsten offenen Stopp, Unterwegs Name + Wegzeit daneben | fehlte | gebaut (`TagesLinie.naechster`) |
 | [ ] | Kartenknöpfe hinter Ortskarte/Suchtreffer (01 › Zweistufige Bereiche) | fahren über die Ortskarte | blieben unten, vom Bereich verdeckt | gebaut (`BlattOben`) |
+| [ ] | Etappen-Details (03 › 9, 02 › Wegpunkte) | Wegpunkte (Knopf mit Zahl, Karte im Wählmodus, Wegpunkt antippen = Menü), Auge je Etappe, Stern „Vorschläge auf dem Weg“ | fehlte | gebaut: Knöpfe in der aufgeklappten Etappe des kompakten Plans (`Wegpunkte.swift`, `WegVorschlaegeBlatt.swift`, Kern `WegVorschlaege`, `ReiseAenderung.wegpunkte`); Route über die Wegpunkte; Stern ohne „Gemerkt in Zielen“/„Freunde“ |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 

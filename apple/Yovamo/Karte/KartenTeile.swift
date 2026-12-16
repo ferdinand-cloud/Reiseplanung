@@ -403,6 +403,8 @@ struct KompakterPlan: View {
     @AppStorage("karte.routeAus") private var routeAus = ""
     /// Wege zwischen den Orten im Plan ausgeblendet (Web legsList, rp-legs)
     @AppStorage("karte.wegeAus") private var wegeAus = false
+    /// Auge je Etappe (Web legHid, nur dieses Gerät)
+    @AppStorage(EtappenAus.speicher) private var etappenAus = ""
 
     /// Umsortieren und Entfernen nur beim Planen der eigenen Reise (Web kvBase + kvCanPlan)
     private var kannAendern: Bool { !unterwegs && !beobachter && modell?.darfSchreiben == true }
@@ -687,6 +689,7 @@ struct KompakterPlan: View {
                             .buttonStyle(.plain)
                         }
                     }
+                    etappenKnoepfe(von: a, nach: b, art: art, weg: w)
                 }
             }
             .padding(.leading, 36)
@@ -699,6 +702,55 @@ struct KompakterPlan: View {
                     .clipped()
             }
         }
+    }
+
+    /// Wegpunkte (Web viaBtn), Auge (legvis) und Vorschläge auf dem Weg (sugBtn, nur zu Fuß) unter dem Umschalter
+    @ViewBuilder private func etappenKnoepfe(von a: Ort, nach b: Ort, art: Wegart, weg w: KartenWeg?) -> some View {
+        let s = EtappenAus.schluessel(tag: tag.schluessel, nach: b.id)
+        let aus = KartenFilter.menge(etappenAus).contains(s)
+        let n = w?.wegpunkte.count ?? 0
+        HStack(spacing: 6) {
+            if kannAendern, art != .oepnv, art != .faehre {
+                kleinerKnopf(symbol: "point.topleft.down.to.point.bottomright.curvepath", text: n > 0 ? "\(n)" : nil, an: n > 0,
+                             label: n > 0 ? "Wegpunkte setzen, \(n) gesetzt" : "Wegpunkte setzen") {
+                    WegpunkteWahl.shared.etappe = .init(tag: tag.schluessel, von: a, nach: b, art: art)
+                    schliessen()
+                }
+            }
+            if kannAendern, art == .fuss {
+                let z = vorschlagZahl(w)
+                kleinerKnopf(symbol: "star", text: z > 0 ? (z > 9 ? "9+" : "\(z)") : nil, an: false,
+                             label: z > 0 ? "Vorschläge auf diesem Weg: \(z) in der Nähe" : "Vorschläge auf diesem Weg") {
+                    if let w { WegVorschlaegeWahl.shared.weg = .init(tag: tag.schluessel, weg: w) }
+                }
+            }
+            kleinerKnopf(symbol: aus ? "eye.slash" : "eye", text: nil, an: false,
+                         label: aus ? "Etappe auf der Karte einblenden" : "Etappe auf der Karte ausblenden") {
+                var m = KartenFilter.menge(etappenAus)
+                if aus { m.remove(s) } else { m.insert(s) }
+                etappenAus = KartenFilter.text(m)
+            }
+        }
+    }
+
+    private func vorschlagZahl(_ w: KartenWeg?) -> Int {
+        guard let w else { return 0 }
+        return WegVorschlaege.gemerkt(reise, weg: w).filter { !$0.inReise }.count
+    }
+
+    private func kleinerKnopf(symbol: String, text: String?, an: Bool, label: String, aktion: @escaping () -> Void) -> some View {
+        Button(action: aktion) {
+            HStack(spacing: 3) {
+                Image(systemName: symbol).font(.system(size: 12))
+                if let text { Text(text).font(.system(size: 12, weight: .semibold)).monospacedDigit() }
+            }
+            .foregroundStyle(an ? Farbe.akzent : Farbe.leise)
+            .padding(.horizontal, 9)
+            .frame(height: 28)
+            .background(Farbe.feld, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     static func abstand(_ a: Ort, _ b: Ort) -> Double {

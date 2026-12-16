@@ -7,7 +7,12 @@ public struct KartenWeg: Sendable, Hashable, Identifiable {
     public let art: Wegart
     /// Ist die Art gespeichert (`legMode`) oder nur ein Vorschlag nach Entfernung?
     public let gespeichert: Bool
-    public var id: String { "\(von.id)>\(nach.id)|\(art.rawValue)" }
+    /// Wegpunkte (`via`), über die der Weg gelenkt wird; gehören zur ID, damit ein neuer Punkt den Weg neu lädt
+    public var wegpunkte: [Lage] = []
+    public var id: String {
+        let v = wegpunkte.map { String(format: "%.5f,%.5f", $0.breite, $0.laenge) }.joined(separator: ";")
+        return "\(von.id)>\(nach.id)|\(art.rawValue)" + (v.isEmpty ? "" : "|via:\(v)")
+    }
 
     public static func == (a: KartenWeg, b: KartenWeg) -> Bool { a.id == b.id }
     public func hash(into h: inout Hasher) { h.combine(id) }
@@ -23,10 +28,40 @@ extension Reise {
         return zip(s, s.dropFirst()).compactMap { a, b in
             guard let la = a.breite, let lo = a.laenge, let lb = b.breite, let lob = b.laenge else { return nil }
             if let art = wegart(tag: tag, nach: b.id) {
-                return KartenWeg(von: a, nach: b, art: art, gespeichert: true)
+                return KartenWeg(von: a, nach: b, art: art, gespeichert: true, wegpunkte: wegpunkte(tag: tag, nach: b.id))
             }
             let m = EntdeckenListe.abstand((la, lo), (lb, lob))
-            return KartenWeg(von: a, nach: b, art: Reise.wegVorschlag(m), gespeichert: false)
+            return KartenWeg(von: a, nach: b, art: Reise.wegVorschlag(m), gespeichert: false, wegpunkte: wegpunkte(tag: tag, nach: b.id))
         }
+    }
+}
+
+extension Reise {
+    /// Wegpunkte des Wegs zu `nach` am Tag (`legVia`): neuer Schlüssel „Tag|>Ziel“, sonst alter „Tag|Start>Ziel“
+    public func wegpunkte(tag: String, nach b: String) -> [Lage] {
+        guard let m = roh["via"]?.objekt else { return [] }
+        func lesen(_ w: JSONWert?) -> [Lage]? {
+            guard let l = w?.liste else { return nil }
+            return l.compactMap { p in
+                guard let q = p.liste, q.count >= 2, let la = q[0].zahl, let lo = q[1].zahl else { return nil }
+                return Lage(breite: la, laenge: lo)
+            }
+        }
+        if let v = lesen(m["\(tag)|>\(b)"]) { return v }
+        let alt = m.keys.sorted().first { $0.hasPrefix("\(tag)|") && !$0.contains("|>") && $0.hasSuffix(">\(b)") && !(m[$0]?.liste?.isEmpty ?? true) }
+        return alt.flatMap { lesen(m[$0]) } ?? []
+    }
+
+    /// Neuen Wegpunkt an der günstigsten Stelle einfügen (`addVia`: kleinster Umweg zwischen zwei Nachbarn)
+    public static func wegpunktEinfuegen(_ q: Lage, in v: [Lage], von a: Lage, nach b: Lage) -> [Lage] {
+        let pts = [a] + v + [b]
+        var beste = 0, kosten = Double.infinity
+        for i in 0..<(pts.count - 1) {
+            let c = pts[i].entfernung(q) + q.entfernung(pts[i + 1]) - pts[i].entfernung(pts[i + 1])
+            if c < kosten { kosten = c; beste = i }
+        }
+        var neu = v
+        neu.insert(q, at: beste)
+        return neu
     }
 }

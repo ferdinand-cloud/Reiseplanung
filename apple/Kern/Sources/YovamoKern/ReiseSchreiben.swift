@@ -87,6 +87,9 @@ public enum ReiseAenderung: Sendable, Equatable {
     case erledigt(ort: String, an: Bool)
     /// Verkehrsmittel eines Wegs im Tag (`legMode`, Schlüssel „Tag|>Ziel-Ort“, alte Schlüssel fallen weg)
     case wegart(tag: String, nach: String, art: Wegart)
+    /// Wegpunkte eines Wegs im Tag (`via`, Schlüssel „Tag|>Ziel-Ort“, Liste [Breite, Länge] auf 6 Stellen wie `addVia`);
+    /// leere Liste löscht (alte Schlüssel fallen weg wie `setLegVia`)
+    case wegpunkte(tag: String, nach: String, punkte: [Lage])
     /// Verkehrsmittel zwischen zwei Zielen der Reise (`orte[i].v`)
     case zielVerkehr(index: Int, verkehr: ZielVerkehr)
 
@@ -227,6 +230,16 @@ public enum ReiseAenderung: Sendable, Equatable {
             for k in m.keys where k.hasPrefix("\(tag)|") && !k.contains("|>") && k.hasSuffix(">\(nach)") { m[k] = nil }
             m["\(tag)|>\(nach)"] = .text(art.rawValue)
             o["legMode"] = .objekt(m)
+        case .wegpunkte(let tag, let nach, let punkte):
+            var m = o["via"]?.objekt ?? [:]
+            for k in m.keys where k.hasPrefix("\(tag)|") && !k.contains("|>") && k.hasSuffix(">\(nach)") { m[k] = nil }
+            let k = "\(tag)|>\(nach)"
+            if punkte.isEmpty { m[k] = nil } else {
+                m[k] = .liste(punkte.map { p in
+                    .liste([.zahl((p.breite * 1e6).rounded() / 1e6), .zahl((p.laenge * 1e6).rounded() / 1e6)])
+                })
+            }
+            o["via"] = .objekt(m)
         case .zielVerkehr(let i, let v):
             guard var orte = o["orte"]?.liste, orte.indices.contains(i), case .objekt(var z) = orte[i] else { return roh }
             z["v"] = .text(v.rawValue)
