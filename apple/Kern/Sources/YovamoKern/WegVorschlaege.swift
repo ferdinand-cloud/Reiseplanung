@@ -57,6 +57,30 @@ public enum WegVorschlaege {
         }.sorted { $0.abstand < $1.abstand }
     }
 
+    /// In Zielen gemerkte Orte nah am Weg (Web sugItems „zl“: bis 400 m, Unterzeile „gemerkt in „Ziel““);
+    /// werden beim Einplanen neu angelegt, „in der Reise“ = gleicher Ort schon da (unter 80 m, gleicher Namenskern)
+    public static func inZielen(_ ziele: [Reise], reise r: Reise, pfad pf: [Lage]) -> [Eintrag] {
+        guard pf.count > 1 else { return [] }
+        let orte = r.orte.values.compactMap { o -> (String, Lage)? in
+            guard let la = o.breite, let lo = o.laenge else { return nil }
+            return (String(Gemerkt.norm(o.name).prefix(6)), Lage(breite: la, laenge: lo))
+        }
+        var aus: [Eintrag] = []
+        for z in ziele {
+            for o in z.orte.values where o.unterortVon == nil && !o.istPlatzhalter {
+                guard let la = o.breite, let lo = o.laenge else { continue }
+                let q = Lage(breite: la, laenge: lo), d = abstand(q, pf)
+                guard d <= radius * 1.6 else { continue }
+                let n6 = String(Gemerkt.norm(o.name).prefix(6))
+                let drin = orte.contains { $0.0 == n6 && $0.1.entfernung(q) < 80 }
+                let adr = o.roh["addr"]?.text ?? ""
+                aus.append(Eintrag(id: "zl|\(z.id)/\(o.id)", name: o.name, kategorie: o.kategorie.isEmpty ? "sight" : o.kategorie,
+                                   lage: q, abstand: d, unterzeile: "gemerkt in „\(z.name)“", ortId: nil, adresse: adr, inReise: drin))
+            }
+        }
+        return aus.sorted { $0.abstand < $1.abstand }
+    }
+
     /// Overpass-Abfrage entlang des Wegs: höchstens 40 Stützpunkte (Web sugLoadPub)
     public static func overpassAbfrage(_ pfad: [Lage]) -> String {
         let schritt = max(1, Int((Double(pfad.count) / 40).rounded(.up)))
