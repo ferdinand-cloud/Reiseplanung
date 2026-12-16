@@ -99,7 +99,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [x] | ÖPNV: Teilschritt navigieren (02 › 2.9) | „Route“ je Teilschritt öffnet die Vorschau | fehlt | gebaut (Knopf je Schritt, `Verbindungen.swift`) |
 | [x] | Ortskarte eines Cafés/Suchtreffers (02 › 2.5) | Freunde/Öffentlich, Öffnungszeiten, ÖPNV in der Nähe über den Knöpfen | nur Knöpfe | gebaut inkl. ÖPNV-Zeile (nächste Station, Hinlaufen); Höhe nach Inhalt |
 | [x] | Karten-Menü oben (02 › 2.4) | vier gleich breite Knöpfe, 3D mit Kartensymbol | Lücken zwischen den Knöpfen, Symbol „3D“ | gebaut df8c223b |
-| [ ] | Wischen zwischen Hauptseiten (01 › 1.8) | ←/→ wechselt die Seite | TabView kann es nicht | Frage in `OFFENE-FRAGEN.md` |
+| [x] | Wischen zwischen Hauptseiten (01 › 1.8) | ←/→ wechselt die Seite | TabView kann es nicht | Frage in `OFFENE-FRAGEN.md` |
 | [x] | Filter ⌄ im Karten-Menü (ÖPNV, Gemerkt, Cafés) (02 › 2.4) | zweiter Bereich von unten: Abschnitt als Insel mit Alle · Keine, Kapseln mit Farbpunkt/Anzahl, Linien als zweite Seite | Apple-Menü mit Häkchen am Knopf | gebaut (`KartenFilterBlatt`) |
 | [x] | Einhängen für Planer: „Route“ aus Ortskarten anderer Reiter | Karte öffnet sich mit der Vorschau | blieb auf dem Reiter | gebaut (`Hauptseiten` wechselt bei `NavigationModell.ziel` auf Karte) |
 | [x] | Einhängen für Planer: Reise auf Karte aus Seiten im Karten-Stapel | Karte zeigt die Reise/den Tag | Seite (Unterkünfte, Tagesplan) blieb darüber | gebaut (`KarteSeite` leert `pfad` bei `reiseZiel`) |
