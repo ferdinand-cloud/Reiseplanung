@@ -33,9 +33,14 @@ private struct BereichHoehen: ViewModifier {
     /// mit kleiner Raststufe öffnet der Bereich trotzdem halbhoch (sonst nähme SwiftUI die kleinste Stufe)
     @State private var eigeneHoehe: PresentationDetent = .medium
 
-    func body(content: Content) -> some View {
+    private var stufen: Set<PresentationDetent> {
         var h: Set<PresentationDetent> = nurHoch ? [.large] : [.medium, .large]
         if let klein { h.insert(.height(klein)) }
+        return h
+    }
+
+    func body(content: Content) -> some View {
+        let h = stufen
         if let hoehe {
             content.presentationDetents(h, selection: hoehe)
         } else if klein != nil && !nurHoch {
