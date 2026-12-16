@@ -29,7 +29,7 @@ import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER, eigenerLink } 
 import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
 import { faellig, beobachter, reiseAus, reiseNachricht, markiert, markiertNachricht, freund, freundNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
 
-import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS } from "./lib/mitteilung-logik.js";
+import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS, storyHerz, storyHerzText } from "./lib/mitteilung-logik.js";
 import { vergleiche } from "./lib/pub-vergleich.js";
 import { planen, freigabe, gleich } from "./lib/pub-schreiben.js";
 import { pruefen as kontoPruefen, abraeumen as kontoAbraeumen } from "./lib/konto-loeschen.js";
@@ -444,6 +444,24 @@ export const markiertPush = onDocumentCreated({ document: "tagIn/{an}/items/{id}
   const body = pref.pv === "name" ? "Neue Markierung" : "Du bist " + a.text;
   const n = await anGeraete(a.an, markiertNachricht({ title, body }, APP_ADRESSE));
   logger.info("markiertPush", { gesendet: n });
+});
+
+/* Herz an einer Story → Push an den Besitzer (Ferdinand 16.12.2026 „Push wie bei Foto-Likes“; abschaltbar wie Foto-Herzen: push/{uid}.off.like).
+   Läuft bei jedem Schreiben in v (auch Ansehen), endet dann aber sofort ohne Lesen, wenn lk nicht neu auf true steht. */
+export const storyHerzPush = onDocumentWritten({ document: "stories/{uid}/items/{sid}/v/{vid}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
+  const vorher = ev.data && ev.data.before && ev.data.before.exists ? ev.data.before.data() : null;
+  const nachher = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
+  const a = storyHerz(vorher, nachher, ev.params.uid, ev.params.vid);
+  if (!a) return;
+  if (await pushAus()) return;
+  if (!(await vapid())) return;
+  const [p, blk] = await Promise.all([db.doc("push/" + a.an).get(), db.doc(`blocks/${a.an}_${a.von}`).get()]);
+  const pref = p.exists ? p.data() : null;
+  if (!pref || blk.exists || artAus(pref, "like") || aktiv(pref)) return;
+  if (!(await rateOk(a.von))) return;
+  const x = storyHerzText((await profilName(a.von)) || "Jemand", pref.pv !== "name");
+  const n = await anGeraete(a.an, artNachricht({ art: "like", title: x.title, body: x.body }, APP_ADRESSE));
+  logger.info("storyHerzPush", { gesendet: n });
 });
 
 /* Freundschaftsanfrage / angenommen: follows/{von}_{an} → Push (abschaltbar: push/{uid}.off.friend, Regeln Stand 20) */

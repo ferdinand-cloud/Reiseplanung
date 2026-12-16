@@ -109,3 +109,18 @@ export function artNachricht(o, basis) {
   if (Buffer.byteLength(j) > MAX_NUTZLAST) { m.notification.body = String(m.notification.body).slice(0, 100); j = JSON.stringify(m); }
   return j;
 }
+
+/** Herz an einer Story (stories/{besitzer}/items/{sid}/v/{vid}, Ferdinand 16.12.2026 „Push wie bei Foto-Likes“):
+    nur wenn lk neu auf true wechselt (Ansehen allein schreibt v ohne lk), nie an sich selbst, nur frisch.
+    Empfänger = Besitzer aus dem Pfad (nicht aus Feldern). → {an, von} oder null */
+export function storyHerz(vorher, nachher, besitzer, vid, jetzt = Date.now()) {
+  if (!nachher || nachher.lk !== true || (vorher && vorher.lk === true)) return null;
+  if (!ID.test(String(besitzer || "")) || !ID.test(String(vid || "")) || besitzer === vid) return null;
+  if (typeof nachher.at !== "number" || Math.abs(jetzt - nachher.at) > FRISCH_MS) return null;
+  return { an: besitzer, von: vid };
+}
+export function storyHerzText(wer, mitText) {
+  const w = kurz(wer || "Jemand", 40);
+  return mitText ? { title: w + " gefällt deine Story", body: "Tippe, um deine Mitteilungen zu sehen" } : { title: "Yovamo", body: "Neues Herz an deiner Story" };
+}
+
