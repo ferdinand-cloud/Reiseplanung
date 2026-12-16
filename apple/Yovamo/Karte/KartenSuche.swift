@@ -192,6 +192,17 @@ struct KartenSuche: View {
         .accessibilityLabel("Kategorie \(artName) aufheben")
     }
 
+    /// Hinweis ohne Suchbegriff je Quelle (Web srch.src: mine/neu/alle, Beobachter nur Orte der Reise)
+    private var hinweis: String {
+        let eigen = seite.istBeobachter ? "die Orte der Reise" : "deinen Plan und deine gemerkten Orte"
+        switch quelle {
+        case .reise: return "Durchsucht nur \(eigen)."
+        case .neu: return "Findet neue Orte: die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „\(ort.name)“."
+        case .alle:
+            return "Durchsucht \(seite.istBeobachter ? "die Orte der Reise" : "deinen Plan, deine gemerkten Orte"), die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „\(ort.name)“."
+        }
+    }
+
     // MARK: Treffer
 
     @ViewBuilder private var inhalt: some View {
@@ -200,7 +211,7 @@ struct KartenSuche: View {
         if frage.isEmpty && art == nil {
             VStack(alignment: .leading, spacing: 14) {
                 if quelle != .reise { artVorschlaege }
-                Text("Durchsucht deinen Plan, deine gemerkten Orte, die Punkte auf der Karte und weitere Orte – im gewählten Umkreis um „\(ort.name)“.")
+                Text(hinweis)
                     .font(.system(size: 13.5))
                     .foregroundStyle(Farbe.leise)
             }

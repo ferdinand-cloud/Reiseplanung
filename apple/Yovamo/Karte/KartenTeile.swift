@@ -182,6 +182,8 @@ struct TagWahlMenue: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 52)
+        // vergangene Tage blass wie Web (dp-row.past)
+        .opacity(t.schluessel < heuteSchluessel() && t.schluessel != gewaehlt ? 0.55 : 1)
         .contentShape(Rectangle())
     }
 
@@ -639,9 +641,10 @@ struct KompakterPlan: View {
 
     private var kurzDatum: String {
         guard let d = tag.datum else { return "Tag \(tag.nummer)" }
-        let stil = Date.FormatStyle(date: .omitted, time: .omitted, locale: Locale(identifier: "de_DE"),
-                                    timeZone: TimeZone(identifier: "UTC")!).weekday(.abbreviated).day().month(.abbreviated)
-        return d.formatted(stil)
+        // Web kvPlanRender: „So 13. Dez“ (Wochentag ohne Punkt, Monat dreibuchstabig)
+        let stil = Date.FormatStyle(date: .omitted, time: .omitted, locale: Locale(identifier: "de_DE"), timeZone: TimeZone(identifier: "UTC")!)
+        let w = d.formatted(stil.weekday(.abbreviated)).replacingOccurrences(of: ".", with: "")
+        return "\(w) \(d.formatted(stil.day())). \(d.formatted(stil.month(.wide)).prefix(3))"
     }
 
     @ViewBuilder private func etappe(von a: Ort, nach b: Ort) -> some View {
@@ -1044,17 +1047,17 @@ struct KartenEbenenBlatt: View {
                     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
                     Text("Auf der Karte").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.leise)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: 3), spacing: 16) {
-                        mitAuswahl(schalter("tram", "ÖPNV", $oepnv), titel: "Verkehrsmittel", liste: $oepnvAus,
+                        mitAuswahl(oepnvKnopf, titel: "Verkehrsmittel", liste: $oepnvAus,
                                    eintraege: LinienkarteEbene.arten.map { ($0.1.joined(separator: "+"), $0.0, "tram") },
                                    weitere: oepnvLinien, zusatz: ("Leihrad", "bicycle", $leihrad), knopfTitel: "ÖPNV")
                         mitAuswahl(schalter("bookmark", "Gemerkt", $gemerkt), titel: "Kategorien", liste: $gemerktAus,
-                                   eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) }, knopfTitel: "Gemerkt",
+                                   eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) }, knopfTitel: "Gemerkt", sichtbar: gemerkt,
                                    anzahl: Dictionary(grouping: reise?.gemerkt ?? [], by: \.kategorie).mapValues(\.count))
                         schalter("checkmark", "Besucht & Fotospots", $besucht)
                         schalter("mappin", "Alle Orte der Reise", $alleOrte)
                         mitAuswahl(schalter("fork.knife", "Cafés, Lokale & Sehenswertes", $orte), titel: "Kategorien", liste: $orteAus,
                                    eintraege: OrteEbene.gruppen.map { ($0.0, OrteEbene.namen[$0.0] ?? $0.0, OrteEbene.symbol($0.0)) },
-                                   knopfTitel: "Cafés, Lokale & Sehenswertes")
+                                   knopfTitel: "Cafés, Lokale & Sehenswertes", sichtbar: orte)
                         schalter("map", "Bezirke", $bezirke)
                     }
                     if reise != nil { bezirkHervorheben }
@@ -1171,9 +1174,10 @@ struct KartenEbenenBlatt: View {
     private func mitAuswahl(_ knopf: some View, titel: String, liste: Binding<String>, eintraege: [(String, String, String)],
                             weitere: (String, [(String, String, String)])? = nil,
                             zusatz: (String, String, Binding<Bool>)? = nil, knopfTitel: String, hinweis: String? = nil,
-                            anzahl: [String: Int] = [:]) -> some View {
+                            anzahl: [String: Int] = [:], sichtbar: Bool = true) -> some View {
         let aus = KartenFilter.menge(liste.wrappedValue)
-        return knopf.overlay(alignment: .top) {
+        // ⌄ nur, wenn die Ebene an ist (Web k2LayKbs: Gemerkt/Cafés nur eingeschaltet, ÖPNV immer)
+        return knopf.overlay(alignment: .top) { if sichtbar {
             // ⌄ öffnet wie Web (lfOpen) einen zweiten Bereich von unten statt eines Apple-Menüs (Abgleich 16.12.)
             Button {
                 let farben = Dictionary((steuerung?.linienImBild ?? []).map { ($0.schluessel, $0.farbe) }, uniquingKeysWith: { a, _ in a })
@@ -1198,6 +1202,19 @@ struct KartenEbenenBlatt: View {
             .buttonStyle(.plain)
             .accessibilityLabel("\(titel) auswählen")
             .offset(x: 24, y: 30)   // unten rechts am runden Knopf (52 pt)
+        } }
+    }
+
+    /// ÖPNV-Knopf mit „2 von 7“, wenn nur ein Teil der Verkehrsmittel an ist (Web lTrN)
+    private var oepnvKnopf: some View {
+        let arten = LinienkarteEbene.arten.map { $0.1.joined(separator: "+") }
+        let aus = KartenFilter.menge(oepnvAus)
+        let an = arten.filter { !aus.contains($0) }.count
+        return VStack(spacing: 1) {
+            schalter("tram", "ÖPNV", $oepnv)
+            if oepnv && an > 0 && an < arten.count {
+                Text("\(an) von \(arten.count)").font(.system(size: 11.5)).foregroundStyle(Farbe.leise).monospacedDigit()
+            }
         }
     }
 

@@ -92,6 +92,10 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Tag-Kapsel (02 › oben) | „So 13.“, bei allen Tagen „Alle“ | „Mi. 16.“ / „Alle Tage“ | gebaut |
 | [ ] | Tageslinie „+“ | im hellgrauen Kreis | nur Zeichen | gebaut |
 | [ ] | Ortskarte der Karte: ÖPNV-Zeile, × und Sichtbarkeit | ÖPNV in der Nähe; × dunkel; Sichtbarkeit grau | ÖPNV fehlte; × und „Reise“ in App-Blau | gebaut (`StationZeile` über Umgebungswert `stationBei`, `.tint`) |
+| [ ] | Karten-Menü: ⌄ und ÖPNV-Zahl (02 › 2.4) | ⌄ an Gemerkt/Cafés nur eingeschaltet, ÖPNV „n von m“ | ⌄ immer, keine Zahl | gebaut |
+| [ ] | Kompakter Plan: Lage und Datum | Insel mittig auf der Tageslinie, „So 13. Dez“ | oben unter dem Kopf, „Mi. 16. Dez.“ | gebaut |
+| [ ] | Tag wählen: vergangene Tage | blass | normal | gebaut |
+| [ ] | Suche: Hinweis ohne Suchbegriff | je Quelle (Alles/Nur Reise/Nur neue), Beobachter „die Orte der Reise“ | immer derselbe Satz | gebaut |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 

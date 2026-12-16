@@ -822,8 +822,9 @@ struct KarteSeite: View {
                         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 26))
                         .padding(.leading, 12)
                         .padding(.top, 56).padding(.bottom, 8)
-                        .frame(maxHeight: .infinity, alignment: .top)
-                        .transition(.scale(scale: 0.2, anchor: .topLeading).combined(with: .opacity))
+                        // Web kvPlanRender: Insel mittig auf der Tageslinie, zwischen Kopf und Suchleiste begrenzt
+                        .frame(maxHeight: .infinity, alignment: .center)
+                        .transition(.scale(scale: 0.2, anchor: .leading).combined(with: .opacity))
                 }
             }
             .animation(.spring(duration: 0.35, bounce: 0.12), value: planOffen)
