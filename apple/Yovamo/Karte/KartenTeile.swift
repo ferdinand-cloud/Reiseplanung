@@ -455,7 +455,7 @@ struct KompakterPlan: View {
                     .frame(width: 30, height: 30).background(Farbe.feld, in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Schließen")
+            .accessibilityLabel("Plan schließen")
         }
     }
 
@@ -675,6 +675,7 @@ struct KompakterPlan: View {
                     .background(Farbe.feld, in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Etappe \(art.name), \(zeit)")
                 if offen == key {
                     HStack(spacing: 6) {
                         ForEach(Wegart.umschalter, id: \.self) { x in
