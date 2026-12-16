@@ -33,7 +33,7 @@ function pubOf(M){
 }
 function aktPub(c, S0, H0){ if(!c.akt) return; var hid = {}; Object.keys(H0||{}).forEach(function(x){ hid[x] = 1; }); S0.forEach(function(pid){ ((c.photos||{})[pid]||[]).forEach(function(x){ hid[x] = 1; }); });
   Object.keys(c.akt).forEach(function(k){ var e = c.akt[k]; if(!e || (e.p && S0.indexOf(e.p) > -1) || (e.ph && hid[e.ph])) delete c.akt[k]; }); }
-function obsCfg(t){ var c = (t && t.obsV) || {}; return {plan:c.plan || "done", akt:c.akt!==false, ort:c.ort!==false, sum:c.sum!==false}; }
+function obsCfg(t){ var c = (t && t.obsV) || {}; return {plan:c.plan || "done", akt:c.akt!==false, ort:c.ort!==false, sum:c.sum!==false, erin:c.erin!==false}; }
 function obsSeenP(t, pid){ if((t.done||{})[pid] || ((t.photos||{})[pid]||[]).length || (t.rating||{})[pid]) return true;
   return Object.keys(t.rateU||{}).some(function(u){ return t.rateU[u] && t.rateU[u][pid]; }); }
 function obsHid(t){ if(!t || !t.places) return [];
