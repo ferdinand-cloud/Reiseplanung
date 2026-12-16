@@ -453,15 +453,16 @@ struct TitelBild: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
+            // Web `.rsp-hero.lt`: Farbe der Reise (`tripColor`: eigene `cover.col`, sonst aus der ID), 145° zur halb so hellen Farbe
             Rectangle()
-                .fill(LinearGradient(colors: [Farbe.tag(4), Farbe.tag(2)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .fill(LinearGradient(colors: [farbe, farbe.mix(with: .black, by: 0.5)], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .overlay {
                     if let bild {
                         Image(uiImage: bild).resizable().scaledToFill()
                     } else {
                         Text(anfang)
-                            .font(.system(size: 56, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.85))
+                            .font(.system(size: randlos ? 64 : 56, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.55)) // Web `.rsp-hero.lt > i`
                     }
                 }
                 .clipped()
@@ -470,7 +471,14 @@ struct TitelBild: View {
                     let y = randlos ? geo.frame(in: .scrollView(axis: .vertical)).minY : 0
                     return inhalt.scaleEffect(y > 0 ? 1 + y / max(1, geo.size.height) : 1, anchor: .bottom)
                 }
-            LinearGradient(colors: [.clear, .black.opacity(ohneText ? 0.12 : bild == nil ? 0.15 : 0.45)], startPoint: .center, endPoint: .bottom)
+            // Web `.rsp-hero::after`: oben leicht dunkel (Knöpfe lesbar), Mitte frei, unten dunkel für Name und Zeitraum
+            if randlos {
+                LinearGradient(stops: [.init(color: .black.opacity(0.22), location: 0), .init(color: .clear, location: 0.32),
+                                       .init(color: .clear, location: 0.48), .init(color: .black.opacity(0.55), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            } else {
+                LinearGradient(colors: [.clear, .black.opacity(ohneText ? 0.12 : bild == nil ? 0.15 : 0.45)], startPoint: .center, endPoint: .bottom)
+            }
             if !ohneText {
             VStack(alignment: .leading, spacing: 3) {
                 Text(reise.name.isEmpty ? "Reise" : reise.name)
@@ -493,9 +501,12 @@ struct TitelBild: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var anfang: String {
-        let w = reise.name.split(separator: " ").prefix(2).compactMap(\.first)
-        return w.isEmpty ? "R" : String(w).uppercased()
+    /// Anfangsbuchstaben wie `tripInitials`
+    private var anfang: String { ReiseMenue.kuerzel(reise.name) }
+
+    private var farbe: Color {
+        let col = reise.roh["cover"]?["col"]?.text
+        return Color(hex: ReiseMenue.farbe(id: reise.id, eigene: (col?.isEmpty ?? true) ? nil : col))
     }
 
     private var untertitel: String? {
