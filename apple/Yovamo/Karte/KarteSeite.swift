@@ -35,6 +35,8 @@ struct KarteSeite: View {
     @State private var auswahl: String?
     @State private var etappe: Etappe?
     @State private var weg: OEPNV.Verbindung?
+    /// „Fahrt zeigen“ aus einer Verbindung (Web lineVshow)
+    @State var fahrt = FahrtAnzeige.shared
     @State private var wegeModell = KartenWegeModell()
     @State private var ortBlatt: OrtAuswahl?
     @State private var pfad = NavigationPath()
@@ -343,6 +345,10 @@ struct KarteSeite: View {
                                       punkte: a.verlauf.map { K(breite: $0.breite, laenge: $0.laenge) }))
             }
         }
+        if let a = fahrt.abschnitt, !a.verlauf.isEmpty {
+            i.linien.append(.init(id: "fz", farbe: FahrtAnzeige.farbe(a), art: .fahrt,
+                                  punkte: a.verlauf.map { K(breite: $0.breite, laenge: $0.laenge) }))
+        }
         i.gewaehlt = auswahl
         return i
     }
@@ -386,6 +392,7 @@ struct KarteSeite: View {
             m.append(.init(id: "z|\(o.id)", lage: K(breite: la, laenge: lo)))
         }
         m += wegpunktMarken
+        m += fahrtMarken
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
         if let p = markiert { m.append(.init(id: "m|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge))) }
         // Flugzeug in der Mitte des Bogens (Web fl-pl), Richtung im Schlüssel
@@ -435,6 +442,12 @@ struct KarteSeite: View {
                 .padding(8))
         case "v":
             return AnyView(WegpunktMarke(farbe: tagFarbe, waehlen: wegpunkte.etappe != nil))
+        case "fz":
+            // Halt der gezeigten Fahrt: fz|<Stelle>|<wichtig 0/1>
+            guard let a = fahrt.abschnitt, teile.count > 2, let i = Int(teile[1]) else { return AnyView(EmptyView()) }
+            let h = FahrtAnzeige.halte(a), wichtig = teile[2].hasPrefix("1")
+            return AnyView(FahrtHaltMarke(farbe: Color(hex: FahrtAnzeige.farbe(a)), wichtig: wichtig,
+                                          name: wichtig || h.count <= 14 ? (h.indices.contains(i) ? h[i].name : nil) : nil))
         case "c":
             // Sammelkreis (Web 15-welt): weißer Kreis, Ring in Akzentfarbe, Anzahl
             return AnyView(Text(teile.count > 1 ? teile[1] : "")
@@ -972,7 +985,7 @@ private struct KartenBlaetterInnen: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(item: seite.etappeBindung) { e in
-                VerbindungenAnsicht(etappe: e, gewaehlt: seite.wegBindung)
+                VerbindungenAnsicht(etappe: e, gewaehlt: seite.wegBindung, fahrtZeigen: true)
             }
             .sheet(item: seite.ortBlattBindung, onDismiss: { seite.auswahlBindung.wrappedValue = nil }) { a in
                 if let r = seite.reiseModell.reise {
@@ -1326,7 +1339,7 @@ extension KarteSeite {
                     if lageKamera == nil { steuerung.globus(CLLocationCoordinate2D(latitude: 35, longitude: 10)) }
                 } else { allesZeigen() }
             }
-            .onChange(of: tag) { weg = nil; linienVersatz = 0; allesZeigen() }
+            .onChange(of: tag) { weg = nil; fahrt.abschnitt = nil; linienVersatz = 0; allesZeigen() }
             .onChange(of: weg?.id) { if let w = weg { steuerung.zeigen(w.abschnitte.flatMap(\.verlauf).map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }) } }
     }
 
@@ -1384,6 +1397,17 @@ extension KarteSeite {
     }
 
     /// Wegpunkte der sichtbaren Etappen des Tages (im Wählmodus nur die der gewählten Etappe hervorgehoben, alle antippbar)
+    /// Halte der gezeigten Fahrt (Einstieg/Ausstieg wichtig)
+    fileprivate var fahrtMarken: [KartenMarke] {
+        guard let a = fahrt.abschnitt else { return [] }
+        let h = FahrtAnzeige.halte(a)
+        // Fahrt gehört zur Kennung, damit eine andere Fahrt neue Beschriftungen bekommt
+        let fahrtKey = "\(a.linie)-\(a.von.name)-\(a.nach.name)-\(a.von.zeit?.timeIntervalSince1970 ?? 0)"
+        return h.enumerated().map { i, x in
+            KartenMarke(id: "fz|\(i)|\(i == 0 || i == h.count - 1 ? 1 : 0)|\(fahrtKey)", lage: .init(breite: x.breite, laenge: x.laenge))
+        }
+    }
+
     fileprivate var wegpunktMarken: [KartenMarke] {
         guard !welt, !beobachter, let t = tag, !KartenFilter.menge(routeAus).contains(t) else { return [] }
         let aus = KartenFilter.menge(etappenAus)
@@ -1460,6 +1484,18 @@ private struct KartenWegpunkte: ViewModifier {
                 WegVorschlaegeBlatt(auswahl: a, modell: seite.wpModell, linie: seite.wpLinie(a.weg.id)) { l in
                     seite.steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: l.breite, longitude: l.laenge), meter: 800)
                 }
+            }
+            .overlay(alignment: .top) {
+                if let a = seite.fahrt.abschnitt, wahl.etappe == nil {
+                    FahrtKapsel(a: a) { withAnimation(Bewegung.bereich) { seite.fahrt.abschnitt = nil } }
+                        .padding(.top, 56)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+            .animation(Bewegung.bereich, value: seite.fahrt.abschnitt?.von.name)
+            .onChange(of: seite.fahrt.abschnitt) { _, a in
+                guard let a else { return }
+                seite.steuerung.zeigen(a.verlauf.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) })
             }
             .overlay(alignment: .top) {
                 if let e = wahl.etappe {

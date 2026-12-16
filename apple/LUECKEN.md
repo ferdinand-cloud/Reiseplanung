@@ -119,6 +119,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Tag wählen: vergangene Tage | blass | normal | gebaut |
 | [ ] | Suche: Hinweis ohne Suchbegriff | je Quelle (Alles/Nur Reise/Nur neue), Beobachter „die Orte der Reise“ | immer derselbe Satz | gebaut |
 | [ ] | Etappen-Menü › Routenoptionen (02 › Etappen-Menü) | Zeile bei Auto/ÖPNV, zweite Seite ‹/✓: Zeit, Bevorzugen, Auto meiden, Zurücksetzen | fehlte | gebaut (Kern `WegOptionen`, `ReiseAenderung.wegOptionen`, `RoutenOptionenSeite`; Verbindungen mit Abfahrt/Ankunft und Vorliebe, Auto meidet Maut/Autobahn) |
+| [ ] | Fahrt zeigen (02 › 2.9 lnmenu) | Linie antippen → „Fahrt … zeigen“, Banner mit ×, Halte beschriftet | fehlte | gebaut (`FahrtAnzeige`, `FahrtKapsel`, Marken `fz|…`) |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 

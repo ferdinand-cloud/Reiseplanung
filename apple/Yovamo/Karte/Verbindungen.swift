@@ -52,6 +52,9 @@ struct VerbindungenAnsicht: View {
     @Environment(\.dismiss) private var schliessen
     @State private var modell = VerbindungenModell()
     @State private var offen: String?
+    @State private var hoehe: PresentationDetent = .medium
+    /// „Fahrt zeigen“ nur, wenn die Karte darunter liegt (Etappe aus der Karte)
+    var fahrtZeigen = false
 
     var body: some View {
         NavigationStack {
@@ -68,7 +71,7 @@ struct VerbindungenAnsicht: View {
                     List {
                         Section {
                             ForEach(liste) { v in
-                                VerbindungZeile(v: v, offen: offen == v.id, gewaehlt: gewaehlt?.id == v.id, route: route)
+                                VerbindungZeile(v: v, offen: offen == v.id, gewaehlt: gewaehlt?.id == v.id, route: route, fahrt: fahrtAktion(v))
                                     .contentShape(Rectangle())
                                     .onTapGesture {
                                         withAnimation(.smooth) {
@@ -95,8 +98,18 @@ struct VerbindungenAnsicht: View {
             }
         }
         .task(id: etappe.id) { await modell.laden(etappe) }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.height(150), .medium, .large], selection: $hoehe)
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+    }
+
+    /// Fahrt zeigen: Verbindung bleibt gewählt, Bereich klein, Karte zeigt die Fahrt (Web setSheet("min"))
+    private func fahrtAktion(_ v: OEPNV.Verbindung) -> ((OEPNV.Abschnitt) -> Void)? {
+        guard fahrtZeigen else { return nil }
+        return { a in
+            gewaehlt = v
+            FahrtAnzeige.shared.abschnitt = a
+            withAnimation(.smooth) { hoehe = .height(150) }
+        }
     }
 
     /// „Route“ je Teilschritt (Web rtgo, route-je-teilschritt): Navigation bis zum Ende dieses Schritts –
@@ -123,6 +136,8 @@ struct VerbindungZeile: View {
     let gewaehlt: Bool
     /// Route je Teilschritt (nur im Etappen-Bereich)
     var route: ((OEPNV.Abschnitt) -> Void)? = nil
+    /// Fahrt auf der Karte zeigen (Web lnmenu › lineVshow)
+    var fahrt: ((OEPNV.Abschnitt) -> Void)? = nil
     private static let uhr = Date.FormatStyle(date: .omitted, time: .shortened)
 
     var body: some View {
@@ -158,7 +173,8 @@ struct VerbindungZeile: View {
             if offen {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(v.abschnitte.enumerated()), id: \.offset) { _, a in
-                        AbschnittZeile(a: a, route: route.map { r in { () -> Void in r(a) } })
+                        AbschnittZeile(a: a, route: route.map { r in { () -> Void in r(a) } },
+                                       fahrt: fahrt.map { f in { () -> Void in f(a) } })
                     }
                 }
                 .padding(.top, 4)
@@ -190,11 +206,21 @@ struct AbschnittZeile: View {
     let a: OEPNV.Abschnitt
     /// Knopf „Route“ rechts: Navigation bis zum Ende dieses Schritts (Web rt-go)
     var route: (() -> Void)? = nil
+    /// Menü an der Linie: „Fahrt … zeigen“ (Web lnmenu)
+    var fahrt: (() -> Void)? = nil
     private static let uhr = Date.FormatStyle(date: .omitted, time: .shortened)
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            if a.istFahrt { LinienKapsel(a: a).frame(minWidth: 36) }
+            if a.istFahrt, let fahrt {
+                Menu {
+                    Button(action: fahrt) {
+                        Label("Fahrt \(a.linie.isEmpty ? a.artName : a.linie) zeigen", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                        Text("vom Einstieg bis zum Ausstieg")
+                    }
+                } label: { LinienKapsel(a: a).frame(minWidth: 36) }
+                .accessibilityLabel("Linie \(a.linie.isEmpty ? a.artName : a.linie)")
+            } else if a.istFahrt { LinienKapsel(a: a).frame(minWidth: 36) }
             else { Image(systemName: "figure.walk").frame(width: 36).foregroundStyle(Farbe.leise) }
             VStack(alignment: .leading, spacing: 2) {
                 if a.istFahrt {

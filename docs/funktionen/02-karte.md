@@ -133,7 +133,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Verkehrsmittel wählen (speichert) | `15` · openLegModes/lmode · T | ✅ `EtappenMenue` (speichert, sobald Schreiben frei) |
 | Start ab Standort/vorigem Stopp | `15` · lmfrom · C | ✅ `EtappenMenue` (16.12.): Umschalter vorigem Stopp / Mein Standort, Untertitel „Mein Standort → Ziel“, Dauer ab eigenem Standort, „Standort wird bestimmt …“/„nicht freigegeben“; Erlaubnis erst beim Antippen; ÖPNV-Verbindungen ab dem Standort mit Abfahrt jetzt (16.12.) |
 | Routenoptionen (Zeit, Verkehrsmittel, Auto) | `11` · lopt* · T | ✅ 16.12.: Zeile „Routenoptionen“ bei Auto/ÖPNV, zweite Seite mit ‹ und ✓ (Zeit-Segment + Uhrzeit, Bevorzugen Bus/U-Bahn/Fähre, Auto Meiden, Zurücksetzen); schreibt `legOpt` wie `loptSave` (Fußweg mit Vorliebe → ÖPNV, `legAlt` fällt weg); Verbindungen nutzen Abfahrt/Ankunft (arriveBy) und ordnen bevorzugte Arten vor, Auto meidet Maut/Autobahn (Valhalla use_tolls/use_highways, OSRM exclude) |
-| Linie festlegen („bestimmte Linie für diese Fahrt“) | `11` · lnmenu/lnpick/lnset · C | ❌ |
+| Linie festlegen („bestimmte Linie für diese Fahrt“) | `11` · lnmenu/lnpick/lnset · C | ❌ bewusst (16.12., Frage in apple/OFFENE-FRAGEN.md): `legLine` beruht auf dem Liniennetz der Web-App, Transitous-Verbindungen passen nicht dazu; Verbindung wählen geht im Bereich „Verbindungen“ |
 | Wegpunkte bearbeiten/löschen/zuordnen | `10` · viaedit/viadel/viaclear/viamovepick · C | ✅ Wegpunkt antippen → Menü „Wegpunkt“ (löschen, alle löschen, bearbeiten); Wählmodus mit Kapsel „Fußweg lenken · A → B“ + Fertig, Tipp setzt an günstigster Stelle, Tipp auf Punkt entfernt (`Karte/Wegpunkte.swift`, 16.12.). „Andere Strecke zuordnen“ ❌ |
 | Hauptaktion „In Karten öffnen“ | – (keine Hauptaktion) | ✅ entfernt 16.12. wie Web; andere App nur noch über die Navigations-Vorschau (2.10) |
 
@@ -144,8 +144,8 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 | Element | Web | iPhone |
 | --- | --- | --- |
 | Verbindungen laden und mit Umstiegen zeigen | `11`/`14` · legRoute/transitSteps · T | ✅ `Verbindungen.swift` |
-| Alternativen wählen | `18` · legalt · T | ⚠️ prüfen |
-| Linie auf der Karte (ganze Strecke) | `11` · lnmenu · C | ⚠️ `LinienkarteEbene` prüfen |
+| Alternativen wählen | `18` · legalt · T | ⚠️ 16.12.: Verbindung antippen wählt sie und zeigt sie auf der Karte, wird aber nicht als `legAlt` gespeichert (Nummer gehört zur Web-Liste, Frage in apple/OFFENE-FRAGEN.md) |
+| Linie auf der Karte (ganze Strecke) | `11` · lnmenu · C | ✅ 16.12. Linie in der aufgeklappten Verbindung antippen → Menü „Fahrt … zeigen“ (vom Einstieg bis zum Ausstieg, wie Web bei Transitous-Fahrten): Karte zeigt die Fahrt in Linienfarbe mit allen Halten (Einstieg/Ausstieg groß, bis 14 Halte alle beschriftet), Banner oben „A → B · Fahrt · n Stationen“ mit ×, Bereich geht auf klein (`Karte/FahrtZeigen.swift`) |
 | Teilschritt navigieren | `11` · rtgo → Vorschau · T | ✅ 16.12. Knopf „Route“ rechts an jedem Schritt der aufgeklappten Verbindung im Etappen-Bereich: Fußweg → Vorschau zu Fuß bis zur Station/zum Ziel, Fahrt → Vorschau mit ÖPNV bis zum Ausstieg (`Karte/Verbindungen.swift`) |
 | Hinweis Quelle „Fahrplan: Transitous“ | – | ✅ |
 
