@@ -1309,3 +1309,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung: Tage mit Schlüssel „JJJJ-MM-TT“, Wochentage mit Namen, Leerfelder „leerN“ als Kennung.
 - Test: Simulator-Bild `planer-neu` nach dem nächsten main-Lauf prüfen.
 
+
+### iPhone-Oberflächentests: Chat-Tests scheitern zufällig („Lost connection“, Zeitüberschreitung) – 16.12.2026
+- Symptom: Lauf 49774327818 (Zweig iphone/fotos-profil): `testChatZurueckKnopf` „Lost connection to the application“, `testNachrichtHaltenOhneSprung` „Timed out while evaluating UI query“; im Lauf davor auf iphone/chat beide grün. Seit ~08:00 kam dadurch kaum ein Zweig nach main.
+- Ursache: Absturzbericht im Zweig ablauf-bilder-iphone-fotos-profil zeigt keinen App-Fehler, sondern eine Ausnahme in XCTest selbst (`XCElementSnapshot _fetchSimpleValueForKey` beim Lesen der Kennung) während der Abfrage `descendants(.any).matching(identifier: "chat-eingabe")` über den ganzen Verlauf.
+- Lösung: Eingabefeld nur unter Text-Elementen suchen (Typ vor Kennung, 6b6648fc auf iphone/chat); Action wiederholt fehlgeschlagene Tests einmal (`-retry-tests-on-failure -test-iterations 2`, 949a34d1). Zusätzlich „Nach unten“-Knopf nur, wenn die letzte Nachricht nicht im Bild ist (weniger Neuzeichnen beim Scrollen).
+- Test: nächste Läufe aller iphone/-Zweige.
