@@ -41,7 +41,7 @@ struct OrtBlatt: View {
                         TaviKnopf(kontext: .ort(ort.name), groesse: 32, mitBlase: false)   // Ortskarte hat keinen Anlass; Popover aus der Leiste sitzt unter iOS 26 falsch
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text)
                     }
                     // Name steht groß im Kopf (wie Web) – oben nicht doppelt
                     ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }

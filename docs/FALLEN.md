@@ -141,6 +141,8 @@
 
 - **iPhone: Kalender „Neue Reise“ zeigt die Tage 1–6 des Monats nicht** · *falsch:* in einem `LazyVGrid` mehrere `ForEach` mit Zahlen-Kennungen (Wochentage per Index 0–6, Tage 1–31) – gleiche id, das Raster verschluckt die doppelten · *richtig:* über alle ForEach eines Rasters eindeutige Kennungen (Tag als „JJJJ-MM-TT“, Wochentag als Name) · Test Simulator-Bild `planer-neu` · iPhone 16.12.
 
+- **iPhone: × in Blättern akzentblau statt dunkel** · *falsch:* `Button(role: .close)` ohne Farbe – iOS färbt das × mit der App-Farbe · *richtig:* `.tint(Farbe.text)` am Knopf bzw. `SchliessenKnopf` (Bausteine) · Test Simulator-Bild `planer-neu`, Mac-Prüfer · iPhone 16.12.
+
 ## 11 Darstellung (Layout, Glas, Statusleiste)
 - **iPhone-App: Einstellungs-Titel bricht mitten im Wort um („Erscheinun/gsbild“) neben Segmenten** · *falsch:* Titel + `Picker(.segmented).fixedSize()` in einem `HStack` – die Segmente nehmen sich ihre volle Breite, der Titel wird gestaucht · *richtig:* `ViewThatFits`: Titel `fixedSize` neben den Segmenten, sonst Segmente darunter in voller Breite (`SegmentZeile`) · Test: Mac-Prüfer-Bild einstellungen-app · Zweig iphone/fotos-profil 16.12.
 - **iPhone-App: Knopf „Merken“ in einer Knopfreihe bricht als „Mer/ken“ um, Symbol fehlt** · *falsch:* mehrere `.bordered`-Kapselknöpfe nebeneinander ohne Größenschutz – SwiftUI staucht den ersten Knopf · *richtig:* Knöpfe mit `.lineLimit(1).fixedSize()` (Tipps-Karte `AnkuendigenTipps`) · Test: Simulator-Bild teilen-tipps · Zweig iphone/fotos-profil 16.12.

@@ -476,7 +476,7 @@ struct TagesplanSeite: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         if let zu = imKartenBereich {
             tagMenue.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
-            Button(role: .close) { zu() } label: { Image(systemName: "xmark") }
+            Button(role: .close) { zu() } label: { Image(systemName: "xmark") }.tint(Farbe.text)
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .controlSize(.large)

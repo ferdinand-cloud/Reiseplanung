@@ -224,7 +224,7 @@ struct GemerktListe: View {
                 .glassEffect(.regular.interactive(), in: Circle())
                 .accessibilityLabel("Ort merken")
             }
-            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text)
                 .buttonStyle(.glass).buttonBorderShape(.circle)
                 .accessibilityLabel("Schließen")
         }
