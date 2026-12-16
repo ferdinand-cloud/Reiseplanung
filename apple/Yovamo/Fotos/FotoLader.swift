@@ -72,7 +72,9 @@ final class FotoLader {
         if let b = speicher.object(forKey: schluessel as NSString) { return b }
         if let t = laufend[schluessel] { return await t.value }
         let netz = FirebaseStart.an   // Vorschau ohne Firebase: nur Gerät und Base64
-        let t = Task<UIImage?, Never> { [ordner] in
+        // Ganz im Hintergrund: Datei lesen, Base64, Entpacken, Verkleinern (vorher lief das auf dem Haupt-Thread,
+        // weil der Lader am MainActor hängt – erstes Öffnen von Chats/Profil ruckelte, Fehlerprotokoll 16.12.2026)
+        let t = Task.detached(priority: .userInitiated) { [ordner] () -> UIImage? in
             let daten: Data?
             switch quelle {
             case let .reise(reise, foto): daten = await Self.daten(reise: reise, foto: foto, ordner: ordner, netz: netz)
@@ -80,17 +82,17 @@ final class FotoLader {
                 if text.hasPrefix("st:") {
                     daten = await Self.ausSpeicher(String(text.dropFirst(3)), ordner: ordner, netz: netz)
                 } else {
-                    daten = await Task.detached(priority: .userInitiated) { Self.dekodieren(text) }.value
+                    daten = Self.dekodieren(text)
                 }
             case let .story(von, story):
                 daten = netz ? await Self.story(von: von, story: story, ordner: ordner) : nil
             }
             guard let daten, let voll = UIImage(data: daten) else { return nil }
-            guard let kante else { return voll }
+            guard let kante else { return voll.preparingForDisplay() ?? voll }
             let skala: CGFloat = 3
             let f = kante * skala / max(1, min(voll.size.width, voll.size.height))
-            if f >= 1 { return voll }
-            return await voll.byPreparingThumbnail(ofSize: CGSize(width: voll.size.width * f, height: voll.size.height * f)) ?? voll
+            if f >= 1 { return voll.preparingForDisplay() ?? voll }
+            return voll.preparingThumbnail(of: CGSize(width: voll.size.width * f, height: voll.size.height * f)) ?? voll
         }
         laufend[schluessel] = t
         let b = await t.value
@@ -118,7 +120,7 @@ final class FotoLader {
 
     /// Datei aus Storage über die Regeln (nie downloadURL), auf dem Gerät zwischengespeichert.
     /// Nur Pfade unserer Bereiche, kein „..“.
-    private static func ausSpeicher(_ pfad: String, ordner: URL, netz: Bool = true) async -> Data? {
+    nonisolated private static func ausSpeicher(_ pfad: String, ordner: URL, netz: Bool = true) async -> Data? {
         let erlaubt = ["profiles/", "recs/", "pub/", "stories/", "trips/", "chats/"]
         guard erlaubt.contains(where: pfad.hasPrefix), !pfad.contains("..") else { return nil }
         let datei = ordner.appendingPathComponent("st_" + pfad.replacingOccurrences(of: "/", with: "_"))
@@ -130,7 +132,7 @@ final class FotoLader {
     }
 
     /// Story: Dokument lesen; `st: 1` → Storage, sonst alt img/0. Unbekannt → erst img/0, dann Storage.
-    private static func story(von: String, story: String, ordner: URL) async -> Data? {
+    nonisolated private static func story(von: String, story: String, ordner: URL) async -> Data? {
         let item = Firestore.firestore().collection("stories").document(von).collection("items").document(story)
         let v = (try? await item.getDocument())?.data()
         if v?["st"] != nil {
@@ -141,7 +143,7 @@ final class FotoLader {
         return await ausSpeicher("stories/\(von)/\(story)", ordner: ordner)
     }
 
-    private static func daten(reise: String, foto: String, ordner: URL, netz: Bool) async -> Data? {
+    nonisolated private static func daten(reise: String, foto: String, ordner: URL, netz: Bool) async -> Data? {
         let datei = ordner.appendingPathComponent(foto.replacingOccurrences(of: "/", with: "_") + ".jpg")
         if let d = try? Data(contentsOf: datei) { return d }
         guard netz else { return nil }

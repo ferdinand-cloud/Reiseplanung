@@ -6,6 +6,17 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: Seiten sind beim ersten Öffnen langsam (erster Tipp auf „Chats“, erstes Öffnen eines Chats)
+
+**Meldung:** Ferdinand 16.12. 18:26: „App ist generell relativ langsam – vor allem, wenn man Sachen zum ersten Mal aufmacht“, 18:27: „nicht beim Öffnen der App, sondern wenn man das erste Mal auf Chats klickt oder das erste Mal auf einen Chat“.
+**Ursache (Code, Apple-/Firebase-Doku):**
+1. Apples `TabView` baut einen Reiter erst beim ersten Antippen. `ChatModell.starten` hing am `.task` der `ChatSeite` – die Firestore-Abfragen (`chats`, `chread`, `chcfg`, je Person `profiles`) begannen also erst beim ersten Tipp auf „Chats“. Nebenfund: die Zahl ungelesener Chats am Reiter blieb bis dahin 0.
+2. Ein nie geöffneter Chat hat keinen Verlauf im Firestore-Zwischenspeicher; der Horcher (`limit(toLast: 100)`) liefert dann erst nach einer Server-Runde (Firestore gibt einen leeren Zwischenstand nicht aus).
+3. Bilder wurden auf dem Haupt-Thread entpackt: `ChatPersonen.uebernehmen` (Base64 + Verkleinern je Profil), `DatenBild` (Base64 im `body` jeder Bild-Nachricht), `FotoLader` (Datei lesen und `UIImage(data:)` im MainActor-Task; `UIImage(data:)` entpackt erst beim ersten Zeichnen, ebenfalls auf dem Haupt-Thread).
+Nicht nachgemessen am Gerät (Cloud ohne Mac/iPhone): Messpunkte in der Konsole (Kategorie „Leistung“) zeigen künftig „Vorladen beginnt“, „Chat-Verläufe vorgeladen“, „Chat-Verlauf da nach … ms, aus Zwischenspeicher: …“.
+**Lösung:** `Leistung/Vorladen.swift`: 1,2 s nach dem Start Chats, Sperrliste, Freunde, danach Entdecken vorladen; Verläufe der 8 neuesten Chats mit derselben Abfrage in den Zwischenspeicher und als geladenen Verlauf ablegen (liegt schon einer auf dem Gerät, nur Nachrichten nach der letzten gespeicherten = kleine Lesekosten), Vorschaubilder vorbereiten. Entpacken immer im Hintergrund mit `preparingForDisplay()`/`preparingThumbnail` (`ChatBilder.vorbereiten`, `DatenBild`, `FotoLader`, Profilbilder im Chat über `FotoLader`). Nebenfund behoben: Profilbilder im Chat lasen nur das alte Feld `photo`, nicht `photoSt` (Storage) – neue Profilbilder fehlten im Chat. Firestore-Indizes für den Zwischenspeicher selbst anlegen lassen (`enableIndexAutoCreation`).
+**Commit:** Zweig iphone/schneller 16.12. **Test:** `YovamoTests/LeistungTests`.
+
 ## 16.12.2026 · iPhone-App: Chats › ⋯ › Archivierte Chats bei leerem Archiv = weiße Seite (Mac-Prüfer, main 5e25e460)
 
 **Ursache (Code):** `ChatListe(archiv: true)` zeigte nur `ForEach(l.archiviert)` – ohne archivierte Chats eine leere `List` ohne Hinweis. Die Web-App (`chArcBody`, 08i) zeigt immer den Hinweis „Archivierte Chats bleiben hier …“ und leer „Keine archivierten Chats“.
