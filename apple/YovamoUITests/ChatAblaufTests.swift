@@ -246,6 +246,8 @@ final class ChatAblaufTests: XCTestCase {
         bild("uebergang-0-unten")
         XCTAssertTrue(letzte.isHittable, "letzte Nachricht nicht sichtbar")
         XCTAssertLessThanOrEqual(letzte.frame.maxY, eingabe.frame.minY + 1, "letzte Nachricht liegt unter dem Eingabefeld")
+        // ganz unten: kein „Nach unten“-Knopf (chDnUpd erst ab 320 pt Abstand)
+        XCTAssertFalse(app.buttons["Nach unten"].exists, "„Nach unten“ erscheint, obwohl der Verlauf unten steht")
     }
 
     /// Tastatur auf: Verlauf rückt mit, die letzte Nachricht bleibt über dem Feld sichtbar (Web Regel 5: nichts verdeckt)
@@ -283,9 +285,15 @@ final class ChatAblaufTests: XCTestCase {
         let nachher = app.staticTexts["Samstag passt perfekt"].firstMatch.frame
         XCTAssertEqual(vorher.minY, nachher.minY, accuracy: 2, "Verlauf ist nach dem Halten gesprungen")
         XCTAssertTrue(eingabe.exists, "Chat ist nach dem Halten nicht mehr offen")
+        // ganz nach unten: der „Nach unten“-Knopf verschwindet
+        app.swipeUp(velocity: .fast); sleep(2)
+        if app.staticTexts["Bis morgen am Bahnhof!"].firstMatch.isHittable {
+            bild("uebergang-3-unten")
+            XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Nach unten'")).firstMatch.exists,
+                           "„Nach unten“ bleibt stehen, obwohl der Verlauf unten ist")
+        }
     }
 
-    /// ⋯ › Archivierte Chats: Seite mit Hinweis wie Web (chArcBody), nie leer-weiß
     /// Hochscrollen bis an den Anfang lädt ältere Nachrichten: was man gerade liest, bleibt stehen (kein Sprung)
     @MainActor func testAeltereLadenOhneSprung() {
         starten()
@@ -312,6 +320,7 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Älter 1"].firstMatch.isHittable, "älteste Nachricht nicht erreichbar")
     }
 
+    /// ⋯ › Archivierte Chats: Seite mit Hinweis wie Web (chArcBody), nie leer-weiß
     @MainActor func testArchivUeberMenue() {
         starten()
         app.navigationBars["Chats"].buttons["Mehr"].firstMatch.tap()

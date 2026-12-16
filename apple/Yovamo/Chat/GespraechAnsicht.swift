@@ -59,6 +59,10 @@ struct GespraechAnsicht: View {
     @State private var dokumentWahl = false
     /// Nach-unten-Knopf (chDnUpd): sichtbar mit Abstand vom Ende, Zähler ab der zuletzt gesehenen Nachricht
     @State private var untenZeigen = false
+    /// letzte Nachricht im Bild: dann nie „Nach unten“ (LazyVStack schätzt die Höhe, der Abstand allein kann täuschen)
+    @State private var letzteSichtbar = true
+    /// letzter Abstand nach unten, ohne Neuzeichnen je Scrollschritt (Klasse statt Zustandswert)
+    @State private var untenRest = UntenRest()
     @State private var gesehenBis: Int64 = 0
     /// Entwurf: Antwort-Bezug, bis der Verlauf geladen ist
     @State private var entwurfAntwort: String?
@@ -389,10 +393,14 @@ struct GespraechAnsicht: View {
         // Verlauf ist nach Zeit sortiert: von hinten die erste sichtbare ist die neueste (statt alle Nachrichten je Scrollschritt zu filtern)
         let at = s.isEmpty ? 0 : (g.nachrichten.last { s.contains($0.id) }?.at ?? 0)
         if at > gesehenBis { gesehenBis = at }
+        let l = g.nachrichten.last.map { s.contains($0.id) } ?? true
+        if l != letzteSichtbar { letzteSichtbar = l }
+        untenAbstand(untenRest.wert)
     }
 
     private func untenAbstand(_ rest: CGFloat) {
-        let an = untenZeigen ? rest > 120 : rest > 320
+        untenRest.wert = rest
+        let an = !letzteSichtbar && (untenZeigen ? rest > 120 : rest > 320)
         if an != untenZeigen { withAnimation(.spring(duration: 0.3)) { untenZeigen = an } }
     }
 
@@ -990,3 +998,6 @@ final class ZeilenSpeicher {
         return wert
     }
 }
+
+/// Merker für den Abstand nach unten (ändert sich je Scrollschritt, soll die Ansicht nicht neu zeichnen)
+final class UntenRest { var wert: CGFloat = 0 }
