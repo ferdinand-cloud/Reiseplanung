@@ -732,6 +732,9 @@ struct TagesplanSeite: View {
                 Text("\(Text("\(f.von?.code ?? "?") → \(f.nach?.code ?? "?")").font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text))  \(Text(unter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise))")
                     .lineLimit(1)
                 Text("\(ort(f.von)) → \(ort(f.nach))").font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
+                if let w = reise.flugHinweis(f), !beobachter {
+                    Text(w).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.orange)
+                }
                 if !privat.isEmpty {
                     Label(privat, systemImage: "lock").font(.system(size: 12.5)).foregroundStyle(Farbe.leise).labelStyle(.titleAndIcon)
                 }

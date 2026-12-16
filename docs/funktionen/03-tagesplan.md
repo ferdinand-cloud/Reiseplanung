@@ -100,7 +100,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Wegpunkte setzen | `18` · viaedit · C | ❌ |
 | Etappe ein-/ausblenden (Auge) | `18` · legvis · C | ❌ |
 
-**Hotel-Zeilen:** „H“ + Name + „Start“/„Ziel“ (bei Wechsel „Check-out“/„Check-in“ mit Uhrzeit); im Planen leise, ist kein offener Stopp da und Start = Ziel, nur einmal „Start und Ziel“. **Flug-Zeilen:** oben/unten am An-/Abreisetag, Knopf „Weg vom Flughafen zur Unterkunft“ (`flhotel`). iPhone: Hotel ✅, Flug ✅ 16.12. (`TagesplanSeite.flugZeile` wie `flRow`: Codes fett, „Landung …“/Zeiten (+1) · Nummer, Städte, Sitz/Buchung mit Schloss), `flhotel` ✅ 16.12. (Knopf an der Ankunft oben, eigene Navigation zur Unterkunft); Hinweis „passt nicht zur Reihenfolge“ (`flOff`) am Tag noch ❌ (im Planer prüfen).
+**Hotel-Zeilen:** „H“ + Name + „Start“/„Ziel“ (bei Wechsel „Check-out“/„Check-in“ mit Uhrzeit); im Planen leise, ist kein offener Stopp da und Start = Ziel, nur einmal „Start und Ziel“. **Flug-Zeilen:** oben/unten am An-/Abreisetag, Knopf „Weg vom Flughafen zur Unterkunft“ (`flhotel`). iPhone: Hotel ✅, Flug ✅ 16.12. (`TagesplanSeite.flugZeile` wie `flRow`: Codes fett, „Landung …“/Zeiten (+1) · Nummer, Städte, Sitz/Buchung mit Schloss), `flhotel` ✅ 16.12. (Knopf an der Ankunft oben, eigene Navigation zur Unterkunft); Hinweis „passt nicht zur Reihenfolge“ (`flOff`) ✅ 16.12. (Kern `Reise.flugHinweis`, auch im Planer).
 
 ## 3.4 Gemerkt (Reiter im Plan-Bereich bzw. Auswahl „Gemerkt“)
 
