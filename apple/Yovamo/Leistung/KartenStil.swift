@@ -25,7 +25,8 @@ enum KartenStil {
     static func einrichten() {
         guard !eingerichtet else { return }
         eingerichtet = true
-        MLNOfflineStorage.shared.setMaximumAmbientCacheSize(UInt(kachelSpeicher)) { _ in }
+        // Rückmeldung kommt aus einem Hintergrund-Thread: ausdrücklich nicht am MainActor (Swift-6-Absturzfalle, README)
+        MLNOfflineStorage.shared.setMaximumAmbientCacheSize(UInt(kachelSpeicher)) { @Sendable _ in }
         if imSpeicher == nil, let d = try? Data(contentsOf: datei), let s = String(data: d, encoding: .utf8), !s.isEmpty {
             imSpeicher = s
         }
@@ -55,9 +56,10 @@ enum KartenStil {
 
     private static func ausNetz() async -> String? {
         if let t = laeuft { return await t.value }
+        let adresse = MapLibreKarte.stilAdresse
         let t = Task<String?, Never> {
             let s = await Task.detached(priority: .utility) { () async -> String? in
-                guard let antwort = try? await URLSession.shared.data(from: MapLibreKarte.stilAdresse),
+                guard let antwort = try? await URLSession.shared.data(from: adresse),
                       (antwort.1 as? HTTPURLResponse)?.statusCode == 200 else { return nil }
                 return aufbereiten(antwort.0)
             }.value
