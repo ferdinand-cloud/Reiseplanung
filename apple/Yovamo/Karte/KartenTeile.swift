@@ -1087,7 +1087,7 @@ struct KartenEbenenBlatt: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: 3), spacing: 16) {
                         mitAuswahl(oepnvKnopf, titel: "Verkehrsmittel", liste: $oepnvAus,
                                    eintraege: LinienkarteEbene.arten.map { ($0.1.joined(separator: "+"), $0.0, "tram") },
-                                   weitere: oepnvLinien, zusatz: ("Leihrad", "bicycle", $leihrad), knopfTitel: "ÖPNV")
+                                   weitere: oepnvLinien, zusatz: ("Leihrad", "bicycle", $leihrad), knopfTitel: "ÖPNV", alsSchalter: true)
                         mitAuswahl(schalter("bookmark", "Gemerkt", $gemerkt), titel: "Kategorien", liste: $gemerktAus,
                                    eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) }, knopfTitel: "Gemerkt",
                                    anzahl: Dictionary(grouping: reise?.gemerkt ?? [], by: \.kategorie).mapValues(\.count), sichtbar: gemerkt)
@@ -1212,7 +1212,7 @@ struct KartenEbenenBlatt: View {
     private func mitAuswahl(_ knopf: some View, titel: String, liste: Binding<String>, eintraege: [(String, String, String)],
                             weitere: (String, [(String, String, String)])? = nil,
                             zusatz: (String, String, Binding<Bool>)? = nil, knopfTitel: String, hinweis: String? = nil,
-                            anzahl: [String: Int] = [:], sichtbar: Bool = true) -> some View {
+                            anzahl: [String: Int] = [:], sichtbar: Bool = true, alsSchalter: Bool = false) -> some View {
         let aus = KartenFilter.menge(liste.wrappedValue)
         // ⌄ nur, wenn die Ebene an ist (Web k2LayKbs: Gemerkt/Cafés nur eingeschaltet, ÖPNV immer)
         return knopf.overlay(alignment: .top) { if sichtbar {
@@ -1221,7 +1221,12 @@ struct KartenEbenenBlatt: View {
                 let farben = Dictionary((steuerung?.linienImBild ?? []).map { ($0.schluessel, $0.farbe) }, uniquingKeysWith: { a, _ in a })
                 filter = KartenFilterDaten(
                     id: titel + knopfTitel, titel: knopfTitel, abschnitt: titel, hinweis: hinweis, liste: liste,
-                    eintraege: eintraege.map { .init(schluessel: $0.0, name: $0.1, anzahl: anzahl[$0.0]) },
+                    eintraege: eintraege.map { e in
+                        // Verkehrsmittel mit ihrer Linienfarbe (LinienkarteEbene.farben), sonst grau
+                        let f = alsSchalter ? LinienkarteEbene.farben[String(e.0.split(separator: "+").first ?? "")].flatMap(Self.farbe) : nil
+                        return .init(schluessel: e.0, name: e.1, farbe: f ?? Farbe.leise, anzahl: anzahl[e.0])
+                    },
+                    alsSchalter: alsSchalter,
                     weitereTitel: weitere?.0,
                     weitere: (weitere?.1 ?? []).map { e in
                         .init(schluessel: e.0, name: e.1, farbe: farben[e.0].flatMap(Self.farbe) ?? Farbe.leise)

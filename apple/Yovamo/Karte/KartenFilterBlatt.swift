@@ -22,6 +22,8 @@ struct KartenFilterDaten: Identifiable {
     var hinweis: String?
     let liste: Binding<String>
     let eintraege: [Eintrag]
+    /// Einträge als Zeilen mit Schalter Ein/Aus statt Kapseln (ÖPNV-Verkehrsmittel, Ferdinand 16.12.2026)
+    var alsSchalter = false
     var weitereTitel: String?
     var weitere: [Eintrag] = []
     var zusatz: (titel: String, symbol: String, an: Binding<Bool>)?
@@ -62,7 +64,7 @@ struct KartenFilterBlatt: View {
                     if linienSeite {
                         abschnitt(titel: "Linien", hinweis: nil, eintraege: d.weitere)
                     } else {
-                        abschnitt(titel: d.abschnitt, hinweis: d.hinweis, eintraege: d.eintraege)
+                        abschnitt(titel: d.abschnitt, hinweis: d.hinweis, eintraege: d.eintraege, schalter: d.alsSchalter)
                         if let w = d.weitereTitel, !d.weitere.isEmpty {
                             Button { withAnimation(Bewegung.bereich) { linienSeite = true } } label: {
                                 HStack {
@@ -99,7 +101,7 @@ struct KartenFilterBlatt: View {
         .presentationDragIndicator(.visible)
     }
 
-    private func abschnitt(titel: String, hinweis: String?, eintraege: [KartenFilterDaten.Eintrag]) -> some View {
+    private func abschnitt(titel: String, hinweis: String?, eintraege: [KartenFilterDaten.Eintrag], schalter: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(titel).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.leise).padding(.horizontal, 4)
             VStack(alignment: .leading, spacing: 12) {
@@ -115,6 +117,13 @@ struct KartenFilterBlatt: View {
                 if eintraege.isEmpty {
                     Text("Näher heranzoomen, um den ÖPNV in diesem Kartenausschnitt zu sehen.")
                         .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                } else if schalter {
+                    VStack(spacing: 0) {
+                        ForEach(Array(eintraege.enumerated()), id: \.element.id) { i, e in
+                            if i > 0 { Divider().padding(.leading, 18) }
+                            schalterZeile(e)
+                        }
+                    }
                 } else {
                     FlussLayout(abstand: 8) {
                         ForEach(eintraege) { e in kapsel(e) }
@@ -124,6 +133,20 @@ struct KartenFilterBlatt: View {
             .padding(14)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
         }
+    }
+
+    /// Zeile mit Farbpunkt, Name, Anzahl und Schalter Ein/Aus (Apple-Einstellungen-Art)
+    private func schalterZeile(_ e: KartenFilterDaten.Eintrag) -> some View {
+        let an = e.teile.isDisjoint(with: aus)
+        return Toggle(isOn: Binding(get: { an }, set: { setzen($0 ? aus.subtracting(e.teile) : aus.union(e.teile)) })) {
+            HStack(spacing: 10) {
+                Circle().fill(e.farbe).frame(width: 8, height: 8)
+                Text(e.name).foregroundStyle(Farbe.text).lineLimit(1)
+                if let n = e.anzahl { Text("\(n)").foregroundStyle(Farbe.leise) }
+            }
+            .font(.system(size: 15.5))
+        }
+        .frame(minHeight: 44)
     }
 
     /// Kapsel wie Web `.pc button`: Farbpunkt, Name, Anzahl; aus = blass
