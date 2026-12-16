@@ -62,6 +62,17 @@ struct WegpunkteTests {
         #expect(l.first { $0.name == "Café Weg" }?.inReise == true)
     }
 
+    @Test func vonFreundenNahAmWeg() throws {
+        let r = try reise()
+        let b = [Beitrag(id: "b1", von: "u1", roh: try JSONWert(jsonText: #"{"n":"Eisdiele","c":"cafe","la":52.507,"lo":13.4004,"rating":1,"hl":true}"#)),
+                 Beitrag(id: "b2", von: "u2", roh: try JSONWert(jsonText: #"{"n":"Fernbar","la":52.7,"lo":13.4}"#))]
+        let l = WegVorschlaege.vonFreunden(b, name: { $0 == "u1" ? "anna" : "" }, reise: r,
+                                           pfad: WegVorschlaege.pfad(r.kartenWege(tag: "2026-12-10", beobachter: false)[0]))
+        #expect(l.map(\.name) == ["Eisdiele"])
+        #expect(l[0].unterzeile == "@anna · Outstanding · ★ Highlight")
+        #expect(l[0].id == "fr|b1")
+    }
+
     @Test func oeffentlichLesen() throws {
         let r = try reise()
         let j = try JSONWert(jsonText: """

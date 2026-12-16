@@ -749,9 +749,11 @@ struct KompakterPlan: View {
 
     private func vorschlagZahl(_ w: KartenWeg?) -> Int {
         guard let w else { return 0 }
-        // Web sugCount: Gemerkt + in Zielen gemerkt (Ziele nur, wenn schon geladen)
-        let z = WegVorschlaege.inZielen(ZieleModell.shared.ziele, reise: reise, pfad: WegVorschlaege.pfad(w))
-        return (WegVorschlaege.gemerkt(reise, weg: w) + z).filter { !$0.inReise }.count
+        // Web sugCount: Gemerkt + in Zielen gemerkt + Freunde (Ziele/Freunde nur, wenn schon geladen)
+        let p = WegVorschlaege.pfad(w)
+        let z = WegVorschlaege.inZielen(ZieleModell.shared.ziele, reise: reise, pfad: p)
+        let f = WegVorschlaege.vonFreunden(EntdeckenModell.shared.freunde.values.flatMap { $0 }, name: { _ in "" }, reise: reise, pfad: p)
+        return (WegVorschlaege.gemerkt(reise, weg: w) + z + f).filter { !$0.inReise }.count
     }
 
     private func kleinerKnopf(symbol: String, text: String?, an: Bool, label: String, aktion: @escaping () -> Void) -> some View {

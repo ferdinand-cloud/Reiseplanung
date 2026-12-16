@@ -15,7 +15,7 @@ final class WegVorschlaegeWahl {
 
 /// „Vorschläge auf dem Weg“ als Bereich von unten (Web renderSug): Reiter Gemerkt/Öffentlich, Kategorien mit Zahl,
 /// Liste nach Abstand zum Weg; „+“ plant den Ort vor dem Ziel der Etappe ein (Web sugInsertIdx).
-/// Reiter „Ziele“ (Web „zl“: in Zielen gemerkte Orte, 16.12.); bewusst ohne „Freunde“ (Empfehlungen aus Entdecken, apple/OFFENE-FRAGEN.md).
+/// Reiter „Ziele“ (Web „zl“: in Zielen gemerkte Orte) und „Freunde“ (Web „fr“: Empfehlungen von Freunden aus Entdecken), 16.12.
 struct WegVorschlaegeBlatt: View {
     let auswahl: WegVorschlaegeWahl.Auswahl
     let modell: ReiseModell
@@ -23,7 +23,7 @@ struct WegVorschlaegeBlatt: View {
     var linie: [Lage]?
     var zeigen: (Lage) -> Void = { _ in }
 
-    enum Reiter: String, CaseIterable { case gemerkt = "Gemerkt", ziele = "Ziele", oeffentlich = "Öffentlich" }
+    enum Reiter: String, CaseIterable { case gemerkt = "Gemerkt", ziele = "Ziele", freunde = "Freunde", oeffentlich = "Öffentlich" }
     @State private var reiter: Reiter = .gemerkt
     @State private var kategorie = ""
     @State private var oeffentlich: [WegVorschlaege.Eintrag]?
@@ -38,9 +38,18 @@ struct WegVorschlaegeBlatt: View {
     private var alle: [WegVorschlaege.Eintrag] {
         switch reiter {
         case .gemerkt: modell.reise.map { WegVorschlaege.gemerkt($0, weg: weg, pfad: pfad) } ?? []
-        case .ziele: modell.reise.map { WegVorschlaege.inZielen(ZieleModell.shared.ziele, reise: $0, pfad: pfad) } ?? []
+        case .ziele: ziele
+        case .freunde: freunde
         case .oeffentlich: oeffentlich ?? []
         }
+    }
+
+    /// Empfehlungen von Freunden nah am Weg (Web „fr“)
+    private var freunde: [WegVorschlaege.Eintrag] {
+        modell.reise.map { r in
+            WegVorschlaege.vonFreunden(EntdeckenModell.shared.freunde.values.flatMap { $0 }, name: { ProfilLader.shared.name($0) },
+                                       reise: r, pfad: pfad)
+        } ?? []
     }
 
     /// Ziele-Treffer (für die Wahl des ersten Reiters, Web openSug)
@@ -78,12 +87,19 @@ struct WegVorschlaegeBlatt: View {
         }
         .safeAreaInset(edge: .top) { BereichKopf(titel: "Vorschläge auf dem Weg") }
         .bereich()
-        .task { ZieleModell.shared.starten(uid: modell.ich) }
+        .task {
+            ZieleModell.shared.starten(uid: modell.ich)
+            FreundeModell.shared.starten(uid: modell.ich)
+            EntdeckenModell.shared.starten(ich: modell.ich)
+        }
+        .onChange(of: FreundeModell.shared.kreis.freunde, initial: true) {
+            EntdeckenModell.shared.freundeSetzen(FreundeModell.shared.kreis.freunde)
+        }
         .onChange(of: reiter) { _, r in if r == .oeffentlich && oeffentlich == nil { Task { await laden() } } }
         .onAppear {
             // gleich den Reiter mit Treffern zeigen (Web openSug)
             if alle.filter({ !$0.inReise }).isEmpty {
-                reiter = ziele.contains { !$0.inReise } ? .ziele : .oeffentlich
+                reiter = ziele.contains { !$0.inReise } ? .ziele : freunde.contains { !$0.inReise } ? .freunde : .oeffentlich
             }
         }
     }
@@ -99,7 +115,8 @@ struct WegVorschlaegeBlatt: View {
             }
             .padding(.top, 20).frame(maxWidth: .infinity)
         } else if l.isEmpty {
-            Text(reiter != .oeffentlich ? "Keine gemerkten Orte\(kategorie.isEmpty ? "" : " dieser Kategorie") in der Nähe dieses Wegs."
+            Text(reiter == .freunde ? "Deine Freunde haben entlang dieses Wegs noch nichts empfohlen."
+                 : reiter != .oeffentlich ? "Keine gemerkten Orte\(kategorie.isEmpty ? "" : " dieser Kategorie") in der Nähe dieses Wegs."
                                     : "Keine öffentlichen Orte\(kategorie.isEmpty ? "" : " dieser Kategorie") direkt am Weg gefunden.")
                 .font(.system(size: 14)).foregroundStyle(Farbe.leise).multilineTextAlignment(.center)
                 .padding(.top, 20).frame(maxWidth: .infinity)
