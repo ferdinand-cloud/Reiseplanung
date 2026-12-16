@@ -198,6 +198,17 @@ struct ChatListe: View {
                     if auswahl {
                         ForEach(l.fixiert + l.haupt) { zeile($0) }
                     } else if archiv {
+                        // wie Web chArcBody: Hinweis oben, leer „Keine archivierten Chats“ (vorher weiße Seite, Mac-Prüfer 16.12.)
+                        Text("Archivierte Chats bleiben hier, auch wenn neue Nachrichten kommen.")
+                            .font(.footnote)
+                            .foregroundStyle(Farbe.leise)
+                            .frame(maxWidth: .infinity)
+                            .multilineTextAlignment(.center)
+                            .listRowSeparator(.hidden)
+                        if l.archiviert.isEmpty {
+                            ContentUnavailableView("Keine archivierten Chats", systemImage: "archivebox")
+                                .listRowSeparator(.hidden)
+                        }
                         ForEach(l.archiviert) { zeile($0) }
                     } else if !q.isEmpty {
                         let treffer = (l.fixiert + l.haupt + l.archiviert).filter { passt($0, q) }

@@ -254,4 +254,16 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertEqual(vorher.minY, nachher.minY, accuracy: 2, "Verlauf ist nach dem Halten gesprungen")
         XCTAssertTrue(eingabe.exists, "Chat ist nach dem Halten nicht mehr offen")
     }
+
+    /// ⋯ › Archivierte Chats: Seite mit Hinweis wie Web (chArcBody), nie leer-weiß
+    @MainActor func testArchivUeberMenue() {
+        starten()
+        app.navigationBars["Chats"].buttons["Mehr"].firstMatch.tap()
+        let k = app.buttons["Archivierte Chats (1)"].firstMatch
+        XCTAssertTrue(k.waitForExistence(timeout: 3), "„Archivierte Chats (1)“ fehlt im ⋯-Menü")
+        k.tap()
+        XCTAssertTrue(app.navigationBars["Archiviert"].waitForExistence(timeout: 4), "Archiv öffnet nicht")
+        XCTAssertTrue(app.staticTexts["Archivierte Chats bleiben hier, auch wenn neue Nachrichten kommen."].exists, "Hinweis fehlt")
+        bild("archiv-2-menue")
+    }
 }
