@@ -258,7 +258,7 @@ struct TagesLinie: View {
     /// Nächster offener Stopp, nur heute (Web kvNext): Ring um den Kreis, unterwegs mit Name und Wegzeit daneben
     private func naechster(_ stopps: [Ort]) -> Int? {
         guard tag.schluessel == heuteSchluessel() else { return nil }
-        return stopps.firstIndex { !reise.erledigt($0.id) }
+        return stopps.firstIndex { !reise.erledigt($0.id) && !$0.istPlatzhalter }
     }
 
     /// „Name · 🚶 12 min“ neben dem nächsten Stopp (Web kv-nxl), Zeit aus dem Weg dorthin
@@ -299,8 +299,19 @@ struct TagesLinie: View {
             if ab > 0 { blaettern("+\(ab)", hoch: true) }
             if einfuegeStelle == 0 { luecke }
             ForEach(Array(zeigen.enumerated()), id: \.element.id) { i, o in
+                // Platzhalter (Abendessen …) wie Web kv-st.slot: Kreis in Tagesfarbe mit Punkt, ohne Nummer
+                let zahl = stopps[...(ab + i)].filter { !$0.istPlatzhalter }.count
                 Button { planOffen = true } label: {
-                    TagKreis(nummer: tag.nummer, groesse: 30, erledigt: reise.erledigt(o.id), zahl: ab + i + 1)
+                    Group {
+                        if o.istPlatzhalter {
+                            Circle().fill(Color(.systemBackground))
+                                .overlay(Circle().strokeBorder(Farbe.tag(tag.nummer), lineWidth: 1.5))
+                                .overlay(Circle().fill(Farbe.tag(tag.nummer)).frame(width: 3, height: 3))
+                                .frame(width: 30, height: 30)
+                        } else {
+                            TagKreis(nummer: tag.nummer, groesse: 30, erledigt: reise.erledigt(o.id), zahl: zahl)
+                        }
+                    }
                         .overlay {
                             // nächster Stopp heute: Ring in Tagesfarbe (Web .kv-st.nx)
                             if nx == ab + i { Circle().strokeBorder(Farbe.tag(tag.nummer), lineWidth: 2).frame(width: 38, height: 38) }
@@ -313,7 +324,7 @@ struct TagesLinie: View {
                 .contextMenu {
                     Button("Auf der Karte zeigen", systemImage: "map") { ortTippen(o) }
                 }
-                .accessibilityLabel("\(ab + i + 1). \(o.name)")
+                .accessibilityLabel(o.istPlatzhalter ? "Platzhalter \(o.name)" : "\(zahl). \(o.name)")
                 if einfuegeStelle == i + 1 { luecke }
             }
             if stopps.count > ab + zeigen.count { blaettern("+\(stopps.count - ab - zeigen.count)", hoch: false) }
@@ -491,22 +502,29 @@ struct KompakterPlan: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(o.name).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                // Web kvSub: Uhrzeit, bei Platzhaltern dazu die Zahl der Alternativen
+                let uhr = reise.uhrzeit(o.id)
                 if o.istPlatzhalter {
                     let n = reise.alternativen(o.id).count
-                    Text(n == 1 ? "1 Alternative" : "\(n) Alternativen").font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                    Text(([uhr].compactMap { $0 } + [n == 1 ? "1 Alternative" : "\(n) Alternativen"]).joined(separator: " · "))
+                        .font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                } else if let uhr {
+                    Text(uhr).font(.system(size: 13)).foregroundStyle(Farbe.leise).monospacedDigit()
                 }
             }
             Spacer(minLength: 0)
             // Unterwegs: Navigation je Stopp (Web kvnav → Vorschau mit Los)
-            if unterwegs, !o.istPlatzhalter, !reise.erledigt(o.id), let la = o.breite, let lo = o.laenge {
+            if unterwegs, !o.istPlatzhalter, let la = o.breite, let lo = o.laenge {
+                // Web kvp-go: grau, der nächste offene Stopp blau gefüllt (.nx)
+                let nx = stopps.first { !$0.istPlatzhalter && !reise.erledigt($0.id) }?.id == o.id
                 Button {
                     schliessen()
                     NavigationModell.shared.vorschau(.init(id: o.id, name: o.name, lage: Lage(breite: la, laenge: lo), ortId: o.id))
                 } label: {
                     Image(systemName: "location.fill").font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Farbe.akzent)
-                        .frame(width: 32, height: 32)
-                        .background(Farbe.akzent.opacity(0.12), in: Circle())
+                        .foregroundStyle(nx ? Color.white : Farbe.text)
+                        .frame(width: 34, height: 34)
+                        .background(nx ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(.tertiarySystemFill)), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Navigation zu \(o.name)")
