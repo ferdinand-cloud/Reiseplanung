@@ -18,6 +18,9 @@ struct ProfilSeite: View {
     @State private var neueReise = false
     @State private var nachtragen = false
     @State private var highlightNeu = false
+    /// Reiter „Profil“ erneut angetippt (Haupt-Thread, Web tbHome("profView") → profTab = "mine")
+    @Environment(\.reiterNochmal) private var reiterNochmal
+    @State private var lage = ScrollPosition(edge: .top)
     private var freunde: FreundeModell { FreundeModell.shared }
 
     /// startReiter: nur für Vorschau-Bilder (sonst „Reisen“ wie pfoTab der Web-App)
@@ -85,6 +88,7 @@ struct ProfilSeite: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
+            .scrollPosition($lage)
             .leisteScrollen()
             .background(Farbe.grund)
             .navigationTitle("")
@@ -122,6 +126,10 @@ struct ProfilSeite: View {
                 kontoLoeschen = false
                 abmelden()
             }
+        }
+        .onChange(of: reiterNochmal) {
+            // Apple setzt beim erneuten Antippen den Stapel selbst zurück; hier wie Web: Reiter „Reisen“ und nach oben
+            withAnimation(.snappy) { reiter = .reisen; lage.scrollTo(edge: .top) }
         }
         .task(id: uid) {
             FreundeModell.shared.starten(uid: uid)
