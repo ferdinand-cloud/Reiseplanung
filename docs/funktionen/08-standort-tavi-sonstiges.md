@@ -68,5 +68,5 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 1. Tavi-Knopf in den Bereichen mit Sprechblase und Vorschlagsblatt – ⚠️ 14.12. Baustein `TaviKnopf` gebaut (`Karte/TaviBereiche`); eingehängt: Reiseseite + Ortskarte (Planer), Chat, fremdes Profil + Tipps (Profil-Thread), Zielseite (14.12.); „Reise dorthin geplant“ ✅ 14.12.
 2. ~~Standort mit Mitreisenden teilen + Privatsphäre-Modus~~ – ✅ (Schalter „Standort teilen“ in den Konto-Einstellungen fehlt noch, Bereich Profil)
 3. Universal Links (Mitteilungen, Mails, Listen-Links) – ❌
-4. Offline-Paket, Sicherung/Export prüfen – ❌/⚠️
+4. Offline-Paket: Karte ✅ 16.12. (`Karte/OfflineKarten.swift`, je Reise in Reise-Einstellungen, Reiseseite und Geräte-Einstellungen), ÖPNV offline ❌; Sicherung/Export prüfen – ⚠️
 5. ~~Person auf der Karte ausblenden~~ – ✅ geprüft 14.12. (`FreundeEinstellungen`, gleiches Feld `hid`)
