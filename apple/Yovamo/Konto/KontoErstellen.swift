@@ -206,7 +206,7 @@ struct KontoErstellenBereich: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.disabled(arbeitet)
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text).disabled(arbeitet)
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -290,7 +290,7 @@ struct PasswortVergessenBereich: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.disabled(arbeitet)
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text).disabled(arbeitet)
                 }
             }
             .safeAreaInset(edge: .bottom) { fuss.padding(.horizontal, 20).padding(.bottom, 8) }

@@ -543,12 +543,14 @@ struct ReiseKalender: View {
             .tint(Farbe.akzent)
             .padding(.leading, 12)
             LazyVGrid(columns: spalten, spacing: 4) {
-                ForEach(Array(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].enumerated()), id: \.offset) { _, w in
+                // Eindeutige Kennungen über alle drei ForEach: mit Zahlen (Wochentag 0–6, Tag 1–31) verschluckt
+                // LazyVGrid die Tage 1–6 (gleiche id) – FALLEN 9
+                ForEach(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], id: \.self) { w in
                     Text(w).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Farbe.leise).frame(height: 24)
                 }
-                ForEach(0..<vorne, id: \.self) { _ in Color.clear.frame(height: 40) }
-                ForEach(1...tage, id: \.self) { d in
-                    tagKnopf(String(format: "%04d-%02d-%02d", j, m, d), d, m)
+                ForEach((0..<vorne).map { "leer\($0)" }, id: \.self) { _ in Color.clear.frame(height: 40) }
+                ForEach((1...tage).map { String(format: "%04d-%02d-%02d", j, m, $0) }, id: \.self) { k in
+                    tagKnopf(k, Int(k.suffix(2)) ?? 0, m)
                 }
             }
             .id(monat)
