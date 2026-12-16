@@ -111,7 +111,8 @@ struct FremdesProfil: View {
                             }
                         }
                     } label: {
-                        Image(systemName: "ellipsis")
+                        // Web: ⋯ in Textfarbe wie die übrigen Kopf-Knöpfe, nicht im Akzent
+                        Image(systemName: "ellipsis").foregroundStyle(Farbe.text)
                     }
                     .accessibilityLabel("Mehr")
                 }

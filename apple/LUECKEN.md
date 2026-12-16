@@ -113,6 +113,8 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Standort mit Freunden und Startseite mit Web-Bildern verglichen (web-bilder-profil.mjs: start-*, standort-*): Aufbau gleich; Tag-Kapsel jetzt inhaltsbreit und mittig wie .sts-cap | 23, 19b | fotos-profil |
 | [x] | Einstellungen: Unterseiten mit großem Titel wie Web; Privatsphäre „Standort teilen“ fehlte; Profilbild entfernen ohne eigene Rückfrage | accSubHTML, locshareset, avMenu | fotos-profil |
 | [ ] | Profil › Karte wie Web-Weltkarte: MapLibre-Globus statt Apple Karten, Glas-Kapsel Länder · Städte · Orte, Vollbild, Legende bereist/geplant, „+“ Neue/Vergangene Reise, Kacheln Tage unterwegs · km/mi · Flüge, Länderliste mit Flaggen, Leertext, „Reise öffnen“ am Reise-Kreis | wmHTML, allStats, wmTap | fotos-profil |
+| [ ] | Foto-Ansicht: × und Knopfspalte (Ort, Senden, ⋯) lagen rechts außerhalb des Bildschirms, Foto nicht mittig (Umgebungslicht machte die Ansicht zu breit, FALLEN 11) | .pv | fotos-profil |
+| [ ] | Fremdes Profil: ⋯ oben rechts in Akzentblau statt Textfarbe | pfo-more | fotos-profil |
 | ➖ | Daten: Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen bleiben Web (Daten liegen im Konto; Laden überschreibt Reisen); App-Demo nur Web | s-daten | – |
 | ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |
 
