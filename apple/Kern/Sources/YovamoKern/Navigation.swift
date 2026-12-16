@@ -398,7 +398,8 @@ public enum Navigation {
     }
 
     /// „850 m“ · „2,4 km“ · „12 km“
-    public static func strecke(_ m: Double) -> String {
+    public static func strecke(_ m: Double, meilen: Bool = Einheiten.meilen) -> String {
+        if meilen { return Einheiten.meilenText(m) }   // Einstellung „Entfernungen“ (Fotos/Profil-Thread)
         if m < 1000 { return "\(max(10, Int((m / 10).rounded()) * 10)) m" }
         if m < 10_000 { return String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",") }
         return "\(Int((m / 1000).rounded())) km"
