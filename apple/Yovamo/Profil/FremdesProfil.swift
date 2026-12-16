@@ -20,8 +20,15 @@ extension View {
             .navigationDestination(for: BeitragsReiseZiel.self) { z in
                 BeitragsReiseSeite(ziel: z, ich: ich)
             }
+            .navigationDestination(for: ZweierChatZiel.self) { z in
+                GespraechAnsicht(cid: ChatKennung.zweier(z.ich, z.uid), modell: .shared, reisen: [])
+                    .task { ChatModell.shared.starten(uid: z.ich) }
+            }
     }
 }
+
+/// „Nachricht“ auf dem fremden Profil (pfochat): Zweier-Chat als Wert im Stapel
+nonisolated struct ZweierChatZiel: Hashable { let ich: String; let uid: String }
 
 /// Profilseite einer anderen Person (Web: 09b-profil-fremd.js, Entwurf D1 „Symbol-Reiter“). Zeigt NUR Veröffentlichtes:
 /// Freunde → recs (Freunde + Alle), sonst → pub (nur „Alle“). Kopfzahlen: Freunde (bzw. bei Creatorn Abonnenten) · Reisen · Tipps.
@@ -441,10 +448,8 @@ struct FreundschaftKnopf: View {
                         PillText("Freunde", betont: true)
                     }
                     // „Nachricht“ öffnet den Zweier-Chat (pfochat); angelegt wird er mit der ersten Nachricht
-                    NavigationLink {
-                        GespraechAnsicht(cid: ChatKennung.zweier(ich, uid), modell: .shared, reisen: [])
-                            .task { ChatModell.shared.starten(uid: ich) }
-                    } label: {
+                    // Wert-Link statt Ansichts-Link: im Stapel mit Pfad poppt ein Wert-Push sonst alle Ansichts-Ziele (doppeltes Zurück)
+                    NavigationLink(value: ZweierChatZiel(ich: ich, uid: uid)) {
                         PillText("Nachricht", symbol: "bubble.left")
                     }
                     // „Zu einer Reise einladen“ (pfoinv): in der Web-App ebenfalls noch nicht verfügbar

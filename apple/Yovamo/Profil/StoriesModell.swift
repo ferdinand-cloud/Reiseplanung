@@ -40,7 +40,7 @@ nonisolated struct StoryEintrag: Identifiable, Hashable {
 
     var laeuft: Bool { ablauf > Date().timeIntervalSince1970 * 1000 }
 
-    var bild: StoryBild { StoryBild(quelle: .story(von: von, story: id), text: text, ort: ort, um: um, an: an, vorschau: vorschau) }
+    var bild: StoryBild { StoryBild(quelle: .story(von: von, story: id), text: text, ort: ort, um: um, ablauf: ablauf, an: an, vorschau: vorschau) }
 }
 
 @MainActor

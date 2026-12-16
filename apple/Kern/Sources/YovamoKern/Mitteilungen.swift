@@ -242,3 +242,27 @@ public enum MitteilungReiter {
         return items.filter { $0.art == art }
     }
 }
+
+/// Abschnitte nach Zeit wie `renderNt` (.nt-sec): Heute · Gestern · Diese Woche · Früher, Reihenfolge der Liste bleibt
+public enum MitteilungAbschnitte {
+    public struct Abschnitt: Equatable, Sendable {
+        public let titel: String
+        public let items: [Mitteilung]
+    }
+
+    /// `jetzt` in ms; Grenzen nach Mitternacht des Kalenders (Web: today.setHours(0,0,0,0), t1 = −1 Tag, t7 = −6 Tage)
+    public static func teilen(_ items: [Mitteilung], jetzt: Double, kalender: Calendar = .current) -> [Abschnitt] {
+        let heute = kalender.startOfDay(for: Date(timeIntervalSince1970: jetzt / 1000)).timeIntervalSince1970 * 1000
+        let t1 = heute - 86_400_000, t7 = heute - 6 * 86_400_000
+        var r: [Abschnitt] = []
+        for m in items {
+            let g = m.at >= heute ? "Heute" : m.at >= t1 ? "Gestern" : m.at >= t7 ? "Diese Woche" : "Früher"
+            if let l = r.last, l.titel == g {
+                r[r.count - 1] = Abschnitt(titel: g, items: l.items + [m])
+            } else {
+                r.append(Abschnitt(titel: g, items: [m]))
+            }
+        }
+        return r
+    }
+}

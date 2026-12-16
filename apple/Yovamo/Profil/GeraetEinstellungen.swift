@@ -29,7 +29,7 @@ struct SpeicherEinstellungen: View {
             }
         }
         .navigationTitle("Offline und Speicher")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .task { await messen() }
         .confirmationDialog("Zwischenspeicher leeren?", isPresented: $leeren, titleVisibility: .visible) {
             Button("Leeren", role: .destructive) {
@@ -73,7 +73,7 @@ struct GeraeteZugriff: View {
             }
         }
         .navigationTitle("Gerätezugriff")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .onAppear(perform: pruefen)
         .onChange(of: phase) { if phase == .active { pruefen() } }
     }

@@ -48,6 +48,16 @@ profil
 profil-fremd
 profil-einstellungen
 profil-mitteilungen
+profil-tipps
+profil-fotos
+profil-welt
+profil-mitmir
+einst-konto
+einst-priv
+einst-mitt
+einst-app
+einst-daten
+einst-hilfe
 entdecken
 foto
 anmelden
