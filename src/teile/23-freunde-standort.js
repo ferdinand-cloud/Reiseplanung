@@ -230,6 +230,7 @@ function frlMainHtml(){
   h += "<div class=\"frl-isl\"><button type=\"button\" class=\"frl-li\" data-act=\"frlpg\"><span class=\"frl-ic\">"+ic("eye")+"</span><span class=\"frl-lt\"><b>Mein Standort teilen</b><small>"+esc(frlShareSub())+"</small></span><span class=\"frl-go\" aria-hidden=\"true\">›</span></button></div>";
   return h;
 }
+function frlQHit(nm, q){ q = (q || "").trim().toLowerCase(); return !q || String(nm || "").toLowerCase().indexOf(q) >= 0; }
 function frlPageHtml(){
   var on = frlOn(), c = FRL.cfg, p = frlPaused();
   if(FRL.noRules) return "<p class=\"frl-note\">Standort teilen ist noch nicht freigeschaltet (Firestore-Regeln 16 werden gerade veröffentlicht). Bitte später noch einmal versuchen.</p>";
@@ -238,12 +239,27 @@ function frlPageHtml(){
     "<div class=\"frl-li\"><span class=\"frl-lt\"><b>Neue Freunde</b><small>Was Freunde ohne eigene Auswahl sehen</small></span>"+frlSeg("frlnf", [["c", "Stadt"], ["off", "Aus"]], c.nf==="c" ? "c" : "off", "Neue Freunde")+"</div></div>";
   if(ghostOn()) h += "<p class=\"frl-note\">Privatsphäre-Modus ist an: Dein Standort wird gerade mit niemandem geteilt.</p>";
   h += "<div class=\"frl-h\">Wer dich sieht · wie genau</div>";
-  h += FR.friends.length ? "<div class=\"frl-isl\" role=\"list\">"+FR.friends.map(function(f){ return "<div class=\"frl-li\" role=\"listitem\">"+chAv(f.uid, "frl-av")+"<span class=\"frl-lt\"><b>"+esc(chName(f.uid))+"</b></span>"+frlSeg("frlje", FRL_G, frlG(f.uid), "Wie genau sieht "+chName(f.uid)+" dich", f.uid)+"</div>"; }).join("")+"</div>"
+  // je Freund Schalter Ein/Aus, daneben Genau/Stadt; Suche über der Liste (Ferdinand 16.12.2026, wie iPhone-App)
+  var q = FRL.q || "";
+  h += FR.friends.length ? (FR.friends.length > 1 ? "<label class=\"frl-q\"><input id=\"frlQ\" type=\"search\" enterkeyhint=\"search\" autocomplete=\"off\" placeholder=\"Freunde suchen\" aria-label=\"Freunde suchen\" value=\""+esc(q)+"\"></label>" : "")+
+    "<div class=\"frl-isl\" role=\"list\">"+FR.friends.map(function(f){ var g = frlG(f.uid), on = g!=="off", nm = chName(f.uid);
+      return "<div class=\"frl-li\" role=\"listitem\" data-q=\""+esc(nm.toLowerCase())+"\""+(frlQHit(nm, q) ? "" : " hidden")+">"+chAv(f.uid, "frl-av")+"<span class=\"frl-lt\"><b>"+esc(nm)+"</b></span>"+
+        (on ? frlSeg("frlje", FRL_G.slice(0, 2), g, "Wie genau sieht "+nm+" dich", f.uid) : "")+
+        frlSw("frlja", on, nm+" sieht dich").replace("<button ", "<button data-uid=\""+esc(f.uid)+"\" ")+"</div>"; }).join("")+
+    "<p class=\"frl-none\""+(FR.friends.some(function(f){ return frlQHit(chName(f.uid), q); }) ? " hidden" : "")+">Niemand gefunden</p></div>"
     : "<p class=\"frl-note\">Du hast noch keine Freunde. Teilen geht nur mit Freunden.</p>";
   h += "<p class=\"frl-note\">Gespeichert wird nur deine letzte Position, kein Verlauf. Nach 24 Std. ohne Aktualisierung wird sie gelöscht. Aktualisiert wird, solange die App offen ist.</p>";
   if(on) h += "<div class=\"frl-foot\"><button type=\"button\" class=\"frl-pause\" data-act=\"frlpause\">"+(p ? "Wieder teilen" : "Für 1 Stunde pausieren")+"</button></div>";
   return h;
 }
+// Suche: nur Zeilen ein-/ausblenden (kein Neuzeichnen, Feld behält Fokus und Tastatur)
+document.addEventListener("input", function(e){
+  if(!e.target || e.target.id!=="frlQ") return;
+  FRL.q = e.target.value; var any = false;
+  document.querySelectorAll("#lsB .frl-li[data-q]").forEach(function(r){ var hit = frlQHit(r.getAttribute("data-q"), FRL.q); r.hidden = !hit; if(hit) any = true; });
+  var n = document.querySelector("#lsB .frl-none"); if(n) n.hidden = any;
+  var b = $("lsB"); if(b) b._frl = frlPageHtml();
+});
 function frlUi(){
   if(typeof LF==="undefined") return;
   if(LF.k==="frl"){ var b = $("lsB"), st = $("laySub").scrollTop, h = LF.pg ? frlPageHtml() : frlMainHtml(); if(b._frl!==h){ b._frl = h; b.innerHTML = h; $("laySub").scrollTop = st; } lfHead(); }
@@ -259,6 +275,7 @@ document.addEventListener("click", function(e){
   else if(a==="frldur"){ var pt0 = {dur:v}; if(frlOn()) pt0.bis = frlBisFor(v); frlSave(pt0); }
   else if(a==="frlnf") frlSave({nf:v});
   else if(a==="frlje"){ var je = {}; je[u] = v; frlSave({je:je}); }
+  else if(a==="frlja"){ var ja = {}; ja[u] = frlG(u)==="off" ? "c" : "off"; frlSave({je:ja}); }   // Einschalten beginnt mit „Stadt“
   else if(a==="frlhid"){ var hd = {}; hd[u] = !(FRL.cfg.hid || {})[u]; frlSave({hid:hd}); }
   else if(a==="frlpause"){ if(frlPaused()) frlSave({pause:null}); else { frlSave({pause:frlTs(Date.now() + 3600e3)}); toast("Pausiert bis "+frlHm(Date.now() + 3600e3), false); } }
 }, true);
