@@ -207,6 +207,8 @@ struct KarteSeite: View {
                       markenAnsicht: { markenAnsicht($0) },
                       stoppGetippt: { id in if let id { auswahl = id } },
                       markeGetippt: { markeGetippt($0) },
+                      markeZiehbar: { $0.id.hasPrefix("v|") && modell.darfSchreiben },
+                      markeGezogen: { mk, la, lo in wegpunktGezogen(mk.id, la, lo) },
                       orteZeigen: orteZeigen && !welt,
                       kippenAus: kippenAus,
                       bezirke: bezirkeModell.stand,
@@ -1402,6 +1404,15 @@ extension KarteSeite {
         UISelectionFeedbackGenerator().selectionChanged()
         wegpunkte.hinweis = nil
         Task { _ = await modell.aendern(.wegpunkte(tag: e.tag, nach: e.nach.id, punkte: neu)) }
+    }
+
+    /// Wegpunkt halten und ziehen (Web 02 „Wegpunkt halten und ziehen“): Punkt an der neuen Stelle, Reihenfolge bleibt
+    fileprivate func wegpunktGezogen(_ id: String, _ la: Double, _ lo: Double) {
+        guard let k = WegpunkteWahl.lesen(id), let r = modell.reise else { return }
+        var v = r.wegpunkte(tag: k.tag, nach: k.nach)
+        guard v.indices.contains(k.stelle) else { return }
+        v[k.stelle] = Lage(breite: la, laenge: lo)
+        Task { _ = await modell.aendern(.wegpunkte(tag: k.tag, nach: k.nach, punkte: v)) }
     }
 
     /// Tipp auf einen Wegpunkt: im Wählmodus entfernen, sonst Menü „Wegpunkt“

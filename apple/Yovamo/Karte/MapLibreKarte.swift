@@ -172,6 +172,9 @@ struct MapLibreKarte: UIViewRepresentable {
     var markenAnsicht: (KartenMarke) -> AnyView = { _ in AnyView(EmptyView()) }
     var stoppGetippt: (String?) -> Void = { _ in }
     var markeGetippt: (KartenMarke) -> Void = { _ in }
+    /// Marke halten und ziehen (Wegpunkte): darf diese Marke gezogen werden, neue Lage nach dem Loslassen
+    var markeZiehbar: (KartenMarke) -> Bool = { _ in false }
+    var markeGezogen: (KartenMarke, Double, Double) -> Void = { _, _, _ in }
     /// Orte der Grundkarte (Cafés, Lokale, Sehenswertes … aus OpenStreetMap) zeigen (Kartenmenü „Cafés, Lokale & Sehenswertes“)
     var orteZeigen = false
     /// Kartenmenü: 3D gesperrt (Kippen mit zwei Fingern aus)
@@ -583,6 +586,12 @@ struct MapLibreKarte: UIViewRepresentable {
             if !weg.isEmpty { m.removeAnnotations(Array(weg.values)) }
             for k in weg.keys { markenStand[k] = nil }
             var dazu: [MarkenPunkt] = []
+            // gleiche Kennung, neue Lage (z. B. Wegpunkt nach Löschen eines anderen): Marke versetzen statt stehen lassen
+            for (k, mk) in neu {
+                guard let p = markenStand[k], p.marke?.lage != mk.lage else { continue }
+                p.marke = mk
+                p.coordinate = CLLocationCoordinate2D(latitude: mk.lage.breite, longitude: mk.lage.laenge)
+            }
             for (k, mk) in neu where markenStand[k] == nil {
                 let p = MarkenPunkt()
                 p.marke = mk
@@ -604,6 +613,29 @@ nonisolated final class MarkenPunkt: MLNPointAnnotation {
 /// Hält eine SwiftUI-Ansicht als Anmerkung auf der Karte
 final class MarkenAnsicht: MLNAnnotationView {
     private var host: UIHostingController<AnyView>?
+    /// ziehbare Marke (Wegpunkt, Web Wegpunkt halten und ziehen): neue Lage nach dem Loslassen
+    var gezogen: ((CLLocationCoordinate2D) -> Void)?
+
+    override func setDragState(_ dragState: MLNAnnotationViewDragState, animated: Bool) {
+        super.setDragState(dragState, animated: animated)
+        switch dragState {
+        case .starting:
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            UIView.animate(withDuration: 0.18) { self.transform = CGAffineTransform(scaleX: 1.35, y: 1.35) }
+        case .ending, .canceling:
+            UIView.animate(withDuration: 0.18) { self.transform = .identity }
+            if dragState == .ending, let sv = superview, let m = Self.karte(von: self) {
+                gezogen?(m.convert(center, toCoordinateFrom: sv))
+            }
+        default: break
+        }
+    }
+
+    private static func karte(von v: UIView) -> MLNMapView? {
+        var s = v.superview
+        while let x = s { if let m = x as? MLNMapView { return m }; s = x.superview }
+        return nil
+    }
 
     func setzen(_ v: AnyView) {
         let h: UIHostingController<AnyView>
@@ -681,6 +713,13 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
         guard let p = annotation as? MarkenPunkt, let mk = p.marke, let e = eltern else { return nil }
         let v = MarkenAnsicht(annotation: annotation, reuseIdentifier: nil)
         v.setzen(e.markenAnsicht(mk))
+        if e.markeZiehbar(mk) {
+            v.isDraggable = true
+            v.gezogen = { [weak self, weak p] k in
+                guard let p, let mk = p.marke else { return }
+                self?.eltern?.markeGezogen(mk, k.latitude, k.longitude)
+            }
+        }
         return v
     }
 
