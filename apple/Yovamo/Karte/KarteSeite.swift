@@ -51,6 +51,8 @@ struct KarteSeite: View {
     @State private var kartenUnten: CGFloat = 0
     /// Unterwegs = Ansicht (Fußgänger), sonst Planen (Stift) – Web: Umschalter kv-mode
     @State private var unterwegs = false
+    /// Reise, für die `unterwegs` gilt (Web finEd)
+    @State private var modusReise: String?
     @State private var blatt: KartenBlatt?
     @State private var bereich: KartenBereichArt?
     @State private var planOffen = false
@@ -1050,6 +1052,13 @@ extension KarteSeite {
         }
         return f
     }
+    /// Unterwegs = Ansicht (Web finRO): die Ortskarte ist nur zum Lesen und zeigt den Stift, der aufs Planen umschaltet (edPen)
+    var ansichtStift: (@MainActor @Sendable () -> Void)? {
+        guard unterwegs, !beobachter, modell.darfSchreiben else { return nil }
+        let b = $unterwegs
+        let f: @MainActor @Sendable () -> Void = { withAnimation(Bewegung.bereich) { b.wrappedValue = false } }
+        return f
+    }
     /// Planer-Thread: Tag-Kapsel in Gemerkt (`gotoday`) – Karte auf den Tag, Plan öffnen
     func tagZeigen(_ k: String) {
         tag = k
@@ -1070,6 +1079,7 @@ private struct KartenBlaetterInnen: ViewModifier {
                     OrtSeiten(reise: r, ort: a.ort, tag: a.tag) { id in seite.ortGewechselt(id) }
                         .environment(seite.reiseModell)
                         .environment(\.stationBei, seite.stationSuche)
+                        .environment(\.ansichtStift, seite.ansichtStift)
                         .bereich(karteFrei: true)
                 }
             }
@@ -1374,6 +1384,12 @@ extension KarteSeite {
             guard let k = kopf else { return }
             tag = nil
             auswahl = nil
+            // Web tripMode: abgeschlossene Reisen starten in der Ansicht (Unterwegs), alle anderen im Planen;
+            // ein Wechsel von Hand gilt, bis eine andere Reise gewählt wird (finEd)
+            if modusReise != k.id {
+                modusReise = k.id
+                unterwegs = k.status(heute: heuteSchluessel()) == .vorbei && !beobachter
+            }
             #if DEBUG
             if let vorschau {
                 modell.vorschauStarten(vorschau, ich: uid)

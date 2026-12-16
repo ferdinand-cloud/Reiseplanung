@@ -21,3 +21,8 @@ extension EnvironmentValues {
 extension EnvironmentValues {
     @Entry var stationBei: (@MainActor @Sendable (Double, Double) -> (Haltestelle, Double)?)? = nil
 }
+
+/// Ortskarte in der Ansicht (Karte „Unterwegs“, Web finRO/edPen): gesetzt = nur lesen, Stift neben × schaltet aufs Planen
+extension EnvironmentValues {
+    @Entry var ansichtStift: (@MainActor @Sendable () -> Void)? = nil
+}

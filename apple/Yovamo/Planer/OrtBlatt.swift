@@ -11,6 +11,7 @@ struct OrtBlatt: View {
     let tag: String
     @Environment(\.dismiss) private var schliessen
     @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @Environment(\.ansichtStift) private var ansichtStift
     @State private var meldung: String?
     @State private var teilen = false
 
@@ -39,6 +40,14 @@ struct OrtBlatt: View {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         TaviKnopf(kontext: .ort(ort.name), groesse: 32, mitBlase: false)   // Ortskarte hat keinen Anlass; Popover aus der Leiste sitzt unter iOS 26 falsch
+                    }
+                    // Web edPen: in der Ansicht (Karte „Unterwegs“) Stift links neben dem ×, schaltet aufs Planen, die Ortskarte bleibt offen
+                    if let stift = ansichtStift {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { stift() } label: { Image(systemName: "pencil") }
+                                .tint(Farbe.text)
+                                .accessibilityLabel("Bearbeiten")
+                        }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         // dunkles × wie alle Bereiche (OFFENE-FRAGEN: Glasknopf mit dunklem ×), nicht in App-Farbe
@@ -86,7 +95,9 @@ struct OrtInhalt: View {
     private func tagesGruppe(_ k: String) -> String? {
         aktuell.tagesGruppen(k).first { aktuell.tagesGruppeMitglieder(k, $0).contains(ort.id) }
     }
-    private var bearbeiter: ReiseModell? { modell.flatMap { $0.kannAendern ? $0 : nil } }
+    /// Karte „Unterwegs“ (Web finRO): nur lesen
+    @Environment(\.ansichtStift) private var ansichtStift
+    private var bearbeiter: ReiseModell? { modell.flatMap { $0.kannAendern && ansichtStift == nil ? $0 : nil } }
     private var echterOrt: Bool { ort.art != "hotel" && !ort.istPlatzhalter }
 
     private var koordinate: CLLocationCoordinate2D? {
@@ -436,11 +447,12 @@ struct OrtDetailsInhalt: View {
     let reise: Reise
     let ort: Ort
     var mitNotiz = true
+    @Environment(\.ansichtStift) private var ansichtStift
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     var body: some View {
         VStack(spacing: 12) {
-            if let m = modell, m.kannAendern {
+            if let m = modell, m.kannAendern, ansichtStift == nil {
                 OrtBearbeiten(basis: reise, ort: ort, modell: m)
                 if ort.hatLage && ort.art != "hotel" && !ort.istPlatzhalter && ort.kategorie != "hotel" {
                     // Gemerkt/Rückblick-Thread: merkt im passenden Ziel und verknüpft den Ort (zl)
