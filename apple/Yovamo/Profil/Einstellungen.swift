@@ -321,25 +321,36 @@ struct AppEinstellungen: View {
                 }
                 // Web: s-off „Offline und Speicher“, s-geraet „Gerätezugriff“
                 NavigationLink(value: EinstellungenZiel(seite: .speicher)) {
-                    EinstellungsZeile(titel: "Offline und Speicher", symbol: "arrow.down.circle", unter: "Offline-Karten, Stadtpakete, Zwischenspeicher")
+                    EinstellungsZeile(titel: "Offline und Speicher", symbol: "arrow.down.to.line")
                 }
                 // Web: „Fotoqualität“ als ausgegraute Zeile (noch nicht verfügbar)
                 EinstellungsZeile(titel: "Fotoqualität", symbol: "camera", unter: "Beim Hochladen und im Mobilfunk · noch nicht verfügbar")
                     .opacity(0.55)
                     .accessibilityHint("Noch nicht verfügbar")
                 NavigationLink(value: EinstellungenZiel(seite: .geraete)) {
-                    EinstellungsZeile(titel: "Gerätezugriff", symbol: "iphone", unter: "Standort, Kamera, Fotos, Mikrofon")
+                    EinstellungsZeile(titel: "Gerätezugriff", symbol: "iphone")
                 }
             } footer: {
-                Text("Auto folgt dem iPhone. Sprache richtet sich nach den iPhone-Einstellungen.")
+                // wie Web: Erklärungen gesammelt unter dem Abschnitt
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("**Offline und Speicher:** Offline-Karten, Stadtpakete, Kartenbereiche")
+                    Text("**Gerätezugriff:** Standort, Kamera, Fotos, Mikrofon")
+                    Text("Auto folgt dem iPhone. Sprache richtet sich nach den iPhone-Einstellungen.")
+                }
             }
             // Web MAPSETS: 3D beim Hineinzoomen, Navigation in 3D, Fahrtrichtung
             Section {
-                Toggle(isOn: $dreiDZoom) { EinstellungsZeile(titel: "3D beim Hineinzoomen", symbol: "map", unter: "Karte kippt nah ran und zeigt Gebäude") }
-                Toggle(isOn: $nav3d) { EinstellungsZeile(titel: "Navigation in 3D", symbol: "view.3d", unter: "Schräge Sicht beim Navigieren") }
-                Toggle(isOn: $navRichtung) { EinstellungsZeile(titel: "Karte in Fahrtrichtung drehen", symbol: "location.north.line", unter: "Beim Navigieren; aus = Norden oben") }
+                Toggle(isOn: $dreiDZoom) { EinstellungsZeile(titel: "3D beim Hineinzoomen", symbol: "map") }
+                Toggle(isOn: $nav3d) { EinstellungsZeile(titel: "Navigation in 3D", symbol: "location") }
+                Toggle(isOn: $navRichtung) { EinstellungsZeile(titel: "Karte in Fahrtrichtung drehen", symbol: "safari") }
             } header: {
                 Text("Karte")
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("**3D beim Hineinzoomen:** Karte kippt nah ran und zeigt Gebäude")
+                    Text("**Navigation in 3D:** Schräge Sicht beim Navigieren")
+                    Text("**Karte in Fahrtrichtung drehen:** Beim Navigieren; aus = Norden oben")
+                }
             }
             Section("Was du siehst") {
                 SegmentZeile(titel: "Entdecken zeigt", symbol: "globe", wahl: $quelle) {
