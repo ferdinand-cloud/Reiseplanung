@@ -780,13 +780,13 @@ struct PrivatsphaereEinstellungen: View {
             }
             ChatPrivatsphaere(uid: uid)
             Section("Personen") {
-                NavigationLink(value: FreundeZiel()) { Label("Freunde", systemImage: "person.2") }
+                // wie Web (Personen): Zeilen mit Symbol im Kreis und Unterzeile
+                NavigationLink(value: FreundeZiel()) {
+                    EinstellungsZeile(titel: "Freunde und Gruppen", symbol: "person.2", unter: "Freunde, Abos, deine Freundesgruppen")
+                }
                 NavigationLink(value: EinstellungenZiel(seite: .blockiert)) {
-                    LabeledContent {
-                        Text("\(Sicherheit.shared.blockiert.count)")
-                    } label: {
-                        Label("Blockiert", systemImage: "nosign")
-                    }
+                    let n = Sicherheit.shared.blockiert.count
+                    EinstellungsZeile(titel: "Blockiert", symbol: "nosign", unter: n == 0 ? "Niemand" : n == 1 ? "1 Person" : "\(n) Personen")
                 }
             }
             if let fehler { Section { Text(fehler).foregroundStyle(Farbe.loeschen) } }
