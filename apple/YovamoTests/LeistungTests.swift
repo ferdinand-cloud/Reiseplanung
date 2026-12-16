@@ -46,4 +46,16 @@ struct LeistungTests {
         #expect(KartenStil.aufbereiten(Data("kein json".utf8)) == nil)
         #expect(KartenStil.aufbereiten(Data(#"{"version":8}"#.utf8)) == nil)   // ohne Ebenen kein Stil
     }
+
+    /// Fotos in Zielgröße entpacken (ImageIO), Seitenverhältnis bleibt, kleine Fotos bleiben unangetastet
+    @Test func fotoDirektInZielgroesse() throws {
+        let gross = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 800), format: {
+            let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f
+        }()).jpegData(withCompressionQuality: 0.8) { k in UIColor.systemBlue.setFill(); k.fill(CGRect(x: 0, y: 0, width: 1200, height: 800)) }
+        let b = try #require(FotoLader.verkleinert(gross, kurzeSeitePx: 200))
+        let cg = try #require(b.cgImage)
+        #expect(abs(cg.height - 200) <= 1)
+        #expect(abs(cg.width - 300) <= 1)
+        #expect(FotoLader.verkleinert(gross, kurzeSeitePx: 1000) == nil)
+    }
 }

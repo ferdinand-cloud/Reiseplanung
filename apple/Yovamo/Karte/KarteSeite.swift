@@ -60,7 +60,7 @@ struct KarteSeite: View {
     @State private var planOffen = false
     /// Welt-Ansicht (Web: Kapsel „Welt“, 24-karte-v1): alle Reisen auf dem Globus, Tipp öffnet die Reise
     @State private var welt = false
-    @State private var weltModell = WeltModell()
+    @State private var weltModell = WeltModell.geteilt
     /// Tag, der nach dem Laden einer anderen Reise gelten soll (.some(nil) = alle Tage)
     @State private var wartenderTag: String??
     /// Plus-Fächer offen (Web: #addMenu.kvfan); Karte dahinter unscharf, Tipp daneben schließt

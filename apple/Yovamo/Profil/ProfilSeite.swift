@@ -12,7 +12,7 @@ struct ProfilSeite: View {
     @Environment(KontoModell.self) private var konto
     @State private var reiter: ProfilReiter
     @State private var beitraege = BeitraegeModell()
-    @State private var welt = WeltModell()
+    @State private var welt = WeltModell.geteilt
     @State private var pfad = NavigationPath()
     @State private var kontoLoeschen = false
     @State private var neueReise = false

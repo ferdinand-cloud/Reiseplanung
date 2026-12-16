@@ -16,8 +16,12 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 4. Reisepass/Profil: Land je Ort per Punkt-in-Polygon bei jedem Neuzeichnen des Profils neu berechnet.
 5. Kartenseite setzte nach jeder Kamerabewegung `FreundeStandort.kartenBreite` (beobachtet) ohne Vergleich – die ganze Kartenseite samt Marken rechnete nach jeder Bewegung neu (Prüfung auf Ferdinands Mac).
 6. Die Leiste (App-Gerüst) las für die Zahl am Reiter „Chats“ die ganze Chatliste – jedes „schreibt …“ anderer rechnete Leiste und Karte neu.
-**Lösung:** (1) nur geänderte Dokumente neu lesen (`documentChanges`), nur bei Änderung setzen; (2) `NachrichtZeile` Equatable + `.equatable()`, feste Schließung `HaltenWeiche`; (3) Kosten = Breite × Höhe × 4; (4) Land je Stelle gemerkt (`LaenderDienst.land`); (5) nur bei deutlicher Änderung setzen; (6) `ChatModell.reiterZahl` als eigener Wert, nur bei Änderung gesetzt. Bericht mit allen geprüften Regeln: Projektdatei `leistung/apple-regeln-pruefung.md`.
-**Commit:** Zweig iphone/schneller 16.12. **Test:** Kern `ChatTests`, `LeistungTests`, Ablauf-Tests Chat.
+7. Chat-Hintergrundfoto wurde im `body` auf dem Haupt-Thread entpackt (Hängen beim ersten Öffnen eines Chats mit Foto-Hintergrund).
+8. Fotos wurden in voller Größe entpackt (bis ~48 MB je Foto) und erst danach verkleinert – bei vielen Fotos droht Beenden wegen Speichermangel (Apple WWDC18 „Image and Graphics Best Practices“: direkt in Zielgröße mit ImageIO).
+9. Mitteilungen hielten je gemeinsamer Reise einen Dauer-Horcher auf `priv/data` und entpackten bei jeder Änderung den ganzen Reise-Text, nur für Namen in Kommentar-Hinweisen (Akku ab App-Start).
+10. `WeltModell` (Weltkarte/Reisepass) lief doppelt (Profil und Karte), entpackte bei jeder Änderung alle Reisen neu und baute je erledigtem Ort die Ortsliste neu (Orte × Orte).
+**Lösung:** (1) nur geänderte Dokumente neu lesen (`documentChanges`), nur bei Änderung setzen; (2) `NachrichtZeile` Equatable + `.equatable()`, feste Schließung `HaltenWeiche`; (3) Kosten = Breite × Höhe × 4; (4) Land je Stelle gemerkt (`LaenderDienst.land`); (5) nur bei deutlicher Änderung setzen; (6) `ChatModell.reiterZahl` als eigener Wert, nur bei Änderung gesetzt; (7) Hintergrundfoto per `ChatBilder.vorbereiten`; (8) `FotoLader.verkleinert` (CGImageSourceCreateThumbnailAtIndex); (9) Reise-Text nur holen, wenn ein Kommentar kommt (im Hintergrund entpackt); (10) eine geteilte Instanz `WeltModell.geteilt`, Anteil je Reise gemerkt (`documentChanges`), Ortsliste einmal je Reise. Bericht mit allen geprüften Regeln: Projektdatei `leistung/apple-regeln-pruefung.md`.
+**Commit:** Zweig iphone/schneller 16.12. **Test:** Kern `ChatTests`, `LeistungTests` (u. a. `fotoDirektInZielgroesse`), Ablauf-Tests Chat.
 
 ## 16.12.2026 · iPhone-App: Emojis kommen beim Tippen im Chat stark verzögert an, alles hängt (Ferdinand)
 
