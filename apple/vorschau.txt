@@ -18,6 +18,8 @@ karte-orte
 karte-tavi
 karte-vorschlaege
 karte-wegpunkte
+karte-ort
+karte-treffer
 
 # Planer und Tagesplan
 planer-reise

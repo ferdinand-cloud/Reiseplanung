@@ -1435,6 +1435,13 @@ extension KarteSeite {
                         else { WegpunkteWahl.shared.etappe = .init(tag: t, von: w.von, nach: w.nach, art: w.art) }
                     }
                 case "welt": welt = true
+                // Ortskarte des ersten Stopps (Bildvergleich mit Web 06-ortskarte) bzw. Ortskarte eines Cafés (Web 16-ortskarte-poi)
+                case "ort": if let t = tag, let o = vorschau.stopps(t).first(where: { $0.hatLage }) { auswahl = o.id }
+                case "treffer":
+                    if let o = vorschau.stopps(tag ?? "").first(where: { $0.hatLage }), let la = o.breite, let lo = o.laenge {
+                        suchZiel = OrtTreffer(id: "vorschau|cafe", name: "Café A Brasileira", adresse: "Rua Garrett 120",
+                                              breite: la + 0.0012, laenge: lo + 0.0009, kategorie: "cafe")
+                    }
                 default: break
                 }
                 return
