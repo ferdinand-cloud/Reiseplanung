@@ -93,6 +93,7 @@ Eigene Highlights (nur selbst erstellt): **Neu** → Reise wählen (Alle Reisen/
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Story erstellen (Foto, Ort, Markieren, Sichtbarkeit) | `09d` · st* · C | ✅ `Teilen/StoryErstellen` (Foto aufnehmen oder Mediathek als Menü wie iOS-Web, Kamera über `KameraAufnahme`). Nur iPhone (Ferdinand 16.12.): Tipp auf die Vorschau zeigt die Story groß (`StoryEntwurfVoll`, so wie andere sie sehen), „Aa“ oder Tipp aufs Bild schreibt den Text direkt aufs Bild (Fertig übernimmt ins Textfeld), × oder nach unten wischen schließt; Textfeld: „Fertig“ über der Tastatur bzw. Ziehen nach unten schließt die Tastatur |
+| Herz an fremder Story bleibt; „… gefällt deine Story“ | `09d` · stLike/stLkLoad/stLkWatch · C | ✅ beide (16.12.): Herz wird in `v/{ich}.lk` gespeichert und beim Öffnen von dort gelesen (Web `stLkLoad`, iPhone `StoryVerwalten.herzLaden`); der Besitzer bekommt je Person und Story eine Mitteilung (Gefällt mir), Web öffnet beim Tipp die Story, iPhone markiert gelesen. Push dazu noch nicht (eigene Server-Funktion nötig) |
 | Story ansehen mit Gesten | `09d` · T („Wischen nach unten schließt …“) | ✅ `Fotos/StoryAnsicht` |
 | Eigene Story: Kopf „Deine Story“ + „noch n Std.“, unten Reihe **Gesehen · Zu Highlight · Löschen**; Text über der Ort-Kapsel | `09d` · stShow (.stv-own, stLeft) · C | ✅ `Fotos/StoryAnsicht` (vorher im ⋯-Menü, 16.12.); Ort-Kapsel antippen schließt die Story und öffnet den Ort auf der Karte (stPlace, Haupt `ortAufKarte`, 16.12.) |
 | Story-Archiv | `09d` · starshow · C | ✅ |
@@ -102,7 +103,7 @@ Eigene Highlights (nur selbst erstellt): **Neu** → Reise wählen (Alle Reisen/
 Bereich: Reise, Zeitraum (`andate`), Empfänger (Freunde/Gruppen, „n Freunde gewählt“, Fertig), **Mitteilung senden** (Schalter), **Als Story teilen** (Std. in ihrer Story-Leiste), Senden. Empfänger: **Tipp schicken** (Ort oder Text, Suche). Besitzer: Liste „Tipps aus deiner Ankündigung“ – Behalten/Merken, Ausblenden/Wieder zeigen, Im Chat antworten, Ankündigung beenden, Erneut ankündigen.
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Ankündigen, Tipps schicken, Tipps verwalten | `09e` · an* · C | ✅ `Teilen/Ankuendigen*` |
+| Ankündigen, Tipps schicken, Tipps verwalten | `09e` · an* · C | ✅ `Teilen/Ankuendigen*`; Ankündigungs-Kreise im Profil ganz links in der Highlights-Leiste wie Web `anOwnCircles`/`anFriendCircles` (eigenes Profil nach „Neu“, fremdes zuerst; Ferdinand 16.12.: eine Zeile statt zwei) |
 
 ## 6.9 Personen markieren
 

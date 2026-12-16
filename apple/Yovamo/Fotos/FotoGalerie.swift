@@ -66,16 +66,18 @@ struct FotoGalerie: View {
         _aktuell = State(initialValue: aktuell)
     }
 
+    /// Schließen nach unten läuft: Hintergrund blendet mit dem Bild aus (FALLEN §11)
+    @State private var zu = false
     /// 0 … 1: wie weit nach unten gezogen (für Ausblenden und Verkleinern)
     private var fortschritt: CGFloat { min(1, max(0, zug.height) / 420) }
 
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Color.black.opacity(1 - fortschritt * 0.9).ignoresSafeArea()
+                Color.black.opacity(zu ? 0 : 1 - fortschritt * 0.9).ignoresSafeArea()
                 // Umgebungslicht wie .pv-amb der Web-App: das aktuelle Foto stark vergrößert, weich, gesättigt und abgedunkelt
                 UmgebungsFoto(quelle: aktuell)
-                    .opacity(1 - fortschritt)
+                    .opacity(zu ? 0 : 1 - fortschritt)
                     .ignoresSafeArea()
                 TabView(selection: $aktuell) {
                     ForEach(sichtbar) { f in
@@ -133,10 +135,15 @@ struct FotoGalerie: View {
     private func loslassen(_ z: CGSize, _ tempo: CGSize, hoehe: CGFloat) {
         // Schwelle ~ ein Viertel der Höhe oder Schwung nach unten
         if z.height > hoehe * 0.22 || tempo.height > 900 {
-            var t = Transaction(animation: .easeOut(duration: 0.22))
-            t.disablesAnimations = false
-            withTransaction(t) { zug = CGSize(width: z.width, height: hoehe) }
-            schliessen()
+            // Bild und Abdunklung gemeinsam weg, dann ohne zweite Animation schließen (kein Schleier danach, FALLEN §11)
+            withAnimation(.easeOut(duration: 0.22)) {
+                zug = CGSize(width: z.width, height: hoehe)
+                zu = true
+            } completion: {
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { schliessen() }
+            }
         } else {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) {
                 zug = .zero

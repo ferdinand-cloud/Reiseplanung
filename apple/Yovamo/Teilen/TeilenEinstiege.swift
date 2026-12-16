@@ -64,6 +64,13 @@ struct AnkuendigungsKreise: View {
 
     nonisolated struct Kreis: Identifiable { let id: String; let name: String; let neu: Int; let bereich: StoryBereich }
 
+    /// true: nur die Kreise ohne eigene Zeile, eingebettet ganz links in die Highlights-Leiste wie Web
+    /// (`anOwnCircles`/`anFriendCircles` in `.pfo-hls`; Ferdinand 16.12.: eine Zeile statt zwei)
+    var inLeiste = false
+
+    /// Gibt es Kreise? (Highlights-Leiste zeigt sich dann auch ohne Highlights)
+    static func vorhanden(uid: String, ich: String) -> Bool { !AnkuendigungsKreise(uid: uid, ich: ich).eintraege.isEmpty }
+
     private var eintraege: [Kreis] {
         if uid == ich {
             return m.eigene.filter { $0.aktiv(heute: m.heute) }.sorted { $0.um > $1.um }
@@ -76,9 +83,22 @@ struct AnkuendigungsKreise: View {
     var body: some View {
         let l = eintraege
         Group {
-            if !l.isEmpty {
+            if inLeiste {
+                // leer: Abstand der Leiste nicht doppelt
+                HStack(alignment: .top, spacing: 14) { kreise(l) }.padding(.trailing, l.isEmpty ? -14 : 0)
+            } else if !l.isEmpty {
                 ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: 14) {
+                    HStack(alignment: .top, spacing: 14) { kreise(l) }
+                    .padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+        .task(id: ich) { m.starten(ich: ich) }
+        .ankuendigungOeffnen($bereich)
+    }
+
+    @ViewBuilder private func kreise(_ l: [Kreis]) -> some View {
                         ForEach(l) { e in
                             Button { bereich = e.bereich } label: {
                                 VStack(spacing: 5) {
@@ -105,14 +125,6 @@ struct AnkuendigungsKreise: View {
                             .buttonStyle(.plain)
                             .accessibilityLabel(uid == ich ? "Deine Ankündigung \(e.name)\(e.neu > 0 ? ", \(e.neu) neue Tipps" : "")" : "Ankündigung \(e.name)")
                         }
-                    }
-                    .padding(.vertical, 2)
-                }
-                .scrollIndicators(.hidden)
-            }
-        }
-        .task(id: ich) { m.starten(ich: ich) }
-        .ankuendigungOeffnen($bereich)
     }
 }
 

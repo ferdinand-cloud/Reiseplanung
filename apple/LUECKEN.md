@@ -182,6 +182,9 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Entdecken › Wo: Ziele/Vergangene/Beobachtete Reisen als Untermenüs ohne Suche; Web öffnet je einen Bereich mit Suche (Ferdinand 16.12.: wie Web) | scopePop | fotos-profil |
 | [ ] | Entdecken › Auswahl oben: Apple-Menü statt Filterbereich von oben wie Web (Suche, Reiter Aktuell/Ziele/Vergangen/Beobachtet, Reise-Kacheln, Knöpfe Planer/Einstellungen/Reisechat/Ankündigen, Darstellung) – ersetzt das Menü samt „Wo“-Bereich (Ferdinand 16.12. 19:30) | fbOpen | fotos-profil |
 | [ ] | Neue Story: Tastatur des Textfelds ließ sich nicht schließen; Vorschau nicht groß zu öffnen, kein Text direkt aufs Bild (Ferdinand 16.12. 19:29, Web: nur kleine Vorschau + Feld) | st-prev, stTx | fotos-profil |
+| [ ] | Story-Herz: nach Schließen/Öffnen weg, Ersteller bekommt keine Mitteilung (Web ebenso; Ferdinand 16.12. 20:19); Tipp auf die Mitteilung öffnet im iPhone noch nicht die Story (Web schon) | stLkLoad, stLkWatch | fotos-profil |
+| [ ] | Story/Foto nach unten schließen: dunkler Schleier fährt nach dem Bild hinterher | stV, pv | fotos-profil |
+| [ ] | Profil: Ankündigungen als eigene Zeile unter den Highlights; Web: ganz links in derselben Leiste | anOwnCircles, anFriendCircles | fotos-profil |
 | [x] | Passwort zurücksetzen: Erklärung linksbündig statt mittig wie Web; Mitteilungen › Anfrage ablehnen: × akzentblau statt dunkel | pwPop, nt-req | fotos-profil |
 | ➖ | Daten: Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen bleiben Web (Daten liegen im Konto; Laden überschreibt Reisen); App-Demo nur Web | s-daten | – |
 | ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |

@@ -163,7 +163,8 @@ final class ProfilAblaufTests: XCTestCase {
         x.tap()
         XCTAssertTrue(feld.waitForExistence(timeout: 4), "Zurück: Neue Story fehlt")
         let wert = (feld.value as? String) ?? ""
-        XCTAssertTrue(wert.contains("am Fluss!"), "Text aus dem Vollbild nicht übernommen: \(wert)")
+        // Cursor steht im Feld je nach Tipp-Stelle; entscheidend: Eingabe aus dem Feld und aus dem Vollbild (am Ende) sind übernommen
+        XCTAssertTrue(wert.contains("am Fluss") && wert.hasSuffix("!"), "Text aus dem Vollbild nicht übernommen: \(wert)")
     }
 
     /// Entdecken › Auswahl oben öffnet den Filterbereich wie die Web-App (Suche, Reiter, Kacheln, Darstellung); × schließt
