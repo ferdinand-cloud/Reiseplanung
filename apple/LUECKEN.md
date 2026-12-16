@@ -123,7 +123,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Unterkünfte auf der Karte (02 › Kartenpunkte Hotel) | Haus-Punkt je Unterkunft, die des Tages kräftig, Tipp = Ortskarte | fehlten; Unterkunft im Tag wurde als nummerierter Stopp gezeichnet | gebaut (`UnterkunftMarke`, Marken `h|…`) |
 | [ ] | Punkt antippen bei offenem Plan/Suche/Gemerkt (01 › Ausgangslage) | Plan klappt ein, Ortskarte (auch Café/Haltestelle); danach Plan in derselben Höhe zurück | Ortskarte öffnete nicht (zweites Blatt), Höhe ging verloren | gebaut |
 | [ ] | Ansicht/Planen je Reise (02 › Kopf, 2.5 edPen) | abgeschlossene Reise startet in der Ansicht (Unterwegs); Ortskarte dort nur lesen, Stift neben × schaltet aufs Planen | immer Planen; Ortskarte in Unterwegs voll bearbeitbar | gebaut (`modusReise`, Umgebungswert `ansichtStift`) |
-| [ ] | Kurze Pause: offenes Gespräch und Reiseseite (01 › Ausgangslage) | Chats samt offenem Gespräch, Profil samt Reiseseite | nur Reiter | gebaut (`LetzteLage.chat/profilReise`, `beimStart`) |
+| [ ] | Kurze Pause: offenes Gespräch und Reiseseite (01 › Ausgangslage) | Chats samt offenem Gespräch, Profil samt Reiseseite | nur Reiter | Reiseseite gebaut (`LetzteLage.profilReise`, `beimStart`); Gespräch baut der Chat-Thread im Chat-Zweig (Feld `LetzteLage.chat` bereit) |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 
