@@ -223,4 +223,52 @@ public enum Leihrad {
             .replacingOccurrences(of: "\\s+(Berlin|Germany|Deutschland)$", with: "", options: [.regularExpression, .caseInsensitive])
         return a.isEmpty ? "Leihrad" : a
     }
+
+    // MARK: Rad-Etappe mit Leihrad (Web bikeRoute/cbPair/cbNear/cbAvail)
+
+    /// Gehen inkl. Umwegfaktor (Web WALK) und Radfahren (Web BIKE, ca. 15 km/h) in m/s
+    public static let gehen = 1.33 / 1.3
+    public static let radeln = 4.2
+
+    /// Rad holen an `holen` (`hin` m zu Fuß), abgeben an `abgeben`, dann `weg` m zu Fuß
+    public struct Paar: Sendable, Equatable {
+        public let holen: Station
+        public let hin: Double
+        public let abgeben: Station
+        public let weg: Double
+    }
+
+    /// Nächste Station bis `max` m: zum Holen mit Rad (bekannt: mindestens eins), zum Abgeben mit Platz (bekannt: nicht 0)
+    public static func naechste(_ st: [Station], la: Double, lo: Double, holen: Bool, max: Double) -> (Station, Double)? {
+        var best: (Station, Double)?
+        for s in st where s.inBetrieb {
+            if holen && s.bekannt && s.raeder + s.ebikes < 1 { continue }
+            if !holen && s.bekannt && s.plaetze == 0 { continue }
+            let d = StandortLogik.entfernung(la, lo, s.breite, s.laenge)
+            if d <= max && d < (best?.1 ?? .infinity) { best = (s, d) }
+        }
+        return best
+    }
+
+    /// Web cbPair(a, b, 900): nil, wenn eine Seite fehlt oder beide dieselbe Station sind
+    public static func paar(_ st: [Station], von a: (Double, Double), nach b: (Double, Double), max: Double = 900) -> Paar? {
+        guard let s1 = naechste(st, la: a.0, lo: a.1, holen: true, max: max),
+              let s2 = naechste(st, la: b.0, lo: b.1, holen: false, max: max), s1.0.id != s2.0.id else { return nil }
+        return Paar(holen: s1.0, hin: s1.1, abgeben: s2.0, weg: s2.1)
+    }
+
+    /// Gesamtdauer in s wie Web: hin gehen + 90 s Ausleihen + fahren + 60 s Abgeben + weg gehen
+    public static func dauer(_ p: Paar, fahrt: Double) -> Double {
+        p.hin / gehen + 90 + fahrt / radeln + 60 + p.weg / gehen
+    }
+
+    /// Web cbAvail: „3 Räder (1 E-Bike) · 5 freie Plätze“, ohne Live-Stand „Verfügbarkeit wird geladen …“
+    public static func verfuegbar(_ s: Station) -> String {
+        guard s.bekannt else { return "Verfügbarkeit wird geladen …" }
+        let r = s.raeder + s.ebikes
+        var t = "\(r) " + (r == 1 ? "Rad" : "Räder")
+        if s.ebikes > 0 { t += " (\(s.ebikes) E-Bike" + (s.ebikes == 1 ? "" : "s") + ")" }
+        if s.plaetze >= 0 { t += " · \(s.plaetze) " + (s.plaetze == 1 ? "freier Platz" : "freie Plätze") }
+        return t
+    }
 }

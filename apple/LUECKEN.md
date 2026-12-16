@@ -52,10 +52,31 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [x] | Alte Reise nachtragen ✓ (12d48a1f), Fotos zuordnen, Orte schnell bewerten ✓ d3bcd94f (Checkliste, Orte je Stadt, Orte nachtragen; Städte/Zeit ändern und Datei-Import vorerst nur Web) | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil – gebaut f84cd006, Reiseseite 94b8f27e) |
 | [x] | Tagesrückblick mit animierter Route ✓ 66d34b2d | 19-start-rueckblick | Wunschliste/Rückblick |
 | [x] | PDF-Export der Reise ✓ Rueckblick/ReisePDF.swift (dazu Reise-Rückblick + Reise-Story) | 05-export-offline | Wunschliste/Rückblick |
-| [ ] | Offline-Paket | 05, offline-modus | Haupt |
-| [ ] | ÖPNV-Linien/Stadtviertel als Kartenebenen | 12-kartenebenen | Haupt |
-| [ ] | Tavi (Vorschläge in Bereichen) | 28-tavi-bereiche | offen (Ferdinand fragen) |
+| [x] | Offline-Paket (Karte; ÖPNV-Linien bleiben online) | 05, offline-modus | Haupt |
+| [x] | ÖPNV-Linien/Stadtviertel als Kartenebenen (Linienkarte, Bezirke) | 12-kartenebenen | Haupt |
+| [x] | Tavi (Vorschläge in Bereichen): Knopf mit Hinweis in Reiseseite, Zielseite, Ortskarte, Gruppen-/Reisechat, fremdem Profil, Tipps (`Karte/TaviBereiche.swift`) | 28-tavi-bereiche | Haupt |
 | [x] | Letzte Aktivitäten auf Reise-/Zielseite ✓ a8cfc5b | 09h | Wunschliste/Rückblick |
+
+## Abgleich 16.12.2026 (Auftrag Ferdinand: „aufwendigst vergleichen, fertig bauen“)
+
+Thread „iPhone-App an Web-App angleichen und fertig bauen“ führt diese Liste; jeder Bereichs-Thread pflegt seinen Block.
+Prüfweg: docs/FUNKTIONEN.md + docs/funktionen/*, LIVE-Web-App, Simulator-Bilder (Zweig iphone-bilder),
+**neu:** Oberflächentests `YovamoUITests` (Abläufe wie Zurückwischen) mit Bildern je Schritt im Zweig `ablauf-bilder-<zweig>`.
+Offene Fragen an Ferdinand: `OFFENE-FRAGEN.md` (selbst entscheiden, notieren, später einzeln fragen; nichts, was Geld kostet).
+
+### Chat (iphone/chat)
+
+| | Punkt | Quelle |
+|---|---|---|
+| [x] | Aus dem Chat rauswischen führt erst nochmal in den Chat, dann zurück (vor allem archivierte) – behoben, Oberflächentest grün (Lauf 49694612692) | Ferdinand 16.12. |
+| [x] | Probleme mit fixierten Chats (Öffnen, Zurück, Halten) – Oberflächentest grün (öffnet den getippten, Zurück, Halten-Menü) | Ferdinand 16.12. |
+| [x] | Fixierte Chats per Halten + Ziehen umsortieren wie Web – `FixierteReihe` (UIKit), Oberflächentest grün (Lauf 49706788330) | FUNKTIONEN 5.1 ⚠️ |
+| [x] | Menüs (⋯, Zeile halten, Mehr, Nachricht halten) Bild für Bild mit Web verglichen: Reihenfolge/Wörter wie Web (476e0c4c), Profilkreise mit Verlauf wie Web | Ferdinand 16.12. |
+| [ ] | Übergänge/Flüssigkeit: Öffnen, Zurück, Tastatur, Laden älterer Nachrichten | Ferdinand 16.12. |
+
+### Karte und Grundgerüst (iphone/haupt) · Planer, Tagesplan, Gemerkt (iphone/planer, iphone/gemerkt) · Profil, Fotos, Entdecken, Stories, Standort (iphone/fotos-profil, iphone/teilen, iphone/standort)
+
+Je Bereichs-Thread ein eigener Block hier darunter.
 
 ## Abgleich 16.12.
 
@@ -74,7 +95,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [x] | × in Bereichen | grauer Kreis, dunkles × | Glasknopf mit **blauem** × (App-Farbe) | gebaut 0533c2da (`SchliessenKnopf` in BereichKopf, Suche, Tavi, Reise-Menü); andere Bereiche: Threads stellen auf `SchliessenKnopf` um |
 | [x] | Meldungen unten (01 › 1.11) | Insel, Symbol im grauen Kreis, 2 Zeilen + leise Zeile, Aktion rechts, Restzeit-Strich, nach unten wischen, 5 s / mit Aktion 7 s | Kapsel, 2,5 s, nicht wegwischbar, nur „Rückgängig“ | gebaut (`UntenMeldung`, eigene Aktionen möglich) |
 | [ ] | Kompakter Plan bei vielen Stopps | Insel bleibt zwischen Kopf und Suchleiste, scrollt innen | iPhone-Bild 14.12.: Insel deckt Reise-/Tag-Kapsel und reicht bis zur Suche | Simulator-Bild 065cdbb (3 Stopps): Insel unter dem Kopf, endet über der Suchleiste; bei vielen Stopps `ViewThatFits` → scrollt innen, unten 8 pt über der Suchleiste. Ferdinands Bild war vor ecaadf7c (Abstand oben 56) – am Gerät noch einmal prüfen |
-| [ ] | Erneut auf Reiter tippen (Profil, Chats) | Profil zurück auf „Meine“, nach oben; Chats nur in der Übersicht | Apple-Standard (Stapel zurück, nach oben) | Einstieg gebaut: Umgebungswert `reiterNochmal` je Reiter (Haupt/OrtAufKarte.swift); Profil ✅ (fotos-profil, f03364a0: Reiter „Reisen“ + nach oben); Entdecken ✅ (Reel zum ersten Vorschlag, fotos-profil); Chat-Thread hängt Übersicht daran |
+| [x] | Erneut auf Reiter tippen (Profil, Chats) | Profil zurück auf „Meine“, nach oben; Chats nur in der Übersicht | Apple-Standard (Stapel zurück, nach oben) | Einstieg gebaut: Umgebungswert `reiterNochmal` je Reiter (Haupt/OrtAufKarte.swift); Profil ✅ (fotos-profil, f03364a0: Reiter „Reisen“ + nach oben); Entdecken ✅ (Reel zum ersten Vorschlag, fotos-profil); Chats ✓ (Suche/Filter/Auswahl zu, iphone/chat 16.12.) |
 | [x] | ÖPNV: Teilschritt navigieren (02 › 2.9) | „Route“ je Teilschritt öffnet die Vorschau | fehlt | gebaut (Knopf je Schritt, `Verbindungen.swift`) |
 | [x] | Ortskarte eines Cafés/Suchtreffers (02 › 2.5) | Freunde/Öffentlich, Öffnungszeiten, ÖPNV in der Nähe über den Knöpfen | nur Knöpfe | gebaut inkl. ÖPNV-Zeile (nächste Station, Hinlaufen); Höhe nach Inhalt |
 | [x] | Karten-Menü oben (02 › 2.4) | vier gleich breite Knöpfe, 3D mit Kartensymbol | Lücken zwischen den Knöpfen, Symbol „3D“ | gebaut df8c223b |
@@ -88,6 +109,20 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Zurück aus Seite des Reise-Menüs (01 › Ausgangslage) | Reise-Menü ist wieder offen | Karte ohne Menü | gebaut (`menueZurueck`) |
 | [ ] | Tageslinie: nächster Stopp (03 › 3.1) | heute Ring um den nächsten offenen Stopp, Unterwegs Name + Wegzeit daneben | fehlte | gebaut (`TagesLinie.naechster`) |
 | [ ] | Kartenknöpfe hinter Ortskarte/Suchtreffer (01 › Zweistufige Bereiche) | fahren über die Ortskarte | blieben unten, vom Bereich verdeckt | gebaut (`BlattOben`) |
+| [ ] | Etappen-Details (03 › 9, 02 › Wegpunkte) | Wegpunkte (Knopf mit Zahl, Karte im Wählmodus, Wegpunkt antippen = Menü), Auge je Etappe, Stern „Vorschläge auf dem Weg“ | fehlte | gebaut: Knöpfe in der aufgeklappten Etappe des kompakten Plans (`Wegpunkte.swift`, `WegVorschlaegeBlatt.swift`, Kern `WegVorschlaege`, `ReiseAenderung.wegpunkte`); Route über die Wegpunkte; Stern ohne „Gemerkt in Zielen“/„Freunde“ |
+| [ ] | Tag-Kapsel (02 › oben) | „So 13.“, bei allen Tagen „Alle“ | „Mi. 16.“ / „Alle Tage“ | gebaut |
+| [ ] | Tageslinie „+“ | im hellgrauen Kreis | nur Zeichen | gebaut |
+| [ ] | Ortskarte der Karte: ÖPNV-Zeile, × und Sichtbarkeit | ÖPNV in der Nähe; × dunkel; Sichtbarkeit grau | ÖPNV fehlte; × und „Reise“ in App-Blau | gebaut (`StationZeile` über Umgebungswert `stationBei`, `.tint`) |
+| [ ] | Karten-Menü: ⌄ und ÖPNV-Zahl (02 › 2.4) | ⌄ an Gemerkt/Cafés nur eingeschaltet, ÖPNV „n von m“ | ⌄ immer, keine Zahl | gebaut |
+| [ ] | Kompakter Plan: Lage und Datum | Insel mittig auf der Tageslinie, „So 13. Dez“ | oben unter dem Kopf, „Mi. 16. Dez.“ | gebaut |
+| [ ] | Tag wählen: vergangene Tage | blass | normal | gebaut |
+| [ ] | Suche: Hinweis ohne Suchbegriff | je Quelle (Alles/Nur Reise/Nur neue), Beobachter „die Orte der Reise“ | immer derselbe Satz | gebaut |
+| [ ] | Etappen-Menü › Routenoptionen (02 › Etappen-Menü) | Zeile bei Auto/ÖPNV, zweite Seite ‹/✓: Zeit, Bevorzugen, Auto meiden, Zurücksetzen | fehlte | gebaut (Kern `WegOptionen`, `ReiseAenderung.wegOptionen`, `RoutenOptionenSeite`; Verbindungen mit Abfahrt/Ankunft und Vorliebe, Auto meidet Maut/Autobahn) |
+| [ ] | Fahrt zeigen (02 › 2.9 lnmenu) | Linie antippen → „Fahrt … zeigen“, Banner mit ×, Halte beschriftet | fehlte | gebaut (`FahrtAnzeige`, `FahrtKapsel`, Marken `fz|…`) |
+| [ ] | Unterkünfte auf der Karte (02 › Kartenpunkte Hotel) | Haus-Punkt je Unterkunft, die des Tages kräftig, Tipp = Ortskarte | fehlten; Unterkunft im Tag wurde als nummerierter Stopp gezeichnet | gebaut (`UnterkunftMarke`, Marken `h|…`) |
+| [ ] | Punkt antippen bei offenem Plan/Suche/Gemerkt (01 › Ausgangslage) | Plan klappt ein, Ortskarte (auch Café/Haltestelle); danach Plan in derselben Höhe zurück | Ortskarte öffnete nicht (zweites Blatt), Höhe ging verloren | gebaut |
+| [ ] | Ansicht/Planen je Reise (02 › Kopf, 2.5 edPen) | abgeschlossene Reise startet in der Ansicht (Unterwegs); Ortskarte dort nur lesen, Stift neben × schaltet aufs Planen | immer Planen; Ortskarte in Unterwegs voll bearbeitbar | gebaut (`modusReise`, Umgebungswert `ansichtStift`) |
+| [ ] | Kurze Pause: offenes Gespräch und Reiseseite (01 › Ausgangslage) | Chats samt offenem Gespräch, Profil samt Reiseseite | nur Reiter | Reiseseite gebaut (`LetzteLage.profilReise`, `beimStart`); Gespräch baut der Chat-Thread im Chat-Zweig (Feld `LetzteLage.chat` bereit) |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 

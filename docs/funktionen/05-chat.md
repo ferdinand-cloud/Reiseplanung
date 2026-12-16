@@ -15,10 +15,11 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Wischen **links → rechts** | Knopf **Ungelesen** bzw. **Gelesen**; voller Wisch löst aus | `08i` · chswunr · T | ✅ swipeActions |
 | Wischen **rechts → links** | Knöpfe **Mehr** (grau) und **Archivieren**; voller Wisch archiviert | `08i` · chswarc/chswmore · T | ✅ |
 | Mehr | Bereich von unten: Kopf mit Profilbild, Name, ×; Insel **Stumm · Info · Fixieren · Leeren**; Insel **Chat löschen** (rot, Rückfrage) | `08i` · C | ✅ `ChatMehrBlatt` (ChatGesten.swift), Wischen links › Mehr |
-| **Gedrückt halten** | große Vorschau des Chats oben (nicht als gelesen markiert), Menü darunter; Hochschieben des Menüs verkleinert die Vorschau; Tipp auf Vorschau öffnet | `08i` · chPvHTML/chpvgo · T | ✅ contextMenu mit Vorschau |
-| Fixierten Chat **halten, dann ziehen** | Kreise umsortieren (wie Apple Nachrichten), Reihenfolge privat in chcfg pin | `08i` · chFd* · C | ⚠️ „Nach links/Nach rechts“ im Halten-Menü (Ziehen hob in der Liste die ganze Zeile an, 14.12.2026) |
+| **Gedrückt halten** | große Vorschau des Chats oben (nicht als gelesen markiert), Menü darunter; Hochschieben des Menüs verkleinert die Vorschau; Tipp auf Vorschau öffnet | `08i` · chPvHTML/chpvgo · T | ✅ contextMenu mit Vorschau; Menü in Reihenfolge und Wörtern wie Web: Als (un)gelesen markieren · Fixieren/Lösen · Stumm/Stumm aus · Archivieren/Aus dem Archiv holen · Chat löschen (Zeile, fixierter Kreis und Mehr gleich, 16.12.2026) |
+| Fixierten Chat **halten, dann ziehen** | Kreise umsortieren (wie Apple Nachrichten), Reihenfolge privat in chcfg pin | `08i` · chFd* · C | ✅ `FixierteReihe` (UIKit, 16.12.2026): Halten = Vorschau + Menü, Halten und Finger bewegen = Kreis hebt ab, andere gleiten beiseite (wie Apple Nachrichten) |
 | Archiviert | Liste als Seite von rechts; neue Nachrichten holen Chats nicht zurück | `08i` · charc/charcx · C | ✅ Zeile mit Anzahl rechts (ungelesene blau, sonst alle grau, wie WhatsApp) |
 | Suche | Feld; Treffer Chats und Nachrichten (`chopenm` springt zur Nachricht); „Suche beenden“ | `08` · chlsx · C | ✅ Abschnitte Chats + Nachrichten, Suchwort hinterlegt (`Suchmarke`), Treffer springt zur Nachricht (`ChatZiel.nachricht`) |
+| Reiter **Chats** erneut antippen | zurück zur Übersicht, Suche/Filter zu | `21b` · tbHome · C | ✅ Stapel zurück (Apple), Suche leer, Filter „Alle“, Auswählen beendet (`reiterNochmal`, 16.12.2026) |
 | Neuer Chat | Freunde + bestehende Chats mit Suche, „Neue Gruppe“ | `08` · chnewtog/chnew · C | ✅ `NeuerChat` („An:“, Leiste + · Nachricht · Mikrofon/Senden wie im Chat; + und Mikrofon vor dem ersten Senden mit Hinweis wie der Web-Toast) |
 | ⋯ oben links | — (nur iPhone) | — | ✅ `ChatUebersichtMenue` (Ferdinand 14.12.2026, Vorschlag A): **Auswählen** (mehrere Chats, unten Archivieren · Gelesen · Löschen mit Rückfrage), **Alle als gelesen markieren**, **Archivierte Chats** (Anzahl), **Neue Gruppe**, **Chat-Einstellungen** (Lesebestätigungen, Online-Status, Archiv) |
 | Haken in der Zeile | — | — | ✅ Zweier-Chat, letzte Nachricht von mir: ✓ gesendet · ✓✓ zugestellt · ✓✓ blau gelesen statt „Du:“ (wie WhatsApp, `UebersichtLesen`, beobachtet `rd/{partner}` der obersten 25) |
@@ -53,7 +54,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Reise-Karte | Ansehen bzw. Einladung **Annehmen/Ablehnen** | `08j` · chtrip · C | ✅ Knopf Öffnen/Einladung ansehen/Ansehen: Einladung annehmen/ablehnen (`ReiseEinladung`), Momentaufnahme (`ReiseMomentBlatt`), eigene Reise öffnen |
 | Kontakt-Karte | Profil ansehen | `08j` · chct · C | ✅ |
 | PDF-Karte | öffnen, teilen/sichern | `08j` · chdoc/chdocshare · C | ✅ `DokumentKarte` |
-| Geteilte Ankunft | Ziel + Ankunftszeit, aktualisiert sich | `15` · chEtaCard · C | ⚠️ Empfangen ✅ (`AnkunftKarte`, aktualisiert sich über den Horcher); Senden ❌ (eigene Navigation fehlt, 02) |
+| Geteilte Ankunft | Ziel + Ankunftszeit, aktualisiert sich | `15` · chEtaCard · C | ⚠️ Empfangen ✅ (`AnkunftKarte`, aktualisiert sich über den Horcher); Senden ✅ aus der eigenen Navigation (`Navigation/AnkunftTeilen.swift`, 14.12.: Empfänger wählen, `eta {n, at, mode, st}`, wird nachgeführt) |
 | Herunterziehen oben | aktualisieren | `08` · C | ⚠️ Verlauf ist live (Horcher); ganz oben lädt ältere Nachrichten automatisch, kein eigenes Aktualisieren |
 
 ## 5.3 Plus-Panel (+ links neben dem Feld)
@@ -79,7 +80,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Chat öffnen · **nach oben wischen** = schließen · **nach unten ziehen** = aufklappen mit Antwortfeld (**Schnellantwort**, Senden). Zugeklappt 5 s, aufgeklappt bis gesendet/weggewischt/20 s ohne Eingabe; zweite Nachricht als eigener Banner darüber. Stumme Chats und „Mitteilungen › Chat aus“ zeigen keinen Hinweis.
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Banner in der App mit Schnellantwort | `08c` · T („Chat-Hinweis: Glas-Banner …“) | ✅ `ChatHinweis.swift` (`.chatHinweis()` an der Wurzel; Tipp öffnet Chat, hoch = weg, runter = Schnellantwort; Push mit Apple-Konto später) |
+| Banner in der App mit Schnellantwort | `08c` · T („Chat-Hinweis: Glas-Banner …“) | ✅ `ChatHinweis.swift` (`.chatHinweis()` an der Wurzel; Tipp öffnet den Chat als Seite von rechts über der aktuellen Seite, ‹ bzw. Wischen vom linken Rand führt dorthin zurück (`SeiteVonRechts`, 16.12.2026); hoch = weg, runter = Schnellantwort; Push mit Apple-Konto später) |
 
 ## 5.5 Chat-Info (Seite von rechts)
 
@@ -114,7 +115,7 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 3. ~~Suche in der Übersicht auch in Nachrichten (`chopenm`)~~ – ✅ 13.12.
 4. ~~Zahl ungelesener Chats am Reiter~~ ✅ 14.12. (01)
 5. ~~„Mehr“ beim Wischen als Bereich~~ – ✅ 13.12.
-6. Geteilte Ankunft – Anzeige ✅; Senden ❌ (abhängig von eigener Navigation, 02)
+6. ~~Geteilte Ankunft~~ – Anzeige ✅; Senden ✅ (Navigation, 14.12.)
 7. ~~Entwurf je Chat, Nach-unten-Knopf, Herunterziehen~~ – ✅ 13.12.; ~~Tag übernehmen~~ ✅ 13.12.; Orte-Karte ✅
 8. ~~Fixierte Chats per Halten und Ziehen umsortieren~~ – ✅ 13.12. (`draggable`/`dropDestination`, Kern `ChatEinstellen.reihenfolge`)
 9. Nicht gesendete Nachricht erneut senden – ✅ 13.12. (Text; Fotos/Sprache kommen bei Fehler zurück ins Feld)

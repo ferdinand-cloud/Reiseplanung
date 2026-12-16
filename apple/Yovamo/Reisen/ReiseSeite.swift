@@ -391,6 +391,9 @@ struct ReiseSeite: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    // Web rspoff „Offline-Karte“ (Haupt-Thread, Karte/OfflineKarten.swift)
+                    InselLinie()
+                    OfflineKarteZeile(reise: reise) { SymbolKreis(symbol: "arrow.down.circle") }
                 }
             }
         }

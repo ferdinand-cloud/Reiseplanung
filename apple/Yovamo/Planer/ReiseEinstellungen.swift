@@ -118,6 +118,8 @@ struct ReiseEinstellungen: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
+            // Web: „Offline“ nach dem Status (offHTML, nur wer nicht nur liest); Haupt-Thread, Karte/OfflineKarten.swift
+            if !beobachter { OfflineKarteAbschnitt(reise: reise) }
             if beobachter {
                 Section {
                     Text("Du bist Beobachter: Du siehst Plan, Tagebuch und Fotos und kannst kommentieren, aber nichts ändern.")
@@ -174,7 +176,7 @@ struct ReiseEinstellungen: View {
             Button("Löschen", role: .destructive) { reiseAendern(.loeschen, modell, frage: $frage, meldung: $meldung) }
             Button("Abbrechen", role: .cancel) {}
         } message: {
-            Text("Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil der Web-App) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.")
+            Text("Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.")
         }
         .alert("Für alle sichtbar?", isPresented: $alleFragen) {
             Button("Abbrechen", role: .cancel) {}
