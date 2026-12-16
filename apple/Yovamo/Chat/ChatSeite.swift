@@ -14,6 +14,8 @@ struct ChatSeite: View {
     /// Auswählen über das ⋯-Menü (Ferdinand 14.12.2026, Vorschlag A)
     @State private var auswahl = false
     @State private var gewaehlt = Set<String>()
+    /// erneutes Antippen des Reiters „Chats“ (Haupt-Thread): Suche und Auswahl schließen (Stapel nimmt Apple selbst zurück)
+    @Environment(\.reiterNochmal) private var reiterNochmal
 
     var body: some View {
         NavigationStack(path: $pfad) {
@@ -89,6 +91,9 @@ struct ChatSeite: View {
             modell.starten(uid: uid)
             Sicherheit.shared.starten(uid: uid)
         }
+        .onChange(of: reiterNochmal) {
+            withAnimation(.smooth(duration: 0.3)) { suche = ""; auswahl = false; gewaehlt = [] }
+        }
         .onlineHerzschlag(uid: uid)
         // Online-Punkt: Partner der sichtbaren Zweier-Chats beobachten
         .onChange(of: modell.chats.filter { !$0.gruppe }.map { $0.partner(ich: uid) }, initial: true) { _, neu in
@@ -131,6 +136,7 @@ struct ChatListe: View {
     @Environment(\.chatOeffnen) private var oeffnen
     /// Filter-Kapseln unter der Suche (Vorschlag 3, Ferdinand 14.12.2026)
     @State private var filter: ChatLogik.Filter = .alle
+    @Environment(\.reiterNochmal) private var reiterNochmal
 
     var body: some View {
         let l = modell.liste
@@ -157,6 +163,8 @@ struct ChatListe: View {
                 .leisteScrollen()
             }
         }
+        // Reiter „Chats“ erneut antippen: Filter zurück auf „Alle“
+        .onChange(of: reiterNochmal) { withAnimation(.smooth(duration: 0.3)) { filter = .alle } }
         .sheet(item: $mehr) { c in
             ChatMehrBlatt(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen)) { wahl in
                 mehr = nil

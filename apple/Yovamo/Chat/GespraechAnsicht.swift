@@ -170,6 +170,9 @@ struct GespraechAnsicht: View {
         }
         .environment(\.chatReisen, reisen.filter { $0.mitglieder.contains(modell.ich) && !$0.beobachter.contains(modell.ich) })
         .scrollDismissesKeyboard(.interactively)
+        .overlay(alignment: .topTrailing) {
+            if let c, c.gruppe { TaviHinweisBlase(kontext: .chat(modell.titel(c, reisen: reisen))) }
+        }
         .ohneLeiste()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -184,7 +187,8 @@ struct GespraechAnsicht: View {
             // Tavi „nur für dich“ im Kopf von Gruppen- und Reisechat (tvKn("chat") in chHead, Web 28-tavi-bereiche.js)
             if let c, c.gruppe {
                 ToolbarItem(placement: .topBarTrailing) {
-                    TaviKnopf(kontext: .chat(modell.titel(c, reisen: reisen)))
+                    // ohne Popover am Knopf (iOS 26 verankert es falsch und sperrt Zurück, FALLEN 4); Blase als Overlay unten
+                    TaviKnopf(kontext: .chat(modell.titel(c, reisen: reisen)), mitBlase: false)
                 }
             }
         }
