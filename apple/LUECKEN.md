@@ -56,3 +56,24 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [ ] | ÖPNV-Linien/Stadtviertel als Kartenebenen | 12-kartenebenen | Haupt |
 | [ ] | Tavi (Vorschläge in Bereichen) | 28-tavi-bereiche | offen (Ferdinand fragen) |
 | [x] | Letzte Aktivitäten auf Reise-/Zielseite ✓ a8cfc5b | 09h | Wunschliste/Rückblick |
+
+## Abgleich 16.12.
+
+Auftrag Ferdinand 16.12.2026 00:31 („aufwendigst vergleichen, kleinste Details“). Je Thread ein eigener Unterabschnitt.
+`[x]` = gebaut und im Action-Lauf grün; „prüfen“ = Verhalten nur am Gerät feststellbar.
+
+### Karte und Grundgerüst (Thread „iPhone-Karte und Grundgerüst angleichen“, Zweig `iphone/haupt`)
+
+Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Format (Projektdateien `iphone-karte/web/`), Ferdinands iPhone-Bilder vom 14.12., `docs/funktionen/01` + `02`.
+
+| | Abweichung | Web | iPhone vorher | Stand |
+|---|---|---|---|---|
+| [ ] | Reise-Menü: Aufbau | Welt-Kopf mit Zahlen, „Als Nächstes“, Freunde unterwegs, Wechseln = Welt + 3 Reisen, „Alle Reisen · n ›“ als zweite Seite (Gruppen je Jahr), Ziele zweispaltig, Suche mit Abschnitten Reisen/Ziele/Freunde | Welt + alle Reisen untereinander, Suche nur Namen | gebaut 0533c2da (Kern `ReiseMenue`) |
+| [ ] | Reise-Menü: Knöpfe | gleich breit (Planer · Einstellungen · Reisechat · Ankündigen), Beobachter nur „Reise-Details“ | mit `Spacer` an den Rändern verteilt, Beobachter sah Planer/Einstellungen | gebaut 0533c2da |
+| [ ] | Reisebild (Kapsel, Listen) | Titelbild (`tripCover`) bzw. Buchstaben in Reisefarbe (`tripColor`), ein Wort = ein Buchstabe | graues Kürzel, zwei Buchstaben | gebaut 0533c2da (`ReiseBildKreis`) |
+| [ ] | × in Bereichen | grauer Kreis, dunkles × | Glasknopf mit **blauem** × (App-Farbe) | gebaut 0533c2da (`SchliessenKnopf` in BereichKopf, Suche, Tavi, Reise-Menü); andere Bereiche: Threads stellen auf `SchliessenKnopf` um |
+| [ ] | Meldungen unten (01 › 1.11) | Insel, Symbol im grauen Kreis, 2 Zeilen + leise Zeile, Aktion rechts, Restzeit-Strich, nach unten wischen, 5 s / mit Aktion 7 s | Kapsel, 2,5 s, nicht wegwischbar, nur „Rückgängig“ | gebaut (`UntenMeldung`, eigene Aktionen möglich) |
+| [ ] | Kompakter Plan bei vielen Stopps | Insel bleibt zwischen Kopf und Suchleiste, scrollt innen | iPhone-Bild 14.12.: Insel deckt Reise-/Tag-Kapsel und reicht bis zur Suche | prüfen mit neuen Simulator-Bildern |
+| [ ] | Erneut auf Reiter tippen (Profil, Chats) | Profil zurück auf „Meine“, nach oben; Chats nur in der Übersicht | Apple-Standard (Stapel zurück, nach oben) | offen (Profil-/Chat-Bereich) |
+| [ ] | ÖPNV: Teilschritt navigieren (02 › 2.9) | „Route“ je Teilschritt öffnet die Vorschau | fehlt | offen |
+| [ ] | Wischen zwischen Hauptseiten (01 › 1.8) | ←/→ wechselt die Seite | TabView kann es nicht | Frage in `OFFENE-FRAGEN.md` |
