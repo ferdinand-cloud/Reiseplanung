@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import FirebaseFirestore
 import YovamoKern
 
 /// Ort aus dem Tagesplan als Bereich von unten (Vorbild Ortskarte/Ort-Detail):
@@ -265,16 +266,32 @@ struct OrtInhalt: View {
         }
     }
 
-    /// Stopp entfernen (bleibt als gemerkter Ort, nichts wird gelöscht), dann Wegpunkt in die Etappe mit dem kleinsten Umweg
+    /// Stopp entfernen, dann Wegpunkt in die Etappe mit dem kleinsten Umweg. Wie Web `stopToVia` (Ferdinand 16.12.2026):
+    /// ein Unterort oder ein leerer Ort (keine Notiz, keine Fotos, keine eigene Bewertung, keine Kommentare;
+    /// Suchtreffer oder ohne Beschreibung) wird danach gelöscht, sonst bleibt er als gemerkter Ort.
     private func nurAlsWegpunkt(tag k: String, lage q: Lage) {
         guard let m = bearbeiter else { return }
+        let id = ort.id
         Task {
-            if let f = await m.aendern(.stoppEntfernen(ort: ort.id)) { meldung = f; return }
+            let leer = await ortLeer(m)
+            if let f = await m.aendern(.stoppEntfernen(ort: id)) { meldung = f; return }
             guard let r = m.reise, let w = r.besteEtappe(fuer: q, tag: k),
                   let a = WegVorschlaege.pfad(w).first, let b = WegVorschlaege.pfad(w).last else { return }
             meldung = await m.aendern(.wegpunkte(tag: k, nach: w.nach.id, punkte: Reise.wegpunktEinfuegen(q, in: w.wegpunkte, von: a, nach: b)))
+            if meldung == nil, leer { meldung = await m.aendern(.gemerkt(.loeschen(ort: id))) }
             if meldung == nil { schliessen() }
         }
+    }
+
+    /// Web: `p.of || (bare && (p.k === "spot" || !p.note))`
+    private func ortLeer(_ m: ReiseModell) async -> Bool {
+        if ort.unterortVon != nil { return true }
+        guard let r = m.reise else { return false }
+        let beschreibung = ort.roh["note"]?.text ?? ""
+        guard ort.art == "spot" || beschreibung.isEmpty else { return false }
+        guard r.notiz(ort.id) == nil, r.fotos(ort.id).isEmpty,
+              r.bewertung(ort.id, von: m.ich, besitzer: m.personen.besitzer) == 0 else { return false }
+        return await OrtKommentarModell.keine(reise: r.id, ort: ort.id)
     }
 
     private func speichern(_ a: ReiseAenderung) {
@@ -588,5 +605,20 @@ struct OrtEmpfehlungenInsel: View {
         }
         .buttonStyle(.plain)
         .allowsHitTesting(!liste.isEmpty)   // nicht .disabled: das blasst die Zeile aus (Web zeigt sie normal)
+    }
+}
+
+extension OrtKommentarModell {
+    /// Ob es an einem Ort keine Kommentare gibt (`comments` und `pcomments`, je höchstens einer gelesen).
+    /// Ohne Firebase oder bei Fehler `false`, damit nichts gelöscht wird, was Kommentare haben könnte.
+    static func keine(reise: String, ort: String) async -> Bool {
+        guard FirebaseStart.an else { return false }
+        let db = Firestore.firestore()
+        for col in ["comments", "pcomments"] {
+            guard let q = try? await db.collection("trips").document(reise).collection(col)
+                .whereField("pid", isEqualTo: ort).limit(to: 1).getDocuments() else { return false }
+            if !q.documents.isEmpty { return false }
+        }
+        return true
     }
 }

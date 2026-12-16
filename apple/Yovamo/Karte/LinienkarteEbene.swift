@@ -10,7 +10,7 @@ import CoreLocation
 // Lizenz: Linienkarte ist eine ODbL-Ableitung von OpenStreetMap → Hinweis „© OpenStreetMap“ steht schon unten links.
 @MainActor
 final class LinienkarteEbene {
-    static let basis = "https://raw.githubusercontent.com/ferdinand-cloud/Reiseplanung/linienkarte/"
+    nonisolated static let basis = "https://raw.githubusercontent.com/ferdinand-cloud/Reiseplanung/linienkarte/"
     private struct Land { let id: String; let bb: [Double] }
     private var laender: [Land]?
     private var laedt = false
@@ -67,21 +67,53 @@ final class LinienkarteEbene {
     }
 
     private func indexLaden(_ m: MLNMapView, an: Bool, unter: String?) {
-        guard !laedt, let url = URL(string: Self.basis + "index.json") else { return }
+        guard !laedt else { return }
         laedt = true
         Task { [weak self, weak m] in
-            var liste: [Land] = []
-            if let antwort = try? await URLSession.shared.data(from: url), (antwort.1 as? HTTPURLResponse)?.statusCode == 200,
-               let j = (try? JSONSerialization.jsonObject(with: antwort.0)) as? [String: Any], let l = j["l"] as? [[String: Any]] {
-                liste = l.compactMap { e in
-                    guard let id = e["id"] as? String, let bb = e["bb"] as? [Double] else { return nil }
-                    return Land(id: id, bb: bb)
-                }
-            }
+            let liste = await Self.index().map { Land(id: $0.id, bb: $0.bb) }
             guard let self else { return }
             self.laender = liste
             self.laedt = false
             if let m { self.abgleichen(m, an: an, unter: unter, aus: self.aus) }
+        }
+    }
+
+    // MARK: Offline (Ferdinand 16.12.2026: ÖPNV auch in der Offline-Karte)
+
+    /// Eintrag aus index.json: Land, Rechteck, Größe in Bytes, Stand
+    nonisolated struct IndexEintrag: Sendable { let id: String; let name: String; let bb: [Double]; let bytes: Int; let am: String }
+
+    /// Ordner der geladenen Länder-Dateien (bleibt, bis die letzte Offline-Karte, die sie braucht, gelöscht ist)
+    nonisolated static var ordner: URL? {
+        guard let a = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        let u = a.appendingPathComponent("linienkarte", isDirectory: true)
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
+    }
+
+    /// Geladene Länder-Datei, falls vorhanden
+    nonisolated static func lokal(_ id: String) -> URL? {
+        guard let u = ordner?.appendingPathComponent(id + ".pmtiles"), FileManager.default.fileExists(atPath: u.path) else { return nil }
+        return u
+    }
+
+    /// index.json aus dem Netz; die letzte gute Antwort liegt im Ordner, damit die Linien auch ohne Netz erscheinen
+    nonisolated static func index() async -> [IndexEintrag] {
+        let kopie = ordner?.appendingPathComponent("index.json")
+        var daten: Data?
+        if let url = URL(string: basis + "index.json"), let a = try? await URLSession.shared.data(from: url),
+           (a.1 as? HTTPURLResponse)?.statusCode == 200 {
+            daten = a.0
+            if let kopie { try? a.0.write(to: kopie) }
+        } else if let kopie {
+            daten = try? Data(contentsOf: kopie)
+        }
+        guard let d = daten, let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any],
+              let l = j["l"] as? [[String: Any]] else { return [] }
+        return l.compactMap { e in
+            guard let id = e["id"] as? String, let bb = e["bb"] as? [Double] else { return nil }
+            return IndexEintrag(id: id, name: e["n"] as? String ?? id, bb: bb,
+                                bytes: (e["b"] as? NSNumber)?.intValue ?? 0, am: e["at"] as? String ?? "")
         }
     }
 
@@ -109,7 +141,9 @@ final class LinienkarteEbene {
     }
 
     private func anlegen(_ stil: MLNStyle, _ id: String, unter: String?) {
-        guard let url = URL(string: "pmtiles://" + Self.basis + id + ".pmtiles") else { return }
+        // geladene Länder-Datei der Offline-Karte zuerst (MapLibre liest „pmtiles://file://…“), sonst aus dem Netz
+        let adresse = Self.lokal(id).map { $0.absoluteString } ?? (Self.basis + id + ".pmtiles")
+        guard let url = URL(string: "pmtiles://" + adresse) else { return }
         let q: MLNSource
         if let da = stil.source(withIdentifier: "lk-\(id)") {
             q = da

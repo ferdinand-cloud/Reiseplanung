@@ -5,7 +5,9 @@ import YovamoKern
 // Zuständig: Haupt-Thread (Karte). Offline-Karte je Reise wie Web 05-export-offline.js `offStart`/`offStop`/`offDel`/`offHTML`.
 // Nativ lädt MapLibre die Kacheln, Schriften und Symbole des Kartenstils als Offline-Paket (MLNOfflineStorage) in seine
 // Datenbank; die Karte nimmt sie ohne Netz von dort, auch wenn sie den Stil sonst als JSON setzt (gleiche Adressen).
-// Abweichung zur Web-App: die ÖPNV-Linien (Linienkarte, PMTiles) kommen nicht mit, sie brauchen weiter Internet.
+// ÖPNV wie Web (Ferdinand 16.12.2026): die Länder-Dateien der Linienkarte (PMTiles, Linien + Haltestellen), die das Gebiet
+// berühren, werden ganz aufs Gerät geladen (LinienkarteEbene liest sie dann als pmtiles://file://…), Bezirke der Ziele
+// werden neu geholt und gespeichert. Verbindungen (Transitous) und Leihrad-Stand brauchen weiter Internet.
 
 /// Offline-Pakete aller Reisen auf diesem Gerät
 @MainActor @Observable
@@ -26,6 +28,25 @@ final class OfflineKarten {
     }
 
     private(set) var staende: [String: Stand] = [:]
+
+    /// ÖPNV-Teil je Reise (Linienkarte-Länder + Bezirke)
+    struct OepnvStand: Equatable {
+        var laeuft = false
+        var laender: [String] = []
+        var bytes = 0
+        var fehler = false
+    }
+    private(set) var oepnv: [String: OepnvStand] = [:]
+    /// Reise → geladene Länder (im Gerät gemerkt, damit Löschen nur nicht mehr gebrauchte Dateien entfernt)
+    private var laenderJeReise: [String: [String]] {
+        get { UserDefaults.standard.dictionary(forKey: "rp-offlk") as? [String: [String]] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "rp-offlk") }
+    }
+    /// Stand (index.json `at`) je geladener Länder-Datei
+    private var dateiStand: [String: String] {
+        get { UserDefaults.standard.dictionary(forKey: "rp-offlk-at") as? [String: String] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "rp-offlk-at") }
+    }
     @ObservationIgnored private var packs: [String: MLNOfflinePack] = [:]
     @ObservationIgnored private var beobachter: [NSObjectProtocol] = []
     @ObservationIgnored private var packsBeobachtung: NSKeyValueObservation?
@@ -63,6 +84,10 @@ final class OfflineKarten {
         guard let g = reise.offlineGebiet, staende[reise.id]?.laeuft != true else { return }
         let id = reise.id, name = reise.name
         staende[id] = Stand(laeuft: true, gesamt: g.kacheln, bisZoom: g.bisZoom, name: name)
+        oepnvLaden(id: id, gebiet: g, ziele: reise.ziele.compactMap { z in
+            guard let la = z.breite, let lo = z.laenge else { return nil }
+            return (z.name, la, lo)
+        })
         if let alt = packs.removeValue(forKey: id) {
             alt.suspend()
             MLNOfflineStorage.shared.removePack(alt) { @Sendable _ in
@@ -103,9 +128,77 @@ final class OfflineKarten {
     /// Löschen (Web `offDel`)
     func loeschen(_ reiseId: String) {
         staende[reiseId] = nil
+        oepnvLoeschen(reiseId)
         guard let p = packs.removeValue(forKey: reiseId) else { return }
         p.suspend()
         MLNOfflineStorage.shared.removePack(p, withCompletionHandler: nil)
+    }
+
+    // MARK: ÖPNV offline
+
+    /// Länder-Dateien der Linienkarte im Gebiet laden (nur neu, wenn sich ihr Stand geändert hat), dann Bezirke je Ziel
+    private func oepnvLaden(id: String, gebiet g: OfflineGebiet, ziele: [(String, Double, Double)]) {
+        guard oepnv[id]?.laeuft != true else { return }
+        oepnv[id] = OepnvStand(laeuft: true)
+        Task {
+            let index = await LinienkarteEbene.index().filter { g.schneidet($0.bb) }
+            var ok = true
+            for e in index {
+                guard oepnv[id]?.laeuft == true else { return }   // abgebrochen/gelöscht
+                if LinienkarteEbene.lokal(e.id) == nil || dateiStand[e.id] != e.am {
+                    if await Self.datei(e.id) { dateiStand[e.id] = e.am } else { ok = false; continue }
+                }
+                oepnv[id]?.laender.append(e.name)
+                oepnv[id]?.bytes += e.bytes
+            }
+            var gemerkt = laenderJeReise
+            gemerkt[id] = index.map(\.id).filter { LinienkarteEbene.lokal($0) != nil }
+            laenderJeReise = gemerkt
+            for z in ziele {
+                guard oepnv[id]?.laeuft == true else { return }
+                _ = await BezirkeModell.vorladen(schluessel: BezirkeModell.schluessel(z.0, z.1, z.2), la: z.1, lo: z.2)
+            }
+            oepnv[id]?.laeuft = false
+            oepnv[id]?.fehler = !ok
+        }
+    }
+
+    /// Eine Länder-Datei herunterladen und in den Ordner legen (erst fertig geladen ersetzen)
+    nonisolated private static func datei(_ land: String) async -> Bool {
+        guard let von = URL(string: LinienkarteEbene.basis + land + ".pmtiles"), let ordner = LinienkarteEbene.ordner,
+              let geladen = try? await URLSession.shared.download(from: von),
+              (geladen.1 as? HTTPURLResponse)?.statusCode == 200 else { return false }
+        let tmp = geladen.0
+        let ziel = ordner.appendingPathComponent(land + ".pmtiles")
+        try? FileManager.default.removeItem(at: ziel)
+        return (try? FileManager.default.moveItem(at: tmp, to: ziel)) != nil
+    }
+
+    /// Länder-Dateien entfernen, die keine andere Offline-Karte mehr braucht
+    private func oepnvLoeschen(_ reiseId: String) {
+        oepnv[reiseId] = nil
+        var gemerkt = laenderJeReise
+        let weg = gemerkt.removeValue(forKey: reiseId) ?? []
+        laenderJeReise = gemerkt
+        let gebraucht = Set(gemerkt.values.flatMap { $0 })
+        var st = dateiStand
+        for l in weg where !gebraucht.contains(l) {
+            if let u = LinienkarteEbene.lokal(l) { try? FileManager.default.removeItem(at: u) }
+            st[l] = nil
+        }
+        dateiStand = st
+    }
+
+    /// Zeile unter dem Kartenstand: ÖPNV-Teil
+    func oepnvText(_ reiseId: String) -> String? {
+        guard let o = oepnv[reiseId] else {
+            let l = laenderJeReise[reiseId] ?? []
+            return l.isEmpty ? nil : "ÖPNV-Linien und Haltestellen gespeichert"
+        }
+        if o.laeuft { return "Lädt ÖPNV-Linien, Haltestellen und Bezirke …" }
+        if o.laender.isEmpty { return o.fehler ? "ÖPNV konnte nicht geladen werden" : "Keine ÖPNV-Linienkarte für dieses Gebiet" }
+        let mb = String(format: "%.1f", Double(o.bytes) / 1e6).replacingOccurrences(of: ".", with: ",")
+        return "ÖPNV \(o.laender.joined(separator: ", ")) · \(mb) MB" + (o.fehler ? " · nicht alles geladen" : "")
     }
 
     // MARK: intern
@@ -196,6 +289,9 @@ struct OfflineKarteAbschnitt: View {
                 Text(s?.text(gebiet: g) ?? OfflineKarten.Stand.leer(g))
                     .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
                     .contentTransition(.numericText())
+                if let o = karten.oepnvText(reise.id) {
+                    Text(o).font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                }
                 if s?.laeuft == true {
                     ProgressView(value: Double(s?.fertig ?? 0), total: Double(max(s?.gesamt ?? 1, 1)))
                         .padding(.top, 4)
@@ -213,7 +309,7 @@ struct OfflineKarteAbschnitt: View {
         } header: {
             Text("Offline")
         } footer: {
-            Text("Ohne Netz gehen Plan, GPS-Standort, Fotospots und Fotos weiter; Fotos werden hochgeladen, sobald wieder Internet da ist. ÖPNV-Linien und Wege brauchen Internet. Die Karte lädt weiter, solange die App offen ist.")
+            Text("Ohne Netz gehen Plan, GPS-Standort, Fotospots und Fotos weiter; Fotos werden hochgeladen, sobald wieder Internet da ist. ÖPNV-Linien, Haltestellen und Bezirke kommen mit; Verbindungen und Wege brauchen Internet. Die Karte lädt weiter, solange die App offen ist.")
         }
         .confirmationDialog("Offline-Karte löschen?", isPresented: $loeschenFrage, titleVisibility: .visible) {
             Button("Löschen", role: .destructive) { karten.loeschen(reise.id) }
@@ -230,7 +326,8 @@ struct OfflineKarteZeile<Symbol: View>: View {
 
     var body: some View {
         let s = karten.stand(reise.id), g = reise.offlineGebiet
-        let unter = s.map { $0.text(gebiet: g) } ?? "Karte und Orte ohne Netz"
+        let unter = (s.map { $0.text(gebiet: g) } ?? "Karte, Orte und ÖPNV ohne Netz")
+            + (karten.oepnvText(reise.id).map { "\n" + $0 } ?? "")
         if let s, s.laeuft || s.am != nil {
             Menu {
                 if s.laeuft {

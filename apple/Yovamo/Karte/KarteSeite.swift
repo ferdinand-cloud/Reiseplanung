@@ -182,7 +182,7 @@ struct KarteSeite: View {
     /// Bezirke des Reiseziels nahe der Kartenmitte (Web destNeed("nb") für DEST)
     func bezirkeLaden(immer: Bool = false) {
         guard immer || bezirkeZeigen || !bezirkHervor.isEmpty, let z = naechstesZiel() else { return }
-        bezirkeModell.laden(schluessel: "\(z.0)|\(Int(z.1 * 100))|\(Int(z.2 * 100))", la: z.1, lo: z.2)
+        bezirkeModell.laden(schluessel: BezirkeModell.schluessel(z.0, z.1, z.2), la: z.1, lo: z.2)
     }
 
     /// Leihräder am Ziel nahe der Kartenmitte (Web cbLoad mit DEST)

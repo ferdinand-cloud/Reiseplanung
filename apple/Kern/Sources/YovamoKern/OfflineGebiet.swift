@@ -44,6 +44,13 @@ public struct OfflineGebiet: Equatable, Sendable {
         return Int(floor((1 - log(tan(r) + 1 / cos(r)) / .pi) / 2 * pow(2, Double(z))))
     }
 
+    /// Ob ein Rechteck `[west, süd, ost, nord]` (Linienkarte index.json `bb`) das Gebiet berührt:
+    /// diese Länder-Datei kommt mit in die Offline-Karte (ÖPNV-Linien und Haltestellen, Ferdinand 16.12.2026)
+    public func schneidet(_ bb: [Double]) -> Bool {
+        guard bb.count == 4 else { return false }
+        return !(bb[0] > ost || bb[2] < west || bb[1] > nord || bb[3] < sued)
+    }
+
     /// Geschätzte Größe wie Web: ca. 0,05 MB je Kachel, mindestens 1 MB
     public var megabyte: Int { max(1, Int((Double(kacheln) * 0.05).rounded())) }
 }
