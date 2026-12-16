@@ -18,7 +18,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Im Chat schicken | Freundeliste mit Suche | `06` · dcsendto · C | ✅ |
 | Mehr | Melden (Grund), Blockieren | `06` · dcmore/dcrepgo · C | ✅ |
 | Text am Vorschlag | Notiz + „n empfehlen das“ in 2 Zeilen; **mehr anzeigen** klappt Kommentare und Notizen/Bewertungen der anderen auf; Kategorie · Adresse · „3,0 km vom Reiseziel“ (gewählte Reise, ab 2 km) | `06` · dcTxtHTML/dcx/dcInfoHTML · C | ✅ `VorschlagKarte` (16.12.) |
-| Vollbild | Beitrag im Vollbild, Fotos wischen, ‹ ›, Kommentare, Auf der Karte, Zu Gemerkt, im Chat antworten | `07` · dcfs/dcFull/dcv* · C | ✅ (Vollbild) prüfen Einzelknöpfe |
+| Vollbild | Beitrag im Vollbild, Fotos wischen, ‹ ›; rechts **Herz (Gefällt mir, Zahl)**, Kommentare, Im Chat schicken, **Merken** (immer sichtbar, gefüllt = gemerkt), Auf der Karte (seit v1138, Ferdinand 16.12. Variante B; gilt auch für Profil-Fotos) | `07` · dcfs/dcFull/dcv* · C | ✅ (Vollbild) prüfen Einzelknöpfe |
 | Video | Ton an/aus, Tipp = Pause | `06` · dcvsnd/dcvtap · C | ➖ Videos gibt es nur in den Web-Beispielen („Beispiele einblenden“, dcDemo); echte Beiträge haben kein Video |
 | Herunterziehen | aktualisieren (zieht auch auf Fotos) | `06` · T | ✅ `EntdeckenSeite` (.refreshable, fragt öffentliche Empfehlungen neu ab; Freunde laufen live) |
 | Wo / Quelle / Kategorie | Auswahl-Menüs | `06` · dcscopeset/dcsrc/dccat · C | ✅ Wo wie `scopeBtns("dc")`: Inspiration + laufende/kommende Reisen direkt, Knöpfe Ziele · Vergangene Reisen · Beobachtete Reisen (gewählte rechts, sonst Anzahl) öffnen je einen Bereich von unten mit Suche und Liste wie `scopePop` (`WoAuswahlBlatt`, Ferdinand 16.12.) |

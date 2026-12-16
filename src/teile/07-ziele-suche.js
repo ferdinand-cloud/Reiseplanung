@@ -818,9 +818,11 @@ var DCV = null;
 function dcvMeta(){
   var r = DCV && DC.byKey[DCV.key]; if(!r) return "";
   var cm = r.cm || [], inT = dcHas(r, dcTgt()), h = "<div class=\"pv-side\">";
+  // Gefällt mir und Merken wie im Entdecken-Reel (Ferdinand 16.12.2026, Profil-Foto Vorschlag B)
+  if(r.la){ var s = spotOf(r); h += "<button type=\"button\" class=\"pvi dcv-lk"+(s.me ? " on" : "")+"\" data-act=\"dcvlike\" aria-pressed=\""+!!s.me+"\" aria-label=\"Gefällt mir\">"+pvSV("like", s.me ? "currentColor" : "")+"<span>"+(s.likes ? dcCnt(s.likes) : "")+"</span></button>"; }
   h += "<button type=\"button\" class=\"pvi"+(DCV.cm?" on":"")+"\" data-act=\"dcvcm\" aria-expanded=\""+DCV.cm+"\" aria-label=\"Kommentare\">"+pvSV("cm")+"<span>"+(cm.length || "")+"</span></button>";
   if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvsend\" aria-label=\"Im Chat schicken\">"+pvSV("send")+"</button>";
-  if(!inT && !isRO()) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvwish\" aria-label=\"Zu Gemerkt\">"+pvSV("save")+"</button>";
+  if(!isRO()) h += "<button type=\"button\" class=\"pvi"+(inT ? " on" : "")+"\" data-act=\"dcvwish\" aria-pressed=\""+!!inT+"\" aria-label=\""+(inT ? "Gemerkt – tippen zum Entfernen" : "Merken")+"\">"+pvSV("save", inT ? "currentColor" : "")+"</button>";
   if(r.la) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvmap\" aria-label=\"Auf der Karte zeigen\">"+pvSV("map")+"</button>";
   h += "</div>";
   if(DCV.cm){
