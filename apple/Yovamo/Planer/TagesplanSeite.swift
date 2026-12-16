@@ -32,6 +32,8 @@ struct TagesplanSeite: View {
     @State private var offeneGruppen: Set<String> = []
     /// Gruppe im Chat schicken (Web grpshare am Gruppenkopf)
     @State private var gruppeSenden: OrtsGruppe?
+    /// Tag im Chat schicken (Web `dayshare` im ⋯ des Tages)
+    @State private var tagSenden = false
     /// Gemeinsam mit dem kompakten Plan der Karte (Web dayMoreItems: rtoggle/legHid, legsList rp-legs)
     @AppStorage("karte.routeAus") private var routeAus = ""
     @AppStorage("karte.wegeAus") private var wegeAus = false
@@ -166,6 +168,11 @@ struct TagesplanSeite: View {
             GruppeEinplanenBlatt(reise: reise, gruppe: g, tag: tag) { a, k in
                 reiseAendern(a, modell, frage: $frage, meldung: $meldung)
                 if k != tag { withAnimation(.smooth) { tag = k } }
+            }
+        }
+        .sheet(isPresented: $tagSenden) {
+            if let x = ChatTeilen.tagNachricht(reise, tag: tag) {
+                AnChatSenden(uid: modell?.ich ?? "", nachricht: x.nachricht, vorschau: x.vorschau)
             }
         }
         .sheet(item: $gruppeSenden) { g in
@@ -417,6 +424,11 @@ struct TagesplanSeite: View {
             }
             Button { withAnimation(.smooth) { wegeAus.toggle() } } label: {
                 Label(wegeAus ? "Wege zwischen den Orten zeigen" : "Wege ausblenden", systemImage: "figure.walk")
+            }
+            if !beobachter, !(modell?.ich ?? "").isEmpty, !reise.echteStopps(tag).isEmpty {
+                Divider()
+                Button { tagSenden = true } label: { Label("Tag im Chat schicken", systemImage: "paperplane") }
+                    .disabled(ChatTeilen.tagNachricht(reise, tag: tag) == nil)
             }
         } label: { Image(systemName: "ellipsis") }
         .accessibilityLabel("Tag bearbeiten")

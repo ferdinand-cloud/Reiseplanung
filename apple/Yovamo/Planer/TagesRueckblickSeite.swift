@@ -383,19 +383,42 @@ private struct RueckblickInhalt: View {
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
-    /// „Momente“ (`.rc-mo`): drei Spalten, jedes fünfte Foto groß
+    /// „Momente“ (`.rc-mo`): Mosaik aus drei Spalten, abwechselnd ein großes Foto (2×2) mit zwei kleinen daneben
+    /// und eine Reihe aus drei kleinen (Web: jedes fünfte Foto groß, dichtes Raster)
     private var momente: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
-            ForEach(alleFotos, id: \.self) { f in
-                Button { foto(alleFotos, f) } label: {
-                    Color(hex: 0x1A1F28).frame(height: 110)
-                        .overlay(FotoFlaeche(quelle: .reise(reise: reise.id, foto: f), kante: 150))
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .contentShape(Rectangle())
+        let f = alleFotos
+        let gruppen = stride(from: 0, to: f.count, by: 3).map { Array(f[$0..<min($0 + 3, f.count)]) }
+        return VStack(spacing: 6) {
+            ForEach(Array(gruppen.enumerated()), id: \.offset) { i, g in
+                if i.isMultiple(of: 2) && g.count == 3 {
+                    // große Kachel = zwei Spalten breit und zwei Reihen hoch
+                    GeometryReader { geo in
+                        let w = (geo.size.width - 12) / 3
+                        HStack(spacing: 6) {
+                            kachel(g[0], hoehe: 226).frame(width: 2 * w + 6)
+                            VStack(spacing: 6) { kachel(g[1], hoehe: 110); kachel(g[2], hoehe: 110) }
+                                .frame(width: w)
+                        }
+                    }
+                    .frame(height: 226)
+                } else {
+                    HStack(spacing: 6) {
+                        ForEach(g, id: \.self) { kachel($0, hoehe: 110).frame(maxWidth: .infinity) }
+                        ForEach(0..<(3 - g.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 110) }
+                    }
                 }
-                .buttonStyle(.plain)
             }
         }
+    }
+
+    private func kachel(_ foto: String, hoehe: CGFloat) -> some View {
+        Button { self.foto(alleFotos, foto) } label: {
+            Color(hex: 0x1A1F28).frame(height: hoehe)
+                .overlay(FotoFlaeche(quelle: .reise(reise: reise.id, foto: foto), kante: hoehe > 150 ? 300 : 150))
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// Tagebuch als Zitat (`.rc-quote`) mit großem Anführungszeichen in Tagesfarbe

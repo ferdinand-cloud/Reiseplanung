@@ -97,7 +97,7 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Einstellungen › App und Karte: Erscheinungsbild Auto/Hell/Dunkel fehlte, Reihenfolge; Privatsphäre: Story-Fußzeile, Text „In der Suche auffindbar“ wie Web | s-app, s-priv | fotos-profil |
 | [x] | Einstellungen › Mitteilungen: Liste „Was du bekommst“ je Art fehlte; Hinweis oben bei neuer Mitteilung (frToast) fehlte; Konto-Zeilen mit Symbolen wie Web | ntKindsHTML, ntkRender, ntAdd | fotos-profil |
 | [x] | App und Karte: Entfernungen Kilometer/Meilen, Navigation in 3D, Karte in Fahrtrichtung drehen | s-app MAPSETS | fotos-profil |
-| [ ] | App und Karte: „3D beim Hineinzoomen“ (Karte kippt nah ran) – braucht Zoom-Beobachtung in der Karte | v3d | Haupt |
+| [x] | App und Karte: „3D beim Hineinzoomen“ (Karte kippt nach Finger-Zoom ab Zoom 15) | v3d | fotos-profil (MapLibreKarte-Koordinator) |
 | [x] | Einstellungen: kleine Titel statt große; Profilbild entfernen ohne Rückfrage; „Standort teilen“ fehlte in Privatsphäre | s-konto/s-priv | fotos-profil |
 | [x] | Mitteilungen: „Alle als gelesen“/„Alle entfernen“ als Knöpfe unter der Liste statt ⋯ oben | ntread/ntclear | fotos-profil |
 | [x] | Mitteilungen: Kommentar/Gefällt mir öffneten nur die Reise – jetzt Ort bzw. Foto über den Mitteilungen | ntOpen › openJPop | fotos-profil |
@@ -134,5 +134,6 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Neue Reise: Schalter „gemerkte Orte übernehmen“ fehlte | `nwzt` | `NeueReiseBlatt` |
 | [x] | Tagesplan: Flug-Zeile ohne Städte/Landung/Buchung, Knopf „Weg vom Flughafen zur Unterkunft“ fehlte | `flRow`, `flhotel` | `TagesplanSeite.flugZeile` |
 | [x] | Gemerkt › Einplanen öffnete „Auf welchen Tag verschieben?“ (Liste) | „„Name“ einplanen“: Tag-Kapseln, Ans Ende, Dazwischen, Als Alternative | `EinplanenBlatt` (Ortskarte der Karte einhängen = Haupt) |
+| [x] | ⋯ des Tages: „Tag im Chat schicken“ fehlte | `dayshare` | Kern `ChatTeilen.tagNachricht` (+Tests) |
 | [ ] | Plan bei „Alle Tage“ zeigte Tag 1 statt Übersicht aller Tage | `renderAllDays` | `AlleTageSeite` gebaut; Einhängen in `KartenTeile` (Bereich Plan, `seite.aktuellerTag == nil`) = Haupt |
 | [ ] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | braucht Haupt (`Hauptseiten`/`KarteSeite`), an Koordinator gemeldet |
