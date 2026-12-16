@@ -23,6 +23,8 @@ struct MarkierterPunktBlatt: View {
     @State private var name: String?
     @State private var adresse = ""
     @State private var sucht = true
+    /// Ohne Netz (Web lpPt.off): „Offline – Adresse folgt mit Internet“
+    @State private var offline = false
     @State private var arbeitet = false
     @State private var fehler: String?
     @State private var fotosWaehlen = false
@@ -32,7 +34,7 @@ struct MarkierterPunktBlatt: View {
 
     private var reise: Reise? { modell.reise }
     private var tagDaten: Tag? { tag.flatMap { k in reise?.tage.first { $0.schluessel == k } } }
-    private var titel: String { name ?? (adresse.isEmpty ? "Unbenannter Ort" : adresse) }
+    private var titel: String { name ?? (adresse.isEmpty ? (offline ? "Offline – Adresse folgt mit Internet" : "Unbenannter Ort") : adresse) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -115,8 +117,14 @@ struct MarkierterPunktBlatt: View {
 
     private func adresseSuchen() async {
         defer { sucht = false }
-        let p = try? await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: punkt.breite, longitude: punkt.laenge),
-                                                               preferredLocale: Locale(identifier: "de_DE")).first
+        let p: CLPlacemark?
+        do {
+            p = try await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: punkt.breite, longitude: punkt.laenge),
+                                                              preferredLocale: Locale(identifier: "de_DE")).first
+        } catch {
+            offline = (error as? CLError)?.code == .network
+            return
+        }
         guard let p else { return }
         let strasse = [p.thoroughfare, p.subThoroughfare].compactMap { $0 }.joined(separator: " ")
         adresse = [strasse, p.locality ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
