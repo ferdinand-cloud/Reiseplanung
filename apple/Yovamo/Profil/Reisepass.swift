@@ -439,6 +439,15 @@ private struct WeltKarteFlaeche: View {
         return i
     }
 
+    /// Länder-Flächen wie Web `wmLandGeo`: bereist = Länder der Ziele und erledigten Orte, geplant = Länder geplanter Reisen ohne Besuch
+    private var laender: KartenLaender? {
+        guard let k = LaenderDienst.shared.karte else { return nil }
+        var b = Set<String>(), g = Set<String>()
+        for q in welt.staedte + welt.besucht { if let cc = k.land(breite: q.breite, laenge: q.laenge) { b.insert(cc) } }
+        for q in welt.geplant { if let cc = k.land(breite: q.breite, laenge: q.laenge), !b.contains(cc) { g.insert(cc) } }
+        return KartenLaender(besucht: b, geplant: g)
+    }
+
     var body: some View {
         let r = reisen
         MapLibreKarte(inhalt: inhalt, steuerung: steuerung,
@@ -448,7 +457,8 @@ private struct WeltKarteFlaeche: View {
                           let id = mk.id.split(separator: "|").dropFirst().first.map(String.init)
                           withAnimation(.smooth(duration: 0.3)) { gewaehlt = gewaehlt == id ? nil : id }
                       },
-                      kippenAus: true)
+                      kippenAus: true,
+                      laender: laender)
             .task(id: r.count) {
                 let alle = r.values.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
                 let mitte = alle.isEmpty ? CLLocationCoordinate2D(latitude: 48, longitude: 10)

@@ -24,7 +24,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Neue Reise / Reise nachtragen | 04 › 4.3 / 4.7 | `09` · pfnew/rnopen · G | ✅ |
 | Reise-Kachel antippen | Reiseseite (Kachel wächst) | `09` · pfopen · G | ✅ |
 | Dein Reisejahr | Story aller Reisen des Jahres | `09` · yrstory · C | ✅ `Rueckblick/JahresStory.swift` (Kern `JahresRueckblick` wie yrTrips/yrYear/yrSlides; Knopf unter der Weltkarte in Profil › Karte)
-| Weltkarte Vollbild | `09j` · wmfull/wmadd · C | ✅ `Profil/Reisepass.swift` EigeneWeltkarte: MapLibre-Globus, Glas-Kapsel Länder · Städte · Orte, Vollbild-Knopf (fullScreenCover), Legende, „+“ Neue/Vergangene Reise, Kacheln Tage unterwegs · ≈ km/mi · Flüge (WeltModell.summe = allStats), Länderliste mit Flaggen, Reise-Kreis antippen → „Reise öffnen“ |
+| Weltkarte Vollbild | `09j` · wmfull/wmadd · C | ✅ `Profil/Reisepass.swift` EigeneWeltkarte: MapLibre-Globus, Glas-Kapsel Länder · Städte · Orte, Vollbild-Knopf (fullScreenCover), Legende, „+“ Neue/Vergangene Reise, Kacheln Tage unterwegs · ≈ km/mi · Flüge (WeltModell.summe = allStats), Länderliste mit Flaggen, Reisen als Fotokreise mit Titelbild, bereiste Länder grün und geplante gestrichelt (KartenLaender), Reise-Kreis antippen → „Reise öffnen“ |
 | Herunterziehen | aktualisieren | `08` · C | ➖ nicht nötig: Profil, Reisen und Beiträge kommen live (Firestore-Beobachter), geprüft 14.12. |
 | Nicht angemeldet | „Anmelden“ | `09` · C | ✅ |
 
