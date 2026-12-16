@@ -142,6 +142,29 @@ struct ReisePlanTests {
         #expect(a.count == 2)
     }
 
+    /// Web `dayLegs`: erledigte Stopps bekommen keinen Weg, der nächste offene Stopp schon (vom erledigten aus);
+    /// liegt ein erledigter zwischen zwei offenen, geht der Weg vom vorigen offenen Stopp
+    @Test func wegeMitErledigten() throws {
+        func zeilen(_ done: [String]) throws -> [String] {
+            let j = Self.json.replacingOccurrences(of: #""done":{}"#, with: #""done":{"# + done.map { #""\#($0)":1"# }.joined(separator: ",") + "}")
+            return try Reise(id: "t2", jsonText: j).planZeilen("2027-05-02").map { z in
+                switch z {
+                case .weg(let a, let b, _, _, _, let h): return (h ? "heim:" : "weg:") + a.id + ">" + b.id
+                case .stopp(let o, _): return o.id
+                case .platzhalter(let o, _): return o.id
+                case .unterkunftStart: return "start"
+                case .unterkunftEnde: return "ende"
+                case .flug: return "flug"
+                }
+            }
+        }
+        let a = try zeilen(["p1"])
+        #expect(a.filter { $0.hasPrefix("weg:") } == ["weg:p1>p3"])
+        let b = try zeilen(["p3"])
+        #expect(b.filter { $0.contains(">") }.map { String($0.split(separator: ">")[0]) }.last == "heim:p1")
+        #expect(!b.contains { $0.hasSuffix(">p3") })
+    }
+
     @Test func datum() {
         #expect(Datum.plus("2026-12-31", 1) == "2027-01-01")
         #expect(Datum.naechte("2027-05-01", "2027-05-05") == 4)
