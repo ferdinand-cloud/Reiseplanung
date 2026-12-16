@@ -994,16 +994,29 @@ private struct KartenBlaetterInnen: ViewModifier {
             .sheet(item: seite.blattBindung) { b in
                 blatt(b)
             }
+            // Reise-Menü › „Reise-Details“ (Beobachter, Web opentrip): Reiseseite als Wert-Link im Stapel der Karte
+            .navigationDestination(for: ReiseKopf.self) { k in ReiseAnsicht(kopf: k, uid: seite.uid) }
     }
 
     @ViewBuilder private func blatt(_ b: KartenBlatt) -> some View {
         switch b {
         case .reiseMenue:
-            ReiseMenueBlatt(uid: seite.uid, reisen: seite.reisen.reisen, aktuell: seite.aktuellerKopf,
-                            beobachter: seite.istBeobachter, vorschau: seite.vorschau != nil,
+            let imWelt = seite.weltBindung.wrappedValue, zielId = seite.zielAnsichtBindung.wrappedValue
+            ReiseMenueBlatt(uid: seite.uid, reisen: seite.reisen.reisen, aktuell: imWelt || zielId != nil ? nil : seite.aktuellerKopf,
+                            ziel: zielId, beobachter: seite.istBeobachter, vorschau: seite.vorschau != nil,
                             wechseln: { id in seite.gewaehlteIdBindung.wrappedValue = id; seite.weltBindung.wrappedValue = false },
                             welt: { seite.weltBindung.wrappedValue = true },
                             oeffnen: { w in seite.pfadBindung.wrappedValue.append(w) },
+                            details: { k in seite.pfadBindung.wrappedValue.append(k) },
+                            zielZeigen: { id in
+                                ZieleModell.shared.starten(uid: seite.uid)
+                                seite.weltBindung.wrappedValue = false
+                                seite.zielAnsichtBindung.wrappedValue = id
+                                seite.zielZeigen()
+                            },
+                            freundZeigen: { f in
+                                seite.fliegen(CLLocationCoordinate2D(latitude: f.breite, longitude: f.laenge), genau: f.genauigkeit == .genau)
+                            },
                             neueReise: { seite.blattBindung.wrappedValue = .neueReise })
         case .rueckblick:
             if let r = seite.reiseModell.reise {
