@@ -13910,9 +13910,11 @@ var DCV = null;
 function dcvMeta(){
   var r = DCV && DC.byKey[DCV.key]; if(!r) return "";
   var cm = r.cm || [], inT = dcHas(r, dcTgt()), h = "<div class=\"pv-side\">";
+  // Gefällt mir und Merken wie im Entdecken-Reel (Ferdinand 16.12.2026, Profil-Foto Vorschlag B)
+  if(r.la){ var s = spotOf(r); h += "<button type=\"button\" class=\"pvi dcv-lk"+(s.me ? " on" : "")+"\" data-act=\"dcvlike\" aria-pressed=\""+!!s.me+"\" aria-label=\"Gefällt mir\">"+pvSV("like", s.me ? "currentColor" : "")+"<span>"+(s.likes ? dcCnt(s.likes) : "")+"</span></button>"; }
   h += "<button type=\"button\" class=\"pvi"+(DCV.cm?" on":"")+"\" data-act=\"dcvcm\" aria-expanded=\""+DCV.cm+"\" aria-label=\"Kommentare\">"+pvSV("cm")+"<span>"+(cm.length || "")+"</span></button>";
   if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvsend\" aria-label=\"Im Chat schicken\">"+pvSV("send")+"</button>";
-  if(!inT && !isRO()) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvwish\" aria-label=\"Zu Gemerkt\">"+pvSV("save")+"</button>";
+  if(!isRO()) h += "<button type=\"button\" class=\"pvi"+(inT ? " on" : "")+"\" data-act=\"dcvwish\" aria-pressed=\""+!!inT+"\" aria-label=\""+(inT ? "Gemerkt – tippen zum Entfernen" : "Merken")+"\">"+pvSV("save", inT ? "currentColor" : "")+"</button>";
   if(r.la) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvmap\" aria-label=\"Auf der Karte zeigen\">"+pvSV("map")+"</button>";
   h += "</div>";
   if(DCV.cm){
@@ -34457,6 +34459,7 @@ document.addEventListener("click", function(e){
     case "rclbsend": var rph = rcLbPh(); if(rph) chPhSendMenu(rph, t); break;
     case "rclbsave": var rph2 = rcLbPh(); if(rph2) phSaveLib(rph2); break;
     case "dcvwish": if(DCV){ dcTake(DCV.key); dcvRefresh(); } break;
+    case "dcvlike": if(DCV){ spotLike(DC.byKey[DCV.key]); dcvRefresh(); } break;
     case "dcvmap": if(DCV){ var dvk = DCV.key; dcvClose(); var dvb = document.createElement("button"); dvb.type = "button"; dvb.hidden = true; dvb.setAttribute("data-act", "dcmap"); dvb.setAttribute("data-k", dvk); document.body.appendChild(dvb); dvb.click(); dvb.remove(); } break;
     case "dcvreply": var dvr = DCV && DC.byKey[DCV.key]; if(dvr && dvr.by){ dcvSendTo(dvr.by); } break;
     case "dcplan": var dk0 = t.getAttribute("data-k"); jpPopover("dc", t, "<div class=\"dc-dh\">Einplanen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"dcday\" data-k=\""+esc(dk0)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "dcplan"); break;

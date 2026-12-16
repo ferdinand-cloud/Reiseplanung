@@ -3080,6 +3080,12 @@ await test("Entdecken: Foto öffnet Vollbild mit allen Fotos, ohne Sichern", asy
   ok(await page.locator("#pvLayer .pv-slide").count()===2, "Nicht alle Fotos des Spots im Vollbild");
   ok(await page.locator("#pvLayer [data-act=dcvsave], #pvLayer [data-act=phsave]").count()===0, "Fotos von Freunden lassen sich herunterladen");
   ok(await page.locator("#pvLayer .pv-side [data-act=dcvcm]").count()===1, "Kommentare fehlen");
+  // Profil-Foto/Entdecken-Vollbild: Gefällt mir zuerst, Merken, Senden, Karte (Ferdinand 16.12.2026, Vorschlag B)
+  ok(await rp(`var b = [...document.querySelectorAll("#pvLayer .pv-side .pvi")].map(function(x){ return x.getAttribute("data-act"); }); b[0]==="dcvlike" && b.indexOf("dcvwish") > -1 && b.indexOf("dcvmap") > -1`),
+    "Vollbild ohne Herz/Merken/Karte: "+await rp(`[...document.querySelectorAll("#pvLayer .pv-side .pvi")].map(function(x){ return x.getAttribute("data-act"); }).join(",")`));
+  await rp(`spotOf(DC.byKey["u_anna/r1"]).demo = true; true`);
+  await page.tap("#pvLayer [data-act=dcvlike]"); await page.waitForTimeout(100);
+  ok(await rp(`var b = document.querySelector("#pvLayer [data-act=dcvlike]"); b.classList.contains("on") && b.getAttribute("aria-pressed")==="true"`), "Herz im Vollbild schaltet nicht");
   await shot("entdecken-vollbild");
   await page.keyboard.press("Escape"); await page.waitForTimeout(200);
   ok(await page.evaluate(() => { const L = document.getElementById("pvLayer"); return !L || L.hidden; }), "Vollbild schließt nicht");
