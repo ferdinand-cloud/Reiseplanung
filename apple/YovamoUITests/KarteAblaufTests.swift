@@ -110,6 +110,25 @@ final class KarteAblaufTests: XCTestCase {
         bild("plan-2-zu")
     }
 
+    /// Etappe aufklappen › Stern öffnet „Vorschläge auf dem Weg“ mit den Reitern wie Web (Gemerkt · Ziele · Freunde · Öffentlich)
+    @MainActor func testVorschlaegeAufDemWegReiter() {
+        starten()
+        let stopp = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch
+        XCTAssertTrue(stopp.waitForExistence(timeout: 5), "Tageslinie fehlt")
+        let etappe = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Etappe '")).firstMatch
+        XCTAssertTrue(tippen(stopp, bis: etappe, name: "vorschlaege-plan"), "Kompakter Plan mit Etappe öffnet nicht")
+        etappe.tap()
+        let stern = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vorschläge auf diesem Weg'")).firstMatch
+        XCTAssertTrue(stern.waitForExistence(timeout: 3), "Stern an der Fuß-Etappe fehlt")
+        bild("vorschlaege-0-etappe")
+        stern.tap()
+        XCTAssertTrue(app.staticTexts["Vorschläge auf dem Weg"].waitForExistence(timeout: 5), "Bereich „Vorschläge auf dem Weg“ öffnet nicht")
+        for r in ["Gemerkt", "Ziele", "Freunde", "Öffentlich"] {
+            XCTAssertTrue(app.buttons[r].exists, "Reiter „\(r)“ fehlt")
+        }
+        bild("vorschlaege-1-offen")
+    }
+
     /// Suche öffnen, Wegwischen schließt sie, die Karte ist danach bedienbar (Web WEG, BEWEGUNG Nr. 9)
     @MainActor func testSucheOeffnenWegwischen() {
         starten()
