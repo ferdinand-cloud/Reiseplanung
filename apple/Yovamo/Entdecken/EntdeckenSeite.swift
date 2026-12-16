@@ -162,6 +162,8 @@ struct EntdeckenSeite: View {
     @State private var aktuell: String?
     @State private var meldung: Meldung?
     @State private var blockZiel: BlockZiel?
+    /// erneutes Antippen des Reiters (Web tbHome → pageTop): Reel zurück zum ersten Vorschlag
+    @Environment(\.reiterNochmal) private var reiterNochmal
     private var sicherheit: Sicherheit { Sicherheit.shared }
 
     private var quelle: EntdeckenListe.Quelle { EntdeckenListe.Quelle(rawValue: quelleRoh) ?? .alle }
@@ -248,6 +250,10 @@ struct EntdeckenSeite: View {
             Sicherheit.shared.starten(uid: uid)
             modell.starten(ich: uid)
             ZieleModell.shared.starten(uid: uid)   // Ziele in der Auswahl „Wo“ (wie zielIds)
+        }
+        .onChange(of: reiterNochmal) {
+            guard let erster = liste.first?.id, aktuell != erster else { return }
+            withAnimation(Bewegung.ruhig) { aktuell = erster }
         }
         .onChange(of: kreis.freunde, initial: true) {
             modell.freundeSetzen(kreis.freunde)
@@ -445,7 +451,7 @@ private struct VorschlagKarte: View {
                             .animation(Bewegung.ruhig, value: foto)
                     }
                     Button { galerie = fotos[min(foto, fotos.count - 1)] } label: {
-                        Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 13, weight: .medium))
+                        Image(systemName: "viewfinder").font(.system(size: 13, weight: .medium))
                             .frame(width: 34, height: 34)
                             .glassEffect(.regular.tint(.black.opacity(0.15)).interactive(), in: .circle)
                     }
