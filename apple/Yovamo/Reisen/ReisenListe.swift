@@ -58,7 +58,7 @@ struct ReiseZeile: View {
             Text(reise.name.isEmpty ? "Ohne Namen" : reise.name)
                 .font(.system(size: 15.5, weight: .medium))
                 .foregroundStyle(Farbe.text)
-            (Text(statusText).foregroundStyle(status == .jetzt ? Farbe.akzent : Farbe.leise)
+            (Text(statusText).fontWeight(.semibold).foregroundStyle(status == .jetzt ? Farbe.akzent : Farbe.leise) // Web `.tst` 600
              + Text(rest).foregroundStyle(Farbe.leise))
                 .font(.system(size: 13.5))
                 .lineLimit(1)
