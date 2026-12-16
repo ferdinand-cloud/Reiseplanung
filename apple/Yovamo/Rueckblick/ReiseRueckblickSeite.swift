@@ -50,7 +50,7 @@ struct ReiseRueckblickSeite: View {
         .background(RueckblickFarbe.grund.ignoresSafeArea())
         .overlay(alignment: .top) { leiste }
         .environment(\.colorScheme, .dark)
-        .fullScreenCover(item: $tag) { t in TagesRueckblickSeite(reise: aktuell, tag: t.id).environment(modell) }
+        .fullScreenCover(item: $tag) { t in TagesRueckblickSeite(reise: aktuell, tag: t.id, ausReiseRueckblick: true).environment(modell) }
         .fullScreenCover(isPresented: $story) {
             ReiseStory(rb: r, mitreisende: mitreisende, beobachter: beobachter, pdf: { story = false; pdf = true },
                        tagOeffnen: { k in story = false; tag = TagWahl(id: k) })
