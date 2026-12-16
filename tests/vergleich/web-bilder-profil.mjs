@@ -10,6 +10,7 @@ const require = createRequire(path.resolve(path.dirname(fileURLToPath(import.met
 const { chromium } = require("playwright");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const OUT = path.resolve(process.argv[2] || "/tmp/web-bilder-profil");
+// DUNKEL=1 → Bilder im dunklen Erscheinungsbild (Vergleich mit den Vorschauen „…-dunkel“)
 fs.mkdirSync(OUT, { recursive: true });
 const TYPES = {".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".png":"image/png", ".svg":"image/svg+xml", ".woff2":"font/woff2", ".jpg":"image/jpeg", ".webp":"image/webp"};
 const srv = http.createServer((q, r) => {
@@ -18,7 +19,7 @@ const srv = http.createServer((q, r) => {
 }).listen(0);
 const URL0 = `http://127.0.0.1:${srv.address().port}/index.html?rptest`;
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport:{width:390, height:844}, deviceScaleFactor:2, isMobile:true, hasTouch:true, serviceWorkers:"block", locale:"de-DE", timezoneId:"Europe/Berlin" });
+const ctx = await browser.newContext({ viewport:{width:390, height:844}, deviceScaleFactor:2, isMobile:true, hasTouch:true, serviceWorkers:"block", locale:"de-DE", timezoneId:"Europe/Berlin", colorScheme: process.env.DUNKEL ? "dark" : "light" });
 await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, rt => {
   const u = rt.request().url();
   if(u.includes("openfreemap.org/styles")) return rt.fulfill({ contentType:"application/json", body: JSON.stringify({version:8, sources:{tlbl:{type:"geojson", data:{type:"FeatureCollection", features:[]}}}, layers:[{id:"bg", type:"background", paint:{"background-color":"#e8e6e1"}}, {id:"water-lbl", type:"symbol", source:"tlbl"}, {id:"bld", type:"fill", source:"tlbl"}, {id:"base-lbl", type:"symbol", source:"tlbl"}]}) });

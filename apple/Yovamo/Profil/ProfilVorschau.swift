@@ -55,6 +55,10 @@ enum ProfilVorschau {
 /// Einstieg für Vorschau.quellen
 @MainActor
 func profilVorschau(_ name: String) -> AnyView? {
+    // „…-dunkel“: dieselbe Seite im dunklen Erscheinungsbild (Abgleich mit dem Dunkelmodus der Web-App)
+    if name.hasSuffix("-dunkel"), let v = profilVorschau(String(name.dropLast("-dunkel".count))) {
+        return AnyView(v.preferredColorScheme(.dark))
+    }
     switch name {
     case "profil":
         ProfilVorschau.einrichten()
