@@ -815,8 +815,14 @@ struct KartenBereich: View {
                 case .plan:
                     if let r = seite.reiseModell.reise {
                         NavigationStack {
-                            TagesplanSeite(reise: r, start: seite.aktuellerTag ?? r.tage.first?.schluessel ?? heuteSchluessel(), beobachter: seite.istBeobachter,
-                                           imKartenBereich: { seite.bereichBindung.wrappedValue = nil })
+                            if seite.aktuellerTag == nil {
+                                // „Alle Tage“ gewählt: Übersicht aller Tage wie Web (Planer-Thread, AlleTageSeite)
+                                AlleTageSeite(reise: r, beobachter: seite.istBeobachter, tagOeffnen: { seite.tagZeigen($0) },
+                                              schliessen: { seite.bereichBindung.wrappedValue = nil })
+                            } else {
+                                TagesplanSeite(reise: r, start: seite.aktuellerTag ?? r.tage.first?.schluessel ?? heuteSchluessel(), beobachter: seite.istBeobachter,
+                                               imKartenBereich: { seite.bereichBindung.wrappedValue = nil })
+                            }
                         }
                         .environment(seite.reiseModell)
                     }
