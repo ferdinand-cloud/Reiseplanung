@@ -59,6 +59,12 @@ struct MarkierterPunktBlatt: View {
                         if let t = tagDaten {
                             aktion("Zum Tagesplan Tag \(t.nummer) hinzufügen", "calendar.badge.plus") { Task { await anlegen(tag: t.schluessel) } }
                         }
+                        // Web lpvia (viaAt): Wegpunkt in die Etappe mit dem kleinsten Umweg
+                        if let t = tagDaten, let r = reise, r.kartenWege(tag: t.schluessel, beobachter: false).isEmpty == false {
+                            aktion("Als Wegpunkt für die Gehroute", "point.topleft.down.to.point.bottomright.curvepath") {
+                                Task { await alsWegpunkt(tag: t.schluessel) }
+                            }
+                        }
                         aktion("Merken", "bookmark") { Task { await anlegen(tag: nil) } }
                         aktion("Als Fotospot – Fotos hinzufügen", "camera") { fotosWaehlen = true }
                         aktion("Als Hotel übernehmen", "bed.double") { hotelOeffnen() }
@@ -137,6 +143,20 @@ struct MarkierterPunktBlatt: View {
             return
         }
         fertig(FotoFortschritt(text: tag != nil ? "„\(ortName)“ im Tagesplan" : "„\(ortName)“ gemerkt", fertig: true))
+        schliessen()
+    }
+
+    private func alsWegpunkt(tag: String) async {
+        let q = Lage(breite: punkt.breite, laenge: punkt.laenge)
+        guard let r = reise, let w = r.besteEtappe(fuer: q, tag: tag), let a = WegVorschlaege.pfad(w).first, let b = WegVorschlaege.pfad(w).last else {
+            fehler = "Kein passender Weg an diesem Tag gefunden."
+            return
+        }
+        arbeitet = true
+        defer { arbeitet = false }
+        let neu = Reise.wegpunktEinfuegen(q, in: w.wegpunkte, von: a, nach: b)
+        if let f = await modell.aendern(.wegpunkte(tag: tag, nach: w.nach.id, punkte: neu)) { fehler = f; return }
+        fertig(FotoFortschritt(text: "Wegpunkt zwischen „\(w.von.name.isEmpty ? "Hotel" : w.von.name)“ und „\(w.nach.name.isEmpty ? "Hotel" : w.nach.name)“ gesetzt", fertig: true))
         schliessen()
     }
 

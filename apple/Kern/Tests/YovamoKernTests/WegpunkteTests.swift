@@ -66,4 +66,16 @@ struct WegpunkteTests {
         #expect(l.first { $0.name == "Café Weg" }?.inReise == true)
         #expect(WegVorschlaege.overpassAbfrage([Lage(breite: 1, laenge: 2), Lage(breite: 1, laenge: 3)]).contains("around:250,1.00000,2.00000,1.00000,3.00000,1.00000,3.00000"))
     }
+
+    @Test func besteEtappeFuerPunkt() throws {
+        let r = try Reise(id: "t", jsonText: """
+        {"name":"T","start":"2026-12-10","end":"2026-12-11",
+         "places":{"a":{"n":"A","la":52.5,"lo":13.4},"b":{"n":"B","la":52.51,"lo":13.4},"c":{"n":"C","la":52.51,"lo":13.42}},
+         "order":{"2026-12-10":["a","b","c"]}}
+        """)
+        #expect(r.besteEtappe(fuer: Lage(breite: 52.505, laenge: 13.401), tag: "2026-12-10")?.nach.id == "b")
+        #expect(r.besteEtappe(fuer: Lage(breite: 52.511, laenge: 13.41), tag: "2026-12-10")?.nach.id == "c")
+        #expect(r.besteEtappe(fuer: Lage(breite: 52.5, laenge: 13.4), tag: "2026-12-11") == nil)
+    }
 }
+

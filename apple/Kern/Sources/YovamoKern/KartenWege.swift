@@ -64,4 +64,18 @@ extension Reise {
         neu.insert(q, at: beste)
         return neu
     }
+
+    /// Etappe des Tages mit dem kleinsten Umweg über `q` (Web bestLegFor), für „Als Wegpunkt für die Gehroute“
+    public func besteEtappe(fuer q: Lage, tag: String) -> KartenWeg? {
+        var beste: (KartenWeg, Double)?
+        for w in kartenWege(tag: tag, beobachter: false) {
+            let pts = WegVorschlaege.pfad(w)
+            guard pts.count > 1 else { continue }
+            var c = Double.infinity
+            for j in 0..<(pts.count - 1) { c = min(c, pts[j].entfernung(q) + q.entfernung(pts[j + 1]) - pts[j].entfernung(pts[j + 1])) }
+            if c < (beste?.1 ?? .infinity) { beste = (w, c) }
+        }
+        return beste?.0
+    }
 }
+

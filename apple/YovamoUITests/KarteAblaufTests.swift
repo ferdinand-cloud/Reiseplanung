@@ -25,22 +25,34 @@ final class KarteAblaufTests: XCTestCase {
         add(a)
     }
 
-    /// Bereich von unten nach unten wegwischen (am Griff oben im Bereich)
+    /// Bereich von unten nach unten wegwischen: Start knapp über dem × des obersten Bereichs (dort liegt der Griff),
+    /// ohne × an der Stelle `y` (Anteil der Höhe)
     @MainActor private func bereichWegwischen(ab y: CGFloat) {
-        let von = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y))
-        let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
-        von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .fast, thenHoldForDuration: 0)
+        let fenster = app.windows.firstMatch.frame
+        let x = app.buttons.matching(NSPredicate(format: "label == 'Schließen'")).allElementsBoundByIndex
+            .filter { $0.exists && $0.isHittable }
+            .max { $0.frame.minY < $1.frame.minY }
+        let startY = x.map { max(0, $0.frame.minY - 6) } ?? fenster.height * y
+        let von = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: fenster.width / 2, dy: startY))
+        let bis = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: fenster.width / 2, dy: fenster.height - 8))
+        von.press(forDuration: 0.1, thenDragTo: bis, withVelocity: .default, thenHoldForDuration: 0)
+    }
+
+    /// Antippen; kommt der Tipp nicht an (Glas-Knopf, Karte lädt noch), nach kurzer Pause ein längerer Druck
+    @MainActor private func tippen(_ e: XCUIElement, bis ziel: XCUIElement, name: String) -> Bool {
+        e.tap()
+        if ziel.waitForExistence(timeout: 4) { return true }
+        bild("\(name)-erster-tipp")
+        e.press(forDuration: 0.2)
+        return ziel.waitForExistence(timeout: 6)
     }
 
     /// Karten-Menü › ÖPNV ⌄ öffnet den zweiten Bereich (Web lfOpen), Alle/Keine wirken, Wegwischen führt zurück ins Karten-Menü
     @MainActor func testKartenMenueFilterBereich() {
         starten()
         let ebenen = app.buttons["Kartenebenen"].firstMatch
-        ebenen.tap()
-        // Karte lädt in der Vorschau noch: einmal nachtippen, wenn der erste Tipp nicht ankam
         let kopf = app.staticTexts.matching(NSPredicate(format: "label == 'Auf der Karte' OR label == '3D-Ansicht'")).firstMatch
-        if !kopf.waitForExistence(timeout: 4) { bild("karten-menue-erster-tipp"); ebenen.tap() }
-        let ok = kopf.waitForExistence(timeout: 6)
+        let ok = tippen(ebenen, bis: kopf, name: "karten-menue")
         bild("karten-menue-offen")
         XCTAssertTrue(ok, "Karten-Menü öffnet nicht")
         let knopf = app.buttons["Verkehrsmittel auswählen"].firstMatch
@@ -68,8 +80,9 @@ final class KarteAblaufTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Wechseln"].waitForExistence(timeout: 5), "Reise-Menü öffnet nicht")
         XCTAssertTrue(app.staticTexts["Welt"].exists, "Zeile „Welt“ fehlt")
         bild("reise-menue")
-        bereichWegwischen(ab: 0.53)
+        bereichWegwischen(ab: 0.49)
         sleep(1)
+        if app.staticTexts["Wechseln"].exists { bild("reise-menue-nach-wischen"); bereichWegwischen(ab: 0.49); sleep(1) }
         XCTAssertFalse(app.staticTexts["Wechseln"].exists, "Reise-Menü bleibt nach dem Wegwischen offen")
         XCTAssertTrue(app.buttons["Kartenebenen"].isHittable, "Karte nach dem Schließen nicht bedienbar")
     }
@@ -80,9 +93,8 @@ final class KarteAblaufTests: XCTestCase {
         starten()
         let stopp = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch
         XCTAssertTrue(stopp.waitForExistence(timeout: 5), "Tageslinie fehlt")
-        stopp.tap()
         let etappe = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Etappe '")).firstMatch
-        XCTAssertTrue(etappe.waitForExistence(timeout: 4), "Kompakter Plan mit Etappe öffnet nicht")
+        XCTAssertTrue(tippen(stopp, bis: etappe, name: "plan"), "Kompakter Plan mit Etappe öffnet nicht")
         bild("plan-0-offen")
         etappe.tap()
         let auge = app.buttons["Etappe auf der Karte ausblenden"].firstMatch
@@ -103,9 +115,8 @@ final class KarteAblaufTests: XCTestCase {
         starten()
         let suche = app.buttons["Suchen"].firstMatch
         XCTAssertTrue(suche.waitForExistence(timeout: 5), "Suchleiste fehlt")
-        suche.tap()
         let feld = app.textFields.firstMatch
-        XCTAssertTrue(feld.waitForExistence(timeout: 5), "Suche öffnet nicht")
+        XCTAssertTrue(tippen(suche, bis: feld, name: "suche"), "Suche öffnet nicht")
         bild("suche-offen")
         // Tastatur zuerst weg, dann am Griff nach unten
         if app.keyboards.count > 0 { app.swipeDown() }
