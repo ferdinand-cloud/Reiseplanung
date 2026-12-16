@@ -130,6 +130,9 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Karten-Menü: Schloss am 3D-Knopf, Symbol „Alle Orte der Reise“ | Schloss immer zu (blau = gesperrt), Tropfen-Nadel | offenes Schloss, Stecknadel | gebaut (`OrtNadelSymbol`) |
 | [ ] | Kompakter Plan: ⋯ des Tages | (Web ohne ⋯) | Glasknopf in App-Blau | grauer Kreis, dunkel wie das × |
 | [ ] | × in Karten-Blättern (Ortskarte, Besucht, Verbindungen, Ortsuche, Zielkapsel) | dunkel | akzentblau (Mac-Prüfer 16.12.) | gebaut |
+| [ ] | Tageslinie: Platzhalter (03 › kvLine) | Kreis mit Punkt ohne Nummer, Nummern zählen nur Orte | Platzhalter als „3“ gezählt | gebaut |
+| [ ] | Kompakter Plan: Uhrzeit, Navigation (03 › kvPlan) | Uhrzeit unter dem Namen; Navigation grau, nächster Stopp blau | ohne Uhrzeit, alle blau getönt | gebaut |
+| [ ] | Markierter Punkt (02 › lpRender) | Knöpfe in voller Breite, erster blau „Zum Tagesplan Mi 16.12. hinzufügen“ | Liste mit Symbolen | gebaut |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 
