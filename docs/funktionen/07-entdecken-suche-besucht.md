@@ -52,7 +52,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Platzhalter aus der Suche | `10` · srslot · C | ✅ über „Ort hinzufügen“-Menü |
 | Höhe: halbhoch, hochziehen bis unter die Auswahl, Karte bewegt sich nicht | `24`/`15` · T | ✅ |
 
-## 7.4 Besucht (Leiste › Besucht; iPhone: Knopf im Karten-Menü)
+## 7.4 Besucht (Leiste › Besucht; iPhone: Reise-Menü › runder Knopf „Erlebt“, seit 16.12.)
 
 **Aufbau (G, Bild):** Kopf = feiner Griff mit Reisenamen; **Ziehen nach unten** öffnet den Bereich von oben „Reise und Darstellung“ (Reiter: Reise wählen mit Suche, Darstellung **Orte · Highlights · Fotos · Alle**, Filter alle besuchten/noch nicht bewertet, Sichtbarkeit) · Tage als Gruppen: Tageskreis, „Tag 2 · Sa 12.12.“, „2 Orte ⌄“ (Tipp klappt zu/auf), Karte-Knopf (Tag auf der Karte) · Zeilen: Foto, Name, „Kategorie · n Fotos“, Bewertung, ›.
 
@@ -65,7 +65,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Karte am Tag | Tag auf der Karte | `09` · lsday · C | ✅ Kartenknopf im Tag-Kopf (reiseAufKarte) |
 | Bewerten | Menü Bewertung | `09` · ratepick · C | ✅ Knopf „Bewerten“ bei „Noch nicht bewertet“ (Stufen wie RATES, schreibt `.bewertung`) |
 | Griff nach unten ziehen | Bereich von oben „Reise und Darstellung“ | `27` · fbopen/fbtab · C | ✅ als Menü oben links (Alle · Orte · Highlights · Fotos mit Zahlen, Filter „Noch nicht bewertet“; Apple-Bedienung statt Ziehen), Inhalt Kern `BesuchtUebersicht` |
-| Reise wählen | Liste mit Suche (ab 6) | `09` · lstrippick/lstrip · C | ➖ anders: Besucht liegt im iPhone im Karten-Menü und folgt der auf der Karte gewählten Reise (Wechsel über das Reise-Menü der Karte, wie Web lstrippick auf der Karte) |
+| Reise wählen | Liste mit Suche (ab 6) | `09` · lstrippick/lstrip · C | ➖ anders: Besucht liegt im iPhone im Reise-Menü („Erlebt“) und folgt der auf der Karte gewählten Reise (Wechsel über das Reise-Menü der Karte, wie Web lstrippick auf der Karte) |
 | Stift (Ansicht) | Bearbeiten | `17` · edPen · C | ➖ 16.12. geprüft: Die Besucht-Liste im iPhone hängt nicht am Ansichtsmodus; Bewerten und Sichtbarkeit gehen für Mitreisende immer, ein Stift ist dort nicht nötig (Ortskarte der Karte hat ihn in „Unterwegs“, 02) |
 
 ## 7.5 Ziele (Orte für später, auch ohne Reise)

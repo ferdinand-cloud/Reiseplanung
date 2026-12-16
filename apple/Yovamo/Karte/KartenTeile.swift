@@ -1068,7 +1068,6 @@ struct KartenEbenenBlatt: View {
     @AppStorage("karte.oepnvAus") private var oepnvAus = ""
     @AppStorage("karte.gemerktAus") private var gemerktAus = ""
     @AppStorage("karte.orteAus") private var orteAus = ""
-    @State private var besuchtListe = false
     @State private var filter: KartenFilterDaten?
 
     var body: some View {
@@ -1111,12 +1110,6 @@ struct KartenEbenenBlatt: View {
                         schalter("map", "Bezirke", $bezirke)
                     }
                     if reise != nil { bezirkHervorheben }
-                    if reise != nil {
-                        Button { besuchtListe = true } label: {
-                            Label("Liste „Besucht“", systemImage: "list.bullet").font(.system(size: 15.5))
-                        }
-                        .padding(.top, 4)
-                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
@@ -1125,9 +1118,6 @@ struct KartenEbenenBlatt: View {
         .background(Color(.systemGroupedBackground))
         .bereich()
         .onAppear { dreiD = steuerung?.istDreiD ?? false; bezirkeLaden() }
-        .sheet(isPresented: $besuchtListe) {
-            if let r = reise { BesuchtListe(reise: r) { o, _ in zeigen(o) } }
-        }
         .sheet(item: $filter) { KartenFilterBlatt(d: $0) }
     }
 

@@ -26,6 +26,8 @@ struct ReiseMenueBlatt: View {
     var zielZeigen: (String) -> Void = { _ in }
     /// Freund antippen: zu seinem Standort, sonst zu seiner laufenden Reise (Web `tmfr`, nie das Profil)
     var freundZeigen: (FreundPosition) -> Void = { _ in }
+    /// Liste der besuchten Orte der Reise („Erlebt“, früher im Kartenmenü, Ferdinand 16.12.2026)
+    var erlebt: () -> Void = {}
     let neueReise: () -> Void
 
     @State private var suche = ""
@@ -161,6 +163,7 @@ struct ReiseMenueBlatt: View {
             } else {
                 rund("calendar", "Planer") { schliessen(); oeffnen(.planer) }.frame(maxWidth: .infinity)
                 rund("gearshape", "Einstellungen") { schliessen(); oeffnen(.einstellungen) }.frame(maxWidth: .infinity)
+                rund("checkmark.circle", "Erlebt") { schliessen(); erlebt() }.frame(maxWidth: .infinity)
                 if !vorschau {
                     ReisechatKnopf(reise: a, uid: uid).labelStyle(RundBeschriftet()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
                     if a.status(heute: heute) != .vorbei {

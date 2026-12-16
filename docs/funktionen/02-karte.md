@@ -42,7 +42,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 
 ## 2.3 Reise-Menü (Tipp auf die Reise-Kapsel)
 
-**Aufbau (G):** Bereich unter der Kopfleiste: Kopf mit Titelbild, Name, „Aktuell · 11.–16. Dez.“, × · runde Knöpfe **Planer** · **Einstellungen** · **Reisechat** · **Ankündigen** · Suchfeld · Abschnitt **Wechseln**: **Welt** („Freunde auf der Karte, Reisen anderer“), eigene und beobachtete Reisen (laufende zuerst, Titelbild, Zeitraum), „Alle Reisen · n ›“ · Hauptaktion **Neue Reise** unten volle Breite. Freunde mit gerade geteilter Reise als Zeile (`tmfr`).
+**Aufbau (G):** Bereich unter der Kopfleiste: Kopf mit Titelbild, Name, „Aktuell · 11.–16. Dez.“, × · runde Knöpfe **Planer** · **Einstellungen** · (iPhone: **Erlebt** = Liste der besuchten Orte, 16.12.) · **Reisechat** · **Ankündigen** · Suchfeld · Abschnitt **Wechseln**: **Welt** („Freunde auf der Karte, Reisen anderer“), eigene und beobachtete Reisen (laufende zuerst, Titelbild, Zeitraum), „Alle Reisen · n ›“ · Hauptaktion **Neue Reise** unten volle Breite. Freunde mit gerade geteilter Reise als Zeile (`tmfr`).
 
 | Element | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
@@ -76,7 +76,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Cafés … ⌄ | Kategorien der Orte-Ebene (Alle/Keine) | `14` · poicat/poiall · C | ✅ ⌄ öffnet Bereich von unten „Cafés, Lokale & Sehenswertes“ (`KartenFilterBlatt`, 16.12.): Gruppen der Orte-Ebene als Kapseln, Alle · Keine, Filter direkt in der Kartenebene (`OrteEbene.filter`) ; seit 16.12. (Ferdinand) Zeilen mit Symbol und **Schalter Ein/Aus** statt Kapseln |
 | Besucht & Fotospots / Alle Orte / Bezirke | Ebene an/aus | `20` · k2lk · C | ✅ Besucht & Fotospots, Alle Orte; Bezirke ✅ `Karte/BezirkeEbene.swift` + Kern `Bezirke.swift` (Overpass wie nbFetch, Ziel nahe Kartenmitte, Gerätespeicher 60 Tage, gestrichelte Grenzen unter den Namen; öffentliches Overpass nur Testphase) |
 | Bezirk hervorheben | Bezirke wählen, hervorheben, einzeln × | `12` · nbrem/nbclear · C | ✅ `KartenTeile.swift` KartenEbenenBlatt.bezirkHervorheben (Apple-Menü statt Auswahlfeld, Kapseln mit ×, „Alle aufheben“ ab zwei; Füllung + Rand violett, auch bei ausgeschalteten Grenzen) |
-| (iPhone) Liste „Besucht“ | – (Web: eigener Reiter Besucht in der Leiste) | – | ⚠️ Knopf im Menü (Entscheidung Leiste 13.12.) |
+| (iPhone) Liste „Besucht“ | – (Web: eigener Reiter Besucht in der Leiste) | – | ➖ seit 16.12. nicht mehr im Kartenmenü, sondern als runder Knopf **„Erlebt“** im Reise-Menü (Ferdinand 16.12.) |
 
 ## 2.5 Kartenpunkte antippen
 

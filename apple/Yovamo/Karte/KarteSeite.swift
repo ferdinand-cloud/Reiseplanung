@@ -1046,7 +1046,7 @@ enum KartenBereichArt: String, Identifiable, CaseIterable {
 
 /// Weitere Blätter der Kartenseite
 enum KartenBlatt: String, Identifiable {
-    case reiseMenue, rueckblick, ebenen, neueReise, tavi
+    case reiseMenue, rueckblick, ebenen, neueReise, tavi, erlebt
     var id: String { rawValue }
 }
 
@@ -1166,6 +1166,7 @@ private struct KartenBlaetterInnen: ViewModifier {
                             freundZeigen: { f in
                                 seite.fliegen(CLLocationCoordinate2D(latitude: f.breite, longitude: f.laenge), genau: f.genauigkeit == .genau)
                             },
+                            erlebt: { seite.blattBindung.wrappedValue = .erlebt },
                             neueReise: { seite.blattBindung.wrappedValue = .neueReise })
         case .rueckblick:
             if let r = seite.reiseModell.reise {
@@ -1175,6 +1176,8 @@ private struct KartenBlaetterInnen: ViewModifier {
             KartenEbenenBlatt(reise: seite.reiseModell.reise, tag: seite.aktuellerTag, freunde: seite.vorschau == nil,
                               zeigen: { o in seite.zeigen(o) }, steuerung: seite.steuerung, tagesroute: { seite.allesZeigen() },
                               bezirkeLaden: { seite.bezirkeLaden(immer: true) })
+        case .erlebt:
+            if let r = seite.reiseModell.reise { BesuchtListe(reise: r) { o, _ in seite.zeigen(o) } }
         case .neueReise:
             NeueReiseBlatt(uid: seite.uid) { id in seite.gewaehlteIdBindung.wrappedValue = id }
         case .tavi:
