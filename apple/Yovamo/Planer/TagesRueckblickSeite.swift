@@ -238,7 +238,7 @@ private struct RueckblickInhalt: View {
                 .font(.system(size: 86, weight: .semibold))
                 .tracking(-4.3)
                 .lineLimit(1).minimumScaleFactor(0.6)
-                .glanz(farbe)
+                .rueckblickGlanz(farbe)
                 .padding(.top, 14)
             Text(TagesplanSeite.langesDatum(rb.tag)).font(.system(size: 22, weight: .semibold)).padding(.top, 2)
             if let u = unterzeile {
@@ -442,31 +442,6 @@ private struct RueckblickInhalt: View {
     }
 }
 
-/// Glanz über großer Schrift wie `.rc-big` (Verlauf weiß → Tagesfarbe → weiß, wandert in 6 s durch; ruhig bei „Bewegung reduzieren“)
-private struct Glanz: ViewModifier {
-    let farbe: Color
-    @Environment(\.accessibilityReduceMotion) private var wenigBewegung
-
-    func body(content: Content) -> some View {
-        if wenigBewegung {
-            content.foregroundStyle(.white)
-        } else {
-            TimelineView(.animation(minimumInterval: 1 / 30)) { k in
-                // CSS: background-size 250 %, background-position 120 % → −120 % in 6 s
-                let p = k.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 6) / 6
-                let x = -1.8 + 3.6 * p
-                content.foregroundStyle(LinearGradient(
-                    stops: [.init(color: .white, location: 0.2), .init(color: farbe.mix(with: .white, by: 0.4), location: 0.5),
-                            .init(color: .white, location: 0.8)],
-                    startPoint: UnitPoint(x: x, y: 0.3), endPoint: UnitPoint(x: x + 2.5, y: 0.7)))
-            }
-        }
-    }
-}
-
-private extension View {
-    func glanz(_ farbe: Color) -> some View { modifier(Glanz(farbe: farbe)) }
-}
 
 /// Karte mit Route, die sich von selbst zeichnet (Länge gleichmäßig nach Strecke, weiche Kurve). Stationen erscheinen,
 /// sobald die Linie sie erreicht: mit Foto rund, sonst mit Nummer. „Karte bewegen“ gibt die Karte frei.

@@ -104,6 +104,7 @@ struct ReiseRueckblickSeite: View {
                 .font(.system(size: gross, weight: .semibold))
                 .tracking(-gross * 0.05)
                 .lineLimit(2).minimumScaleFactor(0.6)
+                .rueckblickGlanz(RueckblickFarbe.blau)
                 .padding(.top, 14)
             Text(r.zeitraum).font(.system(size: 22, weight: .semibold)).padding(.top, 2)
             Text(([n == 1 ? "1 Tag" : "\(n) Tage"] + (mitreisende.isEmpty ? [] : ["mit " + mitreisende.joined(separator: ", ")])).joined(separator: " · "))

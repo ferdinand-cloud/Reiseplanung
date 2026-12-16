@@ -130,7 +130,7 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Tagesrückblick mit animierter Route, Wischen zwischen Tagen | `19` · openRecap · T | ✅ `Planer/TagesRueckblickSeite` – seit 16.12. dunkel wie Web (`rc-*`): Tage-Kapseln „3 Mi“ oben mit × rechts, Kopf mit Foto/Lichtern, „Tag n“ mit Glanz, Ziel · 🛏 Unterkunft, drei Zahlen (sofort), Highlight, Route, Stationen als Zeitleiste mit Bewertung, Momente, Tagebuch-Zitat, „Nächster Tag“/„Rückblick auf die ganze Reise“; seitlich wischen folgt dem Finger (nicht am linken Rand) |
-| Reise-Rückblick | `19` · openTripRecap · C | ✅ `Rueckblick/ReiseRueckblickSeite` |
+| Reise-Rückblick | `19` · openTripRecap · C | ✅ `Rueckblick/ReiseRueckblickSeite` (Titel mit Glanz wie `rcShine` seit 16.12.) |
 | Rückblick als Story | `19` · C | ✅ `Rueckblick/ReiseStory` |
 
 ## 4.9 PDF und Offline

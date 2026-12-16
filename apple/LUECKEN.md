@@ -72,5 +72,5 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Tagesplan leer bei Option ohne Termin / ohne gültige Daten: kein Hinweis; Beobachter-Hinweis fehlte | Hinweise | 26305b2 |
 | [x] | Gemerkt „Passt zu“ ohne Umweg, Sortierung nur nach Abstand, Einplanen ohne Meldung | „+ n Min.“, Wert nach Umweg/Essen, Meldung „ist jetzt Stopp n“ mit Rückgängig | Kern `GemerktVorschlaege` (+Tests) – 26305b2 |
 | [x] | Tagesrückblick hell, Web dunkel und bildschirmfüllend | `rc-*`: Tage-Kapseln, Glanz-Titel, Zeitleiste, Momente, Zitat, Nächster Tag, Wischen | neu gebaut – 0844066 |
-| [ ] | Reise-Rückblick: Titel ohne wandernden Glanz | `rcShine` 6 s | wie Tagesrückblick nachziehen (Thread Wunschliste/Rückblick bzw. hier) |
+| [x] | Reise-Rückblick: Titel ohne wandernden Glanz | `rcShine` 6 s | gemeinsamer `RueckblickGlanz` (RueckblickTeile) |
 | [ ] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | braucht Haupt (`Hauptseiten`/`KarteSeite`), an Koordinator gemeldet |
