@@ -247,11 +247,12 @@ struct EntdeckenSeite: View {
             FreundeModell.shared.starten(uid: uid)
             Sicherheit.shared.starten(uid: uid)
             modell.starten(ich: uid)
+            ZieleModell.shared.starten(uid: uid)   // Ziele in der Auswahl „Wo“ (wie zielIds)
         }
         .onChange(of: kreis.freunde, initial: true) {
             modell.freundeSetzen(kreis.freunde)
         }
-        .task(id: reiseWahl) {
+        .task(id: "\(reiseWahl)|\(gebietsReisen.count)") {
             // Gebiet der gewählten Reise (Mitte wie tripCenter); ohne Ort oder bei „Inspiration“ ortsunabhängig
             guard !reiseWahl.isEmpty, gebietsReisen.contains(where: { $0.id == reiseWahl }) else {
                 mitte = nil; modell.gebiet(nil); return
@@ -265,10 +266,15 @@ struct EntdeckenSeite: View {
     /// Auswahl oben mittig wie `dcScope`-Knopf der Web-App: Reise/„Inspiration“, Quelle, Kategorien
     private var auswahl: some View {
         Menu {
+            // wie scopeBtns("dc") der Web-App: Inspiration, laufende/kommende Reisen direkt,
+            // Ziele · Vergangene Reisen · Beobachtete Reisen je als eigene Auswahl
             Picker("Wo", selection: $reiseWahl) {
                 Label("Inspiration", systemImage: "sparkles").tag("")
-                ForEach(gebietsReisen) { r in Text(r.name.isEmpty ? "Reise" : r.name).tag(r.id) }
+                ForEach(wo.jetzt) { r in Text(r.name).tag(r.id) }
             }
+            woGruppe("Ziele", symbol: "mappin.and.ellipse", wo.ziele)
+            woGruppe("Vergangene Reisen", symbol: "suitcase", wo.vergangen)
+            woGruppe("Beobachtete Reisen", symbol: "eye", wo.beobachtet)
             Picker("Quelle", selection: $quelleRoh) {
                 Text("Alle").tag(EntdeckenListe.Quelle.alle.rawValue)
                 Text("Freunde").tag(EntdeckenListe.Quelle.freunde.rawValue)
@@ -300,9 +306,40 @@ struct EntdeckenSeite: View {
         .accessibilityLabel("Auswahl: \(quelleName)")
     }
 
-    /// eigene Reisen (Mitreisende), laufende/geplante zuerst
-    private var gebietsReisen: [ReiseKopf] {
-        reisen.reisen.filter { !$0.istBeobachter(uid) && !$0.geloescht && !$0.archiviert }.sorted { $0.start > $1.start }
+    /// Eintrag der Auswahl „Wo“ (Reise oder Ziel)
+    struct WoEintrag: Identifiable { let id: String; let name: String }
+
+    /// Gruppen wie scopeNow/scopePast/scopeObs/zielIds der Web-App
+    private var wo: (jetzt: [WoEintrag], ziele: [WoEintrag], vergangen: [WoEintrag], beobachtet: [WoEintrag]) {
+        let heute = heuteSchluessel()
+        let alle = reisen.reisen.filter { !$0.geloescht && !$0.archiviert }
+        let e = { (r: ReiseKopf) in WoEintrag(id: r.id, name: r.name.isEmpty ? "Reise" : r.name) }
+        let eigen = alle.filter { !$0.istBeobachter(uid) }
+        let jetzt = eigen.filter { $0.status(heute: heute) != .vorbei }
+            .sorted { ($0.status(heute: heute) == .jetzt ? 0 : 1, $0.start) < ($1.status(heute: heute) == .jetzt ? 0 : 1, $1.start) }
+        let vorbei = eigen.filter { $0.status(heute: heute) == .vorbei }.sorted { $0.ende > $1.ende }
+        let beob = alle.filter { $0.istBeobachter(uid) }.sorted { $0.start > $1.start }
+        let ziele = ZieleModell.shared.ziele.map { WoEintrag(id: $0.id, name: $0.name.isEmpty ? "Ziel" : $0.name) }
+        return (jetzt.map(e), ziele, vorbei.map(e), beob.map(e))
+    }
+
+    private var gebietsReisen: [WoEintrag] {
+        let w = wo
+        return w.jetzt + w.ziele + w.vergangen + w.beobachtet
+    }
+
+    /// Untermenü je Gruppe; gewählt = Häkchen, im Titel des Untermenüs steht die gewählte Reise (wie .sc-cur)
+    @ViewBuilder private func woGruppe(_ titel: String, symbol: String, _ liste: [WoEintrag]) -> some View {
+        if !liste.isEmpty {
+            Menu {
+                Picker(titel, selection: $reiseWahl) {
+                    ForEach(liste) { r in Text(r.name).tag(r.id) }
+                }
+            } label: {
+                Label(titel, systemImage: symbol)
+                if let g = liste.first(where: { $0.id == reiseWahl }) { Text(g.name) } else { Text("\(liste.count)") }
+            }
+        }
     }
 
     private var quelleName: String {
@@ -312,8 +349,8 @@ struct EntdeckenSeite: View {
         case .freunde: q = "Freunde"
         case .abos: q = "Abos"
         }
-        let wo = gebietsReisen.first { $0.id == reiseWahl }.map { $0.name.isEmpty ? "Reise" : $0.name } ?? "Inspiration"
-        let a = quelle == .alle ? wo : "\(wo) · \(q)"
+        let ort = gebietsReisen.first { $0.id == reiseWahl }?.name ?? "Inspiration"
+        let a = quelle == .alle ? ort : "\(ort) · \(q)"
         return kategorien.isEmpty ? a : "\(a) · \(kategorien.count == 1 ? Kategorie.name(kategorien.first!) : "\(kategorien.count) Kategorien")"
     }
 
@@ -332,7 +369,7 @@ struct EntdeckenSeite: View {
                     Button("Inspiration") { reiseWahl = "" }.buttonStyle(.glass)
                     Button { tippsOffen = true } label: { Label("Freunde nach Tipps fragen", systemImage: "bubble.left.and.text.bubble.right") }
                         .buttonStyle(.glass)
-                        .sheet(isPresented: $tippsOffen) { TippsHolenBlatt(name: r.name.isEmpty ? "Reise" : r.name) }
+                        .sheet(isPresented: $tippsOffen) { TippsHolenBlatt(name: r.name) }
                 }
                 if let f = modell.fehler { Text(f).font(.system(size: 13)).foregroundStyle(Farbe.leise) }
             }
@@ -347,7 +384,7 @@ struct EntdeckenSeite: View {
         case .freunde: return kreis.freunde.isEmpty ? "Noch keine Freunde. Sind Freunde da, erscheinen ihre veröffentlichten Orte hier." : "Deine Freunde haben noch nichts veröffentlicht."
         case .alle:
             if let r = gebietsReisen.first(where: { $0.id == reiseWahl }) {
-                return "Für „\(r.name.isEmpty ? "Reise" : r.name)“ gibt es noch keine Vorschläge. Schau unter „Inspiration“."
+                return "Für „\(r.name)“ gibt es noch keine Vorschläge. Schau unter „Inspiration“."
             }
             return "Noch keine Vorschläge."
         }

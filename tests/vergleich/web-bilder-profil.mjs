@@ -63,7 +63,7 @@ await bild("profil-welt", `profTab = "welt"; renderProfile(); true`, 1500);
 await bild("profil-mitmir", `profTab = "tagged"; renderProfile(); true`);
 await rp(`profTab = "mine"; renderProfile(); true`);
 await bild("profil-einstellungen", `accView = "main"; openSettings(); true`, 1200);
-for(const v of ["s-konto", "s-geraet", "s-off", "s-fbin", "friends", "trips", "notifs"]) await bild("einst-" + v, `accView = "${v}"; openSettings(); true`, 900);
+for(const v of ["s-konto", "s-priv", "s-mitt", "s-app", "s-daten", "s-hilfe", "s-geraet", "s-off", "s-fbin", "s-uname", "s-blk", "friends", "trips", "notifs"]) await bild("einst-" + v, `accView = "${v}"; openSettings(); true`, 900);
 await bild("profil-mitteilungen", `closeSettings && closeSettings(); NT.items = [{id:"nt_a", type:"like", trip:S.cur, pid:"p4", text:"@anna gefällt dein Foto", at:Date.now()},
     {id:"nt_b", type:"comment", trip:S.cur, pid:"p4", text:"@anna hat kommentiert", sub:"Schön!", at:Date.now()-1000},
     {id:"nt_c", type:"friend", text:"@bob möchte dir folgen", at:Date.now()-2000}]; ntUid = ntUid || "u_nt"; ntSave(); ntBadge(); openNtPage(); true`, 1000);

@@ -67,6 +67,8 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 |---|---|---|---|
 | [x] | Doppeltes Zurück: Ansichts-Links/`isPresented` in Stapeln mit Pfad (Einstellungen › Offline/Gerätezugriff/Feedback/Eingang/Story-Archiv, fremdes Profil › Nachricht, Profil › Story) → nur Wert-Links | – | fotos-profil |
 | [x] | Mitteilungen: Abschnitte Heute/Gestern/Diese Woche/Früher fehlten | renderNt .nt-sec | fotos-profil |
+| [x] | Entdecken „Wo“: nur eigene Reisen flach, ohne Ziele/Beobachtete | scopeBtns("dc") | fotos-profil |
+| [x] | Einstellungen: kleine Titel statt große; Profilbild entfernen ohne Rückfrage; „Standort teilen“ fehlte in Privatsphäre | s-konto/s-priv | fotos-profil |
 | [x] | Mitteilungen: „Alle als gelesen“/„Alle entfernen“ als Knöpfe unter der Liste statt ⋯ oben | ntread/ntclear | fotos-profil |
 | [x] | Mitteilungen: Kommentar/Gefällt mir öffneten nur die Reise – jetzt Ort bzw. Foto über den Mitteilungen | ntOpen › openJPop | fotos-profil |
 | [x] | Entdecken: „mehr anzeigen/weniger anzeigen“, aufgeklappt Kommentare + Notizen der anderen | dcTxtHTML/dcx | fotos-profil |
@@ -79,5 +81,6 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [ ] | Story: Ort antippen öffnet ihn auf der Karte (stPlace) – braucht Einstieg in die Karte (Haupt-Thread) | stPlace | – |
 | [ ] | Neue Story, Highlight bearbeiten gegen Web | 09c/09d | teilen |
 | [ ] | Standort mit Freunden, Startseite (Beobachter/Lebenszeichen) gegen Web | 23, 19b/19c | standort |
-| [ ] | Einstellungen-Unterseiten Inhalt für Inhalt (Konto, Privatsphäre, App und Karte, Daten, Hilfe) | accSubHTML | fotos-profil |
+| [x] | Einstellungen: Unterseiten mit großem Titel wie Web; Privatsphäre „Standort teilen“ fehlte; Profilbild entfernen ohne eigene Rückfrage | accSubHTML, locshareset, avMenu | fotos-profil |
+| ➖ | Daten: Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen bleiben Web (Daten liegen im Konto; Laden überschreibt Reisen); App-Demo nur Web | s-daten | – |
 | ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |

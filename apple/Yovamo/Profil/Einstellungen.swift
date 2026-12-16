@@ -153,7 +153,7 @@ struct MitteilungenEinstellungen: View {
             }
         }
         .navigationTitle("Mitteilungen")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
     }
 }
 
@@ -182,7 +182,7 @@ struct AppEinstellungen: View {
             }
         }
         .navigationTitle("App und Karte")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
     }
 }
 
@@ -198,7 +198,7 @@ struct DatenEinstellungen: View {
             }
         }
         .navigationTitle("Daten")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
     }
 }
 
@@ -238,7 +238,7 @@ struct HilfeEinstellungen: View {
             }
         }
         .navigationTitle("Hilfe und Info")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
     }
 }
 
@@ -253,6 +253,7 @@ struct KontoEinstellungen: View {
     @State private var waehlen = false
     @State private var arbeitet = false
     @State private var fehler: String?
+    @State private var entfernenFrage = false
 
     private var profil: Profil? { ProfilLader.shared.profil(uid) }
 
@@ -303,10 +304,15 @@ struct KontoEinstellungen: View {
             }
         }
         .navigationTitle("Konto")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .photosPicker(isPresented: $waehlen, selection: $auswahl, matching: .images)
         .confirmationDialog("Profilbild", isPresented: $bildFrage) {
             Button("Anderes Bild wählen") { waehlen = true }
+            Button("Entfernen", role: .destructive) { entfernenFrage = true }
+        }
+        // wie avMenu: Entfernen mit eigener Rückfrage
+        .alert("Profilbild entfernen?", isPresented: $entfernenFrage) {
+            Button("Abbrechen", role: .cancel) {}
             Button("Entfernen", role: .destructive) { Task { await bildEntfernen() } }
         }
         .onChange(of: auswahl) { _, neu in
@@ -403,7 +409,7 @@ struct BenutzernameSeite: View {
             }
         }
         .navigationTitle("Benutzername")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .safeAreaInset(edge: .bottom) {
             HauptAktion(titel: "Speichern") { Task { await speichern() } }
                 .disabled(arbeitet)
@@ -476,7 +482,7 @@ struct PasswortSeite: View {
             }
         }
         .navigationTitle("Passwort ändern")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .safeAreaInset(edge: .bottom) {
             HauptAktion(titel: "Passwort ändern") { Task { await aendern() } }
                 .disabled(arbeitet)
@@ -547,6 +553,14 @@ struct PrivatsphaereEinstellungen: View {
                             .font(.footnote).foregroundStyle(Farbe.leise)
                     }
                 }
+                // wie locshareset: Standort mit Mitreisenden/Beobachtern während laufender gemeinsamer Reisen; aus = Privatsphäre-Modus
+                Toggle(isOn: Binding(get: { !MitreisendeStandort.shared.geist }, set: { MitreisendeStandort.shared.geistSetzen(!$0) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Standort teilen")
+                        Text("Nur während einer laufenden gemeinsamen Reise, mit Mitreisenden und Beobachtern. Aus = Privatsphäre-Modus.")
+                            .font(.footnote).foregroundStyle(Farbe.leise)
+                    }
+                }
                 Toggle(isOn: Binding(get: { !(profil?.versteckt ?? false) }, set: { v in Task { await setzen(["hide": !v]) } })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("In der Suche auffindbar")
@@ -576,7 +590,7 @@ struct PrivatsphaereEinstellungen: View {
             if let fehler { Section { Text(fehler).foregroundStyle(Farbe.loeschen) } }
         }
         .navigationTitle("Privatsphäre")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .task {
             let lokal = UserDefaults.standard.integer(forKey: "rp-stdur-\(uid)")
             storyStunden = lokal == 24 ? 24 : 48
@@ -641,6 +655,6 @@ struct BlockiertSeite: View {
             }
         }
         .navigationTitle("Blockiert")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
     }
 }

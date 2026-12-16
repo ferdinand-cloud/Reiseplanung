@@ -21,7 +21,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Vollbild | Beitrag im Vollbild, Fotos wischen, ‹ ›, Kommentare, Auf der Karte, Zu Gemerkt, im Chat antworten | `07` · dcfs/dcFull/dcv* · C | ✅ (Vollbild) prüfen Einzelknöpfe |
 | Video | Ton an/aus, Tipp = Pause | `06` · dcvsnd/dcvtap · C | ➖ Videos gibt es nur in den Web-Beispielen („Beispiele einblenden“, dcDemo); echte Beiträge haben kein Video |
 | Herunterziehen | aktualisieren (zieht auch auf Fotos) | `06` · T | ✅ `EntdeckenSeite` (.refreshable, fragt öffentliche Empfehlungen neu ab; Freunde laufen live) |
-| Wo / Quelle / Kategorie | Auswahl-Menüs | `06` · dcscopeset/dcsrc/dccat · C | ✅ |
+| Wo / Quelle / Kategorie | Auswahl-Menüs | `06` · dcscopeset/dcsrc/dccat · C | ✅ Wo wie `scopeBtns("dc")`: Inspiration + laufende/kommende Reisen direkt, Untermenüs Ziele · Vergangene Reisen · Beobachtete Reisen (gewählte im Untertitel) |
 | Freunde nach Tipps fragen | Bereich „Tipps holen“ (05 › 5.6) | `08` · askopen · C | ✅ im leeren Entdecken einer Reise (`Entdecken/EntdeckenSeite.swift` → `TippsHolenBlatt`), dazu „Inspiration“ |
 | Stories | 06 › 6.7 | `09d` · C | ✅ |
 | Live | Neues ohne Neuladen | `06` · onSnapshot · C | ✅ prüfen |
