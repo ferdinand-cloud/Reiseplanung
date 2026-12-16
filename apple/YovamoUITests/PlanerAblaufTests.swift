@@ -130,12 +130,15 @@ final class PlanerAblaufTests: XCTestCase {
         XCTAssertEqual(name.frame.minY, vorher.minY, accuracy: 1, "Tagesplan steht nach der Ortskarte an anderer Stelle")
     }
 
-    /// Tagesplan › „Heute bisher“ › Tagesrückblick: nach rechts wischen = Tag davor, × schließt zurück zum Tagesplan
+    /// Tagesplan › ⋯ › „Rückblick des Tages“: nach rechts wischen = Tag davor, × schließt zurück zum Tagesplan
     @MainActor func testTagesrueckblickWischenUndSchliessen() {
         starten("planer-tag")
-        let heute = app.buttons["Heute bisher"].firstMatch
-        warte(heute, "Knopf „Heute bisher“ fehlt", 10)
-        heute.tap()
+        let menue = app.buttons["Tag bearbeiten"].firstMatch
+        warte(menue, "⋯ des Tages fehlt", 10)
+        menue.tap()
+        let rb = app.buttons["Rückblick des Tages"].firstMatch
+        warte(rb, "⋯ ohne „Rückblick des Tages“")
+        rb.tap()
         warte(app.staticTexts["Tag 3"].firstMatch, "Tagesrückblick zeigt nicht Tag 3")
         bild("planer-ablauf-7-rueckblick-heute")
         let von = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.6))

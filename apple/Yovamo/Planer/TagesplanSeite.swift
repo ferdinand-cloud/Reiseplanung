@@ -41,7 +41,6 @@ struct TagesplanSeite: View {
     @State private var erledigteAusblenden = false
     private let infos = OrtInfoDienst.shared
     @State private var rueckblick = false
-    @State private var spaeterHinweis = false
     @State private var meldung: String?
     @State private var frage: Rueckfrage?
     @Environment(ReiseModell.self) private var modell: ReiseModell?
@@ -135,15 +134,12 @@ struct TagesplanSeite: View {
             if let t = aktuell, reise.tage.count > 1 {
                 ToolbarItem(placement: .principal) { tagWahl(t) }
             }
-            if aktuell != nil && kannAendern {
-                ToolbarItem(placement: .topBarTrailing) { tagMenue }
-            }
+            // Web 2E: Rückblick und Route stehen im ⋯ des Tages, keine eigenen Knöpfe
             if aktuell != nil {
-                ToolbarItem(placement: .topBarTrailing) { rueckblickKnopf }
+                ToolbarItem(placement: .topBarTrailing) { tagMenue }
             }
         }
         .fullScreenCover(isPresented: $rueckblick) { TagesRueckblickSeite(reise: reise, tag: tag).environment(modell) }
-        .alert(TagesRueckblick.zukunftHinweis, isPresented: $spaeterHinweis) { Button("OK", role: .cancel) {} }
         .sheet(item: $etappe) { e in EtappenMenue(etappe: e, reise: reise).environment(modell) }
         .sheet(item: $platzhalter) { p in PlatzhalterBlatt(reise: reise, platzhalter: p, tag: tag).environment(modell) }
         .sheet(item: $ort) { o in OrtBlatt(reise: reise, ort: o, tag: tag).environment(modell) }
@@ -400,47 +396,49 @@ struct TagesplanSeite: View {
         .accessibilityLabel("Tag \(t.nummer), \(Datum.kurz(t.schluessel)) – Tag wählen")
     }
 
+    /// ⋯ des Tages in der Reihenfolge der Web-App (`dayMoreItems`): Rückblick des Tages · Route auf der Karte · Wege ·
+    /// Im Hotel starten · Platzhalter hinzufügen · Tag im Chat schicken; danach iPhone-Zusätze Reihenfolge und Tagebuch
     private var tagMenue: some View {
-        Menu {
-            Button { reihenfolgeOffen = true } label: { Label("Reihenfolge ändern", systemImage: "arrow.up.arrow.down") }
-                .disabled((reise.roh["order"]?[tag]?.textListe ?? []).isEmpty && reise.tagesStart(tag) == nil)
-            Divider()
-            Button { tagebuchOffen = true } label: {
-                Label(reise.tagebuch(tag) == nil ? "Tagebuch schreiben" : "Tagebuch ändern", systemImage: "book")
+        let stopps = !reise.echteStopps(tag).isEmpty
+        return Menu {
+            if stopps && !TagesRueckblick.zukunft(tag, heute: heuteSchluessel()) {
+                Button { rueckblick = true } label: { Label("Rückblick des Tages", systemImage: "play.circle") }
             }
-            if anreisetag {
+            if kannAendern && stopps {
+                let routeVersteckt = KartenFilter.menge(routeAus).contains(tag)
+                Button {
+                    var m = KartenFilter.menge(routeAus)
+                    if routeVersteckt { m.remove(tag) } else { m.insert(tag) }
+                    routeAus = KartenFilter.text(m)
+                } label: {
+                    Label(routeVersteckt ? "Route auf der Karte zeigen" : "Route auf der Karte ausblenden", systemImage: routeVersteckt ? "eye" : "eye.slash")
+                }
+                Button { withAnimation(.smooth) { wegeAus.toggle() } } label: {
+                    Label(wegeAus ? "Wege zwischen den Orten zeigen" : "Wege ausblenden", systemImage: "figure.walk")
+                }
+            }
+            if kannAendern && anreisetag {
                 Toggle(isOn: Binding(get: { reise.startImHotel(tag) }, set: { an in
                     reiseAendern(.imHotelStarten(tag: tag, an: an), modell, frage: $frage, meldung: $meldung)
                 })) { Label("Im Hotel starten", systemImage: "bed.double") }
             }
-            Divider()
-            let routeVersteckt = KartenFilter.menge(routeAus).contains(tag)
-            Button {
-                var m = KartenFilter.menge(routeAus)
-                if routeVersteckt { m.remove(tag) } else { m.insert(tag) }
-                routeAus = KartenFilter.text(m)
-            } label: {
-                Label(routeVersteckt ? "Route auf der Karte zeigen" : "Route auf der Karte ausblenden", systemImage: routeVersteckt ? "eye" : "eye.slash")
+            if kannAendern {
+                Button { platzhalterNeu = true } label: { Label("Platzhalter hinzufügen", systemImage: "circle.dashed") }
             }
-            Button { withAnimation(.smooth) { wegeAus.toggle() } } label: {
-                Label(wegeAus ? "Wege zwischen den Orten zeigen" : "Wege ausblenden", systemImage: "figure.walk")
-            }
-            if !beobachter, !(modell?.ich ?? "").isEmpty, !reise.echteStopps(tag).isEmpty {
-                Divider()
+            if !beobachter, !(modell?.ich ?? "").isEmpty, stopps {
                 Button { tagSenden = true } label: { Label("Tag im Chat schicken", systemImage: "paperplane") }
                     .disabled(ChatTeilen.tagNachricht(reise, tag: tag) == nil)
             }
+            if kannAendern {
+                Divider()
+                Button { reihenfolgeOffen = true } label: { Label("Reihenfolge ändern", systemImage: "arrow.up.arrow.down") }
+                    .disabled((reise.roh["order"]?[tag]?.textListe ?? []).isEmpty && reise.tagesStart(tag) == nil)
+                Button { tagebuchOffen = true } label: {
+                    Label(reise.tagebuch(tag) == nil ? "Tagebuch schreiben" : "Tagebuch ändern", systemImage: "book")
+                }
+            }
         } label: { Image(systemName: "ellipsis") }
         .accessibilityLabel("Tag bearbeiten")
-    }
-
-    @ViewBuilder private var rueckblickKnopf: some View {
-        let spaeter = TagesRueckblick.zukunft(tag, heute: heuteSchluessel())
-        Button { if spaeter { spaeterHinweis = true } else { rueckblick = true } } label: {
-            Image(systemName: "play.circle")
-        }
-        .opacity(spaeter ? 0.4 : 1)
-        .accessibilityLabel(tag == heuteSchluessel() ? "Heute bisher" : "Rückblick")
     }
 
     // MARK: Kopf
@@ -477,7 +475,7 @@ struct TagesplanSeite: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         if let zu = imKartenBereich {
-            if kannAendern { tagMenue.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large) }
+            tagMenue.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
             Button(role: .close) { zu() } label: { Image(systemName: "xmark") }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
