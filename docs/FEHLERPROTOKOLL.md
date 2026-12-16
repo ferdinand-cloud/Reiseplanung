@@ -6,6 +6,11 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: Voller Wisch „Archivieren“ zeigt „Ändern fehlgeschlagen“ und nimmt auch das vorherige Fixieren zurück (Mac-Prüfer, Simulator main 253888c6)
+
+**Ursache (Code):** `ChatModell.einstellen` (ChatVerwalten.swift) setzte bei einem Schreibfehler `lokal[cid] = nil` – damit verschwanden auch frühere, noch nicht vom Server bestätigte Änderungen desselben Chats. In der Vorschau ohne Firebase schlug jedes Schreiben fehl.
+**Lösung:** ohne Firebase nur lokal (`guard FirebaseStart.an`), bei Fehler nur die eine Änderung zurücknehmen (vorheriger lokaler Stand, falls inzwischen nichts Neues kam). **Commit:** Zweig iphone/chat 16.12. **Test:** Oberflächentests in der Vorschau `chat-ablauf` (Archivieren/Fixieren klickbar).
+
 ## 16.12.2026 · iPhone-App: Aus dem (archivierten) Chat rauswischen führt erst wieder ins Archiv bzw. in den Chat, erst danach zurück; Leiste unten im Chat sichtbar (Ferdinand, Sprachchat)
 
 **Meldung:** Ferdinand 16.12.: „Wenn man aus dem Chat rauswischt, kommt man noch mal in den Chat und erst dann zurück – vor allem bei archivierten Chats.“

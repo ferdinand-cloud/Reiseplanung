@@ -14,6 +14,7 @@ extension ChatModell {
         var d: [String: Any] = [:]
         for (k, v) in felder { d[k] = v ?? FieldValue.delete() }
         // sofort anzeigen
+        let vorherLokal = lokal[cid]
         var e = (lokal[cid] ?? einstellungen[cid]) ?? ChatEinstellung()
         for (k, v) in felder {
             switch k {
@@ -30,12 +31,15 @@ extension ChatModell {
             }
         }
         lokal[cid] = e
+        let neu = e
         // Vorschau/Oberflächentests ohne Firebase: nur lokal (sonst Absturz beim Zugriff auf Firestore)
         guard FirebaseStart.an else { return }
         db.collection("chcfg").document(ich).collection("c").document(cid).setData(d, merge: true) { [weak self] f in
             guard f != nil else { return }
             MainActor.assumeIsolated {
-                self?.lokal[cid] = nil
+                // nur DIESE Änderung zurücknehmen (vorher: lokal[cid] = nil warf auch frühere, noch nicht bestätigte
+                // Änderungen weg, z. B. Fixieren vor Archivieren – Fund Mac-Prüfer 16.12.2026)
+                if self?.lokal[cid] == neu { self?.lokal[cid] = vorherLokal }
                 self?.hinweis = fehlerText
             }
         }
