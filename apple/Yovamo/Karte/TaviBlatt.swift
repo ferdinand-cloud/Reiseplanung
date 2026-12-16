@@ -78,10 +78,7 @@ struct TaviBlatt: View {
                     .buttonBorderShape(.circle)
                     .accessibilityLabel("Neuer Chat")
             }
-            Button(role: .close) { abschliessen(); schliessen() } label: { Image(systemName: "xmark") }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .accessibilityLabel("Schließen")
+            SchliessenKnopf { abschliessen(); schliessen() }
         }
         .padding(.horizontal, 16)
         .padding(.top, 16)

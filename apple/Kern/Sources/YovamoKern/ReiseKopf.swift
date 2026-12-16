@@ -50,6 +50,12 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
     public let ungefaehrJahr: String
     /// Foto-IDs der Reise (`tripPhotos`, aus `photos` je Ort, ohne Doppelte) – für den Fotostreifen im Profil
     public let fotos: [String]
+    /// Titelbild wie `tripCover`: gewähltes Foto (`cover.ph`, wenn noch in der Reise), Textbild (`cover.txt`) = keins, sonst das neueste Foto
+    public let titelbild: String?
+    /// Eigene Farbe des Titelbilds (`cover.col`, „#RRGGBB“), sonst nil (dann Farbe aus der ID, `ReiseMenue.farbe`)
+    public let titelFarbe: String?
+    /// Tage im Zeitraum mit mindestens einem Ort außer Unterkunft (Web `tmPlanned`)
+    public let geplanteTage: Int
 
     /// Liest ein Firestore-Dokument (`data()`), tolerant gegenüber fehlenden oder falsch getypten Feldern.
     public init(id: String, felder: [String: Any]) {
@@ -92,6 +98,24 @@ public struct ReiseKopf: Identifiable, Hashable, Sendable {
             for f in l.textListe ?? [] where !fs.contains(f) { fs.append(f) }
         }
         self.fotos = fs
+        let cover = roh["cover"]
+        let ph = cover?["ph"]?.text ?? ""
+        if !(cover?["txt"]?.text ?? "").isEmpty {
+            self.titelbild = nil
+        } else if !ph.isEmpty && fs.contains(ph) {
+            self.titelbild = ph
+        } else {
+            self.titelbild = fs.last
+        }
+        let col = cover?["col"]?.text ?? ""
+        self.titelFarbe = col.isEmpty ? nil : col
+        var geplant = 0
+        let orteRoh = roh["places"]?.objekt ?? [:]
+        let von = inhalt["start"] as? String ?? "", bis = inhalt["end"] as? String ?? ""
+        for (k, l) in roh["order"]?.objekt ?? [:] where !von.isEmpty && k >= von && k <= bis {
+            if l.textListe.contains(where: { x in orteRoh[x].map { ($0["k"]?.text ?? "") != "hotel" } ?? false }) { geplant += 1 }
+        }
+        self.geplanteTage = geplant
     }
 
     /// Wie `tripStatus` in src/teile/03-kategorien-zustand.js.

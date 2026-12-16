@@ -29,8 +29,12 @@ struct KartenKopf: View {
                 HStack(spacing: 8) {
                     if welt {
                         Image(systemName: "globe.europe.africa").fein(17)
+                    } else if let r = reise {
+                        // Web k2th: Titelbild bzw. Buchstaben in der Reisefarbe auf Pastell
+                        ReiseBildKreis(reise: r, groesse: 28, stil: .kapsel)
                     } else {
-                        ReiseKuerzel(name: reise?.name ?? "", groesse: 26)
+                        Image(systemName: "suitcase").fein(15).foregroundStyle(Farbe.leise)
+                            .frame(width: 28, height: 28).background(Farbe.feld, in: Circle())
                     }
                     Text(welt ? "Welt" : (reise?.name ?? "Reise"))
                         .font(.system(size: 15.5, weight: .semibold))
@@ -228,11 +232,8 @@ struct ReiseKuerzel: View {
             .frame(width: groesse, height: groesse)
             .background(Farbe.feld, in: Circle())
     }
-    static func kuerzel(_ n: String) -> String {
-        let w = n.split(separator: " ").filter { !$0.isEmpty }
-        if w.count >= 2 { return String(w[0].prefix(1) + w[1].prefix(1)).uppercased() }
-        return String(n.prefix(2)).uppercased()
-    }
+    /// `tripInitials` (Web: ein Wort → ein Buchstabe)
+    static func kuerzel(_ n: String) -> String { ReiseMenue.kuerzel(n) }
 }
 
 // MARK: Links: Tageslinie (01-karte, 04-kompakter-plan)
@@ -855,116 +856,6 @@ struct KartenBereich: View {
 
 /// Reise-Menü (Web: Tipp auf die Reise-Kapsel): Kopf mit Kürzel/Name/Zeitraum, runde Knöpfe Planer · Einstellungen ·
 /// Reisechat · Ankündigen, Suche, „Wechseln“ mit Welt und den Reisen, Hauptaktion „Neue Reise“
-struct ReiseMenueBlatt: View {
-    let uid: String
-    let reisen: [ReiseKopf]
-    let aktuell: ReiseKopf?
-    let beobachter: Bool
-    let vorschau: Bool
-    let wechseln: (String) -> Void
-    let welt: () -> Void
-    let oeffnen: (ReiseWeg) -> Void
-    let neueReise: () -> Void
-    @State private var suche = ""
-    @Environment(\.dismiss) private var schliessen
-
-    var body: some View {
-        VStack(spacing: 0) {
-            kopf
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if let a = aktuell { knoepfe(a) }
-                    HStack(spacing: 8) {
-                        Image(systemName: "magnifyingglass").foregroundStyle(Farbe.leise)
-                        TextField("Reisen, Ziele, Freunde", text: $suche)
-                    }
-                    .padding(.horizontal, 14)
-                    .frame(height: 44)
-                    .background(Farbe.feld, in: Capsule())
-                    Text("Wechseln").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.leise).padding(.top, 4)
-                    VStack(spacing: 0) {
-                        if suche.isEmpty {
-                            zeile(symbol: "globe", titel: "Welt", unter: "Freunde auf der Karte, Reisen anderer") { welt(); schliessen() }
-                        }
-                        ForEach(reisen.filter { $0.id != aktuell?.id && (suche.isEmpty || $0.name.localizedCaseInsensitiveContains(suche)) }) { r in
-                            Divider().padding(.leading, 56)
-                            zeile(kuerzel: r.name, titel: r.name, unter: Zeitraum.text(start: r.start, ende: r.ende) ?? "") { wechseln(r.id); schliessen() }
-                        }
-                    }
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 12)
-            }
-            HauptAktion(titel: "Neue Reise", symbol: "plus") { schliessen(); neueReise() }
-        }
-        .background(Color(.systemGroupedBackground))
-        .bereich()
-    }
-
-    private var kopf: some View {
-        HStack(spacing: 12) {
-            ReiseKuerzel(name: aktuell?.name ?? "", groesse: 46)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(aktuell?.name ?? "Reise").font(.system(size: 20, weight: .semibold)).foregroundStyle(Farbe.text)
-                if let a = aktuell {
-                    HStack(spacing: 4) {
-                        if a.status(heute: heuteSchluessel()) == .jetzt { Text("Aktuell").foregroundStyle(Farbe.akzent).fontWeight(.semibold); Text("·") }
-                        Text(Zeitraum.text(start: a.start, ende: a.ende) ?? "")
-                    }
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(Farbe.leise)
-                }
-            }
-            Spacer()
-            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.buttonStyle(.glass).buttonBorderShape(.circle)
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 20)
-        .padding(.bottom, 10)
-    }
-
-    private func knoepfe(_ a: ReiseKopf) -> some View {
-        HStack(alignment: .top) {
-            rund("calendar", "Planer") { schliessen(); oeffnen(.planer) }
-            Spacer()
-            rund("gearshape", "Einstellungen") { schliessen(); oeffnen(.einstellungen) }
-            if !beobachter && !vorschau {
-                Spacer()
-                ReisechatKnopf(reise: a, uid: uid).labelStyle(RundBeschriftet())
-                Spacer()
-                AnkuendigenKnopf(reise: a).labelStyle(RundBeschriftet())
-            }
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-    }
-
-    private func rund(_ s: String, _ t: String, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) { Label(t, systemImage: s) }.labelStyle(RundBeschriftet()).buttonStyle(.plain)
-    }
-
-    private func zeile(symbol: String? = nil, kuerzel: String? = nil, titel: String, unter: String, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            HStack(spacing: 12) {
-                if let symbol {
-                    Image(systemName: symbol).fein(18).foregroundStyle(Farbe.akzent).frame(width: 32, height: 32).background(Farbe.feld, in: Circle())
-                } else if let kuerzel { ReiseKuerzel(name: kuerzel, groesse: 32) }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(titel).font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
-                    if !unter.isEmpty { Text(unter).font(.system(size: 13)).foregroundStyle(Farbe.leise) }
-                }
-                Spacer()
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.leise)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 /// Runder Knopf mit Beschriftung darunter (Web: rsp-b), für Labels
 struct RundBeschriftet: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
