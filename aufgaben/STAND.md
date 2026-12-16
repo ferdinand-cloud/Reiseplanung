@@ -64,7 +64,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Standort und Startseite in der iPhone-App an die Web-App angleichen](zu-testen/2026-12-14-iphone-standort-angleichen.md) – iPhone-App – Karten-Menü › Freunde ⌄ (Bereich wie Web, zweite Seite ‹ und ×); App nach ≥ 5 Std. öffnen: Countdown mit Tages-Kapseln, „Deine Reisen“ als Bildkarten unten, Beobachter-Karte „Ansehen“ zeigt das Neue als Story · 2cb31016, d486f614
 - [iPhone-App: Stories und Ankündigen an die Web-App angleichen](zu-testen/2026-12-14-iphone-stories-angleichen.md) – iPhone-App (Xcode-Bau) · Neue Story als Seite mit Zurückwischen, Reise ankündigen/Wer sieht es, Tipps, Tipp schicken, Highlight erstellen (Filter), Markierung „Mich entfernen“ mit Rückgängig · Stand bd84661a
 
-## In Arbeit (6)
+## In Arbeit (7)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
@@ -72,6 +72,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-App an Web-App angleichen und fertig bauen](in-arbeit/2026-12-16-iphone-app-angleichen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFWLY7GizpXpjdJxgebB8XPc))
 - [iPhone-Karte und Grundgerüst angleichen](in-arbeit/2026-12-16-iphone-karte-geruest.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF16FbnjQ64wQTCauvrSBJ3Y))
 - [iPhone-Planer, Tagesplan und Gemerkt angleichen](in-arbeit/2026-12-16-iphone-planer-gemerkt.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFY1tPo2FY2TxAJpnKuDzcVE))
+- [iPhone-Profil, Fotos, Entdecken und Stories angleichen](in-arbeit/2026-12-16-iphone-profil-fotos.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFXAt2afgAQ7JRVL92YWSxhd))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
