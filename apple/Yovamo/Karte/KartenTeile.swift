@@ -433,7 +433,8 @@ struct KompakterPlan: View {
                 HStack(spacing: 6) {
                     TagKreis(nummer: tag.nummer, groesse: 20)
                     Text(kurzDatum).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1).layoutPriority(1)
-                    Text("· Ganzer Plan").font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+                    // Web kvPlan: nur lesen (Beobachter) „Tagebuch“, sonst „Ganzer Plan“
+                    Text(beobachter ? "· Tagebuch" : "· Ganzer Plan").font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
                     Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Farbe.leise)
                 }
                 .padding(.horizontal, 8)
