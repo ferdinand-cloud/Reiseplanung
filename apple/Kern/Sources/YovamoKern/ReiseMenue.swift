@@ -109,8 +109,13 @@ public enum ReiseMenue {
 
     /// Pastellfarbe der Reise wie `tripColor` (eigene Farbe aus `cover.col`, sonst aus der ID)
     public static let farben: [UInt32] = [0x8DA4D0, 0x9D9BCB, 0xAC98D0, 0xD69189, 0xD8A06C, 0x7FB0B4, 0x86B496, 0xA3A3A8]
+    /// frühere kräftige Farben (`CV_OLD`) zeigt die Web-App als Pastell an derselben Stelle (`cvPastel`)
+    static let alteFarben: [UInt32] = [0x0A84FF, 0x5E5CE6, 0xBF5AF2, 0xFF375F, 0xFF9F0A, 0x30B0C7, 0x34C759, 0x8E8E93]
     public static func farbe(id: String, eigene: String?) -> UInt32 {
-        if let e = eigene, e.hasPrefix("#"), e.count == 7, let v = UInt32(e.dropFirst(), radix: 16) { return v }
+        if let e = eigene, e.hasPrefix("#"), e.count == 7, let v = UInt32(e.dropFirst(), radix: 16) {
+            if let i = alteFarben.firstIndex(of: v) { return farben[i] }
+            return v
+        }
         var h: UInt32 = 0
         for c in id.utf16 { h = h &* 31 &+ UInt32(c) }
         return farben[Int(h % UInt32(farben.count))]
