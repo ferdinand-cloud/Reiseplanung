@@ -281,6 +281,32 @@ final class ChatAblaufTests: XCTestCase {
     }
 
     /// ⋯ › Archivierte Chats: Seite mit Hinweis wie Web (chArcBody), nie leer-weiß
+    /// Hochscrollen bis an den Anfang lädt ältere Nachrichten: was man gerade liest, bleibt stehen (kein Sprung)
+    @MainActor func testAeltereLadenOhneSprung() {
+        starten()
+        oeffne("Ludwig")
+        let erste = app.staticTexts["Ludwig 1: Tipp Nummer 1 für New York"].firstMatch
+        var n = 0
+        while !(erste.exists && erste.isHittable) && n < 12 {
+            app.swipeDown(velocity: .fast)
+            n += 1
+        }
+        XCTAssertTrue(erste.isHittable, "Anfang des Verlaufs nicht erreicht")
+        let aelter = app.staticTexts["Älter 20"].firstMatch
+        XCTAssertTrue(aelter.waitForExistence(timeout: 6), "ältere Nachrichten werden nicht nachgeladen")
+        sleep(1)
+        let y1 = erste.frame.minY
+        bild("aeltere-1-geladen")
+        sleep(1)
+        XCTAssertTrue(erste.isHittable, "nach dem Nachladen ist die gelesene Stelle verschwunden (Sprung)")
+        XCTAssertEqual(erste.frame.minY, y1, accuracy: 2, "Verlauf bewegt sich nach dem Nachladen weiter")
+        XCTAssertFalse(app.staticTexts["Älter 1"].firstMatch.isHittable, "Verlauf ist ganz an den Anfang gesprungen")
+        // weiter hoch: die älteren sind wirklich da
+        var m = 0
+        while !app.staticTexts["Älter 1"].firstMatch.isHittable && m < 12 { app.swipeDown(velocity: .fast); m += 1 }
+        XCTAssertTrue(app.staticTexts["Älter 1"].firstMatch.isHittable, "älteste Nachricht nicht erreichbar")
+    }
+
     @MainActor func testArchivUeberMenue() {
         starten()
         app.navigationBars["Chats"].buttons["Mehr"].firstMatch.tap()

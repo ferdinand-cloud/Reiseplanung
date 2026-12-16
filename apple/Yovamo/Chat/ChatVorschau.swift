@@ -130,11 +130,17 @@ enum ChatBeispiel {
         GespraechModell.vorschau = [
             "u1_u_me": paar.map { ChatNachricht(id: $0.0, felder: $0.1) },
             "g_lissabon": gruppe.map { ChatNachricht(id: $0.0, felder: $0.1) },
-            // Ludwig und Clara mit kurzem Verlauf (sonst dreht in der Vorschau nur der Ladekreis)
-            "u2_u_me": [ChatNachricht(id: "l1", felder: ["from": "u2", "t": "Schau dir die Brooklyn Bridge an!", "at": n - 90_000_000])],
+            // Ludwig: langer Verlauf (Hochscrollen lädt in der Vorschau 20 „ältere“ nach, Test „ältere ohne Sprung“)
+            "u2_u_me": (1...30).map { i in
+                ChatNachricht(id: "l\(i)", felder: ["from": i % 3 == 0 ? ich : "u2", "t": "Ludwig \(i): Tipp Nummer \(i) für New York",
+                                                   "at": n - 90_000_000 - Int64(31 - i) * 600_000])
+            } + [ChatNachricht(id: "l99", felder: ["from": "u2", "t": "Schau dir die Brooklyn Bridge an!", "at": n - 90_000_000])],
             "u3_u_me": [ChatNachricht(id: "c1", felder: ["from": ich, "t": "Hier meine Tipps für Rom", "at": n - 401_000_000]),
                         ChatNachricht(id: "c2", felder: ["from": "u3", "t": "Danke für die Tipps 😊", "at": n - 400_000_000])],
         ]
+        GespraechModell.vorschauAeltere = ["u2_u_me": (1...20).map { i in
+            ChatNachricht(id: "la\(i)", felder: ["from": "u2", "t": "Älter \(i)", "at": n - 200_000_000 + Int64(i) * 600_000])
+        }]
         // Nachrichtensuche der Übersicht sieht den „geladenen“ Verlauf
         ChatModell.shared.geladen = GespraechModell.vorschau
     }
