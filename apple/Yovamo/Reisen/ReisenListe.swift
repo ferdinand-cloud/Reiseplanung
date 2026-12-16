@@ -47,49 +47,51 @@ struct ReisenListe: View {
     }
 }
 
+/// Zeile einer Reise wie Web `tripsPageHTML`: Name, darunter Status („Aktuell“ in Akzent, sonst grau) · Zeitraum ·
+/// „mit n Personen“ · „du beobachtest“ · offene Einladungen
 struct ReiseZeile: View {
     let reise: ReiseKopf
     let uid: String
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .regular))
-                .foregroundStyle(Farbe.leise)
-                .frame(width: 34, height: 34)
-                .background(Farbe.feld, in: Circle())
-            VStack(alignment: .leading, spacing: 2) {
-                Text(reise.name.isEmpty ? "Ohne Namen" : reise.name)
-                    .font(.system(size: 15.5, weight: .medium))
-                    .foregroundStyle(Farbe.text)
-                Text(zweiteZeile)
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(Farbe.leise)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 8)
-            if reise.status(heute: heuteSchluessel()) == .jetzt {
-                Text("Jetzt")
-                    .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Farbe.akzent, in: Capsule())
-            }
+        VStack(alignment: .leading, spacing: 2) {
+            Text(reise.name.isEmpty ? "Ohne Namen" : reise.name)
+                .font(.system(size: 15.5, weight: .medium))
+                .foregroundStyle(Farbe.text)
+            (Text(statusText).foregroundStyle(status == .jetzt ? Farbe.akzent : Farbe.leise)
+             + Text(rest).foregroundStyle(Farbe.leise))
+                .font(.system(size: 13.5))
+                .lineLimit(1)
         }
         .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
-    private var symbol: String {
-        reise.istBeobachter(uid) ? "eye" : "suitcase"
+    private var status: ReiseKopf.Status { reise.status(heute: heuteSchluessel()) }
+
+    /// Web `TSTAT`
+    private var statusText: String {
+        switch status {
+        case .jetzt: "Aktuell"
+        case .geplant: "In Planung"
+        case .option: "Option"
+        case .vorbei: "Abgeschlossen"
+        }
     }
 
-    private var zweiteZeile: String {
+    private var rest: String {
         var teile: [String] = []
-        if let z = Zeitraum.text(start: reise.start, ende: reise.ende) { teile.append(z) }
-        else if let u = reise.ungefaehr { teile.append(u) }
-        if reise.ziele.count > 1 { teile.append(reise.ziele.joined(separator: " · ")) }
-        if reise.status(heute: heuteSchluessel()) == .option { teile.append("Option") }
-        return teile.isEmpty ? "Kein Zeitraum" : teile.joined(separator: " · ")
+        if status != .option {
+            if let z = Zeitraum.text(start: reise.start, ende: reise.ende) { teile.append(z) }
+            else if let u = reise.ungefaehr { teile.append(u) }
+        }
+        let n = reise.mitglieder.count
+        if n > 1 { teile.append("mit \(n - 1) " + (n == 2 ? "Person" : "Personen")) }
+        if reise.istBeobachter(uid) { teile.append("du beobachtest") }
+        let e = reise.einladungen.count
+        if e > 0 { teile.append("\(e) " + (e == 1 ? "Einladung offen" : "Einladungen offen")) }
+        return teile.map { " · " + $0 }.joined()
     }
 }
 

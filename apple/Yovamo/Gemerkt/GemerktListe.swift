@@ -27,6 +27,8 @@ struct GemerktListe: View {
     /// geteilte Liste, deren Link in die Suche eingefügt wurde
     @State private var geteilteListe: ListeEmpfangenWahl?
     @State private var einplanen: Ort?
+    /// Web `plan`: „… ist jetzt Stopp n am …“ mit Rückgängig
+    @State private var eingeplant: UntenMeldung?
     @State private var loeschen: Ort?
     @State private var alsHotel: UnterkunftWahl?
     @State private var weitererBesuch: Ort?
@@ -116,7 +118,7 @@ struct GemerktListe: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $zieleSeite) { ZieleSeite() }
             .sheet(item: $einplanen) { o in
-                TagWahlBlatt(reise: aktuell, ort: o) { k in reiseAendern(.einplanen(ort: o.id, tag: k), modell, frage: $frage, meldung: $meldung) }
+                TagWahlBlatt(reise: aktuell, ort: o) { k in einplanenMitHinweis(o, k) }
             }
             .sheet(isPresented: $gruppenOffen) {
                 GruppenBlatt(reise: aktuell) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
@@ -170,6 +172,7 @@ struct GemerktListe: View {
                 }
             }
             .gemerktHinweis($hinweis)
+            .untenMeldung($eingeplant)
             .speicherMeldung($meldung)
             .rueckfrage($frage, meldung: $meldung, modell: modell)
         }
@@ -218,7 +221,7 @@ struct GemerktListe: View {
             let vorschlaege = gefiltert(.offen)
                 .compactMap { o in Reise.gemerktEntfernung(o, bezug).map { (o, $0) } }
                 .filter { $0.1 < 5_000 }
-                .sorted { $0.1 < $1.1 }
+                .sorted { aktuell.vorschlagWert($0.0, abstand: $0.1, tag: k) < aktuell.vorschlagWert($1.0, abstand: $1.1, tag: k) }   // Web `suggest`
                 .prefix(5)
             if !vorschlaege.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
@@ -234,9 +237,11 @@ struct GemerktListe: View {
                                         Text(o.name).font(.system(size: 15, weight: .medium)).foregroundStyle(Farbe.text).lineLimit(1)
                                     }
                                     .buttonStyle(.plain)
-                                    Text(Geo.text(d)).font(.footnote).foregroundStyle(Farbe.leise)
+                                    // Web gmCards: „610 m · +10 Min.“ (Umweg an der besten Stelle des Tages)
+                                    Text(Geo.text(d) + (aktuell.umwegMinuten(o, tag: k).map { " · +\($0) Min." } ?? ""))
+                                        .font(.footnote).foregroundStyle(Farbe.leise).lineLimit(1)
                                     if kannAendern {
-                                        Button { reiseAendern(.einplanen(ort: o.id, tag: k), modell, frage: $frage, meldung: $meldung) } label: {
+                                        Button { einplanenMitHinweis(o, k) } label: {
                                             Text("+ Tag \(t.nummer)").font(.footnote.weight(.semibold)).foregroundStyle(Farbe.akzent)
                                                 .padding(.horizontal, 10).padding(.vertical, 5)
                                                 .background(Farbe.akzent.opacity(0.12), in: Capsule())
@@ -505,6 +510,19 @@ struct GemerktListe: View {
                     }
                 }
             } label: { Label("Dazwischen", systemImage: "arrow.right.to.line") }
+        }
+    }
+
+    /// Einplanen wie Web `plan`: ans Ende des Tages, Meldung „… ist jetzt Stopp n am …“ mit Rückgängig (zurück zu Gemerkt)
+    private func einplanenMitHinweis(_ o: Ort, _ k: String) {
+        guard let m = modell else { return }
+        if let f = ReiseBearbeiten.fehler(.einplanen(ort: o.id, tag: k), in: aktuell.roh) { meldung = f; return }
+        Task {
+            if let f = await m.aendern(.einplanen(ort: o.id, tag: k)) { meldung = f; return }
+            let n = (m.reise?.echteStopps(k).firstIndex { $0.id == o.id } ?? 0) + 1
+            eingeplant = UntenMeldung("„\(o.name)“ ist jetzt Stopp \(n) am \(Datum.kurz(k))", symbol: "calendar.badge.plus") {
+                Task { meldung = await m.aendern(.stoppEntfernen(ort: o.id)) }
+            }
         }
     }
 

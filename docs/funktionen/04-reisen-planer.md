@@ -85,7 +85,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Reise verlassen (Rückfrage) | `18` · mleave → leaveAsk · C | ✅ |
 | Einladung annehmen/ablehnen (Reisen-Seite „Anfragen“) | `05` · invacc/invdec · C | ✅ `Reisen/ReisenSeite.swift` Reiter „Anfragen (n)“ (EinladungenModell wie invWatch, ohne Blockierte; „Ja, dabei“/„Warst du dabei?“ bei nachgetragenen Reisen; Schreiben über `ReiseEinladung`) 14.12. |
 | Gelöschte Reisen: Wiederherstellen / Endgültig löschen (Reisen-Seite „Archiv“) | `05` · triprestore/trippurge · C | ✅ `Reisen/GeloeschteReisen.swift` (GeloeschteReisenSeite, Kern `.wiederherstellen`): Wiederherstellen ✅ 13.12.; Endgültig löschen ✅ 14.12. (Freigabe Ferdinand 08:56; rot mit Rückfrage, Reise-Dok json "" + deleted, priv/data und Unter-Sammlungen inkl. Storage-Fotos wie tripPurgeSubs); Einstieg im Profil: Zeile „Gelöschte Reisen“ (nur wenn es welche gibt) öffnet die Reisen-Seite im Reiter Archiv ✅ 14.12. |
-| Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv | `05` · tripsPageHTML/tripstab · C | ✅ `Reisen/ReisenSeite.swift` (Seite von rechts, Reiter als Segmente; Privat/Gemeinsam wie isShared mit „mit n Personen · du beobachtest · n Einladungen offen“, „Neue Reise“ unter Privat; Archiv = Gelöschte Reisen) 14.12.; Einstieg im Profil ✅ 14.12. (Zeile „Gelöschte Reisen“ → Reiter Archiv) |
+| Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv | `05` · tripsPageHTML/tripstab · C | ✅ `Reisen/ReisenSeite.swift` (Seite von rechts, Reiter als Segmente; Privat/Gemeinsam wie isShared; Zeile seit 16.12. wie Web: Status „Aktuell“ (Akzent)/„In Planung“/„Option“/„Abgeschlossen“ · Zeitraum · „mit n Personen · du beobachtest · n Einladungen offen“, ohne Symbol und „Jetzt“-Kapsel, „Neue Reise“ unter Privat; Archiv = Gelöschte Reisen) 14.12.; Einstieg im Profil ✅ 14.12. (Zeile „Gelöschte Reisen“ → Reiter Archiv) |
 
 ## 4.5 Unterkünfte (im Planer)
 
@@ -129,8 +129,8 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Tagesrückblick mit animierter Route, Wischen zwischen Tagen | `19` · openRecap · T | ✅ `Planer/TagesRueckblickSeite` (Wischen prüfen) |
-| Reise-Rückblick | `19` · openTripRecap · C | ✅ `Rueckblick/ReiseRueckblickSeite` |
+| Tagesrückblick mit animierter Route, Wischen zwischen Tagen | `19` · openRecap · T | ✅ `Planer/TagesRueckblickSeite` – seit 16.12. dunkel wie Web (`rc-*`): Tage-Kapseln „3 Mi“ oben mit × rechts, Kopf mit Foto/Lichtern, „Tag n“ mit Glanz, Ziel · 🛏 Unterkunft, drei Zahlen (sofort), Highlight, Route, Stationen als Zeitleiste mit Bewertung, Momente, Tagebuch-Zitat, „Nächster Tag“/„Rückblick auf die ganze Reise“; seitlich wischen folgt dem Finger (nicht am linken Rand) |
+| Reise-Rückblick | `19` · openTripRecap · C | ✅ `Rueckblick/ReiseRueckblickSeite` (Titel mit Glanz wie `rcShine` seit 16.12.) |
 | Rückblick als Story | `19` · C | ✅ `Rueckblick/ReiseStory` |
 
 ## 4.9 PDF und Offline
