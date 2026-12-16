@@ -438,6 +438,7 @@ struct TagesplanSeite: View {
                 }
             }
         } label: { Image(systemName: "ellipsis") }
+        .tint(Farbe.text) // Web `.tp-more`: ⋯ dunkel wie ×, nicht App-Blau
         .accessibilityLabel("Tag bearbeiten")
     }
 
