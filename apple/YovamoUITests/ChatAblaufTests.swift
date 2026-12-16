@@ -256,7 +256,8 @@ final class ChatAblaufTests: XCTestCase {
         let vorher = m.frame
         m.press(forDuration: 1.0)
         sleep(1)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
+        // auf den abgedunkelten Hintergrund tippen (nicht in die Statusleiste: die erreicht die App nicht)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.25)).tap()
         sleep(2)
         bild("uebergang-2-nach-halten")
         let nachher = app.staticTexts["Samstag passt perfekt"].firstMatch.frame
