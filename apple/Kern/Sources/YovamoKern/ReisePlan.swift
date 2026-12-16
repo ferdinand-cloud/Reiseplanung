@@ -409,7 +409,7 @@ public extension Reise {
         return orte.values.filter {
             $0.unterortVon == nil && !($0.roh["park"]?.istWahr ?? false) && !$0.istPlatzhalter
                 && $0.kategorie != "hotel" && !geplant.contains($0.id)
-        }.sorted { $0.name < $1.name }
+        }.sorted { $0.id < $1.id } // Web: Reihenfolge des Anlegens (ids „p“ + Zeit in Base 36, `uid`)
     }
 
     /// Gemerkt je Ziel: zum nächsten Ziel innerhalb 100 km; bei nur einem Ziel alle (`plGm`)

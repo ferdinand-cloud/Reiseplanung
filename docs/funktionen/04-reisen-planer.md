@@ -106,7 +106,7 @@ Formular wie 4.3; im Tagesplan als Zeile oben/unten, auf der Karte als Bogen (Ti
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Flug anlegen/ändern/entfernen (Flughafen-Suche, Ortszeit) | `17` · flFormBlk/ap* · C | ✅ `FlugBlatt` |
-| Flug auf der Karte + Pop-up | `13` · flPop · C | ❌ |
+| Flug auf der Karte + Pop-up | `13` · flPop · C | ✅ `Karte/FlugAufKarte.swift` (Haupt, 14.12., siehe 02-karte) |
 
 ## 4.7 Reise nachtragen (vergangene Reise)
 
@@ -147,7 +147,7 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 1. **Offline-Paket** (Reiseseite + Einstellungen) – ❌
 2. **Gelöschte Reisen** wiederherstellen ✅ 13.12.; Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv ✅ 14.12. (Einstieg im Profil ✅ 14.12.); endgültig löschen ✅ 14.12.
 3. Nachtragen: „Mehrere auf einmal“ ✅ 14.12.; Orte aus Datei (Takeout/KML/GPX/CSV) ✅ 14.12.
-4. Flug als Bogen auf der Karte mit Pop-up – ❌
+4. ~~Flug als Bogen auf der Karte mit Pop-up~~ ✅ 14.12. (`Karte/FlugAufKarte`, Haupt)
 5. ~~Tavi-Hinweis „Plan vorschlagen?“ auf der Reiseseite~~ ✅ 14.12.
 6. ~~Booking.com-Link bei Unterkünften~~ ✅ 14.12.
 7. Planer: Ziel und Gemerkt einklappen, Option ohne Termin – geprüft 13.12.: Gemerkt- und Tageszeilen klappen auf/zu ✅ (`PlanerSeite.swift`); Option: „Zeitraum“ setzen beendet die Option ✅ (Kern `.zeitraum` löscht `opt`); Rückweg „Termin wieder offen“ ✅ 14.12. (im Bereich „Zeitraum“, mit Rückfrage; Kern `.terminOffen` wie saveOptTrip)
