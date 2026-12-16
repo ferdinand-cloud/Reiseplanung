@@ -116,9 +116,47 @@ jobs:
             -clonedSourcePackagesDirPath build/spm \
             -derivedDataPath build/dd \
             -skipMacroValidation -skipPackagePluginValidation \
+            -resultBundlePath build/test.xcresult \
             CODE_SIGNING_ALLOWED=NO \
             | tee build/xcodebuild.log | grep -E "error:|warning: .*Yovamo|Test Suite|Test case|passed|failed|\*\* (BUILD|TEST)" || true
           grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" build/xcodebuild.log
+
+      # Oberflächentests (YovamoUITests, seit 16.12.2026) legen Bilder je Schritt an (XCTAttachment „keepAlways“).
+      # Sie landen im Zweig ablauf-bilder-<zweig> (z. B. ablauf-bilder-iphone-chat), damit Threads sie ohne Artefakt sehen.
+      - name: Bilder der Oberflächentests
+        if: always()
+        continue-on-error: true
+        run: |
+          [ -d build/test.xcresult ] || { echo "kein Testergebnis"; exit 0; }
+          rm -rf build/ablauf-roh build/bilder-ablauf; mkdir -p build/ablauf-roh build/bilder-ablauf
+          xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/ablauf-roh || exit 0
+          python3 -c '
+          import json, os, shutil, re
+          r = "build/ablauf-roh"; z = "build/bilder-ablauf"
+          for t in json.load(open(os.path.join(r, "manifest.json"))):
+              for a in t.get("attachments", []):
+                  n = a.get("suggestedHumanReadableName") or a["exportedFileName"]
+                  n = re.sub(r"_\d+_[0-9A-F-]{36}", "", n)
+                  shutil.copy(os.path.join(r, a["exportedFileName"]), os.path.join(z, n))
+          '
+          # Fehlermeldungen der Tests lesbar daneben
+          grep -E "error:|Test case .*(passed|failed)" build/xcodebuild.log > build/bilder-ablauf/ERGEBNIS.txt || true
+          ls build/bilder-ablauf | head -100
+
+      - name: Ablauf-Bilder in Zweig
+        if: always()
+        continue-on-error: true
+        working-directory: apple/build/bilder-ablauf
+        run: |
+          [ "$(ls | wc -l)" -gt 0 ] || exit 0
+          Z="ablauf-bilder-$(echo "$GITHUB_REF_NAME" | tr '/' '-')"
+          echo "${{ github.sha }}" > STAND.txt
+          git init -q -b "$Z"
+          git config user.name "iPhone-App Action"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Ablauf-Bilder zu ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$Z" && echo "Zweig $Z"
 
       - name: Release-Bau prüfen (App Attest-Zweig)
         run: |
