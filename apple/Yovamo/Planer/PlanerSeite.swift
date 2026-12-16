@@ -94,6 +94,7 @@ struct PlanerSeite: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: ReiseWeg.einstellungen) { Image(systemName: "gearshape") }
+                    .tint(Farbe.text) // Web: Zahnrad dunkel wie ×
                     .accessibilityLabel("Reise-Einstellungen")
             }
         }
