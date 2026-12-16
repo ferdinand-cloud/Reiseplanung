@@ -785,7 +785,7 @@ struct KarteSeite: View {
                 }
                 TagesLinie(reise: r, tag: tg, unterwegs: unterwegs || beobachter, planOffen: $planOffen,
                            hinzufuegen: { bereich = .suche }, ortTippen: { o in auswahl = o.id }, einfuegeStelle: einfuegeStelle,
-                           versatz: $linienVersatz)
+                           versatz: $linienVersatz, dauer: wegeModell.sekunden)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { linienRahmen = $0 }
                     .padding(.leading, 12)
                     .opacity(planOffen ? 0 : 1)

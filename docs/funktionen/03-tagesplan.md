@@ -15,7 +15,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
-| Stopp antippen | Kreis in der Linie | Öffnet/schließt den **kompakten Plan** (3.2) | `24-karte-v1.js` · kvplan · G·T | ✅ `Karte/KartenTeile.swift` (Tipp öffnet Plan) |
+| Stopp antippen | Kreis in der Linie | Öffnet/schließt den **kompakten Plan** (3.2) | `24-karte-v1.js` · kvplan · G·T | ✅ `Karte/KartenTeile.swift` (Tipp öffnet Plan); heute nächster offener Stopp mit Ring in Tagesfarbe, Unterwegs daneben Name · Symbol · „12 min“ (16.12., wie Web kv-nxl) |
 | „+n“ oben/unten | kleine Kapsel über/unter der Kette | Blättert den sichtbaren Ausschnitt (`kvOff`) | `24` · kvshift · C | ✅ „+n“ oben/unten blättert je 8, zusätzlich Wischen hoch/runter auf der Linie (`Karte/KartenTeile` TagesLinie) |
 | + | unter der Kette (nur Planen) | „Ort hinzufügen“: öffnet die Suche mit Quelle „neu“, Treffer landen im gewählten Tag | `18-aktionen.js` · dayadd · C | ✅ (über Plan „Ort hinzufügen“) |
 | Leer und Planen | nur das + | Tag ohne Stopps zeigt nur + | `24` · kvLineRender · C | ⚠️ prüfen |
