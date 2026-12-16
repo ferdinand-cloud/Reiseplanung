@@ -56,3 +56,24 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [ ] | ÖPNV-Linien/Stadtviertel als Kartenebenen | 12-kartenebenen | Haupt |
 | [ ] | Tavi (Vorschläge in Bereichen) | 28-tavi-bereiche | offen (Ferdinand fragen) |
 | [x] | Letzte Aktivitäten auf Reise-/Zielseite ✓ a8cfc5b | 09h | Wunschliste/Rückblick |
+
+## Abgleich 16.12.2026 (Auftrag Ferdinand: „aufwendigst vergleichen, fertig bauen“)
+
+Thread „iPhone-App an Web-App angleichen und fertig bauen“ führt diese Liste; jeder Bereichs-Thread pflegt seinen Block.
+Prüfweg: docs/FUNKTIONEN.md + docs/funktionen/*, LIVE-Web-App, Simulator-Bilder (Zweig iphone-bilder),
+**neu:** Oberflächentests `YovamoUITests` (Abläufe wie Zurückwischen) mit Bildern je Schritt im Zweig `ablauf-bilder-<zweig>`.
+Offene Fragen an Ferdinand: `OFFENE-FRAGEN.md` (selbst entscheiden, notieren, später einzeln fragen; nichts, was Geld kostet).
+
+### Chat (iphone/chat)
+
+| | Punkt | Quelle |
+|---|---|---|
+| [ ] | Aus dem Chat rauswischen führt erst nochmal in den Chat, dann zurück (vor allem archivierte) | Ferdinand 16.12. |
+| [ ] | Probleme mit fixierten Chats (Öffnen, Zurück, Halten) – im Oberflächentest nachstellen | Ferdinand 16.12. |
+| [ ] | Fixierte Chats per Halten + Ziehen umsortieren wie Web (jetzt nur „Nach links/rechts“) | FUNKTIONEN 5.1 ⚠️ |
+| [ ] | Menüs (⋯, Zeile halten, Mehr, Nachricht halten) Bild für Bild mit Web vergleichen | Ferdinand 16.12. |
+| [ ] | Übergänge/Flüssigkeit: Öffnen, Zurück, Tastatur, Laden älterer Nachrichten | Ferdinand 16.12. |
+
+### Karte und Grundgerüst (iphone/haupt) · Planer, Tagesplan, Gemerkt (iphone/planer, iphone/gemerkt) · Profil, Fotos, Entdecken, Stories, Standort (iphone/fotos-profil, iphone/teilen, iphone/standort)
+
+Je Bereichs-Thread ein eigener Block hier darunter.
