@@ -185,11 +185,11 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 
 | Element | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
-| Tag-Kapsel | Tag wählen (Roadtrip: erster passender Tag vorgewählt) | `18` · plankday · C | ⚠️ iPhone: Tag wählen als Liste |
+| Tag-Kapsel | Tag wählen (Roadtrip: erster passender Tag vorgewählt) | `18` · plankday · C | ✅ `Planer/EinplanenBlatt` 16.12. (Kapseln mit Kreis, Datum, „Heute“ bzw. Ziel; Tage im Ziel des Orts hervorgehoben und vorgewählt); Einstieg Gemerkt › Einplanen. Ortskarte der Karte („Zur Planung“) = Haupt |
 | Ans Ende | plant am Ende ein, Meldung mit Rückgängig; Einplanen ploppt auf der Karte | `18` · planend/planDo · T | ✅ |
 | Dazwischen | Karte/Plan zeigt Einfügestellen, Tipp auf die Stelle | `18` · planins/openPlanIns · C | ⚠️ `TagesplanBlaetter.swift` GemerktBlatt: Halten am Ort › „Dazwischen“ › „Am Anfang“/„Nach …“, Meldung mit Rückgängig (13.12.); in GemerktListe ✅ 14.12. (Halten › „Dazwischen“ › Tag › Stelle, ohne Rückgängig) |
-| Als Alternative für Platzhalter | fügt als Alternative hinzu | `18` · planslot · T | ⚠️ prüfen |
-| Schon eingeplant am Tag | Meldung „… ist am … schon eingeplant“ | `18` · revisitAsk · C | ⚠️ prüfen |
+| Als Alternative für Platzhalter | fügt als Alternative hinzu | `18` · planslot · T | ✅ `EinplanenBlatt` (Platzhalter des gewählten Tags, „schon Alternative“ ausgegraut) 16.12.; Ortskarte › Mehr › „Als Alternative für …“ ✅ |
+| Schon eingeplant am Tag | Meldung „… ist am … schon eingeplant“ | `18` · revisitAsk · C | ✅ Meldung (TagesplanSeite, GemerktListe); im `EinplanenBlatt` Hinweis „Schon an diesem Tag eingeplant“ 16.12. |
 
 ## 3.9 Tagesablauf (Ansicht/Unterwegs) und Tagebuch
 

@@ -118,7 +118,11 @@ struct GemerktListe: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $zieleSeite) { ZieleSeite() }
             .sheet(item: $einplanen) { o in
-                TagWahlBlatt(reise: aktuell, ort: o) { k in einplanenMitHinweis(o, k) }
+                // Web `planAsk`: Tag wählen, Ans Ende / Dazwischen / Als Alternative für einen Platzhalter
+                EinplanenBlatt(reise: aktuell, ort: o, start: tag,
+                               ende: { k in einplanenMitHinweis(o, k) },
+                               dazwischen: { k, i in dazwischen(o, k, i) },
+                               alternative: { p in reiseAendern(.platzhalterAlternative(platzhalter: p, ort: o.id), modell, frage: $frage, meldung: $meldung) })
             }
             .sheet(isPresented: $gruppenOffen) {
                 GruppenBlatt(reise: aktuell) { a in reiseAendern(a, modell, frage: $frage, meldung: $meldung) }
