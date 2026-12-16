@@ -457,7 +457,8 @@ private struct WeltKarteFlaeche: View {
                           let id = mk.id.split(separator: "|").dropFirst().first.map(String.init)
                           withAnimation(.smooth(duration: 0.3)) { gewaehlt = gewaehlt == id ? nil : id }
                       },
-                      kippenAus: true)   // laender: laender – eingehängt, sobald die Länder-Ebene (Haupt 190c7e6b) in main ist
+                      kippenAus: true,
+                      laender: laenderCodes.map { KartenLaender(besucht: $0.besucht, geplant: $0.geplant) })
             // Karte bleibt hell wie im Web (Positron), auch im Dunkelmodus – sonst steht der Globus auf Schwarz
             .environment(\.colorScheme, .light)
             .task(id: r.count) {

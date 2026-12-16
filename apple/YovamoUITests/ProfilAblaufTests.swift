@@ -107,4 +107,26 @@ final class ProfilAblaufTests: XCTestCase {
         schalter.switches.firstMatch.exists ? schalter.switches.firstMatch.tap() : schalter.tap()
         app.buttons["Schließen"].firstMatch.tap()
     }
+
+    /// Einstellungen › Privatsphäre › Freunde und Gruppen › Gruppen, dann Zurück auf Privatsphäre (Wert-Link, FALLEN §9)
+    @MainActor func testFreundeUndGruppen() {
+        starten()
+        zahnrad.tap()
+        seite("Einstellungen", "Zahnrad")
+        tippe("Privatsphäre")
+        seite("Privatsphäre", "Einstellungen")
+        let freunde = zeile("Freunde und Gruppen")
+        for _ in 0..<4 where !freunde.isHittable { app.swipeUp() }
+        tippe("Freunde und Gruppen")
+        let gruppen = app.segmentedControls.buttons["Gruppen"].firstMatch
+        XCTAssertTrue(gruppen.waitForExistence(timeout: 4), "Freunde-Seite ohne Umschalter Freunde | Gruppen")
+        bild("freunde-seite")
+        gruppen.tap()
+        XCTAssertTrue(app.buttons["Neue Gruppe"].firstMatch.waitForExistence(timeout: 4), "Gruppen: Knopf „Neue Gruppe“ fehlt")
+        bild("freunde-gruppen")
+        zurueck()
+        seite("Privatsphäre", "Zurück")
+        sleep(1)
+        XCTAssertTrue(app.navigationBars["Privatsphäre"].exists, "Zurück springt weiter (doppeltes Zurück)")
+    }
 }

@@ -228,8 +228,9 @@ private struct Bedienung: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 20)
             .background(alignment: .bottom) {
+                // reicht sicher bis zum unteren Rand (ignoresSafeArea griff hier nicht: heller Streifen unter dem Home-Balken, Abgleich 16.12.)
                 LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 260).ignoresSafeArea().allowsHitTesting(false)
+                    .frame(height: 320).padding(.bottom, -60).allowsHitTesting(false)
             }
         }
         .task(id: quelle) {
