@@ -14077,18 +14077,33 @@ function locSync(){
   }
 }
 function locAgo(at){ var m = Math.round((Date.now() - at)/60000); return m < 1 ? "gerade eben" : m < 60 ? "vor "+m+" Min." : "vor "+Math.round(m/60)+" Std."; }
+/* Mitreisende auf der Karte. Mehrere Personen an einer Stelle (Ferdinand 16.12.2026): nie still übereinander –
+   wer auch als Freund teilt, erscheint nur als Freund (Profilbild, gebündelt); Mitreisende nahe einem Freund zählen in dessen
+   Plakette mit (LOCNEAR), nahe Mitreisende untereinander werden ein Kreis mit Zahl und „Anna +1“. */
+var LOCNEAR = [];
 function drawLocs(){
-  LOCMK = []; locSync(); var s = "", now = Date.now();
+  LOCMK = []; LOCNEAR = []; locSync(); var s = "", now = Date.now();
+  var fr = {}, fp = [];
+  if(typeof FRL!=="undefined" && FRL && typeof frlShow==="function" && frlShow()) frlVisible().forEach(function(v){ fr[v.uid] = 1; var q = pt(frlGlide(v)); fp.push(q); });
+  var cl = [];
   LOC.list.forEach(function(v){
-    if(!v.la || !v.at || now - v.at > 45*60000) return;
+    if(!v.la || !v.at || now - v.at > 45*60000 || fr[v.uid]) return;
     var z = pt({la:v.la, lo:v.lo}); if(!onScreen(z, 40)) return;
-    var nm = (CHPROF[v.uid] && CHPROF[v.uid].name) || v.name || "?", ph = CHPROF[v.uid] && CHPROF[v.uid].photo, old = now - v.at > 10*60000, cid = "lc"+v.uid.replace(/[^A-Za-z0-9]/g, "");
+    var nm = (CHPROF[v.uid] && CHPROF[v.uid].name) || v.name || "?";
+    if(fp.some(function(q){ return Math.hypot(q[0] - z[0], q[1] - z[1]) < 40; })){ LOCNEAR.push({x:z[0], y:z[1], uid:v.uid, nm:nm, at:v.at}); return; }
+    var c = cl.filter(function(c){ return Math.hypot(c.x - z[0], c.y - z[1]) < 40; })[0];
+    if(c) c.m.push({v:v, nm:nm}); else cl.push({x:z[0], y:z[1], m:[{v:v, nm:nm}]});
+  });
+  cl.forEach(function(c){
+    c.m.sort(function(a, b){ return b.v.at - a.v.at; });
+    var v = c.m[0].v, nm = c.m[0].nm, z = [c.x, c.y], ph = CHPROF[v.uid] && CHPROF[v.uid].photo, old = now - v.at > 10*60000, cid = "lc"+v.uid.replace(/[^A-Za-z0-9]/g, ""), n = c.m.length;
     s += "<g class=\"locmk\" opacity=\""+(old ? .6 : 1)+"\"><circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"17\" fill=\"#AF52DE\" opacity=\".18\"/>"+
       "<circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"13\" fill=\"#AF52DE\" stroke=\"#fff\" stroke-width=\"2.5\"/>"+
       (ph ? "<clipPath id=\""+cid+"\"><circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"10.5\"/></clipPath><image href=\""+ph+"\" x=\""+f1(z[0]-10.5)+"\" y=\""+f1(z[1]-10.5)+"\" width=\"21\" height=\"21\" clip-path=\"url(#"+cid+")\" preserveAspectRatio=\"xMidYMid slice\"/>"
-          : "<text x=\""+f1(z[0])+"\" y=\""+f1(z[1]+4.5)+"\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#fff\" font-family=\"-apple-system,system-ui,sans-serif\">"+esc((nm[0]||"?").toUpperCase())+"</text>")+"</g>";
-    mkLabel(z[0] + 19, z[1], atn(nm), true, 3);
-    LOCMK.push({x:z[0], y:z[1], uid:v.uid, nm:nm, at:v.at});
+          : "<text x=\""+f1(z[0])+"\" y=\""+f1(z[1]+4.5)+"\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#fff\" font-family=\"-apple-system,system-ui,sans-serif\">"+esc((nm[0]||"?").toUpperCase())+"</text>")+
+      (n > 1 ? "<circle cx=\""+f1(z[0]+13)+"\" cy=\""+f1(z[1]-13)+"\" r=\"9\" fill=\"var(--accent,#4F74B3)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(z[0]+13)+"\" y=\""+f1(z[1]-9.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+n+"</text>" : "")+"</g>";
+    mkLabel(z[0] + 19, z[1], atn(nm)+(n > 1 ? " +"+(n - 1) : ""), true, 3);
+    LOCMK.push({x:z[0], y:z[1], uid:v.uid, nm:nm, at:v.at, alle:c.m.map(function(x){ return x.nm; })});
   });
   return s;
 }
@@ -27484,7 +27499,7 @@ function tap(x, y){
   if(typeof frlTap==="function" && frlTap(x, y)) return; // Freunde (Profilbild) antippen → Liste von unten
   var lhit = LOCMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 20; })[0];
   if(!lhit && flTap(x, y)) return;
-  if(lhit){ toast(atn(lhit.nm)+" war hier · "+locAgo(lhit.at), false); return; }
+  if(lhit){ toast(lhit.alle && lhit.alle.length > 1 ? lhit.alle.map(atn).join(", ").replace(/, ([^,]*)$/, " und $1")+" sind hier" : atn(lhit.nm)+" war hier · "+locAgo(lhit.at), false); return; }
   if(TCMK.length && farTap(x, y)) return;
   if(CLMK.length && clTap(x, y)) return;
   var vhit = !isRO() && VIAMK.filter(function(m){ return Math.hypot(m.x-x, m.y-y) < 16; }).sort(function(a, b){ return Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y); })[0];
@@ -37312,8 +37327,8 @@ function frlAvSvg(x, y, r, u, op){
 function frlDraw(){
   if(!FRL) return ""; FRLMK = [];
   if(!frlShow() || !FRL.list.length) return "";
-  var now = Date.now(), pts = [], dop = {}; (typeof LOCMK!=="undefined" && LOCMK || []).forEach(function(m){ dop[m.uid] = 1; });   // schon als Mitreisende (drawLocs) gezeichnet → nicht doppelt
-  frlVisible().forEach(function(v){ if(dop[v.uid]) return; var q = pt(frlGlide(v)); if(!onScreen(q, 30)) return; pts.push({v:v, x:q[0], y:q[1]}); });   // neue Position: gleitet ~1 s (R2-15, 26-effekte.js)
+  var now = Date.now(), pts = [];   // wer auch Mitreisender ist, zeichnet drawLocs nicht (nie doppelt, Freunde werden gebündelt)
+  frlVisible().forEach(function(v){ var q = pt(frlGlide(v)); if(!onScreen(q, 30)) return; pts.push({v:v, x:q[0], y:q[1]}); });   // neue Position: gleitet ~1 s (R2-15, 26-effekte.js)
   pts.sort(function(a, b){ return b.v.at - a.v.at; });
   var cl = [];
   pts.forEach(function(p){ var c = cl.filter(function(c){ return Math.hypot(c.x - p.x, c.y - p.y) < 40; })[0];
@@ -37321,10 +37336,13 @@ function frlDraw(){
   var s = "";
   cl.forEach(function(c){
     var r = 17, a = c.m[0], op = now - a.at > 3600e3 ? .6 : 1;
+    // Mitreisende direkt daneben zählen mit (drawLocs › LOCNEAR), damit man sieht, dass dort mehrere sind
+    var ex = (typeof LOCNEAR!=="undefined" ? LOCNEAR : []).filter(function(m){ return Math.hypot(m.x - c.x, m.y - c.y) < 40; }), n = c.m.length + ex.length;
     if(c.m.length > 1) s += frlAvSvg(c.x - 11, c.y - 5, r - 2, c.m[1].uid, op*.95);
+    else if(ex.length) s += frlAvSvg(c.x - 11, c.y - 5, r - 2, ex[0].uid, op*.95);
     s += frlAvSvg(c.x, c.y, r, a.uid, op);
-    if(c.m.length > 1) s += "<g><circle cx=\""+f1(c.x+15)+"\" cy=\""+f1(c.y-15)+"\" r=\"9.5\" fill=\"var(--accent,#4F74B3)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(c.x+15)+"\" y=\""+f1(c.y-11.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+c.m.length+"</text></g>";
-    FRLMK.push({x:c.x, y:c.y, uids:c.m.map(function(v){ return v.uid; })});
+    if(n > 1) s += "<g><circle cx=\""+f1(c.x+15)+"\" cy=\""+f1(c.y-15)+"\" r=\"9.5\" fill=\"var(--accent,#4F74B3)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(c.x+15)+"\" y=\""+f1(c.y-11.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+n+"</text></g>";
+    FRLMK.push({x:c.x, y:c.y, uids:c.m.map(function(v){ return v.uid; }), ex:ex.map(function(m){ return m.nm; })});
   });
   return s;
 }
@@ -37334,11 +37352,11 @@ function frlTap(x, y){
   // am Globus erst hineinzoomen wie bei Reisen (Ferdinand 16.12.2026), danach öffnet ein Tipp die Liste
   if(map && document.body.classList.contains("mapspace")){ var by = {}; frlVisible().forEach(function(v){ by[v.uid] = v; }); var v = by[h.uids[0]];
     if(v){ map.flyTo({center:[v.lo, v.la], zoom:v.g==="c" ? 9 : 11, duration:1200}); return true; } }
-  frlListOpen(h.uids); return true;
+  FRLEX = h.ex || []; frlListOpen(h.uids); return true;
 }
 
 /* ---------- Liste beim Antippen: Bereich von unten „Freunde“ (Hier · N, Weitere) ---------- */
-var FRLHERE = null, FRLCH = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z\"/></svg>"; // wie Chat in der Leiste
+var FRLEX = [], FRLHERE = null, FRLCH = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z\"/></svg>"; // wie Chat in der Leiste
 function frlAgo(at){ var m = Math.round((Date.now() - at)/60000); return m < 1 ? "gerade eben" : m < 60 ? "vor "+m+" Min." : m < 24*60 ? "vor "+Math.round(m/60)+" Std." : "gestern"; }
 function frlKm(v){ if(!me) return ""; var d = dist(me, v)/1000; return d < 1 ? "< 1 "+uLbl() : kmN(d < 10 ? Math.round(d*10)/10 : Math.round(d))+" "+uLbl(); }
 function frlRow(v){
@@ -37356,7 +37374,8 @@ function frlListOpen(here){
   // Ein Freund angetippt: Karte mit Bild, Ort · Zeit · Entfernung und Knöpfen Nachricht · Profil · Hinzoomen (Ferdinand 16.12.2026)
   var one = h1.length===1 ? h1[0] : null;
   var body = one ? "<div class=\"frl-one\"><button type=\"button\" class=\"frl-oav\" data-act=\"frlprof\" data-uid=\""+esc(one.uid)+"\" aria-label=\"Profil von "+esc(chName(one.uid))+"\">"+chAv(one.uid, "frl-av frl-avbig")+"</button>"+
-      "<small>"+esc([one.city || (one.g==="c" ? "Ungefährer Ort" : ""), frlAgo(one.at), frlKm(one)].filter(Boolean).join(" · "))+"</small></div>"+
+      "<small>"+esc([one.city || (one.g==="c" ? "Ungefährer Ort" : ""), frlAgo(one.at), frlKm(one)].filter(Boolean).join(" · "))+"</small>"+
+      (FRLEX.length ? "<small class=\"frl-ex\">Auch hier: "+esc(FRLEX.map(atn).join(", "))+"</small>" : "")+"</div>"+
       "<div class=\"rsp-bs frl-bs\"><button type=\"button\" class=\"rsp-b\" data-act=\"frlchat\" data-uid=\""+esc(one.uid)+"\"><span>"+FRLCH+"</span>Nachricht</button>"+
       "<button type=\"button\" class=\"rsp-b\" data-act=\"frlprof\" data-uid=\""+esc(one.uid)+"\"><span>"+ic("user")+"</span>Profil</button>"+
       "<button type=\"button\" class=\"rsp-b\" data-act=\"frlgo\" data-uid=\""+esc(one.uid)+"\"><span>"+ic("pin")+"</span>Hinzoomen</button></div>"+
@@ -37371,7 +37390,7 @@ function frlListOpen(here){
     else if(a==="frlprof"){ frlListClose(); pfoOpen(u); }
     else if(a==="frlchat"){ var cid = chWith(u); if(!cid) return; frlListClose(); openChPage(cid); } };
 }
-function frlListClose(){ var el = $("frlPop"); if(el){ el.hidden = true; el.innerHTML = ""; } FRLHERE = null; }
+function frlListClose(){ var el = $("frlPop"); if(el){ el.hidden = true; el.innerHTML = ""; } FRLHERE = null; FRLEX = []; }
 
 /* ---------- Karten-Menü: Knopf „Freunde“ (Werkzeug-Zeile) und Bereich „Freunde auf der Karte“ ---------- */
 var FRLICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+IC.friends+"</svg>";
