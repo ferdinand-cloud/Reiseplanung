@@ -227,15 +227,22 @@ struct NeuerChatSeite: View {
         let treffer = q.isEmpty ? [] : kandidaten.filter { ChatLogik.passt(modell.name($0), suche: q) }
             .sorted { modell.name($0).localizedCaseInsensitiveCompare(modell.name($1)) == .orderedAscending }
         List {
-            if q.isEmpty {
+            if kandidaten.isEmpty {
+                // wie renderChNew ohne Kandidaten
+                Text("Du hast noch keine Freunde. Chatten kannst du nur mit Freunden.")
+                    .foregroundStyle(Farbe.leise)
+            } else if q.isEmpty {
                 Section {
-                    Button { gruppe = true } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "person.2").fein(17).foregroundStyle(Farbe.akzent)
-                                .frame(width: 38, height: 38).background(Farbe.akzent.opacity(0.12), in: Circle())
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text("Neue Gruppe").foregroundStyle(Farbe.text)
-                                Text("Mit mehreren Freunden chatten").font(.caption).foregroundStyle(Farbe.leise)
+                    // „Neue Gruppe“ erst ab zwei Freunden (Web: FR.friends.length >= 2)
+                    if freunde.kreis.freunde.count >= 2 {
+                        Button { gruppe = true } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "person.2").fein(17).foregroundStyle(Farbe.akzent)
+                                    .frame(width: 38, height: 38).background(Farbe.akzent.opacity(0.12), in: Circle())
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text("Neue Gruppe").foregroundStyle(Farbe.text)
+                                    Text("Mit mehreren Freunden chatten").font(.caption).foregroundStyle(Farbe.leise)
+                                }
                             }
                         }
                     }
@@ -244,8 +251,8 @@ struct NeuerChatSeite: View {
                 }
             } else {
                 Section {
-                    if treffer.isEmpty { Text("Kein Freund mit diesem Namen.").foregroundStyle(Farbe.leise) }
-                    ForEach(treffer, id: \.self) { u in
+                    if treffer.isEmpty { Text("Kein Freund mit diesem Namen. Chatten kannst du nur mit Freunden.").foregroundStyle(Farbe.leise) }
+                    ForEach(treffer.prefix(30), id: \.self) { u in
                         // wie chNewPick: Name ins Feld, weiter zur Nachricht unten (besteht der Chat schon, direkt öffnen)
                         Button {
                             if modell.chat(ChatKennung.zweier(modell.ich, u)) != nil { oeffnen(ChatKennung.zweier(modell.ich, u)); return }
@@ -253,7 +260,12 @@ struct NeuerChatSeite: View {
                         } label: {
                             HStack(spacing: 12) {
                                 PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 38)
-                                Text(modell.name(u)).foregroundStyle(Farbe.text)
+                                // Unterzeile wie Web: besteht der Chat schon, „Chat öffnen“, sonst „Neuer Chat“
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(modell.name(u)).foregroundStyle(Farbe.text)
+                                    Text(modell.chat(ChatKennung.zweier(modell.ich, u)) != nil ? "Chat öffnen" : "Neuer Chat")
+                                        .font(.caption).foregroundStyle(Farbe.leise)
+                                }
                             }
                         }
                     }

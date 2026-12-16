@@ -221,8 +221,9 @@ struct HaltenPunkt: Identifiable {
             p.append(.init(titel: fixiert ? "Fixierung lösen" : "Fixieren", symbol: fixiert ? "pin.slash" : "pin") { aktion(.fixieren) })
         }
         if eigen && normal { p.append(.init(titel: "Info", symbol: "info.circle") { aktion(.info) }) }
-        if normal { p.append(.init(titel: "Für dich löschen", symbol: "trash", rot: true) { aktion(.verbergen) }) }
+        // Reihenfolge wie chMsgMenu: Melden vor „Für dich löschen“ (Löschen ganz unten)
         if !eigen && normal { p.append(.init(titel: "Melden", symbol: "flag", rot: true) { aktion(.melden) }) }
+        if normal { p.append(.init(titel: "Für dich löschen", symbol: "trash", rot: true) { aktion(.verbergen) }) }
         return p
     }
 }

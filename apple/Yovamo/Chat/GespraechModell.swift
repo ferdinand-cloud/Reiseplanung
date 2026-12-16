@@ -28,10 +28,12 @@ final class GespraechModell {
 
     /// Bildvergleich (Vorschau): feste Nachrichten je Chat, ohne Firebase
     static var vorschau: [String: [ChatNachricht]] = [:]
+    /// Vorschau/Oberflächentests: „ältere“ Nachrichten, die beim Hochscrollen nachkommen (prüft, dass nichts springt)
+    static var vorschauAeltere: [String: [ChatNachricht]] = [:]
 
     init(cid: String) {
         self.cid = cid
-        if let v = Self.vorschau[cid] { nachrichten = v; laedt = false; aeltereMoeglich = false }
+        if let v = Self.vorschau[cid] { nachrichten = v; laedt = false; aeltereMoeglich = Self.vorschauAeltere[cid] != nil }
     }
 
     private var msgs: CollectionReference {
@@ -72,6 +74,14 @@ final class GespraechModell {
 
     /// Ältere Nachrichten vor der ersten geladenen
     func aeltereLaden() async {
+        if !FirebaseStart.an, aeltereMoeglich, !laedtAeltere, let alt = Self.vorschauAeltere[cid] {
+            laedtAeltere = true
+            try? await Task.sleep(for: .milliseconds(600))
+            nachrichten = alt + nachrichten
+            aeltereMoeglich = false
+            laedtAeltere = false
+            return
+        }
         guard FirebaseStart.an, aeltereMoeglich, !laedtAeltere, let erste = nachrichten.first else { return }
         laedtAeltere = true
         defer { laedtAeltere = false }

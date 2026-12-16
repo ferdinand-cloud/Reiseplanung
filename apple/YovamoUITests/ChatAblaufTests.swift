@@ -27,7 +27,13 @@ final class ChatAblaufTests: XCTestCase {
     }
 
     /// Eingabefeld des Chats (mehrzeiliges TextField = Textansicht); gezielte Abfrage statt „alle Elemente“ (Zeitüberschreitung)
-    @MainActor private var eingabe: XCUIElement { app.descendants(matching: .any).matching(identifier: "chat-eingabe").firstMatch }
+    /// Nur Textfelder prüfen (erst Typ, dann Kennung): eine Kennungs-Abfrage über ALLE Elemente warf im großen Verlauf
+    /// in XCTest selbst eine Ausnahme („Lost connection“, Absturzbericht 16.12.2026 10:43: _fetchSimpleValueForKey)
+    @MainActor private var eingabe: XCUIElement {
+        let typen = [XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue]
+        return app.descendants(matching: .any)
+            .matching(NSPredicate(format: "elementType IN %@ AND identifier == %@", typen, "chat-eingabe")).firstMatch
+    }
 
     /// Zurückwischen vom linken Rand (wie der Daumen am iPhone)
     @MainActor private func randWischen() {
@@ -166,12 +172,17 @@ final class ChatAblaufTests: XCTestCase {
         // Zeile halten: Vorschau + Menü
         zeile("anna").press(forDuration: 1.2)
         sleep(1); bild("menue-2-zeile-halten")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        // schließen: Tipp neben die Vorschau (die Statusleiste erreicht die App nicht)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
         sleep(1)
+        XCTAssertFalse(app.buttons["Chat löschen"].exists, "Halten-Menü schließt nicht per Tipp daneben")
         // Wischen nach links: Archivieren / Mehr
         zeile("anna").swipeLeft()
         sleep(1); bild("menue-3-wischen-links")
-        if app.buttons["Mehr"].exists { app.buttons["Mehr"].tap(); sleep(1); bild("menue-4-mehr") }
+        XCTAssertTrue(app.buttons["Mehr"].waitForExistence(timeout: 3), "Wischen nach links zeigt kein „Mehr“")
+        app.buttons["Mehr"].tap(); sleep(1); bild("menue-4-mehr")
+        XCTAssertTrue(app.buttons["Chat leeren"].waitForExistence(timeout: 3) || app.staticTexts["Chat leeren"].exists,
+                      "Bereich „Mehr“ öffnet nicht")
     }
 
     @MainActor func testNachrichtHaltenBild() {
@@ -241,6 +252,8 @@ final class ChatAblaufTests: XCTestCase {
         bild("uebergang-0-unten")
         XCTAssertTrue(letzte.isHittable, "letzte Nachricht nicht sichtbar")
         XCTAssertLessThanOrEqual(letzte.frame.maxY, eingabe.frame.minY + 1, "letzte Nachricht liegt unter dem Eingabefeld")
+        // ganz unten: kein „Nach unten“-Knopf (chDnUpd erst ab 320 pt Abstand)
+        XCTAssertFalse(app.buttons["Nach unten"].exists, "„Nach unten“ erscheint, obwohl der Verlauf unten steht")
     }
 
     /// Tastatur auf: Verlauf rückt mit, die letzte Nachricht bleibt über dem Feld sichtbar (Web Regel 5: nichts verdeckt)
@@ -278,6 +291,39 @@ final class ChatAblaufTests: XCTestCase {
         let nachher = app.staticTexts["Samstag passt perfekt"].firstMatch.frame
         XCTAssertEqual(vorher.minY, nachher.minY, accuracy: 2, "Verlauf ist nach dem Halten gesprungen")
         XCTAssertTrue(eingabe.exists, "Chat ist nach dem Halten nicht mehr offen")
+        // ganz nach unten: der „Nach unten“-Knopf verschwindet
+        app.swipeUp(velocity: .fast); sleep(2)
+        if app.staticTexts["Bis morgen am Bahnhof!"].firstMatch.isHittable {
+            bild("uebergang-3-unten")
+            XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Nach unten'")).firstMatch.exists,
+                           "„Nach unten“ bleibt stehen, obwohl der Verlauf unten ist")
+        }
+    }
+
+    /// Hochscrollen bis an den Anfang lädt ältere Nachrichten: was man gerade liest, bleibt stehen (kein Sprung)
+    @MainActor func testAeltereLadenOhneSprung() {
+        starten()
+        oeffne("Ludwig")
+        let erste = app.staticTexts["Ludwig 1: Tipp Nummer 1 für New York"].firstMatch
+        var n = 0
+        while !(erste.exists && erste.isHittable) && n < 12 {
+            app.swipeDown(velocity: .fast)
+            n += 1
+        }
+        XCTAssertTrue(erste.isHittable, "Anfang des Verlaufs nicht erreicht")
+        let aelter = app.staticTexts["Älter 20"].firstMatch
+        XCTAssertTrue(aelter.waitForExistence(timeout: 6), "ältere Nachrichten werden nicht nachgeladen")
+        sleep(1)
+        let y1 = erste.frame.minY
+        bild("aeltere-1-geladen")
+        sleep(1)
+        XCTAssertTrue(erste.isHittable, "nach dem Nachladen ist die gelesene Stelle verschwunden (Sprung)")
+        XCTAssertEqual(erste.frame.minY, y1, accuracy: 2, "Verlauf bewegt sich nach dem Nachladen weiter")
+        XCTAssertFalse(app.staticTexts["Älter 1"].firstMatch.isHittable, "Verlauf ist ganz an den Anfang gesprungen")
+        // weiter hoch: die älteren sind wirklich da
+        var m = 0
+        while !app.staticTexts["Älter 1"].firstMatch.isHittable && m < 12 { app.swipeDown(velocity: .fast); m += 1 }
+        XCTAssertTrue(app.staticTexts["Älter 1"].firstMatch.isHittable, "älteste Nachricht nicht erreichbar")
     }
 
     /// ⋯ › Archivierte Chats: Seite mit Hinweis wie Web (chArcBody), nie leer-weiß
