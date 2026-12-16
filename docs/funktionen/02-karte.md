@@ -145,7 +145,7 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 | Verbindungen laden und mit Umstiegen zeigen | `11`/`14` · legRoute/transitSteps · T | ✅ `Verbindungen.swift` |
 | Alternativen wählen | `18` · legalt · T | ⚠️ prüfen |
 | Linie auf der Karte (ganze Strecke) | `11` · lnmenu · C | ⚠️ `LinienkarteEbene` prüfen |
-| Teilschritt navigieren | `11` · rtgo → Vorschau · T | ❌ |
+| Teilschritt navigieren | `11` · rtgo → Vorschau · T | ✅ 16.12. Knopf „Route“ rechts an jedem Schritt der aufgeklappten Verbindung im Etappen-Bereich: Fußweg → Vorschau zu Fuß bis zur Station/zum Ziel, Fahrt → Vorschau mit ÖPNV bis zum Ausstieg (`Karte/Verbindungen.swift`) |
 | Hinweis Quelle „Fahrplan: Transitous“ | – | ✅ |
 
 ## 2.10 Navigation in der App (alle 7 Stufen live, siehe Memory „navigation-neu“)
