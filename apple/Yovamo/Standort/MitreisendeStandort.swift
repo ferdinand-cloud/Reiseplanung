@@ -205,6 +205,8 @@ extension ReiseKopf {
 /// Lila Kreis mit Profilbild oder Anfangsbuchstabe und Name daneben (Web drawLocs)
 struct MitreisenderMarke: View {
     let position: MitreisendeLogik.Position
+    /// weitere Mitreisende an derselben Stelle: Zahl am Kreis und „Anna +1“ (Ferdinand 16.12.2026)
+    var weitere: Int = 0
 
     var body: some View {
         let n = ProfilLader.shared.name(position.uid)
@@ -224,8 +226,19 @@ struct MitreisenderMarke: View {
             }
         }
         .frame(width: 34, height: 34)
+        .overlay(alignment: .topTrailing) {
+            if weitere > 0 {
+                Text("\(weitere + 1)")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(minWidth: 18, minHeight: 18)
+                    .background(Farbe.akzent, in: Circle())
+                    .overlay(Circle().stroke(.white, lineWidth: 2))
+                    .offset(x: 6, y: -6)
+            }
+        }
         .overlay(alignment: .leading) {
-            Text(name)
+            Text(weitere > 0 ? "\(name) +\(weitere)" : name)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(Farbe.text)
                 .shadow(color: Color(.systemBackground), radius: 1.5)
