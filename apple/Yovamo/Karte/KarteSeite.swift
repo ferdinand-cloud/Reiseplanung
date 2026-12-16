@@ -53,6 +53,8 @@ struct KarteSeite: View {
     @State private var unterwegs = false
     /// Reise, für die `unterwegs` gilt (Web finEd)
     @State private var modusReise: String?
+    /// im kompakten Plan aufgeklappte Etappe (Ziel-Stopp, Web legSel): die anderen Wege blass
+    @State private var gewaehlteEtappe: String?
     @State private var blatt: KartenBlatt?
     @State private var bereich: KartenBereichArt?
     @State private var planOffen = false
@@ -342,8 +344,10 @@ struct KarteSeite: View {
             let aus = KartenFilter.menge(etappenAus)
             for w in tagesWege where !aus.contains(EtappenAus.schluessel(tag: t, nach: w.nach.id)) {
                 guard let l = wegeModell.linien[w.id] else { continue }
+                // Web legsel: aufgeklappte Etappe kräftig, die anderen blass (0,28)
+                let blass = planOffen && gewaehlteEtappe != nil && gewaehlteEtappe != w.nach.id
                 i.linien.append(.init(id: w.id, farbe: Farbe.tagHex(tg.nummer), art: w.art == .auto ? .weg : .wegGestrichelt,
-                                      punkte: l.map { K(breite: $0.latitude, laenge: $0.longitude) }))
+                                      punkte: l.map { K(breite: $0.latitude, laenge: $0.longitude) }, blass: blass))
             }
         }
         // Flüge der Reise als Bogen (Web flSet: am gewählten Tag bzw. alle bei „Alle Tage“)
@@ -770,8 +774,9 @@ struct KarteSeite: View {
 
     /// Etappe im kompakten Plan aufgeklappt (Web legsel): von, nach und Wegpunkte ins Bild; zugeklappt wieder alle Stopps
     func etappeZeigen(_ e: (Ort, Ort)?, tag k: String) {
-        guard let e else { allesZeigen(); return }
+        guard let e else { gewaehlteEtappe = nil; allesZeigen(); return }
         let a = e.0, b = e.1
+        gewaehlteEtappe = b.id
         let v = modell.reise?.wegpunkte(tag: k, nach: b.id) ?? []
         let p = [a, b].compactMap { o in o.breite.flatMap { la in o.laenge.map { CLLocationCoordinate2D(latitude: la, longitude: $0) } } }
             + v.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
@@ -906,6 +911,7 @@ struct KarteSeite: View {
                                   schliessen: { planOffen = false },
                                   etappeGewaehlt: { e in etappeZeigen(e, tag: t) })
                         .environment(modell)
+                        .onDisappear { gewaehlteEtappe = nil }
                         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 26))
                         .padding(.leading, 12)
                         .padding(.top, 56).padding(.bottom, 8)
