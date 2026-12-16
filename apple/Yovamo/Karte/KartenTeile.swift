@@ -1052,8 +1052,8 @@ struct KartenEbenenBlatt: View {
                                    eintraege: LinienkarteEbene.arten.map { ($0.1.joined(separator: "+"), $0.0, "tram") },
                                    weitere: oepnvLinien, zusatz: ("Leihrad", "bicycle", $leihrad), knopfTitel: "ÖPNV")
                         mitAuswahl(schalter("bookmark", "Gemerkt", $gemerkt), titel: "Kategorien", liste: $gemerktAus,
-                                   eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) }, knopfTitel: "Gemerkt", sichtbar: gemerkt,
-                                   anzahl: Dictionary(grouping: reise?.gemerkt ?? [], by: \.kategorie).mapValues(\.count))
+                                   eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) }, knopfTitel: "Gemerkt",
+                                   anzahl: Dictionary(grouping: reise?.gemerkt ?? [], by: \.kategorie).mapValues(\.count), sichtbar: gemerkt)
                         schalter("checkmark", "Besucht & Fotospots", $besucht)
                         schalter("mappin", "Alle Orte der Reise", $alleOrte)
                         mitAuswahl(schalter("fork.knife", "Cafés, Lokale & Sehenswertes", $orte), titel: "Kategorien", liste: $orteAus,

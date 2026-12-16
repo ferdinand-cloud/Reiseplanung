@@ -950,6 +950,15 @@ extension KarteSeite {
     fileprivate var aktuellerKopf: ReiseKopf? { kopf }
     var istBeobachter: Bool { beobachter }
     var aktuellerTag: String? { tag }
+    /// ÖPNV in der Nähe für die Ortskarte (Haltestellen der Linienkarte); Beobachter ohne
+    var stationSuche: (@MainActor @Sendable (Double, Double) -> (Haltestelle, Double)?)? {
+        if beobachter { return nil }
+        let st = steuerung
+        let f: @MainActor @Sendable (Double, Double) -> (Haltestelle, Double)? = { la, lo in
+            st.naechsteHaltestelle(breite: la, laenge: lo)
+        }
+        return f
+    }
     /// Planer-Thread: Tag-Kapsel in Gemerkt (`gotoday`) – Karte auf den Tag, Plan öffnen
     func tagZeigen(_ k: String) {
         tag = k
@@ -967,10 +976,9 @@ private struct KartenBlaetterInnen: ViewModifier {
             }
             .sheet(item: seite.ortBlattBindung, onDismiss: { seite.auswahlBindung.wrappedValue = nil }) { a in
                 if let r = seite.reiseModell.reise {
-                    let st = seite.steuerung
                     OrtSeiten(reise: r, ort: a.ort, tag: a.tag) { id in seite.ortGewechselt(id) }
                         .environment(seite.reiseModell)
-                        .environment(\.stationBei, seite.istBeobachter ? nil : { la, lo in st.naechsteHaltestelle(breite: la, laenge: lo) })
+                        .environment(\.stationBei, seite.stationSuche)
                         .bereich(karteFrei: true)
                 }
             }
