@@ -36,6 +36,8 @@ struct KartenSuche: View {
     @State private var modell = OrtSucheModell()
     @AppStorage("rp-sr-rad") private var umkreis = 10_000
     @AppStorage("rp-sr-src") private var quelleRoh = ""
+    /// „Zuletzt gesucht“ (Web rp-sr-hist, Kern SuchVerlauf)
+    @AppStorage("rp-sr-hist") private var verlaufDaten = Data()
     @State private var ort: SuchOrt = .kartenmitte
     @State private var art: String?
     @State private var artTreffer: [OrtTreffer] = []
@@ -211,9 +213,19 @@ struct KartenSuche: View {
         if frage.isEmpty && art == nil {
             VStack(alignment: .leading, spacing: 14) {
                 if quelle != .reise { artVorschlaege }
-                Text(hinweis)
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(Farbe.leise)
+                if !verlauf.isEmpty {
+                    // Web srlbl „Zuletzt gesucht“ mit Uhr-Symbol je Zeile
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        abschnitt("Zuletzt gesucht")
+                        ForEach(verlauf, id: \.schluessel) { e in
+                            zeile(name: e.n, unter: e.sub ?? "", kategorie: e.c ?? "", symbol: "clock") { verlaufOeffnen(e) }
+                        }
+                    }
+                } else {
+                    Text(hinweis)
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(Farbe.leise)
+                }
             }
         } else if eigene.isEmpty && neue.isEmpty {
             if modell.laedt { ProgressView().frame(maxWidth: .infinity) }
@@ -227,6 +239,7 @@ struct KartenSuche: View {
                     abschnitt("In deiner Reise")
                     ForEach(eigene) { o in
                         zeile(name: o.name, unter: o.adresse ?? Kategorie.name(o.kategorie), kategorie: o.kategorie) {
+                            merken(.init(kind: "place", id: o.id, n: o.name, sub: o.adresse ?? Kategorie.name(o.kategorie), c: o.kategorie))
                             seite.zeigen(o)
                             schliessen()
                         }
@@ -236,6 +249,7 @@ struct KartenSuche: View {
                     abschnitt(frage.isEmpty ? "\(artName) in der Nähe · \(neue.count)" : "Weitere Orte")
                     ForEach(neue) { t in
                         zeile(name: t.name, unter: t.adresse, kategorie: t.kategorie, abstand: abstand(t)) {
+                            merken(.init(kind: "poi", n: t.name, sub: t.adresse, la: t.breite, lo: t.laenge, c: t.kategorie, addr: t.adresse))
                             seite.$suchZiel.wrappedValue = t
                             schliessen()
                         }
@@ -252,10 +266,34 @@ struct KartenSuche: View {
             .padding(.top, 6).padding(.bottom, 4)
     }
 
-    private func zeile(name: String, unter: String, kategorie: String, abstand: String? = nil, aktion: @escaping () -> Void) -> some View {
+    // MARK: Zuletzt gesucht (Web srHist/srHistAdd/srHistGo)
+
+    private var verlauf: [SuchVerlauf.Eintrag] {
+        let r = seite.reiseModell.reise
+        return SuchVerlauf.sichtbar(SuchVerlauf.lesen(verlaufDaten)) { id in r?.orte[id] != nil }
+    }
+
+    private func merken(_ e: SuchVerlauf.Eintrag) {
+        if let d = SuchVerlauf.daten(SuchVerlauf.hinzu(e, zu: SuchVerlauf.lesen(verlaufDaten))) { verlaufDaten = d }
+    }
+
+    private func verlaufOeffnen(_ e: SuchVerlauf.Eintrag) {
+        merken(e)
+        if e.kind == "place", let id = e.id, let o = seite.reiseModell.reise?.orte[id] {
+            seite.zeigen(o)
+        } else if let la = e.la, let lo = e.lo {
+            seite.$suchZiel.wrappedValue = OrtTreffer(id: "verlauf|\(e.schluessel)", name: e.n, adresse: e.addr ?? e.sub ?? "",
+                                                      breite: la, laenge: lo, kategorie: e.c ?? "sight")
+        } else {
+            return
+        }
+        schliessen()
+    }
+
+    private func zeile(name: String, unter: String, kategorie: String, abstand: String? = nil, symbol: String? = nil, aktion: @escaping () -> Void) -> some View {
         Button(action: aktion) {
             HStack(spacing: 12) {
-                Image(systemName: Kategorie.symbol(kategorie)).font(.system(size: 16, weight: .light))
+                Image(systemName: symbol ?? Kategorie.symbol(kategorie)).font(.system(size: 16, weight: .light))
                     .foregroundStyle(Farbe.leise).frame(width: 34, height: 34)
                     .glassEffect(.regular, in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
