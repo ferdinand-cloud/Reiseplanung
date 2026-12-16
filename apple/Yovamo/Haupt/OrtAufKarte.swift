@@ -8,3 +8,10 @@ import SwiftUI
 extension EnvironmentValues {
     @Entry var ortAufKarte: (@MainActor @Sendable (OrtTreffer) -> Void)? = nil
 }
+
+/// Wie oft der offene Reiter erneut angetippt wurde (Web tbHome: Profil zurück auf „Meine“ und nach oben, Chats in die Übersicht).
+/// Apple nimmt den Stapel und den Scrollstand selbst zurück; Seiten mit eigenem Zustand (Profil-Reiter) hören mit
+/// `.onChange(of: reiterNochmal) { … }` darauf.
+extension EnvironmentValues {
+    @Entry var reiterNochmal: Int = 0
+}
