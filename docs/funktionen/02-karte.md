@@ -17,7 +17,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
-| Reise ⌄ | oben links | Reise-Menü (2.3) | `24` · kvtrip · G | ✅ `KartenKopf` → `ReiseMenueBlatt` |
+| Reise ⌄ | oben links | Reise-Menü (2.3) | `24` · kvtrip · G | ✅ `KartenKopf` → `ReiseMenueBlatt` (`Karte/ReiseMenue.swift`); Bild in der Kapsel wie `k2th`: Titelbild bzw. Buchstaben in der Reisefarbe auf Pastell (`ReiseBildKreis`, 16.12.) |
 | Tag ⌄ | oben Mitte | Tag wählen (03 › 3.6) | `24` · daypop · G·T | ✅ anders: Glas-Insel (Popover) direkt an der Tageskapsel statt Bereich von unten – Ferdinand 14.12.2026 Vorschlag 1; eigener Baustein `TagWahlMenue` (nach IMG_3468 kein Apple-Menü mehr: das brach zweizeilig um, ohne Tagesfarben): oben Alle Tage · Rückblick · Teilen, abgesetzt die Tage einzeilig mit farbigem Tageskreis, „Sa 12. Dez.“, darunter Heute/Stopps/erledigt, Haken rechts; bei mehreren Zielen Abschnitte „Ziel · n Tage“; Vorschau `karte-tag` |
 | Planen \| Unterwegs | oben rechts | Planen = Bearbeiten (Tageslinie mit +, Gesten, Etappen wählbar); Unterwegs = Ansicht (nächster Stopp mit Gehzeit, Navigation je Stopp, Tagesablauf statt Plan). Gespeichert je Reise (`tripMode`). | `18` · tripmode · G·T | ✅ `ModusUmschalter` |
 | Karte ziehen / Pinch / zwei Finger drehen / kippen | Karte | verschieben, zoomen, drehen, 3D kippen (sofern nicht gesperrt, 2.4) | MapLibre · C | ✅ MapLibre |
@@ -48,13 +48,15 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | --- | --- | --- | --- |
 | Planer | Planer-Seite (04) | `15` · tmHTML · G | ✅ |
 | Einstellungen | Reise-Einstellungen (04) | `15` · G | ✅ |
-| Reisechat | Reisechat öffnen (nur Mitreisende) | `15` · rcopen · C | ✅ prüfen |
-| Ankündigen | Reise ankündigen (06) | `09e` · C | ✅ prüfen |
-| Suche | filtert die Reisen (Abbrechen) | `15` · tmField/tmabb · C | ✅ |
+| Reisechat | Reisechat öffnen (nur Mitreisende) | `15` · rcopen · C | ✅ `ReisechatKnopf`; Knöpfe gleich breit wie `.tm-rb` (16.12.) |
+| Ankündigen | Reise ankündigen (06) | `09e` · C | ✅ `AnkuendigenKnopf`, nicht bei abgeschlossener Reise; Beobachter sehen nur **Reise-Details** (Reiseseite, 16.12.) |
+| Suche | filtert die Reisen (Abbrechen) | `15` · tmField/tmabb · C | ✅ 16.12.: Treffer in Abschnitten **Reisen · Ziele · Freunde** (Name, Jahr; Ziele auch nach Städten; Freunde nach Name/Stadt), „Abbrechen“, „Nichts gefunden“ |
 | Reise antippen | Reise wird aktiv, Karte springt hin, Tag = heute bzw. erster Tag | `18` · trip · G | ✅ |
 | Welt | Welt-Ansicht | `15` · tmwelt · C | ✅ |
-| Alle Reisen | volle Liste | `15` · tmall · C | ⚠️ prüfen |
-| Freund mit Reise | Reise des Freundes beobachten/zeigen | `15` · tmfr · C | ⚠️ prüfen |
+| Welt-Kopf / Als Nächstes / Wechseln | Welt: „n Reisen · m Ziele · k Freunde unterwegs“, Karte **Als Nächstes** (laufende eigene, sonst nächste Reise; „Läuft · Tag n von N“ bzw. „In n Tagen · p von N Tagen geplant“, Öffnen), **Weitere Reisen** (3); mit Reise: **Wechseln** = Welt + 3 offene Reisen, Haken an der gewählten | `15` · tmHero/tmNext · C | ✅ 16.12. (Kern `ReiseMenue`) |
+| Alle Reisen | „Alle Reisen · n ›“ öffnet zweite Seite im selben Bereich: Aktuell und geplant · Beobachtet · je Jahr mit Anzahl; ‹ oder Wischen nach rechts zurück | `15` · tmall/tmPage · C | ✅ 16.12. |
+| Ziele | zwei Spalten „Ziele · gemerkte Orte je Stadt“, Tipp zeigt das Ziel auf der Karte | `15` · tmZieleHTML/scopeset · C | ✅ 16.12. |
+| Freunde unterwegs | Reihe seitlich wischbar (Profilbild, Name, Stadt); Tipp = Karte fliegt zum Standort | `15` · tmfr · C | ⚠️ 16.12. Freunde mit geteiltem Standort; Freunde, deren laufende Reise man nur beobachtet, stehen unter „Wechseln“ statt in der Reihe |
 | Neue Reise | Reise anlegen (04) | `18` · C | ✅ |
 | × / Tipp daneben / Wegwischen | schließt | `15`/WEG · G | ✅ |
 

@@ -71,10 +71,7 @@ struct BereichKopf<Links: View>: View {
             HStack {
                 links()
                 Spacer()
-                Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .accessibilityLabel("Schließen")
+                SchliessenKnopf { schliessen() }
             }
         }
         .padding(.horizontal, 16)
@@ -86,6 +83,23 @@ struct BereichKopf<Links: View>: View {
 extension BereichKopf where Links == EmptyView {
     init(titel: String, untertitel: String? = nil) {
         self.init(titel: titel, untertitel: untertitel, links: { EmptyView() })
+    }
+}
+
+/// × eines Bereichs (rechts im Kopf): runder Glasknopf mit dunklem × wie Web (`.sh-x`, grauer Kreis) und Apples eigene Blätter –
+/// nicht in Akzentblau (Abgleich 16.12.2026: `.buttonStyle(.glass)` färbte das × mit der App-Farbe blau).
+struct SchliessenKnopf: View {
+    let aktion: () -> Void
+    var body: some View {
+        Button(role: .close, action: aktion) {
+            Image(systemName: "xmark")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Farbe.text)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .tint(Farbe.text)
+        .accessibilityLabel("Schließen")
     }
 }
 
