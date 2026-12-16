@@ -1148,7 +1148,7 @@ struct KartenEbenenBlatt: View {
     /// Kleines Schloss am 3D-Knopf (Web: gesperrt = blass, Schloss blau)
     private var schloss: some View {
         Button { kippenAus.toggle() } label: {
-            Image(systemName: kippenAus ? "lock.fill" : "lock.open")
+            Image(systemName: kippenAus ? "lock.fill" : "lock")
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(kippenAus ? Color.white : Farbe.leise)
                 .frame(width: 22, height: 22)
