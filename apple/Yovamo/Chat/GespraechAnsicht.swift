@@ -516,7 +516,9 @@ struct GespraechAnsicht: View {
     }
 
     private var leer: some View {
-        ContentUnavailableView("Noch keine Nachrichten", systemImage: "bubble.left")
+        // Wortlaut wie Web (ch-empty): Hinweis auf Schreiben oder Ort teilen
+        ContentUnavailableView("Noch keine Nachrichten", systemImage: "bubble.left",
+                               description: Text("Schreib etwas oder teile einen Ort über Plus."))
             .padding(.top, 80)
     }
 
