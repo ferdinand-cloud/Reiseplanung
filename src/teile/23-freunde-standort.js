@@ -159,8 +159,8 @@ function frlAvSvg(x, y, r, u, op){
 function frlDraw(){
   if(!FRL) return ""; FRLMK = [];
   if(!frlShow() || !FRL.list.length) return "";
-  var now = Date.now(), pts = [], dop = {}; (typeof LOCMK!=="undefined" && LOCMK || []).forEach(function(m){ dop[m.uid] = 1; });   // schon als Mitreisende (drawLocs) gezeichnet → nicht doppelt
-  frlVisible().forEach(function(v){ if(dop[v.uid]) return; var q = pt(frlGlide(v)); if(!onScreen(q, 30)) return; pts.push({v:v, x:q[0], y:q[1]}); });   // neue Position: gleitet ~1 s (R2-15, 26-effekte.js)
+  var now = Date.now(), pts = [];   // wer auch Mitreisender ist, zeichnet drawLocs nicht (nie doppelt, Freunde werden gebündelt)
+  frlVisible().forEach(function(v){ var q = pt(frlGlide(v)); if(!onScreen(q, 30)) return; pts.push({v:v, x:q[0], y:q[1]}); });   // neue Position: gleitet ~1 s (R2-15, 26-effekte.js)
   pts.sort(function(a, b){ return b.v.at - a.v.at; });
   var cl = [];
   pts.forEach(function(p){ var c = cl.filter(function(c){ return Math.hypot(c.x - p.x, c.y - p.y) < 40; })[0];
@@ -168,10 +168,13 @@ function frlDraw(){
   var s = "";
   cl.forEach(function(c){
     var r = 17, a = c.m[0], op = now - a.at > 3600e3 ? .6 : 1;
+    // Mitreisende direkt daneben zählen mit (drawLocs › LOCNEAR), damit man sieht, dass dort mehrere sind
+    var ex = (typeof LOCNEAR!=="undefined" ? LOCNEAR : []).filter(function(m){ return Math.hypot(m.x - c.x, m.y - c.y) < 40; }), n = c.m.length + ex.length;
     if(c.m.length > 1) s += frlAvSvg(c.x - 11, c.y - 5, r - 2, c.m[1].uid, op*.95);
+    else if(ex.length) s += frlAvSvg(c.x - 11, c.y - 5, r - 2, ex[0].uid, op*.95);
     s += frlAvSvg(c.x, c.y, r, a.uid, op);
-    if(c.m.length > 1) s += "<g><circle cx=\""+f1(c.x+15)+"\" cy=\""+f1(c.y-15)+"\" r=\"9.5\" fill=\"var(--accent,#4F74B3)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(c.x+15)+"\" y=\""+f1(c.y-11.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+c.m.length+"</text></g>";
-    FRLMK.push({x:c.x, y:c.y, uids:c.m.map(function(v){ return v.uid; })});
+    if(n > 1) s += "<g><circle cx=\""+f1(c.x+15)+"\" cy=\""+f1(c.y-15)+"\" r=\"9.5\" fill=\"var(--accent,#4F74B3)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(c.x+15)+"\" y=\""+f1(c.y-11.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+n+"</text></g>";
+    FRLMK.push({x:c.x, y:c.y, uids:c.m.map(function(v){ return v.uid; }), ex:ex.map(function(m){ return m.nm; })});
   });
   return s;
 }
@@ -181,11 +184,11 @@ function frlTap(x, y){
   // am Globus erst hineinzoomen wie bei Reisen (Ferdinand 16.12.2026), danach öffnet ein Tipp die Liste
   if(map && document.body.classList.contains("mapspace")){ var by = {}; frlVisible().forEach(function(v){ by[v.uid] = v; }); var v = by[h.uids[0]];
     if(v){ map.flyTo({center:[v.lo, v.la], zoom:v.g==="c" ? 9 : 11, duration:1200}); return true; } }
-  frlListOpen(h.uids); return true;
+  FRLEX = h.ex || []; frlListOpen(h.uids); return true;
 }
 
 /* ---------- Liste beim Antippen: Bereich von unten „Freunde“ (Hier · N, Weitere) ---------- */
-var FRLHERE = null, FRLCH = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z\"/></svg>"; // wie Chat in der Leiste
+var FRLEX = [], FRLHERE = null, FRLCH = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.5 11.6c0 4.3-3.8 7.6-8.5 7.6-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15 3.5 13.4 3.5 11.6 3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6z\"/></svg>"; // wie Chat in der Leiste
 function frlAgo(at){ var m = Math.round((Date.now() - at)/60000); return m < 1 ? "gerade eben" : m < 60 ? "vor "+m+" Min." : m < 24*60 ? "vor "+Math.round(m/60)+" Std." : "gestern"; }
 function frlKm(v){ if(!me) return ""; var d = dist(me, v)/1000; return d < 1 ? "< 1 "+uLbl() : kmN(d < 10 ? Math.round(d*10)/10 : Math.round(d))+" "+uLbl(); }
 function frlRow(v){
@@ -203,7 +206,8 @@ function frlListOpen(here){
   // Ein Freund angetippt: Karte mit Bild, Ort · Zeit · Entfernung und Knöpfen Nachricht · Profil · Hinzoomen (Ferdinand 16.12.2026)
   var one = h1.length===1 ? h1[0] : null;
   var body = one ? "<div class=\"frl-one\"><button type=\"button\" class=\"frl-oav\" data-act=\"frlprof\" data-uid=\""+esc(one.uid)+"\" aria-label=\"Profil von "+esc(chName(one.uid))+"\">"+chAv(one.uid, "frl-av frl-avbig")+"</button>"+
-      "<small>"+esc([one.city || (one.g==="c" ? "Ungefährer Ort" : ""), frlAgo(one.at), frlKm(one)].filter(Boolean).join(" · "))+"</small></div>"+
+      "<small>"+esc([one.city || (one.g==="c" ? "Ungefährer Ort" : ""), frlAgo(one.at), frlKm(one)].filter(Boolean).join(" · "))+"</small>"+
+      (FRLEX.length ? "<small class=\"frl-ex\">Auch hier: "+esc(FRLEX.map(atn).join(", "))+"</small>" : "")+"</div>"+
       "<div class=\"rsp-bs frl-bs\"><button type=\"button\" class=\"rsp-b\" data-act=\"frlchat\" data-uid=\""+esc(one.uid)+"\"><span>"+FRLCH+"</span>Nachricht</button>"+
       "<button type=\"button\" class=\"rsp-b\" data-act=\"frlprof\" data-uid=\""+esc(one.uid)+"\"><span>"+ic("user")+"</span>Profil</button>"+
       "<button type=\"button\" class=\"rsp-b\" data-act=\"frlgo\" data-uid=\""+esc(one.uid)+"\"><span>"+ic("pin")+"</span>Hinzoomen</button></div>"+
@@ -218,7 +222,7 @@ function frlListOpen(here){
     else if(a==="frlprof"){ frlListClose(); pfoOpen(u); }
     else if(a==="frlchat"){ var cid = chWith(u); if(!cid) return; frlListClose(); openChPage(cid); } };
 }
-function frlListClose(){ var el = $("frlPop"); if(el){ el.hidden = true; el.innerHTML = ""; } FRLHERE = null; }
+function frlListClose(){ var el = $("frlPop"); if(el){ el.hidden = true; el.innerHTML = ""; } FRLHERE = null; FRLEX = []; }
 
 /* ---------- Karten-Menü: Knopf „Freunde“ (Werkzeug-Zeile) und Bereich „Freunde auf der Karte“ ---------- */
 var FRLICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">"+IC.friends+"</svg>";
