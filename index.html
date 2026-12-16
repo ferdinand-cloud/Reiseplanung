@@ -17993,6 +17993,8 @@ function ntOpen(id){
   if(it.type==="plan"){ closeMenus(); closeSettings(); anShow(it.key); return; }
   if(it.type==="tag"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function") closeNtPage(); tgOpenMit(); return; }
   if(it.type==="tip"){ closeMenus(); closeSettings(); anTipsOpen(it.pid); return; }
+  // Herz an eigener Story: die Story öffnen (solange sie läuft, sonst aus dem Archiv)
+  if(it.st){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function") closeNtPage(); if(typeof stOwnGet==="function" && stOwnGet(it.st)) stOpen(acct.user && acct.user.uid, it.st); else toast("Diese Story ist nicht mehr da", false); return; }
   if(it.type==="vreq"){ closeMenus(); closeSettings(); if(S.trips[it.trip]) shOpen(it.trip); else toast("Diese Reise ist nicht mehr verfügbar", false); return; }
   closeSettings(); closeMenus();
   // Ziele (Paris, Portugal …) sind keine Reisen: S.cur auf ein Ziel setzen ließ ensureLive() still auf die
@@ -20204,9 +20206,22 @@ function stWatch(){
   if(stUnsub || !fbDb || !acct.user) return; var me = acct.user.uid;
   fbDb.collection("users").doc(me).collection("cfg").doc("story").get().then(function(d){ var v = d.exists && (d.data()||{}).dur; if(v===24 || v===48) lsSet("rp-stdur-"+me, String(v)); }, function(){});
   stUnsub = stCol(me).orderBy("at", "desc").limit(120).onSnapshot(function(qs){
-    ST.own = qs.docs.map(stRow1); ST.own.forEach(function(x){ if(x.th) CVTH[x.id] = x.th; }); stRowRender(); if(STAR) stArRender(); }, function(){});
+    ST.own = qs.docs.map(stRow1); ST.own.forEach(function(x){ if(x.th) CVTH[x.id] = x.th; }); stRowRender(); if(STAR) stArRender(); stLkWatch(); }, function(){});
 }
-function stStop(){ if(stUnsub) stUnsub(); stUnsub = null; stUnwatch(); ST = {own:[], by:{}, at:0, busy:false}; STED = null; STIMG = {}; stClose(true); }
+/* Herz an eigener Story → Mitteilung „… gefällt deine Story“ (Ferdinand 16.12.2026). Je laufende eigene Story ein Beobachter auf
+   v (Regeln: Besitzer liest v), nur Herzen seit dem ersten Start (rp-stlk-{uid}), beim Ablauf der Story wieder ab. */
+var STLKW = {};
+function stLkWatch(){ if(!fbDb || !acct.user) return; var me = acct.user.uid, SK = "rp-stlk-"+me, since = +(lsGet(SK)||0), want = {};
+  if(!since){ since = Date.now(); lsSet(SK, String(since)); }
+  ST.own.filter(stLive).forEach(function(x){ want[x.id] = 1; });
+  Object.keys(STLKW).forEach(function(id){ if(!want[id]){ try { STLKW[id](); } catch(e){} delete STLKW[id]; } });
+  Object.keys(want).forEach(function(id){ if(STLKW[id]) return;
+    STLKW[id] = stCol(me).doc(id).collection("v").where("lk", "==", true).onSnapshot(function(qs){
+      qs.docChanges().forEach(function(ch){ if(ch.type==="removed") return; var v = ch.doc.data()||{}, u = ch.doc.id; if(!v.lk || u===me || +v.at <= since) return;
+        if(typeof isBlocked==="function" && isBlocked(u)) return;
+        ntName(u, "", function(nm){ ntAdd({id:"stlk:"+id+":"+u, type:"like", st:id, at:+v.at || Date.now(), text:(nm || v.name || "Jemand")+" gefällt deine Story", sub:""}); }); }); }, function(){}); }); }
+function stLkStop(){ Object.keys(STLKW).forEach(function(id){ try { STLKW[id](); } catch(e){} }); STLKW = {}; }
+function stStop(){ if(stUnsub) stUnsub(); stUnsub = null; stUnwatch(); stLkStop(); STLK = {}; ST = {own:[], by:{}, at:0, busy:false}; STED = null; STIMG = {}; stClose(true); }
 // Personen der Leiste: abonnierte Freunde + abonnierte Creator (Ferdinand: „abonniert oder befreundet“; still entabonnierte Freunde nicht)
 function stPeople(){ var o = {}, L = []; aboFriends().forEach(function(f){ if(f.uid && !o[f.uid]){ o[f.uid] = 1; L.push(f.uid); } }); aboCreators().forEach(function(u){ if(u && !o[u]){ o[u] = 1; L.push(u); } }); return L; }
 /* Stories der anderen live (Ferdinand 07.12.2026: neue Story ohne Neuladen): je Person ein Zuhörer auf stidx/{uid} (kleines Verzeichnis).
@@ -20289,7 +20304,7 @@ function stShow(){
   var nx = P.L[STV.i+1]; if(nx) stImg(P.u, nx.id);
   var inp = $("stRe"); if(inp){ inp.addEventListener("focus", function(){ if(STV) STV.pause = true; }); inp.addEventListener("blur", function(){ if(STV && !STVW) STV.pause = false; });
     inp.addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); stReply(); } }); }
-  if(!mine) stMarkSeen(P.u, x);
+  if(!mine){ stMarkSeen(P.u, x); stLkLoad(P.u, x); }
   cancelAnimationFrame(STV.raf);
   var tick = function(now){ if(!STV || STV.seq!==seq) return; if(!STV.pause) STV.el += now - STV.t0; STV.t0 = now;
     var b = el.querySelectorAll(".stv-bars b")[STV.i]; if(b) b.style.width = Math.min(100, STV.el/STDUR*100)+"%";
@@ -20329,8 +20344,15 @@ function stBind(el){
 function stMarkSeen(u, x){ if(STSEEN[x.id]) return; STSEEN[x.id] = Date.now();
   var now = Date.now(); Object.keys(STSEEN).forEach(function(k){ if(now - STSEEN[k] > 3*86400000) delete STSEEN[k]; }); lsSet("rp-stseen", JSON.stringify(STSEEN));
   if(fbDb && acct.user) stCol(u).doc(x.id).collection("v").doc(acct.user.uid).set({at:now, name:(PROF && PROF.name)||""}, {merge:true}).catch(function(){}); }
+// Eigenes Herz an fremder Story vom Server holen (v/{ich}.lk), damit es nach Schließen/Öffnen bleibt (Ferdinand 16.12.2026)
+var STLK = {};
+function stLkSet(id, on){ STLK[id] = on; if(STV){ STV.lk = STV.lk || {}; STV.lk[id] = on; } var x = stCur(), b = document.querySelector("#stV .stv-lk");
+  if(b && x && x.id===id){ b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.innerHTML = on ? icf("like") : ic("like"); } }
+function stLkLoad(u, x){ if(!fbDb || !acct.user || !x) return; if(STLK[x.id]!==undefined){ stLkSet(x.id, STLK[x.id]); return; }
+  stCol(u).doc(x.id).collection("v").doc(acct.user.uid).get().then(function(d){ var on = !!(d.exists && (d.data()||{}).lk); if(STLK[x.id]===undefined || on) stLkSet(x.id, on); }, function(){}); }
 function stLike(){ var x = stCur(); if(!x || stMine() || !acct.user) return; STV.lk = STV.lk || {}; var on = !STV.lk[x.id]; STV.lk[x.id] = on;
   var b = document.querySelector("#stV .stv-lk"); if(b){ b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.innerHTML = on ? icf("like") : ic("like"); }
+  STLK[x.id] = on;
   stCol(STV.Q[STV.q].u).doc(x.id).collection("v").doc(acct.user.uid).set({at:Date.now(), name:(PROF && PROF.name)||"", lk:on}, {merge:true}).catch(function(){}); }
 // Antwort landet im Chat mit Vorschaubild der Story (nur Freunde – Chats gibt es nur unter Freunden)
 function stReply(){ var inp = $("stRe"), x = stCur(); if(!inp || !x || !acct.user || !fbDb) return; var t = inp.value.trim().slice(0, 500); if(!t) return;

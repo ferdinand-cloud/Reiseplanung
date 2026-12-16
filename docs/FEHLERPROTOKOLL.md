@@ -1334,3 +1334,15 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung: „Fertig“ über der Tastatur + `.scrollDismissesKeyboard(.interactively)`; Tipp auf die Vorschau öffnet `StoryEntwurfVoll` (Story im Vollbild wie beim Ansehen, „Aa“ schreibt Text direkt aufs Bild). Teilen/StoryErstellen.swift.
 - Test: `testNeueStoryTextUndVollbild` (YovamoUITests/ProfilAblaufTests).
 
+## 16.12.2026 – Story-Herz geht nach Schließen verloren, Ersteller erfährt nichts (Web + iPhone)
+- Symptom (Ferdinand): Herz an einer Story ist nach Schließen/Öffnen weg; wer die Story geteilt hat, bekommt keine Mitteilung.
+- Ursache: Das Herz wurde schon immer in `stories/{besitzer}/items/{sid}/v/{ich}.lk` gespeichert, aber die Anzeige las nur einen Zustand im Speicher der offenen Ansicht (`STV.lk` bzw. `@State herz`), nie den gespeicherten Wert. Der Besitzer sah Herzen nur in „Gesehen“, eine Mitteilung gab es nicht.
+- Lösung: Beim Öffnen `v/{ich}` lesen (Web `stLkLoad`, iPhone `StoryVerwalten.herzLaden`, Zwischenspeicher je App-Start); Besitzer beobachtet `v` mit `lk == true` seiner laufenden Stories und bekommt „… gefällt deine Story“ (Web `stLkWatch`, iPhone `MitteilungenModell.eigeneStories`, Kern `MitteilungText.storyHerz`). Regeln unverändert (Betrachter darf sein `v` lesen, Besitzer alle).
+- Test: Klicktest „Stories: Leiste …“ (Herz nach erneutem Öffnen, vom Server, Mitteilung), Kern-Test `weitereArten`.
+
+## 16.12.2026 – iPhone-App: Story nach unten schließen – dunkler Schleier fährt hinterher
+- Symptom (Ferdinand): Beim Runterziehen ist erst das Bild weg, danach fährt ein halbtransparenter dunkler Bereich von oben nach unten weg.
+- Ursache: Nach dem Wegziehen schloss `dismiss()` das Vollbild mit der Standard-Animation; die Abdunklung (bis 10 % Rest) stand noch und fuhr als Ganzes nach unten.
+- Lösung: Abdunklung in derselben Animation wie das Bild auf 0, danach ohne Animation schließen (StoryAnsicht, FotoGalerie gleich).
+- Test: am Gerät; FALLEN §11.
+
