@@ -433,7 +433,8 @@ struct KompakterPlan: View {
                 HStack(spacing: 6) {
                     TagKreis(nummer: tag.nummer, groesse: 20)
                     Text(kurzDatum).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1).layoutPriority(1)
-                    Text("· Ganzer Plan").font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+                    // Web kvPlan: nur lesen (Beobachter) „Tagebuch“, sonst „Ganzer Plan“
+                    Text(beobachter ? "· Tagebuch" : "· Ganzer Plan").font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
                     Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Farbe.leise)
                 }
                 .padding(.horizontal, 8)
@@ -652,7 +653,10 @@ struct KompakterPlan: View {
                 return "\(art.minuten(m)) min"
             }()
             VStack(alignment: .leading, spacing: 6) {
-                Button { withAnimation(Bewegung.bereich) { offen = offen == key ? nil : key } } label: {
+                Button {
+                    // Unterwegs: Etappen-Menü als Bereich von unten (Web kvlegm → openLegModes); Planen: Umschalter aufklappen
+                    if unterwegs { verbindungen(a, b) } else { withAnimation(Bewegung.bereich) { offen = offen == key ? nil : key } }
+                } label: {
                     HStack(spacing: 4) {
                         Image(systemName: Self.symbol(art)).font(.system(size: 11))
                         Text(zeit).font(.system(size: 13, weight: .medium)).monospacedDigit()

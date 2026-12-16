@@ -47,6 +47,13 @@ struct EtappenMenue: View {
         return Geo.entfernung((a, b), (c, d))
     }
 
+    /// ÖPNV ab „Mein Standort“ (Web `lmMe` → `transit(a, b, …)`): Start = eigener Standort, Abfahrt jetzt
+    private var verbindungsEtappe: Etappe {
+        guard abStandort, let ich else { return etappe }
+        let start = Ort(id: "ich", roh: .objekt(["n": .text("Mein Standort"), "la": .zahl(ich.breite), "lo": .zahl(ich.laenge)]))
+        return Etappe(von: start, nach: etappe.nach, tag: heuteSchluessel(), uhr: nil)
+    }
+
     /// Start „Mein Standort“: Erlaubnis erfragen (nur beim Antippen, Apple 5.1.5), einmal orten, dann aufhören
     private func standortStart(_ an: Bool) {
         guard an else { quelle?.stoppen(); return }
@@ -102,12 +109,12 @@ struct EtappenMenue: View {
         .presentationDragIndicator(.visible)
         .onAppear { art = gespeichert ?? Reise.wegVorschlag(meter ?? 0) }
         .sheet(isPresented: $verbindungen) {
-            VerbindungenAnsicht(etappe: etappe, gewaehlt: $verbindung)
+            VerbindungenAnsicht(etappe: verbindungsEtappe, gewaehlt: $verbindung)
         }
         .sensoryFeedback(.selection, trigger: art)
         .speicherMeldung($meldung)
         .onChange(of: gespeichert) { _, g in if let g { art = g } }
-        .onChange(of: abStandort) { _, an in standortStart(an) }
+        .onChange(of: abStandort) { _, an in verbindung = nil; standortStart(an) }
         .onDisappear { quelle?.stoppen() }
     }
 

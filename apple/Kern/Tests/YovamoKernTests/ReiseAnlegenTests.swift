@@ -29,4 +29,18 @@ struct ReiseAnlegenTests {
         #expect(r["orte"]?.liste?.first?["la"] == nil)
         #expect((r["orte"]?.liste?.first?["id"]?.text ?? "").hasPrefix("o"))
     }
+
+    @Test func naechteAusSchrittZwei() {
+        #expect(ReiseAnlegen.naechteVorschlag(start: "2026-05-01", ende: "2026-05-08", anzahl: 2) == [4, 3])
+        #expect(ReiseAnlegen.naechteVorschlag(start: "2026-05-01", ende: "2026-05-08", anzahl: 0) == [])
+        let z = ReiseAnlegen.zeitraeume(start: "2026-05-01", ende: "2026-05-08", naechte: [2, 5])
+        #expect(z.map(\.von) == ["2026-05-01", "2026-05-03"])
+        #expect(z.map(\.bis) == ["2026-05-03", "2026-05-08"])
+        #expect(ReiseAnlegen.zeitraeume(start: "2026-05-01", ende: "2026-05-08", naechte: [7]).isEmpty)
+        let r = ReiseAnlegen.reise(id: "t3", name: "Portugal", start: "2026-05-01", ende: "2026-05-08",
+                                   ziele: [.init(name: "Lissabon", breite: 38.7, laenge: -9.1), .init(name: "Porto", breite: 41.1, laenge: -8.6)],
+                                   zielIds: ["a", "b"], naechte: [2, 5])
+        #expect(r["orte"]?.liste?.map { $0["from"]?.text } == ["2026-05-01", "2026-05-03"])
+        #expect(Reise(id: "t3", roh: r).naechteJeZiel == [2, 5])
+    }
 }
