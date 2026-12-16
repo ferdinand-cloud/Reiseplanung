@@ -6,6 +6,11 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: Chats › ⋯ › Archivierte Chats bei leerem Archiv = weiße Seite (Mac-Prüfer, main 5e25e460)
+
+**Ursache (Code):** `ChatListe(archiv: true)` zeigte nur `ForEach(l.archiviert)` – ohne archivierte Chats eine leere `List` ohne Hinweis. Die Web-App (`chArcBody`, 08i) zeigt immer den Hinweis „Archivierte Chats bleiben hier …“ und leer „Keine archivierten Chats“.
+**Lösung:** Hinweis oben und `ContentUnavailableView("Keine archivierten Chats")` wie Web. **Commit:** Zweig iphone/chat 16.12. **Test:** `testArchivUeberMenue`.
+
 ## 16.12.2026 · iPhone-App: Voller Wisch „Archivieren“ zeigt „Ändern fehlgeschlagen“ und nimmt auch das vorherige Fixieren zurück (Mac-Prüfer, Simulator main 253888c6)
 
 **Ursache (Code):** `ChatModell.einstellen` (ChatVerwalten.swift) setzte bei einem Schreibfehler `lokal[cid] = nil` – damit verschwanden auch frühere, noch nicht vom Server bestätigte Änderungen desselben Chats. In der Vorschau ohne Firebase schlug jedes Schreiben fehl.
