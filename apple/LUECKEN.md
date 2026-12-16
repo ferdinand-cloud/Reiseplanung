@@ -155,7 +155,7 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Foto-Ansicht: × und Knopfspalte (Ort, Senden, ⋯) lagen rechts außerhalb des Bildschirms, Foto nicht mittig (Umgebungslicht machte die Ansicht zu breit, FALLEN 11) | .pv | fotos-profil |
 | [x] | Fremdes Profil: ⋯ oben rechts in Akzentblau statt Textfarbe | pfo-more | fotos-profil |
 | [x] | Profil › Karte: Reisen als Fotokreise (Titelbild, geplant hell mit gestricheltem Ring, gewählt groß) und besuchte Orte grün wie Web | wmTripImg | fotos-profil |
-| [ ] | Profil › Karte: bereiste Länder grün gefüllt, geplante gestrichelt umrandet (Web wml/wmlp) über die Länder-Ebene der Karte (Haupt 190c7e6b) | wmLandGeo | fotos-profil |
+| [ ] | Profil › Karte: bereiste Länder grün gefüllt, geplante gestrichelt umrandet (Web wml/wmlp) über die Länder-Ebene der Karte (Haupt 190c7e6b), eingehängt in `WeltKarteFlaeche` | wmLandGeo | fotos-profil |
 | [x] | Mac-Prüfer 16.12.: „Erscheinungsbild“ brach neben Auto/Hell/Dunkel um; „Abmelden“ kräftig systemrot statt gedämpft; Profil › Reisen › Reise in der Vorschau nur Ladekreis (jetzt Beispielreise) | – | fotos-profil |
 | [x] | Freunde-Seite war nur eine Liste (Freunde/Anfragen/Angefragt, Suche nach Leuten): jetzt wie Web Freunde \| Gruppen, Freunde · Abos · Anfragen, Gruppen-Knopf und ⋯ je Freund, Gruppen anlegen/bearbeiten/löschen, Leute suchen + Link | friendsPageHTML, fg* | fotos-profil |
 | [x] | Einstellungen › Mitteilungen: Abschnitt „Stummgeschaltet“ mit „Wieder an“ fehlte | ntMuted/ntunmute | fotos-profil |
