@@ -207,6 +207,27 @@ struct KarteSeite: View {
     }
 
     /// Laufende Reise: heute; sonst alle Tage
+    #if DEBUG
+    /// Vorschau: zehn Stopps am Tag (je ein Ort leicht versetzt vom ersten Stopp)
+    static func vieleStopps(_ r: Reise, tag: String?) -> Reise {
+        guard let t = tag, case .objekt(var o) = r.roh, let erster = r.stopps(t).first(where: { $0.hatLage }),
+              let la = erster.breite, let lo = erster.laenge else { return r }
+        var orte = o["places"]?.objekt ?? [:]
+        var reihe = o["order"]?[t]?.textListe ?? []
+        let namen = ["Pastelaria", "Museu", "Jardim", "Igreja", "Mercado", "Livraria", "Praça", "Elevador"]
+        for (i, n) in namen.enumerated() where reihe.count < 10 {
+            let id = "vv\(i)"
+            orte[id] = .objekt(["n": .text(n), "c": .text("sight"), "la": .zahl(la + Double(i + 1) * 0.0011), "lo": .zahl(lo + Double(i % 3) * 0.0012)])
+            reihe.append(id)
+        }
+        o["places"] = .objekt(orte)
+        var ord = o["order"]?.objekt ?? [:]
+        ord[t] = .liste(reihe.map { .text($0) })
+        o["order"] = .objekt(ord)
+        return Reise(id: r.id, roh: .objekt(o))
+    }
+    #endif
+
     static func startTag(_ k: ReiseKopf) -> String? {
         let heute = heuteSchluessel()
         return k.status(heute: heute) == .jetzt ? heute : nil
@@ -1416,8 +1437,9 @@ extension KarteSeite {
             }
             #if DEBUG
             if let vorschau {
-                modell.vorschauStarten(vorschau, ich: uid)
                 tag = Self.startTag(k) ?? vorschau.tage.first?.schluessel
+                // Bildvergleich „Kompakter Plan bei vielen Stopps“ (LUECKEN): zehn Stopps am gezeigten Tag
+                modell.vorschauStarten(vorschauStart == "kompakt-viele" ? Self.vieleStopps(vorschau, tag: tag) : vorschau, ich: uid)
                 orteZeigen = vorschauStart == "orte"
                 try? await Task.sleep(for: .milliseconds(600))
                 switch vorschauStart {
@@ -1427,7 +1449,7 @@ extension KarteSeite {
                 case "suche": bereich = .suche
                 case "gemerkt": bereich = .gemerkt
                 case "plan": bereich = .plan
-                case "kompakt": planOffen = true
+                case "kompakt", "kompakt-viele": planOffen = true
                 case "vorschlaege", "wegpunkte":
                     // Etappen-Details (Stern/Wegpunkte) an der ersten Etappe des Tages
                     if let t = tag, let w = vorschau.kartenWege(tag: t, beobachter: false).first {
