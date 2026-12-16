@@ -123,9 +123,9 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [ ] | Profil › Karte: bereiste Länder grün gefüllt, geplante gestrichelt umrandet (Web wml/wmlp) über die Länder-Ebene der Karte (Haupt 190c7e6b) | wmLandGeo | fotos-profil |
 | [x] | Mac-Prüfer 16.12.: „Erscheinungsbild“ brach neben Auto/Hell/Dunkel um; „Abmelden“ kräftig systemrot statt gedämpft; Profil › Reisen › Reise in der Vorschau nur Ladekreis (jetzt Beispielreise) | – | fotos-profil |
 | [x] | Freunde-Seite war nur eine Liste (Freunde/Anfragen/Angefragt, Suche nach Leuten): jetzt wie Web Freunde \| Gruppen, Freunde · Abos · Anfragen, Gruppen-Knopf und ⋯ je Freund, Gruppen anlegen/bearbeiten/löschen, Leute suchen + Link | friendsPageHTML, fg* | fotos-profil |
-| [ ] | Einstellungen › Mitteilungen: Abschnitt „Stummgeschaltet“ mit „Wieder an“ fehlte | ntMuted/ntunmute | fotos-profil |
-| [ ] | Einstellungen › App und Karte: ausgegraute Zeile „Fotoqualität · noch nicht verfügbar“ fehlte; Profil-Weltkarte war im Dunkelmodus schwarz (Web bleibt hell) | s-app, wm | fotos-profil |
-| [ ] | Gerätezugriff: Reihenfolge Standort · Kamera · Mikrofon · Fotos und Standort-Nadel wie Web; „Zwischenspeicher leeren“ gedämpft rot statt systemrot | s-geraet, s-daten | fotos-profil |
+| [x] | Einstellungen › Mitteilungen: Abschnitt „Stummgeschaltet“ mit „Wieder an“ fehlte | ntMuted/ntunmute | fotos-profil |
+| [x] | Einstellungen › App und Karte: ausgegraute Zeile „Fotoqualität · noch nicht verfügbar“ fehlte; Profil-Weltkarte war im Dunkelmodus schwarz (Web bleibt hell) | s-app, wm | fotos-profil |
+| [x] | Gerätezugriff: Reihenfolge Standort · Kamera · Mikrofon · Fotos und Standort-Nadel wie Web; „Zwischenspeicher leeren“ gedämpft rot statt systemrot | s-geraet, s-daten | fotos-profil |
 | [ ] | × oben rechts in Blättern (Standort, Freunde, Mitteilungen, Kommentare, Hochladen, Markieren, Konto …) war akzentblau statt dunkel wie Web `.sh-x` | sh-x | fotos-profil |
 | [ ] | Foto-/Story-Ansicht: × akzentblau statt weiß; Anmeldung: Karte „Café Lisboa“ im Bild halb durchsichtig (Maske blendete sie mit aus, Web blendet nur den Hintergrund) | pv-x, gi-bgd | fotos-profil |
 | [ ] | Privatsphäre: Schalter ohne Symbol mit langen Unterzeilen; Web: Zeilen mit Symbol im Kreis, Erklärungen gesammelt unter dem Abschnitt, Zeile „Kommentare“, Story-Archiv mit Lesezeichen | s-priv | fotos-profil |
