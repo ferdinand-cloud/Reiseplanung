@@ -137,3 +137,4 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | ⋯ des Tages: „Tag im Chat schicken“ fehlte | `dayshare` | Kern `ChatTeilen.tagNachricht` (+Tests) |
 | [x] | Plan bei „Alle Tage“ zeigte Tag 1 statt Übersicht aller Tage | `renderAllDays` | `AlleTageSeite`, eingehängt vom Haupt-Thread in `KartenTeile` |
 | [x] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | Haupt-Thread: Hauptseiten wechselt zur Karte, KarteSeite leert den Stapel (c5d8baf6) |
+| [ ] | Bildvergleich 16.12. früh: Reiseseite „Orte & Gemerkt“ zählte Orte mit Kategorie Unterkunft nicht; Planer › Gemerkt-Namen nach Abc statt Reihenfolge des Anlegens; Zeitraum des Ziels brach neben „− 3 Nächte +“ um; Gemerkt-Abschnitte ohne Kategorie-Symbol | `np`, `plGm` (Objekt-Reihenfolge), `.pl-zr`, `gm-sec h4` | angeglichen |

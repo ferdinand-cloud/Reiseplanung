@@ -274,7 +274,11 @@ struct GemerktListe: View {
         let titel = ordnung == .kategorie ? (a.titel.isEmpty ? "Ohne Kategorie" : Kategorie.name(a.titel)) : (a.titel.isEmpty ? "Alle" : a.titel)
         let bezug = aktuell.gemerktBezug(tag: bezugTag)
         let d = a.orte.compactMap { Reise.gemerktEntfernung($0, bezug) }.min()
-        return HStack {
+        return HStack(spacing: 8) {
+            // Web `gm-sec h4`: Kategorie-Symbol vor dem Titel (`s.ic`)
+            if ordnung == .kategorie && !a.titel.isEmpty {
+                Image(systemName: Kategorie.symbol(a.titel)).font(.system(size: 14, weight: .light)).foregroundStyle(Farbe.text)
+            }
             Text("\(titel) · \(a.orte.count)").font(.system(size: 17, weight: .semibold)).foregroundStyle(Farbe.text)
             Spacer()
             if let d, ordnung != .entfernung { Text(Geo.text(d)).font(.footnote).foregroundStyle(Farbe.leise) }
