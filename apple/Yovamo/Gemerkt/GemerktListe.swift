@@ -431,9 +431,15 @@ struct GemerktListe: View {
         var unter: [String] = []
         if let t { unter.append("Tag \(t.nummer) · \(Datum.kurz(t.schluessel))") }
         if o.roh["park"]?.istWahr == true, k == nil { unter.append("zurückgestellt") }
-        let dist = Reise.gemerktEntfernung(o, bezug).flatMap { d in ordnung == .entfernung || d < 200_000 ? Geo.text(d) : nil }
+        let dist = Reise.gemerktEntfernung(o, bezug).map { Geo.text($0) } // Web `wdist`: immer, auch weit weg (274 km)
         if ordnung != .bezirk, let b = bezirk(o) { unter.append(b) }
         if let a = o.adresse, !a.isEmpty { unter.append(a) }
+        // Web `grpNames(p)`: Gruppen des Orts (außer beim Ordnen nach Gruppe, da stehen sie im Abschnittskopf)
+        let gIds = aktuell.gruppenIds(o)
+        if ordnung != .gruppe, !gIds.isEmpty {
+            let namen = aktuell.gruppen.filter { gIds.contains($0.id) }.map(\.name).joined(separator: ", ")
+            if !namen.isEmpty { unter.append(namen) }
+        }
         if Lage.aus(o.roh) == nil { unter.append("ohne Ort") }
         return Button {
             gewaehlt(o)
