@@ -29,6 +29,16 @@ func chatVorschau(_ name: String) -> AnyView? {
         return AnyView(NavigationStack { ChatInfo(cid: "u1_u_me", modell: m, g: GespraechModell(cid: "u1_u_me"), reisen: [], zurListe: {}) })
     case "chat-info-gruppe":
         return AnyView(NavigationStack { ChatInfo(cid: "g_lissabon", modell: m, g: GespraechModell(cid: "g_lissabon"), reisen: [], zurListe: {}) })
+    case "chat-anfragen", "chat-anfrage":
+        // Chat-Anfrage zu einer Ankündigung (rq): Liste mit Zeile „Anfragen“ bzw. Gespräch mit Banner
+        let n = Int64(Date().timeIntervalSince1970 * 1000)
+        let rq = Chat(id: "u9_u_me", felder: ["members": ["u9", ChatBeispiel.ich], "names": ["u9": "Jonas"], "at": n - 120_000,
+                                              "last": ["t": "Hallo! Für Lissabon hätte ich ein paar Tipps.", "from": "u9", "at": n - 120_000],
+                                              "rq": ["by": "u9", "p": "p1", "z": "Lissabon", "via": "u1", "vian": "anna"] as [String: Any]],
+                      ich: ChatBeispiel.ich)
+        m.vorschauFuellen(ich: ChatBeispiel.ich, chats: m.chats + [rq], gelesen: [:])
+        if name == "chat-anfragen" { return AnyView(ChatSeite(uid: ChatBeispiel.ich, reisen: ReisenModell())) }
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u9_u_me", modell: m, reisen: []) })
     case "chat-info-reisechat":
         // Reisechat-Info (Vorschlag A, Ferdinand 16.12.): Kreise Karte · Planer · Suchen · Stumm
         let n = Int64(Date().timeIntervalSince1970 * 1000)

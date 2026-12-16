@@ -113,6 +113,19 @@ struct GespraechAnsicht: View {
                         .padding(12)
                         .task { await g.aeltereLaden() }
                 }
+                if let c, let a = c.anfrage {
+                    // Chat-Anfrage zu einer Ankündigung (Web anRqBanner): Empfänger nimmt an/blockiert/meldet, Absender sieht den Hinweis
+                    AnfrageBanner(chat: c, anfrage: a, offen: modell.offeneAnfrage(c), name: modell.name(c.partner(ich: modell.ich)),
+                                  ueber: a.ueberName.isEmpty ? modell.name(a.ueber) : a.ueberName) { w in
+                        let u = c.partner(ich: modell.ich), n = modell.name(u)
+                        switch w {
+                        case .annehmen: withAnimation(.smooth(duration: 0.3)) { modell.anfrageAnnehmen(c) }
+                        case .blockieren: blockZiel = BlockZiel(uid: u, name: n)
+                        case .melden: meldung = .person(u, name: n)
+                        }
+                    }
+                    .padding(.bottom, 8)
+                }
                 if !g.laedt && zeilen.isEmpty {
                     leer
                 }
@@ -681,6 +694,8 @@ struct GespraechAnsicht: View {
         guard let c, !sendet else { return }
         let t = text
         if Wortfilter.anstoessig(t) { g.setzeText(Wortfilter.hinweis); return }
+        // Antworten nimmt eine Anfrage an (Web chSend → anRqAccept quiet)
+        modell.anfrageAnnehmen(c)
         let a = antwort
         let fs = fotos
         text = ""

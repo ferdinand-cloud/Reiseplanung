@@ -134,7 +134,20 @@ final class ChatModell {
 
     func stumm(_ c: Chat) -> Bool { einstellung(c).stumm == true }
 
-    var liste: ChatLogik.Liste { ChatLogik.liste(chats) { self.einstellung($0) } }
+    var liste: ChatLogik.Liste { ChatLogik.liste(chats, angenommen: angenommen) { self.einstellung($0) } }
+    /// Anfragen, die ich angenommen habe (bis `rq` auf dem Server weg ist)
+    var angenommen: Set<String> = []
+    /// Anfrage an mich, noch nicht angenommen (Banner im Chat, Zeile „Anfragen“)
+    func offeneAnfrage(_ c: Chat) -> Bool { c.anfrageAnMich && !angenommen.contains(c.id) }
+
+    /// Anfrage annehmen (`anRqAccept`): `rq` entfernen – darf nur der Empfänger (Regeln 23); Antworten nimmt auch an
+    func anfrageAnnehmen(_ c: Chat) {
+        guard offeneAnfrage(c) else { return }
+        angenommen.insert(c.id)
+        guard FirebaseStart.an else { return }
+        let ref = db.collection("chats").document(c.id)
+        Task { try? await ref.updateData(["rq": FieldValue.delete()]) }
+    }
 
     /// Zahl am Reiter: ungelesene, nicht archivierte Chats (`chBadge`)
     var ungelesenZahl: Int {

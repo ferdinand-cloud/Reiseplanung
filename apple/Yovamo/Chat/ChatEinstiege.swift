@@ -407,3 +407,54 @@ struct ReiseTeilenRolleSeite: View {
         }
     }
 }
+
+/// Chat-Anfrage oben im Verlauf (Web `anRqBanner`, Ferdinand 16.12.2026): „… möchte dir schreiben · Tipps zu deiner Reise nach …
+/// · über @…“ mit Annehmen · Blockieren · Melden. Der Absender sieht nur „Anfrage gesendet …“.
+struct AnfrageBanner: View {
+    enum Wahl { case annehmen, blockieren, melden }
+    let chat: Chat
+    let anfrage: ChatAnfrage
+    /// Anfrage an mich, noch nicht angenommen
+    let offen: Bool
+    let name: String
+    let ueber: String
+    let wahl: (Wahl) -> Void
+
+    var body: some View {
+        let nm = name.isEmpty ? "Jemand" : name
+        Group {
+            if !anfrage.anMich {
+                Label {
+                    Text("Anfrage gesendet. \(nm) sieht deine Nachrichten unter „Anfragen“, bis er oder sie antwortet.")
+                } icon: { Image(systemName: "envelope") }
+                .font(.footnote)
+                .foregroundStyle(Farbe.leise)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassEffect(.regular, in: .rect(cornerRadius: 18))
+            } else if offen {
+                VStack(spacing: 8) {
+                    Text("\(nm) möchte dir schreiben").font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text)
+                    Text("Tipps" + (anfrage.ziel.isEmpty ? " zu deiner Reise" : " zu deiner Reise nach \(anfrage.ziel)")
+                         + (ueber.isEmpty ? "" : " · über @\(ueber)"))
+                        .font(.footnote).foregroundStyle(Farbe.leise).multilineTextAlignment(.center)
+                    HStack(spacing: 8) {
+                        Button { wahl(.annehmen) } label: { Label("Annehmen", systemImage: "checkmark") }
+                            .buttonStyle(.borderedProminent)
+                        Button { wahl(.blockieren) } label: { Label("Blockieren", systemImage: "hand.raised") }
+                            .buttonStyle(.bordered).tint(Farbe.text)
+                        Button { wahl(.melden) } label: { Label("Melden", systemImage: "flag") }
+                            .buttonStyle(.bordered).tint(Farbe.text)
+                    }
+                    .font(.footnote.weight(.medium))
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                    .padding(.top, 2)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity)
+                .glassEffect(.regular, in: .rect(cornerRadius: 20))
+            }
+        }
+    }
+}

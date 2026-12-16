@@ -88,6 +88,8 @@ public struct Chat: Identifiable, Sendable, Hashable {
     /// Altlasten im Chat-Dokument, nur der eigene Eintrag (vor der Übernahme nach chread/chcfg)
     public let altGelesen: Int64
     public let altEinstellung: ChatEinstellung
+    /// Chat-Anfrage (`rq`, Regeln 23, Ferdinand 16.12.2026): Externe schreiben zu einer Reiseankündigung
+    public let anfrage: ChatAnfrage?
 
     public init(id: String, felder d: [String: Any], ich: String) {
         self.id = id
@@ -116,7 +118,11 @@ public struct Chat: Identifiable, Sendable, Hashable {
         alt.verborgen = Set(ChatFeld.karte(ChatFeld.karte(d["hide"])[ich]).compactMap { ChatFeld.wahr($0.value) ? $0.key : nil })
         if let l = ChatFeld.karte(d["look"])[ich] { alt.aussehen = ChatAussehen(felder: l) }
         altEinstellung = alt
+        anfrage = ChatAnfrage(d["rq"], ich: ich)
     }
+
+    /// Anfrage an mich (`anRq`): steht unter „Anfragen“ statt in der Liste, bis ich annehme oder antworte
+    public var anfrageAnMich: Bool { anfrage?.anMich ?? false }
 
     /// Zweier-Chat: die andere Person
     public func partner(ich: String) -> String {
@@ -125,6 +131,33 @@ public struct Chat: Identifiable, Sendable, Hashable {
     }
 
     public var istReisechat: Bool { !reise.isEmpty || id.hasPrefix("gt") }
+}
+
+/// `chats/{id}.rq` = {by, p, z, via?, vian?} – Chat als Anfrage zu einer Ankündigung (Web 09e `anRq`)
+public struct ChatAnfrage: Sendable, Hashable {
+    /// Absender
+    public let von: String
+    /// Ankündigung
+    public let ankuendigung: String
+    /// Ziel der Reise
+    public let ziel: String
+    /// weitergeleitet über (uid, Name)
+    public let ueber: String
+    public let ueberName: String
+    /// Empfänger bin ich (Absender sieht „Anfrage gesendet“)
+    public let anMich: Bool
+
+    public init?(_ wert: Any?, ich: String) {
+        let d = ChatFeld.karte(wert)
+        let by = ChatFeld.text(d["by"])
+        guard !by.isEmpty else { return nil }
+        von = by
+        ankuendigung = ChatFeld.text(d["p"])
+        ziel = ChatFeld.text(d["z"])
+        ueber = ChatFeld.text(d["via"])
+        ueberName = ChatFeld.text(d["vian"])
+        anMich = !ich.isEmpty && by != ich
+    }
 }
 
 /// `chcfg/{uid}/c/{chatId}` – persönliche Einstellungen je Chat (privat)
