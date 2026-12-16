@@ -17643,6 +17643,21 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
 
 /* Rückläufer 10.12.2026 (Ferdinand, iPhone): beide teilen „Genau“, keiner sieht den anderen. Ursache: 26-effekte.js hatte eine zweite
    function frlTick (Gleiten der Profilbilder) – sie überschrieb das Senden der Position, es wurde nie etwas geschrieben (Fehlerprotokoll 10.12.). */
+/* Fund Ferdinand 16.12.2026: Freund, der teilt UND Mitreisender ist, stand doppelt (lila Mitreisende-Marke + Profilbild) */
+await test("Standort mit Freunden: Mitreisender, der auch als Freund teilt, nur einmal auf der Karte", async () => {
+  await seed();
+  const r = await rp(`(function(){ var c = map.getCenter(), now = Date.now();
+    FRL.got = true; FRL.cfg = {show:true}; FR.friends = [{uid:"u_anna"}];
+    FRL.list = [{uid:"u_anna", la:c.lat, lo:c.lng, at:now}];
+    LOC.list = [{uid:"u_anna", la:c.lat, lo:c.lng, at:now, name:"Anna"}];
+    var a = drawLocs(), b = frlDraw();
+    var beide = LOCMK.length + FRLMK.length;
+    LOC.list = []; drawLocs(); frlDraw();
+    return {beide:beide, nurFreund:FRLMK.length}; })()`);
+  ok(r.beide===1, "Person doppelt gezeichnet: "+JSON.stringify(r));
+  ok(r.nurFreund===1, "Ohne Mitreisende-Standort fehlt das Profilbild: "+JSON.stringify(r));
+});
+
 await test("Standort mit Freunden: eigene Position wird wirklich an Freunde gesendet (frlTick nicht überschrieben)", async () => {
   await seed();
   const r = await rp(`(function(){

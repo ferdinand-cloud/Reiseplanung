@@ -6,6 +6,12 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · Freund, der seinen Standort teilt, steht doppelt auf der Karte (zwei Zeichen übereinander, verschieden groß) (Ferdinand, Web + iPhone)
+
+**Meldung:** Ferdinand 16.12. 21:10: „Das Standortzeichen von demjenigen, der den Standort mir mitteilt, ist doppelt auf der Karte, übereinander liegend in verschiedenen Größen.“
+**Ursache (Code):** Es gibt zwei unabhängige Standort-Wege: „Standort mit Mitreisenden“ (`trips/{id}/loc/{uid}`, Web `drawLocs` lila Kreis r 13, iPhone Marke `r|…`) und „Standort mit Freunden“ (`loc`, Web `frlDraw` Profilbild r 17, iPhone Marke `f|…`). Ist der Freund zugleich Mitreisender der laufenden gemeinsamen Reise (die beiden Testkonten sind das), sendet sein Gerät auf beiden Wegen, und beide Ebenen zeichnen ihn – ohne voneinander zu wissen (`13-kartenpunkte.js`: `drawLocs() + frlDraw()`; iPhone `KarteSeite.marken`). Daher zwei Zeichen an derselben Stelle in zwei Größen.
+**Lösung:** Eine Person nur einmal: steht sie schon als Mitreisende (frisch, ≤ 45 Min.) auf der Karte, lässt die Freunde-Ebene sie weg (Web `frlDraw` überspringt Personen aus `LOCMK`; iPhone `FreundeStandort.gruppen(ohne:)` mit den sichtbaren Mitreisenden, gleiche Liste auch für Antippen). **Commit:** main v1133 + Zweig iphone/haupt. **Test:** „Standort mit Freunden: Mitreisender, der auch als Freund teilt, nur einmal auf der Karte“.
+
 ## 16.12.2026 · iPhone-App: untere Leiste nach links verschoben und schmaler („Karte“ am linken Rand, rechts Lücke) (Ferdinand, echtes iPhone, Profil)
 
 **Meldung:** Ferdinand 16.12. 18:25 (Bild): Leiste im Profil nicht mittig, „Karte“ klebt links, rechts Lücke.
