@@ -174,21 +174,22 @@ struct UnterkuenfteSeite: View {
 
     private func hotelKarte(_ h: Hotel) -> some View {
         let url = reise.unterkunftBuchung(h.id)?["url"]?.text.flatMap { URL(string: $0) }
-        return HStack(spacing: 12) {
+        return HStack(spacing: 8) {
             Button {
                 blatt = UnterkunftWahl(entwurf: UnterkunftEntwurf(hotel: h, buchung: reise.unterkunftBuchung(h.id)), neuerOrt: nil)
             } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     Quadrat(symbol: "bed.double", farbe: Farbe.akzent.opacity(0.85))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(h.name.isEmpty ? "Unterkunft" : h.name).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Farbe.text)
                         Text("\(Datum.kurz(h.von)) – \(Datum.kurz(h.bis)) · \(Datum.naechteText(max(0, Datum.naechte(h.von, h.bis))))")
                             .font(.system(size: 14)).foregroundStyle(Farbe.leise)
-                            .lineLimit(1).minimumScaleFactor(0.85) // Web: eine Zeile
+                            .lineLimit(1).minimumScaleFactor(0.8) // Web: eine Zeile
                         let ci = [h.checkIn.map { "Check-in \($0)" }, h.checkOut.map { "Check-out \($0)" }].compactMap { $0 }
-                        if !ci.isEmpty { Text(ci.joined(separator: " · ")).font(.system(size: 14)).foregroundStyle(Farbe.leise).lineLimit(1).minimumScaleFactor(0.85) }
+                        if !ci.isEmpty { Text(ci.joined(separator: " · ")).font(.system(size: 14)).foregroundStyle(Farbe.leise).lineLimit(1).minimumScaleFactor(0.8) }
                     }
-                    Spacer(minLength: 4)
+                    .layoutPriority(1)
+                    Spacer(minLength: 0)
                 }
                 .contentShape(Rectangle())
             }
@@ -200,7 +201,7 @@ struct UnterkuenfteSeite: View {
             }
             if let l = h.lage { kreisKnopf("map", "Auf der Karte zeigen") { karte(h.name, l, tag: h.von) } }
         }
-        .padding(14)
+        .padding(.horizontal, 11).padding(.vertical, 14) // Web `.sy-card`: schmaler Rand, damit Zeitraum und Check-in/-out ganz passen
         .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 

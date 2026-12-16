@@ -47,6 +47,7 @@ struct ReiseMenueTests {
         #expect(!ReiseMenue.passt(reise("Paris", "2025-04-01", "2025-04-03"), "rom"))
         #expect(ReiseMenue.farbe(id: "x", eigene: "#112233") == 0x112233)
         #expect(ReiseMenue.farben.contains(ReiseMenue.farbe(id: "t_lis", eigene: nil)))
+        #expect(ReiseMenue.farbe(id: "x", eigene: "#FF375F") == 0xD69189) // alte Farbe → Pastell (cvPastel)
         let mitFoto = reise("f", "2026-01-01", "2026-01-02", json: #","photos":{"p1":["a","b"]},"cover":{"ph":"a"}"#)
         #expect(mitFoto.titelbild == "a")
         let ohneWahl = reise("g", "2026-01-01", "2026-01-02", json: #","photos":{"p1":["a","b"]}"#)
