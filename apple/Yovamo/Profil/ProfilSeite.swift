@@ -105,7 +105,6 @@ struct ProfilSeite: View {
                     if let k = reisen.reisen.first(where: { $0.id == id }) { pfad.append(k) }
                 }
             }
-            .mitteilungen(uid: uid, email: konto.email, reisen: reisen.reisen)
             // Teilen-Thread; als Wert im Pfad (isPresented neben einem Pfad-Stapel führt zu doppeltem Zurück, FALLEN 9)
             .navigationDestination(for: StoryNeuZiel.self) { _ in StoryErstellen(ich: uid) }
         }
