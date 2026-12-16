@@ -52,6 +52,7 @@ struct ReiseAnsicht: View {
                 NavigationLink(value: ReiseWeg.einstellungen) {
                     Image(systemName: "gearshape")
                 }
+                .tint(Farbe.text) // Web: Zahnrad dunkel wie ×
                 .accessibilityLabel("Reise-Einstellungen")
             }
         }
