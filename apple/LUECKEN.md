@@ -54,7 +54,7 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [x] | PDF-Export der Reise ✓ Rueckblick/ReisePDF.swift (dazu Reise-Rückblick + Reise-Story) | 05-export-offline | Wunschliste/Rückblick |
 | [x] | Offline-Paket (Karte; ÖPNV-Linien bleiben online) | 05, offline-modus | Haupt |
 | [x] | ÖPNV-Linien/Stadtviertel als Kartenebenen (Linienkarte, Bezirke) | 12-kartenebenen | Haupt |
-| [ ] | Tavi (Vorschläge in Bereichen) | 28-tavi-bereiche | offen (Ferdinand fragen) |
+| [x] | Tavi (Vorschläge in Bereichen): Knopf mit Hinweis in Reiseseite, Zielseite, Ortskarte, Gruppen-/Reisechat, fremdem Profil, Tipps (`Karte/TaviBereiche.swift`) | 28-tavi-bereiche | Haupt |
 | [x] | Letzte Aktivitäten auf Reise-/Zielseite ✓ a8cfc5b | 09h | Wunschliste/Rückblick |
 
 ## Abgleich 16.12.2026 (Auftrag Ferdinand: „aufwendigst vergleichen, fertig bauen“)
