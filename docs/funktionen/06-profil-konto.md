@@ -97,6 +97,8 @@ Eigene Highlights (nur selbst erstellt): **Neu** → Reise wählen (Alle Reisen/
 | Story ansehen mit Gesten | `09d` · T („Wischen nach unten schließt …“) | ✅ `Fotos/StoryAnsicht` |
 | Eigene Story: Kopf „Deine Story“ + „noch n Std.“, unten Reihe **Gesehen · Zu Highlight · Löschen**; Text über der Ort-Kapsel | `09d` · stShow (.stv-own, stLeft) · C | ✅ `Fotos/StoryAnsicht` (vorher im ⋯-Menü, 16.12.); Ort-Kapsel antippen schließt die Story und öffnet den Ort auf der Karte (stPlace, Haupt `ortAufKarte`, 16.12.) |
 | Story-Archiv | `09d` · starshow · C | ✅ |
+| Neue Story: Schalter **Freunde dürfen teilen** (Standard an) | `09d` · stfw · T („Ankündigung weiterleiten und teilen“) | ⏳ |
+| Fremde Story eines Freundes: Knopf **In meiner Story teilen** (Pfeilkreis neben Herz), nur wenn erlaubt und nicht selbst geteilt; geteilte Story zeigt „geteilt von @…“; Ankündigungs-Story teilen = Ankündigung teilen (6.8) | `09d` · stRepost/stCanRepost · T | ⏳ |
 
 ## 6.8 Reise ankündigen und Tipps
 
@@ -104,6 +106,9 @@ Bereich: Reise, Zeitraum (`andate`), Empfänger (Freunde/Gruppen, „n Freunde g
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Ankündigen, Tipps schicken, Tipps verwalten | `09e` · an* · C | ✅ `Teilen/Ankuendigen*`; Ankündigungs-Kreise im Profil ganz links in der Highlights-Leiste wie Web `anOwnCircles`/`anFriendCircles` (eigenes Profil nach „Neu“, fremdes zuerst; Ferdinand 16.12.: eine Zeile statt zwei) |
+| **Freunde dürfen teilen** (Schalter je Ankündigung, Standard an; aus = `fw:false`) | `09e` · anfwok · T („Ankündigung weiterleiten und teilen“) | ⏳ |
+| Empfänger: **Schreiben** · **Weiterleiten** (Auswahl eigener Freunde, Reisender nicht dabei, schon weitergeleitete abgehakt) · **In meiner Story teilen** (= an alle eigenen Freunde weiterleiten + eigene Story mit der Ankündigung). Weitergeleitete zeigen „Geteilt von @…“ und lassen sich nicht weiterleiten (eine Stufe) | `09e` · anchat/anfw/anfwpick/anfwgo/anrepost · T | ⏳ |
+| Tipps-Eingang: Filter **Alle · Freunde · Extern** (nur wenn Externe da sind), Externe mit „über @…“, Zeile **Geteilt von** (wer weitergeleitet hat, wie viele erreicht), Chat-Knopf auch bei Externen (als Anfrage) | `09e` · antipf/anFwSumRow · T | ⏳ |
 
 ## 6.9 Personen markieren
 

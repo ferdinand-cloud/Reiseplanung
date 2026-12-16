@@ -101,6 +101,8 @@ struct Hauptseiten: View {
         }
         .task { try? await Task.sleep(for: .seconds(8)); startVorbei = true }
         .task(id: uid) { reisen.starten(uid: uid) }
+        // Chats, Freunde, Entdecken und neueste Chat-Verläufe nach dem Start leise vorladen (Leistung/Vorladen.swift)
+        .vorladen(uid: uid)
         .task(id: ProfilLader.shared.profil(uid)) {   // Fotos-Thread: Profilbild für den Reiter
             await ProfilReiterBild.shared.laden(uid: uid, profil: ProfilLader.shared.profil(uid))
         }

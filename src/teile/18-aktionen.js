@@ -400,6 +400,10 @@ document.addEventListener("click", function(e){
     // Chat-Übersicht wie WhatsApp (08i-chat-gesten.js)
     case "charc": chArcOpen(); break;
     case "charcx": chArcClose(); break;
+    case "chrq": chArcGo("rq"); break;
+    case "chrqok": anRqAccept(t.getAttribute("data-v")); break;
+    case "chrqblk": var rqc = CH.byId[t.getAttribute("data-v")]; if(rqc){ var rqu = chOther(rqc); blkSet(rqu, chName(rqu), true, function(){ renderCh(true); }); } break;
+    case "chrqrep": var rqc2 = CH.byId[t.getAttribute("data-v")]; if(rqc2){ var rqu2 = chOther(rqc2); repUser(rqu2, chName(rqu2)); } break;
     case "chswunr": var cu = t.getAttribute("data-v"); chRowClose(); chUnrSet(cu, !chUnread(CH.byId[cu] || {})); break;
     case "chswmore": chMoreOpen(t.getAttribute("data-v")); break;
     case "chswarc": var ca = t.getAttribute("data-v"); chRowClose(); chArcSet(ca, !chArc(CH.byId[ca] || {})); break;
@@ -460,13 +464,17 @@ document.addEventListener("click", function(e){
     case "chlookreset": chLookSet({bg:"", me:"", pat:false, big:false}); break;
     case "chipolls": chiGo("polls"); break;
     case "chitrip": chiTrip(t.getAttribute("data-trip")); break;
+    case "chitripmap": chiTripGo("map"); break;
+    case "chitripplan": chiTripGo("plan"); break;
+    case "chitrippage": chiTripGo("page"); break;
+    case "chitriptoday": chiTripGo("today"); break;
     case "chijump": chiJump(t.getAttribute("data-k")); break;
     case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
     case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
     case "tgshow": case "tgclose": case "tgpick": case "tgpclose": case "tgtog": case "tgsave": case "tgmeoff": case "tgundo": case "tgsh": case "tgitem": case "tgiclose": case "tgview": case "tgfview": case "tgioff": case "tgprof": closeJpMore(); tgAct(act, t); break;
     case "hlnew": case "hlopen": case "hlfopen": case "hlclose": case "hlback": case "hlnext": case "hlphotos": case "hlpick": case "hltop": case "hlcat": case "hltrippick": case "hltripset": case "hlcov": case "hlvis": case "hlsave": case "hldel": hlAct(act, t); break;
-    case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "annt": case "anst": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": anAct(act, t); break;
-    case "stnew": case "stopen": case "stclose": case "sttab": case "stpick": case "stunpick": case "sttrippick": case "stplopen": case "stplset": case "stlv": case "stpost": case "sthladd": case "sthlnew": case "stdel": case "staropen": case "starclose": case "starshow": case "stdur": stAct(act, t); break;
+    case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "annt": case "anst": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": case "anfwok": case "anfw": case "anfwpick": case "anfwgo": case "anrepost": case "antipf": case "anchat": anAct(act, t); break;
+    case "stnew": case "stopen": case "stclose": case "sttab": case "stpick": case "stunpick": case "sttrippick": case "stplopen": case "stplset": case "stlv": case "stfw": case "stpost": case "sthladd": case "sthlnew": case "stdel": case "staropen": case "starclose": case "starshow": case "stdur": stAct(act, t); break;
     case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfoblk": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;

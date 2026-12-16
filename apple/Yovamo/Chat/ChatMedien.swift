@@ -17,6 +17,11 @@ final class ChatBilder {
 
     private init() { speicher.totalCostLimit = 60 * 1024 * 1024 }
 
+    /// Schon entpacktes Vorschaubild oder nil (entpackt nicht selbst)
+    func bereit(_ datenURL: String) -> UIImage? {
+        datenURL.isEmpty ? nil : speicher.object(forKey: "v\(datenURL.count)|\(datenURL.suffix(48))" as NSString)
+    }
+
     /// data-URL → Bild (kleine Vorschau, im Speicher gemerkt)
     func vorschau(_ datenURL: String) -> UIImage? {
         guard !datenURL.isEmpty else { return nil }
@@ -25,6 +30,26 @@ final class ChatBilder {
         guard let d = DatenURL.daten(datenURL), let b = UIImage(data: d) else { return nil }
         speicher.setObject(b, forKey: k, cost: d.count)
         return b
+    }
+
+    /// Vorschaubilder im Hintergrund entpacken und für die Anzeige vorbereiten (Vorladen, DatenBild).
+    /// `UIImage(data:)` entpackt erst beim ersten Zeichnen – auf dem Haupt-Thread; `preparingForDisplay()` zieht das vor
+    /// (Fehlerprotokoll 16.12.2026: erstes Öffnen eines Chats mit Fotos ruckelte).
+    func vorbereiten(_ urls: [String]) async {
+        for u in urls where !u.isEmpty {
+            let k = "v\(u.count)|\(u.suffix(48))" as NSString
+            if speicher.object(forKey: k) != nil { continue }
+            let b = await Task.detached(priority: .utility) { () -> (UIImage, Int)? in
+                guard let d = DatenURL.daten(u), let b = UIImage(data: d) else { return nil }
+                return (b.preparingForDisplay() ?? b, d.count)
+            }.value
+            if let b { speicher.setObject(b.0, forKey: k, cost: b.1) }
+        }
+    }
+
+    /// Bytes → anzeigebereites Bild, im Hintergrund entpackt
+    nonisolated static func entpacken(_ d: Data) async -> UIImage? {
+        await Task.detached(priority: .userInitiated) { UIImage(data: d).map { $0.preparingForDisplay() ?? $0 } }.value
     }
 
     /// Großes Album-Bild aus `msgs/{fotoId}.img`
@@ -36,11 +61,11 @@ final class ChatBilder {
         let t = Task<UIImage?, Never> {
             if imSpeicher {
                 guard let d = try? await Storage.storage().reference(withPath: "chats/\(cid)/img/\(foto)").data(maxSize: 4 * 1024 * 1024) else { return nil }
-                return UIImage(data: d)
+                return await Self.entpacken(d)
             }
             guard let d = try? await Firestore.firestore().collection("chats").document(cid).collection("msgs").document(foto).getDocument(),
                   let s = d.data()?["img"] as? String, let bytes = DatenURL.daten(s) else { return nil }
-            return UIImage(data: bytes)
+            return await Self.entpacken(bytes)
         }
         laufend[k] = t
         let b = await t.value
@@ -51,16 +76,27 @@ final class ChatBilder {
 }
 
 /// Bild aus einer data-URL, sonst ein ruhiger Platzhalter
+/// Entpackt wird im Hintergrund (vorher im Zeichnen auf dem Haupt-Thread); schon vorbereitete Bilder erscheinen sofort.
 struct DatenBild: View {
     let datenURL: String
+    @State private var bild: UIImage?
+    @State private var fertig = false
+
     var body: some View {
-        if let b = ChatBilder.shared.vorschau(datenURL) {
-            Image(uiImage: b).resizable().scaledToFill()
-        } else {
-            ZStack {
-                Rectangle().fill(Farbe.feld)
+        let b = bild ?? ChatBilder.shared.bereit(datenURL)
+        ZStack {
+            Rectangle().fill(Farbe.feld)
+            if let b {
+                Image(uiImage: b).resizable().scaledToFill().transition(.opacity)
+            } else if fertig || datenURL.isEmpty {
                 Image(systemName: "photo").foregroundStyle(Farbe.leise)
             }
+        }
+        .task(id: datenURL) {
+            guard b == nil, !datenURL.isEmpty else { return }
+            await ChatBilder.shared.vorbereiten([datenURL])
+            let neu = ChatBilder.shared.bereit(datenURL)
+            withAnimation(.easeOut(duration: 0.2)) { bild = neu; fertig = true }
         }
     }
 }

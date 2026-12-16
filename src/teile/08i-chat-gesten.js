@@ -67,7 +67,7 @@ function chArcBody(){ var A = chArcList();
 function chArcGo(on){ var v = $("chView"); if(CHARC===on || !v) return; chRowClose(true); var pg0 = v.querySelector(".ch-page"), sc0 = v.scrollTop, gh = null;
   if(pg0 && !reduceMotion){ gh = document.createElement("div"); gh.className = "ch-arcgh"; gh.style.padding = getComputedStyle(v).padding;
     var cl = pg0.cloneNode(true); cl.querySelectorAll("[id]").forEach(function(x){ x.removeAttribute("id"); }); cl.style.marginTop = (-sc0)+"px"; gh.appendChild(cl); }
-  CHARC = on; if(on) CHRET.arcSc = sc0; renderCh(true); v.scrollTop = on ? 0 : (CHRET.arcSc || 0);
+  CHARC = on; if(on){ CHRET.arcSc = sc0; CHRET.arcMode = on; } renderCh(true); v.scrollTop = on ? 0 : (CHRET.arcSc || 0);
   var pg = v.querySelector(".ch-page"); if(!gh || !pg) return;
   var st = v.scrollTop, hh = v.clientHeight, lay = function(el, z){ el.style.top = st+"px"; el.style.height = hh+"px"; el.style.zIndex = z; v.appendChild(el); return el; };
   var dm = document.createElement("div"), bg = null; dm.className = "ch-arcdim";
@@ -82,7 +82,7 @@ function chArcOpen(){ chArcGo(true); }
 function chArcClose(now){ if(!CHARC) return; if(now){ CHARC = false; return; } chArcGo(false); }
 (function(){ var c0 = closeChPage; closeChPage = function(){ CHARC = false; chRowClose(true); return c0.apply(this, arguments); }; })();
 setTimeout(function(){ swbAdd({id:"charc", el:function(){ return $("chView"); }, on:function(){ return CHARC && chPage && !chOpen && !chNewOn; }, btn:"[data-act=charcx]",
-  snap:function(){ return function(){ CHARC = true; renderCh(true); }; }}); }, 0);   // SWB entsteht erst in 21-zurueckwischen.js
+  snap:function(){ var md = CHARC || true; return function(){ CHARC = md; renderCh(true); }; }}); }, 0);   // SWB entsteht erst in 21-zurueckwischen.js
 
 /* ---------- Bereich „Mehr“ von unten (IMG_3399) ---------- */
 function chMoreOpen(cid){ var c = CH.byId[cid]; if(!c) return; chRowClose(); var mu = chMuted(c), pn = !!chPinAt(c), grp = !!c.grp;

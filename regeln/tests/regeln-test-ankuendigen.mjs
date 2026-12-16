@@ -50,5 +50,42 @@ await chk("planTips: Dritte löschen (verboten)", tips, () => deleteDoc(doc(db("
 // eigene Ankündigung privat
 await chk("users/plans: eigene schreiben", {}, () => setDoc(doc(db("me"), "users/me/plans/an1"), {z:"Lissabon", rcp:["a"]}), true);
 await chk("users/plans: fremde lesen (verboten)", o(["users/me/plans/an1", {z:"x", rcp:["a"]}]), () => getDoc(doc(db("a"), "users/me/plans/an1")), false);
+// (23) Weiterleiten
+const B = o(...FR("me", "a"), ...FR("a", "b"), ["planIn/a/items/me_an1", IN("me", "an1")]);
+const FW = (extra) => IN("me", "an1", Object.assign({via:"a", vian:"Anna"}, extra||{}));
+const fwBatch = (D, extra) => { const b = writeBatch(D); b.set(doc(D, "planIn/b/items/me_an1"), FW(extra)); b.set(doc(D, "planFw/me/items/an1_b"), {via:"a", vian:"Anna", rcp:"b", pid:"an1", at:1}); return b.commit(); };
+await chk("Weiterleiten: Empfänger an eigenen Freund (mit Verzeichnis)", B, () => fwBatch(db("a")), true);
+await chk("Weiterleiten: nur Kopie ohne Verzeichnis", B, () => setDoc(doc(db("a"), "planIn/b/items/me_an1"), FW()), true);
+await chk("Weiterleiten: Reisender hat es verboten (fw false)", Object.assign({}, B, o(["planIn/a/items/me_an1", IN("me", "an1", {fw:false})])), () => fwBatch(db("a")), false);
+await chk("Weiterleiten: an Nicht-Freund (verboten)", o(...FR("me", "a"), ["planIn/a/items/me_an1", IN("me", "an1")]), () => setDoc(doc(db("a"), "planIn/b/items/me_an1"), FW()), false);
+await chk("Weiterleiten: ohne eigene Kopie (verboten)", o(...FR("a", "b")), () => setDoc(doc(db("a"), "planIn/b/items/me_an1"), FW()), false);
+await chk("Weiterleiten: Inhalt verändert (verboten)", B, () => setDoc(doc(db("a"), "planIn/b/items/me_an1"), FW({msg:"anders"})), false);
+await chk("Weiterleiten: im Namen anderer (via falsch, verboten)", B, () => setDoc(doc(db("a"), "planIn/b/items/me_an1"), FW({via:"c"})), false);
+await chk("Weiterleiten: zweite Stufe (verboten)", Object.assign({}, B, o(...FR("b", "c"), ["planIn/b/items/me_an1", FW({fw:false})])), () => setDoc(doc(db("b"), "planIn/c/items/me_an1"), IN("me", "an1", {via:"b", vian:"B"})), false);
+await chk("Weiterleiten: überschreibt vorhandene Kopie nicht", Object.assign({}, B, o(["planIn/b/items/me_an1", IN("me", "an1")])), () => setDoc(doc(db("a"), "planIn/b/items/me_an1"), FW()), false);
+await chk("Weiterleiten: Reisender hat Empfänger blockiert (verboten)", Object.assign({}, B, o(["blocks/me_b", {at:1}])), () => setDoc(doc(db("a"), "planIn/b/items/me_an1"), FW()), false);
+await chk("Weiterleiten: an den Reisenden selbst (verboten)", B, () => setDoc(doc(db("a"), "planIn/me/items/me_an1"), FW()), false);
+await chk("Weiterleiten: Verzeichnis ohne Kopie (verboten)", B, () => setDoc(doc(db("a"), "planFw/me/items/an1_b"), {via:"a", vian:"Anna", rcp:"b", pid:"an1", at:1}), false);
+const FWD = Object.assign({}, B, o(["planIn/b/items/me_an1", FW()], ["planFw/me/items/an1_b", {via:"a", vian:"Anna", rcp:"b", pid:"an1", at:1}]));
+await chk("Weiterleiten: Reisender liest Verzeichnis", FWD, () => getDocs(collection(db("me"), "planFw/me/items")), true);
+await chk("Weiterleiten: Dritte lesen Verzeichnis (verboten)", FWD, () => getDocs(collection(db("b"), "planFw/me/items")), false);
+await chk("Weiterleiten: Reisender aktualisiert weitergeleitete Kopie", FWD, () => setDoc(doc(db("me"), "planIn/b/items/me_an1"), FW({msg:"neu"})), true);
+await chk("Weiterleiten: Reisender entfernt via (Nicht-Freund, verboten)", FWD, () => setDoc(doc(db("me"), "planIn/b/items/me_an1"), IN("me", "an1")), false);
+await chk("Weiterleiten: Reisender löscht weitergeleitete Kopie", FWD, () => deleteDoc(doc(db("me"), "planIn/b/items/me_an1")), true);
+await chk("Weiterleiten: Weiterleitender nimmt zurück", FWD, () => deleteDoc(doc(db("a"), "planIn/b/items/me_an1")), true);
+await chk("Weiterleiten: Empfänger blendet aus", FWD, () => deleteDoc(doc(db("b"), "planIn/b/items/me_an1")), true);
+await chk("Tipp extern: mit passendem via", FWD, () => setDoc(doc(db("b"), "planTips/me/items/t9"), TIP("b", {via:"a"})), true);
+await chk("Tipp extern: ohne via (verboten)", FWD, () => setDoc(doc(db("b"), "planTips/me/items/t9"), TIP("b")), false);
+await chk("Tipp Freund: falsches via (verboten)", got, () => setDoc(doc(db("a"), "planTips/me/items/t9"), TIP("a", {via:"x"})), false);
+await chk("planIn: Reisender direkt mit fw false", fr, () => setDoc(doc(db("me"), "planIn/a/items/me_an1"), IN("me", "an1", {fw:false})), true);
+await chk("planIn: Reisender direkt mit via (verboten)", fr, () => setDoc(doc(db("me"), "planIn/a/items/me_an1"), IN("me", "an1", {via:"a"})), false);
+// (23) Story-Repost
+const EXP = new Date(Date.now() + 864e5);
+const ST = (by, extra) => Object.assign({by, lv:"f", exp:EXP, at:1}, extra||{});
+const SB = o(...FR("me", "a"), ["stories/me/items/s1", ST("me")]);
+await chk("Repost: Freund teilt Story", SB, () => setDoc(doc(db("a"), "stories/a/items/r1"), ST("a", {rp:{o:"me", s:"s1"}})), true);
+await chk("Repost: Teilen verboten (fw false)", o(...FR("me", "a"), ["stories/me/items/s1", ST("me", {fw:false})]), () => setDoc(doc(db("a"), "stories/a/items/r1"), ST("a", {rp:{o:"me", s:"s1"}})), false);
+await chk("Repost: Story nicht sichtbar (verboten)", o(["stories/me/items/s1", ST("me")]), () => setDoc(doc(db("a"), "stories/a/items/r1"), ST("a", {rp:{o:"me", s:"s1"}})), false);
+await chk("Repost: eigene Story ohne rp weiter erlaubt", {}, () => setDoc(doc(db("a"), "stories/a/items/r1"), ST("a")), true);
 console.log(R.join("\n")); console.log(R.filter(r => r[0]==="✓").length+" / "+R.length);
 await env.cleanup(); process.exit(R.some(r => r[0]==="✗") ? 1 : 0);
