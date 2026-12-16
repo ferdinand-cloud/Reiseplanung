@@ -60,6 +60,12 @@ struct KarteSeite: View {
     @State private var planOffen = false
     /// Welt-Ansicht (Web: Kapsel „Welt“, 24-karte-v1): alle Reisen auf dem Globus, Tipp öffnet die Reise
     @State private var welt = false
+    /// Weit rausgezoomt (ganzer Globus, Web body.mapspace): Reisen/Ziele als Kreise, Kapsel „Welt“; die Reise bleibt gewählt
+    @State private var amGlobus = false
+    /// Zeitpunkt des letzten Globus-Wechsels: dann kein automatisches „alles zeigen“ (sonst springt die Karte beim Reinzoomen)
+    @State private var globusZuletzt = Date.distantPast
+    /// Welt-Ansicht: gewählt (Reise-Menü „Welt“) oder automatisch am Globus
+    var weltAn: Bool { welt || amGlobus }
     @State private var weltModell = WeltModell()
     /// Tag, der nach dem Laden einer anderen Reise gelten soll (.some(nil) = alle Tage)
     @State private var wartenderTag: String??
@@ -242,14 +248,14 @@ struct KarteSeite: View {
                       markeGetippt: { markeGetippt($0) },
                       markeZiehbar: { $0.id.hasPrefix("v|") && modell.darfSchreiben },
                       markeGezogen: { mk, la, lo in wegpunktGezogen(mk.id, la, lo) },
-                      orteZeigen: orteZeigen && !welt,
+                      orteZeigen: orteZeigen && !weltAn,
                       kippenAus: kippenAus,
                       bezirke: bezirkeModell.stand,
-                      bezirkeZeigen: bezirkeZeigen && !welt,
-                      bezirkeHervor: welt ? [] : BezirkeModell.menge(bezirkHervor),
+                      bezirkeZeigen: bezirkeZeigen && !weltAn,
+                      bezirkeHervor: weltAn ? [] : BezirkeModell.menge(bezirkHervor),
                       leihrad: LeihradModell.shared.stand,
-                      leihradZeigen: leihradAn && oepnvZeigen && !welt,
-                      oepnvZeigen: oepnvZeigen && !welt,
+                      leihradZeigen: leihradAn && oepnvZeigen && !weltAn,
+                      oepnvZeigen: oepnvZeigen && !weltAn,
                       oepnvAus: KartenFilter.menge(oepnvAus),
                       orteAus: KartenFilter.menge(orteAus),
                       ortGetippt: { name, la, lo, kat in
@@ -260,6 +266,13 @@ struct KarteSeite: View {
                       bezirkGetippt: { bezirkOffen = LeihradWahl(id: $0) },
                       kameraFertig: {
                           let b = steuerung.breiteMeter
+                          // Globus wie Web (Zoom < log2(Höhe·π/512)+0,2 ≈ ganze Erdkugel sichtbar, ~5000 km Breite)
+                          let g = b > 5_000_000
+                          if g != amGlobus {
+                              globusZuletzt = Date()
+                              amGlobus = g
+                              if g && vorschau == nil { weltModell.starten(ich: uid) }
+                          }
                           FreundeStandort.shared.kartenBreite = b
                           // nur bei deutlicher Änderung neu bündeln (sonst zeichnet jede kleine Bewegung alle Marken neu)
                           if abs(log2(max(1, b) / max(1, kartenBreiteM))) > 0.4 { kartenBreiteM = b }
@@ -299,7 +312,7 @@ struct KarteSeite: View {
                 // Live-Stand der Leihräder jede Minute, solange die Karte sichtbar ist (Web setInterval 30 s, Abruf ab 60 s)
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(60))
-                    if leihradAn && oepnvZeigen && !welt { LeihradModell.shared.statusLaden() }
+                    if leihradAn && oepnvZeigen && !weltAn { LeihradModell.shared.statusLaden() }
                 }
             }
             .sheet(item: $bezirkOffen) { w in
@@ -335,7 +348,7 @@ struct KarteSeite: View {
     private var inhalt: KartenInhalt {
         var i = KartenInhalt()
         navLinien(&i)
-        guard !welt, zielAnsicht == nil, let r = modell.reise else { return i }
+        guard !weltAn, zielAnsicht == nil, let r = modell.reise else { return i }
         typealias K = KartenInhalt.Koord
         var gesehen = Set<String>()
         for t in r.tage where tag == nil || t.schluessel == tag {
@@ -401,7 +414,7 @@ struct KarteSeite: View {
     private var marken: [KartenMarke] {
         typealias K = KartenInhalt.Koord
         var m: [KartenMarke] = []
-        if welt {
+        if weltAn {
             for g in weltGruppen {
                 if g.count == 1, let p = g.first {
                     m.append(.init(id: "w|\(p.art)|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge)))
@@ -581,8 +594,9 @@ struct KarteSeite: View {
             // Kennung „w|<art>|<Punkt-ID>“, die Punkt-ID enthält selbst „|“
             let pid = String(mk.id.dropFirst(4))
             if let p = weltPunkte.first(where: { $0.id == pid }) {
+                // Antippen zoomt hinein (Web: Reise wählen und hinfliegen); gleiche Reise am Globus: nur hinfliegen
                 gewaehlteId = p.reise
-                welt = false
+                if welt { welt = false } else { reiseAnfliegen(p.reise) }
             }
         case "c":
             // Sammelkreis: auf seine Ziele zoomen
@@ -611,7 +625,9 @@ struct KarteSeite: View {
             MitreisendeStandort.shared.getippt(teile.count > 2 ? teile[2] : "")
         case "f":
             if let g = freundGruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
-                FreundeStandort.shared.offen = FreundeStandort.Offen(hier: g.mitglieder.map(\.uid))
+                // am Globus erst hineinzoomen wie bei Reisen (Ferdinand 16.12.), sonst Liste „Freunde“
+                if weltAn { steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: g.breite, longitude: g.laenge), meter: 20_000) }
+                else { FreundeStandort.shared.offen = FreundeStandort.Offen(hier: g.mitglieder.map(\.uid)) }
             }
         default: break
         }
@@ -823,7 +839,7 @@ struct KarteSeite: View {
 
     /// Flüge mit Bogen: am gewählten Tag (Abflug oder Ankunft), ohne Tag alle
     private var sichtbareFluege: [FlugBogen] {
-        guard !welt, zielAnsicht == nil, let r = modell.reise else { return [] }
+        guard !weltAn, zielAnsicht == nil, let r = modell.reise else { return [] }
         return r.fluege.compactMap { f in
             guard tag == nil || f.abTag == tag || f.anTag == tag, let a = f.von?.lage, let b = f.nach?.lage else { return nil }
             return FlugBogen(flug: f, von: a, nach: b)
@@ -891,7 +907,7 @@ struct KarteSeite: View {
 
     private var reiseKopfleiste: some View {
         KartenKopf(reise: kopf, tagNummer: modell.reise?.tage.first { $0.schluessel == tag }?.nummer,
-                   tagText: tagKurz, welt: welt, unterwegs: $unterwegs,
+                   tagText: tagKurz, welt: weltAn, unterwegs: $unterwegs,
                    reiseTippen: { blattOeffnen(.reiseMenue) },
                    plan: modell.reise, gewaehlt: tag, tagWaehlen: { tag = $0 }, rueckblick: { blattOeffnen(.rueckblick) },
                    tagStartOffen: vorschauStart == "tag")
@@ -912,7 +928,7 @@ struct KarteSeite: View {
     // MARK: Links: Tageslinie
 
     @ViewBuilder private var tageslinie: some View {
-        if !welt, zielAnsicht == nil, !NavigationModell.shared.laeuft, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }),
+        if !weltAn, zielAnsicht == nil, !NavigationModell.shared.laeuft, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }),
            // leerer Tag in der Ansicht: keine Linie (Web kvLineRender: ohne Stopps nur „+“ beim Planen)
            !(r.stopps(t).isEmpty && (unterwegs || beobachter)) {
             // Tipp auf die Leiste: sie wächst an derselben Stelle zur Glas-Insel mit dem Plan (Web kvPlan, Ferdinand 14.12.
@@ -1026,7 +1042,7 @@ struct KarteSeite: View {
     private var untenLeiste: some View {
         // Zahl wie Web wishes(): offene gemerkte Orte (ohne Unterkünfte, Platzhalter, eingeplante); Knopf nur bei eigener Reise
         KartenUnten(gemerktZahl: modell.reise?.gemerkt.count ?? 0,
-                    gemerktZeigen: !welt && zielAnsicht == nil && !beobachter && modell.reise != nil,
+                    gemerktZeigen: !weltAn && zielAnsicht == nil && !beobachter && modell.reise != nil,
                     suchen: { bereich = .suche }, gemerkt: { bereich = .gemerkt }, tagebuch: { bereich = .plan },
                     plusAktion: plusAktion, tavi: { blattOeffnen(.tavi) })
             .padding(.horizontal, 12)
@@ -1150,10 +1166,14 @@ private struct KartenBlaetterInnen: ViewModifier {
     @ViewBuilder private func blatt(_ b: KartenBlatt) -> some View {
         switch b {
         case .reiseMenue:
-            let imWelt = seite.weltBindung.wrappedValue, zielId = seite.zielAnsichtBindung.wrappedValue
+            let imWelt = seite.weltAn, zielId = seite.zielAnsichtBindung.wrappedValue
             ReiseMenueBlatt(uid: seite.uid, reisen: seite.reisen.reisen, aktuell: imWelt || zielId != nil ? nil : seite.aktuellerKopf,
                             ziel: zielId, beobachter: seite.istBeobachter, vorschau: seite.vorschau != nil,
-                            wechseln: { id in seite.gewaehlteIdBindung.wrappedValue = id; seite.weltBindung.wrappedValue = false },
+                            wechseln: { id in
+                                let globus = seite.amGlobusWert && !seite.weltBindung.wrappedValue
+                                seite.gewaehlteIdBindung.wrappedValue = id; seite.weltBindung.wrappedValue = false
+                                if globus { seite.reiseAnfliegen(id) }
+                            },
                             welt: { seite.weltBindung.wrappedValue = true },
                             oeffnen: { w in seite.menueZurueckBindung.wrappedValue = true; seite.pfadBindung.wrappedValue.append(w) },
                             details: { k in seite.menueZurueckBindung.wrappedValue = true; seite.pfadBindung.wrappedValue.append(k) },
@@ -1208,6 +1228,13 @@ extension KarteSeite {
     fileprivate func weltZentrum(_ id: String) -> CLLocationCoordinate2D? {
         weltModell.staedte.first { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
     }
+    /// Am Globus auf die Ziele einer Reise zoomen (die Stopps sind dort noch ausgeblendet)
+    fileprivate func reiseAnfliegen(_ id: String) {
+        let ps = weltPunkte.filter { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
+        if ps.count == 1 { steuerung.fliegen(zu: ps[0], meter: 20_000) } else { steuerung.zeigen(ps) }
+    }
+    fileprivate var amGlobusWert: Bool { amGlobus }
+
     fileprivate func fliegen(_ c: CLLocationCoordinate2D, genau: Bool) { steuerung.fliegen(zu: c, meter: genau ? 1500 : 20_000) }
 }
 
@@ -1514,7 +1541,9 @@ extension KarteSeite {
         v
             .onChange(of: modell.reise?.id) { allesZeigen() }
             // Reise kommt erst nach dem Tag an: sobald Stopps da sind, einmal auf sie zoomen (Web: k2Fit beim Start)
-            .onChange(of: inhalt.stopps.isEmpty) { _, leer in if !leer && !welt { allesZeigen() } }
+            .onChange(of: inhalt.stopps.isEmpty) { _, leer in
+                if !leer && !weltAn && Date().timeIntervalSince(globusZuletzt) > 1 { allesZeigen() }
+            }
             .onChange(of: nochmal) { _, _ in allesSchliessen() }
             .onChange(of: phase) { _, p in if p == .background && vorschau == nil { lageMerken() } }
             .onAppear { lageHolen() }
@@ -1567,7 +1596,7 @@ extension KarteSeite {
     /// Wegpunkte der sichtbaren Etappen des Tages (im Wählmodus nur die der gewählten Etappe hervorgehoben, alle antippbar)
     /// Unterkünfte der Reise (Web: alle `hotels` mit Lage; die des gewählten Tages kräftig): h|<an 0/1>|<ID>
     fileprivate var unterkunftMarken: [KartenMarke] {
-        guard !welt, zielAnsicht == nil, let r = modell.reise else { return [] }
+        guard !weltAn, zielAnsicht == nil, let r = modell.reise else { return [] }
         return r.hotels.compactMap { h in
             guard let l = h.lage else { return nil }
             let an = tag.map { h.von <= $0 && $0 <= h.bis } ?? true
@@ -1587,7 +1616,7 @@ extension KarteSeite {
     }
 
     fileprivate var wegpunktMarken: [KartenMarke] {
-        guard !welt, !beobachter, let t = tag, !KartenFilter.menge(routeAus).contains(t) else { return [] }
+        guard !weltAn, !beobachter, let t = tag, !KartenFilter.menge(routeAus).contains(t) else { return [] }
         let aus = KartenFilter.menge(etappenAus)
         var m: [KartenMarke] = []
         for w in tagesWege where !aus.contains(EtappenAus.schluessel(tag: t, nach: w.nach.id)) {

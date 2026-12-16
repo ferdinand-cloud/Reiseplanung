@@ -32,6 +32,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | + | unten rechts | **Plus-Fächer**: drei runde Knöpfe auf dem Viertelkreis – **Foto aufnehmen** (Fotospot am Standort im Plan von heute), **Foto aus Mediathek** (danach Wahl „Aktueller Standort – im Plan von heute“ oder „Aufnahmeort aus Metadaten“), **Standort setzen**; Karte dahinter unscharf, Tipp daneben/× schließt | `24` · kvFan · `16` camshot/libpick/locset/libcur/libexif · T | ✅ anders: Apple-Menü am Plus (Foto aufnehmen · Aus Mediathek · Standort setzen · Ort suchen), Karte bleibt sichtbar – Ferdinand 14.12.2026 Vorschlag 2; `KartenUnten` in `Karte/KartenTeile.swift` |
 | Erneut auf Reiter Karte | Leiste | schließt Ortskarte/Bereiche/Menüs (01 › 1.8) | `22` · tbHome · C | ✅ `KarteSeite.allesSchliessen` (siehe Fehlliste Nr. 9) |
 | Ohne Reise | – | „Welt“: Freunde auf der Karte, Reisen anderer, Reisen als Fotokreise; Tipp öffnet Reise | `15` tmWelt · `09j` · C | ✅ Welt-Ansicht mit Sammelkreisen |
+| Ganz rausgezoomt (Globus) | – | wie „Welt“, die gewählte Reise bleibt (Kapsel „Welt“), Reinzoomen bringt sie zurück; Tipp auf Reise/Ziel zoomt hinein, Tipp auf Freund zoomt hinein | `10` globeBg/mapspace · `15` tmWorld · C | ✅ 16.12.: ab ~5000 km Kartenbreite (`amGlobus`), Reise-Kreise antippen = auf deren Ziele zoomen, Freunde antippen = hineinzoomen |
 
 ## 2.2 Systemrand und Wischen auf der Karte
 
