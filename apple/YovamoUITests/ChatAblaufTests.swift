@@ -6,8 +6,12 @@ import XCTest
 final class ChatAblaufTests: XCTestCase {
     private var app: XCUIApplication!
 
-    override func setUp() {
+    override func setUpWithError() throws {
         continueAfterFailure = false
+    }
+
+    /// App mit Beispieldaten starten (jeder Test zuerst)
+    @MainActor private func starten() {
         app = XCUIApplication()
         app.launchArguments = ["-vorschau", "chat-ablauf"]
         app.launch()
@@ -15,33 +19,33 @@ final class ChatAblaufTests: XCTestCase {
     }
 
     /// Bild für den Zweig ablauf-bilder-<zweig> (Action „iPhone-App“)
-    private func bild(_ name: String) {
+    @MainActor private func bild(_ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot())
         a.name = name
         a.lifetime = .keepAlways
         add(a)
     }
 
-    private var eingabe: XCUIElement { app.descendants(matching: .any)["chat-eingabe"].firstMatch }
+    @MainActor private var eingabe: XCUIElement { app.descendants(matching: .any)["chat-eingabe"].firstMatch }
 
     /// Zurückwischen vom linken Rand (wie der Daumen am iPhone)
-    private func randWischen() {
+    @MainActor private func randWischen() {
         let von = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.55))
         let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.55))
         von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
     /// Wischen aus der Mitte (iOS 26: Zurück geht von überall, wo keine eigene Geste liegt)
-    private func mitteWischen() {
+    @MainActor private func mitteWischen() {
         let von = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.25))
         let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.25))
         von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
-    private func zeile(_ name: String) -> XCUIElement { app.descendants(matching: .any)[name].firstMatch }
+    @MainActor private func zeile(_ name: String) -> XCUIElement { app.descendants(matching: .any)[name].firstMatch }
 
     /// nach dem Zurück: Ziel-Seite steht, kein Chat mehr offen – auch nicht nach einer Weile (Doppelt-Öffnen)
-    private func pruefeZurueck(auf titel: String, _ was: String) {
+    @MainActor private func pruefeZurueck(auf titel: String, _ was: String) {
         let ok = app.navigationBars[titel].waitForExistence(timeout: 4)
         bild("zurueck " + was)
         XCTAssertTrue(ok, "\(was): nicht zurück auf „\(titel)“")
@@ -51,31 +55,35 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.navigationBars[titel].exists, "\(was): „\(titel)“ nicht mehr sichtbar")
     }
 
-    private func oeffne(_ name: String) {
+    @MainActor private func oeffne(_ name: String) {
         XCTAssertTrue(zeile(name).waitForExistence(timeout: 4), "Zeile „\(name)“ fehlt")
         zeile(name).tap()
         XCTAssertTrue(eingabe.waitForExistence(timeout: 5), "Chat „\(name)“ öffnet nicht")
     }
 
-    func testChatRandWischenZurUebersicht() {
+    @MainActor func testChatRandWischenZurUebersicht() {
+        starten()
         oeffne("anna")
         randWischen()
         pruefeZurueck(auf: "Chats", "Chat anna, Randwischen")
     }
 
-    func testChatMitteWischenZurUebersicht() {
+    @MainActor func testChatMitteWischenZurUebersicht() {
+        starten()
         oeffne("anna")
         mitteWischen()
         pruefeZurueck(auf: "Chats", "Chat anna, Wischen aus der Mitte")
     }
 
-    func testChatZurueckKnopf() {
+    @MainActor func testChatZurueckKnopf() {
+        starten()
         oeffne("anna")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         pruefeZurueck(auf: "Chats", "Chat anna, Zurück-Knopf")
     }
 
-    func testArchivierterChatRandWischen() {
+    @MainActor func testArchivierterChatRandWischen() {
+        starten()
         oeffne("Archiviert", nurListe: true)
         oeffne("Clara")
         randWischen()
@@ -86,14 +94,16 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertFalse(app.navigationBars["Archiviert"].exists, "Archiv erscheint nach dem Zurück wieder")
     }
 
-    func testArchivierterChatMitteWischen() {
+    @MainActor func testArchivierterChatMitteWischen() {
+        starten()
         oeffne("Archiviert", nurListe: true)
         oeffne("Clara")
         mitteWischen()
         pruefeZurueck(auf: "Archiviert", "Archivierter Chat, Wischen aus der Mitte")
     }
 
-    func testFixierteChatsOeffnenDenGetipptenUndZurueck() {
+    @MainActor func testFixierteChatsOeffnenDenGetipptenUndZurueck() {
+        starten()
         // zwei fixierte Kreise: Tipp auf den ersten öffnet genau ihn (nicht den letzten), Zurück führt in die Übersicht
         oeffne("Lissabon 2027")
         XCTAssertTrue(app.navigationBars.staticTexts["Lissabon 2027"].exists || app.staticTexts["Lissabon 2027"].exists)
@@ -104,14 +114,15 @@ final class ChatAblaufTests: XCTestCase {
         pruefeZurueck(auf: "Chats", "Fixierter Chat Ludwig")
     }
 
-    private func oeffne(_ name: String, nurListe: Bool) {
+    @MainActor private func oeffne(_ name: String, nurListe: Bool) {
         XCTAssertTrue(zeile(name).waitForExistence(timeout: 4), "Zeile „\(name)“ fehlt")
         zeile(name).tap()
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 4), "„\(name)“ öffnet nicht")
     }
 
     /// Bilder der Menüs zum Vergleich mit der Web-App (kein Prüfpunkt außer „erscheint“)
-    func testMenueBilder() {
+    @MainActor func testMenueBilder() {
+        starten()
         bild("menue-0-uebersicht")
         // ⋯ oben links
         app.navigationBars["Chats"].buttons.element(boundBy: 0).tap()
@@ -129,7 +140,8 @@ final class ChatAblaufTests: XCTestCase {
         if app.buttons["Mehr"].exists { app.buttons["Mehr"].tap(); sleep(1); bild("menue-4-mehr") }
     }
 
-    func testNachrichtHaltenBild() {
+    @MainActor func testNachrichtHaltenBild() {
+        starten()
         oeffne("anna")
         sleep(1); bild("chat-0-verlauf")
         let m = app.staticTexts["Samstag passt perfekt"].firstMatch
@@ -137,7 +149,8 @@ final class ChatAblaufTests: XCTestCase {
     }
 
     /// Halten + Ziehen sortiert die fixierten Kreise um (Web chFd*, FixierteReihe.swift)
-    func testFixierteUmsortieren() {
+    @MainActor func testFixierteUmsortieren() {
+        starten()
         let a = app.descendants(matching: .any)["fixiert-g_lissabon"].firstMatch
         let b = app.descendants(matching: .any)["fixiert-u2_u_me"].firstMatch
         XCTAssertTrue(a.waitForExistence(timeout: 4) && b.exists, "fixierte Kreise fehlen")
@@ -154,7 +167,8 @@ final class ChatAblaufTests: XCTestCase {
     }
 
     /// Halten auf einen fixierten Kreis zeigt Vorschau und Menü (nicht die ganze Zeile)
-    func testFixiertHalten() {
+    @MainActor func testFixiertHalten() {
+        starten()
         let a = app.descendants(matching: .any)["fixiert-g_lissabon"].firstMatch
         XCTAssertTrue(a.waitForExistence(timeout: 4))
         a.press(forDuration: 1.2)

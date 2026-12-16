@@ -94,6 +94,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.yovamo.app.uitests
         TEST_TARGET_NAME: Yovamo
+        # XCTestCase ist nicht MainActor: Tests selbst mit @MainActor markieren (Apple-Vorlage Xcode 26)
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
 schemes:
   Yovamo:
     build:
