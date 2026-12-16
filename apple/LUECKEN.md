@@ -86,6 +86,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [x] | Einhängen für Profil/Fotos: Ort einer Story auf der Karte öffnen | Karte fliegt hin, Ortskarte | fehlte | gebaut: Umgebungswert `ortAufKarte` (Haupt/OrtAufKarte.swift) |
 | [ ] | Ortskarte Suchtreffer › Zur Planung (02 › 2.5) | Frage Tag und Stelle (planAsk) | plante direkt ans Ende des Kartentags | gebaut: `EinplanenBlatt` des Planers, Kern `Ort.init(id:roh:)` öffentlich |
 | [ ] | Zurück aus Seite des Reise-Menüs (01 › Ausgangslage) | Reise-Menü ist wieder offen | Karte ohne Menü | gebaut (`menueZurueck`) |
+| [ ] | Tageslinie: nächster Stopp (03 › 3.1) | heute Ring um den nächsten offenen Stopp, Unterwegs Name + Wegzeit daneben | fehlte | gebaut (`TagesLinie.naechster`) |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 
