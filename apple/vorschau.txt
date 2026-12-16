@@ -21,6 +21,7 @@ karte-vorschlaege
 karte-wegpunkte
 karte-ort
 karte-treffer
+karte-markiert
 karte-unterwegs
 karte-unterwegs-plan
 leiste

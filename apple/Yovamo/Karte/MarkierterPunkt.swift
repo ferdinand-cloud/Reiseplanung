@@ -41,8 +41,9 @@ struct MarkierterPunktBlatt: View {
     var body: some View {
         VStack(spacing: 0) {
             BereichKopf(titel: "Markierter Punkt")
-            List {
-                Section {
+            // Web lpRender: Adresse links, darunter die Übernahmen als Knöpfe in voller Breite (erster blau, Rest grau)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(sucht ? "Adresse wird gesucht …" : titel)
                             .font(.headline)
@@ -52,37 +53,34 @@ struct MarkierterPunktBlatt: View {
                             .font(.footnote)
                             .foregroundStyle(Farbe.leise)
                     }
-                }
-                if reise == nil {
-                    // Web lpRender ohne Reise: nur „Für später merken“ (merken → passendes oder neues Ziel)
-                    Section { spaeterMerken }
-                } else if !modell.darfSchreiben {
-                    Section { Text("Als Beobachter kannst du nichts übernehmen.").foregroundStyle(Farbe.leise) }
-                } else if nurAnsicht {
-                    Section { Text("Ansicht: Zum Übernehmen erst oben auf den Stift (Planen) tippen.").foregroundStyle(Farbe.leise) }
-                } else {
-                    Section {
+                    .padding(.bottom, 4)
+                    if reise == nil {
+                        // Web lpRender ohne Reise: nur „Für später merken“ (merken → passendes oder neues Ziel)
+                        spaeterMerken
+                    } else if !modell.darfSchreiben {
+                        hinweis("Als Beobachter kannst du nichts übernehmen.")
+                    } else if nurAnsicht {
+                        hinweis("Ansicht: Zum Übernehmen erst oben auf den Stift (Planen) tippen.")
+                    } else {
                         if let t = tagDaten {
-                            aktion("Zum Tagesplan Tag \(t.nummer) hinzufügen", "calendar.badge.plus") { Task { await anlegen(tag: t.schluessel) } }
+                            aktion("Zum Tagesplan \(Datum.kurz(t.schluessel)) hinzufügen", nil, haupt: true) { Task { await anlegen(tag: t.schluessel) } }
                         }
                         // Web lpvia (viaAt): Wegpunkt in die Etappe mit dem kleinsten Umweg
                         if let t = tagDaten, let r = reise, r.kartenWege(tag: t.schluessel, beobachter: false).isEmpty == false {
-                            aktion("Als Wegpunkt für die Gehroute", "point.topleft.down.to.point.bottomright.curvepath") {
-                                Task { await alsWegpunkt(tag: t.schluessel) }
-                            }
+                            aktion("Als Wegpunkt für die Gehroute", nil) { Task { await alsWegpunkt(tag: t.schluessel) } }
                         }
-                        aktion("Merken", "bookmark") { Task { await anlegen(tag: nil) } }
+                        aktion("Merken", nil) { Task { await anlegen(tag: nil) } }
                         aktion("Als Fotospot – Fotos hinzufügen", "camera") { fotosWaehlen = true }
-                        aktion("Als Hotel übernehmen", "bed.double") { hotelOeffnen() }
+                        aktion("Als Hotel übernehmen", nil) { hotelOeffnen() }
                         spaeterMerken
                     }
+                    if let fehler {
+                        Text(fehler).font(.footnote).foregroundStyle(Farbe.loeschen)
+                    }
                 }
-                if let fehler {
-                    Section { Text(fehler).font(.footnote).foregroundStyle(Farbe.loeschen) }
-                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
             .disabled(arbeitet)
         }
         .background(Farbe.grund)
@@ -106,15 +104,35 @@ struct MarkierterPunktBlatt: View {
     private var spaeterMerken: some View {
         MerkenKnopf(ort: .objekt(["n": .text(ortName), "c": .text("sight"), "addr": .text(String(adresse.prefix(120))),
                                   "la": .zahl((punkt.breite * 1e6).rounded() / 1e6), "lo": .zahl((punkt.laenge * 1e6).rounded() / 1e6)])) {
-            Label("Für später merken", systemImage: "bookmark").foregroundStyle(Farbe.text)
+            HStack(spacing: 6) {
+                Image(systemName: "bookmark").font(.system(size: 14))
+                Text("Für später merken").font(.system(size: 15.5, weight: .medium))
+            }
+            .foregroundStyle(Farbe.text)
+            .frame(maxWidth: .infinity, minHeight: 40)
         }
+        .buttonStyle(.glass).buttonBorderShape(.capsule)
         .disabled(sucht)
     }
 
-    private func aktion(_ t: String, _ s: String, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            Label(t, systemImage: s).foregroundStyle(Farbe.text)
+    /// Knopf in voller Breite wie Web `.lpacts .btn` (erster blau, sonst grau)
+    @ViewBuilder private func aktion(_ t: String, _ s: String?, haupt: Bool = false, _ a: @escaping () -> Void) -> some View {
+        let inhalt = HStack(spacing: 6) {
+            if let s { Image(systemName: s).font(.system(size: 14)) }
+            Text(t).font(.system(size: 15.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
         }
+        .frame(maxWidth: .infinity, minHeight: 40)
+        if haupt {
+            Button(action: a) { inhalt }
+                .buttonStyle(.glassProminent).buttonBorderShape(.capsule).tint(Farbe.akzent)
+        } else {
+            Button(action: a) { inhalt.foregroundStyle(Farbe.text) }
+                .buttonStyle(.glass).buttonBorderShape(.capsule)
+        }
+    }
+
+    private func hinweis(_ t: String) -> some View {
+        Text(t).font(.subheadline).foregroundStyle(Farbe.leise)
     }
 
     // MARK: Abläufe

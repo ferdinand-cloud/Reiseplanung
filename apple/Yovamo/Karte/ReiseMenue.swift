@@ -159,6 +159,10 @@ struct ReiseMenueBlatt: View {
                     if a.status(heute: heute) != .vorbei {
                         AnkuendigenKnopf(reise: a).labelStyle(RundBeschriftet()).frame(maxWidth: .infinity)
                     }
+                } else {
+                    // Bildvergleich ohne Firebase: gleiche Knöpfe ohne Aktion, damit der Aufbau wie in der App aussieht
+                    rund("bubble.left", "Reisechat") {}.frame(maxWidth: .infinity)
+                    rund("paperplane", "Ankündigen") {}.frame(maxWidth: .infinity)
                 }
             }
         }
