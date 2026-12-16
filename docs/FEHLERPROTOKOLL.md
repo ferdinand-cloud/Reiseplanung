@@ -1315,3 +1315,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: Absturzbericht im Zweig ablauf-bilder-iphone-fotos-profil zeigt keinen App-Fehler, sondern eine Ausnahme in XCTest selbst (`XCElementSnapshot _fetchSimpleValueForKey` beim Lesen der Kennung) während der Abfrage `descendants(.any).matching(identifier: "chat-eingabe")` über den ganzen Verlauf.
 - Lösung: Eingabefeld nur unter Text-Elementen suchen (Typ vor Kennung, 6b6648fc auf iphone/chat); Action wiederholt fehlgeschlagene Tests einmal (`-retry-tests-on-failure -test-iterations 2`, 949a34d1). Zusätzlich „Nach unten“-Knopf nur, wenn die letzte Nachricht nicht im Bild ist (weniger Neuzeichnen beim Scrollen).
 - Test: nächste Läufe aller iphone/-Zweige.
+
+## 16.12.2026 – iPhone-App: Chat-Zeile nach links wischen › „Mehr“ öffnet keinen Bereich
+- Symptom: Oberflächentest `testWischenLinksMehr` (Lauf 49805110592): Tipp auf „Mehr“ klappt die Zeile zu, der Bereich „Mehr“ erscheint nicht.
+- Ursache (vermutet, aus dem Ablauf): das Blatt wird gesetzt, während die Wisch-Knöpfe der Zeile noch zufahren; iOS verwirft die Darstellung dann.
+- Lösung: „Mehr“ setzt das Blatt erst nach 350 ms (ChatSeite.swift, iphone/chat).
+- Test: `testWischenLinksMehr`.

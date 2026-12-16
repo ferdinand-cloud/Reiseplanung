@@ -170,7 +170,7 @@ struct ChatListe: View {
                 ContentUnavailableView("Chats nicht geladen", systemImage: "exclamationmark.bubble", description: Text(f))
             } else if modell.chats.isEmpty {
                 ContentUnavailableView("Noch keine Chats", systemImage: "bubble.left.and.bubble.right",
-                                       description: Text("Chatten kannst du mit Freunden. Oben rechts startest du einen neuen Chat oder eine Gruppe."))
+                                       description: Text("Tippe auf Plus, um mit einem Freund zu schreiben."))   // Wortlaut wie Web (08-chat ch-none)
             } else {
                 // Auswahl-Bindung nur im Auswahlmodus: List(selection:) mit Wert-Links schob die Zeile „Archiviert“
                 // doppelt auf den Pfad (Oberflächentest 16.12.2026: Zurück aus dem Archiv zeigte wieder das Archiv)
@@ -236,7 +236,9 @@ struct ChatListe: View {
                         let treffer = (l.fixiert + l.haupt + l.archiviert).filter { passt($0, q) }
                         let msgs = nachrichtTreffer(q, in: l.fixiert + l.haupt + l.archiviert)
                         if treffer.isEmpty && msgs.isEmpty {
-                            ContentUnavailableView.search(text: q)
+                            // Wortlaut wie Web (chSearchHTML ch-snone)
+                            ContentUnavailableView("Keine Treffer", systemImage: "magnifyingglass",
+                                                   description: Text("Kein Chat und keine Nachricht mit „\(q)“."))
                                 .listRowSeparator(.hidden)
                         }
                         if !treffer.isEmpty {
@@ -338,7 +340,11 @@ struct ChatListe: View {
             }
             .tint(Farbe.akzent.opacity(0.75))
             // „Mehr“ wie die Web-App (chMoreOpen): Bereich von unten mit Stumm, Info, Fixieren, Leeren, Löschen
-            Button { mehr = c } label: { Label("Mehr", systemImage: "ellipsis") }
+            // erst nach dem Zuklappen der Zeile zeigen: während die Wisch-Knöpfe noch zufahren, verwirft iOS das Blatt
+            // (Oberflächentest 16.12.2026: Tipp auf „Mehr“ ohne Bereich)
+            Button {
+                Task { try? await Task.sleep(for: .milliseconds(350)); mehr = c }
+            } label: { Label("Mehr", systemImage: "ellipsis") }
                 .tint(Farbe.leise)
         }
         .contextMenu {

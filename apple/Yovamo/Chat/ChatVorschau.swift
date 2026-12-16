@@ -93,6 +93,31 @@ enum ChatBeispiel {
         return String(format: "%04d-%02d-%02d", k.year ?? 2026, k.month ?? 1, k.day ?? 1)
     }
 
+    /// Ludwig: 30 Nachrichten + Brooklyn Bridge (eigene Funktion: als Ausdruck im Wörterbuch zu schwer für den Compiler)
+    private static func ludwig(_ n: Int64) -> [ChatNachricht] {
+        var L: [ChatNachricht] = []
+        for i in 1...30 {
+            let von: String = i % 3 == 0 ? ich : "u2"
+            let at: Int64 = n - 90_000_000 - Int64(31 - i) * 600_000
+            let f: [String: Any] = ["from": von, "t": "Ludwig \(i): Tipp Nummer \(i) für New York", "at": at]
+            L.append(ChatNachricht(id: "l\(i)", felder: f))
+        }
+        let letzte: [String: Any] = ["from": "u2", "t": "Schau dir die Brooklyn Bridge an!", "at": n - 90_000_000]
+        L.append(ChatNachricht(id: "l99", felder: letzte))
+        return L
+    }
+
+    /// 20 „ältere“ Nachrichten für Ludwig, die beim Hochscrollen nachkommen
+    private static func ludwigAelter(_ n: Int64) -> [ChatNachricht] {
+        var L: [ChatNachricht] = []
+        for i in 1...20 {
+            let at: Int64 = n - 200_000_000 + Int64(i) * 600_000
+            let f: [String: Any] = ["from": "u2", "t": "Älter \(i)", "at": at]
+            L.append(ChatNachricht(id: "la\(i)", felder: f))
+        }
+        return L
+    }
+
     static func fuellen() {
         let n = Int64(Date().timeIntervalSince1970 * 1000)
         let felder: [(String, [String: Any])] = [
@@ -130,11 +155,12 @@ enum ChatBeispiel {
         GespraechModell.vorschau = [
             "u1_u_me": paar.map { ChatNachricht(id: $0.0, felder: $0.1) },
             "g_lissabon": gruppe.map { ChatNachricht(id: $0.0, felder: $0.1) },
-            // Ludwig und Clara mit kurzem Verlauf (sonst dreht in der Vorschau nur der Ladekreis)
-            "u2_u_me": [ChatNachricht(id: "l1", felder: ["from": "u2", "t": "Schau dir die Brooklyn Bridge an!", "at": n - 90_000_000])],
+            // Ludwig: langer Verlauf (Hochscrollen lädt in der Vorschau 20 „ältere“ nach, Test „ältere ohne Sprung“)
+            "u2_u_me": ludwig(n),
             "u3_u_me": [ChatNachricht(id: "c1", felder: ["from": ich, "t": "Hier meine Tipps für Rom", "at": n - 401_000_000]),
                         ChatNachricht(id: "c2", felder: ["from": "u3", "t": "Danke für die Tipps 😊", "at": n - 400_000_000])],
         ]
+        GespraechModell.vorschauAeltere = ["u2_u_me": ludwigAelter(n)]
         // Nachrichtensuche der Übersicht sieht den „geladenen“ Verlauf
         ChatModell.shared.geladen = GespraechModell.vorschau
     }
