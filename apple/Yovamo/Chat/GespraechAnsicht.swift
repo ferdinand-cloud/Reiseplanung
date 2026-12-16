@@ -287,6 +287,8 @@ struct GespraechAnsicht: View {
                 }
             }
         }
+        // beim ersten Öffnen eines Chats einmal nach Mitteilungen fragen (PushErlaubnis, Ferdinand 16.12.2026)
+        .task { await PushErlaubnis.shared.imChatFragen() }
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2))
