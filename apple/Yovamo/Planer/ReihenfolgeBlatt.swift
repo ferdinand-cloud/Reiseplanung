@@ -37,7 +37,7 @@ struct ReihenfolgeBlatt: View {
             .environment(\.editMode, .constant(.active))
             .navigationTitle("Reihenfolge")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
             .safeAreaInset(edge: .bottom) {
                 Button {
                     speichern(.tagesReihenfolge(tag: tag, sichtbar: liste, startId: ReiseBearbeiten.neueId("v"), endeId: ReiseBearbeiten.neueId("v")))

@@ -69,6 +69,8 @@ struct OhneKonfiguration: View {
 /// Logo-Start (Web #splash, 08.12.2026): heller Grund, Logo mittig, darunter „Yovamo“ – gleich wie der
 /// Startbildschirm (Info.plist UILaunchScreen), damit beim Übergang nichts springt
 struct LogoStart: View {
+    /// direkt mit Namen (Fortsetzung des Logo-Starts über den Hauptseiten, sonst blendet der Name noch einmal ein)
+    var mitName = false
     @State private var name = false
 
     var body: some View {
@@ -80,7 +82,7 @@ struct LogoStart: View {
             Text("Yovamo")
                 .font(.system(size: 24, weight: .semibold))
                 .foregroundStyle(Farbe.text)
-                .opacity(name ? 1 : 0)
+                .opacity(name || mitName ? 1 : 0)
         }
         // Logo bleibt an der Stelle des Startbildschirms (Mitte), der Name kommt darunter dazu
         .offset(y: 22)

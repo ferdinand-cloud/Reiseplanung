@@ -18,6 +18,8 @@ struct MarkierterPunktBlatt: View {
     let modell: ReiseModell
     /// gewählter Tag der Karte (nil = alle Tage)
     let tag: String?
+    /// Reise in der Ansicht (Unterwegs, Web finRO): nichts übernehmen, Hinweis aufs Planen
+    var nurAnsicht = false
     let fertig: (FotoFortschritt) -> Void
 
     @State private var name: String?
@@ -56,6 +58,8 @@ struct MarkierterPunktBlatt: View {
                     Section { spaeterMerken }
                 } else if !modell.darfSchreiben {
                     Section { Text("Als Beobachter kannst du nichts übernehmen.").foregroundStyle(Farbe.leise) }
+                } else if nurAnsicht {
+                    Section { Text("Ansicht: Zum Übernehmen erst oben auf den Stift (Planen) tippen.").foregroundStyle(Farbe.leise) }
                 } else {
                     Section {
                         if let t = tagDaten {

@@ -53,7 +53,7 @@ struct ReisechatVollbild: View {
                 .toolbar {
                     // × einheitlich oben rechts (links steht der Chatkopf)
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text)
                     }
                 }
         }
@@ -87,7 +87,7 @@ struct FotoAnChatSenden: View {
                     }
                     .navigationTitle("An Chat senden")
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+                    .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
                 }
             }
         }
@@ -132,7 +132,7 @@ struct AnChatSenden: View {
             .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Chats suchen")
             .navigationTitle("An Chat senden")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
         }
         .task { modell.starten(uid: uid) }
     }
@@ -166,7 +166,7 @@ struct ReiseTeilenWahl: View {
                 senden(m, l)
                 schliessen()
             }
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
         }
         .presentationDetents([.medium, .large])
     }

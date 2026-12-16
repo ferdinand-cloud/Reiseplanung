@@ -21,6 +21,10 @@ karte-vorschlaege
 karte-wegpunkte
 karte-ort
 karte-treffer
+karte-unterwegs
+karte-unterwegs-plan
+leiste
+leiste-plan
 
 # Planer und Tagesplan
 planer-reise

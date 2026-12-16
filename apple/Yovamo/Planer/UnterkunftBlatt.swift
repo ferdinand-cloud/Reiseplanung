@@ -78,7 +78,7 @@ struct UnterkunftBlatt: View {
             .environment(\.locale, Locale(identifier: "de_DE"))
             .navigationTitle(e.hotelId == nil ? "Unterkunft einplanen" : "Aufenthalt")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
             .safeAreaInset(edge: .bottom) {
                 Button(action: sichern) {
                     Text(e.hotelId != nil ? "Speichern" : naechte == 1 ? "1 Nacht einplanen" : "\(max(0, naechte)) Nächte einplanen")

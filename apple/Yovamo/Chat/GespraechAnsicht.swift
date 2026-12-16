@@ -316,6 +316,9 @@ struct GespraechAnsicht: View {
         folgen(v, c: c)
         .onAppear {
             modell.offenerChat = cid
+            // offenes Gespräch für „Dort weiter nach kurzer Pause“ merken (LetzteLage, Web rp-last)
+            let id = cid
+            LetzteLage.merken { $0.chat = id }
             sicherheit.starten(uid: modell.ich)
             g.starten()
             if let c, modell.ungelesen(c) { neuAb = modell.gelesenBis(c) }
@@ -332,6 +335,8 @@ struct GespraechAnsicht: View {
             entwurfAufgabe?.cancel()
             modell.entwurf(cid, text: text, antwort: antwort?.id ?? entwurfAntwort)
             if modell.offenerChat == cid { modell.offenerChat = nil }
+            let id = cid
+            LetzteLage.merken { if $0.chat == id { $0.chat = nil } }
             g.tippenStopp(ich: modell.ich)
             _ = aufnahme.beenden(behalten: false)
             g.stoppen()
