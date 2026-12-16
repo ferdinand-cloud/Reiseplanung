@@ -195,6 +195,8 @@ struct NeuerChat: View {
 /// Hinweis; beim Tippen erscheinen passende Freunde und bisherige Chatpartner (chCands/chNewMatch), antippen öffnet den Chat.
 struct NeuerChatSeite: View {
     let modell: ChatModell
+    /// „Leute finden“, solange es noch keine Freunde gibt (Web: openfriends)
+    var leuteFinden: () -> Void = {}
     let oeffnen: (String) -> Void
     @State private var name = ""
     @State private var gruppe = false
@@ -229,8 +231,11 @@ struct NeuerChatSeite: View {
         List {
             if kandidaten.isEmpty {
                 // wie renderChNew ohne Kandidaten
-                Text("Du hast noch keine Freunde. Chatten kannst du nur mit Freunden.")
-                    .foregroundStyle(Farbe.leise)
+                Section {
+                    Text("Du hast noch keine Freunde. Chatten kannst du nur mit Freunden.")
+                        .foregroundStyle(Farbe.leise)
+                    Button("Leute finden", action: leuteFinden)
+                }
             } else if q.isEmpty {
                 Section {
                     // „Neue Gruppe“ erst ab zwei Freunden (Web: FR.friends.length >= 2)

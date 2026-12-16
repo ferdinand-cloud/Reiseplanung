@@ -71,7 +71,7 @@ struct ChatSeite: View {
                     case .info(let cid):
                         GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen, zurListe: { pfad = NavigationPath() }, infoBeimStart: true)
                     case .neu:
-                        NeuerChatSeite(modell: modell) { cid in pfad = NavigationPath([ChatZiel.chat(cid)]) }
+                        NeuerChatSeite(modell: modell, leuteFinden: { pfad.append(ChatZiel.freunde) }) { cid in pfad = NavigationPath([ChatZiel.chat(cid)]) }
                     case .archiv:
                         ChatListe(modell: modell, reisen: reisen.reisen, suche: "", archiv: true)
                             .environment(\.chatOeffnen) { schieben($0) }
@@ -79,6 +79,8 @@ struct ChatSeite: View {
                             .navigationBarTitleDisplayMode(.inline)
                     case .einstellungen:
                         ChatEinstellungenSeite(modell: modell) { pfad.append($0) }
+                    case .freunde:
+                        FreundeSeite(uid: uid)
                     }
                 }
         }
@@ -142,6 +144,8 @@ nonisolated enum ChatZiel: Hashable {
     case nachricht(String, String)
     /// ⋯-Menü › Chat-Einstellungen
     case einstellungen
+    /// Neuer Chat ohne Freunde › „Leute finden“ (Web openfriends)
+    case freunde
 }
 
 struct ChatListe: View {
