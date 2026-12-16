@@ -14,6 +14,12 @@ public struct ReiseZahlen: Sendable, Equatable {
     public var lieblinge = 0
     public var ziele = 0
 
+    /// Tage einer laufenden Reise bis einschließlich heute (Profil `allStats`, Jahresrückblick); nil bei ungültigem Datum
+    public static func bisherigeTage(start: String, heute: String) -> Int? {
+        guard let a = Tag.datum(start), let b = Tag.datum(heute) else { return nil }
+        return max(0, Int((b.timeIntervalSince(a) / 86_400).rounded()) + 1)
+    }
+
     public init(_ r: Reise, ich: String, besitzer: String) {
         if let a = Tag.datum(r.start), let b = Tag.datum(r.ende) { tage = max(0, Int((b.timeIntervalSince(a) / 86_400).rounded()) + 1) }
         let pl = r.roh["places"]?.objekt ?? [:]

@@ -130,6 +130,27 @@ struct EinstellungsZeile: View {
     }
 }
 
+/// Zeile mit kurzer Auswahl rechts als Segmente (Web .ag-seg), statt Apple-Menü – wie die Web-Einstellungen
+struct SegmentZeile<W: Hashable, Inhalt: View>: View {
+    let titel: String
+    let symbol: String
+    var unter: String?
+    @Binding var wahl: W
+    @ViewBuilder var inhalt: () -> Inhalt
+
+    var body: some View {
+        HStack(spacing: 8) {
+            EinstellungsZeile(titel: titel, symbol: symbol, unter: unter)
+                .layoutPriority(1)
+            Spacer(minLength: 4)
+            Picker(titel, selection: $wahl) { inhalt() }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+        }
+    }
+}
+
 // MARK: Mitteilungen, App und Karte, Daten, Hilfe und Info (wie accSubHTML s-mitt/s-app/s-daten/s-hilfe)
 
 struct MitteilungenEinstellungen: View {
@@ -259,15 +280,15 @@ struct AppEinstellungen: View {
         // Reihenfolge wie Web s-app: Erscheinungsbild · Offline und Speicher · Gerätezugriff, dann „Was du siehst“
         List {
             Section {
-                Picker(selection: $erscheinung) {
+                SegmentZeile(titel: "Erscheinungsbild", symbol: "sun.max", wahl: $erscheinung) {
                     Text("Auto").tag("")
                     Text("Hell").tag("hell")
                     Text("Dunkel").tag("dunkel")
-                } label: { EinstellungsZeile(titel: "Erscheinungsbild", symbol: "sun.max") }
-                Picker(selection: $einheit) {
+                }
+                SegmentZeile(titel: "Entfernungen", symbol: "ruler", wahl: $einheit) {
                     Text("Kilometer").tag("")
                     Text("Meilen").tag("mi")
-                } label: { EinstellungsZeile(titel: "Entfernungen", symbol: "ruler") }
+                }
                 // Web: s-off „Offline und Speicher“, s-geraet „Gerätezugriff“
                 NavigationLink(value: EinstellungenZiel(seite: .speicher)) {
                     EinstellungsZeile(titel: "Offline und Speicher", symbol: "arrow.down.circle", unter: "Offline-Karten, Stadtpakete, Zwischenspeicher")
@@ -287,11 +308,11 @@ struct AppEinstellungen: View {
                 Text("Karte")
             }
             Section("Was du siehst") {
-                Picker(selection: $quelle) {
+                SegmentZeile(titel: "Entdecken zeigt", symbol: "globe", wahl: $quelle) {
                     Text("Abos").tag(EntdeckenListe.Quelle.abos.rawValue)
                     Text("Freunde").tag(EntdeckenListe.Quelle.freunde.rawValue)
                     Text("Alle").tag(EntdeckenListe.Quelle.alle.rawValue)
-                } label: { EinstellungsZeile(titel: "Entdecken zeigt", symbol: "globe") }
+                }
             }
         }
         .navigationTitle("App und Karte")
@@ -442,8 +463,12 @@ struct KontoEinstellungen: View {
                 Section { Text(fehler).foregroundStyle(Farbe.loeschen) }
             }
             Section {
-                Button("Konto löschen", role: .destructive, action: kontoLoeschen)
-                    .frame(maxWidth: .infinity)
+                // wie Web: gedämpft roter Knopf volle Breite mit Papierkorb
+                Button(role: .destructive, action: kontoLoeschen) {
+                    Label("Konto löschen", systemImage: "trash").frame(maxWidth: .infinity)
+                }
+                .foregroundStyle(Farbe.loeschen)
+                .listRowBackground(Farbe.loeschen.opacity(0.14))
             }
         }
         .navigationTitle("Konto")
@@ -678,7 +703,7 @@ struct PrivatsphaereEinstellungen: View {
     var body: some View {
         List {
             Section {
-                Picker("Stories sichtbar", selection: Binding(get: { storyStunden }, set: { storyDauer($0) })) {
+                SegmentZeile(titel: "Stories sichtbar", symbol: "clock", wahl: Binding(get: { storyStunden }, set: { storyDauer($0) })) {
                     Text("24 h").tag(24)
                     Text("48 h").tag(48)
                 }
@@ -689,7 +714,7 @@ struct PrivatsphaereEinstellungen: View {
                 Text("Abgelaufene Stories, nur für dich")
             }
             Section {
-                Picker("Neues startet als", selection: Binding(get: { neuPrivat }, set: { neuPrivat = $0; GeraeteEinstellung.neuPrivat = $0 })) {
+                SegmentZeile(titel: "Neues startet als", symbol: "eye", wahl: Binding(get: { neuPrivat }, set: { neuPrivat = $0; GeraeteEinstellung.neuPrivat = $0 })) {
                     Text("Reise").tag(false)
                     Text("Privat").tag(true)
                 }
@@ -720,8 +745,8 @@ struct PrivatsphaereEinstellungen: View {
                 Text("„Neues startet als“ gilt für neue Orte und Fotos von diesem Gerät.")
             }
             Section("Wer mit dir in Kontakt kommt") {
-                kontakt("msg", "Wer dir schreiben darf")
-                kontakt("inv", "Wer dich zu Reisen einladen darf")
+                kontakt("msg", "Nachrichten", "Wer dir schreiben darf", symbol: "bubble.left")
+                kontakt("inv", "Einladungen", "Wer dich zu Reisen einladen darf", symbol: "airplane")
             }
             ChatPrivatsphaere(uid: uid)
             Section("Personen") {
@@ -745,9 +770,9 @@ struct PrivatsphaereEinstellungen: View {
     }
 
     /// Web pvGet: msg Standard „Freunde“, inv Standard „Alle“
-    private func kontakt(_ k: String, _ titel: String) -> some View {
+    private func kontakt(_ k: String, _ titel: String, _ unter: String, symbol: String) -> some View {
         let v = ProfilLader.shared.profil(uid)?.kontakt[k] ?? (k == "msg" ? "f" : "a")
-        return Picker(titel, selection: Binding(get: { v == "a" ? "a" : "f" }, set: { neu in Task { await pvSetzen(k, neu) } })) {
+        return SegmentZeile(titel: titel, symbol: symbol, unter: unter, wahl: Binding(get: { v == "a" ? "a" : "f" }, set: { neu in Task { await pvSetzen(k, neu) } })) {
             Text("Freunde").tag("f")
             Text("Alle").tag("a")
         }

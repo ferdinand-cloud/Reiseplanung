@@ -306,7 +306,7 @@ struct ReiseSeite: View {
     // MARK: Reise
 
     private var reiseInsel: some View {
-        let orte = reise.orte.values.filter { $0.art != "hotel" && $0.kategorie != "hotel" }.count
+        let orte = reise.orte.values.filter { $0.art != "hotel" }.count // wie Web `np` (nur k ≠ hotel)
         let nh = reise.hotels.count
         return VStack(alignment: .leading, spacing: 8) {
             InselTitel(text: "Reise")

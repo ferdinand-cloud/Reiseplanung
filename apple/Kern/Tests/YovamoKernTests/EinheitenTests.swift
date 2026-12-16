@@ -12,3 +12,9 @@ struct EinheitenTests {
         #expect(Geo.text(1931, meilen: false) == "1,9 km")
     }
 }
+
+@Test func bisherigeTageLaufendeReise() {
+    #expect(ReiseZahlen.bisherigeTage(start: "2026-12-14", heute: "2026-12-16") == 3)
+    #expect(ReiseZahlen.bisherigeTage(start: "2026-12-16", heute: "2026-12-16") == 1)
+    #expect(ReiseZahlen.bisherigeTage(start: "", heute: "2026-12-16") == nil)
+}

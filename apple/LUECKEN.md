@@ -105,6 +105,8 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [x] | Einhängen für Planer: Reise auf Karte aus Seiten im Karten-Stapel | Karte zeigt die Reise/den Tag | Seite (Unterkünfte, Tagesplan) blieb darüber | gebaut (`KarteSeite` leert `pfad` bei `reiseZiel`) |
 | [x] | Gemerkt-Knopf in der Suchleiste (02 › 2.1) | nur bei eigener Reise; Zahl = offene gemerkte Orte | auch in Welt/Ziel/als Beobachter, Zahl inkl. Unterkünfte | gebaut |
 | [x] | Einhängen für Profil/Fotos: Ort einer Story auf der Karte öffnen | Karte fliegt hin, Ortskarte | fehlte | gebaut: Umgebungswert `ortAufKarte` (Haupt/OrtAufKarte.swift) |
+| [ ] | Ortskarte Suchtreffer › Zur Planung (02 › 2.5) | Frage Tag und Stelle (planAsk) | plante direkt ans Ende des Kartentags | gebaut: `EinplanenBlatt` des Planers, Kern `Ort.init(id:roh:)` öffentlich |
+| [ ] | Zurück aus Seite des Reise-Menüs (01 › Ausgangslage) | Reise-Menü ist wieder offen | Karte ohne Menü | gebaut (`menueZurueck`) |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 
@@ -133,6 +135,9 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Neue Story / Highlight mit Web-Bildern verglichen: Aufbau gleich (Teilen unten = Prüfliste Punkt 2, Highlight Schritt 2 mit Zurück wie hlback) | stpg, hlRender | fotos-profil |
 | [x] | Standort mit Freunden und Startseite mit Web-Bildern verglichen (web-bilder-profil.mjs: start-*, standort-*): Aufbau gleich; Tag-Kapsel jetzt inhaltsbreit und mittig wie .sts-cap | 23, 19b | fotos-profil |
 | [x] | Einstellungen: Unterseiten mit großem Titel wie Web; Privatsphäre „Standort teilen“ fehlte; Profilbild entfernen ohne eigene Rückfrage | accSubHTML, locshareset, avMenu | fotos-profil |
+| [ ] | Profil › Karte wie Web-Weltkarte: MapLibre-Globus statt Apple Karten, Glas-Kapsel Länder · Städte · Orte, Vollbild, Legende bereist/geplant, „+“ Neue/Vergangene Reise, Kacheln Tage unterwegs · km/mi · Flüge, Länderliste mit Flaggen, Leertext, „Reise öffnen“ am Reise-Kreis | wmHTML, allStats, wmTap | fotos-profil |
+| [ ] | Foto-Ansicht: × und Knopfspalte (Ort, Senden, ⋯) lagen rechts außerhalb des Bildschirms, Foto nicht mittig (Umgebungslicht machte die Ansicht zu breit, FALLEN 11) | .pv | fotos-profil |
+| [ ] | Fremdes Profil: ⋯ oben rechts in Akzentblau statt Textfarbe | pfo-more | fotos-profil |
 | ➖ | Daten: Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen bleiben Web (Daten liegen im Konto; Laden überschreibt Reisen); App-Demo nur Web | s-daten | – |
 | ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |
 
@@ -156,5 +161,6 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Tagesplan: Flug-Zeile ohne Städte/Landung/Buchung, Knopf „Weg vom Flughafen zur Unterkunft“ fehlte | `flRow`, `flhotel` | `TagesplanSeite.flugZeile` |
 | [x] | Gemerkt › Einplanen öffnete „Auf welchen Tag verschieben?“ (Liste) | „„Name“ einplanen“: Tag-Kapseln, Ans Ende, Dazwischen, Als Alternative | `EinplanenBlatt` (Ortskarte der Karte einhängen = Haupt) |
 | [x] | ⋯ des Tages: „Tag im Chat schicken“ fehlte | `dayshare` | Kern `ChatTeilen.tagNachricht` (+Tests) |
-| [ ] | Plan bei „Alle Tage“ zeigte Tag 1 statt Übersicht aller Tage | `renderAllDays` | `AlleTageSeite` gebaut; Einhängen in `KartenTeile` (Bereich Plan, `seite.aktuellerTag == nil`) = Haupt |
-| [ ] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | braucht Haupt (`Hauptseiten`/`KarteSeite`), an Koordinator gemeldet |
+| [x] | Plan bei „Alle Tage“ zeigte Tag 1 statt Übersicht aller Tage | `renderAllDays` | `AlleTageSeite`, eingehängt vom Haupt-Thread in `KartenTeile` |
+| [x] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | Haupt-Thread: Hauptseiten wechselt zur Karte, KarteSeite leert den Stapel (c5d8baf6) |
+| [ ] | Bildvergleich 16.12. früh: Reiseseite „Orte & Gemerkt“ zählte Orte mit Kategorie Unterkunft nicht; Planer › Gemerkt-Namen nach Abc statt Reihenfolge des Anlegens; Zeitraum des Ziels brach neben „− 3 Nächte +“ um; Gemerkt-Abschnitte ohne Kategorie-Symbol | `np`, `plGm` (Objekt-Reihenfolge), `.pl-zr`, `gm-sec h4` | angeglichen |
