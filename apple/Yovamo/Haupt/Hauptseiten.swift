@@ -91,12 +91,14 @@ struct Hauptseiten: View {
         // Erst laden, dann zeigen (Web acct.boot/BOOTMAX): der Logo-Start bleibt stehen, bis die Reisen da sind,
         // höchstens 8 s – sonst zeigt die Karte kurz „Noch keine Reise“ bzw. die Welt und springt dann zur Reise
         .overlay {
-            if reisen.laedt && !startVorbei {
-                LogoStart(mitName: true).transition(.opacity)
+            // Animation nur am Logo, nicht an der ganzen Leiste (sonst blenden Karte und Seiten mit)
+            ZStack {
+                if reisen.laedt && !startVorbei {
+                    LogoStart(mitName: true).transition(.opacity)
+                }
             }
+            .animation(.easeOut(duration: 0.25), value: reisen.laedt && !startVorbei)
         }
-        .animation(.easeOut(duration: 0.25), value: reisen.laedt)
-        .animation(.easeOut(duration: 0.25), value: startVorbei)
         .task { try? await Task.sleep(for: .seconds(8)); startVorbei = true }
         .task(id: uid) { reisen.starten(uid: uid) }
         .task(id: ProfilLader.shared.profil(uid)) {   // Fotos-Thread: Profilbild für den Reiter
