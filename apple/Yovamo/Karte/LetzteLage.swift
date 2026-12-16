@@ -35,7 +35,7 @@ nonisolated struct LetzteLage: Codable, Equatable, Sendable {
     private static let schluessel = "rp-last"
 
     /// Lage, wie sie beim Start der App war (vor dem ersten neuen Merken), für Reiter, die erst später erscheinen
-    @MainActor static let beimStart: LetzteLage? = lesen()
+    @MainActor static let beimStart: LetzteLage? = Vorschau.name == nil ? lesen() : nil   // Vorschau/Oberflächentests: nichts wiederholen
 
     static func lesen() -> LetzteLage? {
         guard let d = UserDefaults.standard.data(forKey: schluessel),
