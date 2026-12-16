@@ -78,6 +78,8 @@ struct OrtInhalt: View {
     @State private var meldung: String?
     /// „Am Tag gruppieren“ / „Gruppe am Tag“ (Web `dgpick`): Tag des Orts
     @State private var gruppierenTag: GruppierenTag?
+    @State private var neueGruppeFragen = false
+    @State private var neueGruppe = ""
     @State private var loeschenFragen = false
     /// „Als Hotel übernehmen“ (Web `stay2h` → Unterkunft mit Quell-Ort)
     @State private var alsHotel: UnterkunftWahl?
@@ -155,6 +157,11 @@ struct OrtInhalt: View {
             }
         }
         .rueckfrage($frage, meldung: $meldung, modell: bearbeiter)
+        .alert("Neue Gruppe", isPresented: $neueGruppeFragen) {
+            TextField("z. B. Central Park", text: $neueGruppe)
+            Button("Abbrechen", role: .cancel) {}
+            Button("Anlegen & zuordnen", action: gruppeAnlegen)
+        } message: { Text("Der Ort kommt gleich in die neue Gruppe. Mehrere Gruppen sind möglich.") }
         .sheet(item: $gruppierenTag) { t in
             GruppeAmTagBlatt(reise: aktuell, tag: t.id, gruppe: tagesGruppe(t.id), ausgehend: ort.id) { a in speichern(a) }
         }
@@ -195,6 +202,7 @@ struct OrtInhalt: View {
     /// Menü „Mehr“ › Zuordnen: Als Alternative für … (Platzhalter)
     @ViewBuilder private var zuordnenMenue: some View {
         let ph = aktuell.offenePlatzhalter
+        if ort.art != "hotel" { gruppenMenue }
         if !ph.isEmpty, ort.breite != nil {
             Menu {
                 ForEach(ph, id: \.id) { p in
@@ -214,6 +222,41 @@ struct OrtInhalt: View {
                 Label(ort.kategorie == "hotel" ? "Keine Unterkunft" : "Als Unterkunft vormerken",
                       systemImage: ort.kategorie == "hotel" ? "bed.double.fill" : "bed.double")
             }
+        }
+    }
+
+    /// „Gruppe(n)“ / „Zu Gruppe hinzufügen“ (Web `grppick` › `openGrpPop(ort)`): Gruppen an-/abwählen, „Keine Gruppe“,
+    /// neue Gruppe anlegen und zuordnen. Besuche (`of`) gehören zur Gruppe ihres Orts.
+    @ViewBuilder private var gruppenMenue: some View {
+        let wurzel = ort.unterortVon.flatMap { aktuell.orte[$0] } ?? ort
+        let drin = aktuell.gruppenIds(wurzel)
+        Menu {
+            Button { speichern(.ortGruppe(ort: ort.id, gruppe: "", an: false)) } label: {
+                if drin.isEmpty { Label("Keine Gruppe", systemImage: "checkmark") } else { Text("Keine Gruppe") }
+            }
+            ForEach(aktuell.gruppen) { g in
+                let an = drin.contains(g.id)
+                Button { speichern(.ortGruppe(ort: ort.id, gruppe: g.id, an: !an)) } label: {
+                    let unter = aktuell.gruppeIstOrt(g.id) ? "Ort" : "Thema"
+                    if an { Label("\(g.name) · \(unter)", systemImage: "checkmark") } else { Text("\(g.name) · \(unter)") }
+                }
+            }
+            Divider()
+            Button { neueGruppe = "" ; neueGruppeFragen = true } label: { Label("Neue Gruppe …", systemImage: "plus") }
+        } label: {
+            Label(drin.count > 1 ? "Gruppen · \(drin.count)" : drin.first.flatMap { aktuell.gruppenName($0) }.map { "Gruppe · \($0)" } ?? "Zu Gruppe hinzufügen",
+                  systemImage: "square.stack")
+        }
+    }
+
+    /// „Anlegen & zuordnen“ (Web `grpNew` mit Ort): gleichnamige Gruppe wird genutzt, Art wie Web-Standard „Ort“
+    private func gruppeAnlegen() {
+        let n = String(neueGruppe.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+        guard !n.isEmpty, let m = bearbeiter else { return }
+        let id = ReiseBearbeiten.neueId("g"), o = ort.unterortVon ?? ort.id
+        Task {
+            if let f = await m.aendern(.gruppeNeu(id: id, name: n, art: "o")) { meldung = f; return }
+            meldung = await m.aendern(.gruppeZuordnen(orte: [o], name: n, neueGruppe: id))
         }
     }
 

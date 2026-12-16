@@ -192,6 +192,8 @@ public enum ReiseAenderung: Sendable, Equatable {
     case platzhalterAbstimmung(platzhalter: String, chat: String, nachricht: String, at: Int64)
     /// Orte einer Gruppe zuordnen (`dgSetIn`); gibt es keine Gruppe dieses Namens, entsteht sie mit `neueGruppe` (`chGrpTake`)
     case gruppeZuordnen(orte: [String], name: String, neueGruppe: String)
+    /// Ort einer Gruppe an-/abwählen (`grpset` › `setGroup`); `gruppe` leer = aus allen Gruppen nehmen. Besuche zählen für ihren Ort.
+    case ortGruppe(ort: String, gruppe: String, an: Bool)
     /// Gruppen-Vorschlag annehmen (`gsSave`: Art "o"/"t", gleichnamige Gruppe wird genutzt) oder ablehnen (`gsNo`, `gsugNo[key]`)
     case gruppenVorschlag(key: String, orte: [String], name: String, art: String, neueGruppe: String, annehmen: Bool)
     /// Neue Gruppe ohne Orte (`grpNew`; gleichnamige wird nicht doppelt angelegt), Art "o"/"t"
