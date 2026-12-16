@@ -51,7 +51,7 @@ struct OrtBlatt: View {
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         // dunkles × wie alle Bereiche (OFFENE-FRAGEN: Glasknopf mit dunklem ×), nicht in App-Farbe
-                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }
                             .tint(Farbe.text)
                     }
                     // Name steht groß im Kopf (wie Web) – oben nicht doppelt

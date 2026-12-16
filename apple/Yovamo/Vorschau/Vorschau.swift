@@ -57,9 +57,28 @@ func grundVorschau(_ name: String) -> AnyView? {
     switch name {
     case "leer": AnyView(Color.white.ignoresSafeArea())
     case "bausteine": AnyView(BausteineVorschau())
+    case "leiste", "leiste-plan":
+        // Karte in der echten Leiste (Lage der Suchleiste/Knöpfe über Apples Leiste, Web 01-karte mit .bnav)
+        AnyView(LeistenVorschau(start: name == "leiste" ? nil : "plan"))
     case _ where name == "karte" || name.hasPrefix("karte-"):
         AnyView(KartenVorschau(start: name == "karte" ? nil : String(name.dropFirst(6))))
     default: nil
+    }
+}
+
+/// Leiste wie `Hauptseiten` (gleiche Reiter, gleiches Verhalten), andere Seiten leer – nur für den Bildvergleich
+struct LeistenVorschau: View {
+    let start: String?
+    @State private var reiter = "karte"
+    var body: some View {
+        TabView(selection: $reiter) {
+            Tab("Karte", systemImage: "map", value: "karte") { KartenVorschau(start: start) }
+            Tab("Entdecken", systemImage: "safari", value: "entdecken") { Color.clear }
+            Tab("Suchen", systemImage: "magnifyingglass", value: "suche") { Color.clear }
+            Tab("Chats", systemImage: "bubble.left", value: "chats") { Color.clear }
+            Tab("Profil", systemImage: "person.crop.circle", value: "profil") { Color.clear }
+        }
+        .tabBarMinimizeBehavior(.never)
     }
 }
 

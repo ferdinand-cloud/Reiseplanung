@@ -126,6 +126,10 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Ortskarte › Mehr › Gruppe(n) (02 › Mehr, grppick) | Gruppen an/ab, Keine Gruppe, Neue Gruppe & zuordnen | fehlte | gebaut (Untermenü in `OrtBlatt`, Kern `.ortGruppe`) |
 | [ ] | Ortskarte Kompakt (01 › Zweistufige Bereiche, cardMini) | nach unten ziehen rastet erst klein ein | nur halbhoch/hoch | gebaut (`.bereich(klein: 190)`), am Gerät Höhe prüfen |
 | [ ] | Etappe im kompakten Plan aufklappen (03 › legsel) | Etappe ins Bild, andere Wege blass | nichts auf der Karte | gebaut (`etappeZeigen`, Linien-Eigenschaft `blass`) |
+| [ ] | Start nach Anmeldung (01 › Laden, renderGate/bootDone) | Anmeldefenster mit Ladeanzeige, bis die Reisen da sind | Karte erschien sofort mit Ladekreis bzw. „Noch keine Reise“ | gebaut: Logo-Start bleibt über den Hauptseiten, höchstens 8 s |
+| [ ] | Karten-Menü: Schloss am 3D-Knopf, Symbol „Alle Orte der Reise“ | Schloss immer zu (blau = gesperrt), Tropfen-Nadel | offenes Schloss, Stecknadel | gebaut (`OrtNadelSymbol`) |
+| [ ] | Kompakter Plan: ⋯ des Tages | (Web ohne ⋯) | Glasknopf in App-Blau | grauer Kreis, dunkel wie das × |
+| [ ] | × in Karten-Blättern (Ortskarte, Besucht, Verbindungen, Ortsuche, Zielkapsel) | dunkel | akzentblau (Mac-Prüfer 16.12.) | gebaut |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 

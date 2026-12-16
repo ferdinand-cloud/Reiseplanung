@@ -580,8 +580,12 @@ struct KompakterPlan: View {
             Button { wegeAus.toggle() } label: {
                 Label(wegeAus ? "Wege zwischen den Orten zeigen" : "Wege ausblenden", systemImage: "figure.walk")
             }
-        } label: { Image(systemName: "ellipsis") }
-        .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.small)
+        } label: {
+            // wie das × daneben: grauer Kreis, dunkles Zeichen (vorher Glas mit App-Blau)
+            Image(systemName: "ellipsis").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.text)
+                .frame(width: 30, height: 30).background(Farbe.feld, in: Circle())
+        }
+        .buttonStyle(.plain)
         .accessibilityLabel("Menü des Tages")
     }
 
@@ -968,6 +972,7 @@ struct KartenBereich: View {
         .padding(3)
         .glassEffect(.regular, in: Capsule())
         .animation(Bewegung.bereich, value: art)
+        .sensoryFeedback(.selection, trigger: art)
     }
 
     private func symbol(_ a: KartenBereichArt) -> String {
@@ -1069,7 +1074,7 @@ struct KartenEbenenBlatt: View {
                                    eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) }, knopfTitel: "Gemerkt",
                                    anzahl: Dictionary(grouping: reise?.gemerkt ?? [], by: \.kategorie).mapValues(\.count), sichtbar: gemerkt)
                         schalter("checkmark", "Besucht & Fotospots", $besucht)
-                        schalter("mappin", "Alle Orte der Reise", $alleOrte)
+                        schalter("yv.nadel", "Alle Orte der Reise", $alleOrte)
                         mitAuswahl(schalter("fork.knife", "Cafés, Lokale & Sehenswertes", $orte), titel: "Kategorien", liste: $orteAus,
                                    eintraege: OrteEbene.gruppen.map { ($0.0, OrteEbene.namen[$0.0] ?? $0.0, OrteEbene.symbol($0.0)) },
                                    knopfTitel: "Cafés, Lokale & Sehenswertes", sichtbar: orte)
@@ -1255,7 +1260,9 @@ struct KartenEbenenBlatt: View {
     private func schalter(_ s: String, _ t: String, _ an: Binding<Bool>, grund: Color = Color(.secondarySystemGroupedBackground)) -> some View {
         Button { an.wrappedValue.toggle() } label: {
             VStack(spacing: 6) {
-                Image(systemName: s).fein(19)
+                Group {
+                    if s == "yv.nadel" { OrtNadelSymbol().frame(width: 19, height: 19) } else { Image(systemName: s).fein(19) }
+                }
                     .foregroundStyle(an.wrappedValue ? Color.white : Farbe.text)
                     .frame(width: 52, height: 52)
                     .background(an.wrappedValue ? Farbe.akzent : grund, in: Circle())
@@ -1271,4 +1278,29 @@ struct KartenEbenenBlatt: View {
 nonisolated enum KartenFilter {
     static func menge(_ s: String) -> Set<String> { Set(s.split(separator: ",").map(String.init)) }
     static func text(_ m: Set<String>) -> String { m.sorted().joined(separator: ",") }
+}
+
+
+/// Ortsnadel wie Web lAllP (Tropfen mit Kreis, 24er-Raster); SF Symbols hat keine Tropfen-Nadel
+struct OrtNadelSymbol: View {
+    var body: some View {
+        OrtNadelForm().stroke(style: StrokeStyle(lineWidth: 1.25, lineCap: .round, lineJoin: .round))
+    }
+}
+
+nonisolated struct OrtNadelForm: Shape {
+    func path(in r: CGRect) -> Path {
+        let k = min(r.width, r.height) / 24
+        let x0 = r.midX - 12 * k, y0 = r.midY - 12 * k
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x0 + x * k, y: y0 + y * k) }
+        var w = Path()
+        // M12 21 s-7-6.1-7-11 a7 7 0 0 1 14 0 c0 4.9-7 11-7 11z
+        w.move(to: p(12, 21))
+        w.addCurve(to: p(5, 10), control1: p(12, 21), control2: p(5, 14.9))
+        w.addArc(center: p(12, 10), radius: 7 * k, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
+        w.addCurve(to: p(12, 21), control1: p(19, 14.9), control2: p(12, 21))
+        w.closeSubpath()
+        w.addEllipse(in: CGRect(origin: p(9, 7), size: CGSize(width: 6 * k, height: 6 * k)))
+        return w
+    }
 }

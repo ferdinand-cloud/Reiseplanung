@@ -156,7 +156,7 @@ struct KarteSeite: View {
                     .presentationDetents([.height(250)])
                 }
                 .sheet(item: $markiert) { p in
-                    MarkierterPunktBlatt(punkt: p, modell: modell, tag: tag) { f in plusStand = f }
+                    MarkierterPunktBlatt(punkt: p, modell: modell, tag: tag, nurAnsicht: unterwegs && !beobachter) { f in plusStand = f }
                 }
                 .sheet(isPresented: $standortOffen) {
                     StandortSetzenBlatt(modell: modell) { t in plusStand = FotoFortschritt(text: t, fertig: true) }
@@ -1269,7 +1269,7 @@ struct ZielKartenKopf: View {
                 Text("Ziel · \(gemerkt) gemerkt").font(.caption).foregroundStyle(Farbe.leise)
             }
             Spacer(minLength: 4)
-            Button(action: schliessen) { Image(systemName: "xmark") }
+            Button(action: schliessen) { Image(systemName: "xmark").foregroundStyle(Farbe.text) }
                 .buttonStyle(.glass).buttonBorderShape(.circle)
                 .accessibilityLabel("Ziel schließen")
         }
@@ -1457,6 +1457,9 @@ extension KarteSeite {
                         else { WegpunkteWahl.shared.etappe = .init(tag: t, von: w.von, nach: w.nach, art: w.art) }
                     }
                 case "welt": welt = true
+                // Unterwegs (Web 14-unterwegs): Ansicht statt Planen, Tageslinie mit nächstem Stopp
+                case "unterwegs": unterwegs = true
+                case "unterwegs-plan": unterwegs = true; planOffen = true
                 // Ortskarte des ersten Stopps (Bildvergleich mit Web 06-ortskarte) bzw. Ortskarte eines Cafés (Web 16-ortskarte-poi)
                 case "ort": if let t = tag, let o = vorschau.stopps(t).first(where: { $0.hatLage }) { auswahl = o.id }
                 case "treffer":
