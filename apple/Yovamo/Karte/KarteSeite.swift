@@ -345,7 +345,7 @@ struct KarteSeite: View {
                 guard let la = o.breite, let lo = o.laenge, o.art != "hotel" else { continue }
                 n += 1
                 guard gesehen.insert(o.id).inserted else { continue }
-                i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: r.erledigt(o.id), lage: K(breite: la, laenge: lo)))
+                i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: r.erledigt(o.id), lage: K(breite: la, laenge: lo), name: o.name))
             }
         }
         // weitere Orte (Kartenmenü): Gemerkt = nicht eingeplant (grau), Alle Orte = andere Tage (Tagesfarbe),
