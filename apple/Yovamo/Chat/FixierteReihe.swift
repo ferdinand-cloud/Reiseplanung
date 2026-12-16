@@ -146,17 +146,17 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
         }
     }
 
-    private func id(_ v: UIView?) -> String? { v.flatMap { idJeAnsicht[ObjectIdentifier($0)] } }
+    private func kennung(_ v: UIView?) -> String? { v.flatMap { idJeAnsicht[ObjectIdentifier($0)] } }
 
     @objc private func getippt(_ g: UITapGestureRecognizer) {
-        guard let id = id(g.view) else { return }
+        guard let id = kennung(g.view) else { return }
         oeffnen(id)
     }
 
     // MARK: Halten: Vorschau + Menü (wie Chat-Zeilen: ChatHaltenVorschau, ChatMenue)
 
     func contextMenuInteraction(_ i: UIContextMenuInteraction, configurationForMenuAtLocation l: CGPoint) -> UIContextMenuConfiguration? {
-        guard let id = id(i.view), let m = modell, let c = chats.first(where: { $0.id == id }) else { return nil }
+        guard let id = kennung(i.view), let m = modell, let c = chats.first(where: { $0.id == id }) else { return nil }
         let titel = m.titel(c, reisen: reisen)
         return UIContextMenuConfiguration(identifier: id as NSString, previewProvider: {
             let h = UIHostingController(rootView: ChatHaltenVorschau(chat: c, modell: m, titel: titel))
@@ -206,7 +206,7 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
     // MARK: Halten + Ziehen: umsortieren (chFdStart/chFdMove/chFdEnd), Reihenfolge privat in chcfg pin (chFdSave)
 
     func dragInteraction(_ i: UIDragInteraction, itemsForBeginning s: UIDragSession) -> [UIDragItem] {
-        guard reihenfolge.count > 1, let id = id(i.view) else { return [] }
+        guard reihenfolge.count > 1, let id = kennung(i.view) else { return [] }
         let item = UIDragItem(itemProvider: NSItemProvider())
         item.localObject = id
         return [item]
@@ -269,8 +269,8 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
     }
 
     func dropInteraction(_ i: UIDropInteraction, previewForDropping item: UIDragItem, withDefault d: UITargetedDragPreview) -> UITargetedDragPreview? {
-        guard let id = item.localObject as? String, let i = reihenfolge.firstIndex(of: id) else { return nil }
-        let r = rahmen(i, von: reihenfolge.count)
+        guard let id = item.localObject as? String, let stelle = reihenfolge.firstIndex(of: id) else { return nil }
+        let r = rahmen(stelle, von: reihenfolge.count)
         return d.retargetedPreview(with: UIDragPreviewTarget(container: self, center: CGPoint(x: r.midX, y: r.minY + r.height / 2)))
     }
 
