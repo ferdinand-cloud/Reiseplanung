@@ -11,11 +11,18 @@ import YovamoKern
 final class ChatModell {
     /// eine Instanz für Chat-Reiter, Reisechat aus der Reise und „An Chat senden“
     static let shared = ChatModell()
-    private(set) var chats: [Chat] = []
-    private(set) var gelesen: [String: Int64] = [:]
-    private(set) var einstellungen: [String: ChatEinstellung] = [:]
+    private(set) var chats: [Chat] = [] { didSet { zahlNeu() } }
+    private(set) var gelesen: [String: Int64] = [:] { didSet { zahlNeu() } }
+    private(set) var einstellungen: [String: ChatEinstellung] = [:] { didSet { zahlNeu() } }
     /// sofort sichtbare eigene Änderung, bis der Server sie bestätigt
-    var lokal: [String: ChatEinstellung] = [:]
+    var lokal: [String: ChatEinstellung] = [:] { didSet { zahlNeu() } }
+    /// Zahl am Reiter „Chats“ als eigener Wert: die Leiste (ganzes App-Gerüst) hängt nur an dieser Zahl,
+    /// nicht an der ganzen Chatliste – sonst rechnet jedes „schreibt …“ anderer die Leiste und die Karte neu
+    private(set) var reiterZahl = 0
+    private func zahlNeu() {
+        let n = ungelesenAnzahl
+        if n != reiterZahl { reiterZahl = n }
+    }
     var hinweis: String?
     /// Geladener Verlauf je Chat (für die Nachrichtensuche der Übersicht)
     var geladen: [String: [ChatNachricht]] = [:]

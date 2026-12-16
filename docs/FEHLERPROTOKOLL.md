@@ -14,7 +14,9 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 2. Chat-Blasen bekamen eine neue Schließung (`aktion`) und einen neuen Umgebungswert (`nachrichtHalten`) bei jedem Neuzeichnen des Chats – SwiftUI hält sie dann immer für geändert (Scrollen, „Nach unten“-Knopf zeichneten alle sichtbaren Blasen neu).
 3. `ChatBilder` rechnete Speicherkosten mit den gepackten Bytes – der Zwischenspeicher hielt so ein Vielfaches seiner 60-MB-Grenze an entpackten Bildern.
 4. Reisepass/Profil: Land je Ort per Punkt-in-Polygon bei jedem Neuzeichnen des Profils neu berechnet.
-**Lösung:** (1) nur geänderte Dokumente neu lesen (`documentChanges`), nur bei Änderung setzen; (2) `NachrichtZeile` Equatable + `.equatable()`, feste Schließung `HaltenWeiche`; (3) Kosten = Breite × Höhe × 4; (4) Land je Stelle gemerkt (`LaenderDienst.land`). Bericht mit allen geprüften Regeln: Projektdatei `leistung/apple-regeln-pruefung.md`.
+5. Kartenseite setzte nach jeder Kamerabewegung `FreundeStandort.kartenBreite` (beobachtet) ohne Vergleich – die ganze Kartenseite samt Marken rechnete nach jeder Bewegung neu (Prüfung auf Ferdinands Mac).
+6. Die Leiste (App-Gerüst) las für die Zahl am Reiter „Chats“ die ganze Chatliste – jedes „schreibt …“ anderer rechnete Leiste und Karte neu.
+**Lösung:** (1) nur geänderte Dokumente neu lesen (`documentChanges`), nur bei Änderung setzen; (2) `NachrichtZeile` Equatable + `.equatable()`, feste Schließung `HaltenWeiche`; (3) Kosten = Breite × Höhe × 4; (4) Land je Stelle gemerkt (`LaenderDienst.land`); (5) nur bei deutlicher Änderung setzen; (6) `ChatModell.reiterZahl` als eigener Wert, nur bei Änderung gesetzt. Bericht mit allen geprüften Regeln: Projektdatei `leistung/apple-regeln-pruefung.md`.
 **Commit:** Zweig iphone/schneller 16.12. **Test:** Kern `ChatTests`, `LeistungTests`, Ablauf-Tests Chat.
 
 ## 16.12.2026 · iPhone-App: Emojis kommen beim Tippen im Chat stark verzögert an, alles hängt (Ferdinand)

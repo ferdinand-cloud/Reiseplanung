@@ -51,7 +51,7 @@ struct Hauptseiten: View {
                 ChatSeite(uid: uid, reisen: reisen)
                     .environment(\.reiterNochmal, nochmalZaehler[.chats, default: 0])
             }
-            .badge(ChatModell.shared.ungelesenAnzahl)   // ungelesene Chats ohne Archiv/Gelöschte (Web chBadge, Chat-Thread)
+            .badge(ChatModell.shared.reiterZahl)   // ungelesene Chats ohne Archiv/Gelöschte (Web chBadge, Chat-Thread)
             // Fotos-Thread (docs/funktionen/01 Nr. 9): eigenes Profilbild im Reiter wie navAv der Web-App
             Tab(value: .profil) {
                 ProfilSeite(uid: uid, reisen: reisen)

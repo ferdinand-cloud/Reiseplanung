@@ -260,7 +260,10 @@ struct KarteSeite: View {
                       bezirkGetippt: { bezirkOffen = LeihradWahl(id: $0) },
                       kameraFertig: {
                           let b = steuerung.breiteMeter
-                          FreundeStandort.shared.kartenBreite = b
+                          // nur bei deutlicher Änderung setzen: der Wert ist beobachtet, jede Zuweisung zeichnete sonst die ganze
+                          // Kartenseite samt Marken nach jeder Kamerabewegung neu (Apple: Abhängigkeiten nur bei echter Änderung auslösen)
+                          let fb = FreundeStandort.shared.kartenBreite
+                          if abs(log2(max(1, b) / max(1, fb))) > 0.4 { FreundeStandort.shared.kartenBreite = b }
                           // nur bei deutlicher Änderung neu bündeln (sonst zeichnet jede kleine Bewegung alle Marken neu)
                           if abs(log2(max(1, b) / max(1, kartenBreiteM))) > 0.4 { kartenBreiteM = b }
                           bezirkeLaden()
