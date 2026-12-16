@@ -575,7 +575,7 @@ struct MitteilungOrtAnsicht: View {
             ContentUnavailableView(text, systemImage: "mappin.slash")
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text)
                     }
                 }
         }

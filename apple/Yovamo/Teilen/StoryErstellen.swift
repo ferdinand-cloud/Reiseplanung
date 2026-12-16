@@ -513,7 +513,7 @@ struct PersonenWahl: View {
             .navigationTitle(titel)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) }
             }
             .safeAreaInset(edge: .bottom) {
                 Button { schliessen() } label: {

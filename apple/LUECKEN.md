@@ -126,6 +126,7 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [ ] | Einstellungen › Mitteilungen: Abschnitt „Stummgeschaltet“ mit „Wieder an“ fehlte | ntMuted/ntunmute | fotos-profil |
 | [ ] | Einstellungen › App und Karte: ausgegraute Zeile „Fotoqualität · noch nicht verfügbar“ fehlte; Profil-Weltkarte war im Dunkelmodus schwarz (Web bleibt hell) | s-app, wm | fotos-profil |
 | [ ] | Gerätezugriff: Reihenfolge Standort · Kamera · Mikrofon · Fotos und Standort-Nadel wie Web; „Zwischenspeicher leeren“ gedämpft rot statt systemrot | s-geraet, s-daten | fotos-profil |
+| [ ] | × oben rechts in Blättern (Standort, Freunde, Mitteilungen, Kommentare, Hochladen, Markieren, Konto …) war akzentblau statt dunkel wie Web `.sh-x` | sh-x | fotos-profil |
 | ➖ | Daten: Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen bleiben Web (Daten liegen im Konto; Laden überschreibt Reisen); App-Demo nur Web | s-daten | – |
 | ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |
 
