@@ -129,4 +129,63 @@ final class ProfilAblaufTests: XCTestCase {
         sleep(1)
         XCTAssertTrue(app.navigationBars["Privatsphäre"].exists, "Zurück springt weiter (doppeltes Zurück)")
     }
+
+    /// Neue Story (Ferdinand 16.12.): Tastatur des Textfelds lässt sich mit „Fertig“ schließen; Tipp aufs Bild zeigt die Story groß,
+    /// „Aa“ schreibt Text direkt aufs Bild, × führt zurück und der Text steht im Feld.
+    @MainActor func testNeueStoryTextUndVollbild() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "teilen-story-neu"]
+        app.launch()
+        let feld = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Text auf der Story' AND (elementType == %d OR elementType == %d)", XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)).firstMatch
+        XCTAssertTrue(feld.waitForExistence(timeout: 10), "Neue Story: Textfeld fehlt")
+        feld.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "Tastatur kommt nicht")
+        feld.typeText(" am Fluss")
+        let fertig = app.buttons["Fertig"].firstMatch
+        XCTAssertTrue(fertig.waitForExistence(timeout: 4), "Über der Tastatur fehlt „Fertig“")
+        fertig.tap()
+        let zu = NSPredicate(format: "exists == false")
+        expectation(for: zu, evaluatedWith: app.keyboards.firstMatch)
+        waitForExpectations(timeout: 4)
+        let gross = app.descendants(matching: .any)["Story groß ansehen"].firstMatch
+        XCTAssertTrue(gross.waitForExistence(timeout: 4), "Vorschau lässt sich nicht antippen")
+        gross.tap()
+        let aa = app.buttons["Text schreiben"].firstMatch
+        XCTAssertTrue(aa.waitForExistence(timeout: 4), "Story groß: „Aa“ fehlt")
+        bild("story-gross")
+        aa.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "Aa: Tastatur kommt nicht")
+        app.typeText("!")
+        bild("story-gross-schreiben")
+        app.buttons["Fertig"].firstMatch.tap()
+        let x = app.buttons["Schließen"].firstMatch.exists ? app.buttons["Schließen"].firstMatch : app.buttons["Close"].firstMatch
+        XCTAssertTrue(x.waitForExistence(timeout: 4), "Story groß: × fehlt")
+        x.tap()
+        XCTAssertTrue(feld.waitForExistence(timeout: 4), "Zurück: Neue Story fehlt")
+        let wert = (feld.value as? String) ?? ""
+        XCTAssertTrue(wert.contains("am Fluss!"), "Text aus dem Vollbild nicht übernommen: \(wert)")
+    }
+
+    /// Entdecken › Auswahl oben öffnet den Filterbereich wie die Web-App (Suche, Reiter, Kacheln, Darstellung); × schließt
+    @MainActor func testEntdeckenFilterBereich() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "entdecken"]
+        app.launch()
+        let auswahl = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Auswahl'")).firstMatch
+        XCTAssertTrue(auswahl.waitForExistence(timeout: 10), "Entdecken: Auswahl oben fehlt")
+        auswahl.tap()
+        XCTAssertTrue(app.textFields["Reisen und Ziele suchen"].firstMatch.waitForExistence(timeout: 4), "Filterbereich: Suchfeld fehlt")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Aktuell'")).firstMatch.exists, "Filterbereich: Reiter Aktuell fehlt")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inspiration'")).firstMatch.exists, "Filterbereich: Kachel Inspiration fehlt")
+        XCTAssertTrue(app.staticTexts["Darstellung"].exists, "Filterbereich: Darstellung fehlt")
+        bild("entdecken-filterbereich")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inspiration'")).firstMatch.tap()
+        let x = app.buttons["Schließen"].firstMatch.exists ? app.buttons["Schließen"].firstMatch : app.buttons["Close"].firstMatch
+        XCTAssertTrue(x.exists, "Filterbereich: × fehlt")
+        x.tap()
+        let weg = NSPredicate(format: "exists == false")
+        expectation(for: weg, evaluatedWith: app.textFields["Reisen und Ziele suchen"].firstMatch)
+        waitForExpectations(timeout: 4)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Auswahl: Inspiration'")).firstMatch.exists, "Auswahl zeigt nicht „Inspiration“")
+    }
 }

@@ -92,7 +92,7 @@ Eigene Highlights (nur selbst erstellt): **Neu** → Reise wählen (Alle Reisen/
 **Leiste** im Entdecken (07): „Deine Story“ + Stories der Freunde (Ring = neu). **Neue Story:** Foto aufnehmen oder wählen (Kamera/Mediathek, Reisefotos je Reise), **Ort anheften** (Suche, „Keinen Ort anheften“), **Personen markieren**, Sichtbarkeit (Freunde …), Text, **Teilen**. **Story ansehen:** antippen links/rechts = zurück/weiter, halten = Pause, nach unten wischen = schließen, nach oben = antworten/Ort; Story-Archiv (abgelaufene, nur für dich).
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Story erstellen (Foto, Ort, Markieren, Sichtbarkeit) | `09d` · st* · C | ✅ `Teilen/StoryErstellen` (Foto aufnehmen oder Mediathek als Menü wie iOS-Web, Kamera über `KameraAufnahme`) |
+| Story erstellen (Foto, Ort, Markieren, Sichtbarkeit) | `09d` · st* · C | ✅ `Teilen/StoryErstellen` (Foto aufnehmen oder Mediathek als Menü wie iOS-Web, Kamera über `KameraAufnahme`). Nur iPhone (Ferdinand 16.12.): Tipp auf die Vorschau zeigt die Story groß (`StoryEntwurfVoll`, so wie andere sie sehen), „Aa“ oder Tipp aufs Bild schreibt den Text direkt aufs Bild (Fertig übernimmt ins Textfeld), × oder nach unten wischen schließt; Textfeld: „Fertig“ über der Tastatur bzw. Ziehen nach unten schließt die Tastatur |
 | Story ansehen mit Gesten | `09d` · T („Wischen nach unten schließt …“) | ✅ `Fotos/StoryAnsicht` |
 | Eigene Story: Kopf „Deine Story“ + „noch n Std.“, unten Reihe **Gesehen · Zu Highlight · Löschen**; Text über der Ort-Kapsel | `09d` · stShow (.stv-own, stLeft) · C | ✅ `Fotos/StoryAnsicht` (vorher im ⋯-Menü, 16.12.); Ort-Kapsel antippen schließt die Story und öffnet den Ort auf der Karte (stPlace, Haupt `ortAufKarte`, 16.12.) |
 | Story-Archiv | `09d` · starshow · C | ✅ |

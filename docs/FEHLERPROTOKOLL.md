@@ -1321,3 +1321,10 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache (vermutet, aus dem Ablauf): das Blatt wird gesetzt, während die Wisch-Knöpfe der Zeile noch zufahren; iOS verwirft die Darstellung dann.
 - Lösung: „Mehr“ setzt das Blatt erst nach 350 ms (ChatSeite.swift, iphone/chat).
 - Test: `testWischenLinksMehr`.
+
+## 16.12.2026 – iPhone-App: Neue Story – Tastatur lässt sich nicht schließen, Bild nicht groß
+- Symptom (Ferdinand am iPhone, 19:29): Nach „Text hinzufügen“ und Eingabe geht die Tastatur nicht mehr weg, man kommt aus dem Feld nicht heraus. Außerdem lässt sich das gewählte Foto im Story-Menü nicht mehr groß anzeigen, um Text darauf zu setzen.
+- Ursache: Das Textfeld ist mehrzeilig (`axis: .vertical`), Return fügt dort eine Zeile ein statt zu schließen; die Liste hatte weder „Fertig“ über der Tastatur noch Schließen beim Ziehen. Die Vorschau war ein reines Bild ohne Tipp-Aktion (Web: ebenso nur kleine Vorschau `.st-prev`).
+- Lösung: „Fertig“ über der Tastatur + `.scrollDismissesKeyboard(.interactively)`; Tipp auf die Vorschau öffnet `StoryEntwurfVoll` (Story im Vollbild wie beim Ansehen, „Aa“ schreibt Text direkt aufs Bild). Teilen/StoryErstellen.swift.
+- Test: `testNeueStoryTextUndVollbild` (YovamoUITests/ProfilAblaufTests).
+
