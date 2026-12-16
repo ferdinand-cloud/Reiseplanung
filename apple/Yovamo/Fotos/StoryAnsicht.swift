@@ -12,6 +12,8 @@ nonisolated struct StoryBild: Identifiable, Hashable {
     let quelle: FotoQuelle
     var text: String?
     var ort: String?
+    /// Lage des angehefteten Orts (`pl` = {n, la, lo, c, addr}) – Tipp auf die Kapsel öffnet ihn auf der Karte (stPlace)
+    var ortLage: StoryOrt?
     var um: Double = 0
     /// Ablauf (exp, ms) – eigene Story zeigt „noch n Std.“ wie stLeft; 0 = unbekannt
     var ablauf: Double = 0
@@ -20,6 +22,18 @@ nonisolated struct StoryBild: Identifiable, Hashable {
     /// kleines Vorschaubild `th` (für die Antwort im Chat)
     var vorschau: String = ""
     var id: String { quelle.id }
+}
+
+/// Angehefteter Ort einer Story (Feld `pl`)
+nonisolated struct StoryOrt: Hashable, Sendable {
+    let breite: Double, laenge: Double, kategorie: String, adresse: String
+    init?(_ v: Any?) {
+        guard let d = v as? [String: Any], let la = (d["la"] as? NSNumber)?.doubleValue, let lo = (d["lo"] as? NSNumber)?.doubleValue,
+              la.isFinite, lo.isFinite else { return nil }
+        breite = la; laenge = lo
+        kategorie = d["c"] as? String ?? "sight"
+        adresse = d["addr"] as? String ?? ""
+    }
 }
 
 /// Feld `an` einer Story = {pid, z, from, tt, msg} (09e-ankuendigen.js anStory)
@@ -148,6 +162,7 @@ private struct StoryPerson: View {
     @State private var antwort = ""
     @State private var antwortHinweis: String?
     @FocusState private var tippt: Bool
+    @Environment(\.ortAufKarte) private var ortAufKarte
     @Environment(\.dismiss) private var schliessen
 
     private var aktuellesBild: StoryBild? { stapel.bilder.indices.contains(index) ? stapel.bilder[index] : nil }
@@ -240,9 +255,19 @@ private struct StoryPerson: View {
                     VStack(alignment: .leading, spacing: 8) {
                         if let t = a.text { Text(t).font(.system(size: 15)) }
                         if let o = a.ort {
-                            Label(o, systemImage: "mappin").font(.system(size: 14, weight: .semibold))
-                                .padding(.horizontal, 12).padding(.vertical, 7)
-                                .glassEffect(.clear, in: .capsule)
+                            // wie stPlace: Story schließen, Karte fliegt hin und zeigt die Ortskarte (Haupt: ortAufKarte)
+                            Button {
+                                guard let l = a.ortLage, let f = ortAufKarte else { return }
+                                schliessen()
+                                f(OrtTreffer(id: "story|\(a.id)", name: o, adresse: l.adresse, breite: l.breite, laenge: l.laenge, kategorie: l.kategorie))
+                            } label: {
+                                Label(o, systemImage: "mappin").font(.system(size: 14, weight: .semibold))
+                                    .padding(.horizontal, 12).padding(.vertical, 7)
+                                    .glassEffect(.clear.interactive(a.ortLage != nil), in: .capsule)
+                            }
+                            .buttonStyle(.plain)
+                            .allowsHitTesting(a.ortLage != nil && ortAufKarte != nil)
+                            .accessibilityHint(a.ortLage != nil ? "Auf der Karte zeigen" : "")
                         }
                     }
                     .padding(.bottom, echteStory == nil ? 30 : 8)

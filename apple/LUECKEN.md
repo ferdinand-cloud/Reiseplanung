@@ -108,7 +108,7 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Fremdes Profil: Reisen als Zeitleiste (Linie, Kreis, „Dez. · 1 Ort“, Fotostreifen) statt Karten mit Pfeil; Zahl Freunde nicht mehr ausgegraut; „@name“ nur, wenn er vom Namen abweicht | 09b pfoTripsHTML | fotos-profil |
 | [x] | Standort teilen: „Für 1 Stunde pausieren“ lag als durchsichtiger Glasknopf über der Liste → blaue Hauptaktion auf deckendem Grund | .frl-foot | fotos-profil |
 | [x] | Eigene Story: „Deine Story“ + Restzeit, Gesehen/Zu Highlight/Löschen als Reihe unten statt ⋯; Text über dem Ort | stShow .stv-own | fotos-profil |
-| [ ] | Story: Ort antippen öffnet ihn auf der Karte (stPlace) – braucht Einstieg in die Karte (Haupt-Thread) | stPlace | – |
+| [x] | Story: Ort antippen öffnet ihn auf der Karte (stPlace) über ortAufKarte (Haupt) | stPlace | fotos-profil |
 | [x] | Neue Story / Highlight mit Web-Bildern verglichen: Aufbau gleich (Teilen unten = Prüfliste Punkt 2, Highlight Schritt 2 mit Zurück wie hlback) | stpg, hlRender | fotos-profil |
 | [x] | Standort mit Freunden und Startseite mit Web-Bildern verglichen (web-bilder-profil.mjs: start-*, standort-*): Aufbau gleich; Tag-Kapsel jetzt inhaltsbreit und mittig wie .sts-cap | 23, 19b | fotos-profil |
 | [x] | Einstellungen: Unterseiten mit großem Titel wie Web; Privatsphäre „Standort teilen“ fehlte; Profilbild entfernen ohne eigene Rückfrage | accSubHTML, locshareset, avMenu | fotos-profil |
