@@ -63,7 +63,9 @@ struct ReisenSeite: View {
         } else {
             Section {
                 ForEach(l) { r in
-                    NavigationLink { ReiseAnsicht(kopf: r, uid: uid) } label: {
+                    // Wert statt Ziel-Ansicht: der Profil-Stapel hat einen Pfad; ein Ziel-Link darin wird beim nächsten Wert
+                    // (Planer, Tagesplan …) wieder abgeräumt → Zurück sprang an die falsche Stelle (16.12.2026)
+                    NavigationLink(value: r) {
                         VStack(alignment: .leading, spacing: 4) {
                             ReiseZeile(reise: r, uid: uid)
                             if let z = Self.zusatz(r, uid: uid) {

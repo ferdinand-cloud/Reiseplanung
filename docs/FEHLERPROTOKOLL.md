@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: Listen springen nach jeder Änderung (Tagesplan, Gemerkt, Planer) und Zurück landet an der falschen Stelle (Ferdinand: „unflüssige Übergänge“, Abgleich Planer-Thread)
+
+**Meldung:** Ferdinand allgemein (16.12. Sprachchat): unflüssige Übergänge, Rein-/Rauswischen landet an der falschen Stelle.
+**Ursache 1 (Code):** Alle Reise-Änderungen laufen über `reiseAendern` → `Task { await modell.aendern(a) }` (Planer/PlanerBausteine.swift). Der neue Stand wird erst im Task gesetzt (`ReiseModell.zeigen`) bzw. kommt vom Firestore-Horcher (`zusammensetzen`). Ein `withAnimation { reiseAendern(…) }` an der Tippstelle erreicht diese spätere Zuweisung nicht – SwiftUI-`List` übernimmt Änderungen ohne Animation im Vorgang sofort: Zeilen springen (erledigt abhaken, Reihenfolge, Einplanen, Löschen, Nächte). Zusätzlich wurde jeder gleiche Server-Stand neu zugewiesen und alles neu gezeichnet.
+**Ursache 2 (Apple-Doku „Understanding the navigation stack“):** „If you attempt to push a value while a view-destination link is on the stack, SwiftUI pops all view destinations and pushes the value's destination.“ Profil › Gelöschte Reisen (`ReisenSeite`) öffnete die Reise mit `NavigationLink { ReiseAnsicht }` in einem Stapel mit Pfad; Planer/Tagesplan/Einstellungen sind Wert-Links → die Reiseseite wurde dabei abgeräumt, Zurück führte nicht zur Reiseseite.
+**Lösung:** `ReiseModell.setzen`: gleicher Stand = nichts tun, geänderter Stand derselben Reise = `withAnimation(.smooth)` (gilt für eigene Änderungen und Änderungen anderer). `ReisenSeite` öffnet die Reise per `NavigationLink(value:)` (Ziel `ReiseKopf` im Profil-Stapel).
+**Commit:** Zweig iphone/planer 16.12. **Test:** keiner automatisch (Swift-Oberfläche), Prüfung am iPhone.
+
 ## 14.12.2026 · iPhone-App: Kompakter Plan zeigt unmögliche Wegzeiten (Auto „1.161 min“, Web 297 min) und × ist abgeschnitten (Ferdinand, IMG_3476/3477)
 
 **Meldung:** Tagesleiste links auf der Karte → Plan: Auto 1.161 / 573 / 575 / 1.181 min, Web zeigt für dieselben Etappen 297 / 143 min. Oben rechts ragt das × über den Rand, ⋯ und × überlappen.
