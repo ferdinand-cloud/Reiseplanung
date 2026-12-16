@@ -71,7 +71,7 @@ final class Messen {
         let mb = ok == KERN_SUCCESS ? Double(info.phys_footprint) / 1_048_576 : -1
         let p = punkte.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
         text = String(format: "zeit=%.1f;cpu=%.3f;speicherMB=%.1f;kartenBilder=%d;kartenBilderVoll=%d;inhalt=%d/%.1fms;punkte=%@",
-                      Date().timeIntervalSince(start), cpu, mb, kartenBilder, kartenBilderVoll, inhaltZahl, inhaltZeit, p)
+                      Date().timeIntervalSince(start), cpu, mb, kartenBilder, kartenBilderVoll, inhaltZahl, inhaltZeit, p as NSString)
     }
 }
 
