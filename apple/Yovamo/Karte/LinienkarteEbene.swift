@@ -1,5 +1,6 @@
 import UIKit
 import MapLibre
+import CoreLocation
 
 // ÖPNV-Linien wie die Web-App (12-kartenebenen.js lkIndex/lkHere/lkApply, Stil OV in 10-karte.js):
 // eine PMTiles-Datei je Land (GitHub Action „Linienkarte“, Zweig linienkarte), gelesen per Range-Anfrage.
@@ -215,6 +216,24 @@ final class LinienkarteEbene {
         return Haltestelle(name: (f.attribute(forKey: "n") as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "Haltestelle",
                            art: art == "ferry" ? "Anleger" : "Station", breite: k.latitude, laenge: k.longitude,
                            linien: Array(linien.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }.prefix(16)))
+    }
+
+    /// Nächste gezeichnete Station zu einem Ort (Web nearStation für die ÖPNV-Zeile der Ortskarte): höchstens `meter` entfernt,
+    /// nur was gerade gezeichnet ist (Ebene „st“ der Linienkarte). Ergebnis mit Entfernung in Metern.
+    static func naechste(_ m: MLNMapView, bei k: CLLocationCoordinate2D, meter: Double = 800) -> (Haltestelle, Double)? {
+        guard let stil = m.style else { return nil }
+        let ids = Set(stil.layers.map(\.identifier).filter { $0.hasPrefix("lk-") && $0.hasSuffix("-st") })
+        guard !ids.isEmpty else { return nil }
+        let mpp = max(m.metersPerPoint(atLatitude: k.latitude), 0.01)
+        let r = min(meter / mpp, 900)
+        let z = m.convert(k, toPointTo: m)
+        let ort = CLLocation(latitude: k.latitude, longitude: k.longitude)
+        let beste = m.visibleFeatures(in: CGRect(x: z.x - r, y: z.y - r, width: 2 * r, height: 2 * r), styleLayerIdentifiers: ids)
+            .map { f in (f, ort.distance(from: CLLocation(latitude: f.coordinate.latitude, longitude: f.coordinate.longitude))) }
+            .filter { $0.1 <= meter }
+            .min { $0.1 < $1.1 }
+        guard let beste, let h = station(m, bei: m.convert(beste.0.coordinate, toPointTo: m)) else { return nil }
+        return (h, beste.1)
     }
 
     /// Linien, die gerade im Bild gezeichnet sind (Kartenmenü ÖPNV ⌄ › Linien einzeln): Schlüssel „m:k“, Name, Farbe
