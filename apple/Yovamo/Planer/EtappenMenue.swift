@@ -13,8 +13,9 @@ struct EtappenMenue: View {
     @State private var verbindungen = false
     @State private var verbindung: OEPNV.Verbindung?
     @State private var meldung: String?
-    @State private var abStandort = false
-    /// „Mein Standort“ als Start (Web `lmfrom`/`lmMe`): eigener Standort, nur solange der Bereich offen ist
+    /// Start-Wahl bleibt gemerkt wie Web `rp-lmfrom` (Ferdinand 16.12.2026: nach dem Abhaken wahlweise ab erledigtem Ort oder Standort)
+    @AppStorage("rp-lmfrom-ich") private var abStandort = false
+    /// „Mein Standort“ als Start (Web `lmfrom`/`lmMe`): eigener Standort, geortet nur solange der Bereich offen ist
     @State private var quelle: StandortQuelle?
     @State private var ich: Lage?
     @State private var standortGesperrt = false
@@ -138,6 +139,7 @@ struct EtappenMenue: View {
         .speicherMeldung($meldung)
         .onChange(of: gespeichert) { _, g in if let g { art = g } }
         .onChange(of: abStandort) { _, an in verbindung = nil; standortStart(an) }
+        .onAppear { if abStandort { standortStart(true) } }
         .onDisappear { quelle?.stoppen() }
     }
 
