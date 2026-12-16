@@ -1,0 +1,495 @@
+import SwiftUI
+import YovamoKern
+
+// Reise-Menü an der Reise-Kapsel der Karte – Aufbau wie Web `tmHTML` (15-blatt-navigation.js, „Ein Blatt“ 10.12.2026).
+// Abgleich 16.12.2026: vorher nur „Welt“ + alle Reisen untereinander; jetzt wie Web:
+//  Welt:  Kopf „Welt · n Reisen · m Ziele“ · Als Nächstes · Freunde unterwegs · Weitere Reisen (3) · Alle Reisen › · Ziele · Neue Reise
+//  Reise: Kopf mit Titelbild · Knöpfe (Beobachter nur „Reise-Details“) · Suche · Freunde unterwegs · Wechseln (Welt + 3) · Alle Reisen › · Ziele · Neue Reise
+//  „Alle Reisen“ als zweite Seite im selben Bereich (‹ zurück, Wischen nach rechts): Aktuell und geplant · Beobachtet · je Jahr
+//  Suche: Abschnitte Reisen · Ziele · Freunde (nur Freunde, die gerade auf der Karte stehen), „Abbrechen“
+
+struct ReiseMenueBlatt: View {
+    let uid: String
+    let reisen: [ReiseKopf]
+    /// gewählte Reise (nil in der Welt oder bei gezeigtem Ziel)
+    let aktuell: ReiseKopf?
+    /// gezeigtes Ziel (Ziel-Ansicht der Karte)
+    var ziel: String? = nil
+    let beobachter: Bool
+    let vorschau: Bool
+    let wechseln: (String) -> Void
+    let welt: () -> Void
+    let oeffnen: (ReiseWeg) -> Void
+    /// Beobachter: Reiseseite (Web `opentrip` „Reise-Details“)
+    var details: (ReiseKopf) -> Void = { _ in }
+    /// Ziel auf der Karte zeigen (Web `scopeset`)
+    var zielZeigen: (String) -> Void = { _ in }
+    /// Freund antippen: zu seinem Standort, sonst zu seiner laufenden Reise (Web `tmfr`, nie das Profil)
+    var freundZeigen: (FreundPosition) -> Void = { _ in }
+    let neueReise: () -> Void
+
+    @State private var suche = ""
+    @State private var alleSeite = false
+    @FocusState private var sucheAktiv: Bool
+    @Environment(\.dismiss) private var schliessen
+
+    private var heute: String { heuteSchluessel() }
+    private var listen: ReiseMenue.Listen { ReiseMenue.listen(reisen, uid: uid, heute: heute) }
+    private var weltAn: Bool { aktuell == nil && ziel == nil }
+    private var zielReisen: [Reise] { ZieleModell.shared.ziele }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            kopf
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !alleSeite, let a = aktuell { knoepfe(a).padding(.bottom, 12) }
+                    suchFeld
+                    Group {
+                        if !suche.trimmingCharacters(in: .whitespaces).isEmpty {
+                            treffer
+                        } else if alleSeite {
+                            alleReisen
+                        } else {
+                            hauptteil
+                        }
+                    }
+                    .transition(.asymmetric(insertion: .move(edge: alleSeite ? .trailing : .leading).combined(with: .opacity),
+                                            removal: .opacity))
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            if !alleSeite && suche.isEmpty {
+                HauptAktion(titel: "Neue Reise", symbol: "plus") { schliessen(); neueReise() }
+            }
+        }
+        .background(Color(.systemGroupedBackground))
+        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { g in
+            // „Alle Reisen“: Wischen nach rechts führt zurück (Web tmPage)
+            if alleSeite, g.translation.width > 70, abs(g.translation.width) > abs(g.translation.height) * 1.5 { seite(false) }
+        })
+        .task {
+            ZieleModell.shared.starten(uid: uid)
+            ChatModell.shared.personen.beobachten(freunde.map(\.uid))
+        }
+        .bereich()
+    }
+
+    private func seite(_ alle: Bool) {
+        suche = ""
+        withAnimation(Bewegung.bereich) { alleSeite = alle }
+    }
+
+    // MARK: Kopf (steht fest)
+
+    private var kopf: some View {
+        HStack(spacing: 12) {
+            if alleSeite {
+                Button { seite(false) } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(Farbe.text)
+                        .frame(width: 46, height: 46).background(Farbe.feld, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Zurück")
+            } else if let a = aktuell {
+                ReiseBildKreis(reise: a, groesse: 46, stil: .kapsel)
+            } else if let z = ziel, let zr = zielReisen.first(where: { $0.id == z }) {
+                Text(ZielFarbe.kuerzel(zr.name)).font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
+                    .frame(width: 46, height: 46).background(ZielFarbe.von(z), in: Circle())
+            } else {
+                Image(systemName: "globe").fein(22).foregroundStyle(Farbe.leise)
+                    .frame(width: 46, height: 46).background(Farbe.feld, in: Circle())
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    if !alleSeite && aktuell != nil && beobachter {
+                        Image(systemName: "eye").font(.system(size: 15)).foregroundStyle(Farbe.leise)
+                    }
+                    Text(titel).font(.system(size: 20, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                }
+                untertitel.font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            SchliessenKnopf { schliessen() }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 20)
+        .padding(.bottom, 12)
+    }
+
+    private var titel: String {
+        if alleSeite { return "Alle Reisen" }
+        if let a = aktuell { return a.name.isEmpty ? "Reise" : a.name }
+        if let z = ziel { return zielReisen.first { $0.id == z }?.name ?? "Ziel" }
+        return "Welt"
+    }
+
+    @ViewBuilder private var untertitel: some View {
+        let n = ReiseMenue.alle(listen, heute: heute).count
+        if alleSeite {
+            Text("\(n == 1 ? "1 Reise" : "\(n) Reisen") · neueste zuerst")
+        } else if let a = aktuell {
+            if beobachter {
+                Text(beobachtetText(a))
+            } else {
+                let s = a.status(heute: heute)
+                (Text(ReiseMenue.statusText(s)).foregroundStyle(s == .jetzt ? Farbe.akzent : Farbe.leise).fontWeight(s == .jetzt ? .semibold : .regular)
+                 + Text(a.option ? "" : " · " + (Zeitraum.text(start: a.start, ende: a.ende) ?? "")))
+            }
+        } else if ziel != nil {
+            Text("Ziel")
+        } else {
+            Text(ReiseMenue.weltText(reisen: n, ziele: zielReisen.count, freunde: freunde.count))
+        }
+    }
+
+    // MARK: Knöpfe der Reise (gleich breit wie Web `.tm-rb flex:1`)
+
+    @ViewBuilder private func knoepfe(_ a: ReiseKopf) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            if beobachter {
+                rund("person.2", "Reise-Details") { schliessen(); details(a) }.frame(maxWidth: .infinity)
+            } else {
+                rund("calendar", "Planer") { schliessen(); oeffnen(.planer) }.frame(maxWidth: .infinity)
+                rund("gearshape", "Einstellungen") { schliessen(); oeffnen(.einstellungen) }.frame(maxWidth: .infinity)
+                if !vorschau {
+                    ReisechatKnopf(reise: a, uid: uid).labelStyle(RundBeschriftet()).frame(maxWidth: .infinity)
+                    if a.status(heute: heute) != .vorbei {
+                        AnkuendigenKnopf(reise: a).labelStyle(RundBeschriftet()).frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func rund(_ s: String, _ t: String, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) { Label(t, systemImage: s) }.labelStyle(RundBeschriftet()).buttonStyle(.plain)
+    }
+
+    // MARK: Suche (klebt oben im Web; hier oben im Inhalt)
+
+    private var suchFeld: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Farbe.leise)
+                TextField(alleSeite ? "Reisen suchen" : "Reisen, Ziele, Freunde", text: $suche)
+                    .focused($sucheAktiv)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 44)
+            .background(Farbe.feld, in: Capsule())
+            if !suche.isEmpty {
+                Button("Abbrechen") { suche = ""; sucheAktiv = false }
+                    .font(.system(size: 15.5)).foregroundStyle(Farbe.akzent)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(Bewegung.ruhig, value: suche.isEmpty)
+    }
+
+    // MARK: Hauptteil
+
+    @ViewBuilder private var hauptteil: some View {
+        let naechste = weltAn ? ReiseMenue.naechste(listen, heute: heute) : nil
+        if let n = naechste {
+            ueberschrift("Als Nächstes")
+            Button { waehlen(n.id) } label: {
+                HStack(spacing: 12) {
+                    ReiseBildKreis(reise: n, groesse: 52, stil: .liste)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(n.name.isEmpty ? "Reise" : n.name).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                        Text(ReiseMenue.naechsteText(n, heute: heute)).font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
+                    }
+                    Spacer(minLength: 6)
+                    Text("Öffnen").font(.system(size: 14, weight: .semibold)).foregroundStyle(Farbe.akzent)
+                        .padding(.horizontal, 12).frame(height: 30).background(Farbe.akzent.opacity(0.1), in: Capsule())
+                }
+                .padding(10)
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        freundeReihe
+        let weitere = ReiseMenue.weitere(listen, heute: heute, ohne: Set([naechste?.id, aktuell?.id].compactMap { $0 }))
+        if !weltAn || !weitere.isEmpty {
+            ueberschrift(weltAn ? "Weitere Reisen" : "Wechseln")
+            insel {
+                if !weltAn {
+                    zeile(symbol: "globe", titel: "Welt", unter: Text("Freunde auf der Karte, Reisen anderer"), pfeil: true) { welt(); schliessen() }
+                }
+                ForEach(Array(weitere.enumerated()), id: \.element.id) { i, r in
+                    if i > 0 || !weltAn { Divider().padding(.leading, 60) }
+                    reiseZeile(r)
+                }
+            }
+        }
+        let alle = ReiseMenue.alle(listen, heute: heute).count
+        if alle > 1 {
+            Button { seite(true) } label: {
+                HStack(spacing: 4) {
+                    Text("Alle Reisen · \(alle)")
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                }
+                .font(.system(size: 14.5, weight: .semibold))
+                .foregroundStyle(Farbe.akzent)
+                .frame(maxWidth: .infinity).frame(height: 38)
+                .background(Farbe.akzent.opacity(0.09), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 8)
+        }
+        zieleRaster(zielReisen)
+    }
+
+    // MARK: Seite „Alle Reisen“
+
+    @ViewBuilder private var alleReisen: some View {
+        let g = ReiseMenue.gruppen(listen)
+        if g.isEmpty {
+            leer("Noch keine Reisen")
+        }
+        ForEach(g) { gr in
+            HStack {
+                Text(gr.titel)
+                Spacer()
+                if let n = gr.anzahl { Text("\(n)") }
+            }
+            .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.leise)
+            .padding(.horizontal, 6).padding(.top, 16).padding(.bottom, 7)
+            insel {
+                ForEach(Array(gr.reisen.enumerated()), id: \.element.id) { i, r in
+                    if i > 0 { Divider().padding(.leading, 60) }
+                    reiseZeile(r)
+                }
+            }
+        }
+    }
+
+    // MARK: Treffer der Suche
+
+    @ViewBuilder private var treffer: some View {
+        let q = suche.trimmingCharacters(in: .whitespaces)
+        let rs = ReiseMenue.alle(listen, heute: heute).filter { ReiseMenue.passt($0, q) }
+        let zs = alleSeite ? [] : zielReisen.filter { z in
+            ([z.name] + (z.roh["orte"]?.liste ?? []).compactMap { $0["n"]?.text }).joined(separator: " ").localizedCaseInsensitiveContains(q)
+        }
+        let fs = alleSeite ? [] : freunde.filter { f in
+            name(f.uid).localizedCaseInsensitiveContains(q) || f.stadt.localizedCaseInsensitiveContains(q)
+        }
+        if rs.isEmpty && zs.isEmpty && fs.isEmpty {
+            leer("Nichts gefunden")
+        }
+        if !rs.isEmpty {
+            ueberschrift("Reisen")
+            insel {
+                ForEach(Array(rs.enumerated()), id: \.element.id) { i, r in
+                    if i > 0 { Divider().padding(.leading, 60) }
+                    reiseZeile(r)
+                }
+            }
+        }
+        if !zs.isEmpty {
+            ueberschrift("Ziele")
+            insel {
+                ForEach(Array(zs.enumerated()), id: \.element.id) { i, z in
+                    if i > 0 { Divider().padding(.leading, 60) }
+                    Button { zielZeigen(z.id); schliessen() } label: {
+                        HStack(spacing: 12) {
+                            Text(ZielFarbe.kuerzel(z.name)).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                                .frame(width: 36, height: 36).background(ZielFarbe.von(z.id), in: Circle())
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(z.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
+                                Text("Ziel · \(ZielDetail.offen(z).count) gemerkt").font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                            }
+                            Spacer()
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 10).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        if !fs.isEmpty {
+            ueberschrift("Freunde")
+            insel {
+                ForEach(Array(fs.enumerated()), id: \.element.id) { i, f in
+                    if i > 0 { Divider().padding(.leading, 60) }
+                    Button { freundZeigen(f); schliessen() } label: {
+                        HStack(spacing: 12) {
+                            PersonBild(uid: f.uid, personen: ChatModell.shared.personen, name: name(f.uid), groesse: 36)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(name(f.uid)).font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
+                                Text("Standort geteilt" + (f.stadt.isEmpty ? "" : " · \(f.stadt)")).font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                            }
+                            Spacer()
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 10).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    // MARK: Freunde unterwegs (Web Entwurf B: Reihe seitlich wischbar)
+
+    /// Freunde mit geteiltem Standort, die gerade sichtbar sind (Web `tmFriends`; laufende beobachtete Reisen stehen unter „Wechseln“)
+    private var freunde: [FreundPosition] {
+        vorschau ? [] : FreundeStandort.shared.sichtbar()
+    }
+
+    @ViewBuilder private var freundeReihe: some View {
+        if !freunde.isEmpty {
+            ueberschrift("Freunde unterwegs")
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(freunde) { f in
+                        Button { freundZeigen(f); schliessen() } label: {
+                            VStack(spacing: 4) {
+                                PersonBild(uid: f.uid, personen: ChatModell.shared.personen, name: name(f.uid), groesse: 52)
+                                    .overlay(Circle().strokeBorder(Farbe.akzent, lineWidth: 2).padding(-3))
+                                    .padding(3)
+                                Text(name(f.uid)).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                                Text(f.stadt.isEmpty ? "Standort geteilt" : f.stadt).font(.system(size: 11.5)).foregroundStyle(Farbe.leise).lineLimit(1)
+                            }
+                            .frame(width: 64)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    private func name(_ u: String) -> String { ChatModell.shared.personen.name(u) }
+
+    // MARK: Ziele (Web `tmZieleHTML`: zwei Spalten)
+
+    @ViewBuilder private func zieleRaster(_ zs: [Reise]) -> some View {
+        if !zs.isEmpty {
+            ueberschrift("Ziele · gemerkte Orte je Stadt")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                ForEach(zs, id: \.id) { z in
+                    Button { zielZeigen(z.id); schliessen() } label: {
+                        HStack(spacing: 9) {
+                            Image(systemName: "bookmark").fein(15).foregroundStyle(.white)
+                                .frame(width: 32, height: 32).background(ZielFarbe.von(z.id), in: Circle())
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(z.name).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                                Text("\(ZielDetail.offen(z).count) gemerkt").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(10)
+                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                        .overlay {
+                            if ziel == z.id { RoundedRectangle(cornerRadius: 14).strokeBorder(Farbe.akzent, lineWidth: 1.5) }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    // MARK: Teile
+
+    private func waehlen(_ id: String) { wechseln(id); schliessen() }
+
+    private func beobachtetText(_ r: ReiseKopf) -> String {
+        let von = ChatModell.shared.personen.personen[r.besitzer]?.name ?? ""
+        return "Beobachtet" + (von.isEmpty ? "" : " · von @\(von)")
+    }
+
+    private func ueberschrift(_ t: String) -> some View {
+        Text(t).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.leise)
+            .padding(.horizontal, 6).padding(.top, 16).padding(.bottom, 7)
+    }
+
+    private func leer(_ t: String) -> some View {
+        Text(t).font(.system(size: 14)).foregroundStyle(Farbe.leise)
+            .frame(maxWidth: .infinity).padding(.vertical, 28)
+    }
+
+    private func insel<I: View>(@ViewBuilder _ inhalt: () -> I) -> some View {
+        VStack(spacing: 0) { inhalt() }
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func reiseZeile(_ r: ReiseKopf) -> some View {
+        let istAktuell = !weltAn && r.id == aktuell?.id
+        let obs = r.istBeobachter(uid)
+        let unter: Text = obs
+            ? Text(beobachtetText(r) + (r.status(heute: heute) == .jetzt ? " · läuft" : ""))
+            : (Text(ReiseMenue.statusText(r.status(heute: heute)))
+                .foregroundStyle(r.status(heute: heute) == .jetzt ? Farbe.akzent : Farbe.leise)
+               + Text(r.option ? "" : " · " + (Zeitraum.text(start: r.start, ende: r.ende) ?? "")))
+        return zeile(reise: r, titel: r.name.isEmpty ? "Reise" : r.name, auge: obs, unter: unter, haken: istAktuell) { waehlen(r.id) }
+    }
+
+    private func zeile(symbol: String? = nil, reise: ReiseKopf? = nil, titel: String, auge: Bool = false, unter: Text,
+                       pfeil: Bool = false, haken: Bool = false, _ a: @escaping () -> Void) -> some View {
+        Button(action: a) {
+            HStack(spacing: 12) {
+                if let symbol {
+                    Image(systemName: symbol).fein(18).foregroundStyle(Farbe.leise).frame(width: 36, height: 36).background(Farbe.feld, in: Circle())
+                } else if let reise {
+                    ReiseBildKreis(reise: reise, groesse: 36, stil: .liste)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 4) {
+                        if auge { Image(systemName: "eye").font(.system(size: 12)).foregroundStyle(Farbe.leise) }
+                        Text(titel).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                    }
+                    unter.font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                if haken {
+                    Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(Farbe.akzent)
+                } else if pfeil {
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.leise)
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 56)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Rundes Reisebild wie Web `k2th` (Kapsel: Pastell 22 % mit Buchstaben in der Reisefarbe) bzw. `tm-tt` (Liste: volle Reisefarbe, weiße Buchstaben);
+/// mit Titelbild (`tripCover`) das Foto
+struct ReiseBildKreis: View {
+    enum Stil { case kapsel, liste }
+    let reise: ReiseKopf
+    var groesse: CGFloat = 36
+    var stil: Stil = .liste
+
+    var body: some View {
+        let farbe = Color(hex: ReiseMenue.farbe(id: reise.id, eigene: reise.titelFarbe))
+        Group {
+            if let f = reise.titelbild {
+                FotoFlaeche(quelle: .reise(reise: reise.id, foto: f), kante: groesse)
+            } else {
+                Text(ReiseMenue.kuerzel(reise.name.isEmpty ? "R" : reise.name))
+                    .font(.system(size: groesse * 0.38, weight: .semibold))
+                    .foregroundStyle(stil == .kapsel ? farbe : .white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(stil == .kapsel ? farbe.opacity(0.22) : farbe)
+            }
+        }
+        .frame(width: groesse, height: groesse)
+        .clipShape(Circle())
+        .accessibilityHidden(true)
+    }
+}

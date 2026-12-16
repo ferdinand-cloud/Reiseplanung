@@ -50,7 +50,7 @@ struct ReiseRueckblickSeite: View {
         .background(RueckblickFarbe.grund.ignoresSafeArea())
         .overlay(alignment: .top) { leiste }
         .environment(\.colorScheme, .dark)
-        .fullScreenCover(item: $tag) { t in TagesRueckblickSeite(reise: aktuell, tag: t.id).environment(modell) }
+        .fullScreenCover(item: $tag) { t in TagesRueckblickSeite(reise: aktuell, tag: t.id, ausReiseRueckblick: true).environment(modell) }
         .fullScreenCover(isPresented: $story) {
             ReiseStory(rb: r, mitreisende: mitreisende, beobachter: beobachter, pdf: { story = false; pdf = true },
                        tagOeffnen: { k in story = false; tag = TagWahl(id: k) })
@@ -104,6 +104,7 @@ struct ReiseRueckblickSeite: View {
                 .font(.system(size: gross, weight: .semibold))
                 .tracking(-gross * 0.05)
                 .lineLimit(2).minimumScaleFactor(0.6)
+                .rueckblickGlanz(RueckblickFarbe.blau)
                 .padding(.top, 14)
             Text(r.zeitraum).font(.system(size: 22, weight: .semibold)).padding(.top, 2)
             Text(([n == 1 ? "1 Tag" : "\(n) Tage"] + (mitreisende.isEmpty ? [] : ["mit " + mitreisende.joined(separator: ", ")])).joined(separator: " · "))
