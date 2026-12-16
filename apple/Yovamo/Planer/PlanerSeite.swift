@@ -182,8 +182,10 @@ struct PlanerSeite: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(z.name.isEmpty ? "Ziel" : z.name).font(.system(size: 17, weight: .semibold)).foregroundStyle(Farbe.text)
                 Text(unter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                    .lineLimit(1).minimumScaleFactor(0.85) // Web: Zeitraum in einer Zeile neben „− 3 Nächte +“
             }
-            Spacer()
+            .layoutPriority(1)
+            Spacer(minLength: 8)
             if !reise.istOption {
                 if kannAendern && reise.istKette {
                     // Web `.nn-st`: graue Kapsel „− 3 Nächte +“
@@ -194,7 +196,7 @@ struct PlanerSeite: View {
                                 .contentTransition(.numericText())
                             Text(nn == 1 ? "Nacht" : "Nächte").font(.system(size: 13)).foregroundStyle(Farbe.leise)
                         }
-                        .frame(minWidth: 62)
+                        .frame(minWidth: 56)
                         .accessibilityElement(children: .combine)
                         nachtKnopf(z, 1, aus: reise.naechteVerteilt >= reise.naechteGesamt)
                     }

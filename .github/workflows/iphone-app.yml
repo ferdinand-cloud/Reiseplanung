@@ -140,7 +140,7 @@ jobs:
                   shutil.copy(os.path.join(r, a["exportedFileName"]), os.path.join(z, n))
           '
           # Fehlermeldungen der Tests lesbar daneben
-          grep -E "error:|Test case .*(passed|failed)" build/xcodebuild.log > build/bilder-ablauf/ERGEBNIS.txt || true
+          grep -iE "error:|Test case .*(passed|failed)" build/xcodebuild.log > build/bilder-ablauf/ERGEBNIS.txt || true
           ls build/bilder-ablauf | head -100
 
       - name: Ablauf-Bilder in Zweig
