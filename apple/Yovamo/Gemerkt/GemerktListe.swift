@@ -440,7 +440,14 @@ struct GemerktListe: View {
             schliessen()
         } label: {
             HStack(spacing: 12) {
-                if let t { TagKreis(nummer: t.nummer, groesse: 32) } else { SymbolKreis(symbol: Kategorie.symbol(o)) }
+                if let t { TagKreis(nummer: t.nummer, groesse: 32) } else {
+                    // Web `.wi .ico`: 30 px, abgerundetes Quadrat (Radius 11) statt Kreis
+                    Image(systemName: Kategorie.symbol(o))
+                        .font(.system(size: 13.5, weight: .regular)).foregroundStyle(Farbe.leise)
+                        .frame(width: 30, height: 30)
+                        .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .frame(width: 32)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(o.name.isEmpty ? "Ohne Namen" : o.name)
                         .font(.system(size: 15.5, weight: .medium))
