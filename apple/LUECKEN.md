@@ -73,8 +73,11 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Entdecken: „· 3,0 km vom Reiseziel“ unter dem Namen | dcInfoHTML | fotos-profil |
 | [x] | Foto-Ansicht: Hintergrund schwarz statt Umgebungslicht aus dem Foto | .pv-amb | fotos-profil |
 | [x] | Anmeldung: Bild endet mit harter Kante, Statusleiste leer; Knopf grau statt blau; Bild verschwand mit Tastatur statt kleiner zu werden | #gate, gi-kb | fotos-profil |
-| [ ] | Fremdes Profil: Aufbau gegen Web-Bild prüfen (Knöpfe, Reiter, Gemeinsam) | 09b | fotos-profil |
-| [ ] | Stories/Highlights: Story-Ansicht, Neue Story, Highlight bearbeiten gegen Web | 09c/09d | teilen |
+| [x] | Fremdes Profil: Reisen als Zeitleiste (Linie, Kreis, „Dez. · 1 Ort“, Fotostreifen) statt Karten mit Pfeil; Zahl Freunde nicht mehr ausgegraut; „@name“ nur, wenn er vom Namen abweicht | 09b pfoTripsHTML | fotos-profil |
+| [x] | Standort teilen: „Für 1 Stunde pausieren“ lag als durchsichtiger Glasknopf über der Liste → blaue Hauptaktion auf deckendem Grund | .frl-foot | fotos-profil |
+| [x] | Eigene Story: „Deine Story“ + Restzeit, Gesehen/Zu Highlight/Löschen als Reihe unten statt ⋯; Text über dem Ort | stShow .stv-own | fotos-profil |
+| [ ] | Story: Ort antippen öffnet ihn auf der Karte (stPlace) – braucht Einstieg in die Karte (Haupt-Thread) | stPlace | – |
+| [ ] | Neue Story, Highlight bearbeiten gegen Web | 09c/09d | teilen |
 | [ ] | Standort mit Freunden, Startseite (Beobachter/Lebenszeichen) gegen Web | 23, 19b/19c | standort |
 | [ ] | Einstellungen-Unterseiten Inhalt für Inhalt (Konto, Privatsphäre, App und Karte, Daten, Hilfe) | accSubHTML | fotos-profil |
 | ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |

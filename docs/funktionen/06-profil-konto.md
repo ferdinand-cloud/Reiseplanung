@@ -94,6 +94,7 @@ Eigene Highlights (nur selbst erstellt): **Neu** → Reise wählen (Alle Reisen/
 | --- | --- | --- |
 | Story erstellen (Foto, Ort, Markieren, Sichtbarkeit) | `09d` · st* · C | ✅ `Teilen/StoryErstellen` (Foto aufnehmen oder Mediathek als Menü wie iOS-Web, Kamera über `KameraAufnahme`) |
 | Story ansehen mit Gesten | `09d` · T („Wischen nach unten schließt …“) | ✅ `Fotos/StoryAnsicht` |
+| Eigene Story: Kopf „Deine Story“ + „noch n Std.“, unten Reihe **Gesehen · Zu Highlight · Löschen**; Text über der Ort-Kapsel | `09d` · stShow (.stv-own, stLeft) · C | ✅ `Fotos/StoryAnsicht` (vorher im ⋯-Menü, 16.12.); Ort antippen öffnet ihn in der Web-App auf der Karte – iPhone noch nicht (Karte gehört dem Haupt-Thread) |
 | Story-Archiv | `09d` · starshow · C | ✅ |
 
 ## 6.8 Reise ankündigen und Tipps

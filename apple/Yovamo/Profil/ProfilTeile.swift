@@ -28,7 +28,9 @@ struct ProfilKopf: View {
                         .foregroundStyle(Farbe.text)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                    let zeile = [p.map { $0.nameKlein.isEmpty ? "" : "@\($0.nameKlein)" } ?? "", p?.creator == true ? "Creator" : "", unterzeile ?? ""]
+                    // wie pfoHead: nur der Name; „@name“ nur, wenn er vom angezeigten Namen abweicht (sonst doppelt)
+                    let anzeige = ProfilLader.shared.name(uid).lowercased()
+                    let zeile = [p.map { $0.nameKlein.isEmpty || $0.nameKlein == anzeige ? "" : "@\($0.nameKlein)" } ?? "", p?.creator == true ? "Creator" : "", unterzeile ?? ""]
                         .filter { !$0.isEmpty }.joined(separator: " · ")
                     if !zeile.isEmpty {
                         Text(zeile).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).lineLimit(1)
@@ -43,7 +45,7 @@ struct ProfilKopf: View {
                                 }
                             }
                             .buttonStyle(.plain)
-                            .disabled(z.aktion == nil)
+                            .allowsHitTesting(z.aktion != nil)   // nicht antippbar, aber nicht ausgegraut (Web: Zahl schwarz)
                         }
                     }
                     .padding(.top, 4)
@@ -391,32 +393,55 @@ struct LadeUmriss: View {
 struct BeitragsReisenListe: View {
     let reisen: [BeitragsReise]
 
+    // Zeitleiste wie `pfoTripsHTML` (.pfo-tl): Linie links, Jahr, je Reise Kreis, Name, „Dez. · n Orte“, Fotostreifen 76 pt
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 10) {
+        LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(reisen.enumerated()), id: \.element.id) { i, r in
                 let jahr = Self.jahr(r.zuletzt)
                 if !jahr.isEmpty, i == 0 || Self.jahr(reisen[i - 1].zuletzt) != jahr {
-                    Text(jahr).font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
-                        .padding(.top, i == 0 ? 0 : 8)
+                    Text(jahr).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.leise)
+                        .padding(.leading, 22).padding(.bottom, 8)
                 }
                 NavigationLink(value: r.beitraege.first.map { BeitragsReiseZiel(person: $0.von, name: r.name) }) {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(r.name.isEmpty ? "Weitere Orte" : r.name)
-                                .font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
-                            Text([Self.monat(r.zuletzt), r.beitraege.count == 1 ? "1 Ort" : "\(r.beitraege.count) Orte"]
-                                .filter { !$0.isEmpty }.joined(separator: " · "))
-                                .font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(r.name.isEmpty ? "Weitere Orte" : r.name)
+                            .font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text)
+                        Text([Self.monat(r.zuletzt), r.beitraege.count == 1 ? "1 Ort" : "\(r.beitraege.count) Orte"]
+                            .filter { !$0.isEmpty }.joined(separator: " · "))
+                            .font(.system(size: 13.5)).foregroundStyle(Farbe.leise)
+                            .padding(.top, 1).padding(.bottom, r.fotos.isEmpty ? 0 : 7)
+                        if !r.fotos.isEmpty {
+                            HStack(spacing: 6) {
+                                ForEach(Array(r.fotos.prefix(3).enumerated()), id: \.offset) { _, f in
+                                    FotoFlaeche(quelle: .daten(f), kante: 76)
+                                        .frame(width: 76, height: 76)
+                                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                                }
+                                if r.fotos.count > 3 {
+                                    Text("+\(r.fotos.count - 3)").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
+                                        .frame(width: 76, height: 76).background(Farbe.feld, in: RoundedRectangle(cornerRadius: 12))
+                                }
+                            }
                         }
-                        Spacer(minLength: 8)
-                        FotoStreifen(fotos: r.fotos)
-                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.leise)
                     }
-                    .padding(12)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, 22)
+                    .padding(.bottom, 16)
+                    .overlay(alignment: .topLeading) {
+                        // Kreis wie .pfo-ti::before (12 pt, Rand 2,5 pt Akzent)
+                        Circle().fill(Color(uiColor: .systemBackground))
+                            .overlay(Circle().strokeBorder(Farbe.akzent, lineWidth: 2.5))
+                            .frame(width: 12, height: 12)
+                            .padding(.top, 4).padding(.leading, 1)
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
+        }
+        .padding(.top, 8)
+        .background(alignment: .topLeading) {
+            Capsule().fill(Farbe.feld).frame(width: 2).padding(.top, 14).padding(.bottom, 4).padding(.leading, 6)
         }
     }
 
@@ -426,7 +451,9 @@ struct BeitragsReisenListe: View {
 
     static func monat(_ ms: Double) -> String {
         guard ms > 0 else { return "" }
-        return Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.month(.abbreviated).locale(Locale(identifier: "de_DE")))
+        // wie pfoMon (toLocaleDateString de-DE month short): „Dez.“, „Mai“
+        let m = Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.month(.abbreviated).locale(Locale(identifier: "de_DE")))
+        return m.hasSuffix(".") || ["Mai", "Juni", "Juli", "März"].contains(m) ? m : m + "."
     }
 }
 
