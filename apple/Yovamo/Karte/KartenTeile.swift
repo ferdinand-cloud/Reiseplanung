@@ -491,22 +491,29 @@ struct KompakterPlan: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(o.name).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                // Web kvSub: Uhrzeit, bei Platzhaltern dazu die Zahl der Alternativen
+                let uhr = reise.uhrzeit(o.id)
                 if o.istPlatzhalter {
                     let n = reise.alternativen(o.id).count
-                    Text(n == 1 ? "1 Alternative" : "\(n) Alternativen").font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                    Text(([uhr].compactMap { $0 } + [n == 1 ? "1 Alternative" : "\(n) Alternativen"]).joined(separator: " · "))
+                        .font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                } else if let uhr {
+                    Text(uhr).font(.system(size: 13)).foregroundStyle(Farbe.leise).monospacedDigit()
                 }
             }
             Spacer(minLength: 0)
             // Unterwegs: Navigation je Stopp (Web kvnav → Vorschau mit Los)
-            if unterwegs, !o.istPlatzhalter, !reise.erledigt(o.id), let la = o.breite, let lo = o.laenge {
+            if unterwegs, !o.istPlatzhalter, let la = o.breite, let lo = o.laenge {
+                // Web kvp-go: grau, der nächste offene Stopp blau gefüllt (.nx)
+                let nx = stopps.first { !$0.istPlatzhalter && !reise.erledigt($0.id) }?.id == o.id
                 Button {
                     schliessen()
                     NavigationModell.shared.vorschau(.init(id: o.id, name: o.name, lage: Lage(breite: la, laenge: lo), ortId: o.id))
                 } label: {
                     Image(systemName: "location.fill").font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Farbe.akzent)
-                        .frame(width: 32, height: 32)
-                        .background(Farbe.akzent.opacity(0.12), in: Circle())
+                        .foregroundStyle(nx ? Color.white : Farbe.text)
+                        .frame(width: 34, height: 34)
+                        .background(nx ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(Color(.tertiarySystemFill)), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Navigation zu \(o.name)")
