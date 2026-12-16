@@ -68,6 +68,8 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Doppeltes Zurück: Ansichts-Links/`isPresented` in Stapeln mit Pfad (Einstellungen › Offline/Gerätezugriff/Feedback/Eingang/Story-Archiv, fremdes Profil › Nachricht, Profil › Story) → nur Wert-Links | – | fotos-profil |
 | [x] | Mitteilungen: Abschnitte Heute/Gestern/Diese Woche/Früher fehlten | renderNt .nt-sec | fotos-profil |
 | [x] | Entdecken „Wo“: nur eigene Reisen flach, ohne Ziele/Beobachtete | scopeBtns("dc") | fotos-profil |
+| [x] | Einstellungen › App und Karte: Erscheinungsbild Auto/Hell/Dunkel fehlte, Reihenfolge; Privatsphäre: Story-Fußzeile, Text „In der Suche auffindbar“ wie Web | s-app, s-priv | fotos-profil |
+| [ ] | App und Karte: Entfernungen Kilometer/Meilen, 3D beim Hineinzoomen/Navigation in 3D/Fahrtrichtung – brauchen Einheiten im Kern (Geo.text) und 3D in der Karte | s-app | Haupt |
 | [x] | Einstellungen: kleine Titel statt große; Profilbild entfernen ohne Rückfrage; „Standort teilen“ fehlte in Privatsphäre | s-konto/s-priv | fotos-profil |
 | [x] | Mitteilungen: „Alle als gelesen“/„Alle entfernen“ als Knöpfe unter der Liste statt ⋯ oben | ntread/ntclear | fotos-profil |
 | [x] | Mitteilungen: Kommentar/Gefällt mir öffneten nur die Reise – jetzt Ort bzw. Foto über den Mitteilungen | ntOpen › openJPop | fotos-profil |

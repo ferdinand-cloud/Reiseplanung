@@ -159,17 +159,17 @@ struct MitteilungenEinstellungen: View {
 
 struct AppEinstellungen: View {
     @AppStorage("entdecken.quelle") private var quelle = EntdeckenListe.Quelle.alle.rawValue
+    @AppStorage(Erscheinungsbild.schluessel) private var erscheinung = ""
 
     var body: some View {
+        // Reihenfolge wie Web s-app: Erscheinungsbild · Offline und Speicher · Gerätezugriff, dann „Was du siehst“
         List {
-            Section("Was du siehst") {
-                Picker(selection: $quelle) {
-                    Text("Abos").tag(EntdeckenListe.Quelle.abos.rawValue)
-                    Text("Freunde").tag(EntdeckenListe.Quelle.freunde.rawValue)
-                    Text("Alle").tag(EntdeckenListe.Quelle.alle.rawValue)
-                } label: { EinstellungsZeile(titel: "Entdecken zeigt", symbol: "globe") }
-            }
             Section {
+                Picker(selection: $erscheinung) {
+                    Text("Auto").tag("")
+                    Text("Hell").tag("hell")
+                    Text("Dunkel").tag("dunkel")
+                } label: { EinstellungsZeile(titel: "Erscheinungsbild", symbol: "sun.max") }
                 // Web: s-off „Offline und Speicher“, s-geraet „Gerätezugriff“
                 NavigationLink(value: EinstellungenZiel(seite: .speicher)) {
                     EinstellungsZeile(titel: "Offline und Speicher", symbol: "arrow.down.circle", unter: "Offline-Karten, Stadtpakete, Zwischenspeicher")
@@ -178,12 +178,35 @@ struct AppEinstellungen: View {
                     EinstellungsZeile(titel: "Gerätezugriff", symbol: "iphone", unter: "Standort, Kamera, Fotos, Mikrofon")
                 }
             } footer: {
-                Text("Erscheinungsbild und Sprache richten sich nach den iPhone-Einstellungen.")
+                Text("Auto folgt dem iPhone. Sprache richtet sich nach den iPhone-Einstellungen.")
+            }
+            Section("Was du siehst") {
+                Picker(selection: $quelle) {
+                    Text("Abos").tag(EntdeckenListe.Quelle.abos.rawValue)
+                    Text("Freunde").tag(EntdeckenListe.Quelle.freunde.rawValue)
+                    Text("Alle").tag(EntdeckenListe.Quelle.alle.rawValue)
+                } label: { EinstellungsZeile(titel: "Entdecken zeigt", symbol: "globe") }
             }
         }
         .navigationTitle("App und Karte")
         .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
     }
+}
+
+/// Erscheinungsbild wie Web „Auto · Hell · Dunkel“ (rp-theme): gilt für das ganze Fenster (Wurzel in YovamoApp)
+enum Erscheinungsbild {
+    static let schluessel = "app.erscheinung"
+    struct Modifier: ViewModifier {
+        @AppStorage(Erscheinungsbild.schluessel) private var wahl = ""
+        func body(content: Content) -> some View {
+            content.preferredColorScheme(wahl == "hell" ? .light : wahl == "dunkel" ? .dark : nil)
+        }
+    }
+}
+
+extension View {
+    /// Fotos/Profil-Thread: Einstellung „Erscheinungsbild“ (App und Karte)
+    func erscheinungsbild() -> some View { modifier(Erscheinungsbild.Modifier()) }
 }
 
 struct DatenEinstellungen: View {
@@ -534,12 +557,16 @@ struct PrivatsphaereEinstellungen: View {
 
     var body: some View {
         List {
-            Section("Stories") {
+            Section {
                 Picker("Stories sichtbar", selection: Binding(get: { storyStunden }, set: { storyDauer($0) })) {
                     Text("24 h").tag(24)
                     Text("48 h").tag(48)
                 }
                 NavigationLink(value: EinstellungenZiel(seite: .storyArchiv)) { Label("Story-Archiv", systemImage: "archivebox") } // Teilen-Thread; Wert-Link (Stapel mit Pfad, FALLEN 9)
+            } header: {
+                Text("Stories")
+            } footer: {
+                Text("Abgelaufene Stories, nur für dich")
             }
             Section {
                 Picker("Neues startet als", selection: Binding(get: { neuPrivat }, set: { neuPrivat = $0; GeraeteEinstellung.neuPrivat = $0 })) {
@@ -564,7 +591,7 @@ struct PrivatsphaereEinstellungen: View {
                 Toggle(isOn: Binding(get: { !(profil?.versteckt ?? false) }, set: { v in Task { await setzen(["hide": !v]) } })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("In der Suche auffindbar")
-                        Text("Aus: Nur Freunde finden dich über deinen Namen.").font(.footnote).foregroundStyle(Farbe.leise)
+                        Text("Andere finden dich über deinen Benutzernamen. Aus: nur noch über deinen Einladungslink; Freunde sehen dich weiter.").font(.footnote).foregroundStyle(Farbe.leise)
                     }
                 }
             } header: {
