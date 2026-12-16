@@ -331,7 +331,8 @@ struct PlanerSeite: View {
     @ViewBuilder private func flugZeile(_ f: Flug) -> some View {
         let bk = beobachter ? nil : reise.flugBuchung(f.id)
         let privat = [bk?["seat"]?.text.map { "Sitz \($0)" }, bk?["bc"]?.text.map { "Buchung \($0)" }].compactMap { $0 }.joined(separator: " · ")
-        let unter = f.zeiten + (privat.isEmpty ? "" : "\n" + privat)
+        let hinweis = beobachter ? nil : reise.flugHinweis(f)
+        let unter = f.zeiten + (privat.isEmpty ? "" : "\n" + privat) + (hinweis.map { "\n⚠︎ " + $0 } ?? "")
         if kannAendern {
             Button { flugOffen = FlugWahl(flug: f) } label: {
                 InselZeile(titel: f.titel, unter: unter, pfeil: true) { SymbolKreis(symbol: "airplane") }
