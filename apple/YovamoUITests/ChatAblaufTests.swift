@@ -39,9 +39,10 @@ final class ChatAblaufTests: XCTestCase {
     /// Wischen aus der Mitte (iOS 26: Zurück geht von überall, wo keine eigene Geste liegt).
     /// Auf einer Nachricht heißt Wischen nach rechts „Antworten“ (wie WhatsApp) – darum auf der Datumszeile oben.
     @MainActor private func mitteWischen() {
-        let von = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.165))
-        let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.165))
-        von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .fast, thenHoldForDuration: 0)
+        // wie ein Daumen: kurz aufsetzen, schnell und weit nach rechts (langsame, kurze Züge erkennt iOS als Scrollen)
+        let von = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.165))
+        let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.165))
+        von.press(forDuration: 0.01, thenDragTo: bis, withVelocity: XCUIGestureVelocity(2500), thenHoldForDuration: 0)
     }
 
     @MainActor private func zeile(_ name: String) -> XCUIElement {
