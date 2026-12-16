@@ -17679,7 +17679,7 @@ await test("Standort mit Freunden: Mitreisender, der auch als Freund teilt, nur 
 });
 
 /* Ferdinand 16.12.2026: Freunde am Globus antippen zoomt hinein wie bei Reisen, sonst Liste */
-await test("Standort mit Freunden: Antippen am Globus zoomt hinein, sonst Liste", async () => {
+await test("Standort mit Freunden: Antippen am Globus zoomt hinein, sonst Karte mit Nachricht und Profil", async () => {
   await seed();
   const r = await rp(`(function(){ var c = map.getCenter(), now = Date.now();
     FRL.got = true; FRL.cfg = {show:true}; FR.friends = [{uid:"u_anna"}]; LOC.list = [];
@@ -17688,11 +17688,17 @@ await test("Standort mit Freunden: Antippen am Globus zoomt hinein, sonst Liste"
     var fl = [], orig = map.flyTo; map.flyTo = function(o){ fl.push(o); };
     document.body.classList.add("mapspace"); var t1 = frlTap(m.x, m.y), offen1 = !!document.getElementById("frlPop") && !document.getElementById("frlPop").hidden;
     document.body.classList.remove("mapspace"); var t2 = frlTap(m.x, m.y);
-    map.flyTo = orig;
-    return {t1:t1, flog:fl.length, zoom:fl[0] && fl[0].zoom, offen1:offen1, t2:t2, offen2:!!document.getElementById("frlPop") && !document.getElementById("frlPop").hidden}; })()`);
+    map.flyTo = orig; var pop = document.getElementById("frlPop");
+    var knoepfe = pop ? [...pop.querySelectorAll(".frl-bs [data-act]")].map(function(b){ return b.getAttribute("data-act"); }) : [];
+    return {t1:t1, flog:fl.length, zoom:fl[0] && fl[0].zoom, offen1:offen1, t2:t2, offen2:!!pop && !pop.hidden, eins:!!(pop && pop.querySelector(".frl-one")), knoepfe:knoepfe}; })()`);
   ok(!r.fehlt, "Freund nicht gezeichnet");
   ok(r.t1 && r.flog===1 && r.zoom >= 9 && !r.offen1, "Am Globus zoomt der Tipp nicht hinein: "+JSON.stringify(r));
   ok(r.t2 && r.offen2, "Ohne Globus öffnet die Liste nicht: "+JSON.stringify(r));
+  // ein Freund: Karte mit Nachricht · Profil · Hinzoomen (Ferdinand 16.12.2026)
+  ok(r.eins && r.knoepfe.join()==="frlchat,frlprof,frlgo", "Karte für einen Freund mit Nachricht/Profil fehlt: "+JSON.stringify(r));
+  await page.evaluate(() => Promise.all(document.getElementById("frlPop").getAnimations({subtree:true}).map(a => a.finished.catch(() => {})))); await shot("freunde-eins");
+  await page.click('#frlPop .frl-bs [data-act=frlprof]'); await page.waitForTimeout(300);
+  ok(await rp(`$("frlPop").hidden`), "Profil-Knopf schließt den Bereich nicht");
 });
 
 await test("Standort mit Freunden: eigene Position wird wirklich an Freunde gesendet (frlTick nicht überschrieben)", async () => {
