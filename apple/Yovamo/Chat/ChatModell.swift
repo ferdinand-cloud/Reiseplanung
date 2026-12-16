@@ -81,7 +81,11 @@ final class ChatModell {
             return
         }
         fehler = nil
-        chats = (s?.documents ?? []).map { Chat(id: $0.documentID, felder: $0.data(), ich: ich) }
+        let neu = (s?.documents ?? []).map { Chat(id: $0.documentID, felder: $0.data(), ich: ich) }
+        // nur bei echter Änderung neu setzen: sonst zeichnet jede Schreibbestätigung (z. B. eigenes „schreibt …“)
+        // alle Ansichten neu, die `chats` lesen – Übersicht, Reiter-Zahl und jede Blase (Namen)
+        guard neu != chats || chats.isEmpty else { return }
+        chats = neu
         personen.beobachten(Set(chats.flatMap { $0.mitglieder }))
         zustellen()
         if s?.metadata.isFromCache == false || !chats.isEmpty { ChatHinweis.shared.pruefen(chats, modell: self) }

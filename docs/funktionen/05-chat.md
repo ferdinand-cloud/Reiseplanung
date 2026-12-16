@@ -39,7 +39,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Kopf (Bild/Name) | Chat-Info (5.5); Gruppen-/Reisechat rechts Tavi „nur für dich“ (`tvKn`) | `08` · chinfo · C | ✅ (Tavi: `TaviKnopf(kontext: .chat)`) |
 | Senden | Nachricht; nicht gesendet: Blase blasser mit rotem !, Tipp sendet erneut | `08` · chsend/chretry · C | ✅ Text: blasse Blase, rotes „!“ antippen = erneut senden (Menü: Löschen) |
 | Entwurf | Text bleibt je Chat nach Verlassen und Neustart | `08` · rp-chdr · C | ✅ UserDefaults rp-chdr inkl. Antwort-Bezug, „Entwurf:“ in der Übersicht |
-| „Tippt …“ | beim Schreiben, höchstens alle 4 s | `08` · C | ✅ |
+| „Tippt …“ | beim Schreiben, höchstens alle 4 s | `08` · C | ✅ eigenes „schreibt …“ ändert die Ansicht nicht (nur andere werden angezeigt); Tippen zeichnet nur die Eingabezeile neu (`EingabeZeile`) |
 | Hochscrollen | ältere Nachrichten nachladen | `08` · chOlder · C | ✅ |
 | Nach unten | springt ans Ende | `08h` · chdown · C | ✅ Glas-Knopf mit Zähler neuer Nachrichten (`NachUntenKnopf`), rechts über der Eingabeleiste (nicht über dem Mikrofon) |
 | **Nachricht zur Mitte ziehen** | markiert zum Antworten (Zitat), Zitat antippen springt zur Originalnachricht | `08` · chrejump · T („Nachricht zur Mitte ziehen“) | ⚠️ `AntwortWischen`: alle nach rechts wie iMessage (Web: eigene nach links), Tick an der Schwelle |

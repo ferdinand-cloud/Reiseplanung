@@ -102,7 +102,9 @@ public struct Chat: Identifiable, Sendable, Hashable {
         admin = ChatFeld.text(d["admin"])
         reise = ChatFeld.text(d["trip"])
         zugestellt = ChatFeld.zeiten(d["dl"])
-        tippt = ChatFeld.zeiten(d["typ"])
+        // eigener Eintrag weg: das eigene „schreibt …“ (alle 4 s beim Tippen) ändert so den Chat nicht und
+        // zeichnet Übersicht und Verlauf nicht neu (Fehlerprotokoll 16.12.2026 „Emojis kommen verzögert an“)
+        tippt = ChatFeld.zeiten(d["typ"]).filter { $0.key != ich }
         if let p = d["pin"] as? [String: Any], let pid = p["id"] as? String, !pid.isEmpty {
             fixiert = FixierteNachricht(id: pid, text: ChatFeld.text(p["t"]), von: ChatFeld.text(p["from"]))
         } else {
