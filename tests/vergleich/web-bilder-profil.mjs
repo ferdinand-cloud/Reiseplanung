@@ -38,6 +38,9 @@ async function bild(name, code, warte = 900){
 }
 // Anmeldeseite zuerst (vor dem Seed)
 await bild("anmelden", `acct.user = null; acct.state = ""; document.body.classList.add("gated"); renderGate(); true`, 1200);
+await bild("konto-erstellen", `openSignup(); true`, 1000);
+await bild("passwort-vergessen", `var s = $("suPop"); if(s) s.remove(); fgOpen(); true`, 1000);
+await rp(`var f = $("fgPop"); if(f) f.remove(); true`);
 await rp(`(function(){
   function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
   var Y = dk(-1), H = dk(0);
