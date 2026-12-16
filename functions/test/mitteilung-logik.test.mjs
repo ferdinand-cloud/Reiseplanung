@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, ziel } from "../lib/mitteilung-logik.js";
+import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, ziel, storyHerz, storyHerzText } from "../lib/mitteilung-logik.js";
 
 const T = 1.8e12;
 const doc = { members: ["a", "b", "c", "v"], viewers: ["v"], owner: "a", name: "Rom" };
@@ -64,4 +64,16 @@ test("Nachricht: Declarative Web Push, Ziel Reise oder Mitteilungen", () => {
   assert.equal(m.web_push, 8030);
   assert.equal(m.notification.navigate, "https://x/?mitteilungen=1");
   assert.equal(m.notification.data.art, "like");
+});
+test("Story-Herz: nur beim Wechsel auf lk true, Empfänger aus dem Pfad, nie an sich selbst, nur frisch", () => {
+  assert.deepEqual(storyHerz(null, { lk: true, at: T }, "own", "fan", T), { an: "own", von: "fan" });
+  assert.deepEqual(storyHerz({ at: T - 5000, name: "x" }, { lk: true, at: T }, "own", "fan", T), { an: "own", von: "fan" });
+  assert.equal(storyHerz({ lk: true, at: T }, { lk: true, at: T + 1 }, "own", "fan", T), null);   // Ansehen nach dem Herz
+  assert.equal(storyHerz(null, { at: T, name: "x" }, "own", "fan", T), null);                    // nur gesehen
+  assert.equal(storyHerz(null, { lk: false, at: T }, "own", "fan", T), null);
+  assert.equal(storyHerz(null, { lk: true, at: T }, "own", "own", T), null);
+  assert.equal(storyHerz(null, { lk: true, at: T - 3600e3 }, "own", "fan", T), null);
+  assert.equal(storyHerz(null, { lk: true, at: T }, "a/b", "fan", T), null);
+  assert.equal(storyHerzText("Anna", true).title, "Anna gefällt deine Story");
+  assert.ok(!storyHerzText("Anna", false).title.includes("Anna"));
 });
