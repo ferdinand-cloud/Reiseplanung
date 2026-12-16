@@ -222,12 +222,15 @@ private struct RueckblickInhalt: View {
     // MARK: Kopf
 
     /// Ziel und Unterkunft des Tages (`.rc-sub`: „Lissabon · 🛏 Casa do Bairro“)
-    private var unterzeile: String? {
+    /// Bett als feines Symbol statt farbigem Emoji (keine Emojis in der Oberfläche, Web zeigt es einfarbig)
+    private var unterzeile: Text? {
         let k = rb.tag.schluessel
-        let ziel = reise.planZiele.first { ($0.von ?? reise.start) <= k && k <= ($0.bis ?? reise.ende) }?.name
-        let hotel = reise.unterkunftEnde(k)?.name
-        let t = [ziel, hotel.map { "🛏 " + $0 }].compactMap { $0 }.filter { !$0.isEmpty }
-        return t.isEmpty ? nil : t.joined(separator: " · ")
+        let ziel = reise.planZiele.first { ($0.von ?? reise.start) <= k && k <= ($0.bis ?? reise.ende) }?.name ?? ""
+        let hotel = reise.unterkunftEnde(k)?.name ?? ""
+        if ziel.isEmpty && hotel.isEmpty { return nil }
+        if hotel.isEmpty { return Text(ziel) }
+        let bett = Image(systemName: "bed.double")
+        return ziel.isEmpty ? Text("\(bett) \(hotel)") : Text("\(ziel) · \(bett) \(hotel)")
     }
 
     private var kopf: some View {
@@ -242,7 +245,7 @@ private struct RueckblickInhalt: View {
                 .padding(.top, 14)
             Text(TagesplanSeite.langesDatum(rb.tag)).font(.system(size: 22, weight: .semibold)).padding(.top, 2)
             if let u = unterzeile {
-                Text(u).font(.system(size: 15)).foregroundStyle(.white.opacity(0.66)).padding(.top, 6)
+                u.font(.system(size: 15)).foregroundStyle(.white.opacity(0.66)).padding(.top, 6)
             }
             HStack(spacing: 10) {
                 RueckblickZahl(wert: "\(rb.stationen.count)", text: rb.geplant ? "geplante Orte" : "besuchte Orte", gross: 30)
