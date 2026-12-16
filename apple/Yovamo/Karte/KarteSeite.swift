@@ -226,9 +226,9 @@ struct KarteSeite: View {
                       oepnvAus: KartenFilter.menge(oepnvAus),
                       orteAus: KartenFilter.menge(orteAus),
                       ortGetippt: { name, la, lo, kat in
-                          suchZiel = OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat)
+                          trefferOeffnen(OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat))
                       },
-                      haltestelleGetippt: { haltestelle = $0 },
+                      haltestelleGetippt: { haltestelleOeffnen($0) },
                       leihradGetippt: { leihradStation = LeihradWahl(id: $0) },
                       bezirkGetippt: { bezirkOffen = LeihradWahl(id: $0) },
                       kameraFertig: {
@@ -286,14 +286,14 @@ struct KarteSeite: View {
                 LeihradBlatt(id: w.id).presentationDetents([.height(330)])
             }
             // Ort der Grundkarte oder Suchtreffer: Ortskarte wie Web poiCard
-            .sheet(item: $suchZiel) { t in
+            .sheet(item: $suchZiel, onDismiss: { bereichZurueckHolen() }) { t in
                 // Höhe misst die Ortskarte selbst (seit Freunde/Öffnungszeiten/ÖPNV wie Web poiCard, 16.12.)
                 OrtTrefferBlatt(treffer: t, modell: modell, tag: tag,
                                 station: modell.darfSchreiben || modell.reise == nil ? steuerung.naechsteHaltestelle(breite: t.breite, laenge: t.laenge) : nil) { text in
                     meldung = UntenMeldung(text, symbol: "mappin.and.ellipse")
                 }
             }
-            .sheet(item: $haltestelle) { h in
+            .sheet(item: $haltestelle, onDismiss: { bereichZurueckHolen() }) { h in
                 HaltestelleBlatt(station: h).presentationDetents([.height(h.linien.isEmpty ? 190 : 230)])
             }
             .modifier(KartenNavigation(seite: self))
@@ -566,7 +566,7 @@ struct KarteSeite: View {
         case "z":
             // Ortskarte wie ein Suchtreffer (Web zsQ): dort „Zum Tag“/Merken
             if let o = zielOrte.first(where: { $0.id == String(mk.id.dropFirst(2)) }), let la = o.breite, let lo = o.laenge {
-                suchZiel = OrtTreffer(id: o.id, name: o.name, adresse: o.roh["addr"]?.text ?? "", breite: la, laenge: lo, kategorie: o.kategorie)
+                trefferOeffnen(OrtTreffer(id: o.id, name: o.name, adresse: o.roh["addr"]?.text ?? "", breite: la, laenge: lo, kategorie: o.kategorie))
             }
         case "r":
             MitreisendeStandort.shared.getippt(teile.count > 2 ? teile[2] : "")
@@ -589,12 +589,21 @@ struct KarteSeite: View {
     /// Ortskarte öffnen; ist ein Kartenbereich offen (Plan, Suche, Gemerkt), macht er Platz und kommt danach zurück
     /// (Web: Tipp auf einen Punkt klappt den Tagesplan ein, Schließen stellt die Lage wieder her)
     private func ortBlattOeffnen(_ a: OrtAuswahl) {
-        guard let b = bereich, ortBlatt == nil else { ortBlatt = a; return }
+        guard ortBlatt == nil else { ortBlatt = a; return }
+        mitPlatz { ortBlatt = a }
+    }
+    /// Ort der Grundkarte/Suchtreffer bzw. Haltestelle: ebenso Platz machen lassen
+    private func trefferOeffnen(_ t: OrtTreffer) { mitPlatz { suchZiel = t } }
+    private func haltestelleOeffnen(_ h: Haltestelle) { mitPlatz { haltestelle = h } }
+
+    /// Offener Kartenbereich fährt zuerst weg (zwei Blätter gleichzeitig gehen nicht), danach öffnet das neue Blatt
+    private func mitPlatz(_ oeffnen: @escaping () -> Void) {
+        guard let b = bereich else { oeffnen(); return }
         bereichNachOrt = b
         bereich = nil
         Task {
             try? await Task.sleep(for: .milliseconds(350))
-            ortBlatt = a
+            oeffnen()
         }
     }
 
@@ -984,11 +993,15 @@ extension KarteSeite {
     /// Ortskarte zu: Bereich, der ihr Platz gemacht hat, in derselben Höhe zurück (Web RETW/mapRestore)
     fileprivate func ortBlattZu() {
         auswahl = nil
+        bereichZurueckHolen()
+    }
+
+    fileprivate func bereichZurueckHolen() {
         guard let b = bereichNachOrt else { return }
         bereichNachOrt = nil
         Task {
             try? await Task.sleep(for: .milliseconds(300))
-            guard ortBlatt == nil, bereich == nil, blatt == nil else { return }
+            guard ortBlatt == nil, bereich == nil, blatt == nil, suchZiel == nil, haltestelle == nil else { return }
             bereichZurueck = true
             bereich = b
         }

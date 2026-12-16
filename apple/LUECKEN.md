@@ -121,7 +121,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Etappen-Menü › Routenoptionen (02 › Etappen-Menü) | Zeile bei Auto/ÖPNV, zweite Seite ‹/✓: Zeit, Bevorzugen, Auto meiden, Zurücksetzen | fehlte | gebaut (Kern `WegOptionen`, `ReiseAenderung.wegOptionen`, `RoutenOptionenSeite`; Verbindungen mit Abfahrt/Ankunft und Vorliebe, Auto meidet Maut/Autobahn) |
 | [ ] | Fahrt zeigen (02 › 2.9 lnmenu) | Linie antippen → „Fahrt … zeigen“, Banner mit ×, Halte beschriftet | fehlte | gebaut (`FahrtAnzeige`, `FahrtKapsel`, Marken `fz|…`) |
 | [ ] | Unterkünfte auf der Karte (02 › Kartenpunkte Hotel) | Haus-Punkt je Unterkunft, die des Tages kräftig, Tipp = Ortskarte | fehlten; Unterkunft im Tag wurde als nummerierter Stopp gezeichnet | gebaut (`UnterkunftMarke`, Marken `h|…`) |
-| [ ] | Punkt antippen bei offenem Plan/Suche/Gemerkt (01 › Ausgangslage) | Plan klappt ein, Ortskarte; danach Plan in derselben Höhe zurück | Ortskarte öffnete nicht (zweites Blatt), Höhe ging verloren | gebaut |
+| [ ] | Punkt antippen bei offenem Plan/Suche/Gemerkt (01 › Ausgangslage) | Plan klappt ein, Ortskarte (auch Café/Haltestelle); danach Plan in derselben Höhe zurück | Ortskarte öffnete nicht (zweites Blatt), Höhe ging verloren | gebaut |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 
