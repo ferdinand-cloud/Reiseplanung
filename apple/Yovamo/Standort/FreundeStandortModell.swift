@@ -207,12 +207,9 @@ final class FreundeStandort {
     }
 
     /// Gruppen für die Karte (nur wenn „Freunde zeigen“ an ist)
-    var gruppen: [StandortLogik.Gruppe] { gruppen(ohne: []) }
-
-    /// Gruppen ohne Personen, die schon als Mitreisende auf der Karte stehen (sonst doppelte Marke, FALLEN 2)
-    func gruppen(ohne: Set<String>) -> [StandortLogik.Gruppe] {
+    var gruppen: [StandortLogik.Gruppe] {
         guard einstellung.zeigen, einstellung.aktiv(jetzt: jetzt) else { return [] }
-        return StandortLogik.buendeln(sichtbar().filter { !ohne.contains($0.uid) }, abstand: max(30, kartenBreite * 40 / 393))
+        return StandortLogik.buendeln(sichtbar(), abstand: max(30, kartenBreite * 40 / 393))
     }
 
     func entfernung(_ v: FreundPosition) -> String? {

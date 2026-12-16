@@ -404,10 +404,39 @@ struct KarteSeite: View {
         return i
     }
 
-    /// Freunde ohne die, die schon als Mitreisende (lila Marke) zu sehen sind – eine Person nur einmal
-    private var freundGruppen: [StandortLogik.Gruppe] {
+    /// Personen auf der Karte (Ferdinand 16.12.2026: mehrere an einer Stelle müssen erkennbar sein, niemand doppelt):
+    /// wer als Freund teilt, steht nur als Freund da (Profilbild, gebündelt); Mitreisende direkt daneben zählen in dessen
+    /// Zahl mit (`extra`, Schlüssel = Freunde-Kennung), Mitreisende untereinander werden gebündelt (`mit`, Neueste zuerst)
+    struct PersonenLage {
+        var gruppen: [StandortLogik.Gruppe] = []
+        var extra: [String: [MitreisendeLogik.Position]] = [:]
+        var mit: [[MitreisendeLogik.Position]] = []
+    }
+    static func freundKennung(_ g: StandortLogik.Gruppe) -> String { "f|" + g.mitglieder.map(\.uid).joined(separator: "+") }
+
+    private var personen: PersonenLage {
+        var l = PersonenLage()
+        l.gruppen = FreundeStandort.shared.gruppen
+        let freunde = Set(l.gruppen.flatMap { $0.mitglieder.map(\.uid) })
         let t = Date().timeIntervalSince1970 * 1000
-        return FreundeStandort.shared.gruppen(ohne: Set(MitreisendeStandort.shared.sichtbar(jetzt: t).map(\.uid)))
+        let abstand = max(30, kartenBreiteM * 40 / 393)
+        for p in MitreisendeStandort.shared.sichtbar(jetzt: t) where !freunde.contains(p.uid) {
+            if let g = l.gruppen.first(where: { StandortLogik.entfernung($0.breite, $0.laenge, p.breite, p.laenge) < abstand }) {
+                l.extra[Self.freundKennung(g), default: []].append(p)
+            } else if let i = l.mit.firstIndex(where: { StandortLogik.entfernung($0[0].breite, $0[0].laenge, p.breite, p.laenge) < abstand }) {
+                l.mit[i].append(p)
+            } else {
+                l.mit.append([p])
+            }
+        }
+        l.mit = l.mit.map { g in g.sorted { $0.um > $1.um } }
+        return l
+    }
+
+    /// Freunde-Gruppe zu einer Marken-Kennung („f|uid+uid“, mit Mitreisenden daneben „…#n“)
+    private func freundGruppe(_ id: String, in l: PersonenLage) -> StandortLogik.Gruppe? {
+        let k = id.split(separator: "#").first.map(String.init) ?? id
+        return l.gruppen.first { Self.freundKennung($0) == k }
     }
 
     /// SwiftUI-Marken: Freunde, Welt-Kreise, Suchtreffer
@@ -425,15 +454,16 @@ struct KarteSeite: View {
             }
         }
         if vorschau == nil {
-            for g in freundGruppen {
-                m.append(.init(id: "f|" + g.mitglieder.map(\.uid).joined(separator: "+"), lage: K(breite: g.breite, laenge: g.laenge)))
+            let l = personen
+            for g in l.gruppen {
+                let k = Self.freundKennung(g), n = l.extra[k]?.count ?? 0
+                m.append(.init(id: n > 0 ? "\(k)#\(n)" : k, lage: K(breite: g.breite, laenge: g.laenge)))
             }
-        }
-        if vorschau == nil {
-            // Mitreisende (Web drawLocs): Schlüssel mit „alt“, damit die Marke beim Verblassen neu gezeichnet wird
+            // Mitreisende (Web drawLocs): Schlüssel mit „alt“ und Anzahl, damit die Marke beim Verblassen/Bündeln neu gezeichnet wird
             let t = Date().timeIntervalSince1970 * 1000
-            for p in MitreisendeStandort.shared.sichtbar(jetzt: t) {
-                m.append(.init(id: "r|\(p.alt(jetzt: t) ? 1 : 0)|\(p.uid)", lage: K(breite: p.breite, laenge: p.laenge)))
+            for g in l.mit {
+                let p = g[0]
+                m.append(.init(id: "r|\(p.alt(jetzt: t) ? 1 : 0)-\(g.count)|\(p.uid)", lage: K(breite: p.breite, laenge: p.laenge)))
             }
         }
         let nav = NavigationModell.shared
@@ -566,13 +596,15 @@ struct KarteSeite: View {
                 .overlay(Circle().stroke(.white, lineWidth: 3))
                 .shadow(color: .black.opacity(0.25), radius: 3, y: 1))
         case "r":
-            if let p = MitreisendeStandort.shared.liste.first(where: { $0.uid == (teile.count > 2 ? teile[2] : "") }) {
-                return AnyView(MitreisenderMarke(position: p))
+            let uid = teile.count > 2 ? teile[2] : ""
+            if let g = personen.mit.first(where: { $0[0].uid == uid }) {
+                return AnyView(MitreisenderMarke(position: g[0], weitere: g.count - 1))
             }
             return AnyView(EmptyView())
         case "f":
-            if let g = freundGruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
-                return AnyView(FreundeGruppeBild(gruppe: g))
+            let l = personen
+            if let g = freundGruppe(mk.id, in: l) {
+                return AnyView(FreundeGruppeBild(gruppe: g, extra: (l.extra[Self.freundKennung(g)] ?? []).map(\.uid)))
             }
             return AnyView(EmptyView())
         default:
@@ -622,12 +654,23 @@ struct KarteSeite: View {
                 trefferOeffnen(OrtTreffer(id: o.id, name: o.name, adresse: o.roh["addr"]?.text ?? "", breite: la, laenge: lo, kategorie: o.kategorie))
             }
         case "r":
-            MitreisendeStandort.shared.getippt(teile.count > 2 ? teile[2] : "")
+            let uid = teile.count > 2 ? teile[2] : ""
+            if let g = personen.mit.first(where: { $0[0].uid == uid }), g.count > 1 {
+                // mehrere Mitreisende an einer Stelle (Web: „Anna und Ben sind hier“)
+                let namen = g.map { p in let n = ProfilLader.shared.name(p.uid); return n.isEmpty ? p.name : n }
+                MitreisendeStandort.shared.meldung = UntenMeldung(ListFormatter.localizedString(byJoining: namen) + " sind hier", symbol: "location")
+            } else {
+                MitreisendeStandort.shared.getippt(uid)
+            }
         case "f":
-            if let g = freundGruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
+            let l = personen
+            if let g = freundGruppe(mk.id, in: l) {
                 // am Globus erst hineinzoomen wie bei Reisen (Ferdinand 16.12.), sonst Liste „Freunde“
                 if weltAn { steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: g.breite, longitude: g.laenge), meter: 20_000) }
-                else { FreundeStandort.shared.offen = FreundeStandort.Offen(hier: g.mitglieder.map(\.uid)) }
+                else {
+                    let auch = (l.extra[Self.freundKennung(g)] ?? []).map { p in let n = ProfilLader.shared.name(p.uid); return n.isEmpty ? p.name : n }
+                    FreundeStandort.shared.offen = FreundeStandort.Offen(hier: g.mitglieder.map(\.uid), auch: auch)
+                }
             }
         default: break
         }

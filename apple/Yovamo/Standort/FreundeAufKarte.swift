@@ -29,16 +29,20 @@ struct FreundeAufKarte: MapContent {
 /// Profilbild (weißer Ring, weicher Schatten); bei mehreren das zweite dahinter und die Zahl als Plakette
 struct FreundeGruppeBild: View {
     let gruppe: StandortLogik.Gruppe
+    /// Mitreisende direkt daneben (zählen in der Zahl mit, Ferdinand 16.12.2026)
+    var extra: [String] = []
+    private var anzahl: Int { gruppe.mitglieder.count + extra.count }
+    private var zweiter: String? { gruppe.mitglieder.count > 1 ? gruppe.mitglieder[1].uid : extra.first }
     private var alt: Bool { Date().timeIntervalSince1970 * 1000 - gruppe.mitglieder[0].um > 3_600_000 }
 
     var body: some View {
         ZStack {
-            if gruppe.mitglieder.count > 1 {
-                ring(gruppe.mitglieder[1].uid, 30).offset(x: -11, y: -5)
+            if let z = zweiter {
+                ring(z, 30).offset(x: -11, y: -5)
             }
             ring(gruppe.mitglieder[0].uid, 34)
-            if gruppe.mitglieder.count > 1 {
-                Text("\(gruppe.mitglieder.count)")
+            if anzahl > 1 {
+                Text("\(anzahl)")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(minWidth: 19, minHeight: 19)
@@ -77,7 +81,7 @@ struct FreundeAufKarteModifier: ViewModifier {
         content
             .task(id: uid) { FreundeStandort.shared.starten(uid: uid) }
             .sheet(item: $mb.offen) { o in
-                FreundeHierListe(uid: uid, hier: o.hier) { v in
+                FreundeHierListe(uid: uid, hier: o.hier, auch: o.auch) { v in
                     mb.offen = nil
                     zeigen(CLLocationCoordinate2D(latitude: v.breite, longitude: v.laenge), v.genauigkeit == .genau)
                 }
@@ -144,6 +148,8 @@ extension FreundeStandort {
     /// Liste beim Antippen eines Profilbilds
     nonisolated struct Offen: Identifiable, Equatable {
         let hier: [String]
+        /// Mitreisende an derselben Stelle (nicht als Freund geteilt), werden in der Karte des Freundes genannt
+        var auch: [String] = []
         var id: String { hier.joined(separator: "+") }
     }
 }
@@ -152,6 +158,7 @@ extension FreundeStandort {
 struct FreundeHierListe: View {
     let uid: String
     let hier: [String]
+    var auch: [String] = []
     var zeigen: (FreundPosition) -> Void
     @State private var chat: ChatZielId?
     @Environment(\.dismiss) private var schliessen
@@ -212,6 +219,10 @@ struct FreundeHierListe: View {
                 VStack(spacing: 6) {
                     ProfilBild(uid: v.uid, groesse: 72)
                     Text(unterzeile(v)).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).multilineTextAlignment(.center)
+                    if !auch.isEmpty {
+                        Text("Auch hier: " + ListFormatter.localizedString(byJoining: auch))
+                            .font(.system(size: 13.5)).foregroundStyle(Farbe.leise).multilineTextAlignment(.center)
+                    }
                 }
                 .frame(maxWidth: .infinity)
             }
