@@ -146,6 +146,7 @@
 - **iPhone: ×, ⋯, Zahnrad, + in der Leiste akzentblau statt dunkel** · *falsch:* Knöpfe in der Leiste ohne Farbe – iOS färbt sie mit der App-Farbe · *richtig:* `.tint(Farbe.text)` am Knopf bzw. `SchliessenKnopf` (Bausteine); Blau nur für Hauptaktionen · Test Simulator-Bild `planer-neu`, Mac-Prüfer · iPhone 16.12.
 
 - **Freund steht doppelt auf der Karte (zwei Zeichen übereinander, verschieden groß)** · *falsch:* Mitreisende-Ebene und Freunde-Ebene zeichnen dieselbe Person unabhängig · *richtig:* Freunde-Ebene lässt Personen weg, die schon als Mitreisende zu sehen sind (Web `frlDraw`/`LOCMK`, iPhone `gruppen(ohne:)`) · *Test:* „Mitreisender, der auch als Freund teilt, nur einmal“ · v1133
+- **iPhone-Chat: Zurückwischen abgebrochen → letzte Nachricht rutscht nach oben hinter den Kopf** · *falsch:* Verlauf nach dem abgebrochenen Übergang sich selbst überlassen (steht hinter seinem Ende) · *richtig:* in Ruhe deutlich hinter dem Ende → ohne Bewegung ans Ende (`ueberEndeZurueck`), zweites `onAppear` stellt „unten“ wieder her · Test `testZurueckWischenAbgebrochen` · iphone/chat 16.12.2026
 
 ## 11 Darstellung (Layout, Glas, Statusleiste)
 - **iPhone-App: untere Leiste schmaler und nach links verschoben** · *falsch:* `UITabBar.transform` setzen (Leiste beim Scrollen kleiner) – UIKit legt den Rahmen selbst neu, mit Transform ist `frame` undefiniert · *richtig:* nie `transform` an von UIKit ausgelegten Leisten/Rahmen; nur `layer.sublayerTransform` (Inhalt) skalieren (`LeisteGroesse`) · Test: nur am Gerät · iphone/haupt 16.12.2026

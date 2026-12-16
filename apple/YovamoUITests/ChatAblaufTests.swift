@@ -302,6 +302,27 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertFalse(app.buttons["Nach unten"].exists, "„Nach unten“ erscheint, obwohl der Verlauf unten steht")
     }
 
+    /// Zurückwischen anfangen und abbrechen (Finger zurück): der Verlauf bleibt, wo er war – die letzte Nachricht
+    /// rutscht nicht nach oben hinter den Kopf (Ferdinand 16.12.2026)
+    @MainActor func testZurueckWischenAbgebrochen() {
+        starten()
+        oeffne("Lissabon 2027")
+        let letzte = app.staticTexts["Wohin am Samstag?"].firstMatch
+        XCTAssertTrue(letzte.waitForExistence(timeout: 3))
+        sleep(1)
+        let vorher = letzte.frame
+        // vom Rand bis knapp unter die Hälfte, halten, langsam loslassen: iOS bricht das Zurück ab (Seite federt zurück)
+        let rand = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.55))
+        let mitte = app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.55))
+        rand.press(forDuration: 0.05, thenDragTo: mitte, withVelocity: XCUIGestureVelocity(400), thenHoldForDuration: 0.6)
+        sleep(2)
+        bild("zurueck-abgebrochen")
+        if eingabe.exists {
+            XCTAssertTrue(letzte.isHittable, "letzte Nachricht nach abgebrochenem Zurückwischen nicht mehr sichtbar")
+            XCTAssertEqual(letzte.frame.minY, vorher.minY, accuracy: 4, "Verlauf ist nach abgebrochenem Zurückwischen verrutscht")
+        }
+    }
+
     /// Tastatur auf: Verlauf rückt mit, die letzte Nachricht bleibt über dem Feld sichtbar (Web Regel 5: nichts verdeckt)
     @MainActor func testTastaturVerdecktVerlaufNicht() {
         starten()

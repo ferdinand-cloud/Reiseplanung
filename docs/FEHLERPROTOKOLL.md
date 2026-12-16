@@ -1352,3 +1352,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung: Abdunklung in derselben Animation wie das Bild auf 0, danach ohne Animation schließen (StoryAnsicht, FotoGalerie gleich).
 - Test: am Gerät; FALLEN §11.
 
+
+## 16.12.2026 – iPhone-App: Chat nach abgebrochenem Zurückwischen verrutscht
+- Symptom (Ferdinand am iPhone, 20:29): im Einzelchat Zurückwischen anfangen, dann doch im Chat bleiben → die letzte Nachricht rutscht ganz nach oben hinter die Kopfzeile.
+- Ursache (aus dem Ablauf, nicht im Simulator gesehen): beim abgebrochenen Übergang erscheint die Seite ein zweites Mal (Leiste/Ränder wechseln kurz); die Inhaltshöhe des `LazyVStack` wird neu geschätzt, die Scrollstelle bleibt dabei hinter dem Ende des Verlaufs stehen.
+- Lösung: steht der Verlauf in Ruhe mehr als 60 pt hinter seinem Ende, ohne Bewegung zurück ans Ende; beim zweiten `onAppear` (abgebrochenes Zurück) ans Ende, wenn er vorher unten stand. Kurzer Verlauf zählt nicht als „hinter dem Ende“.
+- Test: `testZurueckWischenAbgebrochen` (YovamoUITests/ChatAblaufTests), am iPhone prüfen.

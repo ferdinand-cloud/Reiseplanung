@@ -63,6 +63,10 @@ struct GespraechAnsicht: View {
     @State private var letzteSichtbar = true
     /// letzter Abstand nach unten, ohne Neuzeichnen je Scrollschritt (Klasse statt Zustandswert)
     @State private var untenRest = UntenRest()
+    /// Scroll-Phase ohne Neuzeichnen (für „über das Ende hinaus“ nach abgebrochenem Zurückwischen)
+    @State private var rollPhase = RollPhase()
+    /// schon einmal erschienen: zweites onAppear = abgebrochenes Zurückwischen
+    @State private var erschienen = false
     @State private var gesehenBis: Int64 = 0
     /// Entwurf: Antwort-Bezug, bis der Verlauf geladen ist
     @State private var entwurfAntwort: String?
@@ -132,8 +136,15 @@ struct GespraechAnsicht: View {
         }))
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGFloat.self) { geo in
-            geo.contentSize.height + geo.contentInsets.bottom - geo.containerSize.height - geo.contentOffset.y
+            // kurzer Verlauf (passt ganz ins Bild): kein Abstand nach unten
+            let sichtbar = geo.containerSize.height - geo.contentInsets.top - geo.contentInsets.bottom
+            if geo.contentSize.height <= sichtbar { return 0 }
+            return geo.contentSize.height + geo.contentInsets.bottom - geo.containerSize.height - geo.contentOffset.y
         } action: { _, rest in untenAbstand(rest) }
+        .onScrollPhaseChange { _, p in
+            rollPhase.wert = p
+            if p == .idle { ueberEndeZurueck() }
+        }
         .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.3) { sichtbarMerken($0) }
         .overlay {
             if g.laedt && g.nachrichten.isEmpty { ProgressView() }
@@ -321,6 +332,18 @@ struct GespraechAnsicht: View {
     private func ablauf<V: View>(_ v: V, c: Chat?) -> some View {
         folgen(v, c: c)
         .onAppear {
+            // zweites Erscheinen ohne Verlassen = abgebrochenes Zurückwischen: stand der Verlauf unten, unten lassen
+            if erschienen {
+                if letzteSichtbar {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(50))
+                        var t = Transaction()
+                        t.disablesAnimations = true
+                        withTransaction(t) { position.scrollTo(edge: .bottom) }
+                    }
+                }
+            }
+            erschienen = true
             modell.offenerChat = cid
             // offenes Gespräch für „Dort weiter nach kurzer Pause“ merken (LetzteLage, Web rp-last)
             let id = cid
@@ -390,6 +413,16 @@ struct GespraechAnsicht: View {
         sichtbar.filter { $0.von != modell.ich && $0.system == nil && $0.at > gesehenBis }.count
     }
 
+    /// Abgebrochenes Zurückwischen (Finger zurück, im Chat geblieben) ließ den Verlauf über sein Ende hinaus stehen:
+    /// die letzte Nachricht rutschte nach oben hinter den Kopf (Ferdinand 16.12.2026). Steht der Verlauf in Ruhe
+    /// deutlich hinter dem Ende, ohne Bewegung zurück ans Ende.
+    private func ueberEndeZurueck() {
+        guard untenRest.wert < -60 else { return }
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { position.scrollTo(edge: .bottom) }
+    }
+
     private func sichtbarMerken(_ ids: [String]) {
         let s = Set(ids)
         // Verlauf ist nach Zeit sortiert: von hinten die erste sichtbare ist die neueste (statt alle Nachrichten je Scrollschritt zu filtern)
@@ -402,6 +435,7 @@ struct GespraechAnsicht: View {
 
     private func untenAbstand(_ rest: CGFloat) {
         untenRest.wert = rest
+        if rest < -60 && rollPhase.wert == .idle { ueberEndeZurueck() }
         let an = !letzteSichtbar && (untenZeigen ? rest > 120 : rest > 320)
         if an != untenZeigen { withAnimation(.spring(duration: 0.3)) { untenZeigen = an } }
     }
@@ -1005,3 +1039,5 @@ final class ZeilenSpeicher {
 
 /// Merker für den Abstand nach unten (ändert sich je Scrollschritt, soll die Ansicht nicht neu zeichnen)
 final class UntenRest { var wert: CGFloat = 0 }
+/// Merker für die Scroll-Phase (ohne Neuzeichnen)
+final class RollPhase { var wert: ScrollPhase = .idle }
