@@ -38,6 +38,9 @@ struct KarteSeite: View {
     @State private var wegeModell = KartenWegeModell()
     @State private var ortBlatt: OrtAuswahl?
     @State private var pfad = NavigationPath()
+    /// Seite aus dem Reise-Menü geöffnet (Planer, Einstellungen, Reise-Details): beim Zurück auf die Karte das Menü wieder
+    /// öffnen wie Web RETW/mapRestore („Zurück wie hergekommen“)
+    @State private var menueZurueck = false
     /// Unterwegs = Ansicht (Fußgänger), sonst Planen (Stift) – Web: Umschalter kv-mode
     @State private var unterwegs = false
     @State private var blatt: KartenBlatt?
@@ -543,6 +546,7 @@ struct KarteSeite: View {
 
     /// Web tbHome auf der Karte: Ortskarte, Bereiche, Suche, Menüs zu, geschobene Seiten zurück; Ausschnitt bleibt
     private func allesSchliessen() {
+        menueZurueck = false
         blatt = nil
         bereich = nil
         ortBlatt = nil
@@ -913,6 +917,7 @@ extension KarteSeite {
     fileprivate var tagBindung: Binding<String?> { $tag }
     fileprivate var weltBindung: Binding<Bool> { $welt }
     fileprivate var pfadBindung: Binding<NavigationPath> { $pfad }
+    fileprivate var menueZurueckBindung: Binding<Bool> { $menueZurueck }
     var reiseModell: ReiseModell { modell }
     fileprivate var aktuellerKopf: ReiseKopf? { kopf }
     var istBeobachter: Bool { beobachter }
@@ -957,8 +962,8 @@ private struct KartenBlaetterInnen: ViewModifier {
                             ziel: zielId, beobachter: seite.istBeobachter, vorschau: seite.vorschau != nil,
                             wechseln: { id in seite.gewaehlteIdBindung.wrappedValue = id; seite.weltBindung.wrappedValue = false },
                             welt: { seite.weltBindung.wrappedValue = true },
-                            oeffnen: { w in seite.pfadBindung.wrappedValue.append(w) },
-                            details: { k in seite.pfadBindung.wrappedValue.append(k) },
+                            oeffnen: { w in seite.menueZurueckBindung.wrappedValue = true; seite.pfadBindung.wrappedValue.append(w) },
+                            details: { k in seite.menueZurueckBindung.wrappedValue = true; seite.pfadBindung.wrappedValue.append(k) },
                             zielZeigen: { id in
                                 ZieleModell.shared.starten(uid: seite.uid)
                                 seite.weltBindung.wrappedValue = false
@@ -1152,6 +1157,7 @@ extension KarteSeite {
             || leihradStation != nil || bezirkOffen != nil || markiert != nil
         blatt = nil; bereich = nil; ortBlatt = nil; etappe = nil; suchZiel = nil; haltestelle = nil
         leihradStation = nil; bezirkOffen = nil; markiert = nil
+        menueZurueck = false
         if !pfad.isEmpty { pfad = NavigationPath() }
         Task {
             if offen { try? await Task.sleep(for: .milliseconds(450)) }
@@ -1266,6 +1272,7 @@ extension KarteSeite {
                 welt = false
                 if kopf?.id == z.reise { tag = z.tag } else { wartenderTag = .some(z.tag); gewaehlteId = z.reise }
                 // Seiten im eigenen Stapel (Unterkünfte › Karte, Tagesplan › Route) zurücknehmen, sonst bleibt die Karte verdeckt
+                menueZurueck = false
                 if !pfad.isEmpty { pfad = NavigationPath() }
                 reiseZiel.wrappedValue = nil
             }
@@ -1290,6 +1297,7 @@ extension KarteSeite {
             .onChange(of: suchZiel) { _, z in
                 guard let z else { return }
                 // von anderen Reitern (Suche, Story): Seiten im Karten-Stapel zurücknehmen, sonst bleibt die Karte verdeckt
+                menueZurueck = false
                 if !pfad.isEmpty { pfad = NavigationPath() }
                 steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge), meter: 1200)
             }
@@ -1298,6 +1306,12 @@ extension KarteSeite {
                 ortBlatt = OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? "")
             }
             .task(id: tagesWege.map(\.id).joined(separator: ",")) { wegeModell.laden(tagesWege) }
+            // Zurück aus einer Seite des Reise-Menüs: Menü wieder öffnen, nachdem die Seite ausgefahren ist
+            .onChange(of: pfad.isEmpty) { _, leer in
+                guard leer, menueZurueck else { return }
+                menueZurueck = false
+                Task { try? await Task.sleep(for: .milliseconds(350)); if pfad.isEmpty && blatt == nil { blatt = .reiseMenue } }
+            }
     }
 }
 
