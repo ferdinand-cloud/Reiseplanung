@@ -476,10 +476,12 @@ struct TagesplanSeite: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         if let zu = imKartenBereich {
             tagMenue.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
-            Button(role: .close) { zu() } label: { Image(systemName: "xmark") }
+            // × dunkel wie alle Bereiche (SchliessenKnopf, Abgleich 16.12.), nicht App-Blau
+            Button(role: .close) { zu() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .controlSize(.large)
+                .tint(Farbe.text)
         }
         }
         // Abstand zum Rand: die Listen-Abschnitte runden ihre Ecken ab und schnitten sonst das erste Zeichen an (Mac-Prüfer 13.12.)
@@ -698,13 +700,22 @@ struct TagesplanSeite: View {
             HotelZeile(name: h.name, text: (beides ? "Start und Ziel" : "Ziel") + (wechsel ? " · Check-in" : "") + (h.checkIn.map { " \($0)" } ?? ""))
                 .modifier(Verschiebbar(id: "@he", an: kannAendern && !beides) { q in verschieben(q, an: "@he", t) })
         case .weg(let a, let b, let art, _, let meter, _):
-            Button {
-                etappe = Etappe(von: a, nach: b, tag: t.schluessel, uhr: reise.uhrzeit(b.id) ?? reise.uhrzeit(a.id))
-            } label: {
-                WegZeile(art: art, meter: meter)
+            VStack(alignment: .leading, spacing: 0) {
+                Button {
+                    etappe = Etappe(von: a, nach: b, tag: t.schluessel, uhr: reise.uhrzeit(b.id) ?? reise.uhrzeit(a.id))
+                } label: {
+                    WegZeile(art: art, meter: meter)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Weg von \(a.name) nach \(b.name): \(art.name), etwa \(art.minuten(meter)) Minuten")
+                // Web `cb-leg` (Haupt-Thread, Karte/LeihradEbene.swift): Rad holen/abgeben an Leihrad-Stationen
+                if art == .rad && !beobachter {
+                    LeihradEtappe(reise: reise, von: a, nach: b)
+                        .padding(.leading, 60).padding(.trailing, 16).padding(.bottom, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Farbe.feld.opacity(0.7))
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Weg von \(a.name) nach \(b.name): \(art.name), etwa \(art.minuten(meter)) Minuten")
         case .stopp(let o, let n):
             stoppZeile(o, nummer: n, t)
         case .platzhalter(let p, let anzahl):

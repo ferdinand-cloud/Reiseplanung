@@ -45,9 +45,9 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Offline-Paket der Reise (04 › 4.9) | `05` · C | ❌ |
+| Offline-Paket der Reise (04 › 4.9) | `05` · C | ⚠️ Karte ✅ (`Karte/OfflineKarten.swift`), ÖPNV offline ❌ |
 | Ohne Netz: Plan, Standort, Fotospots, Fotos gehen weiter; Upload später | `16b`/`05` · C | ⚠️ Firestore-Offline prüfen |
-| Plan als Datei sichern / Sicherung laden, alle Daten herunterladen | `09` · export/dlall · C | ⚠️ prüfen |
+| Plan als Datei sichern / Sicherung laden, alle Daten herunterladen | `09` · export/dlall · C | ⚠️ geprüft 16.12.: „Alle Daten herunterladen“ ✅ (`Profil/DatenExport.swift`); Sicherung sichern/laden nur Web, Entscheidung beim Profil-Thread (06 Nr. 3) |
 | PDF (04 › 4.9) | `05` · C | ✅ |
 | Liste per Link teilen (`#liste=…`) und empfangen | `17` · lkShare/lkCheck · C | ⚠️ teilen ✅, empfangen ✅ per Einfügen des Links (Gemerkt-Suche, Ziele-Feld; 14.12.), direktes Öffnen ❌ (Universal Links) |
 
@@ -68,5 +68,5 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 1. Tavi-Knopf in den Bereichen mit Sprechblase und Vorschlagsblatt – ⚠️ 14.12. Baustein `TaviKnopf` gebaut (`Karte/TaviBereiche`); eingehängt: Reiseseite + Ortskarte (Planer), Chat, fremdes Profil + Tipps (Profil-Thread), Zielseite (14.12.); „Reise dorthin geplant“ ✅ 14.12.
 2. ~~Standort mit Mitreisenden teilen + Privatsphäre-Modus~~ – ✅ (Schalter „Standort teilen“ in den Konto-Einstellungen fehlt noch, Bereich Profil)
 3. Universal Links (Mitteilungen, Mails, Listen-Links) – ❌
-4. Offline-Paket, Sicherung/Export prüfen – ❌/⚠️
+4. Offline-Paket: Karte ✅ 16.12. (`Karte/OfflineKarten.swift`, je Reise in Reise-Einstellungen, Reiseseite und Geräte-Einstellungen), ÖPNV offline ❌; Sicherung siehe 06 Nr. 3 – ⚠️
 5. ~~Person auf der Karte ausblenden~~ – ✅ geprüft 14.12. (`FreundeEinstellungen`, gleiches Feld `hid`)

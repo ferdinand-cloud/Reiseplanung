@@ -23,11 +23,8 @@ struct SpeicherEinstellungen: View {
             } footer: {
                 Text("Fotos werden beim nächsten Ansehen wieder geladen. Deine Reisen und Fotos im Konto bleiben erhalten.")
             }
-            Section {
-                EinstellungsZeile(titel: "Offline-Karten und Stadtpakete", symbol: "map",
-                                  unter: "Noch nicht verfügbar – in der Web-App unter Offline und Speicher")
-                    .opacity(0.55)
-            }
+            // Web accOffHTML „Offline-Karten je Reise“ (Haupt-Thread, Karte/OfflineKarten.swift)
+            OfflineKartenListe()
         }
         .navigationTitle("Offline und Speicher")
         .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)

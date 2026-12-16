@@ -24,7 +24,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Heute › Tagesplan | Plan-Bereich des Tages | `09g` · C | ✅ |
 | Orte & Gemerkt | Listen-Seite Orte/Fotos (07 Besucht-Logik) | `09g` · rspls places · C | ⚠️ iPhone öffnet die Gemerkt-Liste der Reise (vorläufig entschieden 16.12., Frage in apple/OFFENE-FRAGEN.md) |
 | Unterkünfte | Unterkünfte im Planer (4.5) | `09g` · rspgo stay · C | ✅ |
-| Offline-Karte | Offline-Paket laden (4.9) | `09g` · rspoff · C | ❌ |
+| Offline-Karte | Offline-Paket laden (4.9) | `09g` · rspoff · C | ✅ `Karte/OfflineKarten.swift` (16.12.): MapLibre-Offline-Paket (Kacheln, Schriften, Symbole) für das Gebiet wie offBox/offPlan (Kern `OfflineGebiet`), Stand in der Zeile, Menü Aktualisieren/Löschen bzw. Abbrechen; ÖPNV-Linien kommen nicht mit (brauchen Internet) |
 | Fotos | Fotos der Reise (Raster) | `09g` · rspls photos · C | ✅ (+ Mediathek-Import als iPhone-Zusatz) |
 | Rückblick | Reise-Rückblick (4.8) | `19` · openTripRecap · C | ✅ `Rueckblick/ReiseRueckblickSeite` |
 | Aktivitäten-Zeile | öffnet Foto/Ort | `09h` · aktgo/aktall · C | ✅ `AktivitaetenInsel` |
@@ -80,7 +80,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Mitreisende/Beobachter einladen (E-Mail oder Freunde), Rolle, entfernen, zurückziehen | `16`/`05` · rsinv/madmin/mremove/minvdel · C | ✅ `PersonenVerwalten` |
 | Wer sieht die Reise | `09m` · rnfreiopen · C | ✅ |
 | Status Aktiv/Abgeschlossen | `18` · pffin · G | ✅ |
-| Offline | `05` · offload/offdel/offstop · G | ❌ |
+| Offline | `05` · offload/offdel/offstop · G | ✅ `OfflineKarteAbschnitt` nach dem Status (nicht für Beobachter): „Offline verfügbar“, Stand/Fortschritt, Laden/Aktualisieren, Abbrechen, Löschen mit Rückfrage, Hinweis was ohne Netz geht |
 | Reise löschen (Rückfrage) | `18` · pfdel · G | ✅ |
 | Reise verlassen (Rückfrage) | `18` · mleave → leaveAsk · C | ✅ |
 | Einladung annehmen/ablehnen (Reisen-Seite „Anfragen“) | `05` · invacc/invdec · C | ✅ `Reisen/ReisenSeite.swift` Reiter „Anfragen (n)“ (EinladungenModell wie invWatch, ohne Blockierte; „Ja, dabei“/„Warst du dabei?“ bei nachgetragenen Reisen; Schreiben über `ReiseEinladung`) 14.12. |
@@ -138,13 +138,13 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 | Funktion | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
 | Reise als PDF | Bereich: Format A5/A4, Fotos je Tag wenige/viele, Private Notizen mit; **PDF erstellen** (Druckdialog). Nur Reisende. | `05` · pdfOpen · C | ✅ `Rueckblick/ReisePDF` |
-| Offline-Paket | Karte + ÖPNV des Reisegebiets (~300 Kacheln, ~15 MB) laden, Fortschritt, Abbrechen, Löschen; Hinweis, was ohne Netz geht | `05` · offStart/offHTML · G | ❌ |
+| Offline-Paket | Karte + ÖPNV des Reisegebiets (~300 Kacheln, ~15 MB) laden, Fortschritt, Abbrechen, Löschen; Hinweis, was ohne Netz geht | `05` · offStart/offHTML · G | ⚠️ Karte ✅ (MapLibre-Offline-Paket, bis 1500 Kacheln, Zoom 10–16 wie Web); ÖPNV-Linien/Stadtpakete nicht offline (Linienkarte liest PMTiles aus dem Netz) |
 
 ---
 
 ## Fehlliste iPhone (Reisen/Planer) → Thread „Planer und Tagesplan“ bzw. „Wunschliste und Rückblick“
 
-1. **Offline-Paket** (Reiseseite + Einstellungen) – ❌
+1. ~~**Offline-Paket** (Reiseseite + Einstellungen)~~ – Karte ✅ 16.12., ÖPNV offline ❌
 2. **Gelöschte Reisen** wiederherstellen ✅ 13.12.; Reisen-Seite mit Reitern Privat · Gemeinsam · Anfragen · Archiv ✅ 14.12. (Einstieg im Profil ✅ 14.12.); endgültig löschen ✅ 14.12.
 3. Nachtragen: „Mehrere auf einmal“ ✅ 14.12.; Orte aus Datei (Takeout/KML/GPX/CSV) ✅ 14.12.
 4. ~~Flug als Bogen auf der Karte mit Pop-up~~ ✅ 14.12. (`Karte/FlugAufKarte`, Haupt)

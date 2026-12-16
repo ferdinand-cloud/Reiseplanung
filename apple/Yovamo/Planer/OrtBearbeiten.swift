@@ -194,7 +194,13 @@ struct OrtBearbeiten: View {
 
     private var notizFeld: some View {
         VStack(spacing: 6) {
-            InselTitel(text: "Notiz")
+            HStack {
+                InselTitel(text: "Notiz")
+                // Web jp-pv: Sichtbarkeit der Notiz (Haupt-Thread, Karte/InhaltSichtbarkeit.swift)
+                if !(reise.notiz(ort.id) ?? "").isEmpty {
+                    InhaltSichtbarkeit(modell: modell, inhalt: .notiz, ort: ort.id).padding(.trailing, 6).padding(.top, 6)
+                }
+            }
             Insel {
                 TextField("Notiz hinzufügen", text: $notiz, axis: .vertical)
                     .font(.system(size: 15))

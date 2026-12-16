@@ -98,7 +98,12 @@ struct ProfilSeite: View {
             .einstellungenZiele(uid: uid, abmelden: abmelden, kontoLoeschen: { kontoLoeschen = true })
             .navigationDestination(for: ReiseKopf.self) { kopf in
                 ReiseAnsicht(kopf: kopf, uid: uid, vorschau: ProfilVorschau.beispielReise.flatMap { $0.id == kopf.id ? $0 : nil })
+                    .profilReiseMerken(kopf.id)   // Haupt-Thread: LetzteLage
             }
+            .profilReiseMerken(nil)
+            .profilReiseWiederholen(pfad: $pfad, reisen: reisen.reisen)
+            // Hinweis einer neuen Mitteilung angetippt (Haupt-Thread, Web frToast „Ansehen“): Mitteilungen öffnen
+            .onChange(of: MitteilungenModell.shared.oeffnen) { pfad = NavigationPath([MitteilungenZiel()]) }
             .navigationDestination(for: ZieleListeZiel.self) { _ in ZieleSeite() }
             .navigationDestination(for: GeloeschteReisenZiel.self) { _ in ReisenSeite(uid: uid, reisen: reisen, start: .archiv) }
             .navigationDestination(for: FreundeZiel.self) { _ in

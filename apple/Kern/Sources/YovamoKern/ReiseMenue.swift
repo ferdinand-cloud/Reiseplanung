@@ -32,6 +32,31 @@ public enum ReiseMenue {
         return l.jetzt + l.beobachtet.filter(offen) + l.vorbei + l.beobachtet.filter { !offen($0) }
     }
 
+    /// Eine Person in „Freunde unterwegs“: geteilter Standort und/oder laufende Reise, die ich beobachte
+    public struct FreundUnterwegs: Equatable, Sendable, Identifiable {
+        public let uid: String
+        public var position: FreundPosition?
+        public var reise: ReiseKopf?
+        public var id: String { uid }
+    }
+
+    /// Web `tmFriends`: erst Freunde mit sichtbarem Standort, dann Besitzer laufender beobachteter Reisen
+    /// (steht jemand schon da, bekommt er die Reise dazu)
+    public static func freundeUnterwegs(_ positionen: [FreundPosition], _ l: Listen, heute: String) -> [FreundUnterwegs] {
+        var aus: [FreundUnterwegs] = []
+        for p in positionen where !aus.contains(where: { $0.uid == p.uid }) {
+            aus.append(FreundUnterwegs(uid: p.uid, position: p))
+        }
+        for r in l.beobachtet where !r.besitzer.isEmpty && r.status(heute: heute) == .jetzt {
+            if let i = aus.firstIndex(where: { $0.uid == r.besitzer }) {
+                if aus[i].reise == nil { aus[i].reise = r }
+            } else {
+                aus.append(FreundUnterwegs(uid: r.besitzer, reise: r))
+            }
+        }
+        return aus
+    }
+
     /// Web `tmNext`: laufende eigene Reise, sonst die nächste geplante (nur mit Zeitraum)
     public static func naechste(_ l: Listen, heute: String) -> ReiseKopf? {
         let mitDatum = l.jetzt.filter { ReiseKopf.istDatum($0.start) && ReiseKopf.istDatum($0.ende) }

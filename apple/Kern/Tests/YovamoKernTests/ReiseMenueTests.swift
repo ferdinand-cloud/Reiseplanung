@@ -13,6 +13,17 @@ struct ReiseMenueTests {
     }
     let heute = "2026-12-16"
 
+    @Test func freundeUnterwegsWieTmFriends() {
+        let rs = [reise("obs", "2026-12-15", "2026-12-20", beobachter: true), reise("obsAlt", "2024-01-01", "2024-01-02", beobachter: true)]
+        let l = ReiseMenue.listen(rs, uid: "u_me", heute: heute)
+        let p = FreundPosition(uid: "u_y", breite: 1, laenge: 2, genauigkeit: .stadt, stadt: "Porto", um: 0, ablauf: 0)
+        let f = ReiseMenue.freundeUnterwegs([p], l, heute: heute)
+        #expect(f.map(\.uid) == ["u_y", "u_x"])
+        #expect(f[1].reise?.id == "obs" && f[1].position == nil)
+        let mitBeidem = ReiseMenue.freundeUnterwegs([FreundPosition(uid: "u_x", breite: 1, laenge: 2, genauigkeit: .genau, stadt: "", um: 0, ablauf: 0)], l, heute: heute)
+        #expect(mitBeidem.count == 1 && mitBeidem[0].reise?.id == "obs" && mitBeidem[0].position != nil)
+    }
+
     @Test func listenUndAlleWieTmAllIds() {
         let rs = [reise("alt", "2025-05-01", "2025-05-08"), reise("jetzt", "2026-12-14", "2026-12-19"),
                   reise("bald", "2027-01-10", "2027-01-12"), reise("obs", "2026-12-15", "2026-12-20", beobachter: true),

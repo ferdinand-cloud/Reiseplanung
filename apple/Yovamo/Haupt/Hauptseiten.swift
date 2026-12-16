@@ -80,10 +80,12 @@ struct Hauptseiten: View {
             reiter = .karte
         })
         .mitteilungen(uid: uid, email: konto.email, reisen: reisen.reisen)
+        // Hinweis einer neuen Mitteilung angetippt (Web frToast „Ansehen“): ins Profil, dort öffnen sich die Mitteilungen
+        .onChange(of: MitteilungenModell.shared.oeffnen) { reiter = .profil }
         // „Dort weiter, wo ich aufgehört habe“ (Web rp-last): Reiter merken und nach kurzer Pause wieder öffnen
         .onChange(of: phase) { _, p in if p == .background { let r = reiter.rawValue; LetzteLage.merken { $0.reiter = r } } }
         .onAppear {
-            if let r = LetzteLage.lesen()?.reiter.flatMap(Reiter.init(rawValue:)), r != .suche { reiter = r }
+            if let r = LetzteLage.beimStart?.reiter.flatMap(Reiter.init(rawValue:)), r != .suche { reiter = r }
         }
         .task(id: uid) { reisen.starten(uid: uid) }
         .task(id: ProfilLader.shared.profil(uid)) {   // Fotos-Thread: Profilbild für den Reiter

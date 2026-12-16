@@ -11,6 +11,7 @@ struct OrtBlatt: View {
     let tag: String
     @Environment(\.dismiss) private var schliessen
     @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @Environment(\.ansichtStift) private var ansichtStift
     @State private var meldung: String?
     @State private var teilen = false
 
@@ -40,8 +41,18 @@ struct OrtBlatt: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         TaviKnopf(kontext: .ort(ort.name), groesse: 32, mitBlase: false)   // Ortskarte hat keinen Anlass; Popover aus der Leiste sitzt unter iOS 26 falsch
                     }
+                    // Web edPen: in der Ansicht (Karte „Unterwegs“) Stift links neben dem ×, schaltet aufs Planen, die Ortskarte bleibt offen
+                    if let stift = ansichtStift {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { stift() } label: { Image(systemName: "pencil") }
+                                .tint(Farbe.text)
+                                .accessibilityLabel("Bearbeiten")
+                        }
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
+                        // dunkles × wie alle Bereiche (OFFENE-FRAGEN: Glasknopf mit dunklem ×), nicht in App-Farbe
                         Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                            .tint(Farbe.text)
                     }
                     // Name steht groß im Kopf (wie Web) – oben nicht doppelt
                     ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
@@ -67,6 +78,8 @@ struct OrtInhalt: View {
     @State private var meldung: String?
     /// „Am Tag gruppieren“ / „Gruppe am Tag“ (Web `dgpick`): Tag des Orts
     @State private var gruppierenTag: GruppierenTag?
+    @State private var neueGruppeFragen = false
+    @State private var neueGruppe = ""
     @State private var loeschenFragen = false
     /// „Als Hotel übernehmen“ (Web `stay2h` → Unterkunft mit Quell-Ort)
     @State private var alsHotel: UnterkunftWahl?
@@ -75,6 +88,7 @@ struct OrtInhalt: View {
     var imChat: (() -> Void)? = nil
     @Environment(\.dismiss) private var schliessen
     @Environment(ReiseModell.self) private var modell: ReiseModell?
+    @Environment(\.stationBei) private var stationBei
 
     struct GruppierenTag: Identifiable { let id: String }
 
@@ -83,7 +97,9 @@ struct OrtInhalt: View {
     private func tagesGruppe(_ k: String) -> String? {
         aktuell.tagesGruppen(k).first { aktuell.tagesGruppeMitglieder(k, $0).contains(ort.id) }
     }
-    private var bearbeiter: ReiseModell? { modell.flatMap { $0.kannAendern ? $0 : nil } }
+    /// Karte „Unterwegs“ (Web finRO): nur lesen
+    @Environment(\.ansichtStift) private var ansichtStift
+    private var bearbeiter: ReiseModell? { modell.flatMap { $0.kannAendern && ansichtStift == nil ? $0 : nil } }
     private var echterOrt: Bool { ort.art != "hotel" && !ort.istPlatzhalter }
 
     private var koordinate: CLLocationCoordinate2D? {
@@ -105,6 +121,10 @@ struct OrtInhalt: View {
                 HStack(alignment: .top, spacing: 10) {
                     fotoKachel
                     angaben
+                }
+                // ÖPNV in der Nähe (Web stationLine): nur in Ortskarten der Karte, nächste gezeichnete Station
+                if echterOrt, let la = ort.breite, let lo = ort.laenge, let s = stationBei?(la, lo) {
+                    StationZeile(h: s.0, meter: s.1)
                 }
                 if bearbeiter == nil, let n = aktuell.notiz(ort.id) {
                     Insel { Text(n).font(.system(size: 15)).foregroundStyle(Farbe.text).padding(16) }
@@ -137,6 +157,11 @@ struct OrtInhalt: View {
             }
         }
         .rueckfrage($frage, meldung: $meldung, modell: bearbeiter)
+        .alert("Neue Gruppe", isPresented: $neueGruppeFragen) {
+            TextField("z. B. Central Park", text: $neueGruppe)
+            Button("Abbrechen", role: .cancel) {}
+            Button("Anlegen & zuordnen", action: gruppeAnlegen)
+        } message: { Text("Der Ort kommt gleich in die neue Gruppe. Mehrere Gruppen sind möglich.") }
         .sheet(item: $gruppierenTag) { t in
             GruppeAmTagBlatt(reise: aktuell, tag: t.id, gruppe: tagesGruppe(t.id), ausgehend: ort.id) { a in speichern(a) }
         }
@@ -160,6 +185,12 @@ struct OrtInhalt: View {
                 }
             } label: { Label("Nochmal besuchen", systemImage: "arrow.clockwise") }
         }
+        // Web tovia (stopToVia): aus dem Tagesplan nehmen, die Gehroute führt hier vorbei (Wegpunkt der passenden Etappe)
+        if let k, !aktuell.erledigt(ort.id), echterOrt, let la = ort.breite, let lo = ort.laenge {
+            Button { nurAlsWegpunkt(tag: k, lage: Lage(breite: la, laenge: lo)) } label: {
+                Label("Nur als Wegpunkt", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+            }
+        }
         if k == nil, ort.unterortVon == nil {
             let park = aktuell.zurueckgestellt(ort.id)
             Button { speichern(.gemerkt(.zurueckstellen(ort: ort.id, an: !park))) } label: {
@@ -171,6 +202,7 @@ struct OrtInhalt: View {
     /// Menü „Mehr“ › Zuordnen: Als Alternative für … (Platzhalter)
     @ViewBuilder private var zuordnenMenue: some View {
         let ph = aktuell.offenePlatzhalter
+        if ort.art != "hotel" { gruppenMenue }
         if !ph.isEmpty, ort.breite != nil {
             Menu {
                 ForEach(ph, id: \.id) { p in
@@ -190,6 +222,58 @@ struct OrtInhalt: View {
                 Label(ort.kategorie == "hotel" ? "Keine Unterkunft" : "Als Unterkunft vormerken",
                       systemImage: ort.kategorie == "hotel" ? "bed.double.fill" : "bed.double")
             }
+        }
+    }
+
+    /// „Gruppe(n)“ / „Zu Gruppe hinzufügen“ (Web `grppick` › `openGrpPop(ort)`): Gruppen an-/abwählen, „Keine Gruppe“,
+    /// neue Gruppe anlegen und zuordnen. Besuche (`of`) gehören zur Gruppe ihres Orts.
+    @ViewBuilder private var gruppenMenue: some View {
+        let wurzel = ort.unterortVon.flatMap { aktuell.orte[$0] } ?? ort
+        let drin = aktuell.gruppenIds(wurzel)
+        Menu {
+            Button { speichern(.ortGruppe(ort: ort.id, gruppe: "", an: false)) } label: {
+                if drin.isEmpty { Label("Keine Gruppe", systemImage: "checkmark") } else { Text("Keine Gruppe") }
+            }
+            ForEach(aktuell.gruppen) { g in
+                let an = drin.contains(g.id)
+                Button { speichern(.ortGruppe(ort: ort.id, gruppe: g.id, an: !an)) } label: {
+                    let unter = aktuell.gruppeIstOrt(g.id) ? "Ort" : "Thema"
+                    if an { Label("\(g.name) · \(unter)", systemImage: "checkmark") } else { Text("\(g.name) · \(unter)") }
+                }
+            }
+            Divider()
+            Button { neueGruppe = "" ; neueGruppeFragen = true } label: { Label("Neue Gruppe …", systemImage: "plus") }
+        } label: {
+            Label(gruppenTitel(drin), systemImage: "square.stack")
+        }
+    }
+
+    private func gruppenTitel(_ drin: [String]) -> String {
+        if drin.count > 1 { return "Gruppen · \(drin.count)" }
+        if let g = drin.first, let n = aktuell.gruppenName(g) { return "Gruppe · \(n)" }
+        return "Zu Gruppe hinzufügen"
+    }
+
+    /// „Anlegen & zuordnen“ (Web `grpNew` mit Ort): gleichnamige Gruppe wird genutzt, Art wie Web-Standard „Ort“
+    private func gruppeAnlegen() {
+        let n = String(neueGruppe.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+        guard !n.isEmpty, let m = bearbeiter else { return }
+        let id = ReiseBearbeiten.neueId("g"), o = ort.unterortVon ?? ort.id
+        Task {
+            if let f = await m.aendern(.gruppeNeu(id: id, name: n, art: "o")) { meldung = f; return }
+            meldung = await m.aendern(.gruppeZuordnen(orte: [o], name: n, neueGruppe: id))
+        }
+    }
+
+    /// Stopp entfernen (bleibt als gemerkter Ort, nichts wird gelöscht), dann Wegpunkt in die Etappe mit dem kleinsten Umweg
+    private func nurAlsWegpunkt(tag k: String, lage q: Lage) {
+        guard let m = bearbeiter else { return }
+        Task {
+            if let f = await m.aendern(.stoppEntfernen(ort: ort.id)) { meldung = f; return }
+            guard let r = m.reise, let w = r.besteEtappe(fuer: q, tag: k),
+                  let a = WegVorschlaege.pfad(w).first, let b = WegVorschlaege.pfad(w).last else { return }
+            meldung = await m.aendern(.wegpunkte(tag: k, nach: w.nach.id, punkte: Reise.wegpunktEinfuegen(q, in: w.wegpunkte, von: a, nach: b)))
+            if meldung == nil { schliessen() }
         }
     }
 
@@ -249,7 +333,10 @@ struct OrtInhalt: View {
                 inhalt
             }
             if let m = bearbeiter, echterOrt {
+                // Web: Sichtbarkeit leise grau neben der Tag-Kapsel, nicht in App-Farbe
                 SichtbarkeitKnopf(modell: m, ort: ort.unterortVon ?? ort.id)
+                    .font(.system(size: 15))
+                    .tint(Farbe.leise)
             }
             Spacer(minLength: 0)
         }
@@ -408,11 +495,12 @@ struct OrtDetailsInhalt: View {
     let reise: Reise
     let ort: Ort
     var mitNotiz = true
+    @Environment(\.ansichtStift) private var ansichtStift
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     var body: some View {
         VStack(spacing: 12) {
-            if let m = modell, m.kannAendern {
+            if let m = modell, m.kannAendern, ansichtStift == nil {
                 OrtBearbeiten(basis: reise, ort: ort, modell: m)
                 if ort.hatLage && ort.art != "hotel" && !ort.istPlatzhalter && ort.kategorie != "hotel" {
                     // Gemerkt/Rückblick-Thread: merkt im passenden Ziel und verknüpft den Ort (zl)

@@ -18,6 +18,7 @@ struct EtappenMenue: View {
     @State private var quelle: StandortQuelle?
     @State private var ich: Lage?
     @State private var standortGesperrt = false
+    @State private var optionenOffen = false
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
     private var aktuell: Reise { modell?.reise ?? reise }
@@ -25,6 +26,19 @@ struct EtappenMenue: View {
 
     private var gespeichert: Wegart? {
         aktuell.wegart(tag: etappe.tag, nach: etappe.nach.id)
+    }
+
+    /// Routenoptionen der Etappe (`legOpt`)
+    private var optionen: WegOptionen { aktuell.wegOptionen(tag: etappe.tag, nach: etappe.nach.id) }
+
+    /// ✓ auf der Optionen-Seite (`loptSave`): nur der Teil der gezeigten Art wird ersetzt
+    private func optionenSpeichern(_ neu: WegOptionen) {
+        guard kannAendern, let modell else { return }
+        let w = WegOptionen.uebernehmen(alt: optionen, neu: neu, auto: art == .auto)
+        guard w != optionen else { return }
+        let tag = etappe.tag, nach = etappe.nach.id
+        verbindung = nil
+        Task { meldung = await modell.aendern(.wegOptionen(tag: tag, nach: nach, optionen: w)) }
     }
 
     /// Nur Tipps der Person laufen hier durch (nicht das Vorbelegen beim Öffnen)
@@ -49,9 +63,14 @@ struct EtappenMenue: View {
 
     /// ÖPNV ab „Mein Standort“ (Web `lmMe` → `transit(a, b, …)`): Start = eigener Standort, Abfahrt jetzt
     private var verbindungsEtappe: Etappe {
-        guard abStandort, let ich else { return etappe }
+        guard abStandort, let ich else {
+            var e = etappe
+            e.optionen = optionen
+            return e
+        }
         let start = Ort(id: "ich", roh: .objekt(["n": .text("Mein Standort"), "la": .zahl(ich.breite), "lo": .zahl(ich.laenge)]))
-        return Etappe(von: start, nach: etappe.nach, tag: heuteSchluessel(), uhr: nil)
+        return Etappe(von: start, nach: etappe.nach, tag: heuteSchluessel(), uhr: nil,
+                      optionen: WegOptionen(bevorzugt: optionen.bevorzugt))
     }
 
     /// Start „Mein Standort“: Erlaubnis erfragen (nur beim Antippen, Apple 5.1.5), einmal orten, dann aufhören
@@ -104,6 +123,10 @@ struct EtappenMenue: View {
             .padding(.horizontal, 18)
             .padding(.top, 10)
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $optionenOffen) {
+                RoutenOptionenSeite(etappe: etappe, auto: art == .auto, heute: etappe.tag == heuteSchluessel(),
+                                    gespeichert: optionen, speichern: optionenSpeichern)
+            }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -158,6 +181,19 @@ struct EtappenMenue: View {
                         }
                     }
                     .buttonStyle(.plain)
+                }
+                // Web `loptRow`: Routenoptionen bei Auto und ÖPNV, zweite Seite im selben Bereich
+                if (art == .oepnv || art == .auto) && kannAendern {
+                    InselLinie(einzug: 16)
+                    Button { optionenOffen = true } label: {
+                        InselZeile(titel: "Routenoptionen",
+                                   unter: String(optionen.text(auto: art == .auto, heute: etappe.tag == heuteSchluessel())
+                                       .dropFirst("Optionen: ".count))) {
+                            SymbolKreis(symbol: "slider.horizontal.3")
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("routenoptionen")
                 }
             }
             // Web: kein Hinweis für Mitreisende (Tipp auf ein Verkehrsmittel legt es fest); Navigation über den Stopp (eigene Vorschau)

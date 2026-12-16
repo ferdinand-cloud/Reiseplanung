@@ -54,7 +54,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Reise-Karte | Ansehen bzw. Einladung **Annehmen/Ablehnen** | `08j` · chtrip · C | ✅ Knopf Öffnen/Einladung ansehen/Ansehen: Einladung annehmen/ablehnen (`ReiseEinladung`), Momentaufnahme (`ReiseMomentBlatt`), eigene Reise öffnen |
 | Kontakt-Karte | Profil ansehen | `08j` · chct · C | ✅ |
 | PDF-Karte | öffnen, teilen/sichern | `08j` · chdoc/chdocshare · C | ✅ `DokumentKarte` |
-| Geteilte Ankunft | Ziel + Ankunftszeit, aktualisiert sich | `15` · chEtaCard · C | ⚠️ Empfangen ✅ (`AnkunftKarte`, aktualisiert sich über den Horcher); Senden ❌ (eigene Navigation fehlt, 02) |
+| Geteilte Ankunft | Ziel + Ankunftszeit, aktualisiert sich | `15` · chEtaCard · C | ⚠️ Empfangen ✅ (`AnkunftKarte`, aktualisiert sich über den Horcher); Senden ✅ aus der eigenen Navigation (`Navigation/AnkunftTeilen.swift`, 14.12.: Empfänger wählen, `eta {n, at, mode, st}`, wird nachgeführt) |
 | Herunterziehen oben | aktualisieren | `08` · C | ⚠️ Verlauf ist live (Horcher); ganz oben lädt ältere Nachrichten automatisch, kein eigenes Aktualisieren |
 
 ## 5.3 Plus-Panel (+ links neben dem Feld)
@@ -115,7 +115,7 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 3. ~~Suche in der Übersicht auch in Nachrichten (`chopenm`)~~ – ✅ 13.12.
 4. ~~Zahl ungelesener Chats am Reiter~~ ✅ 14.12. (01)
 5. ~~„Mehr“ beim Wischen als Bereich~~ – ✅ 13.12.
-6. Geteilte Ankunft – Anzeige ✅; Senden ❌ (abhängig von eigener Navigation, 02)
+6. ~~Geteilte Ankunft~~ – Anzeige ✅; Senden ✅ (Navigation, 14.12.)
 7. ~~Entwurf je Chat, Nach-unten-Knopf, Herunterziehen~~ – ✅ 13.12.; ~~Tag übernehmen~~ ✅ 13.12.; Orte-Karte ✅
 8. ~~Fixierte Chats per Halten und Ziehen umsortieren~~ – ✅ 13.12. (`draggable`/`dropDestination`, Kern `ChatEinstellen.reihenfolge`)
 9. Nicht gesendete Nachricht erneut senden – ✅ 13.12. (Text; Fotos/Sprache kommen bei Fehler zurück ins Feld)

@@ -3,7 +3,7 @@ import Foundation
 /// Leihrad-Stationen mit Live-Stand (Web 15-blatt-navigation.js cbLoad/gbfsFind/gbfsDiscover/gbfsProbe/cbStat).
 /// Quelle: offener GBFS-Katalog von MobilityData (systems.csv). Er nennt Land und Stadt, aber keine Lage: passende Einträge
 /// werden über Stadtname/Land gefunden und geprüft (Stationen? Fahrräder? Stationen rund ums Ziel?).
-/// Hier nur Stationen; frei abgestellte Räder (free_bike_status/vehicle_status) zeigt die iPhone-App noch nicht.
+/// Dazu frei abgestellte Räder (GBFS 2.x free_bike_status, 3.x vehicle_status) wie Web cbFree: je Rad ein Punkt, nur Fahrräder.
 /// Kommerziell: GBFS-Erlaubnisliste vor dem Start (Lizenzprüfung 12.12.: Lime/Dott nicht gedeckt).
 public enum Leihrad {
     public static let katalog = "https://raw.githubusercontent.com/MobilityData/gbfs/master/systems.csv"
@@ -23,8 +23,13 @@ public enum Leihrad {
         public let anbieter: String
         public let web: String
         public let status: String
-        public init(name: String, anbieter: String, web: String, status: String) {
+        /// Feed der frei abgestellten Räder (leer/nil = keine), Fahrzeugtypen Fahrrad bzw. davon mit Motor
+        public var frei: String?
+        public var radTypen: [String]?
+        public var eTypen: [String]?
+        public init(name: String, anbieter: String, web: String, status: String, frei: String? = nil, radTypen: [String]? = nil, eTypen: [String]? = nil) {
             self.name = name; self.anbieter = anbieter; self.web = web; self.status = status
+            self.frei = frei; self.radTypen = radTypen; self.eTypen = eTypen
         }
     }
 
@@ -41,6 +46,9 @@ public enum Leihrad {
         public var plaetze = -1
         public var inBetrieb = true
         public var bekannt = false
+        /// frei abgestelltes Rad (keine Station, kein Rückgabeplatz)
+        public var frei: Bool?
+        public var istFrei: Bool { frei == true }
         public init(id: String, name: String, breite: Double, laenge: Double, plaetzeGesamt: Int, system: Int) {
             self.id = id; self.name = name; self.breite = breite; self.laenge = laenge; self.plaetzeGesamt = plaetzeGesamt; self.system = system
         }
@@ -200,6 +208,46 @@ public enum Leihrad {
         }
     }
 
+    /// Fahrzeugtypen → (Fahrräder, davon mit Motor); nil = keine Typen-Liste
+    public static func radTypen(_ typen: JSONWert?) -> (alle: [String], e: [String])? {
+        guard let t = typen?["data"]?["vehicle_types"]?.liste else { return nil }
+        let r = t.filter { ($0["form_factor"]?.text ?? "").contains("bicycle") }
+        let e = r.filter { ($0["propulsion_type"]?.text).map { $0 != "human" } ?? false }
+        return (r.compactMap { text($0["vehicle_type_id"]) }, e.compactMap { text($0["vehicle_type_id"]) })
+    }
+
+    /// Frei abgestellte Räder eines Systems rund ums Ziel (Web cbFreeOf/cbFree): nicht reserviert/defekt, ohne Station,
+    /// nur Fahrrad-Typen; höchstens 3000. Je Rad eine „Station“ mit 1 Rad bzw. 1 E-Bike.
+    public static func freieRaeder(_ j: JSONWert, system i: Int, sys: System, la: Double, lo: Double, radius: Double) -> [Station] {
+        let rad = Set(sys.radTypen ?? []), e = Set(sys.eTypen ?? [])
+        let liste = j["data"]?["bikes"]?.liste ?? j["data"]?["vehicles"]?.liste ?? []
+        var aus: [Station] = []
+        for v in liste {
+            guard let b = zahl(v["lat"]), let l = zahl(v["lon"]), b != 0 || l != 0 else { continue }
+            if v["is_reserved"]?.istWahr == true || v["is_disabled"]?.istWahr == true { continue }
+            if let st = text(v["station_id"]), !st.isEmpty { continue }
+            guard let typ = text(v["vehicle_type_id"]), rad.contains(typ) else { continue }
+            guard Geo.entfernung((b, l), (la, lo)) < radius + 4000 else { continue }
+            let istE = e.contains(typ)
+            let id = text(v["bike_id"]) ?? text(v["vehicle_id"]) ?? "\(aus.count)"
+            var s = Station(id: "\(i)~f\(id)", name: "\(sys.name) \(istE ? "E-Bike" : "Fahrrad")",
+                            breite: (b * 1e6).rounded() / 1e6, laenge: (l * 1e6).rounded() / 1e6, plaetzeGesamt: 0, system: i)
+            s.raeder = istE ? 0 : 1
+            s.ebikes = istE ? 1 : 0
+            s.bekannt = true
+            s.frei = true
+            aus.append(s)
+            if aus.count >= 3000 { break }
+        }
+        return aus
+    }
+
+    /// Frei abgestellte Räder eines Systems ersetzen (Web cbFree: alte dieses Systems raus, neue dazu)
+    public static func freieErsetzen(_ neu: [Station], system i: Int, in st: inout [Station]) {
+        st.removeAll { $0.istFrei && $0.system == i }
+        st.append(contentsOf: neu)
+    }
+
     /// Ergebnisse zusammenführen: meiste Stationen zuerst, höchstens 4 Systeme, dasselbe Netz doppelt im Katalog weglassen
     public static func zusammen(_ treffer: [(System, [Station])]) -> ([System], [Station]) {
         var sys: [System] = [], st: [Station] = [], gesehen = Set<String>()
@@ -222,5 +270,53 @@ public enum Leihrad {
         let a = n.replacingOccurrences(of: "\\s+(Bike ?Share|Bikeshare)$", with: "", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: "\\s+(Berlin|Germany|Deutschland)$", with: "", options: [.regularExpression, .caseInsensitive])
         return a.isEmpty ? "Leihrad" : a
+    }
+
+    // MARK: Rad-Etappe mit Leihrad (Web bikeRoute/cbPair/cbNear/cbAvail)
+
+    /// Gehen inkl. Umwegfaktor (Web WALK) und Radfahren (Web BIKE, ca. 15 km/h) in m/s
+    public static let gehen = 1.33 / 1.3
+    public static let radeln = 4.2
+
+    /// Rad holen an `holen` (`hin` m zu Fuß), abgeben an `abgeben`, dann `weg` m zu Fuß
+    public struct Paar: Sendable, Equatable {
+        public let holen: Station
+        public let hin: Double
+        public let abgeben: Station
+        public let weg: Double
+    }
+
+    /// Nächste Station bis `max` m: zum Holen mit Rad (bekannt: mindestens eins), zum Abgeben mit Platz (bekannt: nicht 0)
+    public static func naechste(_ st: [Station], la: Double, lo: Double, holen: Bool, max: Double) -> (Station, Double)? {
+        var best: (Station, Double)?
+        for s in st where s.inBetrieb {
+            if holen && s.bekannt && s.raeder + s.ebikes < 1 { continue }
+            if !holen && (s.istFrei || (s.bekannt && s.plaetze == 0)) { continue }
+            let d = StandortLogik.entfernung(la, lo, s.breite, s.laenge)
+            if d <= max && d < (best?.1 ?? .infinity) { best = (s, d) }
+        }
+        return best
+    }
+
+    /// Web cbPair(a, b, 900): nil, wenn eine Seite fehlt oder beide dieselbe Station sind
+    public static func paar(_ st: [Station], von a: (Double, Double), nach b: (Double, Double), max: Double = 900) -> Paar? {
+        guard let s1 = naechste(st, la: a.0, lo: a.1, holen: true, max: max),
+              let s2 = naechste(st, la: b.0, lo: b.1, holen: false, max: max), s1.0.id != s2.0.id else { return nil }
+        return Paar(holen: s1.0, hin: s1.1, abgeben: s2.0, weg: s2.1)
+    }
+
+    /// Gesamtdauer in s wie Web: hin gehen + 90 s Ausleihen + fahren + 60 s Abgeben + weg gehen
+    public static func dauer(_ p: Paar, fahrt: Double) -> Double {
+        p.hin / gehen + 90 + fahrt / radeln + 60 + p.weg / gehen
+    }
+
+    /// Web cbAvail: „3 Räder (1 E-Bike) · 5 freie Plätze“, ohne Live-Stand „Verfügbarkeit wird geladen …“
+    public static func verfuegbar(_ s: Station) -> String {
+        guard s.bekannt else { return "Verfügbarkeit wird geladen …" }
+        let r = s.raeder + s.ebikes
+        var t = "\(r) " + (r == 1 ? "Rad" : "Räder")
+        if s.ebikes > 0 { t += " (\(s.ebikes) E-Bike" + (s.ebikes == 1 ? "" : "s") + ")" }
+        if s.plaetze >= 0 { t += " · \(s.plaetze) " + (s.plaetze == 1 ? "freier Platz" : "freie Plätze") }
+        return t
     }
 }

@@ -18,6 +18,8 @@ final class LeihradModell {
     private(set) var sucht = false
     @ObservationIgnored private var fuer: String?
     @ObservationIgnored private var holtStatus = false
+    /// Ziel (für frei abgestellte Räder rund ums Ziel)
+    @ObservationIgnored private var mitte: (Double, Double)?
 
     var systemName: String { stand?.systeme.count == 1 ? stand?.systeme.first?.name ?? "Leihrad" : "Leihrad" }
 
@@ -28,6 +30,7 @@ final class LeihradModell {
             return
         }
         fuer = schluessel
+        mitte = (la, lo)
         stand = nil
         statusZeit = nil
         fehler = nil
@@ -54,14 +57,23 @@ final class LeihradModell {
         holtStatus = true
         Task {
             var st = s.stationen
-            var fehlt = 0
+            var fehlt = 0, auftraege = 0
             for (i, sy) in s.systeme.enumerated() {
-                guard let u = URL(string: sy.status), let j = await Self.json(u) else { fehlt += 1; continue }
-                Leihrad.statusAnwenden(j, system: i, auf: &st)
+                if !sy.status.isEmpty {
+                    auftraege += 1
+                    if let u = URL(string: sy.status), let j = await Self.json(u) { Leihrad.statusAnwenden(j, system: i, auf: &st) } else { fehlt += 1 }
+                }
+                // frei abgestellte Räder (Web cbFree)
+                if let ff = sy.frei, !ff.isEmpty, let m = mitte {
+                    auftraege += 1
+                    if let u = URL(string: ff), let j = await Self.json(u) {
+                        Leihrad.freieErsetzen(Leihrad.freieRaeder(j, system: i, sys: sy, la: m.0, lo: m.1, radius: 10_000), system: i, in: &st)
+                    } else { fehlt += 1 }
+                }
             }
             holtStatus = false
             guard stand?.zeit == s.zeit else { return }
-            if fehlt == s.systeme.count {
+            if fehlt == auftraege {
                 fehler = "\(systemName)-Daten gerade nicht erreichbar"
                 return
             }
@@ -105,12 +117,28 @@ final class LeihradModell {
     nonisolated private static func pruefen(_ e: Leihrad.Eintrag, _ i: Int, la: Double, lo: Double) async -> (Leihrad.System, [Leihrad.Station])? {
         guard let u = URL(string: e.adresse), let g = await json(u) else { return nil }
         let f = Leihrad.feeds(g)
-        guard let si = f["station_information"].flatMap(URL.init), let ss = f["station_status"] else { return nil }
-        if let vt = f["vehicle_types"].flatMap(URL.init), !Leihrad.hatRaeder(await json(vt)) { return nil }
-        guard let info = await json(si) else { return nil }
-        let st = Leihrad.stationen(info, system: i, la: la, lo: lo, radius: 10_000)
-        guard st.count >= 3 else { return nil }
-        return (Leihrad.System(name: Leihrad.kurzname(e.name), anbieter: e.name, web: e.web, status: ss), st)
+        // Web gbfsProbe: Stationen (Information + Status) und/oder frei abgestellte Räder (nur mit Fahrzeugtypen, sonst wären es auch Roller)
+        let si = f["station_information"].flatMap(URL.init), ss = f["station_status"]
+        let ff = f["free_bike_status"] ?? f["vehicle_status"]
+        var typen: JSONWert?
+        if let vt = f["vehicle_types"].flatMap(URL.init) { typen = await json(vt) }
+        guard (si != nil && ss != nil) || (ff != nil && typen != nil) else { return nil }
+        if typen != nil, !Leihrad.hatRaeder(typen) { return nil }
+        var st: [Leihrad.Station] = []
+        if let si, let info = await json(si) { st = Leihrad.stationen(info, system: i, la: la, lo: lo, radius: 10_000) }
+        let rt = Leihrad.radTypen(typen)
+        var sys = Leihrad.System(name: Leihrad.kurzname(e.name), anbieter: e.name, web: e.web, status: st.count >= 3 ? ss ?? "" : "",
+                                 frei: ff != nil && !(rt?.alle.isEmpty ?? true) ? ff : nil, radTypen: rt?.alle, eTypen: rt?.e)
+        // frei abgestellte Räder: gibt es rund ums Ziel mindestens drei?
+        if let a = sys.frei {
+            var n = 0
+            if let u = URL(string: a), let j = await json(u) {
+                n = Leihrad.freieRaeder(j, system: i, sys: sys, la: la, lo: lo, radius: 10_000).count
+            }
+            if n < 3 { sys.frei = nil }
+        }
+        guard sys.frei != nil || st.count >= 3 else { return nil }
+        return (sys, st.count >= 3 ? st : [])
     }
 
     nonisolated private static func katalogHolen() async -> [Leihrad.Eintrag]? {
@@ -159,12 +187,16 @@ enum LeihradEbene {
             let p = MLNCircleStyleLayer(identifier: punkt, source: q)
             p.minimumZoomLevel = 12
             p.circleColor = NSExpression(mglJSONObject: ["case", ["==", ["get", "b"], 0], "#9AA3AD", "#0A6CDB"])
-            p.circleRadius = NSExpression(mglJSONObject: ["interpolate", ["linear"], ["zoom"], 12, 3, 15, 6, 17, 9])
+            // frei abgestellte Räder kleiner, ohne Zahl (Web circle-radius je f)
+            p.circleRadius = NSExpression(mglJSONObject: ["interpolate", ["linear"], ["zoom"],
+                                                          12, ["case", ["==", ["get", "f"], 1], 2, 3],
+                                                          15, ["case", ["==", ["get", "f"], 1], 4, 6],
+                                                          17, ["case", ["==", ["get", "f"], 1], 5.5, 9]])
             p.circleStrokeColor = NSExpression(forConstantValue: UIColor.white)
             p.circleStrokeWidth = NSExpression(forConstantValue: 1.5)
             let z = MLNSymbolStyleLayer(identifier: zahl, source: q)
             z.minimumZoomLevel = 15
-            z.predicate = NSPredicate(format: "b >= 0")
+            z.predicate = NSPredicate(format: "b >= 0 AND f == 0")
             z.text = NSExpression(mglJSONObject: ["to-string", ["get", "b"]])
             z.textFontNames = NSExpression(forConstantValue: ["Noto Sans Regular"])
             z.textFontSize = NSExpression(forConstantValue: 10)
@@ -177,7 +209,7 @@ enum LeihradEbene {
         }
         guard let q = stil.source(withIdentifier: quelle) as? MLNShapeSource else { return }
         let fs: [[String: Any]] = (an ? stand?.stationen ?? [] : []).map { s in
-            ["type": "Feature", "properties": ["id": s.id, "b": s.bekannt && s.inBetrieb ? s.raeder + s.ebikes : (s.bekannt ? 0 : -1)],
+            ["type": "Feature", "properties": ["id": s.id, "b": s.bekannt && s.inBetrieb ? s.raeder + s.ebikes : (s.bekannt ? 0 : -1), "f": s.istFrei ? 1 : 0],
              "geometry": ["type": "Point", "coordinates": [s.laenge, s.breite]]]
         }
         if let d = try? JSONSerialization.data(withJSONObject: ["type": "FeatureCollection", "features": fs]),
@@ -204,7 +236,8 @@ struct LeihradBlatt: View {
         let sy = s.flatMap { st in modell.stand?.systeme.indices.contains(st.system) == true ? modell.stand?.systeme[st.system] : nil }
         VStack(alignment: .leading, spacing: 14) {
             BereichKopf(titel: s?.name ?? modell.systemName,
-                        untertitel: s.map { "\(sy?.name ?? "Leihrad") Station" + ($0.plaetzeGesamt > 0 ? " · \($0.plaetzeGesamt) Plätze" : "") })
+                        untertitel: s.map { $0.istFrei ? "\(sy?.name ?? "Leihrad") · frei abgestellt"
+                                                     : "\(sy?.name ?? "Leihrad") Station" + ($0.plaetzeGesamt > 0 ? " · \($0.plaetzeGesamt) Plätze" : "") })
             if let s {
                 HStack(spacing: 12) {
                     feld(s.bekannt ? "\(s.raeder + s.ebikes)" : "–", "Räder", s.ebikes > 0 ? "davon \(s.ebikes) E-Bike\(s.ebikes == 1 ? "" : "s")" : nil,
@@ -253,5 +286,72 @@ struct LeihradBlatt: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+/// Rad-Etappe (Web Tagesplan `lbk`/`cb-leg`): Leihrad holen an der nächsten Station mit Rad, abgeben an der nächsten mit Platz,
+/// je mit Weg zu Fuß und Live-Stand; dazu die Gesamtdauer inkl. Wege zur Station. Lädt das Leihrad-System des nächsten Ziels.
+struct LeihradEtappe: View {
+    let reise: Reise
+    let von: Ort
+    let nach: Ort
+    @State private var modell = LeihradModell.shared
+
+    var body: some View {
+        Group {
+            if let a = lage(von), let b = lage(nach) {
+                if let s = modell.stand {
+                    if s.systeme.isEmpty {
+                        zeile("Kein Leihrad mit Live-Daten in der Nähe", nil)
+                    } else if let p = Leihrad.paar(s.stationen, von: a, nach: b) {
+                        let fahrt = StandortLogik.entfernung(p.holen.breite, p.holen.laenge, p.abgeben.breite, p.abgeben.laenge) * 1.3
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("\(modell.systemName) · ca. \(max(1, Int((Leihrad.dauer(p, fahrt: fahrt) / 60).rounded()))) min inkl. Wege zur Station")
+                                .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.text)
+                            zeile("Rad holen: \(p.holen.name) · \(Self.meter(p.hin)) zu Fuß", Leihrad.verfuegbar(p.holen))
+                            zeile("Rad abgeben: \(p.abgeben.name) · dann \(Self.meter(p.weg)) zu Fuß", Leihrad.verfuegbar(p.abgeben))
+                        }
+                    } else {
+                        zeile("Kein \(modell.systemName) in der Nähe", "keine Station mit freien Rädern bzw. Plätzen bis 900 m")
+                    }
+                } else if modell.sucht {
+                    zeile("Leihrad-Stationen werden geladen …", nil)
+                } else if let f = modell.fehler {
+                    zeile(f, nil)
+                }
+            }
+        }
+        .task(id: "\(von.id)>\(nach.id)") { laden() }
+    }
+
+    private func lage(_ o: Ort) -> (Double, Double)? {
+        guard let la = o.breite, let lo = o.laenge else { return nil }
+        return (la, lo)
+    }
+
+    /// Leihrad-System des Reiseziels, das dem Start am nächsten liegt (wie die Karte: Schlüssel Name|la|lo)
+    private func laden() {
+        guard let a = lage(von) else { return }
+        let ziele = reise.ziele.compactMap { z -> (String, Double, Double)? in
+            guard let la = z.breite, let lo = z.laenge else { return nil }
+            return (z.name, la, lo)
+        }
+        let z = ziele.min { StandortLogik.entfernung(a.0, a.1, $0.1, $0.2) < StandortLogik.entfernung(a.0, a.1, $1.1, $1.2) }
+            ?? (von.name, a.0, a.1)
+        modell.laden(schluessel: "\(z.0)|\(Int(z.1 * 100))|\(Int(z.2 * 100))", name: z.0, la: z.1, lo: z.2)
+    }
+
+    private func zeile(_ t: String, _ klein: String?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Circle().fill(Color(hex: 0x0A6CDB))   // wie die Leihrad-Punkte der Karte.frame(width: 6, height: 6)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(t).font(.system(size: 12.5)).foregroundStyle(Farbe.text)
+                if let klein { Text(klein).font(.system(size: 11.5)).foregroundStyle(Farbe.leise) }
+            }
+        }
+    }
+
+    static func meter(_ m: Double) -> String {
+        m < 1000 ? "\(max(10, Int((m / 10).rounded()) * 10)) m" : String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",")
     }
 }

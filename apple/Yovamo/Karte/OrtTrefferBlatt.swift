@@ -13,6 +13,8 @@ struct OrtTrefferBlatt: View {
     /// nächste gezeichnete Station (Web stationLine); nil für Beobachter oder ohne ÖPNV im Bild
     var station: (Haltestelle, Double)? = nil
     let fertig: (String) -> Void
+    /// Ziel zeigen (Web zopen), wenn der Ort schon in einem Ziel gemerkt ist
+    var zielOeffnen: ((String) -> Void)? = nil
 
     @State private var adresse = ""
     @State private var arbeitet = false
@@ -38,6 +40,12 @@ struct OrtTrefferBlatt: View {
         return mitte.entfernung(lage) > 60_000
     }
 
+    /// Web zFind: Ziel, in dem dieser Ort schon gemerkt ist (gleicher Ort = unter 120 m, gleicher Namenskern)
+    private var gemerktIn: Reise? {
+        let q = JSONWert(beliebig: treffer.placesEintrag)
+        return ZieleModell.shared.ziele.first { z in z.orte.values.contains { GemerktZiele.gleich($0.roh, q) } }
+    }
+
     private var eintrag: JSONWert {
         var e = treffer.placesEintrag
         if treffer.adresse.isEmpty && !adresse.isEmpty { e["addr"] = String(adresse.prefix(120)) }
@@ -54,7 +62,21 @@ struct OrtTrefferBlatt: View {
                 OrtEmpfehlungenInsel(reise: r, name: treffer.name, breite: treffer.breite, laenge: treffer.laenge, ich: modell.ich)
             }
             OrtInfosInsel(name: treffer.name, lage: lage, tag: tag, uhrzeit: nil)
-            if let s = station { stationZeile(s.0, meter: s.1) }
+            if let s = station { StationZeile(h: s.0, meter: s.1) }
+            // Web zgem: schon in einem Ziel gemerkt → Kapsel „Gemerkt in „Ziel““, Tipp zeigt das Ziel
+            if let z = gemerktIn {
+                Button { zielOeffnen?(z.id) } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "bookmark.fill").font(.system(size: 12))
+                        Text("Gemerkt in „\(z.name)“").font(.system(size: 13.5, weight: .medium)).lineLimit(1)
+                    }
+                    .foregroundStyle(Farbe.text)
+                    .padding(.horizontal, 12).frame(height: 32)
+                    .background(Farbe.feld, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(zielOeffnen == nil)
+            }
             HStack(alignment: .top, spacing: 0) {
                 let schreibt = reise != nil && modell.darfSchreiben
                 if treffer.kategorie == "hotel", schreibt {
@@ -100,6 +122,8 @@ struct OrtTrefferBlatt: View {
         .presentationContentInteraction(.scrolls)
         .blattObenMelden()
         .task { if treffer.adresse.isEmpty { await adresseSuchen() } }
+        // Ziele für „Gemerkt in …“ (ein Horcher für die ganze App, startet nur einmal)
+        .task { ZieleModell.shared.starten(uid: modell.ich) }
         .sheet(item: $einplanen) { o in
             if let r = reise {
                 EinplanenBlatt(reise: r, ort: o, start: tag,
@@ -113,39 +137,6 @@ struct OrtTrefferBlatt: View {
                 UnterkunftBlatt(reise: r, entwurf: w.entwurf) { e in Task { await hotelSpeichern(e) } }
             }
         }
-    }
-
-    /// ÖPNV-Zeile wie Web stationLine (zu): Symbol, „ÖPNV · Station · 320 m“, Linien in ihrer Farbe, „Hinlaufen“
-    private func stationZeile(_ h: Haltestelle, meter: Double) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: h.art == "Anleger" ? "ferry" : "tram.fill")
-                .font(.system(size: 13)).foregroundStyle(Farbe.leise)
-                .frame(width: 28, height: 28).background(Farbe.feld, in: Circle())
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(Text("ÖPNV").bold()) · \(h.name) · \(Self.entfernung(meter))")
-                    .font(.system(size: 14.5)).foregroundStyle(Farbe.text).lineLimit(1)
-                if !h.linien.isEmpty {
-                    HStack(spacing: 4) {
-                        ForEach(h.linien.prefix(6), id: \.name) { l in
-                            Text(l.name)
-                                .font(.system(size: 11.5, weight: .semibold))
-                                .foregroundStyle(HaltestelleBlatt.hell(l.farbe) ? Color.black : Color.white)
-                                .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 18)
-                                .background(HaltestelleBlatt.farbe(l.farbe), in: RoundedRectangle(cornerRadius: 4))
-                        }
-                    }
-                }
-            }
-            Spacer(minLength: 4)
-            Button("Hinlaufen") {
-                NavigationModell.shared.vorschau(.init(id: "st|\(h.name)", name: h.name, lage: Lage(breite: h.breite, laenge: h.laenge)), art: .zuFuss)
-            }
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(Farbe.akzent)
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 12).padding(.vertical, 9)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 
     /// Web fmtDist: unter 1 km in 10-m-Schritten, sonst km mit einer Stelle
@@ -256,4 +247,50 @@ struct OrtTrefferBlatt: View {
 private struct TrefferHotel: Identifiable {
     let entwurf: UnterkunftEntwurf
     var id: String { entwurf.neueId }
+}
+
+/// ÖPNV-Zeile wie Web stationLine (zu): Symbol, „ÖPNV · Station · 320 m“, Linien in ihrer Farbe, „Hinlaufen“
+struct StationZeile: View {
+    let h: Haltestelle
+    let meter: Double
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: h.art == "Anleger" ? "ferry" : "tram.fill")
+                .font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                .frame(width: 28, height: 28).background(Farbe.feld, in: Circle())
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(Text("ÖPNV").bold()) · \(h.name) · \(OrtTrefferBlatt.entfernung(meter))")
+                    .font(.system(size: 14.5)).foregroundStyle(Farbe.text).lineLimit(1)
+                if !h.linien.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(h.linien.prefix(6), id: \.name) { l in
+                            Text(l.name)
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(HaltestelleBlatt.hell(l.farbe) ? Color.black : Color.white)
+                                .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 18)
+                                .background(HaltestelleBlatt.farbe(l.farbe), in: RoundedRectangle(cornerRadius: 4))
+                        }
+                    }
+                }
+            }
+            Spacer(minLength: 4)
+            Button("Hinlaufen") {
+                NavigationModell.shared.vorschau(.init(id: "st|\(h.name)", name: h.name, lage: Lage(breite: h.breite, laenge: h.laenge)), art: .zuFuss)
+            }
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(Farbe.akzent)
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+extension OrtTrefferBlatt {
+    /// Tipp auf „Gemerkt in …“ (Web zopen)
+    func zielOeffnen(_ a: @escaping (String) -> Void) -> OrtTrefferBlatt {
+        var k = self
+        k.zielOeffnen = a
+        return k
+    }
 }

@@ -33,6 +33,8 @@ nonisolated struct KartenInhalt: Equatable, Sendable {
         let farbe: UInt32
         let art: LinienArt
         let punkte: [Koord]
+        /// blass zeichnen (Web legSel: nicht gewählte Etappen 0,28)
+        var blass = false
     }
     /// Weitere Orte der Reise (Kartenmenü: Gemerkt, Alle Orte, Besucht): kleiner Punkt, Tagesfarbe bzw. grau
     nonisolated struct Punkt: Equatable, Sendable {
@@ -172,6 +174,9 @@ struct MapLibreKarte: UIViewRepresentable {
     var markenAnsicht: (KartenMarke) -> AnyView = { _ in AnyView(EmptyView()) }
     var stoppGetippt: (String?) -> Void = { _ in }
     var markeGetippt: (KartenMarke) -> Void = { _ in }
+    /// Marke halten und ziehen (Wegpunkte): darf diese Marke gezogen werden, neue Lage nach dem Loslassen
+    var markeZiehbar: (KartenMarke) -> Bool = { _ in false }
+    var markeGezogen: (KartenMarke, Double, Double) -> Void = { _, _, _ in }
     /// Orte der Grundkarte (Cafés, Lokale, Sehenswertes … aus OpenStreetMap) zeigen (Kartenmenü „Cafés, Lokale & Sehenswertes“)
     var orteZeigen = false
     /// Kartenmenü: 3D gesperrt (Kippen mit zwei Fingern aus)
@@ -195,9 +200,13 @@ struct MapLibreKarte: UIViewRepresentable {
     var haltestelleGetippt: (Haltestelle) -> Void = { _ in }
     var leihradGetippt: (String) -> Void = { _ in }
     var bezirkGetippt: (String) -> Void = { _ in }
+    /// Länder als Fläche (Profil-Weltkarte, Web wml/wmlp): bereist grün gefüllt, geplant gestrichelt; nil = aus
+    var laender: KartenLaender?
     var kameraFertig: () -> Void = {}
     /// Leere Karte lange halten (Web lpFire, 750 ms): Lage des Fingers; nil = abgeschaltet (z. B. Welt-Ansicht)
     var langGedrueckt: ((Double, Double) -> Void)?
+    /// Wählmodus (z. B. Wegpunkte setzen, Web viaPick): jeder Tipp auf die Karte liefert nur die Lage, Marken bleiben antippbar
+    var kartenTipp: ((Double, Double) -> Void)?
     /// Eigenen Ort halten (0,3 s) und ziehen (Web mvStart/mvEnd): darf dieser Punkt verschoben werden?
     var kannVerschieben: (String) -> Bool = { _ in false }
     /// Loslassen an neuer Stelle: Punkt-ID, neue Lage, Fingerstelle im Fenster (für „in die Tageslinie ziehen“)
@@ -256,6 +265,7 @@ struct MapLibreKarte: UIViewRepresentable {
         private var oepnvAusGezeigt: Set<String> = []
         private var orteAusGezeigt: Set<String> = []
         private var bezirkeGezeigt: String?
+        private var laenderGezeigt: KartenLaender??
         private var leihradGezeigt: (Leihrad.Stand?, Bool)?
         func linienAbgleichen(_ m: MLNMapView) {
             guard stilFertig, let e = eltern else { return }
@@ -293,6 +303,11 @@ struct MapLibreKarte: UIViewRepresentable {
         @objc func getippt(_ g: UITapGestureRecognizer) {
             guard let m = g.view as? MLNMapView, stilFertig else { return }
             let p = g.location(in: m)
+            if let t = eltern?.kartenTipp {
+                let k = m.convert(p, toCoordinateFrom: m)
+                t(k.latitude, k.longitude)
+                return
+            }
             let r = CGRect(x: p.x - 14, y: p.y - 14, width: 28, height: 28)
             let f = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.stoppKreis, Ebene.punktKreis])
             if f.isEmpty, eltern?.orteZeigen == true,
@@ -430,6 +445,10 @@ struct MapLibreKarte: UIViewRepresentable {
                     BezirkeEbene.abgleichen(stil, stand: e.bezirke, an: e.bezirkeZeigen, hervor: e.bezirkeHervor, unter: namen)
                 }
             }
+            if stilFertig, let e = eltern, let stil = m.style, laenderGezeigt != .some(e.laender) {
+                laenderGezeigt = .some(e.laender)
+                LaenderEbene.abgleichen(stil, laender: e.laender, unter: stil.layers.first { $0 is MLNSymbolStyleLayer }?.identifier)
+            }
             if stilFertig, let e = eltern, let stil = m.style, leihradGezeigt.map({ $0.0 != e.leihrad || $0.1 != e.leihradZeigen }) ?? true {
                 leihradGezeigt = (e.leihrad, e.leihradZeigen)
                 LeihradEbene.abgleichen(stil, stand: e.leihrad, an: e.leihradZeigen)
@@ -474,7 +493,7 @@ struct MapLibreKarte: UIViewRepresentable {
                 l.lineWidth = NSExpression(forConstantValue: breite)
                 l.lineCap = NSExpression(forConstantValue: "round")
                 l.lineJoin = NSExpression(forConstantValue: "round")
-                l.lineOpacity = NSExpression(forConstantValue: deckkraft)
+                l.lineOpacity = NSExpression(mglJSONObject: ["case", ["==", ["get", "blass"], true], deckkraft * 0.28, deckkraft])
                 if let strich { l.lineDashPattern = NSExpression(forConstantValue: strich) }
                 return l
             }
@@ -556,7 +575,7 @@ struct MapLibreKarte: UIViewRepresentable {
             form(i.linien.filter { $0.punkte.count > 1 }.map { l in
                 ["type": "Feature",
                  "geometry": ["type": "LineString", "coordinates": l.punkte.map { [$0.laenge, $0.breite] }],
-                 "properties": ["id": l.id, "farbe": hex(l.farbe), "art": l.art.rawValue]]
+                 "properties": ["id": l.id, "farbe": hex(l.farbe), "art": l.art.rawValue, "blass": l.blass]]
             })
         }
 
@@ -569,6 +588,12 @@ struct MapLibreKarte: UIViewRepresentable {
             if !weg.isEmpty { m.removeAnnotations(Array(weg.values)) }
             for k in weg.keys { markenStand[k] = nil }
             var dazu: [MarkenPunkt] = []
+            // gleiche Kennung, neue Lage (z. B. Wegpunkt nach Löschen eines anderen): Marke versetzen statt stehen lassen
+            for (k, mk) in neu {
+                guard let p = markenStand[k], p.marke?.lage != mk.lage else { continue }
+                p.marke = mk
+                p.coordinate = CLLocationCoordinate2D(latitude: mk.lage.breite, longitude: mk.lage.laenge)
+            }
             for (k, mk) in neu where markenStand[k] == nil {
                 let p = MarkenPunkt()
                 p.marke = mk
@@ -590,6 +615,29 @@ nonisolated final class MarkenPunkt: MLNPointAnnotation {
 /// Hält eine SwiftUI-Ansicht als Anmerkung auf der Karte
 final class MarkenAnsicht: MLNAnnotationView {
     private var host: UIHostingController<AnyView>?
+    /// ziehbare Marke (Wegpunkt, Web Wegpunkt halten und ziehen): neue Lage nach dem Loslassen
+    var gezogen: ((CLLocationCoordinate2D) -> Void)?
+
+    override func setDragState(_ dragState: MLNAnnotationViewDragState, animated: Bool) {
+        super.setDragState(dragState, animated: animated)
+        switch dragState {
+        case .starting:
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            UIView.animate(withDuration: 0.18) { self.transform = CGAffineTransform(scaleX: 1.35, y: 1.35) }
+        case .ending, .canceling:
+            UIView.animate(withDuration: 0.18) { self.transform = .identity }
+            if dragState == .ending, let sv = superview, let m = Self.karte(von: self) {
+                gezogen?(m.convert(center, toCoordinateFrom: sv))
+            }
+        default: break
+        }
+    }
+
+    private static func karte(von v: UIView) -> MLNMapView? {
+        var s = v.superview
+        while let x = s { if let m = x as? MLNMapView { return m }; s = x.superview }
+        return nil
+    }
 
     func setzen(_ v: AnyView) {
         let h: UIHostingController<AnyView>
@@ -622,6 +670,7 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
         ebenenAnlegen(style)
         bezirkeGezeigt = nil
         leihradGezeigt = nil
+        laenderGezeigt = nil
         stilFertig = true
         mindestZoom(mapView)
         anwenden(mapView)
@@ -666,6 +715,13 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
         guard let p = annotation as? MarkenPunkt, let mk = p.marke, let e = eltern else { return nil }
         let v = MarkenAnsicht(annotation: annotation, reuseIdentifier: nil)
         v.setzen(e.markenAnsicht(mk))
+        if e.markeZiehbar(mk) {
+            v.isDraggable = true
+            v.gezogen = { [weak self, weak p] k in
+                guard let p, let mk = p.marke else { return }
+                self?.eltern?.markeGezogen(mk, k.latitude, k.longitude)
+            }
+        }
         return v
     }
 

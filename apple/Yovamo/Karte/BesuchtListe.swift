@@ -55,6 +55,7 @@ struct BesuchtListe: View {
                 ToolbarItem(placement: .topBarLeading) { auswahl(u) }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                        .tint(Farbe.text)
                 }
             }
             .fullScreenCover(item: $galerie) { g in
@@ -75,6 +76,7 @@ struct BesuchtListe: View {
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button(role: .close) { sichtbarOrt = nil } label: { Image(systemName: "xmark") }
+                                .tint(Farbe.text)
                         }
                     }
                 }
