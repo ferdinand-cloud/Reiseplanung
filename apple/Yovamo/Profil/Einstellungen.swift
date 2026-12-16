@@ -423,7 +423,7 @@ struct HilfeEinstellungen: View {
             // Rechtliches wie Web-App (Hilfe und Info › Rechtliches); Pflicht im App Store (docs/STORE.md 1.2, 5.1.1)
             Section("Rechtliches") {
                 Link(destination: Recht.nutzungsbedingungen) { EinstellungsZeile(titel: "Nutzungsbedingungen", symbol: "doc.text") }
-                Link(destination: Recht.datenschutz) { EinstellungsZeile(titel: "Datenschutz", symbol: "hand.raised") }
+                Link(destination: Recht.datenschutz) { EinstellungsZeile(titel: "Datenschutz", symbol: "shield") }
                 Link(destination: Recht.impressum) { EinstellungsZeile(titel: "Impressum und Kontakt", symbol: "info.circle") }
             }
             .foregroundStyle(Farbe.text)
@@ -486,7 +486,9 @@ struct KontoEinstellungen: View {
             }
             if let p = profil, !p.name.isEmpty {
                 Section {
-                    Toggle("Creator-Konto", isOn: Binding(get: { p.creator }, set: { v in Task { await setzen(["creator": v]) } }))
+                    Toggle(isOn: Binding(get: { p.creator }, set: { v in Task { await setzen(["creator": v]) } })) {
+                        EinstellungsZeile(titel: "Creator-Konto", symbol: "star")   // Web: ag-ic star
+                    }
                 } header: {
                     Text("Creator")
                 } footer: {
