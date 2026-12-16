@@ -59,6 +59,23 @@ func profilVorschau(_ name: String) -> AnyView? {
     case "profil":
         ProfilVorschau.einrichten()
         return AnyView(ProfilSeite(uid: ProfilVorschau.ich, reisen: ProfilVorschau.reisen).environment(KontoModell()))
+    case "profil-tipps", "profil-fotos", "profil-welt", "profil-mitmir":
+        // Reiter des eigenen Profils wie web-bilder-profil.mjs (profil-tipps/-fotos/-welt/-mitmir)
+        ProfilVorschau.einrichten()
+        let r: ProfilReiter = name == "profil-tipps" ? .tipps : name == "profil-fotos" ? .fotos : name == "profil-welt" ? .karte : .mitmir
+        return AnyView(ProfilSeite(uid: ProfilVorschau.ich, reisen: ProfilVorschau.reisen, startReiter: r).environment(KontoModell()))
+    case "einst-konto", "einst-priv", "einst-mitt", "einst-app", "einst-daten", "einst-hilfe":
+        // Unterseiten der Einstellungen (Web einst-s-*), als Stapel Einstellungen › Unterseite
+        ProfilVorschau.einrichten()
+        let seite: EinstellungenZiel.Seite = switch name {
+        case "einst-konto": .konto
+        case "einst-priv": .privatsphaere
+        case "einst-mitt": .mitteilungen
+        case "einst-app": .app
+        case "einst-daten": .daten
+        default: .hilfe
+        }
+        return AnyView(EinstellungenVorschauStapel(seite: seite).environment(KontoModell()))
     case "profil-fremd":
         ProfilVorschau.einrichten()
         return AnyView(NavigationStack { FremdesProfil(uid: "u_anna", ich: ProfilVorschau.ich) }.environment(KontoModell()))
@@ -73,6 +90,16 @@ func profilVorschau(_ name: String) -> AnyView? {
         }.environment(KontoModell()))
     case "profil-mitteilungen":
         ProfilVorschau.einrichten()
+        // gleiche Liste wie tests/vergleich/web-bilder-profil.mjs (Gefällt mir, Kommentar, Freund)
+        #if DEBUG
+        let jetzt = Date().timeIntervalSince1970 * 1000
+        MitteilungenModell.shared.vorschau([
+            Mitteilung(id: "nt_a", art: .like, von: "u_anna", rest: " gefällt dein Foto", at: jetzt, reise: "t_test", ort: "p4", foto: "ph_a"),
+            Mitteilung(id: "nt_b", art: .comment, von: "u_anna", rest: " hat kommentiert", sub: "Schön!", at: jetzt - 1000, reise: "t_test", ort: "p4"),
+            Mitteilung(id: "nt_c", art: .friend, von: "u_ludwig", rest: " möchte dir folgen", at: jetzt - 2000),
+            Mitteilung(id: "nt_d", art: .comment, von: "u_clara", rest: " hat kommentiert", sub: "Wann wart ihr dort?", at: jetzt - 30 * 3_600_000, reise: "t_test", ort: "p5", gelesen: true),
+        ])
+        #endif
         return AnyView(NavigationStack {
             Color.clear.navigationDestination(isPresented: .constant(true)) { MitteilungenSeite(uid: ProfilVorschau.ich) }
         })
@@ -120,3 +147,15 @@ func profilVorschau(_ name: String) -> AnyView? {
 #Preview("Entdecken") { profilVorschau("entdecken") ?? AnyView(Text("fehlt")) }
 #Preview("Konto erstellen") { profilVorschau("konto-erstellen") ?? AnyView(Text("fehlt")) }
 #Preview("Passwort vergessen") { profilVorschau("passwort-vergessen") ?? AnyView(Text("fehlt")) }
+
+/// Vorschau: Einstellungen mit geöffneter Unterseite (Zurück führt auf die Einstellungen)
+private struct EinstellungenVorschauStapel: View {
+    @State var pfad: [EinstellungenZiel]
+    init(seite: EinstellungenZiel.Seite) { _pfad = State(initialValue: [EinstellungenZiel(seite: seite)]) }
+    var body: some View {
+        NavigationStack(path: $pfad) {
+            EinstellungenSeite(uid: ProfilVorschau.ich, abmelden: {})
+                .einstellungenZiele(uid: ProfilVorschau.ich, abmelden: {}, kontoLoeschen: {})
+        }
+    }
+}

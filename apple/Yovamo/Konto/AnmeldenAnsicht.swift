@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Anmeldung. „Vergessen?“ und „Konto erstellen“ öffnen Bereiche von unten (Konto/KontoErstellen.swift,
 /// Fotos-Thread, docs/funktionen/01 1.2–1.4). Aufbau wie #gate der Web-App, Bild aus dem Web gerendert (Assets anmelde-bild).
@@ -17,31 +18,42 @@ struct AnmeldenAnsicht: View {
             VStack(spacing: 0) {
                 // Aufbau wie das Anmeldefenster der Web-App (#gate): Bild mit Kartenhintergrund, Logo, Name, Untertitel,
                 // eine Insel mit beiden Feldern, Hauptaktion, „Konto erstellen“. Mit Tastatur weicht das Bild (giFit).
-                if feld == nil {
-                    Image("anmelde-bild")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, -20)   // volle Breite trotz Rand der Spalte
-                        .accessibilityHidden(true)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-                Image("logo-start")
+                // Wie .gi-bgd: das Bild läuft nach unten weich in den Grund aus (Maske), oben setzt sich seine Farbe
+                // unter der Statusleiste fort (Hintergrund unten). Mit Tastatur bleibt es stehen und wird nur kleiner (gi-kb).
+                Image("anmelde-bild")
                     .resizable()
-                    .frame(width: 68, height: 68)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
-                    .padding(.top, feld == nil ? 4 : 40)
-                Text("Yovamo")
-                    .font(.system(size: 30, weight: .semibold))
-                    .foregroundStyle(Farbe.text)
-                    .padding(.top, 12)
-                Text("Planen, empfehlen, bewerten – mit Freunden.")
-                    .font(.system(size: 15))
-                    .foregroundStyle(Farbe.leise)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 4)
-                    .padding(.bottom, 22)
+                    .aspectRatio(contentMode: feld == nil ? .fit : .fill)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: feld == nil ? nil : 120)
+                    .clipped()
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.72),
+                                                 .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                    .padding(.horizontal, -20)   // volle Breite trotz Rand der Spalte
+                    .accessibilityHidden(true)
+                // Logo + Name: ohne Tastatur untereinander, mit Tastatur als Zeile links (wie #gate.gi-kb)
+                let kopf = feld == nil ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+                kopf {
+                    Image("logo-start")
+                        .resizable()
+                        .frame(width: feld == nil ? 68 : 44, height: feld == nil ? 68 : 44)
+                        .clipShape(RoundedRectangle(cornerRadius: feld == nil ? 19 : 12, style: .continuous))
+                        .shadow(color: Color(red: 79 / 255, green: 116 / 255, blue: 150 / 255).opacity(0.28), radius: 11, y: 8)
+                    Text("Yovamo")
+                        .font(.system(size: feld == nil ? 28 : 22, weight: .semibold))
+                        .foregroundStyle(Farbe.text)
+                    if feld != nil { Spacer(minLength: 0) }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, feld == nil ? 8 : 12)
+                if feld == nil {
+                    Text("Planen, empfehlen, bewerten – mit Freunden.")
+                        .font(.system(size: 14.5))
+                        .foregroundStyle(Farbe.leise)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 4)
+                        .transition(.opacity)
+                }
+                Color.clear.frame(height: feld == nil ? 20 : 14)
 
                 VStack(spacing: 0) {
                     HStack(spacing: 12) {
@@ -90,7 +102,8 @@ struct AnmeldenAnsicht: View {
                     .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .buttonStyle(.glassProminent)
-                .disabled(email.isEmpty || passwort.isEmpty || konto.arbeitet)
+                .tint(Farbe.akzent)   // wie die Web-App immer blau; leere Felder meldet das Absenden (acctCreds)
+                .disabled(konto.arbeitet)
                 .padding(.top, 16)
 
                 HStack(spacing: 4) {
@@ -107,6 +120,10 @@ struct AnmeldenAnsicht: View {
             .animation(.smooth(duration: 0.35), value: feld == nil)
         }
         .scrollDismissesKeyboard(.interactively)
+        .background(alignment: .top) {
+            // Farbe der Bildoberkante unter der Statusleiste (Bild beginnt wie in der Web-App erst unter ihr)
+            Self.bildOben.frame(height: 0).ignoresSafeArea(edges: .top)
+        }
         .background(Color("StartGrund").ignoresSafeArea())
         .sheet(isPresented: $vergessen) {
             PasswortVergessenBereich(email: email.trimmingCharacters(in: .whitespaces)) { m in
@@ -118,8 +135,18 @@ struct AnmeldenAnsicht: View {
         }
     }
 
+    /// Oberkante von anmelde-bild (hell/dunkel), links → rechts, ausgemessen aus den Assets
+    static let bildOben = LinearGradient(colors: [
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 53 / 255, green: 68 / 255, blue: 73 / 255, alpha: 1) : UIColor(red: 200 / 255, green: 215 / 255, blue: 216 / 255, alpha: 1) }),
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 52 / 255, green: 63 / 255, blue: 82 / 255, alpha: 1) : UIColor(red: 199 / 255, green: 210 / 255, blue: 226 / 255, alpha: 1) }),
+    ], startPoint: .leading, endPoint: .trailing)
+
     private func absenden() {
-        guard !email.isEmpty, !passwort.isEmpty else { return }
+        guard !email.isEmpty, !passwort.isEmpty else {
+            konto.fehler = "Bitte E-Mail und Passwort eingeben."   // wie die Web-App
+            feld = email.isEmpty ? .email : .passwort
+            return
+        }
         feld = nil
         Task { await konto.anmelden(email: email, passwort: passwort) }
     }

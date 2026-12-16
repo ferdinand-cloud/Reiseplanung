@@ -1260,3 +1260,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: (1) `#sheet` ließ sich nur am Griff ziehen, nicht aus dem Inhalt. (2) `15c-wegwischen.js` übernahm erst ab 8 px und ließ die ersten touchmove durch; iOS-Safari beginnt dann das Scrollen/Federn und liefert alle weiteren touchmove mit `cancelable=false`.
 - Lösung: Ziehen aus dem Inhalt für `#sheet` (wie Apple Karten/UISheetPresentationController), erster touchmove nach unten bei Inhalt oben wird abgefangen; Schwung verfällt nach 90 ms Stillstand. Übergabe mitten im Scrollen geht in Safari nicht (neu ansetzen).
 - Test: „Bereich von unten mit scrollbarem Inhalt …“.
+
+## 16.12.2026 – iPhone-App: Zurück aus Profil-Unterseiten braucht zwei Schritte bzw. springt doppelt (Profil, Einstellungen, fremdes Profil)
+- Symptom (Ferdinand allgemein für die iPhone-App: „man kommt noch mal hinein und erst dann wieder raus“): Gefahr in jedem Stapel mit Pfad, in dem Wert-Links und Ansichts-Links gemischt sind.
+- Ursache (Apple-Doku `NavigationStack`, Hinweis des Planer-Threads): Wird ein Wert gepusht, während ein Ansichts-Link (`NavigationLink { Ziel } label:`) auf dem Stapel liegt, entfernt SwiftUI alle Ansichts-Ziele; `navigationDestination(isPresented:)` neben einem Pfad-Stapel verhält sich ähnlich. Im Profil: Einstellungen › App und Karte › Offline/Gerätezugriff, Hilfe › Feedback/Eingang, Privatsphäre › Story-Archiv, fremdes Profil › Nachricht und Plus › Story waren Ansichts-Links bzw. isPresented.
+- Lösung: nur Wert-Links (`EinstellungenZiel` mit neuen Seiten, `ZweierChatZiel` in `profilZiele`, `StoryNeuZiel` im Profil-Pfad). Prüfung im Simulator-Lauf der Action; am iPhone zu testen.

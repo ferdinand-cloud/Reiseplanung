@@ -14,7 +14,8 @@ import YovamoKern
 // teilen, Auffindbar (hide), Wer dir schreiben/dich einladen darf (pv.msg/pv.inv), Chats (ChatPrivatsphaere), Blockiert.
 
 nonisolated struct EinstellungenZiel: Hashable {
-    enum Seite: Hashable { case haupt, konto, privatsphaere, benutzername, passwort, blockiert, mitteilungen, app, daten, hilfe }
+    enum Seite: Hashable { case haupt, konto, privatsphaere, benutzername, passwort, blockiert, mitteilungen, app, daten, hilfe,
+                            speicher, geraete, feedback, eingangFeedback, eingangMeldungen, storyArchiv }
     var seite: Seite = .haupt
 }
 
@@ -47,6 +48,12 @@ extension View {
             case .app: AppEinstellungen()
             case .daten: DatenEinstellungen(uid: uid)
             case .hilfe: HilfeEinstellungen(uid: uid)
+            case .speicher: SpeicherEinstellungen()
+            case .geraete: GeraeteZugriff()
+            case .feedback: FeedbackSeite()
+            case .eingangFeedback: EingangSeite(art: .feedback)
+            case .eingangMeldungen: EingangSeite(art: .meldungen)
+            case .storyArchiv: StoryArchiv(ich: uid) // Teilen-Thread
             }
         }
     }
@@ -126,6 +133,9 @@ struct EinstellungsZeile: View {
 // MARK: Mitteilungen, App und Karte, Daten, Hilfe und Info (wie accSubHTML s-mitt/s-app/s-daten/s-hilfe)
 
 struct MitteilungenEinstellungen: View {
+    @State private var offeneArt: MitteilungsArt?
+    @State private var stand = 0   // zeichnet die Liste nach dem Umschalten neu (Stand steht in UserDefaults)
+
     var body: some View {
         List {
             Section("Push") {
@@ -135,10 +145,36 @@ struct MitteilungenEinstellungen: View {
                         .foregroundStyle(Farbe.text)
                 }
             }
+            // wie Web „Was du bekommst“ (ntKindsHTML): in der Liste nichts zum Umschalten, rechts nur der Stand,
+            // Tipp öffnet je Art einen Bereich von unten mit dem Schalter (ntkRender)
+            Section {
+                ForEach(MitteilungsArt.alle) { a in
+                    Button { offeneArt = a } label: {
+                        HStack(spacing: 10) {
+                            EinstellungsZeile(titel: a.name, symbol: a.symbol)
+                            Spacer(minLength: 4)
+                            if !a.nurPush {
+                                Image(systemName: a.an ? "iphone" : "iphone.slash")
+                                    .font(.system(size: 14))
+                                    .foregroundStyle(a.an ? Farbe.akzent : Farbe.leise)
+                            }
+                            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(.tertiary)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(a.name): \(a.nurPush ? "nur als Push" : a.an ? "Hinweis in der App" : "Aus")")
+                }
+            } header: {
+                Text("Was du bekommst")
+            } footer: {
+                Text("Handy = Hinweis in der App. Tippe auf eine Art, um sie zu ändern. Unter „Mitteilungen“ im Profil steht alles weiterhin.")
+            }
+            .id(stand)
             Section {
                 NavigationLink(value: MitteilungenZiel()) { EinstellungsZeile(titel: "Alle Mitteilungen", symbol: "bell") }
             } footer: {
-                Text("Unter „Mitteilungen“ im Profil steht alles weiterhin. Stumm schaltest du einen Chat im Chat über den Namen oben.")
+                Text("Stumm schaltest du einen Chat im Chat über den Namen oben.")
             }
             Section {
                 EinstellungsZeile(titel: "Reise-Erinnerungen", symbol: "calendar", unter: "Noch nicht verfügbar")
@@ -146,15 +182,94 @@ struct MitteilungenEinstellungen: View {
             }
         }
         .navigationTitle("Mitteilungen")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
+        .sheet(item: $offeneArt, onDismiss: { stand += 1 }) { a in MitteilungsArtBlatt(art: a) }
+    }
+}
+
+/// Mitteilungen je Art (Web NTK, localStorage rp-ntoff): Aus = kein Hinweis oben, der Eintrag bleibt in der Liste
+nonisolated struct MitteilungsArt: Identifiable, Hashable {
+    let id: String
+    let symbol: String
+    let name: String
+    let enthaelt: String
+    /// nur Push, kein Hinweis in der App (Web NTNOAPP)
+    var nurPush: Bool { id == "reise" }
+
+    static let alle: [MitteilungsArt] = [
+        .init(id: "chat", symbol: "bubble.left", name: "Chat-Nachrichten", enthaelt: "Neue Nachrichten in Chats und Reisechats"),
+        .init(id: "cmt", symbol: "text.bubble", name: "Kommentare und Erwähnungen", enthaelt: "Erwähnungen, Antworten, Kommentare zu deinem Foto und Kommentare in deinen Reisen."),
+        .init(id: "like", symbol: "heart", name: "Gefällt mir", enthaelt: "Herzen für dein Foto oder deinen Kommentar."),
+        .init(id: "friend", symbol: "person.2", name: "Freunde und Abos", enthaelt: "Neue Freunde, Anfragen, Abos"),
+        .init(id: "trip", symbol: "airplane", name: "Reisen", enthaelt: "Einladungen, neue Mitreisende und Beobachter, Anfragen zum Mitverfolgen."),
+        .init(id: "plan", symbol: "airplane", name: "Reisepläne und Tipps", enthaelt: "Angekündigte Reisen von Freunden und Tipps für deine Reisen."),
+        .init(id: "tag", symbol: "tag", name: "Markierungen", enthaelt: "Wenn dich jemand auf einem Foto oder in einer Story markiert"),
+        .init(id: "reise", symbol: "eye", name: "Reisen, denen du folgst", enthaelt: "Losgereist, Tagesrückblick am Abend, wieder zurück"),
+    ]
+
+    private static let schluessel = "mitteilungen.aus"
+    private static var aus: Set<String> { Set((UserDefaults.standard.string(forKey: schluessel) ?? "").split(separator: ",").map(String.init)) }
+    /// Hinweis in der App an? (Web ntOn)
+    static func an(_ id: String) -> Bool { !aus.contains(id) }
+    var an: Bool { Self.an(id) }
+    static func setzen(_ id: String, an: Bool) {
+        var a = aus
+        if an { a.remove(id) } else { a.insert(id) }
+        UserDefaults.standard.set(a.sorted().joined(separator: ","), forKey: schluessel)
+    }
+}
+
+/// Bereich von unten je Art (Web #ntkPop): Schalter „Hinweis in der App“, Push mit dem Apple-Konto, was dazugehört
+struct MitteilungsArtBlatt: View {
+    let art: MitteilungsArt
+    @State private var an = true
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BereichKopf(titel: art.name)
+            List {
+                Section {
+                    if !art.nurPush {
+                        Toggle(isOn: Binding(get: { an }, set: { an = $0; MitteilungsArt.setzen(art.id, an: $0) })) {
+                            EinstellungsZeile(titel: "Hinweis in der App", symbol: "iphone", unter: "Oben, solange Yovamo offen ist")
+                        }
+                    }
+                    EinstellungsZeile(titel: "Push aufs iPhone", symbol: "bell", unter: "Noch nicht verfügbar")
+                        .opacity(0.55)
+                } footer: {
+                    Text(art.enthaelt)
+                }
+            }
+            .scrollContentBackground(.hidden)
+        }
+        .bereich()
+        .onAppear { an = art.an }
     }
 }
 
 struct AppEinstellungen: View {
     @AppStorage("entdecken.quelle") private var quelle = EntdeckenListe.Quelle.alle.rawValue
+    @AppStorage(Erscheinungsbild.schluessel) private var erscheinung = ""
 
     var body: some View {
+        // Reihenfolge wie Web s-app: Erscheinungsbild · Offline und Speicher · Gerätezugriff, dann „Was du siehst“
         List {
+            Section {
+                Picker(selection: $erscheinung) {
+                    Text("Auto").tag("")
+                    Text("Hell").tag("hell")
+                    Text("Dunkel").tag("dunkel")
+                } label: { EinstellungsZeile(titel: "Erscheinungsbild", symbol: "sun.max") }
+                // Web: s-off „Offline und Speicher“, s-geraet „Gerätezugriff“
+                NavigationLink(value: EinstellungenZiel(seite: .speicher)) {
+                    EinstellungsZeile(titel: "Offline und Speicher", symbol: "arrow.down.circle", unter: "Offline-Karten, Stadtpakete, Zwischenspeicher")
+                }
+                NavigationLink(value: EinstellungenZiel(seite: .geraete)) {
+                    EinstellungsZeile(titel: "Gerätezugriff", symbol: "iphone", unter: "Standort, Kamera, Fotos, Mikrofon")
+                }
+            } footer: {
+                Text("Auto folgt dem iPhone. Sprache richtet sich nach den iPhone-Einstellungen.")
+            }
             Section("Was du siehst") {
                 Picker(selection: $quelle) {
                     Text("Abos").tag(EntdeckenListe.Quelle.abos.rawValue)
@@ -162,21 +277,26 @@ struct AppEinstellungen: View {
                     Text("Alle").tag(EntdeckenListe.Quelle.alle.rawValue)
                 } label: { EinstellungsZeile(titel: "Entdecken zeigt", symbol: "globe") }
             }
-            Section {
-                // Web: s-off „Offline und Speicher“, s-geraet „Gerätezugriff“
-                NavigationLink { SpeicherEinstellungen() } label: {
-                    EinstellungsZeile(titel: "Offline und Speicher", symbol: "arrow.down.circle", unter: "Offline-Karten, Stadtpakete, Zwischenspeicher")
-                }
-                NavigationLink { GeraeteZugriff() } label: {
-                    EinstellungsZeile(titel: "Gerätezugriff", symbol: "iphone", unter: "Standort, Kamera, Fotos, Mikrofon")
-                }
-            } footer: {
-                Text("Erscheinungsbild und Sprache richten sich nach den iPhone-Einstellungen.")
-            }
         }
         .navigationTitle("App und Karte")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
     }
+}
+
+/// Erscheinungsbild wie Web „Auto · Hell · Dunkel“ (rp-theme): gilt für das ganze Fenster (Wurzel in YovamoApp)
+enum Erscheinungsbild {
+    static let schluessel = "app.erscheinung"
+    struct Modifier: ViewModifier {
+        @AppStorage(Erscheinungsbild.schluessel) private var wahl = ""
+        func body(content: Content) -> some View {
+            content.preferredColorScheme(wahl == "hell" ? .light : wahl == "dunkel" ? .dark : nil)
+        }
+    }
+}
+
+extension View {
+    /// Fotos/Profil-Thread: Einstellung „Erscheinungsbild“ (App und Karte)
+    func erscheinungsbild() -> some View { modifier(Erscheinungsbild.Modifier()) }
 }
 
 struct DatenEinstellungen: View {
@@ -191,7 +311,7 @@ struct DatenEinstellungen: View {
             }
         }
         .navigationTitle("Daten")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
     }
 }
 
@@ -206,15 +326,15 @@ struct HilfeEinstellungen: View {
         List {
             Section {
                 // Web: s-fb „Hilfe und Feedback“ (fbFormHTML)
-                NavigationLink { FeedbackSeite() } label: {
+                NavigationLink(value: EinstellungenZiel(seite: .feedback)) {
                     EinstellungsZeile(titel: "Hilfe und Feedback", symbol: "questionmark.bubble", unter: "Frage, Fehler oder Idee schicken")
                 }
                 // nur für den Verwalter (keyAdmin), Verwaltung.swift
                 if Verwaltung.istVerwalter(uid) {
-                    NavigationLink { EingangSeite(art: .feedback) } label: {
+                    NavigationLink(value: EinstellungenZiel(seite: .eingangFeedback)) {
                         EinstellungsZeile(titel: "Eingegangenes Feedback", symbol: "envelope", unter: "Nur für dich sichtbar")
                     }
-                    NavigationLink { EingangSeite(art: .meldungen) } label: {
+                    NavigationLink(value: EinstellungenZiel(seite: .eingangMeldungen)) {
                         EinstellungsZeile(titel: "Meldungen", symbol: "flag", unter: "Gemeldete Inhalte und Personen, binnen 24 Std. prüfen")
                     }
                 }
@@ -231,7 +351,7 @@ struct HilfeEinstellungen: View {
             }
         }
         .navigationTitle("Hilfe und Info")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
     }
 }
 
@@ -246,6 +366,7 @@ struct KontoEinstellungen: View {
     @State private var waehlen = false
     @State private var arbeitet = false
     @State private var fehler: String?
+    @State private var entfernenFrage = false
 
     private var profil: Profil? { ProfilLader.shared.profil(uid) }
 
@@ -272,11 +393,15 @@ struct KontoEinstellungen: View {
                 .listRowBackground(Color.clear)
             }
             Section {
+                // wie Web s-konto: Zeilen mit Symbol, Wert als Unterzeile
                 NavigationLink(value: EinstellungenZiel(seite: .benutzername)) {
-                    LabeledContent("Benutzername", value: (profil?.name).map { $0.isEmpty ? "Noch keiner" : "@\($0)" } ?? "Noch keiner")
+                    EinstellungsZeile(titel: "Benutzername", symbol: "person",
+                                      unter: (profil?.name).flatMap { $0.isEmpty ? nil : "@\($0)" } ?? "Noch keiner – jetzt festlegen")
                 }
-                LabeledContent("E-Mail", value: konto.email ?? "")
-                NavigationLink("Passwort ändern", value: EinstellungenZiel(seite: .passwort))
+                EinstellungsZeile(titel: "E-Mail", symbol: "envelope", unter: konto.email ?? "")
+                NavigationLink(value: EinstellungenZiel(seite: .passwort)) {
+                    EinstellungsZeile(titel: "Passwort ändern", symbol: "lock")
+                }
             }
             if let p = profil, !p.name.isEmpty {
                 Section {
@@ -296,10 +421,15 @@ struct KontoEinstellungen: View {
             }
         }
         .navigationTitle("Konto")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .photosPicker(isPresented: $waehlen, selection: $auswahl, matching: .images)
         .confirmationDialog("Profilbild", isPresented: $bildFrage) {
             Button("Anderes Bild wählen") { waehlen = true }
+            Button("Entfernen", role: .destructive) { entfernenFrage = true }
+        }
+        // wie avMenu: Entfernen mit eigener Rückfrage
+        .alert("Profilbild entfernen?", isPresented: $entfernenFrage) {
+            Button("Abbrechen", role: .cancel) {}
             Button("Entfernen", role: .destructive) { Task { await bildEntfernen() } }
         }
         .onChange(of: auswahl) { _, neu in
@@ -396,7 +526,7 @@ struct BenutzernameSeite: View {
             }
         }
         .navigationTitle("Benutzername")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .safeAreaInset(edge: .bottom) {
             HauptAktion(titel: "Speichern") { Task { await speichern() } }
                 .disabled(arbeitet)
@@ -469,7 +599,7 @@ struct PasswortSeite: View {
             }
         }
         .navigationTitle("Passwort ändern")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .safeAreaInset(edge: .bottom) {
             HauptAktion(titel: "Passwort ändern") { Task { await aendern() } }
                 .disabled(arbeitet)
@@ -521,12 +651,16 @@ struct PrivatsphaereEinstellungen: View {
 
     var body: some View {
         List {
-            Section("Stories") {
+            Section {
                 Picker("Stories sichtbar", selection: Binding(get: { storyStunden }, set: { storyDauer($0) })) {
                     Text("24 h").tag(24)
                     Text("48 h").tag(48)
                 }
-                NavigationLink { StoryArchiv(ich: uid) } label: { Label("Story-Archiv", systemImage: "archivebox") } // Teilen-Thread
+                NavigationLink(value: EinstellungenZiel(seite: .storyArchiv)) { Label("Story-Archiv", systemImage: "archivebox") } // Teilen-Thread; Wert-Link (Stapel mit Pfad, FALLEN 9)
+            } header: {
+                Text("Stories")
+            } footer: {
+                Text("Abgelaufene Stories, nur für dich")
             }
             Section {
                 Picker("Neues startet als", selection: Binding(get: { neuPrivat }, set: { neuPrivat = $0; GeraeteEinstellung.neuPrivat = $0 })) {
@@ -540,10 +674,18 @@ struct PrivatsphaereEinstellungen: View {
                             .font(.footnote).foregroundStyle(Farbe.leise)
                     }
                 }
+                // wie locshareset: Standort mit Mitreisenden/Beobachtern während laufender gemeinsamer Reisen; aus = Privatsphäre-Modus
+                Toggle(isOn: Binding(get: { !MitreisendeStandort.shared.geist }, set: { MitreisendeStandort.shared.geistSetzen(!$0) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Standort teilen")
+                        Text("Nur während einer laufenden gemeinsamen Reise, mit Mitreisenden und Beobachtern. Aus = Privatsphäre-Modus.")
+                            .font(.footnote).foregroundStyle(Farbe.leise)
+                    }
+                }
                 Toggle(isOn: Binding(get: { !(profil?.versteckt ?? false) }, set: { v in Task { await setzen(["hide": !v]) } })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("In der Suche auffindbar")
-                        Text("Aus: Nur Freunde finden dich über deinen Namen.").font(.footnote).foregroundStyle(Farbe.leise)
+                        Text("Andere finden dich über deinen Benutzernamen. Aus: nur noch über deinen Einladungslink; Freunde sehen dich weiter.").font(.footnote).foregroundStyle(Farbe.leise)
                     }
                 }
             } header: {
@@ -569,7 +711,7 @@ struct PrivatsphaereEinstellungen: View {
             if let fehler { Section { Text(fehler).foregroundStyle(Farbe.loeschen) } }
         }
         .navigationTitle("Privatsphäre")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .task {
             let lokal = UserDefaults.standard.integer(forKey: "rp-stdur-\(uid)")
             storyStunden = lokal == 24 ? 24 : 48
@@ -634,6 +776,6 @@ struct BlockiertSeite: View {
             }
         }
         .navigationTitle("Blockiert")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
     }
 }

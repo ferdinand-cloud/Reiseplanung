@@ -13,6 +13,8 @@ nonisolated struct StoryBild: Identifiable, Hashable {
     var text: String?
     var ort: String?
     var um: Double = 0
+    /// Ablauf (exp, ms) – eigene Story zeigt „noch n Std.“ wie stLeft; 0 = unbekannt
+    var ablauf: Double = 0
     /// Ankündigung als Story (Feld `an`, Teilen-Thread): statt Foto eine Karte mit „Tipp schicken“/„Tipps ansehen“
     var an: StoryAnkuendigung?
     /// kleines Vorschaubild `th` (für die Antwort im Chat)
@@ -200,26 +202,16 @@ private struct StoryPerson: View {
                 HStack(spacing: 9) {
                     ProfilBild(uid: stapel.person, groesse: 32)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(stapel.titel ?? ProfilLader.shared.name(stapel.person)).font(.system(size: 14.5, weight: .semibold))
-                        if let a = aktuellesBild, a.um > 0 {
+                        // eigene Story: „Deine Story“ und Restzeit (stShow: mine ? „Deine Story“ + stLeft), sonst Name und „vor …“
+                        let eigene = stapel.titel == nil && echteStory?.von == ich && !ich.isEmpty
+                        Text(eigene ? "Deine Story" : stapel.titel ?? ProfilLader.shared.name(stapel.person)).font(.system(size: 14.5, weight: .semibold))
+                        if let a = aktuellesBild, eigene, a.ablauf > 0 {
+                            Text(Self.rest(a.ablauf)).font(.system(size: 12)).opacity(0.8)
+                        } else if let a = aktuellesBild, a.um > 0 {
                             Text(Self.vor(a.um)).font(.system(size: 12)).opacity(0.8)
                         }
                     }
                     Spacer()
-                    // eigene Story: Gesehen, Zu Highlight, Löschen (Teilen-Thread, wie stViews/stHlPanel/stDel)
-                    if let e = echteStory, e.von == ich {
-                        Menu {
-                            Button("Gesehen von …", systemImage: "eye") { bereich = .gesehen(e.sid) }
-                            if aktuellesBild?.an == nil {
-                                Button("Zu Highlight hinzufügen", systemImage: "plus.circle") { bereich = .highlight(e.sid) }
-                            }
-                            Button("Story löschen", systemImage: "trash", role: .destructive) { loeschenFrage = true }
-                        } label: {
-                            Image(systemName: "ellipsis").frame(width: 30, height: 30)
-                        }
-                        .buttonStyle(.glass)
-                        .accessibilityLabel("Mehr")
-                    }
                     // Story melden / Person blockieren (Apple 1.2, wie repStory); nur echte Stories anderer
                     if case let .story(von, sid)? = aktuellesBild?.quelle, von != Auth.auth().currentUser?.uid {
                         Menu {
@@ -243,12 +235,28 @@ private struct StoryPerson: View {
                     AnkuendigungStoryKarte(an: an, besitzer: e.von, ich: ich) { z in bereich = z }
                     Spacer()
                 }
+                // Reihenfolge wie stShow: Text, darunter der Ort als Kapsel
                 if let a = aktuellesBild, a.an == nil, a.text != nil || a.ort != nil {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if let o = a.ort { Label(o, systemImage: "mappin").font(.system(size: 14, weight: .semibold)) }
+                    VStack(alignment: .leading, spacing: 8) {
                         if let t = a.text { Text(t).font(.system(size: 15)) }
+                        if let o = a.ort {
+                            Label(o, systemImage: "mappin").font(.system(size: 14, weight: .semibold))
+                                .padding(.horizontal, 12).padding(.vertical, 7)
+                                .glassEffect(.clear, in: .capsule)
+                        }
                     }
-                    .padding(.bottom, echteStory.map { $0.von != ich } ?? false ? 8 : 30)
+                    .padding(.bottom, echteStory == nil ? 30 : 8)
+                }
+                // eigene Story: Reihe Gesehen · Zu Highlight · Löschen unten (.stv-own), wie die Web-App statt ⋯ (Teilen-Thread-Funktionen)
+                if let e = echteStory, e.von == ich, !ich.isEmpty {
+                    HStack(spacing: 0) {
+                        eigenKnopf("Gesehen", symbol: "eye") { bereich = .gesehen(e.sid) }
+                        if aktuellesBild?.an == nil {
+                            eigenKnopf("Zu Highlight", symbol: "plus") { bereich = .highlight(e.sid) }
+                        }
+                        eigenKnopf("Löschen", symbol: "trash", rot: true) { loeschenFrage = true }
+                    }
+                    .padding(.bottom, 14)
                 }
                 // fremde Story: Antworten (nur Freunde, Chats gibt es nur unter Freunden) und Herz – stReply/stLike
                 if let e = echteStory, e.von != ich, !ich.isEmpty {
@@ -311,6 +319,28 @@ private struct StoryPerson: View {
         }
         .meldenAblauf($meldung)
         .blockierenFrage($blockZiel)
+    }
+
+    /// Knopf der eigenen Story (.stv-own): Symbol im Glaskreis, Beschriftung darunter
+    private func eigenKnopf(_ titel: String, symbol: String, rot: Bool = false, aktion: @escaping () -> Void) -> some View {
+        Button(action: aktion) {
+            VStack(spacing: 5) {
+                Image(systemName: symbol).font(.system(size: 17, weight: .regular))
+                    .frame(width: 44, height: 44)
+                    .glassEffect(.clear.interactive(), in: .circle)
+                Text(titel).font(.system(size: 12, weight: .medium))
+            }
+            .foregroundStyle(rot ? Color(hex: 0xFF8A80) : .white)
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// „noch 18 Std.“ / „noch 25 Min.“ / „abgelaufen“ wie stLeft
+    static func rest(_ ablauf: Double) -> String {
+        let m = Int(((ablauf - Date().timeIntervalSince1970 * 1000) / 60000).rounded())
+        if m <= 0 { return "abgelaufen" }
+        return m < 60 ? "noch \(m) Min." : "noch \(Int((Double(m) / 60).rounded())) Std."
     }
 
     @ViewBuilder private func antwortZeile(_ e: (von: String, sid: String)) -> some View {

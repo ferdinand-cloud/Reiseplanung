@@ -10,16 +10,22 @@ struct ProfilSeite: View {
     let uid: String
     let reisen: ReisenModell
     @Environment(KontoModell.self) private var konto
-    @State private var reiter: ProfilReiter = .reisen
+    @State private var reiter: ProfilReiter
     @State private var beitraege = BeitraegeModell()
     @State private var welt = WeltModell()
     @State private var pfad = NavigationPath()
     @State private var kontoLoeschen = false
     @State private var neueReise = false
     @State private var nachtragen = false
-    @State private var storyNeu = false
     @State private var highlightNeu = false
     private var freunde: FreundeModell { FreundeModell.shared }
+
+    /// startReiter: nur für Vorschau-Bilder (sonst „Reisen“ wie pfoTab der Web-App)
+    init(uid: String, reisen: ReisenModell, startReiter: ProfilReiter = .reisen) {
+        self.uid = uid
+        self.reisen = reisen
+        _reiter = State(initialValue: startReiter)
+    }
 
     /// Navigationsleiste: links „+“ (Neue Reise, Reise nachtragen, Story, Highlight), rechts Mitteilungen und Einstellungen
     @ToolbarContentBuilder
@@ -29,7 +35,7 @@ struct ProfilSeite: View {
                 Button("Neue Reise", systemImage: "suitcase") { neueReise = true }
                 Button("Reise nachtragen", systemImage: "arrow.counterclockwise") { nachtragen = true }
                 Divider()
-                Button("Story", systemImage: "camera.circle") { storyNeu = true }
+                Button("Story", systemImage: "camera.circle") { pfad.append(StoryNeuZiel()) }
                 Button("Highlight", systemImage: "star.circle") { highlightNeu = true }
             } label: {
                 Image(systemName: "plus")
@@ -95,12 +101,13 @@ struct ProfilSeite: View {
                 ProfilFreundeListe(uid: uid)
             }
             .navigationDestination(for: MitteilungenZiel.self) { _ in
-                MitteilungenSeite(uid: uid) { id in
+                MitteilungenSeite(uid: uid, koepfe: reisen.reisen) { id in
                     if let k = reisen.reisen.first(where: { $0.id == id }) { pfad.append(k) }
                 }
             }
             .mitteilungen(uid: uid, email: konto.email, reisen: reisen.reisen)
-            .navigationDestination(isPresented: $storyNeu) { StoryErstellen(ich: uid) } // Teilen-Thread
+            // Teilen-Thread; als Wert im Pfad (isPresented neben einem Pfad-Stapel führt zu doppeltem Zurück, FALLEN 9)
+            .navigationDestination(for: StoryNeuZiel.self) { _ in StoryErstellen(ich: uid) }
         }
         .sheet(isPresented: $highlightNeu) {
             HighlightErstellen(ich: uid, reisen: reisen.reisen, bearbeiten: nil) // Teilen-Thread
@@ -199,6 +206,9 @@ struct ProfilSeite: View {
 }
 
 struct FreundeZiel: Hashable {}
+
+/// „Story“ im Plus-Menü des Profils
+nonisolated struct StoryNeuZiel: Hashable {}
 
 /// Reiter Reisen (nur für dich) wie `renderProfile`: Kapseln Alle · Beobachtet · Ziele + Umschalter Zeitleiste/Kacheln,
 /// Reisepass, Zeitleiste (.pfo-tl: Linie links, Punkt je Reise, Jahr/Gruppe, Name, Zeitraum · Rolle, Fotostreifen 76 px)
