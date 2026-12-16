@@ -21,7 +21,22 @@ nonisolated struct StoryBild: Identifiable, Hashable {
     var an: StoryAnkuendigung?
     /// kleines Vorschaubild `th` (für die Antwort im Chat)
     var vorschau: String = ""
+    /// Teilen-Thread (16.12.2026): darf in der eigenen Story geteilt werden (fw), geteilt von (rp.o/rp.n), Felder für die Kopie
+    var teilbar: Bool = false
+    var repostVon: String = ""
+    var repostName: String = ""
+    var roh: StoryRoh?
     var id: String { quelle.id }
+}
+
+/// Felder einer Story, die ein Repost übernimmt (stRepost: tx, pl, tr, name)
+nonisolated struct StoryRoh: Hashable, @unchecked Sendable {
+    let text: String
+    let pl: [String: Any]?
+    let reise: String
+    let name: String
+    static func == (a: StoryRoh, b: StoryRoh) -> Bool { a.text == b.text && a.reise == b.reise && a.name == b.name && (a.pl == nil) == (b.pl == nil) }
+    func hash(into h: inout Hasher) { h.combine(text); h.combine(reise); h.combine(name) }
 }
 
 /// Angehefteter Ort einer Story (Feld `pl`)
@@ -39,6 +54,8 @@ nonisolated struct StoryOrtLage: Hashable, Sendable {
 /// Feld `an` einer Story = {pid, z, from, tt, msg} (09e-ankuendigen.js anStory)
 nonisolated struct StoryAnkuendigung: Hashable, Sendable {
     let pid: String, ziel: String, von: String, bis: String, nachricht: String
+    /// Teilen-Thread (16.12.2026): in fremder Story geteilt → Reisender (an.by) und Name (an.byn); leer = eigene Ankündigung der Story-Person
+    let reisender: String, reisenderName: String
     init?(_ v: Any?) {
         guard let d = v as? [String: Any], let pid = d["pid"] as? String, !pid.isEmpty else { return nil }
         self.pid = pid
@@ -46,6 +63,8 @@ nonisolated struct StoryAnkuendigung: Hashable, Sendable {
         von = d["from"] as? String ?? ""
         bis = d["tt"] as? String ?? ""
         nachricht = d["msg"] as? String ?? ""
+        reisender = d["by"] as? String ?? ""
+        reisenderName = d["byn"] as? String ?? ""
     }
 }
 
@@ -223,7 +242,9 @@ private struct StoryPerson: View {
                         if let a = aktuellesBild, eigene, a.ablauf > 0 {
                             Text(Self.rest(a.ablauf)).font(.system(size: 12)).opacity(0.8)
                         } else if let a = aktuellesBild, a.um > 0 {
-                            Text(Self.vor(a.um)).font(.system(size: 12)).opacity(0.8)
+                            // Teilen-Thread: „· geteilt von …“ bei Reposts
+                            Text(Self.vor(a.um) + (a.repostVon.isEmpty ? "" : " · geteilt von " + (ProfilLader.shared.name(a.repostVon).isEmpty ? a.repostName : ProfilLader.shared.name(a.repostVon))))
+                                .font(.system(size: 12)).opacity(0.8).lineLimit(1)
                         }
                     }
                     Spacer()
@@ -392,6 +413,12 @@ private struct StoryPerson: View {
             } else {
                 Spacer()
             }
+            // Teilen-Thread (16.12.2026): Story in der eigenen Story teilen (nur Freunde, fw nicht aus, keine geteilte Story)
+            if freund && !tippt, let a = aktuellesBild, kannTeilen(a, besitzer: e.von) {
+                Button { teilen(e, a) } label: { Image(systemName: "arrow.2.squarepath").frame(width: 30, height: 30) }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel("In meiner Story teilen")
+            }
             if tippt && !antwort.trimmingCharacters(in: .whitespaces).isEmpty {
                 Button { senden(e) } label: { Image(systemName: "paperplane.fill").frame(width: 30, height: 30) }
                     .buttonStyle(.glass)
@@ -411,6 +438,28 @@ private struct StoryPerson: View {
         .padding(.bottom, 22)
         .overlay(alignment: .top) {
             if let antwortHinweis { Text(antwortHinweis).font(.footnote).padding(8).glassEffect(.regular, in: .capsule).offset(y: -44) }
+        }
+    }
+
+    // Teilen-Thread: Repost (Web stCanRepost/stRepost)
+    private func kannTeilen(_ a: StoryBild, besitzer: String) -> Bool {
+        guard a.teilbar, a.repostVon.isEmpty else { return false }
+        guard let an = a.an else { return true }
+        let r = an.reisender.isEmpty ? besitzer : an.reisender
+        return r != ich && (AnkuendigenModell.shared.fremde("\(r)_\(an.pid)")?.teilbar ?? false)
+    }
+
+    private func teilen(_ e: (von: String, sid: String), _ a: StoryBild) {
+        Task {
+            var hinweis: String
+            if let an = a.an, let x = AnkuendigenModell.shared.fremde("\(an.reisender.isEmpty ? e.von : an.reisender)_\(an.pid)") {
+                hinweis = await AnkuendigenModell.shared.inStoryTeilen(x) ? "In deiner Story geteilt" : "Teilen hat nicht geklappt"
+            } else {
+                hinweis = await StoryVerwalten.teilen(ich: ich, besitzer: e.von, sid: e.sid, bild: a) ?? "In deiner Story geteilt"
+            }
+            antwortHinweis = hinweis
+            try? await Task.sleep(for: .seconds(1.6))
+            antwortHinweis = nil
         }
     }
 

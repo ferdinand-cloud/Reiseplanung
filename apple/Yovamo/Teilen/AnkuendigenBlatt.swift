@@ -29,6 +29,7 @@ struct AnkuendigenBlatt: View {
     @State private var abonnenten = false
     @State private var mitteilung = true
     @State private var story = true
+    @State private var teilen = true
     @State private var arbeitet = false
     @State private var fehler: String?
     @State private var auswahlOffen = false
@@ -95,6 +96,13 @@ struct AnkuendigenBlatt: View {
                         Toggle(isOn: $story) {
                             Label { VStack(alignment: .leading) { Text("Als Story teilen"); Text("\(stunden) Std. in ihrer Story-Leiste").font(.caption).foregroundStyle(Farbe.leise) } }
                                 icon: { Image(systemName: "camera") }
+                        }
+                        .padding(12)
+                        Divider().padding(.leading, 48)
+                        // Ferdinand 16.12.2026: Freunde dürfen weiterleiten / in ihrer Story teilen (Standard an)
+                        Toggle(isOn: $teilen) {
+                            Label { VStack(alignment: .leading) { Text("Freunde dürfen teilen"); Text("Weiterleiten oder in ihrer Story").font(.caption).foregroundStyle(Farbe.leise) } }
+                                icon: { Image(systemName: "square.and.arrow.up") }
                         }
                         .padding(12)
                     }
@@ -242,6 +250,7 @@ struct AnkuendigenBlatt: View {
             waehlen = x.gruppen.isEmpty || !x.auswahl.isEmpty ? "sel" : "grp"
             abonnenten = x.abonnenten
             mitteilung = x.mitteilung
+            teilen = x.teilen
             story = m.storyLaeuft(x)
             mitDatum = !x.von.isEmpty
             if let d = Self.datum(x.von) { von = d }
@@ -279,6 +288,7 @@ struct AnkuendigenBlatt: View {
         x.abonnenten = m.creator && abonnenten
         x.beendet = false
         x.mitteilung = mitteilung
+        x.teilen = teilen
         x.roh["upd"] = .zahl((Date().timeIntervalSince1970 * 1000).rounded(.down))
         var abos: [String] = []
         if x.abonnenten { abos = await m.abonnentenLaden() }
