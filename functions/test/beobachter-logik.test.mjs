@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { faellig, bilanz, versatz, lokal, beobachter, reiseAus, antwort, reiseNachricht, tagPlus, idZeit } from "../lib/beobachter-logik.js";
+import { faellig, erinnerung, reisende, bilanz, versatz, lokal, beobachter, reiseAus, antwort, reiseNachricht, tagPlus, idZeit } from "../lib/beobachter-logik.js";
 
 // New York: 5 Tage, Ortszeit UTC-5 (vom Gerät gemeldet)
 const reise = (x = {}) => Object.assign({
@@ -109,4 +109,23 @@ test("freund: Push bei Freundschaftsanfrage und Annahme", async () => {
   assert.equal(freund(null, { from: "a", to: "a", st: "req" }), null);
   const j = JSON.parse(freundNachricht({ title: "Freundschaftsanfrage", body: "X möchte" }, "https://x.test/app/"));
   assert.equal(j.web_push, 8030); assert.equal(j.notification.navigate, "https://x.test/app/?freunde=1"); assert.equal(j.notification.data.go, "https://x.test/app/?freunde=1");
+});
+
+test("Abend-Erinnerung an Reisende (16.12.): 19 Uhr Ortszeit, nur mit Beobachtern, nur wenn heute nichts zu sehen, einmal je Tag, abschaltbar", () => {
+  const tag = "2027-05-11";
+  assert.equal(erinnerung(reise(), um(tag, 18), {}, 2), null);
+  const E = erinnerung(reise(), um(tag, 19), {}, 2);
+  assert.equal(E.art, "erin");
+  assert.equal(E.key, tag);
+  assert.equal(E.title, "Tag 2 in New York – noch nichts geteilt");
+  assert.match(E.body, /^2 Personen verfolgen deine Reise\. Füge Fotos von heute hinzu oder schreib einen Satz ins Tagebuch\.$/);
+  assert.match(erinnerung(reise(), um(tag, 19), {}, 1).body, /^1 Person verfolgt/);
+  assert.equal(erinnerung(reise(), um(tag, 20), {}, 2), null);            // ab 20 Uhr Tageszusammenfassung
+  assert.equal(erinnerung(reise(), um(tag, 19), {}, 0), null);            // keine Beobachter
+  assert.equal(erinnerung(reise(), um(tag, 19), { erin: tag }, 2), null); // schon geschickt
+  assert.equal(erinnerung(reise({ obsV: { erin: false } }), um(tag, 19), {}, 2), null);
+  assert.equal(erinnerung(reise(), um("2027-05-15", 19), {}, 2), null);   // nach der Reise
+  assert.equal(erinnerung(reise({ journal: { [tag]: { text: "Regen" } } }), um(tag, 19), {}, 2), null);
+  assert.equal(erinnerung(reise({ photos: { p1: [phId(um(tag, 12))] } }), um(tag, 19), {}, 2), null);
+  assert.deepEqual(reisende({ members: ["a", "b", "c", "b"], viewers: ["c"] }), ["a", "b"]);
 });

@@ -13,6 +13,7 @@ export const BEGINN_AB = 9;      // Uhr Ortszeit
 export const ABEND_AB = 20;      // Tageszusammenfassung frühestens
 export const ABEND_BIS = 23;     // … und spätestens (danach nicht mehr für diesen Tag)
 export const ZURUECK_AB = 18;    // Tag nach der Reise
+export const ERINNERN_AB = 19;   // Erinnerung an den Reisenden (bis ABEND_AB, also vor der Tageszusammenfassung)
 export const MAX_EMPF = 50;
 export const SUCH_TAGE = 45;     // nur Reisen prüfen, die in den letzten 45 Tagen gespeichert wurden
 
@@ -78,6 +79,28 @@ export function faellig(t, jetzt, stand, wer) {
     out.push({ art: "ret", key: t.end, title: w + " ist wieder zurück", body: name + " · " + zahl(nT, "Tag", "Tage") + (fotos ? " · " + zahl(fotos, "Foto", "Fotos") : "") + " – Rückblick ansehen" });
   }
   return out;
+}
+
+/** Abend-Erinnerung an die Reisenden (Ferdinand 16.12.2026, F5 im Thread „Reise mitverfolgen für Beobachter ausbauen“):
+    Läuft die Reise, hat sie Beobachter und gibt es heute (Ortszeit) noch nichts, was Beobachter sehen (bilanz leer), kommt um 19 Uhr
+    Ortszeit eine Mitteilung an Besitzer und Mitreisende: Fotos von heute hinzufügen oder einen Satz ins Tagebuch. Höchstens eine je Tag
+    und Reise (stand.erin), aus mit t.obsV.erin = false (Reise-Einstellungen › Was Beobachter sehen › Abends erinnern). */
+export function erinnerung(t, jetzt, stand, nBeob) {
+  if (!t || !nBeob || (t.obsV && t.obsV.erin === false)) return null;
+  const v = versatz(t, jetzt), L = lokal(jetzt, v), st = stand || {};
+  if (!laeuft(t, L.key) || L.h < ERINNERN_AB || L.h >= ABEND_AB || st.erin === L.key) return null;
+  if (!bilanz(t, L.key, v).leer) return null;
+  const z = zielAm(t, L.key), n = tageZwischen(t.start, L.key) + 1;
+  return {
+    art: "erin", key: L.key,
+    title: kurz("Tag " + n + (z && z.n ? " in " + z.n : "") + " – noch nichts geteilt", 80),
+    body: (nBeob === 1 ? "1 Person verfolgt" : nBeob + " Personen verfolgen") + " deine Reise. Füge Fotos von heute hinzu oder schreib einen Satz ins Tagebuch.",
+  };
+}
+/** Empfänger der Erinnerung: Mitglieder, die keine Beobachter sind (Besitzer und Mitreisende), gedeckelt */
+export function reisende(doc) {
+  const v = Array.isArray(doc && doc.viewers) ? doc.viewers : [], m = Array.isArray(doc && doc.members) ? doc.members : [];
+  return [...new Set(m)].filter((u) => typeof u === "string" && u && !v.includes(u)).slice(0, 20);
 }
 
 /** Empfänger: Beobachter der Reise (Feld viewers im Reise-Dokument), gedeckelt */
