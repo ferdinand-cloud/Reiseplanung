@@ -62,9 +62,9 @@ await rp(`(function(){
 await page.waitForTimeout(800);
 await bild("profil", `openProfile(); true`, 1200);
 await bild("profil-tipps", `profTab = "tips"; renderProfile(); true`);
-await bild("profil-fotos", `profTab = "photos"; renderProfile(); true`);
+await bild("profil-fotos", `profTab = "ph"; renderProfile(); true`);
 await bild("profil-welt", `profTab = "welt"; renderProfile(); true`, 1500);
-await bild("profil-mitmir", `profTab = "tagged"; renderProfile(); true`);
+await bild("profil-mitmir", `profTab = "mitmir"; renderProfile(); true`);
 await rp(`profTab = "mine"; renderProfile(); true`);
 await bild("profil-einstellungen", `accView = "main"; openSettings(); true`, 1200);
 for(const v of ["s-konto", "s-priv", "s-mitt", "s-app", "s-daten", "s-hilfe", "s-geraet", "s-off", "s-fbin", "s-uname", "s-blk", "friends", "trips", "notifs"]) await bild("einst-" + v, `accView = "${v}"; openSettings(); true`, 900);
