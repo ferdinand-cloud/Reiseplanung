@@ -391,7 +391,7 @@ struct EntdeckenSeite: View {
 
 /// Ein Vorschlag als Reel wie `.dc-reel`: Fotos zum Wischen, oben rechts Zähler + Vollbild, rechts Gefällt mir · Merken ·
 /// Bewertungen · Mehr, unten links Person, Ort, Kategorie, Ø-Bewertung, Notiz und „empfehlen das“
-private struct VorschlagKarte: View {
+struct VorschlagKarte: View {
     let v: Vorschlag
     let ich: String
     /// Mitte der gewählten Reise (für „3,0 km vom Reiseziel“ wie dcInfoHTML), nil bei Inspiration
@@ -457,7 +457,8 @@ private struct VorschlagKarte: View {
         .task(id: v.id) { spots.laden(b) }
         .fullScreenCover(item: $galerie) { start in
             FotoGalerie(fotos: fotos, aktuell: start,
-                        texte: Dictionary(fotos.map { ($0, FotoText(ort: b.name, text: b.notiz, person: b.von)) }, uniquingKeysWith: { a, _ in a }))
+                        texte: Dictionary(fotos.map { ($0, FotoText(ort: b.name, text: b.notiz, person: b.von)) }, uniquingKeysWith: { a, _ in a }),
+                        beitraege: Dictionary(fotos.map { ($0, b) }, uniquingKeysWith: { a, _ in a }))
         }
         .sheet(isPresented: $bewertungen) {
             BewertungenBlatt(v: v).bereich()

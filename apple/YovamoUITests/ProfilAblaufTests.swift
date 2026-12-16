@@ -189,4 +189,22 @@ final class ProfilAblaufTests: XCTestCase {
         waitForExpectations(timeout: 4)
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Auswahl: Inspiration'")).firstMatch.exists, "Auswahl zeigt nicht „Inspiration“")
     }
+
+    /// Profil › Fotos › Foto: rechts Herz und Kommentare wie Web dcvMeta (Ferdinand 16.12. Variante B), × schließt
+    @MainActor func testProfilFotoVollbildKnoepfe() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "profil-fotos"]
+        app.launch()
+        let foto = app.buttons["Brooklyn Bridge"].firstMatch
+        XCTAssertTrue(foto.waitForExistence(timeout: 10), "Reiter Fotos: Foto fehlt")
+        foto.tap()
+        let herz = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Gefällt mir'")).firstMatch
+        XCTAssertTrue(herz.waitForExistence(timeout: 4), "Foto-Vollbild: Herz fehlt")
+        let kom = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bewertungen und Kommentare'")).firstMatch
+        XCTAssertTrue(kom.exists, "Foto-Vollbild: Kommentare fehlen")
+        XCTAssertTrue(herz.frame.minY < kom.frame.minY, "Herz steht nicht über den Kommentaren")
+        bild("profil-foto-vollbild")
+        kom.tap()
+        XCTAssertTrue(app.staticTexts["Durchschnitt"].firstMatch.waitForExistence(timeout: 4), "Bewertungen-Blatt öffnet nicht")
+    }
 }

@@ -185,6 +185,7 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [ ] | Story-Herz: nach Schließen/Öffnen weg, Ersteller bekommt keine Mitteilung (Web ebenso; Ferdinand 16.12. 20:19); Tipp auf die Mitteilung öffnet im iPhone noch nicht die Story (Web schon) | stLkLoad, stLkWatch | fotos-profil |
 | [ ] | Story/Foto nach unten schließen: dunkler Schleier fährt nach dem Bild hinterher | stV, pv | fotos-profil |
 | [ ] | Profil: Ankündigungen als eigene Zeile unter den Highlights; Web: ganz links in derselben Leiste | anOwnCircles, anFriendCircles | fotos-profil |
+| [ ] | Profil-Foto im Vollbild ohne Herz, Kommentare, Senden, Merken, Ort (Ferdinand 16.12. Variante B) | dcvMeta (dcvlike, dcvsave, dcvmap) | fotos-profil |
 | [x] | Passwort zurücksetzen: Erklärung linksbündig statt mittig wie Web; Mitteilungen › Anfrage ablehnen: × akzentblau statt dunkel | pwPop, nt-req | fotos-profil |
 | ➖ | Daten: Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen bleiben Web (Daten liegen im Konto; Laden überschreibt Reisen); App-Demo nur Web | s-daten | – |
 | ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |

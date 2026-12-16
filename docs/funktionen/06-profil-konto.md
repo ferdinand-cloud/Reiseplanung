@@ -8,7 +8,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 **Aufbau (G, Bild):** Profilbild groß links, rechts Benutzername (bzw. „Kein Benutzername“) und Zahlen **Freunde · Reise(n) · Land/Länder · Tipps** (je antippbar) · Kapseln **Profil bearbeiten** · **Profil teilen** · Zahnrad (Konto & Einstellungen) · Glocke Mitteilungen liegt in der Leiste (Web) · **Highlights**-Reihe mit „Neu“ · Reiter als Symbole: **Reisen** (Koffer) · **Tipps** (Nadel) · **Fotos** (Raster) · **Karte** (Globus) · **Mit mir** (markiert).
 **Reiter Reisen (nur für dich):** Kapseln **Alle n · Beobachtet · Ziele** + Status-Filter (Menü: Alle/Unterwegs/Geplant/Abgeschlossen …) · Umschalter **Zeitleiste | Kacheln** (gemerkt) · **+ Neue Reise** · **Reise nachtragen** · Reisepass (Länderstempel) · Zeitleiste: Linie links, Gruppen „Unterwegs/Geplant/Jahr“, je Reise Name, Zeitraum · Sichtbarkeit/Rolle, Fotos-Reihe. Tipp auf Reise = Reiseseite (04). **Dein Reisejahr** als Story.
-**Tipps:** veröffentlichte Orte mit Kategorien; **Fotos:** Raster; **Karte:** Weltkarte mit Ländern/Orten (gelöschte Reisen aus, Punkt-Pop-up „Reise öffnen“); **Mit mir:** Markierungen anderer.
+**Tipps:** veröffentlichte Orte mit Kategorien; **Fotos:** Raster; Foto antippen = Vollbild mit Person oben, rechts **Herz · Kommentare/Bewertungen · Im Chat schicken · Merken · Auf der Karte** (Web dcvMeta v1138, iPhone `FotoGalerie(beitraege:)` › BeitragKnoepfe, Ferdinand 16.12. Variante B); **Karte:** Weltkarte mit Ländern/Orten (gelöschte Reisen aus, Punkt-Pop-up „Reise öffnen“); **Mit mir:** Markierungen anderer.
 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |

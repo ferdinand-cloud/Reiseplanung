@@ -39,6 +39,8 @@ struct FotoGalerie: View {
     var sozial = true
     /// Reise zum Bearbeiten (Text zum Foto, Privat, Zuordnen, Löschen wie die Web-App); nil = nur ansehen
     var modell: ReiseModell?
+    /// Beitrag je Foto (Profil-Raster, Entdecken): rechts Herz, Kommentare, Senden, Merken, Karte wie Web dcvMeta (Ferdinand 16.12. Variante B)
+    var beitraege: [FotoQuelle: Beitrag] = [:]
     @State var aktuell: FotoQuelle
     @Environment(\.dismiss) private var schliessen
 
@@ -58,8 +60,10 @@ struct FotoGalerie: View {
         _aktuell = State(initialValue: .reise(reise: reise, foto: aktuell))
     }
 
-    init(fotos: [FotoQuelle], aktuell: FotoQuelle, texte: [FotoQuelle: FotoText] = [:], sozial: Bool = false, modell: ReiseModell? = nil) {
+    init(fotos: [FotoQuelle], aktuell: FotoQuelle, texte: [FotoQuelle: FotoText] = [:], sozial: Bool = false, modell: ReiseModell? = nil,
+         beitraege: [FotoQuelle: Beitrag] = [:]) {
         self.fotos = fotos
+        self.beitraege = beitraege
         self.modell = modell
         self.texte = texte
         self.sozial = sozial
@@ -97,7 +101,7 @@ struct FotoGalerie: View {
                 .offset(zug)
 
                 if knoepfe && !zieht {
-                    Bedienung(quelle: aktuell, text: texte[aktuell], sozial: sozial, modell: modell,
+                    Bedienung(quelle: aktuell, text: texte[aktuell], sozial: sozial, modell: modell, beitrag: beitraege[aktuell],
                               anzahl: sichtbar.count, nummer: (sichtbar.firstIndex(of: aktuell) ?? 0) + 1,
                               schliessen: { schliessen() },
                               kommentare: { kommentare = aktuell },
@@ -160,6 +164,7 @@ private struct Bedienung: View {
     let text: FotoText?
     let sozial: Bool
     let modell: ReiseModell?
+    let beitrag: Beitrag?
     let anzahl: Int
     let nummer: Int
     let schliessen: () -> Void
@@ -325,6 +330,14 @@ private struct Bedienung: View {
     }
 
     @ViewBuilder private var seite: some View {
+        if let b = beitrag {
+            BeitragKnoepfe(b: b, schliessen: schliessen)
+        } else {
+            reiseSeite
+        }
+    }
+
+    @ViewBuilder private var reiseSeite: some View {
         VStack(spacing: 16) {
             if sozial, case .reise = quelle {
                 Seitenknopf(symbol: zaehler.meins ? "heart.fill" : "heart", zahl: zaehler.herzen,
@@ -400,6 +413,58 @@ private struct Bedienung: View {
         Task {
             guard let bild = await FotoLader.shared.bild(quelle) else { hinweis = "Foto konnte nicht geladen werden."; return }
             hinweis = await FotoSichern.inMediathek(bild) ? "In Fotos gesichert." : "Sichern nicht erlaubt – bitte in den iPhone-Einstellungen erlauben."
+        }
+    }
+}
+
+/// Rechte Knöpfe für ein veröffentlichtes Foto (Profil-Raster) wie Web dcvMeta, Reihenfolge Herz · Kommentare · Senden · Merken · Karte
+/// (Ferdinand 16.12. Variante B „Wie A plus Herz und Merken“). Herz/Merken zählen in `spots` wie im Entdecken-Feed.
+private struct BeitragKnoepfe: View {
+    let b: Beitrag
+    let schliessen: () -> Void
+    @Environment(\.ortAufKarte) private var ortAufKarte
+    @State private var bewertungen = false
+    @State private var chatSenden = false
+    private var spots: SpotModell { .shared }
+    private var ich: String { FirebaseStart.an ? (Auth.auth().currentUser?.uid ?? "") : "" }
+
+    var body: some View {
+        let s = spots.stand(b)
+        let v = Vorschlag(beitrag: b, oeffentlich: false, auch: [])
+        let kom = VorschlagKarte.kommentarZahl(v)
+        VStack(spacing: 16) {
+            Seitenknopf(symbol: s.ich ? "heart.fill" : "heart", zahl: s.likes ?? 0,
+                        aktion: ich.isEmpty ? nil : { spots.liken(b) }, name: s.ich ? "Gefällt mir nicht mehr" : "Gefällt mir")
+                .sensoryFeedback(.impact(weight: .light), trigger: s.ich)
+            Seitenknopf(symbol: "bubble.right", zahl: kom, aktion: { bewertungen = true }, name: "Bewertungen und Kommentare")
+            if b.hatLage && !ich.isEmpty {
+                Seitenknopf(symbol: "paperplane", zahl: 0, aktion: { chatSenden = true }, name: "Im Chat schicken", ohneZahl: true)
+                MerkenKnopf(ort: VorschlagKarte.merkEintrag(b)) {
+                    VStack(spacing: 3) {
+                        Image(systemName: s.ichGemerkt ? "bookmark.fill" : "bookmark").font(.system(size: 25, weight: .regular))
+                        Text((s.adds ?? 0) > 0 ? "\(s.adds ?? 0)" : " ").font(.system(size: 12, weight: .semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
+                    .frame(minWidth: 44, minHeight: 44)
+                }
+                .simultaneousGesture(TapGesture().onEnded { spots.gemerkt(b) })
+                .accessibilityLabel("Merken")
+            }
+            if b.hatLage, let f = ortAufKarte, let la = b.breite, let lo = b.laenge {
+                // Web dcvmap: Vollbild schließen, Karte fliegt zum Ort und zeigt die Ortskarte
+                Seitenknopf(symbol: "mappin.and.ellipse", zahl: 0, aktion: {
+                    schliessen()
+                    f(OrtTreffer(id: "beitrag|\(b.von)|\(b.id)", name: b.name, adresse: b.adresse ?? "", breite: la, laenge: lo, kategorie: b.kategorie))
+                }, name: "Auf der Karte zeigen", ohneZahl: true)
+            }
+        }
+        .task(id: b.id) { spots.laden(b) }
+        .sheet(isPresented: $bewertungen) { BewertungenBlatt(v: v).bereich() }
+        .sheet(isPresented: $chatSenden) {
+            AnChatSenden(uid: ich, nachricht: ["place": ChatTeilen.ort(name: b.name, kategorie: b.kategorie, breite: b.breite ?? 0, laenge: b.laenge ?? 0,
+                                                                      adresse: b.adresse ?? "", reise: b.reise, bewertung: b.bewertung)],
+                         vorschau: b.name)
         }
     }
 }
