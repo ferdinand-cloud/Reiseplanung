@@ -415,7 +415,7 @@ struct EigeneWeltkarte: View {
 }
 
 /// Die Kartenfläche selbst (im Reiter und im Vollbild): MapLibre wie die Web-Weltkarte (PFMAP, Globus),
-/// Reisen als Kreise (bereist grau, geplant Akzent wie die Legende), erledigte Orte als kleine Punkte.
+/// Reisen als Kreise (bereist grün, geplant gestrichelt wie die Legende), erledigte Orte als kleine Punkte.
 private struct WeltKarteFlaeche: View {
     let welt: WeltModell
     let zahlen: [(String, String)]
@@ -485,8 +485,8 @@ private struct WeltKarteFlaeche: View {
             .overlay(alignment: .bottomLeading) {
                 // wm-leg
                 HStack(spacing: 10) {
-                    legende(Farbe.leise, "bereist")
-                    legende(Farbe.akzent, "geplant")
+                    legende(false, "bereist")
+                    legende(true, "geplant")
                 }
                 .padding(.vertical, 5).padding(.horizontal, 10)
                 .glassEffect(.regular, in: Capsule())
@@ -499,9 +499,9 @@ private struct WeltKarteFlaeche: View {
                     Button("Neue Reise", systemImage: "plus", action: neueReise)
                     Button("Vergangene Reise", systemImage: "arrow.counterclockwise", action: nachtragen)
                 } label: {
-                    Image(systemName: "plus").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                    Image(systemName: "plus").font(.system(size: 18, weight: .regular)).foregroundStyle(Farbe.text)
                         .frame(width: 44, height: 44)
-                        .background(Farbe.akzent, in: Circle())
+                        .glassEffect(.regular.interactive(), in: Circle())
                 }
                 .accessibilityLabel("Reise hinzufügen")
                 .padding(vollbild ? 14 : 10)
@@ -512,9 +512,14 @@ private struct WeltKarteFlaeche: View {
             }
     }
 
-    private func legende(_ f: Color, _ t: String) -> some View {
+    /// Web wm-d.v (grüner Punkt) / wm-d.p.wm-dp (gestrichelter Ring im Akzent)
+    private func legende(_ geplant: Bool, _ t: String) -> some View {
         HStack(spacing: 5) {
-            Circle().fill(f).frame(width: 9, height: 9)
+            Group {
+                if geplant { Circle().strokeBorder(Farbe.akzent, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2])) }
+                else { Circle().fill(Self.bereist) }
+            }
+            .frame(width: 9, height: 9)
             Text(t).font(.system(size: 11.5)).foregroundStyle(Farbe.leise)
         }
     }
@@ -543,15 +548,22 @@ private struct WeltKarteFlaeche: View {
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
-    /// Reise-Kreis: bereist grau, geplant Akzent (Legende wm-d.v/.p), gewählt größer mit dunklem Rand
+    /// Web `.wm-d.v` #5E9970
+    static let bereist = Color(red: 0x5E / 255, green: 0x99 / 255, blue: 0x70 / 255)
+
+    /// Reise-Kreis wie die Legende: bereist grün gefüllt, geplant hell mit gestricheltem Akzent-Ring; gewählt größer mit dunklem Rand
     private static func kreis(_ mk: KartenMarke) -> some View {
         let t = mk.id.split(separator: "|")
         let vorbei = t.count > 2 && t[2] == "v", an = t.count > 3 && t[3] == "true"
-        return Image(systemName: "suitcase.fill")
-            .font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
+        return Image(systemName: vorbei ? "suitcase.fill" : "suitcase")
+            .font(.system(size: 12, weight: .medium)).foregroundStyle(vorbei ? .white : Farbe.akzent)
             .frame(width: 30, height: 30)
-            .background(vorbei ? Farbe.leise : Farbe.akzent, in: Circle())
-            .overlay(Circle().stroke(an ? Farbe.text : .white, lineWidth: 2))
+            .background(vorbei ? bereist : .white, in: Circle())
+            .overlay {
+                if an { Circle().stroke(Farbe.text, lineWidth: 2) }
+                else if vorbei { Circle().stroke(.white, lineWidth: 2) }
+                else { Circle().strokeBorder(Farbe.akzent, style: StrokeStyle(lineWidth: 2, dash: [3, 2.5])) }
+            }
             .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
             .scaleEffect(an ? 1.15 : 1)
     }
