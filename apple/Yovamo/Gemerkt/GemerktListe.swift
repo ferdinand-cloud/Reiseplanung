@@ -34,6 +34,8 @@ struct GemerktListe: View {
     @State private var weitererBesuch: Ort?
     /// Filter „Gruppe“ (Web `wfilt` g:…), leer = alle
     @State private var gruppeFilter = ""
+    /// Roadtrip: nur Orte am gewählten Ziel (Web `wZiel`/`zfOk`, nächstes Ziel bis 100 km)
+    @State private var zielFilter = ""
     @State private var gruppenOffen = false
     /// Filter „Liste“ (Web `activeList`, `inList`): leer = alle, "none" = ohne Liste
     @State private var listeFilter = ""
@@ -84,7 +86,19 @@ struct GemerktListe: View {
         basis(s).filter { (kategorien.isEmpty || kategorien.contains($0.kategorie))
             && (gruppeFilter.isEmpty || (gruppeFilter == "none" ? aktuell.gruppenIds($0).isEmpty : aktuell.gruppenIds($0).contains(gruppeFilter)))
             && (listeFilter.isEmpty || ($0.roh["list"]?.text.flatMap { $0.isEmpty ? nil : $0 } ?? "none") == listeFilter)
-            && (bezirkFilter.isEmpty || bezirk($0).map(bezirkFilter.contains) == true) }
+            && (bezirkFilter.isEmpty || bezirk($0).map(bezirkFilter.contains) == true)
+            && (zielFilterAktiv.isEmpty || aktuell.gemerktZiel($0)?.id == zielFilterAktiv) }
+    }
+    /// Ziele mit Datum und Lage in Reisefolge (Web `zDated`)
+    private var datierteZiele: [PlanZiel] {
+        aktuell.planZiele.filter { $0.von != nil && $0.lage != nil }.sorted { ($0.von ?? "") < ($1.von ?? "") }
+    }
+    /// Web `zMulti`: mehr als ein Ziel mit Datum
+    private var zieleMehrere: Bool { aktuell.planZiele.filter { $0.von != nil }.count > 1 }
+    /// Web `zfOn`: Filter verfällt, wenn das Ziel nicht mehr da ist
+    private var zielFilterAktiv: String {
+        guard !zielFilter.isEmpty, zieleMehrere, datierteZiele.contains(where: { $0.id == zielFilter }) else { return "" }
+        return zielFilter
     }
 
     var body: some View {
@@ -371,6 +385,14 @@ struct GemerktListe: View {
                     }
                     .pickerStyle(.menu)
                 }
+                if zieleMehrere {
+                    Picker("Filter: Ziel", selection: $zielFilter) {
+                        Text("Alle Ziele").tag("")
+                        let zahl = Dictionary(grouping: basis(stand).compactMap { aktuell.gemerktZiel($0)?.id }, by: { $0 }).mapValues(\.count)
+                        ForEach(datierteZiele) { z in Text("\(z.name) · \(zahl[z.id] ?? 0)").tag(z.id) }
+                    }
+                    .pickerStyle(.menu)
+                }
                 Section("Aktionen") { aktionen }
             } label: {
                 HStack(spacing: 4) {
@@ -578,11 +600,11 @@ struct GemerktListe: View {
 
     @ViewBuilder private var leer: some View {
         if gefiltert(stand).isEmpty {
-            if !suche.isEmpty || !kategorien.isEmpty || !gruppeFilter.isEmpty || !listeFilter.isEmpty || !bezirkFilter.isEmpty {
+            if !suche.isEmpty || !kategorien.isEmpty || !gruppeFilter.isEmpty || !listeFilter.isEmpty || !bezirkFilter.isEmpty || !zielFilterAktiv.isEmpty {
                 ContentUnavailableView {
                     Label("Nichts gefunden", systemImage: "magnifyingglass")
                 } actions: {
-                    Button("Filter zurücksetzen") { suche = ""; kategorien = []; gruppeFilter = ""; listeFilter = ""; bezirkFilter = [] }
+                    Button("Filter zurücksetzen") { suche = ""; kategorien = []; gruppeFilter = ""; listeFilter = ""; bezirkFilter = []; zielFilter = "" }
                 }
             } else {
                 switch stand {
