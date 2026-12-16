@@ -652,7 +652,10 @@ struct KompakterPlan: View {
                 return "\(art.minuten(m)) min"
             }()
             VStack(alignment: .leading, spacing: 6) {
-                Button { withAnimation(Bewegung.bereich) { offen = offen == key ? nil : key } } label: {
+                Button {
+                    // Unterwegs: Etappen-Menü als Bereich von unten (Web kvlegm → openLegModes); Planen: Umschalter aufklappen
+                    if unterwegs { verbindungen(a, b) } else { withAnimation(Bewegung.bereich) { offen = offen == key ? nil : key } }
+                } label: {
                     HStack(spacing: 4) {
                         Image(systemName: Self.symbol(art)).font(.system(size: 11))
                         Text(zeit).font(.system(size: 13, weight: .medium)).monospacedDigit()
