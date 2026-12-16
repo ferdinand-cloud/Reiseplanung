@@ -134,5 +134,6 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Neue Reise: Schalter „gemerkte Orte übernehmen“ fehlte | `nwzt` | `NeueReiseBlatt` |
 | [x] | Tagesplan: Flug-Zeile ohne Städte/Landung/Buchung, Knopf „Weg vom Flughafen zur Unterkunft“ fehlte | `flRow`, `flhotel` | `TagesplanSeite.flugZeile` |
 | [x] | Gemerkt › Einplanen öffnete „Auf welchen Tag verschieben?“ (Liste) | „„Name“ einplanen“: Tag-Kapseln, Ans Ende, Dazwischen, Als Alternative | `EinplanenBlatt` (Ortskarte der Karte einhängen = Haupt) |
+| [x] | ⋯ des Tages: „Tag im Chat schicken“ fehlte | `dayshare` | Kern `ChatTeilen.tagNachricht` (+Tests) |
 | [ ] | Plan bei „Alle Tage“ zeigte Tag 1 statt Übersicht aller Tage | `renderAllDays` | `AlleTageSeite` gebaut; Einhängen in `KartenTeile` (Bereich Plan, `seite.aktuellerTag == nil`) = Haupt |
 | [ ] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | braucht Haupt (`Hauptseiten`/`KarteSeite`), an Koordinator gemeldet |

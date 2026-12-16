@@ -22,14 +22,14 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Reise ankündigen / Tipps | Ankündigen-Bereich bzw. Tipps-Liste (06) | `09e` · C | ✅ `Teilen/AnkuendigenBlatt` |
 | Tageskreis | Karte an diesem Tag | `09g` · rspday · G | ✅ |
 | Heute › Tagesplan | Plan-Bereich des Tages | `09g` · C | ✅ |
-| Orte & Gemerkt | Listen-Seite Orte/Fotos (07 Besucht-Logik) | `09g` · rspls places · C | ⚠️ prüfen |
+| Orte & Gemerkt | Listen-Seite Orte/Fotos (07 Besucht-Logik) | `09g` · rspls places · C | ⚠️ iPhone öffnet die Gemerkt-Liste der Reise (vorläufig entschieden 16.12., Frage in apple/OFFENE-FRAGEN.md) |
 | Unterkünfte | Unterkünfte im Planer (4.5) | `09g` · rspgo stay · C | ✅ |
 | Offline-Karte | Offline-Paket laden (4.9) | `09g` · rspoff · C | ❌ |
 | Fotos | Fotos der Reise (Raster) | `09g` · rspls photos · C | ✅ (+ Mediathek-Import als iPhone-Zusatz) |
 | Rückblick | Reise-Rückblick (4.8) | `19` · openTripRecap · C | ✅ `Rueckblick/ReiseRueckblickSeite` |
 | Aktivitäten-Zeile | öffnet Foto/Ort | `09h` · aktgo/aktall · C | ✅ `AktivitaetenInsel` |
 | Tavi-Hinweis „Plan vorschlagen?“ | Tavi mit Vorschlag für leeren Tag | `28` · tvKn · C | ✅ `TaviKnopf(kontext: .reise)` in `Reisen/ReiseAnsicht.swift` (Sprechblase, Vorschlagsblatt) 14.12. |
-| Pull/Scroll | Titelbild mit Parallaxe, Scrollkopf mit Glas | `26` · T („Reise-Kachel wächst zur Reiseseite …“) | ⚠️ Apple-Optik |
+| Pull/Scroll | Titelbild mit Parallaxe, Scrollkopf mit Glas | `26` · T („Reise-Kachel wächst zur Reiseseite …“) | ⚠️ Apple-Optik: Titelbild dehnt sich beim Herunterziehen (`TitelBild` visualEffect, 16.12.), Kopf mit Systemleiste |
 | Kachel wächst zur Seite (Übergang) | Reise-Kachel wächst, schrumpft zurück | `26` · T | ⚠️ Apple-Zoom-Übergang erlaubt |
 
 ## 4.2 Planer (Vollbild, „Testreise · Planer“)
