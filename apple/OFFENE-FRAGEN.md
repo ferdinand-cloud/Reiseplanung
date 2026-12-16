@@ -14,3 +14,6 @@ Nach Ferdinands Antwort: `[x]` und `Antwort: Datum – Wahl` anhängen.
 - [ ] Reiseseite · „Fotos“ öffnet am iPhone die Galerie der Reise, im Web den Fotos-Reiter der Liste · Vorläufig entschieden: Galerie (nativer, gleiche Fotos) · Planer-Thread 16.12.
 - [ ] Gemerkt · „Passt zu Tag n“ zeigt am iPhone nur Orte im Umkreis von 5 km, das Web alle nach Wert · Vorläufig entschieden: 5 km bleibt (kurze Liste auf kleinem Bildschirm), Reihenfolge jetzt wie Web nach Umweg · Planer-Thread 16.12., 26305b2
 - [ ] Tagesrückblick · iPhone öffnet ihn dunkel wie Web, × oben rechts statt links (iPhone-Regel) · Vorläufig entschieden: × rechts · Planer-Thread 16.12., 0844066
+- [ ] Chat · Menüwörter wie Web („Lösen“, „Stumm aus“) statt iOS-üblich („Nicht mehr fixieren“, „Ton an“)? · Vorläufig entschieden: wie Web (Aufbau = Web), Reihenfolge wie Web · Chat 16.12., 476e0c4c
+- [ ] Chat · Wischen nach rechts mitten auf einer Nachricht = Antworten (wie WhatsApp), Zurück nur vom Rand oder neben den Blasen · Vorläufig entschieden: so lassen · Chat 16.12.
+- [ ] Chat · Chat aus dem Hinweis-Banner öffnet als Seite von rechts über der aktuellen Seite (nicht im Chats-Reiter); Zurück schließt nur diese Seite · Vorläufig entschieden: so (man bleibt, wo man war) · Chat 16.12.
