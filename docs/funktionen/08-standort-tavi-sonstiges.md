@@ -7,7 +7,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 ## 8.1 Standort mit Freunden (auf der Hauptkarte)
 
 **Herkunft:** Karten-Menü › Knopf **Freunde** (Schalter) und ⌄ → zweiter Bereich **„Freunde auf der Karte“** (‹ links, × rechts) mit „Freunde zeigen“, Liste (ausblenden je Person), **Mein Standort teilen ›** (zweite Seite: **Wie lange** 1 Std. · Heute · Immer, **Neue Freunde** Genau/Stadt/Aus, je Freund **Schalter Ein/Aus + Genau/Stadt**, Suche, Pause). Privatsphäre-Modus (Geist) ist Hauptschalter.
-**Karte:** nur Profilbilder ohne Namen, nahe Personen gebündelt mit Zahl; wer schon als Mitreisender (lila) zu sehen ist, erscheint nicht ein zweites Mal; Antippen → Bereich **„Freunde“** (Hier · n, Weitere): Zeile = auf der Karte zeigen, Sprechblase = Nachricht.
+**Karte:** nur Profilbilder ohne Namen, nahe Personen gebündelt mit Zahl; wer schon als Mitreisender (lila) zu sehen ist, erscheint nicht ein zweites Mal; Antippen → am Globus (ganz rausgezoomt) erst hineinzoomen wie bei Reisen (16.12., Web + iPhone), sonst Bereich **„Freunde“** (Hier · n, Weitere): Zeile = auf der Karte zeigen, Sprechblase = Nachricht.
 **Regeln:** Nur wer selbst teilt, sieht andere; „Stadt“ rundet auf ~5 km; Position nur bei offener App (Web); Ablauf +24 Std.; Daten `fl/{empfänger}/von/{absender}`, `flcfg/{uid}` (`docs/DATENMODELL.md`).
 
 | Funktion | Web | iPhone |

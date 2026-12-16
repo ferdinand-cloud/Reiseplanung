@@ -37120,7 +37120,11 @@ function frlDraw(){
 }
 function frlTap(x, y){
   if(!FRLMK) return false; var h = FRLMK.filter(function(m){ return Math.hypot(m.x - x, m.y - y) < 24; }).sort(function(a, b){ return Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y); })[0];
-  if(!h) return false; frlListOpen(h.uids); return true;
+  if(!h) return false;
+  // am Globus erst hineinzoomen wie bei Reisen (Ferdinand 16.12.2026), danach öffnet ein Tipp die Liste
+  if(map && document.body.classList.contains("mapspace")){ var by = {}; frlVisible().forEach(function(v){ by[v.uid] = v; }); var v = by[h.uids[0]];
+    if(v){ map.flyTo({center:[v.lo, v.la], zoom:v.g==="c" ? 9 : 11, duration:1200}); return true; } }
+  frlListOpen(h.uids); return true;
 }
 
 /* ---------- Liste beim Antippen: Bereich von unten „Freunde“ (Hier · N, Weitere) ---------- */
