@@ -176,14 +176,17 @@ struct RundKnopf: View {
     let aktion: () -> Void
 
     var body: some View {
+        // Glas um den ganzen Knopf (nicht nur ums Etikett) und Trefferfläche = Kreis: sonst zählte als Knopf nur das Symbol
+        // (Bedienhilfe-Rahmen 17 × 18 pt) und der Tipp kam im Ablauf-Test nicht an (16.12.)
         Button(action: aktion) {
             Image(systemName: symbol)
                 .fein(17)
                 .foregroundStyle(aktiv ? Farbe.akzent : Farbe.text)
                 .frame(width: groesse, height: groesse)
-                .glassEffect(.regular.interactive(), in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: Circle())
         .accessibilityLabel(beschriftung)
     }
 }
