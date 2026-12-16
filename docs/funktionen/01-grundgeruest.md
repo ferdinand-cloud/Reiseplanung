@@ -112,7 +112,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 | Erscheinen | fährt von unten ein; Symbol nach Inhalt: Fehler, gelöscht (Papierkorb), gemerkt (Lesezeichen), Erfolg (Haken), Person, Frage, Info | `18-aktionen.js` tShow/tKind · C | ✅ 16.12. `Gestaltung/UntenMeldung` (`.untenMeldung($m)`): Glasinsel, Symbol im grauen Kreis (Fehler rot), Text 2 Zeilen + leise Zeile (`unter:`), Restzeit-Strich; Bereiche stellen nach und nach um |
 | Dauer | Standard 5 s, mit Aktion länger (Freundschafts-Meldung 7 s) | `18` · C | ✅ 5 s, mit Aktion 7 s |
 | **Rückgängig** | nach Löschen/Verschieben im Plan: Knopf „Rückgängig“ stellt den vorigen Stand her (`undo`), sonst wird nach 5 s endgültig gespeichert | `18` toast/undo · C | ⚠️ `UntenMeldung(…) { zurück }` auf der Karte (Verschieben, Einplanen, Alternative) und in Mitteilungen; iPhone speichert sofort und stellt beim Rückgängig zurück |
-| Tipp auf Text | je nach Meldung (z. B. „Ansehen“ öffnet Freunde/Profil) | `18` frToast · C | ⚠️ eigene Aktion rechts möglich (`UntenMeldung(text, symbol:, aktion: "Ansehen") { … }`), noch nicht genutzt |
+| Tipp auf Text | je nach Meldung (z. B. „Ansehen“ öffnet Freunde/Profil) | `18` frToast · C | ⚠️ Hinweis neuer Mitteilungen oben (`MitteilungHinweis`): Tipp öffnet seit 16.12. die Mitteilungen im Profil (Web öffnet gleich den Eintrag); `UntenMeldung(text, symbol:, aktion:)` kann eine eigene Aktion rechts tragen |
 | Nach unten wischen | schließt die Meldung | `18` · C | ✅ 16.12. |
 
 ## 1.12 Rückfragen (Entscheidungen)

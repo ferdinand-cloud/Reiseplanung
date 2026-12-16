@@ -102,6 +102,8 @@ struct ProfilSeite: View {
             }
             .profilReiseMerken(nil)
             .profilReiseWiederholen(pfad: $pfad, reisen: reisen.reisen)
+            // Hinweis einer neuen Mitteilung angetippt (Haupt-Thread, Web frToast „Ansehen“): Mitteilungen öffnen
+            .onChange(of: MitteilungenModell.shared.oeffnen) { pfad = NavigationPath([MitteilungenZiel()]) }
             .navigationDestination(for: ZieleListeZiel.self) { _ in ZieleSeite() }
             .navigationDestination(for: GeloeschteReisenZiel.self) { _ in ReisenSeite(uid: uid, reisen: reisen, start: .archiv) }
             .navigationDestination(for: FreundeZiel.self) { _ in

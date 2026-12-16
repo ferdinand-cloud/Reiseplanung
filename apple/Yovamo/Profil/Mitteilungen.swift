@@ -216,6 +216,8 @@ final class MitteilungenModell {
 
     /// kurzer Hinweis oben für eine neue Mitteilung (Web frToast), nil = keiner
     var hinweis: Mitteilung?
+    /// Zähler: Hinweis angetippt (Web frToast „Ansehen“ → ntgo) – Hauptseiten wechseln ins Profil, das Profil öffnet die Mitteilungen
+    var oeffnen = 0
     @ObservationIgnored private var startZeit: Double = Date().timeIntervalSince1970 * 1000
 
     #if DEBUG
@@ -281,7 +283,8 @@ extension View {
     }
 }
 
-/// Glas-Kapsel oben bei neuer Mitteilung (Web frToast): Profilbild + Text, verschwindet nach 4 s, Wischen nach oben/Tipp schließt
+/// Glas-Kapsel oben bei neuer Mitteilung (Web frToast): Profilbild + Text, verschwindet nach 4 s, Wischen nach oben schließt,
+/// Tipp öffnet die Mitteilungen im Profil (Web „Ansehen“)
 struct MitteilungHinweis: View {
     private var modell: MitteilungenModell { MitteilungenModell.shared }
 
@@ -298,7 +301,8 @@ struct MitteilungHinweis: View {
                 .padding(.leading, 6).padding(.trailing, 14).padding(.vertical, 6)
                 .glassEffect(.regular.interactive(), in: Capsule())
                 .padding(.horizontal, 16)
-                .onTapGesture { schliessen() }
+                // Tipp = ansehen (Web frToast „Ansehen“), nach oben wischen = nur schließen
+                .onTapGesture { modell.oeffnen += 1; schliessen() }
                 .gesture(DragGesture(minimumDistance: 8).onEnded { if $0.translation.height < -10 { schliessen() } })
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: m.id) {
