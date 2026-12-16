@@ -8,6 +8,7 @@ struct Hauptseiten: View {
     let uid: String
     @State private var reisen = ReisenModell()
     @State private var reiter: Reiter = .karte
+    @State private var startVorbei = false
     @State private var suchZiel: OrtTreffer?
     @State private var kartenZiel: ReiseAufKarteZiel?
     @State private var kartenZielId: String?
@@ -87,6 +88,16 @@ struct Hauptseiten: View {
         .onAppear {
             if let r = LetzteLage.beimStart?.reiter.flatMap(Reiter.init(rawValue:)), r != .suche { reiter = r }
         }
+        // Erst laden, dann zeigen (Web acct.boot/BOOTMAX): der Logo-Start bleibt stehen, bis die Reisen da sind,
+        // höchstens 8 s – sonst zeigt die Karte kurz „Noch keine Reise“ bzw. die Welt und springt dann zur Reise
+        .overlay {
+            if reisen.laedt && !startVorbei {
+                LogoStart(mitName: true).transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: reisen.laedt)
+        .animation(.easeOut(duration: 0.25), value: startVorbei)
+        .task { try? await Task.sleep(for: .seconds(8)); startVorbei = true }
         .task(id: uid) { reisen.starten(uid: uid) }
         .task(id: ProfilLader.shared.profil(uid)) {   // Fotos-Thread: Profilbild für den Reiter
             await ProfilReiterBild.shared.laden(uid: uid, profil: ProfilLader.shared.profil(uid))

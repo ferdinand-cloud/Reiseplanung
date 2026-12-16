@@ -13,7 +13,7 @@ Legende und Pflicht zum Nachpflegen: [../FUNKTIONEN.md](../FUNKTIONEN.md). Stand
 | Element / Geste | Ort · Symbol | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- |
 | Logo-Start | Vollbild, Logo auf Grün-Blau | Verdeckt das halbfertige Gerüst; verschwindet, sobald das erste echte Bild steht (`splashOff`, 0,42 s Ausblenden). Die Ladeanzeige (`GATELOAD`) sieht gleich aus, damit nichts springt. | `19b-willkommen.js` · splashOff · C | ✅ Startbildschirm (Info.plist `UILaunchScreen`: Grund `StartGrund`, Bild `logo-start`) und danach `LogoStart` mit gleichem Logo + „Yovamo“, bis die Anmeldung geprüft ist (`App/YovamoApp.swift`) |
-| Laden nach Anmeldung | Anmeldefenster mit Ladeanzeige | Solange `acct.boot` (Reisen kommen noch): Anmeldefenster bleibt mit Ladeanzeige stehen; spätestens nach `BOOTMAX` still beendet. | `09-profil.js` · renderGate/bootDone · C | ⚠️ `ProgressView` |
+| Laden nach Anmeldung | Anmeldefenster mit Ladeanzeige | Solange `acct.boot` (Reisen kommen noch): Anmeldefenster bleibt mit Ladeanzeige stehen; spätestens nach `BOOTMAX` still beendet. | `09-profil.js` · renderGate/bootDone · C | ✅ 16.12.: Logo-Start bleibt über den Hauptseiten stehen, bis die Reisen da sind (höchstens 8 s statt 45 s, `Hauptseiten` + `LogoStart(mitName:)`), dann blendet er aus |
 | Ohne Firebase-Datei | – | – (gibt es im Web nicht) | – | ✅ `OhneKonfiguration` (nur Testbau) |
 
 ## 1.2 Anmeldung (Anmeldefenster `#gate`)
