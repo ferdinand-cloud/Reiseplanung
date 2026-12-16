@@ -17089,7 +17089,9 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   ok(await rp(`zDetailHTML("z1").indexOf('data-act="anopen"') > -1`), "Ziel: Kachel „Ankündigen“ fehlt");
   await rp(`anOpen("z1"); true`); ok(await rp(`$("anPop").classList.contains("sh-in")`), "Ankündigen fährt nicht ganz von unten ein (sh-in fehlt)"); await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {}))));
   // erst nach dem Einfahren messen (vorher lag die Karte noch in der Bewegung tiefer); voll wäre top ≈ 40 (max-height 100dvh − 40 px)
-  const anTop = await rp(`$("anPop").querySelector(".ag-card").getBoundingClientRect().top`); ok(anTop > 70, "Ankündigen nicht nach Inhalt hoch (füllt den Bildschirm): top "+anTop);
+  // 16.12.: mit dem Schalter „Freunde dürfen teilen“ ist der Inhalt so hoch wie der Bildschirm – dann darf er voll sein, aber nur, weil der Inhalt scrollt
+  const anTop = await rp(`$("anPop").querySelector(".ag-card").getBoundingClientRect().top`), anFull = await rp(`var c = $("anPop").querySelector(".ag-card"); c.scrollHeight > c.clientHeight + 2`);
+  ok(anTop > 70 || anFull, "Ankündigen nicht nach Inhalt hoch (füllt den Bildschirm ohne genug Inhalt): top "+anTop);
   ok(await rp(`!!$("anPop").querySelector("[data-act=andate]") && !!$("anFrom") && $("anPop").textContent.indexOf("Datum mitschicken") > -1`), "Ziel: Datumsfelder fehlen");
   await page.tap("#anPop [data-act=andate]"); await page.waitForTimeout(100);
   ok(await rp(`!$("anFrom") && $("anPop").textContent.indexOf("Bleibt, bis du sie beendest") > -1`), "Ziel ohne Datum: Hinweis falsch");
@@ -17097,6 +17099,79 @@ await test("Reise ankündigen und Tipps sammeln: Ankündigen aus Reise (Auswahl 
   ok(await rp(`var x = anFor("z1"); !!x && x.kind==="z" && !x.from && !x.until && x.rcp.length===3 && anActive(x) && zDetailHTML("z1").indexOf('data-act="antips"') > -1`), "Ziel-Ankündigung ohne Datum falsch");
   await rp(`anClose(); delete S.trips.z1; AN = {mine:[], inbox:[], tips:[], sent:{}}; FG = []; true`);
   ok(await rp(`typeof anWipe==="function" && String(acctWipe).indexOf("anWipe") > -1`), "Konto löschen räumt Ankündigungen/Tipps nicht auf");
+});
+
+await test("Ankündigung weiterleiten und teilen: Schalter „Freunde dürfen teilen“, Weiterleiten an Freunde, in Story teilen, externe Tipps (über …, Filter Freunde/Extern), Chat als Anfrage, Story-Repost", async () => {
+  await seed();
+  await rp(`FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}, {uid:"u3", name:"carla"}]; FG = []; PROF = {name:"ferdi"}; AN = {mine:[], inbox:[], tips:[], sent:{}, fw:[]}; true`);
+  // Schalter beim Ankündigen, Standard an
+  await rp(`anOpen("t_test"); true`); await page.waitForTimeout(250);
+  ok(await rp(`var b = $("anPop").querySelector("[data-act=anfwok]"); !!b && b.getAttribute("aria-pressed")==="true" && b.textContent.indexOf("Freunde dürfen teilen") > -1`), "Schalter „Freunde dürfen teilen“ fehlt oder ist nicht an");
+  await shot("ankuendigen-teilen-schalter");
+  await page.tap("#anPop [data-act=anfwok]"); await page.waitForTimeout(100);
+  ok(await rp(`$("anPop").querySelector("[data-act=anfwok]").getAttribute("aria-pressed")==="false"`), "Schalter lässt sich nicht ausschalten");
+  await page.tap("#anPop [data-act=ansave]"); await page.waitForTimeout(250);
+  ok(await rp(`AN.mine.length===1 && AN.mine[0].fw===false && anPub(AN.mine[0]).fw===false`), "fw:false wird nicht gespeichert/übertragen");
+  await rp(`anClose(); AN.mine[0].fw = true; true`);
+  ok(await rp(`anPub(AN.mine[0]).fw===undefined`), "Standard (teilen erlaubt) soll kein fw-Feld schreiben");
+  // Ankündigung eines Freundes: Schreiben, Weiterleiten, In meiner Story teilen
+  await rp(`function dk(o){ var d = new Date(); d.setDate(d.getDate()+o); return d.toISOString().slice(0, 10); }
+    AN.inbox = [{key:"u3_an9", by:"u3", byn:"carla", pid:"an9", z:"Lissabon", o:[], from:dk(20), to:dk(25), msg:"Tipps?", until:dk(25), at:1},
+      {key:"u7_an5", by:"u7", byn:"dora", pid:"an5", z:"Porto", o:[], from:dk(10), to:dk(12), msg:"", until:dk(12), at:2, via:"u1", vian:"anna", fw:false},
+      {key:"u2_an4", by:"u2", byn:"bert", pid:"an4", z:"Rom", o:[], from:dk(5), to:dk(8), msg:"", until:dk(8), at:3, fw:false}]; anShow("u3_an9"); true`); await page.waitForTimeout(200);
+  ok(await rp(`!!$("catPop").querySelector("[data-act=anfw]") && !!$("catPop").querySelector("[data-act=anrepost]") && !!$("catPop").querySelector("[data-act=anchat]")`), "Ankündigung: Weiterleiten/In Story teilen/Schreiben fehlen");
+  await shot("ankuendigung-weiterleiten-knoepfe");
+  await page.tap("#catPop [data-act=anfw]"); await page.waitForTimeout(250);
+  ok(await rp(`$("catPop").hidden && !$("anPop").hidden && $("anPop").querySelectorAll("[data-act=anfwpick]").length===2 && !$("anPop").querySelector("[data-act=anfwpick][data-v=u3]") && $("anFwBtn").disabled`), "Weiterleiten-Auswahl falsch (Reisender darf nicht drinstehen, Knopf gesperrt)");
+  await page.tap("#anPop [data-act=anfwpick][data-v=u1]"); await page.waitForTimeout(100);
+  ok(await rp(`!$("anFwBtn").disabled && $("anFwBtn").textContent==="An 1 Freund weiterleiten" && document.querySelectorAll("#anPop .an-chk.on").length===1`), "Auswahl beim Weiterleiten klappt nicht");
+  await shot("weiterleiten-auswahl");
+  await page.tap("#anPop [data-act=anfwgo]"); await page.waitForTimeout(250);
+  ok(await rp(`$("anPop").hidden && AN.fwSent.length===1 && AN.fwSent[0].rcp==="u1" && AN.fwDone.u3_an9.u1===1`), "Weiterleiten sendet nicht");
+  ok(await rp(`var d = anFwDoc(anIn("u3_an9")); d.via==="u_me" && d.vian==="ferdi" && d.fw===false && d.by==="u3" && d.pid==="an9" && !("key" in d)`), "Kopie fürs Weiterleiten falsch");
+  await rp(`anShow("u3_an9"); true`); await page.waitForTimeout(150);
+  await page.tap("#catPop [data-act=anrepost]"); await page.waitForTimeout(200);
+  ok(await rp(`$("catPop").hidden && AN.repost.indexOf("u3_an9") > -1 && AN.fwSent.some(function(f){ return f.rcp==="u2"; })`), "In Story teilen leitet nicht an alle Freunde weiter");
+  // weitergeleitete Ankündigung: „Geteilt von“, keine zweite Stufe; fw:false: nicht teilbar
+  await rp(`anShow("u7_an5"); true`); await page.waitForTimeout(150);
+  ok(await rp(`$("catPop").querySelector(".an-via").textContent.indexOf("Geteilt von @anna") > -1 && !$("catPop").querySelector("[data-act=anfw]") && !!$("catPop").querySelector("[data-act=anchat]")`), "Weitergeleitete Ankündigung: Hinweis fehlt oder zweite Stufe möglich");
+  await shot("ankuendigung-ueber-freund");
+  await rp(`anShow("u2_an4"); true`); await page.waitForTimeout(100);
+  ok(await rp(`!$("catPop").querySelector("[data-act=anfw]") && !$("catPop").querySelector("[data-act=anrepost]")`), "Teilen trotz fw:false möglich");
+  await rp(`closeCatPop(); true`);
+  // Tipp eines Externen trägt via
+  await rp(`anSendOpen("u7_an5"); ANS.tab = "t"; ANS.txt = "Fado im Alfama"; anPost(); true`); await page.waitForTimeout(100);
+  ok(await rp(`AN.sentDocs[AN.sentDocs.length-1].via==="u1"`), "Externer Tipp ohne via");
+  // Tipps-Eingang: Filter Freunde/Extern, „über …“, „Geteilt von“
+  await rp(`var p = AN.mine[0].id; AN.fw = [{id:p+"_u9", via:"u1", vian:"anna", rcp:"u9", pid:p, at:1}, {id:p+"_u8", via:"u1", vian:"anna", rcp:"u8", pid:p, at:1}];
+    AN.tips = [{id:"tp1", from:"u2", fromN:"bert", pid:p, kind:"t", note:"Nachtzug", at:Date.now()-6e4, st:""}, {id:"tp2", from:"u9", fromN:"emil", pid:p, kind:"t", note:"Bäckerei am Eck", at:Date.now()-3e4, st:"", via:"u1"}];
+    anTipsOpen(p); true`); await page.waitForTimeout(200);
+  ok(await rp(`$("anPop").querySelectorAll(".an-tf .hl-chip").length===3 && $("anPop").querySelector(".an-ex").textContent==="über @anna" && $("anPop").querySelector(".an-fwsum").textContent.indexOf("Geteilt von @anna") > -1 && $("anPop").querySelector(".an-fwsum").textContent.indexOf("2 weitere Personen") > -1`), "Tipps-Eingang: Filter, „über …“ oder „Geteilt von“ fehlt");
+  ok(await rp(`!!$("anPop").querySelector("[data-tip=tp2] [data-act=antipchat]")`), "Chat-Knopf beim externen Tipp fehlt");
+  await shot("tipps-extern");
+  await page.tap("#anPop .an-tf [data-act=antipf][data-v=ex]"); await page.waitForTimeout(120);
+  ok(await rp(`$("anPop").querySelectorAll(".an-tip").length===1 && !!$("anPop").querySelector("[data-tip=tp2]")`), "Filter „Extern“ zeigt falsche Tipps");
+  await page.tap("#anPop .an-tf [data-act=antipf][data-v=fr]"); await page.waitForTimeout(120);
+  ok(await rp(`$("anPop").querySelectorAll(".an-tip").length===1 && !!$("anPop").querySelector("[data-tip=tp1]")`), "Filter „Freunde“ zeigt falsche Tipps");
+  await rp(`anClose(); true`);
+  // Chat als Anfrage: eigener Bereich „Anfragen“, Hinweis im Chat, Annehmen
+  await rp(`var rq = {id:"u9_u_me", members:["u9","u_me"], at:5000, last:{t:"Hallo, Tipp für Lissabon", from:"u9", at:5000}, rq:{by:"u9", p:"an1", z:"Lissabon", via:"u1", vian:"anna"}};
+    var nm = {id:"u1_u_me", members:["u1","u_me"], at:3000, last:{t:"Hi", from:"u1", at:3000}};
+    CH.list = [rq, nm]; CH.byId = {u9_u_me:rq, u1_u_me:nm}; true`);
+  ok(await rp(`chMainList().length===1 && chMainList()[0].id==="u1_u_me" && chRqList().length===1 && chArcRowHTML().indexOf('data-act="chrq"') > -1`), "Anfrage steht in der normalen Liste oder Zeile „Anfragen“ fehlt");
+  ok(await rp(`chOpen = "u9_u_me"; chMsgs = []; var h = chMsgsHTML(); chOpen = null; h.indexOf("möchte dir schreiben") > -1 && h.indexOf("über @anna") > -1 && h.indexOf('data-act="chrqok"') > -1 && h.indexOf('data-act="chrqblk"') > -1 && h.indexOf('data-act="chrqrep"') > -1`), "Hinweis im Anfrage-Chat fehlt (Annehmen/Blockieren/Melden)");
+  await rp(`anRqAccept("u9_u_me", true); true`);
+  ok(await rp(`chRqList().length===0 && chMainList().length===2`), "Annehmen holt den Chat nicht in die Liste");
+  await rp(`CH.list = []; CH.byId = {}; true`);
+  // Story: Schalter beim Erstellen, Repost nur wenn erlaubt und nicht selbst ein Repost
+  ok(await rp(`stCanRepost("u1", {id:"s1", fw:true}) && !stCanRepost("u1", {id:"s2", fw:false}) && !stCanRepost("u1", {id:"s3", fw:true, rp:{o:"u2", s:"x"}})`), "Story-Repost-Regel im Client falsch");
+  ok(await rp(`stCanRepost("u3", {id:"s4", fw:true, an:{pid:"an9", z:"Lissabon"}}) && !stCanRepost("u7", {id:"s5", fw:true, an:{pid:"an5"}})`), "Ankündigungs-Story: Repost nur für direkte Empfänger");
+  ok(await rp(`var x = {an:{pid:"an9", z:"Lissabon", by:"u3", byn:"carla"}, name:"anna"}; var h = anStoryHTML(x, "u1", false); h.indexOf("geteilt von @anna") > -1 && h.indexOf('data-sv="ansend"') > -1 && h.indexOf("u3_an9") > -1`), "Geteilte Ankündigungs-Story zeigt Reisenden/„Tipp schicken“ nicht");
+  await rp(`stNew(); STED.img = "data:image/gif;base64,R0lGODlhAQABAAAAACw="; stRender(); true`); await page.waitForTimeout(200);
+  ok(await rp(`var b = $("stPop").querySelector("[data-act=stfw]"); !!b && b.getAttribute("aria-pressed")==="true"`), "Neue Story: Schalter „Freunde dürfen teilen“ fehlt");
+  await page.tap("#stPop [data-act=stfw]"); await page.waitForTimeout(100);
+  ok(await rp(`STED.fw===false && $("stPop").querySelector("[data-act=stfw]").getAttribute("aria-pressed")==="false"`), "Story-Schalter schaltet nicht aus");
+  await rp(`stEdClose(true); AN = {mine:[], inbox:[], tips:[], sent:{}, fw:[]}; true`);
 });
 
 await test("Regel: Zurück führt dorthin, wo man herkam – Profil › Profil bearbeiten, Chat aus Mitteilungen/Karte, Planer aus dem Profil (Pfeil und Wischen)", async () => {
