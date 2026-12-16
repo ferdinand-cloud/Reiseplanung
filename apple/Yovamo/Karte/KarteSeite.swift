@@ -41,6 +41,8 @@ struct KarteSeite: View {
     /// Seite aus dem Reise-Menü geöffnet (Planer, Einstellungen, Reise-Details): beim Zurück auf die Karte das Menü wieder
     /// öffnen wie Web RETW/mapRestore („Zurück wie hergekommen“)
     @State private var menueZurueck = false
+    /// Unterkante der Fläche der Kartenknöpfe (global), für das Mitfahren über Bereichen
+    @State private var kartenUnten: CGFloat = 0
     /// Unterwegs = Ansicht (Fußgänger), sonst Planen (Stift) – Web: Umschalter kv-mode
     @State private var unterwegs = false
     @State private var blatt: KartenBlatt?
@@ -819,14 +821,23 @@ struct KarteSeite: View {
     // MARK: Rechts unten
 
     private var kartenKnoepfe: some View {
-        VStack(spacing: 12) {
-            RundKnopf(symbol: "square.3.layers.3d", beschriftung: "Kartenebenen") { blatt = .ebenen }
-            RundKnopf(symbol: "location.fill", beschriftung: "Meinen Standort zeigen") { standortZeigen() }
+        // Bereich über der Karte (Ortskarte, Suchtreffer …): Knöpfe fahren über seine Oberkante (Web: folgen der Ortskarte),
+        // ist er hoch, verschwinden sie. `kartenUnten` = Unterkante der Knopffläche ohne Verschiebung.
+        let ueber = BlattOben.shared.y.map { max(0, kartenUnten - $0) } ?? 0
+        let weg = NavigationModell.shared.laeuft || ueber > 330
+        return ZStack(alignment: .bottomTrailing) {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { kartenUnten = $0 }
+            VStack(spacing: 12) {
+                RundKnopf(symbol: "square.3.layers.3d", beschriftung: "Kartenebenen") { blatt = .ebenen }
+                RundKnopf(symbol: "location.fill", beschriftung: "Meinen Standort zeigen") { standortZeigen() }
+            }
+            .padding(.trailing, 12)
+            .padding(.bottom, 12 + (weg ? 0 : ueber))
+            .opacity(weg ? 0 : 1)
+            .allowsHitTesting(!weg)
+            .animation(Bewegung.bereich, value: ueber)
         }
-        .padding(.trailing, 12)
-        .padding(.bottom, 12)
-        .opacity(NavigationModell.shared.laeuft ? 0 : 1)
-        .allowsHitTesting(!NavigationModell.shared.laeuft)
     }
 
     /// Plus-Fächer (Web: camshot · libpick · locset)
