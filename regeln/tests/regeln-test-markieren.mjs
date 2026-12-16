@@ -3,7 +3,7 @@ import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebas
 import fs from "fs";
 import { doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection, query, where, Timestamp } from "firebase/firestore";
 const env = await initializeTestEnvironment({projectId:"demo-rp", firestore:{rules:fs.readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"), host:"127.0.0.1", port:8085}});
-const db = (u) => env.authenticatedContext(u, {email:u+"@t.de"}).firestore();
+const db = (u) => env.authenticatedContext(u, {email:u+"@t.de", email_verified:true}).firestore();
 const seed = async (docs) => { await env.clearFirestore(); await env.withSecurityRulesDisabled(async c => { for(const [p, v] of docs) await setDoc(doc(c.firestore(), p), v); }); };
 const R = []; const chk = async (name, docs, p, ok) => { await seed(docs); try { await (ok ? assertSucceeds(p()) : assertFails(p())); R.push("✓ "+name); } catch(e){ R.push("✗ "+name+" "+String(e.message).slice(0,200)); } };
 const F = (a, b) => [ "follows/"+a+"_"+b, {from:a, to:b, at:1, st:"ok"} ];
