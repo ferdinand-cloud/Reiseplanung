@@ -1,4 +1,5 @@
 import SwiftUI
+import MapKit
 import YovamoKern
 
 /// Platzhalter (Mittagessen, Abendprogramm …) mit seinen Alternativen als Bereich von unten
@@ -16,6 +17,7 @@ struct PlatzhalterBlatt: View {
     @State private var frage: Rueckfrage?
     @State private var gemerktOffen = false
     @State private var sucheOffen = false
+    @State private var karteOffen = false
     @State private var loeschenFrage = false
     @State private var auswahlOffen = false
     @State private var stimmen = PlatzhalterStimmen()
@@ -175,6 +177,11 @@ struct PlatzhalterBlatt: View {
             .sheet(isPresented: $sucheOffen) {
                 OrtSucheAnsicht(titel: "Alternative suchen", umgebung: GemerktBlatt.umgebung(reise, tag)) { t in alternativeAusSuche(t) }
             }
+            .sheet(isPresented: $karteOffen) {
+                AlternativeKarteBlatt(reise: reise, tag: tag, orte: gemerktFrei, fuer: platzhalter.name,
+                                      gemerkt: { o in reiseAendern(.platzhalterAlternative(platzhalter: platzhalter.id, ort: o.id), modell, frage: $frage, meldung: $meldung) },
+                                      ort: { t in alternativeAusSuche(t) })
+            }
             .speicherMeldung($meldung)
             .rueckfrage($frage, meldung: $meldung, modell: modell)
             .sensoryFeedback(.success, trigger: gewaehlt)
@@ -257,6 +264,8 @@ struct PlatzhalterBlatt: View {
                 .disabled(gemerktFrei.isEmpty).opacity(gemerktFrei.isEmpty ? 0.4 : 1)
             Button { sucheOffen = true } label: { quellSymbol("magnifyingglass") }
                 .buttonStyle(.plain).accessibilityLabel("Suchen")
+            Button { karteOffen = true } label: { quellSymbol("map") }
+                .buttonStyle(.plain).accessibilityLabel("Auf der Karte")
                 .padding(.trailing, 6)
         }
     }
@@ -329,5 +338,89 @@ struct PlatzhalterBlatt: View {
             t.append("\(Wegart.fuss.minuten(m)) Min. zu Fuß")
         } else if let k = KategorieName.text(o) { t.append(k) }
         return t.joined(separator: " · ")
+    }
+}
+
+/// „Auf der Karte“ beim Platzhalter (Web `slotmap`: Gemerkt-Ebene an, Ort antippen, „Als Alternative für …“).
+/// Am iPhone als eigener Bereich mit Karte: gemerkte Orte als Punkte, Stopps des Tages zur Orientierung,
+/// dazu Cafés, Lokale und Sehenswertes der Grundkarte. Antippen wählt, unten „Als Alternative für …“ übernimmt.
+struct AlternativeKarteBlatt: View {
+    let reise: Reise
+    let tag: String
+    /// gemerkte Orte, die noch keine Alternative sind
+    let orte: [Ort]
+    /// Name des Platzhalters („Abendessen“)
+    let fuer: String
+    let gemerkt: (Ort) -> Void
+    let ort: (OrtTreffer) -> Void
+
+    private enum Wahl: Equatable {
+        case gemerkt(Ort)
+        case karte(OrtTreffer)
+        var name: String { switch self { case .gemerkt(let o): o.name; case .karte(let t): t.name } }
+        var id: String { switch self { case .gemerkt(let o): o.id; case .karte(let t): t.id } }
+    }
+
+    @Environment(\.dismiss) private var schliessen
+    @State private var steuerung = KartenSteuerung()
+    @State private var wahl: Wahl?
+
+    private var tagNummer: Int { reise.tage.first { $0.schluessel == tag }?.nummer ?? 1 }
+
+    private var inhalt: KartenInhalt {
+        var i = KartenInhalt()
+        i.stopps = reise.echteStopps(tag).enumerated().compactMap { n, o in
+            guard let la = o.breite, let lo = o.laenge else { return nil }
+            return .init(id: "s|" + o.id, nummer: n + 1, farbe: Farbe.tagHex(tagNummer), erledigt: reise.erledigt(o.id), lage: .init(breite: la, laenge: lo))
+        }
+        i.punkte = orte.compactMap { o in
+            guard let la = o.breite, let lo = o.laenge else { return nil }
+            return .init(id: o.id, farbe: Farbe.tagHex(tagNummer), erledigt: false, lage: .init(breite: la, laenge: lo))
+        }
+        if case .gemerkt(let o)? = wahl { i.gewaehlt = o.id }
+        return i
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BereichKopf(titel: "Auf der Karte", untertitel: orte.isEmpty ? "Ort der Karte antippen" : "Gemerkten Ort oder Ort der Karte antippen")
+            MapLibreKarte(inhalt: inhalt, steuerung: steuerung,
+                          stoppGetippt: { id in
+                              if let id, let o = orte.first(where: { $0.id == id }) { wahl = .gemerkt(o) } else { wahl = nil }
+                          },
+                          orteZeigen: true,
+                          ortGetippt: { name, la, lo, kat in
+                              wahl = .karte(OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat))
+                          })
+                .task {
+                    steuerung.rand = UIEdgeInsets(top: 50, left: 40, bottom: 50, right: 40)
+                    let p = (inhalt.punkte.map(\.lage) + inhalt.stopps.map(\.lage)).map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
+                    if !p.isEmpty { steuerung.zeigen(p) }
+                    else if let u = GemerktBlatt.umgebung(reise, tag) { steuerung.fliegen(zu: u.center, meter: 3_000) }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .padding(.horizontal, 16).padding(.bottom, 8)
+            VStack(spacing: 8) {
+                Text(wahl?.name ?? "Noch nichts gewählt")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(wahl == nil ? Farbe.leise : Farbe.text)
+                    .lineLimit(1)
+                    .contentTransition(.opacity)
+                HauptAktion(titel: "Als Alternative für „\(fuer)“", symbol: "plus") {
+                    switch wahl {
+                    case .gemerkt(let o)?: gemerkt(o)
+                    case .karte(let t)?: ort(t)
+                    case nil: return
+                    }
+                    schliessen()
+                }
+                .disabled(wahl == nil)
+                .opacity(wahl == nil ? 0.5 : 1)
+            }
+            .animation(.smooth(duration: 0.2), value: wahl?.id)
+            .padding(.horizontal, 16).padding(.bottom, 8)
+        }
+        .bereich(nurHoch: true)
+        .sensoryFeedback(.selection, trigger: wahl?.id)
     }
 }

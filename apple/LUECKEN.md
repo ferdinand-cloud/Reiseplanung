@@ -73,4 +73,5 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Gemerkt „Passt zu“ ohne Umweg, Sortierung nur nach Abstand, Einplanen ohne Meldung | „+ n Min.“, Wert nach Umweg/Essen, Meldung „ist jetzt Stopp n“ mit Rückgängig | Kern `GemerktVorschlaege` (+Tests) – 26305b2 |
 | [x] | Tagesrückblick hell, Web dunkel und bildschirmfüllend | `rc-*`: Tage-Kapseln, Glanz-Titel, Zeitleiste, Momente, Zitat, Nächster Tag, Wischen | neu gebaut – 0844066 |
 | [x] | Reise-Rückblick: Titel ohne wandernden Glanz | `rcShine` 6 s | gemeinsamer `RueckblickGlanz` (RueckblickTeile) |
+| [x] | Platzhalter: „Auf der Karte“ fehlte neben Gemerkt/Suche | `slotmap` | `AlternativeKarteBlatt` (PlatzhalterBlatt) |
 | [ ] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | braucht Haupt (`Hauptseiten`/`KarteSeite`), an Koordinator gemeldet |

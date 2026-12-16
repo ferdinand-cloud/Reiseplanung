@@ -140,7 +140,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Element / Geste | Web | iPhone |
 | --- | --- | --- |
 | Anlegen mit Vorlage | `17b-platzhalter.js` · slotnew/slottpl/slotcreate · T | ✅ `PlatzhalterNeuBlatt` |
-| Alternativen hinzufügen/entfernen | `17b` · T | ✅ `PlatzhalterBlatt` |
+| Alternativen hinzufügen/entfernen | `17b` · T | ✅ `PlatzhalterBlatt` (Gemerkt, Suche, seit 16.12. auch **Auf der Karte** `slotmap`: Bereich `AlternativeKarteBlatt` mit gemerkten Orten + Orten der Grundkarte, antippen, „Als Alternative für …“) |
 | Abstimmen im Reisechat | `17b` · slotvotestart/slotvote · T | ✅ `PlatzhalterStimmen` |
 | Ohne Abstimmung wählen, tauschen, zurück | `17b` · slottake/slotswapopen/slotback · T | ✅ `PlatzhalterBlatt` (Wählen, Tauschen, Zurück zum Platzhalter) |
 | Ort auf Platzhalter **ziehen** (Linie) | `24` · kvDropAt · T | ✅ `Karte/KarteSeite.alsAlternative` (gemerkter Ort, Rückgängig; ohne Hervorheben des Platzhalters beim Ziehen) |
