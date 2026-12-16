@@ -281,7 +281,8 @@ struct ReiseMenueBlatt: View {
             ([z.name] + (z.roh["orte"]?.liste ?? []).compactMap { $0["n"]?.text }).joined(separator: " ").localizedCaseInsensitiveContains(q)
         }
         let fs = alleSeite ? [] : freunde.filter { f in
-            name(f.uid).localizedCaseInsensitiveContains(q) || f.stadt.localizedCaseInsensitiveContains(q)
+            name(f.uid).localizedCaseInsensitiveContains(q) || (f.position?.stadt ?? "").localizedCaseInsensitiveContains(q)
+                || (f.reise?.name ?? "").localizedCaseInsensitiveContains(q)
         }
         if rs.isEmpty && zs.isEmpty && fs.isEmpty {
             leer("Nichts gefunden")
@@ -321,12 +322,12 @@ struct ReiseMenueBlatt: View {
             insel {
                 ForEach(Array(fs.enumerated()), id: \.element.id) { i, f in
                     if i > 0 { Divider().padding(.leading, 60) }
-                    Button { freundZeigen(f); schliessen() } label: {
+                    Button { if let p = f.position { freundZeigen(p); schliessen() } else if let r = f.reise { waehlen(r.id) } } label: {
                         HStack(spacing: 12) {
                             PersonBild(uid: f.uid, personen: ChatModell.shared.personen, name: name(f.uid), groesse: 36)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(name(f.uid)).font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
-                                Text("Standort geteilt" + (f.stadt.isEmpty ? "" : " · \(f.stadt)")).font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                                Text(f.reise?.name ?? (f.position.map { "Standort geteilt" + ($0.stadt.isEmpty ? "" : " · \($0.stadt)") } ?? "")).font(.system(size: 13)).foregroundStyle(Farbe.leise)
                             }
                             Spacer()
                         }
