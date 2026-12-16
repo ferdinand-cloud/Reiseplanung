@@ -167,6 +167,12 @@ struct OrtInhalt: View {
                 }
             } label: { Label("Nochmal besuchen", systemImage: "arrow.clockwise") }
         }
+        // Web tovia (stopToVia): aus dem Tagesplan nehmen, die Gehroute führt hier vorbei (Wegpunkt der passenden Etappe)
+        if let k, !aktuell.erledigt(ort.id), echterOrt, let la = ort.breite, let lo = ort.laenge {
+            Button { nurAlsWegpunkt(tag: k, lage: Lage(breite: la, laenge: lo)) } label: {
+                Label("Nur als Wegpunkt", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+            }
+        }
         if k == nil, ort.unterortVon == nil {
             let park = aktuell.zurueckgestellt(ort.id)
             Button { speichern(.gemerkt(.zurueckstellen(ort: ort.id, an: !park))) } label: {
@@ -197,6 +203,18 @@ struct OrtInhalt: View {
                 Label(ort.kategorie == "hotel" ? "Keine Unterkunft" : "Als Unterkunft vormerken",
                       systemImage: ort.kategorie == "hotel" ? "bed.double.fill" : "bed.double")
             }
+        }
+    }
+
+    /// Stopp entfernen (bleibt als gemerkter Ort, nichts wird gelöscht), dann Wegpunkt in die Etappe mit dem kleinsten Umweg
+    private func nurAlsWegpunkt(tag k: String, lage q: Lage) {
+        guard let m = bearbeiter else { return }
+        Task {
+            if let f = await m.aendern(.stoppEntfernen(ort: ort.id)) { meldung = f; return }
+            guard let r = m.reise, let w = r.besteEtappe(fuer: q, tag: k),
+                  let a = WegVorschlaege.pfad(w).first, let b = WegVorschlaege.pfad(w).last else { return }
+            meldung = await m.aendern(.wegpunkte(tag: k, nach: w.nach.id, punkte: Reise.wegpunktEinfuegen(q, in: w.wegpunkte, von: a, nach: b)))
+            if meldung == nil { schliessen() }
         }
     }
 
