@@ -109,11 +109,11 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
-| Erscheinen | fährt von unten ein; Symbol nach Inhalt: Fehler, gelöscht (Papierkorb), gemerkt (Lesezeichen), Erfolg (Haken), Person, Frage, Info | `18-aktionen.js` tShow/tKind · C | ❌ keine gemeinsamen Meldungen (nur einzelne Fehlertexte) |
-| Dauer | Standard 5 s, mit Aktion länger (Freundschafts-Meldung 7 s) | `18` · C | ❌ |
-| **Rückgängig** | nach Löschen/Verschieben im Plan: Knopf „Rückgängig“ stellt den vorigen Stand her (`undo`), sonst wird nach 5 s endgültig gespeichert | `18` toast/undo · C | ❌ |
-| Tipp auf Text | je nach Meldung (z. B. „Ansehen“ öffnet Freunde/Profil) | `18` frToast · C | ❌ |
-| Nach unten wischen | schließt die Meldung | `18` · C | ❌ |
+| Erscheinen | fährt von unten ein; Symbol nach Inhalt: Fehler, gelöscht (Papierkorb), gemerkt (Lesezeichen), Erfolg (Haken), Person, Frage, Info | `18-aktionen.js` tShow/tKind · C | ✅ 16.12. `Gestaltung/UntenMeldung` (`.untenMeldung($m)`): Glasinsel, Symbol im grauen Kreis (Fehler rot), Text 2 Zeilen + leise Zeile (`unter:`), Restzeit-Strich; Bereiche stellen nach und nach um |
+| Dauer | Standard 5 s, mit Aktion länger (Freundschafts-Meldung 7 s) | `18` · C | ✅ 5 s, mit Aktion 7 s |
+| **Rückgängig** | nach Löschen/Verschieben im Plan: Knopf „Rückgängig“ stellt den vorigen Stand her (`undo`), sonst wird nach 5 s endgültig gespeichert | `18` toast/undo · C | ⚠️ `UntenMeldung(…) { zurück }` auf der Karte (Verschieben, Einplanen, Alternative) und in Mitteilungen; iPhone speichert sofort und stellt beim Rückgängig zurück |
+| Tipp auf Text | je nach Meldung (z. B. „Ansehen“ öffnet Freunde/Profil) | `18` frToast · C | ⚠️ eigene Aktion rechts möglich (`UntenMeldung(text, symbol:, aktion: "Ansehen") { … }`), noch nicht genutzt |
+| Nach unten wischen | schließt die Meldung | `18` · C | ✅ 16.12. |
 
 ## 1.12 Rückfragen (Entscheidungen)
 

@@ -53,10 +53,17 @@ struct Hauptseiten: View {
         // nicht zum Kreis zusammenfahren (Ferdinand 14.12.), sondern nur etwas kleiner wie Web: LeisteGroesse (Haupt/Leiste.swift)
         .tabBarMinimizeBehavior(.never)
         .onChange(of: reiter) { LeisteGroesse.shared.gross() }
+        // „Route“ aus Ortskarten anderer Reiter (Profil, Entdecken, Chat): Vorschau läuft auf der Karte → dorthin wechseln
+        .onChange(of: NavigationModell.shared.ziel) { _, z in if z != nil, reiter != .karte { reiter = .karte } }
         .task { try? await Task.sleep(for: .milliseconds(400)); LeisteGroesse.shared.einrichten() }
         // Reiseseite: Knopf „Karte“, Tageskreise, Heute-Insel öffnen die Karte an der Reise/dem Tag (wie Web)
         .environment(\.reiseAufKarte, { @MainActor @Sendable id, tag in
             kartenZiel = ReiseAufKarteZiel(reise: id, tag: tag)
+            reiter = .karte
+        })
+        // Ort aus anderen Reitern (Story, Profil) auf der Karte: wie ein Suchtreffer anfliegen und Ortskarte zeigen
+        .environment(\.ortAufKarte, { @MainActor @Sendable t in
+            suchZiel = t
             reiter = .karte
         })
         // Zielseite: Knopf „Karte“ (Web zmap) zeigt das Ziel auf der Karte (Gebiet + gemerkte Orte)
