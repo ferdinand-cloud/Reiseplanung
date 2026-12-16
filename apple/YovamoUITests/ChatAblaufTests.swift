@@ -169,13 +169,17 @@ final class ChatAblaufTests: XCTestCase {
         sleep(1); bild("menue-1-punkte")
         app.tap()   // schließen
         sleep(1)
-        // Zeile halten: Vorschau + Menü
+        // Zeile halten: Vorschau + Menü – am Ende dieses Tests (ein Tipp daneben schließt das Kontextmenü im
+        // Simulator nicht zuverlässig, Lauf 49788033944); Wischen nach links prüft testWischenLinksMehr
         zeile("anna").press(forDuration: 1.2)
         sleep(1); bild("menue-2-zeile-halten")
-        // schließen: Tipp neben die Vorschau (die Statusleiste erreicht die App nicht)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
+    }
+
+    /// Wischen nach links: Archivieren / Mehr, „Mehr“ öffnet den Bereich wie chMoreOpen
+    @MainActor func testWischenLinksMehr() {
+        starten()
+        XCTAssertTrue(zeile("anna").waitForExistence(timeout: 8))
         sleep(1)
-        XCTAssertFalse(app.buttons["Chat löschen"].exists, "Halten-Menü schließt nicht per Tipp daneben")
         // Wischen nach links: Archivieren / Mehr
         zeile("anna").swipeLeft()
         sleep(1); bild("menue-3-wischen-links")
