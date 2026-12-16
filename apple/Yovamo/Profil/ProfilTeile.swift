@@ -78,7 +78,7 @@ enum ProfilReiter: String, CaseIterable, Identifiable {
     func symbol(_ an: Bool) -> String {
         switch self {
         case .reisen: an ? "suitcase.fill" : "suitcase"
-        case .tipps: an ? "mappin.circle.fill" : "mappin.circle"
+        case .tipps: "mappin.and.ellipse"   // Web Nadel ohne Kreis; gleiches Symbol wie „Ort“ in der Foto-Ansicht
         case .fotos: an ? "square.grid.2x2.fill" : "square.grid.2x2"
         case .karte: an ? "globe.europe.africa.fill" : "globe.europe.africa"
         case .mitmir: an ? "person.crop.square.fill" : "person.crop.square" // Teilen-Thread: Fotos mit mir (09k)
