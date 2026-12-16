@@ -14,13 +14,15 @@ struct ChatSeite: View {
     /// Auswählen über das ⋯-Menü (Ferdinand 14.12.2026, Vorschlag A)
     @State private var auswahl = false
     @State private var gewaehlt = Set<String>()
+    @State private var zuletzt: (ChatZiel, Date)?
+    @MainActor private static var wiederhergestellt = false
     /// erneutes Antippen des Reiters „Chats“ (Haupt-Thread): Suche und Auswahl schließen (Stapel nimmt Apple selbst zurück)
     @Environment(\.reiterNochmal) private var reiterNochmal
 
     var body: some View {
         NavigationStack(path: $pfad) {
             ChatListe(modell: modell, reisen: reisen.reisen, suche: suche, archiv: false, auswahl: auswahl, gewaehlt: $gewaehlt)
-                .environment(\.chatOeffnen) { pfad.append($0) }
+                .environment(\.chatOeffnen) { schieben($0) }
                 .navigationTitle("Chats")
                 // großer Titel links wie die Web-App (mit der Suchleiste oben sonst klein in der Mitte)
                 .navigationBarTitleDisplayMode(.large)
@@ -42,7 +44,7 @@ struct ChatSeite: View {
                         } else {
                             ChatUebersichtMenue(modell: modell, auswaehlen: {
                                 withAnimation(.smooth(duration: 0.3)) { suche = ""; auswahl = true }
-                            }, oeffnen: { pfad.append($0) })
+                            }, oeffnen: { schieben($0) })
                         }
                     }
                     if auswahl {
@@ -72,7 +74,7 @@ struct ChatSeite: View {
                         NeuerChatSeite(modell: modell) { cid in pfad = NavigationPath([ChatZiel.chat(cid)]) }
                     case .archiv:
                         ChatListe(modell: modell, reisen: reisen.reisen, suche: "", archiv: true)
-                            .environment(\.chatOeffnen) { pfad.append($0) }
+                            .environment(\.chatOeffnen) { schieben($0) }
                             .navigationTitle("Archiviert")
                             .navigationBarTitleDisplayMode(.inline)
                     case .einstellungen:
@@ -91,6 +93,16 @@ struct ChatSeite: View {
             modell.starten(uid: uid)
             Sicherheit.shared.starten(uid: uid)
         }
+        // Nach kurzer Pause (unter 5 Std., Web rp-last „Chats samt offenem Gespräch“): das zuletzt offene Gespräch
+        // EINMAL als Startzustand des Stapels setzen (ohne Bewegung) – nie nach einem Zurück erneut öffnen
+        .onChange(of: modell.chats.isEmpty, initial: true) { _, leer in
+            guard !leer, !Self.wiederhergestellt else { return }
+            Self.wiederhergestellt = true
+            guard let l = LetzteLage.beimStart, l.reiter == "chats", let cid = l.chat, modell.chat(cid) != nil, pfad.isEmpty else { return }
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { pfad.append(ChatZiel.chat(cid)) }
+        }
         .onChange(of: reiterNochmal) {
             withAnimation(.smooth(duration: 0.3)) { suche = ""; auswahl = false; gewaehlt = [] }
         }
@@ -103,6 +115,16 @@ struct ChatSeite: View {
         .onChange(of: "\(modell.chats.map { $0.id + $0.mitglieder.joined() }.joined())|\(reisen.reisen.map { $0.id + $0.mitglieder.joined() + $0.beobachter.joined() }.joined())") {
             modell.reisechatsAbgleichen(reisen.reisen)
         }
+    }
+
+    /// Ziel auf den Pfad – dasselbe Ziel kurz hintereinander nur einmal (doppelter Tipp, Tipp + Auswahl, Erkenner
+    /// aus SwiftUI und UIKit gleichzeitig): sonst liegt der Chat zweimal im Stapel und Zurück führt erst wieder hinein
+    /// (Ferdinand 16.12.: „aus dem Chat rauswischen führt nochmal in den Chat“)
+    private func schieben(_ z: ChatZiel) {
+        let jetzt = Date()
+        if let v = zuletzt, v.0 == z, jetzt.timeIntervalSince(v.1) < 0.8 { return }
+        zuletzt = (z, jetzt)
+        pfad.append(z)
     }
 
     private func auswahlEnde() {
@@ -198,6 +220,17 @@ struct ChatListe: View {
                     if auswahl {
                         ForEach(l.fixiert + l.haupt) { zeile($0) }
                     } else if archiv {
+                        // wie Web chArcBody: Hinweis oben, leer „Keine archivierten Chats“ (vorher weiße Seite, Mac-Prüfer 16.12.)
+                        Text("Archivierte Chats bleiben hier, auch wenn neue Nachrichten kommen.")
+                            .font(.footnote)
+                            .foregroundStyle(Farbe.leise)
+                            .frame(maxWidth: .infinity)
+                            .multilineTextAlignment(.center)
+                            .listRowSeparator(.hidden)
+                        if l.archiviert.isEmpty {
+                            ContentUnavailableView("Keine archivierten Chats", systemImage: "archivebox")
+                                .listRowSeparator(.hidden)
+                        }
                         ForEach(l.archiviert) { zeile($0) }
                     } else if !q.isEmpty {
                         let treffer = (l.fixiert + l.haupt + l.archiviert).filter { passt($0, q) }

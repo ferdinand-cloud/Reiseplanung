@@ -107,6 +107,8 @@ jobs:
             | tee build/uebersetzen.log | grep -E "error:|\*\* (TEST BUILD|BUILD)" || true
           grep -q "\*\* TEST BUILD SUCCEEDED \*\*" build/uebersetzen.log
 
+      # Ein fehlgeschlagener Test läuft einmal neu (wie die Klicktests): Oberflächentests scheitern im ausgelasteten Simulator
+      # gelegentlich an XCTest selbst („Lost connection“, Zeitüberschreitung der Abfrage) und hielten sonst alle Zweige von main fern.
       - name: App testen (Simulator)
         run: |
           set -o pipefail
@@ -117,6 +119,7 @@ jobs:
             -derivedDataPath build/dd \
             -skipMacroValidation -skipPackagePluginValidation \
             -resultBundlePath build/test.xcresult \
+            -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO \
             | tee build/xcodebuild.log | grep -E "error:|warning: .*Yovamo|Test Suite|Test case|passed|failed|\*\* (BUILD|TEST)" || true
           grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" build/xcodebuild.log

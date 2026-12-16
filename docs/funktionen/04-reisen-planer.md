@@ -120,7 +120,7 @@ Danach auf der Reiseseite: Ort nachtragen (Suche oder **Datei**: Google Takeout,
 | Fotos zuordnen | `09l` · rnph* · C | ✅ `Fotos/FotosZuordnen` |
 | Orte aus Datei (Takeout/KML/GPX/CSV) | `09m` · rnplfile/rnpltx · C | ✅ `Rueckblick/NachgetragenInsel.swift` › OrteNachtragenBlatt „Datei wählen“ (Kern `OrteDatei.lesen` wie ziParse, Lage per Apple-Suche, Herkunft als `imp`; Notizen aus der Datei landen wie im Web in `notes`) 14.12. |
 | Bewerten nach dem Nachtragen | `09m` · rnrate* · C | ✅ `Rueckblick/NachgetragenInsel.swift` OrteBewertenBlatt (Kapseln, „Dein Tipp“, „Sichern und weiter“, „Überspringen“) – geprüft 14.12. |
-| Checkliste auf der Reiseseite | `09m` · rnpHTML · C | ✅ `Rueckblick/NachgetragenInsel`; darüber wie Web (rnp-meta) Kapsel „Nachgetragen“, Kartenknopf und Sichtbarkeit „Privat/Freunde/Alle ⌄“ (Menü, „Alle“ mit Rückfrage) in `Reisen/ReiseSeite.swift`, Tavi-Zeile mit Tavi-Bild statt Funkeln (16.12.) |
+| Checkliste auf der Reiseseite | `09m` · rnpHTML · C | ✅ `Rueckblick/NachgetragenInsel`; darüber wie Web (rnp-meta) Kapsel „Nachgetragen“, Kartenknopf und Sichtbarkeit „Privat/Freunde/Alle ⌄“ (Menü, „Alle“ mit Rückfrage) in `Reisen/ReiseSeite.swift`, Tavi-Zeile mit Tavi-Bild statt Funkeln (16.12.); „Genaue Zeit“ öffnet die Zeitwahl der ganzen Reise, „Städte ergänzen“/Haken „n Städte“ das Formular „Reise bearbeiten“ (Name, Städte mit Zeit, Jahr/genauer) wie `rnpEdit`/`rnpEditSave` (16.12., vorher Hinweis „nur Web-App“) |
 
 ## 4.8 Rückblick
 

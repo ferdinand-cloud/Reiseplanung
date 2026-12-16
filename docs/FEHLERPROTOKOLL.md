@@ -6,6 +6,11 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: Chats › ⋯ › Archivierte Chats bei leerem Archiv = weiße Seite (Mac-Prüfer, main 5e25e460)
+
+**Ursache (Code):** `ChatListe(archiv: true)` zeigte nur `ForEach(l.archiviert)` – ohne archivierte Chats eine leere `List` ohne Hinweis. Die Web-App (`chArcBody`, 08i) zeigt immer den Hinweis „Archivierte Chats bleiben hier …“ und leer „Keine archivierten Chats“.
+**Lösung:** Hinweis oben und `ContentUnavailableView("Keine archivierten Chats")` wie Web. **Commit:** Zweig iphone/chat 16.12. **Test:** `testArchivUeberMenue`.
+
 ## 16.12.2026 · iPhone-App: Voller Wisch „Archivieren“ zeigt „Ändern fehlgeschlagen“ und nimmt auch das vorherige Fixieren zurück (Mac-Prüfer, Simulator main 253888c6)
 
 **Ursache (Code):** `ChatModell.einstellen` (ChatVerwalten.swift) setzte bei einem Schreibfehler `lokal[cid] = nil` – damit verschwanden auch frühere, noch nicht vom Server bestätigte Änderungen desselben Chats. In der Vorschau ohne Firebase schlug jedes Schreiben fehl.
@@ -1304,3 +1309,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung: Tage mit Schlüssel „JJJJ-MM-TT“, Wochentage mit Namen, Leerfelder „leerN“ als Kennung.
 - Test: Simulator-Bild `planer-neu` nach dem nächsten main-Lauf prüfen.
 
+
+## 16.12.2026 – iPhone-Oberflächentests: Chat-Tests scheitern zufällig („Lost connection“, Zeitüberschreitung)
+- Symptom: Lauf 49774327818 (Zweig iphone/fotos-profil): `testChatZurueckKnopf` „Lost connection to the application“, `testNachrichtHaltenOhneSprung` „Timed out while evaluating UI query“; im Lauf davor auf iphone/chat beide grün. Seit ~08:00 kam dadurch kaum ein Zweig nach main.
+- Ursache: Absturzbericht im Zweig ablauf-bilder-iphone-fotos-profil zeigt keinen App-Fehler, sondern eine Ausnahme in XCTest selbst (`XCElementSnapshot _fetchSimpleValueForKey` beim Lesen der Kennung) während der Abfrage `descendants(.any).matching(identifier: "chat-eingabe")` über den ganzen Verlauf.
+- Lösung: Eingabefeld nur unter Text-Elementen suchen (Typ vor Kennung, 6b6648fc auf iphone/chat); Action wiederholt fehlgeschlagene Tests einmal (`-retry-tests-on-failure -test-iterations 2`, 949a34d1). Zusätzlich „Nach unten“-Knopf nur, wenn die letzte Nachricht nicht im Bild ist (weniger Neuzeichnen beim Scrollen).
+- Test: nächste Läufe aller iphone/-Zweige.

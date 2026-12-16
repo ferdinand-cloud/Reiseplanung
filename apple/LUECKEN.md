@@ -49,7 +49,7 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | | Punkt | Web-App-Vorbild | Zuständig |
 |---|---|---|---|
 | [ ] | Push-Mitteilungen (APNs/FCM) – braucht bezahltes Apple-Konto | 08g-push | Haupt + Chat |
-| [x] | Alte Reise nachtragen ✓ (12d48a1f), Fotos zuordnen, Orte schnell bewerten ✓ d3bcd94f (Checkliste, Orte je Stadt, Orte nachtragen; Städte/Zeit ändern und Datei-Import vorerst nur Web) | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil – gebaut f84cd006, Reiseseite 94b8f27e) |
+| [x] | Alte Reise nachtragen ✓ (12d48a1f), Fotos zuordnen, Orte schnell bewerten ✓ d3bcd94f (Checkliste, Orte je Stadt, Orte nachtragen; Datei-Import und Städte/Zeit ändern seit 14./16.12. auch iPhone) | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil – gebaut f84cd006, Reiseseite 94b8f27e) |
 | [x] | Tagesrückblick mit animierter Route ✓ 66d34b2d | 19-start-rueckblick | Wunschliste/Rückblick |
 | [x] | PDF-Export der Reise ✓ Rueckblick/ReisePDF.swift (dazu Reise-Rückblick + Reise-Story) | 05-export-offline | Wunschliste/Rückblick |
 | [x] | Offline-Paket (Karte; ÖPNV-Linien bleiben online) | 05, offline-modus | Haupt |
@@ -95,7 +95,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [x] | × in Bereichen | grauer Kreis, dunkles × | Glasknopf mit **blauem** × (App-Farbe) | gebaut 0533c2da (`SchliessenKnopf` in BereichKopf, Suche, Tavi, Reise-Menü); andere Bereiche: Threads stellen auf `SchliessenKnopf` um |
 | [x] | Meldungen unten (01 › 1.11) | Insel, Symbol im grauen Kreis, 2 Zeilen + leise Zeile, Aktion rechts, Restzeit-Strich, nach unten wischen, 5 s / mit Aktion 7 s | Kapsel, 2,5 s, nicht wegwischbar, nur „Rückgängig“ | gebaut (`UntenMeldung`, eigene Aktionen möglich) |
 | [ ] | Kompakter Plan bei vielen Stopps | Insel bleibt zwischen Kopf und Suchleiste, scrollt innen | iPhone-Bild 14.12.: Insel deckt Reise-/Tag-Kapsel und reicht bis zur Suche | Simulator-Bild 065cdbb (3 Stopps): Insel unter dem Kopf, endet über der Suchleiste; bei vielen Stopps `ViewThatFits` → scrollt innen, unten 8 pt über der Suchleiste. Ferdinands Bild war vor ecaadf7c (Abstand oben 56) – am Gerät noch einmal prüfen |
-| [x] | Erneut auf Reiter tippen (Profil, Chats) | Profil zurück auf „Meine“, nach oben; Chats nur in der Übersicht | Apple-Standard (Stapel zurück, nach oben) | Einstieg gebaut: Umgebungswert `reiterNochmal` je Reiter (Haupt/OrtAufKarte.swift); Profil ✅ (fotos-profil, f03364a0: Reiter „Reisen“ + nach oben); Entdecken ✅ (Reel zum ersten Vorschlag, fotos-profil); Chats ✓ (Suche/Filter/Auswahl zu, iphone/chat 16.12.) |
+| [x] | Erneut auf Reiter tippen (Profil, Chats) | Profil zurück auf „Meine“, nach oben; Chats nur in der Übersicht | Apple-Standard (Stapel zurück, nach oben) | Einstieg gebaut: Umgebungswert `reiterNochmal` je Reiter (Haupt/OrtAufKarte.swift); Profil ✅ (fotos-profil, f03364a0: Reiter „Reisen“ + nach oben); Chats ✅ (Suche/Filter/Auswahl zu, iphone/chat 16.12.) |
 | [x] | ÖPNV: Teilschritt navigieren (02 › 2.9) | „Route“ je Teilschritt öffnet die Vorschau | fehlt | gebaut (Knopf je Schritt, `Verbindungen.swift`) |
 | [x] | Ortskarte eines Cafés/Suchtreffers (02 › 2.5) | Freunde/Öffentlich, Öffnungszeiten, ÖPNV in der Nähe über den Knöpfen | nur Knöpfe | gebaut inkl. ÖPNV-Zeile (nächste Station, Hinlaufen); Höhe nach Inhalt |
 | [x] | Karten-Menü oben (02 › 2.4) | vier gleich breite Knöpfe, 3D mit Kartensymbol | Lücken zwischen den Knöpfen, Symbol „3D“ | gebaut df8c223b |
@@ -122,7 +122,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Unterkünfte auf der Karte (02 › Kartenpunkte Hotel) | Haus-Punkt je Unterkunft, die des Tages kräftig, Tipp = Ortskarte | fehlten; Unterkunft im Tag wurde als nummerierter Stopp gezeichnet | gebaut (`UnterkunftMarke`, Marken `h|…`) |
 | [ ] | Punkt antippen bei offenem Plan/Suche/Gemerkt (01 › Ausgangslage) | Plan klappt ein, Ortskarte (auch Café/Haltestelle); danach Plan in derselben Höhe zurück | Ortskarte öffnete nicht (zweites Blatt), Höhe ging verloren | gebaut |
 | [ ] | Ansicht/Planen je Reise (02 › Kopf, 2.5 edPen) | abgeschlossene Reise startet in der Ansicht (Unterwegs); Ortskarte dort nur lesen, Stift neben × schaltet aufs Planen | immer Planen; Ortskarte in Unterwegs voll bearbeitbar | gebaut (`modusReise`, Umgebungswert `ansichtStift`) |
-| [ ] | Kurze Pause: offenes Gespräch und Reiseseite (01 › Ausgangslage) | Chats samt offenem Gespräch, Profil samt Reiseseite | nur Reiter | Reiseseite gebaut (`LetzteLage.profilReise`, `beimStart`); Gespräch baut der Chat-Thread im Chat-Zweig (Feld `LetzteLage.chat` bereit) |
+| [x] | Kurze Pause: offenes Gespräch und Reiseseite (01 › Ausgangslage) | Chats samt offenem Gespräch, Profil samt Reiseseite | nur Reiter | Reiseseite gebaut (`LetzteLage.profilReise`, `beimStart`); Gespräch gebaut (iphone/chat 16.12.: einmal als Startzustand des Stapels, nie nach Zurück erneut) |
 | [ ] | Ortskarte › Mehr › Gruppe(n) (02 › Mehr, grppick) | Gruppen an/ab, Keine Gruppe, Neue Gruppe & zuordnen | fehlte | gebaut (Untermenü in `OrtBlatt`, Kern `.ortGruppe`) |
 | [ ] | Ortskarte Kompakt (01 › Zweistufige Bereiche, cardMini) | nach unten ziehen rastet erst klein ein | nur halbhoch/hoch | gebaut (`.bereich(klein: 190)`), am Gerät Höhe prüfen |
 | [ ] | Etappe im kompakten Plan aufklappen (03 › legsel) | Etappe ins Bild, andere Wege blass | nichts auf der Karte | gebaut (`etappeZeigen`, Linien-Eigenschaft `blass`) |
@@ -215,3 +215,4 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Gemerkt-Zeile: Entfernung erst unter 200 km, keine Gruppen, Symbol im Kreis | `wishRow` (`wdist`, `grpNames`, `.wi .ico`) | angeglichen |
 | [x] | Nachgetragene Reise: Kopfzeile „Nachgetragen“ · Karte · Sichtbarkeit fehlte, Tavi als Funkeln | `rnp-meta`, `TAVI_IMG` | angeglichen (ReiseSeite) |
 | [x] | Tagesplan: Uhrzeit am Platzhalter nicht fett | `<b>19:30</b> · Platzhalter` | angeglichen |
+| [x] | Nachgetragene Reise: „Genaue Zeit“ und „Städte ergänzen“ zeigten nur „geht in der Web-App“ | `rnpEdit`/`rnpEditSave` | Kern `.nachtragZeit`/`.nachtragBearbeiten` (+Tests), `NachtragenBlatt(bearbeiten:)` |
