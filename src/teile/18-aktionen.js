@@ -597,6 +597,7 @@ document.addEventListener("click", function(e){
     case "rclbsend": var rph = rcLbPh(); if(rph) chPhSendMenu(rph, t); break;
     case "rclbsave": var rph2 = rcLbPh(); if(rph2) phSaveLib(rph2); break;
     case "dcvwish": if(DCV){ dcTake(DCV.key); dcvRefresh(); } break;
+    case "dcvlike": if(DCV){ spotLike(DC.byKey[DCV.key]); dcvRefresh(); } break;
     case "dcvmap": if(DCV){ var dvk = DCV.key; dcvClose(); var dvb = document.createElement("button"); dvb.type = "button"; dvb.hidden = true; dvb.setAttribute("data-act", "dcmap"); dvb.setAttribute("data-k", dvk); document.body.appendChild(dvb); dvb.click(); dvb.remove(); } break;
     case "dcvreply": var dvr = DCV && DC.byKey[DCV.key]; if(dvr && dvr.by){ dcvSendTo(dvr.by); } break;
     case "dcplan": var dk0 = t.getAttribute("data-k"); jpPopover("dc", t, "<div class=\"dc-dh\">Einplanen am …</div>"+days().map(function(D){ return "<button type=\"button\" data-act=\"dcday\" data-k=\""+esc(dk0)+"\" data-day=\""+D.key+"\" role=\"menuitem\"><span class=\"ai\" style=\"background:"+dayColor(D)+";color:#fff;font-weight:700\">"+D.n+"</span><span>"+esc(D.lbl)+"</span></button>"; }).join(""), "dcplan"); break;
