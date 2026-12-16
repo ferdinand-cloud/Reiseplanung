@@ -13,7 +13,7 @@ nonisolated struct StoryBild: Identifiable, Hashable {
     var text: String?
     var ort: String?
     /// Lage des angehefteten Orts (`pl` = {n, la, lo, c, addr}) – Tipp auf die Kapsel öffnet ihn auf der Karte (stPlace)
-    var ortLage: StoryOrt?
+    var ortLage: StoryOrtLage?
     var um: Double = 0
     /// Ablauf (exp, ms) – eigene Story zeigt „noch n Std.“ wie stLeft; 0 = unbekannt
     var ablauf: Double = 0
@@ -25,7 +25,7 @@ nonisolated struct StoryBild: Identifiable, Hashable {
 }
 
 /// Angehefteter Ort einer Story (Feld `pl`)
-nonisolated struct StoryOrt: Hashable, Sendable {
+nonisolated struct StoryOrtLage: Hashable, Sendable {
     let breite: Double, laenge: Double, kategorie: String, adresse: String
     init?(_ v: Any?) {
         guard let d = v as? [String: Any], let la = (d["la"] as? NSNumber)?.doubleValue, let lo = (d["lo"] as? NSNumber)?.doubleValue,
