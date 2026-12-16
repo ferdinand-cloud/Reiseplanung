@@ -37,6 +37,8 @@ struct TagesplanSeite: View {
     /// Gemeinsam mit dem kompakten Plan der Karte (Web dayMoreItems: rtoggle/legHid, legsList rp-legs)
     @AppStorage("karte.routeAus") private var routeAus = ""
     @AppStorage("karte.wegeAus") private var wegeAus = false
+    /// Auge je Etappe (Web legvis), gemeinsam mit der Karte
+    @AppStorage(EtappenAus.speicher) private var etappenAus = ""
     /// Ansicht (Web 3.9 Tagesablauf): Schalter „Erledigte ausblenden“
     @State private var erledigteAusblenden = false
     private let infos = OrtInfoDienst.shared
@@ -690,6 +692,69 @@ struct TagesplanSeite: View {
         }
     }
 
+    // MARK: Etappen-Knöpfe (Ferdinand 16.12.: wie Web auch im Tagesplan, nicht nur im kompakten Plan der Karte)
+
+    @ViewBuilder private func etappenKnoepfe(von a: Ort, nach b: Ort, art: Wegart, _ t: Tag) -> some View {
+        let s = EtappenAus.schluessel(tag: t.schluessel, nach: b.id)
+        let aus = KartenFilter.menge(etappenAus).contains(s)
+        let w = reise.kartenWege(tag: t.schluessel, beobachter: false).first { $0.nach.id == b.id }
+        let n = w?.wegpunkte.count ?? 0
+        HStack(spacing: 6) {
+            if art != .oepnv, art != .faehre {
+                etappenKnopf(symbol: "point.topleft.down.to.point.bottomright.curvepath", text: n > 0 ? "\(n)" : nil, an: n > 0,
+                             label: n > 0 ? "Wegpunkte setzen, \(n) gesetzt" : "Wegpunkte setzen") {
+                    zurKarte(t) { WegpunkteWahl.shared.etappe = .init(tag: t.schluessel, von: a, nach: b, art: art) }
+                }
+            }
+            if art == .fuss, let w {
+                let z = vorschlagZahl(w)
+                etappenKnopf(symbol: "star", text: z > 0 ? (z > 9 ? "9+" : "\(z)") : nil, an: false,
+                             label: z > 0 ? "Vorschläge auf diesem Weg: \(z) in der Nähe" : "Vorschläge auf diesem Weg") {
+                    zurKarte(t) { WegVorschlaegeWahl.shared.weg = .init(tag: t.schluessel, weg: w) }
+                }
+            }
+            etappenKnopf(symbol: aus ? "eye.slash" : "eye", text: nil, an: false,
+                         label: aus ? "Etappe auf der Karte einblenden" : "Etappe auf der Karte ausblenden") {
+                var m = KartenFilter.menge(etappenAus)
+                if aus { m.remove(s) } else { m.insert(s) }
+                etappenAus = KartenFilter.text(m)
+            }
+        }
+    }
+
+    /// Wegpunkte/Vorschläge laufen auf der Karte: Bereich „Plan“ schließen bzw. von der Reiseseite zur Karte wechseln,
+    /// dann (nach dem Wechsel, damit das Blatt der Karte erscheinen kann) die Auswahl setzen
+    private func zurKarte(_ t: Tag, _ setzen: @escaping () -> Void) {
+        if let zu = imKartenBereich { zu() } else if let aufKarte { aufKarte(reise.id, t.schluessel) }
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            setzen()
+        }
+    }
+
+    /// Web sugCount: Gemerkt + in Zielen gemerkt + Freunde (Ziele/Freunde nur, wenn schon geladen)
+    private func vorschlagZahl(_ w: KartenWeg) -> Int {
+        let p = WegVorschlaege.pfad(w)
+        let z = WegVorschlaege.inZielen(ZieleModell.shared.ziele, reise: reise, pfad: p)
+        let f = WegVorschlaege.vonFreunden(EntdeckenModell.shared.freunde.values.flatMap { $0 }, name: { _ in "" }, reise: reise, pfad: p)
+        return (WegVorschlaege.gemerkt(reise, weg: w) + z + f).filter { !$0.inReise }.count
+    }
+
+    private func etappenKnopf(symbol: String, text: String?, an: Bool, label: String, aktion: @escaping () -> Void) -> some View {
+        Button(action: aktion) {
+            HStack(spacing: 3) {
+                Image(systemName: symbol).font(.system(size: 12))
+                if let text { Text(text).font(.system(size: 12, weight: .semibold)).monospacedDigit() }
+            }
+            .foregroundStyle(an ? Farbe.akzent : Farbe.leise)
+            .padding(.horizontal, 9)
+            .frame(height: 28)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
     @ViewBuilder private func zeile(_ z: PlanZeile, _ t: Tag) -> some View {
         switch z {
         case .flug(let f):
@@ -709,6 +774,10 @@ struct TagesplanSeite: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Weg von \(a.name) nach \(b.name): \(art.name), etwa \(art.minuten(meter)) Minuten")
+                // Web viaBtn · sugBtn · legvis: Wegpunkte, Vorschläge auf dem Weg (nur zu Fuß), Auge – rechts in der Etappen-Zeile
+                .overlay(alignment: .trailing) {
+                    if kannAendern { etappenKnoepfe(von: a, nach: b, art: art, t).padding(.trailing, 36) }
+                }
                 // Web `cb-leg` (Haupt-Thread, Karte/LeihradEbene.swift): Rad holen/abgeben an Leihrad-Stationen
                 if art == .rad && !beobachter {
                     LeihradEtappe(reise: reise, von: a, nach: b)
