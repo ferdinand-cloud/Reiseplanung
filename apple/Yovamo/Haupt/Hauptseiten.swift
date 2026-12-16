@@ -61,6 +61,11 @@ struct Hauptseiten: View {
             kartenZiel = ReiseAufKarteZiel(reise: id, tag: tag)
             reiter = .karte
         })
+        // Ort aus anderen Reitern (Story, Profil) auf der Karte: wie ein Suchtreffer anfliegen und Ortskarte zeigen
+        .environment(\.ortAufKarte, { @MainActor @Sendable t in
+            suchZiel = t
+            reiter = .karte
+        })
         // Zielseite: Knopf „Karte“ (Web zmap) zeigt das Ziel auf der Karte (Gebiet + gemerkte Orte)
         .environment(\.zielAufKarte, { @MainActor @Sendable id in
             kartenZielId = id

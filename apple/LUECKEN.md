@@ -83,6 +83,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Einhängen für Planer: „Route“ aus Ortskarten anderer Reiter | Karte öffnet sich mit der Vorschau | blieb auf dem Reiter | gebaut (`Hauptseiten` wechselt bei `NavigationModell.ziel` auf Karte) |
 | [ ] | Einhängen für Planer: Reise auf Karte aus Seiten im Karten-Stapel | Karte zeigt die Reise/den Tag | Seite (Unterkünfte, Tagesplan) blieb darüber | gebaut (`KarteSeite` leert `pfad` bei `reiseZiel`) |
 | [ ] | Gemerkt-Knopf in der Suchleiste (02 › 2.1) | nur bei eigener Reise; Zahl = offene gemerkte Orte | auch in Welt/Ziel/als Beobachter, Zahl inkl. Unterkünfte | gebaut |
+| [ ] | Einhängen für Profil/Fotos: Ort einer Story auf der Karte öffnen | Karte fliegt hin, Ortskarte | fehlte | gebaut: Umgebungswert `ortAufKarte` (Haupt/OrtAufKarte.swift) |
 
 ### Reiseseite, Planer, Tagesplan, Unterkünfte, Gemerkt, Rückblick (Thread „iPhone-Planer, Tagesplan und Gemerkt angleichen“, Zweig iphone/planer)
 

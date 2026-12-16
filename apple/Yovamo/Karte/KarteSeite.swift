@@ -205,6 +205,8 @@ struct KarteSeite: View {
         .onAppear { lageHolen() }
         .onChange(of: suchZiel) { _, z in
             guard let z else { return }
+            // von anderen Reitern (Suche, Story): Seiten im Karten-Stapel zurücknehmen, sonst bleibt die Karte verdeckt
+            if !pfad.isEmpty { pfad = NavigationPath() }
             steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge), meter: 1200)
         }
         .onChange(of: auswahl) { _, id in
