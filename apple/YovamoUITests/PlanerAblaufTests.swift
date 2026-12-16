@@ -98,8 +98,13 @@ final class PlanerAblaufTests: XCTestCase {
         let route = knopf("Route zu")
         warte(route, "Stopp ohne Route-Knopf")
         haken.tap()
+        // Im Planen klappt der abgehakte Stopp wie Web `hidedone` von selbst ein: Zeile „1 erledigt · zeigen“
+        let zeigen = knopf("1 erledigt")
+        warte(zeigen, "Abhaken wirkt nicht (keine Zeile „1 erledigt · zeigen“)")
+        ruhig(zeigen, "Zeile „1 erledigt“ nach dem Abhaken")
+        zeigen.tap()
         let zurueckNehmen = app.buttons["Erledigt, antippen zum Zurücknehmen"].firstMatch
-        warte(zurueckNehmen, "Abhaken wirkt nicht")
+        warte(zurueckNehmen, "Erledigte lassen sich nicht aufklappen")
         usleep(500_000)
         ruhig(zurueckNehmen, "Abgehakter Stopp")
         ruhig(app.buttons["Tag bearbeiten"].firstMatch, "Kopf des Tagesplans nach dem Abhaken")
