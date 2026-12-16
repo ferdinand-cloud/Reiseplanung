@@ -155,9 +155,9 @@ struct ReiseMenueBlatt: View {
                 rund("calendar", "Planer") { schliessen(); oeffnen(.planer) }.frame(maxWidth: .infinity)
                 rund("gearshape", "Einstellungen") { schliessen(); oeffnen(.einstellungen) }.frame(maxWidth: .infinity)
                 if !vorschau {
-                    ReisechatKnopf(reise: a, uid: uid).labelStyle(RundBeschriftet()).frame(maxWidth: .infinity)
+                    ReisechatKnopf(reise: a, uid: uid).labelStyle(RundBeschriftet()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
                     if a.status(heute: heute) != .vorbei {
-                        AnkuendigenKnopf(reise: a).labelStyle(RundBeschriftet()).frame(maxWidth: .infinity)
+                        AnkuendigenKnopf(reise: a).labelStyle(RundBeschriftet()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
                     }
                 } else {
                     // Bildvergleich ohne Firebase: gleiche Knöpfe ohne Aktion, damit der Aufbau wie in der App aussieht

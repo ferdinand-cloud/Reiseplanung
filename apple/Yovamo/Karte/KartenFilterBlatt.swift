@@ -13,6 +13,8 @@ struct KartenFilterDaten: Identifiable {
         let name: String
         var farbe: Color = Farbe.leise
         var anzahl: Int?
+        /// Symbol statt Farbpunkt in der Schalter-Zeile (Kategorien)
+        var symbol: String?
         var id: String { schluessel }
         var teile: Set<String> { Set(schluessel.split(separator: "+").map(String.init)) }
     }
@@ -22,7 +24,7 @@ struct KartenFilterDaten: Identifiable {
     var hinweis: String?
     let liste: Binding<String>
     let eintraege: [Eintrag]
-    /// Einträge als Zeilen mit Schalter Ein/Aus statt Kapseln (ÖPNV-Verkehrsmittel, Ferdinand 16.12.2026)
+    /// Einträge als Zeilen mit Schalter Ein/Aus statt Kapseln (ÖPNV, Gemerkt, Cafés …, Ferdinand 16.12.2026)
     var alsSchalter = false
     var weitereTitel: String?
     var weitere: [Eintrag] = []
@@ -140,7 +142,11 @@ struct KartenFilterBlatt: View {
         let an = e.teile.isDisjoint(with: aus)
         return Toggle(isOn: Binding(get: { an }, set: { setzen($0 ? aus.subtracting(e.teile) : aus.union(e.teile)) })) {
             HStack(spacing: 10) {
-                Circle().fill(e.farbe).frame(width: 8, height: 8)
+                if let sy = e.symbol {
+                    Image(systemName: sy).font(.system(size: 15, weight: .light)).foregroundStyle(Farbe.leise).frame(width: 22)
+                } else {
+                    Circle().fill(e.farbe).frame(width: 8, height: 8)
+                }
                 Text(e.name).foregroundStyle(Farbe.text).lineLimit(1)
                 if let n = e.anzahl { Text("\(n)").foregroundStyle(Farbe.leise) }
             }

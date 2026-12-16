@@ -1090,12 +1090,12 @@ struct KartenEbenenBlatt: View {
                                    weitere: oepnvLinien, zusatz: ("Leihrad", "bicycle", $leihrad), knopfTitel: "ÖPNV", alsSchalter: true)
                         mitAuswahl(schalter("bookmark", "Gemerkt", $gemerkt), titel: "Kategorien", liste: $gemerktAus,
                                    eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) }, knopfTitel: "Gemerkt",
-                                   anzahl: Dictionary(grouping: reise?.gemerkt ?? [], by: \.kategorie).mapValues(\.count), sichtbar: gemerkt)
+                                   anzahl: Dictionary(grouping: reise?.gemerkt ?? [], by: \.kategorie).mapValues(\.count), sichtbar: gemerkt, alsSchalter: true)
                         schalter("checkmark", "Besucht & Fotospots", $besucht)
                         schalter("yv.nadel", "Alle Orte der Reise", $alleOrte)
                         mitAuswahl(schalter("fork.knife", "Cafés, Lokale & Sehenswertes", $orte), titel: "Kategorien", liste: $orteAus,
                                    eintraege: OrteEbene.gruppen.map { ($0.0, OrteEbene.namen[$0.0] ?? $0.0, OrteEbene.symbol($0.0)) },
-                                   knopfTitel: "Cafés, Lokale & Sehenswertes", sichtbar: orte)
+                                   knopfTitel: "Cafés, Lokale & Sehenswertes", sichtbar: orte, alsSchalter: true)
                         schalter("map", "Bezirke", $bezirke)
                     }
                     if reise != nil { bezirkHervorheben }
@@ -1224,7 +1224,8 @@ struct KartenEbenenBlatt: View {
                     eintraege: eintraege.map { e in
                         // Verkehrsmittel mit ihrer Linienfarbe (LinienkarteEbene.farben), sonst grau
                         let f = alsSchalter ? LinienkarteEbene.farben[String(e.0.split(separator: "+").first ?? "")].flatMap(Self.farbe) : nil
-                        return .init(schluessel: e.0, name: e.1, farbe: f ?? Farbe.leise, anzahl: anzahl[e.0])
+                        // Kategorien (Gemerkt, Cafés …) mit ihrem Symbol, Verkehrsmittel mit Farbpunkt
+                        return .init(schluessel: e.0, name: e.1, farbe: f ?? Farbe.leise, anzahl: anzahl[e.0], symbol: f == nil ? e.2 : nil)
                     },
                     alsSchalter: alsSchalter,
                     weitereTitel: weitere?.0,
