@@ -54,7 +54,7 @@ struct BesuchtListe: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { auswahl(u) }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }
                         .tint(Farbe.text)
                 }
             }
@@ -75,7 +75,7 @@ struct BesuchtListe: View {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
-                            Button(role: .close) { sichtbarOrt = nil } label: { Image(systemName: "xmark") }
+                            Button(role: .close) { sichtbarOrt = nil } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }
                                 .tint(Farbe.text)
                         }
                     }

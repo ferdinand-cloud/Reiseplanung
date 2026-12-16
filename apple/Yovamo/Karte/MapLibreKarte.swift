@@ -33,6 +33,8 @@ nonisolated struct KartenInhalt: Equatable, Sendable {
         let farbe: UInt32
         let art: LinienArt
         let punkte: [Koord]
+        /// blass zeichnen (Web legSel: nicht gewählte Etappen 0,28)
+        var blass = false
     }
     /// Weitere Orte der Reise (Kartenmenü: Gemerkt, Alle Orte, Besucht): kleiner Punkt, Tagesfarbe bzw. grau
     nonisolated struct Punkt: Equatable, Sendable {
@@ -491,7 +493,7 @@ struct MapLibreKarte: UIViewRepresentable {
                 l.lineWidth = NSExpression(forConstantValue: breite)
                 l.lineCap = NSExpression(forConstantValue: "round")
                 l.lineJoin = NSExpression(forConstantValue: "round")
-                l.lineOpacity = NSExpression(forConstantValue: deckkraft)
+                l.lineOpacity = NSExpression(mglJSONObject: ["case", ["==", ["get", "blass"], true], deckkraft * 0.28, deckkraft])
                 if let strich { l.lineDashPattern = NSExpression(forConstantValue: strich) }
                 return l
             }
@@ -573,7 +575,7 @@ struct MapLibreKarte: UIViewRepresentable {
             form(i.linien.filter { $0.punkte.count > 1 }.map { l in
                 ["type": "Feature",
                  "geometry": ["type": "LineString", "coordinates": l.punkte.map { [$0.laenge, $0.breite] }],
-                 "properties": ["id": l.id, "farbe": hex(l.farbe), "art": l.art.rawValue]]
+                 "properties": ["id": l.id, "farbe": hex(l.farbe), "art": l.art.rawValue, "blass": l.blass]]
             })
         }
 

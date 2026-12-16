@@ -49,6 +49,30 @@ struct WegpunkteTests {
         #expect(g[0].abstand < 100)
     }
 
+    @Test func inZielenNahAmWeg() throws {
+        let r = try reise()
+        let z = try Reise(id: "z1", jsonText: #"""
+        {"name":"Berlin","ziel":1,"places":{"p":{"n":"Bäckerei","c":"cafe","la":52.506,"lo":13.4005},
+          "q":{"n":"Café Weg","c":"cafe","la":52.5051,"lo":13.401},"x":{"n":"Weit","la":52.7,"lo":13.4},"v":{"n":"Bäckerei","of":"p","la":52.506,"lo":13.4005}}}
+        """#)
+        let l = WegVorschlaege.inZielen([z], reise: r, pfad: WegVorschlaege.pfad(r.kartenWege(tag: "2026-12-10", beobachter: false)[0]))
+        #expect(l.map(\.name).sorted() == ["Bäckerei", "Café Weg"])
+        #expect(l.first { $0.name == "Bäckerei" }?.unterzeile == "gemerkt in „Berlin“")
+        #expect(l.first { $0.name == "Bäckerei" }?.ortId == nil)
+        #expect(l.first { $0.name == "Café Weg" }?.inReise == true)
+    }
+
+    @Test func vonFreundenNahAmWeg() throws {
+        let r = try reise()
+        let b = [Beitrag(id: "b1", von: "u1", roh: try JSONWert(jsonText: #"{"n":"Eisdiele","c":"cafe","la":52.507,"lo":13.4004,"rating":1,"hl":true}"#)),
+                 Beitrag(id: "b2", von: "u2", roh: try JSONWert(jsonText: #"{"n":"Fernbar","la":52.7,"lo":13.4}"#))]
+        let l = WegVorschlaege.vonFreunden(b, name: { $0 == "u1" ? "anna" : "" }, reise: r,
+                                           pfad: WegVorschlaege.pfad(r.kartenWege(tag: "2026-12-10", beobachter: false)[0]))
+        #expect(l.map(\.name) == ["Eisdiele"])
+        #expect(l[0].unterzeile == "@anna · Outstanding · ★ Highlight")
+        #expect(l[0].id == "fr|b1")
+    }
+
     @Test func oeffentlichLesen() throws {
         let r = try reise()
         let j = try JSONWert(jsonText: """
