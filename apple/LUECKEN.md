@@ -80,6 +80,32 @@ Je Bereichs-Thread ein eigener Block hier darunter.
 
 ## Abgleich 16.12.
 
+Auftrag Ferdinand 16.12.2026 00:31 („aufwendigst vergleichen, kleinste Details“). Je Thread ein eigener Unterabschnitt.
+`[x]` = gebaut und im Action-Lauf grün; „prüfen“ = Verhalten nur am Gerät feststellbar.
+
+### Karte und Grundgerüst (Thread „iPhone-Karte und Grundgerüst angleichen“, Zweig `iphone/haupt`)
+
+Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Format (Projektdateien `iphone-karte/web/`), Ferdinands iPhone-Bilder vom 14.12., `docs/funktionen/01` + `02`.
+
+| | Abweichung | Web | iPhone vorher | Stand |
+|---|---|---|---|---|
+| [x] | Reise-Menü: Aufbau | Welt-Kopf mit Zahlen, „Als Nächstes“, Freunde unterwegs, Wechseln = Welt + 3 Reisen, „Alle Reisen · n ›“ als zweite Seite (Gruppen je Jahr), Ziele zweispaltig, Suche mit Abschnitten Reisen/Ziele/Freunde | Welt + alle Reisen untereinander, Suche nur Namen | gebaut 0533c2da (Kern `ReiseMenue`) |
+| [x] | Reise-Menü: Knöpfe | gleich breit (Planer · Einstellungen · Reisechat · Ankündigen), Beobachter nur „Reise-Details“ | mit `Spacer` an den Rändern verteilt, Beobachter sah Planer/Einstellungen | gebaut 0533c2da |
+| [x] | Reisebild (Kapsel, Listen) | Titelbild (`tripCover`) bzw. Buchstaben in Reisefarbe (`tripColor`), ein Wort = ein Buchstabe | graues Kürzel, zwei Buchstaben | gebaut 0533c2da (`ReiseBildKreis`) |
+| [x] | × in Bereichen | grauer Kreis, dunkles × | Glasknopf mit **blauem** × (App-Farbe) | gebaut 0533c2da (`SchliessenKnopf` in BereichKopf, Suche, Tavi, Reise-Menü); andere Bereiche: Threads stellen auf `SchliessenKnopf` um |
+| [x] | Meldungen unten (01 › 1.11) | Insel, Symbol im grauen Kreis, 2 Zeilen + leise Zeile, Aktion rechts, Restzeit-Strich, nach unten wischen, 5 s / mit Aktion 7 s | Kapsel, 2,5 s, nicht wegwischbar, nur „Rückgängig“ | gebaut (`UntenMeldung`, eigene Aktionen möglich) |
+| [ ] | Kompakter Plan bei vielen Stopps | Insel bleibt zwischen Kopf und Suchleiste, scrollt innen | iPhone-Bild 14.12.: Insel deckt Reise-/Tag-Kapsel und reicht bis zur Suche | Simulator-Bild 065cdbb (3 Stopps): Insel unter dem Kopf, endet über der Suchleiste; bei vielen Stopps `ViewThatFits` → scrollt innen, unten 8 pt über der Suchleiste. Ferdinands Bild war vor ecaadf7c (Abstand oben 56) – am Gerät noch einmal prüfen |
+| [ ] | Erneut auf Reiter tippen (Profil, Chats) | Profil zurück auf „Meine“, nach oben; Chats nur in der Übersicht | Apple-Standard (Stapel zurück, nach oben) | offen (Profil-/Chat-Bereich) |
+| [x] | ÖPNV: Teilschritt navigieren (02 › 2.9) | „Route“ je Teilschritt öffnet die Vorschau | fehlt | gebaut (Knopf je Schritt, `Verbindungen.swift`) |
+| [x] | Ortskarte eines Cafés/Suchtreffers (02 › 2.5) | Freunde/Öffentlich, Öffnungszeiten, ÖPNV in der Nähe über den Knöpfen | nur Knöpfe | gebaut inkl. ÖPNV-Zeile (nächste Station, Hinlaufen); Höhe nach Inhalt |
+| [x] | Karten-Menü oben (02 › 2.4) | vier gleich breite Knöpfe, 3D mit Kartensymbol | Lücken zwischen den Knöpfen, Symbol „3D“ | gebaut df8c223b |
+| [ ] | Wischen zwischen Hauptseiten (01 › 1.8) | ←/→ wechselt die Seite | TabView kann es nicht | Frage in `OFFENE-FRAGEN.md` |
+| [x] | Filter ⌄ im Karten-Menü (ÖPNV, Gemerkt, Cafés) (02 › 2.4) | zweiter Bereich von unten: Abschnitt als Insel mit Alle · Keine, Kapseln mit Farbpunkt/Anzahl, Linien als zweite Seite | Apple-Menü mit Häkchen am Knopf | gebaut (`KartenFilterBlatt`) |
+| [x] | Einhängen für Planer: „Route“ aus Ortskarten anderer Reiter | Karte öffnet sich mit der Vorschau | blieb auf dem Reiter | gebaut (`Hauptseiten` wechselt bei `NavigationModell.ziel` auf Karte) |
+| [x] | Einhängen für Planer: Reise auf Karte aus Seiten im Karten-Stapel | Karte zeigt die Reise/den Tag | Seite (Unterkünfte, Tagesplan) blieb darüber | gebaut (`KarteSeite` leert `pfad` bei `reiseZiel`) |
+| [x] | Gemerkt-Knopf in der Suchleiste (02 › 2.1) | nur bei eigener Reise; Zahl = offene gemerkte Orte | auch in Welt/Ziel/als Beobachter, Zahl inkl. Unterkünfte | gebaut |
+| [x] | Einhängen für Profil/Fotos: Ort einer Story auf der Karte öffnen | Karte fliegt hin, Ortskarte | fehlte | gebaut: Umgebungswert `ortAufKarte` (Haupt/OrtAufKarte.swift) |
+
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 
 Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gleiche Testreise wie smoke.mjs) gegen Simulator-Bilder (Zweig `iphone-bilder`, `vorschau/*.png`) und Code.
@@ -92,7 +118,7 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Einstellungen › App und Karte: Erscheinungsbild Auto/Hell/Dunkel fehlte, Reihenfolge; Privatsphäre: Story-Fußzeile, Text „In der Suche auffindbar“ wie Web | s-app, s-priv | fotos-profil |
 | [x] | Einstellungen › Mitteilungen: Liste „Was du bekommst“ je Art fehlte; Hinweis oben bei neuer Mitteilung (frToast) fehlte; Konto-Zeilen mit Symbolen wie Web | ntKindsHTML, ntkRender, ntAdd | fotos-profil |
 | [x] | App und Karte: Entfernungen Kilometer/Meilen, Navigation in 3D, Karte in Fahrtrichtung drehen | s-app MAPSETS | fotos-profil |
-| [ ] | App und Karte: „3D beim Hineinzoomen“ (Karte kippt nah ran) – braucht Zoom-Beobachtung in der Karte | v3d | Haupt |
+| [x] | App und Karte: „3D beim Hineinzoomen“ (Karte kippt nach Finger-Zoom ab Zoom 15) | v3d | fotos-profil (MapLibreKarte-Koordinator) |
 | [x] | Einstellungen: kleine Titel statt große; Profilbild entfernen ohne Rückfrage; „Standort teilen“ fehlte in Privatsphäre | s-konto/s-priv | fotos-profil |
 | [x] | Mitteilungen: „Alle als gelesen“/„Alle entfernen“ als Knöpfe unter der Liste statt ⋯ oben | ntread/ntclear | fotos-profil |
 | [x] | Mitteilungen: Kommentar/Gefällt mir öffneten nur die Reise – jetzt Ort bzw. Foto über den Mitteilungen | ntOpen › openJPop | fotos-profil |
@@ -129,5 +155,6 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Neue Reise: Schalter „gemerkte Orte übernehmen“ fehlte | `nwzt` | `NeueReiseBlatt` |
 | [x] | Tagesplan: Flug-Zeile ohne Städte/Landung/Buchung, Knopf „Weg vom Flughafen zur Unterkunft“ fehlte | `flRow`, `flhotel` | `TagesplanSeite.flugZeile` |
 | [x] | Gemerkt › Einplanen öffnete „Auf welchen Tag verschieben?“ (Liste) | „„Name“ einplanen“: Tag-Kapseln, Ans Ende, Dazwischen, Als Alternative | `EinplanenBlatt` (Ortskarte der Karte einhängen = Haupt) |
+| [x] | ⋯ des Tages: „Tag im Chat schicken“ fehlte | `dayshare` | Kern `ChatTeilen.tagNachricht` (+Tests) |
 | [ ] | Plan bei „Alle Tage“ zeigte Tag 1 statt Übersicht aller Tage | `renderAllDays` | `AlleTageSeite` gebaut; Einhängen in `KartenTeile` (Bereich Plan, `seite.aktuellerTag == nil`) = Haupt |
 | [ ] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | braucht Haupt (`Hauptseiten`/`KarteSeite`), an Koordinator gemeldet |

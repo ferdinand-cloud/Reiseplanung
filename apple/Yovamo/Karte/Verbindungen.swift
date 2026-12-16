@@ -63,7 +63,7 @@ struct VerbindungenAnsicht: View {
                     List {
                         Section {
                             ForEach(liste) { v in
-                                VerbindungZeile(v: v, offen: offen == v.id, gewaehlt: gewaehlt?.id == v.id)
+                                VerbindungZeile(v: v, offen: offen == v.id, gewaehlt: gewaehlt?.id == v.id, route: route)
                                     .contentShape(Rectangle())
                                     .onTapGesture {
                                         withAnimation(.smooth) {
@@ -92,12 +92,31 @@ struct VerbindungenAnsicht: View {
         .presentationDetents([.medium, .large])
         .presentationBackgroundInteraction(.enabled(upThrough: .medium))
     }
+
+    /// „Route“ je Teilschritt (Web rtgo, route-je-teilschritt): Navigation bis zum Ende dieses Schritts –
+    /// Fußweg zu Fuß zur Station/zum Ziel, Fahrt mit U-Bahn & Bus. Bereich schließt, danach öffnet die Vorschau.
+    private func route(_ a: OEPNV.Abschnitt) {
+        let ziel = NavigationModell.Ziel(id: "rt-\(a.nach.breite),\(a.nach.laenge)", name: a.nach.name,
+                                         lage: Lage(breite: a.nach.breite, laenge: a.nach.laenge))
+        schliessen()
+        Task {
+            try? await Task.sleep(for: .milliseconds(380))
+            if a.istFahrt {
+                NavigationModell.shared.vorschau(ziel)
+                NavigationModell.shared.oepnvWaehlen()
+            } else {
+                NavigationModell.shared.vorschau(ziel, art: .zuFuss)
+            }
+        }
+    }
 }
 
 struct VerbindungZeile: View {
     let v: OEPNV.Verbindung
     let offen: Bool
     let gewaehlt: Bool
+    /// Route je Teilschritt (nur im Etappen-Bereich)
+    var route: ((OEPNV.Abschnitt) -> Void)? = nil
     private static let uhr = Date.FormatStyle(date: .omitted, time: .shortened)
 
     var body: some View {
@@ -133,7 +152,7 @@ struct VerbindungZeile: View {
             if offen {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(v.abschnitte.enumerated()), id: \.offset) { _, a in
-                        AbschnittZeile(a: a)
+                        AbschnittZeile(a: a, route: route.map { r in { () -> Void in r(a) } })
                     }
                 }
                 .padding(.top, 4)
@@ -163,6 +182,8 @@ struct LinienKapsel: View {
 
 struct AbschnittZeile: View {
     let a: OEPNV.Abschnitt
+    /// Knopf „Route“ rechts: Navigation bis zum Ende dieses Schritts (Web rt-go)
+    var route: (() -> Void)? = nil
     private static let uhr = Date.FormatStyle(date: .omitted, time: .shortened)
 
     var body: some View {
@@ -184,6 +205,18 @@ struct AbschnittZeile: View {
             }
             .font(.system(size: 13.5))
             .foregroundStyle(Farbe.text)
+            if let route {
+                Spacer(minLength: 6)
+                Button(action: route) {
+                    Image(systemName: "arrow.triangle.turn.up.right.diamond")
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundStyle(Farbe.akzent)
+                        .frame(width: 36, height: 36)
+                        .background(Farbe.akzent.opacity(0.1), in: Circle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Route \(a.istFahrt ? "mit U-Bahn & Bus" : "zu Fuß") zu „\(a.nach.name)“ starten")
+            }
         }
     }
 

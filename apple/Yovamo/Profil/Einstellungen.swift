@@ -251,6 +251,7 @@ struct AppEinstellungen: View {
     @AppStorage("entdecken.quelle") private var quelle = EntdeckenListe.Quelle.alle.rawValue
     @AppStorage(Erscheinungsbild.schluessel) private var erscheinung = ""
     @AppStorage(Einheiten.schluessel) private var einheit = ""
+    @AppStorage(KartenEinstellung.dreiDZoomSchluessel) private var dreiDZoom = true
     @AppStorage(KartenEinstellung.navigationDreiDSchluessel) private var nav3d = true
     @AppStorage(KartenEinstellung.fahrtrichtungSchluessel) private var navRichtung = true   // Web rp-unit, wirkt über Geo.text/Navigation.strecke
 
@@ -277,8 +278,9 @@ struct AppEinstellungen: View {
             } footer: {
                 Text("Auto folgt dem iPhone. Sprache richtet sich nach den iPhone-Einstellungen.")
             }
-            // Web MAPSETS (ohne „3D beim Hineinzoomen“, das kommt mit dem Kippen der Karte selbst)
+            // Web MAPSETS: 3D beim Hineinzoomen, Navigation in 3D, Fahrtrichtung
             Section {
+                Toggle(isOn: $dreiDZoom) { EinstellungsZeile(titel: "3D beim Hineinzoomen", symbol: "map", unter: "Karte kippt nah ran und zeigt Gebäude") }
                 Toggle(isOn: $nav3d) { EinstellungsZeile(titel: "Navigation in 3D", symbol: "view.3d", unter: "Schräge Sicht beim Navigieren") }
                 Toggle(isOn: $navRichtung) { EinstellungsZeile(titel: "Karte in Fahrtrichtung drehen", symbol: "location.north.line", unter: "Beim Navigieren; aus = Norden oben") }
             } header: {
@@ -299,6 +301,8 @@ struct AppEinstellungen: View {
 
 /// Karten-Einstellungen aus „App und Karte“ (Web MAPSETS nav3d/navrot, nur dieses Gerät); die Karte liest sie beim Navigieren
 enum KartenEinstellung {
+    static let dreiDZoomSchluessel = "karte.dreiDZoom"
+    static var dreiDZoom: Bool { UserDefaults.standard.object(forKey: dreiDZoomSchluessel) as? Bool ?? true }
     static let navigationDreiDSchluessel = "karte.nav3d"
     static let fahrtrichtungSchluessel = "karte.navRichtung"
     static var navigationDreiD: Bool { UserDefaults.standard.object(forKey: navigationDreiDSchluessel) as? Bool ?? true }

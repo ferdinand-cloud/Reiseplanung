@@ -185,6 +185,8 @@ struct KarteSeite: View {
             guard let z else { return }
             welt = false
             if kopf?.id == z.reise { tag = z.tag } else { wartenderTag = .some(z.tag); gewaehlteId = z.reise }
+            // Seiten im eigenen Stapel (Unterkünfte › Karte, Tagesplan › Route) zurücknehmen, sonst bleibt die Karte verdeckt
+            if !pfad.isEmpty { pfad = NavigationPath() }
             reiseZiel.wrappedValue = nil
         }
         .onChange(of: welt) { _, an in
@@ -203,6 +205,8 @@ struct KarteSeite: View {
         .onAppear { lageHolen() }
         .onChange(of: suchZiel) { _, z in
             guard let z else { return }
+            // von anderen Reitern (Suche, Story): Seiten im Karten-Stapel zurücknehmen, sonst bleibt die Karte verdeckt
+            if !pfad.isEmpty { pfad = NavigationPath() }
             steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge), meter: 1200)
         }
         .onChange(of: auswahl) { _, id in
@@ -322,9 +326,11 @@ struct KarteSeite: View {
             }
             // Ort der Grundkarte oder Suchtreffer: Ortskarte wie Web poiCard
             .sheet(item: $suchZiel) { t in
-                OrtTrefferBlatt(treffer: t, modell: modell, tag: tag) { text in meldung = UntenMeldung(text, symbol: "mappin.and.ellipse") }
-                    .presentationDetents([.height(250)])
-                    .presentationBackgroundInteraction(.enabled(upThrough: .height(250)))
+                // Höhe misst die Ortskarte selbst (seit Freunde/Öffnungszeiten/ÖPNV wie Web poiCard, 16.12.)
+                OrtTrefferBlatt(treffer: t, modell: modell, tag: tag,
+                                station: modell.darfSchreiben || modell.reise == nil ? steuerung.naechsteHaltestelle(breite: t.breite, laenge: t.laenge) : nil) { text in
+                    meldung = UntenMeldung(text, symbol: "mappin.and.ellipse")
+                }
             }
             .sheet(item: $haltestelle) { h in
                 HaltestelleBlatt(station: h).presentationDetents([.height(h.linien.isEmpty ? 190 : 230)])
@@ -921,7 +927,9 @@ struct KarteSeite: View {
     // MARK: Unten
 
     private var untenLeiste: some View {
-        KartenUnten(gemerktZahl: modell.reise.map { r in r.orte.values.filter { r.tag(von: $0.id) == nil && !$0.istPlatzhalter }.count } ?? 0,
+        // Zahl wie Web wishes(): offene gemerkte Orte (ohne Unterkünfte, Platzhalter, eingeplante); Knopf nur bei eigener Reise
+        KartenUnten(gemerktZahl: modell.reise?.gemerkt.count ?? 0,
+                    gemerktZeigen: !welt && zielAnsicht == nil && !beobachter && modell.reise != nil,
                     suchen: { bereich = .suche }, gemerkt: { bereich = .gemerkt }, tagebuch: { bereich = .plan },
                     plusAktion: plusAktion, tavi: { blatt = .tavi })
             .padding(.horizontal, 12)
