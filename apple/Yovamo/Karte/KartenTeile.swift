@@ -696,6 +696,8 @@ struct KompakterPlan: View {
                         }
                     }
                     etappenKnoepfe(von: a, nach: b, art: art, weg: w)
+                    // Web Tagesplan bikeRoute: Rad holen/abgeben an Leihrad-Stationen
+                    if art == .rad { LeihradEtappe(reise: reise, von: a, nach: b).padding(.top, 2) }
                 }
             }
             .padding(.leading, 36)
