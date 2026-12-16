@@ -476,10 +476,12 @@ struct TagesplanSeite: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         if let zu = imKartenBereich {
             tagMenue.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
-            Button(role: .close) { zu() } label: { Image(systemName: "xmark") }.tint(Farbe.text)
+            // × dunkel wie alle Bereiche (SchliessenKnopf, Abgleich 16.12.), nicht App-Blau
+            Button(role: .close) { zu() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .controlSize(.large)
+                .tint(Farbe.text)
         }
         }
         // Abstand zum Rand: die Listen-Abschnitte runden ihre Ecken ab und schnitten sonst das erste Zeichen an (Mac-Prüfer 13.12.)

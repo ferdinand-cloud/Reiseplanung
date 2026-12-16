@@ -28,12 +28,23 @@ enum Bewegung {
 /// Höhen eines Bereichs (halbhoch, hoch), wahlweise mit gemerkter Auswahl
 private struct BereichHoehen: ViewModifier {
     let nurHoch: Bool
+    let klein: CGFloat?
     let hoehe: Binding<PresentationDetent>?
+    /// mit kleiner Raststufe öffnet der Bereich trotzdem halbhoch (sonst nähme SwiftUI die kleinste Stufe)
+    @State private var eigeneHoehe: PresentationDetent = .medium
+
+    private var stufen: Set<PresentationDetent> {
+        var h: Set<PresentationDetent> = nurHoch ? [.large] : [.medium, .large]
+        if let klein { h.insert(.height(klein)) }
+        return h
+    }
 
     func body(content: Content) -> some View {
-        let h: Set<PresentationDetent> = nurHoch ? [.large] : [.medium, .large]
+        let h = stufen
         if let hoehe {
             content.presentationDetents(h, selection: hoehe)
+        } else if klein != nil && !nurHoch {
+            content.presentationDetents(h, selection: $eigeneHoehe)
         } else {
             content.presentationDetents(h)
         }
@@ -45,9 +56,10 @@ extension View {
     /// `karteFrei`: halbhoch bleibt die Karte dahinter bedienbar und klar (Kartenansicht: Suche · Gemerkt · Plan),
     /// sonst wird dahinter abgedunkelt (Web BEWEGUNG 2 Nr. 2).
     /// `hoehe`: gewählte Höhe von außen halten (Web RETW: nach einer Ortskarte kommt der Bereich in derselben Höhe zurück)
-    func bereich(karteFrei: Bool = false, nurHoch: Bool = false, hoehe: Binding<PresentationDetent>? = nil) -> some View {
+    /// `klein`: zusätzliche kleine Raststufe (Web Ortskarte `cardMini`: nur Kopf und Knopfleiste, weiter ziehen schließt)
+    func bereich(karteFrei: Bool = false, nurHoch: Bool = false, klein: CGFloat? = nil, hoehe: Binding<PresentationDetent>? = nil) -> some View {
         self
-            .modifier(BereichHoehen(nurHoch: nurHoch, hoehe: hoehe))
+            .modifier(BereichHoehen(nurHoch: nurHoch, klein: klein, hoehe: hoehe))
             .presentationDragIndicator(.visible)
             .presentationBackgroundInteraction(karteFrei ? .enabled(upThrough: .medium) : .disabled)
             .presentationContentInteraction(.scrolls)

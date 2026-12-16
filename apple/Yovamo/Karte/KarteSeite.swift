@@ -53,6 +53,8 @@ struct KarteSeite: View {
     @State private var unterwegs = false
     /// Reise, für die `unterwegs` gilt (Web finEd)
     @State private var modusReise: String?
+    /// im kompakten Plan aufgeklappte Etappe (Ziel-Stopp, Web legSel): die anderen Wege blass
+    @State private var gewaehlteEtappe: String?
     @State private var blatt: KartenBlatt?
     @State private var bereich: KartenBereichArt?
     @State private var planOffen = false
@@ -205,6 +207,27 @@ struct KarteSeite: View {
     }
 
     /// Laufende Reise: heute; sonst alle Tage
+    #if DEBUG
+    /// Vorschau: zehn Stopps am Tag (je ein Ort leicht versetzt vom ersten Stopp)
+    static func vieleStopps(_ r: Reise, tag: String?) -> Reise {
+        guard let t = tag, case .objekt(var o) = r.roh, let erster = r.stopps(t).first(where: { $0.hatLage }),
+              let la = erster.breite, let lo = erster.laenge else { return r }
+        var orte = o["places"]?.objekt ?? [:]
+        var reihe = o["order"]?[t]?.textListe ?? []
+        let namen = ["Pastelaria", "Museu", "Jardim", "Igreja", "Mercado", "Livraria", "Praça", "Elevador"]
+        for (i, n) in namen.enumerated() where reihe.count < 10 {
+            let id = "vv\(i)"
+            orte[id] = .objekt(["n": .text(n), "c": .text("sight"), "la": .zahl(la + Double(i + 1) * 0.0011), "lo": .zahl(lo + Double(i % 3) * 0.0012)])
+            reihe.append(id)
+        }
+        o["places"] = .objekt(orte)
+        var ord = o["order"]?.objekt ?? [:]
+        ord[t] = .liste(reihe.map { .text($0) })
+        o["order"] = .objekt(ord)
+        return Reise(id: r.id, roh: .objekt(o))
+    }
+    #endif
+
     static func startTag(_ k: ReiseKopf) -> String? {
         let heute = heuteSchluessel()
         return k.status(heute: heute) == .jetzt ? heute : nil
@@ -299,6 +322,7 @@ struct KarteSeite: View {
                                 station: modell.darfSchreiben || modell.reise == nil ? steuerung.naechsteHaltestelle(breite: t.breite, laenge: t.laenge) : nil) { text in
                     meldung = UntenMeldung(text, symbol: "mappin.and.ellipse")
                 }
+                .zielOeffnen { id in suchZiel = nil; zielKarte.wrappedValue = id }
             }
             .sheet(item: $haltestelle, onDismiss: { bereichZurueckHolen() }) { h in
                 HaltestelleBlatt(station: h).presentationDetents([.height(h.linien.isEmpty ? 190 : 230)])
@@ -342,8 +366,10 @@ struct KarteSeite: View {
             let aus = KartenFilter.menge(etappenAus)
             for w in tagesWege where !aus.contains(EtappenAus.schluessel(tag: t, nach: w.nach.id)) {
                 guard let l = wegeModell.linien[w.id] else { continue }
+                // Web legsel: aufgeklappte Etappe kräftig, die anderen blass (0,28)
+                let blass = planOffen && gewaehlteEtappe != nil && gewaehlteEtappe != w.nach.id
                 i.linien.append(.init(id: w.id, farbe: Farbe.tagHex(tg.nummer), art: w.art == .auto ? .weg : .wegGestrichelt,
-                                      punkte: l.map { K(breite: $0.latitude, laenge: $0.longitude) }))
+                                      punkte: l.map { K(breite: $0.latitude, laenge: $0.longitude) }, blass: blass))
             }
         }
         // Flüge der Reise als Bogen (Web flSet: am gewählten Tag bzw. alle bei „Alle Tage“)
@@ -768,6 +794,17 @@ struct KarteSeite: View {
         }
     }
 
+    /// Etappe im kompakten Plan aufgeklappt (Web legsel): von, nach und Wegpunkte ins Bild; zugeklappt wieder alle Stopps
+    func etappeZeigen(_ e: (Ort, Ort)?, tag k: String) {
+        guard let e else { gewaehlteEtappe = nil; allesZeigen(); return }
+        let a = e.0, b = e.1
+        gewaehlteEtappe = b.id
+        let v = modell.reise?.wegpunkte(tag: k, nach: b.id) ?? []
+        let p = [a, b].compactMap { o in o.breite.flatMap { la in o.laenge.map { CLLocationCoordinate2D(latitude: la, longitude: $0) } } }
+            + v.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
+        if p.count > 1 { steuerung.zeigen(p) }
+    }
+
     /// Alle Stopps (des Tags) ins Bild (Web: k2Fit)
     func allesZeigen() {
         if let c = lageKamera { steuerung.kameraSetzen(c); return }
@@ -893,8 +930,10 @@ struct KarteSeite: View {
                                   },
                                   melden: { m in meldung = m },
                                   dauer: wegeModell.sekunden, ohneWeg: wegeModell.fehlgeschlagen,
-                                  schliessen: { planOffen = false })
+                                  schliessen: { planOffen = false },
+                                  etappeGewaehlt: { e in etappeZeigen(e, tag: t) })
                         .environment(modell)
+                        .onDisappear { gewaehlteEtappe = nil }
                         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 26))
                         .padding(.leading, 12)
                         .padding(.top, 56).padding(.bottom, 8)
@@ -1086,7 +1125,7 @@ private struct KartenBlaetterInnen: ViewModifier {
                         .environment(seite.reiseModell)
                         .environment(\.stationBei, seite.stationSuche)
                         .environment(\.ansichtStift, seite.ansichtStift)
-                        .bereich(karteFrei: true)
+                        .bereich(karteFrei: true, klein: 190)
                 }
             }
             .sheet(item: seite.bereichBindung) { a in
@@ -1230,7 +1269,7 @@ struct ZielKartenKopf: View {
                 Text("Ziel · \(gemerkt) gemerkt").font(.caption).foregroundStyle(Farbe.leise)
             }
             Spacer(minLength: 4)
-            Button(action: schliessen) { Image(systemName: "xmark") }
+            Button(action: schliessen) { Image(systemName: "xmark").foregroundStyle(Farbe.text) }
                 .buttonStyle(.glass).buttonBorderShape(.circle)
                 .accessibilityLabel("Ziel schließen")
         }
@@ -1398,8 +1437,9 @@ extension KarteSeite {
             }
             #if DEBUG
             if let vorschau {
-                modell.vorschauStarten(vorschau, ich: uid)
                 tag = Self.startTag(k) ?? vorschau.tage.first?.schluessel
+                // Bildvergleich „Kompakter Plan bei vielen Stopps“ (LUECKEN): zehn Stopps am gezeigten Tag
+                modell.vorschauStarten(vorschauStart == "kompakt-viele" ? Self.vieleStopps(vorschau, tag: tag) : vorschau, ich: uid)
                 orteZeigen = vorschauStart == "orte"
                 try? await Task.sleep(for: .milliseconds(600))
                 switch vorschauStart {
@@ -1409,7 +1449,7 @@ extension KarteSeite {
                 case "suche": bereich = .suche
                 case "gemerkt": bereich = .gemerkt
                 case "plan": bereich = .plan
-                case "kompakt": planOffen = true
+                case "kompakt", "kompakt-viele": planOffen = true
                 case "vorschlaege", "wegpunkte":
                     // Etappen-Details (Stern/Wegpunkte) an der ersten Etappe des Tages
                     if let t = tag, let w = vorschau.kartenWege(tag: t, beobachter: false).first {
@@ -1417,6 +1457,13 @@ extension KarteSeite {
                         else { WegpunkteWahl.shared.etappe = .init(tag: t, von: w.von, nach: w.nach, art: w.art) }
                     }
                 case "welt": welt = true
+                // Ortskarte des ersten Stopps (Bildvergleich mit Web 06-ortskarte) bzw. Ortskarte eines Cafés (Web 16-ortskarte-poi)
+                case "ort": if let t = tag, let o = vorschau.stopps(t).first(where: { $0.hatLage }) { auswahl = o.id }
+                case "treffer":
+                    if let o = vorschau.stopps(tag ?? "").first(where: { $0.hatLage }), let la = o.breite, let lo = o.laenge {
+                        suchZiel = OrtTreffer(id: "vorschau|cafe", name: "Café A Brasileira", adresse: "Rua Garrett 120",
+                                              breite: la + 0.0012, laenge: lo + 0.0009, kategorie: "cafe")
+                    }
                 default: break
                 }
                 return

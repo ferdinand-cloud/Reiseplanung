@@ -7,6 +7,7 @@ leer
 bausteine
 karte
 karte-kompakt
+karte-kompakt-viele
 karte-reise-menue
 karte-tag
 karte-plan
@@ -18,6 +19,8 @@ karte-orte
 karte-tavi
 karte-vorschlaege
 karte-wegpunkte
+karte-ort
+karte-treffer
 
 # Planer und Tagesplan
 planer-reise
