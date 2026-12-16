@@ -26,7 +26,8 @@ final class ChatAblaufTests: XCTestCase {
         add(a)
     }
 
-    @MainActor private var eingabe: XCUIElement { app.descendants(matching: .any)["chat-eingabe"].firstMatch }
+    /// Eingabefeld des Chats (mehrzeiliges TextField = Textansicht); gezielte Abfrage statt „alle Elemente“ (Zeitüberschreitung)
+    @MainActor private var eingabe: XCUIElement { app.textViews.matching(identifier: "chat-eingabe").firstMatch }
 
     /// Zurückwischen vom linken Rand (wie der Daumen am iPhone)
     @MainActor private func randWischen() {
@@ -42,7 +43,10 @@ final class ChatAblaufTests: XCTestCase {
         von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
-    @MainActor private func zeile(_ name: String) -> XCUIElement { app.descendants(matching: .any)[name].firstMatch }
+    @MainActor private func zeile(_ name: String) -> XCUIElement {
+        let t = app.staticTexts[name].firstMatch
+        return t.waitForExistence(timeout: 2) ? t : app.buttons[name].firstMatch
+    }
 
     /// nach dem Zurück: Ziel-Seite steht, kein Chat mehr offen – auch nicht nach einer Weile (Doppelt-Öffnen)
     @MainActor private func pruefeZurueck(auf titel: String, _ was: String) {
@@ -92,6 +96,18 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 4), "Archiv: nicht zurück zur Übersicht")
         sleep(1)
         XCTAssertFalse(app.navigationBars["Archiviert"].exists, "Archiv erscheint nach dem Zurück wieder")
+    }
+
+    /// Archiv öffnen und gleich zurückwischen (ohne Chat): darf nur EINMAL auf dem Pfad liegen
+    @MainActor func testArchivZurueck() {
+        starten()
+        oeffne("Archiviert", nurListe: true)
+        bild("archiv-0-offen")
+        randWischen()
+        XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 4), "Archiv: Zurück führt nicht zur Übersicht")
+        sleep(1)
+        bild("archiv-1-zurueck")
+        XCTAssertFalse(app.navigationBars["Archiviert"].exists, "Archiv lag doppelt auf dem Pfad")
     }
 
     @MainActor func testArchivierterChatMitteWischen() {

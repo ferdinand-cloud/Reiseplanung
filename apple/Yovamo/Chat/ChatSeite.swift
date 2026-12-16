@@ -142,7 +142,49 @@ struct ChatListe: View {
                 ContentUnavailableView("Noch keine Chats", systemImage: "bubble.left.and.bubble.right",
                                        description: Text("Chatten kannst du mit Freunden. Oben rechts startest du einen neuen Chat oder eine Gruppe."))
             } else {
-                List(selection: gewaehlt) {
+                // Auswahl-Bindung nur im Auswahlmodus: List(selection:) mit Wert-Links schob die Zeile „Archiviert“
+                // doppelt auf den Pfad (Oberflächentest 16.12.2026: Zurück aus dem Archiv zeigte wieder das Archiv)
+                Group {
+                    if auswahl { List(selection: gewaehlt) { listenInhalt(l, q) } } else { List { listenInhalt(l, q) } }
+                }
+                .listStyle(.plain)
+                .environment(\.editMode, .constant(auswahl ? .active : .inactive))
+                // keine Pfeile rechts in den Zeilen (Web-App zeigt keine)
+                .navigationLinkIndicatorVisibility(.hidden)
+                .refreshable { await modell.neuLaden() }
+                .leisteScrollen()
+            }
+        }
+        .sheet(item: $mehr) { c in
+            ChatMehrBlatt(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen)) { wahl in
+                mehr = nil
+                switch wahl {
+                // als Wert auf den Pfad (vorher navigationDestination(item:): Ansichts-Ziele neben dem Pfad lassen SwiftUI
+                // beim nächsten Wert-Push alles neu schieben, 16.12.2026)
+                case .info: oeffnen?(.info(c.id))
+                case .leeren: leerenFrage = c
+                case .loeschen: loeschenFrage = c
+                }
+            }
+        }
+        .confirmationDialog("Chat leeren?", isPresented: Binding(get: { leerenFrage != nil }, set: { if !$0 { leerenFrage = nil } }),
+                            titleVisibility: .visible, presenting: leerenFrage) { c in
+            Button("Leeren", role: .destructive) { modell.leeren(c, loeschen: false) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { _ in
+            Text("Alle bisherigen Nachrichten verschwinden nur für dich. Neue Nachrichten siehst du wie gewohnt.")
+        }
+        .confirmationDialog("Chat löschen?", isPresented: Binding(get: { loeschenFrage != nil }, set: { if !$0 { loeschenFrage = nil } }),
+                            titleVisibility: .visible, presenting: loeschenFrage) { c in
+            Button("Löschen", role: .destructive) { modell.leeren(c, loeschen: true) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { _ in
+            Text("Der Chat verschwindet aus deiner Liste, alle Nachrichten nur für dich. Schreibt jemand neu, taucht er wieder auf.")
+        }
+    }
+
+    /// Inhalt der Liste (eigene Funktion, damit die Liste nur beim Auswählen eine Auswahl-Bindung hat)
+    @ViewBuilder private func listenInhalt(_ l: ChatLogik.Liste, _ q: String) -> some View {
                     if auswahl {
                         ForEach(l.fixiert + l.haupt) { zeile($0) }
                     } else if archiv {
@@ -208,43 +250,7 @@ struct ChatListe: View {
                         ForEach(l.haupt) { zeile($0) }
                         }
                     }
-                }
-                .listStyle(.plain)
-                .environment(\.editMode, .constant(auswahl ? .active : .inactive))
-                // keine Pfeile rechts in den Zeilen (Web-App zeigt keine)
-                .navigationLinkIndicatorVisibility(.hidden)
-                .refreshable { await modell.neuLaden() }
-                .leisteScrollen()
-            }
-        }
-        .sheet(item: $mehr) { c in
-            ChatMehrBlatt(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen)) { wahl in
-                mehr = nil
-                switch wahl {
-                // als Wert auf den Pfad (vorher navigationDestination(item:): Ansichts-Ziele neben dem Pfad lassen SwiftUI
-                // beim nächsten Wert-Push alles neu schieben, 16.12.2026)
-                case .info: oeffnen?(.info(c.id))
-                case .leeren: leerenFrage = c
-                case .loeschen: loeschenFrage = c
-                }
-            }
-        }
-        .confirmationDialog("Chat leeren?", isPresented: Binding(get: { leerenFrage != nil }, set: { if !$0 { leerenFrage = nil } }),
-                            titleVisibility: .visible, presenting: leerenFrage) { c in
-            Button("Leeren", role: .destructive) { modell.leeren(c, loeschen: false) }
-            Button("Abbrechen", role: .cancel) {}
-        } message: { _ in
-            Text("Alle bisherigen Nachrichten verschwinden nur für dich. Neue Nachrichten siehst du wie gewohnt.")
-        }
-        .confirmationDialog("Chat löschen?", isPresented: Binding(get: { loeschenFrage != nil }, set: { if !$0 { loeschenFrage = nil } }),
-                            titleVisibility: .visible, presenting: loeschenFrage) { c in
-            Button("Löschen", role: .destructive) { modell.leeren(c, loeschen: true) }
-            Button("Abbrechen", role: .cancel) {}
-        } message: { _ in
-            Text("Der Chat verschwindet aus deiner Liste, alle Nachrichten nur für dich. Schreibt jemand neu, taucht er wieder auf.")
-        }
     }
-
     private struct Treffer { let chat: Chat; let nachricht: ChatNachricht; let text: String }
 
     private func nachrichtTreffer(_ q: String, in chats: [Chat]) -> [Treffer] {
