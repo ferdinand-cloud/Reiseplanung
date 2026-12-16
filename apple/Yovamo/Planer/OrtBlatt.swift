@@ -33,30 +33,28 @@ struct OrtBlatt: View {
                               bewertung: b == 0 ? nil : b, vorschau: nil, fotos: fotos)
     }
 
+    /// Rechts in der Titelzeile wie Web (`card` Kopf): Tavi · Stift (nur Ansicht) · ×
+    private var kopfKnoepfe: some View {
+        HStack(spacing: 8) {
+            TaviKnopf(kontext: .ort(ort.name), groesse: 32, mitBlase: false)   // Ortskarte hat keinen Anlass
+            // Web edPen: in der Ansicht (Karte „Unterwegs“) Stift links neben dem ×, schaltet aufs Planen, die Ortskarte bleibt offen
+            if let stift = ansichtStift {
+                Button { stift() } label: {
+                    Image(systemName: "pencil").font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text)
+                }
+                .buttonStyle(.glass).buttonBorderShape(.circle).tint(Farbe.text)
+                .accessibilityLabel("Bearbeiten")
+            }
+            SchliessenKnopf { schliessen() }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             // Web: „Im Chat schicken“ steht in Mehr › Teilen (`chshare`), nicht oben links
-            OrtInhalt(reise: aktuell, ort: ort, tag: tag, imChat: teilbar ? { teilen = true } : nil)
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        TaviKnopf(kontext: .ort(ort.name), groesse: 32, mitBlase: false)   // Ortskarte hat keinen Anlass; Popover aus der Leiste sitzt unter iOS 26 falsch
-                    }
-                    // Web edPen: in der Ansicht (Karte „Unterwegs“) Stift links neben dem ×, schaltet aufs Planen, die Ortskarte bleibt offen
-                    if let stift = ansichtStift {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button { stift() } label: { Image(systemName: "pencil") }
-                                .tint(Farbe.text)
-                                .accessibilityLabel("Bearbeiten")
-                        }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        // dunkles × wie alle Bereiche (OFFENE-FRAGEN: Glasknopf mit dunklem ×), nicht in App-Farbe
-                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }
-                            .tint(Farbe.text)
-                    }
-                    // Name steht groß im Kopf (wie Web) – oben nicht doppelt
-                    ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
-                }
+            OrtInhalt(reise: aktuell, ort: ort, tag: tag, imChat: teilbar ? { teilen = true } : nil, kopfKnoepfe: AnyView(kopfKnoepfe))
+                // Web: Tavi und × stehen in der Zeile des Titels (keine eigene Leiste darüber, spart ~50 pt)
+                .toolbar(.hidden, for: .navigationBar)
                 .sheet(isPresented: $teilen) {
                     AnChatSenden(uid: modell?.ich ?? "", nachricht: ["place": chatOrt], vorschau: ort.name)
                 }
@@ -86,6 +84,8 @@ struct OrtInhalt: View {
     @State private var frage: Rueckfrage?
     /// Mehr › „Im Chat schicken“ (Web `chshare`); nil = nicht teilbar
     var imChat: (() -> Void)? = nil
+    /// Knöpfe rechts in der Titelzeile (Ortskarte als Bereich: Tavi · ×); nil = Seite mit Leiste (z. B. aus Alternativen)
+    var kopfKnoepfe: AnyView? = nil
     @Environment(\.dismiss) private var schliessen
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.stationBei) private var stationBei
@@ -297,8 +297,9 @@ struct OrtInhalt: View {
                 }
             }
             Spacer(minLength: 0)
+            if let k = kopfKnoepfe { k }
         }
-        .padding(.top, 4)
+        .padding(.top, kopfKnoepfe == nil ? 4 : 18)
     }
 
     /// „3 So 13.12. ⌄“ (Tag wechseln, zurück zu Gemerkt) und Sichtbarkeit (Web: Kapseln unter dem Namen)
@@ -578,7 +579,7 @@ struct OrtEmpfehlungenInsel: View {
             HStack(spacing: 12) {
                 Image(systemName: symbol).fein(15).foregroundStyle(Farbe.leise).frame(width: 22)
                 Text(text).font(.system(size: 14.5))
-                    .foregroundStyle(farbe.flatMap { Bewertung.farbe($0) }.map { Color(hex: $0) } ?? (liste.isEmpty ? Farbe.leise : Farbe.text))
+                    .foregroundStyle(farbe.flatMap { Bewertung.farbe($0) }.map { Color(hex: $0) } ?? Farbe.text)   // Web rvChips: auch „keine“/„bald“ in normaler Textfarbe
                 Spacer(minLength: 0)
                 if !liste.isEmpty { Image(systemName: "chevron.right").fein(12).foregroundStyle(Farbe.leise) }
             }
@@ -586,6 +587,6 @@ struct OrtEmpfehlungenInsel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(liste.isEmpty)
+        .allowsHitTesting(!liste.isEmpty)   // nicht .disabled: das blasst die Zeile aus (Web zeigt sie normal)
     }
 }
