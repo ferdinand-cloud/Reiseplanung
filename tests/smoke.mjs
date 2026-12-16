@@ -17585,6 +17585,10 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
   ok(await rp(`frlOn() && FRL.cfg.dur==="immer"`) && (await page.locator("#lsB [data-act=frlon]").getAttribute("aria-checked"))==="true", "Schalter „Standort teilen“ wirkt nicht");
   ok(await rp(`frlG("u_anna")==="off"`), "Standard für Freunde sollte Aus sein");
   ok(/Noch niemand sieht dich/.test(await page.locator("#lsB .frl-st").innerText()), "Sendestand fehlt");
+  // ohne Standort: Hinweis + Knopf „Standort jetzt bestimmen“ (Ortung startet nach dem Neuladen nur, wenn schon erlaubt)
+  await rp(`FRL.cfg.je = {u_anna:"c"}; window.__w0 = watchId; watchId = null; FRL.noPos = true; frlUi(); true`);
+  ok(/noch nicht bestimmt/.test(await page.locator("#lsB .frl-st").innerText()) && await visible("#lsB [data-act=frlloc]"), "Hinweis/Knopf ohne Standort fehlt");
+  await rp(`FRL.cfg.je = {}; watchId = window.__w0; FRL.noPos = false; frlUi(); true`);
   // je Freund Schalter Ein/Aus (Einschalten = Stadt), Genau/Stadt erst daneben, wenn an (Ferdinand 16.12.2026)
   ok(!(await page.locator('#lsB [data-act=frlje][data-uid=u_anna]').count()), "Genau/Stadt sollte bei „Aus“ fehlen");
   await click('#lsB [data-act=frlja][data-uid=u_anna]'); await page.waitForTimeout(80);

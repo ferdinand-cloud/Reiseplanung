@@ -39,8 +39,12 @@ function frlStop(){
 }
 function frlCfgGot(){
   frlListen(frlOn());
-  if(frlOn() && !frlPaused() && !ghostOn() && watchId===null && navigator.permissions && navigator.permissions.query){
-    navigator.permissions.query({name:"geolocation"}).then(function(r){ if(r.state==="granted" && watchId===null) startLocate(true); }, function(){});
+  // Wer teilt, braucht die Ortung: starten, sobald sie nicht ausdrücklich abgelehnt ist. Safari meldet bei erlaubter Ortung oft
+  // „prompt“ statt „granted“ – dann startete sie nie und es wurde nichts gesendet (Testkonto, Ferdinand 16.12.2026, Fehlerprotokoll)
+  if(frlOn() && !frlPaused() && !ghostOn() && watchId===null && "geolocation" in navigator){
+    var go = function(){ if(watchId===null && frlOn()) startLocate(true); };
+    if(navigator.permissions && navigator.permissions.query) navigator.permissions.query({name:"geolocation"}).then(function(r){ if(r.state!=="denied") go(); }, go);
+    else go();
   }
   frlTick(); frlUi(); scheduleOverlay();
 }
@@ -236,7 +240,7 @@ function frlMainHtml(){
 function frlStText(){
   if(!frlTargets().length) return "Noch niemand sieht dich: oben bei einer Person einschalten.";
   if(FRL.err) return "Senden fehlgeschlagen ("+FRL.err+"). Wird gleich erneut versucht.";
-  if(FRL.noPos) return "Dein Standort ist noch nicht bestimmt – ohne Standort sieht dich niemand. Ortung für diese Seite erlauben.";
+  if(FRL.noPos) return watchId===null ? "Dein Standort ist noch nicht bestimmt – ohne Standort sieht dich niemand." : "Standort wird bestimmt … Ohne Freigabe der Ortung sieht dich niemand.";
   if(FRL.okAt) return "Zuletzt gesendet um "+frlHm(FRL.okAt)+(FRL.okN===1 ? " an 1 Freund" : " an "+FRL.okN+" Freunde")+".";
   return "Wird gesendet, sobald dein Standort da ist …";
 }
@@ -259,7 +263,9 @@ function frlPageHtml(){
     "<p class=\"frl-none\""+(FR.friends.some(function(f){ return frlQHit(chName(f.uid), q); }) ? " hidden" : "")+">Niemand gefunden</p></div>"
     : "<p class=\"frl-note\">Du hast noch keine Freunde. Teilen geht nur mit Freunden.</p>";
   h += "<p class=\"frl-note\">Gespeichert wird nur deine letzte Position, kein Verlauf. Nach 24 Std. ohne Aktualisierung wird sie gelöscht. Aktualisiert wird, solange die App offen ist.</p>";
-  if(on && !p && !ghostOn()) h += "<p class=\"frl-note frl-st\">"+esc(frlStText())+"</p>";
+  if(on && !p && !ghostOn()) h += "<p class=\"frl-note frl-st\">"+esc(frlStText())+"</p>"+
+    // Ortung startet nach dem Neuladen nur, wenn sie schon erlaubt ist – sonst hier per Tipp erfragen (16.12.2026, Testkonto sendete nie)
+    (FRL.noPos && watchId===null ? "<div class=\"frl-foot\"><button type=\"button\" class=\"frl-pause\" data-act=\"frlloc\">Standort jetzt bestimmen</button></div>" : "");
   if(on) h += "<div class=\"frl-foot\"><button type=\"button\" class=\"frl-pause\" data-act=\"frlpause\">"+(p ? "Wieder teilen" : "Für 1 Stunde pausieren")+"</button></div>";
   return h;
 }
@@ -283,6 +289,7 @@ document.addEventListener("click", function(e){
   if(a==="frlshow") frlSave({show:!frlShow()});
   else if(a==="frlpg"){ LF.pg = {kind:"frl", k:"frl-teilen", t:"Mein Standort teilen"}; $("lsB")._frl = ""; frlUi(); $("laySub").scrollTop = 0; }
   else if(a==="frlon") frlSetOn(!frlOn());
+  else if(a==="frlloc"){ startLocate(true); setTimeout(frlUi, 300); }
   else if(a==="frldur"){ var pt0 = {dur:v}; if(frlOn()) pt0.bis = frlBisFor(v); frlSave(pt0); }
   else if(a==="frlnf") frlSave({nf:v});
   else if(a==="frlje"){ var je = {}; je[u] = v; frlSave({je:je}); }
