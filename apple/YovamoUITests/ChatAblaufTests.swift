@@ -166,12 +166,17 @@ final class ChatAblaufTests: XCTestCase {
         // Zeile halten: Vorschau + Menü
         zeile("anna").press(forDuration: 1.2)
         sleep(1); bild("menue-2-zeile-halten")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        // schließen: Tipp neben die Vorschau (die Statusleiste erreicht die App nicht)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5)).tap()
         sleep(1)
+        XCTAssertFalse(app.buttons["Chat löschen"].exists, "Halten-Menü schließt nicht per Tipp daneben")
         // Wischen nach links: Archivieren / Mehr
         zeile("anna").swipeLeft()
         sleep(1); bild("menue-3-wischen-links")
-        if app.buttons["Mehr"].exists { app.buttons["Mehr"].tap(); sleep(1); bild("menue-4-mehr") }
+        XCTAssertTrue(app.buttons["Mehr"].waitForExistence(timeout: 3), "Wischen nach links zeigt kein „Mehr“")
+        app.buttons["Mehr"].tap(); sleep(1); bild("menue-4-mehr")
+        XCTAssertTrue(app.buttons["Chat leeren"].waitForExistence(timeout: 3) || app.staticTexts["Chat leeren"].exists,
+                      "Bereich „Mehr“ öffnet nicht")
     }
 
     @MainActor func testNachrichtHaltenBild() {
