@@ -11,6 +11,8 @@ enum ProfilVorschau {
     static let ich = "u_me"
     /// Beiträge für BeitraegeModell, solange die Vorschau läuft (nil = normale App)
     @MainActor static var beitraege: [Beitrag]?
+    /// nur in der Vorschau gesetzt: Reise, die ReiseAnsicht ohne Firestore zeigt
+    @MainActor static var beispielReise: Reise?
 
     @MainActor static func einrichten() {
         let pl = ProfilLader.shared
@@ -24,6 +26,10 @@ enum ProfilVorschau {
         for (i, f) in ["ph_a", "ph_b", "ph_c"].enumerated() {
             FotoLader.shared.vormerken(reise: "t_test", foto: f, jpeg: bild(i))
         }
+        // Beispielreise für Wege aus dem Profil in die Reise (Mac-Prüfer 16.12.: Profil › Reisen › Foto zeigte nur Ladekreis)
+        let tag = heute(1)
+        let json = #"{"name":"Testreise","start":"\#(heute(-2))","end":"\#(heute(3))","orte":[{"n":"New York","la":40.7128,"lo":-74.006}],"places":{"p4":{"n":"Brooklyn Bridge","c":"sight","la":40.7061,"lo":-73.9969},"p5":{"n":"MoMA","c":"kultur","la":40.7614,"lo":-73.9776}},"order":{"\#(tag)":["p4"]},"photos":{"p4":["ph_a","ph_b"],"p5":["ph_c"]}}"#
+        beispielReise = try? Reise(id: "t_test", jsonText: json)
         beitraege = [
             Beitrag(id: "t_test_p4", von: ich, roh: .objekt(["n": .text("Brooklyn Bridge"), "c": .text("sight"), "la": .zahl(40.7061), "lo": .zahl(-73.9969),
                                                              "trip": .text("Testreise"), "rating": .zahl(1), "at": .zahl(Date().timeIntervalSince1970 * 1000)])),
@@ -55,6 +61,10 @@ enum ProfilVorschau {
 /// Einstieg für Vorschau.quellen
 @MainActor
 func profilVorschau(_ name: String) -> AnyView? {
+    // „…-dunkel“: dieselbe Seite im dunklen Erscheinungsbild (Abgleich mit dem Dunkelmodus der Web-App)
+    if name.hasSuffix("-dunkel"), let v = profilVorschau(String(name.dropLast("-dunkel".count))) {
+        return AnyView(v.preferredColorScheme(.dark))
+    }
     switch name {
     case "profil":
         ProfilVorschau.einrichten()
@@ -64,7 +74,8 @@ func profilVorschau(_ name: String) -> AnyView? {
         ProfilVorschau.einrichten()
         let r: ProfilReiter = name == "profil-tipps" ? .tipps : name == "profil-fotos" ? .fotos : name == "profil-welt" ? .karte : .mitmir
         return AnyView(ProfilSeite(uid: ProfilVorschau.ich, reisen: ProfilVorschau.reisen, startReiter: r).environment(KontoModell()))
-    case "einst-konto", "einst-priv", "einst-mitt", "einst-app", "einst-daten", "einst-hilfe":
+    case "einst-konto", "einst-priv", "einst-mitt", "einst-app", "einst-daten", "einst-hilfe",
+         "einst-uname", "einst-blk", "einst-geraet", "einst-off":
         // Unterseiten der Einstellungen (Web einst-s-*), als Stapel Einstellungen › Unterseite
         ProfilVorschau.einrichten()
         let seite: EinstellungenZiel.Seite = switch name {
@@ -73,9 +84,17 @@ func profilVorschau(_ name: String) -> AnyView? {
         case "einst-mitt": .mitteilungen
         case "einst-app": .app
         case "einst-daten": .daten
+        case "einst-uname": .benutzername
+        case "einst-blk": .blockiert
+        case "einst-geraet": .geraete
+        case "einst-off": .speicher
         default: .hilfe
         }
         return AnyView(EinstellungenVorschauStapel(seite: seite).environment(KontoModell()))
+    case "profil-freunde":
+        // Web einst-friends: Freunde-Seite aus dem Profil (Zahl „Freunde“)
+        ProfilVorschau.einrichten()
+        return AnyView(NavigationStack { ProfilFreundeListe(uid: ProfilVorschau.ich) }.environment(KontoModell()))
     case "profil-fremd":
         ProfilVorschau.einrichten()
         return AnyView(NavigationStack { FremdesProfil(uid: "u_anna", ich: ProfilVorschau.ich) }.environment(KontoModell()))
