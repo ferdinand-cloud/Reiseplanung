@@ -357,9 +357,9 @@ struct KarteSeite: View {
             if let t = r.tag(von: o.id) {
                 guard alleOrteZeigen || (erl && besuchtZeigen && o.art == "photo"),
                       let tg = r.tage.first(where: { $0.schluessel == t }) else { continue }
-                i.punkte.append(.init(id: o.id, farbe: Farbe.tagHex(tg.nummer), erledigt: erl, lage: K(breite: la, laenge: lo)))
+                i.punkte.append(.init(id: o.id, farbe: Farbe.tagHex(tg.nummer), erledigt: erl, lage: K(breite: la, laenge: lo), name: o.name))
             } else if gemerktZeigen && !KartenFilter.menge(gemerktAus).contains(o.kategorie) {
-                i.punkte.append(.init(id: o.id, farbe: 0x8A949E, erledigt: erl, lage: K(breite: la, laenge: lo)))
+                i.punkte.append(.init(id: o.id, farbe: 0x8A949E, erledigt: erl, lage: K(breite: la, laenge: lo), name: o.name))
             }
         }
         if let t = tag, !KartenFilter.menge(routeAus).contains(t), let tg = r.tage.first(where: { $0.schluessel == t }) {
