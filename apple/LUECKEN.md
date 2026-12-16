@@ -151,4 +151,10 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Titelbild ohne Foto immer blau-grün statt Farbe der Reise; Unterkunft-Karte kürzte Zeitraum/Check-out mit „…“ | `tripColor`, `.rsp-hero::after`, `.sy-card` | angeglichen (Kern `ReiseMenue.farbe` + `cvPastel`, Test) |
 | [x] | Etappen-Menü: Hauptaktion „In Apple Karten öffnen“ (Web: keine), „Mein Standort“ änderte nur das Ziel von Apple Karten; Platzhalter „Alternative hinzufügen“ zweizeilig | `openLegModes` (`lmfrom`, `noMe`), `.plh-addr` | angeglichen |
 | [x] | Ortskarte (Tagesplan): Papierflieger oben links | „Im Chat schicken“ in Mehr › Teilen (`chshare`) | ins Menü verschoben |
-| [ ] | Neue Reise: ein Formular (Name, Schalter Zeitraum, zwei Datumsfelder, Ziele ohne Nächte, ohne Mitreisende) | zwei Schritte `tripnew`: großer Name, Kapseln, Kalender im Bereich; Ziele mit Nächten, Mitreisende, Gemerktes | neu gebaut wie Web (d2eb675) |
+| [x] | Neue Reise: ein Formular (Name, Schalter Zeitraum, zwei Datumsfelder, Ziele ohne Nächte, ohne Mitreisende) | zwei Schritte `tripnew`: großer Name, Kapseln, Kalender im Bereich; Ziele mit Nächten, Mitreisende, Gemerktes | neu gebaut wie Web (d2eb675) |
+| [x] | ⋯ des Tages: andere Reihenfolge, „Rückblick des Tages“ als eigener Knopf | `dayMoreItems`: Rückblick, Route, Wege, Im Hotel starten, Platzhalter, Im Chat schicken · Reihenfolge, Tagebuch | angeglichen (f8733ad) |
+| [x] | Etappen-Menü „Mein Standort“: ÖPNV rechnete ab dem vorigen Stopp | `lmfrom` mit eigenem Standort | Verbindungen ab Standort, Abfahrt jetzt (459ae44) |
+| [x] | Gemerkt › Ordnen: Filter „Ziel“ (Roadtrip) fehlte | `wfilt zf` | Picker „Filter: Ziel“ mit Anzahl |
+| [x] | Gemerkt-Zeile: Entfernung erst unter 200 km, keine Gruppen, Symbol im Kreis | `wishRow` (`wdist`, `grpNames`, `.wi .ico`) | angeglichen |
+| [x] | Nachgetragene Reise: Kopfzeile „Nachgetragen“ · Karte · Sichtbarkeit fehlte, Tavi als Funkeln | `rnp-meta`, `TAVI_IMG` | angeglichen (ReiseSeite) |
+| [x] | Tagesplan: Uhrzeit am Platzhalter nicht fett | `<b>19:30</b> · Platzhalter` | angeglichen |
