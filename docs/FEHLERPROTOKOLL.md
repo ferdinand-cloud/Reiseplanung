@@ -1327,3 +1327,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache (vermutet, aus dem Ablauf): das Blatt wird gesetzt, während die Wisch-Knöpfe der Zeile noch zufahren; iOS verwirft die Darstellung dann.
 - Lösung: „Mehr“ setzt das Blatt erst nach 350 ms (ChatSeite.swift, iphone/chat).
 - Test: `testWischenLinksMehr`.
+
+## 16.12.2026 – iPhone-App: Reisechat aus dem Reise-Menü – KI-Knopf doppelt, × daneben
+- Symptom (Ferdinand am iPhone, 19:47): im Reisechat oben rechts der Tavi-Knopf „doppelt“ (ein Kreis, dahinter etwas Querliegendes), links daneben ein ×.
+- Ursache: (1) `TaviKnopf` ist selbst ein Glas-Kreis; als `ToolbarItem` legt iOS 26 zusätzlich die gemeinsame Leisten-Kapsel dahinter. (2) `ReisechatVollbild` setzte ein × in dieselbe rechte Gruppe – die Kapsel umfasste × und Tavi.
+- Lösung: `.sharedBackgroundVisibility(.hidden)` an allen Tavi-Kopfknöpfen (Chat, fremdes Profil, Reiseseite, Zielseite); Reisechat aus Reise/Karte/Beobachter/Ankündigung als Seite von rechts mit ‹ wie der Chat aus dem Banner (`.reisechatSeite`), kein ×.
+- Test: am iPhone prüfen (Reise-Menü › Reisechat); Simulator-Bild im nächsten Lauf.

@@ -101,6 +101,8 @@ struct FremdesProfil: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     TaviKnopf(kontext: .profil(p?.name ?? "", creator: p?.creator ?? false), mitBlase: false)
                 }
+                // eigener Glas-Kreis: ohne das legt iOS 26 noch die Leisten-Kapsel dahinter (doppelt, Ferdinand 16.12., FALLEN 11)
+                .sharedBackgroundVisibility(.hidden)
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {

@@ -52,7 +52,7 @@ struct TippsSeite: View {
         .overlay(alignment: .topTrailing) { TaviHinweisBlase(kontext: tavi).padding(.top, 56) }
         .bereich()
         .sheet(item: $bearbeiten) { r in AnkuendigenBlatt(reise: r, bearbeiten: pid) }
-        .fullScreenCover(item: Binding(get: { chat.map(ChatZielId.init) }, set: { chat = $0?.id })) { z in ReisechatVollbild(cid: z.id) }
+        .reisechatSeite($chat)
         .confirmationDialog("Ankündigung beenden?", isPresented: $beendenFrage, titleVisibility: .visible) {
             Button("Beenden", role: .destructive) { Task { await m.beenden(pid) } }
         } message: {

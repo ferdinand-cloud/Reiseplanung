@@ -48,7 +48,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | --- | --- | --- | --- |
 | Planer | Planer-Seite (04) | `15` · tmHTML · G | ✅ |
 | Einstellungen | Reise-Einstellungen (04) | `15` · G | ✅ |
-| Reisechat | Reisechat öffnen (nur Mitreisende) | `15` · rcopen · C | ✅ `ReisechatKnopf`; Knöpfe gleich breit wie `.tm-rb` (16.12.) |
+| Reisechat | Reisechat öffnen (nur Mitreisende) | `15` · rcopen · C | ✅ `ReisechatKnopf`; Knöpfe gleich breit wie `.tm-rb` (16.12.); Chat als Seite von rechts mit ‹ (kein ×), Zurück auf das Reise-Menü (`.reisechatSeite`, 16.12.) |
 | Ankündigen | Reise ankündigen (06) | `09e` · C | ✅ `AnkuendigenKnopf`, nicht bei abgeschlossener Reise; Beobachter sehen nur **Reise-Details** (Reiseseite, 16.12.) |
 | Suche | filtert die Reisen (Abbrechen) | `15` · tmField/tmabb · C | ✅ 16.12.: Treffer in Abschnitten **Reisen · Ziele · Freunde** (Name, Jahr; Ziele auch nach Städten; Freunde nach Name/Stadt), „Abbrechen“, „Nichts gefunden“ |
 | Reise antippen | Reise wird aktiv, Karte springt hin, Tag = heute bzw. erster Tag | `18` · trip · G | ✅ |

@@ -20,9 +20,7 @@ struct ReisechatKnopf: View {
             Label(laedt ? "Reisechat wird geöffnet …" : "Reisechat", systemImage: "bubble.left.and.bubble.right")
         }
         .disabled(laedt)
-        .fullScreenCover(item: Binding(get: { offen.map(ChatZielId.init) }, set: { offen = $0?.id })) { z in
-            ReisechatVollbild(cid: z.id)
-        }
+        .reisechatSeite($offen)
         .alert(fehler ?? "", isPresented: Binding(get: { fehler != nil }, set: { if !$0 { fehler = nil } })) {
             Button("OK", role: .cancel) {}
         }
@@ -41,22 +39,60 @@ struct ReisechatKnopf: View {
 
 nonisolated struct ChatZielId: Identifiable { let id: String }
 
-/// Ein Chat als eigenes Vollbild (aus der Reise geöffnet), mit Schließen oben links
+/// Ein Chat als Seite von rechts über der aktuellen Stelle (Reise-Menü, Reiseseite, Karte …) wie der Chat aus dem
+/// Hinweis-Banner: ‹ oben links und Wischen vom linken Rand führen genau dorthin zurück. Kein × (Regel: Seiten mit
+/// Zurück haben kein ×; vorher standen × und Tavi-Knopf oben rechts nebeneinander und überlappten, Ferdinand 16.12.2026).
+/// Einbau: `.reisechatSeite($cid)` mit `cid: String?`.
 struct ReisechatVollbild: View {
     let cid: String
-    @Environment(\.dismiss) private var schliessen
+    let fertig: () -> Void
 
     var body: some View {
-        NavigationStack {
-            GespraechAnsicht(cid: cid, modell: .shared, reisen: []) { schliessen() }
-                .profilZiele(uid: ChatModell.shared.ich)
-                .toolbar {
-                    // × einheitlich oben rechts (links steht der Chatkopf)
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text)
+        SeiteVonRechts { zu in
+            NavigationStack {
+                GespraechAnsicht(cid: cid, modell: .shared, reisen: []) { zu() }
+                    .profilZiele(uid: ChatModell.shared.ich)
+                    .navigationBarBackButtonHidden()
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button { zu() } label: { Image(systemName: "chevron.left") }
+                                .accessibilityLabel("Zurück")
+                        }
                     }
-                }
-        }
+            }
+        } fertig: { fertig() }
+    }
+}
+
+/// Zeigt den Chat `cid` als Seite von rechts (ohne die Bewegung von unten des Vollbilds)
+struct ReisechatSeite: ViewModifier {
+    @Binding var cid: String?
+    @State private var gezeigt: ChatZielId?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: cid, initial: true) { _, neu in
+                guard neu != gezeigt?.id else { return }
+                ohneBewegung { gezeigt = neu.map(ChatZielId.init) }
+            }
+            .fullScreenCover(item: $gezeigt) { z in
+                ReisechatVollbild(cid: z.id) { ohneBewegung { gezeigt = nil; cid = nil } }
+                    .presentationBackground(.clear)
+            }
+    }
+
+    private func ohneBewegung(_ tun: () -> Void) {
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t, tun)
+    }
+}
+
+extension View {
+    func reisechatSeite(_ cid: Binding<String?>) -> some View { modifier(ReisechatSeite(cid: cid)) }
+    /// Variante für Stellen, die `ChatZielId?` halten
+    func reisechatSeite(_ z: Binding<ChatZielId?>) -> some View {
+        modifier(ReisechatSeite(cid: Binding(get: { z.wrappedValue?.id }, set: { z.wrappedValue = $0.map(ChatZielId.init) })))
     }
 }
 

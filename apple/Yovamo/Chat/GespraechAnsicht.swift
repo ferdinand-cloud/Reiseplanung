@@ -194,6 +194,8 @@ struct GespraechAnsicht: View {
                     // ohne Popover am Knopf (iOS 26 verankert es falsch und sperrt Zurück, FALLEN 4); Blase als Overlay unten
                     TaviKnopf(kontext: .chat(modell.titel(c, reisen: reisen)), mitBlase: false)
                 }
+                // eigener Glas-Kreis: ohne das legt iOS 26 noch die Leisten-Kapsel dahinter (doppelt, Ferdinand 16.12., FALLEN 11)
+                .sharedBackgroundVisibility(.hidden)
             }
         }
         // aufgeteilt, weil der Compiler die ganze Kette nicht in vertretbarer Zeit prüfen kann
