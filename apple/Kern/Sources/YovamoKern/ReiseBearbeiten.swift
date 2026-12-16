@@ -289,6 +289,8 @@ extension ReiseBearbeiten {
         switch a {
         case .name(let n):
             return n.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Bitte gib der Reise einen Namen." : nil
+        case .nachtragBearbeiten(let n, _, _, _):
+            return Nachtragen.fehler(name: n)
         case .nochmalBesuchen(let id, let k, _):
             let r = wurzel(o, id)
             guard ort(o, r) != nil else { return "Ort nicht gefunden." }
@@ -537,6 +539,30 @@ extension ReiseBearbeiten {
             o["obsV"] = .objekt(v)
         case .freigabe(let v, let uid):
             Nachtragen.freigeben(&o, wert: v, uid: uid)
+        case .nachtragBearbeiten(let n, let ziele, let ids, let hand):
+            let neu = Nachtragen.reise(id: "", name: n, ziele: ziele, handZeit: hand, zielIds: ids)
+            o["name"] = neu["name"]
+            let alt = Dictionary((o["orte"]?.liste ?? []).compactMap { w -> (String, [String: JSONWert])? in
+                guard let x = w.objekt, let id = x["id"]?.text else { return nil }
+                return (id, x)
+            }, uniquingKeysWith: { a, _ in a })
+            o["orte"] = .liste((neu["orte"]?.liste ?? []).map { w in
+                guard var x = w.objekt, let id = x["id"]?.text, let a = alt[id] else { return w }
+                // wie `rnpEdit`: vorhandenes Ziel behält ty/cc/land und alles Weitere, Name/Lage/Zeit kommen neu
+                var m = a
+                for k in ["n", "la", "lo", "pz", "from", "to"] { m[k] = x[k] }
+                x = m
+                return .objekt(x)
+            })
+            o["pz"] = neu["pz"]
+            o["start"] = neu["start"] ?? .text(""); o["end"] = neu["end"] ?? .text("")
+        case .nachtragZeit(let z):
+            if let z, z.gesetzt { o["pz"] = z.json } else { o["pz"] = nil }
+            if let a = z?.von, let b = z?.bis, gueltig(a), gueltig(b), b >= a, Datum.naechte(a, b) <= 59 {
+                o["start"] = .text(a); o["end"] = .text(b)
+            } else {
+                o["start"] = .text(""); o["end"] = .text("")
+            }
         case .tagesReihenfolge(let k, let vis, let sid, let eid):
             tagesReihenfolge(&o, k, vis, sid, eid)
         case .imHotelStarten(let k, let an):

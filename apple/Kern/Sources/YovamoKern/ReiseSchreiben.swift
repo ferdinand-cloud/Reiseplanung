@@ -176,6 +176,12 @@ public enum ReiseAenderung: Sendable, Equatable {
     case ortVerschieben(ort: String, breite: Double, laenge: Double)
     /// Wer sieht die (nachgetragene) Reise (`rnFreiApply`): "p" nur ich, "f" Freunde, "a" alle
     case freigabe(wert: String, uid: String)
+    /// Nachgetragene Reise: Zeit der ganzen Reise ändern (`rnpEditSave`): `pz` setzen oder entfernen; Start/Ende nur bei
+    /// genauem Zeitraum bis 59 Tage, sonst leer
+    case nachtragZeit(Nachtragen.Zeit?)
+    /// Nachgetragene Reise bearbeiten (`rnpEdit` → `rnpEditSave`): Name, Städte (Reihenfolge, je Stadt Zeit) und Zeit;
+    /// `zielIds` parallel zu `ziele` (vorhandene Ziele behalten ihre id und weitere Felder wie Land/Art)
+    case nachtragBearbeiten(name: String, ziele: [Nachtragen.Ziel], zielIds: [String], handZeit: Nachtragen.Zeit?)
 
     // Platzhalter (17b-platzhalter.js)
     /// Alternative wählen (`slotPick`, ist schon eine gewählt: erst zurück wie `slotSwap`); `neueId` für einen weiteren Besuch
