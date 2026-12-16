@@ -100,4 +100,5 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Reise-Rückblick: Titel ohne wandernden Glanz | `rcShine` 6 s | gemeinsamer `RueckblickGlanz` (RueckblickTeile) |
 | [x] | Platzhalter: „Auf der Karte“ fehlte neben Gemerkt/Suche | `slotmap` | `AlternativeKarteBlatt` (PlatzhalterBlatt) |
 | [x] | Reisen-Seite: Zeile mit Koffer-Symbol, „Jetzt“-Kapsel, Städten | Status-Wort · Zeitraum · Personen | `ReiseZeile` wie `tripsPageHTML` |
+| [ ] | Plan bei „Alle Tage“ zeigte Tag 1 statt Übersicht aller Tage | `renderAllDays` | `AlleTageSeite` gebaut; Einhängen in `KartenTeile` (Bereich Plan, `seite.aktuellerTag == nil`) = Haupt |
 | [ ] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | braucht Haupt (`Hauptseiten`/`KarteSeite`), an Koordinator gemeldet |
