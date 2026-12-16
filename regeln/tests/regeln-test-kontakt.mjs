@@ -51,4 +51,18 @@ await chk("Blockierter löscht (verboten)", o(B("a","b")), () => deleteDoc(doc(d
 const SUB = (n) => ["subs/b", {n}];
 await chk("Abonnieren", o(P("b", {creator:true}), SUB(0)), () => { const x = db("a"); const b = writeBatch(x); b.set(doc(x, "subs/b/by/a"), {at:1}); b.update(doc(x, "subs/b"), {n:1}); return b.commit(); }, true);
 await chk("Abonnieren, blockiert (verboten)", o(P("b", {creator:true}), SUB(0), B("b","a")), () => { const x = db("a"); const b = writeBatch(x); b.set(doc(x, "subs/b/by/a"), {at:1}); b.update(doc(x, "subs/b"), {n:1}); return b.commit(); }, false);
+// (23) Chat als Anfrage zu einer Ankündigung (a hat die Ankündigung von b, auch weitergeleitet)
+const ANI = (by, extra) => Object.assign({by, byn:by, pid:"an1", z:"Lissabon", o:[], from:"", to:"", msg:"", until:"", at:1}, extra||{});
+const rqChat = (u, rq) => setDoc(doc(db(u), "chats/a_b"), {members:["a","b"], at:1, rq});
+await chk("Anfrage: Empfänger der Ankündigung schreibt dem Reisenden", o(P("a"), P("b"), ["planIn/a/items/b_an1", ANI("b", {via:"c", vian:"C"})]), () => rqChat("a", {by:"a", p:"an1", z:"Lissabon"}), true);
+await chk("Anfrage: Reisender schreibt externem Tippgeber", o(P("a"), P("b"), ["planIn/a/items/b_an1", ANI("b", {via:"c", vian:"C"})]), () => rqChat("b", {by:"b", p:"an1"}), true);
+await chk("Anfrage: ohne Ankündigung (verboten)", o(P("a"), P("b")), () => rqChat("a", {by:"a", p:"an1"}), false);
+await chk("Anfrage: falsche Ankündigung (verboten)", o(P("a"), P("b"), ["planIn/a/items/b_an1", ANI("b")]), () => rqChat("a", {by:"a", p:"an2"}), false);
+await chk("Anfrage: im Namen des anderen (verboten)", o(P("a"), P("b"), ["planIn/a/items/b_an1", ANI("b")]), () => rqChat("a", {by:"b", p:"an1"}), false);
+await chk("Anfrage: Reisender hat blockiert (verboten)", o(P("a"), P("b"), B("b","a"), ["planIn/a/items/b_an1", ANI("b")]), () => rqChat("a", {by:"a", p:"an1"}), false);
+const RQ = ["chats/a_b", {members:["a","b"], at:1, rq:{by:"a", p:"an1"}}];
+await chk("Anfrage: Empfänger nimmt an (rq entfernen)", o(RQ), () => setDoc(doc(db("b"), "chats/a_b"), {members:["a","b"], at:2}), true);
+await chk("Anfrage: Absender entfernt rq selbst (verboten)", o(RQ), () => setDoc(doc(db("a"), "chats/a_b"), {members:["a","b"], at:2}), false);
+await chk("Anfrage: Absender schreibt weiter (rq bleibt)", o(RQ), () => updateDoc(doc(db("a"), "chats/a_b"), {at:3}), true);
+await chk("Anfrage: Nachricht im Anfrage-Chat", o(RQ), () => addDoc(collection(db("a"), "chats/a_b/msgs"), {from:"a", t:"Tipp!", at:1}), true);
 console.log(R.join("\n")); await env.cleanup(); process.exit(R.some(r => r.startsWith("✗")) ? 1 : 0);

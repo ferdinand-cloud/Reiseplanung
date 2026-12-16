@@ -818,9 +818,11 @@ var DCV = null;
 function dcvMeta(){
   var r = DCV && DC.byKey[DCV.key]; if(!r) return "";
   var cm = r.cm || [], inT = dcHas(r, dcTgt()), h = "<div class=\"pv-side\">";
+  // Gefällt mir und Merken wie im Entdecken-Reel (Ferdinand 16.12.2026, Profil-Foto Vorschlag B)
+  if(r.la){ var s = spotOf(r); h += "<button type=\"button\" class=\"pvi dcv-lk"+(s.me ? " on" : "")+"\" data-act=\"dcvlike\" aria-pressed=\""+!!s.me+"\" aria-label=\"Gefällt mir\">"+pvSV("like", s.me ? "currentColor" : "")+"<span>"+(s.likes ? dcCnt(s.likes) : "")+"</span></button>"; }
   h += "<button type=\"button\" class=\"pvi"+(DCV.cm?" on":"")+"\" data-act=\"dcvcm\" aria-expanded=\""+DCV.cm+"\" aria-label=\"Kommentare\">"+pvSV("cm")+"<span>"+(cm.length || "")+"</span></button>";
   if(acct.user) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvsend\" aria-label=\"Im Chat schicken\">"+pvSV("send")+"</button>";
-  if(!inT && !isRO()) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvwish\" aria-label=\"Zu Gemerkt\">"+pvSV("save")+"</button>";
+  if(!isRO()) h += "<button type=\"button\" class=\"pvi"+(inT ? " on" : "")+"\" data-act=\"dcvwish\" aria-pressed=\""+!!inT+"\" aria-label=\""+(inT ? "Gemerkt – tippen zum Entfernen" : "Merken")+"\">"+pvSV("save", inT ? "currentColor" : "")+"</button>";
   if(r.la) h += "<button type=\"button\" class=\"pvi\" data-act=\"dcvmap\" aria-label=\"Auf der Karte zeigen\">"+pvSV("map")+"</button>";
   h += "</div>";
   if(DCV.cm){
@@ -964,18 +966,33 @@ function locSync(){
   }
 }
 function locAgo(at){ var m = Math.round((Date.now() - at)/60000); return m < 1 ? "gerade eben" : m < 60 ? "vor "+m+" Min." : "vor "+Math.round(m/60)+" Std."; }
+/* Mitreisende auf der Karte. Mehrere Personen an einer Stelle (Ferdinand 16.12.2026): nie still übereinander –
+   wer auch als Freund teilt, erscheint nur als Freund (Profilbild, gebündelt); Mitreisende nahe einem Freund zählen in dessen
+   Plakette mit (LOCNEAR), nahe Mitreisende untereinander werden ein Kreis mit Zahl und „Anna +1“. */
+var LOCNEAR = [];
 function drawLocs(){
-  LOCMK = []; locSync(); var s = "", now = Date.now();
+  LOCMK = []; LOCNEAR = []; locSync(); var s = "", now = Date.now();
+  var fr = {}, fp = [];
+  if(typeof FRL!=="undefined" && FRL && typeof frlShow==="function" && frlShow()) frlVisible().forEach(function(v){ fr[v.uid] = 1; var q = pt(frlGlide(v)); fp.push(q); });
+  var cl = [];
   LOC.list.forEach(function(v){
-    if(!v.la || !v.at || now - v.at > 45*60000) return;
+    if(!v.la || !v.at || now - v.at > 45*60000 || fr[v.uid]) return;
     var z = pt({la:v.la, lo:v.lo}); if(!onScreen(z, 40)) return;
-    var nm = (CHPROF[v.uid] && CHPROF[v.uid].name) || v.name || "?", ph = CHPROF[v.uid] && CHPROF[v.uid].photo, old = now - v.at > 10*60000, cid = "lc"+v.uid.replace(/[^A-Za-z0-9]/g, "");
+    var nm = (CHPROF[v.uid] && CHPROF[v.uid].name) || v.name || "?";
+    if(fp.some(function(q){ return Math.hypot(q[0] - z[0], q[1] - z[1]) < 40; })){ LOCNEAR.push({x:z[0], y:z[1], uid:v.uid, nm:nm, at:v.at}); return; }
+    var c = cl.filter(function(c){ return Math.hypot(c.x - z[0], c.y - z[1]) < 40; })[0];
+    if(c) c.m.push({v:v, nm:nm}); else cl.push({x:z[0], y:z[1], m:[{v:v, nm:nm}]});
+  });
+  cl.forEach(function(c){
+    c.m.sort(function(a, b){ return b.v.at - a.v.at; });
+    var v = c.m[0].v, nm = c.m[0].nm, z = [c.x, c.y], ph = CHPROF[v.uid] && CHPROF[v.uid].photo, old = now - v.at > 10*60000, cid = "lc"+v.uid.replace(/[^A-Za-z0-9]/g, ""), n = c.m.length;
     s += "<g class=\"locmk\" opacity=\""+(old ? .6 : 1)+"\"><circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"17\" fill=\"#AF52DE\" opacity=\".18\"/>"+
       "<circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"13\" fill=\"#AF52DE\" stroke=\"#fff\" stroke-width=\"2.5\"/>"+
       (ph ? "<clipPath id=\""+cid+"\"><circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"10.5\"/></clipPath><image href=\""+ph+"\" x=\""+f1(z[0]-10.5)+"\" y=\""+f1(z[1]-10.5)+"\" width=\"21\" height=\"21\" clip-path=\"url(#"+cid+")\" preserveAspectRatio=\"xMidYMid slice\"/>"
-          : "<text x=\""+f1(z[0])+"\" y=\""+f1(z[1]+4.5)+"\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#fff\" font-family=\"-apple-system,system-ui,sans-serif\">"+esc((nm[0]||"?").toUpperCase())+"</text>")+"</g>";
-    mkLabel(z[0] + 19, z[1], atn(nm), true, 3);
-    LOCMK.push({x:z[0], y:z[1], uid:v.uid, nm:nm, at:v.at});
+          : "<text x=\""+f1(z[0])+"\" y=\""+f1(z[1]+4.5)+"\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#fff\" font-family=\"-apple-system,system-ui,sans-serif\">"+esc((nm[0]||"?").toUpperCase())+"</text>")+
+      (n > 1 ? "<circle cx=\""+f1(z[0]+13)+"\" cy=\""+f1(z[1]-13)+"\" r=\"9\" fill=\"var(--accent,#4F74B3)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(z[0]+13)+"\" y=\""+f1(z[1]-9.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+n+"</text>" : "")+"</g>";
+    mkLabel(z[0] + 19, z[1], atn(nm)+(n > 1 ? " +"+(n - 1) : ""), true, 3);
+    LOCMK.push({x:z[0], y:z[1], uid:v.uid, nm:nm, at:v.at, alle:c.m.map(function(x){ return x.nm; })});
   });
   return s;
 }

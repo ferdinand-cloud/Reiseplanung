@@ -149,7 +149,7 @@
 
 - **iPhone: ×, ⋯, Zahnrad, + in der Leiste akzentblau statt dunkel** · *falsch:* Knöpfe in der Leiste ohne Farbe – iOS färbt sie mit der App-Farbe · *richtig:* `.tint(Farbe.text)` am Knopf bzw. `SchliessenKnopf` (Bausteine); Blau nur für Hauptaktionen · Test Simulator-Bild `planer-neu`, Mac-Prüfer · iPhone 16.12.
 
-- **Freund steht doppelt auf der Karte (zwei Zeichen übereinander, verschieden groß)** · *falsch:* Mitreisende-Ebene und Freunde-Ebene zeichnen dieselbe Person unabhängig · *richtig:* Freunde-Ebene lässt Personen weg, die schon als Mitreisende zu sehen sind (Web `frlDraw`/`LOCMK`, iPhone `gruppen(ohne:)`) · *Test:* „Mitreisender, der auch als Freund teilt, nur einmal“ · v1133
+- **Freund steht doppelt auf der Karte bzw. zwei Personen an einer Stelle, man sieht nur eine** · *falsch:* Mitreisende-Ebene und Freunde-Ebene zeichnen unabhängig; Mitreisende ungebündelt (v1133 ließ zudem den Freund weg und behielt den ungebündelten lila Punkt) · *richtig:* Freund gewinnt (Profilbild, gebündelt), nahe Mitreisende zählen in seiner Zahl mit, Mitreisende untereinander gebündelt mit Zahl · *Test:* „mehrere Personen an einer Stelle zeigen eine Zahl“ · v1139
 
 ## 11 Darstellung (Layout, Glas, Statusleiste)
 - **iPhone-App: Filterknopf „Kartenmitte“/Reiseziel in der Kartensuche zweizeilig** · *falsch:* `Text` in `Menu`-Etikett ohne Zeilengrenze neben anderen Knöpfen · *richtig:* `.lineLimit(1).truncationMode(.tail)`, kurze Nachbarn `.fixedSize()` (Web `.srloc` kürzt schon mit …) · Test: nur Bild · iphone/haupt 16.12.2026
