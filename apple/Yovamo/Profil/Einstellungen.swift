@@ -188,7 +188,7 @@ struct MitteilungenEinstellungen: View {
 }
 
 /// Mitteilungen je Art (Web NTK, localStorage rp-ntoff): Aus = kein Hinweis oben, der Eintrag bleibt in der Liste
-struct MitteilungsArt: Identifiable, Hashable {
+nonisolated struct MitteilungsArt: Identifiable, Hashable {
     let id: String
     let symbol: String
     let name: String
