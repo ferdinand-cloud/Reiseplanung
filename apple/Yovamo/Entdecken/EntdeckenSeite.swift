@@ -459,6 +459,7 @@ private struct VorschlagKarte: View {
                             .frame(width: 34, height: 34)
                             .glassEffect(.regular.tint(.black.opacity(0.15)).interactive(), in: .circle)
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Vollbild")
                 }
                 .foregroundStyle(.white)

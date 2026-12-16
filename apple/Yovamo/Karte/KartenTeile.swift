@@ -196,30 +196,40 @@ struct TagWahlMenue: View {
     }
 }
 
-/// Planen (Stift) / Unterwegs (Fußgänger) als zwei runde Felder in einer Glaskapsel (Web: kv-mode)
+/// Planen (Stift) / Unterwegs (Fußgänger) als Schieberegler in einer Glaskapsel (Web: kv-mode).
+/// Ferdinand 16.12.2026: ein Tipp irgendwo auf den Regler wechselt, Wischen nach links/rechts setzt die Seite –
+/// nicht mehr zwei Knöpfe, bei denen man den richtigen treffen muss.
 struct ModusUmschalter: View {
     @Binding var unterwegs: Bool
     var body: some View {
         HStack(spacing: 2) {
-            feld("pencil", "Planen", an: !unterwegs) { unterwegs = false }
-            feld("figure.walk", "Unterwegs", an: unterwegs) { unterwegs = true }
+            feld("pencil", an: !unterwegs)
+            feld("figure.walk", an: unterwegs)
         }
         .padding(3)
+        .background(alignment: unterwegs ? .trailing : .leading) {
+            Circle().fill(Farbe.text).frame(width: 34, height: 34).padding(3)
+        }
         .glassEffect(.regular.interactive(), in: Capsule())
+        .contentShape(Capsule())
+        .onTapGesture { unterwegs.toggle() }
+        .gesture(DragGesture(minimumDistance: 8).onEnded { g in
+            if g.translation.width > 8 { unterwegs = true } else if g.translation.width < -8 { unterwegs = false }
+        })
         .animation(Bewegung.bereich, value: unterwegs)
+        .sensoryFeedback(.selection, trigger: unterwegs)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Unterwegs")
+        .accessibilityValue(unterwegs ? "An (Unterwegs)" : "Aus (Planen)")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { unterwegs.toggle() }
     }
 
-    private func feld(_ s: String, _ t: String, an: Bool, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            Image(systemName: s)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(an ? Color.white : Farbe.text)
-                .frame(width: 34, height: 34)
-                .background(an ? Farbe.text : Color.clear, in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(t)
-        .accessibilityAddTraits(an ? .isSelected : [])
+    private func feld(_ s: String, an: Bool) -> some View {
+        Image(systemName: s)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(an ? Color.white : Farbe.text)
+            .frame(width: 34, height: 34)
     }
 }
 
@@ -918,6 +928,8 @@ struct KartenUnten: View {
                     .glassEffect(.regular.interactive(), in: Circle())
             }
             .menuOrder(.fixed)
+            .buttonStyle(.plain)   // sonst legt iOS den Standard-Knopfstil (Farbfläche) unter das Glas (FALLEN 11)
+            .tint(Farbe.text)
             .accessibilityLabel("Hinzufügen: Foto, Mediathek, Standort oder Ort")
         }
     }
