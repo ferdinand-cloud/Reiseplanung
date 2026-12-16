@@ -282,7 +282,12 @@ struct GespraechAnsicht: View {
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2))
-                uhr = Date()
+                // nur solange jemand tippt (bis 9 s danach, damit „schreibt …“ wieder verschwindet) – sonst baute der
+                // ganze Chat alle 2 s neu auf, auch beim Scrollen (Ferdinand 16.12.: „Übergänge nicht flüssig“)
+                let jetzt = ChatLogik.jetztMs()
+                if let c = modell.chat(cid), c.tippt.contains(where: { $0.key != modell.ich && $0.value > 0 && jetzt - $0.value < 9000 }) {
+                    uhr = Date()
+                }
             }
         }
         .blockierenFrage($blockZiel)

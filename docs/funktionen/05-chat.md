@@ -16,7 +16,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Wischen **rechts → links** | Knöpfe **Mehr** (grau) und **Archivieren**; voller Wisch archiviert | `08i` · chswarc/chswmore · T | ✅ |
 | Mehr | Bereich von unten: Kopf mit Profilbild, Name, ×; Insel **Stumm · Info · Fixieren · Leeren**; Insel **Chat löschen** (rot, Rückfrage) | `08i` · C | ✅ `ChatMehrBlatt` (ChatGesten.swift), Wischen links › Mehr |
 | **Gedrückt halten** | große Vorschau des Chats oben (nicht als gelesen markiert), Menü darunter; Hochschieben des Menüs verkleinert die Vorschau; Tipp auf Vorschau öffnet | `08i` · chPvHTML/chpvgo · T | ✅ contextMenu mit Vorschau |
-| Fixierten Chat **halten, dann ziehen** | Kreise umsortieren (wie Apple Nachrichten), Reihenfolge privat in chcfg pin | `08i` · chFd* · C | ⚠️ „Nach links/Nach rechts“ im Halten-Menü (Ziehen hob in der Liste die ganze Zeile an, 14.12.2026) |
+| Fixierten Chat **halten, dann ziehen** | Kreise umsortieren (wie Apple Nachrichten), Reihenfolge privat in chcfg pin | `08i` · chFd* · C | ✅ `FixierteReihe` (UIKit, 16.12.2026): Halten = Vorschau + Menü, Halten und Finger bewegen = Kreis hebt ab, andere gleiten beiseite (wie Apple Nachrichten) |
 | Archiviert | Liste als Seite von rechts; neue Nachrichten holen Chats nicht zurück | `08i` · charc/charcx · C | ✅ Zeile mit Anzahl rechts (ungelesene blau, sonst alle grau, wie WhatsApp) |
 | Suche | Feld; Treffer Chats und Nachrichten (`chopenm` springt zur Nachricht); „Suche beenden“ | `08` · chlsx · C | ✅ Abschnitte Chats + Nachrichten, Suchwort hinterlegt (`Suchmarke`), Treffer springt zur Nachricht (`ChatZiel.nachricht`) |
 | Neuer Chat | Freunde + bestehende Chats mit Suche, „Neue Gruppe“ | `08` · chnewtog/chnew · C | ✅ `NeuerChat` („An:“, Leiste + · Nachricht · Mikrofon/Senden wie im Chat; + und Mikrofon vor dem ersten Senden mit Hinweis wie der Web-Toast) |
@@ -79,7 +79,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Chat öffnen · **nach oben wischen** = schließen · **nach unten ziehen** = aufklappen mit Antwortfeld (**Schnellantwort**, Senden). Zugeklappt 5 s, aufgeklappt bis gesendet/weggewischt/20 s ohne Eingabe; zweite Nachricht als eigener Banner darüber. Stumme Chats und „Mitteilungen › Chat aus“ zeigen keinen Hinweis.
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Banner in der App mit Schnellantwort | `08c` · T („Chat-Hinweis: Glas-Banner …“) | ✅ `ChatHinweis.swift` (`.chatHinweis()` an der Wurzel; Tipp öffnet Chat, hoch = weg, runter = Schnellantwort; Push mit Apple-Konto später) |
+| Banner in der App mit Schnellantwort | `08c` · T („Chat-Hinweis: Glas-Banner …“) | ✅ `ChatHinweis.swift` (`.chatHinweis()` an der Wurzel; Tipp öffnet den Chat als Seite von rechts über der aktuellen Seite, ‹ bzw. Wischen vom linken Rand führt dorthin zurück (`SeiteVonRechts`, 16.12.2026); hoch = weg, runter = Schnellantwort; Push mit Apple-Konto später) |
 
 ## 5.5 Chat-Info (Seite von rechts)
 
