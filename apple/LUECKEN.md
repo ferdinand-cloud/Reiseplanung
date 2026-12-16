@@ -131,6 +131,7 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [ ] | Privatsphäre: Schalter ohne Symbol mit langen Unterzeilen; Web: Zeilen mit Symbol im Kreis, Erklärungen gesammelt unter dem Abschnitt, Zeile „Kommentare“, Story-Archiv mit Lesezeichen | s-priv | fotos-profil |
 | [ ] | Konto › Creator-Konto ohne Stern-Symbol; Hilfe › Datenschutz mit Hand statt Schild wie Web | s-konto, s-hilfe | fotos-profil |
 | [ ] | Tipps: „Merken“ brach als „Mer ken“ um (ohne Symbol); Neue Story: Ort-Kapsel mit blauer Nadel statt dunkler wie Web | tip-card, stc-loc | fotos-profil |
+| [ ] | App und Karte: Zeilen mit langen Unterzeilen und anderen Symbolen; Web: nur Titel mit Symbol (Download, Karte, Pfeil, Kompass), Erklärungen gesammelt darunter | s-app | fotos-profil |
 | ➖ | Daten: Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen bleiben Web (Daten liegen im Konto; Laden überschreibt Reisen); App-Demo nur Web | s-daten | – |
 | ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |
 
