@@ -64,6 +64,14 @@ einst-mitt
 einst-app
 einst-daten
 einst-hilfe
+einst-uname
+einst-blk
+einst-geraet
+einst-off
+profil-freunde
+profil-dunkel
+profil-welt-dunkel
+einst-app-dunkel
 entdecken
 foto
 anmelden

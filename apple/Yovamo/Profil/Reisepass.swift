@@ -315,7 +315,7 @@ struct EigeneWeltkarte: View {
     var body: some View {
         let l = laender
         VStack(alignment: .leading, spacing: 12) {
-            WeltKarteFlaeche(welt: welt, zahlen: kopfZahlen(l), vollbild: false, umschalten: { vollbild = true },
+            WeltKarteFlaeche(welt: welt, koepfe: koepfe, zahlen: kopfZahlen(l), vollbild: false, umschalten: { vollbild = true },
                              neueReise: neueReise, nachtragen: nachtragen)
                 .frame(height: 440)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -365,7 +365,7 @@ struct EigeneWeltkarte: View {
             JahresStoryLader(jahr: z.id, koepfe: koepfe, ich: ich)
         }
         .fullScreenCover(isPresented: $vollbild) {
-            WeltKarteFlaeche(welt: welt, zahlen: kopfZahlen(l), vollbild: true, umschalten: { vollbild = false },
+            WeltKarteFlaeche(welt: welt, koepfe: koepfe, zahlen: kopfZahlen(l), vollbild: true, umschalten: { vollbild = false },
                              neueReise: { vollbild = false; neueReise() }, nachtragen: { vollbild = false; nachtragen() })
                 .ignoresSafeArea(edges: .bottom)
         }
@@ -418,6 +418,8 @@ struct EigeneWeltkarte: View {
 /// Reisen als Kreise (bereist grün, geplant gestrichelt wie die Legende), erledigte Orte als kleine Punkte.
 private struct WeltKarteFlaeche: View {
     let welt: WeltModell
+    /// für das Titelbild je Reise (Web Fotokreise wmTripImg/tripCover)
+    let koepfe: [ReiseKopf]
     let zahlen: [(String, String)]
     let vollbild: Bool
     let umschalten: () -> Void
@@ -433,7 +435,7 @@ private struct WeltKarteFlaeche: View {
 
     private var inhalt: KartenInhalt {
         var i = KartenInhalt()
-        i.punkte = welt.besucht.map { .init(id: $0.id, farbe: 0x8E8E93, erledigt: false, lage: .init(breite: $0.breite, laenge: $0.laenge)) }
+        i.punkte = welt.besucht.map { .init(id: $0.id, farbe: 0x5E9970, erledigt: false, lage: .init(breite: $0.breite, laenge: $0.laenge)) }
         return i
     }
 
@@ -441,7 +443,7 @@ private struct WeltKarteFlaeche: View {
         let r = reisen
         MapLibreKarte(inhalt: inhalt, steuerung: steuerung,
                       marken: r.values.sorted { $0.reise < $1.reise }.map { KartenMarke(id: "w|\($0.reise)|\($0.art)|\(gewaehlt == $0.reise)", lage: .init(breite: $0.breite, laenge: $0.laenge)) },
-                      markenAnsicht: { mk in AnyView(Self.kreis(mk)) },
+                      markenAnsicht: { mk in AnyView(kreis(mk)) },
                       markeGetippt: { mk in
                           let id = mk.id.split(separator: "|").dropFirst().first.map(String.init)
                           withAnimation(.smooth(duration: 0.3)) { gewaehlt = gewaehlt == id ? nil : id }
@@ -551,20 +553,34 @@ private struct WeltKarteFlaeche: View {
     /// Web `.wm-d.v` #5E9970
     static let bereist = Color(red: 0x5E / 255, green: 0x99 / 255, blue: 0x70 / 255)
 
-    /// Reise-Kreis wie die Legende: bereist grün gefüllt, geplant hell mit gestricheltem Akzent-Ring; gewählt größer mit dunklem Rand
-    private static func kreis(_ mk: KartenMarke) -> some View {
+    /// Fotokreis je Reise wie Web `wmTripImg`: bereist = Titelbild (sonst Kürzel in der Reisefarbe) im weißen Ring mit Schatten,
+    /// geplant = Bild hell überdeckt mit gestricheltem Akzent-Ring, gewählt = größer mit Akzent-Ring
+    private func kreis(_ mk: KartenMarke) -> some View {
         let t = mk.id.split(separator: "|")
+        let id = t.count > 1 ? String(t[1]) : ""
         let vorbei = t.count > 2 && t[2] == "v", an = t.count > 3 && t[3] == "true"
-        return Image(systemName: vorbei ? "suitcase.fill" : "suitcase")
-            .font(.system(size: 12, weight: .medium)).foregroundStyle(vorbei ? .white : Farbe.akzent)
-            .frame(width: 30, height: 30)
-            .background(vorbei ? bereist : .white, in: Circle())
-            .overlay {
-                if an { Circle().stroke(Farbe.text, lineWidth: 2) }
-                else if vorbei { Circle().stroke(.white, lineWidth: 2) }
-                else { Circle().strokeBorder(Farbe.akzent, style: StrokeStyle(lineWidth: 2, dash: [3, 2.5])) }
+        let gr: CGFloat = an ? 62 : 44
+        let innen = gr - 8 - (vorbei ? (an ? 7 : 5.2) : 5)
+        return ZStack {
+            if vorbei {
+                Circle().fill(an ? Farbe.akzent : .white).shadow(color: .black.opacity(0.22), radius: 2.5, y: 1.5)
+                    .frame(width: gr - 8, height: gr - 8)
             }
-            .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
-            .scaleEffect(an ? 1.15 : 1)
+            bild(id, innen)
+                .overlay { if !vorbei { Circle().fill(.white.opacity(0.4)) } }
+            if !vorbei {
+                Circle().strokeBorder(Farbe.akzent, style: StrokeStyle(lineWidth: 2, dash: [3.2, 2.6]))
+                    .frame(width: gr - 8, height: gr - 8)
+            }
+        }
+        .frame(width: gr, height: gr)
+    }
+
+    @ViewBuilder private func bild(_ id: String, _ g: CGFloat) -> some View {
+        if let k = koepfe.first(where: { $0.id == id }) {
+            ReiseBildKreis(reise: k, groesse: g)
+        } else {
+            Circle().fill(Self.bereist).frame(width: g, height: g)
+        }
     }
 }
