@@ -165,7 +165,7 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Foto-Ansicht: × und Knopfspalte (Ort, Senden, ⋯) lagen rechts außerhalb des Bildschirms, Foto nicht mittig (Umgebungslicht machte die Ansicht zu breit, FALLEN 11) | .pv | fotos-profil |
 | [x] | Fremdes Profil: ⋯ oben rechts in Akzentblau statt Textfarbe | pfo-more | fotos-profil |
 | [x] | Profil › Karte: Reisen als Fotokreise (Titelbild, geplant hell mit gestricheltem Ring, gewählt groß) und besuchte Orte grün wie Web | wmTripImg | fotos-profil |
-| [ ] | Profil › Karte: bereiste Länder grün gefüllt, geplante gestrichelt umrandet (Web wml/wmlp) über die Länder-Ebene der Karte (Haupt 190c7e6b), eingehängt in `WeltKarteFlaeche` | wmLandGeo | fotos-profil |
+| [x] | Profil › Karte: bereiste Länder grün gefüllt, geplante gestrichelt umrandet (Web wml/wmlp) über die Länder-Ebene der Karte (Haupt 190c7e6b), eingehängt in `WeltKarteFlaeche` | wmLandGeo | fotos-profil |
 | [x] | Mac-Prüfer 16.12.: „Erscheinungsbild“ brach neben Auto/Hell/Dunkel um; „Abmelden“ kräftig systemrot statt gedämpft; Profil › Reisen › Reise in der Vorschau nur Ladekreis (jetzt Beispielreise) | – | fotos-profil |
 | [x] | Freunde-Seite war nur eine Liste (Freunde/Anfragen/Angefragt, Suche nach Leuten): jetzt wie Web Freunde \| Gruppen, Freunde · Abos · Anfragen, Gruppen-Knopf und ⋯ je Freund, Gruppen anlegen/bearbeiten/löschen, Leute suchen + Link | friendsPageHTML, fg* | fotos-profil |
 | [x] | Einstellungen › Mitteilungen: Abschnitt „Stummgeschaltet“ mit „Wieder an“ fehlte | ntMuted/ntunmute | fotos-profil |
@@ -177,6 +177,7 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Konto › Creator-Konto ohne Stern-Symbol; Hilfe › Datenschutz mit Hand statt Schild wie Web | s-konto, s-hilfe | fotos-profil |
 | [x] | Tipps: „Merken“ brach als „Mer ken“ um (ohne Symbol); Neue Story: Ort-Kapsel mit blauer Nadel statt dunkler wie Web | tip-card, stc-loc | fotos-profil |
 | [x] | App und Karte: Zeilen mit langen Unterzeilen und anderen Symbolen; Web: nur Titel mit Symbol (Download, Karte, Pfeil, Kompass), Erklärungen gesammelt darunter | s-app | fotos-profil |
+| [x] | Story: Ort-Kapsel ohne › (Web zeigt, dass sie zur Karte führt); Entdecken: Vollbild-Symbol Pfeile statt Ecken; Foto-Ansicht: heller Streifen unter dem Home-Balken | st-place, dc-full, pv | fotos-profil |
 | ➖ | Daten: Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen bleiben Web (Daten liegen im Konto; Laden überschreibt Reisen); App-Demo nur Web | s-daten | – |
 | ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |
 
