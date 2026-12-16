@@ -44,6 +44,11 @@ struct OrtTrefferBlatt: View {
         VStack(alignment: .leading, spacing: 14) {
             BereichKopf(titel: treffer.name, untertitel: [Kategorie.name(treffer.kategorie), treffer.adresse.isEmpty ? adresse : treffer.adresse]
                 .filter { !$0.isEmpty }.joined(separator: " · "))
+            // Web poiCard: Freunde/Öffentlich (rvChips) und Öffnungszeiten/Webseite wie die Ortskarte (Abgleich 16.12.)
+            if let r = reise {
+                OrtEmpfehlungenInsel(reise: r, name: treffer.name, breite: treffer.breite, laenge: treffer.laenge, ich: modell.ich)
+            }
+            OrtInfosInsel(name: treffer.name, lage: lage, tag: tag, uhrzeit: nil)
             HStack(alignment: .top, spacing: 0) {
                 let schreibt = reise != nil && modell.darfSchreiben
                 if treffer.kategorie == "hotel", schreibt {
