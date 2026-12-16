@@ -972,6 +972,7 @@ struct KartenBereich: View {
         .padding(3)
         .glassEffect(.regular, in: Capsule())
         .animation(Bewegung.bereich, value: art)
+        .sensoryFeedback(.selection, trigger: art)
     }
 
     private func symbol(_ a: KartenBereichArt) -> String {
