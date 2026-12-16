@@ -162,6 +162,8 @@ struct EntdeckenSeite: View {
     @State private var aktuell: String?
     @State private var meldung: Meldung?
     @State private var blockZiel: BlockZiel?
+    /// Bereich „Ziele“ / „Vergangene Reisen“ / „Beobachtete Reisen“ mit Suche (Web scopePop)
+    @State private var woBlatt: WoBlattInhalt?
     /// erneutes Antippen des Reiters (Web tbHome → pageTop): Reel zurück zum ersten Vorschlag
     @Environment(\.reiterNochmal) private var reiterNochmal
     private var sicherheit: Sicherheit { Sicherheit.shared }
@@ -251,6 +253,9 @@ struct EntdeckenSeite: View {
             modell.starten(ich: uid)
             ZieleModell.shared.starten(uid: uid)   // Ziele in der Auswahl „Wo“ (wie zielIds)
         }
+        .sheet(item: $woBlatt) { b in
+            WoAuswahlBlatt(inhalt: b, gewaehlt: reiseWahl) { id in reiseWahl = id }
+        }
         .onChange(of: reiterNochmal) {
             guard let erster = liste.first?.id, aktuell != erster else { return }
             withAnimation(Bewegung.ruhig) { aktuell = erster }
@@ -313,19 +318,19 @@ struct EntdeckenSeite: View {
     }
 
     /// Eintrag der Auswahl „Wo“ (Reise oder Ziel)
-    struct WoEintrag: Identifiable { let id: String; let name: String }
+    struct WoEintrag: Identifiable, Hashable { let id: String; let name: String; var unter: String = "" }
 
     /// Gruppen wie scopeNow/scopePast/scopeObs/zielIds der Web-App
     private var wo: (jetzt: [WoEintrag], ziele: [WoEintrag], vergangen: [WoEintrag], beobachtet: [WoEintrag]) {
         let heute = heuteSchluessel()
         let alle = reisen.reisen.filter { !$0.geloescht && !$0.archiviert }
-        let e = { (r: ReiseKopf) in WoEintrag(id: r.id, name: r.name.isEmpty ? "Reise" : r.name) }
+        let e = { (r: ReiseKopf) in WoEintrag(id: r.id, name: r.name.isEmpty ? "Reise" : r.name, unter: Zeitraum.text(start: r.start, ende: r.ende) ?? "") }
         let eigen = alle.filter { !$0.istBeobachter(uid) }
         let jetzt = eigen.filter { $0.status(heute: heute) != .vorbei }
             .sorted { ($0.status(heute: heute) == .jetzt ? 0 : 1, $0.start) < ($1.status(heute: heute) == .jetzt ? 0 : 1, $1.start) }
         let vorbei = eigen.filter { $0.status(heute: heute) == .vorbei }.sorted { $0.ende > $1.ende }
         let beob = alle.filter { $0.istBeobachter(uid) }.sorted { $0.start > $1.start }
-        let ziele = ZieleModell.shared.ziele.map { WoEintrag(id: $0.id, name: $0.name.isEmpty ? "Ziel" : $0.name) }
+        let ziele = ZieleModell.shared.ziele.map { WoEintrag(id: $0.id, name: $0.name.isEmpty ? "Ziel" : $0.name, unter: "\($0.orte.count) gemerkt") }
         return (jetzt.map(e), ziele, vorbei.map(e), beob.map(e))
     }
 
@@ -334,13 +339,12 @@ struct EntdeckenSeite: View {
         return w.jetzt + w.ziele + w.vergangen + w.beobachtet
     }
 
-    /// Untermenü je Gruppe; gewählt = Häkchen, im Titel des Untermenüs steht die gewählte Reise (wie .sc-cur)
+    /// Knopf je Gruppe wie scopeBtns: öffnet einen Bereich von unten mit Suche (Web scopePop; Ferdinand 16.12. 14:48);
+    /// rechts die gewählte Reise der Gruppe (wie .sc-cur) oder die Anzahl
     @ViewBuilder private func woGruppe(_ titel: String, symbol: String, _ liste: [WoEintrag]) -> some View {
         if !liste.isEmpty {
-            Menu {
-                Picker(titel, selection: $reiseWahl) {
-                    ForEach(liste) { r in Text(r.name).tag(r.id) }
-                }
+            Button {
+                woBlatt = WoBlattInhalt(titel: titel, symbol: symbol, liste: liste)
             } label: {
                 Label(titel, systemImage: symbol)
                 if let g = liste.first(where: { $0.id == reiseWahl }) { Text(g.name) } else { Text("\(liste.count)") }
@@ -641,5 +645,73 @@ private struct VorschlagKarte: View {
     static func monat(_ ms: Double) -> String {
         guard ms > 0 else { return "" }
         return Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.month(.abbreviated).year().locale(Locale(identifier: "de_DE")))
+    }
+}
+
+
+/// Inhalt des Bereichs „Wo“ (eine Gruppe aus der Auswahl)
+struct WoBlattInhalt: Identifiable {
+    let titel: String
+    let symbol: String
+    let liste: [EntdeckenSeite.WoEintrag]
+    var id: String { titel }
+}
+
+/// Bereich von unten wie scopePop der Web-App: Titel, ×, Suchfeld, Liste; Tipp wählt und schließt
+struct WoAuswahlBlatt: View {
+    let inhalt: WoBlattInhalt
+    let gewaehlt: String
+    let waehlen: (String) -> Void
+    @State private var suche = ""
+    @Environment(\.dismiss) private var schliessen
+
+    private var ziele: Bool { inhalt.titel == "Ziele" }
+    private var treffer: [EntdeckenSeite.WoEintrag] {
+        let q = suche.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return inhalt.liste }
+        return inhalt.liste.filter { "\($0.name) \($0.unter)".lowercased().contains(q) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(treffer) { e in
+                    Button {
+                        waehlen(e.id)
+                        schliessen()
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: inhalt.symbol).fein(15).foregroundStyle(Farbe.text)
+                                .frame(width: 30, height: 30)
+                                .background(Farbe.feld, in: .circle)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(e.name).font(.system(size: 16, weight: .medium)).foregroundStyle(Farbe.text)
+                                if !e.unter.isEmpty { Text(e.unter).font(.footnote).foregroundStyle(Farbe.leise) }
+                            }
+                            Spacer(minLength: 8)
+                            if e.id == gewaehlt { Image(systemName: "checkmark").foregroundStyle(Farbe.akzent) }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(e.id == gewaehlt ? .isSelected : [])
+                }
+                if treffer.isEmpty {
+                    Text(ziele ? "Kein Ziel gefunden" : "Keine Reise gefunden")
+                        .font(.subheadline).foregroundStyle(Farbe.leise)
+                        .listRowBackground(Color.clear)
+                }
+            }
+            .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: ziele ? "Ziel suchen" : "Reise suchen")
+            .navigationTitle(inhalt.titel)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }

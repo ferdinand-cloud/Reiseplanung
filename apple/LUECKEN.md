@@ -52,7 +52,7 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [x] | Alte Reise nachtragen ✓ (12d48a1f), Fotos zuordnen, Orte schnell bewerten ✓ d3bcd94f (Checkliste, Orte je Stadt, Orte nachtragen; Datei-Import und Städte/Zeit ändern seit 14./16.12. auch iPhone) | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil – gebaut f84cd006, Reiseseite 94b8f27e) |
 | [x] | Tagesrückblick mit animierter Route ✓ 66d34b2d | 19-start-rueckblick | Wunschliste/Rückblick |
 | [x] | PDF-Export der Reise ✓ Rueckblick/ReisePDF.swift (dazu Reise-Rückblick + Reise-Story) | 05-export-offline | Wunschliste/Rückblick |
-| [x] | Offline-Paket (Karte; ÖPNV-Linien bleiben online) | 05, offline-modus | Haupt |
+| [x] | Offline-Paket (Karte; ÖPNV-Linien, Haltestellen, Bezirke seit 16.12. mit) | 05, offline-modus | Haupt |
 | [x] | ÖPNV-Linien/Stadtviertel als Kartenebenen (Linienkarte, Bezirke) | 12-kartenebenen | Haupt |
 | [x] | Tavi (Vorschläge in Bereichen): Knopf mit Hinweis in Reiseseite, Zielseite, Ortskarte, Gruppen-/Reisechat, fremdem Profil, Tipps (`Karte/TaviBereiche.swift`) | 28-tavi-bereiche | Haupt |
 | [x] | Letzte Aktivitäten auf Reise-/Zielseite ✓ a8cfc5b | 09h | Wunschliste/Rückblick |
@@ -179,6 +179,8 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Tipps: „Merken“ brach als „Mer ken“ um (ohne Symbol); Neue Story: Ort-Kapsel mit blauer Nadel statt dunkler wie Web | tip-card, stc-loc | fotos-profil |
 | [x] | App und Karte: Zeilen mit langen Unterzeilen und anderen Symbolen; Web: nur Titel mit Symbol (Download, Karte, Pfeil, Kompass), Erklärungen gesammelt darunter | s-app | fotos-profil |
 | [x] | Story: Ort-Kapsel ohne › (Web zeigt, dass sie zur Karte führt); Entdecken: Vollbild-Symbol Pfeile statt Ecken; Foto-Ansicht: heller Streifen unter dem Home-Balken | st-place, dc-full, pv | fotos-profil |
+| [ ] | Entdecken › Wo: Ziele/Vergangene/Beobachtete Reisen als Untermenüs ohne Suche; Web öffnet je einen Bereich mit Suche (Ferdinand 16.12.: wie Web) | scopePop | fotos-profil |
+| [ ] | Passwort zurücksetzen: Erklärung linksbündig statt mittig wie Web; Mitteilungen › Anfrage ablehnen: × akzentblau statt dunkel | pwPop, nt-req | fotos-profil |
 | ➖ | Daten: Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen bleiben Web (Daten liegen im Konto; Laden überschreibt Reisen); App-Demo nur Web | s-daten | – |
 | ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |
 

@@ -17584,7 +17584,20 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
   await click("#lsB [data-act=frlon]"); await page.waitForTimeout(150);
   ok(await rp(`frlOn() && FRL.cfg.dur==="immer"`) && (await page.locator("#lsB [data-act=frlon]").getAttribute("aria-checked"))==="true", "Schalter „Standort teilen“ wirkt nicht");
   ok(await rp(`frlG("u_anna")==="off"`), "Standard für Freunde sollte Aus sein");
-  await click('#lsB [data-act=frlje][data-uid=u_anna][data-v=e]'); await click('#lsB [data-act=frlje][data-uid=u_clara][data-v=c]'); await page.waitForTimeout(100);
+  ok(/Noch niemand sieht dich/.test(await page.locator("#lsB .frl-st").innerText()), "Sendestand fehlt");
+  // je Freund Schalter Ein/Aus (Einschalten = Stadt), Genau/Stadt erst daneben, wenn an (Ferdinand 16.12.2026)
+  ok(!(await page.locator('#lsB [data-act=frlje][data-uid=u_anna]').count()), "Genau/Stadt sollte bei „Aus“ fehlen");
+  await click('#lsB [data-act=frlja][data-uid=u_anna]'); await page.waitForTimeout(80);
+  ok(await rp(`frlG("u_anna")==="c"`) && (await page.locator('#lsB [data-act=frlja][data-uid=u_anna]').getAttribute("aria-checked"))==="true", "Schalter je Freund wirkt nicht");
+  ok(!(await page.locator('#lsB [data-act=frlje][data-uid=u_anna][data-v=off]').count()), "Genau/Stadt hat noch „Aus“");
+  await click('#lsB [data-act=frlje][data-uid=u_anna][data-v=e]'); await click('#lsB [data-act=frlja][data-uid=u_clara]'); await page.waitForTimeout(100);
+  // Suche über der Liste blendet Zeilen aus, „Niemand gefunden“
+  await page.fill("#frlQ", "clar"); await page.waitForTimeout(50);
+  const vq = await page.evaluate(() => [...document.querySelectorAll("#lsB .frl-li[data-q]")].filter(r => !r.hidden).map(r => r.getAttribute("data-q")));
+  ok(vq.length===1 && /clara/.test(vq[0]), "Suche filtert nicht: "+JSON.stringify(vq));
+  await page.fill("#frlQ", "zzz"); await page.waitForTimeout(50);
+  ok(await visible("#lsB .frl-none"), "„Niemand gefunden“ fehlt");
+  await page.fill("#frlQ", ""); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(50);
   ok(await rp(`frlG("u_anna")==="e" && frlG("u_clara")==="c" && frlG("u_ludwig")==="off" && frlTargets().length===2`), "Genau/Stadt/Aus je Freund wirkt nicht: "+await rp(`JSON.stringify(FRL.cfg.je)`));
   await click('#lsB [data-act=frldur][data-v="1h"]'); ok(await rp(`FRL.cfg.dur==="1h" && frlMs(FRL.cfg.bis) > Date.now() + 3500e3`), "Dauer 1 Std. setzt kein Ende");
   await click("#lsB [data-act=frlpause]"); await page.waitForTimeout(100);
@@ -17614,6 +17627,7 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
   const lt = await page.locator("#frlPop").innerText();
   ok(/Hier · 2/.test(lt) && /Weitere/.test(lt) && /Ludwig/.test(lt) && /vor 4 Min\./.test(lt), "Liste unvollständig: "+lt);
   ok(await page.locator("#frlPop [data-act=frlchat]").count()===3, "Chat-Knopf je Freund fehlt");
+  await page.evaluate(() => Promise.all(document.getElementById("frlPop").getAnimations({subtree:true}).map(a => a.finished.catch(() => {}))));   // Einfahren abwarten statt fester Zeit
   const fb = await page.evaluate(() => { const r = document.querySelector("#frlPop .pop-card").getBoundingClientRect(); return {b:Math.round(r.bottom), H:innerHeight}; });
   ok(Math.abs(fb.b - (fb.H - await LIFT())) < 3 || Math.abs(fb.b - fb.H) < 3, "Liste nicht als Bereich von unten: "+JSON.stringify(fb));
   await shot("freunde-liste");

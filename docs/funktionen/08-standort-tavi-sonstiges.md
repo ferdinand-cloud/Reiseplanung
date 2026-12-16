@@ -6,14 +6,14 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 ## 8.1 Standort mit Freunden (auf der Hauptkarte)
 
-**Herkunft:** Karten-Menü › Knopf **Freunde** (Schalter) und ⌄ → zweiter Bereich **„Freunde auf der Karte“** (‹ links, × rechts) mit „Freunde zeigen“, Liste (ausblenden je Person), **Mein Standort teilen ›** (zweite Seite: **Wie lange** 1 Std. · Heute · Immer, **Neue Freunde** Genau/Stadt/Aus, je Freund **Genau · Stadt · Aus**, Pause). Privatsphäre-Modus (Geist) ist Hauptschalter.
+**Herkunft:** Karten-Menü › Knopf **Freunde** (Schalter) und ⌄ → zweiter Bereich **„Freunde auf der Karte“** (‹ links, × rechts) mit „Freunde zeigen“, Liste (ausblenden je Person), **Mein Standort teilen ›** (zweite Seite: **Wie lange** 1 Std. · Heute · Immer, **Neue Freunde** Genau/Stadt/Aus, je Freund **Schalter Ein/Aus + Genau/Stadt**, Suche, Pause). Privatsphäre-Modus (Geist) ist Hauptschalter.
 **Karte:** nur Profilbilder ohne Namen, nahe Personen gebündelt mit Zahl; Antippen → Bereich **„Freunde“** (Hier · n, Weitere): Zeile = auf der Karte zeigen, Sprechblase = Nachricht.
 **Regeln:** Nur wer selbst teilt, sieht andere; „Stadt“ rundet auf ~5 km; Position nur bei offener App (Web); Ablauf +24 Std.; Daten `fl/{empfänger}/von/{absender}`, `flcfg/{uid}` (`docs/DATENMODELL.md`).
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Schalter Freunde + Bereich „Freunde auf der Karte“ | `23` · k2frl/k2frlsub · C (live mit 2 Konten geprüft, Memory „standort-freunde“) | ✅ `Standort/FreundeEinstellungen`, Knopf `FreundeWerkzeug` im Karten-Menü (Knopf = Schalter, ⌄ = Bereich); zweite Seite ‹ links, × rechts wie Web (14.12.) |
-| Mein Standort teilen (Dauer, Genauigkeit je Freund, Pause) | `23` · frlpg/frlpause · C | ✅ |
+| Mein Standort teilen (Dauer, Genauigkeit je Freund, Pause) | `23` · frlpg/frlpause/frlja/frlje · C | ✅; seit 16.12. (Ferdinand) in Web und iPhone: je Freund **Schalter Ein/Aus** + daneben **Genau/Stadt** (Einschalten = Stadt), **Suche** über der Liste (ab 2 Freunden, „Niemand gefunden“; Web `#frlQ` blendet nur Zeilen aus) |
 | Profilbilder auf der Karte, gebündelt, Liste „Hier · n“ | `23` · frlgo/frlchat · C | ✅ `FreundeAufKarte` |
 | Person ausblenden | `23` · frlhid · C | ✅ `Standort/FreundeEinstellungen` (Zeile antippen = Haken an/aus, `flcfg.hid` wie Web; geprüft 14.12.) |
 | Hintergrund-Standort | ➖ (Web kann es nicht) | ⚠️ später nativ möglich |
@@ -45,7 +45,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Offline-Paket der Reise (04 › 4.9) | `05` · C | ⚠️ Karte ✅ (`Karte/OfflineKarten.swift`), ÖPNV offline ❌ |
+| Offline-Paket der Reise (04 › 4.9) | `05` · C | ⚠️ Karte ✅ (`Karte/OfflineKarten.swift`), ÖPNV-Linien/Haltestellen/Bezirke ✅ 16.12., Offline-Routing ❌ |
 | Ohne Netz: Plan, Standort, Fotospots, Fotos gehen weiter; Upload später | `16b`/`05` · C | ⚠️ Firestore-Offline prüfen |
 | Plan als Datei sichern / Sicherung laden, alle Daten herunterladen | `09` · export/dlall · C | ⚠️ geprüft 16.12.: „Alle Daten herunterladen“ ✅ (`Profil/DatenExport.swift`); Sicherung sichern/laden nur Web, Entscheidung beim Profil-Thread (06 Nr. 3) |
 | PDF (04 › 4.9) | `05` · C | ✅ |
@@ -68,5 +68,5 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 1. Tavi-Knopf in den Bereichen mit Sprechblase und Vorschlagsblatt – ⚠️ 14.12. Baustein `TaviKnopf` gebaut (`Karte/TaviBereiche`); eingehängt: Reiseseite + Ortskarte (Planer), Chat, fremdes Profil + Tipps (Profil-Thread), Zielseite (14.12.); „Reise dorthin geplant“ ✅ 14.12.
 2. ~~Standort mit Mitreisenden teilen + Privatsphäre-Modus~~ – ✅ (Schalter „Standort teilen“ in den Konto-Einstellungen fehlt noch, Bereich Profil)
 3. Universal Links (Mitteilungen, Mails, Listen-Links) – ❌
-4. Offline-Paket: Karte ✅ 16.12. (`Karte/OfflineKarten.swift`, je Reise in Reise-Einstellungen, Reiseseite und Geräte-Einstellungen), ÖPNV offline ❌; Sicherung siehe 06 Nr. 3 – ⚠️
+4. Offline-Paket: Karte ✅ 16.12. (`Karte/OfflineKarten.swift`, je Reise in Reise-Einstellungen, Reiseseite und Geräte-Einstellungen), ÖPNV-Linien/Haltestellen/Bezirke ✅ 16.12.; Sicherung siehe 06 Nr. 3 – ⚠️
 5. ~~Person auf der Karte ausblenden~~ – ✅ geprüft 14.12. (`FreundeEinstellungen`, gleiches Feld `hid`)
