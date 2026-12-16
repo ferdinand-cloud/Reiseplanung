@@ -25,8 +25,11 @@ function rcFut(k){ return !!k && String(k) > todayKey(); }
 function rcFutHint(){ toast(RCFUT); }
 function rcStops(k){
   var all = ord(k).filter(function(id){ return P(id); }), done = all.filter(function(id){ return T().done[id]; });
-  return {list: done.length ? done : all, pre: !done.length, all: all};
+  // Beobachter sehen nur Erlebtes – dort nie „geplante Orte“ (Polarsteps-Vergleich 16.12.2026, Punkt 8)
+  return {list: done.length ? done : all, pre: !done.length && !isViewer(), all: all};
 }
+/* Wessen Reise? Beobachter: „Lenas Reise“, sonst „Eure Reise“ (16.12.2026) */
+function trsWhose(){ if(!isViewer()) return "Eure"; var n = obsWho(S.cur); return /[sxzß]$/i.test(n) ? n+"’" : n+"s"; }
 function rcPhotos(list){ var out = []; list.forEach(function(id){ photosOf(id).forEach(function(ph){ out.push({ph:ph, id:id}); }); }); return out; }
 function rcKm(D, list){
   var pts = list.map(P).filter(hasLoc), HT = hRim(D) && hasLoc(D.hotel) ? D.hotel : null, HS = hRimS(D), all = (HS?[HS]:[]).concat(pts, HT && pts.length?[HT]:[]), m = 0;
@@ -307,7 +310,7 @@ function trsHTML(S0){
   var t = T(), x = tripStats(t), I = function(ph){ return ph ? "<div class=\"trs-bg\"><img data-ph=\""+ph+"\" alt=\"\"></div>" : "<div class=\"trs-bg\"></div>"; };
   var du = " style=\"--du:"+Math.round((S0.du||5000)*TRS.f)+"ms"+(S0.D ? ";--dc:"+rcColor(S0.D) : "")+"\"";
   if(S0.k==="title"){ var m = trcMates(S.cur);
-    return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>Eure Reise</div><div class=\"trs-big\">"+esc(t.name||"Reise")+"</div><div class=\"trs-t\">"+esc(trcRange(t))+"</div>"+(m.length ? "<div class=\"trs-sub\">mit "+esc(m.join(", "))+"</div>" : "")+"</div>"; }
+    return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>"+trsWhose()+" Reise</div><div class=\"trs-big\">"+esc(t.name||"Reise")+"</div><div class=\"trs-t\">"+esc(trcRange(t))+"</div>"+(m.length ? "<div class=\"trs-sub\">mit "+esc(m.join(", "))+"</div>" : "")+"</div>"; }
   if(S0.k==="nums"){ var g = function(b, l){ return "<div class=\"rc-glass\"><b>"+b+"</b><span>"+l+"</span></div>"; };
     return "<div class=\"trs-s gl trs-mid\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 110px)\">"+I("")+"<div class=\"trs-k\"><i></i>In Zahlen</div><div class=\"trs-num\">"+x.days+"</div><div class=\"trs-t\" style=\"opacity:.8\">"+(x.days===1 ? "Tag" : "Tage")+" unterwegs</div><div class=\"trs-g\">"+
       g(x.places, x.places===1 ? "besuchter Ort" : "besuchte Orte")+g(x.km ? "≈ "+kmN(x.km)+" "+uLbl() : "–", "unterwegs")+g(x.photos, x.photos===1 ? "Foto" : "Fotos")+
@@ -324,14 +327,14 @@ function trsHTML(S0){
       dots += sg.p.map(function(p){ return "<circle cx=\""+X(p).toFixed(2)+"\" cy=\""+Y(p).toFixed(2)+"\" r=\"1.5\" fill=\""+sg.c+"\" stroke=\"#fff\" stroke-width=\".5\"/>"; }).join(""); });
     var fl = (t.flights||[]).filter(function(f){ return f && f.a && f.b; }).map(function(f){ return "<span class=\"rc-glass\">Flug "+esc(f.a.c||"")+" → "+esc(f.b.c||"")+"</span>"; }).join("");
     var nd = Object.keys(segs).length;
-    return "<div class=\"trs-s gl\""+du+">"+I("")+"<div class=\"trs-map\"><svg viewBox=\"0 0 100 140\" preserveAspectRatio=\"xMidYMid meet\" aria-hidden=\"true\">"+lines+dots+"</svg></div><div class=\"trs-k\"><i></i>Eure Route</div><div class=\"trs-t\" style=\"font-size:24px;margin-top:10px\">"+nd+(nd===1 ? " Tag, " : " Tage, ")+x.places+(x.places===1 ? " Ort" : " Orte")+"</div>"+(fl ? "<div class=\"trs-fl\">"+fl+"</div>" : "")+"</div>"; }
+    return "<div class=\"trs-s gl\""+du+">"+I("")+"<div class=\"trs-map\"><svg viewBox=\"0 0 100 140\" preserveAspectRatio=\"xMidYMid meet\" aria-hidden=\"true\">"+lines+dots+"</svg></div><div class=\"trs-k\"><i></i>"+trsWhose()+" Route</div><div class=\"trs-t\" style=\"font-size:24px;margin-top:10px\">"+nd+(nd===1 ? " Tag, " : " Tage, ")+x.places+(x.places===1 ? " Ort" : " Orte")+"</div>"+(fl ? "<div class=\"trs-fl\">"+fl+"</div>" : "")+"</div>"; }
   if(S0.k==="day"){ var D = S0.D, J = (t.journal||{})[D.key] || {}, s = rcStops(D.key), nm = (D.ort && (t.orte||[]).length > 1 ? D.ort.n : "") || J.hl || (s.list[0] && P(s.list[0]) ? P(s.list[0]).n : ""), ld = D.title || "";
     return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>Tag "+D.n+" · "+esc(ld)+"</div><div class=\"trs-big\" style=\"font-size:clamp(34px,11vw,56px)\">"+esc(nm || "Tag "+D.n)+"</div>"+
       (J.hl ? "<div class=\"trs-fav rc-glass\" style=\"--cc:#FFD60A\"><span style=\"color:#FFD60A;font-size:18px\">★</span><span><b>"+esc(J.hl)+"</b><small>Highlight des Tages</small></span></div>" : "")+
       "<button type=\"button\" class=\"trs-btn sec\" data-trs=\"day\" data-day=\""+D.key+"\">Tag ansehen</button></div>"; }
   if(S0.k==="photo"){ var p = P(S0.id) || {}, D2 = S0.D;
     return "<div class=\"trs-s ph\""+du+">"+I(S0.ph)+"<div class=\"trs-cap\">"+esc(p.n||"")+"<small>Tag "+D2.n+" · "+esc(D2.title||"")+"</small></div></div>"; }
-  if(S0.k==="favs"){ return "<div class=\"trs-s gd\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 100px)\">"+I("")+"<div class=\"trs-k\"><i style=\"background:#FFD60A;box-shadow:0 0 12px #FFD60A\"></i>Eure Lieblingsorte</div><div style=\"height:12px\"></div>"+
+  if(S0.k==="favs"){ return "<div class=\"trs-s gd\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 100px)\">"+I("")+"<div class=\"trs-k\"><i style=\"background:#FFD60A;box-shadow:0 0 12px #FFD60A\"></i>"+trsWhose()+" Lieblingsorte</div><div style=\"height:12px\"></div>"+
       S0.favs.slice(0, 5).map(function(id){ var p = P(id), ph = photosAll(id)[0], r = rateDef(rateOf(id)); return "<div class=\"trs-fav rc-glass\" style=\"--cc:"+catCol(p.c)+"\"><span class=\"th\">"+(ph ? "<img data-ph=\""+ph+"\" alt=\"\">" : "")+"</span><span><b>"+esc(p.n)+"</b><small>"+esc(CATNAME[p.c]||"")+"</small></span>"+(r ? "<span class=\"rb\" style=\"--rc:"+r[2]+"\">"+esc(r[1])+"</span>" : "")+"</div>"; }).join("")+
       (S0.favs.length > 5 ? "<div class=\"trs-note\">+ "+(S0.favs.length - 5)+" weitere</div>" : "")+"</div>"; }
   // Schluss: Empfehlungen weitergeben (bewusst, einzeln wählbar); Story bleibt hier stehen

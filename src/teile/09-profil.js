@@ -1887,7 +1887,7 @@ function renderGate(force){
   if(g.querySelector("#acForm") && !force){ var n = $("acctNote"); if(n) n.innerHTML = acctNote(); return; }
   g.classList.remove("gi-kb", "gi-kb0", "gi-kbh");
   g.innerHTML = "<div class=\"gi-bgd\" aria-hidden=\"true\">"+giMap()+"</div><div class=\"gate-card gate-in\"><div class=\"gi-art\" aria-hidden=\"true\">"+giArt()+"</div>"+
-    "<div class=\"gi-head\"><div class=\"gi-logo\">"+SPLOGO+"</div><div class=\"gi-ht\"><h1>Yovamo</h1><p class=\"sub\">Planen, empfehlen, bewerten – mit Freunden.</p></div></div>"+
+    "<div class=\"gi-head\"><div class=\"gi-logo\">"+SPLOGO+"</div><div class=\"gi-ht\"><h1>Yovamo</h1><p class=\"sub"+(vlGateHint() ? " gi-inv" : "")+"\">"+(vlGateHint() || "Planen, empfehlen, bewerten – mit Freunden.")+"</p></div></div>"+
     "<form class=\"af\" id=\"acForm\"><div class=\"gi-isl\"><label class=\"gi-row\">"+GI_IC.mail+"<input type=\"email\" id=\"acMail\" autocomplete=\"email\" inputmode=\"email\" placeholder=\"E-Mail\" aria-label=\"E-Mail\" required></label>"+
     "<label class=\"gi-row\">"+GI_IC.lock+"<input type=\"password\" id=\"acPw\" autocomplete=\"current-password\" minlength=\"8\" placeholder=\"Passwort\" aria-label=\"Passwort\"><button type=\"button\" class=\"gi-fg\" data-act=\"acforgot\" aria-label=\"Passwort vergessen\">Vergessen?</button></label></div>"+
     "<button type=\"submit\" class=\"btn gi-go\">Anmelden</button><p class=\"gi-new\">Noch kein Konto? <button type=\"button\" data-act=\"acsignup\">Konto erstellen</button></p></form>"+
