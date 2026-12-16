@@ -297,7 +297,7 @@ struct WeiterleitenWahl: View {
             FreundWahlListe(modell: modell, prompt: "Freunde suchen") { u in waehlen(u); schliessen() }
                 .navigationTitle("Weiterleiten an")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
         }
         .bereich()
     }

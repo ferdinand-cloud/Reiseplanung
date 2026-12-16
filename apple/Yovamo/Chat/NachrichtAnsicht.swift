@@ -429,7 +429,7 @@ struct OrtKarte: View {
             .navigationTitle(ort.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) }
             }
         }
         .presentationDetents([.medium, .large])
@@ -661,7 +661,7 @@ struct StimmenAnsicht: View {
             }
             .navigationTitle(umfrage.frage.isEmpty ? "Stimmen" : umfrage.frage)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -899,7 +899,7 @@ struct NachrichtInfo: View {
             }
             .navigationTitle("Nachrichteninfo")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
         }
         .presentationDetents([.medium, .large])
     }
