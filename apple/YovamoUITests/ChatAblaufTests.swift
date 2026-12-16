@@ -209,4 +209,49 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.buttons["Lösen"].waitForExistence(timeout: 3), "Halten-Menü erscheint nicht")
         bild("fixiert-2-halten")
     }
+
+    // MARK: Übergänge (Ferdinand 16.12.: „unflüssige Übergänge“)
+
+    /// Gelesener Chat öffnet unten: die letzte Nachricht steht sichtbar über dem Eingabefeld (Web: Verlauf unten verankert)
+    @MainActor func testGelesenerChatOeffnetUnten() {
+        starten()
+        oeffne("Lissabon 2027")
+        let letzte = app.staticTexts["Wohin am Samstag?"].firstMatch
+        XCTAssertTrue(letzte.waitForExistence(timeout: 3), "letzte Nachricht fehlt")
+        bild("uebergang-0-unten")
+        XCTAssertTrue(letzte.isHittable, "letzte Nachricht nicht sichtbar")
+        XCTAssertLessThanOrEqual(letzte.frame.maxY, eingabe.frame.minY + 1, "letzte Nachricht liegt unter dem Eingabefeld")
+    }
+
+    /// Tastatur auf: Verlauf rückt mit, die letzte Nachricht bleibt über dem Feld sichtbar (Web Regel 5: nichts verdeckt)
+    @MainActor func testTastaturVerdecktVerlaufNicht() {
+        starten()
+        oeffne("Lissabon 2027")
+        let letzte = app.staticTexts["Wohin am Samstag?"].firstMatch
+        XCTAssertTrue(letzte.waitForExistence(timeout: 3))
+        eingabe.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "Tastatur erscheint nicht")
+        sleep(1)
+        bild("uebergang-1-tastatur")
+        XCTAssertTrue(letzte.isHittable, "Tastatur verdeckt die letzte Nachricht")
+        XCTAssertLessThanOrEqual(letzte.frame.maxY, eingabe.frame.minY + 1, "letzte Nachricht unter dem Feld")
+        XCTAssertLessThanOrEqual(eingabe.frame.maxY, app.keyboards.firstMatch.frame.minY + 1, "Tastatur verdeckt das Eingabefeld")
+    }
+
+    /// Nachricht halten und schließen: der Verlauf steht danach wieder genau da, wo er war (kein Springen)
+    @MainActor func testNachrichtHaltenOhneSprung() {
+        starten()
+        oeffne("anna")
+        let m = app.staticTexts["Samstag passt perfekt"].firstMatch
+        XCTAssertTrue(m.waitForExistence(timeout: 3))
+        let vorher = m.frame
+        m.press(forDuration: 1.0)
+        sleep(1)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
+        sleep(2)
+        bild("uebergang-2-nach-halten")
+        let nachher = app.staticTexts["Samstag passt perfekt"].firstMatch.frame
+        XCTAssertEqual(vorher.minY, nachher.minY, accuracy: 2, "Verlauf ist nach dem Halten gesprungen")
+        XCTAssertTrue(eingabe.exists, "Chat ist nach dem Halten nicht mehr offen")
+    }
 }
