@@ -25,6 +25,7 @@ struct GespraechAnsicht: View {
     @State private var zeitZug: CGFloat = 0
     /// gehaltene Nachricht: Halten-Ebene wie WhatsApp (NachrichtHalten.swift)
     @State private var gehalten: GehalteneNachricht?
+    @State private var haltenWeiche = HaltenWeiche()
     private static let zeitBreite: CGFloat = 58
     @State private var entwurfAufgabe: Task<Void, Never>?
     @State private var neuGesetzt = false
@@ -170,9 +171,8 @@ struct GespraechAnsicht: View {
             if let a = e.aussehen, !a.istStandard { ChatHintergrund(aussehen: a, foto: e.hintergrundFoto).ignoresSafeArea() }
         }
         .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
-        .environment(\.nachrichtHalten) { m, r in
-            ohneAnimation { gehalten = GehalteneNachricht(nachricht: m, rahmen: r) }
-        }
+        // immer dieselbe Schließung weitergeben (neue Schließung je Neuzeichnen = jede Blase gilt als geändert)
+        .environment(\.nachrichtHalten, haltenWeiche.tun)
         .fullScreenCover(item: $gehalten) { h in
             haltenEbene(h, chat: c)
                 .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
@@ -325,6 +325,7 @@ struct GespraechAnsicht: View {
     private func ablauf<V: View>(_ v: V, c: Chat?) -> some View {
         folgen(v, c: c)
         .onAppear {
+            haltenWeiche.ziel = { m, r in ohneAnimation { gehalten = GehalteneNachricht(nachricht: m, rahmen: r) } }
             modell.offenerChat = cid
             // offenes Gespräch für „Dort weiter nach kurzer Pause“ merken (LetzteLage, Web rp-last)
             let id = cid
@@ -855,6 +856,7 @@ struct GespraechAnsicht: View {
                 fixiert: c?.fixiert?.id == m.id,
                 status: m.id == letzteEigene
             )
+            .equatable()
             // Antworten = jede Nachricht nach rechts ziehen (Apple); nach links gehört zum Uhrzeit-Zeigen
             .modifier(AntwortWischen(eigen: false, aktiv: kannSchreiben(c) && m.system == nil) { handeln(.antworten, m) })
             .offset(x: eigen ? -zeitZug : 0)
@@ -947,6 +949,12 @@ nonisolated enum NachrichtAktion {
 #Preview("Gruppe") { ChatBeispiel.ansicht("chat-gruppe") }
 #Preview("Abstimmung neu") { ChatBeispiel.ansicht("chat-abstimmung-neu") }
 #Preview("Reise teilen") { ChatBeispiel.ansicht("chat-reise-teilen") }
+
+/// Feste Schließung fürs Halten einer Blase (Umgebungswert bleibt gleich, Ziel wird beim Erscheinen gesetzt)
+final class HaltenWeiche {
+    var ziel: ((ChatNachricht, CGRect) -> Void)?
+    lazy var tun: (ChatNachricht, CGRect) -> Void = { [weak self] m, r in self?.ziel?(m, r) }
+}
 
 /// Eingabetext des Chats (Referenz statt @State-String, damit nur `EingabeZeile` davon abhängt)
 @Observable final class EingabeText { var wert = "" }

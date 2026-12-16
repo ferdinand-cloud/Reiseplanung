@@ -6,6 +6,17 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: Prüfung gegen Apples Leistungsregeln – weitere Verstöße (Ferdinand)
+
+**Meldung:** Ferdinand 16.12. 22:08: „Prüfe auch, ob andere wichtige Apple-Regeln zum Thema Performance nicht eingehalten wurden.“
+**Ursache (Code gegen Apple „Understanding and improving SwiftUI performance“, WWDC25 306, NSCache-Doku):**
+1. `ReisenModell` entpackte bei jeder Änderung irgendeiner Reise den ganzen Reise-Text aller Reisen neu (Haupt-Thread) und setzte `reisen` auch ohne Änderung – Karte, Leiste und alle Seiten mit Reisen zeichneten neu.
+2. Chat-Blasen bekamen eine neue Schließung (`aktion`) und einen neuen Umgebungswert (`nachrichtHalten`) bei jedem Neuzeichnen des Chats – SwiftUI hält sie dann immer für geändert (Scrollen, „Nach unten“-Knopf zeichneten alle sichtbaren Blasen neu).
+3. `ChatBilder` rechnete Speicherkosten mit den gepackten Bytes – der Zwischenspeicher hielt so ein Vielfaches seiner 60-MB-Grenze an entpackten Bildern.
+4. Reisepass/Profil: Land je Ort per Punkt-in-Polygon bei jedem Neuzeichnen des Profils neu berechnet.
+**Lösung:** (1) nur geänderte Dokumente neu lesen (`documentChanges`), nur bei Änderung setzen; (2) `NachrichtZeile` Equatable + `.equatable()`, feste Schließung `HaltenWeiche`; (3) Kosten = Breite × Höhe × 4; (4) Land je Stelle gemerkt (`LaenderDienst.land`). Bericht mit allen geprüften Regeln: Projektdatei `leistung/apple-regeln-pruefung.md`.
+**Commit:** Zweig iphone/schneller 16.12. **Test:** Kern `ChatTests`, `LeistungTests`, Ablauf-Tests Chat.
+
 ## 16.12.2026 · iPhone-App: Emojis kommen beim Tippen im Chat stark verzögert an, alles hängt (Ferdinand)
 
 **Meldung:** Ferdinand 16.12. 21:55: „Wenn man einen Chat zum ersten Mal öffnet und dann die Emojis eintippt, dann kommen die sehr, sehr verzögert an und es hängt alles.“

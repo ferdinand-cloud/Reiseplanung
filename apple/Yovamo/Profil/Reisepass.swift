@@ -31,7 +31,20 @@ final class LaenderDienst {
         }
     }
 
-    func land(_ breite: Double, _ laenge: Double) -> String? { karte?.land(breite: breite, laenge: laenge) }
+    /// Land je Stelle gemerkt: Punkt-in-Polygon lief sonst bei jedem Neuzeichnen des Profils für jeden Ort neu
+    /// (Apple: teure Rechnung im `body` zwischenspeichern)
+    @ObservationIgnored private var landSpeicher: [SIMD2<Double>: String] = [:]
+    @ObservationIgnored private var keinLand: Set<SIMD2<Double>> = []
+
+    func land(_ breite: Double, _ laenge: Double) -> String? {
+        guard let karte else { return nil }
+        let k = SIMD2(breite, laenge)
+        if let cc = landSpeicher[k] { return cc }
+        if keinLand.contains(k) { return nil }
+        let cc = karte.land(breite: breite, laenge: laenge)
+        if let cc { landSpeicher[k] = cc } else { keinLand.insert(k) }
+        return cc
+    }
 
     static func name(_ cc: String) -> String {
         Locale(identifier: "de_DE").localizedString(forRegionCode: cc) ?? cc
