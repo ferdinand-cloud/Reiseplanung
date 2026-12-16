@@ -82,3 +82,4 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Filter ⌄ im Karten-Menü (ÖPNV, Gemerkt, Cafés) (02 › 2.4) | zweiter Bereich von unten: Abschnitt als Insel mit Alle · Keine, Kapseln mit Farbpunkt/Anzahl, Linien als zweite Seite | Apple-Menü mit Häkchen am Knopf | gebaut (`KartenFilterBlatt`) |
 | [ ] | Einhängen für Planer: „Route“ aus Ortskarten anderer Reiter | Karte öffnet sich mit der Vorschau | blieb auf dem Reiter | gebaut (`Hauptseiten` wechselt bei `NavigationModell.ziel` auf Karte) |
 | [ ] | Einhängen für Planer: Reise auf Karte aus Seiten im Karten-Stapel | Karte zeigt die Reise/den Tag | Seite (Unterkünfte, Tagesplan) blieb darüber | gebaut (`KarteSeite` leert `pfad` bei `reiseZiel`) |
+| [ ] | Gemerkt-Knopf in der Suchleiste (02 › 2.1) | nur bei eigener Reise; Zahl = offene gemerkte Orte | auch in Welt/Ziel/als Beobachter, Zahl inkl. Unterkünfte | gebaut |

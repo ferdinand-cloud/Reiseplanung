@@ -704,6 +704,8 @@ private struct KompaktZiehen: ViewModifier {
 /// Untere Leiste: Tavi · Kapsel [Suchen | Gemerkt | Tagebuch] · Plus (Web: k2dock)
 struct KartenUnten: View {
     let gemerktZahl: Int
+    /// Web kvBarRender canW: nur mit eigener Reise (nicht Welt, nicht Ziel-Ansicht, nicht Beobachter)
+    var gemerktZeigen = true
     let suchen: () -> Void
     let gemerkt: () -> Void
     let tagebuch: () -> Void
@@ -753,6 +755,9 @@ struct KartenUnten: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Gemerkt")
+                .opacity(gemerktZeigen ? 1 : 0)
+                .frame(width: gemerktZeigen ? nil : 0)
+                .allowsHitTesting(gemerktZeigen)
                 Button(action: tagebuch) {
                     Image(systemName: "book")
                         .fein(18)

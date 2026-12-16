@@ -925,7 +925,9 @@ struct KarteSeite: View {
     // MARK: Unten
 
     private var untenLeiste: some View {
-        KartenUnten(gemerktZahl: modell.reise.map { r in r.orte.values.filter { r.tag(von: $0.id) == nil && !$0.istPlatzhalter }.count } ?? 0,
+        // Zahl wie Web wishes(): offene gemerkte Orte (ohne Unterkünfte, Platzhalter, eingeplante); Knopf nur bei eigener Reise
+        KartenUnten(gemerktZahl: modell.reise?.gemerkt.count ?? 0,
+                    gemerktZeigen: !welt && zielAnsicht == nil && !beobachter && modell.reise != nil,
                     suchen: { bereich = .suche }, gemerkt: { bereich = .gemerkt }, tagebuch: { bereich = .plan },
                     plusAktion: plusAktion, tavi: { blatt = .tavi })
             .padding(.horizontal, 12)
