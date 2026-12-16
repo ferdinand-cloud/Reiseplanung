@@ -311,6 +311,7 @@ struct PasswortVergessenBereich: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Wir schicken dir einen Link, mit dem du ein neues Passwort festlegst.")
                 .font(.subheadline).foregroundStyle(Farbe.leise)
+                .multilineTextAlignment(.center).frame(maxWidth: .infinity)   // wie Web (#pwPop mittig)
             HStack(spacing: 12) {
                 Image(systemName: "envelope").foregroundStyle(Farbe.leise)
                 TextField("E-Mail", text: $mail)
