@@ -86,6 +86,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [x] | Einhängen für Profil/Fotos: Ort einer Story auf der Karte öffnen | Karte fliegt hin, Ortskarte | fehlte | gebaut: Umgebungswert `ortAufKarte` (Haupt/OrtAufKarte.swift) |
 | [ ] | Ortskarte Suchtreffer › Zur Planung (02 › 2.5) | Frage Tag und Stelle (planAsk) | plante direkt ans Ende des Kartentags | gebaut: `EinplanenBlatt` des Planers, Kern `Ort.init(id:roh:)` öffentlich |
 | [ ] | Zurück aus Seite des Reise-Menüs (01 › Ausgangslage) | Reise-Menü ist wieder offen | Karte ohne Menü | gebaut (`menueZurueck`) |
+| [ ] | Tageslinie: nächster Stopp (03 › 3.1) | heute Ring um den nächsten offenen Stopp, Unterwegs Name + Wegzeit daneben | fehlte | gebaut (`TagesLinie.naechster`) |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 
@@ -145,3 +146,6 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Plan bei „Alle Tage“ zeigte Tag 1 statt Übersicht aller Tage | `renderAllDays` | `AlleTageSeite`, eingehängt vom Haupt-Thread in `KartenTeile` |
 | [x] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | Haupt-Thread: Hauptseiten wechselt zur Karte, KarteSeite leert den Stapel (c5d8baf6) |
 | [ ] | Bildvergleich 16.12. früh: Reiseseite „Orte & Gemerkt“ zählte Orte mit Kategorie Unterkunft nicht; Planer › Gemerkt-Namen nach Abc statt Reihenfolge des Anlegens; Zeitraum des Ziels brach neben „− 3 Nächte +“ um; Gemerkt-Abschnitte ohne Kategorie-Symbol | `np`, `plGm` (Objekt-Reihenfolge), `.pl-zr`, `gm-sec h4` | angeglichen |
+| [ ] | Titelbild ohne Foto immer blau-grün statt Farbe der Reise; Unterkunft-Karte kürzte Zeitraum/Check-out mit „…“ | `tripColor`, `.rsp-hero::after`, `.sy-card` | angeglichen (Kern `ReiseMenue.farbe` + `cvPastel`, Test) |
+| [ ] | Etappen-Menü: Hauptaktion „In Apple Karten öffnen“ (Web: keine), „Mein Standort“ änderte nur das Ziel von Apple Karten; Platzhalter „Alternative hinzufügen“ zweizeilig | `openLegModes` (`lmfrom`, `noMe`), `.plh-addr` | angeglichen |
+| [ ] | Ortskarte (Tagesplan): Papierflieger oben links | „Im Chat schicken“ in Mehr › Teilen (`chshare`) | ins Menü verschoben |
