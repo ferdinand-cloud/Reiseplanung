@@ -14,6 +14,14 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 10), "Chat-Übersicht erscheint nicht")
     }
 
+    /// Bild für den Zweig ablauf-bilder-<zweig> (Action „iPhone-App“)
+    private func bild(_ name: String) {
+        let a = XCTAttachment(screenshot: app.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
     private var eingabe: XCUIElement { app.descendants(matching: .any)["chat-eingabe"].firstMatch }
 
     /// Zurückwischen vom linken Rand (wie der Daumen am iPhone)
@@ -34,6 +42,9 @@ final class ChatAblaufTests: XCTestCase {
 
     /// nach dem Zurück: Ziel-Seite steht, kein Chat mehr offen – auch nicht nach einer Weile (Doppelt-Öffnen)
     private func pruefeZurueck(auf titel: String, _ was: String) {
+        let ok = app.navigationBars[titel].waitForExistence(timeout: 4)
+        bild("zurueck " + was)
+        XCTAssertTrue(ok, "\(was): nicht zurück auf „\(titel)“")
         XCTAssertTrue(app.navigationBars[titel].waitForExistence(timeout: 4), "\(was): nicht zurück auf „\(titel)“")
         sleep(2)
         XCTAssertFalse(eingabe.exists, "\(was): nach dem Zurück ist wieder ein Chat offen")
@@ -97,5 +108,31 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(zeile(name).waitForExistence(timeout: 4), "Zeile „\(name)“ fehlt")
         zeile(name).tap()
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 4), "„\(name)“ öffnet nicht")
+    }
+
+    /// Bilder der Menüs zum Vergleich mit der Web-App (kein Prüfpunkt außer „erscheint“)
+    func testMenueBilder() {
+        bild("menue-0-uebersicht")
+        // ⋯ oben links
+        app.navigationBars["Chats"].buttons.element(boundBy: 0).tap()
+        sleep(1); bild("menue-1-punkte")
+        app.tap()   // schließen
+        sleep(1)
+        // Zeile halten: Vorschau + Menü
+        zeile("anna").press(forDuration: 1.2)
+        sleep(1); bild("menue-2-zeile-halten")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        sleep(1)
+        // Wischen nach links: Archivieren / Mehr
+        zeile("anna").swipeLeft()
+        sleep(1); bild("menue-3-wischen-links")
+        if app.buttons["Mehr"].exists { app.buttons["Mehr"].tap(); sleep(1); bild("menue-4-mehr") }
+    }
+
+    func testNachrichtHaltenBild() {
+        oeffne("anna")
+        sleep(1); bild("chat-0-verlauf")
+        let m = app.staticTexts["Samstag passt perfekt"].firstMatch
+        if m.waitForExistence(timeout: 3) { m.press(forDuration: 1.0); sleep(1); bild("chat-1-nachricht-halten") }
     }
 }
