@@ -7,12 +7,29 @@
 # Rot bleibt auf dem Zweig des Verursachers und blockiert die anderen nicht. Jeder Zweig hat eine eigene Warteschlange.
 # Pushes der Action auf main starten keinen neuen Lauf (GITHUB_TOKEN); nur wenn main sich während des Laufs in apple/
 # geändert hat, startet sie einen Prüflauf auf main.
+#
+# SCHNELL/VOLL (seit 16.12.2026, Ferdinand, Option 3): Ein normaler Push auf iphone/* prüft nur schnell
+# (Kern, Übersetzen, Unit-Tests YovamoTests, Release-Bau, Start-Check, ca. 10–15 min) und führt NICHT zusammen.
+# Die langen Oberflächentests (YovamoUITests, 35–45 min) laufen nur direkt vor dem Zusammenführen:
+#   – Commit-Nachricht (eine im Push) enthält [main]  → schnell + Oberflächentests + bei Grün in main
+#   – Commit-Nachricht enthält [ui]                  → schnell + Oberflächentests, ohne Zusammenführen
+#   – oder per Hand/gh api: workflow_dispatch auf den Zweig mit zusammenfuehren=true bzw. oberflaechentests=true
+# Läufe auf main (Bilder nach dem Zusammenführen) prüfen schnell; die Oberflächentests liefen schon vor dem Zusammenführen.
 name: iPhone-App
 on:
   push:
     branches: [main, "iphone/**"]
     paths: ["apple/**", ".github/workflows/iphone-app.yml"]
   workflow_dispatch:
+    inputs:
+      zusammenfuehren:
+        description: "Thread-Zweig: Oberflächentests laufen lassen und bei Grün in main zusammenführen"
+        type: boolean
+        default: false
+      oberflaechentests:
+        description: "Oberflächentests (YovamoUITests) laufen lassen, ohne zusammenzuführen"
+        type: boolean
+        default: false
 concurrency:
   group: iphone-app-${{ github.ref }}
   cancel-in-progress: false   # je Zweig: laufender Lauf endet, nur der neueste wartet
@@ -22,7 +39,7 @@ permissions:
 jobs:
   bauen:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60   # voller Lauf mit Oberflächentests; schnelle Läufe ca. 10–15 min
     defaults:
       run:
         working-directory: apple
@@ -30,6 +47,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Art des Laufs (schnell oder voll)
+        id: art
+        working-directory: .
+        env:
+          NACHRICHTEN: ${{ toJSON(github.event.commits.*.message) }}
+          ZF: ${{ inputs.zusammenfuehren }}
+          UI: ${{ inputs.oberflaechentests }}
+        run: |
+          MAIN=0; UIT=0
+          if [[ "$GITHUB_REF" == refs/heads/iphone/* ]]; then
+            if [ "$ZF" = "true" ] || grep -qF "[main]" <<<"$NACHRICHTEN"; then MAIN=1; UIT=1; fi
+          fi
+          if [ "$UI" = "true" ] || grep -qF "[ui]" <<<"$NACHRICHTEN"; then UIT=1; fi
+          echo "zusammenfuehren=$MAIN" >> "$GITHUB_OUTPUT"
+          echo "oberflaeche=$UIT" >> "$GITHUB_OUTPUT"
+          if [ "$MAIN" = 1 ]; then echo "VOLL: Oberflächentests, bei Grün in main zusammenführen"
+          elif [ "$UIT" = 1 ]; then echo "Schnell + Oberflächentests, ohne Zusammenführen"
+          else echo "SCHNELL: ohne Oberflächentests, ohne Zusammenführen (für main: Commit mit [main] pushen)"; fi
 
       - name: Neuesten main dazuholen (nur Thread-Zweige)
         if: startsWith(github.ref, 'refs/heads/iphone/')
@@ -107,9 +143,8 @@ jobs:
             | tee build/uebersetzen.log | grep -E "error:|\*\* (TEST BUILD|BUILD)" || true
           grep -q "\*\* TEST BUILD SUCCEEDED \*\*" build/uebersetzen.log
 
-      # Ein fehlgeschlagener Test läuft einmal neu (wie die Klicktests): Oberflächentests scheitern im ausgelasteten Simulator
-      # gelegentlich an XCTest selbst („Lost connection“, Zeitüberschreitung der Abfrage) und hielten sonst alle Zweige von main fern.
-      - name: App testen (Simulator)
+      # Ein fehlgeschlagener Test läuft einmal neu (wie die Klicktests).
+      - name: Unit-Tests (Simulator, ohne Oberflächentests)
         run: |
           set -o pipefail
           xcodebuild test-without-building \
@@ -118,48 +153,12 @@ jobs:
             -clonedSourcePackagesDirPath build/spm \
             -derivedDataPath build/dd \
             -skipMacroValidation -skipPackagePluginValidation \
-            -resultBundlePath build/test.xcresult \
+            -only-testing:YovamoTests \
+            -resultBundlePath build/unit.xcresult \
             -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO \
-            | tee build/xcodebuild.log | grep -E "error:|warning: .*Yovamo|Test Suite|Test case|passed|failed|\*\* (BUILD|TEST)" || true
-          grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" build/xcodebuild.log
-
-      # Oberflächentests (YovamoUITests, seit 16.12.2026) legen Bilder je Schritt an (XCTAttachment „keepAlways“).
-      # Sie landen im Zweig ablauf-bilder-<zweig> (z. B. ablauf-bilder-iphone-chat), damit Threads sie ohne Artefakt sehen.
-      - name: Bilder der Oberflächentests
-        if: always()
-        continue-on-error: true
-        run: |
-          [ -d build/test.xcresult ] || { echo "kein Testergebnis"; exit 0; }
-          rm -rf build/ablauf-roh build/bilder-ablauf; mkdir -p build/ablauf-roh build/bilder-ablauf
-          xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/ablauf-roh || exit 0
-          python3 -c '
-          import json, os, shutil, re
-          r = "build/ablauf-roh"; z = "build/bilder-ablauf"
-          for t in json.load(open(os.path.join(r, "manifest.json"))):
-              for a in t.get("attachments", []):
-                  n = a.get("suggestedHumanReadableName") or a["exportedFileName"]
-                  n = re.sub(r"_\d+_[0-9A-F-]{36}", "", n)
-                  shutil.copy(os.path.join(r, a["exportedFileName"]), os.path.join(z, n))
-          '
-          # Fehlermeldungen der Tests lesbar daneben
-          grep -iE "error:|Test case .*(passed|failed)" build/xcodebuild.log > build/bilder-ablauf/ERGEBNIS.txt || true
-          ls build/bilder-ablauf | head -100
-
-      - name: Ablauf-Bilder in Zweig
-        if: always()
-        continue-on-error: true
-        working-directory: apple/build/bilder-ablauf
-        run: |
-          [ "$(ls | wc -l)" -gt 0 ] || exit 0
-          Z="ablauf-bilder-$(echo "$GITHUB_REF_NAME" | tr '/' '-')"
-          echo "${{ github.sha }}" > STAND.txt
-          git init -q -b "$Z"
-          git config user.name "iPhone-App Action"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -qm "Ablauf-Bilder zu ${{ github.sha }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$Z" && echo "Zweig $Z"
+            | tee build/unit.log | grep -E "error:|Test Suite|Test case|passed|failed|\*\* (BUILD|TEST)" || true
+          grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" build/unit.log
 
       - name: Release-Bau prüfen (App Attest-Zweig)
         run: |
@@ -200,8 +199,64 @@ jobs:
             exit 1
           fi
 
-      - name: Grün → in main zusammenführen (nur Thread-Zweige)
-        if: startsWith(github.ref, 'refs/heads/iphone/')
+      # Oberflächentests nur vor dem Zusammenführen ([main]) oder auf Wunsch ([ui]); ein fehlgeschlagener Test läuft einmal neu:
+      # sie scheitern im ausgelasteten Simulator gelegentlich an XCTest selbst („Lost connection“, Zeitüberschreitung der Abfrage).
+      - name: Oberflächentests (YovamoUITests, nur vor dem Zusammenführen)
+        if: steps.art.outputs.oberflaeche == '1'
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project Yovamo.xcodeproj -scheme Yovamo \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -clonedSourcePackagesDirPath build/spm \
+            -derivedDataPath build/dd \
+            -skipMacroValidation -skipPackagePluginValidation \
+            -only-testing:YovamoUITests \
+            -resultBundlePath build/test.xcresult \
+            -retry-tests-on-failure -test-iterations 2 \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee build/xcodebuild.log | grep -E "error:|warning: .*Yovamo|Test Suite|Test case|passed|failed|\*\* (BUILD|TEST)" || true
+          grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" build/xcodebuild.log
+
+      # Oberflächentests (YovamoUITests, seit 16.12.2026) legen Bilder je Schritt an (XCTAttachment „keepAlways“).
+      # Sie landen im Zweig ablauf-bilder-<zweig> (z. B. ablauf-bilder-iphone-chat), damit Threads sie ohne Artefakt sehen.
+      - name: Bilder der Oberflächentests
+        if: always() && steps.art.outputs.oberflaeche == '1'
+        continue-on-error: true
+        run: |
+          [ -d build/test.xcresult ] || { echo "kein Testergebnis"; exit 0; }
+          rm -rf build/ablauf-roh build/bilder-ablauf; mkdir -p build/ablauf-roh build/bilder-ablauf
+          xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/ablauf-roh || exit 0
+          python3 -c '
+          import json, os, shutil, re
+          r = "build/ablauf-roh"; z = "build/bilder-ablauf"
+          for t in json.load(open(os.path.join(r, "manifest.json"))):
+              for a in t.get("attachments", []):
+                  n = a.get("suggestedHumanReadableName") or a["exportedFileName"]
+                  n = re.sub(r"_\d+_[0-9A-F-]{36}", "", n)
+                  shutil.copy(os.path.join(r, a["exportedFileName"]), os.path.join(z, n))
+          '
+          # Fehlermeldungen der Tests lesbar daneben
+          grep -iE "error:|Test case .*(passed|failed)" build/xcodebuild.log > build/bilder-ablauf/ERGEBNIS.txt || true
+          ls build/bilder-ablauf | head -100
+
+      - name: Ablauf-Bilder in Zweig
+        if: always() && steps.art.outputs.oberflaeche == '1'
+        continue-on-error: true
+        working-directory: apple/build/bilder-ablauf
+        run: |
+          [ "$(ls | wc -l)" -gt 0 ] || exit 0
+          Z="ablauf-bilder-$(echo "$GITHUB_REF_NAME" | tr '/' '-')"
+          echo "${{ github.sha }}" > STAND.txt
+          git init -q -b "$Z"
+          git config user.name "iPhone-App Action"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Ablauf-Bilder zu ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$Z" && echo "Zweig $Z"
+
+      - name: Grün → in main zusammenführen (nur Thread-Zweige mit [main])
+        if: startsWith(github.ref, 'refs/heads/iphone/') && steps.art.outputs.zusammenfuehren == '1'
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
@@ -263,6 +318,7 @@ jobs:
           path: |
             apple/build/bilder
             apple/build/uebersetzen.log
+            apple/build/unit.log
             apple/build/xcodebuild.log
             apple/build/release.log
           if-no-files-found: ignore
