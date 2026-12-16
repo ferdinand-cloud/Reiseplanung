@@ -27,7 +27,13 @@ final class ChatAblaufTests: XCTestCase {
     }
 
     /// Eingabefeld des Chats (mehrzeiliges TextField = Textansicht); gezielte Abfrage statt „alle Elemente“ (Zeitüberschreitung)
-    @MainActor private var eingabe: XCUIElement { app.descendants(matching: .any).matching(identifier: "chat-eingabe").firstMatch }
+    /// Nur Textfelder prüfen (erst Typ, dann Kennung): eine Kennungs-Abfrage über ALLE Elemente warf im großen Verlauf
+    /// in XCTest selbst eine Ausnahme („Lost connection“, Absturzbericht 16.12.2026 10:43: _fetchSimpleValueForKey)
+    @MainActor private var eingabe: XCUIElement {
+        let typen = [XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue]
+        return app.descendants(matching: .any)
+            .matching(NSPredicate(format: "elementType IN %@ AND identifier == %@", typen, "chat-eingabe")).firstMatch
+    }
 
     /// Zurückwischen vom linken Rand (wie der Daumen am iPhone)
     @MainActor private func randWischen() {
