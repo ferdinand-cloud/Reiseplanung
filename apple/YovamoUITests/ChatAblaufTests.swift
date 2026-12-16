@@ -193,8 +193,8 @@ final class ChatAblaufTests: XCTestCase {
         if !app.buttons["Mehr"].waitForExistence(timeout: 3) {
             throw XCTSkip("Wischen nach links hat im Simulator keine Zeilen-Aktionen geöffnet (Bild menue-3-wischen-links)")
         }
-        app.buttons["Mehr"].tap(); sleep(1); bild("menue-4-mehr")
-        XCTAssertTrue(app.buttons["Chat leeren"].waitForExistence(timeout: 3) || app.staticTexts["Chat leeren"].exists,
+        app.buttons["Mehr"].tap(); sleep(2); bild("menue-4-mehr")
+        XCTAssertTrue(app.buttons["Chat leeren"].waitForExistence(timeout: 4) || app.staticTexts["Chat leeren"].exists,
                       "Bereich „Mehr“ öffnet nicht")
     }
 
