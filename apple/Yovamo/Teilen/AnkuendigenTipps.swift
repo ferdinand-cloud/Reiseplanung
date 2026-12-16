@@ -33,18 +33,23 @@ struct TippsSeite: View {
     @State private var chat: String?
     private var m: AnkuendigenModell { .shared }
 
+    /// Tavi im Kopf der Tipps (Web 28-tavi-bereiche.js, docs/funktionen/08 Nr. 1)
+    private var tavi: TaviKontext {
+        let t = m.tipps(fuer: pid).filter { $0.stand != "h" }
+        return .tipps(ziel: m.ankuendigung(pid)?.ziel ?? "", id: pid, anzahl: t.count, personen: Set(t.map(\.von)).count)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             BereichKopf(titel: "Tipps · " + (m.ankuendigung(pid)?.ziel ?? "")) {
-                // Fotos-Thread: Tavi im Kopf der Tipps (Web 28-tavi-bereiche.js, docs/funktionen/08 Nr. 1)
-                let t = m.tipps(fuer: pid).filter { $0.stand != "h" }
-                TaviKnopf(kontext: .tipps(ziel: m.ankuendigung(pid)?.ziel ?? "", id: pid, anzahl: t.count,
-                                          personen: Set(t.map(\.von)).count))
+                TaviKnopf(kontext: tavi, mitBlase: false)
             }
             if let x = m.ankuendigung(pid) { inhalt(x) } else {
                 ContentUnavailableView("Diese Ankündigung gibt es nicht mehr.", systemImage: "airplane")
             }
         }
+        // Tavi-Hinweis als Blase statt Popover (FALLEN 4, wie Planer-Thread)
+        .overlay(alignment: .topTrailing) { TaviHinweisBlase(kontext: tavi).padding(.top, 56) }
         .bereich()
         .sheet(item: $bearbeiten) { r in AnkuendigenBlatt(reise: r, bearbeiten: pid) }
         .fullScreenCover(item: Binding(get: { chat.map(ChatZielId.init) }, set: { chat = $0?.id })) { z in ReisechatVollbild(cid: z.id) }

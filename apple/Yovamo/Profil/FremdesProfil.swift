@@ -87,6 +87,10 @@ struct FremdesProfil: View {
             .padding(.bottom, 24)
         }
         .background(Farbe.grund)
+        // Tavi-Hinweis unter dem Kopf statt Popover am Toolbar-Knopf (iOS 26: Popover sitzt falsch und sperrt Zurück, FALLEN 4)
+        .overlay(alignment: .topTrailing) {
+            if uid != ich && p?.geloescht != true { TaviHinweisBlase(kontext: .profil(p?.name ?? "", creator: p?.creator ?? false)) }
+        }
         // wie die Web-App ohne Titel: Name steht im Kopf
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -95,7 +99,7 @@ struct FremdesProfil: View {
             if uid != ich && p?.geloescht != true {
                 // Tavi im Kopf des fremden Profils (Web 28-tavi-bereiche.js, docs/funktionen/08 Nr. 1)
                 ToolbarItem(placement: .topBarTrailing) {
-                    TaviKnopf(kontext: .profil(p?.name ?? "", creator: p?.creator ?? false))
+                    TaviKnopf(kontext: .profil(p?.name ?? "", creator: p?.creator ?? false), mitBlase: false)
                 }
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
