@@ -49,7 +49,7 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | | Punkt | Web-App-Vorbild | Zuständig |
 |---|---|---|---|
 | [ ] | Push-Mitteilungen (APNs/FCM) – braucht bezahltes Apple-Konto | 08g-push | Haupt + Chat |
-| [x] | Alte Reise nachtragen ✓ (12d48a1f), Fotos zuordnen, Orte schnell bewerten ✓ d3bcd94f (Checkliste, Orte je Stadt, Orte nachtragen; Städte/Zeit ändern und Datei-Import vorerst nur Web) | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil – gebaut f84cd006, Reiseseite 94b8f27e) |
+| [x] | Alte Reise nachtragen ✓ (12d48a1f), Fotos zuordnen, Orte schnell bewerten ✓ d3bcd94f (Checkliste, Orte je Stadt, Orte nachtragen; Datei-Import und Städte/Zeit ändern seit 14./16.12. auch iPhone) | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil – gebaut f84cd006, Reiseseite 94b8f27e) |
 | [x] | Tagesrückblick mit animierter Route ✓ 66d34b2d | 19-start-rueckblick | Wunschliste/Rückblick |
 | [x] | PDF-Export der Reise ✓ Rueckblick/ReisePDF.swift (dazu Reise-Rückblick + Reise-Story) | 05-export-offline | Wunschliste/Rückblick |
 | [x] | Offline-Paket (Karte; ÖPNV-Linien bleiben online) | 05, offline-modus | Haupt |
@@ -211,3 +211,4 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Gemerkt-Zeile: Entfernung erst unter 200 km, keine Gruppen, Symbol im Kreis | `wishRow` (`wdist`, `grpNames`, `.wi .ico`) | angeglichen |
 | [x] | Nachgetragene Reise: Kopfzeile „Nachgetragen“ · Karte · Sichtbarkeit fehlte, Tavi als Funkeln | `rnp-meta`, `TAVI_IMG` | angeglichen (ReiseSeite) |
 | [x] | Tagesplan: Uhrzeit am Platzhalter nicht fett | `<b>19:30</b> · Platzhalter` | angeglichen |
+| [x] | Nachgetragene Reise: „Genaue Zeit“ und „Städte ergänzen“ zeigten nur „geht in der Web-App“ | `rnpEdit`/`rnpEditSave` | Kern `.nachtragZeit`/`.nachtragBearbeiten` (+Tests), `NachtragenBlatt(bearbeiten:)` |
