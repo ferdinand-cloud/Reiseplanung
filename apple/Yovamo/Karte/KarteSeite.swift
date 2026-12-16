@@ -1351,6 +1351,10 @@ private struct KartenNavigation: ViewModifier {
                 Text("Liegt am Weg – gemerkt in dieser Reise.")
             }
             .onChange(of: n.ziel) { _, z in seite.navAngefordert(z) }
+            .onAppear {
+                let m = seite.reiseModell
+                n.meidenFuer = { id in m.reise.flatMap { r in r.tag(von: id).map { r.wegOptionen(tag: $0, nach: id).meiden } } ?? "" }
+            }
             .onChange(of: n.weg) { seite.navKamera() }
             .onChange(of: n.start) { if n.laeuft { seite.navKamera() } }
             .onChange(of: n.laeuft) { seite.navKamera() }

@@ -25,6 +25,8 @@ final class NavigationModell {
 
     /// Vorschau offen für dieses Ziel
     var ziel: Ziel?
+    /// Auto: Mautstraßen/Autobahnen meiden je Ziel-Ort (Routenoptionen der Etappe, Web carAvoid(N.pref)); setzt die Karte
+    @ObservationIgnored var meidenFuer: ((String) -> String)?
     var art: Navigation.Art = .zuFuss
     /// ÖPNV gewählt (Web navPvModes „oepnv“): Verbindungen von Transitous statt Weg
     private(set) var oepnv = false
@@ -190,7 +192,9 @@ final class NavigationModell {
     }
 
     /// Valhalla, sonst OSRM (Web navRoutes)
-    private func holen(_ a: Navigation.Art, punkte: [Lage], optionen: Navigation.Optionen, meiden: String = "") async -> [Navigation.Weg] {
+    private func holen(_ a: Navigation.Art, punkte: [Lage], optionen: Navigation.Optionen, meiden m: String? = nil) async -> [Navigation.Weg] {
+        // ohne Angabe: Routenoptionen der Etappe zum aktuellen Ziel (nur Auto)
+        let meiden = m ?? (a == .auto ? ziel.flatMap { z in meidenFuer?(z.id) } ?? "" : "")
         if Date() >= pauseBis, let u = Navigation.valhallaAdresse(art: a, punkte: punkte, optionen: optionen, meiden: meiden) {
             await abstand()
             if let d = await abrufen(u, zeit: 7) {
