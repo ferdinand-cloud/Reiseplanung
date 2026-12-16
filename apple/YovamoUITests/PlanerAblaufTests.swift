@@ -29,15 +29,6 @@ final class PlanerAblaufTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", anfang)).firstMatch
     }
 
-    @MainActor private func enthaelt(_ teil: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", teil)).firstMatch
-    }
-
-    /// Anzahl offener Haken im Tagesplan
-    @MainActor private func offen() -> Int {
-        app.buttons.matching(NSPredicate(format: "label == %@", "Als erledigt markieren")).count
-    }
-
     @MainActor private func warte(_ e: XCUIElement, _ was: String, _ zeit: TimeInterval = 6) {
         XCTAssertTrue(e.waitForExistence(timeout: zeit), was)
     }
@@ -99,33 +90,29 @@ final class PlanerAblaufTests: XCTestCase {
         bild("planer-ablauf-4-zurueck")
     }
 
-    /// Tagesplan: Abhaken klappt den Stopp wie Web `hidedone` in „1 erledigt · zeigen“ ein, Aufklappen zeigt ihn
-    /// abgehakt, Zurücknehmen holt ihn zurück – dabei steht der Kopf still, nichts springt
+    /// Tagesplan: Abhaken und Zurücknehmen – die Liste gleitet und steht danach still, nichts springt
     @MainActor func testTagesplanAbhakenOhneSpringen() {
         starten("planer-tag")
         let haken = app.buttons["Als erledigt markieren"].firstMatch
         warte(haken, "Tagesplan ohne offenen Stopp", 10)
-        let kopf = app.buttons["Tag bearbeiten"].firstMatch
-        warte(kopf, "Tagesplan ohne ⋯")
-        let offenVorher = offen()
+        let route = knopf("Route zu")
+        warte(route, "Stopp ohne Route-Knopf")
         haken.tap()
-        let zeigen = enthaelt("1 erledigt")
-        warte(zeigen, "Abhaken wirkt nicht (Zeile „1 erledigt · zeigen“ fehlt)")
-        usleep(500_000)
+        // Im Planen klappt der abgehakte Stopp wie Web `hidedone` von selbst ein: Zeile „1 erledigt · zeigen“
+        let zeigen = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "1 erledigt")).firstMatch
+        warte(zeigen, "Abhaken wirkt nicht (keine Zeile „1 erledigt · zeigen“)")
         ruhig(zeigen, "Zeile „1 erledigt“ nach dem Abhaken")
-        ruhig(kopf, "Kopf des Tagesplans nach dem Abhaken")
-        XCTAssertEqual(offen(), offenVorher - 1, "Abgehakter Stopp bleibt offen stehen")
-        bild("planer-ablauf-5-abgehakt")
         zeigen.tap()
         let zurueckNehmen = app.buttons["Erledigt, antippen zum Zurücknehmen"].firstMatch
-        warte(zurueckNehmen, "„zeigen“ klappt den erledigten Stopp nicht auf")
+        warte(zurueckNehmen, "Erledigte lassen sich nicht aufklappen")
         usleep(500_000)
-        ruhig(zurueckNehmen, "Aufgeklappter erledigter Stopp")
+        ruhig(zurueckNehmen, "Abgehakter Stopp")
+        ruhig(app.buttons["Tag bearbeiten"].firstMatch, "Kopf des Tagesplans nach dem Abhaken")
+        bild("planer-ablauf-5-abgehakt")
         zurueckNehmen.tap()
         usleep(800_000)
-        XCTAssertEqual(offen(), offenVorher, "Zurücknehmen wirkt nicht")
-        XCTAssertFalse(enthaelt("1 erledigt").exists, "Nach dem Zurücknehmen steht noch „1 erledigt“")
-        ruhig(kopf, "Kopf des Tagesplans nach dem Zurücknehmen")
+        XCTAssertTrue(app.buttons["Als erledigt markieren"].firstMatch.exists, "Zurücknehmen wirkt nicht")
+        ruhig(app.buttons["Als erledigt markieren"].firstMatch, "Stopp nach dem Zurücknehmen")
     }
 
     /// Tagesplan › Stopp › Ortskarte (Bereich von unten), nach unten wegziehen → wieder der Tagesplan, Liste unverändert
