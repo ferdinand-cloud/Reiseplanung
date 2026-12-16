@@ -16,6 +16,8 @@ karte-ebenen
 karte-welt
 karte-orte
 karte-tavi
+karte-vorschlaege
+karte-wegpunkte
 
 # Planer und Tagesplan
 planer-reise

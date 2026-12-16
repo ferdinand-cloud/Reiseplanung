@@ -1283,6 +1283,12 @@ extension KarteSeite {
                 case "gemerkt": bereich = .gemerkt
                 case "plan": bereich = .plan
                 case "kompakt": planOffen = true
+                case "vorschlaege", "wegpunkte":
+                    // Etappen-Details (Stern/Wegpunkte) an der ersten Etappe des Tages
+                    if let t = tag, let w = vorschau.kartenWege(tag: t, beobachter: false).first {
+                        if vorschauStart == "vorschlaege" { WegVorschlaegeWahl.shared.weg = .init(tag: t, weg: w) }
+                        else { WegpunkteWahl.shared.etappe = .init(tag: t, von: w.von, nach: w.nach, art: w.art) }
+                    }
                 case "welt": welt = true
                 default: break
                 }
