@@ -176,7 +176,7 @@ struct ReiseEinstellungen: View {
             Button("Löschen", role: .destructive) { reiseAendern(.loeschen, modell, frage: $frage, meldung: $meldung) }
             Button("Abbrechen", role: .cancel) {}
         } message: {
-            Text("Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil der Web-App) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.")
+            Text("Die Reise kommt unter „Gelöschte Reisen“ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.")
         }
         .alert("Für alle sichtbar?", isPresented: $alleFragen) {
             Button("Abbrechen", role: .cancel) {}

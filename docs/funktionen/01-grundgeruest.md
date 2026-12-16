@@ -123,8 +123,8 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 | --- | --- | --- | --- | --- |
 | Foto löschen | „Das Foto wird aus der Reise entfernt, auch für alle Mitreisenden.“ | Löschen | `14-wege-orte.js` CONFIRM.phdel · C | ✅ confirmationDialog (prüfen je Stelle) |
 | Kommentar löschen | – | Löschen | CONFIRM.cmdel · C | ✅ |
-| Reise löschen | „… kommt unter ‚Gelöschte Reisen‘ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.“ | Löschen | CONFIRM.deltrip/pfdel · C | ⚠️ Text prüfen (`ReiseEinstellungen.swift`) |
-| Endgültig löschen | „… dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.“ | Endgültig löschen | CONFIRM.trippurge · C | ❌ (Gelöschte Reisen, siehe 06) |
+| Reise löschen | „… kommt unter ‚Gelöschte Reisen‘ (unten im Profil) und kann dort wiederhergestellt werden. Bei gemeinsamen Reisen verschwindet sie auch für alle Mitreisenden und Beobachter.“ | Löschen | CONFIRM.deltrip/pfdel · C | ✅ gleicher Text (`ReiseEinstellungen.swift`, 16.12. „unten im Profil“ statt „… der Web-App“, Gelöschte Reisen gibt es jetzt auch im iPhone-Profil) |
+| Endgültig löschen | „… dauerhaft entfernt – auch für alle Mitreisenden. Das kann nicht rückgängig gemacht werden.“ | Endgültig löschen | CONFIRM.trippurge · C | ✅ `Reisen/GeloeschteReisen.swift` (gleicher Text, rot, Rückfrage) |
 | Einladung zurückziehen | – | Zurückziehen | CONFIRM.minvdel · C | prüfen |
 | Gruppe löschen | „Die Gruppe wird entfernt. Deine Freunde bleiben, wie sie sind.“ | Gruppe löschen | CONFIRM.fgdel · C | prüfen |
 | Ort löschen | „„Name“ wird aus der Reise entfernt.“ | Löschen | `18` moredel · C | ✅ |
