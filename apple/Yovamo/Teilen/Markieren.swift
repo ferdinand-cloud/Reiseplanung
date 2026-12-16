@@ -313,7 +313,7 @@ struct AufDiesemFoto: View {
             }
             .navigationTitle("Auf diesem Foto")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
             .profilZiele(uid: ich)
         }
         .untenMeldung(Binding(get: { m.meldung }, set: { m.meldung = $0 }))
@@ -377,7 +377,7 @@ struct MarkierenWahl: View {
             .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen")
             .navigationTitle("Personen markieren")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
             .safeAreaInset(edge: .bottom) {
                 HauptAktion(titel: gewaehlt.isEmpty ? "Fertig" : "Fertig · \(gewaehlt.count) markiert") { schliessen() }
             }
@@ -512,7 +512,7 @@ struct MitMirEintrag: View {
             }
             .navigationTitle(x.istStory ? "Story mit dir" : "Foto mit dir")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
         }
         .presentationDetents([.large])
         .fullScreenCover(item: $ansehen) { o in StoryAnsicht(stapel: o.stapel, aktuell: o.start) }

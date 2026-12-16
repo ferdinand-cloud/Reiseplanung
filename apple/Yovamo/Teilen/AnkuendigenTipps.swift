@@ -168,7 +168,9 @@ struct TippsSeite: View {
                 default:
                     Button { setzen(t, "m") } label: { Label(t.istText ? "Behalten" : "Merken", systemImage: "bookmark") }
                         .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+                        .lineLimit(1).fixedSize()   // brach als „Mer ken“ ohne Symbol um (Abgleich 16.12.)
                     Button("Ausblenden") { setzen(t, "h") }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Farbe.text)
+                        .lineLimit(1).fixedSize()
                 }
                 if FreundeModell.shared.kreis.freunde.contains(t.von) {
                     Button {
