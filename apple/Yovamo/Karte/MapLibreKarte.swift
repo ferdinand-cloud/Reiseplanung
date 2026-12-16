@@ -241,6 +241,9 @@ struct MapLibreKarte: UIViewRepresentable {
 
     final class Koordinator: NSObject {
         var eltern: MapLibreKarte?
+        /// „3D beim Hineinzoomen“ (Web v3d/v3dMoveEnd, Fotos/Profil-Thread): letzte Bewegung war ein Zoom mit den Fingern, schon einmal gekippt
+        var zoomGeste = false
+        var dreiDFertig = false
         private var stilFertig = false
         private let linien = LinienkarteEbene()
         private var oepnvGezeigt: Bool?
@@ -626,6 +629,31 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
         let gekippt: MLNOrnamentVisibility = mapView.camera.pitch > 1 ? .visible : .adaptive
         if mapView.compassView.compassVisibility != gekippt { mapView.compassView.compassVisibility = gekippt }
         eltern?.kameraFertig()
+        dreiDBeimZoomen(mapView)
+    }
+
+    func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+        zoomGeste = !reason.intersection([.gesturePinch, .gestureZoomIn, .gestureOneFingerZoom]).isEmpty
+    }
+
+    /// Wie Web v3dMoveEnd: ab Zoom 15 kippt die Karte nach einem Finger-Zoom einmal weich (Gebäude), unter 13,5 wieder flach.
+    /// Aus bei Einstellung „3D beim Hineinzoomen“ aus, 3D-Sperre im Kartenmenü oder laufender Navigation.
+    private func dreiDBeimZoomen(_ m: MLNMapView) {
+        let z = m.zoomLevel, geste = zoomGeste
+        zoomGeste = false
+        if z < 14.5 { dreiDFertig = false }
+        guard geste, KartenEinstellung.dreiDZoom, eltern?.kippenAus != true, !NavigationModell.shared.laeuft else { return }
+        let pitch = m.camera.pitch
+        let neu: CGFloat? = z < 13.5 && pitch > 1 ? 0 : (!dreiDFertig && z >= 15 && pitch < 5 ? 50 : nil)
+        guard let neu else { return }
+        if neu > 0 { dreiDFertig = true }
+        // nicht direkt im Ereignis bewegen (Web: easeTo in moveend stört die Gesten)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak m] in
+            guard let m else { return }
+            let c = m.camera
+            c.pitch = neu
+            m.setCamera(c, withDuration: neu > 0 ? 0.6 : 0.4, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+        }
     }
 
     func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
