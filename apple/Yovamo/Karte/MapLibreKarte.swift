@@ -44,6 +44,8 @@ nonisolated struct KartenInhalt: Equatable, Sendable {
         let farbe: UInt32
         let erledigt: Bool
         let lage: Koord
+        /// Name neben dem Punkt (Web mkLbl: nah herangezoomt oder gewählt)
+        var name = ""
     }
     var stopps: [Stopp] = []
     var punkte: [Punkt] = []
@@ -473,6 +475,7 @@ struct MapLibreKarte: UIViewRepresentable {
             static let punktKreis = "yv-punkt-kreis"
             static let stoppZahl = "yv-stopp-zahl"
             static let stoppName = "yv-stopp-name"
+            static let punktName = "yv-punkt-name"
             static let wegVoll = "yv-weg-voll"
             static let wegStrich = "yv-weg-strich"
             static let fahrtRand = "yv-fahrt-rand"
@@ -548,9 +551,14 @@ struct MapLibreKarte: UIViewRepresentable {
             zahl.textOpacity = kreis.circleOpacity
             stil.addLayer(zahl)
 
-            // Name neben dem Stopp wie Web mkLbl (13-kartenpunkte): nah herangezoomt alle (ohne Überlappung),
-            // der gewählte immer und kräftig
-            let name = MLNSymbolStyleLayer(identifier: Ebene.stoppName, source: sq)
+            // Namen neben Stopps und weiteren Orten wie Web mkLbl (13-kartenpunkte): nah herangezoomt alle
+            // (ohne Überlappung, Stopps zuerst), der gewählte immer
+            Self.namenEbene(stil, id: Ebene.punktName, quelle: pq, vorrang: 2, abstand: 0.9)
+            Self.namenEbene(stil, id: Ebene.stoppName, quelle: sq, vorrang: 1, abstand: 1.6)
+        }
+
+        static func namenEbene(_ stil: MLNStyle, id: String, quelle: MLNSource, vorrang: Int, abstand: CGFloat) {
+            let name = MLNSymbolStyleLayer(identifier: id, source: quelle)
             name.text = NSExpression(mglJSONObject: ["get", "name"])
             name.textFontNames = NSExpression(forConstantValue: ["Noto Sans Bold"])
             // unter Zoom 15 nur der gewählte (Größe 0 = keine Kollisionsbox); Zoom muss außen stehen
@@ -560,10 +568,10 @@ struct MapLibreKarte: UIViewRepresentable {
             name.textHaloColor = NSExpression(forConstantValue: UIColor.white.withAlphaComponent(0.92))
             name.textHaloWidth = NSExpression(forConstantValue: 2)
             name.textAnchor = NSExpression(forConstantValue: "left")
-            name.textOffset = NSExpression(forConstantValue: NSValue(cgVector: CGVector(dx: 1.6, dy: 0)))
+            name.textOffset = NSExpression(forConstantValue: NSValue(cgVector: CGVector(dx: abstand, dy: 0)))
             name.textOptional = NSExpression(forConstantValue: true)
             // text-allow-overlap ist nicht datengesteuert: der gewählte bekommt stattdessen Vorrang beim Platzieren
-            name.symbolSortKey = NSExpression(mglJSONObject: ["case", ["get", "gewaehlt"], 0, 1])
+            name.symbolSortKey = NSExpression(mglJSONObject: ["case", ["get", "gewaehlt"], 0, vorrang])
             name.textOpacity = NSExpression(mglJSONObject: ["case", ["get", "gewaehlt"], 1, ["get", "erledigt"], 0.55, 0.9])
             stil.addLayer(name)
         }
@@ -589,7 +597,8 @@ struct MapLibreKarte: UIViewRepresentable {
             form(i.punkte.map { p in
                 ["type": "Feature",
                  "geometry": ["type": "Point", "coordinates": [p.lage.laenge, p.lage.breite]],
-                 "properties": ["id": p.id, "farbe": hex(p.farbe), "erledigt": p.erledigt, "gewaehlt": p.id == i.gewaehlt]]
+                 "properties": ["id": p.id, "farbe": hex(p.farbe), "erledigt": p.erledigt, "gewaehlt": p.id == i.gewaehlt,
+                                "name": String(p.name.prefix(26))]]
             })
         }
 
