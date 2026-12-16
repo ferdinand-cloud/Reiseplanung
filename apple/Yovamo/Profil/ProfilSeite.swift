@@ -10,7 +10,7 @@ struct ProfilSeite: View {
     let uid: String
     let reisen: ReisenModell
     @Environment(KontoModell.self) private var konto
-    @State private var reiter: ProfilReiter = .reisen
+    @State private var reiter: ProfilReiter
     @State private var beitraege = BeitraegeModell()
     @State private var welt = WeltModell()
     @State private var pfad = NavigationPath()
@@ -19,6 +19,13 @@ struct ProfilSeite: View {
     @State private var nachtragen = false
     @State private var highlightNeu = false
     private var freunde: FreundeModell { FreundeModell.shared }
+
+    /// startReiter: nur für Vorschau-Bilder (sonst „Reisen“ wie pfoTab der Web-App)
+    init(uid: String, reisen: ReisenModell, startReiter: ProfilReiter = .reisen) {
+        self.uid = uid
+        self.reisen = reisen
+        _reiter = State(initialValue: startReiter)
+    }
 
     /// Navigationsleiste: links „+“ (Neue Reise, Reise nachtragen, Story, Highlight), rechts Mitteilungen und Einstellungen
     @ToolbarContentBuilder
