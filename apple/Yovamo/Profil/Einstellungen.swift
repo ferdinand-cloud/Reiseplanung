@@ -205,10 +205,27 @@ struct MitteilungenEinstellungen: View {
                 Text("Handy = Hinweis in der App. Tippe auf eine Art, um sie zu ändern. Unter „Mitteilungen“ im Profil steht alles weiterhin.")
             }
             .id(stand)
+            // Web „Stummgeschaltet“ (#ntMuted): stumme Chats mit „Wieder an“ (ntunmute)
+            Section {
+                let chats = ChatModell.shared
+                let stumme = chats.chats.filter { chats.stumm($0) }
+                if stumme.isEmpty {
+                    EinstellungsZeile(titel: "Keine stummen Chats", symbol: "bell.slash", unter: "Stumm schaltest du im Chat über den Namen oben")
+                }
+                ForEach(stumme, id: \.id) { c in
+                    HStack(spacing: 10) {
+                        EinstellungsZeile(titel: chats.titel(c, reisen: []), symbol: c.gruppe ? "person.3" : "person", unter: "Chat stumm")
+                        Spacer(minLength: 4)
+                        Button("Wieder an") { withAnimation(.snappy) { chats.stummSchalten(c) } }
+                            .buttonStyle(.glass)
+                            .controlSize(.small)
+                    }
+                }
+            } header: {
+                Text("Stummgeschaltet")
+            }
             Section {
                 NavigationLink(value: MitteilungenZiel()) { EinstellungsZeile(titel: "Alle Mitteilungen", symbol: "bell") }
-            } footer: {
-                Text("Stumm schaltest du einen Chat im Chat über den Namen oben.")
             }
             Section {
                 EinstellungsZeile(titel: "Reise-Erinnerungen", symbol: "calendar", unter: "Noch nicht verfügbar")
