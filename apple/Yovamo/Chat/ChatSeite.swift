@@ -15,6 +15,7 @@ struct ChatSeite: View {
     @State private var auswahl = false
     @State private var gewaehlt = Set<String>()
     @State private var zuletzt: (ChatZiel, Date)?
+    @MainActor private static var wiederhergestellt = false
     /// erneutes Antippen des Reiters „Chats“ (Haupt-Thread): Suche und Auswahl schließen (Stapel nimmt Apple selbst zurück)
     @Environment(\.reiterNochmal) private var reiterNochmal
 
@@ -91,6 +92,16 @@ struct ChatSeite: View {
         .task(id: uid) {
             modell.starten(uid: uid)
             Sicherheit.shared.starten(uid: uid)
+        }
+        // Nach kurzer Pause (unter 5 Std., Web rp-last „Chats samt offenem Gespräch“): das zuletzt offene Gespräch
+        // EINMAL als Startzustand des Stapels setzen (ohne Bewegung) – nie nach einem Zurück erneut öffnen
+        .onChange(of: modell.chats.isEmpty, initial: true) { _, leer in
+            guard !leer, !Self.wiederhergestellt else { return }
+            Self.wiederhergestellt = true
+            guard let l = LetzteLage.beimStart, l.reiter == "chats", let cid = l.chat, modell.chat(cid) != nil, pfad.isEmpty else { return }
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { pfad.append(ChatZiel.chat(cid)) }
         }
         .onChange(of: reiterNochmal) {
             withAnimation(.smooth(duration: 0.3)) { suche = ""; auswahl = false; gewaehlt = [] }
@@ -175,6 +186,16 @@ struct ChatListe: View {
             }
         }
         // Reiter „Chats“ erneut antippen: Filter zurück auf „Alle“
+        // Nach kurzer Pause (unter 5 Std., Web rp-last „Chats samt offenem Gespräch“): das zuletzt offene Gespräch
+        // EINMAL als Startzustand des Stapels setzen (ohne Bewegung) – nie nach einem Zurück erneut öffnen
+        .onChange(of: modell.chats.isEmpty, initial: true) { _, leer in
+            guard !leer, !Self.wiederhergestellt else { return }
+            Self.wiederhergestellt = true
+            guard let l = LetzteLage.beimStart, l.reiter == "chats", let cid = l.chat, modell.chat(cid) != nil, pfad.isEmpty else { return }
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { pfad.append(ChatZiel.chat(cid)) }
+        }
         .onChange(of: reiterNochmal) { withAnimation(.smooth(duration: 0.3)) { filter = .alle } }
         .sheet(item: $mehr) { c in
             ChatMehrBlatt(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen)) { wahl in
