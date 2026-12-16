@@ -396,6 +396,7 @@ struct NachrichtTreffer: View {
                     .font(.subheadline).foregroundStyle(Farbe.leise).lineLimit(2)
             }
         }
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 52 + 14 }
     }
 }
 
@@ -470,6 +471,9 @@ struct ChatZeile: View {
                 }
             }
         }
+        // Trennstrich immer ab dem Namen: sonst richtet iOS ihn am ersten Text der Zeile aus – bei Bildern ohne Foto
+        // sind das die Initialen im Kreis (Strich lang), bei Fotos der Name (kurz) (Ferdinand 16.12.2026, FALLEN 11)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 54 + 12 }
         .contentShape(Rectangle())
     }
 }

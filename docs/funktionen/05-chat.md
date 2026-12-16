@@ -49,7 +49,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Tag-Karte | Stopps antippen, **Tag übernehmen** | `08` · chdystop/chdytake · C | ✅ **Tag übernehmen** (`TagUebernehmenBlatt`: Reise + Tag wählen, alle eigenen offenen Reisen statt nur der aktuellen); Stopp antippen = Ortskarte ✅; Gruppen-Karte (`gn`): **Gruppe übernehmen** ✅ (`GruppeUebernehmenBlatt`, chGrpTake: vorhandene Orte bekommen die Gruppe, fehlende in die Wunschliste) |
 | Foto/Album | Vollbild wie Apple Fotos (wischen, nach unten schließen); Foto einer Reise zuordnen | `08` · chalv · C | ✅ `ChatMedien` |
 | Sprachnachricht | abspielen, Stelle wählen; Aufnahme: halten/verwerfen | `08` · chvoplay/chvoseek/vrdel · C | ✅ |
-| Sprachnachricht läuft, Chat verlassen | Web: stoppt beim Verlassen (vpStop in chCloseConv) | `08` · C | ✅ läuft weiter, **Leiste oben** (Glas): Pause/Weiter · Bild mit Mikrofon + Name · ×; Tipp öffnet den Chat, Fortschrittslinie (`SprachLeiste`, Ferdinand 14.12.2026, Vorbild WhatsApp) |
+| Sprachnachricht läuft, Chat verlassen | Web: stoppt beim Verlassen (vpStop in chCloseConv) | `08` · C | ✅ läuft weiter, **Leiste oben** (Glas, erscheint seit 16.12. wirklich – vorher nie, Fehlerprotokoll): Pause/Weiter · Bild mit Mikrofon + Name · ×; Tipp öffnet den Chat, Fortschrittslinie (`SprachLeiste`, Ferdinand 14.12.2026, Vorbild WhatsApp) |
 | Abstimmung | Antwort wählen (Mehrfach optional), Stimmen ansehen, Beenden (Ersteller, Rückfrage) | `08` · chvote/chpollwho/chpollend · T | ✅ |
 | Reise-Karte | Ansehen bzw. Einladung **Annehmen/Ablehnen** | `08j` · chtrip · C | ✅ Knopf Öffnen/Einladung ansehen/Ansehen: Einladung annehmen/ablehnen (`ReiseEinladung`), Momentaufnahme (`ReiseMomentBlatt`), eigene Reise öffnen |
 | Kontakt-Karte | Profil ansehen | `08j` · chct · C | ✅ |
@@ -84,7 +84,7 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 
 ## 5.5 Chat-Info (Seite von rechts)
 
-**Aufbau:** oben weich unscharf das Profilbild, Bild + Name mittig, vier Kreise **Suchen · Profil** (bzw. **Gruppe**) **· Orte-Karte · Stumm** · Inseln **Fotos · Orte · Links · Tage** (je Anzahl → Seite „Geteilt“ mit Reitern; Tag antippen springt zur Nachricht) · **Gemeinsame Reisen** · **Abstimmungen** · **Chat-Design** · **Chat leeren** · **Chat löschen** (rot). Gruppen: Name ändern (Speichern), Mitglieder (antippen = Profil, × entfernen für Admin, Mitglied hinzufügen), Gruppe verlassen, Admin-Nachfolge.
+**Aufbau:** oben weich unscharf das Profilbild, Bild + Name mittig, vier Kreise **Suchen · Profil** (bzw. **Gruppe**) **· Orte-Karte · Stumm** (Reisechat: **Karte · Planer · Suchen · Stumm**, siehe Tabelle) · Inseln **Fotos · Orte · Links · Tage** (je Anzahl → Seite „Geteilt“ mit Reitern; Tag antippen springt zur Nachricht) · **Gemeinsame Reisen** · **Abstimmungen** · **Chat-Design** · **Chat leeren** · **Chat löschen** (rot). Gruppen: Name ändern (Speichern), Mitglieder (antippen = Profil, × entfernen für Admin, Mitglied hinzufügen), Gruppe verlassen, Admin-Nachfolge.
 **Suche im Chat:** Feld ersetzt den Kopf, Trefferliste (neueste zuerst), Antippen springt hin, unten „k von n“ mit Pfeilen.
 **Chat-Design (nur für mich):** Hintergrund (Farben, eigenes Foto), Blasenfarbe, Schalter, „Auf Standard zurücksetzen“.
 
@@ -94,6 +94,7 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 | Geteilt (Fotos, Orte, Links, Tage) | `08b` · chitab/chijump/chphfull · C | ✅ `ChatInfoSeiten` |
 | Orte-Karte (alle geteilten Orte auf kleiner Karte + Liste) | `08` · chPlsOpen/chplsgo · C | ✅ Chat-Info › Orte-Karte (`ChatGeteiltSeite` mit Karte) |
 | Gemeinsame Reisen, Abstimmungen | `08b` · chitrip · C | ✅ |
+| **Reisechat-Info** (Ferdinand 16.12.2026, Vorschlag A): Kreise **Karte · Planer · Suchen · Stumm** (keine Orte-Karte), Untertitel „Reisechat · Zeitraum · N Mitreisende“, Insel **Reiseseite** und während der Reise **Heute im Plan**; statt „Gemeinsame Reisen“; Liste „N Mitreisende“ | `08b` · chitripmap/chitripplan/chitrippage/chitriptoday · C | ✅ `ChatInfo` (`ReiseVomChat`: Planer/Tagesplan/Reiseseite im Chat-Stapel; Karte über `reiseAufKarte`, aus dem Reisechat-Vollbild schließt sie erst die Seite) |
 | Suche im Chat mit „k von n“ | `08b` · chsgo/chsnext/chslist/chsx · C | ✅ „Im Chat suchen“ |
 | Chat-Design | `08b` · chlooktg/chlookreset · C | ✅ |
 | Gruppe: Name, Mitglieder, entfernen, hinzufügen | `08b` · chgrpren/chgrprm · C | ✅ `ChatVerwalten` |

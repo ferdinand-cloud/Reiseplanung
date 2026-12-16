@@ -1368,3 +1368,15 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache (aus dem Ablauf, nicht im Simulator gesehen): beim abgebrochenen Übergang erscheint die Seite ein zweites Mal (Leiste/Ränder wechseln kurz); die Inhaltshöhe des `LazyVStack` wird neu geschätzt, die Scrollstelle bleibt dabei hinter dem Ende des Verlaufs stehen.
 - Lösung: steht der Verlauf in Ruhe mehr als 60 pt hinter seinem Ende, ohne Bewegung zurück ans Ende; beim zweiten `onAppear` (abgebrochenes Zurück) ans Ende, wenn er vorher unten stand. Kurzer Verlauf zählt nicht als „hinter dem Ende“.
 - Test: `testZurueckWischenAbgebrochen` (YovamoUITests/ChatAblaufTests), am iPhone prüfen.
+
+## 16.12.2026 – iPhone-App: Trennstriche in der Chat-Übersicht ungleich lang
+- Symptom (Ferdinand am iPhone, 20:42): die Striche zwischen den Chats sind mal lang, mal kurz, ohne erkennbare Logik.
+- Ursache: SwiftUI beginnt den Trennstrich einer Listenzeile am ersten Text der Zeile. Bei Personen ohne Foto zeigt `PersonBild` die Initialen als Text im Kreis → Strich ab dem Kreis (lang); mit Foto ab dem Namen (kurz).
+- Lösung: `ChatZeile` und `NachrichtTreffer` setzen `.alignmentGuide(.listRowSeparatorLeading)` fest auf den Textbeginn (Bild 54 pt + 12 pt bzw. 52 + 14).
+- Test: Simulator-Bild `chat-liste`, am iPhone prüfen.
+
+## 16.12.2026 – iPhone-App: Sprachnachricht läuft nach Verlassen des Chats ohne Leiste oben
+- Symptom (Ferdinand am iPhone, 20:42): Sprachnachricht im Chat starten, Chat verlassen → keine Zeile oben (Web/WhatsApp zeigen sie).
+- Ursache: `SprachLeiste` war seit 14.12. gebaut, die Bedingung „Chat der Nachricht ist nicht mehr offen“ las aber `ChatModell.offenerChat`, das als `@ObservationIgnored` markiert war. Beim Verlassen änderte sich nur dieser Wert → die Schicht an der Wurzel zeichnete nicht neu, die Leiste kam nie.
+- Lösung: `offenerChat` beobachtet (nur bei echter Änderung setzen).
+- Test: am iPhone prüfen (Abspielen braucht echten Ton; im Simulator-Vorschauweg nicht nachstellbar).

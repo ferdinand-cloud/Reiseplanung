@@ -344,7 +344,7 @@ struct GespraechAnsicht: View {
                 }
             }
             erschienen = true
-            modell.offenerChat = cid
+            if modell.offenerChat != cid { modell.offenerChat = cid }
             // offenes Gespräch für „Dort weiter nach kurzer Pause“ merken (LetzteLage, Web rp-last)
             let id = cid
             LetzteLage.merken { $0.chat = id }

@@ -46,12 +46,15 @@ nonisolated struct ChatZielId: Identifiable { let id: String }
 struct ReisechatVollbild: View {
     let cid: String
     let fertig: () -> Void
+    @Environment(\.reiseAufKarte) private var aufKarte
 
     var body: some View {
         SeiteVonRechts { zu in
             NavigationStack {
                 GespraechAnsicht(cid: cid, modell: .shared, reisen: []) { zu() }
                     .profilZiele(uid: ChatModell.shared.ich)
+                    // Reisechat-Info › „Karte“: erst diese Seite schließen, dann die Karte an der Reise zeigen
+                    .environment(\.reiseAufKarte, aufKarte.map { weiter in { @MainActor @Sendable id, tag in zu(); weiter(id, tag) } })
                     .navigationBarBackButtonHidden()
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
