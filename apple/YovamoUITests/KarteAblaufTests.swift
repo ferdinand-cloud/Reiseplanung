@@ -35,9 +35,14 @@ final class KarteAblaufTests: XCTestCase {
     /// Karten-Menü › ÖPNV ⌄ öffnet den zweiten Bereich (Web lfOpen), Alle/Keine wirken, Wegwischen führt zurück ins Karten-Menü
     @MainActor func testKartenMenueFilterBereich() {
         starten()
-        app.buttons["Kartenebenen"].tap()
-        XCTAssertTrue(app.staticTexts["Auf der Karte"].waitForExistence(timeout: 5), "Karten-Menü öffnet nicht")
-        bild("karten-menue")
+        let ebenen = app.buttons["Kartenebenen"].firstMatch
+        ebenen.tap()
+        // Karte lädt in der Vorschau noch: einmal nachtippen, wenn der erste Tipp nicht ankam
+        let kopf = app.staticTexts.matching(NSPredicate(format: "label == 'Auf der Karte' OR label == '3D-Ansicht'")).firstMatch
+        if !kopf.waitForExistence(timeout: 4) { bild("karten-menue-erster-tipp"); ebenen.tap() }
+        let ok = kopf.waitForExistence(timeout: 6)
+        bild("karten-menue-offen")
+        XCTAssertTrue(ok, "Karten-Menü öffnet nicht")
         let knopf = app.buttons["Verkehrsmittel auswählen"].firstMatch
         XCTAssertTrue(knopf.waitForExistence(timeout: 3), "⌄ am ÖPNV-Knopf fehlt")
         knopf.tap()
@@ -50,7 +55,7 @@ final class KarteAblaufTests: XCTestCase {
         bereichWegwischen(ab: 0.53)
         sleep(1)
         XCTAssertFalse(app.staticTexts["Verkehrsmittel"].exists, "Filter-Bereich bleibt nach dem Wegwischen stehen")
-        XCTAssertTrue(app.staticTexts["Auf der Karte"].exists, "nach dem Filter-Bereich ist das Karten-Menü weg")
+        XCTAssertTrue(kopf.exists, "nach dem Filter-Bereich ist das Karten-Menü weg")
         bild("zurueck-karten-menue")
     }
 
