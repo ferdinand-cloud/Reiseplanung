@@ -156,7 +156,7 @@ struct KarteSeite: View {
                     .presentationDetents([.height(250)])
                 }
                 .sheet(item: $markiert) { p in
-                    MarkierterPunktBlatt(punkt: p, modell: modell, tag: tag) { f in plusStand = f }
+                    MarkierterPunktBlatt(punkt: p, modell: modell, tag: tag, nurAnsicht: unterwegs && !beobachter) { f in plusStand = f }
                 }
                 .sheet(isPresented: $standortOffen) {
                     StandortSetzenBlatt(modell: modell) { t in plusStand = FotoFortschritt(text: t, fertig: true) }
