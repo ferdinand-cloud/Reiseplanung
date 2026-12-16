@@ -65,7 +65,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Karte am Tag | Tag auf der Karte | `09` · lsday · C | ✅ Kartenknopf im Tag-Kopf (reiseAufKarte) |
 | Bewerten | Menü Bewertung | `09` · ratepick · C | ✅ Knopf „Bewerten“ bei „Noch nicht bewertet“ (Stufen wie RATES, schreibt `.bewertung`) |
 | Griff nach unten ziehen | Bereich von oben „Reise und Darstellung“ | `27` · fbopen/fbtab · C | ✅ als Menü oben links (Alle · Orte · Highlights · Fotos mit Zahlen, Filter „Noch nicht bewertet“; Apple-Bedienung statt Ziehen), Inhalt Kern `BesuchtUebersicht` |
-| Reise wählen | Liste mit Suche (ab 6) | `09` · lstrippick/lstrip · C | ⚠️ prüfen |
+| Reise wählen | Liste mit Suche (ab 6) | `09` · lstrippick/lstrip · C | ➖ anders: Besucht liegt im iPhone im Karten-Menü und folgt der auf der Karte gewählten Reise (Wechsel über das Reise-Menü der Karte, wie Web lstrippick auf der Karte) |
 | Stift (Ansicht) | Bearbeiten | `17` · edPen · C | ⚠️ prüfen |
 
 ## 7.5 Ziele (Orte für später, auch ohne Reise)

@@ -97,7 +97,7 @@ struct ProfilSeite: View {
             .profilZiele(uid: uid, beitraege: beitraege.beitraege)
             .einstellungenZiele(uid: uid, abmelden: abmelden, kontoLoeschen: { kontoLoeschen = true })
             .navigationDestination(for: ReiseKopf.self) { kopf in
-                ReiseAnsicht(kopf: kopf, uid: uid)
+                ReiseAnsicht(kopf: kopf, uid: uid, vorschau: ProfilVorschau.beispielReise.flatMap { $0.id == kopf.id ? $0 : nil })
             }
             .navigationDestination(for: ZieleListeZiel.self) { _ in ZieleSeite() }
             .navigationDestination(for: GeloeschteReisenZiel.self) { _ in ReisenSeite(uid: uid, reisen: reisen, start: .archiv) }
