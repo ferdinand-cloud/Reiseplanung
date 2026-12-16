@@ -123,6 +123,9 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Punkt antippen bei offenem Plan/Suche/Gemerkt (01 › Ausgangslage) | Plan klappt ein, Ortskarte (auch Café/Haltestelle); danach Plan in derselben Höhe zurück | Ortskarte öffnete nicht (zweites Blatt), Höhe ging verloren | gebaut |
 | [ ] | Ansicht/Planen je Reise (02 › Kopf, 2.5 edPen) | abgeschlossene Reise startet in der Ansicht (Unterwegs); Ortskarte dort nur lesen, Stift neben × schaltet aufs Planen | immer Planen; Ortskarte in Unterwegs voll bearbeitbar | gebaut (`modusReise`, Umgebungswert `ansichtStift`) |
 | [ ] | Kurze Pause: offenes Gespräch und Reiseseite (01 › Ausgangslage) | Chats samt offenem Gespräch, Profil samt Reiseseite | nur Reiter | Reiseseite gebaut (`LetzteLage.profilReise`, `beimStart`); Gespräch baut der Chat-Thread im Chat-Zweig (Feld `LetzteLage.chat` bereit) |
+| [ ] | Ortskarte › Mehr › Gruppe(n) (02 › Mehr, grppick) | Gruppen an/ab, Keine Gruppe, Neue Gruppe & zuordnen | fehlte | gebaut (Untermenü in `OrtBlatt`, Kern `.ortGruppe`) |
+| [ ] | Ortskarte Kompakt (01 › Zweistufige Bereiche, cardMini) | nach unten ziehen rastet erst klein ein | nur halbhoch/hoch | gebaut (`.bereich(klein: 190)`), am Gerät Höhe prüfen |
+| [ ] | Etappe im kompakten Plan aufklappen (03 › legsel) | Etappe ins Bild, andere Wege blass | nichts auf der Karte | gebaut (`etappeZeigen`, Linien-Eigenschaft `blass`) |
 
 ### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
 
