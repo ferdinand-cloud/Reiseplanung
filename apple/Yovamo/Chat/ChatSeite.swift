@@ -16,11 +16,24 @@ struct ChatSeite: View {
     @State private var gewaehlt = Set<String>()
     /// erneutes Antippen des Reiters „Chats“ (Haupt-Thread): Suche und Auswahl schließen (Stapel nimmt Apple selbst zurück)
     @Environment(\.reiterNochmal) private var reiterNochmal
+    /// nur einmal je Start der App
+    private static var wiederholt = false
+
+    /// Haupt-Thread: nach kurzer Pause (unter 5 Std.) das zuletzt offene Gespräch wieder öffnen, ohne Einfahren (Web lstRestore)
+    private func gespraechWiederholen() {
+        guard !Self.wiederholt else { return }
+        Self.wiederholt = true
+        guard let l = LetzteLage.beimStart, l.reiter == "chats", let c = l.chat, !c.isEmpty, pfad.isEmpty else { return }
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { pfad.append(ChatZiel.chat(c)) }
+    }
 
     var body: some View {
         NavigationStack(path: $pfad) {
             ChatListe(modell: modell, reisen: reisen.reisen, suche: suche, archiv: false, auswahl: auswahl, gewaehlt: $gewaehlt)
                 .environment(\.chatOeffnen) { pfad.append($0) }
+                .onAppear { LetzteLage.merken { $0.chat = nil } }
                 .navigationTitle("Chats")
                 // großer Titel links wie die Web-App (mit der Suchleiste oben sonst klein in der Mitte)
                 .navigationBarTitleDisplayMode(.large)
@@ -64,6 +77,8 @@ struct ChatSeite: View {
                     switch ziel {
                     case .chat(let cid):
                         GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen) { pfad = NavigationPath() }
+                            // Haupt-Thread: offenes Gespräch für „Dort weiter, wo ich aufgehört habe“ (Web rp-last)
+                            .onAppear { LetzteLage.merken { $0.chat = cid } }
                     case .nachricht(let cid, let mid):
                         GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen, zurListe: { pfad = NavigationPath() }, springeZu: mid)
                     case .info(let cid):
@@ -91,6 +106,7 @@ struct ChatSeite: View {
             modell.starten(uid: uid)
             Sicherheit.shared.starten(uid: uid)
         }
+        .task { gespraechWiederholen() }
         .onChange(of: reiterNochmal) {
             withAnimation(.smooth(duration: 0.3)) { suche = ""; auswahl = false; gewaehlt = [] }
         }

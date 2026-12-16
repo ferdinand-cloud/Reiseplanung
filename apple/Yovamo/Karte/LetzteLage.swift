@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import YovamoKern
 
 /// „Dort weiter, wo ich aufgehört habe“ (Web 19b-willkommen.js · lstSave/lstRestore, `rp-last`):
@@ -26,8 +27,15 @@ nonisolated struct LetzteLage: Codable, Equatable, Sendable {
     var bereich: String?
     var hoch: Bool?
     var ort: String?
+    /// Offenes Gespräch im Reiter Chats (Web: „Chats samt offenem Gespräch“)
+    var chat: String?
+    /// Offene Reiseseite im Reiter Profil (Reise-ID)
+    var profilReise: String?
 
     private static let schluessel = "rp-last"
+
+    /// Lage, wie sie beim Start der App war (vor dem ersten neuen Merken), für Reiter, die erst später erscheinen
+    @MainActor static let beimStart: LetzteLage? = lesen()
 
     static func lesen() -> LetzteLage? {
         guard let d = UserDefaults.standard.data(forKey: schluessel),
@@ -43,5 +51,35 @@ nonisolated struct LetzteLage: Codable, Equatable, Sendable {
         aendern(&l)
         l.at = Date().timeIntervalSince1970 * 1000
         if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: schluessel) }
+    }
+}
+
+/// Profil-Reiter: offene Reiseseite merken und nach kurzer Pause wieder öffnen (Web rp-last „Profil samt offener Reiseseite“)
+private struct ProfilReiseWiederholen: ViewModifier {
+    @Binding var pfad: NavigationPath
+    let reisen: [ReiseKopf]
+    @MainActor static var wiederholt = false
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: reisen.isEmpty, initial: true) { _, leer in
+                guard !leer, !Self.wiederholt else { return }
+                Self.wiederholt = true
+                guard let l = LetzteLage.beimStart, l.reiter == "profil", let id = l.profilReise,
+                      let k = reisen.first(where: { $0.id == id }), pfad.isEmpty else { return }
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { pfad.append(k) }
+            }
+    }
+}
+
+extension View {
+    func profilReiseWiederholen(pfad: Binding<NavigationPath>, reisen: [ReiseKopf]) -> some View {
+        modifier(ProfilReiseWiederholen(pfad: pfad, reisen: reisen))
+    }
+    /// Reiseseite im Profil: als offen merken (bzw. Profil-Hauptseite: zurücksetzen)
+    func profilReiseMerken(_ id: String?) -> some View {
+        onAppear { LetzteLage.merken { $0.profilReise = id } }
     }
 }
