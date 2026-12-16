@@ -13,6 +13,8 @@ struct OrtTrefferBlatt: View {
     /// nächste gezeichnete Station (Web stationLine); nil für Beobachter oder ohne ÖPNV im Bild
     var station: (Haltestelle, Double)? = nil
     let fertig: (String) -> Void
+    /// Ziel zeigen (Web zopen), wenn der Ort schon in einem Ziel gemerkt ist
+    var zielOeffnen: ((String) -> Void)? = nil
 
     @State private var adresse = ""
     @State private var arbeitet = false
@@ -38,6 +40,12 @@ struct OrtTrefferBlatt: View {
         return mitte.entfernung(lage) > 60_000
     }
 
+    /// Web zFind: Ziel, in dem dieser Ort schon gemerkt ist (gleicher Ort = unter 120 m, gleicher Namenskern)
+    private var gemerktIn: Reise? {
+        let q = JSONWert(beliebig: treffer.placesEintrag)
+        return ZieleModell.shared.ziele.first { z in z.orte.values.contains { GemerktZiele.gleich($0.roh, q) } }
+    }
+
     private var eintrag: JSONWert {
         var e = treffer.placesEintrag
         if treffer.adresse.isEmpty && !adresse.isEmpty { e["addr"] = String(adresse.prefix(120)) }
@@ -55,6 +63,20 @@ struct OrtTrefferBlatt: View {
             }
             OrtInfosInsel(name: treffer.name, lage: lage, tag: tag, uhrzeit: nil)
             if let s = station { StationZeile(h: s.0, meter: s.1) }
+            // Web zgem: schon in einem Ziel gemerkt → Kapsel „Gemerkt in „Ziel““, Tipp zeigt das Ziel
+            if let z = gemerktIn {
+                Button { zielOeffnen?(z.id) } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "bookmark.fill").font(.system(size: 12))
+                        Text("Gemerkt in „\(z.name)“").font(.system(size: 13.5, weight: .medium)).lineLimit(1)
+                    }
+                    .foregroundStyle(Farbe.text)
+                    .padding(.horizontal, 12).frame(height: 32)
+                    .background(Farbe.feld, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(zielOeffnen == nil)
+            }
             HStack(alignment: .top, spacing: 0) {
                 let schreibt = reise != nil && modell.darfSchreiben
                 if treffer.kategorie == "hotel", schreibt {
@@ -100,6 +122,8 @@ struct OrtTrefferBlatt: View {
         .presentationContentInteraction(.scrolls)
         .blattObenMelden()
         .task { if treffer.adresse.isEmpty { await adresseSuchen() } }
+        // Ziele für „Gemerkt in …“ (ein Horcher für die ganze App, startet nur einmal)
+        .task { ZieleModell.shared.starten(uid: modell.ich) }
         .sheet(item: $einplanen) { o in
             if let r = reise {
                 EinplanenBlatt(reise: r, ort: o, start: tag,
@@ -259,5 +283,14 @@ struct StationZeile: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 9)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+extension OrtTrefferBlatt {
+    /// Tipp auf „Gemerkt in …“ (Web zopen)
+    func zielOeffnen(_ a: @escaping (String) -> Void) -> OrtTrefferBlatt {
+        var k = self
+        k.zielOeffnen = a
+        return k
     }
 }

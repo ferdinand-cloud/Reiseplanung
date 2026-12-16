@@ -301,6 +301,7 @@ struct KarteSeite: View {
                                 station: modell.darfSchreiben || modell.reise == nil ? steuerung.naechsteHaltestelle(breite: t.breite, laenge: t.laenge) : nil) { text in
                     meldung = UntenMeldung(text, symbol: "mappin.and.ellipse")
                 }
+                .zielOeffnen { id in suchZiel = nil; zielKarte.wrappedValue = id }
             }
             .sheet(item: $haltestelle, onDismiss: { bereichZurueckHolen() }) { h in
                 HaltestelleBlatt(station: h).presentationDetents([.height(h.linien.isEmpty ? 190 : 230)])
