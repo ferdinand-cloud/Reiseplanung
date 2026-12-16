@@ -11555,6 +11555,26 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   ok(await rp(`chStoryRef({from:"u1", sr:{o:"u_me", th:"x"}}).indexOf("Antwort auf deine Story") > -1`), "Chat zeigt Story-Antwort nicht");
   await rp(`stClose(true); true`);
   ok(await rp(`$("stV").hidden && document.querySelector("#stRowBox [data-u=u1]").closest(".st-c").classList.contains("seen")`), "Nach Ansehen nicht als gesehen markiert");
+  // Herz bleibt nach Schließen/Öffnen (16.12.2026): erst aus dem Zwischenspeicher, dann vom Server (v/{ich}.lk)
+  await page.tap("#stRowBox [data-u=u1]"); await page.waitForTimeout(300);
+  ok(await rp(`$("stV").querySelector(".stv-lk").classList.contains("on")`), "Herz nach erneutem Öffnen weg");
+  await rp(`stClose(true); STLK = {}; window.__c0 = fbDb.collection;
+    var wc = function(c, k){ var d0 = c.doc; c.doc = function(i){ var x = d0.apply(c, arguments); if(k==="v") x.get = function(){ return Promise.resolve({exists:true, data:function(){ return {lk:true, at:1}; }}); };
+      if(x.collection){ var c1 = x.collection; x.collection = function(n){ return wc(c1.apply(x, arguments), n); }; } return x; }; return c; };
+    fbDb.collection = function(n){ return wc(__c0(n), n); }; true`);
+  await page.tap("#stRowBox [data-u=u1]"); await page.waitForTimeout(300);
+  ok(await rp(`$("stV").querySelector(".stv-lk").classList.contains("on") && $("stV").querySelector(".stv-lk").getAttribute("aria-pressed")==="true"`), "Herz vom Server nicht übernommen");
+  await rp(`stClose(true); fbDb.collection = __c0; true`);
+  // Herz an eigener Story → Mitteilung beim Besitzer
+  ok(await rp(`var L = []; ntUid = ntUid || "u_nt"; acct.user = acct.user || {uid:"u_me"}; var me = acct.user.uid, cb = null; lsSet("rp-stlk-"+me, "1000"); var c0 = fbDb.collection;
+    var wc = function(c, k){ if(k==="v") c.where = function(){ return {onSnapshot:function(f){ cb = f; return function(){}; }}; }; var d0 = c.doc; c.doc = function(i){ var x = d0.apply(c, arguments);
+      if(x.collection){ var c1 = x.collection; x.collection = function(n){ return wc(c1.apply(x, arguments), n); }; } return x; }; return c; };
+    fbDb.collection = function(n){ return wc(c0(n), n); };
+    ST.own = [{id:"so1", by:me, exp:Date.now()+3600e3, at:Date.now()}]; stLkWatch(); fbDb.collection = c0;
+    var n0 = NT.items.length; cb && cb({docChanges:function(){ return [{type:"added", doc:{id:"u1", data:function(){ return {lk:true, at:Date.now(), name:"Anna"}; }}}]; }});
+    stLkStop(); ST.own = []; !!cb`), "Kein Beobachter auf Herzen der eigenen Story");
+  await page.waitForTimeout(150);
+  ok(await rp(`NT.items.some(function(x){ return x.id==="stlk:so1:u1" && x.st==="so1" && / gefällt deine Story$/.test(x.text); })`), "Keine Mitteilung „gefällt deine Story“: "+JSON.stringify(await rp(`NT.items.slice(0, 3)`)));
   // Erstellen: Bereich von unten, Reiter, Foto aus der Mediathek, Teilen
   await page.tap("#stRowBox .st-plus"); await page.waitForTimeout(650);
   ok(await rp(`var r = $("stPop").getBoundingClientRect(); !$("stPop").hidden && r.left===0 && r.top===0 && r.width===innerWidth && r.height===innerHeight && $("stPop").querySelectorAll(".st-tabs button").length===2 && $("stPop").querySelector("[data-act=stpost]").disabled`), "Neue Story: keine Vollbildseite");
@@ -17585,6 +17605,10 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
   ok(await rp(`frlOn() && FRL.cfg.dur==="immer"`) && (await page.locator("#lsB [data-act=frlon]").getAttribute("aria-checked"))==="true", "Schalter „Standort teilen“ wirkt nicht");
   ok(await rp(`frlG("u_anna")==="off"`), "Standard für Freunde sollte Aus sein");
   ok(/Noch niemand sieht dich/.test(await page.locator("#lsB .frl-st").innerText()), "Sendestand fehlt");
+  // ohne Standort: Hinweis + Knopf „Standort jetzt bestimmen“ (Ortung startet nach dem Neuladen nur, wenn schon erlaubt)
+  await rp(`FRL.cfg.je = {u_anna:"c"}; window.__w0 = watchId; watchId = null; FRL.noPos = true; frlUi(); true`);
+  ok(/noch nicht bestimmt/.test(await page.locator("#lsB .frl-st").innerText()) && await visible("#lsB [data-act=frlloc]"), "Hinweis/Knopf ohne Standort fehlt");
+  await rp(`FRL.cfg.je = {}; watchId = window.__w0; FRL.noPos = false; frlUi(); true`);
   // je Freund Schalter Ein/Aus (Einschalten = Stadt), Genau/Stadt erst daneben, wenn an (Ferdinand 16.12.2026)
   ok(!(await page.locator('#lsB [data-act=frlje][data-uid=u_anna]').count()), "Genau/Stadt sollte bei „Aus“ fehlen");
   await click('#lsB [data-act=frlja][data-uid=u_anna]'); await page.waitForTimeout(80);
@@ -17639,6 +17663,38 @@ await test("Standort mit Freunden: Freunde-Knopf im Karten-Menü, Einstellungen,
 
 /* Rückläufer 10.12.2026 (Ferdinand, iPhone): beide teilen „Genau“, keiner sieht den anderen. Ursache: 26-effekte.js hatte eine zweite
    function frlTick (Gleiten der Profilbilder) – sie überschrieb das Senden der Position, es wurde nie etwas geschrieben (Fehlerprotokoll 10.12.). */
+/* Fund Ferdinand 16.12.2026: Freund, der teilt UND Mitreisender ist, stand doppelt (lila Mitreisende-Marke + Profilbild) */
+await test("Standort mit Freunden: Mitreisender, der auch als Freund teilt, nur einmal auf der Karte", async () => {
+  await seed();
+  const r = await rp(`(function(){ var c = map.getCenter(), now = Date.now();
+    FRL.got = true; FRL.cfg = {show:true}; FR.friends = [{uid:"u_anna"}];
+    FRL.list = [{uid:"u_anna", la:c.lat, lo:c.lng, at:now}];
+    LOC.list = [{uid:"u_anna", la:c.lat, lo:c.lng, at:now, name:"Anna"}];
+    var a = drawLocs(), b = frlDraw();
+    var beide = LOCMK.length + FRLMK.length;
+    LOC.list = []; drawLocs(); frlDraw();
+    return {beide:beide, nurFreund:FRLMK.length}; })()`);
+  ok(r.beide===1, "Person doppelt gezeichnet: "+JSON.stringify(r));
+  ok(r.nurFreund===1, "Ohne Mitreisende-Standort fehlt das Profilbild: "+JSON.stringify(r));
+});
+
+/* Ferdinand 16.12.2026: Freunde am Globus antippen zoomt hinein wie bei Reisen, sonst Liste */
+await test("Standort mit Freunden: Antippen am Globus zoomt hinein, sonst Liste", async () => {
+  await seed();
+  const r = await rp(`(function(){ var c = map.getCenter(), now = Date.now();
+    FRL.got = true; FRL.cfg = {show:true}; FR.friends = [{uid:"u_anna"}]; LOC.list = [];
+    FRL.list = [{uid:"u_anna", la:c.lat, lo:c.lng, at:now, g:"e"}];
+    drawLocs(); frlDraw(); var m = FRLMK[0]; if(!m) return {fehlt:true};
+    var fl = [], orig = map.flyTo; map.flyTo = function(o){ fl.push(o); };
+    document.body.classList.add("mapspace"); var t1 = frlTap(m.x, m.y), offen1 = !!document.getElementById("frlPop") && !document.getElementById("frlPop").hidden;
+    document.body.classList.remove("mapspace"); var t2 = frlTap(m.x, m.y);
+    map.flyTo = orig;
+    return {t1:t1, flog:fl.length, zoom:fl[0] && fl[0].zoom, offen1:offen1, t2:t2, offen2:!!document.getElementById("frlPop") && !document.getElementById("frlPop").hidden}; })()`);
+  ok(!r.fehlt, "Freund nicht gezeichnet");
+  ok(r.t1 && r.flog===1 && r.zoom >= 9 && !r.offen1, "Am Globus zoomt der Tipp nicht hinein: "+JSON.stringify(r));
+  ok(r.t2 && r.offen2, "Ohne Globus öffnet die Liste nicht: "+JSON.stringify(r));
+});
+
 await test("Standort mit Freunden: eigene Position wird wirklich an Freunde gesendet (frlTick nicht überschrieben)", async () => {
   await seed();
   const r = await rp(`(function(){

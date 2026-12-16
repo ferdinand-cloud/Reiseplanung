@@ -39,8 +39,12 @@ function frlStop(){
 }
 function frlCfgGot(){
   frlListen(frlOn());
-  if(frlOn() && !frlPaused() && !ghostOn() && watchId===null && navigator.permissions && navigator.permissions.query){
-    navigator.permissions.query({name:"geolocation"}).then(function(r){ if(r.state==="granted" && watchId===null) startLocate(true); }, function(){});
+  // Wer teilt, braucht die Ortung: starten, sobald sie nicht ausdrücklich abgelehnt ist. Safari meldet bei erlaubter Ortung oft
+  // „prompt“ statt „granted“ – dann startete sie nie und es wurde nichts gesendet (Testkonto, Ferdinand 16.12.2026, Fehlerprotokoll)
+  if(frlOn() && !frlPaused() && !ghostOn() && watchId===null && "geolocation" in navigator){
+    var go = function(){ if(watchId===null && frlOn()) startLocate(true); };
+    if(navigator.permissions && navigator.permissions.query) navigator.permissions.query({name:"geolocation"}).then(function(r){ if(r.state!=="denied") go(); }, go);
+    else go();
   }
   frlTick(); frlUi(); scheduleOverlay();
 }
@@ -155,8 +159,8 @@ function frlAvSvg(x, y, r, u, op){
 function frlDraw(){
   if(!FRL) return ""; FRLMK = [];
   if(!frlShow() || !FRL.list.length) return "";
-  var now = Date.now(), pts = [];
-  frlVisible().forEach(function(v){ var q = pt(frlGlide(v)); if(!onScreen(q, 30)) return; pts.push({v:v, x:q[0], y:q[1]}); });   // neue Position: gleitet ~1 s (R2-15, 26-effekte.js)
+  var now = Date.now(), pts = [], dop = {}; (typeof LOCMK!=="undefined" && LOCMK || []).forEach(function(m){ dop[m.uid] = 1; });   // schon als Mitreisende (drawLocs) gezeichnet → nicht doppelt
+  frlVisible().forEach(function(v){ if(dop[v.uid]) return; var q = pt(frlGlide(v)); if(!onScreen(q, 30)) return; pts.push({v:v, x:q[0], y:q[1]}); });   // neue Position: gleitet ~1 s (R2-15, 26-effekte.js)
   pts.sort(function(a, b){ return b.v.at - a.v.at; });
   var cl = [];
   pts.forEach(function(p){ var c = cl.filter(function(c){ return Math.hypot(c.x - p.x, c.y - p.y) < 40; })[0];
@@ -173,7 +177,11 @@ function frlDraw(){
 }
 function frlTap(x, y){
   if(!FRLMK) return false; var h = FRLMK.filter(function(m){ return Math.hypot(m.x - x, m.y - y) < 24; }).sort(function(a, b){ return Math.hypot(a.x-x, a.y-y) - Math.hypot(b.x-x, b.y-y); })[0];
-  if(!h) return false; frlListOpen(h.uids); return true;
+  if(!h) return false;
+  // am Globus erst hineinzoomen wie bei Reisen (Ferdinand 16.12.2026), danach öffnet ein Tipp die Liste
+  if(map && document.body.classList.contains("mapspace")){ var by = {}; frlVisible().forEach(function(v){ by[v.uid] = v; }); var v = by[h.uids[0]];
+    if(v){ map.flyTo({center:[v.lo, v.la], zoom:v.g==="c" ? 9 : 11, duration:1200}); return true; } }
+  frlListOpen(h.uids); return true;
 }
 
 /* ---------- Liste beim Antippen: Bereich von unten „Freunde“ (Hier · N, Weitere) ---------- */
@@ -236,7 +244,7 @@ function frlMainHtml(){
 function frlStText(){
   if(!frlTargets().length) return "Noch niemand sieht dich: oben bei einer Person einschalten.";
   if(FRL.err) return "Senden fehlgeschlagen ("+FRL.err+"). Wird gleich erneut versucht.";
-  if(FRL.noPos) return "Dein Standort ist noch nicht bestimmt – ohne Standort sieht dich niemand. Ortung für diese Seite erlauben.";
+  if(FRL.noPos) return watchId===null ? "Dein Standort ist noch nicht bestimmt – ohne Standort sieht dich niemand." : "Standort wird bestimmt … Ohne Freigabe der Ortung sieht dich niemand.";
   if(FRL.okAt) return "Zuletzt gesendet um "+frlHm(FRL.okAt)+(FRL.okN===1 ? " an 1 Freund" : " an "+FRL.okN+" Freunde")+".";
   return "Wird gesendet, sobald dein Standort da ist …";
 }
@@ -259,7 +267,9 @@ function frlPageHtml(){
     "<p class=\"frl-none\""+(FR.friends.some(function(f){ return frlQHit(chName(f.uid), q); }) ? " hidden" : "")+">Niemand gefunden</p></div>"
     : "<p class=\"frl-note\">Du hast noch keine Freunde. Teilen geht nur mit Freunden.</p>";
   h += "<p class=\"frl-note\">Gespeichert wird nur deine letzte Position, kein Verlauf. Nach 24 Std. ohne Aktualisierung wird sie gelöscht. Aktualisiert wird, solange die App offen ist.</p>";
-  if(on && !p && !ghostOn()) h += "<p class=\"frl-note frl-st\">"+esc(frlStText())+"</p>";
+  if(on && !p && !ghostOn()) h += "<p class=\"frl-note frl-st\">"+esc(frlStText())+"</p>"+
+    // Ortung startet nach dem Neuladen nur, wenn sie schon erlaubt ist – sonst hier per Tipp erfragen (16.12.2026, Testkonto sendete nie)
+    (FRL.noPos && watchId===null ? "<div class=\"frl-foot\"><button type=\"button\" class=\"frl-pause\" data-act=\"frlloc\">Standort jetzt bestimmen</button></div>" : "");
   if(on) h += "<div class=\"frl-foot\"><button type=\"button\" class=\"frl-pause\" data-act=\"frlpause\">"+(p ? "Wieder teilen" : "Für 1 Stunde pausieren")+"</button></div>";
   return h;
 }
@@ -283,6 +293,7 @@ document.addEventListener("click", function(e){
   if(a==="frlshow") frlSave({show:!frlShow()});
   else if(a==="frlpg"){ LF.pg = {kind:"frl", k:"frl-teilen", t:"Mein Standort teilen"}; $("lsB")._frl = ""; frlUi(); $("laySub").scrollTop = 0; }
   else if(a==="frlon") frlSetOn(!frlOn());
+  else if(a==="frlloc"){ startLocate(true); setTimeout(frlUi, 300); }
   else if(a==="frldur"){ var pt0 = {dur:v}; if(frlOn()) pt0.bis = frlBisFor(v); frlSave(pt0); }
   else if(a==="frlnf") frlSave({nf:v});
   else if(a==="frlje"){ var je = {}; je[u] = v; frlSave({je:je}); }

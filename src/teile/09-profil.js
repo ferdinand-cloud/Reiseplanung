@@ -322,6 +322,8 @@ function ntOpen(id){
   if(it.type==="plan"){ closeMenus(); closeSettings(); anShow(it.key); return; }
   if(it.type==="tag"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function") closeNtPage(); tgOpenMit(); return; }
   if(it.type==="tip"){ closeMenus(); closeSettings(); anTipsOpen(it.pid); return; }
+  // Herz an eigener Story: die Story öffnen (solange sie läuft, sonst aus dem Archiv)
+  if(it.st){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function") closeNtPage(); if(typeof stOwnGet==="function" && stOwnGet(it.st)) stOpen(acct.user && acct.user.uid, it.st); else toast("Diese Story ist nicht mehr da", false); return; }
   if(it.type==="vreq"){ closeMenus(); closeSettings(); if(S.trips[it.trip]) shOpen(it.trip); else toast("Diese Reise ist nicht mehr verfügbar", false); return; }
   closeSettings(); closeMenus();
   // Ziele (Paris, Portugal …) sind keine Reisen: S.cur auf ein Ziel setzen ließ ensureLive() still auf die
