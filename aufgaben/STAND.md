@@ -68,11 +68,12 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-Planer, Tagesplan und Gemerkt angleichen](zu-testen/2026-12-16-iphone-planer-gemerkt.md) – iPhone-App (main): Reiseseite (Titelbild in Reisefarbe, Reise-Zeilen), Planer, Tagesplan (Flug-Zeile, ⋯ › Tag im Chat schicken, Etappen-Menü mit „Mein Standort“), Gemerkt › Einplanen, Neue Reise mit gemerkten Orten, Tagesrückblick dunkel mit Wischen, Platzhalter › Auf der Karte; dazu (2. Runde) Neue Reise in zwei Schritten mit Kalender, Abhaken (Weg zum nächsten Stopp bleibt), Gemerkt › Ordnen › Filter Ziel, nachgetragene Reise › Genaue Zeit / Städte ergänzen, ×/⋯/Zahnrad dunkel · iPhone-App main 16.12.
 - [iPhone-Profil, Fotos, Entdecken und Stories angleichen](zu-testen/2026-12-16-iphone-profil-fotos.md) – iPhone-App (Xcode-Bau) · Einstellungen › Unterseiten und Zurück (kein doppeltes Zurück), Mitteilungen (Abschnitte, Alle gelesen/entfernen, Kommentar öffnet Ort/Foto, je Art an/aus, Hinweis oben), Erscheinungsbild Hell/Dunkel, Entdecken „Wo“ mit Ziele/Vergangen/Beobachtet, Foto-Ansicht Hintergrund, Anmeldung/Konto erstellen, fremdes Profil › Nachricht, eigene Story unten · Stand dd7b31df
 
-## In Arbeit (3)
+## In Arbeit (4)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
+- [iPhone-App: Seiten beim ersten Öffnen schneller (Chats, erster Chat …)](in-arbeit/2026-12-16-iphone-app-schneller.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFLQHNsydCxK3c5sTcvc65k5))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
