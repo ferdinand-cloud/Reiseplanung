@@ -460,6 +460,10 @@ document.addEventListener("click", function(e){
     case "chlookreset": chLookSet({bg:"", me:"", pat:false, big:false}); break;
     case "chipolls": chiGo("polls"); break;
     case "chitrip": chiTrip(t.getAttribute("data-trip")); break;
+    case "chitripmap": chiTripGo("map"); break;
+    case "chitripplan": chiTripGo("plan"); break;
+    case "chitrippage": chiTripGo("page"); break;
+    case "chitriptoday": chiTripGo("today"); break;
     case "chijump": chiJump(t.getAttribute("data-k")); break;
     case "chiprof": pfoOpen(chPartner(CHI && CHI.cid)); break;
     case "pfoopen": pfoOpen(t.getAttribute("data-uid")); break;
