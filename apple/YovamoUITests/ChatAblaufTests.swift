@@ -189,7 +189,7 @@ final class ChatAblaufTests: XCTestCase {
         // wie ein Finger: halten, bis der Kreis abhebt, langsam über den rechten Kreis hinaus ziehen, kurz halten, loslassen
         let start = links.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
         let ziel = rechts.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).withOffset(CGVector(dx: 30, dy: 0))
-        start.press(forDuration: 1.0, thenDragTo: ziel, withVelocity: .slow, thenHoldForDuration: 1.0)
+        start.press(forDuration: 1.0, thenDragTo: ziel, withVelocity: XCUIGestureVelocity(40), thenHoldForDuration: 1.2)
         sleep(2)
         bild("fixiert-1-nachher")
         let l2 = app.descendants(matching: .any)[linksId].firstMatch

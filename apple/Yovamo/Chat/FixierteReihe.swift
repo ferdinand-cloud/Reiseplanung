@@ -228,7 +228,7 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
     func dragInteraction(_ i: UIDragInteraction, itemsForBeginning s: UIDragSession) -> [UIDragItem] {
         melde("items")
         guard reihenfolge.count > 1, let id = kennung(i.view) else { return [] }
-        let item = UIDragItem(itemProvider: NSItemProvider())
+        let item = UIDragItem(itemProvider: NSItemProvider(object: id as NSString))
         item.localObject = id
         return [item]
     }

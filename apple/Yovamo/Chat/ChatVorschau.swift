@@ -130,6 +130,10 @@ enum ChatBeispiel {
         GespraechModell.vorschau = [
             "u1_u_me": paar.map { ChatNachricht(id: $0.0, felder: $0.1) },
             "g_lissabon": gruppe.map { ChatNachricht(id: $0.0, felder: $0.1) },
+            // Ludwig und Clara mit kurzem Verlauf (sonst dreht in der Vorschau nur der Ladekreis)
+            "u2_u_me": [ChatNachricht(id: "l1", felder: ["from": "u2", "t": "Schau dir die Brooklyn Bridge an!", "at": n - 90_000_000])],
+            "u3_u_me": [ChatNachricht(id: "c1", felder: ["from": ich, "t": "Hier meine Tipps für Rom", "at": n - 401_000_000]),
+                        ChatNachricht(id: "c2", felder: ["from": "u3", "t": "Danke für die Tipps 😊", "at": n - 400_000_000])],
         ]
         // Nachrichtensuche der Übersicht sieht den „geladenen“ Verlauf
         ChatModell.shared.geladen = GespraechModell.vorschau
