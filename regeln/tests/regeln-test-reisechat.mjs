@@ -5,7 +5,7 @@ const env = await initializeTestEnvironment({projectId:"demo-rp", firestore:{rul
 const trip = {owner:"own", members:["own","mem","mem2","vw"], viewers:["vw"], admins:[], memberEmails:{}, invites:[], json:"{}"};
 const chat = {grp:true, trip:"t_Ab1", name:"", members:["own","mem"], admin:"own", names:{}, at:1, last:{t:"x"}};
 const reset = async (withChat) => { await env.clearFirestore(); await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), "trips/t_Ab1"), trip); if(withChat) await setDoc(doc(c.firestore(), "chats/gttab1"), chat); }); };
-const db = (u) => env.authenticatedContext(u, {email:u+"@t.de"}).firestore();
+const db = (u) => env.authenticatedContext(u, {email:u+"@t.de", email_verified:true}).firestore();
 const R = []; const chk = async (name, wc, p, ok) => { await reset(wc); try { await (ok ? assertSucceeds(p()) : assertFails(p())); R.push("✓ "+name); } catch(e){ R.push("✗ "+name+" "+e.message.slice(0,160)); } };
 const C = (u, id="gttab1") => doc(db(u), "chats/"+id);
 await chk("Mitreisende/r erstellt Reisechat", false, () => setDoc(C("mem"), Object.assign({}, chat, {admin:"mem", members:["own","mem","mem2"]})), true);

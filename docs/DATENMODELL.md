@@ -1,6 +1,6 @@
 # Datenmodell (Vertrag zwischen Web-App und iPhone-App)
 
-Stand: 13.12.2026 · Firestore-Regeln Stand 21 · Storage-Regeln Stand 4 · App v1123
+Stand: 16.12.2026 · Firestore-Regeln Stand 24 (veröffentlicht 16.12. ~21:55) · Storage-Regeln Stand 4 · App v1140
 
 Diese Datei beschreibt, **was wo in Firebase liegt, wer es lesen und schreiben darf und in welcher Form**.
 Beide Apps (Web-Prototyp und native SwiftUI-App) halten sich daran. Maßgeblich für die Rechte sind die
@@ -32,7 +32,7 @@ passt diese Datei **im selben Commit** an (zusammen mit Regeln und Regeltests).
 | `members` | uid[] | alle Mitglieder (Mitreisende **und** Beobachter) |
 | `viewers` | uid[] | davon Beobachter (nur lesen und kommentieren) |
 | `admins` | uid[] | Mitreisende mit Admin-Rechten (Personen verwalten) |
-| `invites` | E-Mail[] | offene Einladungen (klein geschrieben) |
+| `invites` | E-Mail[] | offene Einladungen (klein geschrieben); lesen, annehmen und ablehnen nur mit **bestätigter** E-Mail (`token.email_verified`, Regeln 24) – nach dem Bestätigen das Anmelde-Token erneuern |
 | `viewInvites` | E-Mail[] | davon Einladungen als Beobachter |
 | `memberEmails` | Map uid→E-Mail | Anzeige der Mitglieder |
 | `vlink` | Text | Schlüssel des Mitverfolgen-Links (`vlinks/{key}`) |
@@ -152,7 +152,7 @@ Umzug der alten Base64-Daten: `tools/fotos-umzug/bilder.mjs` (Action „Firebase
 
 | Pfad | Felder |
 |---|---|
-| `chats/{chatId}` | `members` (uid[]), `names` (uid → Name), `at`, `last {t, from, at, place, ph}`, `typ`; Gruppen zusätzlich `grp: true`, `name`, `admin`; Reisechat zusätzlich `trip`; `pin`, `ev`; Zweierchat als Anfrage zu einer Ankündigung `rq {by, p, z, via, vian}` (anlegen auch ohne Freundschaft, wenn einer die Ankündigung des anderen hat; entfernen nur der Empfänger, Regeln 23) |
+| `chats/{chatId}` | `members` (uid[]), `names` (uid → Name), `at`, `last {t, from, at, place, ph}`, `typ`; Gruppen zusätzlich `grp: true`, `name`, `admin` (anlegen nur mit genau ich + 2 eigenen Freunden, die weder mich blockiert haben noch von mir blockiert sind; weitere Freunde fügt der Admin danach **einzeln** hinzu, je Schreibvorgang ein Mitglied mehr, gleiche Prüfung – Regeln 24, Grund: höchstens 10 Nachschlagungen je Schreibvorgang); Reisechat zusätzlich `trip`; `pin`, `ev`; Zweierchat als Anfrage zu einer Ankündigung `rq {by, p, z, via, vian}` (anlegen auch ohne Freundschaft, wenn einer die Ankündigung des anderen hat; entfernen nur der Empfänger, Regeln 23) |
 | `chats/{chatId}/msgs/{id}` | `from`, `at`, `t` (Text) und je nach Art: `al` (Fotoalbum; Bilder als eigene Nachrichten `{from, img}` unter der Foto-ID), `img`, `photo`, `place`, `day`, `poll`, `vo {id, n, d, mt, wv}` (Sprachnachricht; Ton in Teilen `{from, aud, i, n, mt}` unter `{id}`, `{id}_1` …), `eta {n, at, mode, st}` (geteilte Ankunft aus der Navigation: Zielname, Ankunftszeit in ms, Verkehrsmittel walk/bike/oepnv/ferry/car, Zustand go/arr/end; der Absender ändert `eta` an derselben Nachricht, solange er unterwegs ist; nie Standort oder Weg), `trip` (geteilte Reise: `id`, `n`, `role` view/viewer/member, `rg`, `ot`, `nd`, `np`, `th`, bei view `dy` [{l, p:[{n, c}]}] ohne Privates; Einladung selbst über `trips.invites`), `ct {u, n}` (geteilter Kontakt = Yovamo-Profil), `doc {id, n, sz}` (PDF in Storage `chats/{chatId}/docs/{id}`), `sys {k, n}`, `re` (Antwort auf), `fwd`, `rx` (Reaktionen je uid), `pv` (Stimmen je uid: Liste der Antwort-Nummern; bei Platzhalter-Abstimmungen `poll.v:2` mit `trip`, `ph` Liste der Ort-IDs, Antworten = aktuelle Alternativen des Platzhalters, auch später hinzugefügte) |
 | `chats/{chatId}/rd/{uid}` | `r` (gelesen bis, ms, Ganzzahl) – Lesebestätigung, nur gegenseitig sichtbar |
 | `chread/{uid}` | `m` (chatId → gelesen bis) – privat |
