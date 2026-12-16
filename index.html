@@ -9599,6 +9599,13 @@ body.plhdrag,body.plhdrag *{-webkit-user-select:none !important;user-select:none
 /* Bilder aus Storage (16b-speicher.js): Platzhalter beim Nachladen, fehlgeschlagen = unsichtbar */
 img.st-ld{background:rgba(127,127,127,.14)}
 img.st-x{opacity:0}
+
+/* Freund antippen: Karte für eine Person (16.12.2026) */
+.frl-one{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 16px}
+.frl-one small{font:400 13.5px var(--f-body);color:var(--ink-3,#8a8a8e);text-align:center}
+.frl-oav{border:0;background:none;padding:0;cursor:pointer}
+.frl-oav .frl-avbig{width:72px;height:72px;font-size:28px}
+.frl-bs{margin-bottom:8px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -37165,13 +37172,22 @@ function frlListOpen(here){
   var h1 = FRLHERE.map(function(u){ return by[u]; }).filter(Boolean), hs = {}; h1.forEach(function(v){ hs[v.uid] = 1; });
   var rest = vis.filter(function(v){ return !hs[v.uid]; }).sort(function(a, b){ return me ? dist(me, a) - dist(me, b) : b.at - a.at; });
   var el = buPop("frlPop", frlListClose);
-  var body = (h1.length ? "<div class=\"frl-h\">Hier · "+h1.length+"</div><div class=\"frl-isl\" role=\"list\">"+h1.map(frlRow).join("")+"</div>" : "")+
+  // Ein Freund angetippt: Karte mit Bild, Ort · Zeit · Entfernung und Knöpfen Nachricht · Profil · Hinzoomen (Ferdinand 16.12.2026)
+  var one = h1.length===1 ? h1[0] : null;
+  var body = one ? "<div class=\"frl-one\"><button type=\"button\" class=\"frl-oav\" data-act=\"frlprof\" data-uid=\""+esc(one.uid)+"\" aria-label=\"Profil von "+esc(chName(one.uid))+"\">"+chAv(one.uid, "frl-av frl-avbig")+"</button>"+
+      "<small>"+esc([one.city || (one.g==="c" ? "Ungefährer Ort" : ""), frlAgo(one.at), frlKm(one)].filter(Boolean).join(" · "))+"</small></div>"+
+      "<div class=\"rsp-bs frl-bs\"><button type=\"button\" class=\"rsp-b\" data-act=\"frlchat\" data-uid=\""+esc(one.uid)+"\"><span>"+FRLCH+"</span>Nachricht</button>"+
+      "<button type=\"button\" class=\"rsp-b\" data-act=\"frlprof\" data-uid=\""+esc(one.uid)+"\"><span>"+ic("user")+"</span>Profil</button>"+
+      "<button type=\"button\" class=\"rsp-b\" data-act=\"frlgo\" data-uid=\""+esc(one.uid)+"\"><span>"+ic("pin")+"</span>Hinzoomen</button></div>"+
+      (rest.length ? "<div class=\"frl-h\">Weitere</div><div class=\"frl-isl\" role=\"list\">"+rest.map(frlRow).join("")+"</div>" : "") : "";
+  if(!one) body = (h1.length ? "<div class=\"frl-h\">Hier · "+h1.length+"</div><div class=\"frl-isl\" role=\"list\">"+h1.map(frlRow).join("")+"</div>" : "")+
     (rest.length ? "<div class=\"frl-h\">"+(h1.length ? "Weitere" : "Freunde")+"</div><div class=\"frl-isl\" role=\"list\">"+rest.map(frlRow).join("")+"</div>" : "")+
     (!h1.length && !rest.length ? "<p class=\"note\">Gerade teilt niemand seinen Standort mit dir.</p>" : "");
-  buShow(el, "<div class=\"pop-card frl-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"frlT\">"+buHead("<span id=\"frlT\">Freunde</span>", "data-act=\"frlx\"")+"<div class=\"frl-body\">"+body+"</div></div>");
+  buShow(el, "<div class=\"pop-card frl-card\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"frlT\">"+buHead("<span id=\"frlT\">"+(one ? esc(chName(one.uid)) : "Freunde")+"</span>", "data-act=\"frlx\"")+"<div class=\"frl-body\">"+body+"</div></div>");
   el.onclick = function(ev){ var t = ev.target.closest && ev.target.closest("[data-act]"); if(!t) return; ev.stopPropagation(); var a = t.getAttribute("data-act"), u = t.getAttribute("data-uid");
     if(a==="frlx") frlListClose();
     else if(a==="frlgo"){ var v = by[u]; if(v && map) map.flyTo({center:[v.lo, v.la], zoom:Math.max(map.getZoom(), v.g==="c" ? 10 : 14), duration:900}); }
+    else if(a==="frlprof"){ frlListClose(); pfoOpen(u); }
     else if(a==="frlchat"){ var cid = chWith(u); if(!cid) return; frlListClose(); openChPage(cid); } };
 }
 function frlListClose(){ var el = $("frlPop"); if(el){ el.hidden = true; el.innerHTML = ""; } FRLHERE = null; }
