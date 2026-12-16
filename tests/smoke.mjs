@@ -12237,6 +12237,17 @@ await test("Reisechat: aus der Reise mit allen Mitreisenden (ohne Beobachter) er
   await rp(`chiClose(true); true`); await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(400); await page.waitForTimeout(200);
   ok(await rp(`document.querySelectorAll("#chInfo .chi-mem").length===3 && !document.querySelector("#chInfo [data-act=chgrpleave], #chInfo [data-act=chgrpadd], #chInfo [data-act=chgrprm]") && document.querySelector("#chInfo .rc-note").textContent.includes("automatisch")`), "Reisechat-Info falsch");
   await shot("reisechat-info");
+  // Vorschlag A (Ferdinand 16.12.2026): Kreise Karte · Planer · Suchen · Stumm, Reiseseite statt „Gemeinsame Reisen“, Mitreisende
+  const RI = JSON.parse(await rp(`JSON.stringify({cs:[].map.call(document.querySelectorAll("#chInfo .chi-c"), function(b){ return b.getAttribute("data-act"); }).join(), sub:document.querySelector("#chInfo .chi-hd small").textContent,
+    seite:!!document.querySelector("#chInfo [data-act=chitrippage]"), gem:!!document.querySelector("#chInfo [data-act=chitrips]"), lbl:document.querySelector("#chInfo .chi-lbl").textContent})`));
+  ok(RI.cs==="chitripmap,chitripplan,chisearch,chimute" && /^Reisechat · .+ · 3 Mitreisende$/.test(RI.sub) && RI.seite && !RI.gem && RI.lbl==="3 Mitreisende", "Reisechat-Info nicht wie Vorschlag A: "+JSON.stringify(RI));
+  await page.tap("#chInfo [data-act=chitripplan]"); await page.waitForTimeout(400);
+  ok(await rp(`PL.open && PL.v==="plan" && $("plView").getBoundingClientRect().width > 0 && !chPage && !CHI`), "Planer aus der Reisechat-Info geht nicht auf: "+await rp(`var e = $("plView"), r = e.getBoundingClientRect(); JSON.stringify({pl:PL.open, v:PL.v, ch:chPage, chi:!!CHI, hid:e.hidden, r:[r.x,r.y,r.width,r.height], disp:getComputedStyle(e).display, par:e.parentElement.id, pdisp:getComputedStyle(e.parentElement).display, phid:e.parentElement.hidden})`));
+  await rp(`closePl(); rcOpen("t_test"); true`); await page.waitForTimeout(300);
+  await rp(`chiOpen(); true`); await page.waitForTimeout(300);
+  await page.tap("#chInfo [data-act=chitripmap]"); await page.waitForTimeout(300);
+  ok(await rp(`!chPage && !CHI && S.cur==="t_test"`), "Karte aus der Reisechat-Info zeigt die Reise nicht");
+  await rp(`rcOpen("t_test"); true`); await page.waitForTimeout(300);
   await rp(`closeCatPop(); true`);
   // Abgleich: neue Mitreisende rein, Ausgetretene und Beobachter raus
   await rp(`__upd = []; META.t_test = Object.assign({}, META.t_test, {members:["u_me","u1","u3","u_v"]}); rcSyncAll(); true`); await page.waitForTimeout(100);

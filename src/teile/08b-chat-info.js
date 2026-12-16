@@ -42,16 +42,19 @@ function chiBg(c){ var u = c.grp ? "" : chPartner(c.id), p = u && CHPROF[u], ph 
   if(spIs(ph)){ spUrl(ph).then(function(){ if(CHI && CHI.cid===c.id && typeof chiRender==="function") chiRender(); }, function(){}); return ""; } return ph; }
 function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, grp = chIsGrp(CHI.cid), u = grp ? "" : chPartner(CHI.cid), nm = grp ? chGrpName(c) : chName(u);
   var trips = chiTrips(c), polls = chiPolls(), open = polls.filter(function(m){ return !m.poll.end; }).length, mu = chMuted(c), bg = chiBg(c);
-  var sub = grp ? (c.trip ? "Reisechat · " : "")+(c.members||[]).length+" Mitglieder" : (trips.length ? trips.length+(trips.length===1 ? " gemeinsame Reise" : " gemeinsame Reisen") : frStLbl(frState(u)));
+  // Reisechat (Ferdinand 16.12.2026, Vorschlag A): Kreise Karte · Planer · Suchen · Stumm, Zeitraum im Untertitel, Reiseseite/Heute im Plan
+  var rt = c.trip ? rcLocal(c.trip) : "", rtt = rt && S.trips[rt], rnow = rtt && tripStatus(rtt)==="now", nm0 = (c.members||[]).length;
+  var sub = c.trip ? ["Reisechat", rtt ? rangeLabel(rtt.start, rtt.end) : "", nm0===1 ? "1 Mitreisender" : nm0+" Mitreisende"].filter(Boolean).join(" · ") : grp ? nm0+" Mitglieder" : (trips.length ? trips.length+(trips.length===1 ? " gemeinsame Reise" : " gemeinsame Reisen") : frStLbl(frState(u)));
   var cir = function(icn, label, act, on){ return "<button type=\"button\" class=\"chi-c"+(on ? " on" : "")+"\" data-act=\""+act+"\"><span>"+ic(icn)+"</span>"+esc(label)+"</button>"; };
   return "<div class=\"chi-bg"+(bg ? "" : " none")+"\""+(bg ? " style=\"--chibg:url('"+bg.replace(/'/g, "%27")+"')\"" : " style=\"--avh:"+chHue(u || CHI.cid)+"\"")+" aria-hidden=\"true\"></div>"+
     "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button></div>"+
     "<div class=\"chi-hd\">"+(grp ? chGrpAv(c, "chi-av") : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
-    "<div class=\"chi-cs\">"+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+cir("map", "Orte-Karte", "chiplaces")+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
+    "<div class=\"chi-cs\">"+(rtt ? cir("map", "Karte", "chitripmap")+cir("cal", "Planer", "chitripplan") : "")+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+(c.trip ? "" : cir("map", "Orte-Karte", "chiplaces"))+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("camera", "Fotos", chiPhotos().length, "chishared", " data-tab=\"ph\"")+chiRow("pin", "Orte", chPlsList().length, "chishared", " data-tab=\"pl\"")+
       chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("brush", "Chat-Design", chLookName(chLook(CHI.cid)), "chilook")+"</div>"+
-    "<div class=\"chi-isl\">"+chiRow("trip", "Gemeinsame Reisen", trips.length, "chitrips")+chiRow("poll", "Abstimmungen", open ? open+" offen" : polls.length, "chipolls")+"</div>"+
+    (rtt ? "<div class=\"chi-isl\">"+chiRow("trip", "Reiseseite", rtt.name || "Reise", "chitrippage")+(rnow ? chiRow("sun", "Heute im Plan", null, "chitriptoday") : "")+"</div>" : "")+
+    "<div class=\"chi-isl\">"+(c.trip ? "" : chiRow("trip", "Gemeinsame Reisen", trips.length, "chitrips"))+chiRow("poll", "Abstimmungen", open ? open+" offen" : polls.length, "chipolls")+"</div>"+
     (grp ? chiGrpHTML(c) : "")+
     // Gruppe: „Gruppe verlassen“ rot unten statt „Chat löschen“ (wie WhatsApp); Reisechat verlässt man mit der Reise
     "<div class=\"chi-isl\">"+chiRow("broom", "Chat leeren", null, "chiclear")+(grp && !c.trip ? chiRow("close", "Gruppe verlassen", null, "chgrpleave", "", "del") : chiRow("del", "Chat löschen", null, "chidel", "", "del"))+"</div>"; }
@@ -59,7 +62,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
    Admin fügt hinzu/entfernt. Verlässt der Admin die Gruppe, wird das am längsten dabei gewesene Mitglied Admin (chGrpLeave). */
 function chiGrpHTML(c){ var me = chMe(), adm = !c.trip && c.admin===me, ms = (c.members||[]).slice().sort(function(a, b){ return (b===c.admin && !c.trip) - (a===c.admin && !c.trip) || (b===me) - (a===me) || String(chName(a)).localeCompare(chName(b)); });
   return "<div class=\"chi-isl chi-grpn\"><form class=\"ch-grpn\" id=\"chGrpRenF\"><input type=\"text\" id=\"chGrpRen\" class=\"poll-q\" maxlength=\"60\" placeholder=\""+esc(c.trip ? rcTripName(c) : "Name der Gruppe")+"\" value=\""+esc(c.name||"")+"\" aria-label=\"Name der Gruppe\" enterkeyhint=\"done\"><button type=\"button\" class=\"btn g s\" data-act=\"chgrpren\">Speichern</button></form></div>"+
-    "<p class=\"chi-lbl\">"+ms.length+" Mitglieder</p><div class=\"chi-isl chi-mems\">"+
+    "<p class=\"chi-lbl\">"+ms.length+(c.trip ? " Mitreisende" : " Mitglieder")+"</p><div class=\"chi-isl chi-mems\">"+
     (adm && ms.length < CHGMAX ? chiRow("useradd", "Mitglied hinzufügen", null, "chgrpadd", "", "add") : "")+
     ms.map(function(u){ return "<div class=\"chi-row chi-mem\""+(u===me ? "" : pfoA(u))+">"+chAv(u, "chi-ri chi-mav")+"<span class=\"chi-rt\">"+esc(u===me ? "Du" : chName(u))+(u===c.admin && !c.trip ? "<small>Admin</small>" : "")+"</span>"+
       (adm && u!==me ? "<button type=\"button\" class=\"ch-grprm\" data-act=\"chgrprm\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(chName(u))+" entfernen\">"+ic("close")+"</button>" : "")+"</div>"; }).join("")+"</div>"+
@@ -117,6 +120,13 @@ function chiUpd(){ var el = $("chInfo"); if(!(CHI && el && CHI.cid===chOpen && C
   var sc = el.scrollTop; chiRender(); el.scrollTop = sc; }
 function chiJump(mid){ chiClose(true); setTimeout(function(){ chReJump(mid); }, 30); }
 function chiTrip(id){ chiClose(true); closeChPage(); if(!S.trips[id]) return; if(id!==S.cur){ grpSel = ""; S.cur = id; save(); sel = null; tdraft = null; activeList = "open"; catFilter = {}; nbSel = {}; applyNb(); dirty(); pickDefaultDay(); renderAll(); fitDay(); } }
+/* Reisechat-Info: Karte (laufend am heutigen Tag), Planer, Reiseseite, Heute im Plan – Chat und Info schließen, dann wie die Reiseseite (rspAct) */
+function chiTripGo(how){ var c = CHI && CH.byId[CHI.cid], id = c && c.trip ? rcLocal(c.trip) : "", t = id && S.trips[id]; if(!t) return;
+  var dk = how==="today" || (how==="map" && tripStatus(t)==="now") ? todayKey() : "";
+  chiClose(true); closeChPage();
+  if(how==="plan"){ tripSwitch(id); plOpen("plan"); return; }
+  if(how==="page"){ rspOpen(id); return; }
+  tripSwitch(id); if(dk && dayByKey(dk)){ cur = dk; tab = "day"; renderAll(); } fitDay(); }
 function chiMute(){ chMuteSet(CH.byId[CHI && CHI.cid], null, chiRender); }
 /* Stumm an/aus (on = null: umschalten); done = Ansicht neu zeichnen */
 function chMuteSet(c, on, done){ var me = chMe(); if(!me || !c || !fbDb) return; if(on == null) on = !chMuted(c);
