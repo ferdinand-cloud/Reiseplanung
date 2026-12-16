@@ -708,8 +708,9 @@ struct TagesplanSeite: View {
         case .platzhalter(let p, let anzahl):
             Button { platzhalter = p } label: {
                 InselZeile(titel: p.name,
-                           unter: (reise.uhrzeit(p.id).map { "\($0) · " } ?? "") + "Platzhalter · " +
-                               (anzahl == 0 ? "noch keine Alternative" : anzahl == 1 ? "1 Alternative" : "\(anzahl) Alternativen")) {
+                           unter: "Platzhalter · " +
+                               (anzahl == 0 ? "noch keine Alternative" : anzahl == 1 ? "1 Alternative" : "\(anzahl) Alternativen"),
+                           fett: reise.uhrzeit(p.id)) {
                     Image(systemName: PlatzhalterBlatt.symbol(p))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Farbe.tag(t.nummer))
@@ -931,6 +932,7 @@ struct WegZeile: View {
                 .frame(width: 32, height: 32)
                 .background(Color(uiColor: .secondarySystemGroupedBackground), in: Circle())
                 .overlay(Circle().strokeBorder(Farbe.leise.opacity(0.18), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.08), radius: 2, y: 1) // Web: weißer Kreis hebt sich mit leichtem Schatten vom Band ab
             Text("\(Text("\(art.minuten(meter)) Min.").font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text))\(Text(" · \(Geo.text(art == .fuss ? meter * 1.25 : meter)) (ca.)").font(.system(size: 14)).foregroundStyle(Farbe.leise))")
             Spacer()
             Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Farbe.leise.opacity(0.5))
