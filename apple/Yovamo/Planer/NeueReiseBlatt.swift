@@ -20,6 +20,9 @@ struct NeueReiseBlatt: View {
     @State private var suche = false
     @State private var laeuft = false
     @State private var meldung: String?
+    /// Web `nwzt`: gemerkte Orte aus passenden Zielen gleich mit übernehmen (Standard an)
+    @State private var zielOrte = true
+    @State private var zieleModell = ZieleModell.shared
     @FocusState private var nameFokus: Bool
     @Environment(\.dismiss) private var schliessen
 
@@ -61,7 +64,20 @@ struct NeueReiseBlatt: View {
                 } footer: {
                     if ziele.count > 1 && mitZeitraum { Text("Die Nächte werden gleichmäßig verteilt, im Planer änderst du sie mit − und +.") }
                 }
+                let angebot = zielAngebot
+                if !angebot.isEmpty {
+                    Section("Gemerkte Orte") {
+                        Toggle(isOn: $zielOrte) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(angebot.count == 1 ? "1 gemerkten Ort übernehmen" : "\(angebot.count) gemerkte Orte übernehmen")
+                                Text(angebotUnter(angebot)).font(.footnote).foregroundStyle(Farbe.leise).lineLimit(2)
+                            }
+                        }
+                        .tint(Farbe.akzent)
+                    }
+                }
             }
+            .task { zieleModell.starten(uid: uid) }
             .environment(\.timeZone, Self.utc)
             .environment(\.locale, Locale(identifier: "de_DE"))
             .navigationTitle("Neue Reise")
@@ -102,7 +118,12 @@ struct NeueReiseBlatt: View {
 
     private func anlegen() {
         if let f = fehler { meldung = f; return }
-        let roh = ReiseAnlegen.reise(id: ReiseBearbeiten.neueId("t"), name: name, start: start, ende: ende, ziele: ziele)
+        var roh = ReiseAnlegen.reise(id: ReiseBearbeiten.neueId("t"), name: name, start: start, ende: ende, ziele: ziele)
+        // Web tfSubmit `nwZ` → zTake: gemerkte Orte der passenden Ziele gleich in die neue Reise
+        if zielOrte {
+            let a = GemerktZiele.angebot(fuer: Reise(id: roh["id"]?.text ?? "", roh: roh), ziele: zieleModell.ziele)
+            if !a.isEmpty { roh = ReiseAenderung.gemerkt(GemerktZiele.uebernehmen(a) { ReiseBearbeiten.neueId("w") }).anwenden(auf: roh) }
+        }
         let mail = Auth.auth().currentUser?.email ?? ""
         laeuft = true
         Task {
@@ -116,5 +137,27 @@ struct NeueReiseBlatt: View {
                 meldung = (error as? LocalizedError)?.errorDescription ?? "Anlegen hat nicht geklappt. Nichts gespeichert."
             }
         }
+    }
+
+    /// Gemerkte Orte aus Zielen, die zu den eingetragenen Reisezielen passen (Web `nwZItems`)
+    private var zielAngebot: [GemerktZiele.Angebot] {
+        guard !ziele.isEmpty else { return [] }
+        let roh = ReiseAnlegen.reise(id: "entwurf", name: name, start: start, ende: ende, ziele: ziele)
+        return GemerktZiele.angebot(fuer: Reise(id: "entwurf", roh: roh), ziele: zieleModell.ziele)
+    }
+
+    /// „3 in Lissabon · 2 in Porto“: je Reiseziel unter 40 km, sonst Name des gemerkten Ziels (Web `nwZHTML`)
+    private func angebotUnter(_ a: [GemerktZiele.Angebot]) -> String {
+        var reihe: [String] = [], zahl: [String: Int] = [:]
+        for x in a {
+            let l = Lage.aus(x.ort.roh)
+            let k = ziele.first { z in
+                guard let l, let b = z.breite, let g = z.laenge else { return false }
+                return Lage(breite: b, laenge: g).entfernung(l) < 40_000
+            }?.name ?? x.zielName
+            if zahl[k] == nil { reihe.append(k) }
+            zahl[k, default: 0] += 1
+        }
+        return reihe.map { "\(zahl[$0] ?? 0) in \($0)" }.joined(separator: " · ")
     }
 }

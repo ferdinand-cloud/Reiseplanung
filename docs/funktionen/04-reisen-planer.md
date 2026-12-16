@@ -48,9 +48,9 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Flug | Flug eintragen (4.6) | `16` · plfl · C | ✅ `FlugBlatt` |
 | Unterkünfte | Unterkünfte-Seite (4.5) | `16` · plstays · G | ✅ `UnterkuenfteSeite` |
 | Zeitraum | Kalender (An-/Abreise), Nächte verteilen | `16` · plrng → rngOpen · C | ✅ |
-| Ziel-Kopf ⌄ | Ziel ein-/ausklappen | `16` · plzt · C | ⚠️ prüfen |
+| Ziel-Kopf ⌄ | Ziel ein-/ausklappen | `16` · plzt · C | ✅ `PlanerSeite` (Pfeil dreht, „· Unterkunft fehlt“ im eingeklappten Kopf) geprüft 16.12. |
 | Unterkunft-Zeile | Unterkunft öffnen (gebucht/Kandidat) | `16` · plstay · C | ✅ |
-| Gemerkt · n | aufklappen | `16` · plgm · C | ⚠️ prüfen |
+| Gemerkt · n | aufklappen | `16` · plgm · C | ✅ `PlanerSeite` geprüft 16.12. |
 | Tag-Zeile | aufklappen: Stopps + **„Tag auf der Karte planen ›“** (Karte, Plan halbhoch) | `16` · pltog/plday · C | ✅ „Tag auf der Karte planen“ |
 | Ziel entfernen | aus Halten/Menü: Nächte frei, Tagespläne zurück zu Gemerkt | `16` · C | ✅ „Ziel entfernen“ + Rückfrage |
 | Ziel verschieben | Reihenfolge der Ziele | `16` · C | ✅ „Nach oben/Nach unten“ |
@@ -66,7 +66,7 @@ Nachgetragene Reise (eigene): Checkliste statt Status (Ort nachtragen, Fotos zuo
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Neue Reise mit Kalender / Termin offen / Ziele / Einladen | `17` · nw* · C | ✅ `NeueReiseBlatt` (Einladen prüfen) |
-| Gemerkte Orte aus Zielen übernehmen | `17` · nwzt · C | ⚠️ prüfen |
+| Gemerkte Orte aus Zielen übernehmen | `17` · nwzt · C | ✅ `Planer/NeueReiseBlatt` 16.12.: Abschnitt „Gemerkte Orte“ mit Schalter „n gemerkte Orte übernehmen“ (an, „3 in Lissabon · 2 in Porto“), beim Anlegen gleich in der Reise (Kern `GemerktZiele.angebot/uebernehmen`); sonst Hinweis auf der Reiseseite (`ZieleAngebotHinweis`) |
 | Reise bearbeiten (Ziele, Flüge, Option) | `17` · renderTrip/flFormBlk/topt · C | ✅ Planer + `FlugBlatt`; Option: „Termin wieder offen“ im Bereich „Zeitraum“ (14.12.) |
 | Titelbild wählen | Einstellungen › Titelbild | `09g`/`17` · C | ✅ `TitelbildBlatt` |
 
