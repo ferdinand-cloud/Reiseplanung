@@ -96,7 +96,8 @@ Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gle
 | [x] | Entdecken „Wo“: nur eigene Reisen flach, ohne Ziele/Beobachtete | scopeBtns("dc") | fotos-profil |
 | [x] | Einstellungen › App und Karte: Erscheinungsbild Auto/Hell/Dunkel fehlte, Reihenfolge; Privatsphäre: Story-Fußzeile, Text „In der Suche auffindbar“ wie Web | s-app, s-priv | fotos-profil |
 | [x] | Einstellungen › Mitteilungen: Liste „Was du bekommst“ je Art fehlte; Hinweis oben bei neuer Mitteilung (frToast) fehlte; Konto-Zeilen mit Symbolen wie Web | ntKindsHTML, ntkRender, ntAdd | fotos-profil |
-| [ ] | App und Karte: Entfernungen Kilometer/Meilen, 3D beim Hineinzoomen/Navigation in 3D/Fahrtrichtung – brauchen Einheiten im Kern (Geo.text) und 3D in der Karte | s-app | Haupt |
+| [x] | App und Karte: Entfernungen Kilometer/Meilen, Navigation in 3D, Karte in Fahrtrichtung drehen | s-app MAPSETS | fotos-profil |
+| [ ] | App und Karte: „3D beim Hineinzoomen“ (Karte kippt nah ran) – braucht Zoom-Beobachtung in der Karte | v3d | Haupt |
 | [x] | Einstellungen: kleine Titel statt große; Profilbild entfernen ohne Rückfrage; „Standort teilen“ fehlte in Privatsphäre | s-konto/s-priv | fotos-profil |
 | [x] | Mitteilungen: „Alle als gelesen“/„Alle entfernen“ als Knöpfe unter der Liste statt ⋯ oben | ntread/ntclear | fotos-profil |
 | [x] | Mitteilungen: Kommentar/Gefällt mir öffneten nur die Reise – jetzt Ort bzw. Foto über den Mitteilungen | ntOpen › openJPop | fotos-profil |
@@ -130,5 +131,8 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | Reise-Rückblick: Titel ohne wandernden Glanz | `rcShine` 6 s | gemeinsamer `RueckblickGlanz` (RueckblickTeile) |
 | [x] | Platzhalter: „Auf der Karte“ fehlte neben Gemerkt/Suche | `slotmap` | `AlternativeKarteBlatt` (PlatzhalterBlatt) |
 | [x] | Reisen-Seite: Zeile mit Koffer-Symbol, „Jetzt“-Kapsel, Städten | Status-Wort · Zeitraum · Personen | `ReiseZeile` wie `tripsPageHTML` |
+| [x] | Neue Reise: Schalter „gemerkte Orte übernehmen“ fehlte | `nwzt` | `NeueReiseBlatt` |
+| [x] | Tagesplan: Flug-Zeile ohne Städte/Landung/Buchung, Knopf „Weg vom Flughafen zur Unterkunft“ fehlte | `flRow`, `flhotel` | `TagesplanSeite.flugZeile` |
+| [x] | Gemerkt › Einplanen öffnete „Auf welchen Tag verschieben?“ (Liste) | „„Name“ einplanen“: Tag-Kapseln, Ans Ende, Dazwischen, Als Alternative | `EinplanenBlatt` (Ortskarte der Karte einhängen = Haupt) |
 | [ ] | Plan bei „Alle Tage“ zeigte Tag 1 statt Übersicht aller Tage | `renderAllDays` | `AlleTageSeite` gebaut; Einhängen in `KartenTeile` (Bereich Plan, `seite.aktuellerTag == nil`) = Haupt |
 | [ ] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | braucht Haupt (`Hauptseiten`/`KarteSeite`), an Koordinator gemeldet |

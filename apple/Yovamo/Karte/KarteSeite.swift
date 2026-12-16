@@ -1214,13 +1214,15 @@ extension KarteSeite {
             if offen { try? await Task.sleep(for: .milliseconds(450)) }
             if NavigationModell.shared.ziel == z { navZiel = z }
         }
+        // Fotos/Profil-Thread: Einstellung „Karte in Fahrtrichtung drehen“ (Web navrot) gilt beim Start jeder Navigation
+        navNorden = !KartenEinstellung.fahrtrichtung
     }
 
     fileprivate func navKamera() {
         let n = NavigationModell.shared
         if n.laeuft, let p = n.anzeigeLage {
             steuerung.fuehren(CLLocationCoordinate2D(latitude: p.breite, longitude: p.laenge),
-                              richtung: navNorden ? 0 : n.richtung, geneigt: !navNorden)
+                              richtung: navNorden ? 0 : n.richtung, geneigt: !navNorden && KartenEinstellung.navigationDreiD)   // Web nav3d
         } else if navZiel != nil, let w = n.weg {
             steuerung.zeigen(w.punkte.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) })
         }

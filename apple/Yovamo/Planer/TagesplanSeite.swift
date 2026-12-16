@@ -678,7 +678,7 @@ struct TagesplanSeite: View {
     @ViewBuilder private func zeile(_ z: PlanZeile, _ t: Tag) -> some View {
         switch z {
         case .flug(let f):
-            InselZeile(titel: f.titel, unter: f.zeiten, pfeil: false) { SymbolKreis(symbol: "airplane") }
+            flugZeile(f, t)
         case .unterkunftStart(let h, let wechsel):
             HotelZeile(name: h.name, text: "Start" + (wechsel ? " · Check-out" : "") + (h.checkOut.map { " \($0)" } ?? ""))
                 .modifier(Verschiebbar(id: "@hs", an: kannAendern) { q in verschieben(q, an: "@hs", t) })
@@ -712,16 +712,63 @@ struct TagesplanSeite: View {
         }
     }
 
+    /// Flug am Tag wie Web `flRow`: „MUC → LIS“ fett mit „Landung 09:25“ bzw. „07:10–09:25 (+1)“ · Flugnummer,
+    /// darunter „Munich → Lisbon“ und (nur Mitreisende) Sitz/Buchung mit Schloss. Ankunft oben am Tag mit Unterkunft:
+    /// Knopf „Weg vom Flughafen zur Unterkunft“ (`flhotel`, eigene Navigation wie Route am Stopp).
+    private func flugZeile(_ f: Flug, _ t: Tag) -> some View {
+        let k = t.schluessel
+        let landung = f.anTag == k && f.abTag != k
+        let zeit = landung ? "Landung" + (f.anZeit.isEmpty ? "" : " \(f.anZeit)")
+            : f.abZeit + (f.anZeit.isEmpty ? "" : "–\(f.anZeit)" + (!f.anTag.isEmpty && f.anTag != f.abTag ? " (+1)" : ""))
+        let unter = [zeit, f.nummer].filter { !$0.isEmpty }.joined(separator: " · ")
+        let ort = { (h: Flughafen?) in h.map { $0.stadt.isEmpty ? $0.name : $0.stadt } ?? "?" }
+        let bk = beobachter ? nil : reise.flugBuchung(f.id)
+        let privat = [bk?["seat"]?.text.map { "Sitz \($0)" }, bk?["bc"]?.text.map { "Buchung \($0)" }].compactMap { $0 }.joined(separator: " · ")
+        let oben = (f.anTag == k && f.abTag < k) || (f.abTag == k && reise.fluege.first == f && f.abTag <= reise.start)
+        let hotel = oben && kannAendern ? reise.unterkunftEnde(k) : nil
+        return HStack(spacing: 12) {
+            SymbolKreis(symbol: "airplane")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(Text("\(f.von?.code ?? "?") → \(f.nach?.code ?? "?")").font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text))  \(Text(unter).font(.system(size: 13.5)).foregroundStyle(Farbe.leise))")
+                    .lineLimit(1)
+                Text("\(ort(f.von)) → \(ort(f.nach))").font(.system(size: 13)).foregroundStyle(Farbe.leise).lineLimit(1)
+                if let w = reise.flugHinweis(f), !beobachter {
+                    Text(w).font(.system(size: 12.5, weight: .medium)).foregroundStyle(.orange)
+                }
+                if !privat.isEmpty {
+                    Label(privat, systemImage: "lock").font(.system(size: 12.5)).foregroundStyle(Farbe.leise).labelStyle(.titleAndIcon)
+                }
+            }
+            Spacer(minLength: 4)
+            if let h = hotel, let l = h.lage {
+                Button { route(NavigationModell.Ziel(id: "hotel|" + h.id, name: h.name, lage: l), t) } label: {
+                    Image(systemName: "arrow.triangle.turn.up.right.diamond")
+                        .font(.system(size: 17, weight: .light))
+                        .foregroundStyle(Farbe.leise)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Weg vom Flughafen zur Unterkunft \(h.name)")
+            }
+        }
+        .padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 9)
+        .accessibilityElement(children: .contain)
+    }
+
     /// Route am Stopp (Web `go` → openGo): eigene Navigations-Vorschau auf der Karte wie die Ortskarte. Außerhalb der Karte
     /// (Tagesplan von der Reiseseite) erst zur Karte an diesem Tag wechseln; ohne Karte (Vorschau) Apple Karten.
     private func route(_ o: Ort, _ l: Lage, _ t: Tag) {
-        let z = NavigationModell.Ziel(id: o.id, name: o.name, lage: l, ortId: o.id)
+        route(NavigationModell.Ziel(id: o.id, name: o.name, lage: l, ortId: o.id), t)
+    }
+
+    private func route(_ z: NavigationModell.Ziel, _ t: Tag) {
         if imKartenBereich != nil {
             NavigationModell.shared.vorschau(z)
         } else if let aufKarte {
             aufKarte(reise.id, t.schluessel)
             NavigationModell.shared.vorschau(z)
-        } else if let u = URL(string: "maps://?daddr=\(l.breite),\(l.laenge)&dirflg=w") {
+        } else if let u = URL(string: "maps://?daddr=\(z.lage.breite),\(z.lage.laenge)&dirflg=w") {
             oeffnen(u)
         }
     }

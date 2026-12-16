@@ -18,7 +18,8 @@ public enum Geo {
     }
 
     /// „850 m“, „1,2 km“, „35 km“ (wie `fmtDist`, Kilometer)
-    public static func text(_ m: Double) -> String {
+    public static func text(_ m: Double, meilen: Bool = Einheiten.meilen) -> String {
+        if meilen { return Einheiten.meilenText(m) }   // Einstellung „Entfernungen“ (Fotos/Profil-Thread)
         if m < 950 { return "\(Int((m / 10).rounded()) * 10) m" }
         let km = m / 1000
         let s = km < 10 ? String(format: "%.1f", km) : String(format: "%.0f", km)

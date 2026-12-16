@@ -241,7 +241,8 @@ public enum StandortLogik {
     }
 
     /// „< 1 km“, „3,4 km“, „120 km“
-    public static func kmText(_ meter: Double) -> String {
+    public static func kmText(_ meter: Double, meilen: Bool = Einheiten.meilen) -> String {
+        if meilen { return meter < 1609 ? "< 1 mi" : Einheiten.meilenText(meter) }
         let d = meter / 1000
         if d < 1 { return "< 1 km" }
         if d < 10 { return String(format: "%.1f km", d).replacingOccurrences(of: ".", with: ",") }
