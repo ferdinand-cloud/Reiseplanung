@@ -56,3 +56,25 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [ ] | ÖPNV-Linien/Stadtviertel als Kartenebenen | 12-kartenebenen | Haupt |
 | [ ] | Tavi (Vorschläge in Bereichen) | 28-tavi-bereiche | offen (Ferdinand fragen) |
 | [x] | Letzte Aktivitäten auf Reise-/Zielseite ✓ a8cfc5b | 09h | Wunschliste/Rückblick |
+
+## Abgleich 16.12.
+
+### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
+
+Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gleiche Testreise wie smoke.mjs) gegen Simulator-Bilder (Zweig `iphone-bilder`, `vorschau/*.png`) und Code.
+
+| | Abweichung | Web | Zweig |
+|---|---|---|---|
+| [x] | Doppeltes Zurück: Ansichts-Links/`isPresented` in Stapeln mit Pfad (Einstellungen › Offline/Gerätezugriff/Feedback/Eingang/Story-Archiv, fremdes Profil › Nachricht, Profil › Story) → nur Wert-Links | – | fotos-profil |
+| [x] | Mitteilungen: Abschnitte Heute/Gestern/Diese Woche/Früher fehlten | renderNt .nt-sec | fotos-profil |
+| [x] | Mitteilungen: „Alle als gelesen“/„Alle entfernen“ als Knöpfe unter der Liste statt ⋯ oben | ntread/ntclear | fotos-profil |
+| [x] | Mitteilungen: Kommentar/Gefällt mir öffneten nur die Reise – jetzt Ort bzw. Foto über den Mitteilungen | ntOpen › openJPop | fotos-profil |
+| [x] | Entdecken: „mehr anzeigen/weniger anzeigen“, aufgeklappt Kommentare + Notizen der anderen | dcTxtHTML/dcx | fotos-profil |
+| [x] | Entdecken: „· 3,0 km vom Reiseziel“ unter dem Namen | dcInfoHTML | fotos-profil |
+| [x] | Foto-Ansicht: Hintergrund schwarz statt Umgebungslicht aus dem Foto | .pv-amb | fotos-profil |
+| [x] | Anmeldung: Bild endet mit harter Kante, Statusleiste leer; Knopf grau statt blau; Bild verschwand mit Tastatur statt kleiner zu werden | #gate, gi-kb | fotos-profil |
+| [ ] | Fremdes Profil: Aufbau gegen Web-Bild prüfen (Knöpfe, Reiter, Gemeinsam) | 09b | fotos-profil |
+| [ ] | Stories/Highlights: Story-Ansicht, Neue Story, Highlight bearbeiten gegen Web | 09c/09d | teilen |
+| [ ] | Standort mit Freunden, Startseite (Beobachter/Lebenszeichen) gegen Web | 23, 19b/19c | standort |
+| [ ] | Einstellungen-Unterseiten Inhalt für Inhalt (Konto, Privatsphäre, App und Karte, Daten, Hilfe) | accSubHTML | fotos-profil |
+| ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |

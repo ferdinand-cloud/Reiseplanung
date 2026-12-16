@@ -55,7 +55,9 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
-| Eintrag antippen | öffnet Foto/Ort/Chat/Reise; Schließen führt zurück zu den Mitteilungen | `09` · T („Foto/Ort aus einer Mitteilung schließen …“) | ✅ prüfen Rückweg |
+| Eintrag antippen | öffnet Foto/Ort/Chat/Reise; Schließen führt zurück zu den Mitteilungen | `09` · T („Foto/Ort aus einer Mitteilung schließen …“) | ✅ `MitteilungOrtAnsicht`: Kommentar/Gefällt mir/Erwähnung/Antwort öffnen den Ort (Ortskarte von unten) bzw. das Foto (Fotoansicht) ÜBER den Mitteilungen, Schließen/Wischen = zurück; Freund/Mitreisende → Profil, Einladung → Reise (16.12.) |
+| Abschnitte | Heute · Gestern · Diese Woche · Früher | `09` · renderNt (.nt-sec) · C | ✅ Kern `MitteilungAbschnitte` (16.12.) |
+| Alle als gelesen / Alle entfernen | Knöpfe unter der Liste (gelesen nur mit Ungelesenen), Entfernen mit Rückfrage | `09` · ntread/ntclear · C | ✅ unter der Liste wie Web (vorher ⋯ oben rechts, 16.12.) |
 | Wischen **links → rechts** | gelesen | `09` · T („Mitteilungen: nach rechts wischen = gelesen …“) | ✅ |
 | Wischen **rechts → links** | löschen mit **Rückgängig** | `09` · T | ✅ `Mitteilungen.swift` (Wischen → Löschen, Kapsel „Rückgängig“ 5 s) |
 | Reiter nach Art | filtern | `09` · ntkind · C | ✅ `Mitteilungen.swift` (Kern `MitteilungReiter`, ab zwei Arten, Zahl ungelesen) |

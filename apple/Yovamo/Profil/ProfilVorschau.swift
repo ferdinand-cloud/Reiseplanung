@@ -73,6 +73,16 @@ func profilVorschau(_ name: String) -> AnyView? {
         }.environment(KontoModell()))
     case "profil-mitteilungen":
         ProfilVorschau.einrichten()
+        // gleiche Liste wie tests/vergleich/web-bilder-profil.mjs (Gefällt mir, Kommentar, Freund)
+        #if DEBUG
+        let jetzt = Date().timeIntervalSince1970 * 1000
+        MitteilungenModell.shared.vorschau([
+            Mitteilung(id: "nt_a", art: .like, von: "u_anna", rest: " gefällt dein Foto", at: jetzt, reise: "t_test", ort: "p4", foto: "ph_a"),
+            Mitteilung(id: "nt_b", art: .comment, von: "u_anna", rest: " hat kommentiert", sub: "Schön!", at: jetzt - 1000, reise: "t_test", ort: "p4"),
+            Mitteilung(id: "nt_c", art: .friend, von: "u_ludwig", rest: " möchte dir folgen", at: jetzt - 2000),
+            Mitteilung(id: "nt_d", art: .comment, von: "u_clara", rest: " hat kommentiert", sub: "Wann wart ihr dort?", at: jetzt - 30 * 3_600_000, reise: "t_test", ort: "p5", gelesen: true),
+        ])
+        #endif
         return AnyView(NavigationStack {
             Color.clear.navigationDestination(isPresented: .constant(true)) { MitteilungenSeite(uid: ProfilVorschau.ich) }
         })

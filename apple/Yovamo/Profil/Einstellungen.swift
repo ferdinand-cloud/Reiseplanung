@@ -14,7 +14,8 @@ import YovamoKern
 // teilen, Auffindbar (hide), Wer dir schreiben/dich einladen darf (pv.msg/pv.inv), Chats (ChatPrivatsphaere), Blockiert.
 
 nonisolated struct EinstellungenZiel: Hashable {
-    enum Seite: Hashable { case haupt, konto, privatsphaere, benutzername, passwort, blockiert, mitteilungen, app, daten, hilfe }
+    enum Seite: Hashable { case haupt, konto, privatsphaere, benutzername, passwort, blockiert, mitteilungen, app, daten, hilfe,
+                            speicher, geraete, feedback, eingangFeedback, eingangMeldungen, storyArchiv }
     var seite: Seite = .haupt
 }
 
@@ -47,6 +48,12 @@ extension View {
             case .app: AppEinstellungen()
             case .daten: DatenEinstellungen(uid: uid)
             case .hilfe: HilfeEinstellungen(uid: uid)
+            case .speicher: SpeicherEinstellungen()
+            case .geraete: GeraeteZugriff()
+            case .feedback: FeedbackSeite()
+            case .eingangFeedback: EingangSeite(art: .feedback)
+            case .eingangMeldungen: EingangSeite(art: .meldungen)
+            case .storyArchiv: StoryArchiv(ich: uid) // Teilen-Thread
             }
         }
     }
@@ -164,10 +171,10 @@ struct AppEinstellungen: View {
             }
             Section {
                 // Web: s-off „Offline und Speicher“, s-geraet „Gerätezugriff“
-                NavigationLink { SpeicherEinstellungen() } label: {
+                NavigationLink(value: EinstellungenZiel(seite: .speicher)) {
                     EinstellungsZeile(titel: "Offline und Speicher", symbol: "arrow.down.circle", unter: "Offline-Karten, Stadtpakete, Zwischenspeicher")
                 }
-                NavigationLink { GeraeteZugriff() } label: {
+                NavigationLink(value: EinstellungenZiel(seite: .geraete)) {
                     EinstellungsZeile(titel: "Gerätezugriff", symbol: "iphone", unter: "Standort, Kamera, Fotos, Mikrofon")
                 }
             } footer: {
@@ -206,15 +213,15 @@ struct HilfeEinstellungen: View {
         List {
             Section {
                 // Web: s-fb „Hilfe und Feedback“ (fbFormHTML)
-                NavigationLink { FeedbackSeite() } label: {
+                NavigationLink(value: EinstellungenZiel(seite: .feedback)) {
                     EinstellungsZeile(titel: "Hilfe und Feedback", symbol: "questionmark.bubble", unter: "Frage, Fehler oder Idee schicken")
                 }
                 // nur für den Verwalter (keyAdmin), Verwaltung.swift
                 if Verwaltung.istVerwalter(uid) {
-                    NavigationLink { EingangSeite(art: .feedback) } label: {
+                    NavigationLink(value: EinstellungenZiel(seite: .eingangFeedback)) {
                         EinstellungsZeile(titel: "Eingegangenes Feedback", symbol: "envelope", unter: "Nur für dich sichtbar")
                     }
-                    NavigationLink { EingangSeite(art: .meldungen) } label: {
+                    NavigationLink(value: EinstellungenZiel(seite: .eingangMeldungen)) {
                         EinstellungsZeile(titel: "Meldungen", symbol: "flag", unter: "Gemeldete Inhalte und Personen, binnen 24 Std. prüfen")
                     }
                 }
@@ -526,7 +533,7 @@ struct PrivatsphaereEinstellungen: View {
                     Text("24 h").tag(24)
                     Text("48 h").tag(48)
                 }
-                NavigationLink { StoryArchiv(ich: uid) } label: { Label("Story-Archiv", systemImage: "archivebox") } // Teilen-Thread
+                NavigationLink(value: EinstellungenZiel(seite: .storyArchiv)) { Label("Story-Archiv", systemImage: "archivebox") } // Teilen-Thread; Wert-Link (Stapel mit Pfad, FALLEN 9)
             }
             Section {
                 Picker("Neues startet als", selection: Binding(get: { neuPrivat }, set: { neuPrivat = $0; GeraeteEinstellung.neuPrivat = $0 })) {

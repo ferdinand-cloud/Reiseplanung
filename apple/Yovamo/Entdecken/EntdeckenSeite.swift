@@ -215,7 +215,7 @@ struct EntdeckenSeite: View {
                             ScrollView(.vertical) {
                                 LazyVStack(spacing: 0) {
                                     ForEach(l) { v in
-                                        VorschlagKarte(v: v, ich: uid, meldung: $meldung, blockZiel: $blockZiel)
+                                        VorschlagKarte(v: v, ich: uid, mitte: mitte, meldung: $meldung, blockZiel: $blockZiel)
                                             .frame(width: geo.size.width, height: geo.size.height)
                                             .id(v.id)
                                     }
@@ -359,6 +359,8 @@ struct EntdeckenSeite: View {
 private struct VorschlagKarte: View {
     let v: Vorschlag
     let ich: String
+    /// Mitte der gewählten Reise (für „3,0 km vom Reiseziel“ wie dcInfoHTML), nil bei Inspiration
+    var mitte: (Double, Double)? = nil
     @Binding var meldung: Meldung?
     @Binding var blockZiel: BlockZiel?
     @State private var foto = 0
@@ -497,7 +499,7 @@ private struct VorschlagKarte: View {
                     Text(b.name.isEmpty ? "Ort" : b.name).font(.system(size: 24, weight: .bold)).lineLimit(2)
                 }
             }
-            let sub = [Kategorie.name(b.kategorie), b.adresse ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+            let sub = [Kategorie.name(b.kategorie), b.adresse ?? "", Self.abstandText(b, mitte: mitte)].filter { !$0.isEmpty }.joined(separator: " · ")
             if !sub.isEmpty { Text(sub).font(.system(size: 13)).opacity(0.85).lineLimit(1) }
             if let a = schnitt, let r = Bewertung.name(a.code) {
                 Button { bewertungen = true } label: {
@@ -510,19 +512,64 @@ private struct VorschlagKarte: View {
                     .glassEffect(.regular.tint(.black.opacity(0.3)), in: .capsule)
                 }
             }
+            // Text wie dcTxtHTML: eingeklappt Notiz + „empfehlen das“ in höchstens 2 Zeilen; aufgeklappt zusätzlich Kommentare
+            // und Notizen der anderen. „mehr anzeigen“/„weniger anzeigen“ wie .dc-more (sichtbar, wenn es mehr gibt).
             if b.notiz != nil || !auch.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     if let n = b.notiz { Text("„\(n)“") }
+                    if auf { Self.kommentare(b) }
                     if !auch.isEmpty { Label(auch, systemImage: "person.2").font(.system(size: 12.5, weight: .medium)) }
+                    if auf {
+                        ForEach(v.auch.filter { $0.notiz != nil || !($0.roh["cm"]?.liste ?? []).isEmpty }, id: \.id) { a in
+                            let wer = ProfilLader.shared.name(a.von)
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 5) {
+                                    Text("@\(wer.isEmpty ? "Freund" : wer)").bold()
+                                    if let r = Bewertung.name(a.bewertung) {
+                                        Text(r).foregroundStyle(Color(hex: Bewertung.farbe(a.bewertung) ?? 0xFFFFFF))
+                                    }
+                                    if let n = a.notiz { Text("„\(n)“") }
+                                }
+                                Self.kommentare(a)
+                            }
+                            .font(.system(size: 13.5))
+                        }
+                    }
                 }
                 .font(.system(size: 14))
                 .lineLimit(auf ? nil : 2)
                 .onTapGesture { withAnimation(Bewegung.ruhig) { auf.toggle() } }
             }
+            if auf || Self.hatMehr(v) {
+                Button(auf ? "weniger anzeigen" : "mehr anzeigen") { withAnimation(Bewegung.ruhig) { auf.toggle() } }
+                    .font(.system(size: 13, weight: .semibold))
+                    .opacity(0.9)
+            }
         }
         .buttonStyle(.plain)
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
+    }
+
+    /// „3,0 km vom Reiseziel“ wie dcInfoHTML (nur bei gewählter Reise und mehr als 2 km Abstand zur Mitte)
+    static func abstandText(_ b: Beitrag, mitte: (Double, Double)?) -> String {
+        guard let m = mitte, let la = b.breite, let lo = b.laenge else { return "" }
+        let d = EntdeckenListe.abstand(m, (la, lo))
+        return d > 2000 ? Geo.text(d) + " vom Reiseziel" : ""
+    }
+
+    /// wie `dcLong`: es gibt Kommentare oder Notizen/Kommentare der anderen → „mehr anzeigen“ zeigen
+    static func hatMehr(_ v: Vorschlag) -> Bool {
+        !(v.beitrag.roh["cm"]?.liste ?? []).isEmpty || v.auch.contains { $0.notiz != nil || !($0.roh["cm"]?.liste ?? []).isEmpty }
+    }
+
+    /// Kommentare eines Beitrags wie recCmHTML (Sprechblase, @Name, Text)
+    @ViewBuilder static func kommentare(_ b: Beitrag) -> some View {
+        ForEach(Array((b.roh["cm"]?.liste ?? []).enumerated()), id: \.offset) { _, c in
+            let wer = c["name"]?.text ?? ""
+            Text("\(Image(systemName: "bubble.left")) \(Text(wer.isEmpty ? "" : "@\(wer) ").bold())\(c["text"]?.text ?? "")")
+                .font(.system(size: 13.5))
+        }
     }
 
     /// Zähler am Sprechblasen-Knopf wie `dcCmN`/`dcRevs`: Notizen + Kommentare, sonst mehrere Bewertungen

@@ -209,6 +209,11 @@ final class MitteilungenModell {
         if liste.hinzu(m) { sichern() }
     }
 
+    #if DEBUG
+    /// nur Vorschau (Bildvergleich): feste Liste ohne Firebase
+    func vorschau(_ items: [Mitteilung]) { liste = MitteilungenListe(items: items) }
+    #endif
+
     func gelesen(_ id: String, _ an: Bool) { liste.gelesen(id, an); sichern() }
     func alleGelesen() { liste.alleGelesen(); sichern() }
     /// zuletzt per Wischen entfernt – „Rückgängig“ wie die Web-App
@@ -283,7 +288,9 @@ nonisolated struct MitteilungenZiel: Hashable {}
 /// Wischen nach rechts = gelesen/ungelesen, nach links = löschen (wie die Web-App).
 struct MitteilungenSeite: View {
     let uid: String
-    /// Reise öffnen (Kommentar, Einladung …); nil = nicht möglich
+    /// Reisen des Kontos (Rolle für Ort/Foto aus Kommentar/Like)
+    var koepfe: [ReiseKopf] = []
+    /// Reise öffnen (Einladung, Mitreisende …); nil = nicht möglich
     var reiseOeffnen: ((String) -> Void)?
 
     private var modell: MitteilungenModell { MitteilungenModell.shared }
@@ -293,6 +300,9 @@ struct MitteilungenSeite: View {
     @State private var meldung: UntenMeldung?
     @State private var ankuendigung: StoryBereich? // Teilen-Thread: Ankündigung/Tipps öffnen
     @State private var art: Mitteilung.Art?
+    /// Kommentar/Like/Erwähnung/Antwort: Ort bzw. Foto öffnet ÜBER den Mitteilungen (ntOpen), Schließen führt hierher zurück
+    @State private var ortZiel: MitteilungOrt?
+    @State private var fotoZiel: MitteilungOrt?
 
     var body: some View {
         List {
@@ -344,8 +354,14 @@ struct MitteilungenSeite: View {
                     .listRowBackground(Color.clear)
                 }
                 let liste = MitteilungReiter.filtern(modell.liste.items, art: art)
-                Section {
-                    ForEach(liste) { m in
+                if liste.isEmpty {
+                    Text("Keine Mitteilungen dieser Art.").font(.subheadline).foregroundStyle(Farbe.leise)
+                        .listRowBackground(Color.clear)
+                }
+                // Abschnitte Heute · Gestern · Diese Woche · Früher wie .nt-sec
+                ForEach(MitteilungAbschnitte.teilen(liste, jetzt: Date().timeIntervalSince1970 * 1000), id: \.titel) { abschnitt in
+                Section(abschnitt.titel) {
+                    ForEach(abschnitt.items) { m in
                         zeile(m)
                             .swipeActions(edge: .leading) {
                                 Button(m.gelesen ? "Ungelesen" : "Gelesen", systemImage: m.gelesen ? "circle.fill" : "checkmark") {
@@ -361,23 +377,30 @@ struct MitteilungenSeite: View {
                             }
                     }
                 }
+                }
+                // wie .pf-acts unter der Liste: „Alle als gelesen markieren“ (nur mit Ungelesenen) und „Alle entfernen“
+                HStack(spacing: 8) {
+                    if modell.ungelesen > 0 {
+                        Button("Alle als gelesen markieren") { withAnimation(.snappy) { modell.alleGelesen() } }
+                            .buttonStyle(.glass)
+                    }
+                    Button("Alle entfernen", role: .destructive) { leeren = true }
+                        .buttonStyle(.glass)
+                        .tint(Farbe.loeschen)
+                }
+                .font(.system(size: 14.5, weight: .medium))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 12, trailing: 16))
             }
         }
         .navigationTitle("Mitteilungen")
         .navigationBarTitleDisplayMode(.large)
-        .toolbar {
-            if !modell.liste.items.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Alle als gelesen markieren", systemImage: "checkmark") { modell.alleGelesen() }
-                            .disabled(modell.ungelesen == 0)
-                        Button("Alle entfernen", systemImage: "trash", role: .destructive) { leeren = true }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                    }
-                    .accessibilityLabel("Mehr")
-                }
-            }
+        .sheet(item: $ortZiel) { z in
+            MitteilungOrtAnsicht(ziel: z, uid: uid, beobachter: koepfe.first { $0.id == z.reise }?.istBeobachter(uid) ?? false)
+        }
+        .fullScreenCover(item: $fotoZiel) { z in
+            MitteilungOrtAnsicht(ziel: z, uid: uid, beobachter: koepfe.first { $0.id == z.reise }?.istBeobachter(uid) ?? false)
         }
         .ankuendigungOeffnen($ankuendigung)
         .untenMeldung($meldung)   // gemeinsame Meldung mit Rückgängig (Gestaltung/UntenMeldung, 01 Nr. 4)
@@ -441,6 +464,14 @@ struct MitteilungenSeite: View {
         } else if [.friend, .join, .vreq, .tag, .plan, .tip].contains(m.art) && !m.von.isEmpty {
             NavigationLink(value: ProfilZiel(uid: m.von)) { inhalt }
                 .simultaneousGesture(TapGesture().onEnded { modell.gelesen(m.id, true) })
+        } else if [.comment, .like, .mention, .reply].contains(m.art), let r = m.reise, let o = m.ort, !o.isEmpty {
+            // wie ntOpen: Ort-Karte bzw. Foto über den Mitteilungen öffnen
+            Button {
+                modell.gelesen(m.id, true)
+                let z = MitteilungOrt(reise: r, ort: o, foto: m.foto)
+                if m.foto?.isEmpty == false { fotoZiel = z } else { ortZiel = z }
+            } label: { inhalt }
+            .buttonStyle(.plain)
         } else if let r = m.reise, let oeffnen = reiseOeffnen {
             Button {
                 modell.gelesen(m.id, true)
@@ -449,6 +480,61 @@ struct MitteilungenSeite: View {
             .buttonStyle(.plain)
         } else {
             inhalt.onTapGesture { modell.gelesen(m.id, true) }
+        }
+    }
+}
+
+
+/// Ziel einer Mitteilung zu Ort/Foto (Kommentar, Gefällt mir, Erwähnung, Antwort)
+struct MitteilungOrt: Identifiable, Hashable {
+    let reise: String
+    let ort: String
+    let foto: String?
+    var id: String { reise + "/" + ort + "/" + (foto ?? "") }
+}
+
+/// Lädt die Reise und zeigt den Ort (OrtBlatt des Planer-Threads) bzw. das Foto in der Fotoansicht – wie `ntOpen`
+/// (openJPop mit Foto). Ist der Ort/das Foto nicht mehr da: Hinweis statt leerer Seite.
+struct MitteilungOrtAnsicht: View {
+    let ziel: MitteilungOrt
+    let uid: String
+    let beobachter: Bool
+    @State private var modell = ReiseModell()
+    @Environment(\.dismiss) private var schliessen
+
+    var body: some View {
+        Group {
+            if let r = modell.reise {
+                if let o = r.orte[ziel.ort] {
+                    let fotos = r.fotos(o.id)
+                    if let f = ziel.foto, fotos.contains(f) {
+                        FotoGalerie(reise: r.id, fotos: fotos, aktuell: f, modell: modell)
+                    } else {
+                        OrtBlatt(reise: r, ort: o, tag: r.tag(von: o.id) ?? "")
+                    }
+                } else {
+                    weg("Dieser Ort ist nicht mehr in der Reise.")
+                }
+            } else if modell.verlassen || modell.fehler != nil {
+                weg("Diese Reise ist nicht mehr verfügbar.")
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .environment(modell)
+        .task(id: ziel.reise) {
+            if FirebaseStart.an { modell.starten(id: ziel.reise, uid: uid, beobachter: beobachter) }
+        }
+    }
+
+    private func weg(_ text: String) -> some View {
+        NavigationStack {
+            ContentUnavailableView(text, systemImage: "mappin.slash")
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                    }
+                }
         }
     }
 }

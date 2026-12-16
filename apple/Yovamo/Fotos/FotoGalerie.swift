@@ -73,6 +73,10 @@ struct FotoGalerie: View {
         GeometryReader { geo in
             ZStack {
                 Color.black.opacity(1 - fortschritt * 0.9).ignoresSafeArea()
+                // Umgebungslicht wie .pv-amb der Web-App: das aktuelle Foto stark vergrößert, weich, gesättigt und abgedunkelt
+                UmgebungsFoto(quelle: aktuell)
+                    .opacity(1 - fortschritt)
+                    .ignoresSafeArea()
                 TabView(selection: $aktuell) {
                     ForEach(sichtbar) { f in
                         VollFoto(quelle: f, gezoomt: $gezoomt,
@@ -596,5 +600,37 @@ final class ZoomFlaeche: UIScrollView {
         let dx = max(0, (bounds.width - contentSize.width) / 2)
         let dy = max(0, (bounds.height - contentSize.height) / 2)
         contentInset = UIEdgeInsets(top: dy, left: dx, bottom: dy, right: dx)
+    }
+}
+
+
+/// Hintergrund hinter dem Foto wie `.pv-amb` (Web: kleines Bild × 4,4, blur 7 px, saturate 1.4, brightness .55, Deckkraft .9).
+/// Lädt eine kleine Fassung (Kante 160) und blendet beim Wechsel weich über.
+private struct UmgebungsFoto: View {
+    let quelle: FotoQuelle
+    @State private var bild: UIImage?
+
+    var body: some View {
+        ZStack {
+            if let bild {
+                Image(uiImage: bild)
+                    .resizable()
+                    .scaledToFill()
+                    .blur(radius: 28)
+                    .saturation(1.4)
+                    .brightness(-0.28)
+                    .opacity(0.9)
+                    .transition(.opacity)
+                    .id(quelle)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .task(id: quelle) {
+            let b = await FotoLader.shared.bild(quelle, kante: 160)
+            withAnimation(.easeOut(duration: 0.25)) { bild = b }
+        }
     }
 }
