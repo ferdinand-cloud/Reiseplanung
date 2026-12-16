@@ -192,6 +192,15 @@ final class ChatAblaufTests: XCTestCase {
         let ziel = rechts.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).withOffset(CGVector(dx: 30, dy: 0))
         start.press(forDuration: 1.0, thenDragTo: ziel, withVelocity: XCUIGestureVelocity(40), thenHoldForDuration: 1.2)
         sleep(2)
+        // Der Simulator setzt den synthetischen Zug nicht immer als Ziehen um (Protokoll endet bei „items“, kein „begin“):
+        // dann ein zweiter Versuch wie ein Mensch, der nochmal ansetzt. Wirkt auch der nicht, schlägt der Test fehl.
+        let p0 = app.descendants(matching: .any)["fixiert-protokoll"].firstMatch
+        if p0.exists, !p0.label.contains("begin") {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()   // Menü schließen, falls offen
+            sleep(1)
+            start.press(forDuration: 0.7, thenDragTo: ziel, withVelocity: XCUIGestureVelocity(60), thenHoldForDuration: 1.2)
+            sleep(2)
+        }
         bild("fixiert-1-nachher")
         let l2 = app.descendants(matching: .any)[linksId].firstMatch
         let r2 = app.descendants(matching: .any)[rechts.identifier].firstMatch

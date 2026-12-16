@@ -14,13 +14,14 @@ struct ChatSeite: View {
     /// Auswählen über das ⋯-Menü (Ferdinand 14.12.2026, Vorschlag A)
     @State private var auswahl = false
     @State private var gewaehlt = Set<String>()
+    @State private var zuletzt: (ChatZiel, Date)?
     /// erneutes Antippen des Reiters „Chats“ (Haupt-Thread): Suche und Auswahl schließen (Stapel nimmt Apple selbst zurück)
     @Environment(\.reiterNochmal) private var reiterNochmal
 
     var body: some View {
         NavigationStack(path: $pfad) {
             ChatListe(modell: modell, reisen: reisen.reisen, suche: suche, archiv: false, auswahl: auswahl, gewaehlt: $gewaehlt)
-                .environment(\.chatOeffnen) { pfad.append($0) }
+                .environment(\.chatOeffnen) { schieben($0) }
                 .navigationTitle("Chats")
                 // großer Titel links wie die Web-App (mit der Suchleiste oben sonst klein in der Mitte)
                 .navigationBarTitleDisplayMode(.large)
@@ -42,7 +43,7 @@ struct ChatSeite: View {
                         } else {
                             ChatUebersichtMenue(modell: modell, auswaehlen: {
                                 withAnimation(.smooth(duration: 0.3)) { suche = ""; auswahl = true }
-                            }, oeffnen: { pfad.append($0) })
+                            }, oeffnen: { schieben($0) })
                         }
                     }
                     if auswahl {
@@ -72,7 +73,7 @@ struct ChatSeite: View {
                         NeuerChatSeite(modell: modell) { cid in pfad = NavigationPath([ChatZiel.chat(cid)]) }
                     case .archiv:
                         ChatListe(modell: modell, reisen: reisen.reisen, suche: "", archiv: true)
-                            .environment(\.chatOeffnen) { pfad.append($0) }
+                            .environment(\.chatOeffnen) { schieben($0) }
                             .navigationTitle("Archiviert")
                             .navigationBarTitleDisplayMode(.inline)
                     case .einstellungen:
@@ -103,6 +104,16 @@ struct ChatSeite: View {
         .onChange(of: "\(modell.chats.map { $0.id + $0.mitglieder.joined() }.joined())|\(reisen.reisen.map { $0.id + $0.mitglieder.joined() + $0.beobachter.joined() }.joined())") {
             modell.reisechatsAbgleichen(reisen.reisen)
         }
+    }
+
+    /// Ziel auf den Pfad – dasselbe Ziel kurz hintereinander nur einmal (doppelter Tipp, Tipp + Auswahl, Erkenner
+    /// aus SwiftUI und UIKit gleichzeitig): sonst liegt der Chat zweimal im Stapel und Zurück führt erst wieder hinein
+    /// (Ferdinand 16.12.: „aus dem Chat rauswischen führt nochmal in den Chat“)
+    private func schieben(_ z: ChatZiel) {
+        let jetzt = Date()
+        if let v = zuletzt, v.0 == z, jetzt.timeIntervalSince(v.1) < 0.8 { return }
+        zuletzt = (z, jetzt)
+        pfad.append(z)
     }
 
     private func auswahlEnde() {
