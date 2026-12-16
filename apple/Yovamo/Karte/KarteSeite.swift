@@ -1458,6 +1458,7 @@ extension KarteSeite {
                     }
                 case "welt": welt = true
                 // Unterwegs (Web 14-unterwegs): Ansicht statt Planen, Tageslinie mit nächstem Stopp
+                case "markiert": markiert = MarkierterPunkt(breite: 38.7150, laenge: -9.1400)   // Web w-markiert
                 case "unterwegs": unterwegs = true
                 case "unterwegs-plan": unterwegs = true; planOffen = true
                 // Ortskarte des ersten Stopps (Bildvergleich mit Web 06-ortskarte) bzw. Ortskarte eines Cafés (Web 16-ortskarte-poi)
