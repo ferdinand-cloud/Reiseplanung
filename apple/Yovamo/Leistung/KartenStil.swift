@@ -35,7 +35,7 @@ enum KartenStil {
     /// Sofort verfügbarer Stil (ohne Netz) – nil, wenn er noch nie geladen wurde
     static func sofort() -> String? {
         einrichten()
-        return imSpeicher
+        return Messen.kartenStilAus ? nil : imSpeicher   // A/B-Messung: wie früher jedes Mal aus dem Netz
     }
 
     /// Stil für eine neue Karte: aus dem Speicher (und einmal je Start im Hintergrund auffrischen), sonst aus dem Netz

@@ -696,6 +696,7 @@ extension MapLibreKarte.Koordinator: @MainActor UIGestureRecognizerDelegate {
 
 extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
     func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+        Messen.punkt("stil")   // Messmodus (Leistung/Messen.swift): Stil geladen, Zeit seit Start
         ebenenAnlegen(style)
         bezirkeGezeigt = nil
         leihradGezeigt = nil
@@ -705,6 +706,11 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
         anwenden(mapView)
         eltern?.steuerung.bereit = true
         linienAbgleichen(mapView)
+    }
+
+    /// Messmodus: gezeichnete Kartenbilder zählen (in Ruhe soll es 0 sein)
+    func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool) {
+        Messen.kartenBild(voll: fullyRendered)
     }
 
     func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {

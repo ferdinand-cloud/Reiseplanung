@@ -236,7 +236,7 @@ struct KarteSeite: View {
     // MARK: Karte
 
     private var karte: some View {
-        MapLibreKarte(inhalt: inhalt, steuerung: steuerung, marken: marken,
+        MapLibreKarte(inhalt: Messen.inhalt { inhalt }, steuerung: steuerung, marken: marken,
                       markenAnsicht: { markenAnsicht($0) },
                       stoppGetippt: { id in if let id { auswahl = id } },
                       markeGetippt: { markeGetippt($0) },
