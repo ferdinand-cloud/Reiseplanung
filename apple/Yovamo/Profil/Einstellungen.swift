@@ -250,6 +250,9 @@ struct MitteilungsArtBlatt: View {
 struct AppEinstellungen: View {
     @AppStorage("entdecken.quelle") private var quelle = EntdeckenListe.Quelle.alle.rawValue
     @AppStorage(Erscheinungsbild.schluessel) private var erscheinung = ""
+    @AppStorage(Einheiten.schluessel) private var einheit = ""
+    @AppStorage(KartenEinstellung.navigationDreiDSchluessel) private var nav3d = true
+    @AppStorage(KartenEinstellung.fahrtrichtungSchluessel) private var navRichtung = true   // Web rp-unit, wirkt über Geo.text/Navigation.strecke
 
     var body: some View {
         // Reihenfolge wie Web s-app: Erscheinungsbild · Offline und Speicher · Gerätezugriff, dann „Was du siehst“
@@ -260,6 +263,10 @@ struct AppEinstellungen: View {
                     Text("Hell").tag("hell")
                     Text("Dunkel").tag("dunkel")
                 } label: { EinstellungsZeile(titel: "Erscheinungsbild", symbol: "sun.max") }
+                Picker(selection: $einheit) {
+                    Text("Kilometer").tag("")
+                    Text("Meilen").tag("mi")
+                } label: { EinstellungsZeile(titel: "Entfernungen", symbol: "ruler") }
                 // Web: s-off „Offline und Speicher“, s-geraet „Gerätezugriff“
                 NavigationLink(value: EinstellungenZiel(seite: .speicher)) {
                     EinstellungsZeile(titel: "Offline und Speicher", symbol: "arrow.down.circle", unter: "Offline-Karten, Stadtpakete, Zwischenspeicher")
@@ -269,6 +276,13 @@ struct AppEinstellungen: View {
                 }
             } footer: {
                 Text("Auto folgt dem iPhone. Sprache richtet sich nach den iPhone-Einstellungen.")
+            }
+            // Web MAPSETS (ohne „3D beim Hineinzoomen“, das kommt mit dem Kippen der Karte selbst)
+            Section {
+                Toggle(isOn: $nav3d) { EinstellungsZeile(titel: "Navigation in 3D", symbol: "view.3d", unter: "Schräge Sicht beim Navigieren") }
+                Toggle(isOn: $navRichtung) { EinstellungsZeile(titel: "Karte in Fahrtrichtung drehen", symbol: "location.north.line", unter: "Beim Navigieren; aus = Norden oben") }
+            } header: {
+                Text("Karte")
             }
             Section("Was du siehst") {
                 Picker(selection: $quelle) {
@@ -281,6 +295,14 @@ struct AppEinstellungen: View {
         .navigationTitle("App und Karte")
         .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
     }
+}
+
+/// Karten-Einstellungen aus „App und Karte“ (Web MAPSETS nav3d/navrot, nur dieses Gerät); die Karte liest sie beim Navigieren
+enum KartenEinstellung {
+    static let navigationDreiDSchluessel = "karte.nav3d"
+    static let fahrtrichtungSchluessel = "karte.navRichtung"
+    static var navigationDreiD: Bool { UserDefaults.standard.object(forKey: navigationDreiDSchluessel) as? Bool ?? true }
+    static var fahrtrichtung: Bool { UserDefaults.standard.object(forKey: fahrtrichtungSchluessel) as? Bool ?? true }
 }
 
 /// Erscheinungsbild wie Web „Auto · Hell · Dunkel“ (rp-theme): gilt für das ganze Fenster (Wurzel in YovamoApp)
