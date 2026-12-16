@@ -391,6 +391,12 @@ struct KarteSeite: View {
         return i
     }
 
+    /// Freunde ohne die, die schon als Mitreisende (lila Marke) zu sehen sind – eine Person nur einmal
+    private var freundGruppen: [StandortLogik.Gruppe] {
+        let t = Date().timeIntervalSince1970 * 1000
+        return FreundeStandort.shared.gruppen(ohne: Set(MitreisendeStandort.shared.sichtbar(jetzt: t).map(\.uid)))
+    }
+
     /// SwiftUI-Marken: Freunde, Welt-Kreise, Suchtreffer
     private var marken: [KartenMarke] {
         typealias K = KartenInhalt.Koord
@@ -406,7 +412,7 @@ struct KarteSeite: View {
             }
         }
         if vorschau == nil {
-            for g in FreundeStandort.shared.gruppen {
+            for g in freundGruppen {
                 m.append(.init(id: "f|" + g.mitglieder.map(\.uid).joined(separator: "+"), lage: K(breite: g.breite, laenge: g.laenge)))
             }
         }
@@ -552,7 +558,7 @@ struct KarteSeite: View {
             }
             return AnyView(EmptyView())
         case "f":
-            if let g = FreundeStandort.shared.gruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
+            if let g = freundGruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
                 return AnyView(FreundeGruppeBild(gruppe: g))
             }
             return AnyView(EmptyView())
@@ -604,7 +610,7 @@ struct KarteSeite: View {
         case "r":
             MitreisendeStandort.shared.getippt(teile.count > 2 ? teile[2] : "")
         case "f":
-            if let g = FreundeStandort.shared.gruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
+            if let g = freundGruppen.first(where: { "f|" + $0.mitglieder.map(\.uid).joined(separator: "+") == mk.id }) {
                 FreundeStandort.shared.offen = FreundeStandort.Offen(hier: g.mitglieder.map(\.uid))
             }
         default: break
