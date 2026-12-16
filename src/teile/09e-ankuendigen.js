@@ -5,14 +5,19 @@
    einen eigenen Eingang (Merken in die Wunschliste bzw. ins Ziel, Ausblenden), nur der Reisende sieht sie · endet am letzten Reisetag, sonst von Hand.
    Speicher: eigene Ankündigung users/{uid}/plans/{id} (privat, mit Empfängerliste rcp) · je Empfänger eine Kopie planIn/{empfänger}/items/{uid}_{id}
    (nur Ziel, Zeitraum, Nachricht – nie Plan, Orte oder Mitreisende; niemand sieht, wer sie sonst bekommt) ·
-   Tipps planTips/{reisender}/items/{id} (lesen nur Reisender und Absender; anlegen nur, wer die Ankündigung bekommen hat). ---------- */
+   Tipps planTips/{reisender}/items/{id} (lesen nur Reisender und Absender; anlegen nur, wer die Ankündigung bekommen hat).
+   Weiterleiten (Ferdinand 16.12.2026, Regeln 23): Schalter „Freunde dürfen teilen“ je Ankündigung (Standard an, fw:false = aus). Direkte Empfänger
+   leiten an eigene Freunde weiter (Kopie mit via/vian, eine Stufe) oder teilen sie in ihrer Story (= an alle eigenen Freunde weiterleiten + Story).
+   Verzeichnis planFw/{reisender}/items/{id}_{empfänger}; Tipps von Externen tragen via und zeigen „über Anna“, Eingang filtert Freunde/Extern. ---------- */
 IC.bulb = "<path d=\"M7.5 13.5c0-2-2.5-3-2.5-6a5 5 0 0 1 10 0c0 3-2.5 4-2.5 6z\"/><path d=\"M8 16h4\"/>";
 IC.anq = "<circle cx=\"9\" cy=\"9\" r=\"5.5\"/><path d=\"m13 13 4 4\"/>";
 IC.txt = "<path d=\"M4 5.5h12M4 9.5h12M4 13.5h7\"/>";
 NTIC.plan = IC.plane; NTIC.tip = IC.bulb;
-var AN = {mine:[], inbox:[], tips:[], sent:{}}, anUns = [], ANED = null, ANS = null, ANT = null, anFirst = {};
+var AN = {mine:[], inbox:[], tips:[], sent:{}, fw:[]}, anUns = [], ANED = null, ANS = null, ANT = null, ANF = null, anFirst = {};
 function anMe(){ return acct.user && acct.user.uid; }
-function anCol(k, u){ return k==="mine" ? fbDb.collection("users").doc(anMe()).collection("plans") : fbDb.collection(k==="in" ? "planIn" : "planTips").doc(u).collection("items"); }
+function anCol(k, u){ return k==="mine" ? fbDb.collection("users").doc(anMe()).collection("plans") : fbDb.collection(k==="in" ? "planIn" : k==="fw" ? "planFw" : "planTips").doc(u).collection("items"); }
+function anFwOf(id){ return (AN.fw||[]).filter(function(f){ return f.pid===id; }); }
+function anCanFw(x){ return !!x && x.fw!==false && !x.via; }
 function anToday(){ return todayKey(); }
 function anActive(x){ return !!x && !x.end && (!x.until || x.until >= anToday()); }
 function anWhen(x){ return x.from && x.to ? rangeLabel(x.from, x.to) : x.from ? "ab "+shortD(x.from) : "ohne Datum"; }
@@ -24,7 +29,7 @@ function anNewTips(id){ return anTipsOf(id).filter(function(x){ return !x.st; })
 function anMyName(){ return (PROF && PROF.name) || (myMail().split("@")[0]) || "Jemand"; }
 function anName(u, fb){ return frName(u) || (CHPROF[u] && CHPROF[u].name) || fb || "Jemand"; }
 // sichtbare Ankündigungen anderer (nur aktive, nach Reisebeginn sortiert); fr: true = nur Freunde, false = nur Nicht-Freunde (Creator)
-function anInboxList(fr){ return AN.inbox.filter(function(x){ return anActive(x) && (fr==null || isFriendU(x.by)===fr); }).sort(function(a, b){ return String(a.from||"9").localeCompare(String(b.from||"9")) || b.at - a.at; }); }
+function anInboxList(fr){ return AN.inbox.filter(function(x){ return anActive(x) && (fr==null || (isFriendU(x.by) || !!x.via)===fr); }).sort(function(a, b){ return String(a.from||"9").localeCompare(String(b.from||"9")) || b.at - a.at; }); }
 function anSig(){ return AN.inbox.map(function(x){ return x.key+":"+x.at+":"+anActive(x); }).join("|"); }
 
 /* ---------- Beobachten: eigene Ankündigungen, Eingang, Tipps an mich ---------- */
@@ -41,7 +46,7 @@ function anWatch(){
   anUns.push(anCol("in", me).onSnapshot(function(qs){
     AN.inbox = (qs.docs||[]).map(function(d){ var v = d.data()||{}; v.key = d.id; return v; });
     (qs.docChanges ? qs.docChanges() : []).forEach(function(ch){ if(ch.type!=="added") return; var v = ch.doc.data()||{};
-      if((v.at||0) > sIn && anActive(v) && v.nt!==false) ntAdd({id:"an:"+ch.doc.id+":"+v.at, type:"plan", key:ch.doc.id, at:v.at, text:anName(v.by, v.byn)+" fährt nach "+(v.z||"…"), sub:anWhen(v)+" · Hast du Tipps?"}); });
+      if((v.at||0) > sIn && anActive(v) && v.nt!==false) ntAdd({id:"an:"+ch.doc.id+":"+v.at, type:"plan", key:ch.doc.id, at:v.at, text:(v.via ? anName(v.via, v.vian)+" teilt: " : "")+anName(v.by, v.byn)+" fährt nach "+(v.z||"…"), sub:anWhen(v)+" · Hast du Tipps?"}); });
     anFirst["in"] = false; anRefresh();
   }, function(){}));
   anUns.push(anCol("tips", me).onSnapshot(function(qs){
@@ -50,14 +55,17 @@ function anWatch(){
       if((v.at||0) > sTip) ntAdd({id:"tip:"+ch.doc.id, type:"tip", pid:v.pid, at:v.at, text:anName(v.from, v.fromN)+" hat dir einen Tipp"+(p ? " für "+p.z : "")+" geschickt", sub:v.kind==="t" ? String(v.note||"").slice(0, 90) : (v.n||"")}); });
     anFirst.tips = false; anRefresh();
   }, function(){}));
+  // (23) wer meine Ankündigungen weitergeleitet hat (für Aktualisieren/Beenden und „Geteilt von“)
+  anUns.push(anCol("fw", me).onSnapshot(function(qs){ AN.fw = (qs.docs||[]).map(function(d){ var v = d.data()||{}; v.id = d.id; return v; }); anRefresh(); }, function(){}));
 }
-function anStop(){ anUns.forEach(function(f){ f(); }); anUns = []; AN = {mine:[], inbox:[], tips:[], sent:{}}; anClose(); }
+function anStop(){ anUns.forEach(function(f){ f(); }); anUns = []; AN = {mine:[], inbox:[], tips:[], sent:{}, fw:[]}; anClose(); }
 // Konto löschen: eigene Ankündigungen samt Kopien bei den Empfängern, eigener Eingang und erhaltene Tipps
 function anWipe(me, each){
   return Promise.all([
     each(anCol("mine"), function(d){ var v = d.data()||{}; return Promise.all((v.rcp||[]).map(function(u){ return anCol("in", u).doc(me+"_"+d.id).delete().catch(function(){}); })).then(function(){ return d.ref.delete(); }); }),
     each(anCol("in", me), function(d){ return d.ref.delete(); }),
-    each(anCol("tips", me), function(d){ return d.ref.delete(); })]);
+    each(anCol("tips", me), function(d){ return d.ref.delete(); }),
+    each(anCol("fw", me), function(d){ var v = d.data()||{}; return anCol("in", v.rcp).doc(me+"_"+v.pid).delete().catch(function(){}).then(function(){ return d.ref.delete(); }); })]);
 }
 function anRefresh(){
   if(ANT || ANED || ANS) anRender();
@@ -92,7 +100,7 @@ function anRcp(x, subs){
   (subs || (x.subs ? (x.rcp||[]).filter(function(u){ return fr.indexOf(u) < 0; }) : [])).forEach(function(u){ out[u] = 1; });
   delete out[anMe()]; return Object.keys(out).sort();
 }
-function anPub(x){ var d = {by:anMe(), byn:anMyName(), pid:x.id, z:x.z, o:(x.o||[]).slice(0, 5), from:x.from||"", to:x.to||"", msg:x.msg||"", until:x.until||"", at:x.at}; if(x.nt===false) d.nt = false; return d; }
+function anPub(x){ var d = {by:anMe(), byn:anMyName(), pid:x.id, z:x.z, o:(x.o||[]).slice(0, 5), from:x.from||"", to:x.to||"", msg:x.msg||"", until:x.until||"", at:x.at}; if(x.nt===false) d.nt = false; if(x.fw===false) d.fw = false; return d; }
 // speichert die Ankündigung und gleicht die Kopien bei den Empfängern ab (anlegen/aktualisieren/entfernen)
 function anWrite(x, rcp, patch){
   var old = x.rcp || []; Object.assign(x, patch||{}); x.rcp = rcp;
@@ -104,11 +112,14 @@ function anWrite(x, rcp, patch){
   // Firestore erlaubt je Sammel-Schreiben nur 20 solcher Zugriffe insgesamt → ab ~9 Freunden scheiterte alles (Fehler 08.12.): Kopien einzeln schreiben.
   old.filter(function(u){ return rcp.indexOf(u) < 0 || x.end; }).forEach(function(u){ dels.push(anCol("in", u).doc(me+"_"+x.id)); });
   if(!x.end) rcp.forEach(function(u){ puts.push(anCol("in", u).doc(me+"_"+x.id)); });
+  // (23) weitergeleitete Kopien: mit aktualisieren, beim Beenden samt Verzeichnis entfernen
+  var fws = anFwOf(x.id).filter(function(f){ return f.rcp && rcp.indexOf(f.rcp) < 0; }), fwP = Promise.all(fws.map(function(f){ var r = anCol("in", f.rcp).doc(me+"_"+x.id);
+    return (x.end ? r.delete().then(function(){ return anCol("fw", me).doc(f.id).delete(); }) : r.set(Object.assign({}, d, {via:f.via, vian:f.vian||"", fw:false}))).catch(function(){ return null; }); }));
   var y = Object.assign({}, x); delete y.id;
   var chunks = []; for(var k = 0; k < dels.length; k += 400) chunks.push(dels.slice(k, k + 400));
   var delP = chunks.reduce(function(p, part){ return p.then(function(){ var bt = fbDb.batch(); part.forEach(function(r){ bt.delete(r); }); return bt.commit(); }); }, Promise.resolve());
   return anCol("mine").doc(x.id).set(y).then(function(){
-    return Promise.all([delP.catch(function(){ return null; })].concat(puts.map(function(r){ return r.set(d).then(function(){ return 1; }, function(e){ console.warn("Ankündigung an", r.parent.parent.id, e && e.code); return 0; }); })));
+    return Promise.all([delP.catch(function(){ return null; }).then(function(){ return fwP; })].concat(puts.map(function(r){ return r.set(d).then(function(){ return 1; }, function(e){ console.warn("Ankündigung an", r.parent.parent.id, e && e.code); return 0; }); })));
   }).then(function(res){ var ok = res.slice(1).reduce(function(a, v){ return a + v; }, 0), n = puts.length;
     return {ok:ok, n:n};
   }, function(e){ toast("Ankündigung konnte nicht gespeichert werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : ""), false); });
@@ -127,6 +138,7 @@ function anStory(x, rcp){
     var an = {pid:x.id, z:String(x.z||"").slice(0, 200), from:x.from||"", tt:x.to||"", msg:x.msg||""};
     var d = {by:me, lv:lv, at:now, tx:"", exp:stTs(exp), th:th||"", pl:null, tr:"", name:(PROF && PROF.name)||"", an:an};
     if(lv==="g") d.to = rcp.slice(0, 200);
+    if(x.fw===false) d.fw = false;
     var y = {id:ref.id, tx:"", by:me, lv:lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:null, tr:"", name:d.name, an:an};
     return ref.set(d).then(function(){ if(!stOwnGet(y.id)) ST.own.unshift(y); if(th) CVTH[y.id] = th; stIdxWrite(); stRowRender();
       x.stid = ref.id; var m = anGet(x.id); if(m) m.stid = ref.id; anCol("mine").doc(x.id).set({stid:ref.id}, {merge:true}).catch(function(){}); }, function(){});
@@ -135,15 +147,18 @@ function anStoryDel(x){ var sid = x && x.stid; if(!sid || !fbDb || !acct.user ||
   stCol(anMe()).doc(sid).delete().catch(function(){}); ST.own = ST.own.filter(function(y){ return y.id!==sid; }); stIdxWrite(); stRowRender(); }
 // Story-Inhalt einer Ankündigung (im Story-Vollbild): Ziel, Zeitraum, Nachricht, Knopf „Tipp schicken“ bzw. „Tipps ansehen“
 function anStoryHTML(x, owner, mine){ var a = x.an || {}, when = a.from && a.tt ? rangeLabel(a.from, a.tt) : a.from ? "ab "+shortD(a.from) : "";
-  var key = owner+"_"+a.pid, inb = !mine && AN.inbox.filter(function(v){ return v.key===key && anActive(v); })[0];
-  return "<div class=\"stv-an\"><span class=\"stv-an-ic\">"+ic("plane")+"</span><small>"+esc(mine ? "Deine Ankündigung" : (x.name ? atn(x.name) : chName(owner))+" plant eine Reise")+"</small>"+
+  var rp = a.by && a.by!==owner, trav = rp ? a.by : owner; if(rp) mine = mine && false;   // (23) geteilte Ankündigung: Reisender ist a.by, owner hat sie in seiner Story geteilt
+  var key = trav+"_"+a.pid, inb = !mine && AN.inbox.filter(function(v){ return v.key===key && anActive(v); })[0], own = rp && trav===anMe();
+  var who = rp ? (own ? "Deine Reise" : atn(anName(trav, a.byn))+" plant eine Reise")+" · geteilt von "+(acct.user && owner===anMe() ? "dir" : atn(x.name || chName(owner))) : mine ? "Deine Ankündigung" : (x.name ? atn(x.name) : chName(owner))+" plant eine Reise";
+  if(own) mine = true;
+  return "<div class=\"stv-an\"><span class=\"stv-an-ic\">"+ic("plane")+"</span><small>"+esc(who)+"</small>"+
     "<b>"+esc(a.z||"")+"</b>"+(when ? "<em>"+esc(when)+"</em>" : "")+(a.msg ? "<p>"+esc(a.msg)+"</p>" : "")+
     (mine ? "<button type=\"button\" class=\"stv-an-b\" data-sv=\"antips\" data-v=\""+esc(a.pid)+"\">"+ic("bulb")+"Tipps ansehen</button>"
       : inb ? "<button type=\"button\" class=\"stv-an-b\" data-sv=\"ansend\" data-v=\""+esc(key)+"\">"+ic("bulb")+"Tipp schicken</button>" : "")+"</div>"; }
 
 /* ---------- Ankündigen (Bereich von unten) ---------- */
 function anEl(){ var el = $("anPop"); if(!el){ el = document.createElement("div"); el.id = "anPop"; el.className = "acctpop trippop hlpop anpop"; el.hidden = true; document.body.appendChild(el); } return el; }
-function anClose(){ var el = $("anPop"); ANED = null; ANS = null; ANT = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden && (!$("hlPop") || $("hlPop").hidden)) document.body.classList.remove("glass"); }
+function anClose(){ var el = $("anPop"); ANED = null; ANS = null; ANT = null; ANF = null; if(el){ el.hidden = true; el.innerHTML = ""; el.classList.remove("sh-on"); } if($("acctPop").hidden && $("tripPop").hidden && (!$("hlPop") || $("hlPop").hidden)) document.body.classList.remove("glass"); }
 function anSrcInfo(src){ var t = S.trips[src]; if(!t) return null; var z = !!t.ziel, os = (t.orte||[]).filter(function(o){ return hasLoc(o) || o.bb; });
   return {t:t, z:z, name:(os.map(function(o){ return o.n; }).filter(Boolean).slice(0, 3).join(" · ") || t.name || (z ? "Ziel" : "Reise")), o:os.map(function(o){ var r = {n:String(o.n||"").slice(0, 60), la:+o.la, lo:+o.lo}; if(o.bb) r.bb = o.bb; else r.r = o.r || ZR; return r; })}; }
 function anOpen(src){
@@ -155,18 +170,18 @@ function anOpen(src){
 function anEdit(src, id){
   var I0 = anSrcInfo(src), x = id ? anGet(id) : null; if(!I0) return;
   var back = ANT && ANT.id || ""; // aus den Tipps geöffnet: × führt dorthin zurück (Regel „zurück, wo man herkam“)
-  ANT = null; ANS = null;
+  ANT = null; ANS = null; ANF = null;
   ANED = {id:x ? x.id : "", src:src, z:I0.z, name:I0.name, o:I0.o, tname:I0.t.name, d:x ? !!x.from : true, from:x ? x.from : (I0.z ? "" : I0.t.start||""), to:x ? x.to : (I0.z ? "" : I0.t.end||""),
-          msg:x ? x.msg||"" : "", aud:x ? x.aud : "fr", sel:x ? (x.sel||[]).slice() : [], grp:x ? (x.grp||[]).slice() : [], subs:x ? !!x.subs : false, nt:x ? x.nt!==false : true, st:x ? !!(x.stid && typeof stOwnGet==="function" && stOwnGet(x.stid) && stLive(stOwnGet(x.stid))) : true, step:"main", q:"", back:back};
+          msg:x ? x.msg||"" : "", aud:x ? x.aud : "fr", sel:x ? (x.sel||[]).slice() : [], grp:x ? (x.grp||[]).slice() : [], subs:x ? !!x.subs : false, nt:x ? x.nt!==false : true, fw:x ? x.fw!==false : true, st:x ? !!(x.stid && typeof stOwnGet==="function" && stOwnGet(x.stid) && stLive(stOwnGet(x.stid))) : true, step:"main", q:"", back:back};
   if(!I0.z && !I0.t.start) ANED.d = false;
   anRender();
 }
 function anTgl(on){ return "<span class=\"an-tgl"+(on ? " on" : "")+"\" aria-hidden=\"true\"><i></i></span>"; }
 function anRender(){
   var el = anEl(), card = el.querySelector(".ag-card"), st0 = card ? card.scrollTop : 0, h = "";
-  if(ANED) h = anEdHTML(); else if(ANS) h = anSendHTML(); else if(ANT) h = anTipsHTML(); else { anClose(); return; }
+  if(ANED) h = anEdHTML(); else if(ANS) h = anSendHTML(); else if(ANT) h = anTipsHTML(); else if(ANF) h = anFwHTML(); else { anClose(); return; }
   var ae = document.activeElement, fid = ae && el.contains(ae) && ae.id ? ae.id : "", pos = fid ? ae.selectionStart : 0;
-  el.innerHTML = "<div class=\"ag-card sh-card hl-card an-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+(ANED ? "Reise ankündigen" : ANS ? "Tipp schicken" : "Tipps")+"\">"+h+"</div>";
+  el.innerHTML = "<div class=\"ag-card sh-card hl-card an-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\""+(ANED ? "Reise ankündigen" : ANS ? "Tipp schicken" : ANF ? "Weiterleiten" : "Tipps")+"\">"+h+"</div>";
   var was = !el.hidden; el.classList.add("sh-on"); el.hidden = false; document.body.classList.add("glass"); if(!was) shIn(el); // ganz von unten einfahren wie „Tipps holen“
   card = el.querySelector(".ag-card"); if(card) card.scrollTop = st0; fillPhotos(el);
   if(fid && $(fid)){ var e2 = $(fid); e2.focus(); try { e2.setSelectionRange(pos, pos); } catch(e){} }
@@ -180,6 +195,7 @@ function anBind(el){
   on("anSelQ", function(v){ if(ANED){ ANED.q = v; anSelList(); } });
   on("anTxt", function(v){ if(ANS){ ANS.txt = v; anSendBtn(); } });
   on("anQ", function(v){ if(ANS){ ANS.q = v; anSearch(v); } });
+  on("anFwQ", function(v){ if(ANF){ ANF.q = v; var b = $("anFwList"); if(b) b.innerHTML = anFwRows(); } });
   el.querySelectorAll("textarea[data-note]").forEach(function(t){ t.addEventListener("input", function(){ var s = ANS && ANS.sel[t.getAttribute("data-note")]; if(s) s.note = t.value; }); });
 }
 function anEdHTML(){
@@ -203,7 +219,8 @@ function anEdHTML(){
   var ok = E.aud==="fr" ? FR.friends.length > 0 || (cr && E.subs) : nSel > 0 || (cr && E.subs);
   // Ferdinand 08.12.: Mitteilung und Story wählbar (Standard: beides an)
   h += "<div class=\"ag-grp hl-isl an-opts\"><button type=\"button\" class=\"hl-row1 an-r\" data-act=\"annt\" aria-pressed=\""+E.nt+"\"><span class=\"hl-ri\">"+ic("bell")+"</span><span class=\"hl-rt\">Mitteilung senden<small>Bei ihnen unter Mitteilungen</small></span>"+anTgl(E.nt)+"</button>"+
-    "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"anst\" aria-pressed=\""+E.st+"\"><span class=\"hl-ri\">"+ic("camera")+"</span><span class=\"hl-rt\">Als Story teilen<small>"+stDur()+" Std. in ihrer Story-Leiste</small></span>"+anTgl(E.st)+"</button></div>";
+    "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"anst\" aria-pressed=\""+E.st+"\"><span class=\"hl-ri\">"+ic("camera")+"</span><span class=\"hl-rt\">Als Story teilen<small>"+stDur()+" Std. in ihrer Story-Leiste</small></span>"+anTgl(E.st)+"</button>"+
+    "<button type=\"button\" class=\"hl-row1 an-r\" data-act=\"anfwok\" aria-pressed=\""+E.fw+"\"><span class=\"hl-ri\">"+ic("share")+"</span><span class=\"hl-rt\">Freunde dürfen teilen<small>Weiterleiten oder in ihrer Story</small></span>"+anTgl(E.fw)+"</button></div>";
   h += "<button type=\"button\" class=\"an-main\" data-act=\"ansave\""+(ok ? "" : " disabled")+">"+ic("send")+"<span>"+(E.id ? "Speichern" : "Ankündigen")+"</span></button>";
   var until = E.z ? (E.d && (E.to || E.from)) || "" : E.to || "";
   h += "<p class=\"note an-end\">"+(until ? "Endet automatisch am "+esc(shortD(until)) : "Bleibt, bis du sie beendest")+" · Tipps siehst nur du</p>";
@@ -236,7 +253,7 @@ function anSave(){
   x.src = E.src; x.kind = E.z ? "z" : "t"; x.z = E.name; x.o = E.o; x.msg = String(E.msg||"").trim().slice(0, 300);
   x.from = E.d ? E.from||"" : ""; x.to = E.d ? (E.to || "") : "";
   if(E.z && x.from && !x.to) x.to = x.from;
-  x.until = E.z ? x.to || "" : src.end || ""; x.aud = E.aud; x.sel = E.aud==="sel" ? E.sel.slice() : []; x.grp = E.aud==="sel" ? E.grp.slice() : []; x.subs = cr && E.subs; x.end = false; x.upd = Date.now(); x.nt = E.nt ? true : false; var wantSt = !!E.st;
+  x.until = E.z ? x.to || "" : src.end || ""; x.aud = E.aud; x.sel = E.aud==="sel" ? E.sel.slice() : []; x.grp = E.aud==="sel" ? E.grp.slice() : []; x.subs = cr && E.subs; x.end = false; x.upd = Date.now(); x.nt = E.nt ? true : false; x.fw = E.fw ? true : false; var wantSt = !!E.st;
   var go = function(subs){ var rcp = anRcp(x, subs); var n = rcp.length;
     var s0 = x.stid && stOwnGet(x.stid), hasSt = !!(s0 && stLive(s0)); if(!wantSt && hasSt) anStoryDel(x);
     anWrite(x, rcp, {}).then(function(r){ if(wantSt && !hasSt && n && r && r.ok) anStory(x, rcp); if(r && r.n && r.ok < r.n) toast(r.ok ? "Ankündigung erreicht "+r.ok+" von "+r.n+" Personen" : "Ankündigung konnte nicht verschickt werden", false); }); ANED = null; toast(n ? "Angekündigt · "+n+(n===1 ? " Person sieht es" : " Personen sehen es") : "Angekündigt", false); anTipsOpen(x.id); };
@@ -250,27 +267,37 @@ function anEnd(id){
 }
 
 /* ---------- Tipps-Eingang ---------- */
-function anTipsOpen(id){ if(!anGet(id)) return; closeMenus(); ANED = null; ANS = null; ANT = {id:id, hid:false}; anRender(); }
+function anTipsOpen(id){ if(!anGet(id)) return; closeMenus(); ANED = null; ANS = null; ANF = null; ANT = {id:id, hid:false, f:""}; anRender(); }
 function anTipsFor(src){ var L = AN.mine.filter(function(x){ return x.src===src; }).sort(function(a, b){ return b.at - a.at; }); return L[0] || null; }
 function anTipsHTML(){
   var x = anGet(ANT.id); if(!x){ return shHead(shBtn("anclose"), "Tipps", "", "")+"<p class=\"note an-none\">Diese Ankündigung gibt es nicht mehr.</p>"; }
-  var act = anActive(x), L = anTipsOf(x.id), hid = L.filter(function(t){ return t.st==="h"; }), vis = L.filter(function(t){ return t.st!=="h"; });
+  var ext = function(t){ return !isFriendU(t.from); }, Lall = anTipsOf(x.id), nEx = Lall.filter(ext).length, f = nEx ? ANT.f||"" : "";
+  var act = anActive(x), L = Lall.filter(function(t){ return !f || (f==="ex")===ext(t); }), hid = L.filter(function(t){ return t.st==="h"; }), vis = L.filter(function(t){ return t.st!=="h"; });
   var h = shHead(shBtn("anclose"), "Tipps · "+esc(x.z), "", tvKn("tips", x.id, "sh-x tvk-sh"));
   var who = x.aud==="fr" ? "Alle Freunde" : (x.rcp||[]).length+((x.rcp||[]).length===1 ? " Person" : " Personen");
   h += "<div class=\"ag-grp hl-isl an-isl\">"+(act ? "<button type=\"button\" class=\"hl-row1\" data-act=\"anedit\" data-v=\""+esc(x.id)+"\"><span class=\"hl-ri\">"+ic("eye")+"</span><span class=\"hl-rt\">Angekündigt"+(x.from ? " · "+esc(anWhen(x)) : "")+"<small>"+esc(who)+(x.subs ? " · Abonnenten" : "")+" · "+(x.until ? "endet am "+esc(shortD(x.until)) : "bis du sie beendest")+"</small></span>"+ic("chev")+"</button>"
-    : "<div class=\"hl-row1\"><span class=\"hl-ri\">"+ic("eye")+"</span><span class=\"hl-rt\">Ankündigung beendet<small>Erhaltene Tipps bleiben hier</small></span></div>")+"</div>";
+    : "<div class=\"hl-row1\"><span class=\"hl-ri\">"+ic("eye")+"</span><span class=\"hl-rt\">Ankündigung beendet<small>Erhaltene Tipps bleiben hier</small></span></div>")+anFwSumRow(x)+"</div>";
+  // Ferdinand 16.12.2026: Tipps unterscheiden nach eigenen Freunden und Externen (über Weiterleiten/Story)
+  if(nEx){ var cp = function(v, l, n){ return "<button type=\"button\" class=\"hl-chip"+(f===v ? " on" : "")+"\" data-act=\"antipf\" data-v=\""+v+"\" aria-pressed=\""+(f===v)+"\"><span>"+l+(n!=null ? " · "+n : "")+"</span></button>"; };
+    h += "<div class=\"hl-chips an-chips an-tf\" role=\"group\" aria-label=\"Tipps filtern\">"+cp("", "Alle", Lall.length)+cp("fr", "Freunde", Lall.length - nEx)+cp("ex", "Extern", nEx)+"</div>"; }
   if(!vis.length) h += "<p class=\"note an-none\">"+(L.length ? "Alle Tipps ausgeblendet." : emIc("bulb")+"Noch keine Tipps. Sobald dir jemand etwas schickt, steht es hier.")+"</p>";
   var by = {}, ord = [];
   vis.forEach(function(t){ if(!by[t.from]){ by[t.from] = []; ord.push(t.from); } by[t.from].push(t); });
   ord.forEach(function(u){ var T0 = by[u], n = T0.filter(function(t){ return !t.st; }).length;
-    h += "<div class=\"an-who\">"+chAv(u, "an-av s")+"<b>"+esc(atn(anName(u, T0[0].fromN)))+"</b><span>· "+esc(chTime(T0[0].at))+"</span>"+(n ? "<i class=\"an-cnt\">"+n+"</i>" : "")+"</div><div class=\"ag-grp hl-isl an-tips\">"+T0.map(anTipHTML).join("")+"</div>"; });
+    var via = T0.filter(function(t){ return t.via; })[0], ex = !isFriendU(u);
+    h += "<div class=\"an-who\">"+chAv(u, "an-av s")+"<b>"+esc(atn(anName(u, T0[0].fromN)))+"</b>"+(ex ? "<em class=\"an-ex\">"+(via ? "über "+esc(atn(anName(via.via, anFwName(x.id, via.via)))) : "Extern")+"</em>" : "")+"<span>· "+esc(chTime(T0[0].at))+"</span>"+(n ? "<i class=\"an-cnt\">"+n+"</i>" : "")+"</div><div class=\"ag-grp hl-isl an-tips\">"+T0.map(anTipHTML).join("")+"</div>"; });
   if(hid.length) h += "<button type=\"button\" class=\"an-more\" data-act=\"anhid\">"+(ANT.hid ? "Ausgeblendete verbergen" : hid.length+" ausgeblendet · zeigen")+"</button>"+(ANT.hid ? "<div class=\"ag-grp hl-isl an-tips an-hidden\">"+hid.map(anTipHTML).join("")+"</div>" : "");
   if(act) h += "<button type=\"button\" class=\"hl-del\" data-act=\"anend\" data-v=\""+esc(x.id)+"\">Ankündigung beenden</button>";
   else if(S.trips[x.src]) h += "<button type=\"button\" class=\"an-main g\" data-act=\"annew\" data-v=\""+esc(x.src)+"\">"+ic("send")+"<span>Erneut ankündigen</span></button>";
   return h;
 }
+function anFwName(pid, u){ var f = (AN.fw||[]).filter(function(y){ return y.pid===pid && y.via===u; })[0]; return f ? f.vian : ""; }
+// „Geteilt von Anna (3), Ben“ – wer die Ankündigung weitergeleitet bzw. in seiner Story geteilt hat
+function anFwSumRow(x){ var F = anFwOf(x.id); if(!F.length) return ""; var by = {}, o = [];
+  F.forEach(function(f){ if(!by[f.via]){ by[f.via] = {n:0, nm:f.vian}; o.push(f.via); } by[f.via].n++; });
+  return "<div class=\"hl-row1 an-fwsum\"><span class=\"hl-ri\">"+ic("share")+"</span><span class=\"hl-rt\">Geteilt von "+esc(o.map(function(u){ return atn(anName(u, by[u].nm)); }).join(", "))+"<small>"+F.length+(F.length===1 ? " weitere Person erreicht" : " weitere Personen erreicht")+"</small></span></div>"; }
 function anTipHTML(t){
-  var chat = isFriendU(t.from) ? "<button type=\"button\" class=\"an-pill g ic\" data-act=\"antipchat\" data-v=\""+esc(t.from)+"\" aria-label=\"Im Chat antworten\">"+ic("comment")+"</button>" : "";
+  var chat = "<button type=\"button\" class=\"an-pill g ic\" data-act=\"antipchat\" data-v=\""+esc(t.from)+"\" data-p=\""+esc(t.pid)+"\" aria-label=\"Im Chat antworten\">"+ic("comment")+"</button>";
   var acts = t.st==="m" ? "<span class=\"an-pill ok\">"+ic("ok")+"<span>"+(t.kind==="t" ? "Behalten" : "Gemerkt")+"</span></span>" :
     t.st==="h" ? "<button type=\"button\" class=\"an-pill g\" data-act=\"antipst\" data-v=\""+esc(t.id)+"\" data-st=\"\">Wieder zeigen</button>" :
     "<button type=\"button\" class=\"an-pill p\" data-act=\"antipst\" data-v=\""+esc(t.id)+"\" data-st=\"m\">"+ic("save")+"<span>"+(t.kind==="t" ? "Behalten" : "Merken")+"</span></button><button type=\"button\" class=\"an-pill g\" data-act=\"antipst\" data-v=\""+esc(t.id)+"\" data-st=\"h\">Ausblenden</button>";
@@ -298,8 +325,10 @@ function anTipSt(id, st){
 function anShow(key){
   var x = anIn(key); if(!x || !anActive(x)){ toast("Diese Ankündigung ist beendet", false); return; }
   anSentLoad(x);
-  var n = AN.sent[key] || 0, h = "<div class=\"pop-card an-show\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Ankündigung\">"+buHead("Reise-Ankündigung", "data-act=\"catclose\"")+"<div class=\"an-sh\">"+chAv(x.by, "an-av l")+"<div><b>Fährt nach "+esc(x.z)+"</b><small>"+esc(atn(anName(x.by, x.byn)))+" · "+esc(anWhen(x))+"</small></div></div>"+
+  var n = AN.sent[key] || 0, h = "<div class=\"pop-card an-show\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Ankündigung\">"+buHead("Reise-Ankündigung", "data-act=\"catclose\"")+"<div class=\"an-sh\">"+chAv(x.by, "an-av l")+"<div><b>Fährt nach "+esc(x.z)+"</b><small>"+esc(atn(anName(x.by, x.byn)))+" · "+esc(anWhen(x))+"</small>"+(x.via ? "<small class=\"an-via\">"+ic("share", "ii")+" Geteilt von "+esc(atn(anName(x.via, x.vian)))+"</small>" : "")+"</div></div>"+
     (x.msg ? "<p class=\"an-msg\">„"+esc(x.msg)+"“</p>" : "")+(n ? "<p class=\"note an-sent\">"+ic("ok", "ii")+" Du hast schon "+n+(n===1 ? " Tipp" : " Tipps")+" geschickt</p>" : "")+
+    "<div class=\"an-shr\"><button type=\"button\" class=\"an-pill g\" data-act=\"anchat\" data-v=\""+esc(key)+"\">"+ic("comment")+"<span>Schreiben</span></button>"+
+    (anCanFw(x) ? "<button type=\"button\" class=\"an-pill g\" data-act=\"anfw\" data-v=\""+esc(key)+"\">"+ic("share")+"<span>Weiterleiten</span></button><button type=\"button\" class=\"an-pill g\" data-act=\"anrepost\" data-v=\""+esc(key)+"\">"+ic("again")+"<span>In meiner Story teilen</span></button>" : "")+"</div>"+
     "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go an-main\" data-act=\"ansend\" data-v=\""+esc(key)+"\">"+ic("bulb")+"<span>Tipp schicken</span></button></div></div>";
   $("catPop").innerHTML = h; $("catPop").hidden = false;
 }
@@ -317,7 +346,7 @@ function anOwnPlaces(x){
 }
 function anSendOpen(key){
   var x = anIn(key); if(!x) return; closeCatPop(); closeMenus();
-  ANED = null; ANT = null; ANS = {key:key, tab:"p", sel:{}, ord:[], q:"", hits:[], txt:"", own:anOwnPlaces(x)}; anRender();
+  ANED = null; ANT = null; ANF = null; ANS = {key:key, tab:"p", sel:{}, ord:[], q:"", hits:[], txt:"", own:anOwnPlaces(x)}; anRender();
 }
 function anSendHTML(){
   var A = ANS, x = anIn(A.key); if(!x) return shHead(shBtn("anclose"), "Tipp", "", "")+"<p class=\"note an-none\">Diese Ankündigung ist beendet.</p>";
@@ -370,13 +399,61 @@ function anSendN(){ var A = ANS; if(!A) return 0; return A.tab==="t" ? (A.txt.tr
 function anSendBtn(){ var b = $("anSendBtn"); if(!b) return; var n = anSendN(); b.disabled = !n; b.querySelector("span").textContent = n > 1 ? n+" Tipps schicken" : "Tipp schicken"; }
 function anPost(){
   var A = ANS, x = A && anIn(A.key); if(!x || !acct.user) return; var n = anSendN(); if(!n) return;
-  var me = anMe(), base = {from:me, fromN:anMyName(), pid:x.pid, at:Date.now(), st:""};
+  var me = anMe(), base = {from:me, fromN:anMyName(), pid:x.pid, at:Date.now(), st:""}; if(x.via) base.via = x.via;
   var docs = A.tab==="t" ? [Object.assign({kind:"t", note:A.txt.trim().slice(0, 600)}, base)] :
     A.ord.map(function(k){ var p = A.sel[k]; return Object.assign({kind:"p", n:String(p.n).slice(0, 80), c:CATNAME[p.c] ? p.c : "sight", la:+p.la, lo:+p.lo, addr:String(p.addr||"").slice(0, 120), rate:p.rate||"", note:String(p.note||"").trim().slice(0, 400)}, base); });
   var nm = anName(x.by, x.byn), done = function(){ AN.sent[A.key] = (AN.sent[A.key]||0) + docs.length; anClose(); toast(docs.length+(docs.length===1 ? " Tipp" : " Tipps")+" an "+atn(nm)+" geschickt", false); };
   if(!fbDb){ AN.sentDocs = (AN.sentDocs||[]).concat(docs); done(); return; }
   var b = fbDb.batch(); docs.forEach(function(d){ b.set(anCol("tips", x.by).doc(), d); });
   b.commit().then(done, function(e){ toast("Tipp konnte nicht gesendet werden"+(e && e.code==="permission-denied" ? " (Regeln noch nicht aktiv?)" : ""), false); });
+}
+
+/* ---------- Weiterleiten (Ferdinand 16.12.2026): an ausgewählte eigene Freunde oder per Story an alle ---------- */
+function anFwOpen(key){ var x = anIn(key); if(!anCanFw(x)){ toast("Diese Ankündigung kann nicht geteilt werden", false); return; }
+  closeCatPop(); closeMenus(); ANED = null; ANS = null; ANT = null; ANF = {key:key, sel:[], q:"", done:AN.fwDone && AN.fwDone[key] || {}}; anRender(); }
+function anFwCands(x){ return FR.friends.filter(function(f){ return f.uid && f.uid!==x.by && !(typeof isBlocked==="function" && isBlocked(f.uid)); }); }
+function anFwHTML(){
+  var F = ANF, x = anIn(F.key); if(!x) return shHead(shBtn("anclose"), "Weiterleiten", "", "")+"<p class=\"note an-none\">Diese Ankündigung ist beendet.</p>";
+  var nm = anName(x.by, x.byn), n = F.sel.length, h = shHead(shBtn("anclose"), "Weiterleiten", esc(x.z), "<span class=\"sh-sp\"></span>");
+  h += "<div class=\"an-sh an-fwh\">"+chAv(x.by, "an-av")+"<div><b>"+esc(atn(nm))+" fährt nach "+esc(x.z)+"</b><small>"+esc(anWhen(x))+"</small></div></div>";
+  h += "<label class=\"hl-fld an-q\">"+ic("anq")+"<input id=\"anFwQ\" type=\"search\" autocomplete=\"off\" placeholder=\"Freunde suchen\" value=\""+esc(F.q)+"\" aria-label=\"Freunde suchen\"></label>";
+  h += "<div class=\"hl-lb\">Deine Freunde</div><div class=\"ag-grp hl-isl an-list\" id=\"anFwList\">"+anFwRows()+"</div>";
+  h += "<p class=\"note hl-foot\">"+ic("lock", "ii")+" Sie sehen nur Ziel, Zeitraum und Nachricht und können "+esc(atn(nm))+" Tipps schicken. "+esc(atn(nm))+" sieht, dass es über dich kam.</p>";
+  h += "<button type=\"button\" class=\"an-main\" id=\"anFwBtn\" data-act=\"anfwgo\""+(n ? "" : " disabled")+">"+ic("share")+"<span>"+(n ? "An "+n+(n===1 ? " Freund" : " Freunde")+" weiterleiten" : "Freunde wählen")+"</span></button>";
+  return h;
+}
+function anFwRows(){ var F = ANF, x = F && anIn(F.key); if(!x) return ""; var q = norm(F.q||"");
+  var L = anFwCands(x).filter(function(f){ return !q || norm(f.name||"").indexOf(q) > -1; }).sort(function(a, b){ return String(a.name).localeCompare(b.name, "de"); });
+  if(!L.length) return "<p class=\"note an-none\">"+(FR.friends.length ? "Niemand gefunden." : "Noch keine Freunde.")+"</p>";
+  return L.map(function(f){ var dn = !!F.done[f.uid], on = dn || F.sel.indexOf(f.uid) > -1;
+    return "<button type=\"button\" class=\"hl-row1 an-fr\" data-act=\"anfwpick\" data-v=\""+esc(f.uid)+"\" aria-pressed=\""+on+"\""+(dn ? " disabled" : "")+">"+chAv(f.uid, "an-av")+"<span class=\"hl-rt\">"+esc(atn(f.name||""))+(dn ? "<small>weitergeleitet</small>" : "")+"</span><span class=\"an-chk"+(on ? " on" : "")+"\">"+(on ? ic("ok") : "")+"</span></button>"; }).join(""); }
+function anFwPick(u){ var F = ANF; if(!F || F.done[u]) return; var i = F.sel.indexOf(u); if(i > -1) F.sel.splice(i, 1); else F.sel.push(u);
+  var b = $("anFwList"); if(b) b.innerHTML = anFwRows(); var g = $("anFwBtn"), n = F.sel.length; if(g){ g.disabled = !n; g.querySelector("span").textContent = n ? "An "+n+(n===1 ? " Freund" : " Freunde")+" weiterleiten" : "Freunde wählen"; } }
+// Kopie für einen Freund: Inhalt unverändert (Regel prüft gegen die eigene Kopie), dazu via/vian, fw:false (nur eine Stufe)
+function anFwDoc(x){ var d = {}; ["by", "byn", "pid", "z", "o", "from", "to", "msg", "until", "at", "nt"].forEach(function(k){ if(x[k]!==undefined) d[k] = x[k]; }); d.via = anMe(); d.vian = anMyName().slice(0, 80); d.fw = false; return d; }
+function anFwSend(x, L){
+  var me = anMe(), d = anFwDoc(x); AN.fwDone = AN.fwDone || {}; var dn = AN.fwDone[x.key] = AN.fwDone[x.key] || {};
+  if(!fbDb){ L.forEach(function(u){ dn[u] = 1; }); AN.fwSent = (AN.fwSent||[]).concat(L.map(function(u){ return {rcp:u, key:x.key}; })); return Promise.resolve({ok:L.length, n:L.length}); }
+  // einzeln schreiben (je Kopie mehrere Regel-Nachschlagungen, siehe Fehler 08.12. zum Sammel-Schreiben); vorhandene Kopie = hatte es schon
+  return Promise.all(L.map(function(u){ var b = fbDb.batch();
+    b.set(anCol("in", u).doc(x.key), d); b.set(anCol("fw", x.by).doc(x.pid+"_"+u), {via:me, vian:d.vian, rcp:u, pid:x.pid, at:Date.now()});
+    return b.commit().then(function(){ dn[u] = 1; return 1; }, function(){ dn[u] = 1; return 0; }); }))
+    .then(function(r){ return {ok:r.reduce(function(a, v){ return a + v; }, 0), n:L.length}; });
+}
+function anFwGo(){ var F = ANF, x = F && anIn(F.key); if(!x || !F.sel.length) return; var L = F.sel.slice();
+  anFwSend(x, L).then(function(r){ toast(r.ok ? "An "+r.ok+(r.ok===1 ? " Freund" : " Freunde")+" weitergeleitet"+(r.ok < r.n ? " · "+(r.n - r.ok)+" hatten sie schon" : "") : "Die gewählten Freunde haben sie schon", false); });
+  anClose(); }
+// In meiner Story teilen: an alle eigenen Freunde weiterleiten (damit sie Tipps schicken können) + eigene Story mit der Ankündigung
+function anRepost(key){ var x = anIn(key); if(!anCanFw(x) || !acct.user){ toast("Diese Ankündigung kann nicht geteilt werden", false); return; }
+  closeCatPop(); var L = anFwCands(x).map(function(f){ return f.uid; });
+  anFwSend(x, L).then(function(){ });
+  if(!fbDb || typeof stCol!=="function"){ AN.repost = (AN.repost||[]).concat([key]); toast("In deiner Story geteilt", false); return; }
+  var me = anMe(), now = Date.now(), exp = now + stDur()*3600000, ref = stCol(me).doc();
+  var an = {pid:x.pid, z:String(x.z||"").slice(0, 200), from:x.from||"", tt:x.to||"", msg:x.msg||"", by:x.by, byn:String(x.byn||"").slice(0, 80)};
+  var d = {by:me, lv:"f", at:now, tx:"", exp:stTs(exp), th:"", pl:null, tr:"", name:(PROF && PROF.name)||"", an:an, fw:false};
+  var y = {id:ref.id, tx:"", by:me, lv:"f", to:[], at:now, exp:exp, th:"", pl:null, tr:"", name:d.name, an:an, fw:false};
+  ref.set(d).then(function(){ if(!stOwnGet(y.id)) ST.own.unshift(y); stIdxWrite(); stRowRender(); toast("In deiner Story geteilt · deine Freunde können Tipps schicken", false); },
+    function(){ toast("Story konnte nicht geteilt werden", false); });
 }
 
 /* ---------- Anzeige an anderen Stellen: Profil-Kreise, Entdecken-Leiste, Knöpfe an Reise und Ziel ---------- */
@@ -410,13 +487,20 @@ function anAct(a, t){
     case "ansubs": if(ANED){ ANED.subs = !ANED.subs; anRender(); } break;
     case "annt": if(ANED){ ANED.nt = !ANED.nt; anRender(); } break;
     case "anst": if(ANED){ ANED.st = !ANED.st; anRender(); } break;
+    case "anfwok": if(ANED){ ANED.fw = !ANED.fw; anRender(); } break;
+    case "anfw": anFwOpen(v); break;
+    case "anfwpick": anFwPick(v); break;
+    case "anfwgo": anFwGo(); break;
+    case "anrepost": anRepost(v); break;
+    case "antipf": if(ANT){ ANT.f = v; anRender(); } break;
     case "ansave": anSave(); break;
     case "anedit": var x = anGet(v); if(x) anEdit(x.src, x.id); break;
     case "anend": anEnd(v); break;
     case "antips": anTipsOpen(v); break;
     case "anhid": if(ANT){ ANT.hid = !ANT.hid; anRender(); } break;
     case "antipst": anTipSt(v, t.getAttribute("data-st")||""); break;
-    case "antipchat": var cid = chWith(v); anClose(); if(cid) chOpenConv(cid); break;
+    case "antipchat": var tp = anGet(t.getAttribute("data-p")); anChat(v, t.getAttribute("data-p"), tp && tp.z, "", ""); break;
+    case "anchat": anChatKey(v); break;
     case "anshow": anShow(v); break;
     case "ansend": anSendOpen(v); break;
     case "antab": if(ANS){ ANS.tab = v; anRender(); } break;
@@ -425,3 +509,42 @@ function anAct(a, t){
     case "anpost": anPost(); break;
   }
 }
+
+/* ---------- Chat als Anfrage (Ferdinand 16.12.2026, Regeln 23): Externe (über Weiterleiten/Story) schreiben dem Reisenden zu einer Ankündigung.
+   Chat-Dokument mit rq = {by: Absender, p: Ankündigung, z, via}. Beim Empfänger steht der Chat unter „Anfragen“ (Zustand CHARC = "rq" der
+   Übersicht, wie das Archiv), bis er annimmt oder antwortet (rq entfernen); Blockieren und Melden direkt im Chat. ---------- */
+function anRq(c){ var me = anMe(); return !!(c && c.rq && c.rq.by && me && c.rq.by!==me); }
+function chRqList(){ return CH.list.filter(function(c){ return anRq(c) && !chDelHid(c); }); }
+(function(){
+  var m0 = chMainList, p0 = chPinned, a0 = chArcRowHTML, h0 = chArcHead, b0 = chArcBody, g0 = chMsgsHTML, s0 = chSend;
+  chMainList = function(){ return m0.apply(this, arguments).filter(function(c){ return !anRq(c); }); };
+  chPinned = function(){ return p0.apply(this, arguments).filter(function(c){ return !anRq(c); }); };
+  chArcRowHTML = function(){ var R = chRqList(), un = R.filter(chUnread).length;
+    return (R.length ? "<button type=\"button\" class=\"ch-arcrow ch-rqrow\" data-act=\"chrq\"><i>"+ic("mail")+"</i><b>Anfragen</b><small"+(un ? " class=\"un\"" : "")+">"+(un || R.length)+"</small></button>" : "")+a0.apply(this, arguments); };
+  chArcHead = function(){ return CHARC==="rq" ? "<div class=\"ls-head dc-head ch-arch\"><div class=\"chi-top ch-arctop\"><button type=\"button\" class=\"chi-x\" data-act=\"charcx\" aria-label=\"Zurück\">"+ic("back")+"</button><b class=\"chi-tt\">Anfragen</b><span class=\"chi-sp\"></span></div></div>" : h0.apply(this, arguments); };
+  chArcBody = function(){ if(CHARC!=="rq") return b0.apply(this, arguments); var R = chRqList();
+    return "<p class=\"ch-arcnote\">Nachrichten von Leuten, die deine Reise über Freunde gesehen haben. Sie sehen nicht, ob du sie gelesen hast.</p>"+
+      (R.length ? "<div class=\"ls-list ch-list ch-arclist\">"+R.map(function(c, i){ return chListRow(c, i); }).join("")+"</div>" : "<div class=\"ch-none\"><b>Keine Anfragen</b></div>"); };
+  chMsgsHTML = function(){ var h = g0.apply(this, arguments), c = chOpen && CH.byId[chOpen]; if(!c || !c.rq || !c.rq.by) return h; return anRqBanner(c)+h; };
+  chSend = function(){ var c = chOpen && CH.byId[chOpen], r = s0.apply(this, arguments); if(anRq(c)) anRqAccept(c.id, true); return r; };
+})();
+function anRqBanner(c){ var u = chOther(c), q = c.rq || {}, nm = atn(chName(u) || "Jemand");
+  var what = q.z ? " zu deiner Reise nach "+esc(q.z) : " zu deiner Reise", via = q.via ? " · über "+esc(atn(anName(q.via, q.vian))) : "";
+  if(!anRq(c)) return "<div class=\"ch-rqb out\">"+ic("mail", "ii")+"<span>Anfrage gesendet. "+esc(nm)+" sieht deine Nachrichten unter „Anfragen“, bis er oder sie antwortet.</span></div>";
+  return "<div class=\"ch-rqb\"><b>"+esc(nm)+" möchte dir schreiben</b><small>Tipps"+what+via+"</small>"+
+    "<div class=\"ch-rqa\"><button type=\"button\" class=\"an-pill p\" data-act=\"chrqok\" data-v=\""+esc(c.id)+"\">"+ic("ok")+"<span>Annehmen</span></button>"+
+    "<button type=\"button\" class=\"an-pill g\" data-act=\"chrqblk\" data-v=\""+esc(c.id)+"\">"+ic("ban")+"<span>Blockieren</span></button>"+
+    "<button type=\"button\" class=\"an-pill g\" data-act=\"chrqrep\" data-v=\""+esc(c.id)+"\">"+ic("flag")+"<span>Melden</span></button></div></div>"; }
+function anRqAccept(cid, quiet){ var c = CH.byId[cid]; if(!anRq(c)) return; delete c.rq;
+  if(fbDb && acct.user){ var fv = window.firebase && window.firebase.firestore ? window.firebase.firestore.FieldValue.delete() : null; if(fv) fbDb.collection("chats").doc(cid).update({rq:fv}).catch(function(){}); }
+  if(!quiet) toast("Angenommen · der Chat steht jetzt in deiner Liste", false); if(typeof renderCh==="function") renderCh(true); }
+// Schreiben zu einer Ankündigung: Freunde (oder wer Nachrichten von allen zulässt) normal, sonst als Anfrage. key = Ankündigung im Eingang
+// ODER (Reisender → externer Tippgeber) pid + Person.
+function anChat(u, pid, z, via, vian){ if(!acct.user || !u) return; if(typeof isBlocked==="function" && isBlocked(u)){ toast("Du hast diese Person blockiert.", false); return; }
+  var cid = chWith(u); if(!cid) return; anClose(); closeCatPop();
+  if(CH.byId[cid] || isFriendU(u) || !fbDb){ openChPage(cid); return; }
+  var me = anMe(), names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u) || anName(u, "");
+  var rq = {by:me, p:pid, z:String(z||"").slice(0, 120)}; if(via){ rq.via = via; rq.vian = String(vian||"").slice(0, 80); }
+  fbDb.collection("chats").doc(cid).set({members:[me, u].sort(), names:names, at:Date.now(), rq:rq}).then(function(){ openChPage(cid); },
+    function(){ toast("Schreiben geht hier nicht. Schick einen Tipp über die Ankündigung.", false); }); }
+function anChatKey(key){ var x = anIn(key); if(x) anChat(x.by, x.pid, x.z, x.via, x.vian); }
