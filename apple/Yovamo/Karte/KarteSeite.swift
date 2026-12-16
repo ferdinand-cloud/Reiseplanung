@@ -1197,7 +1197,7 @@ private struct KartenBlaetterInnen: ViewModifier {
                               zeigen: { o in seite.zeigen(o) }, steuerung: seite.steuerung, tagesroute: { seite.allesZeigen() },
                               bezirkeLaden: { seite.bezirkeLaden(immer: true) })
         case .erlebt:
-            if let r = seite.reiseModell.reise { BesuchtListe(reise: r) { o, _ in seite.zeigen(o) } }
+            if let r = seite.reiseModell.reise { BesuchtListe(reise: r) { o, t in seite.erlebtOrt(o, tag: t) } }
         case .neueReise:
             NeueReiseBlatt(uid: seite.uid) { id in seite.gewaehlteIdBindung.wrappedValue = id }
         case .tavi:
@@ -1228,6 +1228,13 @@ extension KarteSeite {
     fileprivate func weltZentrum(_ id: String) -> CLLocationCoordinate2D? {
         weltModell.staedte.first { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
     }
+    /// Ort aus „Erlebt“ (Web lsopen → Ort-Details): hinfliegen und Ortskarte öffnen, sobald die Liste weg ist
+    /// (zwei Blätter gleichzeitig: das zweite würde verworfen, FALLEN 2)
+    fileprivate func erlebtOrt(_ o: Ort, tag: String) {
+        zeigen(o)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { ortBlattOeffnen(OrtAuswahl(ort: o, tag: tag)) }
+    }
+
     /// Am Globus auf die Ziele einer Reise zoomen (die Stopps sind dort noch ausgeblendet)
     fileprivate func reiseAnfliegen(_ id: String) {
         let ps = weltPunkte.filter { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }

@@ -58,7 +58,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
-| Zeile antippen | Ort-Details | `09` · lsopen · C | ✅ |
+| Zeile antippen | Ort-Details | `09` · lsopen · C | ✅ Karte fliegt hin und öffnet die Ortskarte (16.12.); Zeile wie Web: Uhrzeit · Kategorie · Bewertung · n Fotos, Sichtbarkeits-Symbol wenn nicht „Reise“; Start-Darstellung „Orte“ wie Web |
 | Foto antippen | Galerie | `09` · lsph · C | ✅ |
 | Wischen **rechts → links** | Knöpfe **Karte** und **Sichtbarkeit** | `09` · lsgo/placevispick · C | ✅ `Karte/BesuchtListe.swift` (swipeActions; „Sichtbarkeit“ öffnet einen kleinen Bereich mit dem gemeinsamen `SichtbarkeitKnopf` samt Rückfragen) |
 | Tag-Kopf antippen | einklappen | `09` · lsfold · C | ✅ Tag-Kopf mit „n Orte ⌄“ klappt zu/auf |

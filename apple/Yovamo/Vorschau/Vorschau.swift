@@ -60,6 +60,9 @@ func grundVorschau(_ name: String) -> AnyView? {
     case "leiste", "leiste-plan":
         // Karte in der echten Leiste (Lage der Suchleiste/Knöpfe über Apples Leiste, Web 01-karte mit .bnav)
         AnyView(LeistenVorschau(start: name == "leiste" ? nil : "plan"))
+    case "besucht":
+        // Liste „Erlebt“ (Web Besucht) mit der Beispielreise, Vergleich mit tests/vergleich/web-bilder.mjs
+        AnyView(BesuchtListe(reise: Beispielreise.reise(heute: heuteSchluessel())) { _, _ in })
     case _ where name == "karte" || name.hasPrefix("karte-"):
         AnyView(KartenVorschau(start: name == "karte" ? nil : String(name.dropFirst(6))))
     default: nil

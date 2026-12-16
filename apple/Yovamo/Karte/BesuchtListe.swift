@@ -12,7 +12,7 @@ struct BesuchtListe: View {
     @Environment(KontoModell.self) private var konto: KontoModell?   // optional: Vorschauen ohne Konto
     @Environment(\.dismiss) private var schliessen
     @Environment(\.reiseAufKarte) private var reiseAufKarte
-    @AppStorage("rp-lstab") private var darstellung: BesuchtUebersicht.Darstellung = .alle
+    @AppStorage("rp-lstab") private var darstellung: BesuchtUebersicht.Darstellung = .orte   // Web lsTab = "places"
     @State private var filter: BesuchtUebersicht.Filter = .alle
     @State private var zu: Set<String> = []
     @State private var galerie: GalerieZiel?
@@ -264,9 +264,21 @@ struct BesuchtListe: View {
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(o?.name ?? "").font(.system(size: 15.5)).foregroundStyle(Farbe.text).lineLimit(1)
-                    let teile = [highlight ? "Highlight" : nil, unter ?? reise.uhrzeit(id), unter == nil ? Bewertung.name(u.bewertung(id) == 0 ? nil : u.bewertung(id)) : nil].compactMap { $0 }
-                    if !teile.isEmpty {
-                        Text(teile.joined(separator: " · ")).font(.footnote).foregroundStyle(Farbe.leise).lineLimit(1)
+                    // wie Web row(): (Sichtbarkeit) Uhrzeit · Kategorie (oder Tag) · Bewertung · n Fotos
+                    let grund = unter.map { [$0] } ?? [reise.uhrzeit(id), o.map { Kategorie.name($0.kategorie) }]
+                    let teile = ([highlight ? "Highlight" : nil] + grund
+                                 + [Bewertung.name(u.bewertung(id) == 0 ? nil : u.bewertung(id)),
+                                    ph.isEmpty ? nil : "\(ph.count) \(ph.count == 1 ? "Foto" : "Fotos")"])
+                        .compactMap { $0 }.filter { !$0.isEmpty }
+                    let stufe = Sichtbarkeit.stufe(reise.roh, ort: id)
+                    if !teile.isEmpty || stufe != .reise {
+                        HStack(spacing: 4) {
+                            if stufe != .reise, o?.art != "hotel" {
+                                Image(systemName: Self.sichtSymbol(stufe)).font(.system(size: 11)).foregroundStyle(Farbe.leise)
+                                    .accessibilityLabel("Sichtbarkeit")
+                            }
+                            Text(teile.joined(separator: " · ")).font(.footnote).foregroundStyle(Farbe.leise).lineLimit(1)
+                        }
                     }
                 }
                 Spacer(minLength: 0)
