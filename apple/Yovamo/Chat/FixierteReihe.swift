@@ -74,11 +74,30 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
     private var reihenfolge: [String] = []
     private var gezogen: String?
     private var abgelegt = false
+    /// nur in der Vorschau (Oberflächentests): unsichtbare Zeile mit den Schritten des Ziehens, damit der Test sieht,
+    /// wo das Umsortieren hängen bleibt
+    private let protokoll = UILabel()
+    private static let vorschau = ProcessInfo.processInfo.arguments.contains("-vorschau")
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear
         addInteraction(UIDropInteraction(delegate: self))
+        if Self.vorschau {
+            protokoll.alpha = 0.02
+            protokoll.font = .systemFont(ofSize: 4)
+            protokoll.frame = CGRect(x: 0, y: 0, width: 300, height: 6)
+            protokoll.isAccessibilityElement = true
+            protokoll.accessibilityIdentifier = "fixiert-protokoll"
+            protokoll.text = "-"
+            addSubview(protokoll)
+        }
+    }
+
+    private func melde(_ s: String) {
+        guard Self.vorschau else { return }
+        protokoll.text = (protokoll.text ?? "") + " " + s
+        protokoll.accessibilityLabel = protokoll.text
     }
 
     @available(*, unavailable)
@@ -207,6 +226,7 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
     // MARK: Halten + Ziehen: umsortieren (chFdStart/chFdMove/chFdEnd), Reihenfolge privat in chcfg pin (chFdSave)
 
     func dragInteraction(_ i: UIDragInteraction, itemsForBeginning s: UIDragSession) -> [UIDragItem] {
+        melde("items")
         guard reihenfolge.count > 1, let id = kennung(i.view) else { return [] }
         let item = UIDragItem(itemProvider: NSItemProvider())
         item.localObject = id
@@ -228,6 +248,7 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
 
     func dragInteraction(_ i: UIDragInteraction, sessionWillBegin s: UIDragSession) {
         guard let id = s.items.first?.localObject as? String else { return }
+        melde("begin")
         gezogen = id
         abgelegt = false
         kreise[id]?.view.alpha = 0
@@ -235,6 +256,7 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
     }
 
     func dragInteraction(_ i: UIDragInteraction, session: UIDragSession, didEndWith operation: UIDropOperation) {
+        melde("end\(operation.rawValue)")
         guard let id = gezogen else { return }
         if !abgelegt {
             // abgebrochen: alte Reihenfolge
@@ -245,7 +267,10 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
         UIView.animate(withDuration: 0.2) { self.kreise[id]?.view.alpha = 1 }
     }
 
-    func dropInteraction(_ i: UIDropInteraction, canHandle s: UIDropSession) -> Bool { s.localDragSession != nil && gezogen != nil }
+    func dropInteraction(_ i: UIDropInteraction, canHandle s: UIDropSession) -> Bool {
+        melde("can\(s.localDragSession != nil ? 1 : 0)\(gezogen != nil ? 1 : 0)")
+        return s.localDragSession != nil && gezogen != nil
+    }
 
     func dropInteraction(_ i: UIDropInteraction, sessionDidUpdate s: UIDropSession) -> UIDropProposal {
         guard let id = gezogen, let von = reihenfolge.firstIndex(of: id) else { return UIDropProposal(operation: .cancel) }
@@ -254,6 +279,7 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
         let r0 = rahmen(0, von: n)
         let ziel = min(n - 1, max(0, Int(((x - r0.minX + Self.luecke / 2) / (Self.breite + Self.luecke)).rounded(.down))))
         if ziel != von {
+            melde("zu\(ziel)")
             reihenfolge.remove(at: von)
             reihenfolge.insert(id, at: ziel)
             UISelectionFeedbackGenerator().selectionChanged()
@@ -264,6 +290,7 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
 
     func dropInteraction(_ i: UIDropInteraction, performDrop s: UIDropSession) {
         abgelegt = true
+        melde("drop")
         guard let m = modell else { return }
         let neu = reihenfolge
         if neu != chats.map(\.id) { m.fixiertSortieren(neu) }

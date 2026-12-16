@@ -64,6 +64,7 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(zeile(name).waitForExistence(timeout: 4), "Zeile „\(name)“ fehlt")
         zeile(name).tap()
         XCTAssertTrue(eingabe.waitForExistence(timeout: 5), "Chat „\(name)“ öffnet nicht")
+        sleep(1)   // Einfahren abwarten, sonst trifft das Wischen die laufende Bewegung
     }
 
     @MainActor func testChatRandWischenZurUebersicht() {
@@ -193,7 +194,9 @@ final class ChatAblaufTests: XCTestCase {
         bild("fixiert-1-nachher")
         let l2 = app.descendants(matching: .any)[linksId].firstMatch
         let r2 = app.descendants(matching: .any)[rechts.identifier].firstMatch
-        XCTAssertGreaterThan(l2.frame.minX, r2.frame.minX, "Umsortieren per Halten + Ziehen hat nicht gewirkt")
+        let p = app.descendants(matching: .any)["fixiert-protokoll"].firstMatch
+        let schritte = p.exists ? p.label : "(kein Protokoll)"
+        XCTAssertGreaterThan(l2.frame.minX, r2.frame.minX, "Umsortieren per Halten + Ziehen hat nicht gewirkt – Schritte: \(schritte)")
     }
 
     /// Halten auf einen fixierten Kreis zeigt Vorschau und Menü (nicht die ganze Zeile)
