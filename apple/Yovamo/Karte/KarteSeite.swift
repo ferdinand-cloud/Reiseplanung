@@ -185,6 +185,8 @@ struct KarteSeite: View {
             guard let z else { return }
             welt = false
             if kopf?.id == z.reise { tag = z.tag } else { wartenderTag = .some(z.tag); gewaehlteId = z.reise }
+            // Seiten im eigenen Stapel (Unterkünfte › Karte, Tagesplan › Route) zurücknehmen, sonst bleibt die Karte verdeckt
+            if !pfad.isEmpty { pfad = NavigationPath() }
             reiseZiel.wrappedValue = nil
         }
         .onChange(of: welt) { _, an in

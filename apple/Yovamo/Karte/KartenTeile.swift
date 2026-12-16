@@ -908,6 +908,7 @@ struct KartenEbenenBlatt: View {
     @AppStorage("karte.gemerktAus") private var gemerktAus = ""
     @AppStorage("karte.orteAus") private var orteAus = ""
     @State private var besuchtListe = false
+    @State private var filter: KartenFilterDaten?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -937,13 +938,15 @@ struct KartenEbenenBlatt: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: 3), spacing: 16) {
                         mitAuswahl(schalter("tram", "ÖPNV", $oepnv), titel: "Verkehrsmittel", liste: $oepnvAus,
                                    eintraege: LinienkarteEbene.arten.map { ($0.1.joined(separator: "+"), $0.0, "tram") },
-                                   weitere: oepnvLinien, zusatz: ("Leihrad", "bicycle", $leihrad))
+                                   weitere: oepnvLinien, zusatz: ("Leihrad", "bicycle", $leihrad), knopfTitel: "ÖPNV")
                         mitAuswahl(schalter("bookmark", "Gemerkt", $gemerkt), titel: "Kategorien", liste: $gemerktAus,
-                                   eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) })
+                                   eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) }, knopfTitel: "Gemerkt",
+                                   anzahl: Dictionary(grouping: reise?.gemerkt ?? [], by: \.kategorie).mapValues(\.count))
                         schalter("checkmark", "Besucht & Fotospots", $besucht)
                         schalter("mappin", "Alle Orte der Reise", $alleOrte)
                         mitAuswahl(schalter("fork.knife", "Cafés, Lokale & Sehenswertes", $orte), titel: "Kategorien", liste: $orteAus,
-                                   eintraege: OrteEbene.gruppen.map { ($0.0, OrteEbene.namen[$0.0] ?? $0.0, OrteEbene.symbol($0.0)) })
+                                   eintraege: OrteEbene.gruppen.map { ($0.0, OrteEbene.namen[$0.0] ?? $0.0, OrteEbene.symbol($0.0)) },
+                                   knopfTitel: "Cafés, Lokale & Sehenswertes")
                         schalter("map", "Bezirke", $bezirke)
                     }
                     if reise != nil { bezirkHervorheben }
@@ -964,6 +967,7 @@ struct KartenEbenenBlatt: View {
         .sheet(isPresented: $besuchtListe) {
             if let r = reise { BesuchtListe(reise: r) { o, _ in zeigen(o) } }
         }
+        .sheet(item: $filter) { KartenFilterBlatt(d: $0) }
     }
 
     /// „Bezirk hervorheben“ (Web nbAdd/nbList): Auswahl als Menü, gewählte als Kapseln mit ×, „Alle aufheben“ ab zwei
@@ -1058,37 +1062,21 @@ struct KartenEbenenBlatt: View {
 
     private func mitAuswahl(_ knopf: some View, titel: String, liste: Binding<String>, eintraege: [(String, String, String)],
                             weitere: (String, [(String, String, String)])? = nil,
-                            zusatz: (String, String, Binding<Bool>)? = nil) -> some View {
+                            zusatz: (String, String, Binding<Bool>)? = nil, knopfTitel: String, hinweis: String? = nil,
+                            anzahl: [String: Int] = [:]) -> some View {
         let aus = KartenFilter.menge(liste.wrappedValue)
         return knopf.overlay(alignment: .top) {
-            Menu {
-                Section(titel) {
-                    Button("Alle zeigen") { liste.wrappedValue = "" }
-                    Button("Keine zeigen") { liste.wrappedValue = KartenFilter.text(Set(eintraege.flatMap { $0.0.split(separator: "+").map(String.init) })) }
-                }
-                Section {
-                    ForEach(eintraege, id: \.0) { e in
-                        let teile = Set(e.0.split(separator: "+").map(String.init))
-                        Toggle(isOn: Binding(get: { teile.isDisjoint(with: aus) }, set: { an in
-                            liste.wrappedValue = KartenFilter.text(an ? aus.subtracting(teile) : aus.union(teile))
-                        })) { Label(e.1, systemImage: e.2) }
-                        .menuActionDismissBehavior(.disabled)
-                    }
-                    if let zusatz {
-                        Toggle(isOn: zusatz.2) { Label(zusatz.0, systemImage: zusatz.1) }
-                            .menuActionDismissBehavior(.disabled)
-                    }
-                }
-                if let weitere {
-                    Menu(weitere.0) {
-                        ForEach(weitere.1, id: \.0) { e in
-                            Toggle(isOn: Binding(get: { !aus.contains(e.0) }, set: { an in
-                                liste.wrappedValue = KartenFilter.text(an ? aus.subtracting([e.0]) : aus.union([e.0]))
-                            })) { Text(e.1) }
-                            .menuActionDismissBehavior(.disabled)
-                        }
-                    }
-                }
+            // ⌄ öffnet wie Web (lfOpen) einen zweiten Bereich von unten statt eines Apple-Menüs (Abgleich 16.12.)
+            Button {
+                let farben = Dictionary((steuerung?.linienImBild ?? []).map { ($0.schluessel, $0.farbe) }, uniquingKeysWith: { a, _ in a })
+                filter = KartenFilterDaten(
+                    id: titel + knopfTitel, titel: knopfTitel, abschnitt: titel, hinweis: hinweis, liste: liste,
+                    eintraege: eintraege.map { .init(schluessel: $0.0, name: $0.1, anzahl: anzahl[$0.0]) },
+                    weitereTitel: weitere?.0,
+                    weitere: (weitere?.1 ?? []).map { e in
+                        .init(schluessel: e.0, name: e.1, farbe: farben[e.0].flatMap(Self.farbe) ?? Farbe.leise)
+                    },
+                    zusatz: zusatz.map { (titel: $0.0, symbol: $0.1, an: $0.2) })
             } label: {
                 Image(systemName: aus.isEmpty ? "chevron.down" : "line.3.horizontal.decrease")
                     .font(.system(size: 10, weight: .bold))
@@ -1096,10 +1084,20 @@ struct KartenEbenenBlatt: View {
                     .frame(width: 22, height: 22)
                     .background(aus.isEmpty ? Color(.systemBackground) : Farbe.akzent, in: Circle())
                     .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                    .frame(width: 34, height: 34)
+                    .contentShape(Circle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("\(titel) auswählen")
-            .offset(x: 24, y: 34)   // unten rechts am runden Knopf (52 pt)
+            .offset(x: 24, y: 30)   // unten rechts am runden Knopf (52 pt)
         }
+    }
+
+    /// Linienfarbe „#RRGGBB“ aus der Linienkarte
+    private static func farbe(_ hex: String) -> Color? {
+        let h = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard h.count == 6, let v = UInt32(h, radix: 16) else { return nil }
+        return Color(hex: v)
     }
 
     /// Werkzeug ohne Schalter (Tagesroute): runder Knopf, Text darunter
