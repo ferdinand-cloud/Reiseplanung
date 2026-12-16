@@ -36,10 +36,11 @@ final class ChatAblaufTests: XCTestCase {
         von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
-    /// Wischen aus der Mitte (iOS 26: Zurück geht von überall, wo keine eigene Geste liegt)
+    /// Wischen aus der Mitte (iOS 26: Zurück geht von überall, wo keine eigene Geste liegt).
+    /// Auf einer Nachricht heißt Wischen nach rechts „Antworten“ (wie WhatsApp) – darum auf der Datumszeile oben.
     @MainActor private func mitteWischen() {
-        let von = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.25))
-        let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.25))
+        let von = app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.165))
+        let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.165))
         von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
@@ -184,7 +185,10 @@ final class ChatAblaufTests: XCTestCase {
         let rechts = links == a ? b : a
         let linksId = links.identifier
         bild("fixiert-0-vorher")
-        links.press(forDuration: 0.6, thenDragTo: rechts, withVelocity: .slow, thenHoldForDuration: 0.6)
+        // wie ein Finger: halten, bis der Kreis abhebt, langsam über den rechten Kreis hinaus ziehen, kurz halten, loslassen
+        let start = links.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        let ziel = rechts.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).withOffset(CGVector(dx: 30, dy: 0))
+        start.press(forDuration: 1.0, thenDragTo: ziel, withVelocity: .slow, thenHoldForDuration: 1.0)
         sleep(2)
         bild("fixiert-1-nachher")
         let l2 = app.descendants(matching: .any)[linksId].firstMatch

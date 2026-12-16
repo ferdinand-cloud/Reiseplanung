@@ -68,8 +68,8 @@ Offene Fragen an Ferdinand: `OFFENE-FRAGEN.md` (selbst entscheiden, notieren, sp
 
 | | Punkt | Quelle |
 |---|---|---|
-| [ ] | Aus dem Chat rauswischen führt erst nochmal in den Chat, dann zurück (vor allem archivierte) | Ferdinand 16.12. |
-| [ ] | Probleme mit fixierten Chats (Öffnen, Zurück, Halten) – im Oberflächentest nachstellen | Ferdinand 16.12. |
+| [x] | Aus dem Chat rauswischen führt erst nochmal in den Chat, dann zurück (vor allem archivierte) – behoben, Oberflächentest grün (Lauf 49694612692) | Ferdinand 16.12. |
+| [x] | Probleme mit fixierten Chats (Öffnen, Zurück, Halten) – Oberflächentest grün (öffnet den getippten, Zurück, Halten-Menü) | Ferdinand 16.12. |
 | [ ] | Fixierte Chats per Halten + Ziehen umsortieren wie Web (jetzt nur „Nach links/rechts“) | FUNKTIONEN 5.1 ⚠️ |
 | [ ] | Menüs (⋯, Zeile halten, Mehr, Nachricht halten) Bild für Bild mit Web vergleichen | Ferdinand 16.12. |
 | [ ] | Übergänge/Flüssigkeit: Öffnen, Zurück, Tastatur, Laden älterer Nachrichten | Ferdinand 16.12. |

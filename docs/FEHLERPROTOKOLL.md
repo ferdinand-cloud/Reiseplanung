@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: Aus dem (archivierten) Chat rauswischen führt erst wieder ins Archiv bzw. in den Chat, erst danach zurück; Leiste unten im Chat sichtbar (Ferdinand, Sprachchat)
+
+**Meldung:** Ferdinand 16.12.: „Wenn man aus dem Chat rauswischt, kommt man noch mal in den Chat und erst dann zurück – vor allem bei archivierten Chats.“
+**Nachgestellt:** neuer Oberflächentest `YovamoUITests/ChatAblaufTests` (Vorschau `chat-ablauf`, Bilder im Zweig `ablauf-bilder-iphone-chat`). Lauf 49686801299: Archiv › Clara › Rauswischen → „Archiviert“ › nochmal Wischen → wieder „Archiviert“ statt „Chats“ (Seite lag doppelt im Stapel).
+**Ursache (Code + Apple-Doku):** Die Übersicht war eine `List(selection:)` mit `NavigationLink(value:)`-Zeilen. Mit einer Auswahl-Bindung behandelt SwiftUI den Tipp auf einen Wert-Link zusätzlich als Auswahl und schiebt den Wert erneut auf den Pfad. Dazu kamen Ziele neben dem Pfad (`navigationDestination(item:)` für „Mehr › Info“, Ansichts-Links in der Chat-Info): laut „Understanding the navigation stack“ räumt SwiftUI Ansichts-Ziele beim nächsten Wert-Push ab und schiebt neu. Die Leiste im Chat: die Übersicht setzte `.toolbar(.visible, for: .tabBar)` fest – das gewann gegen `.hidden` im geöffneten Chat.
+**Lösung:** Auswahl-Bindung nur im Auswahlmodus (`List(selection:)` nur dann), „Mehr › Info“ als Wert `ChatZiel.info` auf den Pfad, Chat-Info-Unterseiten über ein `navigationDestination(item:)`, Leiste `.automatic` statt `.visible`. Fixierte Kreise als UIKit-Reihe (`FixierteReihe`).
+**Commit:** Zweig iphone/chat e396af4 + 8a461d55 (Wischen grün in Lauf 49694612692: testArchivierterChatRandWischen, testArchivierterChatMitteWischen, testArchivZurueck, testChatRandWischen, testFixierteChatsOeffnen), Leiste 16.12. folgend. **Test:** `ChatAblaufTests`.
+
 ## 16.12.2026 · iPhone-App: Listen springen nach jeder Änderung (Tagesplan, Gemerkt, Planer) und Zurück landet an der falschen Stelle (Ferdinand: „unflüssige Übergänge“, Abgleich Planer-Thread)
 
 **Meldung:** Ferdinand allgemein (16.12. Sprachchat): unflüssige Übergänge, Rein-/Rauswischen landet an der falschen Stelle.

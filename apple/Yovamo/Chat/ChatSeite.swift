@@ -24,7 +24,9 @@ struct ChatSeite: View {
                 .navigationBarTitleDisplayMode(.large)
                 // Suche oben unter dem Titel wie die Web-App (iOS 26 legt sie sonst unten in die Leiste)
                 .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen")
-                .toolbar(auswahl ? .hidden : .visible, for: .tabBar)
+                // .automatic statt .visible: ein festes .visible auf der Übersicht holte die Leiste auch in den
+                // geöffneten Chat zurück (Oberflächentest testChatOhneLeiste, 16.12.2026)
+                .toolbar(auswahl ? .hidden : .automatic, for: .tabBar)
                 .safeAreaBar(edge: .bottom) {
                     if auswahl {
                         ChatAuswahlLeiste(modell: modell, gewaehlt: gewaehlt) { auswahlEnde() }
