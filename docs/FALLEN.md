@@ -143,6 +143,8 @@
 
 - **iPhone: Kalender „Neue Reise“ zeigt die Tage 1–6 des Monats nicht** · *falsch:* in einem `LazyVGrid` mehrere `ForEach` mit Zahlen-Kennungen (Wochentage per Index 0–6, Tage 1–31) – gleiche id, das Raster verschluckt die doppelten · *richtig:* über alle ForEach eines Rasters eindeutige Kennungen (Tag als „JJJJ-MM-TT“, Wochentag als Name) · Test Simulator-Bild `planer-neu` · iPhone 16.12.
 
+- **iPhone: × in Blättern akzentblau statt dunkel** · *falsch:* `Button(role: .close)` ohne Farbe – iOS färbt das × mit der App-Farbe · *richtig:* `.tint(Farbe.text)` am Knopf bzw. `SchliessenKnopf` (Bausteine) · Test Simulator-Bild `planer-neu`, Mac-Prüfer · iPhone 16.12.
+
 ## 11 Darstellung (Layout, Glas, Statusleiste)
 - **iPhone-App: × in Blättern akzentblau statt dunkel** · *falsch:* `Button(role: .close) { … } label: { Image(systemName: "xmark") }` ohne Farbe (übernimmt App-Blau) · *richtig:* `SchliessenKnopf` bzw. Symbol `.foregroundStyle(Farbe.text)` + `.tint(Farbe.text)`, auf Fotos weiß · Mac-Prüfer-Bild · iphone/chat 16.12.
 - **iPhone-App: Liste ohne Einträge zeigt eine weiße Seite** · *falsch:* `List { ForEach(leer) }` ohne Leer-Zustand · *richtig:* jeden Listen-Zustand wie Web mit Hinweis (`ContentUnavailableView`) · `testArchivUeberMenue` · iphone/chat 16.12.
