@@ -11,7 +11,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
-| Zeile antippen | Gespräch von rechts (Verlauf erst zeigen, wenn geladen) | `08` · chopen · T | ✅ |
+| Zeile antippen | Gespräch von rechts (Verlauf erst zeigen, wenn geladen) | `08` · chopen · T | ✅ 16.12.: die 8 neuesten Chats sind vorgeladen (Verlauf + Vorschaubilder), öffnen ohne Ladekreis (`Leistung/Vorladen.swift`); Bilder im Verlauf werden im Hintergrund entpackt (`DatenBild`) |
 | Wischen **links → rechts** | Knopf **Ungelesen** bzw. **Gelesen**; voller Wisch löst aus | `08i` · chswunr · T | ✅ swipeActions |
 | Wischen **rechts → links** | Knöpfe **Mehr** (grau) und **Archivieren**; voller Wisch archiviert | `08i` · chswarc/chswmore · T | ✅ |
 | Mehr | Bereich von unten: Kopf mit Profilbild, Name, ×; Insel **Stumm · Info · Fixieren · Leeren**; Insel **Chat löschen** (rot, Rückfrage) | `08i` · C | ✅ `ChatMehrBlatt` (ChatGesten.swift), Wischen links › Mehr |

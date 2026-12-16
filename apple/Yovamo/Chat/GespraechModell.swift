@@ -47,9 +47,13 @@ final class GespraechModell {
             nachrichten = alt
             laedt = false
         }
+        let offen = Date()
         horcher = msgs.order(by: "at").limit(toLast: ChatLogik.seite).addSnapshotListener { [weak self] s, f in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                if self.laedt {   // Messpunkt (Leistung/Vorladen.swift): wie lange bis zum ersten Verlauf
+                    Vorladen.log.info("Chat-Verlauf da nach \(Int(Date().timeIntervalSince(offen) * 1000)) ms, aus Zwischenspeicher: \(s?.metadata.isFromCache == true)")
+                }
                 self.laedt = false
                 if let f {
                     self.fehler = "Nachrichten konnten nicht geladen werden (\((f as NSError).code))."
