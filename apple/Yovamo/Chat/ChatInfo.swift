@@ -22,7 +22,9 @@ struct ChatInfo: View {
     /// Ziel der Kreise im Kopf. Mehrere NavigationLinks in EINER Listenzeile lösen beim Tippen alle aus
     /// (gleicher Fehler wie bei „Fixiert“, Ferdinand 14.12.2026) – daher Knöpfe + ein Ziel.
     @State private var kopfZiel: KopfZiel?
-    private enum KopfZiel: Hashable { case suchen, orte, profil(String) }
+    /// Alle Unterseiten als Ziel statt Ansichts-Link (NavigationLink { … }): im Chat-Stapel mit Pfad poppt SwiftUI sonst
+    /// beim nächsten Wert-Push (z. B. Profil) alle Ansichts-Ziele und schiebt neu (Apple „Understanding the navigation stack“, 16.12.2026)
+    private enum KopfZiel: Hashable { case suchen, orte, profil(String), geteilt(ChatGeteiltSeite.Reiter), design, reisen, umfragen }
     @FocusState private var nameFokus: Bool
     private var sicherheit: Sicherheit { .shared }
     private var freunde: FreundeModell { .shared }
@@ -72,21 +74,19 @@ struct ChatInfo: View {
             }
 
             Section {
-                zeile("camera", "Fotos", "\(geteilt.fotos.count)") { ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .fotos, springen: springen) }
-                zeile("mappin", "Orte", "\(geteilt.orte.count)") { ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .orte, springen: springen) }
-                zeile("link", "Links", "\(geteilt.links.count)") { ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .links, springen: springen) }
-                zeile("calendar", "Tage", "\(geteilt.tage.count)") { ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .tage, springen: springen) }
+                zeile("camera", "Fotos", "\(geteilt.fotos.count)") { .geteilt(.fotos) }
+                zeile("mappin", "Orte", "\(geteilt.orte.count)") { .geteilt(.orte) }
+                zeile("link", "Links", "\(geteilt.links.count)") { .geteilt(.links) }
+                zeile("calendar", "Tage", "\(geteilt.tage.count)") { .geteilt(.tage) }
             }
 
             Section {
-                zeile("paintbrush", "Chat-Design", aussehen.name) { ChatDesignSeite(modell: modell, cid: cid) }
+                zeile("paintbrush", "Chat-Design", aussehen.name) { .design }
             }
 
             Section {
-                zeile("suitcase", "Gemeinsame Reisen", "\(gemeinsam.count)") { ChatReisenSeite(reisen: gemeinsam) }
-                zeile("chart.bar", "Abstimmungen", offen > 0 ? "\(offen) offen" : "\(geteilt.umfragen.count)") {
-                    ChatUmfragenSeite(umfragen: geteilt.umfragen, springen: springen)
-                }
+                zeile("suitcase", "Gemeinsame Reisen", "\(gemeinsam.count)") { .reisen }
+                zeile("chart.bar", "Abstimmungen", offen > 0 ? "\(offen) offen" : "\(geteilt.umfragen.count)") { .umfragen }
             }
 
             if c.gruppe { gruppe(c) }
@@ -150,6 +150,10 @@ struct ChatInfo: View {
             case .suchen: ChatInfoSuche(modell: modell, g: g, cid: cid, springen: springen)
             case .orte: ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: .orte, springen: springen)
             case .profil(let u): FremdesProfil(uid: u, ich: modell.ich)
+            case .geteilt(let r): ChatGeteiltSeite(titel: titel(c), geteilt: geteilt, modell: modell, start: r, springen: springen)
+            case .design: ChatDesignSeite(modell: modell, cid: cid)
+            case .reisen: ChatReisenSeite(reisen: ChatInfo.gemeinsameReisen(c, ich: modell.ich, reisen: reisen))
+            case .umfragen: ChatUmfragenSeite(umfragen: geteilt.umfragen, springen: springen)
             }
         }
     }
@@ -234,15 +238,18 @@ struct ChatInfo: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func kreis<Z: View>(_ symbol: String, _ text: String, @ViewBuilder ziel: @escaping () -> Z) -> some View {
-        NavigationLink { ziel() } label: { kreisBild(symbol, text) }.buttonStyle(.plain)
-            .navigationLinkIndicatorVisibility(.hidden)
-    }
-
-    private func zeile<Z: View>(_ symbol: String, _ text: String, _ wert: String, @ViewBuilder ziel: @escaping () -> Z) -> some View {
-        NavigationLink { ziel() } label: {
-            LabeledContent { Text(wert) } label: { Label { Text(text).foregroundStyle(Farbe.text) } icon: { ChatInfo.symbolKreis(symbol) } }
+    /// Zeile mit Pfeil wie ein NavigationLink, öffnet aber ein Ziel (kopfZiel) statt eines Ansichts-Links
+    private func zeile(_ symbol: String, _ text: String, _ wert: String, ziel: @escaping () -> KopfZiel) -> some View {
+        Button { kopfZiel = ziel() } label: {
+            HStack {
+                LabeledContent { Text(wert) } label: { Label { Text(text).foregroundStyle(Farbe.text) } icon: { ChatInfo.symbolKreis(symbol) } }
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
     }
 
     /// Zeilen-Symbol wie die Web-App: feines graues Symbol in hellgrauem Kreis

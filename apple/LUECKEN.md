@@ -57,6 +57,27 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [ ] | Tavi (Vorschläge in Bereichen) | 28-tavi-bereiche | offen (Ferdinand fragen) |
 | [x] | Letzte Aktivitäten auf Reise-/Zielseite ✓ a8cfc5b | 09h | Wunschliste/Rückblick |
 
+## Abgleich 16.12.2026 (Auftrag Ferdinand: „aufwendigst vergleichen, fertig bauen“)
+
+Thread „iPhone-App an Web-App angleichen und fertig bauen“ führt diese Liste; jeder Bereichs-Thread pflegt seinen Block.
+Prüfweg: docs/FUNKTIONEN.md + docs/funktionen/*, LIVE-Web-App, Simulator-Bilder (Zweig iphone-bilder),
+**neu:** Oberflächentests `YovamoUITests` (Abläufe wie Zurückwischen) mit Bildern je Schritt im Zweig `ablauf-bilder-<zweig>`.
+Offene Fragen an Ferdinand: `OFFENE-FRAGEN.md` (selbst entscheiden, notieren, später einzeln fragen; nichts, was Geld kostet).
+
+### Chat (iphone/chat)
+
+| | Punkt | Quelle |
+|---|---|---|
+| [x] | Aus dem Chat rauswischen führt erst nochmal in den Chat, dann zurück (vor allem archivierte) – behoben, Oberflächentest grün (Lauf 49694612692) | Ferdinand 16.12. |
+| [x] | Probleme mit fixierten Chats (Öffnen, Zurück, Halten) – Oberflächentest grün (öffnet den getippten, Zurück, Halten-Menü) | Ferdinand 16.12. |
+| [x] | Fixierte Chats per Halten + Ziehen umsortieren wie Web – `FixierteReihe` (UIKit), Oberflächentest grün (Lauf 49706788330) | FUNKTIONEN 5.1 ⚠️ |
+| [x] | Menüs (⋯, Zeile halten, Mehr, Nachricht halten) Bild für Bild mit Web verglichen: Reihenfolge/Wörter wie Web (476e0c4c), Profilkreise mit Verlauf wie Web | Ferdinand 16.12. |
+| [ ] | Übergänge/Flüssigkeit: Öffnen, Zurück, Tastatur, Laden älterer Nachrichten | Ferdinand 16.12. |
+
+### Karte und Grundgerüst (iphone/haupt) · Planer, Tagesplan, Gemerkt (iphone/planer, iphone/gemerkt) · Profil, Fotos, Entdecken, Stories, Standort (iphone/fotos-profil, iphone/teilen, iphone/standort)
+
+Je Bereichs-Thread ein eigener Block hier darunter.
+
 ## Abgleich 16.12.
 
 Auftrag Ferdinand 16.12.2026 00:31 („aufwendigst vergleichen, kleinste Details“). Je Thread ein eigener Unterabschnitt.
@@ -74,7 +95,7 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [x] | × in Bereichen | grauer Kreis, dunkles × | Glasknopf mit **blauem** × (App-Farbe) | gebaut 0533c2da (`SchliessenKnopf` in BereichKopf, Suche, Tavi, Reise-Menü); andere Bereiche: Threads stellen auf `SchliessenKnopf` um |
 | [x] | Meldungen unten (01 › 1.11) | Insel, Symbol im grauen Kreis, 2 Zeilen + leise Zeile, Aktion rechts, Restzeit-Strich, nach unten wischen, 5 s / mit Aktion 7 s | Kapsel, 2,5 s, nicht wegwischbar, nur „Rückgängig“ | gebaut (`UntenMeldung`, eigene Aktionen möglich) |
 | [ ] | Kompakter Plan bei vielen Stopps | Insel bleibt zwischen Kopf und Suchleiste, scrollt innen | iPhone-Bild 14.12.: Insel deckt Reise-/Tag-Kapsel und reicht bis zur Suche | Simulator-Bild 065cdbb (3 Stopps): Insel unter dem Kopf, endet über der Suchleiste; bei vielen Stopps `ViewThatFits` → scrollt innen, unten 8 pt über der Suchleiste. Ferdinands Bild war vor ecaadf7c (Abstand oben 56) – am Gerät noch einmal prüfen |
-| [ ] | Erneut auf Reiter tippen (Profil, Chats) | Profil zurück auf „Meine“, nach oben; Chats nur in der Übersicht | Apple-Standard (Stapel zurück, nach oben) | Einstieg gebaut: Umgebungswert `reiterNochmal` je Reiter (Haupt/OrtAufKarte.swift); Profil-/Chat-Thread hängen „Meine“/Übersicht daran |
+| [ ] | Erneut auf Reiter tippen (Profil, Chats) | Profil zurück auf „Meine“, nach oben; Chats nur in der Übersicht | Apple-Standard (Stapel zurück, nach oben) | Einstieg gebaut: Umgebungswert `reiterNochmal` je Reiter (Haupt/OrtAufKarte.swift); Profil-/Chat-Thread hängen „Meine“/Übersicht daran; Chats ✓ (Suche/Filter/Auswahl zu, iphone/chat 16.12.) |
 | [x] | ÖPNV: Teilschritt navigieren (02 › 2.9) | „Route“ je Teilschritt öffnet die Vorschau | fehlt | gebaut (Knopf je Schritt, `Verbindungen.swift`) |
 | [x] | Ortskarte eines Cafés/Suchtreffers (02 › 2.5) | Freunde/Öffentlich, Öffnungszeiten, ÖPNV in der Nähe über den Knöpfen | nur Knöpfe | gebaut inkl. ÖPNV-Zeile (nächste Station, Hinlaufen); Höhe nach Inhalt |
 | [x] | Karten-Menü oben (02 › 2.4) | vier gleich breite Knöpfe, 3D mit Kartensymbol | Lücken zwischen den Knöpfen, Symbol „3D“ | gebaut df8c223b |
@@ -152,7 +173,8 @@ Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Form
 | [x] | ⋯ des Tages: „Tag im Chat schicken“ fehlte | `dayshare` | Kern `ChatTeilen.tagNachricht` (+Tests) |
 | [x] | Plan bei „Alle Tage“ zeigte Tag 1 statt Übersicht aller Tage | `renderAllDays` | `AlleTageSeite`, eingehängt vom Haupt-Thread in `KartenTeile` |
 | [x] | Route aus Ortskarte im Profil-Reiter zeigt nichts, Karte-Knopf auf Seiten im Karten-Stapel zeigt nichts | wechselt zur Karte | Haupt-Thread: Hauptseiten wechselt zur Karte, KarteSeite leert den Stapel (c5d8baf6) |
-| [x] || Bildvergleich 16.12. früh: Reiseseite „Orte & Gemerkt“ zählte Orte mit Kategorie Unterkunft nicht; Planer › Gemerkt-Namen nach Abc statt Reihenfolge des Anlegens; Zeitraum des Ziels brach neben „− 3 Nächte +“ um; Gemerkt-Abschnitte ohne Kategorie-Symbol | `np`, `plGm` (Objekt-Reihenfolge), `.pl-zr`, `gm-sec h4` | angeglichen |
-| [x] || Titelbild ohne Foto immer blau-grün statt Farbe der Reise; Unterkunft-Karte kürzte Zeitraum/Check-out mit „…“ | `tripColor`, `.rsp-hero::after`, `.sy-card` | angeglichen (Kern `ReiseMenue.farbe` + `cvPastel`, Test) |
-| [x] || Etappen-Menü: Hauptaktion „In Apple Karten öffnen“ (Web: keine), „Mein Standort“ änderte nur das Ziel von Apple Karten; Platzhalter „Alternative hinzufügen“ zweizeilig | `openLegModes` (`lmfrom`, `noMe`), `.plh-addr` | angeglichen |
-| [x] || Ortskarte (Tagesplan): Papierflieger oben links | „Im Chat schicken“ in Mehr › Teilen (`chshare`) | ins Menü verschoben |
+| [x] | Bildvergleich 16.12. früh: Reiseseite „Orte & Gemerkt“ zählte Orte mit Kategorie Unterkunft nicht; Planer › Gemerkt-Namen nach Abc statt Reihenfolge des Anlegens; Zeitraum des Ziels brach neben „− 3 Nächte +“ um; Gemerkt-Abschnitte ohne Kategorie-Symbol | `np`, `plGm` (Objekt-Reihenfolge), `.pl-zr`, `gm-sec h4` | angeglichen |
+| [x] | Titelbild ohne Foto immer blau-grün statt Farbe der Reise; Unterkunft-Karte kürzte Zeitraum/Check-out mit „…“ | `tripColor`, `.rsp-hero::after`, `.sy-card` | angeglichen (Kern `ReiseMenue.farbe` + `cvPastel`, Test) |
+| [x] | Etappen-Menü: Hauptaktion „In Apple Karten öffnen“ (Web: keine), „Mein Standort“ änderte nur das Ziel von Apple Karten; Platzhalter „Alternative hinzufügen“ zweizeilig | `openLegModes` (`lmfrom`, `noMe`), `.plh-addr` | angeglichen |
+| [x] | Ortskarte (Tagesplan): Papierflieger oben links | „Im Chat schicken“ in Mehr › Teilen (`chshare`) | ins Menü verschoben |
+| [ ] | Neue Reise: ein Formular (Name, Schalter Zeitraum, zwei Datumsfelder, Ziele ohne Nächte, ohne Mitreisende) | zwei Schritte `tripnew`: großer Name, Kapseln, Kalender im Bereich; Ziele mit Nächten, Mitreisende, Gemerktes | neu gebaut wie Web (d2eb675) |

@@ -65,7 +65,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Plan \| Gemerkt | Umschalter oben | wechselt den Inhalt in gleicher Höhe (kein Zu-/Auffahren) | `16` · dview / data-tab=wish · T | ✅ |
 | Zeile „n erledigt · zeigen“ / „Erledigte einklappen“ | oben in der Liste | Erledigte sind im Planen von selbst eingeklappt; Tipp zeigt/versteckt sie | `16` · hidedone (doneShow) · T | ✅ `Planer/TagesplanSeite.swift` (plan, erledigteZeigen) 13.12. |
 | Tageskopf (Tag + ⌄) | nur Laptop/quer | Tag wechseln (3.6) | `16` · daypop · C | ✅ (Tag-Menü im Kopf) |
-| ⋯ des Tages | Laptop/quer neben dem Tag; Telefon: Einträge in „Tag wählen“ | Menü 3.7 | `08-chat.js` · dayMoreItems · C | ⚠️ iPhone-Menü „Tag bearbeiten“ (3.7): Reihenfolge, Tagebuch, Im Hotel starten, Route/Wege, seit 16.12. **Tag im Chat schicken** (Kern `ChatTeilen.tagNachricht` wie chDayFrom, `AnChatSenden`); Platzhalter über „+“ |
+| ⋯ des Tages | Laptop/quer neben dem Tag; Telefon: Einträge in „Tag wählen“ | Menü 3.7 | `08-chat.js` · dayMoreItems · C | ⚠️ iPhone-Menü „Tag bearbeiten“ (3.7): Reihenfolge, Tagebuch, Im Hotel starten, Route/Wege, seit 16.12. **Tag im Chat schicken** (Kern `ChatTeilen.tagNachricht` wie chDayFrom, `AnChatSenden`); 16.12. Reihenfolge wie Web: Rückblick des Tages · Route · Wege · Im Hotel starten · Platzhalter hinzufügen · Tag im Chat schicken, danach Reihenfolge ändern · Tagebuch; eigener ▷-Knopf entfällt (Web 2E), Menü auch für Beobachter (nur Rückblick) |
 | + Ort hinzufügen | unter der Liste | öffnet Suche „neu“ für diesen Tag | `16` · dayadd · G | ⚠️ iPhone als Menü: Ort suchen · Aus Gemerkt (n) · Platzhalter |
 | Leer | Liste | „Noch keine Stopps an diesem Tag.“ mit Nadel-Symbol | `16` · renderDay · G | ✅ |
 | Reise ohne Ziele | ganz oben | Hinweis „Reiseziele eintragen – Städte mit Nächten, danach Flüge und Unterkünfte“ → öffnet Reise bearbeiten mit Zielfeld | `16` · zieladd · C | ✅ `TagesplanSeite.swift` (öffnet den Planer) 14.12. |
@@ -169,7 +169,7 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 
 | Eintrag | Web | iPhone |
 | --- | --- | --- |
-| Rückblick | `08`/`18` · recap · T | ✅ Knopf ▷ |
+| Rückblick | `08`/`18` · recap · T | ✅ ⋯ › „Rückblick des Tages“ (16.12., nur ab dem Tag selbst und mit Stopps, wie `rcFut`) |
 | Route auf der Karte zeigen/ausblenden | `18` · rtoggle · C | ✅ ⋯ im kompakten Plan an der Linie, je Tag (`Karte/KartenTeile` tagMenue) und ⋯ des Tagesplans (`TagesplanSeite.tagMenue`, gleiche Einstellung `karte.routeAus`) 14.12. |
 | Wege zwischen den Orten zeigen/ausblenden | `18` · legslist · C | ✅ ⋯ im kompakten Plan und ⋯ des Tagesplans (gleiche Einstellung `karte.wegeAus`, blendet die Etappen in beiden aus) 14.12. |
 | Im Hotel starten | `18` · hsin · C | ✅ Schalter im Tag-Menü |

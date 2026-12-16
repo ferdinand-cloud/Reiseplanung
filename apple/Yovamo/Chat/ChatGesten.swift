@@ -252,13 +252,13 @@ struct ChatMehrBlatt: View {
             List {
                 Section {
                     Button { modell.stummSchalten(chat); schliessen() } label: {
-                        zeile(stumm ? "Ton an" : "Stumm", stumm ? "bell" : "bell.slash")
+                        zeile(stumm ? "Stumm aus" : "Stumm", stumm ? "bell" : "bell.slash")
                     }
                     Button { waehlen(.info) } label: {
                         zeile(chat.gruppe ? "Gruppeninfo" : "Kontaktinfo", "info.circle")
                     }
                     Button { modell.fixieren(chat, !fix); schliessen() } label: {
-                        zeile(fix ? "Nicht mehr fixieren" : "Fixieren", fix ? "pin.slash" : "pin")
+                        zeile(fix ? "Lösen" : "Fixieren", fix ? "pin.slash" : "pin")
                     }
                     Button { waehlen(.leeren) } label: { zeile("Chat leeren", "eraser") }
                 }
