@@ -55,6 +55,15 @@ struct PlanerBlattVorschau: View {
                 case "tag-karte":
                     NavigationStack { TagesplanSeite(reise: r, start: heute, beobachter: false, imKartenBereich: {}) }
                         .presentationDetents([.medium, .large])
+                case "einplanen":
+                    if let o = r.orte["p2"] {
+                        EinplanenBlatt(reise: r, ort: o, start: heute, ende: { _ in }, dazwischen: { _, _ in }, alternative: { _ in })
+                    }
+                case "alletage":
+                    AlleTageSeite(reise: r, beobachter: false, tagOeffnen: { _ in }, schliessen: {})
+                        .presentationDetents([.large])
+                case "rueckblick-tag":
+                    TagesRueckblickSeite(reise: r, tag: Datum.plus(heute, -1))
                 case "etappe":
                     let s = r.echteStopps(heute)
                     if s.count > 1 { EtappenMenue(etappe: Etappe(von: s[0], nach: s[1], tag: heute, uhr: nil), reise: r) }
@@ -92,7 +101,7 @@ func planerVorschau(_ name: String) -> AnyView? {
     #if DEBUG
     guard name.hasPrefix("planer-") else { return nil }
     let seite = String(name.dropFirst("planer-".count))
-    if ["platzhalter", "platzhalter-neu", "ort", "etappe", "tag-karte"].contains(seite) { return AnyView(PlanerBlattVorschau(blatt: seite)) }
+    if ["platzhalter", "platzhalter-neu", "ort", "etappe", "tag-karte", "einplanen", "alletage", "rueckblick-tag"].contains(seite) { return AnyView(PlanerBlattVorschau(blatt: seite)) }
     if seite == "reisen" { return AnyView(ReisenSeiteVorschau()) }
     guard ["reise", "planer", "tag", "unterkuenfte", "einstellungen"].contains(seite) else { return nil }
     return AnyView(PlanerVorschau(seite: seite))
@@ -112,4 +121,7 @@ func planerVorschau(_ name: String) -> AnyView? {
 #Preview("Plan im Kartenbereich") { planerVorschau("planer-tag-karte") ?? AnyView(Text("fehlt")) }
 #Preview("Unterwegs") { planerVorschau("planer-etappe") ?? AnyView(Text("fehlt")) }
 #Preview("Ortskarte") { planerVorschau("planer-ort") ?? AnyView(Text("fehlt")) }
+#Preview("Einplanen") { planerVorschau("planer-einplanen") ?? AnyView(Text("fehlt")) }
+#Preview("Alle Tage") { planerVorschau("planer-alletage") ?? AnyView(Text("fehlt")) }
+#Preview("Tagesrückblick") { planerVorschau("planer-rueckblick-tag") ?? AnyView(Text("fehlt")) }
 #endif

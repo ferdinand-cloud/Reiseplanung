@@ -19,6 +19,8 @@ struct OrtTrefferBlatt: View {
     @State private var fehler: String?
     @State private var hotel: UnterkunftEntwurf?
     @State private var hoehe: CGFloat = 250
+    /// „Zur Planung“: Ort noch nicht angelegt, Frage Tag/Stelle wie Web planAsk (EinplanenBlatt des Planers)
+    @State private var einplanen: Ort?
     @Environment(\.dismiss) private var schliessen
 
     private var reise: Reise? { modell.reise }
@@ -59,7 +61,7 @@ struct OrtTrefferBlatt: View {
                     // Web poiStayOk: Hauptknopf „Unterkunft“ öffnet die Nächte-Wahl
                     knopf("bed.double", "Unterkunft", haupt: true) { hotelOeffnen() }
                 } else if let t = tagDaten, schreibt {
-                    knopf("plus", "Zur Planung", haupt: true) { Task { await anlegen(tag: t.schluessel) } }
+                    knopf("plus", "Zur Planung", haupt: true) { _ = t; planungFragen() }
                 }
                 if weit || !schreibt {
                     MerkenKnopf(ort: eintrag) { inhalt("bookmark", "Merken", haupt: false) }
@@ -97,6 +99,14 @@ struct OrtTrefferBlatt: View {
         .presentationBackgroundInteraction(.enabled(upThrough: .height(hoehe)))
         .presentationContentInteraction(.scrolls)
         .task { if treffer.adresse.isEmpty { await adresseSuchen() } }
+        .sheet(item: $einplanen) { o in
+            if let r = reise {
+                EinplanenBlatt(reise: r, ort: o, start: tag,
+                               ende: { k in Task { await anlegen(tag: k, id: o.id) } },
+                               dazwischen: { k, i in Task { await anlegen(tag: k, id: o.id, stelle: i) } },
+                               alternative: { p in Task { await anlegen(tag: nil, id: o.id, alternativeFuer: p) } })
+            }
+        }
         .sheet(item: Binding(get: { hotel.map(TrefferHotel.init) }, set: { hotel = $0?.entwurf })) { w in
             if let r = reise {
                 UnterkunftBlatt(reise: r, entwurf: w.entwurf) { e in Task { await hotelSpeichern(e) } }
@@ -174,25 +184,48 @@ struct OrtTrefferBlatt: View {
     }
 
     /// Web planpick/poiadd: als Ort der Reise anlegen, am Tag oder gemerkt; schon vorhanden → Hinweis statt doppelt
-    private func anlegen(tag: String?) async {
-        guard let r = reise else { return }
-        if let da = r.orte.values.first(where: { o in
+    /// Schon in der Reise (gleicher Name, < 120 m)? Dann Hinweis statt doppelt anlegen
+    private func schonDa() -> Bool {
+        guard let r = reise else { return true }
+        guard let da = r.orte.values.first(where: { o in
             guard !o.istPlatzhalter, let l = Lage.aus(o.roh) else { return false }
             return l.entfernung(lage) < 120 && GemerktZiele.schluessel(o.name) == GemerktZiele.schluessel(treffer.name)
-        }) {
-            let wurzel = da.unterortVon ?? da.id
-            fehler = r.tag(von: wurzel).map { "„\(da.name)“ ist schon am \(Datum.kurz($0)) eingeplant." } ?? "„\(da.name)“ ist schon gemerkt."
-            return
-        }
+        }) else { return false }
+        let wurzel = da.unterortVon ?? da.id
+        fehler = r.tag(von: wurzel).map { "„\(da.name)“ ist schon am \(Datum.kurz($0)) eingeplant." } ?? "„\(da.name)“ ist schon gemerkt."
+        return true
+    }
+
+    private func planungFragen() {
+        guard !schonDa() else { return }
+        einplanen = Ort(id: ReiseBearbeiten.neueId("w"), roh: eintrag)
+    }
+
+    /// Ort anlegen; mit Tag am Ende des Tages, mit `stelle` an diese Stelle (Web planIns), mit `alternativeFuer` als Alternative
+    /// eines Platzhalters (Web planalt)
+    private func anlegen(tag: String?, id: String? = nil, stelle: Int? = nil, alternativeFuer: String? = nil) async {
+        if id == nil, schonDa() { return }
         arbeitet = true
         defer { arbeitet = false }
-        let e = eintrag
-        let a = ReiseAenderung.ortAnlegen(id: ReiseBearbeiten.neueId("w"), eintrag: e, tag: tag)
-        if let f = await modell.aendern(a) {
+        let neu = id ?? ReiseBearbeiten.neueId("w")
+        if let f = await modell.aendern(.ortAnlegen(id: neu, eintrag: eintrag, tag: tag)) {
             fehler = f
             return
         }
-        fertig(tag != nil ? "„\(treffer.name)“ im Tagesplan" : "„\(treffer.name)“ gemerkt")
+        if let tag, let stelle {
+            var l = modell.reise?.roh["order"]?[tag]?.textListe ?? []
+            if let alt = l.firstIndex(of: neu) {
+                l.remove(at: alt)
+                l.insert(neu, at: min(stelle, l.count))
+                if let f = await modell.aendern(.reihenfolge(tag: tag, ids: l)) { fehler = f; return }
+            }
+        }
+        if let p = alternativeFuer {
+            if let f = await modell.aendern(.platzhalterAlternative(platzhalter: p, ort: neu)) { fehler = f; return }
+            fertig("„\(treffer.name)“ als Alternative")
+        } else {
+            fertig(tag != nil ? "„\(treffer.name)“ im Tagesplan" : "„\(treffer.name)“ gemerkt")
+        }
         schliessen()
     }
 

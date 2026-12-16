@@ -75,6 +75,12 @@ public struct Ort: Sendable, Equatable, Identifiable {
     /// Unterort von (`of`)
     public var unterortVon: String? { roh["of"]?.text }
     public var hatLage: Bool { breite != nil && laenge != nil }
+
+    /// Ort, der noch nicht in der Reise steht (z. B. Suchtreffer vor dem Einplanen, Web PLANCTX.poi)
+    public init(id: String, roh: JSONWert) {
+        self.id = id
+        self.roh = roh
+    }
 }
 
 public struct Ziel: Sendable, Equatable {
