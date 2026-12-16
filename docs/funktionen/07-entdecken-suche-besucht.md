@@ -17,10 +17,11 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Merken / Übernehmen | in Gemerkt der gewählten Reise bzw. Ziel; nochmals = zurücknehmen | `06` · dctake · C | ✅ |
 | Im Chat schicken | Freundeliste mit Suche | `06` · dcsendto · C | ✅ |
 | Mehr | Melden (Grund), Blockieren | `06` · dcmore/dcrepgo · C | ✅ |
+| Text am Vorschlag | Notiz + „n empfehlen das“ in 2 Zeilen; **mehr anzeigen** klappt Kommentare und Notizen/Bewertungen der anderen auf; Kategorie · Adresse · „3,0 km vom Reiseziel“ (gewählte Reise, ab 2 km) | `06` · dcTxtHTML/dcx/dcInfoHTML · C | ✅ `VorschlagKarte` (16.12.) |
 | Vollbild | Beitrag im Vollbild, Fotos wischen, ‹ ›, Kommentare, Auf der Karte, Zu Gemerkt, im Chat antworten | `07` · dcfs/dcFull/dcv* · C | ✅ (Vollbild) prüfen Einzelknöpfe |
 | Video | Ton an/aus, Tipp = Pause | `06` · dcvsnd/dcvtap · C | ➖ Videos gibt es nur in den Web-Beispielen („Beispiele einblenden“, dcDemo); echte Beiträge haben kein Video |
 | Herunterziehen | aktualisieren (zieht auch auf Fotos) | `06` · T | ✅ `EntdeckenSeite` (.refreshable, fragt öffentliche Empfehlungen neu ab; Freunde laufen live) |
-| Wo / Quelle / Kategorie | Auswahl-Menüs | `06` · dcscopeset/dcsrc/dccat · C | ✅ |
+| Wo / Quelle / Kategorie | Auswahl-Menüs | `06` · dcscopeset/dcsrc/dccat · C | ✅ Wo wie `scopeBtns("dc")`: Inspiration + laufende/kommende Reisen direkt, Untermenüs Ziele · Vergangene Reisen · Beobachtete Reisen (gewählte im Untertitel) |
 | Freunde nach Tipps fragen | Bereich „Tipps holen“ (05 › 5.6) | `08` · askopen · C | ✅ im leeren Entdecken einer Reise (`Entdecken/EntdeckenSeite.swift` → `TippsHolenBlatt`), dazu „Inspiration“ |
 | Stories | 06 › 6.7 | `09d` · C | ✅ |
 | Live | Neues ohne Neuladen | `06` · onSnapshot · C | ✅ prüfen |
@@ -89,7 +90,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Vollbild, Wischen, nach unten schließen | `16`/`08` · T („Wischen nach unten schließt jede Foto-/Story-Vollansicht“) | ✅ `FotoGalerie` |
+| Vollbild, Wischen, nach unten schließen | `16`/`08` · T („Wischen nach unten schließt jede Foto-/Story-Vollansicht“) | ✅ `FotoGalerie` (Hintergrund: Umgebungslicht aus dem Foto wie `.pv-amb` – vergrößert, weich, gesättigt, abgedunkelt; 16.12.) |
 | Gefällt mir, Kommentare, Im Chat schicken | `16` · phlike/pvcm/phsend · C | ✅ `FotoSozial`/`FotoKommentare` |
 | Mehr: Text, Zuordnen, Sichern, Löschen | `16` · phmore/phmoveto/capedit · C | ✅ |
 | Sichtbarkeit je Foto | `16` · itemvispick · C | ✅ |

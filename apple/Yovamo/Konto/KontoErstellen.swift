@@ -134,13 +134,10 @@ struct KontoErstellenBereich: View {
 
     /// Text mit Links auf recht/ (öffnen in Safari)
     static let zustimmung: AttributedString = (try? AttributedString(markdown:
-        "Ich stimme den [Nutzungsbedingungen](\(Recht.nutzungsbedingungen.absoluteString)) zu und habe die [Datenschutzerklärung](\(Recht.datenschutz.absoluteString)) gelesen."))
-        ?? AttributedString("Ich stimme den Nutzungsbedingungen zu und habe die Datenschutzerklärung gelesen.")
+        "Ich stimme den [Nutzungsbedingungen](\(Recht.nutzungsbedingungen.absoluteString)) zu (keine Beleidigungen, Belästigung oder anstößigen Inhalte) und habe die [Datenschutzerklärung](\(Recht.datenschutz.absoluteString)) gelesen."))
+        ?? AttributedString("Ich stimme den Nutzungsbedingungen zu (keine Beleidigungen, Belästigung oder anstößigen Inhalte) und habe die Datenschutzerklärung gelesen.")
 
     private var falsch: Bool { KontoRegeln.passwoerterFalsch(pw1, pw2, endgueltig: false) }
-    private var bereit: Bool {
-        KontoRegeln.emailGueltig(mail) && KontoRegeln.benutzernameGueltig(name) && pw1.count >= 8 && pw1 == pw2 && zugestimmt
-    }
 
     var body: some View {
         NavigationStack {
@@ -183,7 +180,7 @@ struct KontoErstellenBereich: View {
                     Group {
                         if let fehler { Text(fehler).foregroundStyle(Farbe.loeschen) }
                         else if falsch { Text("Die Passwörter stimmen nicht überein.").foregroundStyle(Farbe.loeschen) }
-                        else { Text("Benutzername: 3–20 Zeichen, Buchstaben, Zahlen, Punkt, Minus oder Unterstrich. Passwort: mindestens 8 Zeichen.").foregroundStyle(Farbe.leise) }
+                        else { Text("Benutzername: 3–20 Zeichen aus a–z, 0–9 und . _ -\nPasswort: mindestens 8 Zeichen").foregroundStyle(Farbe.leise) }
                     }
                     .font(.footnote)
                     .padding(.horizontal, 6)
@@ -215,7 +212,7 @@ struct KontoErstellenBereich: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 8) {
                     HauptAktion(titel: arbeitet ? "Wird erstellt …" : "Konto erstellen", aktion: absenden)
-                        .disabled(!bereit || arbeitet)
+                        .disabled(arbeitet)   // wie Web: immer blau, Prüfung beim Absenden mit Hinweis am Feld
                     Text("Danach bestätigst du deine E-Mail über einen Link.")
                         .font(.caption).foregroundStyle(Farbe.leise)
                 }

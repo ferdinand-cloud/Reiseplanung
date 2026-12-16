@@ -50,6 +50,7 @@ struct Wurzel: View {
             }
         }
         .tint(Farbe.akzent)
+        .erscheinungsbild()   // Fotos/Profil-Thread: Auto/Hell/Dunkel aus Einstellungen › App und Karte (Web rp-theme)
         .task { konto.beobachten() }
     }
 }

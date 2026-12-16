@@ -201,7 +201,7 @@ Einträge (`dayMoreItems`): **Rückblick des Tages** · **Route auf der Karte ze
 | Eintrag antippen | Ort-Detail mit Fotos/Notiz/Kommentaren | `18` · jopen · T | ✅ |
 | Gruppe aufklappen | zeigt die Spots der Gruppe | `18` · jgtoggle · C | ✅ `TagesplanSeite.swift` (Ansicht: Gruppe am Tag ab zwei erledigten Spots zugeklappt, Kopf mit ⌄ antippen) 14.12. |
 | Erledigte ausblenden | Schalter | `18` · hidedone · T („Ansicht: Tagesablauf …“) | ✅ `TagesplanSeite.swift` (erledigteAusblenden, in der Ansicht oben im Plan) 13.12. |
-| Alle Tage | je Tag Kopf (Tipp = Tag öffnen), Highlight, Erledigtes, Notizen | `16` · renderAllDays · T | ⚠️ prüfen |
+| Alle Tage | je Tag Kopf (Tipp = Tag öffnen), Highlight, Erledigtes, Notizen | `16` · renderAllDays · T | ⚠️ `Planer/AlleTageSeite` gebaut 16.12. (Kopf „Alle Tage · n Tage · n Stopps · n besucht“, je Tag Kreis, Datum, Heute, „n besucht · n offen“, Highlight, besuchte Orte → Ortskarte, Tagebuch); Einhängen im Karten-Bereich „Plan“ bei „Alle Tage“ = Haupt |
 
 ## 3.10 Gruppen am Tag (Spots zusammenfassen)
 

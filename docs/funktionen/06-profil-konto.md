@@ -55,7 +55,9 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
-| Eintrag antippen | öffnet Foto/Ort/Chat/Reise; Schließen führt zurück zu den Mitteilungen | `09` · T („Foto/Ort aus einer Mitteilung schließen …“) | ✅ prüfen Rückweg |
+| Eintrag antippen | öffnet Foto/Ort/Chat/Reise; Schließen führt zurück zu den Mitteilungen | `09` · T („Foto/Ort aus einer Mitteilung schließen …“) | ✅ `MitteilungOrtAnsicht`: Kommentar/Gefällt mir/Erwähnung/Antwort öffnen den Ort (Ortskarte von unten) bzw. das Foto (Fotoansicht) ÜBER den Mitteilungen, Schließen/Wischen = zurück; Freund/Mitreisende → Profil, Einladung → Reise (16.12.) |
+| Abschnitte | Heute · Gestern · Diese Woche · Früher | `09` · renderNt (.nt-sec) · C | ✅ Kern `MitteilungAbschnitte` (16.12.) |
+| Alle als gelesen / Alle entfernen | Knöpfe unter der Liste (gelesen nur mit Ungelesenen), Entfernen mit Rückfrage | `09` · ntread/ntclear · C | ✅ unter der Liste wie Web (vorher ⋯ oben rechts, 16.12.) |
 | Wischen **links → rechts** | gelesen | `09` · T („Mitteilungen: nach rechts wischen = gelesen …“) | ✅ |
 | Wischen **rechts → links** | löschen mit **Rückgängig** | `09` · T | ✅ `Mitteilungen.swift` (Wischen → Löschen, Kapsel „Rückgängig“ 5 s) |
 | Reiter nach Art | filtern | `09` · ntkind · C | ✅ `Mitteilungen.swift` (Kern `MitteilungReiter`, ab zwei Arten, Zahl ungelesen) |
@@ -69,9 +71,9 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Unterseite / Einstellung | Web | iPhone |
 | --- | --- | --- |
 | Konto: Benutzername, Profilbild, Passwort ändern, Creator-Konto, **Konto löschen** (Rückfrage, „Gelöschter Nutzer“) | `09` · s-konto/pwopen/creatortgl/acdel · C | ✅ `Einstellungen`/`KontoLoeschen` |
-| Privatsphäre: Standard-Sichtbarkeit (`defvis`), In der Suche auffindbar, Standort teilen, Online-Status, Lesebestätigungen, Veröffentlichte Orte teilen, Wer mit dir in Kontakt kommt (`pvset`), Blockiert, Datenschutz | `09` · C | ✅ (einzelne prüfen) |
-| Mitteilungen: Push an/aus + Arten (`pushset/pushpv/ntkopen`), stumme Chats „Wieder an“ | `08g`/`09` · C | ⚠️ Push erst mit Apple-Konto |
-| App und Karte: Erscheinungsbild (hell/dunkel/auto), Einheiten, Karte (3D beim Hineinzoomen, Navigation in 3D, Fahrtrichtung), Entdecken-Quellen/Beispiele, Story-Dauer, Story-Archiv | `09` · theme/unit/mapset/dcsrcset/dcdemoset/stdur/staropen · C | ✅ „App und Karte“ (Navigation-Schalter ➖) |
+| Privatsphäre: Standard-Sichtbarkeit (`defvis`), In der Suche auffindbar, Standort teilen, Online-Status, Lesebestätigungen, Veröffentlichte Orte teilen, Wer mit dir in Kontakt kommt (`pvset`), Blockiert, Datenschutz | `09` · C | ✅ verglichen 16.12.: „Standort teilen“ (Privatsphäre-Modus, `MitreisendeStandort.geistSetzen`) ergänzt; Unterseiten mit großem Titel wie Web; Profilbild entfernen mit eigener Rückfrage wie avMenu |
+| Mitteilungen: Push an/aus + Arten (`pushset/pushpv/ntkopen`), stumme Chats „Wieder an“ | `08g`/`09` · C | ⚠️ Liste „Was du bekommst“ mit Stand-Symbol, Tipp = Bereich von unten mit „Hinweis in der App“ (UserDefaults mitteilungen.aus wie rp-ntoff; wirkt auf Chat-Hinweis und den neuen Hinweis oben bei Mitteilungen, `MitteilungHinweis`, 16.12.). Push erst mit Apple-Konto |
+| App und Karte: Erscheinungsbild (hell/dunkel/auto), Einheiten, Karte (3D beim Hineinzoomen, Navigation in 3D, Fahrtrichtung), Entdecken-Quellen/Beispiele, Story-Dauer, Story-Archiv | `09` · theme/unit/mapset/dcsrcset/dcdemoset/stdur/staropen · C | ✅ „App und Karte“: Erscheinungsbild Auto/Hell/Dunkel (16.12., ganze App), Offline/Gerätezugriff, Entdecken zeigt; Story-Dauer/-Archiv unter Privatsphäre wie Web. Einheiten und 3D-Schalter fehlen noch (Karte ohne 3D-Neigung) |
 | Offline und Speicher, Gerätezugriff | `09` · C | ⚠️ `GeraetEinstellungen.swift`: Gerätezugriff ✅ (Standort, Kamera, Fotos, Mikrofon, Link in die iPhone-Einstellungen); Speicher: Fotos-Zwischenspeicher mit Größe und Leeren ✅, Offline-Karten/Stadtpakete „noch nicht verfügbar“ (Offline in apple/LUECKEN.md) |
 | Daten: Plan als Datei sichern / Sicherung laden, Alle Daten herunterladen, Fehlerprotokoll (Kopieren, Leeren, automatisch senden), Datenmüll prüfen | `09`/`05` · export/dlall/err*/muell* · C | ⚠️ „Alle Daten herunterladen“ ✅ (`Profil/DatenExport.swift`, JSON wie dlAllData, über das Teilen-Blatt); Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen nur in der Web-App (Laden überschreibt Reisen, bewusst nicht in der App) |
 | Hilfe und Feedback (Art, senden; Eingegangenes für Admin), Meldungen (Admin), App-Demo, Version | `09`/`09n` · fb*/rep*/demo · C | ⚠️ Feedback senden ✅ `Feedback.swift` (Frage/Fehler/Idee, feedback/{id}); Eingegangenes Feedback und Meldungen für den Verwalter ✅ 14.12. (`Profil/Verwaltung.swift`: Offen/Erledigt, Wischen Erledigt/Löschen mit Rückfrage, Profil der gemeldeten Person); App-Demo nur Web; Version ✅ |
@@ -92,6 +94,7 @@ Eigene Highlights (nur selbst erstellt): **Neu** → Reise wählen (Alle Reisen/
 | --- | --- | --- |
 | Story erstellen (Foto, Ort, Markieren, Sichtbarkeit) | `09d` · st* · C | ✅ `Teilen/StoryErstellen` (Foto aufnehmen oder Mediathek als Menü wie iOS-Web, Kamera über `KameraAufnahme`) |
 | Story ansehen mit Gesten | `09d` · T („Wischen nach unten schließt …“) | ✅ `Fotos/StoryAnsicht` |
+| Eigene Story: Kopf „Deine Story“ + „noch n Std.“, unten Reihe **Gesehen · Zu Highlight · Löschen**; Text über der Ort-Kapsel | `09d` · stShow (.stv-own, stLeft) · C | ✅ `Fotos/StoryAnsicht` (vorher im ⋯-Menü, 16.12.); Ort antippen öffnet ihn in der Web-App auf der Karte – iPhone noch nicht (Karte gehört dem Haupt-Thread) |
 | Story-Archiv | `09d` · starshow · C | ✅ |
 
 ## 6.8 Reise ankündigen und Tipps
