@@ -344,12 +344,16 @@ struct TagUebernehmenBlatt: View {
 
     static func datum(_ t: Tag) -> String {
         guard let d = t.datum else { return t.schluessel }
+        return datumFormat.string(from: d)
+    }
+    /// einmal gebaut statt bei jedem Neuzeichnen (Apple WWDC25 306: Formatierer wiederverwenden)
+    private static let datumFormat: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "de_DE")
         f.timeZone = TimeZone(identifier: "UTC")
         f.dateFormat = "EEE, d. MMM"
-        return f.string(from: d)
-    }
+        return f
+    }()
 
     private func uebernehmen(_ r: ReiseKopf, _ t: Tag) async {
         guard FirebaseStart.an else { ergebnis = "Noch nicht verfügbar"; return }

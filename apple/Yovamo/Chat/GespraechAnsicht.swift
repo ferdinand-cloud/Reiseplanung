@@ -248,7 +248,18 @@ struct GespraechAnsicht: View {
         .fullScreenCover(isPresented: $kameraOffen) {
             KameraAufnahme { b in
                 kameraOffen = false
-                if let b, fotos.count < ChatSenden.albumMax, let d = b.jpegData(compressionQuality: 0.9), let f = EntwurfFoto.aus(d) { fotos.append(f) }
+                if let b, fotos.count < ChatSenden.albumMax {
+                    // Kamerabild direkt im Hintergrund verkleinern (vorher JPEG 0,9 auf dem Haupt-Thread und danach erneut entpacken)
+                    fotosLaden = true
+                    Task {
+                        let f = await Task.detached(priority: .userInitiated) { () -> EntwurfFoto? in
+                            let k = EntwurfFoto.skaliert(b, max: 1600)
+                            return k.jpegData(compressionQuality: 0.9).flatMap(EntwurfFoto.aus)
+                        }.value
+                        if let f, fotos.count < ChatSenden.albumMax { fotos.append(f) }
+                        fotosLaden = false
+                    }
+                }
             }
             .ignoresSafeArea()
         }
@@ -693,7 +704,7 @@ struct GespraechAnsicht: View {
         fotosLaden = true
         for i in items {
             if fotos.count >= ChatSenden.albumMax { break }
-            if let d = try? await i.loadTransferable(type: Data.self), let f = EntwurfFoto.aus(d) { fotos.append(f) }
+            if let d = try? await i.loadTransferable(type: Data.self), let f = await EntwurfFoto.imHintergrund(d) { fotos.append(f) }
         }
         fotosLaden = false
         auswahl = []
