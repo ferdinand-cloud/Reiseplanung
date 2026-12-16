@@ -21,6 +21,11 @@ struct Hauptseiten: View {
     nonisolated enum Reiter: String, Hashable, Sendable { case karte, entdecken, chats, profil, suche }
     @Environment(\.scenePhase) private var phase
 
+    /// Leiste nur mit Symbolen, ohne Beschriftung (Ferdinand 16.12.2026); Name bleibt für VoiceOver
+    static func reiter(_ symbol: String, _ name: String) -> some View {
+        Label { Text("") } icon: { Image(systemName: symbol) }.accessibilityLabel(name)
+    }
+
     var body: some View {
         // Erneut antippen des offenen Reiters kommt als Setzen desselben Werts an
         TabView(selection: Binding(get: { reiter }, set: { neu in
@@ -30,32 +35,32 @@ struct Hauptseiten: View {
             }
             reiter = neu
         })) {
-            Tab("Karte", systemImage: "map", value: .karte) {
+            Tab(value: .karte) {
                 KarteSeite(uid: uid, reisen: reisen, suchZiel: $suchZiel, reiseZiel: $kartenZiel, zielKarte: $kartenZielId, nochmal: karteNochmal)
-            }
-            Tab("Entdecken", systemImage: "safari", value: .entdecken) {
+            } label: { Self.reiter("map", "Karte") }
+            Tab(value: .entdecken) {
                 EntdeckenSeite(uid: uid, reisen: reisen)
                     .environment(\.reiterNochmal, nochmalZaehler[.entdecken, default: 0])
-            }
+            } label: { Self.reiter("safari", "Entdecken") }
             // Suche als normaler Reiter in der Mitte (Ferdinand 14.12. 12:48): mit role: .search setzt iOS 26 sie fest
             // als eigenen Kreis ganz rechts, die Reihenfolge lässt sich dann nicht ändern
-            Tab("Suchen", systemImage: "magnifyingglass", value: .suche) {
+            Tab(value: .suche) {
                 SucheSeite(uid: uid, reisen: reisen) { treffer in   // Fotos-Thread: Personen/Reisen/Orte wie renderGs
                     suchZiel = treffer
                     reiter = .karte
                 }
-            }
-            Tab("Chats", systemImage: "bubble.left", value: .chats) {
+            } label: { Self.reiter("magnifyingglass", "Suchen") }
+            Tab(value: .chats) {
                 ChatSeite(uid: uid, reisen: reisen)
                     .environment(\.reiterNochmal, nochmalZaehler[.chats, default: 0])
-            }
+            } label: { Self.reiter("bubble.left", "Chats") }
             .badge(ChatModell.shared.ungelesenAnzahl)   // ungelesene Chats ohne Archiv/Gelöschte (Web chBadge, Chat-Thread)
             // Fotos-Thread (docs/funktionen/01 Nr. 9): eigenes Profilbild im Reiter wie navAv der Web-App
             Tab(value: .profil) {
                 ProfilSeite(uid: uid, reisen: reisen)
                     .environment(\.reiterNochmal, nochmalZaehler[.profil, default: 0])
             } label: {
-                Label { Text("Profil") } icon: { ProfilReiterSymbol() }
+                Label { Text("") } icon: { ProfilReiterSymbol() }.accessibilityLabel("Profil")
             }
             .badge(MitteilungenModell.shared.ungelesen)
         }
