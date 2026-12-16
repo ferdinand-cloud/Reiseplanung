@@ -133,6 +133,13 @@ func profilVorschau(_ name: String) -> AnyView? {
         if let r = try? Reise(id: "t_test", jsonText: json) { m.vorschauStarten(r, ich: ProfilVorschau.ich) }
         #endif
         return AnyView(FotoGalerie(reise: "t_test", fotos: ["ph_a", "ph_b"], aktuell: "ph_a", modell: m))
+    case "story":
+        // Story einer Freundin wie tests/vergleich (Web stories-ansehen): Text, Ort-Kapsel, Antwortzeile
+        ProfilVorschau.einrichten()
+        let jetzt = Date().timeIntervalSince1970 * 1000
+        let b = StoryBild(quelle: .reise(reise: "t_test", foto: "ph_a"), text: "Bester Slice der Stadt", ort: "Joe's Pizza · New York",
+                          ortLage: StoryOrtLage(["la": 40.7306, "lo": -74.0021, "c": "food", "n": "Joe's Pizza"] as [String: Any]), um: jetzt - 3_600_000)
+        return AnyView(StoryAnsicht(stapel: [StoryStapel(id: "u_anna", person: "u_anna", bilder: [b])], aktuell: "u_anna"))
     case "entdecken":
         ProfilVorschau.einrichten()
         let jetzt = Date().timeIntervalSince1970 * 1000
