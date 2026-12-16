@@ -58,6 +58,9 @@ final class WeltModell {
     private(set) var geplant: [Punkt] = []
     private(set) var besucht: [Punkt] = []     // erledigte Orte
     private(set) var startJe: [String: String] = [:]
+    /// Summe über begonnene Reisen wie `allStats` (Weltkarte: Tage unterwegs · km · Flüge)
+    nonisolated struct Summe: Equatable, Sendable { var reisen = 0, tage = 0, km = 0, fluege = 0 }
+    private(set) var summe = Summe()
     @ObservationIgnored private var horcher: ListenerRegistration?
     @ObservationIgnored private var ich = ""
 
@@ -73,7 +76,7 @@ final class WeltModell {
 
     private func auswerten(_ docs: [QueryDocumentSnapshot]) {
         let heute = heuteSchluessel()
-        var st: [Punkt] = [], pl: [Punkt] = [], vi: [Punkt] = [], sj: [String: String] = [:]
+        var st: [Punkt] = [], pl: [Punkt] = [], vi: [Punkt] = [], sj: [String: String] = [:], su = Summe()
         for d in docs {
             let v = d.data()
             if v["deleted"] as? Bool == true { continue }
@@ -84,6 +87,13 @@ final class WeltModell {
             let nach = roh["nach"]?.istWahr == true
             let vorbei = nach || (!r.start.isEmpty && r.start <= heute)
             sj[r.id] = r.start.isEmpty ? (roh["nk"]?.text ?? "") : r.start
+            // allStats: nur begonnene (oder nachgetragene) Reisen; laufende Reise nur bisherige Tage
+            if (!r.start.isEmpty || nach) && !(r.start > heute) {
+                let z = ReiseZahlen(r, ich: ich, besitzer: v["owner"] as? String ?? ich)
+                var t = z.tage
+                if r.ende > heute, let b = ReiseZahlen.bisherigeTage(start: r.start, heute: heute) { t = b }
+                su.reisen += 1; su.tage += t; su.km += z.km + z.flugKm; su.fluege += z.fluege
+            }
             var ziele = r.ziele.compactMap { z -> Punkt? in
                 guard let la = z.breite, let lo = z.laenge else { return nil }
                 return Punkt(id: "\(r.id)|z|\(z.name)", name: z.name.isEmpty ? r.name : z.name, breite: la, laenge: lo, reise: r.id, reiseName: r.name, art: vorbei ? "v" : "p")
@@ -99,6 +109,7 @@ final class WeltModell {
             }
         }
         staedte = st; geplant = pl; besucht = vi; startJe = sj
+        if su != summe { summe = su }
     }
 
     /// Stempel aus den Zielen vergangener Reisen (`pfStamps`)
@@ -271,20 +282,44 @@ nonisolated private struct Achteck: Shape {
     }
 }
 
-/// Weltkarte im eigenen Profil (Reiter Karte): Reisen als Kreise (bereist Akzent, geplant hell), besuchte Orte als Punkte,
-/// veröffentlichte Orte darüber. Antippen einer Reise zeigt eine Glas-Karte unten.
+/// Weltkarte im eigenen Profil (Reiter Karte) wie Web `wmHTML` (09-profil.js): MapLibre-Globus mit Glas-Kapsel
+/// Länder · Städte · Orte oben links, Vollbild oben rechts, Legende unten links, „+“ (Neue/Vergangene Reise) unten rechts;
+/// darunter Tage unterwegs · km · Flüge, „Dein Reisejahr“ und die Länderliste mit Flaggen und Städten.
 struct EigeneWeltkarte: View {
     let welt: WeltModell
     let beitraege: [Beitrag]
     /// für „Dein Reisejahr“ (wm-yr); leer = ohne Knopf
     var koepfe: [ReiseKopf] = []
     var ich = ""
-    @State private var gewaehlt: String?
+    var neueReise: () -> Void = {}
+    var nachtragen: () -> Void = {}
     @State private var jahrStory: Int?
+    @State private var vollbild = false
+    @AppStorage(Einheiten.schluessel) private var einheit = ""
+
+    /// Ziele vergangener Reisen, je Name einmal (Web `cities` nach norm(Name))
+    private var staedte: [WeltModell.Punkt] {
+        var seen = Set<String>()
+        return welt.staedte.filter { seen.insert(Gemerkt.norm($0.name)).inserted }
+    }
+
+    /// Länder mit ihren Städten, meiste zuerst (Web `co`/`cn`)
+    private var laender: [(name: String, cc: String, staedte: [String])] {
+        guard let k = LaenderDienst.shared.karte else { return [] }
+        var je: [String: [String]] = [:]
+        for c in staedte { if let cc = k.land(breite: c.breite, laenge: c.laenge) { je[cc, default: []].append(c.name) } }
+        return je.map { (name: LaenderDienst.name($0.key), cc: $0.key, staedte: $0.value) }
+            .sorted { $0.staedte.count != $1.staedte.count ? $0.staedte.count > $1.staedte.count : $0.name.localizedCompare($1.name) == .orderedAscending }
+    }
 
     var body: some View {
+        let l = laender
         VStack(alignment: .leading, spacing: 12) {
-            karte
+            WeltKarteFlaeche(welt: welt, zahlen: kopfZahlen(l), vollbild: false, umschalten: { vollbild = true },
+                             neueReise: neueReise, nachtragen: nachtragen)
+                .frame(height: 440)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            if welt.summe.reisen > 0 { summe }
             if let y = JahresRueckblick.jahr(koepfe, heute: heuteSchluessel(), ich: ich) {
                 // Web: Knopf „Dein Reisejahr“ unter der Weltkarte (wm-yr → openYearStory)
                 Button { jahrStory = y } label: {
@@ -302,59 +337,222 @@ struct EigeneWeltkarte: View {
                 }
                 .buttonStyle(.plain)
             }
+            if !l.isEmpty {
+                // Web: Länderliste (ag-grp ls-list wm-co) mit Flagge, Land fett, Städte darunter
+                VStack(spacing: 0) {
+                    ForEach(Array(l.enumerated()), id: \.offset) { i, c in
+                        if i > 0 { Divider().padding(.leading, 58) }
+                        HStack(spacing: 12) {
+                            Text(Self.flagge(c.cc)).font(.system(size: 22)).frame(width: 34)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(c.name).font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text)
+                                Text(c.staedte.joined(separator: ", ")).font(.system(size: 12.5)).foregroundStyle(Farbe.leise).lineLimit(2)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 9)
+                    }
+                }
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            } else if staedte.isEmpty {
+                Text("Noch keine Reise begonnen. Besuchte Orte erscheinen hier auf der Karte.")
+                    .font(.system(size: 14)).foregroundStyle(Farbe.leise).multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
+            }
         }
+        .task { LaenderDienst.shared.laden() }
         .fullScreenCover(item: Binding(get: { jahrStory.map(JahrZiel.init) }, set: { jahrStory = $0?.id })) { z in
             JahresStoryLader(jahr: z.id, koepfe: koepfe, ich: ich)
+        }
+        .fullScreenCover(isPresented: $vollbild) {
+            WeltKarteFlaeche(welt: welt, zahlen: kopfZahlen(l), vollbild: true, umschalten: { vollbild = false },
+                             neueReise: { vollbild = false; neueReise() }, nachtragen: { vollbild = false; nachtragen() })
+                .ignoresSafeArea(edges: .bottom)
         }
     }
 
     private struct JahrZiel: Identifiable { let id: Int }
 
-    private var karte: some View {
-        let reisen = Dictionary((welt.staedte + welt.geplant).map { ($0.reise, $0) }, uniquingKeysWith: { a, _ in a })
-        return Map(selection: $gewaehlt) {
-            ForEach(welt.besucht) { p in
-                Annotation("", coordinate: .init(latitude: p.breite, longitude: p.laenge)) {
-                    Circle().fill(Farbe.akzent.opacity(0.75)).frame(width: 7, height: 7)
-                        .overlay(Circle().stroke(.white, lineWidth: 1))
+    private func kopfZahlen(_ l: [(name: String, cc: String, staedte: [String])]) -> [(String, String)] {
+        let s = staedte.count, o = welt.besucht.count
+        return [(l.isEmpty ? "–" : "\(l.count)", l.count == 1 ? "Land" : "Länder"),
+                ("\(s)", s == 1 ? "Stadt" : "Städte"),
+                ("\(o)", "Orte")]
+    }
+
+    /// Web wm-nums: drei Kacheln Tage unterwegs · ≈ km/mi · Flüge
+    private var summe: some View {
+        let z = welt.summe, mi = einheit == "mi"
+        let km = mi ? Double(z.km) * 0.621371 : Double(z.km)
+        let kacheln: [(String, String)] = [
+            (Self.zahl(Double(z.tage)), (z.tage == 1 ? "Tag" : "Tage") + " unterwegs"),
+            (z.km > 0 ? "≈ " + Self.zahl(km) : "–", mi ? "mi" : "km"),
+            ("\(z.fluege)", z.fluege == 1 ? "Flug" : "Flüge")
+        ]
+        return HStack(spacing: 8) {
+            ForEach(Array(kacheln.enumerated()), id: \.offset) { _, k in
+                VStack(spacing: 2) {
+                    Text(k.0).font(.system(size: 18, weight: .semibold)).monospacedDigit().foregroundStyle(Farbe.text).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(k.1).font(.system(size: 12)).foregroundStyle(Farbe.leise).multilineTextAlignment(.center)
                 }
-                .annotationTitles(.hidden)
-            }
-            ForEach(Array(reisen.values)) { p in
-                Annotation(p.reiseName, coordinate: .init(latitude: p.breite, longitude: p.laenge)) {
-                    Image(systemName: p.art == "v" ? "suitcase.fill" : "suitcase")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(p.art == "v" ? .white : Farbe.akzent)
-                        .frame(width: 30, height: 30)
-                        .background(p.art == "v" ? AnyShapeStyle(Farbe.akzent) : AnyShapeStyle(.white), in: Circle())
-                        .overlay(Circle().stroke(gewaehlt == p.reise ? Farbe.text : .white, lineWidth: 2))
-                        .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
-                        .scaleEffect(gewaehlt == p.reise ? 1.15 : 1)
-                        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: gewaehlt == p.reise)
-                }
-                .annotationTitles(.hidden)
-                .tag(p.reise)
+                .frame(maxWidth: .infinity).padding(.vertical, 10).padding(.horizontal, 6)
+                .background(Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
         }
-        .mapStyle(.standard(pointsOfInterest: .excludingAll))
-        .frame(height: 440)
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay(alignment: .bottom) {
-            if let id = gewaehlt, let p = reisen[id] {
-                HStack(spacing: 10) {
-                    Image(systemName: "suitcase").foregroundStyle(Farbe.leise)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(p.reiseName.isEmpty ? "Reise" : p.reiseName).font(.system(size: 15, weight: .medium)).foregroundStyle(Farbe.text)
-                        Text(p.art == "v" ? "Bereist" : "Geplant").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
+    }
+
+    /// `fmtN`: ganze Zahl mit Tausenderpunkt
+    static func zahl(_ n: Double) -> String {
+        Int(n.rounded()).formatted(.number.locale(Locale(identifier: "de_DE")))
+    }
+
+    /// `wmFlag`: Flaggen-Emoji aus dem Ländercode, sonst Globus
+    static func flagge(_ cc: String) -> String {
+        let u = cc.uppercased().unicodeScalars
+        guard u.count == 2, u.allSatisfy({ $0.value >= 65 && $0.value <= 90 }) else { return "🌍" }
+        return String(String.UnicodeScalarView(u.compactMap { Unicode.Scalar(0x1F1E6 + $0.value - 65) }))
+    }
+}
+
+/// Die Kartenfläche selbst (im Reiter und im Vollbild): MapLibre wie die Web-Weltkarte (PFMAP, Globus),
+/// Reisen als Kreise (bereist grau, geplant Akzent wie die Legende), erledigte Orte als kleine Punkte.
+private struct WeltKarteFlaeche: View {
+    let welt: WeltModell
+    let zahlen: [(String, String)]
+    let vollbild: Bool
+    let umschalten: () -> Void
+    let neueReise: () -> Void
+    let nachtragen: () -> Void
+    @Environment(\.reiseAufKarte) private var reiseAufKarte
+    @State private var steuerung = KartenSteuerung()
+    @State private var gewaehlt: String?
+
+    private var reisen: [String: WeltModell.Punkt] {
+        Dictionary((welt.staedte + welt.geplant).map { ($0.reise, $0) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    private var inhalt: KartenInhalt {
+        var i = KartenInhalt()
+        i.punkte = welt.besucht.map { .init(id: $0.id, farbe: 0x8E8E93, erledigt: false, lage: .init(breite: $0.breite, laenge: $0.laenge)) }
+        return i
+    }
+
+    var body: some View {
+        let r = reisen
+        MapLibreKarte(inhalt: inhalt, steuerung: steuerung,
+                      marken: r.values.sorted { $0.reise < $1.reise }.map { KartenMarke(id: "w|\($0.reise)|\($0.art)|\(gewaehlt == $0.reise)", lage: .init(breite: $0.breite, laenge: $0.laenge)) },
+                      markenAnsicht: { mk in AnyView(Self.kreis(mk)) },
+                      markeGetippt: { mk in
+                          let id = mk.id.split(separator: "|").dropFirst().first.map(String.init)
+                          withAnimation(.smooth(duration: 0.3)) { gewaehlt = gewaehlt == id ? nil : id }
+                      },
+                      kippenAus: true)
+            .task(id: r.count) {
+                let alle = r.values.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
+                let mitte = alle.isEmpty ? CLLocationCoordinate2D(latitude: 48, longitude: 10)
+                    : CLLocationCoordinate2D(latitude: alle.map(\.latitude).reduce(0, +) / Double(alle.count),
+                                             longitude: alle.map(\.longitude).reduce(0, +) / Double(alle.count))
+                steuerung.globus(mitte)
+            }
+            .overlay(alignment: .topLeading) {
+                // wm-stats
+                HStack(spacing: 0) {
+                    ForEach(Array(zahlen.enumerated()), id: \.offset) { i, z in
+                        if i > 0 { Divider().frame(height: 26) }
+                        VStack(spacing: 0) {
+                            Text(z.0).font(.system(size: 16, weight: .semibold)).monospacedDigit().foregroundStyle(Farbe.text)
+                                .contentTransition(.numericText())
+                            Text(z.1).font(.system(size: 11)).foregroundStyle(Farbe.leise)
+                        }
+                        .padding(.horizontal, 10)
                     }
-                    Spacer()
                 }
-                .padding(12)
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16))
-                .padding(10)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .padding(.vertical, 6).padding(.horizontal, 4)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .padding(vollbild ? 14 : 10)
+            }
+            .overlay(alignment: .topTrailing) {
+                // wm-fs
+                Button(action: umschalten) {
+                    Image(systemName: vollbild ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 15, weight: .medium)).foregroundStyle(Farbe.text)
+                        .frame(width: 38, height: 38)
+                }
+                .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityLabel(vollbild ? "Vollbild verlassen" : "Karte im Vollbild")
+                .padding(vollbild ? 14 : 10)
+            }
+            .overlay(alignment: .bottomLeading) {
+                // wm-leg
+                HStack(spacing: 10) {
+                    legende(Farbe.leise, "bereist")
+                    legende(Farbe.akzent, "geplant")
+                }
+                .padding(.vertical, 5).padding(.horizontal, 10)
+                .glassEffect(.regular, in: Capsule())
+                .padding(vollbild ? 14 : 10)
+                .padding(.bottom, vollbild ? 18 : 0)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                // wm-add: Neue Reise · Vergangene Reise
+                Menu {
+                    Button("Neue Reise", systemImage: "plus", action: neueReise)
+                    Button("Vergangene Reise", systemImage: "arrow.counterclockwise", action: nachtragen)
+                } label: {
+                    Image(systemName: "plus").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .background(Farbe.akzent, in: Circle())
+                }
+                .accessibilityLabel("Reise hinzufügen")
+                .padding(vollbild ? 14 : 10)
+                .padding(.bottom, vollbild ? 18 : 0)
+            }
+            .overlay(alignment: .bottom) {
+                if let id = gewaehlt, let p = r[id] { auswahl(p).padding(.bottom, vollbild ? 70 : 60) }
+            }
+    }
+
+    private func legende(_ f: Color, _ t: String) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(f).frame(width: 9, height: 9)
+            Text(t).font(.system(size: 11.5)).foregroundStyle(Farbe.leise)
+        }
+    }
+
+    /// Web: Pop-up am Punkt mit der Reise und „Reise öffnen“
+    private func auswahl(_ p: WeltModell.Punkt) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "suitcase").foregroundStyle(Farbe.leise)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(p.reiseName.isEmpty ? "Reise" : p.reiseName).font(.system(size: 15, weight: .medium)).foregroundStyle(Farbe.text).lineLimit(1)
+                Text(p.art == "v" ? "Bereist" : "Geplant").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
+            }
+            Spacer()
+            if let reiseAufKarte {
+                Button("Reise öffnen") {
+                    if vollbild { umschalten() }
+                    reiseAufKarte(p.reise, nil)
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .buttonStyle(.glassProminent)
             }
         }
-        .animation(.smooth(duration: 0.3), value: gewaehlt)
+        .padding(12)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 10)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
+
+    /// Reise-Kreis: bereist grau, geplant Akzent (Legende wm-d.v/.p), gewählt größer mit dunklem Rand
+    private static func kreis(_ mk: KartenMarke) -> some View {
+        let t = mk.id.split(separator: "|")
+        let vorbei = t.count > 2 && t[2] == "v", an = t.count > 3 && t[3] == "true"
+        return Image(systemName: "suitcase.fill")
+            .font(.system(size: 12, weight: .medium)).foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(vorbei ? Farbe.leise : Farbe.akzent, in: Circle())
+            .overlay(Circle().stroke(an ? Farbe.text : .white, lineWidth: 2))
+            .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+            .scaleEffect(an ? 1.15 : 1)
     }
 }

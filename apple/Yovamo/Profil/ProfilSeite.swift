@@ -185,7 +185,8 @@ struct ProfilSeite: View {
                 .buttonStyle(.plain)
             }
         case .karte:
-            EigeneWeltkarte(welt: welt, beitraege: beitraege.beitraege, koepfe: reisen.reisen, ich: uid)
+            EigeneWeltkarte(welt: welt, beitraege: beitraege.beitraege, koepfe: reisen.reisen, ich: uid,
+                            neueReise: { neueReise = true }, nachtragen: { nachtragen = true })
         case .mitmir, .gemeinsam:
             MitMirRaster(uid: uid, ich: uid) // Teilen-Thread
         case .tipps, .fotos:
