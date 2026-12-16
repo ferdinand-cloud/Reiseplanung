@@ -148,7 +148,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 4. Gemeinsame **Meldungen** unten mit Symbol, Aktion und **Rückgängig** nach Löschen/Verschieben – ⚠️ Baustein `Gestaltung/UntenMeldung` (`.untenMeldung($m)`, Rückgängig 5 s) da, genutzt (Stand 16.12.) auf der Karte (Verschieben, kompakter Plan, Etappen), in Gemerkt, Besucht, Mitteilungen, Markieren, Standort der Mitreisenden; Tagesplan nutzt die eigene Rückgängig-Kapsel des Planers
 5. ~~Erneut antippen des Reiters Karte: Ortskarte, Tagesplan, Suche, Menüs schließen~~ gebaut (`Haupt/Hauptseiten` Zähler → `KarteSeite.allesSchliessen`, auch geschobene Seiten zurück); andere Reiter: Apple scrollt/geht selbst zurück; dazu Umgebungswert `reiterNochmal` je Reiter (16.12.), an dem Profil (Reiter „Reisen“ + nach oben) und Chats (Suche/Filter/Auswahl zu) eigenen Zustand zurücksetzen ✅ 16.12.
 6. Lage nach dem Beenden der App wiederherstellen wie `rp-last` – ⚠️ 14.12. Reiter, Reise, Tag, Welt, Ausschnitt gebaut (`Karte/LetzteLage`); 16.12. Kartenbereich, Ortskarte, Reiseseite im Profil; offenes Gespräch (Chat-Thread), Scrollstand offen
-7. Zwischen den Hauptseiten wischen – ❌ (nur mit Entscheidung, TabView kann es nicht)
+7. Zwischen den Hauptseiten wischen – ➖ entschieden 16.12. (Ferdinand): nicht bauen, Apple-Leiste bleibt
 8. ~~Logo-Start statt leerer Ladeanzeige~~ ✅ 14.12. (Startbildschirm + `LogoStart`)
 9. ~~Profil-Reiter mit eigenem Profilbild~~ – ✅ 14.12.
 10. ~~Zahl ungelesener Chats am Reiter Chats~~ ✅ 14.12. (`Haupt/Hauptseiten` `.badge(ChatModell.shared.ungelesenAnzahl)`)
