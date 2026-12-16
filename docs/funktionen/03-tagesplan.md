@@ -69,8 +69,8 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | + Ort hinzufügen | unter der Liste | öffnet Suche „neu“ für diesen Tag | `16` · dayadd · G | ⚠️ iPhone als Menü: Ort suchen · Aus Gemerkt (n) · Platzhalter |
 | Leer | Liste | „Noch keine Stopps an diesem Tag.“ mit Nadel-Symbol | `16` · renderDay · G | ✅ |
 | Reise ohne Ziele | ganz oben | Hinweis „Reiseziele eintragen – Städte mit Nächten, danach Flüge und Unterkünfte“ → öffnet Reise bearbeiten mit Zielfeld | `16` · zieladd · C | ✅ `TagesplanSeite.swift` (öffnet den Planer) 14.12. |
-| Option ohne Termin | – | „Option ohne Termin: Sammle Orte unter Gemerkt …“ | `16` · C | ⚠️ iPhone: „Kein Tag – Diese Reise hat noch keinen Zeitraum.“ |
-| Beobachter | Hinweis oben | „Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.“ | `16` · C | ⚠️ prüfen |
+| Option ohne Termin | – | „Option ohne Termin: Sammle Orte unter Gemerkt …“ | `16` · C | ✅ `TagesplanSeite.swift` (gleicher Text, „im Planer unter Zeitraum“ statt „Reise bearbeiten“; 16.12.) |
+| Beobachter | Hinweis oben | „Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.“ | `16` · C | ✅ `TagesplanSeite.swift` (16.12.) |
 
 ### 3.3.1 Stopp-Zeile im Plan
 
@@ -80,7 +80,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | --- | --- | --- | --- | --- |
 | Zeile / Kreis / Name antippen | Zeile | Bereich klappt ganz ein, Karte zeigt den Punkt (Zoom 16) über der **Ortskarte**; Laptop: Ort-Detail daneben. Schließen führt zurück in den Plan in gleicher Höhe (`shRetSave`). | `18` · stopopen · G | ✅ `OrtBlatt` |
 | Abhaken | Kreis rechts | erledigt an/aus. Haken zeichnet sich, Zeile gleitet an ihre neue Stelle (`doneMove`: erledigte rücken vor die offenen), ohne Durchstreichen; letzter Stopp des Tages: Funken, Reise geschafft: Konfetti | `18` · done · T („Effekte: Abhaken“) | ✅ (ohne Gleiten/Funken prüfen) |
-| Route | Pfeil rechts | **Navigations-Vorschau mit Los** (eigene Navigation in der App, Zu Fuß/ÖPNV/Rad/Auto) | `18` · go → openGo · T | ⚠️ iPhone öffnet Apple Karten (`maps://…&dirflg=w`) |
+| Route | Pfeil rechts | **Navigations-Vorschau mit Los** (eigene Navigation in der App, Zu Fuß/ÖPNV/Rad/Auto) | `18` · go → openGo · T | ✅ `TagesplanSeite.swift` route → eigene Navigations-Vorschau (`NavigationModell.vorschau`); von der Reiseseite aus erst zur Karte am Tag (16.12.) |
 | Auf anderen Tag verschieben | Kalender rechts (Auswahlliste) | Ort wandert in den gewählten Tag | `18` · move · C | ✅ Kontextmenü „Auf anderen Tag“ |
 | **1 s halten, dann ziehen** | Zeile | Zeile wird beim Halten langsam dunkler und kleiner, nach 1 s kurze Vibration und Anheben; ziehen sortiert um (andere Zeilen weichen aus, am Rand scrollt die Liste mit); Loslassen speichert und meldet „Reihenfolge geändert“ (mit Rückgängig). Bewegt sich der Finger vorher > 8 px oder scrollt die Liste, startet nichts. Auch **Start-/End-Hotel** lassen sich ziehen: bleiben sie vorn/hinten, gilt die Vorlage, sonst wird der Tag „frei“ und das Hotel zu normalen Hotel-Stopps (`applyOrderH`). Etappen werden beim Ziehen ausgeblendet. | `17-wunschliste-reise.js` · LP_MS=1000/begin/applyOrderH · T („Orte ohne Griff, verschieben nur nach 1 s Halten“) | ✅ `Planer/TagesplanSeite.swift` (Verschiebbar): Halten zeigt das Kontextmenü, Finger bewegen hebt die Zeile an (iOS-Ziehen), Loslassen auf einem anderen Stopp/Platzhalter sortiert, Meldung „Reihenfolge geändert“ mit Rückgängig (13.12.); Start-/End-Hotel ziehbar über `tagesReihenfolge` (wie `applyOrderH`, ohne Rückgängig) |
 | Pfeiltasten (Tastatur) | Fokus auf Zeile | eine Stelle hoch/runter | `17` · keydown · C | ➖ |
@@ -112,7 +112,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Kategorie-Kreis | oben | filtert, mehrere zugleich; „Alle“ hebt auf | `17` · gmcat · T („Gemerkt (Entwurf C2)“) | ✅ `Gemerkt/GemerktListe.swift` |
 | Status ⌄ | „Offen · n“ | Menü **Anzeigen:** Offen · Schon eingeplant · Zurückgestellt (je Zahl), dazu **Aus deinen Zielen übernehmen** (n) | `17` · gmstpick/gmst/zoffer · T | ✅ |
 | Ordnen ⌄ | „Nach …“ | Menü **Ordnen nach:** Bezirk · Gruppe (wenn Gruppen) · Kategorie · Entfernung. **Filter:** Bezirke · Gruppe · Liste · Ziel (Roadtrip). **Aktionen:** Auf Tage verteilen (ab 2 Tagen) · Angezeigte teilen · Gruppen bearbeiten | `17` · gmsortpick/gmsort/wfilt/dsopen/lkshare/grpmanage · T | ⚠️ iPhone ordnet nach **Bezirk** (14.12., Standard wie Web; Grenzen aus der Bezirke-Ebene der Karte, „Ohne Bezirk“ zuletzt, ohne Bezirke → Kategorie) · Gruppe (Ort in mehreren Gruppen in jeder, „Ohne Gruppe“ zuletzt) · Kategorie · Entfernung · Ziel · Name; Filter Gruppe (inkl. „Ohne Gruppe“) und Liste (inkl. „Ohne Liste“) ✅ 14.12.; Filter **Bezirke** (Mehrfachauswahl mit Anzahl) ✅ 14.12.; Verteilen + Teilen ✅; „Gruppen bearbeiten“ ✅ 14.12. (`GruppenBlatt`: Gruppen mit Art/Anzahl, Tipp = Gruppe bearbeiten (Name, Art Ort/Thema, Löschen rot mit Rückfrage), „Neue Gruppe“ + Art, Vorschläge) |
-| „+ Tag n“ auf Kärtchen | Passt zu … | plant den Ort an der besten Stelle ein (kleinster Umweg) | `18` · plan · T | ✅ |
+| „+ Tag n“ auf Kärtchen | Passt zu … | plant den Ort am Ende des Tages ein (`insertIdx`), Meldung „… ist jetzt Stopp n am …“ mit Rückgängig; Kärtchen zeigt Entfernung und „+n Min.“ Umweg (`bestInsert`) | `18` · plan · T | ✅ `GemerktListe` (Umweg, Meldung 16.12., Kern `GemerktVorschlaege`) |
 | Zeile antippen | Liste | Ort auf der Karte zeigen (Bereich klappt ein, Ortskarte) | `18` · wopen/focus · C | ✅ |
 | „+“ rechts an Zeile | Zeile (nicht eingeplant) | **Einplanen** (3.8) in den Kartentag | `18` · planpick · C | ✅ runder +-Knopf an der Zeile (14.12.), dazu Wischen/Kontextmenü „Einplanen“; Zeile wie Web: **Entfernung** fett · Bezirk · Adresse |
 | Tag-Kapseln rechts | Zeile (eingeplant) | „Tag 2“ springt zu dem Tag; „+ Tag“ = weiterer Besuch | `18` · gotoday · C | ✅ 14.12. Kapseln „Tag n“ (Tipp = Karte auf den Tag, Plan öffnet) und „+ Tag“ (Tag wählen → weiterer Besuch) in `GemerktListe.swift` |
@@ -223,7 +223,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 5. ~~Plan-Bereich: Wischen links→rechts Gemerkt, rechts→links Löschen~~ – ✅ 13.12. (iOS-Wischaktionen, Löschen mit Rückfrage)
 6. **Rückgängig** nach Löschen/Umsortieren/Einplanen (Meldung) – ⚠️ Umsortieren, Zurück zu Gemerkt und Einplanen aus Gemerkt ✅ (13.12.); Löschen am iPhone mit Rückfrage statt Rückgängig
 7. ~~Erledigte im Planen eingeklappt („n erledigt · zeigen“) und Schalter „Erledigte ausblenden“ in der Ansicht~~ ✅ 13.12.
-8. Route am Stopp öffnet **eigene Navigations-Vorschau** statt Apple Karten – ⚠️ (Abhängigkeit 02 Navigation)
+8. ~~Route am Stopp öffnet **eigene Navigations-Vorschau** statt Apple Karten~~ ✅ 16.12.
 9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
 10. ~~Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus~~ ✅ 14.12. im ⋯ des kompakten Plans (Karte) und im ⋯ des Tagesplans (`TagesplanSeite.tagMenue`, gleiche Einstellung; „Wege ausblenden“ blendet auch die Etappen im Plan aus)
 11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste ✅ 14.12. (Halten › „Dazwischen“ › Tag › „Am Anfang“/„Nach …“)

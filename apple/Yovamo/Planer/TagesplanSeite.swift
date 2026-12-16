@@ -44,6 +44,7 @@ struct TagesplanSeite: View {
     @State private var frage: Rueckfrage?
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.openURL) private var oeffnen
+    @Environment(\.reiseAufKarte) private var aufKarte
 
     private var kannAendern: Bool { !beobachter && (modell?.kannAendern ?? false) }
 
@@ -67,6 +68,15 @@ struct TagesplanSeite: View {
         List {
             if let t = aktuell {
                 Section { kopf(t).frei() }
+                // Web `rolenote`: Hinweis für Beobachter unter dem Kopf
+                if beobachter {
+                    Section {
+                        Label("Du beobachtest diese Reise – ansehen und kommentieren, aber nichts ändern.", systemImage: "eye")
+                            .font(.system(size: 14)).foregroundStyle(Farbe.leise)
+                            .padding(.horizontal, 14).padding(.bottom, 4)
+                            .frei()
+                    }
+                }
                 // Web `zieladd`: Reise ohne Ziele → Hinweis „Reiseziele eintragen“ öffnet den Planer
                 if kannAendern && imKartenBereich == nil && reise.planZiele.isEmpty {
                     Section {
@@ -83,8 +93,14 @@ struct TagesplanSeite: View {
                 if let text = reise.tagebuch(t.schluessel) {
                     Section { tagebuch(text, highlight: reise.istHighlightTag(t.schluessel)).frei() }
                 }
+            } else if reise.istOption {
+                // Web renderDay: Option ohne Termin
+                ContentUnavailableView("Option ohne Termin", systemImage: "calendar",
+                                       description: Text("Sammle Orte unter Gemerkt. Für Tagespläne im Planer unter „Zeitraum“ An- und Abreise eintragen."))
+                    .frei()
             } else {
-                ContentUnavailableView("Kein Tag", systemImage: "calendar", description: Text("Diese Reise hat noch keinen Zeitraum."))
+                ContentUnavailableView("Kein Tag", systemImage: "calendar",
+                                       description: Text("Diese Reise hat noch keine gültigen Daten. Trage im Planer unter „Zeitraum“ An- und Abreise ein."))
                     .frei()
             }
         }
@@ -696,6 +712,20 @@ struct TagesplanSeite: View {
         }
     }
 
+    /// Route am Stopp (Web `go` → openGo): eigene Navigations-Vorschau auf der Karte wie die Ortskarte. Außerhalb der Karte
+    /// (Tagesplan von der Reiseseite) erst zur Karte an diesem Tag wechseln; ohne Karte (Vorschau) Apple Karten.
+    private func route(_ o: Ort, _ l: Lage, _ t: Tag) {
+        let z = NavigationModell.Ziel(id: o.id, name: o.name, lage: l, ortId: o.id)
+        if imKartenBereich != nil {
+            NavigationModell.shared.vorschau(z)
+        } else if let aufKarte {
+            aufKarte(reise.id, t.schluessel)
+            NavigationModell.shared.vorschau(z)
+        } else if let u = URL(string: "maps://?daddr=\(l.breite),\(l.laenge)&dirflg=w") {
+            oeffnen(u)
+        }
+    }
+
     private func stoppZeile(_ o: Ort, nummer: Int, _ t: Tag) -> some View {
         let fertig = reise.erledigt(o.id)
         let fotos = reise.fotos(o.id)
@@ -738,9 +768,7 @@ struct TagesplanSeite: View {
                     .accessibilityLabel(fertig ? "Erledigt, antippen zum Zurücknehmen" : "Als erledigt markieren")
                 }
                 if let b = o.breite, let l = o.laenge {
-                    Button {
-                        if let u = URL(string: "maps://?daddr=\(b),\(l)&dirflg=w") { oeffnen(u) }
-                    } label: {
+                    Button { route(o, Lage(breite: b, laenge: l), t) } label: {
                         Image(systemName: "location")
                             .font(.system(size: 17, weight: .light))
                             .foregroundStyle(Farbe.leise)
@@ -748,7 +776,7 @@ struct TagesplanSeite: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Route zu \(o.name) in Karten")
+                    .accessibilityLabel("Route zu \(o.name)")
                 }
             }
             .padding(.trailing, 6)
