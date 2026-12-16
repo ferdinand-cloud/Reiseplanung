@@ -306,7 +306,8 @@ struct KarteSeite: View {
         for t in r.tage where tag == nil || t.schluessel == tag {
             var n = 0
             for o in r.stopps(t.schluessel) {
-                guard let la = o.breite, let lo = o.laenge else { continue }
+                // Unterkunft im Tag: kein nummerierter Stopp, sie steht als Haus-Punkt auf der Karte (Web: p.k==="hotel" → return)
+                guard let la = o.breite, let lo = o.laenge, o.art != "hotel" else { continue }
                 n += 1
                 guard gesehen.insert(o.id).inserted else { continue }
                 i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: r.erledigt(o.id), lage: K(breite: la, laenge: lo)))
@@ -393,6 +394,7 @@ struct KarteSeite: View {
         }
         m += wegpunktMarken
         m += fahrtMarken
+        m += unterkunftMarken
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
         if let p = markiert { m.append(.init(id: "m|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge))) }
         // Flugzeug in der Mitte des Bogens (Web fl-pl), Richtung im Schlüssel
@@ -442,6 +444,9 @@ struct KarteSeite: View {
                 .padding(8))
         case "v":
             return AnyView(WegpunktMarke(farbe: tagFarbe, waehlen: wegpunkte.etappe != nil))
+        case "h":
+            // Unterkunft (Web mkiHotel): dunkles Quadrat mit Bett, Unterkünfte anderer Tage blasser
+            return AnyView(UnterkunftMarke(an: teile.count > 1 && teile[1] == "1"))
         case "fz":
             // Halt der gezeigten Fahrt: fz|<Stelle>|<wichtig 0/1>
             guard let a = fahrt.abschnitt, teile.count > 2, let i = Int(teile[1]) else { return AnyView(EmptyView()) }
@@ -547,6 +552,11 @@ struct KarteSeite: View {
             flugOffen = modell.reise?.fluege.first { $0.id == fid }
         case "v":
             wegpunktGetippt(mk.id)
+        case "h":
+            // Unterkunft antippen: Ortskarte der Unterkunft (Web select(h))
+            if let r = modell.reise, teile.count > 2, let h = r.hotels.first(where: { $0.id == teile[2] }) {
+                ortBlatt = OrtAuswahl(ort: Reise.alsOrt(h), tag: tag ?? h.von)
+            }
         case "g":
             navAmWeg = String(mk.id.dropFirst(2))
         case "z":
@@ -1397,6 +1407,16 @@ extension KarteSeite {
     }
 
     /// Wegpunkte der sichtbaren Etappen des Tages (im Wählmodus nur die der gewählten Etappe hervorgehoben, alle antippbar)
+    /// Unterkünfte der Reise (Web: alle `hotels` mit Lage; die des gewählten Tages kräftig): h|<an 0/1>|<ID>
+    fileprivate var unterkunftMarken: [KartenMarke] {
+        guard !welt, zielAnsicht == nil, let r = modell.reise else { return [] }
+        return r.hotels.compactMap { h in
+            guard let l = h.lage else { return nil }
+            let an = tag.map { h.von <= $0 && $0 <= h.bis } ?? true
+            return KartenMarke(id: "h|\(an ? 1 : 0)|\(h.id)", lage: .init(breite: l.breite, laenge: l.laenge))
+        }
+    }
+
     /// Halte der gezeigten Fahrt (Einstieg/Ausstieg wichtig)
     fileprivate var fahrtMarken: [KartenMarke] {
         guard let a = fahrt.abschnitt else { return [] }
