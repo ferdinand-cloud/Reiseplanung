@@ -146,7 +146,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 2. ~~Passwort vergessen (1.3) und E-Mail bestätigen (1.5)~~ – ✅ 13.12.
 3. Links aus Yovamo-Mails (Passwort setzen, E-Mail bestätigen) als Universal Link – ❌
 4. Gemeinsame **Meldungen** unten mit Symbol, Aktion und **Rückgängig** nach Löschen/Verschieben – ⚠️ Baustein `Gestaltung/UntenMeldung` (`.untenMeldung($m)`, Rückgängig 5 s) da, genutzt beim Verschieben auf der Karte; Bereiche stellen nach und nach um
-5. ~~Erneut antippen des Reiters Karte: Ortskarte, Tagesplan, Suche, Menüs schließen~~ gebaut (`Haupt/Hauptseiten` Zähler → `KarteSeite.allesSchliessen`, auch geschobene Seiten zurück); andere Reiter: Apple scrollt/geht selbst zurück – ⚠️ prüfen
+5. ~~Erneut antippen des Reiters Karte: Ortskarte, Tagesplan, Suche, Menüs schließen~~ gebaut (`Haupt/Hauptseiten` Zähler → `KarteSeite.allesSchliessen`, auch geschobene Seiten zurück); andere Reiter: Apple scrollt/geht selbst zurück; dazu Umgebungswert `reiterNochmal` je Reiter (16.12.), an dem Profil („Meine“) und Chats eigenen Zustand zurücksetzen – ⚠️ Profil/Chats hängen sich noch an
 6. Lage nach dem Beenden der App wiederherstellen wie `rp-last` – ⚠️ 14.12. Reiter, Reise, Tag, Welt, Ausschnitt gebaut (`Karte/LetzteLage`); offen: offenes Gespräch (Chat), Reiseseite (Profil), Scrollstand
 7. Zwischen den Hauptseiten wischen – ❌ (nur mit Entscheidung, TabView kann es nicht)
 8. ~~Logo-Start statt leerer Ladeanzeige~~ ✅ 14.12. (Startbildschirm + `LogoStart`)

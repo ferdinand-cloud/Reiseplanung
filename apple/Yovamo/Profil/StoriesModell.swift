@@ -14,6 +14,7 @@ nonisolated struct StoryEintrag: Identifiable, Hashable {
     let ablauf: Double
     let text: String?
     let ort: String?
+    let ortLage: StoryOrtLage?
     /// Ankündigung als Story und Vorschaubild (Teilen-Thread)
     let an: StoryAnkuendigung?
     let vorschau: String
@@ -27,6 +28,7 @@ nonisolated struct StoryEintrag: Identifiable, Hashable {
         text = t.isEmpty ? nil : String(t.prefix(200))
         let o = ((v["pl"] as? [String: Any])?["n"] as? String ?? "").trimmingCharacters(in: .whitespaces)
         ort = o.isEmpty ? nil : o
+        ortLage = StoryOrtLage(v["pl"])
         an = StoryAnkuendigung(v["an"])
         vorschau = v["th"] as? String ?? ""
     }
@@ -40,7 +42,7 @@ nonisolated struct StoryEintrag: Identifiable, Hashable {
 
     var laeuft: Bool { ablauf > Date().timeIntervalSince1970 * 1000 }
 
-    var bild: StoryBild { StoryBild(quelle: .story(von: von, story: id), text: text, ort: ort, um: um, ablauf: ablauf, an: an, vorschau: vorschau) }
+    var bild: StoryBild { StoryBild(quelle: .story(von: von, story: id), text: text, ort: ort, ortLage: ortLage, um: um, ablauf: ablauf, an: an, vorschau: vorschau) }
 }
 
 @MainActor

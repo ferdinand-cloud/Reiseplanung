@@ -12,6 +12,9 @@ struct TaviKnopf: View {
     let kontext: TaviKontext
     /// Größe wie die runden Kopfknöpfe der Stelle
     var groesse: CGFloat = 36
+    /// false = keine eigene Sprechblase (im Navigationskopf: Popover aus Toolbar-Knöpfen sitzt unter iOS 26 falsch und
+    /// sperrt die Seite, die Stelle zeigt dann `TaviHinweisBlase` unter dem Kopf)
+    var mitBlase = true
 
     @State private var chatOffen = false
     @State private var vorschlagOffen = false
@@ -56,7 +59,7 @@ struct TaviKnopf: View {
                     .presentationDetents([.medium, .large])
             }
         }
-        .task(id: anlass?.schluessel) { await hinweisZeigen() }
+        .task(id: anlass?.schluessel) { if mitBlase { await hinweisZeigen() } }
     }
 
     private func sprechblase(_ a: TaviAnlass) -> some View {
@@ -99,6 +102,72 @@ struct TaviKnopf: View {
     private func ansehen(_ a: TaviAnlass) {
         TaviMerker.ansehen(a.schluessel)
         withAnimation(wenigBewegung ? nil : Bewegung.bereich) { gesehen = true }
+    }
+}
+
+/// Sprechblase ohne Popover für Tavi-Knöpfe im Navigationskopf (`TaviKnopf(mitBlase: false)`): schwebt oben rechts unter
+/// dem Kopf, blockiert nichts (Zurück bleibt bedienbar), gleiche Regeln wie am Knopf (einmal am Tag je Anlass, ~6 s).
+/// Einbau: `.overlay(alignment: .topTrailing) { TaviHinweisBlase(kontext: …) }` an der Seite.
+struct TaviHinweisBlase: View {
+    let kontext: TaviKontext
+    @State private var zeigen = false
+    @State private var vorschlagOffen = false
+    @State private var chatOffen = false
+    @Environment(\.accessibilityReduceMotion) private var wenigBewegung
+
+    private var anlass: TaviAnlass? { kontext.anlass }
+
+    var body: some View {
+        Group {
+            if zeigen, let a = anlass {
+                HStack(spacing: 6) {
+                    Button {
+                        TaviMerker.ansehen(a.schluessel)
+                        zeigen = false
+                        vorschlagOffen = true
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(a.kurz).font(.footnote).foregroundStyle(Farbe.leise)
+                            Text(a.frage).font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text)
+                        }
+                        .multilineTextAlignment(.leading)
+                    }
+                    .buttonStyle(.plain)
+                    Button { withAnimation(.smooth(duration: 0.25)) { zeigen = false } } label: {
+                        Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Farbe.leise)
+                    .frame(width: 28, height: 28)
+                    .accessibilityLabel("Hinweis schließen")
+                }
+                .padding(.leading, 14).padding(.trailing, 6).padding(.vertical, 10)
+                .frame(maxWidth: 260, alignment: .leading)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .padding(.trailing, 14)
+                .padding(.top, 6)
+                .transition(wenigBewegung ? .opacity : .scale(scale: 0.6, anchor: .topTrailing).combined(with: .opacity))
+            }
+        }
+        .animation(.smooth(duration: 0.3), value: zeigen)
+        .sheet(isPresented: $vorschlagOffen) {
+            if let a = anlass {
+                TaviVorschlagBlatt(anlass: a) { vorschlagOffen = false; chatOffen = true }
+                    .presentationDetents([.medium, .large])
+            }
+        }
+        .sheet(isPresented: $chatOffen) {
+            TaviBlatt(lage: .welt, kontext: kontext).presentationDetents([.large])
+        }
+        .task(id: anlass?.schluessel) {
+            guard let a = anlass, !TaviMerker.angesehen(a.schluessel), !TaviMerker.heuteGezeigt(a.schluessel) else { return }
+            try? await Task.sleep(for: .milliseconds(750))
+            guard !Task.isCancelled else { return }
+            TaviMerker.gezeigt(a.schluessel)
+            zeigen = true
+            try? await Task.sleep(for: .seconds(6))
+            zeigen = false
+        }
     }
 }
 

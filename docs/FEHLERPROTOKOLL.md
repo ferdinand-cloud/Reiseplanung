@@ -19,6 +19,13 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Lösung:** Auswahl-Bindung nur im Auswahlmodus (`List(selection:)` nur dann), „Mehr › Info“ als Wert `ChatZiel.info` auf den Pfad, Chat-Info-Unterseiten über ein `navigationDestination(item:)`, Leiste `.automatic` statt `.visible`. Fixierte Kreise als UIKit-Reihe (`FixierteReihe`).
 **Commit:** Zweig iphone/chat e396af4 + 8a461d55 (Wischen grün in Lauf 49694612692: testArchivierterChatRandWischen, testArchivierterChatMitteWischen, testArchivZurueck, testChatRandWischen, testFixierteChatsOeffnen), Leiste 16.12. folgend. **Test:** `ChatAblaufTests`.
 
+## 16.12.2026 · iPhone-App: Tavi-Hinweis „Tag 4 ist noch leer – Plan vorschlagen?“ liegt oben links über Zurück und sperrt die Reiseseite (Mac-Prüfer, main 311cb070)
+
+**Meldung:** Mac-Prüfer 16.12., Bild Projektdatei `ablauf-2026-12-16-planer-planer-hinweis-verdeckt-kopf.jpg`: Sprechblase oben links über ‹ und Titel; solange sie da ist, kommt man nicht zurück.
+**Ursache:** `TaviKnopf` zeigt die Sprechblase als `.popover` am Knopf. Der Knopf steht in `ToolbarItem` (ReiseAnsicht). Unter iOS 26 werden Toolbar-Inhalte neu eingebettet; verankerte Präsentationen aus Toolbar-Knöpfen sitzen dort falsch bzw. erscheinen gar nicht (Apple-Foren 804298 Bestätigungsdialog, 804587 popoverTip an Toolbar-Knöpfen). Ein Popover ist modal: jeder Tipp daneben schließt nur die Blase, Zurück reagiert nicht.
+**Lösung:** `TaviKnopf(mitBlase: false)` im Navigationskopf; neue `TaviHinweisBlase` als Überlagerung oben rechts unter dem Kopf (nicht modal, gleiche Regeln: einmal am Tag je Anlass, ~6 s, Tipp → Vorschlagsblatt). Eingebaut in Reiseseite und Zielseite, Ortskarte ohne Blase (kein Anlass). Andere Toolbar-Stellen (Chat, fremdes Profil, Ankündigen-Tipps) an Koordinator gemeldet.
+**Commit:** Zweig iphone/planer (siehe git log „Tavi-Hinweis“). **Test:** keiner automatisch (Mac-Prüfer-Ablauf planer-planer).
+
 ## 16.12.2026 · iPhone-App: Listen springen nach jeder Änderung (Tagesplan, Gemerkt, Planer) und Zurück landet an der falschen Stelle (Ferdinand: „unflüssige Übergänge“, Abgleich Planer-Thread)
 
 **Meldung:** Ferdinand allgemein (16.12. Sprachchat): unflüssige Übergänge, Rein-/Rauswischen landet an der falschen Stelle.
@@ -1278,3 +1285,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom (Ferdinand allgemein für die iPhone-App: „man kommt noch mal hinein und erst dann wieder raus“): Gefahr in jedem Stapel mit Pfad, in dem Wert-Links und Ansichts-Links gemischt sind.
 - Ursache (Apple-Doku `NavigationStack`, Hinweis des Planer-Threads): Wird ein Wert gepusht, während ein Ansichts-Link (`NavigationLink { Ziel } label:`) auf dem Stapel liegt, entfernt SwiftUI alle Ansichts-Ziele; `navigationDestination(isPresented:)` neben einem Pfad-Stapel verhält sich ähnlich. Im Profil: Einstellungen › App und Karte › Offline/Gerätezugriff, Hilfe › Feedback/Eingang, Privatsphäre › Story-Archiv, fremdes Profil › Nachricht und Plus › Story waren Ansichts-Links bzw. isPresented.
 - Lösung: nur Wert-Links (`EinstellungenZiel` mit neuen Seiten, `ZweierChatZiel` in `profilZiele`, `StoryNeuZiel` im Profil-Pfad). Prüfung im Simulator-Lauf der Action; am iPhone zu testen.
+
+## 16.12.2026 – iPhone-App: Bau bricht auf dem Mac ab „unable to type-check this expression in reasonable time“ (KarteSeite.swift:194)
+- Symptom: Ferdinands Mac (Xcode 27.3, Debug/Simulator) baut main 0a0a95e4 nicht; die Action (Xcode 26) war grün.
+- Ursache: `KarteSeite.body` hing an einem einzigen Ausdruck: NavigationStack mit rund 20 Modifikatoren plus `.task` und neun `.onChange` dahinter. Jeder weitere Modifikator (zuletzt caa9a2a9 und meine `pfad`-Zeilen in `.onChange(of: reiseZiel)`/`suchZiel`) vergrößert den Ausdruck; der neuere Typprüfer gibt früher auf. Bekannte Falle (Merker „body am Limit“), aber nicht durchgesetzt.
+- Lösung: `.task` als Funktion `reiseStarten()`, die `.onChange`-Kette in zwei eigene `ViewModifier` (`KartenBeobachterA/B` → `beobachterA/B` in einer Erweiterung). Regel: an `KarteSeite.body` keine Modifikatoren mehr anhängen, neue in eigene Modifier.
+- Test: Action „iPhone-App“ übersetzt; am Mac mit Xcode 27.3 neu bauen.
