@@ -52,8 +52,8 @@ Grundsatz bleibt: ERST RECHERCHIEREN, DANN BAUEN; Schreiben nur über `ReiseSpei
 | [x] | Alte Reise nachtragen ✓ (12d48a1f), Fotos zuordnen, Orte schnell bewerten ✓ d3bcd94f (Checkliste, Orte je Stadt, Orte nachtragen; Städte/Zeit ändern und Datei-Import vorerst nur Web) | 09i, 09l, 09m | Wunschliste/Rückblick (Fotos zuordnen: Fotos/Profil – gebaut f84cd006, Reiseseite 94b8f27e) |
 | [x] | Tagesrückblick mit animierter Route ✓ 66d34b2d | 19-start-rueckblick | Wunschliste/Rückblick |
 | [x] | PDF-Export der Reise ✓ Rueckblick/ReisePDF.swift (dazu Reise-Rückblick + Reise-Story) | 05-export-offline | Wunschliste/Rückblick |
-| [ ] | Offline-Paket | 05, offline-modus | Haupt |
-| [ ] | ÖPNV-Linien/Stadtviertel als Kartenebenen | 12-kartenebenen | Haupt |
+| [x] | Offline-Paket (Karte; ÖPNV-Linien bleiben online) | 05, offline-modus | Haupt |
+| [x] | ÖPNV-Linien/Stadtviertel als Kartenebenen (Linienkarte, Bezirke) | 12-kartenebenen | Haupt |
 | [ ] | Tavi (Vorschläge in Bereichen) | 28-tavi-bereiche | offen (Ferdinand fragen) |
 | [x] | Letzte Aktivitäten auf Reise-/Zielseite ✓ a8cfc5b | 09h | Wunschliste/Rückblick |
 

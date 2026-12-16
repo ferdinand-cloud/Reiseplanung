@@ -118,6 +118,8 @@ struct ReiseEinstellungen: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             }
+            // Web: „Offline“ nach dem Status (offHTML, nur wer nicht nur liest); Haupt-Thread, Karte/OfflineKarten.swift
+            if !beobachter { OfflineKarteAbschnitt(reise: reise) }
             if beobachter {
                 Section {
                     Text("Du bist Beobachter: Du siehst Plan, Tagebuch und Fotos und kannst kommentieren, aber nichts ändern.")
