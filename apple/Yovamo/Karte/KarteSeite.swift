@@ -776,7 +776,9 @@ struct KarteSeite: View {
     // MARK: Links: Tageslinie
 
     @ViewBuilder private var tageslinie: some View {
-        if !welt, zielAnsicht == nil, !NavigationModell.shared.laeuft, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }) {
+        if !welt, zielAnsicht == nil, !NavigationModell.shared.laeuft, let r = modell.reise, let t = tag, let tg = r.tage.first(where: { $0.schluessel == t }),
+           // leerer Tag in der Ansicht: keine Linie (Web kvLineRender: ohne Stopps nur „+“ beim Planen)
+           !(r.stopps(t).isEmpty && (unterwegs || beobachter)) {
             // Tipp auf die Leiste: sie wächst an derselben Stelle zur Glas-Insel mit dem Plan (Web kvPlan, Ferdinand 14.12.
             // IMG_3476/3477: kein zweites Menü mit Pfeil daneben, die schmale Leiste verschwindet solange)
             ZStack(alignment: .leading) {
