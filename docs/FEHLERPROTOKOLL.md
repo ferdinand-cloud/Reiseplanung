@@ -1333,6 +1333,7 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: (1) `TaviKnopf` ist selbst ein Glas-Kreis; als `ToolbarItem` legt iOS 26 zusätzlich die gemeinsame Leisten-Kapsel dahinter. (2) `ReisechatVollbild` setzte ein × in dieselbe rechte Gruppe – die Kapsel umfasste × und Tavi.
 - Lösung: `.sharedBackgroundVisibility(.hidden)` an allen Tavi-Kopfknöpfen (Chat, fremdes Profil, Reiseseite, Zielseite); Reisechat aus Reise/Karte/Beobachter/Ankündigung als Seite von rechts mit ‹ wie der Chat aus dem Banner (`.reisechatSeite`), kein ×.
 - Test: am iPhone prüfen (Reise-Menü › Reisechat); Simulator-Bild im nächsten Lauf.
+
 ## 16.12.2026 – iPhone-App: Neue Story – Tastatur lässt sich nicht schließen, Bild nicht groß
 - Symptom (Ferdinand am iPhone, 19:29): Nach „Text hinzufügen“ und Eingabe geht die Tastatur nicht mehr weg, man kommt aus dem Feld nicht heraus. Außerdem lässt sich das gewählte Foto im Story-Menü nicht mehr groß anzeigen, um Text darauf zu setzen.
 - Ursache: Das Textfeld ist mehrzeilig (`axis: .vertical`), Return fügt dort eine Zeile ein statt zu schließen; die Liste hatte weder „Fertig“ über der Tastatur noch Schließen beim Ziehen. Die Vorschau war ein reines Bild ohne Tipp-Aktion (Web: ebenso nur kleine Vorschau `.st-prev`).
