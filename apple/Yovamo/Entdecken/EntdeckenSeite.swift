@@ -162,8 +162,10 @@ struct EntdeckenSeite: View {
     @State private var aktuell: String?
     @State private var meldung: Meldung?
     @State private var blockZiel: BlockZiel?
-    /// Bereich „Ziele“ / „Vergangene Reisen“ / „Beobachtete Reisen“ mit Suche (Web scopePop)
-    @State private var woBlatt: WoBlattInhalt?
+    /// Filterbereich von oben (Web `fbOpen`, 27-filterbereich.js): Suche, Reiter, Reise-Kacheln, Knöpfe, Darstellung
+    @State private var bereichOffen = false
+    /// Planer/Einstellungen/Reiseseite aus dem Filterbereich
+    @State private var reiseZiel: EntdeckenReiseZiel?
     /// erneutes Antippen des Reiters (Web tbHome → pageTop): Reel zurück zum ersten Vorschlag
     @Environment(\.reiterNochmal) private var reiterNochmal
     private var sicherheit: Sicherheit { Sicherheit.shared }
@@ -171,7 +173,12 @@ struct EntdeckenSeite: View {
     private var quelle: EntdeckenListe.Quelle { EntdeckenListe.Quelle(rawValue: quelleRoh) ?? .alle }
     private var kreis: Freundeskreis { FreundeModell.shared.kreis }
 
-    private var liste: [Vorschlag] {
+    private var liste: [Vorschlag] { listeMit(kategorien) }
+
+    /// Kategorien, die es in der aktuellen Auswahl gibt (Web fbViewHTML: dcList(true) ohne Kategorie-Filter)
+    private var vorhandeneKategorien: Set<String> { Set(listeMit([]).map(\.beitrag.kategorie)) }
+
+    private func listeMit(_ kategorien: Set<String>) -> [Vorschlag] {
         let eigene = reisen.reisen.map(\.id)
         let fr = modell.freunde.values.flatMap { $0 }.filter { !EntdeckenListe.ausEigenerReise($0, reisen: eigene) }
         let aus = modell.aboAus
@@ -243,6 +250,26 @@ struct EntdeckenSeite: View {
                 .ignoresSafeArea(edges: .bottom)
             }
             .toolbar(.hidden, for: .navigationBar)
+            .overlay(alignment: .top) {
+                if bereichOffen {
+                    // Web: Bereich von oben, dahinter abgedunkelt; Tipp daneben schließt
+                    Color.black.opacity(0.25).ignoresSafeArea()
+                        .onTapGesture { zu() }
+                        .transition(.opacity)
+                        .accessibilityHidden(true)
+                }
+            }
+            .overlay(alignment: .top) {
+                if bereichOffen {
+                    EntdeckenFilterBereich(uid: uid, reisen: reisen.reisen, wo: wo, reiseWahl: $reiseWahl, quelleRoh: $quelleRoh,
+                                           kategorien: $kategorien, vorhanden: vorhandeneKategorien,
+                                           oeffnen: { z in zu(); reiseZiel = z }, schliessen: zu)
+                        .transition(.move(edge: .top))
+                }
+            }
+            .navigationDestination(item: $reiseZiel) { z in
+                if let w = z.weg { EntdeckenReiseWegSeite(kopf: z.kopf, weg: w, uid: uid) } else { ReiseAnsicht(kopf: z.kopf, uid: uid) }
+            }
             .meldenAblauf($meldung)
             .blockierenFrage($blockZiel)
             .profilZiele(uid: uid)
@@ -252,9 +279,6 @@ struct EntdeckenSeite: View {
             Sicherheit.shared.starten(uid: uid)
             modell.starten(ich: uid)
             ZieleModell.shared.starten(uid: uid)   // Ziele in der Auswahl „Wo“ (wie zielIds)
-        }
-        .sheet(item: $woBlatt) { b in
-            WoAuswahlBlatt(inhalt: b, gewaehlt: reiseWahl) { id in reiseWahl = id }
         }
         .onChange(of: reiterNochmal) {
             guard let erster = liste.first?.id, aktuell != erster else { return }
@@ -274,38 +298,14 @@ struct EntdeckenSeite: View {
         }
     }
 
-    /// Auswahl oben mittig wie `dcScope`-Knopf der Web-App: Reise/„Inspiration“, Quelle, Kategorien
+    private func zu() { withAnimation(Bewegung.bereich) { bereichOffen = false } }
+
+    /// Griff oben mittig wie Web `fbGripHTML` (Name der Auswahl klein); im iPhone als „Leiser Titel“
+    /// (Ferdinand 13.12. 21:03, Vorschlag D). Tipp öffnet den Filterbereich von oben wie die Web-App (Ferdinand 16.12.).
     private var auswahl: some View {
-        Menu {
-            // wie scopeBtns("dc") der Web-App: Inspiration, laufende/kommende Reisen direkt,
-            // Ziele · Vergangene Reisen · Beobachtete Reisen je als eigene Auswahl
-            Picker("Wo", selection: $reiseWahl) {
-                Label("Inspiration", systemImage: "sparkles").tag("")
-                ForEach(wo.jetzt) { r in Text(r.name).tag(r.id) }
-            }
-            woGruppe("Ziele", symbol: "mappin.and.ellipse", wo.ziele)
-            woGruppe("Vergangene Reisen", symbol: "suitcase", wo.vergangen)
-            woGruppe("Beobachtete Reisen", symbol: "eye", wo.beobachtet)
-            Picker("Quelle", selection: $quelleRoh) {
-                Text("Alle").tag(EntdeckenListe.Quelle.alle.rawValue)
-                Text("Freunde").tag(EntdeckenListe.Quelle.freunde.rawValue)
-                Text("Abos").tag(EntdeckenListe.Quelle.abos.rawValue)
-            }
-            Section("Kategorien") {
-                Button { kategorien = [] } label: {
-                    if kategorien.isEmpty { Label("Alle Kategorien", systemImage: "checkmark") } else { Text("Alle Kategorien") }
-                }
-                ForEach(Kategorie.alle.indices, id: \.self) { i in
-                    let k = Kategorie.alle[i]
-                    Button {
-                        if kategorien.contains(k.0) { kategorien.remove(k.0) } else { kategorien.insert(k.0) }
-                    } label: {
-                        Label(k.1, systemImage: kategorien.contains(k.0) ? "checkmark" : Kategorie.symbol(k.0))
-                    }
-                }
-            }
+        Button {
+            withAnimation(Bewegung.bereich) { bereichOffen = true }
         } label: {
-            // „Leiser Titel“ (Ferdinand 13.12. 21:03, Vorschlag D): wie Titelmenüs in Apple-Apps, ohne Kapsel
             HStack(spacing: 5) {
                 Text(quelleName).font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
                 Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Farbe.leise)
@@ -313,6 +313,7 @@ struct EntdeckenSeite: View {
             .padding(.horizontal, 12).padding(.vertical, 7)
             .contentShape(.rect)
         }
+        .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
         .accessibilityLabel("Auswahl: \(quelleName)")
     }
@@ -321,7 +322,7 @@ struct EntdeckenSeite: View {
     struct WoEintrag: Identifiable, Hashable { let id: String; let name: String; var unter: String = "" }
 
     /// Gruppen wie scopeNow/scopePast/scopeObs/zielIds der Web-App
-    private var wo: (jetzt: [WoEintrag], ziele: [WoEintrag], vergangen: [WoEintrag], beobachtet: [WoEintrag]) {
+    var wo: (jetzt: [WoEintrag], ziele: [WoEintrag], vergangen: [WoEintrag], beobachtet: [WoEintrag]) {
         let heute = heuteSchluessel()
         let alle = reisen.reisen.filter { !$0.geloescht && !$0.archiviert }
         let e = { (r: ReiseKopf) in WoEintrag(id: r.id, name: r.name.isEmpty ? "Reise" : r.name, unter: Zeitraum.text(start: r.start, ende: r.ende) ?? "") }
@@ -337,19 +338,6 @@ struct EntdeckenSeite: View {
     private var gebietsReisen: [WoEintrag] {
         let w = wo
         return w.jetzt + w.ziele + w.vergangen + w.beobachtet
-    }
-
-    /// Knopf je Gruppe wie scopeBtns: öffnet einen Bereich von unten mit Suche (Web scopePop; Ferdinand 16.12. 14:48);
-    /// rechts die gewählte Reise der Gruppe (wie .sc-cur) oder die Anzahl
-    @ViewBuilder private func woGruppe(_ titel: String, symbol: String, _ liste: [WoEintrag]) -> some View {
-        if !liste.isEmpty {
-            Button {
-                woBlatt = WoBlattInhalt(titel: titel, symbol: symbol, liste: liste)
-            } label: {
-                Label(titel, systemImage: symbol)
-                if let g = liste.first(where: { $0.id == reiseWahl }) { Text(g.name) } else { Text("\(liste.count)") }
-            }
-        }
     }
 
     private var quelleName: String {
@@ -403,7 +391,7 @@ struct EntdeckenSeite: View {
 
 /// Ein Vorschlag als Reel wie `.dc-reel`: Fotos zum Wischen, oben rechts Zähler + Vollbild, rechts Gefällt mir · Merken ·
 /// Bewertungen · Mehr, unten links Person, Ort, Kategorie, Ø-Bewertung, Notiz und „empfehlen das“
-private struct VorschlagKarte: View {
+struct VorschlagKarte: View {
     let v: Vorschlag
     let ich: String
     /// Mitte der gewählten Reise (für „3,0 km vom Reiseziel“ wie dcInfoHTML), nil bei Inspiration
@@ -469,7 +457,8 @@ private struct VorschlagKarte: View {
         .task(id: v.id) { spots.laden(b) }
         .fullScreenCover(item: $galerie) { start in
             FotoGalerie(fotos: fotos, aktuell: start,
-                        texte: Dictionary(fotos.map { ($0, FotoText(ort: b.name, text: b.notiz, person: b.von)) }, uniquingKeysWith: { a, _ in a }))
+                        texte: Dictionary(fotos.map { ($0, FotoText(ort: b.name, text: b.notiz, person: b.von)) }, uniquingKeysWith: { a, _ in a }),
+                        beitraege: Dictionary(fotos.map { ($0, b) }, uniquingKeysWith: { a, _ in a }))
         }
         .sheet(isPresented: $bewertungen) {
             BewertungenBlatt(v: v).bereich()
@@ -645,73 +634,5 @@ private struct VorschlagKarte: View {
     static func monat(_ ms: Double) -> String {
         guard ms > 0 else { return "" }
         return Date(timeIntervalSince1970: ms / 1000).formatted(.dateTime.month(.abbreviated).year().locale(Locale(identifier: "de_DE")))
-    }
-}
-
-
-/// Inhalt des Bereichs „Wo“ (eine Gruppe aus der Auswahl)
-struct WoBlattInhalt: Identifiable {
-    let titel: String
-    let symbol: String
-    let liste: [EntdeckenSeite.WoEintrag]
-    var id: String { titel }
-}
-
-/// Bereich von unten wie scopePop der Web-App: Titel, ×, Suchfeld, Liste; Tipp wählt und schließt
-struct WoAuswahlBlatt: View {
-    let inhalt: WoBlattInhalt
-    let gewaehlt: String
-    let waehlen: (String) -> Void
-    @State private var suche = ""
-    @Environment(\.dismiss) private var schliessen
-
-    private var ziele: Bool { inhalt.titel == "Ziele" }
-    private var treffer: [EntdeckenSeite.WoEintrag] {
-        let q = suche.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !q.isEmpty else { return inhalt.liste }
-        return inhalt.liste.filter { "\($0.name) \($0.unter)".lowercased().contains(q) }
-    }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(treffer) { e in
-                    Button {
-                        waehlen(e.id)
-                        schliessen()
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: inhalt.symbol).fein(15).foregroundStyle(Farbe.text)
-                                .frame(width: 30, height: 30)
-                                .background(Farbe.feld, in: .circle)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(e.name).font(.system(size: 16, weight: .medium)).foregroundStyle(Farbe.text)
-                                if !e.unter.isEmpty { Text(e.unter).font(.footnote).foregroundStyle(Farbe.leise) }
-                            }
-                            Spacer(minLength: 8)
-                            if e.id == gewaehlt { Image(systemName: "checkmark").foregroundStyle(Farbe.akzent) }
-                        }
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(e.id == gewaehlt ? .isSelected : [])
-                }
-                if treffer.isEmpty {
-                    Text(ziele ? "Kein Ziel gefunden" : "Keine Reise gefunden")
-                        .font(.subheadline).foregroundStyle(Farbe.leise)
-                        .listRowBackground(Color.clear)
-                }
-            }
-            .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: ziele ? "Ziel suchen" : "Reise suchen")
-            .navigationTitle(inhalt.titel)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text)
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
     }
 }

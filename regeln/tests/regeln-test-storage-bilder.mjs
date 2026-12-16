@@ -8,7 +8,7 @@ import { ref, uploadBytes, getBytes, deleteObject, listAll, getDownloadURL, upda
 const env = await initializeTestEnvironment({projectId:"demo-rp",
   firestore:{rules:fs.readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"), host:"127.0.0.1", port:8085},
   storage:{rules:fs.readFileSync(new URL("../storage.rules", import.meta.url),"utf8"), host:"127.0.0.1", port:9199}});
-const st = (u) => (u ? env.authenticatedContext(u, {email:u+"@t.de"}) : env.unauthenticatedContext()).storage();
+const st = (u) => (u ? env.authenticatedContext(u, {email:u+"@t.de", email_verified:true}) : env.unauthenticatedContext()).storage();
 const JPG = new Uint8Array([0xFF,0xD8,0xFF,0xE0,1,2,3,4,0xFF,0xD9]), AUD = new Uint8Array([0,0,0,0x18,0x66,0x74,0x79,0x70,1,2]);
 const WEBM = new Uint8Array([0x1A,0x45,0xDF,0xA3,1,2,3,4]);
 const J = (by, extra) => ({contentType:"image/jpeg", customMetadata:Object.assign(by ? {by} : {}, extra || {})});

@@ -103,7 +103,7 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 
 ## 5.6 Gruppen, Reisechat, Tipps holen
 
-- **Neue Gruppe:** Gewählte als runde Profilbilder oben (× entfernen, „n gewählt“), Umschalter **Freunde | Gruppen** (Freundesgruppe übernehmen), Name, „Gruppe mit Freunden erstellen“ (mind. 2). Nie automatisch. `08` · chgrp* · C · iPhone ✅ `NeuerChat`/`ChatVerwalten`, Umschalter Freunde | Gruppen (ganze Freundesgruppe an/ab).
+- **Neue Gruppe:** Gewählte als runde Profilbilder oben (× entfernen, „n gewählt“), Umschalter **Freunde | Gruppen** (Freundesgruppe übernehmen), Name, „Gruppe mit Freunden erstellen“ (mind. 2). Nie automatisch. Gespeichert wird erst mit 2 Freunden, die übrigen werden gleich danach einzeln hinzugefügt (Regeln 24); sichtbar ist das nicht. `08` · chgrp* · C · iPhone ✅ `NeuerChat`/`ChatVerwalten`, Umschalter Freunde | Gruppen (ganze Freundesgruppe an/ab).
 - **Reisechat:** je Reise, nur Mitreisende, folgt der Reise; Systemzeilen zu Platzhaltern; Abstimmung über Alternativen („„…“ übernehmen“, „Auswählen und übernehmen“). `08` · rcOpen/rcslottake/rctakeopen · T · iPhone ✅ „„X“ übernehmen“ und „Auswählen und übernehmen“ an der Abstimmung (Planer-Schreibweg `platzhalterWaehlen`, Systemzeile `PlatzhalterStimmen.uebernommen`).
 - **Freunde nach Tipps fragen:** Bereich wie „Reise ankündigen“: Empfänger (Freunde/Gruppen/Alle), „An n Freunde senden“; Antworten (Orte) direkt merken. `08` · ask* · C · iPhone ✅ `TippsHolenBlatt(name:untertitel:)` (Chat/TippsHolen.swift); Einstieg im Entdecken/auf der Reiseseite hängen die Bereiche Fotos/Profil bzw. Planer ein.
 

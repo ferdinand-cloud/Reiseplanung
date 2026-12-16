@@ -21,6 +21,8 @@ final class MitteilungenModell {
     @ObservationIgnored private var email = ""
     @ObservationIgnored nonisolated(unsafe) private var horcher: [ListenerRegistration] = []
     @ObservationIgnored nonisolated(unsafe) private var reiseHorcher: [String: [ListenerRegistration]] = [:]
+    /// Herzen an meinen laufenden Stories (je Story ein Horcher auf v, wie Web stLkWatch)
+    @ObservationIgnored nonisolated(unsafe) private var storyHorcher: [String: ListenerRegistration] = [:]
     @ObservationIgnored private var gemeinsame: [String: ReiseKopf] = [:]
     /// Ort-/Fotonamen je Reise aus dem gespeicherten Reise-Text (für „von „Museum““)
     @ObservationIgnored private var reiseTexte: [String: JSONWert] = [:]
@@ -61,6 +63,13 @@ final class MitteilungenModell {
                     }
                 }
             })
+        // Herz an meiner Story → „… gefällt deine Story“ (Ferdinand 16.12.): laufende eigene Stories, darin v mit lk
+        let lk = seit("stlk")
+        horcher.append(db.collection("stories").document(uid).collection("items")
+            .whereField("exp", isGreaterThan: Timestamp(date: Date()))
+            .addSnapshotListener { [weak self] s, _ in
+                MainActor.assumeIsolated { self?.eigeneStories(s?.documents.map(\.documentID) ?? [], seit: lk) }
+            })
         let an = seit("an-in", zurueck: 21 * 86_400_000)
         horcher.append(db.collection("planIn").document(uid).collection("items").addSnapshotListener { [weak self] s, _ in
             MainActor.assumeIsolated {
@@ -86,6 +95,8 @@ final class MitteilungenModell {
     func stoppen() {
         horcher.forEach { $0.remove() }
         horcher = []
+        storyHorcher.values.forEach { $0.remove() }
+        storyHorcher = [:]
         reiseHorcher.values.flatMap { $0 }.forEach { $0.remove() }
         reiseHorcher = [:]
         gemeinsame = [:]
@@ -97,7 +108,28 @@ final class MitteilungenModell {
 
     deinit {
         horcher.forEach { $0.remove() }
+        storyHorcher.values.forEach { $0.remove() }
         reiseHorcher.values.flatMap { $0 }.forEach { $0.remove() }
+    }
+
+    private func eigeneStories(_ ids: [String], seit: Double) {
+        guard !uid.isEmpty else { return }
+        for (id, h) in storyHorcher where !ids.contains(id) { h.remove(); storyHorcher[id] = nil }
+        let ich = uid
+        for id in ids where storyHorcher[id] == nil {
+            storyHorcher[id] = Firestore.firestore().collection("stories").document(ich).collection("items").document(id)
+                .collection("v").whereField("lk", isEqualTo: true)
+                .addSnapshotListener { [weak self] s, _ in
+                    MainActor.assumeIsolated {
+                        for ch in s?.documentChanges ?? [] where ch.type != .removed {
+                            let v = JSONWert(beliebig: ch.document.data())
+                            let von = ch.document.documentID
+                            guard von != ich, (v["at"]?.zahl ?? 0) > seit else { continue }
+                            self?.neu(MitteilungText.storyHerz(sid: id, von: von, felder: v.objekt ?? [:]))
+                        }
+                    }
+                }
+        }
     }
 
     // MARK: Reisen (Kommentare in gemeinsamen Reisen, neue Mitreisende)

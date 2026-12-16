@@ -4,7 +4,7 @@ import { doc, setDoc, updateDoc, arrayUnion, arrayRemove, deleteField, getDoc } 
 const env = await initializeTestEnvironment({projectId:"demo-rp", firestore:{rules:fs.readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"), host:"127.0.0.1", port:8085}});
 const base = {owner:"own", members:["own","adm","adm2","mem","vw"], viewers:["vw"], admins:["adm","adm2"], memberEmails:{}, invites:["x@t.de","y@t.de"], viewInvites:["y@t.de"], json:"{}", name:"T"};
 const reset = async () => { await env.withSecurityRulesDisabled(async c => { await setDoc(doc(c.firestore(), "trips/t1"), base); }); };
-const db = (u) => env.authenticatedContext(u, {email:u+"@t.de"}).firestore();
+const db = (u) => env.authenticatedContext(u, {email:u+"@t.de", email_verified:true}).firestore();
 const R = []; const chk = async (name, p, ok) => { await reset(); try { await (ok ? assertSucceeds(p()) : assertFails(p())); R.push("✓ "+name); } catch(e){ R.push("✗ "+name+" "+e.message.slice(0,120)); } };
 const T = (u) => doc(db(u), "trips/t1");
 await chk("Admin entfernt normale Person", () => updateDoc(T("adm"), {members:arrayRemove("mem"), "memberEmails.mem":deleteField()}), true);
@@ -28,5 +28,5 @@ await chk("Normale/r verlässt Reise", () => updateDoc(T("mem"), {members:arrayR
 await chk("Beobachter verlässt Reise", () => updateDoc(T("vw"), {members:arrayRemove("vw"), viewers:arrayRemove("vw"), "memberEmails.vw":deleteField()}), true);
 await chk("Beobachter lädt ein (verboten)", () => updateDoc(T("vw"), {invites:arrayUnion("n@t.de"), viewInvites:arrayUnion("n@t.de")}), false);
 await chk("Besitzer entfernt Admin", () => updateDoc(T("own"), {members:arrayRemove("adm"), admins:arrayRemove("adm")}), true);
-await chk("Eingeladene/r nimmt an", () => updateDoc(doc(env.authenticatedContext("xx", {email:"x@t.de"}).firestore(), "trips/t1"), {members:arrayUnion("xx"), invites:arrayRemove("x@t.de"), "memberEmails.xx":"x@t.de"}), true);
+await chk("Eingeladene/r nimmt an", () => updateDoc(doc(env.authenticatedContext("xx", {email:"x@t.de", email_verified:true}).firestore(), "trips/t1"), {members:arrayUnion("xx"), invites:arrayRemove("x@t.de"), "memberEmails.xx":"x@t.de"}), true);
 console.log(R.join("\n")); await env.cleanup();

@@ -942,7 +942,12 @@ function chGrpCreate(){ chGrpKeep(); if(!CHGN || !fbDb || !acct.user) return; va
   var nm = CHGN.n.trim().slice(0, 60), doc = {grp:true, name:nm, members:members, admin:me, names:names, at:now, last:{t:"Gruppe erstellt", from:me, at:now, place:"", ph:false}};
   CHGN = null; closeCatPop();
   var cref = fbDb.collection("chats").doc(cid);
-  cref.set(doc).then(function(){ return cref.collection("msgs").doc().set({from:me, t:"", at:now, sys:{k:"new", n:nm || "Gruppe"}}); }).then(function(){
+  // Regeln (24): Anlegen nur mit ich + 2 Freunden (je Schreibvorgang höchstens 10 Nachschlagungen); die übrigen nacheinander einzeln hinzufügen
+  var first = {}, n0 = {}; Object.keys(doc).forEach(function(k){ first[k] = doc[k]; });
+  first.members = members.slice(0, 3); first.members.forEach(function(u){ n0[u] = names[u]; }); first.names = n0;
+  var p = cref.set(first);
+  members.slice(3).forEach(function(u, i){ p = p.then(function(){ var up = {members:members.slice(0, i+4)}; up["names."+u] = names[u]; return cref.update(up); }); });
+  p.then(function(){ return cref.collection("msgs").doc().set({from:me, t:"", at:now, sys:{k:"new", n:nm || "Gruppe"}}); }).then(function(){
     var c = Object.assign({id:cid}, doc); if(!CH.byId[cid]){ CH.byId[cid] = c; CH.list.unshift(c); }
     CHMC[cid] = CHMC[cid] || []; chNewOn = false; chNewQ = ""; openChPage(cid); },
     function(e){ toast("Gruppe nicht erstellt: "+((e && e.code)==="permission-denied" ? "Firestore-Regeln für Gruppen fehlen noch" : (e && e.message) || ""), false); }); }

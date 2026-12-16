@@ -11239,6 +11239,21 @@ const CHMOCK = `window.__sent = []; window.__upd = []; window.__sets = []; windo
         onSnapshot:function(cb){ if(n!=="msgs") return function(){}; window.__snap = function(){ cb(qs(ql(q))); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }; return top; }};
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}, {uid:"u3", name:"Clara"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; CHPROF.u3 = {name:"Clara"};
     CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;`;
+await test("Chat: Gruppe mit 3 Freunden – erst mit 2 anlegen, dann einzeln hinzufügen (Regeln 24)", async () => {
+  await seed();
+  await rp(`window.__M = []; ${CHMOCK} openChPage(); true`);
+  await page.waitForTimeout(200);
+  await rp(`chGrpNew(); true`); await page.waitForTimeout(200);
+  for(const u of ["u1", "u2", "u3"]){ await page.tap(`#catPop [data-act=chgrppick][data-uid="${u}"]`); await page.waitForTimeout(80); }
+  await page.tap("#catPop [data-act=chgrpmk]");
+  await page.waitForFunction(() => window.__rp(`!!chOpen && chIsGrp(chOpen)`), null, {timeout:4000});
+  const G = JSON.parse(await rp(`JSON.stringify(__sets.filter(function(d){ return d.grp; })[0])`));
+  ok(G && G.members.join()==="u_me,u1,u2" && Object.keys(G.names).sort().join()==="u1,u2,u_me", "Anlegen nicht mit genau 2 Freunden: "+JSON.stringify(G));
+  const U = JSON.parse(await rp(`JSON.stringify(__upd.filter(function(u){ return /^g/.test(u[0]); }))`));
+  ok(U.length===1 && U[0][1].members.join()==="u_me,u1,u2,u3" && U[0][1]["names.u3"]==="Clara", "Dritter Freund nicht einzeln hinzugefügt: "+JSON.stringify(U));
+  ok(await rp(`CH.byId[chOpen].members.length===4 && document.querySelector("#chView .ch-head").textContent.includes("4 Mitglieder")`), "Gruppe zeigt nicht 4 Mitglieder");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Chat: Tag teilen – Tagesplan als Karte schicken, Empfänger übernimmt ihn auf einen eigenen Tag", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} true`);

@@ -78,7 +78,6 @@ struct ProfilSeite: View {
                     .padding(.top, 14)
                     HighlightsLeiste(uid: uid, ich: uid, freund: true, reisen: reisen.reisen)
                         .padding(.top, 14)
-                    AnkuendigungsKreise(uid: uid, ich: uid) // Teilen-Thread: eigene Ankündigungen mit neuen Tipps
                     ProfilReiterLeiste(reiter: $reiter)
                         .padding(.horizontal, -16)
                         .padding(.top, 12)
