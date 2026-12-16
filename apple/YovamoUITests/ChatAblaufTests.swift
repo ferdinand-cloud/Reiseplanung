@@ -1,0 +1,212 @@
+import XCTest
+
+/// Oberflächentests für Abläufe, die Ferdinand am iPhone gemeldet hat (16.12.2026): Zurückwischen aus dem Chat
+/// (auch aus archivierten), fixierte Chats öffnen. Start mit Beispieldaten ohne Firebase: `-vorschau chat-ablauf`.
+/// Läuft in der Action „iPhone-App“ (xcodebuild test) – rot = Ablauf kaputt, nicht in main.
+final class ChatAblaufTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    /// App mit Beispieldaten starten (jeder Test zuerst)
+    @MainActor private func starten() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-ablauf"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 10), "Chat-Übersicht erscheint nicht")
+    }
+
+    /// Bild für den Zweig ablauf-bilder-<zweig> (Action „iPhone-App“)
+    @MainActor private func bild(_ name: String) {
+        let a = XCTAttachment(screenshot: app.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    /// Eingabefeld des Chats (mehrzeiliges TextField = Textansicht); gezielte Abfrage statt „alle Elemente“ (Zeitüberschreitung)
+    @MainActor private var eingabe: XCUIElement { app.descendants(matching: .any).matching(identifier: "chat-eingabe").firstMatch }
+
+    /// Zurückwischen vom linken Rand (wie der Daumen am iPhone)
+    @MainActor private func randWischen() {
+        let von = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.55))
+        let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.55))
+        von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .fast, thenHoldForDuration: 0)
+    }
+
+    /// Wischen aus der Mitte (iOS 26: Zurück geht von überall, wo keine eigene Geste liegt).
+    /// Auf einer Nachricht heißt Wischen nach rechts „Antworten“ (wie WhatsApp) – darum auf der Datumszeile oben.
+    @MainActor private func mitteWischen() {
+        // wie ein Daumen: kurz aufsetzen, schnell und weit nach rechts (langsame, kurze Züge erkennt iOS als Scrollen)
+        let von = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.165))
+        let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.165))
+        von.press(forDuration: 0.01, thenDragTo: bis, withVelocity: XCUIGestureVelocity(2500), thenHoldForDuration: 0)
+    }
+
+    @MainActor private func zeile(_ name: String) -> XCUIElement {
+        let t = app.staticTexts[name].firstMatch
+        return t.waitForExistence(timeout: 2) ? t : app.buttons[name].firstMatch
+    }
+
+    /// nach dem Zurück: Ziel-Seite steht, kein Chat mehr offen – auch nicht nach einer Weile (Doppelt-Öffnen)
+    @MainActor private func pruefeZurueck(auf titel: String, _ was: String) {
+        let ok = app.navigationBars[titel].waitForExistence(timeout: 4)
+        bild("zurueck " + was)
+        XCTAssertTrue(ok, "\(was): nicht zurück auf „\(titel)“")
+        XCTAssertTrue(app.navigationBars[titel].waitForExistence(timeout: 4), "\(was): nicht zurück auf „\(titel)“")
+        sleep(2)
+        XCTAssertFalse(eingabe.exists, "\(was): nach dem Zurück ist wieder ein Chat offen")
+        XCTAssertTrue(app.navigationBars[titel].exists, "\(was): „\(titel)“ nicht mehr sichtbar")
+    }
+
+    @MainActor private func oeffne(_ name: String) {
+        XCTAssertTrue(zeile(name).waitForExistence(timeout: 4), "Zeile „\(name)“ fehlt")
+        zeile(name).tap()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 5), "Chat „\(name)“ öffnet nicht")
+        sleep(1)   // Einfahren abwarten, sonst trifft das Wischen die laufende Bewegung
+    }
+
+    @MainActor func testChatRandWischenZurUebersicht() {
+        starten()
+        oeffne("anna")
+        randWischen()
+        pruefeZurueck(auf: "Chats", "Chat anna, Randwischen")
+    }
+
+    @MainActor func testChatMitteWischenZurUebersicht() {
+        starten()
+        oeffne("anna")
+        mitteWischen()
+        pruefeZurueck(auf: "Chats", "Chat anna, Wischen aus der Mitte")
+    }
+
+    @MainActor func testChatZurueckKnopf() {
+        starten()
+        oeffne("anna")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        pruefeZurueck(auf: "Chats", "Chat anna, Zurück-Knopf")
+    }
+
+    @MainActor func testArchivierterChatRandWischen() {
+        starten()
+        oeffne("Archiviert", nurListe: true)
+        oeffne("Clara")
+        randWischen()
+        pruefeZurueck(auf: "Archiviert", "Archivierter Chat, Randwischen")
+        randWischen()
+        XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 4), "Archiv: nicht zurück zur Übersicht")
+        sleep(1)
+        XCTAssertFalse(app.navigationBars["Archiviert"].exists, "Archiv erscheint nach dem Zurück wieder")
+    }
+
+    /// Im Chat ist die Leiste unten weg (Web: Vollbild ohne Leiste, `ohneLeiste()`)
+    @MainActor func testChatOhneLeiste() {
+        starten()
+        oeffne("anna")
+        sleep(1)
+        bild("chat-ohne-leiste")
+        let leiste = app.tabBars.buttons["Profil"]
+        XCTAssertFalse(leiste.exists && leiste.isHittable, "Im Chat ist die Leiste unten sichtbar")
+    }
+
+    /// Archiv öffnen und gleich zurückwischen (ohne Chat): darf nur EINMAL auf dem Pfad liegen
+    @MainActor func testArchivZurueck() {
+        starten()
+        oeffne("Archiviert", nurListe: true)
+        bild("archiv-0-offen")
+        randWischen()
+        XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 4), "Archiv: Zurück führt nicht zur Übersicht")
+        sleep(1)
+        bild("archiv-1-zurueck")
+        XCTAssertFalse(app.navigationBars["Archiviert"].exists, "Archiv lag doppelt auf dem Pfad")
+    }
+
+    @MainActor func testArchivierterChatMitteWischen() {
+        starten()
+        oeffne("Archiviert", nurListe: true)
+        oeffne("Clara")
+        mitteWischen()
+        pruefeZurueck(auf: "Archiviert", "Archivierter Chat, Wischen aus der Mitte")
+    }
+
+    @MainActor func testFixierteChatsOeffnenDenGetipptenUndZurueck() {
+        starten()
+        // zwei fixierte Kreise: Tipp auf den ersten öffnet genau ihn (nicht den letzten), Zurück führt in die Übersicht
+        oeffne("Lissabon 2027")
+        XCTAssertTrue(app.navigationBars.staticTexts["Lissabon 2027"].exists || app.staticTexts["Lissabon 2027"].exists)
+        randWischen()
+        pruefeZurueck(auf: "Chats", "Fixierter Chat Lissabon")
+        oeffne("Ludwig")
+        randWischen()
+        pruefeZurueck(auf: "Chats", "Fixierter Chat Ludwig")
+    }
+
+    @MainActor private func oeffne(_ name: String, nurListe: Bool) {
+        XCTAssertTrue(zeile(name).waitForExistence(timeout: 4), "Zeile „\(name)“ fehlt")
+        zeile(name).tap()
+        XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 4), "„\(name)“ öffnet nicht")
+    }
+
+    /// Bilder der Menüs zum Vergleich mit der Web-App (kein Prüfpunkt außer „erscheint“)
+    @MainActor func testMenueBilder() {
+        starten()
+        bild("menue-0-uebersicht")
+        // ⋯ oben links
+        app.navigationBars["Chats"].buttons.element(boundBy: 0).tap()
+        sleep(1); bild("menue-1-punkte")
+        app.tap()   // schließen
+        sleep(1)
+        // Zeile halten: Vorschau + Menü
+        zeile("anna").press(forDuration: 1.2)
+        sleep(1); bild("menue-2-zeile-halten")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        sleep(1)
+        // Wischen nach links: Archivieren / Mehr
+        zeile("anna").swipeLeft()
+        sleep(1); bild("menue-3-wischen-links")
+        if app.buttons["Mehr"].exists { app.buttons["Mehr"].tap(); sleep(1); bild("menue-4-mehr") }
+    }
+
+    @MainActor func testNachrichtHaltenBild() {
+        starten()
+        oeffne("anna")
+        sleep(1); bild("chat-0-verlauf")
+        let m = app.staticTexts["Samstag passt perfekt"].firstMatch
+        if m.waitForExistence(timeout: 3) { m.press(forDuration: 1.0); sleep(1); bild("chat-1-nachricht-halten") }
+    }
+
+    /// Halten + Ziehen sortiert die fixierten Kreise um (Web chFd*, FixierteReihe.swift)
+    @MainActor func testFixierteUmsortieren() {
+        starten()
+        let a = app.descendants(matching: .any)["fixiert-g_lissabon"].firstMatch
+        let b = app.descendants(matching: .any)["fixiert-u2_u_me"].firstMatch
+        XCTAssertTrue(a.waitForExistence(timeout: 4) && b.exists, "fixierte Kreise fehlen")
+        let links = a.frame.minX < b.frame.minX ? a : b
+        let rechts = links == a ? b : a
+        let linksId = links.identifier
+        bild("fixiert-0-vorher")
+        // wie ein Finger: halten, bis der Kreis abhebt, langsam über den rechten Kreis hinaus ziehen, kurz halten, loslassen
+        let start = links.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        let ziel = rechts.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).withOffset(CGVector(dx: 30, dy: 0))
+        start.press(forDuration: 1.0, thenDragTo: ziel, withVelocity: XCUIGestureVelocity(40), thenHoldForDuration: 1.2)
+        sleep(2)
+        bild("fixiert-1-nachher")
+        let l2 = app.descendants(matching: .any)[linksId].firstMatch
+        let r2 = app.descendants(matching: .any)[rechts.identifier].firstMatch
+        let p = app.descendants(matching: .any)["fixiert-protokoll"].firstMatch
+        let schritte = p.exists ? p.label : "(kein Protokoll)"
+        XCTAssertGreaterThan(l2.frame.minX, r2.frame.minX, "Umsortieren per Halten + Ziehen hat nicht gewirkt – Schritte: \(schritte)")
+    }
+
+    /// Halten auf einen fixierten Kreis zeigt Vorschau und Menü (nicht die ganze Zeile)
+    @MainActor func testFixiertHalten() {
+        starten()
+        let a = app.descendants(matching: .any)["fixiert-g_lissabon"].firstMatch
+        XCTAssertTrue(a.waitForExistence(timeout: 4))
+        a.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Lösen"].waitForExistence(timeout: 3), "Halten-Menü erscheint nicht")
+        bild("fixiert-2-halten")
+    }
+}

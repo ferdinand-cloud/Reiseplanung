@@ -170,6 +170,9 @@ struct GespraechAnsicht: View {
         }
         .environment(\.chatReisen, reisen.filter { $0.mitglieder.contains(modell.ich) && !$0.beobachter.contains(modell.ich) })
         .scrollDismissesKeyboard(.interactively)
+        .overlay(alignment: .topTrailing) {
+            if let c, c.gruppe { TaviHinweisBlase(kontext: .chat(modell.titel(c, reisen: reisen))) }
+        }
         .ohneLeiste()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -184,7 +187,8 @@ struct GespraechAnsicht: View {
             // Tavi „nur für dich“ im Kopf von Gruppen- und Reisechat (tvKn("chat") in chHead, Web 28-tavi-bereiche.js)
             if let c, c.gruppe {
                 ToolbarItem(placement: .topBarTrailing) {
-                    TaviKnopf(kontext: .chat(modell.titel(c, reisen: reisen)))
+                    // ohne Popover am Knopf (iOS 26 verankert es falsch und sperrt Zurück, FALLEN 4); Blase als Overlay unten
+                    TaviKnopf(kontext: .chat(modell.titel(c, reisen: reisen)), mitBlase: false)
                 }
             }
         }
@@ -282,7 +286,12 @@ struct GespraechAnsicht: View {
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2))
-                uhr = Date()
+                // nur solange jemand tippt (bis 9 s danach, damit „schreibt …“ wieder verschwindet) – sonst baute der
+                // ganze Chat alle 2 s neu auf, auch beim Scrollen (Ferdinand 16.12.: „Übergänge nicht flüssig“)
+                let jetzt = ChatLogik.jetztMs()
+                if let c = modell.chat(cid), c.tippt.contains(where: { $0.key != modell.ich && $0.value > 0 && jetzt - $0.value < 9000 }) {
+                    uhr = Date()
+                }
             }
         }
         .blockierenFrage($blockZiel)
@@ -579,6 +588,7 @@ struct GespraechAnsicht: View {
                     .disabled(sendet)
                     .accessibilityLabel("Anhängen")
                     TextField(fotos.isEmpty ? "Nachricht" : "Bildunterschrift", text: $text, axis: .vertical)
+                        .accessibilityIdentifier("chat-eingabe")
                         .lineLimit(1...6)
                         .focused($fokus)
                         .padding(.horizontal, 16)

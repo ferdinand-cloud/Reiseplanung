@@ -182,6 +182,8 @@ struct TagWahlMenue: View {
         }
         .padding(.horizontal, 12)
         .frame(height: 52)
+        // vergangene Tage blass wie Web (dp-row.past)
+        .opacity(t.schluessel < heuteSchluessel() && t.schluessel != gewaehlt ? 0.55 : 1)
         .contentShape(Rectangle())
     }
 
@@ -317,10 +319,12 @@ struct TagesLinie: View {
             if stopps.count > ab + zeigen.count { blaettern("+\(stopps.count - ab - zeigen.count)", hoch: false) }
             if !unterwegs {
                 Button(action: hinzufuegen) {
+                    // Web kv-add: „+“ im hellgrauen Kreis wie die Tageskreise
                     Image(systemName: "plus")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Farbe.leise)
                         .frame(width: 30, height: 30)
+                        .background(Farbe.feld, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Ort hinzufügen")
@@ -403,6 +407,8 @@ struct KompakterPlan: View {
     @AppStorage("karte.routeAus") private var routeAus = ""
     /// Wege zwischen den Orten im Plan ausgeblendet (Web legsList, rp-legs)
     @AppStorage("karte.wegeAus") private var wegeAus = false
+    /// Auge je Etappe (Web legHid, nur dieses Gerät)
+    @AppStorage(EtappenAus.speicher) private var etappenAus = ""
 
     /// Umsortieren und Entfernen nur beim Planen der eigenen Reise (Web kvBase + kvCanPlan)
     private var kannAendern: Bool { !unterwegs && !beobachter && modell?.darfSchreiben == true }
@@ -449,7 +455,7 @@ struct KompakterPlan: View {
                     .frame(width: 30, height: 30).background(Farbe.feld, in: Circle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Schließen")
+            .accessibilityLabel("Plan schließen")
         }
     }
 
@@ -635,9 +641,10 @@ struct KompakterPlan: View {
 
     private var kurzDatum: String {
         guard let d = tag.datum else { return "Tag \(tag.nummer)" }
-        let stil = Date.FormatStyle(date: .omitted, time: .omitted, locale: Locale(identifier: "de_DE"),
-                                    timeZone: TimeZone(identifier: "UTC")!).weekday(.abbreviated).day().month(.abbreviated)
-        return d.formatted(stil)
+        // Web kvPlanRender: „So 13. Dez“ (Wochentag ohne Punkt, Monat dreibuchstabig)
+        let stil = Date.FormatStyle(date: .omitted, time: .omitted, locale: Locale(identifier: "de_DE"), timeZone: TimeZone(identifier: "UTC")!)
+        let w = d.formatted(stil.weekday(.abbreviated)).replacingOccurrences(of: ".", with: "")
+        return "\(w) \(d.formatted(stil.day())). \(d.formatted(stil.month(.wide)).prefix(3))"
     }
 
     @ViewBuilder private func etappe(von a: Ort, nach b: Ort) -> some View {
@@ -668,6 +675,7 @@ struct KompakterPlan: View {
                     .background(Farbe.feld, in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Etappe \(art.name), \(zeit)")
                 if offen == key {
                     HStack(spacing: 6) {
                         ForEach(Wegart.umschalter, id: \.self) { x in
@@ -687,6 +695,9 @@ struct KompakterPlan: View {
                             .buttonStyle(.plain)
                         }
                     }
+                    etappenKnoepfe(von: a, nach: b, art: art, weg: w)
+                    // Web Tagesplan bikeRoute: Rad holen/abgeben an Leihrad-Stationen
+                    if art == .rad { LeihradEtappe(reise: reise, von: a, nach: b).padding(.top, 2) }
                 }
             }
             .padding(.leading, 36)
@@ -699,6 +710,55 @@ struct KompakterPlan: View {
                     .clipped()
             }
         }
+    }
+
+    /// Wegpunkte (Web viaBtn), Auge (legvis) und Vorschläge auf dem Weg (sugBtn, nur zu Fuß) unter dem Umschalter
+    @ViewBuilder private func etappenKnoepfe(von a: Ort, nach b: Ort, art: Wegart, weg w: KartenWeg?) -> some View {
+        let s = EtappenAus.schluessel(tag: tag.schluessel, nach: b.id)
+        let aus = KartenFilter.menge(etappenAus).contains(s)
+        let n = w?.wegpunkte.count ?? 0
+        HStack(spacing: 6) {
+            if kannAendern, art != .oepnv, art != .faehre {
+                kleinerKnopf(symbol: "point.topleft.down.to.point.bottomright.curvepath", text: n > 0 ? "\(n)" : nil, an: n > 0,
+                             label: n > 0 ? "Wegpunkte setzen, \(n) gesetzt" : "Wegpunkte setzen") {
+                    WegpunkteWahl.shared.etappe = .init(tag: tag.schluessel, von: a, nach: b, art: art)
+                    schliessen()
+                }
+            }
+            if kannAendern, art == .fuss {
+                let z = vorschlagZahl(w)
+                kleinerKnopf(symbol: "star", text: z > 0 ? (z > 9 ? "9+" : "\(z)") : nil, an: false,
+                             label: z > 0 ? "Vorschläge auf diesem Weg: \(z) in der Nähe" : "Vorschläge auf diesem Weg") {
+                    if let w { WegVorschlaegeWahl.shared.weg = .init(tag: tag.schluessel, weg: w) }
+                }
+            }
+            kleinerKnopf(symbol: aus ? "eye.slash" : "eye", text: nil, an: false,
+                         label: aus ? "Etappe auf der Karte einblenden" : "Etappe auf der Karte ausblenden") {
+                var m = KartenFilter.menge(etappenAus)
+                if aus { m.remove(s) } else { m.insert(s) }
+                etappenAus = KartenFilter.text(m)
+            }
+        }
+    }
+
+    private func vorschlagZahl(_ w: KartenWeg?) -> Int {
+        guard let w else { return 0 }
+        return WegVorschlaege.gemerkt(reise, weg: w).filter { !$0.inReise }.count
+    }
+
+    private func kleinerKnopf(symbol: String, text: String?, an: Bool, label: String, aktion: @escaping () -> Void) -> some View {
+        Button(action: aktion) {
+            HStack(spacing: 3) {
+                Image(systemName: symbol).font(.system(size: 12))
+                if let text { Text(text).font(.system(size: 12, weight: .semibold)).monospacedDigit() }
+            }
+            .foregroundStyle(an ? Farbe.akzent : Farbe.leise)
+            .padding(.horizontal, 9)
+            .frame(height: 28)
+            .background(Farbe.feld, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     static func abstand(_ a: Ort, _ b: Ort) -> Double {
@@ -852,8 +912,10 @@ struct KartenBereich: View {
                     KartenSuche(seite: seite)
                 case .gemerkt:
                     if let r = seite.reiseModell.reise {
-                        GemerktListe(reise: r, tag: seite.aktuellerTag, gewaehlt: { o in seite.zeigen(o) }, tagOeffnen: { k in seite.tagZeigen(k) })
+                        GemerktListe(reise: r, tag: seite.aktuellerTag, gewaehlt: { o in seite.zeigen(o) }, tagOeffnen: { k in seite.tagZeigen(k) },
+                                     startBezirk: seite.gemerktBezirkBindung.wrappedValue)
                             .environment(seite.reiseModell)
+                            .onDisappear { seite.gemerktBezirkBindung.wrappedValue = nil }
                     }
                 case .plan:
                     if let r = seite.reiseModell.reise {
@@ -873,7 +935,7 @@ struct KartenBereich: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
-        .bereich(karteFrei: true)
+        .bereich(karteFrei: true, hoehe: seite.bereichHoeheBindung)
     }
 
     private var auswahl: some View {
@@ -990,17 +1052,17 @@ struct KartenEbenenBlatt: View {
                     .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
                     Text("Auf der Karte").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Farbe.leise)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: 3), spacing: 16) {
-                        mitAuswahl(schalter("tram", "ÖPNV", $oepnv), titel: "Verkehrsmittel", liste: $oepnvAus,
+                        mitAuswahl(oepnvKnopf, titel: "Verkehrsmittel", liste: $oepnvAus,
                                    eintraege: LinienkarteEbene.arten.map { ($0.1.joined(separator: "+"), $0.0, "tram") },
                                    weitere: oepnvLinien, zusatz: ("Leihrad", "bicycle", $leihrad), knopfTitel: "ÖPNV")
                         mitAuswahl(schalter("bookmark", "Gemerkt", $gemerkt), titel: "Kategorien", liste: $gemerktAus,
                                    eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) }, knopfTitel: "Gemerkt",
-                                   anzahl: Dictionary(grouping: reise?.gemerkt ?? [], by: \.kategorie).mapValues(\.count))
+                                   anzahl: Dictionary(grouping: reise?.gemerkt ?? [], by: \.kategorie).mapValues(\.count), sichtbar: gemerkt)
                         schalter("checkmark", "Besucht & Fotospots", $besucht)
                         schalter("mappin", "Alle Orte der Reise", $alleOrte)
                         mitAuswahl(schalter("fork.knife", "Cafés, Lokale & Sehenswertes", $orte), titel: "Kategorien", liste: $orteAus,
                                    eintraege: OrteEbene.gruppen.map { ($0.0, OrteEbene.namen[$0.0] ?? $0.0, OrteEbene.symbol($0.0)) },
-                                   knopfTitel: "Cafés, Lokale & Sehenswertes")
+                                   knopfTitel: "Cafés, Lokale & Sehenswertes", sichtbar: orte)
                         schalter("map", "Bezirke", $bezirke)
                     }
                     if reise != nil { bezirkHervorheben }
@@ -1117,9 +1179,10 @@ struct KartenEbenenBlatt: View {
     private func mitAuswahl(_ knopf: some View, titel: String, liste: Binding<String>, eintraege: [(String, String, String)],
                             weitere: (String, [(String, String, String)])? = nil,
                             zusatz: (String, String, Binding<Bool>)? = nil, knopfTitel: String, hinweis: String? = nil,
-                            anzahl: [String: Int] = [:]) -> some View {
+                            anzahl: [String: Int] = [:], sichtbar: Bool = true) -> some View {
         let aus = KartenFilter.menge(liste.wrappedValue)
-        return knopf.overlay(alignment: .top) {
+        // ⌄ nur, wenn die Ebene an ist (Web k2LayKbs: Gemerkt/Cafés nur eingeschaltet, ÖPNV immer)
+        return knopf.overlay(alignment: .top) { if sichtbar {
             // ⌄ öffnet wie Web (lfOpen) einen zweiten Bereich von unten statt eines Apple-Menüs (Abgleich 16.12.)
             Button {
                 let farben = Dictionary((steuerung?.linienImBild ?? []).map { ($0.schluessel, $0.farbe) }, uniquingKeysWith: { a, _ in a })
@@ -1144,6 +1207,19 @@ struct KartenEbenenBlatt: View {
             .buttonStyle(.plain)
             .accessibilityLabel("\(titel) auswählen")
             .offset(x: 24, y: 30)   // unten rechts am runden Knopf (52 pt)
+        } }
+    }
+
+    /// ÖPNV-Knopf mit „2 von 7“, wenn nur ein Teil der Verkehrsmittel an ist (Web lTrN)
+    private var oepnvKnopf: some View {
+        let arten = LinienkarteEbene.arten.map { $0.1.joined(separator: "+") }
+        let aus = KartenFilter.menge(oepnvAus)
+        let an = arten.filter { !aus.contains($0) }.count
+        return VStack(spacing: 1) {
+            schalter("tram", "ÖPNV", $oepnv)
+            if oepnv && an > 0 && an < arten.count {
+                Text("\(an) von \(arten.count)").font(.system(size: 11.5)).foregroundStyle(Farbe.leise).monospacedDigit()
+            }
         }
     }
 

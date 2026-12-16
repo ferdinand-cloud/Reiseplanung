@@ -14,6 +14,8 @@ struct ChatSeite: View {
     /// Auswählen über das ⋯-Menü (Ferdinand 14.12.2026, Vorschlag A)
     @State private var auswahl = false
     @State private var gewaehlt = Set<String>()
+    /// erneutes Antippen des Reiters „Chats“ (Haupt-Thread): Suche und Auswahl schließen (Stapel nimmt Apple selbst zurück)
+    @Environment(\.reiterNochmal) private var reiterNochmal
 
     var body: some View {
         NavigationStack(path: $pfad) {
@@ -24,7 +26,9 @@ struct ChatSeite: View {
                 .navigationBarTitleDisplayMode(.large)
                 // Suche oben unter dem Titel wie die Web-App (iOS 26 legt sie sonst unten in die Leiste)
                 .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen")
-                .toolbar(auswahl ? .hidden : .visible, for: .tabBar)
+                // .automatic statt .visible: ein festes .visible auf der Übersicht holte die Leiste auch in den
+                // geöffneten Chat zurück (Oberflächentest testChatOhneLeiste, 16.12.2026)
+                .toolbar(auswahl ? .hidden : .automatic, for: .tabBar)
                 .safeAreaBar(edge: .bottom) {
                     if auswahl {
                         ChatAuswahlLeiste(modell: modell, gewaehlt: gewaehlt) { auswahlEnde() }
@@ -87,6 +91,9 @@ struct ChatSeite: View {
             modell.starten(uid: uid)
             Sicherheit.shared.starten(uid: uid)
         }
+        .onChange(of: reiterNochmal) {
+            withAnimation(.smooth(duration: 0.3)) { suche = ""; auswahl = false; gewaehlt = [] }
+        }
         .onlineHerzschlag(uid: uid)
         // Online-Punkt: Partner der sichtbaren Zweier-Chats beobachten
         .onChange(of: modell.chats.filter { !$0.gruppe }.map { $0.partner(ich: uid) }, initial: true) { _, neu in
@@ -126,9 +133,10 @@ struct ChatListe: View {
     @State private var loeschenFrage: Chat?
     @State private var leerenFrage: Chat?
     @State private var mehr: Chat?
-    @State private var infoZiel: String?
+    @Environment(\.chatOeffnen) private var oeffnen
     /// Filter-Kapseln unter der Suche (Vorschlag 3, Ferdinand 14.12.2026)
     @State private var filter: ChatLogik.Filter = .alle
+    @Environment(\.reiterNochmal) private var reiterNochmal
 
     var body: some View {
         let l = modell.liste
@@ -142,7 +150,51 @@ struct ChatListe: View {
                 ContentUnavailableView("Noch keine Chats", systemImage: "bubble.left.and.bubble.right",
                                        description: Text("Chatten kannst du mit Freunden. Oben rechts startest du einen neuen Chat oder eine Gruppe."))
             } else {
-                List(selection: gewaehlt) {
+                // Auswahl-Bindung nur im Auswahlmodus: List(selection:) mit Wert-Links schob die Zeile „Archiviert“
+                // doppelt auf den Pfad (Oberflächentest 16.12.2026: Zurück aus dem Archiv zeigte wieder das Archiv)
+                Group {
+                    if auswahl { List(selection: gewaehlt) { listenInhalt(l, q) } } else { List { listenInhalt(l, q) } }
+                }
+                .listStyle(.plain)
+                .environment(\.editMode, .constant(auswahl ? .active : .inactive))
+                // keine Pfeile rechts in den Zeilen (Web-App zeigt keine)
+                .navigationLinkIndicatorVisibility(.hidden)
+                .refreshable { await modell.neuLaden() }
+                .leisteScrollen()
+            }
+        }
+        // Reiter „Chats“ erneut antippen: Filter zurück auf „Alle“
+        .onChange(of: reiterNochmal) { withAnimation(.smooth(duration: 0.3)) { filter = .alle } }
+        .sheet(item: $mehr) { c in
+            ChatMehrBlatt(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen)) { wahl in
+                mehr = nil
+                switch wahl {
+                // als Wert auf den Pfad (vorher navigationDestination(item:): Ansichts-Ziele neben dem Pfad lassen SwiftUI
+                // beim nächsten Wert-Push alles neu schieben, 16.12.2026)
+                case .info: oeffnen?(.info(c.id))
+                case .leeren: leerenFrage = c
+                case .loeschen: loeschenFrage = c
+                }
+            }
+        }
+        .confirmationDialog("Chat leeren?", isPresented: Binding(get: { leerenFrage != nil }, set: { if !$0 { leerenFrage = nil } }),
+                            titleVisibility: .visible, presenting: leerenFrage) { c in
+            Button("Leeren", role: .destructive) { modell.leeren(c, loeschen: false) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { _ in
+            Text("Alle bisherigen Nachrichten verschwinden nur für dich. Neue Nachrichten siehst du wie gewohnt.")
+        }
+        .confirmationDialog("Chat löschen?", isPresented: Binding(get: { loeschenFrage != nil }, set: { if !$0 { loeschenFrage = nil } }),
+                            titleVisibility: .visible, presenting: loeschenFrage) { c in
+            Button("Löschen", role: .destructive) { modell.leeren(c, loeschen: true) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { _ in
+            Text("Der Chat verschwindet aus deiner Liste, alle Nachrichten nur für dich. Schreibt jemand neu, taucht er wieder auf.")
+        }
+    }
+
+    /// Inhalt der Liste (eigene Funktion, damit die Liste nur beim Auswählen eine Auswahl-Bindung hat)
+    @ViewBuilder private func listenInhalt(_ l: ChatLogik.Liste, _ q: String) -> some View {
                     if auswahl {
                         ForEach(l.fixiert + l.haupt) { zeile($0) }
                     } else if archiv {
@@ -184,7 +236,7 @@ struct ChatListe: View {
                             ForEach(f) { zeile($0) }
                         } else {
                         if !l.fixiert.isEmpty {
-                            FixierteChats(chats: l.fixiert, modell: modell, reisen: reisen, loeschen: { loeschenFrage = $0 })
+                            FixierteReihe(chats: l.fixiert, modell: modell, reisen: reisen, oeffnen: { oeffnen?(.chat($0)) }, loeschen: { loeschenFrage = $0 })
                                 .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
                                 .listRowSeparator(.hidden)
                         }
@@ -208,44 +260,7 @@ struct ChatListe: View {
                         ForEach(l.haupt) { zeile($0) }
                         }
                     }
-                }
-                .listStyle(.plain)
-                .environment(\.editMode, .constant(auswahl ? .active : .inactive))
-                // keine Pfeile rechts in den Zeilen (Web-App zeigt keine)
-                .navigationLinkIndicatorVisibility(.hidden)
-                .refreshable { await modell.neuLaden() }
-                .leisteScrollen()
-            }
-        }
-        .sheet(item: $mehr) { c in
-            ChatMehrBlatt(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen)) { wahl in
-                mehr = nil
-                switch wahl {
-                case .info: infoZiel = c.id
-                case .leeren: leerenFrage = c
-                case .loeschen: loeschenFrage = c
-                }
-            }
-        }
-        .navigationDestination(item: $infoZiel) { cid in
-            GespraechAnsicht(cid: cid, modell: modell, reisen: reisen, infoBeimStart: true)
-        }
-        .confirmationDialog("Chat leeren?", isPresented: Binding(get: { leerenFrage != nil }, set: { if !$0 { leerenFrage = nil } }),
-                            titleVisibility: .visible, presenting: leerenFrage) { c in
-            Button("Leeren", role: .destructive) { modell.leeren(c, loeschen: false) }
-            Button("Abbrechen", role: .cancel) {}
-        } message: { _ in
-            Text("Alle bisherigen Nachrichten verschwinden nur für dich. Neue Nachrichten siehst du wie gewohnt.")
-        }
-        .confirmationDialog("Chat löschen?", isPresented: Binding(get: { loeschenFrage != nil }, set: { if !$0 { loeschenFrage = nil } }),
-                            titleVisibility: .visible, presenting: loeschenFrage) { c in
-            Button("Löschen", role: .destructive) { modell.leeren(c, loeschen: true) }
-            Button("Abbrechen", role: .cancel) {}
-        } message: { _ in
-            Text("Der Chat verschwindet aus deiner Liste, alle Nachrichten nur für dich. Schreibt jemand neu, taucht er wieder auf.")
-        }
     }
-
     private struct Treffer { let chat: Chat; let nachricht: ChatNachricht; let text: String }
 
     private func nachrichtTreffer(_ q: String, in chats: [Chat]) -> [Treffer] {
@@ -358,7 +373,7 @@ struct ChatZeile: View {
         let e = modell.einstellung(chat)
         let v = ChatLogik.vorschau(chat, ich: modell.ich, geleert: e.geleert, name: modell.name)
         HStack(spacing: 12) {
-            ChatBild(chat: chat, ich: modell.ich, personen: modell.personen)
+            ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 54)
                 .overlay(alignment: .bottomTrailing) {
                     if !chat.gruppe, Online.shared.istOnline(chat.partner(ich: modell.ich)) {
                         Circle().fill(Color.green.opacity(0.85)).frame(width: 13, height: 13)
@@ -420,72 +435,7 @@ struct ChatZeile: View {
     }
 }
 
-/// Fixierte Chats (bis zu 3) als runde Bilder in einer Reihe (68 pt)
-struct FixierteChats: View {
-    let chats: [Chat]
-    let modell: ChatModell
-    let reisen: [ReiseKopf]
-    var loeschen: (Chat) -> Void = { _ in }
-    @Environment(\.chatOeffnen) private var oeffnen
-
-    var body: some View {
-        ScrollView(.horizontal) {
-        HStack(alignment: .top, spacing: 20) {
-            ForEach(chats) { c in
-                // Tippen statt NavigationLink/Button: mehrere Links in EINER Listenzeile lösen beim Tippen alle aus
-                // (man sah den letzten, Zurück führte zum davor), .borderless wird bei „Tastenformen“ unterstrichen
-                // (Ferdinand 14.12.2026, Fehlerprotokoll).
-                VStack(spacing: 6) {
-                        ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 68)
-                            .overlay(alignment: .topTrailing) {
-                                if modell.ungelesen(c) {
-                                    Circle().fill(Farbe.akzent).frame(width: 14, height: 14)
-                                        .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2))
-                                }
-                            }
-                        Text(modell.titel(c, reisen: reisen))
-                            .font(.caption)
-                            .foregroundStyle(Farbe.text)
-                            .lineLimit(1)
-                            .frame(width: 80)
-                    }
-                    .contentShape(.rect)
-                    .onTapGesture { oeffnen?(.chat(c.id)) }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isButton)
-                .contextMenu {
-                    // Umsortieren hier statt Halten+Ziehen: .draggable in einer Listenzeile hebt die GANZE Zeile an
-                    // (Ferdinand 14.12.2026, Fehlerprotokoll). Reihenfolge privat in chcfg pin wie chFdSave.
-                    if let i = chats.firstIndex(where: { $0.id == c.id }), chats.count > 1 {
-                        if i > 0 {
-                            Button("Nach links", systemImage: "arrow.left") { schieben(c, zu: chats[i - 1]) }
-                        }
-                        if i < chats.count - 1 {
-                            Button("Nach rechts", systemImage: "arrow.right") { schieben(c, zu: chats[i + 1]) }
-                        }
-                        Divider()
-                    }
-                    ChatMenue(chat: c, modell: modell, loeschen: { loeschen(c) })
-                } preview: {
-                    ChatHaltenVorschau(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen))
-                }
-            }
-        }
-        .padding(.vertical, 4)
-        .containerRelativeFrame(.horizontal)
-        }
-        // Eigene (waagrechte) Scrollfläche statt nackter Listenzeile: sonst behandelt die Liste die Zeile als Ganzes –
-        // Antippen färbte die ganze Zeile grau, Halten zeigte keine Vorschau (Halten ging an die Zeile/das Ziehen,
-        // Ferdinand 14.12.2026). In der eigenen Fläche bekommen Kreise Tippen, Halten-Vorschau und Ziehen selbst.
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollIndicators(.hidden)
-    }
-
-    private func schieben(_ c: Chat, zu z: Chat) {
-        let neu = ChatEinstellen.verschieben(chats.map(\.id), von: c.id, zu: z.id)
-        withAnimation(.spring(duration: 0.3)) { modell.fixiertSortieren(neu) }
-    }
-}
+// Fixierte Chats: FixierteReihe.swift (UIKit, Halten = Vorschau, Halten + Ziehen = Umsortieren)
 
 /// Eigener Knopfstil für Kreise und Kapseln: leicht dunkler beim Drücken. Mit .borderless/.plain unterstreicht iOS
 /// bei eingeschalteten „Tastenformen“ (Bedienungshilfen) Text und Buchstaben im Knopf (Ferdinand 14.12.2026)
@@ -506,13 +456,14 @@ struct ChatMenue: View {
     var body: some View {
         let e = modell.einstellung(chat)
         let un = modell.ungelesen(chat)
-        Button(e.fixiertAt > 0 ? "Nicht mehr fixieren" : "Fixieren", systemImage: e.fixiertAt > 0 ? "pin.slash" : "pin") {
-            modell.fixieren(chat, e.fixiertAt == 0)
-        }
+        // Reihenfolge und Wörter wie die Web-App (chPvHTML): Gelesen, Fixieren/Lösen, Stumm/Stumm aus, Archiv, Löschen
         Button(un ? "Als gelesen markieren" : "Als ungelesen markieren", systemImage: un ? "envelope.open" : "envelope.badge") {
             modell.ungelesenMarkieren(chat, !un)
         }
-        Button(e.stumm == true ? "Ton an" : "Stumm", systemImage: e.stumm == true ? "bell" : "bell.slash") { modell.stummSchalten(chat) }
+        Button(e.fixiertAt > 0 ? "Lösen" : "Fixieren", systemImage: e.fixiertAt > 0 ? "pin.slash" : "pin") {
+            modell.fixieren(chat, e.fixiertAt == 0)
+        }
+        Button(e.stumm == true ? "Stumm aus" : "Stumm", systemImage: e.stumm == true ? "bell" : "bell.slash") { modell.stummSchalten(chat) }
         Button(e.archiviert ? "Aus dem Archiv holen" : "Archivieren", systemImage: "archivebox") { modell.archivieren(chat, !e.archiviert) }
         Button("Chat löschen", systemImage: "trash", role: .destructive) { loeschen() }
     }

@@ -23,6 +23,8 @@ struct MarkierterPunktBlatt: View {
     @State private var name: String?
     @State private var adresse = ""
     @State private var sucht = true
+    /// Ohne Netz (Web lpPt.off): „Offline – Adresse folgt mit Internet“
+    @State private var offline = false
     @State private var arbeitet = false
     @State private var fehler: String?
     @State private var fotosWaehlen = false
@@ -32,7 +34,7 @@ struct MarkierterPunktBlatt: View {
 
     private var reise: Reise? { modell.reise }
     private var tagDaten: Tag? { tag.flatMap { k in reise?.tage.first { $0.schluessel == k } } }
-    private var titel: String { name ?? (adresse.isEmpty ? "Unbenannter Ort" : adresse) }
+    private var titel: String { name ?? (adresse.isEmpty ? (offline ? "Offline – Adresse folgt mit Internet" : "Unbenannter Ort") : adresse) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -58,6 +60,12 @@ struct MarkierterPunktBlatt: View {
                     Section {
                         if let t = tagDaten {
                             aktion("Zum Tagesplan Tag \(t.nummer) hinzufügen", "calendar.badge.plus") { Task { await anlegen(tag: t.schluessel) } }
+                        }
+                        // Web lpvia (viaAt): Wegpunkt in die Etappe mit dem kleinsten Umweg
+                        if let t = tagDaten, let r = reise, r.kartenWege(tag: t.schluessel, beobachter: false).isEmpty == false {
+                            aktion("Als Wegpunkt für die Gehroute", "point.topleft.down.to.point.bottomright.curvepath") {
+                                Task { await alsWegpunkt(tag: t.schluessel) }
+                            }
                         }
                         aktion("Merken", "bookmark") { Task { await anlegen(tag: nil) } }
                         aktion("Als Fotospot – Fotos hinzufügen", "camera") { fotosWaehlen = true }
@@ -109,8 +117,14 @@ struct MarkierterPunktBlatt: View {
 
     private func adresseSuchen() async {
         defer { sucht = false }
-        let p = try? await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: punkt.breite, longitude: punkt.laenge),
-                                                               preferredLocale: Locale(identifier: "de_DE")).first
+        let p: CLPlacemark?
+        do {
+            p = try await CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: punkt.breite, longitude: punkt.laenge),
+                                                              preferredLocale: Locale(identifier: "de_DE")).first
+        } catch {
+            offline = (error as? CLError)?.code == .network
+            return
+        }
         guard let p else { return }
         let strasse = [p.thoroughfare, p.subThoroughfare].compactMap { $0 }.joined(separator: " ")
         adresse = [strasse, p.locality ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
@@ -137,6 +151,20 @@ struct MarkierterPunktBlatt: View {
             return
         }
         fertig(FotoFortschritt(text: tag != nil ? "„\(ortName)“ im Tagesplan" : "„\(ortName)“ gemerkt", fertig: true))
+        schliessen()
+    }
+
+    private func alsWegpunkt(tag: String) async {
+        let q = Lage(breite: punkt.breite, laenge: punkt.laenge)
+        guard let r = reise, let w = r.besteEtappe(fuer: q, tag: tag), let a = WegVorschlaege.pfad(w).first, let b = WegVorschlaege.pfad(w).last else {
+            fehler = "Kein passender Weg an diesem Tag gefunden."
+            return
+        }
+        arbeitet = true
+        defer { arbeitet = false }
+        let neu = Reise.wegpunktEinfuegen(q, in: w.wegpunkte, von: a, nach: b)
+        if let f = await modell.aendern(.wegpunkte(tag: tag, nach: w.nach.id, punkte: neu)) { fehler = f; return }
+        fertig(FotoFortschritt(text: "Wegpunkt zwischen „\(w.von.name.isEmpty ? "Hotel" : w.von.name)“ und „\(w.nach.name.isEmpty ? "Hotel" : w.nach.name)“ gesetzt", fertig: true))
         schliessen()
     }
 

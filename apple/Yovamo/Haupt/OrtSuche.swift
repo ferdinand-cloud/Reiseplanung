@@ -107,6 +107,7 @@ struct OrtSucheAnsicht: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                        .tint(Farbe.text)
                 }
             }
         }

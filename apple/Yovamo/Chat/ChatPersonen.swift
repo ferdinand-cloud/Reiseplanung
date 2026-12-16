@@ -81,9 +81,12 @@ struct PersonBild: View {
                 Image(uiImage: b).resizable().scaledToFill()
             } else {
                 ZStack {
-                    Circle().fill(Color(hue: Self.ton(uid), saturation: 0.28, brightness: 0.86))
+                    // Verlauf wie die Web-App (.ch-av.init: linear-gradient 155deg, hsl(h 28% 66%) → hsl(h 25% 50%)),
+                    // gleiche Farben wie der gemeinsame ProfilBild (Profil-Thread)
+                    Circle().fill(LinearGradient(colors: [ProfilBild.ton(uid, s: 0.28, l: 0.66), ProfilBild.ton(uid, s: 0.25, l: 0.50)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
                     Text(String((name.isEmpty ? "?" : name).prefix(1)).uppercased())
-                        .font(.system(size: groesse * 0.42, weight: .medium))
+                        .font(.system(size: groesse * 0.4, weight: .semibold))
                         .foregroundStyle(.white)
                 }
             }
@@ -93,13 +96,8 @@ struct PersonBild: View {
         .accessibilityHidden(true)
     }
 
-    /// wie chHue: FNV-1a über die uid, goldener Winkel
-    static func ton(_ u: String) -> Double {
-        var h: UInt32 = 2166136261
-        for c in u.utf16 { h = (h ^ UInt32(c)) &* 16777619 }
-        let grad = (Double(h % 997) * 137.508).truncatingRemainder(dividingBy: 360)
-        return grad / 360
-    }
+    /// wie chHue: FNV-1a über die uid, goldener Winkel (gerundet wie die Web-App)
+    static func ton(_ u: String) -> Double { ProfilBild.farbton(u) / 360 }
 }
 
 /// Bild eines Chats: Reisechat = Koffer, Gruppe = zwei Profilbilder versetzt, sonst die andere Person (`chGrpAv`)

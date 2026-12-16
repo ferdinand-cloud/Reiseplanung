@@ -47,7 +47,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | --- | --- | --- |
 | Suchen in / bei / Umkreis | `10` · srsrc/srlocset/srradset · C | ✅ `KartenSuche` (Picker) |
 | Art (Kategorie) | `10` · srcat/srcatset · C | ✅ anders: Kategorien als Vorschlagszeilen unter dem Suchfeld, solange nichts getippt ist (wie Apple Karten); gewählte Kategorie als blaue Kapsel mit × – Ferdinand 14.12.2026 Vorschlag 3; `Karte/KartenSuche.swift` |
-| Verlauf | `10` · srhist · C | ⚠️ prüfen |
+| Verlauf | `10` · srhist · C | ✅ 16.12. „Zuletzt gesucht“ (höchstens 5, Uhr-Symbol) unter den Art-Vorschlägen, solange nichts getippt ist; Tipp öffnet Ort der Reise bzw. Ortskarte des Treffers; gelöschte Orte fallen weg (Kern `SuchVerlauf`, Gerätespeicher `rp-sr-hist` mit Web-Feldern) |
 | Treffer → Ortskarte / in den Tag | `10` · srchgo · T | ✅ |
 | Platzhalter aus der Suche | `10` · srslot · C | ✅ über „Ort hinzufügen“-Menü |
 | Höhe: halbhoch, hochziehen bis unter die Auswahl, Karte bewegt sich nicht | `24`/`15` · T | ✅ |
@@ -66,7 +66,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Bewerten | Menü Bewertung | `09` · ratepick · C | ✅ Knopf „Bewerten“ bei „Noch nicht bewertet“ (Stufen wie RATES, schreibt `.bewertung`) |
 | Griff nach unten ziehen | Bereich von oben „Reise und Darstellung“ | `27` · fbopen/fbtab · C | ✅ als Menü oben links (Alle · Orte · Highlights · Fotos mit Zahlen, Filter „Noch nicht bewertet“; Apple-Bedienung statt Ziehen), Inhalt Kern `BesuchtUebersicht` |
 | Reise wählen | Liste mit Suche (ab 6) | `09` · lstrippick/lstrip · C | ➖ anders: Besucht liegt im iPhone im Karten-Menü und folgt der auf der Karte gewählten Reise (Wechsel über das Reise-Menü der Karte, wie Web lstrippick auf der Karte) |
-| Stift (Ansicht) | Bearbeiten | `17` · edPen · C | ⚠️ prüfen |
+| Stift (Ansicht) | Bearbeiten | `17` · edPen · C | ➖ 16.12. geprüft: Die Besucht-Liste im iPhone hängt nicht am Ansichtsmodus; Bewerten und Sichtbarkeit gehen für Mitreisende immer, ein Stift ist dort nicht nötig (Ortskarte der Karte hat ihn in „Unterwegs“, 02) |
 
 ## 7.5 Ziele (Orte für später, auch ohne Reise)
 

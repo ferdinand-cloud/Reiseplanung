@@ -94,11 +94,15 @@ public enum Navigation {
     static let valText: [Int: String] = [28: "Auf die Fähre", 29: "Fähre verlassen", 39: "Aufzug nehmen", 40: "Treppe nehmen", 41: "Rolltreppe nehmen"]
 
     /// Anfrage wie Web navVal/valCost
-    public static func valhallaAdresse(art: Art, punkte: [Lage], optionen: Optionen, alternativen: Int = 2) -> URL? {
+    public static func valhallaAdresse(art: Art, punkte: [Lage], optionen: Optionen, alternativen: Int = 2, meiden: String = "") -> URL? {
         var kosten: [String: Any] = [:]
         let costing: String
         switch art {
-        case .auto: costing = "auto"
+        case .auto:
+            costing = "auto"
+            // Routenoptionen der Etappe (`legOpt.av`, Web navCosting)
+            if meiden == "toll" { kosten["use_tolls"] = 0 }
+            if meiden == "motorway" { kosten["use_highways"] = 0 }
         case .rad:
             costing = "bicycle"
             kosten["bicycle_type"] = "city"
@@ -190,14 +194,15 @@ public enum Navigation {
 
     // MARK: OSRM (Rückfall)
 
-    public static func osrmAdresse(art: Art, punkte: [Lage]) -> URL? {
+    public static func osrmAdresse(art: Art, punkte: [Lage], meiden: String = "") -> URL? {
         let basis = switch art {
         case .auto: "https://routing.openstreetmap.de/routed-car/"
         case .rad: "https://routing.openstreetmap.de/routed-bike/"
         case .zuFuss: "https://routing.openstreetmap.de/routed-foot/"
         }
         let pts = punkte.map { String(format: "%.6f,%.6f", $0.laenge, $0.breite) }.joined(separator: ";")
-        return URL(string: basis + "route/v1/driving/" + pts + "?overview=full&geometries=geojson&steps=true&continue_straight=false")
+        return URL(string: basis + "route/v1/driving/" + pts + "?overview=full&geometries=geojson&steps=true&continue_straight=false"
+                   + (art == .auto && !meiden.isEmpty ? "&exclude=\(meiden)" : ""))
     }
 
     public static func osrmLesen(_ daten: Data) -> Weg? {

@@ -81,6 +81,21 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.yovamo.app.tests
+  # Oberflächentests (XCUITest): Abläufe wie Zurückwischen mit Beispieldaten (-vorschau …), seit 16.12.2026
+  YovamoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: YovamoUITests
+    dependencies:
+      - target: Yovamo
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.yovamo.app.uitests
+        TEST_TARGET_NAME: Yovamo
+        # XCTestCase ist nicht MainActor: Tests selbst mit @MainActor markieren (Apple-Vorlage Xcode 26)
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
 schemes:
   Yovamo:
     build:
@@ -89,3 +104,4 @@ schemes:
     test:
       targets:
         - YovamoTests
+        - YovamoUITests

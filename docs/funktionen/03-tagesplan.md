@@ -95,10 +95,10 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Verkehrsmittel wählen | `15` · openLegModes · T | ✅ `EtappenMenue` |
 | Etappe auf der Karte hervorheben | `18` · legsel · C | ⚠️ prüfen |
 | ÖPNV-Wegbeschreibung mit Umstiegen + Alternativen | `14`/`11` · legopen/legalt · T | ⚠️ siehe 02 (Haupt-Thread) |
-| Rad mit Leihrad-Stationen | `16` · bikeRoute · T | ❌ |
-| Vorschläge auf dem Weg (Stern) | `07` · sugopen · C | ❌ |
-| Wegpunkte setzen | `18` · viaedit · C | ❌ |
-| Etappe ein-/ausblenden (Auge) | `18` · legvis · C | ❌ |
+| Rad mit Leihrad-Stationen | `16` · bikeRoute · T | ✅ 16.12. `LeihradEtappe` unter Rad-Etappen (Tagesplan und aufgeklappte Etappe im kompakten Plan): „System · ca. n min inkl. Wege zur Station“, **Rad holen** (nächste Station mit Rad bis 900 m, Weg zu Fuß, Live-Stand) und **Rad abgeben** (nächste mit Platz), sonst „Kein … in der Nähe“ (Kern `Leihrad.paar/dauer/verfuegbar` wie cbPair/cbAvail). Weg auf der Karte bleibt der Radweg von Stopp zu Stopp |
+| Vorschläge auf dem Weg (Stern) | `07` · sugopen · C | ⚠️ Karte › kompakter Plan › Etappe aufklappen › Stern (nur zu Fuß, Zahl naher gemerkter Orte): Bereich mit Reitern Gemerkt/Öffentlich (Overpass), Kategorien, „+“ plant vor dem Ziel ein (`WegVorschlaegeBlatt`, 16.12.); Reiter „Gemerkt in Zielen“/„Freunde“ fehlen |
+| Wegpunkte setzen | `18` · viaedit · C | ✅ Karte › kompakter Plan › Etappe aufklappen › Wegpunkte-Knopf (Zahl), Wählmodus auf der Karte; Route läuft über die Punkte (16.12.) |
+| Etappe ein-/ausblenden (Auge) | `18` · legvis · C | ✅ Karte › kompakter Plan › Etappe aufklappen › Auge (nur dieses Gerät, `karte.etappenAus`, 16.12.) |
 
 **Hotel-Zeilen:** „H“ + Name + „Start“/„Ziel“ (bei Wechsel „Check-out“/„Check-in“ mit Uhrzeit); im Planen leise, ist kein offener Stopp da und Start = Ziel, nur einmal „Start und Ziel“. **Flug-Zeilen:** oben/unten am An-/Abreisetag, Knopf „Weg vom Flughafen zur Unterkunft“ (`flhotel`). iPhone: Hotel ✅, Flug ✅ 16.12. (`TagesplanSeite.flugZeile` wie `flRow`: Codes fett, „Landung …“/Zeiten (+1) · Nummer, Städte, Sitz/Buchung mit Schloss), `flhotel` ✅ 16.12. (Knopf an der Ankunft oben, eigene Navigation zur Unterkunft); Hinweis „passt nicht zur Reihenfolge“ (`flOff`) ✅ 16.12. (Kern `Reise.flugHinweis`, auch im Planer).
 
@@ -224,7 +224,7 @@ Gruppenkopf im Plan (Symbol, Name, „n Spots“, Stift = **Gruppe bearbeiten**:
 6. **Rückgängig** nach Löschen/Umsortieren/Einplanen (Meldung) – ⚠️ Umsortieren, Zurück zu Gemerkt und Einplanen aus Gemerkt ✅ (13.12.); Löschen am iPhone mit Rückfrage statt Rückgängig
 7. ~~Erledigte im Planen eingeklappt („n erledigt · zeigen“) und Schalter „Erledigte ausblenden“ in der Ansicht~~ ✅ 13.12.
 8. ~~Route am Stopp öffnet **eigene Navigations-Vorschau** statt Apple Karten~~ ✅ 16.12.
-9. Etappe: Wegpunkte, Vorschläge auf dem Weg, Auge ein/aus, Leihrad-Stationen – ❌
+9. Etappe: Wegpunkte ✅, Auge ✅, Vorschläge auf dem Weg ⚠️ (Gemerkt/Öffentlich, 16.12., Karte); Leihrad-Stationen ✅ 16.12.
 10. ~~Tag-Menü: Route auf der Karte ein/aus, Wege zwischen den Orten ein/aus~~ ✅ 14.12. im ⋯ des kompakten Plans (Karte) und im ⋯ des Tagesplans (`TagesplanSeite.tagMenue`, gleiche Einstellung; „Wege ausblenden“ blendet auch die Etappen im Plan aus)
 11. Einplanen „Dazwischen“ – ⚠️ im Tagesplan (Gemerkt einplanen, Halten) ✅ 13.12.; in der Gemerkt-Liste ✅ 14.12. (Halten › „Dazwischen“ › Tag › „Am Anfang“/„Nach …“)
 12. Gemerkt: Ordnen/Filter nach Gruppe ✅ 14.12., Tag-Kapseln ✅ 14.12.; Filter Liste ✅ 14.12.; ~~Bezirk~~ ✅ 14.12.; Link-Liste empfangen ✅ 14.12. per Einfügen (direktes Öffnen braucht Universal Links/Apple-Konto) – ⚠️; „Als Hotel übernehmen“ ✅ 14.12. (Ortskarte › Mehr)
