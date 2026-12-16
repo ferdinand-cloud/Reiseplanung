@@ -74,4 +74,18 @@ await bild("foto", `closeDcPage(); openJPop("p4", dayOf("p4"), "ph_a"); true`, 1
 await bild("foto-mehr", `document.querySelector("#pvLayer [data-act=phmore]").click(); true`, 700);
 await bild("profil-fremd", `var L = $("pvLayer"); if(L) L.hidden = true; closeMenus(); pfoOpen("u_anna"); PFO.prof = {name:"anna", nFr:4}; PFO.busy = false;
   PFO.items = [{id:"t_test_p4", key:"pfo:u_anna/t_test_p4", n:"Brooklyn Bridge", c:"sight", la:40.7061, lo:-73.9969, trip:"Testreise", rating:1, at:Date.now(), photos:[], cm:[], src:"recs", fname:"anna"}]; PFO.src = "recs"; pfoRender(); true`, 1200);
+// Startseite je nach Lage (19b-willkommen.js): Tag (Kapsel oben), Reise (Countdown), Welt (Reisekarten)
+await bild("start-tag", `if(typeof pfoClose==="function") pfoClose(); closeMenus(); stsApply({mode:"tag", id:S.cur}); true`, 1200);
+await bild("start-reise", `stsApply({mode:"reise", id:S.cur}); true`, 1200);
+await bild("start-welt", `stsApply({mode:"welt"}); true`, 1500);
+await rp(`stsOff(); true`);
+// Standort mit Freunden (Karten-Menü › Freunde): Liste und zweite Seite „Mein Standort teilen“
+await bild("standort-freunde", `if(typeof pfoClose==="function") pfoClose(); closeMenus(); FRL.got = true; lsSet("rp-frl-ok-u_me", "1"); watchId = -1;
+  FR.friends = [{uid:"u_anna", name:"anna"}, {uid:"u_clara", name:"Clara"}, {uid:"u_ludwig", name:"Ludwig"}];
+  CHPROF.u_anna = {name:"anna", photo:""}; CHPROF.u_clara = {name:"Clara", photo:""}; CHPROF.u_ludwig = {name:"Ludwig", photo:""};
+  FRL.cfg = {on:true, dur:"1h", bis:Date.now() + 36e5, je:{u_anna:"e", u_clara:"c"}, show:true, hid:{}}; var n = Date.now();
+  FRL.list = [{uid:"u_anna", la:40.7300, lo:-73.9950, g:"e", city:"New York, Manhattan", at:n - 4*60e3, ex:n + 864e5}, {uid:"u_clara", la:40.7303, lo:-73.9952, g:"c", city:"New York", at:n - 50*60e3, ex:n + 864e5},
+    {uid:"u_ludwig", la:40.7600, lo:-73.9800, g:"e", city:"New York, Midtown", at:n - 2*3600e3, ex:n + 864e5}];
+  lfOpen("frl"); frlUi(); true`, 1200);
+await bild("standort-teilen", `document.querySelector("#lsB [data-act=frlpg]").click(); true`, 900);
 await browser.close(); srv.close();

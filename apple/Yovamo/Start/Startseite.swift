@@ -39,10 +39,12 @@ struct StartseiteModifier: ViewModifier {
         content
             .safeAreaInset(edge: .top) {
                 if modus == .tag, let r = m.reise.reise {
+                    // Web .sts-cap: so breit wie der Inhalt, mittig unter dem Kopf
                     TagKapsel(reise: r) { ortId in
                         m.schliessen()
                         if let ortId { auswahl = ortId }
                     }
+                    .frame(maxWidth: .infinity)
                     .padding(.horizontal, 14)
                     .transition(.move(edge: .top).combined(with: .opacity))
                 }
@@ -161,7 +163,6 @@ struct TagKapsel: View {
                         .font(.system(size: 14.5, weight: .medium))
                         .foregroundStyle(Farbe.text)
                         .lineLimit(1)
-                    Spacer(minLength: 4)
                     if let o = n?.ort, let u = reise.uhrzeit(o.id) {
                         Text(u).font(.system(size: 13.5)).foregroundStyle(Farbe.leise).monospacedDigit()
                     }
