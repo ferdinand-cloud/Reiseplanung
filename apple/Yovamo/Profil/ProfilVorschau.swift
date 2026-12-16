@@ -23,6 +23,8 @@ enum ProfilVorschau {
             pl.vorschau(u, p)
         }
         FreundeModell.shared.vorschau(ich: ich, freunde: ["u_anna", "u_ludwig", "u_clara"])
+        AnkuendigenModell.shared.vorschau(ich: ich, eigene: [], eingang: [], tipps: [],
+                                          gruppen: [Freundesgruppe(id: "g1", name: "Familie", mitglieder: ["u_anna", "u_clara"])])
         for (i, f) in ["ph_a", "ph_b", "ph_c"].enumerated() {
             FotoLader.shared.vormerken(reise: "t_test", foto: f, jpeg: bild(i))
         }
@@ -94,7 +96,7 @@ func profilVorschau(_ name: String) -> AnyView? {
     case "profil-freunde":
         // Web einst-friends: Freunde-Seite aus dem Profil (Zahl „Freunde“)
         ProfilVorschau.einrichten()
-        return AnyView(NavigationStack { ProfilFreundeListe(uid: ProfilVorschau.ich) }.environment(KontoModell()))
+        return AnyView(NavigationStack { FreundeSeite(uid: ProfilVorschau.ich) }.environment(KontoModell()))
     case "profil-fremd":
         ProfilVorschau.einrichten()
         return AnyView(NavigationStack { FremdesProfil(uid: "u_anna", ich: ProfilVorschau.ich) }.environment(KontoModell()))

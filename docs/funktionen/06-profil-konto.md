@@ -45,9 +45,9 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Freunde, Abos, Anfragen | `05`/`04` · frmain/frtab/folacc/folrej · C | ✅ |
-| Leute suchen, per Link einladen | `05` · accview/invshare · C | ✅ prüfen Link |
-| Freundesgruppen anlegen/bearbeiten | `05` · fg* · C | ✅ (Section „Gruppen“) |
+| Freunde, Abos, Anfragen | `05`/`04` · frmain/frtab/folacc/folrej · C | ✅ `Profil/FreundeSeite.swift` (16.12.): oben Umschalter Freunde \| Gruppen, Reiter Freunde · Abos · Anfragen mit Zahl, Suchfeld, je Freund Knopf Gruppen (blau = in einer Gruppe, Menü mit Haken je Gruppe + Neue Gruppe) und ⋯ (Abonniert, Freundschaft beenden mit Rückfrage), Anfragen mit ✕/✓; Hinzufügen oben rechts (Seite mit Zurück, kein ×) |
+| Leute suchen, per Link einladen | `05` · accview/invshare · C | ✅ `LeuteSuchen` (Benutzername-Präfix, „Per Link einladen“ über das Teilen-Blatt) |
+| Freundesgruppen anlegen/bearbeiten | `05` · fg* · C | ✅ `GruppeBearbeiten` wie Entwurf B „Mitglieder zuerst“: Profilbilder, Name als Feld, Personen hinzufügen ›, Mitglieder mit −, Gruppe löschen (Rückfrage), Fertig unten; schreibt `users/{ich}/fgroups/{id}` {n, m, at} |
 
 ## 6.4 Mitteilungen
 
