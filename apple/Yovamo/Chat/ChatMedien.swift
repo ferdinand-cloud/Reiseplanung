@@ -85,7 +85,7 @@ struct ChatGalerie: View {
         .offset(y: max(0, zug))
         .ignoresSafeArea()
         .overlay(alignment: .topTrailing) {
-            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(.white) }.tint(.white)
                 .buttonStyle(.glass)
                 .padding(16)
         }
@@ -273,7 +273,7 @@ struct ChatPDF: View {
                     if let datei { ShareLink(item: datei) }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text)
                 }
             }
         }
@@ -318,7 +318,7 @@ struct EinzelBild: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }
+            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(.white) }.tint(.white)
                 .buttonStyle(.glass)
                 .padding(16)
         }
