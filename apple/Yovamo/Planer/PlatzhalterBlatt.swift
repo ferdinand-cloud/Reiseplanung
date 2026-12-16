@@ -145,6 +145,7 @@ struct PlatzhalterBlatt: View {
                         }
                         .buttonStyle(.glass)
                         .buttonBorderShape(.circle)
+                        .tint(Farbe.text) // Web: ⋯ dunkel wie ×, nicht App-Blau
                         .accessibilityLabel("Mehr")
                     } else {
                         Color.clear.frame(width: 44, height: 44)

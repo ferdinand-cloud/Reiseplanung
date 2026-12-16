@@ -47,6 +47,7 @@ struct UnterkuenfteSeite: View {
             if kannAendern {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { suche = standardZeitraum } label: { Image(systemName: "plus") }
+                        .tint(Farbe.text) // Web `.sy-add`: dunkles + im Kreis
                         .accessibilityLabel("Unterkunft suchen")
                 }
             }
