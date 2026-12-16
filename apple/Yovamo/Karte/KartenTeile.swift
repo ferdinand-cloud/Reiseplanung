@@ -931,7 +931,7 @@ struct KartenBereich: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
-        .bereich(karteFrei: true)
+        .bereich(karteFrei: true, hoehe: seite.bereichHoeheBindung)
     }
 
     private var auswahl: some View {

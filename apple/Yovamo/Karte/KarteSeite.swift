@@ -37,6 +37,10 @@ struct KarteSeite: View {
     @State private var weg: OEPNV.Verbindung?
     /// „Fahrt zeigen“ aus einer Verbindung (Web lineVshow)
     @State var fahrt = FahrtAnzeige.shared
+    /// Höhe des Kartenbereichs (Suche · Gemerkt · Plan); Bereich, der für eine Ortskarte Platz gemacht hat (Web RETW)
+    @State private var bereichHoehe: PresentationDetent = .medium
+    @State private var bereichNachOrt: KartenBereichArt?
+    @State private var bereichZurueck = false
     @State private var wegeModell = KartenWegeModell()
     @State private var ortBlatt: OrtAuswahl?
     @State private var pfad = NavigationPath()
@@ -555,7 +559,7 @@ struct KarteSeite: View {
         case "h":
             // Unterkunft antippen: Ortskarte der Unterkunft (Web select(h))
             if let r = modell.reise, teile.count > 2, let h = r.hotels.first(where: { $0.id == teile[2] }) {
-                ortBlatt = OrtAuswahl(ort: Reise.alsOrt(h), tag: tag ?? h.von)
+                ortBlattOeffnen(OrtAuswahl(ort: Reise.alsOrt(h), tag: tag ?? h.von))
             }
         case "g":
             navAmWeg = String(mk.id.dropFirst(2))
@@ -582,9 +586,22 @@ struct KarteSeite: View {
         }
     }
 
+    /// Ortskarte öffnen; ist ein Kartenbereich offen (Plan, Suche, Gemerkt), macht er Platz und kommt danach zurück
+    /// (Web: Tipp auf einen Punkt klappt den Tagesplan ein, Schließen stellt die Lage wieder her)
+    private func ortBlattOeffnen(_ a: OrtAuswahl) {
+        guard let b = bereich, ortBlatt == nil else { ortBlatt = a; return }
+        bereichNachOrt = b
+        bereich = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            ortBlatt = a
+        }
+    }
+
     /// Web tbHome auf der Karte: Ortskarte, Bereiche, Suche, Menüs zu, geschobene Seiten zurück; Ausschnitt bleibt
     private func allesSchliessen() {
         menueZurueck = false
+        bereichNachOrt = nil
         blatt = nil
         bereich = nil
         ortBlatt = nil
@@ -962,6 +979,26 @@ extension KarteSeite {
     var bereichBindung: Binding<KartenBereichArt?> { $bereich }
     fileprivate var etappeBindung: Binding<Etappe?> { $etappe }
     fileprivate var wegBindung: Binding<OEPNV.Verbindung?> { $weg }
+    var bereichHoeheBindung: Binding<PresentationDetent> { $bereichHoehe }
+
+    /// Ortskarte zu: Bereich, der ihr Platz gemacht hat, in derselben Höhe zurück (Web RETW/mapRestore)
+    fileprivate func ortBlattZu() {
+        auswahl = nil
+        guard let b = bereichNachOrt else { return }
+        bereichNachOrt = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard ortBlatt == nil, bereich == nil, blatt == nil else { return }
+            bereichZurueck = true
+            bereich = b
+        }
+    }
+
+    /// Neuer Bereich öffnet halbhoch (Web: Öffnen halbhoch), ein zurückkehrender in seiner alten Höhe
+    fileprivate func bereichGeaendert(_ neu: KartenBereichArt?) {
+        if neu != nil && !bereichZurueck { bereichHoehe = .medium }
+        bereichZurueck = false
+    }
     fileprivate var ortBlattBindung: Binding<OrtAuswahl?> { $ortBlatt }
     fileprivate var auswahlBindung: Binding<String?> { $auswahl }
     fileprivate var gewaehlteIdBindung: Binding<String?> { $gewaehlteId }
@@ -997,7 +1034,7 @@ private struct KartenBlaetterInnen: ViewModifier {
             .sheet(item: seite.etappeBindung) { e in
                 VerbindungenAnsicht(etappe: e, gewaehlt: seite.wegBindung, fahrtZeigen: true)
             }
-            .sheet(item: seite.ortBlattBindung, onDismiss: { seite.auswahlBindung.wrappedValue = nil }) { a in
+            .sheet(item: seite.ortBlattBindung, onDismiss: { seite.ortBlattZu() }) { a in
                 if let r = seite.reiseModell.reise {
                     OrtSeiten(reise: r, ort: a.ort, tag: a.tag) { id in seite.ortGewechselt(id) }
                         .environment(seite.reiseModell)
@@ -1370,8 +1407,9 @@ extension KarteSeite {
             }
             .onChange(of: auswahl) { _, id in
                 guard let id, let r = modell.reise, let o = r.orte[id] else { return }
-                ortBlatt = OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? "")
+                ortBlattOeffnen(OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? ""))
             }
+            .onChange(of: bereich) { _, neu in bereichGeaendert(neu) }
             .task(id: tagesWege.map(\.id).joined(separator: ",")) { wegeModell.laden(tagesWege) }
             // Zurück aus einer Seite des Reise-Menüs: Menü wieder öffnen, nachdem die Seite ausgefahren ist
             .onChange(of: pfad.isEmpty) { _, leer in
