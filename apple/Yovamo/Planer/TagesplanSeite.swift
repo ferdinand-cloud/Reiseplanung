@@ -512,7 +512,9 @@ struct TagesplanSeite: View {
             switch z {
             case .weg where wegeAus: return false
             case .stopp(let o, _): return !weg.contains(o.id)
-            case .weg(let a, let b, _, _, _, _): return !weg.contains(a.id) && !weg.contains(b.id)
+            // Web `dayLegs`: der Weg zum nächsten offenen Stopp bleibt, auch wenn er an einem eingeklappten
+            // erledigten Stopp beginnt; nur Wege ZU eingeklappten Stopps fallen weg
+            case .weg(_, let b, _, _, _, _): return !weg.contains(b.id)
             default: return true
             }
         }

@@ -102,6 +102,9 @@ final class PlanerAblaufTests: XCTestCase {
         let zeigen = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "1 erledigt")).firstMatch
         warte(zeigen, "Abhaken wirkt nicht (keine Zeile „1 erledigt · zeigen“)")
         ruhig(zeigen, "Zeile „1 erledigt“ nach dem Abhaken")
+        // Web `dayLegs`: der Weg zum nächsten offenen Stopp bleibt stehen (Fund Mac-Prüfer 16.12.)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "nach Miradouro")).firstMatch.exists,
+                      "Nach dem Abhaken fehlt der Weg zum nächsten Stopp")
         zeigen.tap()
         let zurueckNehmen = app.buttons["Erledigt, antippen zum Zurücknehmen"].firstMatch
         warte(zurueckNehmen, "Erledigte lassen sich nicht aufklappen")
