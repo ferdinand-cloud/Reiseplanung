@@ -61,6 +61,11 @@ einst-mitt
 einst-app
 einst-daten
 einst-hilfe
+einst-uname
+einst-blk
+einst-geraet
+einst-off
+profil-freunde
 entdecken
 foto
 anmelden

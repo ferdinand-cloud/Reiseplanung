@@ -64,7 +64,8 @@ func profilVorschau(_ name: String) -> AnyView? {
         ProfilVorschau.einrichten()
         let r: ProfilReiter = name == "profil-tipps" ? .tipps : name == "profil-fotos" ? .fotos : name == "profil-welt" ? .karte : .mitmir
         return AnyView(ProfilSeite(uid: ProfilVorschau.ich, reisen: ProfilVorschau.reisen, startReiter: r).environment(KontoModell()))
-    case "einst-konto", "einst-priv", "einst-mitt", "einst-app", "einst-daten", "einst-hilfe":
+    case "einst-konto", "einst-priv", "einst-mitt", "einst-app", "einst-daten", "einst-hilfe",
+         "einst-uname", "einst-blk", "einst-geraet", "einst-off":
         // Unterseiten der Einstellungen (Web einst-s-*), als Stapel Einstellungen › Unterseite
         ProfilVorschau.einrichten()
         let seite: EinstellungenZiel.Seite = switch name {
@@ -73,9 +74,17 @@ func profilVorschau(_ name: String) -> AnyView? {
         case "einst-mitt": .mitteilungen
         case "einst-app": .app
         case "einst-daten": .daten
+        case "einst-uname": .benutzername
+        case "einst-blk": .blockiert
+        case "einst-geraet": .geraete
+        case "einst-off": .speicher
         default: .hilfe
         }
         return AnyView(EinstellungenVorschauStapel(seite: seite).environment(KontoModell()))
+    case "profil-freunde":
+        // Web einst-friends: Freunde-Seite aus dem Profil (Zahl „Freunde“)
+        ProfilVorschau.einrichten()
+        return AnyView(NavigationStack { ProfilFreundeListe(uid: ProfilVorschau.ich) }.environment(KontoModell()))
     case "profil-fremd":
         ProfilVorschau.einrichten()
         return AnyView(NavigationStack { FremdesProfil(uid: "u_anna", ich: ProfilVorschau.ich) }.environment(KontoModell()))
