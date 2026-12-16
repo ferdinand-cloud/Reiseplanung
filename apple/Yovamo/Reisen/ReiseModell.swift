@@ -22,6 +22,8 @@ final class ReiseModell {
         var einladungen: [String] = []
         var beobachterEinladungen: [String] = []
         var emails: [String: String] = [:]
+        /// Schlüssel des Links zum Mitverfolgen (`trips/{id}.vlink`, leer = aus)
+        var vlink = ""
     }
 
     // nonisolated(unsafe): nur auf dem Haupt-Thread geändert; deinit entfernt die Horcher, wenn die Seite den Stapel verlässt
@@ -63,7 +65,8 @@ final class ReiseModell {
                     admins: d["admins"] as? [String] ?? [],
                     einladungen: d["invites"] as? [String] ?? [],
                     beobachterEinladungen: d["viewInvites"] as? [String] ?? [],
-                    emails: d["memberEmails"] as? [String: String] ?? [:])
+                    emails: d["memberEmails"] as? [String: String] ?? [:],
+                    vlink: d["vlink"] as? String ?? "")
                 self.oeffentlich = (d["json"] as? String).flatMap { try? JSONWert(jsonText: $0) }
                 self.oeffentlichZeit = (d["updatedAt"] as? NSNumber)?.doubleValue ?? 0
                 self.zusammensetzen()

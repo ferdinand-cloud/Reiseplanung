@@ -33,12 +33,13 @@ public struct TagesRueckblick: Sendable, Equatable {
         a.tag == b.tag && a.stationen == b.stationen && a.route == b.route && a.tagebuch == b.tagebuch
     }
 
-    public init?(reise: Reise, tag k: String) {
+    /// nurErlebt (Beobachter, Web rcStops 16.12.2026): nie die geplanten Orte zeigen, nur Erledigtes
+    public init?(reise: Reise, tag k: String, nurErlebt: Bool = false) {
         guard let t = reise.tage.first(where: { $0.schluessel == k }) else { return nil }
         tag = t
         let alle = reise.stopps(k).filter { !$0.istPlatzhalter }
         let erledigt = alle.filter { reise.erledigt($0.id) }
-        geplant = erledigt.isEmpty
+        geplant = erledigt.isEmpty && !nurErlebt
         let liste = geplant ? alle : erledigt
         let hl = reise.tagesHighlight(k)
         highlight = hl
