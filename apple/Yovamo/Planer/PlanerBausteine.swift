@@ -62,6 +62,8 @@ struct TagKreis: View {
 struct InselZeile<Links: View>: View {
     let titel: String
     var unter: String? = nil
+    /// fett vor dem Untertitel, z. B. Uhrzeit eines Platzhalters (Web `<b>19:30</b> · Platzhalter`)
+    var fett: String? = nil
     var wert: String? = nil
     /// z. B. Akzent für „Suchen“ (Web `.pl-such`)
     var wertFarbe: Color? = nil
@@ -78,7 +80,12 @@ struct InselZeile<Links: View>: View {
                     .font(.system(size: 15.5, weight: .medium))
                     .foregroundStyle(Farbe.text)
                     .lineLimit(2)
-                if let unter, !unter.isEmpty {
+                if let fett, !fett.isEmpty {
+                    Text("\(Text(fett).fontWeight(.semibold).foregroundStyle(Farbe.text))\((unter ?? "").isEmpty ? "" : " · " + (unter ?? ""))")
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(Farbe.leise)
+                        .lineLimit(1)
+                } else if let unter, !unter.isEmpty {
                     Text(unter)
                         .font(.system(size: 13.5))
                         .foregroundStyle(Farbe.leise)

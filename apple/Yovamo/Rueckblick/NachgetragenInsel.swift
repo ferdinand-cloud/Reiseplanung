@@ -85,7 +85,7 @@ struct NachgetragenInsel: View {
             // Tavi „Lücken füllen“ (Kommt bald)
             Button { taviHinweis = true } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "sparkles").fein(18).foregroundStyle(Farbe.akzent).frame(width: 32, height: 32)
+                    Image("tavi").resizable().scaledToFit().frame(width: 32, height: 32) // Web TAVI_IMG
                     Text("Lücken füllen mit Tavi").font(.system(size: 15.5, weight: .medium)).foregroundStyle(Farbe.text)
                     Spacer()
                     Text("Kommt bald").font(.caption).foregroundStyle(Farbe.leise)

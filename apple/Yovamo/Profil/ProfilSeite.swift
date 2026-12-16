@@ -102,7 +102,7 @@ struct ProfilSeite: View {
             .navigationDestination(for: ZieleListeZiel.self) { _ in ZieleSeite() }
             .navigationDestination(for: GeloeschteReisenZiel.self) { _ in ReisenSeite(uid: uid, reisen: reisen, start: .archiv) }
             .navigationDestination(for: FreundeZiel.self) { _ in
-                ProfilFreundeListe(uid: uid)
+                FreundeSeite(uid: uid)
             }
             .navigationDestination(for: MitteilungenZiel.self) { _ in
                 MitteilungenSeite(uid: uid, koepfe: reisen.reisen) { id in

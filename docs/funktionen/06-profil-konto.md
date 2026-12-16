@@ -24,7 +24,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Neue Reise / Reise nachtragen | 04 › 4.3 / 4.7 | `09` · pfnew/rnopen · G | ✅ |
 | Reise-Kachel antippen | Reiseseite (Kachel wächst) | `09` · pfopen · G | ✅ |
 | Dein Reisejahr | Story aller Reisen des Jahres | `09` · yrstory · C | ✅ `Rueckblick/JahresStory.swift` (Kern `JahresRueckblick` wie yrTrips/yrYear/yrSlides; Knopf unter der Weltkarte in Profil › Karte)
-| Weltkarte Vollbild | `09j` · wmfull/wmadd · C | ✅ `Profil/Reisepass.swift` EigeneWeltkarte: MapLibre-Globus, Glas-Kapsel Länder · Städte · Orte, Vollbild-Knopf (fullScreenCover), Legende, „+“ Neue/Vergangene Reise, Kacheln Tage unterwegs · ≈ km/mi · Flüge (WeltModell.summe = allStats), Länderliste mit Flaggen, Reise-Kreis antippen → „Reise öffnen“ |
+| Weltkarte Vollbild | `09j` · wmfull/wmadd · C | ✅ `Profil/Reisepass.swift` EigeneWeltkarte: MapLibre-Globus, Glas-Kapsel Länder · Städte · Orte, Vollbild-Knopf (fullScreenCover), Legende, „+“ Neue/Vergangene Reise, Kacheln Tage unterwegs · ≈ km/mi · Flüge (WeltModell.summe = allStats), Länderliste mit Flaggen, Reisen als Fotokreise mit Titelbild, bereiste Länder grün und geplante gestrichelt (KartenLaender), Reise-Kreis antippen → „Reise öffnen“ |
 | Herunterziehen | aktualisieren | `08` · C | ➖ nicht nötig: Profil, Reisen und Beiträge kommen live (Firestore-Beobachter), geprüft 14.12. |
 | Nicht angemeldet | „Anmelden“ | `09` · C | ✅ |
 
@@ -45,9 +45,9 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 
 | Funktion | Web | iPhone |
 | --- | --- | --- |
-| Freunde, Abos, Anfragen | `05`/`04` · frmain/frtab/folacc/folrej · C | ✅ |
-| Leute suchen, per Link einladen | `05` · accview/invshare · C | ✅ prüfen Link |
-| Freundesgruppen anlegen/bearbeiten | `05` · fg* · C | ✅ (Section „Gruppen“) |
+| Freunde, Abos, Anfragen | `05`/`04` · frmain/frtab/folacc/folrej · C | ✅ `Profil/FreundeSeite.swift` (16.12.): oben Umschalter Freunde \| Gruppen, Reiter Freunde · Abos · Anfragen mit Zahl, Suchfeld, je Freund Knopf Gruppen (blau = in einer Gruppe, Menü mit Haken je Gruppe + Neue Gruppe) und ⋯ (Abonniert, Freundschaft beenden mit Rückfrage), Anfragen mit ✕/✓; Hinzufügen oben rechts (Seite mit Zurück, kein ×) |
+| Leute suchen, per Link einladen | `05` · accview/invshare · C | ✅ `LeuteSuchen` (Benutzername-Präfix, „Per Link einladen“ über das Teilen-Blatt) |
+| Freundesgruppen anlegen/bearbeiten | `05` · fg* · C | ✅ `GruppeBearbeiten` wie Entwurf B „Mitglieder zuerst“: Profilbilder, Name als Feld, Personen hinzufügen ›, Mitglieder mit −, Gruppe löschen (Rückfrage), Fertig unten; schreibt `users/{ich}/fgroups/{id}` {n, m, at} |
 
 ## 6.4 Mitteilungen
 
