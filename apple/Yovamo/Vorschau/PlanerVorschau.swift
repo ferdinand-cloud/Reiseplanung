@@ -64,6 +64,8 @@ struct PlanerBlattVorschau: View {
                         .presentationDetents([.large])
                 case "rueckblick-tag":
                     TagesRueckblickSeite(reise: r, tag: Datum.plus(heute, -1))
+                case "neu":
+                    NeueReiseBlatt(uid: "", vorlageName: "Lissabon und Porto")
                 case "etappe":
                     let s = r.echteStopps(heute)
                     if s.count > 1 { EtappenMenue(etappe: Etappe(von: s[0], nach: s[1], tag: heute, uhr: nil), reise: r) }
@@ -101,7 +103,7 @@ func planerVorschau(_ name: String) -> AnyView? {
     #if DEBUG
     guard name.hasPrefix("planer-") else { return nil }
     let seite = String(name.dropFirst("planer-".count))
-    if ["platzhalter", "platzhalter-neu", "ort", "etappe", "tag-karte", "einplanen", "alletage", "rueckblick-tag"].contains(seite) { return AnyView(PlanerBlattVorschau(blatt: seite)) }
+    if ["platzhalter", "platzhalter-neu", "ort", "etappe", "tag-karte", "einplanen", "alletage", "rueckblick-tag", "neu"].contains(seite) { return AnyView(PlanerBlattVorschau(blatt: seite)) }
     if seite == "reisen" { return AnyView(ReisenSeiteVorschau()) }
     guard ["reise", "planer", "tag", "unterkuenfte", "einstellungen"].contains(seite) else { return nil }
     return AnyView(PlanerVorschau(seite: seite))
@@ -123,5 +125,6 @@ func planerVorschau(_ name: String) -> AnyView? {
 #Preview("Ortskarte") { planerVorschau("planer-ort") ?? AnyView(Text("fehlt")) }
 #Preview("Einplanen") { planerVorschau("planer-einplanen") ?? AnyView(Text("fehlt")) }
 #Preview("Alle Tage") { planerVorschau("planer-alletage") ?? AnyView(Text("fehlt")) }
+#Preview("Neue Reise") { planerVorschau("planer-neu") ?? AnyView(Text("fehlt")) }
 #Preview("Tagesrückblick") { planerVorschau("planer-rueckblick-tag") ?? AnyView(Text("fehlt")) }
 #endif

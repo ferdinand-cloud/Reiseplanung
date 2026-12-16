@@ -35,7 +35,11 @@ extension View {
             .presentationDragIndicator(.visible)
             .presentationBackgroundInteraction(karteFrei ? .enabled(upThrough: .medium) : .disabled)
             .presentationContentInteraction(.scrolls)
+            .modifier(BlattObenMelden(aktiv: karteFrei))
     }
+
+    /// Oberkante eines Bereichs über der Karte melden, damit die Kartenknöpfe mitfahren (Web: Kartenknöpfe folgen der Ortskarte)
+    func blattObenMelden() -> some View { modifier(BlattObenMelden(aktiv: true)) }
 
     /// Glaskapsel wie die Kopf-Kapseln der Web-Karte (Reise ⌄, Tag ⌄)
     func glasKapsel(hoehe: CGFloat = 40) -> some View {
@@ -217,6 +221,34 @@ struct BausteineVorschau: View {
                 .bereich()
             }
             .onAppear { offen = true }
+        }
+    }
+}
+
+/// Oberkanten der offenen Bereiche über der Karte (global, Bildschirm-Punkte). Die Kartenseite schiebt ihre runden Knöpfe
+/// (Ebenen, Standort) darüber, wie Web `.kv-btns` über der Ortskarte; bei hohem Bereich blendet sie sie aus.
+@MainActor @Observable final class BlattOben {
+    static let shared = BlattOben()
+    private var werte: [UUID: CGFloat] = [:]
+    /// oberste Kante aller offenen Bereiche, nil = keiner offen
+    private(set) var y: CGFloat?
+    func setzen(_ id: UUID, _ wert: CGFloat?) {
+        werte[id] = wert
+        let neu = werte.values.min()
+        if neu != y { y = neu }
+    }
+}
+
+private struct BlattObenMelden: ViewModifier {
+    let aktiv: Bool
+    @State private var id = UUID()
+    func body(content: Content) -> some View {
+        if aktiv {
+            content
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { BlattOben.shared.setzen(id, $0) }
+                .onDisappear { BlattOben.shared.setzen(id, nil) }
+        } else {
+            content
         }
     }
 }
