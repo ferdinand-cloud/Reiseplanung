@@ -780,7 +780,11 @@ struct KarteSeite: View {
     /// Web lstSave: Reise, Tag, Welt, Ausschnitt
     private func lageMerken() {
         let id = kopf?.id, t = tag, w = welt, c = steuerung.kamera
-        LetzteLage.merken { l in l.reise = id; l.tag = t; l.welt = w; l.kamera = c }
+        let b = (bereich ?? bereichNachOrt)?.rawValue, h = bereichHoehe == .large, o = ortBlatt?.ort.id
+        LetzteLage.merken { l in
+            l.reise = id; l.tag = t; l.welt = w; l.kamera = c
+            l.bereich = b; l.hoch = h; l.ort = o
+        }
     }
 
     /// Web lstRestore (einmal beim Start): Reise und Tag wählen, Ausschnitt setzen
@@ -793,6 +797,20 @@ struct KarteSeite: View {
             gewaehlteId = id
         }
         welt = l.welt
+        // Bereich (mit Höhe) und Ortskarte zurück, sobald die Reise geladen ist
+        if !l.welt, l.bereich != nil || l.ort != nil {
+            Task {
+                for _ in 0..<20 where modell.reise?.id != l.reise { try? await Task.sleep(for: .milliseconds(300)) }
+                guard let r = modell.reise, r.id == l.reise, blatt == nil, bereich == nil, ortBlatt == nil else { return }
+                if let o = l.ort, r.orte[o] != nil {
+                    auswahl = o
+                } else if let b = l.bereich.flatMap(KartenBereichArt.init(rawValue:)) {
+                    bereichZurueck = true
+                    bereichHoehe = l.hoch == true ? .large : .medium
+                    bereich = b
+                }
+            }
+        }
         if let c = l.kamera {
             lageKamera = c
             steuerung.kameraSetzen(c)

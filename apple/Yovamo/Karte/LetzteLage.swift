@@ -22,6 +22,10 @@ nonisolated struct LetzteLage: Codable, Equatable, Sendable {
     var tag: String?
     var welt = false
     var kamera: Kamera?
+    /// Offener Kartenbereich (suche/gemerkt/plan), hoch = große Höhe; offene Ortskarte (Ort-ID) – Web mapSnap
+    var bereich: String?
+    var hoch: Bool?
+    var ort: String?
 
     private static let schluessel = "rp-last"
 
