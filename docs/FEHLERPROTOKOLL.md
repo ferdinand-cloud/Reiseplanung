@@ -6,6 +6,12 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: untere Leiste nach links verschoben und schmaler („Karte“ am linken Rand, rechts Lücke) (Ferdinand, echtes iPhone, Profil)
+
+**Meldung:** Ferdinand 16.12. 18:25 (Bild): Leiste im Profil nicht mittig, „Karte“ klebt links, rechts Lücke.
+**Ursache (Code + Apple-Doku):** `LeisteGroesse` (Haupt/Leiste.swift, b5c01f5c, 14.12.) machte die Leiste beim Scrollen kleiner, indem sie `UITabBar.transform` (Skalierung 0,8 um die Unterkante) setzte. Den Rahmen der Leiste legt aber UIKit selbst fest (Reiterwechsel, Abzeichen, Drehen, Sicherheitsränder). Apple-Doku `UIView.transform`: ist die Transformation nicht die Identität, ist `frame` undefiniert. Setzt UIKit den Rahmen, während die Leiste klein ist, stimmen danach Breite und Mitte nicht mehr – beim Zurücksetzen auf volle Größe bleibt sie schmaler und verschoben. Nicht im Simulator-Test, weil dort nie während des Kleinseins neu ausgelegt wird.
+**Lösung:** Rahmen der Leiste nie mehr transformieren; nur die Darstellung der Inhalte (`layer.sublayerTransform`, Feder-Animation) skalieren, eine alte `transform` wird auf Identität gesetzt. Gilt für alle Seiten (eine Leiste). **Commit:** Zweig iphone/haupt 16.12. **Test:** keiner möglich (nur am Gerät); FALLEN 11.
+
 ## 16.12.2026 · iPhone-App: Chats › ⋯ › Archivierte Chats bei leerem Archiv = weiße Seite (Mac-Prüfer, main 5e25e460)
 
 **Ursache (Code):** `ChatListe(archiv: true)` zeigte nur `ForEach(l.archiviert)` – ohne archivierte Chats eine leere `List` ohne Hinweis. Die Web-App (`chArcBody`, 08i) zeigt immer den Hinweis „Archivierte Chats bleiben hier …“ und leer „Keine archivierten Chats“.

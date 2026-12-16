@@ -72,12 +72,22 @@ final class LeisteGroesse: NSObject, UIGestureRecognizerDelegate {
     private func setzen(_ k: Bool) {
         klein = k
         guard let bar = Self.leiste(in: fenster?.rootViewController) else { return }
+        // NIE `bar.transform`: UIKit setzt den Rahmen der Leiste selbst (Drehen, Abzeichen, Reiterwechsel); mit
+        // Transform ist `frame` undefiniert → Leiste blieb schmaler und nach links verschoben (Ferdinand 16.12.2026,
+        // docs/FALLEN.md). Darum nur die Darstellung der Inhalte skalieren (`sublayerTransform`), Rahmen bleibt unberührt.
+        if !CGAffineTransformIsIdentity(bar.transform) { bar.transform = .identity }
         let s = Self.massstab, h = bar.bounds.height
         // um die Unterkante schrumpfen (Web transform-origin unten)
-        let t = k ? CGAffineTransform(translationX: 0, y: h * (1 - s) / 2).scaledBy(x: s, y: s) : .identity
-        UIView.animate(springDuration: 0.35, bounce: 0.1, initialSpringVelocity: 0, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
-            bar.transform = t
-        }
+        let ziel = k ? CATransform3DScale(CATransform3DMakeTranslation(0, h * (1 - s) / 2, 0), s, s, 1) : CATransform3DIdentity
+        let schicht = bar.layer
+        let a = CASpringAnimation(keyPath: "sublayerTransform")
+        a.fromValue = NSValue(caTransform3D: schicht.presentation()?.sublayerTransform ?? schicht.sublayerTransform)
+        a.toValue = NSValue(caTransform3D: ziel)
+        a.damping = 24
+        a.stiffness = 320
+        a.duration = a.settlingDuration
+        schicht.sublayerTransform = ziel
+        schicht.add(a, forKey: "yv-klein")
     }
 
     private static func hauptfenster() -> UIWindow? {
