@@ -27,7 +27,7 @@ final class ChatAblaufTests: XCTestCase {
     }
 
     /// Eingabefeld des Chats (mehrzeiliges TextField = Textansicht); gezielte Abfrage statt „alle Elemente“ (Zeitüberschreitung)
-    @MainActor private var eingabe: XCUIElement { app.textViews.matching(identifier: "chat-eingabe").firstMatch }
+    @MainActor private var eingabe: XCUIElement { app.descendants(matching: .any).matching(identifier: "chat-eingabe").firstMatch }
 
     /// Zurückwischen vom linken Rand (wie der Daumen am iPhone)
     @MainActor private func randWischen() {
