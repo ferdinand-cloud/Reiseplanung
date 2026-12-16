@@ -30,6 +30,8 @@ struct ReiseMenueBlatt: View {
 
     @State private var suche = ""
     @State private var alleSeite = false
+    /// Richtung des Seitenwechsels; wird VOR dem Wechsel gesetzt, damit alte und neue Seite dieselbe Richtung kennen
+    @State private var vor = true
     @FocusState private var sucheAktiv: Bool
     @Environment(\.dismiss) private var schliessen
 
@@ -54,8 +56,11 @@ struct ReiseMenueBlatt: View {
                             hauptteil
                         }
                     }
-                    .transition(.asymmetric(insertion: .move(edge: alleSeite ? .trailing : .leading).combined(with: .opacity),
-                                            removal: .opacity))
+                    // Wie ein Push: neue Seite von der Seite rein, alte Seite schiebt sich gegenüber hinaus.
+                    // Vorher nur Ausblenden der alten Seite: deren runde Reisebilder blieben links stehen,
+                    // während die neue Seite darüberfuhr (Ferdinand 16.12., FALLEN 3)
+                    .transition(.asymmetric(insertion: .move(edge: vor ? .trailing : .leading),
+                                            removal: .move(edge: vor ? .leading : .trailing)))
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
@@ -79,7 +84,9 @@ struct ReiseMenueBlatt: View {
 
     private func seite(_ alle: Bool) {
         suche = ""
-        withAnimation(Bewegung.bereich) { alleSeite = alle }
+        vor = alle
+        // erst im nächsten Durchlauf wechseln: die alte Seite muss mit der neuen Richtung gezeichnet sein
+        DispatchQueue.main.async { withAnimation(Bewegung.bereich) { alleSeite = alle } }
     }
 
     // MARK: Kopf (steht fest)
