@@ -1269,7 +1269,7 @@ struct ZielKartenKopf: View {
                 Text("Ziel · \(gemerkt) gemerkt").font(.caption).foregroundStyle(Farbe.leise)
             }
             Spacer(minLength: 4)
-            Button(action: schliessen) { Image(systemName: "xmark") }
+            Button(action: schliessen) { Image(systemName: "xmark").foregroundStyle(Farbe.text) }
                 .buttonStyle(.glass).buttonBorderShape(.circle)
                 .accessibilityLabel("Ziel schließen")
         }
