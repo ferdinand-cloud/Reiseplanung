@@ -1086,7 +1086,7 @@ private struct KartenBlaetterInnen: ViewModifier {
                         .environment(seite.reiseModell)
                         .environment(\.stationBei, seite.stationSuche)
                         .environment(\.ansichtStift, seite.ansichtStift)
-                        .bereich(karteFrei: true)
+                        .bereich(karteFrei: true, klein: 190)
                 }
             }
             .sheet(item: seite.bereichBindung) { a in

@@ -110,6 +110,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Hochziehen Mittel → Groß (fingergeführt, rastet ein) und zurück | wie Apple Karten, gemeinsame Teile gleiten | `15d` · OG · C | ✅ Sheet-Stufen `OrtBlatt` (Details in hoher Stufe) |
 | **Seitlich wischen** | links = nächster, rechts = voriger Stopp des Tages, ohne Nachbarn Gummiband | `26`/`14` · T („Ortskarte seitlich wischen“) | ✅ `Karte/OrtSeiten` (Seitenansicht wie in Fotos über die Stopps des Tages mit Lage, Karte wählt den Stopp und schiebt hin, Zoom bleibt; am Rand federt es) |
 | Nach unten wegwischen / × | schließt, Karte/Plan wie vorher (`shRetSave`) | WEG · T | ✅ |
+| Kompakt (klein einrasten) | aus Mittel nach unten ziehen rastet erst klein ein (Kopf, Tag/Reise, Knopfleiste), weiter ziehen schließt | `15c` cardMini · C | ⚠️ 16.12. dritte Raststufe 190 pt unter Mittel (`.bereich(klein:)`, öffnet weiter halbhoch); am Gerät prüfen, ob Kopf und Knöpfe in 190 pt passen |
 | Abhaken | erledigt an/aus | `18` · done · C | ✅ prüfen |
 | Bewerten | Menü Bewertung + Highlight/Overrated (je Person) | `16` · openRatePick/rate · C | ✅ |
 | Freunde / Öffentlich (Insel) | „Freunde: keine“ bzw. „n · beste Bewertung“, „Öffentlich: bald“ bzw. „n Empfehlungen“ (Empfehlungen ≤ 40 m oder ≤ 150 m mit gleichem Namensanfang); Tipp = Bewertungen | `09` · rvChips/rvopen · C | ✅ 14.12. `OrtEmpfehlungenInsel` (Kern `OrtEmpfehlungen`), Tipp = Bereich Bewertungen; Mitreisenden-Bewertungen dort nicht mitgezählt |
