@@ -303,13 +303,17 @@ struct ZielDetail: View {
         .overlay {
             if z == nil { ProgressView() }
         }
+        // Tavi-Hinweis unter dem Kopf statt Popover am Toolbar-Knopf (iOS 26: Popover sitzt falsch und sperrt Zurück)
+        .overlay(alignment: .topTrailing) {
+            if let z { TaviHinweisBlase(kontext: .ziel(name: z.name, gemerkt: Self.offen(z).count, reiseGeplant: !ziele.reisenIn(z).isEmpty, id: z.id)) }
+        }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // Tavi im Kopf der Zielseite (Web 28-tavi-bereiche.js, docs/funktionen/08 Nr. 1); „Reise dorthin geplant“ = zTripsIn
             if let z {
                 ToolbarItem(placement: .topBarTrailing) {
-                    TaviKnopf(kontext: .ziel(name: z.name, gemerkt: Self.offen(z).count, reiseGeplant: !ziele.reisenIn(z).isEmpty, id: z.id), groesse: 32)
+                    TaviKnopf(kontext: .ziel(name: z.name, gemerkt: Self.offen(z).count, reiseGeplant: !ziele.reisenIn(z).isEmpty, id: z.id), groesse: 32, mitBlase: false)
                 }
                 if m != nil {
                     ToolbarItem(placement: .topBarTrailing) {

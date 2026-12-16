@@ -31,6 +31,11 @@ struct ReiseAnsicht: View {
         }
         .environment(modell)
         .background(Farbe.grund)
+        // Tavi-Hinweis unter dem Kopf statt Popover am Toolbar-Knopf (iOS 26 setzte ihn oben links über Zurück und
+        // sperrte die Seite, Mac-Prüfer 16.12.)
+        .overlay(alignment: .topTrailing) {
+            if let r = modell.reise { TaviHinweisBlase(kontext: .reise(r, beobachter: beobachter)) }
+        }
         .navigationTitle(kopf.name.isEmpty ? "Reise" : kopf.name)
         .navigationBarTitleDisplayMode(.inline)
         // Web: Zurück links, Zahnrad rechts über dem Titelbild; Name steht im Bild (kein Titel in der Leiste).
@@ -40,7 +45,7 @@ struct ReiseAnsicht: View {
             // Web 28-tavi-bereiche: Tavi-Knopf links neben dem Zahnrad (Hinweis z. B. „Tag 4 ist noch leer“)
             if let r = modell.reise {
                 ToolbarItem(placement: .topBarTrailing) {
-                    TaviKnopf(kontext: .reise(r, beobachter: beobachter), groesse: 32)
+                    TaviKnopf(kontext: .reise(r, beobachter: beobachter), groesse: 32, mitBlase: false)
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
