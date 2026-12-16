@@ -13,6 +13,8 @@ struct Hauptseiten: View {
     @State private var kartenZielId: String?
     /// Zähler: Reiter Karte erneut angetippt (Web tbHome) → Karte schließt Ortskarte, Bereiche, Menüs
     @State private var karteNochmal = 0
+    /// Zähler je Reiter für erneutes Antippen (Web tbHome/pfHome): Seiten lesen `\.reiterNochmal` (z. B. Profil → „Meine“)
+    @State private var nochmalZaehler: [Reiter: Int] = [:]
     @Environment(KontoModell.self) private var konto
 
     nonisolated enum Reiter: String, Hashable, Sendable { case karte, entdecken, chats, profil, suche }
@@ -21,7 +23,10 @@ struct Hauptseiten: View {
     var body: some View {
         // Erneut antippen des offenen Reiters kommt als Setzen desselben Werts an
         TabView(selection: Binding(get: { reiter }, set: { neu in
-            if neu == reiter && neu == .karte { karteNochmal += 1 }
+            if neu == reiter {
+                if neu == .karte { karteNochmal += 1 }
+                nochmalZaehler[neu, default: 0] += 1
+            }
             reiter = neu
         })) {
             Tab("Karte", systemImage: "map", value: .karte) {
@@ -29,6 +34,7 @@ struct Hauptseiten: View {
             }
             Tab("Entdecken", systemImage: "safari", value: .entdecken) {
                 EntdeckenSeite(uid: uid, reisen: reisen)
+                    .environment(\.reiterNochmal, nochmalZaehler[.entdecken, default: 0])
             }
             // Suche als normaler Reiter in der Mitte (Ferdinand 14.12. 12:48): mit role: .search setzt iOS 26 sie fest
             // als eigenen Kreis ganz rechts, die Reihenfolge lässt sich dann nicht ändern
@@ -40,11 +46,13 @@ struct Hauptseiten: View {
             }
             Tab("Chats", systemImage: "bubble.left", value: .chats) {
                 ChatSeite(uid: uid, reisen: reisen)
+                    .environment(\.reiterNochmal, nochmalZaehler[.chats, default: 0])
             }
             .badge(ChatModell.shared.ungelesenAnzahl)   // ungelesene Chats ohne Archiv/Gelöschte (Web chBadge, Chat-Thread)
             // Fotos-Thread (docs/funktionen/01 Nr. 9): eigenes Profilbild im Reiter wie navAv der Web-App
             Tab(value: .profil) {
                 ProfilSeite(uid: uid, reisen: reisen)
+                    .environment(\.reiterNochmal, nochmalZaehler[.profil, default: 0])
             } label: {
                 Label { Text("Profil") } icon: { ProfilReiterSymbol() }
             }

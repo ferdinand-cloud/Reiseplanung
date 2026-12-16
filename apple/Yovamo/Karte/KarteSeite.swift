@@ -154,66 +154,9 @@ struct KarteSeite: View {
                     }
                 }
         }
-        .task(id: kopf?.id) {
-            guard let k = kopf else { return }
-            tag = nil
-            auswahl = nil
-            #if DEBUG
-            if let vorschau {
-                modell.vorschauStarten(vorschau, ich: uid)
-                tag = Self.startTag(k) ?? vorschau.tage.first?.schluessel
-                orteZeigen = vorschauStart == "orte"
-                try? await Task.sleep(for: .milliseconds(600))
-                switch vorschauStart {
-                case "reise-menue": blatt = .reiseMenue
-                case "ebenen": blatt = .ebenen
-                case "tavi": blatt = .tavi
-                case "suche": bereich = .suche
-                case "gemerkt": bereich = .gemerkt
-                case "plan": bereich = .plan
-                case "kompakt": planOffen = true
-                case "welt": welt = true
-                default: break
-                }
-                return
-            }
-            #endif
-            modell.starten(id: k.id, uid: uid, beobachter: k.istBeobachter(uid))
-            if let w = wartenderTag { tag = w; wartenderTag = nil } else { tag = Self.startTag(k) }
-        }
-        .onChange(of: reiseZiel.wrappedValue) { _, z in
-            guard let z else { return }
-            welt = false
-            if kopf?.id == z.reise { tag = z.tag } else { wartenderTag = .some(z.tag); gewaehlteId = z.reise }
-            // Seiten im eigenen Stapel (Unterkünfte › Karte, Tagesplan › Route) zurücknehmen, sonst bleibt die Karte verdeckt
-            if !pfad.isEmpty { pfad = NavigationPath() }
-            reiseZiel.wrappedValue = nil
-        }
-        .onChange(of: welt) { _, an in
-            if an {
-                if vorschau == nil { weltModell.starten(ich: uid) }
-                if lageKamera == nil { steuerung.globus(CLLocationCoordinate2D(latitude: 35, longitude: 10)) }
-            } else { allesZeigen() }
-        }
-        .onChange(of: tag) { weg = nil; linienVersatz = 0; allesZeigen() }
-        .onChange(of: weg?.id) { if let w = weg { steuerung.zeigen(w.abschnitte.flatMap(\.verlauf).map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }) } }
-        .onChange(of: modell.reise?.id) { allesZeigen() }
-        // Reise kommt erst nach dem Tag an: sobald Stopps da sind, einmal auf sie zoomen (Web: k2Fit beim Start)
-        .onChange(of: inhalt.stopps.isEmpty) { _, leer in if !leer && !welt { allesZeigen() } }
-        .onChange(of: nochmal) { _, _ in allesSchliessen() }
-        .onChange(of: phase) { _, p in if p == .background && vorschau == nil { lageMerken() } }
-        .onAppear { lageHolen() }
-        .onChange(of: suchZiel) { _, z in
-            guard let z else { return }
-            // von anderen Reitern (Suche, Story): Seiten im Karten-Stapel zurücknehmen, sonst bleibt die Karte verdeckt
-            if !pfad.isEmpty { pfad = NavigationPath() }
-            steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge), meter: 1200)
-        }
-        .onChange(of: auswahl) { _, id in
-            guard let id, let r = modell.reise, let o = r.orte[id] else { return }
-            ortBlatt = OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? "")
-        }
-        .task(id: tagesWege.map(\.id).joined(separator: ",")) { wegeModell.laden(tagesWege) }
+        .task(id: kopf?.id) { await reiseStarten() }
+        .modifier(KartenBeobachterA(seite: self))
+        .modifier(KartenBeobachterB(seite: self))
     }
 
     /// Bezirke des Reiseziels nahe der Kartenmitte (Web destNeed("nb") für DEST)
@@ -1282,4 +1225,88 @@ private struct KartenNavigation: ViewModifier {
                     .bereich(karteFrei: true)
             }
     }
+}
+
+// Beobachter der Kartenseite in eigenen Funktionen: die lange .onChange-Kette am body sprengte den Typprüfer
+// (Xcode 27.3 „unable to type-check this expression in reasonable time“, 16.12.2026)
+extension KarteSeite {
+    /// Reise gewählt: Modell starten, Tag setzen (Vorschau: Beispielreise und Startbereich)
+    fileprivate func reiseStarten() async {
+            guard let k = kopf else { return }
+            tag = nil
+            auswahl = nil
+            #if DEBUG
+            if let vorschau {
+                modell.vorschauStarten(vorschau, ich: uid)
+                tag = Self.startTag(k) ?? vorschau.tage.first?.schluessel
+                orteZeigen = vorschauStart == "orte"
+                try? await Task.sleep(for: .milliseconds(600))
+                switch vorschauStart {
+                case "reise-menue": blatt = .reiseMenue
+                case "ebenen": blatt = .ebenen
+                case "tavi": blatt = .tavi
+                case "suche": bereich = .suche
+                case "gemerkt": bereich = .gemerkt
+                case "plan": bereich = .plan
+                case "kompakt": planOffen = true
+                case "welt": welt = true
+                default: break
+                }
+                return
+            }
+            #endif
+            modell.starten(id: k.id, uid: uid, beobachter: k.istBeobachter(uid))
+            if let w = wartenderTag { tag = w; wartenderTag = nil } else { tag = Self.startTag(k) }
+    }
+
+    fileprivate func beobachterA<V: View>(_ v: V) -> some View {
+        v
+            .onChange(of: reiseZiel.wrappedValue) { _, z in
+                guard let z else { return }
+                welt = false
+                if kopf?.id == z.reise { tag = z.tag } else { wartenderTag = .some(z.tag); gewaehlteId = z.reise }
+                // Seiten im eigenen Stapel (Unterkünfte › Karte, Tagesplan › Route) zurücknehmen, sonst bleibt die Karte verdeckt
+                if !pfad.isEmpty { pfad = NavigationPath() }
+                reiseZiel.wrappedValue = nil
+            }
+            .onChange(of: welt) { _, an in
+                if an {
+                    if vorschau == nil { weltModell.starten(ich: uid) }
+                    if lageKamera == nil { steuerung.globus(CLLocationCoordinate2D(latitude: 35, longitude: 10)) }
+                } else { allesZeigen() }
+            }
+            .onChange(of: tag) { weg = nil; linienVersatz = 0; allesZeigen() }
+            .onChange(of: weg?.id) { if let w = weg { steuerung.zeigen(w.abschnitte.flatMap(\.verlauf).map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }) } }
+    }
+
+    fileprivate func beobachterB<V: View>(_ v: V) -> some View {
+        v
+            .onChange(of: modell.reise?.id) { allesZeigen() }
+            // Reise kommt erst nach dem Tag an: sobald Stopps da sind, einmal auf sie zoomen (Web: k2Fit beim Start)
+            .onChange(of: inhalt.stopps.isEmpty) { _, leer in if !leer && !welt { allesZeigen() } }
+            .onChange(of: nochmal) { _, _ in allesSchliessen() }
+            .onChange(of: phase) { _, p in if p == .background && vorschau == nil { lageMerken() } }
+            .onAppear { lageHolen() }
+            .onChange(of: suchZiel) { _, z in
+                guard let z else { return }
+                // von anderen Reitern (Suche, Story): Seiten im Karten-Stapel zurücknehmen, sonst bleibt die Karte verdeckt
+                if !pfad.isEmpty { pfad = NavigationPath() }
+                steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: z.breite, longitude: z.laenge), meter: 1200)
+            }
+            .onChange(of: auswahl) { _, id in
+                guard let id, let r = modell.reise, let o = r.orte[id] else { return }
+                ortBlatt = OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? "")
+            }
+            .task(id: tagesWege.map(\.id).joined(separator: ",")) { wegeModell.laden(tagesWege) }
+    }
+}
+
+private struct KartenBeobachterA: ViewModifier {
+    let seite: KarteSeite
+    func body(content: Content) -> some View { seite.beobachterA(content) }
+}
+
+private struct KartenBeobachterB: ViewModifier {
+    let seite: KarteSeite
+    func body(content: Content) -> some View { seite.beobachterB(content) }
 }
