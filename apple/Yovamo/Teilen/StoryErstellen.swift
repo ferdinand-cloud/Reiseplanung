@@ -47,6 +47,8 @@ struct StoryErstellen: View {
     @State private var reisen: [ReiseKopf] = []
     @State private var daten: [String: JSONWert] = [:]
     @State private var laedtReisen = false
+    @State private var vollbild = false
+    @FocusState private var textFokus: Bool
 
     private var creator: Bool { ProfilLader.shared.profil(ich)?.creator == true }
     private var stunden: Int { UserDefaults.standard.integer(forKey: "rp-stdur-\(ich)") == 24 ? 24 : 48 }
@@ -79,6 +81,7 @@ struct StoryErstellen: View {
                 Section {
                     TextField("Text hinzufügen …", text: $text, axis: .vertical)
                         .lineLimit(1...4)
+                        .focused($textFokus)
                         .onChange(of: text) { _, t in if t.count > 200 { text = String(t.prefix(200)) } }
                         .accessibilityLabel("Text auf der Story")
                 }
@@ -90,6 +93,17 @@ struct StoryErstellen: View {
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(12)
+        // Tastatur zu: nach unten ziehen oder „Fertig“ über der Tastatur (mehrzeiliges Feld hat kein Return-Ende)
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Fertig") { textFokus = false }.fontWeight(.semibold)
+            }
+        }
+        .fullScreenCover(isPresented: $vollbild) {
+            if let bild { StoryEntwurfVoll(bild: bild, text: $text, ort: ort) }
+        }
         .navigationTitle("Neue Story")
         .navigationBarTitleDisplayMode(.inline)
         .ohneLeiste()
@@ -132,6 +146,11 @@ struct StoryErstellen: View {
                 .frame(maxWidth: 260)
                 .overlay { Image(uiImage: bild).resizable().scaledToFill() }
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                // Tipp aufs Bild: groß ansehen und Text direkt aufs Bild schreiben (Ferdinand 16.12.)
+                .onTapGesture { textFokus = false; vollbild = true }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel("Story groß ansehen")
                 .overlay(alignment: .bottomLeading) {
                     VStack(alignment: .leading, spacing: 8) {
                         if !text.isEmpty {
@@ -476,6 +495,106 @@ struct StoryErstellen: View {
             return (error as NSError).code == FirestoreErrorCode.permissionDenied.rawValue
                 ? "Story nicht geteilt: keine Berechtigung." : "Story nicht geteilt."
         }
+    }
+}
+
+/// Neue Story groß: so, wie andere sie sehen (Bild füllt, Text unten links wie StoryAnsicht, Ort-Kapsel),
+/// „Aa“ bzw. Tipp aufs Bild schreibt den Text direkt auf das Bild; Fertig/× schließt, nach unten wischen ebenso.
+struct StoryEntwurfVoll: View {
+    let bild: UIImage
+    @Binding var text: String
+    let ort: StoryOrt?
+    @Environment(\.dismiss) private var schliessen
+    @State private var schreibt = false
+    @State private var entwurf = ""
+    @State private var zug: CGFloat = 0
+    @FocusState private var fokus: Bool
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            Color.clear
+                .overlay { Image(uiImage: bild).resizable().scaledToFill() }
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .ignoresSafeArea(.container, edges: .bottom)
+                .overlay(alignment: .bottom) {
+                    LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 220).allowsHitTesting(false)
+                }
+                .overlay(alignment: .bottomLeading) {
+                    if !schreibt {
+                        VStack(alignment: .leading, spacing: 10) {
+                            if !text.isEmpty {
+                                Text(text).font(.system(size: 15.5)).foregroundStyle(.white)
+                                    .shadow(color: .black.opacity(0.55), radius: 6, y: 1)
+                            }
+                            if let ort {
+                                Label(ort.name, systemImage: "mappin")
+                                    .font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                                    .foregroundStyle(Farbe.text)
+                                    .padding(.horizontal, 12).frame(height: 32)
+                                    .glassEffect(.regular, in: Capsule())
+                            }
+                        }
+                        .padding(.horizontal, 16).padding(.bottom, 40)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { if schreibt { fertig() } else { anfangen() } }
+                .offset(y: zug)
+                .gesture(DragGesture(minimumDistance: 12)
+                    .onChanged { g in if !schreibt { zug = max(0, g.translation.height) } }
+                    .onEnded { g in
+                        if !schreibt && (g.translation.height > 120 || g.predictedEndTranslation.height > 300) { schliessen() }
+                        else { withAnimation(Bewegung.bereich) { zug = 0 } }
+                    })
+            if schreibt {
+                // Schreiben direkt auf dem Bild wie Instagram „Aa“: abgedunkelt, Text weiß mittig
+                Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { fertig() }
+                TextField("", text: $entwurf, prompt: Text("Text eingeben …").foregroundStyle(.white.opacity(0.7)), axis: .vertical)
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.white).tint(.white)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(1...8)
+                    .focused($fokus)
+                    .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
+                    .padding(.horizontal, 28)
+                    .onChange(of: entwurf) { _, t in if t.count > 200 { entwurf = String(t.prefix(200)) } }
+                    .accessibilityLabel("Text auf der Story")
+            }
+        }
+        .overlay(alignment: .top) {
+            HStack {
+                if schreibt {
+                    Spacer()
+                    Button("Fertig") { fertig() }
+                        .font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 16).frame(height: 40)
+                        .glassEffect(.regular.interactive(), in: Capsule())
+                } else {
+                    Button { anfangen() } label: {
+                        Text("Aa").font(.system(size: 18, weight: .semibold)).frame(width: 44, height: 44)
+                    }
+                    .foregroundStyle(.white).glassEffect(.regular.interactive(), in: Circle())
+                    .accessibilityLabel("Text schreiben")
+                    Spacer()
+                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44) }
+                        .foregroundStyle(.white).tint(.white).glassEffect(.regular.interactive(), in: Circle())
+                }
+            }
+            .padding(.horizontal, 16).padding(.top, 8)
+            .offset(y: zug)
+        }
+        .statusBarHidden(!schreibt)
+        .presentationBackground(.black)
+    }
+
+    private func anfangen() { entwurf = text; withAnimation(Bewegung.bereich) { schreibt = true }; fokus = true }
+    private func fertig() {
+        text = String(entwurf.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
+        fokus = false
+        withAnimation(Bewegung.bereich) { schreibt = false }
     }
 }
 

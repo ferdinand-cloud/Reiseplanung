@@ -186,6 +186,12 @@ public enum MitteilungText {
                           sub: v["pl"]?.text ?? "", at: at, schluessel: id)
     }
 
+    /// Herz an meiner Story (`stories/{ich}/items/{sid}/v/{von}.lk`), wie Web `stLkWatch`: eine Mitteilung je Person und Story
+    public static func storyHerz(sid: String, von: String, felder v: [String: JSONWert]) -> Mitteilung {
+        Mitteilung(id: "stlk:\(sid):\(von)", art: .like, von: von, ersatz: v["name"]?.text ?? "",
+                   rest: " gefällt deine Story", at: v["at"]?.zahl ?? 0, schluessel: sid)
+    }
+
     /// Ankündigung einer Reise im Eingang (planIn) bzw. Tipp an mich (planTips)
     public static func ankuendigung(id: String, felder v: [String: JSONWert], wann: String) -> Mitteilung {
         let at = v["at"]?.zahl ?? 0

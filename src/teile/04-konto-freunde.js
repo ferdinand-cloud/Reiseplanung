@@ -1070,10 +1070,17 @@ function invCheck(){
 /* ---------- Mitverfolgen per Link (nur mit Konto): Besitzer teilt …/?reise=<Schlüssel>; wer ihn angemeldet öffnet, fragt an;
    der Besitzer bestätigt jede Person, erst dann ist sie Beobachter. vlinks/{Schlüssel} = {trip, owner, name}, vreqs/{Reise}_{Person} = Anfrage ---------- */
 var VL = {req:[], unsub:null};
-var VLIN = (function(){ var m = /[?&]reise=([A-Za-z0-9]{8,40})/.exec(location.search), v = "";
-  if(m){ v = m[1]; lsSet("rp-vlink", v); try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])reise=[^&#]*&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){} }
+/* Link-Schlüssel (vlKey: 16 Zeichen) vs. Reise-ID im Mitteilungsziel (?reise=<ID>&ort=…, 19c obsGoUrl).
+   Fehler bis v1140: beide hießen ?reise=; dieser Teil läuft zuerst, hielt die Reise-ID für einen Schlüssel und entfernte sie aus der
+   Adresse → Tipp auf eine Beobachter-Mitteilung bei geschlossener App öffnete die Reise nicht, nach der Anmeldung „Dieser Link gilt
+   nicht mehr“. Neue Links: ?folgen=<Schlüssel>; alte ?reise=-Links nur, wenn genau ein Schlüssel (16 Zeichen, Alphabet von vlKey). */
+var VLRE = /^[a-km-np-z2-9]{16}$/;
+function vlFromUrl(q){ var m = /[?&]folgen=([A-Za-z0-9]{8,40})/.exec(q || ""); if(m) return {k:m[1], p:"folgen"};
+  m = /[?&]reise=([^&#]*)/.exec(q || ""); return m && VLRE.test(m[1]) ? {k:m[1], p:"reise"} : null; }
+var VLIN = (function(){ var f = vlFromUrl(location.search), v = "";
+  if(f){ v = f.k; lsSet("rp-vlink", v); try { var rx = new RegExp("([?&])"+f.p+"=[^&#]*&?"); history.replaceState(null, "", location.pathname+location.search.replace(rx, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){} }
   return v || lsGet("rp-vlink") || ""; })();
-function vlUrl(k){ return location.origin+location.pathname+"?reise="+encodeURIComponent(k); }
+function vlUrl(k){ return location.origin+location.pathname+"?folgen="+encodeURIComponent(k); }
 function vlKey(){ var a = new Uint8Array(16), o = ""; (window.crypto || window.msCrypto).getRandomValues(a); for(var i=0;i<a.length;i++) o += "abcdefghijkmnpqrstuvwxyz23456789".charAt(a[i] % 32); return o; }
 function vlFV(){ return window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue; }
 function vlBlock(id, m){

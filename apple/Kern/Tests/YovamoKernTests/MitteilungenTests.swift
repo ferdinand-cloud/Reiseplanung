@@ -65,6 +65,8 @@ struct MitteilungenTests {
         #expect(MitteilungText.einladung(reise: "t", name: "Rom", von: "u", ersatz: "", ziel: false, nachtraeglich: false, beobachter: true, at: 1).rest
                 == " lädt dich zur Reise „Rom“ ein (als Beobachter)")
         #expect(MitteilungText.markierung(id: "x", felder: ["by": .text("u"), "k": .text("s"), "at": .zahl(3)]).rest == " hat dich in einer Story markiert")
+        let h = MitteilungText.storyHerz(sid: "s1", von: "u1", felder: ["name": .text("Anna"), "at": .zahl(5), "lk": .wahr(true)])
+        #expect(h.id == "stlk:s1:u1" && h.art == .like && h.rest == " gefällt deine Story" && h.schluessel == "s1" && h.at == 5)
         #expect(MitteilungText.tipp(id: "t", felder: ["from": .text("u"), "kind": .text("t"), "note": .text("Geh hin")], ziel: "Rom").rest
                 == " hat dir einen Tipp für Rom geschickt")
         #expect(MitteilungText.vor(1000, jetzt: 1000 + 5 * 60000) == "vor 5 Min.")

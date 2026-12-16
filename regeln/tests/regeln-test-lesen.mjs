@@ -2,7 +2,7 @@ import { initializeTestEnvironment, assertSucceeds, assertFails } from "@firebas
 import fs from "fs";
 import { doc, setDoc, getDoc, updateDoc, deleteField, collection, getDocs } from "firebase/firestore";
 const env = await initializeTestEnvironment({projectId:"demo-rp", firestore:{rules:fs.readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"), host:"127.0.0.1", port:8085}});
-const db = (u) => env.authenticatedContext(u, {email:u+"@t.de"}).firestore();
+const db = (u) => env.authenticatedContext(u, {email:u+"@t.de", email_verified:true}).firestore();
 const seed = async (docs) => { await env.clearFirestore(); await env.withSecurityRulesDisabled(async c => { for(const [p, v] of Object.entries(docs)) await setDoc(doc(c.firestore(), p), v); }); };
 const R = []; const chk = async (name, docs, p, ok) => { await seed(docs); try { await (ok ? assertSucceeds(p()) : assertFails(p())); R.push("✓ "+name); } catch(e){ R.push("✗ "+name+" "+e.message.slice(0,200)); } };
 const o = (...l) => Object.fromEntries(l);
@@ -43,7 +43,7 @@ await chk("Gruppe: dl.b setzen", o(G), () => updateDoc(doc(db("b"), "chats/gx1")
 await chk("Gruppe: read.b setzen (verboten)", o(G), () => updateDoc(doc(db("b"), "chats/gx1"), {"read.b":2}), false);
 await chk("Neuer Chat ohne read (Freunde)", o(...FR, P("a"), P("b")), () => setDoc(doc(db("a"), "chats/a_b"), {members:["a","b"], at:1}), true);
 await chk("Neuer Chat mit read (verboten)", o(...FR, P("a"), P("b")), () => setDoc(doc(db("a"), "chats/a_b"), {members:["a","b"], at:1, read:{a:1}}), false);
-await chk("Neue Gruppe ohne read", o(), () => setDoc(doc(db("a"), "chats/gx2"), {grp:true, admin:"a", members:["a","b","c"], at:1}), true);
+await chk("Neue Gruppe ohne read", o(...FR, ["follows/a_c", {from:"a", to:"c", at:1, st:"ok"}], ["follows/c_a", {from:"c", to:"a", at:1, st:"ok"}]), () => setDoc(doc(db("a"), "chats/gx2"), {grp:true, admin:"a", members:["a","b","c"], at:1}), true);
 // eigene Stelle privat
 await chk("chread: eigenes schreiben", o(), () => setDoc(doc(db("a"), "chread/a"), {m:{a_b:5}}, {merge:true}), true);
 await chk("chread: fremdes lesen (verboten)", o(["chread/a", {m:{a_b:5}}]), () => getDoc(doc(db("b"), "chread/a")), false);

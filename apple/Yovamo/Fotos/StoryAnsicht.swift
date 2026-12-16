@@ -85,13 +85,15 @@ struct StoryAnsicht: View {
     var gesehen: ((StoryBild) -> Void)?
     @Environment(\.dismiss) private var schliessen
     @State private var zug: CGSize = .zero
+    /// Schließen nach unten läuft: Hintergrund blendet mit dem Bild aus (FALLEN §11, kein Schleier danach)
+    @State private var zu = false
 
     private var fortschritt: CGFloat { min(1, max(0, zug.height) / 420) }
 
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                Color.black.opacity(1 - fortschritt * 0.9).ignoresSafeArea()
+                Color.black.opacity(zu ? 0 : 1 - fortschritt * 0.9).ignoresSafeArea()
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 0) {
                         ForEach(stapel) { s in
@@ -123,8 +125,16 @@ struct StoryAnsicht: View {
                     .onEnded { g in
                         guard zug != .zero else { return }
                         if g.translation.height > geo.size.height * 0.22 || g.predictedEndTranslation.height > geo.size.height * 0.6 {
-                            withAnimation(.easeOut(duration: 0.22)) { zug = CGSize(width: g.translation.width, height: geo.size.height) }
-                            schliessen()
+                            // Bild und Abdunklung gehen gemeinsam; danach ohne zweite Animation zu (sonst fährt der
+                            // halbdunkle Hintergrund des Vollbilds noch einmal von oben nach unten weg, Ferdinand 16.12.)
+                            withAnimation(.easeOut(duration: 0.22)) {
+                                zug = CGSize(width: g.translation.width, height: geo.size.height)
+                                zu = true
+                            } completion: {
+                                var t = Transaction()
+                                t.disablesAnimations = true
+                                withTransaction(t) { schliessen() }
+                            }
                         } else {
                             withAnimation(.spring(response: 0.35, dampingFraction: 0.86)) { zug = .zero }
                         }
@@ -316,6 +326,11 @@ private struct StoryPerson: View {
                 // fremde Story: Antworten (nur Freunde, Chats gibt es nur unter Freunden) und Herz – stReply/stLike
                 if let e = echteStory, e.von != ich, !ich.isEmpty {
                     antwortZeile(e)
+                        // eigenes Herz vom Server (bleibt nach Schließen/Öffnen, Ferdinand 16.12.)
+                        .task(id: e.sid) {
+                            let h = await StoryVerwalten.herzLaden(besitzer: e.von, sid: e.sid, ich: ich)
+                            if herz[e.sid] == nil { herz[e.sid] = h }
+                        }
                 }
             }
             .foregroundStyle(.white)
@@ -400,7 +415,7 @@ private struct StoryPerson: View {
 
     @ViewBuilder private func antwortZeile(_ e: (von: String, sid: String)) -> some View {
         let freund = FreundeModell.shared.kreis.freunde.contains(e.von)
-        let an = herz[e.sid] ?? false
+        let an = herz[e.sid] ?? StoryVerwalten.herzen[e.sid] ?? false
         HStack(spacing: 10) {
             if freund {
                 TextField("Antworten …", text: $antwort)

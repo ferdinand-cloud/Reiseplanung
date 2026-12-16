@@ -6,7 +6,7 @@ import { ref, uploadBytes, getBytes, deleteObject, listAll, getDownloadURL } fro
 const env = await initializeTestEnvironment({projectId:"demo-rp",
   firestore:{rules:fs.readFileSync(new URL("../firestore.rules", import.meta.url),"utf8"), host:"127.0.0.1", port:8085},
   storage:{rules:fs.readFileSync(new URL("../storage.rules", import.meta.url),"utf8"), host:"127.0.0.1", port:9199}});
-const st = (u) => (u ? env.authenticatedContext(u, {email:u+"@t.de"}) : env.unauthenticatedContext()).storage();
+const st = (u) => (u ? env.authenticatedContext(u, {email:u+"@t.de", email_verified:true}) : env.unauthenticatedContext()).storage();
 const JPG = new Uint8Array([0xFF,0xD8,0xFF,0xE0,1,2,3,4,0xFF,0xD9]), JM = {contentType:"image/jpeg"};
 const TRIP = ["trips/t1", {owner:"own", members:["own","ed","vw"], viewers:["vw"], json:"{}"}];
 const PH = (priv, shareTo) => ["trips/t1/photos/p1", {by:"own", priv:!!priv, shareTo:shareTo||[], place:"x", trip:"t1"}];
