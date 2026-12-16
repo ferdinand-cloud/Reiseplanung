@@ -10,12 +10,15 @@ struct OrtTrefferBlatt: View {
     let modell: ReiseModell
     /// gewählter Tag der Karte (nil = alle Tage)
     let tag: String?
+    /// nächste gezeichnete Station (Web stationLine); nil für Beobachter oder ohne ÖPNV im Bild
+    var station: (Haltestelle, Double)? = nil
     let fertig: (String) -> Void
 
     @State private var adresse = ""
     @State private var arbeitet = false
     @State private var fehler: String?
     @State private var hotel: UnterkunftEntwurf?
+    @State private var hoehe: CGFloat = 250
     @Environment(\.dismiss) private var schliessen
 
     private var reise: Reise? { modell.reise }
@@ -49,6 +52,7 @@ struct OrtTrefferBlatt: View {
                 OrtEmpfehlungenInsel(reise: r, name: treffer.name, breite: treffer.breite, laenge: treffer.laenge, ich: modell.ich)
             }
             OrtInfosInsel(name: treffer.name, lage: lage, tag: tag, uhrzeit: nil)
+            if let s = station { stationZeile(s.0, meter: s.1) }
             HStack(alignment: .top, spacing: 0) {
                 let schreibt = reise != nil && modell.darfSchreiben
                 if treffer.kategorie == "hotel", schreibt {
@@ -80,16 +84,62 @@ struct OrtTrefferBlatt: View {
             if let fehler {
                 Text(fehler).font(.footnote).foregroundStyle(Farbe.loeschen)
             }
-            Spacer(minLength: 0)
         }
         .padding(20)
-        .bereich(karteFrei: true)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { h in
+            withAnimation(Bewegung.bereich) { hoehe = max(200, ceil(h)) }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        // Höhe nach Inhalt wie Web poiCard (Freunde, Öffnungszeiten, ÖPNV kommen nach und nach dazu)
+        .presentationDetents([.height(hoehe), .large])
+        .presentationDragIndicator(.visible)
+        .presentationBackgroundInteraction(.enabled(upThrough: .height(hoehe)))
+        .presentationContentInteraction(.scrolls)
         .task { if treffer.adresse.isEmpty { await adresseSuchen() } }
         .sheet(item: Binding(get: { hotel.map(TrefferHotel.init) }, set: { hotel = $0?.entwurf })) { w in
             if let r = reise {
                 UnterkunftBlatt(reise: r, entwurf: w.entwurf) { e in Task { await hotelSpeichern(e) } }
             }
         }
+    }
+
+    /// ÖPNV-Zeile wie Web stationLine (zu): Symbol, „ÖPNV · Station · 320 m“, Linien in ihrer Farbe, „Hinlaufen“
+    private func stationZeile(_ h: Haltestelle, meter: Double) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: h.art == "Anleger" ? "ferry" : "tram.fill")
+                .font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                .frame(width: 28, height: 28).background(Farbe.feld, in: Circle())
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(Text("ÖPNV").bold()) · \(h.name) · \(Self.entfernung(meter))")
+                    .font(.system(size: 14.5)).foregroundStyle(Farbe.text).lineLimit(1)
+                if !h.linien.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(h.linien.prefix(6), id: \.name) { l in
+                            Text(l.name)
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(HaltestelleBlatt.hell(l.farbe) ? Color.black : Color.white)
+                                .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 18)
+                                .background(HaltestelleBlatt.farbe(l.farbe), in: RoundedRectangle(cornerRadius: 4))
+                        }
+                    }
+                }
+            }
+            Spacer(minLength: 4)
+            Button("Hinlaufen") {
+                NavigationModell.shared.vorschau(.init(id: "st|\(h.name)", name: h.name, lage: Lage(breite: h.breite, laenge: h.laenge)), art: .zuFuss)
+            }
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(Farbe.akzent)
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    /// Web fmtDist: unter 1 km in 10-m-Schritten, sonst km mit einer Stelle
+    static func entfernung(_ m: Double) -> String {
+        m < 1000 ? "\(Int((m / 10).rounded()) * 10) m" : String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",")
     }
 
     /// Link „In Google Maps öffnen“ (Entscheidung E5: nur Link, keine Google-Inhalte)

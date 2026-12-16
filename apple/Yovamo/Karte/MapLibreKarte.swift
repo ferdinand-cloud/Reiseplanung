@@ -126,6 +126,12 @@ final class KartenSteuerung {
         return LinienkarteEbene.imBild(m)
     }
 
+    /// Nächste gezeichnete Station zu einem Ort (Ortskarte › ÖPNV-Zeile)
+    func naechsteHaltestelle(breite: Double, laenge: Double) -> (Haltestelle, Double)? {
+        guard let m = karte else { return nil }
+        return LinienkarteEbene.naechste(m, bei: CLLocationCoordinate2D(latitude: breite, longitude: laenge))
+    }
+
     /// 3D-Ansicht (Web k23d): Karte neigen bzw. wieder flach
     var istDreiD: Bool { (karte?.camera.pitch ?? 0) > 1 }
 

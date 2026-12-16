@@ -324,9 +324,11 @@ struct KarteSeite: View {
             }
             // Ort der Grundkarte oder Suchtreffer: Ortskarte wie Web poiCard
             .sheet(item: $suchZiel) { t in
-                OrtTrefferBlatt(treffer: t, modell: modell, tag: tag) { text in meldung = UntenMeldung(text, symbol: "mappin.and.ellipse") }
-                    .presentationDetents([.height(250)])
-                    .presentationBackgroundInteraction(.enabled(upThrough: .height(250)))
+                // Höhe misst die Ortskarte selbst (seit Freunde/Öffnungszeiten/ÖPNV wie Web poiCard, 16.12.)
+                OrtTrefferBlatt(treffer: t, modell: modell, tag: tag,
+                                station: modell.darfSchreiben || modell.reise == nil ? steuerung.naechsteHaltestelle(breite: t.breite, laenge: t.laenge) : nil) { text in
+                    meldung = UntenMeldung(text, symbol: "mappin.and.ellipse")
+                }
             }
             .sheet(item: $haltestelle) { h in
                 HaltestelleBlatt(station: h).presentationDetents([.height(h.linien.isEmpty ? 190 : 230)])
