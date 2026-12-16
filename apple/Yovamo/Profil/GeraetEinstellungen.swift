@@ -18,6 +18,7 @@ struct SpeicherEinstellungen: View {
                     if let fotos { Text(Self.mb(fotos)).foregroundStyle(Farbe.leise) } else { ProgressView() }
                 }
                 Button("Zwischenspeicher leeren", role: .destructive) { leeren = true }
+                    .foregroundStyle(Farbe.loeschen)
                     .disabled((fotos ?? 0) == 0)
             } footer: {
                 Text("Fotos werden beim nächsten Ansehen wieder geladen. Deine Reisen und Fotos im Konto bleiben erhalten.")
@@ -59,10 +60,10 @@ struct GeraeteZugriff: View {
     var body: some View {
         List {
             Section {
-                zeile("location", "Standort", "Blauer Punkt, Navigation, „In der Nähe“", "geo")
+                zeile("mappin", "Standort", "Blauer Punkt, Navigation, „In der Nähe“", "geo")
                 zeile("camera", "Kamera", "Fotos direkt aufnehmen", "cam")
-                zeile("photo.on.rectangle", "Fotos", "Fotos hochladen, in Fotos sichern", "fotos")
                 zeile("mic", "Mikrofon", "Sprachnachrichten, Diktieren", "mic")
+                zeile("photo.on.rectangle", "Fotos", "Fotos hochladen, in Fotos sichern", "fotos")
             } footer: {
                 Text("Ändern kannst du das nur in den iPhone-Einstellungen.")
             }

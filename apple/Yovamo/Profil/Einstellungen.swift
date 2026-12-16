@@ -205,10 +205,27 @@ struct MitteilungenEinstellungen: View {
                 Text("Handy = Hinweis in der App. Tippe auf eine Art, um sie zu ändern. Unter „Mitteilungen“ im Profil steht alles weiterhin.")
             }
             .id(stand)
+            // Web „Stummgeschaltet“ (#ntMuted): stumme Chats mit „Wieder an“ (ntunmute)
+            Section {
+                let chats = ChatModell.shared
+                let stumme = chats.chats.filter { chats.stumm($0) }
+                if stumme.isEmpty {
+                    EinstellungsZeile(titel: "Keine stummen Chats", symbol: "bell.slash", unter: "Stumm schaltest du im Chat über den Namen oben")
+                }
+                ForEach(stumme, id: \.id) { c in
+                    HStack(spacing: 10) {
+                        EinstellungsZeile(titel: chats.titel(c, reisen: []), symbol: c.gruppe ? "person.3" : "person", unter: "Chat stumm")
+                        Spacer(minLength: 4)
+                        Button("Wieder an") { withAnimation(.snappy) { chats.stummSchalten(c) } }
+                            .buttonStyle(.glass)
+                            .controlSize(.small)
+                    }
+                }
+            } header: {
+                Text("Stummgeschaltet")
+            }
             Section {
                 NavigationLink(value: MitteilungenZiel()) { EinstellungsZeile(titel: "Alle Mitteilungen", symbol: "bell") }
-            } footer: {
-                Text("Stumm schaltest du einen Chat im Chat über den Namen oben.")
             }
             Section {
                 EinstellungsZeile(titel: "Reise-Erinnerungen", symbol: "calendar", unter: "Noch nicht verfügbar")
@@ -306,6 +323,10 @@ struct AppEinstellungen: View {
                 NavigationLink(value: EinstellungenZiel(seite: .speicher)) {
                     EinstellungsZeile(titel: "Offline und Speicher", symbol: "arrow.down.circle", unter: "Offline-Karten, Stadtpakete, Zwischenspeicher")
                 }
+                // Web: „Fotoqualität“ als ausgegraute Zeile (noch nicht verfügbar)
+                EinstellungsZeile(titel: "Fotoqualität", symbol: "camera", unter: "Beim Hochladen und im Mobilfunk · noch nicht verfügbar")
+                    .opacity(0.55)
+                    .accessibilityHint("Noch nicht verfügbar")
                 NavigationLink(value: EinstellungenZiel(seite: .geraete)) {
                     EinstellungsZeile(titel: "Gerätezugriff", symbol: "iphone", unter: "Standort, Kamera, Fotos, Mikrofon")
                 }
@@ -763,13 +784,13 @@ struct PrivatsphaereEinstellungen: View {
             }
             ChatPrivatsphaere(uid: uid)
             Section("Personen") {
-                NavigationLink(value: FreundeZiel()) { Label("Freunde", systemImage: "person.2") }
+                // wie Web (Personen): Zeilen mit Symbol im Kreis und Unterzeile
+                NavigationLink(value: FreundeZiel()) {
+                    EinstellungsZeile(titel: "Freunde und Gruppen", symbol: "person.2", unter: "Freunde, Abos, deine Freundesgruppen")
+                }
                 NavigationLink(value: EinstellungenZiel(seite: .blockiert)) {
-                    LabeledContent {
-                        Text("\(Sicherheit.shared.blockiert.count)")
-                    } label: {
-                        Label("Blockiert", systemImage: "nosign")
-                    }
+                    let n = Sicherheit.shared.blockiert.count
+                    EinstellungsZeile(titel: "Blockiert", symbol: "nosign", unter: n == 0 ? "Niemand" : n == 1 ? "1 Person" : "\(n) Personen")
                 }
             }
             if let fehler { Section { Text(fehler).foregroundStyle(Farbe.loeschen) } }

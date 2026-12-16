@@ -458,6 +458,8 @@ private struct WeltKarteFlaeche: View {
                           withAnimation(.smooth(duration: 0.3)) { gewaehlt = gewaehlt == id ? nil : id }
                       },
                       kippenAus: true)   // laender: laender – eingehängt, sobald die Länder-Ebene (Haupt 190c7e6b) in main ist
+            // Karte bleibt hell wie im Web (Positron), auch im Dunkelmodus – sonst steht der Globus auf Schwarz
+            .environment(\.colorScheme, .light)
             .task(id: r.count) {
                 let alle = r.values.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
                 let mitte = alle.isEmpty ? CLLocationCoordinate2D(latitude: 48, longitude: 10)
@@ -485,7 +487,7 @@ private struct WeltKarteFlaeche: View {
             .overlay(alignment: .topTrailing) {
                 // wm-fs
                 Button(action: umschalten) {
-                    Image(systemName: vollbild ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                    Image(systemName: vollbild ? "arrow.down.right.and.arrow.up.left" : "viewfinder")   // Web: vier Ecken
                         .font(.system(size: 15, weight: .medium)).foregroundStyle(Farbe.text)
                         .frame(width: 38, height: 38)
                 }
