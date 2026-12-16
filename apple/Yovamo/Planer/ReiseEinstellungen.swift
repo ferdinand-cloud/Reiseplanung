@@ -466,7 +466,7 @@ struct ZeitraumBlatt: View {
             .navigationTitle("Zeitraum")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) }
             }
             .safeAreaInset(edge: .bottom) {
                 Button {
