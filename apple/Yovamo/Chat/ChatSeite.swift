@@ -446,13 +446,14 @@ struct ChatMenue: View {
     var body: some View {
         let e = modell.einstellung(chat)
         let un = modell.ungelesen(chat)
-        Button(e.fixiertAt > 0 ? "Nicht mehr fixieren" : "Fixieren", systemImage: e.fixiertAt > 0 ? "pin.slash" : "pin") {
-            modell.fixieren(chat, e.fixiertAt == 0)
-        }
+        // Reihenfolge und Wörter wie die Web-App (chPvHTML): Gelesen, Fixieren/Lösen, Stumm/Stumm aus, Archiv, Löschen
         Button(un ? "Als gelesen markieren" : "Als ungelesen markieren", systemImage: un ? "envelope.open" : "envelope.badge") {
             modell.ungelesenMarkieren(chat, !un)
         }
-        Button(e.stumm == true ? "Ton an" : "Stumm", systemImage: e.stumm == true ? "bell" : "bell.slash") { modell.stummSchalten(chat) }
+        Button(e.fixiertAt > 0 ? "Lösen" : "Fixieren", systemImage: e.fixiertAt > 0 ? "pin.slash" : "pin") {
+            modell.fixieren(chat, e.fixiertAt == 0)
+        }
+        Button(e.stumm == true ? "Stumm aus" : "Stumm", systemImage: e.stumm == true ? "bell" : "bell.slash") { modell.stummSchalten(chat) }
         Button(e.archiviert ? "Aus dem Archiv holen" : "Archivieren", systemImage: "archivebox") { modell.archivieren(chat, !e.archiviert) }
         Button("Chat löschen", systemImage: "trash", role: .destructive) { loeschen() }
     }

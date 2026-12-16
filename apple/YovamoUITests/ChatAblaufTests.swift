@@ -198,7 +198,7 @@ final class ChatAblaufTests: XCTestCase {
         let a = app.descendants(matching: .any)["fixiert-g_lissabon"].firstMatch
         XCTAssertTrue(a.waitForExistence(timeout: 4))
         a.press(forDuration: 1.2)
-        XCTAssertTrue(app.buttons["Nicht mehr fixieren"].waitForExistence(timeout: 3), "Halten-Menü erscheint nicht")
+        XCTAssertTrue(app.buttons["Lösen"].waitForExistence(timeout: 3), "Halten-Menü erscheint nicht")
         bild("fixiert-2-halten")
     }
 }

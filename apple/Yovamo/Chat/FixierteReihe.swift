@@ -191,10 +191,11 @@ final class FixierteReiheAnsicht: UIView, UIContextMenuInteractionDelegate, UIDr
         let un = m.ungelesen(c)
         let stumm = e.stumm == true
         var a: [UIMenuElement] = [
-            UIAction(title: "Nicht mehr fixieren", image: UIImage(systemName: "pin.slash")) { _ in m.fixieren(c, false) },
+            // Reihenfolge und Wörter wie die Web-App (chPvHTML)
             UIAction(title: un ? "Als gelesen markieren" : "Als ungelesen markieren",
                      image: UIImage(systemName: un ? "envelope.open" : "envelope.badge")) { _ in m.ungelesenMarkieren(c, !un) },
-            UIAction(title: stumm ? "Ton an" : "Stumm", image: UIImage(systemName: stumm ? "bell" : "bell.slash")) { _ in m.stummSchalten(c) },
+            UIAction(title: "Lösen", image: UIImage(systemName: "pin.slash")) { _ in m.fixieren(c, false) },
+            UIAction(title: stumm ? "Stumm aus" : "Stumm", image: UIImage(systemName: stumm ? "bell" : "bell.slash")) { _ in m.stummSchalten(c) },
             UIAction(title: "Archivieren", image: UIImage(systemName: "archivebox")) { _ in m.archivieren(c, true) },
         ]
         a.append(UIAction(title: "Chat löschen", image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
