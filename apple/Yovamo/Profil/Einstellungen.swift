@@ -741,7 +741,7 @@ struct PrivatsphaereEinstellungen: View {
                     Text("24 h").tag(24)
                     Text("48 h").tag(48)
                 }
-                NavigationLink(value: EinstellungenZiel(seite: .storyArchiv)) { Label("Story-Archiv", systemImage: "archivebox") } // Teilen-Thread; Wert-Link (Stapel mit Pfad, FALLEN 9)
+                NavigationLink(value: EinstellungenZiel(seite: .storyArchiv)) { EinstellungsZeile(titel: "Story-Archiv", symbol: "bookmark") } // Teilen-Thread; Wert-Link (Stapel mit Pfad, FALLEN 9)
             } header: {
                 Text("Stories")
             } footer: {
@@ -752,35 +752,32 @@ struct PrivatsphaereEinstellungen: View {
                     Text("Reise").tag(false)
                     Text("Privat").tag(true)
                 }
+                // wie Web (ag-row mit Symbol im Kreis): Schalter-Zeilen mit Symbol, Erklärungen gesammelt darunter
                 Toggle(isOn: Binding(get: { teilen }, set: { teilen = $0; GeraeteEinstellung.empfehlungenTeilen = $0 })) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Veröffentlichte Orte teilen")
-                        Text("Nur Orte, die du unter „Sichtbarkeit“ bewusst veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.")
-                            .font(.footnote).foregroundStyle(Farbe.leise)
-                    }
+                    EinstellungsZeile(titel: "Veröffentlichte Orte teilen", symbol: "square.and.arrow.up")
                 }
                 // wie locshareset: Standort mit Mitreisenden/Beobachtern während laufender gemeinsamer Reisen; aus = Privatsphäre-Modus
                 Toggle(isOn: Binding(get: { !MitreisendeStandort.shared.geist }, set: { MitreisendeStandort.shared.geistSetzen(!$0) })) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Standort teilen")
-                        Text("Nur während einer laufenden gemeinsamen Reise, mit Mitreisenden und Beobachtern. Aus = Privatsphäre-Modus.")
-                            .font(.footnote).foregroundStyle(Farbe.leise)
-                    }
+                    EinstellungsZeile(titel: "Standort teilen", symbol: "mappin")
                 }
                 Toggle(isOn: Binding(get: { !(profil?.versteckt ?? false) }, set: { v in Task { await setzen(["hide": !v]) } })) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("In der Suche auffindbar")
-                        Text("Andere finden dich über deinen Benutzernamen. Aus: nur noch über deinen Einladungslink; Freunde sehen dich weiter.").font(.footnote).foregroundStyle(Farbe.leise)
-                    }
+                    EinstellungsZeile(titel: "In der Suche auffindbar", symbol: "safari")
                 }
             } header: {
                 Text("Wer deine Inhalte sieht")
             } footer: {
-                Text("„Neues startet als“ gilt für neue Orte und Fotos von diesem Gerät.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("**Neues startet als:** Orte, Fotos, Notizen")
+                    Text("**Veröffentlichte Orte teilen:** Nur Orte, die du in den Details unter „Sichtbarkeit“ bewusst für Freunde veröffentlichst, erscheinen bei deinen Freunden unter „Entdecken“ und als Vorschlag – mit Bewertung, öffentlicher Notiz und Fotos. Private Notizen und Fotos nie.")
+                    Text("**Standort teilen:** Nur während einer laufenden gemeinsamen Reise, mit Mitreisenden und Beobachtern. Aus = Privatsphäre-Modus.")
+                    Text("**In der Suche auffindbar:** Andere finden dich über deinen Benutzernamen. Aus: nur noch über deinen Einladungslink; Freunde sehen dich weiter.")
+                }
             }
             Section("Wer mit dir in Kontakt kommt") {
                 kontakt("msg", "Nachrichten", "Wer dir schreiben darf", symbol: "bubble.left")
                 kontakt("inv", "Einladungen", "Wer dich zu Reisen einladen darf", symbol: "airplane")
+                // Web: Textzeile „Kommentare“ (ag-txt)
+                EinstellungsZeile(titel: "Kommentare", symbol: "note.text", unter: "Kommentieren können nur Personen in deiner Reise (Mitreisende und Beobachter), die du selbst einlädst.")
             }
             ChatPrivatsphaere(uid: uid)
             Section("Personen") {
