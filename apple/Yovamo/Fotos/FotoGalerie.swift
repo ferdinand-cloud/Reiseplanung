@@ -611,21 +611,24 @@ private struct UmgebungsFoto: View {
     @State private var bild: UIImage?
 
     var body: some View {
-        ZStack {
-            if let bild {
-                Image(uiImage: bild)
-                    .resizable()
-                    .scaledToFill()
-                    .blur(radius: 28)
-                    .saturation(1.4)
-                    .brightness(-0.28)
-                    .opacity(0.9)
-                    .transition(.opacity)
-                    .id(quelle)
+        // Color.clear bestimmt die Größe (= angebotene Fläche); das füllende Bild liegt nur als Überlagerung darauf.
+        // Vorher ZStack mit scaledToFill: das Bild machte die ganze Foto-Ansicht breiter als den Bildschirm
+        // (× und Knopfspalte rechts außerhalb, Foto nicht mittig) – FALLEN §11.
+        Color.clear
+            .overlay {
+                if let bild {
+                    Image(uiImage: bild)
+                        .resizable()
+                        .scaledToFill()
+                        .blur(radius: 28)
+                        .saturation(1.4)
+                        .brightness(-0.28)
+                        .opacity(0.9)
+                        .transition(.opacity)
+                        .id(quelle)
+                }
             }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipped()
+            .clipped()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .task(id: quelle) {
