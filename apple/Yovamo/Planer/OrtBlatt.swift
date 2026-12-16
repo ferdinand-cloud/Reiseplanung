@@ -34,14 +34,9 @@ struct OrtBlatt: View {
 
     var body: some View {
         NavigationStack {
-            OrtInhalt(reise: aktuell, ort: ort, tag: tag)
+            // Web: „Im Chat schicken“ steht in Mehr › Teilen (`chshare`), nicht oben links
+            OrtInhalt(reise: aktuell, ort: ort, tag: tag, imChat: teilbar ? { teilen = true } : nil)
                 .toolbar {
-                    if teilbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button { teilen = true } label: { Image(systemName: "paperplane") }
-                                .accessibilityLabel("Im Chat teilen")
-                        }
-                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         TaviKnopf(kontext: .ort(ort.name), groesse: 32, mitBlase: false)   // Ortskarte hat keinen Anlass; Popover aus der Leiste sitzt unter iOS 26 falsch
                     }
@@ -76,6 +71,8 @@ struct OrtInhalt: View {
     /// „Als Hotel übernehmen“ (Web `stay2h` → Unterkunft mit Quell-Ort)
     @State private var alsHotel: UnterkunftWahl?
     @State private var frage: Rueckfrage?
+    /// Mehr › „Im Chat schicken“ (Web `chshare`); nil = nicht teilbar
+    var imChat: (() -> Void)? = nil
     @Environment(\.dismiss) private var schliessen
     @Environment(ReiseModell.self) private var modell: ReiseModell?
 
@@ -310,6 +307,11 @@ struct OrtInhalt: View {
                     }
                     planenMenue
                     zuordnenMenue
+                    if let imChat {
+                        Section("Teilen") {
+                            Button(action: imChat) { Label("Im Chat schicken", systemImage: "paperplane") }
+                        }
+                    }
                     Divider()
                     Button(role: .destructive) { loeschenFragen = true } label: { Label("Löschen", systemImage: "trash") }
                 } label: { aktionInhalt("Mehr", "ellipsis") }
