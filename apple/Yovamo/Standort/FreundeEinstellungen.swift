@@ -176,17 +176,13 @@ struct StandortTeilenSeite: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
+            // wie .frl-foot/.frl-pause: blauer Knopf volle Breite auf deckendem Grund (vorher Glas über der Liste, Text lief durch)
             if m.aktiv {
-                Button {
+                HauptAktion(titel: m.pausiertBis != nil ? "Wieder teilen" : "Für 1 Stunde pausieren") {
                     Task { await m.pausieren() }
-                } label: {
-                    Text(m.pausiertBis != nil ? "Wieder teilen" : "Für 1 Stunde pausieren")
-                        .font(.system(size: 16, weight: .semibold))
-                        .frame(maxWidth: .infinity, minHeight: 50)
                 }
-                .buttonStyle(.glass)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+                .padding(.top, 10)
+                .background { Rectangle().fill(.regularMaterial).ignoresSafeArea(edges: .bottom) }
             }
         }
         .alert("Standort mit Freunden teilen?", isPresented: $fragen) {

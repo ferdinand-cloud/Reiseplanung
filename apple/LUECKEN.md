@@ -85,6 +85,35 @@ Verglichen: Simulator-Bilder (Zweig `iphone-bilder`) mit Web-Bildern iPhone-Form
 | [ ] | Gemerkt-Knopf in der Suchleiste (02 › 2.1) | nur bei eigener Reise; Zahl = offene gemerkte Orte | auch in Welt/Ziel/als Beobachter, Zahl inkl. Unterkünfte | gebaut |
 | [ ] | Einhängen für Profil/Fotos: Ort einer Story auf der Karte öffnen | Karte fliegt hin, Ortskarte | fehlte | gebaut: Umgebungswert `ortAufKarte` (Haupt/OrtAufKarte.swift) |
 
+### Profil, Konto, Fotos, Entdecken, Stories, Standort, Startseite, Anmeldung (Thread „iPhone-Profil, Fotos, Entdecken und Stories angleichen“)
+
+Vergleich: Web-Bilder `node tests/vergleich/web-bilder-profil.mjs <ordner>` (gleiche Testreise wie smoke.mjs) gegen Simulator-Bilder (Zweig `iphone-bilder`, `vorschau/*.png`) und Code.
+
+| | Abweichung | Web | Zweig |
+|---|---|---|---|
+| [x] | Doppeltes Zurück: Ansichts-Links/`isPresented` in Stapeln mit Pfad (Einstellungen › Offline/Gerätezugriff/Feedback/Eingang/Story-Archiv, fremdes Profil › Nachricht, Profil › Story) → nur Wert-Links | – | fotos-profil |
+| [x] | Mitteilungen: Abschnitte Heute/Gestern/Diese Woche/Früher fehlten | renderNt .nt-sec | fotos-profil |
+| [x] | Entdecken „Wo“: nur eigene Reisen flach, ohne Ziele/Beobachtete | scopeBtns("dc") | fotos-profil |
+| [x] | Einstellungen › App und Karte: Erscheinungsbild Auto/Hell/Dunkel fehlte, Reihenfolge; Privatsphäre: Story-Fußzeile, Text „In der Suche auffindbar“ wie Web | s-app, s-priv | fotos-profil |
+| [x] | Einstellungen › Mitteilungen: Liste „Was du bekommst“ je Art fehlte; Hinweis oben bei neuer Mitteilung (frToast) fehlte; Konto-Zeilen mit Symbolen wie Web | ntKindsHTML, ntkRender, ntAdd | fotos-profil |
+| [ ] | App und Karte: Entfernungen Kilometer/Meilen, 3D beim Hineinzoomen/Navigation in 3D/Fahrtrichtung – brauchen Einheiten im Kern (Geo.text) und 3D in der Karte | s-app | Haupt |
+| [x] | Einstellungen: kleine Titel statt große; Profilbild entfernen ohne Rückfrage; „Standort teilen“ fehlte in Privatsphäre | s-konto/s-priv | fotos-profil |
+| [x] | Mitteilungen: „Alle als gelesen“/„Alle entfernen“ als Knöpfe unter der Liste statt ⋯ oben | ntread/ntclear | fotos-profil |
+| [x] | Mitteilungen: Kommentar/Gefällt mir öffneten nur die Reise – jetzt Ort bzw. Foto über den Mitteilungen | ntOpen › openJPop | fotos-profil |
+| [x] | Entdecken: „mehr anzeigen/weniger anzeigen“, aufgeklappt Kommentare + Notizen der anderen | dcTxtHTML/dcx | fotos-profil |
+| [x] | Entdecken: „· 3,0 km vom Reiseziel“ unter dem Namen | dcInfoHTML | fotos-profil |
+| [x] | Foto-Ansicht: Hintergrund schwarz statt Umgebungslicht aus dem Foto | .pv-amb | fotos-profil |
+| [x] | Anmeldung: Bild endet mit harter Kante, Statusleiste leer; Knopf grau statt blau; Bild verschwand mit Tastatur statt kleiner zu werden | #gate, gi-kb | fotos-profil |
+| [x] | Fremdes Profil: Reisen als Zeitleiste (Linie, Kreis, „Dez. · 1 Ort“, Fotostreifen) statt Karten mit Pfeil; Zahl Freunde nicht mehr ausgegraut; „@name“ nur, wenn er vom Namen abweicht | 09b pfoTripsHTML | fotos-profil |
+| [x] | Standort teilen: „Für 1 Stunde pausieren“ lag als durchsichtiger Glasknopf über der Liste → blaue Hauptaktion auf deckendem Grund | .frl-foot | fotos-profil |
+| [x] | Eigene Story: „Deine Story“ + Restzeit, Gesehen/Zu Highlight/Löschen als Reihe unten statt ⋯; Text über dem Ort | stShow .stv-own | fotos-profil |
+| [ ] | Story: Ort antippen öffnet ihn auf der Karte (stPlace) – braucht Einstieg in die Karte (Haupt-Thread) | stPlace | – |
+| [x] | Neue Story / Highlight mit Web-Bildern verglichen: Aufbau gleich (Teilen unten = Prüfliste Punkt 2, Highlight Schritt 2 mit Zurück wie hlback) | stpg, hlRender | fotos-profil |
+| [x] | Standort mit Freunden und Startseite mit Web-Bildern verglichen (web-bilder-profil.mjs: start-*, standort-*): Aufbau gleich; Tag-Kapsel jetzt inhaltsbreit und mittig wie .sts-cap | 23, 19b | fotos-profil |
+| [x] | Einstellungen: Unterseiten mit großem Titel wie Web; Privatsphäre „Standort teilen“ fehlte; Profilbild entfernen ohne eigene Rückfrage | accSubHTML, locshareset, avMenu | fotos-profil |
+| ➖ | Daten: Plan sichern/Sicherung laden, Fehlerprotokoll, Datenmüll prüfen bleiben Web (Daten liegen im Konto; Laden überschreibt Reisen); App-Demo nur Web | s-daten | – |
+| ➖ | Profil: „Neue Reise“/„Reise nachtragen“ stehen in der Web-Zeitleiste immer, im iPhone im Plus-Menü oben links (Ferdinand 13.12. 21:00), in der Zeitleiste nur ohne Reisen – bleibt so | pf-newrow | – |
+
 ### Reiseseite, Planer, Tagesplan, Unterkünfte, Gemerkt, Rückblick (Thread „iPhone-Planer, Tagesplan und Gemerkt angleichen“, Zweig iphone/planer)
 
 Verglichen: Simulator-Bilder (Zweig iphone-bilder) neben LIVE-Web im iPhone-Format (Beispielreise „Lissabon und Porto“), dazu `docs/funktionen/02–04`.

@@ -40,7 +40,7 @@ struct FeedbackSeite: View {
             }
         }
         .navigationTitle("Hilfe und Feedback")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             HauptAktion(titel: sendet ? "Wird gesendet …" : "Senden") { Task { await senden() } }

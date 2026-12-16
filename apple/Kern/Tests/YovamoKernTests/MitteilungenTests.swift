@@ -93,3 +93,25 @@ struct MitteilungReiterTests {
         #expect(MitteilungReiter.filtern(items, art: nil).count == 3)
     }
 }
+
+@Suite("Mitteilungen: Abschnitte Heute/Gestern/Diese Woche/Früher wie renderNt")
+struct MitteilungAbschnitteTests {
+    @Test func abschnitteNachTagen() {
+        var k = Calendar(identifier: .gregorian)
+        k.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        let jetzt = k.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 10))!.timeIntervalSince1970 * 1000
+        let std = 3_600_000.0
+        let l = [
+            Mitteilung(id: "a", art: .like, von: "u", rest: " x", at: jetzt - 1 * std),      // Heute
+            Mitteilung(id: "b", art: .like, von: "u", rest: " x", at: jetzt - 9 * std),      // Heute 01:00
+            Mitteilung(id: "c", art: .like, von: "u", rest: " x", at: jetzt - 20 * std),     // Gestern 14:00
+            Mitteilung(id: "d", art: .like, von: "u", rest: " x", at: jetzt - 4 * 24 * std), // Diese Woche
+            Mitteilung(id: "e", art: .like, von: "u", rest: " x", at: jetzt - 9 * 24 * std), // Früher
+        ]
+        let a = MitteilungAbschnitte.teilen(l, jetzt: jetzt, kalender: k)
+        #expect(a.map(\.titel) == ["Heute", "Gestern", "Diese Woche", "Früher"])
+        #expect(a[0].items.map(\.id) == ["a", "b"])
+        #expect(a[3].items.map(\.id) == ["e"])
+        #expect(MitteilungAbschnitte.teilen([], jetzt: jetzt, kalender: k).isEmpty)
+    }
+}
