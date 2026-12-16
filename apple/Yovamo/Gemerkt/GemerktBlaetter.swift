@@ -67,7 +67,7 @@ struct VerteilenBlatt: View {
             .navigationTitle("Auf Tage verteilen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) }
             }
         }
         .presentationDetents([.large])
@@ -150,7 +150,7 @@ struct ZieleUebernehmenBlatt: View {
             .navigationTitle("Aus Zielen übernehmen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } }
+                ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) }
             }
             .speicherMeldung($meldung)
         }

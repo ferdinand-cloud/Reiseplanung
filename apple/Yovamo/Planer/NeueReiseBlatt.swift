@@ -123,7 +123,7 @@ struct NeueReiseBlatt: View {
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Neue Reise")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
         .safeAreaInset(edge: .bottom) { HauptAktion(titel: "Weiter") { weiter() } }
         .sensoryFeedback(.selection, trigger: start + ende)
     }
@@ -250,7 +250,7 @@ struct NeueReiseBlatt: View {
         .background(Farbe.grund)
         .navigationTitle("Neue Reise")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
         .safeAreaInset(edge: .bottom) {
             HauptAktion(titel: laeuft ? "Wird angelegt …" : "Anlegen") { anlegen() }
                 .disabled(laeuft)
@@ -398,7 +398,7 @@ struct NeueReiseBlatt: View {
             }
             .navigationTitle("Mitreisende einladen")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { freundeWahl = false } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { freundeWahl = false } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
             .safeAreaInset(edge: .bottom) { HauptAktion(titel: "Fertig") { freundeWahl = false } }
         }
         .presentationDetents([.medium, .large])

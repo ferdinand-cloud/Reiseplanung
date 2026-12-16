@@ -119,7 +119,7 @@ struct FlugBlatt: View {
             .environment(\.locale, Locale(identifier: "de_DE"))
             .navigationTitle(bestehend ? "Flug" : "Flug hinzufügen")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") } } }
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) } }
             .safeAreaInset(edge: .bottom) {
                 Button(action: sichern) {
                     Text("Speichern").font(.system(size: 16.5, weight: .semibold)).frame(maxWidth: .infinity).frame(height: 30)
