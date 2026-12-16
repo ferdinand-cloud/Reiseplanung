@@ -579,6 +579,7 @@ struct GespraechAnsicht: View {
                     .disabled(sendet)
                     .accessibilityLabel("Anhängen")
                     TextField(fotos.isEmpty ? "Nachricht" : "Bildunterschrift", text: $text, axis: .vertical)
+                        .accessibilityIdentifier("chat-eingabe")
                         .lineLimit(1...6)
                         .focused($fokus)
                         .padding(.horizontal, 16)

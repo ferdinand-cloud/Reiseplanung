@@ -11,6 +11,16 @@ func chatVorschau(_ name: String) -> AnyView? {
     switch name {
     case "chat-liste":
         return AnyView(ChatSeite(uid: ChatBeispiel.ich, reisen: ReisenModell()))
+    case "chat-ablauf":
+        // Oberflächentests (YovamoUITests/ChatAblaufTests): Chat-Reiter wie in der App (TabView), dazu
+        // „Lissabon 2027“ und „Ludwig“ fixiert, „Clara“ archiviert
+        m.lokal["g_lissabon"] = { var e = ChatEinstellung(); e.fixiertAt = 2; return e }()
+        m.lokal["u2_u_me"] = { var e = ChatEinstellung(); e.fixiertAt = 1; return e }()
+        m.lokal["u3_u_me"] = { var e = ChatEinstellung(); e.archiviert = true; return e }()
+        return AnyView(TabView {
+            Tab("Chats", systemImage: "bubble.left") { ChatSeite(uid: ChatBeispiel.ich, reisen: ReisenModell()) }
+            Tab("Profil", systemImage: "person") { Text("Profil") }
+        })
     case "chat-verlauf":
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [ChatBeispiel.reise]) })
     case "chat-gruppe":
