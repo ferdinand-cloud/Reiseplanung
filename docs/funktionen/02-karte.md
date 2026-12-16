@@ -56,7 +56,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Welt-Kopf / Als Nächstes / Wechseln | Welt: „n Reisen · m Ziele · k Freunde unterwegs“, Karte **Als Nächstes** (laufende eigene, sonst nächste Reise; „Läuft · Tag n von N“ bzw. „In n Tagen · p von N Tagen geplant“, Öffnen), **Weitere Reisen** (3); mit Reise: **Wechseln** = Welt + 3 offene Reisen, Haken an der gewählten | `15` · tmHero/tmNext · C | ✅ 16.12. (Kern `ReiseMenue`) |
 | Alle Reisen | „Alle Reisen · n ›“ öffnet zweite Seite im selben Bereich: Aktuell und geplant · Beobachtet · je Jahr mit Anzahl; ‹ oder Wischen nach rechts zurück | `15` · tmall/tmPage · C | ✅ 16.12. |
 | Ziele | zwei Spalten „Ziele · gemerkte Orte je Stadt“, Tipp zeigt das Ziel auf der Karte | `15` · tmZieleHTML/scopeset · C | ✅ 16.12. |
-| Freunde unterwegs | Reihe seitlich wischbar (Profilbild, Name, Stadt); Tipp = Karte fliegt zum Standort | `15` · tmfr · C | ⚠️ 16.12. Freunde mit geteiltem Standort; Freunde, deren laufende Reise man nur beobachtet, stehen unter „Wechseln“ statt in der Reihe |
+| Freunde unterwegs | Reihe seitlich wischbar (Profilbild, Name, Stadt); Tipp = Karte fliegt zum Standort | `15` · tmfr · C | ✅ 16.12. Freunde mit geteiltem Standort (blauer Ring) und Besitzer laufender beobachteter Reisen (Reisebild klein am Profilbild, darunter Reisename); Tipp = Standort, sonst diese Reise (Kern `ReiseMenue.freundeUnterwegs`) |
 | Neue Reise | Reise anlegen (04) | `18` · C | ✅ |
 | × / Tipp daneben / Wegwischen | schließt | `15`/WEG · G | ✅ |
 
