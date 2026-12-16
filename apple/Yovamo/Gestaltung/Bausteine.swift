@@ -25,13 +25,29 @@ enum Bewegung {
     static let ruhig = Animation.easeOut(duration: 0.3)
 }
 
+/// Höhen eines Bereichs (halbhoch, hoch), wahlweise mit gemerkter Auswahl
+private struct BereichHoehen: ViewModifier {
+    let nurHoch: Bool
+    let hoehe: Binding<PresentationDetent>?
+
+    func body(content: Content) -> some View {
+        let h: Set<PresentationDetent> = nurHoch ? [.large] : [.medium, .large]
+        if let hoehe {
+            content.presentationDetents(h, selection: hoehe)
+        } else {
+            content.presentationDetents(h)
+        }
+    }
+}
+
 extension View {
     /// Bereich von unten wie im Web: zwei feste Höhen (halbhoch, hoch), Griff, nach unten wegwischen.
     /// `karteFrei`: halbhoch bleibt die Karte dahinter bedienbar und klar (Kartenansicht: Suche · Gemerkt · Plan),
     /// sonst wird dahinter abgedunkelt (Web BEWEGUNG 2 Nr. 2).
-    func bereich(karteFrei: Bool = false, nurHoch: Bool = false) -> some View {
+    /// `hoehe`: gewählte Höhe von außen halten (Web RETW: nach einer Ortskarte kommt der Bereich in derselben Höhe zurück)
+    func bereich(karteFrei: Bool = false, nurHoch: Bool = false, hoehe: Binding<PresentationDetent>? = nil) -> some View {
         self
-            .presentationDetents(nurHoch ? [.large] : [.medium, .large])
+            .modifier(BereichHoehen(nurHoch: nurHoch, hoehe: hoehe))
             .presentationDragIndicator(.visible)
             .presentationBackgroundInteraction(karteFrei ? .enabled(upThrough: .medium) : .disabled)
             .presentationContentInteraction(.scrolls)
@@ -160,14 +176,17 @@ struct RundKnopf: View {
     let aktion: () -> Void
 
     var body: some View {
+        // Glas um den ganzen Knopf (nicht nur ums Etikett) und Trefferfläche = Kreis: sonst zählte als Knopf nur das Symbol
+        // (Bedienhilfe-Rahmen 17 × 18 pt) und der Tipp kam im Ablauf-Test nicht an (16.12.)
         Button(action: aktion) {
             Image(systemName: symbol)
                 .fein(17)
                 .foregroundStyle(aktiv ? Farbe.akzent : Farbe.text)
                 .frame(width: groesse, height: groesse)
-                .glassEffect(.regular.interactive(), in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: Circle())
         .accessibilityLabel(beschriftung)
     }
 }

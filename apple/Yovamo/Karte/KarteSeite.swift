@@ -35,6 +35,12 @@ struct KarteSeite: View {
     @State private var auswahl: String?
     @State private var etappe: Etappe?
     @State private var weg: OEPNV.Verbindung?
+    /// „Fahrt zeigen“ aus einer Verbindung (Web lineVshow)
+    @State var fahrt = FahrtAnzeige.shared
+    /// Höhe des Kartenbereichs (Suche · Gemerkt · Plan); Bereich, der für eine Ortskarte Platz gemacht hat (Web RETW)
+    @State private var bereichHoehe: PresentationDetent = .medium
+    @State private var bereichNachOrt: KartenBereichArt?
+    @State private var bereichZurueck = false
     @State private var wegeModell = KartenWegeModell()
     @State private var ortBlatt: OrtAuswahl?
     @State private var pfad = NavigationPath()
@@ -45,6 +51,8 @@ struct KarteSeite: View {
     @State private var kartenUnten: CGFloat = 0
     /// Unterwegs = Ansicht (Fußgänger), sonst Planen (Stift) – Web: Umschalter kv-mode
     @State private var unterwegs = false
+    /// Reise, für die `unterwegs` gilt (Web finEd)
+    @State private var modusReise: String?
     @State private var blatt: KartenBlatt?
     @State private var bereich: KartenBereichArt?
     @State private var planOffen = false
@@ -92,8 +100,13 @@ struct KarteSeite: View {
     /// Filter aus dem Kartenmenü (⌄): ausgeschaltete Verkehrsmittel, Kategorien von Gemerkt, Gruppen der Orte-Ebene (Komma-Listen)
     @AppStorage("karte.oepnvAus") private var oepnvAus = ""
     @AppStorage("karte.gemerktAus") private var gemerktAus = ""
+    /// Bezirk für den Gemerkt-Bereich (Bezirk › „Gemerkte hier zeigen“, Web nbSel); gilt nur für das nächste Öffnen
+    @State private var gemerktBezirk: String?
     @AppStorage("karte.orteAus") private var orteAus = ""
     @AppStorage("karte.routeAus") private var routeAus = ""
+    /// Auge je Etappe (Web legHid): ausgeblendete Wege „Tag|>Ziel-ID“
+    @AppStorage(EtappenAus.speicher) private var etappenAus = ""
+    @State private var wegpunkte = WegpunkteWahl.shared
     @AppStorage("karte.kippenAus") private var kippenAus = false
     @AppStorage("karte.bezirke") private var bezirkeZeigen = false
     @AppStorage("karte.bezirkHervor") private var bezirkHervor = ""
@@ -204,6 +217,8 @@ struct KarteSeite: View {
                       markenAnsicht: { markenAnsicht($0) },
                       stoppGetippt: { id in if let id { auswahl = id } },
                       markeGetippt: { markeGetippt($0) },
+                      markeZiehbar: { $0.id.hasPrefix("v|") && modell.darfSchreiben },
+                      markeGezogen: { mk, la, lo in wegpunktGezogen(mk.id, la, lo) },
                       orteZeigen: orteZeigen && !welt,
                       kippenAus: kippenAus,
                       bezirke: bezirkeModell.stand,
@@ -215,9 +230,9 @@ struct KarteSeite: View {
                       oepnvAus: KartenFilter.menge(oepnvAus),
                       orteAus: KartenFilter.menge(orteAus),
                       ortGetippt: { name, la, lo, kat in
-                          suchZiel = OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat)
+                          trefferOeffnen(OrtTreffer(id: "poi|\(la)|\(lo)", name: name, adresse: "", breite: la, laenge: lo, kategorie: kat))
                       },
-                      haltestelleGetippt: { haltestelle = $0 },
+                      haltestelleGetippt: { haltestelleOeffnen($0) },
                       leihradGetippt: { leihradStation = LeihradWahl(id: $0) },
                       bezirkGetippt: { bezirkOffen = LeihradWahl(id: $0) },
                       kameraFertig: {
@@ -228,7 +243,8 @@ struct KarteSeite: View {
                           bezirkeLaden()
                           leihradLaden()
                       },
-                      langGedrueckt: welt ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) },
+                      langGedrueckt: welt || wegpunkte.etappe != nil ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) },
+                      kartenTipp: wegpunkte.etappe == nil ? nil : { la, lo in wegpunktSetzen(la, lo) },
                       kannVerschieben: { id in kannZiehen(id) },
                       verschoben: { id, la, lo, p in
                           if id.hasPrefix("poi|") { if let i = stelleInLinie(p) { poiInLinie(id, an: linienErster + i) } }
@@ -244,6 +260,7 @@ struct KarteSeite: View {
                           }
                       })
             .ignoresSafeArea()
+            .modifier(KartenWegpunkte(seite: self))
             .overlay(alignment: .bottomLeading) {
                 // Hinweis sichtbar ohne Antippen (OSM/OpenFreeMap-Bedingungen)
                 Text("© OpenFreeMap · © OpenMapTiles · © OpenStreetMap-Mitwirkende")
@@ -266,6 +283,9 @@ struct KarteSeite: View {
                 BezirkBlatt(name: w.id, reise: modell.reise, beobachter: beobachter) { bs in
                     gemerktZeigen = true
                     steuerung.zeigen(bs.flatMap { $0.ringe.flatMap { $0 } }.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) })
+                    // Web nbshow: Gemerkt-Liste (offen) nach diesem Bezirk gefiltert öffnen, nach dem Schließen des Blatts
+                    gemerktBezirk = bs.first?.name
+                    Task { try? await Task.sleep(for: .milliseconds(350)); bereich = .gemerkt }
                 }
                 .presentationDetents([.height(220)])
             }
@@ -273,14 +293,14 @@ struct KarteSeite: View {
                 LeihradBlatt(id: w.id).presentationDetents([.height(330)])
             }
             // Ort der Grundkarte oder Suchtreffer: Ortskarte wie Web poiCard
-            .sheet(item: $suchZiel) { t in
+            .sheet(item: $suchZiel, onDismiss: { bereichZurueckHolen() }) { t in
                 // Höhe misst die Ortskarte selbst (seit Freunde/Öffnungszeiten/ÖPNV wie Web poiCard, 16.12.)
                 OrtTrefferBlatt(treffer: t, modell: modell, tag: tag,
                                 station: modell.darfSchreiben || modell.reise == nil ? steuerung.naechsteHaltestelle(breite: t.breite, laenge: t.laenge) : nil) { text in
                     meldung = UntenMeldung(text, symbol: "mappin.and.ellipse")
                 }
             }
-            .sheet(item: $haltestelle) { h in
+            .sheet(item: $haltestelle, onDismiss: { bereichZurueckHolen() }) { h in
                 HaltestelleBlatt(station: h).presentationDetents([.height(h.linien.isEmpty ? 190 : 230)])
             }
             .modifier(KartenNavigation(seite: self))
@@ -297,7 +317,8 @@ struct KarteSeite: View {
         for t in r.tage where tag == nil || t.schluessel == tag {
             var n = 0
             for o in r.stopps(t.schluessel) {
-                guard let la = o.breite, let lo = o.laenge else { continue }
+                // Unterkunft im Tag: kein nummerierter Stopp, sie steht als Haus-Punkt auf der Karte (Web: p.k==="hotel" → return)
+                guard let la = o.breite, let lo = o.laenge, o.art != "hotel" else { continue }
                 n += 1
                 guard gesehen.insert(o.id).inserted else { continue }
                 i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: r.erledigt(o.id), lage: K(breite: la, laenge: lo)))
@@ -318,7 +339,8 @@ struct KarteSeite: View {
             }
         }
         if let t = tag, !KartenFilter.menge(routeAus).contains(t), let tg = r.tage.first(where: { $0.schluessel == t }) {
-            for w in tagesWege {
+            let aus = KartenFilter.menge(etappenAus)
+            for w in tagesWege where !aus.contains(EtappenAus.schluessel(tag: t, nach: w.nach.id)) {
                 guard let l = wegeModell.linien[w.id] else { continue }
                 i.linien.append(.init(id: w.id, farbe: Farbe.tagHex(tg.nummer), art: w.art == .auto ? .weg : .wegGestrichelt,
                                       punkte: l.map { K(breite: $0.latitude, laenge: $0.longitude) }))
@@ -334,6 +356,10 @@ struct KarteSeite: View {
                                       art: a.istFahrt ? .fahrt : .fussweg,
                                       punkte: a.verlauf.map { K(breite: $0.breite, laenge: $0.laenge) }))
             }
+        }
+        if let a = fahrt.abschnitt, !a.verlauf.isEmpty {
+            i.linien.append(.init(id: "fz", farbe: FahrtAnzeige.farbe(a), art: .fahrt,
+                                  punkte: a.verlauf.map { K(breite: $0.breite, laenge: $0.laenge) }))
         }
         i.gewaehlt = auswahl
         return i
@@ -377,6 +403,9 @@ struct KarteSeite: View {
             guard let la = o.breite, let lo = o.laenge else { continue }
             m.append(.init(id: "z|\(o.id)", lage: K(breite: la, laenge: lo)))
         }
+        m += wegpunktMarken
+        m += fahrtMarken
+        m += unterkunftMarken
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
         if let p = markiert { m.append(.init(id: "m|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge))) }
         // Flugzeug in der Mitte des Bogens (Web fl-pl), Richtung im Schlüssel
@@ -424,6 +453,17 @@ struct KarteSeite: View {
                 .frame(width: 16, height: 16)
                 .shadow(radius: 2)
                 .padding(8))
+        case "v":
+            return AnyView(WegpunktMarke(farbe: tagFarbe, waehlen: wegpunkte.etappe != nil))
+        case "h":
+            // Unterkunft (Web mkiHotel): dunkles Quadrat mit Bett, Unterkünfte anderer Tage blasser
+            return AnyView(UnterkunftMarke(an: teile.count > 1 && teile[1] == "1"))
+        case "fz":
+            // Halt der gezeigten Fahrt: fz|<Stelle>|<wichtig 0/1>
+            guard let a = fahrt.abschnitt, teile.count > 2, let i = Int(teile[1]) else { return AnyView(EmptyView()) }
+            let h = FahrtAnzeige.halte(a), wichtig = teile[2].hasPrefix("1")
+            return AnyView(FahrtHaltMarke(farbe: Color(hex: FahrtAnzeige.farbe(a)), wichtig: wichtig,
+                                          name: wichtig || h.count <= 14 ? (h.indices.contains(i) ? h[i].name : nil) : nil))
         case "c":
             // Sammelkreis (Web 15-welt): weißer Kreis, Ring in Akzentfarbe, Anzahl
             return AnyView(Text(teile.count > 1 ? teile[1] : "")
@@ -521,12 +561,19 @@ struct KarteSeite: View {
         case "p":
             let fid = teile.count > 2 ? teile[2] : ""
             flugOffen = modell.reise?.fluege.first { $0.id == fid }
+        case "v":
+            wegpunktGetippt(mk.id)
+        case "h":
+            // Unterkunft antippen: Ortskarte der Unterkunft (Web select(h))
+            if let r = modell.reise, teile.count > 2, let h = r.hotels.first(where: { $0.id == teile[2] }) {
+                ortBlattOeffnen(OrtAuswahl(ort: Reise.alsOrt(h), tag: tag ?? h.von))
+            }
         case "g":
             navAmWeg = String(mk.id.dropFirst(2))
         case "z":
             // Ortskarte wie ein Suchtreffer (Web zsQ): dort „Zum Tag“/Merken
             if let o = zielOrte.first(where: { $0.id == String(mk.id.dropFirst(2)) }), let la = o.breite, let lo = o.laenge {
-                suchZiel = OrtTreffer(id: o.id, name: o.name, adresse: o.roh["addr"]?.text ?? "", breite: la, laenge: lo, kategorie: o.kategorie)
+                trefferOeffnen(OrtTreffer(id: o.id, name: o.name, adresse: o.roh["addr"]?.text ?? "", breite: la, laenge: lo, kategorie: o.kategorie))
             }
         case "r":
             MitreisendeStandort.shared.getippt(teile.count > 2 ? teile[2] : "")
@@ -546,9 +593,31 @@ struct KarteSeite: View {
         }
     }
 
+    /// Ortskarte öffnen; ist ein Kartenbereich offen (Plan, Suche, Gemerkt), macht er Platz und kommt danach zurück
+    /// (Web: Tipp auf einen Punkt klappt den Tagesplan ein, Schließen stellt die Lage wieder her)
+    private func ortBlattOeffnen(_ a: OrtAuswahl) {
+        guard ortBlatt == nil else { ortBlatt = a; return }
+        mitPlatz { ortBlatt = a }
+    }
+    /// Ort der Grundkarte/Suchtreffer bzw. Haltestelle: ebenso Platz machen lassen
+    private func trefferOeffnen(_ t: OrtTreffer) { mitPlatz { suchZiel = t } }
+    private func haltestelleOeffnen(_ h: Haltestelle) { mitPlatz { haltestelle = h } }
+
+    /// Offener Kartenbereich fährt zuerst weg (zwei Blätter gleichzeitig gehen nicht), danach öffnet das neue Blatt
+    private func mitPlatz(_ oeffnen: @escaping () -> Void) {
+        guard let b = bereich else { oeffnen(); return }
+        bereichNachOrt = b
+        bereich = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            oeffnen()
+        }
+    }
+
     /// Web tbHome auf der Karte: Ortskarte, Bereiche, Suche, Menüs zu, geschobene Seiten zurück; Ausschnitt bleibt
     private func allesSchliessen() {
         menueZurueck = false
+        bereichNachOrt = nil
         blatt = nil
         bereich = nil
         ortBlatt = nil
@@ -718,7 +787,11 @@ struct KarteSeite: View {
     /// Web lstSave: Reise, Tag, Welt, Ausschnitt
     private func lageMerken() {
         let id = kopf?.id, t = tag, w = welt, c = steuerung.kamera
-        LetzteLage.merken { l in l.reise = id; l.tag = t; l.welt = w; l.kamera = c }
+        let b = (bereich ?? bereichNachOrt)?.rawValue, h = bereichHoehe == .large, o = ortBlatt?.ort.id
+        LetzteLage.merken { l in
+            l.reise = id; l.tag = t; l.welt = w; l.kamera = c
+            l.bereich = b; l.hoch = h; l.ort = o
+        }
     }
 
     /// Web lstRestore (einmal beim Start): Reise und Tag wählen, Ausschnitt setzen
@@ -731,6 +804,20 @@ struct KarteSeite: View {
             gewaehlteId = id
         }
         welt = l.welt
+        // Bereich (mit Höhe) und Ortskarte zurück, sobald die Reise geladen ist
+        if !l.welt, l.bereich != nil || l.ort != nil {
+            Task {
+                for _ in 0..<20 where modell.reise?.id != l.reise { try? await Task.sleep(for: .milliseconds(300)) }
+                guard let r = modell.reise, r.id == l.reise, blatt == nil, bereich == nil, ortBlatt == nil else { return }
+                if let o = l.ort, r.orte[o] != nil {
+                    auswahl = o
+                } else if let b = l.bereich.flatMap(KartenBereichArt.init(rawValue:)) {
+                    bereichZurueck = true
+                    bereichHoehe = l.hoch == true ? .large : .medium
+                    bereich = b
+                }
+            }
+        }
         if let c = l.kamera {
             lageKamera = c
             steuerung.kameraSetzen(c)
@@ -769,10 +856,11 @@ struct KarteSeite: View {
     }
 
     private var tagKurz: String {
-        guard let t = tag, let tg = modell.reise?.tage.first(where: { $0.schluessel == t }), let d = tg.datum else { return "Alle Tage" }
-        let stil = Date.FormatStyle(date: .omitted, time: .omitted, locale: Locale(identifier: "de_DE"),
-                                    timeZone: TimeZone(identifier: "UTC")!).weekday(.abbreviated).day()
-        return d.formatted(stil)
+        // Web kv-day: „So 13.“ (Wochentag ohne Punkt), bei allen Tagen „Alle“
+        guard let t = tag, let tg = modell.reise?.tage.first(where: { $0.schluessel == t }), let d = tg.datum else { return "Alle" }
+        let basis = Date.FormatStyle(date: .omitted, time: .omitted, locale: Locale(identifier: "de_DE"), timeZone: TimeZone(identifier: "UTC")!)
+        let wt = d.formatted(basis.weekday(.abbreviated)).replacingOccurrences(of: ".", with: "")
+        return "\(wt) \(d.formatted(basis.day()))."
     }
 
     // MARK: Links: Tageslinie
@@ -810,8 +898,9 @@ struct KarteSeite: View {
                         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 26))
                         .padding(.leading, 12)
                         .padding(.top, 56).padding(.bottom, 8)
-                        .frame(maxHeight: .infinity, alignment: .top)
-                        .transition(.scale(scale: 0.2, anchor: .topLeading).combined(with: .opacity))
+                        // Web kvPlanRender: Insel mittig auf der Tageslinie, zwischen Kopf und Suchleiste begrenzt
+                        .frame(maxHeight: .infinity, alignment: .center)
+                        .transition(.scale(scale: 0.2, anchor: .leading).combined(with: .opacity))
                 }
             }
             .animation(.spring(duration: 0.35, bounce: 0.12), value: planOffen)
@@ -924,6 +1013,30 @@ extension KarteSeite {
     var bereichBindung: Binding<KartenBereichArt?> { $bereich }
     fileprivate var etappeBindung: Binding<Etappe?> { $etappe }
     fileprivate var wegBindung: Binding<OEPNV.Verbindung?> { $weg }
+    var bereichHoeheBindung: Binding<PresentationDetent> { $bereichHoehe }
+
+    /// Ortskarte zu: Bereich, der ihr Platz gemacht hat, in derselben Höhe zurück (Web RETW/mapRestore)
+    fileprivate func ortBlattZu() {
+        auswahl = nil
+        bereichZurueckHolen()
+    }
+
+    fileprivate func bereichZurueckHolen() {
+        guard let b = bereichNachOrt else { return }
+        bereichNachOrt = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard ortBlatt == nil, bereich == nil, blatt == nil, suchZiel == nil, haltestelle == nil else { return }
+            bereichZurueck = true
+            bereich = b
+        }
+    }
+
+    /// Neuer Bereich öffnet halbhoch (Web: Öffnen halbhoch), ein zurückkehrender in seiner alten Höhe
+    fileprivate func bereichGeaendert(_ neu: KartenBereichArt?) {
+        if neu != nil && !bereichZurueck { bereichHoehe = .medium }
+        bereichZurueck = false
+    }
     fileprivate var ortBlattBindung: Binding<OrtAuswahl?> { $ortBlatt }
     fileprivate var auswahlBindung: Binding<String?> { $auswahl }
     fileprivate var gewaehlteIdBindung: Binding<String?> { $gewaehlteId }
@@ -935,6 +1048,23 @@ extension KarteSeite {
     fileprivate var aktuellerKopf: ReiseKopf? { kopf }
     var istBeobachter: Bool { beobachter }
     var aktuellerTag: String? { tag }
+    var gemerktBezirkBindung: Binding<String?> { $gemerktBezirk }
+    /// ÖPNV in der Nähe für die Ortskarte (Haltestellen der Linienkarte); Beobachter ohne
+    var stationSuche: (@MainActor @Sendable (Double, Double) -> (Haltestelle, Double)?)? {
+        if beobachter { return nil }
+        let st = steuerung
+        let f: @MainActor @Sendable (Double, Double) -> (Haltestelle, Double)? = { la, lo in
+            st.naechsteHaltestelle(breite: la, laenge: lo)
+        }
+        return f
+    }
+    /// Unterwegs = Ansicht (Web finRO): die Ortskarte ist nur zum Lesen und zeigt den Stift, der aufs Planen umschaltet (edPen)
+    var ansichtStift: (@MainActor @Sendable () -> Void)? {
+        guard unterwegs, !beobachter, modell.darfSchreiben else { return nil }
+        let b = $unterwegs
+        let f: @MainActor @Sendable () -> Void = { withAnimation(Bewegung.bereich) { b.wrappedValue = false } }
+        return f
+    }
     /// Planer-Thread: Tag-Kapsel in Gemerkt (`gotoday`) – Karte auf den Tag, Plan öffnen
     func tagZeigen(_ k: String) {
         tag = k
@@ -948,12 +1078,14 @@ private struct KartenBlaetterInnen: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(item: seite.etappeBindung) { e in
-                VerbindungenAnsicht(etappe: e, gewaehlt: seite.wegBindung)
+                VerbindungenAnsicht(etappe: e, gewaehlt: seite.wegBindung, fahrtZeigen: true)
             }
-            .sheet(item: seite.ortBlattBindung, onDismiss: { seite.auswahlBindung.wrappedValue = nil }) { a in
+            .sheet(item: seite.ortBlattBindung, onDismiss: { seite.ortBlattZu() }) { a in
                 if let r = seite.reiseModell.reise {
                     OrtSeiten(reise: r, ort: a.ort, tag: a.tag) { id in seite.ortGewechselt(id) }
                         .environment(seite.reiseModell)
+                        .environment(\.stationBei, seite.stationSuche)
+                        .environment(\.ansichtStift, seite.ansichtStift)
                         .bereich(karteFrei: true)
                 }
             }
@@ -1235,6 +1367,10 @@ private struct KartenNavigation: ViewModifier {
                 Text("Liegt am Weg – gemerkt in dieser Reise.")
             }
             .onChange(of: n.ziel) { _, z in seite.navAngefordert(z) }
+            .onAppear {
+                let m = seite.reiseModell
+                n.meidenFuer = { id in m.reise.flatMap { r in r.tag(von: id).map { r.wegOptionen(tag: $0, nach: id).meiden } } ?? "" }
+            }
             .onChange(of: n.weg) { seite.navKamera() }
             .onChange(of: n.start) { if n.laeuft { seite.navKamera() } }
             .onChange(of: n.laeuft) { seite.navKamera() }
@@ -1254,6 +1390,12 @@ extension KarteSeite {
             guard let k = kopf else { return }
             tag = nil
             auswahl = nil
+            // Web tripMode: abgeschlossene Reisen starten in der Ansicht (Unterwegs), alle anderen im Planen;
+            // ein Wechsel von Hand gilt, bis eine andere Reise gewählt wird (finEd)
+            if modusReise != k.id {
+                modusReise = k.id
+                unterwegs = k.status(heute: heuteSchluessel()) == .vorbei && !beobachter
+            }
             #if DEBUG
             if let vorschau {
                 modell.vorschauStarten(vorschau, ich: uid)
@@ -1268,6 +1410,12 @@ extension KarteSeite {
                 case "gemerkt": bereich = .gemerkt
                 case "plan": bereich = .plan
                 case "kompakt": planOffen = true
+                case "vorschlaege", "wegpunkte":
+                    // Etappen-Details (Stern/Wegpunkte) an der ersten Etappe des Tages
+                    if let t = tag, let w = vorschau.kartenWege(tag: t, beobachter: false).first {
+                        if vorschauStart == "vorschlaege" { WegVorschlaegeWahl.shared.weg = .init(tag: t, weg: w) }
+                        else { WegpunkteWahl.shared.etappe = .init(tag: t, von: w.von, nach: w.nach, art: w.art) }
+                    }
                 case "welt": welt = true
                 default: break
                 }
@@ -1295,7 +1443,7 @@ extension KarteSeite {
                     if lageKamera == nil { steuerung.globus(CLLocationCoordinate2D(latitude: 35, longitude: 10)) }
                 } else { allesZeigen() }
             }
-            .onChange(of: tag) { weg = nil; linienVersatz = 0; allesZeigen() }
+            .onChange(of: tag) { weg = nil; fahrt.abschnitt = nil; linienVersatz = 0; allesZeigen() }
             .onChange(of: weg?.id) { if let w = weg { steuerung.zeigen(w.abschnitte.flatMap(\.verlauf).map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }) } }
     }
 
@@ -1316,8 +1464,9 @@ extension KarteSeite {
             }
             .onChange(of: auswahl) { _, id in
                 guard let id, let r = modell.reise, let o = r.orte[id] else { return }
-                ortBlatt = OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? "")
+                ortBlattOeffnen(OrtAuswahl(ort: o, tag: tag ?? r.tag(von: id) ?? ""))
             }
+            .onChange(of: bereich) { _, neu in bereichGeaendert(neu) }
             .task(id: tagesWege.map(\.id).joined(separator: ",")) { wegeModell.laden(tagesWege) }
             // Zurück aus einer Seite des Reise-Menüs: Menü wieder öffnen, nachdem die Seite ausgefahren ist
             .onChange(of: pfad.isEmpty) { _, leer in
@@ -1336,4 +1485,159 @@ private struct KartenBeobachterA: ViewModifier {
 private struct KartenBeobachterB: ViewModifier {
     let seite: KarteSeite
     func body(content: Content) -> some View { seite.beobachterB(content) }
+}
+
+// MARK: Wegpunkte und Auge je Etappe (Web viaPick/openViaPop/legHid)
+
+extension KarteSeite {
+    fileprivate var wpModell: ReiseModell { modell }
+    fileprivate func wpLinie(_ id: String) -> [Lage]? {
+        wegeModell.linien[id].map { $0.map { Lage(breite: $0.latitude, laenge: $0.longitude) } }
+    }
+
+    /// Farbe des gewählten Tags (Wegpunkte in der Farbe der Route)
+    fileprivate var tagFarbe: Color {
+        guard let t = tag, let tg = modell.reise?.tage.first(where: { $0.schluessel == t }) else { return Farbe.akzent }
+        return Farbe.tag(tg.nummer)
+    }
+
+    /// Wegpunkte der sichtbaren Etappen des Tages (im Wählmodus nur die der gewählten Etappe hervorgehoben, alle antippbar)
+    /// Unterkünfte der Reise (Web: alle `hotels` mit Lage; die des gewählten Tages kräftig): h|<an 0/1>|<ID>
+    fileprivate var unterkunftMarken: [KartenMarke] {
+        guard !welt, zielAnsicht == nil, let r = modell.reise else { return [] }
+        return r.hotels.compactMap { h in
+            guard let l = h.lage else { return nil }
+            let an = tag.map { h.von <= $0 && $0 <= h.bis } ?? true
+            return KartenMarke(id: "h|\(an ? 1 : 0)|\(h.id)", lage: .init(breite: l.breite, laenge: l.laenge))
+        }
+    }
+
+    /// Halte der gezeigten Fahrt (Einstieg/Ausstieg wichtig)
+    fileprivate var fahrtMarken: [KartenMarke] {
+        guard let a = fahrt.abschnitt else { return [] }
+        let h = FahrtAnzeige.halte(a)
+        // Fahrt gehört zur Kennung, damit eine andere Fahrt neue Beschriftungen bekommt
+        let fahrtKey = "\(a.linie)-\(a.von.name)-\(a.nach.name)-\(a.von.zeit?.timeIntervalSince1970 ?? 0)"
+        return h.enumerated().map { i, x in
+            KartenMarke(id: "fz|\(i)|\(i == 0 || i == h.count - 1 ? 1 : 0)|\(fahrtKey)", lage: .init(breite: x.breite, laenge: x.laenge))
+        }
+    }
+
+    fileprivate var wegpunktMarken: [KartenMarke] {
+        guard !welt, !beobachter, let t = tag, !KartenFilter.menge(routeAus).contains(t) else { return [] }
+        let aus = KartenFilter.menge(etappenAus)
+        var m: [KartenMarke] = []
+        for w in tagesWege where !aus.contains(EtappenAus.schluessel(tag: t, nach: w.nach.id)) {
+            if let e = wegpunkte.etappe, e.nach.id != w.nach.id { continue }
+            for (i, p) in w.wegpunkte.enumerated() {
+                m.append(KartenMarke(id: WegpunkteWahl.kennung(tag: t, nach: w.nach.id, stelle: i),
+                                     lage: .init(breite: p.breite, laenge: p.laenge)))
+            }
+        }
+        return m
+    }
+
+    fileprivate func wpEtappe(zu nach: String, tag t: String) -> WegpunkteWahl.Etappe? {
+        guard let w = modell.reise?.kartenWege(tag: t, beobachter: false).first(where: { $0.nach.id == nach }) else { return nil }
+        return .init(tag: t, von: w.von, nach: w.nach, art: w.art)
+    }
+
+    /// Tipp auf die Karte im Wählmodus: Punkt an der günstigsten Stelle einfügen (Web addVia)
+    fileprivate func wegpunktSetzen(_ la: Double, _ lo: Double) {
+        guard let e = wegpunkte.etappe, let r = modell.reise,
+              let a = WegpunkteWahl.lagen(e, []).first, let b = WegpunkteWahl.lagen(e, []).last else { return }
+        let v = r.wegpunkte(tag: e.tag, nach: e.nach.id)
+        let neu = Reise.wegpunktEinfuegen(Lage(breite: la, laenge: lo), in: v, von: a, nach: b)
+        UISelectionFeedbackGenerator().selectionChanged()
+        wegpunkte.hinweis = nil
+        Task { _ = await modell.aendern(.wegpunkte(tag: e.tag, nach: e.nach.id, punkte: neu)) }
+    }
+
+    /// Wegpunkt halten und ziehen (Web 02 „Wegpunkt halten und ziehen“): Punkt an der neuen Stelle, Reihenfolge bleibt
+    fileprivate func wegpunktGezogen(_ id: String, _ la: Double, _ lo: Double) {
+        guard let k = WegpunkteWahl.lesen(id), let r = modell.reise else { return }
+        var v = r.wegpunkte(tag: k.tag, nach: k.nach)
+        guard v.indices.contains(k.stelle) else { return }
+        v[k.stelle] = Lage(breite: la, laenge: lo)
+        Task { _ = await modell.aendern(.wegpunkte(tag: k.tag, nach: k.nach, punkte: v)) }
+    }
+
+    /// Tipp auf einen Wegpunkt: im Wählmodus entfernen, sonst Menü „Wegpunkt“
+    fileprivate func wegpunktGetippt(_ id: String) {
+        guard let k = WegpunkteWahl.lesen(id), let r = modell.reise, let e = wpEtappe(zu: k.nach, tag: k.tag) else { return }
+        if let laufend = wegpunkte.etappe {
+            guard laufend.nach.id == k.nach else { return }
+            var v = r.wegpunkte(tag: k.tag, nach: k.nach)
+            guard v.indices.contains(k.stelle) else { return }
+            v.remove(at: k.stelle)
+            withAnimation(Bewegung.bereich) { wegpunkte.hinweis = "Wegpunkt entfernt" }
+            Task { _ = await modell.aendern(.wegpunkte(tag: k.tag, nach: k.nach, punkte: v)) }
+        } else {
+            wegpunkte.menue = (e, k.stelle)
+        }
+    }
+
+    /// Wählmodus beginnen: Route einblenden, auf die Etappe zoomen (Web startViaPick: fitPoints, Bereich klein)
+    func wegpunkteStarten(_ e: WegpunkteWahl.Etappe) {
+        var aus = KartenFilter.menge(routeAus); aus.remove(e.tag); routeAus = KartenFilter.text(aus)
+        var ea = KartenFilter.menge(etappenAus); ea.remove(EtappenAus.schluessel(tag: e.tag, nach: e.nach.id)); etappenAus = KartenFilter.text(ea)
+        if tag != e.tag { tag = e.tag }
+        let v = modell.reise?.wegpunkte(tag: e.tag, nach: e.nach.id) ?? []
+        steuerung.zeigen(WegpunkteWahl.lagen(e, v).map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) })
+    }
+}
+
+/// Kapsel oben im Wählmodus und Menü „Wegpunkt“ (eigener Modifikator: KarteSeite-body ist am Limit des Typprüfers)
+private struct KartenWegpunkte: ViewModifier {
+    let seite: KarteSeite
+    @State private var wahl = WegpunkteWahl.shared
+    @State private var vorschlaege = WegVorschlaegeWahl.shared
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: Binding(get: { vorschlaege.weg }, set: { vorschlaege.weg = $0 })) { a in
+                WegVorschlaegeBlatt(auswahl: a, modell: seite.wpModell, linie: seite.wpLinie(a.weg.id)) { l in
+                    seite.steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: l.breite, longitude: l.laenge), meter: 800)
+                }
+            }
+            .overlay(alignment: .top) {
+                if let a = seite.fahrt.abschnitt, wahl.etappe == nil {
+                    FahrtKapsel(a: a) { withAnimation(Bewegung.bereich) { seite.fahrt.abschnitt = nil } }
+                        .padding(.top, 56)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+            .animation(Bewegung.bereich, value: seite.fahrt.abschnitt?.von.name)
+            .onChange(of: seite.fahrt.abschnitt) { _, a in
+                guard let a else { return }
+                seite.steuerung.zeigen(a.verlauf.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) })
+            }
+            .overlay(alignment: .top) {
+                if let e = wahl.etappe {
+                    WegpunkteKapsel(e: e, anzahl: seite.wpModell.reise?.wegpunkte(tag: e.tag, nach: e.nach.id).count ?? 0) {
+                        withAnimation(Bewegung.bereich) { wahl.etappe = nil; wahl.hinweis = nil }
+                    }
+                    .padding(.top, 56)
+                }
+            }
+            .animation(Bewegung.bereich, value: wahl.etappe)
+            .onChange(of: wahl.etappe) { _, e in if let e { seite.wegpunkteStarten(e) } }
+            .confirmationDialog("Wegpunkt", isPresented: Binding(get: { wahl.menue != nil }, set: { if !$0 { wahl.menue = nil } }),
+                                titleVisibility: .visible, presenting: wahl.menue) { m in
+                let e = m.0, i = m.1
+                let v = seite.wpModell.reise?.wegpunkte(tag: e.tag, nach: e.nach.id) ?? []
+                Button("Wegpunkt löschen", role: .destructive) {
+                    var n = v; if n.indices.contains(i) { n.remove(at: i) }
+                    Task { _ = await seite.wpModell.aendern(.wegpunkte(tag: e.tag, nach: e.nach.id, punkte: n)) }
+                }
+                if v.count > 1 {
+                    Button("Alle \(v.count) Wegpunkte dieser Etappe löschen", role: .destructive) {
+                        Task { _ = await seite.wpModell.aendern(.wegpunkte(tag: e.tag, nach: e.nach.id, punkte: [])) }
+                    }
+                }
+                Button("Wegpunkte bearbeiten") { wahl.etappe = e }
+            } message: { m in
+                Text("Lenkt die Route (\(m.0.art.name)) von „\(m.0.von.name)“ nach „\(m.0.nach.name)“.")
+            }
+    }
 }

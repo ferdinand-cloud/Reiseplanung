@@ -255,3 +255,70 @@ struct LeihradBlatt: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
     }
 }
+
+/// Rad-Etappe (Web Tagesplan `lbk`/`cb-leg`): Leihrad holen an der nächsten Station mit Rad, abgeben an der nächsten mit Platz,
+/// je mit Weg zu Fuß und Live-Stand; dazu die Gesamtdauer inkl. Wege zur Station. Lädt das Leihrad-System des nächsten Ziels.
+struct LeihradEtappe: View {
+    let reise: Reise
+    let von: Ort
+    let nach: Ort
+    @State private var modell = LeihradModell.shared
+
+    var body: some View {
+        Group {
+            if let a = lage(von), let b = lage(nach) {
+                if let s = modell.stand {
+                    if s.systeme.isEmpty {
+                        zeile("Kein Leihrad mit Live-Daten in der Nähe", nil)
+                    } else if let p = Leihrad.paar(s.stationen, von: a, nach: b) {
+                        let fahrt = StandortLogik.entfernung(p.holen.breite, p.holen.laenge, p.abgeben.breite, p.abgeben.laenge) * 1.3
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("\(modell.systemName) · ca. \(max(1, Int((Leihrad.dauer(p, fahrt: fahrt) / 60).rounded()))) min inkl. Wege zur Station")
+                                .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Farbe.text)
+                            zeile("Rad holen: \(p.holen.name) · \(Self.meter(p.hin)) zu Fuß", Leihrad.verfuegbar(p.holen))
+                            zeile("Rad abgeben: \(p.abgeben.name) · dann \(Self.meter(p.weg)) zu Fuß", Leihrad.verfuegbar(p.abgeben))
+                        }
+                    } else {
+                        zeile("Kein \(modell.systemName) in der Nähe", "keine Station mit freien Rädern bzw. Plätzen bis 900 m")
+                    }
+                } else if modell.sucht {
+                    zeile("Leihrad-Stationen werden geladen …", nil)
+                } else if let f = modell.fehler {
+                    zeile(f, nil)
+                }
+            }
+        }
+        .task(id: "\(von.id)>\(nach.id)") { laden() }
+    }
+
+    private func lage(_ o: Ort) -> (Double, Double)? {
+        guard let la = o.breite, let lo = o.laenge else { return nil }
+        return (la, lo)
+    }
+
+    /// Leihrad-System des Reiseziels, das dem Start am nächsten liegt (wie die Karte: Schlüssel Name|la|lo)
+    private func laden() {
+        guard let a = lage(von) else { return }
+        let ziele = reise.ziele.compactMap { z -> (String, Double, Double)? in
+            guard let la = z.breite, let lo = z.laenge else { return nil }
+            return (z.name, la, lo)
+        }
+        let z = ziele.min { StandortLogik.entfernung(a.0, a.1, $0.1, $0.2) < StandortLogik.entfernung(a.0, a.1, $1.1, $1.2) }
+            ?? (von.name, a.0, a.1)
+        modell.laden(schluessel: "\(z.0)|\(Int(z.1 * 100))|\(Int(z.2 * 100))", name: z.0, la: z.1, lo: z.2)
+    }
+
+    private func zeile(_ t: String, _ klein: String?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Circle().fill(Color(hex: 0x0A6CDB))   // wie die Leihrad-Punkte der Karte.frame(width: 6, height: 6)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(t).font(.system(size: 12.5)).foregroundStyle(Farbe.text)
+                if let klein { Text(klein).font(.system(size: 11.5)).foregroundStyle(Farbe.leise) }
+            }
+        }
+    }
+
+    static func meter(_ m: Double) -> String {
+        m < 1000 ? "\(max(10, Int((m / 10).rounded()) * 10)) m" : String(format: "%.1f km", m / 1000).replacingOccurrences(of: ".", with: ",")
+    }
+}

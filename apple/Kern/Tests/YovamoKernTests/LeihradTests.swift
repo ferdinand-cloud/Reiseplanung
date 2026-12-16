@@ -67,3 +67,32 @@ struct LeihradTests {
         #expect(Leihrad.kurzname("nextbike Berlin") == "nextbike")
     }
 }
+
+@Suite("Rad-Etappe mit Leihrad (Web bikeRoute)")
+struct LeihradEtappeTests {
+    func station(_ id: String, _ la: Double, _ lo: Double, raeder: Int, plaetze: Int, bekannt: Bool = true) -> Leihrad.Station {
+        var s = Leihrad.Station(id: id, name: id, breite: la, laenge: lo, plaetzeGesamt: 10, system: 0)
+        s.raeder = raeder; s.plaetze = plaetze; s.bekannt = bekannt
+        return s
+    }
+
+    @Test func paarNimmtNaechsteMitRadUndPlatz() throws {
+        let st = [station("leer", 52.5001, 13.4, raeder: 0, plaetze: 5),
+                  station("a", 52.501, 13.4, raeder: 3, plaetze: 2),
+                  station("voll", 52.5201, 13.4, raeder: 9, plaetze: 0),
+                  station("b", 52.521, 13.4, raeder: 0, plaetze: 4)]
+        let p = try #require(Leihrad.paar(st, von: (52.5, 13.4), nach: (52.52, 13.4)))
+        #expect(p.holen.id == "a" && p.abgeben.id == "b")
+        #expect(abs(p.hin - 111) < 2 && abs(p.weg - 111) < 2)
+        // Dauer wie Web: Wege zu Fuß + 90 s + Fahrt + 60 s
+        #expect(abs(Leihrad.dauer(p, fahrt: 2100) - (p.hin / Leihrad.gehen + 150 + 500 + p.weg / Leihrad.gehen)) < 0.01)
+        #expect(Leihrad.verfuegbar(p.holen) == "3 Räder · 2 freie Plätze")
+        #expect(Leihrad.verfuegbar(station("x", 0, 0, raeder: 0, plaetze: 0, bekannt: false)) == "Verfügbarkeit wird geladen …")
+    }
+
+    @Test func ohnePassendeStationKeinPaar() {
+        let st = [station("a", 52.501, 13.4, raeder: 3, plaetze: 2)]
+        #expect(Leihrad.paar(st, von: (52.5, 13.4), nach: (52.5, 13.4005)) == nil)   // dieselbe Station
+        #expect(Leihrad.paar(st, von: (52.5, 13.4), nach: (53.0, 13.4)) == nil)      // am Ziel nichts in 900 m
+    }
+}

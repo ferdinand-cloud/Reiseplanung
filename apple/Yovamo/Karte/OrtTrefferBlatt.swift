@@ -54,7 +54,7 @@ struct OrtTrefferBlatt: View {
                 OrtEmpfehlungenInsel(reise: r, name: treffer.name, breite: treffer.breite, laenge: treffer.laenge, ich: modell.ich)
             }
             OrtInfosInsel(name: treffer.name, lage: lage, tag: tag, uhrzeit: nil)
-            if let s = station { stationZeile(s.0, meter: s.1) }
+            if let s = station { StationZeile(h: s.0, meter: s.1) }
             HStack(alignment: .top, spacing: 0) {
                 let schreibt = reise != nil && modell.darfSchreiben
                 if treffer.kategorie == "hotel", schreibt {
@@ -113,39 +113,6 @@ struct OrtTrefferBlatt: View {
                 UnterkunftBlatt(reise: r, entwurf: w.entwurf) { e in Task { await hotelSpeichern(e) } }
             }
         }
-    }
-
-    /// ÖPNV-Zeile wie Web stationLine (zu): Symbol, „ÖPNV · Station · 320 m“, Linien in ihrer Farbe, „Hinlaufen“
-    private func stationZeile(_ h: Haltestelle, meter: Double) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: h.art == "Anleger" ? "ferry" : "tram.fill")
-                .font(.system(size: 13)).foregroundStyle(Farbe.leise)
-                .frame(width: 28, height: 28).background(Farbe.feld, in: Circle())
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(Text("ÖPNV").bold()) · \(h.name) · \(Self.entfernung(meter))")
-                    .font(.system(size: 14.5)).foregroundStyle(Farbe.text).lineLimit(1)
-                if !h.linien.isEmpty {
-                    HStack(spacing: 4) {
-                        ForEach(h.linien.prefix(6), id: \.name) { l in
-                            Text(l.name)
-                                .font(.system(size: 11.5, weight: .semibold))
-                                .foregroundStyle(HaltestelleBlatt.hell(l.farbe) ? Color.black : Color.white)
-                                .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 18)
-                                .background(HaltestelleBlatt.farbe(l.farbe), in: RoundedRectangle(cornerRadius: 4))
-                        }
-                    }
-                }
-            }
-            Spacer(minLength: 4)
-            Button("Hinlaufen") {
-                NavigationModell.shared.vorschau(.init(id: "st|\(h.name)", name: h.name, lage: Lage(breite: h.breite, laenge: h.laenge)), art: .zuFuss)
-            }
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(Farbe.akzent)
-            .buttonStyle(.plain)
-        }
-        .padding(.horizontal, 12).padding(.vertical, 9)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 
     /// Web fmtDist: unter 1 km in 10-m-Schritten, sonst km mit einer Stelle
@@ -256,4 +223,41 @@ struct OrtTrefferBlatt: View {
 private struct TrefferHotel: Identifiable {
     let entwurf: UnterkunftEntwurf
     var id: String { entwurf.neueId }
+}
+
+/// ÖPNV-Zeile wie Web stationLine (zu): Symbol, „ÖPNV · Station · 320 m“, Linien in ihrer Farbe, „Hinlaufen“
+struct StationZeile: View {
+    let h: Haltestelle
+    let meter: Double
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: h.art == "Anleger" ? "ferry" : "tram.fill")
+                .font(.system(size: 13)).foregroundStyle(Farbe.leise)
+                .frame(width: 28, height: 28).background(Farbe.feld, in: Circle())
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(Text("ÖPNV").bold()) · \(h.name) · \(OrtTrefferBlatt.entfernung(meter))")
+                    .font(.system(size: 14.5)).foregroundStyle(Farbe.text).lineLimit(1)
+                if !h.linien.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(h.linien.prefix(6), id: \.name) { l in
+                            Text(l.name)
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(HaltestelleBlatt.hell(l.farbe) ? Color.black : Color.white)
+                                .padding(.horizontal, 5).frame(minWidth: 20, minHeight: 18)
+                                .background(HaltestelleBlatt.farbe(l.farbe), in: RoundedRectangle(cornerRadius: 4))
+                        }
+                    }
+                }
+            }
+            Spacer(minLength: 4)
+            Button("Hinlaufen") {
+                NavigationModell.shared.vorschau(.init(id: "st|\(h.name)", name: h.name, lage: Lage(breite: h.breite, laenge: h.laenge)), art: .zuFuss)
+            }
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(Farbe.akzent)
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 9)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
 }
