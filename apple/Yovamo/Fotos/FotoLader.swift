@@ -74,7 +74,7 @@ final class FotoLader {
         let netz = FirebaseStart.an   // Vorschau ohne Firebase: nur Gerät und Base64
         // Ganz im Hintergrund: Datei lesen, Base64, Entpacken, Verkleinern (vorher lief das auf dem Haupt-Thread,
         // weil der Lader am MainActor hängt – erstes Öffnen von Chats/Profil ruckelte, Fehlerprotokoll 16.12.2026)
-        let t = Task.detached(priority: .userInitiated) { [ordner] () -> UIImage? in
+        let t = Task.detached(priority: .userInitiated) { [ordner] () async -> UIImage? in
             let daten: Data?
             switch quelle {
             case let .reise(reise, foto): daten = await Self.daten(reise: reise, foto: foto, ordner: ordner, netz: netz)
