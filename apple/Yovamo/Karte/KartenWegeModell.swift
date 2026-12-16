@@ -27,7 +27,7 @@ final class KartenWegeModell {
             for w in offen {
                 guard !Task.isCancelled, let a = Self.art(w.art), let la = w.von.breite, let lo = w.von.laenge,
                       let lb = w.nach.breite, let lob = w.nach.laenge else { continue }
-                let g = await NavigationModell.shared.wegHolen(a, punkte: [Lage(breite: la, laenge: lo)] + w.wegpunkte + [Lage(breite: lb, laenge: lob)])
+                let g = await NavigationModell.shared.wegHolen(a, punkte: [Lage(breite: la, laenge: lo)] + w.wegpunkte + [Lage(breite: lb, laenge: lob)], meiden: w.meiden)
                 guard let self else { return }
                 if let g { self.speicher[w.id] = g; self.uebernehmen(w.id, g) } else { self.fehlgeschlagen.insert(w.id) }
             }

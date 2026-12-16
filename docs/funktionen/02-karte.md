@@ -132,7 +132,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | --- | --- | --- |
 | Verkehrsmittel wählen (speichert) | `15` · openLegModes/lmode · T | ✅ `EtappenMenue` (speichert, sobald Schreiben frei) |
 | Start ab Standort/vorigem Stopp | `15` · lmfrom · C | ✅ `EtappenMenue` (16.12.): Umschalter vorigem Stopp / Mein Standort, Untertitel „Mein Standort → Ziel“, Dauer ab eigenem Standort, „Standort wird bestimmt …“/„nicht freigegeben“; Erlaubnis erst beim Antippen; ÖPNV-Verbindungen ab dem Standort mit Abfahrt jetzt (16.12.) |
-| Routenoptionen (Zeit, Verkehrsmittel, Auto) | `11` · lopt* · T | ❌ |
+| Routenoptionen (Zeit, Verkehrsmittel, Auto) | `11` · lopt* · T | ✅ 16.12.: Zeile „Routenoptionen“ bei Auto/ÖPNV, zweite Seite mit ‹ und ✓ (Zeit-Segment + Uhrzeit, Bevorzugen Bus/U-Bahn/Fähre, Auto Meiden, Zurücksetzen); schreibt `legOpt` wie `loptSave` (Fußweg mit Vorliebe → ÖPNV, `legAlt` fällt weg); Verbindungen nutzen Abfahrt/Ankunft (arriveBy) und ordnen bevorzugte Arten vor, Auto meidet Maut/Autobahn (Valhalla use_tolls/use_highways, OSRM exclude) |
 | Linie festlegen („bestimmte Linie für diese Fahrt“) | `11` · lnmenu/lnpick/lnset · C | ❌ |
 | Wegpunkte bearbeiten/löschen/zuordnen | `10` · viaedit/viadel/viaclear/viamovepick · C | ✅ Wegpunkt antippen → Menü „Wegpunkt“ (löschen, alle löschen, bearbeiten); Wählmodus mit Kapsel „Fußweg lenken · A → B“ + Fertig, Tipp setzt an günstigster Stelle, Tipp auf Punkt entfernt (`Karte/Wegpunkte.swift`, 16.12.). „Andere Strecke zuordnen“ ❌ |
 | Hauptaktion „In Karten öffnen“ | – (keine Hauptaktion) | ✅ entfernt 16.12. wie Web; andere App nur noch über die Navigations-Vorschau (2.10) |
@@ -177,7 +177,7 @@ Wegbeschreibung mit Umstiegen: Abfahrt/Ankunft je Abschnitt, Linienfarbe, Gleis,
 4. ~~Ortskarte: **seitlich wischen** zum nächsten/vorigen Stopp~~ gebaut (`Karte/OrtSeiten`)
 5. Ortskarte „Mehr“-Menü vollständig (Danach ins Hotel, Nochmal besuchen, Nur als Wegpunkt, Zurückstellen, Gruppen, Alternative, Unterkunft, Webseite/Telefon, Löschen) – ⚠️
 6. Karten-Menü: ~~Filter ⌄ für ÖPNV-Verkehrsmittel, Gemerkt-Kategorien, Cafés-Kategorien~~ gebaut; 3D-Schloss gebaut (14.12.); ÖPNV-Linien einzeln gebaut (14.12.); Bezirke und Bezirk hervorheben gebaut (14.12.) – ✅
-7. Etappen-Menü: Routenoptionen, Linie festlegen, Wegpunkte – ❌
+7. Etappen-Menü: Linie festlegen – ❌ (Routenoptionen und Wegpunkte ✅ 16.12.)
 8. Kartenpunkte: ~~Haltestelle Linien + Hinlaufen~~ (gebaut 14.12., Abfahrten nur NYC offen), ~~Leihrad-Station~~ (gebaut 14.12., ohne frei abgestellte Räder), ~~Flug-Pop-up~~ (gebaut 14.12., `Karte/FlugAufKarte`), Ort der Orte-Ebene (Grundkarte gebaut 14.12., `Karte/OrtTrefferBlatt`; offen Bewertungen/Fotos) – ⚠️/❌
 9. ~~Erneut auf Reiter Karte schließt alles~~ gebaut (`KarteSeite.allesSchliessen`)
 10. ~~Kompass: rechts über den Kartenknöpfen, Tipp = Norden und flach~~ ✅ 14.12. (`MapLibreKarte` kompass), erscheint gedreht oder gekippt

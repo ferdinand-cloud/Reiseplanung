@@ -9,9 +9,11 @@ public struct KartenWeg: Sendable, Hashable, Identifiable {
     public let gespeichert: Bool
     /// Wegpunkte (`via`), über die der Weg gelenkt wird; gehören zur ID, damit ein neuer Punkt den Weg neu lädt
     public var wegpunkte: [Lage] = []
+    /// Auto: Mautstraßen/Autobahnen meiden (`legOpt.av`); gehört zur ID wie die Wegpunkte
+    public var meiden: String = ""
     public var id: String {
         let v = wegpunkte.map { String(format: "%.5f,%.5f", $0.breite, $0.laenge) }.joined(separator: ";")
-        return "\(von.id)>\(nach.id)|\(art.rawValue)" + (v.isEmpty ? "" : "|via:\(v)")
+        return "\(von.id)>\(nach.id)|\(art.rawValue)" + (v.isEmpty ? "" : "|via:\(v)") + (meiden.isEmpty ? "" : "|av:\(meiden)")
     }
 
     public static func == (a: KartenWeg, b: KartenWeg) -> Bool { a.id == b.id }
@@ -28,7 +30,8 @@ extension Reise {
         return zip(s, s.dropFirst()).compactMap { a, b in
             guard let la = a.breite, let lo = a.laenge, let lb = b.breite, let lob = b.laenge else { return nil }
             if let art = wegart(tag: tag, nach: b.id) {
-                return KartenWeg(von: a, nach: b, art: art, gespeichert: true, wegpunkte: wegpunkte(tag: tag, nach: b.id))
+                return KartenWeg(von: a, nach: b, art: art, gespeichert: true, wegpunkte: wegpunkte(tag: tag, nach: b.id),
+                                 meiden: art == .auto ? wegOptionen(tag: tag, nach: b.id).meiden : "")
             }
             let m = EntdeckenListe.abstand((la, lo), (lb, lob))
             return KartenWeg(von: a, nach: b, art: Reise.wegVorschlag(m), gespeichert: false, wegpunkte: wegpunkte(tag: tag, nach: b.id))

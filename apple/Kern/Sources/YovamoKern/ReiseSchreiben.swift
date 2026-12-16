@@ -90,6 +90,9 @@ public enum ReiseAenderung: Sendable, Equatable {
     /// Wegpunkte eines Wegs im Tag (`via`, Schlüssel „Tag|>Ziel-Ort“, Liste [Breite, Länge] auf 6 Stellen wie `addVia`);
     /// leere Liste löscht (alte Schlüssel fallen weg wie `setLegVia`)
     case wegpunkte(tag: String, nach: String, punkte: [Lage])
+    /// Routenoptionen eines Wegs (`legOpt`, wie `loptSave`): leer löscht; mit „Bevorzugen“ wird ein Fußweg zu ÖPNV;
+    /// gemerkte Verbindung (`legAlt`) fällt weg
+    case wegOptionen(tag: String, nach: String, optionen: WegOptionen)
     /// Verkehrsmittel zwischen zwei Zielen der Reise (`orte[i].v`)
     case zielVerkehr(index: Int, verkehr: ZielVerkehr)
 
@@ -230,6 +233,26 @@ public enum ReiseAenderung: Sendable, Equatable {
             for k in m.keys where k.hasPrefix("\(tag)|") && !k.contains("|>") && k.hasSuffix(">\(nach)") { m[k] = nil }
             m["\(tag)|>\(nach)"] = .text(art.rawValue)
             o["legMode"] = .objekt(m)
+        case .wegOptionen(let tag, let nach, let w):
+            let k = "\(tag)|>\(nach)"
+            let alt = { (k2: String) in k2.hasPrefix("\(tag)|") && !k2.contains("|>") && k2.hasSuffix(">\(nach)") }
+            var m = o["legOpt"]?.objekt ?? [:]
+            for x in m.keys where alt(x) { m[x] = nil }
+            m[k] = w.json
+            o["legOpt"] = .objekt(m)
+            if !w.bevorzugt.isEmpty {
+                var lm = o["legMode"]?.objekt ?? [:]
+                let alte = lm.keys.sorted().first(where: alt)
+                if (lm[k] ?? alte.flatMap { lm[$0] })?.text == "walk" {
+                    for x in lm.keys where alt(x) { lm[x] = nil }
+                    lm[k] = .text("oepnv")
+                    o["legMode"] = .objekt(lm)
+                }
+            }
+            if var la = o["legAlt"]?.objekt {
+                for x in la.keys where alt(x) || x == k { la[x] = nil }
+                o["legAlt"] = .objekt(la)
+            }
         case .wegpunkte(let tag, let nach, let punkte):
             var m = o["via"]?.objekt ?? [:]
             for k in m.keys where k.hasPrefix("\(tag)|") && !k.contains("|>") && k.hasSuffix(">\(nach)") { m[k] = nil }

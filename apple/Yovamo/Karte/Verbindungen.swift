@@ -8,6 +8,8 @@ nonisolated struct Etappe: Identifiable, Equatable {
     let nach: Ort
     let tag: String
     let uhr: String?
+    /// Routenoptionen der Etappe (`legOpt`): feste Abfahrt/Ankunft und bevorzugte Verkehrsmittel
+    var optionen = WegOptionen()
     var id: String { "\(tag)|\(von.id)|\(nach.id)" }
 }
 
@@ -19,20 +21,23 @@ final class VerbindungenModell {
     @ObservationIgnored private var speicher: [String: [OEPNV.Verbindung]] = [:]
 
     func laden(_ e: Etappe) async {
-        if let v = speicher[e.id] { zustand = .fertig(v); return }
+        let schluessel = "\(e.id)|\(e.optionen.zeit.rawValue)\(e.optionen.uhr)|\(e.optionen.bevorzugt.joined(separator: ","))"
+        if let v = speicher[schluessel] { zustand = .fertig(v); return }
         guard let a = e.von.breite, let ao = e.von.laenge, let b = e.nach.breite, let bo = e.nach.laenge else {
             zustand = .fehler("Für einen der Orte fehlt die Lage."); return
         }
         zustand = .laedt
-        let zeit = OEPNV.zeitpunkt(tag: e.tag, uhr: e.uhr, laenge: ao, heute: heuteSchluessel())
-        let url = OEPNV.anfrage(von: .init(breite: a, laenge: ao), nach: .init(breite: b, laenge: bo), zeit: zeit)
+        // Feste Abfahrt/Ankunft aus den Routenoptionen (`legXq`), sonst wie geplant bzw. jetzt
+        let fest = e.optionen.festeZeit
+        let zeit = OEPNV.zeitpunkt(tag: e.tag, uhr: fest?.uhr ?? e.uhr, laenge: ao, heute: heuteSchluessel())
+        let url = OEPNV.anfrage(von: .init(breite: a, laenge: ao), nach: .init(breite: b, laenge: bo), zeit: zeit, ankunft: fest?.ankunft ?? false)
         do {
             let (daten, antwort) = try await URLSession.shared.data(from: url)
             guard (antwort as? HTTPURLResponse)?.statusCode == 200 else {
                 zustand = .fehler("Fahrplan gerade nicht erreichbar."); return
             }
-            let v = try OEPNV.verbindungen(aus: daten)
-            speicher[e.id] = v
+            let v = e.optionen.ordnen(try OEPNV.verbindungen(aus: daten))
+            speicher[schluessel] = v
             zustand = .fertig(v)
         } catch {
             zustand = .fehler("Fahrplan gerade nicht erreichbar.")

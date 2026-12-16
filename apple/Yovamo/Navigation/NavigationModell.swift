@@ -178,20 +178,20 @@ final class NavigationModell {
     }
 
     /// Tageswege der Karte (Web legRoute): ein Weg über dieselbe Quelle wie die Navigation, hinter allen laufenden Anfragen
-    func wegHolen(_ a: Navigation.Art, punkte: [Lage]) async -> Navigation.Weg? {
+    func wegHolen(_ a: Navigation.Art, punkte: [Lage], meiden: String = "") async -> Navigation.Weg? {
         let vorher = kette, o = optionen
         let t = Task { [weak self] () -> Navigation.Weg? in
             await vorher?.value
             guard let self else { return nil }
-            return await self.holen(a, punkte: punkte, optionen: o).first
+            return await self.holen(a, punkte: punkte, optionen: o, meiden: meiden).first
         }
         kette = Task { _ = await t.value }
         return await t.value
     }
 
     /// Valhalla, sonst OSRM (Web navRoutes)
-    private func holen(_ a: Navigation.Art, punkte: [Lage], optionen: Navigation.Optionen) async -> [Navigation.Weg] {
-        if Date() >= pauseBis, let u = Navigation.valhallaAdresse(art: a, punkte: punkte, optionen: optionen) {
+    private func holen(_ a: Navigation.Art, punkte: [Lage], optionen: Navigation.Optionen, meiden: String = "") async -> [Navigation.Weg] {
+        if Date() >= pauseBis, let u = Navigation.valhallaAdresse(art: a, punkte: punkte, optionen: optionen, meiden: meiden) {
             await abstand()
             if let d = await abrufen(u, zeit: 7) {
                 let w = Navigation.valhallaLesen(d.0)
@@ -201,7 +201,7 @@ final class NavigationModell {
                 pauseBis = Date().addingTimeInterval(300)
             }
         }
-        guard let u = Navigation.osrmAdresse(art: a, punkte: punkte) else { return [] }
+        guard let u = Navigation.osrmAdresse(art: a, punkte: punkte, meiden: meiden) else { return [] }
         await abstand()
         guard let d = await abrufen(u, zeit: 10), let w = Navigation.osrmLesen(d.0) else { return [] }
         return [w]
