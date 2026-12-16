@@ -252,6 +252,7 @@ struct PlatzhalterBlatt: View {
                         .frame(width: 30, height: 30)
                         .background(Farbe.akzent.opacity(0.12), in: Circle())
                     Text("Alternative hinzufügen").font(.system(size: 16, weight: .medium)).foregroundStyle(Farbe.akzent)
+                        .lineLimit(1).minimumScaleFactor(0.85) // Web `.plh-addr`: eine Zeile
                     Spacer(minLength: 4)
                 }
                 .padding(.leading, 16)
@@ -274,7 +275,7 @@ struct PlatzhalterBlatt: View {
         Image(systemName: s)
             .font(.system(size: 17, weight: .light))
             .foregroundStyle(Farbe.leise)
-            .frame(width: 44, height: 44)
+            .frame(width: 38, height: 44)
             .contentShape(Rectangle())
     }
 

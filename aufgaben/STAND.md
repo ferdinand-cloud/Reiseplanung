@@ -6,7 +6,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 
-## Zu testen am iPhone (55)
+## Zu testen am iPhone (57)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -63,16 +63,16 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-App: Gemerkt und Rückblick an die Web-App angleichen](zu-testen/2026-12-14-iphone-gemerkt-angleichen.md) – Gemerkt (Ordnen nach Bezirk, Filter Bezirke, +-Knopf je Zeile, + › Eigenen Ort eintragen, Halten › Dazwischen, Listen-Link in die Suche einfügen), Zielseite (Karte, Reise planen vorgefüllt, Besucht auf Reisen, Mehr › Liste importieren, Zahnrad › Ziel-Einstellungen inkl. endgültig löschen, Feld „Link oder Name“ mit Treffern), Profil › Ziele › Liste importieren (ohne Ziel), Suche (Ziele, Gemerkte Orte), Formular › Auf der Karte wählen, Reise-Story · e75863bd
 - [Standort und Startseite in der iPhone-App an die Web-App angleichen](zu-testen/2026-12-14-iphone-standort-angleichen.md) – iPhone-App – Karten-Menü › Freunde ⌄ (Bereich wie Web, zweite Seite ‹ und ×); App nach ≥ 5 Std. öffnen: Countdown mit Tages-Kapseln, „Deine Reisen“ als Bildkarten unten, Beobachter-Karte „Ansehen“ zeigt das Neue als Story · 2cb31016, d486f614
 - [iPhone-App: Stories und Ankündigen an die Web-App angleichen](zu-testen/2026-12-14-iphone-stories-angleichen.md) – iPhone-App (Xcode-Bau) · Neue Story als Seite mit Zurückwischen, Reise ankündigen/Wer sieht es, Tipps, Tipp schicken, Highlight erstellen (Filter), Markierung „Mich entfernen“ mit Rückgängig · Stand bd84661a
+- [iPhone-Planer, Tagesplan und Gemerkt angleichen](zu-testen/2026-12-16-iphone-planer-gemerkt.md) – iPhone-App (main): Reiseseite (Titelbild in Reisefarbe, Reise-Zeilen), Planer, Tagesplan (Flug-Zeile, ⋯ › Tag im Chat schicken, Etappen-Menü mit „Mein Standort“), Gemerkt › Einplanen, Neue Reise mit gemerkten Orten, Tagesrückblick dunkel mit Wischen, Platzhalter › Auf der Karte · iPhone-App main 16.12.
+- [iPhone-Profil, Fotos, Entdecken und Stories angleichen](zu-testen/2026-12-16-iphone-profil-fotos.md) – iPhone-App (Xcode-Bau) · Einstellungen › Unterseiten und Zurück (kein doppeltes Zurück), Mitteilungen (Abschnitte, Alle gelesen/entfernen, Kommentar öffnet Ort/Foto, je Art an/aus, Hinweis oben), Erscheinungsbild Hell/Dunkel, Entdecken „Wo“ mit Ziele/Vergangen/Beobachtet, Foto-Ansicht Hintergrund, Anmeldung/Konto erstellen, fremdes Profil › Nachricht, eigene Story unten · Stand dd7b31df
 
-## In Arbeit (7)
+## In Arbeit (5)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [iPhone-App an Web-App angleichen und fertig bauen](in-arbeit/2026-12-16-iphone-app-angleichen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFWLY7GizpXpjdJxgebB8XPc))
 - [iPhone-Karte und Grundgerüst angleichen](in-arbeit/2026-12-16-iphone-karte-geruest.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF16FbnjQ64wQTCauvrSBJ3Y))
-- [iPhone-Planer, Tagesplan und Gemerkt angleichen](in-arbeit/2026-12-16-iphone-planer-gemerkt.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFY1tPo2FY2TxAJpnKuDzcVE))
-- [iPhone-Profil, Fotos, Entdecken und Stories angleichen](in-arbeit/2026-12-16-iphone-profil-fotos.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFXAt2afgAQ7JRVL92YWSxhd))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
