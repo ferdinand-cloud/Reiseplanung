@@ -94,7 +94,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Gefällt mir, Kommentare, Im Chat schicken | `16` · phlike/pvcm/phsend · C | ✅ `FotoSozial`/`FotoKommentare` |
 | Mehr: Text, Zuordnen, Sichern, Löschen | `16` · phmore/phmoveto/capedit · C | ✅ |
 | Sichtbarkeit je Foto | `16` · itemvispick · C | ✅ |
-| Fotos hinzufügen (Kamera, Mediathek, Aufnahmeort aus Metadaten) | `16` · libpick/libexif · C | ✅ `FotoHochladen` |
+| Fotos hinzufügen (Kamera, Mediathek, Aufnahmeort aus Metadaten) | `16` · libpick/libexif · C | ✅ `FotoHochladen`; beim ersten „Fotos hinzufügen“/„Foto aus Mediathek“/„Fotos zuordnen“ fragt iOS einmal nach Fotozugriff, dann die Auswahl (`MediathekZugriff`, 16.12.); mit Zugriff Aufnahmeort/-zeit auch aus der Mediathek, wenn die Datei keine hat |
 
 ## 7.7 Kommentare (Orte und Fotos, wie Instagram)
 

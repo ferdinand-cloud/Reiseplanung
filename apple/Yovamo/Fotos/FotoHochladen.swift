@@ -250,11 +250,12 @@ struct OrtFotosKnopf<Inhalt: View>: View {
     @ViewBuilder var inhalt: () -> Inhalt
     @State private var auswahl: [PhotosPickerItem] = []
     @State private var stand: FotoFortschritt?
+    @State private var offen = false
 
     var body: some View {
-        PhotosPicker(selection: $auswahl, maxSelectionCount: 20, matching: .images, preferredItemEncoding: .current) {
-            inhalt()
-        }
+        // Knopf statt PhotosPicker: beim ersten Mal erst nach Fotozugriff fragen, dann die Auswahl (MediathekZugriff)
+        Button { offen = true } label: { inhalt() }
+        .mediathekAuswahl(offen: $offen, auswahl: $auswahl, hoechstens: 20)
         .disabled(!modell.darfSchreiben || stand != nil)
         .onChange(of: auswahl) { _, neu in
             guard !neu.isEmpty else { return }
@@ -289,7 +290,7 @@ struct MediathekImport: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .photosPicker(isPresented: $offen, selection: $auswahl, maxSelectionCount: 30, matching: .images, preferredItemEncoding: .current)
+            .mediathekAuswahl(offen: $offen, auswahl: $auswahl, hoechstens: 30)
             .onChange(of: auswahl) { _, neu in
                 guard !neu.isEmpty else { return }
                 Task {
@@ -387,7 +388,9 @@ struct FotoFortschritt: Equatable {
         var aus: [FotoDatei] = []
         for i in items {
             guard let d = try? await i.loadTransferable(type: Data.self) else { continue }
-            if let f = await Task.detached(priority: .userInitiated, operation: { FotoDatei.aus(d) }).value { aus.append(f) }
+            let kennung = i.itemIdentifier
+            // fehlende Ortsdaten aus der Mediathek, wenn Fotozugriff erlaubt (MediathekZugriff)
+            if let f = await Task.detached(priority: .userInitiated, operation: { FotoDatei.aus(d)?.ergaenzt(kennung) }).value { aus.append(f) }
         }
         return aus
     }

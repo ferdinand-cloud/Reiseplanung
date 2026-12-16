@@ -53,6 +53,7 @@ struct SpeicherEinstellungen: View {
 struct GeraeteZugriff: View {
     @State private var stand: [String: String] = [:]
     @Environment(\.scenePhase) private var phase
+    @Environment(\.openURL) private var oeffnen
 
     var body: some View {
         List {
@@ -60,9 +61,26 @@ struct GeraeteZugriff: View {
                 zeile("mappin", "Standort", "Blauer Punkt, Navigation, „In der Nähe“", "geo")
                 zeile("camera", "Kamera", "Fotos direkt aufnehmen", "cam")
                 zeile("mic", "Mikrofon", "Sprachnachrichten, Diktieren", "mic")
-                zeile("photo.on.rectangle", "Fotos", "Fotos hochladen, in Fotos sichern", "fotos")
+                zeile("photo.on.rectangle", "Fotos", "Aufnahmeort und -zeit lesen, in Fotos sichern", "fotos")
+                zeile("bell", "Mitteilungen", "Hinweise auf neue Nachrichten und Reisen", "push")
             } footer: {
                 Text("Ändern kannst du das nur in den iPhone-Einstellungen.")
+            }
+            // Fotozugriff: noch nie gefragt → Abfrage von iOS; abgelehnt/eingeschränkt → iOS fragt nie wieder,
+            // der Knopf führt dann zu Yovamo in den iPhone-Einstellungen (MediathekZugriff, Ferdinand 16.12.2026)
+            if MediathekZugriff.moeglich, stand["fotos"] != "Erlaubt" {
+                Section {
+                    Button {
+                        if MediathekZugriff.stand == .notDetermined { Task { await MediathekZugriff.beiBedarfFragen(); pruefen() } }
+                        else if let u = URL(string: UIApplication.openSettingsURLString) { oeffnen(u) }
+                    } label: {
+                        EinstellungsZeile(titel: "Zugriff auf alle Fotos erlauben", symbol: "photo.badge.checkmark",
+                                          unter: MediathekZugriff.stand == .notDetermined ? "iOS fragt dich einmal" : "In den iPhone-Einstellungen › Fotos › Voller Zugriff")
+                    }
+                    .foregroundStyle(Farbe.akzent)
+                } footer: {
+                    Text("Damit liest Yovamo Aufnahmeort und -zeit deiner Fotos. Hochgeladen werden nur Fotos, die du auswählst.")
+                }
             }
             if let u = URL(string: UIApplication.openSettingsURLString) {
                 Section {
@@ -74,6 +92,10 @@ struct GeraeteZugriff: View {
         .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .onAppear(perform: pruefen)
         .onChange(of: phase) { if phase == .active { pruefen() } }
+        .task(id: phase) {
+            await PushErlaubnis.shared.pruefen()
+            stand["push"] = PushErlaubnis.shared.text
+        }
     }
 
     private func zeile(_ symbol: String, _ titel: String, _ unter: String, _ k: String) -> some View {
@@ -107,6 +129,6 @@ struct GeraeteZugriff: View {
         case .denied: "Nicht erlaubt"
         default: "Noch nicht gefragt"
         }
-        stand = ["geo": geo, "cam": cam, "fotos": fotos, "mic": mic]
+        stand = ["geo": geo, "cam": cam, "fotos": fotos, "mic": mic, "push": stand["push"] ?? PushErlaubnis.shared.text]
     }
 }
