@@ -15,6 +15,9 @@ struct ReiseSeite: View {
     @State private var zuordnen = false
     @State private var rueckblick = false
     @State private var gemerkt = false
+    @State private var alleFragen = false
+    @State private var frage: Rueckfrage?
+    @State private var meldung: String?
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.reiseAufKarte) private var aufKarte
 
@@ -40,6 +43,7 @@ struct ReiseSeite: View {
                         metaZeile
                         knoepfe
                     } else {
+                        nachMetaZeile
                         NachgetragenInsel(reise: reise) { zuordnen = true } // Gemerkt-Thread: Checkliste nachgetragene Reise (09m)
                     }
                     if !beobachter && status != .vorbei && FirebaseStart.an { ankuendigen } // ohne Firebase (Vorschau) kein Auth-Aufruf
@@ -67,6 +71,66 @@ struct ReiseSeite: View {
         .sheet(isPresented: $gemerkt) {
             GemerktListe(reise: reise) { _ in }.environment(modell)
         }
+        .alert("Für alle sichtbar?", isPresented: $alleFragen) {
+            Button("Abbrechen", role: .cancel) {}
+            Button("Für alle") { freigeben("a") }
+        } message: {
+            Text("Alle Nutzer der App sehen die Orte dieser Reise mit deinen Bewertungen. Einzeln private Orte und Fotos bleiben privat. Du kannst das jederzeit zurücknehmen.")
+        }
+        .speicherMeldung($meldung)
+        .rueckfrage($frage, meldung: $meldung, modell: modell)
+    }
+
+    // MARK: Nachgetragene Reise
+
+    private var frei: String { reise.roh["frei"]?.text ?? "p" }
+
+    /// Kapsel „Nachgetragen“, rechts Karte und Sichtbarkeit (`rnpHTML` rnp-meta: rspmap, rnfreiopen)
+    private var nachMetaZeile: some View {
+        HStack(spacing: 8) {
+            Label("Nachgetragen", systemImage: "clock")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Farbe.text)
+                .padding(.horizontal, 12)
+                .frame(height: 32)
+                .background(Farbe.feld, in: Capsule())
+            Spacer(minLength: 8)
+            if let aufKarte {
+                Button { aufKarte(kopf.id, nil) } label: {
+                    Image(systemName: "map").fein(15).foregroundStyle(Farbe.text)
+                        .frame(width: 32, height: 32).background(Farbe.feld, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Auf der Karte")
+            }
+            Menu {
+                Picker("Wer sieht die Reise", selection: Binding(get: { frei }, set: { v in
+                    guard v != frei else { return }
+                    if v == "a" { alleFragen = true } else { freigeben(v) }
+                })) {
+                    Label("Privat", systemImage: "lock").tag("p")
+                    Label("Freunde", systemImage: "person.2").tag("f")
+                    Label("Alle", systemImage: "globe").tag("a")
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: frei == "a" ? "globe" : frei == "f" ? "person.2" : "lock").fein(13)
+                    Text(frei == "a" ? "Alle" : frei == "f" ? "Freunde" : "Privat")
+                    Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Farbe.leise)
+                }
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Farbe.text)
+                .padding(.horizontal, 12)
+                .frame(height: 32)
+                .background(Farbe.feld, in: Capsule())
+            }
+            .accessibilityLabel("Wer sieht die Reise")
+        }
+    }
+
+    private func freigeben(_ v: String) {
+        guard let m = modell else { return }
+        reiseAendern(.freigabe(wert: v, uid: m.ich), m, frage: $frage, meldung: $meldung)
     }
 
     // MARK: Status + Personen
