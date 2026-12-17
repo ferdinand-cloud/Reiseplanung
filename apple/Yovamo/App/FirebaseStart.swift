@@ -36,6 +36,8 @@ enum FirebaseStart {
         let einstellungen = db.settings
         einstellungen.cacheSettings = PersistentCacheSettings(sizeBytes: NSNumber(value: 512 * 1024 * 1024))
         db.settings = einstellungen
+        // Chat-Fotos ins normale iPhone-iCloud-Backup (Speicherkonzept 17.12.2026, ChatMedien.swift)
+        Task.detached(priority: .utility) { ChatFotoAblage.insBackup() }
         bereit = true
     }
 }

@@ -941,8 +941,9 @@ struct GespraechAnsicht: View {
             NachrichtZeile(
                 nachricht: m, eigen: eigen, ende: ende, absender: absender, cid: cid,
                 kannSchreiben: kannSchreiben(c),
-                haken: c.map { ChatLogik.haken(m, chat: $0, ich: modell.ich, gelesenVon: g.gelesenVon,
-                                                lesebestaetigungAn: modell.lesebestaetigungAn) } ?? .keiner,
+                haken: g.wartend.contains(m.id) ? .wartet
+                    : c.map { ChatLogik.haken(m, chat: $0, ich: modell.ich, gelesenVon: g.gelesenVon,
+                                              lesebestaetigungAn: modell.lesebestaetigungAn) } ?? .keiner,
                 modell: modell,
                 aktion: { a in handeln(a, m) },
                 fixiert: c?.fixiert?.id == m.id,

@@ -183,7 +183,7 @@ struct NachrichtZeile: View, Equatable {
             if status && haken != .keiner {
                 HStack(spacing: 4) {
                     HakenZeichen(haken: haken)
-                    Text(haken == .gelesen ? "Gelesen" : haken == .zugestellt ? "Zugestellt" : "Gesendet")
+                    Text(haken == .wartet ? "Wird gesendet, sobald Netz da ist" : haken == .gelesen ? "Gelesen" : haken == .zugestellt ? "Zugestellt" : "Gesendet")
                 }
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(Farbe.leise)
@@ -209,10 +209,19 @@ struct NachrichtZeile: View, Equatable {
 struct HakenZeichen: View {
     let haken: ChatLogik.Haken
     var body: some View {
-        HakenForm(doppelt: haken != .gesendet)
-            .stroke(haken == .gelesen ? Farbe.akzent : Farbe.leise, style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
-            .frame(width: 16, height: 11)
-            .accessibilityLabel(haken == .gelesen ? "Gelesen" : haken == .zugestellt ? "Zugestellt" : "Gesendet")
+        if haken == .wartet {
+            // Postausgang: kleine Uhr wie WhatsApp, bis der Server die Nachricht hat
+            Image(systemName: "clock")
+                .font(.system(size: 10, weight: .regular))
+                .foregroundStyle(Farbe.leise)
+                .frame(width: 16, height: 11)
+                .accessibilityLabel("Wird gesendet")
+        } else {
+            HakenForm(doppelt: haken != .gesendet)
+                .stroke(haken == .gelesen ? Farbe.akzent : Farbe.leise, style: StrokeStyle(lineWidth: 1.3, lineCap: .round, lineJoin: .round))
+                .frame(width: 16, height: 11)
+                .accessibilityLabel(haken == .gelesen ? "Gelesen" : haken == .zugestellt ? "Zugestellt" : "Gesendet")
+        }
     }
 }
 

@@ -23,6 +23,12 @@ final class GespraechModell {
     private(set) var laedtAeltere = false
     private(set) var gelesenVon: [String: Int64] = [:]
 
+    /// eigene Nachrichten, die der Server noch nicht hat (Postausgang mit Uhr, Speicherkonzept 17.12.2026)
+    private(set) var wartend: Set<String> = []
+    /// dauerhafte Ablage auf dem iPhone (ChatAblage): jede einmal gesehene Nachricht, id → Felder
+    @ObservationIgnored private var ablage: [String: [String: Any]] = [:]
+    @ObservationIgnored private var ablageGeladen = false
+    @ObservationIgnored private var ablageSichern: Task<Void, Never>?
     @ObservationIgnored private var horcher: ListenerRegistration?
     @ObservationIgnored private var rdHorcher: [String: ListenerRegistration] = [:]
 
@@ -47,8 +53,22 @@ final class GespraechModell {
             nachrichten = alt
             laedt = false
         }
+        // Dauerhafte Ablage (Speicherkonzept 17.12.2026): alles, was dieses iPhone je gesehen hat, sofort zeigen –
+        // auch ältere Nachrichten, die der Server nicht mehr hat
+        if !ablageGeladen {
+            ablageGeladen = true
+            ablage = ChatAblage.lesen(cid)
+            if !ablage.isEmpty {
+                let ids = Set(nachrichten.map(\.id))
+                let dazu = ablage.filter { !ids.contains($0.key) }.map { ChatNachricht(id: $0.key, felder: $0.value) }
+                if !dazu.isEmpty {
+                    nachrichten = (nachrichten + dazu).sorted { $0.at == $1.at ? $0.id < $1.id : $0.at < $1.at }
+                }
+                laedt = false
+            }
+        }
         let offen = Date()
-        horcher = msgs.order(by: "at").limit(toLast: ChatLogik.seite).addSnapshotListener { [weak self] s, f in
+        horcher = msgs.order(by: "at").limit(toLast: ChatLogik.seite).addSnapshotListener(includeMetadataChanges: true) { [weak self] s, f in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if self.laedt {   // Messpunkt (Leistung/Vorladen.swift): wie lange bis zum ersten Verlauf
@@ -60,7 +80,11 @@ final class GespraechModell {
                     return
                 }
                 self.fehler = nil
-                let neu = (s?.documents ?? []).map { ChatNachricht(id: $0.documentID, felder: $0.data()) }
+                let docs = s?.documents ?? []
+                let wartet = Set(docs.filter { $0.metadata.hasPendingWrites }.map(\.documentID))
+                if wartet != self.wartend { self.wartend = wartet }
+                self.merken(docs)
+                let neu = docs.map { ChatNachricht(id: $0.documentID, felder: $0.data()) }
                 if neu.count < ChatLogik.seite { self.aeltereMoeglich = false }
                 let zusammen = ChatLogik.zusammenfuehren(alt: self.nachrichten, neu: neu)
                 // angekommene Foto-Nachricht löst ihre wartende Blase ab – ohne Bewegung, an derselben Stelle
@@ -73,6 +97,8 @@ final class GespraechModell {
                     }
                     return
                 }
+                // nur Metadaten geändert (z. B. Uhr → gesendet): Verlauf nicht neu setzen
+                if zusammen == self.nachrichten { return }
                 // neue Nachricht unten (eigene oder fremde): sanft einblenden statt hart einsetzen (Ferdinand 16.12.:
                 // „unflüssige Übergänge“); erstes Laden und ältere Nachrichten oben bleiben ohne Bewegung
                 let nurUntenDazu = !self.nachrichten.isEmpty && zusammen.count > self.nachrichten.count
@@ -101,6 +127,7 @@ final class GespraechModell {
         defer { laedtAeltere = false }
         do {
             let s = try await msgs.order(by: "at").end(before: [erste.at]).limit(toLast: ChatLogik.seite).getDocuments()
+            merken(s.documents)
             let alt = s.documents.map { ChatNachricht(id: $0.documentID, felder: $0.data()) }
             if alt.count < ChatLogik.seite { aeltereMoeglich = false }
             let ids = Set(nachrichten.map(\.id))
@@ -108,6 +135,25 @@ final class GespraechModell {
             if !dazu.isEmpty { nachrichten = dazu + nachrichten }
         } catch {
             // nächster Versuch beim nächsten Hochscrollen
+        }
+    }
+
+    /// Nachrichten in die dauerhafte Ablage übernehmen (neuester Stand je Nachricht, z. B. Reaktionen, Stimmen);
+    /// gespeichert wird gebündelt nach 1,5 s im Hintergrund
+    private func merken(_ docs: [QueryDocumentSnapshot]) {
+        guard !docs.isEmpty else { return }
+        var geaendert = false
+        for d in docs where !d.metadata.hasPendingWrites || ablage[d.documentID] == nil {
+            ablage[d.documentID] = ChatAblage.felderSicher(d.data())
+            geaendert = true
+        }
+        guard geaendert else { return }
+        ablageSichern?.cancel()
+        ablageSichern = Task { [cid, weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled, let self,
+                  let daten = try? JSONSerialization.data(withJSONObject: ["v": 1, "m": self.ablage] as [String: Any]) else { return }
+            await Task.detached(priority: .utility) { ChatAblage.schreiben(cid, daten: daten) }.value
         }
     }
 

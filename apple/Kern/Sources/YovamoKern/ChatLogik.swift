@@ -123,7 +123,11 @@ public enum ChatLogik {
 
     // MARK: Lesebestätigungen (08c-lesen.js)
 
-    public enum Haken: Int, Sendable { case keiner = 0, gesendet, zugestellt, gelesen }
+    public enum Haken: Int, Sendable {
+        case keiner = 0, gesendet, zugestellt, gelesen
+        /// noch nicht beim Server (offline gesendet, Postausgang mit Uhr wie WhatsApp; Speicherkonzept 17.12.2026)
+        case wartet
+    }
 
     /// Zustand einer eigenen Nachricht (`rdState`): gelesen erst, wenn ALLE anderen gelesen haben.
     /// `gelesenVon` = gelesene Stellen der anderen (nur sichtbar, wenn beide Lesebestätigungen an haben; -1 = verweigert).
