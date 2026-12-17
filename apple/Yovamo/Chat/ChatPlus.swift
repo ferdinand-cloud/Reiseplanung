@@ -45,6 +45,9 @@ struct ChatPlusBereich: View {
     @Environment(\.dismiss) private var schliessen
     @State private var quelle = 0
     @State private var auswahl: [PhotosPickerItem] = []
+    /// Höhe des Bereichs: Hochwischen im Inhalt zieht ihn auf volle Höhe (die Mediathek von Apple läuft in einem eigenen
+    /// Prozess und gibt das Wischen nicht an den Bereich weiter – Ferdinand 17.12.2026 „kann nicht nach oben swipen“)
+    @State private var hoehe: PresentationDetent = .medium
 
     private var kamera: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera) && Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil
@@ -88,7 +91,7 @@ struct ChatPlusBereich: View {
                     .photosPickerStyle(.inline)
                     .photosPickerDisabledCapabilities([.selectionActions, .search, .collectionNavigation, .stagingArea])
                     .photosPickerAccessoryVisibility(.hidden, edges: .all)
-                    .frame(height: 440)
+                    .frame(height: hoehe == .large ? 620 : 440)
                     .padding(.top, 8)
                     // Fotozugriff beim ersten Öffnen der Mediathek im Chat (MediathekZugriff, 17.12.2026)
                     .task { await MediathekZugriff.beiBedarfFragen() }
@@ -115,6 +118,9 @@ struct ChatPlusBereich: View {
                         .padding(24)
                 }
             }
+            .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, y in
+                if y > 12, hoehe != .large { withAnimation(.snappy) { hoehe = .large } }
+            }
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .bottom) {
                 if !auswahl.isEmpty {
@@ -133,7 +139,7 @@ struct ChatPlusBereich: View {
                 }
             }
         }
-        .bereich()
+        .bereich(hoehe: $hoehe)
         .alert(fotoFehler ?? "", isPresented: Binding(get: { fotoFehler != nil }, set: { if !$0 { fotoFehler = nil } })) {
             Button("OK", role: .cancel) {}
         }

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speicherkonzept Yovamo</title>
+<meta name="claude:search" content="Übersicht des Speicherkonzepts einer Reise-App: Chats liegen dauerhaft auf dem Gerät wie bei WhatsApp, Reisefotos zentral auf dem Server wie bei Instagram. Mit Vergleich iPhone-App und Web-App, Ablaufdiagrammen für Chat-Nachrichten und Reisefotos und einer Zeitleiste der Einführung. Helles, ruhiges Glas-Design mit blauem Akzent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#0f1217);--card:light-dark(rgba(255,255,255,.78),rgba(30,34,42,.78));--ink:light-dark(#151a22,#e9edf3);--soft:light-dark(#5d6672,#9aa4b2);--line:light-dark(#dfe4ea,#2b313b);--acc:light-dark(#2f6fe4,#6d9cf5);--chat:light-dark(#e3f4ec,#173229);--chatk:light-dark(#1f8a5b,#5fd19b);--trip:light-dark(#e6eefc,#18253d);--wait:light-dark(#fff3da,#3a2f16);--waitk:light-dark(#a86a00,#f0b84a);--red:light-dark(#b8443a,#ef8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:8px 0 12px;font-weight:700;letter-spacing:-.02em}
+h2{font-size:24px;line-height:1.15;margin:44px 0 6px}
+h3{font-size:18px;margin:0 0 8px}
+p.lead{font-size:18px;color:var(--soft);max-width:68ch;margin:0}
+.small{font-size:13px;color:var(--soft)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;backdrop-filter:blur(14px)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:22px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;margin-bottom:10px}
+.chat .tag{background:var(--chat);color:var(--chatk)}.trip .tag{background:var(--trip);color:var(--acc)}
+ul{margin:0;padding-left:18px}li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--soft);font-size:13px}
+td:first-child{font-weight:600}
+figure{margin:16px 0 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--soft);margin-top:10px}
+.steps{display:grid;gap:10px;margin-top:16px}
+.step{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+.dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--line)}
+.done .dot{background:var(--chatk);color:#fff}.now .dot{background:var(--acc);color:#fff}.later .dot{background:var(--line);color:var(--soft)}
+.lock .dot{background:var(--wait);color:var(--waitk)}
+.step b{display:block}
+.step span{color:var(--soft);font-size:15px}
+.note{border-left:3px solid var(--waitk);padding:10px 14px;background:var(--wait);border-radius:10px;margin-top:16px;font-size:15px}
+.tree ul{list-style:none;margin:0;padding-left:22px;border-left:1.5px solid var(--line)}
+.tree>ul{padding-left:0;border:0}
+.tree li{position:relative;margin:8px 0;padding-left:14px}
+.tree ul ul>li::before{content:"";position:absolute;left:-22px;top:15px;width:30px;border-top:1.5px solid var(--line)}
+.tree .q{font-weight:600}
+.tree .k{display:inline-block;font-size:13px;color:var(--soft);background:var(--line);border-radius:8px;padding:1px 8px;margin-right:6px}
+.tree .l{display:block;font-size:15px}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 9px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.c-ok{background:var(--chat);color:var(--chatk)}.c-neu{background:light-dark(#e9e4fb,#2a2342);color:light-dark(#5b45c4,#b9a8ff)}.c-plan{background:var(--trip);color:var(--acc)}.c-gap{background:var(--wait);color:var(--waitk)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;font-size:14px}
+details.tree>summary{cursor:pointer;font-weight:600;font-size:17px;padding:6px 0;min-height:44px;display:flex;align-items:center}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-weight:500}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<p class="small">Speicherkonzept · festgelegt von Ferdinand am 17.12.2026 · Stand dieser Seite 17.12.2026</p>
+<h1>Chats wohnen auf dem iPhone, Reisen auf dem Server</h1>
+<p class="lead">Chats funktionieren wie bei WhatsApp: Sie liegen dauerhaft auf den Geräten, der Server ist nur ein Briefkasten für 30 Tage. Reisen funktionieren wie bei Instagram: Fotos, Stories und Profil liegen zentral, damit alle sie jederzeit sehen.</p>
+
+<div class="two">
+  <section class="card chat">
+    <span class="tag">Chat · wie WhatsApp</span>
+    <h3>Dauerhaft auf den Geräten</h3>
+    <ul>
+      <li>Nachrichten, Chat-Fotos und Sprachnachrichten bleiben auf jedem iPhone, das am Chat teilnimmt.</li>
+      <li>Der Server hält alles nur 30 Tage als Puffer, danach bleibt dort nur eine kleine unscharfe Vorschau (Blurhash).</li>
+      <li>Postausgang: offline Gesendetes liegt mit kleiner Uhr bereit und geht automatisch raus, sobald Netz da ist, auch nach Neustart.</li>
+      <li>Fotos werden beim Senden verkleinert, mit HD-Wahl. Option „Fotos automatisch in der Mediathek sichern“.</li>
+      <li>Backup: jetzt über das normale iPhone-iCloud-Backup, später eigenes iCloud-Backup (täglich, wöchentlich, monatlich).</li>
+    </ul>
+  </section>
+  <section class="card trip">
+    <span class="tag">Reisen · wie Instagram</span>
+    <h3>Dauerhaft zentral</h3>
+    <ul>
+      <li>Reisefotos, Stories und Profilbilder liegen auf dem Server, für alle Berechtigten jederzeit sichtbar.</li>
+      <li>Drei Größen: Vorschau, mittel und groß bis etwa 2048 px (WebP). Das Original wird nicht aufgehoben.</li>
+      <li>Die Web-App lädt die mittlere Größe.</li>
+      <li>Unterwegs: neue Fotos bleiben erst auf dem iPhone und gehen hoch, wenn es passt. Standard „Nur über WLAN“, beim ersten Mal ohne WLAN eine Abfrage zu mobilen Daten.</li>
+      <li>Pause im Stromsparmodus und bei „Wenig Daten“. „Jetzt hochladen“ von Hand geht immer.</li>
+    </ul>
+  </section>
+</div>
+
+<h2>iPhone-App und Web-App im Vergleich</h2>
+<div class="card" style="margin-top:14px">
+<table class="stack">
+<thead><tr><th>Bereich</th><th>iPhone-App</th><th>Web-App</th></tr></thead>
+<tbody id="vergleich"></tbody>
+</table>
+</div>
+
+<h2>Weg einer Chat-Nachricht</h2>
+<p class="small">Gilt genauso für Chat-Fotos und Sprachnachrichten.</p>
+<div class="card">
+<figure>
+<svg viewBox="0 0 1000 300" role="img" aria-label="Eine Chat-Nachricht geht vom Postausgang über den Server, der sie 30 Tage hält, auf die Geräte der Empfänger und von dort ins Backup; nach 30 Tagen bleibt auf dem Server nur die Vorschau.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="14" fill="currentColor" font-family="Inter,system-ui,sans-serif" text-anchor="middle">
+<rect x="10" y="40" width="160" height="76" rx="16" fill="none" stroke="currentColor" opacity=".9"/>
+<text x="90" y="72" font-weight="600">Senden</text><text x="90" y="94" opacity=".7">auf dem iPhone</text>
+<rect x="220" y="40" width="160" height="76" rx="16" fill="none" stroke="#e0a13a" stroke-width="2"/>
+<text x="300" y="72" font-weight="600">Postausgang</text><text x="300" y="94" opacity=".7">Uhr, wartet auf Netz</text>
+<rect x="430" y="40" width="170" height="76" rx="16" fill="none" stroke="#2f6fe4" stroke-width="2"/>
+<text x="515" y="72" font-weight="600">Server</text><text x="515" y="94" opacity=".7">Puffer 30 Tage</text>
+<rect x="650" y="40" width="160" height="76" rx="16" fill="none" stroke="#1f8a5b" stroke-width="2"/>
+<text x="730" y="72" font-weight="600">Empfänger-iPhones</text><text x="730" y="94" opacity=".7">dauerhaft gespeichert</text>
+<rect x="850" y="10" width="140" height="56" rx="14" fill="none" stroke="currentColor" opacity=".8"/>
+<text x="920" y="44">iCloud-Backup</text>
+<rect x="850" y="90" width="140" height="56" rx="14" fill="none" stroke="currentColor" opacity=".8"/>
+<text x="920" y="114">Mediathek</text><text x="920" y="132" opacity=".7" font-size="12">wenn eingeschaltet</text>
+<line x1="170" y1="78" x2="216" y2="78" stroke="currentColor" marker-end="url(#a)"/>
+<line x1="380" y1="78" x2="426" y2="78" stroke="currentColor" marker-end="url(#a)"/>
+<text x="403" y="68" font-size="12" opacity=".7">Netz da</text>
+<line x1="600" y1="78" x2="646" y2="78" stroke="currentColor" marker-end="url(#a)"/>
+<line x1="810" y1="66" x2="846" y2="44" stroke="currentColor" marker-end="url(#a)"/>
+<line x1="810" y1="92" x2="846" y2="114" stroke="currentColor" marker-end="url(#a)"/>
+<line x1="515" y1="116" x2="515" y2="196" stroke="currentColor" stroke-dasharray="5 5" marker-end="url(#a)"/>
+<text x="580" y="160" font-size="12" opacity=".7">nach 30 Tagen</text>
+<rect x="420" y="200" width="190" height="66" rx="16" fill="none" stroke="currentColor" stroke-dasharray="5 5"/>
+<text x="515" y="228" font-weight="600">Nur noch Vorschau</text><text x="515" y="250" opacity=".7">unscharf, ohne Inhalt</text>
+<line x1="430" y1="233" x2="250" y2="233" stroke="currentColor" stroke-dasharray="5 5" marker-end="url(#a)"/>
+<rect x="60" y="200" width="186" height="66" rx="16" fill="none" stroke="currentColor" opacity=".8"/>
+<text x="153" y="228" font-weight="600">Web-App</text><text x="153" y="250" opacity=".7">Text bis 30 Tage</text>
+</g>
+</svg>
+<figcaption>Auf dem Server liegt eine Nachricht nur, bis alle Geräte sie haben, höchstens 30 Tage. Danach gibt es sie nur noch auf den iPhones und in deren Backup. Die Web-App zeigt Chat-Fotos nur unscharf mit „In der App öffnen · 30 Tage verfügbar“.</figcaption>
+</figure>
+</div>
+
+<h2>Weg eines Reisefotos</h2>
+<div class="card">
+<figure>
+<svg viewBox="0 0 1000 240" role="img" aria-label="Ein Reisefoto wird aufgenommen, wartet auf dem iPhone, geht im WLAN hoch, der Server erzeugt drei Größen, alle Berechtigten sehen es.">
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="14" fill="currentColor" font-family="Inter,system-ui,sans-serif" text-anchor="middle">
+<rect x="10" y="40" width="160" height="76" rx="16" fill="none" stroke="currentColor"/>
+<text x="90" y="72" font-weight="600">Aufnahme</text><text x="90" y="94" opacity=".7">Kamera, Mediathek</text>
+<rect x="220" y="40" width="170" height="76" rx="16" fill="none" stroke="#e0a13a" stroke-width="2"/>
+<text x="305" y="72" font-weight="600">Warteschlange</text><text x="305" y="94" opacity=".7">auf dem iPhone</text>
+<rect x="450" y="40" width="170" height="76" rx="16" fill="none" stroke="#2f6fe4" stroke-width="2"/>
+<text x="535" y="72" font-weight="600">Server</text><text x="535" y="94" opacity=".7">3 Größen, dauerhaft</text>
+<rect x="680" y="40" width="300" height="76" rx="16" fill="none" stroke="#1f8a5b" stroke-width="2"/>
+<text x="830" y="72" font-weight="600">Alle Berechtigten sehen es</text><text x="830" y="94" opacity=".7">iPhone groß · Web mittel · Listen Vorschau</text>
+<line x1="170" y1="78" x2="216" y2="78" stroke="currentColor" marker-end="url(#b)"/>
+<line x1="390" y1="78" x2="446" y2="78" stroke="currentColor" marker-end="url(#b)"/>
+<text x="418" y="66" font-size="12" opacity=".7">WLAN</text>
+<line x1="620" y1="78" x2="676" y2="78" stroke="currentColor" marker-end="url(#b)"/>
+<line x1="305" y1="116" x2="305" y2="160" stroke="currentColor" stroke-dasharray="5 5"/>
+<rect x="150" y="160" width="310" height="66" rx="16" fill="none" stroke="currentColor" stroke-dasharray="5 5"/>
+<text x="305" y="186" font-weight="600">Ohne WLAN: einmal fragen</text><text x="305" y="208" opacity=".7">Mobile Daten nutzen? · Pause bei Stromsparen</text>
+</g>
+</svg>
+<figcaption>Die Zuordnung zur Reise passiert erst nach dem Hochladen, damit andere nie ein Foto sehen, das es noch nicht gibt. Ein Fotospot entsteht sofort, seine Fotos folgen.</figcaption>
+</figure>
+</div>
+
+<h2>Entscheidungsbaum: alle Wege</h2>
+<p class="small">Jeder Zweig endet mit der Lösung. Die Marke zeigt, ob es schon so läuft, ob es geplant ist oder ob dort noch eine Lücke oder Entscheidung liegt.</p>
+<div class="legend"><span class="chip c-ok">läuft</span><span class="chip c-neu">gebaut, Test folgt</span><span class="chip c-plan">geplant</span><span class="chip c-gap">Lücke / Entscheidung</span></div>
+<div class="card" id="baum"></div>
+
+<h2>Einführung in dieser Reihenfolge</h2>
+<p class="small">Gelöscht wird auf dem Server erst ganz am Ende und nur nach einer eigenen Freigabe mit Zahlen.</p>
+<div class="card"><div class="steps" id="zeit"></div>
+<div class="note">Alte Chats und Medien bleiben auf dem Server, bis der Wechsel auf TestFlight erledigt ist. Der Wechsel kann eine Neuinstallation der App nötig machen, die lokale Daten löscht. Auch die 30-Tage-Löschung wird erst danach eingeschaltet.</div>
+</div>
+
+<h2>Bau-Stand</h2>
+<div class="card"><div class="steps" id="bau"></div></div>
+</main>
+<script>
+{
+const esc=s=>s;
+const vergleich=[
+["Chat-Text","Dauerhaft auf dem iPhone","Letzte 30 Tage"],
+["Chat-Fotos, Sprache","Dauerhaft auf dem iPhone, verkleinert, HD-Wahl","Unscharfe Vorschau, „In der App öffnen · 30 Tage verfügbar“"],
+["Fotos im Chat senden","Ja","Nein, nur in der App"],
+["Offline senden","Postausgang mit Uhr, geht automatisch raus","–"],
+["Reisefotos ansehen","Große Fassung (bis ~2048 px)","Mittlere Fassung"],
+["Reisefotos hochladen","Sofort im WLAN, sonst Warteschlange","Sofort"],
+["Ohne Internet starten","Ja, mit Offline-Karten","Eingeschränkt"],
+["Backup","iPhone-Backup, später eigenes iCloud-Backup","Nicht nötig"]
+];
+document.getElementById('vergleich').innerHTML=vergleich.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('');
+
+const B=(k,l,st,kids)=>({k,l,st,kids:kids||[]});
+const baum=[
+["Chat-Nachricht senden (iPhone)",[
+ B("Internet da","Geht sofort an den Server, Empfänger bekommen sie über Push.","ok"),
+ B("Kein Internet","Steht sofort im Verlauf mit kleiner Uhr im Postausgang und geht automatisch raus, sobald Netz da ist.","plan",[
+  B("Text","Firestore hält ungesendete Texte schon heute fest, auch nach Neustart; es fehlt nur die Uhr.","plan"),
+  B("Foto, Sprache","Heute nur im Arbeitsspeicher: wird die App vorher beendet, ist das Album weg. Lösung: Postausgang-Ordner in Application Support.","gap"),
+ ]),
+ B("Nur mobile Daten, Datensparmodus","Chat sendet immer (wie WhatsApp), Fotos sind ohnehin verkleinert; HD nur, wenn gewählt.","plan"),
+ B("Web-App","Nur Text; Foto-Senden ist ausgeblendet, Hinweis „In der App senden“.","plan"),
+]],
+["Chat-Nachricht empfangen",[
+ B("iPhone online","Nachricht und Fotos werden geladen und dauerhaft auf dem iPhone gespeichert.","plan",[
+  B("Speicherplatz","Heute löscht die App Chat-Fotos ab 500 MB (älteste zuerst). Nach der 30-Tage-Löschung wären sie dann für immer weg: Grenze aufheben oder nur auf Wunsch löschen.","gap"),
+ ]),
+ B("iPhone länger offline","Bis 30 Tage holt die App alles nach. Über 30 Tage offline: die Nachricht ist vom Server gelöscht, wie bei WhatsApp.","plan"),
+ B("Nur Web-App","Text der letzten 30 Tage; Fotos unscharf mit „In der App öffnen · 30 Tage verfügbar“.","plan"),
+ B("Neues iPhone oder App neu installiert","Ältere Chats kommen aus dem iPhone-Backup, die letzten 30 Tage zusätzlich vom Server. Ohne Backup nur 30 Tage.","plan",[
+  B("Wechsel auf TestFlight","Server löscht bis dahin nichts, also geht beim Wechsel nichts verloren.","ok"),
+ ]),
+ B("Neues Gruppenmitglied","Sieht höchstens die letzten 30 Tage (was noch auf dem Server liegt).","plan"),
+ B("Nachricht wird gelöscht","„Für mich löschen“ nur lokal. „Für alle löschen“ braucht eine Markierung statt Entfernen, sonst bliebe die Nachricht auf den Geräten.","gap"),
+]],
+["Reisefoto aufnehmen oder hinzufügen (iPhone)",[
+ B("WLAN, kein Stromsparmodus","Sofort hoch, sofort für alle in der Reise sichtbar.","ok"),
+ B("Nur mobile Daten","Abhängig von der Einstellung.","neu",[
+  B("Noch nie gefragt","Einmal die Abfrage „Fotos über mobile Daten hochladen?“; bis zur Antwort wartet das Foto auf dem iPhone.","neu"),
+  B("„Auch mobile Daten“","Sofort hoch.","neu"),
+  B("„Nur über WLAN“ (Standard)","Wartet; Meldung „1 Foto wartet auf WLAN“.","neu"),
+ ]),
+ B("Kein Internet","Wartet auf dem iPhone, geht automatisch hoch, sobald es passt.","neu"),
+ B("Stromsparmodus oder „Wenig Daten“","Pausiert; „Jetzt hochladen“ in Offline und Speicher geht trotzdem.","neu"),
+ B("Netz bricht beim Hochladen ab","Hochgeladene bleiben, der Rest wartet auf dem iPhone.","neu"),
+ B("App wird geschlossen","Fotos bleiben im Ordner und gehen beim nächsten Öffnen hoch; im Hintergrund nur etwa 30 Sekunden. Echtes Hochladen im Hintergrund (iOS-Hintergrundaufgabe) fehlt noch.","gap"),
+ B("iPhone geht verloren, bevor hochgeladen","Foto steckt nur im iPhone-Backup. Für Kamerafotos aus der App zusätzlich „in der Mediathek sichern“ anbieten.","gap"),
+ B("Hochladen klappt dauerhaft nicht","Nach 5 Fehlversuchen „Fotos verwerfen“ in Offline und Speicher (z. B. Reise gelöscht).","neu"),
+ B("Anderes Konto angemeldet","Fotos warten, bis die Person wieder angemeldet ist.","neu"),
+ B("Web-App","Lädt sofort hoch (kein Offline).","ok"),
+]],
+["Reise und Fotos ansehen",[
+ B("Internet da","iPhone große Fassung, Web mittlere, Listen Vorschau (sobald die drei Größen gebaut sind).","plan"),
+ B("Kein Internet","App startet mit Offline-Karten; Reisen aus dem Gerätespeicher; Fotos, die schon einmal angesehen wurden.","ok"),
+ B("Eigene, noch wartende Fotos","Erscheinen in der Reise erst nach dem Hochladen; ein Fotospot steht sofort da.","neu"),
+]],
+];
+const chipT={ok:"läuft",neu:"gebaut, Test folgt",plan:"geplant",gap:"Lücke"};
+const node=n=>'<li><span class="l"><b>'+n.k+'</b><span class="chip c-'+n.st+'">'+chipT[n.st]+'</span></span><span class="l" style="color:var(--soft)">'+n.l+'</span>'+(n.kids.length?'<ul>'+n.kids.map(node).join('')+'</ul>':'')+'</li>';
+document.getElementById('baum').innerHTML=baum.map(([t,k])=>'<details class="tree" open><summary>'+t+'</summary><ul>'+k.map(node).join('')+'</ul></details>').join('');
+const zeit=[
+["now","1","Jetzt","Lokale Chats, Chat-Fotos und wartende Reisefotos liegen in „Application Support“ und landen im normalen iPhone-iCloud-Backup. Nichts wird auf dem Server gelöscht."],
+["later","2","Wechsel auf TestFlight","Die App kommt aus TestFlight; dabei kann eine Neuinstallation nötig sein."],
+["lock","3","Alte Server-Chats löschen","Erst danach, mit Entscheidungskarte und Zahlen (wie viele Nachrichten, wie viel Speicher), dann 30-Tage-Puffer einschalten."],
+["later","4","Eigenes iCloud-Backup wie WhatsApp","Mit dem Apple-Entwicklerkonto: Backup täglich, wöchentlich oder monatlich, mit Wiederherstellen."]
+];
+const step=x=>'<div class="step '+x[0]+'"><div class="dot">'+x[1]+'</div><div><b>'+x[2]+'</b><span>'+x[3]+'</span></div></div>';
+document.getElementById('zeit').innerHTML=zeit.map(step).join('');
+const bau=[
+["now","1","Reisefotos später hochladen (iPhone)","Gebaut 17.12.: Warteschlange, „Nur über WLAN“ als Standard, einmalige Abfrage, Einstellung in Offline und Speicher. Wird gerade geprüft."],
+["later","2","Chat dauerhaft auf dem iPhone","Eigene Ablage, Postausgang mit Uhr, Blurhash, HD-Wahl, Chat-Fotos im iPhone-Backup."],
+["later","3","Web-App: Chat nur Text","Fotos unscharf mit Hinweis, Fotos senden nur in der App."],
+["later","4","Reisefotos in drei Größen","Server erzeugt Vorschau, mittel, groß. Braucht Freigabe für Functions und Regeln."],
+["later","5","Backup","iPhone-Backup jetzt, eigenes iCloud-Backup mit Entwicklerkonto."],
+["lock","6","Server-Puffer 30 Tage","Erst nach TestFlight und Karte mit Zahlen."]
+];
+document.getElementById('bau').innerHTML=bau.map(step).join('');
+}
+</script>
+</body>
+</html>
