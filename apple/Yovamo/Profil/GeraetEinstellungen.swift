@@ -49,9 +49,13 @@ struct SpeicherEinstellungen: View {
     }
 }
 
-/// Einstellungen › App und Karte › Gerätezugriff (Web: `accDevHTML`): Stand der Berechtigungen, ändern nur in den iPhone-Einstellungen.
+/// Einstellungen › App und Karte › Gerätezugriff (Web: `accDevHTML`): Stand der Berechtigungen.
+/// Entwurf A (Ferdinand 17.12.2026): EINE Liste, jede Zeile antippbar mit Pfeil – noch nie gefragt → Abfrage von iOS,
+/// sonst direkt zu Yovamo in den iPhone-Einstellungen (iOS fragt je Berechtigung nur einmal). Bei Fotos ohne vollen
+/// Zugriff steht in der Zeile „Voller Zugriff empfohlen“; keine weiteren Gruppen.
 struct GeraeteZugriff: View {
     @State private var stand: [String: String] = [:]
+    @State private var ortFrage = CLLocationManager()
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var oeffnen
 
@@ -61,31 +65,11 @@ struct GeraeteZugriff: View {
                 zeile("mappin", "Standort", "Blauer Punkt, Navigation, „In der Nähe“", "geo")
                 zeile("camera", "Kamera", "Fotos direkt aufnehmen", "cam")
                 zeile("mic", "Mikrofon", "Sprachnachrichten, Diktieren", "mic")
-                zeile("photo.on.rectangle", "Fotos", "Aufnahmeort und -zeit lesen, in Fotos sichern", "fotos")
+                zeile("photo.on.rectangle", "Fotos", "Aufnahmeort und -zeit lesen, in Fotos sichern", "fotos",
+                      hinweis: MediathekZugriff.moeglich && stand["fotos"] != "Erlaubt" ? "Voller Zugriff empfohlen" : nil)
                 zeile("bell", "Mitteilungen", "Hinweise auf neue Nachrichten und Reisen", "push")
             } footer: {
-                Text("Ändern kannst du das nur in den iPhone-Einstellungen.")
-            }
-            // Fotozugriff: noch nie gefragt → Abfrage von iOS; abgelehnt/eingeschränkt → iOS fragt nie wieder,
-            // der Knopf führt dann zu Yovamo in den iPhone-Einstellungen (MediathekZugriff, Ferdinand 16.12.2026)
-            if MediathekZugriff.moeglich, stand["fotos"] != "Erlaubt" {
-                Section {
-                    Button {
-                        if MediathekZugriff.stand == .notDetermined { Task { await MediathekZugriff.beiBedarfFragen(); pruefen() } }
-                        else if let u = URL(string: UIApplication.openSettingsURLString) { oeffnen(u) }
-                    } label: {
-                        EinstellungsZeile(titel: "Zugriff auf alle Fotos erlauben", symbol: "photo.badge.checkmark",
-                                          unter: MediathekZugriff.stand == .notDetermined ? "iOS fragt dich einmal" : "In den iPhone-Einstellungen › Fotos › Voller Zugriff")
-                    }
-                    .foregroundStyle(Farbe.akzent)
-                } footer: {
-                    Text("Damit liest Yovamo Aufnahmeort und -zeit deiner Fotos. Hochgeladen werden nur Fotos, die du auswählst.")
-                }
-            }
-            if let u = URL(string: UIApplication.openSettingsURLString) {
-                Section {
-                    Link("In den iPhone-Einstellungen ändern", destination: u)
-                }
+                Text("Tippe auf eine Zeile, um den Zugriff in den iPhone-Einstellungen zu ändern. Mit vollem Fotozugriff liest Yovamo Aufnahmeort und -zeit; hochgeladen werden nur Fotos, die du auswählst.")
             }
         }
         .navigationTitle("Gerätezugriff")
@@ -98,14 +82,49 @@ struct GeraeteZugriff: View {
         }
     }
 
-    private func zeile(_ symbol: String, _ titel: String, _ unter: String, _ k: String) -> some View {
-        HStack {
-            EinstellungsZeile(titel: titel, symbol: symbol, unter: unter)
-            Spacer()
-            Text(stand[k] ?? "…").font(.subheadline)
-                .foregroundStyle(stand[k] == "Erlaubt" ? Color.green : stand[k] == "Nicht erlaubt" ? Farbe.loeschen : Farbe.leise)
+    private func zeile(_ symbol: String, _ titel: String, _ unter: String, _ k: String, hinweis: String? = nil) -> some View {
+        Button { tippen(k) } label: {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    EinstellungsZeile(titel: titel, symbol: symbol, unter: unter)
+                    if let hinweis {
+                        Text(hinweis).font(.footnote.weight(.medium)).foregroundStyle(Farbe.akzent).padding(.leading, 43)
+                    }
+                }
+                Spacer(minLength: 4)
+                Text(stand[k] ?? "…").font(.subheadline)
+                    .foregroundStyle(stand[k] == "Erlaubt" ? Color.green : stand[k] == "Nicht erlaubt" ? Farbe.loeschen : Farbe.leise)
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(.tertiary)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(titel): \(stand[k] ?? "")")
+    }
+
+    /// noch nie gefragt → Abfrage von iOS, sonst zu Yovamo in den iPhone-Einstellungen
+    private func tippen(_ k: String) {
+        switch k {
+        case "geo" where ortFrage.authorizationStatus == .notDetermined:
+            ortFrage.requestWhenInUseAuthorization()
+        case "cam" where AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined:
+            Task { await Self.kameraFragen(); pruefen() }
+        case "mic" where AVAudioApplication.shared.recordPermission == .undetermined:
+            Task { await Self.mikrofonFragen(); pruefen() }
+        case "fotos" where MediathekZugriff.moeglich && MediathekZugriff.stand == .notDetermined:
+            Task { await MediathekZugriff.beiBedarfFragen(); pruefen() }
+        case "push" where PushErlaubnis.shared.stand == .notDetermined:
+            Task { await PushErlaubnis.shared.fragen(); stand["push"] = PushErlaubnis.shared.text }
+        case "push":
+            if let u = URL(string: UIApplication.openNotificationSettingsURLString) { oeffnen(u) }
+        default:
+            if let u = URL(string: UIApplication.openSettingsURLString) { oeffnen(u) }
         }
     }
+
+    // außerhalb des MainActor (Swift-6-Absturzfalle: iOS antwortet im Hintergrund, siehe README)
+    nonisolated private static func kameraFragen() async { _ = await AVCaptureDevice.requestAccess(for: .video) }
+    nonisolated private static func mikrofonFragen() async { _ = await AVAudioApplication.requestRecordPermission() }
 
     private func pruefen() {
         let geo: String = switch CLLocationManager().authorizationStatus {
