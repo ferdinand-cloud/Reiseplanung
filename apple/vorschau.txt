@@ -15,6 +15,7 @@ karte-suche
 karte-gemerkt
 karte-ebenen
 karte-welt
+karte-offline
 karte-orte
 karte-tavi
 karte-vorschlaege
