@@ -97,7 +97,8 @@ final class BezirkeModell {
     nonisolated private static func holen(la: Double, lo: Double, radius: Double) async -> Bezirke.Stand? {
         guard let a = await abfrage(Bezirke.abfrageUmgebung(la, lo)) else { return nil }
         for c in Bezirke.kandidaten(a, la: la, lo: lo).prefix(3) {
-            guard let b = await abfrage(Bezirke.abfrageUnter(c, la: la, lo: lo, radius: radius)) else { return nil }
+            guard let q = Bezirke.abfrageUnter(c, la: la, lo: lo, radius: radius) else { continue }
+            guard let b = await abfrage(q) else { return nil }
             guard let ids = Bezirke.unterStufe(b, in: c) else { continue }
             guard let g = await abfrage(Bezirke.abfrageGeometrie(ids)) else { return nil }
             return Bezirke.Stand(zeit: Date().timeIntervalSince1970 * 1000, stadt: String(c.name.prefix(60)), bezirke: Bezirke.auswerten(g))

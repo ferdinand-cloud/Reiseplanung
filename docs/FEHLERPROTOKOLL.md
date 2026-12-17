@@ -6,6 +6,12 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 17.12.2026 · iPhone-App bleibt beim Start auf dem Logo stehen, auch nach Neustart (Ferdinand)
+
+**Meldung:** Ferdinand 17.12. 07:47 nach `git pull` + xcodegen: App hängt, lädt danach nicht mehr, Logo bleibt stehen. Xcode zeigte „Fatal error: Range requires lowerBound <= upperBound“ in `Bezirke.swift:41`, aufgerufen aus `BezirkeModell.holen` (`BezirkeEbene.swift:100`).
+**Ursache (Code + Xcode-Beleg):** Beim Start lädt die Karte die Bezirke des Reiseziels (Overpass). `Bezirke.kandidaten` ließ Verwaltungsgrenzen der Stufe 4–10 zu. Liegt das Ziel in einer großen Grenze der Stufe 10 (> 4 km), steht sie als feinste zuerst, und `abfrageUnter` baut `(c.stufe + 1...10)` = `11...10` – in Swift ein ungültiger Bereich, das beendet die App sofort (die Web-App baut daraus nur eine leere Liste). Unter Xcode hält der Debugger an dieser Stelle an, darum blieb das Logo stehen; weil das Ergebnis nie zwischengespeichert wurde, kam es bei jedem Start wieder.
+**Lösung:** Stufe 10 ist kein Kandidat mehr (darunter gibt es keine feinere Stufe bis 10), und `abfrageUnter` gibt bei Stufe ≥ 10 `nil` zurück; `BezirkeModell.holen` geht dann zum nächsten Kandidaten. **Commit:** Zweig iphone/absturz. **Test:** Kern `BezirkeTests.stufeZehnKeinKandidatUndKeineAbfrage`.
+
 ## 16.12.2026 · iPhone-App: Reise-Menü › „Alle Reisen“: runde Reisebilder stehen schon links, der Rest fährt von rechts darüber (Ferdinand)
 
 **Meldung:** Ferdinand 16.12. 21:12: „… die Bilder der Reisen sind schon auf der linken Seite und dann kommt der Rest von rechts …“

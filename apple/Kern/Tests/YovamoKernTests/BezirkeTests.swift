@@ -17,6 +17,25 @@ struct BezirkeTests {
         #expect(k.map(\.id) == [2, 1])   // Stufe 2 zu grob, Stufe 10 zu klein (< 4 km)
     }
 
+    /// Absturz beim Start 17.12.2026: Ziel liegt in einer großen Grenze der Stufe 10 → `stufe + 1...10` ungültig
+    @Test func stufeZehnKeinKandidatUndKeineAbfrage() throws {
+        let a = try j("""
+        {"elements":[
+          {"id":5,"tags":{"admin_level":"10","name":"Gross"},"bounds":{"minlat":38.6,"minlon":-9.3,"maxlat":38.8,"maxlon":-9.0}},
+          {"id":2,"tags":{"admin_level":"8","name":"Lissabon"},"bounds":{"minlat":38.69,"minlon":-9.23,"maxlat":38.80,"maxlon":-9.08}}
+        ]}
+        """)
+        #expect(Bezirke.kandidaten(a, la: 38.711, lo: -9.139).map(\.id) == [2])
+        for stufe in [10, 11, 12] {
+            let c = Bezirke.Grenze(id: 5, stufe: stufe, name: "Gross", minB: 38.6, minL: -9.3, maxB: 38.8, maxL: -9.0)
+            #expect(Bezirke.abfrageUnter(c, la: 38.711, lo: -9.139, radius: 5000) == nil)
+        }
+        let neun = Bezirke.Grenze(id: 6, stufe: 9, name: "Bezirk", minB: 38.6, minL: -9.3, maxB: 38.8, maxL: -9.0)
+        #expect(Bezirke.abfrageUnter(neun, la: 38.711, lo: -9.139, radius: 5000)?.contains("^(10)$") == true)
+        let acht = Bezirke.Grenze(id: 2, stufe: 8, name: "Stadt", minB: 38.6, minL: -9.3, maxB: 38.8, maxL: -9.0)
+        #expect(Bezirke.abfrageUnter(acht, la: 38.711, lo: -9.139, radius: 5000)?.contains("^(9|10)$") == true)
+    }
+
     @Test func unterStufeGroebsteMitDreiBis120() throws {
         let c = Bezirke.Grenze(id: 2, stufe: 8, name: "Stadt", minB: 0, minL: 0, maxB: 1, maxL: 1)
         let a = try j("""
