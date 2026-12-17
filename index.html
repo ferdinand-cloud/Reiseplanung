@@ -2208,11 +2208,6 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-rebt small{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch-rex{width:28px;height:28px;flex:0 0 28px;border:0;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
 .ch-rex svg{width:15px;height:15px}
-.ch-rq{display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:100%;cursor:pointer;margin-top:4px}
-.ch-msg.me .ch-rq{align-items:flex-end}
-.ch-rq small{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);padding:0 6px}
-.ch-rq small svg{width:12px;height:12px}
-.ch-rqb{max-width:100%;padding:6px 12px;border-radius:16px;background:transparent;box-shadow:inset 0 0 0 1px var(--sep,var(--line));color:var(--muted);font:14px/1.3 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Gedrückt halten: Nachricht hervorgehoben über unscharfem Hintergrund, Reaktionen darüber, Menü darunter */
 .ch-bub,.ch-msg img,.ch-pl,.ch-phc{-webkit-touch-callout:none}
 .ch-bub{-webkit-user-select:none;user-select:none}
@@ -6590,12 +6585,10 @@ body.k2e #tripMenu{-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-fi
 #chView.conv.chlk-bg .ch-comp textarea::placeholder{color:#7E8088}
 #chView.conv.chlk-dk .ch-comp textarea,#chView.conv.chlk-dk .ch-comp .ch-att,#chView.conv.chlk-dk .ch-comp .ch-rec{background:rgba(58,62,72,.78);color:#F2F2F7;border-color:rgba(255,255,255,.12)}
 #chView.conv.chlk-dk .ch-comp textarea::placeholder{color:rgba(242,242,247,.55)}
-#chView.conv.chlk-bg .ch-tm,#chView.conv.chlk-bg .ch-rq small,#chView.conv.chlk-bg .ch-day,#chView.conv.chlk-bg .ch-sys,#chView.conv.chlk-bg .ch-new span{
+#chView.conv.chlk-bg .ch-tm,#chView.conv.chlk-bg .ch-day,#chView.conv.chlk-bg .ch-sys,#chView.conv.chlk-bg .ch-new span{
   background:rgba(255,255,255,.72);color:#5E6068;border-radius:9px;padding:2px 7px;width:fit-content;box-shadow:0 .5px 2px rgba(0,0,0,.06)}
 #chView.conv.chlk-bg .ch-tm{margin-top:2px}
-#chView.conv.chlk-bg .ch-rqb{background:rgba(255,255,255,.72);box-shadow:none;color:#4A4C52}
-#chView.conv.chlk-dk .ch-tm,#chView.conv.chlk-dk .ch-rq small,#chView.conv.chlk-dk .ch-day,#chView.conv.chlk-dk .ch-sys,#chView.conv.chlk-dk .ch-new span{background:rgba(20,22,28,.55);color:rgba(242,242,247,.78);box-shadow:none}
-#chView.conv.chlk-dk .ch-rqb{background:rgba(20,22,28,.55);color:rgba(242,242,247,.8)}
+#chView.conv.chlk-dk .ch-tm,#chView.conv.chlk-dk .ch-day,#chView.conv.chlk-dk .ch-sys,#chView.conv.chlk-dk .ch-new span{background:rgba(20,22,28,.55);color:rgba(242,242,247,.78);box-shadow:none}
 .chl-sw{gap:10px 12px}
 body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 :root[data-theme="dark"] body.k2e #tripMenu{background:rgba(28,28,30,.97)}
@@ -8098,6 +8091,19 @@ body.k2e.kb-sheet .sheetclip{bottom:0;border-radius:0}
 #fbPanel .tm-rb .k svg{width:22px;height:22px}
 #fbPanel .tm-rb .l{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #fbPanel .tm-rb .tm-n{position:absolute;right:-3px;top:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--onac,#fff);font:600 11px/19px var(--f-body);font-style:normal;box-sizing:border-box}
+/* Entdecken: Inspiration als Kapsel immer oben (Entwurf A1) und „Beiträge von“ als runde Knöpfe (Entwurf A), Ferdinand 17.12.2026 */
+.fb-insp{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;margin-top:12px;padding:0 44px;border:0;border-radius:24px;background:rgba(118,118,128,.12);color:var(--ink);font:400 14.5px/1 var(--f-body);white-space:nowrap;box-sizing:border-box;transition:background-color .2s ease,color .2s ease}
+.fb-insp svg{width:20px;height:20px;flex:none;stroke-width:1.25}
+.fb-insp b{font-weight:600;font-size:15.5px}.fb-insp span{color:var(--muted)}
+.fb-insp.on{background:var(--accent);color:var(--onac,#fff)}.fb-insp.on span{color:inherit;opacity:.88}
+.fb-ick{position:absolute;right:12px;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:var(--onac,#fff);color:var(--accent);display:grid;place-items:center}
+.fb-insp .fb-ick svg{width:13px;height:13px;stroke-width:2.2}
+.fb-src{display:flex;justify-content:space-around;margin-top:12px;padding:0 14px}
+.fb-sb{flex:0 0 88px;margin:0;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:7px;font:500 13.5px/1.2 var(--f-body);color:var(--ink);white-space:nowrap}
+.fb-sb .k{width:52px;height:52px;border-radius:50%;background:var(--pg-btn,var(--pg-isl,var(--card)));box-shadow:0 0 0 .5px var(--line);display:grid;place-items:center;color:var(--ink);transition:background-color .2s ease,color .2s ease}
+.fb-sb .k svg{width:22px;height:22px;stroke-width:1.25}
+.fb-sb.on .k{background:var(--accent);color:var(--onac,#fff);box-shadow:none}
+.fb-sb.on{color:var(--accent);font-weight:600}
 .fb-sep{height:.5px;background:var(--sep,var(--line));margin:16px 0 0}
 .fb-dh{margin:14px 4px 0;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
 .fb-seg{display:flex;background:rgba(118,118,128,.12);border-radius:22px;padding:3px;margin-top:8px}
@@ -9622,6 +9628,51 @@ img.st-x{opacity:0}
 .ch-rqa{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.ch-rqa .an-pill{height:32px;font-size:13px}.ch-rqa .an-pill svg{width:15px;height:15px;stroke-width:1.25px}
 .ch-rqb.out{display:flex;gap:8px;align-items:flex-start;text-align:left;font:400 13px/1.35 var(--f-body);color:var(--muted);box-shadow:none;background:rgba(120,120,128,.1)}
 .ch-rqb.out svg{flex:none;width:14px;height:14px;margin-top:2px;stroke-width:1px}
+
+/* Chat wie WhatsApp (Ferdinand 17.12.2026): Zitat, Fotos, Sprachnachricht und Text in EINER Blase, Uhrzeit in jeder Blase,
+   Fotos randlos mit Zeit im Bild, Ladekreis auf noch nicht gesendeten Fotos */
+.ch-bt{float:right;position:relative;top:.42em;margin:0 -3px 0 10px;font-size:11px;line-height:1.35;opacity:.68;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
+.ch-bt svg{width:11px;height:11px;vertical-align:-1px}
+.ch-box{display:flex;flex-direction:column;padding:4px;min-width:140px}
+.ch-box.ch-bal{width:248px;max-width:100%}
+.ch-box>.ch-al{width:100%;border-radius:14px}
+.ch-box>.ch-rq+.ch-al{margin-top:0}
+.ch-cap{padding:5px 8px 3px}
+.ch-al{position:relative}
+.ch-bto{position:absolute;right:9px;bottom:7px;top:auto;float:none;margin:0;color:#fff;opacity:1;text-shadow:0 1px 3px rgba(0,0,0,.55);z-index:1;pointer-events:none}
+.ch-up{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.18);pointer-events:none;z-index:2}
+.ch-up i{width:46px;height:46px;box-sizing:border-box;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:chupr .9s linear infinite}
+@keyframes chupr{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ch-up i{animation-duration:2.4s}}
+.ch-rq{display:flex;align-items:stretch;gap:8px;min-width:0;max-width:100%;margin-bottom:4px;padding:5px 9px;border-radius:9px;border-left:4px solid var(--accent);background:color-mix(in srgb,var(--ink) 6%,transparent);cursor:pointer;overflow:hidden;font:13px/1.3 var(--f-body);color:var(--ink)}
+.ch-msg.me .ch-rq{background:rgba(255,255,255,.2);border-left-color:rgba(255,255,255,.9);color:inherit}
+.ch-rqt{display:flex;flex-direction:column;min-width:0;flex:1}
+.ch-rqt b{font-weight:600;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-msg.me .ch-rqt b{color:inherit}
+.ch-rqs{opacity:.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ch-rqs svg{width:13px;height:13px;vertical-align:-2px}
+.ch-rqi{flex:0 0 44px;width:44px;height:44px;margin:-5px -9px -5px 0;object-fit:cover}
+.ch-rq.solo{margin:0;max-width:260px;background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}
+.ch-msg.me .ch-rq.solo{background:color-mix(in srgb,var(--accent) 14%,var(--sheet));border-left-color:var(--accent);color:var(--ink)}
+.ch-msg.me .ch-rq.solo .ch-rqt b{color:var(--accent)}
+#chView.conv.chlk-dk .ch-rq.solo{background:#3D424D;color:#F2F2F7}
+.ch-tm.ch-tmk{padding:0 6px}
+/* Sprachnachricht: Abspielen · Welle mit Punkt · darunter Dauer und Uhrzeit · rechts Bild des Absenders mit Mikrofon */
+.ch-vo{gap:10px;padding:7px 9px 6px 8px;min-width:236px}
+.ch-vo.inbox{background:none!important;padding:3px 5px 1px 4px;min-width:0}
+.ch-vcol{display:flex;flex-direction:column;gap:1px;flex:1;min-width:120px}
+.ch-vw{position:relative}
+.ch-vdot{position:absolute;top:50%;left:0;width:12px;height:12px;border-radius:50%;background:currentColor;transform:translate(-50%,-50%);pointer-events:none}
+.ch-msg:not(.me) .ch-vdot{background:var(--accent)}
+.ch-vinfo{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;line-height:1.3}
+.ch-vinfo .ch-vt{font-size:11px;min-width:0}
+.ch-vinfo .ch-bt{float:none;top:0;margin:0}
+.ch-vav{position:relative;flex:0 0 42px;width:42px;height:42px}
+.ch-vavi{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;object-fit:cover;font:600 17px/1 var(--f-body);color:#fff}
+.ch-vavi.init{background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%))}
+.ch-vav i{position:absolute;right:-4px;bottom:-2px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--accent);color:var(--onac,#fff)}
+.ch-msg.me .ch-vav i{background:#fff;color:var(--accent)}
+.ch-vav i svg{width:11px;height:11px}
 /*@@ ende @@*/
 </style>
 </head>
@@ -9821,6 +9872,7 @@ var IC = {
   like:"<path d=\"M10 17s-6.5-4-6.5-8.6A3.6 3.6 0 0 1 10 6.3a3.6 3.6 0 0 1 6.5 2.1C16.5 13 10 17 10 17z\"/>", // Gefällt mir
   save:"<path d=\"M6.8 3h6.4A1.8 1.8 0 0 1 15 4.8v11.1a.8.8 0 0 1-1.3.6L10 13.4l-3.7 3.1a.8.8 0 0 1-1.3-.6V4.8A1.8 1.8 0 0 1 6.8 3z\"/>", // Merken/Gemerkt (abgerundetes Lesezeichen mit Kerbe, Ferdinand 08.12.2026), Ziel
   friends:"<circle cx=\"7.5\" cy=\"7\" r=\"2.6\"/><circle cx=\"13.6\" cy=\"7.8\" r=\"2.1\"/><path d=\"M2.6 16c.5-2.7 2.4-4.1 4.9-4.1s4.4 1.4 4.9 4.1M12.6 11.9c2.4-.3 4.3.9 4.8 3.4\"/>", // Freunde
+  abo:"<circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.500 1.500 5 4.300M12.400 9.300l1.900 1.900 3.300-3.800\"/>", // Abos (abonnierte Creator), Entdecken-Menü von oben
   useradd:"<circle cx=\"7.5\" cy=\"7\" r=\"2.8\"/><path d=\"M2.5 16c.5-2.8 2.5-4.3 5-4.3s4.5 1.5 5 4.3M15 6.5v5M12.5 9h5\"/>", // Einladen, Freundschaftsanfrage
   trip:"<rect x=\"3\" y=\"6.5\" width=\"14\" height=\"10\" rx=\"2\"/><path d=\"M7.5 6.5V5A1.5 1.5 0 0 1 9 3.5h2A1.5 1.5 0 0 1 12.5 5v1.5M3 11h14\"/>", // Reise (Sichtbarkeit)
   globe:"<circle cx=\"10\" cy=\"10\" r=\"7.2\"/><path d=\"M2.8 10h14.4M10 2.8c2 2.1 2.9 4.5 2.9 7.2s-.9 5.1-2.9 7.2c-2-2.1-2.9-4.5-2.9-7.2s.9-5.1 2.9-7.2z\"/>", // Alle, öffentlich
@@ -14800,8 +14852,8 @@ function chPlaceCard(pl, key, draft){
 var chNewMk = null;
 function chMsgsHTML(){
   var me = acct.user && acct.user.uid, h = "", lastDay = "", mk = chNewMk && chNewMk.cid===chOpen ? chNewMk : null, grp = chIsGrp(chOpen);
-  if(!chMsgs.length && !chFails().length) return "<p class=\"note ch-empty\">"+emIc("comment")+"Noch keine Nachrichten. Schreib etwas oder teile einen Ort mit "+ic("pin", "ii")+".</p>";
-  var hid = chHidden(), L = chMsgs.filter(function(m){ return !hid[m.id]; }).concat(chFails());
+  if(!chMsgs.length && !chFails().length && !chPend().length) return "<p class=\"note ch-empty\">"+emIc("comment")+"Noch keine Nachrichten. Schreib etwas oder teile einen Ort mit "+ic("pin", "ii")+".</p>";
+  var hid = chHidden(), L = chMsgs.filter(function(m){ return !hid[m.id]; }).concat(chPend(), chFails());
   if(!L.length) return "<p class=\"note ch-empty\">Keine Nachrichten.</p>";
   L.forEach(function(m, i){
     var d = new Date(m.at||0).toDateString(); if(d!==lastDay){ lastDay = d; h += "<div class=\"ch-day\">"+esc(new Date(m.at||0).toLocaleDateString("de-DE", {weekday:"short", day:"numeric", month:"long"}))+"</div>"; }
@@ -14809,24 +14861,32 @@ function chMsgsHTML(){
     if(m.sys){ h += "<div class=\"ch-sys\">"+esc(chSysText(m))+"</div>"; return; }
     var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
     if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
-    h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
-      (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
+    // WhatsApp-Darstellung (Ferdinand 17.12.2026): Zitat, Fotos, Sprachnachricht und Text in EINER Blase, solange keine Karte
+    // dabei ist; Uhrzeit in jeder Blase (Karte 17.12.: „Uhrzeit in jeder Blase“), Haken weiter unter der letzten Blase
+    var one = !(m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr), tm = chBt(m), txt = m.t ? esc(m.t).replace(/\n/g, "<br>") : "";
+    var body = one ? chOneBub(m, txt, tm) :
+      chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo ? "" : "<small class=\"ch-tm ch-tmk\">"+chTime(m.at, true)+"</small>"));
+    h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+(m.pend?" pend":"")+"\" data-mid=\""+esc(m.id)+"\">"+body+chLinkCard(m)+
       chRxHTML(m)+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" :
-        tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+(mine ? rdTickHTML(m) : "")+"</small>" : "")+"</div>";
+        tail && mine && !m.pend ? "<small class=\"ch-tm\">"+rdTickHTML(m)+"</small>" : "")+"</div>";
   });
   return h;
 }
 // stick: true = ans Ende, false = gelesene Stelle halten, sonst ans Ende nur, wenn man schon unten war
+// Lesestelle bleibt stehen, solange nicht gescrollt wurde – auch wenn sie keine 80 px vor dem Ende liegt (sonst springt der nächste Aufbau ans Ende)
+var chJmpTop = -1;
 function renderChMsgs(stick){
   var box = $("chMsgs"); if(!box) return; var atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80, anc = null, off = 0;
+  var keep = stick == null && chJmpTop >= 0 && Math.abs(box.scrollTop - chJmpTop) < 2; if(keep) atEnd = false; else chJmpTop = -1;
   if(stick !== true && !(stick == null && atEnd)){ var bt = box.getBoundingClientRect().top;
     [].some.call(box.querySelectorAll(".ch-msg"), function(m){ var r = m.getBoundingClientRect(); if(r.bottom > bt + 1){ anc = m.getAttribute("data-mid"); off = r.top - bt; return true; } return false; }); }
   box.innerHTML = chMsgsHTML();
   var nm = stick === true && chNewMk && chNewMk.jump && $("chNewMk");
   if(nm){ chNewMk.jump = false; var pt = parseFloat(getComputedStyle(box).paddingTop) || 0;   // Lesestelle: Trennlinie direkt unter dem Kopf
-    box.scrollTop = Math.min(box.scrollHeight, box.scrollTop + nm.getBoundingClientRect().top - box.getBoundingClientRect().top - pt + 4); }
+    box.scrollTop = Math.min(box.scrollHeight, box.scrollTop + nm.getBoundingClientRect().top - box.getBoundingClientRect().top - pt + 4);  chJmpTop = box.scrollTop; }
   else if(stick === true || (stick == null && atEnd)) box.scrollTop = box.scrollHeight;
   else if(anc){ var a = box.querySelector(".ch-msg[data-mid=\""+anc+"\"]"); if(a) box.scrollTop += a.getBoundingClientRect().top - box.getBoundingClientRect().top - off; }
+  if(keep) chJmpTop = box.scrollTop;
   fillPhotos(box); vpUi(); chTypUpd(); chDnQ();
 }
 function chPickHTML(){
@@ -15108,25 +15168,32 @@ function chAlPick(files){ if(!chOpen && !chNewOn) return;
     L = L.filter(Boolean); if(!L.length){ toast("Fotos konnten nicht gelesen werden", false); return; }
     chDraft = {al:(chDraft && chDraft.al ? chDraft.al : []).concat(L)}; renderChDraft(); var i = $("chIn"); if(i) try { i.focus({preventScroll:true}); } catch(e){} }); }
 function chAlDraftHTML(o){ return "<div class=\"ch-alds\">"+o.al.map(function(it, i){ return "<span class=\"ch-ald\"><img src=\""+it.th+"\" alt=\"\"><button type=\"button\" class=\"ch-drx\" data-act=\"chalx\" data-i=\""+i+"\" aria-label=\"Foto entfernen\">✕</button></span>"; }).join("")+"</div>"; }
+// Fotos sofort wie WhatsApp (Ferdinand 17.12.2026): die Blase steht gleich im Verlauf (eigene Bilder, Ladekreis), die Dateien laden
+// im Hintergrund hoch, dann wird die Nachricht mit vorher vergebener Kennung geschrieben und löst die wartende Blase ab
+var CHPEND = {};
+function chPend(){ var ids = {}; chMsgs.forEach(function(m){ ids[m.id] = 1; }); return (CHPEND[chOpen] || []).filter(function(m){ return !ids[m.id]; }); }
+function chPendDel(cid, id){ CHPEND[cid] = (CHPEND[cid] || []).filter(function(m){ return m.id!==id; }); if(chOpen===cid) renderChMsgs(); }
 function chAlSend(txt){ var me = acct.user.uid, cid = chOpen, u = chPartner(cid), L = chDraft.al.slice(), now = Date.now(), inp = $("chIn");
-  chNewDone(u); var mref = fbDb.collection("chats").doc(cid).collection("msgs"), items = L.map(function(it){ var id = uid("al"); CHALF["ca:"+cid+":"+id] = it.d; return {id:id, th:it.th, w:it.w, h:it.h}; });
+  chNewDone(u); var mref = fbDb.collection("chats").doc(cid).collection("msgs"), mdoc = mref.doc(), items = L.map(function(it){ var id = uid("al"); CHALF["ca:"+cid+":"+id] = it.d; return {id:id, th:it.th, w:it.w, h:it.h}; });
   var msg = {from:me, t:txt, at:now, al:items}, re = chRe; if(re) msg.re = re;
   var names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u); var read = {}; read[me] = now; var typ = {}; typ[me] = 0; CHTYP.at = 0;
-  chSending = true; chDraft = null; if(inp){ inp.value = ""; chGrow(); } renderChDraft(); chRe = null; renderChRe(); chSugSet(null); chDrSave();
+  chDraft = null; if(inp){ inp.value = ""; chGrow(); } renderChDraft(); chRe = null; renderChRe(); chSugSet(null); chDrSave();
+  (CHPEND[cid] = CHPEND[cid] || []).push(Object.assign({id:mdoc.id, pend:1}, msg)); renderChMsgs(true);
   // seit 13.12.2026: Bild als Datei chats/{cid}/img/{id} in Storage (al[i].st = 1, Regeln (4)); geht das nicht, wie früher als Dokument {from, img}
   var viaFs = function(){ return Promise.all(L.map(function(it, i){ delete items[i].st; return mref.doc(items[i].id).set({from:me, img:it.d}); })); };
   (spOn() ? Promise.all(L.map(function(it, i){ return spPut("chats/"+cid+"/img/"+items[i].id, d2blob(it.d), {contentType:"image/jpeg", customMetadata:{by:me}}).then(function(){ items[i].st = 1; }); }))
     .catch(function(e){ errNote("Storage-Upload Chatfoto: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return viaFs(); }) : viaFs()).then(function(){
     var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
     b.set(cref, chDocSet(cid, {at:now, last:{t:txt.slice(0, 140), from:me, at:now, place:chAlLbl(items), ph:true}, typ:typ}), {merge:true});
-    b.set(mref.doc(), msg); return b.commit(); }).then(function(){ chSending = false; }, function(e){ chSending = false; chDraft = {al:L}; renderChDraft(); if(inp && !inp.value){ inp.value = txt; chCompUpd(); }
+    b.set(mdoc, msg); return b.commit(); }).then(function(){ chPendDel(cid, mdoc.id); }, function(e){ chPendDel(cid, mdoc.id); if(chOpen===cid){ chDraft = {al:L}; renderChDraft(); if(inp && !inp.value){ inp.value = txt; chCompUpd(); } }
       toast("Fotos nicht gesendet: "+((e && e.message) || ""), false); }); }
 // Raster wie bei Instagram/iMessage: 1 groß, 2 nebeneinander, 3 = eins groß + zwei, ab 4 ein 2×2-Raster mit „+n“
-function chAlHTML(m){ var al = m.al || [], n = al.length, k = esc(m.id), cid = chOpen; if(!n) return "";
+function chAlHTML(m, extra){ var al = m.al || [], n = al.length, k = esc(m.id), cid = chOpen; if(!n) return "";
   var show = al.slice(0, 4), cls = n===1 ? "n1" : n===2 ? "n2" : n===3 ? "n3" : "n4";
   al.forEach(function(it){ if(it.st) CHALST["ca:"+cid+":"+it.id] = 1; });
   return "<div class=\"ch-al "+cls+"\">"+show.map(function(it, i){ var key = "ca:"+cid+":"+it.id; CHALT[key] = it.th; var src = CHALF[key] || it.th;
-    return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+src+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+"</div>"; }
+    return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+src+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+(extra || "")+
+    (m.pend ? "<span class=\"ch-up\" aria-label=\"Wird gesendet\"><i></i></span>" : "")+"</div>"; }
 function chAlView(mid, i){ var m = chMsgById(mid); if(!m || !m.al) return; var cid = chOpen;
   chGal(m.al.map(function(it){ return "ca:"+cid+":"+it.id; }), i, {trip:m.from===(acct.user && acct.user.uid) ? "Von dir" : "Von "+chName(m.from)}); }
 function chAlGet(key){ if(CHALF[key]) return Promise.resolve(CHALF[key]); if(!fbDb) return Promise.resolve(null); var p = key.split(":");
@@ -15483,9 +15550,20 @@ function chReSet(id){ var m = chMsgs.filter(function(x){ return x.id===id; })[0]
 function renderChRe(){ var b = $("chReBox"); if(!b) return; b.hidden = !chRe; if(!chRe){ b.innerHTML = ""; return; }
   b.innerHTML = ic("reply")+"<span class=\"ch-rebt\"><b>Antwort an "+esc(chRe.from===(acct.user && acct.user.uid) ? "dich selbst" : chName(chRe.from))+"</b><small>"+esc(chRe.t)+"</small></span><button type=\"button\" class=\"ch-rex\" data-act=\"chrex\" aria-label=\"Antworten abbrechen\">"+ic("close")+"</button>"; }
 // Zitat über einer Antwort: wer wem geantwortet hat und der Anfang der Originalnachricht; Antippen springt dorthin
-function chReQuote(m){ var r = m.re; if(!r || !r.id) return ""; var me = acct.user && acct.user.uid, mine = m.from===me;
+// Zitat wie WhatsApp IN der Blase (17.12.2026): farbiger Strich, „Du“ bzw. Name, Text, bei Fotos Vorschaubild rechts.
+// solo = Nachricht mit Karte: Zitat steht als eigene kleine Blase darüber
+function chReQuote(m, solo){ var r = m.re; if(!r || !r.id) return ""; var me = acct.user && acct.user.uid, mine = m.from===me;
+  var nm = r.from===me ? "Du" : chName(r.from), om = chMsgById(r.id), th = om && om.al && om.al[0] ? (CHALF["ca:"+chOpen+":"+om.al[0].id] || om.al[0].th) : "";
   var lb = mine ? "Du hast "+chReWho(r.from, true)+" geantwortet" : chName(m.from)+" hat "+(r.from===m.from ? "sich selbst" : chReWho(r.from))+" geantwortet";
-  return "<div class=\"ch-rq\" data-act=\"chrejump\" data-v=\""+esc(r.id)+"\" role=\"button\" tabindex=\"0\"><small>"+ic("reply")+esc(lb)+"</small><div class=\"ch-rqb\">"+esc(r.t||"")+"</div></div>"; }
+  return "<div class=\"ch-rq"+(solo ? " solo" : "")+"\" data-act=\"chrejump\" data-v=\""+esc(r.id)+"\" role=\"button\" tabindex=\"0\" aria-label=\""+esc(lb)+"\"><span class=\"ch-rqt\"><b>"+esc(nm)+"</b><span class=\"ch-rqs\">"+(th && /^(Foto|\d+ Fotos)$/.test(r.t||"") ? ic("camera", "ii")+" " : "")+esc(r.t||"")+"</span></span>"+(th ? "<img class=\"ch-rqi\" src=\""+th+"\" alt=\"\">" : "")+"</div>"; }
+// Uhrzeit in der Blase (unten rechts am Textende)
+function chBt(m){ return "<span class=\"ch-bt\">"+(m.pend ? ic("clock", "ii") : esc(new Date(m.at||0).toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"})))+"</span>"; }
+// Eine Blase: Zitat · Fotos · Sprachnachricht · Text
+function chOneBub(m, txt, tm){ var q = chReQuote(m), box = q || m.al || m.vo;
+  if(!box) return txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : "";
+  if(m.vo && !q && !txt) return chVoHTML(m, tm);
+  return "<div class=\"ch-bub ch-box"+(m.al ? " ch-bal" : "")+"\">"+q+(m.al ? chAlHTML(m, txt ? "" : "<span class=\"ch-bt ch-bto\">"+tm.replace(/^<span class="ch-bt">|<\/span>$/g, "")+"</span>") : "")+
+    (m.vo ? chVoHTML(m, txt ? "" : tm, true) : "")+(txt ? "<div class=\"ch-cap\">"+txt+tm+"</div>" : "")+"</div>"; }
 function chReJump(id){ var box = $("chMsgs"), e = box && box.querySelector(".ch-msg[data-mid=\""+id+"\"]");
   if(!e){ toast("Die Nachricht ist nicht mehr im Verlauf", false); return; }
   var br = box.getBoundingClientRect(), r = e.getBoundingClientRect();
@@ -15840,13 +15918,16 @@ function vpUi(){
     var d = +el.getAttribute("data-d") || 0, t = cur && VP.ok && a ? a.currentTime : 0, dd = cur && a && isFinite(a.duration) && a.duration > 0 ? a.duration : d, p = dd ? Math.min(1, t / dd) : 0;
     var bars = el.querySelectorAll(".ch-vw i"), k = Math.round(p * bars.length);
     for(var i = 0; i < bars.length; i++) bars[i].classList.toggle("on", i < k);
+    var dot = el.querySelector(".ch-vdot"); if(dot) dot.style.left = (p * 100).toFixed(1)+"%";
     var tl = el.querySelector(".ch-vt"); if(tl) tl.textContent = vrFmt(cur && t > 0 ? t : d);
   });
 }
-function chVoHTML(m){ var v = m.vo, w = String(v.wv || "").replace(/[^0-9]/g, "") || "333333333333333333", k = esc(m.id);
-  return "<div class=\"ch-bub ch-vo\" data-mid=\""+k+"\" data-d=\""+(+v.d || 0)+"\"><button type=\"button\" class=\"ch-vp\" data-act=\"chvoplay\" data-k=\""+k+"\" aria-label=\"Sprachnachricht abspielen\">"+icf("play", "vpl")+icf("pause", "vpa")+"</button>"+
-    "<span class=\"ch-vw\" data-act=\"chvoseek\" data-k=\""+k+"\" role=\"slider\" aria-label=\"Stelle wählen\" aria-valuemin=\"0\" aria-valuemax=\""+Math.round(+v.d || 0)+"\">"+w.split("").map(function(c){ return "<i style=\"height:"+Math.round(16 + (+c) * 9.3)+"%\"></i>"; }).join("")+"</span>"+
-    "<small class=\"ch-vt\">"+vrFmt(v.d)+"</small></div>"; }
+function chVoHTML(m, tm, inBox){ var v = m.vo, w = String(v.wv || "").replace(/[^0-9]/g, "") || "333333333333333333", k = esc(m.id);
+  // wie WhatsApp (17.12.2026): Abspielen, Welle mit Punkt an der Abspielstelle, darunter Dauer und Uhrzeit, rechts Bild des Absenders
+  return "<div class=\"ch-bub ch-vo"+(inBox ? " inbox" : "")+"\" data-mid=\""+k+"\" data-d=\""+(+v.d || 0)+"\"><button type=\"button\" class=\"ch-vp\" data-act=\"chvoplay\" data-k=\""+k+"\" aria-label=\"Sprachnachricht abspielen\">"+icf("play", "vpl")+icf("pause", "vpa")+"</button>"+
+    "<span class=\"ch-vcol\"><span class=\"ch-vw\" data-act=\"chvoseek\" data-k=\""+k+"\" role=\"slider\" aria-label=\"Stelle wählen\" aria-valuemin=\"0\" aria-valuemax=\""+Math.round(+v.d || 0)+"\">"+w.split("").map(function(c){ return "<i style=\"height:"+Math.round(16 + (+c) * 9.3)+"%\"></i>"; }).join("")+"<b class=\"ch-vdot\"></b></span>"+
+    "<span class=\"ch-vinfo\"><small class=\"ch-vt\">"+vrFmt(v.d)+"</small>"+(tm || "")+"</span></span>"+
+    "<span class=\"ch-vav\">"+chAv(m.from, "ch-vavi")+"<i>"+ic("voice", "")+"</i></span></div>"; }
 // Aufnahme-Knopf: Zeiger-Ereignisse (Finger, Maus); kein Scrollen, kein Lupen-/Kopiermenü, Tastatur bleibt, wie sie ist
 document.addEventListener("pointerdown", function(e){ var b = e.target.closest && e.target.closest("#chView .ch-rec"); if(!b) return; e.preventDefault(); vrDown(e, b); }, true);
 document.addEventListener("pointermove", function(e){ if(VR && VR.pid===e.pointerId) vrMove(e); }, true);
@@ -39006,8 +39087,10 @@ ptrAdd({root:function(){ return $("ntView"); }, on:function(){ return ntPage && 
 /* ===== Filterbereich oben in Liste und Entdecken (Punkt 4, Ferdinand 09.12.2026) =====
    Eingeklappt (Entwurf E): nur ein feiner Griff mit dem Reisenamen in kleiner Schrift.
    Aufgeklappt (Entwurf O3 „Kompakt mit Kacheln“): Bereich von oben – Suchfeld + ×, Reiter Aktuell · Ziele · Vergangen · Beobachtet,
-   Reisen als waagerechte Fotokacheln (Liste: + Stöbern, Entdecken: Inspiration zuerst), die vier Knöpfe wie im Reise-Menü der Karte
+   Reisen als waagerechte Fotokacheln (Liste: + Stöbern), die vier Knöpfe wie im Reise-Menü der Karte
    (Planer · Einstellungen · Reisechat · Ankündigen) und darunter die Darstellung. Auswahl wirkt sofort, kein „Fertig“.
+   Entdecken (Ferdinand 17.12.2026, Entwurf A + Kapsel A1): „Inspiration · aus aller Welt“ steht als Kapsel immer oben unter der Suche
+   (nicht mehr als Kachel unter „Aktuell“); statt „Darstellung“ heißt es „Beiträge von“ mit drei runden Knöpfen Alle · Freunde · Abos.
    Bewegung: BEWEGUNG.md Block 2 Nr. 8 (von oben, 1050 px/s, Apple-Kurve, nach oben wegwischen). */
 var FBR = {ctx:"", tab:"", q:"", busy:0};
 var FBV = 1050, FBEASE = upEase(0);   // Feder wie Apple Karten (10.12.2026)
@@ -39031,15 +39114,20 @@ function fbTile(ctx, id, k, cur){
     (cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<span class=\"fb-ti\" aria-hidden=\"true\">"+(zz ? ZBM : k==="obs" ? ic("eye") : "<i>"+esc(tripInitials(x.name||"Reise"))+"</i>")+"</span>")+
     "<span class=\"fb-tn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+esc(sub)+"</small></span>"+(on ? "<i class=\"fb-ck\" aria-hidden=\"true\">"+ic("ok")+"</i>" : "")+"</button>"; }
 function fbSpecial(ctx, cur){
-  if(ctx==="dc"){ var on = cur==="all"; return "<button type=\"button\" class=\"fb-tile fb-sp"+(on ? " on" : "")+"\" data-act=\"dcscopeset\" data-v=\"all\" aria-current=\""+on+"\"><span class=\"fb-ti\" aria-hidden=\"true\">"+ic("globe")+"</span><span class=\"fb-tn\"><b>Inspiration</b><small>aus aller Welt</small></span>"+(on ? "<i class=\"fb-ck\" aria-hidden=\"true\">"+ic("ok")+"</i>" : "")+"</button>"; }
   var b = zsOn()===BRW; return "<button type=\"button\" class=\"fb-tile fb-sp"+(b ? " on" : "")+"\" data-act=\"brw\" aria-current=\""+b+"\"><span class=\"fb-ti\" aria-hidden=\"true\">"+ic("globe")+"</span><span class=\"fb-tn\"><b>Stöbern</b><small>ohne Reise</small></span>"+(b ? "<i class=\"fb-ck\" aria-hidden=\"true\">"+ic("ok")+"</i>" : "")+"</button>"; }
+// Entdecken: Inspiration als Kapsel, immer sichtbar (auch bei Suche und in jedem Reiter); gewählt = blau gefüllt mit Haken
+function fbInspHTML(){ var on = fbCur("dc")==="all";
+  return "<button type=\"button\" class=\"fb-insp"+(on ? " on" : "")+"\" data-act=\"dcscopeset\" data-v=\"all\" aria-pressed=\""+on+"\" aria-label=\"Inspiration, aus aller Welt\">"+ic("compass")+"<b>Inspiration</b><span>· aus aller Welt</span>"+(on ? "<i class=\"fb-ick\" aria-hidden=\"true\">"+ic("ok")+"</i>" : "")+"</button>"; }
+// Entdecken: Quelle der Beiträge als runde Knöpfe mit Text darunter (wie die Knöpfe der Reise)
+function fbSrcHTML(){ var X = [["all", "Alle", "globe"], ["friends", "Freunde", "friends"], ["abos", "Abos", "abo"]];
+  return "<div class=\"fb-src\" role=\"radiogroup\" aria-label=\"Beiträge von\">"+X.map(function(x){ var on = x[0]===dcSrc;
+    return "<button type=\"button\" role=\"radio\" class=\"fb-sb"+(on ? " on" : "")+"\" data-act=\"dcsrc\" data-v=\""+x[0]+"\" aria-checked=\""+on+"\"><span class=\"k\" aria-hidden=\"true\">"+ic(x[2])+"</span><span class=\"l\">"+x[1]+"</span></button>"; }).join("")+"</div>"; }
 function fbTilesHTML(ctx){
   var cur = fbCur(ctx), L = fbLists(ctx), q = FBR.q.trim().toLowerCase(), h = "";
   if(q){ var seen = {};
     ["now", "z", "past", "obs"].forEach(function(k){ (L[k]||[]).forEach(function(id){ if(seen[id] || !S.trips[id] || tmFrn(id, k).indexOf(q) < 0) return; seen[id] = 1; h += fbTile(ctx, id, k, cur); }); });
     return h || "<p class=\"fb-none\">Nichts gefunden</p>"; }
   var ids = L[FBR.tab] || [];
-  if(ctx==="dc" && FBR.tab==="now") h += fbSpecial(ctx, cur);
   h += ids.map(function(id){ return fbTile(ctx, id, FBR.tab, cur); }).join("");
   if(ctx!=="dc" && FBR.tab==="now" && k2()) h += fbSpecial(ctx, cur);
   return h || "<p class=\"fb-none\">"+(FBR.tab==="z" ? "Noch keine Ziele" : FBR.tab==="past" ? "Noch keine vergangenen Reisen" : FBR.tab==="obs" ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise")+"</p>"; }
@@ -39047,9 +39135,9 @@ function fbSeg(act, items, val){ return "<div class=\"fb-seg\" role=\"radiogroup
   return "<button type=\"button\" role=\"radio\" data-act=\""+act+"\" data-v=\""+x[0]+"\" aria-checked=\""+on+"\""+(on ? " class=\"on\"" : "")+">"+x[1]+"</button>"; }).join("")+"</div>"; }
 function fbChip(act, v, lbl, on, ico){ return "<button type=\"button\" class=\"fb-chip"+(on ? " on" : "")+"\" data-act=\""+act+"\" data-v=\""+v+"\" aria-pressed=\""+on+"\">"+(ico||"")+"<span>"+lbl+"</span></button>"; }
 function fbViewHTML(ctx){
-  var h = "<p class=\"fb-dh\">Darstellung</p>";
+  var h = "<p class=\"fb-dh\">"+(ctx==="dc" ? "Beiträge von" : "Darstellung")+"</p>";
   if(ctx==="dc"){
-    h += fbSeg("dcsrc", [["all", "Alle"], ["friends", "Freunde"], ["abos", "Abos"]], dcSrc);
+    h += fbSrcHTML();
     var sel = dcCatSel(), all = acct.user ? dcList(true) : [], cc = {}; all.forEach(function(r){ var k = CATNAME[r.c] ? r.c : "sight"; cc[k] = 1; });
     var cs = CATS.filter(function(c){ return cc[c[0]] || dcCat[c[0]]; });
     if(cs.length) h += "<div class=\"fb-chips fb-cats\">"+fbChip("dccat", "", "Alle", !sel.length)+cs.map(function(c){ return fbChip("dccat", c[0], esc(c[1]), !!dcCat[c[0]], icon(c[0])); }).join("")+"</div>";
@@ -39069,7 +39157,7 @@ function fbHTML(ctx){
   var SQ = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"5.5\"/><path d=\"m13 13 4 4\"/></svg>";
   var acts = fbActsHTML(ctx);
   return "<div class=\"fb-in\"><div class=\"fb-sr\"><label class=\"fb-q\">"+SQ+"<input type=\"search\" class=\"fb-qi\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(FBR.q)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
-    "<button type=\"button\" class=\"fb-x\" data-act=\"fbclose\" aria-label=\"Schließen\">"+SHX+"</button></div>"+
+    "<button type=\"button\" class=\"fb-x\" data-act=\"fbclose\" aria-label=\"Schließen\">"+SHX+"</button></div>"+(ctx==="dc" ? fbInspHTML() : "")+
     "<div class=\"fb-tabs\" role=\"tablist\""+(FBR.q.trim() ? " hidden" : "")+">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"fbtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===FBR.tab)+"\">"+x[1]+"<small>"+(L[x[0]]||[]).length+"</small></button>"; }).join("")+"</div>"+
     "<div class=\"fb-tiles\">"+fbTilesHTML(ctx)+"</div>"+(acts ? acts : "")+"<div class=\"fb-sep\" aria-hidden=\"true\"></div><div class=\"fb-view\">"+fbViewHTML(ctx)+"</div>"+
     "<i class=\"fb-pull\" aria-hidden=\"true\"></i></div>"; }
