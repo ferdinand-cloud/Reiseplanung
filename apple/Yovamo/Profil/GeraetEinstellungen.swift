@@ -32,13 +32,14 @@ struct SpeicherEinstellungen: View {
         .confirmationDialog("Zwischenspeicher leeren?", isPresented: $leeren, titleVisibility: .visible) {
             Button("Leeren", role: .destructive) {
                 FotoLader.shared.geraetLeeren()
+                ChatFotoAblage.leeren()   // Chat-Fotos (17.12.2026, Chat-Thread)
                 Task { await messen() }
             }
         }
     }
 
     private func messen() async {
-        fotos = await Task.detached { FotoLader.geraeteGroesse() }.value
+        fotos = await Task.detached { FotoLader.geraeteGroesse() + ChatFotoAblage.groesse() }.value
     }
 
     /// wie `accMB`: „unter 1 MB“, „12 MB“, „1,2 GB“

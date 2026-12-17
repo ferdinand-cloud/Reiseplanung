@@ -59,6 +59,7 @@ final class ChatBilder {
     func merkeGross(cid: String, foto: String, jpeg: Data) {
         let k = "\(cid)/\(foto)" as NSString
         guard speicher.object(forKey: k) == nil else { return }
+        Task.detached(priority: .utility) { ChatFotoAblage.ablegen(cid: cid, foto: foto, jpeg) }
         Task {
             guard let b = await Self.entpacken(jpeg) else { return }
             speicher.setObject(b, forKey: k, cost: Int(b.size.width * b.size.height * 4))
@@ -77,12 +78,18 @@ final class ChatBilder {
         if let b = speicher.object(forKey: k as NSString) { return b }
         if let t = laufend[k] { return await t.value }
         let t = Task<UIImage?, Never> {
+            // erst vom Gerät (Ablage wie WhatsApp, 17.12.2026), dann aus dem Netz – und dort ablegen
+            if let d = await Task.detached(priority: .userInitiated, operation: { ChatFotoAblage.lesen(cid: cid, foto: foto) }).value,
+               let b = await Self.entpacken(d) { return b }
+            guard FirebaseStart.an else { return nil }
             if imSpeicher {
                 guard let d = try? await Storage.storage().reference(withPath: "chats/\(cid)/img/\(foto)").data(maxSize: 4 * 1024 * 1024) else { return nil }
+                Task.detached(priority: .utility) { ChatFotoAblage.ablegen(cid: cid, foto: foto, d) }
                 return await Self.entpacken(d)
             }
             guard let d = try? await Firestore.firestore().collection("chats").document(cid).collection("msgs").document(foto).getDocument(),
                   let s = d.data()?["img"] as? String, let bytes = DatenURL.daten(s) else { return nil }
+            Task.detached(priority: .utility) { ChatFotoAblage.ablegen(cid: cid, foto: foto, bytes) }
             return await Self.entpacken(bytes)
         }
         laufend[k] = t
@@ -90,6 +97,71 @@ final class ChatBilder {
         laufend[k] = nil
         if let b { speicher.setObject(b, forKey: k as NSString, cost: Int(b.size.width * b.size.height * 4)) }
         return b
+    }
+}
+
+/// Chat-Fotos auf dem Gerät wie bei WhatsApp (Ferdinand 17.12.2026): große Bilder bleiben nach dem ersten Laden bzw.
+/// Senden im Ordner Caches/chatfotos (nicht in der Mediathek), damit sie nach einem Neustart und offline sofort da sind.
+/// Obergrenze 500 MB (Ferdinand), darüber werden die am längsten nicht angesehenen zuerst gelöscht; iOS darf den Ordner
+/// bei Platzmangel ebenfalls leeren. Größe und Leeren: Einstellungen › Offline und Speicher.
+nonisolated enum ChatFotoAblage {
+    static let grenze: Int64 = 500 * 1024 * 1024
+    /// nach dem Aufräumen höchstens so viel (Luft, damit nicht bei jedem Foto aufgeräumt wird)
+    static let ziel: Int64 = 450 * 1024 * 1024
+    private static let sperre = NSLock()
+
+    static var ordner: URL {
+        let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("chatfotos", isDirectory: true)
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
+    }
+
+    static func datei(cid: String, foto: String) -> URL {
+        let name = "\(cid)_\(foto)".map { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" ? $0 : "_" }
+        return ordner.appendingPathComponent(String(name) + ".jpg")
+    }
+
+    /// Bytes vom Gerät; merkt sich „zuletzt angesehen“ (Änderungsdatum) für das Aufräumen
+    static func lesen(cid: String, foto: String) -> Data? {
+        let u = datei(cid: cid, foto: foto)
+        guard let d = try? Data(contentsOf: u) else { return nil }
+        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: u.path)
+        return d
+    }
+
+    static func ablegen(cid: String, foto: String, _ d: Data) {
+        guard !d.isEmpty else { return }
+        try? d.write(to: datei(cid: cid, foto: foto), options: .atomic)
+        aufraeumen()
+    }
+
+    /// Belegter Platz in Bytes
+    static func groesse() -> Int64 { dateien().reduce(0) { $0 + $1.groesse } }
+
+    static func leeren() {
+        sperre.lock(); defer { sperre.unlock() }
+        try? FileManager.default.removeItem(at: ordner)
+    }
+
+    /// über der Grenze: die am längsten nicht angesehenen zuerst löschen, bis höchstens `ziel` belegt ist
+    static func aufraeumen(grenze: Int64 = grenze, ziel: Int64 = ziel) {
+        sperre.lock(); defer { sperre.unlock() }
+        let alle = dateien()
+        var summe = alle.reduce(0) { $0 + $1.groesse }
+        guard summe > grenze else { return }
+        for f in alle.sorted(by: { $0.zuletzt < $1.zuletzt }) {
+            guard summe > ziel else { break }
+            if (try? FileManager.default.removeItem(at: f.url)) != nil { summe -= f.groesse }
+        }
+    }
+
+    private static func dateien() -> [(url: URL, groesse: Int64, zuletzt: Date)] {
+        let k: [URLResourceKey] = [.totalFileAllocatedSizeKey, .contentModificationDateKey]
+        let liste = (try? FileManager.default.contentsOfDirectory(at: ordner, includingPropertiesForKeys: k)) ?? []
+        return liste.map { u in
+            let v = try? u.resourceValues(forKeys: Set(k))
+            return (u, Int64(v?.totalFileAllocatedSize ?? 0), v?.contentModificationDate ?? .distantPast)
+        }
     }
 }
 
