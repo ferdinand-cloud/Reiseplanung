@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 import AVFoundation
 import Observation
 import FirebaseFirestore
@@ -14,7 +15,7 @@ import YovamoKern
 // scheitert die Nachricht, werden die Dateien wieder gelöscht. Nie downloadURL.
 
 /// Ein ausgewähltes Foto, fertig zum Senden
-struct EntwurfFoto: Identifiable {
+nonisolated struct EntwurfFoto: Identifiable, Sendable {
     let id = UUID()
     let vorschau: UIImage
     let jpeg: Data
@@ -22,10 +23,12 @@ struct EntwurfFoto: Identifiable {
     let breite: Int
     let hoehe: Int
 
-    /// Bild verkleinern wie `chImgData`: lange Seite ≤ 1600 px, JPEG 0,8, bei Bedarf schlechter bis < 1,9 MB; Vorschau 260 px, 0,6
+    /// Bild verkleinern wie `chImgData`: lange Seite ≤ 1600 px, JPEG 0,8, bei Bedarf schlechter bis < 1,9 MB; Vorschau 260 px, 0,6.
+    /// Im Hintergrund aufrufen (`imHintergrund`). Entpackt per ImageIO direkt in Zielgröße statt das volle Foto (12–48 MP)
+    /// zu entpacken und zweimal neu zu zeichnen (Apple WWDC18 „Image and Graphics Best Practices“; vorher fror der Chat
+    /// bei mehreren Fotos ein, Fehlerprotokoll 16.12.2026 Apple-Leistungsregeln).
     static func aus(_ daten: Data) -> EntwurfFoto? {
-        guard let roh = UIImage(data: daten) else { return nil }
-        let gross = skaliert(roh, max: 1600)
+        guard let gross = Self.verkleinert(daten, lang: 1600) else { return nil }
         var q: CGFloat = 0.8
         var jpeg = gross.jpegData(compressionQuality: q)
         while let j = jpeg, j.count > 1_900_000, q > 0.35 {
@@ -35,13 +38,29 @@ struct EntwurfFoto: Identifiable {
         if let j = jpeg, j.count > 1_900_000 {
             jpeg = skaliert(gross, max: 1100).jpegData(compressionQuality: 0.6)
         }
-        let klein = skaliert(roh, max: 260)
+        let klein = skaliert(gross, max: 260)
         guard let jpeg, jpeg.count < 2_000_000, let th = klein.jpegData(compressionQuality: 0.6) else { return nil }
         return EntwurfFoto(vorschau: klein, jpeg: jpeg, vorschauURL: "data:image/jpeg;base64," + th.base64EncodedString(),
                            breite: Int(gross.size.width), hoehe: Int(gross.size.height))
     }
 
-    /// Lange Seite auf `max` Pixel (Maßstab 1, Ausrichtung angewendet; HEIC wird so zu JPEG)
+    /// wie `aus`, aber abseits des Haupt-Threads
+    static func imHintergrund(_ daten: Data) async -> EntwurfFoto? {
+        await Task.detached(priority: .userInitiated) { aus(daten) }.value
+    }
+
+    /// Lange Seite höchstens `lang` Pixel, Ausrichtung angewendet (HEIC wird so zu JPEG), ohne das volle Bild zu entpacken
+    static func verkleinert(_ daten: Data, lang: CGFloat) -> UIImage? {
+        guard let quelle = CGImageSourceCreateWithData(daten as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        let optionen = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                        kCGImageSourceCreateThumbnailWithTransform: true,
+                        kCGImageSourceShouldCacheImmediately: true,
+                        kCGImageSourceThumbnailMaxPixelSize: Int(lang)] as CFDictionary
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(quelle, 0, optionen) else { return UIImage(data: daten).map { skaliert($0, max: lang) } }
+        return UIImage(cgImage: cg)
+    }
+
+    /// Lange Seite auf `max` Pixel (Maßstab 1, Ausrichtung angewendet)
     static func skaliert(_ b: UIImage, max m: CGFloat) -> UIImage {
         let k = min(1, m / Swift.max(b.size.width, b.size.height))
         let groesse = CGSize(width: Swift.max(1, (b.size.width * k).rounded()), height: Swift.max(1, (b.size.height * k).rounded()))

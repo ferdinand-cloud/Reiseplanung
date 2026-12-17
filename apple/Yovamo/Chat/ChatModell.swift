@@ -11,11 +11,18 @@ import YovamoKern
 final class ChatModell {
     /// eine Instanz für Chat-Reiter, Reisechat aus der Reise und „An Chat senden“
     static let shared = ChatModell()
-    private(set) var chats: [Chat] = []
-    private(set) var gelesen: [String: Int64] = [:]
-    private(set) var einstellungen: [String: ChatEinstellung] = [:]
+    private(set) var chats: [Chat] = [] { didSet { zahlNeu() } }
+    private(set) var gelesen: [String: Int64] = [:] { didSet { zahlNeu() } }
+    private(set) var einstellungen: [String: ChatEinstellung] = [:] { didSet { zahlNeu() } }
     /// sofort sichtbare eigene Änderung, bis der Server sie bestätigt
-    var lokal: [String: ChatEinstellung] = [:]
+    var lokal: [String: ChatEinstellung] = [:] { didSet { zahlNeu() } }
+    /// Zahl am Reiter „Chats“ als eigener Wert: die Leiste (ganzes App-Gerüst) hängt nur an dieser Zahl,
+    /// nicht an der ganzen Chatliste – sonst rechnet jedes „schreibt …“ anderer die Leiste und die Karte neu
+    private(set) var reiterZahl = 0
+    private func zahlNeu() {
+        let n = ungelesenAnzahl
+        if n != reiterZahl { reiterZahl = n }
+    }
     var hinweis: String?
     /// Geladener Verlauf je Chat (für die Nachrichtensuche der Übersicht)
     var geladen: [String: [ChatNachricht]] = [:]
@@ -82,7 +89,11 @@ final class ChatModell {
             return
         }
         fehler = nil
-        chats = (s?.documents ?? []).map { Chat(id: $0.documentID, felder: $0.data(), ich: ich) }
+        let neu = (s?.documents ?? []).map { Chat(id: $0.documentID, felder: $0.data(), ich: ich) }
+        // nur bei echter Änderung neu setzen: sonst zeichnet jede Schreibbestätigung (z. B. eigenes „schreibt …“)
+        // alle Ansichten neu, die `chats` lesen – Übersicht, Reiter-Zahl und jede Blase (Namen)
+        guard neu != chats || chats.isEmpty else { return }
+        chats = neu
         personen.beobachten(Set(chats.flatMap { $0.mitglieder }))
         zustellen()
         if s?.metadata.isFromCache == false || !chats.isEmpty { ChatHinweis.shared.pruefen(chats, modell: self) }

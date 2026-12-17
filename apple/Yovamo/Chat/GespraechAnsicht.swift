@@ -25,6 +25,7 @@ struct GespraechAnsicht: View {
     @State private var zeitZug: CGFloat = 0
     /// gehaltene Nachricht: Halten-Ebene wie WhatsApp (NachrichtHalten.swift)
     @State private var gehalten: GehalteneNachricht?
+    @State private var haltenWeiche = HaltenWeiche()
     private static let zeitBreite: CGFloat = 58
     @State private var entwurfAufgabe: Task<Void, Never>?
     @State private var neuGesetzt = false
@@ -33,7 +34,13 @@ struct GespraechAnsicht: View {
     @State private var pdf: ChatDokument?
     @State private var info: ChatNachricht?
     @State private var ort: GeteilterOrt?
-    @State private var text = ""
+    /// Eingabetext als eigenes Objekt: nur die Eingabezeile liest ihn beim Zeichnen. So baut ein Tastendruck
+    /// nicht den ganzen Chat mit allen Blasen neu auf (Apple „Understanding and improving SwiftUI performance“)
+    @State private var eingabeText = EingabeText()
+    private var text: String {
+        get { eingabeText.wert }
+        nonmutating set { eingabeText.wert = newValue }
+    }
     @State private var antwort: ChatNachricht?
     @FocusState private var fokus: Bool
     @State private var auswahl: [PhotosPickerItem] = []
@@ -188,9 +195,8 @@ struct GespraechAnsicht: View {
             if let a = e.aussehen, !a.istStandard { ChatHintergrund(aussehen: a, foto: e.hintergrundFoto).ignoresSafeArea() }
         }
         .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
-        .environment(\.nachrichtHalten) { m, r in
-            ohneAnimation { gehalten = GehalteneNachricht(nachricht: m, rahmen: r) }
-        }
+        // immer dieselbe Schließung weitergeben (neue Schließung je Neuzeichnen = jede Blase gilt als geändert)
+        .environment(\.nachrichtHalten, haltenWeiche.tun)
         .fullScreenCover(item: $gehalten) { h in
             haltenEbene(h, chat: c)
                 .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
@@ -252,7 +258,7 @@ struct GespraechAnsicht: View {
         .sheet(isPresented: $plusOffen) {
             ChatPlusBereich(modell: modell, reisen: reisen, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init)) { w in
                 switch w {
-                case .fotos: fotoWahl = true
+                case .fotos: Task { await MediathekZugriff.beiBedarfFragen(); fotoWahl = true }
                 case .kamera: kameraOffen = true
                 case .abstimmung:
                     if let c, c.istReisechat, !c.reise.isEmpty { abstimmungWahl = true } else { umfrageNeu = true }
@@ -268,7 +274,18 @@ struct GespraechAnsicht: View {
         .fullScreenCover(isPresented: $kameraOffen) {
             KameraAufnahme { b in
                 kameraOffen = false
-                if let b, fotos.count < ChatSenden.albumMax, let d = b.jpegData(compressionQuality: 0.9), let f = EntwurfFoto.aus(d) { fotos.append(f) }
+                if let b, fotos.count < ChatSenden.albumMax {
+                    // Kamerabild direkt im Hintergrund verkleinern (vorher JPEG 0,9 auf dem Haupt-Thread und danach erneut entpacken)
+                    fotosLaden = true
+                    Task {
+                        let f = await Task.detached(priority: .userInitiated) { () -> EntwurfFoto? in
+                            let k = EntwurfFoto.skaliert(b, max: 1600)
+                            return k.jpegData(compressionQuality: 0.9).flatMap(EntwurfFoto.aus)
+                        }.value
+                        if let f, fotos.count < ChatSenden.albumMax { fotos.append(f) }
+                        fotosLaden = false
+                    }
+                }
             }
             .ignoresSafeArea()
         }
@@ -347,6 +364,7 @@ struct GespraechAnsicht: View {
     private func ablauf<V: View>(_ v: V, c: Chat?) -> some View {
         folgen(v, c: c)
         .onAppear {
+            haltenWeiche.ziel = { m, r in ohneAnimation { gehalten = GehalteneNachricht(nachricht: m, rahmen: r) } }
             // zweites Erscheinen ohne Verlassen = abgebrochenes Zurückwischen: stand der Verlauf unten, unten lassen
             if erschienen {
                 if letzteSichtbar {
@@ -455,19 +473,21 @@ struct GespraechAnsicht: View {
         if an != untenZeigen { withAnimation(.spring(duration: 0.3)) { untenZeigen = an } }
     }
 
+    /// Tastendruck (aus der Eingabezeile, nicht über body): „schreibt …“ melden, Entwurf nach kurzer Pause sichern
+    private func textGeaendert(_ c: Chat?) {
+        if kannSchreiben(c) { g.tippen(text, ich: modell.ich) }
+        // Entwurf erst nach kurzer Tipp-Pause sichern (vorher: UserDefaults + Liste neu bei jedem Buchstaben)
+        entwurfAufgabe?.cancel()
+        let t = text, re = antwort?.id ?? entwurfAntwort
+        entwurfAufgabe = Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            if !Task.isCancelled { modell.entwurf(cid, text: t, antwort: re) }
+        }
+    }
+
     /// Entwurf speichern, Sprung beim Öffnen (eigene Kette, sonst prüft der Compiler zu lange)
     private func folgen<V: View>(_ v: V, c: Chat?) -> some View {
         v
-        .onChange(of: text) {
-            if kannSchreiben(c) { g.tippen(text, ich: modell.ich) }
-            // Entwurf erst nach kurzer Tipp-Pause sichern (vorher: UserDefaults + Liste neu bei jedem Buchstaben)
-            entwurfAufgabe?.cancel()
-            let t = text, re = antwort?.id ?? entwurfAntwort
-            entwurfAufgabe = Task {
-                try? await Task.sleep(for: .milliseconds(600))
-                if !Task.isCancelled { modell.entwurf(cid, text: t, antwort: re) }
-            }
-        }
         .onChange(of: antwort?.id) {
             entwurfAntwort = nil
             modell.entwurf(cid, text: text, antwort: antwort?.id)
@@ -642,49 +662,11 @@ struct GespraechAnsicht: View {
                 if aufnahme.laeuft {
                     aufnahmeLeiste(c)
                 } else {
-                HStack(alignment: .bottom, spacing: 8) {
-                    Button { fokus = false; plusOffen = true } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: 19, weight: .regular))
-                            .foregroundStyle(Farbe.text)
-                            .frame(width: 42, height: 42)
-                            .glassEffect(.regular.interactive(), in: .circle)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(sendet)
-                    .accessibilityLabel("Anhängen")
-                    TextField(fotos.isEmpty ? "Nachricht" : "Bildunterschrift", text: $text, axis: .vertical)
-                        .accessibilityIdentifier("chat-eingabe")
-                        .lineLimit(1...6)
-                        .focused($fokus)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22))
-                    if ChatSenden.bereinigt(text).isEmpty && fotos.isEmpty {
-                        Button { Task { await aufnahme.starten() } } label: {
-                            Image(systemName: "mic")
-                                .font(.system(size: 18, weight: .regular))
-                                .foregroundStyle(Farbe.text)
-                                .frame(width: 42, height: 42)
-                                .glassEffect(.regular.interactive(), in: .circle)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Sprachnachricht aufnehmen")
-                    } else {
-                        Button { senden(c) } label: {
-                            Image(systemName: "paperplane.fill")
-                                .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 42, height: 42)
-                                .background(Farbe.akzent, in: .circle)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Senden")
-                        .disabled(sendet)
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
-                    }
-                }
-                .animation(.spring(duration: 0.3, bounce: 0.25), value: ChatSenden.bereinigt(text).isEmpty && fotos.isEmpty)
+                EingabeZeile(eingabe: eingabeText, fokus: $fokus, hatFotos: !fotos.isEmpty, sendet: sendet,
+                             plus: { fokus = false; plusOffen = true },
+                             aufnehmen: { Task { await aufnahme.starten() } },
+                             senden: { senden(c) },
+                             geaendert: { textGeaendert(c) })
                 }
             }
             .padding(.horizontal, 10)
@@ -775,7 +757,7 @@ struct GespraechAnsicht: View {
         fotosLaden = true
         for i in items {
             if fotos.count >= ChatSenden.albumMax { break }
-            if let d = try? await i.loadTransferable(type: Data.self), let f = EntwurfFoto.aus(d) { fotos.append(f) }
+            if let d = try? await i.loadTransferable(type: Data.self), let f = await EntwurfFoto.imHintergrund(d) { fotos.append(f) }
         }
         fotosLaden = false
         auswahl = []
@@ -938,6 +920,7 @@ struct GespraechAnsicht: View {
                 fixiert: c?.fixiert?.id == m.id,
                 status: m.id == letzteEigene
             )
+            .equatable()
             // Antworten = jede Nachricht nach rechts ziehen (Apple); nach links gehört zum Uhrzeit-Zeigen
             .modifier(AntwortWischen(eigen: false, aktiv: kannSchreiben(c) && m.system == nil) { handeln(.antworten, m) })
             .offset(x: eigen ? -zeitZug : 0)
@@ -1030,6 +1013,76 @@ nonisolated enum NachrichtAktion {
 #Preview("Gruppe") { ChatBeispiel.ansicht("chat-gruppe") }
 #Preview("Abstimmung neu") { ChatBeispiel.ansicht("chat-abstimmung-neu") }
 #Preview("Reise teilen") { ChatBeispiel.ansicht("chat-reise-teilen") }
+
+/// Feste Schließung fürs Halten einer Blase (Umgebungswert bleibt gleich, Ziel wird beim Erscheinen gesetzt)
+final class HaltenWeiche {
+    var ziel: ((ChatNachricht, CGRect) -> Void)?
+    lazy var tun: (ChatNachricht, CGRect) -> Void = { [weak self] m, r in self?.ziel?(m, r) }
+}
+
+/// Eingabetext des Chats (Referenz statt @State-String, damit nur `EingabeZeile` davon abhängt)
+@Observable final class EingabeText { var wert = "" }
+
+/// Plus, Textfeld und Mikrofon/Senden. Eigene Ansicht mit eigener Abhängigkeit vom Text: Tippen (auch Emojis)
+/// zeichnet nur diese Zeile neu, nicht den Verlauf (Fehlerprotokoll 16.12.2026 „Emojis kommen verzögert an“).
+struct EingabeZeile: View {
+    @Bindable var eingabe: EingabeText
+    var fokus: FocusState<Bool>.Binding
+    let hatFotos: Bool
+    let sendet: Bool
+    let plus: () -> Void
+    let aufnehmen: () -> Void
+    let senden: () -> Void
+    let geaendert: () -> Void
+
+    var body: some View {
+        let leer = ChatSenden.bereinigt(eingabe.wert).isEmpty && !hatFotos
+        HStack(alignment: .bottom, spacing: 8) {
+            Button(action: plus) {
+                Image(systemName: "plus")
+                    .font(.system(size: 19, weight: .regular))
+                    .foregroundStyle(Farbe.text)
+                    .frame(width: 42, height: 42)
+                    .glassEffect(.regular.interactive(), in: .circle)
+            }
+            .buttonStyle(.plain)
+            .disabled(sendet)
+            .accessibilityLabel("Anhängen")
+            TextField(hatFotos ? "Bildunterschrift" : "Nachricht", text: $eingabe.wert, axis: .vertical)
+                .accessibilityIdentifier("chat-eingabe")
+                .lineLimit(1...6)
+                .focused(fokus)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22))
+            if leer {
+                Button(action: aufnehmen) {
+                    Image(systemName: "mic")
+                        .font(.system(size: 18, weight: .regular))
+                        .foregroundStyle(Farbe.text)
+                        .frame(width: 42, height: 42)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Sprachnachricht aufnehmen")
+            } else {
+                Button(action: senden) {
+                    Image(systemName: "paperplane.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 42, height: 42)
+                        .background(Farbe.akzent, in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Senden")
+                .disabled(sendet)
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(duration: 0.3, bounce: 0.25), value: leer)
+        .onChange(of: eingabe.wert) { geaendert() }
+    }
+}
 
 /// Schlüssel für den Zeilen-Speicher des Verlaufs
 struct ZeilenSchluessel: Equatable {

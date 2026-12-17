@@ -247,4 +247,17 @@ struct ChatTests {
         #expect(vo.sprache?.imSpeicher == true)
         #expect(ChatSenden.zitatText(vo) == "Sprachnachricht · 0:03")
     }
+
+    /// Eigenes „schreibt …“ ändert den Chat nicht (sonst zeichnet jeder Tipp-Hinweis Übersicht und Verlauf neu)
+    @Test func eigenesTippenAendertChatNicht() {
+        let basis: [String: Any] = ["members": [ich, du], "at": 5]
+        let ohne = chat("aaa_bbb", basis)
+        var mit = basis
+        mit["typ"] = [ich: 123456]
+        #expect(chat("aaa_bbb", mit) == ohne)
+        mit["typ"] = [ich: 123456, du: 99]
+        let fremd = chat("aaa_bbb", mit)
+        #expect(fremd != ohne)
+        #expect(fremd.tippt == [du: 99])
+    }
 }

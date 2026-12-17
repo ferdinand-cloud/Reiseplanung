@@ -35,4 +35,27 @@ struct LeistungTests {
         let leer = ChatNachricht(id: "m2", felder: ["from": "a", "at": 1, "t": "Hallo"])
         #expect(Vorladen.bildQuellen(leer).isEmpty)
     }
+
+    /// Kartenstil aus dem Gerätespeicher: Globus an, Kamera-Werte des Stils entfernt (sonst springt die Karte)
+    @Test func kartenStilAufbereiten() throws {
+        let roh = #"{"version":8,"center":[1,2],"zoom":3,"bearing":4,"pitch":5,"sources":{},"layers":[]}"#
+        let s = try #require(KartenStil.aufbereiten(Data(roh.utf8)))
+        let o = try #require(try JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any])
+        #expect((o["projection"] as? [String: Any])?["type"] as? String == "globe")
+        for k in ["center", "zoom", "bearing", "pitch"] { #expect(o[k] == nil) }
+        #expect(KartenStil.aufbereiten(Data("kein json".utf8)) == nil)
+        #expect(KartenStil.aufbereiten(Data(#"{"version":8}"#.utf8)) == nil)   // ohne Ebenen kein Stil
+    }
+
+    /// Fotos in Zielgröße entpacken (ImageIO), Seitenverhältnis bleibt, kleine Fotos bleiben unangetastet
+    @Test func fotoDirektInZielgroesse() throws {
+        let gross = UIGraphicsImageRenderer(size: CGSize(width: 1200, height: 800), format: {
+            let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f
+        }()).jpegData(withCompressionQuality: 0.8) { k in UIColor.systemBlue.setFill(); k.fill(CGRect(x: 0, y: 0, width: 1200, height: 800)) }
+        let b = try #require(FotoLader.verkleinert(gross, kurzeSeitePx: 200))
+        let cg = try #require(b.cgImage)
+        #expect(abs(cg.height - 200) <= 1)
+        #expect(abs(cg.width - 300) <= 1)
+        #expect(FotoLader.verkleinert(gross, kurzeSeitePx: 1000) == nil)
+    }
 }
