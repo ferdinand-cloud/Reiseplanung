@@ -477,3 +477,28 @@ struct ChatHintergrund: View {
         .clipped()
     }
 }
+
+/// Reiseseite oder eine ihrer Seiten (Planer, Tagesplan) aus der Reisechat-Info: eigenes ReiseModell, damit die Seite
+/// auch im Chat-Stapel (ohne Reiseseite darunter) live liest. `weg == nil` = Reiseseite.
+struct ReiseVomChat: View {
+    let kopf: ReiseKopf
+    let uid: String
+    let weg: ReiseWeg?
+    @State private var modell = ReiseModell()
+
+    var body: some View {
+        if let weg {
+            ReiseWegZiel(weg: weg, kopf: kopf, modell: modell, beobachter: kopf.istBeobachter(uid))
+                // Planer/Tagesplan schieben Unterkünfte, Tage, Einstellungen als ReiseWeg (sonst übernimmt das die Reiseseite)
+                .navigationDestination(for: ReiseWeg.self) { w in
+                    ReiseWegZiel(weg: w, kopf: kopf, modell: modell, beobachter: kopf.istBeobachter(uid))
+                }
+                .task(id: kopf.id) {
+                    guard FirebaseStart.an else { return }
+                    modell.starten(id: kopf.id, uid: uid, beobachter: kopf.istBeobachter(uid))
+                }
+        } else {
+            ReiseAnsicht(kopf: kopf, uid: uid)
+        }
+    }
+}

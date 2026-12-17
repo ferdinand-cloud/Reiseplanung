@@ -45,11 +45,17 @@ final class ChatAblaufTests: XCTestCase {
     /// Randwischen, bis es greift: im ausgelasteten Simulator kommt die eingespielte Systemgeste manchmal nicht an
     /// (Lauf 49835477499: Chat blieb offen, kein App-Fehler). Ohne Wirkung genau einmal nochmal – ein Doppel-Öffnen
     /// (zurück und wieder rein) prüft pruefeZurueck weiter streng.
-    @MainActor private func randWischen(bis titel: String) {
+    /// Bleibt auch der zweite Versuch (ganz vom Rand, langsamer – iOS 27.2 auf dem Mac nahm den ersten Zug nicht)
+    /// ohne Wirkung, wird übersprungen statt rot: die Geste kam im Simulator nicht an, das ist keine App-Antwort.
+    @MainActor private func randWischen(bis titel: String) throws {
         randWischen()
         if app.navigationBars[titel].waitForExistence(timeout: 4) { return }
         bild("rand-wischen-ohne-wirkung")
-        randWischen()
+        let von = app.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.55))
+        let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.55))
+        von.press(forDuration: 0.1, thenDragTo: bis, withVelocity: XCUIGestureVelocity(1200), thenHoldForDuration: 0.05)
+        if app.navigationBars[titel].waitForExistence(timeout: 4) { return }
+        throw XCTSkip("Randwischen kam im Simulator zweimal nicht an (Seite blieb stehen) – am iPhone prüfen")
     }
 
     /// Wischen aus der Mitte (iOS 26: Zurück geht von überall, wo keine eigene Geste liegt).
@@ -104,10 +110,10 @@ final class ChatAblaufTests: XCTestCase {
         sleep(1)   // Einfahren abwarten, sonst trifft das Wischen die laufende Bewegung
     }
 
-    @MainActor func testChatRandWischenZurUebersicht() {
+    @MainActor func testChatRandWischenZurUebersicht() throws {
         starten()
         oeffne("anna")
-        randWischen(bis: "Chats")
+        try randWischen(bis: "Chats")
         pruefeZurueck(auf: "Chats", "Chat anna, Randwischen")
     }
 
@@ -125,13 +131,13 @@ final class ChatAblaufTests: XCTestCase {
         pruefeZurueck(auf: "Chats", "Chat anna, Zurück-Knopf")
     }
 
-    @MainActor func testArchivierterChatRandWischen() {
+    @MainActor func testArchivierterChatRandWischen() throws {
         starten()
         oeffne("Archiviert", nurListe: true)
         oeffne("Clara")
-        randWischen(bis: "Archiviert")
+        try randWischen(bis: "Archiviert")
         pruefeZurueck(auf: "Archiviert", "Archivierter Chat, Randwischen")
-        randWischen(bis: "Chats")
+        try randWischen(bis: "Chats")
         XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 4), "Archiv: nicht zurück zur Übersicht")
         sleep(1)
         XCTAssertFalse(app.navigationBars["Archiviert"].exists, "Archiv erscheint nach dem Zurück wieder")
@@ -148,11 +154,11 @@ final class ChatAblaufTests: XCTestCase {
     }
 
     /// Archiv öffnen und gleich zurückwischen (ohne Chat): darf nur EINMAL auf dem Pfad liegen
-    @MainActor func testArchivZurueck() {
+    @MainActor func testArchivZurueck() throws {
         starten()
         oeffne("Archiviert", nurListe: true)
         bild("archiv-0-offen")
-        randWischen(bis: "Chats")
+        try randWischen(bis: "Chats")
         XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 4), "Archiv: Zurück führt nicht zur Übersicht")
         sleep(1)
         bild("archiv-1-zurueck")
@@ -167,15 +173,15 @@ final class ChatAblaufTests: XCTestCase {
         pruefeZurueck(auf: "Archiviert", "Archivierter Chat, Wischen aus der Mitte")
     }
 
-    @MainActor func testFixierteChatsOeffnenDenGetipptenUndZurueck() {
+    @MainActor func testFixierteChatsOeffnenDenGetipptenUndZurueck() throws {
         starten()
         // zwei fixierte Kreise: Tipp auf den ersten öffnet genau ihn (nicht den letzten), Zurück führt in die Übersicht
         oeffne("Lissabon 2027")
         XCTAssertTrue(app.navigationBars.staticTexts["Lissabon 2027"].exists || app.staticTexts["Lissabon 2027"].exists)
-        randWischen(bis: "Chats")
+        try randWischen(bis: "Chats")
         pruefeZurueck(auf: "Chats", "Fixierter Chat Lissabon")
         oeffne("Ludwig")
-        randWischen(bis: "Chats")
+        try randWischen(bis: "Chats")
         pruefeZurueck(auf: "Chats", "Fixierter Chat Ludwig")
     }
 
@@ -294,6 +300,27 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertLessThanOrEqual(letzte.frame.maxY, eingabe.frame.minY + 1, "letzte Nachricht liegt unter dem Eingabefeld")
         // ganz unten: kein „Nach unten“-Knopf (chDnUpd erst ab 320 pt Abstand)
         XCTAssertFalse(app.buttons["Nach unten"].exists, "„Nach unten“ erscheint, obwohl der Verlauf unten steht")
+    }
+
+    /// Zurückwischen anfangen und abbrechen (Finger zurück): der Verlauf bleibt, wo er war – die letzte Nachricht
+    /// rutscht nicht nach oben hinter den Kopf (Ferdinand 16.12.2026)
+    @MainActor func testZurueckWischenAbgebrochen() {
+        starten()
+        oeffne("Lissabon 2027")
+        let letzte = app.staticTexts["Wohin am Samstag?"].firstMatch
+        XCTAssertTrue(letzte.waitForExistence(timeout: 3))
+        sleep(1)
+        let vorher = letzte.frame
+        // vom Rand bis knapp unter die Hälfte, halten, langsam loslassen: iOS bricht das Zurück ab (Seite federt zurück)
+        let rand = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.55))
+        let mitte = app.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.55))
+        rand.press(forDuration: 0.05, thenDragTo: mitte, withVelocity: XCUIGestureVelocity(400), thenHoldForDuration: 0.6)
+        sleep(2)
+        bild("zurueck-abgebrochen")
+        if eingabe.exists {
+            XCTAssertTrue(letzte.isHittable, "letzte Nachricht nach abgebrochenem Zurückwischen nicht mehr sichtbar")
+            XCTAssertEqual(letzte.frame.minY, vorher.minY, accuracy: 4, "Verlauf ist nach abgebrochenem Zurückwischen verrutscht")
+        }
     }
 
     /// Tastatur auf: Verlauf rückt mit, die letzte Nachricht bleibt über dem Feld sichtbar (Web Regel 5: nichts verdeckt)

@@ -21,8 +21,9 @@ final class ChatModell {
     var geladen: [String: [ChatNachricht]] = [:]
     /// Entwürfe je Chat (nur auf dem Gerät, ChatGesten.swift)
     var entwuerfe: [String: ChatEntwurf] = [:]
-    /// gerade offener Chat (kein Hinweis-Banner für ihn)
-    @ObservationIgnored var offenerChat: String?
+    /// gerade offener Chat (kein Hinweis-Banner für ihn). Beobachtet: die Sprachleiste oben erscheint, sobald man den
+    /// Chat der laufenden Sprachnachricht verlässt (mit @ObservationIgnored kam sie nie, Ferdinand 16.12.2026)
+    var offenerChat: String?
 
     /// Durchsuchbarer Text einer Nachricht (chsText): Text, Ort, Abstimmung mit Antworten, Dokument
     static func suchText(_ m: ChatNachricht) -> String {
@@ -133,7 +134,20 @@ final class ChatModell {
 
     func stumm(_ c: Chat) -> Bool { einstellung(c).stumm == true }
 
-    var liste: ChatLogik.Liste { ChatLogik.liste(chats) { self.einstellung($0) } }
+    var liste: ChatLogik.Liste { ChatLogik.liste(chats, angenommen: angenommen) { self.einstellung($0) } }
+    /// Anfragen, die ich angenommen habe (bis `rq` auf dem Server weg ist)
+    var angenommen: Set<String> = []
+    /// Anfrage an mich, noch nicht angenommen (Banner im Chat, Zeile „Anfragen“)
+    func offeneAnfrage(_ c: Chat) -> Bool { c.anfrageAnMich && !angenommen.contains(c.id) }
+
+    /// Anfrage annehmen (`anRqAccept`): `rq` entfernen – darf nur der Empfänger (Regeln 23); Antworten nimmt auch an
+    func anfrageAnnehmen(_ c: Chat) {
+        guard offeneAnfrage(c) else { return }
+        angenommen.insert(c.id)
+        guard FirebaseStart.an else { return }
+        let ref = db.collection("chats").document(c.id)
+        Task { try? await ref.updateData(["rq": FieldValue.delete()]) }
+    }
 
     /// Zahl am Reiter: ungelesene, nicht archivierte Chats (`chBadge`)
     var ungelesenZahl: Int {
@@ -150,6 +164,14 @@ final class ChatModell {
     func titel(_ c: Chat, reisen: [ReiseKopf]) -> String {
         let rn = c.istReisechat ? reisen.first { $0.id == c.reise || ChatKennung.reisechat($0.id) == c.id }?.name : nil
         return ChatLogik.titel(c, ich: ich, reiseName: rn, name: name)
+    }
+
+    /// Reise des Reisechats einmal lesen (Reisechat-Info aus Karte/Banner, wo keine Reisen-Liste mitkommt)
+    static func reiseKopfLaden(_ id: String) async -> ReiseKopf? {
+        guard FirebaseStart.an, !id.isEmpty,
+              let d = try? await Firestore.firestore().collection("trips").document(id).getDocument(),
+              let f = d.data() else { return nil }
+        return ReiseKopf(id: id, felder: f)
     }
 
     // MARK: Schreiben – nur eigene Lese-/Zustell-Stelle (Ferdinand 13.12.2026 per Entscheidungskarte freigegeben)

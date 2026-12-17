@@ -315,6 +315,8 @@ struct ZielDetail: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     TaviKnopf(kontext: .ziel(name: z.name, gemerkt: Self.offen(z).count, reiseGeplant: !ziele.reisenIn(z).isEmpty, id: z.id), groesse: 32, mitBlase: false)
                 }
+                // eigener Glas-Kreis: ohne das legt iOS 26 noch die Leisten-Kapsel dahinter (doppelt, Ferdinand 16.12., FALLEN 11)
+                .sharedBackgroundVisibility(.hidden)
                 if m != nil {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { einstellungen = true } label: { Image(systemName: "gearshape") }

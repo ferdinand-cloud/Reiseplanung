@@ -45,16 +45,20 @@ public enum ChatLogik {
         public var fixiert: [Chat] = []
         public var archiviert: [Chat] = []
         public var haupt: [Chat] = []
+        /// Anfragen an mich (`chRqList`): nicht in Liste/Kreisen/Archiv, sondern Zeile „Anfragen“
+        public var anfragen: [Chat] = []
     }
 
     /// Übersicht: neueste zuerst; fixiert (höchstens 3, nach Zeitpunkt des Fixierens), Archiv getrennt (`chPinned`, `chArcList`, `chMainList`)
-    public static func liste(_ chats: [Chat], einstellung: (Chat) -> ChatEinstellung) -> Liste {
+    /// `angenommen`: Anfragen, die ich gerade angenommen habe (bis der Server `rq` entfernt hat)
+    public static func liste(_ chats: [Chat], angenommen: Set<String> = [], einstellung: (Chat) -> ChatEinstellung) -> Liste {
         let sortiert = chats.sorted { $0.at != $1.at ? $0.at > $1.at : $0.id < $1.id }
         var l = Liste()
         var fix: [(Int64, Chat)] = []
         for c in sortiert {
             let e = einstellung(c)
             if ausgeblendet(c, e) { continue }
+            if c.anfrageAnMich && !angenommen.contains(c.id) { l.anfragen.append(c); continue }
             if e.archiviert { l.archiviert.append(c); continue }
             if e.fixiertAt > 0 { fix.append((e.fixiertAt, c)) }
         }
@@ -62,7 +66,7 @@ public enum ChatLogik {
         let fixIds = Set(l.fixiert.map(\.id))
         l.haupt = sortiert.filter { c in
             let e = einstellung(c)
-            return !ausgeblendet(c, e) && !e.archiviert && !fixIds.contains(c.id)
+            return !ausgeblendet(c, e) && !e.archiviert && !fixIds.contains(c.id) && !(c.anfrageAnMich && !angenommen.contains(c.id))
         }
         return l
     }

@@ -198,7 +198,7 @@ struct FreundeHierListe: View {
                 ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark") }.tint(Farbe.text) }
             }
         }
-        .fullScreenCover(item: $chat) { z in ReisechatVollbild(cid: z.id) }
+        .reisechatSeite($chat)
     }
 
     private func unterzeile(_ v: FreundPosition) -> String {

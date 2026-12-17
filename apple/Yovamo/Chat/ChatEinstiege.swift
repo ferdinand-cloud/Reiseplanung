@@ -20,9 +20,7 @@ struct ReisechatKnopf: View {
             Label(laedt ? "Reisechat wird geöffnet …" : "Reisechat", systemImage: "bubble.left.and.bubble.right")
         }
         .disabled(laedt)
-        .fullScreenCover(item: Binding(get: { offen.map(ChatZielId.init) }, set: { offen = $0?.id })) { z in
-            ReisechatVollbild(cid: z.id)
-        }
+        .reisechatSeite($offen)
         .alert(fehler ?? "", isPresented: Binding(get: { fehler != nil }, set: { if !$0 { fehler = nil } })) {
             Button("OK", role: .cancel) {}
         }
@@ -41,22 +39,65 @@ struct ReisechatKnopf: View {
 
 nonisolated struct ChatZielId: Identifiable { let id: String }
 
-/// Ein Chat als eigenes Vollbild (aus der Reise geöffnet), mit Schließen oben links
+/// Ein Chat als Seite von rechts über der aktuellen Stelle (Reise-Menü, Reiseseite, Karte …) wie der Chat aus dem
+/// Hinweis-Banner: ‹ oben links und Wischen vom linken Rand führen genau dorthin zurück. Kein × (Regel: Seiten mit
+/// Zurück haben kein ×; vorher standen × und Tavi-Knopf oben rechts nebeneinander und überlappten, Ferdinand 16.12.2026).
+/// Einbau: `.reisechatSeite($cid)` mit `cid: String?`.
 struct ReisechatVollbild: View {
     let cid: String
+    /// nil: als eigenes fullScreenCover gezeigt → schließt per dismiss (ältere Aufrufer ohne `.reisechatSeite`)
+    var fertig: (() -> Void)? = nil
+    @Environment(\.reiseAufKarte) private var aufKarte
     @Environment(\.dismiss) private var schliessen
 
     var body: some View {
-        NavigationStack {
-            GespraechAnsicht(cid: cid, modell: .shared, reisen: []) { schliessen() }
-                .profilZiele(uid: ChatModell.shared.ich)
-                .toolbar {
-                    // × einheitlich oben rechts (links steht der Chatkopf)
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text)
+        SeiteVonRechts { zu in
+            NavigationStack {
+                GespraechAnsicht(cid: cid, modell: .shared, reisen: []) { zu() }
+                    .profilZiele(uid: ChatModell.shared.ich)
+                    // Reisechat-Info › „Karte“: erst diese Seite schließen, dann die Karte an der Reise zeigen
+                    .environment(\.reiseAufKarte, aufKarte.map { weiter in { @MainActor @Sendable id, tag in zu(); weiter(id, tag) } })
+                    .navigationBarBackButtonHidden()
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button { zu() } label: { Image(systemName: "chevron.left") }
+                                .accessibilityLabel("Zurück")
+                        }
                     }
-                }
-        }
+            }
+        } fertig: { if let fertig { fertig() } else { schliessen() } }
+    }
+}
+
+/// Zeigt den Chat `cid` als Seite von rechts (ohne die Bewegung von unten des Vollbilds)
+struct ReisechatSeite: ViewModifier {
+    @Binding var cid: String?
+    @State private var gezeigt: ChatZielId?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: cid, initial: true) { _, neu in
+                guard neu != gezeigt?.id else { return }
+                ohneBewegung { gezeigt = neu.map(ChatZielId.init) }
+            }
+            .fullScreenCover(item: $gezeigt) { z in
+                ReisechatVollbild(cid: z.id) { ohneBewegung { gezeigt = nil; cid = nil } }
+                    .presentationBackground(.clear)
+            }
+    }
+
+    private func ohneBewegung(_ tun: () -> Void) {
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t, tun)
+    }
+}
+
+extension View {
+    func reisechatSeite(_ cid: Binding<String?>) -> some View { modifier(ReisechatSeite(cid: cid)) }
+    /// Variante für Stellen, die `ChatZielId?` halten
+    func reisechatSeite(_ z: Binding<ChatZielId?>) -> some View {
+        modifier(ReisechatSeite(cid: Binding(get: { z.wrappedValue?.id }, set: { z.wrappedValue = $0.map(ChatZielId.init) })))
     }
 }
 
@@ -365,6 +406,57 @@ struct ReiseTeilenRolleSeite: View {
             }
             senden(["trip": ChatTeilen.reiseAnsehen(reise, id: kopf.id, rolle: wahl)],
                    ChatTeilen.reiseLetzte(reise.name.isEmpty ? kopf.name : reise.name))
+        }
+    }
+}
+
+/// Chat-Anfrage oben im Verlauf (Web `anRqBanner`, Ferdinand 16.12.2026): „… möchte dir schreiben · Tipps zu deiner Reise nach …
+/// · über @…“ mit Annehmen · Blockieren · Melden. Der Absender sieht nur „Anfrage gesendet …“.
+struct AnfrageBanner: View {
+    enum Wahl { case annehmen, blockieren, melden }
+    let chat: Chat
+    let anfrage: ChatAnfrage
+    /// Anfrage an mich, noch nicht angenommen
+    let offen: Bool
+    let name: String
+    let ueber: String
+    let wahl: (Wahl) -> Void
+
+    var body: some View {
+        let nm = name.isEmpty ? "Jemand" : name
+        Group {
+            if !anfrage.anMich {
+                Label {
+                    Text("Anfrage gesendet. \(nm) sieht deine Nachrichten unter „Anfragen“, bis er oder sie antwortet.")
+                } icon: { Image(systemName: "envelope") }
+                .font(.footnote)
+                .foregroundStyle(Farbe.leise)
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassEffect(.regular, in: .rect(cornerRadius: 18))
+            } else if offen {
+                VStack(spacing: 8) {
+                    Text("\(nm) möchte dir schreiben").font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text)
+                    Text("Tipps" + (anfrage.ziel.isEmpty ? " zu deiner Reise" : " zu deiner Reise nach \(anfrage.ziel)")
+                         + (ueber.isEmpty ? "" : " · über @\(ueber)"))
+                        .font(.footnote).foregroundStyle(Farbe.leise).multilineTextAlignment(.center)
+                    HStack(spacing: 8) {
+                        Button { wahl(.annehmen) } label: { Label("Annehmen", systemImage: "checkmark") }
+                            .buttonStyle(.borderedProminent)
+                        Button { wahl(.blockieren) } label: { Label("Blockieren", systemImage: "hand.raised") }
+                            .buttonStyle(.bordered).tint(Farbe.text)
+                        Button { wahl(.melden) } label: { Label("Melden", systemImage: "flag") }
+                            .buttonStyle(.bordered).tint(Farbe.text)
+                    }
+                    .font(.footnote.weight(.medium))
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                    .padding(.top, 2)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity)
+                .glassEffect(.regular, in: .rect(cornerRadius: 20))
+            }
         }
     }
 }

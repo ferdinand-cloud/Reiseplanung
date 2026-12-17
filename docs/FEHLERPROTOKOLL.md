@@ -1362,6 +1362,12 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung: „Mehr“ setzt das Blatt erst nach 350 ms (ChatSeite.swift, iphone/chat).
 - Test: `testWischenLinksMehr`.
 
+## 16.12.2026 – iPhone-App: Reisechat aus dem Reise-Menü – KI-Knopf doppelt, × daneben
+- Symptom (Ferdinand am iPhone, 19:47): im Reisechat oben rechts der Tavi-Knopf „doppelt“ (ein Kreis, dahinter etwas Querliegendes), links daneben ein ×.
+- Ursache: (1) `TaviKnopf` ist selbst ein Glas-Kreis; als `ToolbarItem` legt iOS 26 zusätzlich die gemeinsame Leisten-Kapsel dahinter. (2) `ReisechatVollbild` setzte ein × in dieselbe rechte Gruppe – die Kapsel umfasste × und Tavi.
+- Lösung: `.sharedBackgroundVisibility(.hidden)` an allen Tavi-Kopfknöpfen (Chat, fremdes Profil, Reiseseite, Zielseite); Reisechat aus Reise/Karte/Beobachter/Ankündigung als Seite von rechts mit ‹ wie der Chat aus dem Banner (`.reisechatSeite`), kein ×.
+- Test: am iPhone prüfen (Reise-Menü › Reisechat); Simulator-Bild im nächsten Lauf.
+
 ## 16.12.2026 – iPhone-App: Neue Story – Tastatur lässt sich nicht schließen, Bild nicht groß
 - Symptom (Ferdinand am iPhone, 19:29): Nach „Text hinzufügen“ und Eingabe geht die Tastatur nicht mehr weg, man kommt aus dem Feld nicht heraus. Außerdem lässt sich das gewählte Foto im Story-Menü nicht mehr groß anzeigen, um Text darauf zu setzen.
 - Ursache: Das Textfeld ist mehrzeilig (`axis: .vertical`), Return fügt dort eine Zeile ein statt zu schließen; die Liste hatte weder „Fertig“ über der Tastatur noch Schließen beim Ziehen. Die Vorschau war ein reines Bild ohne Tipp-Aktion (Web: ebenso nur kleine Vorschau `.st-prev`).
@@ -1380,6 +1386,24 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung: Abdunklung in derselben Animation wie das Bild auf 0, danach ohne Animation schließen (StoryAnsicht, FotoGalerie gleich).
 - Test: am Gerät; FALLEN §11.
 
+
+## 16.12.2026 – iPhone-App: Chat nach abgebrochenem Zurückwischen verrutscht
+- Symptom (Ferdinand am iPhone, 20:29): im Einzelchat Zurückwischen anfangen, dann doch im Chat bleiben → die letzte Nachricht rutscht ganz nach oben hinter die Kopfzeile.
+- Ursache (aus dem Ablauf, nicht im Simulator gesehen): beim abgebrochenen Übergang erscheint die Seite ein zweites Mal (Leiste/Ränder wechseln kurz); die Inhaltshöhe des `LazyVStack` wird neu geschätzt, die Scrollstelle bleibt dabei hinter dem Ende des Verlaufs stehen.
+- Lösung: steht der Verlauf in Ruhe mehr als 60 pt hinter seinem Ende, ohne Bewegung zurück ans Ende; beim zweiten `onAppear` (abgebrochenes Zurück) ans Ende, wenn er vorher unten stand. Kurzer Verlauf zählt nicht als „hinter dem Ende“.
+- Test: `testZurueckWischenAbgebrochen` (YovamoUITests/ChatAblaufTests), am iPhone prüfen.
+
+## 16.12.2026 – iPhone-App: Trennstriche in der Chat-Übersicht ungleich lang
+- Symptom (Ferdinand am iPhone, 20:42): die Striche zwischen den Chats sind mal lang, mal kurz, ohne erkennbare Logik.
+- Ursache: SwiftUI beginnt den Trennstrich einer Listenzeile am ersten Text der Zeile. Bei Personen ohne Foto zeigt `PersonBild` die Initialen als Text im Kreis → Strich ab dem Kreis (lang); mit Foto ab dem Namen (kurz).
+- Lösung: `ChatZeile` und `NachrichtTreffer` setzen `.alignmentGuide(.listRowSeparatorLeading)` fest auf den Textbeginn (Bild 54 pt + 12 pt bzw. 52 + 14).
+- Test: Simulator-Bild `chat-liste`, am iPhone prüfen.
+
+## 16.12.2026 – iPhone-App: Sprachnachricht läuft nach Verlassen des Chats ohne Leiste oben
+- Symptom (Ferdinand am iPhone, 20:42): Sprachnachricht im Chat starten, Chat verlassen → keine Zeile oben (Web/WhatsApp zeigen sie).
+- Ursache: `SprachLeiste` war seit 14.12. gebaut, die Bedingung „Chat der Nachricht ist nicht mehr offen“ las aber `ChatModell.offenerChat`, das als `@ObservationIgnored` markiert war. Beim Verlassen änderte sich nur dieser Wert → die Schicht an der Wurzel zeichnete nicht neu, die Leiste kam nie.
+- Lösung: `offenerChat` beobachtet (nur bei echter Änderung setzen).
+- Test: am iPhone prüfen (Abspielen braucht echten Ton; im Simulator-Vorschauweg nicht nachstellbar).
 ## 16.12.2026 – Tipp auf Beobachter-Mitteilung bei geschlossener App öffnet die Reise nicht (Web)
 - Symptom (Analyse „Reise teilen und Rückblick mit Polarsteps vergleichen“, live v1140 nachgestellt): Ziel der Mitteilung `…/?reise=<Reise-ID>&ort=…` öffnet die Reise nicht; nach der Anmeldung kommt „Dieser Link gilt nicht mehr – frag nach einem neuen“.
 - Ursache: Mitverfolgen-Link (`?reise=<Schlüssel>`) und Mitteilungsziel (`?reise=<Reise-ID>`) hießen gleich. `VLIN` in `04-konto-freunde.js` läuft vor `19c-beobachter-start.js`, nahm jeden 8–40 Zeichen langen Wert als Schlüssel (Reise-IDs `t…` haben 13), merkte ihn als `rp-vlink` und entfernte `reise=` aus der Adresse → `obsGoUrl` sah nichts, `vlCheck` fand keinen Link. Tests riefen `obsGoUrl` nur direkt auf, nie über die Adresse beim Start.

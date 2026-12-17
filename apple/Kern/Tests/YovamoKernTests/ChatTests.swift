@@ -69,6 +69,20 @@ struct ChatTests {
         #expect(l.haupt.map(\.id) == ["aaa_bbb"])
     }
 
+    /// Chat-Anfragen (`rq`, Web 09e anRq/chRqList): an mich → „Anfragen“, nicht in Liste/Kreisen; eigene Anfrage bleibt in der Liste
+    @Test func anfragenGetrennt() {
+        let an = chat("aaa_eee", ["at": 300, "rq": ["by": "eee", "p": "p1", "z": "Lissabon", "via": "bbb", "vian": "Max"] as [String: Any]])
+        let von = chat("aaa_fff", ["at": 200, "rq": ["by": ich, "p": "p2", "z": "Rom"] as [String: Any]])
+        let n = chat("aaa_bbb", ["at": 100])
+        let l = ChatLogik.liste([an, von, n]) { $0.id == "aaa_eee" ? ChatEinstellung(felder: ["pin": 5]) : ChatEinstellung() }
+        #expect(l.anfragen.map(\.id) == ["aaa_eee"])
+        #expect(l.fixiert.isEmpty)
+        #expect(l.haupt.map(\.id) == ["aaa_fff", "aaa_bbb"])
+        #expect(an.anfrage?.ziel == "Lissabon" && an.anfrage?.ueberName == "Max" && an.anfrageAnMich)
+        #expect(von.anfrage != nil && !von.anfrageAnMich)
+        #expect(n.anfrage == nil)
+    }
+
     @Test func titelUndVorschau() {
         let g = chat("gabc", ["grp": true, "members": ["aaa", "bbb", "ccc"], "last": d(["t": "Hi", "from": "bbb", "at": 10])])
         #expect(ChatLogik.titel(g, ich: ich, reiseName: nil, name: name) == "Hannah, Max")

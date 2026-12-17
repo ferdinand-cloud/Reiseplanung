@@ -29,6 +29,26 @@ func chatVorschau(_ name: String) -> AnyView? {
         return AnyView(NavigationStack { ChatInfo(cid: "u1_u_me", modell: m, g: GespraechModell(cid: "u1_u_me"), reisen: [], zurListe: {}) })
     case "chat-info-gruppe":
         return AnyView(NavigationStack { ChatInfo(cid: "g_lissabon", modell: m, g: GespraechModell(cid: "g_lissabon"), reisen: [], zurListe: {}) })
+    case "chat-anfragen", "chat-anfrage":
+        // Chat-Anfrage zu einer Ankündigung (rq): Liste mit Zeile „Anfragen“ bzw. Gespräch mit Banner
+        let n = Int64(Date().timeIntervalSince1970 * 1000)
+        let rq = Chat(id: "u9_u_me", felder: ["members": ["u9", ChatBeispiel.ich], "names": ["u9": "Jonas"], "at": n - 120_000,
+                                              "last": ["t": "Hallo! Für Lissabon hätte ich ein paar Tipps.", "from": "u9", "at": n - 120_000],
+                                              "rq": ["by": "u9", "p": "p1", "z": "Lissabon", "via": "u1", "vian": "anna"] as [String: Any]],
+                      ich: ChatBeispiel.ich)
+        m.vorschauFuellen(ich: ChatBeispiel.ich, chats: m.chats + [rq], gelesen: [:])
+        if name == "chat-anfragen" { return AnyView(ChatSeite(uid: ChatBeispiel.ich, reisen: ReisenModell())) }
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u9_u_me", modell: m, reisen: []) })
+    case "chat-info-reisechat":
+        // Reisechat-Info (Vorschlag A, Ferdinand 16.12.): Kreise Karte · Planer · Suchen · Stumm
+        let n = Int64(Date().timeIntervalSince1970 * 1000)
+        let rc = Chat(id: "gtttest", felder: ["grp": true, "trip": "t_test", "members": [ChatBeispiel.ich, "u1", "u2"],
+                                              "names": ["u1": "anna", "u2": "Ludwig"], "at": n - 7_200_000], ich: ChatBeispiel.ich)
+        m.vorschauFuellen(ich: ChatBeispiel.ich, chats: m.chats + [rc], gelesen: [:])
+        return AnyView(NavigationStack {
+            ChatInfo(cid: "gtttest", modell: m, g: GespraechModell(cid: "gtttest"), reisen: [ChatBeispiel.reiseGemeinsam], zurListe: {})
+                .environment(\.reiseAufKarte, { @MainActor @Sendable _, _ in })
+        })
     case "chat-neu":
         // wie in der App von der Übersicht aus geöffnet (Zurück links, kein Blatt → kein ×)
         return AnyView(NavigationStack {
@@ -77,6 +97,12 @@ func chatVorschau(_ name: String) -> AnyView? {
 enum ChatBeispiel {
     static let ich = "u_me"
     /// Beispielreise (Daten und Ziele stehen wie im echten Dokument im JSON-Text)
+    /// Reise des Vorschau-Reisechats „gtttest“ (läuft gerade, drei Mitreisende)
+    static var reiseGemeinsam: ReiseKopf {
+        let json = "{\"name\":\"Testreise\",\"start\":\"\(tag(-2))\",\"end\":\"\(tag(3))\",\"orte\":[{\"n\":\"New York\"}]}"
+        return ReiseKopf(id: "t_test", felder: ["name": "Testreise", "json": json, "members": [ich, "u1", "u2"], "owner": ich])
+    }
+
     static var reise: ReiseKopf {
         let json = "{\"name\":\"Testreise\",\"start\":\"\(tag(-2))\",\"end\":\"\(tag(3))\",\"orte\":[{\"n\":\"New York\"}],\"places\":{\"p1\":{\"n\":\"Katz Deli\",\"c\":\"essen\",\"la\":40.7223,\"lo\":-73.9874}}}"
         return ReiseKopf(id: "t_test", felder: ["name": "Testreise", "json": json, "members": [ich], "owner": ich])

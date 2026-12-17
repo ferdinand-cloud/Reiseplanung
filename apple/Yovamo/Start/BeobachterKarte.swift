@@ -46,7 +46,7 @@ struct BeobachterKarte: View {
         .sheet(item: $galerie) { g in
             FotoGalerie(reise: kopf.id, fotos: g.fotos, aktuell: g.start)
         }
-        .fullScreenCover(item: $chat) { z in ReisechatVollbild(cid: z.id) }
+        .reisechatSeite($chat)
         .fullScreenCover(item: $neuStory) { s in StoryAnsicht(stapel: [s], aktuell: s.id) }
         .fullScreenCover(isPresented: $reiseStory) {
             if let r = modell.reise.reise {
