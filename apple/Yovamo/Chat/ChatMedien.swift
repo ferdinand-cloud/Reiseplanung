@@ -101,9 +101,11 @@ final class ChatBilder {
 }
 
 /// Chat-Fotos auf dem Gerät wie bei WhatsApp (Ferdinand 17.12.2026): große Bilder bleiben nach dem ersten Laden bzw.
-/// Senden im Ordner Caches/chatfotos (nicht in der Mediathek), damit sie nach einem Neustart und offline sofort da sind.
-/// Obergrenze 500 MB (Ferdinand), darüber werden die am längsten nicht angesehenen zuerst gelöscht; iOS darf den Ordner
-/// bei Platzmangel ebenfalls leeren. Größe und Leeren: Einstellungen › Offline und Speicher.
+/// Senden auf dem iPhone (nicht in der Mediathek), damit sie nach einem Neustart und offline sofort da sind und nicht
+/// erneut aus Firebase geladen werden. Ordner Application Support/chatfotos (iOS leert ihn NICHT von selbst, anders als
+/// Caches), vom iCloud-Backup ausgenommen (Apple: neu ladbare Daten gehören nicht ins Backup).
+/// Obergrenze 500 MB (Ferdinand), darüber werden die am längsten nicht angesehenen zuerst gelöscht.
+/// Größe und Leeren: Einstellungen › Offline und Speicher.
 nonisolated enum ChatFotoAblage {
     static let grenze: Int64 = 500 * 1024 * 1024
     /// nach dem Aufräumen höchstens so viel (Luft, damit nicht bei jedem Foto aufgeräumt wird)
@@ -111,8 +113,13 @@ nonisolated enum ChatFotoAblage {
     private static let sperre = NSLock()
 
     static var ordner: URL {
-        let u = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("chatfotos", isDirectory: true)
-        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        var u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("chatfotos", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: u.path) {
+            try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+            var v = URLResourceValues()
+            v.isExcludedFromBackup = true   // gilt für den Ordner samt Inhalt
+            try? u.setResourceValues(v)
+        }
         return u
     }
 
