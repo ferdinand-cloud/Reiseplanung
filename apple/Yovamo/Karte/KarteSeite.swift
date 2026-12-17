@@ -133,6 +133,13 @@ struct KarteSeite: View {
         return r.kartenWege(tag: t, beobachter: beobachter)
     }
 
+    /// Beobachter: bisheriger Weg zwischen den erlebten Orten (Kern BeobachterWeg, Web obsWayDraw 16.12.2026)
+    fileprivate var beobachterEtappen: [BeobachterEtappe] {
+        guard beobachter, !weltAn, let r = modell.reise else { return [] }
+        if let t = tag, KartenFilter.menge(routeAus).contains(t) { return [] }
+        return r.beobachterEtappen(tag: tag, heute: heuteSchluessel())
+    }
+
     var body: some View {
         NavigationStack(path: $pfad) {
             karte
@@ -383,6 +390,14 @@ struct KarteSeite: View {
                 let blass = planOffen && gewaehlteEtappe != nil && gewaehlteEtappe != w.nach.id
                 i.linien.append(.init(id: w.id, farbe: Farbe.tagHex(tg.nummer), art: w.art == .auto ? .weg : .wegGestrichelt,
                                       punkte: l.map { K(breite: $0.latitude, laenge: $0.longitude) }, blass: blass))
+            }
+        }
+        if beobachter, let r = modell.reise {
+            for e in beobachterEtappen {
+                guard let l = wegeModell.beobachterLinien[e.id] else { continue }
+                let nr = r.tage.first(where: { $0.schluessel == e.tag })?.nummer ?? 1
+                i.linien.append(.init(id: e.id, farbe: Farbe.tagHex(nr), art: .wegGestrichelt,
+                                      punkte: l.map { K(breite: $0.latitude, laenge: $0.longitude) }))
             }
         }
         // Flüge der Reise als Bogen (Web flSet: am gewählten Tag bzw. alle bei „Alle Tage“)
@@ -1610,6 +1625,7 @@ extension KarteSeite {
             }
             .onChange(of: bereich) { _, neu in bereichGeaendert(neu) }
             .task(id: tagesWege.map(\.id).joined(separator: ",")) { wegeModell.laden(tagesWege) }
+            .task(id: beobachterEtappen.map(\.id).joined(separator: ",")) { wegeModell.beobachterLaden(beobachterEtappen) }
             // Zurück aus einer Seite des Reise-Menüs: Menü wieder öffnen, nachdem die Seite ausgefahren ist
             .onChange(of: pfad.isEmpty) { _, leer in
                 guard leer, menueZurueck else { return }

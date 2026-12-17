@@ -13,7 +13,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Standort mit Freunden, Startseite | `Yovamo/Standort/`, `Yovamo/Start/` (Einstieg auf der Karte als MapContent nach Absprache) | Standort und Startseite in der iPhone-App bauen | `iphone/standort` |
 | Wunschliste, Rückblick, Nachtragen, PDF | `Yovamo/Gemerkt/`, `Yovamo/Rueckblick/` | Wunschliste und Rückblick in der iPhone-App bauen | `iphone/gemerkt` |
 | Stories, Highlights, Markieren, Ankündigen | `Yovamo/Teilen/` | Stories und Ankündigen in der iPhone-App bauen | `iphone/teilen` |
-| Mitverfolgen-Link, Anfragen annehmen (Beobachter) | `Yovamo/Planer/MitverfolgenSeite.swift`, `Kern/…/Mitverfolgen.swift`; kleine Eingriffe in `ReiseEinstellungen`, `ReiseModell` (vlink), `Profil/Mitteilungen` (vreq), `ReiseStory`, `TagesRueckblickSeite`/`Rueckblick` (nurErlebt) (16.12.) | Reise mitverfolgen für Beobachter ausbauen | `iphone/beobachter` |
+| Mitverfolgen-Link, Anfragen annehmen (Beobachter) | `Yovamo/Planer/MitverfolgenSeite.swift`, `Kern/…/Mitverfolgen.swift`; kleine Eingriffe in `ReiseEinstellungen`, `ReiseModell` (vlink), `Profil/Mitteilungen` (vreq), `ReiseStory`, `TagesRueckblickSeite`/`Rueckblick` (nurErlebt), Beobachter-Weg auf der Karte (`Kern/BeobachterWeg`, `KarteSeite`, `KartenWegeModell`) (16./17.12.) | Reise mitverfolgen für Beobachter ausbauen | `iphone/beobachter` |
 | Leistung (Vorladen, Bilder im Hintergrund) | `Yovamo/Leistung/`; kleine Eingriffe in `ChatMedien`/`ChatPersonen`/`GespraechModell`/`FotoLader`/`Hauptseiten` (16.12.) | Seiten der iPhone-App beim ersten Öffnen schneller | `iphone/schneller` |
 
 Regeln:
