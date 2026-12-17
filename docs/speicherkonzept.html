@@ -38,6 +38,17 @@ figcaption{font-size:14px;color:var(--soft);margin-top:10px}
 .step b{display:block}
 .step span{color:var(--soft);font-size:15px}
 .note{border-left:3px solid var(--waitk);padding:10px 14px;background:var(--wait);border-radius:10px;margin-top:16px;font-size:15px}
+.tree ul{list-style:none;margin:0;padding-left:22px;border-left:1.5px solid var(--line)}
+.tree>ul{padding-left:0;border:0}
+.tree li{position:relative;margin:8px 0;padding-left:14px}
+.tree ul ul>li::before{content:"";position:absolute;left:-22px;top:15px;width:30px;border-top:1.5px solid var(--line)}
+.tree .q{font-weight:600}
+.tree .k{display:inline-block;font-size:13px;color:var(--soft);background:var(--line);border-radius:8px;padding:1px 8px;margin-right:6px}
+.tree .l{display:block;font-size:15px}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 9px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.c-ok{background:var(--chat);color:var(--chatk)}.c-neu{background:light-dark(#e9e4fb,#2a2342);color:light-dark(#5b45c4,#b9a8ff)}.c-plan{background:var(--trip);color:var(--acc)}.c-gap{background:var(--wait);color:var(--waitk)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;font-size:14px}
+details.tree>summary{cursor:pointer;font-weight:600;font-size:17px;padding:6px 0;min-height:44px;display:flex;align-items:center}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-weight:500}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -146,6 +157,11 @@ figcaption{font-size:14px;color:var(--soft);margin-top:10px}
 </figure>
 </div>
 
+<h2>Entscheidungsbaum: alle Wege</h2>
+<p class="small">Jeder Zweig endet mit der Lösung. Die Marke zeigt, ob es schon so läuft, ob es geplant ist oder ob dort noch eine Lücke oder Entscheidung liegt.</p>
+<div class="legend"><span class="chip c-ok">läuft</span><span class="chip c-neu">gebaut, Test folgt</span><span class="chip c-plan">geplant</span><span class="chip c-gap">Lücke / Entscheidung</span></div>
+<div class="card" id="baum"></div>
+
 <h2>Einführung in dieser Reihenfolge</h2>
 <p class="small">Gelöscht wird auf dem Server erst ganz am Ende und nur nach einer eigenen Freigabe mit Zahlen.</p>
 <div class="card"><div class="steps" id="zeit"></div>
@@ -169,6 +185,55 @@ const vergleich=[
 ["Backup","iPhone-Backup, später eigenes iCloud-Backup","Nicht nötig"]
 ];
 document.getElementById('vergleich').innerHTML=vergleich.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('');
+
+const B=(k,l,st,kids)=>({k,l,st,kids:kids||[]});
+const baum=[
+["Chat-Nachricht senden (iPhone)",[
+ B("Internet da","Geht sofort an den Server, Empfänger bekommen sie über Push.","ok"),
+ B("Kein Internet","Steht sofort im Verlauf mit kleiner Uhr im Postausgang und geht automatisch raus, sobald Netz da ist.","plan",[
+  B("Text","Firestore hält ungesendete Texte schon heute fest, auch nach Neustart; es fehlt nur die Uhr.","plan"),
+  B("Foto, Sprache","Heute nur im Arbeitsspeicher: wird die App vorher beendet, ist das Album weg. Lösung: Postausgang-Ordner in Application Support.","gap"),
+ ]),
+ B("Nur mobile Daten, Datensparmodus","Chat sendet immer (wie WhatsApp), Fotos sind ohnehin verkleinert; HD nur, wenn gewählt.","plan"),
+ B("Web-App","Nur Text; Foto-Senden ist ausgeblendet, Hinweis „In der App senden“.","plan"),
+]],
+["Chat-Nachricht empfangen",[
+ B("iPhone online","Nachricht und Fotos werden geladen und dauerhaft auf dem iPhone gespeichert.","plan",[
+  B("Speicherplatz","Heute löscht die App Chat-Fotos ab 500 MB (älteste zuerst). Nach der 30-Tage-Löschung wären sie dann für immer weg: Grenze aufheben oder nur auf Wunsch löschen.","gap"),
+ ]),
+ B("iPhone länger offline","Bis 30 Tage holt die App alles nach. Über 30 Tage offline: die Nachricht ist vom Server gelöscht, wie bei WhatsApp.","plan"),
+ B("Nur Web-App","Text der letzten 30 Tage; Fotos unscharf mit „In der App öffnen · 30 Tage verfügbar“.","plan"),
+ B("Neues iPhone oder App neu installiert","Ältere Chats kommen aus dem iPhone-Backup, die letzten 30 Tage zusätzlich vom Server. Ohne Backup nur 30 Tage.","plan",[
+  B("Wechsel auf TestFlight","Server löscht bis dahin nichts, also geht beim Wechsel nichts verloren.","ok"),
+ ]),
+ B("Neues Gruppenmitglied","Sieht höchstens die letzten 30 Tage (was noch auf dem Server liegt).","plan"),
+ B("Nachricht wird gelöscht","„Für mich löschen“ nur lokal. „Für alle löschen“ braucht eine Markierung statt Entfernen, sonst bliebe die Nachricht auf den Geräten.","gap"),
+]],
+["Reisefoto aufnehmen oder hinzufügen (iPhone)",[
+ B("WLAN, kein Stromsparmodus","Sofort hoch, sofort für alle in der Reise sichtbar.","ok"),
+ B("Nur mobile Daten","Abhängig von der Einstellung.","neu",[
+  B("Noch nie gefragt","Einmal die Abfrage „Fotos über mobile Daten hochladen?“; bis zur Antwort wartet das Foto auf dem iPhone.","neu"),
+  B("„Auch mobile Daten“","Sofort hoch.","neu"),
+  B("„Nur über WLAN“ (Standard)","Wartet; Meldung „1 Foto wartet auf WLAN“.","neu"),
+ ]),
+ B("Kein Internet","Wartet auf dem iPhone, geht automatisch hoch, sobald es passt.","neu"),
+ B("Stromsparmodus oder „Wenig Daten“","Pausiert; „Jetzt hochladen“ in Offline und Speicher geht trotzdem.","neu"),
+ B("Netz bricht beim Hochladen ab","Hochgeladene bleiben, der Rest wartet auf dem iPhone.","neu"),
+ B("App wird geschlossen","Fotos bleiben im Ordner und gehen beim nächsten Öffnen hoch; im Hintergrund nur etwa 30 Sekunden. Echtes Hochladen im Hintergrund (iOS-Hintergrundaufgabe) fehlt noch.","gap"),
+ B("iPhone geht verloren, bevor hochgeladen","Foto steckt nur im iPhone-Backup. Für Kamerafotos aus der App zusätzlich „in der Mediathek sichern“ anbieten.","gap"),
+ B("Hochladen klappt dauerhaft nicht","Nach 5 Fehlversuchen „Fotos verwerfen“ in Offline und Speicher (z. B. Reise gelöscht).","neu"),
+ B("Anderes Konto angemeldet","Fotos warten, bis die Person wieder angemeldet ist.","neu"),
+ B("Web-App","Lädt sofort hoch (kein Offline).","ok"),
+]],
+["Reise und Fotos ansehen",[
+ B("Internet da","iPhone große Fassung, Web mittlere, Listen Vorschau (sobald die drei Größen gebaut sind).","plan"),
+ B("Kein Internet","App startet mit Offline-Karten; Reisen aus dem Gerätespeicher; Fotos, die schon einmal angesehen wurden.","ok"),
+ B("Eigene, noch wartende Fotos","Erscheinen in der Reise erst nach dem Hochladen; ein Fotospot steht sofort da.","neu"),
+]],
+];
+const chipT={ok:"läuft",neu:"gebaut, Test folgt",plan:"geplant",gap:"Lücke"};
+const node=n=>'<li><span class="l"><b>'+n.k+'</b><span class="chip c-'+n.st+'">'+chipT[n.st]+'</span></span><span class="l" style="color:var(--soft)">'+n.l+'</span>'+(n.kids.length?'<ul>'+n.kids.map(node).join('')+'</ul>':'')+'</li>';
+document.getElementById('baum').innerHTML=baum.map(([t,k])=>'<details class="tree" open><summary>'+t+'</summary><ul>'+k.map(node).join('')+'</ul></details>').join('');
 const zeit=[
 ["now","1","Jetzt","Lokale Chats, Chat-Fotos und wartende Reisefotos liegen in „Application Support“ und landen im normalen iPhone-iCloud-Backup. Nichts wird auf dem Server gelöscht."],
 ["later","2","Wechsel auf TestFlight","Die App kommt aus TestFlight; dabei kann eine Neuinstallation nötig sein."],
