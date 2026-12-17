@@ -14278,6 +14278,49 @@ await test("Filterbereich oben: × sieht aus wie das × der anderen Bereiche (Gr
     await fbZu();
   }
 });
+await test("Entdecken-Menü von oben (Entwurf A1): Inspiration als Kapsel immer oben mittig (jeder Reiter, auch bei Suche), nicht mehr als Kachel; „Beiträge von“ als runde Knöpfe; Liste unverändert", async () => {
+  await seed();
+  await rp(`S.trips.t_alt = newTripObj({id:"t_alt", name:"Altreise", start:"2020-05-01", end:"2020-05-05"}); dcScope = S.cur; dcSrc = "all"; true`);
+  await click("#tbDisc"); await page.waitForTimeout(600);
+  await fbAuf("dc");
+  const lage = () => page.evaluate(() => { const p = document.getElementById("fbPanel"), i = p.querySelector(".fb-insp"), q = p.querySelector(".fb-sr"), tb = p.querySelector(".fb-tabs"), tl = p.querySelector(".fb-tiles");
+    if(!i) return null; const r = i.getBoundingClientRect(), b = i.querySelector("b").getBoundingClientRect(), sp = i.querySelector("span").getBoundingClientRect(), c = getComputedStyle(i);
+    return {on:i.classList.contains("on"), pressed:i.getAttribute("aria-pressed"), unterSuche:r.top >= q.getBoundingClientRect().bottom, ueberReitern:tb.hidden || r.bottom <= tb.getBoundingClientRect().top, ueberKacheln:r.bottom <= tl.getBoundingClientRect().top,
+      mitte:Math.round((b.left + sp.right)/2 - (r.left + r.right)/2), breit:Math.round(r.width), pw:p.clientWidth, h:Math.round(r.height), rad:parseFloat(c.borderTopLeftRadius), bg:c.backgroundColor, txt:i.textContent.trim(), ck:!!i.querySelector(".fb-ick"),
+      kachel:[...p.querySelectorAll(".fb-tile b")].map(e => e.textContent), passt:i.scrollWidth <= i.clientWidth + 1}; });
+  let L = await lage();
+  ok(L && L.unterSuche && L.ueberReitern && L.ueberKacheln && Math.abs(L.mitte) <= 14 && L.breit >= L.pw - 34 && L.h===48 && L.rad >= 24 && L.passt, "Kapsel nicht oben mittig über die Breite: "+JSON.stringify(L));
+  ok(/Inspiration/.test(L.txt) && /aus aller Welt/.test(L.txt) && !L.on && L.pressed==="false" && !L.ck && !L.kachel.includes("Inspiration") && L.kachel.includes("Testreise"), "Kapsel-Zustand oder Kacheln falsch (Reise gewählt): "+JSON.stringify(L));
+  const grau = L.bg;
+  // in jedem Reiter und bei der Suche sichtbar
+  for(const k of ["z", "past", "obs", "now"]){ await click('#fbPanel [data-act=fbtab][data-k="'+k+'"]'); await page.waitForTimeout(80); L = await lage(); ok(L && L.ueberKacheln && !L.kachel.includes("Inspiration"), "Reiter "+k+": Kapsel fehlt oder Inspiration ist Kachel: "+JSON.stringify(L)); }
+  await page.locator("#fbPanel .fb-qi").fill("alt"); await page.waitForTimeout(120);
+  L = await lage(); ok(L && L.kachel.join()==="Altreise", "Bei Suche fehlt die Kapsel oder der Treffer: "+JSON.stringify(L));
+  await page.locator("#fbPanel .fb-qi").fill(""); await page.waitForTimeout(120);
+  // Antippen wählt Inspiration sofort, Bereich bleibt offen, Kapsel blau mit Haken
+  await tapS("#fbPanel .fb-insp"); await page.waitForTimeout(250);
+  L = await lage();
+  ok(await rp(`dcScope==="all"`) && await visible("#fbPanel") && L.on && L.pressed==="true" && L.ck && L.bg!==grau && await page.locator("#fbPanel .fb-tile.on").count()===0, "Inspiration wird nicht gewählt: "+JSON.stringify(L));
+  ok((await page.locator("#dcView .fb-grip").innerText()).trim()==="Inspiration", "Griff zeigt nicht Inspiration");
+  await shot("entdecken-menue-a1-inspiration");
+  // Beiträge von: drei runde Knöpfe mit Symbol und Text darunter, gewählt blau gefüllt
+  const Q = await page.evaluate(() => { const p = document.getElementById("fbPanel"), B = [...p.querySelectorAll(".fb-src .fb-sb")];
+    return {dh:p.querySelector(".fb-dh").textContent, seg:p.querySelectorAll(".fb-seg").length, n:B.length, k:B.map(b => { const k = b.querySelector(".k"), r = k.getBoundingClientRect(), l = b.querySelector(".l").getBoundingClientRect(), c = getComputedStyle(k);
+      return {w:Math.round(r.width), h:Math.round(r.height), rund:parseFloat(c.borderTopLeftRadius) >= r.width/2, svg:!!k.querySelector("svg"), drunter:l.top >= r.bottom, bg:c.backgroundColor, on:b.classList.contains("on"), ck:b.getAttribute("aria-checked")}; })}; });
+  ok(Q.dh==="Beiträge von" && Q.seg===0 && Q.n===3 && Q.k.every(x => x.w===52 && x.h===52 && x.rund && x.svg && x.drunter), "Beiträge von nicht als runde Knöpfe: "+JSON.stringify(Q));
+  ok(Q.k[0].on && Q.k[0].ck==="true" && !Q.k[1].on && Q.k[0].bg!==Q.k[1].bg && Q.k[1].bg===Q.k[2].bg, "Gewählter Knopf nicht hervorgehoben: "+JSON.stringify(Q));
+  await tapS('#fbPanel [data-act=dcsrc][data-v="friends"]'); await page.waitForTimeout(250);
+  ok(await rp(`dcSrc==="friends"`) && await page.locator("#fbPanel .fb-sb.on[data-v=friends]").count()===1 && await visible("#fbPanel"), "Freunde wird nicht sofort gewählt");
+  // Reise antippen: Kapsel wieder grau
+  await rp(`dcSrc = "all"; true`); await tapS("#fbPanel .fb-tile"); await page.waitForTimeout(250);
+  L = await lage(); ok(!L.on && !L.ck && L.bg===grau && await rp(`dcScope!=="all"`), "Kapsel bleibt gewählt, obwohl eine Reise gewählt ist: "+JSON.stringify(L));
+  await fbZu();
+  // Liste: keine Kapsel, Darstellung als Umschalter wie bisher
+  await click("#tbList"); await page.waitForTimeout(500); await fbAuf("ls");
+  const LS = await page.evaluate(() => { const p = document.getElementById("fbPanel"); return {insp:p.querySelectorAll(".fb-insp").length, src:p.querySelectorAll(".fb-src").length, dh:p.querySelector(".fb-dh").textContent, seg:p.querySelectorAll(".fb-seg").length}; });
+  ok(LS.insp===0 && LS.src===0 && LS.dh==="Darstellung" && LS.seg===1, "Liste hat sich geändert: "+JSON.stringify(LS));
+  await fbZu();
+});
 await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur feiner Griff, Tippen klappt Bereich von oben auf (Suche, Reiter, Kacheln, Knöpfe, Darstellung), wegwischen nach oben", async () => {
   await seed();
   await click("#tbList"); await page.waitForTimeout(600);
@@ -14323,8 +14366,8 @@ await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur fe
   await click("#tbDisc"); await page.waitForTimeout(800);
   ok((await page.locator("#dcView .fb-grip").innerText()).trim()==="Testreise" && await page.locator("#dcView .dc-src, #dcView .dc-cat, #dcView .dc-tgt").count()===0, "Entdecken: Griff fehlt oder alte Kapseln");
   await fbAuf("dc");
-  const D = await page.evaluate(() => { const p = document.getElementById("fbPanel"); return {first:(p.querySelector(".fb-tile b")||{}).textContent, seg:[...p.querySelectorAll("[data-act=dcsrc]")].map(b => b.textContent).join("|")}; });
-  ok(D.first==="Inspiration" && D.seg==="Alle|Freunde|Abos", "Entdecken-Bereich falsch: "+JSON.stringify(D));
+  const D = await page.evaluate(() => { const p = document.getElementById("fbPanel"); return {insp:(p.querySelector(".fb-insp b")||{}).textContent, first:(p.querySelector(".fb-tile b")||{}).textContent, seg:[...p.querySelectorAll("[data-act=dcsrc]")].map(b => b.textContent).join("|")}; });
+  ok(D.insp==="Inspiration" && D.first==="Testreise" && D.seg==="Alle|Freunde|Abos", "Entdecken-Bereich falsch: "+JSON.stringify(D));
   await shot("filterbereich-entdecken-auf");
   // Seitenwechsel schließt den Bereich ohne Rest
   await rp(`openLsPage(); true`); ok(await rp(`$("fbPanel").hidden && $("fbDim").hidden`), "Bereich bleibt beim Seitenwechsel offen");

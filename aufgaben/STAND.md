@@ -1,11 +1,10 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1144** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1145** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
-## Wartet auf deine Entscheidung (2)
+## Wartet auf deine Entscheidung (1)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
-- [Entdecken-Menü von oben neu gestalten](wartet-auf-dich/2026-12-17-entdecken-menue-oben.md) – Entwurf A, B oder C für das Menü von oben in Entdecken · Vorschläge in Projektdateien entdecken-menue-oben/uebersicht.png · Thread: Entdecken-Menü von oben neu gestalten
 
 ## Zu testen am iPhone (64)
 
@@ -74,11 +73,12 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-Profil, Fotos, Entdecken und Stories angleichen](zu-testen/2026-12-16-iphone-profil-fotos.md) – iPhone-App (Xcode-Bau) · Einstellungen › Unterseiten und Zurück (kein doppeltes Zurück), Mitteilungen (Abschnitte, Alle gelesen/entfernen, Kommentar öffnet Ort/Foto, je Art an/aus, Hinweis oben), Erscheinungsbild Hell/Dunkel, Entdecken „Wo“ mit Ziele/Vergangen/Beobachtet, Foto-Ansicht Hintergrund, Anmeldung/Konto erstellen, fremdes Profil › Nachricht, eigene Story unten · Stand dd7b31df
 - [Push- und Fotozugriff in der iPhone-App abfragen](zu-testen/2026-12-16-push-und-fotozugriff.md) – Chat öffnen → iOS fragt nach Mitteilungen; Ort › „Fotos hinzufügen“ → iOS fragt nach Fotozugriff, danach Auswahl; Einstellungen › Mitteilungen bzw. App und Karte › Gerätezugriff zeigen Stand und Knopf · iPhone-App (Zweig iphone/zugriff)
 
-## In Arbeit (4)
+## In Arbeit (5)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
+- [Entdecken-Menü von oben neu gestalten](in-arbeit/2026-12-17-entdecken-menue-oben.md) – entschieden: 17.12.2026 – Entwurf A (Insel und runde Knöpfe), aber anderer Inspirationsbalken · Thread: Entdecken-Menü von oben neu gestalten
 - [iPhone-App hängt und lädt nicht mehr beheben](in-arbeit/2026-12-17-iphone-app-haengt.md) · Thread: iPhone-App hängt und lädt nicht mehr beheben
 
 ## Als Nächstes (0, in dieser Reihenfolge)

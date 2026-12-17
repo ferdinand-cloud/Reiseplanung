@@ -1,8 +1,10 @@
 /* ===== Filterbereich oben in Liste und Entdecken (Punkt 4, Ferdinand 09.12.2026) =====
    Eingeklappt (Entwurf E): nur ein feiner Griff mit dem Reisenamen in kleiner Schrift.
    Aufgeklappt (Entwurf O3 „Kompakt mit Kacheln“): Bereich von oben – Suchfeld + ×, Reiter Aktuell · Ziele · Vergangen · Beobachtet,
-   Reisen als waagerechte Fotokacheln (Liste: + Stöbern, Entdecken: Inspiration zuerst), die vier Knöpfe wie im Reise-Menü der Karte
+   Reisen als waagerechte Fotokacheln (Liste: + Stöbern), die vier Knöpfe wie im Reise-Menü der Karte
    (Planer · Einstellungen · Reisechat · Ankündigen) und darunter die Darstellung. Auswahl wirkt sofort, kein „Fertig“.
+   Entdecken (Ferdinand 17.12.2026, Entwurf A + Kapsel A1): „Inspiration · aus aller Welt“ steht als Kapsel immer oben unter der Suche
+   (nicht mehr als Kachel unter „Aktuell“); statt „Darstellung“ heißt es „Beiträge von“ mit drei runden Knöpfen Alle · Freunde · Abos.
    Bewegung: BEWEGUNG.md Block 2 Nr. 8 (von oben, 1050 px/s, Apple-Kurve, nach oben wegwischen). */
 var FBR = {ctx:"", tab:"", q:"", busy:0};
 var FBV = 1050, FBEASE = upEase(0);   // Feder wie Apple Karten (10.12.2026)
@@ -26,15 +28,20 @@ function fbTile(ctx, id, k, cur){
     (cov ? "<img data-ph=\""+cov+"\" alt=\"\">" : "<span class=\"fb-ti\" aria-hidden=\"true\">"+(zz ? ZBM : k==="obs" ? ic("eye") : "<i>"+esc(tripInitials(x.name||"Reise"))+"</i>")+"</span>")+
     "<span class=\"fb-tn\"><b>"+esc(x.name || (zz ? "Ziel" : "Reise"))+"</b><small>"+esc(sub)+"</small></span>"+(on ? "<i class=\"fb-ck\" aria-hidden=\"true\">"+ic("ok")+"</i>" : "")+"</button>"; }
 function fbSpecial(ctx, cur){
-  if(ctx==="dc"){ var on = cur==="all"; return "<button type=\"button\" class=\"fb-tile fb-sp"+(on ? " on" : "")+"\" data-act=\"dcscopeset\" data-v=\"all\" aria-current=\""+on+"\"><span class=\"fb-ti\" aria-hidden=\"true\">"+ic("globe")+"</span><span class=\"fb-tn\"><b>Inspiration</b><small>aus aller Welt</small></span>"+(on ? "<i class=\"fb-ck\" aria-hidden=\"true\">"+ic("ok")+"</i>" : "")+"</button>"; }
   var b = zsOn()===BRW; return "<button type=\"button\" class=\"fb-tile fb-sp"+(b ? " on" : "")+"\" data-act=\"brw\" aria-current=\""+b+"\"><span class=\"fb-ti\" aria-hidden=\"true\">"+ic("globe")+"</span><span class=\"fb-tn\"><b>Stöbern</b><small>ohne Reise</small></span>"+(b ? "<i class=\"fb-ck\" aria-hidden=\"true\">"+ic("ok")+"</i>" : "")+"</button>"; }
+// Entdecken: Inspiration als Kapsel, immer sichtbar (auch bei Suche und in jedem Reiter); gewählt = blau gefüllt mit Haken
+function fbInspHTML(){ var on = fbCur("dc")==="all";
+  return "<button type=\"button\" class=\"fb-insp"+(on ? " on" : "")+"\" data-act=\"dcscopeset\" data-v=\"all\" aria-pressed=\""+on+"\" aria-label=\"Inspiration, aus aller Welt\">"+ic("compass")+"<b>Inspiration</b><span>· aus aller Welt</span>"+(on ? "<i class=\"fb-ick\" aria-hidden=\"true\">"+ic("ok")+"</i>" : "")+"</button>"; }
+// Entdecken: Quelle der Beiträge als runde Knöpfe mit Text darunter (wie die Knöpfe der Reise)
+function fbSrcHTML(){ var X = [["all", "Alle", "globe"], ["friends", "Freunde", "friends"], ["abos", "Abos", "abo"]];
+  return "<div class=\"fb-src\" role=\"radiogroup\" aria-label=\"Beiträge von\">"+X.map(function(x){ var on = x[0]===dcSrc;
+    return "<button type=\"button\" role=\"radio\" class=\"fb-sb"+(on ? " on" : "")+"\" data-act=\"dcsrc\" data-v=\""+x[0]+"\" aria-checked=\""+on+"\"><span class=\"k\" aria-hidden=\"true\">"+ic(x[2])+"</span><span class=\"l\">"+x[1]+"</span></button>"; }).join("")+"</div>"; }
 function fbTilesHTML(ctx){
   var cur = fbCur(ctx), L = fbLists(ctx), q = FBR.q.trim().toLowerCase(), h = "";
   if(q){ var seen = {};
     ["now", "z", "past", "obs"].forEach(function(k){ (L[k]||[]).forEach(function(id){ if(seen[id] || !S.trips[id] || tmFrn(id, k).indexOf(q) < 0) return; seen[id] = 1; h += fbTile(ctx, id, k, cur); }); });
     return h || "<p class=\"fb-none\">Nichts gefunden</p>"; }
   var ids = L[FBR.tab] || [];
-  if(ctx==="dc" && FBR.tab==="now") h += fbSpecial(ctx, cur);
   h += ids.map(function(id){ return fbTile(ctx, id, FBR.tab, cur); }).join("");
   if(ctx!=="dc" && FBR.tab==="now" && k2()) h += fbSpecial(ctx, cur);
   return h || "<p class=\"fb-none\">"+(FBR.tab==="z" ? "Noch keine Ziele" : FBR.tab==="past" ? "Noch keine vergangenen Reisen" : FBR.tab==="obs" ? "Du beobachtest keine Reise" : "Keine aktuelle oder geplante Reise")+"</p>"; }
@@ -42,9 +49,9 @@ function fbSeg(act, items, val){ return "<div class=\"fb-seg\" role=\"radiogroup
   return "<button type=\"button\" role=\"radio\" data-act=\""+act+"\" data-v=\""+x[0]+"\" aria-checked=\""+on+"\""+(on ? " class=\"on\"" : "")+">"+x[1]+"</button>"; }).join("")+"</div>"; }
 function fbChip(act, v, lbl, on, ico){ return "<button type=\"button\" class=\"fb-chip"+(on ? " on" : "")+"\" data-act=\""+act+"\" data-v=\""+v+"\" aria-pressed=\""+on+"\">"+(ico||"")+"<span>"+lbl+"</span></button>"; }
 function fbViewHTML(ctx){
-  var h = "<p class=\"fb-dh\">Darstellung</p>";
+  var h = "<p class=\"fb-dh\">"+(ctx==="dc" ? "Beiträge von" : "Darstellung")+"</p>";
   if(ctx==="dc"){
-    h += fbSeg("dcsrc", [["all", "Alle"], ["friends", "Freunde"], ["abos", "Abos"]], dcSrc);
+    h += fbSrcHTML();
     var sel = dcCatSel(), all = acct.user ? dcList(true) : [], cc = {}; all.forEach(function(r){ var k = CATNAME[r.c] ? r.c : "sight"; cc[k] = 1; });
     var cs = CATS.filter(function(c){ return cc[c[0]] || dcCat[c[0]]; });
     if(cs.length) h += "<div class=\"fb-chips fb-cats\">"+fbChip("dccat", "", "Alle", !sel.length)+cs.map(function(c){ return fbChip("dccat", c[0], esc(c[1]), !!dcCat[c[0]], icon(c[0])); }).join("")+"</div>";
@@ -64,7 +71,7 @@ function fbHTML(ctx){
   var SQ = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"5.5\"/><path d=\"m13 13 4 4\"/></svg>";
   var acts = fbActsHTML(ctx);
   return "<div class=\"fb-in\"><div class=\"fb-sr\"><label class=\"fb-q\">"+SQ+"<input type=\"search\" class=\"fb-qi\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(FBR.q)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
-    "<button type=\"button\" class=\"fb-x\" data-act=\"fbclose\" aria-label=\"Schließen\">"+SHX+"</button></div>"+
+    "<button type=\"button\" class=\"fb-x\" data-act=\"fbclose\" aria-label=\"Schließen\">"+SHX+"</button></div>"+(ctx==="dc" ? fbInspHTML() : "")+
     "<div class=\"fb-tabs\" role=\"tablist\""+(FBR.q.trim() ? " hidden" : "")+">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"fbtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===FBR.tab)+"\">"+x[1]+"<small>"+(L[x[0]]||[]).length+"</small></button>"; }).join("")+"</div>"+
     "<div class=\"fb-tiles\">"+fbTilesHTML(ctx)+"</div>"+(acts ? acts : "")+"<div class=\"fb-sep\" aria-hidden=\"true\"></div><div class=\"fb-view\">"+fbViewHTML(ctx)+"</div>"+
     "<i class=\"fb-pull\" aria-hidden=\"true\"></i></div>"; }
