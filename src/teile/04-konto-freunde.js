@@ -1070,10 +1070,27 @@ function invCheck(){
 /* ---------- Mitverfolgen per Link (nur mit Konto): Besitzer teilt …/?reise=<Schlüssel>; wer ihn angemeldet öffnet, fragt an;
    der Besitzer bestätigt jede Person, erst dann ist sie Beobachter. vlinks/{Schlüssel} = {trip, owner, name}, vreqs/{Reise}_{Person} = Anfrage ---------- */
 var VL = {req:[], unsub:null};
-var VLIN = (function(){ var m = /[?&]reise=([A-Za-z0-9]{8,40})/.exec(location.search), v = "";
-  if(m){ v = m[1]; lsSet("rp-vlink", v); try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])reise=[^&#]*&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){} }
+/* Link-Schlüssel (vlKey: 16 Zeichen) vs. Reise-ID im Mitteilungsziel (?reise=<ID>&ort=…, 19c obsGoUrl).
+   Fehler bis v1140: beide hießen ?reise=; dieser Teil läuft zuerst, hielt die Reise-ID für einen Schlüssel und entfernte sie aus der
+   Adresse → Tipp auf eine Beobachter-Mitteilung bei geschlossener App öffnete die Reise nicht, nach der Anmeldung „Dieser Link gilt
+   nicht mehr“. Neue Links: ?folgen=<Schlüssel>; alte ?reise=-Links nur, wenn genau ein Schlüssel (16 Zeichen, Alphabet von vlKey). */
+var VLRE = /^[a-km-np-z2-9]{16}$/;
+function vlFromUrl(q){ var m = /[?&]folgen=([A-Za-z0-9]{8,40})/.exec(q || ""); if(m) return {k:m[1], p:"folgen"};
+  m = /[?&]reise=([^&#]*)/.exec(q || ""); return m && VLRE.test(m[1]) ? {k:m[1], p:"reise"} : null; }
+/* Anmeldeseite zeigt beim Link, wer zu welcher Reise einlädt (Ferdinand 16.12.2026). Name und Reise stehen nur als Anzeige im Link
+   (vlinks ist ohne Anmeldung nicht lesbar); nach der Anmeldung zählt allein der Schlüssel, die Rückfrage nennt den echten Besitzer. */
+function vlPar(q, k){ var m = new RegExp("[?&]"+k+"=([^&#]*)").exec(q || ""); if(!m) return ""; try { return decodeURIComponent(m[1].replace(/\+/g, " ")).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60); } catch(e){ return ""; } }
+var VLINF = null;
+var VLIN = (function(){ var q = location.search, f = vlFromUrl(q), v = "";
+  if(f){ v = f.k; lsSet("rp-vlink", v); VLINF = {von:vlPar(q, "von"), n:vlPar(q, "n")}; lsSet("rp-vlinf", JSON.stringify(VLINF));
+    try { var r = location.search; [f.p, "von", "n"].forEach(function(p){ r = r.replace(new RegExp("([?&])"+p+"=[^&#]*&?"), "$1"); }); history.replaceState(null, "", location.pathname+r.replace(/[?&]$/, "")+location.hash); } catch(e){} }
+  else { try { VLINF = lsGet("rp-vlink") ? JSON.parse(lsGet("rp-vlinf") || "null") : null; } catch(e){ VLINF = null; } }
   return v || lsGet("rp-vlink") || ""; })();
-function vlUrl(k){ return location.origin+location.pathname+"?reise="+encodeURIComponent(k); }
+function vlUrl(k, von, n){ var c = function(x){ return encodeURIComponent(String(x || "").replace(/^@/, "").slice(0, 60)); };
+  return location.origin+location.pathname+"?folgen="+encodeURIComponent(k)+(von ? "&von="+c(von) : "")+(n ? "&n="+c(n) : ""); }
+/* Satz für die Anmeldeseite, solange ein Link wartet */
+function vlGateHint(){ if(!VLIN || !VLINF || (!VLINF.von && !VLINF.n)) return "";
+  return "<b>"+esc(VLINF.von || "Jemand")+"</b> lädt dich ein, "+(VLINF.n ? "„"+esc(VLINF.n)+"“" : "eine Reise")+" mitzuverfolgen. Melde dich an oder erstelle ein Konto."; }
 function vlKey(){ var a = new Uint8Array(16), o = ""; (window.crypto || window.msCrypto).getRandomValues(a); for(var i=0;i<a.length;i++) o += "abcdefghijkmnpqrstuvwxyz23456789".charAt(a[i] % 32); return o; }
 function vlFV(){ return window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue; }
 function vlBlock(id, m){
@@ -1098,7 +1115,7 @@ function vlSet(id, on){
       function(e){ toast("Link konnte nicht geändert werden"+(e && e.message ? ": "+e.message : ""), false); });
 }
 function vlShare(id){ var m = META[id], t = S.trips[id]; if(!m || !m.vlink) return;
-  var u = vlUrl(m.vlink), txt = "Verfolge meine Reise „"+(t && t.name || "Reise")+"“ in Yovamo.";
+  var u = vlUrl(m.vlink, (PROF && PROF.name) || "", t && t.name || ""), txt = "Verfolge meine Reise „"+(t && t.name || "Reise")+"“ in Yovamo.";
   if(navigator.share) navigator.share({title:"Yovamo", text:txt, url:u}).catch(function(){});
   else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Link kopiert", false); }, function(){ toast(u, false); });
   else toast(u, false); }
@@ -1122,7 +1139,7 @@ function vlAnswer(rid, yes){
 /* Empfänger: nach der Anmeldung einmal fragen */
 function vlCheck(){
   var k = VLIN; if(!k || !acct.user || !fbDb) return;
-  VLIN = ""; try { localStorage.removeItem("rp-vlink"); } catch(e){}
+  VLIN = ""; VLINF = null; try { localStorage.removeItem("rp-vlink"); localStorage.removeItem("rp-vlinf"); } catch(e){}
   fbDb.collection("vlinks").doc(k).get().then(function(d){
     var v = d.exists && d.data(); if(!v || !v.trip){ toast("Dieser Link gilt nicht mehr – frag nach einem neuen", false); return; }
     if(v.owner===acct.user.uid) return;

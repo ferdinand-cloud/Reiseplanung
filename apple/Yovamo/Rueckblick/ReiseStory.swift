@@ -27,6 +27,8 @@ struct ReiseStory: View {
 
     private var folien: [ReiseRueckblick.Folie] { rb.folien }
     private var reise: Reise { rb.reise }
+    /// „lenas“ für Beobachter (Web trsWhose, 16.12.2026)
+    private var wessen: String? { Mitverfolgen.wessen(ProfilLader.shared.name(rb.besitzer)) }
     private var folie: ReiseRueckblick.Folie? { folien.indices.contains(index) ? folien[index] : nil }
 
     var body: some View {
@@ -233,7 +235,7 @@ struct ReiseStory: View {
             ZStack(alignment: .bottomLeading) {
                 hintergrund(foto)
                 VStack(alignment: .leading, spacing: 0) {
-                    kicker(beobachter ? "Die Reise" : "Eure Reise")
+                    kicker(beobachter ? (wessen.map { $0 + " Reise" } ?? "Die Reise") : "Eure Reise")
                     gross(reise.name.isEmpty ? "Reise" : reise.name, 60)
                     Text(rb.zeitraum).font(.system(size: 20, weight: .semibold))
                     if !mitreisende.isEmpty { Text("mit " + mitreisende.joined(separator: ", ")).font(.system(size: 15)).foregroundStyle(.white.opacity(0.72)).padding(.top, 6) }
@@ -272,7 +274,7 @@ struct ReiseStory: View {
                 RouteSkizze(jeTag: rb.routeJeTag)
                     .padding(.horizontal, 18).padding(.top, 90).padding(.bottom, 170)
                 VStack(alignment: .leading, spacing: 0) {
-                    kicker(beobachter ? "Die Route" : "Eure Route")
+                    kicker(beobachter ? (wessen.map { $0 + " Route" } ?? "Die Route") : "Eure Route")
                     Text("\(tage == 1 ? "1 Tag" : "\(tage) Tage"), \(z.orte == 1 ? "1 Ort" : "\(z.orte) Orte")")
                         .font(.system(size: 24, weight: .semibold)).padding(.top, 10)
                     let fl = reise.fluege.filter { $0.von != nil && $0.nach != nil }
@@ -329,7 +331,7 @@ struct ReiseStory: View {
             ZStack(alignment: .topLeading) {
                 hintergrund(nil, licht: .gold)
                 VStack(alignment: .leading, spacing: 8) {
-                    kicker(beobachter ? "Lieblingsorte" : "Eure Lieblingsorte", Color(hex: 0xFFD60A)).padding(.bottom, 12)
+                    kicker(beobachter ? (wessen.map { $0 + " Lieblingsorte" } ?? "Lieblingsorte") : "Eure Lieblingsorte", Color(hex: 0xFFD60A)).padding(.bottom, 12)
                     ForEach(Array(rb.lieblinge.prefix(5)), id: \.ort.id) { l in
                         RueckblickLieblingZeile(reiseId: reise.id, ort: l.ort, stufe: l.stufe, foto: reise.fotos(l.ort.id).first)
                     }

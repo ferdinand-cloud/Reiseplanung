@@ -23,6 +23,7 @@ struct ReiseEinstellungen: View {
     @State private var alleFragen = false
     @State private var titelbildOffen = false
     @State private var loeschenFrage = false
+    @State private var anfragen = MitverfolgenAnfragen.shared
     private var istBesitzer: Bool { modell.map { !$0.ich.isEmpty && $0.personen.besitzer == $0.ich } ?? false }
     private var nachgetragen: Bool { reise.roh["nach"]?.istWahr == true }
     private var frei: String { reise.roh["frei"]?.text ?? "p" }
@@ -84,6 +85,19 @@ struct ReiseEinstellungen: View {
                 } label: {
                     zeile("eye", "Beobachter",
                           personen.beobachter.isEmpty && einladungenBeob.isEmpty ? "Noch niemand" : anzahl(personen.beobachter.count, einladungenBeob.count))
+                }
+            }
+            // Web: Abschnitt „Teilen“ nur für den Besitzer (isOwnerOf), Seite „Link zum Mitverfolgen“ (16.12.2026)
+            if !beobachter && istBesitzer && !nachgetragen {
+                Section("Teilen") {
+                    NavigationLink {
+                        MitverfolgenSeite(reise: reise.id, name: reise.name)
+                            .environment(modell)
+                    } label: {
+                        zeile("square.and.arrow.up", "Link zum Mitverfolgen",
+                              Mitverfolgen.zustand(an: !(modell?.personen.vlink ?? "").isEmpty, anfragen: anfragen.fuer(reise.id).count))
+                    }
+                    .accessibilityIdentifier("einstellungen.mitverfolgen")
                 }
             }
             if nachgetragen && kannNamen {
@@ -153,7 +167,7 @@ struct ReiseEinstellungen: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .onAppear { name = reise.name }
+        .onAppear { name = reise.name; if !beobachter { anfragen.starten() } }
         .onChange(of: reise.name) { _, n in if !nameFokus { name = n } }
         .sheet(isPresented: $zeitraumOffen) {
             ZeitraumBlatt(start: reise.start, ende: reise.ende,
@@ -296,6 +310,7 @@ struct PersonenListe: View {
                 Section {
                     sicht("Zuletzt aktiv", "akt", r)
                     sicht("Ort von heute", "ort", r)
+                    sicht("Abends erinnern", "erin", r, "Um 19 Uhr Ortszeit, wenn Beobachter heute noch nichts sehen")
                 } footer: {
                     Text("Private Orte und Fotos sehen Beobachter nie. Mitreisende sehen immer den ganzen Plan.")
                 }
@@ -371,10 +386,15 @@ struct PersonenListe: View {
         .accessibilityAddTraits(an ? .isSelected : [])
     }
 
-    private func sicht(_ titel: String, _ k: String, _ r: Reise) -> some View {
-        Toggle(titel, isOn: Binding(get: { r.beobachterSieht(k) }, set: { neu in
+    private func sicht(_ titel: String, _ k: String, _ r: Reise, _ unter: String? = nil) -> some View {
+        Toggle(isOn: Binding(get: { r.beobachterSieht(k) }, set: { neu in
             reiseAendern(.beobachterSicht(schluessel: k, wert: .wahr(neu)), modell, frage: $frage, meldung: $meldung)
-        }))
+        })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(titel)
+                if let unter { Text(unter).font(.system(size: 13)).foregroundStyle(Farbe.leise) }
+            }
+        }
         .tint(Farbe.akzent)
         .disabled(!schreibt)
     }

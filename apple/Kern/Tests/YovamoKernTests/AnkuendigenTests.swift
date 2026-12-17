@@ -39,6 +39,24 @@ struct AnkuendigenTests {
         #expect(a.roh["id"] == nil)
     }
 
+    /// Weiterleiten (Ferdinand 16.12.2026, Regeln 23): Schalter fw, Kopie für Freunde mit via, nur eine Stufe
+    @Test func weiterleitenWieAnFwDoc() {
+        var a = Ankuendigung(id: "an1", felder: ["at": .zahl(5)])
+        #expect(a.teilen)
+        #expect(a.kopie(ich: "ich", name: "F")["fw"] == nil)
+        a.teilen = false
+        #expect(a.kopie(ich: "ich", name: "F")["fw"] == .wahr(false))
+        let x = FremdeAnkuendigung(schluessel: "r_an1", felder: ["by": .text("r"), "byn": .text("Rita"), "pid": .text("an1"), "z": .text("Lissabon"),
+                                                                "o": .liste([]), "from": .text(""), "to": .text(""), "msg": .text("Tipps?"), "until": .text(""), "at": .zahl(5)])
+        #expect(x.teilbar && x.ueber.isEmpty)
+        let k = x.weiterleitKopie(ich: "ich", name: "Ferdinand")
+        #expect(Set(k.keys) == ["by", "byn", "pid", "z", "o", "from", "to", "msg", "until", "at", "via", "vian", "fw"])
+        #expect(k["via"]?.text == "ich" && k["fw"] == .wahr(false) && k["by"]?.text == "r")
+        let y = FremdeAnkuendigung(schluessel: "r_an1", felder: k)
+        #expect(!y.teilbar && y.ueber == "ich" && y.ueberName == "Ferdinand")
+        #expect(!FremdeAnkuendigung(schluessel: "r_an2", felder: ["fw": .wahr(false)]).teilbar)
+    }
+
     @Test func empfaengerWieAnRcp() {
         let fr = ["a", "b", "c"]
         let g = ["g1": ["b", "z"]]

@@ -50,6 +50,9 @@ chat-verlauf
 chat-gruppe
 chat-info
 chat-info-gruppe
+chat-info-reisechat
+chat-anfragen
+chat-anfrage
 chat-neu
 chat-abstimmung-neu
 chat-reise-teilen
@@ -125,3 +128,4 @@ start-tag
 start-reise
 start-welt
 start-folge
+besucht

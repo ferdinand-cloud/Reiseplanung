@@ -44,6 +44,26 @@ function rtAdd(ps, color, w, dash, op){
   if(!co){ co = ps.map(function(q){ return [Math.round(q.lo*1e6)/1e6, Math.round(q.la*1e6)/1e6]; }); if(w===OV.rt.ride){ co = ovSmooth(co); RTSM.set(ps, co); } } // Fahrten geglättet (Anfang/Ende bleiben → Fußwege schließen an)
   RTF.push({type:"Feature", properties:{c:cssCol(color), w:w, d:dash || "", o:w===OV.rt.ride ? op*OV.rt.rideOp : op}, geometry:{type:"LineString", coordinates:co}});
 }
+/* Beobachter sehen den bisherigen Weg (Ferdinand 16.12.2026, Polarsteps-Vergleich): je Tag die erlebten Orte (abgehakt, Foto oder Bewertung)
+   in Planreihenfolge, vom Start-Hotel aus, an vergangenen Tagen zurück zum Hotel. Linie entlang der Straße (Fuß-/Autoweg), NIE Luftlinie:
+   solange ein Weg noch lädt, fehlt das Stück. Keine Zeiten, keine Verkehrsmittel-Details, keine kommenden Stopps. */
+function obsWayPts(k){
+  var D = dayByKey(k), t = T(); if(!D || !t) return [];
+  var seen = ord(k).map(P).filter(function(p){ return p && hasLoc(p) && !p.nl && p.k!=="hotel" && p.k!=="slot" && obsSeenP(t, p.id); });
+  if(!seen.length) return [];
+  var HS = hRimS(D), HT = hRim(D), out = (HS && hasLoc(HS) ? [HS] : []).concat(seen);
+  if(k < todayKey() && HT && hasLoc(HT)) out.push(HT);
+  return out;
+}
+function obsWayLeg(a, b){
+  var d = dist(a, b); if(d < 40) return [a, b];
+  if(legMode(a, b)==="walk" || d < 1500){ var w = walkPath(a, b, []); return w && w.length > 2 ? w : null; }
+  var c = carPath(a, b, []); return c && c.p ? c.p : null;
+}
+function obsWayDraw(){
+  mapDays().forEach(function(k){ var ps = obsWayPts(k), col = dayColor(k);
+    for(var i = 1; i < ps.length; i++){ var w = obsWayLeg(ps[i-1], ps[i]); if(w) rtAdd(w, col, OV.rt.walk, "", .85); } });
+}
 function rtSet(){
   var src = mapReady && map.getSource("rt"); if(!src) return;
   var k = JSON.stringify(RTF); if(k===RTKEY) return; RTKEY = k;
@@ -512,7 +532,8 @@ function drawOverlay(){
   }
   // Route des Tages: Hotel → Stopps → Hotel (Fußweg oder ÖPNV)
   var ALL = allOn(), viaSvg = ""; VIAMK = []; RTMK = []; RTF = [];
-  if(far || zs || !layers.route || isRO() || (NAV && NAV.pts)){ /* Route ausgeblendet; Beobachter sehen keine Routen; während der Navigation (auch ausgeblendet) nur deren Weg */ }
+  if(!far && !zs && layers.route && isViewer() && !(NAV && NAV.pts)) obsWayDraw(); // Beobachter: nur der schon erlebte Weg (16.12.2026)
+  if(far || zs || !layers.route || isRO() || (NAV && NAV.pts)){ /* Route ausgeblendet; eigene Ansicht ohne Routen; während der Navigation (auch ausgeblendet) nur deren Weg */ }
   else mapDays().forEach(function(cur){ // Gesamtansicht: Wege aller Tage in ihrer Tagesfarbe
     var DD = dayByKey(cur), HT = DD && hRim(DD), HS = DD && hRimS(DD), pts = routePts(cur), col = dayColor(cur);
     if(!pts.length && !dayLegs(cur).length) return; // Fahrtag ohne Stopps (Roadtrip): Fahrt A → B trotzdem zeichnen

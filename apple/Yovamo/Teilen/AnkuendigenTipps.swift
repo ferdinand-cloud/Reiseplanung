@@ -31,6 +31,8 @@ struct TippsSeite: View {
     @State private var beendenFrage = false
     @State private var meldung: String?
     @State private var chat: String?
+    /// Filter Alle/Freunde/Extern (Ferdinand 16.12.2026, Web antipf), nur wenn es externe Tipps gibt
+    @State private var filter = "a"
     private var m: AnkuendigenModell { .shared }
 
     /// Tavi im Kopf der Tipps (Web 28-tavi-bereiche.js, docs/funktionen/08 Nr. 1)
@@ -52,7 +54,7 @@ struct TippsSeite: View {
         .overlay(alignment: .topTrailing) { TaviHinweisBlase(kontext: tavi).padding(.top, 56) }
         .bereich()
         .sheet(item: $bearbeiten) { r in AnkuendigenBlatt(reise: r, bearbeiten: pid) }
-        .fullScreenCover(item: Binding(get: { chat.map(ChatZielId.init) }, set: { chat = $0?.id })) { z in ReisechatVollbild(cid: z.id) }
+        .reisechatSeite($chat)
         .confirmationDialog("Ankündigung beenden?", isPresented: $beendenFrage, titleVisibility: .visible) {
             Button("Beenden", role: .destructive) { Task { await m.beenden(pid) } }
         } message: {
@@ -62,8 +64,11 @@ struct TippsSeite: View {
 
     private func inhalt(_ x: Ankuendigung) -> some View {
         let aktiv = x.aktiv(heute: m.heute)
-        let alle = m.tipps(fuer: x.id)
+        let roh = m.tipps(fuer: x.id)
+        let nExt = roh.filter { m.extern($0) }.count
+        let alle = filter == "a" || nExt == 0 ? roh : roh.filter { m.extern($0) == (filter == "e") }
         let sichtbar = alle.filter { $0.stand != "h" }, versteckt = alle.filter { $0.stand == "h" }
+        let geteilt = m.weitergeleitet(x.id)
         let von = sichtbar.reduce(into: [String]()) { l, t in if !l.contains(t.von) { l.append(t.von) } }
         return List {
             Section {
@@ -73,6 +78,32 @@ struct TippsSeite: View {
                     }
                 } else {
                     kopf(x, aktiv: false)
+                }
+            }
+            // „Geteilt von … · N weitere Personen erreicht“ (Web anFwSumRow)
+            if !geteilt.isEmpty {
+                Section {
+                    let wer = geteilt.reduce(into: [String]()) { l, f in if !l.contains(f.via) { l.append(f.via) } }
+                    HStack(spacing: 12) {
+                        Image(systemName: "square.and.arrow.up").foregroundStyle(Farbe.leise).frame(width: 24)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Geteilt von " + wer.prefix(3).map { u in name(u, geteilt.first { $0.via == u }?.name ?? "") }.joined(separator: ", ")
+                                 + (wer.count > 3 ? " und \(wer.count - 3) weiteren" : "")).foregroundStyle(Farbe.text)
+                            Text("\(geteilt.count) weitere \(geteilt.count == 1 ? "Person" : "Personen") erreicht").font(.caption).foregroundStyle(Farbe.leise)
+                        }
+                    }
+                }
+            }
+            if nExt > 0 {
+                Section {
+                    Picker("Tipps von", selection: $filter) {
+                        Text("Alle \(roh.count)").tag("a")
+                        Text("Freunde \(roh.count - nExt)").tag("f")
+                        Text("Extern \(nExt)").tag("e")
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                 }
             }
             if sichtbar.isEmpty {
@@ -91,6 +122,12 @@ struct TippsSeite: View {
                         ProfilBild(uid: u, groesse: 22)
                         Text(name(u, l.first?.name ?? "")).font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text)
                         Text("· " + MitteilungText.vor(l.first?.um ?? 0, jetzt: Date().timeIntervalSince1970 * 1000)).font(.caption)
+                        // extern: „über @Anna“ bzw. „Extern“ (Ferdinand 16.12.2026)
+                        if let t0 = l.first, m.extern(t0) {
+                            Text(t0.ueber.isEmpty ? "Extern" : "über " + name(t0.ueber, geteilt.first { $0.via == t0.ueber }?.name ?? ""))
+                                .font(.caption2.weight(.medium)).foregroundStyle(Farbe.leise)
+                                .padding(.horizontal, 6).padding(.vertical, 2).background(Farbe.feld, in: Capsule())
+                        }
                         Spacer()
                         let n = l.filter { $0.stand.isEmpty }.count
                         if n > 0 { Text("\(n)").font(.caption2.bold()).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Farbe.akzent, in: Capsule()) }
@@ -172,10 +209,14 @@ struct TippsSeite: View {
                     Button("Ausblenden") { setzen(t, "h") }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Farbe.text)
                         .lineLimit(1).fixedSize()
                 }
-                if FreundeModell.shared.kreis.freunde.contains(t.von) {
+                // Freunde: normaler Chat; Externe: Chat als Anfrage (Ferdinand 16.12.2026, Regeln 23)
+                if !Sicherheit.shared.istBlockiert(t.von) {
                     Button {
                         ChatModell.shared.starten(uid: m.ich)
-                        chat = ChatKennung.zweier(m.ich, t.von)
+                        Task {
+                            if let cid = await m.chatAnfrage(mit: t.von, pid: t.pid, ziel: m.ankuendigung(t.pid)?.ziel ?? "") { chat = cid }
+                            else { meldung = "Schreiben geht hier gerade nicht." }
+                        }
                     } label: { Image(systemName: "bubble.left") }
                         .buttonStyle(.bordered).buttonBorderShape(.circle).tint(Farbe.text)
                         .accessibilityLabel("Im Chat antworten")
@@ -212,6 +253,9 @@ struct TippSchicken: View {
     @State private var arbeitet = false
     @State private var fehler: String?
     @State private var schreiben = false
+    @State private var weiterleitenOffen = false
+    @State private var chat: String?
+    @State private var hinweis: String?
     private var m: AnkuendigenModell { .shared }
 
     init(schluessel: String, direkt: Bool = false) {
@@ -235,6 +279,10 @@ struct TippSchicken: View {
             }
         }
         .bereich(nurHoch: schreiben)
+        .sheet(isPresented: $weiterleitenOffen) {
+            if let x = m.fremde(schluessel) { WeiterleitenBlatt(ankuendigung: x) { hinweis = $0 } }
+        }
+        .fullScreenCover(item: Binding(get: { chat.map(ChatZielId.init) }, set: { chat = $0?.id })) { z in ReisechatVollbild(cid: z.id) }
         .task {
             if let v = TeilenVorschau.tippOrte { eigene = v; return }   // Bildvergleich ohne Firebase
             guard let x = m.fremde(schluessel) else { return }
@@ -263,10 +311,34 @@ struct TippSchicken: View {
                 if !x.nachricht.isEmpty {
                     Text("„\(x.nachricht)“").font(.body).foregroundStyle(Farbe.text)
                 }
+                // weitergeleitet: „Geteilt von @…“ (Web .an-via)
+                if !x.ueber.isEmpty {
+                    Label("Geteilt von " + (ProfilLader.shared.name(x.ueber).isEmpty ? (x.ueberName.isEmpty ? "einem Freund" : "@" + x.ueberName) : "@" + ProfilLader.shared.name(x.ueber)),
+                          systemImage: "square.and.arrow.up")
+                        .font(.footnote).foregroundStyle(Farbe.leise)
+                }
                 if n > 0 {
                     Label("Du hast schon \(n) \(n == 1 ? "Tipp" : "Tipps") geschickt", systemImage: "checkmark")
                         .font(.footnote).foregroundStyle(Farbe.leise)
                 }
+                // Schreiben · Weiterleiten · In meiner Story teilen (Web .an-shr, Ferdinand 16.12.2026)
+                HStack(spacing: 18) {
+                    rund("Schreiben", "bubble.left") {
+                        ChatModell.shared.starten(uid: m.ich)
+                        Task {
+                            if let cid = await m.chatAnfrage(mit: x.von, pid: x.pid, ziel: x.ziel, ueber: x.ueber, ueberName: x.ueberName) { chat = cid }
+                            else { hinweis = "Schreiben geht hier nicht. Schick einen Tipp über die Ankündigung." }
+                        }
+                    }
+                    if x.teilbar {
+                        rund("Weiterleiten", "paperplane") { weiterleitenOffen = true }
+                        rund("In meiner Story", "plus.circle") {
+                            Task { hinweis = await m.inStoryTeilen(x) ? "In deiner Story geteilt" : "Teilen hat nicht geklappt." }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                if let hinweis { Text(hinweis).font(.footnote).foregroundStyle(Farbe.leise).frame(maxWidth: .infinity) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
@@ -274,6 +346,17 @@ struct TippSchicken: View {
         .hauptAktionUnten {
             HauptAktion(titel: "Tipp schicken", symbol: "lightbulb") { withAnimation(Bewegung.bereich) { schreiben = true } }
         }
+    }
+
+    /// runder Knopf mit Beschriftung darunter (wie Web .an-rb)
+    private func rund(_ titel: String, _ symbol: String, _ tun: @escaping () -> Void) -> some View {
+        Button(action: tun) {
+            VStack(spacing: 6) {
+                Image(systemName: symbol).fein(17).foregroundStyle(Farbe.text).frame(width: 48, height: 48).background(Farbe.feld, in: Circle())
+                Text(titel).font(.caption).foregroundStyle(Farbe.text)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private var anzahl: Int { reiter == "t" ? (text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0 : 1) : gewaehlt.count }
@@ -420,6 +503,68 @@ struct TippSchicken: View {
 
 // MARK: - Ankündigung in der Story (anStoryHTML)
 
+// MARK: - Weiterleiten an eigene Freunde (Web anFwOpen/anFwHTML)
+
+struct WeiterleitenBlatt: View {
+    let ankuendigung: FremdeAnkuendigung
+    var fertig: (String) -> Void
+    @Environment(\.dismiss) private var schliessen
+    @State private var gewaehlt: Set<String> = []
+    @State private var suche = ""
+    @State private var arbeitet = false
+    private var m: AnkuendigenModell { .shared }
+
+    var body: some View {
+        let schon = m.weitergeleitetAn[ankuendigung.schluessel] ?? []
+        let alle = m.weiterleitKandidaten(ankuendigung)
+        let q = suche.trimmingCharacters(in: .whitespaces).lowercased()
+        let liste = q.isEmpty ? alle : alle.filter { ProfilLader.shared.name($0).lowercased().contains(q) }
+        VStack(spacing: 0) {
+            BereichKopf(titel: "Weiterleiten", untertitel: "Fährt nach " + ankuendigung.ziel)
+            List {
+                Section {
+                    TextField("Freunde suchen", text: $suche).textInputAutocapitalization(.never)
+                } footer: {
+                    Text("Deine Freunde sehen die Ankündigung mit „Geteilt von dir“ und können Tipps schicken. Weiterleiten können sie sie nicht.")
+                }
+                if alle.isEmpty {
+                    Text("Du hast noch keine Freunde, an die du weiterleiten kannst.").foregroundStyle(Farbe.leise)
+                }
+                ForEach(liste, id: \.self) { u in
+                    let an = gewaehlt.contains(u), fertigDa = schon.contains(u)
+                    Button {
+                        if an { gewaehlt.remove(u) } else { gewaehlt.insert(u) }
+                    } label: {
+                        HStack(spacing: 10) {
+                            ProfilBild(uid: u, groesse: 34)
+                            Text("@" + ProfilLader.shared.name(u)).foregroundStyle(Farbe.text)
+                            Spacer()
+                            if fertigDa { Text("Gesendet").font(.caption).foregroundStyle(Farbe.leise) }
+                            else { Image(systemName: an ? "checkmark.circle.fill" : "circle").foregroundStyle(an ? Farbe.akzent : Farbe.leise) }
+                        }
+                    }
+                    .disabled(fertigDa)
+                    .accessibilityAddTraits(an ? .isSelected : [])
+                }
+            }
+            .hauptAktionUnten {
+                HauptAktion(titel: arbeitet ? "Sendet …" : (gewaehlt.isEmpty ? "Weiterleiten" : "An \(gewaehlt.count) weiterleiten"), symbol: "paperplane") {
+                    arbeitet = true
+                    Task {
+                        let r = await m.weiterleiten(ankuendigung, an: Array(gewaehlt))
+                        arbeitet = false
+                        fertig(r.ok > 0 ? "An \(r.ok) \(r.ok == 1 ? "Freund" : "Freunde") weitergeleitet" + (r.ok < r.n ? " · \(r.n - r.ok) hatten sie schon" : "")
+                                        : "Die gewählten Freunde haben sie schon")
+                        schliessen()
+                    }
+                }
+                .disabled(gewaehlt.isEmpty || arbeitet)
+            }
+        }
+        .bereich()
+    }
+}
+
 struct AnkuendigungStoryKarte: View {
     let an: StoryAnkuendigung
     let besitzer: String
@@ -428,13 +573,17 @@ struct AnkuendigungStoryKarte: View {
     private var m: AnkuendigenModell { .shared }
 
     var body: some View {
-        let mein = besitzer == ich
-        let key = "\(besitzer)_\(an.pid)"
+        // geteilte Ankündigung (Story-Repost): Reisender steht in an.by, die Story gehört dem Teilenden
+        let reisender = an.reisender.isEmpty ? besitzer : an.reisender
+        let mein = reisender == ich
+        let key = "\(reisender)_\(an.pid)"
         let darf = !mein && (m.fremde(key)?.aktiv(heute: m.heute) ?? false)
+        let rname = ProfilLader.shared.name(reisender).isEmpty ? an.reisenderName : ProfilLader.shared.name(reisender)
         let wann = !an.von.isEmpty && !an.bis.isEmpty ? Ankuendigen.wann(an.von, an.bis) : (an.von.isEmpty ? "" : "ab " + Ankuendigen.kurz(an.von))
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: "airplane").font(.title3)
-            Text(mein ? "Deine Ankündigung" : "\(ProfilLader.shared.name(besitzer)) plant eine Reise").font(.footnote).opacity(0.9)
+            Text(mein ? "Deine Ankündigung" : "\(rname) plant eine Reise").font(.footnote).opacity(0.9)
+            if reisender != besitzer { Text("geteilt von \(ProfilLader.shared.name(besitzer))").font(.caption).opacity(0.8) }
             Text(an.ziel).font(.system(size: 28, weight: .bold))
             if !wann.isEmpty { Text(wann).font(.headline).opacity(0.9) }
             if !an.nachricht.isEmpty { Text(an.nachricht).font(.body) }

@@ -44,6 +44,24 @@ Nicht am Gerät gemessen (Auswertung folgt, getrennt nach gemessen/abgeleitet).
 **Lösung:** `Leistung/KartenStil.swift` (Stil aus Gerätespeicher sofort, einmal je Start auffrischen, Kachelspeicher 200 MB), Kartenreiter unter dem Logo-Start aufbauen (`Hauptseiten` › `reiterNachStart`), `ReiseIndex` (Kern) für `inhalt` – gleiche Ausgabe, Aufwand Tage + Orte.
 **Commit:** Zweig iphone/schneller 16.12. **Test:** `ReiseIndexTests` (Kern), `LeistungTests.kartenStilAufbereiten`.
 
+## 16.12.2026 · iPhone-App: Reise-Menü › „Alle Reisen“: runde Reisebilder stehen schon links, der Rest fährt von rechts darüber (Ferdinand)
+
+**Meldung:** Ferdinand 16.12. 21:12: „… die Bilder der Reisen sind schon auf der linken Seite und dann kommt der Rest von rechts …“
+**Ursache (Code):** `ReiseMenueBlatt` wechselte die Seiten mit `.transition(.asymmetric(insertion: .move(edge:…).combined(with: .opacity), removal: .opacity))`. Die alte Seite (Hauptteil mit „Weitere Reisen“) blieb also an ihrem Platz und blendete nur aus. Ihre kräftigen runden Reisebilder sah man dabei noch links, während die neue Liste mit denselben Reisen von rechts darüberfuhr und sich auf die alten Bilder legte. Die Web-App schiebt den ganzen Inhalt gemeinsam (`tmPage`), dort tritt es nicht auf.
+**Lösung:** Wechsel wie ein Push: neue Seite von rechts, alte Seite gleichzeitig nach links hinaus (zurück umgekehrt). Die Richtung steht in eigenem Zustand `vor` und wird vor dem Wechsel gesetzt, damit die alte Seite beim Entfernen dieselbe Richtung kennt. **Commit:** Zweig iphone/haupt. **Test:** Sichtprüfung am iPhone (Übergänge prüfen die Oberflächentests nicht).
+
+## 16.12.2026 · iPhone-App: Reise-Kachel oben links öffnet das Reise-Menü nicht, wenn Suche, Gemerkt oder Tagesplan unten offen ist (Ferdinand, Sprachchat)
+
+**Meldung:** Ferdinand 16.12. 19:43: Knopf reagiert, Menü geht nicht auf; die Tag-Kapsel funktioniert dagegen.
+**Ursache (Code):** Suche/Gemerkt/Plan sind ein Blatt (`bereich`), Reise-Menü/Kartenebenen/Tavi/Rückblick ein zweites (`blatt`) an derselben Ansicht (KarteSeite). SwiftUI zeigt pro Ansicht nur ein Blatt; das zweite wird stumm verworfen. Die Tag-Kapsel ist ein `Menu` am Knopf, kein Blatt – darum ging sie.
+**Lösung:** `blattOeffnen` nutzt `mitPlatz` wie die Ortskarte: offener Bereich fährt weg, danach öffnet das Menü; beim Schließen kommt der Bereich in alter Höhe zurück (nicht, wenn eine Seite geöffnet wurde). **Commit:** Zweig iphone/haupt 16.12. **Test:** keiner (Simulator-Oberflächentest möglich, noch offen); FALLEN 2.
+
+## 16.12.2026 · Freund, der seinen Standort teilt, steht doppelt auf der Karte (zwei Zeichen übereinander, verschieden groß) (Ferdinand, Web + iPhone)
+
+**Meldung:** Ferdinand 16.12. 21:10: „Das Standortzeichen von demjenigen, der den Standort mir mitteilt, ist doppelt auf der Karte, übereinander liegend in verschiedenen Größen.“
+**Ursache (Code):** Es gibt zwei unabhängige Standort-Wege: „Standort mit Mitreisenden“ (`trips/{id}/loc/{uid}`, Web `drawLocs` lila Kreis r 13, iPhone Marke `r|…`) und „Standort mit Freunden“ (`loc`, Web `frlDraw` Profilbild r 17, iPhone Marke `f|…`). Ist der Freund zugleich Mitreisender der laufenden gemeinsamen Reise (die beiden Testkonten sind das), sendet sein Gerät auf beiden Wegen, und beide Ebenen zeichnen ihn – ohne voneinander zu wissen (`13-kartenpunkte.js`: `drawLocs() + frlDraw()`; iPhone `KarteSeite.marken`). Daher zwei Zeichen an derselben Stelle in zwei Größen.
+**Lösung:** Eine Person nur einmal: steht sie schon als Mitreisende (frisch, ≤ 45 Min.) auf der Karte, lässt die Freunde-Ebene sie weg (Web `frlDraw` überspringt Personen aus `LOCMK`; iPhone `FreundeStandort.gruppen(ohne:)` mit den sichtbaren Mitreisenden, gleiche Liste auch für Antippen). **Commit:** main v1133 + Zweig iphone/haupt. **Test:** „Standort mit Freunden: Mitreisender, der auch als Freund teilt, nur einmal auf der Karte“.
+
 ## 16.12.2026 · Zwei Personen an derselben Stelle: man sieht nur eine (Ferdinand, Web + iPhone)
 
 **Meldung:** Ferdinand 16.12. 22:21: „Wenn 2 Leute am gleichen Standort sind, wird aktuell nur einer angezeigt.“
@@ -60,6 +78,7 @@ Nicht am Gerät gemessen (Auswertung folgt, getrennt nach gemessen/abgeleitet).
 Nicht nachgemessen am Gerät (Cloud ohne Mac/iPhone): Messpunkte in der Konsole (Kategorie „Leistung“) zeigen künftig „Vorladen beginnt“, „Chat-Verläufe vorgeladen“, „Chat-Verlauf da nach … ms, aus Zwischenspeicher: …“.
 **Lösung:** `Leistung/Vorladen.swift`: 1,2 s nach dem Start Chats, Sperrliste, Freunde, danach Entdecken vorladen; Verläufe der 8 neuesten Chats mit derselben Abfrage in den Zwischenspeicher und als geladenen Verlauf ablegen (liegt schon einer auf dem Gerät, nur Nachrichten nach der letzten gespeicherten = kleine Lesekosten), Vorschaubilder vorbereiten. Entpacken immer im Hintergrund mit `preparingForDisplay()`/`preparingThumbnail` (`ChatBilder.vorbereiten`, `DatenBild`, `FotoLader`, Profilbilder im Chat über `FotoLader`). Nebenfund behoben: Profilbilder im Chat lasen nur das alte Feld `photo`, nicht `photoSt` (Storage) – neue Profilbilder fehlten im Chat. Firestore-Indizes für den Zwischenspeicher selbst anlegen lassen (`enableIndexAutoCreation`).
 **Commit:** Zweig iphone/schneller 16.12. **Test:** `YovamoTests/LeistungTests`.
+
 ## 16.12.2026 · iPhone-App: untere Leiste nach links verschoben und schmaler („Karte“ am linken Rand, rechts Lücke) (Ferdinand, echtes iPhone, Profil)
 
 **Meldung:** Ferdinand 16.12. 18:25 (Bild): Leiste im Profil nicht mittig, „Karte“ klebt links, rechts Lücke.
@@ -1382,6 +1401,12 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung: „Mehr“ setzt das Blatt erst nach 350 ms (ChatSeite.swift, iphone/chat).
 - Test: `testWischenLinksMehr`.
 
+## 16.12.2026 – iPhone-App: Reisechat aus dem Reise-Menü – KI-Knopf doppelt, × daneben
+- Symptom (Ferdinand am iPhone, 19:47): im Reisechat oben rechts der Tavi-Knopf „doppelt“ (ein Kreis, dahinter etwas Querliegendes), links daneben ein ×.
+- Ursache: (1) `TaviKnopf` ist selbst ein Glas-Kreis; als `ToolbarItem` legt iOS 26 zusätzlich die gemeinsame Leisten-Kapsel dahinter. (2) `ReisechatVollbild` setzte ein × in dieselbe rechte Gruppe – die Kapsel umfasste × und Tavi.
+- Lösung: `.sharedBackgroundVisibility(.hidden)` an allen Tavi-Kopfknöpfen (Chat, fremdes Profil, Reiseseite, Zielseite); Reisechat aus Reise/Karte/Beobachter/Ankündigung als Seite von rechts mit ‹ wie der Chat aus dem Banner (`.reisechatSeite`), kein ×.
+- Test: am iPhone prüfen (Reise-Menü › Reisechat); Simulator-Bild im nächsten Lauf.
+
 ## 16.12.2026 – iPhone-App: Neue Story – Tastatur lässt sich nicht schließen, Bild nicht groß
 - Symptom (Ferdinand am iPhone, 19:29): Nach „Text hinzufügen“ und Eingabe geht die Tastatur nicht mehr weg, man kommt aus dem Feld nicht heraus. Außerdem lässt sich das gewählte Foto im Story-Menü nicht mehr groß anzeigen, um Text darauf zu setzen.
 - Ursache: Das Textfeld ist mehrzeilig (`axis: .vertical`), Return fügt dort eine Zeile ein statt zu schließen; die Liste hatte weder „Fertig“ über der Tastatur noch Schließen beim Ziehen. Die Vorschau war ein reines Bild ohne Tipp-Aktion (Web: ebenso nur kleine Vorschau `.st-prev`).
@@ -1399,4 +1424,29 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: Nach dem Wegziehen schloss `dismiss()` das Vollbild mit der Standard-Animation; die Abdunklung (bis 10 % Rest) stand noch und fuhr als Ganzes nach unten.
 - Lösung: Abdunklung in derselben Animation wie das Bild auf 0, danach ohne Animation schließen (StoryAnsicht, FotoGalerie gleich).
 - Test: am Gerät; FALLEN §11.
+
+
+## 16.12.2026 – iPhone-App: Chat nach abgebrochenem Zurückwischen verrutscht
+- Symptom (Ferdinand am iPhone, 20:29): im Einzelchat Zurückwischen anfangen, dann doch im Chat bleiben → die letzte Nachricht rutscht ganz nach oben hinter die Kopfzeile.
+- Ursache (aus dem Ablauf, nicht im Simulator gesehen): beim abgebrochenen Übergang erscheint die Seite ein zweites Mal (Leiste/Ränder wechseln kurz); die Inhaltshöhe des `LazyVStack` wird neu geschätzt, die Scrollstelle bleibt dabei hinter dem Ende des Verlaufs stehen.
+- Lösung: steht der Verlauf in Ruhe mehr als 60 pt hinter seinem Ende, ohne Bewegung zurück ans Ende; beim zweiten `onAppear` (abgebrochenes Zurück) ans Ende, wenn er vorher unten stand. Kurzer Verlauf zählt nicht als „hinter dem Ende“.
+- Test: `testZurueckWischenAbgebrochen` (YovamoUITests/ChatAblaufTests), am iPhone prüfen.
+
+## 16.12.2026 – iPhone-App: Trennstriche in der Chat-Übersicht ungleich lang
+- Symptom (Ferdinand am iPhone, 20:42): die Striche zwischen den Chats sind mal lang, mal kurz, ohne erkennbare Logik.
+- Ursache: SwiftUI beginnt den Trennstrich einer Listenzeile am ersten Text der Zeile. Bei Personen ohne Foto zeigt `PersonBild` die Initialen als Text im Kreis → Strich ab dem Kreis (lang); mit Foto ab dem Namen (kurz).
+- Lösung: `ChatZeile` und `NachrichtTreffer` setzen `.alignmentGuide(.listRowSeparatorLeading)` fest auf den Textbeginn (Bild 54 pt + 12 pt bzw. 52 + 14).
+- Test: Simulator-Bild `chat-liste`, am iPhone prüfen.
+
+## 16.12.2026 – iPhone-App: Sprachnachricht läuft nach Verlassen des Chats ohne Leiste oben
+- Symptom (Ferdinand am iPhone, 20:42): Sprachnachricht im Chat starten, Chat verlassen → keine Zeile oben (Web/WhatsApp zeigen sie).
+- Ursache: `SprachLeiste` war seit 14.12. gebaut, die Bedingung „Chat der Nachricht ist nicht mehr offen“ las aber `ChatModell.offenerChat`, das als `@ObservationIgnored` markiert war. Beim Verlassen änderte sich nur dieser Wert → die Schicht an der Wurzel zeichnete nicht neu, die Leiste kam nie.
+- Lösung: `offenerChat` beobachtet (nur bei echter Änderung setzen).
+- Test: am iPhone prüfen (Abspielen braucht echten Ton; im Simulator-Vorschauweg nicht nachstellbar).
+
+## 16.12.2026 – Tipp auf Beobachter-Mitteilung bei geschlossener App öffnet die Reise nicht (Web)
+- Symptom (Analyse „Reise teilen und Rückblick mit Polarsteps vergleichen“, live v1140 nachgestellt): Ziel der Mitteilung `…/?reise=<Reise-ID>&ort=…` öffnet die Reise nicht; nach der Anmeldung kommt „Dieser Link gilt nicht mehr – frag nach einem neuen“.
+- Ursache: Mitverfolgen-Link (`?reise=<Schlüssel>`) und Mitteilungsziel (`?reise=<Reise-ID>`) hießen gleich. `VLIN` in `04-konto-freunde.js` läuft vor `19c-beobachter-start.js`, nahm jeden 8–40 Zeichen langen Wert als Schlüssel (Reise-IDs `t…` haben 13), merkte ihn als `rp-vlink` und entfernte `reise=` aus der Adresse → `obsGoUrl` sah nichts, `vlCheck` fand keinen Link. Tests riefen `obsGoUrl` nur direkt auf, nie über die Adresse beim Start.
+- Lösung (v1141): Neue Links `?folgen=<Schlüssel>` (`vlUrl`); `vlFromUrl` nimmt `?reise=` nur noch als Schlüssel, wenn er genau dem Format von `vlKey` entspricht (16 Zeichen ohne l/o), sonst bleibt er für `obsGoUrl`.
+- Test: Klicktest „Mitteilung für Beobachter bei geschlossener App (16.12.)“ (Seite mit `?reise=<ID>&ort=` laden → Reise und Ort offen, kein `rp-vlink`; `?folgen=` wird gemerkt).
 

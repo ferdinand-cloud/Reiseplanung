@@ -568,6 +568,7 @@ private struct WeltKarteFlaeche: View {
                         .frame(width: 44, height: 44)
                         .glassEffect(.regular.interactive(), in: Circle())
                 }
+                .buttonStyle(.plain).tint(Farbe.text)   // ohne Standard-Knopfstil (FALLEN 11)
                 .accessibilityLabel("Reise hinzufügen")
                 .padding(vollbild ? 14 : 10)
                 .padding(.bottom, vollbild ? 18 : 0)

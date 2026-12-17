@@ -82,9 +82,18 @@ struct FreundeEinstellungen: View {
 
 /// Zweite Seite: Schalter, Dauer, neue Freunde, je Freund Genau/Stadt/Aus, Pausieren
 struct StandortTeilenSeite: View {
+    /// Freunde passend zur Suche (Name, Groß/klein egal)
+    private func gefiltert(_ fr: [String]) -> [String] {
+        let q = suche.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return fr }
+        return fr.filter { ProfilLader.shared.name($0).localizedCaseInsensitiveContains(q) }
+    }
+
     /// schließt den ganzen Bereich (Web: ‹ links, × bleibt rechts)
     var schliessen: (() -> Void)?
     @State private var fragen = false
+    /// Suche in der Liste „Wer dich sieht“ (Ferdinand 16.12.2026: sonst bei vielen Freunden ewig lang)
+    @State private var suche = ""
     private var m: FreundeStandort { .shared }
 
     var body: some View {
@@ -147,17 +156,47 @@ struct StandortTeilenSeite: View {
                 if fr.isEmpty {
                     Text("Du hast noch keine Freunde. Teilen geht nur mit Freunden.").foregroundStyle(Farbe.leise)
                 }
-                ForEach(fr, id: \.self) { u in
+                if fr.count > 1 {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(Farbe.leise)
+                        TextField("Freunde suchen", text: $suche)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        if !suche.isEmpty {
+                            Button { suche = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Farbe.leise) }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Suche leeren")
+                        }
+                    }
+                }
+                let treffer = gefiltert(fr)
+                if treffer.isEmpty && !fr.isEmpty {
+                    Text("Niemand gefunden").foregroundStyle(Farbe.leise)
+                }
+                // je Person: Schalter Ein/Aus, daneben Genau/Stadt (Ferdinand 16.12.2026 statt dreiteiligem Umschalter)
+                ForEach(treffer, id: \.self) { u in
+                    let g = m.einstellung.genauigkeit(u), name = ProfilLader.shared.name(u)
                     HStack(spacing: 10) {
                         ProfilBild(uid: u, groesse: 32)
-                        Text(ProfilLader.shared.name(u)).lineLimit(1)
+                        Text(name).lineLimit(1)
                         Spacer(minLength: 6)
-                        Picker("Wie genau sieht \(ProfilLader.shared.name(u)) dich", selection: Binding(get: { m.einstellung.genauigkeit(u) }, set: { v in Task { await m.genauigkeit(v, fuer: u) } })) {
-                            ForEach(StandortGenauigkeit.allCases, id: \.self) { Text($0.titel).tag($0) }
+                        if g != .aus {
+                            Picker("Wie genau sieht \(name) dich", selection: Binding(get: { g }, set: { v in Task { await m.genauigkeit(v, fuer: u) } })) {
+                                Text(StandortGenauigkeit.genau.titel).tag(StandortGenauigkeit.genau)
+                                Text(StandortGenauigkeit.stadt.titel).tag(StandortGenauigkeit.stadt)
+                            }
+                            .pickerStyle(.menu)
+                            .labelsHidden()
+                            .tint(Farbe.leise)
+                            .fixedSize()
                         }
-                        .pickerStyle(.segmented)
-                        .frame(maxWidth: 170)
+                        Toggle("\(name) sieht dich", isOn: Binding(get: { g != .aus }, set: { an in
+                            // Einschalten beginnt mit „Stadt“ (ungenauer ist der sichere Anfang), Genau dann daneben wählen
+                            Task { await m.genauigkeit(an ? .stadt : .aus, fuer: u) }
+                        }))
+                        .labelsHidden()
                     }
+                    .animation(.snappy, value: g)
                 }
             } header: {
                 Text("Wer dich sieht · wie genau")

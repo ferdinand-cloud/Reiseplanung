@@ -11,8 +11,8 @@ var OBS = {soon:3, back:2, wx:{}, sl:null};
 function obsIds(){ return liveIds().filter(function(id){ return isViewerOf(id); }); }
 function obsOwner(id){ return ((META[id]||{}).owner) || ""; }
 function obsWho(id){ var n = ownerName(id); return n ? n.replace(/^@/, "") : "Jemand"; }
-// Einstellungen des Reisenden, was Beobachter sehen (Standard: nur Erlebtes, Lebenszeichen an, Tageszusammenfassung an)
-function obsCfg(t){ var c = (t && t.obsV) || {}; return {plan:c.plan || "done", akt:c.akt!==false, ort:c.ort!==false, sum:c.sum!==false}; }
+// Einstellungen des Reisenden, was Beobachter sehen (Standard: nur Erlebtes, Lebenszeichen an, Tageszusammenfassung an, Abend-Erinnerung an den Reisenden an)
+function obsCfg(t){ var c = (t && t.obsV) || {}; return {plan:c.plan || "done", akt:c.akt!==false, ort:c.ort!==false, sum:c.sum!==false, erin:c.erin!==false}; }
 /* „Nur Erlebtes“ (F3): Orte, die noch nicht erlebt sind (nicht erledigt, kein Foto, keine Bewertung), bekommen Beobachter nicht –
    sie laufen wie private Orte über privSet/pubOf (Mitreisende lesen den vollen Stand in priv/data). Die Menge hängt nicht vom Datum ab,
    damit privReadd sie immer zurückholt; „Erlebtes und heute“ lässt nur in pubOf die Stopps von heute (ohne Uhrzeit) stehen (obsKeep). */

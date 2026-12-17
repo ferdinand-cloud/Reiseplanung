@@ -10179,7 +10179,7 @@ await test("Mitverfolgen per Link: Besitzer schaltet Link ein, Empfänger fragt 
   ok(/^[a-z0-9]{16}$/.test(key) && await rp(`__fs.vlinks["${key}"] && __fs.vlinks["${key}"].trip==="t_test" && __fs.vlinks["${key}"].owner==="u_me"`), "Link nicht angelegt: "+key);
   ok(await rp(`__upd.some(function(u){ return u.c==="trips" && u.id==="t_test" && u.v.vlink==="${key}"; })`), "Reise kennt den Link nicht");
   ok(await page.locator("#shPop [data-act=vlshare]").count()===1, "„Link teilen“ fehlt");
-  ok((await rp(`vlUrl("${key}")`)).endsWith("?reise="+key), "Link-Adresse falsch");
+  ok((await rp(`vlUrl("${key}")`)).endsWith("?folgen="+key), "Link-Adresse falsch");
   await shot("link-mitverfolgen-an");
   // Empfänger (anderes Konto, kennt die Reise nicht): Link öffnen → Anfrage
   await rp(`shClose(); window.__me = {u:acct.user, S:S}; acct.user = {uid:"u_anna", email:"anna@test.de", emailVerified:true}; S = {trips:{}, cur:""}; PROF = {name:"anna"}; VLIN = "${key}"; vlCheck(); true`);
@@ -17546,6 +17546,10 @@ await test("Was Beobachter sehen (10.12.): „Nur Erlebtes“ blendet kommende S
   await click("#plView [data-act=obsvsw][data-v=akt]"); await page.waitForTimeout(150);
   ok(await rp(`T().obsV.plan==="today" && T().obsV.akt===false && obsCfg(T()).ort===true`), "Einstellung nicht gespeichert: "+await rp(`JSON.stringify(T().obsV)`));
   ok(await rp(`document.querySelector("#plView [data-act=obsvsw][data-v=akt]").getAttribute("aria-checked")==="false"`), "Schalter zeigt den Stand nicht");
+  // Abend-Erinnerung an den Reisenden (16.12.): Standard an, abschaltbar je Reise (obsV.erin, liest der Server aus dem öffentlichen Stand)
+  ok(await rp(`obsCfg(T()).erin===true && document.querySelector("#plView [data-act=obsvsw][data-v=erin]").getAttribute("aria-checked")==="true"`), "Schalter „Abends erinnern“ fehlt oder ist aus");
+  await click("#plView [data-act=obsvsw][data-v=erin]"); await page.waitForTimeout(150);
+  ok(await rp(`T().obsV.erin===false && pubOf(T()).obsV.erin===false`), "„Abends erinnern“ aus nicht gespeichert/nicht im öffentlichen Stand: "+await rp(`JSON.stringify(T().obsV)`));
   // Beobachter: keine Planer-Sprache im Tag
   await rp(`closePl(); META[S.cur] = {owner:"u_o", members:["u_o","u_me"], viewers:["u_me"], admins:[], memberEmails:{}, invites:[], viewInvites:[]}; true`);
   const fl = await rp(`(function(){ var D = dayByKey(todayKey()); return dayFlow(D); })()`);
@@ -17553,6 +17557,61 @@ await test("Was Beobachter sehen (10.12.): „Nur Erlebtes“ blendet kommende S
   ok(await rp(`(function(){ META[S.cur] = {owner:"u_me", members:["u_me"], viewers:[], admins:[]}; return /noch nicht bewertet/.test(dayFlow(dayByKey(todayKey()))); })()`), "Mitreisende verlieren „noch nicht bewertet“");
 });
 
+await test("Mitteilung für Beobachter bei geschlossener App (16.12.): ?reise=<Reise-ID> öffnet die Reise und wird nicht als Mitverfolgen-Link gelesen; Links ?folgen= und alte 16-Zeichen-Schlüssel", async () => {
+  // Fehler bis v1140: VLIN (04) lief vor 19c, hielt die Reise-ID für einen Link-Schlüssel, entfernte reise= aus der Adresse → Reise öffnete nicht
+  await page.goto(URL0 + "&reise=tmj3k9x2ab12&ort=p4");
+  await page.waitForFunction(() => typeof window.__rp === "function" && window.__rp("mapReady"), null, { timeout: 20000 });
+  ok(await rp(`!lsGet("rp-vlink") && VLIN===""`), "Reise-ID als Mitverfolgen-Schlüssel gemerkt: "+await rp(`VLIN`));
+  await seed();
+  await rp(`(function(){ var t = JSON.parse(JSON.stringify(T())); t.id = "tmj3k9x2ab12"; t.name = "Lenas Reise"; S.trips.tmj3k9x2ab12 = t;
+    META.tmj3k9x2ab12 = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[], admins:[]}; OWNN.u_o = "lena"; dirty(); return true; })()`);
+  await page.waitForFunction(() => window.__rp("S.cur===\"tmj3k9x2ab12\""), null, { timeout: 8000 }).catch(() => {});
+  ok(await rp(`S.cur==="tmj3k9x2ab12" && !!jp && jp.pid==="p4"`), "Mitteilungsziel öffnet Reise/Ort nicht: "+await rp(`S.cur+" "+JSON.stringify(jp && jp.pid)`));
+  ok(!/reise=/.test(page.url()), "reise= bleibt in der Adresse: "+page.url());
+  ok(await rp(`vlFromUrl("?reise=tmj3k9x2ab12")===null && vlFromUrl("?reise=abcdefghijkmnpqr").k==="abcdefghijkmnpqr" && vlFromUrl("?folgen=abcdefghijkmnpqr").p==="folgen" && vlFromUrl("?reise=t_test")===null`), "Unterscheidung Link/Reise falsch");
+  await page.goto(URL0 + "&folgen=abcdefghijkmnpqr");
+  await page.waitForFunction(() => typeof window.__rp === "function", null, { timeout: 20000 });
+  ok(await rp(`lsGet("rp-vlink")==="abcdefghijkmnpqr" && VLIN==="abcdefghijkmnpqr"`), "?folgen= wird nicht als Link gemerkt");
+  ok(!/folgen=/.test(page.url()), "folgen= bleibt in der Adresse");
+});
+await test("Beobachter-Ausbau (16.12.): Anmeldeseite nennt Einladung aus dem Link, Story „lenas Reise“, Tagesrückblick ohne „geplante Orte“, kein „Erledigte ausblenden“, bisheriger Weg entlang der Straße", async () => {
+  // Anmeldeseite mit Mitverfolgen-Link: Name und Reise aus dem Link, Parameter aus der Adresse entfernt
+  await page.goto(URL0 + "&folgen=abcdefghijkmnpqr&von=lena&n=New%20York");
+  await page.waitForFunction(() => typeof window.__rp === "function" && window.__rp("mapReady"), null, { timeout: 20000 });
+  ok(!/folgen=|von=|[?&]n=/.test(page.url()), "Link-Parameter bleiben in der Adresse: "+page.url());
+  await rp(`acct.user = null; acct.verify = null; acct.ready = true; acct.state = "out"; renderGate(true); true`); await page.waitForTimeout(200);
+  const sub = await rp(`document.querySelector("#gate .gi-head .sub").textContent`);
+  ok(/lena lädt dich ein, „New York“ mitzuverfolgen/.test(sub) && await rp(`!!document.querySelector("#gate .sub.gi-inv b")`), "Einladung fehlt auf der Anmeldeseite: "+sub);
+  await shot("beobachter-ausbau-anmeldung");
+  ok(await rp(`vlUrl("abcdefghijkmnpqr", "@lena", "New York").endsWith("?folgen=abcdefghijkmnpqr&von=lena&n=New%20York")`), "Link enthält Name/Reise nicht");
+  ok(await rp(`(function(){ var h = vlGateHint(); VLINF = {von:"<b>x</b>", n:""}; var e = vlGateHint(); return !/<b>x/.test(e) && /eine Reise/.test(e) && !!h; })()`), "Hinweis nicht maskiert");
+  // Nach der Anmeldung: Beobachter-Sicht (öffentlicher Stand „Nur Erlebtes“)
+  await seed();
+  await rp(`(function(){ VLIN = ""; VLINF = null; var t = T(); t.name = "Hannahs New York"; var pub = pubOf(t); pub.id = "t_test"; S.trips.t_test = pub;
+    META.t_test = {owner:"u_o", members:["u_o","u_me"], memberEmails:{}, invites:[], viewers:["u_me"], viewInvites:[], admins:[]}; OWNN.u_o = "lena"; dirty(); renderAll(); return true; })()`);
+  ok(await rp(`isViewer() && trsWhose()==="lenas"`), "Besitzer-Name für Story falsch: "+await rp(`trsWhose()`));
+  await rp(`openStory(); true`); await page.waitForTimeout(500);
+  const st = await rp(`$("trs").textContent`);
+  ok(/lenas Reise/.test(st) && !/Eure/.test(st), "Story sagt „Eure“ statt „lenas“: "+st.slice(0, 160));
+  await rp(`closeStory(); true`);
+  await rp(`openRecap(todayKey()); true`); await page.waitForTimeout(600);
+  ok(!/geplante Orte/.test(await rp(`$("rc") ? $("rc").textContent : document.body.textContent`)), "Tagesrückblick zeigt Beobachtern „geplante Orte“");
+  await rp(`closeRecap(); true`);
+  // gestern (p4, p5 erledigt) im Tagesplan: kein „Erledigte ausblenden“
+  const Y = await rp(`(function(){ var x = new Date(); x.setDate(x.getDate()-1); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); })()`);
+  await rp(`cur = "${Y}"; setSheet("mid"); renderAll(); true`); await page.waitForTimeout(400);
+  ok(await rp(`!document.querySelector("[data-act=hidedone]")`), "Beobachter sehen „Erledigte ausblenden“");
+  // Weg: erlebte Orte gestern (Hotel → p4 → p5 → Hotel), entlang des Wegs (nie Luftlinie), heute nichts Unerlebtes
+  ok(await rp(`JSON.stringify(obsWayPts("${Y}").map(function(p){ return p.id; }))`)===JSON.stringify(["h1","p4","p5","h1"]) || /p4.*p5/.test(await rp(`JSON.stringify(obsWayPts("${Y}").map(function(p){ return p.id; }))`)), "Erlebter Weg falsch: "+await rp(`JSON.stringify(obsWayPts("${Y}").map(function(p){ return p.id; }))`));
+  ok(await rp(`obsWayPts(todayKey()).length===0`), "Unerlebtes von heute im Weg");
+  await page.waitForFunction(() => window.__rp("RTF.length > 0"), null, { timeout: 8000 }).catch(() => {});
+  const rt = JSON.parse(await rp(`JSON.stringify(RTF.map(function(f){ return f.geometry.coordinates.length; }))`));
+  ok(rt.length > 0 && rt.every(function(n){ return n > 2; }), "Weg fehlt oder als Luftlinie: "+JSON.stringify(rt));
+  // eigene Reise in der Ansicht: weiterhin keine Route (unverändert)
+  await rp(`META.t_test.viewers = []; META.t_test.owner = "u_me"; renderAll(); true`); await page.waitForTimeout(200);
+  ok(await rp(`!obsWayPts || !isViewer()`), "Eigene Reise gilt als beobachtet");
+  await shot("beobachter-ausbau-weg");
+});
 await test("Mitteilungen für Beobachter (10.12.): einmal fragen (Home-Bildschirm-Anleitung bzw. Erlaubnis), Link ?reise= öffnet das Neue bzw. den Ort, Schalter „Reisen, denen du folgst“", async () => {
   await seed();
   await rp(`acct.user = {uid:"u_me", email:"u_me@test.de", emailVerified:true}; META.t_test = {owner:"u_o", members:["u_o","u_me"], viewers:["u_me"], admins:[], memberEmails:{}, invites:[], viewInvites:[]}; OWNN.u_o = "lena";

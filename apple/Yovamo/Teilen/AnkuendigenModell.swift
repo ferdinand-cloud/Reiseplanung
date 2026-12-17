@@ -7,6 +7,15 @@ import YovamoKern
 // Reise ankündigen und Tipps sammeln wie die Web-App (09e-ankuendigen.js: anWatch, anWrite, anSync, anSave, anEnd, anTipSt, anPost).
 // Daten und Regeln siehe Kern `Ankuendigen.swift` und docs/DATENMODELL.md. Mitteilungen dazu erzeugt der Profil-Bereich (Mitteilungen.swift).
 
+/// Eintrag im Verzeichnis der Weiterleitungen (`planFw`)
+nonisolated struct Weiterleitung: Identifiable, Hashable, Sendable {
+    let id: String
+    let via: String
+    let name: String
+    let empfaenger: String
+    let pid: String
+}
+
 /// Freundesgruppe `users/{ich}/fgroups/{id}` = {n, m, at} (privat)
 nonisolated struct Freundesgruppe: Identifiable, Hashable, Sendable {
     let id: String
@@ -23,6 +32,10 @@ final class AnkuendigenModell {
     private(set) var eingang: [FremdeAnkuendigung] = []
     private(set) var tipps: [Tipp] = []
     private(set) var gruppen: [Freundesgruppe] = []
+    /// Weiterleitungen meiner Ankündigungen `planFw/{ich}/items/{pid}_{empfänger}` = {via, vian, rcp, pid, at} (Regeln 23)
+    private(set) var weitergeleitet: [Weiterleitung] = []
+    /// schon weitergeleitet (Schlüssel = planIn-Kennung → Empfänger)
+    private(set) var weitergeleitetAn: [String: Set<String>] = [:]
     /// wie viele Tipps ich zu einer fremden Ankündigung schon geschickt habe (Schlüssel = planIn-Kennung)
     private(set) var gesendet: [String: Int] = [:]
     private(set) var ich = ""
@@ -36,6 +49,7 @@ final class AnkuendigenModell {
     private func plaene() -> CollectionReference { db.collection("users").document(ich).collection("plans") }
     private func eingangRef(_ u: String) -> CollectionReference { db.collection("planIn").document(u).collection("items") }
     private func tippsRef(_ u: String) -> CollectionReference { db.collection("planTips").document(u).collection("items") }
+    private func fwRef(_ u: String) -> CollectionReference { db.collection("planFw").document(u).collection("items") }
 
     var heute: String { heuteSchluessel() }
 
@@ -62,6 +76,16 @@ final class AnkuendigenModell {
                 self.tipps = q.documents.map { Tipp(id: $0.documentID, felder: JSONWert(beliebig: $0.data()).objekt ?? [:]) }
             }
         })
+        horcher.append(fwRef(ich).addSnapshotListener { [weak self] q, _ in
+            MainActor.assumeIsolated {
+                guard let self, let q else { return }
+                self.weitergeleitet = q.documents.map { d in
+                    let v = d.data()
+                    return Weiterleitung(id: d.documentID, via: v["via"] as? String ?? "", name: v["vian"] as? String ?? "",
+                                         empfaenger: v["rcp"] as? String ?? "", pid: v["pid"] as? String ?? "")
+                }
+            }
+        })
         horcher.append(db.collection("users").document(ich).collection("fgroups").addSnapshotListener { [weak self] q, _ in
             MainActor.assumeIsolated {
                 guard let self, let q else { return }
@@ -85,7 +109,7 @@ final class AnkuendigenModell {
     func stoppen() {
         horcher.forEach { $0.remove() }
         horcher = []
-        eigene = []; eingang = []; tipps = []; gruppen = []; gesendet = [:]
+        eigene = []; eingang = []; tipps = []; gruppen = []; gesendet = [:]; weitergeleitet = []; weitergeleitetAn = [:]
         ich = ""
         abgeglichen = false
     }
@@ -102,12 +126,15 @@ final class AnkuendigenModell {
     func tipps(fuer pid: String) -> [Tipp] { tipps.filter { $0.pid == pid }.sorted { $0.um > $1.um } }
     func neueTipps(_ pid: String) -> Int { tipps.filter { $0.pid == pid && $0.stand.isEmpty }.count }
     func fremde(_ schluessel: String) -> FremdeAnkuendigung? { eingang.first { $0.schluessel == schluessel } }
+    func weitergeleitet(_ pid: String) -> [Weiterleitung] { weitergeleitet.filter { $0.pid == pid } }
+    /// Tipp von jemandem, der kein Freund ist (kam über Weiterleiten/Story)
+    func extern(_ t: Tipp) -> Bool { !FreundeModell.shared.kreis.freunde.contains(t.von) }
 
     /// sichtbare Ankündigungen anderer, nach Reisebeginn (`anInboxList`); nurFreunde: true/false/nil = alle
     func eingangListe(nurFreunde: Bool? = nil) -> [FremdeAnkuendigung] {
         let fr = Set(FreundeModell.shared.kreis.freunde)
         return eingang.filter { x in
-            x.aktiv(heute: heute) && !Sicherheit.shared.istBlockiert(x.von) && (nurFreunde.map { fr.contains(x.von) == $0 } ?? true)
+            x.aktiv(heute: heute) && !Sicherheit.shared.istBlockiert(x.von) && (nurFreunde.map { (fr.contains(x.von) || !x.ueber.isEmpty) == $0 } ?? true)
         }
         .sorted { a, b in
             let s1 = a.start.isEmpty ? "9" : a.start, s2 = b.start.isEmpty ? "9" : b.start
@@ -157,6 +184,18 @@ final class AnkuendigenModell {
             let b = db.batch()
             for u in weg[teil..<min(weg.count, teil + 400)] { b.deleteDocument(eingangRef(u).document("\(me)_\(x.id)")) }
             try? await b.commit()
+        }
+        // (23) weitergeleitete Kopien mit aktualisieren, beim Beenden samt Verzeichnis entfernen
+        for f in weitergeleitet(x.id) where !f.empfaenger.isEmpty && !hin.contains(f.empfaenger) {
+            let r = eingangRef(f.empfaenger).document("\(me)_\(x.id)")
+            if x.beendet {
+                try? await r.delete()
+                try? await fwRef(me).document(f.id).delete()
+            } else {
+                var d = x.kopie(ich: me, name: name)
+                d["via"] = .text(f.via); d["vian"] = .text(f.name); d["fw"] = .wahr(false)
+                try? await r.setData(d.mapValues(\.firestore))
+            }
         }
         var ok = 0
         for u in hin {
@@ -246,7 +285,11 @@ final class AnkuendigenModell {
     func tippsSenden(an x: FremdeAnkuendigung, dokumente: [[String: JSONWert]]) async -> String? {
         guard !dokumente.isEmpty else { return nil }
         let b = db.batch()
-        for d in dokumente { b.setData(d.mapValues(\.firestore), forDocument: tippsRef(x.von).document()) }
+        for var d in dokumente {
+            // (23) über wen die Ankündigung kam – muss zur eigenen Kopie passen (Regel)
+            if !x.ueber.isEmpty { d["via"] = .text(x.ueber) }
+            b.setData(d.mapValues(\.firestore), forDocument: tippsRef(x.von).document())
+        }
         do {
             try await b.commit()
             gesendet[x.schluessel, default: 0] += dokumente.count
@@ -266,6 +309,73 @@ final class AnkuendigenModell {
         }
     }
 
+    // MARK: Weiterleiten und in der Story teilen (Ferdinand 16.12.2026, Regeln 23; Web anFwSend/anRepost)
+
+    /// eigene Freunde, an die ich weiterleiten kann (ohne den Reisenden, ohne Blockierte)
+    func weiterleitKandidaten(_ x: FremdeAnkuendigung) -> [String] {
+        FreundeModell.shared.kreis.freunde.filter { $0 != x.von && !Sicherheit.shared.istBlockiert($0) }
+    }
+
+    /// je Freund eine Kopie mit via + Eintrag im Verzeichnis des Reisenden; einzeln (Regel-Nachschlagungen je Kopie).
+    /// Schlägt fehl, wenn der Freund sie schon hat (Regel legt nur neu an) – zählt dann als „hatte sie schon“.
+    @discardableResult
+    func weiterleiten(_ x: FremdeAnkuendigung, an liste: [String]) async -> (ok: Int, n: Int) {
+        guard x.teilbar, !ich.isEmpty else { return (0, liste.count) }
+        let me = ich
+        let d = x.weiterleitKopie(ich: me, name: meinName).mapValues(\.firestore)
+        let jetzt = Int64(Date().timeIntervalSince1970 * 1000)
+        var ok = 0
+        for u in liste {
+            let b = db.batch()
+            b.setData(d, forDocument: eingangRef(u).document(x.schluessel))
+            b.setData(["via": me, "vian": String(meinName.prefix(80)), "rcp": u, "pid": x.pid, "at": jetzt], forDocument: fwRef(x.von).document("\(x.pid)_\(u)"))
+            if (try? await b.commit()) != nil { ok += 1 }
+            weitergeleitetAn[x.schluessel, default: []].insert(u)
+        }
+        return (ok, liste.count)
+    }
+
+    /// In meiner Story teilen: an alle eigenen Freunde weiterleiten (damit sie Tipps schicken können) + eigene Story mit der Ankündigung
+    /// (an.by = Reisender, fw:false = nicht weiter teilbar)
+    func inStoryTeilen(_ x: FremdeAnkuendigung) async -> Bool {
+        guard x.teilbar, !ich.isEmpty else { return false }
+        await weiterleiten(x, an: weiterleitKandidaten(x))
+        let me = ich
+        let stunden = UserDefaults.standard.integer(forKey: "rp-stdur-\(me)") == 24 ? 24 : 48
+        let ref = db.collection("stories").document(me).collection("items").document()
+        let jetzt = Date().timeIntervalSince1970 * 1000
+        let ablauf = jetzt + Double(stunden) * 3_600_000
+        let exp = Timestamp(date: Date(timeIntervalSince1970: ablauf / 1000))
+        let d: [String: Any] = [
+            "by": me, "lv": "f", "at": Int64(jetzt), "tx": "", "exp": exp, "th": "", "pl": NSNull(), "tr": "", "name": meinName, "fw": false,
+            "an": ["pid": x.pid, "z": String(x.ziel.prefix(200)), "from": x.start, "tt": x.ende, "msg": x.nachricht, "by": x.von, "byn": String(x.name.prefix(80))]
+        ]
+        let idx = db.collection("stidx").document(me)
+        var l: [[String: Any]] = []
+        if let alt = try? await idx.getDocument(), let liste = alt.data()?["l"] as? [[String: Any]] {
+            l = liste.filter { StoryEintrag.ms($0["exp"]) > jetzt }
+        }
+        l.append(["s": ref.documentID, "exp": exp, "lv": "f"])
+        let b = db.batch()
+        b.setData(d, forDocument: ref)
+        b.setData(["l": l], forDocument: idx)
+        return (try? await b.commit()) != nil
+    }
+
+    /// Chat zu einer Ankündigung: mit Freunden normal, sonst als Anfrage (Chat-Dokument mit rq, Regeln 23). Liefert die Chat-Kennung.
+    func chatAnfrage(mit u: String, pid: String, ziel: String, ueber: String = "", ueberName: String = "") async -> String? {
+        guard !ich.isEmpty, !u.isEmpty, !Sicherheit.shared.istBlockiert(u) else { return nil }
+        let cid = ChatKennung.zweier(ich, u)
+        if FreundeModell.shared.kreis.freunde.contains(u) { return cid }
+        let ref = db.collection("chats").document(cid)
+        if let d = try? await ref.getDocument(), d.exists { return cid }
+        var rq: [String: Any] = ["by": ich, "p": pid, "z": String(ziel.prefix(120))]
+        if !ueber.isEmpty { rq["via"] = ueber; rq["vian"] = String(ueberName.prefix(80)) }
+        let namen: [String: String] = [ich: meinName, u: ProfilLader.shared.name(u)]
+        let daten: [String: Any] = ["members": [ich, u].sorted(), "names": namen, "at": Int64(Date().timeIntervalSince1970 * 1000), "rq": rq]
+        return (try? await ref.setData(daten)) != nil ? cid : nil
+    }
+
     // MARK: Ankündigung als Story (`anStory`/`anStoryDel`, Ferdinand 08.12.2026)
 
     /// Story mit Feld `an` (Ziel, Zeitraum, Nachricht) für dieselben Empfänger: Alle Freunde → f, mit Abonnenten → a, Auswahl → g (to)
@@ -282,6 +392,7 @@ final class AnkuendigenModell {
             "an": ["pid": x.id, "z": String(x.ziel.prefix(200)), "from": x.von, "tt": x.bis, "msg": x.nachricht]
         ]
         if lv == "g" { d["to"] = Array(rcp.prefix(200)) }
+        if !x.teilen { d["fw"] = false }
         let idx = db.collection("stidx").document(me)
         var l: [[String: Any]] = []
         if let alt = try? await idx.getDocument(), let liste = alt.data()?["l"] as? [[String: Any]] {

@@ -7290,6 +7290,9 @@ body.k2e #laySub .frl-foot{background:#F7F8FA}
 .gi-logo{width:68px;height:68px;flex:none;border-radius:19px;box-shadow:0 8px 22px rgba(79,116,150,.28);display:grid;place-items:center}
 .gate-in .gi-head h1{margin:0;font:600 28px/1.15 var(--f-body);letter-spacing:-.5px;color:var(--ink);display:inline-block}
 .gate-in .gi-head .sub{margin:3px 0 0;font-size:14.5px;color:var(--muted)}
+/* Einladung per Mitverfolgen-Link (16.12.2026): wer zu welcher Reise einlädt, statt Werbezeile; mit Tastatur wie .sub ausgeblendet */
+.gate-in .gi-head .sub.gi-inv{max-width:330px;line-height:1.35;text-wrap:balance}
+.gate-in .gi-head .sub.gi-inv b{font-weight:600;color:var(--ink)}
 .gate-in .af{display:block}
 .gi-isl{background:var(--gi-fld);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .gi-row{display:flex;align-items:center;gap:12px;height:54px;padding:0 16px;color:var(--muted);cursor:text}
@@ -11480,10 +11483,27 @@ function invCheck(){
 /* ---------- Mitverfolgen per Link (nur mit Konto): Besitzer teilt …/?reise=<Schlüssel>; wer ihn angemeldet öffnet, fragt an;
    der Besitzer bestätigt jede Person, erst dann ist sie Beobachter. vlinks/{Schlüssel} = {trip, owner, name}, vreqs/{Reise}_{Person} = Anfrage ---------- */
 var VL = {req:[], unsub:null};
-var VLIN = (function(){ var m = /[?&]reise=([A-Za-z0-9]{8,40})/.exec(location.search), v = "";
-  if(m){ v = m[1]; lsSet("rp-vlink", v); try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])reise=[^&#]*&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){} }
+/* Link-Schlüssel (vlKey: 16 Zeichen) vs. Reise-ID im Mitteilungsziel (?reise=<ID>&ort=…, 19c obsGoUrl).
+   Fehler bis v1140: beide hießen ?reise=; dieser Teil läuft zuerst, hielt die Reise-ID für einen Schlüssel und entfernte sie aus der
+   Adresse → Tipp auf eine Beobachter-Mitteilung bei geschlossener App öffnete die Reise nicht, nach der Anmeldung „Dieser Link gilt
+   nicht mehr“. Neue Links: ?folgen=<Schlüssel>; alte ?reise=-Links nur, wenn genau ein Schlüssel (16 Zeichen, Alphabet von vlKey). */
+var VLRE = /^[a-km-np-z2-9]{16}$/;
+function vlFromUrl(q){ var m = /[?&]folgen=([A-Za-z0-9]{8,40})/.exec(q || ""); if(m) return {k:m[1], p:"folgen"};
+  m = /[?&]reise=([^&#]*)/.exec(q || ""); return m && VLRE.test(m[1]) ? {k:m[1], p:"reise"} : null; }
+/* Anmeldeseite zeigt beim Link, wer zu welcher Reise einlädt (Ferdinand 16.12.2026). Name und Reise stehen nur als Anzeige im Link
+   (vlinks ist ohne Anmeldung nicht lesbar); nach der Anmeldung zählt allein der Schlüssel, die Rückfrage nennt den echten Besitzer. */
+function vlPar(q, k){ var m = new RegExp("[?&]"+k+"=([^&#]*)").exec(q || ""); if(!m) return ""; try { return decodeURIComponent(m[1].replace(/\+/g, " ")).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60); } catch(e){ return ""; } }
+var VLINF = null;
+var VLIN = (function(){ var q = location.search, f = vlFromUrl(q), v = "";
+  if(f){ v = f.k; lsSet("rp-vlink", v); VLINF = {von:vlPar(q, "von"), n:vlPar(q, "n")}; lsSet("rp-vlinf", JSON.stringify(VLINF));
+    try { var r = location.search; [f.p, "von", "n"].forEach(function(p){ r = r.replace(new RegExp("([?&])"+p+"=[^&#]*&?"), "$1"); }); history.replaceState(null, "", location.pathname+r.replace(/[?&]$/, "")+location.hash); } catch(e){} }
+  else { try { VLINF = lsGet("rp-vlink") ? JSON.parse(lsGet("rp-vlinf") || "null") : null; } catch(e){ VLINF = null; } }
   return v || lsGet("rp-vlink") || ""; })();
-function vlUrl(k){ return location.origin+location.pathname+"?reise="+encodeURIComponent(k); }
+function vlUrl(k, von, n){ var c = function(x){ return encodeURIComponent(String(x || "").replace(/^@/, "").slice(0, 60)); };
+  return location.origin+location.pathname+"?folgen="+encodeURIComponent(k)+(von ? "&von="+c(von) : "")+(n ? "&n="+c(n) : ""); }
+/* Satz für die Anmeldeseite, solange ein Link wartet */
+function vlGateHint(){ if(!VLIN || !VLINF || (!VLINF.von && !VLINF.n)) return "";
+  return "<b>"+esc(VLINF.von || "Jemand")+"</b> lädt dich ein, "+(VLINF.n ? "„"+esc(VLINF.n)+"“" : "eine Reise")+" mitzuverfolgen. Melde dich an oder erstelle ein Konto."; }
 function vlKey(){ var a = new Uint8Array(16), o = ""; (window.crypto || window.msCrypto).getRandomValues(a); for(var i=0;i<a.length;i++) o += "abcdefghijkmnpqrstuvwxyz23456789".charAt(a[i] % 32); return o; }
 function vlFV(){ return window.firebase && window.firebase.firestore && window.firebase.firestore.FieldValue; }
 function vlBlock(id, m){
@@ -11508,7 +11528,7 @@ function vlSet(id, on){
       function(e){ toast("Link konnte nicht geändert werden"+(e && e.message ? ": "+e.message : ""), false); });
 }
 function vlShare(id){ var m = META[id], t = S.trips[id]; if(!m || !m.vlink) return;
-  var u = vlUrl(m.vlink), txt = "Verfolge meine Reise „"+(t && t.name || "Reise")+"“ in Yovamo.";
+  var u = vlUrl(m.vlink, (PROF && PROF.name) || "", t && t.name || ""), txt = "Verfolge meine Reise „"+(t && t.name || "Reise")+"“ in Yovamo.";
   if(navigator.share) navigator.share({title:"Yovamo", text:txt, url:u}).catch(function(){});
   else if(navigator.clipboard) navigator.clipboard.writeText(u).then(function(){ toast("Link kopiert", false); }, function(){ toast(u, false); });
   else toast(u, false); }
@@ -11532,7 +11552,7 @@ function vlAnswer(rid, yes){
 /* Empfänger: nach der Anmeldung einmal fragen */
 function vlCheck(){
   var k = VLIN; if(!k || !acct.user || !fbDb) return;
-  VLIN = ""; try { localStorage.removeItem("rp-vlink"); } catch(e){}
+  VLIN = ""; VLINF = null; try { localStorage.removeItem("rp-vlink"); localStorage.removeItem("rp-vlinf"); } catch(e){}
   fbDb.collection("vlinks").doc(k).get().then(function(d){
     var v = d.exists && d.data(); if(!v || !v.trip){ toast("Dieser Link gilt nicht mehr – frag nach einem neuen", false); return; }
     if(v.owner===acct.user.uid) return;
@@ -19613,7 +19633,7 @@ function renderGate(force){
   if(g.querySelector("#acForm") && !force){ var n = $("acctNote"); if(n) n.innerHTML = acctNote(); return; }
   g.classList.remove("gi-kb", "gi-kb0", "gi-kbh");
   g.innerHTML = "<div class=\"gi-bgd\" aria-hidden=\"true\">"+giMap()+"</div><div class=\"gate-card gate-in\"><div class=\"gi-art\" aria-hidden=\"true\">"+giArt()+"</div>"+
-    "<div class=\"gi-head\"><div class=\"gi-logo\">"+SPLOGO+"</div><div class=\"gi-ht\"><h1>Yovamo</h1><p class=\"sub\">Planen, empfehlen, bewerten – mit Freunden.</p></div></div>"+
+    "<div class=\"gi-head\"><div class=\"gi-logo\">"+SPLOGO+"</div><div class=\"gi-ht\"><h1>Yovamo</h1><p class=\"sub"+(vlGateHint() ? " gi-inv" : "")+"\">"+(vlGateHint() || "Planen, empfehlen, bewerten – mit Freunden.")+"</p></div></div>"+
     "<form class=\"af\" id=\"acForm\"><div class=\"gi-isl\"><label class=\"gi-row\">"+GI_IC.mail+"<input type=\"email\" id=\"acMail\" autocomplete=\"email\" inputmode=\"email\" placeholder=\"E-Mail\" aria-label=\"E-Mail\" required></label>"+
     "<label class=\"gi-row\">"+GI_IC.lock+"<input type=\"password\" id=\"acPw\" autocomplete=\"current-password\" minlength=\"8\" placeholder=\"Passwort\" aria-label=\"Passwort\"><button type=\"button\" class=\"gi-fg\" data-act=\"acforgot\" aria-label=\"Passwort vergessen\">Vergessen?</button></label></div>"+
     "<button type=\"submit\" class=\"btn gi-go\">Anmelden</button><p class=\"gi-new\">Noch kein Konto? <button type=\"button\" data-act=\"acsignup\">Konto erstellen</button></p></form>"+
@@ -26045,6 +26065,26 @@ function rtAdd(ps, color, w, dash, op){
   if(!co){ co = ps.map(function(q){ return [Math.round(q.lo*1e6)/1e6, Math.round(q.la*1e6)/1e6]; }); if(w===OV.rt.ride){ co = ovSmooth(co); RTSM.set(ps, co); } } // Fahrten geglättet (Anfang/Ende bleiben → Fußwege schließen an)
   RTF.push({type:"Feature", properties:{c:cssCol(color), w:w, d:dash || "", o:w===OV.rt.ride ? op*OV.rt.rideOp : op}, geometry:{type:"LineString", coordinates:co}});
 }
+/* Beobachter sehen den bisherigen Weg (Ferdinand 16.12.2026, Polarsteps-Vergleich): je Tag die erlebten Orte (abgehakt, Foto oder Bewertung)
+   in Planreihenfolge, vom Start-Hotel aus, an vergangenen Tagen zurück zum Hotel. Linie entlang der Straße (Fuß-/Autoweg), NIE Luftlinie:
+   solange ein Weg noch lädt, fehlt das Stück. Keine Zeiten, keine Verkehrsmittel-Details, keine kommenden Stopps. */
+function obsWayPts(k){
+  var D = dayByKey(k), t = T(); if(!D || !t) return [];
+  var seen = ord(k).map(P).filter(function(p){ return p && hasLoc(p) && !p.nl && p.k!=="hotel" && p.k!=="slot" && obsSeenP(t, p.id); });
+  if(!seen.length) return [];
+  var HS = hRimS(D), HT = hRim(D), out = (HS && hasLoc(HS) ? [HS] : []).concat(seen);
+  if(k < todayKey() && HT && hasLoc(HT)) out.push(HT);
+  return out;
+}
+function obsWayLeg(a, b){
+  var d = dist(a, b); if(d < 40) return [a, b];
+  if(legMode(a, b)==="walk" || d < 1500){ var w = walkPath(a, b, []); return w && w.length > 2 ? w : null; }
+  var c = carPath(a, b, []); return c && c.p ? c.p : null;
+}
+function obsWayDraw(){
+  mapDays().forEach(function(k){ var ps = obsWayPts(k), col = dayColor(k);
+    for(var i = 1; i < ps.length; i++){ var w = obsWayLeg(ps[i-1], ps[i]); if(w) rtAdd(w, col, OV.rt.walk, "", .85); } });
+}
 function rtSet(){
   var src = mapReady && map.getSource("rt"); if(!src) return;
   var k = JSON.stringify(RTF); if(k===RTKEY) return; RTKEY = k;
@@ -26513,7 +26553,8 @@ function drawOverlay(){
   }
   // Route des Tages: Hotel → Stopps → Hotel (Fußweg oder ÖPNV)
   var ALL = allOn(), viaSvg = ""; VIAMK = []; RTMK = []; RTF = [];
-  if(far || zs || !layers.route || isRO() || (NAV && NAV.pts)){ /* Route ausgeblendet; Beobachter sehen keine Routen; während der Navigation (auch ausgeblendet) nur deren Weg */ }
+  if(!far && !zs && layers.route && isViewer() && !(NAV && NAV.pts)) obsWayDraw(); // Beobachter: nur der schon erlebte Weg (16.12.2026)
+  if(far || zs || !layers.route || isRO() || (NAV && NAV.pts)){ /* Route ausgeblendet; eigene Ansicht ohne Routen; während der Navigation (auch ausgeblendet) nur deren Weg */ }
   else mapDays().forEach(function(cur){ // Gesamtansicht: Wege aller Tage in ihrer Tagesfarbe
     var DD = dayByKey(cur), HT = DD && hRim(DD), HS = DD && hRimS(DD), pts = routePts(cur), col = dayColor(cur);
     if(!pts.length && !dayLegs(cur).length) return; // Fahrtag ohne Stopps (Roadtrip): Fahrt A → B trotzdem zeichnen
@@ -30550,7 +30591,7 @@ function obsvHTML(t){ var c = obsCfg(t);
     rd("done", "Nur Erlebtes", "Besuchte Orte, Fotos und Tagebuch. Kommende Stopps bleiben verborgen.")+
     rd("today", "Erlebtes und heute", "Dazu die Stopps von heute, ohne Uhrzeit.")+
     rd("all", "Ganzer Plan", "Auch alle kommenden Tage.")+"</div>"+
-    "<div class=\"rs-isl obsv\">"+sw("akt", "Zuletzt aktiv", "z. B. „vor 2 Std. aktiv“")+sw("ort", "Ort von heute", "Stadt aus Besuchen und Fotos")+"</div>"+
+    "<div class=\"rs-isl obsv\">"+sw("akt", "Zuletzt aktiv", "z. B. „vor 2 Std. aktiv“")+sw("ort", "Ort von heute", "Stadt aus Besuchen und Fotos")+sw("erin", "Abends erinnern", "Um 19 Uhr Ortszeit, wenn Beobachter heute noch nichts sehen")+"</div>"+
     "<p class=\"note\">Private Orte und Fotos sehen Beobachter nie. Mitreisende sehen immer den ganzen Plan.</p>"; }
 function rsIc(n){ return "<span class=\"rs-ic\">"+ic(n)+"</span>"; }
 var RSCH = "<em class=\"rs-ch\" aria-hidden=\"true\">›</em>";
@@ -30752,7 +30793,7 @@ function renderDay(){
     h += "<div class=\"sec k2plan\"><p class=\"k2meta\"><span>"+esc((sIds.length ? sIds.length+(sIds.length===1 ? " Stopp" : " Stopps") : "Noch leer")+(pts.length ? " · "+fmtDist(km) : ""))+"</span>"+(sIds.length ? "<span>"+nDone+" von "+sIds.length+" erledigt</span>" : "")+"</p><ol class=\"plan\">";
     if(nDoneAll) h += "<li class=\"leg k2dn\"><button type=\"button\" class=\"tdet\" data-act=\"hidedone\" aria-expanded=\""+doneShow+"\">"+ic("ok", "ii")+(doneShow ? "Erledigte einklappen" : nDoneAll+" erledigt · zeigen")+"</button></li>";
   }
-  else h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4></div>"+(ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
+  else h += "<div class=\"sec\"><div class=\"rhead\" style=\"--dc:"+dayColor(D)+"\"><h4>"+(isRO() ? "Stopps" : "Route")+"</h4></div>"+(!isViewer() && ids.some(function(x){ return T().done[x]; }) ? "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>" : "")+"<ol class=\"plan\">";
   var LG = isRO() ? [] : dayLegs(cur); // Beobachter sehen keine Etappen und Verbindungen
   var legLi0 = function(a, b, i){
     var m = legMode(a, b);
@@ -30955,7 +30996,7 @@ function dayFlow(D){
   if(J.hl) h += "<p class=\"jhl\"><span class=\"star\">★</span> Highlight: <b>"+esc(J.hl)+"</b></p>";
   var flush = function(){ if(run.length) h += jItems(run, dk); run = []; };
   // „Erledigte ausblenden“ bleibt auch in der Ansicht (Ferdinand 07.12. 21:21)
-  if(ids.some(function(x){ return T().done[x]; })) h += "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>";
+  if(!isViewer() && ids.some(function(x){ return T().done[x]; })) h += "<label class=\"hdrow\"><input type=\"checkbox\" data-act=\"hidedone\""+(hideDone?" checked":"")+"> Erledigte ausblenden</label>";
   var nHid = 0;
   h += "<ul class=\"jlist\">"+hrow(HS && HS.k!=="apt" ? HS : null, "Start");
   ids.forEach(function(id){ if(hid(id)){ nHid++; return; } if(P(id).k==="hotel"){ flush(); h += hrow(P(id), "Hotel"); } else run.push(id); });
@@ -35545,8 +35586,11 @@ function rcFut(k){ return !!k && String(k) > todayKey(); }
 function rcFutHint(){ toast(RCFUT); }
 function rcStops(k){
   var all = ord(k).filter(function(id){ return P(id); }), done = all.filter(function(id){ return T().done[id]; });
-  return {list: done.length ? done : all, pre: !done.length, all: all};
+  // Beobachter sehen nur Erlebtes – dort nie „geplante Orte“ (Polarsteps-Vergleich 16.12.2026, Punkt 8)
+  return {list: done.length ? done : all, pre: !done.length && !isViewer(), all: all};
 }
+/* Wessen Reise? Beobachter: „Lenas Reise“, sonst „Eure Reise“ (16.12.2026) */
+function trsWhose(){ if(!isViewer()) return "Eure"; var n = obsWho(S.cur); return /[sxzß]$/i.test(n) ? n+"’" : n+"s"; }
 function rcPhotos(list){ var out = []; list.forEach(function(id){ photosOf(id).forEach(function(ph){ out.push({ph:ph, id:id}); }); }); return out; }
 function rcKm(D, list){
   var pts = list.map(P).filter(hasLoc), HT = hRim(D) && hasLoc(D.hotel) ? D.hotel : null, HS = hRimS(D), all = (HS?[HS]:[]).concat(pts, HT && pts.length?[HT]:[]), m = 0;
@@ -35827,7 +35871,7 @@ function trsHTML(S0){
   var t = T(), x = tripStats(t), I = function(ph){ return ph ? "<div class=\"trs-bg\"><img data-ph=\""+ph+"\" alt=\"\"></div>" : "<div class=\"trs-bg\"></div>"; };
   var du = " style=\"--du:"+Math.round((S0.du||5000)*TRS.f)+"ms"+(S0.D ? ";--dc:"+rcColor(S0.D) : "")+"\"";
   if(S0.k==="title"){ var m = trcMates(S.cur);
-    return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>Eure Reise</div><div class=\"trs-big\">"+esc(t.name||"Reise")+"</div><div class=\"trs-t\">"+esc(trcRange(t))+"</div>"+(m.length ? "<div class=\"trs-sub\">mit "+esc(m.join(", "))+"</div>" : "")+"</div>"; }
+    return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>"+trsWhose()+" Reise</div><div class=\"trs-big\">"+esc(t.name||"Reise")+"</div><div class=\"trs-t\">"+esc(trcRange(t))+"</div>"+(m.length ? "<div class=\"trs-sub\">mit "+esc(m.join(", "))+"</div>" : "")+"</div>"; }
   if(S0.k==="nums"){ var g = function(b, l){ return "<div class=\"rc-glass\"><b>"+b+"</b><span>"+l+"</span></div>"; };
     return "<div class=\"trs-s gl trs-mid\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 110px)\">"+I("")+"<div class=\"trs-k\"><i></i>In Zahlen</div><div class=\"trs-num\">"+x.days+"</div><div class=\"trs-t\" style=\"opacity:.8\">"+(x.days===1 ? "Tag" : "Tage")+" unterwegs</div><div class=\"trs-g\">"+
       g(x.places, x.places===1 ? "besuchter Ort" : "besuchte Orte")+g(x.km ? "≈ "+kmN(x.km)+" "+uLbl() : "–", "unterwegs")+g(x.photos, x.photos===1 ? "Foto" : "Fotos")+
@@ -35844,14 +35888,14 @@ function trsHTML(S0){
       dots += sg.p.map(function(p){ return "<circle cx=\""+X(p).toFixed(2)+"\" cy=\""+Y(p).toFixed(2)+"\" r=\"1.5\" fill=\""+sg.c+"\" stroke=\"#fff\" stroke-width=\".5\"/>"; }).join(""); });
     var fl = (t.flights||[]).filter(function(f){ return f && f.a && f.b; }).map(function(f){ return "<span class=\"rc-glass\">Flug "+esc(f.a.c||"")+" → "+esc(f.b.c||"")+"</span>"; }).join("");
     var nd = Object.keys(segs).length;
-    return "<div class=\"trs-s gl\""+du+">"+I("")+"<div class=\"trs-map\"><svg viewBox=\"0 0 100 140\" preserveAspectRatio=\"xMidYMid meet\" aria-hidden=\"true\">"+lines+dots+"</svg></div><div class=\"trs-k\"><i></i>Eure Route</div><div class=\"trs-t\" style=\"font-size:24px;margin-top:10px\">"+nd+(nd===1 ? " Tag, " : " Tage, ")+x.places+(x.places===1 ? " Ort" : " Orte")+"</div>"+(fl ? "<div class=\"trs-fl\">"+fl+"</div>" : "")+"</div>"; }
+    return "<div class=\"trs-s gl\""+du+">"+I("")+"<div class=\"trs-map\"><svg viewBox=\"0 0 100 140\" preserveAspectRatio=\"xMidYMid meet\" aria-hidden=\"true\">"+lines+dots+"</svg></div><div class=\"trs-k\"><i></i>"+trsWhose()+" Route</div><div class=\"trs-t\" style=\"font-size:24px;margin-top:10px\">"+nd+(nd===1 ? " Tag, " : " Tage, ")+x.places+(x.places===1 ? " Ort" : " Orte")+"</div>"+(fl ? "<div class=\"trs-fl\">"+fl+"</div>" : "")+"</div>"; }
   if(S0.k==="day"){ var D = S0.D, J = (t.journal||{})[D.key] || {}, s = rcStops(D.key), nm = (D.ort && (t.orte||[]).length > 1 ? D.ort.n : "") || J.hl || (s.list[0] && P(s.list[0]) ? P(s.list[0]).n : ""), ld = D.title || "";
     return "<div class=\"trs-s"+(S0.ph ? " ph" : " gl")+"\""+du+">"+I(S0.ph)+"<div class=\"trs-k\"><i></i>Tag "+D.n+" · "+esc(ld)+"</div><div class=\"trs-big\" style=\"font-size:clamp(34px,11vw,56px)\">"+esc(nm || "Tag "+D.n)+"</div>"+
       (J.hl ? "<div class=\"trs-fav rc-glass\" style=\"--cc:#FFD60A\"><span style=\"color:#FFD60A;font-size:18px\">★</span><span><b>"+esc(J.hl)+"</b><small>Highlight des Tages</small></span></div>" : "")+
       "<button type=\"button\" class=\"trs-btn sec\" data-trs=\"day\" data-day=\""+D.key+"\">Tag ansehen</button></div>"; }
   if(S0.k==="photo"){ var p = P(S0.id) || {}, D2 = S0.D;
     return "<div class=\"trs-s ph\""+du+">"+I(S0.ph)+"<div class=\"trs-cap\">"+esc(p.n||"")+"<small>Tag "+D2.n+" · "+esc(D2.title||"")+"</small></div></div>"; }
-  if(S0.k==="favs"){ return "<div class=\"trs-s gd\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 100px)\">"+I("")+"<div class=\"trs-k\"><i style=\"background:#FFD60A;box-shadow:0 0 12px #FFD60A\"></i>Eure Lieblingsorte</div><div style=\"height:12px\"></div>"+
+  if(S0.k==="favs"){ return "<div class=\"trs-s gd\" style=\"justify-content:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 100px)\">"+I("")+"<div class=\"trs-k\"><i style=\"background:#FFD60A;box-shadow:0 0 12px #FFD60A\"></i>"+trsWhose()+" Lieblingsorte</div><div style=\"height:12px\"></div>"+
       S0.favs.slice(0, 5).map(function(id){ var p = P(id), ph = photosAll(id)[0], r = rateDef(rateOf(id)); return "<div class=\"trs-fav rc-glass\" style=\"--cc:"+catCol(p.c)+"\"><span class=\"th\">"+(ph ? "<img data-ph=\""+ph+"\" alt=\"\">" : "")+"</span><span><b>"+esc(p.n)+"</b><small>"+esc(CATNAME[p.c]||"")+"</small></span>"+(r ? "<span class=\"rb\" style=\"--rc:"+r[2]+"\">"+esc(r[1])+"</span>" : "")+"</div>"; }).join("")+
       (S0.favs.length > 5 ? "<div class=\"trs-note\">+ "+(S0.favs.length - 5)+" weitere</div>" : "")+"</div>"; }
   // Schluss: Empfehlungen weitergeben (bewusst, einzeln wählbar); Story bleibt hier stehen
@@ -36322,8 +36366,8 @@ var OBS = {soon:3, back:2, wx:{}, sl:null};
 function obsIds(){ return liveIds().filter(function(id){ return isViewerOf(id); }); }
 function obsOwner(id){ return ((META[id]||{}).owner) || ""; }
 function obsWho(id){ var n = ownerName(id); return n ? n.replace(/^@/, "") : "Jemand"; }
-// Einstellungen des Reisenden, was Beobachter sehen (Standard: nur Erlebtes, Lebenszeichen an, Tageszusammenfassung an)
-function obsCfg(t){ var c = (t && t.obsV) || {}; return {plan:c.plan || "done", akt:c.akt!==false, ort:c.ort!==false, sum:c.sum!==false}; }
+// Einstellungen des Reisenden, was Beobachter sehen (Standard: nur Erlebtes, Lebenszeichen an, Tageszusammenfassung an, Abend-Erinnerung an den Reisenden an)
+function obsCfg(t){ var c = (t && t.obsV) || {}; return {plan:c.plan || "done", akt:c.akt!==false, ort:c.ort!==false, sum:c.sum!==false, erin:c.erin!==false}; }
 /* „Nur Erlebtes“ (F3): Orte, die noch nicht erlebt sind (nicht erledigt, kein Foto, keine Bewertung), bekommen Beobachter nicht –
    sie laufen wie private Orte über privSet/pubOf (Mitreisende lesen den vollen Stand in priv/data). Die Menge hängt nicht vom Datum ab,
    damit privReadd sie immer zurückholt; „Erlebtes und heute“ lässt nur in pubOf die Stopps von heute (ohne Uhrzeit) stehen (obsKeep). */

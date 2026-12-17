@@ -47,6 +47,21 @@ enum StoryVerwalten {
                                  partner: besitzer, partnerName: ProfilLader.shared.name(besitzer))
     }
 
+    /// Fremde Story in der eigenen Story teilen (stRepost, Ferdinand 16.12.2026, Regeln 23): Bild kopieren, rp = {o, s, n}, fw:false (nicht weiter teilbar).
+    /// Ankündigungs-Stories gehen über AnkuendigenModell.inStoryTeilen (leitet zusätzlich an alle Freunde weiter).
+    static func teilen(ich: String, besitzer: String, sid: String, bild b: StoryBild) async -> String? {
+        guard !ich.isEmpty, besitzer != ich, b.teilbar, b.repostVon.isEmpty else { return "Diese Story kann nicht geteilt werden" }
+        guard let ui = await FotoLader.shared.bild(.story(von: besitzer, story: sid)), let jpeg = ui.jpegData(compressionQuality: 0.85) else {
+            return "Story konnte nicht geteilt werden"
+        }
+        let name = ProfilLader.shared.profil(ich)?.name ?? ""
+        let r = b.roh
+        let stunden = UserDefaults.standard.integer(forKey: "rp-stdur-\(ich)") == 24 ? 24 : 48
+        let rp: [String: Any] = ["o": besitzer, "s": sid, "n": String((r?.name.isEmpty == false ? r!.name : ProfilLader.shared.name(besitzer)).prefix(60))]
+        return await StoryErstellen.posten(ich: ich, name: name, jpeg: jpeg, vorschau: b.vorschau, text: String((r?.text ?? "").prefix(200)), stufe: "f",
+                                           markiert: [], stunden: stunden, ort: r?.pl, reise: r?.reise ?? "", extra: ["fw": false, "rp": rp])
+    }
+
     /// eigene Story löschen: Dokument, großes Bild (Firestore img/0 bzw. Storage), Verzeichnis, Highlights, Markierungen
     static func loeschen(ich: String, sid: String, reisen: [ReiseKopf]) async {
         let ref = items(ich).document(sid)

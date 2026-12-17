@@ -28,6 +28,7 @@ Legende und Pflicht zum Nachpflegen: [../FUNKTIONEN.md](../FUNKTIONEN.md). Stand
 | Anmelden | blauer Knopf unten im Formular | Firebase Auth E-Mail/Passwort. Fehlertexte deutsch (`acctErr`): „E-Mail oder Passwort stimmt nicht.“, „Keine Verbindung …“, „Zu viele Versuche …“ | `09-profil.js` · acForm · C | ✅ `AnmeldenAnsicht` (Knopf immer blau wie Web; leere Felder: „Bitte E-Mail und Passwort eingeben.“ und Sprung ins leere Feld, 16.12.) |
 | Vergessen? | rechts im Passwortfeld | Öffnet Bereich von unten **„Passwort vergessen“** (`fgOpen`, 1.3) mit der eingetippten E-Mail | `18-aktionen.js` · acforgot · C | ✅ `Konto/KontoErstellen.swift` PasswortVergessenBereich (Textknopf im Passwortfeld) |
 | Konto erstellen | Textknopf unter „Anmelden“ | Öffnet Bereich von unten **„Konto erstellen“** (1.4) | `18-aktionen.js` · acsignup · C | ✅ `Konto/KontoErstellen.swift` KontoErstellenBereich |
+| Einladung per Mitverfolgen-Link | Untertitel unter „Yovamo“ | Wer einen Link `?folgen=<Schlüssel>&von=<Name>&n=<Reise>` öffnet, sieht statt der Werbezeile „**lena** lädt dich ein, „New York“ mitzuverfolgen. Melde dich an oder erstelle ein Konto.“ (Name/Reise nur Anzeige aus dem Link; nach der Anmeldung fragt die App mit dem echten Besitzer, der Besitzer bestätigt jede Anfrage). Mit Tastatur ausgeblendet wie der Untertitel (16.12.2026) | `09-profil.js` renderGate · `04` vlGateHint · T („Beobachter-Ausbau“) | ❌ (Universal Links) |
 | Links aus Yovamo-Mails | Mail-Link `?mode=resetPassword|verifyEmail&oobCode=…` | App öffnet sich selbst mit eigener Seite (statt Firebase-Seite): neues Passwort setzen bzw. E-Mail bestätigen; abgelaufener Link → „Link ungültig“ + Hinweis; Adresse wird aus der URL entfernt (`AKT`, `akRender`). | `09-profil.js` · AKT/akSubmit · C | ❌ (Universal Links fehlen) |
 
 ### 1.3 Bereich von unten „Passwort vergessen“ (`#fgPop`)
@@ -64,6 +65,8 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 ## 1.8 Leiste unten (Navigationsleiste)
 
 **Aufbau Web:** helle Glaskapsel unten über dem Home-Balken (Abstand Safe Area + 2 px). **7 Plätze** in dieser Reihenfolge (live geprüft):
+
+**iPhone:** Apple-Leiste mit 5 Reitern **nur mit Symbolen, ohne Beschriftung** (Ferdinand 16.12.2026; Name bleibt für VoiceOver, `Hauptseiten.reiter`).
 
 | # | Knopf | Symbol | Aktion | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- | --- | --- |

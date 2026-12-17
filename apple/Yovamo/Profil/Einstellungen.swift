@@ -172,12 +172,13 @@ struct MitteilungenEinstellungen: View {
 
     var body: some View {
         List {
-            Section("Push") {
-                // Push aufs iPhone erlaubt/verbietet man in iOS selbst; die App bekommt Push mit dem Apple-Konto
-                if let u = URL(string: UIApplication.openNotificationSettingsURLString) {
-                    Link(destination: u) { EinstellungsZeile(titel: "Mitteilungen in den iPhone-Einstellungen", symbol: "app.badge") }
-                        .foregroundStyle(Farbe.text)
-                }
+            Section {
+                // Erlaubnis fragt die App selbst (PushErlaubnis); Push vom Server kommt erst mit dem Apple-Entwicklerkonto
+                PushErlaubnisZeilen()
+            } header: {
+                Text("Push")
+            } footer: {
+                Text("Push aufs iPhone, wenn Yovamo geschlossen ist, kommt mit dem Apple-Entwicklerkonto. Die Erlaubnis gilt dann schon.")
             }
             // wie Web „Was du bekommst“ (ntKindsHTML): in der Liste nichts zum Umschalten, rechts nur der Stand,
             // Tipp öffnet je Art einen Bereich von unten mit dem Schalter (ntkRender)
@@ -285,7 +286,7 @@ struct MitteilungsArtBlatt: View {
                             EinstellungsZeile(titel: "Hinweis in der App", symbol: "iphone", unter: "Oben, solange Yovamo offen ist")
                         }
                     }
-                    EinstellungsZeile(titel: "Push aufs iPhone", symbol: "bell", unter: "Noch nicht verfügbar")
+                    EinstellungsZeile(titel: "Push aufs iPhone", symbol: "bell", unter: "Noch nicht verfügbar – kommt mit dem Apple-Entwicklerkonto")
                         .opacity(0.55)
                 } footer: {
                     Text(art.enthaelt)

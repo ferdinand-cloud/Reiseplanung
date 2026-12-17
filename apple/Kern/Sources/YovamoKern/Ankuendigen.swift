@@ -43,6 +43,8 @@ public struct Ankuendigung: Sendable, Equatable, Identifiable {
     public var abonnenten: Bool { get { roh["subs"]?.istWahr ?? false } set { roh["subs"] = .wahr(newValue) } }
     public var beendet: Bool { get { roh["end"]?.istWahr ?? false } set { roh["end"] = .wahr(newValue) } }
     public var mitteilung: Bool { get { roh["nt"] != .wahr(false) } set { roh["nt"] = .wahr(newValue) } }
+    /// „Freunde dürfen teilen“ (Ferdinand 16.12.2026, Standard an; nur `fw:false` wird geschrieben)
+    public var teilen: Bool { get { roh["fw"] != .wahr(false) } set { roh["fw"] = .wahr(newValue) } }
     public var empfaenger: [String] { get { roh["rcp"]?.textListe ?? [] } set { roh["rcp"] = .liste(newValue.map { .text($0) }) } }
     /// Story zur Ankündigung (`stid`)
     public var story: String { get { t("stid") } set { roh["stid"] = .text(newValue) } }
@@ -59,6 +61,7 @@ public struct Ankuendigung: Sendable, Equatable, Identifiable {
             "until": .text(endetAm), "at": .zahl(um)
         ]
         if !mitteilung { d["nt"] = .wahr(false) }
+        if !teilen { d["fw"] = .wahr(false) }
         return d
     }
 
@@ -88,6 +91,18 @@ public struct FremdeAnkuendigung: Sendable, Equatable, Identifiable {
     public var endetAm: String { roh["until"]?.text ?? "" }
     public var um: Double { roh["at"]?.zahl ?? 0 }
     public var kurzname: String { orte.first?["n"]?.text.flatMap { $0.isEmpty ? nil : $0 } ?? ziel }
+    /// weitergeleitet von (uid) und dessen Name – leer bei direkter Ankündigung (Regeln 23)
+    public var ueber: String { roh["via"]?.text ?? "" }
+    public var ueberName: String { roh["vian"]?.text ?? "" }
+    /// darf ich sie weiterleiten bzw. in meiner Story teilen? (Reisender erlaubt es, und nur eine Stufe)
+    public var teilbar: Bool { roh["fw"] != .wahr(false) && ueber.isEmpty }
+    /// Kopie für einen eigenen Freund (`anFwDoc`): Inhalt unverändert (die Regel vergleicht mit der eigenen Kopie), dazu via/vian, fw:false
+    public func weiterleitKopie(ich: String, name: String) -> [String: JSONWert] {
+        var d: [String: JSONWert] = [:]
+        for k in ["by", "byn", "pid", "z", "o", "from", "to", "msg", "until", "at", "nt"] { if let v = roh[k] { d[k] = v } }
+        d["via"] = .text(ich); d["vian"] = .text(String(name.prefix(80))); d["fw"] = .wahr(false)
+        return d
+    }
 
     public func aktiv(heute: String) -> Bool { !(roh["end"]?.istWahr ?? false) && (endetAm.isEmpty || endetAm >= heute) }
 }
@@ -117,6 +132,8 @@ public struct Tipp: Sendable, Equatable, Identifiable {
     public var um: Double { roh["at"]?.zahl ?? 0 }
     /// „“ neu, „m“ gemerkt/behalten, „h“ ausgeblendet
     public var stand: String { roh["st"]?.text ?? "" }
+    /// über wen die Ankündigung kam (bei Externen, Regeln 23)
+    public var ueber: String { roh["via"]?.text ?? "" }
 }
 
 /// Ort, den ich als Tipp anbieten kann (eigene besuchte Orte im Gebiet oder Suchtreffer)

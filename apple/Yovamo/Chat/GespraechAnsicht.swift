@@ -70,6 +70,10 @@ struct GespraechAnsicht: View {
     @State private var letzteSichtbar = true
     /// letzter Abstand nach unten, ohne Neuzeichnen je Scrollschritt (Klasse statt Zustandswert)
     @State private var untenRest = UntenRest()
+    /// Scroll-Phase ohne Neuzeichnen (für „über das Ende hinaus“ nach abgebrochenem Zurückwischen)
+    @State private var rollPhase = RollPhase()
+    /// schon einmal erschienen: zweites onAppear = abgebrochenes Zurückwischen
+    @State private var erschienen = false
     @State private var gesehenBis: Int64 = 0
     /// Entwurf: Antwort-Bezug, bis der Verlauf geladen ist
     @State private var entwurfAntwort: String?
@@ -116,6 +120,19 @@ struct GespraechAnsicht: View {
                         .padding(12)
                         .task { await g.aeltereLaden() }
                 }
+                if let c, let a = c.anfrage {
+                    // Chat-Anfrage zu einer Ankündigung (Web anRqBanner): Empfänger nimmt an/blockiert/meldet, Absender sieht den Hinweis
+                    AnfrageBanner(chat: c, anfrage: a, offen: modell.offeneAnfrage(c), name: modell.name(c.partner(ich: modell.ich)),
+                                  ueber: a.ueberName.isEmpty ? modell.name(a.ueber) : a.ueberName) { w in
+                        let u = c.partner(ich: modell.ich), n = modell.name(u)
+                        switch w {
+                        case .annehmen: withAnimation(.smooth(duration: 0.3)) { modell.anfrageAnnehmen(c) }
+                        case .blockieren: blockZiel = BlockZiel(uid: u, name: n)
+                        case .melden: meldung = .person(u, name: n)
+                        }
+                    }
+                    .padding(.bottom, 8)
+                }
                 if !g.laedt && zeilen.isEmpty {
                     leer
                 }
@@ -139,8 +156,15 @@ struct GespraechAnsicht: View {
         }))
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGFloat.self) { geo in
-            geo.contentSize.height + geo.contentInsets.bottom - geo.containerSize.height - geo.contentOffset.y
+            // kurzer Verlauf (passt ganz ins Bild): kein Abstand nach unten
+            let sichtbar = geo.containerSize.height - geo.contentInsets.top - geo.contentInsets.bottom
+            if geo.contentSize.height <= sichtbar { return 0 }
+            return geo.contentSize.height + geo.contentInsets.bottom - geo.containerSize.height - geo.contentOffset.y
         } action: { _, rest in untenAbstand(rest) }
+        .onScrollPhaseChange { _, p in
+            rollPhase.wert = p
+            if p == .idle { ueberEndeZurueck() }
+        }
         .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.3) { sichtbarMerken($0) }
         .overlay {
             if g.laedt && g.nachrichten.isEmpty { ProgressView() }
@@ -200,6 +224,8 @@ struct GespraechAnsicht: View {
                     // ohne Popover am Knopf (iOS 26 verankert es falsch und sperrt Zurück, FALLEN 4); Blase als Overlay unten
                     TaviKnopf(kontext: .chat(modell.titel(c, reisen: reisen)), mitBlase: false)
                 }
+                // eigener Glas-Kreis: ohne das legt iOS 26 noch die Leisten-Kapsel dahinter (doppelt, Ferdinand 16.12., FALLEN 11)
+                .sharedBackgroundVisibility(.hidden)
             }
         }
         // aufgeteilt, weil der Compiler die ganze Kette nicht in vertretbarer Zeit prüfen kann
@@ -304,6 +330,8 @@ struct GespraechAnsicht: View {
                 }
             }
         }
+        // beim ersten Öffnen eines Chats einmal nach Mitteilungen fragen (PushErlaubnis, Ferdinand 16.12.2026)
+        .task { await PushErlaubnis.shared.imChatFragen() }
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2))
@@ -337,7 +365,19 @@ struct GespraechAnsicht: View {
         folgen(v, c: c)
         .onAppear {
             haltenWeiche.ziel = { m, r in ohneAnimation { gehalten = GehalteneNachricht(nachricht: m, rahmen: r) } }
-            modell.offenerChat = cid
+            // zweites Erscheinen ohne Verlassen = abgebrochenes Zurückwischen: stand der Verlauf unten, unten lassen
+            if erschienen {
+                if letzteSichtbar {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(50))
+                        var t = Transaction()
+                        t.disablesAnimations = true
+                        withTransaction(t) { position.scrollTo(edge: .bottom) }
+                    }
+                }
+            }
+            erschienen = true
+            if modell.offenerChat != cid { modell.offenerChat = cid }
             // offenes Gespräch für „Dort weiter nach kurzer Pause“ merken (LetzteLage, Web rp-last)
             let id = cid
             LetzteLage.merken { $0.chat = id }
@@ -406,6 +446,16 @@ struct GespraechAnsicht: View {
         sichtbar.filter { $0.von != modell.ich && $0.system == nil && $0.at > gesehenBis }.count
     }
 
+    /// Abgebrochenes Zurückwischen (Finger zurück, im Chat geblieben) ließ den Verlauf über sein Ende hinaus stehen:
+    /// die letzte Nachricht rutschte nach oben hinter den Kopf (Ferdinand 16.12.2026). Steht der Verlauf in Ruhe
+    /// deutlich hinter dem Ende, ohne Bewegung zurück ans Ende.
+    private func ueberEndeZurueck() {
+        guard untenRest.wert < -60 else { return }
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { position.scrollTo(edge: .bottom) }
+    }
+
     private func sichtbarMerken(_ ids: [String]) {
         let s = Set(ids)
         // Verlauf ist nach Zeit sortiert: von hinten die erste sichtbare ist die neueste (statt alle Nachrichten je Scrollschritt zu filtern)
@@ -418,6 +468,7 @@ struct GespraechAnsicht: View {
 
     private func untenAbstand(_ rest: CGFloat) {
         untenRest.wert = rest
+        if rest < -60 && rollPhase.wert == .idle { ueberEndeZurueck() }
         let an = !letzteSichtbar && (untenZeigen ? rest > 120 : rest > 320)
         if an != untenZeigen { withAnimation(.spring(duration: 0.3)) { untenZeigen = an } }
     }
@@ -627,6 +678,8 @@ struct GespraechAnsicht: View {
         guard let c, !sendet else { return }
         let t = text
         if Wortfilter.anstoessig(t) { g.setzeText(Wortfilter.hinweis); return }
+        // Antworten nimmt eine Anfrage an (Web chSend → anRqAccept quiet)
+        modell.anfrageAnnehmen(c)
         let a = antwort
         let fs = fotos
         text = ""
@@ -1056,3 +1109,5 @@ final class ZeilenSpeicher {
 
 /// Merker für den Abstand nach unten (ändert sich je Scrollschritt, soll die Ansicht nicht neu zeichnen)
 final class UntenRest { var wert: CGFloat = 0 }
+/// Merker für die Scroll-Phase (ohne Neuzeichnen)
+final class RollPhase { var wert: ScrollPhase = .idle }

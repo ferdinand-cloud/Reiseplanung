@@ -57,7 +57,7 @@ Rechte: lesen Mitglieder und Eingeladene. Mitreisende ändern alles außer den P
 | `lists`, `groups` | Listen (Gemerkt) und Gruppen von Orten |
 | `legMode`, `legAlt`, `legOpt`, `legLine`, `via` | Wege zwischen zwei Orten (Schlüssel enthält beide Ort-IDs) |
 | `akt` | letzte Aktivitäten |
-| `obsV` | was Beobachter sehen (Reisender stellt ein): `{plan:'done'|'today'|'all', akt:bool, ort:bool, sum:bool}`, fehlend = Standard „Nur Erlebtes“, alles andere an (10.12.2026). Nicht Erlebtes (kein `done`, kein Foto, keine Bewertung) fehlt bei `plan` ≠ `all` im Reise-Dokument wie ein privater Ort (privSet/pubOf, Mitreisende lesen es in `priv/data`); `today` lässt die Stopps von heute ohne `times` stehen. Gerät merkt sich je beobachteter Reise „zuletzt angesehen“ in `localStorage` `rp-obsseen` |
+| `obsV` | was Beobachter sehen (Reisender stellt ein): `{plan:'done'|'today'|'all', akt:bool, ort:bool, sum:bool, erin:bool}`, fehlend = Standard „Nur Erlebtes“, alles andere an (10.12.2026; `erin` = Abend-Erinnerung an die Reisenden, 16.12.2026). Nicht Erlebtes (kein `done`, kein Foto, keine Bewertung) fehlt bei `plan` ≠ `all` im Reise-Dokument wie ein privater Ort (privSet/pubOf, Mitreisende lesen es in `priv/data`); `today` lässt die Stopps von heute ohne `times` stehen. Gerät merkt sich je beobachteter Reise „zuletzt angesehen“ in `localStorage` `rp-obsseen` |
 | `tzo` | Ortszeit der Reisenden in Minuten zur Weltzeit; schreibt das Gerät eines Mitreisenden beim Speichern während der Reise (Tageszusammenfassung abends für Beobachter, 10.12.2026) |
 | `opt`, `fin`, `reo`, `arch` | Option, abgeschlossen, wieder geöffnet, archiviert |
 | `nach`, `pz` | Nachgetragene Reise (1, Paket B, 09.12.2026) mit ungefährer Zeit `pz {y, y2?, s? fr/so/he/wi, m?[1–12], a?, b?}` (nur Jahr Pflicht); je Ziel `orte[i].pz` |
@@ -132,6 +132,7 @@ Umzug der alten Base64-Daten: `tools/fotos-umzug/bilder.mjs` (Action „Firebase
 
 ### Mitverfolgen per Link
 
+- Link-Adresse: `…/?folgen=<key>&von=<Name>&n=<Reise>` (seit v1141, Name/Reise seit v1142 nur zur Anzeige auf der Anmeldeseite, nicht geprüft; alte Links `?reise=<key>` gelten weiter, wenn der Wert ein 16-Zeichen-Schlüssel ist). `?reise=<Reise-ID>` ist das Ziel von Reise-Mitteilungen, nie ein Link-Schlüssel.
 - `vlinks/{key}` = `{trip, owner, name, at}` – nur Einzelabruf (wer den Schlüssel kennt), anlegen/löschen nur der Besitzer der Reise.
 - `vreqs/{tripId}_{uid}` = `{trip, owner, from, key, name, email, tname, at}` – Anfrage, Beobachter zu werden.
 
@@ -196,7 +197,7 @@ Nur die Person selbst. Das Dokument `users/{uid}` selbst gibt es nicht, nur die 
 
 - `config/{id}` – App-Einstellungen (z. B. `config/transit`, `config/push`, `config/esri`), lesen alle Angemeldeten, ändern nur in der Konsole.
 - `srv/*` – privater VAPID-Schlüssel, Ratenbremse, Notbremse, E-Mail-Versand: kein Zugriff aus Apps.
-  - `srv/obs_{reise}` = `{beg, tag, ret, at}` schon geschickte Beobachter-Mitteilungen (losgereist / Tagesrückblick je Tag / zurück), schreibt nur `beobachterAbend`.
+  - `srv/obs_{reise}` = `{beg, tag, ret, erin, at}` schon geschickte Beobachter-Mitteilungen (losgereist / Tagesrückblick je Tag / zurück) und Abend-Erinnerung an die Reisenden je Tag, schreibt nur `beobachterAbend`.
   - `srv/brevo` = `{key, ping?, pingOk?, pingStatus?}` Brevo-Schlüssel für E-Mails (key legt Ferdinand in der Firestore-Konsole an, nie im Repo; ping = Lebenszeichen der Notbremse höchstens alle 7 Tage, weil Brevo Schlüssel nach 90 Tagen ohne Nutzung sperrt); `srv/ml_{sha}` = `{t:[Zeitstempel]}` Ratenbremse je Konto/Adresse (3/Stunde, Adresse nur als Prüfsumme); `srv/mail_tag` = `{tag, n}` Tagesdeckel (250).
 - `errors/{id}` `{by, at, v, msg, stack, ctx, ua}` und `feedback/{id}` `{by, name, kind, text, at, v, ua, st}` – nur anlegen; Feedback liest nur der Besitzer von `usernames/ferdinand`.
 

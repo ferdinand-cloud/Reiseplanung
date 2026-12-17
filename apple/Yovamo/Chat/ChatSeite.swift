@@ -77,6 +77,11 @@ struct ChatSeite: View {
                             .environment(\.chatOeffnen) { schieben($0) }
                             .navigationTitle("Archiviert")
                             .navigationBarTitleDisplayMode(.inline)
+                    case .anfragen:
+                        ChatListe(modell: modell, reisen: reisen.reisen, suche: "", archiv: false, anfragen: true)
+                            .environment(\.chatOeffnen) { schieben($0) }
+                            .navigationTitle("Anfragen")
+                            .navigationBarTitleDisplayMode(.inline)
                     case .einstellungen:
                         ChatEinstellungenSeite(modell: modell) { pfad.append($0) }
                     }
@@ -135,6 +140,8 @@ struct ChatSeite: View {
 nonisolated enum ChatZiel: Hashable {
     case chat(String)
     case archiv
+    /// Chat-Anfragen zu Reiseankündigungen (Web 09e `CHARC = "rq"`)
+    case anfragen
     case neu
     /// Chat mit offener Chat-Info („Mehr“ › Kontakt-/Gruppeninfo)
     case info(String)
@@ -149,6 +156,8 @@ struct ChatListe: View {
     let reisen: [ReiseKopf]
     let suche: String
     let archiv: Bool
+    /// Seite „Anfragen“ (Web chArcBody bei CHARC "rq")
+    var anfragen = false
     /// Auswahlmodus (⋯ › Auswählen): Kreise oben weg, alle Chats als wählbare Zeilen
     var auswahl = false
     var gewaehlt: Binding<Set<String>> = .constant([])
@@ -219,6 +228,18 @@ struct ChatListe: View {
     @ViewBuilder private func listenInhalt(_ l: ChatLogik.Liste, _ q: String) -> some View {
                     if auswahl {
                         ForEach(l.fixiert + l.haupt) { zeile($0) }
+                    } else if anfragen {
+                        Text("Nachrichten von Leuten, die deine Reise über Freunde gesehen haben. Sie sehen nicht, ob du sie gelesen hast.")
+                            .font(.footnote)
+                            .foregroundStyle(Farbe.leise)
+                            .frame(maxWidth: .infinity)
+                            .multilineTextAlignment(.center)
+                            .listRowSeparator(.hidden)
+                        if l.anfragen.isEmpty {
+                            ContentUnavailableView("Keine Anfragen", systemImage: "envelope")
+                                .listRowSeparator(.hidden)
+                        }
+                        ForEach(l.anfragen) { zeile($0) }
                     } else if archiv {
                         // wie Web chArcBody: Hinweis oben, leer „Keine archivierten Chats“ (vorher weiße Seite, Mac-Prüfer 16.12.)
                         Text("Archivierte Chats bleiben hier, auch wenn neue Nachrichten kommen.")
@@ -274,6 +295,24 @@ struct ChatListe: View {
                             FixierteReihe(chats: l.fixiert, modell: modell, reisen: reisen, oeffnen: { oeffnen?(.chat($0)) }, loeschen: { loeschenFrage = $0 })
                                 .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
                                 .listRowSeparator(.hidden)
+                        }
+                        if !l.anfragen.isEmpty {
+                            // wie Web ch-rqrow: über „Archiviert“, Anzahl ungelesen in Akzent, sonst alle
+                            NavigationLink(value: ChatZiel.anfragen) {
+                                HStack(spacing: 14) {
+                                    Image(systemName: "envelope")
+                                        .font(.system(size: 19, weight: .light))
+                                        .foregroundStyle(Farbe.leise)
+                                        .frame(width: 52)
+                                    Text("Anfragen").font(.body.weight(.medium))
+                                    Spacer()
+                                    let n = l.anfragen.filter { modell.ungelesen($0) }.count
+                                    Text("\(n > 0 ? n : l.anfragen.count)")
+                                        .font(.subheadline)
+                                        .foregroundStyle(n > 0 ? Farbe.akzent : Farbe.leise)
+                                }
+                            }
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in 66 }
                         }
                         if !l.archiviert.isEmpty {
                             NavigationLink(value: ChatZiel.archiv) {
@@ -396,6 +435,7 @@ struct NachrichtTreffer: View {
                     .font(.subheadline).foregroundStyle(Farbe.leise).lineLimit(2)
             }
         }
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 52 + 14 }
     }
 }
 
@@ -470,6 +510,9 @@ struct ChatZeile: View {
                 }
             }
         }
+        // Trennstrich immer ab dem Namen: sonst richtet iOS ihn am ersten Text der Zeile aus – bei Bildern ohne Foto
+        // sind das die Initialen im Kreis (Strich lang), bei Fotos der Name (kurz) (Ferdinand 16.12.2026, FALLEN 11)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 54 + 12 }
         .contentShape(Rectangle())
     }
 }

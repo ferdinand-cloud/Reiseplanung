@@ -46,7 +46,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 | Menü an der Zeile „Aus Tag n entfernen“ | Zeile hebt sich federnd (108 %), Rest dunkler, Glasmenü direkt darunter (oben, wenn unten kein Platz) | **Nach Gemerkt** („Bleibt in der Reise“) = aus dem Tag nehmen · **Löschen** („Aus der Reise entfernen“, rot) · **Abbrechen**. Escape/Tipp daneben = Abbrechen | `24` · kvRowAsk · T | ✅ KompakterPlan: Kontextmenü „Aus Tag n entfernen“ mit **Nach Gemerkt** (Meldung mit Rückgängig) und **Löschen** (rot, Rückfrage), dazu Nach oben/unten |
 | + Ort hinzufügen | unten (Planen) | wie + in der Linie | `24` · dayadd · G | ✅ |
 
-**Zustände:** Beobachter: keine Etappen. Unterwegs: keine Umsortier-/Entfernen-Gesten (nur `kvBase()` + `kvCanPlan`).
+**Zustände:** Beobachter: keine Etappen, kein „Erledigte ausblenden“ (sehen ohnehin nur Erlebtes, 16.12.2026). Unterwegs: keine Umsortier-/Entfernen-Gesten (nur `kvBase()` + `kvCanPlan`).
 **Speichern:** `trips/{id}` bzw. `priv/data`: `order[tag]`, Verkehrsmittel der Etappe (`legMode`); siehe `docs/DATENMODELL.md`.
 **Zurück:** × oder Tipp daneben → Karte wie vorher.
 

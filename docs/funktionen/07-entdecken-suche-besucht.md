@@ -52,20 +52,20 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Platzhalter aus der Suche | `10` · srslot · C | ✅ über „Ort hinzufügen“-Menü |
 | Höhe: halbhoch, hochziehen bis unter die Auswahl, Karte bewegt sich nicht | `24`/`15` · T | ✅ |
 
-## 7.4 Besucht (Leiste › Besucht; iPhone: Knopf im Karten-Menü)
+## 7.4 Besucht (Leiste › Besucht; iPhone: Reise-Menü › runder Knopf „Erlebt“, seit 16.12.)
 
 **Aufbau (G, Bild):** Kopf = feiner Griff mit Reisenamen; **Ziehen nach unten** öffnet den Bereich von oben „Reise und Darstellung“ (Reiter: Reise wählen mit Suche, Darstellung **Orte · Highlights · Fotos · Alle**, Filter alle besuchten/noch nicht bewertet, Sichtbarkeit) · Tage als Gruppen: Tageskreis, „Tag 2 · Sa 12.12.“, „2 Orte ⌄“ (Tipp klappt zu/auf), Karte-Knopf (Tag auf der Karte) · Zeilen: Foto, Name, „Kategorie · n Fotos“, Bewertung, ›.
 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
-| Zeile antippen | Ort-Details | `09` · lsopen · C | ✅ |
+| Zeile antippen | Ort-Details | `09` · lsopen · C | ✅ Karte fliegt hin und öffnet die Ortskarte (16.12.); Zeile wie Web: Uhrzeit · Kategorie · Bewertung · n Fotos, Sichtbarkeits-Symbol wenn nicht „Reise“; Start-Darstellung „Orte“ wie Web |
 | Foto antippen | Galerie | `09` · lsph · C | ✅ |
 | Wischen **rechts → links** | Knöpfe **Karte** und **Sichtbarkeit** | `09` · lsgo/placevispick · C | ✅ `Karte/BesuchtListe.swift` (swipeActions; „Sichtbarkeit“ öffnet einen kleinen Bereich mit dem gemeinsamen `SichtbarkeitKnopf` samt Rückfragen) |
 | Tag-Kopf antippen | einklappen | `09` · lsfold · C | ✅ Tag-Kopf mit „n Orte ⌄“ klappt zu/auf |
 | Karte am Tag | Tag auf der Karte | `09` · lsday · C | ✅ Kartenknopf im Tag-Kopf (reiseAufKarte) |
 | Bewerten | Menü Bewertung | `09` · ratepick · C | ✅ Knopf „Bewerten“ bei „Noch nicht bewertet“ (Stufen wie RATES, schreibt `.bewertung`) |
 | Griff nach unten ziehen | Bereich von oben „Reise und Darstellung“ | `27` · fbopen/fbtab · C | ✅ als Menü oben links (Alle · Orte · Highlights · Fotos mit Zahlen, Filter „Noch nicht bewertet“; Apple-Bedienung statt Ziehen), Inhalt Kern `BesuchtUebersicht` |
-| Reise wählen | Liste mit Suche (ab 6) | `09` · lstrippick/lstrip · C | ➖ anders: Besucht liegt im iPhone im Karten-Menü und folgt der auf der Karte gewählten Reise (Wechsel über das Reise-Menü der Karte, wie Web lstrippick auf der Karte) |
+| Reise wählen | Liste mit Suche (ab 6) | `09` · lstrippick/lstrip · C | ➖ anders: Besucht liegt im iPhone im Reise-Menü („Erlebt“) und folgt der auf der Karte gewählten Reise (Wechsel über das Reise-Menü der Karte, wie Web lstrippick auf der Karte) |
 | Stift (Ansicht) | Bearbeiten | `17` · edPen · C | ➖ 16.12. geprüft: Die Besucht-Liste im iPhone hängt nicht am Ansichtsmodus; Bewerten und Sichtbarkeit gehen für Mitreisende immer, ein Stift ist dort nicht nötig (Ortskarte der Karte hat ihn in „Unterwegs“, 02) |
 
 ## 7.5 Ziele (Orte für später, auch ohne Reise)
@@ -94,7 +94,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Gefällt mir, Kommentare, Im Chat schicken | `16` · phlike/pvcm/phsend · C | ✅ `FotoSozial`/`FotoKommentare` |
 | Mehr: Text, Zuordnen, Sichern, Löschen | `16` · phmore/phmoveto/capedit · C | ✅ |
 | Sichtbarkeit je Foto | `16` · itemvispick · C | ✅ |
-| Fotos hinzufügen (Kamera, Mediathek, Aufnahmeort aus Metadaten) | `16` · libpick/libexif · C | ✅ `FotoHochladen` |
+| Fotos hinzufügen (Kamera, Mediathek, Aufnahmeort aus Metadaten) | `16` · libpick/libexif · C | ✅ `FotoHochladen`; beim ersten „Fotos hinzufügen“/„Foto aus Mediathek“/„Fotos zuordnen“ fragt iOS einmal nach Fotozugriff, dann die Auswahl (`MediathekZugriff`, 16.12.); mit Zugriff Aufnahmeort/-zeit auch aus der Mediathek, wenn die Datei keine hat |
 
 ## 7.7 Kommentare (Orte und Fotos, wie Instagram)
 

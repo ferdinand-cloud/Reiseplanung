@@ -395,6 +395,8 @@ struct MitteilungenSeite: View {
     /// Kommentar/Like/Erwähnung/Antwort: Ort bzw. Foto öffnet ÜBER den Mitteilungen (ntOpen), Schließen führt hierher zurück
     @State private var ortZiel: MitteilungOrt?
     @State private var fotoZiel: MitteilungOrt?
+    /// Anfrage zum Mitverfolgen annehmen/ablehnen (Planer/MitverfolgenSeite, 16.12.2026 wie Web vlyes/vlno)
+    @State private var anfrageZiel: AnfrageZiel?
 
     var body: some View {
         List {
@@ -495,6 +497,7 @@ struct MitteilungenSeite: View {
         .fullScreenCover(item: $fotoZiel) { z in
             MitteilungOrtAnsicht(ziel: z, uid: uid, beobachter: koepfe.first { $0.id == z.reise }?.istBeobachter(uid) ?? false)
         }
+        .sheet(item: $anfrageZiel) { z in MitverfolgenAnfrageBlatt(anfrageId: z.id, reiseName: "") }
         .ankuendigungOeffnen($ankuendigung)
         .untenMeldung($meldung)   // gemeinsame Meldung mit Rückgängig (Gestaltung/UntenMeldung, 01 Nr. 4)
         .onDisappear { modell.rueckgaengigVerwerfen() }
@@ -554,6 +557,12 @@ struct MitteilungenSeite: View {
                 ankuendigung = m.art == .plan ? .ansehen(k) : .tipps(k)
             } label: { inhalt }
             .buttonStyle(.plain)
+        } else if m.art == .vreq, m.id.hasPrefix("vreq:") {
+            Button {
+                modell.gelesen(m.id, true)
+                anfrageZiel = AnfrageZiel(id: String(m.id.dropFirst(5)))
+            } label: { inhalt }
+            .buttonStyle(.plain)
         } else if [.friend, .join, .vreq, .tag, .plan, .tip].contains(m.art) && !m.von.isEmpty {
             NavigationLink(value: ProfilZiel(uid: m.von)) { inhalt }
                 .simultaneousGesture(TapGesture().onEnded { modell.gelesen(m.id, true) })
@@ -577,6 +586,9 @@ struct MitteilungenSeite: View {
     }
 }
 
+
+/// Anfrage zum Mitverfolgen (`vreqs/{id}`) aus einer Mitteilung
+struct AnfrageZiel: Identifiable, Hashable { let id: String }
 
 /// Ziel einer Mitteilung zu Ort/Foto (Kommentar, Gefällt mir, Erwähnung, Antwort)
 struct MitteilungOrt: Identifiable, Hashable {

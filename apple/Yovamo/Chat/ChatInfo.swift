@@ -5,6 +5,8 @@ import YovamoKern
 /// runde Knöpfe (Suchen, Profil, Orte-Karte, Stumm), dann Inseln: Geteilt (Fotos/Orte/Links/Tage) · Chat-Design ·
 /// Gemeinsame Reisen/Abstimmungen · Gruppe (Name, Mitglieder) · Chat leeren und Chat löschen/Gruppe verlassen.
 /// Zusätzlich (App Store): im Zweier-Chat Melden/Blockieren ganz unten.
+/// Reisechat (Ferdinand 16.12.2026, Vorschlag A): Kreise Karte · Planer · Suchen · Stumm, Untertitel mit Zeitraum,
+/// Zeilen „Reiseseite“ und (während der Reise) „Heute im Plan“ statt „Gemeinsame Reisen“, Liste „Mitreisende“.
 struct ChatInfo: View {
     let cid: String
     let modell: ChatModell
@@ -22,9 +24,12 @@ struct ChatInfo: View {
     /// Ziel der Kreise im Kopf. Mehrere NavigationLinks in EINER Listenzeile lösen beim Tippen alle aus
     /// (gleicher Fehler wie bei „Fixiert“, Ferdinand 14.12.2026) – daher Knöpfe + ein Ziel.
     @State private var kopfZiel: KopfZiel?
+    /// Reise des Reisechats, falls sie nicht in `reisen` steht (Reisechat aus Karte/Banner ohne Reisen-Liste)
+    @State private var geladeneReise: ReiseKopf?
+    @Environment(\.reiseAufKarte) private var aufKarte
     /// Alle Unterseiten als Ziel statt Ansichts-Link (NavigationLink { … }): im Chat-Stapel mit Pfad poppt SwiftUI sonst
     /// beim nächsten Wert-Push (z. B. Profil) alle Ansichts-Ziele und schiebt neu (Apple „Understanding the navigation stack“, 16.12.2026)
-    private enum KopfZiel: Hashable { case suchen, orte, profil(String), geteilt(ChatGeteiltSeite.Reiter), design, reisen, umfragen }
+    private enum KopfZiel: Hashable { case suchen, orte, profil(String), geteilt(ChatGeteiltSeite.Reiter), design, reisen, umfragen, reise(ReiseKopf, ReiseWeg?) }
     @FocusState private var nameFokus: Bool
     private var sicherheit: Sicherheit { .shared }
     private var freunde: FreundeModell { .shared }
@@ -47,6 +52,9 @@ struct ChatInfo: View {
         let gemeinsam = ChatInfo.gemeinsameReisen(c, ich: modell.ich, reisen: reisen)
         let offen = geteilt.umfragen.filter { !($0.umfrage?.beendet ?? true) }.count
         let stumm = modell.stumm(c)
+        let reise = c.istReisechat ? reiseKopf(c) : nil
+        let heute = heuteSchluessel()
+        let laeuft = reise?.status(heute: heute) == .jetzt
         let aussehen = modell.einstellung(c).aussehen ?? ChatAussehen()
         return List {
             Section {
@@ -54,16 +62,28 @@ struct ChatInfo: View {
                     ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 96)
                     Text(modell.titel(c, reisen: reisen)).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
                         .padding(.top, 6)
-                    Text(untertitel(c, partner: partner, gemeinsam: gemeinsam.count)).font(.subheadline).foregroundStyle(Farbe.leise)
+                    Text(untertitel(c, partner: partner, gemeinsam: gemeinsam.count, reise: reise)).font(.subheadline).foregroundStyle(Farbe.leise)
+                        .multilineTextAlignment(.center)
                     HStack(spacing: 0) {
+                        if c.istReisechat {
+                            // Reisechat: erst die Reise (Karte, Planer), dann Suchen/Stumm – keine Orte-Karte (Orte unten unter „Geteilt“)
+                            Button { if let reise { aufKarte?(reise.id, laeuft ? heute : nil) } } label: { kreisBild("map", "Karte") }
+                                .buttonStyle(.borderless)
+                                .disabled(reise == nil || aufKarte == nil)
+                            Button { if let reise { kopfZiel = .reise(reise, .planer) } } label: { kreisBild("calendar", "Planer") }
+                                .buttonStyle(.borderless)
+                                .disabled(reise == nil)
+                        }
                         Button { kopfZiel = .suchen } label: { kreisBild("magnifyingglass", "Suchen") }
                             .buttonStyle(.borderless)
                         if !partner.isEmpty {
                             Button { kopfZiel = .profil(partner) } label: { kreisBild("person", "Profil") }
                                 .buttonStyle(.borderless)
                         }
-                        Button { kopfZiel = .orte } label: { kreisBild("map", "Orte-Karte") }
-                            .buttonStyle(.borderless)
+                        if !c.istReisechat {
+                            Button { kopfZiel = .orte } label: { kreisBild("map", "Orte-Karte") }
+                                .buttonStyle(.borderless)
+                        }
                         Button { modell.stummSchalten(c) } label: { kreisBild(stumm ? "bell.slash.fill" : "bell", "Stumm", aktiv: stumm) }
                             .buttonStyle(.borderless)
                     }
@@ -84,8 +104,19 @@ struct ChatInfo: View {
                 zeile("paintbrush", "Chat-Design", aussehen.name) { .design }
             }
 
+            if c.istReisechat, let reise {
+                Section {
+                    zeile("suitcase", "Reiseseite", reise.name.isEmpty ? "Reise" : reise.name) { .reise(reise, nil) }
+                    if laeuft {
+                        zeile("sun.max", "Heute im Plan", "") { .reise(reise, .tag(heute)) }
+                    }
+                }
+            }
+
             Section {
-                zeile("suitcase", "Gemeinsame Reisen", "\(gemeinsam.count)") { .reisen }
+                if !c.istReisechat {
+                    zeile("suitcase", "Gemeinsame Reisen", "\(gemeinsam.count)") { .reisen }
+                }
                 zeile("chart.bar", "Abstimmungen", offen > 0 ? "\(offen) offen" : "\(geteilt.umfragen.count)") { .umfragen }
             }
 
@@ -154,8 +185,10 @@ struct ChatInfo: View {
             case .design: ChatDesignSeite(modell: modell, cid: cid)
             case .reisen: ChatReisenSeite(reisen: ChatInfo.gemeinsameReisen(c, ich: modell.ich, reisen: reisen))
             case .umfragen: ChatUmfragenSeite(umfragen: geteilt.umfragen, springen: springen)
+            case .reise(let k, let weg): ReiseVomChat(kopf: k, uid: modell.ich, weg: weg)
             }
         }
+        .task(id: c.reise) { await reiseLaden(c) }
     }
 
     /// Gruppe direkt auf der Info-Seite (chiGrpHTML): Name mit „Speichern“, Mitglieder (antippen = Profil), Admin fügt hinzu/entfernt
@@ -198,7 +231,7 @@ struct ChatInfo: View {
                 }
             }
         } header: {
-            Text("\(c.mitglieder.count) Mitglieder")
+            Text(c.istReisechat ? "\(c.mitglieder.count) Mitreisende" : "\(c.mitglieder.count) Mitglieder")
         } footer: {
             if c.istReisechat {
                 Text("Alle Mitreisenden von „\(modell.titel(c, reisen: reisen))“ sind automatisch dabei. Wer die Reise verlässt, ist auch hier raus. Beobachter sind nicht im Reisechat.")
@@ -208,9 +241,30 @@ struct ChatInfo: View {
 
     private func titel(_ c: Chat) -> String { modell.titel(c, reisen: reisen) }
 
+    /// Reise des Reisechats: aus der Reisen-Liste, sonst einmal nachgeladen
+    private func reiseKopf(_ c: Chat) -> ReiseKopf? {
+        ChatInfo.gemeinsameReisen(c, ich: modell.ich, reisen: reisen).first ?? geladeneReise
+    }
+
+    /// Reisechat ohne Reisen-Liste (aus Karte, Banner, Profil): Reise-Dokument einmal lesen
+    private func reiseLaden(_ c: Chat) async {
+        guard c.istReisechat, !c.reise.isEmpty, ChatInfo.gemeinsameReisen(c, ich: modell.ich, reisen: reisen).isEmpty,
+              geladeneReise?.id != c.reise else { return }
+        geladeneReise = await ChatModell.reiseKopfLaden(c.reise)
+    }
+
     /// Untertitel: Gruppe „(Reisechat · )N Mitglieder“; Zweier-Chat gemeinsame Reisen oder Freundschaft (frStLbl)
-    private func untertitel(_ c: Chat, partner: String, gemeinsam: Int) -> String {
-        if c.gruppe { return (c.istReisechat ? "Reisechat · " : "") + "\(c.mitglieder.count) Mitglieder" }
+    private func untertitel(_ c: Chat, partner: String, gemeinsam: Int, reise: ReiseKopf?) -> String {
+        if c.istReisechat {
+            var teile = ["Reisechat"]
+            if let reise {
+                let z = ChatTeilen.zeitraum(reise.start, reise.ende)
+                if !z.isEmpty { teile.append(z) }
+            }
+            teile.append(c.mitglieder.count == 1 ? "1 Mitreisender" : "\(c.mitglieder.count) Mitreisende")
+            return teile.joined(separator: " · ")
+        }
+        if c.gruppe { return "\(c.mitglieder.count) Mitglieder" }
         if gemeinsam > 0 { return gemeinsam == 1 ? "1 gemeinsame Reise" : "\(gemeinsam) gemeinsame Reisen" }
         switch freunde.kreis.beziehung(partner) {
         case .freund: return "Freund"
