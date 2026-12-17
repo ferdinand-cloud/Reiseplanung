@@ -110,12 +110,9 @@ final class ChatBilder {
 /// erneut aus Firebase geladen werden. Ordner Application Support/chatfotos (iOS leert ihn NICHT von selbst, anders als
 /// Caches). Seit 17.12.2026 IM normalen iPhone-iCloud-Backup (Ferdinand, Speicherkonzept: der Server hält Chat-Fotos
 /// später nur 30 Tage, danach gibt es sie nur noch auf den Geräten); die frühere Ausnahme wird beim Start zurückgenommen.
-/// Obergrenze 500 MB (Ferdinand), darüber werden die am längsten nicht angesehenen zuerst gelöscht.
-/// Größe und Leeren: Einstellungen › Offline und Speicher.
+/// KEINE Obergrenze (Ferdinand 17.12.2026 14:49, Karte „Nie von selbst löschen“, wie WhatsApp; vorher 500 MB):
+/// löschen nur von Hand, je Chat oder alle – Einstellungen › Offline und Speicher › Chats auf diesem iPhone.
 nonisolated enum ChatFotoAblage {
-    static let grenze: Int64 = 500 * 1024 * 1024
-    /// nach dem Aufräumen höchstens so viel (Luft, damit nicht bei jedem Foto aufgeräumt wird)
-    static let ziel: Int64 = 450 * 1024 * 1024
     private static let sperre = NSLock()
 
     static var ordner: URL {
@@ -136,52 +133,52 @@ nonisolated enum ChatFotoAblage {
         }
     }
 
+    static func praefix(_ cid: String) -> String {
+        String("\(cid)_".map { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" ? $0 : "_" })
+    }
+
     static func datei(cid: String, foto: String) -> URL {
         let name = "\(cid)_\(foto)".map { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" ? $0 : "_" }
         return ordner.appendingPathComponent(String(name) + ".jpg")
     }
 
-    /// Bytes vom Gerät; merkt sich „zuletzt angesehen“ (Änderungsdatum) für das Aufräumen
     static func lesen(cid: String, foto: String) -> Data? {
-        let u = datei(cid: cid, foto: foto)
-        guard let d = try? Data(contentsOf: u) else { return nil }
-        try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: u.path)
-        return d
+        try? Data(contentsOf: datei(cid: cid, foto: foto))
     }
 
     static func ablegen(cid: String, foto: String, _ d: Data) {
         guard !d.isEmpty else { return }
+        sperre.lock(); defer { sperre.unlock() }
         try? d.write(to: datei(cid: cid, foto: foto), options: .atomic)
-        aufraeumen()
     }
 
-    /// Belegter Platz in Bytes
-    static func groesse() -> Int64 { dateien().reduce(0) { $0 + $1.groesse } }
+    /// Belegter Platz in Bytes (alle Chats oder ein Chat)
+    static func groesse(cid: String? = nil) -> Int64 {
+        ChatDateien.groesse(ordner, praefix: cid.map(praefix))
+    }
 
-    static func leeren() {
+    /// Von Hand löschen: ein Chat oder alle
+    static func leeren(cid: String? = nil) {
         sperre.lock(); defer { sperre.unlock() }
-        try? FileManager.default.removeItem(at: ordner)
+        ChatDateien.loeschen(ordner, praefix: cid.map(praefix))
+    }
+}
+
+/// Gemeinsame Hilfen für die Ablage-Ordner (Fotos, Ton): Größe und Löschen, optional nur für einen Chat (Dateinamen
+/// beginnen mit „{cid}_“)
+nonisolated enum ChatDateien {
+    static func liste(_ ordner: URL, praefix: String?) -> [URL] {
+        let alle = (try? FileManager.default.contentsOfDirectory(at: ordner, includingPropertiesForKeys: [.totalFileAllocatedSizeKey])) ?? []
+        guard let praefix else { return alle }
+        return alle.filter { $0.lastPathComponent.hasPrefix(praefix) }
     }
 
-    /// über der Grenze: die am längsten nicht angesehenen zuerst löschen, bis höchstens `ziel` belegt ist
-    static func aufraeumen(grenze: Int64 = grenze, ziel: Int64 = ziel) {
-        sperre.lock(); defer { sperre.unlock() }
-        let alle = dateien()
-        var summe = alle.reduce(0) { $0 + $1.groesse }
-        guard summe > grenze else { return }
-        for f in alle.sorted(by: { $0.zuletzt < $1.zuletzt }) {
-            guard summe > ziel else { break }
-            if (try? FileManager.default.removeItem(at: f.url)) != nil { summe -= f.groesse }
-        }
+    static func groesse(_ ordner: URL, praefix: String?) -> Int64 {
+        liste(ordner, praefix: praefix).reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize) ?? 0) }
     }
 
-    private static func dateien() -> [(url: URL, groesse: Int64, zuletzt: Date)] {
-        let k: [URLResourceKey] = [.totalFileAllocatedSizeKey, .contentModificationDateKey]
-        let liste = (try? FileManager.default.contentsOfDirectory(at: ordner, includingPropertiesForKeys: k)) ?? []
-        return liste.map { u in
-            let v = try? u.resourceValues(forKeys: Set(k))
-            return (u, Int64(v?.totalFileAllocatedSize ?? 0), v?.contentModificationDate ?? .distantPast)
-        }
+    static func loeschen(_ ordner: URL, praefix: String?) {
+        for u in liste(ordner, praefix: praefix) { try? FileManager.default.removeItem(at: u) }
     }
 }
 

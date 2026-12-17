@@ -13,8 +13,8 @@ import YovamoKern
 // iPhone den ganzen Verlauf einmal herunter.
 // - Wann: beim Start und wenn die App wieder nach vorne kommt (höchstens alle 10 Minuten).
 // - Nachrichten: je Chat alles nach der neuesten abgelegten Nachricht (Seiten zu 300) → `ChatAblage`.
-// - Fotos/Sprache: fehlende Dateien → `ChatFotoAblage` / `ChatTonAblage`; nicht im Modus „Wenig Daten“ und nur, solange
-//   die Foto-Ablage unter 400 MB liegt (sonst würde die 500-MB-Grenze gerade Geladenes wieder löschen).
+// - Fotos/Sprache: fehlende Dateien → `ChatFotoAblage` / `ChatTonAblage` (ohne Obergrenze, Ferdinand 17.12. 14:49);
+//   nicht im Modus „Wenig Daten“.
 
 @MainActor
 final class ChatAbgleich {
@@ -25,8 +25,6 @@ final class ChatAbgleich {
     private let netz = NWPathMonitor()
     private var wenigDaten = false
 
-    /// Fotos nur bis zu dieser Belegung der Foto-Ablage vorladen (Grenze 500 MB)
-    nonisolated static let fotoPlatz: Int64 = 400 * 1024 * 1024
     /// höchstens so viele Dateien je Lauf (Rest beim nächsten Mal)
     nonisolated static let dateienJeLauf = 150
 
@@ -98,8 +96,6 @@ final class ChatAbgleich {
             rest -= 1
             switch m {
             case .foto(let id, let imSpeicher):
-                let platz = await Task.detached(priority: .utility) { ChatFotoAblage.groesse() }.value
-                guard platz < Self.fotoPlatz else { continue }
                 guard let d = await Self.fotoLaden(cid: cid, id: id, imSpeicher: imSpeicher) else { continue }
                 await Task.detached(priority: .utility) { ChatFotoAblage.ablegen(cid: cid, foto: id, d) }.value
             case .ton(let vo):
@@ -168,8 +164,12 @@ nonisolated enum ChatTonAblage {
         try? d.write(to: datei(cid: cid, id: id), options: .atomic)
     }
 
-    static func groesse() -> Int64 {
-        let liste = (try? FileManager.default.contentsOfDirectory(at: ordner, includingPropertiesForKeys: [.totalFileAllocatedSizeKey])) ?? []
-        return liste.reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize) ?? 0) }
+    static func groesse(cid: String? = nil) -> Int64 {
+        ChatDateien.groesse(ordner, praefix: cid.map(ChatFotoAblage.praefix))
+    }
+
+    static func leeren(cid: String? = nil) {
+        sperre.lock(); defer { sperre.unlock() }
+        ChatDateien.loeschen(ordner, praefix: cid.map(ChatFotoAblage.praefix))
     }
 }

@@ -25,6 +25,8 @@ struct SpeicherEinstellungen: View {
             }
             // Web accOffHTML „Offline-Karten je Reise“ (Haupt-Thread, Karte/OfflineKarten.swift)
             OfflineKartenListe()
+            // Chats auf diesem iPhone: Text, Fotos, Sprache – löschen nur von Hand (Speicherkonzept 17.12.2026)
+            ChatSpeicherAbschnitt()
         }
         .navigationTitle("Offline und Speicher")
         .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
@@ -32,14 +34,14 @@ struct SpeicherEinstellungen: View {
         .confirmationDialog("Zwischenspeicher leeren?", isPresented: $leeren, titleVisibility: .visible) {
             Button("Leeren", role: .destructive) {
                 FotoLader.shared.geraetLeeren()
-                ChatFotoAblage.leeren()   // Chat-Fotos (17.12.2026, Chat-Thread)
+                // Chat-Fotos NICHT: die bleiben dauerhaft (Speicherkonzept, Ferdinand 17.12.2026), eigener Abschnitt unten
                 Task { await messen() }
             }
         }
     }
 
     private func messen() async {
-        fotos = await Task.detached { FotoLader.geraeteGroesse() + ChatFotoAblage.groesse() }.value
+        fotos = await Task.detached { FotoLader.geraeteGroesse() }.value
     }
 
     /// wie `accMB`: „unter 1 MB“, „12 MB“, „1,2 GB“
