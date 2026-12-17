@@ -22,7 +22,7 @@ public struct KartenWeg: Sendable, Hashable, Identifiable {
 
 extension Reise {
     /// Wege eines Tages in Reihenfolge (nur Stopps mit Lage; Platzhalter ohne Lage fallen weg).
-    /// Beobachter bekommen keine Wege (Privatsphäre: „Beobachter: keine Routen“).
+    /// Beobachter bekommen keine Wege (Privatsphäre: „Beobachter: keine Routen“); sie sehen stattdessen den bisherigen Weg (BeobachterWeg.swift).
     public func kartenWege(tag: String, beobachter: Bool) -> [KartenWeg] {
         guard !beobachter else { return [] }
         let s = stopps(tag).filter { $0.hatLage }

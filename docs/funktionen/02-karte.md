@@ -11,7 +11,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 **Herkunft:** Leiste › Karte (Start nach Anmeldung, siehe 01 › 1.7).
 **Aufbau (im Testbrowser geprüft, G):**
 - **oben:** Kapsel **Reise ⌄** (Titelbild/Kürzel + Name; als Beobachter mit Auge; ohne Reise „Welt“ mit Globus) · Kapsel **Tag ⌄** (Tageskreis in Tagesfarbe + „So 13.“, bei allen Tagen „Alle“) · rechts Umschalter **Planen (Stift) | Unterwegs (Fußgänger)** – nur eigene Reise, nicht Beobachter.
-- **Beobachter:** sehen statt der Route den **bisherigen Weg**: je Tag die erlebten Orte (abgehakt, Foto, Bewertung) in Planreihenfolge ab dem Start-Hotel, an vergangenen Tagen zurück zum Hotel, als Linie in Tagesfarbe entlang der Straße (Fuß-/Autoweg, nie Luftlinie; lädt ein Stück noch, fehlt es), ohne Zeiten/Verkehrsmittel/kommende Stopps (`13` obsWayDraw, Ferdinand 16.12.2026). iPhone: ❌ offen.
+- **Beobachter:** sehen statt der Route den **bisherigen Weg**: je Tag die erlebten Orte (abgehakt, Foto, Bewertung) in Planreihenfolge ab dem Start-Hotel, an vergangenen Tagen zurück zum Hotel, als Linie in Tagesfarbe entlang der Straße (Fuß-/Autoweg, nie Luftlinie; lädt ein Stück noch, fehlt es), ohne Zeiten/Verkehrsmittel/kommende Stopps (`13` obsWayDraw, Ferdinand 16.12.2026). iPhone: ✅ gleiche Logik (Kern `BeobachterWeg`, `KartenWegeModell.beobachterLaden`, Linie gestrichelt in Tagesfarbe, 17.12.2026).
 - **links:** Tageslinie (03 › 3.1), daneben bei Bedarf der kompakte Plan.
 - **rechts unten:** **Kartenebenen** (Ebenen-Symbol) und **Standort** (Pfeil). Kompass erscheint nur, wenn die Karte gedreht/gekippt ist.
 - **unten:** Tavi (rund, links) · Kapsel **Suchen | Gemerkt (Zahl) | Tagebuch/Plan** · **+** (rund, rechts) · darunter die Leiste.

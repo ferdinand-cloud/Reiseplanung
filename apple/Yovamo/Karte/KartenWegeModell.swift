@@ -34,6 +34,33 @@ final class KartenWegeModell {
         }
     }
 
+    /// Bisheriger Weg für Beobachter (Kern `BeobachterEtappe`, Web obsWayDraw 16.12.2026): je Etappe ein echter Weg,
+    /// zu Fuß oder Straße; ohne Ergebnis bleibt die Etappe leer – nie eine Luftlinie (außer unter 40 m).
+    private(set) var beobachterLinien: [String: [CLLocationCoordinate2D]] = [:]
+    @ObservationIgnored private var beobachterLauf: Task<Void, Never>?
+    @ObservationIgnored private var beobachterOhne: Set<String> = []
+
+    func beobachterLaden(_ etappen: [BeobachterEtappe]) {
+        beobachterLauf?.cancel()
+        let ids = Set(etappen.map(\.id))
+        beobachterLinien = beobachterLinien.filter { ids.contains($0.key) }
+        for e in etappen where e.direkt {
+            beobachterLinien[e.id] = [e.von, e.nach].map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
+        }
+        let offen = etappen.filter { !$0.direkt && beobachterLinien[$0.id] == nil && !beobachterOhne.contains($0.id) }
+        guard !offen.isEmpty else { return }
+        beobachterLauf = Task { [weak self] in
+            for e in offen {
+                guard !Task.isCancelled else { return }
+                let g = await NavigationModell.shared.wegHolen(e.zuFuss ? .zuFuss : .auto, punkte: [e.von, e.nach], meiden: "")
+                guard let self else { return }
+                if let g, g.punkte.count > 2 || !e.zuFuss {
+                    self.beobachterLinien[e.id] = g.punkte.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
+                } else { self.beobachterOhne.insert(e.id) }
+            }
+        }
+    }
+
     private func uebernehmen(_ id: String, _ g: Navigation.Weg) {
         linien[id] = g.punkte.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
         sekunden[id] = g.sekunden

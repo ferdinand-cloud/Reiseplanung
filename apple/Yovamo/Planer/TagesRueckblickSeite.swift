@@ -35,7 +35,7 @@ struct TagesRueckblickSeite: View {
         ScrollViewReader { oben in
             ScrollView {
                 Color.clear.frame(height: 0).id("oben")
-                if let rb = TagesRueckblick(reise: aktuelleReise, tag: tag) {
+                if let rb = TagesRueckblick(reise: aktuelleReise, tag: tag, nurErlebt: modell?.darfSchreiben == false) {
                     RueckblickInhalt(reise: aktuelleReise, rb: rb, heute: heute,
                                      ich: eigeneUid(), besitzer: modell?.personen.besitzer ?? "",
                                      foto: { fotos, start in galerie = GalerieAuswahl(fotos: fotos, start: start) },
