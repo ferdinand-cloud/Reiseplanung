@@ -258,7 +258,7 @@ struct GespraechAnsicht: View {
         .sheet(isPresented: $plusOffen) {
             ChatPlusBereich(modell: modell, reisen: reisen, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init)) { w in
                 switch w {
-                case .fotos: fotoWahl = true
+                case .fotos: Task { await MediathekZugriff.beiBedarfFragen(); fotoWahl = true }
                 case .kamera: kameraOffen = true
                 case .abstimmung:
                     if let c, c.istReisechat, !c.reise.isEmpty { abstimmungWahl = true } else { umfrageNeu = true }

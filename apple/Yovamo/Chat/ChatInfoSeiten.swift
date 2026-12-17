@@ -341,7 +341,7 @@ struct ChatDesignSeite: View {
             }
             Section("Hintergrund") {
                 farbFelder(ChatAussehen.hintergruende, gewaehlt: a.bg) { k in
-                    if k == "foto" { fotoWahl = true } else { setzen { $0.bg = k } }
+                    if k == "foto" { Task { await MediathekZugriff.beiBedarfFragen(); fotoWahl = true } } else { setzen { $0.bg = k } }
                 }
             }
             Section("Meine Sprechblasen") {

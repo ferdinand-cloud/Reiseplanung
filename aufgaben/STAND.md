@@ -1,12 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1145** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1146** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (1)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 
-## Zu testen am iPhone (64)
+## Zu testen am iPhone (66)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -71,15 +71,15 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-Karte und Grundgerüst angleichen](zu-testen/2026-12-16-iphone-karte-geruest.md) – iPhone-Karte – kompakter Plan (Uhrzeit, Navigation, Platzhalter ohne Nummer), Ortskarte Gruppen und kleine Raststufe, Etappe aufklappen hebt sie hervor, Vorschläge auf dem Weg (Reiter), Markierter Punkt, × dunkel, Logo-Start bis Reisen geladen · main 535e6539 (Namen neben Stopps folgen mit iphone/haupt a1b58a05)
 - [iPhone-Planer, Tagesplan und Gemerkt angleichen](zu-testen/2026-12-16-iphone-planer-gemerkt.md) – iPhone-App (main): Reiseseite (Titelbild in Reisefarbe, Reise-Zeilen), Planer, Tagesplan (Flug-Zeile, ⋯ › Tag im Chat schicken, Etappen-Menü mit „Mein Standort“), Gemerkt › Einplanen, Neue Reise mit gemerkten Orten, Tagesrückblick dunkel mit Wischen, Platzhalter › Auf der Karte; dazu (2. Runde) Neue Reise in zwei Schritten mit Kalender, Abhaken (Weg zum nächsten Stopp bleibt), Gemerkt › Ordnen › Filter Ziel, nachgetragene Reise › Genaue Zeit / Städte ergänzen, ×/⋯/Zahnrad dunkel · iPhone-App main 16.12.
 - [iPhone-Profil, Fotos, Entdecken und Stories angleichen](zu-testen/2026-12-16-iphone-profil-fotos.md) – iPhone-App (Xcode-Bau) · Einstellungen › Unterseiten und Zurück (kein doppeltes Zurück), Mitteilungen (Abschnitte, Alle gelesen/entfernen, Kommentar öffnet Ort/Foto, je Art an/aus, Hinweis oben), Erscheinungsbild Hell/Dunkel, Entdecken „Wo“ mit Ziele/Vergangen/Beobachtet, Foto-Ansicht Hintergrund, Anmeldung/Konto erstellen, fremdes Profil › Nachricht, eigene Story unten · Stand dd7b31df
-- [Push- und Fotozugriff in der iPhone-App abfragen](zu-testen/2026-12-16-push-und-fotozugriff.md) – Chat öffnen → iOS fragt nach Mitteilungen; Ort › „Fotos hinzufügen“ → iOS fragt nach Fotozugriff, danach Auswahl; Einstellungen › Mitteilungen bzw. App und Karte › Gerätezugriff zeigen Stand und Knopf · iPhone-App (Zweig iphone/zugriff)
+- [Push- und Fotozugriff in der iPhone-App abfragen](zu-testen/2026-12-16-push-und-fotozugriff.md) – Chat öffnen → iOS fragt nach Mitteilungen; Chat › Plus › Mediathek (oder Ort › „Fotos hinzufügen“, Story, Profilbild) → iOS fragt einmal nach Fotozugriff; Einstellungen › Mitteilungen bzw. App und Karte › Gerätezugriff zeigen Stand und Knopf · iPhone-App
+- [Entdecken-Menü von oben neu gestalten](zu-testen/2026-12-17-entdecken-menue-oben.md) – Entdecken › Menü von oben: Kapsel „Inspiration · aus aller Welt“ immer oben, „Beiträge von“ als runde Knöpfe, × wie überall, Menü fährt beim Schließen ganz nach oben hinaus (iPhone-App nach Sammellauf, Zweig iphone/fotos-profil 18b4e7a) · v1145
+- [iPhone-App hängt und lädt nicht mehr beheben](zu-testen/2026-12-17-iphone-app-haengt.md) – Nach git pull + xcodegen startet die App wieder bis zur Karte (Absturz in den Bezirken behoben) · iPhone-App (Zweig iphone/absturz, nach Sammellauf in main)
 
-## In Arbeit (5)
+## In Arbeit (3)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
-- [Entdecken-Menü von oben neu gestalten](in-arbeit/2026-12-17-entdecken-menue-oben.md) – entschieden: 17.12.2026 – Entwurf A (Insel und runde Knöpfe), aber anderer Inspirationsbalken · Thread: Entdecken-Menü von oben neu gestalten
-- [iPhone-App hängt und lädt nicht mehr beheben](in-arbeit/2026-12-17-iphone-app-haengt.md) · Thread: iPhone-App hängt und lädt nicht mehr beheben
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 

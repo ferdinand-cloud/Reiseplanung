@@ -2260,8 +2260,8 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   ok(await rp(`!chRe && $("chReBox").hidden`), "Zitatleiste bleibt nach dem Senden");
   // gesendete Antwort zeigt das Zitat; Antippen springt zur Originalnachricht
   await rp(`__M.push(Object.assign({id:"m30"}, __sent[__sent.length-1])); __M.push({id:"m31", from:"u1", t:"Fremde Antwort", at:Date.now(), re:{id:"m01", from:"u1", t:"Nachricht 1"}}); __snap(); true`); await page.waitForTimeout(150);
-  ok(await rp(`var q = document.querySelector('#chMsgs .ch-msg[data-mid="m30"] .ch-rq'); !!q && q.textContent.includes("Du hast dir selbst geantwortet") && q.textContent.includes("Nachricht 27")`), "Eigene Antwort zeigt kein Zitat");
-  ok(await rp(`var q = document.querySelector('#chMsgs .ch-msg[data-mid="m31"] .ch-rq'); !!q && q.textContent.includes("Anna hat sich selbst geantwortet") && !q.textContent.includes("@")`), "Fremde Antwort zeigt kein Zitat");
+  ok(await rp(`var q = document.querySelector('#chMsgs .ch-msg[data-mid="m30"] .ch-rq'); !!q && q.getAttribute("aria-label")==="Du hast dir selbst geantwortet" && q.querySelector(".ch-rqt b").textContent==="Du" && q.textContent.includes("Nachricht 27") && !!q.closest(".ch-bub.ch-box")`), "Eigene Antwort zeigt kein Zitat");
+  ok(await rp(`var q = document.querySelector('#chMsgs .ch-msg[data-mid="m31"] .ch-rq'); !!q && q.getAttribute("aria-label")==="Anna hat sich selbst geantwortet" && !q.textContent.includes("@")`), "Fremde Antwort zeigt kein Zitat");
   await shot("chat-antworten-zitat");
   await page.evaluate(() => { const b = document.getElementById("chMsgs"); b.scrollTop = b.scrollHeight; });
   await page.tap('#chMsgs .ch-msg[data-mid="m31"] .ch-rq'); await page.waitForTimeout(900);
@@ -11724,8 +11724,8 @@ await test("Chat-Design je Chat (Entwurf A): Chat-Info › Chat-Design, Hintergr
     localStorage.setItem("rp-chbg-u1_u_me", c.toDataURL("image/jpeg", .7)); CHMC.u1_u_me.push({id:"m3", from:"u1", t:"Klar, bis gleich", at:Date.now()-10000, re:{id:"m2", from:"u_me", t:"Hi!"}}); chMsgs = CHMC.u1_u_me.slice();
     CHI = {cid:"u1_u_me", v:"look"}; chLookSet({bg:"foto", pat:false}); CHI = null; renderCh(true);
     var cs = function(q){ var e = document.querySelector(q); return e ? getComputedStyle(e).backgroundColor : "fehlt"; };
-    JSON.stringify({v:$("chView").className, ta:cs("#chView .ch-comp textarea"), att:cs("#chView .ch-comp .ch-att"), tm:cs("#chMsgs .ch-tm"), rq:cs("#chMsgs .ch-rq small"), day:cs("#chMsgs .ch-day")})`));
-  ok(/chlk-ph/.test(F.v) && [F.ta, F.att, F.tm, F.rq, F.day].every(c => /rgba\(255, 255, 255, 0\.7/.test(c)), "Auf dem Foto-Hintergrund fehlt die Hinterlegung: "+JSON.stringify(F));
+    JSON.stringify({v:$("chView").className, ta:cs("#chView .ch-comp textarea"), att:cs("#chView .ch-comp .ch-att"), tm:cs("#chMsgs .ch-tm"), day:cs("#chMsgs .ch-day")})`));
+  ok(/chlk-ph/.test(F.v) && [F.ta, F.att, F.tm, F.day].every(c => /rgba\(255, 255, 255, 0\.7/.test(c)), "Auf dem Foto-Hintergrund fehlt die Hinterlegung: "+JSON.stringify(F));
   if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+"/chat-design-foto.png"});
   if(process.env.SHOTS){ await rp(`CHI = {cid:"u1_u_me", v:"look"}; chLookSet({bg:"nacht", pat:false}); CHI = null; true`); await page.waitForTimeout(200); await page.screenshot({path:process.env.SHOTS+"/chat-design-nacht.png"}); await rp(`CHI = {cid:"u1_u_me", v:"look"}; chLookSet({bg:"meer", pat:true}); CHI = null; true`); }
   // anderer Chat bleibt Standard
@@ -12124,6 +12124,15 @@ await test("Chat: Fotos vom Gerät als Album – Auswahl, Entwurf, Senden (Fotos
   await page.waitForTimeout(200);
   ok(await rp(`var g = document.querySelector('#chMsgs .ch-msg[data-mid="m3"] .ch-al'); !!g && g.classList.contains("n4") && g.querySelectorAll(".ch-alc").length===4 && g.textContent.includes("+2")`), "Raster falsch");
   await shot("chat-album");
+  // WhatsApp-Darstellung (17.12.2026): Fotos und Text in EINER Blase, Uhrzeit in der Blase bzw. im Foto unten rechts
+  ok(await rp(`var b = document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-bub.ch-box.ch-bal'), c = document.querySelector('#chMsgs .ch-msg[data-mid="m3"] .ch-al .ch-bto');
+    !!b && !!b.querySelector(".ch-al") && /^\\d\\d:\\d\\d$/.test(b.querySelector(".ch-cap .ch-bt").textContent) && b.querySelector(".ch-cap").textContent.indexOf("Unser Tag")===0 && !!c && /^\\d\\d:\\d\\d$/.test(c.textContent) && !document.querySelector('#chMsgs .ch-msg[data-mid="m3"] > .ch-tm')`), "Fotos/Text/Uhrzeit nicht in einer Blase");
+  // Fotos sofort (Ferdinand 17.12.2026): gleich nach dem Senden steht die Blase mit Ladekreis im Verlauf, nach dem Speichern verschwindet sie
+  const P = JSON.parse(await rp(`chDraft = {al:[{d:__sent[0] && "", th:__sent[__sent.length-1].al[0].th, w:900, h:1600}]}; chDraft.al[0].d = chDraft.al[0].th; chAlSend("");
+    var e = document.querySelector("#chMsgs .ch-msg.pend.me"); JSON.stringify({ok:!!e && !!e.querySelector(".ch-al .ch-up") && !!e.querySelector(".ch-bto svg"), last:e===[].slice.call(document.querySelectorAll("#chMsgs .ch-msg")).pop(), h:e && e.querySelector(".ch-alc").getBoundingClientRect().height, w:e && e.querySelector(".ch-alc").getBoundingClientRect().width, bh:e && e.querySelector(".ch-box").getBoundingClientRect().height})`));
+  ok(P.ok && P.last, "Foto erscheint nicht sofort mit Ladekreis: "+JSON.stringify(P));
+  ok(Math.abs(P.h - P.w / 0.6) < 2 && P.bh - P.h < 10, "Hochkant-Foto mit Leerraum: "+JSON.stringify(P));
+  await page.waitForFunction(() => window.__rp(`!document.querySelector("#chMsgs .ch-msg.pend") && !(CHPEND.u1_u_me || []).length`), null, {timeout:4000});
   await page.tap('#chMsgs .ch-msg[data-mid="m2"] .ch-alc >> nth=1'); await page.waitForTimeout(400);
   ok(await rp(`!$("chPhView").hidden && CHGAL.list.length===4 && CHGAL.i===1 && /^data:image\\/jpeg/.test(document.querySelector("#chPvImg").src) && document.querySelector("#chPvImg").naturalWidth===1600`), "Galerie zeigt das große Foto nicht");
   await rp(`$("chPhView").hidden = true; CHGAL = null; closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
@@ -14757,7 +14766,8 @@ await test("Ziele: in Karte, Liste und Entdecken auswählbar (Knopf mit Such-Pop
   await fbAuf("dc");
   const dm = await page.locator("#fbPanel .fb-tiles").innerText();
   await shot("entdecken-auswahl");
-  ok(dm.includes("Testreise") && dm.includes("Inspiration") && !dm.includes("Rom") && !dm.includes("Lissabon"), "Entdecken-Auswahl listet Ziele/vergangene Reisen direkt: "+dm);
+  // Inspiration steht seit v1145 als Kapsel über den Reitern, nicht mehr als Kachel
+  ok(dm.includes("Testreise") && !dm.includes("Inspiration") && await page.locator("#fbPanel .fb-insp").count()===1 && !dm.includes("Rom") && !dm.includes("Lissabon"), "Entdecken-Auswahl listet Ziele/vergangene Reisen direkt: "+dm);
   ok(await page.locator("#fbPanel [data-act=fbtab][data-k=z]").count()===1 && await page.locator("#fbPanel [data-act=fbtab][data-k=past]").count()===1, "Reiter fehlen in Entdecken");
   await click("#fbPanel [data-act=fbtab][data-k=z]");
   await page.locator("#fbPanel [data-act=dcscopeset]", {hasText:"Lissabon"}).click(); await page.waitForTimeout(300);

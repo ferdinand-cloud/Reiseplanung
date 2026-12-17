@@ -33,8 +33,11 @@ public enum Bezirke {
         "[out:json][timeout:25];is_in(\(la),\(lo))->.a;rel(pivot.a)[boundary=administrative][admin_level];out tags bb;"
     }
 
-    /// Suchgebiet um das Ziel (Web destBB mit r × 1,3), geschnitten mit der Grenze
-    public static func abfrageUnter(_ c: Grenze, la: Double, lo: Double, radius: Double) -> String {
+    /// Suchgebiet um das Ziel (Web destBB mit r × 1,3), geschnitten mit der Grenze.
+    /// nil, wenn es keine feinere Stufe bis 10 gibt (Stufe ≥ 10): `c.stufe + 1...10` wäre dann ein ungültiger Bereich
+    /// und beendet die App (Absturz beim Start 17.12.2026, Fehlerprotokoll).
+    public static func abfrageUnter(_ c: Grenze, la: Double, lo: Double, radius: Double) -> String? {
+        guard c.stufe < 10 else { return nil }
         let r = radius * 1.3
         let a = r / 111_320, b = r / (111_320 * cos(la * .pi / 180))
         let qb = [max(la - a, c.minB), max(lo - b, c.minL), min(la + a, c.maxB), min(lo + b, c.maxL)].map { String(format: "%.4f", $0) }.joined(separator: ",")
@@ -52,10 +55,11 @@ public enum Bezirke {
         return Grenze(id: Int(id), stufe: Int(lv), name: e["tags"]?["name"]?.text ?? "", minB: a, minL: c, maxB: d, maxL: f)
     }
 
-    /// Schritt 1: Grenzen um den Punkt, Stufe 4–10, Diagonale > 4 km, feinste Stufe zuerst (höchstens 3 versuchen)
+    /// Schritt 1: Grenzen um den Punkt, Stufe 4–9, Diagonale > 4 km, feinste Stufe zuerst (höchstens 3 versuchen).
+    /// Stufe 10 fällt weg: darunter gibt es keine feinere Stufe bis 10 (Web fragt dann mit leerer Liste, findet nichts).
     public static func kandidaten(_ antwort: JSONWert, la: Double, lo: Double) -> [Grenze] {
         (antwort["elements"]?.liste ?? []).compactMap(grenze).filter { g in
-            (4...10).contains(g.stufe) && la >= g.minB && la <= g.maxB && lo >= g.minL && lo <= g.maxL
+            (4...9).contains(g.stufe) && la >= g.minB && la <= g.maxB && lo >= g.minL && lo <= g.maxL
                 && Geo.entfernung((g.minB, g.minL), (g.maxB, g.maxL)) > 4000
         }.sorted { $0.stufe > $1.stufe }
     }

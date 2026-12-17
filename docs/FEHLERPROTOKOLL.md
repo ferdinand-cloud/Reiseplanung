@@ -45,6 +45,12 @@ Nicht am Gerät gemessen (Auswertung folgt, getrennt nach gemessen/abgeleitet).
 **Folgefehler 17.12. (Sammellauf rot, KarteAblaufTests „Tageslinie fehlt“, „Reise-Menü öffnet nicht“):** Mit dem Stil aus dem Gerätespeicher meldet die Karte ihre erste Kamera (ganze Welt) schon, bevor die Reise eingepasst ist; die neue Globus-Erkennung aus main (`amGlobus`, > 5000 km) schaltete dann auf Globus und verhinderte das Einpassen auf die Reise. Lösung: Globus-Erkennung erst nach der Start-Kamera (`startKamera`, nach `allesZeigen` bzw. spätestens 4 s).
 **Commit:** Zweig iphone/schneller 16.12. **Test:** `ReiseIndexTests` (Kern), `LeistungTests.kartenStilAufbereiten`.
 
+## 17.12.2026 · iPhone-App bleibt beim Start auf dem Logo stehen, auch nach Neustart (Ferdinand)
+
+**Meldung:** Ferdinand 17.12. 07:47 nach `git pull` + xcodegen: App hängt, lädt danach nicht mehr, Logo bleibt stehen. Xcode zeigte „Fatal error: Range requires lowerBound <= upperBound“ in `Bezirke.swift:41`, aufgerufen aus `BezirkeModell.holen` (`BezirkeEbene.swift:100`).
+**Ursache (Code + Xcode-Beleg):** Beim Start lädt die Karte die Bezirke des Reiseziels (Overpass). `Bezirke.kandidaten` ließ Verwaltungsgrenzen der Stufe 4–10 zu. Liegt das Ziel in einer großen Grenze der Stufe 10 (> 4 km), steht sie als feinste zuerst, und `abfrageUnter` baut `(c.stufe + 1...10)` = `11...10` – in Swift ein ungültiger Bereich, das beendet die App sofort (die Web-App baut daraus nur eine leere Liste). Unter Xcode hält der Debugger an dieser Stelle an, darum blieb das Logo stehen; weil das Ergebnis nie zwischengespeichert wurde, kam es bei jedem Start wieder.
+**Lösung:** Stufe 10 ist kein Kandidat mehr (darunter gibt es keine feinere Stufe bis 10), und `abfrageUnter` gibt bei Stufe ≥ 10 `nil` zurück; `BezirkeModell.holen` geht dann zum nächsten Kandidaten. **Commit:** Zweig iphone/absturz. **Test:** Kern `BezirkeTests.stufeZehnKeinKandidatUndKeineAbfrage`.
+
 ## 16.12.2026 · iPhone-App: Reise-Menü › „Alle Reisen“: runde Reisebilder stehen schon links, der Rest fährt von rechts darüber (Ferdinand)
 
 **Meldung:** Ferdinand 16.12. 21:12: „… die Bilder der Reisen sind schon auf der linken Seite und dann kommt der Rest von rechts …“
@@ -312,6 +318,7 @@ Nicht nachgemessen am Gerät (Cloud ohne Mac/iPhone): Messpunkte in der Konsole 
 **Lösung:** Zustand heißt `FBR`. Demo zeigt auf `#dcView .fb-grip`. `TBOT` enthält `#sheet`, `#sheetClip` steht in `TSKIP`; `tPlace` läuft zusätzlich bei `transitionend` der unteren Ebenen (Bereich angekommen, Auswahl eingeblendet).
 
 **Version:** v966. **Test:** „Meldungen: Glasinsel …“, „App-Demo: jeder Schritt …“, „Hilfe und Feedback …“; Filterbereich-Test misst die Fahrt jetzt über die gesetzten Lagen (unter Last stabil).
+
 ## 09.12.2026 · Ortskarte klein, schnell nach unten gewischt: springt erst hoch, schließt dann
 
 **Meldung:** Ferdinand 16:48 UTC (Punkt 3): Zieht man eine Ortskarte aus der kleinen Ansicht schnell nach unten, folgt sie dem Finger, springt dann aber erst wieder nach oben und schließt sich danach.
@@ -1324,6 +1331,7 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom (Ferdinand, iPhone): Bei offener Platzhalter-Karte fehlte die Leiste unten und die Karte ließ sich nicht bewegen; Tipp auf eine Alternative öffnete die Ortskarte, ohne zum Ort zu fahren.
 - Ursache: `#plhPop` ist eine bildschirmfüllende Fläche (fängt alle Tipps); alte Regel blendet `#tabbar` bei jedem `.trippop.sh-on` aus; `slotAltCard` rief nur `select()`.
 - Lösung: Fläche ohne Tipps (`pointer-events:none`, Bereich selbst `auto`), Platzhalter-Karte von der Leisten-Regel ausgenommen, `revealPoint(…, 16)` nach dem Öffnen der Alternative. Test „Platzhalter-Karte (Entwurf F …)“, v1094.
+
 ## 11.12.2026 – Konto: dauerhaft „Abgleich fehlgeschlagen – wird erneut versucht“ (Ferdinand, iPhone, IMG_3442, v1093)
 - Symptom: In Einstellungen steht unter dem Konto immer der rote Punkt „Abgleich fehlgeschlagen“, auch nach „Jetzt abgleichen“.
 - Ursache: `acctPush` las und schrieb bei Reisen mit privaten Teilen (`privOf`) in derselben Transaktion `trips/{id}/priv/data`. Für eine **noch nicht angelegte** Reise lehnen die Regeln das ab: `tripEditor()` liest die Reise per `get()` im Stand **vor** der Transaktion, die Reise gibt es dort noch nicht → `permission-denied`. Die Reise blieb in `pend`, alle 15 s derselbe Fehler, für immer. Seit 10.12. (Beobachter-Start, v1076ff.) zählt `obsHid(t)` in `privOf` mit: Geplante, noch nicht besuchte Orte sind für Beobachter verborgen, seit v1086 Platzhalter immer – damit hat praktisch **jede neue Reise/jedes neue Ziel mit Orten** private Teile, und jede neu angelegte Reise löste den Dauerfehler aus. Vorher war eine neue Reise beim ersten Abgleich meist leer. Im Regel-Emulator nachgestellt (`regeln/tests/regeln-test-abgleich.mjs`), Klicktest mit dem alten Stand rot.
