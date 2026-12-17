@@ -45,8 +45,10 @@ nonisolated struct ChatZielId: Identifiable { let id: String }
 /// Einbau: `.reisechatSeite($cid)` mit `cid: String?`.
 struct ReisechatVollbild: View {
     let cid: String
-    let fertig: () -> Void
+    /// nil: als eigenes fullScreenCover gezeigt → schließt per dismiss (ältere Aufrufer ohne `.reisechatSeite`)
+    var fertig: (() -> Void)? = nil
     @Environment(\.reiseAufKarte) private var aufKarte
+    @Environment(\.dismiss) private var schliessen
 
     var body: some View {
         SeiteVonRechts { zu in
@@ -63,7 +65,7 @@ struct ReisechatVollbild: View {
                         }
                     }
             }
-        } fertig: { fertig() }
+        } fertig: { if let fertig { fertig() } else { schliessen() } }
     }
 }
 
