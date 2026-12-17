@@ -195,7 +195,7 @@ Bereiche von unten auf eigener Fläche: **eine** gemeinsame CSS-Schicht „EIN W
 3. **Erfolg:** Ein Haken zeichnet sich im blauen Kreis, ein Herz ploppt leicht federnd, das Lesezeichen füllt sich mit kleinem Ploppen. Keine Funken.
 4. **Kopiert / Geteilt / Link:** Das Symbol im Knopf wird ~1,5 s zum blauen Haken, ohne Meldung.
 5. **Fehler:** Das Feld schüttelt kurz und bleibt gedämpft rot umrandet (#C4584F) bis zur Korrektur, mit einem Satz darunter. Eine nicht gesendete Nachricht wackelt, wird blasser und bekommt ein gedämpft rotes !. Antippen sendet erneut.
-6. **Kein Internet:** Eine graue Glasinsel „Offline“ federt oben herein und bleibt. Bei Rückkehr steht kurz „Wieder online“ da.
+6. **Kein Internet:** Eine graue Glasinsel „Offline“ federt oben herein und bleibt. Bei Rückkehr steht kurz „Wieder online“ da. iPhone-App (17.12.2026): dieselbe Insel an den Hauptseiten (`.offlineInsel()`, `Haupt/Netz.swift`); auf der Karte ohne Offline-Karte zusätzlich der Hinweis „Keine Internetverbindung“ mittig, blendet ruhig ein und aus (0,3 s, nur Durchsichtigkeit).
 7. **Feiern:** Konfetti (Pastell-Tagesfarben, ~1,5 s) nur bei großen Momenten (Reise geschafft, neues Land, erste Reise). „Tag erledigt“ bekommt nur einen sanften Schimmer mit wenigen Funken.
 8. **Leere Bereiche:** Ein feines Linien-Symbol schwebt langsam (~3 s) auf und ab, darunter stehen Satz und Knopf. **Animierte Symbole** passend je Symbol: Die Glocke wackelt bei neuer Mitteilung, der Papierflieger zischt beim Senden ab und kommt zurück, das Lesezeichen füllt sich.
 9. **Weich überblenden:** Hell/Dunkel (~0,4 s, Farben und Karte), nach dem Anmelden (~0,4 s), neues Profil-/Titelbild (0,3 s).

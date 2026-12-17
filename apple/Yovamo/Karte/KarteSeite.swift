@@ -132,6 +132,12 @@ struct KarteSeite: View {
     private var kopf: ReiseKopf? {
         reisen.reisen.first { $0.id == gewaehlteId } ?? reisen.reisen.first
     }
+    /// Für die gezeigte Reise liegt eine fertig geladene Offline-Karte auf dem Gerät (Reise-Einstellungen › Offline verfügbar)
+    private var offlineKarteFertig: Bool {
+        guard let id = kopf?.id else { return false }
+        return OfflineKarten.shared.stand(id)?.am != nil
+    }
+
     private var tagesWege: [KartenWeg] {
         guard let r = modell.reise, let t = tag else { return [] }
         return r.kartenWege(tag: t, beobachter: beobachter)
@@ -147,6 +153,14 @@ struct KarteSeite: View {
     var body: some View {
         NavigationStack(path: $pfad) {
             karte
+                // ohne Netz und ohne Offline-Karte der Reise: Hinweis statt Karte (Ferdinand 17.12.2026, Haupt/Netz.swift);
+                // Kopfleiste, Tageslinie und Knöpfe liegen darüber und bleiben bedienbar
+                .overlay {
+                    if Netz.karteGesperrt(online: Netz.shared.online, offlineKarteFertig: offlineKarteFertig) {
+                        KarteOhneNetz().transition(.opacity)
+                    }
+                }
+                .animation(Bewegung.ruhig, value: Netz.shared.online)
                 .overlay(alignment: .top) { kopfleiste }
                 .overlay(alignment: .leading) { tageslinie }
                 .overlay(alignment: .bottomTrailing) { kartenKnoepfe }

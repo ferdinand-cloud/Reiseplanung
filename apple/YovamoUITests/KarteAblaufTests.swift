@@ -10,9 +10,9 @@ final class KarteAblaufTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    @MainActor private func starten() {
+    @MainActor private func starten(extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-vorschau", "karte"]
+        app.launchArguments = ["-vorschau", "karte"] + extra
         app.launch()
         XCTAssertTrue(app.buttons["Kartenebenen"].waitForExistence(timeout: 15), "Kartenseite erscheint nicht")
         sleep(2)   // Karte und Beispielreise laden
@@ -145,5 +145,18 @@ final class KarteAblaufTests: XCTestCase {
         if feld.exists && feld.isHittable { bild("suche-nach-erstem-wischen"); bereichWegwischen(ab: 0.12); sleep(1) }
         XCTAssertFalse(feld.exists && feld.isHittable, "Suche bleibt nach dem Wegwischen offen")
         XCTAssertTrue(app.buttons["Kartenebenen"].isHittable, "Karte nach dem Schließen nicht bedienbar")
+    }
+
+    /// Ohne Internet (Ferdinand 17.12.2026, Haupt/Netz.swift): Startargument -offline → Hinweis statt Karte,
+    /// Kopfleiste darüber bleibt bedienbar; mit Netz kein Hinweis
+    @MainActor func testOhneNetzHinweisStattKarte() {
+        starten(extra: ["-offline"])
+        let hinweis = app.descendants(matching: .any)["karteOhneNetz"]
+        XCTAssertTrue(hinweis.waitForExistence(timeout: 5), "Hinweis „Keine Internetverbindung“ fehlt")
+        bild("karte-ohne-netz")
+        XCTAssertTrue(app.buttons["Kartenebenen"].isHittable, "Kartenknöpfe ohne Netz nicht bedienbar")
+        app.terminate()
+        starten()
+        XCTAssertFalse(app.descendants(matching: .any)["karteOhneNetz"].exists, "Hinweis erscheint trotz Netz")
     }
 }

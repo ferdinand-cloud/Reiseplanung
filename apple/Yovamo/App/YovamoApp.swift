@@ -6,6 +6,7 @@ struct YovamoApp: App {
 
     init() {
         FirebaseStart.konfigurieren()
+        Netz.shared.starten()   // Netzwächter; mit -offline Firestore nur aus dem Gerätespeicher (Haupt/Netz.swift)
     }
 
     var body: some Scene {
