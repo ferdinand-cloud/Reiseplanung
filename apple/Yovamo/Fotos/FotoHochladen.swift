@@ -14,6 +14,8 @@ import YovamoKern
 //    (Aufnahmeort bleibt auf dem Gerät; nur der gewählte Ort steht in der Reise).
 // 2. Datei nach Storage `trips/{reise}/fotos/{foto}` (nur Mitreisende, JPEG < 2 MB, Regeln), danach Dokument
 //    `trips/{reise}/photos/{foto}` {st: 1, place, trip, by, at, shareTo: [], priv}. Nie downloadURL.
+// 2b. Passt es gerade nicht (kein WLAN, Stromsparmodus …, HochladenRegel), bleibt das Foto auf dem iPhone und geht später
+//    hoch (HochladenWarteschlange, Speicherkonzept 17.12.2026).
 // 3. Zuordnung in der Reise (`photos[ort]`) über ReiseSpeicher (Dreiwege-Abgleich, nur priv/data; den öffentlichen Teil
 //    schreibt der Server). Erst hochladen, dann zuordnen: so zeigt die Reise nie ein Foto, das es noch nicht gibt.
 // Mediathek: Auswahl „Aufnahmeort aus Metadaten“ (Gruppen nach Tag + < 75 m, je Gruppe ein Fotospot) oder „Aktueller Standort“.
@@ -91,6 +93,38 @@ enum FotoHochladen {
         ])
     }
 
+    /// Sofort hochladen, wenn es passt (WLAN …, HochladenRegel); sonst – oder wenn ein Hochladen scheitert – auf dem iPhone
+    /// vormerken (HochladenWarteschlange), die Zuordnung folgt dann später. Liefert die schon hochgeladenen Foto-IDs.
+    static func hochladenOderVormerken(reise: String, ort: String, dateien: [Data], ich: String, privat: Bool,
+                                       zuordnenPrivat: Bool, teilen: [String]) async -> [String] {
+        let w = HochladenWarteschlange.shared
+        var oben: [String] = []
+        var warten: [(id: String, jpeg: Data)] = []
+        for jpeg in dateien {
+            let id = FotoEinordnen.kennung("ph")
+            if warten.isEmpty, w.entscheidung == .jetzt {
+                do {
+                    try await hochladen(reise: reise, foto: id, jpeg: jpeg, ort: ort, ich: ich, privat: privat, teilenMit: teilen)
+                    FotoLader.shared.vormerken(reise: reise, foto: id, jpeg: jpeg)
+                    oben.append(id)
+                    continue
+                } catch {}   // z. B. Netz weg: dieses und alle weiteren Fotos warten auf dem iPhone
+            }
+            warten.append((id, jpeg))
+        }
+        w.vormerken(reise: reise, ort: ort, fotos: warten, privat: privat, zuordnenPrivat: zuordnenPrivat, teilen: teilen, ich: ich)
+        return oben
+    }
+
+    /// Zusatz für Meldungen: „ · 3 warten auf WLAN“, wenn seit `vorher` Fotos vorgemerkt wurden
+    static func wartetZusatz(vorher: Int) -> String {
+        let w = HochladenWarteschlange.shared
+        guard w.anzahl > vorher else { return "" }
+        let n = w.anzahl - vorher
+        if case let .warten(g) = w.entscheidung { return " · " + HochladenRegel.hinweis(anzahl: n, grund: g) }
+        return " · " + HochladenRegel.hinweis(anzahl: n, grund: .wlan)
+    }
+
     /// Fotos an einen bestehenden Ort (`addPhotos`). Liefert die Zahl der hinzugefügten Fotos.
     static func anOrt(_ modell: ReiseModell, ort: String, dateien: [FotoDatei], privat: Bool = GeraeteEinstellung.neuPrivat) async throws -> Int {
         guard modell.darfSchreiben, let r = modell.reise else { throw Fehler.beobachter }
@@ -98,15 +132,10 @@ enum FotoHochladen {
         // Foto-Dokument wie phFlush: privat auch, wenn der Ort privat ist; dann für die Beobachter des Orts freigegeben (privTo)
         let ortPrivat = Sichtbarkeit.istPrivat(r.roh, ort: ort)
         let teilen = privat ? [] : ortPrivat ? (r.roh["privTo"]?["p:" + Sichtbarkeit.wurzel(r.roh, ort)]?.textListe ?? []) : []
-        var ids: [String] = []
-        for d in dateien {
-            let id = FotoEinordnen.kennung("ph")
-            try await hochladen(reise: r.id, foto: id, jpeg: d.jpeg, ort: ort, ich: ich, privat: privat || ortPrivat, teilenMit: teilen)
-            FotoLader.shared.vormerken(reise: r.id, foto: id, jpeg: d.jpeg)
-            ids.append(id)
-        }
-        if let f = await modell.aendernMit({ FotoEinordnen.anhaengen($0, ort: ort, fotos: ids, privat: privat) }) { throw Fehler.reise(f) }
-        return ids.count
+        let ids = await hochladenOderVormerken(reise: r.id, ort: ort, dateien: dateien.map(\.jpeg), ich: ich,
+                                               privat: privat || ortPrivat, zuordnenPrivat: privat, teilen: teilen)
+        if !ids.isEmpty, let f = await modell.aendernMit({ FotoEinordnen.anhaengen($0, ort: ort, fotos: ids, privat: privat) }) { throw Fehler.reise(f) }
+        return dateien.count
     }
 
     /// Mediathek: je Gruppe ein Fotospot (`libApply`/`camTarget`). Liefert die angelegten Fotospots.
@@ -133,13 +162,9 @@ enum FotoHochladen {
             let notiz = FotoEinordnen.notiz(datum: datum, zeit: zeit, mediathek: true)
             // erst Fotos hochladen, dann Fotospot samt Zuordnung in einem Schritt speichern
             let ich = Auth.auth().currentUser?.uid ?? ""
-            var ids: [String] = []
-            for i in g.indizes {
-                let id = FotoEinordnen.kennung("ph")
-                try await hochladen(reise: r.id, foto: id, jpeg: dateien[i].jpeg, ort: spot, ich: ich, privat: neuPrivat)
-                FotoLader.shared.vormerken(reise: r.id, foto: id, jpeg: dateien[i].jpeg)
-                ids.append(id)
-            }
+            // nicht hochladbare (kein WLAN …) wartet auf dem iPhone; der Fotospot entsteht trotzdem sofort
+            let ids = await hochladenOderVormerken(reise: r.id, ort: spot, dateien: g.indizes.map { dateien[$0].jpeg }, ich: ich,
+                                                   privat: neuPrivat, zuordnenPrivat: neuPrivat, teilen: [])
             let tag = wann.map(tagF.string) ?? tagF.string(from: Date())
             if let f = await modell.aendernMit({ roh in
                 let mitSpot = FotoEinordnen.fotospot(roh, id: spot, breite: la, laenge: lo, name: name, notiz: notiz,
@@ -270,9 +295,11 @@ struct OrtFotosKnopf<Inhalt: View>: View {
         let dateien = await FotoFortschritt.lesen(items)
         do {
             guard !dateien.isEmpty else { throw FotoHochladen.Fehler.nichtLesbar }
+            let vorher = HochladenWarteschlange.shared.anzahl
             let n = try await FotoHochladen.anOrt(modell, ort: ort, dateien: dateien)
             let rest = items.count - dateien.count
-            stand = FotoFortschritt(text: (n == 1 ? "Foto hinzugefügt" : "\(n) Fotos hinzugefügt") + (rest > 0 ? ", \(rest) nicht lesbar" : ""), fertig: true)
+            stand = FotoFortschritt(text: (n == 1 ? "Foto hinzugefügt" : "\(n) Fotos hinzugefügt") + (rest > 0 ? ", \(rest) nicht lesbar" : "")
+                                    + FotoHochladen.wartetZusatz(vorher: vorher), fertig: true)
         } catch {
             stand = FotoFortschritt(text: (error as? LocalizedError)?.errorDescription ?? "Fotos nicht gespeichert.", fertig: true, fehler: true)
         }
@@ -319,8 +346,9 @@ struct MediathekImport: ViewModifier {
         let brauchtStandort = !mitMetadaten || d.contains { $0.breite == nil }
         let ort = brauchtStandort ? await EinmalStandort().holen() : nil
         do {
+            let vorher = HochladenWarteschlange.shared.anzahl
             let n = try await FotoHochladen.alsFotospots(modell, dateien: d, mitMetadaten: mitMetadaten, standort: ort)
-            stand = FotoFortschritt(text: n == 1 ? "Fotospot angelegt" : "\(n) Fotospots angelegt", fertig: true)
+            stand = FotoFortschritt(text: (n == 1 ? "Fotospot angelegt" : "\(n) Fotospots angelegt") + FotoHochladen.wartetZusatz(vorher: vorher), fertig: true)
         } catch {
             stand = FotoFortschritt(text: (error as? LocalizedError)?.errorDescription ?? "Fotos nicht gespeichert.", fertig: true, fehler: true)
         }

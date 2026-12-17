@@ -1095,8 +1095,9 @@ struct KarteSeite: View {
             }
             let ort = await EinmalStandort().holen()
             do {
+                let vorher = HochladenWarteschlange.shared.anzahl
                 _ = try await FotoHochladen.alsFotospots(modell, dateien: [datei], mitMetadaten: false, standort: ort)
-                plusStand = FotoFortschritt(text: "Fotospot angelegt", fertig: true)
+                plusStand = FotoFortschritt(text: "Fotospot angelegt" + FotoHochladen.wartetZusatz(vorher: vorher), fertig: true)
             } catch {
                 plusStand = FotoFortschritt(text: (error as? LocalizedError)?.errorDescription ?? "Foto nicht gespeichert.", fertig: true, fehler: true)
             }
