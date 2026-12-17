@@ -15,6 +15,7 @@ Grafische Übersicht: `docs/speicherkonzept.html` (auch als Seite „Speicherkon
 
 ## Web-App
 - Chat nur Text der letzten 30 Tage; Chat-Fotos als unscharfe Vorschau mit „In der App öffnen · 30 Tage verfügbar“; Fotos senden nur in der App. Reisefotos in mittlerer Größe.
+- Stand 17.12.2026: gebaut in `src/teile/08k-chat-nurtext.js` (v1147), **noch ausgeschaltet** (`CHTXT_AN=false`) bis Ferdinand den Zeitpunkt wählt; Test „Speicherkonzept: Chat nur Text“.
 
 ## Löschen auf dem Server (Sperre)
 - Alte Chats/Medien bleiben auf dem Server, bis der **Wechsel auf TestFlight** erledigt ist (Neuinstallation kann lokale Daten löschen; Ferdinand 17.12.).
