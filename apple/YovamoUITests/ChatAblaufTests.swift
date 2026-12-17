@@ -420,8 +420,13 @@ final class ChatAblaufTests: XCTestCase {
     // MARK: Fotos wie WhatsApp (Ferdinand 17.12.2026)
 
     /// Foto-Nachricht (Beispiel m6f: hochkant 3:4 mit Bildunterschrift) – zusammengefasste Zeile, Label beginnt mit dem Foto
+    /// Gezielt nach Typ suchen (erst Knöpfe, dann sonstige Elemente): eine Abfrage über ALLE Elemente lief im großen
+    /// Verlauf in Zeitüberschreitungen („Timed out while evaluating UI query“, Sammellauf 17.12.2026)
     @MainActor private var fotoZeile: XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Foto 1 von 1'")).firstMatch
+        let p = NSPredicate(format: "label BEGINSWITH 'Foto 1 von 1'")
+        let knopf = app.buttons.matching(p).firstMatch
+        if knopf.waitForExistence(timeout: 5) { return knopf }
+        return app.otherElements.matching(p).firstMatch
     }
 
     /// Hochkant-Foto füllt seinen Rahmen (vorher quadratisch mit leeren Flächen), Text in derselben Blase – Bild fürs Auge
