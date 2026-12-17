@@ -78,11 +78,12 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-App hängt und lädt nicht mehr beheben](zu-testen/2026-12-17-iphone-app-haengt.md) – Nach git pull + xcodegen startet die App wieder bis zur Karte (Absturz in den Bezirken behoben) · iPhone-App (Zweig iphone/absturz, nach Sammellauf in main)
 - [iPhone-App ohne Internet starten](zu-testen/2026-12-17-iphone-ohne-internet-starten.md) – iPhone im Flugmodus, App ganz schließen und neu öffnen → App startet, Chats mit Nachrichten und Fotos lesbar, Karte zeigt „Keine Internetverbindung“ (mit geladener Offline-Karte der Reise: Karte), oben Insel „Offline“, Netz an → kurz „Wieder online“ · in main 3f911c5
 
-## In Arbeit (4)
+## In Arbeit (5)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
+- [Repo privat stellen und Mac als Prüfrechner](in-arbeit/2026-12-17-repo-privat-mac-runner.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 - [Chats lokal speichern, Reisefotos zentral](in-arbeit/2026-12-17-speicherkonzept-chat-reisen.md) · Thread: Chats lokal speichern, Reisefotos zentral
 
 ## Als Nächstes (0, in dieser Reihenfolge)
