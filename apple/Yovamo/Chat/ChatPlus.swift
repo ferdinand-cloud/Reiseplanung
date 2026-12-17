@@ -90,6 +90,8 @@ struct ChatPlusBereich: View {
                     .photosPickerAccessoryVisibility(.hidden, edges: .all)
                     .frame(height: 440)
                     .padding(.top, 8)
+                    // Fotozugriff beim ersten Öffnen der Mediathek im Chat (MediathekZugriff, 17.12.2026)
+                    .task { await MediathekZugriff.beiBedarfFragen() }
                 } else if !fotos.isEmpty {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
                         ForEach(fotos, id: \.foto) { f in

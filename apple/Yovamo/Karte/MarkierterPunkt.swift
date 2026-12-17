@@ -70,7 +70,7 @@ struct MarkierterPunktBlatt: View {
                             aktion("Als Wegpunkt für die Gehroute", nil) { Task { await alsWegpunkt(tag: t.schluessel) } }
                         }
                         aktion("Merken", nil) { Task { await anlegen(tag: nil) } }
-                        aktion("Als Fotospot – Fotos hinzufügen", "camera") { fotosWaehlen = true }
+                        aktion("Als Fotospot – Fotos hinzufügen", "camera") { Task { await MediathekZugriff.beiBedarfFragen(); fotosWaehlen = true } }
                         aktion("Als Hotel übernehmen", nil) { hotelOeffnen() }
                         spaeterMerken
                     }

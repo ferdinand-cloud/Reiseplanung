@@ -206,7 +206,7 @@ struct StoryErstellen: View {
 
     @ViewBuilder private var fotoQuelleMenue: some View {
         if kameraDa { Button("Foto aufnehmen", systemImage: "camera") { kameraOffen = true } }
-        Button("Aus Mediathek wählen", systemImage: "photo.on.rectangle") { waehlen = true }
+        Button("Aus Mediathek wählen", systemImage: "photo.on.rectangle") { Task { await MediathekZugriff.beiBedarfFragen(); waehlen = true } }
     }
 
     /// „Aus meinen Reisen“ (`hlAll`): Fotos je Reise, neueste Reise zuerst
