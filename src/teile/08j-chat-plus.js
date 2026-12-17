@@ -152,6 +152,7 @@ function cxPhotoObj(tid, ph){ var t = S.trips[tid], pid = "", ps = (t && t.photo
 function cxClick(e){ var t = e.target.closest && e.target.closest("[data-cp]"); if(!t) return; var a = t.getAttribute("data-cp");
   if(a==="x"){ cxClose(); return; }
   if(a==="tab-ph" || a==="tab-pl"){ var k = a.slice(4); if(k!==CX.tab){ CX.tab = k; cxFill(); } return; }
+  if(a==="cam" && chNurText()){ chTxtHinweis(); return; }   // Speicherkonzept 17.12.2026 (08k): Kamera-Fotos nur in der App
   if(a==="sendph"){ cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")).then(function(o){ if(!o){ toast("Foto nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
   if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); chPlaceFrom(tid, pid).then(function(o){ if(!o){ toast("Ort nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
   if(a==="ph" || a==="pl"){ cxSet(2, {tab:a}); return; }

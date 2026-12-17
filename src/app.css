@@ -2351,6 +2351,13 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-al.n3 .ch-alc:first-child{grid-column:1/3;aspect-ratio:2/1}
 .ch-alc{all:unset;position:relative;display:block;aspect-ratio:1;background:var(--fill);cursor:pointer;overflow:hidden}
 .ch-alc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Nur-Text-Modus (Speicherkonzept 17.12.2026, 08k): Chat-Fotos unscharf mit Hinweis */
+.ch-alb .ch-alc img.ch-blur{filter:blur(14px);transform:scale(1.15)}
+.ch-alb{position:relative}
+.ch-alhint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:600;color:#fff;background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
+.ch-alhint svg{width:14px;height:14px}
+.ch-votb{all:unset;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14.5px}
+.ch-votb svg{width:16px;height:16px}
 .ch-alc b{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;font:600 22px/1 var(--f-body)}
 .ch-send{background:var(--accent);color:var(--onac,#fff)}
 .ch-att svg,.ch-send svg{width:21px;height:21px}

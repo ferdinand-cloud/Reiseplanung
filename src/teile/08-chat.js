@@ -432,7 +432,7 @@ var chNewMk = null;
 function chMsgsHTML(){
   var me = acct.user && acct.user.uid, h = "", lastDay = "", mk = chNewMk && chNewMk.cid===chOpen ? chNewMk : null, grp = chIsGrp(chOpen);
   if(!chMsgs.length && !chFails().length && !chPend().length) return "<p class=\"note ch-empty\">"+emIc("comment")+"Noch keine Nachrichten. Schreib etwas oder teile einen Ort mit "+ic("pin", "ii")+".</p>";
-  var hid = chHidden(), L = chMsgs.filter(function(m){ return !hid[m.id]; }).concat(chPend(), chFails());
+  var hid = chHidden(), L = chTxtFilter(chMsgs).filter(function(m){ return !hid[m.id]; }).concat(chPend(), chFails());
   if(!L.length) return "<p class=\"note ch-empty\">Keine Nachrichten.</p>";
   L.forEach(function(m, i){
     var d = new Date(m.at||0).toDateString(); if(d!==lastDay){ lastDay = d; h += "<div class=\"ch-day\">"+esc(new Date(m.at||0).toLocaleDateString("de-DE", {weekday:"short", day:"numeric", month:"long"}))+"</div>"; }
@@ -740,7 +740,7 @@ function chImgData(file, max, q, lim){ return new Promise(function(res, rej){ va
     if(lim && d.length > lim){ c.width = Math.round(w*0.7); c.height = Math.round(h*0.7); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); d = c.toDataURL("image/jpeg", 0.6); }
     res({d:d, w:w, h:h}); };
   im.onerror = function(){ URL.revokeObjectURL(url); rej(new Error("Bild")); }; im.src = url; }); }
-function chAlPick(files){ if(!chOpen && !chNewOn) return;
+function chAlPick(files){ if(!chOpen && !chNewOn) return; if(chNurText()){ chTxtHinweis(); return; }
   var cur0 = chDraft && chDraft.al ? chDraft.al : [], room = CHALMAX - cur0.length; if(room <= 0){ toast("Höchstens "+CHALMAX+" Fotos auf einmal", false); return; }
   if(files.length > room) toast("Höchstens "+CHALMAX+" Fotos auf einmal – "+room+" übernommen", false);
   Promise.all(files.slice(0, room).map(function(f){ return Promise.all([chImgData(f, 1600, 0.8, 900000), chImgData(f, 260, 0.6)]).then(function(r){ return {d:r[0].d, th:r[1].d, w:r[0].w, h:r[0].h}; }, function(){ return null; }); })).then(function(L){
@@ -767,7 +767,8 @@ function chAlSend(txt){ var me = acct.user.uid, cid = chOpen, u = chPartner(cid)
     b.set(mdoc, msg); return b.commit(); }).then(function(){ chPendDel(cid, mdoc.id); }, function(e){ chPendDel(cid, mdoc.id); if(chOpen===cid){ chDraft = {al:L}; renderChDraft(); if(inp && !inp.value){ inp.value = txt; chCompUpd(); } }
       toast("Fotos nicht gesendet: "+((e && e.message) || ""), false); }); }
 // Raster wie bei Instagram/iMessage: 1 groß, 2 nebeneinander, 3 = eins groß + zwei, ab 4 ein 2×2-Raster mit „+n“
-function chAlHTML(m, extra){ var al = m.al || [], n = al.length, k = esc(m.id), cid = chOpen; if(!n) return "";
+function chAlHTML(m, extra){ if(chNurText() && !m.pend) return chAlTxtHTML(m, extra);   // Speicherkonzept 17.12.2026 (08k)
+  var al = m.al || [], n = al.length, k = esc(m.id), cid = chOpen; if(!n) return "";
   var show = al.slice(0, 4), cls = n===1 ? "n1" : n===2 ? "n2" : n===3 ? "n3" : "n4";
   al.forEach(function(it){ if(it.st) CHALST["ca:"+cid+":"+it.id] = 1; });
   return "<div class=\"ch-al "+cls+"\">"+show.map(function(it, i){ var key = "ca:"+cid+":"+it.id; CHALT[key] = it.th; var src = CHALF[key] || it.th;
@@ -1330,6 +1331,7 @@ function vrDown(e, b){
   var me = acct.user && acct.user.uid; if(!me) return;
   if(chNewOn && !chOpen){ toast("Gib zuerst oben den Namen eines Freundes ein", false); return; }
   if(!chOpen || chGone(chPartner(chOpen))) return;
+  if(chNurText()){ chTxtHinweis(); return; }
   if(!vrOk()){ toast("Sprachnachrichten kann dieser Browser nicht aufnehmen", false); return; }
   vpStop(); vpUnlock();
   // Ton-Analyse für die Wellenform: muss auf dem iPhone direkt beim Antippen entstehen
@@ -1501,7 +1503,8 @@ function vpUi(){
     var tl = el.querySelector(".ch-vt"); if(tl) tl.textContent = vrFmt(cur && t > 0 ? t : d);
   });
 }
-function chVoHTML(m, tm, inBox){ var v = m.vo, w = String(v.wv || "").replace(/[^0-9]/g, "") || "333333333333333333", k = esc(m.id);
+function chVoHTML(m, tm, inBox){ if(chNurText()) return chVoTxtHTML(m, tm);   // Speicherkonzept 17.12.2026 (08k)
+  var v = m.vo, w = String(v.wv || "").replace(/[^0-9]/g, "") || "333333333333333333", k = esc(m.id);
   // wie WhatsApp (17.12.2026): Abspielen, Welle mit Punkt an der Abspielstelle, darunter Dauer und Uhrzeit, rechts Bild des Absenders
   return "<div class=\"ch-bub ch-vo"+(inBox ? " inbox" : "")+"\" data-mid=\""+k+"\" data-d=\""+(+v.d || 0)+"\"><button type=\"button\" class=\"ch-vp\" data-act=\"chvoplay\" data-k=\""+k+"\" aria-label=\"Sprachnachricht abspielen\">"+icf("play", "vpl")+icf("pause", "vpa")+"</button>"+
     "<span class=\"ch-vcol\"><span class=\"ch-vw\" data-act=\"chvoseek\" data-k=\""+k+"\" role=\"slider\" aria-label=\"Stelle wählen\" aria-valuemin=\"0\" aria-valuemax=\""+Math.round(+v.d || 0)+"\">"+w.split("").map(function(c){ return "<i style=\"height:"+Math.round(16 + (+c) * 9.3)+"%\"></i>"; }).join("")+"<b class=\"ch-vdot\"></b></span>"+

@@ -12005,6 +12005,31 @@ await test("Suche: Profilbild eines Treffers antippen öffnet das Profil, groß 
   await rp(`closeGsPage(); true`);
 });
 
+await test("Speicherkonzept: Chat nur Text (Web) – Fotos unscharf mit Hinweis, alte Nachrichten weg, Senden von Fotos/Sprache gesperrt; aus = wie bisher", async () => {
+  await seed();
+  // Blurhash aus der iPhone-App (Kern Blurhash, 4×3) → Bild; ohne bh die Vorschau weichgezeichnet
+  ok(await rp(`var u = bhBild("LEHV6nWB2yk8pyo0adR*.7kCMdnj", 32, 24); typeof u==="string" && u.indexOf("data:image/png")===0`), "Blurhash wird nicht zu einem Bild");
+  ok(await rp(`bhBild("kaputt", 8, 8)===""`), "Kaputter Blurhash liefert ein Bild");
+  const msgs = `window.__M = [{id:"alt", from:"u1", t:"Vor 40 Tagen", at:Date.now()-40*864e5},
+    {id:"m1", from:"u1", t:"Hallo", at:Date.now()-500000},
+    {id:"m2", from:"u1", t:"", at:Date.now()-300000, al:[{id:"f1", th:"TH", w:10, h:10, st:1, bh:"LEHV6nWB2yk8pyo0adR*.7kCMdnj"}, {id:"f2", th:"TH", w:10, h:10, st:1}]},
+    {id:"m3", from:"u1", t:"", at:Date.now()-200000, vo:{id:"v1", st:1, n:0, d:3, mt:"audio/mp4", wv:"345"}}];`.replace(/TH/g, "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==");
+  await rp(`localStorage.setItem("rp-chtxt", "1"); ${msgs} ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===3`), null, {timeout:4000});
+  ok(await rp(`!$("chMsgs").textContent.includes("Vor 40 Tagen")`), "Nachricht älter als 30 Tage wird gezeigt");
+  ok(await rp(`!!document.querySelector("#chMsgs .ch-alb .ch-alhint") && $("chMsgs").textContent.includes("In der App öffnen · 30 Tage verfügbar")`), "Hinweis am Foto fehlt");
+  ok(await rp(`var i = document.querySelectorAll("#chMsgs .ch-alb img"); i.length===2 && i[0].src.indexOf("data:image/png")===0 && i[1].classList.contains("ch-blur")`), "Fotos nicht unscharf (Blurhash bzw. weichgezeichnete Vorschau)");
+  ok(await rp(`!document.querySelector("#chMsgs [data-act=chalv]") && !document.querySelector("#chMsgs [data-act=chvoplay]") && $("chMsgs").textContent.includes("in der App anhören")`), "Galerie/Abspielen noch erreichbar");
+  await page.tap("#chMsgs .ch-alb .ch-alc"); await page.waitForTimeout(200);
+  ok(await rp(`!document.querySelector(".ch-gal:not([hidden]), #chGal:not([hidden])") && document.body.textContent.includes("nur in der App")`), "Antippen zeigt nicht den Hinweis");
+  ok(await rp(`chAlPick([new File(["x"], "a.jpg", {type:"image/jpeg"})]); !chDraft || !chDraft.al`), "Fotos lassen sich im Web noch anhängen");
+  await shot("chat-nur-text");
+  // ausgeschaltet: alles wie bisher
+  await rp(`localStorage.removeItem("rp-chtxt"); closeChPage && closeChPage(); ${msgs} ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length>=4 && $("chMsgs").textContent.includes("Vor 40 Tagen")`), null, {timeout:4000});
+  ok(await rp(`!!document.querySelector("#chMsgs [data-act=chalv]") && !document.querySelector("#chMsgs .ch-alhint")`), "Ohne Schalter ändert sich der Chat");
+});
+
 await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteilt mit Reitern, Suche mit Trefferliste und Pfeilen, Stumm, Leeren, Löschen", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Lass uns zu den Pastéis gehen", at:Date.now()-500000},

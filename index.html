@@ -2372,6 +2372,13 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-al.n3 .ch-alc:first-child{grid-column:1/3;aspect-ratio:2/1}
 .ch-alc{all:unset;position:relative;display:block;aspect-ratio:1;background:var(--fill);cursor:pointer;overflow:hidden}
 .ch-alc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* Nur-Text-Modus (Speicherkonzept 17.12.2026, 08k): Chat-Fotos unscharf mit Hinweis */
+.ch-alb .ch-alc img.ch-blur{filter:blur(14px);transform:scale(1.15)}
+.ch-alb{position:relative}
+.ch-alhint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:600;color:#fff;background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);pointer-events:none}
+.ch-alhint svg{width:14px;height:14px}
+.ch-votb{all:unset;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14.5px}
+.ch-votb svg{width:16px;height:16px}
 .ch-alc b{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;font:600 22px/1 var(--f-body)}
 .ch-send{background:var(--accent);color:var(--onac,#fff)}
 .ch-att svg,.ch-send svg{width:21px;height:21px}
@@ -14853,7 +14860,7 @@ var chNewMk = null;
 function chMsgsHTML(){
   var me = acct.user && acct.user.uid, h = "", lastDay = "", mk = chNewMk && chNewMk.cid===chOpen ? chNewMk : null, grp = chIsGrp(chOpen);
   if(!chMsgs.length && !chFails().length && !chPend().length) return "<p class=\"note ch-empty\">"+emIc("comment")+"Noch keine Nachrichten. Schreib etwas oder teile einen Ort mit "+ic("pin", "ii")+".</p>";
-  var hid = chHidden(), L = chMsgs.filter(function(m){ return !hid[m.id]; }).concat(chPend(), chFails());
+  var hid = chHidden(), L = chTxtFilter(chMsgs).filter(function(m){ return !hid[m.id]; }).concat(chPend(), chFails());
   if(!L.length) return "<p class=\"note ch-empty\">Keine Nachrichten.</p>";
   L.forEach(function(m, i){
     var d = new Date(m.at||0).toDateString(); if(d!==lastDay){ lastDay = d; h += "<div class=\"ch-day\">"+esc(new Date(m.at||0).toLocaleDateString("de-DE", {weekday:"short", day:"numeric", month:"long"}))+"</div>"; }
@@ -15161,7 +15168,7 @@ function chImgData(file, max, q, lim){ return new Promise(function(res, rej){ va
     if(lim && d.length > lim){ c.width = Math.round(w*0.7); c.height = Math.round(h*0.7); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); d = c.toDataURL("image/jpeg", 0.6); }
     res({d:d, w:w, h:h}); };
   im.onerror = function(){ URL.revokeObjectURL(url); rej(new Error("Bild")); }; im.src = url; }); }
-function chAlPick(files){ if(!chOpen && !chNewOn) return;
+function chAlPick(files){ if(!chOpen && !chNewOn) return; if(chNurText()){ chTxtHinweis(); return; }
   var cur0 = chDraft && chDraft.al ? chDraft.al : [], room = CHALMAX - cur0.length; if(room <= 0){ toast("Höchstens "+CHALMAX+" Fotos auf einmal", false); return; }
   if(files.length > room) toast("Höchstens "+CHALMAX+" Fotos auf einmal – "+room+" übernommen", false);
   Promise.all(files.slice(0, room).map(function(f){ return Promise.all([chImgData(f, 1600, 0.8, 900000), chImgData(f, 260, 0.6)]).then(function(r){ return {d:r[0].d, th:r[1].d, w:r[0].w, h:r[0].h}; }, function(){ return null; }); })).then(function(L){
@@ -15188,7 +15195,8 @@ function chAlSend(txt){ var me = acct.user.uid, cid = chOpen, u = chPartner(cid)
     b.set(mdoc, msg); return b.commit(); }).then(function(){ chPendDel(cid, mdoc.id); }, function(e){ chPendDel(cid, mdoc.id); if(chOpen===cid){ chDraft = {al:L}; renderChDraft(); if(inp && !inp.value){ inp.value = txt; chCompUpd(); } }
       toast("Fotos nicht gesendet: "+((e && e.message) || ""), false); }); }
 // Raster wie bei Instagram/iMessage: 1 groß, 2 nebeneinander, 3 = eins groß + zwei, ab 4 ein 2×2-Raster mit „+n“
-function chAlHTML(m, extra){ var al = m.al || [], n = al.length, k = esc(m.id), cid = chOpen; if(!n) return "";
+function chAlHTML(m, extra){ if(chNurText() && !m.pend) return chAlTxtHTML(m, extra);   // Speicherkonzept 17.12.2026 (08k)
+  var al = m.al || [], n = al.length, k = esc(m.id), cid = chOpen; if(!n) return "";
   var show = al.slice(0, 4), cls = n===1 ? "n1" : n===2 ? "n2" : n===3 ? "n3" : "n4";
   al.forEach(function(it){ if(it.st) CHALST["ca:"+cid+":"+it.id] = 1; });
   return "<div class=\"ch-al "+cls+"\">"+show.map(function(it, i){ var key = "ca:"+cid+":"+it.id; CHALT[key] = it.th; var src = CHALF[key] || it.th;
@@ -15751,6 +15759,7 @@ function vrDown(e, b){
   var me = acct.user && acct.user.uid; if(!me) return;
   if(chNewOn && !chOpen){ toast("Gib zuerst oben den Namen eines Freundes ein", false); return; }
   if(!chOpen || chGone(chPartner(chOpen))) return;
+  if(chNurText()){ chTxtHinweis(); return; }
   if(!vrOk()){ toast("Sprachnachrichten kann dieser Browser nicht aufnehmen", false); return; }
   vpStop(); vpUnlock();
   // Ton-Analyse für die Wellenform: muss auf dem iPhone direkt beim Antippen entstehen
@@ -15922,7 +15931,8 @@ function vpUi(){
     var tl = el.querySelector(".ch-vt"); if(tl) tl.textContent = vrFmt(cur && t > 0 ? t : d);
   });
 }
-function chVoHTML(m, tm, inBox){ var v = m.vo, w = String(v.wv || "").replace(/[^0-9]/g, "") || "333333333333333333", k = esc(m.id);
+function chVoHTML(m, tm, inBox){ if(chNurText()) return chVoTxtHTML(m, tm);   // Speicherkonzept 17.12.2026 (08k)
+  var v = m.vo, w = String(v.wv || "").replace(/[^0-9]/g, "") || "333333333333333333", k = esc(m.id);
   // wie WhatsApp (17.12.2026): Abspielen, Welle mit Punkt an der Abspielstelle, darunter Dauer und Uhrzeit, rechts Bild des Absenders
   return "<div class=\"ch-bub ch-vo"+(inBox ? " inbox" : "")+"\" data-mid=\""+k+"\" data-d=\""+(+v.d || 0)+"\"><button type=\"button\" class=\"ch-vp\" data-act=\"chvoplay\" data-k=\""+k+"\" aria-label=\"Sprachnachricht abspielen\">"+icf("play", "vpl")+icf("pause", "vpa")+"</button>"+
     "<span class=\"ch-vcol\"><span class=\"ch-vw\" data-act=\"chvoseek\" data-k=\""+k+"\" role=\"slider\" aria-label=\"Stelle wählen\" aria-valuemin=\"0\" aria-valuemax=\""+Math.round(+v.d || 0)+"\">"+w.split("").map(function(c){ return "<i style=\"height:"+Math.round(16 + (+c) * 9.3)+"%\"></i>"; }).join("")+"<b class=\"ch-vdot\"></b></span>"+
@@ -17601,6 +17611,7 @@ function cxPhotoObj(tid, ph){ var t = S.trips[tid], pid = "", ps = (t && t.photo
 function cxClick(e){ var t = e.target.closest && e.target.closest("[data-cp]"); if(!t) return; var a = t.getAttribute("data-cp");
   if(a==="x"){ cxClose(); return; }
   if(a==="tab-ph" || a==="tab-pl"){ var k = a.slice(4); if(k!==CX.tab){ CX.tab = k; cxFill(); } return; }
+  if(a==="cam" && chNurText()){ chTxtHinweis(); return; }   // Speicherkonzept 17.12.2026 (08k): Kamera-Fotos nur in der App
   if(a==="sendph"){ cxPhotoObj(t.getAttribute("data-trip"), t.getAttribute("data-ph")).then(function(o){ if(!o){ toast("Foto nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
   if(a==="sendpl"){ var tid = t.getAttribute("data-trip"), pid = t.getAttribute("data-pid"); chPlaceFrom(tid, pid).then(function(o){ if(!o){ toast("Ort nicht gefunden", false); return; } cxClose(); cxSendObj(o); }); return; }
   if(a==="ph" || a==="pl"){ cxSet(2, {tab:a}); return; }
@@ -17825,6 +17836,45 @@ function cxTe(){ var d = CX.drag; CX.drag = null; if(!d || !d.go) return; $("chP
 /* Anbindung: Plus nimmt dem Feld den Fokus nicht selbst (sonst schließt die Tastatur, bevor das Panel weiß, dass es aufgeht) */
 document.addEventListener("mousedown", function(e){ if(e.target && e.target.closest && e.target.closest("#chView .ch-att") && chTyping()) e.preventDefault(); }, true);
 window.addEventListener("resize", function(){ if(CX.on && !CX.drag && !CHKB.on){ cxMeasure(); cxPut(cxY(CX.st), 0); } });
+/*@@ src/teile/08k-chat-nurtext.js @@*/
+/* ---------- Speicherkonzept (Ferdinand 17.12.2026): Web-App zeigt im Chat nur Text der letzten 30 Tage ----------
+   Chat-Fotos und Sprachnachrichten leben dauerhaft auf den iPhones (wie WhatsApp); der Server hält sie nur 30 Tage.
+   Die Web-App zeigt Chat-Fotos daher nur unscharf (Blurhash `al[i].bh`, sonst die kleine Vorschau `th` weichgezeichnet)
+   mit „In der App öffnen · 30 Tage verfügbar“; Fotos und Sprachnachrichten senden nur in der App.
+   Eingeschaltet erst mit dem Wechsel der iPhone-App auf TestFlight (Entscheidungskarte); bis dahin aus.
+   Zum Prüfen: localStorage rp-chtxt = "1". Übersicht: docs/SPEICHERKONZEPT.md */
+var CHTXT_AN = false, CHTXT_TAGE = 30;
+function chNurText(){ if(CHTXT_AN) return true; try { return localStorage.getItem("rp-chtxt")==="1"; } catch(e){ return false; } }
+function chTxtGrenze(){ return Date.now() - CHTXT_TAGE*864e5; }
+/* Nachrichten älter als 30 Tage ausblenden (Nur-Text-Modus) */
+function chTxtFilter(L){ if(!chNurText()) return L; var g = chTxtGrenze(); return L.filter(function(m){ return !m.at || m.at >= g; }); }
+function chTxtHinweis(){ toast("Fotos und Sprachnachrichten gibt es im Chat nur in der App", false); }
+/* Blurhash → kleines Bild (data-URL, 32 px), zwischengespeichert. Algorithmus woltapp/blurhash (MIT). */
+var BH_CH = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz#$%*+,-.:;=?@[]^_{|}~", BHC = {};
+function bh83(s){ var v = 0; for(var i = 0; i < s.length; i++){ var d = BH_CH.indexOf(s[i]); if(d < 0) return NaN; v = v*83 + d; } return v; }
+function bhLin(v){ v /= 255; return v <= 0.04045 ? v/12.92 : Math.pow((v + 0.055)/1.055, 2.4); }
+function bhSrgb(v){ v = Math.max(0, Math.min(1, v)); return v <= 0.0031308 ? Math.round(v*12.92*255) : Math.round((1.055*Math.pow(v, 1/2.4) - 0.055)*255); }
+function bhPow(v, e){ return v < 0 ? -Math.pow(-v, e) : Math.pow(v, e); }
+function bhBild(hash, w, h){ var key = hash+"|"+w+"|"+h; if(BHC[key]) return BHC[key];
+  if(typeof hash!=="string" || hash.length < 6) return "";
+  var sz = bh83(hash[0]), nx = sz % 9 + 1, ny = Math.floor(sz/9) + 1; if(hash.length !== 4 + 2*nx*ny) return "";
+  var mx = (bh83(hash[1]) + 1)/166, col = [], i, j;
+  for(i = 0; i < nx*ny; i++){ if(i===0){ var v = bh83(hash.slice(2, 6)); col.push([bhLin(v >> 16), bhLin((v >> 8) & 255), bhLin(v & 255)]); }
+    else { var q = bh83(hash.slice(4 + i*2, 6 + i*2)); col.push([bhPow((Math.floor(q/361) - 9)/9, 2)*mx, bhPow((Math.floor(q/19) % 19 - 9)/9, 2)*mx, bhPow((q % 19 - 9)/9, 2)*mx]); } }
+  var c = document.createElement("canvas"); c.width = w; c.height = h; var x = c.getContext("2d"); if(!x) return ""; var img = x.createImageData(w, h);
+  for(var py = 0; py < h; py++) for(var px = 0; px < w; px++){ var r = 0, g = 0, b = 0;
+    for(j = 0; j < ny; j++) for(i = 0; i < nx; i++){ var bs = Math.cos(Math.PI*px*i/w)*Math.cos(Math.PI*py*j/h), f = col[i + j*nx]; r += f[0]*bs; g += f[1]*bs; b += f[2]*bs; }
+    var o = 4*(px + py*w); img.data[o] = bhSrgb(r); img.data[o+1] = bhSrgb(g); img.data[o+2] = bhSrgb(b); img.data[o+3] = 255; }
+  x.putImageData(img, 0, 0); return (BHC[key] = c.toDataURL("image/png")); }
+/* Fotoalbum im Nur-Text-Modus: unscharf, Antippen zeigt den Hinweis statt der Galerie */
+function chAlTxtHTML(m, extra){ var al = m.al || [], n = al.length; if(!n) return "";
+  var show = al.slice(0, 4), cls = n===1 ? "n1" : n===2 ? "n2" : n===3 ? "n3" : "n4";
+  return "<div class=\"ch-al ch-alb "+cls+"\">"+show.map(function(it, i){ var r = it.w && it.h ? it.w/it.h : 1, bw = r >= 1 ? 32 : Math.max(8, Math.round(32*r)), bhh = r >= 1 ? Math.max(8, Math.round(32/r)) : 32, src = it.bh ? bhBild(it.bh, bw, bhh) : "";
+    return "<button type=\"button\" class=\"ch-alc\" data-act=\"chaltxt\" aria-label=\"Foto – in der App öffnen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+">"+
+      (src ? "<img src=\""+src+"\" alt=\"\">" : it.th ? "<img class=\"ch-blur\" src=\""+esc(it.th)+"\" alt=\"\">" : "")+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+
+    "<span class=\"ch-alhint\">"+ic("phone", "ii")+"In der App öffnen · 30 Tage verfügbar</span>"+(extra || "")+"</div>"; }
+/* Sprachnachricht im Nur-Text-Modus */
+function chVoTxtHTML(m, tm){ return "<div class=\"ch-bub ch-votxt\"><button type=\"button\" class=\"ch-votb\" data-act=\"chaltxt\">"+ic("mic", "ii")+"Sprachnachricht · in der App anhören</button>"+(tm || "")+"</div>"; }
 /*@@ src/teile/09-profil.js @@*/
 /* ---------- Bewertungen an einem Ort: Freunde (Empfehlungen) und öffentlich (vorgesehen) ---------- */
 var rvTab = "friends";
@@ -34696,6 +34746,7 @@ document.addEventListener("click", function(e){
     case "rctakeopen": rcTakeOpen(t.getAttribute("data-k")); break;
     case "chpollwho": chPollWho(t.getAttribute("data-k")); break;
     case "chalv": chAlView(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
+    case "chaltxt": chTxtHinweis(); break;   // Nur-Text-Modus (Speicherkonzept, 08k)
     case "chalx": if(chDraft && chDraft.al){ chDraft.al.splice(+t.getAttribute("data-i"), 1); if(!chDraft.al.length) chDraft = null; renderChDraft(); } break;
     case "chplaces": chPlsOpen(); break;
     case "chplsgo": var cpk = CHPL[t.getAttribute("data-k")]; closeCatPop(); chShowPl(cpk); break;
