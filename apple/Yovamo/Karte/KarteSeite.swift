@@ -64,6 +64,10 @@ struct KarteSeite: View {
     @State private var amGlobus = false
     /// Zeitpunkt des letzten Globus-Wechsels: dann kein automatisches „alles zeigen“ (sonst springt die Karte beim Reinzoomen)
     @State private var globusZuletzt = Date.distantPast
+    /// Start-Kamera gesetzt (Reise eingepasst oder gemerkte Lage): erst danach zählt „am Globus“. Mit dem Stil aus dem
+    /// Gerätespeicher meldet die Karte ihre erste Kamera (Welt) schon, bevor die Reise da ist – sonst blieb sie am Globus
+    /// stehen und zeigte die Reise nie (Sammellauf 17.12.2026, KarteAblaufTests)
+    @State private var startKamera = false
     /// Welt-Ansicht: gewählt (Reise-Menü „Welt“) oder automatisch am Globus
     var weltAn: Bool { welt || amGlobus }
     @State private var weltModell = WeltModell.geteilt
@@ -275,7 +279,7 @@ struct KarteSeite: View {
                           let b = steuerung.breiteMeter
                           // Globus wie Web (Zoom < log2(Höhe·π/512)+0,2 ≈ ganze Erdkugel sichtbar, ~5000 km Breite)
                           let g = b > 5_000_000
-                          if g != amGlobus {
+                          if g != amGlobus && (startKamera || !g) {
                               globusZuletzt = Date()
                               amGlobus = g
                               if g && vorschau == nil { weltModell.starten(ich: uid) }
@@ -895,9 +899,16 @@ struct KarteSeite: View {
 
     /// Alle Stopps (des Tags) ins Bild (Web: k2Fit)
     func allesZeigen() {
-        if let c = lageKamera { steuerung.kameraSetzen(c); return }
+        if let c = lageKamera { steuerung.kameraSetzen(c); startFreigeben(); return }
         let p = inhalt.stopps.map { CLLocationCoordinate2D(latitude: $0.lage.breite, longitude: $0.lage.laenge) }
         steuerung.zeigen(p)
+        if !p.isEmpty { startFreigeben() }
+    }
+
+    /// Globus-Erkennung erst nach dem Flug der Start-Kamera zulassen (Flug ~1 s)
+    private func startFreigeben() {
+        guard !startKamera else { return }
+        Task { try? await Task.sleep(for: .milliseconds(1500)); startKamera = true }
     }
 
     /// Flüge mit Bogen: am gewählten Tag (Abflug oder Ankunft), ohne Tag alle
@@ -1617,6 +1628,8 @@ extension KarteSeite {
             .onChange(of: nochmal) { _, _ in allesSchliessen() }
             .onChange(of: phase) { _, p in if p == .background && vorschau == nil { lageMerken() } }
             .onAppear { lageHolen() }
+            // ohne Reise (nichts einzupassen): Globus-Erkennung nach kurzer Zeit trotzdem zulassen
+            .task { try? await Task.sleep(for: .seconds(4)); startKamera = true }
             .onChange(of: suchZiel) { _, z in
                 guard let z else { return }
                 // von anderen Reitern (Suche, Story): Seiten im Karten-Stapel zurücknehmen, sonst bleibt die Karte verdeckt

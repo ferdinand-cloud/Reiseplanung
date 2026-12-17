@@ -42,6 +42,7 @@ Nicht am Gerät mit Instruments gemessen (kein Mac-Zugriff auf das iPhone aus de
 Ferdinand 16.12. 22:00 ergänzt: auch bei lange offener App dauert der erste Tipp auf den Kartenreiter, bis die Karte überhaupt erscheint – das ist Punkt (2).
 Nicht am Gerät gemessen (Auswertung folgt, getrennt nach gemessen/abgeleitet).
 **Lösung:** `Leistung/KartenStil.swift` (Stil aus Gerätespeicher sofort, einmal je Start auffrischen, Kachelspeicher 200 MB), Kartenreiter unter dem Logo-Start aufbauen (`Hauptseiten` › `reiterNachStart`), `ReiseIndex` (Kern) für `inhalt` – gleiche Ausgabe, Aufwand Tage + Orte.
+**Folgefehler 17.12. (Sammellauf rot, KarteAblaufTests „Tageslinie fehlt“, „Reise-Menü öffnet nicht“):** Mit dem Stil aus dem Gerätespeicher meldet die Karte ihre erste Kamera (ganze Welt) schon, bevor die Reise eingepasst ist; die neue Globus-Erkennung aus main (`amGlobus`, > 5000 km) schaltete dann auf Globus und verhinderte das Einpassen auf die Reise. Lösung: Globus-Erkennung erst nach der Start-Kamera (`startKamera`, nach `allesZeigen` bzw. spätestens 4 s).
 **Commit:** Zweig iphone/schneller 16.12. **Test:** `ReiseIndexTests` (Kern), `LeistungTests.kartenStilAufbereiten`.
 
 ## 16.12.2026 · iPhone-App: Reise-Menü › „Alle Reisen“: runde Reisebilder stehen schon links, der Rest fährt von rechts darüber (Ferdinand)
