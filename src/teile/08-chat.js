@@ -431,8 +431,8 @@ function chPlaceCard(pl, key, draft){
 var chNewMk = null;
 function chMsgsHTML(){
   var me = acct.user && acct.user.uid, h = "", lastDay = "", mk = chNewMk && chNewMk.cid===chOpen ? chNewMk : null, grp = chIsGrp(chOpen);
-  if(!chMsgs.length && !chFails().length) return "<p class=\"note ch-empty\">"+emIc("comment")+"Noch keine Nachrichten. Schreib etwas oder teile einen Ort mit "+ic("pin", "ii")+".</p>";
-  var hid = chHidden(), L = chMsgs.filter(function(m){ return !hid[m.id]; }).concat(chFails());
+  if(!chMsgs.length && !chFails().length && !chPend().length) return "<p class=\"note ch-empty\">"+emIc("comment")+"Noch keine Nachrichten. Schreib etwas oder teile einen Ort mit "+ic("pin", "ii")+".</p>";
+  var hid = chHidden(), L = chMsgs.filter(function(m){ return !hid[m.id]; }).concat(chPend(), chFails());
   if(!L.length) return "<p class=\"note ch-empty\">Keine Nachrichten.</p>";
   L.forEach(function(m, i){
     var d = new Date(m.at||0).toDateString(); if(d!==lastDay){ lastDay = d; h += "<div class=\"ch-day\">"+esc(new Date(m.at||0).toLocaleDateString("de-DE", {weekday:"short", day:"numeric", month:"long"}))+"</div>"; }
@@ -440,24 +440,32 @@ function chMsgsHTML(){
     if(m.sys){ h += "<div class=\"ch-sys\">"+esc(chSysText(m))+"</div>"; return; }
     var mine = m.from===me, nx = L[i+1], tail = !nx || nx.from!==m.from || nx.sys || (nx.at - m.at) > 300000, pv0 = L[i-1];
     if(grp && !mine && (!pv0 || pv0.from!==m.from || pv0.sys || (m.at - pv0.at) > 300000 || new Date(pv0.at||0).toDateString()!==d)) h += "<small class=\"ch-from\">"+esc(chName(m.from))+"</small>";
-    h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+"\" data-mid=\""+esc(m.id)+"\">"+chReQuote(m)+
-      (m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.vo ? chVoHTML(m) : "")+(m.t ? "<div class=\"ch-bub\">"+esc(m.t).replace(/\n/g, "<br>")+"</div>" : "")+chLinkCard(m)+
+    // WhatsApp-Darstellung (Ferdinand 17.12.2026): Zitat, Fotos, Sprachnachricht und Text in EINER Blase, solange keine Karte
+    // dabei ist; Uhrzeit in jeder Blase (Karte 17.12.: „Uhrzeit in jeder Blase“), Haken weiter unter der letzten Blase
+    var one = !(m.poll || m.photo || m.place || m.eta || m.day || m.trip || m.ct || m.doc || m.sr), tm = chBt(m), txt = m.t ? esc(m.t).replace(/\n/g, "<br>") : "";
+    var body = one ? chOneBub(m, txt, tm) :
+      chReQuote(m, true)+(m.sr ? chStoryRef(m) : "")+(m.al ? chAlHTML(m) : "")+(m.poll ? chPollHTML(m) : "")+(m.photo ? chPhotoCard(m.photo, esc(m.id)) : "")+(m.place ? chPlaceCard(m.place, esc(m.id)) : "")+(m.eta ? chEtaCard(m.eta) : "")+(m.day ? (m.day.gn ? chGrpCard : chDayCard)(m.day, esc(m.id)) : "")+(m.trip ? chTripCard(m.trip, esc(m.id)) : "")+(m.ct ? chCtCard(m.ct, esc(m.id)) : "")+(m.doc ? chDocCard(m.doc, esc(m.id)) : "")+(m.vo ? chVoHTML(m, tm) : "")+(txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : (m.vo ? "" : "<small class=\"ch-tm ch-tmk\">"+chTime(m.at, true)+"</small>"));
+    h += "<div class=\"ch-msg"+(mine?" me":"")+(tail?" tail":"")+(m.fail?" fail":"")+(m.pend?" pend":"")+"\" data-mid=\""+esc(m.id)+"\">"+body+chLinkCard(m)+
       chRxHTML(m)+(m.fail ? "<button type=\"button\" class=\"ch-fail\" data-act=\"chretry\" data-v=\""+esc(m.fail)+"\" aria-label=\"Nicht gesendet – antippen sendet erneut\">!</button><small class=\"ch-tm ch-failt\">Nicht gesendet</small>" :
-        tail ? "<small class=\"ch-tm\">"+chTime(m.at, true)+(mine ? rdTickHTML(m) : "")+"</small>" : "")+"</div>";
+        tail && mine && !m.pend ? "<small class=\"ch-tm\">"+rdTickHTML(m)+"</small>" : "")+"</div>";
   });
   return h;
 }
 // stick: true = ans Ende, false = gelesene Stelle halten, sonst ans Ende nur, wenn man schon unten war
+// Lesestelle bleibt stehen, solange nicht gescrollt wurde – auch wenn sie keine 80 px vor dem Ende liegt (sonst springt der nächste Aufbau ans Ende)
+var chJmpTop = -1;
 function renderChMsgs(stick){
   var box = $("chMsgs"); if(!box) return; var atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80, anc = null, off = 0;
+  var keep = stick == null && chJmpTop >= 0 && Math.abs(box.scrollTop - chJmpTop) < 2; if(keep) atEnd = false; else chJmpTop = -1;
   if(stick !== true && !(stick == null && atEnd)){ var bt = box.getBoundingClientRect().top;
     [].some.call(box.querySelectorAll(".ch-msg"), function(m){ var r = m.getBoundingClientRect(); if(r.bottom > bt + 1){ anc = m.getAttribute("data-mid"); off = r.top - bt; return true; } return false; }); }
   box.innerHTML = chMsgsHTML();
   var nm = stick === true && chNewMk && chNewMk.jump && $("chNewMk");
   if(nm){ chNewMk.jump = false; var pt = parseFloat(getComputedStyle(box).paddingTop) || 0;   // Lesestelle: Trennlinie direkt unter dem Kopf
-    box.scrollTop = Math.min(box.scrollHeight, box.scrollTop + nm.getBoundingClientRect().top - box.getBoundingClientRect().top - pt + 4); }
+    box.scrollTop = Math.min(box.scrollHeight, box.scrollTop + nm.getBoundingClientRect().top - box.getBoundingClientRect().top - pt + 4);  chJmpTop = box.scrollTop; }
   else if(stick === true || (stick == null && atEnd)) box.scrollTop = box.scrollHeight;
   else if(anc){ var a = box.querySelector(".ch-msg[data-mid=\""+anc+"\"]"); if(a) box.scrollTop += a.getBoundingClientRect().top - box.getBoundingClientRect().top - off; }
+  if(keep) chJmpTop = box.scrollTop;
   fillPhotos(box); vpUi(); chTypUpd(); chDnQ();
 }
 function chPickHTML(){
@@ -739,25 +747,32 @@ function chAlPick(files){ if(!chOpen && !chNewOn) return;
     L = L.filter(Boolean); if(!L.length){ toast("Fotos konnten nicht gelesen werden", false); return; }
     chDraft = {al:(chDraft && chDraft.al ? chDraft.al : []).concat(L)}; renderChDraft(); var i = $("chIn"); if(i) try { i.focus({preventScroll:true}); } catch(e){} }); }
 function chAlDraftHTML(o){ return "<div class=\"ch-alds\">"+o.al.map(function(it, i){ return "<span class=\"ch-ald\"><img src=\""+it.th+"\" alt=\"\"><button type=\"button\" class=\"ch-drx\" data-act=\"chalx\" data-i=\""+i+"\" aria-label=\"Foto entfernen\">✕</button></span>"; }).join("")+"</div>"; }
+// Fotos sofort wie WhatsApp (Ferdinand 17.12.2026): die Blase steht gleich im Verlauf (eigene Bilder, Ladekreis), die Dateien laden
+// im Hintergrund hoch, dann wird die Nachricht mit vorher vergebener Kennung geschrieben und löst die wartende Blase ab
+var CHPEND = {};
+function chPend(){ var ids = {}; chMsgs.forEach(function(m){ ids[m.id] = 1; }); return (CHPEND[chOpen] || []).filter(function(m){ return !ids[m.id]; }); }
+function chPendDel(cid, id){ CHPEND[cid] = (CHPEND[cid] || []).filter(function(m){ return m.id!==id; }); if(chOpen===cid) renderChMsgs(); }
 function chAlSend(txt){ var me = acct.user.uid, cid = chOpen, u = chPartner(cid), L = chDraft.al.slice(), now = Date.now(), inp = $("chIn");
-  chNewDone(u); var mref = fbDb.collection("chats").doc(cid).collection("msgs"), items = L.map(function(it){ var id = uid("al"); CHALF["ca:"+cid+":"+id] = it.d; return {id:id, th:it.th, w:it.w, h:it.h}; });
+  chNewDone(u); var mref = fbDb.collection("chats").doc(cid).collection("msgs"), mdoc = mref.doc(), items = L.map(function(it){ var id = uid("al"); CHALF["ca:"+cid+":"+id] = it.d; return {id:id, th:it.th, w:it.w, h:it.h}; });
   var msg = {from:me, t:txt, at:now, al:items}, re = chRe; if(re) msg.re = re;
   var names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u); var read = {}; read[me] = now; var typ = {}; typ[me] = 0; CHTYP.at = 0;
-  chSending = true; chDraft = null; if(inp){ inp.value = ""; chGrow(); } renderChDraft(); chRe = null; renderChRe(); chSugSet(null); chDrSave();
+  chDraft = null; if(inp){ inp.value = ""; chGrow(); } renderChDraft(); chRe = null; renderChRe(); chSugSet(null); chDrSave();
+  (CHPEND[cid] = CHPEND[cid] || []).push(Object.assign({id:mdoc.id, pend:1}, msg)); renderChMsgs(true);
   // seit 13.12.2026: Bild als Datei chats/{cid}/img/{id} in Storage (al[i].st = 1, Regeln (4)); geht das nicht, wie früher als Dokument {from, img}
   var viaFs = function(){ return Promise.all(L.map(function(it, i){ delete items[i].st; return mref.doc(items[i].id).set({from:me, img:it.d}); })); };
   (spOn() ? Promise.all(L.map(function(it, i){ return spPut("chats/"+cid+"/img/"+items[i].id, d2blob(it.d), {contentType:"image/jpeg", customMetadata:{by:me}}).then(function(){ items[i].st = 1; }); }))
     .catch(function(e){ errNote("Storage-Upload Chatfoto: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return viaFs(); }) : viaFs()).then(function(){
     var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
     b.set(cref, chDocSet(cid, {at:now, last:{t:txt.slice(0, 140), from:me, at:now, place:chAlLbl(items), ph:true}, typ:typ}), {merge:true});
-    b.set(mref.doc(), msg); return b.commit(); }).then(function(){ chSending = false; }, function(e){ chSending = false; chDraft = {al:L}; renderChDraft(); if(inp && !inp.value){ inp.value = txt; chCompUpd(); }
+    b.set(mdoc, msg); return b.commit(); }).then(function(){ chPendDel(cid, mdoc.id); }, function(e){ chPendDel(cid, mdoc.id); if(chOpen===cid){ chDraft = {al:L}; renderChDraft(); if(inp && !inp.value){ inp.value = txt; chCompUpd(); } }
       toast("Fotos nicht gesendet: "+((e && e.message) || ""), false); }); }
 // Raster wie bei Instagram/iMessage: 1 groß, 2 nebeneinander, 3 = eins groß + zwei, ab 4 ein 2×2-Raster mit „+n“
-function chAlHTML(m){ var al = m.al || [], n = al.length, k = esc(m.id), cid = chOpen; if(!n) return "";
+function chAlHTML(m, extra){ var al = m.al || [], n = al.length, k = esc(m.id), cid = chOpen; if(!n) return "";
   var show = al.slice(0, 4), cls = n===1 ? "n1" : n===2 ? "n2" : n===3 ? "n3" : "n4";
   al.forEach(function(it){ if(it.st) CHALST["ca:"+cid+":"+it.id] = 1; });
   return "<div class=\"ch-al "+cls+"\">"+show.map(function(it, i){ var key = "ca:"+cid+":"+it.id; CHALT[key] = it.th; var src = CHALF[key] || it.th;
-    return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+src+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+"</div>"; }
+    return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+src+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+(extra || "")+
+    (m.pend ? "<span class=\"ch-up\" aria-label=\"Wird gesendet\"><i></i></span>" : "")+"</div>"; }
 function chAlView(mid, i){ var m = chMsgById(mid); if(!m || !m.al) return; var cid = chOpen;
   chGal(m.al.map(function(it){ return "ca:"+cid+":"+it.id; }), i, {trip:m.from===(acct.user && acct.user.uid) ? "Von dir" : "Von "+chName(m.from)}); }
 function chAlGet(key){ if(CHALF[key]) return Promise.resolve(CHALF[key]); if(!fbDb) return Promise.resolve(null); var p = key.split(":");
@@ -1114,9 +1129,20 @@ function chReSet(id){ var m = chMsgs.filter(function(x){ return x.id===id; })[0]
 function renderChRe(){ var b = $("chReBox"); if(!b) return; b.hidden = !chRe; if(!chRe){ b.innerHTML = ""; return; }
   b.innerHTML = ic("reply")+"<span class=\"ch-rebt\"><b>Antwort an "+esc(chRe.from===(acct.user && acct.user.uid) ? "dich selbst" : chName(chRe.from))+"</b><small>"+esc(chRe.t)+"</small></span><button type=\"button\" class=\"ch-rex\" data-act=\"chrex\" aria-label=\"Antworten abbrechen\">"+ic("close")+"</button>"; }
 // Zitat über einer Antwort: wer wem geantwortet hat und der Anfang der Originalnachricht; Antippen springt dorthin
-function chReQuote(m){ var r = m.re; if(!r || !r.id) return ""; var me = acct.user && acct.user.uid, mine = m.from===me;
+// Zitat wie WhatsApp IN der Blase (17.12.2026): farbiger Strich, „Du“ bzw. Name, Text, bei Fotos Vorschaubild rechts.
+// solo = Nachricht mit Karte: Zitat steht als eigene kleine Blase darüber
+function chReQuote(m, solo){ var r = m.re; if(!r || !r.id) return ""; var me = acct.user && acct.user.uid, mine = m.from===me;
+  var nm = r.from===me ? "Du" : chName(r.from), om = chMsgById(r.id), th = om && om.al && om.al[0] ? (CHALF["ca:"+chOpen+":"+om.al[0].id] || om.al[0].th) : "";
   var lb = mine ? "Du hast "+chReWho(r.from, true)+" geantwortet" : chName(m.from)+" hat "+(r.from===m.from ? "sich selbst" : chReWho(r.from))+" geantwortet";
-  return "<div class=\"ch-rq\" data-act=\"chrejump\" data-v=\""+esc(r.id)+"\" role=\"button\" tabindex=\"0\"><small>"+ic("reply")+esc(lb)+"</small><div class=\"ch-rqb\">"+esc(r.t||"")+"</div></div>"; }
+  return "<div class=\"ch-rq"+(solo ? " solo" : "")+"\" data-act=\"chrejump\" data-v=\""+esc(r.id)+"\" role=\"button\" tabindex=\"0\" aria-label=\""+esc(lb)+"\"><span class=\"ch-rqt\"><b>"+esc(nm)+"</b><span class=\"ch-rqs\">"+(th && /^(Foto|\d+ Fotos)$/.test(r.t||"") ? ic("camera", "ii")+" " : "")+esc(r.t||"")+"</span></span>"+(th ? "<img class=\"ch-rqi\" src=\""+th+"\" alt=\"\">" : "")+"</div>"; }
+// Uhrzeit in der Blase (unten rechts am Textende)
+function chBt(m){ return "<span class=\"ch-bt\">"+(m.pend ? ic("clock", "ii") : esc(new Date(m.at||0).toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"})))+"</span>"; }
+// Eine Blase: Zitat · Fotos · Sprachnachricht · Text
+function chOneBub(m, txt, tm){ var q = chReQuote(m), box = q || m.al || m.vo;
+  if(!box) return txt ? "<div class=\"ch-bub\">"+txt+tm+"</div>" : "";
+  if(m.vo && !q && !txt) return chVoHTML(m, tm);
+  return "<div class=\"ch-bub ch-box"+(m.al ? " ch-bal" : "")+"\">"+q+(m.al ? chAlHTML(m, txt ? "" : "<span class=\"ch-bt ch-bto\">"+tm.replace(/^<span class="ch-bt">|<\/span>$/g, "")+"</span>") : "")+
+    (m.vo ? chVoHTML(m, txt ? "" : tm, true) : "")+(txt ? "<div class=\"ch-cap\">"+txt+tm+"</div>" : "")+"</div>"; }
 function chReJump(id){ var box = $("chMsgs"), e = box && box.querySelector(".ch-msg[data-mid=\""+id+"\"]");
   if(!e){ toast("Die Nachricht ist nicht mehr im Verlauf", false); return; }
   var br = box.getBoundingClientRect(), r = e.getBoundingClientRect();
@@ -1471,13 +1497,16 @@ function vpUi(){
     var d = +el.getAttribute("data-d") || 0, t = cur && VP.ok && a ? a.currentTime : 0, dd = cur && a && isFinite(a.duration) && a.duration > 0 ? a.duration : d, p = dd ? Math.min(1, t / dd) : 0;
     var bars = el.querySelectorAll(".ch-vw i"), k = Math.round(p * bars.length);
     for(var i = 0; i < bars.length; i++) bars[i].classList.toggle("on", i < k);
+    var dot = el.querySelector(".ch-vdot"); if(dot) dot.style.left = (p * 100).toFixed(1)+"%";
     var tl = el.querySelector(".ch-vt"); if(tl) tl.textContent = vrFmt(cur && t > 0 ? t : d);
   });
 }
-function chVoHTML(m){ var v = m.vo, w = String(v.wv || "").replace(/[^0-9]/g, "") || "333333333333333333", k = esc(m.id);
-  return "<div class=\"ch-bub ch-vo\" data-mid=\""+k+"\" data-d=\""+(+v.d || 0)+"\"><button type=\"button\" class=\"ch-vp\" data-act=\"chvoplay\" data-k=\""+k+"\" aria-label=\"Sprachnachricht abspielen\">"+icf("play", "vpl")+icf("pause", "vpa")+"</button>"+
-    "<span class=\"ch-vw\" data-act=\"chvoseek\" data-k=\""+k+"\" role=\"slider\" aria-label=\"Stelle wählen\" aria-valuemin=\"0\" aria-valuemax=\""+Math.round(+v.d || 0)+"\">"+w.split("").map(function(c){ return "<i style=\"height:"+Math.round(16 + (+c) * 9.3)+"%\"></i>"; }).join("")+"</span>"+
-    "<small class=\"ch-vt\">"+vrFmt(v.d)+"</small></div>"; }
+function chVoHTML(m, tm, inBox){ var v = m.vo, w = String(v.wv || "").replace(/[^0-9]/g, "") || "333333333333333333", k = esc(m.id);
+  // wie WhatsApp (17.12.2026): Abspielen, Welle mit Punkt an der Abspielstelle, darunter Dauer und Uhrzeit, rechts Bild des Absenders
+  return "<div class=\"ch-bub ch-vo"+(inBox ? " inbox" : "")+"\" data-mid=\""+k+"\" data-d=\""+(+v.d || 0)+"\"><button type=\"button\" class=\"ch-vp\" data-act=\"chvoplay\" data-k=\""+k+"\" aria-label=\"Sprachnachricht abspielen\">"+icf("play", "vpl")+icf("pause", "vpa")+"</button>"+
+    "<span class=\"ch-vcol\"><span class=\"ch-vw\" data-act=\"chvoseek\" data-k=\""+k+"\" role=\"slider\" aria-label=\"Stelle wählen\" aria-valuemin=\"0\" aria-valuemax=\""+Math.round(+v.d || 0)+"\">"+w.split("").map(function(c){ return "<i style=\"height:"+Math.round(16 + (+c) * 9.3)+"%\"></i>"; }).join("")+"<b class=\"ch-vdot\"></b></span>"+
+    "<span class=\"ch-vinfo\"><small class=\"ch-vt\">"+vrFmt(v.d)+"</small>"+(tm || "")+"</span></span>"+
+    "<span class=\"ch-vav\">"+chAv(m.from, "ch-vavi")+"<i>"+ic("voice", "")+"</i></span></div>"; }
 // Aufnahme-Knopf: Zeiger-Ereignisse (Finger, Maus); kein Scrollen, kein Lupen-/Kopiermenü, Tastatur bleibt, wie sie ist
 document.addEventListener("pointerdown", function(e){ var b = e.target.closest && e.target.closest("#chView .ch-rec"); if(!b) return; e.preventDefault(); vrDown(e, b); }, true);
 document.addEventListener("pointermove", function(e){ if(VR && VR.pid===e.pointerId) vrMove(e); }, true);
