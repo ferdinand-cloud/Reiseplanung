@@ -1,12 +1,12 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1146** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1147** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (1)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 
-## Zu testen am iPhone (68)
+## Zu testen am iPhone (69)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -76,6 +76,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Push- und Fotozugriff in der iPhone-App abfragen](zu-testen/2026-12-16-push-und-fotozugriff.md) – Chat öffnen → iOS fragt nach Mitteilungen; Chat › Plus › Mediathek (oder Ort › „Fotos hinzufügen“, Story, Profilbild) → iOS fragt einmal nach Fotozugriff; Einstellungen › Mitteilungen bzw. App und Karte › Gerätezugriff zeigen Stand und Knopf · iPhone-App
 - [Entdecken-Menü von oben neu gestalten](zu-testen/2026-12-17-entdecken-menue-oben.md) – Entdecken › Menü von oben: Kapsel „Inspiration · aus aller Welt“ immer oben, „Beiträge von“ als runde Knöpfe, × wie überall, Menü fährt beim Schließen ganz nach oben hinaus (iPhone-App nach Sammellauf, Zweig iphone/fotos-profil 18b4e7a) · v1145
 - [iPhone-App hängt und lädt nicht mehr beheben](zu-testen/2026-12-17-iphone-app-haengt.md) – Nach git pull + xcodegen startet die App wieder bis zur Karte (Absturz in den Bezirken behoben) · iPhone-App (Zweig iphone/absturz, nach Sammellauf in main)
+- [iPhone-App ohne Internet starten](zu-testen/2026-12-17-iphone-ohne-internet-starten.md) – iPhone im Flugmodus, App ganz schließen und neu öffnen → App startet, Chats mit Nachrichten und Fotos lesbar, Karte zeigt „Keine Internetverbindung“ (mit geladener Offline-Karte der Reise: Karte), oben Insel „Offline“, Netz an → kurz „Wieder online“ · in main 3f911c5
 
 ## In Arbeit (4)
 
