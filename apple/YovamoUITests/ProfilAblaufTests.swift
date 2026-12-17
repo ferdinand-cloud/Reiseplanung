@@ -177,12 +177,22 @@ final class ProfilAblaufTests: XCTestCase {
         auswahl.tap()
         XCTAssertTrue(app.textFields["Reisen und Ziele suchen"].firstMatch.waitForExistence(timeout: 4), "Filterbereich: Suchfeld fehlt")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Aktuell'")).firstMatch.exists, "Filterbereich: Reiter Aktuell fehlt")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inspiration'")).firstMatch.exists, "Filterbereich: Kachel Inspiration fehlt")
-        XCTAssertTrue(app.staticTexts["Darstellung"].exists, "Filterbereich: Darstellung fehlt")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inspiration'")).firstMatch.exists, "Filterbereich: Kapsel Inspiration fehlt")
+        // Entwurf A + Kapsel A1 (17.12.): Inspiration ist die Kapsel oben, „Beiträge von“ drei runde Knöpfe statt Umschalter
+        XCTAssertTrue(app.staticTexts["Beiträge von"].exists, "Filterbereich: „Beiträge von“ fehlt")
+        for q in ["Alle", "Freunde", "Abos"] {
+            XCTAssertTrue(app.buttons["Beiträge von: \(q)"].firstMatch.exists, "Filterbereich: Knopf \(q) fehlt")
+        }
+        XCTAssertEqual(app.segmentedControls.count, 0, "Filterbereich: alter Umschalter noch da")
+        app.buttons["Beiträge von: Freunde"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Beiträge von: Freunde"].firstMatch.isSelected, "Filterbereich: Freunde nicht gewählt")
+        app.buttons["Beiträge von: Alle"].firstMatch.tap()
         bild("entdecken-filterbereich")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inspiration'")).firstMatch.tap()
-        let x = app.buttons["Schließen"].firstMatch.exists ? app.buttons["Schließen"].firstMatch : app.buttons["Close"].firstMatch
-        XCTAssertTrue(x.exists, "Filterbereich: × fehlt")
+        // × ist der gemeinsame `SchliessenKnopf` (Etikett „Schließen“), kein eigener Knopf mit Systemetikett „Close“ (17.12.)
+        let x = app.buttons["Schließen"].firstMatch
+        XCTAssertTrue(x.exists, "Filterbereich: × ist nicht der gemeinsame Schließen-Knopf")
+        XCTAssertFalse(app.buttons["Close"].firstMatch.exists, "Filterbereich: eigener ×-Knopf statt SchliessenKnopf")
         x.tap()
         let weg = NSPredicate(format: "exists == false")
         expectation(for: weg, evaluatedWith: app.textFields["Reisen und Ziele suchen"].firstMatch)
