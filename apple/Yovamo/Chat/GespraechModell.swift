@@ -221,6 +221,8 @@ final class GespraechModell {
 
     /// Reaktion setzen/ändern; gleiche erneut = entfernen (`chReact`, Regeln: nur der eigene Eintrag in rx)
     func reagieren(_ m: ChatNachricht, emoji: String, ich: String) {
+        // Vorschau/Tests ohne Firebase: nichts schreiben (Firestore.firestore() bricht sonst ab – Absturz Sammellauf 17.12.2026)
+        guard FirebaseStart.an else { return }
         let neu = ChatSenden.reaktion(alt: m.reaktionen[ich], neu: emoji)
         msgs.document(m.id).updateData(["rx.\(ich)": neu])
     }
@@ -271,6 +273,7 @@ extension GespraechModell {
 
     /// Stimme umschalten (`chVote`): nur der eigene Eintrag `pv.{uid}`
     func abstimmen(_ m: ChatNachricht, schluessel: String, ich: String) {
+        guard FirebaseStart.an else { return }
         guard let u = m.umfrage, !u.beendet, !ich.isEmpty else { return }
         let a = u.umschalten(ich: ich, schluessel)
         Firestore.firestore().collection("chats").document(cid).collection("msgs").document(m.id)
@@ -282,6 +285,7 @@ extension GespraechModell {
 
     /// Beenden darf, wer sie gestellt hat (bei Platzhalter-Abstimmungen alle Mitreisenden)
     func umfrageBeenden(_ m: ChatNachricht) {
+        guard FirebaseStart.an else { return }
         Firestore.firestore().collection("chats").document(cid).collection("msgs").document(m.id).updateData(["poll.end": true])
     }
 }

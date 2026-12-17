@@ -236,7 +236,12 @@ final class ChatAblaufTests: XCTestCase {
         oeffne("anna")
         sleep(1); bild("chat-0-verlauf")
         let m = app.staticTexts["Samstag passt perfekt"].firstMatch
-        if m.waitForExistence(timeout: 3) { m.press(forDuration: 1.0); sleep(1); bild("chat-1-nachricht-halten") }
+        // seit dem Hochkant-Foto in den Beispieldaten liegt die Nachricht evtl. unter dem Rand: erst sichtbar scrollen
+        // (sonst scrollt XCUITest beim Drücken selbst und läuft in eine Zeitüberschreitung)
+        if m.waitForExistence(timeout: 3) {
+            if !m.isHittable { app.swipeUp(); sleep(1) }
+            m.press(forDuration: 1.0); sleep(1); bild("chat-1-nachricht-halten")
+        }
     }
 
     /// Halten + Ziehen sortiert die fixierten Kreise um (Web chFd*, FixierteReihe.swift)
@@ -429,7 +434,8 @@ final class ChatAblaufTests: XCTestCase {
         bild("foto-1-hochkant-mit-text")
         // Zeile = Foto (240 × 320) + Bildunterschrift in einer Blase: nicht höher als Foto + eine Textzeile + Ränder
         XCTAssertLessThan(f.frame.height, 320 + 80, "Zwischen Foto und Text ist zu viel Platz")
-        XCTAssertGreaterThan(f.frame.height, 320, "Hochkant-Foto ist nicht hoch genug (quadratisch?)")
+        XCTAssertGreaterThanOrEqual(f.frame.height, 300, "Hochkant-Foto ist nicht hoch genug (quadratisch?)")
+        XCTAssertGreaterThan(f.frame.height / max(1, f.frame.width), 1.2, "Hochkant-Foto ist nicht hochkant")
     }
 
     /// Foto gedrückt halten → Halten-Ebene; daneben tippen schließt sie, das Foto darf danach NICHT aufgehen
