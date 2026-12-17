@@ -124,6 +124,8 @@ struct KarteSeite: View {
     @AppStorage("karte.bezirkHervor") private var bezirkHervor = ""
     @State private var bezirkeModell = BezirkeModell.shared
     @State private var plusStand: FotoFortschritt?
+    /// Kartenmitte liegt in einer fertig geladenen Offline-Karte (gesetzt nach jeder Kamerabewegung)
+    @State private var mitteOffline = false
 
     /// Feste ID: Wechselt man in der Ortskarte seitlich zum nächsten Stopp, bleibt der Bereich offen und zeigt nur den neuen Ort
     nonisolated struct OrtAuswahl: Identifiable { let ort: Ort; let tag: String; var id: String { "ortkarte" } }
@@ -133,7 +135,9 @@ struct KarteSeite: View {
         reisen.reisen.first { $0.id == gewaehlteId } ?? reisen.reisen.first
     }
     /// Für die gezeigte Reise liegt eine fertig geladene Offline-Karte auf dem Gerät (Reise-Einstellungen › Offline verfügbar)
+    /// oder die Kartenmitte liegt in irgendeiner geladenen Offline-Karte (anderes Ziel, andere Reise)
     private var offlineKarteFertig: Bool {
+        if mitteOffline { return true }
         guard let id = kopf?.id else { return false }
         return OfflineKarten.shared.stand(id)?.am != nil
     }
@@ -306,6 +310,11 @@ struct KarteSeite: View {
                           if abs(log2(max(1, b) / max(1, kartenBreiteM))) > 0.4 { kartenBreiteM = b }
                           bezirkeLaden()
                           leihradLaden()
+                          // Kartenmitte in einer geladenen Offline-Karte? Dann ohne Netz Karte statt Hinweis (Ferdinand 17.12.2026)
+                          if let k = steuerung.kamera {
+                              let d = OfflineKarten.shared.deckt(breite: k.breite, laenge: k.laenge)
+                              if d != mitteOffline { mitteOffline = d }
+                          }
                       },
                       langGedrueckt: welt || wegpunkte.etappe != nil ? nil : { la, lo in markiert = MarkierterPunkt(breite: la, laenge: lo) },
                       kartenTipp: wegpunkte.etappe == nil ? nil : { la, lo in wegpunktSetzen(la, lo) },

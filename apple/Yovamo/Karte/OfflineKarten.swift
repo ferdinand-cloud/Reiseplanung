@@ -71,6 +71,16 @@ final class OfflineKarten {
 
     func stand(_ reiseId: String) -> Stand? { staende[reiseId] }
 
+    /// Liegt die Stelle in einer fertig geladenen Offline-Karte (irgendeiner Reise/eines Ziels)? Für den Hinweis
+    /// „Keine Internetverbindung“ (Haupt/Netz.swift): ohne Netz zeigt die Karte dort die gespeicherten Kacheln.
+    func deckt(breite: Double, laenge: Double) -> Bool {
+        packs.contains { e in
+            guard staende[e.key]?.am != nil, let r = e.value.region as? MLNTilePyramidOfflineRegion else { return false }
+            let b = r.bounds
+            return breite >= b.sw.latitude && breite <= b.ne.latitude && laenge >= b.sw.longitude && laenge <= b.ne.longitude
+        }
+    }
+
     /// Alle gespeicherten Pakete (Einstellungen › Offline und Speicher), neueste zuerst
     struct Eintrag: Identifiable { let id: String; let stand: Stand }
     var alle: [Eintrag] {
