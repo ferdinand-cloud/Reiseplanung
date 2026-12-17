@@ -9,8 +9,10 @@ struct EntdeckenReiseZiel: Hashable {
 
 /// Filterbereich oben in Entdecken wie die Web-App (`fbOpen`, 27-filterbereich.js, Entwurf O3 „Kompakt mit Kacheln“,
 /// Ferdinand 16.12.: „soll so sein wie bei der Web-App“): Suchfeld + ×, Reiter Aktuell · Ziele · Vergangen · Beobachtet
-/// mit Anzahl, Reisen als waagerechte Kacheln (Inspiration zuerst), die Knöpfe der gewählten Reise
-/// (Planer · Einstellungen · Reisechat · Ankündigen) und „Darstellung“ (Alle · Freunde · Abos, Kategorien).
+/// mit Anzahl, Reisen als waagerechte Kacheln, die Knöpfe der gewählten Reise
+/// (Planer · Einstellungen · Reisechat · Ankündigen) und „Beiträge von“ (Alle · Freunde · Abos, Kategorien).
+/// Ferdinand 17.12.2026 (Entwurf A + Kapsel A1): „Inspiration · aus aller Welt“ steht als Kapsel immer oben unter der Suche
+/// (nicht mehr als Kachel unter „Aktuell“), Alle · Freunde · Abos sind runde Knöpfe mit Text darunter.
 /// Auswahl wirkt sofort, kein „Fertig“. Optik Apple (Glas, Feder), nach oben wischen oder Tipp daneben schließt.
 struct EntdeckenFilterBereich: View {
     let uid: String
@@ -37,6 +39,7 @@ struct EntdeckenFilterBereich: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             suchZeile
+            inspiration
             if suche.trimmingCharacters(in: .whitespaces).isEmpty { reiterZeile }
             kacheln
             if let k = gewaehlteReise { knoepfe(k) }
@@ -93,6 +96,41 @@ struct EntdeckenFilterBereich: View {
         }
     }
 
+    // MARK: Inspiration (immer oben)
+
+    /// Kapsel über die volle Breite, Text mittig in einer Zeile (Web `.fb-insp`): grau, gewählt blau gefüllt mit Haken rechts
+    private var inspiration: some View {
+        let an = reiseWahl.isEmpty
+        return Button {
+            reiseWahl = ""   // wirkt sofort, Bereich bleibt offen
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "safari").font(.system(size: 18, weight: .light))
+                Text("Inspiration").font(.system(size: 15.5, weight: .semibold))
+                Text("· aus aller Welt").font(.system(size: 14.5))
+                    .foregroundStyle(an ? Color.white.opacity(0.88) : Farbe.leise)
+            }
+            .lineLimit(1)
+            .foregroundStyle(an ? Color.white : Farbe.text)
+            .padding(.horizontal, 44)
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
+            .background(an ? Farbe.akzent : Farbe.feld, in: Capsule())
+            .overlay(alignment: .trailing) {
+                if an {
+                    Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Farbe.akzent)
+                        .frame(width: 24, height: 24)
+                        .background(Color.white, in: Circle())
+                        .padding(.trailing, 12)
+                }
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Inspiration, aus aller Welt")
+        .accessibilityAddTraits(an ? .isSelected : [])
+    }
+
     // MARK: Reiter
 
     private var reiterZeile: some View {
@@ -131,7 +169,7 @@ struct EntdeckenFilterBereich: View {
         let id: String
         let name: String
         let unter: String
-        let art: String   // "insp", "reise", "ziel", "obs"
+        let art: String   // "reise", "ziel", "obs"
     }
 
     private var kachelListe: [Kachel] {
@@ -148,7 +186,7 @@ struct EntdeckenFilterBereich: View {
         case "z": return wo.ziele.map { k($0, "ziel") }
         case "past": return wo.vergangen.map { k($0, "reise") }
         case "obs": return wo.beobachtet.map { k($0, "obs") }
-        default: return [Kachel(id: "", name: "Inspiration", unter: "aus aller Welt", art: "insp")] + wo.jetzt.map { k($0, "reise") }
+        default: return wo.jetzt.map { k($0, "reise") }
         }
     }
 
@@ -222,10 +260,6 @@ struct EntdeckenFilterBereich: View {
 
     @ViewBuilder private func kachelGrund(_ k: Kachel) -> some View {
         switch k.art {
-        case "insp":
-            // Web .fb-sp: grau, Weltkugel
-            LinearGradient(colors: [Color(hex: 0xA9B3C4), Color(hex: 0x6E7480)], startPoint: .top, endPoint: .bottom)
-                .overlay(Image(systemName: "globe").font(.system(size: 28, weight: .ultraLight)).foregroundStyle(.white.opacity(0.75)).offset(y: -14))
         case "ziel":
             LinearGradient(colors: [Farbe.akzent.opacity(0.55), Farbe.akzent.opacity(0.85)], startPoint: .top, endPoint: .bottom)
                 .overlay(Image(systemName: "mappin.and.ellipse").font(.system(size: 26, weight: .light)).foregroundStyle(.white.opacity(0.8)).offset(y: -14))
@@ -282,13 +316,13 @@ struct EntdeckenFilterBereich: View {
 
     private var darstellung: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Darstellung").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
-            Picker("Vorschläge von", selection: $quelleRoh) {
-                Text("Alle").tag(EntdeckenListe.Quelle.alle.rawValue)
-                Text("Freunde").tag(EntdeckenListe.Quelle.freunde.rawValue)
-                Text("Abos").tag(EntdeckenListe.Quelle.abos.rawValue)
+            Text("Beiträge von").font(.system(size: 13, weight: .semibold)).foregroundStyle(Farbe.leise)
+            HStack(alignment: .top, spacing: 0) {
+                quelleKnopf(.alle, "Alle", "globe")
+                quelleKnopf(.freunde, "Freunde", "person.2")
+                quelleKnopf(.abos, "Abos", "person.crop.circle.badge.checkmark")
             }
-            .pickerStyle(.segmented)
+            .padding(.horizontal, 14)
             let ks = Kategorie.alle.filter { vorhanden.contains($0.0) || kategorien.contains($0.0) }
             if !ks.isEmpty {
                 ScrollView(.horizontal) {
@@ -306,6 +340,30 @@ struct EntdeckenFilterBereich: View {
                 .scrollClipDisabled()
             }
         }
+    }
+
+    /// Runder Knopf mit Text darunter (Web `.fb-sb`): gewählt blau gefüllt, Symbol weiß, Text in Akzentfarbe
+    private func quelleKnopf(_ q: EntdeckenListe.Quelle, _ titel: String, _ symbol: String) -> some View {
+        let an = quelleRoh == q.rawValue
+        return Button {
+            withAnimation(Bewegung.ruhig) { quelleRoh = q.rawValue }
+        } label: {
+            VStack(spacing: 7) {
+                Image(systemName: symbol).font(.system(size: 20, weight: .light))
+                    .foregroundStyle(an ? Color.white : Farbe.text)
+                    .frame(width: 52, height: 52)
+                    .background(an ? Farbe.akzent : Color(uiColor: .systemBackground), in: Circle())
+                    .overlay(Circle().stroke(Farbe.leise.opacity(an ? 0 : 0.2), lineWidth: 0.5))
+                Text(titel).font(.system(size: 13.5, weight: an ? .semibold : .medium))
+                    .foregroundStyle(an ? Farbe.akzent : Farbe.text)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Beiträge von: \(titel)")
+        .accessibilityAddTraits(an ? .isSelected : [])
     }
 
     private func chip(_ t: String, symbol: String?, an: Bool, _ aktion: @escaping () -> Void) -> some View {
