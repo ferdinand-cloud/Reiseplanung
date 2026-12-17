@@ -14252,6 +14252,23 @@ await test("Abos: Abonnenten-Zahl = Freunde + Abos ohne Freundschaft, je Konto e
   await shot("abonnenten-liste");
   await rp(`closeCatPop(); fbDb = null; FR = {inc:[], out:[], followers:[], following:[], friends:[]}; ABO = {c:[], off:[], cnt:[]}; CREATOR = {}; SUBN = {}; FRREADY = false; aboReady = false; PROF = null; true`);
 });
+await test("Filterbereich oben: × sieht aus wie das × der anderen Bereiche (Größe, Fläche, Linien-Symbol), in Liste und Entdecken", async () => {
+  await seed();
+  for(const [tb, view] of [["#tbList", "#lsView"], ["#tbDisc", "#dcView"]]){
+    await click(tb); await page.waitForTimeout(500);
+    await page.locator(view+" .fb-grip").click();
+    await page.waitForFunction(() => { const p = document.getElementById("fbPanel"); return !p.hidden && Math.abs(p.getBoundingClientRect().top) < 1; }, null, {timeout:3000});
+    const X = await page.evaluate(() => {
+      const d = document.createElement("div"); d.className = "sh-card"; d.style.cssText = "position:fixed;left:0;top:0;transform:none;animation:none";
+      d.innerHTML = "<button type=\"button\" class=\"sh-x\"><svg viewBox=\"0 0 20 20\"></svg></button>"; document.body.appendChild(d);
+      const m = (b) => { const c = getComputedStyle(b), r = b.getBoundingClientRect(), g = b.querySelector("svg"), gr = g && g.getBoundingClientRect();
+        return {w:Math.round(r.width), h:Math.round(r.height), bg:c.backgroundColor, col:c.color, rad:c.borderRadius, bw:c.borderTopWidth, svg:gr ? Math.round(gr.width) : 0}; };
+      const ref = m(d.querySelector(".sh-x")), x = document.querySelector("#fbPanel .fb-x"), fb = m(x); d.remove();
+      return {ref, fb, txt:x.textContent.trim()}; });
+    ok(JSON.stringify(X.ref)===JSON.stringify(X.fb) && X.fb.svg===16 && X.txt==="", view+": × weicht von den anderen Bereichen ab: "+JSON.stringify(X));
+    await fbZu();
+  }
+});
 await test("Filterbereich oben (Punkt 4): Liste und Entdecken eingeklappt nur feiner Griff, Tippen klappt Bereich von oben auf (Suche, Reiter, Kacheln, Knöpfe, Darstellung), wegwischen nach oben", async () => {
   await seed();
   await click("#tbList"); await page.waitForTimeout(600);

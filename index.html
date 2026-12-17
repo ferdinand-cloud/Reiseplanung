@@ -8069,7 +8069,8 @@ body.k2e.kb-sheet .sheetclip{bottom:0;border-radius:0}
 #fbPanel .fb-qi{flex:1 1 auto;min-width:0;height:auto;border:0;border-radius:0;background:none;box-shadow:none;outline:0;font:400 16px/1.2 var(--f-body);color:var(--ink);-webkit-appearance:none;appearance:none;padding:0}
 .fb-qi::placeholder{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fb-qi::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
-.fb-x{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:rgba(118,118,128,.12);color:var(--muted);font:400 20px/1 var(--f-body);display:grid;place-items:center;padding:0}
+/* × wie in allen Bereichen (.sh-card .sh-x): 36 px, Fläche --chip, Linien-× 16 px (Ferdinand 17.12.2026) */
+.fb-x{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--chip);color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer}.fb-x svg{width:16px;height:16px}
 .fb-tabs{display:flex;gap:16px;margin:12px 4px 0;overflow-x:auto;scrollbar-width:none}
 .fb-tabs::-webkit-scrollbar,.fb-tiles::-webkit-scrollbar,.fb-cats::-webkit-scrollbar{display:none}
 .fb-tabs button{flex:none;border:0;background:none;padding:6px 0 8px;font:500 14.5px/1.2 var(--f-body);color:var(--muted);white-space:nowrap}
@@ -39068,7 +39069,7 @@ function fbHTML(ctx){
   var SQ = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"9\" cy=\"9\" r=\"5.5\"/><path d=\"m13 13 4 4\"/></svg>";
   var acts = fbActsHTML(ctx);
   return "<div class=\"fb-in\"><div class=\"fb-sr\"><label class=\"fb-q\">"+SQ+"<input type=\"search\" class=\"fb-qi\" placeholder=\""+ph+"\" aria-label=\""+ph+"\" value=\""+esc(FBR.q)+"\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" enterkeyhint=\"search\"></label>"+
-    "<button type=\"button\" class=\"fb-x\" data-act=\"fbclose\" aria-label=\"Schließen\">×</button></div>"+
+    "<button type=\"button\" class=\"fb-x\" data-act=\"fbclose\" aria-label=\"Schließen\">"+SHX+"</button></div>"+
     "<div class=\"fb-tabs\" role=\"tablist\""+(FBR.q.trim() ? " hidden" : "")+">"+TB.map(function(x){ return "<button type=\"button\" role=\"tab\" data-act=\"fbtab\" data-k=\""+x[0]+"\" aria-selected=\""+(x[0]===FBR.tab)+"\">"+x[1]+"<small>"+(L[x[0]]||[]).length+"</small></button>"; }).join("")+"</div>"+
     "<div class=\"fb-tiles\">"+fbTilesHTML(ctx)+"</div>"+(acts ? acts : "")+"<div class=\"fb-sep\" aria-hidden=\"true\"></div><div class=\"fb-view\">"+fbViewHTML(ctx)+"</div>"+
     "<i class=\"fb-pull\" aria-hidden=\"true\"></i></div>"; }

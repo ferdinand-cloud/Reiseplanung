@@ -8048,7 +8048,8 @@ body.k2e.kb-sheet .sheetclip{bottom:0;border-radius:0}
 #fbPanel .fb-qi{flex:1 1 auto;min-width:0;height:auto;border:0;border-radius:0;background:none;box-shadow:none;outline:0;font:400 16px/1.2 var(--f-body);color:var(--ink);-webkit-appearance:none;appearance:none;padding:0}
 .fb-qi::placeholder{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fb-qi::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
-.fb-x{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:rgba(118,118,128,.12);color:var(--muted);font:400 20px/1 var(--f-body);display:grid;place-items:center;padding:0}
+/* × wie in allen Bereichen (.sh-card .sh-x): 36 px, Fläche --chip, Linien-× 16 px (Ferdinand 17.12.2026) */
+.fb-x{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--chip);color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer}.fb-x svg{width:16px;height:16px}
 .fb-tabs{display:flex;gap:16px;margin:12px 4px 0;overflow-x:auto;scrollbar-width:none}
 .fb-tabs::-webkit-scrollbar,.fb-tiles::-webkit-scrollbar,.fb-cats::-webkit-scrollbar{display:none}
 .fb-tabs button{flex:none;border:0;background:none;padding:6px 0 8px;font:500 14.5px/1.2 var(--f-body);color:var(--muted);white-space:nowrap}
