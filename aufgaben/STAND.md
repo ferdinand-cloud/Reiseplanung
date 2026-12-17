@@ -5,7 +5,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 ## Wartet auf deine Entscheidung (2)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
-- [Entdecken-Menü von oben neu gestalten](wartet-auf-dich/2026-12-17-entdecken-menue-oben.md) – Entwurf A, B oder C für das Menü von oben in Entdecken · Vorschläge in Projektdateien entdecken-menue-oben/uebersicht.png · Thread: Entdecken-Menü von oben neu gestalten
+- [Entdecken-Menü von oben neu gestalten](wartet-auf-dich/2026-12-17-entdecken-menue-oben.md) – Variante A1 Kapsel, A2 Kachelband oder A3 runder Knopf für den Inspirationsbalken · Vorschläge in Projektdateien entdecken-menue-oben/uebersicht-A-varianten.png · Thread: Entdecken-Menü von oben neu gestalten
 
 ## Zu testen am iPhone (64)
 
