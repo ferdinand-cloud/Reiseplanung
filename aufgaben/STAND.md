@@ -73,11 +73,12 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-Profil, Fotos, Entdecken und Stories angleichen](zu-testen/2026-12-16-iphone-profil-fotos.md) – iPhone-App (Xcode-Bau) · Einstellungen › Unterseiten und Zurück (kein doppeltes Zurück), Mitteilungen (Abschnitte, Alle gelesen/entfernen, Kommentar öffnet Ort/Foto, je Art an/aus, Hinweis oben), Erscheinungsbild Hell/Dunkel, Entdecken „Wo“ mit Ziele/Vergangen/Beobachtet, Foto-Ansicht Hintergrund, Anmeldung/Konto erstellen, fremdes Profil › Nachricht, eigene Story unten · Stand dd7b31df
 - [Push- und Fotozugriff in der iPhone-App abfragen](zu-testen/2026-12-16-push-und-fotozugriff.md) – Chat öffnen → iOS fragt nach Mitteilungen; Ort › „Fotos hinzufügen“ → iOS fragt nach Fotozugriff, danach Auswahl; Einstellungen › Mitteilungen bzw. App und Karte › Gerätezugriff zeigen Stand und Knopf · iPhone-App (Zweig iphone/zugriff)
 
-## In Arbeit (3)
+## In Arbeit (4)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
+- [iPhone-App hängt und lädt nicht mehr beheben](in-arbeit/2026-12-17-iphone-app-haengt.md) · Thread: iPhone-App hängt und lädt nicht mehr beheben
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
