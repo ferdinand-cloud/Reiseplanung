@@ -181,8 +181,10 @@ final class ProfilAblaufTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Darstellung"].exists, "Filterbereich: Darstellung fehlt")
         bild("entdecken-filterbereich")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inspiration'")).firstMatch.tap()
-        let x = app.buttons["Schließen"].firstMatch.exists ? app.buttons["Schließen"].firstMatch : app.buttons["Close"].firstMatch
-        XCTAssertTrue(x.exists, "Filterbereich: × fehlt")
+        // × ist der gemeinsame `SchliessenKnopf` (Etikett „Schließen“), kein eigener Knopf mit Systemetikett „Close“ (17.12.)
+        let x = app.buttons["Schließen"].firstMatch
+        XCTAssertTrue(x.exists, "Filterbereich: × ist nicht der gemeinsame Schließen-Knopf")
+        XCTAssertFalse(app.buttons["Close"].firstMatch.exists, "Filterbereich: eigener ×-Knopf statt SchliessenKnopf")
         x.tap()
         let weg = NSPredicate(format: "exists == false")
         expectation(for: weg, evaluatedWith: app.textFields["Reisen und Ziele suchen"].firstMatch)

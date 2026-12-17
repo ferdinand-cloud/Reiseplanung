@@ -30,6 +30,10 @@ struct EntdeckenFilterBereich: View {
 
     private let heute = heuteSchluessel()
 
+    /// Was über die eigene Höhe hinausragt: Grund bis zum oberen Bildschirmrand (Statusleiste/Dynamic Island, bis 62 pt)
+    /// plus Schatten (Radius 18, y 6). Um so viel fährt der Bereich beim Öffnen/Schließen zusätzlich (BEWEGUNG Block 2 Nr. 8).
+    static let ueberstand: CGFloat = 120
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             suchZeile
@@ -84,9 +88,8 @@ struct EntdeckenFilterBereich: View {
             }
             .padding(.horizontal, 14).frame(height: 44)
             .background(Farbe.feld, in: Capsule())
-            Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).frame(width: 40, height: 40) }
-                .tint(Farbe.text).foregroundStyle(Farbe.text)
-                .glassEffect(.regular.interactive(), in: Circle())
+            // × wie in allen Bereichen (Ferdinand 17.12.: war grau hinterlegt – `role: .close` + eigenes Glas am Etikett)
+            SchliessenKnopf { schliessen() }
         }
     }
 
