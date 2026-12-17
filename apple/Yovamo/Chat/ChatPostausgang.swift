@@ -12,7 +12,7 @@ import YovamoKern
 // Doppelt gesendet wird nie: jede Nachricht kann nur ein Modell gleichzeitig hochladen (`beansprucht`).
 
 nonisolated struct PostausgangEintrag: Codable, Sendable {
-    struct Foto: Codable, Sendable { let vorschauURL: String; let breite: Int; let hoehe: Int }
+    struct Foto: Codable, Sendable { let vorschauURL: String; let breite: Int; let hoehe: Int; var bh: String? }
     let cid: String
     let nachricht: String
     var dateien: [String]
@@ -128,7 +128,7 @@ extension GespraechModell {
             guard daten.count == e.fotos.count, !daten.isEmpty else { ChatPostausgang.entfernen(e.nachricht); return }
             let fotos = zip(daten, e.fotos).map { d, f in
                 let b = UIImage(data: d).map { EntwurfFoto.skaliert($0, max: 720) } ?? UIImage()
-                return EntwurfFoto(anzeige: b, jpeg: d, vorschauURL: f.vorschauURL, breite: f.breite, hoehe: f.hoehe)
+                return EntwurfFoto(anzeige: b, jpeg: d, vorschauURL: f.vorschauURL, breite: f.breite, hoehe: f.hoehe, bh: f.bh ?? "")
             }
             for f in fotos { ChatBilder.shared.merkeVorschau(f.vorschauURL, f.anzeige) }
             let a = Ausstehend(nachricht: e.nachricht, dateien: e.dateien, fotos: fotos, text: e.text,
@@ -142,7 +142,7 @@ extension GespraechModell {
     /// Angaben eines wartenden Albums für den Postausgang
     func postausgangEintrag(_ a: Ausstehend) -> PostausgangEintrag {
         PostausgangEintrag(cid: cid, nachricht: a.nachricht, dateien: a.dateien,
-                           fotos: a.fotos.map { .init(vorschauURL: $0.vorschauURL, breite: $0.breite, hoehe: $0.hoehe) },
+                           fotos: a.fotos.map { .init(vorschauURL: $0.vorschauURL, breite: $0.breite, hoehe: $0.hoehe, bh: $0.bh) },
                            text: a.text, antwortAuf: a.antwortAuf?.id, ich: a.ziel.ich, meinName: a.ziel.meinName,
                            partner: a.ziel.partner, partnerName: a.ziel.partnerName, at: Date().timeIntervalSince1970 * 1000)
     }

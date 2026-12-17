@@ -26,17 +26,22 @@ nonisolated struct EntwurfFoto: Identifiable, Sendable {
     let vorschauURL: String
     let breite: Int
     let hoehe: Int
+    /// Blurhash (~28 Zeichen): bleibt, wenn der Server das Foto nach 30 Tagen löscht; Web zeigt Chat-Fotos nur so
+    var bh = ""
+    /// Ausgangsdatei für den HD-Schalter (neu verkleinern), nil nach Neustart aus dem Postausgang
+    var original: Data?
 
     /// Im Hintergrund vorbereiten (vorher auf dem Haupt-Thread: ruckelte und verzögerte das Senden, Ferdinand 17.12.2026)
-    static func vorbereiten(_ daten: Data) async -> EntwurfFoto? {
-        await Task.detached(priority: .userInitiated) { aus(daten) }.value
+    static func vorbereiten(_ daten: Data, hd: Bool = false) async -> EntwurfFoto? {
+        await Task.detached(priority: .userInitiated) { aus(daten, hd: hd) }.value
     }
 
-    /// Wie `chImgData`: lange Seite ≤ 1600 px, JPEG 0,8, bei Bedarf schlechter bis < 1,9 MB; Vorschau 260 px, 0,6.
+    /// Wie `chImgData`: lange Seite ≤ 1600 px (HD: 2048 px, Speicherkonzept 17.12.2026), JPEG 0,8, bei Bedarf schlechter
+    /// bis < 1,9 MB (Storage-Regeln: < 2 MB); Vorschau 260 px, 0,6; dazu Blurhash.
     /// Verkleinert mit ImageIO direkt aus der Datei (HEIC mit 12–48 MP wird nie ganz entpackt), Ausrichtung angewendet.
-    static func aus(_ daten: Data) -> EntwurfFoto? {
+    static func aus(_ daten: Data, hd: Bool = false) -> EntwurfFoto? {
         let beginn = Date()
-        guard let gross = verkleinert(daten, max: 1600) else { return nil }
+        guard let gross = verkleinert(daten, max: hd ? 2048 : 1600) else { return nil }
         var q: CGFloat = 0.8
         var jpeg = gross.jpegData(compressionQuality: q)
         while let j = jpeg, j.count > 1_900_000, q > 0.35 {
@@ -52,7 +57,25 @@ nonisolated struct EntwurfFoto: Identifiable, Sendable {
         ChatFotoLog.log.info("Foto vorbereitet in \(Int(Date().timeIntervalSince(beginn) * 1000)) ms, \(jpeg.count / 1024) KB")
         return EntwurfFoto(anzeige: anzeige.preparingForDisplay() ?? anzeige, jpeg: jpeg,
                            vorschauURL: "data:image/jpeg;base64," + th.base64EncodedString(),
-                           breite: Int(gross.size.width), hoehe: Int(gross.size.height))
+                           breite: Int(gross.size.width), hoehe: Int(gross.size.height),
+                           bh: blurhash(klein), original: daten)
+    }
+
+    /// Blurhash aus einem kleinen Bild (auf 32 px verkleinert, 4 × 3 Anteile)
+    static func blurhash(_ b: UIImage) -> String {
+        guard let cg = b.cgImage else { return "" }
+        let k = 32 / CGFloat(max(cg.width, cg.height))
+        let w = max(1, Int(CGFloat(cg.width) * k)), h = max(1, Int(CGFloat(cg.height) * k))
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        let ok = px.withUnsafeMutableBytes { p -> Bool in
+            guard let ctx = CGContext(data: p.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            ctx.interpolationQuality = .medium
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        return ok ? (Blurhash.kodieren(rgba: px, breite: w, hoehe: h) ?? "") : ""
     }
 
     /// Datei → Bild mit langer Seite ≤ `max` (ImageIO-Vorschau aus der Quelle, Ausrichtung eingerechnet)
@@ -160,8 +183,10 @@ extension GespraechModell {
             try Task.checkCancellation()
             let at = ChatLogik.jetztMs()
             var m = ChatSenden.textNachricht(von: ich, text: a.text, at: at, antwortAuf: a.antwortAuf)
-            m["al"] = a.fotos.enumerated().map { i, f in
-                ["id": a.dateien[i], "th": f.vorschauURL, "w": f.breite, "h": f.hoehe, "st": 1] as [String: Any]
+            m["al"] = a.fotos.enumerated().map { i, f -> [String: Any] in
+                var e: [String: Any] = ["id": a.dateien[i], "th": f.vorschauURL, "w": f.breite, "h": f.hoehe, "st": 1]
+                if !f.bh.isEmpty { e["bh"] = f.bh }   // Blurhash (Speicherkonzept 17.12.2026)
+                return e
             }
             let b = Firestore.firestore().batch()
             b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: a.ziel.meinName, partner: a.ziel.partner,
@@ -354,7 +379,9 @@ extension ChatModell {
                 let id = msgs.document().documentID
                 try await Self.hochladen("chats/\(ziel)/img/\(id)", daten, ich: ich)
                 neu.append(id)
-                al.append(["id": id, "th": b.vorschau, "w": b.breite, "h": b.hoehe, "st": 1])
+                var e: [String: Any] = ["id": id, "th": b.vorschau, "w": b.breite, "h": b.hoehe, "st": 1]
+                if !b.bh.isEmpty { e["bh"] = b.bh }
+                al.append(e)
             }
             let at = ChatLogik.jetztMs()
             var n: [String: Any] = ["from": ich, "at": at, "t": m.text, "fwd": true]

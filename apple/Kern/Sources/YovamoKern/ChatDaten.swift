@@ -298,10 +298,12 @@ public struct AlbumBild: Sendable, Hashable, Identifiable {
     public let hoehe: Double
     /// `st: 1` = großes Bild in Storage `chats/{chatId}/img/{id}`, sonst Dokument `msgs/{id}` mit `img`
     public let imSpeicher: Bool
+    /// Blurhash (`bh`, seit 17.12.2026): bleibt, wenn der Server das Foto nach 30 Tagen gelöscht hat
+    public let bh: String
 
     /// Für die wartende Blase beim Senden (Fotos noch nicht hochgeladen)
-    public init(id: String, vorschau: String, breite: Double, hoehe: Double, imSpeicher: Bool) {
-        self.id = id; self.vorschau = vorschau; self.breite = breite; self.hoehe = hoehe; self.imSpeicher = imSpeicher
+    public init(id: String, vorschau: String, breite: Double, hoehe: Double, imSpeicher: Bool, bh: String = "") {
+        self.id = id; self.vorschau = vorschau; self.breite = breite; self.hoehe = hoehe; self.imSpeicher = imSpeicher; self.bh = bh
     }
 
     init?(_ v: Any) {
@@ -311,6 +313,7 @@ public struct AlbumBild: Sendable, Hashable, Identifiable {
         breite = ChatFeld.zahl(d["w"]) ?? 0
         hoehe = ChatFeld.zahl(d["h"]) ?? 0
         imSpeicher = ChatFeld.wahr(d["st"])
+        bh = ChatFeld.text(d["bh"])
     }
 }
 

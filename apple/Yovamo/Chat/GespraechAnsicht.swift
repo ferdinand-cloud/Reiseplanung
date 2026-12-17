@@ -47,6 +47,8 @@ struct GespraechAnsicht: View {
     @FocusState private var fokus: Bool
     @State private var auswahl: [PhotosPickerItem] = []
     @State private var fotos: [EntwurfFoto] = []
+    /// HD-Schalter beim Senden (2048 statt 1600 px, Speicherkonzept 17.12.2026); gilt bis zum Senden
+    @State private var hd = false
     @State private var fotosLaden = false
     @State private var sendet = false
     @State private var aufnahme = SprachAufnahme()
@@ -288,7 +290,7 @@ struct GespraechAnsicht: View {
                 guard let b, fotos.count < ChatSenden.albumMax, let d = b.jpegData(compressionQuality: 0.9) else { return }
                 fotosLaden = true
                 Task {
-                    if let f = await EntwurfFoto.vorbereiten(d) { fotos.append(f) }
+                    if let f = await EntwurfFoto.vorbereiten(d, hd: hd) { fotos.append(f) }
                     fotosLaden = false
                 }
             }
@@ -641,6 +643,16 @@ struct GespraechAnsicht: View {
                 if !fotos.isEmpty || fotosLaden {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
+                            // HD wie WhatsApp: Standard verkleinert (1600 px), HD 2048 px
+                            Button { hdUmschalten() } label: {
+                                Text("HD").font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(hd ? Color.white : Farbe.text)
+                                    .frame(width: 44, height: 64)
+                                    .background(hd ? Farbe.akzent : Farbe.feld, in: .rect(cornerRadius: 12))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(fotosLaden)
+                            .accessibilityLabel(hd ? "HD an" : "HD aus")
                             ForEach(fotos) { f in
                                 Image(uiImage: f.anzeige).resizable().scaledToFill()
                                     .frame(width: 64, height: 64)
@@ -675,6 +687,22 @@ struct GespraechAnsicht: View {
         }
     }
 
+    /// HD an/aus: gewählte Fotos aus der Ausgangsdatei neu verkleinern
+    private func hdUmschalten() {
+        hd.toggle()
+        let alt = fotos
+        guard alt.contains(where: { $0.original != nil }) else { return }
+        fotosLaden = true
+        Task {
+            var neu: [EntwurfFoto] = []
+            for f in alt {
+                if let d = f.original, let n = await EntwurfFoto.vorbereiten(d, hd: hd) { neu.append(n) } else { neu.append(f) }
+            }
+            fotos = neu
+            fotosLaden = false
+        }
+    }
+
     private func senden(_ c: Chat?) {
         guard let c, !sendet else { return }
         let t = text
@@ -686,6 +714,7 @@ struct GespraechAnsicht: View {
         text = ""
         antwort = nil
         fotos = []
+        hd = false
         let partner = c.partner(ich: modell.ich)
         let mein = modell.personen.personen[modell.ich]?.name ?? ""
         let pn = partner.isEmpty ? "" : modell.name(partner)
@@ -785,7 +814,7 @@ struct GespraechAnsicht: View {
         fotosLaden = true
         for i in items {
             if fotos.count >= ChatSenden.albumMax { break }
-            if let d = try? await i.loadTransferable(type: Data.self), let f = await EntwurfFoto.vorbereiten(d) { fotos.append(f) }
+            if let d = try? await i.loadTransferable(type: Data.self), let f = await EntwurfFoto.vorbereiten(d, hd: hd) { fotos.append(f) }
         }
         fotosLaden = false
         auswahl = []
