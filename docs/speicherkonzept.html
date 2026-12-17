@@ -190,24 +190,26 @@ const B=(k,l,st,kids)=>({k,l,st,kids:kids||[]});
 const baum=[
 ["Chat-Nachricht senden (iPhone)",[
  B("Internet da","Geht sofort an den Server, Empfänger bekommen sie über Push.","ok"),
- B("Kein Internet","Steht sofort im Verlauf mit kleiner Uhr im Postausgang und geht automatisch raus, sobald Netz da ist.","plan",[
-  B("Text","Firestore hält ungesendete Texte schon heute fest, auch nach Neustart; es fehlt nur die Uhr.","plan"),
-  B("Foto, Sprache","Heute nur im Arbeitsspeicher: wird die App vorher beendet, ist das Album weg. Lösung: Postausgang-Ordner in Application Support.","gap"),
+ B("Kein Internet","Steht sofort im Verlauf mit kleiner Uhr im Postausgang und geht automatisch raus, sobald Netz da ist.","neu",[
+  B("Text","Firestore hält ungesendete Texte fest, auch nach Neustart; Uhr und „Wird gesendet, sobald Netz da ist“.","neu"),
+  B("Fotos","Liegen im Postausgang-Ordner (Application Support) und gehen nach Neustart oder bei Netz automatisch raus, nie doppelt.","neu"),
  ]),
- B("Nur mobile Daten, Datensparmodus","Chat sendet immer (wie WhatsApp), Fotos sind ohnehin verkleinert; HD nur, wenn gewählt.","plan"),
- B("Web-App","Nur Text; Foto-Senden ist ausgeblendet, Hinweis „In der App senden“.","plan"),
+ B("Nur mobile Daten, Datensparmodus","Chat sendet immer (wie WhatsApp), Fotos sind verkleinert (1600 px); HD (2048 px) nur, wenn gewählt.","neu"),
+ B("Web-App","Nur Text; Fotos, Kamera und Sprache zeigen den Hinweis „nur in der App“. Gebaut, noch ausgeschaltet.","neu"),
 ]],
 ["Chat-Nachricht empfangen",[
- B("iPhone online","Nachricht und Fotos werden geladen und dauerhaft auf dem iPhone gespeichert.","plan",[
-  B("Speicherplatz","Heute löscht die App Chat-Fotos ab 500 MB (älteste zuerst). Nach der 30-Tage-Löschung wären sie dann für immer weg: Grenze aufheben oder nur auf Wunsch löschen.","gap"),
+ B("iPhone online","Abgleich beim Start und beim Zurückkehren: Nachrichten aller Chats, Fotos und Sprachnachrichten kommen von selbst aufs iPhone und bleiben dort, auch ohne den Chat zu öffnen.","neu",[
+  B("Datensparmodus","Nachrichten ja, Fotos und Sprache erst ohne „Wenig Daten“.","neu"),
+  B("Bestehende Chats","Beim ersten Abgleich holt das iPhone den ganzen Verlauf einmal herunter.","neu"),
+  B("Speicherplatz","Heute löscht die App Chat-Fotos ab 500 MB (älteste zuerst). Nach der 30-Tage-Löschung wären sie dann für immer weg: Grenze aufheben oder nur auf Wunsch löschen. Bis dahin lädt der Abgleich nur bis 400 MB vor.","gap"),
  ]),
  B("iPhone länger offline","Bis 30 Tage holt die App alles nach. Über 30 Tage offline: die Nachricht ist vom Server gelöscht, wie bei WhatsApp.","plan"),
- B("Nur Web-App","Text der letzten 30 Tage; Fotos unscharf mit „In der App öffnen · 30 Tage verfügbar“.","plan"),
+ B("Nur Web-App","Text der letzten 30 Tage; Fotos unscharf mit „In der App öffnen · 30 Tage verfügbar“. Gebaut, noch ausgeschaltet.","neu"),
  B("Neues iPhone oder App neu installiert","Ältere Chats kommen aus dem iPhone-Backup, die letzten 30 Tage zusätzlich vom Server. Ohne Backup nur 30 Tage.","plan",[
   B("Wechsel auf TestFlight","Server löscht bis dahin nichts, also geht beim Wechsel nichts verloren.","ok"),
  ]),
  B("Neues Gruppenmitglied","Sieht höchstens die letzten 30 Tage (was noch auf dem Server liegt).","plan"),
- B("Nachricht wird gelöscht","„Für mich löschen“ nur lokal. „Für alle löschen“ braucht eine Markierung statt Entfernen, sonst bliebe die Nachricht auf den Geräten.","gap"),
+ B("Nachricht wird gelöscht","Es gibt nur „Für dich löschen“ (verbergen); das bleibt auf dem Gerät verborgen. „Für alle löschen“ gibt es nicht.","ok"),
 ]],
 ["Reisefoto aufnehmen oder hinzufügen (iPhone)",[
  B("WLAN, kein Stromsparmodus","Sofort hoch, sofort für alle in der Reise sichtbar.","ok"),
@@ -243,9 +245,9 @@ const zeit=[
 const step=x=>'<div class="step '+x[0]+'"><div class="dot">'+x[1]+'</div><div><b>'+x[2]+'</b><span>'+x[3]+'</span></div></div>';
 document.getElementById('zeit').innerHTML=zeit.map(step).join('');
 const bau=[
-["now","1","Reisefotos später hochladen (iPhone)","Gebaut 17.12.: Warteschlange, „Nur über WLAN“ als Standard, einmalige Abfrage, Einstellung in Offline und Speicher. Wird gerade geprüft."],
-["later","2","Chat dauerhaft auf dem iPhone","Eigene Ablage, Postausgang mit Uhr, Blurhash, HD-Wahl, Chat-Fotos im iPhone-Backup."],
-["later","3","Web-App: Chat nur Text","Fotos unscharf mit Hinweis, Fotos senden nur in der App."],
+["now","1","Reisefotos später hochladen (iPhone)","Gebaut 17.12.: Warteschlange, „Nur über WLAN“ als Standard, einmalige Abfrage, Einstellung in Offline und Speicher. Prüflauf grün, wartet auf den Sammellauf."],
+["now","2","Chat dauerhaft auf dem iPhone","Gebaut 17.12.: eigene Ablage, Abgleich aller Chats (Nachrichten, Fotos, Sprache), Postausgang mit Uhr, Blurhash, HD-Wahl, alles im iPhone-Backup. Prüflauf läuft."],
+["now","3","Web-App: Chat nur Text","Gebaut 17.12. (v1147, Klicktests grün), noch ausgeschaltet, bis du den Zeitpunkt wählst."],
 ["later","4","Reisefotos in drei Größen","Server erzeugt Vorschau, mittel, groß. Braucht Freigabe für Functions und Regeln."],
 ["later","5","Backup","iPhone-Backup jetzt, eigenes iCloud-Backup mit Entwicklerkonto."],
 ["lock","6","Server-Puffer 30 Tage","Erst nach TestFlight und Karte mit Zahlen."]
