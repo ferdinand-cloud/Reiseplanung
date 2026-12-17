@@ -27,7 +27,7 @@ import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
 import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER, eigenerLink } from "./lib/mail-logik.js";
 import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
-import { faellig, beobachter, reiseAus, reiseNachricht, markiert, markiertNachricht, freund, freundNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
+import { faellig, erinnerung, reisende, beobachter, reiseAus, reiseNachricht, markiert, markiertNachricht, freund, freundNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
 
 import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS, storyHerz, storyHerzText } from "./lib/mitteilung-logik.js";
 import { vergleiche } from "./lib/pub-vergleich.js";
@@ -267,6 +267,8 @@ export const mailPasswort = onCall(MAIL_OPT, async (req) => {
    (losgereist / Tageszusammenfassung abends Ortszeit / wieder zurück). Was schon geschickt ist, steht in srv/obs_{reise}
    (nur der Server). Grundlage ist der öffentliche Teil (trips/{id}.json), also nur, was Beobachter ohnehin sehen.
    Aus: push/{uid}.off.reise (App: Einstellungen › Mitteilungen › Reisen) und beim Reisenden t.obsV.sum = false (nur Tageszusammenfassung).
+   Dazu (16.12.2026) die Abend-Erinnerung an Besitzer/Mitreisende um 19 Uhr Ortszeit, wenn Beobachter heute noch nichts sehen (erinnerung()),
+   aus je Reise mit t.obsV.erin = false.
    Notbremse Stufe 1 gilt auch hier. Cloud Scheduler: 1 Auftrag (3 je Konto kostenlos). */
 async function anGeraete(uid, payload) {
   const subs = await db.collection(`push/${uid}/subs`).orderBy("at", "desc").limit(MAX_GERAETE).get();
@@ -302,16 +304,22 @@ export const beobachterAbend = onSchedule(Object.assign({ schedule: "5 * * * *",
     let wer = "";
     const pf = doc.owner ? await db.doc("profiles/" + doc.owner).get() : null;
     if (pf && pf.exists && typeof pf.data().name === "string") wer = pf.data().name;
-    const L = faellig(t, jetzt, stand, wer);
-    if (!L.length) continue;
+    const L = faellig(t, jetzt, stand, wer), E = erinnerung(t, jetzt, stand, an.length);
+    if (!L.length && !E) continue;
     reisen++;
     // erst vermerken, dann senden: lieber eine Mitteilung verpassen als doppelt schicken
-    const neu = {}; L.forEach((m) => { neu[m.art] = m.key; });
+    const neu = {}; L.forEach((m) => { neu[m.art] = m.key; }); if (E) neu.erin = E.key;
     await sref.set(Object.assign({ at: jetzt }, neu), { merge: true });
-    for (const uid of an) {
+    if (L.length) for (const uid of an) {
       const p = await db.doc("push/" + uid).get(), pref = p.exists ? p.data() : null;
       if (!pref || reiseAus(pref)) continue;
       for (const m of L) gesendet += await anGeraete(uid, reiseNachricht({ tid: d.id, art: m.art, title: m.title, body: m.body }, APP_ADRESSE));
+    }
+    // Abend-Erinnerung an Besitzer und Mitreisende (nicht, wenn die App gerade offen ist: dann sieht man es ohnehin)
+    if (E) for (const uid of reisende(doc)) {
+      const p = await db.doc("push/" + uid).get(), pref = p.exists ? p.data() : null;
+      if (!pref || (pref.off && pref.off.trip) || aktiv(pref)) continue;
+      gesendet += await anGeraete(uid, reiseNachricht({ tid: d.id, art: E.art, title: E.title, body: E.body }, APP_ADRESSE));
     }
   }
   logger.info("beobachterAbend", { geprueft: qs.size, reisen, gesendet });

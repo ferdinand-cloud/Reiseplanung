@@ -12,5 +12,8 @@
 		<key>UIImageRespectsSafeAreaInsets</key>
 		<true/>
 	</dict>
+	<!-- Fotozugriff (MediathekZugriff): keine automatische iOS-Rückfrage „Auswahl ändern“ bei eingeschränktem Zugriff -->
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
 </dict>
 </plist>

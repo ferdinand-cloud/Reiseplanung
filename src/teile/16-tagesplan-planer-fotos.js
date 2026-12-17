@@ -223,7 +223,7 @@ function obsvHTML(t){ var c = obsCfg(t);
     rd("done", "Nur Erlebtes", "Besuchte Orte, Fotos und Tagebuch. Kommende Stopps bleiben verborgen.")+
     rd("today", "Erlebtes und heute", "Dazu die Stopps von heute, ohne Uhrzeit.")+
     rd("all", "Ganzer Plan", "Auch alle kommenden Tage.")+"</div>"+
-    "<div class=\"rs-isl obsv\">"+sw("akt", "Zuletzt aktiv", "z. B. „vor 2 Std. aktiv“")+sw("ort", "Ort von heute", "Stadt aus Besuchen und Fotos")+"</div>"+
+    "<div class=\"rs-isl obsv\">"+sw("akt", "Zuletzt aktiv", "z. B. „vor 2 Std. aktiv“")+sw("ort", "Ort von heute", "Stadt aus Besuchen und Fotos")+sw("erin", "Abends erinnern", "Um 19 Uhr Ortszeit, wenn Beobachter heute noch nichts sehen")+"</div>"+
     "<p class=\"note\">Private Orte und Fotos sehen Beobachter nie. Mitreisende sehen immer den ganzen Plan.</p>"; }
 function rsIc(n){ return "<span class=\"rs-ic\">"+ic(n)+"</span>"; }
 var RSCH = "<em class=\"rs-ch\" aria-hidden=\"true\">›</em>";

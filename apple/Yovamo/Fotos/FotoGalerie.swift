@@ -323,6 +323,7 @@ private struct Bedienung: View {
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .glassEffect(.regular.tint(.black.opacity(0.2)), in: .capsule)
                     }
+                    .buttonStyle(.plain)   // ohne Standard-Knopfstil (FALLEN 11)
                     .accessibilityLabel("Sichtbarkeit des Fotos: \(privat ? "Privat" : "Reise")")
                 }
             }

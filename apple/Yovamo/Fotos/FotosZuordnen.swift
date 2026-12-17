@@ -40,8 +40,7 @@ private struct ZuordnenOeffnen: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .photosPicker(isPresented: $offen, selection: $auswahl, maxSelectionCount: FotoZuordnen.hoechstens,
-                          matching: .images, preferredItemEncoding: .current)
+            .mediathekAuswahl(offen: $offen, auswahl: $auswahl, hoechstens: FotoZuordnen.hoechstens)
             .onChange(of: auswahl) { _, neu in
                 guard !neu.isEmpty else { return }
                 gewaehlt = neu
@@ -194,8 +193,9 @@ struct FotosZuordnenBlatt: View {
         gesamt = items.count
         var gelesenListe: [FotoZuordnen.Foto] = []
         for (i, item) in items.enumerated() {
+            let kennung = item.itemIdentifier
             if let d = try? await item.loadTransferable(type: Data.self),
-               let v = await Task.detached(priority: .userInitiated, operation: { ZuordnenVorschau.aus(d) }).value {
+               let v = await Task.detached(priority: .userInitiated, operation: { ZuordnenVorschau.aus(d)?.ergaenzt(kennung) }).value {
                 gelesenListe.append(FotoZuordnen.Foto(index: i, wann: v.wann, breite: v.breite, laenge: v.laenge))
                 if let k = v.vorschau, let b = UIImage(data: k) { bilder[i] = b }
             }

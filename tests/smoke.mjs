@@ -17546,6 +17546,10 @@ await test("Was Beobachter sehen (10.12.): „Nur Erlebtes“ blendet kommende S
   await click("#plView [data-act=obsvsw][data-v=akt]"); await page.waitForTimeout(150);
   ok(await rp(`T().obsV.plan==="today" && T().obsV.akt===false && obsCfg(T()).ort===true`), "Einstellung nicht gespeichert: "+await rp(`JSON.stringify(T().obsV)`));
   ok(await rp(`document.querySelector("#plView [data-act=obsvsw][data-v=akt]").getAttribute("aria-checked")==="false"`), "Schalter zeigt den Stand nicht");
+  // Abend-Erinnerung an den Reisenden (16.12.): Standard an, abschaltbar je Reise (obsV.erin, liest der Server aus dem öffentlichen Stand)
+  ok(await rp(`obsCfg(T()).erin===true && document.querySelector("#plView [data-act=obsvsw][data-v=erin]").getAttribute("aria-checked")==="true"`), "Schalter „Abends erinnern“ fehlt oder ist aus");
+  await click("#plView [data-act=obsvsw][data-v=erin]"); await page.waitForTimeout(150);
+  ok(await rp(`T().obsV.erin===false && pubOf(T()).obsV.erin===false`), "„Abends erinnern“ aus nicht gespeichert/nicht im öffentlichen Stand: "+await rp(`JSON.stringify(T().obsV)`));
   // Beobachter: keine Planer-Sprache im Tag
   await rp(`closePl(); META[S.cur] = {owner:"u_o", members:["u_o","u_me"], viewers:["u_me"], admins:[], memberEmails:{}, invites:[], viewInvites:[]}; true`);
   const fl = await rp(`(function(){ var D = dayByKey(todayKey()); return dayFlow(D); })()`);

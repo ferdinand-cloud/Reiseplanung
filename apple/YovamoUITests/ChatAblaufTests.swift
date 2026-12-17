@@ -149,7 +149,7 @@ final class ChatAblaufTests: XCTestCase {
         oeffne("anna")
         sleep(1)
         bild("chat-ohne-leiste")
-        let leiste = app.tabBars.buttons["Profil"]
+        let leiste = app.tabBars.firstMatch   // Leiste ohne Beschriftung (16.12.): ganze Leiste prüfen
         XCTAssertFalse(leiste.exists && leiste.isHittable, "Im Chat ist die Leiste unten sichtbar")
     }
 

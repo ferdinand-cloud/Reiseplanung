@@ -6,6 +6,24 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: Reise-Menü › „Alle Reisen“: runde Reisebilder stehen schon links, der Rest fährt von rechts darüber (Ferdinand)
+
+**Meldung:** Ferdinand 16.12. 21:12: „… die Bilder der Reisen sind schon auf der linken Seite und dann kommt der Rest von rechts …“
+**Ursache (Code):** `ReiseMenueBlatt` wechselte die Seiten mit `.transition(.asymmetric(insertion: .move(edge:…).combined(with: .opacity), removal: .opacity))`. Die alte Seite (Hauptteil mit „Weitere Reisen“) blieb also an ihrem Platz und blendete nur aus. Ihre kräftigen runden Reisebilder sah man dabei noch links, während die neue Liste mit denselben Reisen von rechts darüberfuhr und sich auf die alten Bilder legte. Die Web-App schiebt den ganzen Inhalt gemeinsam (`tmPage`), dort tritt es nicht auf.
+**Lösung:** Wechsel wie ein Push: neue Seite von rechts, alte Seite gleichzeitig nach links hinaus (zurück umgekehrt). Die Richtung steht in eigenem Zustand `vor` und wird vor dem Wechsel gesetzt, damit die alte Seite beim Entfernen dieselbe Richtung kennt. **Commit:** Zweig iphone/haupt. **Test:** Sichtprüfung am iPhone (Übergänge prüfen die Oberflächentests nicht).
+
+## 16.12.2026 · iPhone-App: Reise-Kachel oben links öffnet das Reise-Menü nicht, wenn Suche, Gemerkt oder Tagesplan unten offen ist (Ferdinand, Sprachchat)
+
+**Meldung:** Ferdinand 16.12. 19:43: Knopf reagiert, Menü geht nicht auf; die Tag-Kapsel funktioniert dagegen.
+**Ursache (Code):** Suche/Gemerkt/Plan sind ein Blatt (`bereich`), Reise-Menü/Kartenebenen/Tavi/Rückblick ein zweites (`blatt`) an derselben Ansicht (KarteSeite). SwiftUI zeigt pro Ansicht nur ein Blatt; das zweite wird stumm verworfen. Die Tag-Kapsel ist ein `Menu` am Knopf, kein Blatt – darum ging sie.
+**Lösung:** `blattOeffnen` nutzt `mitPlatz` wie die Ortskarte: offener Bereich fährt weg, danach öffnet das Menü; beim Schließen kommt der Bereich in alter Höhe zurück (nicht, wenn eine Seite geöffnet wurde). **Commit:** Zweig iphone/haupt 16.12. **Test:** keiner (Simulator-Oberflächentest möglich, noch offen); FALLEN 2.
+
+## 16.12.2026 · Freund, der seinen Standort teilt, steht doppelt auf der Karte (zwei Zeichen übereinander, verschieden groß) (Ferdinand, Web + iPhone)
+
+**Meldung:** Ferdinand 16.12. 21:10: „Das Standortzeichen von demjenigen, der den Standort mir mitteilt, ist doppelt auf der Karte, übereinander liegend in verschiedenen Größen.“
+**Ursache (Code):** Es gibt zwei unabhängige Standort-Wege: „Standort mit Mitreisenden“ (`trips/{id}/loc/{uid}`, Web `drawLocs` lila Kreis r 13, iPhone Marke `r|…`) und „Standort mit Freunden“ (`loc`, Web `frlDraw` Profilbild r 17, iPhone Marke `f|…`). Ist der Freund zugleich Mitreisender der laufenden gemeinsamen Reise (die beiden Testkonten sind das), sendet sein Gerät auf beiden Wegen, und beide Ebenen zeichnen ihn – ohne voneinander zu wissen (`13-kartenpunkte.js`: `drawLocs() + frlDraw()`; iPhone `KarteSeite.marken`). Daher zwei Zeichen an derselben Stelle in zwei Größen.
+**Lösung:** Eine Person nur einmal: steht sie schon als Mitreisende (frisch, ≤ 45 Min.) auf der Karte, lässt die Freunde-Ebene sie weg (Web `frlDraw` überspringt Personen aus `LOCMK`; iPhone `FreundeStandort.gruppen(ohne:)` mit den sichtbaren Mitreisenden, gleiche Liste auch für Antippen). **Commit:** main v1133 + Zweig iphone/haupt. **Test:** „Standort mit Freunden: Mitreisender, der auch als Freund teilt, nur einmal auf der Karte“.
+
 ## 16.12.2026 · Zwei Personen an derselben Stelle: man sieht nur eine (Ferdinand, Web + iPhone)
 
 **Meldung:** Ferdinand 16.12. 22:21: „Wenn 2 Leute am gleichen Standort sind, wird aktuell nur einer angezeigt.“
