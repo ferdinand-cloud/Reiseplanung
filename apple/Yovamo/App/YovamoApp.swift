@@ -43,6 +43,7 @@ struct Wurzel: View {
                 Hauptseiten(uid: uid)
                     .onlineHerzschlag(uid: uid)
                     .chatHinweis()   // Glas-Banner bei neuer Chat-Nachricht mit Schnellantwort (Chat-Thread, Web 08c)
+                    .hochladenFrage()   // Reisefotos später hochladen + einmalige Abfrage mobile Daten (Speicherkonzept 17.12.2026)
                     .task(id: uid) {
                         bedingungen.beobachten(uid: uid)
                         Sicherheit.shared.starten(uid: uid)

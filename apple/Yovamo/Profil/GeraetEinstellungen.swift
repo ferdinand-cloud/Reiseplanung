@@ -23,6 +23,8 @@ struct SpeicherEinstellungen: View {
             } footer: {
                 Text("Fotos werden beim nächsten Ansehen wieder geladen. Deine Reisen und Fotos im Konto bleiben erhalten.")
             }
+            // Reisefotos später hochladen (Speicherkonzept 17.12.2026, Fotos/HochladenWarteschlange.swift)
+            HochladenEinstellungen()
             // Web accOffHTML „Offline-Karten je Reise“ (Haupt-Thread, Karte/OfflineKarten.swift)
             OfflineKartenListe()
         }
