@@ -467,14 +467,14 @@ struct KontoEinstellungen: View {
         List {
             Section {
                 VStack(spacing: 10) {
-                    Button { if profil?.bild == nil { waehlen = true } else { bildFrage = true } } label: {
+                    Button { if profil?.bild == nil { Task { await MediathekZugriff.beiBedarfFragen(); waehlen = true } } else { bildFrage = true } } label: {
                         ProfilBild(uid: uid, groesse: 96)
                             .overlay { if arbeitet { ProgressView() } }
                     }
                     .buttonStyle(.plain)
                     .disabled(arbeitet || (profil?.name ?? "").isEmpty)
                     Button(profil?.bild == nil ? "Profilbild hinzufügen" : "Profilbild ändern") {
-                        if profil?.bild == nil { waehlen = true } else { bildFrage = true }
+                        if profil?.bild == nil { Task { await MediathekZugriff.beiBedarfFragen(); waehlen = true } } else { bildFrage = true }
                     }
                     .font(.subheadline)
                     .disabled(arbeitet || (profil?.name ?? "").isEmpty)
@@ -523,7 +523,7 @@ struct KontoEinstellungen: View {
         .navigationBarTitleDisplayMode(.large)   // wie die Unterseiten der Web-App (großer Titel)
         .photosPicker(isPresented: $waehlen, selection: $auswahl, matching: .images)
         .confirmationDialog("Profilbild", isPresented: $bildFrage) {
-            Button("Anderes Bild wählen") { waehlen = true }
+            Button("Anderes Bild wählen") { Task { await MediathekZugriff.beiBedarfFragen(); waehlen = true } }
             Button("Entfernen", role: .destructive) { entfernenFrage = true }
         }
         // wie avMenu: Entfernen mit eigener Rückfrage
