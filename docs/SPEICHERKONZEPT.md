@@ -22,3 +22,9 @@ Grafische Übersicht: `docs/speicherkonzept.html` (auch als Seite „Speicherkon
 
 ## Reihenfolge
 1. Reisefotos später hochladen (iPhone) · 2. Chat dauerhaft auf dem iPhone + Postausgang + Blurhash + HD · 3. Web Chat nur Text · 4. Drei Größen per Function · 5. Backup · 6. Server-Puffer 30 Tage (gesperrt bis TestFlight).
+
+## Offene Lücken aus dem Entscheidungsbaum (17.12.2026)
+- Chat-Fotos/Sprache offline gesendet: liegen nur im Arbeitsspeicher → Postausgang-Ordner (Schritt 2).
+- Chat-Fotos: 500-MB-Grenze löscht älteste; nach der 30-Tage-Löschung wären sie weg → Grenze aufheben oder nur auf Wunsch (Entscheidung).
+- „Für alle löschen“ braucht eine Markierung statt Entfernen, sonst bleibt die Nachricht in den lokalen Ablagen.
+- Reisefotos: echtes Hochladen im Hintergrund (iOS-Hintergrundaufgabe) fehlt; Kamerafotos zusätzlich in Mediathek sichern anbieten.

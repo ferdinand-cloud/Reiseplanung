@@ -264,7 +264,9 @@ struct EntdeckenSeite: View {
                     EntdeckenFilterBereich(uid: uid, reisen: reisen.reisen, wo: wo, reiseWahl: $reiseWahl, quelleRoh: $quelleRoh,
                                            kategorien: $kategorien, vorhanden: vorhandeneKategorien,
                                            oeffnen: { z in zu(); reiseZiel = z }, schliessen: zu)
-                        .transition(.move(edge: .top))
+                        // ganz hinausfahren: `.move` schiebt nur um die eigene Höhe, der Grund reicht aber bis unter die
+                        // Statusleiste und wirft einen Schatten – der Rest blieb oben stehen und verschwand erst dann (Ferdinand 17.12.)
+                        .transition(AnyTransition.move(edge: .top).combined(with: .offset(y: -EntdeckenFilterBereich.ueberstand)))
                 }
             }
             .navigationDestination(item: $reiseZiel) { z in
