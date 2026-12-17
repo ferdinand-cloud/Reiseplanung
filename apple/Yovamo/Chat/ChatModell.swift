@@ -49,6 +49,7 @@ final class ChatModell {
 
     @ObservationIgnored private var horcher: [ListenerRegistration] = []
     @ObservationIgnored private var zugestelltGeschrieben: [String: Int64] = [:]
+    @ObservationIgnored private var gelesenJe: [String: Chat] = [:]
 
     var db: Firestore { Firestore.firestore() }
 
@@ -89,7 +90,12 @@ final class ChatModell {
             return
         }
         fehler = nil
-        let neu = (s?.documents ?? []).map { Chat(id: $0.documentID, felder: $0.data(), ich: ich) }
+        // nur geänderte Chats neu lesen (vorher bei jeder Änderung alle Chats, Apple: Ergebnisse zwischenspeichern)
+        for a in s?.documentChanges ?? [] {
+            let id = a.document.documentID
+            gelesenJe[id] = a.type == .removed ? nil : Chat(id: id, felder: a.document.data(), ich: ich)
+        }
+        let neu = (s?.documents ?? []).compactMap { gelesenJe[$0.documentID] }
         // nur bei echter Änderung neu setzen: sonst zeichnet jede Schreibbestätigung (z. B. eigenes „schreibt …“)
         // alle Ansichten neu, die `chats` lesen – Übersicht, Reiter-Zahl und jede Blase (Namen)
         guard neu != chats || chats.isEmpty else { return }
@@ -119,6 +125,7 @@ final class ChatModell {
         gelesen = [:]
         einstellungen = [:]
         zugestelltGeschrieben = [:]
+        gelesenJe = [:]
         ich = ""
     }
 

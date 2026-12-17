@@ -25,6 +25,8 @@ final class GespraechModell {
 
     @ObservationIgnored private var horcher: ListenerRegistration?
     @ObservationIgnored private var rdHorcher: [String: ListenerRegistration] = [:]
+    /// gelesene Nachrichten je Dokument (nur Geänderte neu lesen)
+    @ObservationIgnored private var gelesenJe: [String: ChatNachricht] = [:]
 
     /// Bildvergleich (Vorschau): feste Nachrichten je Chat, ohne Firebase
     static var vorschau: [String: [ChatNachricht]] = [:]
@@ -60,7 +62,12 @@ final class GespraechModell {
                     return
                 }
                 self.fehler = nil
-                let neu = (s?.documents ?? []).map { ChatNachricht(id: $0.documentID, felder: $0.data()) }
+                // nur geänderte Nachrichten neu lesen (vorher alle 100 bei jeder Reaktion/neuen Nachricht)
+                for a in s?.documentChanges ?? [] {
+                    let id = a.document.documentID
+                    self.gelesenJe[id] = a.type == .removed ? nil : ChatNachricht(id: id, felder: a.document.data())
+                }
+                let neu = (s?.documents ?? []).compactMap { self.gelesenJe[$0.documentID] }
                 if neu.count < ChatLogik.seite { self.aeltereMoeglich = false }
                 let zusammen = ChatLogik.zusammenfuehren(alt: self.nachrichten, neu: neu)
                 // neue Nachricht unten (eigene oder fremde): sanft einblenden statt hart einsetzen (Ferdinand 16.12.:
@@ -125,6 +132,7 @@ final class GespraechModell {
     func stoppen() {
         horcher?.remove()
         horcher = nil
+        gelesenJe = [:]
         rdHorcher.values.forEach { $0.remove() }
         rdHorcher = [:]
     }
