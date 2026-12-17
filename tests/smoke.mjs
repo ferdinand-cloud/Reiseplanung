@@ -14766,7 +14766,8 @@ await test("Ziele: in Karte, Liste und Entdecken auswählbar (Knopf mit Such-Pop
   await fbAuf("dc");
   const dm = await page.locator("#fbPanel .fb-tiles").innerText();
   await shot("entdecken-auswahl");
-  ok(dm.includes("Testreise") && dm.includes("Inspiration") && !dm.includes("Rom") && !dm.includes("Lissabon"), "Entdecken-Auswahl listet Ziele/vergangene Reisen direkt: "+dm);
+  // Inspiration steht seit v1145 als Kapsel über den Reitern, nicht mehr als Kachel
+  ok(dm.includes("Testreise") && !dm.includes("Inspiration") && await page.locator("#fbPanel .fb-insp").count()===1 && !dm.includes("Rom") && !dm.includes("Lissabon"), "Entdecken-Auswahl listet Ziele/vergangene Reisen direkt: "+dm);
   ok(await page.locator("#fbPanel [data-act=fbtab][data-k=z]").count()===1 && await page.locator("#fbPanel [data-act=fbtab][data-k=past]").count()===1, "Reiter fehlen in Entdecken");
   await click("#fbPanel [data-act=fbtab][data-k=z]");
   await page.locator("#fbPanel [data-act=dcscopeset]", {hasText:"Lissabon"}).click(); await page.waitForTimeout(300);
