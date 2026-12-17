@@ -63,6 +63,9 @@ func grundVorschau(_ name: String) -> AnyView? {
     case "besucht":
         // Liste „Erlebt“ (Web Besucht) mit der Beispielreise, Vergleich mit tests/vergleich/web-bilder.mjs
         AnyView(BesuchtListe(reise: Beispielreise.reise(heute: heuteSchluessel())) { _, _ in })
+    case "karte-offline":
+        // Karte ohne Netz (Haupt/Netz.swift): Hinweis „Keine Internetverbindung“ über der Beispielreise
+        AnyView(KartenVorschau(start: nil).offlineInsel().onAppear { Netz.shared.vorschau(online: false) })
     case _ where name == "karte" || name.hasPrefix("karte-"):
         AnyView(KartenVorschau(start: name == "karte" ? nil : String(name.dropFirst(6))))
     default: nil

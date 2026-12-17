@@ -26,6 +26,13 @@ struct YovamoTests {
         #expect(Recht.zustimmungNoetig(profil: ["name": "Ana", "tos": 0.0]) == true)
     }
 
+    /// Ohne Netz Hinweis statt Karte, außer eine Offline-Karte der Reise ist fertig geladen (Haupt/Netz.swift, 17.12.2026)
+    @Test func karteOhneNetz() {
+        #expect(Netz.karteGesperrt(online: false, offlineKarteFertig: false))
+        #expect(!Netz.karteGesperrt(online: false, offlineKarteFertig: true))
+        #expect(!Netz.karteGesperrt(online: true, offlineKarteFertig: false))
+    }
+
     @Test func rechtAdressen() {
         #expect(Recht.datenschutz.absoluteString.hasSuffix("recht/datenschutz.html"))
     }

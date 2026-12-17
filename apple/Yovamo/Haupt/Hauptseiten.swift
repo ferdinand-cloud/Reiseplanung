@@ -68,6 +68,7 @@ struct Hauptseiten: View {
         }
         // nicht zum Kreis zusammenfahren (Ferdinand 14.12.), sondern nur etwas kleiner wie Web: LeisteGroesse (Haupt/Leiste.swift)
         .tabBarMinimizeBehavior(.never)
+        .offlineInsel()   // ohne Netz „Offline“ oben, bei Rückkehr kurz „Wieder online“ (Haupt/Netz.swift, BEWEGUNG 8 Nr. 6)
         .onChange(of: reiter) { LeisteGroesse.shared.gross() }
         // „Route“ aus Ortskarten anderer Reiter (Profil, Entdecken, Chat): Vorschau läuft auf der Karte → dorthin wechseln
         .onChange(of: NavigationModell.shared.ziel) { _, z in if z != nil, reiter != .karte { reiter = .karte } }
