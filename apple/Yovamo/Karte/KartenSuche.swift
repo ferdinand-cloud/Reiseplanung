@@ -120,18 +120,18 @@ struct KartenSuche: View {
                         Text(q.name).tag(q.rawValue)
                     }
                 }
-            } label: { filterText(quelle.kurz, stark: true) }
+            } label: { filterText(quelle.kurz, stark: true).fixedSize() }
             if quelle != .reise {
                 Menu {
                     Picker("Suchen bei", selection: $ort) {
                         ForEach(orte, id: \.self) { o in Text(o.name).tag(o) }
                     }
-                } label: { filterText(ort.name) }
+                } label: { filterText(ort.name) }   // langer Reisezielname: einzeilig mit … (Ferdinand 16.12.2026)
                 Menu {
                     Picker("Umkreis", selection: $umkreis) {
                         ForEach(Self.umkreise, id: \.0) { u in Text(u.1).tag(u.0) }
                     }
-                } label: { filterText(Self.umkreise.first { $0.0 == umkreis }?.1 ?? "10 km") }
+                } label: { filterText(Self.umkreise.first { $0.0 == umkreis }?.1 ?? "10 km").fixedSize() }
             }
             Spacer(minLength: 0)
         }
@@ -139,8 +139,10 @@ struct KartenSuche: View {
 
     private func filterText(_ t: String, stark: Bool = false) -> some View {
         HStack(spacing: 5) {
+            // nie zweizeilig: einzeilig, zu lang → mit … gekürzt (Ferdinand 16.12.2026)
             Text(t).font(.system(size: 16, weight: stark ? .semibold : .regular))
-            Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
+                .lineLimit(1).truncationMode(.tail)
+            Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).fixedSize()
         }
         .foregroundStyle(stark ? Farbe.text : Farbe.leise)
     }

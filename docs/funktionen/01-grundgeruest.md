@@ -66,6 +66,8 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 
 **Aufbau Web:** helle Glaskapsel unten über dem Home-Balken (Abstand Safe Area + 2 px). **7 Plätze** in dieser Reihenfolge (live geprüft):
 
+**iPhone:** Apple-Leiste mit 5 Reitern **nur mit Symbolen, ohne Beschriftung** (Ferdinand 16.12.2026; Name bleibt für VoiceOver, `Hauptseiten.reiter`).
+
 | # | Knopf | Symbol | Aktion | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Karte | gefaltete Karte | `navmap` | Kartenseite (schließt Chat, Profil, Mitteilungen, Besucht, Entdecken, Suche, Planer, Menüs) | G | ✅ Reiter „Karte“ |

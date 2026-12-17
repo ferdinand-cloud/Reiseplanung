@@ -196,30 +196,40 @@ struct TagWahlMenue: View {
     }
 }
 
-/// Planen (Stift) / Unterwegs (Fußgänger) als zwei runde Felder in einer Glaskapsel (Web: kv-mode)
+/// Planen (Stift) / Unterwegs (Fußgänger) als Schieberegler in einer Glaskapsel (Web: kv-mode).
+/// Ferdinand 16.12.2026: ein Tipp irgendwo auf den Regler wechselt, Wischen nach links/rechts setzt die Seite –
+/// nicht mehr zwei Knöpfe, bei denen man den richtigen treffen muss.
 struct ModusUmschalter: View {
     @Binding var unterwegs: Bool
     var body: some View {
         HStack(spacing: 2) {
-            feld("pencil", "Planen", an: !unterwegs) { unterwegs = false }
-            feld("figure.walk", "Unterwegs", an: unterwegs) { unterwegs = true }
+            feld("pencil", an: !unterwegs)
+            feld("figure.walk", an: unterwegs)
         }
         .padding(3)
+        .background(alignment: unterwegs ? .trailing : .leading) {
+            Circle().fill(Farbe.text).frame(width: 34, height: 34).padding(3)
+        }
         .glassEffect(.regular.interactive(), in: Capsule())
+        .contentShape(Capsule())
+        .onTapGesture { unterwegs.toggle() }
+        .gesture(DragGesture(minimumDistance: 8).onEnded { g in
+            if g.translation.width > 8 { unterwegs = true } else if g.translation.width < -8 { unterwegs = false }
+        })
         .animation(Bewegung.bereich, value: unterwegs)
+        .sensoryFeedback(.selection, trigger: unterwegs)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Unterwegs")
+        .accessibilityValue(unterwegs ? "An (Unterwegs)" : "Aus (Planen)")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { unterwegs.toggle() }
     }
 
-    private func feld(_ s: String, _ t: String, an: Bool, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            Image(systemName: s)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(an ? Color.white : Farbe.text)
-                .frame(width: 34, height: 34)
-                .background(an ? Farbe.text : Color.clear, in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(t)
-        .accessibilityAddTraits(an ? .isSelected : [])
+    private func feld(_ s: String, an: Bool) -> some View {
+        Image(systemName: s)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(an ? Color.white : Farbe.text)
+            .frame(width: 34, height: 34)
     }
 }
 
@@ -918,6 +928,8 @@ struct KartenUnten: View {
                     .glassEffect(.regular.interactive(), in: Circle())
             }
             .menuOrder(.fixed)
+            .buttonStyle(.plain)   // sonst legt iOS den Standard-Knopfstil (Farbfläche) unter das Glas (FALLEN 11)
+            .tint(Farbe.text)
             .accessibilityLabel("Hinzufügen: Foto, Mediathek, Standort oder Ort")
         }
     }
@@ -1056,7 +1068,6 @@ struct KartenEbenenBlatt: View {
     @AppStorage("karte.oepnvAus") private var oepnvAus = ""
     @AppStorage("karte.gemerktAus") private var gemerktAus = ""
     @AppStorage("karte.orteAus") private var orteAus = ""
-    @State private var besuchtListe = false
     @State private var filter: KartenFilterDaten?
 
     var body: some View {
@@ -1087,24 +1098,18 @@ struct KartenEbenenBlatt: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .top), count: 3), spacing: 16) {
                         mitAuswahl(oepnvKnopf, titel: "Verkehrsmittel", liste: $oepnvAus,
                                    eintraege: LinienkarteEbene.arten.map { ($0.1.joined(separator: "+"), $0.0, "tram") },
-                                   weitere: oepnvLinien, zusatz: ("Leihrad", "bicycle", $leihrad), knopfTitel: "ÖPNV")
+                                   weitere: oepnvLinien, zusatz: ("Leihrad", "bicycle", $leihrad), knopfTitel: "ÖPNV", alsSchalter: true)
                         mitAuswahl(schalter("bookmark", "Gemerkt", $gemerkt), titel: "Kategorien", liste: $gemerktAus,
                                    eintraege: Kategorie.alle.map { ($0.0, $0.1, Kategorie.symbol($0.0)) }, knopfTitel: "Gemerkt",
-                                   anzahl: Dictionary(grouping: reise?.gemerkt ?? [], by: \.kategorie).mapValues(\.count), sichtbar: gemerkt)
+                                   anzahl: Dictionary(grouping: reise?.gemerkt ?? [], by: \.kategorie).mapValues(\.count), sichtbar: gemerkt, alsSchalter: true)
                         schalter("checkmark", "Besucht & Fotospots", $besucht)
                         schalter("yv.nadel", "Alle Orte der Reise", $alleOrte)
                         mitAuswahl(schalter("fork.knife", "Cafés, Lokale & Sehenswertes", $orte), titel: "Kategorien", liste: $orteAus,
                                    eintraege: OrteEbene.gruppen.map { ($0.0, OrteEbene.namen[$0.0] ?? $0.0, OrteEbene.symbol($0.0)) },
-                                   knopfTitel: "Cafés, Lokale & Sehenswertes", sichtbar: orte)
+                                   knopfTitel: "Cafés, Lokale & Sehenswertes", sichtbar: orte, alsSchalter: true)
                         schalter("map", "Bezirke", $bezirke)
                     }
                     if reise != nil { bezirkHervorheben }
-                    if reise != nil {
-                        Button { besuchtListe = true } label: {
-                            Label("Liste „Besucht“", systemImage: "list.bullet").font(.system(size: 15.5))
-                        }
-                        .padding(.top, 4)
-                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 16)
@@ -1113,9 +1118,6 @@ struct KartenEbenenBlatt: View {
         .background(Color(.systemGroupedBackground))
         .bereich()
         .onAppear { dreiD = steuerung?.istDreiD ?? false; bezirkeLaden() }
-        .sheet(isPresented: $besuchtListe) {
-            if let r = reise { BesuchtListe(reise: r) { o, _ in zeigen(o) } }
-        }
         .sheet(item: $filter) { KartenFilterBlatt(d: $0) }
     }
 
@@ -1212,7 +1214,7 @@ struct KartenEbenenBlatt: View {
     private func mitAuswahl(_ knopf: some View, titel: String, liste: Binding<String>, eintraege: [(String, String, String)],
                             weitere: (String, [(String, String, String)])? = nil,
                             zusatz: (String, String, Binding<Bool>)? = nil, knopfTitel: String, hinweis: String? = nil,
-                            anzahl: [String: Int] = [:], sichtbar: Bool = true) -> some View {
+                            anzahl: [String: Int] = [:], sichtbar: Bool = true, alsSchalter: Bool = false) -> some View {
         let aus = KartenFilter.menge(liste.wrappedValue)
         // ⌄ nur, wenn die Ebene an ist (Web k2LayKbs: Gemerkt/Cafés nur eingeschaltet, ÖPNV immer)
         return knopf.overlay(alignment: .top) { if sichtbar {
@@ -1221,7 +1223,13 @@ struct KartenEbenenBlatt: View {
                 let farben = Dictionary((steuerung?.linienImBild ?? []).map { ($0.schluessel, $0.farbe) }, uniquingKeysWith: { a, _ in a })
                 filter = KartenFilterDaten(
                     id: titel + knopfTitel, titel: knopfTitel, abschnitt: titel, hinweis: hinweis, liste: liste,
-                    eintraege: eintraege.map { .init(schluessel: $0.0, name: $0.1, anzahl: anzahl[$0.0]) },
+                    eintraege: eintraege.map { e in
+                        // Verkehrsmittel mit ihrer Linienfarbe (LinienkarteEbene.farben), sonst grau
+                        let f = alsSchalter ? LinienkarteEbene.farben[String(e.0.split(separator: "+").first ?? "")].flatMap(Self.farbe) : nil
+                        // Kategorien (Gemerkt, Cafés …) mit ihrem Symbol, Verkehrsmittel mit Farbpunkt
+                        return .init(schluessel: e.0, name: e.1, farbe: f ?? Farbe.leise, anzahl: anzahl[e.0], symbol: f == nil ? e.2 : nil)
+                    },
+                    alsSchalter: alsSchalter,
                     weitereTitel: weitere?.0,
                     weitere: (weitere?.1 ?? []).map { e in
                         .init(schluessel: e.0, name: e.1, farbe: farben[e.0].flatMap(Self.farbe) ?? Farbe.leise)

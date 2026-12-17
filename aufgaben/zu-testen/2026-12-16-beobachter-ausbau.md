@@ -9,3 +9,6 @@ Zu bauen (Web zuerst, iPhone-Teil auf Zweig iphone/<bereich>):
 4. Texte für Beobachter: Story „Eure Reise/Route“ → „Lenas …“, Tagesrückblick „geplante Orte“ → „besuchte Orte“, „Erledigte ausblenden“ ausblenden.
 5. iPhone-App: Link zum Mitverfolgen (an/aus, teilen, neuer Link) + Anfragen annehmen/ablehnen in ReiseEinstellungen; Mitteilung „vreq“ öffnet die Anfrage.
 Später: Story als Video teilen.
+
+Thread: Reise mitverfolgen für Beobachter ausbauen
+Prüfen: Mitverfolgen-Link als Gast öffnen (Anmeldeseite nennt dich und die Reise), als Beobachter Story „<Name>s Reise“ und Weg auf der Karte, Reise-Einstellungen › Beobachter › „Abends erinnern“ · v1143 (Erinnerung kommt erst nach Freigabe des Functions-Uploads); iPhone-App: Reise-Einstellungen › Teilen › Link zum Mitverfolgen, sobald iphone/beobachter in main ist

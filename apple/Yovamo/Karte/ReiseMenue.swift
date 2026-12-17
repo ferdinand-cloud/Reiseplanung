@@ -26,10 +26,14 @@ struct ReiseMenueBlatt: View {
     var zielZeigen: (String) -> Void = { _ in }
     /// Freund antippen: zu seinem Standort, sonst zu seiner laufenden Reise (Web `tmfr`, nie das Profil)
     var freundZeigen: (FreundPosition) -> Void = { _ in }
+    /// Liste der besuchten Orte der Reise („Erlebt“, früher im Kartenmenü, Ferdinand 16.12.2026)
+    var erlebt: () -> Void = {}
     let neueReise: () -> Void
 
     @State private var suche = ""
     @State private var alleSeite = false
+    /// Richtung des Seitenwechsels; wird VOR dem Wechsel gesetzt, damit alte und neue Seite dieselbe Richtung kennen
+    @State private var vor = true
     @FocusState private var sucheAktiv: Bool
     @Environment(\.dismiss) private var schliessen
 
@@ -54,8 +58,11 @@ struct ReiseMenueBlatt: View {
                             hauptteil
                         }
                     }
-                    .transition(.asymmetric(insertion: .move(edge: alleSeite ? .trailing : .leading).combined(with: .opacity),
-                                            removal: .opacity))
+                    // Wie ein Push: neue Seite von der Seite rein, alte Seite schiebt sich gegenüber hinaus.
+                    // Vorher nur Ausblenden der alten Seite: deren runde Reisebilder blieben links stehen,
+                    // während die neue Seite darüberfuhr (Ferdinand 16.12., FALLEN 3)
+                    .transition(.asymmetric(insertion: .move(edge: vor ? .trailing : .leading),
+                                            removal: .move(edge: vor ? .leading : .trailing)))
                 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
@@ -79,7 +86,9 @@ struct ReiseMenueBlatt: View {
 
     private func seite(_ alle: Bool) {
         suche = ""
-        withAnimation(Bewegung.bereich) { alleSeite = alle }
+        vor = alle
+        // erst im nächsten Durchlauf wechseln: die alte Seite muss mit der neuen Richtung gezeichnet sein
+        DispatchQueue.main.async { withAnimation(Bewegung.bereich) { alleSeite = alle } }
     }
 
     // MARK: Kopf (steht fest)
@@ -154,10 +163,11 @@ struct ReiseMenueBlatt: View {
             } else {
                 rund("calendar", "Planer") { schliessen(); oeffnen(.planer) }.frame(maxWidth: .infinity)
                 rund("gearshape", "Einstellungen") { schliessen(); oeffnen(.einstellungen) }.frame(maxWidth: .infinity)
+                rund("checkmark.circle", "Erlebt") { schliessen(); erlebt() }.frame(maxWidth: .infinity)
                 if !vorschau {
-                    ReisechatKnopf(reise: a, uid: uid).labelStyle(RundBeschriftet()).frame(maxWidth: .infinity)
+                    ReisechatKnopf(reise: a, uid: uid).labelStyle(RundBeschriftet()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
                     if a.status(heute: heute) != .vorbei {
-                        AnkuendigenKnopf(reise: a).labelStyle(RundBeschriftet()).frame(maxWidth: .infinity)
+                        AnkuendigenKnopf(reise: a).labelStyle(RundBeschriftet()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
                     }
                 } else {
                     // Bildvergleich ohne Firebase: gleiche Knöpfe ohne Aktion, damit der Aufbau wie in der App aussieht
