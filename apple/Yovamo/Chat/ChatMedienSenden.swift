@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 import AVFoundation
 import Observation
 import FirebaseFirestore

@@ -6,6 +6,45 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 16.12.2026 · iPhone-App: Prüfung gegen Apples Leistungsregeln – weitere Verstöße (Ferdinand)
+
+**Meldung:** Ferdinand 16.12. 22:08: „Prüfe auch, ob andere wichtige Apple-Regeln zum Thema Performance nicht eingehalten wurden.“
+**Ursache (Code gegen Apple „Understanding and improving SwiftUI performance“, WWDC25 306, NSCache-Doku):**
+1. `ReisenModell` entpackte bei jeder Änderung irgendeiner Reise den ganzen Reise-Text aller Reisen neu (Haupt-Thread) und setzte `reisen` auch ohne Änderung – Karte, Leiste und alle Seiten mit Reisen zeichneten neu.
+2. Chat-Blasen bekamen eine neue Schließung (`aktion`) und einen neuen Umgebungswert (`nachrichtHalten`) bei jedem Neuzeichnen des Chats – SwiftUI hält sie dann immer für geändert (Scrollen, „Nach unten“-Knopf zeichneten alle sichtbaren Blasen neu).
+3. `ChatBilder` rechnete Speicherkosten mit den gepackten Bytes – der Zwischenspeicher hielt so ein Vielfaches seiner 60-MB-Grenze an entpackten Bildern.
+4. Reisepass/Profil: Land je Ort per Punkt-in-Polygon bei jedem Neuzeichnen des Profils neu berechnet.
+5. Kartenseite setzte nach jeder Kamerabewegung `FreundeStandort.kartenBreite` (beobachtet) ohne Vergleich – die ganze Kartenseite samt Marken rechnete nach jeder Bewegung neu (Prüfung auf Ferdinands Mac).
+6. Die Leiste (App-Gerüst) las für die Zahl am Reiter „Chats“ die ganze Chatliste – jedes „schreibt …“ anderer rechnete Leiste und Karte neu.
+7. Chat-Hintergrundfoto wurde im `body` auf dem Haupt-Thread entpackt (Hängen beim ersten Öffnen eines Chats mit Foto-Hintergrund).
+8. Fotos wurden in voller Größe entpackt (bis ~48 MB je Foto) und erst danach verkleinert – bei vielen Fotos droht Beenden wegen Speichermangel (Apple WWDC18 „Image and Graphics Best Practices“: direkt in Zielgröße mit ImageIO).
+9. Mitteilungen hielten je gemeinsamer Reise einen Dauer-Horcher auf `priv/data` und entpackten bei jeder Änderung den ganzen Reise-Text, nur für Namen in Kommentar-Hinweisen (Akku ab App-Start).
+10. `WeltModell` (Weltkarte/Reisepass) lief doppelt (Profil und Karte), entpackte bei jeder Änderung alle Reisen neu und baute je erledigtem Ort die Ortsliste neu (Orte × Orte).
+11. Fotos im Chat (Mediathek, Kamera) wurden auf dem Haupt-Thread voll entpackt und zweimal neu gezeichnet; bei mehreren Fotos fror der Chat ein (Prüfung auf Ferdinands Mac).
+**Lösung:** (1) nur geänderte Dokumente neu lesen (`documentChanges`), nur bei Änderung setzen; (2) `NachrichtZeile` Equatable + `.equatable()`, feste Schließung `HaltenWeiche`; (3) Kosten = Breite × Höhe × 4; (4) Land je Stelle gemerkt (`LaenderDienst.land`); (5) nur bei deutlicher Änderung setzen; (6) `ChatModell.reiterZahl` als eigener Wert, nur bei Änderung gesetzt; (7) Hintergrundfoto per `ChatBilder.vorbereiten`; (8) `FotoLader.verkleinert` (CGImageSourceCreateThumbnailAtIndex); (9) Reise-Text nur holen, wenn ein Kommentar kommt (im Hintergrund entpackt); (11) `EntwurfFoto.imHintergrund` mit ImageIO-Verkleinerung, Kamera im Hintergrund; Tagesformat im Chat einmal gebaut; (10) eine geteilte Instanz `WeltModell.geteilt`, Anteil je Reise gemerkt (`documentChanges`), Ortsliste einmal je Reise. Bericht mit allen geprüften Regeln: Projektdatei `leistung/apple-regeln-pruefung.md`.
+**Commit:** Zweig iphone/schneller 16.12. **Test:** Kern `ChatTests`, `LeistungTests` (u. a. `fotoDirektInZielgroesse`), Ablauf-Tests Chat.
+
+## 16.12.2026 · iPhone-App: Emojis kommen beim Tippen im Chat stark verzögert an, alles hängt (Ferdinand)
+
+**Meldung:** Ferdinand 16.12. 21:55: „Wenn man einen Chat zum ersten Mal öffnet und dann die Emojis eintippt, dann kommen die sehr, sehr verzögert an und es hängt alles.“
+**Ursache (Code, abgeglichen mit Apple „Understanding and improving SwiftUI performance“ und WWDC25 „Optimize SwiftUI performance with Instruments“):**
+1. Der Eingabetext war ein `@State` der ganzen `GespraechAnsicht` und wurde in deren `body` gelesen (Textfeld, Mikrofon/Senden, `.onChange(of: text)`). Jeder Tastendruck rechnete daher den ganzen Chat neu: Filter über alle Nachrichten, Kopf, und jede sichtbare `NachrichtZeile` samt Menü, Haken und Reaktionen (die Zeilen bekommen Schließungen übergeben, SwiftUI kann sie nicht als gleich erkennen). Apple: Ansichten sollen nur von dem abhängen, was sie zeigen; Zustand, der Layout nicht betrifft, in eine eigene Ansicht.
+2. Beim Tippen schreibt die App alle 4 s „schreibt …“ (`typ.{ich}`) ins Chat-Dokument. Firestore meldet die eigene Änderung sofort zurück, `ChatModell` setzte `chats` jedes Mal neu – damit rechneten Übersicht, Reiter-Zahl und jede Blase (Namen lesen `chats`) neu, obwohl sich für die Anzeige nichts änderte. Apple (WWDC25): Abhängigkeiten von einer ganzen geteilten Liste machen jede Zeile bei jeder Änderung neu.
+3. Beim ersten Öffnen kommt beides auf das ohnehin teure erste Aufbauen (Verlauf, Bilder, erste Tastatur und Emoji-Tastatur des Systems).
+Nicht am Gerät mit Instruments gemessen (kein Mac-Zugriff auf das iPhone aus der Cloud); Ursache aus dem Code und den Apple-Regeln.
+**Lösung:** Eingabezeile als eigene Ansicht `EingabeZeile` mit Text als `@Observable EingabeText` – nur sie hängt vom Text ab; Tippen zeichnet den Verlauf nicht mehr neu. Eigener `typ`-Eintrag wird beim Lesen des Chats weggelassen (`Chat.tippt` ohne mich) und `ChatModell` setzt `chats` nur bei echter Änderung.
+**Commit:** Zweig iphone/schneller 16.12. **Test:** `ChatTests.eigenesTippenAendertChatNicht` (Kern), `ChatAblaufTests` (Tippen/Senden).
+
+## 16.12.2026 · iPhone-App: Karte deutlich träger als in der Web-App (Ferdinand)
+
+**Meldung:** Ferdinand 16.12. 21:46: „Generell ist die Karte deutlich unperformanter. Gucke dir an, wie in der Web-App die Karte auch mit dem Vorladen drumherum das gemacht hat.“
+**Vergleich Web ↔ iPhone (Code):** Web: Karte entsteht beim Start und bleibt (`#gl`, 10-karte.js); Stil und Kacheln liefert der Service Worker aus dem Zwischenspeicher (Stil sofort + Hintergrund, Kacheln bis 3000, `sw.js`); Punkte/Wege werden nur bei Änderung neu gesetzt. iPhone: (1) jede Karte holte ihren Stil erst aus dem Netz, bevor sie zeichnen konnte (`MapLibreKarte.stilLaden`, auch Profil-Weltkarte, Platzhalter, Standort setzen); (2) war zuletzt ein anderer Reiter offen, baute Apples TabView die Karte erst beim ersten Tipp; (3) MapLibre-Kachelspeicher nur 50 MB (Standard); (4) `KarteSeite.inhalt` lief bei jedem Neuzeichnen der Seite und baute dabei je Tag alle Orte neu (`Reise.stopps`) und je Ort alle Tage samt Kalender (`Reise.tag(von:)`) – Aufwand Tage × Orte.
+Ferdinand 16.12. 22:00 ergänzt: auch bei lange offener App dauert der erste Tipp auf den Kartenreiter, bis die Karte überhaupt erscheint – das ist Punkt (2).
+Nicht am Gerät gemessen (Auswertung folgt, getrennt nach gemessen/abgeleitet).
+**Lösung:** `Leistung/KartenStil.swift` (Stil aus Gerätespeicher sofort, einmal je Start auffrischen, Kachelspeicher 200 MB), Kartenreiter unter dem Logo-Start aufbauen (`Hauptseiten` › `reiterNachStart`), `ReiseIndex` (Kern) für `inhalt` – gleiche Ausgabe, Aufwand Tage + Orte.
+**Folgefehler 17.12. (Sammellauf rot, KarteAblaufTests „Tageslinie fehlt“, „Reise-Menü öffnet nicht“):** Mit dem Stil aus dem Gerätespeicher meldet die Karte ihre erste Kamera (ganze Welt) schon, bevor die Reise eingepasst ist; die neue Globus-Erkennung aus main (`amGlobus`, > 5000 km) schaltete dann auf Globus und verhinderte das Einpassen auf die Reise. Lösung: Globus-Erkennung erst nach der Start-Kamera (`startKamera`, nach `allesZeigen` bzw. spätestens 4 s).
+**Commit:** Zweig iphone/schneller 16.12. **Test:** `ReiseIndexTests` (Kern), `LeistungTests.kartenStilAufbereiten`.
+
 ## 17.12.2026 · iPhone-App bleibt beim Start auf dem Logo stehen, auch nach Neustart (Ferdinand)
 
 **Meldung:** Ferdinand 17.12. 07:47 nach `git pull` + xcodegen: App hängt, lädt danach nicht mehr, Logo bleibt stehen. Xcode zeigte „Fatal error: Range requires lowerBound <= upperBound“ in `Bezirke.swift:41`, aufgerufen aus `BezirkeModell.holen` (`BezirkeEbene.swift:100`).
@@ -46,6 +85,7 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 Nicht nachgemessen am Gerät (Cloud ohne Mac/iPhone): Messpunkte in der Konsole (Kategorie „Leistung“) zeigen künftig „Vorladen beginnt“, „Chat-Verläufe vorgeladen“, „Chat-Verlauf da nach … ms, aus Zwischenspeicher: …“.
 **Lösung:** `Leistung/Vorladen.swift`: 1,2 s nach dem Start Chats, Sperrliste, Freunde, danach Entdecken vorladen; Verläufe der 8 neuesten Chats mit derselben Abfrage in den Zwischenspeicher und als geladenen Verlauf ablegen (liegt schon einer auf dem Gerät, nur Nachrichten nach der letzten gespeicherten = kleine Lesekosten), Vorschaubilder vorbereiten. Entpacken immer im Hintergrund mit `preparingForDisplay()`/`preparingThumbnail` (`ChatBilder.vorbereiten`, `DatenBild`, `FotoLader`, Profilbilder im Chat über `FotoLader`). Nebenfund behoben: Profilbilder im Chat lasen nur das alte Feld `photo`, nicht `photoSt` (Storage) – neue Profilbilder fehlten im Chat. Firestore-Indizes für den Zwischenspeicher selbst anlegen lassen (`enableIndexAutoCreation`).
 **Commit:** Zweig iphone/schneller 16.12. **Test:** `YovamoTests/LeistungTests`.
+
 ## 16.12.2026 · iPhone-App: untere Leiste nach links verschoben und schmaler („Karte“ am linken Rand, rechts Lücke) (Ferdinand, echtes iPhone, Profil)
 
 **Meldung:** Ferdinand 16.12. 18:25 (Bild): Leiste im Profil nicht mittig, „Karte“ klebt links, rechts Lücke.
@@ -278,6 +318,7 @@ Nicht nachgemessen am Gerät (Cloud ohne Mac/iPhone): Messpunkte in der Konsole 
 **Lösung:** Zustand heißt `FBR`. Demo zeigt auf `#dcView .fb-grip`. `TBOT` enthält `#sheet`, `#sheetClip` steht in `TSKIP`; `tPlace` läuft zusätzlich bei `transitionend` der unteren Ebenen (Bereich angekommen, Auswahl eingeblendet).
 
 **Version:** v966. **Test:** „Meldungen: Glasinsel …“, „App-Demo: jeder Schritt …“, „Hilfe und Feedback …“; Filterbereich-Test misst die Fahrt jetzt über die gesetzten Lagen (unter Last stabil).
+
 ## 09.12.2026 · Ortskarte klein, schnell nach unten gewischt: springt erst hoch, schließt dann
 
 **Meldung:** Ferdinand 16:48 UTC (Punkt 3): Zieht man eine Ortskarte aus der kleinen Ansicht schnell nach unten, folgt sie dem Finger, springt dann aber erst wieder nach oben und schließt sich danach.
@@ -1290,6 +1331,7 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Symptom (Ferdinand, iPhone): Bei offener Platzhalter-Karte fehlte die Leiste unten und die Karte ließ sich nicht bewegen; Tipp auf eine Alternative öffnete die Ortskarte, ohne zum Ort zu fahren.
 - Ursache: `#plhPop` ist eine bildschirmfüllende Fläche (fängt alle Tipps); alte Regel blendet `#tabbar` bei jedem `.trippop.sh-on` aus; `slotAltCard` rief nur `select()`.
 - Lösung: Fläche ohne Tipps (`pointer-events:none`, Bereich selbst `auto`), Platzhalter-Karte von der Leisten-Regel ausgenommen, `revealPoint(…, 16)` nach dem Öffnen der Alternative. Test „Platzhalter-Karte (Entwurf F …)“, v1094.
+
 ## 11.12.2026 – Konto: dauerhaft „Abgleich fehlgeschlagen – wird erneut versucht“ (Ferdinand, iPhone, IMG_3442, v1093)
 - Symptom: In Einstellungen steht unter dem Konto immer der rote Punkt „Abgleich fehlgeschlagen“, auch nach „Jetzt abgleichen“.
 - Ursache: `acctPush` las und schrieb bei Reisen mit privaten Teilen (`privOf`) in derselben Transaktion `trips/{id}/priv/data`. Für eine **noch nicht angelegte** Reise lehnen die Regeln das ab: `tripEditor()` liest die Reise per `get()` im Stand **vor** der Transaktion, die Reise gibt es dort noch nicht → `permission-denied`. Die Reise blieb in `pend`, alle 15 s derselbe Fehler, für immer. Seit 10.12. (Beobachter-Start, v1076ff.) zählt `obsHid(t)` in `privOf` mit: Geplante, noch nicht besuchte Orte sind für Beobachter verborgen, seit v1086 Platzhalter immer – damit hat praktisch **jede neue Reise/jedes neue Ziel mit Orten** private Teile, und jede neu angelegte Reise löste den Dauerfehler aus. Vorher war eine neue Reise beim ersten Abgleich meist leer. Im Regel-Emulator nachgestellt (`regeln/tests/regeln-test-abgleich.mjs`), Klicktest mit dem alten Stand rot.
@@ -1410,6 +1452,7 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: `SprachLeiste` war seit 14.12. gebaut, die Bedingung „Chat der Nachricht ist nicht mehr offen“ las aber `ChatModell.offenerChat`, das als `@ObservationIgnored` markiert war. Beim Verlassen änderte sich nur dieser Wert → die Schicht an der Wurzel zeichnete nicht neu, die Leiste kam nie.
 - Lösung: `offenerChat` beobachtet (nur bei echter Änderung setzen).
 - Test: am iPhone prüfen (Abspielen braucht echten Ton; im Simulator-Vorschauweg nicht nachstellbar).
+
 ## 16.12.2026 – Tipp auf Beobachter-Mitteilung bei geschlossener App öffnet die Reise nicht (Web)
 - Symptom (Analyse „Reise teilen und Rückblick mit Polarsteps vergleichen“, live v1140 nachgestellt): Ziel der Mitteilung `…/?reise=<Reise-ID>&ort=…` öffnet die Reise nicht; nach der Anmeldung kommt „Dieser Link gilt nicht mehr – frag nach einem neuen“.
 - Ursache: Mitverfolgen-Link (`?reise=<Schlüssel>`) und Mitteilungsziel (`?reise=<Reise-ID>`) hießen gleich. `VLIN` in `04-konto-freunde.js` läuft vor `19c-beobachter-start.js`, nahm jeden 8–40 Zeichen langen Wert als Schlüssel (Reise-IDs `t…` haben 13), merkte ihn als `rp-vlink` und entfernte `reise=` aus der Adresse → `obsGoUrl` sah nichts, `vlCheck` fand keinen Link. Tests riefen `obsGoUrl` nur direkt auf, nie über die Adresse beim Start.

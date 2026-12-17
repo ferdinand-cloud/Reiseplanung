@@ -155,12 +155,9 @@ final class MitteilungenModell {
                 h.append(ref.collection("pcomments").whereField("at", isGreaterThan: since).addSnapshotListener { [weak self] s, _ in
                     MainActor.assumeIsolated { self?.kommentare(k.id, s) }
                 })
-                // Namen von Orten/Fotos (nur Mitreisende lesen priv/data; sonst der öffentliche Stand)
-                h.append(ref.collection("priv").document("data").addSnapshotListener { [weak self] s, _ in
-                    MainActor.assumeIsolated {
-                        if let j = s?.data()?["json"] as? String, let w = try? JSONWert(jsonText: j) { self?.reiseTexte[k.id] = w }
-                    }
-                })
+                // Namen von Orten/Fotos holt `kommentare` erst, wenn ein Kommentar kommt (vorher hielt jede gemeinsame Reise
+                // einen Dauer-Horcher auf priv/data offen und entpackte bei jeder Änderung den ganzen Reise-Text auf dem
+                // Haupt-Thread – Akku und Ruckeln ab App-Start, Fehlerprotokoll 16.12.2026 Apple-Leistungsregeln)
             }
             reiseHorcher[k.id] = h
         }
@@ -168,10 +165,26 @@ final class MitteilungenModell {
 
     private func kommentare(_ reise: String, _ s: QuerySnapshot?) {
         guard let s, let k = gemeinsame[reise] else { return }
-        let roh = reiseTexte[reise] ?? .objekt([:])
-        for ch in s.documentChanges where ch.type == .added {
-            let v = JSONWert(beliebig: ch.document.data()).objekt ?? [:]
-            if let m = MitteilungText.kommentar(docId: ch.document.documentID, felder: v, ich: uid, reise: reise, reiseName: k.name,
+        let neue = s.documentChanges.filter { $0.type == .added }
+            .map { (id: $0.document.documentID, felder: JSONWert(beliebig: $0.document.data()).objekt ?? [:]) }
+        guard !neue.isEmpty else { return }
+        // Beobachter lesen priv/data nicht: Namen fehlen dann wie bisher
+        guard !k.istBeobachter(uid) else { kommentareZeigen(neue, k: k, roh: .objekt([:])); return }
+        Task { [weak self] in
+            let d = try? await Firestore.firestore().collection("trips").document(reise).collection("priv").document("data").getDocument()
+            let text = d?.data()?["json"] as? String
+            let roh = await Task.detached(priority: .utility) { text.flatMap { try? JSONWert(jsonText: $0) } }.value
+            guard let self else { return }
+            if let roh { self.reiseTexte[reise] = roh }
+            self.kommentareZeigen(neue, k: k, roh: self.reiseTexte[reise] ?? .objekt([:]))
+        }
+    }
+
+    private func kommentareZeigen(_ neue: [(id: String, felder: [String: JSONWert])], k: ReiseKopf, roh: JSONWert) {
+        let reise = k.id
+        for ch in neue {
+            let v = ch.felder
+            if let m = MitteilungText.kommentar(docId: ch.id, felder: v, ich: uid, reise: reise, reiseName: k.name,
                                                 fotoOrt: { Sichtbarkeit.fotoOrt(roh, foto: $0) },
                                                 ortName: { roh["places"]?[$0]?["n"]?.text }) {
                 neu(m)

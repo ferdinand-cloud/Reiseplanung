@@ -31,7 +31,20 @@ final class LaenderDienst {
         }
     }
 
-    func land(_ breite: Double, _ laenge: Double) -> String? { karte?.land(breite: breite, laenge: laenge) }
+    /// Land je Stelle gemerkt: Punkt-in-Polygon lief sonst bei jedem Neuzeichnen des Profils für jeden Ort neu
+    /// (Apple: teure Rechnung im `body` zwischenspeichern)
+    @ObservationIgnored private var landSpeicher: [SIMD2<Double>: String] = [:]
+    @ObservationIgnored private var keinLand: Set<SIMD2<Double>> = []
+
+    func land(_ breite: Double, _ laenge: Double) -> String? {
+        guard let karte else { return nil }
+        let k = SIMD2(breite, laenge)
+        if let cc = landSpeicher[k] { return cc }
+        if keinLand.contains(k) { return nil }
+        let cc = karte.land(breite: breite, laenge: laenge)
+        if let cc { landSpeicher[k] = cc } else { keinLand.insert(k) }
+        return cc
+    }
 
     static func name(_ cc: String) -> String {
         Locale(identifier: "de_DE").localizedString(forRegionCode: cc) ?? cc
@@ -43,6 +56,8 @@ final class LaenderDienst {
 @MainActor
 @Observable
 final class WeltModell {
+    /// eine Instanz für Profil und Karte (vorher je Seite eine – gleiche Abfrage, alles doppelt entpackt)
+    static let geteilt = WeltModell()
     nonisolated struct Punkt: Identifiable, Hashable, Sendable {
         let id: String
         let name: String
@@ -70,46 +85,82 @@ final class WeltModell {
         self.ich = ich
         horcher = Firestore.firestore().collection("trips").whereField("members", arrayContains: ich)
             .addSnapshotListener { [weak self] q, _ in
-                MainActor.assumeIsolated { self?.auswerten(q?.documents ?? []) }
+                MainActor.assumeIsolated { self?.auswerten(q) }
             }
     }
 
-    private func auswerten(_ docs: [QueryDocumentSnapshot]) {
+    /// Anteil einer Reise an Weltkarte und Reisepass
+    private struct Anteil {
+        var staedte: [Punkt] = [], geplant: [Punkt] = [], besucht: [Punkt] = []
+        var start: String?
+        var summe = Summe()
+    }
+    /// je Reise gemerkt: bei einer Änderung nur geänderte Reisen neu entpacken (vorher alle Reisen bei jeder Änderung,
+    /// auf dem Haupt-Thread; Fehlerprotokoll 16.12.2026 Apple-Leistungsregeln)
+    @ObservationIgnored private var anteile: [String: Anteil] = [:]
+    @ObservationIgnored private var anteileHeute = ""
+
+    private func auswerten(_ q: QuerySnapshot?) {
+        guard let q else { return }
         let heute = heuteSchluessel()
-        var st: [Punkt] = [], pl: [Punkt] = [], vi: [Punkt] = [], sj: [String: String] = [:], su = Summe()
-        for d in docs {
-            let v = d.data()
-            if v["deleted"] as? Bool == true { continue }
-            if (v["viewers"] as? [String] ?? []).contains(ich) { continue }
-            guard let text = v["json"] as? String, let r = try? Reise(id: d.documentID, jsonText: text) else { continue }
-            let roh = r.roh
-            if roh["ziel"]?.istWahr == true || roh["arch"]?.istWahr == true || (roh["starter"]?.istWahr == true && roh["seed"]?.istWahr == true) { continue }
-            let nach = roh["nach"]?.istWahr == true
-            let vorbei = nach || (!r.start.isEmpty && r.start <= heute)
-            sj[r.id] = r.start.isEmpty ? (roh["nk"]?.text ?? "") : r.start
-            // allStats: nur begonnene (oder nachgetragene) Reisen; laufende Reise nur bisherige Tage
-            if (!r.start.isEmpty || nach) && !(r.start > heute) {
-                let z = ReiseZahlen(r, ich: ich, besitzer: v["owner"] as? String ?? ich)
-                var t = z.tage
-                if r.ende > heute, let b = ReiseZahlen.bisherigeTage(start: r.start, heute: heute) { t = b }
-                su.reisen += 1; su.tage += t; su.km += z.km + z.flugKm; su.fluege += z.fluege
-            }
-            var ziele = r.ziele.compactMap { z -> Punkt? in
-                guard let la = z.breite, let lo = z.laenge else { return nil }
-                return Punkt(id: "\(r.id)|z|\(z.name)", name: z.name.isEmpty ? r.name : z.name, breite: la, laenge: lo, reise: r.id, reiseName: r.name, art: vorbei ? "v" : "p")
-            }
-            if ziele.isEmpty, let h = r.unterkuenfte.first(where: { $0.breite != nil && $0.laenge != nil }) {
-                ziele = [Punkt(id: "\(r.id)|h", name: r.name, breite: h.breite!, laenge: h.laenge!, reise: r.id, reiseName: r.name, art: vorbei ? "v" : "p")]
-            }
-            if vorbei { st += ziele } else { pl += ziele.prefix(1) }
-            for (pid, o) in r.orte where r.erledigt(pid) {
-                let q = o.unterortVon.flatMap { r.orte[$0] } ?? o
-                guard let la = q.breite, let lo = q.laenge, q.art != "photo" else { continue }
-                vi.append(Punkt(id: "\(r.id)|o|\(pid)", name: q.name, breite: la, laenge: lo, reise: r.id, reiseName: r.name, art: "v"))
+        if heute != anteileHeute {   // neuer Tag: „vorbei“ und Summen hängen am Datum → alles neu
+            anteileHeute = heute
+            anteile = [:]
+            for d in q.documents { anteile[d.documentID] = anteil(d, heute: heute) }
+        } else {
+            for c in q.documentChanges {
+                let id = c.document.documentID
+                anteile[id] = c.type == .removed ? nil : anteil(c.document, heute: heute)
             }
         }
-        staedte = st; geplant = pl; besucht = vi; startJe = sj
+        var st: [Punkt] = [], pl: [Punkt] = [], vi: [Punkt] = [], sj: [String: String] = [:], su = Summe()
+        for d in q.documents {
+            guard let x = anteile[d.documentID] else { continue }
+            st += x.staedte; pl += x.geplant; vi += x.besucht
+            if let s = x.start { sj[d.documentID] = s }
+            su.reisen += x.summe.reisen; su.tage += x.summe.tage; su.km += x.summe.km; su.fluege += x.summe.fluege
+        }
+        if st != staedte { staedte = st }
+        if pl != geplant { geplant = pl }
+        if vi != besucht { besucht = vi }
+        if sj != startJe { startJe = sj }
         if su != summe { summe = su }
+    }
+
+    private func anteil(_ d: QueryDocumentSnapshot, heute: String) -> Anteil? {
+        var st: [Punkt] = [], pl: [Punkt] = [], vi: [Punkt] = [], su = Summe()
+        var start: String?
+        let v = d.data()
+        if v["deleted"] as? Bool == true { return nil }
+        if (v["viewers"] as? [String] ?? []).contains(ich) { return nil }
+        guard let text = v["json"] as? String, let r = try? Reise(id: d.documentID, jsonText: text) else { return nil }
+        let roh = r.roh
+        if roh["ziel"]?.istWahr == true || roh["arch"]?.istWahr == true || (roh["starter"]?.istWahr == true && roh["seed"]?.istWahr == true) { return nil }
+        let nach = roh["nach"]?.istWahr == true
+        let vorbei = nach || (!r.start.isEmpty && r.start <= heute)
+        start = r.start.isEmpty ? (roh["nk"]?.text ?? "") : r.start
+        // allStats: nur begonnene (oder nachgetragene) Reisen; laufende Reise nur bisherige Tage
+        if (!r.start.isEmpty || nach) && !(r.start > heute) {
+            let z = ReiseZahlen(r, ich: ich, besitzer: v["owner"] as? String ?? ich)
+            var t = z.tage
+            if r.ende > heute, let b = ReiseZahlen.bisherigeTage(start: r.start, heute: heute) { t = b }
+            su.reisen += 1; su.tage += t; su.km += z.km + z.flugKm; su.fluege += z.fluege
+        }
+        var ziele = r.ziele.compactMap { z -> Punkt? in
+            guard let la = z.breite, let lo = z.laenge else { return nil }
+            return Punkt(id: "\(r.id)|z|\(z.name)", name: z.name.isEmpty ? r.name : z.name, breite: la, laenge: lo, reise: r.id, reiseName: r.name, art: vorbei ? "v" : "p")
+        }
+        if ziele.isEmpty, let h = r.unterkuenfte.first(where: { $0.breite != nil && $0.laenge != nil }) {
+            ziele = [Punkt(id: "\(r.id)|h", name: r.name, breite: h.breite!, laenge: h.laenge!, reise: r.id, reiseName: r.name, art: vorbei ? "v" : "p")]
+        }
+        if vorbei { st += ziele } else { pl += ziele.prefix(1) }
+        let orte = r.orte   // berechnete Eigenschaft: einmal bauen, nicht je Ort (sonst Orte × Orte)
+        for (pid, o) in orte where r.erledigt(pid) {
+            let q = o.unterortVon.flatMap { orte[$0] } ?? o
+            guard let la = q.breite, let lo = q.laenge, q.art != "photo" else { continue }
+            vi.append(Punkt(id: "\(r.id)|o|\(pid)", name: q.name, breite: la, laenge: lo, reise: r.id, reiseName: r.name, art: "v"))
+        }
+        return Anteil(staedte: st, geplant: pl, besucht: vi, start: start, summe: su)
     }
 
     /// Stempel aus den Zielen vergangener Reisen (`pfStamps`)

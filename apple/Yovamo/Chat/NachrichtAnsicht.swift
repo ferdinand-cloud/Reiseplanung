@@ -5,7 +5,19 @@ import YovamoKern
 
 /// Eine Nachricht: Blase (eigene rechts in Akzentblau, fremde links grau), darüber Name (Gruppen) und Zitat,
 /// Anhänge als Karten, darunter Reaktionen; Zustand (Haken) nur unter der letzten eigenen Nachricht.
-struct NachrichtZeile: View {
+/// Equatable: Ändert sich am Gespräch etwas anderes (Scrollstand, Knopf „Nach unten“, Entwurf), bleibt die Blase stehen.
+/// Die Schließung `aktion` zählt nicht mit (SwiftUI kann Schließungen nicht vergleichen und zeichnete sonst jede sichtbare
+/// Blase bei jedem Neuzeichnen des Chats neu; Apple „Understanding and improving SwiftUI performance“ › closures).
+/// Daten aus `modell` (Namen, Profilbilder) zeichnen die Blase über Observation weiterhin neu.
+struct NachrichtZeile: View, Equatable {
+    nonisolated static func == (a: NachrichtZeile, b: NachrichtZeile) -> Bool {
+        MainActor.assumeIsolated {
+            a.nachricht == b.nachricht && a.eigen == b.eigen && a.ende == b.ende && a.absender == b.absender
+                && a.cid == b.cid && a.kannSchreiben == b.kannSchreiben && a.haken == b.haken
+                && a.fixiert == b.fixiert && a.status == b.status && a.modell === b.modell
+        }
+    }
+
     let nachricht: ChatNachricht
     let eigen: Bool
     let ende: Bool

@@ -22,13 +22,17 @@ final class ChatBilder {
         datenURL.isEmpty ? nil : speicher.object(forKey: "v\(datenURL.count)|\(datenURL.suffix(48))" as NSString)
     }
 
+    /// Speicherkosten = entpackte Größe (Breite × Höhe × 4 Byte), nicht die gepackten Bytes – sonst hält der
+    /// Zwischenspeicher ein Vielfaches seiner Grenze (Apple NSCache: Kosten sollen den Speicherbedarf abbilden)
+    nonisolated static func kosten(_ b: UIImage) -> Int { Int(b.size.width * b.size.height * b.scale * b.scale * 4) }
+
     /// data-URL → Bild (kleine Vorschau, im Speicher gemerkt)
     func vorschau(_ datenURL: String) -> UIImage? {
         guard !datenURL.isEmpty else { return nil }
         let k = "v\(datenURL.count)|\(datenURL.suffix(48))" as NSString
         if let b = speicher.object(forKey: k) { return b }
         guard let d = DatenURL.daten(datenURL), let b = UIImage(data: d) else { return nil }
-        speicher.setObject(b, forKey: k, cost: d.count)
+        speicher.setObject(b, forKey: k, cost: Self.kosten(b))
         return b
     }
 
@@ -41,7 +45,8 @@ final class ChatBilder {
             if speicher.object(forKey: k) != nil { continue }
             let b = await Task.detached(priority: .utility) { () -> (UIImage, Int)? in
                 guard let d = DatenURL.daten(u), let b = UIImage(data: d) else { return nil }
-                return (b.preparingForDisplay() ?? b, d.count)
+                let fertig = b.preparingForDisplay() ?? b
+                return (fertig, Int(fertig.size.width * fertig.size.height * fertig.scale * fertig.scale * 4))
             }.value
             if let b { speicher.setObject(b.0, forKey: k, cost: b.1) }
         }
