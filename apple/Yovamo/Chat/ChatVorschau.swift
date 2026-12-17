@@ -22,6 +22,12 @@ func chatVorschau(_ name: String) -> AnyView? {
             Tab("Chats", systemImage: "bubble.left") { ChatSeite(uid: ChatBeispiel.ich, reisen: ReisenModell()) }
             Tab("Profil", systemImage: "person") { Text("Profil") }
         })
+    case "chat-foto":
+        // Oberflächentests „Foto …“ (17.12.2026): nur Foto-Nachricht + Antwort darauf, Chat direkt offen – kurzer Baum,
+        // kein Hinscrollen (im vollen Verlauf liefen die Abfragen im Sammellauf in Zeitüberschreitungen)
+        GespraechModell.vorschau["u1_u_me"] = GespraechModell.vorschau["u1_u_me"]?.filter { ["m6", "m6f", "m6r"].contains($0.id) }
+        ChatModell.shared.geladen = GespraechModell.vorschau
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) })
     case "chat-verlauf":
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [ChatBeispiel.reise]) })
     case "chat-gruppe":

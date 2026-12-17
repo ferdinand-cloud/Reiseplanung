@@ -18,6 +18,15 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 10), "Chat-Übersicht erscheint nicht")
     }
 
+    /// Foto-Tests: Chat mit nur der Foto-Nachricht direkt offen (Vorschau „chat-foto“)
+    @MainActor private func fotoChatStarten() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-foto"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Foto-Chat öffnet nicht")
+        sleep(1)
+    }
+
     /// Bild für den Zweig ablauf-bilder-<zweig> (Action „iPhone-App“)
     @MainActor private func bild(_ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot())
@@ -431,9 +440,7 @@ final class ChatAblaufTests: XCTestCase {
 
     /// Hochkant-Foto füllt seinen Rahmen (vorher quadratisch mit leeren Flächen), Text in derselben Blase – Bild fürs Auge
     @MainActor func testFotoHochkantOhneLeerraum() {
-        starten()
-        oeffne("anna")
-        app.swipeUp(); sleep(1)
+        fotoChatStarten()
         let f = fotoZeile
         XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
         bild("foto-1-hochkant-mit-text")
@@ -445,9 +452,7 @@ final class ChatAblaufTests: XCTestCase {
 
     /// Foto gedrückt halten → Halten-Ebene; daneben tippen schließt sie, das Foto darf danach NICHT aufgehen
     @MainActor func testFotoHaltenOeffnetNicht() {
-        starten()
-        oeffne("anna")
-        app.swipeUp(); sleep(1)
+        fotoChatStarten()
         let f = fotoZeile
         XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
         // eigenes Foto steht rechts: im oberen Teil der Zeile auf das Bild drücken
@@ -463,9 +468,7 @@ final class ChatAblaufTests: XCTestCase {
 
     /// Geöffnetes Foto: Doppeltipp zoomt (Galerie bleibt offen), nochmal Doppeltipp zurück
     @MainActor func testFotoZoom() {
-        starten()
-        oeffne("anna")
-        app.swipeUp(); sleep(1)
+        fotoChatStarten()
         let f = fotoZeile
         XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
         f.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.35)).tap()
