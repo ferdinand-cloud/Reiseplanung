@@ -10,12 +10,15 @@ struct YovamoApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if let n = Vorschau.name {
-                VorschauWurzel(name: n)   // Bildvergleich (Vorschau.swift), ohne Anmeldung
-            } else {
-                Wurzel()
-                    .environment(konto)
+            Group {
+                if let n = Vorschau.name {
+                    VorschauWurzel(name: n)   // Bildvergleich (Vorschau.swift), ohne Anmeldung
+                } else {
+                    Wurzel()
+                        .environment(konto)
+                }
             }
+            .messAnzeige()   // nur mit Startargument -messen (Leistung/Messen.swift)
         }
     }
 }

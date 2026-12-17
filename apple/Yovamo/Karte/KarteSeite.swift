@@ -64,9 +64,13 @@ struct KarteSeite: View {
     @State private var amGlobus = false
     /// Zeitpunkt des letzten Globus-Wechsels: dann kein automatisches „alles zeigen“ (sonst springt die Karte beim Reinzoomen)
     @State private var globusZuletzt = Date.distantPast
+    /// Start-Kamera gesetzt (Reise eingepasst oder gemerkte Lage): erst danach zählt „am Globus“. Mit dem Stil aus dem
+    /// Gerätespeicher meldet die Karte ihre erste Kamera (Welt) schon, bevor die Reise da ist – sonst blieb sie am Globus
+    /// stehen und zeigte die Reise nie (Sammellauf 17.12.2026, KarteAblaufTests)
+    @State private var startKamera = false
     /// Welt-Ansicht: gewählt (Reise-Menü „Welt“) oder automatisch am Globus
     var weltAn: Bool { welt || amGlobus }
-    @State private var weltModell = WeltModell()
+    @State private var weltModell = WeltModell.geteilt
     /// Tag, der nach dem Laden einer anderen Reise gelten soll (.some(nil) = alle Tage)
     @State private var wartenderTag: String??
     /// Plus-Fächer offen (Web: #addMenu.kvfan); Karte dahinter unscharf, Tipp daneben schließt
@@ -249,7 +253,7 @@ struct KarteSeite: View {
     // MARK: Karte
 
     private var karte: some View {
-        MapLibreKarte(inhalt: inhalt, steuerung: steuerung, marken: marken,
+        MapLibreKarte(inhalt: Messen.inhalt { inhalt }, steuerung: steuerung, marken: marken,
                       markenAnsicht: { markenAnsicht($0) },
                       stoppGetippt: { id in if let id { auswahl = id } },
                       markeGetippt: { markeGetippt($0) },
@@ -275,12 +279,15 @@ struct KarteSeite: View {
                           let b = steuerung.breiteMeter
                           // Globus wie Web (Zoom < log2(Höhe·π/512)+0,2 ≈ ganze Erdkugel sichtbar, ~5000 km Breite)
                           let g = b > 5_000_000
-                          if g != amGlobus {
+                          if g != amGlobus && (startKamera || !g) {
                               globusZuletzt = Date()
                               amGlobus = g
                               if g && vorschau == nil { weltModell.starten(ich: uid) }
                           }
-                          FreundeStandort.shared.kartenBreite = b
+                          // nur bei deutlicher Änderung setzen: der Wert ist beobachtet, jede Zuweisung zeichnete sonst die ganze
+                          // Kartenseite samt Marken nach jeder Kamerabewegung neu (Apple: Abhängigkeiten nur bei echter Änderung auslösen)
+                          let fb = FreundeStandort.shared.kartenBreite
+                          if abs(log2(max(1, b) / max(1, fb))) > 0.4 { FreundeStandort.shared.kartenBreite = b }
                           // nur bei deutlicher Änderung neu bündeln (sonst zeichnet jede kleine Bewegung alle Marken neu)
                           if abs(log2(max(1, b) / max(1, kartenBreiteM))) > 0.4 { kartenBreiteM = b }
                           bezirkeLaden()
@@ -358,31 +365,33 @@ struct KarteSeite: View {
         guard !weltAn, zielAnsicht == nil, let r = modell.reise else { return i }
         typealias K = KartenInhalt.Koord
         var gesehen = Set<String>()
-        for t in r.tage where tag == nil || t.schluessel == tag {
+        // Orte, Tage und Tag je Ort nur einmal je Durchlauf (vorher je Tag bzw. je Ort neu, Leistung 16.12.2026)
+        let ix = ReiseIndex(r)
+        for t in ix.tage where tag == nil || t.schluessel == tag {
             var n = 0
-            for o in r.stopps(t.schluessel) {
+            for o in ix.stopps(t.schluessel) {
                 // Unterkunft im Tag: kein nummerierter Stopp, sie steht als Haus-Punkt auf der Karte (Web: p.k==="hotel" → return)
                 guard let la = o.breite, let lo = o.laenge, o.art != "hotel" else { continue }
                 n += 1
                 guard gesehen.insert(o.id).inserted else { continue }
-                i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: r.erledigt(o.id), lage: K(breite: la, laenge: lo), name: o.name))
+                i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: ix.erledigt(o.id), lage: K(breite: la, laenge: lo), name: o.name))
             }
         }
         // weitere Orte (Kartenmenü): Gemerkt = nicht eingeplant (grau), Alle Orte = andere Tage (Tagesfarbe),
         // Besucht & Fotospots aus = erledigte weglassen
-        for o in r.orte.values where !gesehen.contains(o.id) && !o.istPlatzhalter && o.unterortVon == nil {
+        for o in ix.orte.values where !gesehen.contains(o.id) && !o.istPlatzhalter && o.unterortVon == nil {
             guard let la = o.breite, let lo = o.laenge, o.art != "hotel" else { continue }
-            let erl = r.erledigt(o.id)
+            let erl = ix.erledigt(o.id)
             if erl && !besuchtZeigen { continue }
-            if let t = r.tag(von: o.id) {
+            if let t = ix.tag(von: o.id) {
                 guard alleOrteZeigen || (erl && besuchtZeigen && o.art == "photo"),
-                      let tg = r.tage.first(where: { $0.schluessel == t }) else { continue }
+                      let tg = ix.tagNach[t] else { continue }
                 i.punkte.append(.init(id: o.id, farbe: Farbe.tagHex(tg.nummer), erledigt: erl, lage: K(breite: la, laenge: lo), name: o.name))
             } else if gemerktZeigen && !KartenFilter.menge(gemerktAus).contains(o.kategorie) {
                 i.punkte.append(.init(id: o.id, farbe: 0x8A949E, erledigt: erl, lage: K(breite: la, laenge: lo), name: o.name))
             }
         }
-        if let t = tag, !KartenFilter.menge(routeAus).contains(t), let tg = r.tage.first(where: { $0.schluessel == t }) {
+        if let t = tag, !KartenFilter.menge(routeAus).contains(t), let tg = ix.tagNach[t] {
             let aus = KartenFilter.menge(etappenAus)
             for w in tagesWege where !aus.contains(EtappenAus.schluessel(tag: t, nach: w.nach.id)) {
                 guard let l = wegeModell.linien[w.id] else { continue }
@@ -890,9 +899,16 @@ struct KarteSeite: View {
 
     /// Alle Stopps (des Tags) ins Bild (Web: k2Fit)
     func allesZeigen() {
-        if let c = lageKamera { steuerung.kameraSetzen(c); return }
+        if let c = lageKamera { steuerung.kameraSetzen(c); startFreigeben(); return }
         let p = inhalt.stopps.map { CLLocationCoordinate2D(latitude: $0.lage.breite, longitude: $0.lage.laenge) }
         steuerung.zeigen(p)
+        if !p.isEmpty { startFreigeben() }
+    }
+
+    /// Globus-Erkennung erst nach dem Flug der Start-Kamera zulassen (Flug ~1 s)
+    private func startFreigeben() {
+        guard !startKamera else { return }
+        Task { try? await Task.sleep(for: .milliseconds(1500)); startKamera = true }
     }
 
     /// Flüge mit Bogen: am gewählten Tag (Abflug oder Ankunft), ohne Tag alle
@@ -1612,6 +1628,8 @@ extension KarteSeite {
             .onChange(of: nochmal) { _, _ in allesSchliessen() }
             .onChange(of: phase) { _, p in if p == .background && vorschau == nil { lageMerken() } }
             .onAppear { lageHolen() }
+            // ohne Reise (nichts einzupassen): Globus-Erkennung nach kurzer Zeit trotzdem zulassen
+            .task { try? await Task.sleep(for: .seconds(4)); startKamera = true }
             .onChange(of: suchZiel) { _, z in
                 guard let z else { return }
                 // von anderen Reitern (Suche, Story): Seiten im Karten-Stapel zurücknehmen, sonst bleibt die Karte verdeckt

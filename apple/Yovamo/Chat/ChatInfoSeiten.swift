@@ -449,10 +449,15 @@ struct ChatDesignVorschau: View {
 struct ChatHintergrund: View {
     let aussehen: ChatAussehen
     let foto: String
+    /// Hintergrundfoto im Hintergrund entpacken (vorher im body auf dem Haupt-Thread – beim ersten Öffnen eines Chats
+    /// mit Fotohintergrund hing der Chat, Fehlerprotokoll 16.12.2026 Apple-Leistungsregeln)
+    @State private var geladen: UIImage?
     var body: some View {
         ZStack {
-            if aussehen.bg == "foto", let b = ChatBilder.shared.vorschau(foto) {
+            if aussehen.bg == "foto", let b = geladen ?? ChatBilder.shared.bereit(foto) {
                 Image(uiImage: b).resizable().scaledToFill()
+            } else if aussehen.bg == "foto" {
+                Color(uiColor: .systemBackground)
             } else if let f = Color(chatHex: aussehen.hintergrund.hex) {
                 f
             } else {
@@ -475,6 +480,11 @@ struct ChatHintergrund: View {
             }
         }
         .clipped()
+        .task(id: foto) {
+            guard aussehen.bg == "foto", !foto.isEmpty, ChatBilder.shared.bereit(foto) == nil else { return }
+            await ChatBilder.shared.vorbereiten([foto])
+            withAnimation(.easeOut(duration: 0.2)) { geladen = ChatBilder.shared.bereit(foto) }
+        }
     }
 }
 

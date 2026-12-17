@@ -9,6 +9,8 @@ struct Hauptseiten: View {
     @State private var reisen = ReisenModell()
     @State private var reiter: Reiter = .karte
     @State private var startVorbei = false
+    /// zuletzt offener Reiter, der nach dem Logo-Start geöffnet wird (bis dahin baut sich die Karte auf)
+    @State private var reiterNachStart: Reiter?
     @State private var suchZiel: OrtTreffer?
     @State private var kartenZiel: ReiseAufKarteZiel?
     @State private var kartenZielId: String?
@@ -54,7 +56,7 @@ struct Hauptseiten: View {
                 ChatSeite(uid: uid, reisen: reisen)
                     .environment(\.reiterNochmal, nochmalZaehler[.chats, default: 0])
             } label: { Self.reiter("bubble.left", "Chats") }
-            .badge(ChatModell.shared.ungelesenAnzahl)   // ungelesene Chats ohne Archiv/Gelöschte (Web chBadge, Chat-Thread)
+            .badge(ChatModell.shared.reiterZahl)   // ungelesene Chats ohne Archiv/Gelöschte (Web chBadge, Chat-Thread)
             // Fotos-Thread (docs/funktionen/01 Nr. 9): eigenes Profilbild im Reiter wie navAv der Web-App
             Tab(value: .profil) {
                 ProfilSeite(uid: uid, reisen: reisen)
@@ -91,7 +93,15 @@ struct Hauptseiten: View {
         // „Dort weiter, wo ich aufgehört habe“ (Web rp-last): Reiter merken und nach kurzer Pause wieder öffnen
         .onChange(of: phase) { _, p in if p == .background { let r = reiter.rawValue; LetzteLage.merken { $0.reiter = r } } }
         .onAppear {
-            if let r = LetzteLage.beimStart?.reiter.flatMap(Reiter.init(rawValue:)), r != .suche { reiter = r }
+            guard let r = LetzteLage.beimStart?.reiter.flatMap(Reiter.init(rawValue:)), r != .suche else { return }
+            // Karte vorladen wie die Web-App (dort steht die Karte immer): unter dem Logo-Start bleibt der Kartenreiter
+            // gewählt, damit Apple ihn einmal aufbaut (Stil, Kacheln, Reise); erst wenn das Logo geht, der zuletzt offene Reiter
+            if r != .karte, reisen.laedt, !startVorbei { reiterNachStart = r } else { reiter = r }
+        }
+        .onChange(of: reisen.laedt && !startVorbei) { _, logo in
+            guard !logo, let r = reiterNachStart else { return }
+            reiterNachStart = nil
+            reiter = r
         }
         // Erst laden, dann zeigen (Web acct.boot/BOOTMAX): der Logo-Start bleibt stehen, bis die Reisen da sind,
         // höchstens 8 s – sonst zeigt die Karte kurz „Noch keine Reise“ bzw. die Welt und springt dann zur Reise

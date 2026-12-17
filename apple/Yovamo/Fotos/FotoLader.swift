@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 import FirebaseFirestore
 import FirebaseStorage
 
@@ -87,18 +88,36 @@ final class FotoLader {
             case let .story(von, story):
                 daten = netz ? await Self.story(von: von, story: story, ordner: ordner) : nil
             }
-            guard let daten, let voll = UIImage(data: daten) else { return nil }
-            guard let kante else { return voll.preparingForDisplay() ?? voll }
-            let skala: CGFloat = 3
-            let f = kante * skala / max(1, min(voll.size.width, voll.size.height))
-            if f >= 1 { return voll.preparingForDisplay() ?? voll }
-            return voll.preparingThumbnail(of: CGSize(width: voll.size.width * f, height: voll.size.height * f)) ?? voll
+            guard let daten else { return nil }
+            // Vorschau direkt in Zielgröße entpacken (ImageIO), nicht erst das volle Foto (bis ~48 MB) und dann verkleinern
+            // (Apple WWDC18 „Image and Graphics Best Practices“: Downsampling mit CGImageSourceCreateThumbnailAtIndex)
+            if let kante, let klein = Self.verkleinert(daten, kurzeSeitePx: kante * 3) { return klein }
+            guard let voll = UIImage(data: daten) else { return nil }
+            return voll.preparingForDisplay() ?? voll
         }
         laufend[schluessel] = t
         let b = await t.value
         laufend[schluessel] = nil
         if let b { speicher.setObject(b, forKey: schluessel as NSString, cost: Int(b.size.width * b.size.height * b.scale * b.scale * 4)) }
         return b
+    }
+
+    /// Foto mit kurzer Seite ≈ `kurzeSeitePx` entpacken, ohne das volle Bild in den Speicher zu holen.
+    /// nil, wenn das Foto ohnehin kleiner ist (dann normal entpacken) oder ImageIO es nicht lesen kann.
+    nonisolated static func verkleinert(_ daten: Data, kurzeSeitePx: CGFloat) -> UIImage? {
+        let ohneZwischenspeicher = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let quelle = CGImageSourceCreateWithData(daten as CFData, ohneZwischenspeicher),
+              let eig = CGImageSourceCopyPropertiesAtIndex(quelle, 0, nil) as? [CFString: Any],
+              let b = (eig[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
+              let h = (eig[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue, b > 0, h > 0 else { return nil }
+        let kurz = min(b, h), lang = max(b, h)
+        guard kurz > kurzeSeitePx else { return nil }
+        let optionen = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                        kCGImageSourceCreateThumbnailWithTransform: true,
+                        kCGImageSourceShouldCacheImmediately: true,
+                        kCGImageSourceThumbnailMaxPixelSize: Int((lang * kurzeSeitePx / kurz).rounded(.up))] as CFDictionary
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(quelle, 0, optionen) else { return nil }
+        return UIImage(cgImage: cg)
     }
 
     /// Eben hochgeladenes Reisefoto gleich auf dem Gerät ablegen (kein zweiter Download)
