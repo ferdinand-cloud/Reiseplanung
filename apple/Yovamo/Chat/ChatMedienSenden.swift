@@ -111,12 +111,17 @@ extension GespraechModell {
         // Bilder sofort unter den Schlüsseln der fertigen Nachricht ablegen: kein Nachladen, kein Aufblitzen beim Tausch
         for f in fotos { ChatBilder.shared.merkeVorschau(f.vorschauURL, f.anzeige) }
         withAnimation(.smooth(duration: 0.25)) { ausstehend.append(a) }
+        // Postausgang (Speicherkonzept 17.12.2026): Album sofort fest ablegen, übersteht Beenden der App und Netzabbruch
+        let eintrag = postausgangEintrag(a), jpegs = fotos.map(\.jpeg)
+        Task.detached(priority: .userInitiated) { ChatPostausgang.sichern(eintrag, jpegs: jpegs) }
         starte(a.id)
     }
 
     /// Wartendes Album (erneut) hochladen
     func starte(_ id: String) {
-        guard let i = ausstehend.firstIndex(where: { $0.id == id }) else { return }
+        guard let i = ausstehend.firstIndex(where: { $0.id == id }),
+              !ChatPostausgangLauf.shared.beansprucht.contains(id) else { return }
+        ChatPostausgangLauf.shared.beansprucht.insert(id)
         ausstehend[i].fehler = false
         ausstehend[i].anteile = Array(repeating: 0, count: ausstehend[i].fotos.count)
         let a = ausstehend[i]
@@ -127,6 +132,8 @@ extension GespraechModell {
     func verwerfen(_ id: String) {
         aufgaben[id]?.cancel()
         aufgaben[id] = nil
+        ChatPostausgangLauf.shared.beansprucht.remove(id)
+        Task.detached(priority: .utility) { ChatPostausgang.entfernen(id) }
         withAnimation(.smooth(duration: 0.25)) { ausstehend.removeAll { $0.id == id } }
     }
 
@@ -166,18 +173,23 @@ extension GespraechModell {
             for (i, f) in a.fotos.enumerated() { ChatBilder.shared.merkeGross(cid: cid, foto: a.dateien[i], jpeg: f.jpeg) }
             // eigene Schreibvorgänge zeigt Firestore sofort: der Horcher bringt die Nachricht und löst die wartende Blase ab
             try await b.commit()
+            ChatPostausgangLauf.shared.beansprucht.remove(aid)
+            Task.detached(priority: .utility) { ChatPostausgang.entfernen(aid) }
             ChatFotoLog.log.info("Album gesendet nach \(Int(Date().timeIntervalSince(beginn) * 1000)) ms, \(groessen.reduce(0, +) / 1024) KB")
             aufgaben[a.id] = nil
             // falls der Horcher (z. B. offline) noch nichts gemeldet hat, bleibt die Blase, bis die Nachricht da ist
         } catch {
             for id in a.dateien { await Self.loeschen("chats/\(cid)/img/\(id)") }
             aufgaben[a.id] = nil
+            ChatPostausgangLauf.shared.beansprucht.remove(aid)
             guard !(error is CancellationError), !Task.isCancelled else { return }
             ChatFotoLog.log.error("Album nicht gesendet: \(error.localizedDescription)")
             if let i = ausstehend.firstIndex(where: { $0.id == a.id }) {
                 // neue Datei-Kennungen für den nächsten Versuch (Regeln verbieten Überschreiben)
                 ausstehend[i].dateien = a.fotos.map { _ in msgs.document().documentID }
                 ausstehend[i].fehler = true
+                let e = postausgangEintrag(ausstehend[i])
+                Task.detached(priority: .utility) { ChatPostausgang.angabenSichern(e) }
             }
         }
     }

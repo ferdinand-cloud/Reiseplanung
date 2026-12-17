@@ -67,6 +67,8 @@ final class GespraechModell {
                 laedt = false
             }
         }
+        // wartende Fotoalben dieses Chats aus dem Postausgang (nach Neustart der App)
+        postausgangWiederherstellen()
         let offen = Date()
         horcher = msgs.order(by: "at").limit(toLast: ChatLogik.seite).addSnapshotListener(includeMetadataChanges: true) { [weak self] s, f in
             MainActor.assumeIsolated {

@@ -65,6 +65,8 @@ private struct ChatHinweisSchicht: ViewModifier {
     func body(content: Content) -> some View {
         let leiste = spieler.chat.map { $0 != modell.offenerChat } ?? false
         content
+            // Postausgang: offline gesendete Fotoalben beim Start und bei Netz automatisch senden (Speicherkonzept 17.12.2026)
+            .task { ChatPostausgangLauf.shared.starten() }
             // Laufende Sprachnachricht, Chat verlassen: Leiste oben schiebt die Seiten nach unten (wie WhatsApp, Ferdinand 14.12.2026)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if leiste, let cid = spieler.chat {
