@@ -2187,11 +2187,6 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-rebt small{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch-rex{width:28px;height:28px;flex:0 0 28px;border:0;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
 .ch-rex svg{width:15px;height:15px}
-.ch-rq{display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:100%;cursor:pointer;margin-top:4px}
-.ch-msg.me .ch-rq{align-items:flex-end}
-.ch-rq small{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);padding:0 6px}
-.ch-rq small svg{width:12px;height:12px}
-.ch-rqb{max-width:100%;padding:6px 12px;border-radius:16px;background:transparent;box-shadow:inset 0 0 0 1px var(--sep,var(--line));color:var(--muted);font:14px/1.3 var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Gedrückt halten: Nachricht hervorgehoben über unscharfem Hintergrund, Reaktionen darüber, Menü darunter */
 .ch-bub,.ch-msg img,.ch-pl,.ch-phc{-webkit-touch-callout:none}
 .ch-bub{-webkit-user-select:none;user-select:none}
@@ -6569,12 +6564,10 @@ body.k2e #tripMenu{-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-fi
 #chView.conv.chlk-bg .ch-comp textarea::placeholder{color:#7E8088}
 #chView.conv.chlk-dk .ch-comp textarea,#chView.conv.chlk-dk .ch-comp .ch-att,#chView.conv.chlk-dk .ch-comp .ch-rec{background:rgba(58,62,72,.78);color:#F2F2F7;border-color:rgba(255,255,255,.12)}
 #chView.conv.chlk-dk .ch-comp textarea::placeholder{color:rgba(242,242,247,.55)}
-#chView.conv.chlk-bg .ch-tm,#chView.conv.chlk-bg .ch-rq small,#chView.conv.chlk-bg .ch-day,#chView.conv.chlk-bg .ch-sys,#chView.conv.chlk-bg .ch-new span{
+#chView.conv.chlk-bg .ch-tm,#chView.conv.chlk-bg .ch-day,#chView.conv.chlk-bg .ch-sys,#chView.conv.chlk-bg .ch-new span{
   background:rgba(255,255,255,.72);color:#5E6068;border-radius:9px;padding:2px 7px;width:fit-content;box-shadow:0 .5px 2px rgba(0,0,0,.06)}
 #chView.conv.chlk-bg .ch-tm{margin-top:2px}
-#chView.conv.chlk-bg .ch-rqb{background:rgba(255,255,255,.72);box-shadow:none;color:#4A4C52}
-#chView.conv.chlk-dk .ch-tm,#chView.conv.chlk-dk .ch-rq small,#chView.conv.chlk-dk .ch-day,#chView.conv.chlk-dk .ch-sys,#chView.conv.chlk-dk .ch-new span{background:rgba(20,22,28,.55);color:rgba(242,242,247,.78);box-shadow:none}
-#chView.conv.chlk-dk .ch-rqb{background:rgba(20,22,28,.55);color:rgba(242,242,247,.8)}
+#chView.conv.chlk-dk .ch-tm,#chView.conv.chlk-dk .ch-day,#chView.conv.chlk-dk .ch-sys,#chView.conv.chlk-dk .ch-new span{background:rgba(20,22,28,.55);color:rgba(242,242,247,.78);box-shadow:none}
 .chl-sw{gap:10px 12px}
 body.k2e #tripMenu{background:rgba(244,244,247,.97)}
 :root[data-theme="dark"] body.k2e #tripMenu{background:rgba(28,28,30,.97)}
@@ -8048,7 +8041,8 @@ body.k2e.kb-sheet .sheetclip{bottom:0;border-radius:0}
 #fbPanel .fb-qi{flex:1 1 auto;min-width:0;height:auto;border:0;border-radius:0;background:none;box-shadow:none;outline:0;font:400 16px/1.2 var(--f-body);color:var(--ink);-webkit-appearance:none;appearance:none;padding:0}
 .fb-qi::placeholder{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fb-qi::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
-.fb-x{flex:none;width:32px;height:32px;border-radius:50%;border:0;background:rgba(118,118,128,.12);color:var(--muted);font:400 20px/1 var(--f-body);display:grid;place-items:center;padding:0}
+/* × wie in allen Bereichen (.sh-card .sh-x): 36 px, Fläche --chip, Linien-× 16 px (Ferdinand 17.12.2026) */
+.fb-x{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--chip);color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer}.fb-x svg{width:16px;height:16px}
 .fb-tabs{display:flex;gap:16px;margin:12px 4px 0;overflow-x:auto;scrollbar-width:none}
 .fb-tabs::-webkit-scrollbar,.fb-tiles::-webkit-scrollbar,.fb-cats::-webkit-scrollbar{display:none}
 .fb-tabs button{flex:none;border:0;background:none;padding:6px 0 8px;font:500 14.5px/1.2 var(--f-body);color:var(--muted);white-space:nowrap}
@@ -8076,6 +8070,19 @@ body.k2e.kb-sheet .sheetclip{bottom:0;border-radius:0}
 #fbPanel .tm-rb .k svg{width:22px;height:22px}
 #fbPanel .tm-rb .l{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #fbPanel .tm-rb .tm-n{position:absolute;right:-3px;top:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--onac,#fff);font:600 11px/19px var(--f-body);font-style:normal;box-sizing:border-box}
+/* Entdecken: Inspiration als Kapsel immer oben (Entwurf A1) und „Beiträge von“ als runde Knöpfe (Entwurf A), Ferdinand 17.12.2026 */
+.fb-insp{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;margin-top:12px;padding:0 44px;border:0;border-radius:24px;background:rgba(118,118,128,.12);color:var(--ink);font:400 14.5px/1 var(--f-body);white-space:nowrap;box-sizing:border-box;transition:background-color .2s ease,color .2s ease}
+.fb-insp svg{width:20px;height:20px;flex:none;stroke-width:1.25}
+.fb-insp b{font-weight:600;font-size:15.5px}.fb-insp span{color:var(--muted)}
+.fb-insp.on{background:var(--accent);color:var(--onac,#fff)}.fb-insp.on span{color:inherit;opacity:.88}
+.fb-ick{position:absolute;right:12px;top:50%;width:24px;height:24px;margin-top:-12px;border-radius:50%;background:var(--onac,#fff);color:var(--accent);display:grid;place-items:center}
+.fb-insp .fb-ick svg{width:13px;height:13px;stroke-width:2.2}
+.fb-src{display:flex;justify-content:space-around;margin-top:12px;padding:0 14px}
+.fb-sb{flex:0 0 88px;margin:0;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:7px;font:500 13.5px/1.2 var(--f-body);color:var(--ink);white-space:nowrap}
+.fb-sb .k{width:52px;height:52px;border-radius:50%;background:var(--pg-btn,var(--pg-isl,var(--card)));box-shadow:0 0 0 .5px var(--line);display:grid;place-items:center;color:var(--ink);transition:background-color .2s ease,color .2s ease}
+.fb-sb .k svg{width:22px;height:22px;stroke-width:1.25}
+.fb-sb.on .k{background:var(--accent);color:var(--onac,#fff);box-shadow:none}
+.fb-sb.on{color:var(--accent);font-weight:600}
 .fb-sep{height:.5px;background:var(--sep,var(--line));margin:16px 0 0}
 .fb-dh{margin:14px 4px 0;font:600 12.5px/1.2 var(--f-body);color:var(--muted)}
 .fb-seg{display:flex;background:rgba(118,118,128,.12);border-radius:22px;padding:3px;margin-top:8px}
@@ -9600,3 +9607,48 @@ img.st-x{opacity:0}
 .ch-rqa{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.ch-rqa .an-pill{height:32px;font-size:13px}.ch-rqa .an-pill svg{width:15px;height:15px;stroke-width:1.25px}
 .ch-rqb.out{display:flex;gap:8px;align-items:flex-start;text-align:left;font:400 13px/1.35 var(--f-body);color:var(--muted);box-shadow:none;background:rgba(120,120,128,.1)}
 .ch-rqb.out svg{flex:none;width:14px;height:14px;margin-top:2px;stroke-width:1px}
+
+/* Chat wie WhatsApp (Ferdinand 17.12.2026): Zitat, Fotos, Sprachnachricht und Text in EINER Blase, Uhrzeit in jeder Blase,
+   Fotos randlos mit Zeit im Bild, Ladekreis auf noch nicht gesendeten Fotos */
+.ch-bt{float:right;position:relative;top:.42em;margin:0 -3px 0 10px;font-size:11px;line-height:1.35;opacity:.68;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
+.ch-bt svg{width:11px;height:11px;vertical-align:-1px}
+.ch-box{display:flex;flex-direction:column;padding:4px;min-width:140px}
+.ch-box.ch-bal{width:248px;max-width:100%}
+.ch-box>.ch-al{width:100%;border-radius:14px}
+.ch-box>.ch-rq+.ch-al{margin-top:0}
+.ch-cap{padding:5px 8px 3px}
+.ch-al{position:relative}
+.ch-bto{position:absolute;right:9px;bottom:7px;top:auto;float:none;margin:0;color:#fff;opacity:1;text-shadow:0 1px 3px rgba(0,0,0,.55);z-index:1;pointer-events:none}
+.ch-up{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.18);pointer-events:none;z-index:2}
+.ch-up i{width:46px;height:46px;box-sizing:border-box;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:chupr .9s linear infinite}
+@keyframes chupr{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ch-up i{animation-duration:2.4s}}
+.ch-rq{display:flex;align-items:stretch;gap:8px;min-width:0;max-width:100%;margin-bottom:4px;padding:5px 9px;border-radius:9px;border-left:4px solid var(--accent);background:color-mix(in srgb,var(--ink) 6%,transparent);cursor:pointer;overflow:hidden;font:13px/1.3 var(--f-body);color:var(--ink)}
+.ch-msg.me .ch-rq{background:rgba(255,255,255,.2);border-left-color:rgba(255,255,255,.9);color:inherit}
+.ch-rqt{display:flex;flex-direction:column;min-width:0;flex:1}
+.ch-rqt b{font-weight:600;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-msg.me .ch-rqt b{color:inherit}
+.ch-rqs{opacity:.8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ch-rqs svg{width:13px;height:13px;vertical-align:-2px}
+.ch-rqi{flex:0 0 44px;width:44px;height:44px;margin:-5px -9px -5px 0;object-fit:cover}
+.ch-rq.solo{margin:0;max-width:260px;background:color-mix(in srgb,var(--ink) 7%,var(--sheet))}
+.ch-msg.me .ch-rq.solo{background:color-mix(in srgb,var(--accent) 14%,var(--sheet));border-left-color:var(--accent);color:var(--ink)}
+.ch-msg.me .ch-rq.solo .ch-rqt b{color:var(--accent)}
+#chView.conv.chlk-dk .ch-rq.solo{background:#3D424D;color:#F2F2F7}
+.ch-tm.ch-tmk{padding:0 6px}
+/* Sprachnachricht: Abspielen · Welle mit Punkt · darunter Dauer und Uhrzeit · rechts Bild des Absenders mit Mikrofon */
+.ch-vo{gap:10px;padding:7px 9px 6px 8px;min-width:236px}
+.ch-vo.inbox{background:none!important;padding:3px 5px 1px 4px;min-width:0}
+.ch-vcol{display:flex;flex-direction:column;gap:1px;flex:1;min-width:120px}
+.ch-vw{position:relative}
+.ch-vdot{position:absolute;top:50%;left:0;width:12px;height:12px;border-radius:50%;background:currentColor;transform:translate(-50%,-50%);pointer-events:none}
+.ch-msg:not(.me) .ch-vdot{background:var(--accent)}
+.ch-vinfo{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;line-height:1.3}
+.ch-vinfo .ch-vt{font-size:11px;min-width:0}
+.ch-vinfo .ch-bt{float:none;top:0;margin:0}
+.ch-vav{position:relative;flex:0 0 42px;width:42px;height:42px}
+.ch-vavi{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;object-fit:cover;font:600 17px/1 var(--f-body);color:#fff}
+.ch-vavi.init{background:linear-gradient(155deg,hsl(var(--avh,212) 28% 66%),hsl(var(--avh,212) 25% 50%))}
+.ch-vav i{position:absolute;right:-4px;bottom:-2px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--accent);color:var(--onac,#fff)}
+.ch-msg.me .ch-vav i{background:#fff;color:var(--accent)}
+.ch-vav i svg{width:11px;height:11px}

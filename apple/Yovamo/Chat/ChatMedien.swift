@@ -173,7 +173,7 @@ private struct ChatVollBild: View {
         ZStack {
             if let gross {
                 // zwei Finger zoomen, Doppeltipp vergrößert/zurück, gezoomt verschieben (wie WhatsApp/Fotos, 17.12.2026)
-                ZoomBild(bild: gross, gezoomt: $gezoomt)
+                ChatZoomBild(bild: gross, gezoomt: $gezoomt)
             } else if let v = ChatBilder.shared.vorschau(bild.vorschau) {
                 Image(uiImage: v).resizable().scaledToFit().blur(radius: 6)
                 ProgressView().tint(.white)
@@ -192,7 +192,7 @@ private struct ChatVollBild: View {
 
 /// Zoombares Bild mit UIScrollView (Apples eigene Zoom-Physik): Zusammenziehen 1–4×, Doppeltipp 2,5× an der Stelle bzw. zurück.
 /// Solange gezoomt ist, sperrt die Galerie Blättern und Nach-unten-Schließen (`gezoomt`).
-struct ZoomBild: UIViewRepresentable {
+struct ChatZoomBild: UIViewRepresentable {
     let bild: UIImage
     @Binding var gezoomt: Bool
 
