@@ -29,6 +29,8 @@ final class GespraechModell {
     @ObservationIgnored private var ablage: [String: [String: Any]] = [:]
     @ObservationIgnored private var ablageGeladen = false
     @ObservationIgnored private var ablageSichern: Task<Void, Never>?
+    /// seit dem letzten Sichern geänderte Nachrichten (nur diese werden in die Ablage übernommen)
+    @ObservationIgnored private var ablageNeu: Set<String> = []
     @ObservationIgnored private var horcher: ListenerRegistration?
     @ObservationIgnored private var rdHorcher: [String: ListenerRegistration] = [:]
 
@@ -147,15 +149,18 @@ final class GespraechModell {
         var geaendert = false
         for d in docs where !d.metadata.hasPendingWrites || ablage[d.documentID] == nil {
             ablage[d.documentID] = ChatAblage.felderSicher(d.data())
+            ablageNeu.insert(d.documentID)
             geaendert = true
         }
         guard geaendert else { return }
         ablageSichern?.cancel()
         ablageSichern = Task { [cid, weak self] in
             try? await Task.sleep(for: .seconds(1.5))
-            guard !Task.isCancelled, let self,
-                  let daten = try? JSONSerialization.data(withJSONObject: ["v": 1, "m": self.ablage] as [String: Any]) else { return }
-            await Task.detached(priority: .utility) { ChatAblage.schreiben(cid, daten: daten) }.value
+            guard !Task.isCancelled, let self else { return }
+            let neu = self.ablage.filter { self.ablageNeu.contains($0.key) }
+            self.ablageNeu = []
+            guard let daten = try? JSONSerialization.data(withJSONObject: neu) else { return }
+            await Task.detached(priority: .utility) { ChatAblage.zusammenfuehren(cid, daten: daten) }.value
         }
     }
 

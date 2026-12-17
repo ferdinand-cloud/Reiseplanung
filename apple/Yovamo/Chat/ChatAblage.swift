@@ -29,16 +29,31 @@ nonisolated enum ChatAblage {
     /// Alle gespeicherten Nachrichten eines Chats (id → Felder)
     static func lesen(_ cid: String) -> [String: [String: Any]] {
         sperre.lock(); defer { sperre.unlock() }
+        return roh(cid)
+    }
+
+    private static func roh(_ cid: String) -> [String: [String: Any]] {
         guard let d = try? Data(contentsOf: datei(cid)),
               let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
               let m = j["m"] as? [String: [String: Any]] else { return [:] }
         return m
     }
 
-    /// Schreibt die Nachrichten (vorher mit `jsonSicher` umgewandelt) als Ganzes
-    static func schreiben(_ cid: String, daten: Data) {
+    /// Nimmt Nachrichten (JSON `{id: felder}`, vorher mit `jsonSicher` umgewandelt) in die Ablage auf: neue kommen dazu,
+    /// vorhandene werden ersetzt, alle übrigen bleiben. Nie die ganze Datei aus einer älteren Kopie überschreiben – Chat und
+    /// Abgleich (`ChatAbgleich`) schreiben beide hinein.
+    static func zusammenfuehren(_ cid: String, daten: Data) {
+        guard let neu = try? JSONSerialization.jsonObject(with: daten) as? [String: [String: Any]], !neu.isEmpty else { return }
         sperre.lock(); defer { sperre.unlock() }
-        try? daten.write(to: datei(cid), options: .atomic)
+        var m = roh(cid)
+        for (k, v) in neu { m[k] = v }
+        guard let d = try? JSONSerialization.data(withJSONObject: ["v": 1, "m": m] as [String: Any]) else { return }
+        try? d.write(to: datei(cid), options: .atomic)
+    }
+
+    /// Zeitpunkt (ms) der neuesten abgelegten Nachricht, 0 = nichts abgelegt
+    static func neueste(_ cid: String) -> Int64 {
+        lesen(cid).values.reduce(Int64(0)) { max($0, ($1["at"] as? NSNumber)?.int64Value ?? 0) }
     }
 
     /// Belegter Platz aller Chats in Bytes (Einstellungen › Offline und Speicher)

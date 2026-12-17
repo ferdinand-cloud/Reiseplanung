@@ -67,6 +67,8 @@ private struct ChatHinweisSchicht: ViewModifier {
         content
             // Postausgang: offline gesendete Fotoalben beim Start und bei Netz automatisch senden (Speicherkonzept 17.12.2026)
             .task { ChatPostausgangLauf.shared.starten() }
+            // Abgleich: Nachrichten, Fotos und Sprachnachrichten aller Chats von selbst aufs iPhone (Speicherkonzept 2d)
+            .task { ChatAbgleich.shared.starten() }
             // Laufende Sprachnachricht, Chat verlassen: Leiste oben schiebt die Seiten nach unten (wie WhatsApp, Ferdinand 14.12.2026)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if leiste, let cid = spieler.chat {

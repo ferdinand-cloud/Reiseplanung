@@ -443,10 +443,21 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
 
     private func ton(cid: String, vo: Sprachnachricht) async -> Data? {
         if let d = daten[vo.id] { return d }
-        if vo.imSpeicher {
-            guard let d = try? await Storage.storage().reference(withPath: "chats/\(cid)/vo/\(vo.id)").data(maxSize: 6 * 1024 * 1024) else { return nil }
+        // erst vom Gerät (Ablage wie WhatsApp, Speicherkonzept 17.12.2026), dann aus dem Netz – und dort ablegen
+        if let d = await Task.detached(priority: .userInitiated, operation: { ChatTonAblage.lesen(cid: cid, id: vo.id) }).value {
             daten[vo.id] = d
             return d
+        }
+        guard let d = await Self.tonLaden(cid: cid, vo: vo) else { return nil }
+        daten[vo.id] = d
+        Task.detached(priority: .utility) { ChatTonAblage.ablegen(cid: cid, id: vo.id, d) }
+        return d
+    }
+
+    /// Ton aus dem Netz: Storage-Datei (`st: 1`) oder alte Base64-Teile in `msgs`
+    static func tonLaden(cid: String, vo: Sprachnachricht) async -> Data? {
+        if vo.imSpeicher {
+            return try? await Storage.storage().reference(withPath: "chats/\(cid)/vo/\(vo.id)").data(maxSize: 6 * 1024 * 1024)
         }
         let ref = Firestore.firestore().collection("chats").document(cid).collection("msgs")
         var teile: [String] = []
@@ -455,9 +466,7 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
             teile.append(a)
         }
         // wie die Web-App: alle Teile aneinander, dann einmal Base64 lesen
-        guard let d = DatenURL.daten(teile.joined()) else { return nil }
-        daten[vo.id] = d
-        return d
+        return DatenURL.daten(teile.joined())
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
