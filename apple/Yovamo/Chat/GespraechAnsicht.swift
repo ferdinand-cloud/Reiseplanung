@@ -25,6 +25,8 @@ struct GespraechAnsicht: View {
     @State private var zeitZug: CGFloat = 0
     /// gehaltene Nachricht: Halten-Ebene wie WhatsApp (NachrichtHalten.swift)
     @State private var gehalten: GehalteneNachricht?
+    /// wann die Halten-Ebene zuletzt zuging (Tipps kurz danach gehören noch zum Halten)
+    @State private var haltenEnde = Date.distantPast
     private static let zeitBreite: CGFloat = 58
     @State private var entwurfAufgabe: Task<Void, Never>?
     @State private var neuGesetzt = false
@@ -133,6 +135,8 @@ struct GespraechAnsicht: View {
                     zeile(z, chat: c, letzteEigene: letzteEigene)
                         .id(z.id)
                 }
+                // Fotos, die gerade hochladen: sofort sichtbar mit Ladekreis (WhatsApp, 17.12.2026)
+                ForEach(g.ausstehend) { a in ausstehendZeile(a) }
                 ForEach(g.fehlgeschlagen) { f in fehlZeile(f, c: c) }
             }
             .padding(.horizontal, 12)
@@ -140,6 +144,8 @@ struct GespraechAnsicht: View {
             .scrollTargetLayout()
         }
         .defaultScrollAnchor(.bottom)
+        // Kopf über dunklen Fotos lesbar halten: kräftige Kante statt der weichen iOS-26-Kante (Ferdinand 17.12.2026, FALLEN 11)
+        .scrollEdgeEffectStyle(.hard, for: .top)
         // Wischen nach links zeigt die Uhrzeit jeder Nachricht (wie iMessage), Loslassen federt zurück
         .gesture(SeitlichZiehen(richtung: -1, aenderung: { x in
             let w = max(0, -x), s = Self.zeitBreite
@@ -196,6 +202,7 @@ struct GespraechAnsicht: View {
                 .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
                 .presentationBackground(.clear)
         }
+        .onChange(of: gehalten == nil) { _, zu in if zu { haltenEnde = Date() } }
         .environment(\.chatReisen, reisen.filter { $0.mitglieder.contains(modell.ich) && !$0.beobachter.contains(modell.ich) })
         .scrollDismissesKeyboard(.interactively)
         .overlay(alignment: .topTrailing) {
@@ -244,7 +251,11 @@ struct GespraechAnsicht: View {
         .sheet(item: $weiterleiten) { m in
             WeiterleitenWahl(modell: modell) { u in
                 Task {
-                    do { try await modell.weiterleiten(m, an: u); modell.hinweis = "An \(modell.name(u)) weitergeleitet" }
+                    do {
+                        if m.album.isEmpty { try await modell.weiterleiten(m, an: u) }
+                        else { try await modell.fotosWeiterleiten(m, aus: cid, an: u) }
+                        modell.hinweis = "An \(modell.name(u)) weitergeleitet"
+                    }
                     catch { modell.hinweis = "Weiterleiten fehlgeschlagen" }
                 }
             }
@@ -268,7 +279,12 @@ struct GespraechAnsicht: View {
         .fullScreenCover(isPresented: $kameraOffen) {
             KameraAufnahme { b in
                 kameraOffen = false
-                if let b, fotos.count < ChatSenden.albumMax, let d = b.jpegData(compressionQuality: 0.9), let f = EntwurfFoto.aus(d) { fotos.append(f) }
+                guard let b, fotos.count < ChatSenden.albumMax, let d = b.jpegData(compressionQuality: 0.9) else { return }
+                fotosLaden = true
+                Task {
+                    if let f = await EntwurfFoto.vorbereiten(d) { fotos.append(f) }
+                    fotosLaden = false
+                }
             }
             .ignoresSafeArea()
         }
@@ -597,22 +613,18 @@ struct GespraechAnsicht: View {
                     Text(f).font(.caption).foregroundStyle(Farbe.loeschen)
                 }
                 if let a = antwort {
-                    HStack(spacing: 10) {
-                        Image(systemName: "arrowshape.turn.up.left").foregroundStyle(Farbe.akzent)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("Antwort an " + (a.von == modell.ich ? "dich selbst" : modell.name(a.von)))
-                                .font(.caption.weight(.semibold)).foregroundStyle(Farbe.text)
-                            Text(ChatSenden.zitatText(a)).font(.caption).foregroundStyle(Farbe.leise).lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
+                    // Antwort-Leiste wie WhatsApp: Strich, Name, Text, rechts Vorschaubild bei Fotos, ×
+                    HStack(spacing: 8) {
+                        ZitatKasten(titel: a.von == modell.ich ? "Du" : modell.name(a.von), text: ChatSenden.zitatText(a),
+                                    eigen: false, vorschau: a.album.first?.vorschau)
                         Button { antwort = nil } label: {
                             Image(systemName: "xmark").font(.footnote.weight(.semibold)).foregroundStyle(Farbe.leise)
+                                .frame(width: 28, height: 28)
                         }
                         .accessibilityLabel("Antworten abbrechen")
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 18))
+                    .padding(6)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 16))
                 }
                 if let f = aufnahme.fehler {
                     Text(f).font(.caption).foregroundStyle(Farbe.leise)
@@ -621,7 +633,7 @@ struct GespraechAnsicht: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(fotos) { f in
-                                Image(uiImage: f.vorschau).resizable().scaledToFill()
+                                Image(uiImage: f.anzeige).resizable().scaledToFill()
                                     .frame(width: 64, height: 64)
                                     .clipShape(.rect(cornerRadius: 12))
                                     .overlay(alignment: .topTrailing) {
@@ -707,24 +719,21 @@ struct GespraechAnsicht: View {
         let mein = modell.personen.personen[modell.ich]?.name ?? ""
         let pn = partner.isEmpty ? "" : modell.name(partner)
         withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
+        if !fs.isEmpty {
+            // Fotos: Blase sofort im Verlauf, Hochladen läuft im Hintergrund weiter (WhatsApp, Ferdinand 17.12.2026)
+            g.fotosAbschicken(fs, text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
+            Task {
+                try? await Task.sleep(for: .milliseconds(60))
+                withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
+            }
+            return
+        }
         Task {
-            let ok: Bool
-            if fs.isEmpty {
-                ok = await g.senden(text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
-            } else {
-                // Fotos laden erst hoch (Datei vor Nachricht): Knopf solange gesperrt
-                sendet = true
-                ok = await g.fotosSenden(fs, text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
-                sendet = false
-            }
+            let ok = await g.senden(text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
             if ok { return }
-            if fs.isEmpty {
-                // wie die Web-App: Blase bleibt blass mit „!“ stehen, Antippen sendet erneut
-                g.fehlgeschlagen.append(.init(text: t, antwortAuf: a, at: ChatLogik.jetztMs()))
-                g.setzeText(nil)
-            } else if text.isEmpty && fotos.isEmpty {
-                text = t; antwort = a; fotos = fs
-            }
+            // wie die Web-App: Blase bleibt blass mit „!“ stehen, Antippen sendet erneut
+            g.fehlgeschlagen.append(.init(text: t, antwortAuf: a, at: ChatLogik.jetztMs()))
+            g.setzeText(nil)
         }
     }
 
@@ -769,13 +778,43 @@ struct GespraechAnsicht: View {
         .padding(.top, 4)
     }
 
+    /// Fotos beim Hochladen: dieselbe Blase wie die fertige Nachricht (eigene Bilder aus dem Speicher), darüber
+    /// abgedunkelt der Ladekreis mit × zum Abbrechen; scheitert es, Pfeil zum erneut Senden und „Nicht gesendet“ (WhatsApp)
+    private func ausstehendZeile(_ a: GespraechModell.Ausstehend) -> some View {
+        VStack(alignment: .trailing, spacing: 3) {
+            InhaltsBlase(
+                eigen: true, zipfel: true,
+                zitatTitel: a.antwortAuf.map { $0.von == modell.ich ? "Du" : modell.name($0.von) },
+                zitatText: a.antwortAuf.map { ChatSenden.zitatText($0) } ?? "",
+                zitatVorschau: a.antwortAuf?.album.first?.vorschau,
+                album: a.album, text: a.text, zeit: ChatLogik.uhrzeit(ChatLogik.jetztMs()),
+                ueberAlbum: AnyView(LadeKreis(fortschritt: a.fortschritt, fehler: a.fehler) {
+                    if a.fehler { g.starte(a.id) } else { g.verwerfen(a.id) }
+                }))
+            if a.fehler {
+                Menu {
+                    Button("Erneut senden", systemImage: "arrow.clockwise") { g.starte(a.id) }
+                    Button("Löschen", systemImage: "trash", role: .destructive) { g.verwerfen(a.id) }
+                } label: {
+                    Label("Nicht gesendet", systemImage: "exclamationmark.circle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(Farbe.loeschen)
+                }
+            }
+        }
+        .frame(maxWidth: 300, alignment: .trailing)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.top, 4)
+        .id("warte-" + a.id)
+    }
+
     /// Ausgewählte Fotos vorbereiten (JPEG ≤ 1600 px + Vorschau)
     private func fotosUebernehmen(_ items: [PhotosPickerItem]) async {
         guard !items.isEmpty else { return }
         fotosLaden = true
         for i in items {
             if fotos.count >= ChatSenden.albumMax { break }
-            if let d = try? await i.loadTransferable(type: Data.self), let f = EntwurfFoto.aus(d) { fotos.append(f) }
+            if let d = try? await i.loadTransferable(type: Data.self), let f = await EntwurfFoto.vorbereiten(d) { fotos.append(f) }
         }
         fotosLaden = false
         auswahl = []
@@ -936,7 +975,8 @@ struct GespraechAnsicht: View {
                 modell: modell,
                 aktion: { a in handeln(a, m) },
                 fixiert: c?.fixiert?.id == m.id,
-                status: m.id == letzteEigene
+                status: m.id == letzteEigene,
+                zitatVorschau: m.antwortAuf.flatMap { g.nachricht($0.id)?.album.first?.vorschau }
             )
             // Antworten = jede Nachricht nach rechts ziehen (Apple); nach links gehört zum Uhrzeit-Zeigen
             .modifier(AntwortWischen(eigen: false, aktiv: kannSchreiben(c) && m.system == nil) { handeln(.antworten, m) })
@@ -959,6 +999,9 @@ struct GespraechAnsicht: View {
     private func handeln(_ a: NachrichtAktion, _ m: ChatNachricht) {
         switch a {
         case .album(let start):
+            // Halten öffnet die Halten-Ebene mitten in der Berührung; das Loslassen löste danach noch den Foto-Knopf aus,
+            // und die Galerie ging nach dem Schließen des Menüs auf (Ferdinand 17.12.2026, FALLEN 9)
+            guard gehalten == nil, Date().timeIntervalSince(haltenEnde) > 0.6 else { return }
             let wer = m.von == modell.ich ? "Von dir" : "Von \(modell.name(m.von))"
             galerie = GalerieWahl(bilder: m.album, start: start, unterschrift: wer)
         case .bild:
@@ -980,7 +1023,9 @@ struct GespraechAnsicht: View {
         case .verbergen:
             loeschFrage = m
         case .weiterleiten:
-            if ChatTeilen.weiterleitung(m) == nil {
+            if !m.album.isEmpty {
+                weiterleiten = m   // Fotos: Dateien werden in den Ziel-Chat kopiert (fotosWeiterleiten)
+            } else if ChatTeilen.weiterleitung(m) == nil {
                 g.setzeText((!m.album.isEmpty ? "Alben" : m.umfrage != nil ? "Abstimmungen" : m.sprache != nil ? "Sprachnachrichten" : "Diese Nachricht")
                             + " weiterleiten ist noch nicht verfügbar")
             } else {
@@ -1004,6 +1049,41 @@ nonisolated struct GalerieWahl: Identifiable {
     let unterschrift: String
     var einzel: String?
     var id: String { start + (einzel.map { String($0.count) } ?? "") }
+}
+
+/// Ladekreis auf einem Foto beim Hochladen (WhatsApp): Ring füllt sich, × bricht ab; nach Fehler Pfeil = erneut senden
+struct LadeKreis: View {
+    let fortschritt: Double
+    let fehler: Bool
+    let tippen: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.28)
+            Button(action: tippen) {
+                ZStack {
+                    Circle().fill(.black.opacity(0.45)).frame(width: 54, height: 54)
+                    if fehler {
+                        Image(systemName: "arrow.clockwise").font(.system(size: 20, weight: .semibold))
+                    } else {
+                        Circle().stroke(.white.opacity(0.3), lineWidth: 3).frame(width: 44, height: 44)
+                        Circle()
+                            .trim(from: 0, to: max(0.04, fortschritt))
+                            .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .frame(width: 44, height: 44)
+                            .animation(.linear(duration: 0.2), value: fortschritt)
+                        Image(systemName: "xmark").font(.system(size: 15, weight: .semibold))
+                    }
+                }
+                .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(fehler ? "Foto erneut senden" : "Hochladen abbrechen")
+            .accessibilityValue(fehler ? "Nicht gesendet" : "\(Int(fortschritt * 100)) Prozent")
+        }
+        .transition(.opacity)
+    }
 }
 
 nonisolated enum NachrichtAktion {

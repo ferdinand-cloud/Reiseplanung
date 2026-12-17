@@ -36,7 +36,7 @@ final class GespraechModell {
         if let v = Self.vorschau[cid] { nachrichten = v; laedt = false; aeltereMoeglich = Self.vorschauAeltere[cid] != nil }
     }
 
-    private var msgs: CollectionReference {
+    var msgs: CollectionReference {
         Firestore.firestore().collection("chats").document(cid).collection("msgs")
     }
 
@@ -63,6 +63,16 @@ final class GespraechModell {
                 let neu = (s?.documents ?? []).map { ChatNachricht(id: $0.documentID, felder: $0.data()) }
                 if neu.count < ChatLogik.seite { self.aeltereMoeglich = false }
                 let zusammen = ChatLogik.zusammenfuehren(alt: self.nachrichten, neu: neu)
+                // angekommene Foto-Nachricht löst ihre wartende Blase ab – ohne Bewegung, an derselben Stelle
+                let erledigt = ChatLogik.angekommen(self.ausstehend.map(\.id), in: neu.map(\.id))
+                if !erledigt.isEmpty {
+                    var t = Transaction(); t.disablesAnimations = true
+                    withTransaction(t) {
+                        self.nachrichten = zusammen
+                        self.ausstehend.removeAll { erledigt.contains($0.id) }
+                    }
+                    return
+                }
                 // neue Nachricht unten (eigene oder fremde): sanft einblenden statt hart einsetzen (Ferdinand 16.12.:
                 // „unflüssige Übergänge“); erstes Laden und ältere Nachrichten oben bleiben ohne Bewegung
                 let nurUntenDazu = !self.nachrichten.isEmpty && zusammen.count > self.nachrichten.count
@@ -136,7 +146,7 @@ final class GespraechModell {
     private(set) var sendeFehler: String?
     @ObservationIgnored private var tippenAt: Int64 = 0
 
-    private var chatRef: DocumentReference { Firestore.firestore().collection("chats").document(cid) }
+    var chatRef: DocumentReference { Firestore.firestore().collection("chats").document(cid) }
 
     /// Text senden: Chat-Dokument (at, last, typ) und Nachricht in einem Schritt (`chCommit`).
     /// Die Nachricht erscheint sofort (Firestore zeigt eigene Schreibvorgänge vorab); scheitert es, kommt der Text zurück.
@@ -182,6 +192,32 @@ final class GespraechModell {
         let at: Int64
     }
     var fehlgeschlagen: [Fehlgeschlagen] = []
+
+    /// Fotos, die gerade hochladen (WhatsApp-Art, Ferdinand 17.12.2026): stehen sofort mit Ladekreis im Verlauf
+    struct Ausstehend: Identifiable {
+        struct Ziel { let ich, meinName, partner, partnerName: String }
+        /// Kennung der späteren Nachricht (vorher vergeben, damit die fertige Nachricht die Blase ablöst)
+        var id: String { nachricht }
+        let nachricht: String
+        var dateien: [String]
+        let fotos: [EntwurfFoto]
+        let text: String
+        let antwortAuf: ChatNachricht?
+        let ziel: Ziel
+        var anteile: [Double] = []
+        var fehler = false
+        /// Gesamtfortschritt nach Dateigröße
+        var fortschritt: Double { ChatSenden.fortschritt(anteile, gewichte: fotos.map(\.jpeg.count)) }
+        /// Bilder im Format der fertigen Nachricht (gleiches Raster vor und nach dem Hochladen)
+        var album: [AlbumBild] {
+            fotos.enumerated().map { i, f in
+                AlbumBild(id: i < dateien.count ? dateien[i] : "\(i)", vorschau: f.vorschauURL,
+                          breite: Double(f.breite), hoehe: Double(f.hoehe), imSpeicher: true)
+            }
+        }
+    }
+    var ausstehend: [Ausstehend] = []
+    @ObservationIgnored var aufgaben: [String: Task<Void, Never>] = [:]
 
     /// Reaktion setzen/ändern; gleiche erneut = entfernen (`chReact`, Regeln: nur der eigene Eintrag in rx)
     func reagieren(_ m: ChatNachricht, emoji: String, ich: String) {

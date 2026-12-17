@@ -13,6 +13,16 @@ public enum ChatSenden {
     /// höchstens so viele Fotos auf einmal (CHALMAX)
     public static let albumMax = 10
 
+    /// Gesamtfortschritt eines Albums beim Hochladen: Anteile je Datei (0…1), gewichtet nach Größe (WhatsApp-Ladekreis)
+    public static func fortschritt(_ anteile: [Double], gewichte: [Int]) -> Double {
+        guard !anteile.isEmpty, anteile.count == gewichte.count else { return 0 }
+        let summe = gewichte.reduce(0) { $0 + max(0, $1) }
+        guard summe > 0 else { return anteile.reduce(0, +) / Double(anteile.count) }
+        var gesamt = 0.0
+        for (a, g) in zip(anteile, gewichte) { gesamt += min(1, max(0, a)) * Double(max(0, g)) }
+        return gesamt / Double(summe)
+    }
+
     /// Kurztext einer Nachricht für Zitat und Vorschau (`chReText`)
     public static func zitatText(_ m: ChatNachricht) -> String {
         let t = m.text.split(whereSeparator: \.isWhitespace).joined(separator: " ")

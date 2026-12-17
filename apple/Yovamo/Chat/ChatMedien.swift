@@ -47,6 +47,24 @@ final class ChatBilder {
         }
     }
 
+    /// Eigenes, eben gewähltes Foto unter dem Schlüssel seiner Vorschau ablegen: die wartende Blase und danach die fertige
+    /// Nachricht zeigen es sofort und scharf (≤ 720 px statt der 260-px-Vorschau), ohne Nachladen (WhatsApp-Art, 17.12.2026)
+    func merkeVorschau(_ datenURL: String, _ bild: UIImage) {
+        guard !datenURL.isEmpty else { return }
+        let k = "v\(datenURL.count)|\(datenURL.suffix(48))" as NSString
+        speicher.setObject(bild, forKey: k, cost: Int(bild.size.width * bild.size.height * 4))
+    }
+
+    /// Eben hochgeladenes großes Bild für die Galerie merken (sonst lädt das Vollbild die eigene Datei wieder herunter)
+    func merkeGross(cid: String, foto: String, jpeg: Data) {
+        let k = "\(cid)/\(foto)" as NSString
+        guard speicher.object(forKey: k) == nil else { return }
+        Task {
+            guard let b = await Self.entpacken(jpeg) else { return }
+            speicher.setObject(b, forKey: k, cost: Int(b.size.width * b.size.height * 4))
+        }
+    }
+
     /// Bytes → anzeigebereites Bild, im Hintergrund entpackt
     nonisolated static func entpacken(_ d: Data) async -> UIImage? {
         await Task.detached(priority: .userInitiated) { UIImage(data: d).map { $0.preparingForDisplay() ?? $0 } }.value
@@ -109,11 +127,13 @@ struct ChatGalerie: View {
     @State var aktuell: String
     @Environment(\.dismiss) private var schliessen
     @State private var zug: CGFloat = 0
+    /// gezoomtes Bild: kein Blättern, kein Nach-unten-Schließen (sonst kämpfen die Gesten)
+    @State private var gezoomt = false
 
     var body: some View {
         TabView(selection: $aktuell) {
             ForEach(bilder) { b in
-                ChatVollBild(cid: cid, bild: b).tag(b.id)
+                ChatVollBild(cid: cid, bild: b, gezoomt: $gezoomt).tag(b.id)
             }
         }
         .tabViewStyle(.page(indexDisplayMode: bilder.count > 1 ? .automatic : .never))
@@ -133,24 +153,27 @@ struct ChatGalerie: View {
                     .padding(20)
             }
         }
+        .scrollDisabled(gezoomt)
         .gesture(DragGesture(minimumDistance: 20)
             .onChanged { g in if g.translation.height > 0 && abs(g.translation.width) < g.translation.height { zug = g.translation.height } }
             .onEnded { g in
                 if g.translation.height > 120 || g.predictedEndTranslation.height > 400 { schliessen() }
                 else { withAnimation(.spring(duration: 0.3)) { zug = 0 } }
-            })
+            }, isEnabled: !gezoomt)
     }
 }
 
 private struct ChatVollBild: View {
     let cid: String
     let bild: AlbumBild
+    @Binding var gezoomt: Bool
     @State private var gross: UIImage?
 
     var body: some View {
         ZStack {
             if let gross {
-                Image(uiImage: gross).resizable().scaledToFit()
+                // zwei Finger zoomen, Doppeltipp vergrößert/zurück, gezoomt verschieben (wie WhatsApp/Fotos, 17.12.2026)
+                ZoomBild(bild: gross, gezoomt: $gezoomt)
             } else if let v = ChatBilder.shared.vorschau(bild.vorschau) {
                 Image(uiImage: v).resizable().scaledToFit().blur(radius: 6)
                 ProgressView().tint(.white)
@@ -159,7 +182,84 @@ private struct ChatVollBild: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: bild.id) { gross = await ChatBilder.shared.gross(cid: cid, foto: bild.id, imSpeicher: bild.imSpeicher) }
+        .task(id: bild.id) {
+            // Vorschau/Oberflächentests ohne Firebase: Vorschaubild als großes Bild (zoombar)
+            guard FirebaseStart.an else { gross = ChatBilder.shared.vorschau(bild.vorschau); return }
+            gross = await ChatBilder.shared.gross(cid: cid, foto: bild.id, imSpeicher: bild.imSpeicher)
+        }
+    }
+}
+
+/// Zoombares Bild mit UIScrollView (Apples eigene Zoom-Physik): Zusammenziehen 1–4×, Doppeltipp 2,5× an der Stelle bzw. zurück.
+/// Solange gezoomt ist, sperrt die Galerie Blättern und Nach-unten-Schließen (`gezoomt`).
+struct ZoomBild: UIViewRepresentable {
+    let bild: UIImage
+    @Binding var gezoomt: Bool
+
+    func makeCoordinator() -> Koordinator { Koordinator(gezoomt: $gezoomt) }
+
+    /// legt das Bild bei jeder Größenänderung (Drehen, erstes Layout) neu in die Fläche, solange nicht gezoomt ist
+    final class Flaeche: UIScrollView {
+        weak var bildAnsicht: UIImageView?
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard zoomScale <= 1.001, let v = bildAnsicht, bounds.size != .zero else { return }
+            v.frame = CGRect(origin: .zero, size: bounds.size)
+            contentSize = bounds.size
+        }
+    }
+
+    func makeUIView(context: Context) -> UIScrollView {
+        let s = Flaeche()
+        s.delegate = context.coordinator
+        s.minimumZoomScale = 1
+        s.maximumZoomScale = 4
+        s.bouncesZoom = true
+        s.showsVerticalScrollIndicator = false
+        s.showsHorizontalScrollIndicator = false
+        s.contentInsetAdjustmentBehavior = .never
+        s.backgroundColor = .clear
+        let v = UIImageView(image: bild)
+        v.contentMode = .scaleAspectFit
+        v.isUserInteractionEnabled = true
+        s.addSubview(v)
+        s.bildAnsicht = v
+        context.coordinator.bildAnsicht = v
+        let doppel = UITapGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.doppeltipp(_:)))
+        doppel.numberOfTapsRequired = 2
+        s.addGestureRecognizer(doppel)
+        s.accessibilityIdentifier = "foto-zoom"
+        return s
+    }
+
+    func updateUIView(_ s: UIScrollView, context: Context) {
+        guard let v = context.coordinator.bildAnsicht else { return }
+        if v.image !== bild { v.image = bild }
+    }
+
+    @MainActor
+    final class Koordinator: NSObject, UIScrollViewDelegate {
+        var bildAnsicht: UIImageView?
+        let gezoomt: Binding<Bool>
+        init(gezoomt: Binding<Bool>) { self.gezoomt = gezoomt }
+
+        func viewForZooming(in scrollView: UIScrollView) -> UIView? { bildAnsicht }
+
+        func scrollViewDidZoom(_ s: UIScrollView) {
+            let z = s.zoomScale > 1.01
+            if gezoomt.wrappedValue != z { gezoomt.wrappedValue = z }
+        }
+
+        @objc func doppeltipp(_ g: UITapGestureRecognizer) {
+            guard let s = g.view as? UIScrollView, let v = bildAnsicht else { return }
+            if s.zoomScale > 1.01 {
+                s.setZoomScale(1, animated: true)
+            } else {
+                let p = g.location(in: v), k: CGFloat = 2.5
+                let w = s.bounds.width / k, h = s.bounds.height / k
+                s.zoom(to: CGRect(x: p.x - w / 2, y: p.y - h / 2, width: w, height: h), animated: true)
+            }
+        }
     }
 }
 

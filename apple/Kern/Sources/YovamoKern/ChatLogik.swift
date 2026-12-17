@@ -196,6 +196,29 @@ public enum ChatLogik {
         return name(m.von) + " hat " + (r.von == m.von ? "sich selbst" : r.von == ich ? "dir" : name(r.von)) + " geantwortet"
     }
 
+    /// Name im Zitat innerhalb der Blase wie WhatsApp (Ferdinand 17.12.2026): „Du“ für eigene Nachrichten, sonst der Name
+    public static func zitatName(_ r: Zitat, ich: String, name: (String) -> String) -> String {
+        r.von == ich ? "Du" : name(r.von)
+    }
+
+    /// Zitat, Fotos, Sprachnachricht und Text in EINER Blase (WhatsApp), solange keine Karte (Ort, Tag, Reise …) dabei ist
+    public static func eineBlase(_ m: ChatNachricht) -> Bool {
+        m.bild == nil && m.umfrage == nil && m.foto == nil && m.ort == nil && m.ankunft == nil && m.tag == nil
+            && m.reise == nil && m.kontakt == nil && m.dokument == nil && m.story == nil
+    }
+
+    /// Höhe eines einzelnen Fotos in der Blase: volle Breite, Seitenverhältnis des Bilds (begrenzt auf 0,6…1,8 wie `chAlHTML`)
+    public static func einzelHoehe(breite: Double, bildBreite: Double, bildHoehe: Double) -> Double {
+        let v = bildBreite > 0 && bildHoehe > 0 ? max(0.6, min(1.8, bildBreite / bildHoehe)) : 1
+        return (breite / v).rounded()
+    }
+
+    /// Wartende Foto-Blasen, deren Nachricht schon im Verlauf steht (vorher vergebene Kennung) – sie werden abgelöst
+    public static func angekommen(_ wartend: [String], in nachrichten: [String]) -> Set<String> {
+        guard !wartend.isEmpty else { return [] }
+        return Set(wartend).intersection(nachrichten)
+    }
+
     // MARK: Verlauf
 
     public enum Zeile: Sendable, Hashable, Identifiable {
@@ -231,7 +254,10 @@ public enum ChatLogik {
     /// Uhrzeiten nicht unter jeder Folge, sondern mittig nach einer Pause ab 15 min (Ferdinand 14.12.2026, Vorschlag 1).
     /// Ausgeblendet: „Für dich löschen“ und alles bis „Chat leeren“.
     public static func zeilen(_ nachrichten: [ChatNachricht], ich: String, gruppe: Bool, einstellung: ChatEinstellung,
-                              neuAb: Int64?, name: (String) -> String, kalender: Calendar = .deutsch) -> [Zeile] {
+                              neuAb: Int64?, name: (String) -> String, kalender: Calendar = .deutsch,
+                              zeitInBlase: Bool = true) -> [Zeile] {
+        // zeitInBlase (Ferdinand 17.12.2026, Karte „Uhrzeit wie bei WhatsApp in jeder Blase“): Uhrzeit steht in jeder Blase,
+        // Datumszeile ohne Uhrzeit, keine Zeitzeilen nach Pausen mehr (ersetzt „Zeiten ruhiger“ vom 14.12.2026)
         let L = nachrichten.filter { !einstellung.verborgen.contains($0.id) && !($0.at <= einstellung.geleert && einstellung.geleert > 0) }
         var out: [Zeile] = []
         var letzterTag: DateComponents?
@@ -240,8 +266,9 @@ public enum ChatLogik {
             let d = kalender.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: Double(m.at) / 1000))
             if d != letzterTag {
                 letzterTag = d
-                out.append(.tag(id: m.id, titel: tagTitel(m.at, kalender: kalender) + " " + uhrzeit(m.at, kalender: kalender)))
-            } else if i > 0, m.at - L[i - 1].at >= zeitPause {
+                out.append(.tag(id: m.id, titel: zeitInBlase ? tagTitel(m.at, kalender: kalender)
+                                                              : tagTitel(m.at, kalender: kalender) + " " + uhrzeit(m.at, kalender: kalender)))
+            } else if !zeitInBlase, i > 0, m.at - L[i - 1].at >= zeitPause {
                 out.append(.zeit(id: m.id, titel: uhrzeit(m.at, kalender: kalender)))
             }
             if let n = neu, m.von != ich, m.at > n {

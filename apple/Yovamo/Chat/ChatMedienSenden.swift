@@ -4,6 +4,8 @@ import AVFoundation
 import Observation
 import FirebaseFirestore
 import FirebaseStorage
+import ImageIO
+import OSLog
 import YovamoKern
 
 // Fotos und Sprachnachrichten senden, nativ + Storage (Ferdinand 13.12.2026, Entscheidungskarte „Nativ + Storage“).
@@ -13,19 +15,27 @@ import YovamoKern
 // Pflicht für die Regeln: customMetadata by = eigene uid, Datei-ID [A-Za-z0-9_-]. Erst Datei, dann Nachricht;
 // scheitert die Nachricht, werden die Dateien wieder gelöscht. Nie downloadURL.
 
-/// Ein ausgewähltes Foto, fertig zum Senden
-struct EntwurfFoto: Identifiable {
+/// Ein ausgewähltes Foto, fertig zum Senden.
+/// `anzeige` (≤ 720 px, schon entpackt) zeigt das Foto scharf in der Eingabe, in der Blase während des Hochladens
+/// und danach in der fertigen Nachricht (liegt unter dem Schlüssel der Vorschau im Bildspeicher, kein Neuladen).
+nonisolated struct EntwurfFoto: Identifiable, Sendable {
     let id = UUID()
-    let vorschau: UIImage
+    let anzeige: UIImage
     let jpeg: Data
     let vorschauURL: String
     let breite: Int
     let hoehe: Int
 
-    /// Bild verkleinern wie `chImgData`: lange Seite ≤ 1600 px, JPEG 0,8, bei Bedarf schlechter bis < 1,9 MB; Vorschau 260 px, 0,6
+    /// Im Hintergrund vorbereiten (vorher auf dem Haupt-Thread: ruckelte und verzögerte das Senden, Ferdinand 17.12.2026)
+    static func vorbereiten(_ daten: Data) async -> EntwurfFoto? {
+        await Task.detached(priority: .userInitiated) { aus(daten) }.value
+    }
+
+    /// Wie `chImgData`: lange Seite ≤ 1600 px, JPEG 0,8, bei Bedarf schlechter bis < 1,9 MB; Vorschau 260 px, 0,6.
+    /// Verkleinert mit ImageIO direkt aus der Datei (HEIC mit 12–48 MP wird nie ganz entpackt), Ausrichtung angewendet.
     static func aus(_ daten: Data) -> EntwurfFoto? {
-        guard let roh = UIImage(data: daten) else { return nil }
-        let gross = skaliert(roh, max: 1600)
+        let beginn = Date()
+        guard let gross = verkleinert(daten, max: 1600) else { return nil }
         var q: CGFloat = 0.8
         var jpeg = gross.jpegData(compressionQuality: q)
         while let j = jpeg, j.count > 1_900_000, q > 0.35 {
@@ -35,10 +45,24 @@ struct EntwurfFoto: Identifiable {
         if let j = jpeg, j.count > 1_900_000 {
             jpeg = skaliert(gross, max: 1100).jpegData(compressionQuality: 0.6)
         }
-        let klein = skaliert(roh, max: 260)
+        let klein = skaliert(gross, max: 260)
+        let anzeige = skaliert(gross, max: 720)
         guard let jpeg, jpeg.count < 2_000_000, let th = klein.jpegData(compressionQuality: 0.6) else { return nil }
-        return EntwurfFoto(vorschau: klein, jpeg: jpeg, vorschauURL: "data:image/jpeg;base64," + th.base64EncodedString(),
+        ChatFotoLog.log.info("Foto vorbereitet in \(Int(Date().timeIntervalSince(beginn) * 1000)) ms, \(jpeg.count / 1024) KB")
+        return EntwurfFoto(anzeige: anzeige.preparingForDisplay() ?? anzeige, jpeg: jpeg,
+                           vorschauURL: "data:image/jpeg;base64," + th.base64EncodedString(),
                            breite: Int(gross.size.width), hoehe: Int(gross.size.height))
+    }
+
+    /// Datei → Bild mit langer Seite ≤ `max` (ImageIO-Vorschau aus der Quelle, Ausrichtung eingerechnet)
+    static func verkleinert(_ daten: Data, max m: CGFloat) -> UIImage? {
+        guard let q = CGImageSourceCreateWithData(daten as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        let o: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                  kCGImageSourceCreateThumbnailWithTransform: true,
+                                  kCGImageSourceShouldCacheImmediately: true,
+                                  kCGImageSourceThumbnailMaxPixelSize: m]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(q, 0, o as CFDictionary) else { return UIImage(data: daten).map { skaliert($0, max: m) } }
+        return UIImage(cgImage: cg)
     }
 
     /// Lange Seite auf `max` Pixel (Maßstab 1, Ausrichtung angewendet; HEIC wird so zu JPEG)
@@ -52,49 +76,115 @@ struct EntwurfFoto: Identifiable {
     }
 }
 
+/// Messpunkte beim Foto-Senden (Xcode-Konsole, Kategorie „ChatFoto“): Vorbereiten, Hochladen je Foto, Nachricht
+nonisolated enum ChatFotoLog {
+    static let log = Logger(subsystem: "Yovamo", category: "ChatFoto")
+}
+
 extension GespraechModell {
     /// Hochladen/Löschen außerhalb des MainActor (Storage-Referenzen und Metadaten sind nicht Sendable, Swift 6)
-    nonisolated private static func hochladen(_ pfad: String, _ daten: Data, typ: String, ich: String) async throws {
+    nonisolated private static func hochladen(_ pfad: String, _ daten: Data, typ: String, ich: String,
+                                              fortschritt: (@Sendable (Double) -> Void)? = nil) async throws {
         let m = StorageMetadata()
         m.contentType = typ
         m.customMetadata = ["by": ich]
-        _ = try await Storage.storage().reference(withPath: pfad).putDataAsync(daten, metadata: m)
+        _ = try await Storage.storage().reference(withPath: pfad).putDataAsync(daten, metadata: m) { p in
+            if let p, p.totalUnitCount > 0 { fortschritt?(Double(p.completedUnitCount) / Double(p.totalUnitCount)) }
+        }
     }
 
     nonisolated private static func loeschen(_ pfad: String) async {
         try? await Storage.storage().reference(withPath: pfad).delete()
     }
 
-    /// Fotoalbum senden (mit Text als Bildunterschrift)
-    func fotosSenden(_ fotos: [EntwurfFoto], text: String, antwortAuf: ChatNachricht?, ich: String,
-                     meinName: String, partner: String, partnerName: String) async -> Bool {
-        guard !fotos.isEmpty, !ich.isEmpty else { return false }
-        let msgs = Firestore.firestore().collection("chats").document(cid).collection("msgs")
-        let ids = fotos.map { _ in msgs.document().documentID }
-        var hochgeladen: [String] = []
+    /// Fotoalbum senden wie WhatsApp (Ferdinand 17.12.2026): die Blase steht SOFORT im Verlauf (eigene Bilder, Ladekreis),
+    /// die Dateien laden gleichzeitig im Hintergrund hoch, danach wird die Nachricht mit vorher vergebener Kennung geschrieben.
+    /// Sobald sie im Verlauf ankommt, ersetzt sie die wartende Blase an derselben Stelle (gleiche Bilder aus dem Speicher).
+    /// Format unverändert: erst Datei, dann Nachricht (Storage-Regeln, Web liest dasselbe).
+    func fotosAbschicken(_ fotos: [EntwurfFoto], text: String, antwortAuf: ChatNachricht?, ich: String,
+                         meinName: String, partner: String, partnerName: String) {
+        guard !fotos.isEmpty, !ich.isEmpty else { return }
+        let a = Ausstehend(nachricht: msgs.document().documentID, dateien: fotos.map { _ in msgs.document().documentID },
+                           fotos: fotos, text: ChatSenden.bereinigt(text), antwortAuf: antwortAuf,
+                           ziel: .init(ich: ich, meinName: meinName, partner: partner, partnerName: partnerName))
+        // Bilder sofort unter den Schlüsseln der fertigen Nachricht ablegen: kein Nachladen, kein Aufblitzen beim Tausch
+        for f in fotos { ChatBilder.shared.merkeVorschau(f.vorschauURL, f.anzeige) }
+        withAnimation(.smooth(duration: 0.25)) { ausstehend.append(a) }
+        starte(a.id)
+    }
+
+    /// Wartendes Album (erneut) hochladen
+    func starte(_ id: String) {
+        guard let i = ausstehend.firstIndex(where: { $0.id == id }) else { return }
+        ausstehend[i].fehler = false
+        ausstehend[i].anteile = Array(repeating: 0, count: ausstehend[i].fotos.count)
+        let a = ausstehend[i]
+        aufgaben[id] = Task { await hochladenUndSchreiben(a) }
+    }
+
+    /// Abbrechen (× im Ladekreis) oder nicht gesendetes Album verwerfen
+    func verwerfen(_ id: String) {
+        aufgaben[id]?.cancel()
+        aufgaben[id] = nil
+        withAnimation(.smooth(duration: 0.25)) { ausstehend.removeAll { $0.id == id } }
+    }
+
+    private func hochladenUndSchreiben(_ a: Ausstehend) async {
+        let cid = self.cid, ich = a.ziel.ich
+        let beginn = Date()
+        let groessen = a.fotos.map(\.jpeg.count)
+        let aid = a.id
         do {
-            for (i, f) in fotos.enumerated() {
-                try await Self.hochladen("chats/\(cid)/img/\(ids[i])", f.jpeg, typ: "image/jpeg", ich: ich)
-                hochgeladen.append(ids[i])
+            // gleichzeitig statt nacheinander (vorher: ein Foto nach dem anderen, erst dann die Nachricht)
+            try await withThrowingTaskGroup(of: Void.self) { gruppe in
+                for (i, f) in a.fotos.enumerated() {
+                    let pfad = "chats/\(cid)/img/\(a.dateien[i])", daten = f.jpeg
+                    gruppe.addTask {
+                        let t0 = Date()
+                        try await Self.hochladen(pfad, daten, typ: "image/jpeg", ich: ich) { anteil in
+                            Task { @MainActor [weak self] in self?.anteilSetzen(aid, i, anteil) }
+                        }
+                        ChatFotoLog.log.info("Foto \(i + 1) hochgeladen in \(Int(Date().timeIntervalSince(t0) * 1000)) ms (\(daten.count / 1024) KB)")
+                    }
+                }
+                try await gruppe.waitForAll()
             }
-            let t = ChatSenden.bereinigt(text)
+            try Task.checkCancellation()
             let at = ChatLogik.jetztMs()
-            var m = ChatSenden.textNachricht(von: ich, text: t, at: at, antwortAuf: antwortAuf)
-            m["al"] = fotos.enumerated().map { i, f in
-                ["id": ids[i], "th": f.vorschauURL, "w": f.breite, "h": f.hoehe, "st": 1] as [String: Any]
+            var m = ChatSenden.textNachricht(von: ich, text: a.text, at: at, antwortAuf: a.antwortAuf)
+            m["al"] = a.fotos.enumerated().map { i, f in
+                ["id": a.dateien[i], "th": f.vorschauURL, "w": f.breite, "h": f.hoehe, "st": 1] as [String: Any]
             }
             let b = Firestore.firestore().batch()
-            b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: meinName, partner: partner, partnerName: partnerName,
-                                            at: at, letzteText: t, ort: fotos.count == 1 ? "Foto" : "\(fotos.count) Fotos", foto: true),
-                      forDocument: Firestore.firestore().collection("chats").document(cid), merge: true)
-            b.setData(m, forDocument: msgs.document())
+            b.setData(ChatSenden.chatFelder(cid: cid, ich: ich, meinName: a.ziel.meinName, partner: a.ziel.partner,
+                                            partnerName: a.ziel.partnerName, at: at, letzteText: a.text,
+                                            ort: a.fotos.count == 1 ? "Foto" : "\(a.fotos.count) Fotos", foto: true),
+                      forDocument: chatRef, merge: true)
+            b.setData(m, forDocument: msgs.document(a.nachricht))
+            // großes Bild für die Galerie gleich merken (sonst lädt das Vollbild die eben gesendete Datei wieder herunter)
+            for (i, f) in a.fotos.enumerated() { ChatBilder.shared.merkeGross(cid: cid, foto: a.dateien[i], jpeg: f.jpeg) }
+            // eigene Schreibvorgänge zeigt Firestore sofort: der Horcher bringt die Nachricht und löst die wartende Blase ab
             try await b.commit()
-            return true
+            ChatFotoLog.log.info("Album gesendet nach \(Int(Date().timeIntervalSince(beginn) * 1000)) ms, \(groessen.reduce(0, +) / 1024) KB")
+            aufgaben[a.id] = nil
+            // falls der Horcher (z. B. offline) noch nichts gemeldet hat, bleibt die Blase, bis die Nachricht da ist
         } catch {
-            for id in hochgeladen { await Self.loeschen("chats/\(cid)/img/\(id)") }
-            setzeFehler(error, was: "Fotos")
-            return false
+            for id in a.dateien { await Self.loeschen("chats/\(cid)/img/\(id)") }
+            aufgaben[a.id] = nil
+            guard !(error is CancellationError), !Task.isCancelled else { return }
+            ChatFotoLog.log.error("Album nicht gesendet: \(error.localizedDescription)")
+            if let i = ausstehend.firstIndex(where: { $0.id == a.id }) {
+                // neue Datei-Kennungen für den nächsten Versuch (Regeln verbieten Überschreiben)
+                ausstehend[i].dateien = a.fotos.map { _ in msgs.document().documentID }
+                ausstehend[i].fehler = true
+            }
         }
+    }
+
+    private func anteilSetzen(_ id: String, _ i: Int, _ wert: Double) {
+        guard let k = ausstehend.firstIndex(where: { $0.id == id }), i < ausstehend[k].anteile.count,
+              wert > ausstehend[k].anteile[i] else { return }
+        ausstehend[k].anteile[i] = wert
     }
 
     /// PDF senden (`cxDocSend`): erst Datei nach chats/{cid}/docs/{id} (by = uid), dann Nachricht `doc`
@@ -230,5 +320,58 @@ final class SprachAufnahme {
             return nil
         }
         return (datei, dd, ChatSenden.welle(pegel, dauer: dd))
+    }
+}
+
+// MARK: - Fotos weiterleiten (Kreis neben dem Foto, WhatsApp; vorher „Alben weiterleiten ist noch nicht verfügbar“)
+
+extension ChatModell {
+    /// Album an einen Freund weiterleiten: jede Datei aus diesem Chat holen und in den Ziel-Chat hochladen
+    /// (Storage-Regeln: Dateien gehören je Chat, by = eigene uid), dann Nachricht `{t, fwd, al}` wie beim Senden.
+    func fotosWeiterleiten(_ m: ChatNachricht, aus quelle: String, an u: String) async throws {
+        guard !ich.isEmpty, !m.album.isEmpty else { throw NSError(domain: "Chat", code: 2) }
+        let ziel = ChatKennung.zweier(ich, u)
+        let msgs = db.collection("chats").document(ziel).collection("msgs")
+        let ich = self.ich
+        var al: [[String: Any]] = []
+        var neu: [String] = []
+        do {
+            for b in m.album {
+                guard let daten = try await Self.fotoDaten(chat: quelle, bild: b) else { throw NSError(domain: "Chat", code: 4) }
+                let id = msgs.document().documentID
+                try await Self.hochladen("chats/\(ziel)/img/\(id)", daten, ich: ich)
+                neu.append(id)
+                al.append(["id": id, "th": b.vorschau, "w": b.breite, "h": b.hoehe, "st": 1])
+            }
+            let at = ChatLogik.jetztMs()
+            var n: [String: Any] = ["from": ich, "at": at, "t": m.text, "fwd": true]
+            n["al"] = al
+            let batch = db.batch()
+            batch.setData(ChatSenden.chatFelder(cid: ziel, ich: ich, meinName: personen.personen[ich]?.name ?? "", partner: u,
+                                                partnerName: name(u), at: at, letzteText: m.text,
+                                                ort: al.count == 1 ? "Foto" : "\(al.count) Fotos", foto: true),
+                          forDocument: db.collection("chats").document(ziel), merge: true)
+            batch.setData(n, forDocument: msgs.document())
+            try await batch.commit()
+        } catch {
+            for id in neu { try? await Storage.storage().reference(withPath: "chats/\(ziel)/img/\(id)").delete() }
+            throw error
+        }
+    }
+
+    nonisolated private static func hochladen(_ pfad: String, _ daten: Data, ich: String) async throws {
+        let meta = StorageMetadata()
+        meta.contentType = "image/jpeg"
+        meta.customMetadata = ["by": ich]
+        _ = try await Storage.storage().reference(withPath: pfad).putDataAsync(daten, metadata: meta)
+    }
+
+    /// JPEG eines Album-Bilds: Storage `chats/{cid}/img/{id}` oder alt `msgs/{id}.img` (data-URL)
+    nonisolated private static func fotoDaten(chat: String, bild: AlbumBild) async throws -> Data? {
+        if bild.imSpeicher {
+            return try await Storage.storage().reference(withPath: "chats/\(chat)/img/\(bild.id)").data(maxSize: 4 * 1024 * 1024)
+        }
+        let d = try await Firestore.firestore().collection("chats").document(chat).collection("msgs").document(bild.id).getDocument()
+        return (d.data()?["img"] as? String).flatMap { DatenURL.daten($0) }
     }
 }

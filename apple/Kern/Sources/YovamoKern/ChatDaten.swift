@@ -297,6 +297,11 @@ public struct AlbumBild: Sendable, Hashable, Identifiable {
     /// `st: 1` = großes Bild in Storage `chats/{chatId}/img/{id}`, sonst Dokument `msgs/{id}` mit `img`
     public let imSpeicher: Bool
 
+    /// Für die wartende Blase beim Senden (Fotos noch nicht hochgeladen)
+    public init(id: String, vorschau: String, breite: Double, hoehe: Double, imSpeicher: Bool) {
+        self.id = id; self.vorschau = vorschau; self.breite = breite; self.hoehe = hoehe; self.imSpeicher = imSpeicher
+    }
+
     init?(_ v: Any) {
         guard let d = v as? [String: Any], let id = d["id"] as? String, !id.isEmpty else { return nil }
         self.id = id
