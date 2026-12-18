@@ -2,6 +2,10 @@
 
 Eingang: 2026-12-17 · Quelle: Sprachchat · Thread: Chats lokal speichern, Reisefotos zentral
 
+Prüfen: iPhone (main 68b89f60) – Reisefoto ohne WLAN → „wartet auf WLAN“, einmalige Frage mobile Daten; Chat offline senden → Uhr, nach Netz automatisch raus (auch nach Neustart); HD-Schalter beim Foto-Senden; Offline und Speicher › Chats auf diesem iPhone · Web v1147 (Chat nur Text, noch aus bis TestFlight)
+
+Offen danach: Schritt 4 drei Bildgrößen (Freigabe Functions), 5 eigenes iCloud-Backup (Apple-Konto), 6 Server-Löschung nach TestFlight + Karte mit Zahlen. Übersicht: docs/speicherkonzept.html
+
 ## Auftrag
 
 Speicherkonzept (Ferdinand 17.12.2026, „Ja, auch für bestehende Chats“):
