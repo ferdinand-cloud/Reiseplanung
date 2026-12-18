@@ -100,6 +100,8 @@ struct KarteSeite: View {
     @State private var haltestelle: Haltestelle?
     @State private var leihradStation: LeihradWahl?
     @State private var bezirkOffen: LeihradWahl?
+    /// Sammelkreis mit Orten am selben Punkt (Web clList)
+    @State private var sammelListe: SammelListe?
     @AppStorage("karte.leihrad") private var leihradAn = false
     /// Tageslinie geblättert (Web kvOff)
     @State private var linienVersatz = 0
@@ -273,7 +275,9 @@ struct KarteSeite: View {
     private var karte: some View {
         MapLibreKarte(inhalt: Messen.inhalt { inhalt }, steuerung: steuerung, marken: marken,
                       markenAnsicht: { markenAnsicht($0) },
-                      stoppGetippt: { id in if let id { auswahl = id } },
+                      stoppGetippt: { id in stoppGetippt(id) },
+                      sammelGetippt: { sammelGetippt($0) },
+                      reiseGetippt: { reiseKreisGetippt($0) },
                       markeGetippt: { markeGetippt($0) },
                       markeZiehbar: { $0.id.hasPrefix("v|") && modell.darfSchreiben },
                       markeGezogen: { mk, la, lo in wegpunktGezogen(mk.id, la, lo) },
@@ -362,6 +366,13 @@ struct KarteSeite: View {
                 }
                 .presentationDetents([.height(220)])
             }
+            .sheet(item: $sammelListe) { l in
+                if let r = modell.reise {
+                    SammelListeBlatt(reise: r, ids: l.ids) { id in
+                        Task { try? await Task.sleep(for: .milliseconds(350)); stoppGetippt(id) }
+                    }
+                }
+            }
             .sheet(item: $leihradStation) { w in
                 LeihradBlatt(id: w.id).presentationDetents([.height(330)])
             }
@@ -385,7 +396,19 @@ struct KarteSeite: View {
     private var inhalt: KartenInhalt {
         var i = KartenInhalt()
         navLinien(&i)
+        // wie Web: Sammelkreise und weit draußen Fotokreise je Ziel (17c clPlan, 13 farDraw; Ferdinand 18.12.2026)
+        i.buendeln = true
+        i.weltAn = weltAn
+        i.keinWeit = NavigationModell.shared.laeuft || wegpunkte.etappe != nil
+        i.reiseZiele = reiseZiele
         guard !weltAn, zielAnsicht == nil, let r = modell.reise else { return i }
+        i.reise = r.id
+        i.einTag = tag != nil
+        i.wechsel = "\(r.id)|\(tag ?? "alle")"
+        for h in r.hotels {
+            guard let l = h.lage else { continue }
+            i.unterkuenfte.append(.init(id: h.id, lage: .init(breite: l.breite, laenge: l.laenge), an: tag.map { h.von <= $0 && $0 <= h.bis } ?? true, name: h.name))
+        }
         typealias K = KartenInhalt.Koord
         var gesehen = Set<String>()
         // Orte, Tage und Tag je Ort nur einmal je Durchlauf (vorher je Tag bzw. je Ort neu, Leistung 16.12.2026)
@@ -397,7 +420,8 @@ struct KarteSeite: View {
                 guard let la = o.breite, let lo = o.laenge, o.art != "hotel" else { continue }
                 n += 1
                 guard gesehen.insert(o.id).inserted else { continue }
-                i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: ix.erledigt(o.id), lage: K(breite: la, laenge: lo), name: o.name))
+                i.stopps.append(.init(id: o.id, nummer: n, farbe: Farbe.tagHex(t.nummer), erledigt: ix.erledigt(o.id), lage: K(breite: la, laenge: lo), name: o.name,
+                                      foto: r.fotos(o.id).last, spot: o.art == "spot"))
             }
         }
         // weitere Orte (Kartenmenü): Gemerkt = nicht eingeplant (grau), Alle Orte = andere Tage (Tagesfarbe),
@@ -409,9 +433,11 @@ struct KarteSeite: View {
             if let t = ix.tag(von: o.id) {
                 guard alleOrteZeigen || (erl && besuchtZeigen && o.art == "photo"),
                       let tg = ix.tagNach[t] else { continue }
-                i.punkte.append(.init(id: o.id, farbe: Farbe.tagHex(tg.nummer), erledigt: erl, lage: K(breite: la, laenge: lo), name: o.name))
+                i.punkte.append(.init(id: o.id, farbe: Farbe.tagHex(tg.nummer), erledigt: erl, lage: K(breite: la, laenge: lo), name: o.name,
+                                      foto: r.fotos(o.id).last, kategorie: o.kategorie))
             } else if gemerktZeigen && !KartenFilter.menge(gemerktAus).contains(o.kategorie) {
-                i.punkte.append(.init(id: o.id, farbe: 0x8A949E, erledigt: erl, lage: K(breite: la, laenge: lo), name: o.name))
+                i.punkte.append(.init(id: o.id, farbe: 0x8A949E, erledigt: erl, lage: K(breite: la, laenge: lo), name: o.name,
+                                      foto: r.fotos(o.id).last, kategorie: o.kategorie, gemerkt: true))
             }
         }
         if let t = tag, !KartenFilter.menge(routeAus).contains(t), let tg = ix.tagNach[t] {
@@ -490,16 +516,7 @@ struct KarteSeite: View {
     private var marken: [KartenMarke] {
         typealias K = KartenInhalt.Koord
         var m: [KartenMarke] = []
-        if weltAn {
-            for g in weltGruppen {
-                if g.count == 1, let p = g.first {
-                    m.append(.init(id: "w|\(p.art)|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge)))
-                } else if let p = g.first {
-                    let la = g.map(\.breite).reduce(0, +) / Double(g.count), lo = g.map(\.laenge).reduce(0, +) / Double(g.count)
-                    m.append(.init(id: "c|\(g.count)|\(p.id)", lage: K(breite: la, laenge: lo)))
-                }
-            }
-        }
+        // Reisen/Ziele weit draußen und am Globus: Fotokreise als Kartenbilder (KartenPunkteEbene, Web farDraw)
         if vorschau == nil {
             let l = personen
             for g in l.gruppen {
@@ -527,7 +544,6 @@ struct KarteSeite: View {
         }
         m += wegpunktMarken
         m += fahrtMarken
-        m += unterkunftMarken
         if let z = suchZiel { m.append(.init(id: "s|\(z.id)", lage: K(breite: z.breite, laenge: z.laenge))) }
         if let p = markiert { m.append(.init(id: "m|\(p.id)", lage: K(breite: p.breite, laenge: p.laenge))) }
         // Flugzeug in der Mitte des Bogens (Web fl-pl), Richtung im Schlüssel
@@ -551,6 +567,73 @@ struct KarteSeite: View {
             }) { gruppen[i].append(p) } else { gruppen.append([p]) }
         }
         return gruppen
+    }
+
+    /// Weit draußen (Zoom < 9) und am Globus je Ziel ein Fotokreis (Web farItems): alle eigenen Reisen und Ziele, nicht archiviert;
+    /// beobachtete nur, wenn gewählt. Gewählt = aktuelle Reise (nicht in der Welt-Ansicht) bzw. das gezeigte Ziel.
+    private var reiseZiele: [KartenInhalt.ReiseZiel] {
+        typealias K = KartenInhalt.Koord
+        let cur = welt ? nil : (zielAnsicht ?? kopf?.id)
+        if let r = vorschau {
+            let zs = r.ziele.compactMap { z -> (String, Double, Double)? in z.breite.flatMap { la in z.laenge.map { (z.name, la, $0) } } }
+            return zs.map { z in
+                .init(reise: r.id, name: z.0, reiseName: r.name, lage: K(breite: z.1, laenge: z.2), gewaehlt: !welt, alle: zs.count,
+                      titelbild: nil, farbe: ReiseMenue.farbe(id: r.id, eigene: nil), kuerzel: ReiseMenue.kuerzel(r.name), istZiel: false)
+            }
+        }
+        var out: [KartenInhalt.ReiseZiel] = []
+        for k in reisen.reisen where !k.archiviert && !k.geloescht && (!k.istBeobachter(uid) || k.id == cur) {
+            var os: [(String, Lage)] = k.zielLagen.enumerated().map { n, l in (k.zielLagen.count == k.ziele.count ? k.ziele[n] : k.name, l) }
+            if os.isEmpty, let p = k.ortPunkte.first { os = [(k.name, Lage(breite: p.breite, laenge: p.laenge))] }
+            for o in os {
+                out.append(.init(reise: k.id, name: o.0.isEmpty ? k.name : o.0, reiseName: k.name, lage: K(breite: o.1.breite, laenge: o.1.laenge),
+                                 gewaehlt: k.id == cur, alle: os.count, titelbild: k.istZiel ? nil : k.titelbild,
+                                 farbe: k.istZiel ? 0x17212C : ReiseMenue.farbe(id: k.id, eigene: k.titelFarbe), kuerzel: ReiseMenue.kuerzel(k.name.isEmpty ? "R" : k.name),
+                                 istZiel: k.istZiel))
+            }
+        }
+        return out
+    }
+
+    /// Reise-Fotokreis angetippt (Web farTap): gewählte Reise → hineinzoomen; andere Reise/Ziel → wählen und hinfliegen
+    func reiseKreisGetippt(_ k: KartenBuendel.ReiseKreis) {
+        switch KartenBuendel.tipp(k) {
+        case .zielePunkte(let p):
+            if welt { welt = false }
+            steuerung.zeigen(p.map { CLLocationCoordinate2D(latitude: $0[0], longitude: $0[1]) })
+        case .ganzeReise:
+            if welt { welt = false } else { reiseGanzZeigen() }
+        case .ziel(let la, let lo):
+            if welt { welt = false }
+            steuerung.fliegen(zu: CLLocationCoordinate2D(latitude: la, longitude: lo), meter: KartenBuendel.meterProPunkt(zoom: 12, breite: la) * 393)
+        case .andereReise(let id):
+            if zielAnsicht != nil { zielAnsicht = nil }
+            gewaehlteId = id
+            if welt { welt = false } else { reiseAnfliegen(id) }
+        }
+    }
+
+    /// Sammelkreis angetippt (Web clTap): Orte liegen auseinander → hineinzoomen (bis sie einzeln stehen), sonst Liste
+    func sammelGetippt(_ ids: [String]) {
+        guard let r = modell.reise else { return }
+        let lagen: [(breite: Double, laenge: Double)] = ids.compactMap { id in
+            if let o = r.orte[id], let la = o.breite, let lo = o.laenge { return (la, lo) }
+            if let h = r.hotels.first(where: { $0.id == id }), let l = h.lage { return (l.breite, l.laenge) }
+            return nil
+        }
+        if KartenBuendel.hineinzoomen(lagen) {
+            steuerung.zeigen(lagen.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }, minM: 1.2)
+        } else {
+            sammelListe = SammelListe(ids: ids)
+        }
+    }
+
+    /// Ganze Reise ins Bild (Web fitAll): Unterkünfte und Stopps aller Tage
+    func reiseGanzZeigen() {
+        guard let r = modell.reise else { return }
+        var p = r.hotels.compactMap(\.lage).map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
+        for t in r.tage { p += r.stopps(t.schluessel).compactMap { o in o.breite.flatMap { la in o.laenge.map { CLLocationCoordinate2D(latitude: la, longitude: $0) } } } }
+        if p.count > 1 { steuerung.zeigen(p) } else { allesZeigen() }
     }
 
     /// Reiseziele in der Welt; in der Vorschau aus der Beispielreise (dort lädt kein Firestore)
@@ -664,6 +747,16 @@ struct KarteSeite: View {
                 .overlay(Circle().stroke(.white, lineWidth: 2))
                 .shadow(radius: 2))
         }
+    }
+
+    /// Punkt angetippt: Unterkunft → Ortskarte der Unterkunft (Web select(h)), sonst Ort wählen
+    private func stoppGetippt(_ id: String?) {
+        guard let id else { return }
+        if let r = modell.reise, r.orte[id] == nil, let h = r.hotels.first(where: { $0.id == id }) {
+            ortBlattOeffnen(OrtAuswahl(ort: Reise.alsOrt(h), tag: tag ?? h.von))
+            return
+        }
+        auswahl = id
     }
 
     private func markeGetippt(_ mk: KartenMarke) {
@@ -923,7 +1016,20 @@ struct KarteSeite: View {
     /// Alle Stopps (des Tags) ins Bild (Web: k2Fit)
     func allesZeigen() {
         if let c = lageKamera { steuerung.kameraSetzen(c); startFreigeben(); return }
-        let p = inhalt.stopps.map { CLLocationCoordinate2D(latitude: $0.lage.breite, longitude: $0.lage.laenge) }
+        var p = inhalt.stopps.map { CLLocationCoordinate2D(latitude: $0.lage.breite, longitude: $0.lage.laenge) }
+        // Web fitDay: Tag ohne Stopps → Unterkunft/Ziel samt gemerkten Orten in der Nähe, sonst Umgebung des Ziels
+        if p.count < 2, let r = modell.reise, !weltAn, zielAnsicht == nil {
+            let h = r.hotels.first { tag.map { t in $0.von <= t && t <= $0.bis } ?? true }?.lage ?? r.hotels.compactMap(\.lage).first
+            let z = r.ziele.first { $0.breite != nil && $0.laenge != nil }
+            if let c = h ?? z.flatMap({ z in z.breite.flatMap { la in z.laenge.map { Lage(breite: la, laenge: $0) } } }) {
+                let nah = inhalt.punkte.filter { $0.gemerkt && Lage(breite: $0.lage.breite, laenge: $0.lage.laenge).entfernung(c) < 15_000 }
+                p += [CLLocationCoordinate2D(latitude: c.breite, longitude: c.laenge)]
+                if nah.isEmpty && p.count < 2 {
+                    p += [CLLocationCoordinate2D(latitude: c.breite + 0.012, longitude: c.laenge + 0.012), CLLocationCoordinate2D(latitude: c.breite - 0.012, longitude: c.laenge - 0.012)]
+                }
+                p += nah.map { CLLocationCoordinate2D(latitude: $0.lage.breite, longitude: $0.lage.laenge) }
+            }
+        }
         steuerung.zeigen(p)
         if !p.isEmpty { startFreigeben() }
     }
@@ -1335,7 +1441,8 @@ extension KarteSeite {
 
     /// Am Globus auf die Ziele einer Reise zoomen (die Stopps sind dort noch ausgeblendet)
     fileprivate func reiseAnfliegen(_ id: String) {
-        let ps = weltPunkte.filter { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) }
+        var ps = reiseZiele.filter { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.lage.breite, longitude: $0.lage.laenge) }
+        if ps.isEmpty { ps = weltPunkte.filter { $0.reise == id }.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) } }
         if ps.count == 1 { steuerung.fliegen(zu: ps[0], meter: 20_000) } else { steuerung.zeigen(ps) }
     }
     fileprivate var amGlobusWert: Bool { amGlobus }
@@ -1601,6 +1708,17 @@ extension KarteSeite {
                         else { WegpunkteWahl.shared.etappe = .init(tag: t, von: w.von, nach: w.nach, art: w.art) }
                     }
                 case "welt": welt = true
+                // Bildvergleich Darstellung (Ferdinand 18.12.2026): weit draußen Fotokreis je Ziel, Stadt-Stufe mit Sammelkreisen, alle Tage
+                case "weit":
+                    try? await Task.sleep(for: .milliseconds(400))
+                    steuerung.kameraSetzen(.init(breite: 39.9, laenge: -8.9, zoom: 6.2, richtung: 0, neigung: 0))
+                case "sammel":
+                    tag = nil
+                    try? await Task.sleep(for: .milliseconds(400))
+                    steuerung.kameraSetzen(.init(breite: 38.712, laenge: -9.16, zoom: 11.6, richtung: 0, neigung: 0))
+                case "stadtteile":
+                    try? await Task.sleep(for: .milliseconds(400))
+                    steuerung.kameraSetzen(.init(breite: 38.712, laenge: -9.155, zoom: 13.2, richtung: 0, neigung: 0))
                 // Unterwegs (Web 14-unterwegs): Ansicht statt Planen, Tageslinie mit nächstem Stopp
                 case "markiert": markiert = MarkierterPunkt(breite: 38.7150, laenge: -9.1400)   // Web w-markiert
                 case "unterwegs": unterwegs = true
