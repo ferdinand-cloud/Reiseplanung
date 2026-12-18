@@ -1,5 +1,6 @@
 /* Yovamo – Server-Teil (Firebase Cloud Functions, 2. Generation)
    1) pushChat: neue Chat-Nachricht → Web-Push an die anderen Mitglieder (Home-Bildschirm-App, iOS 16.4+)
+      1b) reaktionPush: Reaktion auf eine eigene Chat-Nachricht → Web-Push an die Verfasserin (18.12.2026)
    2) notbremse: Budget-Meldung über Pub/Sub → Stufe 1 Push aus, Stufe 2 Abrechnung trennen
    3) mailBestaetigen / mailPasswort: gestaltete E-Mails von noreply@yovamo.com über Brevo (statt Firebase-Standardmails)
    4) beobachterAbend (stündlich) / antwortPush: Mitteilungen für Beobachter einer Reise (Beginn, Tageszusammenfassung, Rückkehr)
@@ -17,7 +18,7 @@
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { setGlobalOptions } from "firebase-functions/v2";
-import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -26,7 +27,7 @@ import { logger } from "firebase-functions";
 import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
 import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER, eigenerLink } from "./lib/mail-logik.js";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, neueReaktion, reaktionInhalt, MAX_ALTER_MS, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
 import { faellig, erinnerung, reisende, beobachter, reiseAus, reiseNachricht, markiert, markiertNachricht, freund, freundNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
 
 import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS, storyHerz, storyHerzText } from "./lib/mitteilung-logik.js";
@@ -138,6 +139,34 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
     }));
   }));
   logger.info("pushChat", { cid, an: an.length, gesendet, entfernt, offen });
+});
+
+/* Reaktion auf eine Chat-Nachricht → Push an die Verfasserin (Ferdinand 18.12.2026). Läuft bei jeder Änderung einer Nachricht
+   (Reaktion, Stimme, Bearbeiten), endet ohne Lesen, wenn keine neue fremde Reaktion dazukam. Gleiche Schalter wie Chat-Nachrichten:
+   push/{uid}.off.chat, Chat stumm, blockiert, App offen (dort zeigt der Hinweis in der App die Reaktion, chats/{cid}.ev). */
+export const reaktionPush = onDocumentUpdated({ document: "chats/{cid}/msgs/{mid}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
+  const vor = ev.data && ev.data.before && ev.data.before.exists ? ev.data.before.data() : null;
+  const nach = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
+  const r = neueReaktion(vor, nach);
+  if (!r) return;
+  if (ev.time && Date.now() - Date.parse(ev.time) > MAX_ALTER_MS) return;
+  if (await pushAus()) return;
+  if (!(await vapid())) return;
+  const cid = ev.params.cid, an = nach.from;
+  const cs = await db.doc("chats/" + cid).get();
+  if (!cs.exists) return;
+  const chat = cs.data(), m = Array.isArray(chat.members) ? chat.members : [];
+  if (!m.includes(r.von) || !m.includes(an)) return; // beide müssen (noch) Mitglied sein
+  const [cfg, pref, blk] = await Promise.all([db.doc(`chcfg/${an}/c/${cid}`).get(), db.doc(`push/${an}`).get(), db.doc(`blocks/${an}_${r.von}`).get()]);
+  if (blk.exists) return;
+  const p = pref.exists ? pref.data() : null;
+  if (!p || stumm(cfg.exists ? cfg.data() : null, p)) return;
+  if (aktiv(p)) return; // App offen → Hinweis in der App
+  if (!(await rateOk(r.von))) return;
+  const name = (await profilName(r.von)) || "";
+  const chatN = Object.assign({}, chat, { names: { [r.von]: name } });
+  const n = await anGeraete(an, nachricht(reaktionInhalt(chatN, nach, r, cid, p.pv !== "name")));
+  logger.info("reaktionPush", { cid, gesendet: n });
 });
 
 /* ---------- 2) Notbremse, stufenweise (Sicherheitsprüfung 08.12.2026, K2/K3) ----------

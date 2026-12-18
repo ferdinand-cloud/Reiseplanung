@@ -13780,6 +13780,16 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   await rp(`navigator.setAppBadge = window.__sab; navigator.clearAppBadge = window.__cab; PUSHBADGE = -1; CH.list = []; CH.byId = {}; CH.got = false; true`);
 });
 
+await test("Push bei Reaktion (18.12.2026): Service Worker zeigt sie einzeln, fasst sie nicht mit Nachrichten zusammen und zählt den Chat nicht als ungelesen", async () => {
+  await seed();
+  const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
+  const c0 = sw.indexOf("function pushLesen("), c1 = sw.indexOf("\n}\n", c0) + 3;
+  const d = await page.evaluate((src) => new Function(src + "; return pushLesen;")()({ web_push: 8030, notification: { title: "Anna", body: "Hat mit ❤️ auf „Gern, 9 Uhr?“ reagiert", navigate: "https://x/?chat=a_b", data: { cid: "a_b", wer: "Anna", rx: 1 } } }), sw.slice(c0, c1));
+  ok(d.rx === 1 && d.cid === "a_b" && /reagiert/.test(d.body), "Reaktion im Push nicht erkannt: " + JSON.stringify(d));
+  ok(/const alt = cid && !d\.rx \? alle\.filter\(\(x\) => x\.data && x\.data\.cid === cid && !x\.data\.rx\)/.test(sw), "Reaktion wird mit Nachrichten zusammengefasst");
+  ok(/if \(!d\.rx\) pushBadge\(cid\)/.test(sw) && /rx: d\.rx \? 1 : 0/.test(sw), "Reaktion zählt den Chat als ungelesen oder ist an der Mitteilung nicht markiert");
+});
+
 await test("Zahl am App-Symbol (Punkt 6): Push löscht die Zahl nie (iOS liefert getNotifications leer), zählt seinen Chat zur Liste der App dazu; App schickt ihre Liste ungelesener Chats an den Service Worker", async () => {
   await seed();
   const sw = await page.evaluate(() => fetch("sw.js?t=" + Date.now()).then((r) => r.text()));
