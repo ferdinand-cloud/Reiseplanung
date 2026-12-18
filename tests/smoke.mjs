@@ -12081,7 +12081,7 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   const I = JSON.parse(await rp(`var e = $("chInfo"); JSON.stringify({nm:e.querySelector(".chi-nm").textContent, cs:[].map.call(e.querySelectorAll(".chi-c"), function(b){ return b.textContent; }),
     rows:[].map.call(e.querySelectorAll(".chi-row"), function(b){ return b.textContent; })})`));
   ok(I.nm==="Anna" && I.cs.join()==="Suchen,Profil,Orte-Karte,Stumm", "Kopf/Kreise falsch: "+JSON.stringify(I));
-  ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[4]==="Chat-DesignStandard" && I.rows[6]==="Abstimmungen1 offen" && I.rows[7]==="Chat leeren" && I.rows[8]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
+  ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[4]==="Markierte Nachrichten0" && I.rows[5]==="Chat-DesignStandard" && I.rows[7]==="Abstimmungen1 offen" && I.rows[8]==="Chat leeren" && I.rows[9]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
   // Antippen der Kreise: keine eckige Tipp-Markierung (auch bei all:unset), nur der Kreis selbst ist rund
   const hl = await page.evaluate(() => [].concat([].slice.call(document.querySelectorAll("#chInfo button, #chInfo .chi-c"))).map(b => getComputedStyle(b).webkitTapHighlightColor).filter(c => !/rgba\(0, 0, 0, 0\)|transparent/.test(c)));
   ok(!hl.length, "Knöpfe der Chat-Info zeigen beim Antippen eine eckige Markierung: "+hl.slice(0,3));
@@ -12194,8 +12194,75 @@ await test("Chat: Fotos vom Gerät als Album – Auswahl, Entwurf, Senden (Fotos
   ok(Math.abs(P.h - P.w / 0.6) < 2 && P.bh - P.h < 10, "Hochkant-Foto mit Leerraum: "+JSON.stringify(P));
   await page.waitForFunction(() => window.__rp(`!document.querySelector("#chMsgs .ch-msg.pend") && !(CHPEND.u1_u_me || []).length`), null, {timeout:4000});
   await page.tap('#chMsgs .ch-msg[data-mid="m2"] .ch-alc >> nth=1'); await page.waitForTimeout(400);
-  ok(await rp(`!$("chPhView").hidden && CHGAL.list.length===4 && CHGAL.i===1 && /^data:image\\/jpeg/.test(document.querySelector("#chPvImg").src) && document.querySelector("#chPvImg").naturalWidth===1600`), "Galerie zeigt das große Foto nicht");
-  await rp(`$("chPhView").hidden = true; CHGAL = null; closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+  ok(await rp(`!$("chPhView").hidden && !!CHGAL.o.fv && CHGAL.list[CHGAL.i]==="ca:u1_u_me:"+__M.filter(function(m){ return m.id==="m2"; })[0].al[1].id && CHGAL.list.length >= 10 && /^data:image\\/jpeg/.test(document.querySelector("#chPvImg").src) && document.querySelector("#chPvImg").naturalWidth===1600`), "Galerie zeigt das große Foto nicht");
+  await rp(`chFvZu(); closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
+await test("Chat-Fotoansicht wie WhatsApp (18.12.2026): alle Chat-Fotos, Leisten per Tipp, Kopf Absender/Zeit, ⋯-Menü, Vorschauleiste, Stern, Antworten, Teilen-Bereich, Ort beim Senden", async () => {
+  await seed();
+  const TH = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+  await rp(`window.__M = [{id:"m1", from:"u1", t:"", at:Date.now()-500000, al:[{id:"f1", th:"${TH}", w:10, h:10, la:38.7117, lo:-9.1394}]},
+    {id:"m2", from:"u_me", t:"Schön!", at:Date.now()-400000},
+    {id:"m3", from:"u_me", t:"", at:Date.now()-300000, al:[{id:"f2", th:"${TH}", w:10, h:10}, {id:"f3", th:"${TH}", w:10, h:10}]}];
+    ["f1", "f2", "f3"].forEach(function(f){ CHALF["ca:u1_u_me:"+f] = "${TH}"; }); ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===3`), null, {timeout:4000});
+  await page.tap('#chMsgs .ch-msg[data-mid="m3"] .ch-alc >> nth=1'); await page.waitForTimeout(350);
+  const A = JSON.parse(await rp(`var e = $("chPhView"); JSON.stringify({open:!e.hidden, fv:e.classList.contains("fv"), n:CHGAL.list.length, i:CHGAL.i, wer:$("chFvWer").textContent, x:!!e.querySelector(".chpv-x"), stift:!!e.querySelector("[data-fv=stift]"),
+    th:e.querySelectorAll(".chfv-th").length, on:[].map.call(e.querySelectorAll(".chfv-th"), function(b){ return b.classList.contains("on"); }).indexOf(true), karte:$("chFvKarte").disabled,
+    kn:[].map.call(e.querySelectorAll(".chfv-kn [data-fv]"), function(b){ return b.getAttribute("aria-label"); }).join("|")})`));
+  ok(A.open && A.fv && A.n===3 && A.i===2 && !A.x && !A.stift, "Fotoansicht nicht über alle Chat-Fotos (älteste zuerst): "+JSON.stringify(A));
+  ok(/^Du\d\d\.\d\d\.\d\d, \d\d:\d\d$/.test(A.wer), "Kopf zeigt nicht Absender + TT.MM.JJ, HH:MM: "+A.wer);
+  ok(A.th===3 && A.on===2 && A.karte===true, "Vorschauleiste/Karte ohne Ort falsch: "+JSON.stringify(A));
+  ok(A.kn==="Teilen|Weiterleiten|Auf der Karte zeigen|Mit Stern markieren|Löschen", "Knöpfe unten falsch: "+A.kn);
+  await shot("chat-fotoansicht");
+  // Vorschauleiste: erstes Foto (von Anna, mit Ort)
+  await page.tap("#chPhView .chfv-th >> nth=0"); await page.waitForTimeout(200);
+  ok(await rp(`CHGAL.i===0 && $("chFvWer").textContent.indexOf("Anna")===0 && !$("chFvKarte").disabled`), "Tipp in der Vorschauleiste wechselt nicht zum Foto (mit Ort)");
+  // Tipp aufs Foto: Leisten weg (schwarz), noch ein Tipp: wieder da
+  await page.mouse.click(195, 420); await page.waitForTimeout(450);
+  ok(await rp(`$("chPhView").classList.contains("fvaus") && !$("chPhView").hidden && getComputedStyle(document.querySelector(".chfv-top")).pointerEvents==="none"`), "Tipp blendet die Leisten nicht aus");
+  await page.mouse.click(195, 420); await page.waitForTimeout(450);
+  ok(await rp(`!$("chPhView").classList.contains("fvaus") && !$("chPhView").hidden`), "Zweiter Tipp blendet die Leisten nicht ein");
+  // Stern
+  await page.tap("#chFvStern"); await page.waitForTimeout(100);
+  ok(await rp(`!!(CFG.u1_u_me && CFG.u1_u_me.star && CFG.u1_u_me.star.m1) && $("chFvStern").getAttribute("aria-pressed")==="true"`), "Stern wird nicht gesetzt");
+  // ⋯-Menü
+  await page.tap("#chFvMehr"); await page.waitForTimeout(250);
+  ok(await rp(`var b = document.querySelectorAll("#jpMenu [data-act=chfvm]"); b.length===3 && [].map.call(b, function(x){ return x.textContent; }).join("|")==="Alle Medien|Zur Nachricht|Auf Karte zeigen" && !b[2].disabled && getComputedStyle($("jpMenu")).zIndex > 96`), "⋯-Menü falsch");
+  await rp(`closeJpMore(); true`);
+  // Teilen-Bereich
+  await page.tap("#chFvTeilen"); await page.waitForTimeout(350);
+  const T = JSON.parse(await rp(`var c = $("catPop"); JSON.stringify({open:!c.hidden, z:+getComputedStyle(c).zIndex, k:[].map.call(c.querySelectorAll(".chfv-ka"), function(b){ return b.textContent; }).join("|"),
+    r:[].map.call(c.querySelectorAll(".chi-row .chi-rt"), function(b){ return b.firstChild.textContent; }).join("|"), ziel:c.querySelector("[data-v=ziel]").disabled, kopf:c.querySelector(".chfv-th0").textContent})`));
+  ok(T.open && T.z > 96 && T.k==="Speichern|Teilen|Weiterleiten", "Teilen-Bereich: Kacheln fehlen oder liegen unter der Fotoansicht: "+JSON.stringify(T));
+  ok(T.r==="Als Story posten|Kopieren|Sticker erstellen|Zur Reise hinzufügen|Zu Ort hinzufügen|Als Titelbild der Reise|Ort als Ziel übernehmen" && T.ziel===false && T.kopf.indexOf("Anna")===0, "Teilen-Bereich: Zeilen falsch: "+JSON.stringify(T));
+  ok(!/Instagram|Profilbild|Im Web suchen|Hintergrund|Melden/.test(await rp(`$("catPop").textContent`)), "Teilen-Bereich enthält ausgeschlossene Zeilen");
+  await page.tap('#catPop [data-v=reise]'); await page.waitForTimeout(150);
+  ok(await rp(`document.querySelectorAll("#catPop [data-act=chfvtreise]").length===hlMine().length && hlMine().length > 0`), "Reise-Auswahl fehlt");
+  await shot("chat-foto-teilen");
+  await rp(`closeCatPop(); CHFVT = null; true`); await page.waitForTimeout(200);
+  // Antworten: Ansicht zu, Antwort auf die Foto-Nachricht
+  await page.tap("#chPhView [data-fv=antw]"); await page.waitForTimeout(250);
+  ok(await rp(`$("chPhView").hidden && chRe && chRe.id==="m1" && !document.body.classList.contains("chfv-on")`), "Antworten aus der Fotoansicht klappt nicht");
+  await rp(`chRe = null; renderChRe(); true`);
+  // Chat-Info › Markierte Nachrichten
+  await page.tap("#chView .ch-head [data-act=chinfo]"); await page.waitForTimeout(600);
+  ok(await rp(`[].some.call(document.querySelectorAll("#chInfo .chi-row"), function(r){ return r.textContent==="Markierte Nachrichten1"; })`), "Chat-Info: Zeile Markierte Nachrichten fehlt");
+  await page.tap("#chInfo [data-act=chistar]"); await page.waitForTimeout(650);
+  ok(await rp(`document.querySelectorAll("#chInfo .chi-star").length===1 && $("chInfo").textContent.includes("Anna")`), "Markierte Nachrichten listet das Foto nicht");
+  await page.tap("#chInfo [data-act=chistarx]"); await page.waitForTimeout(150);
+  ok(await rp(`!CFG.u1_u_me.star.m1 && !document.querySelector("#chInfo .chi-star")`), "Stern entfernen in der Chat-Info klappt nicht");
+  await rp(`chiClose(true); true`);
+  // Senden: „Ort“ nur bei Foto mit Ortsdaten, Startwert aus; an = la/lo am Foto, keine eigene Standort-Nachricht
+  await rp(`chDraft = {al:[{d:"${TH}", th:"${TH}", w:10, h:10, la:52.52001, lo:13.40495}], ort:CHFV_ORT}; renderChDraft(); true`);
+  ok(await rp(`!!$("chAlOrt") && $("chAlOrt").getAttribute("aria-pressed")==="false"`), "Knopf Ort fehlt oder ist an");
+  await rp(`chAlSend(""); true`); await page.waitForTimeout(150);
+  ok(await rp(`var s = __sent[__sent.length-1]; s.al[0].la==null && !s.place`), "Ort ging trotz aus mit");
+  await rp(`chDraft = {al:[{d:"${TH}", th:"${TH}", w:10, h:10, la:52.52001, lo:13.40495}], ort:false}; renderChDraft(); true`);
+  await page.tap("#chAlOrt"); await page.waitForTimeout(80);
+  await rp(`chAlSend(""); true`); await page.waitForTimeout(150);
+  ok(await rp(`var s = __sent[__sent.length-1]; s.al[0].la===52.52001 && s.al[0].lo===13.40495 && !s.place && __sent.length===2`), "Ort am Foto nicht mitgeschickt: "+await rp(`JSON.stringify(__sent.map(function(s){ return s.al; }))`));
+  await rp(`chDraft = {al:[{d:"${TH}", th:"${TH}", w:10, h:10}]}; renderChDraft(); var k = !$("chAlOrt"); chDraft = null; renderChDraft(); k`).then(v => ok(v, "Ort-Knopf ohne Ortsdaten sichtbar"));
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Chat: Abstimmung – Plus-Menü, Frage und nummerierte Antworten getrennt (Orte erkannt), abstimmen, Ergebnis, Einplanen nur von Hand, beenden", async () => {
   await seed();

@@ -51,7 +51,7 @@ function chiInfoHTML(){ var c = CH.byId[CHI.cid] || {id:CHI.cid, members:[]}, gr
     "<div class=\"chi-hd\">"+(grp ? chGrpAv(c, "chi-av") : "<span class=\"pfo-lk\""+pfoA(u)+">"+chAv(u, "chi-av")+"</span>")+"<b class=\"chi-nm\">"+esc(nm)+"</b><small>"+esc(sub)+"</small></div>"+
     "<div class=\"chi-cs\">"+(rtt ? cir("map", "Karte", "chitripmap")+cir("cal", "Planer", "chitripplan") : "")+cir("search", "Suchen", "chisearch")+(grp ? "" : cir("user", "Profil", "chiprof"))+(c.trip ? "" : cir("map", "Orte-Karte", "chiplaces"))+cir(mu ? "mute" : "bell", mu ? "Stumm" : "Stumm", "chimute", mu)+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("camera", "Fotos", chiPhotos().length, "chishared", " data-tab=\"ph\"")+chiRow("pin", "Orte", chPlsList().length, "chishared", " data-tab=\"pl\"")+
-      chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+"</div>"+
+      chiRow("link", "Links", chiLinks().length, "chishared", " data-tab=\"ln\"")+chiRow("cal", "Tage", chiDays().length, "chishared", " data-tab=\"dy\"")+chiRow("star", "Markierte Nachrichten", chiStarList().length, "chistar")+"</div>"+
     "<div class=\"chi-isl\">"+chiRow("brush", "Chat-Design", chLookName(chLook(CHI.cid)), "chilook")+"</div>"+
     (rtt ? "<div class=\"chi-isl\">"+chiRow("trip", "Reiseseite", rtt.name || "Reise", "chitrippage")+(rnow ? chiRow("sun", "Heute im Plan", null, "chitriptoday") : "")+"</div>" : "")+
     "<div class=\"chi-isl\">"+(c.trip ? "" : chiRow("trip", "Gemeinsame Reisen", trips.length, "chitrips"))+chiRow("poll", "Abstimmungen", open ? open+" offen" : polls.length, "chipolls")+"</div>"+
@@ -92,7 +92,7 @@ function chiPollsHTML(){ var L = chiPolls();
     : chiEmpty("In diesem Chat gab es noch keine Abstimmung.")); }
 function chiRender(){ var el = $("chInfo"); if(!el || !CHI) return; chPlsStop();
   el.className = "chi"+(CHI.v==="info" ? " main" : "")+(el.classList.contains("on") ? " on" : "");
-  el.innerHTML = "<div class=\"chi-in\">"+(CHI.v==="shared" ? chiSharedHTML() : CHI.v==="look" ? chiLookHTML() : CHI.v==="trips" ? chiTripsHTML() : CHI.v==="polls" ? chiPollsHTML() : chiInfoHTML())+"</div>";
+  el.innerHTML = "<div class=\"chi-in\">"+(CHI.v==="shared" ? chiSharedHTML() : CHI.v==="star" ? chiStarHTML() : CHI.v==="look" ? chiLookHTML() : CHI.v==="trips" ? chiTripsHTML() : CHI.v==="polls" ? chiPollsHTML() : chiInfoHTML())+"</div>";
   fillPhotos(el); if(CHI.v==="shared" && CHI.tab==="pl") chiMap(); }
 function chiMap(){ var el = $("chiMap"), L = chPlsList(); if(!el || !window.maplibregl || !L.length) return;
   var b = new maplibregl.LngLatBounds(); L.forEach(function(x){ b.extend([x.pl.lo, x.pl.la]); });

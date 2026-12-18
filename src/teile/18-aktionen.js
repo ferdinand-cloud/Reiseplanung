@@ -507,6 +507,15 @@ document.addEventListener("click", function(e){
     case "chpollwho": chPollWho(t.getAttribute("data-k")); break;
     case "chalv": chAlView(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
     case "chaltxt": chTxtHinweis(); break;   // Nur-Text-Modus (Speicherkonzept, 08k)
+    case "chalort": if(chDraft && chDraft.al){ chDraft.ort = !chDraft.ort; renderChDraft(); } break;   // Ort am Foto mitsenden (08l, 18.12.2026)
+    case "chfvm": chFvMenu(t.getAttribute("data-v")); break;
+    case "chfvrx": closeJpMore(); var fvx = chFvCur(); if(fvx){ chReact(fvx.m.id, t.getAttribute("data-e")); chFvUpd(); } break;
+    case "chfvfwdto": chFvFwdTo(t.getAttribute("data-uid")); break;
+    case "chfvt": chFvTAkt(t.getAttribute("data-v")); break;
+    case "chfvtreise": chFvTReise(t.getAttribute("data-v")); break;
+    case "chfvtort": chFvTOrt(t.getAttribute("data-v")); break;
+    case "chistarx": var stc = CHI && CHI.cid, sto = {}; if(stc){ sto[t.getAttribute("data-k")] = window.firebase.firestore.FieldValue.delete(); cfgSet(stc, {star:sto}).catch(function(){ toast("Stern nicht entfernt", false); }); chiUpd(); if(CHI && CHI.v==="star"){ var stel = $("chInfo"), sts = stel ? stel.scrollTop : 0; chiRender(); if(stel) stel.scrollTop = sts; } } break;
+    case "chistar": chiGo("star"); break;
     case "chalx": if(chDraft && chDraft.al){ chDraft.al.splice(+t.getAttribute("data-i"), 1); if(!chDraft.al.length) chDraft = null; renderChDraft(); } break;
     case "chplaces": chPlsOpen(); break;
     case "chplsgo": var cpk = CHPL[t.getAttribute("data-k")]; closeCatPop(); chShowPl(cpk); break;

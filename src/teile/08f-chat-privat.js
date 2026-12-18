@@ -25,6 +25,7 @@ function cfgSet(cid, o, old){ var me = acct.user && acct.user.uid; if(!me || !fb
   var cur = Object.assign({}, CFG[cid] || {}), FV = window.firebase.firestore.FieldValue;
   Object.keys(o).forEach(function(k){ var v = o[k];
     if(k==="hide"){ cur.hide = Object.assign({}, cur.hide || {}, v); return; }
+    if(k==="star"){ var sv = Object.assign({}, cur.star || {}); Object.keys(v).forEach(function(id){ var x = v[id]; if(x && typeof x==="object" && x.isEqual && x.isEqual(FV.delete())) delete sv[id]; else sv[id] = x; }); cur.star = sv; return; }   // Stern (08l, 18.12.2026)
     if(v && typeof v==="object" && v.isEqual && v.isEqual(FV.delete())) delete cur[k]; else cur[k] = v; });
   CFG[cid] = cur;
   var pr; try { pr = cfgRef(cid).set(o, {merge:true}); } catch(e){ pr = Promise.reject(e); }
