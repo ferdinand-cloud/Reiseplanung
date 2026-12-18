@@ -4,7 +4,7 @@ import YovamoKern
 
 /// Alle Punkte der Reise als Kartenbilder auf der Grafikkarte – wie Web `mkSet` (Ebenen `mk`, `mk-lbl`, `mk-lbl-sel`):
 /// Stopps, Gemerktes, weitere Orte, Unterkünfte, Sammelkreise (`clPlan`) und weit draußen je Ziel ein Fotokreis (`farDraw`).
-/// Gebündelt wird bei jeder Zoom-/Drehungsänderung neu, beim Verschieben nicht (Web CLC). Ferdinand 18.12.2026.
+/// Gebündelt wird beim Zoomen erst bei deutlichem Maßstabssprung oder wenn die Karte ruht, mit Übergang (Zusammen-/Auseinanderfahren); beim Verschieben nie. Ferdinand 18.12.2026.
 @MainActor
 final class KartenPunkteEbene {
     enum Id {
@@ -43,6 +43,8 @@ final class KartenPunkteEbene {
     func anlegen(_ stil: MLNStyle) {
         bilder = [:]
         schluessel = ""
+        uebergangAus()
+        letzte = []
         let q = MLNShapeSource(identifier: Id.quelle, shape: nil, options: nil)
         stil.addSource(q)
         func ebene(_ id: String, art: [String]) -> MLNSymbolStyleLayer {
@@ -52,6 +54,8 @@ final class KartenPunkteEbene {
             l.symbolSortKey = NSExpression(forKeyPath: "z")
             l.iconRotationAlignment = NSExpression(forConstantValue: "viewport")
             l.iconPitchAlignment = NSExpression(forConstantValue: "viewport")
+            // Deckkraft je Bild (Übergang beim Umgruppieren)
+            l.iconOpacity = NSExpression(forKeyPath: "a")
             return l
         }
         // Beschriftungen weichen einander aus, die gewählte steht immer (Web mk-lbl / mk-lbl-sel)
@@ -79,35 +83,51 @@ final class KartenPunkteEbene {
         zeichnen(m, immer: true)
     }
 
-    /// Kamera bewegt: neu bündeln, wenn sich Maßstab oder Drehung geändert haben (Verschieben allein nicht)
-    func kamera(_ m: MLNMapView) {
-        zeichnen(m, immer: false)
+    /// Kamera bewegt: neu bündeln, wenn sich Maßstab oder Drehung geändert haben (Verschieben allein nicht).
+    /// Während der Finger zoomt (`ruhend` false) erst ab einem deutlichen Maßstabssprung, sonst wenn die Karte ruht –
+    /// so springen die Kreise nicht bei jedem Bild (Ferdinand 18.12.: „sehr hektisch“).
+    func kamera(_ m: MLNMapView, ruhend: Bool) {
+        zeichnen(m, immer: false, ruhend: ruhend)
     }
 
     // MARK: Zeichnen
 
-    private func zeichnen(_ m: MLNMapView, immer: Bool) {
+    private func zeichnen(_ m: MLNMapView, immer: Bool, ruhend: Bool = true) {
         guard let stil = m.style, let q = stil.source(withIdentifier: Id.quelle) as? MLNShapeSource, m.bounds.width > 10 else { return }
         let z = m.zoomLevel
-        let w = inhalt.buendeln && !inhalt.keinWeit && (inhalt.weltAn || z < KartenBuendel.weitZoom)
+        // Stufen mit Abstand an den Grenzen: knapp an einer Grenze springt nichts hin und her
+        let w = inhalt.buendeln && !inhalt.keinWeit && (inhalt.weltAn || KartenBuendel.weit(zoom: z, vorher: weit))
         let mpp = KartenBuendel.meterProPunkt(zoom: z, breite: m.centerCoordinate.latitude)
-        let stufe: KartenBuendel.Stufe = inhalt.buendeln ? KartenBuendel.stufe(meterProPunkt: mpp) : .nah
-        // Schlüssel: nah ohne Bündeln reicht die Stufe; sonst Zoom (auf 0,02) und Drehung (Web CLC)
-        let k = w || stufe != .nah
-            ? "\(w)|\(stufe.rawValue)|\((z * 50).rounded())|\(Int(m.direction.rounded()))|\(Int(m.camera.pitch.rounded()))"
-            : "\(w)|n|\(mpp < KartenBuendel.nahBis)"
-        guard immer || k != schluessel else { return }
+        let nahVorher: KartenBuendel.Stufe? = nahJetzt.map { $0 ? .nah : .stadtteile }
+        let nah = KartenBuendel.stufe(meterProPunkt: mpp, vorher: nahVorher) == .nah
+        let stufe: KartenBuendel.Stufe = inhalt.buendeln ? KartenBuendel.stufe(meterProPunkt: mpp, vorher: stufeJetzt) : .nah
+        let gebuendelt = w || stufe != .nah
+        let k = "\(w)|\(stufe.rawValue)|\(nah)"
+        if !immer {
+            if k == schluessel {
+                // nah ohne Bündeln: Bild hängt nicht vom Maßstab ab
+                guard gebuendelt else { return }
+                let faktor = max(mpp / planMpp, planMpp / mpp)
+                let gedreht = abs(m.direction - planRichtung) > 1 || abs(m.camera.pitch - planNeigung) > 1
+                if ruhend { guard faktor > 1.01 || gedreht else { return } }
+                else { guard faktor > KartenBuendel.neuBuendelnAb else { return } }
+            }
+        }
         schluessel = k
+        stufeJetzt = stufe; nahJetzt = nah
+        planMpp = mpp; planRichtung = m.direction; planNeigung = m.camera.pitch
         if w != weit { weit = w; weitGeaendert(w) }
         var f: [[String: Any]] = []
         gezeichnet = []
-        if w { weitDraussen(m, &f) } else { reisePunkte(m, stufe: stufe, nah: mpp < KartenBuendel.nahBis, &f) }
+        if w { weitDraussen(m, &f) } else { reisePunkte(m, stufe: stufe, nah: nah, &f) }
         for (name, bild) in neueBilder { stil.setImage(bild, forName: name) }
         neueBilder = [:]
-        q.shape = MapLibreKarte.Koordinator.form(f)
+        let alt = letzte
+        letzte = f
+        uebergang(alt: alt, neu: f, quelle: q)
         // alte Bilder freigeben (beim Zoomen entstehen laufend neue Sammelkreise; Web clImTrim)
         if bilder.count > 300 {
-            let genutzt = Set(f.compactMap { ($0["properties"] as? [String: Any])?["i"] as? String })
+            let genutzt = Set((f + alt).compactMap { ($0["properties"] as? [String: Any])?["i"] as? String })
             for n in bilder.keys where !genutzt.contains(n) {
                 bilder[n] = nil
                 stil.removeImage(forName: n)
@@ -116,6 +136,73 @@ final class KartenPunkteEbene {
     }
 
     private var neueBilder: [String: UIImage] = [:]
+    private var stufeJetzt: KartenBuendel.Stufe?
+    private var nahJetzt: Bool?
+    private var planMpp = 1.0, planRichtung = 0.0, planNeigung = 0.0
+
+    // MARK: Übergang (Zusammen-/Auseinanderfahren wie Apple Karten)
+
+    /// Zuletzt fertig gezeichnete Bilder (Ausgang des nächsten Übergangs)
+    private var letzte: [[String: Any]] = []
+    private var takt: CADisplayLink?
+    private var taktZiel: TaktZiel?
+
+    private func uebergangAus() {
+        takt?.invalidate(); takt = nil; taktZiel = nil
+    }
+
+    private static func eigenschaften(_ f: [String: Any]) -> [String: Any] { f["properties"] as? [String: Any] ?? [:] }
+
+    /// Merkmal je Bild: Punkte/Kreise mit ihren Orten, Namen ohne (blenden nur an Ort und Stelle)
+    private static func merkmal(_ f: [String: Any]) -> KartenBuendel.Merkmal? {
+        let p = eigenschaften(f)
+        guard let k = p["k"] as? String, let g = f["geometry"] as? [String: Any], let c = g["coordinates"] as? [Double], c.count == 2 else { return nil }
+        let ids = (p["ids"] as? String).map { $0.split(separator: ",").map(String.init) } ?? (p["t"] as? String == "m" ? [(p["id"] as? String) ?? k] : [])
+        return .init(schluessel: k, ids: ids, breite: c[1], laenge: c[0])
+    }
+
+    private func uebergang(alt: [[String: Any]], neu: [[String: Any]], quelle q: MLNShapeSource) {
+        uebergangAus()
+        guard Self.effekte, !alt.isEmpty, !neu.isEmpty else { q.shape = MapLibreKarte.Koordinator.form(neu); return }
+        var nachSchluessel: [String: [String: Any]] = [:]
+        for f in alt { if let k = Self.eigenschaften(f)["k"] as? String { nachSchluessel["a|" + k] = f } }
+        for f in neu { if let k = Self.eigenschaften(f)["k"] as? String { nachSchluessel["n|" + k] = f } }
+        let bewegt = KartenBuendel.uebergang(alt: alt.compactMap(Self.merkmal), neu: neu.compactMap(Self.merkmal))
+        // Nichts bewegt sich oder blendet → sofort fertig
+        guard bewegt.contains(where: { $0.deckVon != $0.deckNach || $0.von != $0.nach }) else { q.shape = MapLibreKarte.Koordinator.form(neu); return }
+        // Bilder ohne Schlüssel kommen direkt aus `neu`; die bewegten werden je Bild neu gesetzt
+        let fest = neu.filter { Self.eigenschaften($0)["k"] == nil }
+        // Gehende unter die Kommenden
+        let reihe = bewegt.filter { !$0.neu } + bewegt.filter(\.neu)
+        let start = CACurrentMediaTime(), dauer = KartenBuendel.uebergangDauer
+        func bild(_ e: Double) -> [[String: Any]] {
+            var out = fest
+            for b in reihe {
+                guard var f = nachSchluessel[(b.neu ? "n|" : "a|") + b.schluessel] else { continue }
+                var p = Self.eigenschaften(f)
+                p["a"] = b.deckVon + (b.deckNach - b.deckVon) * e
+                f["properties"] = p
+                let la = b.von.breite + (b.nach.breite - b.von.breite) * e, lo = b.von.laenge + (b.nach.laenge - b.von.laenge) * e
+                f["geometry"] = ["type": "Point", "coordinates": [lo, la]]
+                out.append(f)
+            }
+            return out
+        }
+        q.shape = MapLibreKarte.Koordinator.form(bild(0))
+        let ziel = TaktZiel { [weak self, weak q] in
+            guard let self, let q else { return }
+            let t = min(1, (CACurrentMediaTime() - start) / dauer)
+            if t >= 1 {
+                self.uebergangAus()
+                q.shape = MapLibreKarte.Koordinator.form(neu)
+            } else {
+                q.shape = MapLibreKarte.Koordinator.form(bild(KartenBuendel.sanft(t)))
+            }
+        }
+        let l = CADisplayLink(target: ziel, selector: #selector(TaktZiel.tick))
+        l.add(to: .main, forMode: .common)
+        takt = l; taktZiel = ziel
+    }
 
     /// Bild einmal je Name erzeugen und im Stil ablegen
     private func bild(_ name: String, _ machen: () -> UIImage) -> String {
@@ -128,8 +215,10 @@ final class KartenPunkteEbene {
     }
 
     private func punkt(_ f: inout [[String: Any]], _ l: KartenInhalt.Koord, bild: String, z: Int, art: String, id: String, extra: [String: Any] = [:]) {
-        var p: [String: Any] = ["t": "m", "i": bild, "z": z, "art": art, "id": id]
+        var p: [String: Any] = ["t": "m", "i": bild, "z": z, "art": art, "id": id, "a": 1.0]
         for (k, v) in extra { p[k] = v }
+        // Schlüssel für den Übergang: gleicher Ort/gleicher Kreis = dasselbe Bild
+        if p["k"] == nil { p["k"] = art + ":" + ((p["ids"] as? String).map { $0.split(separator: ",").sorted().joined(separator: ",") } ?? id) }
         f.append(["type": "Feature", "geometry": ["type": "Point", "coordinates": [l.laenge, l.breite]], "properties": p])
         gezeichnet.append((CLLocationCoordinate2D(latitude: l.breite, longitude: l.laenge), bild))
     }
@@ -139,7 +228,8 @@ final class KartenPunkteEbene {
         guard !text.isEmpty else { return }
         let n = bild("lbl|\(kraeftig ? 1 : 0)|\(text)") { KartenBilder.beschriftung(text, kraeftig: kraeftig) }
         f.append(["type": "Feature", "geometry": ["type": "Point", "coordinates": [l.laenge, l.breite]],
-                  "properties": ["t": pri >= 9 ? "ls" : "l", "i": n, "z": 100 - pri, "o": [dx - 1, dy]]])
+                  "properties": ["t": pri >= 9 ? "ls" : "l", "i": n, "z": 100 - pri, "o": [dx - 1, dy], "a": 1.0,
+                                 "k": "l:\(pri >= 9 ? 1 : 0):\(text):\(l.breite),\(l.laenge)"]])
     }
 
     /// Foto laden (Vorschau aus dem Zwischenspeicher sofort, sonst im Hintergrund; danach Bilder mit diesem Foto neu)
@@ -303,4 +393,11 @@ final class KartenPunkteEbene {
             return f.attribute(forKey: "id") as? String
         }
     }
+}
+
+/// Ziel des Bildtakts (CADisplayLink hält sein Ziel fest → eigenes kleines Objekt statt der Ebene)
+private final class TaktZiel: NSObject {
+    let schritt: () -> Void
+    init(_ schritt: @escaping () -> Void) { self.schritt = schritt }
+    @objc func tick() { schritt() }
 }

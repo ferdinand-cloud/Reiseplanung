@@ -117,4 +117,42 @@ struct KartenBuendelTests {
         #expect(KartenBuendel.feder(1) == 1 && KartenBuendel.feder(0) == 0)
         #expect(abs(KartenBuendel.sanft(KartenBuendel.sanftUmkehr(0.3)) - 0.3) < 1e-4)
     }
+
+    @Test func stufeWechseltErstMitAbstand() {
+        // knapp über der Grenze 3,6 bleibt nah, deutlich darüber wechselt
+        #expect(KartenBuendel.stufe(meterProPunkt: 3.8, vorher: .nah) == .nah)
+        #expect(KartenBuendel.stufe(meterProPunkt: 4.2, vorher: .nah) == .stadtteile)
+        #expect(KartenBuendel.stufe(meterProPunkt: 3.4, vorher: .stadtteile) == .stadtteile)
+        #expect(KartenBuendel.stufe(meterProPunkt: 3.1, vorher: .stadtteile) == .nah)
+        #expect(KartenBuendel.stufe(meterProPunkt: 15, vorher: nil) == .stadt)
+        #expect(KartenBuendel.weit(zoom: 9.05, vorher: true) && !KartenBuendel.weit(zoom: 8.95, vorher: false))
+        #expect(!KartenBuendel.weit(zoom: 9.2, vorher: true) && KartenBuendel.weit(zoom: 8.8, vorher: false))
+    }
+
+    @Test func uebergangFaehrtZusammenUndAuseinander() {
+        let a = KartenBuendel.Merkmal(schluessel: "a", ids: ["a"], breite: 0, laenge: 0)
+        let b = KartenBuendel.Merkmal(schluessel: "b", ids: ["b"], breite: 0, laenge: 2)
+        let c = KartenBuendel.Merkmal(schluessel: "c", ids: ["c"], breite: 5, laenge: 5)
+        let k = KartenBuendel.Merkmal(schluessel: "k:a,b", ids: ["a", "b"], breite: 0, laenge: 1)
+        // Zusammenfahren: a und b fahren in den Kreis und blenden aus, der Kreis blendet an Ort und Stelle ein, c bleibt
+        let z = KartenBuendel.uebergang(alt: [a, b, c], neu: [k, c])
+        let kz = z.first { $0.schluessel == "k:a,b" }!
+        #expect(kz.neu && kz.deckVon == 0 && kz.von == (0, 1))
+        let az = z.first { $0.schluessel == "a" }!
+        #expect(!az.neu && az.nach == (0, 1) && az.deckNach == 0)
+        let cz = z.first { $0.schluessel == "c" }!
+        #expect(cz.deckVon == 1 && cz.deckNach == 1)
+        // Auseinanderfahren: a und b kommen aus dem Kreis, der Kreis blendet aus
+        let t = KartenBuendel.uebergang(alt: [k, c], neu: [a, b, c])
+        let at = t.first { $0.schluessel == "a" }!
+        #expect(at.von == (0, 1) && at.nach == (0, 0) && at.deckVon == 0)
+        let kt = t.first { $0.schluessel == "k:a,b" }!
+        #expect(!kt.neu && kt.nach == (0, 1) && kt.deckNach == 0)
+        // Kreis teilt sich nur halb: a einzeln, b bleibt mit d zusammen → neuer Kreis kommt aus dem alten
+        let d = KartenBuendel.Merkmal(schluessel: "d", ids: ["d"], breite: 0, laenge: 3)
+        let k3 = KartenBuendel.Merkmal(schluessel: "k:a,b,d", ids: ["a", "b", "d"], breite: 0, laenge: 1.5)
+        let kbd = KartenBuendel.Merkmal(schluessel: "k:b,d", ids: ["b", "d"], breite: 0, laenge: 2.5)
+        let h = KartenBuendel.uebergang(alt: [k3], neu: [a, kbd])
+        #expect(h.first { $0.schluessel == "k:b,d" }!.von == (0, 1.5))
+    }
 }
