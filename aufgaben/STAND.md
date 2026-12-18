@@ -85,11 +85,12 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-Karte an Web-App angleichen](zu-testen/2026-12-18-iphone-karte-angleichen.md) – iPhone-App – Reise wählen (Kamera fliegt hin, Route zeichnet sich, Punkte ploppen), raus- und reinzoomen (Sammelkreise mit Tagesring/Foto, weit draußen Fotokreis je Ziel, Tipp zoomt bzw. Liste) · iPhone-App main nach Sammellauf
 - [Mitteilung antippen öffnet Inhalt](zu-testen/2026-12-18-mitteilung-antippen-oeffnet-inhalt.md) – In den Mitteilungen „… gefällt deine Story“ antippen → Story öffnet; Markierung → das Foto; neuer Freund → Profil; Push-Mitteilung (Story-Herz, Markierung, Ankündigung, Tipp, Foto-Kommentar) antippen → Inhalt statt Mitteilungsliste (Push erst nach Freigabe der Functions-Action) · v1149; iPhone-App: Zeile und Hinweis oben öffnen Story/Foto (Zweig iphone/mitteilungen, kommt per Sammellauf)
 
-## In Arbeit (3)
+## In Arbeit (4)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
+- [Zoomen auf der iPhone-Karte flüssiger](in-arbeit/2026-12-18-karte-zoomen-fluessig.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFHttjnu1pd44Djkt3zV1YpC)
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
