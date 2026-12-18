@@ -263,6 +263,8 @@ final class MitteilungenModell {
     var hinweis: Mitteilung?
     /// Zähler: Hinweis angetippt (Web frToast „Ansehen“ → ntgo) – Hauptseiten wechseln ins Profil, das Profil öffnet die Mitteilungen
     var oeffnen = 0
+    /// Mitteilung, deren Inhalt die Mitteilungen-Seite gleich öffnen soll (Hinweis angetippt, Ferdinand 18.12.2026 „öffnet den Inhalt“)
+    var zuOeffnen: String?
     @ObservationIgnored private var startZeit: Double = Date().timeIntervalSince1970 * 1000
 
     #if DEBUG
@@ -329,7 +331,7 @@ extension View {
 }
 
 /// Glas-Kapsel oben bei neuer Mitteilung (Web frToast): Profilbild + Text, verschwindet nach 4 s, Wischen nach oben schließt,
-/// Tipp öffnet die Mitteilungen im Profil (Web „Ansehen“)
+/// Tipp öffnet die Mitteilungen im Profil und darüber gleich den Inhalt der Mitteilung (Web „Ansehen“ → ntOpen, 18.12.2026)
 struct MitteilungHinweis: View {
     private var modell: MitteilungenModell { MitteilungenModell.shared }
 
@@ -347,7 +349,7 @@ struct MitteilungHinweis: View {
                 .glassEffect(.regular.interactive(), in: Capsule())
                 .padding(.horizontal, 16)
                 // Tipp = ansehen (Web frToast „Ansehen“), nach oben wischen = nur schließen
-                .onTapGesture { modell.oeffnen += 1; schliessen() }
+                .onTapGesture { modell.zuOeffnen = m.id; modell.oeffnen += 1; schliessen() }
                 .gesture(DragGesture(minimumDistance: 8).onEnded { if $0.translation.height < -10 { schliessen() } })
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .task(id: m.id) {
@@ -397,6 +399,10 @@ struct MitteilungenSeite: View {
     @State private var fotoZiel: MitteilungOrt?
     /// Anfrage zum Mitverfolgen annehmen/ablehnen (Planer/MitverfolgenSeite, 16.12.2026 wie Web vlyes/vlno)
     @State private var anfrageZiel: AnfrageZiel?
+    /// Story (Herz an eigener Story) bzw. Foto/Story mit dir (Markierung) direkt ansehen (Web stOpen/tgView, 18.12.2026)
+    @State private var ansehen: StoryOeffnen?
+    /// Profil der Person, wenn der Hinweis oben angetippt wurde (Zeilen nutzen NavigationLink)
+    @State private var profilZiel: ProfilZiel?
 
     var body: some View {
         List {
@@ -498,6 +504,11 @@ struct MitteilungenSeite: View {
             MitteilungOrtAnsicht(ziel: z, uid: uid, beobachter: koepfe.first { $0.id == z.reise }?.istBeobachter(uid) ?? false)
         }
         .sheet(item: $anfrageZiel) { z in MitverfolgenAnfrageBlatt(anfrageId: z.id, reiseName: "") }
+        .fullScreenCover(item: $ansehen) { o in StoryAnsicht(stapel: o.stapel, aktuell: o.start) }
+        .navigationDestination(item: $profilZiel) { z in FremdesProfil(uid: z.uid, ich: uid) }
+        // Hinweis oben angetippt: Inhalt dieser Mitteilung über den Mitteilungen öffnen (Schließen führt hierher zurück)
+        .task { hinweisOeffnen() }
+        .onChange(of: modell.oeffnen) { hinweisOeffnen() }
         .ankuendigungOeffnen($ankuendigung)
         .untenMeldung($meldung)   // gemeinsame Meldung mit Rückgängig (Gestaltung/UntenMeldung, 01 Nr. 4)
         .onDisappear { modell.rueckgaengigVerwerfen() }
@@ -550,39 +561,73 @@ struct MitteilungenSeite: View {
             }
         }
         .contentShape(Rectangle())
-        if m.art == .plan || m.art == .tip, let k = m.schluessel, !k.isEmpty {
-            // Teilen-Thread: Ankündigung → „Tipp schicken“, Tipp → Tipps-Eingang
-            Button {
-                modell.gelesen(m.id, true)
-                ankuendigung = m.art == .plan ? .ansehen(k) : .tipps(k)
-            } label: { inhalt }
-            .buttonStyle(.plain)
-        } else if m.art == .vreq, m.id.hasPrefix("vreq:") {
-            Button {
-                modell.gelesen(m.id, true)
-                anfrageZiel = AnfrageZiel(id: String(m.id.dropFirst(5)))
-            } label: { inhalt }
-            .buttonStyle(.plain)
-        } else if [.friend, .join, .vreq, .tag, .plan, .tip].contains(m.art) && !m.von.isEmpty {
+        if Self.zumProfil(m) {
             NavigationLink(value: ProfilZiel(uid: m.von)) { inhalt }
                 .simultaneousGesture(TapGesture().onEnded { modell.gelesen(m.id, true) })
+        } else {
+            Button { antippen(m) } label: { inhalt }
+                .buttonStyle(.plain)
+        }
+    }
+
+    /// Freund/Mitreisende/Einladung ohne Reise öffnen das Profil der Person (Zeile = NavigationLink)
+    private static func zumProfil(_ m: Mitteilung) -> Bool {
+        [.friend, .join, .vreq].contains(m.art) && !m.von.isEmpty && !(m.art == .vreq && m.id.hasPrefix("vreq:"))
+    }
+
+    /// Tipp auf eine Mitteilung öffnet ihren Inhalt (wie Web ntOpen, Ferdinand 18.12.2026): Story, Foto/Story mit dir,
+    /// Ankündigung/Tipps, Anfrage zum Mitverfolgen, Ort bzw. Foto eines Kommentars/Herzens, sonst Reise oder Profil
+    private func antippen(_ m: Mitteilung) {
+        modell.gelesen(m.id, true)
+        if m.art == .like, m.reise == nil, let sid = m.schluessel, !sid.isEmpty {
+            Task { await eigeneStory(sid) }
+        } else if m.art == .tag, let k = m.schluessel, !k.isEmpty {
+            if let x = MarkierenModell.shared.meine.first(where: { $0.id == k }) {
+                ansehen = MitMirRaster.story(x)
+            } else if MarkierenModell.shared.geladen {
+                meldung = UntenMeldung("Das Foto ist nicht mehr verfügbar.", symbol: "photo")
+            } else {
+                MarkierenModell.shared.starten(ich: uid)
+                Task {
+                    for _ in 0..<20 where !MarkierenModell.shared.geladen { try? await Task.sleep(for: .milliseconds(250)) }
+                    if let x = MarkierenModell.shared.meine.first(where: { $0.id == k }) { ansehen = MitMirRaster.story(x) }
+                    else { meldung = UntenMeldung("Das Foto ist nicht mehr verfügbar.", symbol: "photo") }
+                }
+            }
+        } else if m.art == .plan || m.art == .tip, let k = m.schluessel, !k.isEmpty {
+            // Teilen-Thread: Ankündigung → „Tipp schicken“, Tipp → Tipps-Eingang
+            ankuendigung = m.art == .plan ? .ansehen(k) : .tipps(k)
+        } else if m.art == .vreq, m.id.hasPrefix("vreq:") {
+            anfrageZiel = AnfrageZiel(id: String(m.id.dropFirst(5)))
         } else if [.comment, .like, .mention, .reply].contains(m.art), let r = m.reise, let o = m.ort, !o.isEmpty {
             // wie ntOpen: Ort-Karte bzw. Foto über den Mitteilungen öffnen
-            Button {
-                modell.gelesen(m.id, true)
-                let z = MitteilungOrt(reise: r, ort: o, foto: m.foto)
-                if m.foto?.isEmpty == false { fotoZiel = z } else { ortZiel = z }
-            } label: { inhalt }
-            .buttonStyle(.plain)
+            let z = MitteilungOrt(reise: r, ort: o, foto: m.foto)
+            if m.foto?.isEmpty == false { fotoZiel = z } else { ortZiel = z }
+        } else if Self.zumProfil(m) {
+            profilZiel = ProfilZiel(uid: m.von)
         } else if let r = m.reise, let oeffnen = reiseOeffnen {
-            Button {
-                modell.gelesen(m.id, true)
-                oeffnen(r)
-            } label: { inhalt }
-            .buttonStyle(.plain)
-        } else {
-            inhalt.onTapGesture { modell.gelesen(m.id, true) }
+            oeffnen(r)
+        } else if !m.von.isEmpty, m.art != .like {
+            profilZiel = ProfilZiel(uid: m.von)
         }
+    }
+
+    /// Herz an eigener Story: die Story öffnen, solange es sie gibt (auch abgelaufen, wie das Story-Archiv)
+    private func eigeneStory(_ sid: String) async {
+        let d = try? await Firestore.firestore().collection("stories").document(uid).collection("items").document(sid).getDocument()
+        guard let v = d?.data() else {
+            meldung = UntenMeldung("Diese Story ist nicht mehr da", symbol: "circle.dashed")
+            return
+        }
+        let x = StoryEintrag(id: sid, von: uid, felder: v)
+        ansehen = StoryOeffnen(stapel: [StoryStapel(id: x.id, person: uid, bilder: [x.bild])], start: x.id)
+    }
+
+    /// Hinweis oben angetippt: gemerkte Mitteilung einmal öffnen
+    private func hinweisOeffnen() {
+        guard let id = modell.zuOeffnen else { return }
+        modell.zuOeffnen = nil
+        if let m = modell.liste.items.first(where: { $0.id == id }) { antippen(m) }
     }
 }
 
