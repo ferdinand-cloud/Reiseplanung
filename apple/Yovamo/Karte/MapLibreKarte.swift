@@ -791,13 +791,13 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
         eltern?.steuerung.nachholen()
     }
 
-    /// Während Zoomen/Drehen neu bündeln (Web: drawOverlay je Bild, Ergebnis beim Verschieben wiederverwendet)
+    /// Während Zoomen/Drehen nur bei deutlichem Maßstabssprung neu bündeln, sonst wenn die Karte ruht (mit Übergang)
     func mapViewRegionIsChanging(_ mapView: MLNMapView) {
-        punkte.kamera(mapView)
+        punkte.kamera(mapView, ruhend: false)
     }
 
     func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
-        punkte.kamera(mapView)
+        punkte.kamera(mapView, ruhend: true)
         linienAbgleichen(mapView)
         // Kompass auch bei nur geneigter Karte zeigen (Web: gedreht ODER gekippt)
         let gekippt: MLNOrnamentVisibility = mapView.camera.pitch > 1 ? .visible : .adaptive

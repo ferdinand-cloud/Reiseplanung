@@ -13,6 +13,8 @@ struct OrtBlatt: View {
     @Environment(\.dismiss) private var schliessen
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.ansichtStift) private var ansichtStift
+    /// liegt die Ortskarte schon in einem `.bereich()` (Karte: `OrtSeiten`), gelten dessen Höhen
+    @Environment(\.bereichStufe) private var umgebendeStufe
     @State private var meldung: String?
     @State private var teilen = false
 
@@ -61,8 +63,15 @@ struct OrtBlatt: View {
                 }
         }
         .speicherMeldung($meldung)
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
+        .modifier(EigeneHoehen(aktiv: umgebendeStufe == nil))
+    }
+}
+
+/// Allein geöffnet (Tagesplan, Rückblick, Mitteilungen …) ist die Ortskarte selbst ein Bereich mit zwei Höhen
+private struct EigeneHoehen: ViewModifier {
+    let aktiv: Bool
+    func body(content: Content) -> some View {
+        if aktiv { content.bereich() } else { content }
     }
 }
 
@@ -137,6 +146,8 @@ struct OrtInhalt: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 20)
         }
+        // Ferdinand 18.12.2026: klein/halbhoch scrollt nichts, Wischen nach oben öffnet die große Ansicht (wie Apple Karten)
+        .scrolltErstHoch()
         .navigationTitle(ort.name)
         .navigationBarTitleDisplayMode(.inline)
         .speicherMeldung($meldung)
@@ -362,7 +373,32 @@ struct OrtInhalt: View {
 
     // MARK: Aktionen
 
-    private var aktionen: some View {
+    /// Ferdinand 18.12.2026: steht nur „Route“ in der Leiste (Ansicht, Beobachter, Hotel), war sie eine fast leere graue
+    /// Fläche mit kleinem Symbol in der Mitte, kaum vom Grund zu unterscheiden → dann blaue Hauptaktion volle Breite
+    @ViewBuilder private var aktionen: some View {
+        if !(bearbeiter != nil && echterOrt), let k = koordinate {
+            Button { routeZeigen(k) } label: {
+                Label("Route", systemImage: "location.fill")
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 30)
+            }
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .tint(Farbe.akzent)
+            .accessibilityLabel("Route")
+        } else {
+            aktionsLeiste
+        }
+    }
+
+    private func routeZeigen(_ k: CLLocationCoordinate2D) {
+        // eigene Navigation (Ferdinand 14.12.2026): Vorschau auf der Karte, Apple Karten dort unter „In Apple Karten öffnen“
+        NavigationModell.shared.vorschau(.init(id: ort.id, name: ort.name, lage: Lage(breite: k.latitude, laenge: k.longitude), ortId: ort.id))
+    }
+
+    private var aktionsLeiste: some View {
         let ich = modell?.ich ?? ""
         let stufe = aktuell.bewertung(ort.id, von: ich, besitzer: modell?.personen.besitzer ?? "")
         let eingeplant = ortTag != nil
@@ -388,10 +424,7 @@ struct OrtInhalt: View {
                 trenner
             }
             if let k = koordinate {
-                aktion("Route", "location") {
-                    // eigene Navigation (Ferdinand 14.12.2026): Vorschau auf der Karte, Apple Karten dort unter „In Apple Karten öffnen“
-                    NavigationModell.shared.vorschau(.init(id: ort.id, name: ort.name, lage: Lage(breite: k.latitude, laenge: k.longitude), ortId: ort.id))
-                }
+                aktion("Route", "location") { routeZeigen(k) }
                 if bearbeiter != nil && echterOrt { trenner }
             }
             if bearbeiter != nil && echterOrt {

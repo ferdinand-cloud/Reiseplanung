@@ -336,4 +336,82 @@ public enum KartenBuendel {
         let ende = max(d, (t.last?.t ?? -380) + 380) + 30
         return (d, zeiten, ende)
     }
+
+    // MARK: Ruhiges Zoomen (Ferdinand 18.12.: „sehr hektisch“)
+
+    /// Abstand an den Stufengrenzen: erst wechseln, wenn der Maßstab die Grenze um 12 % überschritten hat (kein Hin- und Herspringen)
+    public static let stufenAbstand = 0.12
+    /// Weit draußen erst unter Zoom 8,85 an und ab 9,15 wieder aus
+    public static let weitAbstand = 0.15
+    /// Beim Zoomen mit dem Finger erst neu bündeln, wenn sich der Maßstab seit dem letzten Mal um diesen Faktor geändert hat; in Ruhe immer
+    public static let neuBuendelnAb = 1.35
+    /// Dauer des Zusammen- und Auseinanderfahrens (s)
+    public static let uebergangDauer = 0.32
+
+    /// Stufe mit Abstand zur Grenze (`vorher` = bisherige Stufe)
+    public static func stufe(meterProPunkt m: Double, vorher: Stufe?) -> Stufe {
+        let neu = stufe(meterProPunkt: m)
+        guard let v = vorher, v != neu else { return neu }
+        let a = 1 + stufenAbstand
+        return stufe(meterProPunkt: m * a) == v || stufe(meterProPunkt: m / a) == v ? v : neu
+    }
+
+    /// Weit draußen (Fotokreis je Ziel) mit Abstand zur Grenze
+    public static func weit(zoom z: Double, vorher: Bool) -> Bool {
+        vorher ? z < weitZoom + weitAbstand : z < weitZoom - weitAbstand
+    }
+
+    /// Ein gezeichnetes Kartenbild für den Übergang: `schluessel` bleibt gleich, solange es dasselbe zeigt; `ids` = enthaltene Orte
+    public struct Merkmal: Sendable, Equatable {
+        public let schluessel: String
+        public let ids: [String]
+        public let breite: Double
+        public let laenge: Double
+        public init(schluessel: String, ids: [String], breite: Double, laenge: Double) {
+            self.schluessel = schluessel; self.ids = ids; self.breite = breite; self.laenge = laenge
+        }
+    }
+
+    /// Bewegung eines Kartenbilds im Übergang: von → nach, Deckkraft von → nach
+    public struct Bewegung: Sendable, Equatable {
+        public let schluessel: String
+        public let neu: Bool
+        public let von: (breite: Double, laenge: Double)
+        public let nach: (breite: Double, laenge: Double)
+        public let deckVon: Double
+        public let deckNach: Double
+        public static func == (a: Bewegung, b: Bewegung) -> Bool {
+            a.schluessel == b.schluessel && a.neu == b.neu && a.von == b.von && a.nach == b.nach && a.deckVon == b.deckVon && a.deckNach == b.deckNach
+        }
+    }
+
+    /// Übergang zwischen zwei Bündelungen (wie Apple Karten): Orte, die in einen Sammelkreis gehen, fahren in ihn hinein und blenden aus,
+    /// der Kreis blendet ein; beim Aufteilen fahren die Teile aus dem alten Kreis heraus. Unverändertes bleibt stehen.
+    public static func uebergang(alt: [Merkmal], neu: [Merkmal]) -> [Bewegung] {
+        var altVon: [String: Merkmal] = [:], neuVon: [String: Merkmal] = [:]
+        for a in alt { for id in a.ids { altVon[id] = a } }
+        for n in neu { for id in n.ids { neuVon[id] = n } }
+        let altS = Set(alt.map(\.schluessel)), neuS = Set(neu.map(\.schluessel))
+        /// Das eine Kartenbild, in dem alle `ids` liegen (sonst nil)
+        func gemeinsam(_ ids: [String], _ von: [String: Merkmal]) -> Merkmal? {
+            guard let f = ids.first, let m = von[f] else { return nil }
+            return ids.allSatisfy { von[$0]?.schluessel == m.schluessel } ? m : nil
+        }
+        var out: [Bewegung] = []
+        for n in neu {
+            let ziel = (n.breite, n.laenge)
+            if altS.contains(n.schluessel) {
+                let a = alt.first { $0.schluessel == n.schluessel }!
+                out.append(.init(schluessel: n.schluessel, neu: true, von: (a.breite, a.laenge), nach: ziel, deckVon: 1, deckNach: 1))
+            } else {
+                let s = gemeinsam(n.ids, altVon)
+                out.append(.init(schluessel: n.schluessel, neu: true, von: s.map { ($0.breite, $0.laenge) } ?? ziel, nach: ziel, deckVon: 0, deckNach: 1))
+            }
+        }
+        for a in alt where !neuS.contains(a.schluessel) {
+            let z = gemeinsam(a.ids, neuVon)
+            out.append(.init(schluessel: a.schluessel, neu: false, von: (a.breite, a.laenge), nach: z.map { ($0.breite, $0.laenge) } ?? (a.breite, a.laenge), deckVon: 1, deckNach: 0))
+        }
+        return out
+    }
 }
