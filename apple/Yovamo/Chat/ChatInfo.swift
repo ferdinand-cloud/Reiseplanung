@@ -29,7 +29,7 @@ struct ChatInfo: View {
     @Environment(\.reiseAufKarte) private var aufKarte
     /// Alle Unterseiten als Ziel statt Ansichts-Link (NavigationLink { … }): im Chat-Stapel mit Pfad poppt SwiftUI sonst
     /// beim nächsten Wert-Push (z. B. Profil) alle Ansichts-Ziele und schiebt neu (Apple „Understanding the navigation stack“, 16.12.2026)
-    private enum KopfZiel: Hashable { case suchen, orte, profil(String), geteilt(ChatGeteiltSeite.Reiter), design, reisen, umfragen, reise(ReiseKopf, ReiseWeg?) }
+    private enum KopfZiel: Hashable { case suchen, orte, profil(String), geteilt(ChatGeteiltSeite.Reiter), markiert, design, reisen, umfragen, reise(ReiseKopf, ReiseWeg?) }
     @FocusState private var nameFokus: Bool
     private var sicherheit: Sicherheit { .shared }
     private var freunde: FreundeModell { .shared }
