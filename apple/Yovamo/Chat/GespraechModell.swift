@@ -278,6 +278,10 @@ final class GespraechModell {
         guard FirebaseStart.an else { return }
         let neu = ChatSenden.reaktion(alt: m.reaktionen[ich], neu: emoji)
         msgs.document(m.id).updateData(["rx.\(ich)": neu])
+        // Hinweis für die Person, deren Nachricht es ist (wie Web chEvSend): ev im Chat-Dokument, das alle Geräte beobachten
+        if let ev = ChatEreignis.reaktion(auf: m, emoji: neu, ich: ich, at: ChatLogik.jetztMs()) {
+            chatRef.updateData(["ev": ev])
+        }
     }
 
     /// „Tippt …“: höchstens alle 4 s `typ.{uid}` = jetzt, leer = 0 (`chTypPing`/`chTypStop`)
