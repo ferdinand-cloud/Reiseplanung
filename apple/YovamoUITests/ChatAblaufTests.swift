@@ -451,7 +451,10 @@ final class ChatAblaufTests: XCTestCase {
         // Zeile = Foto (240 × 320) + Bildunterschrift in einer Blase: nicht höher als Foto + eine Textzeile + Ränder
         XCTAssertLessThan(f.frame.height, 320 + 80, "Zwischen Foto und Text ist zu viel Platz")
         XCTAssertGreaterThanOrEqual(f.frame.height, 300, "Hochkant-Foto ist nicht hoch genug (quadratisch?)")
-        XCTAssertGreaterThan(f.frame.height / max(1, f.frame.width), 1.2, "Hochkant-Foto ist nicht hochkant")
+        // Seitenverhältnis am Foto-Knopf selbst messen: die Zeile trägt dieselbe Kennung, ist aber fast bildschirmbreit (Mac-Prüflauf 18.12.)
+        let foto = app.buttons.matching(NSPredicate(format: "identifier == 'album-f_hoch' AND label == 'Foto 1 von 1 ansehen'")).firstMatch
+        XCTAssertTrue(foto.exists, "Foto-Knopf fehlt")
+        XCTAssertGreaterThan(foto.frame.height / max(1, foto.frame.width), 1.2, "Hochkant-Foto ist nicht hochkant")
     }
 
     /// Foto gedrückt halten → Halten-Ebene; daneben tippen schließt sie, das Foto darf danach NICHT aufgehen
