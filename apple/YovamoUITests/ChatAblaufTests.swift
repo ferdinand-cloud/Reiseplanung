@@ -433,7 +433,8 @@ final class ChatAblaufTests: XCTestCase {
     /// Verlauf in Zeitüberschreitungen („Timed out while evaluating UI query“, Sammellauf 17.12.2026)
     @MainActor private var fotoZeile: XCUIElement {
         // seit 18.12. stehen zwei Fotos im Vorschau-Chat: gezielt das Hochkant-Foto (Kennung album-f_hoch)
-        let k = app.buttons["album-f_hoch"]
+        // Kennung steht an Zelle und Knopf (SwiftUI reicht sie weiter) → firstMatch, sonst „Multiple matching elements“ (Sammellauf 18.12.)
+        let k = app.buttons.matching(identifier: "album-f_hoch").firstMatch
         if k.waitForExistence(timeout: 5) { return k }
         let p = NSPredicate(format: "label BEGINSWITH 'Foto 1 von 1'")
         let knopf = app.buttons.matching(p).firstMatch
