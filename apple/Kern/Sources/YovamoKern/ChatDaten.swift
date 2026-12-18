@@ -90,6 +90,8 @@ public struct Chat: Identifiable, Sendable, Hashable {
     public let altEinstellung: ChatEinstellung
     /// Chat-Anfrage (`rq`, Regeln 23, Ferdinand 16.12.2026): Externe schreiben zu einer Reiseankündigung
     public let anfrage: ChatAnfrage?
+    /// Letzte Reaktion/Stimme auf eine Nachricht (`ev`, 18.12.2026) – für den Hinweis an die Verfasserin
+    public let ereignis: ChatEreignis?
 
     public init(id: String, felder d: [String: Any], ich: String) {
         self.id = id
@@ -121,6 +123,7 @@ public struct Chat: Identifiable, Sendable, Hashable {
         if let l = ChatFeld.karte(d["look"])[ich] { alt.aussehen = ChatAussehen(felder: l) }
         altEinstellung = alt
         anfrage = ChatAnfrage(d["rq"], ich: ich)
+        ereignis = ChatEreignis(d["ev"])
     }
 
     /// Anfrage an mich (`anRq`): steht unter „Anfragen“ statt in der Liste, bis ich annehme oder antworte
