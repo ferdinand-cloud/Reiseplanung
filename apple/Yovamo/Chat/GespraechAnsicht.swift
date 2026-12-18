@@ -33,6 +33,11 @@ struct GespraechAnsicht: View {
     @State private var neuGesetzt = false
     @State private var position = ScrollPosition(idType: String.self)
     @State private var galerie: GalerieWahl?
+    /// Fotoansicht wie WhatsApp (alle Fotos des Chats, Leisten ein/aus, Teilen-Bereich; 18.12.2026)
+    @State private var fotoAnsicht: FotoAnsichtWahl?
+    /// „Alle Medien“ aus der Fotoansicht: Geteilt › Fotos
+    @State private var alleMedien = false
+    @Environment(\.ortAufKarte) private var ortAufKarte
     @State private var pdf: ChatDokument?
     @State private var info: ChatNachricht?
     @State private var ort: GeteilterOrt?
@@ -49,6 +54,11 @@ struct GespraechAnsicht: View {
     @State private var fotos: [EntwurfFoto] = []
     /// HD-Schalter beim Senden (2048 statt 1600 px, Speicherkonzept 17.12.2026); gilt bis zum Senden
     @State private var hd = false
+    /// „Ort mitsenden“: Aufnahmeort aus den Metadaten als Info am Foto (`al[i].la/lo`), Ferdinand 18.12.2026.
+    /// Startwert siehe `ortStandard`; gilt bis zum Senden
+    @State private var ortMitsenden = GespraechAnsicht.ortStandard
+    /// Startwert des Schalters (Entscheidung Ferdinand 18.12.2026 offen: bis dahin aus, „Privat ist privat“)
+    static let ortStandard = false
     @State private var fotosLaden = false
     @State private var sendet = false
     @State private var aufnahme = SprachAufnahme()
@@ -361,6 +371,22 @@ struct GespraechAnsicht: View {
             }
             .presentationBackground(.clear)
         }
+        .fullScreenCover(item: $fotoAnsicht) { w in
+            ChatFotoVollbild(cid: cid, eintraege: w.eintraege, modell: modell, g: g, reisen: reisen,
+                             karteMoeglich: ortAufKarte != nil, aktion: fotoAktion, aktuell: w.start)
+                .presentationBackground(.clear)
+        }
+        .navigationDestination(isPresented: $alleMedien) {
+            ChatGeteiltSeite(titel: c.map { modell.titel($0, reisen: reisen) } ?? "", 
+                             geteilt: ChatGeteilt(g.nachrichten, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung()),
+                             modell: modell, start: .fotos) { id in
+                alleMedien = false
+                Task {
+                    try? await Task.sleep(for: .milliseconds(450))
+                    withAnimation(Bewegung.bereich) { position.scrollTo(id: id, anchor: .center) }
+                }
+            }
+        }
         .sheet(item: $pdf) { d in ChatPDF(cid: cid, dokument: d) }
         .sheet(item: $info) { m in
             if let c { NachrichtInfo(nachricht: m, chat: c, modell: modell, gelesenVon: g.gelesenVon) }
@@ -653,6 +679,24 @@ struct GespraechAnsicht: View {
                             .buttonStyle(.plain)
                             .disabled(fotosLaden)
                             .accessibilityLabel(hd ? "HD an" : "HD aus")
+                            // Ort mitsenden (nur wenn ein gewähltes Foto einen Aufnahmeort hat): Nadel, blau = an
+                            if fotos.contains(where: \.hatOrt) {
+                                Button { ortMitsenden.toggle() } label: {
+                                    VStack(spacing: 2) {
+                                        Image(systemName: ortMitsenden ? "mappin.circle.fill" : "mappin.slash")
+                                            .font(.system(size: 17))
+                                        Text("Ort").font(.system(size: 11, weight: .semibold))
+                                    }
+                                    .foregroundStyle(ortMitsenden ? Color.white : Farbe.text)
+                                    .frame(width: 44, height: 64)
+                                    .background(ortMitsenden ? Farbe.akzent : Farbe.feld, in: .rect(cornerRadius: 12))
+                                }
+                                .buttonStyle(.plain)
+                                .sensoryFeedback(.selection, trigger: ortMitsenden)
+                                .accessibilityLabel(ortMitsenden ? "Ort wird mitgesendet" : "Ort wird nicht mitgesendet")
+                                .accessibilityHint("Aufnahmeort des Fotos mitschicken, damit es auf der Karte gezeigt werden kann")
+                                .accessibilityIdentifier("chat-ort-mitsenden")
+                            }
                             ForEach(fotos) { f in
                                 Image(uiImage: f.anzeige).resizable().scaledToFill()
                                     .frame(width: 64, height: 64)
@@ -710,11 +754,13 @@ struct GespraechAnsicht: View {
         // Antworten nimmt eine Anfrage an (Web chSend → anRqAccept quiet)
         modell.anfrageAnnehmen(c)
         let a = antwort
-        let fs = fotos
+        // Ort nur mit Schalter „Ort“ (sonst ohne la/lo, das JPEG selbst hat nie Metadaten)
+        let fs = ortMitsenden ? fotos : fotos.map(\.ohneOrt)
         text = ""
         antwort = nil
         fotos = []
         hd = false
+        ortMitsenden = Self.ortStandard
         let partner = c.partner(ich: modell.ich)
         let mein = modell.personen.personen[modell.ich]?.name ?? ""
         let pn = partner.isEmpty ? "" : modell.name(partner)
@@ -998,14 +1044,40 @@ struct GespraechAnsicht: View {
         }
     }
 
+    /// Was die Fotoansicht dem Chat überlässt; sie ist dann schon zu (kurz warten, bis das Vollbild weg ist)
+    private func fotoAktion(_ a: ChatFotoAktion) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            switch a {
+            case .antworten(let m):
+                antwort = m
+                fokus = true
+            case .zurNachricht(let id):
+                withAnimation(Bewegung.bereich) { position.scrollTo(id: id, anchor: .center) }
+            case .alleMedien:
+                alleMedien = true
+            case .karte(let t):
+                ortAufKarte?(t)
+            }
+        }
+    }
+
     private func handeln(_ a: NachrichtAktion, _ m: ChatNachricht) {
         switch a {
         case .album(let start):
             // Halten öffnet die Halten-Ebene mitten in der Berührung; das Loslassen löste danach noch den Foto-Knopf aus,
             // und die Galerie ging nach dem Schließen des Menüs auf (Ferdinand 17.12.2026, FALLEN 9)
             guard gehalten == nil, Date().timeIntervalSince(haltenEnde) > 0.6 else { return }
-            let wer = m.von == modell.ich ? "Von dir" : "Von \(modell.name(m.von))"
-            galerie = GalerieWahl(bilder: m.album, start: start, unterschrift: wer)
+            // Fotoansicht wie WhatsApp über alle Fotos des Chats (Ferdinand 18.12.2026)
+            let e = modell.chat(cid).map { modell.einstellung($0) } ?? ChatEinstellung()
+            let liste = ChatFotoAnsicht.eintraege(g.nachrichten, einstellung: e)
+            if let k = ChatFotoAnsicht.kennung(nachricht: m.id, bild: start, in: liste) {
+                fotoAnsicht = FotoAnsichtWahl(eintraege: liste, start: k)
+            } else {
+                // wartende/eben gesendete Blase (noch nicht im Verlauf): nur ihre Fotos
+                let eigen = m.album.indices.map { ChatFotoEintrag(nachricht: m, index: $0) }
+                fotoAnsicht = FotoAnsichtWahl(eintraege: eigen, start: eigen.first { $0.bild.id == start }?.id ?? eigen.first?.id ?? "")
+            }
         case .bild:
             if let s = m.bild {
                 galerie = GalerieWahl(bilder: [], start: "", unterschrift: "", einzel: s)
@@ -1043,6 +1115,12 @@ struct GespraechAnsicht: View {
             withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
         }
     }
+}
+
+struct FotoAnsichtWahl: Identifiable {
+    let eintraege: [ChatFotoEintrag]
+    let start: String
+    var id: String { start }
 }
 
 nonisolated struct GalerieWahl: Identifiable {

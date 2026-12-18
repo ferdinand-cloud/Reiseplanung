@@ -432,6 +432,9 @@ final class ChatAblaufTests: XCTestCase {
     /// Gezielt nach Typ suchen (erst Knöpfe, dann sonstige Elemente): eine Abfrage über ALLE Elemente lief im großen
     /// Verlauf in Zeitüberschreitungen („Timed out while evaluating UI query“, Sammellauf 17.12.2026)
     @MainActor private var fotoZeile: XCUIElement {
+        // seit 18.12. stehen zwei Fotos im Vorschau-Chat: gezielt das Hochkant-Foto (Kennung album-f_hoch)
+        let k = app.buttons["album-f_hoch"]
+        if k.waitForExistence(timeout: 5) { return k }
         let p = NSPredicate(format: "label BEGINSWITH 'Foto 1 von 1'")
         let knopf = app.buttons.matching(p).firstMatch
         if knopf.waitForExistence(timeout: 5) { return knopf }
@@ -479,5 +482,100 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(z.exists, "Doppeltipp hat das Foto geschlossen statt zu zoomen")
         z.pinch(withScale: 0.5, velocity: -1); sleep(1)
         XCTAssertTrue(z.exists, "Kleinziehen hat das Foto geschlossen")
+    }
+
+    // MARK: Fotoansicht wie WhatsApp (Ferdinand 18.12.2026)
+
+    /// Kopf der Fotoansicht (Absender, Datum) als ein Element
+    @MainActor private var kopfLabel: String {
+        let k = app.descendants(matching: .any).matching(identifier: "chat-foto-kopf").firstMatch
+        return k.waitForExistence(timeout: 3) ? k.label : ""
+    }
+
+    /// Foto öffnen: Leisten stehen (Antworten, Knöpfe); Tipp aufs Foto blendet sie aus, noch ein Tipp wieder ein
+    @MainActor func testFotoAnsichtLeistenEinAus() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        let z = app.scrollViews["foto-zoom"]
+        XCTAssertTrue(z.waitForExistence(timeout: 5), "Foto öffnet nicht im Vollbild")
+        let antworten = app.buttons["chat-foto-antworten"]
+        XCTAssertTrue(antworten.waitForExistence(timeout: 3), "Antwortzeile fehlt in der Fotoansicht")
+        XCTAssertTrue(app.buttons["chat-foto-teilen"].exists, "Teilen-Knopf fehlt")
+        XCTAssertTrue(app.buttons["Löschen"].exists, "Löschen-Knopf fehlt")
+        XCTAssertTrue(kopfLabel.hasPrefix("Du"), "Absender fehlt im Kopf: \(kopfLabel)")
+        bild("fotoansicht-1-leisten")
+        z.tap(); sleep(1)
+        bild("fotoansicht-2-vollbild")
+        XCTAssertFalse(antworten.exists, "Tipp aufs Foto blendet die Leisten nicht aus")
+        z.tap()
+        XCTAssertTrue(antworten.waitForExistence(timeout: 3), "Zweiter Tipp blendet die Leisten nicht wieder ein")
+    }
+
+    /// ⋯-Menü: Alle Medien, Zur Nachricht, Auf Karte zeigen; Teilen öffnet den Bereich mit Kacheln und Reise-Zeilen
+    @MainActor func testFotoAnsichtMenueUndTeilen() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        let mehr = app.buttons["chat-foto-mehr"]
+        XCTAssertTrue(mehr.waitForExistence(timeout: 5), "⋯ fehlt in der Fotoansicht")
+        mehr.tap()
+        XCTAssertTrue(app.buttons["Alle Medien"].waitForExistence(timeout: 3), "„Alle Medien“ fehlt im ⋯-Menü")
+        XCTAssertTrue(app.buttons["Zur Nachricht"].exists, "„Zur Nachricht“ fehlt im ⋯-Menü")
+        XCTAssertTrue(app.buttons["Auf Karte zeigen"].exists, "„Auf Karte zeigen“ fehlt im ⋯-Menü")
+        bild("fotoansicht-3-menue")
+        app.buttons["Zur Nachricht"].tap()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 5), "„Zur Nachricht“ führt nicht zurück in den Chat")
+        // erneut öffnen, Teilen-Bereich
+        sleep(1)
+        fotoZeile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        let teilen = app.buttons["chat-foto-teilen"]
+        XCTAssertTrue(teilen.waitForExistence(timeout: 5), "Teilen-Knopf fehlt")
+        teilen.tap()
+        XCTAssertTrue(app.buttons["chat-foto-kachel-Speichern"].waitForExistence(timeout: 5), "Kachel Speichern fehlt")
+        XCTAssertTrue(app.buttons["chat-foto-kachel-Weiterleiten"].exists, "Kachel Weiterleiten fehlt")
+        for t in ["Als Story posten", "Kopieren", "Sticker erstellen", "Zur Reise hinzufügen", "Zu Ort hinzufügen",
+                  "Als Titelbild der Reise", "Ort als Ziel übernehmen"] {
+            XCTAssertTrue(app.buttons[t].exists || app.staticTexts[t].exists, "Zeile „\(t)“ fehlt im Teilen-Bereich")
+        }
+        for t in ["Auf Instagram teilen", "Als mein Profilbild verwenden", "Im Web suchen", "Als Hintergrund festlegen", "Melden"] {
+            XCTAssertFalse(app.staticTexts[t].exists, "„\(t)“ soll im Teilen-Bereich nicht stehen")
+        }
+        bild("fotoansicht-4-teilen")
+    }
+
+    /// Wischen blättert zum nächsten Foto des Chats (von anna, ohne Ort: Kartenknopf aus); Stern setzen und wieder weg
+    @MainActor func testFotoAnsichtBlaetternUndStern() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        XCTAssertTrue(app.buttons["chat-foto-antworten"].waitForExistence(timeout: 5), "Fotoansicht öffnet nicht")
+        XCTAssertTrue(app.buttons["Auf der Karte zeigen"].exists, "Kartenknopf fehlt")
+        let stern = app.buttons["Mit Stern markieren"]
+        XCTAssertTrue(stern.exists, "Stern fehlt")
+        stern.tap()
+        XCTAssertTrue(app.buttons["Stern entfernen"].waitForExistence(timeout: 3), "Stern wird nicht gesetzt")
+        app.buttons["Stern entfernen"].tap()
+        XCTAssertTrue(app.buttons["Mit Stern markieren"].waitForExistence(timeout: 3), "Stern lässt sich nicht entfernen")
+        app.scrollViews["foto-zoom"].firstMatch.swipeLeft(); sleep(1)
+        bild("fotoansicht-5-naechstes")
+        XCTAssertTrue(kopfLabel.hasPrefix("anna"), "Wischen zeigt nicht das nächste Foto (von anna): \(kopfLabel)")
+        XCTAssertFalse(app.buttons["Auf der Karte zeigen"].isEnabled, "Foto ohne Ort: Kartenknopf müsste aus sein")
+    }
+
+    /// „Antworten …“ schließt die Fotoansicht und setzt die Antwort-Leiste im Chat
+    @MainActor func testFotoAnsichtAntworten() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        let a = app.buttons["chat-foto-antworten"]
+        XCTAssertTrue(a.waitForExistence(timeout: 5), "Fotoansicht öffnet nicht")
+        a.tap()
+        XCTAssertTrue(app.buttons["Antworten abbrechen"].waitForExistence(timeout: 5), "Antwort-Leiste erscheint nicht im Chat")
+        bild("fotoansicht-6-antworten")
     }
 }

@@ -183,6 +183,8 @@ public struct ChatEinstellung: Sendable, Hashable {
     public var aussehen: ChatAussehen?
     /// eigenes Hintergrundfoto (`bgph`, data-URL)
     public var hintergrundFoto = ""
+    /// Mit Stern markierte Nachrichten (`star`: Nachrichten-ID → true, seit 18.12.2026), wiederzufinden in der Chat-Info
+    public var markiert: Set<String> = []
 
     public init() {}
 
@@ -196,6 +198,7 @@ public struct ChatEinstellung: Sendable, Hashable {
         ungelesenMarkiert = ChatFeld.wahr(d["unr"])
         if d["look"] != nil { aussehen = ChatAussehen(felder: d["look"]) }
         hintergrundFoto = ChatFeld.text(d["bgph"])
+        markiert = Set(ChatFeld.karte(d["star"]).compactMap { ChatFeld.wahr($0.value) ? $0.key : nil })
     }
 
     /// Neue Einstellung (chcfg) vor der alten im Chat-Dokument, wie `cfgGet`/`cfgOld`
@@ -303,10 +306,17 @@ public struct AlbumBild: Sendable, Hashable, Identifiable {
     public let imSpeicher: Bool
     /// Blurhash (`bh`, seit 17.12.2026): bleibt, wenn der Server das Foto nach 30 Tagen gelöscht hat
     public let bh: String
+    /// Aufnahmeort aus den Metadaten (`la`/`lo`, seit 18.12.2026, nur wenn der Absender „Ort mitsenden“ an hatte)
+    public let ortBreite: Double?
+    public let ortLaenge: Double?
+    /// Foto hat einen Ort: „Auf Karte zeigen“, Kartenknopf und Reise-Zeilen der Fotoansicht
+    public var hatOrt: Bool { ortBreite != nil && ortLaenge != nil }
 
     /// Für die wartende Blase beim Senden (Fotos noch nicht hochgeladen)
-    public init(id: String, vorschau: String, breite: Double, hoehe: Double, imSpeicher: Bool, bh: String = "") {
+    public init(id: String, vorschau: String, breite: Double, hoehe: Double, imSpeicher: Bool, bh: String = "",
+                ortBreite: Double? = nil, ortLaenge: Double? = nil) {
         self.id = id; self.vorschau = vorschau; self.breite = breite; self.hoehe = hoehe; self.imSpeicher = imSpeicher; self.bh = bh
+        self.ortBreite = ortBreite; self.ortLaenge = ortLaenge
     }
 
     init?(_ v: Any) {
@@ -317,6 +327,13 @@ public struct AlbumBild: Sendable, Hashable, Identifiable {
         hoehe = ChatFeld.zahl(d["h"]) ?? 0
         imSpeicher = ChatFeld.wahr(d["st"])
         bh = ChatFeld.text(d["bh"])
+        // nur gültige Lagen (0/0 = kein GPS, wie FotoDatei.metadaten)
+        let la = ChatFeld.zahl(d["la"]), lo = ChatFeld.zahl(d["lo"])
+        if let la, let lo, abs(la) <= 90, abs(lo) <= 180, la != 0 || lo != 0 {
+            ortBreite = la; ortLaenge = lo
+        } else {
+            ortBreite = nil; ortLaenge = nil
+        }
     }
 }
 

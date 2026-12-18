@@ -98,6 +98,8 @@ struct ChatInfo: View {
                 zeile("mappin", "Orte", "\(geteilt.orte.count)") { .geteilt(.orte) }
                 zeile("link", "Links", "\(geteilt.links.count)") { .geteilt(.links) }
                 zeile("calendar", "Tage", "\(geteilt.tage.count)") { .geteilt(.tage) }
+                // Stern aus der Fotoansicht (WhatsApp „Markierte Nachrichten“, 18.12.2026)
+                zeile("star", "Markierte Nachrichten", "\(geteilt.markiert.count)") { .markiert }
             }
 
             Section {
@@ -185,6 +187,7 @@ struct ChatInfo: View {
             case .design: ChatDesignSeite(modell: modell, cid: cid)
             case .reisen: ChatReisenSeite(reisen: ChatInfo.gemeinsameReisen(c, ich: modell.ich, reisen: reisen))
             case .umfragen: ChatUmfragenSeite(umfragen: geteilt.umfragen, springen: springen)
+            case .markiert: ChatMarkiertSeite(nachrichten: geteilt.markiert, cid: cid, modell: modell, springen: springen)
             case .reise(let k, let weg): ReiseVomChat(kopf: k, uid: modell.ich, weg: weg)
             }
         }

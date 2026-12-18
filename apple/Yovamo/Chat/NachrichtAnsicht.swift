@@ -314,6 +314,7 @@ struct AlbumRaster: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Foto \(i + 1) von \(bilder.count) ansehen")
+        .accessibilityIdentifier("album-\(b.id)")
     }
 }
 

@@ -25,7 +25,7 @@ func chatVorschau(_ name: String) -> AnyView? {
     case "chat-foto":
         // Oberflächentests „Foto …“ (17.12.2026): nur Foto-Nachricht + Antwort darauf, Chat direkt offen – kurzer Baum,
         // kein Hinscrollen (im vollen Verlauf liefen die Abfragen im Sammellauf in Zeitüberschreitungen)
-        GespraechModell.vorschau["u1_u_me"] = GespraechModell.vorschau["u1_u_me"]?.filter { ["m6", "m6f", "m6r"].contains($0.id) }
+        GespraechModell.vorschau["u1_u_me"] = GespraechModell.vorschau["u1_u_me"]?.filter { ["m6", "m6f", "m6r", "m6g"].contains($0.id) }
         ChatModell.shared.geladen = GespraechModell.vorschau
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) })
     case "chat-verlauf":
@@ -141,6 +141,19 @@ enum ChatBeispiel {
         return "data:image/jpeg;base64," + (b.jpegData(compressionQuality: 0.7)?.base64EncodedString() ?? "")
     }()
 
+    /// zweites Beispielfoto quer (4:3) für die Fotoansicht (Vorschauleiste, Blättern; 18.12.2026)
+    static let querFoto: String = {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        let b = UIGraphicsImageRenderer(size: CGSize(width: 120, height: 90), format: f).image { k in
+            UIColor(red: 0.85, green: 0.55, blue: 0.45, alpha: 1).setFill()
+            k.fill(CGRect(x: 0, y: 0, width: 120, height: 90))
+            UIColor(red: 0.98, green: 0.92, blue: 0.80, alpha: 1).setFill()
+            k.fill(CGRect(x: 15, y: 40, width: 90, height: 50))
+        }
+        return "data:image/jpeg;base64," + (b.jpegData(compressionQuality: 0.7)?.base64EncodedString() ?? "")
+    }()
+
     /// Ludwig: 30 Nachrichten + Brooklyn Bridge (eigene Funktion: als Ausdruck im Wörterbuch zu schwer für den Compiler)
     private static func ludwig(_ n: Int64) -> [ChatNachricht] {
         var L: [ChatNachricht] = []
@@ -194,8 +207,11 @@ enum ChatBeispiel {
             ("m6", ["from": ich, "t": "Samstag passt perfekt", "at": n - 6_500_000]),
             // Foto hochkant mit Bildunterschrift + Antwort darauf (WhatsApp-Darstellung, Tests „Foto …“ 17.12.2026)
             ("m6f", ["from": ich, "t": "Mein Lieblingsfoto", "at": n - 6_000_000,
-                     "al": [["id": "f_hoch", "th": hochkantFoto, "w": 1200, "h": 1600] as [String: Any]]]),
+                     "al": [["id": "f_hoch", "th": hochkantFoto, "w": 1200, "h": 1600, "la": 38.7117, "lo": -9.1394] as [String: Any]]]),
             ("m6r", ["from": "u1", "t": "Wie schön!", "at": n - 5_000_000, "re": ["id": "m6f", "from": ich, "t": "Foto"]]),
+            // Foto ohne Ort von anna (Fotoansicht: Blättern, Kartenknopf aus; 18.12.2026)
+            ("m6g", ["from": "u1", "t": "", "at": n - 4_000_000,
+                     "al": [["id": "f_quer", "th": querFoto, "w": 1600, "h": 1200] as [String: Any]]]),
             ("m7", ["from": "u1", "t": "Bis morgen am Bahnhof!", "at": n - 60_000]),
         ]
         let gruppe: [(String, [String: Any])] = [

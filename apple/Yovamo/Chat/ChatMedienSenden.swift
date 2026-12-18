@@ -30,6 +30,13 @@ nonisolated struct EntwurfFoto: Identifiable, Sendable {
     var bh = ""
     /// Ausgangsdatei für den HD-Schalter (neu verkleinern), nil nach Neustart aus dem Postausgang
     var original: Data?
+    /// Aufnahmeort aus den Metadaten der Ausgangsdatei (nur aus GPS, nie der aktuelle Standort). Mitgeschickt als
+    /// `al[i].la/lo` nur mit „Ort mitsenden“ (Ferdinand 18.12.2026); das gesendete JPEG selbst bleibt ohne Metadaten.
+    var ortBreite: Double?
+    var ortLaenge: Double?
+    var hatOrt: Bool { ortBreite != nil && ortLaenge != nil }
+    /// ohne Ort (Schalter aus)
+    var ohneOrt: EntwurfFoto { var f = self; f.ortBreite = nil; f.ortLaenge = nil; return f }
 
     /// Im Hintergrund vorbereiten (vorher auf dem Haupt-Thread: ruckelte und verzögerte das Senden, Ferdinand 17.12.2026)
     static func vorbereiten(_ daten: Data, hd: Bool = false) async -> EntwurfFoto? {
@@ -55,10 +62,13 @@ nonisolated struct EntwurfFoto: Identifiable, Sendable {
         let anzeige = skaliert(gross, max: 720)
         guard let jpeg, jpeg.count < 2_000_000, let th = klein.jpegData(compressionQuality: 0.6) else { return nil }
         ChatFotoLog.log.info("Foto vorbereitet in \(Int(Date().timeIntervalSince(beginn) * 1000)) ms, \(jpeg.count / 1024) KB")
+        // Aufnahmeort nur aus den Metadaten (GPS), wie FotoDatei; Kamera-Aufnahmen aus der App haben keinen
+        let ort = CGImageSourceCreateWithData(daten as CFData, nil).map { FotoDatei.metadaten($0) }
+        let lage = ChatFotoAnsicht.lage(ort?.0, ort?.1)
         return EntwurfFoto(anzeige: anzeige.preparingForDisplay() ?? anzeige, jpeg: jpeg,
                            vorschauURL: "data:image/jpeg;base64," + th.base64EncodedString(),
                            breite: Int(gross.size.width), hoehe: Int(gross.size.height),
-                           bh: blurhash(klein), original: daten)
+                           bh: blurhash(klein), original: daten, ortBreite: lage?.0, ortLaenge: lage?.1)
     }
 
     /// Blurhash aus einem kleinen Bild (auf 32 px verkleinert, 4 × 3 Anteile)
@@ -186,6 +196,8 @@ extension GespraechModell {
             m["al"] = a.fotos.enumerated().map { i, f -> [String: Any] in
                 var e: [String: Any] = ["id": a.dateien[i], "th": f.vorschauURL, "w": f.breite, "h": f.hoehe, "st": 1]
                 if !f.bh.isEmpty { e["bh"] = f.bh }   // Blurhash (Speicherkonzept 17.12.2026)
+                // Aufnahmeort nur mit „Ort mitsenden“ (sonst schon beim Senden entfernt, ohneOrt)
+                if let la = f.ortBreite, let lo = f.ortLaenge { e["la"] = la; e["lo"] = lo }
                 return e
             }
             let b = Firestore.firestore().batch()
@@ -366,21 +378,25 @@ final class SprachAufnahme {
 extension ChatModell {
     /// Album an einen Freund weiterleiten: jede Datei aus diesem Chat holen und in den Ziel-Chat hochladen
     /// (Storage-Regeln: Dateien gehören je Chat, by = eigene uid), dann Nachricht `{t, fwd, al}` wie beim Senden.
-    func fotosWeiterleiten(_ m: ChatNachricht, aus quelle: String, an u: String) async throws {
-        guard !ich.isEmpty, !m.album.isEmpty else { throw NSError(domain: "Chat", code: 2) }
+    /// `nur`: einzelne Fotos des Albums (Fotoansicht leitet nur das gezeigte Foto weiter, wie WhatsApp)
+    func fotosWeiterleiten(_ m: ChatNachricht, aus quelle: String, an u: String, nur: [AlbumBild]? = nil) async throws {
+        let bilder = nur ?? m.album
+        guard !ich.isEmpty, !bilder.isEmpty else { throw NSError(domain: "Chat", code: 2) }
         let ziel = ChatKennung.zweier(ich, u)
         let msgs = db.collection("chats").document(ziel).collection("msgs")
         let ich = self.ich
         var al: [[String: Any]] = []
         var neu: [String] = []
         do {
-            for b in m.album {
+            for b in bilder {
                 guard let daten = try await Self.fotoDaten(chat: quelle, bild: b) else { throw NSError(domain: "Chat", code: 4) }
                 let id = msgs.document().documentID
                 try await Self.hochladen("chats/\(ziel)/img/\(id)", daten, ich: ich)
                 neu.append(id)
                 var e: [String: Any] = ["id": id, "th": b.vorschau, "w": b.breite, "h": b.hoehe, "st": 1]
                 if !b.bh.isEmpty { e["bh"] = b.bh }
+                // Ort am Foto nur weitergeben, wenn ich das Foto selbst geschickt habe (Datenschutz, 18.12.2026)
+                if ChatFotoAnsicht.ortWeitergeben(m, ich: ich), let la = b.ortBreite, let lo = b.ortLaenge { e["la"] = la; e["lo"] = lo }
                 al.append(e)
             }
             let at = ChatLogik.jetztMs()

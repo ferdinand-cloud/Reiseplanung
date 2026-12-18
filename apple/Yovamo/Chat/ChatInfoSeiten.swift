@@ -18,6 +18,8 @@ struct ChatGeteilt {
     let links: [Verweis]
     let tage: [ChatNachricht]
     let umfragen: [ChatNachricht]
+    /// mit Stern markiert (`star`), neueste zuerst
+    let markiert: [ChatNachricht]
 
     init(_ alle: [ChatNachricht], einstellung e: ChatEinstellung) {
         let L = alle.filter { !e.verborgen.contains($0.id) && !(e.geleert > 0 && $0.at <= e.geleert) && $0.system == nil }
@@ -53,6 +55,7 @@ struct ChatGeteilt {
         links = k
         tage = neu.filter { $0.tag != nil }
         umfragen = neu.filter { $0.umfrage != nil }
+        markiert = neu.filter { e.markiert.contains($0.id) }
     }
 }
 
@@ -260,6 +263,44 @@ struct ChatUmfragenSeite: View {
             }
         }
         .navigationTitle("Abstimmungen")
+        .navigationBarTitleDisplayMode(.inline)
+        .ohneLeiste()
+    }
+}
+
+/// Markierte Nachrichten (Stern in der Fotoansicht, wie WhatsApp): antippen springt zur Nachricht, nach links wischen nimmt den Stern weg
+struct ChatMarkiertSeite: View {
+    let nachrichten: [ChatNachricht]
+    let cid: String
+    let modell: ChatModell
+    let springen: (String) -> Void
+    var body: some View {
+        List {
+            if nachrichten.isEmpty { leer("Noch keine markierten Nachrichten. Tippe in einem Foto auf den Stern, um es hier wiederzufinden.") }
+            ForEach(nachrichten) { m in
+                Button { springen(m.id) } label: {
+                    HStack(spacing: 12) {
+                        if let a = m.album.first {
+                            DatenBild(datenURL: a.vorschau).frame(width: 48, height: 48).clipShape(.rect(cornerRadius: 8))
+                        } else {
+                            Image(systemName: "star.fill").foregroundStyle(Farbe.akzent).frame(width: 48, height: 48)
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(wer(m, modell)).font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text)
+                            Text(m.text.isEmpty ? ChatSenden.zitatText(m) : m.text).font(.subheadline).foregroundStyle(Farbe.leise).lineLimit(2)
+                        }
+                        Spacer(minLength: 0)
+                        Text(ChatFotoAnsicht.zeit(m.at)).font(.caption).foregroundStyle(Farbe.leise)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .swipeActions {
+                    Button("Stern entfernen", systemImage: "star.slash") { modell.markieren(cid, m.id, false) }.tint(Farbe.leise)
+                }
+            }
+        }
+        .navigationTitle("Markierte Nachrichten")
         .navigationBarTitleDisplayMode(.inline)
         .ohneLeiste()
     }

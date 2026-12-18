@@ -252,22 +252,29 @@ struct ChatGalerie: View {
     }
 }
 
-private struct ChatVollBild: View {
+struct ChatVollBild: View {
     let cid: String
     let bild: AlbumBild
     @Binding var gezoomt: Bool
+    var tipp: (() -> Void)? = nil
     @State private var gross: UIImage?
 
     var body: some View {
         ZStack {
             if let gross {
                 // zwei Finger zoomen, Doppeltipp vergrößert/zurück, gezoomt verschieben (wie WhatsApp/Fotos, 17.12.2026)
-                ChatZoomBild(bild: gross, gezoomt: $gezoomt)
-            } else if let v = ChatBilder.shared.vorschau(bild.vorschau) {
-                Image(uiImage: v).resizable().scaledToFit().blur(radius: 6)
-                ProgressView().tint(.white)
+                ChatZoomBild(bild: gross, gezoomt: $gezoomt, tipp: tipp)
             } else {
-                ProgressView().tint(.white)
+                // solange das große Bild lädt: Tipp blendet die Leisten ebenso ein/aus (das Zoom-Bild fängt Tipps selbst)
+                ZStack {
+                    Color.clear
+                    if let v = ChatBilder.shared.vorschau(bild.vorschau) {
+                        Image(uiImage: v).resizable().scaledToFit().blur(radius: 6)
+                    }
+                    ProgressView().tint(.white)
+                }
+                .contentShape(.rect)
+                .onTapGesture { tipp?() }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -284,6 +291,8 @@ private struct ChatVollBild: View {
 struct ChatZoomBild: UIViewRepresentable {
     let bild: UIImage
     @Binding var gezoomt: Bool
+    /// einfacher Tipp (wartet, bis klar ist, dass es kein Doppeltipp ist): Leisten der Fotoansicht ein/aus (WhatsApp, 18.12.2026)
+    var tipp: (() -> Void)? = nil
 
     func makeCoordinator() -> Koordinator { Koordinator(gezoomt: $gezoomt) }
 
@@ -317,11 +326,15 @@ struct ChatZoomBild: UIViewRepresentable {
         let doppel = UITapGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.doppeltipp(_:)))
         doppel.numberOfTapsRequired = 2
         s.addGestureRecognizer(doppel)
+        let einfach = UITapGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.einzeltipp(_:)))
+        einfach.require(toFail: doppel)
+        s.addGestureRecognizer(einfach)
         s.accessibilityIdentifier = "foto-zoom"
         return s
     }
 
     func updateUIView(_ s: UIScrollView, context: Context) {
+        context.coordinator.tipp = tipp
         guard let v = context.coordinator.bildAnsicht else { return }
         if v.image !== bild { v.image = bild }
     }
@@ -330,7 +343,10 @@ struct ChatZoomBild: UIViewRepresentable {
     final class Koordinator: NSObject, UIScrollViewDelegate {
         var bildAnsicht: UIImageView?
         let gezoomt: Binding<Bool>
+        var tipp: (() -> Void)?
         init(gezoomt: Binding<Bool>) { self.gezoomt = gezoomt }
+
+        @objc func einzeltipp(_ g: UITapGestureRecognizer) { tipp?() }
 
         func viewForZooming(in scrollView: UIScrollView) -> UIView? { bildAnsicht }
 
