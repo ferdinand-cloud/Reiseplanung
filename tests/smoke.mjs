@@ -13889,7 +13889,9 @@ await test("Push-Tipp bei App im Hintergrund öffnet den Chat (iOS ohne notifica
   ok(await rp(`accView==="friends" && !$("acctPop").hidden && frTab==="req" && frMain==="fol" && !!document.querySelector('#acctPop [data-act=folacc][data-uid="u_y"]')`), "Mitteilung „möchte mit dir befreundet sein“ öffnet nicht den Reiter Anfragen: "+await rp(`accView+" "+frTab+"/"+frMain`));
   await rp(`closeSettings(); FR.inc = []; frTab = "req"; NT.items.unshift({id:"fol:u_z:2:60", type:"friend", text:"zoe hat deine Freundschaftsanfrage angenommen", at:Date.now()}); ntOpen("fol:u_z:2:60"); true`);
   await page.waitForTimeout(500);
-  ok(await rp(`accView==="friends" && frTab==="fol"`), "Angenommene Anfrage öffnet nicht den Reiter Freunde: "+await rp(`frTab`));
+  // seit 18.12.2026 („Tipp öffnet den Inhalt“): angenommene Anfrage öffnet das Profil der Person
+  ok(await rp(`!!PFO && PFO.uid==="u_z" && !$("pfoView").hidden`), "Angenommene Anfrage öffnet nicht das Profil der Person: "+await rp(`(PFO && PFO.uid)+" "+accView+" "+frTab`));
+  await rp(`pfoClose(true); true`);
   await rp(`NT.items = NT.items.filter(function(x){ return !/^fol:u_[yz]:/.test(x.id); }); FR.inc = window.__fr0 || []; true`);
   const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
   ok(/pushMerken\(\{ tag: tagZ, cid, go/.test(sw) && /Promise\.race\(\[Promise\.all\(\[pushLog\(lg\)/.test(sw), "Service Worker merkt sich gezeigte Mitteilungen nicht (mit Zeitgrenze)");
