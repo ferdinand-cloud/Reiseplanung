@@ -52,6 +52,25 @@ final class ChatBilder {
         }
     }
 
+    /// Eigenes, eben gewähltes Foto unter dem Schlüssel seiner Vorschau ablegen: die wartende Blase und danach die fertige
+    /// Nachricht zeigen es sofort und scharf (≤ 720 px statt der 260-px-Vorschau), ohne Nachladen (WhatsApp-Art, 17.12.2026)
+    func merkeVorschau(_ datenURL: String, _ bild: UIImage) {
+        guard !datenURL.isEmpty else { return }
+        let k = "v\(datenURL.count)|\(datenURL.suffix(48))" as NSString
+        speicher.setObject(bild, forKey: k, cost: Int(bild.size.width * bild.size.height * 4))
+    }
+
+    /// Eben hochgeladenes großes Bild für die Galerie merken (sonst lädt das Vollbild die eigene Datei wieder herunter)
+    func merkeGross(cid: String, foto: String, jpeg: Data) {
+        let k = "\(cid)/\(foto)" as NSString
+        guard speicher.object(forKey: k) == nil else { return }
+        Task.detached(priority: .utility) { ChatFotoAblage.ablegen(cid: cid, foto: foto, jpeg) }
+        Task {
+            guard let b = await Self.entpacken(jpeg) else { return }
+            speicher.setObject(b, forKey: k, cost: Int(b.size.width * b.size.height * 4))
+        }
+    }
+
     /// Bytes → anzeigebereites Bild, im Hintergrund entpackt
     nonisolated static func entpacken(_ d: Data) async -> UIImage? {
         await Task.detached(priority: .userInitiated) { UIImage(data: d).map { $0.preparingForDisplay() ?? $0 } }.value
@@ -64,12 +83,18 @@ final class ChatBilder {
         if let b = speicher.object(forKey: k as NSString) { return b }
         if let t = laufend[k] { return await t.value }
         let t = Task<UIImage?, Never> {
+            // erst vom Gerät (Ablage wie WhatsApp, 17.12.2026), dann aus dem Netz – und dort ablegen
+            if let d = await Task.detached(priority: .userInitiated, operation: { ChatFotoAblage.lesen(cid: cid, foto: foto) }).value,
+               let b = await Self.entpacken(d) { return b }
+            guard FirebaseStart.an else { return nil }
             if imSpeicher {
                 guard let d = try? await Storage.storage().reference(withPath: "chats/\(cid)/img/\(foto)").data(maxSize: 4 * 1024 * 1024) else { return nil }
+                Task.detached(priority: .utility) { ChatFotoAblage.ablegen(cid: cid, foto: foto, d) }
                 return await Self.entpacken(d)
             }
             guard let d = try? await Firestore.firestore().collection("chats").document(cid).collection("msgs").document(foto).getDocument(),
                   let s = d.data()?["img"] as? String, let bytes = DatenURL.daten(s) else { return nil }
+            Task.detached(priority: .utility) { ChatFotoAblage.ablegen(cid: cid, foto: foto, bytes) }
             return await Self.entpacken(bytes)
         }
         laufend[k] = t
@@ -77,6 +102,83 @@ final class ChatBilder {
         laufend[k] = nil
         if let b { speicher.setObject(b, forKey: k as NSString, cost: Int(b.size.width * b.size.height * 4)) }
         return b
+    }
+}
+
+/// Chat-Fotos auf dem Gerät wie bei WhatsApp (Ferdinand 17.12.2026): große Bilder bleiben nach dem ersten Laden bzw.
+/// Senden auf dem iPhone (nicht in der Mediathek), damit sie nach einem Neustart und offline sofort da sind und nicht
+/// erneut aus Firebase geladen werden. Ordner Application Support/chatfotos (iOS leert ihn NICHT von selbst, anders als
+/// Caches). Seit 17.12.2026 IM normalen iPhone-iCloud-Backup (Ferdinand, Speicherkonzept: der Server hält Chat-Fotos
+/// später nur 30 Tage, danach gibt es sie nur noch auf den Geräten); die frühere Ausnahme wird beim Start zurückgenommen.
+/// KEINE Obergrenze (Ferdinand 17.12.2026 14:49, Karte „Nie von selbst löschen“, wie WhatsApp; vorher 500 MB):
+/// löschen nur von Hand, je Chat oder alle – Einstellungen › Offline und Speicher › Chats auf diesem iPhone.
+nonisolated enum ChatFotoAblage {
+    private static let sperre = NSLock()
+
+    static var ordner: URL {
+        let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("chatfotos", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: u.path) {
+            try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        }
+        return u
+    }
+
+    /// Frühere Ausnahme vom iCloud-Backup zurücknehmen (einmal beim Start, gilt für den Ordner samt Inhalt)
+    static func insBackup() {
+        var u = ordner
+        if (try? u.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup) == true {
+            var v = URLResourceValues()
+            v.isExcludedFromBackup = false
+            try? u.setResourceValues(v)
+        }
+    }
+
+    static func praefix(_ cid: String) -> String {
+        String("\(cid)_".map { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" ? $0 : "_" })
+    }
+
+    static func datei(cid: String, foto: String) -> URL {
+        let name = "\(cid)_\(foto)".map { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" ? $0 : "_" }
+        return ordner.appendingPathComponent(String(name) + ".jpg")
+    }
+
+    static func lesen(cid: String, foto: String) -> Data? {
+        try? Data(contentsOf: datei(cid: cid, foto: foto))
+    }
+
+    static func ablegen(cid: String, foto: String, _ d: Data) {
+        guard !d.isEmpty else { return }
+        sperre.lock(); defer { sperre.unlock() }
+        try? d.write(to: datei(cid: cid, foto: foto), options: .atomic)
+    }
+
+    /// Belegter Platz in Bytes (alle Chats oder ein Chat)
+    static func groesse(cid: String? = nil) -> Int64 {
+        ChatDateien.groesse(ordner, praefix: cid.map(praefix))
+    }
+
+    /// Von Hand löschen: ein Chat oder alle
+    static func leeren(cid: String? = nil) {
+        sperre.lock(); defer { sperre.unlock() }
+        ChatDateien.loeschen(ordner, praefix: cid.map(praefix))
+    }
+}
+
+/// Gemeinsame Hilfen für die Ablage-Ordner (Fotos, Ton): Größe und Löschen, optional nur für einen Chat (Dateinamen
+/// beginnen mit „{cid}_“)
+nonisolated enum ChatDateien {
+    static func liste(_ ordner: URL, praefix: String?) -> [URL] {
+        let alle = (try? FileManager.default.contentsOfDirectory(at: ordner, includingPropertiesForKeys: [.totalFileAllocatedSizeKey])) ?? []
+        guard let praefix else { return alle }
+        return alle.filter { $0.lastPathComponent.hasPrefix(praefix) }
+    }
+
+    static func groesse(_ ordner: URL, praefix: String?) -> Int64 {
+        liste(ordner, praefix: praefix).reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize) ?? 0) }
+    }
+
+    static func loeschen(_ ordner: URL, praefix: String?) {
+        for u in liste(ordner, praefix: praefix) { try? FileManager.default.removeItem(at: u) }
     }
 }
 
@@ -114,11 +216,13 @@ struct ChatGalerie: View {
     @State var aktuell: String
     @Environment(\.dismiss) private var schliessen
     @State private var zug: CGFloat = 0
+    /// gezoomtes Bild: kein Blättern, kein Nach-unten-Schließen (sonst kämpfen die Gesten)
+    @State private var gezoomt = false
 
     var body: some View {
         TabView(selection: $aktuell) {
             ForEach(bilder) { b in
-                ChatVollBild(cid: cid, bild: b).tag(b.id)
+                ChatVollBild(cid: cid, bild: b, gezoomt: $gezoomt).tag(b.id)
             }
         }
         .tabViewStyle(.page(indexDisplayMode: bilder.count > 1 ? .automatic : .never))
@@ -138,24 +242,27 @@ struct ChatGalerie: View {
                     .padding(20)
             }
         }
+        .scrollDisabled(gezoomt)
         .gesture(DragGesture(minimumDistance: 20)
             .onChanged { g in if g.translation.height > 0 && abs(g.translation.width) < g.translation.height { zug = g.translation.height } }
             .onEnded { g in
                 if g.translation.height > 120 || g.predictedEndTranslation.height > 400 { schliessen() }
                 else { withAnimation(.spring(duration: 0.3)) { zug = 0 } }
-            })
+            }, isEnabled: !gezoomt)
     }
 }
 
 private struct ChatVollBild: View {
     let cid: String
     let bild: AlbumBild
+    @Binding var gezoomt: Bool
     @State private var gross: UIImage?
 
     var body: some View {
         ZStack {
             if let gross {
-                Image(uiImage: gross).resizable().scaledToFit()
+                // zwei Finger zoomen, Doppeltipp vergrößert/zurück, gezoomt verschieben (wie WhatsApp/Fotos, 17.12.2026)
+                ChatZoomBild(bild: gross, gezoomt: $gezoomt)
             } else if let v = ChatBilder.shared.vorschau(bild.vorschau) {
                 Image(uiImage: v).resizable().scaledToFit().blur(radius: 6)
                 ProgressView().tint(.white)
@@ -164,7 +271,84 @@ private struct ChatVollBild: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: bild.id) { gross = await ChatBilder.shared.gross(cid: cid, foto: bild.id, imSpeicher: bild.imSpeicher) }
+        .task(id: bild.id) {
+            // Vorschau/Oberflächentests ohne Firebase: Vorschaubild als großes Bild (zoombar)
+            guard FirebaseStart.an else { gross = ChatBilder.shared.vorschau(bild.vorschau); return }
+            gross = await ChatBilder.shared.gross(cid: cid, foto: bild.id, imSpeicher: bild.imSpeicher)
+        }
+    }
+}
+
+/// Zoombares Bild mit UIScrollView (Apples eigene Zoom-Physik): Zusammenziehen 1–4×, Doppeltipp 2,5× an der Stelle bzw. zurück.
+/// Solange gezoomt ist, sperrt die Galerie Blättern und Nach-unten-Schließen (`gezoomt`).
+struct ChatZoomBild: UIViewRepresentable {
+    let bild: UIImage
+    @Binding var gezoomt: Bool
+
+    func makeCoordinator() -> Koordinator { Koordinator(gezoomt: $gezoomt) }
+
+    /// legt das Bild bei jeder Größenänderung (Drehen, erstes Layout) neu in die Fläche, solange nicht gezoomt ist
+    final class Flaeche: UIScrollView {
+        weak var bildAnsicht: UIImageView?
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard zoomScale <= 1.001, let v = bildAnsicht, bounds.size != .zero else { return }
+            v.frame = CGRect(origin: .zero, size: bounds.size)
+            contentSize = bounds.size
+        }
+    }
+
+    func makeUIView(context: Context) -> UIScrollView {
+        let s = Flaeche()
+        s.delegate = context.coordinator
+        s.minimumZoomScale = 1
+        s.maximumZoomScale = 4
+        s.bouncesZoom = true
+        s.showsVerticalScrollIndicator = false
+        s.showsHorizontalScrollIndicator = false
+        s.contentInsetAdjustmentBehavior = .never
+        s.backgroundColor = .clear
+        let v = UIImageView(image: bild)
+        v.contentMode = .scaleAspectFit
+        v.isUserInteractionEnabled = true
+        s.addSubview(v)
+        s.bildAnsicht = v
+        context.coordinator.bildAnsicht = v
+        let doppel = UITapGestureRecognizer(target: context.coordinator, action: #selector(Koordinator.doppeltipp(_:)))
+        doppel.numberOfTapsRequired = 2
+        s.addGestureRecognizer(doppel)
+        s.accessibilityIdentifier = "foto-zoom"
+        return s
+    }
+
+    func updateUIView(_ s: UIScrollView, context: Context) {
+        guard let v = context.coordinator.bildAnsicht else { return }
+        if v.image !== bild { v.image = bild }
+    }
+
+    @MainActor
+    final class Koordinator: NSObject, UIScrollViewDelegate {
+        var bildAnsicht: UIImageView?
+        let gezoomt: Binding<Bool>
+        init(gezoomt: Binding<Bool>) { self.gezoomt = gezoomt }
+
+        func viewForZooming(in scrollView: UIScrollView) -> UIView? { bildAnsicht }
+
+        func scrollViewDidZoom(_ s: UIScrollView) {
+            let z = s.zoomScale > 1.01
+            if gezoomt.wrappedValue != z { gezoomt.wrappedValue = z }
+        }
+
+        @objc func doppeltipp(_ g: UITapGestureRecognizer) {
+            guard let s = g.view as? UIScrollView, let v = bildAnsicht else { return }
+            if s.zoomScale > 1.01 {
+                s.setZoomScale(1, animated: true)
+            } else {
+                let p = g.location(in: v), k: CGFloat = 2.5
+                let w = s.bounds.width / k, h = s.bounds.height / k
+                s.zoom(to: CGRect(x: p.x - w / 2, y: p.y - h / 2, width: w, height: h), animated: true)
+            }
+        }
     }
 }
 
@@ -256,10 +440,21 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
 
     private func ton(cid: String, vo: Sprachnachricht) async -> Data? {
         if let d = daten[vo.id] { return d }
-        if vo.imSpeicher {
-            guard let d = try? await Storage.storage().reference(withPath: "chats/\(cid)/vo/\(vo.id)").data(maxSize: 6 * 1024 * 1024) else { return nil }
+        // erst vom Gerät (Ablage wie WhatsApp, Speicherkonzept 17.12.2026), dann aus dem Netz – und dort ablegen
+        if let d = await Task.detached(priority: .userInitiated, operation: { ChatTonAblage.lesen(cid: cid, id: vo.id) }).value {
             daten[vo.id] = d
             return d
+        }
+        guard let d = await Self.tonLaden(cid: cid, vo: vo) else { return nil }
+        daten[vo.id] = d
+        Task.detached(priority: .utility) { ChatTonAblage.ablegen(cid: cid, id: vo.id, d) }
+        return d
+    }
+
+    /// Ton aus dem Netz: Storage-Datei (`st: 1`) oder alte Base64-Teile in `msgs`
+    static func tonLaden(cid: String, vo: Sprachnachricht) async -> Data? {
+        if vo.imSpeicher {
+            return try? await Storage.storage().reference(withPath: "chats/\(cid)/vo/\(vo.id)").data(maxSize: 6 * 1024 * 1024)
         }
         let ref = Firestore.firestore().collection("chats").document(cid).collection("msgs")
         var teile: [String] = []
@@ -268,9 +463,7 @@ final class SprachSpieler: NSObject, AVAudioPlayerDelegate {
             teile.append(a)
         }
         // wie die Web-App: alle Teile aneinander, dann einmal Base64 lesen
-        guard let d = DatenURL.daten(teile.joined()) else { return nil }
-        daten[vo.id] = d
-        return d
+        return DatenURL.daten(teile.joined())
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {

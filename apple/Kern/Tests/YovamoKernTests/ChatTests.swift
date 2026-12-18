@@ -162,7 +162,7 @@ struct ChatTests {
         ]
         var e = ChatEinstellung()
         e.verborgen = ["3"]
-        let z = ChatLogik.zeilen(L, ich: ich, gruppe: true, einstellung: e, neuAb: t0 + 500_000, name: name, kalender: berlin)
+        let z = ChatLogik.zeilen(L, ich: ich, gruppe: true, einstellung: e, neuAb: t0 + 500_000, name: name, kalender: berlin, zeitInBlase: false)
         let ids = z.map(\.id)
         #expect(ids == ["tag-1", "1", "2", "4", "tag-5", "neu", "5"])
         if case .nachricht(_, _, let ende, let absender) = z[1] { #expect(!ende); #expect(absender) }
@@ -173,8 +173,12 @@ struct ChatTests {
         let P = [msg("a", ["from": "bbb", "at": t0, "t": "a"]),
                  msg("b", ["from": "bbb", "at": t0 + 600_000, "t": "b"]),
                  msg("c", ["from": "aaa", "at": t0 + 600_000 + ChatLogik.zeitPause, "t": "c"])]
-        let zp = ChatLogik.zeilen(P, ich: ich, gruppe: false, einstellung: ChatEinstellung(), neuAb: nil, name: name, kalender: berlin)
+        let zp = ChatLogik.zeilen(P, ich: ich, gruppe: false, einstellung: ChatEinstellung(), neuAb: nil, name: name, kalender: berlin, zeitInBlase: false)
         #expect(zp.map(\.id) == ["tag-a", "a", "b", "zeit-c", "c"])
+        // Uhrzeit in der Blase (WhatsApp, 17.12.2026): keine Zeitzeilen, Datumszeile ohne Uhrzeit
+        let zw = ChatLogik.zeilen(P, ich: ich, gruppe: false, einstellung: ChatEinstellung(), neuAb: nil, name: name, kalender: berlin)
+        #expect(zw.map(\.id) == ["tag-a", "a", "b", "c"])
+        if case .tag(_, let titel) = zw[0] { #expect(!titel.contains(":")) }
     }
 
     @Test func listenHaken() {

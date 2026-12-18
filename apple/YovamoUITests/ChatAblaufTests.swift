@@ -18,6 +18,15 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 10), "Chat-Übersicht erscheint nicht")
     }
 
+    /// Foto-Tests: Chat mit nur der Foto-Nachricht direkt offen (Vorschau „chat-foto“)
+    @MainActor private func fotoChatStarten() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-foto"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Foto-Chat öffnet nicht")
+        sleep(1)
+    }
+
     /// Bild für den Zweig ablauf-bilder-<zweig> (Action „iPhone-App“)
     @MainActor private func bild(_ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot())
@@ -236,7 +245,12 @@ final class ChatAblaufTests: XCTestCase {
         oeffne("anna")
         sleep(1); bild("chat-0-verlauf")
         let m = app.staticTexts["Samstag passt perfekt"].firstMatch
-        if m.waitForExistence(timeout: 3) { m.press(forDuration: 1.0); sleep(1); bild("chat-1-nachricht-halten") }
+        // seit dem Hochkant-Foto in den Beispieldaten liegt die Nachricht evtl. unter dem Rand: erst sichtbar scrollen
+        // (sonst scrollt XCUITest beim Drücken selbst und läuft in eine Zeitüberschreitung)
+        if m.waitForExistence(timeout: 3) {
+            if !m.isHittable { app.swipeUp(); sleep(1) }
+            m.press(forDuration: 1.0); sleep(1); bild("chat-1-nachricht-halten")
+        }
     }
 
     /// Halten + Ziehen sortiert die fixierten Kreise um (Web chFd*, FixierteReihe.swift)
@@ -411,5 +425,59 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Archiviert"].waitForExistence(timeout: 4), "Archiv öffnet nicht")
         XCTAssertTrue(app.staticTexts["Archivierte Chats bleiben hier, auch wenn neue Nachrichten kommen."].exists, "Hinweis fehlt")
         bild("archiv-2-menue")
+    }
+    // MARK: Fotos wie WhatsApp (Ferdinand 17.12.2026)
+
+    /// Foto-Nachricht (Beispiel m6f: hochkant 3:4 mit Bildunterschrift) – zusammengefasste Zeile, Label beginnt mit dem Foto
+    /// Gezielt nach Typ suchen (erst Knöpfe, dann sonstige Elemente): eine Abfrage über ALLE Elemente lief im großen
+    /// Verlauf in Zeitüberschreitungen („Timed out while evaluating UI query“, Sammellauf 17.12.2026)
+    @MainActor private var fotoZeile: XCUIElement {
+        let p = NSPredicate(format: "label BEGINSWITH 'Foto 1 von 1'")
+        let knopf = app.buttons.matching(p).firstMatch
+        if knopf.waitForExistence(timeout: 5) { return knopf }
+        return app.otherElements.matching(p).firstMatch
+    }
+
+    /// Hochkant-Foto füllt seinen Rahmen (vorher quadratisch mit leeren Flächen), Text in derselben Blase – Bild fürs Auge
+    @MainActor func testFotoHochkantOhneLeerraum() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        bild("foto-1-hochkant-mit-text")
+        // Zeile = Foto (240 × 320) + Bildunterschrift in einer Blase: nicht höher als Foto + eine Textzeile + Ränder
+        XCTAssertLessThan(f.frame.height, 320 + 80, "Zwischen Foto und Text ist zu viel Platz")
+        XCTAssertGreaterThanOrEqual(f.frame.height, 300, "Hochkant-Foto ist nicht hoch genug (quadratisch?)")
+        XCTAssertGreaterThan(f.frame.height / max(1, f.frame.width), 1.2, "Hochkant-Foto ist nicht hochkant")
+    }
+
+    /// Foto gedrückt halten → Halten-Ebene; daneben tippen schließt sie, das Foto darf danach NICHT aufgehen
+    @MainActor func testFotoHaltenOeffnetNicht() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        // eigenes Foto steht rechts: im oberen Teil der Zeile auf das Bild drücken
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.35)).press(forDuration: 1.0)
+        sleep(1)
+        bild("foto-2-halten")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.25)).tap()
+        sleep(2)
+        bild("foto-3-nach-halten")
+        XCTAssertFalse(app.scrollViews["foto-zoom"].exists, "Nach dem Halten ging das Foto trotzdem auf")
+        XCTAssertTrue(eingabe.isHittable, "Chat ist nach dem Halten nicht mehr bedienbar (Foto offen?)")
+    }
+
+    /// Geöffnetes Foto: Doppeltipp zoomt (Galerie bleibt offen), nochmal Doppeltipp zurück
+    @MainActor func testFotoZoom() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.35)).tap()
+        let z = app.scrollViews["foto-zoom"]
+        XCTAssertTrue(z.waitForExistence(timeout: 5), "Foto öffnet nicht im Vollbild")
+        z.doubleTap(); sleep(1)
+        bild("foto-4-gezoomt")
+        XCTAssertTrue(z.exists, "Doppeltipp hat das Foto geschlossen statt zu zoomen")
+        z.pinch(withScale: 0.5, velocity: -1); sleep(1)
+        XCTAssertTrue(z.exists, "Kleinziehen hat das Foto geschlossen")
     }
 }

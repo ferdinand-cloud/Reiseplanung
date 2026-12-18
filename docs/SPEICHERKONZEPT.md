@@ -25,7 +25,8 @@ Grafische Übersicht: `docs/speicherkonzept.html` (auch als Seite „Speicherkon
 1. Reisefotos später hochladen (iPhone) · 2. Chat dauerhaft auf dem iPhone + Postausgang + Blurhash + HD · 3. Web Chat nur Text · 4. Drei Größen per Function · 5. Backup · 6. Server-Puffer 30 Tage (gesperrt bis TestFlight).
 
 ## Offene Lücken aus dem Entscheidungsbaum (17.12.2026)
-- Chat-Fotos/Sprache offline gesendet: liegen nur im Arbeitsspeicher → Postausgang-Ordner (Schritt 2).
-- Chat-Fotos: 500-MB-Grenze löscht älteste; nach der 30-Tage-Löschung wären sie weg → Grenze aufheben oder nur auf Wunsch (Entscheidung).
-- „Für alle löschen“ braucht eine Markierung statt Entfernen, sonst bleibt die Nachricht in den lokalen Ablagen.
+- ~~Chat-Fotos/Sprache offline gesendet: liegen nur im Arbeitsspeicher~~ → Postausgang-Ordner gebaut (Schritt 2b).
+- ~~Nachrichten/Fotos/Sprache nur auf dem iPhone, wenn man den Chat geöffnet bzw. das Foto angetippt hat~~ → Abgleich aller Chats gebaut (Schritt 2d, `ChatAbgleich`, Sprachnachrichten jetzt auch dauerhaft in `ChatTonAblage`).
+- „Für alle löschen“ gibt es in beiden Apps nicht (nur „Für dich löschen“ = verbergen) → keine Lücke.
+- ~~Chat-Fotos: 500-MB-Grenze löscht älteste~~ → ENTSCHIEDEN 17.12. 14:49 „Nie von selbst löschen“ (wie WhatsApp), gebaut: Grenze weg, Offline und Speicher › Chats auf diesem iPhone (je Chat/alle von Hand löschen).
 - Reisefotos: echtes Hochladen im Hintergrund (iOS-Hintergrundaufgabe) fehlt; Kamerafotos zusätzlich in Mediathek sichern anbieten.

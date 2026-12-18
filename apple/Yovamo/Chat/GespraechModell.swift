@@ -23,6 +23,14 @@ final class GespraechModell {
     private(set) var laedtAeltere = false
     private(set) var gelesenVon: [String: Int64] = [:]
 
+    /// eigene Nachrichten, die der Server noch nicht hat (Postausgang mit Uhr, Speicherkonzept 17.12.2026)
+    private(set) var wartend: Set<String> = []
+    /// dauerhafte Ablage auf dem iPhone (ChatAblage): jede einmal gesehene Nachricht, id → Felder
+    @ObservationIgnored private var ablage: [String: [String: Any]] = [:]
+    @ObservationIgnored private var ablageGeladen = false
+    @ObservationIgnored private var ablageSichern: Task<Void, Never>?
+    /// seit dem letzten Sichern geänderte Nachrichten (nur diese werden in die Ablage übernommen)
+    @ObservationIgnored private var ablageNeu: Set<String> = []
     @ObservationIgnored private var horcher: ListenerRegistration?
     @ObservationIgnored private var rdHorcher: [String: ListenerRegistration] = [:]
 
@@ -36,7 +44,7 @@ final class GespraechModell {
         if let v = Self.vorschau[cid] { nachrichten = v; laedt = false; aeltereMoeglich = Self.vorschauAeltere[cid] != nil }
     }
 
-    private var msgs: CollectionReference {
+    var msgs: CollectionReference {
         Firestore.firestore().collection("chats").document(cid).collection("msgs")
     }
 
@@ -47,8 +55,24 @@ final class GespraechModell {
             nachrichten = alt
             laedt = false
         }
+        // Dauerhafte Ablage (Speicherkonzept 17.12.2026): alles, was dieses iPhone je gesehen hat, sofort zeigen –
+        // auch ältere Nachrichten, die der Server nicht mehr hat
+        if !ablageGeladen {
+            ablageGeladen = true
+            ablage = ChatAblage.lesen(cid)
+            if !ablage.isEmpty {
+                let ids = Set(nachrichten.map(\.id))
+                let dazu = ablage.filter { !ids.contains($0.key) }.map { ChatNachricht(id: $0.key, felder: $0.value) }
+                if !dazu.isEmpty {
+                    nachrichten = (nachrichten + dazu).sorted { $0.at == $1.at ? $0.id < $1.id : $0.at < $1.at }
+                }
+                laedt = false
+            }
+        }
+        // wartende Fotoalben dieses Chats aus dem Postausgang (nach Neustart der App)
+        postausgangWiederherstellen()
         let offen = Date()
-        horcher = msgs.order(by: "at").limit(toLast: ChatLogik.seite).addSnapshotListener { [weak self] s, f in
+        horcher = msgs.order(by: "at").limit(toLast: ChatLogik.seite).addSnapshotListener(includeMetadataChanges: true) { [weak self] s, f in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 if self.laedt {   // Messpunkt (Leistung/Vorladen.swift): wie lange bis zum ersten Verlauf
@@ -60,9 +84,25 @@ final class GespraechModell {
                     return
                 }
                 self.fehler = nil
-                let neu = (s?.documents ?? []).map { ChatNachricht(id: $0.documentID, felder: $0.data()) }
+                let docs = s?.documents ?? []
+                let wartet = Set(docs.filter { $0.metadata.hasPendingWrites }.map(\.documentID))
+                if wartet != self.wartend { self.wartend = wartet }
+                self.merken(docs)
+                let neu = docs.map { ChatNachricht(id: $0.documentID, felder: $0.data()) }
                 if neu.count < ChatLogik.seite { self.aeltereMoeglich = false }
                 let zusammen = ChatLogik.zusammenfuehren(alt: self.nachrichten, neu: neu)
+                // angekommene Foto-Nachricht löst ihre wartende Blase ab – ohne Bewegung, an derselben Stelle
+                let erledigt = ChatLogik.angekommen(self.ausstehend.map(\.id), in: neu.map(\.id))
+                if !erledigt.isEmpty {
+                    var t = Transaction(); t.disablesAnimations = true
+                    withTransaction(t) {
+                        self.nachrichten = zusammen
+                        self.ausstehend.removeAll { erledigt.contains($0.id) }
+                    }
+                    return
+                }
+                // nur Metadaten geändert (z. B. Uhr → gesendet): Verlauf nicht neu setzen
+                if zusammen == self.nachrichten { return }
                 // neue Nachricht unten (eigene oder fremde): sanft einblenden statt hart einsetzen (Ferdinand 16.12.:
                 // „unflüssige Übergänge“); erstes Laden und ältere Nachrichten oben bleiben ohne Bewegung
                 let nurUntenDazu = !self.nachrichten.isEmpty && zusammen.count > self.nachrichten.count
@@ -91,6 +131,7 @@ final class GespraechModell {
         defer { laedtAeltere = false }
         do {
             let s = try await msgs.order(by: "at").end(before: [erste.at]).limit(toLast: ChatLogik.seite).getDocuments()
+            merken(s.documents)
             let alt = s.documents.map { ChatNachricht(id: $0.documentID, felder: $0.data()) }
             if alt.count < ChatLogik.seite { aeltereMoeglich = false }
             let ids = Set(nachrichten.map(\.id))
@@ -98,6 +139,28 @@ final class GespraechModell {
             if !dazu.isEmpty { nachrichten = dazu + nachrichten }
         } catch {
             // nächster Versuch beim nächsten Hochscrollen
+        }
+    }
+
+    /// Nachrichten in die dauerhafte Ablage übernehmen (neuester Stand je Nachricht, z. B. Reaktionen, Stimmen);
+    /// gespeichert wird gebündelt nach 1,5 s im Hintergrund
+    private func merken(_ docs: [QueryDocumentSnapshot]) {
+        guard !docs.isEmpty else { return }
+        var geaendert = false
+        for d in docs where !d.metadata.hasPendingWrites || ablage[d.documentID] == nil {
+            ablage[d.documentID] = ChatAblage.felderSicher(d.data())
+            ablageNeu.insert(d.documentID)
+            geaendert = true
+        }
+        guard geaendert else { return }
+        ablageSichern?.cancel()
+        ablageSichern = Task { [cid, weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled, let self else { return }
+            let neu = self.ablage.filter { self.ablageNeu.contains($0.key) }
+            self.ablageNeu = []
+            guard let daten = try? JSONSerialization.data(withJSONObject: neu) else { return }
+            await Task.detached(priority: .utility) { ChatAblage.zusammenfuehren(cid, daten: daten) }.value
         }
     }
 
@@ -136,7 +199,7 @@ final class GespraechModell {
     private(set) var sendeFehler: String?
     @ObservationIgnored private var tippenAt: Int64 = 0
 
-    private var chatRef: DocumentReference { Firestore.firestore().collection("chats").document(cid) }
+    var chatRef: DocumentReference { Firestore.firestore().collection("chats").document(cid) }
 
     /// Text senden: Chat-Dokument (at, last, typ) und Nachricht in einem Schritt (`chCommit`).
     /// Die Nachricht erscheint sofort (Firestore zeigt eigene Schreibvorgänge vorab); scheitert es, kommt der Text zurück.
@@ -183,8 +246,36 @@ final class GespraechModell {
     }
     var fehlgeschlagen: [Fehlgeschlagen] = []
 
+    /// Fotos, die gerade hochladen (WhatsApp-Art, Ferdinand 17.12.2026): stehen sofort mit Ladekreis im Verlauf
+    struct Ausstehend: Identifiable {
+        struct Ziel { let ich, meinName, partner, partnerName: String }
+        /// Kennung der späteren Nachricht (vorher vergeben, damit die fertige Nachricht die Blase ablöst)
+        var id: String { nachricht }
+        let nachricht: String
+        var dateien: [String]
+        let fotos: [EntwurfFoto]
+        let text: String
+        let antwortAuf: ChatNachricht?
+        let ziel: Ziel
+        var anteile: [Double] = []
+        var fehler = false
+        /// Gesamtfortschritt nach Dateigröße
+        var fortschritt: Double { ChatSenden.fortschritt(anteile, gewichte: fotos.map(\.jpeg.count)) }
+        /// Bilder im Format der fertigen Nachricht (gleiches Raster vor und nach dem Hochladen)
+        var album: [AlbumBild] {
+            fotos.enumerated().map { i, f in
+                AlbumBild(id: i < dateien.count ? dateien[i] : "\(i)", vorschau: f.vorschauURL,
+                          breite: Double(f.breite), hoehe: Double(f.hoehe), imSpeicher: true)
+            }
+        }
+    }
+    var ausstehend: [Ausstehend] = []
+    @ObservationIgnored var aufgaben: [String: Task<Void, Never>] = [:]
+
     /// Reaktion setzen/ändern; gleiche erneut = entfernen (`chReact`, Regeln: nur der eigene Eintrag in rx)
     func reagieren(_ m: ChatNachricht, emoji: String, ich: String) {
+        // Vorschau/Tests ohne Firebase: nichts schreiben (Firestore.firestore() bricht sonst ab – Absturz Sammellauf 17.12.2026)
+        guard FirebaseStart.an else { return }
         let neu = ChatSenden.reaktion(alt: m.reaktionen[ich], neu: emoji)
         msgs.document(m.id).updateData(["rx.\(ich)": neu])
     }
@@ -235,6 +326,7 @@ extension GespraechModell {
 
     /// Stimme umschalten (`chVote`): nur der eigene Eintrag `pv.{uid}`
     func abstimmen(_ m: ChatNachricht, schluessel: String, ich: String) {
+        guard FirebaseStart.an else { return }
         guard let u = m.umfrage, !u.beendet, !ich.isEmpty else { return }
         let a = u.umschalten(ich: ich, schluessel)
         Firestore.firestore().collection("chats").document(cid).collection("msgs").document(m.id)
@@ -246,6 +338,7 @@ extension GespraechModell {
 
     /// Beenden darf, wer sie gestellt hat (bei Platzhalter-Abstimmungen alle Mitreisenden)
     func umfrageBeenden(_ m: ChatNachricht) {
+        guard FirebaseStart.an else { return }
         Firestore.firestore().collection("chats").document(cid).collection("msgs").document(m.id).updateData(["poll.end": true])
     }
 }

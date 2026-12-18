@@ -1,6 +1,7 @@
 import Foundation
 import FirebaseCore
 import FirebaseAppCheck
+import FirebaseFirestore
 
 /// Startet Firebase nur, wenn die Konfigurationsdatei im App-Paket liegt.
 /// So baut und testet die GitHub-Action die App auch ohne diese Datei.
@@ -27,6 +28,16 @@ enum FirebaseStart {
         AppCheck.setAppCheckProviderFactory(YovamoAppCheckFabrik())
         #endif
         FirebaseApp.configure()
+        // Chat-Nachrichten und andere Daten bleiben auf dem Gerät wie bei WhatsApp (Ferdinand 17.12.2026, Chat-Thread):
+        // dauerhafter Firestore-Speicher (offline lesbar, Neuöffnen zeigt sofort den Stand, Server liefert nur Änderungen)
+        // mit 512 MB statt der Vorgabe 100 MB, damit ältere Verläufe nicht so früh verdrängt werden.
+        // Muss vor jedem anderen Firestore-Zugriff gesetzt werden.
+        let db = Firestore.firestore()
+        let einstellungen = db.settings
+        einstellungen.cacheSettings = PersistentCacheSettings(sizeBytes: NSNumber(value: 512 * 1024 * 1024))
+        db.settings = einstellungen
+        // Chat-Fotos ins normale iPhone-iCloud-Backup (Speicherkonzept 17.12.2026, ChatMedien.swift)
+        Task.detached(priority: .utility) { ChatFotoAblage.insBackup() }
         bereit = true
     }
 }
