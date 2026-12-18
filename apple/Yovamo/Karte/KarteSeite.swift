@@ -1013,15 +1013,20 @@ struct KarteSeite: View {
         if p.count > 1 { steuerung.zeigen(p) }
     }
 
+    private func zielLage(_ z: Ziel?) -> Lage? {
+        guard let z, let la = z.breite, let lo = z.laenge else { return nil }
+        return Lage(breite: la, laenge: lo)
+    }
+
     /// Alle Stopps (des Tags) ins Bild (Web: k2Fit)
     func allesZeigen() {
         if let c = lageKamera { steuerung.kameraSetzen(c); startFreigeben(); return }
         var p = inhalt.stopps.map { CLLocationCoordinate2D(latitude: $0.lage.breite, longitude: $0.lage.laenge) }
         // Web fitDay: Tag ohne Stopps → Unterkunft/Ziel samt gemerkten Orten in der Nähe, sonst Umgebung des Ziels
         if p.count < 2, let r = modell.reise, !weltAn, zielAnsicht == nil {
-            let h = r.hotels.first { tag.map { t in $0.von <= t && t <= $0.bis } ?? true }?.lage ?? r.hotels.compactMap(\.lage).first
+            let h = r.hotels.first { hh in tag.map { t in hh.von <= t && t <= hh.bis } ?? true }?.lage ?? r.hotels.compactMap(\.lage).first
             let z = r.ziele.first { $0.breite != nil && $0.laenge != nil }
-            if let c = h ?? z.flatMap({ z in z.breite.flatMap { la in z.laenge.map { Lage(breite: la, laenge: $0) } } }) {
+            if let c = h ?? zielLage(z) {
                 let nah = inhalt.punkte.filter { $0.gemerkt && Lage(breite: $0.lage.breite, laenge: $0.lage.laenge).entfernung(c) < 15_000 }
                 p += [CLLocationCoordinate2D(latitude: c.breite, longitude: c.laenge)]
                 if nah.isEmpty && p.count < 2 {
