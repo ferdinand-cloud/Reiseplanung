@@ -342,14 +342,20 @@ async function kommentarSenden(ev, priv) {
   const fd = foto && foto.exists ? foto.data() : null;
   // Herz am Kommentar: Empfänger aus dem Kommentar selbst, nicht aus dem frei beschreibbaren Feld cby
   const kid = /^lc:([A-Za-z0-9_-]{1,80})$/.exec(pid);
-  if (kid) { const k = await db.doc(`trips/${tid}/${priv ? "pcomments" : "comments"}/${kid[1]}`).get(); c.cby = k.exists ? k.data().by : ""; }
+  let kd = null;
+  if (kid) { const k = await db.doc(`trips/${tid}/${priv ? "pcomments" : "comments"}/${kid[1]}`).get(); kd = k.exists ? k.data() : null; c.cby = kd ? kd.by : ""; }
   const L = kommentarEmpf(c, doc, fd, priv);
   if (!L.length) return;
   if (!(await vapid())) return;
   if (!(await rateOk(c.by))) return;
   const wer = (await profilName(c.by)) || "Jemand";
   let t = null; try { t = JSON.parse(doc.json || "{}"); } catch (e) { t = {}; }
-  const ort = fd && typeof fd.place === "string" ? fd.place : /^[A-Za-z0-9_-]{1,80}$/.test(pid) ? pid : "";
+  // Herz am Kommentar: Ziel ist, worunter der Kommentar steht (Ort oder Foto ph:…)
+  const kpid = kid ? (kd && typeof kd.pid === "string" ? kd.pid : "") : pid;
+  const kf = /^ph:([A-Za-z0-9_-]{1,80})$/.exec(kpid);
+  const ort = fd && typeof fd.place === "string" ? fd.place : /^[A-Za-z0-9_-]{1,80}$/.test(kpid) ? kpid : "";
+  // Tipp öffnet das Foto (ph:ID, App sucht den Ort dazu), sonst den Ort (Ferdinand 18.12.2026)
+  const fotoZiel = fid ? "ph:" + fid[2] : kf ? kpid : ort;
   const wo = ort && t.places && t.places[ort] && typeof t.places[ort].n === "string" ? t.places[ort].n : "";
   let gesendet = 0;
   await Promise.all(L.map(async (e) => {
@@ -357,7 +363,7 @@ async function kommentarSenden(ev, priv) {
     const pref = p.exists ? p.data() : null;
     if (!pref || blk.exists || artAus(pref, e.art) || aktiv(pref)) return;
     const x = kommentarText(e.k, wer, doc.name || t.name, wo, c.text, pref.pv !== "name");
-    gesendet += await anGeraete(e.an, artNachricht({ tid, pid: ort, art: e.art, title: x.title, body: x.body }, APP_ADRESSE));
+    gesendet += await anGeraete(e.an, artNachricht({ tid, pid: fotoZiel, art: e.art, title: x.title, body: x.body }, APP_ADRESSE));
   }));
   logger.info("kommentarPush", { tid, an: L.length, gesendet });
 }
@@ -397,7 +403,7 @@ export const reisePush = onDocumentWritten({ document: "trips/{tid}", retry: fal
       const zur = await db.doc(`follows/${nach.owner}_${an}`).get();
       if (!zur.exists || zur.data().st === "req") continue;
       const x = reiseText("inv", wer, reise, e.beob);
-      n += await einzeln(an, nach.owner, "trip", () => artNachricht({ art: "trip", title: x.title, body: x.body }, APP_ADRESSE));
+      n += await einzeln(an, nach.owner, "trip", () => artNachricht({ art: "trip", zu: ["einladungen", "1"], title: x.title, body: x.body }, APP_ADRESSE));
     }
   }
   logger.info("reisePush", { tid, beitritt: r.beitritt.length, einladung: r.einladung.length, gesendet: n });
@@ -413,20 +419,20 @@ export const beobAnfragePush = onDocumentCreated({ document: "vreqs/{id}", retry
   if (!(await vapid())) return;
   if (!(await rateOk(a.von))) return;
   const x = reiseText("vreq", (await profilName(a.von)) || "Jemand", a.reise, true);
-  const n = await einzeln(a.an, a.von, "trip", () => artNachricht({ art: "trip", title: x.title, body: x.body }, APP_ADRESSE));
+  const n = await einzeln(a.an, a.von, "trip", () => artNachricht({ art: "trip", zu: ["anfrage", v.trip], title: x.title, body: x.body }, APP_ADRESSE));
   logger.info("beobAnfragePush", { gesendet: n });
 });
 
 /* Reisepläne und Tipps: Ankündigung planIn/{an}/items/{id} (nicht bei nt:false), Tipp planTips/{an}/items/{id}. Aus: push/{uid}.off.plan */
-async function planSenden(a) {
+async function planSenden(a, zu) {
   if (!a) return 0;
   if (await pushAus()) return 0;
   if (!(await vapid())) return 0;
   if (!(await rateOk(a.von))) return 0;
-  return einzeln(a.an, a.von, "plan", (pref) => artNachricht({ art: "plan", title: a.title, body: pref.pv === "name" ? "Neu in Yovamo" : a.body }, APP_ADRESSE));
+  return einzeln(a.an, a.von, "plan", (pref) => artNachricht({ art: "plan", zu: zu || a.zu, title: a.title, body: pref.pv === "name" ? "Neu in Yovamo" : a.body }, APP_ADRESSE));
 }
 export const ankuendigungPush = onDocumentCreated({ document: "planIn/{an}/items/{id}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
-  const n = await planSenden(ankuendigung(ev.data && ev.data.data(), ev.params.an));
+  const n = await planSenden(ankuendigung(ev.data && ev.data.data(), ev.params.an), ["ankuendigung", ev.params.id]);
   logger.info("ankuendigungPush", { gesendet: n });
 });
 export const tippPush = onDocumentCreated({ document: "planTips/{an}/items/{id}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
@@ -450,7 +456,7 @@ export const markiertPush = onDocumentCreated({ document: "tagIn/{an}/items/{id}
   const wer = pf.exists && typeof pf.data().name === "string" ? pf.data().name : "Jemand";
   const title = String(wer).slice(0, 40) + " hat dich markiert";
   const body = pref.pv === "name" ? "Neue Markierung" : "Du bist " + a.text;
-  const n = await anGeraete(a.an, markiertNachricht({ title, body }, APP_ADRESSE));
+  const n = await anGeraete(a.an, markiertNachricht({ title, body, id: ev.params.id }, APP_ADRESSE));
   logger.info("markiertPush", { gesendet: n });
 });
 
@@ -468,7 +474,7 @@ export const storyHerzPush = onDocumentWritten({ document: "stories/{uid}/items/
   if (!pref || blk.exists || artAus(pref, "like") || aktiv(pref)) return;
   if (!(await rateOk(a.von))) return;
   const x = storyHerzText((await profilName(a.von)) || "Jemand", pref.pv !== "name");
-  const n = await anGeraete(a.an, artNachricht({ art: "like", title: x.title, body: x.body }, APP_ADRESSE));
+  const n = await anGeraete(a.an, artNachricht({ art: "like", zu: ["story", ev.params.sid], title: x.title, body: x.body }, APP_ADRESSE));
   logger.info("storyHerzPush", { gesendet: n });
 });
 

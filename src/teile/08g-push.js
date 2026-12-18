@@ -174,11 +174,38 @@ function pushTapCheck(seit){ if(!pushSwda() || !("caches" in window)) return Pro
   }).catch(function(){ return null; }); }
 /* Ziele aus Mitteilungen ohne Chat bei offener App ({rpPush:{go}}): Markierungen (?mitmir=1), Freundschaften (?freunde=1),
    Einladungen/Ankündigungen/Tipps (?mitteilungen=1 → Mitteilungen im Profil); Reisen (?reise=) in 19c */
-function pushGoUrl(u){ u = String(u || ""); if(/[?&]mitmir=1/.test(u)){ if(typeof tgOpenMit==="function") tgOpenMit(); return true; }
+function pushGoUrl(u){ u = String(u || ""); if(ntZielUrl(u)) return true; if(/[?&]mitmir=1/.test(u)){ if(typeof tgOpenMit==="function") tgOpenMit(); return true; }
   if(/[?&]mitteilungen=1/.test(u)){ ntOpenLink(); return true; }
   if(/[?&]freunde=1/.test(u)){ frOpenReq(); return true; } return typeof obsGoUrl==="function" ? obsGoUrl(u) : false; }
 function frOpenReq(){ var n = 0; (function f(){ if(acct.user && typeof FRREADY!=="undefined" && FRREADY){ frShow(FR.inc.length ? "req" : "fol"); return; } if(++n < 120) setTimeout(f, 250); })(); }
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(e){ var d = e.data; if(d && d.rpPush && typeof d.rpPush.go==="string" && !/[?&]reise=/.test(d.rpPush.go)) pushGoUrl(d.rpPush.go); });
+/* Tipp auf eine Push-Mitteilung öffnet den Inhalt selbst (Ferdinand 18.12.2026), Ziel vom Server (functions/lib/mitteilung-logik.js ziel):
+   ?story= eigene Story · ?markiert= Foto/Story mit dir (tagIn) · ?ankuendigung= Ankündigung (planIn) · ?tipp= Tipps zu meiner Ankündigung
+   · ?anfrage= Reise mit Beobachter-Anfrage · ?einladungen=1 Reisen › Anfragen. Die Daten kommen nach dem Start erst an:
+   höchstens 30 s warten, dann (Inhalt weg) Hinweis und die Mitteilungen öffnen. Die passende Mitteilung gilt als gelesen. */
+var NTZ_RE = /[?&](story|markiert|ankuendigung|tipp|anfrage|einladungen)=([A-Za-z0-9_-]{1,120})/;
+function ntZielUrl(u){ var m = NTZ_RE.exec(String(u || "")); if(!m) return false; ntZiel(m[1], m[2]); return true; }
+function ntZiel(k, v){ var n = 0; (function f(){ var r = ntZielJetzt(k, v, n >= 120); if(r || ++n > 120) return; setTimeout(f, 250); })(); }
+function ntZielGelesen(fn){ if(typeof NT==="undefined" || !ntUid) return; var w = false; NT.items.forEach(function(x){ if(!x.read && fn(x)){ x.read = true; w = true; } }); if(w){ ntSave(); ntRefresh(); } }
+function ntZielJetzt(k, v, last){
+  if(!acct.user || !ntUid) return false;
+  var weg = function(msg){ toast(msg, false); openNtPage(); return true; };
+  if(k==="einladungen"){ closeMenus(); accView = "trips"; tripsTab = "req"; openSettings(); ntZielGelesen(function(x){ return x.type==="invite"; }); return true; }
+  if(k==="story"){ if(typeof stOwnGet==="function" && stOwnGet(v)){ closeNtPage(); stOpen(acct.user.uid, v); ntZielGelesen(function(x){ return x.st===v; }); return true; }
+    return last ? weg("Diese Story ist nicht mehr da") : false; }
+  if(k==="markiert"){ if(typeof TGIN==="undefined" || !TGIN.ok) return last ? weg("Das Foto ist nicht mehr verfügbar.") : false;
+    ntZielGelesen(function(x){ return x.type==="tag" && x.key===v; });
+    if(TGIN.L.some(function(x){ return x.id===v; })) tgView(v); else tgOpenMit(); return true; }
+  if(k==="ankuendigung"){ if(typeof anIn==="function" && anIn(v)){ closeMenus(); closeSettings(); anShow(v); ntZielGelesen(function(x){ return x.type==="plan" && x.key===v; }); return true; }
+    return last ? weg("Diese Ankündigung ist beendet") : false; }
+  if(k==="tipp"){ if(typeof anGet==="function" && anGet(v)){ closeMenus(); closeSettings(); anTipsOpen(v); ntZielGelesen(function(x){ return x.type==="tip" && x.pid===v; }); return true; }
+    return last ? weg("Diese Ankündigung gibt es nicht mehr") : false; }
+  if(k==="anfrage"){ if(S.trips[v]){ closeMenus(); closeSettings(); closeNtPage(); shOpen(v); ntZielGelesen(function(x){ return x.type==="vreq" && x.trip===v; }); return true; }
+    return last ? weg("Diese Reise ist nicht mehr verfügbar") : false; }
+  return true; }
+(function(){ var m = NTZ_RE.exec(location.search); if(!m) return;
+  try { history.replaceState(null, "", location.pathname+location.search.replace(new RegExp("([?&])"+m[1]+"="+m[2]+"&?"), "$1").replace(/[?&]$/, "")+location.hash); } catch(e){}
+  ntZiel(m[1], m[2]); })();
 function ntOpenLink(){ var n = 0; (function f(){ if(acct.user && typeof openNtPage==="function" && ntUid){ openNtPage(); return; } if(++n < 120) setTimeout(f, 250); })(); }
 (function(){ if(!/[?&]mitteilungen=1/.test(location.search)) return;
   try { history.replaceState(null, "", location.pathname+location.search.replace(/([?&])mitteilungen=1&?/, "$1").replace(/[?&]$/, "")+location.hash); } catch(e){}
