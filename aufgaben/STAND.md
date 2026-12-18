@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1147** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1149** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (2)
 
@@ -81,13 +81,14 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-App ohne Internet starten](zu-testen/2026-12-17-iphone-ohne-internet-starten.md) – iPhone im Flugmodus, App ganz schließen und neu öffnen → App startet, Chats mit Nachrichten und Fotos lesbar, Karte zeigt „Keine Internetverbindung“ (mit geladener Offline-Karte der Reise: Karte), oben Insel „Offline“, Netz an → kurz „Wieder online“ · in main 3f911c5
 - [Chats lokal speichern, Reisefotos zentral](zu-testen/2026-12-17-speicherkonzept-chat-reisen.md) – iPhone (main 68b89f60) – Reisefoto ohne WLAN → „wartet auf WLAN“, einmalige Frage mobile Daten; Chat offline senden → Uhr, nach Netz automatisch raus (auch nach Neustart); HD-Schalter beim Foto-Senden; Offline und Speicher › Chats auf diesem iPhone · Web v1147 (Chat nur Text, noch aus bis TestFlight)
 
-## In Arbeit (5)
+## In Arbeit (6)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Benachrichtigung bei Chat-Reaktionen](in-arbeit/2026-12-18-benachrichtigung-chat-reaktionen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFWwphiDp8vTGCYfznLoz4V7)
 - [iPhone-Karte an Web-App angleichen](in-arbeit/2026-12-18-iphone-karte-angleichen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFHttjnu1pd44Djkt3zV1YpC)
+- [Mitteilung antippen öffnet Inhalt](in-arbeit/2026-12-18-mitteilung-antippen-oeffnet-inhalt.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFHZQgLs9QXPVekJZHeTbHEd))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
