@@ -83,11 +83,12 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Benachrichtigung bei Chat-Reaktionen](zu-testen/2026-12-18-benachrichtigung-chat-reaktionen.md) – Nach Freigabe des Functions-Laufs (GitHub › Actions › Firebase Functions › Approve): auf eine fremde Nachricht reagieren → Verfasser bekommt Push „Hat mit ❤️ auf „…“ reagiert“ (App geschlossen) bzw. Banner in der App (App offen, Chat zu); iPhone-App reagiert → Banner beim Verfasser in Web- und iPhone-App · v1148, iPhone-Zweig iphone/chat-reaktion (über Sammellauf)
 - [Mitteilung antippen öffnet Inhalt](zu-testen/2026-12-18-mitteilung-antippen-oeffnet-inhalt.md) – In den Mitteilungen „… gefällt deine Story“ antippen → Story öffnet; Markierung → das Foto; neuer Freund → Profil; Push-Mitteilung (Story-Herz, Markierung, Ankündigung, Tipp, Foto-Kommentar) antippen → Inhalt statt Mitteilungsliste (Push erst nach Freigabe der Functions-Action) · v1149; iPhone-App: Zeile und Hinweis oben öffnen Story/Foto (Zweig iphone/mitteilungen, kommt per Sammellauf)
 
-## In Arbeit (4)
+## In Arbeit (5)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
+- [Chat-Fotoansicht wie WhatsApp ausbauen](in-arbeit/2026-12-18-chat-fotoansicht-whatsapp.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFSShEUXXxPYEM3FEJtTTzWr)
 - [iPhone-Karte an Web-App angleichen](in-arbeit/2026-12-18-iphone-karte-angleichen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFHttjnu1pd44Djkt3zV1YpC)
 
 ## Als Nächstes (0, in dieser Reihenfolge)

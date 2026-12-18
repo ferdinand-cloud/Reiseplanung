@@ -219,7 +219,7 @@ final class LinienkarteEbene {
         name.textHaloColor = NSExpression(forConstantValue: UIColor.white)
         name.textHaloWidth = NSExpression(forConstantValue: 1.4)
         // über den Linien, aber unter den Punkten der Reise (die liegen über allen Beschriftungen)
-        let punkte = stil.layers.first { ["yv-orte", "yv-punkt-kreis", "yv-stopp-kreis"].contains($0.identifier) }?.identifier
+        let punkte = stil.layers.first { ["yv-orte", "yv-mk-lbl", "yv-mk"].contains($0.identifier) }?.identifier
         for l in [st, name] as [MLNStyleLayer] where stil.layer(withIdentifier: l.identifier) == nil {
             if let punkte, let darueber = stil.layer(withIdentifier: punkte) { stil.insertLayer(l, below: darueber) } else { stil.addLayer(l) }
         }

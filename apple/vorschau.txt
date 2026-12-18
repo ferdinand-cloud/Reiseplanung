@@ -15,6 +15,9 @@ karte-suche
 karte-gemerkt
 karte-ebenen
 karte-welt
+karte-weit
+karte-sammel
+karte-stadtteile
 karte-offline
 karte-orte
 karte-tavi
