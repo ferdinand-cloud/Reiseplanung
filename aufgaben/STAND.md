@@ -1,13 +1,13 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1147** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1149** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (2)
 
 - [App Check für Web- und iPhone-App vorbereiten](wartet-auf-dich/2026-12-13-app-check.md) – Debug-Token eintragen und App-Check-Metriken (Firestore/Storage) als Screenshot schicken, danach Freigabe zum Erzwingen · Anleitung in docs/APP-CHECK.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2jZfa23fvbFrVSDS5vC6m3)
 - [Repo privat stellen und Mac als Prüfrechner](wartet-auf-dich/2026-12-17-repo-privat-mac-runner.md) – Gesamtplan (Strato entschieden 17.12.) – offen: ÖPNV/Transitous, Freigabe-Weg, Madrid/Chicago · Vorschläge in Projektdatei repo-privat/gesamtplan-2026-12-17.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF2UcBiCM9xSu2YEUBwPb6Bi))
 
-## Zu testen am iPhone (71)
+## Zu testen am iPhone (73)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -80,13 +80,14 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [iPhone-App hängt und lädt nicht mehr beheben](zu-testen/2026-12-17-iphone-app-haengt.md) – Nach git pull + xcodegen startet die App wieder bis zur Karte (Absturz in den Bezirken behoben) · iPhone-App (Zweig iphone/absturz, nach Sammellauf in main)
 - [iPhone-App ohne Internet starten](zu-testen/2026-12-17-iphone-ohne-internet-starten.md) – iPhone im Flugmodus, App ganz schließen und neu öffnen → App startet, Chats mit Nachrichten und Fotos lesbar, Karte zeigt „Keine Internetverbindung“ (mit geladener Offline-Karte der Reise: Karte), oben Insel „Offline“, Netz an → kurz „Wieder online“ · in main 3f911c5
 - [Chats lokal speichern, Reisefotos zentral](zu-testen/2026-12-17-speicherkonzept-chat-reisen.md) – iPhone (main 68b89f60) – Reisefoto ohne WLAN → „wartet auf WLAN“, einmalige Frage mobile Daten; Chat offline senden → Uhr, nach Netz automatisch raus (auch nach Neustart); HD-Schalter beim Foto-Senden; Offline und Speicher › Chats auf diesem iPhone · Web v1147 (Chat nur Text, noch aus bis TestFlight)
+- [Benachrichtigung bei Chat-Reaktionen](zu-testen/2026-12-18-benachrichtigung-chat-reaktionen.md) – Nach Freigabe des Functions-Laufs (GitHub › Actions › Firebase Functions › Approve): auf eine fremde Nachricht reagieren → Verfasser bekommt Push „Hat mit ❤️ auf „…“ reagiert“ (App geschlossen) bzw. Banner in der App (App offen, Chat zu); iPhone-App reagiert → Banner beim Verfasser in Web- und iPhone-App · v1148, iPhone-Zweig iphone/chat-reaktion (über Sammellauf)
+- [Mitteilung antippen öffnet Inhalt](zu-testen/2026-12-18-mitteilung-antippen-oeffnet-inhalt.md) – In den Mitteilungen „… gefällt deine Story“ antippen → Story öffnet; Markierung → das Foto; neuer Freund → Profil; Push-Mitteilung (Story-Herz, Markierung, Ankündigung, Tipp, Foto-Kommentar) antippen → Inhalt statt Mitteilungsliste (Push erst nach Freigabe der Functions-Action) · v1149; iPhone-App: Zeile und Hinweis oben öffnen Story/Foto (Zweig iphone/mitteilungen, kommt per Sammellauf)
 
-## In Arbeit (5)
+## In Arbeit (4)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
-- [Benachrichtigung bei Chat-Reaktionen](in-arbeit/2026-12-18-benachrichtigung-chat-reaktionen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFWwphiDp8vTGCYfznLoz4V7)
 - [iPhone-Karte an Web-App angleichen](in-arbeit/2026-12-18-iphone-karte-angleichen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFHttjnu1pd44Djkt3zV1YpC)
 
 ## Als Nächstes (0, in dieser Reihenfolge)

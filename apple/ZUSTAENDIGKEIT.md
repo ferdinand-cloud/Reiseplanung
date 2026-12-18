@@ -17,6 +17,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Leistung (Vorladen, Bilder im Hintergrund) | `Yovamo/Leistung/`; kleine Eingriffe in `ChatMedien`/`ChatPersonen`/`GespraechModell`/`FotoLader`/`Hauptseiten` (16.12.) | Seiten der iPhone-App beim ersten Öffnen schneller | `iphone/schneller` |
 | Erlaubnis Mitteilungen und Fotozugriff | `Yovamo/Profil/PushErlaubnis.swift`, `Yovamo/Fotos/MediathekZugriff.swift`; kleine Eingriffe in `GespraechAnsicht` (Abfrage beim ersten Chat), `FotoHochladen`/`FotosZuordnen`, `Einstellungen`/`GeraetEinstellungen`, `project.yml`/`Info.plist` (16.12.) | Push- und Fotozugriff in der App abfragen | `iphone/zugriff` |
 | Mitteilung antippen öffnet Inhalt (18.12.) | kleine Eingriffe in `Profil/Mitteilungen.swift` (Tipp auf Zeile und auf den Hinweis oben öffnet Story, Foto mit dir, Ort/Foto, Ankündigung, Anfrage, Profil) | Mitteilung antippen öffnet Inhalt | `iphone/mitteilungen` |
+| Benachrichtigung bei Chat-Reaktionen (18.12.) | Kern `ChatEreignis.swift` (+ Tests), kleine Eingriffe in `ChatDaten` (`Chat.ereignis`), `Chat/GespraechModell.reagieren`, `Chat/ChatHinweis` | Benachrichtigung bei Chat-Reaktionen | `iphone/chat-reaktion` |
 | Absturz beim Start (Bezirke, 17.12.) | kleine Eingriffe in `Kern/…/Bezirke.swift`, `Karte/BezirkeEbene.swift` | iPhone-App hängt und lädt nicht mehr beheben | `iphone/absturz` |
 
 Regeln:
