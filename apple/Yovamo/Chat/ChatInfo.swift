@@ -57,50 +57,9 @@ struct ChatInfo: View {
         let laeuft = reise?.status(heute: heute) == .jetzt
         let aussehen = modell.einstellung(c).aussehen ?? ChatAussehen()
         return List {
-            Section {
-                VStack(spacing: 6) {
-                    ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 96)
-                    Text(modell.titel(c, reisen: reisen)).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
-                        .padding(.top, 6)
-                    Text(untertitel(c, partner: partner, gemeinsam: gemeinsam.count, reise: reise)).font(.subheadline).foregroundStyle(Farbe.leise)
-                        .multilineTextAlignment(.center)
-                    HStack(spacing: 0) {
-                        if c.istReisechat {
-                            // Reisechat: erst die Reise (Karte, Planer), dann Suchen/Stumm – keine Orte-Karte (Orte unten unter „Geteilt“)
-                            Button { if let reise { aufKarte?(reise.id, laeuft ? heute : nil) } } label: { kreisBild("map", "Karte") }
-                                .buttonStyle(.borderless)
-                                .disabled(reise == nil || aufKarte == nil)
-                            Button { if let reise { kopfZiel = .reise(reise, .planer) } } label: { kreisBild("calendar", "Planer") }
-                                .buttonStyle(.borderless)
-                                .disabled(reise == nil)
-                        }
-                        Button { kopfZiel = .suchen } label: { kreisBild("magnifyingglass", "Suchen") }
-                            .buttonStyle(.borderless)
-                        if !partner.isEmpty {
-                            Button { kopfZiel = .profil(partner) } label: { kreisBild("person", "Profil") }
-                                .buttonStyle(.borderless)
-                        }
-                        if !c.istReisechat {
-                            Button { kopfZiel = .orte } label: { kreisBild("map", "Orte-Karte") }
-                                .buttonStyle(.borderless)
-                        }
-                        Button { modell.stummSchalten(c) } label: { kreisBild(stumm ? "bell.slash.fill" : "bell", "Stumm", aktiv: stumm) }
-                            .buttonStyle(.borderless)
-                    }
-                    .padding(.top, 14)
-                }
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
-            }
+            kopfAbschnitt(c, partner: partner, gemeinsam: gemeinsam.count, reise: reise, laeuft: laeuft, heute: heute, stumm: stumm)
 
-            Section {
-                zeile("camera", "Fotos", "\(geteilt.fotos.count)") { .geteilt(.fotos) }
-                zeile("mappin", "Orte", "\(geteilt.orte.count)") { .geteilt(.orte) }
-                zeile("link", "Links", "\(geteilt.links.count)") { .geteilt(.links) }
-                zeile("calendar", "Tage", "\(geteilt.tage.count)") { .geteilt(.tage) }
-                // Stern aus der Fotoansicht (WhatsApp „Markierte Nachrichten“, 18.12.2026)
-                zeile("star", "Markierte Nachrichten", "\(geteilt.markiert.count)") { .markiert }
-            }
+            geteiltAbschnitt(geteilt)
 
             Section {
                 zeile("paintbrush", "Chat-Design", aussehen.name) { .design }
@@ -245,6 +204,56 @@ struct ChatInfo: View {
     private func titel(_ c: Chat) -> String { modell.titel(c, reisen: reisen) }
 
     /// Reise des Reisechats: aus der Reisen-Liste, sonst einmal nachgeladen
+    /// Kopf (Bild, Name, Untertitel, Kreise) als eigene Funktion: im ganzen List-Ausdruck schafft der Compiler die Typprüfung nicht mehr (18.12.2026)
+    @ViewBuilder private func kopfAbschnitt(_ c: Chat, partner: String, gemeinsam: Int, reise: ReiseKopf?, laeuft: Bool, heute: String, stumm: Bool) -> some View {
+    Section {
+        VStack(spacing: 6) {
+            ChatBild(chat: c, ich: modell.ich, personen: modell.personen, groesse: 96)
+            Text(modell.titel(c, reisen: reisen)).font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+                .padding(.top, 6)
+            Text(untertitel(c, partner: partner, gemeinsam: gemeinsam, reise: reise)).font(.subheadline).foregroundStyle(Farbe.leise)
+                .multilineTextAlignment(.center)
+            HStack(spacing: 0) {
+                if c.istReisechat {
+                    // Reisechat: erst die Reise (Karte, Planer), dann Suchen/Stumm – keine Orte-Karte (Orte unten unter „Geteilt“)
+                    Button { if let reise { aufKarte?(reise.id, laeuft ? heute : nil) } } label: { kreisBild("map", "Karte") }
+                        .buttonStyle(.borderless)
+                        .disabled(reise == nil || aufKarte == nil)
+                    Button { if let reise { kopfZiel = .reise(reise, .planer) } } label: { kreisBild("calendar", "Planer") }
+                        .buttonStyle(.borderless)
+                        .disabled(reise == nil)
+                }
+                Button { kopfZiel = .suchen } label: { kreisBild("magnifyingglass", "Suchen") }
+                    .buttonStyle(.borderless)
+                if !partner.isEmpty {
+                    Button { kopfZiel = .profil(partner) } label: { kreisBild("person", "Profil") }
+                        .buttonStyle(.borderless)
+                }
+                if !c.istReisechat {
+                    Button { kopfZiel = .orte } label: { kreisBild("map", "Orte-Karte") }
+                        .buttonStyle(.borderless)
+                }
+                Button { modell.stummSchalten(c) } label: { kreisBild(stumm ? "bell.slash.fill" : "bell", "Stumm", aktiv: stumm) }
+                    .buttonStyle(.borderless)
+            }
+            .padding(.top, 14)
+        }
+        .frame(maxWidth: .infinity)
+        .listRowBackground(Color.clear)
+    }
+    }
+
+    @ViewBuilder private func geteiltAbschnitt(_ geteilt: ChatGeteilt) -> some View {
+    Section {
+        zeile("camera", "Fotos", "\(geteilt.fotos.count)") { .geteilt(.fotos) }
+        zeile("mappin", "Orte", "\(geteilt.orte.count)") { .geteilt(.orte) }
+        zeile("link", "Links", "\(geteilt.links.count)") { .geteilt(.links) }
+        zeile("calendar", "Tage", "\(geteilt.tage.count)") { .geteilt(.tage) }
+        // Stern aus der Fotoansicht (WhatsApp „Markierte Nachrichten“, 18.12.2026)
+        zeile("star", "Markierte Nachrichten", "\(geteilt.markiert.count)") { .markiert }
+    }
+    }
+
     private func reiseKopf(_ c: Chat) -> ReiseKopf? {
         ChatInfo.gemeinsameReisen(c, ich: modell.ich, reisen: reisen).first ?? geladeneReise
     }
