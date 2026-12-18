@@ -86,13 +86,19 @@ export function tipp(v, an, jetzt = Date.now()) {
   if (!v || typeof v !== "object" || typeof v.from !== "string" || !v.from || v.from === an) return null;
   if (typeof v.at !== "number" || jetzt - v.at > FRISCH_MS) return null;
   const was = v.kind === "p" && v.n ? kurz(v.n, 60) : kurz(v.note, 120);
-  return { an, von: v.from, title: kurz(v.fromN || "Jemand", 40) + " hat dir einen Tipp geschickt", body: was || "Für deine Reise" };
+  return { an, von: v.from, title: kurz(v.fromN || "Jemand", 40) + " hat dir einen Tipp geschickt", body: was || "Für deine Reise", zu: ID.test(String(v.pid || "")) ? ["tipp", v.pid] : null };
 }
 
-/** Declarative Web Push wie beim Chat; go = Ziel in der App (?reise=…&ort=… oder ?mitteilungen=1) */
+/** Declarative Web Push wie beim Chat; go = Ziel in der App (?reise=…&ort=… oder ?mitteilungen=1).
+    Ferdinand 18.12.2026 „Tipp auf die Mitteilung öffnet den Inhalt“: o.zu = [Art, Kennung] öffnet direkt
+    story (eigene Story) · markiert (Foto/Story mit dir, tagIn-Kennung) · ankuendigung (planIn-Kennung) · tipp (eigene Ankündigung)
+    · anfrage (Reise mit Beobachter-Anfrage) · einladungen (1). Die App (08g-push.js ntZielUrl) wartet auf die Daten und fällt sonst auf die Mitteilungen zurück. */
 export const MAX_NUTZLAST = 3000;
+export const ZU_ARTEN = ["story", "markiert", "ankuendigung", "tipp", "anfrage", "einladungen"];
 export function ziel(basis, o) {
   if (o && o.tid && ID.test(o.tid)) return basis + "?reise=" + encodeURIComponent(o.tid) + (o.pid && /^[A-Za-z0-9_:-]{1,80}$/.test(o.pid) ? "&ort=" + encodeURIComponent(o.pid) : "");
+  const zu = o && Array.isArray(o.zu) ? o.zu : null;
+  if (zu && ZU_ARTEN.includes(zu[0]) && ID.test(String(zu[1] || ""))) return basis + "?" + zu[0] + "=" + encodeURIComponent(zu[1]);
   return basis + "?mitteilungen=1";
 }
 export function artNachricht(o, basis) {
@@ -121,6 +127,6 @@ export function storyHerz(vorher, nachher, besitzer, vid, jetzt = Date.now()) {
 }
 export function storyHerzText(wer, mitText) {
   const w = kurz(wer || "Jemand", 40);
-  return mitText ? { title: w + " gefällt deine Story", body: "Tippe, um deine Mitteilungen zu sehen" } : { title: "Yovamo", body: "Neues Herz an deiner Story" };
+  return mitText ? { title: w + " gefällt deine Story", body: "Tippe, um deine Story zu sehen" } : { title: "Yovamo", body: "Neues Herz an deiner Story" };
 }
 

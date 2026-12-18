@@ -94,7 +94,7 @@ jobs:
         # Eventarc ruft jede Funktion mit ihrem eigenen Dienstkonto auf – ohne run.invoker auf dem EIGENEN Dienst antwortet Cloud Run 403
         # und die Funktion läuft nie (Fehler 08.12.2026). Bisher von Hand per einrichten.sh, jetzt nach jedem Hochladen automatisch.
         run: |
-          for f in pushchat antwortpush antwortpushpriv markiertpush freundpush reisepush beobanfragepush ankuendigungpush tipppush pubvergleich beobachterabend; do
+          for f in pushchat antwortpush antwortpushpriv markiertpush freundpush reisepush beobanfragepush ankuendigungpush tipppush storyherzpush reaktionpush pubvergleich pubschreiben beobachterabend; do
             gcloud run services add-iam-policy-binding "$f" --region="$REGION" --project="$PROJEKT" \
               --member="serviceAccount:push-chat@$PROJEKT.iam.gserviceaccount.com" --role=roles/run.invoker --quiet >/dev/null 2>&1 \
               && echo "run.invoker: $f" || echo "::warning::run.invoker für $f nicht gesetzt"

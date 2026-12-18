@@ -316,11 +316,13 @@ function ntOpen(id){
   $("toast").hidden = true;
   if(!it){ accView = "notifs"; openSettings(); return; }
   it.read = true; ntSave(); ntBadge(); if(ntPage) renderNt();
-  if(it.type==="friend"){ var fu = String(it.id||"").split(":")[1]; frShow(FR.inc.some(function(r){ return r.uid===fu; }) ? "req" : "fol"); return; } // offene Anfrage → Reiter Anfragen, sonst Freunde
+  // offene Anfrage → Reiter Anfragen (dort Annehmen/Ablehnen), sonst das Profil der Person (Ferdinand 18.12.2026 „öffnet den Inhalt“)
+  if(it.type==="friend"){ var fu = String(it.id||"").split(":")[1]; if(fu && !FR.inc.some(function(r){ return r.uid===fu; }) && typeof pfoOpen==="function"){ closeMenus(); closeSettings(); pfoOpen(fu); return; } frShow("req"); return; }
   if(it.type==="invite"){ closeMenus(); accView = "trips"; tripsTab = "req"; openSettings(); return; }
   // Ankündigung/Tipp öffnen als Bereich ÜBER den Mitteilungen: × führt dorthin zurück (Regel „zurück, wo man herkam“)
   if(it.type==="plan"){ closeMenus(); closeSettings(); anShow(it.key); return; }
-  if(it.type==="tag"){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function") closeNtPage(); tgOpenMit(); return; }
+  // Markierung: genau dieses Foto bzw. diese Story zeigen (über den Mitteilungen); nicht mehr da → Profil › Mit mir
+  if(it.type==="tag"){ closeMenus(); closeSettings(); if(it.key && TGIN.L.some(function(x){ return x.id===it.key; })){ tgView(it.key); return; } if(typeof closeNtPage==="function") closeNtPage(); tgOpenMit(); return; }
   if(it.type==="tip"){ closeMenus(); closeSettings(); anTipsOpen(it.pid); return; }
   // Herz an eigener Story: die Story öffnen (solange sie läuft, sonst aus dem Archiv)
   if(it.st){ closeMenus(); closeSettings(); if(typeof closeNtPage==="function") closeNtPage(); if(typeof stOwnGet==="function" && stOwnGet(it.st)) stOpen(acct.user && acct.user.uid, it.st); else toast("Diese Story ist nicht mehr da", false); return; }

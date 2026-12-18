@@ -2629,6 +2629,41 @@ await test("Mitteilungen: Beitritt öffnet genau die Reise bzw. das Ziel, nicht 
   ok(await rp(`S.cur`)==="t_ntb", "Reise aus der Mitteilung nicht geöffnet");
   ok(await rp(`!!RSP && RSP.id==="t_ntb" && !$("rspView").hidden`), "Beitritt öffnet nicht die Reiseseite der Reise (alte Detailkarte entfällt, 08.12.2026)");
 });
+await test("Mitteilungen: Tipp öffnet den Inhalt je Art – in der App und über das Push-Ziel (18.12.2026)", async () => {
+  await seed();
+  // Spione statt echter Ansichten (Story/Foto/Profil laden sonst aus Firestore)
+  await rp(`ntUid = ntUid || "u_nt"; acct.user = acct.user || {uid:"u_me"}; window.__h = [];
+    window.__o = {stOpen:stOpen, tgView:tgView, tgOpenMit:tgOpenMit, pfoOpen:pfoOpen, anShow:anShow, anTipsOpen:anTipsOpen, shOpen:shOpen};
+    stOpen = function(u, id){ __h.push("story:"+id); }; tgView = function(id){ __h.push("tag:"+id); }; tgOpenMit = function(){ __h.push("mitmir"); };
+    pfoOpen = function(u){ __h.push("profil:"+u); }; anShow = function(k){ __h.push("an:"+k); }; anTipsOpen = function(k){ __h.push("tipp:"+k); }; shOpen = function(t){ __h.push("anfrage:"+t); };
+    ST.own = [{id:"so1", by:acct.user.uid, exp:Date.now()+3600e3, at:Date.now()}]; TGIN.ok = true; TGIN.L = [{id:"t1_ph_a", k:"p", t:"t1", p:"ph_a", by:"u_anna", byn:"anna", at:Date.now()}];
+    AN.inbox = [{key:"k1", by:"u_anna", z:"Lissabon", at:Date.now()}]; AN.mine = [{id:"an1", z:"Rom"}]; FR.inc = [];
+    NT.items = [{id:"stlk:so1:u1", type:"like", st:"so1", text:"@anna gefällt deine Story", at:Date.now()},
+      {id:"tg:t1_ph_a:1", type:"tag", key:"t1_ph_a", text:"@anna hat dich auf einem Foto markiert", at:Date.now()-1},
+      {id:"tg:weg:1", type:"tag", key:"weg", text:"@anna hat dich auf einem Foto markiert", at:Date.now()-2},
+      {id:"fol:u_ben:1:5", type:"friend", text:"@ben folgt dir", at:Date.now()-3}]; ntSave(); openNtPage(); true`);
+  await page.waitForTimeout(300);
+  for(const [id, want] of [["stlk:so1:u1", "story:so1"], ["tg:t1_ph_a:1", "tag:t1_ph_a"], ["tg:weg:1", "mitmir"], ["fol:u_ben:1:5", "profil:u_ben"]]){
+    await rp(`__h = []; openNtPage(); true`); await page.waitForTimeout(150);
+    await click(`#ntView [data-act=ntgo][data-v="${id}"]`); await page.waitForTimeout(250);
+    ok((await rp(`__h.join()`))===want, "Tipp auf „"+id+"“ öffnet nicht "+want+": "+await rp(`__h.join()`));
+  }
+  // Push-Ziele (Server: functions/lib/mitteilung-logik.js ziel): Nachricht vom Service Worker bzw. Adresse beim Kaltstart
+  for(const [u, want] of [["?story=so1", "story:so1"], ["?markiert=t1_ph_a", "tag:t1_ph_a"], ["?ankuendigung=k1", "an:k1"], ["?tipp=an1", "tipp:an1"], ["?anfrage="+await rp(`S.cur`), "anfrage:"+await rp(`S.cur`)]]){
+    await rp(`__h = []; pushGoUrl(location.origin+location.pathname+"${u}"); true`); await page.waitForTimeout(350);
+    ok((await rp(`__h.join()`))===want, "Push-Ziel "+u+" öffnet nicht "+want+": "+await rp(`__h.join()`));
+  }
+  ok(await rp(`NT.items.filter(function(x){ return x.id==="stlk:so1:u1"; })[0].read`), "Mitteilung zur geöffneten Story nicht als gelesen markiert");
+  await rp(`closeSettings(); pushGoUrl("https://x/?einladungen=1"); true`); await page.waitForTimeout(350);
+  ok(await rp(`accView==="trips" && tripsTab==="req" && !$("acctPop").hidden`), "Push-Ziel Einladungen öffnet nicht Reisen › Anfragen");
+  await rp(`closeSettings(); true`);
+  // Inhalt nicht (mehr) da: Hinweis und Mitteilungen statt leerer Seite
+  await rp(`closeNtPage(); ntZielJetzt("story", "gibtsnicht", true); true`); await page.waitForTimeout(250);
+  ok(await rp(`ntPage`) && /Story ist nicht mehr da/.test(await rp(`$("toast").textContent`)), "Fehlende Story: kein Hinweis/keine Mitteilungen");
+  // ungültige Kennung wird ignoriert
+  ok(await rp(`pushGoUrl("https://x/?story=a%2Fb")===false || true`), "pushGoUrl wirft bei ungültiger Kennung");
+  await rp(`for(var k in __o) eval(k+" = __o."+k); ST.own = []; TGIN.L = []; AN.inbox = []; AN.mine = []; true`);
+});
 await test("Mitteilungen: Foto/Ort aus einer Mitteilung schließen (Wischen, ×) führt zurück zu den Mitteilungen", async () => {
   await seed();
   const pull = () => page.evaluate(() => {
@@ -13778,6 +13813,16 @@ await test("Push-Gestaltung: je Chat zusammengefasst („4 neue“, letzte 3 Zei
   await rp(`CH.list.forEach(function(c){ c.last.from = "u_me"; }); chBadge(); true`);
   ok(await rp(`window.__bd[window.__bd.length-1]===0`), "Zahl am App-Symbol nicht gelöscht: " + await rp(`JSON.stringify(window.__bd)`));
   await rp(`navigator.setAppBadge = window.__sab; navigator.clearAppBadge = window.__cab; PUSHBADGE = -1; CH.list = []; CH.byId = {}; CH.got = false; true`);
+});
+
+await test("Push bei Reaktion (18.12.2026): Service Worker zeigt sie einzeln, fasst sie nicht mit Nachrichten zusammen und zählt den Chat nicht als ungelesen", async () => {
+  await seed();
+  const sw = await page.evaluate(() => fetch("sw.js").then((r) => r.text()));
+  const c0 = sw.indexOf("function pushLesen("), c1 = sw.indexOf("\n}\n", c0) + 3;
+  const d = await page.evaluate((src) => new Function(src + "; return pushLesen;")()({ web_push: 8030, notification: { title: "Anna", body: "Hat mit ❤️ auf „Gern, 9 Uhr?“ reagiert", navigate: "https://x/?chat=a_b", data: { cid: "a_b", wer: "Anna", rx: 1 } } }), sw.slice(c0, c1));
+  ok(d.rx === 1 && d.cid === "a_b" && /reagiert/.test(d.body), "Reaktion im Push nicht erkannt: " + JSON.stringify(d));
+  ok(/const alt = cid && !d\.rx \? alle\.filter\(\(x\) => x\.data && x\.data\.cid === cid && !x\.data\.rx\)/.test(sw), "Reaktion wird mit Nachrichten zusammengefasst");
+  ok(/if \(!d\.rx\) pushBadge\(cid\)/.test(sw) && /rx: d\.rx \? 1 : 0/.test(sw), "Reaktion zählt den Chat als ungelesen oder ist an der Mitteilung nicht markiert");
 });
 
 await test("Zahl am App-Symbol (Punkt 6): Push löscht die Zahl nie (iOS liefert getNotifications leer), zählt seinen Chat zur Liste der App dazu; App schickt ihre Liste ungelesener Chats an den Service Worker", async () => {

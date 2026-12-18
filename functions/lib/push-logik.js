@@ -128,6 +128,7 @@ export function nachricht(o, basis = ABSENDER) {
   const data = { cid: o.cid, wer: o.wer };
   if (o.grp) { data.grp = 1; data.gname = o.gname; }
   if (o.np) data.np = 1;
+  if (o.rx) data.rx = 1;
   const m = {
     web_push: 8030,
     mutable: true,
@@ -156,4 +157,32 @@ export const AKTIV_MS = 60 * 1000;
 export function aktiv(pref, jetzt = Date.now()) {
   const t = pref && pref.akt;
   return typeof t === "number" && t > 0 && jetzt - t < AKTIV_MS && t <= jetzt + 60000;
+}
+
+/** Reaktion auf eine Chat-Nachricht (Ferdinand 18.12.2026: „wer reagiert, löst beim Verfasser keinen Push aus“).
+    msgs/{mid}.rx = {uid: Emoji}. Neu gesetzte oder geänderte Reaktion einer ANDEREN Person als der Verfasserin → {von, e};
+    Entfernen, eigene Reaktionen, Systemzeilen und Teile ohne Absender → null. Empfänger ist immer nach.from (Server, nicht fälschbar). */
+export function neueReaktion(vor, nach) {
+  if (!nach || typeof nach !== "object" || typeof nach.from !== "string" || !nach.from || nach.sys) return null;
+  const a = vor && vor.rx && typeof vor.rx === "object" ? vor.rx : {};
+  const b = nach.rx && typeof nach.rx === "object" ? nach.rx : {};
+  for (const u of Object.keys(b)) {
+    const e = b[u];
+    if (u === nach.from || typeof e !== "string" || !e || e.length > 16 || e === a[u]) continue;
+    return { von: u, e };
+  }
+  return null;
+}
+
+/** Inhalt der Reaktions-Mitteilung (wie Hinweis in der App, 08c-chat-hinweis.js cbnText): Titel wie beim Chat,
+    Text „Hat mit ❤️ auf „…“ reagiert“; ohne Vorschau nur „Hat auf deine Nachricht reagiert“. rx = 1: der Service Worker
+    fasst sie nicht mit Nachrichten zusammen und zählt den Chat nicht als ungelesen. */
+export function reaktionInhalt(chat, msg, r, cid, vorschau = true) {
+  const o = inhalt(chat, { from: r.von }, cid, true);
+  const a = msg && !msg.t ? art(msg) : "";
+  const was = kurz(msg && msg.t, 60) || (a && a !== "Neue Nachricht" ? kurz(a, 60) : "deine Nachricht");
+  o.body = vorschau ? "Hat mit " + r.e + " auf „" + was + "“ reagiert" : "Hat auf deine Nachricht reagiert";
+  if (!vorschau) o.np = 1;
+  o.rx = 1;
+  return o;
 }

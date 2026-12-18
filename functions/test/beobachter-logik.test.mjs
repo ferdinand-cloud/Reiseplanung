@@ -97,6 +97,9 @@ test("markiert: Push an die markierte Person", async () => {
   const j = JSON.parse(markiertNachricht({ title: "Hannah hat dich markiert", body: "Du bist auf einem Foto" }, "https://x.y/app/"));
   assert.equal(j.notification.navigate, "https://x.y/app/?mitmir=1");
   assert.equal(j.notification.data.art, "tag");
+  const j2 = JSON.parse(markiertNachricht({ title: "T", body: "B", id: "p_t1_f1" }, "https://x.y/app/"));
+  assert.equal(j2.notification.navigate, "https://x.y/app/?markiert=p_t1_f1");
+  assert.equal(JSON.parse(markiertNachricht({ title: "T", id: "a/b" }, "https://x.y/app/")).notification.navigate, "https://x.y/app/?mitmir=1");
 });
 
 test("freund: Push bei Freundschaftsanfrage und Annahme", async () => {

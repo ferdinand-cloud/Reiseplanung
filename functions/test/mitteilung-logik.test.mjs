@@ -55,7 +55,8 @@ test("Ankündigung und Tipp", () => {
   assert.equal(ankuendigung({ by: "b", z: "L", at: T, nt: false }, "a", T), null);
   assert.equal(ankuendigung({ by: "b", z: "L", at: T, until: "2020-01-01" }, "a", T), null);
   assert.equal(ankuendigung({ by: "a", z: "L", at: T }, "a", T), null);
-  assert.deepEqual(tipp({ from: "b", fromN: "Hannah", kind: "p", n: "Café X", at: T }, "a", T), { an: "a", von: "b", title: "Hannah hat dir einen Tipp geschickt", body: "Café X" });
+  assert.deepEqual(tipp({ from: "b", fromN: "Hannah", kind: "p", n: "Café X", at: T }, "a", T), { an: "a", von: "b", title: "Hannah hat dir einen Tipp geschickt", body: "Café X", zu: null });
+  assert.deepEqual(tipp({ from: "b", fromN: "H", kind: "p", n: "Café X", pid: "an1", at: T }, "a", T).zu, ["tipp", "an1"]);
 });
 test("Nachricht: Declarative Web Push, Ziel Reise oder Mitteilungen", () => {
   assert.equal(ziel("https://x/", { tid: "t1", pid: "p1" }), "https://x/?reise=t1&ort=p1");
@@ -64,6 +65,23 @@ test("Nachricht: Declarative Web Push, Ziel Reise oder Mitteilungen", () => {
   assert.equal(m.web_push, 8030);
   assert.equal(m.notification.navigate, "https://x/?mitteilungen=1");
   assert.equal(m.notification.data.art, "like");
+});
+test("Ziel je Art: Tipp öffnet den Inhalt (Ferdinand 18.12.2026)", () => {
+  assert.equal(ziel("https://x/", { zu: ["story", "s1"] }), "https://x/?story=s1");
+  assert.equal(ziel("https://x/", { zu: ["markiert", "t_1"] }), "https://x/?markiert=t_1");
+  assert.equal(ziel("https://x/", { zu: ["ankuendigung", "k1"] }), "https://x/?ankuendigung=k1");
+  assert.equal(ziel("https://x/", { zu: ["tipp", "an1"] }), "https://x/?tipp=an1");
+  assert.equal(ziel("https://x/", { zu: ["anfrage", "t1"] }), "https://x/?anfrage=t1");
+  assert.equal(ziel("https://x/", { zu: ["einladungen", "1"] }), "https://x/?einladungen=1");
+  assert.equal(ziel("https://x/", { tid: "t1", pid: "ph:f1" }), "https://x/?reise=t1&ort=ph%3Af1");
+  // unbekannte Art oder Kennung mit Sonderzeichen → Mitteilungen
+  assert.equal(ziel("https://x/", { zu: ["chat", "c1"] }), "https://x/?mitteilungen=1");
+  assert.equal(ziel("https://x/", { zu: ["story", "a/b"] }), "https://x/?mitteilungen=1");
+  assert.equal(ziel("https://x/", { zu: ["story", "x&y=1"] }), "https://x/?mitteilungen=1");
+  const m = JSON.parse(artNachricht({ art: "like", zu: ["story", "s1"], title: "A", body: "B" }, "https://x/"));
+  assert.equal(m.notification.navigate, "https://x/?story=s1");
+  assert.equal(m.notification.data.go, "https://x/?story=s1");
+  assert.ok(storyHerzText("Anna", true).body.includes("Story"));
 });
 test("Story-Herz: nur beim Wechsel auf lk true, Empfänger aus dem Pfad, nie an sich selbst, nur frisch", () => {
   assert.deepEqual(storyHerz(null, { lk: true, at: T }, "own", "fan", T), { an: "own", von: "fan" });

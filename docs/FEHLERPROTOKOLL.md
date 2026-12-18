@@ -6,6 +6,18 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 18.12.2026 · Reaktion im Chat löst beim Verfasser weder Push noch Hinweis in der App aus (Ferdinand)
+
+**Meldung:** Ferdinand 18.12. 08:15: „Wenn man im Chat auf eine Nachricht reagiert, bekommt derjenige, bei dem man reagiert hat, keine Push-Benachrichtigung beziehungsweise keine Benachrichtigung auch in der App.“
+**Ursache (Code):**
+1. **Push:** Der Server kennt nur `pushChat` (`onDocumentCreated` auf `chats/{cid}/msgs/{mid}`). Eine Reaktion ändert nur das Feld `rx` einer bestehenden Nachricht (`update`), es entsteht keine neue Nachricht – also lief nie eine Funktion. Push bei Reaktionen wurde nie gebaut (v749 baute nur den Hinweis in der App).
+2. **Hinweis in der App, iPhone reagiert:** Die Web-App schreibt beim Reagieren zusätzlich `ev {k:"rx", to, …}` ins Chat-Dokument (nur das beobachten alle Geräte); daraus zeigt der Empfänger den Banner (`chEvSeen`). Die iPhone-App schreibt nur `rx.{uid}` (`GespraechModell.reagieren`), kein `ev` → beim Verfasser kommt nichts an.
+3. **Hinweis in der App, Empfänger auf dem iPhone:** `ChatHinweis.pruefen` wertet nur `last` (neue Nachricht) aus, `ev` gar nicht → nie ein Banner für Reaktionen.
+Nur Web → Web zeigte den Banner (und nur, wenn der Chat beim Empfänger nicht gerade offen ist).
+Nebenfund: In der Action „Firebase Functions“ fehlte `storyherzpush` (und `pubschreiben`) in der run.invoker-Liste – ohne das Recht antwortet Cloud Run 403 und die Funktion läuft nie (vgl. 08.12.2026).
+**Lösung:** (1) Neue Funktion `reaktionPush` (`onDocumentUpdated` auf msgs): Logik `neueReaktion`/`reaktionInhalt` in `functions/lib/push-logik.js` rechnet aus `rx` vorher/nachher die neue fremde Reaktion aus (Empfänger = `from` der Nachricht, nicht fälschbar); gleiche Schalter wie Chat-Push (Chat aus, stumm, blockiert, App offen, Ratenbremse). Service Worker: Mitteilung mit `rx` einzeln zeigen, nicht mit Nachrichten zusammenfassen, Chat nicht als ungelesen zählen. run.invoker-Liste ergänzt. (2)+(3) iPhone: `reagieren` schreibt `ev` wie die Web-App (Kern `ChatEreignis`), `ChatHinweis` zeigt Reaktionen/Stimmen auf eigene Nachrichten (Zweig iphone/chat-reaktion).
+**Commit:** v1148 (main), Functions-Upload wartet auf Freigabe. **Test:** `functions/test/push-logik.test.mjs` („neueReaktion“, „reaktionInhalt“), Klicktest „Push bei Reaktion“, Kern `ChatEreignisTests`.
+
 ## 16.12.2026 · iPhone-App: Prüfung gegen Apples Leistungsregeln – weitere Verstöße (Ferdinand)
 
 **Meldung:** Ferdinand 16.12. 22:08: „Prüfe auch, ob andere wichtige Apple-Regeln zum Thema Performance nicht eingehalten wurden.“
