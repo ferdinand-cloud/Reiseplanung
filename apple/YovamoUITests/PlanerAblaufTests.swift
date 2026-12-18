@@ -138,6 +138,36 @@ final class PlanerAblaufTests: XCTestCase {
         XCTAssertEqual(name.frame.minY, vorher.minY, accuracy: 1, "Tagesplan steht nach der Ortskarte an anderer Stelle")
     }
 
+    /// Ferdinand 18.12.2026: halbhoch scrollt die Ortskarte nicht, Wischen nach oben im Inhalt öffnet die große Ansicht
+    /// (wie Apple Karten); erst dort scrollt der Inhalt. Vorher (`.scrolls`) lief nur der Inhalt weg, der Bereich blieb halbhoch.
+    @MainActor func testOrtskarteHochziehenStattScrollen() {
+        starten("planer-tag")
+        let name = app.staticTexts["Castelo de São Jorge"].firstMatch
+        warte(name, "Stopp „Castelo de São Jorge“ fehlt", 10)
+        name.tap()
+        let zu = knopf("Mehr")
+        warte(zu, "Ortskarte öffnet sich nicht (Mehr fehlt)")
+        ruhig(zu, "Ortskarte nach dem Öffnen")
+        let hoeheBild = app.frame.height
+        let klein = zu.frame.minY
+        XCTAssertGreaterThan(klein, hoeheBild * 0.45, "Ortskarte öffnet nicht halbhoch")
+        // im Inhalt (nicht am Griff) nach oben wischen
+        let von = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        let bis = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+        von.press(forDuration: 0.05, thenDragTo: bis, withVelocity: .default, thenHoldForDuration: 0)
+        sleep(1)
+        XCTAssertTrue(zu.isHittable, "Halbhoch hat der Inhalt gescrollt (Knopfleiste weggescrollt), statt den Bereich hochzuziehen")
+        XCTAssertLessThan(zu.frame.minY, hoeheBild * 0.4, "Wischen nach oben öffnet die große Ansicht nicht")
+        ruhig(zu, "Ortskarte in der großen Ansicht")
+        bild("planer-ablauf-6b-ortskarte-gross")
+        // groß: jetzt scrollt der Inhalt (Knopfleiste wandert mit nach oben)
+        let gross = zu.frame.minY
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)), withVelocity: .default, thenHoldForDuration: 0)
+        sleep(1)
+        XCTAssertTrue(!zu.exists || !zu.isHittable || zu.frame.minY < gross - 40, "In der großen Ansicht scrollt der Inhalt nicht")
+    }
+
     /// Tagesplan › ⋯ › „Rückblick des Tages“: nach rechts wischen = Tag davor, × schließt zurück zum Tagesplan
     @MainActor func testTagesrueckblickWischenUndSchliessen() {
         starten("planer-tag")

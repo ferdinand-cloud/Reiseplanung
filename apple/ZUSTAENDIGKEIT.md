@@ -20,6 +20,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Benachrichtigung bei Chat-Reaktionen (18.12.) | Kern `ChatEreignis.swift` (+ Tests), kleine Eingriffe in `ChatDaten` (`Chat.ereignis`), `Chat/GespraechModell.reagieren`, `Chat/ChatHinweis` | Benachrichtigung bei Chat-Reaktionen | `iphone/chat-reaktion` |
 | Absturz beim Start (Bezirke, 17.12.) | kleine Eingriffe in `Kern/…/Bezirke.swift`, `Karte/BezirkeEbene.swift` | iPhone-App hängt und lädt nicht mehr beheben | `iphone/absturz` |
 | Kartenpunkte wie Web (Sammelkreise, Fotokreise je Ziel, Kartenflug, Intro; 18.12., Schnelllauf grün) | `Karte/KartenBilder.swift`, `Karte/KartenPunkteEbene.swift`, `Karte/KartenIntro.swift`, `Karte/SammelListe.swift`, `Kern/…/KartenBuendel.swift`; Eingriffe in `MapLibreKarte` (Punkt-Ebenen, Flug) und `KarteSeite` (Inhalt, Tipps) | iPhone-Karte an Web-App angleichen | `iphone/karte` |
+| Bereiche von unten hochziehen statt scrollen, Route-Knopf Ortskarte (18.12.) | kleine Eingriffe in `Gestaltung/Bausteine.swift` (`.bereich()` → `.resizes`, `bereichStufe`, `.scrolltErstHoch()`), `Planer/OrtBlatt.swift`, `Karte/OrtTrefferBlatt.swift` | Ortskarte nach oben ziehen statt scrollen | `iphone/bereich-hochziehen` |
 
 Regeln:
 - Nur in den eigenen Ordnern ändern. Neue Kern-Logik als **neue Datei** in `Kern/Sources/YovamoKern/` mit eigenem Namen (z. B. `Chat….swift`) plus Tests in `Kern/Tests/`; bestehende Kern-Dateien, `project.yml` (z. B. neue Firebase-Produkte) und `Yovamo/Haupt/` nur nach Absprache mit dem Haupt-Thread.
