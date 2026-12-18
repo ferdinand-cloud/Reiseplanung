@@ -7,7 +7,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 |---|---|---|---|
 | Gerüst, Kern, Projekt, Action | `Kern/` (bestehende Dateien), `project.yml`, `Basis.xcconfig`, `Yovamo/App/`, `Yovamo/Haupt/`, `Yovamo/Gestaltung/`, `.github/workflows/iphone-app.yml` | Native iPhone-App aufbauen (Haupt-Thread) | `iphone/haupt` |
 | Karte inkl. ÖPNV | `Yovamo/Karte/`, `Kern/…/OEPNV.swift` | Haupt-Thread | `iphone/haupt` |
-| Chat | `Yovamo/Chat/` (Einstieg `ChatSeite`), `Yovamo/Sicherheit/` (Melden, Blockieren, Wortfilter; von allen Bereichen genutzt) | Chat in der iPhone-App bauen | `iphone/chat` |
+| Chat | `Yovamo/Chat/` (Einstieg `ChatSeite`), `Yovamo/Sicherheit/` (Melden, Blockieren, Wortfilter; von allen Bereichen genutzt); Kern `ChatFotoAnsicht.swift` (+ Tests); kleiner Eingriff `Teilen/StoryErstellen` (`startBild`, 18.12.) | Chat in der iPhone-App bauen; Fotoansicht wie WhatsApp (18.12.) | `iphone/chat` |
 | Fotos, Profil | `Yovamo/Fotos/`, `Yovamo/Profil/` (Einstieg `ProfilSeite`) | Fotos und Profil in der iPhone-App bauen | `iphone/fotos-profil` |
 | Planer, Tagesplan, Reise | `Yovamo/Reisen/`, `Yovamo/Planer/`; Schreibweg `ReiseSpeicher`/`ReiseAenderung` (alle Reise-Änderungen laufen hierüber) | Planer und Tagesplan in der iPhone-App bauen | `iphone/planer` |
 | Standort mit Freunden, Startseite | `Yovamo/Standort/`, `Yovamo/Start/` (Einstieg auf der Karte als MapContent nach Absprache) | Standort und Startseite in der iPhone-App bauen | `iphone/standort` |

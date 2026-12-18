@@ -23,6 +23,8 @@ nonisolated struct StoryOrt: Hashable, Sendable, Identifiable {
 
 struct StoryErstellen: View {
     let ich: String
+    /// schon gewähltes Bild (Chat-Fotoansicht › Teilen › „Als Story posten“, Chat-Thread 18.12.2026)
+    var startBild: UIImage? = nil
     @Environment(\.dismiss) private var schliessen
     @State private var quelle = "cam"
     @State private var auswahl: PhotosPickerItem?
