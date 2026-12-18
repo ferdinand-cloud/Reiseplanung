@@ -333,14 +333,14 @@ function chPhOpen(key, full){
    o: {n, trip, th = Vorschaubild als Platzhalter, thPh = Foto, zu dem das Vorschaubild gehört} */
 var CHGAL = null;
 function chGal(list, i, o){
-  var el = $("chPhView"); if(!el){ el = document.createElement("div"); el.id = "chPhView"; el.className = "chphview"; document.body.appendChild(el); var shut = function(){ if(window.pvZoomReset) window.pvZoomReset(); el.hidden = true; el.innerHTML = ""; el.style.transform = ""; el.style.opacity = ""; CHGAL = null; };
+  var el = $("chPhView"); if(!el){ el = document.createElement("div"); el.id = "chPhView"; el.className = "chphview"; document.body.appendChild(el); var shut = function(){ if(window.pvZoomReset) window.pvZoomReset(); el.hidden = true; el.innerHTML = ""; el.style.transform = ""; el.style.opacity = ""; el.classList.remove("fv", "fvaus"); document.body.classList.remove("chfv-on"); CHGAL = null; };
     // Antippen schließt – aber erst nach kurzer Pause, damit Doppeltippen zoomen kann; im Zoom schließt Antippen nicht
     var zoomed = function(){ var r = el.querySelector(".chpv-row"); return !!(r && r.classList.contains("zoomed")); };
-    el.addEventListener("click", function(e){ var nb = e.target.closest && e.target.closest(".chpv-nav"); if(nb){ chGalGo(+nb.getAttribute("data-d")); return; } if(Date.now() - (el._sw||0) < 400) return;
+    el.addEventListener("click", function(e){ if(e.target.closest && e.target.closest(".chfv-bar")){ chFvKlick(e); return; } var nb = e.target.closest && e.target.closest(".chpv-nav"); if(nb){ chGalGo(+nb.getAttribute("data-d")); return; } if(Date.now() - (el._sw||0) < 400) return;
       if(e.target.closest && e.target.closest(".chpv-x")){ shut(); return; }
-      if(zoomed()) return; var t0 = Date.now(); clearTimeout(el._shT); el._shT = setTimeout(function(){ if((window.__pvDbl||0) >= t0 - 30 || zoomed()) return; shut(); }, 300); });
-    var sw = null, pull = phPull({el:function(){ return el.querySelectorAll(".chpv-sl")[1]; }, bg:el, a:1, fade:function(){ return [].slice.call(el.querySelectorAll(".chpv-x,.chpv-nav,.chpv-cap")); }, done:shut});
-    el.addEventListener("touchstart", function(e){ var t = e.touches.length===1 && !zoomed() ? e.touches[0] : null; if(e.touches.length > 1 && sw){ if(sw.mode==="v") pull.cancel(); else if(sw.mode==="h") chGalPos(0, true, 200); } sw = t && !(CHGAL && CHGAL.anim) ? {x:t.clientX, y:t.clientY, t:Date.now(), mode:null, dx:0, lx:t.clientX, lt:Date.now(), v:0} : null; }, {passive:true});
+      if(zoomed()) return; var t0 = Date.now(); clearTimeout(el._shT); el._shT = setTimeout(function(){ if((window.__pvDbl||0) >= t0 - 30 || zoomed()) return; if(CHGAL && CHGAL.o.fv) chFvLeisten(); else shut(); }, 300); });
+    var sw = null, pull = phPull({el:function(){ return el.querySelectorAll(".chpv-sl")[1]; }, bg:el, a:1, fade:function(){ return [].slice.call(el.querySelectorAll(".chpv-x,.chpv-nav,.chpv-cap,.chfv-bar")); }, done:shut});
+    el.addEventListener("touchstart", function(e){ var t = e.touches.length===1 && !zoomed() && !(e.target.closest && e.target.closest(".chfv-bar")) ? e.touches[0] : null; if(e.touches.length > 1 && sw){ if(sw.mode==="v") pull.cancel(); else if(sw.mode==="h") chGalPos(0, true, 200); } sw = t && !(CHGAL && CHGAL.anim) ? {x:t.clientX, y:t.clientY, t:Date.now(), mode:null, dx:0, lx:t.clientX, lt:Date.now(), v:0} : null; }, {passive:true});
     el.addEventListener("touchmove", function(e){ if(!sw) return; if(e.touches.length > 1){ sw = null; return; } var t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, now = Date.now();
       if(!sw.mode){ if(Math.abs(dx) < 8 && Math.abs(dy) < 8) return; sw.mode = phPullMode(dx, dy)==="v" ? "v" : Math.abs(dx) > Math.abs(dy) && CHGAL && CHGAL.list.length > 1 ? "h" : null; if(sw.mode==="v" && !pull.begin(sw.x, sw.y)) sw.mode = null; if(!sw.mode){ sw = null; return; } }
       if(sw.mode==="h"){ var g = CHGAL, edge = (dx > 0 && g.i===0) || (dx < 0 && g.i===g.list.length-1); // am Rand gummiartig
@@ -355,7 +355,7 @@ function chGal(list, i, o){
       pull.end(); }); }
   CHGAL = {list:list.filter(Boolean), i:Math.max(0, i||0), o:o || {}, anim:false};
   if(CHGAL.i >= CHGAL.list.length) CHGAL.i = Math.max(0, CHGAL.list.length - 1);
-  el.style.transform = ""; el.style.opacity = ""; el.hidden = false;
+  el.style.transform = ""; el.style.opacity = ""; el.hidden = false; el.classList.toggle("fv", !!CHGAL.o.fv); el.classList.remove("fvaus");
   chGalShow();
 }
 // Streifen mit drei Fotos verschieben: dx = Fingerweg, anim = mit Einrasten
@@ -378,14 +378,14 @@ function chGalLoad(sl){
 function chGalCap(){ var g = CHGAL, el = $("chPhView"); if(!g || !el) return; var n = g.list.length, o = g.o, c = el.querySelector(".chpv-cap small");
   if(c) c.textContent = (n > 1 ? (g.i+1)+" / "+n+(o.trip ? " · " : "") : "")+(o.trip||"");
   el.querySelectorAll(".chpv-sl img").forEach(function(im){ im.removeAttribute("id"); }); var cur = el.querySelectorAll(".chpv-sl")[1], ci = cur && cur.querySelector("img"); if(ci) ci.id = "chPvImg";
-  var pb = el.querySelector(".chpv-nav.p"), nb = el.querySelector(".chpv-nav.n"); if(pb) pb.hidden = g.i===0; if(nb) nb.hidden = g.i===n-1; }
+  var pb = el.querySelector(".chpv-nav.p"), nb = el.querySelector(".chpv-nav.n"); if(pb) pb.hidden = g.i===0; if(nb) nb.hidden = g.i===n-1; if(g.o.fv) chFvUpd(); }
 function chGalShow(){
   var g = CHGAL, el = $("chPhView"); if(!g || !el) return;
   var n = g.list.length, L = g.list;
   el.innerHTML = "<div class=\"chpv-strip\"><div class=\"chpv-row\">"+chGalSlide(g.i > 0 ? L[g.i-1] : null)+chGalSlide(L[g.i] || null, true)+chGalSlide(g.i < n-1 ? L[g.i+1] : null)+"</div></div>"+
-    "<button type=\"button\" class=\"chpv-x\" aria-label=\"Schließen\">✕</button>"+
+    (g.o.fv ? chFvChrome() : "<button type=\"button\" class=\"chpv-x\" aria-label=\"Schließen\">✕</button>"+
     (n > 1 ? "<button type=\"button\" class=\"chpv-nav p\" data-d=\"-1\" aria-label=\"Vorheriges Foto\">‹</button><button type=\"button\" class=\"chpv-nav n\" data-d=\"1\" aria-label=\"Nächstes Foto\">›</button>" : "")+
-    "<div class=\"chpv-cap\"><b>"+esc(g.o.n||"Foto")+"</b><small></small></div>";
+    "<div class=\"chpv-cap\"><b>"+esc(g.o.n||"Foto")+"</b><small></small></div>");
   var sl = el.querySelectorAll(".chpv-sl");
   if(!sl[1].querySelector("img")){ var im = document.createElement("img"); im.alt = ""; sl[1].appendChild(im); }
   chGalPos(0, false); chGalCap(); Array.prototype.forEach.call(sl, chGalLoad);
@@ -743,17 +743,20 @@ function chImgData(file, max, q, lim){ return new Promise(function(res, rej){ va
 function chAlPick(files){ if(!chOpen && !chNewOn) return; if(chNurText()){ chTxtHinweis(); return; }
   var cur0 = chDraft && chDraft.al ? chDraft.al : [], room = CHALMAX - cur0.length; if(room <= 0){ toast("Höchstens "+CHALMAX+" Fotos auf einmal", false); return; }
   if(files.length > room) toast("Höchstens "+CHALMAX+" Fotos auf einmal – "+room+" übernommen", false);
-  Promise.all(files.slice(0, room).map(function(f){ return Promise.all([chImgData(f, 1600, 0.8, 900000), chImgData(f, 260, 0.6)]).then(function(r){ return {d:r[0].d, th:r[1].d, w:r[0].w, h:r[0].h}; }, function(){ return null; }); })).then(function(L){
+  Promise.all(files.slice(0, room).map(function(f){ return Promise.all([chImgData(f, 1600, 0.8, 900000), chImgData(f, 260, 0.6), photoMeta(f).catch(function(){ return {}; })]).then(function(r){ var o = {d:r[0].d, th:r[1].d, w:r[0].w, h:r[0].h}, lg = r[2] && r[2].gps && chFvLage(r[2].gps.la, r[2].gps.lo); if(lg){ o.la = lg.la; o.lo = lg.lo; } return o; }, function(){ return null; }); })).then(function(L){
     L = L.filter(Boolean); if(!L.length){ toast("Fotos konnten nicht gelesen werden", false); return; }
-    chDraft = {al:(chDraft && chDraft.al ? chDraft.al : []).concat(L)}; renderChDraft(); var i = $("chIn"); if(i) try { i.focus({preventScroll:true}); } catch(e){} }); }
-function chAlDraftHTML(o){ return "<div class=\"ch-alds\">"+o.al.map(function(it, i){ return "<span class=\"ch-ald\"><img src=\""+it.th+"\" alt=\"\"><button type=\"button\" class=\"ch-drx\" data-act=\"chalx\" data-i=\""+i+"\" aria-label=\"Foto entfernen\">✕</button></span>"; }).join("")+"</div>"; }
+    chDraft = {al:(chDraft && chDraft.al ? chDraft.al : []).concat(L), ort:chDraft && chDraft.al ? !!chDraft.ort : CHFV_ORT}; renderChDraft(); var i = $("chIn"); if(i) try { i.focus({preventScroll:true}); } catch(e){} }); }
+// „Ort“ nur, wenn ein Foto GPS-Metadaten hat: an = Aufnahmeort geht als Info am Foto mit (al[i].la/lo), keine eigene Standort-Nachricht
+function chAlDraftHTML(o){ var ort = o.al.some(function(it){ return it.la!=null; });
+  return "<div class=\"ch-alds\">"+o.al.map(function(it, i){ return "<span class=\"ch-ald\"><img src=\""+it.th+"\" alt=\"\"><button type=\"button\" class=\"ch-drx\" data-act=\"chalx\" data-i=\""+i+"\" aria-label=\"Foto entfernen\">✕</button></span>"; }).join("")+
+    (ort ? "<button type=\"button\" class=\"ch-alort"+(o.ort ? " on" : "")+"\" id=\"chAlOrt\" data-act=\"chalort\" aria-pressed=\""+!!o.ort+"\" aria-label=\"Aufnahmeort mitsenden\">"+ic("pin", "ii")+" Ort</button>" : "")+"</div>"; }
 // Fotos sofort wie WhatsApp (Ferdinand 17.12.2026): die Blase steht gleich im Verlauf (eigene Bilder, Ladekreis), die Dateien laden
 // im Hintergrund hoch, dann wird die Nachricht mit vorher vergebener Kennung geschrieben und löst die wartende Blase ab
 var CHPEND = {};
 function chPend(){ var ids = {}; chMsgs.forEach(function(m){ ids[m.id] = 1; }); return (CHPEND[chOpen] || []).filter(function(m){ return !ids[m.id]; }); }
 function chPendDel(cid, id){ CHPEND[cid] = (CHPEND[cid] || []).filter(function(m){ return m.id!==id; }); if(chOpen===cid) renderChMsgs(); }
-function chAlSend(txt){ var me = acct.user.uid, cid = chOpen, u = chPartner(cid), L = chDraft.al.slice(), now = Date.now(), inp = $("chIn");
-  chNewDone(u); var mref = fbDb.collection("chats").doc(cid).collection("msgs"), mdoc = mref.doc(), items = L.map(function(it){ var id = uid("al"); CHALF["ca:"+cid+":"+id] = it.d; return {id:id, th:it.th, w:it.w, h:it.h}; });
+function chAlSend(txt){ var me = acct.user.uid, cid = chOpen, u = chPartner(cid), L = chDraft.al.slice(), ort = !!chDraft.ort, now = Date.now(), inp = $("chIn");
+  chNewDone(u); var mref = fbDb.collection("chats").doc(cid).collection("msgs"), mdoc = mref.doc(), items = L.map(function(it){ var id = uid("al"); CHALF["ca:"+cid+":"+id] = it.d; var o = {id:id, th:it.th, w:it.w, h:it.h}; if(ort && it.la!=null){ o.la = it.la; o.lo = it.lo; } return o; });
   var msg = {from:me, t:txt, at:now, al:items}, re = chRe; if(re) msg.re = re;
   var names = {}; names[me] = (PROF && PROF.name) || ""; names[u] = chName(u); var read = {}; read[me] = now; var typ = {}; typ[me] = 0; CHTYP.at = 0;
   chDraft = null; if(inp){ inp.value = ""; chGrow(); } renderChDraft(); chRe = null; renderChRe(); chSugSet(null); chDrSave();
@@ -764,7 +767,7 @@ function chAlSend(txt){ var me = acct.user.uid, cid = chOpen, u = chPartner(cid)
     .catch(function(e){ errNote("Storage-Upload Chatfoto: "+((e && (e.code||e.message))||e), e && e.stack, "storage"); return viaFs(); }) : viaFs()).then(function(){
     var cref = fbDb.collection("chats").doc(cid), b = fbDb.batch();
     b.set(cref, chDocSet(cid, {at:now, last:{t:txt.slice(0, 140), from:me, at:now, place:chAlLbl(items), ph:true}, typ:typ}), {merge:true});
-    b.set(mdoc, msg); return b.commit(); }).then(function(){ chPendDel(cid, mdoc.id); }, function(e){ chPendDel(cid, mdoc.id); if(chOpen===cid){ chDraft = {al:L}; renderChDraft(); if(inp && !inp.value){ inp.value = txt; chCompUpd(); } }
+    b.set(mdoc, msg); return b.commit(); }).then(function(){ chPendDel(cid, mdoc.id); }, function(e){ chPendDel(cid, mdoc.id); if(chOpen===cid){ chDraft = {al:L, ort:ort}; renderChDraft(); if(inp && !inp.value){ inp.value = txt; chCompUpd(); } }
       toast("Fotos nicht gesendet: "+((e && e.message) || ""), false); }); }
 // Raster wie bei Instagram/iMessage: 1 groß, 2 nebeneinander, 3 = eins groß + zwei, ab 4 ein 2×2-Raster mit „+n“
 function chAlHTML(m, extra){ if(chNurText() && !m.pend) return chAlTxtHTML(m, extra);   // Speicherkonzept 17.12.2026 (08k)
@@ -774,8 +777,7 @@ function chAlHTML(m, extra){ if(chNurText() && !m.pend) return chAlTxtHTML(m, ex
   return "<div class=\"ch-al "+cls+"\">"+show.map(function(it, i){ var key = "ca:"+cid+":"+it.id; CHALT[key] = it.th; var src = CHALF[key] || it.th;
     return "<button type=\"button\" class=\"ch-alc\" data-act=\"chalv\" data-k=\""+k+"\" data-i=\""+i+"\" aria-label=\"Foto "+(i+1)+" von "+n+" ansehen\""+(n===1 && it.w && it.h ? " style=\"aspect-ratio:"+Math.max(0.6, Math.min(1.8, it.w/it.h)).toFixed(3)+"\"" : "")+"><img src=\""+src+"\" alt=\"\">"+(i===3 && n > 4 ? "<b>+"+(n-4)+"</b>" : "")+"</button>"; }).join("")+(extra || "")+
     (m.pend ? "<span class=\"ch-up\" aria-label=\"Wird gesendet\"><i></i></span>" : "")+"</div>"; }
-function chAlView(mid, i){ var m = chMsgById(mid); if(!m || !m.al) return; var cid = chOpen;
-  chGal(m.al.map(function(it){ return "ca:"+cid+":"+it.id; }), i, {trip:m.from===(acct.user && acct.user.uid) ? "Von dir" : "Von "+chName(m.from)}); }
+function chAlView(mid, i){ var m = chMsgById(mid); if(!m || !m.al) return; chFvOpen(mid, i); }   // Fotoansicht wie WhatsApp (08l, 18.12.2026)
 function chAlGet(key){ if(CHALF[key]) return Promise.resolve(CHALF[key]); if(!fbDb) return Promise.resolve(null); var p = key.split(":");
   if(CHALST[key]) return spLoad("chats/"+p[1]+"/img/"+p[2]).then(function(u){ CHALF[key] = u; return u; }, function(){ return null; });
   return fbDb.collection("chats").doc(p[1]).collection("msgs").doc(p[2]).get().then(function(d){ var v = d.exists && d.data(); if(!v || typeof v.img!=="string") return null; CHALF[key] = v.img; return v.img; }, function(){ return null; }); }

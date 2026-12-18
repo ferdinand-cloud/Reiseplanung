@@ -9659,3 +9659,54 @@ img.st-x{opacity:0}
 .ch-vav i{position:absolute;right:-4px;bottom:-2px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--accent);color:var(--onac,#fff)}
 .ch-msg.me .ch-vav i{background:#fff;color:var(--accent)}
 .ch-vav i svg{width:11px;height:11px}
+/* ---------- Chat-Fotoansicht wie WhatsApp (08l, 18.12.2026): Leisten oben/unten, Tipp blendet sie aus (Foto auf Schwarz) ---------- */
+.chphview.fv{background:var(--bg);transition:background .3s ease}
+.chphview.fv.fvaus{background:#000}
+.chphview.fv .chpv-sl img{max-height:100vh}
+.chfv-bar{position:absolute;left:0;right:0;z-index:3;transition:opacity .3s ease;color:var(--ink)}
+.chphview.fvaus .chfv-bar{opacity:0;pointer-events:none}
+.chfv-top{top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px}
+.chfv-wer{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;gap:1px}
+.chfv-wer b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chfv-wer small{font-size:12.5px;color:var(--muted)}
+.chfv-k{width:44px;height:44px;flex:0 0 44px;border-radius:50%;border:.5px solid var(--glass-bd);background:var(--glass-hi);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);color:var(--ink);display:grid;place-items:center;padding:0}
+.chfv-k svg,.chfv-i svg{width:22px;height:22px;stroke-width:1.25}
+.chfv-k.del{color:var(--danger,#c0392b)}
+.chfv-unten{bottom:0;padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 8px);display:flex;flex-direction:column;gap:10px}
+.chfv-antw{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 4px;border-radius:24px;border:.5px solid var(--glass-bd);background:var(--glass-hi);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+.chfv-aw{flex:1;text-align:left;border:0;background:none;color:var(--muted);font:inherit;font-size:15px;padding:9px 12px}
+.chfv-rx{width:38px;height:38px;border:0;border-radius:50%;background:none;font-size:21px;display:grid;place-items:center;padding:0;color:var(--muted)}
+.chfv-rx.on{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.chfv-rx svg{width:20px;height:20px;stroke-width:1.25}
+.chfv-leiste{display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;padding:0 calc(50% - 22px);align-items:center;height:58px}
+.chfv-leiste::-webkit-scrollbar{display:none}
+.chfv-th{flex:0 0 34px;height:46px;border:0;padding:0;border-radius:4px;overflow:hidden;background:var(--line);transition:flex-basis .25s cubic-bezier(.32,.72,0,1)}
+.chfv-th.on{flex-basis:58px;height:58px;border-radius:6px}
+.chfv-th img{width:100%;height:100%;object-fit:cover;display:block}
+.chfv-kn{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chfv-kap{display:flex;gap:6px;padding:0 8px;height:44px;align-items:center;border-radius:22px;border:.5px solid var(--glass-bd);background:var(--glass-hi);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%)}
+.chfv-i{width:44px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;padding:0}
+.chfv-i:disabled{opacity:.35}
+.chfv-i.on{color:#e0a800}
+.chfv-emo{display:grid;grid-template-columns:repeat(6,40px);gap:2px;padding:4px}
+.chfv-emo button{font-size:22px;height:40px;border:0;background:none;border-radius:10px;padding:0}
+body.chfv-on #catPop,body.chfv-on .cfpop{z-index:98}
+body.chfv-on .addmenu.jpmenu{z-index:99}
+body.chfv-on .toast{z-index:100}
+.chfv-th0{display:flex;align-items:center;gap:10px}
+.chfv-th0 img{width:42px;height:42px;border-radius:8px;object-fit:cover}
+.chfv-th0 span{flex:1;display:flex;flex-direction:column;min-width:0}
+.chfv-th0 small{color:var(--muted);font-size:12.5px}
+.chfv-kas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 12px}
+.chfv-ka{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:14px;border:0;background:var(--card,var(--line));color:var(--ink);font:inherit;font-size:13px}
+.chfv-ka svg{width:24px;height:24px;stroke-width:1.25}
+.chfv-tl .chi-isl{margin-bottom:12px}
+.chfv-tl .chi-row:disabled{opacity:.45}
+.chfv-tk{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
+.chfv-tz{width:34px;height:34px;border:0;border-radius:50%;background:var(--line);display:grid;place-items:center;padding:0;color:var(--ink)}
+.ch-alort{align-self:center;display:inline-flex;align-items:center;gap:4px;border:.5px solid var(--glass-bd);background:var(--glass-hi);color:var(--muted);border-radius:16px;padding:6px 10px;font:inherit;font-size:13px}
+.ch-alort.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.chi-star{display:flex;align-items:center;padding:0}
+.chi-stg{flex:1;display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:10px 12px;min-width:0}
+.chi-stth{width:38px;height:38px;border-radius:6px;object-fit:cover}
+.chi-stx{width:44px;height:44px;border:0;background:none;color:#e0a800;display:grid;place-items:center}
