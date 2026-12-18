@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, absender, ABSENDER, schonGelesen, nachricht, MAX_NUTZLAST, aktiv, MAX_EMPF, MAX_PRO_MIN } from "../lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, absender, ABSENDER, schonGelesen, nachricht, MAX_NUTZLAST, aktiv, MAX_EMPF, MAX_PRO_MIN, neueReaktion, reaktionInhalt } from "../lib/push-logik.js";
 
 const T = 1_800_000_000_000;
 test("meldenswert: normale Nachricht ja, Teile/System/alt nein", () => {
@@ -103,4 +103,28 @@ test("aktiv: App offen → kein Push", () => {
   assert.equal(aktiv({}, T0), false);
   assert.equal(aktiv(null, T0), false);
   assert.equal(aktiv({ akt: T0 + 3600e3 }, T0), false); // Uhr in der Zukunft zählt nicht
+});
+
+test("neueReaktion: nur neue/geänderte fremde Reaktion (Fehler 18.12.2026: Reaktion ohne Push)", () => {
+  const m = { from: "a", at: T, t: "Gern, 9 Uhr?" };
+  assert.deepEqual(neueReaktion({ ...m }, { ...m, rx: { b: "❤️" } }), { von: "b", e: "❤️" });
+  assert.deepEqual(neueReaktion({ ...m, rx: { b: "❤️" } }, { ...m, rx: { b: "👍" } }), { von: "b", e: "👍" }); // geändert
+  assert.equal(neueReaktion({ ...m, rx: { b: "❤️" } }, { ...m, rx: { b: "❤️" } }), null);   // unverändert (z. B. Stimme)
+  assert.equal(neueReaktion({ ...m, rx: { b: "❤️" } }, { ...m, rx: { b: "" } }), null);     // entfernt
+  assert.equal(neueReaktion({ ...m }, { ...m, rx: { a: "❤️" } }), null);                     // eigene Nachricht
+  assert.equal(neueReaktion({ ...m }, { ...m, sys: { k: "new" }, rx: { b: "❤️" } }), null);
+  assert.equal(neueReaktion({ ...m }, { ...m, rx: { b: "x".repeat(40) } }), null);           // kein Emoji
+  assert.equal(neueReaktion(null, null), null);
+});
+test("reaktionInhalt: Titel wie Chat, Text wie Hinweis in der App, rx = 1", () => {
+  const r = { von: "b", e: "❤️" };
+  const o = reaktionInhalt({ members: ["a", "b"], names: { b: "Anna" } }, { from: "a", t: "Gern, 9 Uhr?" }, r, "a_b");
+  assert.equal(o.title, "Anna"); assert.equal(o.body, "Hat mit ❤️ auf „Gern, 9 Uhr?“ reagiert"); assert.equal(o.rx, 1); assert.equal(o.cid, "a_b");
+  const g = reaktionInhalt({ grp: true, name: "Rom", members: ["a", "b"], names: { b: "Anna" } }, { from: "a", photo: { n: "" } }, r, "g1");
+  assert.equal(g.title, "Anna in Rom"); assert.equal(g.body, "Hat mit ❤️ auf „Foto“ reagiert");
+  assert.equal(reaktionInhalt({ names: { b: "Anna" } }, { from: "a" }, r, "c").body, "Hat mit ❤️ auf „deine Nachricht“ reagiert");
+  const np = reaktionInhalt({ names: { b: "Anna" } }, { from: "a", t: "geheim" }, r, "c", false);
+  assert.equal(np.body, "Hat auf deine Nachricht reagiert"); assert.equal(np.np, 1);
+  const j = JSON.parse(nachricht(o));
+  assert.equal(j.notification.data.rx, 1); assert.match(j.notification.navigate, /\?chat=a_b$/);
 });

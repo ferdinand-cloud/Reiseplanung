@@ -84,6 +84,8 @@ Profilbild, Name, bis zwei Zeilen (Gruppe: „@Ludwig: …“). **Tippen** = Cha
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Banner in der App mit Schnellantwort | `08c` · T („Chat-Hinweis: Glas-Banner …“) | ✅ `ChatHinweis.swift` (`.chatHinweis()` an der Wurzel; Tipp öffnet den Chat als Seite von rechts über der aktuellen Seite, ‹ bzw. Wischen vom linken Rand führt dorthin zurück (`SeiteVonRechts`, 16.12.2026); hoch = weg, runter = Schnellantwort; Push mit Apple-Konto später) |
+| **Reaktion/Stimme auf eigene Nachricht** (18.12.2026) | Wer reagiert (bzw. abstimmt), schreibt `ev {k:"rx"\|"pv", from, to, at, mid, e, t, o}` ins Chat-Dokument; nur die Verfasserin („to“) bekommt den Banner „hat mit ❤️ auf „…“ reagiert“ (Gruppe: „Name hat …“), Tipp springt zur Nachricht. Nicht im offenen Chat, nicht stumm, nicht bei „Mitteilungen › Chat aus“ · `08c` chEvSend/chEvSeen · T („Chat-Hinweis: Glas-Banner …“) | ✅ `GespraechModell.reagieren` schreibt `ev` mit (Kern `ChatEreignis`), `ChatHinweis.pruefen` zeigt Reaktionen/Stimmen anderer auf eigene Nachrichten (Tipp öffnet den Chat) – Zweig iphone/chat-reaktion |
+| **Push bei Reaktion** (18.12.2026) | Server `reaktionPush` (functions): neue/geänderte Reaktion einer anderen Person → Web-Push an die Verfasserin, Titel wie Chat, Text „Hat mit ❤️ auf „…“ reagiert“ (ohne Vorschau „Hat auf deine Nachricht reagiert“); gleiche Schalter wie Chat-Nachrichten (Chat aus, stumm, blockiert, App offen = Banner statt Push). Service Worker zeigt sie einzeln (`rx`), fasst nicht mit Nachrichten zusammen, zählt den Chat nicht als ungelesen · T („Push bei Reaktion“) | — Push erst mit Apple-Konto (APNs) |
 
 ## 5.5 Chat-Info (Seite von rechts)
 
