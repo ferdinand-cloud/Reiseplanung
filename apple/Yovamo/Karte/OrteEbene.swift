@@ -81,6 +81,30 @@ enum OrteEbene {
             14, an])
     }
 
+    // Vorrang bei Überdeckung (Web symbol-sort-key: OMT-rank + Gruppe), aber nur in WENIGEN Stufen.
+    // MapLibre Native zeichnet jede Symbolebene mit datengetriebenem sort-key in einem eigenen Zeichenaufruf je
+    // Sortwert und Kachel (Symbol und Text getrennt) – auch ohne Überlappen; gl-js (Web) nur bei allow-overlap.
+    // Mit dem rohen rank (1…100+) wurden das tausende Zeichenaufrufe je Bild → Karte hakte (18.12.2026, FALLEN 9).
+    /// Rang-Stufen: ab diesem OMT-rank eine Stufe mehr (Rang fehlt = 99)
+    static let rangStufen: [(ab: Int, wert: Int)] = [(10, 1), (20, 2), (40, 4)]
+    /// Aufschlag je Gruppe: Sehenswertes/Museen/Parks zuerst, übrige Orte danach, Kirchen zuletzt (Web 0/20/300)
+    static let aufschlagSonst = 2, aufschlagKirche = 30
+
+    /// Sortwert eines Orts wie der Kartenausdruck `sortAusdruck` (für Tests)
+    static func sortWert(rang: Int?, gruppe g: String, unter: String?) -> Int {
+        let r = rang ?? 99
+        let stufe = rangStufen.last { r >= $0.ab }?.wert ?? 0
+        let auf = unter == "place_of_worship" ? aufschlagKirche : weitDraussen.contains(g) ? 0 : aufschlagSonst
+        return stufe + auf
+    }
+
+    static var sortAusdruck: [Any] {
+        var stufe: [Any] = ["step", ["coalesce", ["to-number", ["get", "rank"]], 99], 0]
+        for s in rangStufen { stufe.append(s.ab); stufe.append(s.wert) }
+        return ["+", stufe, ["case", ["==", ["get", "subclass"], "place_of_worship"], aufschlagKirche,
+                             ["in", gruppenAusdruck, ["literal", Array(weitDraussen)]], 0, aufschlagSonst]]
+    }
+
     static func filtern(_ stil: MLNStyle, aus: Set<String>) {
         (stil.layer(withIdentifier: "yv-orte") as? MLNSymbolStyleLayer)?.predicate = filter(aus: aus)
     }
@@ -97,8 +121,7 @@ enum OrteEbene {
         l.iconScale = NSExpression(mglJSONObject: ["interpolate", ["linear"], ["zoom"], 13, 0.82, 15, 0.92, 16, 1])
         l.iconAllowsOverlap = NSExpression(forConstantValue: false)
         l.iconPadding = NSExpression(mglJSONObject: ["step", ["zoom"], 26, 14, 20, 15, 12, 16, 4])
-        l.symbolSortKey = NSExpression(mglJSONObject: ["+", ["coalesce", ["to-number", ["get", "rank"]], 99],
-            ["case", ["==", ["get", "subclass"], "place_of_worship"], 300, ["in", grp, ["literal", Array(weitDraussen)]], 0, 20]])
+        l.symbolSortKey = NSExpression(mglJSONObject: sortAusdruck)
         l.text = NSExpression(mglJSONObject: ["step", ["zoom"], "", 16, ["coalesce", ["get", "name:latin"], ["get", "name"], ""]])
         l.textFontNames = NSExpression(forConstantValue: ["Noto Sans Bold"])
         l.textFontSize = NSExpression(forConstantValue: 11)

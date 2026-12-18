@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 18.12.2026 · iPhone-App: Karte hakt mit eingeschalteter Ebene „Cafés, Lokale & Sehenswertes“ (Ferdinand)
+
+**Meldung:** Ferdinand 18.12. 16:10 (Sprachchat): Ist im Kartenfilter „Cafés, Lokale & Sehenswertes“ an, ist die Karte sehr hakelig und hängt; ohne die Ebene ist alles flüssig.
+**Ursache (Code + MapLibre-Quelltext):** Die Ebene `yv-orte` (`Karte/OrteEbene.swift`) sortiert wie die Web-App mit `symbol-sort-key = rank + 0/20/300`. Der OMT-`rank` hat je Kachel viele verschiedene Werte (1 … 100+). MapLibre Native (`src/mln/layout/symbol_layout.cpp` `addSymbol`: neues Segment bei jedem neuen Sortwert; `render_symbol_layer.cpp`: bei `sortFeaturesByKey` jedes Segment einzeln gezeichnet) legt dadurch je Sortwert, Kachel und Art (Symbol, Text) einen eigenen Zeichenaufruf an – bei ~12 sichtbaren Kacheln tausende je Bild, bei jedem Verschieben/Zoomen. MapLibre GL JS (Web, v5.8.0) trennt Segmente nur bei `allow-overlap` (`canOverlap`, Übernahme von mapbox-gl-js #9751); die Orte überlappen nicht → dort ein Aufruf je Kachel. Darum ist nur die iPhone-App betroffen. Bilder (8 Stück, eins je Gruppe), Filter und Abfragen sind unauffällig: die Ebene wird nicht bei Kamerabewegungen neu gesetzt, `visibleFeatures` läuft nur beim Tippen.
+**Lösung:** Sortwert in wenigen Stufen (`OrteEbene.rangStufen`: Rang < 10 / < 20 / < 40 / Rest, Aufschlag Sehenswertes 0 · übrige 2 · Kirchen 30) → höchstens 10 Werte, Vorrang wie bisher (Sehenswertes vor Lokalen, Kirchen zuletzt, wichtiger Rang zuerst).
+**Web-App:** gleiche Ebene (`14-wege-orte.js` addPoiLayers), aber gl-js ohne diese Falle – keine Änderung.
+**Commit:** Zweig iphone/karte-orte. **Test:** `YovamoTests/OrteEbeneTests` (≤ 12 Sortwerte, Vorrang), am iPhone prüfen.
+
 ## 18.12.2026 · Reaktion im Chat löst beim Verfasser weder Push noch Hinweis in der App aus (Ferdinand)
 
 **Meldung:** Ferdinand 18.12. 08:15: „Wenn man im Chat auf eine Nachricht reagiert, bekommt derjenige, bei dem man reagiert hat, keine Push-Benachrichtigung beziehungsweise keine Benachrichtigung auch in der App.“
