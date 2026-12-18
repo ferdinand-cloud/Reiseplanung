@@ -22,6 +22,10 @@ nonisolated struct KartenInhalt: Equatable, Sendable {
         let lage: Koord
         /// Name als Beschriftung rechts neben dem Punkt (Web mkLbl: ab Nähe oder gewählt)
         var name = ""
+        /// eigenes Foto des Orts (Foto-ID, Web firstThumb): Fotokreis mit Nummer-Plakette statt Kreis
+        var foto: String? = nil
+        /// Fotospot (Web p.k==="spot"): blauer Punkt unten rechts
+        var spot = false
     }
     nonisolated enum LinienArt: String, Sendable {
         case weg          // Auto: durchgezogen in der Tagesfarbe
@@ -46,11 +50,52 @@ nonisolated struct KartenInhalt: Equatable, Sendable {
         let lage: Koord
         /// Name neben dem Punkt (Web mkLbl: nah herangezoomt oder gewählt)
         var name = ""
+        /// eigenes Foto (Foto-ID): auch rausgezoomt als Foto
+        var foto: String? = nil
+        /// Kategorie (Symbol am Gemerkt-Punkt, nah herangezoomt)
+        var kategorie = ""
+        /// gemerkt (nicht eingeplant): grau, rausgezoomt kleiner Punkt (Web mkiDot/mkiPin)
+        var gemerkt = false
+    }
+    /// Unterkunft (Web mkiHotel): die des gezeigten Tages kräftig
+    nonisolated struct Unterkunft: Equatable, Sendable {
+        let id: String
+        let lage: Koord
+        let an: Bool
+        var name = ""
+    }
+    /// Ziel einer Reise für „weit draußen“ (Web farItems): Fotokreis je Ziel
+    nonisolated struct ReiseZiel: Equatable, Sendable {
+        let reise: String
+        let name: String
+        let reiseName: String
+        let lage: Koord
+        let gewaehlt: Bool
+        /// Anzahl Ziele der Reise
+        let alle: Int
+        let titelbild: String?
+        let farbe: UInt32
+        let kuerzel: String
+        let istZiel: Bool
     }
     var stopps: [Stopp] = []
     var punkte: [Punkt] = []
     var linien: [Linie] = []
     var gewaehlt: String?
+    var unterkuenfte: [Unterkunft] = []
+    var reiseZiele: [ReiseZiel] = []
+    /// Reise-ID (Fotos laden)
+    var reise = ""
+    /// Hauptkarte: Sammelkreise wie Apple (Web clPlan) und weit draußen Fotokreise je Ziel (Web farDraw)
+    var buendeln = false
+    /// Stopps gehören zu einem gewählten Tag (Stufe „Stadtteile“: bleiben einzeln)
+    var einTag = false
+    /// Welt-Ansicht/Globus: immer Fotokreise je Ziel
+    var weltAn = false
+    /// nie „weit draußen“ (Navigation, Wählmodus; Web farOn)
+    var keinWeit = false
+    /// Wechsel von Reise oder Tag (Web MFX.key): Route zeichnet sich, Punkte ploppen
+    var wechsel = ""
 }
 
 /// Eigene Marken über der Karte (Freunde, Welt-Kreise, Suchtreffer) als SwiftUI-Ansicht
@@ -80,15 +125,67 @@ final class KartenSteuerung {
         didSet { if bereit, let z = wartend { wartend = nil; ausfuehren(z, animiert: false) } }
     }
 
+    /// Wunsch nachholen, sobald die Karte Größe hat (vorher blieb er liegen, wenn der Stil schon bereit war: Karte stand am Globus)
+    func nachholen() {
+        guard let z = wartend, bereit, let m = karte, m.bounds.width > 50 else { return }
+        wartend = nil
+        ausfuehren(z, animiert: false)
+    }
+
+    /// Kamera, die die Punkte zeigt (Web fitPoints): höchstens so nah, dass ein Bildpunkt `minM` Meter zeigt
+    private func passend(_ m: MLNMapView, _ p: [CLLocationCoordinate2D], rand r: UIEdgeInsets, minM: Double) -> MLNMapCamera {
+        var sw = CLLocationCoordinate2D(latitude: p.map(\.latitude).min() ?? 0, longitude: p.map(\.longitude).min() ?? 0)
+        var ne = CLLocationCoordinate2D(latitude: p.map(\.latitude).max() ?? 0, longitude: p.map(\.longitude).max() ?? 0)
+        // Zoom, bei dem die Punkte die freie Fläche füllen (Mercator, 512er-Kacheln); zu nah → Rahmen um die Mitte vergrößern
+        func y(_ la: Double) -> Double { let s = sin(max(-85, min(85, la)) * .pi / 180); return 0.5 - log((1 + s) / (1 - s)) / (4 * .pi) }
+        func la(_ y: Double) -> Double { 90 - 360 * atan(exp((y - 0.5) * 2 * .pi)) / .pi }
+        let w = max(20, Double(m.bounds.width - r.left - r.right)), h = max(20, Double(m.bounds.height - r.top - r.bottom))
+        let dx = max(1e-9, (ne.longitude - sw.longitude) / 360), dy = max(1e-9, y(sw.latitude) - y(ne.latitude))
+        let z = log2(min(w / (512 * dx), h / (512 * dy)))
+        let mitteLa = (sw.latitude + ne.latitude) / 2
+        let grenze = KartenBuendel.zoom(meterProPunkt: minM, breite: mitteLa)
+        if z > grenze {
+            let k = pow(2, z - grenze), cx = (sw.longitude + ne.longitude) / 2, cy = (y(sw.latitude) + y(ne.latitude)) / 2
+            let hx = (ne.longitude - sw.longitude) / 2 * k, hy = (y(sw.latitude) - y(ne.latitude)) / 2 * k
+            sw = CLLocationCoordinate2D(latitude: la(cy + max(hy, 1e-9)), longitude: cx - max(hx, 1e-9))
+            ne = CLLocationCoordinate2D(latitude: la(cy - max(hy, 1e-9)), longitude: cx + max(hx, 1e-9))
+        }
+        return m.camera(m.camera, fitting: MLNCoordinateBounds(sw: sw, ne: ne), edgePadding: r)
+    }
+
+    /// Kartenflug nach Entfernung (BEWEGUNG.md Block 9 Nr. 7, Web fxCam): bis 50 km gleiten 0,8 s, bis 2.000 km Bogen 1,5 s,
+    /// darüber über den Globus 2,5 s; ohne Effekte (Vorschau, Bewegung reduzieren) sofort
+    private func flug(_ m: MLNMapView, _ c: MLNMapCamera) {
+        guard KartenPunkteEbene.effekte else { m.setCamera(c, animated: false); return }
+        let a = m.centerCoordinate, b = c.centerCoordinate
+        let f = KartenBuendel.flug(von: (a.latitude, a.longitude), nach: (b.latitude, b.longitude))
+        switch f {
+        case .kurz, .gleiten:
+            m.setCamera(c, withDuration: f == .kurz ? 0.6 : f.dauer, animationTimingFunction: CAMediaTimingFunction(controlPoints: 0.25, 0.1, 0.25, 1))
+        case .bogen:
+            m.fly(to: c, withDuration: f.dauer, completionHandler: nil)
+        case .globus:
+            // über den Globus: Scheitel etwa bei Zoom 2 (Web minZoom 2)
+            m.fly(to: c, withDuration: f.dauer, peakAltitude: 12_000_000, completionHandler: nil)
+        }
+    }
+
     private func ausfuehren(_ z: Ziel, animiert: Bool) {
         guard let m = karte, bereit, m.bounds.width > 50 else { wartend = z; return }
         switch z {
         case let .punkt(k, meter):
             let zoom = Self.zoom(meter: meter, breite: k.latitude, bildbreite: Double(m.bounds.width))
-            m.setCenter(k, zoomLevel: min(18, max(m.minimumZoomLevel, zoom)), animated: animiert)
+            let z0 = min(18, max(m.minimumZoomLevel, zoom))
+            guard animiert else { m.setCenter(k, zoomLevel: z0, animated: false); return }
+            // gleiche Bildbreite in Metern als Rahmen um den Punkt
+            let halb = 0.5 * 78_271.517 * Double(m.bounds.width) / pow(2, z0) / (111_320 * max(0.05, cos(k.latitude * .pi / 180)))
+            let c = m.camera(m.camera, fitting: MLNCoordinateBounds(sw: CLLocationCoordinate2D(latitude: k.latitude, longitude: k.longitude - halb),
+                                                                     ne: CLLocationCoordinate2D(latitude: k.latitude, longitude: k.longitude + halb)),
+                             edgePadding: .zero)
+            flug(m, c)
         case let .punkte(p):
-            var c = p
-            m.setVisibleCoordinates(&c, count: UInt(c.count), edgePadding: rand, animated: animiert)
+            let c = passend(m, p, rand: rand, minM: minM)
+            if animiert { flug(m, c) } else { m.setCamera(c, animated: false) }
         case let .globus(k):
             m.setCenter(k, zoomLevel: m.minimumZoomLevel, animated: animiert)
         case let .kamera(c):
@@ -102,10 +199,14 @@ final class KartenSteuerung {
         ausfuehren(.punkt(k, meter), animiert: true)
     }
 
-    /// Alle Punkte ins Bild (Web: k2Fit/zfit)
-    func zeigen(_ p: [CLLocationCoordinate2D]) {
+    /// Mindestmaßstab beim Einpassen (Web fitPoints minM: 1,6 für Reise/Tag, 1,2 für Sammelkreise)
+    private var minM = 1.6
+
+    /// Alle Punkte ins Bild (Web: k2Fit/zfit/fitPoints), Flug nach Entfernung
+    func zeigen(_ p: [CLLocationCoordinate2D], minM: Double = 1.6) {
         guard !p.isEmpty else { return }
         if p.count == 1 { fliegen(zu: p[0], meter: 1500); return }
+        self.minM = minM
         ausfuehren(.punkte(p), animiert: true)
     }
 
@@ -177,6 +278,10 @@ struct MapLibreKarte: UIViewRepresentable {
     var marken: [KartenMarke] = []
     var markenAnsicht: (KartenMarke) -> AnyView = { _ in AnyView(EmptyView()) }
     var stoppGetippt: (String?) -> Void = { _ in }
+    /// Sammelkreis angetippt (Web clTap): IDs der Orte darin
+    var sammelGetippt: ([String]) -> Void = { _ in }
+    /// Reise-Fotokreis weit draußen angetippt (Web farTap)
+    var reiseGetippt: (KartenBuendel.ReiseKreis) -> Void = { _ in }
     var markeGetippt: (KartenMarke) -> Void = { _ in }
     /// Marke halten und ziehen (Wegpunkte): darf diese Marke gezogen werden, neue Lage nach dem Loslassen
     var markeZiehbar: (KartenMarke) -> Bool = { _ in false }
@@ -311,7 +416,15 @@ struct MapLibreKarte: UIViewRepresentable {
                 return
             }
             let r = CGRect(x: p.x - 14, y: p.y - 14, width: 28, height: 28)
-            let f = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.stoppKreis, Ebene.punktKreis])
+            if let t = punkte.treffer(m, bei: p) {
+                switch t {
+                case .ort(let id): eltern?.stoppGetippt(id)
+                case .sammel(let ids): eltern?.sammelGetippt(ids)
+                case .reise(let k): eltern?.reiseGetippt(k)
+                }
+                return
+            }
+            let f = punkte.ortId(m, bei: p, rand: 6)
             if f.isEmpty, eltern?.orteZeigen == true,
                let o = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.orte]).first,
                let name = (o.attribute(forKey: "name:latin") ?? o.attribute(forKey: "name")) as? String, !name.isEmpty {
@@ -340,7 +453,7 @@ struct MapLibreKarte: UIViewRepresentable {
                 eltern?.bezirkGetippt(n)
                 return
             }
-            eltern?.stoppGetippt(f.first?.attribute(forKey: "id") as? String)
+            eltern?.stoppGetippt(f.first)
         }
 
         // MARK: Verschieben (02 Nr. 1)
@@ -351,9 +464,7 @@ struct MapLibreKarte: UIViewRepresentable {
         func verschiebbar(_ m: MLNMapView, _ p: CGPoint) -> String? {
             guard stilFertig, let e = eltern else { return nil }
             let r = CGRect(x: p.x - 16, y: p.y - 16, width: 32, height: 32)
-            for f in m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.stoppKreis, Ebene.punktKreis]) {
-                if let id = f.attribute(forKey: "id") as? String, e.kannVerschieben(id) { return id }
-            }
+            for id in punkte.ortId(m, bei: p, rand: 16) where e.kannVerschieben(id) { return id }
             // Ort der Grundkarte (Café …) in die Tageslinie ziehen (Web kvDropAt mit id "poi"): Kennung trägt Name, Lage, Kategorie
             if e.orteZeigen, let o = m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.orte]).first,
                let name = (o.attribute(forKey: "name:latin") ?? o.attribute(forKey: "name")) as? String, !name.isEmpty {
@@ -420,8 +531,7 @@ struct MapLibreKarte: UIViewRepresentable {
         @objc func gehalten(_ g: UILongPressGestureRecognizer) {
             guard g.state == .began, let m = g.view as? MLNMapView, stilFertig, let rueck = eltern?.langGedrueckt else { return }
             let p = g.location(in: m)
-            let r = CGRect(x: p.x - 14, y: p.y - 14, width: 28, height: 28)
-            guard m.visibleFeatures(in: r, styleLayerIdentifiers: [Ebene.stoppKreis, Ebene.punktKreis]).isEmpty else { return }
+            guard punkte.ortId(m, bei: p, rand: 14).isEmpty, punkte.treffer(m, bei: p) == nil else { return }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             let k = m.convert(p, toCoordinateFrom: m)
             rueck(k.latitude, k.longitude)
@@ -457,23 +567,63 @@ struct MapLibreKarte: UIViewRepresentable {
             }
             guard stilFertig, let e = eltern, gezeichnet != e.inhalt, let stil = m.style else { return }
             gezeichnet = e.inhalt
-            (stil.source(withIdentifier: Ebene.stoppQuelle) as? MLNShapeSource)?.shape = Self.stoppForm(e.inhalt)
             (stil.source(withIdentifier: Ebene.linienQuelle) as? MLNShapeSource)?.shape = Self.linienForm(e.inhalt)
-            (stil.source(withIdentifier: Ebene.punktQuelle) as? MLNShapeSource)?.shape = Self.punktForm(e.inhalt)
+            punkte.neuZeichnen = { [weak self, weak m] in
+                guard let self, let m, let i = self.gezeichnet else { return }
+                self.punkte.setzen(i, m)
+            }
+            punkte.weitGeaendert = { [weak self, weak m] w in
+                guard let self, let m else { return }
+                self.routeSichtbar(m, !w)
+            }
+            punkte.setzen(e.inhalt, m)
+            // Reise/Tag gewechselt (nicht beim ersten Zeichnen, nicht weit draußen): Route zeichnet sich, Punkte ploppen.
+            // Die neue Reise lädt oft erst nach dem Wechsel: dann, sobald ihre Punkte da sind.
+            let w = e.inhalt.wechsel
+            if (introFuer ?? "").isEmpty || punkte.weit || !KartenPunkteEbene.effekte {
+                introFuer = w
+            } else if w != introFuer, !w.isEmpty, !punkte.gezeichnet.isEmpty {
+                introFuer = w
+                introStarten(m, e.inhalt)
+            }
+        }
+
+        // MARK: Punkte, weit draußen, Intro
+
+        let punkte = KartenPunkteEbene()
+        private var intro: KartenIntro?
+        private var introFuer: String?
+        private var routeAn = true
+
+        /// Weit draußen ist die Route aus (Web farOn: Route ausgeblendet)
+        func routeSichtbar(_ m: MLNMapView, _ an: Bool) {
+            routeAn = an
+            for id in [Ebene.wegVoll, Ebene.wegStrich] { m.style?.layer(withIdentifier: id)?.isVisible = an }
+        }
+
+        private func introStarten(_ m: MLNMapView, _ i: KartenInhalt) {
+            intro?.abbrechen()
+            guard let stil = m.style else { return }
+            let linien: [KartenIntro.Linie] = i.linien.filter { ($0.art == .weg || $0.art == .wegGestrichelt) && $0.punkte.count > 1 }.map { l in
+                .init(punkte: l.punkte.map { CLLocationCoordinate2D(latitude: $0.breite, longitude: $0.laenge) },
+                      farbe: UIColor(hex: l.farbe).withAlphaComponent(l.blass ? 0.28 : 1),
+                      breite: l.art == .weg ? 4 : 3.5, strich: l.art == .weg ? nil : [0.6, 1.8])
+            }
+            let pins: [KartenIntro.Pin] = punkte.gezeichnet.compactMap { g in punkte.bilder[g.bild].map { .init(lage: g.lage, bild: $0) } }
+            let ebenen = [Ebene.wegVoll, Ebene.wegStrich, KartenPunkteEbene.Id.punkte, KartenPunkteEbene.Id.namen, KartenPunkteEbene.Id.namenGewaehlt]
+                .compactMap { stil.layer(withIdentifier: $0) }
+            intro = KartenIntro.starten(auf: m, linien: linien, pins: pins) { [weak self] in
+                for l in ebenen { l.isVisible = l is MLNLineStyleLayer ? (self?.routeAn ?? true) : true }
+                self?.intro = nil
+            }
+            if intro != nil { for l in ebenen { l.isVisible = false } }
         }
 
         // MARK: Ebenen
 
         enum Ebene {
-            static let stoppQuelle = "yv-stopps"
             static let linienQuelle = "yv-linien"
-            static let stoppKreis = "yv-stopp-kreis"
             static let orte = "yv-orte"
-            static let punktQuelle = "yv-punkte"
-            static let punktKreis = "yv-punkt-kreis"
-            static let stoppZahl = "yv-stopp-zahl"
-            static let stoppName = "yv-stopp-name"
-            static let punktName = "yv-punkt-name"
             static let wegVoll = "yv-weg-voll"
             static let wegStrich = "yv-weg-strich"
             static let fahrtRand = "yv-fahrt-rand"
@@ -483,9 +633,7 @@ struct MapLibreKarte: UIViewRepresentable {
         }
 
         func ebenenAnlegen(_ stil: MLNStyle) {
-            let sq = MLNShapeSource(identifier: Ebene.stoppQuelle, shape: nil, options: nil)
             let lq = MLNShapeSource(identifier: Ebene.linienQuelle, shape: nil, options: nil)
-            stil.addSource(sq)
             stil.addSource(lq)
             // Unter die ersten Beschriftungen der Grundkarte, damit Straßennamen lesbar bleiben (Web: Route unter den Namen)
             let namen = stil.layers.first { ($0 as? MLNSymbolStyleLayer) != nil }
@@ -516,62 +664,8 @@ struct MapLibreKarte: UIViewRepresentable {
             orteAusGezeigt = eltern?.orteAus ?? []
             OrteEbene.anlegen(stil, sichtbar: eltern?.orteZeigen ?? false, aus: orteAusGezeigt)
 
-            // weitere Orte der Reise unter den Stopps (Web: kleine Punkte für Gemerkt/andere Tage)
-            let pq = MLNShapeSource(identifier: Ebene.punktQuelle, shape: nil, options: nil)
-            stil.addSource(pq)
-            let punkt = MLNCircleStyleLayer(identifier: Ebene.punktKreis, source: pq)
-            punkt.circleRadius = NSExpression(mglJSONObject: ["case", ["get", "gewaehlt"], 9, 6])
-            punkt.circleColor = farbe
-            punkt.circleStrokeColor = NSExpression(forConstantValue: UIColor.white)
-            punkt.circleStrokeWidth = NSExpression(forConstantValue: 2)
-            punkt.circleOpacity = NSExpression(mglJSONObject: ["case", ["get", "erledigt"], 0.55, 1])
-            punkt.circleStrokeOpacity = punkt.circleOpacity
-            punkt.circlePitchAlignment = NSExpression(forConstantValue: "viewport")
-            stil.addLayer(punkt)
-
-            let kreis = MLNCircleStyleLayer(identifier: Ebene.stoppKreis, source: sq)
-            kreis.circleRadius = NSExpression(mglJSONObject: ["case", ["get", "gewaehlt"], 16, 13])
-            kreis.circleColor = farbe
-            kreis.circleStrokeColor = NSExpression(forConstantValue: UIColor.white)
-            kreis.circleStrokeWidth = NSExpression(forConstantValue: 2)
-            kreis.circleOpacity = NSExpression(mglJSONObject: ["case", ["get", "erledigt"], 0.55, 1])
-            kreis.circleStrokeOpacity = kreis.circleOpacity
-            kreis.circlePitchAlignment = NSExpression(forConstantValue: "viewport")
-            stil.addLayer(kreis)
-
-            let zahl = MLNSymbolStyleLayer(identifier: Ebene.stoppZahl, source: sq)
-            zahl.text = NSExpression(mglJSONObject: ["to-string", ["get", "nummer"]])
-            zahl.textFontNames = NSExpression(forConstantValue: ["Noto Sans Bold"])
-            zahl.textFontSize = NSExpression(forConstantValue: 12)
-            zahl.textColor = NSExpression(forConstantValue: UIColor.white)
-            zahl.textAllowsOverlap = NSExpression(forConstantValue: true)
-            zahl.textIgnoresPlacement = NSExpression(forConstantValue: true)
-            zahl.textOpacity = kreis.circleOpacity
-            stil.addLayer(zahl)
-
-            // Namen neben Stopps und weiteren Orten wie Web mkLbl (13-kartenpunkte): nah herangezoomt alle
-            // (ohne Überlappung, Stopps zuerst), der gewählte immer
-            Self.namenEbene(stil, id: Ebene.punktName, quelle: pq, vorrang: 2, abstand: 0.9)
-            Self.namenEbene(stil, id: Ebene.stoppName, quelle: sq, vorrang: 1, abstand: 1.6)
-        }
-
-        static func namenEbene(_ stil: MLNStyle, id: String, quelle: MLNSource, vorrang: Int, abstand: CGFloat) {
-            let name = MLNSymbolStyleLayer(identifier: id, source: quelle)
-            name.text = NSExpression(mglJSONObject: ["get", "name"])
-            name.textFontNames = NSExpression(forConstantValue: ["Noto Sans Bold"])
-            // unter Zoom 15 nur der gewählte (Größe 0 = keine Kollisionsbox); Zoom muss außen stehen
-            name.textFontSize = NSExpression(mglJSONObject: ["step", ["zoom"], ["case", ["get", "gewaehlt"], 12, 0],
-                                                             15, ["case", ["get", "gewaehlt"], 12, 11.5]])
-            name.textColor = NSExpression(forConstantValue: UIColor(red: 0.09, green: 0.13, blue: 0.17, alpha: 1))
-            name.textHaloColor = NSExpression(forConstantValue: UIColor.white.withAlphaComponent(0.92))
-            name.textHaloWidth = NSExpression(forConstantValue: 2)
-            name.textAnchor = NSExpression(forConstantValue: "left")
-            name.textOffset = NSExpression(forConstantValue: NSValue(cgVector: CGVector(dx: abstand, dy: 0)))
-            name.textOptional = NSExpression(forConstantValue: true)
-            // text-allow-overlap ist nicht datengesteuert: der gewählte bekommt stattdessen Vorrang beim Platzieren
-            name.symbolSortKey = NSExpression(mglJSONObject: ["case", ["get", "gewaehlt"], 0, vorrang])
-            name.textOpacity = NSExpression(mglJSONObject: ["case", ["get", "gewaehlt"], 1, ["get", "erledigt"], 0.55, 0.9])
-            stil.addLayer(name)
+            // Punkte, Sammelkreise, Fotokreise und Namen als Kartenbilder (Web mk/mk-lbl, KartenPunkteEbene)
+            punkte.anlegen(stil)
         }
 
         static func hex(_ f: UInt32) -> String { String(format: "#%06X", f) }
@@ -580,24 +674,6 @@ struct MapLibreKarte: UIViewRepresentable {
             let fc: [String: Any] = ["type": "FeatureCollection", "features": features]
             guard let d = try? JSONSerialization.data(withJSONObject: fc) else { return nil }
             return try? MLNShape(data: d, encoding: String.Encoding.utf8.rawValue)
-        }
-
-        static func stoppForm(_ i: KartenInhalt) -> MLNShape? {
-            form(i.stopps.map { s in
-                ["type": "Feature",
-                 "geometry": ["type": "Point", "coordinates": [s.lage.laenge, s.lage.breite]],
-                 "properties": ["id": s.id, "nummer": s.nummer, "farbe": hex(s.farbe), "name": String(s.name.prefix(26)),
-                                "erledigt": s.erledigt, "gewaehlt": s.id == i.gewaehlt]]
-            })
-        }
-
-        static func punktForm(_ i: KartenInhalt) -> MLNShape? {
-            form(i.punkte.map { p in
-                ["type": "Feature",
-                 "geometry": ["type": "Point", "coordinates": [p.lage.laenge, p.lage.breite]],
-                 "properties": ["id": p.id, "farbe": hex(p.farbe), "erledigt": p.erledigt, "gewaehlt": p.id == i.gewaehlt,
-                                "name": String(p.name.prefix(26))]]
-            })
         }
 
         static func linienForm(_ i: KartenInhalt) -> MLNShape? {
@@ -698,6 +774,7 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
     func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
         Messen.punkt("stil")   // Messmodus (Leistung/Messen.swift): Stil geladen, Zeit seit Start
         ebenenAnlegen(style)
+        gezeichnet = nil
         bezirkeGezeigt = nil
         leihradGezeigt = nil
         laenderGezeigt = nil
@@ -711,9 +788,16 @@ extension MapLibreKarte.Koordinator: @MainActor MLNMapViewDelegate {
     /// Messmodus: gezeichnete Kartenbilder zählen (in Ruhe soll es 0 sein)
     func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool) {
         Messen.kartenBild(voll: fullyRendered)
+        eltern?.steuerung.nachholen()
+    }
+
+    /// Während Zoomen/Drehen neu bündeln (Web: drawOverlay je Bild, Ergebnis beim Verschieben wiederverwendet)
+    func mapViewRegionIsChanging(_ mapView: MLNMapView) {
+        punkte.kamera(mapView)
     }
 
     func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
+        punkte.kamera(mapView)
         linienAbgleichen(mapView)
         // Kompass auch bei nur geneigter Karte zeigen (Web: gedreht ODER gekippt)
         let gekippt: MLNOrnamentVisibility = mapView.camera.pitch > 1 ? .visible : .adaptive
