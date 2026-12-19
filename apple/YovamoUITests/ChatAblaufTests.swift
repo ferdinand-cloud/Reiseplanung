@@ -466,6 +466,35 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(eingabe.isHittable, "Eingabe kommt nach dem Löschen nicht zurück")
     }
 
+    /// „Für alle löschen“ (19.12.2026): eigene Nachricht wird zum Hinweis „Du hast diese Nachricht gelöscht.“, die Auswahl endet
+    @MainActor func testFuerAlleLoeschen() throws {
+        starten()
+        oeffne("anna")
+        let text = "Samstag passt perfekt"
+        let m = app.staticTexts[text].firstMatch
+        XCTAssertTrue(m.waitForExistence(timeout: 3))
+        if !m.isHittable { if m.frame.minY < app.frame.midY { app.swipeDown(velocity: .slow) } else { app.swipeUp() }; sleep(1) }
+        sleep(1)
+        m.press(forDuration: 1.0)
+        sleep(1)
+        let loeschen = app.buttons["Löschen"].firstMatch
+        guard loeschen.waitForExistence(timeout: 3), loeschen.isHittable else { throw XCTSkip("Halten-Menü zeigt „Löschen“ im Simulator nicht antippbar") }
+        loeschen.tap()
+        let ende = app.buttons["chat-auswahl-ende"].firstMatch
+        XCTAssertTrue(ende.waitForExistence(timeout: 4), "Auswahl startet nicht")
+        app.buttons["chat-auswahl-loeschen"].firstMatch.tap()
+        let alle = app.buttons["chat-loeschen-alle"].firstMatch
+        XCTAssertTrue(alle.waitForExistence(timeout: 4), "„Für alle löschen“ fehlt bei eigener Nachricht")
+        alle.tap()
+        sleep(2); bild("loeschen-4-fuer-alle")
+        XCTAssertFalse(app.staticTexts[text].firstMatch.exists, "Text steht nach „Für alle löschen“ noch da")
+        let hinweis = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Du hast diese Nachricht gelöscht.")).firstMatch
+        XCTAssertTrue(hinweis.waitForExistence(timeout: 3), "Hinweis „Du hast diese Nachricht gelöscht.“ fehlt")
+        XCTAssertFalse(ende.exists, "Auswahl endet nach dem Löschen nicht")
+        XCTAssertTrue(eingabe.isHittable, "Eingabe kommt nach dem Löschen nicht zurück")
+    }
+
     /// „Nach unten“ (19.12.2026, IMG_3510): steht mittig über der Eingabe und bringt den Verlauf wirklich ans Ende
     @MainActor func testNachUntenKnopfMittigUndWirkt() {
         starten()

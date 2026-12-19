@@ -139,8 +139,11 @@ extension GespraechModell {
     /// Für alle löschen: eigene Nachrichten durch den Hinweis ersetzen, danach ihre Dateien in Storage löschen;
     /// war eine davon die letzte, zeigt die Übersicht „Nachricht gelöscht“. Fixierung einer gelöschten Nachricht fällt weg.
     func fuerAlleLoeschen(_ nachrichten: [ChatNachricht], chat: Chat?, ich: String) {
-        guard FirebaseStart.an, !ich.isEmpty else { return }
+        guard !ich.isEmpty else { return }
         let eigene = nachrichten.filter { $0.von == ich && !$0.geloescht && $0.system == nil }
+        // Hinweis sofort zeigen (Vorschau/Oberflächentest ohne Firebase: nur lokal)
+        ersetzen(eigene.map { ChatNachricht(id: $0.id, felder: ChatLoeschen.hinweis($0)) })
+        guard FirebaseStart.an else { return }
         let cid = self.cid
         for m in eigene {
             let dateien = ChatLoeschen.dateien(m, cid: cid)
