@@ -6,3 +6,4 @@ Erst iPhone-App (Zweig iphone/chat), danach Web-App. Fotoansicht: Tipp blendet L
 
 Prüfen: Foto im Chat antippen (Leisten per Tipp aus/ein, ⋯-Menü, Vorschauleiste, Stern, Antworten, Teilen-Bereich mit Reise-Zeilen), Foto mit Ort senden (Knopf „Ort“), Chat-Info › Markierte Nachrichten; außerdem in der Chat-Liste nach links wischen › „Mehr“ · iPhone-App main 51d90101 · Web v1150
 Prüfen: Foto öffnen, zu einem anderen Foto weiterwischen, schließen (‹ oder nach unten ziehen) → Chat steht bei diesem Foto (19.12.) · Web v1169 · iPhone nach Mac-Prüfung von iphone/chat-fotozurueck
+Prüfen: Plus › Mediathek › Fotos wählen › Stift unten links → Foto scharf, mit zwei Fingern/Doppeltipp zoomen (19.12.) · iPhone nach Mac-Prüfung von iphone/chat-fotozurueck
