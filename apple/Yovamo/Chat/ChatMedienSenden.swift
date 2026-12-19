@@ -317,9 +317,8 @@ final class SprachAufnahme {
         }
         SprachSpieler.shared.stopp()
         do {
-            let s = AVAudioSession.sharedInstance()
-            try s.setCategory(.playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker])
-            try s.setActive(true)
+            // nicht auf dem Hauptthread (Xcode „AVAudioSession Hang Risk“, TonSitzung.swift)
+            try await TonSitzung.aktivieren(.playAndRecord, modus: .spokenAudio, optionen: [.defaultToSpeaker])
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("sprache-\(UUID().uuidString).m4a")
             let r = try AVAudioRecorder(url: url, settings: [
                 AVFormatIDKey: kAudioFormatMPEG4AAC,
@@ -360,7 +359,7 @@ final class SprachAufnahme {
         recorder?.stop()
         recorder = nil
         laeuft = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        TonSitzung.beenden()
         guard let datei else { return nil }
         self.datei = nil
         let dd = max(d, dauer)
