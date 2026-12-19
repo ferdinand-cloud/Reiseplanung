@@ -135,9 +135,9 @@ struct NeueReiseBlatt: View {
         } label: {
             Text(titel)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(an ? .white : Farbe.leise)
+                .foregroundStyle(an ? Farbe.aufAkzent : Farbe.leise)
                 .padding(.horizontal, 16).frame(height: 40)
-                .background(an ? Farbe.akzent : Farbe.feld, in: Capsule())
+                .akzentWahl(an, sonst: Farbe.feld, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(an ? .isSelected : [])
@@ -582,7 +582,7 @@ struct ReiseKalender: View {
                         if istEnde && start != ende {
                             HStack(spacing: 0) { Rectangle().fill(band); Color.clear }
                         }
-                        if rand { Circle().fill(Farbe.akzent).frame(width: 40, height: 40) }
+                        if rand { AkzentGlas(form: Circle()).frame(width: 40, height: 40) }
                     }
                 }
                 .contentShape(Rectangle())

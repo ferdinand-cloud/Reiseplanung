@@ -397,8 +397,8 @@ struct ZeitWahlBlatt: View {
                 Button { tippen(w.0) } label: {
                     Text(w.1).font(.system(size: 15, weight: ein ? .semibold : .regular))
                         .frame(maxWidth: .infinity).frame(height: 40)
-                        .foregroundStyle(ein ? Color.white : Color.primary)
-                        .background(ein ? Farbe.akzent : Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12))
+                        .foregroundStyle(ein ? Farbe.aufAkzent : Color.primary)
+                        .akzentWahl(ein, sonst: Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(ein ? .isSelected : [])

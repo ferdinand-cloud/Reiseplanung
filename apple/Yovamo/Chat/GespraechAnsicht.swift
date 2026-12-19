@@ -733,9 +733,9 @@ struct GespraechAnsicht: View {
                             // HD wie WhatsApp: Standard verkleinert (1600 px), HD 2048 px
                             Button { hdUmschalten() } label: {
                                 Text("HD").font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(hd ? Color.white : Farbe.text)
+                                    .foregroundStyle(hd ? Farbe.aufAkzent : Farbe.text)
                                     .frame(width: 44, height: 64)
-                                    .background(hd ? Farbe.akzent : Farbe.feld, in: .rect(cornerRadius: 12))
+                                    .akzentWahl(hd, sonst: Farbe.feld, in: .rect(cornerRadius: 12))
                             }
                             .buttonStyle(.plain)
                             .disabled(fotosLaden)
@@ -748,9 +748,9 @@ struct GespraechAnsicht: View {
                                             .font(.system(size: 17))
                                         Text("Ort").font(.system(size: 11, weight: .semibold))
                                     }
-                                    .foregroundStyle(ortMitsenden ? Color.white : Farbe.text)
+                                    .foregroundStyle(ortMitsenden ? Farbe.aufAkzent : Farbe.text)
                                     .frame(width: 44, height: 64)
-                                    .background(ortMitsenden ? Farbe.akzent : Farbe.feld, in: .rect(cornerRadius: 12))
+                                    .akzentWahl(ortMitsenden, sonst: Farbe.feld, in: .rect(cornerRadius: 12))
                                 }
                                 .buttonStyle(.plain)
                                 .sensoryFeedback(.selection, trigger: ortMitsenden)
@@ -976,9 +976,9 @@ struct GespraechAnsicht: View {
             } label: {
                 Image(systemName: "paperplane.fill")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Farbe.aufAkzent)
                     .frame(width: 42, height: 42)
-                    .background(Farbe.akzent, in: .circle)
+                    .akzentFlaeche(.circle)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Sprachnachricht senden")
@@ -1326,9 +1326,9 @@ struct EingabeZeile: View {
                 Button(action: senden) {
                     Image(systemName: "paperplane.fill")
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Farbe.aufAkzent)
                         .frame(width: 42, height: 42)
-                        .background(Farbe.akzent, in: .circle)
+                        .akzentFlaeche(.circle)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Senden")

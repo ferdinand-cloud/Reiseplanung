@@ -320,7 +320,7 @@ struct WeltKarte: View {
                 // Web .sts-pl: helle Kapsel, dunkle Schrift, Punkt in Akzentfarbe
                 HStack(spacing: 6) {
                     if beob { Image(systemName: "eye").fein(11) }
-                    else if kapsel == "Läuft gerade" || kapsel == "Morgen" || kapsel.hasPrefix("In ") { Circle().fill(Farbe.akzent).frame(width: 7, height: 7) }
+                    else if kapsel == "Läuft gerade" || kapsel == "Morgen" || kapsel.hasPrefix("In ") { AkzentGlas(form: Circle()).frame(width: 7, height: 7) }
                     Text(kapsel).font(.system(size: 12, weight: .semibold))
                 }
                 .foregroundStyle(Color(hex: 0x1C1C1E))

@@ -37,7 +37,7 @@ struct TaviKnopf: View {
                 .frame(width: groesse, height: groesse)
                 .overlay(alignment: .topTrailing) {
                     if punkt {
-                        Circle().fill(Farbe.akzent).frame(width: 9, height: 9)
+                        AkzentGlas(form: Circle()).frame(width: 9, height: 9)
                             .overlay(Circle().stroke(.white, lineWidth: 1.5))
                             .transition(.scale)
                     }

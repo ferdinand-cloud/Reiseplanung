@@ -8,7 +8,30 @@ import UIKit
 nonisolated enum Farbe {
     static let text = dyn(hell: 0x1C1C1E, dunkel: 0xF2F2F7)
     static let leise = dyn(hell: 0x7E8088, dunkel: 0x98989F)
-    static let akzent = dyn(hell: 0x4F74B3, dunkel: 0x8BA9DD)
+    /// Akzent „Logo dunkel“ (Ferdinand 19.12.2026, gleicher Ton wie das Logo, dunkler); dunkel aufgehellt
+    static let akzentHex: (hell: UInt32, dunkel: UInt32) = (0x467B95, 0x86B4CB)
+    static let akzent = dyn(hell: akzentHex.hell, dunkel: akzentHex.dunkel)
+    /// Schrift/Symbol auf gefülltem Akzent: hell weiß, dunkel fast schwarz (der helle Ton trägt keine weiße Schrift)
+    static let aufAkzent = dyn(hell: 0xFFFFFF, dunkel: 0x10151F)
+    /// Verlauf einer gefüllten Akzentfläche (wie Web, abgestimmt 19.12.2026): oben Ton + 13 % Weiß, unten Ton + 13 % Schwarz
+    /// (hell #5E8CA3 → #3D6B82, dunkel #96BED2 → #759DB1). Schein und Schatten legt `AkzentGlas` darüber.
+    static var akzentVerlauf: LinearGradient {
+        LinearGradient(colors: [dyn(hell: mische(akzentHex.hell, weiss: 0.13), dunkel: mische(akzentHex.dunkel, weiss: 0.13)),
+                                dyn(hell: dunkler(akzentHex.hell, 0.87), dunkel: dunkler(akzentHex.dunkel, 0.87))],
+                       startPoint: .top, endPoint: .bottom)
+    }
+
+    /// Ton mit Weiß mischen (Anteil 0…1)
+    static func mische(_ hex: UInt32, weiss anteil: Double) -> UInt32 {
+        kanaele(hex) { UInt32((Double($0) + (255 - Double($0)) * anteil).rounded()) }
+    }
+    /// Ton abdunkeln (Faktor 0…1)
+    static func dunkler(_ hex: UInt32, _ faktor: Double) -> UInt32 {
+        kanaele(hex) { UInt32((Double($0) * faktor).rounded()) }
+    }
+    private static func kanaele(_ hex: UInt32, _ f: (UInt32) -> UInt32) -> UInt32 {
+        (min(255, f((hex >> 16) & 0xFF)) << 16) | (min(255, f((hex >> 8) & 0xFF)) << 8) | min(255, f(hex & 0xFF))
+    }
     static let loeschen = dyn(hell: 0xC4584F, dunkel: 0xD2706A)
     static let grund = Color(uiColor: .systemGroupedBackground)
     static let feld = Color(red: 118 / 255, green: 118 / 255, blue: 128 / 255).opacity(0.12)

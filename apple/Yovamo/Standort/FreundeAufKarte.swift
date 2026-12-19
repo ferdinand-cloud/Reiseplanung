@@ -44,9 +44,9 @@ struct FreundeGruppeBild: View {
             if anzahl > 1 {
                 Text("\(anzahl)")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Farbe.aufAkzent)
                     .frame(minWidth: 19, minHeight: 19)
-                    .background(Farbe.akzent, in: Circle())
+                    .akzentFlaeche(Circle())
                     .overlay(Circle().stroke(.white, lineWidth: 2))
                     .offset(x: 15, y: -15)
             }

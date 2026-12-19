@@ -230,9 +230,9 @@ struct MitreisenderMarke: View {
             if weitere > 0 {
                 Text("\(weitere + 1)")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Farbe.aufAkzent)
                     .frame(minWidth: 18, minHeight: 18)
-                    .background(Farbe.akzent, in: Circle())
+                    .akzentFlaeche(Circle())
                     .overlay(Circle().stroke(.white, lineWidth: 2))
                     .offset(x: 6, y: -6)
             }

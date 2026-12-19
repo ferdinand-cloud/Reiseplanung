@@ -314,7 +314,7 @@ struct ZeitleisteEintrag: View {
         .padding(.bottom, 16)
         .overlay(alignment: .topLeading) {
             // Punkt (.pfo-ti::before): 12 pt, Rand 2,5 pt Akzent, unterwegs gefüllt
-            Circle().fill(jetzt ? Farbe.akzent : Color(uiColor: .systemBackground))
+            AkzentWahl(an: jetzt, sonst: Color(uiColor: .systemBackground), form: Circle())
                 .overlay(Circle().strokeBorder(Farbe.akzent, lineWidth: 2.5))
                 .frame(width: 12, height: 12)
                 .padding(.top, 4).padding(.leading, 1)
@@ -605,7 +605,7 @@ struct BeitragsKarte: View {
                                 FotoFlaeche(quelle: .daten(f), kante: 34).frame(width: 34, height: 34).clipShape(Circle())
                             } else {
                                 Image(systemName: Kategorie.symbol(b.kategorie)).font(.system(size: 13))
-                                    .foregroundStyle(.white).frame(width: 30, height: 30).background(Farbe.akzent, in: Circle())
+                                    .foregroundStyle(Farbe.aufAkzent).frame(width: 30, height: 30).akzentFlaeche(Circle())
                             }
                         }
                         .overlay(Circle().stroke(gewaehlt == b ? Farbe.akzent : .white, lineWidth: gewaehlt == b ? 3 : 2))

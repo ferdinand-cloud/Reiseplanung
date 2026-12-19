@@ -113,9 +113,9 @@ private struct MediathekZelle: View {
                     if let nummer {
                         Text("\(nummer)")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Farbe.aufAkzent)
                             .frame(width: 24, height: 24)
-                            .background(Farbe.akzent, in: Circle())
+                            .akzentFlaeche(Circle())
                             .overlay(Circle().stroke(.white, lineWidth: 1.5))
                             .padding(6)
                             .transition(.scale.combined(with: .opacity))
@@ -174,15 +174,15 @@ struct SendenKnopf: View {
         Button(action: senden) {
             Image(systemName: "paperplane.fill")
                 .font(.system(size: 19, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Farbe.aufAkzent)
                 .frame(width: 50, height: 50)
-                .background(Farbe.akzent, in: Circle())
+                .akzentFlaeche(Circle())
                 .overlay(alignment: .topTrailing) {
                     Text("\(anzahl)")
                         .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Farbe.aufAkzent)
                         .frame(minWidth: 21, minHeight: 21)
-                        .background(Farbe.akzent, in: Circle())
+                        .akzentFlaeche(Circle())
                         .overlay(Circle().stroke(.white, lineWidth: 1.5))
                         .offset(x: 5, y: -5)
                 }

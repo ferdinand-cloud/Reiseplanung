@@ -910,9 +910,9 @@ struct KompakterPlan: View {
                                     Image(systemName: Self.symbol(x)).font(.system(size: 13))
                                     Text(x.name).font(.system(size: 10.5))
                                 }
-                                .foregroundStyle(x == art ? Color.white : Farbe.leise)
+                                .foregroundStyle(x == art ? Farbe.aufAkzent : Farbe.leise)
                                 .frame(width: 50, height: 40)
-                                .background(x == art ? Farbe.akzent : Farbe.feld, in: RoundedRectangle(cornerRadius: 10))
+                                .akzentWahl(x == art, sonst: Farbe.feld, in: RoundedRectangle(cornerRadius: 10))
                             }
                             .buttonStyle(.plain)
                         }
@@ -1075,9 +1075,9 @@ struct KartenUnten: View {
                             if gemerktZahl > 0 {
                                 Text("\(gemerktZahl)")
                                     .font(.system(size: 10, weight: .semibold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Farbe.aufAkzent)
                                     .frame(minWidth: 16, minHeight: 16)
-                                    .background(Farbe.akzent, in: Circle())
+                                    .akzentFlaeche(Circle())
                                     .offset(x: -2, y: 6)
                             }
                         }
@@ -1174,10 +1174,10 @@ struct KartenBereich: View {
                         Image(systemName: symbol(a)).font(.system(size: 15, weight: .medium))
                         if art == a { Text(titel(a)).font(.system(size: 15.5, weight: .semibold)) }
                     }
-                    .foregroundStyle(art == a ? Color.white : Farbe.text)
+                    .foregroundStyle(art == a ? Farbe.aufAkzent : Farbe.text)
                     .padding(.horizontal, art == a ? 14 : 10)
                     .frame(height: 36)
-                    .background(art == a ? Farbe.akzent : Color.clear, in: Capsule())
+                    .akzentWahl(art == a, sonst: Color.clear, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(titel(a))
@@ -1359,9 +1359,9 @@ struct KartenEbenenBlatt: View {
         Button { kippenAus.toggle() } label: {
             Image(systemName: kippenAus ? "lock.fill" : "lock")
                 .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(kippenAus ? Color.white : Farbe.leise)
+                .foregroundStyle(kippenAus ? Farbe.aufAkzent : Farbe.leise)
                 .frame(width: 22, height: 22)
-                .background(kippenAus ? Farbe.akzent : Color(.systemBackground), in: Circle())
+                .akzentWahl(kippenAus, sonst: Color(.systemBackground), in: Circle(), schatten: true)
                 .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
                 .contentTransition(.symbolEffect(.replace))
         }
@@ -1473,9 +1473,9 @@ struct KartenEbenenBlatt: View {
                 Group {
                     if s == "yv.nadel" { OrtNadelSymbol().frame(width: 19, height: 19) } else { Image(systemName: s).fein(19) }
                 }
-                    .foregroundStyle(an.wrappedValue ? Color.white : Farbe.text)
+                    .foregroundStyle(an.wrappedValue ? Farbe.aufAkzent : Farbe.text)
                     .frame(width: 52, height: 52)
-                    .background(an.wrappedValue ? Farbe.akzent : grund, in: Circle())
+                    .akzentWahl(an.wrappedValue, sonst: grund, in: Circle(), schatten: true)
                 Text(t).font(.system(size: 12.5)).foregroundStyle(Farbe.text).multilineTextAlignment(.center).lineLimit(2)
             }
         }

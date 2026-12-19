@@ -130,7 +130,7 @@ struct TippsSeite: View {
                         }
                         Spacer()
                         let n = l.filter { $0.stand.isEmpty }.count
-                        if n > 0 { Text("\(n)").font(.caption2.bold()).foregroundStyle(.white).padding(.horizontal, 6).padding(.vertical, 2).background(Farbe.akzent, in: Capsule()) }
+                        if n > 0 { Text("\(n)").font(.caption2.bold()).foregroundStyle(Farbe.aufAkzent).padding(.horizontal, 6).padding(.vertical, 2).akzentFlaeche(Capsule()) }
                     }
                     .textCase(nil)
                 }

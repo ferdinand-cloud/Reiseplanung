@@ -30,6 +30,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Leiste nach Schließen der Kartenmenüs (19.12.) | kleine Eingriffe in `Haupt/Leiste.swift` (`ohneLeiste()` wirkt in Blättern nicht), `Gestaltung/Bausteine.swift` (Umgebung `imBlatt` in `.bereich()`), Test `KarteAblaufTests` | Leiste nach Schließen der Kartenmenüs flüssig zeigen | `iphone/leiste-kartenmenue` |
 | Abrechnung je Reise (19.12.) | `Yovamo/Abrechnung/` (Einstieg `AbrechnungBlatt`), Kern `Abrechnung.swift` (+ `AbrechnungTests`); kleiner Eingriff `Reisen/ReiseSeite.swift` (Zeile „Abrechnung“ in der Insel „Reise“) | Kosten mit Mitreisenden abrechnen | `iphone/abrechnung` |
 | Story-Plus wie Instagram (19.12.) | kleiner Eingriff `Profil/StoriesModell.swift` (`StoryPlus`, Lage am Bild) | Story-Plus wie bei Instagram gestalten | `iphone/story-plus` |
+| Akzent „Logo dunkel“ im Apple-Glas-Stil (19.12.) | `Gestaltung/Farbe.swift` (`akzent`, `aufAkzent`, `akzentVerlauf`), `Gestaltung/Bausteine.swift` (`AkzentGlas`, `AkzentWahl`, `HauptAktion`), `AccentColor`; kleine Eingriffe an allen gefüllten Akzentflächen (`.akzentFlaeche`/`.akzentWahl`) | Neuen Akzent in die iPhone-App einbauen | `iphone/akzent` |
 
 Regeln:
 - Nur in den eigenen Ordnern ändern. Neue Kern-Logik als **neue Datei** in `Kern/Sources/YovamoKern/` mit eigenem Namen (z. B. `Chat….swift`) plus Tests in `Kern/Tests/`; bestehende Kern-Dateien, `project.yml` (z. B. neue Firebase-Produkte) und `Yovamo/Haupt/` nur nach Absprache mit dem Haupt-Thread.

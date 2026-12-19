@@ -46,9 +46,9 @@ struct TippsHolenBlatt: View {
                 Section {
                     HStack(spacing: 12) {
                         Text(Self.kuerzel(name))
-                            .font(.headline).foregroundStyle(.white)
+                            .font(.headline).foregroundStyle(Farbe.aufAkzent)
                             .frame(width: 52, height: 52)
-                            .background(Farbe.akzent, in: .rect(cornerRadius: 14))
+                            .akzentFlaeche(.rect(cornerRadius: 14))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(name).font(.headline).lineLimit(2)
                             if let untertitel { Text(untertitel).font(.footnote).foregroundStyle(Farbe.leise) }
