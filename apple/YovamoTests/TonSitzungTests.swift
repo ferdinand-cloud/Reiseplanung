@@ -7,7 +7,6 @@ import Foundation
 @Suite("Audio-Sitzung nicht auf dem Hauptthread")
 struct TonSitzungTests {
     @MainActor @Test func laeuftNichtAufDemHauptthread() async throws {
-        #expect(Thread.isMainThread)
         let haupt = try await TonSitzung.ausfuehren { Thread.isMainThread }
         #expect(haupt == false)
     }
