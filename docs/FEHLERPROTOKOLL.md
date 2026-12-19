@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 19.12.2026 · iPhone-App: Chat friert nach „Für mich löschen“ oder Stern ein
+
+**Meldung:** Mac-Prüfer 19.12. ~21:45 (Oberflächentest `testLoeschenMitAuswahl`, jedes Mal): Nach „Für mich löschen“ reagiert die App nicht mehr; ein Stern an einer Nachricht löst es ebenfalls aus.
+**Ursache:** Jede Änderung an `ChatModell.lokal` (Stern, Ausblenden – beide über `einstellen`) ließ das Ziel in `ChatSeite.navigationDestination(for: ChatZiel.self)` ohne Ende neu bauen. Beleg (sample 3 s): Hauptthread dauerhaft in `_UIHostingView.beginTransaction → GraphHost.flushTransactions → AG::Subgraph::update → GespraechAnsicht.body`; `_logChanges` ~6600 Mal in 10 s „GespraechAnsicht: @self changed“, ohne Änderung an Scrollstand oder „Nach unten“. Nicht verursacht durch den „Nach unten“-Umbau, das Löschen selbst oder `navigationBarBackButtonHidden` (je einzeln ausgeschlossen). Vermutung (nicht bewiesen): die je Aufruf neue Schließung `zurListe` macht das Ziel „geändert“; eine feste Schließung allein half nicht.
+**Lösung:** Die drei Chat-Ziele (`.chat`, `.nachricht`, `.info`) stecken in `ChatZielHuelle` (`Equatable` nur über `cid` und Reisen, `.equatable()`), damit das Ziel nur bei Wechsel von Chat oder Reisen neu gilt. Lösung vom Mac-Prüfer gefunden, 3 von 3 Läufen grün (~45 s statt Hänger). Lehre in `docs/FALLEN.md` Abschnitt 9.
+**Commit/Version:** Zweig `iphone/chat-loeschen`, siehe Git.
+**Test:** `ChatAblaufTests.testLoeschenMitAuswahl` (endet mit „Für mich löschen“ und prüft, dass die Eingabe wieder antippbar ist).
+
 ## 19.12.2026 · Chat: Beim Löschen fliegt die Nachricht von oben auf ihren Platz, Rückfrage an falscher Stelle im falschen Design
 
 **Meldung:** Ferdinand 19.12. 19:38 mit Bildern IMG_3528/3529 (Soll: Auswahl mit Kreisen, Glasleiste unten, Rückfrage von unten mit „Für alle löschen“/„Für mich löschen“): „beim Löschen einer Nachricht im Chat fliegt die Nachricht von oben runter auf den Platz, wo sie war, und das Menü erscheint danach an der falschen Stelle und auch im falschen Design.“
