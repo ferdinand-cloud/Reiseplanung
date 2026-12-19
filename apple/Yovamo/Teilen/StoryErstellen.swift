@@ -176,7 +176,7 @@ struct StoryErstellen: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Fertig") { textFokus = false }.fontWeight(.semibold)
+                Button("Fertig") { tastaturZu() }.fontWeight(.semibold)
             }
         }
         .fullScreenCover(isPresented: $vollbild) {
@@ -206,7 +206,7 @@ struct StoryErstellen: View {
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 // Tipp auf die Vorschau: Vollbild mit Bearbeitung (Entwurf 4)
-                .onTapGesture { textFokus = false; vollbild = true }
+                .onTapGesture { tastaturZu(); vollbild = true }
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel("Story im Vollbild bearbeiten")
                 .overlay(alignment: .bottomLeading) {
@@ -215,7 +215,7 @@ struct StoryErstellen: View {
                         .allowsHitTesting(false)
                 }
                 .overlay(alignment: .topTrailing) {
-                    Button { textFokus = false; vollbild = true } label: {
+                    Button { tastaturZu(); vollbild = true } label: {
                         Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(.white).frame(width: 32, height: 32)
                     }
@@ -249,6 +249,13 @@ struct StoryErstellen: View {
             break
         }
         return q
+    }
+
+    /// Tastatur schließen. `textFokus = false` allein reicht nicht: das Formular steht in `navigationDestination`, dort
+    /// wirkt der `@FocusState` dieser Ansicht nicht zuverlässig (Oberflächentest 19.12.2026: Tastatur blieb offen).
+    private func tastaturZu() {
+        textFokus = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     /// Kamera nur, wenn das Gerät eine hat und die Freigabe-Beschreibung in der Info.plist steht (wie ChatPlus)
