@@ -26,6 +26,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | TestFlight (Entitlements, Upload, 19.12.) | `Yovamo/App/Yovamo.entitlements` (nur Release: `configs › Release › CODE_SIGN_ENTITLEMENTS` in `project.yml`); `.github/workflows/testflight.yml`, `docs/TESTFLIGHT.md` | iPhone-App in TestFlight bringen | `iphone/testflight` |
 | Leiste unten: Umriss-Symbole, gewählt gefüllt in Textfarbe (19.12.) | kleine Eingriffe in `Haupt/Hauptseiten.swift` (`reiter(…, gewaehlt:)`, `.tint`), `Profil/ProfilReiterBild.swift` (`ProfilReiterSymbol(gewaehlt:)`) | Leiste unten mit Umriss-Symbolen | `iphone/leiste` |
 
+| Leiste nach Schließen der Kartenmenüs (19.12.) | kleine Eingriffe in `Haupt/Leiste.swift` (`ohneLeiste()` wirkt in Blättern nicht), `Gestaltung/Bausteine.swift` (Umgebung `imBlatt` in `.bereich()`), Test `KarteAblaufTests` | Leiste nach Schließen der Kartenmenüs flüssig zeigen | `iphone/leiste-kartenmenue` |
 | Abrechnung je Reise (19.12.) | `Yovamo/Abrechnung/` (Einstieg `AbrechnungBlatt`), Kern `Abrechnung.swift` (+ `AbrechnungTests`); kleiner Eingriff `Reisen/ReiseSeite.swift` (Zeile „Abrechnung“ in der Insel „Reise“) | Kosten mit Mitreisenden abrechnen | `iphone/abrechnung` |
 
 Regeln:

@@ -162,7 +162,8 @@ final class KarteAblaufTests: XCTestCase {
 
     /// Ferdinand 19.12.2026: Nach Öffnen und Schließen von Suchen, Gemerkt oder Tagebuch kam die Leiste unten
     /// „sehr verspätet und unflüssig“. Mit Apples Leiste (`-vorschau leiste`): je Bereich öffnen, nach unten wegwischen,
-    /// dann muss die Leiste spätestens nach 0,7 s an ihrer alten Stelle stehen und antippbar sein.
+    /// dann muss die Leiste spätestens nach 0,7 s an ihrer alten Stelle stehen und antippbar sein. Wichtigste Prüfung: die
+    /// Leiste bleibt hinter dem offenen Bereich stehen (die Zeitmessung wartet wie jede XCUITest-Abfrage auf Ruhe).
     /// Schreibt den Zeitverlauf (Leiste da/antippbar/Lage) in die Ausgabe, damit der Fehler am Mac nachvollziehbar ist.
     @MainActor func testLeisteNachKartenBereichSofortDa() {
         app = XCUIApplication()
@@ -199,6 +200,10 @@ final class KarteAblaufTests: XCTestCase {
             sleep(2)
             bild("leiste-\(name)-1-offen")
             _ = verlauf("\(name) offen", sekunden: 0.5)
+            // Ursache 19.12.: `ohneLeiste()` im Tagesplan blendete die Leiste unter dem Bereich aus (Messung am Mac:
+            // fehlte bei offenem Plan, kam nach dem Wegwischen erst nach ~0,35 s ruckartig). Die Leiste bleibt darunter stehen.
+            XCTAssertTrue(leiste.exists && abs(leiste.frame.minY - rahmen.minY) < 2,
+                          "\(name): Leiste verschwindet, solange der Bereich offen ist (y \(leiste.frame.minY) statt \(rahmen.minY))")
             if app.keyboards.count > 0 { app.swipeDown(); sleep(1) }
             bereichWegwischen(ab: 0.45)
             let bereit = verlauf("\(name) nach dem Schließen", sekunden: 3)
