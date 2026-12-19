@@ -22,7 +22,13 @@ function chFvOpen(mid, i){ if(!chOpen) return; i = i || 0; var L = chFvListe(), 
   if(k < 0){ var m = chMsgById(mid); if(!m || !m.al) return; L = m.al.map(function(it, j){ return {key:"ca:"+chOpen+":"+it.id, m:m, i:j, it:it, ort:chFvLage(it.la, it.lo)}; }); k = Math.min(i, L.length - 1); }
   L.forEach(function(x){ if(x.it.st) CHALST[x.key] = 1; CHALT[x.key] = x.it.th; });
   document.body.classList.add("chfv-on");
-  chGal(L.map(function(x){ return x.key; }), k, {fv:L, cid:chOpen}); }
+  chGal(L.map(function(x){ return x.key; }), k, {fv:L, cid:chOpen, start:(L[k] || {m:{}}).m.id}); }
+/* Schließen (‹ oder nach unten ziehen): der Chat steht danach beim zuletzt gezeigten Foto, nicht beim zuerst geöffneten –
+   nur wenn man zu einer anderen Nachricht geblättert hat, ohne Bewegung und ohne Markierung (wie WhatsApp, Ferdinand 19.12.2026) */
+function chFvSprung(){ var x = chFvCur(), g = CHGAL; if(!x || !g || x.m.id===g.o.start) return;
+  var box = $("chMsgs"), e = box && box.querySelector(".ch-msg[data-mid=\""+x.m.id+"\"]"); if(!e) return;
+  var br = box.getBoundingClientRect(), r = e.getBoundingClientRect(), pt = parseFloat(getComputedStyle(box).paddingTop) || 0, vis = box.clientHeight - pt;
+  box.scrollTop = Math.max(0, box.scrollTop + r.top - br.top - pt - (vis - Math.min(r.height, vis)) / 2); }
 function chFvCur(){ var g = CHGAL; if(!g || !g.o.fv) return null; var k = g.list[g.i]; return g.o.fv.filter(function(x){ return x.key===k; })[0] || null; }
 function chFvStars(cid){ var c = CH.byId[cid || chOpen]; return (c && cfgGet(c, "star")) || {}; }
 // Kopf und Fuß (in #chPhView, statt × und Bildunterschrift der Orts-Galerie)
@@ -52,7 +58,7 @@ function chFvZu(){ var el = $("chPhView"); document.body.classList.remove("chfv-
 function chFvDann(fn){ chFvZu(); setTimeout(fn, 40); }
 function chFvKlick(e){ var t = e.target.closest && e.target.closest("[data-fv]"); if(!t || t.disabled) return; var k = t.getAttribute("data-fv"), x = chFvCur(); if(!x && k!=="zu") return;
   switch(k){
-    case "zu": chFvZu(); break;
+    case "zu": chFvSprung(); chFvZu(); break;
     case "mehr": jpPopover("chfv", t, "<button type=\"button\" data-act=\"chfvm\" data-v=\"medien\" role=\"menuitem\"><span class=\"ai\">"+ic("camera")+"</span><span>Alle Medien</span></button>"+
         "<button type=\"button\" data-act=\"chfvm\" data-v=\"nachricht\" role=\"menuitem\"><span class=\"ai\">"+ic("reply")+"</span><span>Zur Nachricht</span></button>"+
         "<button type=\"button\" data-act=\"chfvm\" data-v=\"karte\" role=\"menuitem\""+(x.ort ? "" : " disabled")+"><span class=\"ai\">"+ic("map")+"</span><span>Auf Karte zeigen</span></button>", "more"); break;
