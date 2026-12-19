@@ -13684,14 +13684,14 @@ await test("Chat: Knopf „Nach unten“ erscheint nach dem Hochscrollen, zählt
   await rp(`var t0 = Date.now()-400000; window.__M = []; for(var i = 0; i < 60; i++) __M.push({id:"d"+i, from:i%2 ? "u1" : "u_me", t:"Nachricht "+i, at:t0+i*1000}); window.__gets = []; ${CHMOCK} CHOLD = {}; openChPage("u1_u_me"); true`);
   await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===60`), null, {timeout:4000});
   await page.waitForTimeout(200);
-  const st = () => rp(`var b = document.querySelector("#chView .ch-dn"), x = $("chMsgs"); JSON.stringify({on:b.classList.contains("on"), n:b.querySelector(".ch-dnn").hidden ? 0 : +b.querySelector(".ch-dnn").textContent, rest:Math.round(x.scrollHeight - x.scrollTop - x.clientHeight), bb:Math.round(b.getBoundingClientRect().bottom), ct:Math.round(document.querySelector("#chView .ch-comp").getBoundingClientRect().top), br:Math.round(b.getBoundingClientRect().right), vw:innerWidth, op:getComputedStyle(b).opacity})`).then(JSON.parse);
+  const st = () => rp(`var b = document.querySelector("#chView .ch-dn"), x = $("chMsgs"); JSON.stringify({on:b.classList.contains("on"), n:b.querySelector(".ch-dnn").hidden ? 0 : +b.querySelector(".ch-dnn").textContent, rest:Math.round(x.scrollHeight - x.scrollTop - x.clientHeight), bb:Math.round(b.getBoundingClientRect().bottom), ct:Math.round(document.querySelector("#chView .ch-comp").getBoundingClientRect().top), br:Math.round(b.getBoundingClientRect().right), bm:Math.round((b.getBoundingClientRect().left + b.getBoundingClientRect().right) / 2), vw:innerWidth, op:getComputedStyle(b).opacity})`).then(JSON.parse);
   let s = await st(); ok(!s.on && s.rest < 5, "Knopf unten schon sichtbar: "+JSON.stringify(s));
   // kurzes Stück hoch: noch nicht; weiter hoch: Knopf erscheint unten rechts über der Eingabe
   await rp(`var x = $("chMsgs"); x.scrollTop = x.scrollHeight - x.clientHeight - 150; true`); await page.waitForTimeout(150);
   s = await st(); ok(!s.on, "Knopf schon nach 150 px: "+JSON.stringify(s));
   await rp(`var x = $("chMsgs"); x.scrollTop = 0; true`); await page.waitForTimeout(400);
   s = await st(); ok(s.on && s.n===0 && parseFloat(s.op) > .9, "Knopf erscheint nicht (ohne Zähler): "+JSON.stringify(s));
-  ok(s.bb <= s.ct - 6 && s.vw - s.br >= 8 && s.vw - s.br <= 24, "Knopf nicht unten rechts über der Eingabe: "+JSON.stringify(s));
+  ok(s.bb <= s.ct - 6 && Math.abs(s.bm - s.vw / 2) <= 2, "Knopf nicht mittig über der Eingabe: "+JSON.stringify(s));
   // neue fremde Nachrichten, während man oben liest: Zähler, Lesestelle bleibt; eigene zählen nicht
   await rp(`__M.push({id:"d60", from:"u1", t:"Neu 1", at:Date.now()}); __M.push({id:"d61", from:"u_me", t:"Meins?", at:Date.now()+1}); true`);
   await rp(`__M.pop(); __snap(); true`); await page.waitForTimeout(150);

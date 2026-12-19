@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1151** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1152** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (3)
 
@@ -91,11 +91,12 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Chat-Fotos ohne Rahmen wie WhatsApp](zu-testen/2026-12-19-chat-fotos-ohne-rahmen.md) – Chat mit gesendeten Fotos – nur Foto ohne blauen Rahmen/Blase, Foto mit Text bündig oben, Text darunter · Web v1151, iPhone iphone/chat
 - [Fotoauswahl im Chat wie WhatsApp](zu-testen/2026-12-19-fotoauswahl-chat-whatsapp.md) – iPhone-App › Chat › Plus: Fotos unten antippen (Nummer erscheint), Bildunterschrift, Senden mit Anzahl; Stift öffnet Bearbeiten (Drehen, Zeichnen, Entfernen) · iphone/chat 6e5214d
 
-## In Arbeit (3)
+## In Arbeit (4)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
+- [Lesezeit beim Wischen im Chat zeigen](in-arbeit/2026-12-19-lesezeit-wischen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF8jtNKfAnHLZRKnNRPQyyjk))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 

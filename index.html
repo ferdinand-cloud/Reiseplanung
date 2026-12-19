@@ -7547,8 +7547,8 @@ body.kvdrag .kvplan .kvp{padding-bottom:46px}
 .kvp-day i{flex:none;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 10.5px/1 var(--f-body);font-style:normal}
 .kvp-day span{color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .kvp-day svg{flex:none;width:13px;height:13px;color:var(--muted)}
-/* Chat: Knopf „Nach unten“ (08h-chat-nachunten.js) – runder Glas-Knopf unten rechts, Zähler im Akzent, weich ein-/ausblenden */
-.ch-dn{position:absolute;right:14px;bottom:84px;z-index:4;width:40px;height:40px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);
+/* Chat: Knopf „Nach unten“ (08h-chat-nachunten.js) – runder Glas-Knopf mittig über der Eingabe (Ferdinand 19.12.2026, IMG_3510), Zähler im Akzent, weich ein-/ausblenden */
+.ch-dn{position:absolute;left:calc(50% - 20px);bottom:84px;z-index:4;width:40px;height:40px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);
   background:color-mix(in srgb,var(--sheet) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 0 0 .5px var(--sep,var(--line)),0 4px 14px rgba(0,0,0,.1);
   opacity:0;transform:translateY(8px) scale(.86);pointer-events:none;transition:opacity .2s ease,transform .24s cubic-bezier(.32,.72,0,1);-webkit-tap-highlight-color:transparent}
 .ch-dn.on{opacity:1;transform:none;pointer-events:auto}
