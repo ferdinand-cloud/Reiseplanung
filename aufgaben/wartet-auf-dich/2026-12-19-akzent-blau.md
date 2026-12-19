@@ -1,2 +1,2 @@
 
-Entscheiden: welcher Blauton mit Tiefe (A Glaskuppel Blue Heaven · B Perle Bijou Blue · C Tiefes Glas Dark Denim) · Vorschläge in Projektdateien akzent-blau/
+Entscheiden: welcher Blauton mit Tiefe, Runde 2 ohne weißen Rand (D Sanfte Kuppel Smoke Blue · E Apple-Glas Bijou Blue · F Helles Glas Powder Blue) · Vorschläge in Projektdateien akzent-blau/
