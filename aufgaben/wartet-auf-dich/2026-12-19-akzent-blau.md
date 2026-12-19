@@ -1,2 +1,2 @@
 
-Entscheiden: Akzent „Logo hell“ #6F9DB5 im Apple-Glas-Stil gewählt (19.12. 20:09) – jetzt einbauen (Web und iPhone, nur Web, noch nicht)? · Vorschläge in Projektdateien akzent-blau/ (logo-hell-*.png)
+Entscheiden: Stil Apple-Glas gewählt, welcher Farbton (Logo hell #6F9DB5 · Logo dunkel #467B95 · oder ein Pantone-Ton) · Vorschläge in Projektdateien akzent-blau/ (vergleich-logo.png)
