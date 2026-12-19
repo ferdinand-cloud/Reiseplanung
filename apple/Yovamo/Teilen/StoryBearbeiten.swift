@@ -11,7 +11,7 @@ import YovamoKern
 // - Ausschnitt: Foto im 9:16-Rahmen zoomen/verschieben, freie Ränder mit Farbverlauf aus dem Foto (oben/unten gemittelt).
 // - Textfelder frei auf dem Bild: 3 Stile (klar, Serif kursiv, Kontur), Ausrichtung, Farbe + Pipette (Farbe aus dem Foto),
 //   Gesten: ziehen, zwei Finger drehen/vergrößern; zum Löschen auf den Papierkorb ziehen; Rückgängig.
-// - Sticker: Ort, Tag, Mini-Route des Tages, @Person, Uhrzeit (Wetter folgt mit WeatherKit, braucht das Apple-Konto).
+// - Sticker: Ort, Tag, Mini-Route des Tages, @Person, Uhrzeit, Wetter (MET Norway wie Start/Wetter, nur Fotos der letzten 3 Std.).
 // - Licht (Helligkeit, Kontrast, Wärme), 5 ruhige Filter, Drehen/Spiegeln (Core Image).
 // - Zeichnen (PencilKit, 3 Stärken), Gesichter unscharf (Vision erkennt Gesichter, Core Image zeichnet weich).
 // Ort und Unterschrift sind KEIN Teil des Bilds: sie stehen live unten links (Story-Felder `pl`, `tx`), damit der Ort
@@ -62,6 +62,8 @@ enum StorySticker: Equatable, Hashable {
     case zeit(String)
     case person(String)
     case route([String])
+    /// SF-Symbol, „18° · Heiter“
+    case wetter(String, String)
 }
 
 /// Ein Element auf dem Bild (Text oder Sticker): Lage als Anteil des Rahmens (0…1), Größe als Faktor, Drehung im Bogenmaß
@@ -139,6 +141,8 @@ struct StoryStickerQuellen {
     var zeit: String?
     /// Stopps des Tages für die Mini-Route
     var route: [String] = []
+    /// Lage für den Wetter-Sticker: nur bei Fotos der letzten 3 Stunden (MET Norway kennt nur jetzt und später)
+    var wetterLage: (breite: Double, laenge: Double)?
 }
 
 // MARK: Bildrechnung (Core Image, Vision) – außerhalb des MainActor
@@ -336,6 +340,7 @@ struct StoryEbeneInhalt: View {
         case let .tag(t): kapsel("calendar", t)
         case let .zeit(z): kapsel("clock", z)
         case let .person(n): kapsel(nil, "@" + n)
+        case let .wetter(symbol, t): kapsel(symbol, t)
         case let .route(l):
             // Mini-Route: Punkte mit Linie, Namen darunter (höchstens 4)
             VStack(alignment: .leading, spacing: 6 * e) {
@@ -455,6 +460,8 @@ struct StoryBearbeiten: View {
     @State private var stifte = 1
     @State private var stiftFarbe = StoryFarbe.weiss
     @State private var flaeche: CGSize = .zero
+    @State private var wetter: MetWetter.Jetzt?
+    @State private var wetterLaedt = false
     // laufende Gesten am Ausschnitt
     @State private var zoomStart: CGFloat?
     @State private var versatzStart: CGSize?
@@ -955,8 +962,13 @@ struct StoryBearbeiten: View {
                 } label: {
                     stickerInhalt("at", "Person", "Freund auf dem Foto erwähnen")
                 }
-                stickerInhalt("cloud.sun", "Wetter", "Noch nicht verfügbar")
-                    .opacity(0.45)
+                if let w = wetter, let t = w.temperatur {
+                    let text = "\(t)°" + (w.text.isEmpty ? "" : " · " + w.text)
+                    stickerZeile(MetWetter.sfSymbol(w.symbol), "Wetter", text + " · Wetter: MET Norway", da: true) { .wetter(MetWetter.sfSymbol(w.symbol), text) }
+                } else {
+                    stickerInhalt("cloud.sun", "Wetter", wetterLaedt ? "Lädt …" : (quellen.wetterLage == nil ? "Nur für Fotos der letzten Stunden mit Ort" : "Gerade nicht erreichbar"))
+                        .opacity(0.45)
+                }
             }
             .navigationTitle("Sticker")
             .navigationBarTitleDisplayMode(.inline)
@@ -968,6 +980,12 @@ struct StoryBearbeiten: View {
         }
         .presentationDetents([.medium])
         .environment(\.colorScheme, .light)
+        .task {
+            guard wetter == nil, let l = quellen.wetterLage else { return }
+            wetterLaedt = true
+            wetter = await Wetter.shared.stand(breite: l.breite, laenge: l.laenge).jetzt
+            wetterLaedt = false
+        }
     }
 
     private func stickerZeile(_ symbol: String, _ titel: String, _ unter: String, da: Bool, _ s: @escaping () -> StorySticker?) -> some View {

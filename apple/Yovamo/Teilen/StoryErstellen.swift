@@ -60,6 +60,8 @@ struct StoryErstellen: View {
     @State private var entwurf = StoryEntwurf()
     /// Aufnahmezeit des gewählten Fotos (Sticker Tag/Uhrzeit/Route)
     @State private var aufnahme: Date?
+    /// Aufnahmeort des gewählten Fotos (Wetter-Sticker)
+    @State private var aufnahmeLage: Lage?
     @FocusState private var textFokus: Bool
 
     private var creator: Bool { ProfilLader.shared.profil(ich)?.creator == true }
@@ -228,6 +230,9 @@ struct StoryErstellen: View {
     private var stickerQuellen: StoryStickerQuellen {
         var q = StoryStickerQuellen(ort: ort?.name)
         guard let d = aufnahme else { return q }
+        if Date().timeIntervalSince(d) < 3 * 3600, let l = aufnahmeLage ?? ort.map({ Lage(breite: $0.breite, laenge: $0.laenge) }) {
+            q.wetterLage = (l.breite, l.laenge)
+        }
         let k = StoryFotoAuswahl.tagSchluessel(d)
         let f = DateFormatter(); f.locale = Locale(identifier: "de_DE"); f.dateFormat = "HH:mm"
         q.zeit = f.string(from: d)
@@ -429,6 +434,7 @@ struct StoryErstellen: View {
             return
         }
         setzen(b, aufgenommen: f.datum)
+        if let la = f.breite, let lo = f.laenge { aufnahmeLage = Lage(breite: la, laenge: lo) }
         ortAusReisen(f.breite, f.laenge)
         formOffen = true
     }
@@ -449,6 +455,7 @@ struct StoryErstellen: View {
         original = b
         entwurf = StoryEntwurf()
         aufnahme = aufgenommen
+        aufnahmeLage = nil
         uebernehmen(b)
     }
 
