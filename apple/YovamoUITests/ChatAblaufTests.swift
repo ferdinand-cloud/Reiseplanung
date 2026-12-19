@@ -360,8 +360,10 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(m.waitForExistence(timeout: 3))
         // anna ist ungelesen: der Chat öffnet an „Neue Nachrichten“, die Nachricht liegt evtl. unter dem Rand –
         // erst sichtbar scrollen (sonst scrollt XCUITest beim Drücken selbst und der Vergleich misst das)
-        if !m.isHittable { app.swipeUp(); sleep(1) }
+        // liegt sie oben unter dem Kopf (seit den Fotos ohne Rahmen, 19.12.), nach unten ziehen statt nach oben
+        if !m.isHittable { if m.frame.minY < app.frame.midY { app.swipeDown(velocity: .slow) } else { app.swipeUp() }; sleep(1) }
         sleep(1)
+        XCTAssertTrue(m.isHittable, "Nachricht liegt vor dem Halten nicht sichtbar im Verlauf")
         let vorher = m.frame
         m.press(forDuration: 1.0)
         sleep(1)
