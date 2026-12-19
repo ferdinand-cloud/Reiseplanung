@@ -18874,6 +18874,47 @@ await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, 
   await swipe(innerW(page) - 6, 40, b.y, 10).catch(() => {});
   await rp(`cfgSet = window.__cs0; chMarkRead = window.__mr0; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
 });
+await test("Chat-Übersicht: Anzahl ungelesener Nachrichten im Kreis wie WhatsApp (19.12.), fixierte Chats oben links, nur neue nachladen, markiert = Kreis ohne Zahl", async () => {
+  await seed();
+  await rp(`localStorage.removeItem("rp-chun"); CHUN = null; var t = Date.now(); window.__M = [{id:"a", from:"u1", t:"alt", at:t - 90000}, {id:"b", from:"u1", t:"eins", at:t - 50000}, {id:"c", from:"u_me", t:"meins", at:t - 45000}, {id:"d", from:"u1", t:"zwei", at:t - 40000}, {id:"s", from:"u1", t:"", sys:{k:"new"}, at:t - 35000}, {id:"e", from:"u1", t:"drei", at:t - 30000}];
+    ${CHMOCK} window.__gets = []; CHMC = {}; CFG = {};
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], read:{u_me:t - 60000}, last:{t:"drei", from:"u1", at:t - 30000}},
+      u2_u_me:{id:"u2_u_me", members:["u2","u_me"], read:{u_me:t}, last:{t:"Hi", from:"u2", at:t - 200000}},
+      u3_u_me:{id:"u3_u_me", members:["u3","u_me"], read:{u_me:t - 60000}, last:{t:"drei", from:"u1", at:t - 30000}}};
+    CH.list = [CH.byId.u1_u_me, CH.byId.u2_u_me, CH.byId.u3_u_me]; CFG.u2_u_me = {unr:true}; CFG.u3_u_me = {pin:1000}; RDME = {}; CH.got = true; openChPage(); true`);
+  await page.waitForTimeout(600);
+  const r = await page.evaluate(() => { const row = (id) => document.querySelector('#chView .ch-list .ls-row[data-v="'+id+'"]'), d1 = row("u1_u_me").querySelector(".ch-dot"), d2 = row("u2_u_me").querySelector(".ch-dot");
+    const pin = document.querySelector('#chView .chf-it[data-v="u3_u_me"]'), pd = pin && pin.querySelector(".chf-dot"), av = pin && pin.querySelector(".chf-av").getBoundingClientRect(), pb = pd && pd.getBoundingClientRect();
+    const b1 = d1.getBoundingClientRect(), b2 = d2.getBoundingClientRect(), cs = getComputedStyle(d1), tm = row("u1_u_me").querySelector(".ch-when").getBoundingClientRect();
+    return {n1:d1.textContent, n2:d2.textContent, h:Math.round(b1.height), w2:Math.round(b2.width), round:Math.abs(b2.width - b2.height) < 1, col:cs.backgroundColor, acc:getComputedStyle(row("u1_u_me").querySelector(".ch-when")).color,
+      fg:cs.color, right:Math.abs(b1.right - tm.right) < 2, pn:pd ? pd.textContent : null, pinTL:!!pb && pb.left < av.left + 10 && pb.top < av.top + 10 && pb.right < av.left + av.width/2 + 6, lbl:d1.getAttribute("aria-label")}; });
+  ok(r.n1==="3", "Zahl falsch (soll 3: ohne eigene und Systemzeile): "+JSON.stringify(r));
+  ok(r.n2==="" && r.round && r.w2===r.h, "als ungelesen markiert soll Kreis ohne Zahl sein: "+JSON.stringify(r));
+  ok(r.col===r.acc && r.fg==="rgb(255, 255, 255)", "Kreis nicht in Akzentfarbe mit weißer Zahl: "+JSON.stringify(r));
+  ok(r.h >= 18 && r.h <= 24 && r.right, "Kreis-Größe/Lage falsch: "+JSON.stringify(r));
+  ok(r.pn==="3" && r.pinTL, "fixierter Chat ohne Zahl oben links: "+JSON.stringify(r));
+  ok(/3 ungelesen/.test(r.lbl), "Bedienhilfe-Text fehlt: "+r.lbl);
+  await shot("chat-ungelesen-zahl");
+  // neue Nachricht: nur die neue wird geholt (startAfter), Zahl steigt ohne Neuaufbau der Zeile
+  const g0 = await rp(`JSON.stringify(window.__gets)`);
+  ok(/"sa"/.test(g0), "Zahl nicht über Nachrichten nach der Lesestelle geholt: "+g0);
+  await rp(`window.__gets = []; var t2 = Date.now(); __M.push({id:"f", from:"u1", t:"vier", at:t2}); CH.byId.u1_u_me.last = {t:"vier", from:"u1", at:t2}; renderCh(); true`);
+  await page.waitForTimeout(400);
+  const g1 = await rp(`JSON.stringify([document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot').textContent, window.__gets.filter(function(g){ return g[0]==="msgs"; })])`);
+  ok(/^\["4",\[\["msgs","sa",1\]/.test(g1), "neue Nachricht nicht einzeln nachgeladen: "+g1);
+  // gemerkter Stand: nach Neustart (CHUN leer, rp-chun gespeichert) ohne neue Lesevorgänge
+  await page.waitForTimeout(500);
+  ok(await rp(`window.__gets = []; CHUN = null; renderCh(true); document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot').textContent==="4" && !window.__gets.length`), "Zahl nach Neustart nicht aus dem Gerät: "+await rp(`JSON.stringify([localStorage.getItem("rp-chun"), window.__gets])`));
+  // mehr als 99
+  await rp(`var t3 = Date.now(); for(var i = 0; i < 120; i++) __M.push({id:"x"+i, from:"u1", t:"x", at:t3 + 10 + i}); CH.byId.u1_u_me.last = {t:"x", from:"u1", at:t3 + 129}; renderCh(); true`);
+  await page.waitForTimeout(400);
+  ok(await rp(`document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot').textContent==="99+"`), "über 99 nicht als 99+");
+  // geladener Verlauf: zählt dort ohne Lesevorgang; gelesen → Kreis weg
+  await rp(`window.__gets = []; CHMC.u3_u_me = __M.slice(0, 6); CHOLD.u3_u_me = false; renderCh(); true`);
+  ok(await rp(`document.querySelector('#chView .chf-it[data-v="u3_u_me"] .chf-dot').textContent==="3" && !window.__gets.some(function(g){ return g[0]==="msgs"; })`), "geladener Verlauf wird nicht genutzt");
+  ok(await rp(`RDME.u1_u_me = Date.now() + 1e6; renderCh(); !document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot')`), "gelesen: Kreis bleibt");
+});
+
 await test("Fixierte Chats umsortieren wie Apple Nachrichten (Entwurf A, 10.12.): Halten = Vorschau, danach Finger bewegen = Kreis am Finger, andere gleiten beiseite, Loslassen speichert Reihenfolge", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var t = Date.now(); window.__cs2 = cfgSet;

@@ -7,7 +7,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 
 ## 5.1 Chat-Übersicht (Leiste › Chats)
 
-**Aufbau:** Kopf „Chats“ mit Suche und **Neuer Chat** (Stift) · fixierte Chats (bis 3) als runde Profilbilder in einer Reihe · Zeile **Archiviert** · Liste neueste zuerst: Profilbild (Gruppe: Gruppenbild), Name, letzte Nachricht bzw. „Entwurf: …“ (rot), Zeit, Punkt/Zahl ungelesen, Stumm-Symbol, „tippt …“. Leer: Hinweis + Freunde finden. Laptop ≥ 1100 px: Liste links, Gespräch rechts.
+**Aufbau:** Kopf „Chats“ mit Suche und **Neuer Chat** (Stift) · fixierte Chats (bis 3) als runde Profilbilder in einer Reihe · Zeile **Archiviert** · Liste neueste zuerst: Profilbild (Gruppe: Gruppenbild), Name, letzte Nachricht bzw. „Entwurf: …“ (rot), Zeit, Kreis mit Anzahl ungelesener Nachrichten, Stumm-Symbol, „tippt …“. Leer: Hinweis + Freunde finden. Laptop ≥ 1100 px: Liste links, Gespräch rechts.
 
 | Element / Geste | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
@@ -27,6 +27,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 | Filter-Kapseln | — (nur iPhone) | — | ✅ `FilterKapseln` unter der Suche: Alle · Ungelesen · Gruppen · Reisen (Ferdinand 14.12.2026, Vorschlag 3; gefiltert ohne Kreise/Archiv-Zeile, Archivierte mit drin) |
 | Herunterziehen | aktualisieren (gemeinsamer Kreisel, Liste zuckt nicht) | `08` · T („Herunterziehen zum Aktualisieren“) | ✅ `.refreshable` (holt Chats vom Server, Liste zuckt nicht) |
 | Seitenwischen | nur vom Bildschirmrand (Zeilen haben eigene Wischgesten) | `21b` · C | ➖ |
+| **Anzahl ungelesen** (19.12.2026, wie WhatsApp) | Kreis in Akzentfarbe mit Zahl der ungelesenen fremden Nachrichten (ohne eigene/Systemzeilen, ab 100 „99+“); nur „als ungelesen markiert“ = gleicher Kreis ohne Zahl. Fixierte Chats: Kreis mit Zahl **oben links** am Profilbild (unten rechts bleibt für Online/Stumm). Zählt im geladenen Verlauf, sonst holt nur die Nachrichten nach der Lesestelle (danach je neue Nachricht nur diese), Stand je Konto im Gerät (`rp-chun`) | `08n` · chUnN/chUnHTML · T („Anzahl ungelesener Nachrichten“) | ⏳ in Arbeit (Zweig `iphone/chat-ungelesen`) |
 | Zahl am Reiter Chats | ungelesene Chats | `22` · chBadge · C | ✅ `ChatModell.shared.ungelesenAnzahl` als `.badge` am Reiter (`Haupt/Hauptseiten`) |
 
 ## 5.2 Gespräch (Vollbild von rechts)
