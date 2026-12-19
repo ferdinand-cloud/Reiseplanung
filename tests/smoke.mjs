@@ -12795,9 +12795,14 @@ await test("Plus-Panel im Chat (Ferdinand 09.12.2026, wie WhatsApp): Tastatur we
       opt:p ? getComputedStyle($("cpOpts")).opacity : null, head:p ? getComputedStyle($("cpHead")).opacity : null, dim:!!$("cpDim") && !$("cpDim").hidden, dk:!!$("cpDim") && $("cpDim").classList.contains("dk")}; })()`);
   const c0 = (await geo()).comp;
   // 1) Plus antippen: Panel fährt wie die Tastatur hoch (500 ms, --kbease), Nachrichtenfeld gleitet direkt darüber
+  // Übergänge mitschreiben statt nachher lesen: chKbGlide löscht style.transition nach 540 ms – unter Last (CI) kam die Abfrage nach dem
+  // Antippen später, dann war es schon leer (19.12.2026, FEHLERPROTOKOLL)
+  await rp(`(function(){ window.__trs = {p:[], c:[]}; var p = $("chPlus"), c = document.querySelector("#chView .ch-comp");
+    window.__trmo = new MutationObserver(function(){ if(p && p.style.transition) __trs.p.push(p.style.transition); if(c.style.transition) __trs.c.push(c.style.transition); });
+    if(p) __trmo.observe(p, {attributes:true, attributeFilter:["style"]}); __trmo.observe(c, {attributes:true, attributeFilter:["style"]}); return true; })()`);
   await page.locator("#chView .ch-att").click();
-  const tr = await rp(`$("chPlus").style.transition`);
-  const tc = await rp(`document.querySelector("#chView .ch-comp").style.transition`);
+  const tr = await rp(`(function(){ var l = $("chPlus").style.transition ? [$("chPlus").style.transition] : []; l = __trs.p.concat(l); return l.filter(function(x){ return /transform \d+ms/.test(x); })[0] || l[0] || ""; })()`);
+  const tc = await rp(`(function(){ var c = document.querySelector("#chView .ch-comp").style.transition, l = __trs.c.concat(c ? [c] : []); __trmo.disconnect(); return l.filter(function(x){ return x.indexOf("kbease") > -1; })[0] || l[0] || ""; })()`);
   const du = parseFloat((/transform (\d+)ms/.exec(tr) || [0, 0])[1]);
   const still = () => page.waitForFunction(() => !document.getAnimations().some(a => a.playState==="running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest("#chPlus, #chView .ch-comp")), null, {timeout:4000}).catch(() => {});
   await page.waitForTimeout(400); await still();
@@ -15090,7 +15095,9 @@ await test("Bewegung: Wischen unter den Reitern wechselt den Reiter (Profil)", a
   await swipe(100, 300, y);
   ok(await rp(`profTab`)==="mine", "Nach rechts wischen führt nicht zurück");
   // am ersten Reiter: Seitenwischen (21b) führt zur Seite links daneben in der Leiste, der Reiter bleibt
-  await swipe(100, 300, y); await page.waitForTimeout(300);
+  // weit genug (über die halbe Breite), damit es nach Weg zählt und nicht nur nach Schwung: unter Last (CI) kam touchend > 120 ms nach der
+  // letzten Bewegung, der Schwung zählte dann als 0 und 100 → 300 px blieb unter der Schwelle (19.12.2026, FEHLERPROTOKOLL)
+  await swipe(30, 370, y); await page.waitForTimeout(300);
   ok(await rp(`profTab`)==="mine" && await rp(`!profOpen && (ntPage || chPage)`), "Am ersten Reiter führt Wischen nach rechts nicht zur vorigen Seite der Leiste");
   await rp(`openProfile()`); await page.waitForTimeout(400);
   // kurzer Zug: bleibt, Inhalt springt zurück
