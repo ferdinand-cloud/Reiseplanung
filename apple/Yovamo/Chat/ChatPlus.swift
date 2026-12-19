@@ -40,11 +40,19 @@ struct ChatPlusBereich: View {
     let waehlen: (PlusWahl) -> Void
     /// fertige Nachricht senden: Nachricht, letzte Zeile, Ort-Zeile der Übersicht
     let senden: ([String: Any], String, String) -> Void
-    /// Fotos aus der Mediathek (Raster im Bereich) schicken – Vorschlag 1, Ferdinand 13.12.2026 20:39
-    var mediathek: ([PhotosPickerItem]) -> Void = { _ in }
+    /// Fotos aus der Mediathek (Raster im Bereich) – Vorschlag 1, Ferdinand 13.12.2026 20:39; seit 19.12.2026 wie WhatsApp:
+    /// Quelle, Bildunterschrift (leer = Text im Feld), bearbeiten (Stift) statt gleich senden
+    var mediathek: (MediathekQuelle, String, Bool) -> Void = { _, _, _ in }
     @Environment(\.dismiss) private var schliessen
     @State private var quelle = 0
     @State private var auswahl: [PhotosPickerItem] = []
+    /// gewählte Fotos im eigenen Raster (Kennungen der Mediathek, in Reihenfolge)
+    @State private var gewaehlt: [String] = []
+    @State private var unterschrift = ""
+    @State private var zugriff = MediathekZugriff.stand
+    /// eigenes Raster, sobald die App die Mediathek lesen darf (auch „Eingeschränkt“)
+    private var mitRaster: Bool { zugriff == .authorized || zugriff == .limited }
+    private var anzahl: Int { mitRaster ? gewaehlt.count : auswahl.count }
     /// Höhe des Bereichs: Hochwischen im Inhalt zieht ihn auf volle Höhe (die Mediathek von Apple läuft in einem eigenen
     /// Prozess und gibt das Wischen nicht an den Bereich weiter – Ferdinand 17.12.2026 „kann nicht nach oben swipen“)
     @State private var hoehe: PresentationDetent = .medium
@@ -83,7 +91,13 @@ struct ChatPlusBereich: View {
                 .padding(.horizontal, 12)
                 .padding(.top, 18)
 
-                if quelle == 0 {
+                if quelle == 0 && mitRaster {
+                    MediathekRaster(gewaehlt: $gewaehlt)
+                        .padding(.top, 8)
+                } else if quelle == 0 && zugriff == .notDetermined && MediathekZugriff.moeglich {
+                    ProgressView().padding(24)
+                } else if quelle == 0 {
+                    // ohne Fotozugriff: Auswahl von Apple (braucht keinen Zugriff)
                     PhotosPicker(selection: $auswahl, maxSelectionCount: ChatSenden.albumMax, selectionBehavior: .ordered,
                                  matching: .images, photoLibrary: .shared()) {
                         Text("Fotos wählen")
@@ -93,8 +107,6 @@ struct ChatPlusBereich: View {
                     .photosPickerAccessoryVisibility(.hidden, edges: .all)
                     .frame(height: hoehe == .large ? 620 : 440)
                     .padding(.top, 8)
-                    // Fotozugriff beim ersten Öffnen der Mediathek im Chat (MediathekZugriff, 17.12.2026)
-                    .task { await MediathekZugriff.beiBedarfFragen() }
                 } else if !fotos.isEmpty {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
                         ForEach(fotos, id: \.foto) { f in
@@ -122,22 +134,22 @@ struct ChatPlusBereich: View {
                 if y > 12, hoehe != .large { withAnimation(.snappy) { hoehe = .large } }
             }
             .toolbar(.hidden, for: .navigationBar)
+            // Fotozugriff beim ersten Öffnen des Plus-Bereichs (MediathekZugriff, 17.12.2026), danach Raster oder Auswahl
+            .task {
+                await MediathekZugriff.beiBedarfFragen()
+                zugriff = MediathekZugriff.stand
+            }
+            // Untere Zeile wie WhatsApp (19.12.2026): Bearbeiten · Bildunterschrift · Senden mit Anzahl
             .safeAreaInset(edge: .bottom) {
-                if !auswahl.isEmpty {
-                    Button {
-                        let items = auswahl
-                        schliessen()
-                        mediathek(items)
-                    } label: {
-                        Label("\(auswahl.count) ausgewählt · Senden", systemImage: "paperplane")
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 8)
+                if quelle == 0 && anzahl > 0 {
+                    MediathekSendeLeiste(anzahl: anzahl, unterschrift: $unterschrift,
+                                         bearbeiten: { weiter(bearbeiten: true) },
+                                         senden: { weiter(bearbeiten: false) })
+                        .background(.regularMaterial)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .animation(.snappy(duration: 0.25), value: anzahl > 0)
         }
         .bereich(hoehe: $hoehe)
         .alert(fotoFehler ?? "", isPresented: Binding(get: { fotoFehler != nil }, set: { if !$0 { fotoFehler = nil } })) {
@@ -162,6 +174,14 @@ struct ChatPlusBereich: View {
             guard let n = await ChatFotoNachricht.bauen(reise: reise, foto: foto) else { fotoFehler = "Foto nicht gefunden"; return }
             gesendet(n.nachricht, "", n.vorschau)
         }
+    }
+
+    /// Gewählte Mediathek-Fotos weitergeben: Bereich schließt, das Gespräch bereitet vor und sendet bzw. öffnet Bearbeiten
+    private func weiter(bearbeiten: Bool) {
+        let q: MediathekQuelle = mitRaster ? .kennungen(gewaehlt) : .auswahl(auswahl)
+        let t = ChatMediathekAuswahl.unterschrift(unterschrift) ?? ""
+        schliessen()
+        mediathek(q, t, bearbeiten)
     }
 
     private func gesendet(_ m: [String: Any], _ letzte: String, _ ort: String) {
