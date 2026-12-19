@@ -10115,6 +10115,30 @@ body.k2e .lyk-b[aria-pressed="true"] .lyk-c,#body .dkb.on .dkc,body.k2e #body .k
 .nc-gm{text-align:center;min-width:0}
 .nc-gav{width:52px;height:52px;border-radius:50%;margin:0 auto;display:grid;place-items:center;object-fit:cover;color:#fff;font:600 19px/1 var(--f-body)}
 .nc-gm em{display:block;margin-top:5px;font:500 12.5px/1.2 var(--f-body);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Chat-Übersicht filtern (Ferdinand 19.12.2026, 08p-chat-filter.js): Kapseln wie iPhone, Filterknopf fest rechts, Glasliste am Knopf */
+.chf-bar{display:flex;align-items:center;gap:8px;margin-top:10px}
+.chf-caps{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);padding-right:18px}
+.chf-caps::-webkit-scrollbar{display:none}
+.chf-cap{flex:0 0 auto;scroll-snap-align:start;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:0;border-radius:17px;background:var(--fill);color:var(--ink);font:400 15px/1 var(--f-body);white-space:nowrap;cursor:pointer}
+.chf-cap.on{background:var(--acglas),var(--accent);color:var(--onac);font-weight:600}
+.chf-cap .chf-ci{width:15px;height:15px;stroke-width:1.25}
+.chf-cap .chf-x{display:grid;place-items:center;width:18px;height:18px;margin-right:-6px;border-radius:50%;background:color-mix(in srgb,var(--onac) 24%,transparent)}
+.chf-cap .chf-x svg{width:11px;height:11px;stroke-width:2}
+.chf-btn{flex:0 0 34px;width:34px;height:34px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--ink);cursor:pointer}
+.chf-btn svg{width:19px;height:19px}
+.chf-btn.on{background:var(--acglas),var(--accent);color:var(--onac);box-shadow:var(--acsh)}
+.addmenu.chf-menu{min-width:244px}
+.addmenu.chf-menu > .cfl-it{font-weight:500}
+.chf-menu .chf-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chf-menu .chf-n{font:400 14px/1 var(--f-body);font-style:normal;color:var(--muted)}
+.chf-menu .chf-ok{display:grid;color:var(--accent)}
+.chf-menu .chf-ok svg{width:18px;height:18px;stroke-width:1.6}
+.chf-menu .chf-dh{text-transform:none;letter-spacing:0;padding:10px 10px 4px}
+.chf-menu .chf-ed{color:var(--muted)}
+.chf-star{display:inline-grid;vertical-align:1px;margin-left:5px;color:var(--muted)}
+.chf-star svg{width:12px;height:12px;stroke-width:1}
+.chf-none{padding-top:40px}
+.ch-page.sq .chf-bar{display:none}
 /*@@ ende @@*/
 </style>
 </head>
@@ -11816,6 +11840,9 @@ function frMenuHTML(uid1){
   var on = aboOn(uid1);
   return "<div class=\"dc-dh\">"+esc(atn(chName(uid1) || frName(uid1)))+"</div>"+
     "<button type=\"button\" class=\"fg-keep\" data-act=\"abotgl\" data-uid=\""+esc(uid1)+"\" role=\"menuitemcheckbox\" aria-checked=\""+on+"\"><span class=\"ai"+(on ? " on" : "")+"\">"+(on ? "✓" : "")+"</span><span>Abonniert<small class=\"frm-s\">Beiträge in Entdecken – nur du siehst das</small></span></button>"+
+    // Enge Freunde (Ferdinand 19.12.2026): hängt an der Person, gilt überall (Chat-Filter, Stories, Auswahlen) – nur du siehst das
+    (function(){ var en = typeof fgEngeHas==="function" && fgEngeHas(uid1);
+      return "<button type=\"button\" class=\"fg-keep\" data-act=\"fgset\" data-g=\"enge\" data-uid=\""+esc(uid1)+"\" role=\"menuitemcheckbox\" aria-checked=\""+en+"\"><span class=\"ai"+(en ? " on" : "")+"\">"+(en ? "✓" : "")+"</span><span>Enger Freund<small class=\"frm-s\">Chat-Filter und Stories für enge Freunde – nur du siehst das</small></span></button>"; })()+
     "<button type=\"button\" data-act=\"folunf\" data-uid=\""+esc(uid1)+"\" role=\"menuitem\" class=\"frm-end\"><span class=\"ai\">"+FRRMICO+"</span><span>Freundschaft beenden</span></button>";
 }
 function frResHTML(){
@@ -12232,7 +12259,15 @@ function searchHTML(){
 var FG = [], fgUnsub = null, FGED = null,
   FGICO = ic("friends");
 function fgCol(){ return fbDb.collection("users").doc(acct.user.uid).collection("fgroups"); }
-function fgSort(a, b){ return String(a.n).localeCompare(b.n, "de", {sensitivity:"base"}); }
+/* „Enge Freunde“ (Ferdinand 19.12.2026): feste Freundesgruppe mit der ID "enge" – hängt an der Person, gilt überall in der App,
+   wird im Profil bzw. im Freund-Menü gesetzt, steht immer zuerst (auch leer, dann ohne Dokument). */
+var FGENGE = "enge", FGENGE_N = "Enge Freunde";
+IC.engef = "<circle cx=\"8\" cy=\"6.8\" r=\"2.8\"/><path d=\"M2.8 16.5c.5-3 2.6-4.6 5.2-4.6 1 0 1.9.2 2.7.7M15 16.8s-3.2-2-3.2-4.2a1.6 1.6 0 0 1 3.2-.8 1.6 1.6 0 0 1 3.2.8c0 2.2-3.2 4.2-3.2 4.2z\"/>";
+function fgIsEnge(g){ return !!g && (g.id || g)===FGENGE; }
+function fgSort(a, b){ return (fgIsEnge(b) - fgIsEnge(a)) || String(a.n).localeCompare(b.n, "de", {sensitivity:"base"}); }
+// alle Gruppen inkl. „Enge Freunde“ (auch wenn noch niemand drin ist)
+function fgAll(){ return fgGet(FGENGE) && FG.some(fgIsEnge) ? FG.slice() : [{id:FGENGE, n:FGENGE_N, m:[]}].concat(FG); }
+function fgIco(g){ return fgIsEnge(g) ? ic("engef") : FGICO; }
 function fgWatch(){
   if(fgUnsub || !fbDb || !acct.user) return; var k = "rp-fg-"+acct.user.uid;
   try { FG = JSON.parse(lsGet(k)||"[]") || []; } catch(e){ FG = []; }
@@ -12242,11 +12277,13 @@ function fgWatch(){
   }, function(){});
 }
 function fgStop(){ if(fgUnsub) fgUnsub(); fgUnsub = null; FG = []; FGED = null; }
-function fgGet(id){ return FG.filter(function(g){ return g.id===id; })[0]; }
+function fgGet(id){ return FG.filter(function(g){ return g.id===id; })[0] || (id===FGENGE ? {id:FGENGE, n:FGENGE_N, m:[]} : undefined); }
+function fgEngeHas(uid0){ var g = fgGet(FGENGE); return !!uid0 && g.m.indexOf(uid0) > -1; }
 // Mitglieder, die (noch) Freunde sind
 function fgMem(g){ var ok = {}; FR.friends.forEach(function(f){ if(f.uid) ok[f.uid] = 1; }); return g.m.filter(function(u){ return ok[u]; }); }
 function fgOf(uid0){ return FG.filter(function(g){ return g.m.indexOf(uid0) > -1; }); }
 function fgPut(g){
+  if(fgIsEnge(g)) g.n = FGENGE_N;
   var i = FG.map(function(x){ return x.id; }).indexOf(g.id); if(i > -1) FG[i] = g; else FG.push(g); FG.sort(fgSort);
   if(acct.user) lsSet("rp-fg-"+acct.user.uid, JSON.stringify(FG));
   if(fbDb && acct.user) fgCol().doc(g.id).set({n:g.n, m:g.m, at:Date.now()}).catch(function(e){ toast("Gruppe nicht gespeichert: "+(e && e.message), false); });
@@ -12300,14 +12337,14 @@ document.addEventListener("input", function(e){ var q = e.target; if(q.id!=="frF
 function fgListHTML(top){
   if(!FR.friends.length) return "<p class=\"note\">Gruppen gibt es für Freunde.</p>";
   var h = "<div class=\"ag-grp fg-grp\">";
-  FG.forEach(function(g){ var n = fgMem(g).length;
-    h += "<button type=\"button\" class=\"ag-row fg-row\" data-act=\"fgopen\" data-g=\""+esc(g.id)+"\"><span class=\"fg-ic\">"+FGICO+"</span><span class=\"fn\"><b>"+esc(g.n)+"</b><small>"+(n===1 ? "1 Person" : n+" Personen")+"</small></span><em class=\"chev\">›</em></button>"; });
-  if(top) return FG.length ? h+"</div>" : "<p class=\"note\">Noch keine Gruppen. Mit + legst du eine an, z. B. Familie oder enger Freundeskreis.</p>";
+  fgAll().forEach(function(g){ var n = fgMem(g).length;
+    h += "<button type=\"button\" class=\"ag-row fg-row"+(fgIsEnge(g) ? " fg-enge" : "")+"\" data-act=\"fgopen\" data-g=\""+esc(g.id)+"\"><span class=\"fg-ic\">"+fgIco(g)+"</span><span class=\"fn\"><b>"+esc(g.n)+"</b><small>"+(n===1 ? "1 Person" : n ? n+" Personen" : fgIsEnge(g) ? "Noch niemand – im Profil hinzufügen" : "0 Personen")+"</small></span><em class=\"chev\">›</em></button>"; });
+  if(top) return h+"</div>";
   h += "<button type=\"button\" class=\"ag-row fg-row\" data-act=\"fgnew\"><span class=\"fg-ic add\">"+FRSADD+"</span><span class=\"fn\"><b>Neue Gruppe</b>"+(FG.length ? "" : "<small>Nur für dich sichtbar – z. B. Familie, enger Freundeskreis</small>")+"</span></button>";
   return h+"</div>";
 }
 function openFgEd(id, uid0){
-  var g = id && fgGet(id), cp = $("catPop"); FGED = {id:g ? g.id : "", n:g ? g.n : "", sel:{}, back:!cp.hidden && !!cp.querySelector(".fr-pop")};   // back: aus der Gruppenliste geöffnet
+  var g = id && fgGet(id), cp = $("catPop"); FGED = {id:g ? g.id : "", enge:fgIsEnge(g), n:g ? g.n : "", sel:{}, back:!cp.hidden && !!cp.querySelector(".fr-pop")};   // back: aus der Gruppenliste geöffnet
   (g ? fgMem(g) : uid0 ? [uid0] : []).forEach(function(u){ FGED.sel[u] = 1; });
   frSearchDone("fg"); renderFgEd(true);
   if(!g) setTimeout(function(){ var i = $("fgName"); if(i) i.focus(); }, 60);
@@ -12326,12 +12363,12 @@ function renderFgEd(first){
   if(!FGED) return; if(!first) fgKeep();   // beim Öffnen nicht den Namen aus dem zuletzt offenen (nur versteckten) Fenster übernehmen
   var us = gbMem(), n = us.length, av = us.slice(0, 5);
   var h = "<div class=\"pop-card ask-card fg-card gb-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Gruppe\"><div class=\"pop-head\"><h4>"+(FGED.id ? "Gruppe bearbeiten" : "Neue Gruppe")+"</h4><button type=\"button\" class=\"x\" data-act=\"fgcancel\" aria-label=\"Schließen\">×</button></div>"+
-    "<div class=\"gb-top\"><div class=\"gb-stk\""+(av.length ? "" : " data-n=\"0\"")+" aria-hidden=\"true\">"+(av.length ? av.map(function(u){ return chAv(u, "gb-av"); }).join("") : "<span class=\"gb-av gb-av0\">"+FGICO+"</span>")+"</div>"+
-    "<label class=\"gb-nm\"><input type=\"text\" id=\"fgName\" maxlength=\"40\" value=\""+esc(FGED.n)+"\" placeholder=\"Name der Gruppe\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Gruppe\"><span class=\"gb-pen\">"+ic("edit")+"</span></label>"+
+    "<div class=\"gb-top\"><div class=\"gb-stk\""+(av.length ? "" : " data-n=\"0\"")+" aria-hidden=\"true\">"+(av.length ? av.map(function(u){ return chAv(u, "gb-av"); }).join("") : "<span class=\"gb-av gb-av0\">"+(FGED.enge ? ic("engef") : FGICO)+"</span>")+"</div>"+
+    "<label class=\"gb-nm\"><input type=\"text\" id=\"fgName\" maxlength=\"40\""+(FGED.enge ? " readonly" : "")+" value=\""+esc(FGED.n)+"\" placeholder=\"Name der Gruppe\" autocomplete=\"off\" enterkeyhint=\"done\" aria-label=\"Name der Gruppe\">"+(FGED.enge ? "" : "<span class=\"gb-pen\">"+ic("edit")+"</span>")+"</label>"+
     "<p class=\"gb-sub\">"+ic("lock")+"<span>"+(n ? n+(n===1 ? " Person" : " Personen") : "Noch niemand")+" · nur für dich sichtbar</span></p></div>"+
     "<div class=\"gb-isl\"><button type=\"button\" class=\"gb-row gb-add\" data-act=\"gbadd\"><span class=\"gb-ci\">"+ic("plus")+"</span><b>Personen hinzufügen</b>"+ic("chev", "gb-chev")+"</button>"+
       us.map(function(u){ var nm = atn(chName(u)); return "<div class=\"gb-row\">"+chAv(u, "gb-rav")+"<b>"+esc(nm)+"</b><button type=\"button\" class=\"gb-rm\" data-act=\"fgtog\" data-uid=\""+esc(u)+"\" aria-label=\""+esc(nm)+" entfernen\">"+GBMIN+"</button></div>"; }).join("")+"</div>"+
-    (FGED.id ? "<div class=\"gb-isl gb-del\"><button type=\"button\" class=\"gb-row\" data-act=\"fgdel\" data-g=\""+esc(FGED.id)+"\">"+ic("del")+"<b>Gruppe löschen</b></button></div>" : "")+
+    (FGED.id && !FGED.enge ? "<div class=\"gb-isl gb-del\"><button type=\"button\" class=\"gb-row\" data-act=\"fgdel\" data-g=\""+esc(FGED.id)+"\">"+ic("del")+"<b>Gruppe löschen</b></button></div>" : "")+
     "<div class=\"pop-foot\"><button type=\"button\" class=\"pf-go\" data-act=\"fgsave\">Fertig</button></div></div>";
   if(first){ var cp = $("catPop"); cp.innerHTML = h; cp.hidden = false; } else catKeep(h);
   gbNmFit($("fgName"));
@@ -12371,13 +12408,15 @@ function fgSave(){
 document.addEventListener("keydown", function(e){ if(e.target && e.target.id==="fgName" && e.key==="Enter" && !e.isComposing){ e.preventDefault(); e.target.blur(); } });
 // Gruppen eines Freundes direkt am Freund umschalten (Pop-up am Knopf)
 function fgForHTML(uid0){
-  return "<div class=\"dc-dh\">Gruppen für "+esc(atn(chName(uid0)))+"</div>"+FG.map(function(g){ var on = g.m.indexOf(uid0) > -1;
+  return "<div class=\"dc-dh\">Gruppen für "+esc(atn(chName(uid0)))+"</div>"+fgAll().map(function(g){ var on = g.m.indexOf(uid0) > -1;
     return "<button type=\"button\" class=\"fg-keep\" data-act=\"fgset\" data-g=\""+esc(g.id)+"\" data-uid=\""+esc(uid0)+"\" role=\"menuitemcheckbox\" aria-checked=\""+on+"\"><span class=\"ai"+(on ? " on" : "")+"\">"+(on ? "✓" : "")+"</span><span>"+esc(g.n)+"</span></button>"; }).join("")+
     "<button type=\"button\" data-act=\"fgnew\" data-uid=\""+esc(uid0)+"\" role=\"menuitem\"><span class=\"ai\">"+FRSADD+"</span><span>Neue Gruppe …</span></button>";
 }
 function fgSet(gid, uid0){
   var g = fgGet(gid); if(!g) return; var m = g.m.indexOf(uid0) > -1 ? g.m.filter(function(u){ return u!==uid0; }) : g.m.concat([uid0]);
   fgPut({id:g.id, n:g.n, m:m}); var mm = $("jpMenu"); if(mm && mm.getAttribute("data-kind")==="fgfor") mm.innerHTML = fgForHTML(uid0);
+  if(mm && mm.getAttribute("data-kind")==="frmenu" && typeof frMenuHTML==="function") mm.innerHTML = frMenuHTML(uid0);
+  if(fgIsEnge(g)){ toast(m.indexOf(uid0) > -1 ? atn(chName(uid0))+" ist jetzt enger Freund" : atn(chName(uid0))+" ist kein enger Freund mehr", false); if(typeof cfMirror==="function") cfMirror(uid0, m.indexOf(uid0) > -1); }
 }
 // Schnellauswahl in Freunde-Auswahlen: Gruppen, von denen mindestens eine Person zur Wahl steht
 function fgQuickHTML(cand, act, sel){
@@ -18869,6 +18908,74 @@ function ncJump(c, l){ var hs = [].slice.call(c.querySelectorAll(".nc-lbl[data-n
     else { var a = g.c.animate([{transform:"translate3d("+g.dx+"px,0,0)"}, {transform:"none"}], {duration:350, easing:EASE.sheet}); g.c.style.transform = ""; if(g.u) g.u.animate([{translate:(-UNDER_X * 100 * (1 - g.dx / w)).toFixed(2)+"% 0"}, {translate:(-UNDER_X * 100)+"% 0"}], {duration:350, easing:EASE.sheet}); } }
   document.addEventListener("touchend", end, true); document.addEventListener("touchcancel", end, true);
 })();
+/*@@ src/teile/08p-chat-filter.js @@*/
+/* ---------- Chat-Übersicht filtern (Ferdinand 19.12.2026, Entwurf B / Runde 2, Projektdateien chat-filter/runde-2.png) ----------
+   - Kapseln unter der Suche wie in der iPhone-App: Alle · Ungelesen · Gruppen · Reisen (wischbar, scroll-snap).
+   - Rechts daneben fest ein runder Filterknopf: kleine Glasliste am Knopf mit „Alle Chats“, „Favoriten“,
+     Überschrift „Freundesgruppen“: „Enge Freunde“ (zuerst) und die eigenen Freundesgruppen, unten „Gruppen bearbeiten“.
+   - Aktive Liste ersetzt die Kapsel „Alle“ durch „Name ×“ (× = zurück zu Alle); die anderen Kapseln grenzen zusätzlich ein.
+   - Favoriten hängen NUR am Chat: privat in chcfg/{uid}/c/{chatId}.fav (08f-chat-privat.js, keine neue Regel).
+     Markieren: Gedrückthalten auf der Zeile („Zu Favoriten“) und Chat-Info › „Zu Favoriten“. In der Liste kleiner grauer Stern.
+   - Enge Freunde/Freundesgruppen hängen an der Person (users/{uid}/fgroups, „enge“ = feste ID, 05-export-offline.js);
+     Filter zeigt die Zweier-Chats mit diesen Personen.
+   Gefiltert: fixierte, normale und archivierte Chats in einer Liste, ohne Kreise und Archiv-Zeile (wie iPhone). */
+var CHFC = "alle", CHFL = "";   // Kapsel (alle/unr/grp/trip) · Liste ("" | "fav" | "g:<Gruppen-ID>")
+var CHF_CAPS = [["alle", "Alle"], ["unr", "Ungelesen"], ["grp", "Gruppen"], ["trip", "Reisen"]];
+function chFav(c){ return !!cfgGet(c, "fav"); }
+function chFavSet(cid, on){ if(!CH.byId[cid]) return; chCfgDo(cid, {fav:on ? true : chFV()}, "Favorit nicht gespeichert"); toast(on ? "Zu Favoriten hinzugefügt" : "Aus Favoriten entfernt", false); }
+function chFlGroup(){ return CHFL.indexOf("g:")===0 ? fgGet(CHFL.slice(2)) : null; }
+function chFlName(){ if(CHFL==="fav") return "Favoriten"; var g = chFlGroup(); return g ? g.n : ""; }
+function chCapOk(c, k){ return k==="unr" ? chUnread(c) : k==="grp" ? !!c.grp && !c.trip : k==="trip" ? !!c.trip : true; }
+function chListOk(c, l){ if(!l) return true; if(l==="fav") return chFav(c);
+  var g = l.indexOf("g:")===0 ? fgGet(l.slice(2)) : null; if(!g || c.grp) return false; return fgMem(g).indexOf(chOther(c)) > -1; }
+function chFiltOn(){ return CHFC!=="alle" || !!CHFL; }
+function chFiltList(){ return CH.list.filter(function(c){ return !chDelHid(c) && chCapOk(c, CHFC) && chListOk(c, CHFL); })
+  .sort(function(a, b){ return ((b.last||{}).at || b.at || 0) - ((a.last||{}).at || a.at || 0); }); }
+// Filter zurücksetzen (Reiter „Chats“ erneut antippen, Seite neu öffnen)
+function chFiltReset(){ CHFC = "alle"; CHFL = ""; }
+var CHFICO = "<svg viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M3.5 6h13M6 10h8M8.5 14h3\"/></svg>";
+function chFiltBarHTML(){ var nm = chFlName();
+  var cap = function(k, t){ var on = k==="alle" ? (CHFC==="alle" && !nm) : CHFC===k;
+    return "<button type=\"button\" class=\"chf-cap"+(on ? " on" : "")+"\" data-act=\"chfcap\" data-v=\""+k+"\" aria-pressed=\""+on+"\">"+esc(t)+"</button>"; };
+  var first = nm ? "<button type=\"button\" class=\"chf-cap on chf-lst\" data-act=\"chflx\" aria-label=\""+esc(nm)+" – Filter aufheben\">"+(CHFL==="fav" ? icf("star", "chf-ci") : ic(CHFL==="g:enge" ? "engef" : "friends", "chf-ci"))+"<span>"+esc(nm)+"</span><i class=\"chf-x\">"+ic("close")+"</i></button>" : cap("alle", "Alle");
+  return "<div class=\"chf-bar\"><div class=\"chf-caps\" role=\"group\" aria-label=\"Chats filtern\">"+first+CHF_CAPS.slice(1).map(function(x){ return cap(x[0], x[1]); }).join("")+"</div>"+
+    "<button type=\"button\" class=\"chf-btn"+(CHFL ? " on" : "")+"\" data-act=\"chfmenu\" aria-haspopup=\"menu\" aria-label=\"Nach Favoriten oder Freundesgruppen filtern\">"+CHFICO+"</button></div>"; }
+function chFiltMenuHTML(){ var me = chMe(); if(!me) return "";
+  var cnt = function(l){ return CH.list.filter(function(c){ return !chDelHid(c) && chListOk(c, l); }).length; };
+  var it = function(l, icn, t, fill){ var on = CHFL===l;
+    return "<button type=\"button\" class=\"cfl-it\" data-act=\"chflist\" data-v=\""+esc(l)+"\" role=\"menuitemradio\" aria-checked=\""+on+"\"><span class=\"ai\">"+(fill ? icf(icn) : ic(icn))+"</span><span class=\"chf-t\">"+esc(t)+"</span>"+
+      (on ? "<em class=\"chf-ok\">"+ic("ok")+"</em>" : l ? "<em class=\"chf-n\">"+cnt(l)+"</em>" : "")+"</button>"; };
+  return it("", "comment", "Alle Chats")+it("fav", "star", "Favoriten")+
+    "<div class=\"dc-dh chf-dh\">Freundesgruppen</div>"+fgAll().map(function(g){ return it("g:"+g.id, fgIsEnge(g) ? "engef" : "friends", g.n); }).join("")+
+    "<button type=\"button\" class=\"cfl-it chf-ed\" data-act=\"chfgroups\" role=\"menuitem\"><span class=\"ai\">"+ic("edit")+"</span><span class=\"chf-t\">Gruppen bearbeiten</span></button>"; }
+function chFiltBody(){ var L = chFiltList();
+  if(!L.length){ var nm = chFlName(), t = CHFL==="fav" ? "Noch keine Favoriten" : CHFL==="g:enge" ? "Keine Chats mit engen Freunden" : nm ? "Keine Chats mit „"+nm+"“" : CHFC==="unr" ? "Alles gelesen" : CHFC==="grp" ? "Keine Gruppen" : "Keine Reisechats";
+    var s = CHFL==="fav" ? "Halte einen Chat gedrückt und tippe auf „Zu Favoriten“." : CHFL==="g:enge" ? "Enge Freunde legst du im Profil einer Person fest." : "";
+    return "<div class=\"ch-none chf-none\"><b>"+esc(t)+"</b>"+(s ? "<small>"+esc(s)+"</small>" : "")+"</div>"; }
+  return "<div class=\"ls-list ch-list chf-list\">"+L.map(function(c, i){ return chListRow(c, i); }).join("")+"</div>"; }
+
+// Kopf: Kapseln + Filterknopf unter der Suche (nur mit Chats; beim Suchen per CSS ausgeblendet, damit der Kopf gleich bleibt und das Feld den Fokus behält)
+(function(){ var h0 = chListHead; chListHead = function(){ var h = h0.apply(this, arguments), me = chMe();
+  if(!me || !CH.list.length) return h; var i = h.lastIndexOf("</div>"); return h.slice(0, i)+chFiltBarHTML()+h.slice(i); }; })();
+// Liste: gefiltert statt Kreise/Archiv/Hauptliste
+(function(){ var b0 = chListBody; chListBody = function(){ if(chMe() && !chLsQ && CH.list.length && chFiltOn()) return chFiltBody(); return b0.apply(this, arguments); }; })();
+// Favorit in der Zeile: kleiner grauer Stern hinter dem Namen
+(function(){ var r0 = chListRow; chListRow = function(c){ var h = r0.apply(this, arguments); if(!c || !chFav(c)) return h;
+  return h.replace("</b><small class=\"ch-when\">", "<i class=\"chf-star\" aria-label=\"Favorit\">"+icf("star")+"</i></b><small class=\"ch-when\">"); }; })();
+// Gedrückt halten: „Zu Favoriten“ als erster Punkt
+(function(){ var p0 = chPvHTML; chPvHTML = function(cid){ var h = p0.apply(this, arguments), c = CH.byId[cid] || {id:cid}, f = chFav(c);
+  var row = "<button type=\"button\" class=\"ag-row chm-row\" data-act=\"chpvfav\" data-v=\""+esc(cid)+"\"><span>"+(f ? "Aus Favoriten entfernen" : "Zu Favoriten")+"</span><i>"+(f ? icf("star") : ic("star"))+"</i></button>";
+  return h.replace("<div class=\"ag-grp chpv-menu\">", "<div class=\"ag-grp chpv-menu\">"+row); }; })();
+// Chat-Info: Zeile „Zu Favoriten“ in der Insel mit Chat-Design (das Chat-Menü des geöffneten Chats)
+(function(){ var i0 = chiInfoHTML; chiInfoHTML = function(){ var h = i0.apply(this, arguments), c = CH.byId[CHI.cid]; if(!c) return h; var f = chFav(c);
+  var row = "<button type=\"button\" class=\"chi-row chi-fav\" data-act=\"chifav\"><span class=\"chi-ri\">"+(f ? icf("star") : ic("star"))+"</span><span class=\"chi-rt\">"+(f ? "Aus Favoriten entfernen" : "Zu Favoriten")+"</span></button>";
+  var k = "<div class=\"chi-isl\"><button type=\"button\" class=\"chi-row\" data-act=\"chilook\""; var j = h.indexOf(k); if(j < 0) return h;
+  return h.slice(0, j)+"<div class=\"chi-isl\">"+row+h.slice(j + "<div class=\"chi-isl\">".length); }; })();
+// Seite neu öffnen: Filter zurück auf „Alle“
+(function(){ var c0 = closeChPage; closeChPage = function(){ chFiltReset(); return c0.apply(this, arguments); }; })();
+function chFiltSet(cap, lst){ if(cap!=null) CHFC = cap; if(lst!=null) CHFL = lst; closeJpMore(); renderCh(); var v = $("chView"); if(v && !chOpen && !chNewOn) v.scrollTop = 0; }
+// Gruppen bearbeiten: Freunde-Seite auf „Gruppen“
+function chFiltGroups(){ closeJpMore(); frShow("fol"); frMain = "grp"; refreshSettings(); }
 /*@@ src/teile/09-profil.js @@*/
 /* ---------- Bewertungen an einem Ort: Freunde (Empfehlungen) und öffentlich (vorgesehen) ---------- */
 var rvTab = "friends";
@@ -21401,7 +21508,7 @@ function stDurSet(h){ if(!acct.user) return; h = +h===24 ? 24 : 48; lsSet("rp-st
   if(fbDb) fbDb.collection("users").doc(acct.user.uid).collection("cfg").doc("story").set({dur:h}, {merge:true}).catch(function(){}); }
 function stTs(ms){ var T = window.firebase && window.firebase.firestore && window.firebase.firestore.Timestamp; return T ? T.fromMillis(ms) : new Date(ms); }
 function stMs(v){ return v && typeof v.toMillis==="function" ? v.toMillis() : v instanceof Date ? v.getTime() : +v || 0; }
-function stRow1(d){ var v = d.data()||{}; if(v.st) STSP[d.id] = 1; return {id:d.id, tx:String(v.tx||"").slice(0, 200), by:v.by, lv:v.lv||"f", to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||"", an:v.an && v.an.pid ? v.an : null, tg:Array.isArray(v.tg) ? v.tg.slice(0, 20) : [], fw:v.fw!==false, rp:v.rp && v.rp.o ? v.rp : null}; }
+function stRow1(d){ var v = d.data()||{}; if(v.st) STSP[d.id] = 1; return {id:d.id, tx:String(v.tx||"").slice(0, 200), by:v.by, lv:v.lv||"f", cf:!!v.cf, to:Array.isArray(v.to) ? v.to : [], at:+v.at||0, exp:stMs(v.exp), th:v.th||"", pl:v.pl||null, tr:v.tr||"", name:v.name||"", an:v.an && v.an.pid ? v.an : null, tg:Array.isArray(v.tg) ? v.tg.slice(0, 20) : [], fw:v.fw!==false, rp:v.rp && v.rp.o ? v.rp : null}; }
 function stLive(x){ return x.exp > Date.now(); }
 function stOwnLive(){ return ST.own.filter(stLive).sort(function(a, b){ return a.at - b.at; }); }
 function stOwnGet(id){ return ST.own.filter(function(x){ return x.id===id; })[0]; }
@@ -21494,7 +21601,7 @@ function stShow(){
   STV.el = 0; STV.t0 = performance.now(); STV.pause = false; STVW = null;
   el.setAttribute("aria-label", mine ? "Deine Story" : "Story von "+chName(P.u));
   el.innerHTML = "<div class=\"stv-img\">"+(x.th ? "<img class=\"stv-th\" src=\""+x.th+"\" alt=\"\">" : "")+"</div><div class=\"stv-bars\">"+P.L.map(function(){ return "<i><b></b></i>"; }).join("")+"</div>"+
-    "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? " · Gruppe" : "")+(x.rp ? " · geteilt von "+(x.rp.o===me ? "dir" : atn(x.rp.n || chName(x.rp.o))) : "")+"</small></span>"+
+    "<div class=\"stv-top\"><span class=\"stv-av\">"+(mine ? avHTML("st-av") : chAv(P.u, "st-av"))+"</span><span class=\"stv-n\"><b>"+esc(mine ? "Deine Story" : chName(P.u))+"</b><small>"+esc(mine ? stLeft(x.exp) : stAgo(x.at))+(x.lv==="g" ? (x.cf ? " · Enge Freunde" : " · Gruppe") : "")+(x.rp ? " · geteilt von "+(x.rp.o===me ? "dir" : atn(x.rp.n || chName(x.rp.o))) : "")+"</small></span>"+
     (mine ? "" : "<button type=\"button\" class=\"stv-b stv-rep\" data-sv=\"report\" aria-label=\"Story melden\">"+ic("flag")+"</button>")+
     "<button type=\"button\" class=\"stv-b\" data-sv=\"close\" aria-label=\"Story schließen\">"+ic("close")+"</button></div>"+
     "<div class=\"stv-sh\"></div>"+(x.an && typeof anStoryHTML==="function" ? anStoryHTML(x, P.u, mine) : "")+// Runde 3 (19.12.2026): unten links Ort, darunter die Unterschrift (ohne Kasten)
@@ -21682,8 +21789,9 @@ function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.use
   var tx = String(U.tx||"").trim().slice(0, 200); if(ugcStop(tx)) return; var d = {by:me, lv:U.lv, at:now, tx:tx, exp:stTs(exp), th:TH||"", pl:pl, tr:(U.pl && U.pl.tr) || U.tr || "", name:(PROF && PROF.name)||""};
   if(U.fw===false) d.fw = false;
   if(g) d.to = g.m.slice(0, 200);
+  if(g && g.id==="enge") d.cf = true;   // Enge Freunde (19.12.2026): Merkmal für die Anzeige „Enge Freunde“, gelesen wird weiter über lv "g" + to
   var tgs = (U.tg || []).slice(0, 20); if(tgs.length) d.tg = tgs;
-  var x = {id:ref.id, tx:tx, by:me, lv:U.lv, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};
+  var x = {id:ref.id, tx:tx, by:me, lv:U.lv, cf:!!d.cf, to:d.to||[], at:now, exp:exp, th:d.th, pl:pl, tr:d.tr, name:d.name, tg:tgs};
   U.busy = true; stRender();
   // seit 13.12.2026: Bild als Datei stories/{ich}/{sid} in Storage; Sichtbarkeit zusätzlich in den Metadaten (Storage-Regeln (4) lesen höchstens 2 Dokumente)
   var md = {by:me, lv:U.lv, exp:String(exp)}; if(d.to) md.to = d.to.join(","); if(tgs.length) md.tg = tgs.join(",");
@@ -32688,7 +32796,7 @@ function rateAll(t, tid, id){ var ro = rateRootT(t, id), seen = {}, out = [];
   us.forEach(function(u){ if(u==="_" || seen[u]) return; seen[u] = 1; var v = rpGet(t, tid, ro, u, "rateU", "rating"), ov = !!rpGet(t, tid, ro, u, "overU", "overrated"); if(v || ov) out.push({uid:u, v:v, ov:ov}); });
   return out; }
 function closeJpMore(){ var m = $("jpMenu"), sr = $("lmScrim"); if(m && m.getAttribute("data-kind")==="navpv" && typeof NAVPV!=="undefined" && NAVPV){ NAVPV = null; scheduleOverlay(); } if(sr) sr.remove(); if(m){ FX.out(m); m.remove(); } document.removeEventListener("click", jpMoreOut, true); }
-function jpMoreOut(e){ var m = $("jpMenu"); if(!m) return; if(m.contains(e.target) && e.target.closest && e.target.closest(".frp-h,.fg-keep")) return; if(m.contains(e.target)){ setTimeout(closeJpMore, 0); return; } if(e.target.closest && e.target.closest("[data-act=jpmore],[data-act=cardmore],[data-act=daymore],[data-act=navpick],[data-act=lmpick],[data-act=legalt],[data-act=lnpick],[data-act=lnmenu],[data-act=srlocpick],[data-act=lsfiltpick],[data-act=lsartpick],[data-act=lstrippick],[data-act=lsvispick],[data-act=pfstatpick],[data-act=privtopick],[data-act=srradpick],[data-act=srsrcpick],[data-act=pfmore],[data-act=phmore],[data-act=poimore],[data-act=dcvsend],[data-act=dcmore],[data-act=dctgt],[data-act=rclbsend],[data-act=ratepick],[data-act=itemvispick],[data-act=placevispick],[data-act=dcplan],[data-act=chplan],[data-act=phsend],[data-act=fgfor]")) return;
+function jpMoreOut(e){ var m = $("jpMenu"); if(!m) return; if(m.contains(e.target) && e.target.closest && e.target.closest(".frp-h,.fg-keep")) return; if(m.contains(e.target)){ setTimeout(closeJpMore, 0); return; } if(e.target.closest && e.target.closest("[data-act=jpmore],[data-act=cardmore],[data-act=chfmenu],[data-act=daymore],[data-act=navpick],[data-act=lmpick],[data-act=legalt],[data-act=lnpick],[data-act=lnmenu],[data-act=srlocpick],[data-act=lsfiltpick],[data-act=lsartpick],[data-act=lstrippick],[data-act=lsvispick],[data-act=pfstatpick],[data-act=privtopick],[data-act=srradpick],[data-act=srsrcpick],[data-act=pfmore],[data-act=phmore],[data-act=poimore],[data-act=dcvsend],[data-act=dcmore],[data-act=dctgt],[data-act=rclbsend],[data-act=ratepick],[data-act=itemvispick],[data-act=placevispick],[data-act=dcplan],[data-act=chplan],[data-act=phsend],[data-act=fgfor]")) return;
   if(/^(fgfor|frmenu)$/.test(m.getAttribute("data-kind"))){ e.stopPropagation(); e.preventDefault(); }   // Tipp daneben schließt nur die Auswahl, nicht die Follower-Seite darunter
   closeJpMore(); }
 /* REGEL Menüs ganz im Bildschirm (BEWEGUNG.md Block 4 Nr. 9, Ferdinand 11.12.2026 „Ausweichen wie iOS“):
@@ -36317,6 +36425,13 @@ document.addEventListener("click", function(e){
     case "chpvmute": var cpm = CH.byId[t.getAttribute("data-v")]; chPvClose(); if(cpm) chMuteSet(cpm, null, cfgChanged); break;
     case "chpvarc": var cpa = t.getAttribute("data-v"); chPvClose(); chArcSet(cpa, !chArc(CH.byId[cpa] || {})); break;
     case "chpvdel": var cpd = t.getAttribute("data-v"); chPvClose(); chClrDel(cpd, true); break;
+    case "chpvfav": var cpf = t.getAttribute("data-v"); chPvClose(); chFavSet(cpf, !chFav(CH.byId[cpf] || {})); break;
+    case "chifav": if(CHI && CH.byId[CHI.cid]){ chFavSet(CHI.cid, !chFav(CH.byId[CHI.cid])); chiRender(); } break;
+    case "chfcap": chFiltSet(t.getAttribute("data-v"), null); break;
+    case "chflx": chFiltSet(null, ""); break;
+    case "chflist": chFiltSet(null, t.getAttribute("data-v") || ""); break;
+    case "chfmenu": jpPopover("", t, chFiltMenuHTML(), "more"); var cfm = $("jpMenu"); if(cfm){ cfm.classList.add("chf-menu"); cfm.setAttribute("aria-label", "Chats filtern"); } break;
+    case "chfgroups": chFiltGroups(); break;
     case "chopenm": chOpenAt(t.getAttribute("data-v"), t.getAttribute("data-m")); break;
     case "chlsx": var chsi = document.activeElement; if(chsi && chsi.classList.contains("ch-sin")) chsi.blur(); chLsSet(""); break;
     case "chnew": chNewPick(t.getAttribute("data-uid")); break;

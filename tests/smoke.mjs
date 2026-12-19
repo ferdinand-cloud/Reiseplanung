@@ -13694,7 +13694,7 @@ await test("Freundesgruppen: anlegen, am Freund zuordnen, Schnellauswahl beim Fr
   // Zweite Gruppe, Clara am Freund selbst zuordnen – auch in mehreren Gruppen
   await rp(`fgPut({id:"gk", n:"Enger Kreis", m:["u_anna"]}); $("toast").hidden = true; true`); await page.waitForTimeout(100);
   await tapS('#acctPop [data-act=fgfor][data-uid="u_clara"]'); await page.waitForTimeout(200);
-  ok(await page.locator("#jpMenu [data-act=fgset]").count()===2, "Gruppen-Auswahl am Freund fehlt");
+  ok(await page.locator("#jpMenu [data-act=fgset]").count()===3 && /Enge Freunde/.test(await page.locator("#jpMenu [data-act=fgset]").first().textContent()), "Gruppen-Auswahl am Freund fehlt (Enge Freunde zuerst + 2 Gruppen)");
   await tapS('#jpMenu [data-act=fgset]:has-text("Familie")'); await page.waitForTimeout(150);
   await tapS('#jpMenu [data-act=fgset]:has-text("Enger Kreis")'); await page.waitForTimeout(150);
   ok(await visible("#jpMenu"), "Auswahl schließt nach dem Antippen");
@@ -18975,6 +18975,46 @@ await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, 
   ok(await rp(`swpNow()`)==="tbChat", "Wischen auf einer Zeile wechselt die Seite");
   await swipe(innerW(page) - 6, 40, b.y, 10).catch(() => {});
   await rp(`cfgSet = window.__cs0; chMarkRead = window.__mr0; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
+});
+await test("Chat-Filter (19.12.): Kapseln + Filterknopf rechts, Favoriten nur am Chat (Halten, Chat-Info, Stern), Enge Freunde und Freundesgruppen filtern Zweier-Chats", async () => {
+  await seed();
+  await rp(`var n = Date.now(); CHPROF.u1 = {name:"anna", photo:""}; CHPROF.u2 = {name:"bert", photo:""}; CHPROF.u3 = {name:"cora", photo:""};
+    FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}, {uid:"u3", name:"cora"}];
+    FG = [{id:"enge", n:"Enge Freunde", m:["u1"]}, {id:"gfam", n:"Familie", m:["u2", "u3"]}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:n, last:{t:"Hallo", from:"u1", at:n}, read:{u_me:n}},
+      u2_u_me:{id:"u2_u_me", members:["u2","u_me"], at:n - 9e4, last:{t:"Moin", from:"u2", at:n - 9e4}, read:{u_me:n}},
+      gx:{id:"gx", grp:true, name:"Testgruppe", members:["u1","u2","u_me"], at:n - 2e5, last:{t:"Hi", from:"u1", at:n - 2e5}, read:{u_me:n}}};
+    CH.list = [CH.byId.u1_u_me, CH.byId.u2_u_me, CH.byId.gx]; CH.got = true; CFG = {}; openChPage(); true`);
+  await page.waitForTimeout(300);
+  const b = await page.evaluate(() => { const bar = document.querySelector("#chView .chf-bar"), btn = bar && bar.querySelector(".chf-btn"), caps = bar && bar.querySelector(".chf-caps");
+    const r = btn && btn.getBoundingClientRect(), v = document.getElementById("chView").getBoundingClientRect();
+    return {bar:!!bar, caps:caps ? [...caps.querySelectorAll(".chf-cap")].map(x => x.textContent) : [], right:r && v.right - r.right < 30, snap:caps && getComputedStyle(caps).scrollSnapType}; });
+  ok(b.bar && b.caps.join("|")==="Alle|Ungelesen|Gruppen|Reisen" && b.right, "Kapseln/Filterknopf fehlen oder Knopf nicht rechts: "+JSON.stringify(b));
+  ok(/x/.test(b.snap||""), "Kapselzeile ohne scroll-snap x (Regel: nur Wisch-Leisten seitlich)");
+  // Menü am Knopf: Favoriten, Überschrift Freundesgruppen, Enge Freunde zuerst
+  await page.click("#chView .chf-btn"); await page.waitForTimeout(250);
+  const m = await page.evaluate(() => { const mm = document.getElementById("jpMenu"); return mm ? [...mm.querySelectorAll(".chf-t,.chf-dh")].map(x => x.textContent) : null; });
+  ok(m && m.join("|")==="Alle Chats|Favoriten|Freundesgruppen|Enge Freunde|Familie|Gruppen bearbeiten", "Filter-Menü falsch: "+JSON.stringify(m));
+  await shot("chat-filter-menue");
+  await page.click('#jpMenu [data-v="g:enge"]'); await page.waitForTimeout(250);
+  const e = await page.evaluate(() => ({rows:[...document.querySelectorAll("#chView .chf-list .ls-row")].map(r => r.getAttribute("data-v")), cap:(document.querySelector("#chView .chf-lst")||{}).textContent, on:!!document.querySelector("#chView .chf-btn.on")}));
+  ok(e.rows.join(",")==="u1_u_me" && /Enge Freunde/.test(e.cap||"") && e.on, "Filter Enge Freunde falsch: "+JSON.stringify(e));
+  await shot("chat-filter-aktiv");
+  ok(await rp(`chFiltSet(null, "g:gfam"); [...document.querySelectorAll("#chView .chf-list .ls-row")].map(r => r.getAttribute("data-v")).join(",")==="u2_u_me"`), "Filter Familie zeigt nicht nur den Chat mit bert");
+  ok(await rp(`chFiltSet("grp", ""); [...document.querySelectorAll("#chView .chf-list .ls-row")].map(r => r.getAttribute("data-v")).join(",")==="gx"`), "Kapsel Gruppen falsch");
+  await page.click('#chView .chf-cap[data-v="alle"]'); await page.waitForTimeout(150);
+  ok(await rp(`!document.querySelector("#chView .chf-list") && !!document.querySelector("#chView .ch-list")`), "Alle zeigt nicht die normale Übersicht");
+  // Favorit: Halten-Menü hat „Zu Favoriten“ zuerst, kein „Enger Freund“; Stern in der Zeile; Filter Favoriten
+  ok(await rp(`chPvOpen("u2_u_me"); var r = $("chPv").querySelector(".chpv-menu .chm-row"); r && r.getAttribute("data-act")==="chpvfav" && /Zu Favoriten/.test(r.textContent) && !/Enger Freund/.test($("chPv").textContent)`), "Halten-Menü ohne „Zu Favoriten“ an erster Stelle");
+  await rp(`chPvClose(true); cfgSet = function(cid, o){ CFG[cid] = Object.assign({}, CFG[cid]||{}, o); return Promise.resolve(); }; chFavSet("u2_u_me", true); renderCh(); true`);
+  ok(await rp(`!!document.querySelector('#chView [data-v="u2_u_me"] .chf-star') && !document.querySelector('#chView [data-v="u1_u_me"] .chf-star')`), "Stern für Favorit fehlt in der Zeile");
+  ok(await rp(`chFiltSet("alle", "fav"); [...document.querySelectorAll("#chView .chf-list .ls-row")].map(r => r.getAttribute("data-v")).join(",")==="u2_u_me"`), "Filter Favoriten falsch");
+  // Chat-Info: Zeile „Zu Favoriten“ / „Aus Favoriten entfernen“
+  ok(await rp(`CHI = {cid:"u2_u_me", v:"info"}; /Aus Favoriten entfernen/.test(chiInfoHTML()) && (CHI.cid = "u1_u_me", /Zu Favoriten/.test(chiInfoHTML()))`), "Chat-Info ohne Favoriten-Zeile");
+  ok(await rp(`CHI = null; closeChPage(); CHFL==="" && CHFC==="alle"`), "Filter bleibt nach Schließen der Seite stehen");
+  // Enge Freunde: im Freund-Menü umschaltbar, Gruppenliste zeigt Enge Freunde zuerst (auch leer)
+  ok(await rp(`/Enger Freund/.test(frMenuHTML("u1")) && /aria-checked="true"/.test(frMenuHTML("u1").split("Enger Freund")[0].split("data-g=\\"enge\\"")[1]||"x")`), "Freund-Menü ohne „Enger Freund“ (angehakt)");
+  ok(await rp(`FG = [{id:"gfam", n:"Familie", m:["u2"]}]; var h = fgListHTML(true); h.indexOf("Enge Freunde") > -1 && h.indexOf("Enge Freunde") < h.indexOf("Familie")`), "Enge Freunde fehlt in der Gruppenliste oder steht nicht zuerst");
 });
 await test("Chat-Übersicht: Anzahl ungelesener Nachrichten im Kreis wie WhatsApp (19.12.), fixierte Chats oben links, nur neue nachladen, markiert = Kreis ohne Zahl", async () => {
   await seed();

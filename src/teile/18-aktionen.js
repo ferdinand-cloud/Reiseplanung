@@ -422,6 +422,13 @@ document.addEventListener("click", function(e){
     case "chpvmute": var cpm = CH.byId[t.getAttribute("data-v")]; chPvClose(); if(cpm) chMuteSet(cpm, null, cfgChanged); break;
     case "chpvarc": var cpa = t.getAttribute("data-v"); chPvClose(); chArcSet(cpa, !chArc(CH.byId[cpa] || {})); break;
     case "chpvdel": var cpd = t.getAttribute("data-v"); chPvClose(); chClrDel(cpd, true); break;
+    case "chpvfav": var cpf = t.getAttribute("data-v"); chPvClose(); chFavSet(cpf, !chFav(CH.byId[cpf] || {})); break;
+    case "chifav": if(CHI && CH.byId[CHI.cid]){ chFavSet(CHI.cid, !chFav(CH.byId[CHI.cid])); chiRender(); } break;
+    case "chfcap": chFiltSet(t.getAttribute("data-v"), null); break;
+    case "chflx": chFiltSet(null, ""); break;
+    case "chflist": chFiltSet(null, t.getAttribute("data-v") || ""); break;
+    case "chfmenu": jpPopover("", t, chFiltMenuHTML(), "more"); var cfm = $("jpMenu"); if(cfm){ cfm.classList.add("chf-menu"); cfm.setAttribute("aria-label", "Chats filtern"); } break;
+    case "chfgroups": chFiltGroups(); break;
     case "chopenm": chOpenAt(t.getAttribute("data-v"), t.getAttribute("data-m")); break;
     case "chlsx": var chsi = document.activeElement; if(chsi && chsi.classList.contains("ch-sin")) chsi.blur(); chLsSet(""); break;
     case "chnew": chNewPick(t.getAttribute("data-uid")); break;
