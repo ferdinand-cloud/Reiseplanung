@@ -77,7 +77,10 @@ struct GespraechAnsicht: View {
     @State private var platzhalterWahl = false
     @State private var reiseTeilen = false
     @State private var plusOffen = false
-    @State private var loeschFrage: ChatNachricht?
+    /// Auswahl zum Löschen (ChatAuswahl.swift): nil = aus
+    @State private var loeschAuswahl: Set<String>?
+    /// Rückfrage „Nachricht löschen?“ als Bereich von unten
+    @State private var loeschWahl: LoeschWahl?
     @State private var weiterleiten: ChatNachricht?
     @State private var kameraOffen = false
     @State private var dokumentWahl = false
@@ -133,7 +136,7 @@ struct GespraechAnsicht: View {
             ChatLogik.zeilen(sichtbar, ich: modell.ich, gruppe: gruppe, einstellung: e, neuAb: neuAb, name: modell.name)
         }
         // „Gelesen/Zugestellt“ nur unter der letzten eigenen Nachricht (Vorschlag 1, 14.12.2026)
-        let letzteEigene = sichtbar.last { $0.von == modell.ich && $0.system == nil }?.id
+        let letzteEigene = sichtbar.last { $0.von == modell.ich && $0.system == nil && !$0.geloescht }?.id
         let verlauf = ScrollView {
             LazyVStack(spacing: 3) {
                 if g.aeltereMoeglich && !g.nachrichten.isEmpty {
@@ -177,7 +180,7 @@ struct GespraechAnsicht: View {
         // Zweier-Chat: Wischen nach links zeigt neben jeder Nachricht, wann sie gelesen bzw. zugestellt wurde
         // (Haken + Uhrzeit, Ferdinand 19.12.2026; vorher die Sendezeit), Loslassen federt zurück.
         // Gruppen: aus – dort öffnet die einzelne eigene Nachricht die Nachrichteninfo (InfoWischen)
-        .gesture(SeitlichZiehen(richtung: -1, aktiv: !gruppe, aenderung: { x in
+        .gesture(SeitlichZiehen(richtung: -1, aktiv: !gruppe && loeschAuswahl == nil, aenderung: { x in
             let w = max(0, -x), s = Self.zeitBreite
             zeitZug = w <= s ? w : s + (w - s) * 0.2
         }, ende: { _ in
@@ -259,7 +262,17 @@ struct GespraechAnsicht: View {
         // Leiste fährt beim Zurück zur Übersicht gleich mit herein (19.12.2026, ChatLeisteZurueck.swift)
         .leisteBeimZurueck()
         .navigationBarTitleDisplayMode(.inline)
+        // Auswahl zum Löschen: Zurück weg, × rechts beendet (IMG_3528)
+        .navigationBarBackButtonHidden(loeschAuswahl != nil)
         .toolbar {
+            if loeschAuswahl != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    SchliessenKnopf { auswahlEnde() }
+                        .accessibilityLabel("Auswahl beenden")
+                        .accessibilityIdentifier("chat-auswahl-ende")
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
             // Kopf wie die Web-App: Bild und Name links neben Zurück, antippen = Chat-Info (Melden/Blockieren stehen dort)
             ToolbarItem(placement: .topBarLeading) {
                 // fixedSize: sonst kürzt die Leiste den Namen auf null Breite (nur das Bild blieb sichtbar, Vergleich 13.12.)
@@ -269,7 +282,7 @@ struct GespraechAnsicht: View {
             }
             .sharedBackgroundVisibility(.hidden)
             // Tavi „nur für dich“ im Kopf von Gruppen- und Reisechat (tvKn("chat") in chHead, Web 28-tavi-bereiche.js)
-            if let c, c.gruppe {
+            if let c, c.gruppe, loeschAuswahl == nil {
                 ToolbarItem(placement: .topBarTrailing) {
                     // ohne Popover am Knopf (iOS 26 verankert es falsch und sperrt Zurück, FALLEN 4); Blase als Overlay unten
                     TaviKnopf(kontext: .chat(modell.titel(c, reisen: reisen)), mitBlase: false)
@@ -290,12 +303,12 @@ struct GespraechAnsicht: View {
             ReiseTeilenWahl(reisen: reisen, ich: modell.ich, chatMitglieder: c?.mitglieder ?? cid.split(separator: "_").map(String.init),
                             name: { modell.name($0) }) { m, letzte in rohSenden(m, letzte: letzte, ort: letzte) }
         }
-        .confirmationDialog("Für dich löschen?", isPresented: Binding(get: { loeschFrage != nil }, set: { if !$0 { loeschFrage = nil } }),
-                            titleVisibility: .visible, presenting: loeschFrage) { m in
-            Button("Löschen", role: .destructive) { modell.nachrichtVerbergen(cid, m.id) }
-            Button("Abbrechen", role: .cancel) {}
-        } message: { m in
-            Text("Die Nachricht verschwindet nur bei dir. " + (m.von == modell.ich ? "Dein Chatpartner sieht sie weiterhin." : "Für die andere Person bleibt sie sichtbar."))
+        // Löschen wie IMG_3529 (19.12.2026): Bereich von unten statt confirmationDialog (iOS 26 zeigt den als Blase mitten im Bild)
+        .sheet(item: $loeschWahl) { w in
+            ChatLoeschenBlatt(anzahl: w.ids.count, fuerAlle: w.fuerAlle) { alle in
+                loeschWahl = nil
+                loeschenAusfuehren(w.ids, fuerAlle: alle, chat: c)
+            }
         }
         .sheet(item: $weiterleiten) { m in
             WeiterleitenWahl(modell: modell) { u in
@@ -510,9 +523,49 @@ struct GespraechAnsicht: View {
         withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: mid, anchor: .center) }
     }
 
-    /// Eingabeleiste unten (der Knopf „Nach unten“ hängt seit 19.12.2026 am Verlauf, siehe dort)
+    /// Eingabeleiste unten (der Knopf „Nach unten“ hängt seit 19.12.2026 am Verlauf, siehe dort).
+    /// In der Auswahl zum Löschen liegt die Glasleiste genau auf der Eingabe (gleiche Höhe, der Verlauf springt nicht)
     private func untenLeiste(_ c: Chat?, sichtbar: [ChatNachricht]) -> some View {
-        eingabe(c)
+        let aus = loeschAuswahl
+        return eingabe(c)
+            .opacity(aus == nil ? 1 : 0)
+            .allowsHitTesting(aus == nil)
+            .accessibilityHidden(aus != nil)
+            .overlay {
+                if let aus {
+                    AuswahlLeiste(anzahl: aus.count) { loeschenFragen(aus) }
+                        .transition(.opacity)
+                }
+            }
+    }
+
+    // MARK: Löschen mit Auswahl (ChatAuswahl.swift)
+
+    private func loeschenFragen(_ ids: Set<String>) {
+        let ms = g.nachrichten.filter { ids.contains($0.id) }
+        guard !ms.isEmpty else { return }
+        loeschWahl = LoeschWahl(ids: ms.map(\.id),
+                                fuerAlle: ChatLoeschen.fuerAlleMoeglich(ms, ich: modell.ich, kannSchreiben: kannSchreiben(chat)))
+    }
+
+    private func loeschenAusfuehren(_ ids: [String], fuerAlle: Bool, chat c: Chat?) {
+        if fuerAlle {
+            g.fuerAlleLoeschen(g.nachrichten.filter { ids.contains($0.id) }, chat: c, ich: modell.ich)
+        } else {
+            modell.nachrichtenVerbergen(cid, ids)
+        }
+        if let a = antwort, ids.contains(a.id) { antwort = nil }
+        auswahlEnde()
+    }
+
+    private func auswahlEnde() {
+        withAnimation(.smooth(duration: 0.25)) { loeschAuswahl = nil }
+    }
+
+    private func auswahlUmschalten(_ id: String) {
+        guard var a = loeschAuswahl else { return }
+        if a.contains(id) { a.remove(id) } else { a.insert(id) }
+        loeschAuswahl = a
     }
 
     /// Ans Ende wie bei WhatsApp (Ferdinand 19.12.2026 abends: „sehr unflüssig, gibt es keine fertige Apple-Funktion?“).
@@ -529,19 +582,38 @@ struct GespraechAnsicht: View {
     private func ganzNachUnten() {
         untenAufgabe?.cancel()
         guard let sv = rollFlaeche.scroll else { ganzNachUntenErsatz(); return }
-        if sv.isTracking || sv.isDragging { return }
+        // nur isTracking (Finger liegt an): beim Ausrollen meldet UIKit isDragging weiter als wahr (am Mac gemessen, 9 von 9) –
+        // mit isDragging blieb der Tipp aus dem Rollen wirkungslos
+        if sv.isTracking { return }
         sv.stopScrollingAndZooming()
         let ende = Self.endeStelle(sv), h = sv.bounds.height
         if ende.y - sv.contentOffset.y > h * 3 {
             sv.setContentOffset(CGPoint(x: ende.x, y: ende.y - h * 1.5), animated: false)
             sv.layoutIfNeeded()
         }
-        sv.setContentOffset(Self.endeStelle(sv), animated: true)
+        var ziel = Self.endeStelle(sv)
+        sv.setContentOffset(ziel, animated: true)
+        // Die geschätzte Inhaltshöhe wächst unterwegs (LazyVStack): sobald das Ziel erreicht ist, sofort zum wirklichen Ende
+        // weitergleiten (höchstens dreimal). Mit einmal Nachsehen nach 420 ms stand der Verlauf sichtbar 0,15 s kurz vor dem Ende.
         untenAufgabe = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(420))
-            if Task.isCancelled || sv.isTracking || sv.isDragging || sv.isDecelerating { return }
-            let e = Self.endeStelle(sv)
-            if abs(e.y - sv.contentOffset.y) > 1 { sv.setContentOffset(e, animated: true) }
+            let start = ContinuousClock.now
+            var nach = 0, ruhig = 0
+            while ContinuousClock.now - start < .milliseconds(1600) {
+                try? await Task.sleep(for: .milliseconds(16))
+                if Task.isCancelled || sv.isTracking { return }
+                guard abs(sv.contentOffset.y - ziel.y) < 1 else { ruhig = 0; continue }
+                let e = Self.endeStelle(sv)
+                if abs(e.y - ziel.y) > 1 {
+                    guard nach < 3 else { return }
+                    nach += 1
+                    ruhig = 0
+                    ziel = e
+                    sv.setContentOffset(e, animated: true)
+                } else {
+                    ruhig += 1
+                    if ruhig >= 8 { return }   // etwa 130 ms am Ziel, Höhe ändert sich nicht mehr
+                }
+            }
         }
     }
 
@@ -1085,6 +1157,7 @@ struct GespraechAnsicht: View {
         return HaltenEbene(
             gehalten: h, eigen: eigen, eigeneReaktion: m.reaktionen[modell.ich],
             punkte: HaltenPunkt.fuer(m, eigen: eigen, kannSchreiben: kannSchreiben(c), fixiert: fix) { a in handeln(a, m) },
+            mitReaktionen: !m.geloescht,
             reagieren: { e in handeln(.reagieren(e), m) },
             schliessen: { ohneAnimation { gehalten = nil } }
         ) {
@@ -1125,6 +1198,31 @@ struct GespraechAnsicht: View {
                 .frame(maxWidth: 320)
                 .padding(.vertical, 8)
         case .nachricht(let m, let eigen, let ende, let absender):
+            nachrichtZeile(m, eigen: eigen, ende: ende, absender: absender, chat: c, letzteEigene: letzteEigene)
+        }
+    }
+
+    /// Nachricht, in der Auswahl mit Kreis links; Antippen wählt nur aus (Fotos, Karten, Halten und Wischen ruhen).
+    /// Immer derselbe Aufbau (HStack), damit die Zeile beim Wechsel nicht neu entsteht – nur der Kreis kommt hinzu
+    private func nachrichtZeile(_ m: ChatNachricht, eigen: Bool, ende: Bool, absender: Bool, chat c: Chat?, letzteEigene: String?) -> some View {
+        let waehlen = loeschAuswahl != nil && ChatLoeschen.waehlbar(m)
+        let an = loeschAuswahl?.contains(m.id) ?? false
+        return HStack(spacing: 10) {
+            if waehlen {
+                AuswahlKreis(an: an)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+            }
+            nachrichtInhalt(m, eigen: eigen, ende: ende, absender: absender, chat: c, letzteEigene: letzteEigene)
+                .allowsHitTesting(!waehlen)
+        }
+        .contentShape(.rect)
+        .gesture(TapGesture().onEnded { auswahlUmschalten(m.id) }, including: waehlen ? .all : .subviews)
+        .accessibilityAddTraits(waehlen ? (an ? [.isButton, .isSelected] : .isButton) : [])
+        .accessibilityHint(waehlen ? "Zum Löschen auswählen" : "")
+    }
+
+    @ViewBuilder
+    private func nachrichtInhalt(_ m: ChatNachricht, eigen: Bool, ende: Bool, absender: Bool, chat c: Chat?, letzteEigene: String?) -> some View {
             NachrichtZeile(
                 nachricht: m, eigen: eigen, ende: ende, absender: absender, cid: cid,
                 kannSchreiben: kannSchreiben(c),
@@ -1156,7 +1254,6 @@ struct GespraechAnsicht: View {
                         .accessibilityHidden(true)
                 }
             }
-        }
     }
 
     /// Was die Fotoansicht dem Chat überlässt; sie ist dann schon zu (kurz warten, bis das Vollbild weg ist)
@@ -1210,7 +1307,10 @@ struct GespraechAnsicht: View {
         case .umfrageBeenden:
             g.umfrageBeenden(m)   // Rückfrage kam schon am Knopf der Karte (UmfrageKarte)
         case .verbergen:
-            loeschFrage = m
+            // Löschen (19.12.2026): Auswahl mit dieser Nachricht, Kreise gleiten herein (0,25 s, BEWEGUNG 9.19)
+            fokus = false
+            antwort = nil
+            withAnimation(.smooth(duration: 0.25)) { loeschAuswahl = [m.id] }
         case .weiterleiten:
             if !m.album.isEmpty {
                 weiterleiten = m   // Fotos: Dateien werden in den Ziel-Chat kopiert (fotosWeiterleiten)

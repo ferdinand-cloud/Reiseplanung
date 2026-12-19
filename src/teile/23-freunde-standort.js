@@ -173,7 +173,7 @@ function frlDraw(){
     if(c.m.length > 1) s += frlAvSvg(c.x - 11, c.y - 5, r - 2, c.m[1].uid, op*.95);
     else if(ex.length) s += frlAvSvg(c.x - 11, c.y - 5, r - 2, ex[0].uid, op*.95);
     s += frlAvSvg(c.x, c.y, r, a.uid, op);
-    if(n > 1) s += "<g><circle cx=\""+f1(c.x+15)+"\" cy=\""+f1(c.y-15)+"\" r=\"9.5\" fill=\"var(--accent,#4F74B3)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(c.x+15)+"\" y=\""+f1(c.y-11.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+n+"</text></g>";
+    if(n > 1) s += "<g><circle cx=\""+f1(c.x+15)+"\" cy=\""+f1(c.y-15)+"\" r=\"9.5\" fill=\"var(--accent,#467B95)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(c.x+15)+"\" y=\""+f1(c.y-11.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+n+"</text></g>";
     FRLMK.push({x:c.x, y:c.y, uids:c.m.map(function(v){ return v.uid; }), ex:ex.map(function(m){ return m.nm; })});
   });
   return s;

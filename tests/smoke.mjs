@@ -484,7 +484,9 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   const rowAt = async (i) => rp(`(function(){ var b = document.querySelectorAll("#kvPlan .kvp-r")[${i}].getBoundingClientRect(); return [b.left + 70, b.top + b.height/2]; })()`);
   if (await rp(`$("kvPlan").hidden`)) { await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300); }
   const last = o0.split(",").length - 1, a = await rowAt(last), top = await rowAt(0), id = o0.split(",")[last];
-  await T("touchStart", a[0], a[1]); await page.waitForTimeout(650);
+  await T("touchStart", a[0], a[1]);
+  // gezielt auf das Anheben warten statt fester 650 ms (wackelte bei mehreren Prozessen)
+  await page.waitForFunction((i) => { try { return window.__rp(`!!KVRD && KVRD.id==="${i}"`); } catch(e){ return false; } }, id, {timeout:3000}).catch(() => {});
   ok(await rp(`!!KVRD && KVRD.id==="${id}"`), "Gedrückt halten hebt den Ort nicht an");
   ok(await rp(`getComputedStyle(document.querySelector("#kvPlan .kvp-t b")).webkitUserSelect==="none" && getComputedStyle(document.body).webkitUserSelect==="none"`), "Halten/Ziehen in der Tagesleiste kann Text markieren");
   // Ferdinand 19.12.2026 (IMG_3531): Karte hebt genau an der Zeile ab, nichts rückt, der eigene Platz bleibt leer
@@ -521,6 +523,12 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   ok(!(await rp(`!!$("kvRm")`)), "Menü bleibt nach der Wahl offen");
   ok(await rp(`ord(cur).indexOf("${id2}")===-1 && !!P("${id2}") && !dayOf("${id2}")`), "Nach Gemerkt: Ort nicht aus dem Tag oder ganz weg");
   await cdp.detach();
+});
+await test("Tagesleiste: künftige Stopp-Nummer beim Anheben zählt Platzhalter nicht mit (19.12.2026, IMG_3540)", async () => {
+  await seed();
+  const r = await rp(`(function(){ T().places.s1 = {id:"s1", n:"Mittagessen", k:"slot", alt:[]}; var it = [{id:"p1"},{id:"s1"},{id:"p2"}];
+    return [kvNoAt(it, 3, "p3"), kvNoAt(it, 2, "p3"), kvNoAt(it, 0, "p3"), kvNoAt(it, 1, "s1")]; })()`);
+  ok(r[0]==="3" && r[1]==="2" && r[2]==="1" && r[3]==="·", "Nummer an der Lücke falsch gezählt: "+JSON.stringify(r));
 });
 await test("Wischrichtung einheitlich (09.12.): Tagesleiste rechts→links fragt Gemerkt/Löschen (wie überall), nach rechts nichts", async () => {
   await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
@@ -16494,7 +16502,7 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   const kz = await page.evaluate(() => [...document.querySelectorAll("#lTools .lt-k")].map(b => { const r = b.getBoundingClientRect(), c = b.querySelector(".lt-c").getBoundingClientRect(), t = b.querySelector(".lt-t"); return {top:Math.round(r.top), w:Math.round(c.width), h:Math.round(c.height), rad:getComputedStyle(b.querySelector(".lt-c")).borderRadius, cut:t.scrollWidth > t.clientWidth + 1, under:t.getBoundingClientRect().top >= c.bottom - 1}; }));
   ok(kz.length >= 2 && kz.every(k => k.top===kz[0].top && k.w===46 && k.h===46 && k.rad==="50%" && !k.cut && k.under), "Werkzeug-Knöpfe nicht in einer Zeile/rund/Text darunter: "+JSON.stringify(kz));
   const k3 = await page.evaluate(() => { const b = document.querySelector("#lTools [data-act=k23d]"); return {on:b.getAttribute("aria-checked"), bg:getComputedStyle(b.querySelector(".lt-c")).backgroundColor}; });
-  ok(k3.on==="false" && !/79, 116, 179/.test(k3.bg), "3D-Knopf sollte aus (nicht blau) sein: "+JSON.stringify(k3));
+  ok(k3.on==="false" && !/70, 123, 149/.test(k3.bg), "3D-Knopf sollte aus (nicht blau) sein: "+JSON.stringify(k3));
   // Ferdinand 07.12.: Bereich von unten statt Pop-up – volle Breite unten, Griff + × + Titel, Hintergrund abgedunkelt; × schließt
   await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
   const lsh = await page.evaluate(() => { const r = document.getElementById("layers").getBoundingClientRect(); return {l:Math.round(r.left), r:Math.round(r.right), b:Math.round(r.bottom), t:Math.round(r.top), W:innerWidth, H:innerHeight, x:!!document.querySelector("#layers .l-x") && getComputedStyle(document.querySelector("#layers .l-hd")).display!=="none", dim:getComputedStyle(document.body, "::after").content}; });
@@ -16920,7 +16928,7 @@ await test("Designsprache „Helles Glas, Pastell-Tage“: Inter, Akzent ruhiges
   await seed();
   const v = await page.evaluate(() => { const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim().toUpperCase();
     return {acc:g("--accent"), ink:g("--ink"), c1:g("--c1"), c3:g("--c3"), c7:g("--c7"), c8:g("--c8"), font:getComputedStyle(document.body).fontFamily}; });
-  ok(v.acc==="#4F74B3" && v.ink==="#1C1C1E", "Akzent/Text nicht nach Regelwerk "+JSON.stringify(v));
+  ok(v.acc==="#467B95" && v.ink==="#1C1C1E", "Akzent/Text nicht nach Regelwerk "+JSON.stringify(v));
   ok(v.c1==="#D69189" && v.c3==="#D8A06C" && v.c7==="#A99A8C" && v.c8===v.c1, "Tagesfarben nicht Pastell / Tag 8 wiederholt nicht Tag 1 "+JSON.stringify(v));
   ok(/^"?Inter/.test(v.font), "Schrift nicht Inter: "+v.font);
   ok(await rp(`dayColor({i:7})===dayColor({i:0}) && yel({i:5})==="" && CATS.every(function(c){ return catCol(c[0])===CATG; })`), "Tag 8 ≠ Tag 1, dunkle Zahl auf Gelb oder Kategorie farbig");
@@ -16928,18 +16936,25 @@ await test("Designsprache „Helles Glas, Pastell-Tage“: Inter, Akzent ruhiges
   await rp(`$("sheetOpen").click(); true`); await page.waitForTimeout(500);
   const t = await page.evaluate(() => { const on = document.querySelector("#body .dkb.on .dkc") || document.querySelector("#body .k2seg .dkb.on"), n = document.querySelector("#body .dkn");
     const heavy = [...document.querySelectorAll("#sheet *")].filter(e => e.offsetParent && e.children.length===0 && e.textContent.trim() && parseInt(getComputedStyle(e).fontWeight) > 600).map(e => e.className+":"+e.textContent.trim().slice(0, 20));
-    return {on:on && getComputedStyle(on).backgroundColor, n:n && getComputedStyle(n).backgroundColor, heavy}; });
-  ok(t.on==="rgb(79, 116, 179)", "Gewählter Knopf nicht blau gefüllt: "+t.on);
-  ok(!t.n || t.n==="rgb(79, 116, 179)", "Zähler nicht in Akzent: "+t.n);
+    return {on:on && getComputedStyle(on).backgroundColor, img:on && getComputedStyle(on).backgroundImage, sh:on && getComputedStyle(on).boxShadow, n:n && getComputedStyle(n).backgroundColor, heavy}; });
+  ok(t.on==="rgb(70, 123, 149)", "Gewählter Knopf nicht blau gefüllt: "+t.on);
+  // Apple-Glas (19.12.2026): Verlauf oben heller/unten dunkler + Schein unten, kein weißer Rand, leichter Schatten
+  ok(/linear-gradient/.test(t.img) && /radial-gradient/.test(t.img), "Gewählter Knopf ohne Glas-Verlauf: "+t.img);
+  ok(t.sh && t.sh!=="none" && !/rgb\(255, 255, 255\)/.test(t.sh), "Gewählter Knopf: Schatten fehlt oder weißer Rand: "+t.sh);
+  ok(!t.n || t.n==="rgb(70, 123, 149)", "Zähler nicht in Akzent: "+t.n);
   ok(!t.heavy.length, "Schrift über 600: "+t.heavy.slice(0, 5).join(", "));
   // Suche: „Alle“ gewählt = Akzent, Arten grau
   await rp(`closeMenus(); openSearch(false); true`); await page.waitForTimeout(450);
   const s = await page.evaluate(() => { const a = document.querySelector("#srCats [data-act=srcat][aria-selected=true] i"), e = document.querySelector("#srCats [data-act=srcat][data-v=essen] i");
     return {a:a && getComputedStyle(a).backgroundColor, e:e && getComputedStyle(e).color}; });
-  ok(s.a==="rgb(79, 116, 179)" && s.e==="rgb(142, 142, 147)", "Suche: Auswahl nicht blau oder Art farbig "+JSON.stringify(s));
+  ok(s.a==="rgb(70, 123, 149)" && s.e==="rgb(142, 142, 147)", "Suche: Auswahl nicht blau oder Art farbig "+JSON.stringify(s));
   // dunkel: Akzent hell-blau
   await rp(`document.documentElement.setAttribute("data-theme","dark"); true`);
-  ok((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().toUpperCase()))==="#8BA9DD", "Dunkel: Akzent nicht #8BA9DD");
+  ok((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().toUpperCase()))==="#86B4CB", "Dunkel: Akzent nicht #86B4CB");
+  // Akzentflächen ohne Glas: jede background:var(--accent…) in app.css außer Chat-Blasen trägt var(--acglas)
+  const css = fs.readFileSync(path.join(ROOT, "src/app.css"), "utf8");
+  const ohne = (css.match(/[^{}]+\{[^{}]*\}/g) || []).filter(r => /background:var\(--accent/.test(r) && !/\.ch-bub|\.rdi-msg\.me|\.chpv-b\.me/.test(r.split("{")[0]));
+  ok(!ohne.length, "Akzentfläche ohne Apple-Glas (background:var(--acglas),var(--accent) nehmen): "+ohne.map(r => r.split("{")[0].trim()).slice(0, 5).join(" | "));
 });
 
 await test("Reise-Menü Entwurf H + J (seit 10.12. „Ein Blatt“): Reise oben mit runden Knöpfen, kein Umschalter, gleich in Ansicht und Planung; Suchfeld, Wechseln mit Welt, Ziele als Kacheln, Neue Reise; Stift/Auge im Tagesplan-Kopf", async () => {
@@ -17275,7 +17290,7 @@ await rp(`window.__log = []; var mk = function(path){ var o = {collection:functi
   await rp(`askConfirm("Foto öffentlich machen?", "Beobachter sehen das Foto dann.", "Öffentlich machen", function(){}); 1`); await page.waitForTimeout(800);
   await shot("rueckfrage-c-blau");
   const bl = await page.evaluate(() => [getComputedStyle(document.querySelector("#cfPop .cf-ok")).backgroundColor, !!document.querySelector("#cfPop .cfc-ic:not(.del)")]);
-  ok(/79, 116, 179/.test(bl[0]) && bl[1], "Nicht-Löschen nicht blau: "+JSON.stringify(bl));
+  ok(/70, 123, 149/.test(bl[0]) && bl[1], "Nicht-Löschen nicht blau: "+JSON.stringify(bl));
   await page.locator("#cfPop .cf-no").click();
   // askChoice: Wahl in der oberen Insel, Abbrechen getrennt
   await rp(`window.__ci = -1; askChoice("Gruppe verlassen?", "Wie soll es weitergehen?", [{lbl:"Verlassen", cls:"del", fn:function(){ window.__ci = 0; }}, {lbl:"Admin abgeben", fn:function(){ window.__ci = 1; }}]); 1`); await page.waitForTimeout(800);
@@ -19027,7 +19042,7 @@ await test("Kontrast Dunkelmodus: Schrift auf Akzent (eigene Chat-Blase, Haken, 
   await shot("kontrast-dunkel-umschalter-konto");
   ok(await rp(`[].slice.call(document.styleSheets).length > 0`), "");
   const css = fs.readFileSync(path.join(ROOT, "src/app.css"), "utf8");
-  const bad = (css.match(/[^{}]+\{[^{}]*\}/g) || []).filter(r => /background:var\(--accent[^;}]*\)/.test(r) && !/background:color-mix/.test(r) && /(^|[;{])color:(#fff\b|#ffffff\b|white\b)/i.test(r));
+  const bad = (css.match(/[^{}]+\{[^{}]*\}/g) || []).filter(r => /background:(?:var\(--acglas\),)?var\(--accent[^;}]*\)/.test(r) && !/background:color-mix/.test(r) && /(^|[;{])color:(#fff\b|#ffffff\b|white\b)/i.test(r));
   ok(!bad.length, "Weiß fest auf Akzent (im Dunkelmodus hell) – var(--onac) nehmen: "+bad.map(r => r.split("{")[0].trim()).slice(0, 5).join(" | "));
 }, {safe:{top:47, bottom:34}});
 await test("E-Mails über Yovamo-Server (Brevo): Passwort- und Bestätigungs-Mail rufen die Funktion, Rückfall auf Firebase, Ratenbremse ohne Rückfall", async () => {

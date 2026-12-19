@@ -242,6 +242,8 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
     public let antwortAuf: Zitat?
     public let story: StoryAntwort?
     public let weitergeleitet: Bool
+    /// für alle gelöscht (`del`, 19.12.2026): nur noch `{from, at, del:true}`, die Blase zeigt den Hinweis
+    public let geloescht: Bool
     /// uid → Emoji
     public let reaktionen: [String: String]
     /// Rohdaten von `photo` und `day` (Weiterleiten schickt sie unverändert wie chFwdTo)
@@ -277,6 +279,7 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
         antwortAuf = Zitat(d["re"])
         story = StoryAntwort(d["sr"])
         weitergeleitet = ChatFeld.wahr(d["fwd"])
+        geloescht = ChatFeld.wahr(d["del"])
         var rx: [String: String] = [:]
         for (u, e) in ChatFeld.karte(d["rx"]) { if let s = e as? String, !s.isEmpty { rx[u] = s } }
         reaktionen = rx
@@ -284,6 +287,7 @@ public struct ChatNachricht: Identifiable, Sendable, Hashable {
 
     /// Kurztext für Zitat, Vorschau und Suche
     public var kurztext: String {
+        if geloescht { return "Nachricht gelöscht" }
         if !text.isEmpty { return text }
         if !album.isEmpty { return album.count == 1 ? "Foto" : "\(album.count) Fotos" }
         if bild != nil { return "Foto" }
