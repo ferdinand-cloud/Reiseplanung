@@ -12147,8 +12147,13 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   ok(await page.evaluate(() => { const s = getComputedStyle(document.querySelector("#chInfo .chi-c")); return s.backgroundColor==="rgba(0, 0, 0, 0)" && getComputedStyle(document.querySelector("#chInfo .chi-c>span")).borderRadius==="50%"; }), "Kreis-Knopf hat eine eckige Fläche");
   await shot("chat-info");
   // Geteilt: Reiter
+  // Zwischenstand der Bewegung mitschreiben statt 40 ms später nachsehen: die alte Seite (.chi-gh) ist nach 540 ms weg – unter Last (CI) kam die
+  // Abfrage nach dem Antippen später (19.12.2026, FEHLERPROTOKOLL)
+  const ghWatch = () => rp(`(function(){ window.__gh = []; if(window.__ghmo) __ghmo.disconnect(); var rec = function(){ var g = document.querySelector(".chi-gh"); if(g) __gh.push({cls:g.className, seg:!!g.querySelector(".chi-seg"), cs:!!g.querySelector(".chi-cs"), fwd:$("chInfo").classList.contains("chi-fwd"), ics:!!document.querySelector("#chInfo .chi-cs")}); };
+    window.__ghmo = new MutationObserver(rec); __ghmo.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:["class"]}); return true; })()`);
+  await ghWatch();
   await page.tap("#chInfo [data-act=chishared][data-tab=ph]"); await page.waitForTimeout(40);
-  ok(await rp(`$("chInfo").classList.contains("chi-fwd") && !!document.querySelector(".chi-gh.under .chi-cs")`), "Unterseite kommt nicht von rechts (alte Seite darunter fehlt)");
+  ok(await rp(`__gh.some(function(g){ return g.fwd && / under/.test(g.cls) && g.cs; })`), "Unterseite kommt nicht von rechts (alte Seite darunter fehlt): "+await rp(`JSON.stringify(__gh.slice(0, 4))`));
   await page.waitForTimeout(650);
   ok(await rp(`!document.querySelector(".chi-gh") && !$("chInfo").classList.contains("chi-fwd")`), "Rest der Bewegung bleibt stehen");
   ok(await rp(`document.querySelectorAll("#chInfo .chi-grid .chi-gc").length===2 && document.querySelector("#chInfo .chi-seg .on").textContent==="Fotos 2"`), "Fotos-Reiter falsch");
@@ -12157,8 +12162,10 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   ok(await rp(`var a = document.querySelectorAll("#chInfo a.chi-row"); a.length===2 && a[0].textContent.indexOf("timeout.com") > -1 && a[0].target==="_blank"`), "Links-Reiter falsch");
   await page.tap("#chInfo [data-act=chitab][data-tab=dy]"); await page.waitForTimeout(150);
   ok(await rp(`$("chInfo").textContent.includes("Tag 2 · Dienstag")`), "Tage-Reiter falsch");
+  await ghWatch();
   await page.tap("#chInfo [data-act=chiup]"); await page.waitForTimeout(40);
-  ok(await rp(`!!document.querySelector(".chi-gh.over.out .chi-seg") && !!document.querySelector("#chInfo .chi-cs")`), "Zurück: Unterseite geht nicht nach rechts weg");
+  ok(await rp(`__gh.some(function(g){ return / over/.test(g.cls) && / out/.test(g.cls) && g.seg && g.ics; })`), "Zurück: Unterseite geht nicht nach rechts weg: "+await rp(`JSON.stringify(__gh.slice(0, 4))`));
+  await rp(`__ghmo.disconnect(); true`);
   await page.waitForTimeout(650);
   await page.tap("#chInfo [data-act=chipolls]"); await page.waitForTimeout(150);
   ok(await rp(`$("chInfo").textContent.includes("Wohin abends?")`), "Abstimmungen fehlen");
