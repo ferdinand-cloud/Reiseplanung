@@ -167,6 +167,27 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(leiste.isHittable, "Nach dem Chat ist die Leiste unten nicht bedienbar")
     }
 
+    /// Chat öffnen: Leiste unten ist schon während des Einfahrens weg, Eingabe springt danach nicht mehr nach unten
+    /// (Ferdinand 19.12.2026, iPhone Pro Max mit neuester Version: Leiste erst noch da, Chat zu hoch, dann ruckartig;
+    /// Ursache `.toolbar(.hidden, for: .tabBar)` greift erst nach dem Übergang, Lösung `leisteBeimZurueck()` blendet beim Öffnen aus)
+    @MainActor func testChatOeffnenOhneSprung() {
+        starten()
+        XCTAssertTrue(zeile("anna").waitForExistence(timeout: 8), "Zeile „anna“ fehlt")
+        zeile("anna").tap()
+        // so früh wie möglich messen (Übergang dauert ~0,5 s)
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 6), "Chat „anna“ öffnet nicht")
+        let frueh = eingabe.frame.maxY
+        let leisteFrueh = app.tabBars.firstMatch.exists && app.tabBars.firstMatch.isHittable
+        bild("chat-oeffnen-0-frueh")
+        sleep(2)
+        bild("chat-oeffnen-1-fertig")
+        let spaet = eingabe.frame.maxY
+        XCTAssertFalse(leisteFrueh, "Beim Öffnen des Chats ist die Leiste unten noch da")
+        XCTAssertEqual(frueh, spaet, accuracy: 2, "Eingabe rutscht nach dem Öffnen nach unten (\(frueh) → \(spaet))")
+        XCTAssertTrue(app.navigationBars.staticTexts["anna"].exists || app.staticTexts["anna"].exists,
+                      "Kopf mit Name fehlt")
+    }
+
     /// Archiv öffnen und gleich zurückwischen (ohne Chat): darf nur EINMAL auf dem Pfad liegen
     @MainActor func testArchivZurueck() throws {
         starten()
