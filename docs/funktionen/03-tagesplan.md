@@ -49,6 +49,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 **Zustände:** Beobachter: keine Etappen, kein „Erledigte ausblenden“ (sehen ohnehin nur Erlebtes, 16.12.2026). Unterwegs: keine Umsortier-/Entfernen-Gesten (nur `kvBase()` + `kvCanPlan`).
 **Speichern:** `trips/{id}` bzw. `priv/data`: `order[tag]`, Verkehrsmittel der Etappe (`legMode`); siehe `docs/DATENMODELL.md`.
 **Zurück:** × oder Tipp daneben → Karte wie vorher.
+**Halten in der Leiste (Ferdinand 19.12.2026, IMG_3530/3531, Web und iPhone):** Ein gehaltener Stopp hebt genau an seiner Zeile ab (Mitte auf Mitte, nicht 52 px höher), sein Platz samt Etappe davor bleibt leer, die Einträge zwischen alter Stelle und Lücke rücken um genau diese Höhe; beim Anheben rückt nichts. Hineinziehen von der Karte schwebt weiter über dem Finger (KVLIFT). Web `kvLiftY`/`kvRowShift`/`.kv-hole` in `24`.
 
 ## 3.3 Plan-Bereich von unten (`#sheet`, Reiter Plan)
 
