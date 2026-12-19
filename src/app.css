@@ -8959,7 +8959,8 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 #tripMenu .tm-z .tm-rn b{font:600 14.5px/1.2 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tripMenu .tm-z .tm-rn small{font:400 12px/1.2 var(--f-body);color:var(--muted)}
 /* Neue Reise: Hauptaktion unten volle Breite */
-#tripMenu button.tm-new{width:100%;height:48px;margin:16px 0 4px;padding:0;border:0;border-radius:24px;background:var(--accent);color:var(--onac,#fff);font:600 16px/1 var(--f-body);display:flex;align-items:center;justify-content:center;gap:6px;flex:none}
+/* „Neue Reise“ als heller Glasknopf statt blau gefüllt (Ferdinand 19.12.2026, Wahl A: war zu präsent) */
+#tripMenu button.tm-new{width:100%;height:44px;margin:16px 0 4px;padding:0;border:0;border-radius:22px;background:var(--pg-btn,var(--chip));box-shadow:0 1px 4px rgba(0,0,0,.05),inset 0 0 0 .5px var(--hair,var(--line));color:var(--ink);font:500 16px/1 var(--f-body);display:flex;align-items:center;justify-content:center;gap:6px;flex:none}
 #tripMenu button.tm-new svg{width:18px;height:18px}
 .kv-wsel .kv-glob{display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
 /* ===== REGEL BEWEGUNG.md Block 2 (10.12.2026): EIN Weg für alle Bereiche von unten auf eigener Fläche – kein eigenes Tempo, keine eigene Kopie je Bereich.
