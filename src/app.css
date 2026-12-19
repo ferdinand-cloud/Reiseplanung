@@ -7522,6 +7522,7 @@ body.kvdrag .kvline.kvdrop .kv-add,body.kvdrag .kvline.kvdrop .kv-more{opacity:.
 body.kvover .mvghost{opacity:0}
 .kvplan .kvp>li{transition:transform .26s cubic-bezier(.22,.8,.3,1)}
 .kvplan .kvp-r.kv-dragged{opacity:.28}
+.kvplan .kv-hole{opacity:0} /* eigener Platz beim Verschieben in der Leiste leer (Ferdinand 19.12.2026) */
 .kvplan.kvdrop{box-shadow:0 10px 30px rgba(0,0,0,.12) !important;background:color-mix(in srgb,var(--dc,#8DA4D0) 12%,var(--pg-sheet,#FBFAF7)) !important;transition:background .2s}
 .kvlift{position:fixed;top:0;z-index:96;display:flex;align-items:center;gap:10px;height:44px;padding:0 12px 0 7px;border-radius:14px;pointer-events:none;will-change:transform;
   background:var(--lg-bg,var(--sheet));-webkit-backdrop-filter:var(--lg-blur,blur(18px));backdrop-filter:var(--lg-blur,blur(18px));border:.5px solid var(--lg-bd,var(--line));

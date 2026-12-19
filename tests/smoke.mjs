@@ -487,7 +487,12 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   await T("touchStart", a[0], a[1]); await page.waitForTimeout(650);
   ok(await rp(`!!KVRD && KVRD.id==="${id}"`), "Gedrückt halten hebt den Ort nicht an");
   ok(await rp(`getComputedStyle(document.querySelector("#kvPlan .kvp-t b")).webkitUserSelect==="none" && getComputedStyle(document.body).webkitUserSelect==="none"`), "Halten/Ziehen in der Tagesleiste kann Text markieren");
-  for(let k = 1; k <= 10; k++){ await T("touchMove", a[0], a[1] + (top[1] - 14 + 52 - a[1])*k/10); await page.waitForTimeout(20); }
+  // Ferdinand 19.12.2026 (IMG_3531): Karte hebt genau an der Zeile ab, nichts rückt, der eigene Platz bleibt leer
+  await T("touchMove", a[0], a[1] + 1); await page.waitForTimeout(80);
+  const lf = await rp(`(function(){ var c = $("kvLift"), r = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id}\\"]"); if(!c || !r) return null; var cb = c.getBoundingClientRect(), rb = r.getBoundingClientRect();
+    return {dy:Math.abs((cb.top + cb.height/2) - (rb.top + rb.height/2)), moved:document.querySelectorAll("#kvPlan [data-kvdy]").length, hole:r.classList.contains("kv-hole")}; })()`);
+  ok(lf && lf.dy < 8 && lf.moved===0 && lf.hole, "Gehaltener Ort hebt nicht an seiner Zeile ab: "+JSON.stringify(lf));
+  for(let k = 1; k <= 10; k++){ await T("touchMove", a[0], a[1] + (top[1] - 14 - a[1])*k/10); await page.waitForTimeout(20); }
   await page.waitForTimeout(150);
   ok(await rp(`$("kvPlan").classList.contains("kvdrop") && !!$("kvLift")`), "Beim Verschieben keine Ablage-Stelle/Karte");
   await T("touchEnd"); await page.waitForTimeout(400);
