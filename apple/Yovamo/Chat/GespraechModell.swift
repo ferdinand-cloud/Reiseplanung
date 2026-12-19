@@ -17,6 +17,14 @@ final class GespraechModell {
     }
     /// zählt jede Änderung am Verlauf – Schlüssel für den Zeilen-Speicher der Ansicht (kein Neuaufbau beim Tippen)
     private(set) var stand = 0
+
+    /// Nachrichten sofort durch neue Fassungen ersetzen (Für alle löschen: Hinweis gleich zeigen, auch in der Vorschau
+    /// ohne Firebase; der Horcher bringt danach dieselbe Fassung bzw. bei Fehler wieder die alte)
+    func ersetzen(_ neu: [ChatNachricht]) {
+        guard !neu.isEmpty else { return }
+        let je = Dictionary(neu.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
+        nachrichten = nachrichten.map { je[$0.id] ?? $0 }
+    }
     private(set) var laedt = true
     private(set) var fehler: String?
     private(set) var aeltereMoeglich = true
