@@ -9964,3 +9964,37 @@ input.kst-rate{display:block;width:100%;height:46px;margin:0 0 10px;padding:0 16
 .sf-piph{top:auto;bottom:calc(var(--sab) + 90px)}
 @keyframes sfHint{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#stFs,.sf-trash{transition:none}.sf-hint{animation:none}}
+/* Löschen im Chat: Auswahl wie IMG_3528/3529 (08m-chat-auswahl.js, Ferdinand 19.12.2026) */
+.ch-head .ch-selx{display:none}
+.ch-conv.sel .ch-head .ch-back,.ch-conv.sel .ch-head .ch-tvk{display:none}
+.ch-conv.sel .ch-head .ch-selx{all:unset;box-sizing:border-box;margin-left:auto;flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;pointer-events:auto;color:var(--ink);background:color-mix(in srgb,var(--sheet) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 0 0 .5px var(--sep,var(--line)),0 4px 14px rgba(0,0,0,.08)}
+.ch-conv.sel .ch-head .ch-selx svg{width:18px;height:18px}
+.ch-selr{display:flex;align-items:flex-start;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ch-selr>.ch-msg{max-width:calc(80% - 26px)}
+.ch-selr>.ch-msg.me{margin-left:auto}
+.ch-selr .ch-msg,.ch-selr .ch-msg *{pointer-events:none}
+.ch-sck{flex:0 0 26px;width:26px;height:26px;border-radius:50%;box-sizing:border-box;border:1.25px solid color-mix(in srgb,var(--ink) 38%,transparent);display:grid;place-items:center;color:#fff;transition:background .15s,border-color .15s}
+.ch-sck svg{width:16px;height:16px;opacity:0;transition:opacity .15s}
+.ch-selr.on .ch-sck{background:var(--ink);border-color:var(--ink)}
+.dark .ch-selr.on .ch-sck{color:#1C1C1E}
+.ch-selr.on .ch-sck svg{opacity:1}
+.ch-selr.na .ch-sck{visibility:hidden}
+.ch-conv.sel .ch-from{margin-left:36px}
+.ch-conv.selin .ch-sck,.ch-conv.selin .ch-selr>.ch-msg:not(.me),.ch-conv.selin .ch-from{animation:chSelIn .25s cubic-bezier(.2,.8,.2,1)}
+.ch-conv.selin .ch-sck{animation-name:chSelIn,chSelFade}
+.ch-conv.selout .ch-msgs>.ch-msg:not(.me),.ch-conv.selout .ch-from{animation:chSelOut .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes chSelIn{from{transform:translateX(-36px)}}
+@keyframes chSelOut{from{transform:translateX(36px)}}
+@keyframes chSelFade{from{opacity:0}}
+.ch-conv.sel>.ch-comp>*:not(.ch-selbar),.ch-conv.sel>.ch-rebar,.ch-conv.sel>.ch-sug,.ch-conv.sel>.ch-draft,.ch-conv.sel .ch-dn{visibility:hidden !important}
+.ch-selbar{position:absolute;left:12px;right:12px;top:2px;bottom:calc(var(--sab) + 2px);min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 22px 0 10px;border-radius:999px;background:color-mix(in srgb,var(--sheet) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 0 0 .5px var(--sep,var(--line)),0 4px 14px rgba(0,0,0,.08);color:var(--ink);font:400 17px/1 var(--f-body);visibility:visible}
+.ch-selbar[hidden]{display:none}
+.csb-del{all:unset;box-sizing:border-box;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.csb-del svg{width:26px;height:26px}
+.csb-del:disabled{opacity:.35;cursor:default}
+.chdl-head{justify-content:center}
+.chdl-grp{margin:4px 0 12px}
+.chdl-row{min-height:56px;font-size:17px}
+.ch-delm{display:flex;align-items:center;gap:6px;color:var(--muted) !important;background:transparent !important;box-shadow:inset 0 0 0 1px var(--sep,var(--line))}
+.ch-delm i{font-style:italic}
+.ch-delm .ii{width:15px;height:15px;flex:none}

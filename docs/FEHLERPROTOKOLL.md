@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 19.12.2026 · Chat: Beim Löschen fliegt die Nachricht von oben auf ihren Platz, Rückfrage an falscher Stelle im falschen Design
+
+**Meldung:** Ferdinand 19.12. 19:38 mit Bildern IMG_3528/3529 (Soll: Auswahl mit Kreisen, Glasleiste unten, Rückfrage von unten mit „Für alle löschen“/„Für mich löschen“): „beim Löschen einer Nachricht im Chat fliegt die Nachricht von oben runter auf den Platz, wo sie war, und das Menü erscheint danach an der falschen Stelle und auch im falschen Design.“
+**Ursache:** Beide Apps behandelten „Für dich löschen“ wie jeden anderen Menüpunkt des Gedrückthaltens. (1) **Fliegen:** Das Menü hebt die Nachricht als Kopie an und schiebt sie nach oben, wenn darunter kein Platz ist (unten im Chat fast immer). Schließen lässt die Kopie zurück an ihren Platz gleiten – Web `chActClose()` setzt `transform` zurück (0,2 s), iPhone `HaltenEbene.zu()` animiert `da = false` und ruft die Aktion erst danach. Beim Löschen sieht man darum die Nachricht von oben herunterfliegen. (2) **Rückfrage:** iPhone `GespraechAnsicht` hängte `.confirmationDialog("Für dich löschen?")` an die ganze Chatseite – seit iOS 26 eine Blase mit Pfeil auf die Bildschirmmitte (wie FALLEN 4, Abstimmung beenden). Web zeigte die allgemeine Rückfrage `askConfirm` (Glasinseln) statt eines Bereichs mit beiden Löscharten. „Für alle löschen“ und eine Auswahl mehrerer Nachrichten gab es nicht.
+**Lösung:** Löschen schließt das Menü **sofort** (Web `chActClose(true)`, iPhone `schliessen()` ohne Animation) und startet die Auswahl mit der gehaltenen Nachricht (Kreise links, × oben rechts, Glasleiste unten mit Papierkorb und „N ausgewählt“). Der Papierkorb öffnet einen Bereich von unten „Nachricht löschen?“ mit × rechts und roten Zeilen „Für alle löschen“ (nur eigene) und „Für mich löschen“. Für alle = Nachricht wird zu `{from, at, del:true}` (DATENMODELL). Web `08m-chat-auswahl.js`, iPhone `ChatAuswahl.swift`. Lehre in `docs/FALLEN.md` Abschnitt 9.
+**Commit/Version:** Web v1163 (siehe Git), iPhone Zweig `iphone/chat-loeschen`.
+**Test:** „Chat: Löschen wie IMG_3528/3529 …“ (misst: Nachricht bleibt beim Antippen von Löschen auf 1,5 px an ihrem Platz), „Chat: Nachricht gedrückt halten …“, „Chat-Fotoansicht wie WhatsApp …“.
+
 ## 19.12.2026 · iPhone-App: Menüs von unten lassen sich nur hakelig hoch- und runterziehen
 
 **Meldung:** Ferdinand 19.12. 09:27 (nach Neubau der iPhone-App aus main): „Das Hoch- und Runterziehen von Menüs, die von unten kommen, ist aktuell sehr hakelig. Das war vorher nicht.“
