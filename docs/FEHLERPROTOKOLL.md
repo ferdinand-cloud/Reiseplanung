@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 19.12.2026 · Klicktests rot: „Kartenansicht V1: mit dem Finger in die Linie ziehen“ (CI, Lauf zu v1151)
+
+**Meldung:** Koordinator 19.12. 07:18: Lauf 50456448543 (v1151, nur Chat-Fotos geändert) rot, auch im 2. Versuch: „Stopp nicht vom anderen Tag verschoben: p2,p4,p1,p6,p3,…“ – p4 landet an Stelle 2 statt 1.
+**Ursache (nachgestellt):** Kein App-Fehler, Test zeitabhängig. Schritt 3 legt einen Ort ab; danach schließt `kvDropEnd` den Plan nach 1,7 s von selbst (`kvAutoT = setTimeout(kvPlanClose, 1700)`). Schritt 4 öffnet den Plan, misst die Stelle vor dem 1. Eintrag und legt ab. Unter Last (Test dauerte im CI 83 s statt ~30 s) fiel das Schließen zwischen Messen und Ablegen; `kvDropAt` nahm dann die kompakte Linie statt des Plans (ohne `KVLIFT`) → Stelle 2. Beleg: lokal mit 1,7 s Pause zwischen Messen und Ablegen genau dieselbe Meldung (`p2,p4,p1,p6,p3,…`).
+**Lösung:** Test löscht in Schritt 4 vor `kvPlanOpen()` den Zeitgeber `kvAutoT` (wie es ein Tipp in den Plan in der App auch tut). App unverändert.
+**Commit/Version:** siehe Git (nur `tests/smoke.mjs`, keine neue VERSION).
+**Test:** derselbe Klicktest, lokal grün auch mit eingeschobener 1,7-s-Pause.
+
 ## 19.12.2026 · Klicktests rot: „Abgleich: neue Reise mit privaten Teilen wird angelegt“ (CI, dreimal in Folge)
 
 **Meldung:** MacBook-Prüfthread 19.12.: Action „Klicktests“ seit 01:14 UTC dreimal rot, jedes Mal dieser Test: „1. Durchgang soll nur die Reise anlegen“, `log` enthält schon `t/t_abgl,t/t_abgl,t/t_abgl/priv`, `pend` false. Außerhalb von apple/, docs/, aufgaben/ war seit dem letzten grünen Lauf nichts an App oder Tests geändert.

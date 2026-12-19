@@ -455,7 +455,9 @@ await test("Kartenansicht V1: mit dem Finger in die Linie ziehen (iPhone) – Wu
   ok(await rp(`(function(){ var o = ord(cur), id = o[o.length-1], p = P(id); return !!p && p.n==="Café Test"; })()`) || await rp(`(function(){ var o = ord(cur).filter(function(x){ return !isHStop(x); }); var p = P(o[o.length-1]); return !!p && p.n==="Café Test"; })()`), "Ort der Karte nicht gemerkt und eingeplant: "+await ids());
   // 4) Stopp eines anderen Tages wird hierher verschoben (Ablage direkt, wie nach dem Ziehen)
   const Y = await rp(`days().filter(function(d){ return (T().order[d.key]||[]).indexOf("p4") > -1; })[0].key`);
-  await rp(`kvPlanOpen(); true`); await page.waitForTimeout(150);
+  // Nach dem Ablegen in 3) schließt sich der Plan nach 1,7 s von selbst (kvAutoT). Unter Last (CI) fiel das Schließen zwischen Messen und Ablegen
+  // → Ablage auf der kompakten Linie an Stelle 2 statt im Plan an Stelle 1 (19.12.2026). Zeitgeber hier löschen wie ein Tipp in den Plan.
+  await rp(`clearTimeout(kvAutoT); kvAutoT = 0; kvPlanOpen(); true`); await page.waitForTimeout(150);
   const g0 = await gapP(0);
   ok(await rp(`kvDropAt(${g0[0]}, ${g0[1]}, "p4")`), "Stopp eines anderen Tages lässt sich nicht ablegen");
   ok(await rp(`ord(cur)[0]==="p4" && ord("${Y}").indexOf("p4")===-1`), "Stopp nicht vom anderen Tag verschoben: "+await ids());
