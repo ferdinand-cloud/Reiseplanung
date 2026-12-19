@@ -17558,13 +17558,15 @@ await test("Abgleich: neue Reise mit privaten Teilen wird angelegt (erst Reise, 
   // Der Ersatz-Server unten verhält sich wie die Regeln (regeln/tests/regeln-test-abgleich.mjs).
   await seed();
   const r = await rp(`(function(){
-    var srv = {}, log = [], err = null;
+    // Ein fremder Abgleich-Zeitgeber (acctPushSoon/Wiederholung nach 15 s aus früheren Tests, acctFlushTrip) kann den 2. Durchgang starten,
+    // bevor wait() pushing===false sieht (CI unter Last, 19.12.2026) – Stand des 1. Durchgangs daher beim Start des 2. festhalten.
+    var srv = {}, log = [], err = null, nT = 0, a = null, id = "t_abgl"; clearTimeout(pushT);
     function ref(k){ return {_k:k, collection:function(){ return {doc:function(){ return ref(k+"/priv"); }}; }}; }
     var oT = tripRef, oP = privRef, oDb = fbDb, oU = acct.user, oSS = shareSync, oSoon = acctPushSoon;
     tripRef = function(id){ return ref("t/"+id); }; privRef = function(id){ return ref("t/"+id+"/priv"); };
     shareSync = function(){}; acctPushSoon = function(){};
     var any = function(){ var f = function(){ return P; }, P = new Proxy(f, {get:function(o, k){ return k==="then" ? undefined : k==="get" || k==="set" || k==="update" || k==="delete" ? function(){ return Promise.resolve({exists:false, size:0, docs:[], data:function(){ return {}; }}); } : k==="onSnapshot" ? function(){ return function(){}; } : P; }}); return P; };
-    fbDb = {collection:function(){ return any(); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }, runTransaction:function(fn){ var W = [], pre = JSON.parse(JSON.stringify(srv));
+    fbDb = {collection:function(){ return any(); }, batch:function(){ return {set:function(){}, update:function(){}, delete:function(){}, commit:function(){ return Promise.resolve(); }}; }, runTransaction:function(fn){ if(nT++===1 && !a) a = {st:"ok", log:log.slice(), pend:!!pend[id], fremd:1}; var W = [], pre = JSON.parse(JSON.stringify(srv));
       var tx = {get:function(r){ var tk = r._k.split("/priv")[0]; if(r._k!==tk && !pre[tk]) return Promise.reject({code:"permission-denied", message:"Missing or insufficient permissions."});
           var v = pre[r._k]; return Promise.resolve({exists:!!v, data:function(){ return v; }}); },
         set:function(r, d){ W.push([r._k, d]); }};
@@ -17572,12 +17574,12 @@ await test("Abgleich: neue Reise mit privaten Teilen wird angelegt (erst Reise, 
         if(W.some(function(w){ return w[0].indexOf("/priv") > -1 && !pre[w[0].split("/priv")[0]]; })) throw {code:"permission-denied", message:"Missing or insufficient permissions."};
         W.forEach(function(w){ srv[w[0]] = Object.assign({}, srv[w[0]]||{}, w[1]); log.push(w[0]); }); return res; }); }};
     acct.user = {uid:"u_me", email:"me@test.de", emailVerified:true};
-    var id = "t_abgl", t = JSON.parse(JSON.stringify(S.trips[S.cur])); t.id = id; delete t.seed; t.name = "Neu privat";
+    var t = JSON.parse(JSON.stringify(S.trips[S.cur])); t.id = id; delete t.seed; t.name = "Neu privat";
     var pid = Object.keys(t.places||{})[0]; t.privP = {}; t.privP[pid] = 1; S.trips[id] = t; delete BASE[id]; delete META[id]; delete PVD[id];
     Object.keys(pend).forEach(function(k){ delete pend[k]; }); pend[id] = 1;
     function wait(){ return new Promise(function(ok){ (function w(){ if(!pushing) ok(); else setTimeout(w, 20); })(); }); }
     acctPush();
-    return wait().then(function(){ var a = {st:acct.state, log:log.slice(), pend:!!pend[id]}; acctPush(); return wait().then(function(){
+    return wait().then(function(){ if(!a){ a = {st:acct.state, log:log.slice(), pend:!!pend[id]}; acctPush(); } return wait().then(function(){
       var pv = srv["t/"+id+"/priv"], pub = srv["t/"+id];
       var out = {a:a, st:acct.state, log:log, pend:!!pend[id], pubPriv:pub && pub.json.indexOf('"privP"') > -1, pvPriv:!!(pv && JSON.parse(pv.json).privP && JSON.parse(pv.json).privP[pid]), owner:pub && pub.owner};
       tripRef = oT; privRef = oP; fbDb = oDb; acct.user = oU; shareSync = oSS; acctPushSoon = oSoon; delete S.trips[id]; delete pend[id];
