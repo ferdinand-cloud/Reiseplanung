@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import PhotosUI
 import UniformTypeIdentifiers
 import YovamoKern
@@ -88,7 +89,9 @@ struct GespraechAnsicht: View {
     @State private var untenRest = UntenRest()
     /// Scroll-Phase ohne Neuzeichnen (für „über das Ende hinaus“ nach abgebrochenem Zurückwischen)
     @State private var rollPhase = RollPhase()
-    /// laufendes „Nach unten“ (wiederholt, bis der Verlauf am Ende steht)
+    /// UIScrollView hinter dem Verlauf (für die Systembewegung bei „Nach unten“), ohne Neuzeichnen
+    @State private var rollFlaeche = RollFlaeche()
+    /// laufendes „Nach unten“ (Nachsehen nach der Bewegung)
     @State private var untenAufgabe: Task<Void, Never>?
     /// schon einmal erschienen: zweites onAppear = abgebrochenes Zurückwischen
     @State private var erschienen = false
@@ -165,6 +168,8 @@ struct GespraechAnsicht: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .scrollTargetLayout()
+            // UIScrollView hinter diesem Verlauf merken: „Nach unten“ nutzt die Systembewegung von UIKit (siehe ganzNachUnten)
+            .background(RollFinder(ablage: rollFlaeche))
         }
         .defaultScrollAnchor(.bottom)
         // Kopf über dunklen Fotos lesbar halten: kräftige Kante statt der weichen iOS-26-Kante (Ferdinand 17.12.2026, FALLEN 11)
@@ -510,15 +515,45 @@ struct GespraechAnsicht: View {
         eingabe(c)
     }
 
-    /// Ans Ende, schnell und weich (Ferdinand 19.12.2026 abends: „springt, statt schnell zu scrollen, und ist unten 5 s unruhig“).
-    /// Die App führt die Bewegung selbst, Bild für Bild und ohne SwiftUI-Animation (am Mac im Simulator ausgemessen, 19.12.2026:
-    /// 6 von 6 Mal weich in etwa 0,4 s und danach ruhig, im Stand wie aus dem Rollen). Ein animiertes `scrollTo(edge: .bottom)`
-    /// sprang dagegen in einem Bild ans Ende (alte Zeilen lagen kurz über den neuen), aus dem Rollen immer; mehrere davon
-    /// hintereinander zuckten. Jedes Bild setzt die Stelle neu – das überstimmt auch den laufenden Schwung.
-    /// `scrollTo(y:)` rechnet ohne den oberen Rand, darum „+ oben“. Auslaufen kubisch (schnell los, weich ankommen).
-    /// Fasst der Finger den Verlauf an, bricht onScrollPhaseChange die Aufgabe ab.
+    /// Ans Ende wie bei WhatsApp (Ferdinand 19.12.2026 abends: „sehr unflüssig, gibt es keine fertige Apple-Funktion?“).
+    /// Die fertige Apple-Funktion ist `UIScrollView.setContentOffset(_:animated: true)`: Das System führt die Bewegung selbst
+    /// im Takt des Bildschirms („animate the transition at a constant velocity“, Apple-Doku) – dieselbe Bewegung wie in jeder
+    /// UIKit-Liste. SwiftUI hat dafür nichts Verlässliches: `scrollTo` wirkt nicht, solange der Verlauf rollt (Apple-Technik
+    /// im Entwicklerforum, Thread 838588), und sprang hier im LazyVStack in einem Bild ans Ende. Die eigene Bewegung Bild für
+    /// Bild (8-ms-Schleife mit `scrollTo(y:)`) ruckelte am Gerät, weil sie nicht im Bildtakt läuft und jeder Schritt den
+    /// ganzen SwiftUI-Verlauf neu auslegt. Darum: die UIScrollView hinter dem SwiftUI-Verlauf direkt ansteuern (`RollFinder`).
+    /// Ablauf: Schwung anhalten (`stopScrollingAndZooming`), bei weiter Strecke ohne Bewegung bis 1,5 Bildschirme vor das Ende
+    /// setzen (sonst müsste das System in 0,3 s durch dutzende Bildschirme fahren und jede Zeile unterwegs aufbauen), dann
+    /// gleitet das System ans Ende. Danach einmal nachsehen, ob das Ende stimmt (LazyVStack schätzt Höhen).
+    /// Fasst der Finger den Verlauf an, bricht UIKit die Bewegung selbst ab; onScrollPhaseChange bricht die Aufgabe ab.
     private func ganzNachUnten() {
         untenAufgabe?.cancel()
+        guard let sv = rollFlaeche.scroll else { ganzNachUntenErsatz(); return }
+        if sv.isTracking || sv.isDragging { return }
+        sv.stopScrollingAndZooming()
+        let ende = Self.endeStelle(sv), h = sv.bounds.height
+        if ende.y - sv.contentOffset.y > h * 3 {
+            sv.setContentOffset(CGPoint(x: ende.x, y: ende.y - h * 1.5), animated: false)
+            sv.layoutIfNeeded()
+        }
+        sv.setContentOffset(Self.endeStelle(sv), animated: true)
+        untenAufgabe = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(420))
+            if Task.isCancelled || sv.isTracking || sv.isDragging || sv.isDecelerating { return }
+            let e = Self.endeStelle(sv)
+            if abs(e.y - sv.contentOffset.y) > 1 { sv.setContentOffset(e, animated: true) }
+        }
+    }
+
+    /// Stelle, an der der Verlauf ganz unten steht (Inhalt minus sichtbare Höhe plus unterer Rand der Eingabeleiste)
+    private static func endeStelle(_ sv: UIScrollView) -> CGPoint {
+        let y = sv.contentSize.height - sv.bounds.height + sv.adjustedContentInset.bottom
+        return CGPoint(x: sv.contentOffset.x, y: max(-sv.adjustedContentInset.top, y))
+    }
+
+    /// Ersatz, falls die UIScrollView nicht gefunden wurde: Bewegung Bild für Bild (Stand 19.12.2026 nachmittags,
+    /// im Simulator weich, am Gerät weniger flüssig als die Systembewegung)
+    private func ganzNachUntenErsatz() {
         untenAufgabe = Task { @MainActor in
             if rollPhase.wert == .tracking || rollPhase.wert == .interacting { return }
             var ohne = Transaction()
@@ -1365,6 +1400,47 @@ final class ZeilenSpeicher {
 }
 
 /// Merker für den Abstand nach unten (ändert sich je Scrollschritt, soll die Ansicht nicht neu zeichnen)
+/// Merker für die UIScrollView hinter dem SwiftUI-Verlauf
+final class RollFlaeche { weak var scroll: UIScrollView? }
+
+/// Findet die UIScrollView, in der dieser (unsichtbare) Helfer liegt: SwiftUI-`ScrollView` ist auf dem iPhone eine UIScrollView,
+/// bietet aber keinen Zugriff darauf. Der Helfer liegt im Inhalt des Verlaufs und geht die Elternansichten hoch
+/// (dieselbe Annahme wie `LeisteGroesse` in Haupt/Leiste.swift). Fängt keine Tipps ab.
+struct RollFinder: UIViewRepresentable {
+    let ablage: RollFlaeche
+
+    func makeUIView(context: Context) -> Sucher {
+        let v = Sucher()
+        v.ablage = ablage
+        v.isUserInteractionEnabled = false
+        v.isAccessibilityElement = false
+        return v
+    }
+
+    func updateUIView(_ v: Sucher, context: Context) {
+        v.ablage = ablage
+        v.suchen()
+    }
+
+    final class Sucher: UIView {
+        weak var ablage: RollFlaeche?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            suchen()
+        }
+
+        func suchen() {
+            guard ablage?.scroll == nil else { return }
+            var s = superview
+            while let x = s {
+                if let sv = x as? UIScrollView { ablage?.scroll = sv; return }
+                s = x.superview
+            }
+        }
+    }
+}
+
 final class UntenRest { var wert: CGFloat = 0; var y: CGFloat = 0; var echt: CGFloat = 0; var oben: CGFloat = 0 }
 /// Merker für die Scroll-Phase (ohne Neuzeichnen)
 final class RollPhase { var wert: ScrollPhase = .idle }
