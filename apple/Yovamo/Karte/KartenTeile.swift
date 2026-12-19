@@ -124,7 +124,8 @@ struct TagWahlMenue: View {
                 zeile(symbol: "play", "Rückblick", haken: false, rueckblick)
                 trenner
                 ShareLink(item: reise.name.isEmpty ? "Reise" : reise.name) {
-                    zeilenInhalt(symbol: "arrow.up.right", "Teilen", haken: false)
+                    // Teilen-Symbol von Apple (Ferdinand 19.12.2026, IMG_3513), wie überall sonst beim Teilen
+                    zeilenInhalt(symbol: "square.and.arrow.up", "Teilen", haken: false)
                 }
                 .buttonStyle(.plain)
                 Rectangle().fill(Farbe.leise.opacity(0.12)).frame(height: 8)
