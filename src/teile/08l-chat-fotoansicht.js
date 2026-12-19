@@ -64,7 +64,7 @@ function chFvKlick(e){ var t = e.target.closest && e.target.closest("[data-fv]")
     case "fwd": chFvFwd(); break;
     case "karte": chFvKarte(x); break;
     case "stern": chFvStern(x.m.id); break;
-    case "weg": askConfirm("Für dich löschen?", "Die Nachricht verschwindet nur bei dir. "+(x.m.from===acct.user.uid ? "Dein Chatpartner sieht sie weiterhin." : "Für die andere Person bleibt sie sichtbar."), "Löschen", function(){ chHide(x.m.id); chFvZu(); }); break;
+    case "weg": chDelAsk([x.m.id], chFvZu); break;   // gleiche Rückfrage wie im Chat (08m-chat-auswahl.js)
   } }
 function chFvMenu(v){ var x = chFvCur(); closeJpMore(); if(!x) return;
   if(v==="medien") chFvDann(function(){ chiOpen(); chiGo("shared", "ph"); });

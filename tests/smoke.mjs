@@ -487,7 +487,12 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   await T("touchStart", a[0], a[1]); await page.waitForTimeout(650);
   ok(await rp(`!!KVRD && KVRD.id==="${id}"`), "Gedrückt halten hebt den Ort nicht an");
   ok(await rp(`getComputedStyle(document.querySelector("#kvPlan .kvp-t b")).webkitUserSelect==="none" && getComputedStyle(document.body).webkitUserSelect==="none"`), "Halten/Ziehen in der Tagesleiste kann Text markieren");
-  for(let k = 1; k <= 10; k++){ await T("touchMove", a[0], a[1] + (top[1] - 14 + 52 - a[1])*k/10); await page.waitForTimeout(20); }
+  // Ferdinand 19.12.2026 (IMG_3531): Karte hebt genau an der Zeile ab, nichts rückt, der eigene Platz bleibt leer
+  await T("touchMove", a[0], a[1] + 1); await page.waitForTimeout(80);
+  const lf = await rp(`(function(){ var c = $("kvLift"), r = document.querySelector("#kvPlan .kvp-r[data-id=\\"${id}\\"]"); if(!c || !r) return null; var cb = c.getBoundingClientRect(), rb = r.getBoundingClientRect();
+    return {dy:Math.abs((cb.top + cb.height/2) - (rb.top + rb.height/2)), moved:document.querySelectorAll("#kvPlan [data-kvdy]").length, hole:r.classList.contains("kv-hole")}; })()`);
+  ok(lf && lf.dy < 8 && lf.moved===0 && lf.hole, "Gehaltener Ort hebt nicht an seiner Zeile ab: "+JSON.stringify(lf));
+  for(let k = 1; k <= 10; k++){ await T("touchMove", a[0], a[1] + (top[1] - 14 - a[1])*k/10); await page.waitForTimeout(20); }
   await page.waitForTimeout(150);
   ok(await rp(`$("kvPlan").classList.contains("kvdrop") && !!$("kvLift")`), "Beim Verschieben keine Ablage-Stelle/Karte");
   await T("touchEnd"); await page.waitForTimeout(400);
@@ -2308,7 +2313,7 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 
-await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren, Weiterleiten, Für dich löschen", async () => {
+await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren, Weiterleiten, Löschen", async () => {
   await seed();
   await rp(`window.__sent = []; window.__upd = []; window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now() - (30 - i)*60000});
     var qs = function(L){ return {docs:(L || __M).map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
@@ -2342,7 +2347,7 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
       menu:a.querySelector(".cha-menu").textContent, hid:document.querySelector('#chMsgs .ch-msg[data-mid="m28"]').style.visibility, blur:getComputedStyle(a).backdropFilter, bg:getComputedStyle(a).backgroundColor}; });
   ok(L && L.on && L.n===7, "Reaktionsleiste fehlt: "+JSON.stringify(L));
   ok(L.rxB <= L.mT + 12 && L.mnT >= L.mB - 2 && L.mnB <= L.H, "Leiste/Menü nicht über/unter der Nachricht: "+JSON.stringify(L));
-  ok(["Antworten", "Kopieren", "Weiterleiten", "Fixieren", "Sticker hinzufügen", "Melden", "Für dich löschen"].every(w => L.menu.includes(w)), "Menüpunkte fehlen (Melden bei fremder Nachricht, Apple 1.2): "+L.menu);
+  ok(["Antworten", "Kopieren", "Weiterleiten", "Fixieren", "Sticker hinzufügen", "Melden", "Löschen"].every(w => L.menu.includes(w)), "Menüpunkte fehlen (Melden bei fremder Nachricht, Apple 1.2): "+L.menu);
   // Effekte R2-4 (09.12.2026): Rest nur abgedunkelt, keine Unschärfe; die Nachricht hebt sich an
   ok(L.hid==="hidden" && !/blur/.test(L.blur) && /rgba\(0, 0, 0/.test(L.bg), "Original nicht ausgeblendet oder Hintergrund nicht nur abgedunkelt: "+L.blur+" "+L.bg);
   ok(await rp(`FXLOG.indexOf("lift") > -1`), "Nachricht hebt sich beim langen Drücken nicht an");
@@ -2413,17 +2418,90 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   // Sticker: noch nicht verfügbar
   await hold("m27"); await cha("sticker"); await page.waitForTimeout(200);
   ok((await page.locator("#toast").innerText()).includes("noch nicht verfügbar"), "Sticker ohne Hinweis");
-  // Für dich löschen: mit Bestätigung, dann ausgeblendet
+  // Löschen (19.12.2026): Auswahl mit der Nachricht, Papierkorb, Bereich von unten „Für mich löschen“, dann ausgeblendet
   await page.touchscreen.tap(380, 150); await page.waitForTimeout(250);
   await hold("m27"); await cha("del"); await page.waitForTimeout(200);
-  ok(await visible("#cfPop"), "Löschen ohne Bestätigung");
-  await tp("#cfPop .cf-ok"); await page.waitForTimeout(250);
+  ok(await rp(`!$("chAct") && !!CHSEL && CHSEL.ids.m27 && $("catPop").hidden`), "Löschen startet keine Auswahl");
+  await tp("#chSelBar .csb-del"); await page.waitForTimeout(250);
+  ok(await visible("#catPop .chdl-card"), "Löschen ohne Rückfrage");
+  await tp("#catPop [data-act=chdlme]"); await page.waitForTimeout(250);
   ok(await rp(`!document.querySelector('#chMsgs .ch-msg[data-mid="m27"]') && __cfg[__cfg.length-1][1].hide.m27===true && !__upd.some(function(u){ return u[1]["hide.u_me.m27"]; })`), "Für dich löschen blendet nicht aus (privat in chcfg)");
   // Halten mit Bewegung (Scrollen) öffnet nichts
   const b1 = await box("m25"); await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:b1.x, y:b1.y}]});
   for(const d of [10, 25, 40]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:b1.x, y:b1.y - d}]}); await page.waitForTimeout(20); }
   await page.waitForTimeout(600); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(200);
   ok(!(await rp(`!!$("chAct")`)), "Scrollen öffnet das Menü");
+  await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; FR.friends = []; true`);
+});
+
+await test("Chat: Löschen wie IMG_3528/3529 – Auswahl mit Kreisen, Glasleiste, Rückfrage von unten, Für alle/Für mich, nichts fliegt", async () => {
+  await seed();
+  await rp(`window.__set = []; window.__upd = []; window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now() - (30 - i)*60000});
+    var qs = function(){ return {docs:__M.map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, commit:function(){ return Promise.resolve(); }}; },
+      collection:function(){ return {doc:function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, update:function(o){ __upd.push([cid, o]); return Promise.resolve(); },
+      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, doc:function(id){ return {update:function(o){ __upd.push([id, o]); return Promise.resolve(); }, set:function(d){ if(n==="c") (window.__cfg = window.__cfg || []).push([id, d]); if(n==="msgs") __set.push([id, d]); return Promise.resolve(); }}; }, get:function(){ return Promise.resolve(qs()); },
+        onSnapshot:function(cb){ if(n!=="msgs" || cid!=="u1_u_me") return function(){}; window.__snap = function(){ cb(qs()); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }}; }};
+    acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; acct.user.uid = "u_me"; FR.friends = [{uid:"u1", name:"Anna"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Nachricht 29", from:"u1", at:__M[29].at}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true; CHPROF.u1 = {name:"Anna"};
+    delete CHMC.u1_u_me; openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===30`), null, {timeout:4000});
+  await page.waitForTimeout(500);
+  const cdp = await page.context().newCDPSession(page);
+  const pos = (id) => page.evaluate(id => { const e = document.querySelector('#chMsgs .ch-msg[data-mid="'+id+'"] .ch-bub'); if(!e) return null; const b = e.getBoundingClientRect(); return {x:(b.left + b.right) / 2, y:(b.top + b.bottom) / 2, top:b.top, left:b.left}; }, id);
+  const tp = async (sel) => { try { await page.tap(sel, {timeout:3000}); } catch(e){ throw new Error("Antippen fehlgeschlagen: "+sel+" – "+e.message.split("\n")[0]); } };
+  // Nachricht weit unten halten: das Menü schiebt sie nach oben – beim Löschen darf sie nicht zurückfliegen
+  const a0 = await pos("m28"), H0 = await rp(`$("chMsgs").clientHeight`);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:a0.x, y:a0.y}]}); await page.waitForTimeout(650); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(400);
+  ok(await rp(`!!$("chAct") && $("chAct").querySelector(".cha-menu").textContent.indexOf("Löschen") > -1`), "Halten-Menü ohne Löschen");
+  await tp('#chAct [data-cha="del"]');
+  // sofort (ohne Wartezeit): Menü weg, Original sichtbar an seinem Platz, keine Kopie mehr unterwegs
+  const S0 = await page.evaluate(() => { const e = document.querySelector('#chMsgs .ch-msg[data-mid="m28"]'); return {act:!!document.getElementById("chAct"), vis:e && e.style.visibility, top:e && e.querySelector(".ch-bub").getBoundingClientRect().top}; });
+  ok(!S0.act && S0.vis==="" && Math.abs(S0.top - a0.top) < 1.5, "Nachricht fliegt beim Löschen oder Menü bleibt: "+JSON.stringify(S0)+" vorher "+a0.top);
+  await page.waitForTimeout(400);
+  const A = await page.evaluate(() => { const cv = document.querySelector("#chView .ch-conv"), bar = document.getElementById("chSelBar"), b = bar.getBoundingClientRect(), comp = document.querySelector("#chView .ch-comp").getBoundingClientRect();
+    const vis = (s) => { const e = document.querySelector(s); if(!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).display!=="none" && getComputedStyle(e).visibility!=="hidden"; };
+    const m = document.querySelector('#chMsgs .ch-msg[data-mid="m28"] .ch-bub').getBoundingClientRect(), ck = document.querySelector('#chMsgs .ch-selr[data-sel="m28"] .ch-sck').getBoundingClientRect();
+    const me = document.querySelector('#chMsgs .ch-selr[data-sel="m27"] .ch-sck').getBoundingClientRect(), mb = document.querySelector('#chMsgs .ch-msg[data-mid="m27"] .ch-bub').getBoundingClientRect();
+    return {sel:cv.classList.contains("sel"), rows:document.querySelectorAll("#chMsgs .ch-selr[data-sel]").length, on:document.querySelectorAll("#chMsgs .ch-selr.on").length, n:bar.textContent.trim(), barH:b.height, barB:b.bottom, compB:comp.bottom, H:innerHeight,
+      back:vis("#chView .ch-head .ch-back"), x:vis("#chView .ch-head .ch-selx"), xR:document.querySelector("#chView .ch-head .ch-selx").getBoundingClientRect().right, W:innerWidth, inp:vis("#chIn"), ckL:ck.left, meL:me.left, ckY:Math.abs((ck.top+ck.bottom)/2 - (m.top+m.bottom)/2), meY:Math.abs((me.top+me.bottom)/2 - (mb.top+mb.bottom)/2), mL:m.left, msgsH:document.getElementById("chMsgs").clientHeight}; });
+  ok(A.sel && A.rows===30 && A.on===1 && A.n==="1 ausgewählt", "Auswahl startet nicht mit der gehaltenen Nachricht: "+JSON.stringify(A));
+  ok(!A.back && A.x && A.xR > A.W - 30 && !A.inp, "Kopf/Eingabe in der Auswahl falsch (× rechts, Zurück und Eingabe weg): "+JSON.stringify(A));
+  ok(A.ckL < 30 && Math.abs(A.meL - A.ckL) < 1 && A.ckY < 3 && A.meY < 3 && A.mL > A.ckL + 26, "Kreise nicht links vor den Nachrichten: "+JSON.stringify(A));
+  ok(A.barH >= 44 && A.barB <= A.H && A.msgsH===H0, "Glasleiste unten fehlt oder Verlauf springt in der Höhe: "+JSON.stringify(A)+" vorher "+H0);
+  await shot("chat-loeschen-auswahl");
+  // Antippen wählt aus/ab, öffnet nichts
+  await tp('#chMsgs .ch-selr[data-sel="m29"]'); await tp('#chMsgs .ch-selr[data-sel="m27"]'); await page.waitForTimeout(150);
+  ok(await rp(`$("chSelBar").textContent.trim()==="3 ausgewählt" && !$("chAct")`), "Antippen wählt nicht aus: "+await rp(`$("chSelBar").textContent`));
+  await tp('#chMsgs .ch-selr[data-sel="m28"]'); await page.waitForTimeout(100);
+  ok(await rp(`$("chSelBar").textContent.trim()==="2 ausgewählt"`), "Erneutes Antippen wählt nicht ab");
+  // Halten in der Auswahl öffnet kein Menü
+  const a1 = await pos("m25"); await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:a1.x, y:a1.y}]}); await page.waitForTimeout(650); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
+  ok(!(await rp(`!!$("chAct")`)), "Halten in der Auswahl öffnet das Menü");
+  await rp(`CHSEL.ids.m25 = false; chSelBar(); true`);
+  // fremde Nachricht dabei: nur „Für mich löschen“; Rückfrage als Bereich von unten mit × rechts
+  await tp("#chSelBar .csb-del"); await page.waitForTimeout(450);
+  const Q = await page.evaluate(() => { const c = document.querySelector("#catPop .chdl-card"); if(!c) return null; const r = c.getBoundingClientRect(), x = c.querySelector(".pop-head .x").getBoundingClientRect(), h = c.querySelector("h4").getBoundingClientRect();
+    return {t:c.querySelector("h4").textContent, rows:[...c.querySelectorAll(".chdl-row")].map(b => b.textContent), red:getComputedStyle(c.querySelector(".chdl-row")).color, bot:r.bottom, H:innerHeight, xR:x.right, W:innerWidth, hC:Math.abs((h.left + h.right) / 2 - (r.left + r.right) / 2)}; });
+  ok(Q && Q.t==="2 Nachrichten löschen?" && Q.rows.join("|")==="Für mich löschen", "Rückfrage mit fremder Nachricht falsch: "+JSON.stringify(Q));
+  ok(Q.bot >= Q.H - 2 && Q.xR > Q.W - 40 && Q.hC < 30 && /rgb\((2[01]\d|19\d), (6|5|7)\d, (6|5|7)\d\)/.test(Q.red), "Rückfrage nicht als Bereich von unten (× rechts, Titel mittig, rot): "+JSON.stringify(Q));
+  await tp("#catPop .chdl-card .pop-head .x"); await page.waitForTimeout(400);
+  ok(await rp(`$("catPop").hidden && !!CHSEL && $("chSelBar").textContent.trim()==="2 ausgewählt"`), "× der Rückfrage beendet die Auswahl");
+  // nur eigene: „Für alle löschen“ ersetzt Inhalt durch Hinweis, Fotos weg, Übersicht zeigt „Nachricht gelöscht“
+  await tp('#chMsgs .ch-selr[data-sel="m29"]'); await tp('#chMsgs .ch-selr[data-sel="m24"]'); await page.waitForTimeout(100);
+  await tp("#chSelBar .csb-del"); await page.waitForTimeout(450);
+  ok(await rp(`[].map.call(document.querySelectorAll("#catPop .chdl-row"), function(b){ return b.textContent; }).join("|")==="Für alle löschen|Für mich löschen" && document.querySelector("#catPop h4").textContent==="2 Nachrichten löschen?"`), "Eigene Nachrichten ohne „Für alle löschen“");
+  await shot("chat-loeschen-rueckfrage");
+  await tp("#catPop [data-act=chdlall]"); await page.waitForTimeout(300);
+  ok(await rp(`var s = {}; __set.forEach(function(x){ s[x[0]] = x[1]; }); !!s.m27 && s.m27.del===true && s.m27.from==="u_me" && !("t" in s.m27) && !!s.m24 && s.m24.del===true && Object.keys(s).length===2`), "Für alle löschen speichert falsch: "+await rp(`JSON.stringify(__set)`));
+  ok(await rp(`!CHSEL && !document.querySelector("#chView .ch-conv").classList.contains("sel") && $("chSelBar").hidden && $("catPop").hidden`), "Auswahl endet nach dem Löschen nicht");
+  ok(await rp(`var e = document.querySelector('#chMsgs .ch-msg[data-mid="m27"]'); !!e && e.textContent.indexOf("Du hast diese Nachricht gelöscht.") > -1 && e.textContent.indexOf("Nachricht 27")===-1`), "Hinweis „gelöscht“ fehlt");
+  // beim Gegenüber: „Diese Nachricht wurde gelöscht.“ (Hinweis kommt über den Verlauf)
+  await rp(`__M[29] = {id:"m29", from:"u1", at:__M[29].at, del:true}; __snap(); true`); await page.waitForTimeout(200);
+  ok(await rp(`document.querySelector('#chMsgs .ch-msg[data-mid="m29"]').textContent.indexOf("Diese Nachricht wurde gelöscht.") > -1`), "Gelöschte Nachricht des anderen ohne Hinweis");
+  // Für mich löschen über Auswahl; × im Kopf beendet die Auswahl ohne Löschen
+  await rp(`chSelStart("m26"); true`); await page.waitForTimeout(350); await tp("#chView .ch-head .ch-selx"); await page.waitForTimeout(350);
+  ok(await rp(`!CHSEL && !!document.querySelector('#chMsgs .ch-msg[data-mid="m26"]') && !document.querySelector("#chMsgs .ch-selr")`), "× im Kopf beendet die Auswahl nicht");
   await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; FR.friends = []; true`);
 });
 
@@ -11696,7 +11774,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   ok(await rp(`!!STSEEN.s1 && __sets.some(function(x){ return /s1\\/v$/.test(x[0]) === false && x[1] && x[1].name==="tester"; })`), "Gesehen nicht vermerkt");
   await shot("stories-ansehen");
   { const bad = await stLesbar("#stV", [".stv-n", ".stv-top > .stv-b", ".stv-tx", ".stv-rp .stv-b"]); ok(!bad, "Story-Text/Knöpfe nicht lesbar wie im Foto-Vollbild (Kasten statt Schatten): "+bad);
-    ok(await rp(`var t = $("stV").querySelector(".stv-tx"), r = t.getBoundingClientRect(), p = $("stV").querySelector(".stv-pl").getBoundingClientRect(), c = getComputedStyle(t); c.textAlign==="left" && +c.fontWeight <= 500 && r.left < 30 && r.bottom <= p.top && r.top > innerHeight*.6`), "Story-Text nicht unten links in feiner Schrift über dem Ort"); }
+    ok(await rp(`var t = $("stV").querySelector(".stv-tx"), r = t.getBoundingClientRect(), p = $("stV").querySelector(".stv-pl").getBoundingClientRect(), c = getComputedStyle(t); c.textAlign==="left" && +c.fontWeight <= 500 && r.left < 30 && r.top >= p.bottom - 1 && r.top > innerHeight*.6`), "Unterschrift nicht unten links in feiner Schrift unter dem Ort (Runde 3)"); }
   await page.tap("#stV [data-sv=like]"); await page.waitForTimeout(80);
   ok(await rp(`$("stV").querySelector(".stv-lk").classList.contains("on") && __sets.some(function(x){ return x[1] && x[1].lk===true; })`), "Herz nicht gesetzt");
   await page.fill("#stRe", "Sieht super aus!"); await page.tap("#stV [data-sv=send]"); await page.waitForTimeout(150);
@@ -11726,7 +11804,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   ok(await rp(`NT.items.some(function(x){ return x.id==="stlk:so1:u1" && x.st==="so1" && / gefällt deine Story$/.test(x.text); })`), "Keine Mitteilung „gefällt deine Story“: "+JSON.stringify(await rp(`NT.items.slice(0, 3)`)));
   // Erstellen: Bereich von unten, Reiter, Foto aus der Mediathek, Teilen
   await page.tap("#stRowBox .st-plus"); await page.waitForTimeout(650);
-  ok(await rp(`var r = $("stPop").getBoundingClientRect(); !$("stPop").hidden && r.left===0 && r.top===0 && r.width===innerWidth && r.height===innerHeight && $("stPop").querySelectorAll(".st-tabs button").length===2 && $("stPop").querySelector("[data-act=stpost]").disabled`), "Neue Story: keine Vollbildseite");
+  ok(await rp(`var r = $("stPop").getBoundingClientRect(); !$("stPop").hidden && Math.abs(r.left) < 1 && Math.abs(r.top) < 1 && Math.abs(r.width - innerWidth) < 1 && Math.abs(r.height - innerHeight) < 1 && $("stPop").querySelectorAll(".st-tabs button").length===2 && !$("stPop").querySelector("[data-act=stpost]") && $("stPop").querySelectorAll(".sn-g .sn-cam").length===2`), "Neue Story: keine Vollbildseite mit Raster (Kamera, Mediathek)");
   // Zurückwischen (Regel Vollbildseiten): Seite folgt dem Finger, darunter das Entdecken
   const cdp = await page.context().newCDPSession(page);
   const swipe = async (x0, x1) => { const y = 430; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
@@ -11740,6 +11818,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   await page.waitForFunction(() => window.__rp(`!!(STED && STED.img && !STED.busy)`), null, {timeout:4000});
   ok(await rp(`!$("stPop").querySelector("[data-act=stpost]").disabled && STED.lv==="f" && $("stPop").textContent.indexOf("48 h") > -1`), "Vorschau/Standard Freunde/48 h fehlt");
   await rp(`STED.pl = {n:"Brooklyn Bridge", c:"sight", la:40.7061, lo:-73.9969, tr:"Testreise"}; stRender(); true`);
+  await page.tap("#stPop [data-act=sttxopen]"); await page.waitForTimeout(60);
   await page.fill("#stTx", "Abendlicht"); await page.waitForTimeout(60);
   ok(await rp(`STED.tx==="Abendlicht" && $("stPop").querySelector(".st-prev .st-ptx").textContent==="Abendlicht"`), "Text erscheint nicht auf der Vorschau");
   await shot("stories-erstellen");
@@ -11780,6 +11859,96 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   await rp(`stDurSet(48); HL = []; closeDcPage(); true`);
 });
 
+await test("Neue Story Runde 3 (19.12.2026): Raster mit Kamera/Mediathek, Sortierung, Aus meinen Reisen mit Tageskapseln, Foto groß mit Unterschrift unter dem Ort, Vollbild mit Textfeld/Sticker/Pipette/Gesten/Löschen, Bild 1080 × 1920", async () => {
+  await seed();
+  await rp(`(function(){ window.__sets = [];
+    var D = function(v){ return {exists:!!v, data:function(){ return v; }}; };
+    var mk = function(path){ return {doc:function(id){ var p = path+"/"+(id||"auto"); return {id:id||"s_new", get:function(){ return Promise.resolve(D(null)); }, set:function(d){ __sets.push([p, d]); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, collection:function(n){ return mk(p+"/"+n); }}; },
+      orderBy:function(){ return this; }, limit:function(){ return this; }, where:function(){ return this; }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); }, commit:function(){ return Promise.resolve(); }}; }};
+    FR.friends = [{uid:"u1", name:"Hannah"}]; CHPROF.u1 = {name:"Hannah"}; PROF = {name:"tester"}; ST.own = []; ST.by = {}; ST.at = Date.now();
+    var c = document.createElement("canvas"); c.width = 300; c.height = 400; var g = c.getContext("2d"); g.fillStyle = "#FF0000"; g.fillRect(0, 0, 300, 200); g.fillStyle = "#0000FF"; g.fillRect(0, 200, 300, 200);
+    var IMG = c.toDataURL("image/png"), now = Date.now(), td = todayKey(), dd = function(k, n){ return new Date(parseD(k).getTime() + n*864e5).toISOString().slice(0, 10); };
+    var id = function(ms, s){ return "ph"+ms.toString(36)+s; }, A = id(now - 60e3, "aa"), B = id(now - 120e3, "bb"), C = id(now - 864e5, "cc"), Dd = id(Date.UTC(2024, 3, 2), "dd");
+    var t = newTripObj({id:"t_sn", name:"Lissabon", start:dd(td, -2), end:dd(td, 2)});
+    t.places = {q1:{id:"q1", n:"Palácio da Pena", c:"sight", la:38.7876, lo:-9.3906}, q2:{id:"q2", n:"Cabo da Roca", c:"sight", la:38.7804, lo:-9.4989}, q3:{id:"q3", n:"Café Saudade", c:"essen", la:38.80, lo:-9.38}};
+    t.order = {}; t.order[td] = ["q1"]; t.order[dd(td, -1)] = ["q2"]; t.photos = {q1:[A, B], q2:[C], q3:[Dd]};
+    S.trips.t_sn = t; S.cur = "t_sn"; dirty(); [A, B, C, Dd].forEach(function(k){ PHC[k] = IMG; CVTH[k] = IMG; }); window.__ph = {A:A, B:B, C:C, D:Dd};
+    lsSet("rp-stso", "z"); openDcPage(); stNew(); })(); true`);
+  await page.waitForTimeout(800);
+  // 1 · Kamera · Mediathek: Kamera-Kachel oben links, dann Mediathek, dann Neueste zuerst
+  ok(await rp(`var g = $("stPop").querySelector(".sn-g"), k = g.children; k[0].getAttribute("data-act")==="stcam" && k[1].getAttribute("data-act")==="stpick" && k[2].getAttribute("data-k").split("|")[2]===__ph.A && k[3].getAttribute("data-k").split("|")[2]===__ph.B && !$("stPop").querySelector(".sn-ph small") && /Zuletzt/.test($("stPop").querySelector(".sn-sort").textContent)`), "Raster „Zuletzt“ falsch: "+await rp(`$("stPop").querySelector(".sn-g").innerHTML.slice(0, 300)`));
+  ok(await rp(`var c = $("stCam"), f = $("stFile"); !!c && c.getAttribute("capture")==="environment" && !!f && !f.hasAttribute("capture")`), "Kamera/Mediathek: Systemauswahl fehlt");
+  await page.tap("#stPop .sn-sort"); await page.waitForTimeout(250);
+  ok(await rp(`var m = $("jpMenu"); !!m && m.querySelectorAll("[data-act=stsortset]").length===3 && +getComputedStyle(m).zIndex > 8500`), "Sortiermenü fehlt oder liegt hinter der Seite");
+  await shot("story-neu-sortierung");
+  await page.tap("#jpMenu [data-act=stsortset][data-v=do]"); await page.waitForTimeout(250);
+  ok(await rp(`var s = $("stPop").querySelectorAll(".sn-sec"); s.length >= 3 && /Heute/.test(s[0].textContent) && /Tag 3/.test(s[0].textContent) && /Gestern/.test(s[1].textContent) && /Ältere Fotos/.test(s[s.length - 1].textContent) && $("stPop").querySelector(".sn-g").children[0].getAttribute("data-act")==="stcam" && /Palácio da Pena/.test($("stPop").querySelector(".sn-ph small").textContent) && lsGet("rp-stso")==="do"`),
+    "Nach Tagen und Orten falsch: "+await rp(`[].map.call($("stPop").querySelectorAll(".sn-sec"), function(x){ return x.textContent; }).join(" | ")`));
+  await shot("story-neu-tage-orte");
+  // 2 · Aus meinen Reisen: laufende Reise, Tageskapseln filtern
+  await page.tap("#stPop [data-act=sttab][data-v=trip]"); await page.waitForTimeout(250);
+  ok(await rp(`/Lissabon/.test($("stPop").querySelector(".sn-trip").textContent) && /Laufende Reise/.test($("stPop").querySelector(".sn-trow").textContent) && $("stPop").querySelectorAll(".sn-day").length===3 && $("stPop").querySelectorAll(".sn-ph").length===4`), "Aus meinen Reisen: Kopf/Kapseln falsch");
+  await page.tap("#stPop .sn-day:nth-child(3)"); await page.waitForTimeout(200);
+  ok(await rp(`$("stPop").querySelectorAll(".sn-ph").length===1 && /Tag 2/.test($("stPop").querySelector(".sn-sec").textContent) && /Cabo da Roca/.test($("stPop").querySelector(".sn-ph small").textContent) && $("stPop").querySelector(".sn-day.on").getAttribute("data-v")!==""`), "Tageskapsel filtert nicht");
+  await shot("story-neu-reisen");
+  // 3 · Foto groß: Vorschau, Ort, Unterschrift unter dem Ort, Teilen unten
+  await page.tap("#stPop .sn-ph"); await page.waitForFunction(() => window.__rp(`!!(STED && STED.img && !STED.busy)`), null, {timeout:4000});
+  ok(await rp(`var t = $("stPop").innerText; !!$("stPop").querySelector(".sn-prev .sn-fsb") && /Ort anheften[\\s\\S]*Cabo da Roca/.test(t) && /Unterschrift/.test(t) && /Personen markieren/.test(t) && /Sichtbar für[\\s\\S]*Freunde/.test(t) && !/Text aufs Bild/.test(t)`), "Foto groß: Zeilen falsch");
+  ok(await rp(`var b = $("stPop").querySelector(".sn-go").getBoundingClientRect(); b.width >= innerWidth - 40 && b.bottom > innerHeight - 60`), "Teilen nicht unten über die volle Breite");
+  await page.tap("#stPop [data-act=sttxopen]"); await page.waitForTimeout(80);
+  await page.fill("#stTx", "Sonne nach dem Nebel"); await page.waitForTimeout(60);
+  ok(await rp(`var p = $("stPop").querySelector(".sn-pc .sn-pl").getBoundingClientRect(), x = $("stPop").querySelector(".sn-pc .st-ptx").getBoundingClientRect(); x.top >= p.bottom - 1 && x.left - p.left < 4 && $("stTxV").textContent==="Sonne nach dem Nebel"`), "Unterschrift nicht unten links unter dem Ort");
+  await shot("story-neu-foto-gross");
+  // 4 · Vollbild: Textfeld, Stil, Farbe, Sticker, Gesten, Löschen, Pipette
+  await page.tap("#stPop .sn-prev"); await page.waitForTimeout(400);
+  ok(await rp(`var r = $("stFs").getBoundingClientRect(); !$("stFs").hidden && r.width===innerWidth && r.height===innerHeight && /Sonne nach dem Nebel/.test($("stFs").querySelector(".sf-pc").textContent)`), "Vollbild öffnet nicht");
+  await page.tap("#stFs [data-act=sfadd]"); await page.waitForTimeout(150);
+  ok(await rp(`document.activeElement===$("sfTa")`), "Textfeld bekommt keinen Fokus");
+  await page.keyboard.type("Wie im Märchen"); await page.waitForTimeout(50);
+  await page.tap("#stFs [data-act=sfst][data-v='1']"); await page.waitForTimeout(50);
+  ok(await rp(`document.activeElement===$("sfTa") && STED.ed.items[0].st===1 && $("stFs").querySelector(".sf-edbox").classList.contains("sfs1")`), "Stil wechseln schließt das Textfeld");
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForTimeout(150);
+  ok(await rp(`STED.fs && STED.ed.items.length===1 && STED.ed.items[0].tx==="Wie im Märchen" && !!$("stFs").querySelector(".sf-it.sel") && !!$("stFs").querySelector(".sf-bars") && !!$("stFs").querySelector(".sf-hint")`), "Text nicht übernommen");
+  await page.tap("#stFs [data-act=sfcol][data-v='#4F74B3']"); await page.waitForTimeout(80);
+  ok(await rp(`STED.ed.items[0].col==="#4F74B3"`), "Farbe nicht gesetzt");
+  // zwei Finger: vergrößern
+  const cdp = await page.context().newCDPSession(page);
+  const it = await rp(`var r = $("stFs").querySelector(".sf-it").getBoundingClientRect(); JSON.stringify({x:r.left + r.width/2, y:r.top + r.height/2})`).then(JSON.parse);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:it.x - 20, y:it.y, id:1}, {x:it.x + 20, y:it.y, id:2}]});
+  for(let i = 1; i <= 6; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:it.x - 20 - i*8, y:it.y - i*3, id:1}, {x:it.x + 20 + i*8, y:it.y + i*3, id:2}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(100);
+  ok(await rp(`STED.ed.items[0].s > 1.6 && Math.abs(STED.ed.items[0].r) > .05`), "Zwei Finger vergrößern/drehen nicht: "+await rp(`JSON.stringify(STED.ed.items[0])`));
+  // Sticker hinzufügen, auf den Papierkorb ziehen
+  await page.tap("#stFs [data-act=sfstk]"); await page.waitForTimeout(100);
+  ok(await rp(`var t = $("stFs").querySelector(".sf-stkp").textContent; /Cabo da Roca/.test(t) && /Tag 2/.test(t)`), "Sticker Ort/Tag fehlen");
+  await page.tap("#stFs .sf-stkp [data-v='0']"); await page.waitForTimeout(100);
+  ok(await rp(`STED.ed.items.length===2 && STED.ed.items[1].k==="s"`), "Sticker nicht eingefügt");
+  const sk = await rp(`var r = $("stFs").querySelector(".sf-stk").getBoundingClientRect(); JSON.stringify({x:r.left + r.width/2, y:r.top + r.height/2})`).then(JSON.parse);
+  await page.mouse.move(sk.x, sk.y); await page.mouse.down();
+  const vh = await rp(`innerHeight`);
+  for(let i = 1; i <= 8; i++){ await page.mouse.move(sk.x + (195 - sk.x)*i/8, sk.y + (vh - 50 - sk.y)*i/8); await page.waitForTimeout(16); }
+  ok(await rp(`$("stFs").classList.contains("dragging") && $("stFs").classList.contains("over")`), "Papierkorb erscheint beim Ziehen nicht");
+  await shot("story-neu-papierkorb");
+  await page.mouse.up(); await page.waitForTimeout(100);
+  ok(await rp(`STED.ed.items.length===1 && !$("stFs").classList.contains("dragging")`), "Ziehen auf den Papierkorb löscht nicht");
+  // Pipette: Text wählen, Farbe aus dem Foto (oben rot)
+  await page.mouse.click(it.x, it.y); await page.waitForTimeout(80);
+  await page.tap("#stFs [data-act=sfpip]"); await page.waitForTimeout(80);
+  await page.mouse.click(80, 260); await page.waitForTimeout(100);
+  ok(await rp(`/^#F[A-F0-9]0[0-9]0[0-9]$/.test(STED.ed.items[0].col)`), "Pipette übernimmt die Farbe nicht: "+await rp(`STED.ed.items[0].col`));
+  await shot("story-neu-vollbild");
+  // Fertig: Bild 1080 × 1920, Vorschau zeigt es, Teilen lädt es hoch
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForFunction(() => window.__rp(`!!(STED && !STED.fs && STED.out)`), null, {timeout:4000});
+  ok(await rp(`new Promise(function(res){ var i = new Image(); i.onload = function(){ res(i.naturalWidth===1080 && i.naturalHeight===1920 && $("stFs").hidden && $("stPop").querySelector(".sn-prev img").src===STED.out); }; i.src = STED.out; })`), "Zusammengerechnetes Bild falsch");
+  await page.tap("#stPop [data-act=stpost]"); await page.waitForTimeout(700);
+  ok(await rp(`$("stPop").hidden && ST.own.length===1 && ST.own[0].tx==="Sonne nach dem Nebel" && ST.own[0].pl.n==="Cabo da Roca" && __sets.some(function(x){ return x[1] && typeof x[1].d==="string" && x[1].d.indexOf("data:image/jpeg")===0; })`), "Story mit Bearbeitung nicht geteilt");
+  // × im Vollbild verwirft nur die Änderungen dieser Sitzung
+  await rp(`stNew(); STED.img = PHC[__ph.A]; STED.ed = {items:[{k:"t", tx:"A", st:0, al:"c", col:"#FFFFFF", x:.5, y:.4, s:1, r:0}]}; stRender(); sfOpen(); STED.ed.items.push({k:"t", tx:"B", x:.5, y:.5, s:1, r:0}); true`);
+  await page.tap("#stFs [data-act=sfx]"); await page.waitForTimeout(80);
+  ok(await rp(`!STED.fs && STED.ed.items.length===1 && $("stFs").hidden`), "× verwirft nicht");
+  await rp(`stEdClose(true); true`);
+});
 await test("Chat-Info: Profilbild antippen öffnet es groß statt des Profils, Schließen führt zur Chat-Info zurück", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
@@ -12366,6 +12535,13 @@ await test("Chat-Fotoansicht wie WhatsApp (18.12.2026): alle Chat-Fotos, Leisten
   await rp(`chAlSend(""); true`); await page.waitForTimeout(150);
   ok(await rp(`var s = __sent[__sent.length-1]; s.al[0].la===52.52001 && s.al[0].lo===13.40495 && !s.place && __sent.length===2`), "Ort am Foto nicht mitgeschickt: "+await rp(`JSON.stringify(__sent.map(function(s){ return s.al; }))`));
   await rp(`chDraft = {al:[{d:"${TH}", th:"${TH}", w:10, h:10}]}; renderChDraft(); var k = !$("chAlOrt"); chDraft = null; renderChDraft(); k`).then(v => ok(v, "Ort-Knopf ohne Ortsdaten sichtbar"));
+  // Löschen (19.12.2026): gleiche Rückfrage wie im Chat, als Bereich von unten über der Fotoansicht; fremdes Foto nur „Für mich löschen“
+  await page.tap('#chMsgs .ch-msg[data-mid="m1"] .ch-alc >> nth=0'); await page.waitForTimeout(350);
+  await page.tap("#chPhView [data-fv=weg]"); await page.waitForTimeout(400);
+  const D = JSON.parse(await rp(`var c = $("catPop"), k = c.querySelector(".chdl-card"); JSON.stringify({open:!c.hidden && !!k, z:+getComputedStyle(c).zIndex, t:k && k.querySelector("h4").textContent, rows:k ? [].map.call(k.querySelectorAll(".chdl-row"), function(b){ return b.textContent; }).join("|") : ""})`));
+  ok(D.open && D.z > 96 && D.t==="Nachricht löschen?" && D.rows==="Für mich löschen", "Löschen in der Fotoansicht ohne neue Rückfrage: "+JSON.stringify(D));
+  await page.tap("#catPop [data-act=chdlme]"); await page.waitForTimeout(350);
+  ok(await rp(`$("chPhView").hidden && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"]')`), "Löschen in der Fotoansicht blendet nicht aus oder Ansicht bleibt offen");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Chat: Abstimmung – Plus-Menü, Frage und nummerierte Antworten getrennt (Orte erkannt), abstimmen, Ergebnis, Einplanen nur von Hand, beenden", async () => {
