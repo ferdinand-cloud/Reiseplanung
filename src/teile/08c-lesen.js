@@ -58,6 +58,13 @@ var RDH = {}, RDH_NO = false, RDH_MAX = 50, DLH_MAX = 20;
 function rdZeiten(alt, at, max){ var o = {}; (Array.isArray(alt) ? alt : []).forEach(function(x){ if(x > 0) o[x] = 1; }); if(at > 0) o[at] = 1;
   return Object.keys(o).map(Number).sort(function(a, b){ return a - b; }).slice(-max); }
 function rdZeit(at, L){ var r = 0; (Array.isArray(L) ? L : []).forEach(function(x){ if(x >= at && (!r || x < r)) r = x; }); return r; }
+/* Lesezeit einer Nachricht für Person u: genau, wenn ein Eintrag in h dazu passt. Fehlt er (vor dem 19.12.2026 gelesen oder alte App-Version beim
+   Gegenüber), die späteste mögliche Zeit: die nächste eigene Nachricht dieser Person danach (wer antwortet, hat gelesen) bzw. ihre Lesestelle r.
+   Immer der früheste dieser Zeitpunkte ab der Sendezeit – so bekommt eine alte Nachricht nie die Zeit eines viel späteren Lesens (Ferdinand 19.12.2026:
+   neben den Haken steht immer eine Uhrzeit). */
+function rdLesezeit(at, u, h, r){ var t = rdZeit(at, h), k = function(x){ if(x >= at && (!t || x < t)) t = x; };
+  for(var i = 0; i < chMsgs.length; i++){ var m = chMsgs[i]; if(m && m.from===u && !m.sys && (m.at || 0) > at){ k(m.at); break; } }
+  if(r > 0) k(r); return t; }
 function rdShare(cid, at, neu){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
   var ref = fbDb.collection("chats").doc(cid).collection("rd").doc(me), nurR = function(){ rdTry(function(){ return ref.set({r:at}); }); };
   if(RDH_NO || typeof ref.get!=="function"){ nurR(); return; }
@@ -111,13 +118,14 @@ function rdState(m){
 }
 function rdSig(){ var c = CH.byId[chOpen] || {}; return JSON.stringify(c.dl || {})+JSON.stringify(RDO.cid===chOpen ? RDO.r : {})+rdOn(); }
 /* Lesemarke im Zweier-Chat (Wischen nach links, Ferdinand 19.12.2026): eigene Nachricht gelesen = s 3 (zwei blaue Haken) + Lesezeit des Gegenübers,
-   nur zugestellt = s 2 (zwei graue) + Zustellzeit, sonst nichts; fremde Nachricht = eigene Lesezeit ohne Haken. t = 0: Zeit nicht bekannt. */
+   nur zugestellt = s 2 (zwei graue) + Zustellzeit, sonst nichts; fremde Nachricht = eigene Lesezeit ohne Haken. t = 0: Zeit nicht bekannt
+   (nur noch bei „zugestellt“ ohne Zustellzeit; gelesen hat über rdLesezeit immer eine Zeit). */
 function rdMark(m){
   var me = acct.user && acct.user.uid, c = CH.byId[chOpen]; if(!c || !m || !me || m.sys || c.grp) return {s:0, t:0}; var at = m.at || 0;
-  if(m.from!==me) return {s:0, t:rdZeit(at, RDH[chOpen])};
+  if(m.from!==me) return {s:0, t:rdLesezeit(at, me, RDH[chOpen], 0)};
   var u = (c.members || []).filter(function(x){ return x!==me; })[0]; if(!u) return {s:0, t:0};
   var on = rdOn() && RDO.cid===chOpen, r = on ? (RDO.r[u] || 0) : 0;
-  if(r >= at) return {s:3, t:rdZeit(at, RDO.h[u])};
+  if(r >= at) return {s:3, t:rdLesezeit(at, u, RDO.h[u], r)};
   if(((c.dl || {})[u] || 0) >= at) return {s:2, t:rdZeit(at, (c.dlh || {})[u])};
   return {s:0, t:0};
 }
@@ -157,7 +165,7 @@ function rdInfoHTML(id){
   return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button><b class=\"chi-tt\">Nachrichteninfo</b><span class=\"chi-sp\"></span></div>"+
     "<div class=\"rdi-stage\"><span class=\"rdi-day\">"+esc(new Date(at).toLocaleDateString("de-DE", {weekday:"short", day:"numeric", month:"long"}))+"</span>"+
       "<div class=\"rdi-msg"+(m.from===me ? " me" : "")+"\">"+esc(txt.length > 160 ? txt.slice(0, 160)+"…" : txt)+"<small>"+esc(rdUhr(at))+(m.from===me ? rdTickHTML(m) : "")+"</small></div></div>"+
-    sec("Gelesen von", "<i class=\"ch-rd s3\">"+RDTICK2+"</i>", ord(gel, function(u){ return rdZeit(at, rh[u]); }))+
+    sec("Gelesen von", "<i class=\"ch-rd s3\">"+RDTICK2+"</i>", ord(gel, function(u){ return rdLesezeit(at, u, rh[u], rd[u] || 0); }))+
     sec("Zugestellt an", "<i class=\"ch-rd s2\">"+RDTICK2+"</i>", ord(zu, function(u){ return rdZeit(at, dlh[u]); }))+
     sec("Noch nicht zugestellt", "<i class=\"ch-rd s1\">"+RDTICK1+"</i>", ord(aus, function(){ return 0; }))+
     "<p class=\"rdi-note\">"+esc(note)+"</p>";
