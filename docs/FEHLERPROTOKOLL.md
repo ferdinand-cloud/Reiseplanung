@@ -1591,3 +1591,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: `TagesplanSeite` hat `.ohneLeiste()` (= `.toolbar(.hidden, for: .tabBar)`, gedacht für die Seite aus Planer/Reiseseite). Im Bereich über der Karte liegt dieselbe Seite in einem Blatt; SwiftUI reicht die Ausblendung aus dem Blatt an die Leiste darunter weiter und gibt sie erst nach dem Ende des Schließens frei (wie beim Chat-Zurück). Nicht durch afe0ff3 entstanden.
 - Lösung (iphone/leiste-kartenmenue): `ohneLeiste()` als Modifier, der in Bereichen von unten nichts tut (`.bereich()` setzt die Umgebung `imBlatt`) – gilt damit für alle Seiten, die in einem Blatt liegen.
 - Test: XCUITest `KarteAblaufTests.testLeisteNachKartenBereichSofortDa` (Leiste steht bei offenem Bereich an ihrer Stelle, nach dem Wegwischen sofort bedienbar).
+
+## 19.12.2026 – iPhone-App: gehaltener Stopp der Tagesleiste schwebt höher als seine Zeile
+- Symptom (Ferdinand, IMG_3530/3531): Beim Gedrückthalten von „El Pollo Loco“ (Stopp 4) erscheint die Karte auf Höhe von Stopp 3, darunter klafft eine Lücke über „8 min“, der eigene Platz steht blass daneben.
+- Ursache: übernommen aus dem Web: Karte 52 pt über dem Finger (KVLIFT, für das Hineinziehen von der Karte gedacht, damit der Finger den Ort nicht verdeckt) und zusätzlich 46 pt Lücke ab der Einfügestelle – samt der Etappe davor –, während der eigene Platz blass stehen blieb.
+- Lösung (iphone/tagesleiste): Beim Anheben den Abstand Finger → Zeilenoberkante merken; die Karte liegt Mitte auf Zeilenmitte und folgt dem Finger. Der eigene Platz (Zeile + Etappe davor) wird leer, die anderen rücken um genau dessen Höhe hoch bzw. runter wie in iOS-Listen. Lücke nach Kartenmitte (Kern `TagesleisteZiehen.luecke`), beim Anheben = eigene Stelle, nichts bewegt sich.
+- Test: `KarteAblaufTests.testTagesleisteScrollenUndVerschieben` (Halten ohne Bewegung ändert nichts, Ziehen über die Mitte des ersten Stopps).
