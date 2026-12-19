@@ -423,6 +423,18 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertEqual(knopf.frame.midX, app.frame.midX, accuracy: 3, "„Nach unten“ steht nicht in der Mitte")
         XCTAssertLessThan(knopf.frame.maxY, eingabe.frame.minY, "„Nach unten“ liegt auf der Eingabe")
         knopf.tap()
+        // Zucken mitmessen (Mac-Prüfung 19.12.2026: sprang nach dem Ankommen zwei- bis dreimal 70–100 pt zurück und scrollte neu):
+        // beim Weg nach unten wandert eine Nachricht nur nach oben – nie wieder deutlich nach unten
+        let marke = app.staticTexts["Ludwig 28: Tipp Nummer 28 für New York"].firstMatch
+        var zuletzt: CGFloat?
+        for _ in 0..<22 {
+            if marke.exists {
+                let y = marke.frame.minY
+                if let z = zuletzt { XCTAssertLessThanOrEqual(y, z + 20, "Verlauf springt nach „Nach unten“ zurück (\(z) → \(y))") }
+                zuletzt = y
+            }
+            usleep(60_000)
+        }
         // auf den Zustand warten statt fest 2 s: nach schnellem Wischen rollt der Verlauf im Simulator noch nach,
         // die App setzt dann wiederholt ans Ende, bis er dort steht
         let weg = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: knopf)

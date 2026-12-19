@@ -508,29 +508,28 @@ struct GespraechAnsicht: View {
     }
 
     /// Ans Ende, schnell und weich (Ferdinand 19.12.2026 abends: „springt, statt schnell zu scrollen, und ist unten 5 s unruhig“).
-    /// Ablauf: rollt der Verlauf noch, erst an Ort und Stelle anhalten (ohne Animation auf die eigene Stelle setzen – ein
-    /// animiertes scrollTo verliert sonst gegen den Schwung), dann EINMAL weich ans Ende. Danach nur noch nachsetzen, wenn
-    /// der Verlauf wirklich nicht am Ende steht (LazyVStack schätzt Höhen; höchstens vier Anläufe).
-    /// Nie abwechselnd „letzte Nachricht“ und „Ende“ ansteuern: die beiden Ziele liegen ein paar Punkte auseinander, das
-    /// Hin und Her war die Unruhe (FALLEN 9). Fasst der Finger den Verlauf an, bricht onScrollPhaseChange die Aufgabe ab.
+    /// Ablauf (am Mac im Simulator ausgemessen, 19.12.2026):
+    /// 1. Rollt der Verlauf noch, an Ort und Stelle anhalten (ohne Animation auf die eigene Stelle setzen) und 150 ms warten –
+    ///    mit 40 ms sprang das folgende scrollTo noch. Nur einmal anhalten: ein zweites Anhalten gab einen Hüpfer.
+    /// 2. EINMAL weich ans Ende. Jedes weitere animierte `scrollTo(edge: .bottom)` springt erst 70–100 pt zurück und scrollt neu.
+    /// 3. Nach 450 ms höchstens einmal OHNE Animation nachsetzen (LazyVStack schätzt Höhen); am Ende ist das unsichtbar.
+    /// Das Ende nicht an `untenRest` festmachen: der Wert ist ganz unten nicht 0 (gemessen 198), taugt nur als Schwelle für den Knopf.
+    /// Fasst der Finger den Verlauf an, bricht onScrollPhaseChange die Aufgabe ab.
     private func ganzNachUnten() {
         untenAufgabe?.cancel()
         untenAufgabe = Task { @MainActor in
-            for _ in 0..<4 {
-                if rollPhase.wert == .tracking || rollPhase.wert == .interacting { return }
-                if rollPhase.wert != .idle {
-                    var t = Transaction()
-                    t.disablesAnimations = true
-                    withTransaction(t) { position.scrollTo(y: untenRest.y) }
-                    try? await Task.sleep(for: .milliseconds(40))
-                    if Task.isCancelled { return }
-                }
-                withAnimation(.smooth(duration: 0.32)) { position.scrollTo(edge: .bottom) }
-                try? await Task.sleep(for: .milliseconds(450))
+            if rollPhase.wert == .tracking || rollPhase.wert == .interacting { return }
+            var ohne = Transaction()
+            ohne.disablesAnimations = true
+            if rollPhase.wert != .idle {
+                withTransaction(ohne) { position.scrollTo(y: untenRest.y) }
+                try? await Task.sleep(for: .milliseconds(150))
                 if Task.isCancelled { return }
-                // angekommen (kleine Abweichung zählt als Ende – sonst gäbe es Nachsetzen ohne sichtbaren Grund)
-                if untenRest.wert <= 24 { return }
             }
+            withAnimation(.smooth(duration: 0.32)) { position.scrollTo(edge: .bottom) }
+            try? await Task.sleep(for: .milliseconds(450))
+            if Task.isCancelled { return }
+            withTransaction(ohne) { position.scrollTo(edge: .bottom) }
         }
     }
 
