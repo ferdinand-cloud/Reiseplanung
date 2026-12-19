@@ -1,4 +1,5 @@
 rules_version = '2';
+// Stand (5) 19.12.2026: NEU (5) Belegfotos der Abrechnung trips/{reise}/belege/{datei} – lesen, hochladen, löschen nur Mitreisende (keine Beobachter), JPEG < 2 MB, metadata.by = eigene uid, Überschreiben verboten.
 // Stand (4) 13.12.2026: NEU (4) restliche Bilder aus Firestore: Chat-Fotos chats/{chatId}/img/{id}, Sprachnachrichten chats/{chatId}/vo/{id},
 // Stories stories/{owner}/{sid} (Sichtbarkeit aus den Metadaten der Datei), Empfehlungen recs/{owner}/{name} (Freunde) und pub/{owner}/{name} (alle Angemeldeten),
 // Profilbilder profiles/{uid}/{name} (alle Angemeldeten außer Blockierte).
@@ -32,6 +33,19 @@ service firebase.storage {
     // (2) Dokumente im Chat (Ferdinand 10.12.2026: nur PDF bis 10 MB). Lesen: Mitglieder des Chats (Zweierchat = beide in der Kennung,
     // Gruppe/Reisechat „g…“ = members im Chat-Dokument, 1 Firestore-Lesung). Hochladen: Mitglied, PDF, < 10 MB, metadata.by = eigene uid.
     // Ändern verboten, Löschen nur die eigene Datei.
+    // (5) Belegfotos der Abrechnung (19.12.2026): nur Mitreisende (1 Firestore-Lesung: Reise)
+    match /trips/{tripId}/belege/{fileId} {
+      function signedIn() { return request.auth != null; }
+      function trip()     { return firestore.get(/databases/(default)/documents/trips/$(tripId)).data; }
+      function editor()   { return signedIn() && request.auth.uid in trip().members && !(request.auth.uid in trip().get('viewers', [])); }
+      allow get: if editor();
+      allow list: if false;
+      allow create: if editor() && resource == null && fileId.matches('[A-Za-z0-9_-]{1,80}')
+                    && request.resource.contentType == 'image/jpeg' && request.resource.size > 0
+                    && request.resource.size < 2 * 1024 * 1024 && request.resource.metadata.by == request.auth.uid;
+      allow update: if false;
+      allow delete: if editor();
+    }
     match /chats/{chatId}/docs/{docId} {
       function signedIn() { return request.auth != null; }
       function isGrp()    { return chatId.matches('^g[a-z0-9]+$'); }
