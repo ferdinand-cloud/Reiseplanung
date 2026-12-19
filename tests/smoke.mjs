@@ -2278,14 +2278,14 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   await tEnd(); await page.waitForTimeout(500);
   // Nach links wischen im Zweier-Chat (Ferdinand 19.12.2026): Lesemarken statt Sendezeit – gelesen = zwei blaue Haken + Lesezeit,
   // eigene Zeilen fahren mit dem Finger nach links, Loslassen federt zurück und räumt auf; kein Antworten, kein Zurück
-  await rp(`PROF = Object.assign({}, PROF || {}, {pv:{}}); window.__lz = Date.now() - 5000; RDO = {cid:chOpen, r:{u1:Date.now()}, h:{u1:[__lz]}, un:[], ms:"u1,u_me"}; RDH[chOpen] = [__lz + 1000]; true`);
+  await rp(`PROF = Object.assign({}, PROF || {}, {pv:{}}); window.__lz = chMsgById("m27").at + 20000; window.__lf = chMsgById("m28").at + 20000; RDO = {cid:chOpen, r:{u1:Date.now()}, h:{u1:[__lz]}, un:[], ms:"u1,u_me"}; RDH[chOpen] = [__lf]; true`);   // Lesezeiten kurz nach dem Senden (die Antwort m28 kommt erst danach)
   await page.evaluate(() => { const bx = document.getElementById("chMsgs"); bx.scrollTop = bx.scrollHeight; }); await page.waitForTimeout(200);
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 30, 50, 76, 96, 125]) await tMove(x - d, b.y + 1);
   const lz = await page.evaluate(() => { const bx = document.getElementById("chMsgs"), m = bx.querySelector('.ch-msg[data-mid="m27"]'), k = m.querySelector(":scope > .ch-lz"), f = bx.querySelector('.ch-msg[data-mid="m28"]'), fk = f.querySelector(":scope > .ch-lz"), kr = k && k.getBoundingClientRect(), fr = fk && fk.getBoundingClientRect(), br = m.querySelector(".ch-bub").getBoundingClientRect();
     return {on:bx.classList.contains("lz"), tick:!!k && !!k.querySelector(".ch-rd.s3"), txt:k ? k.textContent : "", r:kr ? Math.round(kr.right) : 0, l:kr ? Math.round(kr.left) : 0, bub:Math.round(br.right), w:innerWidth, op:k ? +getComputedStyle(k).opacity : 0, ftick:!!fk && !!fk.querySelector(".ch-rd"), ftxt:fk ? fk.textContent : "", fr:fr ? Math.round(fr.right) : 0, col:k ? getComputedStyle(k).color : ""}; });
   ok(lz.on && lz.tick && lz.txt===await rp(`rdUhr(__lz)`) && lz.op > 0.95 && lz.r <= lz.w && lz.l >= lz.bub - 2, "Lesemarke an eigener Nachricht fehlt, verdeckt oder außerhalb: "+JSON.stringify(lz));
-  ok(!lz.ftick && lz.ftxt===await rp(`rdUhr(__lz + 1000)`) && lz.fr <= lz.w && lz.fr > lz.w - 90, "Fremde Nachricht zeigt nicht die eigene Lesezeit ohne Haken: "+JSON.stringify(lz));
+  ok(!lz.ftick && lz.ftxt===await rp(`rdUhr(__lf)`) && lz.fr <= lz.w && lz.fr > lz.w - 90, "Fremde Nachricht zeigt nicht die eigene Lesezeit ohne Haken: "+JSON.stringify(lz));
   ok(lz.col===await rp(`getComputedStyle(document.querySelector("#chMsgs .ch-rd.s3")).color`), "Lesezeit nicht in Blau: "+JSON.stringify(lz));
   await shot("chat-lesezeit-wischen");
   await tEnd(); await page.waitForTimeout(500);
