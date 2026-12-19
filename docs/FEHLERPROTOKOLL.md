@@ -14,6 +14,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 **Commit/Version:** Zweig `iphone/chat-tippen`, siehe Git.
 **Test:** `ChatEntwurfTests` (YovamoTests): Tippen sichert auf dem Gerät, `entwuerfe` bleibt unverändert bis zum Verlassen.
 
+## 19.12.2026 · Chat: Tipp auf die fixierte Nachricht wirkt erst, wenn der Verlauf nicht mehr scrollt
+
+**Meldung:** Ferdinand 19.12. 22:56: „beim Draufklicken erst zur Nachricht kommen, wenn der Chat nicht mehr am Scrollen ist“ (iPhone-App). Dazu Wunsch: fixierte Nachricht im Verlauf dezent mit Stecknadel markieren (iPhone und Web).
+**Ursache:** iPhone: Die Leiste „Fixiert“ rief `withAnimation { position.scrollTo(id:) }` direkt auf. SwiftUI bevorzugt die laufende Bewegung vor programmatischem Scrollen und verwirft `scrollTo` still, solange der Verlauf rollt (Apple DTS im Entwicklerforum, Thread 838588: „execute scrollTo in onScrollPhaseChange once the phase becomes .idle“) – derselbe Grund wie beim Knopf „Nach unten“ (behoben mit `stopScrollingAndZooming`). Web: `chReJump` setzte `scrollTo({behavior:"smooth"})` ohne den Schwung anzuhalten; iOS-Safari verwirft gesetzte Stellen während des Schwungs (WebKit-Bug 187449, schon in 08h für „Nach unten“ gelöst, hier nicht übernommen). Markierung: Das Feld `fixiert` kam zwar in `NachrichtZeile` an, wurde aber nirgends gezeichnet; im Web gab es keine Markierung.
+**Lösung:** iPhone `zeigeNachricht(id)`: Schwung über die UIScrollView anhalten (`RollFinder`, `stopScrollingAndZooming()`, nur wenn kein Finger liegt = `isTracking`), höchstens 0,3 s auf `.idle` warten, dann mittig `scrollTo(id:)`, nach 420 ms einmal nachsetzen (geschätzte Höhen im LazyVStack). Web `chReJump`: overflow kurz aus (Schwung weg), im nächsten Bild hingleiten – wirkt auch für Zitate und Suchtreffer. Stecknadel: feine `pin` vor der Uhrzeit (iPhone Umgebung `nachrichtFixiert`, `ChatFixiertMarke.swift`; Web `chPinMk`, `.ch-btpin`).
+**Commit/Version:** Web v1171, iPhone Zweig `iphone/chat-fixiert`, siehe Git.
+**Test:** `ChatAblaufTests.testFixierteNachrichtSofortAuchBeimRollen` (schnell wischen, sofort tippen, Nachricht mittig; Wert „Fixiert“), Web „Chat: Nachricht gedrückt halten …“ (Stecknadel nur an der fixierten, weg nach Lösen; Nachricht nach Tipp im Bild).
+
 ## 19.12.2026 · iPhone-App: Chat friert nach „Für mich löschen“ oder Stern ein
 
 **Meldung:** Mac-Prüfer 19.12. ~21:45 (Oberflächentest `testLoeschenMitAuswahl`, jedes Mal): Nach „Für mich löschen“ reagiert die App nicht mehr; ein Stern an einer Nachricht löst es ebenfalls aus.
