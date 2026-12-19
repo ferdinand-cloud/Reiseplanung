@@ -96,13 +96,14 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Knopf „Neue Reise“ im Reise-Menü zurückhaltender](zu-testen/2026-12-19-neue-reise-knopf.md) – Reise-Menü: „Neue Reise“ ist ein heller, flacherer Knopf statt blau · Web v1155, iPhone nach Prüflauf (Zweig iphone/tage-menue)
 - [Symbole im Tage-Menü verbessern](zu-testen/2026-12-19-tage-menue-symbole.md) – Tage-Menü der Karte: „Teilen“ mit Apple-Teilen-Symbol, „Alle Tage“ mit vier Tageskreisen; Reise-Menü der iPhone-App: „Erlebt“ mit Listen-Symbol · Web v1154, iPhone nach Prüflauf (Zweig iphone/tage-menue)
 
-## In Arbeit (5)
+## In Arbeit (6)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
 - [Kosten mit Mitreisenden abrechnen](in-arbeit/2026-12-19-abrechnung-mitreisende.md) – entschieden: 2026-12-19 – Entwurf A, alle sehen alles, Ersteller+Admins ändern, Belege optional, fester Kurs je Reise, Abhaken+PayPal-Link, Abschluss wenn bezahlt, Tag/Ort nur in Abrechnung, Gäste mit Namen (Projektdateien abrechnung/konzept.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFYJzVvhs98H92Se2TPpytas))
 - [Codequalität und Leistung analysieren](in-arbeit/2026-12-19-code-analyse.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
+- [Menüs von unten wieder flüssig ziehen](in-arbeit/2026-12-19-menues-ziehen-hakelig.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFERUrfYvV8uXad5g9yNV9wV))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
 
