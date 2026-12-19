@@ -745,4 +745,15 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.buttons["Antworten abbrechen"].waitForExistence(timeout: 5), "Antwort-Leiste erscheint nicht im Chat")
         bild("fotoansicht-6-antworten")
     }
+
+    /// „+“ öffnet „Neuer Chat“ als Bereich von unten (Ferdinand 19.12.2026, wie WhatsApp): Titel, × rechts, „Neue Gruppe“, × schließt
+    @MainActor func testNeuerChatVonUnten() {
+        starten()
+        app.navigationBars["Chats"].buttons["Neuer Chat"].tap()
+        XCTAssertTrue(app.navigationBars["Neuer Chat"].waitForExistence(timeout: 4), "„Neuer Chat“ öffnet nicht als Bereich")
+        XCTAssertTrue(app.buttons["Neue Gruppe"].waitForExistence(timeout: 4), "„Neue Gruppe“ fehlt")
+        sleep(1); bild("neuer-chat-1-von-unten")
+        app.navigationBars["Neuer Chat"].buttons["Schließen"].tap()
+        XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 4), "× schließt „Neuer Chat“ nicht")
+    }
 }
