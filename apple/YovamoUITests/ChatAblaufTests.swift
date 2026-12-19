@@ -410,6 +410,62 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(eingabe.exists, "Chat ist nach der Nachrichteninfo nicht mehr offen")
     }
 
+    /// Löschen wie IMG_3528/3529 (Ferdinand 19.12.2026): Halten › Löschen startet die Auswahl ohne Einfliegen (Nachricht bleibt
+    /// auf ihrer Höhe), oben ×, unten „N ausgewählt“; Antippen wählt/abwählt; Papierkorb öffnet „Nachricht löschen?“ von unten
+    /// mit „Für alle“ (eigene) und „Für mich“; × im Bereich lässt die Auswahl stehen; „Für mich löschen“ blendet aus und beendet sie.
+    @MainActor func testLoeschenMitAuswahl() throws {
+        starten()
+        oeffne("anna")
+        let text = "Samstag passt perfekt"
+        let m = app.staticTexts[text].firstMatch
+        XCTAssertTrue(m.waitForExistence(timeout: 3))
+        if !m.isHittable { if m.frame.minY < app.frame.midY { app.swipeDown(velocity: .slow) } else { app.swipeUp() }; sleep(1) }
+        sleep(1)
+        let vorher = m.frame
+        m.press(forDuration: 1.0)
+        sleep(1)
+        let loeschen = app.buttons["Löschen"].firstMatch
+        guard loeschen.waitForExistence(timeout: 3), loeschen.isHittable else { throw XCTSkip("Halten-Menü zeigt „Löschen“ im Simulator nicht antippbar") }
+        loeschen.tap()
+        let ende = app.buttons["chat-auswahl-ende"].firstMatch
+        XCTAssertTrue(ende.waitForExistence(timeout: 4), "Auswahl startet nicht (× oben fehlt)")
+        sleep(1); bild("loeschen-1-auswahl")
+        XCTAssertEqual(app.staticTexts[text].firstMatch.frame.minY, vorher.minY, accuracy: 3, "Nachricht fliegt beim Start der Auswahl ein")
+        let zahl = app.staticTexts["chat-auswahl-zahl"].firstMatch
+        XCTAssertTrue(zahl.waitForExistence(timeout: 2), "Leiste „N ausgewählt“ fehlt")
+        XCTAssertEqual(zahl.label, "1 ausgewählt")
+        // im Halten-Menü ausgewählte Nachricht ist schon gewählt; eine zweite an- und wieder abwählen
+        let zweite = app.staticTexts["Wie schön!"].firstMatch
+        if zweite.exists && zweite.isHittable {
+            zweite.tap(); sleep(1)
+            XCTAssertEqual(zahl.label, "2 ausgewählt", "Antippen wählt nicht aus")
+            zweite.tap(); sleep(1)
+            XCTAssertEqual(zahl.label, "1 ausgewählt", "erneutes Antippen wählt nicht ab")
+        }
+        // Rückfrage von unten
+        app.buttons["chat-auswahl-loeschen"].firstMatch.tap()
+        let mich = app.buttons["chat-loeschen-mich"].firstMatch
+        XCTAssertTrue(mich.waitForExistence(timeout: 4), "Rückfrage erscheint nicht")
+        sleep(1); bild("loeschen-2-rueckfrage")
+        XCTAssertTrue(app.staticTexts["Nachricht löschen?"].firstMatch.exists, "Titel „Nachricht löschen?“ fehlt")
+        XCTAssertTrue(app.buttons["chat-loeschen-alle"].firstMatch.exists, "„Für alle löschen“ fehlt bei eigener Nachricht")
+        XCTAssertGreaterThan(mich.frame.minY, app.frame.height * 0.6, "Rückfrage steht nicht unten")
+        // × schließt nur die Rückfrage, Auswahl bleibt
+        app.buttons["chat-loeschen-zu"].firstMatch.tap()
+        sleep(1)
+        XCTAssertFalse(mich.exists, "× schließt die Rückfrage nicht")
+        XCTAssertTrue(ende.exists, "Auswahl endet mit der Rückfrage")
+        XCTAssertEqual(zahl.label, "1 ausgewählt")
+        // Für mich löschen: Nachricht weg, Auswahl beendet, Eingabe wieder da
+        app.buttons["chat-auswahl-loeschen"].firstMatch.tap()
+        XCTAssertTrue(mich.waitForExistence(timeout: 4))
+        mich.tap()
+        sleep(2); bild("loeschen-3-danach")
+        XCTAssertFalse(app.staticTexts[text].firstMatch.exists, "Nachricht ist nach „Für mich löschen“ noch da")
+        XCTAssertFalse(ende.exists, "Auswahl endet nach dem Löschen nicht")
+        XCTAssertTrue(eingabe.isHittable, "Eingabe kommt nach dem Löschen nicht zurück")
+    }
+
     /// „Nach unten“ (19.12.2026, IMG_3510): steht mittig über der Eingabe und bringt den Verlauf wirklich ans Ende
     @MainActor func testNachUntenKnopfMittigUndWirkt() {
         starten()

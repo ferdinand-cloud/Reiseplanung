@@ -91,6 +91,7 @@ struct ChatLoeschenBlatt: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text)
+                        .accessibilityIdentifier("chat-loeschen-zu")
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
