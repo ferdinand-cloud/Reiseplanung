@@ -2313,7 +2313,7 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 
-await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren, Weiterleiten, Für dich löschen", async () => {
+await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren, Weiterleiten, Löschen", async () => {
   await seed();
   await rp(`window.__sent = []; window.__upd = []; window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now() - (30 - i)*60000});
     var qs = function(L){ return {docs:(L || __M).map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
@@ -2347,7 +2347,7 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
       menu:a.querySelector(".cha-menu").textContent, hid:document.querySelector('#chMsgs .ch-msg[data-mid="m28"]').style.visibility, blur:getComputedStyle(a).backdropFilter, bg:getComputedStyle(a).backgroundColor}; });
   ok(L && L.on && L.n===7, "Reaktionsleiste fehlt: "+JSON.stringify(L));
   ok(L.rxB <= L.mT + 12 && L.mnT >= L.mB - 2 && L.mnB <= L.H, "Leiste/Menü nicht über/unter der Nachricht: "+JSON.stringify(L));
-  ok(["Antworten", "Kopieren", "Weiterleiten", "Fixieren", "Sticker hinzufügen", "Melden", "Für dich löschen"].every(w => L.menu.includes(w)), "Menüpunkte fehlen (Melden bei fremder Nachricht, Apple 1.2): "+L.menu);
+  ok(["Antworten", "Kopieren", "Weiterleiten", "Fixieren", "Sticker hinzufügen", "Melden", "Löschen"].every(w => L.menu.includes(w)), "Menüpunkte fehlen (Melden bei fremder Nachricht, Apple 1.2): "+L.menu);
   // Effekte R2-4 (09.12.2026): Rest nur abgedunkelt, keine Unschärfe; die Nachricht hebt sich an
   ok(L.hid==="hidden" && !/blur/.test(L.blur) && /rgba\(0, 0, 0/.test(L.bg), "Original nicht ausgeblendet oder Hintergrund nicht nur abgedunkelt: "+L.blur+" "+L.bg);
   ok(await rp(`FXLOG.indexOf("lift") > -1`), "Nachricht hebt sich beim langen Drücken nicht an");
@@ -2418,17 +2418,90 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   // Sticker: noch nicht verfügbar
   await hold("m27"); await cha("sticker"); await page.waitForTimeout(200);
   ok((await page.locator("#toast").innerText()).includes("noch nicht verfügbar"), "Sticker ohne Hinweis");
-  // Für dich löschen: mit Bestätigung, dann ausgeblendet
+  // Löschen (19.12.2026): Auswahl mit der Nachricht, Papierkorb, Bereich von unten „Für mich löschen“, dann ausgeblendet
   await page.touchscreen.tap(380, 150); await page.waitForTimeout(250);
   await hold("m27"); await cha("del"); await page.waitForTimeout(200);
-  ok(await visible("#cfPop"), "Löschen ohne Bestätigung");
-  await tp("#cfPop .cf-ok"); await page.waitForTimeout(250);
+  ok(await rp(`!$("chAct") && !!CHSEL && CHSEL.ids.m27 && $("catPop").hidden`), "Löschen startet keine Auswahl");
+  await tp("#chSelBar .csb-del"); await page.waitForTimeout(250);
+  ok(await visible("#catPop .chdl-card"), "Löschen ohne Rückfrage");
+  await tp("#catPop [data-act=chdlme]"); await page.waitForTimeout(250);
   ok(await rp(`!document.querySelector('#chMsgs .ch-msg[data-mid="m27"]') && __cfg[__cfg.length-1][1].hide.m27===true && !__upd.some(function(u){ return u[1]["hide.u_me.m27"]; })`), "Für dich löschen blendet nicht aus (privat in chcfg)");
   // Halten mit Bewegung (Scrollen) öffnet nichts
   const b1 = await box("m25"); await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:b1.x, y:b1.y}]});
   for(const d of [10, 25, 40]){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:b1.x, y:b1.y - d}]}); await page.waitForTimeout(20); }
   await page.waitForTimeout(600); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(200);
   ok(!(await rp(`!!$("chAct")`)), "Scrollen öffnet das Menü");
+  await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; FR.friends = []; true`);
+});
+
+await test("Chat: Löschen wie IMG_3528/3529 – Auswahl mit Kreisen, Glasleiste, Rückfrage von unten, Für alle/Für mich, nichts fliegt", async () => {
+  await seed();
+  await rp(`window.__set = []; window.__upd = []; window.__M = []; for(var i = 0; i < 30; i++) __M.push({id:"m"+String(i).padStart(2,"0"), from:i % 3 ? "u1" : "u_me", t:"Nachricht "+i, at:Date.now() - (30 - i)*60000});
+    var qs = function(){ return {docs:__M.map(function(m){ return {id:m.id, data:function(){ return JSON.parse(JSON.stringify(m)); }}; })}; };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(){}, update:function(){}, commit:function(){ return Promise.resolve(); }}; },
+      collection:function(){ return {doc:function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, update:function(o){ __upd.push([cid, o]); return Promise.resolve(); },
+      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(){ return q; }, doc:function(id){ return {update:function(o){ __upd.push([id, o]); return Promise.resolve(); }, set:function(d){ if(n==="c") (window.__cfg = window.__cfg || []).push([id, d]); if(n==="msgs") __set.push([id, d]); return Promise.resolve(); }}; }, get:function(){ return Promise.resolve(qs()); },
+        onSnapshot:function(cb){ if(n!=="msgs" || cid!=="u1_u_me") return function(){}; window.__snap = function(){ cb(qs()); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }}; }};
+    acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; acct.user.uid = "u_me"; FR.friends = [{uid:"u1", name:"Anna"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Nachricht 29", from:"u1", at:__M[29].at}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true; CHPROF.u1 = {name:"Anna"};
+    delete CHMC.u1_u_me; openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===30`), null, {timeout:4000});
+  await page.waitForTimeout(500);
+  const cdp = await page.context().newCDPSession(page);
+  const pos = (id) => page.evaluate(id => { const e = document.querySelector('#chMsgs .ch-msg[data-mid="'+id+'"] .ch-bub'); if(!e) return null; const b = e.getBoundingClientRect(); return {x:(b.left + b.right) / 2, y:(b.top + b.bottom) / 2, top:b.top, left:b.left}; }, id);
+  const tp = async (sel) => { try { await page.tap(sel, {timeout:3000}); } catch(e){ throw new Error("Antippen fehlgeschlagen: "+sel+" – "+e.message.split("\n")[0]); } };
+  // Nachricht weit unten halten: das Menü schiebt sie nach oben – beim Löschen darf sie nicht zurückfliegen
+  const a0 = await pos("m28"), H0 = await rp(`$("chMsgs").clientHeight`);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:a0.x, y:a0.y}]}); await page.waitForTimeout(650); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(400);
+  ok(await rp(`!!$("chAct") && $("chAct").querySelector(".cha-menu").textContent.indexOf("Löschen") > -1`), "Halten-Menü ohne Löschen");
+  await tp('#chAct [data-cha="del"]');
+  // sofort (ohne Wartezeit): Menü weg, Original sichtbar an seinem Platz, keine Kopie mehr unterwegs
+  const S0 = await page.evaluate(() => { const e = document.querySelector('#chMsgs .ch-msg[data-mid="m28"]'); return {act:!!document.getElementById("chAct"), vis:e && e.style.visibility, top:e && e.querySelector(".ch-bub").getBoundingClientRect().top}; });
+  ok(!S0.act && S0.vis==="" && Math.abs(S0.top - a0.top) < 1.5, "Nachricht fliegt beim Löschen oder Menü bleibt: "+JSON.stringify(S0)+" vorher "+a0.top);
+  await page.waitForTimeout(400);
+  const A = await page.evaluate(() => { const cv = document.querySelector("#chView .ch-conv"), bar = document.getElementById("chSelBar"), b = bar.getBoundingClientRect(), comp = document.querySelector("#chView .ch-comp").getBoundingClientRect();
+    const vis = (s) => { const e = document.querySelector(s); if(!e) return false; const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).display!=="none" && getComputedStyle(e).visibility!=="hidden"; };
+    const m = document.querySelector('#chMsgs .ch-msg[data-mid="m28"] .ch-bub').getBoundingClientRect(), ck = document.querySelector('#chMsgs .ch-selr[data-sel="m28"] .ch-sck').getBoundingClientRect();
+    const me = document.querySelector('#chMsgs .ch-selr[data-sel="m27"] .ch-sck').getBoundingClientRect(), mb = document.querySelector('#chMsgs .ch-msg[data-mid="m27"] .ch-bub').getBoundingClientRect();
+    return {sel:cv.classList.contains("sel"), rows:document.querySelectorAll("#chMsgs .ch-selr[data-sel]").length, on:document.querySelectorAll("#chMsgs .ch-selr.on").length, n:bar.textContent.trim(), barH:b.height, barB:b.bottom, compB:comp.bottom, H:innerHeight,
+      back:vis("#chView .ch-head .ch-back"), x:vis("#chView .ch-head .ch-selx"), xR:document.querySelector("#chView .ch-head .ch-selx").getBoundingClientRect().right, W:innerWidth, inp:vis("#chIn"), ckL:ck.left, meL:me.left, ckY:Math.abs((ck.top+ck.bottom)/2 - (m.top+m.bottom)/2), meY:Math.abs((me.top+me.bottom)/2 - (mb.top+mb.bottom)/2), mL:m.left, msgsH:document.getElementById("chMsgs").clientHeight}; });
+  ok(A.sel && A.rows===30 && A.on===1 && A.n==="1 ausgewählt", "Auswahl startet nicht mit der gehaltenen Nachricht: "+JSON.stringify(A));
+  ok(!A.back && A.x && A.xR > A.W - 30 && !A.inp, "Kopf/Eingabe in der Auswahl falsch (× rechts, Zurück und Eingabe weg): "+JSON.stringify(A));
+  ok(A.ckL < 30 && Math.abs(A.meL - A.ckL) < 1 && A.ckY < 3 && A.meY < 3 && A.mL > A.ckL + 26, "Kreise nicht links vor den Nachrichten: "+JSON.stringify(A));
+  ok(A.barH >= 44 && A.barB <= A.H && A.msgsH===H0, "Glasleiste unten fehlt oder Verlauf springt in der Höhe: "+JSON.stringify(A)+" vorher "+H0);
+  await shot("chat-loeschen-auswahl");
+  // Antippen wählt aus/ab, öffnet nichts
+  await tp('#chMsgs .ch-selr[data-sel="m29"]'); await tp('#chMsgs .ch-selr[data-sel="m27"]'); await page.waitForTimeout(150);
+  ok(await rp(`$("chSelBar").textContent.trim()==="3 ausgewählt" && !$("chAct")`), "Antippen wählt nicht aus: "+await rp(`$("chSelBar").textContent`));
+  await tp('#chMsgs .ch-selr[data-sel="m28"]'); await page.waitForTimeout(100);
+  ok(await rp(`$("chSelBar").textContent.trim()==="2 ausgewählt"`), "Erneutes Antippen wählt nicht ab");
+  // Halten in der Auswahl öffnet kein Menü
+  const a1 = await pos("m25"); await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:a1.x, y:a1.y}]}); await page.waitForTimeout(650); await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(300);
+  ok(!(await rp(`!!$("chAct")`)), "Halten in der Auswahl öffnet das Menü");
+  await rp(`CHSEL.ids.m25 = false; chSelBar(); true`);
+  // fremde Nachricht dabei: nur „Für mich löschen“; Rückfrage als Bereich von unten mit × rechts
+  await tp("#chSelBar .csb-del"); await page.waitForTimeout(450);
+  const Q = await page.evaluate(() => { const c = document.querySelector("#catPop .chdl-card"); if(!c) return null; const r = c.getBoundingClientRect(), x = c.querySelector(".pop-head .x").getBoundingClientRect(), h = c.querySelector("h4").getBoundingClientRect();
+    return {t:c.querySelector("h4").textContent, rows:[...c.querySelectorAll(".chdl-row")].map(b => b.textContent), red:getComputedStyle(c.querySelector(".chdl-row")).color, bot:r.bottom, H:innerHeight, xR:x.right, W:innerWidth, hC:Math.abs((h.left + h.right) / 2 - (r.left + r.right) / 2)}; });
+  ok(Q && Q.t==="2 Nachrichten löschen?" && Q.rows.join("|")==="Für mich löschen", "Rückfrage mit fremder Nachricht falsch: "+JSON.stringify(Q));
+  ok(Q.bot >= Q.H - 2 && Q.xR > Q.W - 40 && Q.hC < 30 && /rgb\((2[01]\d|19\d), (6|5|7)\d, (6|5|7)\d\)/.test(Q.red), "Rückfrage nicht als Bereich von unten (× rechts, Titel mittig, rot): "+JSON.stringify(Q));
+  await tp("#catPop .chdl-card .pop-head .x"); await page.waitForTimeout(400);
+  ok(await rp(`$("catPop").hidden && !!CHSEL && $("chSelBar").textContent.trim()==="2 ausgewählt"`), "× der Rückfrage beendet die Auswahl");
+  // nur eigene: „Für alle löschen“ ersetzt Inhalt durch Hinweis, Fotos weg, Übersicht zeigt „Nachricht gelöscht“
+  await tp('#chMsgs .ch-selr[data-sel="m29"]'); await tp('#chMsgs .ch-selr[data-sel="m24"]'); await page.waitForTimeout(100);
+  await tp("#chSelBar .csb-del"); await page.waitForTimeout(450);
+  ok(await rp(`[].map.call(document.querySelectorAll("#catPop .chdl-row"), function(b){ return b.textContent; }).join("|")==="Für alle löschen|Für mich löschen" && document.querySelector("#catPop h4").textContent==="2 Nachrichten löschen?"`), "Eigene Nachrichten ohne „Für alle löschen“");
+  await shot("chat-loeschen-rueckfrage");
+  await tp("#catPop [data-act=chdlall]"); await page.waitForTimeout(300);
+  ok(await rp(`var s = {}; __set.forEach(function(x){ s[x[0]] = x[1]; }); !!s.m27 && s.m27.del===true && s.m27.from==="u_me" && !("t" in s.m27) && !!s.m24 && s.m24.del===true && Object.keys(s).length===2`), "Für alle löschen speichert falsch: "+await rp(`JSON.stringify(__set)`));
+  ok(await rp(`!CHSEL && !document.querySelector("#chView .ch-conv").classList.contains("sel") && $("chSelBar").hidden && $("catPop").hidden`), "Auswahl endet nach dem Löschen nicht");
+  ok(await rp(`var e = document.querySelector('#chMsgs .ch-msg[data-mid="m27"]'); !!e && e.textContent.indexOf("Du hast diese Nachricht gelöscht.") > -1 && e.textContent.indexOf("Nachricht 27")===-1`), "Hinweis „gelöscht“ fehlt");
+  // beim Gegenüber: „Diese Nachricht wurde gelöscht.“ (Hinweis kommt über den Verlauf)
+  await rp(`__M[29] = {id:"m29", from:"u1", at:__M[29].at, del:true}; __snap(); true`); await page.waitForTimeout(200);
+  ok(await rp(`document.querySelector('#chMsgs .ch-msg[data-mid="m29"]').textContent.indexOf("Diese Nachricht wurde gelöscht.") > -1`), "Gelöschte Nachricht des anderen ohne Hinweis");
+  // Für mich löschen über Auswahl; × im Kopf beendet die Auswahl ohne Löschen
+  await rp(`chSelStart("m26"); true`); await page.waitForTimeout(350); await tp("#chView .ch-head .ch-selx"); await page.waitForTimeout(350);
+  ok(await rp(`!CHSEL && !!document.querySelector('#chMsgs .ch-msg[data-mid="m26"]') && !document.querySelector("#chMsgs .ch-selr")`), "× im Kopf beendet die Auswahl nicht");
   await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; FR.friends = []; true`);
 });
 
@@ -11876,6 +11949,59 @@ await test("Neue Story Runde 3 (19.12.2026): Raster mit Kamera/Mediathek, Sortie
   ok(await rp(`!STED.fs && STED.ed.items.length===1 && $("stFs").hidden`), "× verwirft nicht");
   await rp(`stEdClose(true); true`);
 });
+await test("Neue Story Vollbild Teil 2 (19.12.2026): Querformat mit Farbverlauf-Rand, Ausschnitt verschieben/zoomen, Drehen, Spiegeln, Licht und Filter, Zeichnen, Unscharf, Rückgängig", async () => {
+  await seed();
+  await rp(`(function(){ window.__sets = [];
+    var D = function(v){ return {exists:!!v, data:function(){ return v; }}; };
+    var mk = function(path){ return {doc:function(id){ var p = path+"/"+(id||"auto"); return {id:id||"s_new", get:function(){ return Promise.resolve(D(null)); }, set:function(d){ __sets.push([p, d]); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, collection:function(n){ return mk(p+"/"+n); }}; },
+      orderBy:function(){ return this; }, limit:function(){ return this; }, where:function(){ return this; }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); }, commit:function(){ return Promise.resolve(); }}; }};
+    PROF = {name:"tester"}; ST.own = []; ST.by = {}; ST.at = Date.now();
+    var c = document.createElement("canvas"); c.width = 400; c.height = 200; var g = c.getContext("2d"); g.fillStyle = "#E03030"; g.fillRect(0, 0, 200, 200); g.fillStyle = "#30A040"; g.fillRect(200, 0, 200, 200);
+    window.__land = c.toDataURL("image/png"); openDcPage(); stNew(); })(); true`);
+  await page.waitForTimeout(700);
+  await rp(`STED.img = __land; STED.th = __land; stRender(); sfAuto(); true`);
+  await page.waitForFunction(() => window.__rp(`!!(STED && STED.out)`), null, {timeout:4000});
+  ok(await rp(`new Promise(function(res){ var i = new Image(); i.onload = function(){ var c = document.createElement("canvas"); c.width = 1080; c.height = 1920; var g = c.getContext("2d"); g.drawImage(i, 0, 0);
+    var top = g.getImageData(540, 40, 1, 1).data, mid = g.getImageData(200, 960, 1, 1).data; res(i.naturalHeight===1920 && mid[0] > 180 && mid[1] < 90 && !(top[0] > 180 && top[1] < 90) && $("stPop").querySelector(".sn-prev img").src===STED.out); }; i.src = STED.out; })`), "Querformat nicht mit Farbverlauf-Rand zusammengerechnet");
+  await page.tap("#stPop .sn-prev"); await page.waitForTimeout(500);
+  ok(await rp(`!$("stFs").hidden && $("stFs").querySelectorAll(".sf-tool").length===6 && !!$("stFs").querySelector(".sf-cv")`), "Werkzeuge fehlen");
+  // Ausschnitt: verschieben, zwei Finger zoomen, Drehen, Spiegeln
+  await page.tap("#stFs [data-act=sfmode][data-v=crop]"); await page.waitForTimeout(100);
+  ok(await rp(`$("stFs").getAttribute("data-mode")==="crop" && /Ganzes Foto|Füllen/.test($("stFs").querySelector(".sf-panel").textContent)`), "Ausschnitt-Leiste fehlt");
+  await page.mouse.move(195, 400); await page.mouse.down(); for(let i = 1; i <= 5; i++){ await page.mouse.move(195 + i*10, 400 + i*6); await page.waitForTimeout(16); } await page.mouse.up(); await page.waitForTimeout(80);
+  ok(await rp(`Math.abs(STED.ed.bg.px - 50/innerWidth) < .01 && Math.abs(STED.ed.bg.py - 30/innerHeight) < .01 && STED.fs.hist.length===1 && !!$("stFs").querySelector("[data-act=sfundo]")`), "Verschieben im Ausschnitt falsch: "+await rp(`JSON.stringify(STED.ed.bg)`));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:170, y:420, id:1}, {x:220, y:420, id:2}]});
+  for(let i = 1; i <= 6; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:170 - i*10, y:420, id:1}, {x:220 + i*10, y:420, id:2}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(80);
+  ok(await rp(`STED.ed.bg.z > 1.8`), "Zwei Finger zoomen das Foto nicht: "+await rp(`STED.ed.bg.z`));
+  await page.tap("#stFs [data-act=sfrot]"); await page.tap("#stFs [data-act=sfflip]"); await page.waitForTimeout(60);
+  ok(await rp(`STED.ed.bg.q===3 && STED.ed.bg.fl===true`), "Drehen/Spiegeln wirkt nicht");
+  await page.tap("#stFs [data-act=sfreset]"); await page.waitForTimeout(60);
+  ok(await rp(`STED.ed.bg.z===1 && !STED.ed.bg.q && !STED.ed.bg.fl && !STED.ed.bg.px`), "Zurücksetzen wirkt nicht");
+  // Licht: Filter S/W macht das Bild grau, Regler Helligkeit
+  await page.tap("#stFs [data-act=sfmode][data-v=light]"); await page.waitForTimeout(80);
+  await page.tap("#stFs [data-act=sfflt][data-v=sw]"); await page.waitForTimeout(150);
+  ok(await rp(`var cv = $("stFs").querySelector(".sf-cv"), d = cv.getContext("2d").getImageData(Math.round(cv.width*.3), Math.round(cv.height/2), 1, 1).data; STED.ed.flt==="sw" && Math.abs(d[0] - d[1]) < 6 && Math.abs(d[1] - d[2]) < 6`), "Filter S/W wirkt nicht");
+  await page.locator("#stFs .sf-sl input[data-k=br]").fill("40"); await page.waitForTimeout(100);
+  ok(await rp(`Math.abs(STED.ed.adj.br - .4) < .001`), "Regler Helligkeit wirkt nicht");
+  await shot("story-neu-licht");
+  // Zeichnen und Unscharf
+  await page.tap("#stFs [data-act=sfmode][data-v=draw]"); await page.waitForTimeout(80);
+  await page.tap("#stFs [data-act=sfpc][data-v='#4F74B3']"); await page.tap("#stFs [data-act=sfpw][data-v='2']");
+  await page.mouse.move(100, 500); await page.mouse.down(); for(let i = 1; i <= 6; i++){ await page.mouse.move(100 + i*20, 500 - i*10); await page.waitForTimeout(16); } await page.mouse.up(); await page.waitForTimeout(80);
+  ok(await rp(`var L = STED.ed.ln; L.length===1 && L[0].m==="p" && L[0].c==="#4F74B3" && L[0].w===14 && L[0].p.length >= 5`), "Zeichnen speichert keinen Strich");
+  await shot("story-neu-zeichnen");
+  await page.tap("#stFs [data-act=sfmode][data-v=blur]"); await page.waitForTimeout(80);
+  await page.mouse.move(150, 300); await page.mouse.down(); await page.mouse.move(250, 300); await page.mouse.up(); await page.waitForTimeout(80);
+  ok(await rp(`STED.ed.ln.length===2 && STED.ed.ln[1].m==="b"`), "Unscharf-Pinsel speichert nichts");
+  await page.tap("#stFs [data-act=sfundo]"); await page.waitForTimeout(80);
+  ok(await rp(`STED.ed.ln.length===1`), "Rückgängig wirkt nicht");
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForFunction(() => window.__rp(`!!(STED && !STED.fs && STED.out)`), null, {timeout:4000});
+  ok(await rp(`new Promise(function(res){ var i = new Image(); i.onload = function(){ res(i.naturalWidth===1080 && i.naturalHeight===1920); }; i.src = STED.out; })`), "Bild nach Bearbeitung falsch");
+  await rp(`stEdClose(true); true`);
+});
 await test("Chat-Info: Profilbild antippen öffnet es groß statt des Profils, Schließen führt zur Chat-Info zurück", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
@@ -12462,6 +12588,13 @@ await test("Chat-Fotoansicht wie WhatsApp (18.12.2026): alle Chat-Fotos, Leisten
   await rp(`chAlSend(""); true`); await page.waitForTimeout(150);
   ok(await rp(`var s = __sent[__sent.length-1]; s.al[0].la===52.52001 && s.al[0].lo===13.40495 && !s.place && __sent.length===2`), "Ort am Foto nicht mitgeschickt: "+await rp(`JSON.stringify(__sent.map(function(s){ return s.al; }))`));
   await rp(`chDraft = {al:[{d:"${TH}", th:"${TH}", w:10, h:10}]}; renderChDraft(); var k = !$("chAlOrt"); chDraft = null; renderChDraft(); k`).then(v => ok(v, "Ort-Knopf ohne Ortsdaten sichtbar"));
+  // Löschen (19.12.2026): gleiche Rückfrage wie im Chat, als Bereich von unten über der Fotoansicht; fremdes Foto nur „Für mich löschen“
+  await page.tap('#chMsgs .ch-msg[data-mid="m1"] .ch-alc >> nth=0'); await page.waitForTimeout(350);
+  await page.tap("#chPhView [data-fv=weg]"); await page.waitForTimeout(400);
+  const D = JSON.parse(await rp(`var c = $("catPop"), k = c.querySelector(".chdl-card"); JSON.stringify({open:!c.hidden && !!k, z:+getComputedStyle(c).zIndex, t:k && k.querySelector("h4").textContent, rows:k ? [].map.call(k.querySelectorAll(".chdl-row"), function(b){ return b.textContent; }).join("|") : ""})`));
+  ok(D.open && D.z > 96 && D.t==="Nachricht löschen?" && D.rows==="Für mich löschen", "Löschen in der Fotoansicht ohne neue Rückfrage: "+JSON.stringify(D));
+  await page.tap("#catPop [data-act=chdlme]"); await page.waitForTimeout(350);
+  ok(await rp(`$("chPhView").hidden && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"]')`), "Löschen in der Fotoansicht blendet nicht aus oder Ansicht bleibt offen");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 await test("Chat: Abstimmung – Plus-Menü, Frage und nummerierte Antworten getrennt (Orte erkannt), abstimmen, Ergebnis, Einplanen nur von Hand, beenden", async () => {
@@ -18741,6 +18874,47 @@ await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, 
   await swipe(innerW(page) - 6, 40, b.y, 10).catch(() => {});
   await rp(`cfgSet = window.__cs0; chMarkRead = window.__mr0; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
 });
+await test("Chat-Übersicht: Anzahl ungelesener Nachrichten im Kreis wie WhatsApp (19.12.), fixierte Chats oben links, nur neue nachladen, markiert = Kreis ohne Zahl", async () => {
+  await seed();
+  await rp(`localStorage.removeItem("rp-chun"); CHUN = null; var t = Date.now(); window.__M = [{id:"a", from:"u1", t:"alt", at:t - 90000}, {id:"b", from:"u1", t:"eins", at:t - 50000}, {id:"c", from:"u_me", t:"meins", at:t - 45000}, {id:"d", from:"u1", t:"zwei", at:t - 40000}, {id:"s", from:"u1", t:"", sys:{k:"new"}, at:t - 35000}, {id:"e", from:"u1", t:"drei", at:t - 30000}];
+    ${CHMOCK} window.__gets = []; CHMC = {}; CFG = {};
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], read:{u_me:t - 60000}, last:{t:"drei", from:"u1", at:t - 30000}},
+      u2_u_me:{id:"u2_u_me", members:["u2","u_me"], read:{u_me:t}, last:{t:"Hi", from:"u2", at:t - 200000}},
+      u3_u_me:{id:"u3_u_me", members:["u3","u_me"], read:{u_me:t - 60000}, last:{t:"drei", from:"u1", at:t - 30000}}};
+    CH.list = [CH.byId.u1_u_me, CH.byId.u2_u_me, CH.byId.u3_u_me]; CFG.u2_u_me = {unr:true}; CFG.u3_u_me = {pin:1000}; RDME = {}; CH.got = true; openChPage(); true`);
+  await page.waitForTimeout(600);
+  const r = await page.evaluate(() => { const row = (id) => document.querySelector('#chView .ch-list .ls-row[data-v="'+id+'"]'), d1 = row("u1_u_me").querySelector(".ch-dot"), d2 = row("u2_u_me").querySelector(".ch-dot");
+    const pin = document.querySelector('#chView .chf-it[data-v="u3_u_me"]'), pd = pin && pin.querySelector(".chf-dot"), av = pin && pin.querySelector(".chf-av").getBoundingClientRect(), pb = pd && pd.getBoundingClientRect();
+    const b1 = d1.getBoundingClientRect(), b2 = d2.getBoundingClientRect(), cs = getComputedStyle(d1), tm = row("u1_u_me").querySelector(".ch-when").getBoundingClientRect();
+    return {n1:d1.textContent, n2:d2.textContent, h:Math.round(b1.height), w2:Math.round(b2.width), round:Math.abs(b2.width - b2.height) < 1, col:cs.backgroundColor, acc:getComputedStyle(row("u1_u_me").querySelector(".ch-when")).color,
+      fg:cs.color, right:Math.abs(b1.right - tm.right) < 2, pn:pd ? pd.textContent : null, pinTL:!!pb && pb.left < av.left + 10 && pb.top < av.top + 10 && pb.right < av.left + av.width/2 + 6, lbl:d1.getAttribute("aria-label")}; });
+  ok(r.n1==="3", "Zahl falsch (soll 3: ohne eigene und Systemzeile): "+JSON.stringify(r));
+  ok(r.n2==="" && r.round && r.w2===r.h, "als ungelesen markiert soll Kreis ohne Zahl sein: "+JSON.stringify(r));
+  ok(r.col===r.acc && r.fg==="rgb(255, 255, 255)", "Kreis nicht in Akzentfarbe mit weißer Zahl: "+JSON.stringify(r));
+  ok(r.h >= 18 && r.h <= 24 && r.right, "Kreis-Größe/Lage falsch: "+JSON.stringify(r));
+  ok(r.pn==="3" && r.pinTL, "fixierter Chat ohne Zahl oben links: "+JSON.stringify(r));
+  ok(/3 ungelesen/.test(r.lbl), "Bedienhilfe-Text fehlt: "+r.lbl);
+  await shot("chat-ungelesen-zahl");
+  // neue Nachricht: nur die neue wird geholt (startAfter), Zahl steigt ohne Neuaufbau der Zeile
+  const g0 = await rp(`JSON.stringify(window.__gets)`);
+  ok(/"sa"/.test(g0), "Zahl nicht über Nachrichten nach der Lesestelle geholt: "+g0);
+  await rp(`window.__gets = []; var t2 = Date.now(); __M.push({id:"f", from:"u1", t:"vier", at:t2}); CH.byId.u1_u_me.last = {t:"vier", from:"u1", at:t2}; renderCh(); true`);
+  await page.waitForTimeout(400);
+  const g1 = await rp(`JSON.stringify([document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot').textContent, window.__gets.filter(function(g){ return g[0]==="msgs"; })])`);
+  ok(/^\["4",\[\["msgs","sa",1\]/.test(g1), "neue Nachricht nicht einzeln nachgeladen: "+g1);
+  // gemerkter Stand: nach Neustart (CHUN leer, rp-chun gespeichert) ohne neue Lesevorgänge
+  await page.waitForTimeout(500);
+  ok(await rp(`window.__gets = []; CHUN = null; renderCh(true); document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot').textContent==="4" && !window.__gets.length`), "Zahl nach Neustart nicht aus dem Gerät: "+await rp(`JSON.stringify([localStorage.getItem("rp-chun"), window.__gets])`));
+  // mehr als 99
+  await rp(`var t3 = Date.now(); for(var i = 0; i < 120; i++) __M.push({id:"x"+i, from:"u1", t:"x", at:t3 + 10 + i}); CH.byId.u1_u_me.last = {t:"x", from:"u1", at:t3 + 129}; renderCh(); true`);
+  await page.waitForTimeout(400);
+  ok(await rp(`document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot').textContent==="99+"`), "über 99 nicht als 99+");
+  // geladener Verlauf: zählt dort ohne Lesevorgang; gelesen → Kreis weg
+  await rp(`window.__gets = []; CHMC.u3_u_me = __M.slice(0, 6); CHOLD.u3_u_me = false; renderCh(); true`);
+  ok(await rp(`document.querySelector('#chView .chf-it[data-v="u3_u_me"] .chf-dot').textContent==="3" && !window.__gets.some(function(g){ return g[0]==="msgs"; })`), "geladener Verlauf wird nicht genutzt");
+  ok(await rp(`RDME.u1_u_me = Date.now() + 1e6; renderCh(); !document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot')`), "gelesen: Kreis bleibt");
+});
+
 await test("Fixierte Chats umsortieren wie Apple Nachrichten (Entwurf A, 10.12.): Halten = Vorschau, danach Finger bewegen = Kreis am Finger, andere gleiten beiseite, Loslassen speichert Reihenfolge", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var t = Date.now(); window.__cs2 = cfgSet;
