@@ -43,11 +43,11 @@ function chFiltBody(){ var L = chFiltList();
     return "<div class=\"ch-none chf-none\"><b>"+esc(t)+"</b>"+(s ? "<small>"+esc(s)+"</small>" : "")+"</div>"; }
   return "<div class=\"ls-list ch-list chf-list\">"+L.map(function(c, i){ return chListRow(c, i); }).join("")+"</div>"; }
 
-// Kopf: Kapseln + Filterknopf unter der Suche (nur mit Chats; beim Suchen per CSS ausgeblendet, damit der Kopf gleich bleibt und das Feld den Fokus behält)
+// Kopf: Kapseln + Filterknopf unter der Suche (nur mit Chats, nicht auf Archiv/Anfragen; beim Suchen per CSS ausgeblendet, damit der Kopf gleich bleibt und das Feld den Fokus behält)
 (function(){ var h0 = chListHead; chListHead = function(){ var h = h0.apply(this, arguments), me = chMe();
-  if(!me || !CH.list.length) return h; var i = h.lastIndexOf("</div>"); return h.slice(0, i)+chFiltBarHTML()+h.slice(i); }; })();
+  if(!me || !CH.list.length || (CHARC && !chLsQ)) return h; var i = h.lastIndexOf("</div>"); return h.slice(0, i)+chFiltBarHTML()+h.slice(i); }; })();
 // Liste: gefiltert statt Kreise/Archiv/Hauptliste
-(function(){ var b0 = chListBody; chListBody = function(){ if(chMe() && !chLsQ && CH.list.length && chFiltOn()) return chFiltBody(); return b0.apply(this, arguments); }; })();
+(function(){ var b0 = chListBody; chListBody = function(){ if(chMe() && !chLsQ && !CHARC && CH.list.length && chFiltOn()) return chFiltBody(); return b0.apply(this, arguments); }; })();
 // Favorit in der Zeile: kleiner grauer Stern hinter dem Namen
 (function(){ var r0 = chListRow; chListRow = function(c){ var h = r0.apply(this, arguments); if(!c || !chFav(c)) return h;
   return h.replace("</b><small class=\"ch-when\">", "<i class=\"chf-star\" aria-label=\"Favorit\">"+icf("star")+"</i></b><small class=\"ch-when\">"); }; })();

@@ -12441,7 +12441,7 @@ await test("Chat-Info: Name antippen öffnet Seite von rechts – Kreise, Geteil
   const I = JSON.parse(await rp(`var e = $("chInfo"); JSON.stringify({nm:e.querySelector(".chi-nm").textContent, cs:[].map.call(e.querySelectorAll(".chi-c"), function(b){ return b.textContent; }),
     rows:[].map.call(e.querySelectorAll(".chi-row"), function(b){ return b.textContent; })})`));
   ok(I.nm==="Anna" && I.cs.join()==="Suchen,Profil,Orte-Karte,Stumm", "Kopf/Kreise falsch: "+JSON.stringify(I));
-  ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[4]==="Markierte Nachrichten0" && I.rows[5]==="Chat-DesignStandard" && I.rows[7]==="Abstimmungen1 offen" && I.rows[8]==="Chat leeren" && I.rows[9]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
+  ok(I.rows[0]==="Fotos2" && I.rows[1]==="Orte2" && I.rows[2]==="Links2" && I.rows[3]==="Tage1" && I.rows[4]==="Markierte Nachrichten0" && I.rows[5]==="Zu Favoriten" && I.rows[6]==="Chat-DesignStandard" && I.rows[8]==="Abstimmungen1 offen" && I.rows[9]==="Chat leeren" && I.rows[10]==="Chat löschen", "Zeilen falsch: "+JSON.stringify(I.rows));
   // Antippen der Kreise: keine eckige Tipp-Markierung (auch bei all:unset), nur der Kreis selbst ist rund
   const hl = await page.evaluate(() => [].concat([].slice.call(document.querySelectorAll("#chInfo button, #chInfo .chi-c"))).map(b => getComputedStyle(b).webkitTapHighlightColor).filter(c => !/rgba\(0, 0, 0, 0\)|transparent/.test(c)));
   ok(!hl.length, "Knöpfe der Chat-Info zeigen beim Antippen eine eckige Markierung: "+hl.slice(0,3));
@@ -19131,6 +19131,7 @@ await test("Archiv-Seite im Chat (10.12., IMG_3419): Titel steht oben wie „Cha
   const x = await r("#chView .ch-arctop [data-act=charcx]"), a = await r("#chView .ch-arctop .chi-tt"), row = await r("#chView .ch-arclist .ls-row");
   ok(x && a && row && Math.abs(x.y - t0.y) <= 4, "„Archiviert“ steht nicht oben wie „Chats“: "+JSON.stringify([t0, x, a]));
   ok(row.y - x.b < 90, "Großer Leerbereich zwischen Kopf und Liste: "+JSON.stringify([x, row]));
+  ok(await rp(`!document.querySelector("#chView .chf-bar")`), "Chat-Filter (Kapseln/Filterknopf) erscheint auch auf der Archiv-Seite");
   await shot("chat-archiv-oben");
   await page.locator("#chView [data-act=charcx]").click(); await page.waitForTimeout(120);
   const gb = await r("#chView .ch-arcgh .chi-tt");
