@@ -210,7 +210,7 @@ public enum ChatLogik {
         return Lesemarke(haken: .keiner, zeit: nil)
     }
 
-    /// Uhrzeit der Lesemarke: am Tag des Sendens nur „21:55“, sonst mit Wochentag („Sa. 07:12“)
+    /// Uhrzeit der Lesemarke: am Tag des Sendens nur „21:55“, sonst mit Wochentag („Sa. 7:12“; Stunden einstellig wie an den Blasen)
     public static func lesezeitText(_ ms: Int64, gesendet: Int64, kalender: Calendar = .deutsch) -> String {
         let d = Date(timeIntervalSince1970: Double(ms) / 1000), s = Date(timeIntervalSince1970: Double(gesendet) / 1000)
         let uhr = uhrzeit(ms, kalender: kalender)

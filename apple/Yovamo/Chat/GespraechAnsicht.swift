@@ -28,7 +28,7 @@ struct GespraechAnsicht: View {
     /// wann die Halten-Ebene zuletzt zuging (Tipps kurz danach gehören noch zum Halten)
     @State private var haltenEnde = Date.distantPast
     @State private var haltenWeiche = HaltenWeiche()
-    /// Platz für zwei Haken + Uhrzeit, an anderen Tagen mit Wochentag („Sa. 07:12“)
+    /// Platz für zwei Haken + Uhrzeit, an anderen Tagen mit Wochentag („Sa. 7:12“)
     private static let zeitBreite: CGFloat = 76
     @State private var entwurfAufgabe: Task<Void, Never>?
     @State private var neuGesetzt = false

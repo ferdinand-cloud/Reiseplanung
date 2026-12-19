@@ -314,11 +314,11 @@ struct ChatTests {
         let gesendet = Int64(berlin.date(from: t)!.timeIntervalSince1970 * 1000)
         #expect(ChatLogik.lesezeitText(gesendet + 5 * 60_000, gesendet: gesendet, kalender: berlin) == "22:00")
         let morgens = gesendet + 9 * 3_600_000 + 17 * 60_000
-        #expect(ChatLogik.lesezeitText(morgens, gesendet: gesendet, kalender: berlin).hasSuffix("07:12"))
+        #expect(ChatLogik.lesezeitText(morgens, gesendet: gesendet, kalender: berlin).hasSuffix("7:12"))
         #expect(ChatLogik.lesezeitText(morgens, gesendet: gesendet, kalender: berlin).hasPrefix("Sa"))
         let jetzt = Date(timeIntervalSince1970: Double(morgens) / 1000 + 3600)
         let heute = ChatLogik.infoZeit(morgens, jetzt: jetzt, kalender: berlin)
-        #expect(heute.tag == "" && heute.uhr == "07:12")
+        #expect(heute.tag == "" && heute.uhr == "7:12")
         let gestern = ChatLogik.infoZeit(gesendet, jetzt: jetzt, kalender: berlin)
         #expect(gestern.tag == "gestern" && gestern.uhr == "21:55")
         let davor = ChatLogik.infoZeit(gesendet - 86_400_000, jetzt: jetzt, kalender: berlin)
