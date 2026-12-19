@@ -524,10 +524,13 @@ struct StoryErstellen: View {
         arbeitet = true
         defer { arbeitet = false }
         let name = ProfilLader.shared.profil(ich)?.name ?? ""
+        var extra: [String: Any] = teilen ? [:] : ["fw": false]
+        // Enge Freunde (19.12.2026): nur Anzeige-Merkmal wie Web `cf`, Rechte laufen über `to`
+        if stufe == "g" && gruppe == ChatFilterListe.engeID { extra["cf"] = true }
         let f = await Self.posten(ich: ich, name: name, jpeg: gross, vorschau: "data:image/jpeg;base64," + klein.base64EncodedString(),
                                   text: String(tx.prefix(200)), stufe: stufe, markiert: Array(markiert.prefix(20)), stunden: stunden,
                                   ort: ort?.felder, reise: ort?.reise ?? reiseName, an: an.map { Array($0.prefix(200)) },
-                                  extra: teilen ? [:] : ["fw": false])
+                                  extra: extra)
         if let f { fehler = f } else { schliessen() }
     }
 
@@ -551,8 +554,6 @@ struct StoryErstellen: View {
         var d: [String: Any] = ["by": ich, "lv": stufe, "at": Int64(jetzt), "tx": text, "exp": exp, "th": vorschau,
                                 "pl": ort ?? NSNull(), "tr": reise, "name": name, "st": 1]
         if let an { d["to"] = an }
-        // Enge Freunde (19.12.2026): nur Anzeige-Merkmal wie Web `cf`, Rechte laufen über `to`
-        if stufe == "g" && gruppe == ChatFilterListe.engeID { d["cf"] = true }
         if !markiert.isEmpty { d["tg"] = markiert }
         // fw:false (Freunde dürfen nicht teilen), rp (Repost einer fremden Story) – Ferdinand 16.12.2026, Regeln 23
         for (k, v) in extra { d[k] = v }
