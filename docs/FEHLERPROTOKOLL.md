@@ -1614,18 +1614,16 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung (iphone/tagesleiste): Beim Anheben den Abstand Finger → Zeilenoberkante merken; die Karte liegt Mitte auf Zeilenmitte und folgt dem Finger. Der eigene Platz (Zeile + Etappe davor) wird leer, die anderen rücken um genau dessen Höhe hoch bzw. runter wie in iOS-Listen. Lücke nach Kartenmitte (Kern `TagesleisteZiehen.luecke`), beim Anheben = eigene Stelle, nichts bewegt sich.
 - Test: `KarteAblaufTests.testTagesleisteScrollenUndVerschieben` (Halten ohne Bewegung ändert nichts, Ziehen über die Mitte des ersten Stopps).
 
-<<<<<<< HEAD
+## 19.12.2026 – Tagesleiste: angehobener Stopp zeigt „wird Stopp 8“, obwohl er noch Stopp 7 ist (Web und iPhone)
+- Symptom (Ferdinand, IMG_3540): Grand Central Market (Stopp 7) angehoben → Kreis und Text „8 / wird Stopp 8“, ohne Verschieben.
+- Ursache: Die künftige Nummer war „Lücke + 1“, die Lücke zählt alle Einträge davor – auch den Platzhalter „Mittagessen“, der in der Leiste keine Nummer trägt (Web `kvDropHint` nt = g + 1, iPhone `(luecke ?? 0) + 1`).
+- Lösung: Nummer wie die Zeilen zählen (Platzhalter und Unterkünfte nicht): Web `kvNoAt` (v1168), iPhone Kern `TagesleisteZiehen.nummer` (iphone/tagesleiste). Wird ein Platzhalter gezogen, zeigt die Karte keine Nummer („Umsortieren“).
+- Test: „Tagesleiste: künftige Stopp-Nummer beim Anheben zählt Platzhalter nicht mit …“ (Web), Kern `nummerZaehltPlatzhalterNicht`.
+
 ## 19.12.2026 – iPhone-App: „Nach unten“ am Gerät unflüssig
 - Symptom (Ferdinand, am iPhone): Das Runterscrollen mit dem Knopf ist sehr unflüssig; soll sein wie bei WhatsApp.
 - Ursache: Die App führte die Bewegung selbst in einer 8-ms-Schleife mit SwiftUI-`scrollTo(y:)`. Die Schleife läuft nicht im Takt des Bildschirms (bis 120 Bilder/s), und jeder Schritt legt den ganzen SwiftUI-Verlauf neu aus. Im Simulator fiel das nicht auf.
 - Recherche: SwiftUI bietet keine verlässliche fertige Bewegung – `scrollTo` wirkt nicht, solange der Verlauf rollt (Apple-Techniker im Entwicklerforum, developer.apple.com/forums/thread/838588), und sprang hier im LazyVStack. Die fertige Apple-Funktion ist UIKit: `UIScrollView.setContentOffset(_:animated:)` („animate the transition at a constant velocity“) und `stopScrollingAndZooming()` zum Anhalten des Schwungs (ab iOS 17.4). Zu WhatsApp gibt es keine offizielle Beschreibung der Bewegung; WhatsApp ist eine UIKit-App, die Systembewegung von UIKit ist das, was man dort sieht.
 - Lösung (iphone/chat): UIScrollView hinter dem SwiftUI-Verlauf merken (`RollFinder`) und direkt ansteuern: Schwung anhalten, bei mehr als drei Bildschirmen Strecke ohne Bewegung bis 1,5 Bildschirme vor das Ende, dann gleitet das System ans Ende. Die Schleife bleibt nur als Ersatz, falls die UIScrollView nicht gefunden wird.
 - Test: `testNachUntenKnopfMittigUndWirkt` (Ende erreicht, kein Zurückspringen, Stillstand). Flüssigkeit am Gerät prüft Ferdinand.
-=======
-## 19.12.2026 – Tagesleiste: angehobener Stopp zeigt „wird Stopp 8“, obwohl er noch Stopp 7 ist (Web und iPhone)
-- Symptom (Ferdinand, IMG_3540): Grand Central Market (Stopp 7) angehoben → Kreis und Text „8 / wird Stopp 8“, ohne Verschieben.
-- Ursache: Die künftige Nummer war „Lücke + 1“, die Lücke zählt alle Einträge davor – auch den Platzhalter „Mittagessen“, der in der Leiste keine Nummer trägt (Web `kvDropHint` nt = g + 1, iPhone `(luecke ?? 0) + 1`).
-- Lösung: Nummer wie die Zeilen zählen (Platzhalter und Unterkünfte nicht): Web `kvNoAt` (v1168), iPhone Kern `TagesleisteZiehen.nummer` (iphone/tagesleiste). Wird ein Platzhalter gezogen, zeigt die Karte keine Nummer („Umsortieren“).
-- Test: „Tagesleiste: künftige Stopp-Nummer beim Anheben zählt Platzhalter nicht mit …“ (Web), Kern `nummerZaehltPlatzhalterNicht`.
->>>>>>> origin/main
 - Nachtrag (Mac-Messung, Stand e550228 nicht nach main): Aus dem Rollen wirkte der Tipp in 3 von 4 Fällen nicht – die Abfrage `isDragging` ist beim Ausrollen weiter wahr (gemessen 9 von 9), darum nur noch `isTracking`. Im Stand hielt der Verlauf 84–175 pt vor dem Ende etwa 0,15 s an, weil die geschätzte Inhaltshöhe unterwegs wächst und erst nach 420 ms nachgesehen wurde; jetzt wird alle 16 ms geprüft und beim Erreichen sofort weitergeglitten (höchstens dreimal). Bekannt: bei sehr weiter Strecke landet das Versetzen wegen der Höhenschätzung näher am Ende als geplant (Sprung, dann kurzes Gleiten).
