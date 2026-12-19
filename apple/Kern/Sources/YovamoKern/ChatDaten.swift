@@ -82,6 +82,8 @@ public struct Chat: Identifiable, Sendable, Hashable {
     public let reise: String
     /// zugestellt bis (`dl.{uid}`)
     public let zugestellt: [String: Int64]
+    /// Zeitpunkte der letzten Zustellungen je Person (`dlh.{uid}`, aufsteigend, seit 19.12.2026): Zustellzeit einer Nachricht
+    public let zustellzeiten: [String: [Int64]]
     /// tippt gerade (`typ.{uid}` = Zeitpunkt, gültig 7 s)
     public let tippt: [String: Int64]
     public let fixiert: FixierteNachricht?
@@ -106,6 +108,9 @@ public struct Chat: Identifiable, Sendable, Hashable {
         admin = ChatFeld.text(d["admin"])
         reise = ChatFeld.text(d["trip"])
         zugestellt = ChatFeld.zeiten(d["dl"])
+        var zz: [String: [Int64]] = [:]
+        for (k, v) in ChatFeld.karte(d["dlh"]) { zz[k] = ChatFeld.liste(v).map { ChatFeld.ms($0) }.filter { $0 > 0 }.sorted() }
+        zustellzeiten = zz
         // eigener Eintrag weg: das eigene „schreibt …“ (alle 4 s beim Tippen) ändert so den Chat nicht und
         // zeichnet Übersicht und Verlauf nicht neu (Fehlerprotokoll 16.12.2026 „Emojis kommen verzögert an“)
         tippt = ChatFeld.zeiten(d["typ"]).filter { $0.key != ich }

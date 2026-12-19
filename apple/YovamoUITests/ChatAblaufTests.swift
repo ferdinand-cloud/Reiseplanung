@@ -160,6 +160,11 @@ final class ChatAblaufTests: XCTestCase {
         bild("chat-ohne-leiste")
         let leiste = app.tabBars.firstMatch   // Leiste ohne Beschriftung (16.12.): ganze Leiste prüfen
         XCTAssertFalse(leiste.exists && leiste.isHittable, "Im Chat ist die Leiste unten sichtbar")
+        // zurück zur Übersicht: Leiste ist gleich wieder da (19.12.2026, vorher erst nach dem Übergang)
+        try? randWischen(bis: "Chats")
+        XCTAssertTrue(leiste.waitForExistence(timeout: 2), "Nach dem Chat fehlt die Leiste unten")
+        bild("chat-zurueck-mit-leiste")
+        XCTAssertTrue(leiste.isHittable, "Nach dem Chat ist die Leiste unten nicht bedienbar")
     }
 
     /// Archiv öffnen und gleich zurückwischen (ohne Chat): darf nur EINMAL auf dem Pfad liegen
@@ -381,6 +386,28 @@ final class ChatAblaufTests: XCTestCase {
             XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Nach unten'")).firstMatch.exists,
                            "„Nach unten“ bleibt stehen, obwohl der Verlauf unten ist")
         }
+    }
+
+    /// Halten › Info öffnet die Nachrichteninfo als Seite von rechts (Entwurf A, Ferdinand 19.12.2026); ‹ führt zurück in den Chat
+    @MainActor func testNachrichtInfoSeite() throws {
+        starten()
+        oeffne("anna")
+        let m = app.staticTexts["Samstag passt perfekt"].firstMatch
+        XCTAssertTrue(m.waitForExistence(timeout: 3))
+        if !m.isHittable { if m.frame.minY < app.frame.midY { app.swipeDown(velocity: .slow) } else { app.swipeUp() }; sleep(1) }
+        m.press(forDuration: 1.0)
+        sleep(1)
+        let info = app.buttons["Info"].firstMatch
+        guard info.waitForExistence(timeout: 3), info.isHittable else { throw XCTSkip("Halten-Menü zeigt „Info“ im Simulator nicht antippbar") }
+        info.tap()
+        let zurueck = app.buttons["nachrichteninfo-zurueck"].firstMatch
+        XCTAssertTrue(zurueck.waitForExistence(timeout: 5), "Nachrichteninfo erscheint nicht als Seite")
+        sleep(1); bild("nachrichteninfo-seite")
+        XCTAssertTrue(app.staticTexts["Nachrichteninfo"].firstMatch.exists, "Titel „Nachrichteninfo“ fehlt")
+        zurueck.tap()
+        sleep(1)
+        XCTAssertFalse(zurueck.exists, "Nachrichteninfo schließt nicht")
+        XCTAssertTrue(eingabe.exists, "Chat ist nach der Nachrichteninfo nicht mehr offen")
     }
 
     /// „Nach unten“ (19.12.2026, IMG_3510): steht mittig über der Eingabe und bringt den Verlauf wirklich ans Ende

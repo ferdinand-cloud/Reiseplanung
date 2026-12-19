@@ -49,7 +49,7 @@ struct NachrichtZeile: View, Equatable {
             zitatText: m.antwortAuf?.text ?? "", zitatVorschau: zitatVorschau,
             album: m.album,
             cid: cid,
-            sprache: m.sprache.map { AnyView(SprachBlase(cid: cid, nachricht: m.id, vo: $0, eigen: eigen, von: m.von,
+            sprache: m.sprache.map { AnyView(SprachBlase(cid: cid, nachricht: m.id, vo: $0, eigen: eigen, von: m.von, name: modell.name(m.von),
                                                          zeit: m.text.isEmpty ? zeit : "", personen: modell.personen,
                                                          mitHintergrund: false)) },
             text: m.text, zeit: zeit,
@@ -141,7 +141,7 @@ struct NachrichtZeile: View, Equatable {
             if let r = m.reise { ReiseKarte(reise: r) }
             if let k = m.kontakt { KontaktKarte(kontakt: k, modell: modell) }
             if let d = m.dokument { DokumentKarte(dokument: d) { aktion(.dokument(d)) } }
-            if !eine, let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen, von: m.von, zeit: zeit, personen: modell.personen) }
+            if !eine, let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen, von: m.von, name: modell.name(m.von), zeit: zeit, personen: modell.personen) }
             if !eine && !m.text.isEmpty {
                 BlasenText(text: m.text, zeit: zeit, farbe: eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text, gross: aussehen.gross)
                     .padding(.horizontal, 13)
@@ -876,6 +876,8 @@ struct SprachBlase: View {
     let vo: Sprachnachricht
     let eigen: Bool
     var von = ""
+    /// Name des Absenders für die Initiale, wenn er kein Profilbild hat (vorher fehlte er: „?“, Fehler 19.12.2026)
+    var name = ""
     var zeit = ""
     var personen: ChatPersonen?
     var mitHintergrund = true
@@ -887,7 +889,9 @@ struct SprachBlase: View {
         let farbe: Color = eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text
         let welle: Color = eigen ? .white : Farbe.akzent
         let anteil = aktiv && spieler.dauer > 0 ? min(1, spieler.zeit / spieler.dauer) : 0
-        let breite = CGFloat(max(1, vo.welle.count)) * 4.5 - 2
+        // feste Balkenzahl: jede Sprachnachricht gleich breit, Bild rechts rutscht nie über Welle und Uhrzeit (19.12.2026)
+        let balken = ChatSprachWelle.angepasst(vo.welle)
+        let breite = CGFloat(balken.count) * 4.5 - 2
         HStack(spacing: 10) {
             Button {
                 spieler.umschalten(cid: cid, nachricht: nachricht, vo: vo, von: von)
@@ -907,8 +911,8 @@ struct SprachBlase: View {
             .accessibilityLabel(aktiv && spieler.spielt ? "Sprachnachricht anhalten" : "Sprachnachricht abspielen")
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .center, spacing: 2) {
-                    ForEach(Array(vo.welle.enumerated()), id: \.offset) { i, w in
-                        let an = Double(i) / Double(max(1, vo.welle.count)) < anteil
+                    ForEach(Array(balken.enumerated()), id: \.offset) { i, w in
+                        let an = Double(i) / Double(max(1, balken.count)) < anteil
                         Capsule()
                             .fill(welle.opacity(an ? 1 : 0.45))
                             .frame(width: 2.5, height: 4 + CGFloat(w) * 2.2)
@@ -939,14 +943,15 @@ struct SprachBlase: View {
                 .frame(width: max(breite, 120))
             }
             if let personen, !von.isEmpty {
-                PersonBild(uid: von, personen: personen, groesse: 42)
+                PersonBild(uid: von, personen: personen, name: name.isEmpty ? personen.name(von) : name, groesse: 42)
+                    .padding(.leading, 4)
                     .overlay(alignment: .bottomLeading) {
                         Image(systemName: "mic.fill")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(aktiv ? Farbe.akzent : (eigen ? .white : Farbe.akzent))
                             .padding(3)
                             .background(eigen ? aussehen.blasenFarbe : Farbe.feld, in: .circle)
-                            .offset(x: -4, y: 2)
+                            .offset(x: -2, y: 2)
                     }
             }
         }
@@ -968,54 +973,147 @@ struct SprachBlase: View {
     }
 }
 
-/// Nachrichteninfo: wer hat gelesen, wem zugestellt (`rdInfoOpen`), als Bereich von unten
-struct NachrichtInfo: View {
+/// Wischen nach links im Zweier-Chat: zwei Haken und die Uhrzeit dahinter – blau = gelesen (Lesezeit), grau = zugestellt
+/// (Zustellzeit); fremde Nachrichten zeigen die eigene Lesezeit ohne Haken; noch nicht zugestellt = nichts (Ferdinand 19.12.2026)
+struct LesemarkeAnsicht: View {
+    let marke: ChatLogik.Lesemarke
+    let gesendet: Int64
+
+    var body: some View {
+        if !marke.leer {
+            let blau = marke.haken != .zugestellt
+            HStack(spacing: 3) {
+                if marke.haken != .keiner { HakenZeichen(haken: marke.haken) }
+                if let z = marke.zeit {
+                    Text(ChatLogik.lesezeitText(z, gesendet: gesendet))
+                        .font(.caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(blau ? Farbe.akzent : Farbe.leise)
+                }
+            }
+        }
+    }
+}
+
+/// Nachrichteninfo als eigene Seite von rechts (Entwurf A „wie WhatsApp“, Ferdinand 19.12.2026; Web `rdInfoOpen`):
+/// oben die Nachricht, darunter „Gelesen von“ mit Lesezeit je Person, „Zugestellt an“ mit Zustellzeit, „Noch nicht zugestellt“.
+/// Einstieg: Gruppenchat eigene Nachricht nach links ziehen, sonst Halten › Info. Zurück: ‹ oder Wischen vom linken Rand.
+struct NachrichtInfoSeite: View {
     let nachricht: ChatNachricht
     let chat: Chat
     let modell: ChatModell
-    let gelesenVon: [String: Int64]
-    @Environment(\.dismiss) private var schliessen
+    let gespraech: GespraechModell
+    let zurueck: () -> Void
 
     var body: some View {
-        let i = ChatLogik.info(nachricht, chat: chat, ich: modell.ich, gelesenVon: gelesenVon, lesebestaetigungAn: modell.lesebestaetigungAn)
-        NavigationStack {
-            List {
-                Section {
-                    if !nachricht.kurztext.isEmpty { Text(nachricht.kurztext).lineLimit(4) }
-                    Text("Gesendet " + Date(timeIntervalSince1970: Double(nachricht.at) / 1000)
-                        .formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
-                        .font(.footnote).foregroundStyle(Farbe.leise)
-                }
-                abschnitt("Gelesen", .gelesen, i.gelesen)
-                abschnitt("Zugestellt", .zugestellt, i.zugestellt)
-                abschnitt("Noch nicht zugestellt", .gesendet, i.offen)
-                Section {
+        let i = ChatLogik.infoMitZeiten(nachricht, chat: chat, ich: modell.ich, gelesenVon: gespraech.gelesenVon,
+                                        lesezeiten: gespraech.lesezeiten, lesebestaetigungAn: modell.lesebestaetigungAn)
+        VStack(spacing: 0) {
+            kopf
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    buehne
+                    abschnitt("Gelesen von", .gelesen, i.gelesen)
+                    abschnitt("Zugestellt an", .zugestellt, i.zugestellt)
+                    abschnitt("Noch nicht zugestellt", .gesendet, i.offen)
                     Text(modell.lesebestaetigungAn
                          ? "Wer Lesebestätigungen ausgeschaltet hat, erscheint nur unter „Zugestellt“."
                          : "Deine Lesebestätigungen sind aus. Darum siehst du auch bei anderen nicht, ob sie gelesen haben.")
-                        .font(.footnote).foregroundStyle(Farbe.leise)
+                        .font(.footnote)
+                        .foregroundStyle(Farbe.leise)
+                        .padding(.horizontal, 22)
+                        .padding(.top, 14)
+                        .padding(.bottom, 24)
                 }
             }
-            .navigationTitle("Nachrichteninfo")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
         }
-        .presentationDetents([.medium, .large])
+        .background(Farbe.grund.ignoresSafeArea())
+        // .contain: sonst vererbt sich die Kennung an alle Kinder und überschreibt „nachrichteninfo-zurueck“ (UI-Test 19.12.2026)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("nachrichteninfo")
+    }
+
+    private var kopf: some View {
+        ZStack {
+            Text("Nachrichteninfo")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            HStack {
+                Button(action: zurueck) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Farbe.text)
+                        .frame(width: 44, height: 44)
+                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .circle)
+                }
+                .accessibilityLabel("Zurück")
+                .accessibilityIdentifier("nachrichteninfo-zurueck")
+                Spacer()
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+    }
+
+    /// Die Nachricht selbst auf zartem Chat-Grund, darüber der Tag
+    private var buehne: some View {
+        let haken = ChatLogik.haken(nachricht, chat: chat, ich: modell.ich, gelesenVon: gespraech.gelesenVon,
+                                    lesebestaetigungAn: modell.lesebestaetigungAn)
+        return VStack(spacing: 8) {
+            Text(ChatLogik.tagTitel(nachricht.at))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Farbe.leise)
+            NachrichtZeile(nachricht: nachricht, eigen: nachricht.von == modell.ich, ende: false, absender: false, cid: chat.id,
+                           kannSchreiben: false, haken: haken, modell: modell, aktion: { _ in })
+                .allowsHitTesting(false)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity)
+        .background(Farbe.akzent.opacity(0.12))
     }
 
     @ViewBuilder
-    private func abschnitt(_ titel: String, _ h: ChatLogik.Haken, _ us: [String]) -> some View {
-        if !us.isEmpty {
-            Section {
-                ForEach(us, id: \.self) { u in
-                    HStack(spacing: 10) {
-                        PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 32)
-                        Text(modell.name(u))
-                    }
-                }
-            } header: {
-                HStack(spacing: 6) { HakenZeichen(haken: h); Text(titel) }
+    private func abschnitt(_ titel: String, _ h: ChatLogik.Haken, _ leute: [ChatLogik.InfoEintrag]) -> some View {
+        if !leute.isEmpty {
+            HStack(spacing: 6) {
+                HakenZeichen(haken: h)
+                Text(titel)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Farbe.leise)
             }
+            .padding(.horizontal, 22)
+            .padding(.top, 18)
+            .padding(.bottom, 7)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(Array(leute.enumerated()), id: \.element.id) { nr, e in
+                    if nr > 0 { Divider().padding(.leading, 64) }
+                    HStack(spacing: 12) {
+                        PersonBild(uid: e.uid, personen: modell.personen, name: modell.name(e.uid), groesse: 38)
+                        Text(modell.name(e.uid))
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(Farbe.text)
+                            .lineLimit(1)
+                        Spacer(minLength: 8)
+                        if let z = e.zeit {
+                            let t = ChatLogik.infoZeit(z)
+                            HStack(spacing: 5) {
+                                if !t.tag.isEmpty { Text(t.tag).foregroundStyle(Farbe.leise) }
+                                Text(t.uhr).foregroundStyle(Farbe.text)
+                            }
+                            .font(.subheadline)
+                            .monospacedDigit()
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+            .padding(.horizontal, 14)
         }
     }
 }

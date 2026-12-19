@@ -22,6 +22,8 @@ final class GespraechModell {
     private(set) var aeltereMoeglich = true
     private(set) var laedtAeltere = false
     private(set) var gelesenVon: [String: Int64] = [:]
+    /// Lesezeitpunkte je Person (`rd/{uid}.h`), auch die eigenen – für die Lesezeit je Nachricht (19.12.2026)
+    private(set) var lesezeiten: [String: [Int64]] = [:]
 
     /// eigene Nachrichten, die der Server noch nicht hat (Postausgang mit Uhr, Speicherkonzept 17.12.2026)
     private(set) var wartend: Set<String> = []
@@ -167,19 +169,23 @@ final class GespraechModell {
     /// Gelesene Stellen der anderen beobachten (nur bei eigenen Lesebestätigungen an)
     func lesestellen(mitglieder: [String], ich: String, an: Bool) {
         guard FirebaseStart.an else { return }
-        let gewollt = an ? Set(mitglieder.filter { $0 != ich }) : []
+        // auch die eigene Stelle (immer lesbar): Lesezeit fremder Nachrichten beim Wischen nach links
+        var gewollt: Set<String> = an ? Set(mitglieder.filter { $0 != ich }) : []
+        if !ich.isEmpty { gewollt.insert(ich) }
         for (u, h) in rdHorcher where !gewollt.contains(u) {
             h.remove()
             rdHorcher[u] = nil
             gelesenVon[u] = nil
+            lesezeiten[u] = nil
         }
         let rd = Firestore.firestore().collection("chats").document(cid).collection("rd")
         for u in gewollt where rdHorcher[u] == nil {
             rdHorcher[u] = rd.document(u).addSnapshotListener { [weak self] d, f in
                 MainActor.assumeIsolated {
                     guard let self else { return }
-                    if f != nil { self.gelesenVon[u] = -1; return }
+                    if f != nil { self.gelesenVon[u] = -1; self.lesezeiten[u] = nil; return }
                     self.gelesenVon[u] = ChatModell.ms(d?.data()?["r"])
+                    self.lesezeiten[u] = ((d?.data()?["h"] as? [Any]) ?? []).map { ChatModell.ms($0) }.filter { $0 > 0 }.sorted()
                 }
             }
         }

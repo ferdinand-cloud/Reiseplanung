@@ -1523,3 +1523,21 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: Der Knopf hing als `overlay` an der Eingabeleiste in `safeAreaBar(edge: .bottom)` und wurde per `.offset(y: -56)` über die Leiste geschoben. Er lag damit außerhalb des Rahmens der Leiste; Tipps dort erreichten die Leiste nicht, sondern gingen an den Verlauf darunter. Der UI-Test prüfte nur, dass der Knopf verschwindet, nie einen Tipp darauf.
 - Lösung (iphone/chat): Knopf als `overlay(alignment: .bottom)` am Verlauf (kennt die Leiste als sicheren Bereich, steht direkt darüber, mittig); Tipp springt zur letzten Nachricht und dann ans Ende (`ganzNachUnten`). Web ebenfalls mittig.
 - Test: XCUITest `ChatAblaufTests.testNachUntenKnopfMittigUndWirkt` (Knopf mittig, über der Eingabe, Tipp → Knopf weg); Klicktest „Chat: Knopf „Nach unten“ …“ prüft die Mitte.
+
+## 19.12.2026 – iPhone-App: Leiste unten erscheint nach dem Verlassen eines Chats zu spät
+- Symptom (Ferdinand): Zurück aus einem Chat zur Chat-Übersicht – die Übersicht steht erst ohne Leiste da, die Leiste kommt verspätet.
+- Ursache: Das Gespräch blendet die Leiste mit `.toolbar(.hidden, for: .tabBar)` (`ohneLeiste`) aus. SwiftUI gibt sie erst frei, wenn der Zurück-Übergang (Pfeil oder Wischen) vollständig fertig ist; sie fährt also erst danach herein. UIKit (`hidesBottomBarWhenPushed`) lässt sie mit dem Übergang mitlaufen – SwiftUI-NavigationStack bietet das nicht.
+- Lösung (iphone/chat): `leisteBeimZurueck()` (Chat/ChatLeisteZurueck.swift) am Gespräch und an „Neuer Chat“: beginnt der Übergang zurück zur ersten Seite des Stapels, blendet `UITabBarController.setTabBarHidden(false, animated: true)` die Leiste sofort ein; bricht das Zurückwischen ab, wird sie wieder versteckt. Nicht beim Öffnen von Chat-Info/Profil/Vollbild.
+- Test: XCUITest `ChatAblaufTests.testChatOhneLeiste` (im Chat keine Leiste, nach dem Zurückwischen gleich wieder bedienbar). Den genauen Zeitpunkt im Übergang misst XCUITest nicht (wartet auf Ruhe) – am iPhone prüfen.
+
+## 19.12.2026 – iPhone-App: Sprachnachricht zeigt „?“ statt Absenderbild, Bild liegt über Uhrzeit
+- Symptom (Ferdinand, IMG_3516): Empfangene Sprachnachrichten von Ludwig: rechts ein lila Kreis mit „?“, er liegt über Uhrzeit und Mikrofon, die Blasen sind unterschiedlich breit.
+- Ursache: (1) `SprachBlase` rief `PersonBild(uid:personen:groesse:)` ohne `name` auf – ohne Profilbild zeigt PersonBild die Initiale des Namens, bei leerem Namen „?“. (2) Die Welle hatte einen Balken je gespeichertem Wert (18 bis über 60): lange Nachrichten wurden breiter als die Blase erlaubt, das Bild rutschte über Welle und Uhrzeit; das Mikrofon war zusätzlich 4 pt nach links über die Uhrzeit geschoben.
+- Lösung (iphone/chat): Name des Absenders wird mitgegeben (`modell.name`, sonst `personen.name`); Welle immer 30 Balken (Kern `ChatSprachWelle.angepasst`, Höchstwert je Abschnitt), alle Sprachnachrichten gleich breit; Bild 4 pt Abstand, Mikrofon nur 2 pt versetzt.
+- Test: Kern `ChatSprachWelleTests` (feste Balkenzahl, Spitzen bleiben).
+
+## 19.12.2026 – iPhone-App: „Nach unten“ wirkt nicht, solange der Verlauf noch rollt
+- Symptom (Ferdinand): Der Knopf geht nur, wenn der Chat still steht.
+- Ursache: `ganzNachUnten` scrollte animiert (`withAnimation … scrollTo`); während der Schwung des Verlaufs noch läuft, setzt sich der Schwung durch und das Ziel geht verloren.
+- Lösung (iphone/chat): rollt der Verlauf (`rollPhase` ≠ idle), erst ohne Animation an die letzte Nachricht springen (stoppt den Schwung), danach ans Ende.
+- Test: am iPhone (XCUITest tippt erst nach Ende des Schwungs).
