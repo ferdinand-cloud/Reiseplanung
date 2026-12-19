@@ -74,6 +74,8 @@ private struct BereichHoehen: ViewModifier {
 extension EnvironmentValues {
     /// liegt in einem Bereich von unten mit mehreren Höhen (fester Wert, ändert sich beim Ziehen nie)
     @Entry var imBereich: Bool = false
+    /// liegt in einem Bereich von unten (jede Höhe): dort blendet `ohneLeiste()` die Leiste darunter nicht aus
+    @Entry var imBlatt: Bool = false
     /// gewählte Stufe des umgebenden Bereichs, nur bei `.bereich(stufeMelden: true)`
     @Entry var bereichStufe: BereichStufe? = nil
 }
@@ -118,6 +120,7 @@ extension View {
     /// `stufeMelden`: gewählte Stufe an den Inhalt geben (nur Ortskarte, für `.scrolltErstHoch()`)
     func bereich(karteFrei: Bool = false, nurHoch: Bool = false, klein: CGFloat? = nil, hoehe: Binding<PresentationDetent>? = nil, stufeMelden: Bool = false) -> some View {
         self
+            .environment(\.imBlatt, true)
             .modifier(BereichHoehen(nurHoch: nurHoch, klein: klein, hoehe: hoehe, stufeMelden: stufeMelden))
             .presentationDragIndicator(.visible)
             .presentationBackgroundInteraction(karteFrei ? .enabled(upThrough: .medium) : .disabled)
