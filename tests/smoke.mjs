@@ -484,7 +484,9 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   const rowAt = async (i) => rp(`(function(){ var b = document.querySelectorAll("#kvPlan .kvp-r")[${i}].getBoundingClientRect(); return [b.left + 70, b.top + b.height/2]; })()`);
   if (await rp(`$("kvPlan").hidden`)) { await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300); }
   const last = o0.split(",").length - 1, a = await rowAt(last), top = await rowAt(0), id = o0.split(",")[last];
-  await T("touchStart", a[0], a[1]); await page.waitForTimeout(650);
+  await T("touchStart", a[0], a[1]);
+  // gezielt auf das Anheben warten statt fester 650 ms (wackelte bei mehreren Prozessen)
+  await page.waitForFunction((i) => { try { return window.__rp(`!!KVRD && KVRD.id==="${i}"`); } catch(e){ return false; } }, id, {timeout:3000}).catch(() => {});
   ok(await rp(`!!KVRD && KVRD.id==="${id}"`), "Gedrückt halten hebt den Ort nicht an");
   ok(await rp(`getComputedStyle(document.querySelector("#kvPlan .kvp-t b")).webkitUserSelect==="none" && getComputedStyle(document.body).webkitUserSelect==="none"`), "Halten/Ziehen in der Tagesleiste kann Text markieren");
   // Ferdinand 19.12.2026 (IMG_3531): Karte hebt genau an der Zeile ab, nichts rückt, der eigene Platz bleibt leer
@@ -521,6 +523,12 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   ok(!(await rp(`!!$("kvRm")`)), "Menü bleibt nach der Wahl offen");
   ok(await rp(`ord(cur).indexOf("${id2}")===-1 && !!P("${id2}") && !dayOf("${id2}")`), "Nach Gemerkt: Ort nicht aus dem Tag oder ganz weg");
   await cdp.detach();
+});
+await test("Tagesleiste: künftige Stopp-Nummer beim Anheben zählt Platzhalter nicht mit (19.12.2026, IMG_3540)", async () => {
+  await seed();
+  const r = await rp(`(function(){ T().places.s1 = {id:"s1", n:"Mittagessen", k:"slot", alt:[]}; var it = [{id:"p1"},{id:"s1"},{id:"p2"}];
+    return [kvNoAt(it, 3, "p3"), kvNoAt(it, 2, "p3"), kvNoAt(it, 0, "p3"), kvNoAt(it, 1, "s1")]; })()`);
+  ok(r[0]==="3" && r[1]==="2" && r[2]==="1" && r[3]==="·", "Nummer an der Lücke falsch gezählt: "+JSON.stringify(r));
 });
 await test("Wischrichtung einheitlich (09.12.): Tagesleiste rechts→links fragt Gemerkt/Löschen (wie überall), nach rechts nichts", async () => {
   await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
