@@ -23,7 +23,7 @@ nonisolated struct StoryOrt: Hashable, Sendable, Identifiable {
 
 struct StoryErstellen: View {
     let ich: String
-    /// schon gewähltes Bild (Chat-Fotoansicht › Teilen › „Als Story posten“, Chat-Thread 18.12.2026)
+    /// schon gewähltes Bild (Chat-Fotoansicht › Teilen › „Als Story posten“, Chat-Thread 18.12.2026): direkt das Formular
     var startBild: UIImage? = nil
     @Environment(\.dismiss) private var schliessen
     @State private var quelle = "cam"
@@ -50,44 +50,120 @@ struct StoryErstellen: View {
     @State private var daten: [String: JSONWert] = [:]
     @State private var laedtReisen = false
     @State private var vollbild = false
+    /// Foto gewählt → Seite „Neue Story“ mit Vorschau und Einstellungen (von rechts, Entwurf 3)
+    @State private var formOffen = false
+    /// Reise im Reiter „Aus meinen Reisen“ (Vorauswahl: laufende Reise)
+    @State private var reiseId = ""
+    @State private var mediathek = StoryMediathekModell()
+    /// unbearbeitetes Foto (Grundlage fürs Vollbild) und Bearbeitungsstand; `bild` ist das, was geteilt wird
+    @State private var original: UIImage?
+    @State private var entwurf = StoryEntwurf()
+    /// Aufnahmezeit des gewählten Fotos (Sticker Tag/Uhrzeit/Route)
+    @State private var aufnahme: Date?
+    /// Aufnahmeort des gewählten Fotos (Wetter-Sticker)
+    @State private var aufnahmeLage: Lage?
+    /// Reisetag eines Fotos aus „Aus meinen Reisen“ (dort gibt es keine Aufnahmezeit)
+    @State private var reiseTag: String?
     @FocusState private var textFokus: Bool
 
     private var creator: Bool { ProfilLader.shared.profil(ich)?.creator == true }
     private var stunden: Int { UserDefaults.standard.integer(forKey: "rp-stdur-\(ich)") == 24 ? 24 : 48 }
     private var gruppen: [Freundesgruppe] { AnkuendigenModell.shared.gruppen.filter { !$0.mitglieder.isEmpty } }
 
+    /// Reise, nach der das Mediathek-Raster gruppiert (laufende bzw. zuletzt begonnene)
+    private var rahmen: StoryReiseRahmen? {
+        guard let r = StoryFotoAuswahl.vorauswahl(reisen, heute: StoryFotoAuswahl.tagSchluessel(Date())), let d = daten[r.id] else { return nil }
+        return StoryReiseRahmen(Reise(id: r.id, roh: d))
+    }
+
     var body: some View {
-        // Aufbau wie Web „Neue Story“ (stRender): Vollbildseite von rechts, ‹ links, „Teilen“ rechts,
-        // Reiter Kamera · Mediathek / Aus meinen Reisen, Vorschau 9:14, Textfeld, Insel „Einstellungen“.
-        List {
-            Section {
+        Group {
+            if startBild != nil {
+                formular
+            } else {
+                auswahlSeite
+                    .navigationDestination(isPresented: $formOffen) { formular }
+            }
+        }
+        .photosPicker(isPresented: $waehlen, selection: $auswahl, matching: .images)
+        .fullScreenCover(isPresented: $kameraOffen) {
+            // gemeinsamer Baustein aus Chat/ChatPlus.swift
+            KameraAufnahme { b in
+                kameraOffen = false
+                if let b { setzen(b, aufgenommen: Date()); ortAusReisen(nil, nil); formOffen = true }
+            }
+            .ignoresSafeArea()
+        }
+        .onChange(of: auswahl) { _, neu in
+            guard let neu else { return }
+            auswahl = nil
+            Task { await laden(neu) }
+        }
+        .sheet(isPresented: $markieren) {
+            MarkierenWahl(ich: ich, mitreisende: [], gewaehlt: $markiert, obenTitel: "Du")
+        }
+        .onAppear {
+            stufe = creator ? "a" : "f"
+            AnkuendigenModell.shared.starten(ich: ich)
+            if let s = startBild, bild == nil { setzen(s) }
+            if let v = TeilenVorschau.story, bild == nil { setzen(v.bild); text = v.text; ort = v.ort; formOffen = true }   // Bildvergleich
+        }
+        .onDisappear { if !formOffen { mediathek.stoppen() } }
+        .task { await dauerLaden() }
+        .task { await reisenLaden() }
+    }
+
+    // MARK: Fotoauswahl (Entwurf 1/1b/2)
+
+    /// Seite 1: Reiter Kamera · Mediathek / Aus meinen Reisen, darunter das Raster
+    private var auswahlSeite: some View {
+        ScrollView {
+            VStack(spacing: 0) {
                 Picker("Quelle", selection: $quelle) {
-                    Label("Kamera · Mediathek", systemImage: "camera").tag("cam")
+                    Label("Kamera · Mediathek", systemImage: "photo").tag("cam")
                     Label("Aus meinen Reisen", systemImage: "suitcase").tag("trip")
                 }
                 .pickerStyle(.segmented)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                .padding(.horizontal, 16).padding(.top, 4)
+                .accessibilityIdentifier("story-quelle")
+                if quelle == "cam" {
+                    StoryMediathekReiter(modell: mediathek, reise: rahmen, kameraDa: kameraDa,
+                                         kamera: { kameraOffen = true },
+                                         auswahlOeffnen: { waehlen = true },
+                                         gewaehlt: { f in Task { await mediathekFotoWaehlen(f) } })
+                } else {
+                    StoryReisenReiter(ich: ich, reisen: reisen.filter { r in daten[r.id].map { !Sichtbarkeit.reiseFotos($0, ich: ich, besitzer: r.besitzer).isEmpty } ?? true },
+                                      daten: daten, laedt: laedtReisen, reiseId: $reiseId,
+                                      gewaehlt: { r, f in Task { await reiseFotoWaehlen(r, f) } })
+                }
+                if let fehler, !formOffen {
+                    Text(fehler).font(.footnote).foregroundStyle(Farbe.loeschen).padding(16)
+                }
             }
-            if quelle == "cam" || bild != nil {
+        }
+        .background(Farbe.grund)
+        .overlay { if arbeitet && !formOffen { ProgressView().controlSize(.large) } }
+        .navigationTitle("Neue Story")
+        .navigationBarTitleDisplayMode(.inline)
+        .ohneLeiste()
+        .task { await mediathek.starten(fragen: TeilenVorschau.reisen == nil) }
+    }
+
+    // MARK: Seite „Neue Story“ (Entwurf 3)
+
+    private var formular: some View {
+        // Vorschau wie die fertige Story, darunter Insel mit Ort, Unterschrift, Personen, Sichtbarkeit; „Teilen“ unten
+        List {
+            if bild != nil {
                 Section {
                     vorschau
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                } footer: {
+                    Text("So sehen es deine Freunde · Tippen für Vollbild")
+                        .font(.footnote).foregroundStyle(Farbe.leise).frame(maxWidth: .infinity)
                 }
-            }
-            if quelle == "trip" && bild == nil {
-                reiseFotos
-            }
-            if bild != nil {
-                Section {
-                    TextField("Text hinzufügen …", text: $text, axis: .vertical)
-                        .lineLimit(1...4)
-                        .focused($textFokus)
-                        .onChange(of: text) { _, t in if t.count > 200 { text = String(t.prefix(200)) } }
-                        .accessibilityLabel("Text auf der Story")
-                }
-                Section("Einstellungen") { einstellungen }
+                Section { einstellungen }
             }
             if let fehler {
                 Section { Text(fehler).font(.footnote).foregroundStyle(Farbe.loeschen) }.listRowBackground(Color.clear)
@@ -100,11 +176,15 @@ struct StoryErstellen: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Fertig") { textFokus = false }.fontWeight(.semibold)
+                Button("Fertig") { tastaturZu() }.fontWeight(.semibold)
             }
         }
         .fullScreenCover(isPresented: $vollbild) {
-            if let bild { StoryEntwurfVoll(bild: bild, text: $text, ort: ort) }
+            if let original {
+                StoryBearbeiten(original: original, entwurf: $entwurf, unterschrift: $text, ort: ort?.name, quellen: stickerQuellen, ich: ich) { neu in
+                    uebernehmen(neu ?? original)
+                }
+            }
         }
         .navigationTitle("Neue Story")
         .navigationBarTitleDisplayMode(.inline)
@@ -114,138 +194,73 @@ struct StoryErstellen: View {
             HauptAktion(titel: arbeitet ? "Teilt …" : "Teilen", symbol: "paperplane") { Task { await teilen() } }
                 .disabled(gross == nil || arbeitet || (stufe == "g" && gruppe.isEmpty))
         }
-        .photosPicker(isPresented: $waehlen, selection: $auswahl, matching: .images)
-        .fullScreenCover(isPresented: $kameraOffen) {
-            // gemeinsamer Baustein aus Chat/ChatPlus.swift
-            KameraAufnahme { b in
-                kameraOffen = false
-                if let b { setzen(b) }
-            }
-            .ignoresSafeArea()
-        }
-        .onChange(of: auswahl) { _, neu in
-            guard let neu else { return }
-            auswahl = nil
-            Task { await laden(neu) }
-        }
-        .onChange(of: quelle) { _, q in if q == "trip" { Task { await reisenLaden() } } }
-        .sheet(isPresented: $markieren) {
-            MarkierenWahl(ich: ich, mitreisende: [], gewaehlt: $markiert, obenTitel: "Du")
-        }
-        .onAppear {
-            stufe = creator ? "a" : "f"
-            AnkuendigenModell.shared.starten(ich: ich)
-            if let v = TeilenVorschau.story, bild == nil { setzen(v.bild); text = v.text; ort = v.ort }   // Bildvergleich
-        }
-        .task { await dauerLaden() }
     }
 
     @ViewBuilder private var vorschau: some View {
         if let bild {
-            // Web .st-prev: Breite min(260, 66 %), Seitenverhältnis 9:14, Bild füllt, Text unten links über dem Ort
+            // Web .st-prev: Breite min(260, 66 %), Seitenverhältnis 9:14, Bild füllt; Ort unten links, darunter die Unterschrift
             Color.clear
                 .aspectRatio(9 / 14, contentMode: .fit)
                 .frame(maxWidth: 260)
                 .overlay { Image(uiImage: bild).resizable().scaledToFill() }
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                // Tipp aufs Bild: groß ansehen und Text direkt aufs Bild schreiben (Ferdinand 16.12.)
-                .onTapGesture { textFokus = false; vollbild = true }
+                // Tipp auf die Vorschau: Vollbild mit Bearbeitung (Entwurf 4)
+                .onTapGesture { tastaturZu(); vollbild = true }
                 .accessibilityAddTraits(.isButton)
-                .accessibilityLabel("Story groß ansehen")
+                .accessibilityLabel("Story im Vollbild bearbeiten")
                 .overlay(alignment: .bottomLeading) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        if !text.isEmpty {
-                            Text(text).font(.system(size: 13)).foregroundStyle(.white)
-                                .shadow(color: .black.opacity(0.6), radius: 5, y: 1).lineLimit(4)
-                        }
-                        if let ort {
-                            // wie Web (.stc-loc): Nadel und Name dunkel auf heller Kapsel, nicht Akzentblau
-                            Label(ort.name, systemImage: "mappin")
-                                .font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                                .foregroundStyle(Farbe.text)
-                                .padding(.horizontal, 10).frame(height: 28)
-                                .glassEffect(.regular, in: Capsule())
-                        }
-                    }
-                    .padding(10)
+                    StoryOrtUnterschrift(ort: ort?.name, unterschrift: text, gross: false)
+                        .padding(10)
+                        .allowsHitTesting(false)
                 }
                 .overlay(alignment: .topTrailing) {
-                    Group {
-                        if quelle == "cam" {
-                            Menu("Ändern") { fotoQuelleMenue }
-                        } else {
-                            Button("Ändern") { self.bild = nil; gross = nil; klein = nil }
-                        }
+                    Button { tastaturZu(); vollbild = true } label: {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white).frame(width: 32, height: 32)
                     }
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.6), radius: 5)
-                    .padding(12)
+                    .glassEffect(.clear.interactive(), in: Circle())
+                    .padding(10)
+                    .accessibilityLabel("Vollbild")
+                    .accessibilityIdentifier("story-vollbild")
                 }
                 .frame(maxWidth: .infinity)
-        } else {
-            // Web .st-pick: „Foto aufnehmen oder wählen“ – iOS zeigt im Web dieselbe Auswahl Kamera/Mediathek
-            Menu { fotoQuelleMenue } label: {
-                VStack(spacing: 8) {
-                    Image(systemName: "camera").fein(26).foregroundStyle(Farbe.leise)
-                        .frame(width: 56, height: 56).background(Farbe.feld, in: Circle())
-                    Text(kameraDa ? "Foto aufnehmen oder wählen" : "Foto wählen").font(.headline).foregroundStyle(Farbe.text)
-                    Text(kameraDa ? "Kamera oder Mediathek" : "Aus deiner Mediathek").font(.footnote).foregroundStyle(Farbe.leise)
-                }
-                .frame(maxWidth: .infinity).padding(.vertical, 28)
-                .background(Farbe.feld, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .overlay { if arbeitet { ProgressView() } }
         }
+    }
+
+    /// Sticker-Angebot: angehefteter Ort, Tag der Reise am Aufnahmetag, Uhrzeit, Stopps des Tages
+    private var stickerQuellen: StoryStickerQuellen {
+        var q = StoryStickerQuellen(ort: ort?.name)
+        if let d = aufnahme {
+            if Date().timeIntervalSince(d) < 3 * 3600, let l = aufnahmeLage ?? ort.map({ Lage(breite: $0.breite, laenge: $0.laenge) }) {
+                q.wetterLage = (l.breite, l.laenge)
+            }
+            let f = DateFormatter(); f.locale = Locale(identifier: "de_DE"); f.dateFormat = "HH:mm"
+            q.zeit = f.string(from: d)
+        }
+        guard let k = reiseTag ?? aufnahme.map({ StoryFotoAuswahl.tagSchluessel($0) }) else { return q }
+        q.tag = StoryFotoAuswahl.kurzDatum(k)
+        for r in reisen {
+            guard let roh = daten[r.id] else { continue }
+            let reise = Reise(id: r.id, roh: roh)
+            guard let t = reise.tage.first(where: { $0.schluessel == k }) else { continue }
+            q.tag = "Tag \(t.nummer) · " + StoryFotoAuswahl.kurzDatum(k)
+            q.route = reise.stopps(k).filter { !$0.istPlatzhalter && !$0.name.isEmpty }.map(\.name)
+            break
+        }
+        return q
+    }
+
+    /// Tastatur schließen. `textFokus = false` allein reicht nicht: das Formular steht in `navigationDestination`, dort
+    /// wirkt der `@FocusState` dieser Ansicht nicht zuverlässig (Oberflächentest 19.12.2026: Tastatur blieb offen).
+    private func tastaturZu() {
+        textFokus = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     /// Kamera nur, wenn das Gerät eine hat und die Freigabe-Beschreibung in der Info.plist steht (wie ChatPlus)
     private var kameraDa: Bool {
         UIImagePickerController.isSourceTypeAvailable(.camera) && Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil
-    }
-
-    @ViewBuilder private var fotoQuelleMenue: some View {
-        if kameraDa { Button("Foto aufnehmen", systemImage: "camera") { kameraOffen = true } }
-        Button("Aus Mediathek wählen", systemImage: "photo.on.rectangle") { Task { await MediathekZugriff.beiBedarfFragen(); waehlen = true } }
-    }
-
-    /// „Aus meinen Reisen“ (`hlAll`): Fotos je Reise, neueste Reise zuerst
-    @ViewBuilder private var reiseFotos: some View {
-        if laedtReisen && daten.isEmpty {
-            Section { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 30) }.listRowBackground(Color.clear)
-        } else if reisen.allSatisfy({ fotos($0).isEmpty }) {
-            Section { ContentUnavailableView("Noch keine Fotos in deinen Reisen", systemImage: "camera") }.listRowBackground(Color.clear)
-        } else {
-            // Web: je Reise Überschrift (Name, Zeitraum), darunter 3 Spalten
-            ForEach(reisen.filter { !fotos($0).isEmpty }) { r in
-                Section {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
-                        ForEach(fotos(r).prefix(60)) { f in
-                            Button { Task { await reiseFotoWaehlen(r, f) } } label: {
-                                Color.clear.aspectRatio(1, contentMode: .fit)
-                                    .overlay { FotoFlaeche(quelle: .reise(reise: r.id, foto: f.foto), kante: 130) }
-                                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                                    .overlay(alignment: .bottomLeading) {
-                                        Text(f.name).font(.caption2).foregroundStyle(.white).shadow(radius: 2).lineLimit(1).padding(5)
-                                    }
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(f.name)
-                        }
-                    }
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
-                } header: {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(r.name).font(.headline).foregroundStyle(Farbe.text).textCase(nil)
-                        Spacer()
-                        Text(r.start.isEmpty ? "" : Ankuendigen.wann(r.start, r.ende)).font(.footnote).foregroundStyle(Farbe.leise).textCase(nil)
-                    }
-                }
-            }
-        }
     }
 
     private func fotos(_ r: ReiseKopf) -> [Sichtbarkeit.ReiseFoto] {
@@ -278,6 +293,21 @@ struct StoryErstellen: View {
         }
         .accessibilityAddTraits(ortOffen ? .isSelected : [])
         if ortOffen { ortSuche }
+        // „Unterschrift“ (früher „Text aufs Bild“, Ferdinand 19.12.2026): steht in der Story unten links unter dem Ort
+        HStack(spacing: 12) {
+            Image(systemName: "textformat").fein(16).foregroundStyle(Farbe.text)
+                .frame(width: 32, height: 32).background(Farbe.feld, in: Circle())
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Unterschrift").foregroundStyle(Farbe.text)
+                TextField("Optional – steht unter dem Ort", text: $text, axis: .vertical)
+                    .font(.subheadline)
+                    .lineLimit(1...4)
+                    .focused($textFokus)
+                    .onChange(of: text) { _, t in if t.count > 200 { text = String(t.prefix(200)) } }
+                    .accessibilityLabel("Unterschrift")
+                    .accessibilityIdentifier("story-unterschrift")
+            }
+        }
         Button { markieren = true } label: {
             zeile("tag", "Personen markieren",
                   markiert.isEmpty ? "Optional – Freunde, die auf dem Foto sind"
@@ -383,7 +413,10 @@ struct StoryErstellen: View {
         guard reisen.isEmpty, !laedtReisen else { return }
         laedtReisen = true
         defer { laedtReisen = false }
-        reisen = await StoryVerwalten.eigeneReisen(ich).filter { !$0.istBeobachter(ich) }.sorted { $0.start > $1.start }
+        // Bildvergleich/Oberflächentests ohne Firebase: Beispielreise aus TeilenVorschau
+        let alle = TeilenVorschau.reisen != nil ? [TeilenVorschau.reiseKopf] : (FirebaseStart.an ? await StoryVerwalten.eigeneReisen(ich) : [])
+        reisen = alle.filter { !$0.istBeobachter(ich) }.sorted { $0.start > $1.start }
+        if reiseId.isEmpty { reiseId = StoryFotoAuswahl.vorauswahl(reisen, heute: StoryFotoAuswahl.tagSchluessel(Date()))?.id ?? "" }
         for r in reisen {
             if let w = await HighlightErstellen.reiseLesen(r.id) { daten[r.id] = w }
         }
@@ -397,9 +430,48 @@ struct StoryErstellen: View {
             return
         }
         setzen(b)
+        ortAusReisen(nil, nil)
+        formOffen = true
     }
 
-    private func setzen(_ b: UIImage) {
+    /// Foto aus dem Raster: Ausgangsdatei laden, Ort aus dem Aufnahmeort vorschlagen, dann Seite „Neue Story“
+    private func mediathekFotoWaehlen(_ f: StoryMediathekFoto) async {
+        guard !arbeitet else { return }
+        arbeitet = true
+        defer { arbeitet = false }
+        guard let d = await MediathekDaten.daten(f.kennung), let b = UIImage(data: d) else {
+            fehler = "Foto konnte nicht geladen werden."
+            return
+        }
+        setzen(b, aufgenommen: f.datum)
+        if let la = f.breite, let lo = f.laenge { aufnahmeLage = Lage(breite: la, laenge: lo) }
+        ortAusReisen(f.breite, f.laenge)
+        formOffen = true
+    }
+
+    /// Ort anheften aus dem Aufnahmeort: nächster Ort einer eigenen Reise im Umkreis (sonst keiner)
+    private func ortAusReisen(_ breite: Double?, _ laenge: Double?) {
+        reiseName = ""
+        let lagen = orteAusReisen.map { StoryReiseRahmen.OrtLage(name: $0.id, breite: $0.breite, laenge: $0.laenge) }
+        if let id = StoryFotoAuswahl.naechsterOrt(breite: breite, laenge: laenge, orte: lagen) {
+            ort = orteAusReisen.first { $0.id == id }
+        } else {
+            ort = nil
+        }
+    }
+
+    /// neues Foto gewählt: Grundlage fürs Bearbeiten, Bearbeitung von vorn
+    private func setzen(_ b: UIImage, aufgenommen: Date? = nil) {
+        original = b
+        entwurf = StoryEntwurf()
+        aufnahme = aufgenommen
+        aufnahmeLage = nil
+        reiseTag = nil
+        uebernehmen(b)
+    }
+
+    /// Bild, das geteilt wird (Foto oder fertig bearbeitetes Bild 1080 × 1920)
+    private func uebernehmen(_ b: UIImage) {
         guard let g = Self.jpeg(b, kante: 1440, guete: 0.82, hoechstens: 650_000), let k = Self.jpeg(b, kante: 220, guete: 0.62, hoechstens: nil) else {
             fehler = "Foto konnte nicht gelesen werden."
             return
@@ -410,15 +482,22 @@ struct StoryErstellen: View {
 
     /// Foto aus einer Reise (`stTripPick`): Ort und Reisename werden angeheftet
     private func reiseFotoWaehlen(_ r: ReiseKopf, _ f: Sichtbarkeit.ReiseFoto) async {
+        guard !arbeitet else { return }
         arbeitet = true
         defer { arbeitet = false }
         guard let b = await FotoLader.shared.bild(reise: r.id, foto: f.foto) else { fehler = "Foto konnte nicht geladen werden."; return }
         setzen(b)
+        if let d = daten[r.id] {
+            reiseTag = StoryFotoAuswahl.reiseTage(Reise(id: r.id, roh: d), fotos: [f]).first?.tag?.schluessel
+        }
         reiseName = r.name
         if let d = daten[r.id], let p = Reise(id: r.id, roh: d).orte[Sichtbarkeit.wurzel(d, f.ort)], let la = p.breite, let lo = p.laenge {
             ort = StoryOrt(name: p.name.isEmpty ? "Ort" : p.name, kategorie: p.kategorie.isEmpty ? "sight" : p.kategorie,
                            breite: la, laenge: lo, adresse: p.adresse ?? "", reise: r.name)
+        } else {
+            ort = nil
         }
+        formOffen = true
     }
 
     /// lange Seite höchstens `kante` px; über `hoechstens` Bytes schrittweise kleinere Güte (wie chImgData)
@@ -497,106 +576,6 @@ struct StoryErstellen: View {
             return (error as NSError).code == FirestoreErrorCode.permissionDenied.rawValue
                 ? "Story nicht geteilt: keine Berechtigung." : "Story nicht geteilt."
         }
-    }
-}
-
-/// Neue Story groß: so, wie andere sie sehen (Bild füllt, Text unten links wie StoryAnsicht, Ort-Kapsel),
-/// „Aa“ bzw. Tipp aufs Bild schreibt den Text direkt auf das Bild; Fertig/× schließt, nach unten wischen ebenso.
-struct StoryEntwurfVoll: View {
-    let bild: UIImage
-    @Binding var text: String
-    let ort: StoryOrt?
-    @Environment(\.dismiss) private var schliessen
-    @State private var schreibt = false
-    @State private var entwurf = ""
-    @State private var zug: CGFloat = 0
-    @FocusState private var fokus: Bool
-
-    var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            Color.clear
-                .overlay { Image(uiImage: bild).resizable().scaledToFill() }
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .ignoresSafeArea(.container, edges: .bottom)
-                .overlay(alignment: .bottom) {
-                    LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 220).allowsHitTesting(false)
-                }
-                .overlay(alignment: .bottomLeading) {
-                    if !schreibt {
-                        VStack(alignment: .leading, spacing: 10) {
-                            if !text.isEmpty {
-                                Text(text).font(.system(size: 15.5)).foregroundStyle(.white)
-                                    .shadow(color: .black.opacity(0.55), radius: 6, y: 1)
-                            }
-                            if let ort {
-                                Label(ort.name, systemImage: "mappin")
-                                    .font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                                    .foregroundStyle(Farbe.text)
-                                    .padding(.horizontal, 12).frame(height: 32)
-                                    .glassEffect(.regular, in: Capsule())
-                            }
-                        }
-                        .padding(.horizontal, 16).padding(.bottom, 40)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture { if schreibt { fertig() } else { anfangen() } }
-                .offset(y: zug)
-                .gesture(DragGesture(minimumDistance: 12)
-                    .onChanged { g in if !schreibt { zug = max(0, g.translation.height) } }
-                    .onEnded { g in
-                        if !schreibt && (g.translation.height > 120 || g.predictedEndTranslation.height > 300) { schliessen() }
-                        else { withAnimation(Bewegung.bereich) { zug = 0 } }
-                    })
-            if schreibt {
-                // Schreiben direkt auf dem Bild wie Instagram „Aa“: abgedunkelt, Text weiß mittig
-                Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { fertig() }
-                TextField("", text: $entwurf, prompt: Text("Text eingeben …").foregroundStyle(.white.opacity(0.7)), axis: .vertical)
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(.white).tint(.white)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(1...8)
-                    .focused($fokus)
-                    .shadow(color: .black.opacity(0.5), radius: 6, y: 1)
-                    .padding(.horizontal, 28)
-                    .onChange(of: entwurf) { _, t in if t.count > 200 { entwurf = String(t.prefix(200)) } }
-                    .accessibilityLabel("Text auf der Story")
-            }
-        }
-        .overlay(alignment: .top) {
-            HStack {
-                if schreibt {
-                    Spacer()
-                    Button("Fertig") { fertig() }
-                        .font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
-                        .padding(.horizontal, 16).frame(height: 40)
-                        .glassEffect(.regular.interactive(), in: Capsule())
-                } else {
-                    Button { anfangen() } label: {
-                        Text("Aa").font(.system(size: 18, weight: .semibold)).frame(width: 44, height: 44)
-                    }
-                    .foregroundStyle(.white).glassEffect(.regular.interactive(), in: Circle())
-                    .accessibilityLabel("Text schreiben")
-                    Spacer()
-                    Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44) }
-                        .foregroundStyle(.white).tint(.white).glassEffect(.regular.interactive(), in: Circle())
-                }
-            }
-            .padding(.horizontal, 16).padding(.top, 8)
-            .offset(y: zug)
-        }
-        .statusBarHidden(!schreibt)
-        .presentationBackground(.black)
-    }
-
-    private func anfangen() { entwurf = text; withAnimation(Bewegung.bereich) { schreibt = true }; fokus = true }
-    private func fertig() {
-        text = String(entwurf.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
-        fokus = false
-        withAnimation(Bewegung.bereich) { schreibt = false }
     }
 }
 
