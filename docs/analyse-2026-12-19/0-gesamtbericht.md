@@ -43,7 +43,6 @@ Teilberichte:
 | D5 | Online-Status schreibt jede Minute je Person | Bei Wachstum deutlich weniger Schreibkosten | mittel | P2 |
 | D3 | Kommentare einer Reise ohne Obergrenze geladen | Weniger Lesekosten bei aktiven Reisen | klein | P2 |
 | D4 | Je Reise eigene Dauer-Abfragen für Mitteilungen (Web und iPhone) | Weniger Verbindungen und Lesekosten | mittel | P2 |
-| D6 | Reisefotos noch als Text (Base64) in der Datenbank | Günstiger und schneller (schon geplant) | mittel | P2 |
 | W3 | Kartenprogramm (945 KB) blockiert den ersten Bildaufbau | Anmeldeseite erscheint früher | klein–mittel | P2 |
 | W5 | Jede Änderung speichert alle Reisen auf einmal im Browser | Flüssiger bei vielen Reisen | mittel | P2 |
 | W8 | New-York-Daten (134 KB) für alle im Programm | Kleinerer Start | klein–mittel | P2 |
@@ -67,7 +66,7 @@ Teilberichte:
 - **Paket 1 „Schnell und billig“ (je klein):** S1 (sobald du App Check freigibst), D2, D1-Warnung, D3, S5, S7.
 - **Paket 2 „Tests wieder verlässlich“:** T1 + T2, zuerst die Tests, die in den letzten Läufen rot waren.
 - **Paket 3 „Web-App leichter“:** W1 (Live-Seite aus dem Vite-Bau verkleinert ausliefern), W3, W8, danach W2 in Stufen (doppelte Regeln und `!important` abbauen, teure Glas-Effekte zählen).
-- **Paket 4 „Kosten bei Wachstum“:** D5, D4, D6 (Fotos, schon im Speicherkonzept).
+- **Paket 4 „Kosten bei Wachstum“:** D5, D4.
 - Langfristig: W6/W7 (Aufteilen in Module), I2.
 
 ## Was schon gut ist (bitte so lassen)

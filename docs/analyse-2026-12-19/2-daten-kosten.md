@@ -41,11 +41,9 @@ Zurück zum [Gesamtbericht](0-gesamtbericht.md).
 - **Nutzen:** Kosten wachsen nicht mehr mit der Nutzungsdauer.
 - **Vorschlag:** Kurzfristig Takt auf 2–3 Minuten und nur schreiben, wenn ein Zweier-Chat offen ist oder jemand den Status sehen darf. Langfristig der Firebase-Weg (Realtime Database).
 
-### D6 – Reisefotos noch als Text (Base64) in Firestore · P2 · Aufwand mittel (geplant)
-- **Fundstelle:** `trips/{id}/photos` (`src/teile/16-tagesplan-planer-fotos.js:1170` `phCol`), Inhalt als Base64-Text. Chat-Bilder, Stories und Profilbilder sind schon in Storage (13.12.2026).
-- **Was das heißt:** Base64 ist rund ein Drittel größer als die Bilddatei, jedes Foto-Dokument nähert sich der 1-MiB-Grenze, und Lesevorgänge übertragen große Datenmengen.
-- **Regelquelle:** Firebase empfiehlt Storage für Dateien; `docs/SPEICHERKONZEPT.md` Schritt 4 (drei Größen per Function) sieht das schon vor.
-- **Vorschlag:** Wie geplant umsetzen. Kein neuer Entscheid nötig, nur Reihenfolge.
+### D6 – (Korrektur 19.12.) Reisefotos liegen schon in Storage · kein Handlungsbedarf
+- Ursprünglich stand hier, Reisefotos lägen noch als Base64 in Firestore. Das war falsch: Seit 09.12.2026 werden neue Reisefotos nach Storage geladen (`ST_ON = true`, `src/teile/16-tagesplan-planer-fotos.js:1176`), und alle 188 alten Fotos sind umgezogen (Foto-Dokumente tragen nur noch `st:1`). Base64 dient nur noch als Notfall, wenn der Upload scheitert.
+- Offen bleibt nur Schritt 4 aus `docs/SPEICHERKONZEPT.md` (drei Größen per Function), damit die Web-App kleinere Bilder lädt.
 
 ### D7 – Kleinere Punkte
 - `src/teile/06-kommentare-entdecken.js:396–397`: Beim Zurückziehen von Empfehlungen wird jedes Dokument einzeln gelöscht statt gebündelt (`batch`). Kosten gleich, aber langsamer und ohne „alles oder nichts“. P3, klein.
