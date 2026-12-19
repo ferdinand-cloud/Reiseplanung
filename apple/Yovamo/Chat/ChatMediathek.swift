@@ -480,7 +480,7 @@ private struct BearbeitenSeite: View {
                 .accessibilityElement()
                 .accessibilityLabel("Foto")
                 .accessibilityIdentifier("chat-bearbeiten-foto")
-                .accessibilityValue(gross == nil ? "vorschau" : "\(Int(max(b.size.width, b.size.height) * b.scale))")
+                .accessibilityValue(Text(verbatim: gross == nil ? "vorschau" : String(Int(max(b.size.width, b.size.height) * b.scale))))
                 .allowsHitTesting(false)
         }
         .task(id: foto.jpeg) {
