@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 19.12.2026 · iPhone-App: Menüs von unten lassen sich nur hakelig hoch- und runterziehen
+
+**Meldung:** Ferdinand 19.12. 09:27 (nach Neubau der iPhone-App aus main): „Das Hoch- und Runterziehen von Menüs, die von unten kommen, ist aktuell sehr hakelig. Das war vorher nicht.“
+**Ursache:** Umbau 18.12. (58546a7, Ortskarte erst hoch, dann scrollen). (1) `.bereich()` legte für **alle** Bereiche eine Auswahl der Stufe an und gab sie als `Binding` in die Umgebung. Eine `Binding` lässt sich nicht vergleichen, jedes Neuzeichnen galt als neuer Wert. Die Ortskarte liest sie (`OrtBlatt`), steckt auf der Karte in einer `TabView` `.page` (rechnet beim Ziehen ohnehin alle Seiten neu, Apple-Forum 816696). (2) Bereiche über der Karte melden beim Ziehen in jedem Bild ihre Oberkante (`BlattOben`). `KarteSeite.kartenKnoepfe` las sie im `body` der ganzen Kartenseite → Karte, Sheets und Ortskarte wurden in jedem Bild neu ausgewertet; mit (1) zeichnete die Ortskarte jedes Mal komplett neu. (3) `scrolltErstHoch` sprang beim Überziehen (< −60) mitten im Zug per `withAnimation` auf halbhoch, während Finger und Zurückfedern weiterliefen. Web-App unverändert (keine Änderung an Bereichen seit 18.12.).
+**Lösung:** Stufe nur noch bei `.bereich(stufeMelden: true)` (Ortskarte allein, `OrtSeiten`) als feste Klasse `BereichStufe`; alle anderen Bereiche wieder `presentationDetents` ohne Auswahl wie vor dem 18.12., `OrtBlatt` erkennt den umgebenden Bereich am festen Wert `imBereich`. `BlattOben` liest nur noch die kleine View `UeberBlatt`. Halbhoch erst nach dem Loslassen (`onScrollPhaseChange`). `.resizes` bleibt (Ferdinands Wunsch 18.12.).
+**Commit/Version:** Zweig `iphone/bereich-hochziehen`, siehe Git.
+**Test:** `PlanerAblaufTests.testOrtskarteHochziehenStattScrollen` um Herunterziehen ergänzt; Flüssigkeit am iPhone.
+
 ## 19.12.2026 · Klicktest rot: „Chat-Info: Name antippen öffnet Seite von rechts“ (CI, Lauf auf 718617c)
 
 **Meldung:** „Zurück: Unterseite geht nicht nach rechts weg“, lokal grün, Lauf davor (b20b488) grün.

@@ -14,7 +14,7 @@ struct OrtBlatt: View {
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @Environment(\.ansichtStift) private var ansichtStift
     /// liegt die Ortskarte schon in einem `.bereich()` (Karte: `OrtSeiten`), gelten dessen Höhen
-    @Environment(\.bereichStufe) private var umgebendeStufe
+    @Environment(\.imBereich) private var imBereich
     @State private var meldung: String?
     @State private var teilen = false
 
@@ -63,7 +63,7 @@ struct OrtBlatt: View {
                 }
         }
         .speicherMeldung($meldung)
-        .modifier(EigeneHoehen(aktiv: umgebendeStufe == nil))
+        .modifier(EigeneHoehen(aktiv: !imBereich))
     }
 }
 
@@ -71,7 +71,7 @@ struct OrtBlatt: View {
 private struct EigeneHoehen: ViewModifier {
     let aktiv: Bool
     func body(content: Content) -> some View {
-        if aktiv { content.bereich() } else { content }
+        if aktiv { content.bereich(stufeMelden: true) } else { content }
     }
 }
 

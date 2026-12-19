@@ -166,6 +166,17 @@ final class PlanerAblaufTests: XCTestCase {
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)), withVelocity: .default, thenHoldForDuration: 0)
         sleep(1)
         XCTAssertTrue(!zu.exists || !zu.isHittable || zu.frame.minY < gross - 40, "In der großen Ansicht scrollt der Inhalt nicht")
+        // Ferdinand 19.12.2026 („hakelig“): zurück an den Anfang, dann nach unten ziehen → nach dem Loslassen halbhoch,
+        // ohne Sprung mitten im Zug (ErstHochScrollen wechselt erst nach dem Loslassen)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)), withVelocity: .default, thenHoldForDuration: 0)
+        sleep(1)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)), withVelocity: .default, thenHoldForDuration: 0.1)
+        sleep(1)
+        warte(zu, "Ortskarte nach dem Herunterziehen weg (sollte halbhoch bleiben)")
+        ruhig(zu, "Ortskarte nach dem Herunterziehen")
+        XCTAssertGreaterThan(zu.frame.minY, hoeheBild * 0.4, "Nach unten ziehen in der großen Ansicht holt die Ortskarte nicht halbhoch")
     }
 
     /// Tagesplan › ⋯ › „Rückblick des Tages“: nach rechts wischen = Tag davor, × schließt zurück zum Tagesplan
