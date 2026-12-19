@@ -1103,7 +1103,8 @@ struct GespraechAnsicht: View {
             .overlay(alignment: .trailing) {
                 if zeitZug > 0, let c {
                     LesemarkeAnsicht(marke: ChatLogik.lesemarke(m, chat: c, ich: modell.ich, gelesenVon: g.gelesenVon,
-                                                                lesezeiten: g.lesezeiten, lesebestaetigungAn: modell.lesebestaetigungAn),
+                                                                lesezeiten: g.lesezeiten, lesebestaetigungAn: modell.lesebestaetigungAn,
+                                                                nachrichten: g.nachrichten),
                                      gesendet: m.at)
                         .fixedSize()
                         .offset(x: Self.zeitBreite - zeitZug)

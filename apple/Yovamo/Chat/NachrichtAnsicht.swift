@@ -1007,7 +1007,8 @@ struct NachrichtInfoSeite: View {
 
     var body: some View {
         let i = ChatLogik.infoMitZeiten(nachricht, chat: chat, ich: modell.ich, gelesenVon: gespraech.gelesenVon,
-                                        lesezeiten: gespraech.lesezeiten, lesebestaetigungAn: modell.lesebestaetigungAn)
+                                        lesezeiten: gespraech.lesezeiten, lesebestaetigungAn: modell.lesebestaetigungAn,
+                                        nachrichten: gespraech.nachrichten)
         VStack(spacing: 0) {
             kopf
             ScrollView {
