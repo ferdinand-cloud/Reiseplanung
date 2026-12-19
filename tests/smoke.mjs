@@ -11696,7 +11696,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   ok(await rp(`!!STSEEN.s1 && __sets.some(function(x){ return /s1\\/v$/.test(x[0]) === false && x[1] && x[1].name==="tester"; })`), "Gesehen nicht vermerkt");
   await shot("stories-ansehen");
   { const bad = await stLesbar("#stV", [".stv-n", ".stv-top > .stv-b", ".stv-tx", ".stv-rp .stv-b"]); ok(!bad, "Story-Text/Knöpfe nicht lesbar wie im Foto-Vollbild (Kasten statt Schatten): "+bad);
-    ok(await rp(`var t = $("stV").querySelector(".stv-tx"), r = t.getBoundingClientRect(), p = $("stV").querySelector(".stv-pl").getBoundingClientRect(), c = getComputedStyle(t); c.textAlign==="left" && +c.fontWeight <= 500 && r.left < 30 && r.bottom <= p.top && r.top > innerHeight*.6`), "Story-Text nicht unten links in feiner Schrift über dem Ort"); }
+    ok(await rp(`var t = $("stV").querySelector(".stv-tx"), r = t.getBoundingClientRect(), p = $("stV").querySelector(".stv-pl").getBoundingClientRect(), c = getComputedStyle(t); c.textAlign==="left" && +c.fontWeight <= 500 && r.left < 30 && r.top >= p.bottom - 1 && r.top > innerHeight*.6`), "Unterschrift nicht unten links in feiner Schrift unter dem Ort (Runde 3)"); }
   await page.tap("#stV [data-sv=like]"); await page.waitForTimeout(80);
   ok(await rp(`$("stV").querySelector(".stv-lk").classList.contains("on") && __sets.some(function(x){ return x[1] && x[1].lk===true; })`), "Herz nicht gesetzt");
   await page.fill("#stRe", "Sieht super aus!"); await page.tap("#stV [data-sv=send]"); await page.waitForTimeout(150);
@@ -11726,7 +11726,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   ok(await rp(`NT.items.some(function(x){ return x.id==="stlk:so1:u1" && x.st==="so1" && / gefällt deine Story$/.test(x.text); })`), "Keine Mitteilung „gefällt deine Story“: "+JSON.stringify(await rp(`NT.items.slice(0, 3)`)));
   // Erstellen: Bereich von unten, Reiter, Foto aus der Mediathek, Teilen
   await page.tap("#stRowBox .st-plus"); await page.waitForTimeout(650);
-  ok(await rp(`var r = $("stPop").getBoundingClientRect(); !$("stPop").hidden && r.left===0 && r.top===0 && r.width===innerWidth && r.height===innerHeight && $("stPop").querySelectorAll(".st-tabs button").length===2 && $("stPop").querySelector("[data-act=stpost]").disabled`), "Neue Story: keine Vollbildseite");
+  ok(await rp(`var r = $("stPop").getBoundingClientRect(); !$("stPop").hidden && Math.abs(r.left) < 1 && Math.abs(r.top) < 1 && Math.abs(r.width - innerWidth) < 1 && Math.abs(r.height - innerHeight) < 1 && $("stPop").querySelectorAll(".st-tabs button").length===2 && !$("stPop").querySelector("[data-act=stpost]") && $("stPop").querySelectorAll(".sn-g .sn-cam").length===2`), "Neue Story: keine Vollbildseite mit Raster (Kamera, Mediathek)");
   // Zurückwischen (Regel Vollbildseiten): Seite folgt dem Finger, darunter das Entdecken
   const cdp = await page.context().newCDPSession(page);
   const swipe = async (x0, x1) => { const y = 430; await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:x0, y}]});
@@ -11740,6 +11740,7 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   await page.waitForFunction(() => window.__rp(`!!(STED && STED.img && !STED.busy)`), null, {timeout:4000});
   ok(await rp(`!$("stPop").querySelector("[data-act=stpost]").disabled && STED.lv==="f" && $("stPop").textContent.indexOf("48 h") > -1`), "Vorschau/Standard Freunde/48 h fehlt");
   await rp(`STED.pl = {n:"Brooklyn Bridge", c:"sight", la:40.7061, lo:-73.9969, tr:"Testreise"}; stRender(); true`);
+  await page.tap("#stPop [data-act=sttxopen]"); await page.waitForTimeout(60);
   await page.fill("#stTx", "Abendlicht"); await page.waitForTimeout(60);
   ok(await rp(`STED.tx==="Abendlicht" && $("stPop").querySelector(".st-prev .st-ptx").textContent==="Abendlicht"`), "Text erscheint nicht auf der Vorschau");
   await shot("stories-erstellen");
@@ -11780,6 +11781,96 @@ await test("Stories: Leiste im Entdecken (Freunde/Abos, neu zuerst), ansehen im 
   await rp(`stDurSet(48); HL = []; closeDcPage(); true`);
 });
 
+await test("Neue Story Runde 3 (19.12.2026): Raster mit Kamera/Mediathek, Sortierung, Aus meinen Reisen mit Tageskapseln, Foto groß mit Unterschrift unter dem Ort, Vollbild mit Textfeld/Sticker/Pipette/Gesten/Löschen, Bild 1080 × 1920", async () => {
+  await seed();
+  await rp(`(function(){ window.__sets = [];
+    var D = function(v){ return {exists:!!v, data:function(){ return v; }}; };
+    var mk = function(path){ return {doc:function(id){ var p = path+"/"+(id||"auto"); return {id:id||"s_new", get:function(){ return Promise.resolve(D(null)); }, set:function(d){ __sets.push([p, d]); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, collection:function(n){ return mk(p+"/"+n); }}; },
+      orderBy:function(){ return this; }, limit:function(){ return this; }, where:function(){ return this; }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); }, commit:function(){ return Promise.resolve(); }}; }};
+    FR.friends = [{uid:"u1", name:"Hannah"}]; CHPROF.u1 = {name:"Hannah"}; PROF = {name:"tester"}; ST.own = []; ST.by = {}; ST.at = Date.now();
+    var c = document.createElement("canvas"); c.width = 300; c.height = 400; var g = c.getContext("2d"); g.fillStyle = "#FF0000"; g.fillRect(0, 0, 300, 200); g.fillStyle = "#0000FF"; g.fillRect(0, 200, 300, 200);
+    var IMG = c.toDataURL("image/png"), now = Date.now(), td = todayKey(), dd = function(k, n){ return new Date(parseD(k).getTime() + n*864e5).toISOString().slice(0, 10); };
+    var id = function(ms, s){ return "ph"+ms.toString(36)+s; }, A = id(now - 60e3, "aa"), B = id(now - 120e3, "bb"), C = id(now - 864e5, "cc"), Dd = id(Date.UTC(2024, 3, 2), "dd");
+    var t = newTripObj({id:"t_sn", name:"Lissabon", start:dd(td, -2), end:dd(td, 2)});
+    t.places = {q1:{id:"q1", n:"Palácio da Pena", c:"sight", la:38.7876, lo:-9.3906}, q2:{id:"q2", n:"Cabo da Roca", c:"sight", la:38.7804, lo:-9.4989}, q3:{id:"q3", n:"Café Saudade", c:"essen", la:38.80, lo:-9.38}};
+    t.order = {}; t.order[td] = ["q1"]; t.order[dd(td, -1)] = ["q2"]; t.photos = {q1:[A, B], q2:[C], q3:[Dd]};
+    S.trips.t_sn = t; S.cur = "t_sn"; dirty(); [A, B, C, Dd].forEach(function(k){ PHC[k] = IMG; CVTH[k] = IMG; }); window.__ph = {A:A, B:B, C:C, D:Dd};
+    lsSet("rp-stso", "z"); openDcPage(); stNew(); })(); true`);
+  await page.waitForTimeout(800);
+  // 1 · Kamera · Mediathek: Kamera-Kachel oben links, dann Mediathek, dann Neueste zuerst
+  ok(await rp(`var g = $("stPop").querySelector(".sn-g"), k = g.children; k[0].getAttribute("data-act")==="stcam" && k[1].getAttribute("data-act")==="stpick" && k[2].getAttribute("data-k").split("|")[2]===__ph.A && k[3].getAttribute("data-k").split("|")[2]===__ph.B && !$("stPop").querySelector(".sn-ph small") && /Zuletzt/.test($("stPop").querySelector(".sn-sort").textContent)`), "Raster „Zuletzt“ falsch: "+await rp(`$("stPop").querySelector(".sn-g").innerHTML.slice(0, 300)`));
+  ok(await rp(`var c = $("stCam"), f = $("stFile"); !!c && c.getAttribute("capture")==="environment" && !!f && !f.hasAttribute("capture")`), "Kamera/Mediathek: Systemauswahl fehlt");
+  await page.tap("#stPop .sn-sort"); await page.waitForTimeout(250);
+  ok(await rp(`var m = $("jpMenu"); !!m && m.querySelectorAll("[data-act=stsortset]").length===3 && +getComputedStyle(m).zIndex > 8500`), "Sortiermenü fehlt oder liegt hinter der Seite");
+  await shot("story-neu-sortierung");
+  await page.tap("#jpMenu [data-act=stsortset][data-v=do]"); await page.waitForTimeout(250);
+  ok(await rp(`var s = $("stPop").querySelectorAll(".sn-sec"); s.length >= 3 && /Heute/.test(s[0].textContent) && /Tag 3/.test(s[0].textContent) && /Gestern/.test(s[1].textContent) && /Ältere Fotos/.test(s[s.length - 1].textContent) && $("stPop").querySelector(".sn-g").children[0].getAttribute("data-act")==="stcam" && /Palácio da Pena/.test($("stPop").querySelector(".sn-ph small").textContent) && lsGet("rp-stso")==="do"`),
+    "Nach Tagen und Orten falsch: "+await rp(`[].map.call($("stPop").querySelectorAll(".sn-sec"), function(x){ return x.textContent; }).join(" | ")`));
+  await shot("story-neu-tage-orte");
+  // 2 · Aus meinen Reisen: laufende Reise, Tageskapseln filtern
+  await page.tap("#stPop [data-act=sttab][data-v=trip]"); await page.waitForTimeout(250);
+  ok(await rp(`/Lissabon/.test($("stPop").querySelector(".sn-trip").textContent) && /Laufende Reise/.test($("stPop").querySelector(".sn-trow").textContent) && $("stPop").querySelectorAll(".sn-day").length===3 && $("stPop").querySelectorAll(".sn-ph").length===4`), "Aus meinen Reisen: Kopf/Kapseln falsch");
+  await page.tap("#stPop .sn-day:nth-child(3)"); await page.waitForTimeout(200);
+  ok(await rp(`$("stPop").querySelectorAll(".sn-ph").length===1 && /Tag 2/.test($("stPop").querySelector(".sn-sec").textContent) && /Cabo da Roca/.test($("stPop").querySelector(".sn-ph small").textContent) && $("stPop").querySelector(".sn-day.on").getAttribute("data-v")!==""`), "Tageskapsel filtert nicht");
+  await shot("story-neu-reisen");
+  // 3 · Foto groß: Vorschau, Ort, Unterschrift unter dem Ort, Teilen unten
+  await page.tap("#stPop .sn-ph"); await page.waitForFunction(() => window.__rp(`!!(STED && STED.img && !STED.busy)`), null, {timeout:4000});
+  ok(await rp(`var t = $("stPop").innerText; !!$("stPop").querySelector(".sn-prev .sn-fsb") && /Ort anheften[\\s\\S]*Cabo da Roca/.test(t) && /Unterschrift/.test(t) && /Personen markieren/.test(t) && /Sichtbar für[\\s\\S]*Freunde/.test(t) && !/Text aufs Bild/.test(t)`), "Foto groß: Zeilen falsch");
+  ok(await rp(`var b = $("stPop").querySelector(".sn-go").getBoundingClientRect(); b.width >= innerWidth - 40 && b.bottom > innerHeight - 60`), "Teilen nicht unten über die volle Breite");
+  await page.tap("#stPop [data-act=sttxopen]"); await page.waitForTimeout(80);
+  await page.fill("#stTx", "Sonne nach dem Nebel"); await page.waitForTimeout(60);
+  ok(await rp(`var p = $("stPop").querySelector(".sn-pc .sn-pl").getBoundingClientRect(), x = $("stPop").querySelector(".sn-pc .st-ptx").getBoundingClientRect(); x.top >= p.bottom - 1 && x.left - p.left < 4 && $("stTxV").textContent==="Sonne nach dem Nebel"`), "Unterschrift nicht unten links unter dem Ort");
+  await shot("story-neu-foto-gross");
+  // 4 · Vollbild: Textfeld, Stil, Farbe, Sticker, Gesten, Löschen, Pipette
+  await page.tap("#stPop .sn-prev"); await page.waitForTimeout(400);
+  ok(await rp(`var r = $("stFs").getBoundingClientRect(); !$("stFs").hidden && r.width===innerWidth && r.height===innerHeight && /Sonne nach dem Nebel/.test($("stFs").querySelector(".sf-pc").textContent)`), "Vollbild öffnet nicht");
+  await page.tap("#stFs [data-act=sfadd]"); await page.waitForTimeout(150);
+  ok(await rp(`document.activeElement===$("sfTa")`), "Textfeld bekommt keinen Fokus");
+  await page.keyboard.type("Wie im Märchen"); await page.waitForTimeout(50);
+  await page.tap("#stFs [data-act=sfst][data-v='1']"); await page.waitForTimeout(50);
+  ok(await rp(`document.activeElement===$("sfTa") && STED.ed.items[0].st===1 && $("stFs").querySelector(".sf-edbox").classList.contains("sfs1")`), "Stil wechseln schließt das Textfeld");
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForTimeout(150);
+  ok(await rp(`STED.fs && STED.ed.items.length===1 && STED.ed.items[0].tx==="Wie im Märchen" && !!$("stFs").querySelector(".sf-it.sel") && !!$("stFs").querySelector(".sf-bars") && !!$("stFs").querySelector(".sf-hint")`), "Text nicht übernommen");
+  await page.tap("#stFs [data-act=sfcol][data-v='#4F74B3']"); await page.waitForTimeout(80);
+  ok(await rp(`STED.ed.items[0].col==="#4F74B3"`), "Farbe nicht gesetzt");
+  // zwei Finger: vergrößern
+  const cdp = await page.context().newCDPSession(page);
+  const it = await rp(`var r = $("stFs").querySelector(".sf-it").getBoundingClientRect(); JSON.stringify({x:r.left + r.width/2, y:r.top + r.height/2})`).then(JSON.parse);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:it.x - 20, y:it.y, id:1}, {x:it.x + 20, y:it.y, id:2}]});
+  for(let i = 1; i <= 6; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:it.x - 20 - i*8, y:it.y - i*3, id:1}, {x:it.x + 20 + i*8, y:it.y + i*3, id:2}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(100);
+  ok(await rp(`STED.ed.items[0].s > 1.6 && Math.abs(STED.ed.items[0].r) > .05`), "Zwei Finger vergrößern/drehen nicht: "+await rp(`JSON.stringify(STED.ed.items[0])`));
+  // Sticker hinzufügen, auf den Papierkorb ziehen
+  await page.tap("#stFs [data-act=sfstk]"); await page.waitForTimeout(100);
+  ok(await rp(`var t = $("stFs").querySelector(".sf-stkp").textContent; /Cabo da Roca/.test(t) && /Tag 2/.test(t)`), "Sticker Ort/Tag fehlen");
+  await page.tap("#stFs .sf-stkp [data-v='0']"); await page.waitForTimeout(100);
+  ok(await rp(`STED.ed.items.length===2 && STED.ed.items[1].k==="s"`), "Sticker nicht eingefügt");
+  const sk = await rp(`var r = $("stFs").querySelector(".sf-stk").getBoundingClientRect(); JSON.stringify({x:r.left + r.width/2, y:r.top + r.height/2})`).then(JSON.parse);
+  await page.mouse.move(sk.x, sk.y); await page.mouse.down();
+  const vh = await rp(`innerHeight`);
+  for(let i = 1; i <= 8; i++){ await page.mouse.move(sk.x + (195 - sk.x)*i/8, sk.y + (vh - 50 - sk.y)*i/8); await page.waitForTimeout(16); }
+  ok(await rp(`$("stFs").classList.contains("dragging") && $("stFs").classList.contains("over")`), "Papierkorb erscheint beim Ziehen nicht");
+  await shot("story-neu-papierkorb");
+  await page.mouse.up(); await page.waitForTimeout(100);
+  ok(await rp(`STED.ed.items.length===1 && !$("stFs").classList.contains("dragging")`), "Ziehen auf den Papierkorb löscht nicht");
+  // Pipette: Text wählen, Farbe aus dem Foto (oben rot)
+  await page.mouse.click(it.x, it.y); await page.waitForTimeout(80);
+  await page.tap("#stFs [data-act=sfpip]"); await page.waitForTimeout(80);
+  await page.mouse.click(80, 260); await page.waitForTimeout(100);
+  ok(await rp(`/^#F[A-F0-9]0[0-9]0[0-9]$/.test(STED.ed.items[0].col)`), "Pipette übernimmt die Farbe nicht: "+await rp(`STED.ed.items[0].col`));
+  await shot("story-neu-vollbild");
+  // Fertig: Bild 1080 × 1920, Vorschau zeigt es, Teilen lädt es hoch
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForFunction(() => window.__rp(`!!(STED && !STED.fs && STED.out)`), null, {timeout:4000});
+  ok(await rp(`new Promise(function(res){ var i = new Image(); i.onload = function(){ res(i.naturalWidth===1080 && i.naturalHeight===1920 && $("stFs").hidden && $("stPop").querySelector(".sn-prev img").src===STED.out); }; i.src = STED.out; })`), "Zusammengerechnetes Bild falsch");
+  await page.tap("#stPop [data-act=stpost]"); await page.waitForTimeout(700);
+  ok(await rp(`$("stPop").hidden && ST.own.length===1 && ST.own[0].tx==="Sonne nach dem Nebel" && ST.own[0].pl.n==="Cabo da Roca" && __sets.some(function(x){ return x[1] && typeof x[1].d==="string" && x[1].d.indexOf("data:image/jpeg")===0; })`), "Story mit Bearbeitung nicht geteilt");
+  // × im Vollbild verwirft nur die Änderungen dieser Sitzung
+  await rp(`stNew(); STED.img = PHC[__ph.A]; STED.ed = {items:[{k:"t", tx:"A", st:0, al:"c", col:"#FFFFFF", x:.5, y:.4, s:1, r:0}]}; stRender(); sfOpen(); STED.ed.items.push({k:"t", tx:"B", x:.5, y:.5, s:1, r:0}); true`);
+  await page.tap("#stFs [data-act=sfx]"); await page.waitForTimeout(80);
+  ok(await rp(`!STED.fs && STED.ed.items.length===1 && $("stFs").hidden`), "× verwirft nicht");
+  await rp(`stEdClose(true); true`);
+});
 await test("Chat-Info: Profilbild antippen öffnet es groß statt des Profils, Schließen führt zur Chat-Info zurück", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
