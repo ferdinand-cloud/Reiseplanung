@@ -503,9 +503,9 @@ struct ChatZeile: View {
                             .accessibilityLabel("Stumm")
                     }
                     if un {
-                        Circle().fill(Farbe.akzent).frame(width: 10, height: 10)
-                            .padding(.top, 4)
-                            .accessibilityLabel("Ungelesen")
+                        // Kreis mit Anzahl wie WhatsApp (Web 08n, Ferdinand 19.12.2026)
+                        UngelesenKreis(n: UngelesenZahl.shared.zahl(chat, modell: modell))
+                            .padding(.top, 2)
                     }
                 }
             }
