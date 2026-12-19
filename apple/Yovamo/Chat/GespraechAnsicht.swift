@@ -189,6 +189,16 @@ struct GespraechAnsicht: View {
         .overlay {
             if g.laedt && g.nachrichten.isEmpty { ProgressView() }
         }
+        // „Nach unten“ mittig über der Eingabe (Ferdinand 19.12.2026, IMG_3510). Am Verlauf statt an der Eingabeleiste:
+        // dort lag der Knopf per offset außerhalb der safeAreaBar, und Tipps gingen an den Verlauf darunter (Knopf tat nichts).
+        // Der Verlauf kennt die Höhe der Leiste als sicheren Bereich, unten ausgerichtet steht der Knopf direkt darüber.
+        .overlay(alignment: .bottom) {
+            if untenZeigen {
+                NachUntenKnopf(neue: neueUnten(sichtbar)) { ganzNachUnten() }
+                    .padding(.bottom, 10)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+        }
         .safeAreaBar(edge: .top) {
             if let p = c?.fixiert, !e.verborgen.contains(p.id) {
                 Button {
@@ -478,21 +488,20 @@ struct GespraechAnsicht: View {
         withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: mid, anchor: .center) }
     }
 
-    /// Eingabe mit dem Nach-unten-Knopf darüber
+    /// Eingabeleiste unten (der Knopf „Nach unten“ hängt seit 19.12.2026 am Verlauf, siehe dort)
     private func untenLeiste(_ c: Chat?, sichtbar: [ChatNachricht]) -> some View {
         eingabe(c)
-            .overlay(alignment: .topTrailing) {
-                if untenZeigen {
-                    NachUntenKnopf(neue: neueUnten(sichtbar)) {
-                        withAnimation(.smooth(duration: 0.35)) { position.scrollTo(edge: .bottom) }
-                    }
-                    // klar über der Eingabeleiste (lag über dem Mikrofon, Ferdinand 14.12.2026): Oberkante der Leiste
-                    // minus Knopfhöhe (44) minus Abstand – Ausrichtungshilfe allein reichte in der safeAreaBar nicht
-                    .offset(y: -56)
-                    .padding(.trailing, 12)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
-                }
-            }
+    }
+
+    /// Ans Ende: erst zur letzten Nachricht (LazyVStack kennt sie sicher), dann ganz ans Ende (wartende Fotos darunter)
+    private func ganzNachUnten() {
+        if let l = g.nachrichten.last {
+            withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: l.id, anchor: .bottom) }
+        }
+        Task {
+            try? await Task.sleep(for: .milliseconds(380))
+            withAnimation(.smooth(duration: 0.2)) { position.scrollTo(edge: .bottom) }
+        }
     }
 
     private func neueUnten(_ sichtbar: [ChatNachricht]) -> Int {

@@ -1501,3 +1501,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: `AlbumRaster.kachel` (NachrichtAnsicht.swift) zeigte immer nur `DatenBild(datenURL: b.vorschau)`, also die Vorschau `th` aus der Nachricht (lange Seite 260 px, JPEG 0,6), auf 240 pt Breite = 720 px Bildschirm hochgezogen. Das große Foto (`ChatFotoAblage`/Storage) nutzte nur das Vollbild. Bei eigenen, eben gesendeten Fotos fiel es nicht auf (720-px-Bild unter dem Vorschau-Schlüssel, `merkeVorschau`), nach Neustart bzw. bei empfangenen Fotos schon.
 - Lösung (iphone/chat): `AlbumKachelBild` zeigt erst die Vorschau, dann das große Foto vom Gerät (sonst einmal geladen wie das Vollbild und abgelegt), verkleinert auf 720 px (`ChatBilder.kachel`, eigener Schlüssel `k…`, Kosten im NSCache). `AlbumRaster`/`InhaltsBlase` bekommen `cid`; die Blase beim Hochladen bleibt ohne.
 - Test: YovamoTests `ChatFotoAblageTests.kachelScharfVomGeraet` (Foto in der Ablage → Kachel 720 px, im Speicher).
+
+## 19.12.2026 – iPhone-App: Knopf „Nach unten“ im Chat tut nichts
+- Symptom (Ferdinand, IMG_3510): Der runde Knopf ⌄ über dem Mikrofon reagiert nicht; gewünscht zusätzlich mittig wie WhatsApp.
+- Ursache: Der Knopf hing als `overlay` an der Eingabeleiste in `safeAreaBar(edge: .bottom)` und wurde per `.offset(y: -56)` über die Leiste geschoben. Er lag damit außerhalb des Rahmens der Leiste; Tipps dort erreichten die Leiste nicht, sondern gingen an den Verlauf darunter. Der UI-Test prüfte nur, dass der Knopf verschwindet, nie einen Tipp darauf.
+- Lösung (iphone/chat): Knopf als `overlay(alignment: .bottom)` am Verlauf (kennt die Leiste als sicheren Bereich, steht direkt darüber, mittig); Tipp springt zur letzten Nachricht und dann ans Ende (`ganzNachUnten`). Web ebenfalls mittig.
+- Test: XCUITest `ChatAblaufTests.testNachUntenKnopfMittigUndWirkt` (Knopf mittig, über der Eingabe, Tipp → Knopf weg); Klicktest „Chat: Knopf „Nach unten“ …“ prüft die Mitte.
