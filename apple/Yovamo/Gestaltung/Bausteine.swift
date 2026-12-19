@@ -86,15 +86,19 @@ extension EnvironmentValues {
 private struct ErstHochScrollen: ViewModifier {
     @Environment(\.bereichStufe) private var stufe
     @State private var ueberzogen = false
+    /// Finger liegt auf dem Inhalt: nur ein Zug mit dem Finger holt halbhoch, nicht das Nachschwingen nach einem
+    /// zügigen Zurückscrollen (BEWEGUNG 2 Nr. 21: „ein Zug nach unten“, Rückfrage Mac-Prüflauf 19.12.2026)
+    @State private var finger = false
 
     func body(content: Content) -> some View {
         let hoch = stufe.map { $0.wert == .large } ?? true
         content
             .scrollDisabled(!hoch)
             .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y + $0.contentInsets.top < -60 }) { _, weit in
-                if weit && hoch { ueberzogen = true }
+                if weit && hoch && finger { ueberzogen = true }
             }
             .onScrollPhaseChange { alt, neu in
+                finger = neu == .interacting
                 if neu == .interacting { ueberzogen = false; return }
                 guard alt == .interacting else { return }
                 if ueberzogen, let stufe, stufe.wert == .large {
