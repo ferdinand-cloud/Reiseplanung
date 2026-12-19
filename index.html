@@ -8247,6 +8247,9 @@ body.dcfull #dcView .dc-end{padding-bottom:calc(var(--sab) + 20px)}
 .chf-dot{position:absolute;top:-3px;left:-3px;box-sizing:border-box;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:var(--acglas),var(--accent);color:var(--onac,#fff);border:2.5px solid var(--sheet);font:600 12px/19px var(--f-body);font-style:normal;text-align:center;letter-spacing:0;font-variant-numeric:tabular-nums}
 .chf-mu{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--sheet);color:var(--muted,#8e8e93)}
 .chf-mu svg{width:13px;height:13px}
+/* Online-Punkt am fixierten Chat unten rechts (19.12.2026); stumm weicht dann nach unten links aus */
+.chf-av .ch-ondot{right:2px;bottom:2px;width:16px;height:16px;box-shadow:0 0 0 3px var(--sheet)}
+.chf-av:has(.ch-ondot) .chf-mu{right:auto;left:-2px}
 /* Fixierte umsortieren (08i chFd*, BEWEGUNG 9 Nr. 14): Kreis hängt angehoben am Finger, Lücke bleibt leer */
 .chf-lift{position:fixed;margin:0;z-index:95;pointer-events:none;will-change:transform}
 .chf-lift .chf-av{will-change:transform}
@@ -17329,8 +17332,9 @@ function presListSync(){
 }
 // nur die Punkte tauschen, die Liste nicht neu aufbauen (kein Zucken)
 function presListRedraw(){
-  document.querySelectorAll("#chView .ls-row[data-v], #chSide .ls-row[data-v]").forEach(function(r){ var c = CH.byId[r.getAttribute("data-v")]; if(!c || c.grp) return;
-    var w = r.querySelector(".ch-avw"); if(!w) return; var on = presOnline(chOther(c)), d = w.querySelector(".ch-ondot");
+  // Zeilen und fixierte Kreise oben (Ferdinand 19.12.2026: Online-Punkt auch bei fixierten Chats, unten rechts)
+  document.querySelectorAll("#chView .ls-row[data-v], #chSide .ls-row[data-v], #chView .chf-it[data-v], #chSide .chf-it[data-v]").forEach(function(r){ var c = CH.byId[r.getAttribute("data-v")]; if(!c || c.grp) return;
+    var w = r.querySelector(".ch-avw, .chf-av"); if(!w) return; var on = presOnline(chOther(c)), d = w.querySelector(".ch-ondot");
     if(on && !d) w.insertAdjacentHTML("beforeend", presDotHTML(chOther(c))); else if(!on && d) d.remove(); });
 }
 /*@@ src/teile/08e-profil-live.js @@*/
@@ -17785,7 +17789,7 @@ function chAvBig(c, cls){ return c.grp ? chGrpAv(c, cls) : chAv(chOther(c), cls)
 function chPinsHTML(){ var P = chPinned(); if(!P.length) return "";
   return "<div class=\"chf-row\" style=\"--n:"+P.length+"\">"+P.map(function(c){ var un = chUnread(c);
     return "<button type=\"button\" class=\"chf-it"+(un ? " un" : "")+"\" data-act=\"chopen\" data-v=\""+esc(c.id)+"\" data-chg=\""+esc(c.id)+"\">"+
-      "<span class=\"chf-av\">"+chAvBig(c, "ch-av")+(un ? chUnHTML(c, "chf-dot") : "")+(chMuted(c) ? "<i class=\"chf-mu\" aria-label=\"Stumm\">"+ic("mute")+"</i>" : "")+"</span>"+
+      "<span class=\"chf-av\">"+chAvBig(c, "ch-av")+(un ? chUnHTML(c, "chf-dot") : "")+(c.grp ? "" : presDotHTML(chOther(c)))+(chMuted(c) ? "<i class=\"chf-mu\" aria-label=\"Stumm\">"+ic("mute")+"</i>" : "")+"</span>"+
       "<small>"+esc(chNm(c))+"</small></button>"; }).join("")+"</div>"; }
 function chArcRowHTML(){ var A = chArcList(); if(!A.length) return ""; var un = A.filter(chUnread).length;
   return "<button type=\"button\" class=\"ch-arcrow\" data-act=\"charc\"><i>"+ic("arch")+"</i><b>Archiviert</b><small"+(un ? " class=\"un\"" : "")+">"+(un || A.length)+"</small></button>"; }
