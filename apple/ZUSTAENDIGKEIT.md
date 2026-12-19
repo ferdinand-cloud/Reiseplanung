@@ -26,6 +26,8 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | TestFlight (Entitlements, Upload, 19.12.) | `Yovamo/App/Yovamo.entitlements` (nur Release: `configs › Release › CODE_SIGN_ENTITLEMENTS` in `project.yml`); `.github/workflows/testflight.yml`, `docs/TESTFLIGHT.md` | iPhone-App in TestFlight bringen | `iphone/testflight` |
 | Leiste unten: Umriss-Symbole, gewählt gefüllt in Textfarbe (19.12.) | kleine Eingriffe in `Haupt/Hauptseiten.swift` (`reiter(…, gewaehlt:)`, `.tint`), `Profil/ProfilReiterBild.swift` (`ProfilReiterSymbol(gewaehlt:)`) | Leiste unten mit Umriss-Symbolen | `iphone/leiste` |
 
+| Abrechnung je Reise (19.12.) | `Yovamo/Abrechnung/` (Einstieg `AbrechnungBlatt`), Kern `Abrechnung.swift` (+ `AbrechnungTests`); kleiner Eingriff `Reisen/ReiseSeite.swift` (Zeile „Abrechnung“ in der Insel „Reise“) | Kosten mit Mitreisenden abrechnen | `iphone/abrechnung` |
+
 Regeln:
 - Nur in den eigenen Ordnern ändern. Neue Kern-Logik als **neue Datei** in `Kern/Sources/YovamoKern/` mit eigenem Namen (z. B. `Chat….swift`) plus Tests in `Kern/Tests/`; bestehende Kern-Dateien, `project.yml` (z. B. neue Firebase-Produkte) und `Yovamo/Haupt/` nur nach Absprache mit dem Haupt-Thread.
 - Schreiben: Reisen nur über `ReiseSpeicher` (Vertrag DATENMODELL.md „Reise schreiben ohne eigenen Filter“, Server-Filter live seit 13.12.); andere Sammlungen nach DATENMODELL.md und Regeln. Lückenliste: `LUECKEN.md`.
