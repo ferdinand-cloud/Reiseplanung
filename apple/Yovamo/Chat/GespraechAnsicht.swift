@@ -222,7 +222,8 @@ struct GespraechAnsicht: View {
         .safeAreaBar(edge: .top) {
             if let p = c?.fixiert, !e.verborgen.contains(p.id) {
                 Button {
-                    withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: p.id, anchor: .center) }
+                    // wirkt auch, solange der Verlauf noch rollt (Ferdinand 19.12.2026, wie WhatsApp) – siehe zeigeNachricht
+                    zeigeNachricht(p.id)
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "pin").foregroundStyle(Farbe.akzent)
@@ -614,6 +615,31 @@ struct GespraechAnsicht: View {
                     if ruhig >= 8 { return }   // etwa 130 ms am Ziel, Höhe ändert sich nicht mehr
                 }
             }
+        }
+    }
+
+    /// Zu einer Nachricht springen (fixierte Nachricht oben), auch während der Verlauf noch ausrollt (Ferdinand 19.12.2026:
+    /// „erst wenn der Chat nicht mehr scrollt“). SwiftUI bevorzugt die Fingerbewegung vor `scrollTo` und verwirft es still,
+    /// solange der Verlauf rollt (Apple DTS im Entwicklerforum, Thread 838588: erst bei `.idle` ausführen). Darum wie
+    /// „Nach unten“: Schwung über die UIScrollView anhalten (`stopScrollingAndZooming`, nur bei `isTracking` nicht – dann
+    /// hält der Finger den Verlauf), auf `.idle` warten (höchstens 0,3 s), dann mittig zeigen.
+    private func zeigeNachricht(_ id: String) {
+        untenAufgabe?.cancel()
+        if let sv = rollFlaeche.scroll {
+            if sv.isTracking { return }
+            sv.stopScrollingAndZooming()
+        }
+        untenAufgabe = Task { @MainActor in
+            let start = ContinuousClock.now
+            while rollPhase.wert != .idle && ContinuousClock.now - start < .milliseconds(300) {
+                try? await Task.sleep(for: .milliseconds(16))
+                if Task.isCancelled { return }
+            }
+            withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: id, anchor: .center) }
+            // LazyVStack schätzt Höhen weit entfernter Zeilen: nach der Bewegung einmal nachsetzen (steht sie schon, tut das nichts)
+            try? await Task.sleep(for: .milliseconds(420))
+            if Task.isCancelled || rollPhase.wert != .idle { return }
+            withAnimation(.smooth(duration: 0.2)) { position.scrollTo(id: id, anchor: .center) }
         }
     }
 
