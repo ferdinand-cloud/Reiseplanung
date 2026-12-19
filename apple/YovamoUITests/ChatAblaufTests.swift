@@ -774,6 +774,39 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertFalse(app.buttons["Auf der Karte zeigen"].isEnabled, "Foto ohne Ort: Kartenknopf müsste aus sein")
     }
 
+    /// Plus › Mediathek › Stift: Foto in Sendeauflösung (nicht die 720-px-Vorschau) und zoombar (Ferdinand 19.12.2026, wie WhatsApp)
+    @MainActor func testFotoBearbeitenScharfUndZoombar() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-bearbeiten"]
+        app.launch()
+        let f = app.descendants(matching: .any).matching(identifier: "chat-bearbeiten-foto").firstMatch
+        XCTAssertTrue(f.waitForExistence(timeout: 10), "Fotos bearbeiten öffnet nicht")
+        let scharf = NSPredicate(format: "value == '1600'")
+        expectation(for: scharf, evaluatedWith: f)
+        waitForExpectations(timeout: 8)
+        let z = app.scrollViews["foto-zoom"].firstMatch
+        XCTAssertTrue(z.waitForExistence(timeout: 5), "Foto ist nicht zoombar (keine Zoom-Fläche)")
+        z.doubleTap(); sleep(1)
+        bild("bearbeiten-gezoomt")
+        XCTAssertTrue(app.buttons["chat-bearbeiten-zeichnen"].exists, "Zeichnen-Knopf fehlt")
+    }
+
+    /// Weiterblättern und schließen: der Chat steht beim zuletzt gezeigten Foto, nicht beim zuerst geöffneten (Ferdinand 19.12.2026, wie WhatsApp)
+    @MainActor func testFotoAnsichtSchliessenBeimLetztenFoto() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        XCTAssertTrue(app.buttons["chat-foto-antworten"].waitForExistence(timeout: 5), "Fotoansicht öffnet nicht")
+        app.scrollViews["foto-zoom"].firstMatch.swipeLeft(); sleep(1)
+        XCTAssertTrue(kopfLabel.hasPrefix("anna"), "Wischen zeigt nicht das nächste Foto: \(kopfLabel)")
+        app.buttons["chat-foto-zurueck"].tap(); sleep(1)
+        bild("fotoansicht-6-geschlossen-beim-letzten")
+        let quer = app.buttons.matching(identifier: "album-f_quer").firstMatch
+        XCTAssertTrue(quer.waitForExistence(timeout: 5) && quer.isHittable, "Nach dem Schließen steht der Chat nicht beim zuletzt gezeigten Foto")
+        XCTAssertTrue(eingabe.isHittable, "Chat nach dem Schließen nicht bedienbar")
+    }
+
     /// „Antworten …“ schließt die Fotoansicht und setzt die Antwort-Leiste im Chat
     @MainActor func testFotoAnsichtAntworten() {
         fotoChatStarten()

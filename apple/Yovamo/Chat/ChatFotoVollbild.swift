@@ -15,6 +15,8 @@ enum ChatFotoAktion {
     case zurNachricht(String)
     case alleMedien
     case karte(OrtTreffer)
+    /// Ansicht zu (‹ oder nach unten gezogen): Nachricht des zuletzt gezeigten Fotos, der Chat springt dorthin wie bei WhatsApp (Ferdinand 19.12.2026)
+    case geschlossen(String)
 }
 
 struct ChatFotoVollbild: View {
@@ -84,7 +86,7 @@ struct ChatFotoVollbild: View {
         .gesture(DragGesture(minimumDistance: 20)
             .onChanged { v in if v.translation.height > 0 && abs(v.translation.width) < v.translation.height { zug = v.translation.height } }
             .onEnded { v in
-                if v.translation.height > 120 || v.predictedEndTranslation.height > 400 { schliessen() }
+                if v.translation.height > 120 || v.predictedEndTranslation.height > 400 { zu() }
                 else { withAnimation(.spring(duration: 0.3)) { zug = 0 } }
             }, isEnabled: !gezoomt)
         .sheet(isPresented: $teilenOffen) {
@@ -136,13 +138,14 @@ struct ChatFotoVollbild: View {
 
     private func kopf(_ e: ChatFotoEintrag) -> some View {
         HStack(spacing: 12) {
-            Button { schliessen() } label: {
+            Button { zu() } label: {
                 Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).foregroundStyle(Farbe.text)
                     .frame(width: 44, height: 44)
                     .glassEffect(.regular.interactive(), in: .circle)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Zurück")
+            .accessibilityIdentifier("chat-foto-zurueck")
             Spacer(minLength: 0)
             VStack(spacing: 1) {
                 Text(wer(e.nachricht)).font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text).lineLimit(1)
@@ -281,6 +284,12 @@ struct ChatFotoVollbild: View {
     }
 
     // MARK: Aktionen
+
+    /// Schließen ohne weitere Aktion: der Chat soll beim zuletzt gezeigten Foto stehen, nicht beim zuerst geöffneten
+    private func zu() {
+        if let e = eintrag { aktion(.geschlossen(e.nachricht.id)) }
+        schliessen()
+    }
 
     private func fertig(_ a: ChatFotoAktion) {
         schliessen()

@@ -207,6 +207,7 @@ struct ChatFotoBearbeiten: View {
     @State private var farbe = 0
     @State private var arbeitet = false
     @State private var flaeche: CGSize = .zero
+    @State private var gezoomt = false
 
     private static let farben: [UIColor] = [.white, .black, .systemRed, .systemYellow, .systemGreen, .systemBlue]
 
@@ -224,9 +225,9 @@ struct ChatFotoBearbeiten: View {
                     ScrollView(.horizontal) {
                         LazyHStack(spacing: 0) {
                             ForEach(fotos) { f in
-                                Image(uiImage: f.anzeige)
-                                    .resizable()
-                                    .scaledToFit()
+                                // In der Auflösung, in der es verschickt wird (1600 px, HD 2048 px), und zoombar wie in der
+                                // Fotoansicht – vorher nur die 720-px-Vorschau, verpixelt (Ferdinand 19.12.2026, wie WhatsApp)
+                                BearbeitenSeite(foto: f, zoom: !zeichnen && !arbeitet, gezoomt: $gezoomt)
                                     .frame(width: geo.size.width, height: geo.size.height)
                                     .id(f.id)
                             }
@@ -236,7 +237,7 @@ struct ChatFotoBearbeiten: View {
                     .scrollIndicators(.hidden)
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $seite)
-                    .scrollDisabled(zeichnen || arbeitet)
+                    .scrollDisabled(zeichnen || arbeitet || gezoomt)
 
                     if zeichnen, let i = index {
                         let r = AVMakeRect(aspectRatio: fotos[i].anzeige.size, insideRect: CGRect(origin: .zero, size: geo.size))
@@ -450,5 +451,45 @@ private struct ZeichenFlaeche: UIViewRepresentable {
         func canvasViewDrawingDidChange(_ v: PKCanvasView) {
             if v.drawing.strokes.count != eltern.zeichnung.strokes.count { eltern.zeichnung = v.drawing }
         }
+    }
+}
+
+
+/// Eine Seite in „Fotos bearbeiten“: zuerst die Vorschau, dann das Bild in Sendeauflösung (aus `jpeg`, im Hintergrund
+/// entpackt); zoombar mit Aufziehen/Doppeltipp wie die Fotoansicht (`ChatZoomBild`). Beim Zeichnen ohne Zoom, damit die
+/// Zeichenfläche genau auf dem Foto liegt.
+private struct BearbeitenSeite: View {
+    let foto: EntwurfFoto
+    let zoom: Bool
+    @Binding var gezoomt: Bool
+    @State private var gross: UIImage?
+    @State private var geladenFuer: Data?
+
+    var body: some View {
+        let b = gross ?? foto.anzeige
+        Group {
+            if zoom {
+                ChatZoomBild(bild: b, gezoomt: $gezoomt)
+            } else {
+                Image(uiImage: b).resizable().scaledToFit()
+            }
+        }
+        // Prüfstelle für den Oberflächentest (Breite des gezeigten Bilds); eigenes Element, damit „foto-zoom“ bleibt
+        .overlay(alignment: .topLeading) {
+            Color.clear.frame(width: 1, height: 1)
+                .accessibilityElement()
+                .accessibilityLabel("Foto")
+                .accessibilityIdentifier("chat-bearbeiten-foto")
+                .accessibilityValue(Text(verbatim: gross == nil ? "vorschau" : String(Int(max(b.size.width, b.size.height) * b.scale))))
+                .allowsHitTesting(false)
+        }
+        .task(id: foto.jpeg) {
+            guard geladenFuer != foto.jpeg else { return }
+            let d = foto.jpeg
+            let bild = await Task.detached(priority: .userInitiated) { UIImage(data: d)?.preparingForDisplay() }.value
+            gross = bild
+            geladenFuer = d
+        }
+        .onChange(of: zoom) { _, z in if !z { gezoomt = false } }
     }
 }

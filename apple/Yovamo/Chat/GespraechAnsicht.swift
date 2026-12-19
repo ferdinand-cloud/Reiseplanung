@@ -1289,6 +1289,13 @@ struct GespraechAnsicht: View {
 
     /// Was die Fotoansicht dem Chat überlässt; sie ist dann schon zu (kurz warten, bis das Vollbild weg ist)
     private func fotoAktion(_ a: ChatFotoAktion) {
+        // Geschlossen (‹ / nach unten): sofort, noch während das Vollbild ausblendet, zur Nachricht des zuletzt gezeigten Fotos –
+        // nur wenn man zu einer anderen Nachricht geblättert hat, sonst bleibt der Verlauf stehen (wie WhatsApp, Ferdinand 19.12.2026)
+        if case .geschlossen(let id) = a {
+            let start = fotoAnsicht.flatMap { w in w.eintraege.first { $0.id == w.start }?.nachricht.id }
+            if id != start { position.scrollTo(id: id, anchor: .center) }
+            return
+        }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(400))
             switch a {
@@ -1301,6 +1308,8 @@ struct GespraechAnsicht: View {
                 alleMedien = true
             case .karte(let t):
                 ortAufKarte?(t)
+            case .geschlossen:
+                break
             }
         }
     }
