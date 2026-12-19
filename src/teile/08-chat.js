@@ -1675,7 +1675,9 @@ setInterval(function(){ if(!CHKB.on || CHKB.anim) return; var vv = window.visual
 document.addEventListener("focusin", function(e){ if(chPage && (chOpen || chNewOn) && e.target && isTypeField(e.target) && $("chView").contains(e.target)) chVV(); });
 document.addEventListener("focusout", function(){ if(CHKB.on) setTimeout(chVV, 0); });
 /* Tipp in den Verlauf schließt die Tastatur wie bei WhatsApp (Ferdinand 19.12.2026, BEWEGUNG.md Block 5 Nr. 9); die Blase reagiert trotzdem (Foto, Link …) */
-document.addEventListener("click", function(e){ var i = $("chIn"); if(!i || document.activeElement!==i || !e.target || !e.target.closest || !e.target.closest("#chMsgs")) return; try { i.blur(); } catch(x){} });
+/* in der Einfangphase und mit sofortigem chVV: das Schließen setzt seine Endlage, BEVOR die Blase reagiert – sonst stellte es den */
+/* Verlauf danach ans Ende und hob z. B. den Sprung zur zitierten Nachricht wieder auf (Test „Zitat springt zur Originalnachricht“) */
+document.addEventListener("click", function(e){ var i = $("chIn"); if(!i || document.activeElement!==i || !e.target || !e.target.closest || !e.target.closest("#chMsgs")) return; try { i.blur(); } catch(x){} chVV(); }, true);
 // Senden-Knopf nimmt dem Feld den Fokus nicht – die Tastatur bleibt offen wie in Nachrichten-Apps
 document.addEventListener("mousedown", function(e){ if(e.target && e.target.closest && e.target.closest("#chView .ch-send, #chView .ch-dn, #chView .ch-vrec, #chView .ch-vp, #chView .ch-vw, #chView .ch-rex, #chView .ch-rq, #chNewRes [data-act=chnew]") && chTyping()) e.preventDefault(); }, true);
 document.addEventListener("change", function(e){ if(e.target && (e.target.id==="syCi" || e.target.id==="syCo") && STAY){ stayKeep(); STAY.err = ""; renderStayPop(); return; }
