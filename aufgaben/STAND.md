@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1156** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1157** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (3)
 
@@ -92,7 +92,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Chat-Fotos im Verlauf scharf](zu-testen/2026-12-19-chat-fotos-scharf.md) – iPhone-App › Chat mit älteren/empfangenen Fotos – im Verlauf scharf (kurz unscharf beim ersten Laden ist ok) · iphone/chat
 - [Fotoauswahl im Chat wie WhatsApp](zu-testen/2026-12-19-fotoauswahl-chat-whatsapp.md) – iPhone-App › Chat › Plus: Fotos unten antippen (Nummer erscheint), Bildunterschrift, Senden mit Anzahl; Stift öffnet Bearbeiten (Drehen, Zeichnen, Entfernen) · iphone/chat 6e5214d
 - [Leiste unten mit Umriss-Symbolen](zu-testen/2026-12-19-leiste-umriss-symbole.md) – iPhone-App, Leiste unten – Symbole als Umriss, gewählter Reiter schwarz gefüllt (Dunkelmodus hell), Lupe nur Linie · Zweig iphone/leiste c13b41f, kommt nach dem Prüflauf auf dem MacBook in main (Web hatte das schon)
-- [Lesezeit beim Wischen im Chat zeigen](zu-testen/2026-12-19-lesezeit-wischen.md) – Zweier-Chat nach links wischen zeigt zwei Haken + Uhrzeit (blau gelesen, grau zugestellt, sonst nichts); Gruppenchat eigene Nachricht nach links ziehen öffnet die Nachrichteninfo von rechts mit Lese- und Zustellzeiten; Antworten im Web jetzt bei allen Nachrichten nach rechts · v1156 (Web), iPhone über iphone/chat. Genaue Lesezeiten erst nach Veröffentlichung der Regeln (25) und nur für neu Gelesenes.
+- [Lesezeit beim Wischen im Chat zeigen](zu-testen/2026-12-19-lesezeit-wischen.md) – Zweier-Chat nach links wischen zeigt zwei Haken + Uhrzeit (blau gelesen, grau zugestellt, sonst nichts); Gruppenchat eigene Nachricht nach links ziehen öffnet die Nachrichteninfo von rechts mit Lese- und Zustellzeiten; Antworten im Web jetzt bei allen Nachrichten nach rechts · v1157 (Web), iPhone über iphone/chat. Genaue Lesezeiten erst nach Veröffentlichung der Regeln (25) und nur für neu Gelesenes.
 - [Knopf „Neue Reise“ im Reise-Menü zurückhaltender](zu-testen/2026-12-19-neue-reise-knopf.md) – Reise-Menü: „Neue Reise“ ist ein heller, flacherer Knopf statt blau · Web v1155, iPhone nach Prüflauf (Zweig iphone/tage-menue)
 - [Symbole im Tage-Menü verbessern](zu-testen/2026-12-19-tage-menue-symbole.md) – Tage-Menü der Karte: „Teilen“ mit Apple-Teilen-Symbol, „Alle Tage“ mit vier Tageskreisen; Reise-Menü der iPhone-App: „Erlebt“ mit Listen-Symbol · Web v1154, iPhone nach Prüflauf (Zweig iphone/tage-menue)
 
