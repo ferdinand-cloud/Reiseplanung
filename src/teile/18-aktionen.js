@@ -411,6 +411,10 @@ document.addEventListener("click", function(e){
     case "chminfo": chInfoFor(t.getAttribute("data-v")); break;
     case "chmpin": var cp1 = t.getAttribute("data-v"); closeCatPop(); chFixSet(cp1, !chPinAt(CH.byId[cp1] || {})); break;
     case "chmclr": var cc = t.getAttribute("data-v"); closeCatPop(); chClrDel(cc, false); break;
+    case "chselx": chSelEnd(); break;
+    case "chseldel": chDelAsk(chSelIds()); break;
+    case "chdlall": chDelGo(true); break;
+    case "chdlme": chDelGo(false); break;
     case "chmdel": var cd0 = t.getAttribute("data-v"); closeCatPop(); chClrDel(cd0, true); break;
     case "chpvgo": var cg = t.getAttribute("data-v"); chPvClose(); chOpenConv(cg); break;
     case "chpvunr": var cpu = t.getAttribute("data-v"); chPvClose(); chUnrSet(cpu, !chUnread(CH.byId[cpu] || {})); break;
@@ -474,7 +478,7 @@ document.addEventListener("click", function(e){
     case "tgshow": case "tgclose": case "tgpick": case "tgpclose": case "tgtog": case "tgsave": case "tgmeoff": case "tgundo": case "tgsh": case "tgitem": case "tgiclose": case "tgview": case "tgfview": case "tgioff": case "tgprof": closeJpMore(); tgAct(act, t); break;
     case "hlnew": case "hlopen": case "hlfopen": case "hlclose": case "hlback": case "hlnext": case "hlphotos": case "hlpick": case "hltop": case "hlcat": case "hltrippick": case "hltripset": case "hlcov": case "hlvis": case "hlsave": case "hldel": hlAct(act, t); break;
     case "anopen": case "annew": case "anclose": case "andate": case "anaud": case "ansel": case "anselback": case "angrp": case "anfr": case "ansubs": case "annt": case "anst": case "ansave": case "anedit": case "anend": case "antips": case "anhid": case "antipst": case "antipchat": case "anshow": case "ansend": case "antab": case "anpick": case "anhit": case "anpost": case "anfwok": case "anfw": case "anfwpick": case "anfwgo": case "anrepost": case "antipf": case "anchat": anAct(act, t); break;
-    case "stnew": case "stopen": case "stclose": case "sttab": case "stpick": case "stunpick": case "sttrippick": case "stplopen": case "stplset": case "stlv": case "stfw": case "stpost": case "sthladd": case "sthlnew": case "stdel": case "staropen": case "starclose": case "starshow": case "stdur": stAct(act, t); break;
+    case "stnew": case "stopen": case "stclose": case "sttab": case "stpick": case "stunpick": case "sttrippick": case "stcam": case "stphpick": case "stsort": case "stsortset": case "sttripsel": case "sttripset": case "stday": case "sttxopen": case "stvisopen": case "stfs": case "sfx": case "sfok": case "sfadd": case "sfstk": case "sfstkadd": case "sfst": case "sfal": case "sfcol": case "sfpip": case "sfundo": case "sfmode": case "sfpc": case "sfpw": case "sfrot": case "sfflip": case "sffit": case "sfreset": case "sfflt": case "stplopen": case "stplset": case "stlv": case "stfw": case "stpost": case "sthladd": case "sthlnew": case "stdel": case "staropen": case "starclose": case "starshow": case "stdur": stAct(act, t); break;
     case "pfoback": case "pfoup": case "pfotab": case "pfocat": case "pfotrip": case "pfoitem": case "pfoph": case "pfomore": case "pfofr": case "pfochat": case "pfofol": case "pfoacc": case "pforej": case "pfounf": case "pfoblk": case "pfosub": case "pfomytrip": case "pfoinv": case "pfosoon": pfoAct(act, t); break;
     case "chimute": chiMute(); break;
     case "chiclear": chiClear(false); break;

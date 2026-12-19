@@ -183,17 +183,9 @@ struct StoriesLeiste: View {
                     offen = StoryOeffnen(stapel: [StoryStapel(id: ich, person: ich, titel: "Deine Story", bilder: m.eigene.map(\.bild))], start: ich)
                 }
                 .overlay(alignment: .topLeading) {
-                    // „+“: neue Story (Web: stNew)
-                    Button { neu = true } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 22, height: 22)
-                            .background(Farbe.akzent, in: Circle())
-                            .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2))
-                    }
-                    .offset(x: 46, y: 44)
-                    .accessibilityLabel("Neue Story")
+                    // „+“ wie Instagram (19.12.2026, Web .st-plus): dunkler Kreis bündig unten rechts am Bild, Rand in Hintergrundfarbe, keine Kapsel
+                    StoryPlus { neu = true }
+                        .offset(x: 1 + 3 + 58 - StoryPlus.groesse, y: 3 + 58 - StoryPlus.groesse) // Bild 64 mittig in 66 breiter Spalte
                 }
                 ForEach(reihe) { x in
                     kreis(uid: x.uid, name: ProfilLader.shared.name(x.uid), hat: true, gesehen: x.alleGesehen) {
@@ -229,6 +221,30 @@ struct StoriesLeiste: View {
         .buttonStyle(.plain)
         .disabled(!hat)
         .accessibilityLabel(hat && ring ? "Story von \(name)\(gesehen ? "" : ", neu")" : name)
+    }
+}
+
+/// Plus-Abzeichen an „Deine Story“ (wie Instagram): Tippfläche größer als der sichtbare Kreis
+struct StoryPlus: View {
+    static let groesse: CGFloat = 22
+    let tippen: () -> Void
+
+    var body: some View {
+        Button(action: tippen) {
+            Image(systemName: "plus")
+                .font(.system(size: 11.5, weight: .bold))
+                .foregroundStyle(Color(uiColor: .systemBackground))
+                .frame(width: Self.groesse, height: Self.groesse)
+                .background(Farbe.text, in: Circle())
+                .padding(3) // Rand außen in Hintergrundfarbe (Web: box-shadow 0 0 0 3px var(--sheet))
+                .background(Color(uiColor: .systemBackground), in: Circle())
+                .padding(-3)
+                .padding(9)
+                .contentShape(Circle())
+                .padding(-9)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Neue Story")
     }
 }
 

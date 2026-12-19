@@ -31,7 +31,7 @@ function swbBlocked(t, root, edge){ if(t.closest("input,textarea,select,[content
 function swbTop(t){ for(var i = 0; i < SWB.L.length; i++){ var L = SWB.L[i], el = L.el(); if(el && L.on() && el.contains(t) && swbFull(L.full ? L.full() : el)) return L; } return null; }
 
 /* Die Vollbildseiten (obere zuerst) */
-swbAdd({id:"story", el:function(){ return $("stPop"); }, on:function(){ return !!STED; }, btn:"[data-act=stclose]",
+swbAdd({id:"story", el:function(){ return $("stPop"); }, on:function(){ return !!STED && !STED.img && !STED.fs; }, btn:"[data-act=stclose]",
   snap:function(){ var c = Object.assign({}, STED), el = $("stPop"), st = (el.querySelector(".stpg-body")||{}).scrollTop || 0;
     return function(){ STED = c; var e = stEl(); clearTimeout(e.__t); e.hidden = true; stRender(); e.classList.add("on"); var b = e.querySelector(".stpg-body"); if(b) b.scrollTop = st; }; }});
 swbAdd({id:"pfo", el:function(){ return $("pfoView"); }, on:function(){ return !!PFO; }, btn:".chi-top > .chi-x",

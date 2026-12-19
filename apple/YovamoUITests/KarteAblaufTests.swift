@@ -110,6 +110,40 @@ final class KarteAblaufTests: XCTestCase {
         bild("plan-2-zu")
     }
 
+    /// Fehler 19.12.2026 (IMG_3520/3521): offene Tagesleiste ließ sich nicht scrollen, ein Versuch hob eine Zeile blau an
+    /// und sie blieb so. Jetzt: schnelles Wischen über die Zeilen hebt nichts an; halten + ziehen setzt den Stopp wie im Web
+    /// in die Lücke (schwebende Karte „wird Stopp n“), danach ist nichts mehr angehoben.
+    @MainActor func testTagesleisteScrollenUndVerschieben() {
+        starten()
+        let stopp = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch
+        XCTAssertTrue(stopp.waitForExistence(timeout: 5), "Tageslinie fehlt")
+        let namen = app.staticTexts.matching(identifier: "kplan-name")
+        XCTAssertTrue(tippen(stopp, bis: namen.firstMatch, name: "leiste"), "Tagesleiste öffnet nicht")
+        let schwebend = app.descendants(matching: .any)["kplan-schwebend"]
+        func reihe() -> [XCUIElement] { namen.allElementsBoundByIndex.filter { $0.exists }.sorted { $0.frame.minY < $1.frame.minY } }
+        let z = reihe()
+        XCTAssertGreaterThanOrEqual(z.count, 2, "zu wenige Stopps in der Beispielreise")
+        // Scrollen: Finger kurz auf, sofort ziehen → darf nichts anheben
+        let unten = z.last!.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let oben = z.first!.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        unten.press(forDuration: 0.05, thenDragTo: oben, withVelocity: .fast, thenHoldForDuration: 0)
+        sleep(1)
+        XCTAssertFalse(schwebend.exists, "Wischen über die Leiste hebt eine Zeile an")
+        bild("leiste-0-gescrollt")
+        // Verschieben: zweiten Stopp halten und über den ersten ziehen (Karte schwebt 52 pt über dem Finger)
+        let r = reihe()
+        let erster = r[0].label, zweiter = r[1].label
+        let von = r[1].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let bis = r[0].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: 20))
+        von.press(forDuration: 0.6, thenDragTo: bis, withVelocity: .slow, thenHoldForDuration: 0.3)
+        sleep(1)
+        XCTAssertFalse(schwebend.exists, "Nach dem Loslassen schwebt noch eine Zeile")
+        let n = reihe()
+        bild("leiste-1-verschoben")
+        XCTAssertEqual(n.first?.label, zweiter, "Stopp wurde nicht an die erste Stelle gesetzt")
+        XCTAssertEqual(n.dropFirst().first?.label, erster, "Früherer erster Stopp steht nicht an zweiter Stelle")
+    }
+
     /// Etappe aufklappen › Stern öffnet „Vorschläge auf dem Weg“ mit den Reitern wie Web (Gemerkt · Ziele · Freunde · Öffentlich)
     @MainActor func testVorschlaegeAufDemWegReiter() {
         starten()
@@ -158,5 +192,59 @@ final class KarteAblaufTests: XCTestCase {
         app.terminate()
         starten()
         XCTAssertFalse(app.descendants(matching: .any)["karteOhneNetz"].exists, "Hinweis erscheint trotz Netz")
+    }
+
+    /// Ferdinand 19.12.2026: Nach Öffnen und Schließen von Suchen, Gemerkt oder Tagebuch kam die Leiste unten
+    /// „sehr verspätet und unflüssig“. Mit Apples Leiste (`-vorschau leiste`): je Bereich öffnen, nach unten wegwischen,
+    /// dann muss die Leiste spätestens nach 0,7 s an ihrer alten Stelle stehen und antippbar sein. Wichtigste Prüfung: die
+    /// Leiste bleibt hinter dem offenen Bereich stehen (die Zeitmessung wartet wie jede XCUITest-Abfrage auf Ruhe).
+    /// Schreibt den Zeitverlauf (Leiste da/antippbar/Lage) in die Ausgabe, damit der Fehler am Mac nachvollziehbar ist.
+    @MainActor func testLeisteNachKartenBereichSofortDa() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "leiste"]
+        app.launch()
+        let leiste = app.tabBars.firstMatch
+        XCTAssertTrue(leiste.waitForExistence(timeout: 15), "Leiste fehlt")
+        sleep(3)
+        let rahmen = leiste.frame
+        bild("leiste-0-start")
+        // Knöpfe der Kartenleiste (nicht die gleichnamigen Reiter der Leiste)
+        func ueberLeiste(_ label: String) -> XCUIElement? {
+            app.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex
+                .first { $0.exists && $0.frame.maxY < rahmen.minY - 2 }
+        }
+        func verlauf(_ name: String, sekunden: Double) -> Double? {
+            let start = Date()
+            var bereit: Double?
+            var zeilen: [String] = []
+            while Date().timeIntervalSince(start) < sekunden {
+                let t = Date().timeIntervalSince(start)
+                let da = leiste.exists, tippbar = da && leiste.isHittable
+                let f = da ? leiste.frame : .zero
+                zeilen.append(String(format: "%.2f s: da=%d tippbar=%d y=%.0f h=%.0f", t, da ? 1 : 0, tippbar ? 1 : 0, f.minY, f.height))
+                if bereit == nil, tippbar, abs(f.minY - rahmen.minY) < 2 { bereit = t }
+                if bereit != nil, t > (bereit ?? 0) + 0.6 { break }
+            }
+            print("LEISTE-VERLAUF \(name):\n" + zeilen.joined(separator: "\n"))
+            return bereit
+        }
+        for (knopf, name) in [("Suchen", "suche"), ("Gemerkt", "gemerkt"), ("Tagebuch öffnen", "plan")] {
+            guard let k = ueberLeiste(knopf) else { XCTFail("Knopf „\(knopf)“ fehlt"); continue }
+            k.tap()
+            sleep(2)
+            bild("leiste-\(name)-1-offen")
+            _ = verlauf("\(name) offen", sekunden: 0.5)
+            // Ursache 19.12.: `ohneLeiste()` im Tagesplan blendete die Leiste unter dem Bereich aus (Messung am Mac:
+            // fehlte bei offenem Plan, kam nach dem Wegwischen erst nach ~0,35 s ruckartig). Die Leiste bleibt darunter stehen.
+            XCTAssertTrue(leiste.exists && abs(leiste.frame.minY - rahmen.minY) < 2,
+                          "\(name): Leiste verschwindet, solange der Bereich offen ist (y \(leiste.frame.minY) statt \(rahmen.minY))")
+            if app.keyboards.count > 0 { app.swipeDown(); sleep(1) }
+            bereichWegwischen(ab: 0.45)
+            let bereit = verlauf("\(name) nach dem Schließen", sekunden: 3)
+            bild("leiste-\(name)-2-zu")
+            XCTAssertNotNil(bereit, "\(name): Leiste kommt nach dem Schließen nicht zurück")
+            if let b = bereit { XCTAssertLessThan(b, 0.7, "\(name): Leiste erst nach \(b) s wieder da") }
+            sleep(1)
+        }
     }
 }
