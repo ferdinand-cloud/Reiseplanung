@@ -1572,3 +1572,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: Die Lesezeit je Nachricht wird erst seit dem 19.12. gespeichert (`rd/{uid}.h`) und nur von Geräten mit neuer Version. Für alles davor Gelesene war keine Zeit da, die App zeigte dann bewusst nur die Haken; bei alten Nachrichten konnte außerdem der erste spätere Eintrag aus `h` als Lesezeit erscheinen.
 - Lösung (v1158, iPhone iphone/chat): `rdLesezeit` / `ChatLogik.lesezeit` – ohne passenden Eintrag gilt die späteste mögliche Zeit (nächste Nachricht des Gegenübers danach bzw. Lesestelle `r`), immer der früheste Zeitpunkt ab der Sendezeit. Zugestellt ohne gespeicherte Zustellzeit bleibt ohne Uhrzeit (dazu gibt es keinen Anhaltspunkt).
 - Test: „Chat: Lesebestätigungen …“ (Web), `lesemarkeImZweierChat` (Kern).
+
+## 19.12.2026 – iPhone-App: Oberflächentest „Nach unten“ im Sammellauf dauerhaft rot
+- Symptom: `testNachUntenKnopfMittigUndWirkt` scheitert in vier Sammelläufen („Tipp auf Nach unten bringt den Verlauf nicht ans Ende“), alle wartenden Zweige blockiert.
+- Ursache: Seit der Änderung vom Morgen springt `ganzNachUnten` bei rollendem Verlauf einmal ohne Animation ans Ende. Der Test tippt direkt nach schnellem Wischen, der Verlauf rollt noch – der einzelne Sprung (und das eine Nachsetzen nach 0,38 s) verliert gegen den Schwung, der Verlauf bleibt oben. Auf GitHub lief der Test mit dieser Änderung nie grün.
+- Lösung (iphone/chat): `ganzNachUnten` wiederholt in kurzen Schritten, bis der Verlauf steht und am Ende ist; fasst der Finger wieder an, hört es auf. Test wartet auf den Zustand (Knopf weg, bis 6 s) statt fest 2 s und prüft, dass der Verlauf unten bleibt.
+- Test: `testNachUntenKnopfMittigUndWirkt`. Hier nicht übersetzbar, Prüfung im Mac-/Sammellauf.
