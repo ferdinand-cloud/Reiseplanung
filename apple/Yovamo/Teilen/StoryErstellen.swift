@@ -68,7 +68,8 @@ struct StoryErstellen: View {
 
     private var creator: Bool { ProfilLader.shared.profil(ich)?.creator == true }
     private var stunden: Int { UserDefaults.standard.integer(forKey: "rp-stdur-\(ich)") == 24 ? 24 : 48 }
-    private var gruppen: [Freundesgruppe] { AnkuendigenModell.shared.gruppen.filter { !$0.mitglieder.isEmpty } }
+    /// „Enge Freunde“ zuerst (19.12.2026), leere Gruppen nicht wählbar
+    private var gruppen: [Freundesgruppe] { GruppenSpeicher.mitEngen(AnkuendigenModell.shared.gruppen).filter { !$0.mitglieder.isEmpty } }
 
     /// Reise, nach der das Mediathek-Raster gruppiert (laufende bzw. zuletzt begonnene)
     private var rahmen: StoryReiseRahmen? {
@@ -550,6 +551,8 @@ struct StoryErstellen: View {
         var d: [String: Any] = ["by": ich, "lv": stufe, "at": Int64(jetzt), "tx": text, "exp": exp, "th": vorschau,
                                 "pl": ort ?? NSNull(), "tr": reise, "name": name, "st": 1]
         if let an { d["to"] = an }
+        // Enge Freunde (19.12.2026): nur Anzeige-Merkmal wie Web `cf`, Rechte laufen über `to`
+        if stufe == "g" && gruppe == ChatFilterListe.engeID { d["cf"] = true }
         if !markiert.isEmpty { d["tg"] = markiert }
         // fw:false (Freunde dürfen nicht teilen), rp (Repost einer fremden Story) – Ferdinand 16.12.2026, Regeln 23
         for (k, v) in extra { d[k] = v }

@@ -91,6 +91,8 @@ struct ChatSeite: View {
                             .navigationBarTitleDisplayMode(.inline)
                     case .einstellungen:
                         ChatEinstellungenSeite(modell: modell) { pfad.append($0) }
+                    case .freundesgruppen:
+                        FreundeSeite(uid: modell.ich, start: .gruppen)
                     }
                 }
         }
@@ -156,6 +158,8 @@ nonisolated enum ChatZiel: Hashable {
     case nachricht(String, String)
     /// ⋯-Menü › Chat-Einstellungen
     case einstellungen
+    /// Filterknopf › Gruppen bearbeiten: Freunde-Seite auf „Gruppen“ (19.12.2026)
+    case freundesgruppen
 }
 
 struct ChatListe: View {
@@ -174,6 +178,8 @@ struct ChatListe: View {
     @Environment(\.chatOeffnen) private var oeffnen
     /// Filter-Kapseln unter der Suche (Vorschlag 3, Ferdinand 14.12.2026)
     @State private var filter: ChatLogik.Filter = .alle
+    /// Filterknopf rechts neben den Kapseln: Favoriten / Freundesgruppen (Ferdinand 19.12.2026, ChatFilter.swift)
+    @State private var liste: ChatFilterListe = .keine
     @Environment(\.reiterNochmal) private var reiterNochmal
 
     var body: some View {
@@ -202,7 +208,7 @@ struct ChatListe: View {
             }
         }
         // Reiter „Chats“ erneut antippen: Filter zurück auf „Alle“
-        .onChange(of: reiterNochmal) { withAnimation(.smooth(duration: 0.3)) { filter = .alle } }
+        .onChange(of: reiterNochmal) { withAnimation(.smooth(duration: 0.3)) { filter = .alle; liste = .keine } }
         .sheet(item: $mehr) { c in
             ChatMehrBlatt(chat: c, modell: modell, titel: modell.titel(c, reisen: reisen)) { wahl in
                 mehr = nil
@@ -285,16 +291,23 @@ struct ChatListe: View {
                             }
                         }
                     } else {
-                        FilterKapseln(wahl: $filter)
+                        FilterKapseln(wahl: $filter, liste: $liste, modell: modell)
                             .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 6, trailing: 0))
                             .listRowSeparator(.hidden)
-                        if filter != .alle {
+                        if filter != .alle || liste != .keine {
                             // gefiltert: fixierte und archivierte mit in der Liste, ohne Kreise und Archiv-Zeile
-                            let f = (l.fixiert + l.haupt + l.archiviert).filter { filter.passt($0, ungelesen: modell.ungelesen($0)) }
+                            let f = (l.fixiert + l.haupt + l.archiviert).filter {
+                                filter.passt($0, ungelesen: modell.ungelesen($0)) && modell.passt($0, liste: liste)
+                            }
                             if f.isEmpty {
-                                ContentUnavailableView(filter == .ungelesen ? "Alles gelesen" : filter == .gruppen ? "Keine Gruppen" : "Keine Reisechats",
-                                                       systemImage: filter == .reisen ? "suitcase" : filter == .gruppen ? "person.3" : "checkmark.bubble")
-                                    .listRowSeparator(.hidden)
+                                if liste != .keine {
+                                    ChatFilterLeer(liste: liste)
+                                        .listRowSeparator(.hidden)
+                                } else {
+                                    ContentUnavailableView(filter == .ungelesen ? "Alles gelesen" : filter == .gruppen ? "Keine Gruppen" : "Keine Reisechats",
+                                                           systemImage: filter == .reisen ? "suitcase" : filter == .gruppen ? "person.3" : "checkmark.bubble")
+                                        .listRowSeparator(.hidden)
+                                }
                             }
                             ForEach(f) { zeile($0) }
                         } else {
@@ -473,6 +486,13 @@ struct ChatZeile: View {
                         .font(.body.weight(un ? .semibold : .medium))
                         .foregroundStyle(Farbe.text)
                         .lineLimit(1)
+                    if e.favorit {
+                        // Favorit (Chat-Filter, 19.12.2026): kleiner grauer Stern wie Web chf-star
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Farbe.leise)
+                            .accessibilityLabel("Favorit")
+                    }
                     Spacer(minLength: 6)
                     Text(ChatLogik.zeit(chat.letzte?.at ?? chat.at))
                         .font(.footnote)
@@ -545,7 +565,11 @@ struct ChatMenue: View {
     var body: some View {
         let e = modell.einstellung(chat)
         let un = modell.ungelesen(chat)
-        // Reihenfolge und Wörter wie die Web-App (chPvHTML): Gelesen, Fixieren/Lösen, Stumm/Stumm aus, Archiv, Löschen
+        // Reihenfolge und Wörter wie die Web-App (chPvHTML): Favorit (19.12.2026), Gelesen, Fixieren/Lösen, Stumm/Stumm aus, Archiv, Löschen
+        // Nur der Chat wird Favorit – „Enger Freund“ setzt man im Profil (Ferdinand 19.12.2026)
+        Button(e.favorit ? "Aus Favoriten entfernen" : "Zu Favoriten", systemImage: e.favorit ? "star.slash" : "star") {
+            modell.favorisieren(chat, !e.favorit)
+        }
         Button(un ? "Als gelesen markieren" : "Als ungelesen markieren", systemImage: un ? "envelope.open" : "envelope.badge") {
             modell.ungelesenMarkieren(chat, !un)
         }
@@ -566,12 +590,35 @@ struct ChatMenue: View {
 /// sonst löst ein Tipp in der Listenzeile alle Knöpfe aus (Fehlerprotokoll 14.12.2026, Fixiert-Fehler)
 struct FilterKapseln: View {
     @Binding var wahl: ChatLogik.Filter
+    /// Liste aus dem Filterknopf (Favoriten / Freundesgruppe): ersetzt die Kapsel „Alle“ durch „Name ×“ (wie Web 08p)
+    @Binding var liste: ChatFilterListe
+    let modell: ChatModell
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(ChatLogik.Filter.allCases) { f in
-                    let an = f == wahl
+        HStack(spacing: 8) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    if liste != .keine {
+                        ListenKapsel(liste: $liste)
+                    }
+                    kapseln
+                }
+                .padding(.leading, 16)
+                .padding(.trailing, 18)
+            }
+            .scrollIndicators(.hidden)
+            // Kapseln laufen vor dem festen Knopf weich aus (wischbar)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
+            ChatFilterKnopf(liste: $liste, modell: modell)
+                .padding(.trailing, 16)
+        }
+        .sensoryFeedback(.selection, trigger: wahl)
+        .sensoryFeedback(.selection, trigger: liste)
+    }
+
+    @ViewBuilder private var kapseln: some View {
+                ForEach(ChatLogik.Filter.allCases.filter { liste == .keine || $0 != .alle }) { f in
+                    let an = f == wahl && !(f == .alle && liste != .keine)
                     Text(f.rawValue)
                             .font(.subheadline.weight(an ? .semibold : .regular))
                             .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
@@ -584,11 +631,6 @@ struct FilterKapseln: View {
                             .onTapGesture { withAnimation(.snappy(duration: 0.25)) { wahl = f } }
                             .accessibilityAddTraits(an ? [.isButton, .isSelected] : .isButton)
                 }
-            }
-            .padding(.horizontal, 16)
-        }
-        .scrollIndicators(.hidden)
-        .sensoryFeedback(.selection, trigger: wahl)
     }
 }
 
