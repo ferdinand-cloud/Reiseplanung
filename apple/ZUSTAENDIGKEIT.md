@@ -29,6 +29,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Tagesleiste auf der Karte: Scrollen, Halten/Ziehen wie Web (19.12.) | `Karte/TagesleisteGesten.swift`, Kern `TagesleisteZiehen.swift` (+ Tests); Eingriff `Karte/KartenTeile.swift` (`KompakterPlan`), Test `KarteAblaufTests.testTagesleisteScrollenUndVerschieben` | Tagesleiste auf der iPhone-Karte reparieren | `iphone/tagesleiste` |
 | Leiste nach Schließen der Kartenmenüs (19.12.) | kleine Eingriffe in `Haupt/Leiste.swift` (`ohneLeiste()` wirkt in Blättern nicht), `Gestaltung/Bausteine.swift` (Umgebung `imBlatt` in `.bereich()`), Test `KarteAblaufTests` | Leiste nach Schließen der Kartenmenüs flüssig zeigen | `iphone/leiste-kartenmenue` |
 | Abrechnung je Reise (19.12.) | `Yovamo/Abrechnung/` (Einstieg `AbrechnungBlatt`), Kern `Abrechnung.swift` (+ `AbrechnungTests`); kleiner Eingriff `Reisen/ReiseSeite.swift` (Zeile „Abrechnung“ in der Insel „Reise“) | Kosten mit Mitreisenden abrechnen | `iphone/abrechnung` |
+| Anzahl ungelesener Nachrichten (19.12.) | `Chat/UngelesenZahl.swift` (neu), Kern `ChatUngelesen.swift` (+ `ChatUngelesenTests`); kleine Eingriffe `Chat/ChatSeite.swift` (`ChatZeile`: Kreis mit Zahl), `Chat/FixierteReihe.swift` (`FixierterKreis`: Kreis oben links) | Anzahl ungelesener Nachrichten in Chats zeigen | `iphone/chat-ungelesen` |
 | Story-Plus wie Instagram (19.12.) | kleiner Eingriff `Profil/StoriesModell.swift` (`StoryPlus`, Lage am Bild) | Story-Plus wie bei Instagram gestalten | `iphone/story-plus` |
 
 Regeln:
