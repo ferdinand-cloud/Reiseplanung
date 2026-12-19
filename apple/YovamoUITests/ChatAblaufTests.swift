@@ -733,6 +733,23 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertFalse(app.buttons["Auf der Karte zeigen"].isEnabled, "Foto ohne Ort: Kartenknopf müsste aus sein")
     }
 
+    /// Plus › Mediathek › Stift: Foto in Sendeauflösung (nicht die 720-px-Vorschau) und zoombar (Ferdinand 19.12.2026, wie WhatsApp)
+    @MainActor func testFotoBearbeitenScharfUndZoombar() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-bearbeiten"]
+        app.launch()
+        let f = app.descendants(matching: .any).matching(identifier: "chat-bearbeiten-foto").firstMatch
+        XCTAssertTrue(f.waitForExistence(timeout: 10), "Fotos bearbeiten öffnet nicht")
+        let scharf = NSPredicate(format: "value == '1600'")
+        expectation(for: scharf, evaluatedWith: f)
+        waitForExpectations(timeout: 8)
+        let z = app.scrollViews["foto-zoom"].firstMatch
+        XCTAssertTrue(z.waitForExistence(timeout: 5), "Foto ist nicht zoombar (keine Zoom-Fläche)")
+        z.doubleTap(); sleep(1)
+        bild("bearbeiten-gezoomt")
+        XCTAssertTrue(app.buttons["chat-bearbeiten-zeichnen"].exists, "Zeichnen-Knopf fehlt")
+    }
+
     /// Weiterblättern und schließen: der Chat steht beim zuletzt gezeigten Foto, nicht beim zuerst geöffneten (Ferdinand 19.12.2026, wie WhatsApp)
     @MainActor func testFotoAnsichtSchliessenBeimLetztenFoto() {
         fotoChatStarten()

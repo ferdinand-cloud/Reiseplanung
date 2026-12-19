@@ -28,6 +28,9 @@ func chatVorschau(_ name: String) -> AnyView? {
         GespraechModell.vorschau["u1_u_me"] = GespraechModell.vorschau["u1_u_me"]?.filter { ["m6", "m6f", "m6r", "m6g"].contains($0.id) }
         ChatModell.shared.geladen = GespraechModell.vorschau
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) })
+    case "chat-bearbeiten":
+        // Oberflächentest „Fotos bearbeiten“ (19.12.2026): großes Foto (2400 × 1800) wie aus der Mediathek, scharf und zoombar
+        return AnyView(BearbeitenVorschau())
     case "chat-verlauf":
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: [ChatBeispiel.reise]) })
     case "chat-gruppe":
@@ -231,5 +234,25 @@ enum ChatBeispiel {
         GespraechModell.vorschauAeltere = ["u2_u_me": ludwigAelter(n)]
         // Nachrichtensuche der Übersicht sieht den „geladenen“ Verlauf
         ChatModell.shared.geladen = GespraechModell.vorschau
+    }
+}
+
+
+/// „Fotos bearbeiten“ mit einem großen Beispielfoto (Sendeauflösung 1600 px), ohne Mediathek
+private struct BearbeitenVorschau: View {
+    @State private var fotos: [EntwurfFoto] = {
+        let f = UIGraphicsImageRendererFormat()
+        f.scale = 1
+        let b = UIGraphicsImageRenderer(size: CGSize(width: 2400, height: 1800), format: f).image { k in
+            UIColor(red: 0.30, green: 0.45, blue: 0.75, alpha: 1).setFill()
+            k.fill(CGRect(x: 0, y: 0, width: 2400, height: 1800))
+            UIColor.white.setStroke()
+            for i in stride(from: 0, to: 2400, by: 40) { k.cgContext.stroke(CGRect(x: CGFloat(i), y: 0, width: 1, height: 1800)) }
+        }
+        return [b.jpegData(compressionQuality: 0.9).flatMap { EntwurfFoto.aus($0) }].compactMap { $0 }
+    }()
+    @State private var text = ""
+    var body: some View {
+        ChatFotoBearbeiten(fotos: $fotos, unterschrift: $text, hd: false) {}
     }
 }
