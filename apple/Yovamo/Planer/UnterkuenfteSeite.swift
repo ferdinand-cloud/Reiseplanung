@@ -267,9 +267,9 @@ struct UnterkuenfteSeite: View {
                     let z = standardZeitraum
                     blatt = UnterkunftWahl(entwurf: entwurf(o, z.von, z.bis), neuerOrt: nil)
                 } label: {
-                    Text("Einplanen").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                    Text("Einplanen").font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.aufAkzent)
                         .padding(.horizontal, 16).frame(height: 34)
-                        .background(Farbe.akzent, in: Capsule())
+                        .akzentFlaeche(Capsule())
                 }
                 .buttonStyle(.plain)
             }

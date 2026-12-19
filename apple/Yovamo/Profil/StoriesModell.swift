@@ -187,9 +187,9 @@ struct StoriesLeiste: View {
                     Button { neu = true } label: {
                         Image(systemName: "plus")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Farbe.aufAkzent)
                             .frame(width: 22, height: 22)
-                            .background(Farbe.akzent, in: Circle())
+                            .akzentFlaeche(Circle())
                             .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2))
                     }
                     .offset(x: 46, y: 44)

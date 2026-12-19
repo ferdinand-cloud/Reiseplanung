@@ -29,8 +29,8 @@ struct ZieleSeite: View {
                     }
                     Button { neu = true } label: {
                         VStack(spacing: 8) {
-                            Image(systemName: "plus").font(.system(size: 22, weight: .medium)).foregroundStyle(.white)
-                                .frame(width: 46, height: 46).background(Farbe.akzent, in: Circle())
+                            Image(systemName: "plus").font(.system(size: 22, weight: .medium)).foregroundStyle(Farbe.aufAkzent)
+                                .frame(width: 46, height: 46).akzentFlaeche(Circle())
                             Text("Neues Ziel").font(.system(size: 16, weight: .semibold)).foregroundStyle(Farbe.text)
                             Text("Stadt, Region oder Land").font(.footnote).foregroundStyle(Farbe.leise)
                         }

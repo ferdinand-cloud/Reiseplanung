@@ -82,8 +82,8 @@ struct NavigationFuehrung: View {
                     .font(.system(size: 30, weight: .semibold))
                     .rotationEffect(.degrees(s.ankunft ? 0 : (s.winkel ?? 0)))
                     .frame(width: 52, height: 52)
-                    .foregroundStyle(.white)
-                    .background(Farbe.akzent, in: Circle())
+                    .foregroundStyle(Farbe.aufAkzent)
+                    .akzentFlaeche(Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Navigation.strecke(f.meterBisSchritt)).font(.system(size: 26, weight: .bold)).monospacedDigit()
                     Text(s.text).font(.system(size: 16, weight: .medium)).lineLimit(2)

@@ -545,7 +545,7 @@ struct MitteilungenSeite: View {
             }
             Spacer(minLength: 0)
             if !m.gelesen {
-                Circle().fill(Farbe.akzent).frame(width: 8, height: 8).padding(.top, 6)
+                AkzentGlas(form: Circle()).frame(width: 8, height: 8).padding(.top, 6)
                     .accessibilityLabel("neu")
             }
         }

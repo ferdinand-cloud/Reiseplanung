@@ -208,8 +208,8 @@ struct FreundeSeite: View {
             Button { Task { fehler = await m.ablehnen(u) } } label: { rundKnopf("xmark") }
                 .accessibilityLabel("Anfrage ablehnen")
             Button { Task { fehler = await m.annehmen(u) } } label: {
-                Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
-                    .frame(width: 34, height: 34).background(Farbe.akzent, in: Circle())
+                Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(Farbe.aufAkzent)
+                    .frame(width: 34, height: 34).akzentFlaeche(Circle())
             }
             .accessibilityLabel("Anfrage annehmen")
         }

@@ -190,8 +190,8 @@ struct AnfrageZeile: View {
             .accessibilityLabel("Ablehnen")
             Button(action: annehmen) {
                 Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white).frame(width: 36, height: 36)
-                    .background(Farbe.akzent, in: .circle)
+                    .foregroundStyle(Farbe.aufAkzent).frame(width: 36, height: 36)
+                    .akzentFlaeche(.circle)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Annehmen")

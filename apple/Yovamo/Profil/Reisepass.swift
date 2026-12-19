@@ -280,9 +280,9 @@ struct StempelBild: View {
         .rotationEffect(.degrees(drehung[hash % 6]))
         .overlay(alignment: .topTrailing) {
             if s.reisen > 1 {
-                Text("\(s.reisen)").font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                Text("\(s.reisen)").font(.system(size: 11, weight: .semibold)).foregroundStyle(Farbe.aufAkzent)
                     .frame(minWidth: 18, minHeight: 18).padding(.horizontal, 2)
-                    .background(Farbe.akzent, in: Capsule())
+                    .akzentFlaeche(Capsule())
                     .overlay(Capsule().stroke(Color(uiColor: .systemGroupedBackground), lineWidth: 2))
                     .offset(x: -2, y: 4)
             }
@@ -376,7 +376,7 @@ struct EigeneWeltkarte: View {
                 Button { jahrStory = y } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "play.fill").font(.system(size: 12))
-                            .frame(width: 34, height: 34).background(Farbe.akzent, in: Circle()).foregroundStyle(.white)
+                            .frame(width: 34, height: 34).akzentFlaeche(Circle()).foregroundStyle(Farbe.aufAkzent)
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Dein Reisejahr \(String(y))").font(.system(size: 15, weight: .semibold)).foregroundStyle(Farbe.text)
                             Text("Alle Reisen des Jahres als Story").font(.system(size: 12.5)).foregroundStyle(Farbe.leise)
@@ -627,7 +627,7 @@ private struct WeltKarteFlaeche: View {
         let innen = gr - 8 - (vorbei ? (an ? 7 : 5.2) : 5)
         return ZStack {
             if vorbei {
-                Circle().fill(an ? Farbe.akzent : .white).shadow(color: .black.opacity(0.22), radius: 2.5, y: 1.5)
+                AkzentWahl(an: an, sonst: .white, form: Circle()).shadow(color: .black.opacity(0.22), radius: 2.5, y: 1.5)
                     .frame(width: gr - 8, height: gr - 8)
             }
             bild(id, innen)

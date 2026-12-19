@@ -54,7 +54,7 @@ struct StandortSetzenBlatt: View {
             if let l = lage {
                 MapLibreKarte(inhalt: KartenInhalt(), steuerung: steuerung,
                               marken: [KartenMarke(id: "s|hier", lage: .init(breite: l.coordinate.latitude, laenge: l.coordinate.longitude))],
-                              markenAnsicht: { _ in AnyView(Circle().fill(Farbe.akzent).frame(width: 16, height: 16)
+                              markenAnsicht: { _ in AnyView(AkzentGlas(form: Circle()).frame(width: 16, height: 16)
                                 .overlay(Circle().stroke(.white, lineWidth: 3)).shadow(radius: 2)) })
                     .allowsHitTesting(false)
                     .task { steuerung.fliegen(zu: l.coordinate, meter: 350) }

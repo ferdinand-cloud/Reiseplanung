@@ -636,10 +636,10 @@ struct KarteSeite: View {
             let grad = teile.count > 1 ? Double(teile[1]) ?? 0 : 0
             return AnyView(Image(systemName: "location.north.fill")
                 .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Farbe.aufAkzent)
                 .rotationEffect(.degrees(grad))
                 .frame(width: 34, height: 34)
-                .background(Farbe.akzent, in: Circle())
+                .akzentFlaeche(Circle())
                 .overlay(Circle().stroke(.white, lineWidth: 3))
                 .shadow(color: .black.opacity(0.25), radius: 3, y: 1))
         case "r":
@@ -658,9 +658,9 @@ struct KarteSeite: View {
             let symbol = suchZiel.map { Kategorie.symbol($0.kategorie) } ?? "mappin"
             return AnyView(Image(systemName: symbol)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Farbe.aufAkzent)
                 .frame(width: 32, height: 32)
-                .background(Farbe.akzent, in: Circle())
+                .akzentFlaeche(Circle())
                 .overlay(Circle().stroke(.white, lineWidth: 2))
                 .shadow(radius: 2))
         }
@@ -1454,14 +1454,14 @@ extension KarteSeite {
             return
         }
         if n.laeuft, let w = n.fuehrung {
-            i.linien.append(.init(id: "nav", farbe: 0x4F74B3, art: .weg, punkte: w.punkte.map { K(breite: $0.breite, laenge: $0.laenge) }))
+            i.linien.append(.init(id: "nav", farbe: Farbe.akzentHex.hell, art: .weg, punkte: w.punkte.map { K(breite: $0.breite, laenge: $0.laenge) }))
         } else if navZiel != nil, let alle = n.wege[n.art] {
             let g = min(n.gewaehlt[n.art] ?? 0, alle.count - 1)
             for (k, w) in alle.enumerated() where k != g {
                 i.linien.append(.init(id: "nav\(k)", farbe: 0x8E8E93, art: .wegGestrichelt, punkte: w.punkte.map { K(breite: $0.breite, laenge: $0.laenge) }))
             }
             if g >= 0, g < alle.count {
-                i.linien.append(.init(id: "nav", farbe: 0x4F74B3, art: .weg, punkte: alle[g].punkte.map { K(breite: $0.breite, laenge: $0.laenge) }))
+                i.linien.append(.init(id: "nav", farbe: Farbe.akzentHex.hell, art: .weg, punkte: alle[g].punkte.map { K(breite: $0.breite, laenge: $0.laenge) }))
             }
         }
     }

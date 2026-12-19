@@ -349,8 +349,8 @@ struct OrtKommentare: View {
                 Button { senden() } label: {
                     Image(systemName: "paperplane.fill")
                         .frame(width: 38, height: 38)
-                        .foregroundStyle(.white)
-                        .background(Farbe.akzent, in: .circle)
+                        .foregroundStyle(Farbe.aufAkzent)
+                        .akzentFlaeche(.circle)
                 }
                 .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || sendet)
                 .accessibilityLabel("Senden")

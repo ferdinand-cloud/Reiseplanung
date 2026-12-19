@@ -268,9 +268,9 @@ struct BeobachterKarte: View {
                 Group {
                     if haupt {
                         Image(systemName: symbol).font(.system(size: 20, weight: .regular))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Farbe.aufAkzent)
                             .frame(width: 52, height: 52)
-                            .background(Farbe.akzent, in: Circle())
+                            .akzentFlaeche(Circle())
                     } else {
                         Image(systemName: symbol).fein(21)
                             .foregroundStyle(an ? Color(hex: 0xC4584F) : Farbe.text)

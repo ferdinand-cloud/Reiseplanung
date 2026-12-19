@@ -110,8 +110,8 @@ struct AnkuendigungsKreise: View {
                                         .padding(3)
                                         .overlay(Circle().stroke(Farbe.akzent.opacity(0.6), lineWidth: 1.5))
                                         .overlay(alignment: .bottomTrailing) {
-                                            Image(systemName: "calendar").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
-                                                .frame(width: 20, height: 20).background(Farbe.akzent, in: Circle())
+                                            Image(systemName: "calendar").font(.system(size: 10, weight: .semibold)).foregroundStyle(Farbe.aufAkzent)
+                                                .frame(width: 20, height: 20).akzentFlaeche(Circle())
                                         }
                                         .overlay(alignment: .topTrailing) {
                                             if e.neu > 0 {

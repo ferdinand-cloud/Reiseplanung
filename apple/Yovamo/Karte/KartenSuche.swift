@@ -163,9 +163,9 @@ struct KartenSuche: View {
                     HStack(spacing: 12) {
                         Image(systemName: Kategorie.symbol(a.0))
                             .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Farbe.aufAkzent)
                             .frame(width: 34, height: 34)
-                            .background(Farbe.akzent, in: Circle())
+                            .akzentFlaeche(Circle())
                         Text(a.1).font(.system(size: 16)).foregroundStyle(Farbe.text)
                         Spacer(minLength: 0)
                     }
@@ -187,10 +187,10 @@ struct KartenSuche: View {
                 Text(artName).font(.system(size: 14.5, weight: .semibold))
                 Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Farbe.aufAkzent)
             .padding(.horizontal, 12)
             .frame(height: 32)
-            .background(Farbe.akzent, in: Capsule())
+            .akzentFlaeche(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Kategorie \(artName) aufheben")

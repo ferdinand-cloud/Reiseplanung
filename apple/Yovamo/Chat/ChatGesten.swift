@@ -164,10 +164,10 @@ struct NachUntenKnopf: View {
             if neue > 0 {
                 Text(neue > 99 ? "99+" : "\(neue)")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Farbe.aufAkzent)
                     .padding(.horizontal, 5)
                     .frame(minWidth: 20, minHeight: 20)
-                    .background(Farbe.akzent, in: .capsule)
+                    .akzentFlaeche(.capsule)
                     .offset(x: 5, y: -5)
             }
         }

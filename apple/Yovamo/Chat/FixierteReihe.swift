@@ -40,7 +40,7 @@ struct FixierterKreis: View {
             ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 68)
                 .overlay(alignment: .topTrailing) {
                     if modell.ungelesen(chat) {
-                        Circle().fill(Farbe.akzent).frame(width: 14, height: 14)
+                        AkzentGlas(form: Circle()).frame(width: 14, height: 14)
                             .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2))
                     }
                 }
