@@ -2,7 +2,7 @@
 
 Eingang: 2026-12-19 · Quelle: Sprachchat · Thread: [Kosten mit Mitreisenden abrechnen](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFYJzVvhs98H92Se2TPpytas)
 
-Entscheiden: Entwurf A oder B und offene Fragen (Sichtbarkeit, Rechte, Belege, Kurs, Begleichen, Abschluss) · Vorschläge in Projektdateien abrechnung/ (konzept.md, entwurf-a.png, entwurf-b.png)
+Entschieden: 2026-12-19 – Entwurf A, alle sehen alles, Ersteller+Admins ändern, Belege optional, fester Kurs je Reise, Abhaken+PayPal-Link, Abschluss wenn bezahlt, Tag/Ort nur in Abrechnung, Gäste mit Namen (Projektdateien abrechnung/konzept.md)
 
 ## Auftrag
 
