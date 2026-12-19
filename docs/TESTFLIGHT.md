@@ -1,6 +1,6 @@
 # iPhone-App in TestFlight (Yovamo, `apple/`)
 
-Stand 19.12.2026 (Thread „iPhone-App in TestFlight bringen“). Apple Developer Program: aktiv, als Person (Ferdinand).
+Stand 19.12.2026 (Thread „iPhone-App in TestFlight bringen“). Apple Developer Program als Person (Ferdinand): Kauf in Bearbeitung (developer.apple.com zeigt am 19.12. „Kauf abschließen … bis zu 48 Stunden“). Die Schritte unten gehen erst danach.
 
 ## Eckdaten
 
@@ -11,7 +11,7 @@ Stand 19.12.2026 (Thread „iPhone-App in TestFlight bringen“). Apple Develope
 | Mindest-iOS | 26.0; Upload nur mit Xcode 26 / iOS-26-SDK (Apple-Pflicht seit 28.04.2026) |
 | Verschlüsselung (Export) | `ITSAppUsesNonExemptEncryption = NO` (nur HTTPS) → App Store Connect fragt nicht je Build nach |
 | Datenschutz | `apple/Yovamo/App/PrivacyInfo.xcprivacy`; Angaben für App Store Connect in `docs/STORE.md` Abschnitt 4 |
-| App Check | Release-Bau nutzt App Attest; Entitlement `appattest-environment = production` (`apple/Yovamo/App/Yovamo.entitlements`). App Check wird noch nicht erzwungen (`docs/APP-CHECK.md`) |
+| App Check | Release-Bau nutzt App Attest; Entitlement `appattest-environment = production` (`apple/Yovamo/App/Yovamo.entitlements`, nur im Release-Bau, damit Debug-Bauten aufs iPhone ohne Mitgliedschaft signieren). App Check wird noch nicht erzwungen (`docs/APP-CHECK.md`) |
 | Push | noch nicht eingebaut (kein FirebaseMessaging, kein `aps-environment`) – eigener Schritt nach dem ersten TestFlight-Build |
 
 ## Einmalig (nur Ferdinand)
