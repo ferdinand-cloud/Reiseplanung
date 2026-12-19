@@ -306,7 +306,7 @@ function kvDragOn(on){ document.body.classList.toggle("kvdrag", !!on); var s = o
 function kvLiftCard(id){ var c = $("kvLift"); if(c && c.getAttribute("data-id")===id) return c;
   if(!c){ c = document.createElement("div"); c.id = "kvLift"; c.className = "kvlift"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c); }
   var p = id==="poi" ? kvPoi : P(id), s = kvStops(); c.setAttribute("data-id", id);
-  c.innerHTML = "<span class=\"kvl-n\" style=\"--dc:"+(s ? dayColor(s.d) : "#3b6fd8")+"\">"+ic("plus")+"</span><span class=\"kvl-t\"><b>"+esc((p && p.n) || "Ort")+"</b><small>"+esc(id==="poi" ? "Neu einplanen" : dayOf(id)===cur ? "Umsortieren" : dayOf(id) ? "Von "+(dayByKey(dayOf(id)) || {}).lbl : "Aus Gemerkt")+"</small></span>";
+  c.innerHTML = "<span class=\"kvl-n\" style=\"--dc:"+(s ? dayColor(s.d) : "var(--accent)")+"\">"+ic("plus")+"</span><span class=\"kvl-t\"><b>"+esc((p && p.n) || "Ort")+"</b><small>"+esc(id==="poi" ? "Neu einplanen" : dayOf(id)===cur ? "Umsortieren" : dayOf(id) ? "Von "+(dayByKey(dayOf(id)) || {}).lbl : "Aus Gemerkt")+"</small></span>";
   return c; }
 function kvGapClear(){ Array.prototype.forEach.call(document.querySelectorAll("[data-kvdy]"), function(e){ e.removeAttribute("data-kvdy"); e.style.transform = ""; });
   Array.prototype.forEach.call(document.querySelectorAll(".kv-hole"), function(e){ e.classList.remove("kv-hole"); });
@@ -465,7 +465,7 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
       it("gm", "Nach Gemerkt", "Bleibt in der Reise", "save")+"<i class=\"kvrm-sep\"></i>"+it("del", "Löschen", "Aus der Reise entfernen", "del", "del")+"<i class=\"kvrm-gap\"></i>"+it("no", "Abbrechen", "", "", "no")+"</div>";
     var lf = el.querySelector(".kvrm-lift");
     if(st){ var cl = st.cloneNode(true); cl.removeAttribute("data-act"); cl.removeAttribute("style"); cl.style.setProperty("--dc", st.style.getPropertyValue("--dc")); cl.setAttribute("tabindex", "-1"); lf.appendChild(cl); }
-    else lf.innerHTML = "<span class=\"kvp-st\" style=\"--dc:"+(D ? dayColor(D) : "#3b6fd8")+"\"><span class=\"kvp-n\">·</span><span class=\"kvp-t\"><b>"+esc(p.n || "Ort")+"</b></span></span>";
+    else lf.innerHTML = "<span class=\"kvp-st\" style=\"--dc:"+(D ? dayColor(D) : "var(--accent)")+"\"><span class=\"kvp-n\">·</span><span class=\"kvp-t\"><b>"+esc(p.n || "Ort")+"</b></span></span>";
     lf.style.left = Math.round(rr.left)+"px"; lf.style.top = Math.round(rr.top)+"px"; lf.style.width = Math.round(rr.width)+"px";
     lf.style.setProperty("--kx", Math.round(-((from && from.dx) || 0))+"px");
     lf.style.setProperty("--ky", Math.round(from && from.y!=null && !from.dx ? from.y - (rr.top + rr.height/2) : 0)+"px");

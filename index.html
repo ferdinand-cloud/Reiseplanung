@@ -7395,7 +7395,7 @@ body.k2e .kvtop>*{pointer-events:auto}
 .kv-cap svg{width:12px;height:12px;flex:none;color:var(--muted)}
 .kv-trip{flex:0 1 auto;max-width:46vw}
 .kv-trip .k2th{width:30px;height:30px;flex:none}
-.kv-trip .kv-glob{display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--blue,#3b6fd8) 14%,transparent);color:var(--blue,#3b6fd8)}
+.kv-trip .kv-glob{display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
 .kv-trip .kv-glob svg{width:17px;height:17px;color:inherit}
 .kv-trip .tb-obs svg{width:13px;height:13px;margin-right:3px;vertical-align:-1px}
 .kv-day{flex:none;padding-left:6px}
@@ -7450,7 +7450,7 @@ body.k2e .kvplan:not([hidden]){display:flex;flex-direction:column;position:fixed
 .kvp-seg button{flex:1;display:grid;justify-items:center;gap:3px;padding:6px 2px;border:0;border-radius:11px;background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--muted);cursor:pointer}
 .kvp-seg button svg{width:17px;height:17px}
 .kvp-seg button small{font:500 10.5px/1 var(--f-body)}
-.kvp-seg button[aria-checked=true]{background:var(--blue,#3b6fd8);color:#fff}
+.kvp-seg button[aria-checked=true]{background:var(--acglas),var(--accent);color:var(--onac,#fff)}
 .kvp-add{display:flex;align-items:center;gap:10px;margin-top:4px;padding:6px 4px;border:0;background:none;color:var(--muted);font:500 14px/1 var(--f-body);cursor:pointer}
 .kvp-add svg{width:16px;height:16px;margin:0 7px}
 /* Unten: Suche · Wunschliste · Tagebuch in einem Element */
@@ -7463,7 +7463,7 @@ body.k2e .k2dock .kvbar{display:flex;align-items:center;flex:1;min-width:0;heigh
 .kv-w,body.k2e .k2dock .kvbar #sheetOpen{flex:none;width:40px;height:40px;border-radius:50%;padding:0;display:grid;place-items:center;border:0 !important;background:none !important;box-shadow:none !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;color:var(--ink);cursor:pointer;transform:none}
 body.k2e .k2dock .kvbar #sheetOpen::before{display:none}
 .kv-w svg,.kvbar #sheetOpen svg{width:21px;height:21px}
-.kv-w b{position:absolute;top:3px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--blue,#3b6fd8);color:#fff;font:700 10px/16px var(--f-body);text-align:center}
+.kv-w b{position:absolute;top:3px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--acglas),var(--accent);color:var(--onac,#fff);font:700 10px/16px var(--f-body);text-align:center}
 .kv-s:active,.kv-w:active,.kvbar #sheetOpen:active{background:color-mix(in srgb,var(--ink) 7%,transparent) !important}
 body.k2e .ctrl .cg-k2s{display:none !important}
 /* Bereich offen: Auswahl-Kapsel schwebt darüber */
@@ -7471,7 +7471,7 @@ body.k2e .kvsel:not([hidden]){display:flex;gap:2px;position:fixed;z-index:62;lef
   background:var(--lg-bg);-webkit-backdrop-filter:var(--lg-blur);backdrop-filter:var(--lg-blur);border:.5px solid var(--lg-bd);box-shadow:var(--lg-sh),0 10px 30px rgba(0,0,0,.12)}
 .kvsel button{height:40px;min-width:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;border:0;border-radius:20px;background:none;color:var(--ink);font:600 14.5px/1 var(--f-body);cursor:pointer;transition:background .2s,color .2s}
 .kvsel button svg{width:19px;height:19px;flex:none}
-.kvsel button.on{background:var(--blue,#3b6fd8);color:#fff;padding:0 14px 0 12px}
+.kvsel button.on{background:var(--acglas),var(--accent);color:var(--onac,#fff);padding:0 14px 0 12px}
 /* Kopf im Bereich: Reise, Tag und Stift sitzen jetzt oben in der Kopfleiste, Plan|Gemerkt wählt die Kapsel */
 /* ganz hoch (Kopfleiste und schwebende Auswahl treten zurück): Reise · Tag und Plan | Gemerkt wieder im Kopf des Bereichs */
 body.k2e:is(:not(.sheetfull),.kvcap) #k2h .k2trip,body.k2e:is(:not(.sheetfull),.kvcap) #k2h .k2day,body.k2e:is(:not(.sheetfull),.kvcap) #k2h .k2pen,body.k2e:is(:not(.sheetfull),.kvcap) .k2pg{display:none !important}
@@ -7504,11 +7504,11 @@ body.k2e .sheet .grab{position:relative;min-height:48px}
 #addMenu.kvfan>button.kvf-x .ai,#addMenu.kvfan>button.kvf-x>svg{background:color-mix(in srgb,var(--ink) 88%,transparent)}
 #addMenu.kvfan>button.kvf-x svg *{stroke-width:1.6}
 /* Reise-Menü: Stöbern als farbige Zeile unter den Knöpfen */
-body.k2e #tripMenu .tm-brwx{display:flex !important;align-items:center;gap:12px;width:100%;margin:4px 0 10px;padding:12px 12px !important;border:0;border-radius:16px !important;text-align:left;color:var(--ink);background:color-mix(in srgb,var(--blue,#3b6fd8) 11%,var(--sheet,#fff)) !important;cursor:pointer;justify-content:flex-start}
-body.k2e #tripMenu .tm-brwx .tm-bi{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--blue,#3b6fd8);color:#fff}
+body.k2e #tripMenu .tm-brwx{display:flex !important;align-items:center;gap:12px;width:100%;margin:4px 0 10px;padding:12px 12px !important;border:0;border-radius:16px !important;text-align:left;color:var(--ink);background:color-mix(in srgb,var(--accent) 11%,var(--sheet,#fff)) !important;cursor:pointer;justify-content:flex-start}
+body.k2e #tripMenu .tm-brwx .tm-bi{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--acglas),var(--accent);color:var(--onac,#fff)}
 body.k2e #tripMenu .tm-brwx .tm-bi svg{width:20px;height:20px}
 body.k2e #tripMenu .tm-brwx .tm-bt{display:grid;gap:2px;flex:1;min-width:0}
-body.k2e #tripMenu .tm-brwx .tm-bt b{font:600 15.5px/1.2 var(--f-body);color:var(--blue,#3b6fd8)}
+body.k2e #tripMenu .tm-brwx .tm-bt b{font:600 15.5px/1.2 var(--f-body);color:var(--accent)}
 body.k2e #tripMenu .tm-brwx .tm-bt small{font:400 12.5px/1.3 var(--f-body);color:var(--muted);text-align:left}
 body.k2e #tripMenu .tm-brwx>svg{width:12px;height:12px;flex:none;color:var(--muted);transform:rotate(-90deg)}
 /* Reise-Menü höher (Ferdinand 17:40): reicht bis unter die Kopfleiste, unten mehr Reisen/Ziele sichtbar */
@@ -7521,8 +7521,8 @@ body.k2e #tripMenu .tm-body{flex:1;min-height:0}
 /* Hineinziehen: Linie/Plan leuchtet, Strich zeigt die Stelle */
 .kvline.kvdrop,.kvplan.kvdrop{box-shadow:0 10px 30px rgba(0,0,0,.12) !important;background:color-mix(in srgb,var(--dc,#8DA4D0) 12%,var(--pg-sheet,#FBFAF7)) !important;transition:background .2s}
 .kvdropbar{position:fixed;z-index:95;height:0;pointer-events:none}
-.kvdropbar::before{content:"";position:absolute;left:0;top:-1.5px;width:38px;height:3px;border-radius:2px;background:var(--blue,#3b6fd8)}
-.kvdropbar span{position:absolute;left:46px;top:-12px;padding:4px 9px;border-radius:10px;background:var(--blue,#3b6fd8);color:#fff;font:600 12px/1.2 var(--f-body);white-space:nowrap}
+.kvdropbar::before{content:"";position:absolute;left:0;top:-1.5px;width:38px;height:3px;border-radius:2px;background:var(--acglas),var(--accent)}
+.kvdropbar span{position:absolute;left:46px;top:-12px;padding:4px 9px;border-radius:10px;background:var(--acglas),var(--accent);color:var(--onac,#fff);font:600 12px/1.2 var(--f-body);white-space:nowrap}
 .kvsel.kv-no{opacity:0;pointer-events:none}
 /* Auswahl-Kapsel nie über anderen Bereichen von unten, Pop-ups oder der KI (10.12.2026: lag über „Platzhalter“ und KI). Gilt allgemein für jede
    offene Fläche außer der eigenen Suche, ohne dass jeder Bereich kvSelRender anstoßen muss (FALLEN 2). */
@@ -7563,7 +7563,7 @@ body.kvover .mvghost{opacity:0}
 .kvplan .kvp-r.kv-slothit .kvp-st{background:color-mix(in srgb,var(--dc,#8DA4D0) 18%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--dc,#8DA4D0) 70%,transparent)}
 .kvplan .kvp-r.kv-slothit .kvp-n.slot{background:color-mix(in srgb,var(--dc,#8DA4D0) 30%,transparent)}
 .kvlift .kvl-n.alt{background:none;color:var(--dc,#8DA4D0);box-shadow:inset 0 0 0 1.6px var(--dc,#8DA4D0)}
-@keyframes kvNew{0%{background:color-mix(in srgb,var(--blue,#3b6fd8) 22%,transparent)}100%{background:transparent}}
+@keyframes kvNew{0%{background:color-mix(in srgb,var(--accent) 22%,transparent)}100%{background:transparent}}
 body.kvdrag .kvplan .kvp{padding-bottom:46px}
 /* kompakter Plan: Tag-Kapsel oben öffnet den ganzen Plan (Vorschlag 1, 08.12. 22:36) */
 .kvp-day{display:flex;align-items:center;gap:6px;max-width:calc(100% - 36px);height:30px;margin:0 0 8px 2px;padding:0 10px 0 6px;border:0;border-radius:15px;background:rgba(118,118,128,.12);color:var(--ink);font:600 13px/1 var(--f-body);cursor:pointer;white-space:nowrap;overflow:hidden}
@@ -39415,7 +39415,7 @@ function kvDragOn(on){ document.body.classList.toggle("kvdrag", !!on); var s = o
 function kvLiftCard(id){ var c = $("kvLift"); if(c && c.getAttribute("data-id")===id) return c;
   if(!c){ c = document.createElement("div"); c.id = "kvLift"; c.className = "kvlift"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c); }
   var p = id==="poi" ? kvPoi : P(id), s = kvStops(); c.setAttribute("data-id", id);
-  c.innerHTML = "<span class=\"kvl-n\" style=\"--dc:"+(s ? dayColor(s.d) : "#3b6fd8")+"\">"+ic("plus")+"</span><span class=\"kvl-t\"><b>"+esc((p && p.n) || "Ort")+"</b><small>"+esc(id==="poi" ? "Neu einplanen" : dayOf(id)===cur ? "Umsortieren" : dayOf(id) ? "Von "+(dayByKey(dayOf(id)) || {}).lbl : "Aus Gemerkt")+"</small></span>";
+  c.innerHTML = "<span class=\"kvl-n\" style=\"--dc:"+(s ? dayColor(s.d) : "var(--accent)")+"\">"+ic("plus")+"</span><span class=\"kvl-t\"><b>"+esc((p && p.n) || "Ort")+"</b><small>"+esc(id==="poi" ? "Neu einplanen" : dayOf(id)===cur ? "Umsortieren" : dayOf(id) ? "Von "+(dayByKey(dayOf(id)) || {}).lbl : "Aus Gemerkt")+"</small></span>";
   return c; }
 function kvGapClear(){ Array.prototype.forEach.call(document.querySelectorAll("[data-kvdy]"), function(e){ e.removeAttribute("data-kvdy"); e.style.transform = ""; });
   Array.prototype.forEach.call(document.querySelectorAll(".kv-hole"), function(e){ e.classList.remove("kv-hole"); });
@@ -39574,7 +39574,7 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
       it("gm", "Nach Gemerkt", "Bleibt in der Reise", "save")+"<i class=\"kvrm-sep\"></i>"+it("del", "Löschen", "Aus der Reise entfernen", "del", "del")+"<i class=\"kvrm-gap\"></i>"+it("no", "Abbrechen", "", "", "no")+"</div>";
     var lf = el.querySelector(".kvrm-lift");
     if(st){ var cl = st.cloneNode(true); cl.removeAttribute("data-act"); cl.removeAttribute("style"); cl.style.setProperty("--dc", st.style.getPropertyValue("--dc")); cl.setAttribute("tabindex", "-1"); lf.appendChild(cl); }
-    else lf.innerHTML = "<span class=\"kvp-st\" style=\"--dc:"+(D ? dayColor(D) : "#3b6fd8")+"\"><span class=\"kvp-n\">·</span><span class=\"kvp-t\"><b>"+esc(p.n || "Ort")+"</b></span></span>";
+    else lf.innerHTML = "<span class=\"kvp-st\" style=\"--dc:"+(D ? dayColor(D) : "var(--accent)")+"\"><span class=\"kvp-n\">·</span><span class=\"kvp-t\"><b>"+esc(p.n || "Ort")+"</b></span></span>";
     lf.style.left = Math.round(rr.left)+"px"; lf.style.top = Math.round(rr.top)+"px"; lf.style.width = Math.round(rr.width)+"px";
     lf.style.setProperty("--kx", Math.round(-((from && from.dx) || 0))+"px");
     lf.style.setProperty("--ky", Math.round(from && from.y!=null && !from.dx ? from.y - (rr.top + rr.height/2) : 0)+"px");
