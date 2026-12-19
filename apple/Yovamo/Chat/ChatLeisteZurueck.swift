@@ -39,6 +39,9 @@ struct LeisteBeimZurueck: UIViewControllerRepresentable {
                 tab.setTabBarHidden(true, animated: false)   // ohne Bewegung (z. B. letzter Chat beim Start wiederhergestellt)
                 return
             }
+            // nur beim Hereinschieben DIESER Seite – nicht beim abgebrochenen Zurückwischen (dort ruft UIKit viewWillAppear
+            // erneut auf, Ziel ist dann die Übersicht; das Verstecken erledigt viewWillDisappear-Abbruch ohne Bewegung)
+            guard k.viewController(forKey: .to) === seite, !k.isCancelled else { return }
             tab.setTabBarHidden(true, animated: true)
             k.animate(alongsideTransition: nil) { c in
                 if c.isCancelled { tab.setTabBarHidden(false, animated: false) }
