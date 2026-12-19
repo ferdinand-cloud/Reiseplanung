@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 19.12.2026 · iPhone-App: Beim Öffnen eines Chats bleibt die Leiste unten erst stehen (Pro Max)
+
+**Meldung:** Ferdinand 19.12. 22:51: Auf dem iPhone Pro Max (neueste Version) ist beim Öffnen eines Chats die Leiste unten zuerst noch da, der Chat sitzt zu hoch, Name und Bild im Kopf fehlen; dann verschwindet die Leiste ruckartig und der Chat rutscht nach unten. Auf dem iPhone Pro nicht. Nachtrag: auf dem Pro springen in einem Chat mit Fotos die Nachrichten beim Öffnen.
+**Ursache:** Im Simulator (iOS 27.2, 18 Pro/Pro Max, 17 Pro Max, 12 Pro Max) nicht nachstellbar. Gekoppelt sind laut Xcode ein iPhone 18 Pro (iOS 27.3) und ein iPhone 12 Pro Max (iOS 27.2.1) – das Pro Max ist also das deutlich langsamere Gerät. Mit künstlich gebremster App erscheinen Name/Bild im Kopf erst nach dem Einfahren: SwiftUI wendet Kopf und `.toolbar(.hidden, for: .tabBar)` erst nach dem ersten Aufbau der Seite an. Auf langsamem Gerät liegt der Chat darum zuerst mit Leiste darunter (sicherer Bereich zu groß → zu hoch) und springt danach. Vermutung, am Gerät noch nicht bestätigt. Springen der Blasen: im Simulator beim Text-Chat 13–60 pt (LazyVStack schätzt Zeilenhöhen, gleicht in 0,2–0,4 s aus), beim Foto-Chat 0 – Ferdinands Fall nicht nachgestellt.
+**Lösung:** `leisteBeimZurueck()` (ChatLeisteZurueck.swift) blendet die Leiste auch beim Öffnen selbst aus: `setTabBarHidden(true, animated: true)` zu Beginn des Hereinschiebens (Apple empfiehlt `setTabBarHidden` statt `hidesBottomBarWhenPushed`, Apple-Forum 789148), Abbruch blendet wieder ein; nur wenn Ziel des Übergangs diese Seite ist (sonst verrutschte das abgebrochene Zurückwischen um 49 pt). Springen der Blasen: offen, wartet auf Bildschirmaufnahme vom Gerät.
+**Commit/Version:** Zweig `iphone/chat-oeffnen`, siehe Git.
+**Test:** `testChatOeffnenOhneSprung` (neu), `testZurueckWischenAbgebrochen`, `testChatOhneLeiste`; alle 31 Chat-Tests auf 18 Pro Max: 27 grün, 4 übersprungen.
+
 ## 19.12.2026 · Chat: Tipp auf die fixierte Nachricht wirkt erst, wenn der Verlauf nicht mehr scrollt
 
 **Meldung:** Ferdinand 19.12. 22:56: „beim Draufklicken erst zur Nachricht kommen, wenn der Chat nicht mehr am Scrollen ist“ (iPhone-App). Dazu Wunsch: fixierte Nachricht im Verlauf dezent mit Stecknadel markieren (iPhone und Web).
