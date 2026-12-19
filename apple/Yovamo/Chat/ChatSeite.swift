@@ -62,14 +62,16 @@ struct ChatSeite: View {
                     Button("OK", role: .cancel) {}
                 }
                 .profilZiele(uid: uid)
+                // Chat-Ziele in ChatZielHuelle (.equatable): sonst baute jede Änderung an ChatModell.lokal (Stern, Für mich löschen)
+                // das Ziel ohne Ende neu und die App fror ein (Mac-Prüfer 19.12.2026, FALLEN 9)
                 .navigationDestination(for: ChatZiel.self) { ziel in
                     switch ziel {
                     case .chat(let cid):
-                        GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen) { pfad = NavigationPath() }
+                        ChatZielHuelle(cid: cid, reisen: reisen.reisen) { GespraechAnsicht(cid: cid, modell: modell, reisen: $0) { pfad = NavigationPath() } }.equatable()
                     case .nachricht(let cid, let mid):
-                        GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen, zurListe: { pfad = NavigationPath() }, springeZu: mid)
+                        ChatZielHuelle(cid: cid, reisen: reisen.reisen) { GespraechAnsicht(cid: cid, modell: modell, reisen: $0, zurListe: { pfad = NavigationPath() }, springeZu: mid) }.equatable()
                     case .info(let cid):
-                        GespraechAnsicht(cid: cid, modell: modell, reisen: reisen.reisen, zurListe: { pfad = NavigationPath() }, infoBeimStart: true)
+                        ChatZielHuelle(cid: cid, reisen: reisen.reisen) { GespraechAnsicht(cid: cid, modell: modell, reisen: $0, zurListe: { pfad = NavigationPath() }, infoBeimStart: true) }.equatable()
                     case .neu:
                         NeuerChatSeite(modell: modell) { cid in pfad = NavigationPath([ChatZiel.chat(cid)]) }
                     case .archiv:
@@ -583,4 +585,16 @@ struct FilterKapseln: View {
         .scrollIndicators(.hidden)
         .sensoryFeedback(.selection, trigger: wahl)
     }
+}
+
+/// Hülle für ein Chat-Ziel im Navigationsstapel: gilt nur als geändert, wenn Chat oder Reisen wechseln.
+/// Ohne sie wurde GespraechAnsicht nach jeder Änderung an ChatModell.lokal (Stern, „Für mich löschen“) ohne Ende neu gebaut
+/// (sample: Hauptthread dauerhaft in GraphHost.flushTransactions → GespraechAnsicht.body, ~6600 Mal in 10 s; 19.12.2026).
+/// Eine feste Schließung für zurListe allein half nicht.
+struct ChatZielHuelle<Inhalt: View>: View, Equatable {
+    let cid: String
+    let reisen: [ReiseKopf]
+    @ViewBuilder let inhalt: ([ReiseKopf]) -> Inhalt
+    var body: some View { inhalt(reisen) }
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.cid == b.cid && a.reisen == b.reisen }
 }
