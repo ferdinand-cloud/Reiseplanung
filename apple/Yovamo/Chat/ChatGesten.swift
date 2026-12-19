@@ -12,6 +12,8 @@ import YovamoKern
 struct SeitlichZiehen: UIGestureRecognizerRepresentable {
     /// +1 nur nach rechts, -1 nur nach links
     let richtung: CGFloat
+    /// false = Geste aus (Gruppen: kein Uhrzeit-Zeigen am ganzen Verlauf, dort öffnet die einzelne Nachricht die Info)
+    var aktiv = true
     let aenderung: (CGFloat) -> Void
     let ende: (CGFloat) -> Void
 
@@ -20,11 +22,13 @@ struct SeitlichZiehen: UIGestureRecognizerRepresentable {
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let g = UIPanGestureRecognizer()
         g.delegate = context.coordinator
+        g.isEnabled = aktiv
         return g
     }
 
     func updateUIGestureRecognizer(_ g: UIPanGestureRecognizer, context: Context) {
         context.coordinator.richtung = richtung
+        if g.isEnabled != aktiv { g.isEnabled = aktiv }
     }
 
     func handleUIGestureRecognizerAction(_ g: UIPanGestureRecognizer, context: Context) {
@@ -46,6 +50,48 @@ struct SeitlichZiehen: UIGestureRecognizerRepresentable {
             if p.location(in: nil).x < 28 { return false }   // Rand: Zurückwischen
             let t = p.velocity(in: v)
             return abs(t.x) > abs(t.y) * 1.3 && t.x * richtung > 0
+        }
+    }
+}
+
+/// Gruppenchat: eigene Nachricht nach links ziehen = Nachrichteninfo (wer hat wann gelesen; Entwurf A, Ferdinand 19.12.2026).
+/// Die Blase folgt dem Finger, ab der Schwelle gebremst mit leichtem Tick; Loslassen über der Schwelle öffnet die Seite von rechts.
+struct InfoWischen: ViewModifier {
+    let aktiv: Bool
+    let oeffnen: () -> Void
+    @State private var x: CGFloat = 0
+    @State private var erreicht = false
+    static let schwelle: CGFloat = 64
+
+    func body(content: Content) -> some View {
+        if aktiv {
+            let anteil = min(1, abs(x) / Self.schwelle)
+            content
+                .offset(x: x)
+                .overlay(alignment: .trailing) {
+                    Image(systemName: "info")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(erreicht ? Farbe.akzent : Farbe.leise)
+                        .frame(width: 32, height: 32)
+                        .background(Farbe.feld, in: .circle)
+                        .scaleEffect(0.6 + 0.4 * anteil)
+                        .opacity(anteil)
+                        .padding(.horizontal, 4)
+                        .accessibilityHidden(true)
+                }
+                .gesture(SeitlichZiehen(richtung: -1, aenderung: { roh in
+                    let w = max(0, -roh)
+                    let gebremst = w <= Self.schwelle ? w : Self.schwelle + (w - Self.schwelle) * 0.3
+                    x = -gebremst
+                    if (w >= Self.schwelle) != erreicht { erreicht = w >= Self.schwelle }
+                }, ende: { roh in
+                    if -roh >= Self.schwelle { oeffnen() }
+                    erreicht = false
+                    withAnimation(.spring(duration: 0.35, bounce: 0.25)) { x = 0 }
+                }))
+                .sensoryFeedback(.impact(weight: .light), trigger: erreicht) { _, neu in neu }
+        } else {
+            content
         }
     }
 }

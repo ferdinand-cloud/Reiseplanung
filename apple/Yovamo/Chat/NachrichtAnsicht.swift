@@ -968,54 +968,145 @@ struct SprachBlase: View {
     }
 }
 
-/// Nachrichteninfo: wer hat gelesen, wem zugestellt (`rdInfoOpen`), als Bereich von unten
-struct NachrichtInfo: View {
+/// Wischen nach links im Zweier-Chat: zwei Haken und die Uhrzeit dahinter – blau = gelesen (Lesezeit), grau = zugestellt
+/// (Zustellzeit); fremde Nachrichten zeigen die eigene Lesezeit ohne Haken; noch nicht zugestellt = nichts (Ferdinand 19.12.2026)
+struct LesemarkeAnsicht: View {
+    let marke: ChatLogik.Lesemarke
+    let gesendet: Int64
+
+    var body: some View {
+        if !marke.leer {
+            let blau = marke.haken != .zugestellt
+            HStack(spacing: 3) {
+                if marke.haken != .keiner { HakenZeichen(haken: marke.haken) }
+                if let z = marke.zeit {
+                    Text(ChatLogik.lesezeitText(z, gesendet: gesendet))
+                        .font(.caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(blau ? Farbe.akzent : Farbe.leise)
+                }
+            }
+        }
+    }
+}
+
+/// Nachrichteninfo als eigene Seite von rechts (Entwurf A „wie WhatsApp“, Ferdinand 19.12.2026; Web `rdInfoOpen`):
+/// oben die Nachricht, darunter „Gelesen von“ mit Lesezeit je Person, „Zugestellt an“ mit Zustellzeit, „Noch nicht zugestellt“.
+/// Einstieg: Gruppenchat eigene Nachricht nach links ziehen, sonst Halten › Info. Zurück: ‹ oder Wischen vom linken Rand.
+struct NachrichtInfoSeite: View {
     let nachricht: ChatNachricht
     let chat: Chat
     let modell: ChatModell
-    let gelesenVon: [String: Int64]
-    @Environment(\.dismiss) private var schliessen
+    let gespraech: GespraechModell
+    let zurueck: () -> Void
 
     var body: some View {
-        let i = ChatLogik.info(nachricht, chat: chat, ich: modell.ich, gelesenVon: gelesenVon, lesebestaetigungAn: modell.lesebestaetigungAn)
-        NavigationStack {
-            List {
-                Section {
-                    if !nachricht.kurztext.isEmpty { Text(nachricht.kurztext).lineLimit(4) }
-                    Text("Gesendet " + Date(timeIntervalSince1970: Double(nachricht.at) / 1000)
-                        .formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
-                        .font(.footnote).foregroundStyle(Farbe.leise)
-                }
-                abschnitt("Gelesen", .gelesen, i.gelesen)
-                abschnitt("Zugestellt", .zugestellt, i.zugestellt)
-                abschnitt("Noch nicht zugestellt", .gesendet, i.offen)
-                Section {
+        let i = ChatLogik.infoMitZeiten(nachricht, chat: chat, ich: modell.ich, gelesenVon: gespraech.gelesenVon,
+                                        lesezeiten: gespraech.lesezeiten, lesebestaetigungAn: modell.lesebestaetigungAn)
+        VStack(spacing: 0) {
+            kopf
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    buehne
+                    abschnitt("Gelesen von", .gelesen, i.gelesen)
+                    abschnitt("Zugestellt an", .zugestellt, i.zugestellt)
+                    abschnitt("Noch nicht zugestellt", .gesendet, i.offen)
                     Text(modell.lesebestaetigungAn
                          ? "Wer Lesebestätigungen ausgeschaltet hat, erscheint nur unter „Zugestellt“."
                          : "Deine Lesebestätigungen sind aus. Darum siehst du auch bei anderen nicht, ob sie gelesen haben.")
-                        .font(.footnote).foregroundStyle(Farbe.leise)
+                        .font(.footnote)
+                        .foregroundStyle(Farbe.leise)
+                        .padding(.horizontal, 22)
+                        .padding(.top, 14)
+                        .padding(.bottom, 24)
                 }
             }
-            .navigationTitle("Nachrichteninfo")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(role: .close) { schliessen() } label: { Image(systemName: "xmark").foregroundStyle(Farbe.text) }.tint(Farbe.text) } }
         }
-        .presentationDetents([.medium, .large])
+        .background(Farbe.grund.ignoresSafeArea())
+        .accessibilityIdentifier("nachrichteninfo")
+    }
+
+    private var kopf: some View {
+        ZStack {
+            Text("Nachrichteninfo")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            HStack {
+                Button(action: zurueck) {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Farbe.text)
+                        .frame(width: 44, height: 44)
+                        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .circle)
+                }
+                .accessibilityLabel("Zurück")
+                .accessibilityIdentifier("nachrichteninfo-zurueck")
+                Spacer()
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+    }
+
+    /// Die Nachricht selbst auf zartem Chat-Grund, darüber der Tag
+    private var buehne: some View {
+        let haken = ChatLogik.haken(nachricht, chat: chat, ich: modell.ich, gelesenVon: gespraech.gelesenVon,
+                                    lesebestaetigungAn: modell.lesebestaetigungAn)
+        return VStack(spacing: 8) {
+            Text(ChatLogik.tagTitel(nachricht.at))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Farbe.leise)
+            NachrichtZeile(nachricht: nachricht, eigen: nachricht.von == modell.ich, ende: false, absender: false, cid: chat.id,
+                           kannSchreiben: false, haken: haken, modell: modell, aktion: { _ in })
+                .allowsHitTesting(false)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity)
+        .background(Farbe.akzent.opacity(0.12))
     }
 
     @ViewBuilder
-    private func abschnitt(_ titel: String, _ h: ChatLogik.Haken, _ us: [String]) -> some View {
-        if !us.isEmpty {
-            Section {
-                ForEach(us, id: \.self) { u in
-                    HStack(spacing: 10) {
-                        PersonBild(uid: u, personen: modell.personen, name: modell.name(u), groesse: 32)
-                        Text(modell.name(u))
-                    }
-                }
-            } header: {
-                HStack(spacing: 6) { HakenZeichen(haken: h); Text(titel) }
+    private func abschnitt(_ titel: String, _ h: ChatLogik.Haken, _ leute: [ChatLogik.InfoEintrag]) -> some View {
+        if !leute.isEmpty {
+            HStack(spacing: 6) {
+                HakenZeichen(haken: h)
+                Text(titel)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Farbe.leise)
             }
+            .padding(.horizontal, 22)
+            .padding(.top, 18)
+            .padding(.bottom, 7)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) {
+                ForEach(Array(leute.enumerated()), id: \.element.id) { nr, e in
+                    if nr > 0 { Divider().padding(.leading, 64) }
+                    HStack(spacing: 12) {
+                        PersonBild(uid: e.uid, personen: modell.personen, name: modell.name(e.uid), groesse: 38)
+                        Text(modell.name(e.uid))
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(Farbe.text)
+                            .lineLimit(1)
+                        Spacer(minLength: 8)
+                        if let z = e.zeit {
+                            let t = ChatLogik.infoZeit(z)
+                            HStack(spacing: 5) {
+                                if !t.tag.isEmpty { Text(t.tag).foregroundStyle(Farbe.leise) }
+                                Text(t.uhr).foregroundStyle(Farbe.text)
+                            }
+                            .font(.subheadline)
+                            .monospacedDigit()
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+            .padding(.horizontal, 14)
         }
     }
 }

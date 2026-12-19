@@ -28,7 +28,8 @@ struct GespraechAnsicht: View {
     /// wann die Halten-Ebene zuletzt zuging (Tipps kurz danach gehören noch zum Halten)
     @State private var haltenEnde = Date.distantPast
     @State private var haltenWeiche = HaltenWeiche()
-    private static let zeitBreite: CGFloat = 58
+    /// Platz für zwei Haken + Uhrzeit, an anderen Tagen mit Wochentag („Sa. 07:12“)
+    private static let zeitBreite: CGFloat = 76
     @State private var entwurfAufgabe: Task<Void, Never>?
     @State private var neuGesetzt = false
     @State private var position = ScrollPosition(idType: String.self)
@@ -167,8 +168,10 @@ struct GespraechAnsicht: View {
         .defaultScrollAnchor(.bottom)
         // Kopf über dunklen Fotos lesbar halten: kräftige Kante statt der weichen iOS-26-Kante (Ferdinand 17.12.2026, FALLEN 11)
         .scrollEdgeEffectStyle(.hard, for: .top)
-        // Wischen nach links zeigt die Uhrzeit jeder Nachricht (wie iMessage), Loslassen federt zurück
-        .gesture(SeitlichZiehen(richtung: -1, aenderung: { x in
+        // Zweier-Chat: Wischen nach links zeigt neben jeder Nachricht, wann sie gelesen bzw. zugestellt wurde
+        // (Haken + Uhrzeit, Ferdinand 19.12.2026; vorher die Sendezeit), Loslassen federt zurück.
+        // Gruppen: aus – dort öffnet die einzelne eigene Nachricht die Nachrichteninfo (InfoWischen)
+        .gesture(SeitlichZiehen(richtung: -1, aktiv: !gruppe, aenderung: { x in
             let w = max(0, -x), s = Self.zeitBreite
             zeitZug = w <= s ? w : s + (w - s) * 0.2
         }, ende: { _ in
@@ -418,8 +421,18 @@ struct GespraechAnsicht: View {
             }
         }
         .sheet(item: $pdf) { d in ChatPDF(cid: cid, dokument: d) }
-        .sheet(item: $info) { m in
-            if let c { NachrichtInfo(nachricht: m, chat: c, modell: modell, gelesenVon: g.gelesenVon) }
+        // Nachrichteninfo als Seite von rechts (Entwurf A, Ferdinand 19.12.2026; vorher Bereich von unten)
+        .fullScreenCover(item: $info) { m in
+            SeiteVonRechts { zu in
+                if let c {
+                    NachrichtInfoSeite(nachricht: m, chat: c, modell: modell, gespraech: g, zurueck: zu)
+                } else {
+                    Color.clear.onAppear { zu() }
+                }
+            } fertig: {
+                ohneAnimation { info = nil }
+            }
+            .presentationBackground(.clear)
         }
         .sheet(item: $ort) { o in OrtKarte(ort: o) }
     }
@@ -1073,13 +1086,15 @@ struct GespraechAnsicht: View {
             .equatable()
             // Antworten = jede Nachricht nach rechts ziehen (Apple); nach links gehört zum Uhrzeit-Zeigen
             .modifier(AntwortWischen(eigen: false, aktiv: kannSchreiben(c) && m.system == nil) { handeln(.antworten, m) })
+            // Gruppen: eigene Nachricht nach links ziehen öffnet die Nachrichteninfo
+            .modifier(InfoWischen(aktiv: (c?.gruppe ?? false) && eigen && m.system == nil) { handeln(.info, m) })
             .offset(x: eigen ? -zeitZug : 0)
             .opacity(gehalten?.id == m.id ? 0 : 1)
             .overlay(alignment: .trailing) {
-                if zeitZug > 0 {
-                    Text(ChatLogik.uhrzeit(m.at))
-                        .font(.caption2)
-                        .foregroundStyle(Farbe.leise)
+                if zeitZug > 0, let c {
+                    LesemarkeAnsicht(marke: ChatLogik.lesemarke(m, chat: c, ich: modell.ich, gelesenVon: g.gelesenVon,
+                                                                lesezeiten: g.lesezeiten, lesebestaetigungAn: modell.lesebestaetigungAn),
+                                     gesendet: m.at)
                         .fixedSize()
                         .offset(x: Self.zeitBreite - zeitZug)
                         .opacity(Double(min(1, zeitZug / Self.zeitBreite)))
@@ -1128,7 +1143,7 @@ struct GespraechAnsicht: View {
                 galerie = GalerieWahl(bilder: [], start: "", unterschrift: "", einzel: s)
             }
         case .dokument(let d): pdf = d
-        case .info: info = m
+        case .info: ohneAnimation { info = m }   // die Seite fährt selbst von rechts herein
         case .ort(let o): ort = o
         case .antworten:
             antwort = m

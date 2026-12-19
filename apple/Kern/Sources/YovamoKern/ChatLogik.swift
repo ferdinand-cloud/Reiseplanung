@@ -164,6 +164,100 @@ public enum ChatLogik {
         return (g, z, o)
     }
 
+    // MARK: Lesezeiten und Zustellzeiten (Ferdinand 19.12.2026)
+    // Gespeichert wird je Person eine kurze Liste von Zeitpunkten: `rd/{uid}.h` (neue Nachrichten gelesen) und
+    // `chats.dlh.{uid}` (neue Nachrichten zugestellt). Die Zeit einer Nachricht ist der kleinste Eintrag ab ihrer Sendezeit.
+
+    public static let lesezeitenHoechstens = 50
+    public static let zustellzeitenHoechstens = 20
+
+    /// Liste um einen Zeitpunkt ergänzen: aufsteigend, ohne Doppelte, nur die letzten `hoechstens`
+    public static func zeitenErgaenzt(_ alt: [Int64], um at: Int64, hoechstens: Int) -> [Int64] {
+        var s = Set(alt.filter { $0 > 0 })
+        if at > 0 { s.insert(at) }
+        return Array(s.sorted().suffix(max(1, hoechstens)))
+    }
+
+    /// Kleinster Zeitpunkt ab `at` (nil = nicht bekannt: ältere Nachricht oder alte App-Version)
+    public static func zeitpunkt(ab at: Int64, in zeiten: [Int64]) -> Int64? {
+        zeiten.filter { $0 >= at }.min()
+    }
+
+    /// Was beim Wischen nach links neben einer Nachricht im Zweier-Chat steht
+    public struct Lesemarke: Sendable, Equatable {
+        /// .gelesen = zwei blaue Haken, .zugestellt = zwei graue, .keiner = ohne Haken
+        public let haken: Haken
+        public let zeit: Int64?
+        public var leer: Bool { haken == .keiner && zeit == nil }
+        public init(haken: Haken, zeit: Int64?) { self.haken = haken; self.zeit = zeit }
+    }
+
+    /// Eigene Nachricht: gelesen (blau) mit Lesezeit des Gegenübers, sonst zugestellt (grau) mit Zustellzeit, sonst nichts.
+    /// Fremde Nachricht: die eigene Lesezeit ohne Haken. `lesezeiten` = `rd/{uid}.h` je Person (auch die eigene).
+    public static func lesemarke(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64],
+                                 lesezeiten: [String: [Int64]], lesebestaetigungAn: Bool) -> Lesemarke {
+        guard m.system == nil else { return Lesemarke(haken: .keiner, zeit: nil) }
+        guard m.von == ich else { return Lesemarke(haken: .keiner, zeit: zeitpunkt(ab: m.at, in: lesezeiten[ich] ?? [])) }
+        let p = chat.partner(ich: ich)
+        guard !p.isEmpty else { return Lesemarke(haken: .keiner, zeit: nil) }
+        let r = gelesenVon[p] ?? 0
+        if lesebestaetigungAn && r >= m.at {
+            return Lesemarke(haken: .gelesen, zeit: zeitpunkt(ab: m.at, in: lesezeiten[p] ?? []))
+        }
+        if (chat.zugestellt[p] ?? 0) >= m.at || r >= m.at {
+            return Lesemarke(haken: .zugestellt, zeit: zeitpunkt(ab: m.at, in: chat.zustellzeiten[p] ?? []))
+        }
+        return Lesemarke(haken: .keiner, zeit: nil)
+    }
+
+    /// Uhrzeit der Lesemarke: am Tag des Sendens nur „21:55“, sonst mit Wochentag („Sa. 07:12“)
+    public static func lesezeitText(_ ms: Int64, gesendet: Int64, kalender: Calendar = .deutsch) -> String {
+        let d = Date(timeIntervalSince1970: Double(ms) / 1000), s = Date(timeIntervalSince1970: Double(gesendet) / 1000)
+        let uhr = uhrzeit(ms, kalender: kalender)
+        if kalender.isDate(d, inSameDayAs: s) { return uhr }
+        let tag = d.formatted(Date.FormatStyle(locale: Locale(identifier: "de_DE"), calendar: kalender, timeZone: kalender.timeZone).weekday(.abbreviated))
+        return "\(tag) \(uhr)"
+    }
+
+    /// Eine Person auf der Seite „Nachrichteninfo“ mit Lese- bzw. Zustellzeit (nil = Zeit nicht bekannt)
+    public struct InfoEintrag: Sendable, Equatable, Identifiable {
+        public let uid: String
+        public let zeit: Int64?
+        public var id: String { uid }
+        public init(uid: String, zeit: Int64?) { self.uid = uid; self.zeit = zeit }
+    }
+
+    /// Nachrichteninfo mit Zeiten (Entwurf A, Ferdinand 19.12.2026): gelesen von (mit Lesezeit), zugestellt an (mit Zustellzeit), offen.
+    /// Sortiert nach Zeit, Unbekannte hinten.
+    public static func infoMitZeiten(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64],
+                                     lesezeiten: [String: [Int64]], lesebestaetigungAn: Bool)
+        -> (gelesen: [InfoEintrag], zugestellt: [InfoEintrag], offen: [InfoEintrag]) {
+        let i = info(m, chat: chat, ich: ich, gelesenVon: gelesenVon, lesebestaetigungAn: lesebestaetigungAn)
+        func sortiert(_ l: [InfoEintrag]) -> [InfoEintrag] {
+            l.enumerated().sorted { a, b in
+                switch (a.element.zeit, b.element.zeit) {
+                case let (x?, y?): return x != y ? x < y : a.offset < b.offset
+                case (_?, nil): return true
+                case (nil, _?): return false
+                default: return a.offset < b.offset
+                }
+            }.map(\.element)
+        }
+        let g = i.gelesen.map { InfoEintrag(uid: $0, zeit: zeitpunkt(ab: m.at, in: lesezeiten[$0] ?? [])) }
+        let z = i.zugestellt.map { InfoEintrag(uid: $0, zeit: zeitpunkt(ab: m.at, in: chat.zustellzeiten[$0] ?? [])) }
+        return (sortiert(g), sortiert(z), i.offen.map { InfoEintrag(uid: $0, zeit: nil) })
+    }
+
+    /// Zeit auf der Nachrichteninfo wie WhatsApp: heute nur die Uhrzeit, sonst „gestern“ bzw. „17.12.26“ davor
+    public static func infoZeit(_ ms: Int64, jetzt: Date = Date(), kalender: Calendar = .deutsch) -> (tag: String, uhr: String) {
+        let d = Date(timeIntervalSince1970: Double(ms) / 1000)
+        let uhr = uhrzeit(ms, kalender: kalender)
+        if kalender.isDate(d, inSameDayAs: jetzt) { return ("", uhr) }
+        if let g = kalender.date(byAdding: .day, value: -1, to: jetzt), kalender.isDate(d, inSameDayAs: g) { return ("gestern", uhr) }
+        let t = kalender.dateComponents([.day, .month, .year], from: d)
+        return (String(format: "%02d.%02d.%02d", t.day ?? 0, t.month ?? 0, (t.year ?? 0) % 100), uhr)
+    }
+
     /// Wer tippt gerade (Zeitstempel jünger als 7 s, nicht ich)
     public static func tippen(_ chat: Chat, ich: String, jetzt: Int64) -> [String] {
         chat.tippt.filter { $0.key != ich && $0.value > 0 && jetzt - $0.value < 7000 }.map(\.key).sorted()
