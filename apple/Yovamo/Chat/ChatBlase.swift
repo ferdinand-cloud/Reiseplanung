@@ -156,9 +156,17 @@ struct InhaltsBlase: View {
     @Environment(\.chatAussehen) private var aussehen
 
     var body: some View {
-        let rahmen: CGFloat = zitatTitel != nil || !album.isEmpty || sprache != nil ? 4 : 0
+        // Fotos ohne Rahmen wie WhatsApp (Ferdinand 19.12.2026, IMG_3507/3508): nur Foto = keine Blase drumherum,
+        // Foto mit Bildunterschrift = Foto bündig oben und an den Seiten, Text darunter in der Blase.
+        // Rahmen (4 pt) nur noch mit Zitat oder Sprachnachricht.
+        let art = ChatFotoRahmen.art(fotos: !album.isEmpty, zitat: zitatTitel != nil, sprache: sprache != nil, text: !text.isEmpty)
+        let rahmen: CGFloat = zitatTitel != nil || sprache != nil ? 4 : 0
+        let nurFoto = art == .nurFoto
+        let fotoBuendig = art == .buendig
         let schrift: Color = eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text
-        BlasenStapel(abstand: 4) {
+        let farbe: Color = eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld)
+        let form = BlasenForm(eigen: eigen, zipfel: zipfel)
+        let inhalt = BlasenStapel(abstand: fotoBuendig ? 0 : 4) {
             if let t = zitatTitel {
                 Button(action: zitatTippen) {
                     ZitatKasten(titel: t, text: zitatText, eigen: eigen, vorschau: zitatVorschau, dunkel: aussehen.hintergrund.dunkel)
@@ -166,7 +174,7 @@ struct InhaltsBlase: View {
                 .buttonStyle(.plain)
             }
             if !album.isEmpty {
-                AlbumRaster(bilder: album, ecke: 14, tippen: albumTippen)
+                AlbumRaster(bilder: album, ecke: rahmen > 0 ? 14 : (nurFoto ? 18 : 0), tippen: albumTippen)
                     .overlay { ueberAlbum }
                     .overlay(alignment: .bottomTrailing) {
                         if text.isEmpty && !zeit.isEmpty && ueberAlbum == nil { BildZeit(zeit: zeit) }
@@ -176,14 +184,20 @@ struct InhaltsBlase: View {
             if !text.isEmpty {
                 BlasenText(text: text, zeit: zeit, farbe: schrift, gross: aussehen.gross)
                     .padding(.horizontal, rahmen > 0 ? 9 : 13)
-                    .padding(.top, rahmen > 0 ? 2 : 8)
+                    .padding(.top, rahmen > 0 ? 2 : (fotoBuendig ? 6 : 8))
                     .padding(.bottom, rahmen > 0 ? 5 : 8)
             }
         }
         .padding(rahmen)
         // mit Foto so breit wie das Foto: die Bildunterschrift bricht darunter um (wie WhatsApp)
         .frame(maxWidth: album.isEmpty ? nil : AlbumRaster.breite + 2 * rahmen, alignment: .leading)
-        .background(eigen ? aussehen.blasenFarbe : (aussehen.hintergrund.dunkel ? Color.white.opacity(0.14) : Farbe.feld),
-                    in: BlasenForm(eigen: eigen, zipfel: zipfel))
+        if nurFoto {
+            inhalt
+        } else if fotoBuendig {
+            // Foto reicht bis an den Blasenrand, die Blasenform schneidet die Ecken
+            inhalt.background(farbe, in: form).clipShape(form)
+        } else {
+            inhalt.background(farbe, in: form)
+        }
     }
 }
