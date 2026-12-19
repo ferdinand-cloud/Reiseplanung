@@ -185,6 +185,8 @@ struct GespraechAnsicht: View {
             if geo.contentSize.height <= sichtbar { return 0 }
             return geo.contentSize.height + geo.contentInsets.bottom - geo.containerSize.height - geo.contentOffset.y
         } action: { _, rest in untenAbstand(rest) }
+        // aktuelle Stelle merken (ohne Neuzeichnen): „Nach unten“ hält damit einen rollenden Verlauf an Ort und Stelle an
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in untenRest.y = y }
         .onScrollPhaseChange { _, p in
             rollPhase.wert = p
             // Finger fasst den Verlauf an: laufendes „Nach unten“ sofort abbrechen – auch bei kurzem Wischen zwischen zwei
@@ -505,34 +507,29 @@ struct GespraechAnsicht: View {
         eingabe(c)
     }
 
-    /// Ans Ende: erst zur letzten Nachricht (LazyVStack kennt sie sicher), dann ganz ans Ende (wartende Fotos darunter).
-    /// Auch während der Verlauf noch rollt (Ferdinand 19.12.2026: „geht nur wenn der Chat still ist“): ein einzelnes scrollTo –
-    /// animiert wie unbewegt – verliert gegen den laufenden Schwung (Sammelläufe 19.12.: Tipp direkt nach schnellem Wischen
-    /// blieb ohne Wirkung). Darum in kurzen Schritten wiederholen, bis der Verlauf wirklich am Ende steht: solange er rollt,
-    /// ohne Animation ans Ende setzen; steht er, einmal weich hin. Fasst der Finger wieder an, sofort aufhören
-    /// (Abbruch in onScrollPhaseChange, die Prüfungen hier fangen nur den Fall „liegt gerade an“).
+    /// Ans Ende, schnell und weich (Ferdinand 19.12.2026 abends: „springt, statt schnell zu scrollen, und ist unten 5 s unruhig“).
+    /// Ablauf: rollt der Verlauf noch, erst an Ort und Stelle anhalten (ohne Animation auf die eigene Stelle setzen – ein
+    /// animiertes scrollTo verliert sonst gegen den Schwung), dann EINMAL weich ans Ende. Danach nur noch nachsetzen, wenn
+    /// der Verlauf wirklich nicht am Ende steht (LazyVStack schätzt Höhen; höchstens vier Anläufe).
+    /// Nie abwechselnd „letzte Nachricht“ und „Ende“ ansteuern: die beiden Ziele liegen ein paar Punkte auseinander, das
+    /// Hin und Her war die Unruhe (FALLEN 9). Fasst der Finger den Verlauf an, bricht onScrollPhaseChange die Aufgabe ab.
     private func ganzNachUnten() {
         untenAufgabe?.cancel()
         untenAufgabe = Task { @MainActor in
-            for _ in 0..<14 {
-                if rollPhase.wert == .interacting { return }
-                if rollPhase.wert == .idle {
-                    if let l = g.nachrichten.last {
-                        withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: l.id, anchor: .bottom) }
-                        try? await Task.sleep(for: .milliseconds(380))
-                        if Task.isCancelled || rollPhase.wert == .interacting { return }
-                    }
-                    withAnimation(.smooth(duration: 0.2)) { position.scrollTo(edge: .bottom) }
-                    try? await Task.sleep(for: .milliseconds(260))
-                } else {
+            for _ in 0..<4 {
+                if rollPhase.wert == .tracking || rollPhase.wert == .interacting { return }
+                if rollPhase.wert != .idle {
                     var t = Transaction()
                     t.disablesAnimations = true
-                    withTransaction(t) { position.scrollTo(edge: .bottom) }
-                    try? await Task.sleep(for: .milliseconds(120))
+                    withTransaction(t) { position.scrollTo(y: untenRest.y) }
+                    try? await Task.sleep(for: .milliseconds(40))
+                    if Task.isCancelled { return }
                 }
+                withAnimation(.smooth(duration: 0.32)) { position.scrollTo(edge: .bottom) }
+                try? await Task.sleep(for: .milliseconds(450))
                 if Task.isCancelled { return }
-                // angekommen: Verlauf steht und es fehlt nichts mehr bis zum Ende
-                if rollPhase.wert == .idle && untenRest.wert <= 2 { return }
+                // angekommen (kleine Abweichung zählt als Ende – sonst gäbe es Nachsetzen ohne sichtbaren Grund)
+                if untenRest.wert <= 24 { return }
             }
         }
     }
@@ -1366,6 +1363,6 @@ final class ZeilenSpeicher {
 }
 
 /// Merker für den Abstand nach unten (ändert sich je Scrollschritt, soll die Ansicht nicht neu zeichnen)
-final class UntenRest { var wert: CGFloat = 0 }
+final class UntenRest { var wert: CGFloat = 0; var y: CGFloat = 0 }
 /// Merker für die Scroll-Phase (ohne Neuzeichnen)
 final class RollPhase { var wert: ScrollPhase = .idle }

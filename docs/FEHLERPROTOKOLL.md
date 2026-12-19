@@ -1578,3 +1578,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: Seit der Änderung vom Morgen springt `ganzNachUnten` bei rollendem Verlauf einmal ohne Animation ans Ende. Der Test tippt direkt nach schnellem Wischen, der Verlauf rollt noch – der einzelne Sprung (und das eine Nachsetzen nach 0,38 s) verliert gegen den Schwung, der Verlauf bleibt oben. Auf GitHub lief der Test mit dieser Änderung nie grün.
 - Lösung (iphone/chat): `ganzNachUnten` wiederholt in kurzen Schritten, bis der Verlauf steht und am Ende ist; fasst der Finger wieder an, hört es auf. Test wartet auf den Zustand (Knopf weg, bis 6 s) statt fest 2 s und prüft, dass der Verlauf unten bleibt.
 - Test: `testNachUntenKnopfMittigUndWirkt`. Hier nicht übersetzbar, Prüfung im Mac-/Sammellauf.
+
+## 19.12.2026 – iPhone-App: „Nach unten“ springt, danach ist der Verlauf etwa 5 s unruhig
+- Symptom (Ferdinand): Der Knopf springt ans Ende, statt schnell hinunterzuscrollen; unten wackelt der Verlauf sekundenlang.
+- Ursache: Die Korrektur vom Mittag (60b73e0) wiederholte das Ansteuern in einer Schleife mit bis zu 14 Runden. Jede Runde fuhr erst zur letzten Nachricht (`scrollTo(id:)`) und dann ans Ende (`scrollTo(edge:)`) – zwei Ziele, die ein paar Punkte auseinanderliegen. Die Schleife endete nur bei „Rest ≤ 2 Punkte und Phase idle“; traf das nicht zu, lief sie weiter und schob den Verlauf bis zu 9 s hin und her. Rollte der Verlauf beim Tippen noch, wurde ohne Animation ans Ende gesetzt = Sprung.
+- Lösung (iphone/chat): rollenden Verlauf an Ort und Stelle anhalten, dann einmal weich in 0,32 s ans Ende; nachsetzen nur, wenn der Verlauf danach wirklich nicht am Ende steht (höchstens vier Anläufe, immer dasselbe Ziel). Lehre in FALLEN 9.
+- Test: `testNachUntenKnopfMittigUndWirkt` prüft zusätzlich, dass der Verlauf nach dem Ankommen still steht. Hier nicht übersetzbar, Prüfung im Mac-Lauf.
