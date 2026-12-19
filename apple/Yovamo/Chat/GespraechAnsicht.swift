@@ -509,9 +509,17 @@ struct GespraechAnsicht: View {
     }
 
     /// Ans Ende: erst zur letzten Nachricht (LazyVStack kennt sie sicher), dann ganz ans Ende (wartende Fotos darunter)
+    /// Auch während der Verlauf noch rollt (Ferdinand 19.12.2026: „geht nur wenn der Chat still ist“): ein animiertes
+    /// scrollTo verliert gegen den laufenden Schwung. Rollt er, erst ohne Animation hinspringen (stoppt den Schwung).
     private func ganzNachUnten() {
         if let l = g.nachrichten.last {
-            withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: l.id, anchor: .bottom) }
+            if rollPhase.wert != .idle {
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { position.scrollTo(id: l.id, anchor: .bottom) }
+            } else {
+                withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: l.id, anchor: .bottom) }
+            }
         }
         Task {
             try? await Task.sleep(for: .milliseconds(380))

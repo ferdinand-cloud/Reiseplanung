@@ -49,7 +49,7 @@ struct NachrichtZeile: View, Equatable {
             zitatText: m.antwortAuf?.text ?? "", zitatVorschau: zitatVorschau,
             album: m.album,
             cid: cid,
-            sprache: m.sprache.map { AnyView(SprachBlase(cid: cid, nachricht: m.id, vo: $0, eigen: eigen, von: m.von,
+            sprache: m.sprache.map { AnyView(SprachBlase(cid: cid, nachricht: m.id, vo: $0, eigen: eigen, von: m.von, name: modell.name(m.von),
                                                          zeit: m.text.isEmpty ? zeit : "", personen: modell.personen,
                                                          mitHintergrund: false)) },
             text: m.text, zeit: zeit,
@@ -141,7 +141,7 @@ struct NachrichtZeile: View, Equatable {
             if let r = m.reise { ReiseKarte(reise: r) }
             if let k = m.kontakt { KontaktKarte(kontakt: k, modell: modell) }
             if let d = m.dokument { DokumentKarte(dokument: d) { aktion(.dokument(d)) } }
-            if !eine, let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen, von: m.von, zeit: zeit, personen: modell.personen) }
+            if !eine, let v = m.sprache { SprachBlase(cid: cid, nachricht: m.id, vo: v, eigen: eigen, von: m.von, name: modell.name(m.von), zeit: zeit, personen: modell.personen) }
             if !eine && !m.text.isEmpty {
                 BlasenText(text: m.text, zeit: zeit, farbe: eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text, gross: aussehen.gross)
                     .padding(.horizontal, 13)
@@ -876,6 +876,8 @@ struct SprachBlase: View {
     let vo: Sprachnachricht
     let eigen: Bool
     var von = ""
+    /// Name des Absenders für die Initiale, wenn er kein Profilbild hat (vorher fehlte er: „?“, Fehler 19.12.2026)
+    var name = ""
     var zeit = ""
     var personen: ChatPersonen?
     var mitHintergrund = true
@@ -887,7 +889,9 @@ struct SprachBlase: View {
         let farbe: Color = eigen || aussehen.hintergrund.dunkel ? .white : Farbe.text
         let welle: Color = eigen ? .white : Farbe.akzent
         let anteil = aktiv && spieler.dauer > 0 ? min(1, spieler.zeit / spieler.dauer) : 0
-        let breite = CGFloat(max(1, vo.welle.count)) * 4.5 - 2
+        // feste Balkenzahl: jede Sprachnachricht gleich breit, Bild rechts rutscht nie über Welle und Uhrzeit (19.12.2026)
+        let balken = ChatSprachWelle.angepasst(vo.welle)
+        let breite = CGFloat(balken.count) * 4.5 - 2
         HStack(spacing: 10) {
             Button {
                 spieler.umschalten(cid: cid, nachricht: nachricht, vo: vo, von: von)
@@ -907,8 +911,8 @@ struct SprachBlase: View {
             .accessibilityLabel(aktiv && spieler.spielt ? "Sprachnachricht anhalten" : "Sprachnachricht abspielen")
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .center, spacing: 2) {
-                    ForEach(Array(vo.welle.enumerated()), id: \.offset) { i, w in
-                        let an = Double(i) / Double(max(1, vo.welle.count)) < anteil
+                    ForEach(Array(balken.enumerated()), id: \.offset) { i, w in
+                        let an = Double(i) / Double(max(1, balken.count)) < anteil
                         Capsule()
                             .fill(welle.opacity(an ? 1 : 0.45))
                             .frame(width: 2.5, height: 4 + CGFloat(w) * 2.2)
@@ -939,14 +943,15 @@ struct SprachBlase: View {
                 .frame(width: max(breite, 120))
             }
             if let personen, !von.isEmpty {
-                PersonBild(uid: von, personen: personen, groesse: 42)
+                PersonBild(uid: von, personen: personen, name: name.isEmpty ? personen.name(von) : name, groesse: 42)
+                    .padding(.leading, 4)
                     .overlay(alignment: .bottomLeading) {
                         Image(systemName: "mic.fill")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(aktiv ? Farbe.akzent : (eigen ? .white : Farbe.akzent))
                             .padding(3)
                             .background(eigen ? aussehen.blasenFarbe : Farbe.feld, in: .circle)
-                            .offset(x: -4, y: 2)
+                            .offset(x: -2, y: 2)
                     }
             }
         }
