@@ -102,12 +102,23 @@ Größe (Prüfung 10.12.2026): größte Reise 47 KB öffentlich, 51 KB vollstän
 | `pcomments/{id}` | wie `comments`, zu privaten Inhalten | Mitreisende | Mitreisende |
 | `share/{beobachterUid}` | `json` (für diesen Beobachter freigegebene private Teile), `updatedAt` | nur dieser Beobachter | Mitreisende (Web-App); Server `pubSchreiben`, wenn nur `priv/data` geschrieben wurde |
 | `loc/{uid}` | Live-Standort der Person in dieser Reise | Mitglieder | nur die Person; Besitzer darf löschen |
+| `kosten/{id}` (seit Regeln (26), 19.12.2026) | **Ausgabe** `art:'a'`: `t` Titel, `b` Betrag in Cent (int), `w` Währung (ISO, z. B. `USD`), `p` wer zahlte (uid oder Gast `g_…`), `s` Anteile `{person: Cent in w}` (Summe = `b`, Cent-Rest siehe unten), `m` Art `g` gleich / `b` Beträge / `p` Prozent / `a` Anteile, `v` Eingaben je Person (nur fixierte: Cent, Prozent ×100 oder Anteile), `d` Datum (ms), `tag` (Reisetag 1…, optional), `pid` (Ort, optional), `cat` (Kategorie, optional), `bel` (Belegfotos: Dateinamen in Storage, ≤ 5), `cr` wer angelegt hat, `at`, `ed`/`edBy` (zuletzt geändert). **Zahlung** `art:'z'`: `p` zahlt an `an`, `b` Cent in `w` (Reisewährung), `d`, `t` (optional), `cr`, `at` | Mitreisende (keine Beobachter) | anlegen Mitreisende (`cr` = eigene uid); ändern/löschen `cr`, Admins, Besitzer; gesperrt solange `_cfg.zu`; Besitzer darf immer löschen (Reise endgültig löschen) |
+| `kosten/_cfg` | `kw` Reisewährung (Standard `EUR`), `ku` feste Kurse je Reise `{Währung: Faktor}` (1 Einheit Fremdwährung = Faktor × Reisewährung), `g` Gäste ohne Konto `{g_…: {n Name, u verknüpfte uid}}`, `pp` PayPal.me-Namen `{uid: name}`, `zu` abgeschlossen (bool), `zuBy`, `zuAt` | Mitreisende | Mitreisende; `zu`/`zuBy`/`zuAt` nur Admins und Besitzer; `pp` jeder nur den eigenen Eintrag; solange `zu`: nur noch der eigene `pp` (Admins dürfen `zu` aufheben) |
 
 ### Storage: `trips/{tripId}/fotos/{fotoId}`
 
 JPEG, größer 0 und kleiner 2 MB, `contentType image/jpeg`, Foto-ID nur Buchstaben, Ziffern, `_` und `-`.
 Lesen wie das Foto-Dokument (Mitreisende; Beobachter nur, wenn das Foto nicht privat oder ihnen freigegeben ist). Schreiben und löschen nur Mitreisende. Auflisten ist verboten. Alles andere im Bucket ist gesperrt.
 Reihenfolge beim Hochladen: **erst Datei, dann** Dokument `photos/{fotoId}` mit `st: 1`. Beim Löschen: erst Datei, dann Dokument.
+
+### Storage: `trips/{tripId}/belege/{datei}` (seit Storage-Regeln Stand 5, 19.12.2026)
+Belegfotos der Abrechnung, Name `{kostenId}_{n}`. JPEG < 2 MB, `customMetadata.by` = eigene uid. Lesen, hochladen, löschen nur Mitreisende (keine Beobachter), Überschreiben verboten. Wird die Ausgabe gelöscht, löscht die App die Belege mit.
+
+### Abrechnung rechnen (Web und iPhone gleich)
+- **Anteile `s`** werden beim Speichern in der Währung `w` der Ausgabe festgeschrieben: fixierte Personen (`v`) bekommen ihren Wert (Prozent: `round(b × v / 10000)`, Anteile: anteilig), der Rest wird gleich auf die nicht fixierten Teilnehmer verteilt. **Cent-Rest:** in Teilnehmer-Reihenfolge (zuerst Zahler, dann nach Name) je 1 Cent, bis die Summe genau `b` ist.
+- **Salden** in Reisewährung `kw`: Kurs = `ku[w]` (bei `w == kw` 1). Je Ausgabe: Zahler `+round(b × Kurs)`, jede Person `−round(s[x] × Kurs)`; Rundungsdifferenz geht an den Zahler. Zahlung: `p` `+b`, `an` `−b`.
+- **Wer zahlt wem:** größter Schuldner an größten Gläubiger, bis alles 0 ist (höchstens n−1 Zahlungen). Gäste zählen wie Personen.
+- Fehlt ein Kurs für eine Währung, fragt die App beim ersten Eintrag danach und speichert ihn in `ku`.
 
 ### Storage: `chats/{chatId}/docs/{docId}` (seit Storage-Regeln Stand 2, 10.12.2026)
 
