@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import UIKit
 @testable import Yovamo
 
 /// Chat-Fotos auf dem Gerät (Ferdinand 17.12.2026): ablegen, wieder lesen, je Chat oder alle von Hand löschen, nie von selbst.
@@ -31,6 +32,21 @@ struct ChatFotoAblageTests {
         ChatFotoAblage.leeren()
         for i in 0..<20 { ChatFotoAblage.ablegen(cid: "c", foto: "f\(i)", Data(repeating: 2, count: 50_000)) }
         #expect((0..<20).allSatisfy { ChatFotoAblage.lesen(cid: "c", foto: "f\($0)") != nil })
+        ChatFotoAblage.leeren()
+    }
+
+    /// Verlauf zeigt das große Foto vom Gerät statt der 260-px-Vorschau (Fehler 19.12.2026, IMG_3509), verkleinert auf 720 px
+    @MainActor @Test func kachelScharfVomGeraet() async {
+        ChatFotoAblage.leeren()
+        let f = UIGraphicsImageRendererFormat(); f.scale = 1
+        let bild = UIGraphicsImageRenderer(size: CGSize(width: 1600, height: 1200), format: f).image { k in
+            UIColor.systemTeal.setFill(); k.fill(CGRect(x: 0, y: 0, width: 1600, height: 1200))
+        }
+        ChatFotoAblage.ablegen(cid: "t_k", foto: "scharf1", bild.jpegData(compressionQuality: 0.8)!)
+        let k = await ChatBilder.shared.kachel(cid: "t_k", foto: "scharf1", imSpeicher: true)
+        #expect(k != nil)
+        if let k { #expect(max(k.size.width * k.scale, k.size.height * k.scale) == ChatBilder.kachelKante) }
+        #expect(ChatBilder.shared.bereitKachel(cid: "t_k", foto: "scharf1") != nil)
         ChatFotoAblage.leeren()
     }
 }

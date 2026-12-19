@@ -383,6 +383,24 @@ final class ChatAblaufTests: XCTestCase {
         }
     }
 
+    /// „Nach unten“ (19.12.2026, IMG_3510): steht mittig über der Eingabe und bringt den Verlauf wirklich ans Ende
+    @MainActor func testNachUntenKnopfMittigUndWirkt() {
+        starten()
+        oeffne("Ludwig")
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 4))
+        sleep(1)
+        let knopf = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Nach unten'")).firstMatch
+        for _ in 0..<3 where !knopf.exists { app.swipeDown(velocity: .fast); sleep(1) }
+        XCTAssertTrue(knopf.waitForExistence(timeout: 3), "„Nach unten“ erscheint nach dem Hochscrollen nicht")
+        bild("nach-unten-1-knopf")
+        XCTAssertEqual(knopf.frame.midX, app.frame.midX, accuracy: 3, "„Nach unten“ steht nicht in der Mitte")
+        XCTAssertLessThan(knopf.frame.maxY, eingabe.frame.minY, "„Nach unten“ liegt auf der Eingabe")
+        knopf.tap()
+        sleep(2)
+        bild("nach-unten-2-unten")
+        XCTAssertFalse(knopf.exists, "Tipp auf „Nach unten“ bringt den Verlauf nicht ans Ende")
+    }
+
     /// Hochscrollen bis an den Anfang lädt ältere Nachrichten: was man gerade liest, bleibt stehen (kein Sprung)
     @MainActor func testAeltereLadenOhneSprung() {
         starten()

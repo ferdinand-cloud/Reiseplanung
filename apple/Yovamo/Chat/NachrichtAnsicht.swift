@@ -48,6 +48,7 @@ struct NachrichtZeile: View, Equatable {
             zitatTitel: m.antwortAuf.map { ChatLogik.zitatName($0, ich: modell.ich, name: modell.name) },
             zitatText: m.antwortAuf?.text ?? "", zitatVorschau: zitatVorschau,
             album: m.album,
+            cid: cid,
             sprache: m.sprache.map { AnyView(SprachBlase(cid: cid, nachricht: m.id, vo: $0, eigen: eigen, von: m.von,
                                                          zeit: m.text.isEmpty ? zeit : "", personen: modell.personen,
                                                          mitHintergrund: false)) },
@@ -122,7 +123,7 @@ struct NachrichtZeile: View, Equatable {
             if eine && (m.antwortAuf != nil || !m.album.isEmpty || m.sprache != nil || !m.text.isEmpty) {
                 inhaltsBlase
             }
-            if !eine && !m.album.isEmpty { AlbumRaster(bilder: m.album) { aktion(.album($0)) } }
+            if !eine && !m.album.isEmpty { AlbumRaster(bilder: m.album, cid: cid) { aktion(.album($0)) } }
             if let b = m.bild {
                 Button { aktion(.bild) } label: {
                     DatenBild(datenURL: b).frame(width: 220, height: 220).clipShape(.rect(cornerRadius: 16))
@@ -265,6 +266,8 @@ struct Reaktionen: View {
 /// Raster wie iMessage: 1 groß, 2 nebeneinander, 3 = eins groß + zwei, ab 4 ein 2×2-Raster mit „+n“ (`chAlHTML`)
 struct AlbumRaster: View {
     let bilder: [AlbumBild]
+    /// Chat der Fotos: mit ihm zeigt die Kachel das große Foto vom Gerät statt der unscharfen Vorschau (19.12.2026)
+    var cid = ""
     var ecke: CGFloat = 16
     let tippen: (String) -> Void
     static let breite: CGFloat = 240
@@ -300,7 +303,7 @@ struct AlbumRaster: View {
     private func kachel(_ b: AlbumBild, _ i: Int) -> some View {
         Button { tippen(b.id) } label: {
             Color.clear
-                .overlay { DatenBild(datenURL: b.vorschau) }
+                .overlay { AlbumKachelBild(cid: cid, bild: b) }
                 .overlay {
                     if i == 3 && bilder.count > 4 {
                         ZStack {
