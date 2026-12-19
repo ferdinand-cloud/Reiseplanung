@@ -11301,6 +11301,8 @@ await test("Chat: Tag teilen – Tagesplan als Karte schicken, Empfänger übern
   ok(/\|Teilen$/.test(acts), "Teilen nicht als letzte Kreiskachel im Pop-up Tag wählen: "+acts);
   const ctr = await rp(`(function(){ var a = document.querySelector("#catPop .dp-acts"), bs = a.querySelectorAll(":scope > button"), r = a.getBoundingClientRect(), f = bs[0].getBoundingClientRect(), l = bs[bs.length-1].getBoundingClientRect(); return Math.abs((f.left - r.left) - (r.right - l.right)); })()`);
   ok(ctr < 3, "Kreiskacheln nicht zentriert: "+ctr);
+  // Ferdinand 19.12.2026: „Teilen“ trägt das Teilen-Symbol von Apple (Pfeil aus dem Kasten), nicht den Papierflieger
+  ok(await rp(`(function(){ var s = document.querySelector("#catPop [data-act=dayshare] .dp-rb svg"); var d = s ? [].map.call(s.querySelectorAll("path"), function(x){ return x.getAttribute("d"); }).join("|") : ""; return !!d && d===(IC.share.match(/ d="[^"]+"/g)||[]).map(function(x){ return x.slice(4, -1); }).join("|") && d!==(IC.send.match(/ d="[^"]+"/g)||[]).map(function(x){ return x.slice(4, -1); }).join("|"); })()`), "Teilen im Pop-up Tag wählen zeigt nicht das Teilen-Symbol von Apple");
   await shot("tag-waehlen-teilen");
   await page.tap("#catPop [data-act=dayshare]"); await page.waitForTimeout(350);
   ok(await rp(`$("catPop").hidden && !!document.querySelector("[data-act=chdayto][data-uid=u1]")`), "Freunde-Auswahl für den Tag fehlt");

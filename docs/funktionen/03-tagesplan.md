@@ -150,7 +150,7 @@ Begriffe: **Planen** = Bearbeiten (`tripmode edit`, `!isRO()`), **Unterwegs/Ansi
 ## 3.6 Tag wählen (Bereich von unten „Zeitleiste“)
 
 **Herkunft:** Tageskapsel in der Kopfleiste (`daypop`).
-**Aufbau:** Griff, Titel „Tag wählen“ mittig, ×; oben runde Knöpfe **Alle Tage** · **Rückblick** (ausgegraut für spätere Tage, Hinweis) · **Teilen** (Tag im Chat schicken); darunter die Tage an einer senkrechten Linie, bei mehreren Zielen je Ziel eine **Insel** (Name, Anzahl Tage, Zeitraum), je Tag Balken „erledigt“ in Tagesfarbe, Heute markiert.
+**Aufbau:** Griff, Titel „Tag wählen“ mittig, ×; oben runde Knöpfe **Alle Tage** · **Rückblick** (ausgegraut für spätere Tage, Hinweis) · **Teilen** (Tag im Chat schicken; Symbol = Teilen von Apple, Pfeil aus dem Kasten, Ferdinand 19.12.2026); darunter die Tage an einer senkrechten Linie, bei mehreren Zielen je Ziel eine **Insel** (Name, Anzahl Tage, Zeitraum), je Tag Balken „erledigt“ in Tagesfarbe, Heute markiert.
 Gleicher Aufbau mit anderem Titel beim **Verschieben** („Auf welchen Tag verschieben?“) und **Hinzufügen** („Zu welchem Tag hinzufügen?“ / „An welchem Tag nochmal hin?“, mit Hinweis „Passend: Tage in …“).
 
 | Element / Geste | Wirkung | Web | iPhone |
