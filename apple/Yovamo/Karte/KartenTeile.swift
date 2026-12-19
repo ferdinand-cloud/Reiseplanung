@@ -428,6 +428,11 @@ struct KompakterPlan: View {
     @State private var finger: CGPoint = .zero
     /// Finger im Listeninhalt beim letzten Ereignis und Scrollstand dazu (Liste kann beim Ziehen am Rand mitrollen)
     @State private var fingerInhaltY: CGFloat = 0
+    /// Abstand Finger → Oberkante der Zeile beim Anheben: die Karte hebt genau an der Stelle der Zeile ab (Ferdinand 19.12. IMG_3531)
+    @State private var griffY: CGFloat = 0
+    /// Rahmen je Stopp samt Etappe davor (Höhe = Platz, den die gehobene Zeile frei macht)
+    @State private var gruppen: [String: CGRect] = [:]
+    @State private var kartenHoehe: CGFloat = 0
     @State private var scrollBeiFinger: CGFloat = 0
     /// Einfügestelle unter den übrigen Stopps (Web kvG.g)
     @State private var luecke: Int?
@@ -452,9 +457,7 @@ struct KompakterPlan: View {
 
     static let inhaltRaum = "kplan"
     static let inselRaum = "kinsel"
-    /// Web KVLIFT (Karte schwebt über der Fingerspitze), KVGAP (Lücke), KVHYS (Ruhezone)
-    private static let ueberFinger: CGFloat = 52
-    private static let lueckeHoehe: CGFloat = 46
+    /// Ruhezone beim Wechsel der Lücke (Web KVHYS)
     private static let ruhe: CGFloat = 10
     /// Tage, deren Route auf der Karte ausgeblendet ist (Web rtoggle/legHid), Komma-Liste
     @AppStorage("karte.routeAus") private var routeAus = ""
@@ -539,9 +542,13 @@ struct KompakterPlan: View {
                     if i > 0 && !wegeAus { etappe(von: stopps[i - 1], nach: o) }
                     zeile(o, nummer: stopps[...i].filter { !$0.istPlatzhalter }.count, stopps: stopps)
                 }
-                // Web kvDropHint: ab der Lücke rückt alles (Stopps und Etappen davor) nach unten
-                .offset(y: rueckt(i, stopps: stopps) ? Self.lueckeHoehe : 0)
-                .animation(.smooth(duration: 0.3), value: rueckt(i, stopps: stopps))
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.inhaltRaum)) } action: { r in
+                    if gehoben == nil { gruppen[o.id] = r }
+                }
+                // der eigene Platz bleibt leer (die Karte schwebt darüber), die anderen gleiten in ihn bzw. machen Platz
+                .opacity(o.id == gehoben && !draussen ? 0 : o.id == gehoben ? 0.28 : 1)
+                .offset(y: versatz(i, stopps: stopps))
+                .animation(.smooth(duration: 0.3), value: versatz(i, stopps: stopps))
             }
             if !unterwegs && !beobachter {
                 Button(action: ganzerPlan) {
@@ -554,12 +561,14 @@ struct KompakterPlan: View {
         .coordinateSpace(.named(Self.inhaltRaum))
     }
 
-    /// Rückt dieser Eintrag beim Ziehen nach unten? (Stelle unter den übrigen Stopps ≥ Lücke)
-    private func rueckt(_ i: Int, stopps: [Ort]) -> Bool {
-        guard let g = luecke, let q = gehoben, !draussen else { return false }
-        let qi = stopps.firstIndex { $0.id == q } ?? 0
-        let stelle = stopps[i].id == q || i < qi ? i : i - 1
-        return stelle >= g
+    /// Verschiebung beim Ziehen wie Listen in iOS: Einträge zwischen alter Stelle und Lücke rücken um die Höhe
+    /// der gehobenen Zeile nach oben bzw. unten; die gehobene selbst und alles andere bleibt stehen
+    private func versatz(_ i: Int, stopps: [Ort]) -> CGFloat {
+        guard let g = luecke, let q = gehoben, !draussen, let qi = stopps.firstIndex(where: { $0.id == q }), i != qi else { return 0 }
+        let h = (gruppen[q]?.height ?? 0) + 4
+        if i < qi && i >= g { return h }
+        if i > qi && i - 1 < g { return -h }
+        return 0
     }
 
     private func zeile(_ o: Ort, nummer: Int, stopps: [Ort]) -> some View {
@@ -621,7 +630,6 @@ struct KompakterPlan: View {
         .padding(.horizontal, -4)
         .contentShape(Rectangle())
         // Web .kv-dragged: der eigene Platz bleibt blass stehen, die schwebende Karte zeigt den Ort
-        .opacity(hoch ? 0.28 : 1)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.inhaltRaum)) } action: { r in
             if gehoben == nil { rahmen[o.id] = r }
         }
@@ -658,6 +666,7 @@ struct KompakterPlan: View {
         finger = insel
         fingerInhaltY = inhalt.y
         scrollBeiFinger = scrollY
+        griffY = inhalt.y - (rahmen[o.id]?.minY ?? inhalt.y)
         luecke = nil
         lueckeNeu()
     }
@@ -673,10 +682,11 @@ struct KompakterPlan: View {
         randPruefen()
     }
 
-    /// Lücke unter der schwebenden Karte (Finger − 52 pt) mit Ruhezone, damit nichts hin und her springt (Web KVHYS)
+    /// Lücke unter der Mitte der schwebenden Karte mit Ruhezone, damit nichts hin und her springt (Web KVHYS).
+    /// Beim Anheben liegt sie genau auf der eigenen Stelle: nichts rückt.
     private func lueckeNeu() {
         guard let q = gehoben, !draussen else { return }
-        let y = fingerInhaltY + (scrollY - scrollBeiFinger) - Self.ueberFinger
+        let y = fingerInhaltY + (scrollY - scrollBeiFinger) - griffY + (rahmen[q]?.height ?? 0) / 2
         let mitten = stoppsAngezeigt.filter { $0.id != q }.compactMap { rahmen[$0.id].map { Double($0.midY) } }
         let g = TagesleisteZiehen.luecke(y: Double(y), mitten: mitten, bisher: luecke, ruhe: Double(Self.ruhe))
         if luecke != g { luecke = g }
@@ -688,7 +698,7 @@ struct KompakterPlan: View {
         randRollen = Task { @MainActor in
             var seit: Date?
             while gehoben != nil, !Task.isCancelled {
-                let y = finger.y - Self.ueberFinger
+                let y = finger.y - griffY + (gehoben.flatMap { rahmen[$0]?.height } ?? 0) / 2
                 let rand: CGFloat = draussen ? 0 : y < listenRahmen.minY + 22 ? -1 : y > listenRahmen.maxY - 22 ? 1 : 0
                 if rand == 0 { break }
                 if seit == nil { seit = Date() }
@@ -718,11 +728,17 @@ struct KompakterPlan: View {
         if let neu { verschieben(q, folge: neu) }
     }
 
+    private func kartenOben(zeilenHoehe: CGFloat) -> CGFloat {
+        let oben = finger.y - griffY - (kartenHoehe - zeilenHoehe) / 2
+        return draussen ? oben : min(max(oben, -30), inselGroesse.height - 14)
+    }
+
     /// Schwebende Karte über dem Finger (Web #kvLift): Kreis mit künftiger Nummer, Name, „wird Stopp n“;
     /// draußen gedämpft rot „Loslassen zum Entfernen“
     @ViewBuilder private func schwebendeKarte(_ stopps: [Ort]) -> some View {
         if let q = gehoben, let o = stopps.first(where: { $0.id == q }) {
-            let breite: CGFloat = 288
+            let zeile = rahmen[q] ?? CGRect(x: -4, y: 0, width: 280, height: 34)
+            let breite = zeile.width
             let farbe = draussen ? Farbe.loeschen : Farbe.tag(tag.nummer)
             let n = (luecke ?? 0) + 1
             HStack(spacing: 10) {
@@ -742,15 +758,18 @@ struct KompakterPlan: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 10).padding(.vertical, 7)
+            .padding(.horizontal, 4).padding(.vertical, 4)
             .frame(width: breite, alignment: .leading)
+            .frame(minHeight: zeile.height)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(Farbe.loeschen.opacity(draussen ? 0.55 : 0), lineWidth: 1.5))
             .shadow(color: .black.opacity(0.16), radius: 12, y: 8)
-            // folgt dem Finger 1:1 ohne Übergang (Web kvl-on); in der Insel nur grob in ihr gehalten
-            .offset(x: draussen ? finger.x - breite / 2 : 6,
-                    y: draussen ? finger.y - Self.ueberFinger - 22
-                               : min(max(finger.y - Self.ueberFinger - 22, -30), inselGroesse.height - 14))
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { kartenHoehe = $0 }
+            .scaleEffect(1.03)
+            // hebt genau an der Stelle der Zeile ab (Mitte auf Mitte) und folgt dem Finger 1:1 ohne Übergang (Web kvl-on);
+            // in der Insel nur grob in ihr gehalten, draußen mittig unter dem Finger
+            .offset(x: draussen ? finger.x - breite / 2 : 14 + zeile.minX,
+                    y: kartenOben(zeilenHoehe: zeile.height))
             .allowsHitTesting(false)
             .transaction { $0.animation = nil }
             .accessibilityElement(children: .combine)

@@ -306,7 +306,7 @@ function kvDragOn(on){ document.body.classList.toggle("kvdrag", !!on); var s = o
 function kvLiftCard(id){ var c = $("kvLift"); if(c && c.getAttribute("data-id")===id) return c;
   if(!c){ c = document.createElement("div"); c.id = "kvLift"; c.className = "kvlift"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c); }
   var p = id==="poi" ? kvPoi : P(id), s = kvStops(); c.setAttribute("data-id", id);
-  c.innerHTML = "<span class=\"kvl-n\" style=\"--dc:"+(s ? dayColor(s.d) : "#3b6fd8")+"\">"+ic("plus")+"</span><span class=\"kvl-t\"><b>"+esc((p && p.n) || "Ort")+"</b><small>"+esc(id==="poi" ? "Neu einplanen" : dayOf(id)===cur ? "Umsortieren" : dayOf(id) ? "Von "+(dayByKey(dayOf(id)) || {}).lbl : "Aus Gemerkt")+"</small></span>";
+  c.innerHTML = "<span class=\"kvl-n\" style=\"--dc:"+(s ? dayColor(s.d) : "var(--accent)")+"\">"+ic("plus")+"</span><span class=\"kvl-t\"><b>"+esc((p && p.n) || "Ort")+"</b><small>"+esc(id==="poi" ? "Neu einplanen" : dayOf(id)===cur ? "Umsortieren" : dayOf(id) ? "Von "+(dayByKey(dayOf(id)) || {}).lbl : "Aus Gemerkt")+"</small></span>";
   return c; }
 function kvGapClear(){ Array.prototype.forEach.call(document.querySelectorAll("[data-kvdy]"), function(e){ e.removeAttribute("data-kvdy"); e.style.transform = ""; });
   Array.prototype.forEach.call(document.querySelectorAll(".kv-hole"), function(e){ e.classList.remove("kv-hole"); });
@@ -326,6 +326,10 @@ function kvRowShift(lis, it, id, g){
     if(+(e.getAttribute("data-kvdy") || 0)!==dy){ if(dy){ e.setAttribute("data-kvdy", dy); e.style.transform = "translateY("+dy+"px)"; } else { e.removeAttribute("data-kvdy"); e.style.transform = ""; } } });
   return true;
 }
+/* künftige Stopp-Nummer an der Lücke wie in der Leiste gezählt (stopNo): Platzhalter und Unterkünfte zählen nicht mit
+   (Ferdinand 19.12.2026, IMG_3540: Stopp 7 zeigte beim Anheben „wird Stopp 8“, weil der Platzhalter davor mitgezählt wurde) */
+function kvNoAt(it, g, id){ var q = id==="poi" ? null : P(id); if(q && (q.k==="slot" || q.k==="hotel")) return "·";
+  var n = 1; for(var i = 0; i < Math.min(g, it.length); i++){ var p = P(it[i].id); if(p && (p.k==="slot" || p.k==="hotel")) continue; n++; } return String(n); }
 function kvDropHint(x, y, id){
   if(!id || !kvCanPlan(id)){ kvDropOff(); return; }
   var d = kvDropRect(), on = kvIn(d, x, y);
@@ -356,7 +360,7 @@ function kvDropHint(x, y, id){
   var c = kvLiftCard(id);
   // B „Tagesfarbe“ (Ferdinand 08.12. 22:23): Plan zart in der Tagesfarbe, die Karte zeigt die künftige Nummer
   var ks = kvStops(), dc = ks ? dayColor(ks.d) : ""; if(dc && P0.style.getPropertyValue("--dc")!==dc){ P0.style.setProperty("--dc", dc); c.style.setProperty("--dc", dc); }
-  var nn = c.querySelector(".kvl-n"), sm = c.querySelector(".kvl-t small"), nt = String(g + 1); if(nn && nn.classList.contains("alt")){ nn.classList.remove("alt"); nn.textContent = ""; } if(nn && nn.textContent!==nt){ nn.textContent = nt; if(sm) sm.textContent = "wird Stopp "+nt; }
+  var nn = c.querySelector(".kvl-n"), sm = c.querySelector(".kvl-t small"), nt = kvNoAt(it, g, id); if(nn && nn.classList.contains("alt")){ nn.classList.remove("alt"); nn.textContent = ""; } if(nn && nn.textContent!==nt){ nn.textContent = nt; if(sm) sm.textContent = nt==="·" ? "Umsortieren" : "wird Stopp "+nt; }
   c.style.left = Math.round(d.r.left + 6)+"px"; c.style.width = Math.round(d.r.width - 12)+"px";
   // Karte folgt dem Finger 1:1 (Ferdinand 09.12.2026, Punkt 4: vorher rastete sie in der Lücke ein und sprang erst beim Wechsel der Stelle);
   // nur die Einträge gleiten an der passenden Stelle sanft beiseite (wie beim Sortieren im Tagesplan-Bereich)
@@ -465,7 +469,7 @@ var KVLP = 300, KVRD = null; // wie Punkte auf der Karte halten (mvStart nach 30
       it("gm", "Nach Gemerkt", "Bleibt in der Reise", "save")+"<i class=\"kvrm-sep\"></i>"+it("del", "Löschen", "Aus der Reise entfernen", "del", "del")+"<i class=\"kvrm-gap\"></i>"+it("no", "Abbrechen", "", "", "no")+"</div>";
     var lf = el.querySelector(".kvrm-lift");
     if(st){ var cl = st.cloneNode(true); cl.removeAttribute("data-act"); cl.removeAttribute("style"); cl.style.setProperty("--dc", st.style.getPropertyValue("--dc")); cl.setAttribute("tabindex", "-1"); lf.appendChild(cl); }
-    else lf.innerHTML = "<span class=\"kvp-st\" style=\"--dc:"+(D ? dayColor(D) : "#3b6fd8")+"\"><span class=\"kvp-n\">·</span><span class=\"kvp-t\"><b>"+esc(p.n || "Ort")+"</b></span></span>";
+    else lf.innerHTML = "<span class=\"kvp-st\" style=\"--dc:"+(D ? dayColor(D) : "var(--accent)")+"\"><span class=\"kvp-n\">·</span><span class=\"kvp-t\"><b>"+esc(p.n || "Ort")+"</b></span></span>";
     lf.style.left = Math.round(rr.left)+"px"; lf.style.top = Math.round(rr.top)+"px"; lf.style.width = Math.round(rr.width)+"px";
     lf.style.setProperty("--kx", Math.round(-((from && from.dx) || 0))+"px");
     lf.style.setProperty("--ky", Math.round(from && from.y!=null && !from.dx ? from.y - (rr.top + rr.height/2) : 0)+"px");

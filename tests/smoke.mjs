@@ -484,7 +484,9 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   const rowAt = async (i) => rp(`(function(){ var b = document.querySelectorAll("#kvPlan .kvp-r")[${i}].getBoundingClientRect(); return [b.left + 70, b.top + b.height/2]; })()`);
   if (await rp(`$("kvPlan").hidden`)) { await rp(`kvPlanOpen(true); true`); await page.waitForTimeout(300); }
   const last = o0.split(",").length - 1, a = await rowAt(last), top = await rowAt(0), id = o0.split(",")[last];
-  await T("touchStart", a[0], a[1]); await page.waitForTimeout(650);
+  await T("touchStart", a[0], a[1]);
+  // gezielt auf das Anheben warten statt fester 650 ms (wackelte bei mehreren Prozessen)
+  await page.waitForFunction((i) => { try { return window.__rp(`!!KVRD && KVRD.id==="${i}"`); } catch(e){ return false; } }, id, {timeout:3000}).catch(() => {});
   ok(await rp(`!!KVRD && KVRD.id==="${id}"`), "Gedrückt halten hebt den Ort nicht an");
   ok(await rp(`getComputedStyle(document.querySelector("#kvPlan .kvp-t b")).webkitUserSelect==="none" && getComputedStyle(document.body).webkitUserSelect==="none"`), "Halten/Ziehen in der Tagesleiste kann Text markieren");
   // Ferdinand 19.12.2026 (IMG_3531): Karte hebt genau an der Zeile ab, nichts rückt, der eigene Platz bleibt leer
@@ -521,6 +523,12 @@ await test("Tagesleiste (Punkte 4+5, 09.12.): schwebende Karte folgt dem Finger 
   ok(!(await rp(`!!$("kvRm")`)), "Menü bleibt nach der Wahl offen");
   ok(await rp(`ord(cur).indexOf("${id2}")===-1 && !!P("${id2}") && !dayOf("${id2}")`), "Nach Gemerkt: Ort nicht aus dem Tag oder ganz weg");
   await cdp.detach();
+});
+await test("Tagesleiste: künftige Stopp-Nummer beim Anheben zählt Platzhalter nicht mit (19.12.2026, IMG_3540)", async () => {
+  await seed();
+  const r = await rp(`(function(){ T().places.s1 = {id:"s1", n:"Mittagessen", k:"slot", alt:[]}; var it = [{id:"p1"},{id:"s1"},{id:"p2"}];
+    return [kvNoAt(it, 3, "p3"), kvNoAt(it, 2, "p3"), kvNoAt(it, 0, "p3"), kvNoAt(it, 1, "s1")]; })()`);
+  ok(r[0]==="3" && r[1]==="2" && r[2]==="1" && r[3]==="·", "Nummer an der Lücke falsch gezählt: "+JSON.stringify(r));
 });
 await test("Wischrichtung einheitlich (09.12.): Tagesleiste rechts→links fragt Gemerkt/Löschen (wie überall), nach rechts nichts", async () => {
   await seed(); await rp(`closeMenus(); kvPlanClose(); select(null); setSheet("min"); true`); await page.waitForTimeout(400);
@@ -16494,7 +16502,7 @@ await test("Kartenansicht Aufbau 2E: oben nur die Leiste, unten KI · Tagebuch �
   const kz = await page.evaluate(() => [...document.querySelectorAll("#lTools .lt-k")].map(b => { const r = b.getBoundingClientRect(), c = b.querySelector(".lt-c").getBoundingClientRect(), t = b.querySelector(".lt-t"); return {top:Math.round(r.top), w:Math.round(c.width), h:Math.round(c.height), rad:getComputedStyle(b.querySelector(".lt-c")).borderRadius, cut:t.scrollWidth > t.clientWidth + 1, under:t.getBoundingClientRect().top >= c.bottom - 1}; }));
   ok(kz.length >= 2 && kz.every(k => k.top===kz[0].top && k.w===46 && k.h===46 && k.rad==="50%" && !k.cut && k.under), "Werkzeug-Knöpfe nicht in einer Zeile/rund/Text darunter: "+JSON.stringify(kz));
   const k3 = await page.evaluate(() => { const b = document.querySelector("#lTools [data-act=k23d]"); return {on:b.getAttribute("aria-checked"), bg:getComputedStyle(b.querySelector(".lt-c")).backgroundColor}; });
-  ok(k3.on==="false" && !/79, 116, 179/.test(k3.bg), "3D-Knopf sollte aus (nicht blau) sein: "+JSON.stringify(k3));
+  ok(k3.on==="false" && !/70, 123, 149/.test(k3.bg), "3D-Knopf sollte aus (nicht blau) sein: "+JSON.stringify(k3));
   // Ferdinand 07.12.: Bereich von unten statt Pop-up – volle Breite unten, Griff + × + Titel, Hintergrund abgedunkelt; × schließt
   await page.evaluate(() => Promise.all(document.getElementById("layers").getAnimations().map(a => a.finished.catch(() => {}))));
   const lsh = await page.evaluate(() => { const r = document.getElementById("layers").getBoundingClientRect(); return {l:Math.round(r.left), r:Math.round(r.right), b:Math.round(r.bottom), t:Math.round(r.top), W:innerWidth, H:innerHeight, x:!!document.querySelector("#layers .l-x") && getComputedStyle(document.querySelector("#layers .l-hd")).display!=="none", dim:getComputedStyle(document.body, "::after").content}; });
@@ -16920,7 +16928,7 @@ await test("Designsprache „Helles Glas, Pastell-Tage“: Inter, Akzent ruhiges
   await seed();
   const v = await page.evaluate(() => { const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim().toUpperCase();
     return {acc:g("--accent"), ink:g("--ink"), c1:g("--c1"), c3:g("--c3"), c7:g("--c7"), c8:g("--c8"), font:getComputedStyle(document.body).fontFamily}; });
-  ok(v.acc==="#4F74B3" && v.ink==="#1C1C1E", "Akzent/Text nicht nach Regelwerk "+JSON.stringify(v));
+  ok(v.acc==="#467B95" && v.ink==="#1C1C1E", "Akzent/Text nicht nach Regelwerk "+JSON.stringify(v));
   ok(v.c1==="#D69189" && v.c3==="#D8A06C" && v.c7==="#A99A8C" && v.c8===v.c1, "Tagesfarben nicht Pastell / Tag 8 wiederholt nicht Tag 1 "+JSON.stringify(v));
   ok(/^"?Inter/.test(v.font), "Schrift nicht Inter: "+v.font);
   ok(await rp(`dayColor({i:7})===dayColor({i:0}) && yel({i:5})==="" && CATS.every(function(c){ return catCol(c[0])===CATG; })`), "Tag 8 ≠ Tag 1, dunkle Zahl auf Gelb oder Kategorie farbig");
@@ -16928,18 +16936,25 @@ await test("Designsprache „Helles Glas, Pastell-Tage“: Inter, Akzent ruhiges
   await rp(`$("sheetOpen").click(); true`); await page.waitForTimeout(500);
   const t = await page.evaluate(() => { const on = document.querySelector("#body .dkb.on .dkc") || document.querySelector("#body .k2seg .dkb.on"), n = document.querySelector("#body .dkn");
     const heavy = [...document.querySelectorAll("#sheet *")].filter(e => e.offsetParent && e.children.length===0 && e.textContent.trim() && parseInt(getComputedStyle(e).fontWeight) > 600).map(e => e.className+":"+e.textContent.trim().slice(0, 20));
-    return {on:on && getComputedStyle(on).backgroundColor, n:n && getComputedStyle(n).backgroundColor, heavy}; });
-  ok(t.on==="rgb(79, 116, 179)", "Gewählter Knopf nicht blau gefüllt: "+t.on);
-  ok(!t.n || t.n==="rgb(79, 116, 179)", "Zähler nicht in Akzent: "+t.n);
+    return {on:on && getComputedStyle(on).backgroundColor, img:on && getComputedStyle(on).backgroundImage, sh:on && getComputedStyle(on).boxShadow, n:n && getComputedStyle(n).backgroundColor, heavy}; });
+  ok(t.on==="rgb(70, 123, 149)", "Gewählter Knopf nicht blau gefüllt: "+t.on);
+  // Apple-Glas (19.12.2026): Verlauf oben heller/unten dunkler + Schein unten, kein weißer Rand, leichter Schatten
+  ok(/linear-gradient/.test(t.img) && /radial-gradient/.test(t.img), "Gewählter Knopf ohne Glas-Verlauf: "+t.img);
+  ok(t.sh && t.sh!=="none" && !/rgb\(255, 255, 255\)/.test(t.sh), "Gewählter Knopf: Schatten fehlt oder weißer Rand: "+t.sh);
+  ok(!t.n || t.n==="rgb(70, 123, 149)", "Zähler nicht in Akzent: "+t.n);
   ok(!t.heavy.length, "Schrift über 600: "+t.heavy.slice(0, 5).join(", "));
   // Suche: „Alle“ gewählt = Akzent, Arten grau
   await rp(`closeMenus(); openSearch(false); true`); await page.waitForTimeout(450);
   const s = await page.evaluate(() => { const a = document.querySelector("#srCats [data-act=srcat][aria-selected=true] i"), e = document.querySelector("#srCats [data-act=srcat][data-v=essen] i");
     return {a:a && getComputedStyle(a).backgroundColor, e:e && getComputedStyle(e).color}; });
-  ok(s.a==="rgb(79, 116, 179)" && s.e==="rgb(142, 142, 147)", "Suche: Auswahl nicht blau oder Art farbig "+JSON.stringify(s));
+  ok(s.a==="rgb(70, 123, 149)" && s.e==="rgb(142, 142, 147)", "Suche: Auswahl nicht blau oder Art farbig "+JSON.stringify(s));
   // dunkel: Akzent hell-blau
   await rp(`document.documentElement.setAttribute("data-theme","dark"); true`);
-  ok((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().toUpperCase()))==="#8BA9DD", "Dunkel: Akzent nicht #8BA9DD");
+  ok((await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().toUpperCase()))==="#86B4CB", "Dunkel: Akzent nicht #86B4CB");
+  // Akzentflächen ohne Glas: jede background:var(--accent…) in app.css außer Chat-Blasen trägt var(--acglas)
+  const css = fs.readFileSync(path.join(ROOT, "src/app.css"), "utf8");
+  const ohne = (css.match(/[^{}]+\{[^{}]*\}/g) || []).filter(r => /background:var\(--accent/.test(r) && !/\.ch-bub|\.rdi-msg\.me|\.chpv-b\.me/.test(r.split("{")[0]));
+  ok(!ohne.length, "Akzentfläche ohne Apple-Glas (background:var(--acglas),var(--accent) nehmen): "+ohne.map(r => r.split("{")[0].trim()).slice(0, 5).join(" | "));
 });
 
 await test("Reise-Menü Entwurf H + J (seit 10.12. „Ein Blatt“): Reise oben mit runden Knöpfen, kein Umschalter, gleich in Ansicht und Planung; Suchfeld, Wechseln mit Welt, Ziele als Kacheln, Neue Reise; Stift/Auge im Tagesplan-Kopf", async () => {
@@ -17275,7 +17290,7 @@ await rp(`window.__log = []; var mk = function(path){ var o = {collection:functi
   await rp(`askConfirm("Foto öffentlich machen?", "Beobachter sehen das Foto dann.", "Öffentlich machen", function(){}); 1`); await page.waitForTimeout(800);
   await shot("rueckfrage-c-blau");
   const bl = await page.evaluate(() => [getComputedStyle(document.querySelector("#cfPop .cf-ok")).backgroundColor, !!document.querySelector("#cfPop .cfc-ic:not(.del)")]);
-  ok(/79, 116, 179/.test(bl[0]) && bl[1], "Nicht-Löschen nicht blau: "+JSON.stringify(bl));
+  ok(/70, 123, 149/.test(bl[0]) && bl[1], "Nicht-Löschen nicht blau: "+JSON.stringify(bl));
   await page.locator("#cfPop .cf-no").click();
   // askChoice: Wahl in der oberen Insel, Abbrechen getrennt
   await rp(`window.__ci = -1; askChoice("Gruppe verlassen?", "Wie soll es weitergehen?", [{lbl:"Verlassen", cls:"del", fn:function(){ window.__ci = 0; }}, {lbl:"Admin abgeben", fn:function(){ window.__ci = 1; }}]); 1`); await page.waitForTimeout(800);
@@ -18874,6 +18889,47 @@ await test("Chat-Übersicht wie WhatsApp (Punkt 7): rechts wischen = ungelesen, 
   await swipe(innerW(page) - 6, 40, b.y, 10).catch(() => {});
   await rp(`cfgSet = window.__cs0; chMarkRead = window.__mr0; CFG = {}; closeChPage(); CH.list = []; CH.byId = {}; CH.got = false; chBadge(); true`);
 });
+await test("Chat-Übersicht: Anzahl ungelesener Nachrichten im Kreis wie WhatsApp (19.12.), fixierte Chats oben links, nur neue nachladen, markiert = Kreis ohne Zahl", async () => {
+  await seed();
+  await rp(`localStorage.removeItem("rp-chun"); CHUN = null; var t = Date.now(); window.__M = [{id:"a", from:"u1", t:"alt", at:t - 90000}, {id:"b", from:"u1", t:"eins", at:t - 50000}, {id:"c", from:"u_me", t:"meins", at:t - 45000}, {id:"d", from:"u1", t:"zwei", at:t - 40000}, {id:"s", from:"u1", t:"", sys:{k:"new"}, at:t - 35000}, {id:"e", from:"u1", t:"drei", at:t - 30000}];
+    ${CHMOCK} window.__gets = []; CHMC = {}; CFG = {};
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], read:{u_me:t - 60000}, last:{t:"drei", from:"u1", at:t - 30000}},
+      u2_u_me:{id:"u2_u_me", members:["u2","u_me"], read:{u_me:t}, last:{t:"Hi", from:"u2", at:t - 200000}},
+      u3_u_me:{id:"u3_u_me", members:["u3","u_me"], read:{u_me:t - 60000}, last:{t:"drei", from:"u1", at:t - 30000}}};
+    CH.list = [CH.byId.u1_u_me, CH.byId.u2_u_me, CH.byId.u3_u_me]; CFG.u2_u_me = {unr:true}; CFG.u3_u_me = {pin:1000}; RDME = {}; CH.got = true; openChPage(); true`);
+  await page.waitForTimeout(600);
+  const r = await page.evaluate(() => { const row = (id) => document.querySelector('#chView .ch-list .ls-row[data-v="'+id+'"]'), d1 = row("u1_u_me").querySelector(".ch-dot"), d2 = row("u2_u_me").querySelector(".ch-dot");
+    const pin = document.querySelector('#chView .chf-it[data-v="u3_u_me"]'), pd = pin && pin.querySelector(".chf-dot"), av = pin && pin.querySelector(".chf-av").getBoundingClientRect(), pb = pd && pd.getBoundingClientRect();
+    const b1 = d1.getBoundingClientRect(), b2 = d2.getBoundingClientRect(), cs = getComputedStyle(d1), tm = row("u1_u_me").querySelector(".ch-when").getBoundingClientRect();
+    return {n1:d1.textContent, n2:d2.textContent, h:Math.round(b1.height), w2:Math.round(b2.width), round:Math.abs(b2.width - b2.height) < 1, col:cs.backgroundColor, acc:getComputedStyle(row("u1_u_me").querySelector(".ch-when")).color,
+      fg:cs.color, right:Math.abs(b1.right - tm.right) < 2, pn:pd ? pd.textContent : null, pinTL:!!pb && pb.left < av.left + 10 && pb.top < av.top + 10 && pb.right < av.left + av.width/2 + 6, lbl:d1.getAttribute("aria-label")}; });
+  ok(r.n1==="3", "Zahl falsch (soll 3: ohne eigene und Systemzeile): "+JSON.stringify(r));
+  ok(r.n2==="" && r.round && r.w2===r.h, "als ungelesen markiert soll Kreis ohne Zahl sein: "+JSON.stringify(r));
+  ok(r.col===r.acc && r.fg==="rgb(255, 255, 255)", "Kreis nicht in Akzentfarbe mit weißer Zahl: "+JSON.stringify(r));
+  ok(r.h >= 18 && r.h <= 24 && r.right, "Kreis-Größe/Lage falsch: "+JSON.stringify(r));
+  ok(r.pn==="3" && r.pinTL, "fixierter Chat ohne Zahl oben links: "+JSON.stringify(r));
+  ok(/3 ungelesen/.test(r.lbl), "Bedienhilfe-Text fehlt: "+r.lbl);
+  await shot("chat-ungelesen-zahl");
+  // neue Nachricht: nur die neue wird geholt (startAfter), Zahl steigt ohne Neuaufbau der Zeile
+  const g0 = await rp(`JSON.stringify(window.__gets)`);
+  ok(/"sa"/.test(g0), "Zahl nicht über Nachrichten nach der Lesestelle geholt: "+g0);
+  await rp(`window.__gets = []; var t2 = Date.now(); __M.push({id:"f", from:"u1", t:"vier", at:t2}); CH.byId.u1_u_me.last = {t:"vier", from:"u1", at:t2}; renderCh(); true`);
+  await page.waitForTimeout(400);
+  const g1 = await rp(`JSON.stringify([document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot').textContent, window.__gets.filter(function(g){ return g[0]==="msgs"; })])`);
+  ok(/^\["4",\[\["msgs","sa",1\]/.test(g1), "neue Nachricht nicht einzeln nachgeladen: "+g1);
+  // gemerkter Stand: nach Neustart (CHUN leer, rp-chun gespeichert) ohne neue Lesevorgänge
+  await page.waitForTimeout(500);
+  ok(await rp(`window.__gets = []; CHUN = null; renderCh(true); document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot').textContent==="4" && !window.__gets.length`), "Zahl nach Neustart nicht aus dem Gerät: "+await rp(`JSON.stringify([localStorage.getItem("rp-chun"), window.__gets])`));
+  // mehr als 99
+  await rp(`var t3 = Date.now(); for(var i = 0; i < 120; i++) __M.push({id:"x"+i, from:"u1", t:"x", at:t3 + 10 + i}); CH.byId.u1_u_me.last = {t:"x", from:"u1", at:t3 + 129}; renderCh(); true`);
+  await page.waitForTimeout(400);
+  ok(await rp(`document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot').textContent==="99+"`), "über 99 nicht als 99+");
+  // geladener Verlauf: zählt dort ohne Lesevorgang; gelesen → Kreis weg
+  await rp(`window.__gets = []; CHMC.u3_u_me = __M.slice(0, 6); CHOLD.u3_u_me = false; renderCh(); true`);
+  ok(await rp(`document.querySelector('#chView .chf-it[data-v="u3_u_me"] .chf-dot').textContent==="3" && !window.__gets.some(function(g){ return g[0]==="msgs"; })`), "geladener Verlauf wird nicht genutzt");
+  ok(await rp(`RDME.u1_u_me = Date.now() + 1e6; renderCh(); !document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot')`), "gelesen: Kreis bleibt");
+});
+
 await test("Fixierte Chats umsortieren wie Apple Nachrichten (Entwurf A, 10.12.): Halten = Vorschau, danach Finger bewegen = Kreis am Finger, andere gleiten beiseite, Loslassen speichert Reihenfolge", async () => {
   await seed();
   await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var t = Date.now(); window.__cs2 = cfgSet;
@@ -18986,7 +19042,7 @@ await test("Kontrast Dunkelmodus: Schrift auf Akzent (eigene Chat-Blase, Haken, 
   await shot("kontrast-dunkel-umschalter-konto");
   ok(await rp(`[].slice.call(document.styleSheets).length > 0`), "");
   const css = fs.readFileSync(path.join(ROOT, "src/app.css"), "utf8");
-  const bad = (css.match(/[^{}]+\{[^{}]*\}/g) || []).filter(r => /background:var\(--accent[^;}]*\)/.test(r) && !/background:color-mix/.test(r) && /(^|[;{])color:(#fff\b|#ffffff\b|white\b)/i.test(r));
+  const bad = (css.match(/[^{}]+\{[^{}]*\}/g) || []).filter(r => /background:(?:var\(--acglas\),)?var\(--accent[^;}]*\)/.test(r) && !/background:color-mix/.test(r) && /(^|[;{])color:(#fff\b|#ffffff\b|white\b)/i.test(r));
   ok(!bad.length, "Weiß fest auf Akzent (im Dunkelmodus hell) – var(--onac) nehmen: "+bad.map(r => r.split("{")[0].trim()).slice(0, 5).join(" | "));
 }, {safe:{top:47, bottom:34}});
 await test("E-Mails über Yovamo-Server (Brevo): Passwort- und Bestätigungs-Mail rufen die Funktion, Rückfall auf Firebase, Ratenbremse ohne Rückfall", async () => {

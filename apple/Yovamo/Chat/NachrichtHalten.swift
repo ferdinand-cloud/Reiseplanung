@@ -4,7 +4,7 @@ import YovamoKern
 
 // Nachricht gedrückt halten wie WhatsApp (Ferdinand 14.12.2026, Bilder IMG_3473–3475): die Nachricht hebt sich ab,
 // darüber eine EIGENE Glas-Kapsel mit den Standardreaktionen und „+“, darunter das Menü (Inhalt wie chMsgMenu:
-// Datum, Antworten, Kopieren, Weiterleiten, Fixieren, Info, Für dich löschen, Melden). „+“ öffnet einen Bereich von
+// Datum, Antworten, Kopieren, Weiterleiten, Fixieren, Info, Melden, Löschen – Löschen startet die Auswahl, ChatAuswahl.swift). „+“ öffnet einen Bereich von
 // unten mit Suche, Standardreaktionen (Bearbeiten), Häufig verwendet und allen Emojis nach Kategorien.
 
 /// Gehaltene Nachricht mit ihrer Lage auf dem Bildschirm
@@ -62,6 +62,8 @@ struct HaltenEbene<Kopie: View>: View {
     let eigen: Bool
     let eigeneReaktion: String?
     let punkte: [HaltenPunkt]
+    /// für alle gelöschte Nachricht: keine Reaktionen, nur „Löschen“
+    var mitReaktionen = true
     let reagieren: (String) -> Void
     let schliessen: () -> Void
     @ViewBuilder let kopie: () -> Kopie
@@ -95,6 +97,8 @@ struct HaltenEbene<Kopie: View>: View {
                     .accessibilityAddTraits(.isButton)
                 VStack(alignment: eigen ? .trailing : .leading, spacing: Self.abstand) {
                     leiste
+                        .opacity(mitReaktionen ? 1 : 0)
+                        .allowsHitTesting(mitReaktionen)
                         .padding(.horizontal, 10)
                         .scaleEffect(da ? 1 : 0.6, anchor: eigen ? .bottomTrailing : .bottomLeading)
                         .opacity(da ? 1 : 0)
@@ -178,7 +182,9 @@ struct HaltenEbene<Kopie: View>: View {
                 .contentShape(.rect)
                 .onTapGesture {
                     let tun = p.tun
-                    zu(danach: tun)
+                    // Löschen (19.12.2026): sofort zu, die angehobene Kopie gleitet NICHT zurück (sonst „fliegt“ die
+                    // Nachricht von oben auf ihren Platz, Fehlerprotokoll 19.12.); danach beginnt die Auswahl
+                    if p.sofort { schliessen(); tun() } else { zu(danach: tun) }
                 }
                 .accessibilityAddTraits(.isButton)
             }
@@ -206,6 +212,8 @@ struct HaltenPunkt: Identifiable {
     let titel: String
     let symbol: String
     var rot = false
+    /// Ebene ohne Ausblenden schließen (Löschen)
+    var sofort = false
     let tun: () -> Void
     var id: String { titel }
 
@@ -213,6 +221,7 @@ struct HaltenPunkt: Identifiable {
     static func fuer(_ m: ChatNachricht, eigen: Bool, kannSchreiben: Bool, fixiert: Bool,
                      aktion: @escaping (NachrichtAktion) -> Void) -> [HaltenPunkt] {
         var p: [HaltenPunkt] = []
+        if m.geloescht { return [.init(titel: "Löschen", symbol: "trash", rot: true, sofort: true) { aktion(.verbergen) }] }
         let normal = m.system == nil
         if kannSchreiben && normal { p.append(.init(titel: "Antworten", symbol: "arrowshape.turn.up.left") { aktion(.antworten) }) }
         if !m.text.isEmpty { p.append(.init(titel: "Kopieren", symbol: "doc.on.doc") { UIPasteboard.general.string = m.text }) }
@@ -223,7 +232,8 @@ struct HaltenPunkt: Identifiable {
         if eigen && normal { p.append(.init(titel: "Info", symbol: "info.circle") { aktion(.info) }) }
         // Reihenfolge wie chMsgMenu: Melden vor „Für dich löschen“ (Löschen ganz unten)
         if !eigen && normal { p.append(.init(titel: "Melden", symbol: "flag", rot: true) { aktion(.melden) }) }
-        if normal { p.append(.init(titel: "Für dich löschen", symbol: "trash", rot: true) { aktion(.verbergen) }) }
+        // „Löschen“ wie WhatsApp/Web (19.12.2026): startet die Auswahl, die Rückfrage kommt über den Papierkorb
+        if normal { p.append(.init(titel: "Löschen", symbol: "trash", rot: true, sofort: true) { aktion(.verbergen) }) }
         return p
     }
 }

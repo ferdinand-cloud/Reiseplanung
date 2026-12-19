@@ -71,6 +71,10 @@ public enum ChatEinstellen {
         loeschen ? ["clr": at, "del": at, "pin": nil] : ["clr": at]
     }
     public static func verbergen(_ nachricht: String) -> [String: Any?] { ["hide": [nachricht: true]] }
+    /// mehrere auf einmal (Auswahl zum Löschen, 19.12.2026)
+    public static func verbergen(_ nachrichten: [String]) -> [String: Any?] {
+        ["hide": Dictionary(nachrichten.map { ($0, true) }, uniquingKeysWith: { a, _ in a })]
+    }
     /// Stern an einer Nachricht (`star.{id}`); `false` = Eintrag entfernen (die App schreibt dafür FieldValue.delete)
     public static func markieren(_ nachricht: String, _ an: Bool) -> [String: Any?] { ["star": [nachricht: an]] }
     /// Fixierte Chats umsortieren (chFdSave): die vorhandenen Zeitstempel in neuer Reihenfolge verteilen,
