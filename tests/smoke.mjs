@@ -1598,6 +1598,8 @@ await test("Tag wählen: „Alle Tage anzeigen“ zeigt die gesamte Reise auf de
   await click("#k2h [data-act=daypop]");
   ok(await visible("#catPop .dayall"), "Knopf „Alle Tage anzeigen“ fehlt");
   ok(await rp(`$("catPop").querySelector(".dp-b button").classList.contains("dayall")`), "„Alle Tage“ steht nicht oben");
+  // Ferdinand 19.12.2026 (Wahl B): „Alle Tage“ trägt das Linien-Symbol aus vier Tageskreisen statt des Farbkreises
+  ok(await rp(`(function(){ var k = $("catPop").querySelector(".dayall .dp-rb"); return k.querySelectorAll("svg circle").length===4 && !k.querySelector(".ab") && getComputedStyle(k.querySelector("svg circle")).fill==="none"; })()`), "„Alle Tage“ zeigt nicht die vier Tageskreise als Linien-Symbol");
   await shot("alle-tage-pop");
   await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {})))); await click("#catPop .dayall"); // Pop-up erst fertig einblenden lassen
   ok(await rp(`allOn()`), "Gesamtansicht nicht aktiv");
