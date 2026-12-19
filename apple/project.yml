@@ -108,6 +108,13 @@ schemes:
     build:
       targets:
         Yovamo: all
+    # Start aus Xcode ohne Debugger (Ferdinand 19.12.2026): Unter dem Xcode-26-Debugger lädt iOS Bibliotheken stark verlangsamt
+    # (Apple-Forum 800067/806173), das erste Tippen in ein Textfeld hing dadurch sekundenlang (Tastatur-Bausteine werden beim
+    # ersten Fokus nachgeladen). Vom Home-Bildschirm gestartet trat es nicht auf. Zum Fehlersuchen mit Haltepunkten: in Xcode
+    # Product › Scheme › Edit Scheme › Run › „Debug executable“ einschalten (gilt bis zum nächsten `xcodegen generate`).
+    run:
+      config: Debug
+      debugEnabled: false
     test:
       targets:
         - YovamoTests

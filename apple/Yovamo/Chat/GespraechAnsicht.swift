@@ -186,6 +186,10 @@ struct GespraechAnsicht: View {
         }, ende: { _ in
             withAnimation(.spring(duration: 0.35, bounce: 0.15)) { zeitZug = 0 }
         }))
+        // Tipp in den Verlauf schließt die Tastatur wie bei WhatsApp (Ferdinand 19.12.2026). Gleichzeitig mit den Gesten der
+        // Blasen (Foto öffnen, Halten …), die weiter wirken. `fokus` wird hier nur gesetzt, nie im body gelesen: sonst baute
+        // jeder Fokuswechsel den ganzen Chat neu auf – genau beim ersten Tippen (Fehlerprotokoll 19.12.2026)
+        .simultaneousGesture(TapGesture().onEnded { fokus = false })
         .scrollPosition($position)
         .onScrollGeometryChange(for: CGFloat.self) { geo in
             // kurzer Verlauf (passt ganz ins Bild): kein Abstand nach unten
