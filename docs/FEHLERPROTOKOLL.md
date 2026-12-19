@@ -1613,3 +1613,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: übernommen aus dem Web: Karte 52 pt über dem Finger (KVLIFT, für das Hineinziehen von der Karte gedacht, damit der Finger den Ort nicht verdeckt) und zusätzlich 46 pt Lücke ab der Einfügestelle – samt der Etappe davor –, während der eigene Platz blass stehen blieb.
 - Lösung (iphone/tagesleiste): Beim Anheben den Abstand Finger → Zeilenoberkante merken; die Karte liegt Mitte auf Zeilenmitte und folgt dem Finger. Der eigene Platz (Zeile + Etappe davor) wird leer, die anderen rücken um genau dessen Höhe hoch bzw. runter wie in iOS-Listen. Lücke nach Kartenmitte (Kern `TagesleisteZiehen.luecke`), beim Anheben = eigene Stelle, nichts bewegt sich.
 - Test: `KarteAblaufTests.testTagesleisteScrollenUndVerschieben` (Halten ohne Bewegung ändert nichts, Ziehen über die Mitte des ersten Stopps).
+
+## 19.12.2026 – Tagesleiste: angehobener Stopp zeigt „wird Stopp 8“, obwohl er noch Stopp 7 ist (Web und iPhone)
+- Symptom (Ferdinand, IMG_3540): Grand Central Market (Stopp 7) angehoben → Kreis und Text „8 / wird Stopp 8“, ohne Verschieben.
+- Ursache: Die künftige Nummer war „Lücke + 1“, die Lücke zählt alle Einträge davor – auch den Platzhalter „Mittagessen“, der in der Leiste keine Nummer trägt (Web `kvDropHint` nt = g + 1, iPhone `(luecke ?? 0) + 1`).
+- Lösung: Nummer wie die Zeilen zählen (Platzhalter und Unterkünfte nicht): Web `kvNoAt` (v1166), iPhone Kern `TagesleisteZiehen.nummer` (iphone/tagesleiste). Wird ein Platzhalter gezogen, zeigt die Karte keine Nummer („Umsortieren“).
+- Test: „Tagesleiste: künftige Stopp-Nummer beim Anheben zählt Platzhalter nicht mit …“ (Web), Kern `nummerZaehltPlatzhalterNicht`.
