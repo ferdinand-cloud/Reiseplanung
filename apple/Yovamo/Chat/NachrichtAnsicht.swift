@@ -154,7 +154,7 @@ struct NachrichtZeile: View, Equatable {
                                 in: BlasenForm(eigen: eigen, zipfel: ende))
             } else if !eine && m.sprache == nil {
                 // Karte ohne Text: Uhrzeit klein darunter (WhatsApp zeigt sie in der Karte)
-                Text(zeit).font(.caption2.monospacedDigit()).foregroundStyle(Farbe.leise).padding(.horizontal, 6)
+                FixiertMarke.zeit(zeit, fixiert: fixiert).font(.caption2.monospacedDigit()).foregroundStyle(Farbe.leise).padding(.horizontal, 6)
             }
             if !m.reaktionen.isEmpty {
                 // Antippen (chrxtap): wer hat reagiert, eigene entfernen, selbst reagieren
@@ -207,6 +207,9 @@ struct NachrichtZeile: View, Equatable {
         .simultaneousGesture(LongPressGesture(minimumDuration: 0.35).onEnded { _ in halten?(m, rahmenSpeicher.rahmen) })
         .accessibilityAction(named: "Reagieren und mehr") { halten?(m, rahmenSpeicher.rahmen) }
         .accessibilityElement(children: .combine)
+        // fixierte Nachricht: Stecknadel vor der Uhrzeit (ChatFixiertMarke.swift); VoiceOver/Tests lesen „Fixiert“ als Wert
+        .accessibilityValue(fixiert ? "Fixiert" : "")
+        .environment(\.nachrichtFixiert, fixiert)
     }
 }
 
@@ -895,6 +898,7 @@ struct SprachBlase: View {
     var personen: ChatPersonen?
     var mitHintergrund = true
     @Environment(\.chatAussehen) private var aussehen
+    @Environment(\.nachrichtFixiert) private var fixiertMarke
     private var spieler: SprachSpieler { .shared }
 
     var body: some View {
@@ -949,7 +953,7 @@ struct SprachBlase: View {
                         Text(dauer(aktiv && spieler.zeit > 0 ? spieler.zeit : vo.dauer)).monospacedDigit()
                     }
                     Spacer(minLength: 8)
-                    if !zeit.isEmpty { Text(zeit).monospacedDigit() }
+                    if !zeit.isEmpty { FixiertMarke.zeit(zeit, fixiert: fixiertMarke).monospacedDigit() }
                 }
                 .font(.caption2)
                 .foregroundStyle(farbe.opacity(0.75))

@@ -560,6 +560,31 @@ final class ChatAblaufTests: XCTestCase {
         }
     }
 
+    /// Fixierte Nachricht (Ferdinand 19.12.2026): Tipp auf „Fixiert“ oben wirkt sofort, auch während der Verlauf nach einem
+    /// schnellen Wischen noch ausrollt (vorher erst, wenn er stand: SwiftUI verwirft scrollTo beim Rollen), und die Nachricht
+    /// trägt im Verlauf die Stecknadel (Wert „Fixiert“)
+    @MainActor func testFixierteNachrichtSofortAuchBeimRollen() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-fixiert"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Chat mit fixierter Nachricht öffnet nicht")
+        sleep(1)
+        let leiste = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Fixiert'")).firstMatch
+        XCTAssertTrue(leiste.waitForExistence(timeout: 3), "Leiste „Fixiert“ fehlt oben")
+        // derselbe Text steht auch oben in der Leiste „Fixiert“: die Nachricht im Verlauf über den Wert „Fixiert“ treffen
+        let ziel = app.staticTexts.matching(NSPredicate(format: "label == %@ AND value == %@",
+                                                        "Ludwig 28: Tipp Nummer 28 für New York", "Fixiert")).firstMatch
+        XCTAssertTrue(ziel.waitForExistence(timeout: 3), "fixierte Nachricht fehlt im Verlauf oder ist nicht markiert (Wert „Fixiert“)")
+        // schnell nach oben wischen und sofort, solange der Verlauf noch rollt, auf „Fixiert“ tippen
+        app.swipeDown(velocity: .fast)
+        leiste.tap()
+        sleep(2)
+        bild("fixiert-3-aus-dem-rollen")
+        XCTAssertTrue(ziel.exists && ziel.isHittable, "Tipp auf „Fixiert“ aus dem Rollen springt nicht zur Nachricht")
+        let mitte = app.frame.midY
+        XCTAssertEqual(ziel.frame.midY, mitte, accuracy: app.frame.height * 0.25, "fixierte Nachricht steht nicht mittig")
+    }
+
     /// Hochscrollen bis an den Anfang lädt ältere Nachrichten: was man gerade liest, bleibt stehen (kein Sprung)
     @MainActor func testAeltereLadenOhneSprung() {
         starten()

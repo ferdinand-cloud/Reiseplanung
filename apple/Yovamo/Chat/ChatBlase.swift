@@ -100,8 +100,9 @@ struct ZitatKasten: View {
 /// Uhrzeit auf einem Foto (unten rechts, weiß auf dunkler Kapsel – WhatsApp)
 struct BildZeit: View {
     let zeit: String
+    @Environment(\.nachrichtFixiert) private var fixiert
     var body: some View {
-        Text(zeit)
+        FixiertMarke.zeit(zeit, fixiert: fixiert)
             .font(.caption2.weight(.medium).monospacedDigit())
             .foregroundStyle(.white)
             .padding(.horizontal, 6)
@@ -118,17 +119,19 @@ struct BlasenText: View {
     let zeit: String
     let farbe: Color
     let gross: Bool
+    /// fixierte Nachricht: Stecknadel vor der Uhrzeit (ChatFixiertMarke.swift)
+    @Environment(\.nachrichtFixiert) private var fixiert
 
     var body: some View {
         // unsichtbarer Platzhalter am Textende hält Platz für die Uhrzeit frei
-        (Text(text) + Text("\u{2002}\u{2002}" + zeit).font(.caption2.monospacedDigit()).foregroundStyle(Color.clear))
+        (Text(text) + (Text("\u{2002}\u{2002}") + FixiertMarke.zeit(zeit, fixiert: fixiert)).font(.caption2.monospacedDigit()).foregroundStyle(Color.clear))
             .font(.system(size: gross ? 19 : 16))
             .foregroundStyle(farbe)
             // Vorlesen/Tests: nur der Text (Uhrzeit liest VoiceOver über die Nachrichteninfo)
             .accessibilityLabel(text)
             .overlay(alignment: .bottomTrailing) {
                 if !zeit.isEmpty {
-                    Text(zeit)
+                    FixiertMarke.zeit(zeit, fixiert: fixiert)
                         .font(.caption2.monospacedDigit())
                         .foregroundStyle(farbe.opacity(0.7))
                         .offset(y: 3)
