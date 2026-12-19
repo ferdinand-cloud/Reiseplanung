@@ -12605,6 +12605,36 @@ await test("Chat-Fotoansicht wie WhatsApp (18.12.2026): alle Chat-Fotos, Leisten
   ok(await rp(`$("chPhView").hidden && !document.querySelector('#chMsgs .ch-msg[data-mid="m1"]')`), "Löschen in der Fotoansicht blendet nicht aus oder Ansicht bleibt offen");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
+await test("Chat-Fotoansicht: nach dem Weiterblättern und Schließen steht der Chat beim zuletzt gezeigten Foto (Ferdinand 19.12.2026, wie WhatsApp)", async () => {
+  await seed();
+  const TH = "data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==";
+  await rp(`var n = Date.now(); window.__M = [{id:"m1", from:"u1", t:"", at:n-900000, al:[{id:"f1", th:"${TH}", w:10, h:10}]}];
+    for(var i = 0; i < 30; i++) __M.push({id:"t"+i, from:i%2 ? "u1" : "u_me", t:"Nachricht Nummer "+i+" mit etwas mehr Text, damit der Verlauf scrollt", at:n-800000+i*1000});
+    __M.push({id:"m9", from:"u_me", t:"", at:n-100000, al:[{id:"f9", th:"${TH}", w:10, h:10}]});
+    ["f1", "f9"].forEach(function(f){ CHALF["ca:u1_u_me:"+f] = "${TH}"; }); ${CHMOCK} openChPage("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`chOpen==="u1_u_me" && document.querySelectorAll("#chMsgs .ch-msg").length===32`), null, {timeout:4000});
+  const sicht = id => rp(`var b = $("chMsgs").getBoundingClientRect(), r = document.querySelector('#chMsgs .ch-msg[data-mid="${id}"]').getBoundingClientRect(); r.bottom > b.top + 40 && r.top < b.bottom - 40`);
+  await rp(`$("chMsgs").scrollTop = 0; true`); await page.waitForTimeout(200);
+  ok(await sicht("m1") && !(await sicht("m9")), "Ausgangslage: oberstes Foto nicht sichtbar oder unteres schon sichtbar");
+  await page.tap('#chMsgs .ch-msg[data-mid="m1"] .ch-alc'); await page.waitForTimeout(350);
+  await page.tap("#chPhView .chfv-th >> nth=1"); await page.waitForTimeout(200);
+  ok(await rp(`chFvCur().m.id==="m9"`), "Vorschauleiste wechselt nicht zum zweiten Foto");
+  await page.tap("#chPhView [data-fv=zu]"); await page.waitForTimeout(250);
+  ok(await rp(`$("chPhView").hidden`) && await sicht("m9"), "Nach ‹ steht der Chat nicht beim zuletzt gezeigten Foto");
+  // nach unten ziehen schließt genauso; ohne Weiterblättern bleibt der Verlauf stehen
+  await rp(`$("chMsgs").scrollTop = 0; true`); await page.waitForTimeout(150);
+  const top0 = await rp(`$("chMsgs").scrollTop`);
+  await page.tap('#chMsgs .ch-msg[data-mid="m1"] .ch-alc'); await page.waitForTimeout(350);
+  await page.tap("#chPhView [data-fv=zu]"); await page.waitForTimeout(250);
+  ok(await rp(`$("chMsgs").scrollTop`)===top0, "Ohne Weiterblättern springt der Verlauf");
+  await page.tap('#chMsgs .ch-msg[data-mid="m1"] .ch-alc'); await page.waitForTimeout(350);
+  await page.tap("#chPhView .chfv-th >> nth=1"); await page.waitForTimeout(200);
+  await page.evaluate(async () => { const el = document.querySelector("#chPhView"), t = (type, y) => el.dispatchEvent(new TouchEvent(type, {bubbles:true, touches:type==="touchend" ? [] : [new Touch({identifier:1, target:el, clientX:195, clientY:y})], changedTouches:[new Touch({identifier:1, target:el, clientX:195, clientY:y})]}));
+    t("touchstart", 300); for(let y = 310; y <= 620; y += 30){ t("touchmove", y); await new Promise(r => setTimeout(r, 16)); } t("touchend", 620); });
+  await page.waitForFunction(() => window.__rp(`$("chPhView").hidden`), null, {timeout:3000}).catch(() => {});
+  ok(await rp(`$("chPhView").hidden`) && await sicht("m9"), "Nach unten ziehen: Chat steht nicht beim zuletzt gezeigten Foto");
+  await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
+});
 await test("Chat: Abstimmung – Plus-Menü, Frage und nummerierte Antworten getrennt (Orte erkannt), abstimmen, Ergebnis, Einplanen nur von Hand, beenden", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK} openChPage("u1_u_me"); true`);
