@@ -185,6 +185,11 @@ struct GespraechAnsicht: View {
             if geo.contentSize.height <= sichtbar { return 0 }
             return geo.contentSize.height + geo.contentInsets.bottom - geo.containerSize.height - geo.contentOffset.y
         } action: { _, rest in untenAbstand(rest) }
+        // aktuelle Stelle merken (ohne Neuzeichnen): „Nach unten“ hält damit einen rollenden Verlauf an Ort und Stelle an
+        // (echt = wirklicher Rest bis zum Ende, ganz unten 0; oben = oberer Rand, den scrollTo(y:) nicht mitrechnet)
+        .onScrollGeometryChange(for: [CGFloat].self) {
+            [$0.contentOffset.y, $0.contentSize.height - $0.containerSize.height - $0.contentInsets.top - $0.contentOffset.y, $0.contentInsets.top]
+        } action: { _, w in untenRest.y = w[0]; untenRest.echt = w[1]; untenRest.oben = w[2] }
         .onScrollPhaseChange { _, p in
             rollPhase.wert = p
             // Finger fasst den Verlauf an: laufendes „Nach unten“ sofort abbrechen – auch bei kurzem Wischen zwischen zwei
@@ -505,35 +510,29 @@ struct GespraechAnsicht: View {
         eingabe(c)
     }
 
-    /// Ans Ende: erst zur letzten Nachricht (LazyVStack kennt sie sicher), dann ganz ans Ende (wartende Fotos darunter).
-    /// Auch während der Verlauf noch rollt (Ferdinand 19.12.2026: „geht nur wenn der Chat still ist“): ein einzelnes scrollTo –
-    /// animiert wie unbewegt – verliert gegen den laufenden Schwung (Sammelläufe 19.12.: Tipp direkt nach schnellem Wischen
-    /// blieb ohne Wirkung). Darum in kurzen Schritten wiederholen, bis der Verlauf wirklich am Ende steht: solange er rollt,
-    /// ohne Animation ans Ende setzen; steht er, einmal weich hin. Fasst der Finger wieder an, sofort aufhören
-    /// (Abbruch in onScrollPhaseChange, die Prüfungen hier fangen nur den Fall „liegt gerade an“).
+    /// Ans Ende, schnell und weich (Ferdinand 19.12.2026 abends: „springt, statt schnell zu scrollen, und ist unten 5 s unruhig“).
+    /// Die App führt die Bewegung selbst, Bild für Bild und ohne SwiftUI-Animation (am Mac im Simulator ausgemessen, 19.12.2026:
+    /// 6 von 6 Mal weich in etwa 0,4 s und danach ruhig, im Stand wie aus dem Rollen). Ein animiertes `scrollTo(edge: .bottom)`
+    /// sprang dagegen in einem Bild ans Ende (alte Zeilen lagen kurz über den neuen), aus dem Rollen immer; mehrere davon
+    /// hintereinander zuckten. Jedes Bild setzt die Stelle neu – das überstimmt auch den laufenden Schwung.
+    /// `scrollTo(y:)` rechnet ohne den oberen Rand, darum „+ oben“. Auslaufen kubisch (schnell los, weich ankommen).
+    /// Fasst der Finger den Verlauf an, bricht onScrollPhaseChange die Aufgabe ab.
     private func ganzNachUnten() {
         untenAufgabe?.cancel()
         untenAufgabe = Task { @MainActor in
-            for _ in 0..<14 {
-                if rollPhase.wert == .interacting { return }
-                if rollPhase.wert == .idle {
-                    if let l = g.nachrichten.last {
-                        withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: l.id, anchor: .bottom) }
-                        try? await Task.sleep(for: .milliseconds(380))
-                        if Task.isCancelled || rollPhase.wert == .interacting { return }
-                    }
-                    withAnimation(.smooth(duration: 0.2)) { position.scrollTo(edge: .bottom) }
-                    try? await Task.sleep(for: .milliseconds(260))
-                } else {
-                    var t = Transaction()
-                    t.disablesAnimations = true
-                    withTransaction(t) { position.scrollTo(edge: .bottom) }
-                    try? await Task.sleep(for: .milliseconds(120))
-                }
+            if rollPhase.wert == .tracking || rollPhase.wert == .interacting { return }
+            var ohne = Transaction()
+            ohne.disablesAnimations = true
+            let start = ContinuousClock.now, dauer = 0.4, weg = untenRest.echt
+            while true {
+                let p = min(1, (ContinuousClock.now - start) / .seconds(1) / dauer)
+                let offen = weg * pow(1 - p, 3)
+                withTransaction(ohne) { position.scrollTo(y: untenRest.y + untenRest.oben + untenRest.echt - offen) }
+                if p >= 1 { break }
+                try? await Task.sleep(for: .milliseconds(8))
                 if Task.isCancelled { return }
-                // angekommen: Verlauf steht und es fehlt nichts mehr bis zum Ende
-                if rollPhase.wert == .idle && untenRest.wert <= 2 { return }
             }
+            withTransaction(ohne) { position.scrollTo(edge: .bottom) }
         }
     }
 
@@ -1366,6 +1365,6 @@ final class ZeilenSpeicher {
 }
 
 /// Merker für den Abstand nach unten (ändert sich je Scrollschritt, soll die Ansicht nicht neu zeichnen)
-final class UntenRest { var wert: CGFloat = 0 }
+final class UntenRest { var wert: CGFloat = 0; var y: CGFloat = 0; var echt: CGFloat = 0; var oben: CGFloat = 0 }
 /// Merker für die Scroll-Phase (ohne Neuzeichnen)
 final class RollPhase { var wert: ScrollPhase = .idle }
