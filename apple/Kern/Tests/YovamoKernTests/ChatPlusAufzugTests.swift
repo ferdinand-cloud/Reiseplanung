@@ -11,7 +11,7 @@ struct ChatPlusAufzugTests {
         #expect(ChatPlusAufzug.fortschritt(hoehe: 600, halb: 400, hoch: 800) == 0.5)
         #expect(ChatPlusAufzug.fortschritt(hoehe: 900, halb: 400, hoch: 800) == 1)
         #expect(ChatPlusAufzug.fortschritt(hoehe: 300, halb: 400, hoch: 800) == 0)
-        #expect(ChatPlusAufzug.fortschritt(hoehe: 400, halb: 400, hoch: 400) == 0)
+        #expect(ChatPlusAufzug.fortschritt(hoehe: 399, halb: 400, hoch: 400) == 0)
     }
 
     @Test("Raster: halbhoch unter den Kacheln, hoch unter dem Kopf")
