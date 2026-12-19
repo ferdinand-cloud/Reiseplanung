@@ -28,6 +28,13 @@ func chatVorschau(_ name: String) -> AnyView? {
         GespraechModell.vorschau["u1_u_me"] = GespraechModell.vorschau["u1_u_me"]?.filter { ["m6", "m6f", "m6r", "m6g"].contains($0.id) }
         ChatModell.shared.geladen = GespraechModell.vorschau
         return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) })
+    case "chat-plus":
+        // Oberflächentest „Fotos hochwischen wie WhatsApp“ (19.12.2026): kurzer Chat, Plus mit Beispiel-Raster
+        // (60 farbige Fotos ohne Fotozugriff und ohne Rückfrage von iOS)
+        ChatPlusVorschau.beispiel = true
+        GespraechModell.vorschau["u1_u_me"] = GespraechModell.vorschau["u1_u_me"]?.filter { ["m6", "m6f", "m6r", "m6g"].contains($0.id) }
+        ChatModell.shared.geladen = GespraechModell.vorschau
+        return AnyView(NavigationStack { GespraechAnsicht(cid: "u1_u_me", modell: m, reisen: []) })
     case "chat-fixiert":
         // Oberflächentest „Fixierte Nachricht“ (19.12.2026): Ludwig mit fixierter Nachricht „Ludwig 28“, Chat direkt offen
         let chats = m.chats.map { c -> Chat in

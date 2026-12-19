@@ -5,8 +5,11 @@ import FirebaseFirestore
 import YovamoKern
 
 // Plus im Chat wie die Web-App (08j-chat-plus.js `cxOpen`): Bereich von unten mit acht runden Kacheln
-// Fotos · Kamera · Ort teilen · Live-Standort · Abstimmung · Reise teilen · Kontakt · Dokument.
+// Fotos · Kamera · Ort teilen · Live-Standort · Abstimmung · Reise teilen · Kontakt · Dokument, darunter das Fotoraster.
 // Ort/Reise/Kontakt öffnen eine zweite Seite im selben Bereich (von rechts), der Rest schließt den Bereich und startet das Passende.
+// Fotos hochwischen wie WhatsApp (Ferdinand 19.12.2026): Wischen im Raster zieht den Bereich hoch, das Raster steigt
+// schneller als die Oberkante und legt sich über die Kacheln, in der Restlücke blendet der Kopf × · Fotos|Alben · HD ein
+// (`PlusAufzug`, Kern `ChatPlusAufzug`). Die Kachel „Fotos“ zieht den Bereich hoch auf das Raster.
 
 nonisolated enum PlusWahl: Sendable { case fotos, kamera, abstimmung, dokument }
 
@@ -32,10 +35,32 @@ enum ChatFotoNachricht {
     }
 }
 
+/// Reiter im Kopf der hohen Stufe (WhatsApp: Fotos | Alben)
+enum PlusReiter: Hashable { case fotos, alben }
+
+/// Gewähltes Album im Reiter „Alben“: ein Album der Mediathek oder die eigenen Reisefotos (Jovamo)
+enum PlusAlbum: Hashable {
+    case mediathek(id: String, name: String)
+    case reisefotos
+}
+
+/// Beispiel-Raster für Vorschau und Oberflächentests (ohne Fotozugriff, ohne Rückfrage von iOS)
+enum ChatPlusVorschau {
+    static var beispiel = false
+    /// Nummer eines Beispiel-Fotos („beispiel-7“ → 7), sonst nil
+    static func beispielNummer(_ kennung: String) -> Int? {
+        guard beispiel, kennung.hasPrefix("beispiel-") else { return nil }
+        return Int(kennung.dropFirst(9))
+    }
+}
+
 struct ChatPlusBereich: View {
     let modell: ChatModell
     let reisen: [ReiseKopf]
     let chatMitglieder: [String]
+    /// HD wie im Entwurf über dem Feld (Kopf der hohen Stufe, wie WhatsApp)
+    var hd = false
+    var hdUmschalten: () -> Void = {}
     /// Bereich schließt, danach startet die Wahl (Auswahl, Kamera, Abstimmung, Datei)
     let waehlen: (PlusWahl) -> Void
     /// fertige Nachricht senden: Nachricht, letzte Zeile, Ort-Zeile der Übersicht
@@ -44,17 +69,17 @@ struct ChatPlusBereich: View {
     /// Quelle, Bildunterschrift (leer = Text im Feld), bearbeiten (Stift) statt gleich senden
     var mediathek: (MediathekQuelle, String, Bool) -> Void = { _, _, _ in }
     @Environment(\.dismiss) private var schliessen
-    @State private var quelle = 0
+    @State private var reiter: PlusReiter = .fotos
+    @State private var album: PlusAlbum?
     @State private var auswahl: [PhotosPickerItem] = []
     /// gewählte Fotos im eigenen Raster (Kennungen der Mediathek, in Reihenfolge)
     @State private var gewaehlt: [String] = []
     @State private var unterschrift = ""
     @State private var zugriff = MediathekZugriff.stand
     /// eigenes Raster, sobald die App die Mediathek lesen darf (auch „Eingeschränkt“)
-    private var mitRaster: Bool { zugriff == .authorized || zugriff == .limited }
+    private var mitRaster: Bool { ChatPlusVorschau.beispiel || zugriff == .authorized || zugriff == .limited }
     private var anzahl: Int { mitRaster ? gewaehlt.count : auswahl.count }
-    /// Höhe des Bereichs: Hochwischen im Inhalt zieht ihn auf volle Höhe (die Mediathek von Apple läuft in einem eigenen
-    /// Prozess und gibt das Wischen nicht an den Bereich weiter – Ferdinand 17.12.2026 „kann nicht nach oben swipen“)
+    /// Höhe des Bereichs (halbhoch: Kacheln + Raster; hoch: Raster über den Kacheln, Kopf × · Fotos|Alben · HD)
     @State private var hoehe: PresentationDetent = .medium
 
     private var kamera: Bool {
@@ -63,85 +88,25 @@ struct ChatPlusBereich: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 18) {
-                    kachel("photo", "Fotos") { fertig(.fotos) }
-                    kachel("camera", "Kamera", aus: !kamera) { fertig(.kamera) }
-                    NavigationLink { OrtTeilenListe(reisen: reisen, ich: modell.ich, senden: gesendet) } label: { kachelBild("mappin.and.ellipse", "Ort teilen") }
-                        .buttonStyle(.plain)
-                    kachel("dot.radiowaves.left.and.right", "Live-Standort", aus: true, bald: true) {}
-                    kachel("chart.bar", "Abstimmung") { fertig(.abstimmung) }
-                    NavigationLink {
-                        ReiseTeilenListe(reisen: reisen, ich: modell.ich, chatMitglieder: chatMitglieder, name: { modell.name($0) }) { m, l in gesendet(m, l, l) }
-                    } label: { kachelBild("suitcase", "Reise teilen") }
-                        .buttonStyle(.plain)
-                    NavigationLink { KontaktTeilenListe(modell: modell, senden: gesendet) } label: { kachelBild("person.crop.circle", "Kontakt") }
-                        .buttonStyle(.plain)
-                    kachel("doc", "Dokument") { fertig(.dokument) }
-                }
-                .padding(.horizontal, 12)
-                .padding(.top, 24)
-
-                // Umschalter wie iMessage: Mediathek des iPhones (Mehrfachauswahl, unten „Senden“) oder Reisefotos (cxPhotosHTML)
-                Picker("Quelle", selection: $quelle) {
-                    Text("Mediathek").tag(0)
-                    Text("Reisefotos").tag(1)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 12)
-                .padding(.top, 18)
-
-                if quelle == 0 && mitRaster {
-                    MediathekRaster(gewaehlt: $gewaehlt)
-                        .padding(.top, 8)
-                } else if quelle == 0 && zugriff == .notDetermined && MediathekZugriff.moeglich {
-                    ProgressView().padding(24)
-                } else if quelle == 0 {
-                    // ohne Fotozugriff: Auswahl von Apple (braucht keinen Zugriff)
-                    PhotosPicker(selection: $auswahl, maxSelectionCount: ChatSenden.albumMax, selectionBehavior: .ordered,
-                                 matching: .images, photoLibrary: .shared()) {
-                        Text("Fotos wählen")
-                    }
-                    .photosPickerStyle(.inline)
-                    .photosPickerDisabledCapabilities([.selectionActions, .search, .collectionNavigation, .stagingArea])
-                    .photosPickerAccessoryVisibility(.hidden, edges: .all)
-                    .frame(height: hoehe == .large ? 620 : 440)
-                    .padding(.top, 8)
-                } else if !fotos.isEmpty {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
-                        ForEach(fotos, id: \.foto) { f in
-                            Button { fotoSenden(f.reise, f.foto) } label: {
-                                Color.clear
-                                    .aspectRatio(1, contentMode: .fit)
-                                    .overlay { FotoFlaeche(quelle: .reise(reise: f.reise, foto: f.foto), kante: 140) }
-                                    .clipped()
-                                    .overlay { if fotoLaeuft == f.foto { ProgressView().tint(.white) } }
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(fotoLaeuft != nil)
-                            .accessibilityLabel("Foto schicken")
-                        }
-                    }
-                    .padding(.top, 8)
-                } else {
-                    Text("Noch keine Fotos in deinen Reisen. Neue Fotos nimmst du mit der Kamera auf.")
-                        .font(.footnote).foregroundStyle(Farbe.leise)
-                        .multilineTextAlignment(.center)
-                        .padding(24)
-                }
-            }
-            .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, y in
-                if y > 12, hoehe != .large { withAnimation(.snappy) { hoehe = .large } }
+            // Fotos hochwischen wie WhatsApp (Ferdinand 19.12.2026, IMG_3546/3547): das Raster steigt im wachsenden Bereich
+            // schneller als dessen Oberkante, legt sich über die Kacheln, in der Restlücke blendet der Kopf ein
+            PlusAufzug(stufe: hoehe) {
+                kacheln
+            } raster: {
+                rasterFlaeche
+            } kopf: {
+                kopf
             }
             .toolbar(.hidden, for: .navigationBar)
             // Fotozugriff beim ersten Öffnen des Plus-Bereichs (MediathekZugriff, 17.12.2026), danach Raster oder Auswahl
             .task {
+                guard !ChatPlusVorschau.beispiel else { return }
                 await MediathekZugriff.beiBedarfFragen()
                 zugriff = MediathekZugriff.stand
             }
             // Untere Zeile wie WhatsApp (19.12.2026): Bearbeiten · Bildunterschrift · Senden mit Anzahl
             .safeAreaInset(edge: .bottom) {
-                if quelle == 0 && anzahl > 0 {
+                if anzahl > 0 && album != .reisefotos {
                     MediathekSendeLeiste(anzahl: anzahl, unterschrift: $unterschrift,
                                          bearbeiten: { weiter(bearbeiten: true) },
                                          senden: { weiter(bearbeiten: false) })
@@ -157,6 +122,141 @@ struct ChatPlusBereich: View {
         }
     }
 
+    // MARK: Teile
+
+    /// Erste Stufe oben: acht runde Kacheln (wie Web `cxOpen`)
+    private var kacheln: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 18) {
+            kachel("photo", "Fotos") { fotosOeffnen() }
+            kachel("camera", "Kamera", aus: !kamera) { fertig(.kamera) }
+            NavigationLink { OrtTeilenListe(reisen: reisen, ich: modell.ich, senden: gesendet) } label: { kachelBild("mappin.and.ellipse", "Ort teilen") }
+                .buttonStyle(.plain)
+            kachel("dot.radiowaves.left.and.right", "Live-Standort", aus: true, bald: true) {}
+            kachel("chart.bar", "Abstimmung") { fertig(.abstimmung) }
+            NavigationLink {
+                ReiseTeilenListe(reisen: reisen, ich: modell.ich, chatMitglieder: chatMitglieder, name: { modell.name($0) }) { m, l in gesendet(m, l, l) }
+            } label: { kachelBild("suitcase", "Reise teilen") }
+                .buttonStyle(.plain)
+            NavigationLink { KontaktTeilenListe(modell: modell, senden: gesendet) } label: { kachelBild("person.crop.circle", "Kontakt") }
+                .buttonStyle(.plain)
+            kachel("doc", "Dokument") { fertig(.dokument) }
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 24)
+        .padding(.bottom, 14)
+    }
+
+    /// Kopf der hohen Stufe wie WhatsApp: × links · Fotos | Alben · HD rechts
+    private var kopf: some View {
+        HStack(spacing: 0) {
+            Button(role: .close) { schliessen() } label: {
+                Image(systemName: "xmark").fein(17).foregroundStyle(Farbe.text)
+                    .frame(width: 44, height: 44)
+                    .glassEffect(.regular.interactive(), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Schließen")
+            .accessibilityIdentifier("chat-plus-schliessen")
+            Spacer(minLength: 12)
+            Picker("Ansicht", selection: Binding(get: { reiter }, set: { r in reiter = r; album = nil })) {
+                Text("Fotos").tag(PlusReiter.fotos)
+                Text("Alben").tag(PlusReiter.alben)
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 180)
+            .accessibilityIdentifier("chat-plus-reiter")
+            Spacer(minLength: 12)
+            // HD wie beim Entwurf über dem Feld (2048 statt 1600 px), gilt bis zum Senden
+            Button { hdUmschalten() } label: {
+                Text("HD").font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(hd ? Farbe.aufAkzent : Farbe.text)
+                    .frame(width: 44, height: 44)
+                    .akzentWahl(hd, sonst: .clear, in: Circle())
+                    .glassEffect(.regular.interactive(), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .sensoryFeedback(.selection, trigger: hd)
+            .accessibilityLabel(hd ? "HD an" : "HD aus")
+            .accessibilityIdentifier("chat-plus-hd")
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 14)
+    }
+
+    /// Fotoraster unter den Kacheln (halbhoch) bzw. unter dem Kopf (hoch)
+    @ViewBuilder private var rasterFlaeche: some View {
+        if reiter == .fotos && !mitRaster && !(zugriff == .notDetermined && MediathekZugriff.moeglich) {
+            // ohne Fotozugriff: Auswahl von Apple (braucht keinen Zugriff), scrollt selbst
+            PhotosPicker(selection: $auswahl, maxSelectionCount: ChatSenden.albumMax, selectionBehavior: .ordered,
+                         matching: .images, photoLibrary: .shared()) {
+                Text("Fotos wählen")
+            }
+            .photosPickerStyle(.inline)
+            .photosPickerDisabledCapabilities([.selectionActions, .search, .collectionNavigation, .stagingArea])
+            .photosPickerAccessoryVisibility(.hidden, edges: .all)
+        } else {
+            ScrollView {
+                switch (reiter, album) {
+                case (.fotos, _):
+                    if mitRaster { MediathekRaster(gewaehlt: $gewaehlt) } else { ProgressView().padding(24) }
+                case (.alben, nil):
+                    MediathekAlben(reiseTitelbild: fotos.first) { a in withAnimation(Bewegung.ruhig) { album = a } }
+                case (.alben, .reisefotos?):
+                    albumKopf("Reisefotos")
+                    reisefotosRaster
+                case (.alben, .mediathek(let id, let name)?):
+                    albumKopf(name)
+                    MediathekRaster(gewaehlt: $gewaehlt, album: id)
+                }
+            }
+            .scrollIndicators(.hidden)
+            .contentMargins(.bottom, anzahl > 0 ? 96 : 34, for: .scrollContent)
+            .accessibilityIdentifier("chat-plus-raster")
+        }
+    }
+
+    /// Zeile über einem geöffneten Album: ‹ Alben · Name
+    private func albumKopf(_ name: String) -> some View {
+        HStack(spacing: 6) {
+            Button { withAnimation(Bewegung.ruhig) { album = nil } } label: {
+                HStack(spacing: 3) { Image(systemName: "chevron.left").fein(15); Text("Alben") }
+                    .foregroundStyle(Farbe.akzent)
+            }
+            .buttonStyle(.plain)
+            Spacer()
+            Text(name).font(.subheadline.weight(.semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+            Spacer()
+            Color.clear.frame(width: 60, height: 1)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    /// Reisefotos (cxPhotosHTML): Tipp schickt sofort
+    @ViewBuilder private var reisefotosRaster: some View {
+        if fotos.isEmpty {
+            Text("Noch keine Fotos in deinen Reisen. Neue Fotos nimmst du mit der Kamera auf.")
+                .font(.footnote).foregroundStyle(Farbe.leise)
+                .multilineTextAlignment(.center)
+                .padding(24)
+        } else {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
+                ForEach(fotos, id: \.foto) { f in
+                    Button { fotoSenden(f.reise, f.foto) } label: {
+                        Color.clear
+                            .aspectRatio(1, contentMode: .fit)
+                            .overlay { FotoFlaeche(quelle: .reise(reise: f.reise, foto: f.foto), kante: 140) }
+                            .clipped()
+                            .overlay { if fotoLaeuft == f.foto { ProgressView().tint(.white) } }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(fotoLaeuft != nil)
+                    .accessibilityLabel("Foto schicken")
+                }
+            }
+        }
+    }
+
     @State private var fotoLaeuft: String?
     @State private var fotoFehler: String?
 
@@ -164,6 +264,17 @@ struct ChatPlusBereich: View {
     private var fotos: [(reise: String, foto: String)] {
         let eigene = reisen.filter { !$0.geloescht && !$0.istZiel && $0.mitglieder.contains(modell.ich) && !$0.beobachter.contains(modell.ich) }
         return ChatTeilen.neuesteFotos(eigene.map { ($0.id, $0.fotos) })
+    }
+
+    /// Kachel „Fotos“ wie WhatsApp: zieht den Bereich hoch auf das Raster (Reiter Fotos); ohne Fotozugriff die Auswahl von Apple
+    private func fotosOeffnen() {
+        if mitRaster || (zugriff == .notDetermined && MediathekZugriff.moeglich) {
+            reiter = .fotos
+            album = nil
+            withAnimation(Bewegung.bereich) { hoehe = .large }
+        } else {
+            fertig(.fotos)
+        }
     }
 
     /// Foto schicken (cxPhotoObj): Nachricht bauen lassen, dann wie die anderen Kacheln senden
@@ -214,6 +325,99 @@ struct ChatPlusBereich: View {
             .buttonStyle(.plain)
             .disabled(aus)
             .accessibilityHint(bald ? "noch nicht verfügbar" : "")
+            .accessibilityIdentifier("chat-plus-" + text)
+    }
+}
+
+/// Aufbau des Plus-Bereichs, der der Höhe des Bereichs folgt (Fotos hochwischen wie WhatsApp, Ferdinand 19.12.2026).
+/// Apples Blatt wächst mit dem Finger (`.bereich()`, `.resizes`); gemessen wird nur seine Höhe, daraus ergeben sich
+/// Lage des Rasters, Kopf und Kacheln (Kern `ChatPlusAufzug`). Nur diese kleine View rechnet beim Ziehen je Bild neu
+/// (BEWEGUNG 2 Nr. 21: Werte, die sich je Bild ändern, nie im body einer ganzen Seite lesen). Raster, Kacheln und Kopf
+/// werden einmal gebaut und hier nur verschoben bzw. ein-/ausgeblendet (`offset`/`opacity`), ihre Größe bleibt fest.
+struct PlusAufzug<Kacheln: View, Raster: View, Kopf: View>: View {
+    let stufe: PresentationDetent
+    @ViewBuilder let kacheln: Kacheln
+    @ViewBuilder let raster: Raster
+    @ViewBuilder let kopf: Kopf
+    /// Höhe des Kopfs (× · Fotos|Alben · HD): oben 14 + 44 Knöpfe + 12 Luft
+    static var kopfHoehe: CGFloat { 70 }
+
+    @State private var p: Double = 0
+    @State private var hoehe: CGFloat = 0
+    @State private var halb: CGFloat = 0
+    @State private var hoch: CGFloat = 0
+    @State private var kachelnUnten: CGFloat = 220
+
+    var body: some View {
+        let k = Self.kopfHoehe
+        let oben = ChatPlusAufzug.rasterOben(p, kachelnUnten: Double(kachelnUnten), kopf: Double(k))
+        let kopfSicht = ChatPlusAufzug.kopfDeckkraft(p)
+        Color.clear
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // gemessen wird die ganze Höhe des Bereichs: die Zeile „Senden“ unten und die Tastatur (Bildunterschrift)
+            // verändern sie nicht, sonst rückte das Raster beim ersten gewählten Foto
+            .ignoresSafeArea(.all, edges: .bottom)
+            .overlay(alignment: .top) {
+                kacheln
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { kachelnUnten = $0 }
+                    .opacity(ChatPlusAufzug.kachelDeckkraft(p))
+                    .allowsHitTesting(p < 0.3)
+                    .accessibilityHidden(p > 0.5)
+            }
+            .overlay(alignment: .top) {
+                // feste Größe (hoch minus Kopf): beim Ziehen ändert sich nur die Lage, nie das Raster selbst
+                raster
+                    .frame(height: max(1, (hoch > 0 ? hoch : hoehe) - k))
+                    .background(Color(uiColor: .systemBackground))
+                    .offset(y: CGFloat(oben))
+            }
+            .overlay(alignment: .top) {
+                kopf
+                    .frame(height: k, alignment: .top)
+                    .opacity(kopfSicht)
+                    .offset(y: CGFloat(kopfSicht - 1) * 8)
+                    .allowsHitTesting(p > 0.8)
+                    .accessibilityHidden(kopfSicht < 0.5)
+            }
+            .clipped()
+            // Prüfstelle für den Oberflächentest: Oberkante des Bereichs und Fortschritt halbhoch (0) → hoch (100)
+            .overlay(alignment: .topLeading) {
+                Color.clear.frame(width: 1, height: 1)
+                    .accessibilityElement()
+                    .accessibilityLabel("Plus-Bereich")
+                    .accessibilityIdentifier("chat-plus-aufzug")
+                    .accessibilityValue(Text(verbatim: String(Int((p * 100).rounded()))))
+                    .allowsHitTesting(false)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { messen($0) }
+            .onChange(of: stufe) { _, s in
+                // hohe Stufe eingerastet: echte Höhe merken (Schätzung aus dem Fenster ersetzen)
+                guard s == .large else { return }
+                Task {
+                    try? await Task.sleep(for: .milliseconds(700))
+                    if stufe == .large, hoehe > halb + 40 { hoch = hoehe; messen(hoehe) }
+                }
+            }
+    }
+
+    private func messen(_ h: CGFloat) {
+        guard h > 0 else { return }
+        hoehe = h
+        if halb == 0 { halb = h }   // der Bereich öffnet halbhoch
+        if hoch == 0 { hoch = Self.geschaetztHoch() ?? h }
+        if h > hoch { hoch = h }
+        let neu = ChatPlusAufzug.fortschritt(hoehe: Double(h), halb: Double(halb), hoch: Double(hoch))
+        if ChatPlusAufzug.istSprung(p, neu) {
+            withAnimation(Bewegung.bereich) { p = neu }
+        } else {
+            p = neu
+        }
+    }
+
+    /// Höhe der hohen Stufe, bevor sie einmal erreicht wurde: Fenster ohne Statusleiste, knapp darunter
+    private static func geschaetztHoch() -> CGFloat? {
+        guard let w = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first else { return nil }
+        return w.bounds.height - w.safeAreaInsets.top - 10
     }
 }
 
