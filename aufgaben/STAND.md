@@ -9,7 +9,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
 
-## Zu testen am iPhone (93)
+## Zu testen am iPhone (94)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -94,6 +94,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Neuen Akzent in die Web-App einbauen](zu-testen/2026-12-19-akzent-web.md) – Akzent „Logo dunkel“ #467B95 mit Glas-Verlauf überall (Karten-Menü, Tagebuch, Suche, Haken, Zähler, Hauptaktionen), hell und dunkel · v1168
 - [Chat-Fotos ohne Rahmen wie WhatsApp](zu-testen/2026-12-19-chat-fotos-ohne-rahmen.md) – Chat mit gesendeten Fotos – nur Foto ohne blauen Rahmen/Blase, Foto mit Text bündig oben, Text darunter · Web v1151, iPhone iphone/chat
 - [Chat-Fotos im Verlauf scharf](zu-testen/2026-12-19-chat-fotos-scharf.md) – iPhone-App › Chat mit älteren/empfangenen Fotos – im Verlauf scharf (kurz unscharf beim ersten Laden ist ok) · iphone/chat
+- [Löschen im Chat wie auf dem Screenshot](zu-testen/2026-12-19-chat-loeschen-auswahl.md) – Löschen im Chat (Halten › Löschen, Kreise, Glasleiste, Für alle/Für mich, Fotoansicht) · v1163 + iPhone 5038fad (nach dem Mac-Prüflauf)
 - [Fotoauswahl im Chat wie WhatsApp](zu-testen/2026-12-19-fotoauswahl-chat-whatsapp.md) – iPhone-App › Chat › Plus: Fotos unten antippen (Nummer erscheint), Bildunterschrift, Senden mit Anzahl; Stift öffnet Bearbeiten (Drehen, Zeichnen, Entfernen) · iphone/chat 6e5214d
 - [Leiste nach Schließen der Kartenmenüs flüssig zeigen](zu-testen/2026-12-19-leiste-nach-kartenmenue.md) – Karte › Tagesplan (auch Suchen, Gemerkt) öffnen und schließen – Leiste unten bleibt stehen, kein spätes Nachrutschen · iPhone-App 192d6ab
 - [Leiste unten mit Umriss-Symbolen](zu-testen/2026-12-19-leiste-umriss-symbole.md) – iPhone-App, Leiste unten – Symbole als Umriss, gewählter Reiter schwarz gefüllt (Dunkelmodus hell), Lupe nur Linie · Zweig iphone/leiste c13b41f, kommt nach dem Prüflauf auf dem MacBook in main (Web hatte das schon)
@@ -105,12 +106,11 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Symbole im Tage-Menü verbessern](zu-testen/2026-12-19-tage-menue-symbole.md) – Tage-Menü der Karte: „Teilen“ mit Apple-Teilen-Symbol, „Alle Tage“ mit vier Tageskreisen; Reise-Menü der iPhone-App: „Erlebt“ mit Listen-Symbol · Web v1154, iPhone nach Prüflauf (Zweig iphone/tage-menue)
 - [Tagesleiste auf der iPhone-Karte reparieren](zu-testen/2026-12-19-tagesleiste-iphone-karte.md) – iPhone-App › Karte › Tageslinie antippen: Leiste scrollen (nichts wird blau), Stopp 0,3 s halten und ziehen (Karte schwebt über dem Finger, andere rücken beiseite), herausziehen = Entfernen-Menü, nach links wischen = rot „Entfernen“ · iphone/tagesleiste
 
-## In Arbeit (5)
+## In Arbeit (4)
 
 - [Kommentare liken und beantworten](in-arbeit/2026-12-07-kommentare-liken-und-beantworten.md) – entschieden: 2026-12-11 – Antworten zugeklappt wie Instagram, ausblenden ab der ersten Antwort · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFCXxVRHVaWjQcM9bnVQt69S)
 - [iPhone-App auf dem Mac bauen und prüfen](in-arbeit/2026-12-13-mac-bauen-pruefen.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFVW2DNBzX3sB3UjQH5BpQPa))
 - [Native iPhone-App aufbauen](in-arbeit/2026-12-13-native-iphone-app.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF989DzAEc1ZsqAXmiKKZXvd))
-- [Löschen im Chat wie auf dem Screenshot](in-arbeit/2026-12-19-chat-loeschen-auswahl.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFBZgZ1WZvXuzVAtvcLE8MnW))
 - [Anzahl ungelesener Nachrichten in Chats zeigen](in-arbeit/2026-12-19-chat-ungelesen-zahl.md) · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFWhmpEBQGbySK43moPSEXD1))
 
 ## Als Nächstes (0, in dieser Reihenfolge)
