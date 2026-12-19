@@ -1184,20 +1184,23 @@ struct KarteSeite: View {
     private var kartenKnoepfe: some View {
         // Bereich über der Karte (Ortskarte, Suchtreffer …): Knöpfe fahren über seine Oberkante (Web: folgen der Ortskarte),
         // ist er hoch, verschwinden sie. `kartenUnten` = Unterkante der Knopffläche ohne Verschiebung.
-        let ueber = BlattOben.shared.y.map { max(0, kartenUnten - $0) } ?? 0
-        let weg = NavigationModell.shared.laeuft || ueber > 330
-        return ZStack(alignment: .bottomTrailing) {
+        // Ferdinand 19.12.2026 („Hoch- und Runterziehen hakelig“): BlattOben ändert sich bei jedem Bild, während ein Bereich
+        // gezogen wird. Gelesen wird es nur in `UeberBlatt`, sonst rechnete die ganze KarteSeite samt Karte und
+        // Bereichsinhalt (Ortskarte) bei jedem Bild neu (FALLEN 2).
+        ZStack(alignment: .bottomTrailing) {
             Color.clear
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { kartenUnten = $0 }
-            VStack(spacing: 12) {
-                RundKnopf(symbol: "square.3.layers.3d", beschriftung: "Kartenebenen") { blattOeffnen(.ebenen) }
-                RundKnopf(symbol: "location.fill", beschriftung: "Meinen Standort zeigen") { standortZeigen() }
+            UeberBlatt(unten: kartenUnten) { ueber, weg in
+                VStack(spacing: 12) {
+                    RundKnopf(symbol: "square.3.layers.3d", beschriftung: "Kartenebenen") { blattOeffnen(.ebenen) }
+                    RundKnopf(symbol: "location.fill", beschriftung: "Meinen Standort zeigen") { standortZeigen() }
+                }
+                .padding(.trailing, 12)
+                .padding(.bottom, 12 + (weg ? 0 : ueber))
+                .opacity(weg ? 0 : 1)
+                .allowsHitTesting(!weg)
+                .animation(Bewegung.bereich, value: ueber)
             }
-            .padding(.trailing, 12)
-            .padding(.bottom, 12 + (weg ? 0 : ueber))
-            .opacity(weg ? 0 : 1)
-            .allowsHitTesting(!weg)
-            .animation(Bewegung.bereich, value: ueber)
         }
     }
 
@@ -1359,7 +1362,7 @@ private struct KartenBlaetterInnen: ViewModifier {
                         .environment(seite.reiseModell)
                         .environment(\.stationBei, seite.stationSuche)
                         .environment(\.ansichtStift, seite.ansichtStift)
-                        .bereich(karteFrei: true, klein: 190)
+                        .bereich(karteFrei: true, klein: 190, stufeMelden: true)
                 }
             }
             .sheet(item: seite.bereichBindung) { a in
@@ -1962,5 +1965,16 @@ private struct KartenWegpunkte: ViewModifier {
             } message: { m in
                 Text("Lenkt die Route (\(m.0.art.name)) von „\(m.0.von.name)“ nach „\(m.0.nach.name)“.")
             }
+    }
+}
+
+/// Kartenknöpfe über der Oberkante eines Bereichs: liest `BlattOben` selbst, damit beim Ziehen eines Bereichs nur dieser
+/// kleine Teil neu rechnet, nicht die ganze Kartenseite (Ferdinand 19.12.2026, Ziehen hakelig)
+private struct UeberBlatt<Inhalt: View>: View {
+    let unten: CGFloat
+    @ViewBuilder let inhalt: (_ ueber: CGFloat, _ weg: Bool) -> Inhalt
+    var body: some View {
+        let ueber = BlattOben.shared.y.map { max(0, unten - $0) } ?? 0
+        inhalt(ueber, NavigationModell.shared.laeuft || ueber > 330)
     }
 }
