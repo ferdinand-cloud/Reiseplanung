@@ -10,7 +10,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Codequalität und Leistung analysieren](wartet-auf-dich/2026-12-19-code-analyse.md) – welche Funde zuerst angegangen werden (Vorschlag Paket 1 „Schnell und billig“) · Vorschläge in docs/analyse-2026-12-19/0-gesamtbericht.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqFT6ZuJYVTKvYfo753C5qVV8))
 - [iPhone-App in TestFlight bringen](wartet-auf-dich/2026-12-19-testflight.md) – erst Apple-Mitgliedschaft abschließen (Stand 19.12. 02:21: „Kauf abschließen … bis 48 h“), dann Schritte 2–7 · Anleitung in docs/TESTFLIGHT.md · [Thread](https://claude.ai/code/project/chan_01GME3cZcV3f7wrHLAnvkHqF?thread=cmsg_01GME3cZcV3f7wrHLAnvkHqF4sK4LsW6a4MGZ9uouXbrac))
 
-## Zu testen am iPhone (100)
+## Zu testen am iPhone (101)
 
 - [Mit echten Konten testen](zu-testen/2026-12-06-mit-echten-konten-testen.md) – Chat, Standort, Beobachter, Entdecken, 3D-Navi, Offline, Sprachnachrichten mit echten Konten
 - [ÖPNV-Navigation ignoriert Wegpunkte](zu-testen/2026-12-06-oepnv-navigation-ignoriert-wegpunkte.md) – ÖPNV-Etappe mit Wegpunkt → Navigation (Vorschau + Los) fährt über den Wegpunkt, Schritt „Über Wegpunkt 1“ in der Liste · v1062
@@ -98,6 +98,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Chat-Fotos ohne Rahmen wie WhatsApp](zu-testen/2026-12-19-chat-fotos-ohne-rahmen.md) – Chat mit gesendeten Fotos – nur Foto ohne blauen Rahmen/Blase, Foto mit Text bündig oben, Text darunter · Web v1151, iPhone iphone/chat
 - [Chat-Fotos im Verlauf scharf](zu-testen/2026-12-19-chat-fotos-scharf.md) – iPhone-App › Chat mit älteren/empfangenen Fotos – im Verlauf scharf (kurz unscharf beim ersten Laden ist ok) · iphone/chat
 - [Löschen im Chat wie auf dem Screenshot](zu-testen/2026-12-19-chat-loeschen-auswahl.md) – Löschen im Chat (Halten › Löschen, Kreise, Glasleiste, Für alle/Für mich, Fotoansicht) · v1163 + iPhone 5038fad (nach dem Mac-Prüflauf)
+- [Chat-Öffnen auf dem Pro Max ohne Ruckeln](zu-testen/2026-12-19-chat-oeffnen-pro-max.md) – Chat öffnen auf dem Pro Max – Leiste ist sofort weg, Chat sitzt gleich richtig, Name/Bild im Kopf · iPhone-App nach Sammellauf (main, Commit siehe Thread)
 - [Anzahl ungelesener Nachrichten in Chats zeigen](zu-testen/2026-12-19-chat-ungelesen-zahl.md) – Chats-Übersicht – Zahl im Kreis bei ungelesenen Chats, fixierte Chats mit Zahl oben links am Profilbild · Web v1165 (iPhone-App nach dem Sammellauf)
 - [Fixierte Nachricht auch beim Scrollen antippbar](zu-testen/2026-12-19-fixiert-beim-scrollen.md) – Web sofort (v1171) – im Chat schnell scrollen und dabei oben auf „Fixiert“ tippen, springt sofort; fixierte Nachricht hat feine Stecknadel vor der Uhrzeit · iPhone-App nach der Mac-Prüfung (Zweig iphone/chat-fixiert) · v1171
 - [Fotoauswahl im Chat wie WhatsApp](zu-testen/2026-12-19-fotoauswahl-chat-whatsapp.md) – iPhone-App › Chat › Plus: Fotos unten antippen (Nummer erscheint), Bildunterschrift, Senden mit Anzahl; Stift öffnet Bearbeiten (Drehen, Zeichnen, Entfernen) · iphone/chat 6e5214d
