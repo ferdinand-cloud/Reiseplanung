@@ -187,6 +187,9 @@ struct GespraechAnsicht: View {
         } action: { _, rest in untenAbstand(rest) }
         .onScrollPhaseChange { _, p in
             rollPhase.wert = p
+            // Finger fasst den Verlauf an: laufendes „Nach unten“ sofort abbrechen – auch bei kurzem Wischen zwischen zwei
+            // Schritten der Schleife, sonst zöge sie den Verlauf danach wieder ans Ende
+            if p == .tracking || p == .interacting { untenAufgabe?.cancel() }
             if p == .idle { ueberEndeZurueck() }
         }
         .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.3) { sichtbarMerken($0) }
@@ -506,7 +509,8 @@ struct GespraechAnsicht: View {
     /// Auch während der Verlauf noch rollt (Ferdinand 19.12.2026: „geht nur wenn der Chat still ist“): ein einzelnes scrollTo –
     /// animiert wie unbewegt – verliert gegen den laufenden Schwung (Sammelläufe 19.12.: Tipp direkt nach schnellem Wischen
     /// blieb ohne Wirkung). Darum in kurzen Schritten wiederholen, bis der Verlauf wirklich am Ende steht: solange er rollt,
-    /// ohne Animation ans Ende setzen; steht er, einmal weich hin. Fasst der Finger wieder an, sofort aufhören.
+    /// ohne Animation ans Ende setzen; steht er, einmal weich hin. Fasst der Finger wieder an, sofort aufhören
+    /// (Abbruch in onScrollPhaseChange, die Prüfungen hier fangen nur den Fall „liegt gerade an“).
     private func ganzNachUnten() {
         untenAufgabe?.cancel()
         untenAufgabe = Task { @MainActor in
