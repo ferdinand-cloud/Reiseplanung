@@ -163,7 +163,8 @@ struct ReiseMenueBlatt: View {
             } else {
                 rund("calendar", "Planer") { schliessen(); oeffnen(.planer) }.frame(maxWidth: .infinity)
                 rund("gearshape", "Einstellungen") { schliessen(); oeffnen(.einstellungen) }.frame(maxWidth: .infinity)
-                rund("checkmark.circle", "Erlebt") { schliessen(); erlebt() }.frame(maxWidth: .infinity)
+                // Listen-Symbol wie der Reiter „Besucht“ der Web-Leiste (Ferdinand 19.12.2026, IMG_3514), nicht mehr der Haken
+                rund("list.bullet", "Erlebt") { schliessen(); erlebt() }.frame(maxWidth: .infinity)
                 if !vorschau {
                     ReisechatKnopf(reise: a, uid: uid).labelStyle(RundBeschriftet()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
                     if a.status(heute: heute) != .vorbei {

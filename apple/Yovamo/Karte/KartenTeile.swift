@@ -119,12 +119,14 @@ struct TagWahlMenue: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                zeile(symbol: "smallcircle.filled.circle", "Alle Tage", haken: gewaehlt == nil) { waehlen(nil) }
+                // vier Tageskreise als Linien-Symbol (Ferdinand 19.12.2026, Wahl B; Web IC.days)
+                zeile(symbol: "circle.grid.2x2", "Alle Tage", haken: gewaehlt == nil) { waehlen(nil) }
                 trenner
                 zeile(symbol: "play", "Rückblick", haken: false, rueckblick)
                 trenner
                 ShareLink(item: reise.name.isEmpty ? "Reise" : reise.name) {
-                    zeilenInhalt(symbol: "arrow.up.right", "Teilen", haken: false)
+                    // Teilen-Symbol von Apple (Ferdinand 19.12.2026, IMG_3513), wie überall sonst beim Teilen
+                    zeilenInhalt(symbol: "square.and.arrow.up", "Teilen", haken: false)
                 }
                 .buttonStyle(.plain)
                 Rectangle().fill(Farbe.leise.opacity(0.12)).frame(height: 8)
