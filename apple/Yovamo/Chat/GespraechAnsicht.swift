@@ -75,7 +75,6 @@ struct GespraechAnsicht: View {
     @State private var abstimmungWahl = false
     @State private var platzhalterWahl = false
     @State private var reiseTeilen = false
-    @State private var umfrageEnde: ChatNachricht?
     @State private var plusOffen = false
     @State private var loeschFrage: ChatNachricht?
     @State private var weiterleiten: ChatNachricht?
@@ -365,13 +364,6 @@ struct GespraechAnsicht: View {
         }
         .sheet(isPresented: $umfrageNeu) {
             UmfrageNeu { frage, antworten, mehrere in umfrageSenden(frage, antworten, mehrere) }
-        }
-        .confirmationDialog("Abstimmung beenden?", isPresented: Binding(get: { umfrageEnde != nil }, set: { if !$0 { umfrageEnde = nil } }),
-                            titleVisibility: .visible, presenting: umfrageEnde) { m in
-            Button("Beenden", role: .destructive) { g.umfrageBeenden(m) }
-            Button("Abbrechen", role: .cancel) {}
-        } message: { _ in
-            Text("Danach kann niemand mehr abstimmen.")
         }
         .navigationDestination(isPresented: $infoOffen) {
             ChatInfo(cid: cid, modell: modell, g: g, reisen: reisen, zurListe: zurListe) { id in
@@ -1164,7 +1156,7 @@ struct GespraechAnsicht: View {
         case .abstimmen(let k):
             g.abstimmen(m, schluessel: k, ich: modell.ich)
         case .umfrageBeenden:
-            umfrageEnde = m
+            g.umfrageBeenden(m)   // Rückfrage kam schon am Knopf der Karte (UmfrageKarte)
         case .verbergen:
             loeschFrage = m
         case .weiterleiten:

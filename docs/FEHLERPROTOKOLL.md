@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 19.12.2026 · iPhone-App: Menü beim Beenden einer Abstimmung an falscher Stelle (Bild IMG_3517)
+
+**Meldung:** Ferdinand wollte die untere Abstimmung beenden; die Rückfrage „Abstimmung beenden?“ erschien als Blase oben in der Mitte, mit Pfeil auf das Datum über der oberen Abstimmung.
+**Ursache:** `GespraechAnsicht` hängte `.confirmationDialog` an die ganze Chatseite. Seit iOS 26 zeigt das System diese Rückfrage auch am iPhone als Blase mit Pfeil an der Ansicht, an der sie hängt – hier die ganze Seite, also Pfeil auf die Bildschirmmitte, egal welche Abstimmung gedrückt wurde.
+**Lösung:** Rückfrage hängt jetzt am Knopf „Beenden“ in `UmfrageKarte` (eigener Zustand `endeFrage`); erst „Beenden“ in der Blase löst `.umfrageBeenden` aus, `GespraechAnsicht` beendet dann direkt. Lehre in `docs/FALLEN.md` Abschnitt 4.
+**Commit/Version:** Zweig `iphone/chat` (siehe Git), keine Web-Änderung, keine SW-VERSION.
+**Test:** Übersetzen/Unit-Tests der Action „iPhone-App“; Lage der Blase am Gerät (Systemdarstellung, im Simulator-Test nicht messbar).
+
 ## 19.12.2026 · Klicktest rot: „Chat-Info: Name antippen öffnet Seite von rechts“ (CI, Lauf auf 718617c)
 
 **Meldung:** „Zurück: Unterseite geht nicht nach rechts weg“, lokal grün, Lauf davor (b20b488) grün.

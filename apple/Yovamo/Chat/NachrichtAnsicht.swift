@@ -600,6 +600,9 @@ struct UmfrageKarte: View {
     var kannBeenden = false
     var aktion: (NachrichtAktion) -> Void = { _ in }
     @State private var werOffen = false
+    /// Rückfrage „Abstimmung beenden?“ hängt am Knopf „Beenden“ dieser Karte: iOS 26 zeigt sie als Blase mit Pfeil
+    /// an der Ansicht, an der sie hängt (Ferdinand 19.12.2026, IMG_3517 – vorher an der ganzen Chatseite, Pfeil in der Mitte)
+    @State private var endeFrage = false
 
     var body: some View {
         let z = umfrage.zaehlung
@@ -624,7 +627,13 @@ struct UmfrageKarte: View {
                     Button("Stimmen ansehen") { werOffen = true }.font(.caption.weight(.semibold)).foregroundStyle(Farbe.text)
                 }
                 if kannBeenden {
-                    Button("Beenden") { aktion(.umfrageBeenden) }.font(.caption.weight(.semibold)).foregroundStyle(Farbe.text)
+                    Button("Beenden") { endeFrage = true }.font(.caption.weight(.semibold)).foregroundStyle(Farbe.text)
+                        .confirmationDialog("Abstimmung beenden?", isPresented: $endeFrage, titleVisibility: .visible) {
+                            Button("Beenden", role: .destructive) { aktion(.umfrageBeenden) }
+                            Button("Abbrechen", role: .cancel) {}
+                        } message: {
+                            Text("Danach kann niemand mehr abstimmen.")
+                        }
                 }
             }
             .padding(.top, 2)
