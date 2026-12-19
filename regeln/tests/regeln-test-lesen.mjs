@@ -31,6 +31,13 @@ await chk("a schreibt rd/a mit Zusatzfeld (verboten)", o(CH), () => setDoc(doc(d
 await chk("a schreibt rd/a als Text (verboten)", o(CH), () => setDoc(doc(db("a"), "chats/a_b/rd/a"), {r:"10"}), false);
 await chk("Fremder c schreibt rd/c in a_b (verboten)", o(CH), () => setDoc(doc(db("c"), "chats/a_b/rd/c"), {r:10}), false);
 await chk("Gruppe: Mitglied b schreibt rd/b", o(G), () => setDoc(doc(db("b"), "chats/gx1/rd/b"), {r:10}), true);
+// Lesezeiten (25): h = Liste der Lesezeitpunkte
+await chk("a schreibt rd/a mit Lesezeiten h", o(CH), () => setDoc(doc(db("a"), "chats/a_b/rd/a"), {r:10, h:[4, 10]}), true);
+await chk("a schreibt rd/a mit h als Zahl (verboten)", o(CH), () => setDoc(doc(db("a"), "chats/a_b/rd/a"), {r:10, h:10}), false);
+await chk("a schreibt rd/a mit 61 Lesezeiten (verboten)", o(CH), () => setDoc(doc(db("a"), "chats/a_b/rd/a"), {r:99, h:Array.from({length:61}, (_, i) => i)}), false);
+await chk("a schreibt rd/a mit 60 Lesezeiten", o(CH), () => setDoc(doc(db("a"), "chats/a_b/rd/a"), {r:99, h:Array.from({length:60}, (_, i) => i)}), true);
+await chk("a schreibt rd/b mit h (verboten)", o(CH), () => setDoc(doc(db("a"), "chats/a_b/rd/b"), {r:10, h:[10]}), false);
+await chk("b hat aus: b liest rd/a mit h (verboten, gegenseitig)", o(CH, P("a"), P("b", {pv:{rd:false}}), ["chats/a_b/rd/a", {r:9, h:[9]}]), () => getDoc(doc(db("b"), "chats/a_b/rd/a")), false);
 // read.* im Chat-Dokument: nur löschen
 await chk("read.a löschen", o(CH), () => updateDoc(doc(db("a"), "chats/a_b"), {"read.a":deleteField()}), true);
 await chk("read.a setzen (verboten)", o(CH), () => updateDoc(doc(db("a"), "chats/a_b"), {"read.a":99}), false);
