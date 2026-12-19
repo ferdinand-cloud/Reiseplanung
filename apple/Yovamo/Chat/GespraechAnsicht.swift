@@ -54,6 +54,8 @@ struct GespraechAnsicht: View {
     @State private var fotos: [EntwurfFoto] = []
     /// HD-Schalter beim Senden (2048 statt 1600 px, Speicherkonzept 17.12.2026); gilt bis zum Senden
     @State private var hd = false
+    /// Bearbeiten vor dem Senden (Stift im Plus-Bereich, 19.12.2026)
+    @State private var fotoBearbeiten = false
     /// „Ort mitsenden“: Aufnahmeort aus den Metadaten als Info am Foto (`al[i].la/lo`), Ferdinand 18.12.2026.
     /// Startwert siehe `ortStandard`; gilt bis zum Senden
     @State private var ortMitsenden = GespraechAnsicht.ortStandard
@@ -289,10 +291,28 @@ struct GespraechAnsicht: View {
                 }
             } senden: { m, letzte, ort in
                 rohSenden(m, letzte: letzte, ort: ort)
-            } mediathek: { items in
-                // Fotos aus der Mediathek im Plus-Bereich: vorbereiten und gleich schicken (Text im Feld wird Bildunterschrift)
-                Task { await fotosUebernehmen(items); if !fotos.isEmpty { senden(c) } }
+            } mediathek: { quelle, unterschrift, bearbeiten in
+                // Fotos aus der Mediathek im Plus-Bereich (wie WhatsApp, 19.12.2026): vorbereiten, dann senden oder
+                // bearbeiten (Stift). Bildunterschrift aus dem Bereich, sonst wird der Text im Feld Bildunterschrift.
+                Task {
+                    switch quelle {
+                    case .kennungen(let k): await fotosAusMediathek(k)
+                    case .auswahl(let i): await fotosUebernehmen(i)
+                    }
+                    guard !fotos.isEmpty else { return }
+                    if !unterschrift.isEmpty { text = unterschrift }
+                    if bearbeiten {
+                        // erst nach dem Schließen des Bereichs öffnen (zwei Bereiche gleichzeitig zeigt iOS nicht)
+                        try? await Task.sleep(for: .milliseconds(150))
+                        fotoBearbeiten = true
+                    } else {
+                        senden(c)
+                    }
+                }
             }
+        }
+        .fullScreenCover(isPresented: $fotoBearbeiten) {
+            ChatFotoBearbeiten(fotos: $fotos, unterschrift: Binding(get: { text }, set: { text = $0 }), hd: hd) { senden(c) }
         }
         .fullScreenCover(isPresented: $kameraOffen) {
             KameraAufnahme { b in
@@ -852,6 +872,22 @@ struct GespraechAnsicht: View {
         .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.top, 4)
         .id("warte-" + a.id)
+    }
+
+    /// Fotos aus dem Mediathek-Raster vorbereiten; Aufnahmeort aus der Datei, sonst aus der Mediathek
+    private func fotosAusMediathek(_ kennungen: [String]) async {
+        guard !kennungen.isEmpty else { return }
+        fotosLaden = true
+        for k in kennungen {
+            if fotos.count >= ChatSenden.albumMax { break }
+            guard let d = await MediathekDaten.daten(k), var f = await EntwurfFoto.vorbereiten(d, hd: hd) else { continue }
+            if !f.hatOrt {
+                let (la, lo, _) = MediathekZugriff.ortUndZeit(k)
+                if let l = ChatFotoAnsicht.lage(la, lo) { f.ortBreite = l.0; f.ortLaenge = l.1 }
+            }
+            fotos.append(f)
+        }
+        fotosLaden = false
     }
 
     /// Ausgewählte Fotos vorbereiten (JPEG ≤ 1600 px + Vorschau)

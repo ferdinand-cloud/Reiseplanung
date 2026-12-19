@@ -71,7 +71,7 @@ Datenmodell: `chats/{id}` (members, names, last, at, read, typ, mute, clr, del, 
 
 | Option | Web | iPhone |
 | --- | --- | --- |
-| Panel mit drei Stufen, Ziehen folgt dem Finger | `08j` · T | ⚠️ Apple-Blatt mit zwei Stufen (halb/ganz, `.bereich()`; Hochwischen im Inhalt zieht auf ganz, 17.12.; beim ersten Öffnen der Mediathek fragt iOS nach Fotozugriff), Reiter Mediathek/Reisefotos statt Fotos/Orte (Vorschlag 1, Ferdinand 13.12. 20:39); Orte über Kachel „Ort teilen“ |
+| Panel mit drei Stufen, Ziehen folgt dem Finger | `08j` · T | ⚠️ Apple-Blatt mit zwei Stufen (halb/ganz, `.bereich()`; Hochwischen im Inhalt zieht auf ganz, 17.12.; beim ersten Öffnen der Mediathek fragt iOS nach Fotozugriff), Reiter Mediathek/Reisefotos statt Fotos/Orte (Vorschlag 1, Ferdinand 13.12. 20:39); Orte über Kachel „Ort teilen“. **Mediathek wie WhatsApp** (19.12.2026, `ChatMediathek.swift`): eigenes Raster der neuesten Fotos (auch im halben Bereich antippbar), Tipp wählt mit blauer Reihenfolge-Nummer (bis 10), darunter Zeile **Bearbeiten** (Stift: Vollbild zum Blättern, Drehen, Zeichnen, Entfernen, × lässt die Fotos im Entwurf) · **Bildunterschrift hinzufügen** · **Senden** mit Anzahl; ohne Fotozugriff die Auswahl von Apple mit derselben Zeile |
 | Fotos (eigene Reisefotos; Gerät: Album bis 10) | `08j`/`08` · C | ✅ |
 | Kamera | `08j` · cpCam · C | ✅ `KameraAufnahme` |
 | Ort teilen | `08j` · C | ✅ |
