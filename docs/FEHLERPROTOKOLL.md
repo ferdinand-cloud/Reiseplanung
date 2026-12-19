@@ -1600,6 +1600,12 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung (iphone/leiste-kartenmenue): `ohneLeiste()` als Modifier, der in Bereichen von unten nichts tut (`.bereich()` setzt die Umgebung `imBlatt`) – gilt damit für alle Seiten, die in einem Blatt liegen.
 - Test: XCUITest `KarteAblaufTests.testLeisteNachKartenBereichSofortDa` (Leiste steht bei offenem Bereich an ihrer Stelle, nach dem Wegwischen sofort bedienbar).
 
+## 19.12.2026 – iPhone-App: gehaltener Stopp der Tagesleiste schwebt höher als seine Zeile
+- Symptom (Ferdinand, IMG_3530/3531): Beim Gedrückthalten von „El Pollo Loco“ (Stopp 4) erscheint die Karte auf Höhe von Stopp 3, darunter klafft eine Lücke über „8 min“, der eigene Platz steht blass daneben.
+- Ursache: übernommen aus dem Web: Karte 52 pt über dem Finger (KVLIFT, für das Hineinziehen von der Karte gedacht, damit der Finger den Ort nicht verdeckt) und zusätzlich 46 pt Lücke ab der Einfügestelle – samt der Etappe davor –, während der eigene Platz blass stehen blieb.
+- Lösung (iphone/tagesleiste): Beim Anheben den Abstand Finger → Zeilenoberkante merken; die Karte liegt Mitte auf Zeilenmitte und folgt dem Finger. Der eigene Platz (Zeile + Etappe davor) wird leer, die anderen rücken um genau dessen Höhe hoch bzw. runter wie in iOS-Listen. Lücke nach Kartenmitte (Kern `TagesleisteZiehen.luecke`), beim Anheben = eigene Stelle, nichts bewegt sich.
+- Test: `KarteAblaufTests.testTagesleisteScrollenUndVerschieben` (Halten ohne Bewegung ändert nichts, Ziehen über die Mitte des ersten Stopps).
+
 ## 19.12.2026 – iPhone-App: „Nach unten“ springt, danach ist der Verlauf etwa 5 s unruhig
 - Symptom (Ferdinand): Der Knopf springt ans Ende, statt schnell hinunterzuscrollen; unten wackelt der Verlauf sekundenlang.
 - Ursache: Die Korrektur vom Mittag (60b73e0) wiederholte das Ansteuern in einer Schleife mit bis zu 14 Runden. Jede Runde fuhr erst zur letzten Nachricht (`scrollTo(id:)`) und dann ans Ende (`scrollTo(edge:)`) – zwei Ziele, die ein paar Punkte auseinanderliegen. Die Schleife endete nur bei „Rest ≤ 2 Punkte und Phase idle“; traf das nicht zu, lief sie weiter und schob den Verlauf bis zu 9 s hin und her. Rollte der Verlauf beim Tippen noch, wurde ohne Animation ans Ende gesetzt = Sprung.
@@ -1607,6 +1613,8 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Test: `testNachUntenKnopfMittigUndWirkt` prüft zusätzlich, dass der Verlauf nach dem Ankommen still steht. Hier nicht übersetzbar, Prüfung im Mac-Lauf.
 - Nachtrag (Mac-Prüfung im Simulator, Stand b4672ec nicht nach main): Verlauf zuckte nach dem Ankommen noch etwa 1,5 s (sprang zwei- bis dreimal 70–100 pt zurück). Ursache: Das Ende war an `untenRest` gemessen, der Wert ist ganz unten 198 statt 0, also liefen immer alle vier Anläufe, und jedes weitere animierte `scrollTo(edge: .bottom)` springt erst zurück. Aus dem Rollen sprang er weiter, weil 40 ms nach dem Anhalten zu kurz sind. Lösung: einmal anhalten, 150 ms warten, einmal weich ans Ende, nach 450 ms einmal ohne Animation nachsetzen; das Ende hängt nicht mehr an `untenRest`. Der Test misst jetzt das Zurückspringen direkt nach dem Tipp. Offen: `untenRest` selbst (Schwellen 120/320 für den Knopf, −60 in `ueberEndeZurueck`) rechnet ganz unten 198 statt 0 – wirkt bisher nur als Schwelle, nicht geändert.
 - Nachtrag 2 (Mac-Prüfung, Stand 2e1a85b nicht nach main): Zucken weg, aber der Verlauf sprang weiter in einem Bild ans Ende (aus dem Rollen 3 von 3, im Stand 1 von 3; alte Zeilen lagen etwa 0,1 s über den neuen). Ursache: Das animierte `scrollTo(edge: .bottom)` von SwiftUI ist in diesem Verlauf (LazyVStack) nicht verlässlich weich; zudem versetzte das Anhalten mit `scrollTo(y: contentOffset.y)` den Verlauf um den oberen Rand (116 pt), weil `scrollTo(y:)` ohne ihn rechnet. Die 198 im alten Abstand sind oberer plus unterer Rand (116 + 82). Lösung: Die App führt die Bewegung selbst Bild für Bild ohne Animation (0,4 s, kubisch auslaufend); am Mac 6 von 6 Mal weich und danach ruhig, je 3 im Stand und aus dem Rollen.
+
+
 
 ## 19.12.2026 – iPhone-App: gehaltener Stopp der Tagesleiste schwebt höher als seine Zeile
 - Symptom (Ferdinand, IMG_3530/3531): Beim Gedrückthalten von „El Pollo Loco“ (Stopp 4) erscheint die Karte auf Höhe von Stopp 3, darunter klafft eine Lücke über „8 min“, der eigene Platz steht blass daneben.
