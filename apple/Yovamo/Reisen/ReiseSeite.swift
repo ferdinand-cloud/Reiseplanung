@@ -15,6 +15,8 @@ struct ReiseSeite: View {
     @State private var zuordnen = false
     @State private var rueckblick = false
     @State private var gemerkt = false
+    /// Abrechnung je Reise (Thread „Kosten mit Mitreisenden abrechnen“, 19.12.2026, Web `kstopen`)
+    @State private var abrechnung = false
     @State private var alleFragen = false
     @State private var frage: Rueckfrage?
     @State private var meldung: String?
@@ -70,6 +72,9 @@ struct ReiseSeite: View {
         }
         .sheet(isPresented: $gemerkt) {
             GemerktListe(reise: reise) { _ in }.environment(modell)
+        }
+        .sheet(isPresented: $abrechnung) {
+            if let m = modell { AbrechnungBlatt(reise: reise, personen: m.personen, ich: m.ich) }
         }
         .alert("Für alle sichtbar?", isPresented: $alleFragen) {
             Button("Abbrechen", role: .cancel) {}
@@ -395,6 +400,14 @@ struct ReiseSeite: View {
                     InselLinie()
                     OfflineKarteZeile(reise: reise) { SymbolKreis(symbol: "arrow.down.circle") }
                 }
+                // Web `kstopen` (09p-abrechnung.js): Abrechnung für Mitreisende, nie für Beobachter (Insel nur ohne Beobachter)
+                InselLinie()
+                Button { abrechnung = true } label: {
+                    InselZeile(titel: "Abrechnung", unter: "Ausgaben teilen, Salden, begleichen") { SymbolKreis(symbol: "wallet.bifold") }
+                }
+                .buttonStyle(.plain)
+                .disabled(modell == nil)
+                .accessibilityIdentifier("reiseAbrechnung")
             }
         }
     }
