@@ -6,6 +6,22 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 19.12.2026 · Klicktests rot: „Wischen unter den Reitern wechselt den Reiter (Profil)“ und „Plus-Panel im Chat“ (CI)
+
+**Meldung:** Koordinator 19.12. 08:24: Lauf auf 42202d5 rot bei „Am ersten Reiter führt Wischen nach rechts nicht zur vorigen Seite der Leiste“. Dazu in den Läufen auf 148488c und 9a2a436 „Plus-Panel: Nachrichtenfeld gleitet nicht mit der Tastaturkurve mit:“ (leerer Wert). Lokal beide grün; die Änderungen v1151–v1157 betreffen keinen der beiden Abläufe.
+**Ursache (nachgestellt):** Beide Male Test-Zeitproblem unter Last, kein App-Fehler.
+- Reiter: Der Test wischt 100 → 300 px. Nach Abzug des Anlaufs sind das ~170 px, weniger als die halbe Breite (195 px) – der Wechsel hing allein am Schwung. `21b-seitenwischen.js` setzt den Schwung auf 0, wenn `touchend` mehr als 120 ms nach der letzten Bewegung kommt (Finger stand still). Im CI kam `touchend` so spät. Beleg: lokal mit 200 ms Pause vor `touchend` genau dieselbe Meldung.
+- Plus-Panel: Der Test las `style.transition` des Nachrichtenfelds erst nach dem Antippen per Abfrage. `chKbGlide` (08-chat.js) löscht den Wert nach 540 ms (`fin`). Kam die Abfrage später, war er leer.
+**Lösung:** Reiter-Test wischt am ersten Reiter 30 → 370 px (zählt nach Weg). Plus-Panel-Test schreibt die Übergänge per MutationObserver beim Setzen mit. App unverändert.
+**Commit/Version:** siehe Git (nur `tests/smoke.mjs`, keine neue VERSION).
+**Test:** beide Klicktests lokal grün, auch mit 200 ms Pause vor `touchend` bzw. 800 ms Pause nach dem Antippen.
+
+## 19.12.2026 · Nachrichteninfo (Web): Hinweistext ohne Rand, wenn noch keine Reise angelegt ist (Live-Prüfung v1156)
+
+- **Symptom:** Auf der neuen Seite „Nachrichteninfo“ klebt der Hinweis zu den Lesebestätigungen am linken Bildschirmrand.
+- **Ursache:** Ohne Reise trägt `body` die Klasse `notrip`; die Regel `.notrip p` (Rand 0, 14,5 px) ist stärker als `.rdi-note`.
+- **Lösung:** Regel als `.chi .rdi-note` (v1157); Test „Lesebestätigungen“ prüft den Rand mit `notrip`. Lehre in `docs/FALLEN.md` Abschnitt 9.
+
 ## 19.12.2026 · Klicktests rot: „Kartenansicht V1: mit dem Finger in die Linie ziehen“ (CI, Lauf zu v1151)
 
 **Meldung:** Koordinator 19.12. 07:18: Lauf 50456448543 (v1151, nur Chat-Fotos geändert) rot, auch im 2. Versuch: „Stopp nicht vom anderen Tag verschoben: p2,p4,p1,p6,p3,…“ – p4 landet an Stelle 2 statt 1.
