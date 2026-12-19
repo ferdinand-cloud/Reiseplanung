@@ -281,15 +281,17 @@ function stPlResHTML(){ var U = STED; if(!U) return ""; var L = stPlaces(U.plq);
   return (U.pl ? "<button type=\"button\" class=\"st-plr\" data-act=\"stplset\" data-v=\"\">"+ic("close")+"<span>Keinen Ort anheften</span></button>" : "")+
     (L.length ? L.map(function(p, i){ return "<button type=\"button\" class=\"st-plr\" data-act=\"stplset\" data-v=\""+i+"\"><span class=\"cic\">"+icon(p.c)+"</span><span><b>"+esc(p.n)+"</b><small>"+esc(p.tr)+"</small></span></button>"; }).join("") : "<p class=\"note\">Kein Ort gefunden.</p>"); }
 function stFile(f){ if(!STED) return; STED.busy = true; STED.src = null; STED.ed = null; STED.out = ""; STED.oth = ""; stRender();
-  Promise.all([chImgData(f, 1440, 0.82, 650000), chImgData(f, 220, 0.62)]).then(function(r){ if(!STED) return; STED.img = r[0].d; STED.th = r[1].d; STED.busy = false; stRender(); snMetaPlace(f); },
+  Promise.all([chImgData(f, 1440, 0.82, 650000), chImgData(f, 220, 0.62)]).then(function(r){ if(!STED) return; STED.img = r[0].d; STED.th = r[1].d; STED.busy = false; stRender(); snMetaPlace(f); sfAuto(); },
     function(){ if(STED){ STED.busy = false; stRender(); } toast("Foto konnte nicht gelesen werden", false); }); }
 function stTripPick(k){ var x = hlUnkey(k); if(!STED || !hlOk(x)) return; STED.busy = true; STED.src = x; STED.ed = null; STED.out = ""; STED.oth = ""; stRender();
   phGet(x.ph).then(function(d){ if(!d) throw 0; return fetch(d).then(function(r){ return r.blob(); }); }).then(function(b){
     return Promise.all([chImgData(b, 1440, 0.82, 650000), chImgData(b, 220, 0.62)]); }).then(function(r){ if(!STED) return;
     var p = hlPlace(x), t = S.trips[x.t] || {}; STED.img = r[0].d; STED.th = r[1].d; STED.busy = false;
-    STED.pl = isFinite(p.la) ? {n:p.n||"Ort", c:p.c||"sight", la:p.la, lo:p.lo, addr:p.addr||"", tr:t.name||""} : null; STED.tr = t.name || ""; stRender(); },
+    STED.pl = isFinite(p.la) ? {n:p.n||"Ort", c:p.c||"sight", la:p.la, lo:p.lo, addr:p.addr||"", tr:t.name||""} : null; STED.tr = t.name || ""; stRender(); sfAuto(); },
     function(){ if(STED){ STED.busy = false; stRender(); } toast("Foto konnte nicht geladen werden", false); }); }
 function stPost(){ var U = STED; if(!U || !U.img || U.busy || !fbDb || !acct.user) return;
+  // Bearbeitet (oder Querformat mit Farbverlauf-Rand), aber noch nicht zusammengerechnet: erst rechnen, dann teilen
+  if(!U.out && U.ed && sfEdited(U.ed, SFSRC && SFSRC.src===U.img ? SFSRC.base : null)){ U.busy = true; stRender(); sfCompose().then(function(r){ if(!STED) return; STED.busy = false; if(r){ STED.out = r.d; STED.oth = r.th; } stPost(); }); return; }
   var IMG = U.out || U.img, TH = U.out ? (U.oth || U.th) : U.th;
   var me = acct.user.uid, now = Date.now(), exp = now + stDur()*3600000, ref = stCol(me).doc(), g = U.lv==="g" ? ((Array.isArray(FG) ? FG : []).filter(function(x){ return x.id===U.g; })[0]) : null;
   if(U.lv==="g" && !g){ toast("Wähle eine Gruppe", false); return; }
@@ -340,7 +342,7 @@ function stAct(a, t){
     case "sttxopen": if(STED){ STED.txOpen = !STED.txOpen; stRender(); if(STED.txOpen){ var ta = $("stTx"); if(ta) ta.focus(); } } break;
     case "stvisopen": if(STED){ STED.visOpen = !STED.visOpen; stRender(); } break;
     case "stfs": sfOpen(); break;
-    case "sfx": case "sfok": case "sfadd": case "sfstk": case "sfstkadd": case "sfst": case "sfal": case "sfcol": case "sfpip": sfAct(a, t); break;
+    case "sfx": case "sfok": case "sfadd": case "sfstk": case "sfstkadd": case "sfst": case "sfal": case "sfcol": case "sfpip": case "sfundo": case "sfmode": case "sfpc": case "sfpw": case "sfrot": case "sfflip": case "sffit": case "sfreset": case "sfflt": sfAct(a, t); break;
     case "sttrippick": stTripPick(t.getAttribute("data-k")); break;
     case "stplopen": if(STED){ STED.plOpen = !STED.plOpen; stRender(); } break;
     case "stplset": if(STED){ var v = t.getAttribute("data-v"); STED.pl = v==="" ? null : stPlaces(STED.plq)[+v] || null; STED.plOpen = false; stRender(); } break;

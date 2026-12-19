@@ -11871,6 +11871,59 @@ await test("Neue Story Runde 3 (19.12.2026): Raster mit Kamera/Mediathek, Sortie
   ok(await rp(`!STED.fs && STED.ed.items.length===1 && $("stFs").hidden`), "× verwirft nicht");
   await rp(`stEdClose(true); true`);
 });
+await test("Neue Story Vollbild Teil 2 (19.12.2026): Querformat mit Farbverlauf-Rand, Ausschnitt verschieben/zoomen, Drehen, Spiegeln, Licht und Filter, Zeichnen, Unscharf, Rückgängig", async () => {
+  await seed();
+  await rp(`(function(){ window.__sets = [];
+    var D = function(v){ return {exists:!!v, data:function(){ return v; }}; };
+    var mk = function(path){ return {doc:function(id){ var p = path+"/"+(id||"auto"); return {id:id||"s_new", get:function(){ return Promise.resolve(D(null)); }, set:function(d){ __sets.push([p, d]); return Promise.resolve(); }, delete:function(){ return Promise.resolve(); }, collection:function(n){ return mk(p+"/"+n); }}; },
+      orderBy:function(){ return this; }, limit:function(){ return this; }, where:function(){ return this; }, get:function(){ return Promise.resolve({docs:[]}); }, onSnapshot:function(){ return function(){}; }}; };
+    fbDb = {runTransaction:function(){ return new Promise(function(){}); }, collection:function(n){ return mk(n); }, batch:function(){ return {set:function(r, d){ __sets.push([r && r.id, d]); }, commit:function(){ return Promise.resolve(); }}; }};
+    PROF = {name:"tester"}; ST.own = []; ST.by = {}; ST.at = Date.now();
+    var c = document.createElement("canvas"); c.width = 400; c.height = 200; var g = c.getContext("2d"); g.fillStyle = "#E03030"; g.fillRect(0, 0, 200, 200); g.fillStyle = "#30A040"; g.fillRect(200, 0, 200, 200);
+    window.__land = c.toDataURL("image/png"); openDcPage(); stNew(); })(); true`);
+  await page.waitForTimeout(700);
+  await rp(`STED.img = __land; STED.th = __land; stRender(); sfAuto(); true`);
+  await page.waitForFunction(() => window.__rp(`!!(STED && STED.out)`), null, {timeout:4000});
+  ok(await rp(`new Promise(function(res){ var i = new Image(); i.onload = function(){ var c = document.createElement("canvas"); c.width = 1080; c.height = 1920; var g = c.getContext("2d"); g.drawImage(i, 0, 0);
+    var top = g.getImageData(540, 40, 1, 1).data, mid = g.getImageData(200, 960, 1, 1).data; res(i.naturalHeight===1920 && mid[0] > 180 && mid[1] < 90 && !(top[0] > 180 && top[1] < 90) && $("stPop").querySelector(".sn-prev img").src===STED.out); }; i.src = STED.out; })`), "Querformat nicht mit Farbverlauf-Rand zusammengerechnet");
+  await page.tap("#stPop .sn-prev"); await page.waitForTimeout(500);
+  ok(await rp(`!$("stFs").hidden && $("stFs").querySelectorAll(".sf-tool").length===6 && !!$("stFs").querySelector(".sf-cv")`), "Werkzeuge fehlen");
+  // Ausschnitt: verschieben, zwei Finger zoomen, Drehen, Spiegeln
+  await page.tap("#stFs [data-act=sfmode][data-v=crop]"); await page.waitForTimeout(100);
+  ok(await rp(`$("stFs").getAttribute("data-mode")==="crop" && /Ganzes Foto|Füllen/.test($("stFs").querySelector(".sf-panel").textContent)`), "Ausschnitt-Leiste fehlt");
+  await page.mouse.move(195, 400); await page.mouse.down(); for(let i = 1; i <= 5; i++){ await page.mouse.move(195 + i*10, 400 + i*6); await page.waitForTimeout(16); } await page.mouse.up(); await page.waitForTimeout(80);
+  ok(await rp(`Math.abs(STED.ed.bg.px - 50/innerWidth) < .01 && Math.abs(STED.ed.bg.py - 30/innerHeight) < .01 && STED.fs.hist.length===1 && !!$("stFs").querySelector("[data-act=sfundo]")`), "Verschieben im Ausschnitt falsch: "+await rp(`JSON.stringify(STED.ed.bg)`));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchStart", touchPoints:[{x:170, y:420, id:1}, {x:220, y:420, id:2}]});
+  for(let i = 1; i <= 6; i++){ await cdp.send("Input.dispatchTouchEvent", {type:"touchMove", touchPoints:[{x:170 - i*10, y:420, id:1}, {x:220 + i*10, y:420, id:2}]}); await page.waitForTimeout(16); }
+  await cdp.send("Input.dispatchTouchEvent", {type:"touchEnd", touchPoints:[]}); await page.waitForTimeout(80);
+  ok(await rp(`STED.ed.bg.z > 1.8`), "Zwei Finger zoomen das Foto nicht: "+await rp(`STED.ed.bg.z`));
+  await page.tap("#stFs [data-act=sfrot]"); await page.tap("#stFs [data-act=sfflip]"); await page.waitForTimeout(60);
+  ok(await rp(`STED.ed.bg.q===3 && STED.ed.bg.fl===true`), "Drehen/Spiegeln wirkt nicht");
+  await page.tap("#stFs [data-act=sfreset]"); await page.waitForTimeout(60);
+  ok(await rp(`STED.ed.bg.z===1 && !STED.ed.bg.q && !STED.ed.bg.fl && !STED.ed.bg.px`), "Zurücksetzen wirkt nicht");
+  // Licht: Filter S/W macht das Bild grau, Regler Helligkeit
+  await page.tap("#stFs [data-act=sfmode][data-v=light]"); await page.waitForTimeout(80);
+  await page.tap("#stFs [data-act=sfflt][data-v=sw]"); await page.waitForTimeout(150);
+  ok(await rp(`var cv = $("stFs").querySelector(".sf-cv"), d = cv.getContext("2d").getImageData(Math.round(cv.width*.3), Math.round(cv.height/2), 1, 1).data; STED.ed.flt==="sw" && Math.abs(d[0] - d[1]) < 6 && Math.abs(d[1] - d[2]) < 6`), "Filter S/W wirkt nicht");
+  await page.locator("#stFs .sf-sl input[data-k=br]").fill("40"); await page.waitForTimeout(100);
+  ok(await rp(`Math.abs(STED.ed.adj.br - .4) < .001`), "Regler Helligkeit wirkt nicht");
+  await shot("story-neu-licht");
+  // Zeichnen und Unscharf
+  await page.tap("#stFs [data-act=sfmode][data-v=draw]"); await page.waitForTimeout(80);
+  await page.tap("#stFs [data-act=sfpc][data-v='#4F74B3']"); await page.tap("#stFs [data-act=sfpw][data-v='2']");
+  await page.mouse.move(100, 500); await page.mouse.down(); for(let i = 1; i <= 6; i++){ await page.mouse.move(100 + i*20, 500 - i*10); await page.waitForTimeout(16); } await page.mouse.up(); await page.waitForTimeout(80);
+  ok(await rp(`var L = STED.ed.ln; L.length===1 && L[0].m==="p" && L[0].c==="#4F74B3" && L[0].w===14 && L[0].p.length >= 5`), "Zeichnen speichert keinen Strich");
+  await shot("story-neu-zeichnen");
+  await page.tap("#stFs [data-act=sfmode][data-v=blur]"); await page.waitForTimeout(80);
+  await page.mouse.move(150, 300); await page.mouse.down(); await page.mouse.move(250, 300); await page.mouse.up(); await page.waitForTimeout(80);
+  ok(await rp(`STED.ed.ln.length===2 && STED.ed.ln[1].m==="b"`), "Unscharf-Pinsel speichert nichts");
+  await page.tap("#stFs [data-act=sfundo]"); await page.waitForTimeout(80);
+  ok(await rp(`STED.ed.ln.length===1`), "Rückgängig wirkt nicht");
+  await page.tap("#stFs [data-act=sfok]"); await page.waitForFunction(() => window.__rp(`!!(STED && !STED.fs && STED.out)`), null, {timeout:4000});
+  ok(await rp(`new Promise(function(res){ var i = new Image(); i.onload = function(){ res(i.naturalWidth===1080 && i.naturalHeight===1920); }; i.src = STED.out; })`), "Bild nach Bearbeitung falsch");
+  await rp(`stEdClose(true); true`);
+});
 await test("Chat-Info: Profilbild antippen öffnet es groß statt des Profils, Schließen führt zur Chat-Info zurück", async () => {
   await seed();
   await rp(`window.__M = [{id:"m1", from:"u1", t:"Hallo", at:Date.now()-60000}]; ${CHMOCK}
