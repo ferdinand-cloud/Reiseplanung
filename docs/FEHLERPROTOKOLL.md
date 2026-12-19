@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 20.12.2026 · iPhone-App: Chat lässt sich nicht mehr zurückwischen (Rückschritt aus „Leiste beim Öffnen“)
+
+**Meldung:** Mac-Prüfer 20.12. ~00:40 nach Zusammenführen von ff03ffe (main 0657a43): Zurückwischen aus dem Chat geht nicht mehr; `testChatMitteWischenZurUebersicht` und `testArchivierterChatRandWischen` wurden übersprungen statt rot.
+**Ursache:** `leisteBeimOeffnen()` rief `tab.setTabBarHidden(true, animated: true)` direkt beim Hereinschieben, außerhalb des Übergangs. Beleg Mac: `viewWillDisappear` kommt beim Wischen gar nicht mehr; ohne diese Zeile geht es wieder. Die Tests merkten es nicht, weil wirkungsloses Wischen als „Geste kam im Simulator nicht an“ übersprungen wird.
+**Lösung:** Ausblenden im Übergang: `k.animate(alongsideTransition: { _ in tab.setTabBarHidden(true, animated: false) })`, Abbruch-Teil bleibt (Lösung des Mac-Prüfers: Mitte-Wischen 5/5, Randwischen Archiv 3/3, testChatOeffnenOhneSprung 4/4). Die beiden Wischtests nutzen `pflicht: true` und werden rot statt übersprungen.
+**Commit/Version:** Zweig `iphone/chat-oeffnen`, siehe Git.
+**Test:** `testChatMitteWischenZurUebersicht`, `testArchivierterChatRandWischen`, `testChatOeffnenOhneSprung`.
+
 ## 19.12.2026 · iPhone-App: Beim Öffnen eines Chats bleibt die Leiste unten erst stehen (Pro Max)
 
 **Meldung:** Ferdinand 19.12. 22:51: Auf dem iPhone Pro Max (neueste Version) ist beim Öffnen eines Chats die Leiste unten zuerst noch da, der Chat sitzt zu hoch, Name und Bild im Kopf fehlen; dann verschwindet die Leiste ruckartig und der Chat rutscht nach unten. Auf dem iPhone Pro nicht. Nachtrag: auf dem Pro springen in einem Chat mit Fotos die Nachrichten beim Öffnen.
