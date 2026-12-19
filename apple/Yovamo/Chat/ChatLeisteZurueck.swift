@@ -42,8 +42,9 @@ struct LeisteBeimZurueck: UIViewControllerRepresentable {
             // nur beim Hereinschieben DIESER Seite – nicht beim abgebrochenen Zurückwischen (dort ruft UIKit viewWillAppear
             // erneut auf, Ziel ist dann die Übersicht; das Verstecken erledigt viewWillDisappear-Abbruch ohne Bewegung)
             guard k.viewController(forKey: .to) === seite, !k.isCancelled else { return }
-            tab.setTabBarHidden(true, animated: true)
-            k.animate(alongsideTransition: nil) { c in
+            // IM Übergang ausblenden (alongside), nicht davor: ein eigener animierter setTabBarHidden vor dem Übergang legte
+            // das Zurückwischen lahm (viewWillDisappear kam beim Wischen nicht mehr, Mac-Prüfer 19.12.2026, FALLEN 3)
+            k.animate(alongsideTransition: { _ in tab.setTabBarHidden(true, animated: false) }) { c in
                 if c.isCancelled { tab.setTabBarHidden(false, animated: false) }
             }
         }
