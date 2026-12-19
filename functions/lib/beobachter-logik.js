@@ -157,7 +157,8 @@ export function markiert(c, an) {
   return { an, story: c.k === "s", text: (c.k === "s" ? "in einer Story" : "auf einem Foto") + (wo ? " · " + wo : "") };
 }
 export function markiertNachricht(o, basis) {
-  const ziel = basis + "?mitmir=1";
+  // mit Kennung des tagIn-Eintrags: Tipp öffnet genau dieses Foto/diese Story (18.12.2026), sonst Profil › Mit mir
+  const ziel = basis + (o && /^[A-Za-z0-9_-]{1,120}$/.test(String(o.id || "")) ? "?markiert=" + encodeURIComponent(o.id) : "?mitmir=1");
   const m = {
     web_push: 8030,
     mutable: true,

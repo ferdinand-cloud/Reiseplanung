@@ -258,10 +258,10 @@ function openDayPop(forId, mv){
   var tt = dayPopMove ? "Auf welchen Tag verschieben?" : dayPopFor ? (dayOf(rootOf(dayPopFor)) ? "An welchem Tag nochmal hin?" : "Zu welchem Tag hinzufügen?") : "Tag wählen";
   var tk = todayKey(), ao = allOn(), h = "<div class=\"pop-card dp-sh\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tag wählen\">"+shHead(shBtn("catclose"), esc(tt), "", "")+"<div class=\"dp-b\">";
   if(!dayPopFor){
-    h += "<div class=\"dp-acts\"><button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"dp-rb\"><span class=\"ab\" style=\"--dc:"+allDc()+"\"></span></span><span class=\"dp-l\">Alle Tage</span></button>";
+    h += "<div class=\"dp-acts\"><button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"dp-rb\">"+ic("days")+"</span><span class=\"dp-l\">Alle Tage</span></button>";
     if(k2() && dayByKey(cur) && rcStops(cur).all.length){ var rcf = rcFut(cur); h += "<button type=\"button\" class=\"dprc"+(rcf ? " off" : "")+"\" data-act=\"recap\" data-day=\""+cur+"\""+(rcf ? " aria-disabled=\"true\"" : "")+" aria-label=\"Rückblick des Tages"+(rcf ? " – "+RCFUT : "")+"\"><span class=\"dp-rb\">"+ic("play")+"</span><span class=\"dp-l\">Rückblick</span></button>"; } // früher im ⋯ des Tages
-    // Tag im Chat schicken: Kreiskachel rechts neben Vorschau (Ferdinand 08.12.: ⋯ entfällt, „Tag teilen“ hierher)
-    if(k2() && acct.user && dayByKey(cur) && ord(cur).filter(function(x){ return !isHStop(x); }).length && !isViewerOf(S.cur)) h += "<button type=\"button\" class=\"dpsh\" data-act=\"dayshare\" data-day=\""+cur+"\" aria-label=\"Tag im Chat schicken\"><span class=\"dp-rb\">"+ic("send")+"</span><span class=\"dp-l\">Teilen</span></button>";
+    // Tag im Chat schicken: Kreiskachel rechts neben Vorschau (Ferdinand 08.12.: ⋯ entfällt, „Tag teilen“ hierher); Symbol = Teilen von Apple (Ferdinand 19.12.2026)
+    if(k2() && acct.user && dayByKey(cur) && ord(cur).filter(function(x){ return !isHStop(x); }).length && !isViewerOf(S.cur)) h += "<button type=\"button\" class=\"dpsh\" data-act=\"dayshare\" data-day=\""+cur+"\" aria-label=\"Tag im Chat schicken\"><span class=\"dp-rb\">"+ic("share")+"</span><span class=\"dp-l\">Teilen</span></button>";
     h += "</div>";
   }
   var zl0 = null, zfit = dayPopFor && !dayPopMove && zMulti() ? zielOfP(P(dayPopFor)) : null, ds = days();
@@ -506,6 +506,16 @@ document.addEventListener("click", function(e){
     case "rctakeopen": rcTakeOpen(t.getAttribute("data-k")); break;
     case "chpollwho": chPollWho(t.getAttribute("data-k")); break;
     case "chalv": chAlView(t.getAttribute("data-k"), +t.getAttribute("data-i")); break;
+    case "chaltxt": chTxtHinweis(); break;   // Nur-Text-Modus (Speicherkonzept, 08k)
+    case "chalort": if(chDraft && chDraft.al){ chDraft.ort = !chDraft.ort; renderChDraft(); } break;   // Ort am Foto mitsenden (08l, 18.12.2026)
+    case "chfvm": chFvMenu(t.getAttribute("data-v")); break;
+    case "chfvrx": closeJpMore(); var fvx = chFvCur(); if(fvx){ chReact(fvx.m.id, t.getAttribute("data-e")); chFvUpd(); } break;
+    case "chfvfwdto": chFvFwdTo(t.getAttribute("data-uid")); break;
+    case "chfvt": chFvTAkt(t.getAttribute("data-v")); break;
+    case "chfvtreise": chFvTReise(t.getAttribute("data-v")); break;
+    case "chfvtort": chFvTOrt(t.getAttribute("data-v")); break;
+    case "chistarx": var stc = CHI && CHI.cid, sto = {}; if(stc){ sto[t.getAttribute("data-k")] = window.firebase.firestore.FieldValue.delete(); cfgSet(stc, {star:sto}).catch(function(){ toast("Stern nicht entfernt", false); }); chiUpd(); if(CHI && CHI.v==="star"){ var stel = $("chInfo"), sts = stel ? stel.scrollTop : 0; chiRender(); if(stel) stel.scrollTop = sts; } } break;
+    case "chistar": chiGo("star"); break;
     case "chalx": if(chDraft && chDraft.al){ chDraft.al.splice(+t.getAttribute("data-i"), 1); if(!chDraft.al.length) chDraft = null; renderChDraft(); } break;
     case "chplaces": chPlsOpen(); break;
     case "chplsgo": var cpk = CHPL[t.getAttribute("data-k")]; closeCatPop(); chShowPl(cpk); break;

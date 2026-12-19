@@ -25,13 +25,21 @@ enum Bewegung {
     static let ruhig = Animation.easeOut(duration: 0.3)
 }
 
-/// Höhen eines Bereichs (halbhoch, hoch), wahlweise mit gemerkter Auswahl
+/// Höhen eines Bereichs (halbhoch, hoch), wahlweise mit gemerkter Auswahl.
+/// Die gewählte Stufe geht als `bereichGanzHoch`/`bereichStufe` an den Inhalt (Ortskarte: erst hoch scrollen, Ferdinand 18.12.2026).
 private struct BereichHoehen: ViewModifier {
     let nurHoch: Bool
     let klein: CGFloat?
     let hoehe: Binding<PresentationDetent>?
-    /// mit kleiner Raststufe öffnet der Bereich trotzdem halbhoch (sonst nähme SwiftUI die kleinste Stufe)
-    @State private var eigeneHoehe: PresentationDetent = .medium
+    /// ohne Auswahl von außen öffnet der Bereich halbhoch (auch mit kleiner Raststufe, sonst nähme SwiftUI die kleinste)
+    @State private var eigeneHoehe: PresentationDetent
+
+    init(nurHoch: Bool, klein: CGFloat?, hoehe: Binding<PresentationDetent>?) {
+        self.nurHoch = nurHoch
+        self.klein = klein
+        self.hoehe = hoehe
+        _eigeneHoehe = State(initialValue: nurHoch ? .large : .medium)
+    }
 
     private var stufen: Set<PresentationDetent> {
         var h: Set<PresentationDetent> = nurHoch ? [.large] : [.medium, .large]
@@ -40,14 +48,35 @@ private struct BereichHoehen: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        let h = stufen
-        if let hoehe {
-            content.presentationDetents(h, selection: hoehe)
-        } else if klein != nil && !nurHoch {
-            content.presentationDetents(h, selection: $eigeneHoehe)
-        } else {
-            content.presentationDetents(h)
-        }
+        let auswahl = hoehe ?? $eigeneHoehe
+        content
+            .environment(\.bereichGanzHoch, auswahl.wrappedValue == .large)
+            .environment(\.bereichStufe, nurHoch ? nil : auswahl)
+            .presentationDetents(stufen, selection: auswahl)
+    }
+}
+
+extension EnvironmentValues {
+    /// Bereich von unten steht in der hohen Stufe (außerhalb eines Bereichs immer wahr)
+    @Entry var bereichGanzHoch: Bool = true
+    /// gewählte Stufe des umgebenden Bereichs (nil = nur eine Stufe)
+    @Entry var bereichStufe: Binding<PresentationDetent>? = nil
+}
+
+/// Inhalt scrollt erst in der hohen Stufe (Ferdinand 18.12.2026, wie Apple Karten): klein/halbhoch zieht jedes Wischen
+/// den Bereich hoch oder runter. Ist er hoch und oben am Anfang, holt ein Zug nach unten ihn wieder halbhoch –
+/// auch wo SwiftUI die Scrollfläche nicht selbst erkennt (Ortskarte mit Wischen zwischen Stopps = TabView `.page`).
+private struct ErstHochScrollen: ViewModifier {
+    @Environment(\.bereichGanzHoch) private var hoch
+    @Environment(\.bereichStufe) private var stufe
+
+    func body(content: Content) -> some View {
+        content
+            .scrollDisabled(!hoch)
+            .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y + $0.contentInsets.top }) { _, y in
+                guard hoch, y < -60, let stufe, stufe.wrappedValue == .large else { return }
+                withAnimation(Bewegung.bereich) { stufe.wrappedValue = .medium }
+            }
     }
 }
 
@@ -62,9 +91,14 @@ extension View {
             .modifier(BereichHoehen(nurHoch: nurHoch, klein: klein, hoehe: hoehe))
             .presentationDragIndicator(.visible)
             .presentationBackgroundInteraction(karteFrei ? .enabled(upThrough: .medium) : .disabled)
-            .presentationContentInteraction(.scrolls)
+            // Wischen im Inhalt ändert erst die Höhe, gescrollt wird in der hohen Stufe (Apples Standard, wie Apple Karten;
+            // Ferdinand 18.12.2026 – vorher `.scrolls`: halbhoch scrollte der Inhalt, die hohe Stufe ging kaum auf)
+            .presentationContentInteraction(.resizes)
             .modifier(BlattObenMelden(aktiv: karteFrei))
     }
+
+    /// Scrollfläche in einem Bereich von unten: scrollt erst in der hohen Stufe (siehe `ErstHochScrollen`)
+    func scrolltErstHoch() -> some View { modifier(ErstHochScrollen()) }
 
     /// Oberkante eines Bereichs über der Karte melden, damit die Kartenknöpfe mitfahren (Web: Kartenknöpfe folgen der Ortskarte)
     func blattObenMelden() -> some View { modifier(BlattObenMelden(aktiv: true)) }

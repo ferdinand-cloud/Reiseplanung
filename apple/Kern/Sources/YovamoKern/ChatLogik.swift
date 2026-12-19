@@ -123,7 +123,11 @@ public enum ChatLogik {
 
     // MARK: Lesebestätigungen (08c-lesen.js)
 
-    public enum Haken: Int, Sendable { case keiner = 0, gesendet, zugestellt, gelesen }
+    public enum Haken: Int, Sendable {
+        case keiner = 0, gesendet, zugestellt, gelesen
+        /// noch nicht beim Server (offline gesendet, Postausgang mit Uhr wie WhatsApp; Speicherkonzept 17.12.2026)
+        case wartet
+    }
 
     /// Zustand einer eigenen Nachricht (`rdState`): gelesen erst, wenn ALLE anderen gelesen haben.
     /// `gelesenVon` = gelesene Stellen der anderen (nur sichtbar, wenn beide Lesebestätigungen an haben; -1 = verweigert).
@@ -158,6 +162,100 @@ public enum ChatLogik {
         let z = andere.filter { !g.contains($0) && (chat.zugestellt[$0] ?? 0) >= m.at }
         let o = andere.filter { !g.contains($0) && !z.contains($0) }
         return (g, z, o)
+    }
+
+    // MARK: Lesezeiten und Zustellzeiten (Ferdinand 19.12.2026)
+    // Gespeichert wird je Person eine kurze Liste von Zeitpunkten: `rd/{uid}.h` (neue Nachrichten gelesen) und
+    // `chats.dlh.{uid}` (neue Nachrichten zugestellt). Die Zeit einer Nachricht ist der kleinste Eintrag ab ihrer Sendezeit.
+
+    public static let lesezeitenHoechstens = 50
+    public static let zustellzeitenHoechstens = 20
+
+    /// Liste um einen Zeitpunkt ergänzen: aufsteigend, ohne Doppelte, nur die letzten `hoechstens`
+    public static func zeitenErgaenzt(_ alt: [Int64], um at: Int64, hoechstens: Int) -> [Int64] {
+        var s = Set(alt.filter { $0 > 0 })
+        if at > 0 { s.insert(at) }
+        return Array(s.sorted().suffix(max(1, hoechstens)))
+    }
+
+    /// Kleinster Zeitpunkt ab `at` (nil = nicht bekannt: ältere Nachricht oder alte App-Version)
+    public static func zeitpunkt(ab at: Int64, in zeiten: [Int64]) -> Int64? {
+        zeiten.filter { $0 >= at }.min()
+    }
+
+    /// Was beim Wischen nach links neben einer Nachricht im Zweier-Chat steht
+    public struct Lesemarke: Sendable, Equatable {
+        /// .gelesen = zwei blaue Haken, .zugestellt = zwei graue, .keiner = ohne Haken
+        public let haken: Haken
+        public let zeit: Int64?
+        public var leer: Bool { haken == .keiner && zeit == nil }
+        public init(haken: Haken, zeit: Int64?) { self.haken = haken; self.zeit = zeit }
+    }
+
+    /// Eigene Nachricht: gelesen (blau) mit Lesezeit des Gegenübers, sonst zugestellt (grau) mit Zustellzeit, sonst nichts.
+    /// Fremde Nachricht: die eigene Lesezeit ohne Haken. `lesezeiten` = `rd/{uid}.h` je Person (auch die eigene).
+    public static func lesemarke(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64],
+                                 lesezeiten: [String: [Int64]], lesebestaetigungAn: Bool) -> Lesemarke {
+        guard m.system == nil else { return Lesemarke(haken: .keiner, zeit: nil) }
+        guard m.von == ich else { return Lesemarke(haken: .keiner, zeit: zeitpunkt(ab: m.at, in: lesezeiten[ich] ?? [])) }
+        let p = chat.partner(ich: ich)
+        guard !p.isEmpty else { return Lesemarke(haken: .keiner, zeit: nil) }
+        let r = gelesenVon[p] ?? 0
+        if lesebestaetigungAn && r >= m.at {
+            return Lesemarke(haken: .gelesen, zeit: zeitpunkt(ab: m.at, in: lesezeiten[p] ?? []))
+        }
+        if (chat.zugestellt[p] ?? 0) >= m.at || r >= m.at {
+            return Lesemarke(haken: .zugestellt, zeit: zeitpunkt(ab: m.at, in: chat.zustellzeiten[p] ?? []))
+        }
+        return Lesemarke(haken: .keiner, zeit: nil)
+    }
+
+    /// Uhrzeit der Lesemarke: am Tag des Sendens nur „21:55“, sonst mit Wochentag („Sa. 7:12“; Stunden einstellig wie an den Blasen)
+    public static func lesezeitText(_ ms: Int64, gesendet: Int64, kalender: Calendar = .deutsch) -> String {
+        let d = Date(timeIntervalSince1970: Double(ms) / 1000), s = Date(timeIntervalSince1970: Double(gesendet) / 1000)
+        let uhr = uhrzeit(ms, kalender: kalender)
+        if kalender.isDate(d, inSameDayAs: s) { return uhr }
+        let tag = d.formatted(Date.FormatStyle(locale: Locale(identifier: "de_DE"), calendar: kalender, timeZone: kalender.timeZone).weekday(.abbreviated))
+        return "\(tag) \(uhr)"
+    }
+
+    /// Eine Person auf der Seite „Nachrichteninfo“ mit Lese- bzw. Zustellzeit (nil = Zeit nicht bekannt)
+    public struct InfoEintrag: Sendable, Equatable, Identifiable {
+        public let uid: String
+        public let zeit: Int64?
+        public var id: String { uid }
+        public init(uid: String, zeit: Int64?) { self.uid = uid; self.zeit = zeit }
+    }
+
+    /// Nachrichteninfo mit Zeiten (Entwurf A, Ferdinand 19.12.2026): gelesen von (mit Lesezeit), zugestellt an (mit Zustellzeit), offen.
+    /// Sortiert nach Zeit, Unbekannte hinten.
+    public static func infoMitZeiten(_ m: ChatNachricht, chat: Chat, ich: String, gelesenVon: [String: Int64],
+                                     lesezeiten: [String: [Int64]], lesebestaetigungAn: Bool)
+        -> (gelesen: [InfoEintrag], zugestellt: [InfoEintrag], offen: [InfoEintrag]) {
+        let i = info(m, chat: chat, ich: ich, gelesenVon: gelesenVon, lesebestaetigungAn: lesebestaetigungAn)
+        func sortiert(_ l: [InfoEintrag]) -> [InfoEintrag] {
+            l.enumerated().sorted { a, b in
+                switch (a.element.zeit, b.element.zeit) {
+                case let (x?, y?): return x != y ? x < y : a.offset < b.offset
+                case (_?, nil): return true
+                case (nil, _?): return false
+                default: return a.offset < b.offset
+                }
+            }.map(\.element)
+        }
+        let g = i.gelesen.map { InfoEintrag(uid: $0, zeit: zeitpunkt(ab: m.at, in: lesezeiten[$0] ?? [])) }
+        let z = i.zugestellt.map { InfoEintrag(uid: $0, zeit: zeitpunkt(ab: m.at, in: chat.zustellzeiten[$0] ?? [])) }
+        return (sortiert(g), sortiert(z), i.offen.map { InfoEintrag(uid: $0, zeit: nil) })
+    }
+
+    /// Zeit auf der Nachrichteninfo wie WhatsApp: heute nur die Uhrzeit, sonst „gestern“ bzw. „17.12.26“ davor
+    public static func infoZeit(_ ms: Int64, jetzt: Date = Date(), kalender: Calendar = .deutsch) -> (tag: String, uhr: String) {
+        let d = Date(timeIntervalSince1970: Double(ms) / 1000)
+        let uhr = uhrzeit(ms, kalender: kalender)
+        if kalender.isDate(d, inSameDayAs: jetzt) { return ("", uhr) }
+        if let g = kalender.date(byAdding: .day, value: -1, to: jetzt), kalender.isDate(d, inSameDayAs: g) { return ("gestern", uhr) }
+        let t = kalender.dateComponents([.day, .month, .year], from: d)
+        return (String(format: "%02d.%02d.%02d", t.day ?? 0, t.month ?? 0, (t.year ?? 0) % 100), uhr)
     }
 
     /// Wer tippt gerade (Zeitstempel jünger als 7 s, nicht ich)
@@ -196,6 +294,29 @@ public enum ChatLogik {
         return name(m.von) + " hat " + (r.von == m.von ? "sich selbst" : r.von == ich ? "dir" : name(r.von)) + " geantwortet"
     }
 
+    /// Name im Zitat innerhalb der Blase wie WhatsApp (Ferdinand 17.12.2026): „Du“ für eigene Nachrichten, sonst der Name
+    public static func zitatName(_ r: Zitat, ich: String, name: (String) -> String) -> String {
+        r.von == ich ? "Du" : name(r.von)
+    }
+
+    /// Zitat, Fotos, Sprachnachricht und Text in EINER Blase (WhatsApp), solange keine Karte (Ort, Tag, Reise …) dabei ist
+    public static func eineBlase(_ m: ChatNachricht) -> Bool {
+        m.bild == nil && m.umfrage == nil && m.foto == nil && m.ort == nil && m.ankunft == nil && m.tag == nil
+            && m.reise == nil && m.kontakt == nil && m.dokument == nil && m.story == nil
+    }
+
+    /// Höhe eines einzelnen Fotos in der Blase: volle Breite, Seitenverhältnis des Bilds (begrenzt auf 0,6…1,8 wie `chAlHTML`)
+    public static func einzelHoehe(breite: Double, bildBreite: Double, bildHoehe: Double) -> Double {
+        let v = bildBreite > 0 && bildHoehe > 0 ? max(0.6, min(1.8, bildBreite / bildHoehe)) : 1
+        return (breite / v).rounded()
+    }
+
+    /// Wartende Foto-Blasen, deren Nachricht schon im Verlauf steht (vorher vergebene Kennung) – sie werden abgelöst
+    public static func angekommen(_ wartend: [String], in nachrichten: [String]) -> Set<String> {
+        guard !wartend.isEmpty else { return [] }
+        return Set(wartend).intersection(nachrichten)
+    }
+
     // MARK: Verlauf
 
     public enum Zeile: Sendable, Hashable, Identifiable {
@@ -231,7 +352,10 @@ public enum ChatLogik {
     /// Uhrzeiten nicht unter jeder Folge, sondern mittig nach einer Pause ab 15 min (Ferdinand 14.12.2026, Vorschlag 1).
     /// Ausgeblendet: „Für dich löschen“ und alles bis „Chat leeren“.
     public static func zeilen(_ nachrichten: [ChatNachricht], ich: String, gruppe: Bool, einstellung: ChatEinstellung,
-                              neuAb: Int64?, name: (String) -> String, kalender: Calendar = .deutsch) -> [Zeile] {
+                              neuAb: Int64?, name: (String) -> String, kalender: Calendar = .deutsch,
+                              zeitInBlase: Bool = true) -> [Zeile] {
+        // zeitInBlase (Ferdinand 17.12.2026, Karte „Uhrzeit wie bei WhatsApp in jeder Blase“): Uhrzeit steht in jeder Blase,
+        // Datumszeile ohne Uhrzeit, keine Zeitzeilen nach Pausen mehr (ersetzt „Zeiten ruhiger“ vom 14.12.2026)
         let L = nachrichten.filter { !einstellung.verborgen.contains($0.id) && !($0.at <= einstellung.geleert && einstellung.geleert > 0) }
         var out: [Zeile] = []
         var letzterTag: DateComponents?
@@ -240,8 +364,9 @@ public enum ChatLogik {
             let d = kalender.dateComponents([.year, .month, .day], from: Date(timeIntervalSince1970: Double(m.at) / 1000))
             if d != letzterTag {
                 letzterTag = d
-                out.append(.tag(id: m.id, titel: tagTitel(m.at, kalender: kalender) + " " + uhrzeit(m.at, kalender: kalender)))
-            } else if i > 0, m.at - L[i - 1].at >= zeitPause {
+                out.append(.tag(id: m.id, titel: zeitInBlase ? tagTitel(m.at, kalender: kalender)
+                                                              : tagTitel(m.at, kalender: kalender) + " " + uhrzeit(m.at, kalender: kalender)))
+            } else if !zeitInBlase, i > 0, m.at - L[i - 1].at >= zeitPause {
                 out.append(.zeit(id: m.id, titel: uhrzeit(m.at, kalender: kalender)))
             }
             if let n = neu, m.von != ich, m.at > n {

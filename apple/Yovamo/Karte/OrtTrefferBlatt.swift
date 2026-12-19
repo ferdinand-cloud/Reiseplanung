@@ -119,7 +119,7 @@ struct OrtTrefferBlatt: View {
         .presentationDetents([.height(hoehe), .large])
         .presentationDragIndicator(.visible)
         .presentationBackgroundInteraction(.enabled(upThrough: .height(hoehe)))
-        .presentationContentInteraction(.scrolls)
+        .presentationContentInteraction(.resizes)   // wie alle Bereiche: Wischen ändert erst die Höhe (Ferdinand 18.12.2026)
         .blattObenMelden()
         .task { if treffer.adresse.isEmpty { await adresseSuchen() } }
         // Ziele für „Gemerkt in …“ (ein Horcher für die ganze App, startet nur einmal)

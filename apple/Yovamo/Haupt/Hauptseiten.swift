@@ -23,9 +23,16 @@ struct Hauptseiten: View {
     nonisolated enum Reiter: String, Hashable, Sendable { case karte, entdecken, chats, profil, suche }
     @Environment(\.scenePhase) private var phase
 
-    /// Leiste nur mit Symbolen, ohne Beschriftung (Ferdinand 16.12.2026); Name bleibt für VoiceOver
-    static func reiter(_ symbol: String, _ name: String) -> some View {
-        Label { Text("") } icon: { Image(systemName: symbol) }.accessibilityLabel(name)
+    /// Leiste nur mit Symbolen, ohne Beschriftung (Ferdinand 16.12.2026); Name bleibt für VoiceOver.
+    /// Umriss, gewählt gefüllt (Ferdinand 19.12.2026, wie Web `.tabbar .tb.on`, Regel Symbole filigran):
+    /// iOS setzt in der Leiste sonst für ALLE Reiter die `.fill`-Variante → `symbolVariants .none` und die
+    /// gefüllte Form nur beim gewählten Reiter selbst wählen. Lupe bleibt Linie (hat bei Apple keine gefüllte Form).
+    static func reiter(_ symbol: String, _ name: String, gewaehlt: Bool, fuellbar: Bool = true) -> some View {
+        Label { Text("") } icon: {
+            Image(systemName: gewaehlt && fuellbar ? symbol + ".fill" : symbol)
+                .environment(\.symbolVariants, .none)
+        }
+        .accessibilityLabel(name)
     }
 
     var body: some View {
@@ -39,11 +46,13 @@ struct Hauptseiten: View {
         })) {
             Tab(value: .karte) {
                 KarteSeite(uid: uid, reisen: reisen, suchZiel: $suchZiel, reiseZiel: $kartenZiel, zielKarte: $kartenZielId, nochmal: karteNochmal)
-            } label: { Self.reiter("map", "Karte") }
+                    .tint(Farbe.akzent)
+            } label: { Self.reiter("map", "Karte", gewaehlt: reiter == .karte) }
             Tab(value: .entdecken) {
                 EntdeckenSeite(uid: uid, reisen: reisen)
+                    .tint(Farbe.akzent)
                     .environment(\.reiterNochmal, nochmalZaehler[.entdecken, default: 0])
-            } label: { Self.reiter("safari", "Entdecken") }
+            } label: { Self.reiter("safari", "Entdecken", gewaehlt: reiter == .entdecken) }
             // Suche als normaler Reiter in der Mitte (Ferdinand 14.12. 12:48): mit role: .search setzt iOS 26 sie fest
             // als eigenen Kreis ganz rechts, die Reihenfolge lässt sich dann nicht ändern
             Tab(value: .suche) {
@@ -51,23 +60,30 @@ struct Hauptseiten: View {
                     suchZiel = treffer
                     reiter = .karte
                 }
-            } label: { Self.reiter("magnifyingglass", "Suchen") }
+                .tint(Farbe.akzent)
+            } label: { Self.reiter("magnifyingglass", "Suchen", gewaehlt: reiter == .suche, fuellbar: false) }
             Tab(value: .chats) {
                 ChatSeite(uid: uid, reisen: reisen)
+                    .tint(Farbe.akzent)
                     .environment(\.reiterNochmal, nochmalZaehler[.chats, default: 0])
-            } label: { Self.reiter("bubble.left", "Chats") }
+            } label: { Self.reiter("bubble.left", "Chats", gewaehlt: reiter == .chats) }
             .badge(ChatModell.shared.reiterZahl)   // ungelesene Chats ohne Archiv/Gelöschte (Web chBadge, Chat-Thread)
             // Fotos-Thread (docs/funktionen/01 Nr. 9): eigenes Profilbild im Reiter wie navAv der Web-App
             Tab(value: .profil) {
                 ProfilSeite(uid: uid, reisen: reisen)
+                    .tint(Farbe.akzent)
                     .environment(\.reiterNochmal, nochmalZaehler[.profil, default: 0])
             } label: {
-                Label { Text("") } icon: { ProfilReiterSymbol() }.accessibilityLabel("Profil")
+                Label { Text("") } icon: { ProfilReiterSymbol(gewaehlt: reiter == .profil) }.accessibilityLabel("Profil")
             }
             .badge(MitteilungenModell.shared.ungelesen)
         }
         // nicht zum Kreis zusammenfahren (Ferdinand 14.12.), sondern nur etwas kleiner wie Web: LeisteGroesse (Haupt/Leiste.swift)
         .tabBarMinimizeBehavior(.never)
+        // gewählter Reiter schwarz, im Dunkelmodus hell (Ferdinand 19.12.2026) statt Akzentblau; die Seiten
+        // oben setzen Akzentblau für ihren Inhalt selbst wieder
+        .tint(Farbe.text)
+        .offlineInsel()   // ohne Netz „Offline“ oben, bei Rückkehr kurz „Wieder online“ (Haupt/Netz.swift, BEWEGUNG 8 Nr. 6)
         .onChange(of: reiter) { LeisteGroesse.shared.gross() }
         // „Route“ aus Ortskarten anderer Reiter (Profil, Entdecken, Chat): Vorschau läuft auf der Karte → dorthin wechseln
         .onChange(of: NavigationModell.shared.ziel) { _, z in if z != nil, reiter != .karte { reiter = .karte } }

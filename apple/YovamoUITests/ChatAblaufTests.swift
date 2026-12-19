@@ -18,6 +18,15 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 10), "Chat-Übersicht erscheint nicht")
     }
 
+    /// Foto-Tests: Chat mit nur der Foto-Nachricht direkt offen (Vorschau „chat-foto“)
+    @MainActor private func fotoChatStarten() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "chat-foto"]
+        app.launch()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 10), "Foto-Chat öffnet nicht")
+        sleep(1)
+    }
+
     /// Bild für den Zweig ablauf-bilder-<zweig> (Action „iPhone-App“)
     @MainActor private func bild(_ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot())
@@ -151,6 +160,11 @@ final class ChatAblaufTests: XCTestCase {
         bild("chat-ohne-leiste")
         let leiste = app.tabBars.firstMatch   // Leiste ohne Beschriftung (16.12.): ganze Leiste prüfen
         XCTAssertFalse(leiste.exists && leiste.isHittable, "Im Chat ist die Leiste unten sichtbar")
+        // zurück zur Übersicht: Leiste ist gleich wieder da (19.12.2026, vorher erst nach dem Übergang)
+        try? randWischen(bis: "Chats")
+        XCTAssertTrue(leiste.waitForExistence(timeout: 2), "Nach dem Chat fehlt die Leiste unten")
+        bild("chat-zurueck-mit-leiste")
+        XCTAssertTrue(leiste.isHittable, "Nach dem Chat ist die Leiste unten nicht bedienbar")
     }
 
     /// Archiv öffnen und gleich zurückwischen (ohne Chat): darf nur EINMAL auf dem Pfad liegen
@@ -236,7 +250,12 @@ final class ChatAblaufTests: XCTestCase {
         oeffne("anna")
         sleep(1); bild("chat-0-verlauf")
         let m = app.staticTexts["Samstag passt perfekt"].firstMatch
-        if m.waitForExistence(timeout: 3) { m.press(forDuration: 1.0); sleep(1); bild("chat-1-nachricht-halten") }
+        // seit dem Hochkant-Foto in den Beispieldaten liegt die Nachricht evtl. unter dem Rand: erst sichtbar scrollen
+        // (sonst scrollt XCUITest beim Drücken selbst und läuft in eine Zeitüberschreitung)
+        if m.waitForExistence(timeout: 3) {
+            if !m.isHittable { app.swipeUp(); sleep(1) }
+            m.press(forDuration: 1.0); sleep(1); bild("chat-1-nachricht-halten")
+        }
     }
 
     /// Halten + Ziehen sortiert die fixierten Kreise um (Web chFd*, FixierteReihe.swift)
@@ -346,8 +365,10 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(m.waitForExistence(timeout: 3))
         // anna ist ungelesen: der Chat öffnet an „Neue Nachrichten“, die Nachricht liegt evtl. unter dem Rand –
         // erst sichtbar scrollen (sonst scrollt XCUITest beim Drücken selbst und der Vergleich misst das)
-        if !m.isHittable { app.swipeUp(); sleep(1) }
+        // liegt sie oben unter dem Kopf (seit den Fotos ohne Rahmen, 19.12.), nach unten ziehen statt nach oben
+        if !m.isHittable { if m.frame.minY < app.frame.midY { app.swipeDown(velocity: .slow) } else { app.swipeUp() }; sleep(1) }
         sleep(1)
+        XCTAssertTrue(m.isHittable, "Nachricht liegt vor dem Halten nicht sichtbar im Verlauf")
         let vorher = m.frame
         m.press(forDuration: 1.0)
         sleep(1)
@@ -365,6 +386,46 @@ final class ChatAblaufTests: XCTestCase {
             XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Nach unten'")).firstMatch.exists,
                            "„Nach unten“ bleibt stehen, obwohl der Verlauf unten ist")
         }
+    }
+
+    /// Halten › Info öffnet die Nachrichteninfo als Seite von rechts (Entwurf A, Ferdinand 19.12.2026); ‹ führt zurück in den Chat
+    @MainActor func testNachrichtInfoSeite() throws {
+        starten()
+        oeffne("anna")
+        let m = app.staticTexts["Samstag passt perfekt"].firstMatch
+        XCTAssertTrue(m.waitForExistence(timeout: 3))
+        if !m.isHittable { if m.frame.minY < app.frame.midY { app.swipeDown(velocity: .slow) } else { app.swipeUp() }; sleep(1) }
+        m.press(forDuration: 1.0)
+        sleep(1)
+        let info = app.buttons["Info"].firstMatch
+        guard info.waitForExistence(timeout: 3), info.isHittable else { throw XCTSkip("Halten-Menü zeigt „Info“ im Simulator nicht antippbar") }
+        info.tap()
+        let zurueck = app.buttons["nachrichteninfo-zurueck"].firstMatch
+        XCTAssertTrue(zurueck.waitForExistence(timeout: 5), "Nachrichteninfo erscheint nicht als Seite")
+        sleep(1); bild("nachrichteninfo-seite")
+        XCTAssertTrue(app.staticTexts["Nachrichteninfo"].firstMatch.exists, "Titel „Nachrichteninfo“ fehlt")
+        zurueck.tap()
+        sleep(1)
+        XCTAssertFalse(zurueck.exists, "Nachrichteninfo schließt nicht")
+        XCTAssertTrue(eingabe.exists, "Chat ist nach der Nachrichteninfo nicht mehr offen")
+    }
+
+    /// „Nach unten“ (19.12.2026, IMG_3510): steht mittig über der Eingabe und bringt den Verlauf wirklich ans Ende
+    @MainActor func testNachUntenKnopfMittigUndWirkt() {
+        starten()
+        oeffne("Ludwig")
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 4))
+        sleep(1)
+        let knopf = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Nach unten'")).firstMatch
+        for _ in 0..<3 where !knopf.exists { app.swipeDown(velocity: .fast); sleep(1) }
+        XCTAssertTrue(knopf.waitForExistence(timeout: 3), "„Nach unten“ erscheint nach dem Hochscrollen nicht")
+        bild("nach-unten-1-knopf")
+        XCTAssertEqual(knopf.frame.midX, app.frame.midX, accuracy: 3, "„Nach unten“ steht nicht in der Mitte")
+        XCTAssertLessThan(knopf.frame.maxY, eingabe.frame.minY, "„Nach unten“ liegt auf der Eingabe")
+        knopf.tap()
+        sleep(2)
+        bild("nach-unten-2-unten")
+        XCTAssertFalse(knopf.exists, "Tipp auf „Nach unten“ bringt den Verlauf nicht ans Ende")
     }
 
     /// Hochscrollen bis an den Anfang lädt ältere Nachrichten: was man gerade liest, bleibt stehen (kein Sprung)
@@ -411,5 +472,161 @@ final class ChatAblaufTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Archiviert"].waitForExistence(timeout: 4), "Archiv öffnet nicht")
         XCTAssertTrue(app.staticTexts["Archivierte Chats bleiben hier, auch wenn neue Nachrichten kommen."].exists, "Hinweis fehlt")
         bild("archiv-2-menue")
+    }
+    // MARK: Fotos wie WhatsApp (Ferdinand 17.12.2026)
+
+    /// Foto-Nachricht (Beispiel m6f: hochkant 3:4 mit Bildunterschrift) – zusammengefasste Zeile, Label beginnt mit dem Foto
+    /// Gezielt nach Typ suchen (erst Knöpfe, dann sonstige Elemente): eine Abfrage über ALLE Elemente lief im großen
+    /// Verlauf in Zeitüberschreitungen („Timed out while evaluating UI query“, Sammellauf 17.12.2026)
+    @MainActor private var fotoZeile: XCUIElement {
+        // seit 18.12. stehen zwei Fotos im Vorschau-Chat: gezielt das Hochkant-Foto (Kennung album-f_hoch)
+        // Kennung steht an Zelle und Knopf (SwiftUI reicht sie weiter) → firstMatch, sonst „Multiple matching elements“ (Sammellauf 18.12.)
+        let k = app.buttons.matching(identifier: "album-f_hoch").firstMatch
+        if k.waitForExistence(timeout: 5) { return k }
+        let p = NSPredicate(format: "label BEGINSWITH 'Foto 1 von 1'")
+        let knopf = app.buttons.matching(p).firstMatch
+        if knopf.waitForExistence(timeout: 5) { return knopf }
+        return app.otherElements.matching(p).firstMatch
+    }
+
+    /// Hochkant-Foto füllt seinen Rahmen (vorher quadratisch mit leeren Flächen), Text in derselben Blase – Bild fürs Auge
+    @MainActor func testFotoHochkantOhneLeerraum() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        bild("foto-1-hochkant-mit-text")
+        // Zeile = Foto (240 × 320) + Bildunterschrift in einer Blase: nicht höher als Foto + eine Textzeile + Ränder
+        XCTAssertLessThan(f.frame.height, 320 + 80, "Zwischen Foto und Text ist zu viel Platz")
+        XCTAssertGreaterThanOrEqual(f.frame.height, 300, "Hochkant-Foto ist nicht hoch genug (quadratisch?)")
+        // Seitenverhältnis am Foto-Knopf selbst messen: die Zeile trägt dieselbe Kennung, ist aber fast bildschirmbreit (Mac-Prüflauf 18.12.)
+        let foto = app.buttons.matching(NSPredicate(format: "identifier == 'album-f_hoch' AND label == 'Foto 1 von 1 ansehen'")).firstMatch
+        XCTAssertTrue(foto.exists, "Foto-Knopf fehlt")
+        XCTAssertGreaterThan(foto.frame.height / max(1, foto.frame.width), 1.2, "Hochkant-Foto ist nicht hochkant")
+    }
+
+    /// Foto gedrückt halten → Halten-Ebene; daneben tippen schließt sie, das Foto darf danach NICHT aufgehen
+    @MainActor func testFotoHaltenOeffnetNicht() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        // eigenes Foto steht rechts: im oberen Teil der Zeile auf das Bild drücken
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.35)).press(forDuration: 1.0)
+        sleep(1)
+        bild("foto-2-halten")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.25)).tap()
+        sleep(2)
+        bild("foto-3-nach-halten")
+        XCTAssertFalse(app.scrollViews["foto-zoom"].exists, "Nach dem Halten ging das Foto trotzdem auf")
+        XCTAssertTrue(eingabe.isHittable, "Chat ist nach dem Halten nicht mehr bedienbar (Foto offen?)")
+    }
+
+    /// Geöffnetes Foto: Doppeltipp zoomt (Galerie bleibt offen), nochmal Doppeltipp zurück
+    @MainActor func testFotoZoom() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.35)).tap()
+        let z = app.scrollViews["foto-zoom"]
+        XCTAssertTrue(z.waitForExistence(timeout: 5), "Foto öffnet nicht im Vollbild")
+        z.doubleTap(); sleep(1)
+        bild("foto-4-gezoomt")
+        XCTAssertTrue(z.exists, "Doppeltipp hat das Foto geschlossen statt zu zoomen")
+        z.pinch(withScale: 0.5, velocity: -1); sleep(1)
+        XCTAssertTrue(z.exists, "Kleinziehen hat das Foto geschlossen")
+    }
+
+    // MARK: Fotoansicht wie WhatsApp (Ferdinand 18.12.2026)
+
+    /// Kopf der Fotoansicht (Absender, Datum) als ein Element
+    @MainActor private var kopfLabel: String {
+        let k = app.descendants(matching: .any).matching(identifier: "chat-foto-kopf").firstMatch
+        return k.waitForExistence(timeout: 3) ? k.label : ""
+    }
+
+    /// Foto öffnen: Leisten stehen (Antworten, Knöpfe); Tipp aufs Foto blendet sie aus, noch ein Tipp wieder ein
+    @MainActor func testFotoAnsichtLeistenEinAus() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        let z = app.scrollViews["foto-zoom"]
+        XCTAssertTrue(z.waitForExistence(timeout: 5), "Foto öffnet nicht im Vollbild")
+        let antworten = app.buttons["chat-foto-antworten"]
+        XCTAssertTrue(antworten.waitForExistence(timeout: 3), "Antwortzeile fehlt in der Fotoansicht")
+        XCTAssertTrue(app.buttons["chat-foto-teilen"].exists, "Teilen-Knopf fehlt")
+        XCTAssertTrue(app.buttons["Löschen"].exists, "Löschen-Knopf fehlt")
+        XCTAssertTrue(kopfLabel.hasPrefix("Du"), "Absender fehlt im Kopf: \(kopfLabel)")
+        bild("fotoansicht-1-leisten")
+        z.tap(); sleep(1)
+        bild("fotoansicht-2-vollbild")
+        XCTAssertFalse(antworten.exists, "Tipp aufs Foto blendet die Leisten nicht aus")
+        z.tap()
+        XCTAssertTrue(antworten.waitForExistence(timeout: 3), "Zweiter Tipp blendet die Leisten nicht wieder ein")
+    }
+
+    /// ⋯-Menü: Alle Medien, Zur Nachricht, Auf Karte zeigen; Teilen öffnet den Bereich mit Kacheln und Reise-Zeilen
+    @MainActor func testFotoAnsichtMenueUndTeilen() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        let mehr = app.buttons["chat-foto-mehr"]
+        XCTAssertTrue(mehr.waitForExistence(timeout: 5), "⋯ fehlt in der Fotoansicht")
+        mehr.tap()
+        XCTAssertTrue(app.buttons["Alle Medien"].waitForExistence(timeout: 3), "„Alle Medien“ fehlt im ⋯-Menü")
+        XCTAssertTrue(app.buttons["Zur Nachricht"].exists, "„Zur Nachricht“ fehlt im ⋯-Menü")
+        XCTAssertTrue(app.buttons["Auf Karte zeigen"].exists, "„Auf Karte zeigen“ fehlt im ⋯-Menü")
+        bild("fotoansicht-3-menue")
+        app.buttons["Zur Nachricht"].tap()
+        XCTAssertTrue(eingabe.waitForExistence(timeout: 5), "„Zur Nachricht“ führt nicht zurück in den Chat")
+        // erneut öffnen, Teilen-Bereich
+        sleep(1)
+        fotoZeile.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        let teilen = app.buttons["chat-foto-teilen"]
+        XCTAssertTrue(teilen.waitForExistence(timeout: 5), "Teilen-Knopf fehlt")
+        teilen.tap()
+        XCTAssertTrue(app.buttons["chat-foto-kachel-Speichern"].waitForExistence(timeout: 5), "Kachel Speichern fehlt")
+        XCTAssertTrue(app.buttons["chat-foto-kachel-Weiterleiten"].exists, "Kachel Weiterleiten fehlt")
+        for t in ["Als Story posten", "Kopieren", "Sticker erstellen", "Zur Reise hinzufügen", "Zu Ort hinzufügen",
+                  "Als Titelbild der Reise", "Ort als Ziel übernehmen"] {
+            XCTAssertTrue(app.buttons[t].exists || app.staticTexts[t].exists, "Zeile „\(t)“ fehlt im Teilen-Bereich")
+        }
+        for t in ["Auf Instagram teilen", "Als mein Profilbild verwenden", "Im Web suchen", "Als Hintergrund festlegen", "Melden"] {
+            XCTAssertFalse(app.staticTexts[t].exists, "„\(t)“ soll im Teilen-Bereich nicht stehen")
+        }
+        bild("fotoansicht-4-teilen")
+    }
+
+    /// Wischen blättert zum nächsten Foto des Chats (von anna, ohne Ort: Kartenknopf aus); Stern setzen und wieder weg
+    @MainActor func testFotoAnsichtBlaetternUndStern() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        XCTAssertTrue(app.buttons["chat-foto-antworten"].waitForExistence(timeout: 5), "Fotoansicht öffnet nicht")
+        XCTAssertTrue(app.buttons["Auf der Karte zeigen"].exists, "Kartenknopf fehlt")
+        let stern = app.buttons["Mit Stern markieren"]
+        XCTAssertTrue(stern.exists, "Stern fehlt")
+        stern.tap()
+        XCTAssertTrue(app.buttons["Stern entfernen"].waitForExistence(timeout: 3), "Stern wird nicht gesetzt")
+        app.buttons["Stern entfernen"].tap()
+        XCTAssertTrue(app.buttons["Mit Stern markieren"].waitForExistence(timeout: 3), "Stern lässt sich nicht entfernen")
+        app.scrollViews["foto-zoom"].firstMatch.swipeLeft(); sleep(1)
+        bild("fotoansicht-5-naechstes")
+        XCTAssertTrue(kopfLabel.hasPrefix("anna"), "Wischen zeigt nicht das nächste Foto (von anna): \(kopfLabel)")
+        XCTAssertFalse(app.buttons["Auf der Karte zeigen"].isEnabled, "Foto ohne Ort: Kartenknopf müsste aus sein")
+    }
+
+    /// „Antworten …“ schließt die Fotoansicht und setzt die Antwort-Leiste im Chat
+    @MainActor func testFotoAnsichtAntworten() {
+        fotoChatStarten()
+        let f = fotoZeile
+        XCTAssertTrue(f.waitForExistence(timeout: 5), "Foto-Nachricht fehlt")
+        f.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        let a = app.buttons["chat-foto-antworten"]
+        XCTAssertTrue(a.waitForExistence(timeout: 5), "Fotoansicht öffnet nicht")
+        a.tap()
+        XCTAssertTrue(app.buttons["Antworten abbrechen"].waitForExistence(timeout: 5), "Antwort-Leiste erscheint nicht im Chat")
+        bild("fotoansicht-6-antworten")
     }
 }

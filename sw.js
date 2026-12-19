@@ -1,5 +1,5 @@
 // Yovamo – Service Worker: App offline verfügbar, besuchte Kartenbereiche zwischengespeichert
-const VERSION = "reiseplan-v1146";
+const VERSION = "reiseplan-v1157";
 const SHELL = ["./", "./index.html", "./maplibre-gl.js", "./maplibre-gl.css", "./manifest.webmanifest", "./airports.json", "./laender.json", "./firebase.js", "./pmtiles.js",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/tavi.png", "./icons/tavi-main.png", "./icons/tavi-listen.png", "./icons/tavi-think.png", "./icons/tavi-happy.png", "./fonts/inter-latin.woff2", "./fonts/inter-latin-ext.woff2", "./fonts/figtree-latin.woff2", "./fonts/figtree-latin-ext.woff2"];
 const TILES = "reiseplan-tiles";
@@ -138,7 +138,7 @@ function pushLesen(d) {
   const n = d.notification && typeof d.notification === "object" ? d.notification : null;
   if (!n) return d;
   const x = n.data && typeof n.data === "object" ? n.data : {};
-  return { title: n.title, body: n.body, cid: x.cid, wer: x.wer, grp: x.grp, gname: x.gname, np: x.np, navigate: n.navigate, go: x.go };
+  return { title: n.title, body: n.body, cid: x.cid, wer: x.wer, grp: x.grp, gname: x.gname, np: x.np, rx: x.rx, navigate: n.navigate, go: x.go };
 }
 function pushZiel(cid) { return new URL("./" + (cid ? "?chat=" + encodeURIComponent(cid) : ""), self.registration.scope).href; }
 // Push-Protokoll (Fehler 10.12.2026: Push kam bei Apple an, Zahl am Symbol stieg, aber keine Mitteilung sichtbar):
@@ -186,7 +186,7 @@ self.addEventListener("push", (e) => {
     badge: "./icons/icon-192.png",
     lang: "de",
     navigate: go || pushZiel(cid),
-    data: { cid, go, n: m.n || 1, L: m.L || [] },
+    data: { cid, go, n: m.n || 1, L: m.L || [], rx: d.rx ? 1 : 0 },
   }).then(() => { lg.weg.push("gezeigt " + (Date.now() - lg.t) + "ms"); }, (err) => { lg.weg.push("zeigen " + fehler(err)); throw err; });
   const kurz = (w) => new Promise((r) => setTimeout(() => r(w), 400));
   const liste = reg.getNotifications ? Promise.race([reg.getNotifications().catch(() => []), kurz(null)]) : Promise.resolve([]);
@@ -198,13 +198,14 @@ self.addEventListener("push", (e) => {
     if (alle === null) lg.weg.push("liste >400ms");
     alle = alle || [];
     lg.vor = alle.length;
-    const alt = cid ? alle.filter((x) => x.data && x.data.cid === cid) : [];
+    // Reaktion (rx, 18.12.2026): eigene Mitteilung, nie mit Nachrichten zusammengefasst, zählt den Chat nicht als ungelesen
+    const alt = cid && !d.rx ? alle.filter((x) => x.data && x.data.cid === cid && !x.data.rx) : [];
     lg.alt = alt.length;
     let m;
     try { m = pushMerge(alt.length ? alt[alt.length - 1].data : null, d); } catch (err) { m = { title: d.title || "Yovamo", body: d.body || "Neue Nachricht" }; lg.weg.push("merge " + fehler(err)); }
     return zeigen(m).then(() => { alt.forEach((x) => { try { x.close(); } catch (err) {} }); });
   }).catch(() => zeigen({ title: "Yovamo", body: "Neue Nachricht" }).catch(() => {}))
-    .then(() => { try { pushBadge(cid); } catch (err) {} })   // Zahl am Symbol: nie abwarten (iOS-Regel 7)
+    .then(() => { try { if (!d.rx) pushBadge(cid); } catch (err) {} })   // Zahl am Symbol: nie abwarten (iOS-Regel 7)
     .then(() => Promise.race([Promise.all([pushLog(lg), tagZ ? pushMerken({ tag: tagZ, cid, go, t: Date.now() }) : 0]), kurz()]));
   e.waitUntil(Promise.race([ablauf, new Promise((r) => setTimeout(r, 2500))]));
 });

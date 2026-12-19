@@ -1,5 +1,6 @@
 /* Yovamo – Server-Teil (Firebase Cloud Functions, 2. Generation)
    1) pushChat: neue Chat-Nachricht → Web-Push an die anderen Mitglieder (Home-Bildschirm-App, iOS 16.4+)
+      1b) reaktionPush: Reaktion auf eine eigene Chat-Nachricht → Web-Push an die Verfasserin (18.12.2026)
    2) notbremse: Budget-Meldung über Pub/Sub → Stufe 1 Push aus, Stufe 2 Abrechnung trennen
    3) mailBestaetigen / mailPasswort: gestaltete E-Mails von noreply@yovamo.com über Brevo (statt Firebase-Standardmails)
    4) beobachterAbend (stündlich) / antwortPush: Mitteilungen für Beobachter einer Reise (Beginn, Tageszusammenfassung, Rückkehr)
@@ -17,7 +18,7 @@
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { setGlobalOptions } from "firebase-functions/v2";
-import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -26,7 +27,7 @@ import { logger } from "firebase-functions";
 import * as webpush from "web-push";
 import { CloudBillingClient } from "@google-cloud/billing";
 import { mail, adresse, kennung, ziel, rateMail, tagOk, ABSENDER, eigenerLink } from "./lib/mail-logik.js";
-import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
+import { meldenswert, empfaenger, stumm, inhalt, abo, bremsStufe, rate, MAX_GERAETE, absender, schonGelesen, nachricht, aktiv, neueReaktion, reaktionInhalt, MAX_ALTER_MS, ABSENDER as APP_ADRESSE } from "./lib/push-logik.js";
 import { faellig, erinnerung, reisende, beobachter, reiseAus, reiseNachricht, markiert, markiertNachricht, freund, freundNachricht, SUCH_TAGE } from "./lib/beobachter-logik.js";
 
 import { kommentarEmpf, kommentarText, artAus, reiseAenderung, reiseText, beobAnfrage, ankuendigung, tipp, artNachricht, FRISCH_MS, storyHerz, storyHerzText } from "./lib/mitteilung-logik.js";
@@ -138,6 +139,34 @@ export const pushChat = onDocumentCreated({ document: "chats/{cid}/msgs/{mid}", 
     }));
   }));
   logger.info("pushChat", { cid, an: an.length, gesendet, entfernt, offen });
+});
+
+/* Reaktion auf eine Chat-Nachricht → Push an die Verfasserin (Ferdinand 18.12.2026). Läuft bei jeder Änderung einer Nachricht
+   (Reaktion, Stimme, Bearbeiten), endet ohne Lesen, wenn keine neue fremde Reaktion dazukam. Gleiche Schalter wie Chat-Nachrichten:
+   push/{uid}.off.chat, Chat stumm, blockiert, App offen (dort zeigt der Hinweis in der App die Reaktion, chats/{cid}.ev). */
+export const reaktionPush = onDocumentUpdated({ document: "chats/{cid}/msgs/{mid}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
+  const vor = ev.data && ev.data.before && ev.data.before.exists ? ev.data.before.data() : null;
+  const nach = ev.data && ev.data.after && ev.data.after.exists ? ev.data.after.data() : null;
+  const r = neueReaktion(vor, nach);
+  if (!r) return;
+  if (ev.time && Date.now() - Date.parse(ev.time) > MAX_ALTER_MS) return;
+  if (await pushAus()) return;
+  if (!(await vapid())) return;
+  const cid = ev.params.cid, an = nach.from;
+  const cs = await db.doc("chats/" + cid).get();
+  if (!cs.exists) return;
+  const chat = cs.data(), m = Array.isArray(chat.members) ? chat.members : [];
+  if (!m.includes(r.von) || !m.includes(an)) return; // beide müssen (noch) Mitglied sein
+  const [cfg, pref, blk] = await Promise.all([db.doc(`chcfg/${an}/c/${cid}`).get(), db.doc(`push/${an}`).get(), db.doc(`blocks/${an}_${r.von}`).get()]);
+  if (blk.exists) return;
+  const p = pref.exists ? pref.data() : null;
+  if (!p || stumm(cfg.exists ? cfg.data() : null, p)) return;
+  if (aktiv(p)) return; // App offen → Hinweis in der App
+  if (!(await rateOk(r.von))) return;
+  const name = (await profilName(r.von)) || "";
+  const chatN = Object.assign({}, chat, { names: { [r.von]: name } });
+  const n = await anGeraete(an, nachricht(reaktionInhalt(chatN, nach, r, cid, p.pv !== "name")));
+  logger.info("reaktionPush", { cid, gesendet: n });
 });
 
 /* ---------- 2) Notbremse, stufenweise (Sicherheitsprüfung 08.12.2026, K2/K3) ----------
@@ -342,14 +371,20 @@ async function kommentarSenden(ev, priv) {
   const fd = foto && foto.exists ? foto.data() : null;
   // Herz am Kommentar: Empfänger aus dem Kommentar selbst, nicht aus dem frei beschreibbaren Feld cby
   const kid = /^lc:([A-Za-z0-9_-]{1,80})$/.exec(pid);
-  if (kid) { const k = await db.doc(`trips/${tid}/${priv ? "pcomments" : "comments"}/${kid[1]}`).get(); c.cby = k.exists ? k.data().by : ""; }
+  let kd = null;
+  if (kid) { const k = await db.doc(`trips/${tid}/${priv ? "pcomments" : "comments"}/${kid[1]}`).get(); kd = k.exists ? k.data() : null; c.cby = kd ? kd.by : ""; }
   const L = kommentarEmpf(c, doc, fd, priv);
   if (!L.length) return;
   if (!(await vapid())) return;
   if (!(await rateOk(c.by))) return;
   const wer = (await profilName(c.by)) || "Jemand";
   let t = null; try { t = JSON.parse(doc.json || "{}"); } catch (e) { t = {}; }
-  const ort = fd && typeof fd.place === "string" ? fd.place : /^[A-Za-z0-9_-]{1,80}$/.test(pid) ? pid : "";
+  // Herz am Kommentar: Ziel ist, worunter der Kommentar steht (Ort oder Foto ph:…)
+  const kpid = kid ? (kd && typeof kd.pid === "string" ? kd.pid : "") : pid;
+  const kf = /^ph:([A-Za-z0-9_-]{1,80})$/.exec(kpid);
+  const ort = fd && typeof fd.place === "string" ? fd.place : /^[A-Za-z0-9_-]{1,80}$/.test(kpid) ? kpid : "";
+  // Tipp öffnet das Foto (ph:ID, App sucht den Ort dazu), sonst den Ort (Ferdinand 18.12.2026)
+  const fotoZiel = fid ? "ph:" + fid[2] : kf ? kpid : ort;
   const wo = ort && t.places && t.places[ort] && typeof t.places[ort].n === "string" ? t.places[ort].n : "";
   let gesendet = 0;
   await Promise.all(L.map(async (e) => {
@@ -357,7 +392,7 @@ async function kommentarSenden(ev, priv) {
     const pref = p.exists ? p.data() : null;
     if (!pref || blk.exists || artAus(pref, e.art) || aktiv(pref)) return;
     const x = kommentarText(e.k, wer, doc.name || t.name, wo, c.text, pref.pv !== "name");
-    gesendet += await anGeraete(e.an, artNachricht({ tid, pid: ort, art: e.art, title: x.title, body: x.body }, APP_ADRESSE));
+    gesendet += await anGeraete(e.an, artNachricht({ tid, pid: fotoZiel, art: e.art, title: x.title, body: x.body }, APP_ADRESSE));
   }));
   logger.info("kommentarPush", { tid, an: L.length, gesendet });
 }
@@ -397,7 +432,7 @@ export const reisePush = onDocumentWritten({ document: "trips/{tid}", retry: fal
       const zur = await db.doc(`follows/${nach.owner}_${an}`).get();
       if (!zur.exists || zur.data().st === "req") continue;
       const x = reiseText("inv", wer, reise, e.beob);
-      n += await einzeln(an, nach.owner, "trip", () => artNachricht({ art: "trip", title: x.title, body: x.body }, APP_ADRESSE));
+      n += await einzeln(an, nach.owner, "trip", () => artNachricht({ art: "trip", zu: ["einladungen", "1"], title: x.title, body: x.body }, APP_ADRESSE));
     }
   }
   logger.info("reisePush", { tid, beitritt: r.beitritt.length, einladung: r.einladung.length, gesendet: n });
@@ -413,20 +448,20 @@ export const beobAnfragePush = onDocumentCreated({ document: "vreqs/{id}", retry
   if (!(await vapid())) return;
   if (!(await rateOk(a.von))) return;
   const x = reiseText("vreq", (await profilName(a.von)) || "Jemand", a.reise, true);
-  const n = await einzeln(a.an, a.von, "trip", () => artNachricht({ art: "trip", title: x.title, body: x.body }, APP_ADRESSE));
+  const n = await einzeln(a.an, a.von, "trip", () => artNachricht({ art: "trip", zu: ["anfrage", v.trip], title: x.title, body: x.body }, APP_ADRESSE));
   logger.info("beobAnfragePush", { gesendet: n });
 });
 
 /* Reisepläne und Tipps: Ankündigung planIn/{an}/items/{id} (nicht bei nt:false), Tipp planTips/{an}/items/{id}. Aus: push/{uid}.off.plan */
-async function planSenden(a) {
+async function planSenden(a, zu) {
   if (!a) return 0;
   if (await pushAus()) return 0;
   if (!(await vapid())) return 0;
   if (!(await rateOk(a.von))) return 0;
-  return einzeln(a.an, a.von, "plan", (pref) => artNachricht({ art: "plan", title: a.title, body: pref.pv === "name" ? "Neu in Yovamo" : a.body }, APP_ADRESSE));
+  return einzeln(a.an, a.von, "plan", (pref) => artNachricht({ art: "plan", zu: zu || a.zu, title: a.title, body: pref.pv === "name" ? "Neu in Yovamo" : a.body }, APP_ADRESSE));
 }
 export const ankuendigungPush = onDocumentCreated({ document: "planIn/{an}/items/{id}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
-  const n = await planSenden(ankuendigung(ev.data && ev.data.data(), ev.params.an));
+  const n = await planSenden(ankuendigung(ev.data && ev.data.data(), ev.params.an), ["ankuendigung", ev.params.id]);
   logger.info("ankuendigungPush", { gesendet: n });
 });
 export const tippPush = onDocumentCreated({ document: "planTips/{an}/items/{id}", retry: false, serviceAccount: SA_PUSH }, async (ev) => {
@@ -450,7 +485,7 @@ export const markiertPush = onDocumentCreated({ document: "tagIn/{an}/items/{id}
   const wer = pf.exists && typeof pf.data().name === "string" ? pf.data().name : "Jemand";
   const title = String(wer).slice(0, 40) + " hat dich markiert";
   const body = pref.pv === "name" ? "Neue Markierung" : "Du bist " + a.text;
-  const n = await anGeraete(a.an, markiertNachricht({ title, body }, APP_ADRESSE));
+  const n = await anGeraete(a.an, markiertNachricht({ title, body, id: ev.params.id }, APP_ADRESSE));
   logger.info("markiertPush", { gesendet: n });
 });
 
@@ -468,7 +503,7 @@ export const storyHerzPush = onDocumentWritten({ document: "stories/{uid}/items/
   if (!pref || blk.exists || artAus(pref, "like") || aktiv(pref)) return;
   if (!(await rateOk(a.von))) return;
   const x = storyHerzText((await profilName(a.von)) || "Jemand", pref.pv !== "name");
-  const n = await anGeraete(a.an, artNachricht({ art: "like", title: x.title, body: x.body }, APP_ADRESSE));
+  const n = await anGeraete(a.an, artNachricht({ art: "like", zu: ["story", ev.params.sid], title: x.title, body: x.body }, APP_ADRESSE));
   logger.info("storyHerzPush", { gesendet: n });
 });
 

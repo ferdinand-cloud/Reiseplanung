@@ -1,0 +1,141 @@
+# iPhone-App (apple/) nach TestFlight hochladen – nur per Knopf (Actions › TestFlight › Run workflow).
+# Anleitung und einmalige Einrichtung: docs/TESTFLIGHT.md (Thread „iPhone-App in TestFlight bringen“, 19.12.2026).
+#
+# Signieren: automatisch über einen App-Store-Connect-API-Schlüssel (Rolle Admin), kein Zertifikat im Repo.
+# Xcode legt Verteilungszertifikat und Profil selbst an (-allowProvisioningUpdates).
+# Nötige Repository-Secrets (Ferdinand legt sie am Mac mit `gh secret set` an, nie ins Repo):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (Inhalt der .p8-Datei), APPLE_TEAM_ID,
+#   GOOGLE_SERVICE_INFO_PLIST (Inhalt von apple/Yovamo/App/GoogleService-Info.plist)
+# Build-Nummer = 1000 + Laufnummer (eindeutig, steigend; Uploads aus Xcode am Mac bleiben darunter).
+name: TestFlight
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Stand (Zweig oder Commit), Standard main"
+        type: string
+        default: main
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  hochladen:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apple
+    env:
+      BUILD_NR: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Secrets vorhanden?
+        env:
+          A: ${{ secrets.ASC_KEY_ID }}
+          B: ${{ secrets.ASC_ISSUER_ID }}
+          C: ${{ secrets.ASC_KEY_P8 }}
+          D: ${{ secrets.APPLE_TEAM_ID }}
+          E: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          fehlt=""
+          [ -n "$A" ] || fehlt="$fehlt ASC_KEY_ID"
+          [ -n "$B" ] || fehlt="$fehlt ASC_ISSUER_ID"
+          [ -n "$C" ] || fehlt="$fehlt ASC_KEY_P8"
+          [ -n "$D" ] || fehlt="$fehlt APPLE_TEAM_ID"
+          [ -n "$E" ] || fehlt="$fehlt GOOGLE_SERVICE_INFO_PLIST"
+          if [ -n "$fehlt" ]; then echo "::error::Secrets fehlen:$fehlt (siehe docs/TESTFLIGHT.md)"; exit 1; fi
+
+      - name: Neuestes Xcode 26 wählen
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "Gewählt: $X"
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+
+      - name: Schlüssel und Firebase-Datei ablegen (nur auf dem Läufer)
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          GSI: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/asc/AuthKey_$KID.p8"
+          printf '%s\n' "$GSI" > Yovamo/App/GoogleService-Info.plist
+          plutil -lint Yovamo/App/GoogleService-Info.plist
+          /usr/libexec/PlistBuddy -c "Print :BUNDLE_ID" Yovamo/App/GoogleService-Info.plist
+
+      - name: XcodeGen installieren und Projekt erzeugen
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Archiv bauen (Release, signiert)
+        env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild archive \
+            -project Yovamo.xcodeproj -scheme Yovamo -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath build/Yovamo.xcarchive \
+            -skipMacroValidation -skipPackagePluginValidation \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$KID.p8" \
+            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION=$((1000 + BUILD_NR)) \
+            | tee build/archive.log | grep -E "error:|warning: .*(sign|provision|entitlement)|\*\* ARCHIVE" || true
+          grep -q "\*\* ARCHIVE SUCCEEDED \*\*" build/archive.log
+
+      - name: Hochladen nach App Store Connect / TestFlight
+        env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          cat > build/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath build/Yovamo.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey_$KID.p8" \
+            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
+            | tee build/export.log | grep -E "error:|Upload|EXPORT" || true
+          grep -qE "\*\* EXPORT SUCCEEDED \*\*|Upload succeeded" build/export.log
+          echo "Hochgeladen: Version $(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' build/Yovamo.xcarchive/Info.plist) (Build $((1000 + BUILD_NR))). Apple verarbeitet den Build meist 5–30 min, dann erscheint er in TestFlight." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Aufräumen
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/asc" Yovamo/App/GoogleService-Info.plist
+
+      - name: Protokolle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-protokolle
+          path: |
+            apple/build/archive.log
+            apple/build/export.log
+          if-no-files-found: ignore

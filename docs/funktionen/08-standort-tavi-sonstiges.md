@@ -31,6 +31,7 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Push-Frage nach dem Beobachten | `19c` · C | ❌ (Push mit Apple-Konto) |
 | Abend-Erinnerung an Reisende (16.12.2026): Reise läuft, hat Beobachter, heute für Beobachter noch nichts zu sehen → 19 Uhr Ortszeit Push an Besitzer/Mitreisende „Tag n in Ziel – noch nichts geteilt · n Personen verfolgen deine Reise …“; aus je Reise in Reise-Einstellungen › Beobachter › **Abends erinnern** (`obsV.erin`) oder Mitteilungen › Reisen (`off.trip`) | Server `beobachterAbend` (erinnerung) · `16` obsvHTML · T („Was Beobachter sehen“) | ⚠️ Schalter „Abends erinnern“ in `ReiseEinstellungen` › Beobachter (16.12.); Push aufs iPhone erst mit Apple-Konto |
 | Tipp auf Reise-Mitteilung (`?reise=ID&ort=…`) öffnet Reise/Ort, auch bei geschlossener App (Mitverfolgen-Link heißt seit v1141 `?folgen=`) | `19c` · T („Mitteilung für Beobachter bei geschlossener App“) | ❌ (Universal Links) |
+| Tipp auf Push-Mitteilung öffnet den Inhalt (18.12.2026): Ziel je Art vom Server (`functions/lib/mitteilung-logik.js` ziel): `?reise=&ort=` (Kommentar/Herz: Ort, bei Fotos `ort=ph:ID` = das Foto; Herz am Kommentar: Ort/Foto des Kommentars) · `?story=` eigene Story · `?markiert=` Foto/Story mit dir · `?ankuendigung=` · `?tipp=` · `?anfrage=` (Reise teilen) · `?einladungen=1` (Reisen › Anfragen); Chat weiter `?chat=`. Die App wartet bis 30 s auf die Daten, sonst Hinweis + Mitteilungen; die passende Mitteilung gilt als gelesen | `08g` ntZielUrl/ntZiel · T („Tipp öffnet den Inhalt je Art“) | ❌ Push aufs iPhone erst mit Apple-Konto |
 
 ## 8.3 Tavi (KI-Assistent, Oberfläche ohne angebundene KI)
 
@@ -47,7 +48,9 @@ Maßstab Telefon hoch. Legende und Pflicht: [../FUNKTIONEN.md](../FUNKTIONEN.md)
 | Funktion | Web | iPhone |
 | --- | --- | --- |
 | Offline-Paket der Reise (04 › 4.9) | `05` · C | ⚠️ Karte ✅ (`Karte/OfflineKarten.swift`), ÖPNV-Linien/Haltestellen/Bezirke ✅ 16.12., Offline-Routing ❌ |
-| Ohne Netz: Plan, Standort, Fotospots, Fotos gehen weiter; Upload später | `16b`/`05` · C | ⚠️ Firestore-Offline prüfen |
+| Ohne Netz: Plan, Standort, Fotospots, Fotos gehen weiter; Upload später | `16b`/`05` · C | ⚠️ App startet ohne Netz (17.12.): Anmeldung aus dem Schlüsselbund, Reisen/Chats/Profile aus dem Firestore-Speicher, Chat-Fotos aus `ChatFotoAblage`; Kopie auf dem Gerät, Original bleibt auf dem Server (Web unverändert). Upload später: Firestore-Schreiben ja, Fotos ❌ |
+| Hinweis ohne Netz | Glasinsel oben „Offline“, bei Rückkehr kurz „Wieder online“ (`netIsland`, BEWEGUNG 8 Nr. 6) · `26` | ✅ gleiche Insel an den Hauptseiten (`Haupt/Netz.swift`, Apple `NWPathMonitor`, nur Anzeige) 17.12. |
+| Karte ohne Netz | – (Kacheln aus dem Zwischenspeicher bzw. leer) | ✅ abweichend (Ferdinand 17.12.2026): ohne fertige Offline-Karte (der gezeigten Reise oder an der Kartenmitte, `OfflineKarten.deckt`) Karte abgeblendet, in der Mitte „Keine Internetverbindung“ mit Hinweis auf Chats/Pläne und „Offline verfügbar“; Kopfleiste, Tageslinie und Knöpfe bleiben bedienbar. Mit Offline-Karte normale Karte. Prüfen im Simulator: Startargument `-offline` (Firestore nur aus dem Speicher). Test `KarteAblaufTests.testOhneNetzHinweisStattKarte`, Bild `karte-offline` |
 | Plan als Datei sichern / Sicherung laden, alle Daten herunterladen | `09` · export/dlall · C | ⚠️ geprüft 16.12.: „Alle Daten herunterladen“ ✅ (`Profil/DatenExport.swift`); Sicherung sichern/laden nur Web, Entscheidung beim Profil-Thread (06 Nr. 3) |
 | PDF (04 › 4.9) | `05` · C | ✅ |
 | Liste per Link teilen (`#liste=…`) und empfangen | `17` · lkShare/lkCheck · C | ⚠️ teilen ✅, empfangen ✅ per Einfügen des Links (Gemerkt-Suche, Ziele-Feld; 14.12.), direktes Öffnen ❌ (Universal Links) |

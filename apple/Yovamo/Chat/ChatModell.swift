@@ -203,7 +203,29 @@ final class ChatModell {
         guard at > (gelesen[cid] ?? 0) else { return }
         gelesen[cid] = at
         db.collection("chread").document(ich).setData(["m": [cid: at]], merge: true)
-        db.collection("chats").document(cid).collection("rd").document(ich).setData(["r": at])
+        lesezeitSchreiben(cid, at: at)
+    }
+
+    /// Geteilte Lesestelle `rd/{ich}` = {r, h}: h sammelt die Zeitpunkte, zu denen neue Nachrichten gelesen wurden
+    /// (Lesezeit je Nachricht, Ferdinand 19.12.2026; Regeln 25). Erst die eigene Liste holen, dann anhängen.
+    /// Verweigert der Server h (Regeln noch nicht veröffentlicht), bleibt es bei r wie bisher.
+    private func lesezeitSchreiben(_ cid: String, at: Int64) {
+        let uid = ich
+        db.collection("chats").document(cid).collection("rd").document(uid).getDocument { d, f in
+            MainActor.assumeIsolated {
+                let ref = Firestore.firestore().collection("chats").document(cid).collection("rd").document(uid)
+                // eigene Liste nicht lesbar (z. B. ohne Netz): nur r, sonst ginge die bisherige Liste verloren
+                guard f == nil else { ref.setData(["r": at]); return }
+                let alt = ((d?.data()?["h"] as? [Any]) ?? []).map { ChatModell.ms($0) }
+                let zeiten = ChatLogik.zeitenErgaenzt(alt, um: at, hoechstens: ChatLogik.lesezeitenHoechstens)
+                ref.setData(["r": at, "h": zeiten]) { fehler in
+                    guard fehler != nil else { return }
+                    MainActor.assumeIsolated {
+                        Firestore.firestore().collection("chats").document(cid).collection("rd").document(uid).setData(["r": at])
+                    }
+                }
+            }
+        }
     }
 
     /// Zugestellt: neue fremde Nachricht ist in der App angekommen (`rdDeliver`)
@@ -213,7 +235,10 @@ final class ChatModell {
             guard l.at > max(c.zugestellt[ich] ?? 0, zugestelltGeschrieben[c.id] ?? 0) else { continue }
             zugestelltGeschrieben[c.id] = l.at
             let cid = c.id
-            db.collection("chats").document(cid).updateData(["dl.\(ich)": l.at]) { [weak self] f in
+            // dlh = Zeitpunkte der letzten Zustellungen (Zustellzeit je Nachricht, Ferdinand 19.12.2026)
+            let zeiten = ChatLogik.zeitenErgaenzt(c.zustellzeiten[ich] ?? [], um: max(ChatLogik.jetztMs(), l.at),
+                                                  hoechstens: ChatLogik.zustellzeitenHoechstens)
+            db.collection("chats").document(cid).updateData(["dl.\(ich)": l.at, "dlh.\(ich)": zeiten]) { [weak self] f in
                 guard f != nil else { return }
                 MainActor.assumeIsolated { self?.zugestelltGeschrieben[cid] = nil }
             }

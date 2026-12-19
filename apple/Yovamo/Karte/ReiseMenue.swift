@@ -69,7 +69,20 @@ struct ReiseMenueBlatt: View {
             }
             .scrollDismissesKeyboard(.interactively)
             if !alleSeite && suche.isEmpty {
-                HauptAktion(titel: "Neue Reise", symbol: "plus") { schliessen(); neueReise() }
+                // Heller Glasknopf wie die runden Knöpfe oben statt blauer Hauptaktion (Ferdinand 19.12.2026, Wahl A:
+                // der blaue Knopf war zu präsent; Web `.tm-new`)
+                Button { schliessen(); neueReise() } label: {
+                    Label("Neue Reise", systemImage: "plus")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(Farbe.text)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .contentShape(Capsule())
+                        .glassEffect(.regular.interactive(), in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
             }
         }
         .background(Color(.systemGroupedBackground))
@@ -163,7 +176,8 @@ struct ReiseMenueBlatt: View {
             } else {
                 rund("calendar", "Planer") { schliessen(); oeffnen(.planer) }.frame(maxWidth: .infinity)
                 rund("gearshape", "Einstellungen") { schliessen(); oeffnen(.einstellungen) }.frame(maxWidth: .infinity)
-                rund("checkmark.circle", "Erlebt") { schliessen(); erlebt() }.frame(maxWidth: .infinity)
+                // Listen-Symbol wie der Reiter „Besucht“ der Web-Leiste (Ferdinand 19.12.2026, IMG_3514), nicht mehr der Haken
+                rund("list.bullet", "Erlebt") { schliessen(); erlebt() }.frame(maxWidth: .infinity)
                 if !vorschau {
                     ReisechatKnopf(reise: a, uid: uid).labelStyle(RundBeschriftet()).buttonStyle(.plain).tint(Farbe.text).frame(maxWidth: .infinity)
                     if a.status(heute: heute) != .vorbei {

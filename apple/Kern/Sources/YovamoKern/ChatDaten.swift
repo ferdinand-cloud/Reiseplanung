@@ -82,6 +82,8 @@ public struct Chat: Identifiable, Sendable, Hashable {
     public let reise: String
     /// zugestellt bis (`dl.{uid}`)
     public let zugestellt: [String: Int64]
+    /// Zeitpunkte der letzten Zustellungen je Person (`dlh.{uid}`, aufsteigend, seit 19.12.2026): Zustellzeit einer Nachricht
+    public let zustellzeiten: [String: [Int64]]
     /// tippt gerade (`typ.{uid}` = Zeitpunkt, gültig 7 s)
     public let tippt: [String: Int64]
     public let fixiert: FixierteNachricht?
@@ -90,6 +92,8 @@ public struct Chat: Identifiable, Sendable, Hashable {
     public let altEinstellung: ChatEinstellung
     /// Chat-Anfrage (`rq`, Regeln 23, Ferdinand 16.12.2026): Externe schreiben zu einer Reiseankündigung
     public let anfrage: ChatAnfrage?
+    /// Letzte Reaktion/Stimme auf eine Nachricht (`ev`, 18.12.2026) – für den Hinweis an die Verfasserin
+    public let ereignis: ChatEreignis?
 
     public init(id: String, felder d: [String: Any], ich: String) {
         self.id = id
@@ -104,6 +108,9 @@ public struct Chat: Identifiable, Sendable, Hashable {
         admin = ChatFeld.text(d["admin"])
         reise = ChatFeld.text(d["trip"])
         zugestellt = ChatFeld.zeiten(d["dl"])
+        var zz: [String: [Int64]] = [:]
+        for (k, v) in ChatFeld.karte(d["dlh"]) { zz[k] = ChatFeld.liste(v).map { ChatFeld.ms($0) }.filter { $0 > 0 }.sorted() }
+        zustellzeiten = zz
         // eigener Eintrag weg: das eigene „schreibt …“ (alle 4 s beim Tippen) ändert so den Chat nicht und
         // zeichnet Übersicht und Verlauf nicht neu (Fehlerprotokoll 16.12.2026 „Emojis kommen verzögert an“)
         tippt = ChatFeld.zeiten(d["typ"]).filter { $0.key != ich }
@@ -121,6 +128,7 @@ public struct Chat: Identifiable, Sendable, Hashable {
         if let l = ChatFeld.karte(d["look"])[ich] { alt.aussehen = ChatAussehen(felder: l) }
         altEinstellung = alt
         anfrage = ChatAnfrage(d["rq"], ich: ich)
+        ereignis = ChatEreignis(d["ev"])
     }
 
     /// Anfrage an mich (`anRq`): steht unter „Anfragen“ statt in der Liste, bis ich annehme oder antworte
@@ -180,6 +188,8 @@ public struct ChatEinstellung: Sendable, Hashable {
     public var aussehen: ChatAussehen?
     /// eigenes Hintergrundfoto (`bgph`, data-URL)
     public var hintergrundFoto = ""
+    /// Mit Stern markierte Nachrichten (`star`: Nachrichten-ID → true, seit 18.12.2026), wiederzufinden in der Chat-Info
+    public var markiert: Set<String> = []
 
     public init() {}
 
@@ -193,6 +203,7 @@ public struct ChatEinstellung: Sendable, Hashable {
         ungelesenMarkiert = ChatFeld.wahr(d["unr"])
         if d["look"] != nil { aussehen = ChatAussehen(felder: d["look"]) }
         hintergrundFoto = ChatFeld.text(d["bgph"])
+        markiert = Set(ChatFeld.karte(d["star"]).compactMap { ChatFeld.wahr($0.value) ? $0.key : nil })
     }
 
     /// Neue Einstellung (chcfg) vor der alten im Chat-Dokument, wie `cfgGet`/`cfgOld`
@@ -298,6 +309,20 @@ public struct AlbumBild: Sendable, Hashable, Identifiable {
     public let hoehe: Double
     /// `st: 1` = großes Bild in Storage `chats/{chatId}/img/{id}`, sonst Dokument `msgs/{id}` mit `img`
     public let imSpeicher: Bool
+    /// Blurhash (`bh`, seit 17.12.2026): bleibt, wenn der Server das Foto nach 30 Tagen gelöscht hat
+    public let bh: String
+    /// Aufnahmeort aus den Metadaten (`la`/`lo`, seit 18.12.2026, nur wenn der Absender „Ort mitsenden“ an hatte)
+    public let ortBreite: Double?
+    public let ortLaenge: Double?
+    /// Foto hat einen Ort: „Auf Karte zeigen“, Kartenknopf und Reise-Zeilen der Fotoansicht
+    public var hatOrt: Bool { ortBreite != nil && ortLaenge != nil }
+
+    /// Für die wartende Blase beim Senden (Fotos noch nicht hochgeladen)
+    public init(id: String, vorschau: String, breite: Double, hoehe: Double, imSpeicher: Bool, bh: String = "",
+                ortBreite: Double? = nil, ortLaenge: Double? = nil) {
+        self.id = id; self.vorschau = vorschau; self.breite = breite; self.hoehe = hoehe; self.imSpeicher = imSpeicher; self.bh = bh
+        self.ortBreite = ortBreite; self.ortLaenge = ortLaenge
+    }
 
     init?(_ v: Any) {
         guard let d = v as? [String: Any], let id = d["id"] as? String, !id.isEmpty else { return nil }
@@ -306,6 +331,14 @@ public struct AlbumBild: Sendable, Hashable, Identifiable {
         breite = ChatFeld.zahl(d["w"]) ?? 0
         hoehe = ChatFeld.zahl(d["h"]) ?? 0
         imSpeicher = ChatFeld.wahr(d["st"])
+        bh = ChatFeld.text(d["bh"])
+        // nur gültige Lagen (0/0 = kein GPS, wie FotoDatei.metadaten)
+        let la = ChatFeld.zahl(d["la"]), lo = ChatFeld.zahl(d["lo"])
+        if let la, let lo, abs(la) <= 90, abs(lo) <= 180, la != 0 || lo != 0 {
+            ortBreite = la; ortLaenge = lo
+        } else {
+            ortBreite = nil; ortLaenge = nil
+        }
     }
 }
 

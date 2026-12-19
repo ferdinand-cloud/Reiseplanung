@@ -1,0 +1,57 @@
+# iPhone-App in TestFlight (Yovamo, `apple/`)
+
+Stand 19.12.2026 (Thread „iPhone-App in TestFlight bringen“). Apple Developer Program als Person (Ferdinand): Kauf in Bearbeitung (developer.apple.com zeigt am 19.12. „Kauf abschließen … bis zu 48 Stunden“). Die Schritte unten gehen erst danach.
+
+## Eckdaten
+
+| Was | Wert |
+|---|---|
+| Bundle-ID | `com.yovamo.app` (auch in Firebase so registriert) |
+| Version / Build | `MARKETING_VERSION` 0.1.0 in `apple/project.yml`; Build-Nummer setzt die Action (1000 + Laufnummer) |
+| Mindest-iOS | 26.0; Upload nur mit Xcode 26 / iOS-26-SDK (Apple-Pflicht seit 28.04.2026) |
+| Verschlüsselung (Export) | `ITSAppUsesNonExemptEncryption = NO` (nur HTTPS) → App Store Connect fragt nicht je Build nach |
+| Datenschutz | `apple/Yovamo/App/PrivacyInfo.xcprivacy`; Angaben für App Store Connect in `docs/STORE.md` Abschnitt 4 |
+| App Check | Release-Bau nutzt App Attest; Entitlement `appattest-environment = production` (`apple/Yovamo/App/Yovamo.entitlements`, nur im Release-Bau, damit Debug-Bauten aufs iPhone ohne Mitgliedschaft signieren). App Check wird noch nicht erzwungen (`docs/APP-CHECK.md`) |
+| Push | noch nicht eingebaut (kein FirebaseMessaging, kein `aps-environment`) – eigener Schritt nach dem ersten TestFlight-Build |
+
+## Einmalig (nur Ferdinand)
+
+1. **Vereinbarungen:** https://developer.apple.com/account – oben keine offenen Hinweise „Vereinbarung annehmen“. Sonst annehmen.
+2. **Bundle-ID registrieren:** developer.apple.com › Certificates, Identifiers & Profiles › Identifiers › + › App IDs › App ·
+   Beschreibung „Yovamo“, Bundle ID **Explicit** `com.yovamo.app` · Capability **App Attest** anhaken · Register.
+   (Meldet Apple „nicht verfügbar“, ist die ID vergeben → im Thread melden, dann neue ID auch in Firebase.)
+3. **App anlegen:** https://appstoreconnect.apple.com › Apps › + › Neue App · Plattform iOS · Name „Yovamo“
+   (ist der Name im Store vergeben: z. B. „Yovamo – Reisen planen“, später änderbar) · Primäre Sprache Deutsch ·
+   Bundle-ID `com.yovamo.app` · SKU `yovamo-ios` · Zugriff Vollzugriff.
+4. **API-Schlüssel für die Action:** App Store Connect › Benutzer und Zugriff › Integrationen › App Store Connect API ›
+   Team-Schlüssel › + · Name „GitHub TestFlight“ · Zugriff **Admin** (nötig, damit Xcode das Verteilungszertifikat selbst anlegen darf) ·
+   Generieren. Notieren: **Key-ID** und oben **Issuer-ID**. **„API-Schlüssel laden“** (`AuthKey_XXXX.p8`, geht nur einmal).
+5. **Team-ID:** developer.apple.com/account › Mitgliedschaftsdetails › Team-ID (10 Zeichen).
+6. **Secrets in GitHub hinterlegen** (Terminal am Mac, Werte bleiben auf GitHub verschlüsselt, nie ins Repo):
+   ```bash
+   cd ~/Projekte/Reiseplanung
+   gh secret set ASC_KEY_ID          # Key-ID eintippen, Enter
+   gh secret set ASC_ISSUER_ID       # Issuer-ID
+   gh secret set APPLE_TEAM_ID       # Team-ID
+   gh secret set ASC_KEY_P8 < ~/Downloads/AuthKey_XXXX.p8
+   gh secret set GOOGLE_SERVICE_INFO_PLIST < apple/Yovamo/App/GoogleService-Info.plist
+   ```
+   Danach die `.p8` sicher ablegen (z. B. Passwortverwaltung) und aus „Downloads“ löschen.
+7. **TestFlight-Gruppe:** App Store Connect › Yovamo › TestFlight › Interne Tests › + · Gruppe „Ich“ · sich selbst hinzufügen,
+   „Automatische Verteilung“ an. Auf dem iPhone die App **TestFlight** aus dem App Store laden (gleiche Apple-ID).
+
+## Jeder neue Build
+
+- GitHub › Actions › **TestFlight** › Run workflow (Stand `main`). Oder ein Thread stößt ihn an:
+  `gh api -X POST repos/ferdinand-cloud/Reiseplanung/actions/workflows/testflight.yml/dispatches -f ref=main`
+- Dauer ca. 20–30 min, danach verarbeitet Apple den Build 5–30 min. Interne Tester bekommen ihn ohne Apple-Prüfung.
+- Builds laufen nach 90 Tagen ab.
+- Ersatzweg ohne Action: am Mac `cd apple && xcodegen generate && open Yovamo.xcodeproj` › oben „Any iOS Device“ ›
+  Product › Archive › Distribute App › **TestFlight & App Store** (Xcode zählt die Build-Nummer selbst hoch).
+
+## Später
+
+- Externe Tester (ohne App-Store-Connect-Zugang, bis 10 000): brauchen Beta-App-Prüfung, Testinformationen
+  (Beschreibung, Feedback-E-Mail, Prüf-Konto) – Texte in `docs/STORE.md` Abschnitt 7.
+- Push: Capability Push Notifications + APNs-Schlüssel in Firebase, FirebaseMessaging einbauen.
+- App Check: in Firebase › App Check die iOS-App für App Attest registrieren (Team-ID nötig), dann erst erzwingen.

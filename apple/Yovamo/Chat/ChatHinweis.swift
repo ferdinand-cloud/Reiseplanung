@@ -14,6 +14,8 @@ final class ChatHinweis {
         let von: String
         let text: String
         let at: Int64
+        /// Reaktion/Stimme statt neuer Nachricht (Gruppe: „Name hat …“ ohne Doppelpunkt)
+        var ereignis = false
         var id: String { "\(cid)-\(at)" }
     }
 
@@ -28,12 +30,14 @@ final class ChatHinweis {
     struct OffenerChat: Identifiable { let id: String }
 
     @ObservationIgnored private var gezeigt: [String: Int64] = [:]
+    @ObservationIgnored private var gezeigtEv: [String: Int64] = [:]
     @ObservationIgnored private var erster = true
 
     /// Aus der Chat-Liste (Horcher) aufgerufen: neue fremde Nachricht in einem nicht offenen, nicht stummen Chat?
     func pruefen(_ chats: [Chat], modell: ChatModell) {
         defer { erster = false }
         for c in chats {
+            ereignisPruefen(c, modell: modell)
             guard let l = c.letzte, l.at > 0 else { continue }
             let alt = gezeigt[c.id] ?? 0
             gezeigt[c.id] = max(alt, l.at)
@@ -48,7 +52,20 @@ final class ChatHinweis {
         }
     }
 
-    func zuruecksetzen() { gezeigt = [:]; erster = true; aktuell = nil; oben = nil; aufgeklappt = false }
+    /// Reaktion/Stimme einer anderen Person auf eine eigene Nachricht (`ev`, Web chEvSeen; Fehlerprotokoll 18.12.2026)
+    private func ereignisPruefen(_ c: Chat, modell: ChatModell) {
+        guard let e = c.ereignis else { return }
+        let alt = gezeigtEv[c.id] ?? 0
+        gezeigtEv[c.id] = max(alt, e.at)
+        if erster || e.at <= alt || !e.fuerMich(modell.ich) { return }
+        if modell.offenerChat == c.id || modell.einstellung(c).stumm == true || !MitteilungsArt.an("chat") { return }
+        let h = Eintrag(cid: c.id, von: e.von, text: e.text, at: e.at, ereignis: true)
+        withAnimation(.spring(duration: 0.4, bounce: 0.15)) {
+            if aufgeklappt, aktuell != nil { oben = h } else { aktuell = h; aufgeklappt = false }
+        }
+    }
+
+    func zuruecksetzen() { gezeigt = [:]; gezeigtEv = [:]; erster = true; aktuell = nil; oben = nil; aufgeklappt = false }
 }
 
 extension View {
@@ -65,6 +82,10 @@ private struct ChatHinweisSchicht: ViewModifier {
     func body(content: Content) -> some View {
         let leiste = spieler.chat.map { $0 != modell.offenerChat } ?? false
         content
+            // Postausgang: offline gesendete Fotoalben beim Start und bei Netz automatisch senden (Speicherkonzept 17.12.2026)
+            .task { ChatPostausgangLauf.shared.starten() }
+            // Abgleich: Nachrichten, Fotos und Sprachnachrichten aller Chats von selbst aufs iPhone (Speicherkonzept 2d)
+            .task { ChatAbgleich.shared.starten() }
             // Laufende Sprachnachricht, Chat verlassen: Leiste oben schiebt die Seiten nach unten (wie WhatsApp, Ferdinand 14.12.2026)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if leiste, let cid = spieler.chat {
@@ -154,7 +175,9 @@ private struct HinweisBanner: View {
                     }
                     Group {
                         if c?.gruppe == true {
-                            Text("\(Text(modell.name(eintrag.von) + ":").fontWeight(.semibold)) \(eintrag.text)")
+                            Text("\(Text(modell.name(eintrag.von) + (eintrag.ereignis ? "" : ":")).fontWeight(.semibold)) \(eintrag.text)")
+                        } else if eintrag.ereignis {
+                            Text("Hat " + eintrag.text.dropFirst(4))
                         } else {
                             Text(eintrag.text)
                         }

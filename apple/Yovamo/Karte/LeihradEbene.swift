@@ -202,7 +202,7 @@ enum LeihradEbene {
             z.textFontSize = NSExpression(forConstantValue: 10)
             z.textColor = NSExpression(forConstantValue: UIColor.white)
             z.textAllowsOverlap = NSExpression(forConstantValue: true)
-            let oben = stil.layers.first { ["yv-orte", "yv-punkt-kreis", "yv-stopp-kreis"].contains($0.identifier) }?.identifier
+            let oben = stil.layers.first { ["yv-orte", "yv-mk-lbl", "yv-mk"].contains($0.identifier) }?.identifier
             for l in [p, z] as [MLNStyleLayer] {
                 if let oben, let o = stil.layer(withIdentifier: oben) { stil.insertLayer(l, below: o) } else { stil.addLayer(l) }
             }

@@ -162,7 +162,7 @@ struct ChatTests {
         ]
         var e = ChatEinstellung()
         e.verborgen = ["3"]
-        let z = ChatLogik.zeilen(L, ich: ich, gruppe: true, einstellung: e, neuAb: t0 + 500_000, name: name, kalender: berlin)
+        let z = ChatLogik.zeilen(L, ich: ich, gruppe: true, einstellung: e, neuAb: t0 + 500_000, name: name, kalender: berlin, zeitInBlase: false)
         let ids = z.map(\.id)
         #expect(ids == ["tag-1", "1", "2", "4", "tag-5", "neu", "5"])
         if case .nachricht(_, _, let ende, let absender) = z[1] { #expect(!ende); #expect(absender) }
@@ -173,8 +173,12 @@ struct ChatTests {
         let P = [msg("a", ["from": "bbb", "at": t0, "t": "a"]),
                  msg("b", ["from": "bbb", "at": t0 + 600_000, "t": "b"]),
                  msg("c", ["from": "aaa", "at": t0 + 600_000 + ChatLogik.zeitPause, "t": "c"])]
-        let zp = ChatLogik.zeilen(P, ich: ich, gruppe: false, einstellung: ChatEinstellung(), neuAb: nil, name: name, kalender: berlin)
+        let zp = ChatLogik.zeilen(P, ich: ich, gruppe: false, einstellung: ChatEinstellung(), neuAb: nil, name: name, kalender: berlin, zeitInBlase: false)
         #expect(zp.map(\.id) == ["tag-a", "a", "b", "zeit-c", "c"])
+        // Uhrzeit in der Blase (WhatsApp, 17.12.2026): keine Zeitzeilen, Datumszeile ohne Uhrzeit
+        let zw = ChatLogik.zeilen(P, ich: ich, gruppe: false, einstellung: ChatEinstellung(), neuAb: nil, name: name, kalender: berlin)
+        #expect(zw.map(\.id) == ["tag-a", "a", "b", "c"])
+        if case .tag(_, let titel) = zw[0] { #expect(!titel.contains(":")) }
     }
 
     @Test func listenHaken() {
@@ -259,5 +263,65 @@ struct ChatTests {
         let fremd = chat("aaa_bbb", mit)
         #expect(fremd != ohne)
         #expect(fremd.tippt == [du: 99])
+    }
+
+    // Lesezeiten und Zustellzeiten (Ferdinand 19.12.2026)
+    @Test func zeitenListe() {
+        #expect(ChatLogik.zeitenErgaenzt([10, 30], um: 20, hoechstens: 50) == [10, 20, 30])
+        #expect(ChatLogik.zeitenErgaenzt([10, 20], um: 20, hoechstens: 50) == [10, 20])
+        #expect(ChatLogik.zeitenErgaenzt([1, 2, 3], um: 4, hoechstens: 2) == [3, 4])
+        #expect(ChatLogik.zeitpunkt(ab: 15, in: [10, 20, 30]) == 20)
+        #expect(ChatLogik.zeitpunkt(ab: 20, in: [10, 20, 30]) == 20)
+        #expect(ChatLogik.zeitpunkt(ab: 31, in: [10, 20, 30]) == nil)
+    }
+
+    @Test func lesemarkeImZweierChat() {
+        let c = chat("aaa_bbb", ["members": ["aaa", "bbb"], "dl": ["bbb": 200], "dlh": ["bbb": [120, 210]]])
+        #expect(c.zustellzeiten == ["bbb": [120, 210]])
+        let m = msg("m1", ["from": "aaa", "at": 100, "t": "Hallo"])
+        // gelesen: blaue Haken mit der Lesezeit des Gegenübers
+        let g = ChatLogik.lesemarke(m, chat: c, ich: ich, gelesenVon: ["bbb": 300], lesezeiten: ["bbb": [50, 150, 300]], lesebestaetigungAn: true)
+        #expect(g == ChatLogik.Lesemarke(haken: .gelesen, zeit: 150))
+        // gelesen ohne bekannte Zeit (alte App-Version schreibt nur r)
+        let alt = ChatLogik.lesemarke(m, chat: c, ich: ich, gelesenVon: ["bbb": 300], lesezeiten: [:], lesebestaetigungAn: true)
+        #expect(alt == ChatLogik.Lesemarke(haken: .gelesen, zeit: nil))
+        // nur zugestellt: graue Haken mit der Zustellzeit
+        let z = ChatLogik.lesemarke(m, chat: c, ich: ich, gelesenVon: [:], lesezeiten: [:], lesebestaetigungAn: true)
+        #expect(z == ChatLogik.Lesemarke(haken: .zugestellt, zeit: 120))
+        // Lesebestätigungen aus: höchstens zugestellt
+        let aus = ChatLogik.lesemarke(m, chat: c, ich: ich, gelesenVon: ["bbb": 300], lesezeiten: ["bbb": [150]], lesebestaetigungAn: false)
+        #expect(aus.haken == .zugestellt)
+        // noch nicht zugestellt: nichts
+        let neu = msg("m2", ["from": "aaa", "at": 400, "t": "x"])
+        #expect(ChatLogik.lesemarke(neu, chat: c, ich: ich, gelesenVon: ["bbb": 300], lesezeiten: [:], lesebestaetigungAn: true).leer)
+        // fremde Nachricht: eigene Lesezeit ohne Haken
+        let f = msg("m3", ["from": "bbb", "at": 100, "t": "x"])
+        #expect(ChatLogik.lesemarke(f, chat: c, ich: ich, gelesenVon: [:], lesezeiten: ["aaa": [90, 130]], lesebestaetigungAn: true)
+                == ChatLogik.Lesemarke(haken: .keiner, zeit: 130))
+    }
+
+    @Test func nachrichteninfoMitZeiten() {
+        let c = chat("gabc", ["grp": true, "members": ["aaa", "bbb", "ccc", "ddd", "eee"], "dl": ["ddd": 100], "dlh": ["ddd": [105]]])
+        let m = msg("m1", ["from": "aaa", "at": 100, "t": "Hallo"])
+        let i = ChatLogik.infoMitZeiten(m, chat: c, ich: ich, gelesenVon: ["bbb": 500, "ccc": 300], lesezeiten: ["bbb": [400, 500], "ccc": [200, 300]], lesebestaetigungAn: true)
+        #expect(i.gelesen == [.init(uid: "ccc", zeit: 200), .init(uid: "bbb", zeit: 400)])
+        #expect(i.zugestellt == [.init(uid: "ddd", zeit: 105)])
+        #expect(i.offen == [.init(uid: "eee", zeit: nil)])
+    }
+
+    @Test func lesezeitTexte() {
+        var t = DateComponents(); t.year = 2026; t.month = 12; t.day = 18; t.hour = 21; t.minute = 55
+        let gesendet = Int64(berlin.date(from: t)!.timeIntervalSince1970 * 1000)
+        #expect(ChatLogik.lesezeitText(gesendet + 5 * 60_000, gesendet: gesendet, kalender: berlin) == "22:00")
+        let morgens = gesendet + 9 * 3_600_000 + 17 * 60_000
+        #expect(ChatLogik.lesezeitText(morgens, gesendet: gesendet, kalender: berlin).hasSuffix("7:12"))
+        #expect(ChatLogik.lesezeitText(morgens, gesendet: gesendet, kalender: berlin).hasPrefix("Sa"))
+        let jetzt = Date(timeIntervalSince1970: Double(morgens) / 1000 + 3600)
+        let heute = ChatLogik.infoZeit(morgens, jetzt: jetzt, kalender: berlin)
+        #expect(heute.tag == "" && heute.uhr == "7:12")
+        let gestern = ChatLogik.infoZeit(gesendet, jetzt: jetzt, kalender: berlin)
+        #expect(gestern.tag == "gestern" && gestern.uhr == "21:55")
+        let davor = ChatLogik.infoZeit(gesendet - 86_400_000, jetzt: jetzt, kalender: berlin)
+        #expect(davor.tag == "17.12.26" && davor.uhr == "21:55")
     }
 }

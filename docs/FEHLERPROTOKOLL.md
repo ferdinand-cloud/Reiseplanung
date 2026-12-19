@@ -6,6 +6,66 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 19.12.2026 · Klicktest rot: „Chat-Info: Name antippen öffnet Seite von rechts“ (CI, Lauf auf 718617c)
+
+**Meldung:** „Zurück: Unterseite geht nicht nach rechts weg“, lokal grün, Lauf davor (b20b488) grün.
+**Ursache:** Test-Zeitproblem. Der Test prüft den Zwischenstand der Bewegung (alte Seite `.chi-gh` noch da) 40 ms nach dem Antippen. `chiGo` (08b-chat-info.js) entfernt sie nach 540 ms. Unter Last kam die Abfrage nach `page.tap` später. Beleg: mit 700 ms statt 40 ms lokal dieselbe Meldung im alten Test.
+**Lösung:** Test schreibt den Zwischenstand per MutationObserver mit (beide Stellen: Unterseite hinein und zurück). App unverändert.
+**Commit/Version:** siehe Git (nur `tests/smoke.mjs`).
+**Test:** derselbe Klicktest, lokal grün auch mit 700 ms Pause.
+
+## 19.12.2026 · Klicktests rot: „Wischen unter den Reitern wechselt den Reiter (Profil)“ und „Plus-Panel im Chat“ (CI)
+
+**Meldung:** Koordinator 19.12. 08:24: Lauf auf 42202d5 rot bei „Am ersten Reiter führt Wischen nach rechts nicht zur vorigen Seite der Leiste“. Dazu in den Läufen auf 148488c und 9a2a436 „Plus-Panel: Nachrichtenfeld gleitet nicht mit der Tastaturkurve mit:“ (leerer Wert). Lokal beide grün; die Änderungen v1151–v1157 betreffen keinen der beiden Abläufe.
+**Ursache (nachgestellt):** Beide Male Test-Zeitproblem unter Last, kein App-Fehler.
+- Reiter: Der Test wischt 100 → 300 px. Nach Abzug des Anlaufs sind das ~170 px, weniger als die halbe Breite (195 px) – der Wechsel hing allein am Schwung. `21b-seitenwischen.js` setzt den Schwung auf 0, wenn `touchend` mehr als 120 ms nach der letzten Bewegung kommt (Finger stand still). Im CI kam `touchend` so spät. Beleg: lokal mit 200 ms Pause vor `touchend` genau dieselbe Meldung.
+- Plus-Panel: Der Test las `style.transition` des Nachrichtenfelds erst nach dem Antippen per Abfrage. `chKbGlide` (08-chat.js) löscht den Wert nach 540 ms (`fin`). Kam die Abfrage später, war er leer.
+**Lösung:** Reiter-Test wischt am ersten Reiter 30 → 370 px (zählt nach Weg). Plus-Panel-Test schreibt die Übergänge per MutationObserver beim Setzen mit. App unverändert.
+**Commit/Version:** siehe Git (nur `tests/smoke.mjs`, keine neue VERSION).
+**Test:** beide Klicktests lokal grün, auch mit 200 ms Pause vor `touchend` bzw. 800 ms Pause nach dem Antippen.
+
+## 19.12.2026 · Nachrichteninfo (Web): Hinweistext ohne Rand, wenn noch keine Reise angelegt ist (Live-Prüfung v1156)
+
+- **Symptom:** Auf der neuen Seite „Nachrichteninfo“ klebt der Hinweis zu den Lesebestätigungen am linken Bildschirmrand.
+- **Ursache:** Ohne Reise trägt `body` die Klasse `notrip`; die Regel `.notrip p` (Rand 0, 14,5 px) ist stärker als `.rdi-note`.
+- **Lösung:** Regel als `.chi .rdi-note` (v1157); Test „Lesebestätigungen“ prüft den Rand mit `notrip`. Lehre in `docs/FALLEN.md` Abschnitt 9.
+
+## 19.12.2026 · Klicktests rot: „Kartenansicht V1: mit dem Finger in die Linie ziehen“ (CI, Lauf zu v1151)
+
+**Meldung:** Koordinator 19.12. 07:18: Lauf 50456448543 (v1151, nur Chat-Fotos geändert) rot, auch im 2. Versuch: „Stopp nicht vom anderen Tag verschoben: p2,p4,p1,p6,p3,…“ – p4 landet an Stelle 2 statt 1.
+**Ursache (nachgestellt):** Kein App-Fehler, Test zeitabhängig. Schritt 3 legt einen Ort ab; danach schließt `kvDropEnd` den Plan nach 1,7 s von selbst (`kvAutoT = setTimeout(kvPlanClose, 1700)`). Schritt 4 öffnet den Plan, misst die Stelle vor dem 1. Eintrag und legt ab. Unter Last (Test dauerte im CI 83 s statt ~30 s) fiel das Schließen zwischen Messen und Ablegen; `kvDropAt` nahm dann die kompakte Linie statt des Plans (ohne `KVLIFT`) → Stelle 2. Beleg: lokal mit 1,7 s Pause zwischen Messen und Ablegen genau dieselbe Meldung (`p2,p4,p1,p6,p3,…`).
+**Lösung:** Test löscht in Schritt 4 vor `kvPlanOpen()` den Zeitgeber `kvAutoT` (wie es ein Tipp in den Plan in der App auch tut). App unverändert.
+**Commit/Version:** siehe Git (nur `tests/smoke.mjs`, keine neue VERSION).
+**Test:** derselbe Klicktest, lokal grün auch mit eingeschobener 1,7-s-Pause.
+
+## 19.12.2026 · Klicktests rot: „Abgleich: neue Reise mit privaten Teilen wird angelegt“ (CI, dreimal in Folge)
+
+**Meldung:** MacBook-Prüfthread 19.12.: Action „Klicktests“ seit 01:14 UTC dreimal rot, jedes Mal dieser Test: „1. Durchgang soll nur die Reise anlegen“, `log` enthält schon `t/t_abgl,t/t_abgl,t/t_abgl/priv`, `pend` false. Außerhalb von apple/, docs/, aufgaben/ war seit dem letzten grünen Lauf nichts an App oder Tests geändert.
+**Ursache (nachgestellt):** Kein App-Fehler – der Test war zeitabhängig. Er wartet mit `wait()` (Abfrage alle 20 ms) auf `pushing===false`, um den Stand nach dem 1. Durchgang zu lesen. Startet in diesen 20 ms ein fremder Abgleich (übrig gebliebener `acctPushSoon`-Zeitgeber `pushT`, Wiederholung `setTimeout(acctPush, 15000)` eines früheren Tests, `acctFlushTrip`), läuft der 2. Durchgang schon, bevor der Test hinsieht; `wait()` endet erst danach. Beleg: lokal mit einem eingeschleusten `setTimeout(acctPush, 0)` nach dem 1. Durchgang genau dieselbe Meldung (`log` mit 3 Einträgen, `pend` false); im CI dauerte der Test 21 s (≥ 15-s-Wiederholung). Dass es ab 19.12. jedes Mal traf, liegt an der Reihenfolge/Last auf dem CI-Teil, nicht an einer Code-Änderung.
+**Lösung:** Test zeichnet den Stand des 1. Durchgangs beim Start des 2. Durchgangs auf (Zähler im Ersatz-`runTransaction`), löscht vorher `pushT` und stößt den 2. Durchgang nur selbst an, wenn noch kein fremder lief. App unverändert.
+**Commit/Version:** siehe Git (nur `tests/smoke.mjs`, keine neue VERSION).
+**Test:** derselbe Klicktest, lokal grün auch mit eingeschleustem Fremd-Abgleich.
+
+## 18.12.2026 · iPhone-App: Karte hakt mit eingeschalteter Ebene „Cafés, Lokale & Sehenswertes“ (Ferdinand)
+
+**Meldung:** Ferdinand 18.12. 16:10 (Sprachchat): Ist im Kartenfilter „Cafés, Lokale & Sehenswertes“ an, ist die Karte sehr hakelig und hängt; ohne die Ebene ist alles flüssig.
+**Ursache (Code + MapLibre-Quelltext):** Die Ebene `yv-orte` (`Karte/OrteEbene.swift`) sortiert wie die Web-App mit `symbol-sort-key = rank + 0/20/300`. Der OMT-`rank` hat je Kachel viele verschiedene Werte (1 … 100+). MapLibre Native (`src/mln/layout/symbol_layout.cpp` `addSymbol`: neues Segment bei jedem neuen Sortwert; `render_symbol_layer.cpp`: bei `sortFeaturesByKey` jedes Segment einzeln gezeichnet) legt dadurch je Sortwert, Kachel und Art (Symbol, Text) einen eigenen Zeichenaufruf an – bei ~12 sichtbaren Kacheln tausende je Bild, bei jedem Verschieben/Zoomen. MapLibre GL JS (Web, v5.8.0) trennt Segmente nur bei `allow-overlap` (`canOverlap`, Übernahme von mapbox-gl-js #9751); die Orte überlappen nicht → dort ein Aufruf je Kachel. Darum ist nur die iPhone-App betroffen. Bilder (8 Stück, eins je Gruppe), Filter und Abfragen sind unauffällig: die Ebene wird nicht bei Kamerabewegungen neu gesetzt, `visibleFeatures` läuft nur beim Tippen.
+**Lösung:** Sortwert in wenigen Stufen (`OrteEbene.rangStufen`: Rang < 10 / < 20 / < 40 / Rest, Aufschlag Sehenswertes 0 · übrige 2 · Kirchen 30) → höchstens 10 Werte, Vorrang wie bisher (Sehenswertes vor Lokalen, Kirchen zuletzt, wichtiger Rang zuerst).
+**Web-App:** gleiche Ebene (`14-wege-orte.js` addPoiLayers), aber gl-js ohne diese Falle – keine Änderung.
+**Commit:** Zweig iphone/karte-orte. **Test:** `YovamoTests/OrteEbeneTests` (≤ 12 Sortwerte, Vorrang), am iPhone prüfen.
+
+## 18.12.2026 · Reaktion im Chat löst beim Verfasser weder Push noch Hinweis in der App aus (Ferdinand)
+
+**Meldung:** Ferdinand 18.12. 08:15: „Wenn man im Chat auf eine Nachricht reagiert, bekommt derjenige, bei dem man reagiert hat, keine Push-Benachrichtigung beziehungsweise keine Benachrichtigung auch in der App.“
+**Ursache (Code):**
+1. **Push:** Der Server kennt nur `pushChat` (`onDocumentCreated` auf `chats/{cid}/msgs/{mid}`). Eine Reaktion ändert nur das Feld `rx` einer bestehenden Nachricht (`update`), es entsteht keine neue Nachricht – also lief nie eine Funktion. Push bei Reaktionen wurde nie gebaut (v749 baute nur den Hinweis in der App).
+2. **Hinweis in der App, iPhone reagiert:** Die Web-App schreibt beim Reagieren zusätzlich `ev {k:"rx", to, …}` ins Chat-Dokument (nur das beobachten alle Geräte); daraus zeigt der Empfänger den Banner (`chEvSeen`). Die iPhone-App schreibt nur `rx.{uid}` (`GespraechModell.reagieren`), kein `ev` → beim Verfasser kommt nichts an.
+3. **Hinweis in der App, Empfänger auf dem iPhone:** `ChatHinweis.pruefen` wertet nur `last` (neue Nachricht) aus, `ev` gar nicht → nie ein Banner für Reaktionen.
+Nur Web → Web zeigte den Banner (und nur, wenn der Chat beim Empfänger nicht gerade offen ist).
+Nebenfund: In der Action „Firebase Functions“ fehlte `storyherzpush` (und `pubschreiben`) in der run.invoker-Liste – ohne das Recht antwortet Cloud Run 403 und die Funktion läuft nie (vgl. 08.12.2026).
+**Lösung:** (1) Neue Funktion `reaktionPush` (`onDocumentUpdated` auf msgs): Logik `neueReaktion`/`reaktionInhalt` in `functions/lib/push-logik.js` rechnet aus `rx` vorher/nachher die neue fremde Reaktion aus (Empfänger = `from` der Nachricht, nicht fälschbar); gleiche Schalter wie Chat-Push (Chat aus, stumm, blockiert, App offen, Ratenbremse). Service Worker: Mitteilung mit `rx` einzeln zeigen, nicht mit Nachrichten zusammenfassen, Chat nicht als ungelesen zählen. run.invoker-Liste ergänzt. (2)+(3) iPhone: `reagieren` schreibt `ev` wie die Web-App (Kern `ChatEreignis`), `ChatHinweis` zeigt Reaktionen/Stimmen auf eigene Nachrichten (Zweig iphone/chat-reaktion).
+**Commit:** v1148 (main), Functions-Upload wartet auf Freigabe. **Test:** `functions/test/push-logik.test.mjs` („neueReaktion“, „reaktionInhalt“), Klicktest „Push bei Reaktion“, Kern `ChatEreignisTests`.
+
 ## 16.12.2026 · iPhone-App: Prüfung gegen Apples Leistungsregeln – weitere Verstöße (Ferdinand)
 
 **Meldung:** Ferdinand 16.12. 22:08: „Prüfe auch, ob andere wichtige Apple-Regeln zum Thema Performance nicht eingehalten wurden.“
@@ -1460,3 +1520,33 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung (v1141): Neue Links `?folgen=<Schlüssel>` (`vlUrl`); `vlFromUrl` nimmt `?reise=` nur noch als Schlüssel, wenn er genau dem Format von `vlKey` entspricht (16 Zeichen ohne l/o), sonst bleibt er für `obsGoUrl`.
 - Test: Klicktest „Mitteilung für Beobachter bei geschlossener App (16.12.)“ (Seite mit `?reise=<ID>&ort=` laden → Reise und Ort offen, kein `rp-vlink`; `?folgen=` wird gemerkt).
 
+
+## 19.12.2026 – iPhone-App: Chat-Fotos im Verlauf unscharf, obwohl heruntergeladen
+- Symptom (Ferdinand, IMG_3509): Fotos in der Chat-Blase wirken weich/verwaschen, auch wenn das große Foto schon im Vollbild geladen und auf dem Gerät abgelegt ist.
+- Ursache: `AlbumRaster.kachel` (NachrichtAnsicht.swift) zeigte immer nur `DatenBild(datenURL: b.vorschau)`, also die Vorschau `th` aus der Nachricht (lange Seite 260 px, JPEG 0,6), auf 240 pt Breite = 720 px Bildschirm hochgezogen. Das große Foto (`ChatFotoAblage`/Storage) nutzte nur das Vollbild. Bei eigenen, eben gesendeten Fotos fiel es nicht auf (720-px-Bild unter dem Vorschau-Schlüssel, `merkeVorschau`), nach Neustart bzw. bei empfangenen Fotos schon.
+- Lösung (iphone/chat): `AlbumKachelBild` zeigt erst die Vorschau, dann das große Foto vom Gerät (sonst einmal geladen wie das Vollbild und abgelegt), verkleinert auf 720 px (`ChatBilder.kachel`, eigener Schlüssel `k…`, Kosten im NSCache). `AlbumRaster`/`InhaltsBlase` bekommen `cid`; die Blase beim Hochladen bleibt ohne.
+- Test: YovamoTests `ChatFotoAblageTests.kachelScharfVomGeraet` (Foto in der Ablage → Kachel 720 px, im Speicher).
+
+## 19.12.2026 – iPhone-App: Knopf „Nach unten“ im Chat tut nichts
+- Symptom (Ferdinand, IMG_3510): Der runde Knopf ⌄ über dem Mikrofon reagiert nicht; gewünscht zusätzlich mittig wie WhatsApp.
+- Ursache: Der Knopf hing als `overlay` an der Eingabeleiste in `safeAreaBar(edge: .bottom)` und wurde per `.offset(y: -56)` über die Leiste geschoben. Er lag damit außerhalb des Rahmens der Leiste; Tipps dort erreichten die Leiste nicht, sondern gingen an den Verlauf darunter. Der UI-Test prüfte nur, dass der Knopf verschwindet, nie einen Tipp darauf.
+- Lösung (iphone/chat): Knopf als `overlay(alignment: .bottom)` am Verlauf (kennt die Leiste als sicheren Bereich, steht direkt darüber, mittig); Tipp springt zur letzten Nachricht und dann ans Ende (`ganzNachUnten`). Web ebenfalls mittig.
+- Test: XCUITest `ChatAblaufTests.testNachUntenKnopfMittigUndWirkt` (Knopf mittig, über der Eingabe, Tipp → Knopf weg); Klicktest „Chat: Knopf „Nach unten“ …“ prüft die Mitte.
+
+## 19.12.2026 – iPhone-App: Leiste unten erscheint nach dem Verlassen eines Chats zu spät
+- Symptom (Ferdinand): Zurück aus einem Chat zur Chat-Übersicht – die Übersicht steht erst ohne Leiste da, die Leiste kommt verspätet.
+- Ursache: Das Gespräch blendet die Leiste mit `.toolbar(.hidden, for: .tabBar)` (`ohneLeiste`) aus. SwiftUI gibt sie erst frei, wenn der Zurück-Übergang (Pfeil oder Wischen) vollständig fertig ist; sie fährt also erst danach herein. UIKit (`hidesBottomBarWhenPushed`) lässt sie mit dem Übergang mitlaufen – SwiftUI-NavigationStack bietet das nicht.
+- Lösung (iphone/chat): `leisteBeimZurueck()` (Chat/ChatLeisteZurueck.swift) am Gespräch und an „Neuer Chat“: beginnt der Übergang zurück zur ersten Seite des Stapels, blendet `UITabBarController.setTabBarHidden(false, animated: true)` die Leiste sofort ein; bricht das Zurückwischen ab, wird sie wieder versteckt. Nicht beim Öffnen von Chat-Info/Profil/Vollbild.
+- Test: XCUITest `ChatAblaufTests.testChatOhneLeiste` (im Chat keine Leiste, nach dem Zurückwischen gleich wieder bedienbar). Den genauen Zeitpunkt im Übergang misst XCUITest nicht (wartet auf Ruhe) – am iPhone prüfen.
+
+## 19.12.2026 – iPhone-App: Sprachnachricht zeigt „?“ statt Absenderbild, Bild liegt über Uhrzeit
+- Symptom (Ferdinand, IMG_3516): Empfangene Sprachnachrichten von Ludwig: rechts ein lila Kreis mit „?“, er liegt über Uhrzeit und Mikrofon, die Blasen sind unterschiedlich breit.
+- Ursache: (1) `SprachBlase` rief `PersonBild(uid:personen:groesse:)` ohne `name` auf – ohne Profilbild zeigt PersonBild die Initiale des Namens, bei leerem Namen „?“. (2) Die Welle hatte einen Balken je gespeichertem Wert (18 bis über 60): lange Nachrichten wurden breiter als die Blase erlaubt, das Bild rutschte über Welle und Uhrzeit; das Mikrofon war zusätzlich 4 pt nach links über die Uhrzeit geschoben.
+- Lösung (iphone/chat): Name des Absenders wird mitgegeben (`modell.name`, sonst `personen.name`); Welle immer 30 Balken (Kern `ChatSprachWelle.angepasst`, Höchstwert je Abschnitt), alle Sprachnachrichten gleich breit; Bild 4 pt Abstand, Mikrofon nur 2 pt versetzt.
+- Test: Kern `ChatSprachWelleTests` (feste Balkenzahl, Spitzen bleiben).
+
+## 19.12.2026 – iPhone-App: „Nach unten“ wirkt nicht, solange der Verlauf noch rollt
+- Symptom (Ferdinand): Der Knopf geht nur, wenn der Chat still steht.
+- Ursache: `ganzNachUnten` scrollte animiert (`withAnimation … scrollTo`); während der Schwung des Verlaufs noch läuft, setzt sich der Schwung durch und das Ziel geht verloren.
+- Lösung (iphone/chat): rollt der Verlauf (`rollPhase` ≠ idle), erst ohne Animation an die letzte Nachricht springen (stoppt den Schwung), danach ans Ende.
+- Test: am iPhone (XCUITest tippt erst nach Ende des Schwungs).

@@ -25,12 +25,20 @@ struct GespraechAnsicht: View {
     @State private var zeitZug: CGFloat = 0
     /// gehaltene Nachricht: Halten-Ebene wie WhatsApp (NachrichtHalten.swift)
     @State private var gehalten: GehalteneNachricht?
+    /// wann die Halten-Ebene zuletzt zuging (Tipps kurz danach gehören noch zum Halten)
+    @State private var haltenEnde = Date.distantPast
     @State private var haltenWeiche = HaltenWeiche()
-    private static let zeitBreite: CGFloat = 58
+    /// Platz für zwei Haken + Uhrzeit, an anderen Tagen mit Wochentag („Sa. 7:12“)
+    private static let zeitBreite: CGFloat = 76
     @State private var entwurfAufgabe: Task<Void, Never>?
     @State private var neuGesetzt = false
     @State private var position = ScrollPosition(idType: String.self)
     @State private var galerie: GalerieWahl?
+    /// Fotoansicht wie WhatsApp (alle Fotos des Chats, Leisten ein/aus, Teilen-Bereich; 18.12.2026)
+    @State private var fotoAnsicht: FotoAnsichtWahl?
+    /// „Alle Medien“ aus der Fotoansicht: Geteilt › Fotos
+    @State private var alleMedien = false
+    @Environment(\.ortAufKarte) private var ortAufKarte
     @State private var pdf: ChatDokument?
     @State private var info: ChatNachricht?
     @State private var ort: GeteilterOrt?
@@ -45,6 +53,15 @@ struct GespraechAnsicht: View {
     @FocusState private var fokus: Bool
     @State private var auswahl: [PhotosPickerItem] = []
     @State private var fotos: [EntwurfFoto] = []
+    /// HD-Schalter beim Senden (2048 statt 1600 px, Speicherkonzept 17.12.2026); gilt bis zum Senden
+    @State private var hd = false
+    /// Bearbeiten vor dem Senden (Stift im Plus-Bereich, 19.12.2026)
+    @State private var fotoBearbeiten = false
+    /// „Ort mitsenden“: Aufnahmeort aus den Metadaten als Info am Foto (`al[i].la/lo`), Ferdinand 18.12.2026.
+    /// Startwert siehe `ortStandard`; gilt bis zum Senden
+    @State private var ortMitsenden = GespraechAnsicht.ortStandard
+    /// Startwert des Schalters (Entscheidung Ferdinand 18.12.2026 offen: bis dahin aus, „Privat ist privat“)
+    static let ortStandard = false
     @State private var fotosLaden = false
     @State private var sendet = false
     @State private var aufnahme = SprachAufnahme()
@@ -140,6 +157,8 @@ struct GespraechAnsicht: View {
                     zeile(z, chat: c, letzteEigene: letzteEigene)
                         .id(z.id)
                 }
+                // Fotos, die gerade hochladen: sofort sichtbar mit Ladekreis (WhatsApp, 17.12.2026)
+                ForEach(g.ausstehend) { a in ausstehendZeile(a) }
                 ForEach(g.fehlgeschlagen) { f in fehlZeile(f, c: c) }
             }
             .padding(.horizontal, 12)
@@ -147,8 +166,12 @@ struct GespraechAnsicht: View {
             .scrollTargetLayout()
         }
         .defaultScrollAnchor(.bottom)
-        // Wischen nach links zeigt die Uhrzeit jeder Nachricht (wie iMessage), Loslassen federt zurück
-        .gesture(SeitlichZiehen(richtung: -1, aenderung: { x in
+        // Kopf über dunklen Fotos lesbar halten: kräftige Kante statt der weichen iOS-26-Kante (Ferdinand 17.12.2026, FALLEN 11)
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        // Zweier-Chat: Wischen nach links zeigt neben jeder Nachricht, wann sie gelesen bzw. zugestellt wurde
+        // (Haken + Uhrzeit, Ferdinand 19.12.2026; vorher die Sendezeit), Loslassen federt zurück.
+        // Gruppen: aus – dort öffnet die einzelne eigene Nachricht die Nachrichteninfo (InfoWischen)
+        .gesture(SeitlichZiehen(richtung: -1, aktiv: !gruppe, aenderung: { x in
             let w = max(0, -x), s = Self.zeitBreite
             zeitZug = w <= s ? w : s + (w - s) * 0.2
         }, ende: { _ in
@@ -168,6 +191,16 @@ struct GespraechAnsicht: View {
         .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.3) { sichtbarMerken($0) }
         .overlay {
             if g.laedt && g.nachrichten.isEmpty { ProgressView() }
+        }
+        // „Nach unten“ mittig über der Eingabe (Ferdinand 19.12.2026, IMG_3510). Am Verlauf statt an der Eingabeleiste:
+        // dort lag der Knopf per offset außerhalb der safeAreaBar, und Tipps gingen an den Verlauf darunter (Knopf tat nichts).
+        // Der Verlauf kennt die Höhe der Leiste als sicheren Bereich, unten ausgerichtet steht der Knopf direkt darüber.
+        .overlay(alignment: .bottom) {
+            if untenZeigen {
+                NachUntenKnopf(neue: neueUnten(sichtbar)) { ganzNachUnten() }
+                    .padding(.bottom, 10)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
         }
         .safeAreaBar(edge: .top) {
             if let p = c?.fixiert, !e.verborgen.contains(p.id) {
@@ -202,12 +235,15 @@ struct GespraechAnsicht: View {
                 .environment(\.chatAussehen, e.aussehen ?? ChatAussehen())
                 .presentationBackground(.clear)
         }
+        .onChange(of: gehalten == nil) { _, zu in if zu { haltenEnde = Date() } }
         .environment(\.chatReisen, reisen.filter { $0.mitglieder.contains(modell.ich) && !$0.beobachter.contains(modell.ich) })
         .scrollDismissesKeyboard(.interactively)
         .overlay(alignment: .topTrailing) {
             if let c, c.gruppe { TaviHinweisBlase(kontext: .chat(modell.titel(c, reisen: reisen))) }
         }
         .ohneLeiste()
+        // Leiste fährt beim Zurück zur Übersicht gleich mit herein (19.12.2026, ChatLeisteZurueck.swift)
+        .leisteBeimZurueck()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // Kopf wie die Web-App: Bild und Name links neben Zurück, antippen = Chat-Info (Melden/Blockieren stehen dort)
@@ -250,7 +286,11 @@ struct GespraechAnsicht: View {
         .sheet(item: $weiterleiten) { m in
             WeiterleitenWahl(modell: modell) { u in
                 Task {
-                    do { try await modell.weiterleiten(m, an: u); modell.hinweis = "An \(modell.name(u)) weitergeleitet" }
+                    do {
+                        if m.album.isEmpty { try await modell.weiterleiten(m, an: u) }
+                        else { try await modell.fotosWeiterleiten(m, aus: cid, an: u) }
+                        modell.hinweis = "An \(modell.name(u)) weitergeleitet"
+                    }
                     catch { modell.hinweis = "Weiterleiten fehlgeschlagen" }
                 }
             }
@@ -266,25 +306,37 @@ struct GespraechAnsicht: View {
                 }
             } senden: { m, letzte, ort in
                 rohSenden(m, letzte: letzte, ort: ort)
-            } mediathek: { items in
-                // Fotos aus der Mediathek im Plus-Bereich: vorbereiten und gleich schicken (Text im Feld wird Bildunterschrift)
-                Task { await fotosUebernehmen(items); if !fotos.isEmpty { senden(c) } }
+            } mediathek: { quelle, unterschrift, bearbeiten in
+                // Fotos aus der Mediathek im Plus-Bereich (wie WhatsApp, 19.12.2026): vorbereiten, dann senden oder
+                // bearbeiten (Stift). Bildunterschrift aus dem Bereich, sonst wird der Text im Feld Bildunterschrift.
+                Task {
+                    switch quelle {
+                    case .kennungen(let k): await fotosAusMediathek(k)
+                    case .auswahl(let i): await fotosUebernehmen(i)
+                    }
+                    guard !fotos.isEmpty else { return }
+                    if !unterschrift.isEmpty { text = unterschrift }
+                    if bearbeiten {
+                        // erst nach dem Schließen des Bereichs öffnen (zwei Bereiche gleichzeitig zeigt iOS nicht)
+                        try? await Task.sleep(for: .milliseconds(150))
+                        fotoBearbeiten = true
+                    } else {
+                        senden(c)
+                    }
+                }
             }
+        }
+        .fullScreenCover(isPresented: $fotoBearbeiten) {
+            ChatFotoBearbeiten(fotos: $fotos, unterschrift: Binding(get: { text }, set: { text = $0 }), hd: hd) { senden(c) }
         }
         .fullScreenCover(isPresented: $kameraOffen) {
             KameraAufnahme { b in
                 kameraOffen = false
-                if let b, fotos.count < ChatSenden.albumMax {
-                    // Kamerabild direkt im Hintergrund verkleinern (vorher JPEG 0,9 auf dem Haupt-Thread und danach erneut entpacken)
-                    fotosLaden = true
-                    Task {
-                        let f = await Task.detached(priority: .userInitiated) { () -> EntwurfFoto? in
-                            let k = EntwurfFoto.skaliert(b, max: 1600)
-                            return k.jpegData(compressionQuality: 0.9).flatMap(EntwurfFoto.aus)
-                        }.value
-                        if let f, fotos.count < ChatSenden.albumMax { fotos.append(f) }
-                        fotosLaden = false
-                    }
+                guard let b, fotos.count < ChatSenden.albumMax, let d = b.jpegData(compressionQuality: 0.9) else { return }
+                fotosLaden = true
+                Task {
+                    if let f = await EntwurfFoto.vorbereiten(d, hd: hd) { fotos.append(f) }
+                    fotosLaden = false
                 }
             }
             .ignoresSafeArea()
@@ -354,9 +406,35 @@ struct GespraechAnsicht: View {
             }
             .presentationBackground(.clear)
         }
+        .fullScreenCover(item: $fotoAnsicht) { w in
+            ChatFotoVollbild(cid: cid, eintraege: w.eintraege, modell: modell, g: g, reisen: reisen,
+                             karteMoeglich: ortAufKarte != nil, aktion: fotoAktion, aktuell: w.start)
+                .presentationBackground(.clear)
+        }
+        .navigationDestination(isPresented: $alleMedien) {
+            ChatGeteiltSeite(titel: c.map { modell.titel($0, reisen: reisen) } ?? "", 
+                             geteilt: ChatGeteilt(g.nachrichten, einstellung: c.map { modell.einstellung($0) } ?? ChatEinstellung()),
+                             modell: modell, start: .fotos) { id in
+                alleMedien = false
+                Task {
+                    try? await Task.sleep(for: .milliseconds(450))
+                    withAnimation(Bewegung.bereich) { position.scrollTo(id: id, anchor: .center) }
+                }
+            }
+        }
         .sheet(item: $pdf) { d in ChatPDF(cid: cid, dokument: d) }
-        .sheet(item: $info) { m in
-            if let c { NachrichtInfo(nachricht: m, chat: c, modell: modell, gelesenVon: g.gelesenVon) }
+        // Nachrichteninfo als Seite von rechts (Entwurf A, Ferdinand 19.12.2026; vorher Bereich von unten)
+        .fullScreenCover(item: $info) { m in
+            SeiteVonRechts { zu in
+                if let c {
+                    NachrichtInfoSeite(nachricht: m, chat: c, modell: modell, gespraech: g, zurueck: zu)
+                } else {
+                    Color.clear.onAppear { zu() }
+                }
+            } fertig: {
+                ohneAnimation { info = nil }
+            }
+            .presentationBackground(.clear)
         }
         .sheet(item: $ort) { o in OrtKarte(ort: o) }
     }
@@ -425,21 +503,28 @@ struct GespraechAnsicht: View {
         withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: mid, anchor: .center) }
     }
 
-    /// Eingabe mit dem Nach-unten-Knopf darüber
+    /// Eingabeleiste unten (der Knopf „Nach unten“ hängt seit 19.12.2026 am Verlauf, siehe dort)
     private func untenLeiste(_ c: Chat?, sichtbar: [ChatNachricht]) -> some View {
         eingabe(c)
-            .overlay(alignment: .topTrailing) {
-                if untenZeigen {
-                    NachUntenKnopf(neue: neueUnten(sichtbar)) {
-                        withAnimation(.smooth(duration: 0.35)) { position.scrollTo(edge: .bottom) }
-                    }
-                    // klar über der Eingabeleiste (lag über dem Mikrofon, Ferdinand 14.12.2026): Oberkante der Leiste
-                    // minus Knopfhöhe (44) minus Abstand – Ausrichtungshilfe allein reichte in der safeAreaBar nicht
-                    .offset(y: -56)
-                    .padding(.trailing, 12)
-                    .transition(.scale(scale: 0.6).combined(with: .opacity))
-                }
+    }
+
+    /// Ans Ende: erst zur letzten Nachricht (LazyVStack kennt sie sicher), dann ganz ans Ende (wartende Fotos darunter)
+    /// Auch während der Verlauf noch rollt (Ferdinand 19.12.2026: „geht nur wenn der Chat still ist“): ein animiertes
+    /// scrollTo verliert gegen den laufenden Schwung. Rollt er, erst ohne Animation hinspringen (stoppt den Schwung).
+    private func ganzNachUnten() {
+        if let l = g.nachrichten.last {
+            if rollPhase.wert != .idle {
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { position.scrollTo(id: l.id, anchor: .bottom) }
+            } else {
+                withAnimation(.smooth(duration: 0.35)) { position.scrollTo(id: l.id, anchor: .bottom) }
             }
+        }
+        Task {
+            try? await Task.sleep(for: .milliseconds(380))
+            withAnimation(.smooth(duration: 0.2)) { position.scrollTo(edge: .bottom) }
+        }
     }
 
     private func neueUnten(_ sichtbar: [ChatNachricht]) -> Int {
@@ -617,22 +702,18 @@ struct GespraechAnsicht: View {
                     Text(f).font(.caption).foregroundStyle(Farbe.loeschen)
                 }
                 if let a = antwort {
-                    HStack(spacing: 10) {
-                        Image(systemName: "arrowshape.turn.up.left").foregroundStyle(Farbe.akzent)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("Antwort an " + (a.von == modell.ich ? "dich selbst" : modell.name(a.von)))
-                                .font(.caption.weight(.semibold)).foregroundStyle(Farbe.text)
-                            Text(ChatSenden.zitatText(a)).font(.caption).foregroundStyle(Farbe.leise).lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
+                    // Antwort-Leiste wie WhatsApp: Strich, Name, Text, rechts Vorschaubild bei Fotos, ×
+                    HStack(spacing: 8) {
+                        ZitatKasten(titel: a.von == modell.ich ? "Du" : modell.name(a.von), text: ChatSenden.zitatText(a),
+                                    eigen: false, vorschau: a.album.first?.vorschau)
                         Button { antwort = nil } label: {
                             Image(systemName: "xmark").font(.footnote.weight(.semibold)).foregroundStyle(Farbe.leise)
+                                .frame(width: 28, height: 28)
                         }
                         .accessibilityLabel("Antworten abbrechen")
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .glassEffect(.regular, in: .rect(cornerRadius: 18))
+                    .padding(6)
+                    .glassEffect(.regular, in: .rect(cornerRadius: 16))
                 }
                 if let f = aufnahme.fehler {
                     Text(f).font(.caption).foregroundStyle(Farbe.leise)
@@ -640,8 +721,36 @@ struct GespraechAnsicht: View {
                 if !fotos.isEmpty || fotosLaden {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
+                            // HD wie WhatsApp: Standard verkleinert (1600 px), HD 2048 px
+                            Button { hdUmschalten() } label: {
+                                Text("HD").font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(hd ? Color.white : Farbe.text)
+                                    .frame(width: 44, height: 64)
+                                    .background(hd ? Farbe.akzent : Farbe.feld, in: .rect(cornerRadius: 12))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(fotosLaden)
+                            .accessibilityLabel(hd ? "HD an" : "HD aus")
+                            // Ort mitsenden (nur wenn ein gewähltes Foto einen Aufnahmeort hat): Nadel, blau = an
+                            if fotos.contains(where: \.hatOrt) {
+                                Button { ortMitsenden.toggle() } label: {
+                                    VStack(spacing: 2) {
+                                        Image(systemName: ortMitsenden ? "mappin.circle.fill" : "mappin.slash")
+                                            .font(.system(size: 17))
+                                        Text("Ort").font(.system(size: 11, weight: .semibold))
+                                    }
+                                    .foregroundStyle(ortMitsenden ? Color.white : Farbe.text)
+                                    .frame(width: 44, height: 64)
+                                    .background(ortMitsenden ? Farbe.akzent : Farbe.feld, in: .rect(cornerRadius: 12))
+                                }
+                                .buttonStyle(.plain)
+                                .sensoryFeedback(.selection, trigger: ortMitsenden)
+                                .accessibilityLabel(ortMitsenden ? "Ort wird mitgesendet" : "Ort wird nicht mitgesendet")
+                                .accessibilityHint("Aufnahmeort des Fotos mitschicken, damit es auf der Karte gezeigt werden kann")
+                                .accessibilityIdentifier("chat-ort-mitsenden")
+                            }
                             ForEach(fotos) { f in
-                                Image(uiImage: f.vorschau).resizable().scaledToFill()
+                                Image(uiImage: f.anzeige).resizable().scaledToFill()
                                     .frame(width: 64, height: 64)
                                     .clipShape(.rect(cornerRadius: 12))
                                     .overlay(alignment: .topTrailing) {
@@ -674,6 +783,22 @@ struct GespraechAnsicht: View {
         }
     }
 
+    /// HD an/aus: gewählte Fotos aus der Ausgangsdatei neu verkleinern
+    private func hdUmschalten() {
+        hd.toggle()
+        let alt = fotos
+        guard alt.contains(where: { $0.original != nil }) else { return }
+        fotosLaden = true
+        Task {
+            var neu: [EntwurfFoto] = []
+            for f in alt {
+                if let d = f.original, let n = await EntwurfFoto.vorbereiten(d, hd: hd) { neu.append(n) } else { neu.append(f) }
+            }
+            fotos = neu
+            fotosLaden = false
+        }
+    }
+
     private func senden(_ c: Chat?) {
         guard let c, !sendet else { return }
         let t = text
@@ -681,32 +806,32 @@ struct GespraechAnsicht: View {
         // Antworten nimmt eine Anfrage an (Web chSend → anRqAccept quiet)
         modell.anfrageAnnehmen(c)
         let a = antwort
-        let fs = fotos
+        // Ort nur mit Schalter „Ort“ (sonst ohne la/lo, das JPEG selbst hat nie Metadaten)
+        let fs = ortMitsenden ? fotos : fotos.map(\.ohneOrt)
         text = ""
         antwort = nil
         fotos = []
+        hd = false
+        ortMitsenden = Self.ortStandard
         let partner = c.partner(ich: modell.ich)
         let mein = modell.personen.personen[modell.ich]?.name ?? ""
         let pn = partner.isEmpty ? "" : modell.name(partner)
         withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
+        if !fs.isEmpty {
+            // Fotos: Blase sofort im Verlauf, Hochladen läuft im Hintergrund weiter (WhatsApp, Ferdinand 17.12.2026)
+            g.fotosAbschicken(fs, text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
+            Task {
+                try? await Task.sleep(for: .milliseconds(60))
+                withAnimation(.smooth(duration: 0.3)) { position.scrollTo(edge: .bottom) }
+            }
+            return
+        }
         Task {
-            let ok: Bool
-            if fs.isEmpty {
-                ok = await g.senden(text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
-            } else {
-                // Fotos laden erst hoch (Datei vor Nachricht): Knopf solange gesperrt
-                sendet = true
-                ok = await g.fotosSenden(fs, text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
-                sendet = false
-            }
+            let ok = await g.senden(text: t, antwortAuf: a, ich: modell.ich, meinName: mein, partner: partner, partnerName: pn)
             if ok { return }
-            if fs.isEmpty {
-                // wie die Web-App: Blase bleibt blass mit „!“ stehen, Antippen sendet erneut
-                g.fehlgeschlagen.append(.init(text: t, antwortAuf: a, at: ChatLogik.jetztMs()))
-                g.setzeText(nil)
-            } else if text.isEmpty && fotos.isEmpty {
-                text = t; antwort = a; fotos = fs
-            }
+            // wie die Web-App: Blase bleibt blass mit „!“ stehen, Antippen sendet erneut
+            g.fehlgeschlagen.append(.init(text: t, antwortAuf: a, at: ChatLogik.jetztMs()))
+            g.setzeText(nil)
         }
     }
 
@@ -751,13 +876,59 @@ struct GespraechAnsicht: View {
         .padding(.top, 4)
     }
 
+    /// Fotos beim Hochladen: dieselbe Blase wie die fertige Nachricht (eigene Bilder aus dem Speicher), darüber
+    /// abgedunkelt der Ladekreis mit × zum Abbrechen; scheitert es, Pfeil zum erneut Senden und „Nicht gesendet“ (WhatsApp)
+    private func ausstehendZeile(_ a: GespraechModell.Ausstehend) -> some View {
+        VStack(alignment: .trailing, spacing: 3) {
+            InhaltsBlase(
+                eigen: true, zipfel: true,
+                zitatTitel: a.antwortAuf.map { $0.von == modell.ich ? "Du" : modell.name($0.von) },
+                zitatText: a.antwortAuf.map { ChatSenden.zitatText($0) } ?? "",
+                zitatVorschau: a.antwortAuf?.album.first?.vorschau,
+                album: a.album, text: a.text, zeit: ChatLogik.uhrzeit(ChatLogik.jetztMs()),
+                ueberAlbum: AnyView(LadeKreis(fortschritt: a.fortschritt, fehler: a.fehler) {
+                    if a.fehler { g.starte(a.id) } else { g.verwerfen(a.id) }
+                }))
+            if a.fehler {
+                Menu {
+                    Button("Erneut senden", systemImage: "arrow.clockwise") { g.starte(a.id) }
+                    Button("Löschen", systemImage: "trash", role: .destructive) { g.verwerfen(a.id) }
+                } label: {
+                    Label("Nicht gesendet", systemImage: "exclamationmark.circle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(Farbe.loeschen)
+                }
+            }
+        }
+        .frame(maxWidth: 300, alignment: .trailing)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.top, 4)
+        .id("warte-" + a.id)
+    }
+
+    /// Fotos aus dem Mediathek-Raster vorbereiten; Aufnahmeort aus der Datei, sonst aus der Mediathek
+    private func fotosAusMediathek(_ kennungen: [String]) async {
+        guard !kennungen.isEmpty else { return }
+        fotosLaden = true
+        for k in kennungen {
+            if fotos.count >= ChatSenden.albumMax { break }
+            guard let d = await MediathekDaten.daten(k), var f = await EntwurfFoto.vorbereiten(d, hd: hd) else { continue }
+            if !f.hatOrt {
+                let (la, lo, _) = MediathekZugriff.ortUndZeit(k)
+                if let l = ChatFotoAnsicht.lage(la, lo) { f.ortBreite = l.0; f.ortLaenge = l.1 }
+            }
+            fotos.append(f)
+        }
+        fotosLaden = false
+    }
+
     /// Ausgewählte Fotos vorbereiten (JPEG ≤ 1600 px + Vorschau)
     private func fotosUebernehmen(_ items: [PhotosPickerItem]) async {
         guard !items.isEmpty else { return }
         fotosLaden = true
         for i in items {
             if fotos.count >= ChatSenden.albumMax { break }
-            if let d = try? await i.loadTransferable(type: Data.self), let f = await EntwurfFoto.imHintergrund(d) { fotos.append(f) }
+            if let d = try? await i.loadTransferable(type: Data.self), let f = await EntwurfFoto.vorbereiten(d, hd: hd) { fotos.append(f) }
         }
         fotosLaden = false
         auswahl = []
@@ -913,23 +1084,27 @@ struct GespraechAnsicht: View {
             NachrichtZeile(
                 nachricht: m, eigen: eigen, ende: ende, absender: absender, cid: cid,
                 kannSchreiben: kannSchreiben(c),
-                haken: c.map { ChatLogik.haken(m, chat: $0, ich: modell.ich, gelesenVon: g.gelesenVon,
-                                                lesebestaetigungAn: modell.lesebestaetigungAn) } ?? .keiner,
+                haken: g.wartend.contains(m.id) ? .wartet
+                    : c.map { ChatLogik.haken(m, chat: $0, ich: modell.ich, gelesenVon: g.gelesenVon,
+                                              lesebestaetigungAn: modell.lesebestaetigungAn) } ?? .keiner,
                 modell: modell,
                 aktion: { a in handeln(a, m) },
                 fixiert: c?.fixiert?.id == m.id,
-                status: m.id == letzteEigene
+                status: m.id == letzteEigene,
+                zitatVorschau: m.antwortAuf.flatMap { g.nachricht($0.id)?.album.first?.vorschau }
             )
             .equatable()
             // Antworten = jede Nachricht nach rechts ziehen (Apple); nach links gehört zum Uhrzeit-Zeigen
             .modifier(AntwortWischen(eigen: false, aktiv: kannSchreiben(c) && m.system == nil) { handeln(.antworten, m) })
+            // Gruppen: eigene Nachricht nach links ziehen öffnet die Nachrichteninfo
+            .modifier(InfoWischen(aktiv: (c?.gruppe ?? false) && eigen && m.system == nil) { handeln(.info, m) })
             .offset(x: eigen ? -zeitZug : 0)
             .opacity(gehalten?.id == m.id ? 0 : 1)
             .overlay(alignment: .trailing) {
-                if zeitZug > 0 {
-                    Text(ChatLogik.uhrzeit(m.at))
-                        .font(.caption2)
-                        .foregroundStyle(Farbe.leise)
+                if zeitZug > 0, let c {
+                    LesemarkeAnsicht(marke: ChatLogik.lesemarke(m, chat: c, ich: modell.ich, gelesenVon: g.gelesenVon,
+                                                                lesezeiten: g.lesezeiten, lesebestaetigungAn: modell.lesebestaetigungAn),
+                                     gesendet: m.at)
                         .fixedSize()
                         .offset(x: Self.zeitBreite - zeitZug)
                         .opacity(Double(min(1, zeitZug / Self.zeitBreite)))
@@ -939,17 +1114,46 @@ struct GespraechAnsicht: View {
         }
     }
 
+    /// Was die Fotoansicht dem Chat überlässt; sie ist dann schon zu (kurz warten, bis das Vollbild weg ist)
+    private func fotoAktion(_ a: ChatFotoAktion) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            switch a {
+            case .antworten(let m):
+                antwort = m
+                fokus = true
+            case .zurNachricht(let id):
+                withAnimation(Bewegung.bereich) { position.scrollTo(id: id, anchor: .center) }
+            case .alleMedien:
+                alleMedien = true
+            case .karte(let t):
+                ortAufKarte?(t)
+            }
+        }
+    }
+
     private func handeln(_ a: NachrichtAktion, _ m: ChatNachricht) {
         switch a {
         case .album(let start):
-            let wer = m.von == modell.ich ? "Von dir" : "Von \(modell.name(m.von))"
-            galerie = GalerieWahl(bilder: m.album, start: start, unterschrift: wer)
+            // Halten öffnet die Halten-Ebene mitten in der Berührung; das Loslassen löste danach noch den Foto-Knopf aus,
+            // und die Galerie ging nach dem Schließen des Menüs auf (Ferdinand 17.12.2026, FALLEN 9)
+            guard gehalten == nil, Date().timeIntervalSince(haltenEnde) > 0.6 else { return }
+            // Fotoansicht wie WhatsApp über alle Fotos des Chats (Ferdinand 18.12.2026)
+            let e = modell.chat(cid).map { modell.einstellung($0) } ?? ChatEinstellung()
+            let liste = ChatFotoAnsicht.eintraege(g.nachrichten, einstellung: e)
+            if let k = ChatFotoAnsicht.kennung(nachricht: m.id, bild: start, in: liste) {
+                fotoAnsicht = FotoAnsichtWahl(eintraege: liste, start: k)
+            } else {
+                // wartende/eben gesendete Blase (noch nicht im Verlauf): nur ihre Fotos
+                let eigen = m.album.indices.map { ChatFotoEintrag(nachricht: m, index: $0) }
+                fotoAnsicht = FotoAnsichtWahl(eintraege: eigen, start: eigen.first { $0.bild.id == start }?.id ?? eigen.first?.id ?? "")
+            }
         case .bild:
             if let s = m.bild {
                 galerie = GalerieWahl(bilder: [], start: "", unterschrift: "", einzel: s)
             }
         case .dokument(let d): pdf = d
-        case .info: info = m
+        case .info: ohneAnimation { info = m }   // die Seite fährt selbst von rechts herein
         case .ort(let o): ort = o
         case .antworten:
             antwort = m
@@ -963,7 +1167,9 @@ struct GespraechAnsicht: View {
         case .verbergen:
             loeschFrage = m
         case .weiterleiten:
-            if ChatTeilen.weiterleitung(m) == nil {
+            if !m.album.isEmpty {
+                weiterleiten = m   // Fotos: Dateien werden in den Ziel-Chat kopiert (fotosWeiterleiten)
+            } else if ChatTeilen.weiterleitung(m) == nil {
                 g.setzeText((!m.album.isEmpty ? "Alben" : m.umfrage != nil ? "Abstimmungen" : m.sprache != nil ? "Sprachnachrichten" : "Diese Nachricht")
                             + " weiterleiten ist noch nicht verfügbar")
             } else {
@@ -981,12 +1187,53 @@ struct GespraechAnsicht: View {
     }
 }
 
+struct FotoAnsichtWahl: Identifiable {
+    let eintraege: [ChatFotoEintrag]
+    let start: String
+    var id: String { start }
+}
+
 nonisolated struct GalerieWahl: Identifiable {
     let bilder: [AlbumBild]
     let start: String
     let unterschrift: String
     var einzel: String?
     var id: String { start + (einzel.map { String($0.count) } ?? "") }
+}
+
+/// Ladekreis auf einem Foto beim Hochladen (WhatsApp): Ring füllt sich, × bricht ab; nach Fehler Pfeil = erneut senden
+struct LadeKreis: View {
+    let fortschritt: Double
+    let fehler: Bool
+    let tippen: () -> Void
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.28)
+            Button(action: tippen) {
+                ZStack {
+                    Circle().fill(.black.opacity(0.45)).frame(width: 54, height: 54)
+                    if fehler {
+                        Image(systemName: "arrow.clockwise").font(.system(size: 20, weight: .semibold))
+                    } else {
+                        Circle().stroke(.white.opacity(0.3), lineWidth: 3).frame(width: 44, height: 44)
+                        Circle()
+                            .trim(from: 0, to: max(0.04, fortschritt))
+                            .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .frame(width: 44, height: 44)
+                            .animation(.linear(duration: 0.2), value: fortschritt)
+                        Image(systemName: "xmark").font(.system(size: 15, weight: .semibold))
+                    }
+                }
+                .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(fehler ? "Foto erneut senden" : "Hochladen abbrechen")
+            .accessibilityValue(fehler ? "Nicht gesendet" : "\(Int(fortschritt * 100)) Prozent")
+        }
+        .transition(.opacity)
+    }
 }
 
 nonisolated enum NachrichtAktion {

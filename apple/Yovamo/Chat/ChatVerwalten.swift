@@ -12,7 +12,14 @@ extension ChatModell {
     func einstellen(_ cid: String, _ felder: [String: Any?], fehlerText: String = "Ändern fehlgeschlagen") {
         guard !ich.isEmpty else { return }
         var d: [String: Any] = [:]
-        for (k, v) in felder { d[k] = v ?? FieldValue.delete() }
+        for (k, v) in felder {
+            // Stern: true setzen, false = Eintrag entfernen (`star.{id}`)
+            if k == "star", let st = v as? [String: Bool] {
+                d[k] = st.mapValues { an -> Any in an ? true : FieldValue.delete() }
+                continue
+            }
+            d[k] = v ?? FieldValue.delete()
+        }
         // sofort anzeigen
         let vorherLokal = lokal[cid]
         var e = (lokal[cid] ?? einstellungen[cid]) ?? ChatEinstellung()
@@ -25,6 +32,7 @@ extension ChatModell {
             case "clr": e.geleert = (v as? Int64) ?? e.geleert
             case "del": e.geloescht = (v as? Int64) ?? e.geloescht
             case "hide": for id in ((v as? [String: Bool]) ?? [:]).keys { e.verborgen.insert(id) }
+            case "star": for (id, an) in (v as? [String: Bool]) ?? [:] { if an { e.markiert.insert(id) } else { e.markiert.remove(id) } }
             case "look": e.aussehen = v.map { ChatAussehen(felder: $0) } ?? ChatAussehen()
             case "bgph": e.hintergrundFoto = (v as? String) ?? ""
             default: break
@@ -70,6 +78,10 @@ extension ChatModell {
                    fehlerText: loeschen ? "Löschen fehlgeschlagen" : "Leeren fehlgeschlagen")
     }
     func nachrichtVerbergen(_ cid: String, _ mid: String) { einstellen(cid, ChatEinstellen.verbergen(mid)) }
+    /// Stern an einer Nachricht (Fotoansicht, Halten-Menü); wiederzufinden in der Chat-Info › Markierte Nachrichten
+    func markieren(_ cid: String, _ mid: String, _ an: Bool) {
+        einstellen(cid, ChatEinstellen.markieren(mid, an), fehlerText: an ? "Stern nicht gesetzt" : "Stern nicht entfernt")
+    }
 
     // MARK: Gruppen
 
