@@ -242,6 +242,8 @@ struct GespraechAnsicht: View {
             if let c, c.gruppe { TaviHinweisBlase(kontext: .chat(modell.titel(c, reisen: reisen))) }
         }
         .ohneLeiste()
+        // Leiste fährt beim Zurück zur Übersicht gleich mit herein (19.12.2026, ChatLeisteZurueck.swift)
+        .leisteBeimZurueck()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // Kopf wie die Web-App: Bild und Name links neben Zurück, antippen = Chat-Info (Melden/Blockieren stehen dort)

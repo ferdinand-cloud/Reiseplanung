@@ -160,6 +160,11 @@ final class ChatAblaufTests: XCTestCase {
         bild("chat-ohne-leiste")
         let leiste = app.tabBars.firstMatch   // Leiste ohne Beschriftung (16.12.): ganze Leiste prüfen
         XCTAssertFalse(leiste.exists && leiste.isHittable, "Im Chat ist die Leiste unten sichtbar")
+        // zurück zur Übersicht: Leiste ist gleich wieder da (19.12.2026, vorher erst nach dem Übergang)
+        try? randWischen(bis: "Chats")
+        XCTAssertTrue(leiste.waitForExistence(timeout: 2), "Nach dem Chat fehlt die Leiste unten")
+        bild("chat-zurueck-mit-leiste")
+        XCTAssertTrue(leiste.isHittable, "Nach dem Chat ist die Leiste unten nicht bedienbar")
     }
 
     /// Archiv öffnen und gleich zurückwischen (ohne Chat): darf nur EINMAL auf dem Pfad liegen
