@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1167** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1168** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (4)
 
@@ -91,7 +91,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Ortskarte in der kleinen Höhe hochziehen statt scrollen](zu-testen/2026-12-18-ortskarte-hochziehen.md) – iPhone-App, Ortskarte (Karte und Tagesplan) halbhoch im Inhalt nach oben wischen → geht groß auf, erst dort scrollt es; oben nach unten ziehen → wieder halbhoch. Ortskarte in der Ansicht/als Beobachter: Route als blauer Knopf volle Breite · iPhone-App nach Sammellauf 18.12. (Zweig iphone/bereich-hochziehen)
 - [Kosten mit Mitreisenden abrechnen](zu-testen/2026-12-19-abrechnung-mitreisende.md) – Reiseseite › Insel „Reise“ › Abrechnung: Ausgabe in Fremdwährung mit festem Betrag für eine Person (Rest verteilt sich), Kurs eintragen, Salden, Begleichen/Abhaken, Abschließen · v1159 (Web) und iPhone-App (main bd464f8, nach dem Aktualisieren in Xcode)
 - [Menü beim Abstimmung beenden richtig platzieren](zu-testen/2026-12-19-abstimmung-beenden-menue.md) – iPhone-App, Chat mit zwei Abstimmungen – bei der unteren „Beenden“ tippen, die Rückfrage erscheint direkt an diesem Knopf · iphone/chat (nach Sammellauf in main)
-- [Neuen Akzent in die Web-App einbauen](zu-testen/2026-12-19-akzent-web.md) – Akzent „Logo dunkel“ #467B95 mit Glas-Verlauf überall (Karten-Menü, Tagebuch, Suche, Haken, Zähler, Hauptaktionen), hell und dunkel · v1167
+- [Neuen Akzent in die Web-App einbauen](zu-testen/2026-12-19-akzent-web.md) – Akzent „Logo dunkel“ #467B95 mit Glas-Verlauf überall (Karten-Menü, Tagebuch, Suche, Haken, Zähler, Hauptaktionen), hell und dunkel · v1168
 - [Chat-Fotos ohne Rahmen wie WhatsApp](zu-testen/2026-12-19-chat-fotos-ohne-rahmen.md) – Chat mit gesendeten Fotos – nur Foto ohne blauen Rahmen/Blase, Foto mit Text bündig oben, Text darunter · Web v1151, iPhone iphone/chat
 - [Chat-Fotos im Verlauf scharf](zu-testen/2026-12-19-chat-fotos-scharf.md) – iPhone-App › Chat mit älteren/empfangenen Fotos – im Verlauf scharf (kurz unscharf beim ersten Laden ist ok) · iphone/chat
 - [Fotoauswahl im Chat wie WhatsApp](zu-testen/2026-12-19-fotoauswahl-chat-whatsapp.md) – iPhone-App › Chat › Plus: Fotos unten antippen (Nummer erscheint), Bildunterschrift, Senden mit Anzahl; Stift öffnet Bearbeiten (Drehen, Zeichnen, Entfernen) · iphone/chat 6e5214d
