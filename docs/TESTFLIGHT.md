@@ -1,6 +1,6 @@
 # iPhone-App in TestFlight (Yovamo, `apple/`)
 
-Stand 19.12.2026 (Thread „iPhone-App in TestFlight bringen“). Apple Developer Program: aktiv, als Person (Ferdinand).
+Stand 19.12.2026 (Thread „iPhone-App in TestFlight bringen“). Apple Developer Program als Person (Ferdinand): Kauf in Bearbeitung (developer.apple.com zeigt am 19.12. „Kauf abschließen … bis zu 48 Stunden“). Die Schritte unten gehen erst danach.
 
 ## Eckdaten
 
