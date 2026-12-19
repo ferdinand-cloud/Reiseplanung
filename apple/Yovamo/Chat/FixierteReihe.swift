@@ -38,10 +38,11 @@ struct FixierterKreis: View {
     var body: some View {
         VStack(spacing: 6) {
             ChatBild(chat: chat, ich: modell.ich, personen: modell.personen, groesse: 68)
-                .overlay(alignment: .topTrailing) {
+                // Kreis mit Anzahl oben links (unten rechts bleibt für Online/Stumm frei, Ferdinand 19.12.2026, Web .chf-dot)
+                .overlay(alignment: .topLeading) {
                     if modell.ungelesen(chat) {
-                        AkzentGlas(form: Circle()).frame(width: 14, height: 14)
-                            .overlay(Circle().stroke(Color(uiColor: .systemBackground), lineWidth: 2))
+                        UngelesenKreis(n: UngelesenZahl.shared.zahl(chat, modell: modell), hoehe: 19, rand: 2.5)
+                            .offset(x: -3, y: -3)
                     }
                 }
             Text(titel)
