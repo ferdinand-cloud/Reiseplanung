@@ -119,7 +119,8 @@ struct TagWahlMenue: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                zeile(symbol: "smallcircle.filled.circle", "Alle Tage", haken: gewaehlt == nil) { waehlen(nil) }
+                // vier Tageskreise als Linien-Symbol (Ferdinand 19.12.2026, Wahl B; Web IC.days)
+                zeile(symbol: "circle.grid.2x2", "Alle Tage", haken: gewaehlt == nil) { waehlen(nil) }
                 trenner
                 zeile(symbol: "play", "Rückblick", haken: false, rueckblick)
                 trenner
