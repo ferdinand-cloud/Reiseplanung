@@ -39,6 +39,12 @@ targets:
     platform: iOS
     sources:
       - path: Yovamo
+    # App Attest für App Check im Release-Bau (TestFlight/App Store). Firebase nimmt nur production an (docs/APP-CHECK.md).
+    # XcodeGen schreibt die Datei bei `xcodegen generate`; Signieren nur mit bezahltem Konto (seit 19.12.2026 aktiv).
+    entitlements:
+      path: Yovamo/App/Yovamo.entitlements
+      properties:
+        com.apple.developer.devicecheck.appattest-environment: production
     dependencies:
       - package: Firebase
         product: FirebaseCore
