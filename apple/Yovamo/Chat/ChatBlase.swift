@@ -146,6 +146,8 @@ struct InhaltsBlase: View {
     var zitatText = ""
     var zitatVorschau: String?
     var album: [AlbumBild] = []
+    /// Chat der Fotos (scharfe Kacheln vom Gerät); leer während des Hochladens
+    var cid = ""
     var sprache: AnyView?
     var text = ""
     var zeit = ""
@@ -174,7 +176,7 @@ struct InhaltsBlase: View {
                 .buttonStyle(.plain)
             }
             if !album.isEmpty {
-                AlbumRaster(bilder: album, ecke: rahmen > 0 ? 14 : (nurFoto ? 18 : 0), tippen: albumTippen)
+                AlbumRaster(bilder: album, cid: cid, ecke: rahmen > 0 ? 14 : (nurFoto ? 18 : 0), tippen: albumTippen)
                     .overlay { ueberAlbum }
                     .overlay(alignment: .bottomTrailing) {
                         if text.isEmpty && !zeit.isEmpty && ueberAlbum == nil { BildZeit(zeit: zeit) }

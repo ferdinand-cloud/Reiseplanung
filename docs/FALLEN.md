@@ -113,6 +113,7 @@
 - **Reiter-Zeile im Profil lässt Inhalt durchscheinen** · *falsch:* `sticky; top:0` rechnet ab dem Innenabstand · *richtig:* Abstand messen (`pfStick`), randbündig · v785/v791.
 
 ## 7 Fotos und Stories
+- **iPhone-Chat: Fotos im Verlauf unscharf, obwohl geladen** · *falsch:* Kachel zeigt nur die Vorschau `th` (260 px) aus der Nachricht · *richtig:* `AlbumKachelBild` lädt das große Foto vom Gerät (`ChatBilder.kachel`, auf 720 px verkleinert), Vorschau nur bis dahin · Test `ChatFotoAblageTests.kachelScharfVomGeraet` · iphone/chat 19.12.2026
 - **iPhone-Chat › Plus › Mediathek: Fotos im halben Bereich nicht antippbar, nach dem Wählen kein Senden** · *falsch:* Apples Auswahl eingebettet (`PhotosPicker` `.photosPickerStyle(.inline)`) in einer ScrollView im Bereich von unten – läuft in einem eigenen Prozess, Tipps/Auswahl kommen nicht zuverlässig an · *richtig:* eigenes Raster aus PhotoKit (`MediathekRaster`, Auswahl selbst halten), Apples Auswahl nur ohne Fotozugriff · Test Kern `ChatMediathekAuswahlTests` · iphone/chat 19.12.2026
 - **iPhone-App: Tipp auf Reiter über dem Foto-Raster öffnet ein Foto (Profil)** · *falsch:* Foto mit `scaledToFill()` nur `.clipped()` – schneidet die Darstellung, nicht die Tippfläche · *richtig:* immer `.clipped().contentShape(Rectangle())` (in `FotoFlaeche` zentral) · Prüfung am iPhone · Zweig iphone/fotos-profil 14.12.
 - **Zoomen im Highlight verzerrt die Seite, App stürzt ab** · *falsch:* Safari-`gesture*` nicht abgefangen, ganze Seite gezoomt · *richtig:* `noPinch(el)`, sehr große Fotos auf 2048 px · v742.

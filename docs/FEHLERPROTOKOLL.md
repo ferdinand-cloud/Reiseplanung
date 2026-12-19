@@ -1495,3 +1495,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Lösung (v1141): Neue Links `?folgen=<Schlüssel>` (`vlUrl`); `vlFromUrl` nimmt `?reise=` nur noch als Schlüssel, wenn er genau dem Format von `vlKey` entspricht (16 Zeichen ohne l/o), sonst bleibt er für `obsGoUrl`.
 - Test: Klicktest „Mitteilung für Beobachter bei geschlossener App (16.12.)“ (Seite mit `?reise=<ID>&ort=` laden → Reise und Ort offen, kein `rp-vlink`; `?folgen=` wird gemerkt).
 
+
+## 19.12.2026 – iPhone-App: Chat-Fotos im Verlauf unscharf, obwohl heruntergeladen
+- Symptom (Ferdinand, IMG_3509): Fotos in der Chat-Blase wirken weich/verwaschen, auch wenn das große Foto schon im Vollbild geladen und auf dem Gerät abgelegt ist.
+- Ursache: `AlbumRaster.kachel` (NachrichtAnsicht.swift) zeigte immer nur `DatenBild(datenURL: b.vorschau)`, also die Vorschau `th` aus der Nachricht (lange Seite 260 px, JPEG 0,6), auf 240 pt Breite = 720 px Bildschirm hochgezogen. Das große Foto (`ChatFotoAblage`/Storage) nutzte nur das Vollbild. Bei eigenen, eben gesendeten Fotos fiel es nicht auf (720-px-Bild unter dem Vorschau-Schlüssel, `merkeVorschau`), nach Neustart bzw. bei empfangenen Fotos schon.
+- Lösung (iphone/chat): `AlbumKachelBild` zeigt erst die Vorschau, dann das große Foto vom Gerät (sonst einmal geladen wie das Vollbild und abgelegt), verkleinert auf 720 px (`ChatBilder.kachel`, eigener Schlüssel `k…`, Kosten im NSCache). `AlbumRaster`/`InhaltsBlase` bekommen `cid`; die Blase beim Hochladen bleibt ohne.
+- Test: YovamoTests `ChatFotoAblageTests.kachelScharfVomGeraet` (Foto in der Ablage → Kachel 720 px, im Speicher).

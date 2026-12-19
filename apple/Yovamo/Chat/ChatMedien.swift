@@ -71,6 +71,34 @@ final class ChatBilder {
         }
     }
 
+    /// Album-Kachel scharf, sobald das Foto auf dem Gerät liegt (Fehler 19.12.2026, IMG_3509: der Verlauf zeigte immer
+    /// nur die 260-px-Vorschau `th`, auch wenn das große Foto längst geladen war). Quelle: Ablage auf dem Gerät, sonst einmal
+    /// laden wie das Vollbild (`gross`, legt es dann ab). Verkleinert auf `kachelKante` (240 pt × 3), damit viele Fotos im
+    /// Verlauf nicht den Speicher füllen (Regel: wenige große Bilder gleichzeitig).
+    nonisolated static let kachelKante: CGFloat = 720
+
+    func bereitKachel(cid: String, foto: String) -> UIImage? {
+        speicher.object(forKey: "k\(cid)/\(foto)" as NSString)
+    }
+
+    func kachel(cid: String, foto: String, imSpeicher: Bool) async -> UIImage? {
+        let k = "k\(cid)/\(foto)" as NSString
+        if let b = speicher.object(forKey: k) { return b }
+        var b: UIImage?
+        if let d = await Task.detached(priority: .utility, operation: { ChatFotoAblage.lesen(cid: cid, foto: foto) }).value {
+            b = await Task.detached(priority: .utility) { () -> UIImage? in
+                EntwurfFoto.verkleinert(d, max: Self.kachelKante).map { $0.preparingForDisplay() ?? $0 }
+            }.value
+        } else if let g = await gross(cid: cid, foto: foto, imSpeicher: imSpeicher) {
+            b = await Task.detached(priority: .utility) { () -> UIImage? in
+                let s = EntwurfFoto.skaliert(g, max: Self.kachelKante)
+                return s.preparingForDisplay() ?? s
+            }.value
+        }
+        if let b { speicher.setObject(b, forKey: k, cost: Self.kosten(b)) }
+        return b
+    }
+
     /// Bytes → anzeigebereites Bild, im Hintergrund entpackt
     nonisolated static func entpacken(_ d: Data) async -> UIImage? {
         await Task.detached(priority: .userInitiated) { UIImage(data: d).map { $0.preparingForDisplay() ?? $0 } }.value
@@ -204,6 +232,28 @@ struct DatenBild: View {
             await ChatBilder.shared.vorbereiten([datenURL])
             let neu = ChatBilder.shared.bereit(datenURL)
             withAnimation(.easeOut(duration: 0.2)) { bild = neu; fertig = true }
+        }
+    }
+}
+
+/// Foto einer Album-Kachel: erst die Vorschau aus der Nachricht, dann das große Foto vom Gerät (scharf, 19.12.2026)
+struct AlbumKachelBild: View {
+    /// leer = nur Vorschau (z. B. Blase während des Hochladens)
+    let cid: String
+    let bild: AlbumBild
+    @State private var scharf: UIImage?
+
+    var body: some View {
+        let s = scharf ?? (cid.isEmpty ? nil : ChatBilder.shared.bereitKachel(cid: cid, foto: bild.id))
+        ZStack {
+            DatenBild(datenURL: bild.vorschau)
+            if let s { Image(uiImage: s).resizable().scaledToFill().transition(.opacity) }
+        }
+        .task(id: bild.id) {
+            guard !cid.isEmpty, s == nil else { return }
+            if let b = await ChatBilder.shared.kachel(cid: cid, foto: bild.id, imSpeicher: bild.imSpeicher) {
+                withAnimation(.easeOut(duration: 0.2)) { scharf = b }
+            }
         }
     }
 }
