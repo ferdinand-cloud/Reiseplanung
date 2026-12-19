@@ -740,12 +740,16 @@ struct KompakterPlan: View {
             let zeile = rahmen[q] ?? CGRect(x: -4, y: 0, width: 280, height: 34)
             let breite = zeile.width
             let farbe = draussen ? Farbe.loeschen : Farbe.tag(tag.nummer)
-            let n = (luecke ?? 0) + 1
+            // wie die Zeilen gezählt: Platzhalter tragen keine Nummer (Ferdinand 19.12. IMG_3540)
+            let n = TagesleisteZiehen.nummer(luecke: luecke ?? 0, gezaehlt: stopps.filter { $0.id != q }.map { !$0.istPlatzhalter })
+            let ohneNummer = o.istPlatzhalter
             HStack(spacing: 10) {
                 ZStack {
                     Circle().fill(farbe)
                     if draussen {
                         Image(systemName: "minus").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                    } else if ohneNummer {
+                        Circle().fill(.white).frame(width: 4, height: 4)
                     } else {
                         Text("\(n)").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).monospacedDigit()
                     }
@@ -753,7 +757,7 @@ struct KompakterPlan: View {
                 .frame(width: 26, height: 26)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(o.name).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
-                    Text(draussen ? "Loslassen zum Entfernen" : "wird Stopp \(n)")
+                    Text(draussen ? "Loslassen zum Entfernen" : ohneNummer ? "Umsortieren" : "wird Stopp \(n)")
                         .font(.system(size: 12.5)).foregroundStyle(draussen ? Farbe.loeschen : Farbe.leise)
                 }
                 Spacer(minLength: 0)
