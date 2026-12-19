@@ -282,9 +282,17 @@ struct ChatTests {
         // gelesen: blaue Haken mit der Lesezeit des Gegenübers
         let g = ChatLogik.lesemarke(m, chat: c, ich: ich, gelesenVon: ["bbb": 300], lesezeiten: ["bbb": [50, 150, 300]], lesebestaetigungAn: true)
         #expect(g == ChatLogik.Lesemarke(haken: .gelesen, zeit: 150))
-        // gelesen ohne bekannte Zeit (alte App-Version schreibt nur r)
+        // gelesen ohne gespeicherte Zeit (alte App-Version schreibt nur r): späteste mögliche Zeit = Lesestelle
         let alt = ChatLogik.lesemarke(m, chat: c, ich: ich, gelesenVon: ["bbb": 300], lesezeiten: [:], lesebestaetigungAn: true)
-        #expect(alt == ChatLogik.Lesemarke(haken: .gelesen, zeit: nil))
+        #expect(alt == ChatLogik.Lesemarke(haken: .gelesen, zeit: 300))
+        // … bzw. die nächste Nachricht des Gegenübers danach; ein viel späterer Eintrag in h zählt dann nicht
+        let antwort = [m, msg("a1", ["from": "bbb", "at": 180, "t": "Antwort"]), msg("a2", ["from": "bbb", "at": 260, "t": "noch was"])]
+        let spaet = ChatLogik.lesemarke(m, chat: c, ich: ich, gelesenVon: ["bbb": 900], lesezeiten: ["bbb": [700]], lesebestaetigungAn: true,
+                                        nachrichten: antwort)
+        #expect(spaet == ChatLogik.Lesemarke(haken: .gelesen, zeit: 180))
+        // ein passender Eintrag in h bleibt die genaue Zeit
+        #expect(ChatLogik.lesezeit(ab: 100, von: "bbb", zeiten: [150], stelle: 900, nachrichten: antwort) == 150)
+        #expect(ChatLogik.lesezeit(ab: 100, von: "bbb", zeiten: [], stelle: 0, nachrichten: []) == nil)
         // nur zugestellt: graue Haken mit der Zustellzeit
         let z = ChatLogik.lesemarke(m, chat: c, ich: ich, gelesenVon: [:], lesezeiten: [:], lesebestaetigungAn: true)
         #expect(z == ChatLogik.Lesemarke(haken: .zugestellt, zeit: 120))
