@@ -2126,43 +2126,75 @@ await test("Darstellung (11.12.): Überschriften mittig, Zurück-Pfeil mittig im
   ok(await rp(`chLsQ===""`), "× leert die Suche nicht");
   await rp(`closeChPage(); CH.byId = {}; CH.list = []; true`);
 });
-await test("Chat: Plus öffnet neuen Chat mit Empfängerfeld, bekannter Name zeigt Verlauf, neuer Name beginnt Chat", async () => {
+await test("Neuer Chat wie WhatsApp (19.12.2026): Plus öffnet Bereich von unten mit Suche, Neue Gruppe, Neue Freunde, Meine Freunde A–Z mit Index; Neue Gruppe von rechts", async () => {
   await seed();
-  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}, {uid:"u2", name:"bert"}, {uid:"u3", name:"annika"}];
-    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], names:{u1:"anna"}, at:1000, last:{t:"Hallo alt", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;
-    window.__subs = []; chSubMsgs = function(cid){ window.__subs.push(cid); chMsgs = cid==="u1_u_me" ? [{id:"m1", from:"u1", t:"Hallo alt", at:Date.now()}] : []; renderChMsgs(true); };
-    openChPage(); true`);
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; var n = "Anna Bert Clara David Emil Frieda Gina Hannah Ida Jonas Karl Lena Mia Nora Otto Paul Zoe".split(" ");
+    FR.friends = n.map(function(x, i){ return {uid:"u"+i, name:x.toLowerCase(), at:1000 + i}; }); FR.friends.forEach(function(f){ CHPROF[f.uid] = {name:f.name, photo:""}; });
+    CH.byId = {u0_u_me:{id:"u0_u_me", members:["u0","u_me"], at:1000, last:{t:"Hallo", from:"u0", at:5000}}, u2_u_me:{id:"u2_u_me", members:["u2","u_me"], at:900, last:{t:"Hi", from:"u2", at:9000}},
+      gx:{id:"gx", grp:true, name:"Wandergruppe", members:["u_me","u1","u3"], at:800, last:{t:"Los", from:"u1", at:800}}}; CH.list = [CH.byId.u2_u_me, CH.byId.u0_u_me, CH.byId.gx]; CH.got = true;
+    window.__open = []; window.__op0 = openChPage; openChPage = function(cid){ __open.push(cid); }; __op0(); true`);
   await page.waitForTimeout(250);
-  ok(await page.locator("#chView .ch-newbox").count()===0 && await page.locator("#chView .ch-sin").count()===1, "Übersicht: altes Empfängerfeld da oder Suchfeld fehlt");
-  await page.tap("#chView [data-act=chnewtog]"); await page.waitForTimeout(250);
-  ok(await rp(`chNewOn && !chOpen && $("chView").classList.contains("conv") && document.activeElement===$("chNewIn")`), "Plus öffnet nicht direkt den Chat mit fokussiertem Empfängerfeld");
-  ok((await page.locator("#chView .ch-to label").innerText()).trim()==="An:", "Empfängerfeld ohne „An:“");
-  ok(await page.locator("#chIn").count()===1, "Nachrichtenfeld fehlt im neuen Chat");
-  const head0 = await page.evaluate(() => document.querySelector("#chView .ch-head").getBoundingClientRect().top);
-  await page.evaluate(() => { window.__inp = document.getElementById("chNewIn"); });
-  await page.keyboard.type("ann"); await page.waitForTimeout(150);
-  ok(await rp(`!chOpen && document.querySelectorAll("#chNewRes [data-act=chnew]").length===2 && $("chMsgs").hidden`), "Vorschläge für „ann“ falsch");
-  await page.keyboard.type("a"); await page.waitForTimeout(150);
-  ok(await rp(`chOpen==="u1_u_me" && $("chNewRes").hidden && !$("chMsgs").hidden && $("chMsgs").textContent.includes("Hallo alt")`), "Bestehender Chat: Verlauf erscheint nicht sofort");
-  await shot("chat-neu-empfaenger");
-  await page.keyboard.press("Control+A"); await page.keyboard.type("Bert"); await page.waitForTimeout(150);
-  ok(await rp(`chOpen==="u2_u_me" && window.__subs.join()==="u1_u_me,u2_u_me" && !!document.querySelector("#chMsgs .ch-empty")`), "Neuer Name beginnt keinen leeren Chat");
-  ok(await page.evaluate(() => document.activeElement===window.__inp && document.getElementById("chNewIn")===window.__inp), "Empfängerfeld wurde beim Tippen neu gezeichnet (Fokus verloren)");
-  ok(Math.abs(await page.evaluate(() => document.querySelector("#chView .ch-head").getBoundingClientRect().top) - head0) <= 1, "Kopf springt beim Tippen");
-  // Vorschlag antippen: Name übernommen, weiter zur Nachricht
-  await page.keyboard.press("Control+A"); await page.keyboard.type("anni"); await page.waitForTimeout(150);
-  await page.tap("#chNewRes [data-act=chnew]"); await page.waitForTimeout(150);
-  ok(await rp(`chOpen==="u3_u_me" && $("chNewIn").value==="annika" && document.activeElement===$("chIn")`), "Vorschlag übernimmt Namen nicht oder springt nicht zur Nachricht");
-  // ohne Empfänger wird nichts gesendet
-  await rp(`$("chNewIn").value = "xyz"; chNewQ = "xyz"; renderChNew(); $("chIn").value = "Hi"; chSend(); true`);
-  ok(await rp(`chNewOn && !chOpen && !chSending`), "Senden ohne Empfänger");
-  // Zurück: wieder die Übersicht an derselben Stelle
-  await page.tap("#chView [data-act=chback]"); await page.waitForTimeout(300);
-  ok(await rp(`chPage && !chNewOn && !chOpen && !!document.querySelector("#chView .ch-list") && !(history.state && history.state.rpch)`), "Zurück führt nicht zur Übersicht");
-  await page.tap("#chView [data-act=chnewtog]"); await page.waitForTimeout(200);
-  await page.evaluate(() => history.back()); await page.waitForTimeout(400);
-  ok(await rp(`chPage && !chNewOn && !!document.querySelector("#chView .ch-list")`), "Safari-Zurück führt nicht zur Übersicht");
-  await rp(`closeChPage(); CH.byId = {}; CH.list = []; FR.friends = []; true`);
+  await page.tap("#chView [data-act=chnewtog]"); await page.waitForTimeout(800);
+  ok(await rp(`!$("ncPop").hidden && !chNewOn && !!document.querySelector("#ncPop .pop-head .x")`), "Plus öffnet nicht den Bereich „Neuer Chat“");
+  const g = await page.evaluate(() => { const c = document.querySelector("#ncPop .nc-card").getBoundingClientRect(), x = document.querySelector("#ncPop .pop-head .x").getBoundingClientRect(), s = document.querySelector("#ncPop .nc-sf").getBoundingClientRect(); return {top:c.top, h:c.height, xr:c.right - x.right, sw:s.width, cw:c.width}; });
+  ok(g.top < 120 && g.h > 600, "Bereich nicht fast im Vollbild: "+JSON.stringify(g));
+  ok(g.xr < 30 && g.sw > g.cw - 40, "× nicht rechts oder Suche nicht volle Breite: "+JSON.stringify(g));
+  ok(await rp(`document.activeElement!==$("ncQ")`), "Suchfeld bekommt beim Öffnen von selbst den Fokus (Block 2 Nr. 7)");
+  const lbl = await page.evaluate(() => [...document.querySelectorAll("#ncRes > .nc-lbl")].map(e => e.textContent));
+  ok(lbl[0]==="Neue Freunde" && lbl[1]==="Meine Freunde" && lbl[2]==="A", "Abschnitte falsch: "+lbl.join("|"));
+  ok(await rp(`!!document.querySelector("#ncRes > .nc-isl:first-child [data-nc=grp]")`), "„Neue Gruppe“ steht nicht oben");
+  const neu = await page.evaluate(() => [...document.querySelectorAll("#ncRes > .nc-isl")[1].querySelectorAll(".nc-row b")].map(e => e.textContent));
+  ok(neu.join()==="zoe,paul,otto,nora,mia", "Neue Freunde = 5 zuletzt hinzugefügte: "+neu.join());
+  ok(await page.locator("#ncPop .nc-idx [data-ncj]").count()===27 && await page.locator("#ncPop .nc-idxw:not([hidden])").count()===1, "Alphabet-Index fehlt");
+  // Index: Z springt zum letzten Abschnitt
+  await page.tap('#ncPop .nc-idx [data-ncj="Z"]'); await page.waitForTimeout(150);
+  ok(await page.evaluate(() => { const c = document.querySelector("#ncPop .nc-card"), z = document.querySelector('#ncPop .nc-lbl[data-ncl="Z"]'); return c.scrollTop > 200 && (c.scrollTop >= c.scrollHeight - c.clientHeight - 2 || Math.abs(z.getBoundingClientRect().top - c.getBoundingClientRect().top - parseFloat(c.style.getPropertyValue("--ncoff"))) < 6); }), "Index springt nicht zu Z: "+await page.evaluate(() => { const c = document.querySelector("#ncPop .nc-card"), z = document.querySelector('#ncPop .nc-lbl[data-ncl="Z"]'); return JSON.stringify({st:c.scrollTop, sh:c.scrollHeight, ch:c.clientHeight, zt:z.getBoundingClientRect().top - c.getBoundingClientRect().top, off:c.style.getPropertyValue("--ncoff")}); }));
+  await rp(`document.querySelector("#ncPop .nc-card").scrollTop = 0; true`);
+  // Suche: Freunde, Gruppen
+  await page.tap("#ncQ"); await page.keyboard.type("an"); await page.waitForTimeout(150);
+  ok(await rp(`document.activeElement===$("ncQ")`), "Suchfeld verliert beim Tippen den Fokus");
+  const hit = await page.evaluate(() => [...document.querySelectorAll("#ncRes .nc-lbl")].map(e => e.textContent).join("|")+"/"+[...document.querySelectorAll("#ncRes .nc-row b")].map(e => e.textContent).join(","));
+  ok(hit.startsWith("Freunde|Gruppen/") && hit.includes("anna") && hit.includes("hannah") && hit.includes("Wandergruppe"), "Suchtreffer falsch: "+hit);
+  ok(await page.locator("#ncPop .nc-idxw:not([hidden])").count()===0, "Index beim Suchen sichtbar");
+  await page.tap('#ncRes [data-nc=go][data-uid="u0"]'); await page.waitForTimeout(150);
+  ok(await rp(`$("ncPop").hidden && __open.join()==="u0_u_me"`), "Freund antippen öffnet den Chat nicht: "+await rp(`__open.join()`));
+  // Neue Gruppe: von rechts, × links, Weiter rechts, Zuletzt kontaktiert, A–Z mit Kreisen
+  await page.tap("#chView [data-act=chnewtog]"); await page.waitForTimeout(700);
+  await page.tap("#ncPop [data-nc=grp]"); await page.waitForTimeout(150);
+  const a0 = await page.evaluate(() => document.querySelector("#ncPop2 .nc-card").getBoundingClientRect().left);
+  ok(a0 > 40, "Neue Gruppe kommt nicht von rechts: "+a0);
+  await page.waitForTimeout(600);
+  const h2 = await page.evaluate(() => { const c = document.querySelector("#ncPop2 .nc-card").getBoundingClientRect(), c1 = document.querySelector("#ncPop .nc-card").getBoundingClientRect(), x = document.querySelector("#ncPop2 .nc-l").getBoundingClientRect(), w = document.querySelector("#ncPop2 .nc-go").getBoundingClientRect(); return {l:c.left - c1.left, top:c.top, top1:c1.top, h:c.height, h1:c1.height, xl:x.left - c.left, wr:c.right - w.right}; });
+  ok(Math.abs(h2.l) < 2 && Math.abs(h2.top - h2.top1) < 2 && Math.abs(h2.h - h2.h1) < 2, "Neue Gruppe hat nicht dieselbe Form/Höhe: "+JSON.stringify(h2));
+  ok(h2.xl < 30 && h2.wr < 30, "× nicht links oder Weiter nicht rechts: "+JSON.stringify(h2));
+  ok(await rp(`document.querySelector("#ncPop2 .nc-go").disabled && document.querySelector("#ncPop2 h4").textContent.includes("Mitglieder hinzufügen")`), "Weiter ohne Auswahl aktiv");
+  const l2 = await page.evaluate(() => [...document.querySelectorAll("#ncRes2 > .nc-lbl")].map(e => e.textContent).slice(0, 2).join("|")+"/"+[...document.querySelectorAll("#ncRes2 > .nc-isl")[0].querySelectorAll("b")].map(e => e.textContent).join(","));
+  ok(l2==="Zuletzt kontaktiert|A/clara,anna", "Zuletzt kontaktiert falsch: "+l2);
+  ok(await page.locator("#ncRes2 .nc-row .nc-ck").count() > 17, "Auswahlkreise fehlen");
+  await page.tap('#ncRes2 > .nc-isl:first-of-type [data-uid="u2"]'); await page.waitForTimeout(80);
+  await page.tap("#ncQ2"); await page.keyboard.type("bert"); await page.waitForTimeout(120);
+  await page.tap('#ncRes2 [data-uid="u1"]'); await page.waitForTimeout(80);
+  ok(await rp(`document.activeElement===$("ncQ2") && Object.keys(NC.sel).join()==="u2,u1" && document.querySelectorAll("#ncPop2 .nc-chip").length===2 && !document.querySelector("#ncPop2 .nc-go").disabled && document.querySelector("#ncPop2 h4 small").textContent==="2/31"`), "Auswahl/Zähler/Fokus falsch");
+  await shot("neuer-chat-gruppe");
+  await page.tap("#ncPop2 [data-nc=weiter]"); await page.waitForTimeout(700);
+  ok(await rp(`!$("ncPop3").hidden && document.querySelectorAll("#ncPop3 .nc-gm").length===2`), "Weiter zeigt nicht Name + Mitglieder");
+  await rp(`window.__mk = 0; window.__cg0 = chGrpCreate; chGrpCreate = function(){ __mk = CHGN && Object.keys(CHGN.sel).join()+"|"+$("grpN"); }; true`);
+  await page.fill("#grpN", "Crew");
+  await page.tap("#ncPop3 [data-nc=back3]"); await page.waitForTimeout(700);
+  ok(await rp(`$("ncPop3").hidden && !$("ncPop2").hidden && NC.n==="Crew"`), "Zurück aus Neue Gruppe falsch");
+  await page.tap("#ncPop2 [data-nc=weiter]"); await page.waitForTimeout(700);
+  ok(await rp(`$("grpN").value==="Crew"`), "Name nach Zurück verloren");
+  await page.tap("#ncPop3 [data-nc=mk]"); await page.waitForTimeout(100);
+  ok(await rp(`__mk==="u2,u1|null" && CHGN.n==="Crew" && $("ncPop").hidden`), "Erstellen übergibt falsch: "+await rp(`__mk+" "+JSON.stringify(CHGN)`));
+  // × links auf „Mitglieder hinzufügen“ führt zurück zu „Neuer Chat“
+  await rp(`chGrpCreate = __cg0; CHGN = null; true`);
+  await page.tap("#chView [data-act=chnewtog]"); await page.waitForTimeout(700);
+  await page.tap("#ncPop [data-nc=grp]"); await page.waitForTimeout(700);
+  await page.tap("#ncPop2 [data-nc=back2]"); await page.waitForTimeout(700);
+  ok(await rp(`$("ncPop2").hidden && !$("ncPop").hidden`), "× auf Mitglieder hinzufügen führt nicht zurück");
+  await page.tap("#ncPop .pop-head .x"); await page.waitForTimeout(150);
+  ok(await rp(`$("ncPop").hidden`), "× schließt nicht");
+  await rp(`openChPage = __op0; closeChPage(); CH.byId = {}; CH.list = []; FR.friends = []; true`);
 });
 
 await test("Chat: öffnet auch, wenn der Verlauf nach dem Neuladen lange nicht kommt (höchstens 2,5 s warten, Verlauf kommt nach)", async () => {
@@ -2410,14 +2442,19 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   // Fixieren: Leiste oben, Antippen springt hin; erneut = lösen
   await hold("m25"); await cha("pin"); await page.waitForTimeout(250);
   ok(await rp(`var u = __upd[__upd.length-1]; u[0]==="u1_u_me" && u[1].pin && u[1].pin.id==="m25" && !$("chPinBox").hidden && $("chPinBox").textContent.includes("Nachricht 25")`), "Fixieren zeigt keine Leiste");
+  // fixierte Nachricht im Verlauf mit Stecknadel markiert, nur sie (Ferdinand 19.12.2026)
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m25"] .ch-btpin') && document.querySelectorAll('#chMsgs .ch-btpin').length===1`), "Fixierte Nachricht ist im Verlauf nicht mit Stecknadel markiert");
   await page.waitForTimeout(1500); await shot("chat-fixiert");
   await page.evaluate(() => { const b = document.getElementById("chMsgs"); b.scrollTop = b.scrollHeight; });
   // Vollbild-Chat: der Hinweis „Fixiert“ liegt kurz über der Leiste – erst abwarten
   await page.waitForFunction(() => { const b = document.getElementById("chPinBox").getBoundingClientRect(), e = document.elementFromPoint(b.left+b.width/2, b.top+b.height/2); return e && e.closest("#chPinBox"); }, null, {timeout:8000}).catch(() => {});
   await tp("#chPinBox"); await page.waitForTimeout(800);
   ok(await rp(`document.querySelector('#chMsgs .ch-msg[data-mid="m25"]').classList.contains("rhl")`), "Fixierte Leiste springt nicht zur Nachricht");
+  // Schwung anhalten (iOS) und dann hingleiten: die Nachricht steht danach im sichtbaren Verlauf, overflow ist wieder frei
+  ok(await rp(`var b = $("chMsgs"), r = b.getBoundingClientRect(), e = b.querySelector('.ch-msg[data-mid="m25"]').getBoundingClientRect(); e.top >= r.top && e.bottom <= r.bottom && b.style.overflowY===""`), "Fixierte Leiste bringt die Nachricht nicht ins Bild");
   await hold("m25"); ok((await page.locator("#chAct .cha-menu").innerText()).includes("Fixierung lösen"), "Fixierte Nachricht bietet kein Lösen"); await cha("pin"); await page.waitForTimeout(250);
   ok(await rp(`$("chPinBox").hidden && __upd[__upd.length-1][1].pin===null`), "Fixierung lösen geht nicht");
+  ok(await rp(`!document.querySelector('#chMsgs .ch-btpin')`), "Stecknadel bleibt nach dem Lösen im Verlauf");
   // Weiterleiten an Freund
   await hold("m27"); await cha("fwd"); await page.waitForTimeout(250);
   ok(await visible("#catPop .frs"), "Weiterleiten zeigt keine Freunde-Auswahl");
@@ -12699,15 +12736,16 @@ await test("Chat: Gruppenchat erstellen (Neue Gruppe im Plus), Namen über Nachr
   await seed();
   await rp(`window.__M = []; ${CHMOCK} openChPage(); true`);
   await page.waitForTimeout(200);
-  await page.tap("#chView [data-act=chnewtog]"); await page.waitForTimeout(250);
-  ok(await rp(`!!document.querySelector("#chNewRes [data-act=chgrpnew]")`), "„Neue Gruppe“ fehlt beim neuen Chat");
-  await page.tap("#chNewRes [data-act=chgrpnew]"); await page.waitForTimeout(200);
-  ok(await rp(`document.querySelector("#catPop [data-act=chgrpmk]").disabled`), "Erstellen mit 0 Freunden möglich");
+  await page.tap("#chView [data-act=chnewtog]"); await page.waitForTimeout(700);
+  ok(await rp(`!!document.querySelector("#ncPop [data-nc=grp]")`), "„Neue Gruppe“ fehlt beim neuen Chat");
+  await page.tap("#ncPop [data-nc=grp]"); await page.waitForTimeout(700);
+  ok(await rp(`document.querySelector("#ncPop2 [data-nc=weiter]").disabled`), "Weiter mit 0 Freunden möglich");
+  await page.tap('#ncRes2 .nc-isl [data-nc=pick][data-uid="u1"] >> nth=0'); await page.waitForTimeout(80);
+  await page.tap('#ncRes2 .nc-isl [data-nc=pick][data-uid="u2"] >> nth=0'); await page.waitForTimeout(80);
+  ok(await rp(`!document.querySelector("#ncPop2 [data-nc=weiter]").disabled`), "Auswahl falsch");
+  await page.tap("#ncPop2 [data-nc=weiter]"); await page.waitForTimeout(700);
   await page.fill("#grpN", "NYC-Crew");
-  await page.tap('#catPop [data-act=chgrppick][data-uid="u1"]'); await page.waitForTimeout(80);
-  await page.tap('#catPop .frs-big [data-act=chgrppick][data-uid="u2"]'); await page.waitForTimeout(80);
-  ok(await rp(`$("grpN").value==="NYC-Crew" && !document.querySelector("#catPop [data-act=chgrpmk]").disabled`), "Auswahl/Name falsch");
-  await page.tap("#catPop [data-act=chgrpmk]");
+  await page.tap("#ncPop3 [data-nc=mk]");
   await page.waitForFunction(() => window.__rp(`!!chOpen && chIsGrp(chOpen)`), null, {timeout:4000});
   const g = await rp(`JSON.stringify(__sets.filter(function(d){ return d.grp; })[0])`); const G = JSON.parse(g);
   ok(G && G.name==="NYC-Crew" && G.admin==="u_me" && G.members.join()==="u_me,u1,u2", "Gruppen-Dokument falsch: "+g);
@@ -13060,6 +13098,25 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   ok(await page.evaluate(() => window.__md), "Senden-Knopf nimmt dem Feld den Fokus (Tastatur ginge zu)");
   await page.evaluate(() => { delete visualViewport.height; delete visualViewport.offsetTop; });
   await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(50); await rp(`CHKB.fb = 1200; true`);
+});
+
+await test("Chat: Tipp in den Verlauf schließt die Tastatur wie bei WhatsApp (Ferdinand 19.12.2026)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:3000, last:{t:"Bis morgen", from:"u1", at:3000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;
+    CHMC.u1_u_me = [{id:"m1", from:"u1", t:"Hallo", at:2500}, {id:"m2", from:"u1", t:"Bis morgen", at:3000}];
+    chSubMsgs = function(cid){ chMsgs = (CHMC[cid] || []).slice(); renderChMsgs(true); };
+    openChPage(); chOpenConv("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#chMsgs .ch-msg[data-mid]").length >= 1`), null, {timeout:3000});
+  await page.waitForTimeout(450);
+  await page.locator("#chIn").focus();
+  ok(await rp(`document.activeElement && document.activeElement.id==="chIn"`), "Eingabe hat keinen Fokus");
+  // Tipp auf eine Blase im Verlauf: Eingabe verliert den Fokus (Tastatur geht zu). Nur das click-Ereignis wie iOS-Safari:
+  // Chromium nimmt beim echten Antippen den Fokus schon selbst weg (mousedown), iOS nicht – sonst bestünde der Test auch ohne Lösung
+  await rp(`document.querySelector("#chMsgs .ch-msg[data-mid]").click(); true`);
+  await page.waitForTimeout(150);
+  ok(await rp(`document.activeElement===null || document.activeElement.id!=="chIn"`), "Tipp in den Verlauf schließt die Tastatur nicht");
+  ok(await rp(`chOpen==="u1_u_me"`), "Chat ist nach dem Tipp nicht mehr offen");
 });
 
 await test("Tastatur im Chat flüssig: Öffnen und Schließen setzen die Höhe nur einmal, Eingabe und Verlauf gleiten gemeinsam nur per transform (Ferdinand 09.12.)", async () => {
@@ -18958,6 +19015,12 @@ await test("Chat-Übersicht: Anzahl ungelesener Nachrichten im Kreis wie WhatsAp
   await rp(`window.__gets = []; CHMC.u3_u_me = __M.slice(0, 6); CHOLD.u3_u_me = false; renderCh(); true`);
   ok(await rp(`document.querySelector('#chView .chf-it[data-v="u3_u_me"] .chf-dot').textContent==="3" && !window.__gets.some(function(g){ return g[0]==="msgs"; })`), "geladener Verlauf wird nicht genutzt");
   ok(await rp(`RDME.u1_u_me = Date.now() + 1e6; renderCh(); !document.querySelector('#chView .ch-list .ls-row[data-v="u1_u_me"] .ch-dot')`), "gelesen: Kreis bleibt");
+  // Online-Punkt auch am fixierten Chat, unten rechts, Zahl bleibt oben links (Ferdinand 19.12.2026); stumm weicht nach unten links aus
+  const on = await rp(`PRL.u3 = {d:{v:true, t:Date.now()}, un:null}; CFG.u3_u_me.mute = true; presListRedraw(); var it = document.querySelector('#chView .chf-it[data-v="u3_u_me"]'), d = it.querySelector(".ch-ondot"), av = it.querySelector(".chf-av").getBoundingClientRect(), n = it.querySelector(".chf-dot");
+    var b = d && d.getBoundingClientRect(), nb = n.getBoundingClientRect(); JSON.stringify({dot:!!d, br:!!b && b.left > av.left + av.width/2 && b.top > av.top + av.height/2 && b.right <= av.right + 1, tl:nb.left < av.left + 10, bg:d && getComputedStyle(d).backgroundColor})`);
+  ok(/"dot":true,"br":true,"tl":true/.test(on), "Online-Punkt am fixierten Chat fehlt oder falsch: "+on);
+  await shot("chat-fixiert-online");
+  ok(await rp(`delete PRL.u3; presListRedraw(); !document.querySelector('#chView .chf-it[data-v="u3_u_me"] .ch-ondot')`), "Online-Punkt am fixierten Chat geht nicht weg");
 });
 
 await test("Fixierte Chats umsortieren wie Apple Nachrichten (Entwurf A, 10.12.): Halten = Vorschau, danach Finger bewegen = Kreis am Finger, andere gleiten beiseite, Loslassen speichert Reihenfolge", async () => {

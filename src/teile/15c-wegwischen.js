@@ -32,6 +32,7 @@ var WEG = [
   {m:"#catPop > .dp-sh", close:function(){ closeCatPop(); }},
   {m:"#cfPop > .cfc", close:function(el){ var b = el.querySelector(".cf-no"); if(b) b.click(); }},   // Rückfrage (Entwurf C, 11.12.): Wegwischen = Abbrechen
   {m:"#aiPop > .ai-chat", close:function(){ var a = $("aiPop"); if(a && !a.hidden) a.click(); }},   // Klick auf die Fläche selbst schließt die KI
+  {m:"#ncPop2 > .nc-card, #ncPop3 > .nc-card", close:function(){ ncCloseAll(); }},   // Neuer Chat: Seiten von rechts – Wegwischen schließt alles (19.12.2026)
   {m:".pop > .pop-card:has(> .pop-head)", close:function(el){ var x = el.querySelector(".pop-head .x"); if(x) x.click(); else closeCatPop(); }},
   {m:"#card", ok:function(){ return !desktop.matches; }, close:function(el){ wegAct(el, "close"); }, mini:cardMiniH, isMini:function(el){ return el.classList.contains("cmini"); }, setMini:cardMini}
 ];

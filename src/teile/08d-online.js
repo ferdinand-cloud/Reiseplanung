@@ -65,7 +65,8 @@ function presListSync(){
 }
 // nur die Punkte tauschen, die Liste nicht neu aufbauen (kein Zucken)
 function presListRedraw(){
-  document.querySelectorAll("#chView .ls-row[data-v], #chSide .ls-row[data-v]").forEach(function(r){ var c = CH.byId[r.getAttribute("data-v")]; if(!c || c.grp) return;
-    var w = r.querySelector(".ch-avw"); if(!w) return; var on = presOnline(chOther(c)), d = w.querySelector(".ch-ondot");
+  // Zeilen und fixierte Kreise oben (Ferdinand 19.12.2026: Online-Punkt auch bei fixierten Chats, unten rechts)
+  document.querySelectorAll("#chView .ls-row[data-v], #chSide .ls-row[data-v], #chView .chf-it[data-v], #chSide .chf-it[data-v]").forEach(function(r){ var c = CH.byId[r.getAttribute("data-v")]; if(!c || c.grp) return;
+    var w = r.querySelector(".ch-avw, .chf-av"); if(!w) return; var on = presOnline(chOther(c)), d = w.querySelector(".ch-ondot");
     if(on && !d) w.insertAdjacentHTML("beforeend", presDotHTML(chOther(c))); else if(!on && d) d.remove(); });
 }

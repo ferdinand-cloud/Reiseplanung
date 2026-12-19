@@ -425,7 +425,7 @@ document.addEventListener("click", function(e){
     case "chopenm": chOpenAt(t.getAttribute("data-v"), t.getAttribute("data-m")); break;
     case "chlsx": var chsi = document.activeElement; if(chsi && chsi.classList.contains("ch-sin")) chsi.blur(); chLsSet(""); break;
     case "chnew": chNewPick(t.getAttribute("data-uid")); break;
-    case "chnewtog": chNewStart(); break;
+    case "chnewtog": ncOpen(); break;   // Neuer Chat als Bereich von unten (19.12.2026, 08o-neuer-chat.js); alte Seite „An:“ (chNewStart) nur noch intern
     case "chback": chBackToList(); break;
     case "chsend": chSend(); break;
     case "chdown": chDnGo(); break;
