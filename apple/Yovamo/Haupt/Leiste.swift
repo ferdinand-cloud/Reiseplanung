@@ -5,10 +5,20 @@ import UIKit
 /// Diese Hilfen bleiben, damit die Bereiche nicht von der Umsetzung abhängen:
 extension View {
     /// Blendet die Leiste aus, solange diese Ansicht zu sehen ist (z. B. Chat-Gespräch).
-    func ohneLeiste() -> some View { toolbar(.hidden, for: .tabBar) }
+    /// In einem Bereich von unten (`.bereich()`) wirkt das nicht: SwiftUI reicht `.toolbar(.hidden, for: .tabBar)` aus dem
+    /// Blatt an die Leiste darunter weiter – sie verschwand hinter dem Tagesplan über der Karte und kam nach dem Schließen
+    /// erst nach ~0,35 s ruckartig zurück (Ferdinand 19.12.2026, docs/FALLEN.md 2).
+    func ohneLeiste() -> some View { modifier(OhneLeiste()) }
 
     /// Scrollen macht die Leiste etwas kleiner – erledigt `LeisteGroesse` für alle Seiten selbst (kein Aufruf nötig).
     func leisteScrollen() -> some View { self }
+}
+
+private struct OhneLeiste: ViewModifier {
+    @Environment(\.imBlatt) private var imBlatt
+    func body(content: Content) -> some View {
+        content.toolbar(imBlatt ? .automatic : .hidden, for: .tabBar)
+    }
 }
 
 /// Leiste beim Scrollen wie in der Web-App (Ferdinand 14.12.2026, „wie Instagram“, nicht als kleiner Punkt):

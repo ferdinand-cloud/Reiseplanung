@@ -27,6 +27,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Leiste unten: Umriss-Symbole, gewählt gefüllt in Textfarbe (19.12.) | kleine Eingriffe in `Haupt/Hauptseiten.swift` (`reiter(…, gewaehlt:)`, `.tint`), `Profil/ProfilReiterBild.swift` (`ProfilReiterSymbol(gewaehlt:)`) | Leiste unten mit Umriss-Symbolen | `iphone/leiste` |
 
 | Tagesleiste auf der Karte: Scrollen, Halten/Ziehen wie Web (19.12.) | `Karte/TagesleisteGesten.swift`, Kern `TagesleisteZiehen.swift` (+ Tests); Eingriff `Karte/KartenTeile.swift` (`KompakterPlan`), Test `KarteAblaufTests.testTagesleisteScrollenUndVerschieben` | Tagesleiste auf der iPhone-Karte reparieren | `iphone/tagesleiste` |
+| Leiste nach Schließen der Kartenmenüs (19.12.) | kleine Eingriffe in `Haupt/Leiste.swift` (`ohneLeiste()` wirkt in Blättern nicht), `Gestaltung/Bausteine.swift` (Umgebung `imBlatt` in `.bereich()`), Test `KarteAblaufTests` | Leiste nach Schließen der Kartenmenüs flüssig zeigen | `iphone/leiste-kartenmenue` |
 | Abrechnung je Reise (19.12.) | `Yovamo/Abrechnung/` (Einstieg `AbrechnungBlatt`), Kern `Abrechnung.swift` (+ `AbrechnungTests`); kleiner Eingriff `Reisen/ReiseSeite.swift` (Zeile „Abrechnung“ in der Insel „Reise“) | Kosten mit Mitreisenden abrechnen | `iphone/abrechnung` |
 
 Regeln:
