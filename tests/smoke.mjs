@@ -11383,6 +11383,8 @@ await test("Chat: Lesebestätigungen (Haken gesendet/zugestellt/gelesen, gegense
   // Nachrichteninfo = eigene Seite von rechts (Entwurf A, 19.12.2026) mit Lesezeit je Person; ohne bekannte Zeit nur der Name
   ok(await rp(`var c = $("chInfo"); !!c && !c.hidden && c.classList.contains("on") && $("catPop").hidden && c.querySelector(".chi-tt").textContent==="Nachrichteninfo" && !!c.querySelector(".rdi-msg.me") && c.textContent.indexOf("Gelesen von") > -1 && c.querySelector(".rdi-row b").textContent==="Anna" && !c.querySelector(".rdi-t")`), "Nachrichteninfo falsch: "+await rp(`($("chInfo") || {}).textContent`));
   ok(await rp(`Math.round($("chInfo").getBoundingClientRect().left)===0`), "Nachrichteninfo steht nicht als Seite im Bild");
+  // Hinweistext mit Rand, auch ohne Reise (dort setzte „.notrip p“ den Rand auf 0, Live-Prüfung 19.12.2026)
+  ok(await rp(`document.body.classList.add("notrip"); var l = document.querySelector("#chInfo .rdi-note").getBoundingClientRect().left; document.body.classList.remove("notrip"); l >= 20`), "Hinweis der Nachrichteninfo klebt am Rand");
   // Lesezeit: Anna schreibt ihre Lesezeitpunkte (rd.h) → Uhrzeit rechts in der Zeile, Seite zeichnet sich selbst neu
   await rp(`window.__lz = Date.now() - 30000; __rdcb.u1.cb({exists:true, data:function(){ return {r:Date.now(), h:[__lz - 3600000, __lz]}; }}); true`);
   ok(await rp(`var t = document.querySelector("#chInfo .rdi-row .rdi-t"); !!t && t.textContent===rdUhr(__lz)`), "Lesezeit fehlt in der Nachrichteninfo: "+await rp(`($("chInfo") || {}).textContent`));

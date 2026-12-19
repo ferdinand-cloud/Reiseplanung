@@ -6217,7 +6217,8 @@ span.ag-avbig.init{display:flex;align-items:center;justify-content:center;font-s
 .rdi-av{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:#fff;background:hsl(var(--avh,210) 30% 55%)}
 .rdi-t{flex:0 0 auto;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .rdi-t s{text-decoration:none;color:var(--muted);margin-right:5px}
-.rdi-note{margin:14px 22px 0;font:12px/1.35 var(--f-body);color:var(--muted)}
+/* .chi davor: ohne Reise greift sonst „.notrip p“ (Rand 0, größere Schrift) */
+.chi .rdi-note{margin:14px 22px 0;font:12px/1.35 var(--f-body);color:var(--muted)}
 /* Chat von einer Seite/der Karte aus geöffnet: beim Wischen liegt diese darunter (pgFrom, chBackToPg) */
 .ch-under.ch-unpf>.profview{position:absolute;inset:0;z-index:0;transform:none;transition:none;overflow:hidden}
 .ch-under.ch-unmap{background:transparent;filter:none}

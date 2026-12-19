@@ -6,6 +6,12 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 19.12.2026 · Nachrichteninfo (Web): Hinweistext ohne Rand, wenn noch keine Reise angelegt ist (Live-Prüfung v1156)
+
+- **Symptom:** Auf der neuen Seite „Nachrichteninfo“ klebt der Hinweis zu den Lesebestätigungen am linken Bildschirmrand.
+- **Ursache:** Ohne Reise trägt `body` die Klasse `notrip`; die Regel `.notrip p` (Rand 0, 14,5 px) ist stärker als `.rdi-note`.
+- **Lösung:** Regel als `.chi .rdi-note` (v1157); Test „Lesebestätigungen“ prüft den Rand mit `notrip`. Lehre in `docs/FALLEN.md` Abschnitt 9.
+
 ## 19.12.2026 · Klicktests rot: „Kartenansicht V1: mit dem Finger in die Linie ziehen“ (CI, Lauf zu v1151)
 
 **Meldung:** Koordinator 19.12. 07:18: Lauf 50456448543 (v1151, nur Chat-Fotos geändert) rot, auch im 2. Versuch: „Stopp nicht vom anderen Tag verschoben: p2,p4,p1,p6,p3,…“ – p4 landet an Stelle 2 statt 1.
