@@ -12,6 +12,8 @@ final class FreundeModell {
     static let shared = FreundeModell()
 
     private(set) var kreis = Freundeskreis()
+    /// Zeitpunkt der Freundschaft je Freund (`at` seines Dokuments an mich, wie Web `FR.friends[].at`) – für „Neue Freunde“ im Neuen Chat (19.12.2026)
+    private(set) var seit: [String: Double] = [:]
     /// beide Abfragen haben einmal geantwortet
     private(set) var bereit = false
     private(set) var fehler = false
@@ -44,6 +46,10 @@ final class FreundeModell {
         guard let rein, let raus else { return }
         let neu = Freundeskreis(zuMir: rein, vonMir: raus)
         if neu != kreis { kreis = neu }
+        let f = Set(neu.freunde)
+        var z: [String: Double] = [:]
+        for d in rein where f.contains(d.von) { z[d.von] = max(z[d.von] ?? 0, d.um) }
+        if z != seit { seit = z }
         bereit = true
         MitteilungenModell.shared.folgen(rein: rein, raus: raus)
         AboModell.shared.abgleichen()
@@ -117,6 +123,7 @@ final class FreundeModell {
         rein = nil
         raus = nil
         uid = nil
+        seit = [:]
         bereit = false
         fehler = false
         kreis = Freundeskreis()

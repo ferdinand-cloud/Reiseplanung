@@ -15,6 +15,8 @@ struct ChatSeite: View {
     @State private var auswahl = false
     @State private var gewaehlt = Set<String>()
     @State private var zuletzt: (ChatZiel, Date)?
+    /// „+“: Neuer Chat als Bereich von unten wie WhatsApp (19.12.2026, NeuerChatBlatt.swift)
+    @State private var neuerChat = false
     @MainActor private static var wiederhergestellt = false
     /// erneutes Antippen des Reiters „Chats“ (Haupt-Thread): Suche und Auswahl schließen (Stapel nimmt Apple selbst zurück)
     @Environment(\.reiterNochmal) private var reiterNochmal
@@ -52,9 +54,9 @@ struct ChatSeite: View {
                             Text(gewaehlt.isEmpty ? "Chats auswählen" : "\(gewaehlt.count) ausgewählt").font(.headline)
                         }
                     }
-                    // „+“ wie die Web-App: Seite „Neuer Chat“ mit Feld „An:“ und Zeile „Neue Gruppe“
+                    // „+“ wie die Web-App: „Neuer Chat“ als Bereich von unten (Ferdinand 19.12.2026, wie WhatsApp)
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button { pfad.append(ChatZiel.neu) } label: { Image(systemName: "plus") }
+                        Button { neuerChat = true } label: { Image(systemName: "plus") }
                             .accessibilityLabel("Neuer Chat")
                     }
                 }
@@ -62,6 +64,9 @@ struct ChatSeite: View {
                     Button("OK", role: .cancel) {}
                 }
                 .profilZiele(uid: uid)
+                .sheet(isPresented: $neuerChat) {
+                    NeuerChatBlatt(modell: modell) { cid in pfad = NavigationPath([ChatZiel.chat(cid)]) }
+                }
                 // Chat-Ziele in ChatZielHuelle (.equatable): sonst baute jede Änderung an ChatModell.lokal (Stern, Für mich löschen)
                 // das Ziel ohne Ende neu und die App fror ein (Mac-Prüfer 19.12.2026, FALLEN 9)
                 .navigationDestination(for: ChatZiel.self) { ziel in
