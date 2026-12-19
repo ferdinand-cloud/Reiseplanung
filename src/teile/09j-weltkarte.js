@@ -52,8 +52,8 @@ function wmTripImg(m, name, tid, s, big){
   var sz = big ? 62 : WMIS, dk = isDark();
   var paint = function(im){ wmDraw(m, name, sz, function(g, x, c){ var r = sz/2 - 4;
     if(s==="p"){ wmFace(g, x, x, r - 2.5, tid, im); g.fillStyle = dk ? "rgba(28,28,30,.35)" : "rgba(255,255,255,.4)"; g.beginPath(); g.arc(x, x, r - 2.5, 0, 2*Math.PI); g.fill();
-      g.setLineDash([3.2, 2.6]); g.lineWidth = 2; g.strokeStyle = dk ? "#8BA9DD" : "#4F74B3"; g.beginPath(); g.arc(x, x, r, 0, 2*Math.PI); g.stroke(); g.setLineDash([]); return; }
-    g.save(); g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 5; g.shadowOffsetY = 1.5; g.beginPath(); g.arc(x, x, r, 0, 2*Math.PI); g.fillStyle = big ? (dk ? "#8BA9DD" : "#4F74B3") : "#fff"; g.fill(); g.restore();
+      g.setLineDash([3.2, 2.6]); g.lineWidth = 2; g.strokeStyle = dk ? "#86B4CB" : "#467B95"; g.beginPath(); g.arc(x, x, r, 0, 2*Math.PI); g.stroke(); g.setLineDash([]); return; }
+    g.save(); g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 5; g.shadowOffsetY = 1.5; g.beginPath(); g.arc(x, x, r, 0, 2*Math.PI); g.fillStyle = big ? (dk ? "#86B4CB" : "#467B95") : "#fff"; g.fill(); g.restore();
     wmFace(g, x, x, r - (big ? 3.5 : 2.6), tid, im);
     if(s==="n"){ wmGray(g, c, .55); g.fillStyle = "rgba(255,255,255,.16)"; g.beginPath(); g.arc(x, x, r - 2.6, 0, 2*Math.PI); g.fill(); } }); };
   paint(null); var cov = tripCover(tid);
@@ -78,7 +78,7 @@ function wmLayers(m, D){
     var below = (m.getStyle().layers || []).filter(function(l){ return l.type==="symbol"; })[0];
     m.addLayer({id:"wml", type:"fill", source:"wmland", filter:["==", ["get", "v"], 1], paint:{"fill-color":dk ? "#6E9C7C" : "#86B496", "fill-opacity":dk ? .32 : .34}}, below && below.id);
     m.addLayer({id:"wmlo", type:"line", source:"wmland", filter:["==", ["get", "v"], 1], paint:{"line-color":dk ? "#86B496" : "#6E9C7C", "line-width":.7, "line-opacity":.55}}, below && below.id);
-    m.addLayer({id:"wmlp", type:"line", source:"wmland", filter:["==", ["get", "v"], 0], paint:{"line-color":dk ? "#8BA9DD" : "#4F74B3", "line-width":1.3, "line-dasharray":[2, 1.6], "line-opacity":.85}}, below && below.id); }
+    m.addLayer({id:"wmlp", type:"line", source:"wmland", filter:["==", ["get", "v"], 0], paint:{"line-color":dk ? "#86B4CB" : "#467B95", "line-width":1.3, "line-dasharray":[2, 1.6], "line-opacity":.85}}, below && below.id); }
   var tg = wmTripGeo(L), tsrc = m.getSource("wmt");
   if(tsrc) tsrc.setData(tg); else {
     m.addSource("wmt", {type:"geojson", data:tg, cluster:true, clusterRadius:30, clusterMaxZoom:14, clusterProperties:{top:["max", ["get", "r"]]}});
@@ -152,7 +152,7 @@ function pfwImg(m, name, G, paint){ paint(null); if(!G || !G.cov) return; var im
 function pfwMissing(m, id){ var a = String(id||"").split("|"), dk = isDark();
   if(a[0]==="pfi"){ var G = PFWG[+a[1]], big = a[2]==="s", sz = big ? 62 : WMIS; if(!G) return;
     pfwImg(m, id, G, function(im){ wmDraw(m, id, sz, function(g, x){ var r = sz/2 - 4;
-      g.save(); g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 5; g.shadowOffsetY = 1.5; g.beginPath(); g.arc(x, x, r, 0, 2*Math.PI); g.fillStyle = big ? (dk ? "#8BA9DD" : "#4F74B3") : "#fff"; g.fill(); g.restore();
+      g.save(); g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 5; g.shadowOffsetY = 1.5; g.beginPath(); g.arc(x, x, r, 0, 2*Math.PI); g.fillStyle = big ? (dk ? "#86B4CB" : "#467B95") : "#fff"; g.fill(); g.restore();
       pfwFace(g, x, x, r - (big ? 3.5 : 2.6), G, im); }); }); }
   else if(a[0]==="pfk"){ var n = +a[1], T = PFWG.filter(function(x){ return x.r===+a[2]; })[0], sz2 = 54;
     pfwImg(m, id, T, function(im){ wmDraw(m, id, sz2, function(g, x){ var cx = x - 3, cy = x - 3, r = WMIS/2 - 4;

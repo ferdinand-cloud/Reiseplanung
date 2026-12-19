@@ -39,4 +39,13 @@ struct TagesleisteZiehenTests {
         #expect(TagesleisteZiehen.einsetzen(order: order, gezogen: "a", folge: ["a", "b", "c"]) == nil)
         #expect(TagesleisteZiehen.einsetzen(order: order, gezogen: "x", folge: ["x"]) == nil)
     }
+
+    @Test func nummerZaehltPlatzhalterNicht() {
+        // Bellagio, Fountains, Gloria, El Pollo, Mittagessen (Platzhalter), Subway, Little Italy, Hill Street – gehoben: Grand Central (Platz 7)
+        let g: [Bool] = [true, true, true, true, false, true, true, true]
+        #expect(TagesleisteZiehen.nummer(luecke: 7, gezaehlt: g) == 7)
+        #expect(TagesleisteZiehen.nummer(luecke: 8, gezaehlt: g) == 8)
+        #expect(TagesleisteZiehen.nummer(luecke: 0, gezaehlt: g) == 1)
+        #expect(TagesleisteZiehen.nummer(luecke: 5, gezaehlt: g) == 5)
+    }
 }

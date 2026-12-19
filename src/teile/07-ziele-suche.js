@@ -990,7 +990,7 @@ function drawLocs(){
       "<circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"13\" fill=\"#AF52DE\" stroke=\"#fff\" stroke-width=\"2.5\"/>"+
       (ph ? "<clipPath id=\""+cid+"\"><circle cx=\""+f1(z[0])+"\" cy=\""+f1(z[1])+"\" r=\"10.5\"/></clipPath><image href=\""+ph+"\" x=\""+f1(z[0]-10.5)+"\" y=\""+f1(z[1]-10.5)+"\" width=\"21\" height=\"21\" clip-path=\"url(#"+cid+")\" preserveAspectRatio=\"xMidYMid slice\"/>"
           : "<text x=\""+f1(z[0])+"\" y=\""+f1(z[1]+4.5)+"\" text-anchor=\"middle\" font-size=\"13\" font-weight=\"700\" fill=\"#fff\" font-family=\"-apple-system,system-ui,sans-serif\">"+esc((nm[0]||"?").toUpperCase())+"</text>")+
-      (n > 1 ? "<circle cx=\""+f1(z[0]+13)+"\" cy=\""+f1(z[1]-13)+"\" r=\"9\" fill=\"var(--accent,#4F74B3)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(z[0]+13)+"\" y=\""+f1(z[1]-9.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+n+"</text>" : "")+"</g>";
+      (n > 1 ? "<circle cx=\""+f1(z[0]+13)+"\" cy=\""+f1(z[1]-13)+"\" r=\"9\" fill=\"var(--accent,#467B95)\" stroke=\"#fff\" stroke-width=\"2\"/><text x=\""+f1(z[0]+13)+"\" y=\""+f1(z[1]-9.3)+"\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"600\" fill=\"#fff\" font-family=\"Inter,-apple-system,system-ui,sans-serif\">"+n+"</text>" : "")+"</g>";
     mkLabel(z[0] + 19, z[1], atn(nm)+(n > 1 ? " +"+(n - 1) : ""), true, 3);
     LOCMK.push({x:z[0], y:z[1], uid:v.uid, nm:nm, at:v.at, alle:c.m.map(function(x){ return x.nm; })});
   });

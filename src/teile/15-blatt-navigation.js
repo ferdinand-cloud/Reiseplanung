@@ -510,7 +510,7 @@ function bikeRoute(a, b){
 /* ---------- Navigation in der App: Weg vom eigenen Standort zum Ziel mit Abbiegehinweisen ----------
    Zu Fuß und Citi Bike mit Abbiegehinweisen (OSRM), U-Bahn & Bus mit Ein-/Aussteigen. Die Karte folgt dem Standort,
    der Weg wird bei Abweichung neu berechnet. Ausblenden lässt nur eine kleine Leiste stehen. */
-var NAV = null, navWake = null, navDragHooked = false, NAVCOL = "#4F74B3";   // Weg in Akzentblau (Design A „Glas-Kapsel“, 10.12.2026)
+var NAV = null, navWake = null, navDragHooked = false, NAVCOL = "#467B95";   // Weg in Akzentblau (Design A „Glas-Kapsel“, 10.12.2026)
 var NAVMOD = {left:"links", right:"rechts", "slight left":"leicht links", "slight right":"leicht rechts", "sharp left":"scharf links", "sharp right":"scharf rechts", straight:"geradeaus", uturn:"wenden"};
 var NAVANG = {straight:0, "slight right":40, right:90, "sharp right":135, uturn:180, "sharp left":-135, left:-90, "slight left":-40};
 function navArrow(deg){ return "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"transform:rotate("+deg+"deg)\"><path d=\"M12 20V5M6 11l6-6 6 6\"/></svg>"; }

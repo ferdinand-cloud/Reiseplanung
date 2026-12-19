@@ -14,6 +14,13 @@ public enum TagesleisteZiehen {
         return g
     }
 
+    /// Künftige Stopp-Nummer an der Lücke, gezählt wie die Zeilen (Platzhalter zählen nicht; Web kvNoAt/stopNo).
+    /// `gezaehlt` = je übrigem Stopp in Anzeigereihenfolge, ob er eine Nummer trägt. Ferdinand 19.12.2026 (IMG_3540):
+    /// Stopp 7 zeigte beim Anheben „wird Stopp 8“, weil der Platzhalter davor mitgezählt wurde.
+    public static func nummer(luecke: Int, gezaehlt: [Bool]) -> Int {
+        gezaehlt.prefix(max(0, luecke)).filter { $0 }.count + 1
+    }
+
     /// Neue angezeigte Reihenfolge, wenn `q` in die Lücke `luecke` (Stelle unter den übrigen) fällt; nil = unverändert
     public static func folge(ids: [String], gezogen q: String, luecke: Int) -> [String]? {
         guard let alt = ids.firstIndex(of: q), luecke != alt else { return nil }
