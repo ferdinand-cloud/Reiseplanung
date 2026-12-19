@@ -273,6 +273,7 @@ struct NeuerChatSeite: View {
             }
         }
         .ohneLeiste()
+        .leisteBeimZurueck()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
