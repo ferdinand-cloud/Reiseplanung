@@ -693,9 +693,9 @@ private struct KategorieKnopf: View {
                 Image(systemName: symbol)
                     .symbolVariant(an ? .fill : .none)
                     .font(.system(size: 17, weight: .regular))
-                    .foregroundStyle(an ? Color.white : Farbe.leise)
+                    .foregroundStyle(an ? Farbe.aufAkzent : Farbe.leise)
                     .frame(width: 46, height: 46)
-                    .background(an ? Farbe.akzent : Farbe.feld, in: Circle())
+                    .akzentWahl(an, sonst: Farbe.feld, in: Circle(), schatten: true)
                 Text(titel).font(.system(size: 11.5, weight: an ? .semibold : .regular)).foregroundStyle(Farbe.text).lineLimit(1)
                 Text("\(zahl)").font(.system(size: 11)).foregroundStyle(Farbe.leise)
             }

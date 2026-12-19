@@ -58,10 +58,10 @@ struct NavigationVorschau: View {
                         Image(systemName: Self.symbol(a)).fein(18)
                         Text(dauer(a)).font(.system(size: 12.5, weight: .semibold)).monospacedDigit().lineLimit(1)
                     }
-                    .foregroundStyle(an ? Color.white : Farbe.text)
+                    .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
                     .frame(maxWidth: .infinity)
                     .frame(height: 54)
-                    .background(an ? Farbe.akzent : Farbe.feld, in: RoundedRectangle(cornerRadius: 14))
+                    .akzentWahl(an, sonst: Farbe.feld, in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(a.name), \(dauer(a))")
@@ -76,10 +76,10 @@ struct NavigationVorschau: View {
                 Image(systemName: sym).fein(18)
                 Text(text).font(.system(size: 12.5, weight: .semibold)).monospacedDigit().lineLimit(1)
             }
-            .foregroundStyle(an ? Color.white : Farbe.text)
+            .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
             .frame(maxWidth: .infinity)
             .frame(height: 54)
-            .background(an ? Farbe.akzent : Farbe.feld, in: RoundedRectangle(cornerRadius: 14))
+            .akzentWahl(an, sonst: Farbe.feld, in: RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(name), \(text)")
@@ -145,10 +145,10 @@ struct NavigationVorschau: View {
                     Button { m.optionSetzen(k.0, !an) } label: {
                         Label(k.1, systemImage: an ? "checkmark" : "plus")
                             .font(.system(size: 13.5, weight: an ? .semibold : .regular))
-                            .foregroundStyle(an ? Color.white : Farbe.text)
+                            .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
                             .padding(.horizontal, 12)
                             .frame(height: 32)
-                            .background(an ? Farbe.akzent : Farbe.feld, in: Capsule())
+                            .akzentWahl(an, sonst: Farbe.feld, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(an ? .isSelected : [])

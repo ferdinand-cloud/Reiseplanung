@@ -82,7 +82,7 @@ final class UngelesenZahl {
     }
 }
 
-/// Kreis in Akzentfarbe mit Anzahl (ab zwei Ziffern Kapsel), ohne Zahl gleich großer Kreis – Zeile und fixierte Chats
+/// Kreis in Akzentfarbe (Apple-Glas `AkzentGlas`, Schrift `Farbe.aufAkzent` wie Web var(--onac)) mit Anzahl (ab zwei Ziffern Kapsel), ohne Zahl gleich großer Kreis – Zeile und fixierte Chats
 struct UngelesenKreis: View {
     let n: Int
     var hoehe: CGFloat = 20
@@ -92,12 +92,12 @@ struct UngelesenKreis: View {
         let t = ChatUngelesen.text(n)
         Text(verbatim: t)
             .font(.system(size: hoehe * 0.6, weight: .semibold).monospacedDigit())
-            .foregroundStyle(.white)
+            .foregroundStyle(Farbe.aufAkzent)
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, t.count > 1 ? hoehe * 0.28 : 0)
             .frame(minWidth: hoehe, minHeight: hoehe, maxHeight: hoehe)
-            .background(Capsule().fill(Farbe.akzent))
+            .akzentFlaeche(Capsule()) // Akzent Apple-Glas (19.12.2026)
             .padding(rand)
             .background { if rand > 0 { Capsule().fill(Color(uiColor: .systemBackground)) } }
             .accessibilityLabel(ChatUngelesen.ansage(n))

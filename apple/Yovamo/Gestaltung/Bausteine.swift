@@ -217,13 +217,16 @@ struct HauptAktion: View {
                 if let symbol { Image(systemName: symbol) }
             }
             .font(.body.weight(.semibold))
+            .foregroundStyle(rolle == .destructive ? Color.white : Farbe.aufAkzent)
             .frame(maxWidth: .infinity)
             .frame(height: 30)
         }
+        // Apple-Glas getönt (Liquid Glass, .glassProminent) im Akzent „Logo dunkel“ + leichter Schatten wie Web (19.12.2026)
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
         .tint(rolle == .destructive ? Farbe.loeschen : Farbe.akzent)
+        .shadow(color: rolle == .destructive ? .clear : Farbe.akzent.opacity(0.28), radius: 5, y: 3)
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
     }
@@ -243,6 +246,57 @@ extension View {
                         .ignoresSafeArea(edges: .bottom)
                 }
         }
+    }
+}
+
+/// Gefüllte Akzentfläche „Apple-Glas“ (Ferdinand 19.12.2026, Akzent „Logo dunkel“, Werte wie Web):
+/// senkrechter Verlauf (`Farbe.akzentVerlauf`), sanfter heller Schein unten (Weiß 20 %, Mitte unten, 90 % breit, 55 % hoch),
+/// KEIN weißer Rand; leichter Schatten nur an runden gewählten Knöpfen (y 3, Unschärfe 10, Ton 28 % bzw. dunkel Schwarz 35 %).
+/// Für gewählte Knöpfe, Kapseln, Zähler, Punkte. Linien, Schrift und Symbole bleiben flach (`Farbe.akzent`).
+struct AkzentGlas<Form: Shape>: View {
+    let form: Form
+    var schatten = false
+    @Environment(\.colorScheme) private var schema
+
+    var body: some View {
+        form.fill(Farbe.akzentVerlauf)
+            .overlay {
+                GeometryReader { g in
+                    let breit = max(1, g.size.width * 0.45)
+                    RadialGradient(colors: [.white.opacity(0.2), .white.opacity(0)], center: .bottom, startRadius: 0, endRadius: breit)
+                        .scaleEffect(x: 1, y: g.size.height * 0.55 / breit, anchor: .bottom)
+                }
+                .clipShape(form)
+                .allowsHitTesting(false)
+            }
+            .shadow(color: schatten ? (schema == .dark ? .black.opacity(0.35) : Farbe.akzent.opacity(0.28)) : .clear,
+                    radius: schatten ? 5 : 0, y: schatten ? 3 : 0)
+    }
+}
+
+extension View {
+    /// Akzentfläche als Hintergrund (ersetzt `.background(Farbe.akzent, in: …)`, 19.12.2026)
+    func akzentFlaeche<F: Shape>(_ form: F, schatten: Bool = false) -> some View {
+        background { AkzentGlas(form: form, schatten: schatten) }
+    }
+}
+
+/// Gewählt = Akzentfläche (`AkzentGlas`), sonst flach in `sonst` (gewählte Knöpfe, Kapseln, Umschalter; 19.12.2026)
+struct AkzentWahl<Form: Shape>: View {
+    let an: Bool
+    let sonst: Color
+    let form: Form
+    var schatten = false
+
+    var body: some View {
+        if an { AkzentGlas(form: form, schatten: schatten) } else { form.fill(sonst) }
+    }
+}
+
+extension View {
+    /// Ersetzt `.background(an ? Farbe.akzent : sonst, in: form)`
+    func akzentWahl<F: Shape>(_ an: Bool, sonst: Color, in form: F, schatten: Bool = false) -> some View {
+        background { AkzentWahl(an: an, sonst: sonst, form: form, schatten: schatten) }
     }
 }
 

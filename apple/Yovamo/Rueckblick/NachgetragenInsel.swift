@@ -299,9 +299,9 @@ struct OrteBewertenBlatt: View {
                         ForEach(Bewertung.stufen, id: \.code) { s in
                             Button { stufe = stufe == s.code ? 0 : s.code } label: {
                                 Text(s.name).font(.system(size: 15, weight: .medium))
-                                    .foregroundStyle(stufe == s.code ? .white : Farbe.text)
+                                    .foregroundStyle(stufe == s.code ? Farbe.aufAkzent : Farbe.text)
                                     .padding(.horizontal, 14).padding(.vertical, 9)
-                                    .background(stufe == s.code ? Farbe.akzent : Farbe.feld, in: Capsule())
+                                    .akzentWahl(stufe == s.code, sonst: Farbe.feld, in: Capsule())
                             }
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(stufe == s.code ? .isSelected : [])

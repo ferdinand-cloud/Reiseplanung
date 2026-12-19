@@ -76,7 +76,7 @@ struct EinstellungenSeite: View {
                         Text(n.isEmpty ? (konto.email ?? "Mein Konto") : "@\(n)").font(.system(size: 17, weight: .semibold))
                         if !n.isEmpty, let m = konto.email { Text(m).font(.footnote).foregroundStyle(Farbe.leise) }
                         HStack(spacing: 6) {
-                            Circle().fill(Farbe.akzent).frame(width: 7, height: 7)
+                            AkzentGlas(form: Circle()).frame(width: 7, height: 7)
                             Text("Synchronisiert").font(.footnote).foregroundStyle(Farbe.leise)
                         }
                     }

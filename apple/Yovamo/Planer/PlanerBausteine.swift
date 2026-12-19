@@ -134,10 +134,10 @@ struct BeschrifteterKnopf: View {
                     if let zahl, zahl > 0 {
                         Text("\(zahl)")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Farbe.aufAkzent)
                             .padding(.horizontal, 5)
                             .frame(minWidth: 18, minHeight: 18)
-                            .background(Farbe.akzent, in: Capsule())
+                            .akzentFlaeche(Capsule())
                             .offset(x: 2, y: -2)
                     }
                 }

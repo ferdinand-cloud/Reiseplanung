@@ -173,9 +173,9 @@ struct WegVorschlaegeBlatt: View {
                 if !k.isEmpty { Image(systemName: Kategorie.symbol(k)).font(.system(size: 12)) }
                 Text(zahl.map { "\(name) · \($0)" } ?? name).font(.system(size: 13, weight: an ? .semibold : .regular))
             }
-            .foregroundStyle(an ? Color.white : Farbe.text)
+            .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
             .padding(.horizontal, 11).frame(height: 32)
-            .background(an ? Farbe.akzent : Farbe.feld, in: Capsule())
+            .akzentWahl(an, sonst: Farbe.feld, in: Capsule())
         }
         .buttonStyle(.plain)
     }

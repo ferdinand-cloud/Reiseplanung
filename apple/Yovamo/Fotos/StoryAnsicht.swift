@@ -206,7 +206,7 @@ private struct StoryPerson: View {
         ZStack {
             Color.black
             if aktuellesBild?.an != nil {
-                LinearGradient(colors: [Color(hex: 0x4F74B3), Color(hex: 0x86B496)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                LinearGradient(colors: [Color(hex: Farbe.akzentHex.hell), Color(hex: 0x86B496)], startPoint: .topLeading, endPoint: .bottomTrailing)
                     .overlay {
                         if let bild { Image(uiImage: bild).resizable().scaledToFill().blur(radius: 18).opacity(0.55) }
                     }

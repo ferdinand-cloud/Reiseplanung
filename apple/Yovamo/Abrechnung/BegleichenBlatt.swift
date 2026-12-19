@@ -25,8 +25,8 @@ struct BegleichenBlatt: View {
                 VStack(spacing: 14) {
                     if liste.isEmpty {
                         VStack(spacing: 10) {
-                            Image(systemName: "checkmark").font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
-                                .frame(width: 48, height: 48).background(Farbe.akzent, in: Circle())
+                            Image(systemName: "checkmark").font(.system(size: 22, weight: .semibold)).foregroundStyle(Farbe.aufAkzent)
+                                .frame(width: 48, height: 48).akzentFlaeche(Circle())
                             Text("Alles ausgeglichen").font(.system(size: 17, weight: .semibold)).foregroundStyle(Farbe.text)
                             Text(zu ? "Die Abrechnung ist abgeschlossen." : "Niemand schuldet noch jemandem etwas.")
                                 .font(.system(size: 14)).foregroundStyle(Farbe.leise)

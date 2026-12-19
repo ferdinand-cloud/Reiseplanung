@@ -111,11 +111,11 @@ struct EntdeckenFilterBereich: View {
                     .foregroundStyle(an ? Color.white.opacity(0.88) : Farbe.leise)
             }
             .lineLimit(1)
-            .foregroundStyle(an ? Color.white : Farbe.text)
+            .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
             .padding(.horizontal, 44)
             .frame(maxWidth: .infinity)
             .frame(height: 48)
-            .background(an ? Farbe.akzent : Farbe.feld, in: Capsule())
+            .akzentWahl(an, sonst: Farbe.feld, in: Capsule())
             .overlay(alignment: .trailing) {
                 if an {
                     Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Farbe.akzent)
@@ -350,9 +350,9 @@ struct EntdeckenFilterBereich: View {
         } label: {
             VStack(spacing: 7) {
                 Image(systemName: symbol).font(.system(size: 20, weight: .light))
-                    .foregroundStyle(an ? Color.white : Farbe.text)
+                    .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
                     .frame(width: 52, height: 52)
-                    .background(an ? Farbe.akzent : Color(uiColor: .systemBackground), in: Circle())
+                    .akzentWahl(an, sonst: Color(uiColor: .systemBackground), in: Circle(), schatten: true)
                     .overlay(Circle().stroke(Farbe.leise.opacity(an ? 0 : 0.2), lineWidth: 0.5))
                 Text(titel).font(.system(size: 13.5, weight: an ? .semibold : .medium))
                     .foregroundStyle(an ? Farbe.akzent : Farbe.text)
@@ -372,9 +372,9 @@ struct EntdeckenFilterBereich: View {
                 if let symbol { Image(systemName: symbol).font(.system(size: 13)) }
                 Text(t).font(.system(size: 15))
             }
-            .foregroundStyle(an ? .white : Farbe.text)
+            .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
             .padding(.horizontal, 14).frame(height: 34)
-            .background(an ? Farbe.akzent : Farbe.feld, in: Capsule())
+            .akzentWahl(an, sonst: Farbe.feld, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(an ? .isSelected : [])

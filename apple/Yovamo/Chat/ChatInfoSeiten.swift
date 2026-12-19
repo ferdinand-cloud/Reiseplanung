@@ -129,8 +129,8 @@ struct ChatGeteiltSeite: View {
                 if let la = o.ort.breite, let lo = o.ort.laenge {
                     Annotation(o.ort.name, coordinate: CLLocationCoordinate2D(latitude: la, longitude: lo)) {
                         Button { markiert = o.id } label: {
-                            Text("\(i + 1)").font(.caption.weight(.semibold)).foregroundStyle(.white)
-                                .frame(width: 26, height: 26).background(Farbe.akzent, in: Circle())
+                            Text("\(i + 1)").font(.caption.weight(.semibold)).foregroundStyle(Farbe.aufAkzent)
+                                .frame(width: 26, height: 26).akzentFlaeche(Circle())
                                 .overlay(Circle().stroke(.white, lineWidth: 2))
                         }
                     }

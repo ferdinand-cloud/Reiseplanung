@@ -31,6 +31,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Abrechnung je Reise (19.12.) | `Yovamo/Abrechnung/` (Einstieg `AbrechnungBlatt`), Kern `Abrechnung.swift` (+ `AbrechnungTests`); kleiner Eingriff `Reisen/ReiseSeite.swift` (Zeile „Abrechnung“ in der Insel „Reise“) | Kosten mit Mitreisenden abrechnen | `iphone/abrechnung` |
 | Anzahl ungelesener Nachrichten (19.12.) | `Chat/UngelesenZahl.swift` (neu), Kern `ChatUngelesen.swift` (+ `ChatUngelesenTests`); kleine Eingriffe `Chat/ChatSeite.swift` (`ChatZeile`: Kreis mit Zahl), `Chat/FixierteReihe.swift` (`FixierterKreis`: Kreis oben links) | Anzahl ungelesener Nachrichten in Chats zeigen | `iphone/chat-ungelesen` |
 | Story-Plus wie Instagram (19.12.) | kleiner Eingriff `Profil/StoriesModell.swift` (`StoryPlus`, Lage am Bild) | Story-Plus wie bei Instagram gestalten | `iphone/story-plus` |
+| Akzent „Logo dunkel“ im Apple-Glas-Stil (19.12.) | `Gestaltung/Farbe.swift` (`akzent`, `aufAkzent`, `akzentVerlauf`), `Gestaltung/Bausteine.swift` (`AkzentGlas`, `AkzentWahl`, `HauptAktion`), `AccentColor`; kleine Eingriffe an allen gefüllten Akzentflächen (`.akzentFlaeche`/`.akzentWahl`) | Neuen Akzent in die iPhone-App einbauen | `iphone/akzent` |
 
 Regeln:
 - Nur in den eigenen Ordnern ändern. Neue Kern-Logik als **neue Datei** in `Kern/Sources/YovamoKern/` mit eigenem Namen (z. B. `Chat….swift`) plus Tests in `Kern/Tests/`; bestehende Kern-Dateien, `project.yml` (z. B. neue Firebase-Produkte) und `Yovamo/Haupt/` nur nach Absprache mit dem Haupt-Thread.

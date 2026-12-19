@@ -135,9 +135,9 @@ struct TaviBlatt: View {
             HStack {
                 Spacer(minLength: 48)
                 Text(n.text)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Farbe.aufAkzent)
                     .padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(Farbe.akzent, in: RoundedRectangle(cornerRadius: 18))
+                    .akzentFlaeche(RoundedRectangle(cornerRadius: 18))
             }
         } else {
             HStack(alignment: .top, spacing: 8) {
@@ -184,8 +184,8 @@ struct TaviBlatt: View {
                         .padding(.trailing, 6).padding(.bottom, 10)
                 } else {
                     Button { senden() } label: {
-                        Image(systemName: "arrow.up").fontWeight(.semibold).foregroundStyle(.white)
-                            .frame(width: 32, height: 32).background(Farbe.akzent, in: Circle())
+                        Image(systemName: "arrow.up").fontWeight(.semibold).foregroundStyle(Farbe.aufAkzent)
+                            .frame(width: 32, height: 32).akzentFlaeche(Circle())
                     }
                     .disabled(arbeitet)
                     .accessibilityLabel("Senden")

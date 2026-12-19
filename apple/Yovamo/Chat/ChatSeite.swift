@@ -569,10 +569,10 @@ struct FilterKapseln: View {
                     let an = f == wahl
                     Text(f.rawValue)
                             .font(.subheadline.weight(an ? .semibold : .regular))
-                            .foregroundStyle(an ? Color.white : Farbe.text)
+                            .foregroundStyle(an ? Farbe.aufAkzent : Farbe.text)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 7)
-                            .background(an ? Farbe.akzent : Farbe.feld, in: .capsule)
+                            .akzentWahl(an, sonst: Farbe.feld, in: .capsule)
                             .contentShape(.capsule)
                             // Tippen statt Button: in Listenzeilen löst sonst die Zeile alle Knöpfe aus bzw. iOS
                             // unterstreicht bei „Tastenformen“ (Fehlerprotokoll 14.12.2026)
