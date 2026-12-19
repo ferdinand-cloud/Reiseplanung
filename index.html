@@ -2197,7 +2197,15 @@ body.chkb .top{transform:translateY(var(--chtop,0px))}
 .ch-msg.rsw{will-change:transform;-webkit-user-select:none;user-select:none}
 .ch-msg.rsw .ch-bub{-webkit-user-select:none;user-select:none}
 .ch-reic{position:absolute;top:50%;left:-38px;width:30px;height:30px;margin-top:-15px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--ink);opacity:0;transform:scale(.5);pointer-events:none}
-.ch-msg.me .ch-reic{left:auto;right:-38px}
+/* Antworten = alle Nachrichten nach rechts (19.12.2026): das Symbol steht auch bei eigenen links der Blase */
+/* Lesemarke beim Wischen nach links im Zweier-Chat (Ferdinand 19.12.2026): zwei Haken + Uhrzeit, blau gelesen, grau zugestellt.
+   Die Marke sitzt rechts außerhalb des Bilds; eigene Zeilen fahren mit dem Finger nach links (Marke fährt mit), bei fremden fährt nur die Marke. */
+.ch-lz{position:absolute;top:50%;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font:11.5px/1 var(--f-body);font-variant-numeric:tabular-nums;color:var(--accent);translate:0 -50%;opacity:var(--lzo,0);pointer-events:none}
+.ch-lz b{font-weight:400}
+.ch-lz.z,.ch-lz.z .ch-rd{color:var(--muted)}
+.ch-msgs.lz .ch-msg.me{translate:calc(var(--lz,0px) * -1) 0}
+.ch-msgs.lz .ch-msg:not(.me) > .ch-lz{translate:calc(var(--lz,0px) * -1) -50%}
+.ch-msgs.lzback .ch-msg.me,.ch-msgs.lzback .ch-lz{transition:translate .35s cubic-bezier(.3,1.15,.5,1),opacity .35s}
 .ch-reic svg{width:17px;height:17px}
 .ch-reic.on{background:var(--accent);color:var(--onac,#fff);transition:background .15s,color .15s}
 .ch-rebar{display:flex;align-items:center;gap:10px;margin:6px 12px 0;padding:7px 8px 7px 12px;border-radius:14px;background:var(--fill);border-left:3px solid var(--accent);min-width:0}
@@ -6214,12 +6222,23 @@ span.ag-avbig.init{display:flex;align-items:center;justify-content:center;font-s
 .ch-rd{display:inline-flex;width:16px;height:11px;flex:0 0 auto;color:var(--muted)}
 .ch-rd svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .ch-rd.s3{color:var(--accent)}
-.rdi-card .rdi-msg{margin:4px 0 6px;padding:8px 13px;border-radius:16px;background:var(--accent);color:var(--onac,#fff);font:15px/1.35 var(--f-body);align-self:flex-end;max-width:85%;overflow-wrap:anywhere;margin-left:auto;width:fit-content}
-.rdi-card .rdi-at{display:block;text-align:right;color:var(--muted);font-size:12px;margin-bottom:6px}
-.rdi-card .rdi-lbl{display:flex;align-items:center;gap:6px}
-.rdi-card .ag-grp .ag-row{display:flex;align-items:center;gap:10px;padding:8px 12px}
-.rdi-card .rdi-av{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#fff;background:hsl(var(--avh,210) 30% 55%)}
-.rdi-card .ag-grp .ag-row>span:not(.rdi-av){flex:1;text-align:left}
+/* Nachrichteninfo als Seite von rechts (Entwurf A, Ferdinand 19.12.2026): Nachricht auf zartem Chat-Grund, darunter helle Inseln mit Zeit rechts */
+.rdi-stage{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding:16px 12px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.rdi-day{align-self:center;font:600 12px/1.2 var(--f-body);color:var(--muted)}
+.rdi-msg{max-width:82%;padding:8px 12px;border-radius:19px;background:var(--chip);color:var(--ink);font:16px/1.3 var(--f-body);overflow-wrap:anywhere;align-self:flex-start}
+.rdi-msg.me{background:var(--accent);color:var(--onac,#fff);align-self:flex-end}
+.rdi-msg small{float:right;display:inline-flex;align-items:center;gap:3px;margin:6px 0 0 8px;font-size:11px;opacity:.7}
+.rdi-msg small{color:inherit}
+.rdi-msg.me .ch-rd{color:currentColor}
+.rdi-lbl{display:flex;align-items:center;gap:6px;margin:18px 22px 7px;font:600 12px/1.2 var(--f-body);color:var(--muted)}
+.rdi-grp{margin:0 14px;border-radius:16px;background:var(--pg-isl,var(--sheet));overflow:hidden}
+.rdi-row{position:relative;display:flex;align-items:center;gap:12px;padding:9px 14px;font:16px/1.25 var(--f-body)}
+.rdi-row + .rdi-row::before{content:"";position:absolute;left:64px;right:0;top:0;height:.5px;background:var(--hair,var(--line))}
+.rdi-row > b{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rdi-av{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:#fff;background:hsl(var(--avh,210) 30% 55%)}
+.rdi-t{flex:0 0 auto;font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.rdi-t s{text-decoration:none;color:var(--muted);margin-right:5px}
+.rdi-note{margin:14px 22px 0;font:12px/1.35 var(--f-body);color:var(--muted)}
 /* Chat von einer Seite/der Karte aus geöffnet: beim Wischen liegt diese darunter (pgFrom, chBackToPg) */
 .ch-under.ch-unpf>.profview{position:absolute;inset:0;z-index:0;transform:none;transition:none;overflow:hidden}
 .ch-under.ch-unmap{background:transparent;filter:none}
@@ -8980,7 +8999,8 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 #tripMenu .tm-z .tm-rn b{font:600 14.5px/1.2 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tripMenu .tm-z .tm-rn small{font:400 12px/1.2 var(--f-body);color:var(--muted)}
 /* Neue Reise: Hauptaktion unten volle Breite */
-#tripMenu button.tm-new{width:100%;height:48px;margin:16px 0 4px;padding:0;border:0;border-radius:24px;background:var(--accent);color:var(--onac,#fff);font:600 16px/1 var(--f-body);display:flex;align-items:center;justify-content:center;gap:6px;flex:none}
+/* „Neue Reise“ als heller Glasknopf statt blau gefüllt (Ferdinand 19.12.2026, Wahl A: war zu präsent) */
+#tripMenu button.tm-new{width:100%;height:44px;margin:16px 0 4px;padding:0;border:0;border-radius:22px;background:var(--pg-btn,var(--chip));box-shadow:0 1px 4px rgba(0,0,0,.05),inset 0 0 0 .5px var(--hair,var(--line));color:var(--ink);font:500 16px/1 var(--f-body);display:flex;align-items:center;justify-content:center;gap:6px;flex:none}
 #tripMenu button.tm-new svg{width:18px;height:18px}
 .kv-wsel .kv-glob{display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
 /* ===== REGEL BEWEGUNG.md Block 2 (10.12.2026): EIN Weg für alle Bereiche von unten auf eigener Fläche – kein eigenes Tempo, keine eigene Kopie je Bereich.
@@ -9962,6 +9982,7 @@ var IC = {
   copy:"<rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"2\"/><path d=\"M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/>", // Kopieren
   sticker:"<path d=\"M16.5 10.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v8A2.5 2.5 0 0 0 6 16.5h4.5z\"/><path d=\"M16.5 10.5h-3.5a2.5 2.5 0 0 0-2.5 2.5v3.5\"/><path d=\"M7.5 8.5h.01M12 8.5h.01\"/>", // Sticker
   more:"<circle cx=\"5\" cy=\"10\" r=\"1.3\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"10\" r=\"1.3\" fill=\"currentColor\"/><circle cx=\"15\" cy=\"10\" r=\"1.3\" fill=\"currentColor\"/>", // Mehr
+  days:"<circle cx=\"6.2\" cy=\"6.2\" r=\"3\"/><circle cx=\"13.8\" cy=\"6.2\" r=\"3\"/><circle cx=\"6.2\" cy=\"13.8\" r=\"3\"/><circle cx=\"13.8\" cy=\"13.8\" r=\"3\"/>", // Alle Tage (vier Tageskreise, Ferdinand 19.12.2026)
   group:"<rect x=\"3\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"11\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"3\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"11\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.5\"/>", // Gruppe
   share:"<path d=\"M10 12.5V3M6.5 6.5L10 3l3.5 3.5\"/><path d=\"M5 9.5H4.5v7h11v-7H15\"/>", // Als Link teilen
   download:"<path d=\"M10 3.5v9M6.5 9l3.5 3.5L13.5 9M4 15.5h12\"/>", // In Fotos sichern
@@ -16220,9 +16241,24 @@ function chBackToList(fromPop, noAnim){ var el = $("chView"), nw = chNewOn, cid 
 window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false; return; } if(chPage && (chOpen || chNewOn) && !(e.state && e.state.rpch)) chBackToList(true); });
 /* Im Chat von links nach rechts wischen = zurück. Der Chat folgt dem Finger, darunter liegt schon die Übersicht.
    Auch am äußersten linken Rand wischt die App selbst (Safaris Rand-Geste wird dort abgefangen, damit die Übersicht dahinter fest steht).
-   Eine Nachricht zur Mitte ziehen (eigene nach links, fremde nach rechts) = Antworten: sie folgt dem Finger (ab der Schwelle gebremst),
-   das Antwort-Symbol erscheint, beim Loslassen federt sie zurück. Fremde Nachricht nach rechts = Antworten statt Zurück (Zurück bleibt am Rand). */
-(function(){ var x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, conv = null, under = null, rm = null, rmine = false, ric = null, rhit = false, RTH = 56, lpT = 0, lpOn = false;
+   Eine Nachricht nach rechts ziehen = Antworten (seit 19.12.2026 auch eigene, wie in der iPhone-App; Ferdinand per Karte): sie folgt dem Finger
+   (ab der Schwelle gebremst), das Antwort-Symbol erscheint, beim Loslassen federt sie zurück. Zurück bleibt am Rand und neben den Blasen.
+   Nach links wischen (Ferdinand 19.12.2026, BEWEGUNG.md Block 9 Nr. 18): Zweier-Chat = der Verlauf folgt dem Finger, rechts steht je Nachricht
+   die Lesemarke (zwei Haken + Uhrzeit, rdMarkHTML), Loslassen federt zurück. Gruppe, eigene Nachricht = die Nachrichteninfo fährt als Seite
+   von rechts mit dem Finger herein (rdInfoOpen), über die Wisch-Schwelle bleibt sie, sonst fährt sie zurück. */
+(function(){ var x0 = 0, y0 = 0, t0 = 0, dx = 0, mode = 0, conv = null, under = null, rm = null, rmine = false, ric = null, rhit = false, RTH = 56, lpT = 0, lpOn = false, LZW = 76, lzEl = null, lzM = null, riEl = null, rid = 0;
+  // Lesemarken einsetzen: je sichtbarer Nachricht rechts außerhalb des Bilds, eigene Zeilen fahren mit, fremde Marken einzeln (CSS .ch-msgs.lz)
+  function lzPut(){ var box = $("chMsgs"); if(!box) return; var br = box.getBoundingClientRect(), right = br.right - 8;
+    box.querySelectorAll(".ch-msg[data-mid]").forEach(function(row){ if(row.querySelector(":scope > .ch-lz")) return; var r = row.getBoundingClientRect(); if(r.bottom < br.top - 200 || r.top > br.bottom + 200) return;
+      var m = chMsgById(row.getAttribute("data-mid")), h = m ? rdMarkHTML(m) : ""; if(!h) return; row.insertAdjacentHTML("beforeend", h); var k = row.lastElementChild; k.style.left = (right - r.left + 8).toFixed(1)+"px"; }); }
+  function lzSet(d){ var v = d <= LZW ? d : LZW + (d - LZW) * 0.2; if(lzEl){ lzEl.style.setProperty("--lz", v.toFixed(1)+"px"); lzEl.style.setProperty("--lzo", Math.min(1, d / LZW).toFixed(2)); } }
+  function lzEnd(){ var el = lzEl; lzEl = null; mode = 0; if(!el){ chSwOn = false; return; } el.classList.add("lzback"); el.style.setProperty("--lz", "0px"); el.style.setProperty("--lzo", "0");
+    setTimeout(function(){ if(lzEl===el) return; el.classList.remove("lz", "lzback"); el.style.removeProperty("--lz"); el.style.removeProperty("--lzo"); el.querySelectorAll(".ch-lz").forEach(function(k){ k.remove(); }); chSwOn = false; }, 360); }
+  // Nachrichteninfo mit dem Finger hereinziehen (Gruppe): Seite ohne Übergang an die Fingerstelle setzen, beim Loslassen übernimmt der normale Übergang
+  function riEnd(cancel){ var el = riEl, w = innerWidth, v = rid / Math.max(1, Date.now() - t0), go = cancel ? rid > w * WISCH.half : wischGo(rid, w, v); riEl = null; mode = 0; chSwOn = false; if(!el) return;
+    el.style.transition = ""; void el.offsetWidth;
+    if(go){ el.style.transform = ""; el.classList.add("on"); }
+    else { el.style.transform = ""; el.classList.remove("on"); chiClose(); } }
   // gedrückt halten (ohne Bewegung): Reaktionen + Menü
   function lpStop(){ clearTimeout(lpT); lpT = 0; }
   var standalone = function(){ return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; };
@@ -16240,7 +16276,8 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
     // Am Rand darum selbst wischen (außer auf Knöpfen, sonst ginge das Antippen verloren).
     if(t.clientX < 24 && e.cancelable && !e.target.closest("button,a,[data-act],[role=button]")) e.preventDefault();
     rm = null; var mm = chOpen && !chGone(chPartner(chOpen)) && e.target.closest && e.target.closest("#chMsgs .ch-msg[data-mid]");
-    if(mm){ rmine = mm.classList.contains("me"); if(rmine || t.clientX >= 28) rm = mm; }
+    if(mm){ rmine = mm.classList.contains("me"); if(t.clientX >= 28) rm = mm; }
+    lzM = e.target.closest && e.target.closest("#chMsgs") ? (mm || true) : null;
     lpStop(); lpOn = false; var lm = chOpen && e.target.closest && e.target.closest("#chMsgs .ch-msg[data-mid]");
     tgOn(mm || lm ? e.target : null);
     if(lm) lpT = setTimeout(function(){ lpT = 0; if(!lm.isConnected) lm = document.querySelector("#chMsgs .ch-msg[data-mid=\""+lm.getAttribute("data-mid")+"\"]") || lm; if(mode!==0 || !lm.isConnected) return; mode = -1; rm = null; lpOn = true; chActOpen(lm); }, 430);
@@ -16255,15 +16292,24 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
   function tgOn(el){ tgOff(); if(!el || !el.addEventListener) return; tgEl = el; el.addEventListener("touchmove", onMove, {passive:false}); el.addEventListener("touchend", onEnd); el.addEventListener("touchcancel", onCancel); }
   function onMove(e){ if(e.__chg) return; e.__chg = 1; if(lpT){ var t1 = e.touches[0]; if(Math.abs(t1.clientX - x0) > 8 || Math.abs(t1.clientY - y0) > 8) lpStop(); } if(mode < 0) return; var t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
     if(!mode){ if(Math.abs(ddy) > 10 && Math.abs(ddy) > Math.abs(ddx)){ mode = -1; rm = null; return; }
-      if(rm && (rmine ? -ddx : ddx) > 10 && Math.abs(ddx) > Math.abs(ddy) * 1.5){ mode = 2; chSwOn = true; x0 = t.clientX; rhit = false;
+      // nach links: Zweier-Chat Lesemarken, Gruppe eigene Nachricht Nachrichteninfo (fremde Nachricht in der Gruppe: nichts)
+      if(lzM && ddx < -10 && Math.abs(ddx) > Math.abs(ddy) * 1.5 && chOpen && !chNewOn){ var gc = (CH.byId[chOpen] || {}).grp;
+        if(!gc){ mode = 3; chSwOn = true; rm = null; x0 = t.clientX; lzEl = $("chMsgs"); lzEl.classList.remove("lzback"); lzEl.classList.add("lz"); lzPut(); }
+        else if(lzM!==true && lzM.classList.contains("me")){ rm = null; rdInfoOpen(lzM.getAttribute("data-mid")); var ie = $("chInfo");
+          if(ie && CHI && CHI.v==="rdinfo"){ mode = 4; chSwOn = true; x0 = t.clientX; t0 = Date.now(); rid = 0; riEl = ie; ie.classList.remove("on"); ie.style.transition = "none"; ie.style.transform = "translateX(100%)"; }
+          else { mode = -1; return; } }
+        else { mode = -1; rm = null; return; } }
+      else if(rm && ddx > 10 && Math.abs(ddx) > Math.abs(ddy) * 1.5){ mode = 2; chSwOn = true; x0 = t.clientX; rhit = false;
         ric = document.createElement("span"); ric.className = "ch-reic"; ric.innerHTML = ic("reply"); rm.appendChild(ric); rm.classList.add("rsw"); }
-      else if(rm && rmine && ddx <= 12) return; }
+    }
+    if(mode===3){ if(e.cancelable) e.preventDefault(); if(lzEl && !lzEl.querySelector(".ch-lz")) lzPut(); lzSet(Math.max(0, x0 - t.clientX)); return; }
+    if(mode===4){ if(e.cancelable) e.preventDefault(); rid = Math.max(0, x0 - t.clientX); if(riEl) riEl.style.transform = "translateX("+Math.max(0, innerWidth - rid).toFixed(1)+"px)"; return; }
     if(mode===2){ if(e.cancelable) e.preventDefault();
       // Verlauf neu gezeichnet (neue Nachricht, Lesebestätigung): Geste auf dem neuen Element fortsetzen
       if(!rm.isConnected){ var nm = document.querySelector("#chMsgs .ch-msg[data-mid=\""+rm.getAttribute("data-mid")+"\"]"); if(!nm){ mode = -1; rm = ric = null; chSwOn = false; return; }
         rm = nm; rm.classList.add("rsw"); ric = document.createElement("span"); ric.className = "ch-reic"+(rhit ? " on" : ""); ric.innerHTML = ic("reply"); rm.appendChild(ric); }
-      var d = Math.max(0, rmine ? x0 - t.clientX : t.clientX - x0), v = d < RTH ? d : RTH + (d - RTH) * 0.3, p = Math.min(1, d / RTH);
-      rm.style.transform = "translate3d("+(rmine ? -v : v).toFixed(1)+"px,0,0)";
+      var d = Math.max(0, t.clientX - x0), v = d < RTH ? d : RTH + (d - RTH) * 0.3, p = Math.min(1, d / RTH);
+      rm.style.transform = "translate3d("+v.toFixed(1)+"px,0,0)";
       if(ric){ ric.style.opacity = p.toFixed(2); ric.style.transform = "scale("+(0.5 + 0.5 * p).toFixed(3)+")"; }
       if(d >= RTH && !rhit){ rhit = true; if(ric) ric.classList.add("on"); try { if(navigator.vibrate) navigator.vibrate(8); } catch(x){} }
       else if(d < RTH && rhit){ rhit = false; if(ric) ric.classList.remove("on"); }
@@ -16276,7 +16322,7 @@ window.addEventListener("popstate", function(e){ if(chPopIgn){ chPopIgn = false;
     dx = Math.max(0, t.clientX - x0); if(conv) conv.style.translate = dx+"px 0";
     if(under) under.style.setProperty("--d", Math.max(0, 1 - dx / innerWidth).toFixed(3)); }
   document.addEventListener("touchmove", onMove, {passive:false, capture:true});
-  function end(cancel){ if(mode===2){ if(cancel) rhit = false; rEnd(); return; } rm = null; if(mode!==1){ mode = 0; return; } mode = 0; var w = innerWidth, v = dx / Math.max(1, Date.now() - t0), go = cancel ? dx > w * WISCH.half : wischGo(dx, w, v);   // REGEL Wisch-Schwelle (BEWEGUNG.md Block 3 Nr. 3): halber Weg oder Schwung; touchcancel von iOS nach Weg (wie Seitenwischen, Punkt 2)
+  function end(cancel){ if(mode===3){ lzEnd(); return; } if(mode===4){ riEnd(cancel); return; } if(mode===2){ if(cancel) rhit = false; rEnd(); return; } rm = null; if(mode!==1){ mode = 0; return; } mode = 0; var w = innerWidth, v = dx / Math.max(1, Date.now() - t0), go = cancel ? dx > w * WISCH.half : wischGo(dx, w, v);   // REGEL Wisch-Schwelle (BEWEGUNG.md Block 3 Nr. 3): halber Weg oder Schwung; touchcancel von iOS nach Weg (wie Seitenwischen, Punkt 2)
     var c = conv, u = under; if(!c){ reset(); return; }
     c.style.transition = "translate .22s cubic-bezier(.2,.8,.2,1)"; c.style.translate = (go ? w : 0)+"px 0"; if(u) u.style.setProperty("--d", go ? "0" : "1");
     setTimeout(function(){ if(go){ chSwOn = false; conv = under = null; chBackToList(false, true); } else reset(); }, 230); }
@@ -16466,7 +16512,7 @@ function chiPollsHTML(){ var L = chiPolls();
     : chiEmpty("In diesem Chat gab es noch keine Abstimmung.")); }
 function chiRender(){ var el = $("chInfo"); if(!el || !CHI) return; chPlsStop();
   el.className = "chi"+(CHI.v==="info" ? " main" : "")+(el.classList.contains("on") ? " on" : "");
-  el.innerHTML = "<div class=\"chi-in\">"+(CHI.v==="shared" ? chiSharedHTML() : CHI.v==="star" ? chiStarHTML() : CHI.v==="look" ? chiLookHTML() : CHI.v==="trips" ? chiTripsHTML() : CHI.v==="polls" ? chiPollsHTML() : chiInfoHTML())+"</div>";
+  el.innerHTML = "<div class=\"chi-in\">"+(CHI.v==="rdinfo" ? rdInfoHTML(CHI.mid) : CHI.v==="shared" ? chiSharedHTML() : CHI.v==="star" ? chiStarHTML() : CHI.v==="look" ? chiLookHTML() : CHI.v==="trips" ? chiTripsHTML() : CHI.v==="polls" ? chiPollsHTML() : chiInfoHTML())+"</div>";
   fillPhotos(el); if(CHI.v==="shared" && CHI.tab==="pl") chiMap(); }
 function chiMap(){ var el = $("chiMap"), L = chPlsList(); if(!el || !window.maplibregl || !L.length) return;
   var b = new maplibregl.LngLatBounds(); L.forEach(function(x){ b.extend([x.pl.lo, x.pl.la]); });
@@ -16790,15 +16836,34 @@ function rdMigrate(){
   });
 }
 function rdTry(f){ try { var p = f(); if(p && p.catch) p.catch(function(){}); } catch(e){} }
-function rdShare(cid, at){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return; rdTry(function(){ return fbDb.collection("chats").doc(cid).collection("rd").doc(me).set({r:at}); }); }
+/* Lesezeiten und Zustellzeiten je Nachricht (Ferdinand 19.12.2026, docs/DATENMODELL.md):
+   rd/{uid}.h = Zeitpunkte, zu denen die Person neue Nachrichten gelesen hat (letzte 50; Regeln 25), chats.dlh.{uid} = Zeitpunkte der letzten
+   Zustellungen (letzte 20). Zeit einer Nachricht = kleinster Eintrag ab ihrer Sendezeit; fehlt er (ältere Nachricht, alte Version), ist sie nicht bekannt.
+   RDH = eigene Liste je Chat (einmal geholt, dann angehängt). RDH_NO: Server verweigert h (Regeln noch nicht veröffentlicht) → nur r wie bisher. */
+var RDH = {}, RDH_NO = false, RDH_MAX = 50, DLH_MAX = 20;
+function rdZeiten(alt, at, max){ var o = {}; (Array.isArray(alt) ? alt : []).forEach(function(x){ if(x > 0) o[x] = 1; }); if(at > 0) o[at] = 1;
+  return Object.keys(o).map(Number).sort(function(a, b){ return a - b; }).slice(-max); }
+function rdZeit(at, L){ var r = 0; (Array.isArray(L) ? L : []).forEach(function(x){ if(x >= at && (!r || x < r)) r = x; }); return r; }
+function rdShare(cid, at, neu){ var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
+  var ref = fbDb.collection("chats").doc(cid).collection("rd").doc(me), nurR = function(){ rdTry(function(){ return ref.set({r:at}); }); };
+  if(RDH_NO || typeof ref.get!=="function"){ nurR(); return; }
+  var go = function(){ if(neu) RDH[cid] = rdZeiten(RDH[cid], at, RDH_MAX);
+    rdTry(function(){ return ref.set({r:at, h:RDH[cid]}).catch(function(e){ if(e && e.code==="permission-denied"){ RDH_NO = true; return ref.set({r:at}); } }); });
+    if(chOpen===cid && typeof chMetaUpd==="function") chMetaUpd(); };
+  if(RDH[cid]) go();
+  else rdTry(function(){ return ref.get().then(function(d){ var h = d && d.exists && d.data().h; if(!RDH[cid]) RDH[cid] = rdZeiten(h, 0, RDH_MAX); go(); }, nurR); });
+}
 // Chat gelesen: eigene Stelle (privat) + geteilte Stelle (sehen andere nur, wenn beide Lesebestätigungen an haben)
 function chMarkRead(cid){
   var me = acct.user && acct.user.uid, c = CH.byId[cid]; if(!me || !c || !fbDb) return;
-  var at = Math.max(Date.now(), (c.last || {}).at || 0); if(at <= (RDME[cid] || 0)) return; RDME[cid] = at; bdgLog("R", cid.slice(0, 6));
+  var at = Math.max(Date.now(), (c.last || {}).at || 0); if(at <= (RDME[cid] || 0)) return;
+  // neue fremde Nachricht gelesen? Nur dann zählt dieser Zeitpunkt als Lesezeit (sonst bekäme längst Gelesenes eine spätere Zeit)
+  var neu = !!(c.last && c.last.at > (RDME[cid] || 0) && c.last.from && c.last.from!==me);
+  RDME[cid] = at; bdgLog("R", cid.slice(0, 6));
   var o = {}; o[cid] = at;
   // Regeln (10) noch nicht veröffentlicht: alte Stelle im Chat-Dokument weiter nutzen, sonst wäre der Chat nach dem Neuladen wieder ungelesen
   rdTry(function(){ return fbDb.collection("chread").doc(me).set({m:o}, {merge:true}).catch(function(e){ if(e && e.code==="permission-denied"){ var u = {}; u["read."+me] = at; return fbDb.collection("chats").doc(cid).update(u); } }); });
-  rdShare(cid, at);
+  rdShare(cid, at, neu);
   if(c.read && c.read[me]!=null && RDME_OK){ var u = {}; rdTry(function(){ u["read."+me] = window.firebase.firestore.FieldValue.delete(); return fbDb.collection("chats").doc(cid).update(u); }); }
   chBadge();
 }
@@ -16806,16 +16871,17 @@ function chMarkRead(cid){
 function rdDeliver(){
   var me = acct.user && acct.user.uid; if(!me || !fbDb) return;
   CH.list.forEach(function(c){ var L = c.last || {}; if(!L.at || !L.from || L.from===me) return; var cur = Math.max((c.dl || {})[me] || 0, DLW[c.id] || 0); if(L.at <= cur) return;
-    DLW[c.id] = L.at; var o = {}; o["dl."+me] = L.at; rdTry(function(){ return fbDb.collection("chats").doc(c.id).update(o).catch(function(){ delete DLW[c.id]; }); }); });
+    DLW[c.id] = L.at; var o = {}; o["dl."+me] = L.at; o["dlh."+me] = rdZeiten((c.dlh || {})[me], Math.max(Date.now(), L.at), DLH_MAX); rdTry(function(){ return fbDb.collection("chats").doc(c.id).update(o).catch(function(){ delete DLW[c.id]; }); }); });
 }
 // gelesene Stellen der anderen im offenen Chat beobachten (nur wenn ich selbst Lesebestätigungen an habe)
 function rdOthersWatch(cid, force){
-  if(!force && RDO.cid===cid) return; RDO.un.forEach(function(f){ try { f(); } catch(e){} }); var c = cid && CH.byId[cid]; RDO = {cid:cid, r:{}, un:[], ms:c ? (c.members || []).join() : ""};
+  if(!force && RDO.cid===cid) return; RDO.un.forEach(function(f){ try { f(); } catch(e){} }); var c = cid && CH.byId[cid]; RDO = {cid:cid, r:{}, h:{}, un:[], ms:c ? (c.members || []).join() : ""};
   var me = acct.user && acct.user.uid; if(!cid || !me || !fbDb || !rdOn()) return;
   var ms = c ? (c.members || []) : (cid.indexOf("_") > -1 ? cid.split("_") : []);
   ms.forEach(function(u){ if(u===me) return;
     try { RDO.un.push(fbDb.collection("chats").doc(cid).collection("rd").doc(u).onSnapshot(function(d){
-      if(RDO.cid!==cid) return; RDO.r[u] = d.exists ? (d.data().r || 0) : 0; if(chOpen===cid && typeof chMetaUpd==="function") chMetaUpd();
+      if(RDO.cid!==cid) return; RDO.r[u] = d.exists ? (d.data().r || 0) : 0; RDO.h[u] = d.exists && Array.isArray(d.data().h) ? d.data().h : [];
+      if(chOpen===cid && typeof chMetaUpd==="function") chMetaUpd(); if(typeof CHI!=="undefined" && CHI && CHI.v==="rdinfo") chiRender();
     }, function(){ if(RDO.cid===cid){ RDO.r[u] = -1; } })); } catch(e){}   // -1 = Person hat Lesebestätigungen aus (Server verweigert)
   });
 }
@@ -16830,25 +16896,57 @@ function rdState(m){
   return 1;
 }
 function rdSig(){ var c = CH.byId[chOpen] || {}; return JSON.stringify(c.dl || {})+JSON.stringify(RDO.cid===chOpen ? RDO.r : {})+rdOn(); }
+/* Lesemarke im Zweier-Chat (Wischen nach links, Ferdinand 19.12.2026): eigene Nachricht gelesen = s 3 (zwei blaue Haken) + Lesezeit des Gegenübers,
+   nur zugestellt = s 2 (zwei graue) + Zustellzeit, sonst nichts; fremde Nachricht = eigene Lesezeit ohne Haken. t = 0: Zeit nicht bekannt. */
+function rdMark(m){
+  var me = acct.user && acct.user.uid, c = CH.byId[chOpen]; if(!c || !m || !me || m.sys || c.grp) return {s:0, t:0}; var at = m.at || 0;
+  if(m.from!==me) return {s:0, t:rdZeit(at, RDH[chOpen])};
+  var u = (c.members || []).filter(function(x){ return x!==me; })[0]; if(!u) return {s:0, t:0};
+  var on = rdOn() && RDO.cid===chOpen, r = on ? (RDO.r[u] || 0) : 0;
+  if(r >= at) return {s:3, t:rdZeit(at, RDO.h[u])};
+  if(((c.dl || {})[u] || 0) >= at) return {s:2, t:rdZeit(at, (c.dlh || {})[u])};
+  return {s:0, t:0};
+}
+function rdUhr(t){ return new Date(t).toLocaleTimeString("de-DE", {hour:"2-digit", minute:"2-digit"}); }
+// am Sendetag nur „21:55“, sonst mit Wochentag („Sa 07:12“)
+function rdMarkTxt(t, sent){ var d = new Date(t); return (d.toDateString()===new Date(sent).toDateString() ? "" : d.toLocaleDateString("de-DE", {weekday:"short"})+" ")+rdUhr(t); }
+function rdMarkHTML(m){ var k = rdMark(m); if(!k.s && !k.t) return "";
+  return "<span class=\"ch-lz"+(k.s===2 ? " z" : "")+"\" aria-hidden=\"true\">"+(k.s ? "<i class=\"ch-rd s"+k.s+"\">"+RDTICK2+"</i>" : "")+(k.t ? "<b>"+esc(rdMarkTxt(k.t, m.at || 0))+"</b>" : "")+"</span>"; }
+// Zeit auf der Nachrichteninfo wie WhatsApp: heute nur die Uhrzeit, sonst „gestern“ bzw. Datum davor
+function rdInfoZeit(t){ if(!t) return ""; var d = new Date(t), n = new Date(), y = new Date(n); y.setDate(n.getDate() - 1);
+  var tag = d.toDateString()===n.toDateString() ? "" : d.toDateString()===y.toDateString() ? "gestern" : d.toLocaleDateString("de-DE", {day:"2-digit", month:"2-digit", year:"2-digit"});
+  return "<time class=\"rdi-t\">"+(tag ? "<s>"+tag+"</s>" : "")+rdUhr(t)+"</time>"; }
 var RDTICK1 = "<svg viewBox=\"0 0 16 11\" aria-hidden=\"true\"><path d=\"M1.5 5.8l3.1 3.1 6.4-7.4\"/></svg>",
     RDTICK2 = "<svg viewBox=\"0 0 16 11\" aria-hidden=\"true\"><path d=\"M1 5.6l3.3 3.3 6.6-7.4\"/><path d=\"M6.6 7.7l1.2 1.2 6.6-7.4\"/></svg>";
 function rdTickHTML(m){ var s = rdState(m); if(!s) return "";
   return "<i class=\"ch-rd s"+s+"\" aria-label=\""+(s===3 ? "Gelesen" : s===2 ? "Zugestellt" : "Gesendet")+"\">"+(s===1 ? RDTICK1 : RDTICK2)+"</i>"; }
-// Nachrichteninfo: wer hat gelesen, wem zugestellt
+/* Nachrichteninfo als eigene Seite von rechts (Entwurf A „wie WhatsApp“, Ferdinand 19.12.2026, Bild Projektdateien lesezeit-wischen/):
+   oben ‹ und Titel, die Nachricht auf zartem Chat-Grund, darunter Inseln „Gelesen von“ (mit Lesezeit), „Zugestellt an“ (mit Zustellzeit),
+   „Noch nicht zugestellt“. Liegt als Ansicht "rdinfo" in der Chat-Info-Seite (#chInfo): gleiche Bewegung, Zurückwischen und ‹ wie dort. */
 function rdInfoOpen(id){
-  var m = chMsgById(id), c = CH.byId[chOpen], me = acct.user && acct.user.uid; if(!m || !c || !me) return; var at = m.at || 0;
-  var us = (c.members || []).filter(function(u){ return u!==me; }), dl = c.dl || {}, rd = rdOn() && RDO.cid===chOpen ? RDO.r : {};
+  var m = chMsgById(id); if(!m || !chOpen || chNewOn) return; var el = $("chInfo"); if(!el){ el = document.createElement("div"); el.id = "chInfo"; document.body.appendChild(el); }
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  CHI = {cid:chOpen, v:"rdinfo", mid:id, tab:"ph"}; el.hidden = false; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Nachrichteninfo"); chiRender(); el.scrollTop = 0;
+  clearTimeout(el.__t); void el.offsetWidth; el.classList.add("on");
+}
+function rdInfoHTML(id){
+  var m = chMsgById(id), c = CH.byId[chOpen], me = acct.user && acct.user.uid; if(!m || !c || !me) return ""; var at = m.at || 0;
+  var us = (c.members || []).filter(function(u){ return u!==me; }), dl = c.dl || {}, dlh = c.dlh || {}, on = rdOn() && RDO.cid===chOpen, rd = on ? RDO.r : {}, rh = on ? RDO.h : {};
   var gel = us.filter(function(u){ return (rd[u] || 0) >= at; }), zu = us.filter(function(u){ return gel.indexOf(u) < 0 && (dl[u] || 0) >= at; }), aus = us.filter(function(u){ return gel.indexOf(u) < 0 && zu.indexOf(u) < 0; });
-  var row = function(u){ return "<div class=\"ag-row\">"+chAv(u, "rdi-av")+"<span><b>"+esc(chName(u))+"</b></span></div>"; };
-  var sec = function(t, tick, l){ return l.length ? "<div class=\"ag-lbl rdi-lbl\">"+tick+t+"</div><div class=\"ag-grp\">"+l.map(row).join("")+"</div>" : ""; };
-  var pv = m.t ? "<div class=\"rdi-msg\">"+esc(m.t.length > 160 ? m.t.slice(0, 160)+"…" : m.t)+"</div>" : "";
+  // nach Zeit, Unbekannte hinten
+  var ord = function(L, zt){ return L.map(function(u, i){ return {u:u, t:zt(u), i:i}; }).sort(function(a, b){ return a.t && b.t ? (a.t - b.t || a.i - b.i) : a.t ? -1 : b.t ? 1 : a.i - b.i; }); };
+  var row = function(x){ return "<div class=\"rdi-row\">"+chAv(x.u, "rdi-av")+"<b>"+esc(chName(x.u))+"</b>"+rdInfoZeit(x.t)+"</div>"; };
+  var sec = function(t, tick, L){ return L.length ? "<div class=\"rdi-lbl\">"+tick+t+"</div><div class=\"rdi-grp\">"+L.map(row).join("")+"</div>" : ""; };
+  var txt = m.t || (m.al || m.img || m.photo ? "Foto" : m.vo ? "Sprachnachricht" : m.place ? (m.place.n || "Ort") : m.poll ? (m.poll.q || "Abstimmung") : m.doc ? (m.doc.n || "Dokument") : "Nachricht");
   var note = !rdOn() ? "Deine Lesebestätigungen sind aus. Darum siehst du auch bei anderen nicht, ob sie gelesen haben. Ändern: Konto › Privatsphäre."
     : "Wer Lesebestätigungen ausgeschaltet hat, erscheint nur unter „Zugestellt“.";
-  var cp = $("catPop"); cp.innerHTML = "<div class=\"pop-card ask-card rdi-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Nachrichteninfo\"><div class=\"pop-head\"><h4>Nachrichteninfo</h4><button type=\"button\" class=\"x\" data-act=\"catclose\" aria-label=\"Schließen\">×</button></div>"+
-    pv+"<small class=\"rdi-at\">Gesendet "+esc(new Date(at).toLocaleString("de-DE", {weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}))+"</small>"+
-    sec("Gelesen", "<i class=\"ch-rd s3\">"+RDTICK2+"</i>", gel)+sec("Zugestellt", "<i class=\"ch-rd s2\">"+RDTICK2+"</i>", zu)+sec("Noch nicht zugestellt", "<i class=\"ch-rd s1\">"+RDTICK1+"</i>", aus)+
-    "<p class=\"ag-note\">"+esc(note)+"</p></div>";
-  cp.hidden = false;
+  return "<div class=\"chi-top\"><button type=\"button\" class=\"chi-x\" data-act=\"chiback\" aria-label=\"Zurück zum Chat\">"+ic("back")+"</button><b class=\"chi-tt\">Nachrichteninfo</b><span class=\"chi-sp\"></span></div>"+
+    "<div class=\"rdi-stage\"><span class=\"rdi-day\">"+esc(new Date(at).toLocaleDateString("de-DE", {weekday:"short", day:"numeric", month:"long"}))+"</span>"+
+      "<div class=\"rdi-msg"+(m.from===me ? " me" : "")+"\">"+esc(txt.length > 160 ? txt.slice(0, 160)+"…" : txt)+"<small>"+esc(rdUhr(at))+(m.from===me ? rdTickHTML(m) : "")+"</small></div></div>"+
+    sec("Gelesen von", "<i class=\"ch-rd s3\">"+RDTICK2+"</i>", ord(gel, function(u){ return rdZeit(at, rh[u]); }))+
+    sec("Zugestellt an", "<i class=\"ch-rd s2\">"+RDTICK2+"</i>", ord(zu, function(u){ return rdZeit(at, dlh[u]); }))+
+    sec("Noch nicht zugestellt", "<i class=\"ch-rd s1\">"+RDTICK1+"</i>", ord(aus, function(){ return 0; }))+
+    "<p class=\"rdi-note\">"+esc(note)+"</p>";
 }
 /*@@ src/teile/08d-online.js @@*/
 /* ---------- Online-Status im Chat (Ferdinand 07.12.2026, gegenseitig wie die Lesebestätigungen) ----------
@@ -34745,10 +34843,10 @@ function openDayPop(forId, mv){
   var tt = dayPopMove ? "Auf welchen Tag verschieben?" : dayPopFor ? (dayOf(rootOf(dayPopFor)) ? "An welchem Tag nochmal hin?" : "Zu welchem Tag hinzufügen?") : "Tag wählen";
   var tk = todayKey(), ao = allOn(), h = "<div class=\"pop-card dp-sh\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tag wählen\">"+shHead(shBtn("catclose"), esc(tt), "", "")+"<div class=\"dp-b\">";
   if(!dayPopFor){
-    h += "<div class=\"dp-acts\"><button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"dp-rb\"><span class=\"ab\" style=\"--dc:"+allDc()+"\"></span></span><span class=\"dp-l\">Alle Tage</span></button>";
+    h += "<div class=\"dp-acts\"><button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"dp-rb\">"+ic("days")+"</span><span class=\"dp-l\">Alle Tage</span></button>";
     if(k2() && dayByKey(cur) && rcStops(cur).all.length){ var rcf = rcFut(cur); h += "<button type=\"button\" class=\"dprc"+(rcf ? " off" : "")+"\" data-act=\"recap\" data-day=\""+cur+"\""+(rcf ? " aria-disabled=\"true\"" : "")+" aria-label=\"Rückblick des Tages"+(rcf ? " – "+RCFUT : "")+"\"><span class=\"dp-rb\">"+ic("play")+"</span><span class=\"dp-l\">Rückblick</span></button>"; } // früher im ⋯ des Tages
-    // Tag im Chat schicken: Kreiskachel rechts neben Vorschau (Ferdinand 08.12.: ⋯ entfällt, „Tag teilen“ hierher)
-    if(k2() && acct.user && dayByKey(cur) && ord(cur).filter(function(x){ return !isHStop(x); }).length && !isViewerOf(S.cur)) h += "<button type=\"button\" class=\"dpsh\" data-act=\"dayshare\" data-day=\""+cur+"\" aria-label=\"Tag im Chat schicken\"><span class=\"dp-rb\">"+ic("send")+"</span><span class=\"dp-l\">Teilen</span></button>";
+    // Tag im Chat schicken: Kreiskachel rechts neben Vorschau (Ferdinand 08.12.: ⋯ entfällt, „Tag teilen“ hierher); Symbol = Teilen von Apple (Ferdinand 19.12.2026)
+    if(k2() && acct.user && dayByKey(cur) && ord(cur).filter(function(x){ return !isHStop(x); }).length && !isViewerOf(S.cur)) h += "<button type=\"button\" class=\"dpsh\" data-act=\"dayshare\" data-day=\""+cur+"\" aria-label=\"Tag im Chat schicken\"><span class=\"dp-rb\">"+ic("share")+"</span><span class=\"dp-l\">Teilen</span></button>";
     h += "</div>";
   }
   var zl0 = null, zfit = dayPopFor && !dayPopMove && zMulti() ? zielOfP(P(dayPopFor)) : null, ds = days();

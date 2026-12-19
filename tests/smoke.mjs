@@ -1598,6 +1598,8 @@ await test("Tag wählen: „Alle Tage anzeigen“ zeigt die gesamte Reise auf de
   await click("#k2h [data-act=daypop]");
   ok(await visible("#catPop .dayall"), "Knopf „Alle Tage anzeigen“ fehlt");
   ok(await rp(`$("catPop").querySelector(".dp-b button").classList.contains("dayall")`), "„Alle Tage“ steht nicht oben");
+  // Ferdinand 19.12.2026 (Wahl B): „Alle Tage“ trägt das Linien-Symbol aus vier Tageskreisen statt des Farbkreises
+  ok(await rp(`(function(){ var k = $("catPop").querySelector(".dayall .dp-rb"); return k.querySelectorAll("svg circle").length===4 && !k.querySelector(".ab") && getComputedStyle(k.querySelector("svg circle")).fill==="none"; })()`), "„Alle Tage“ zeigt nicht die vier Tageskreise als Linien-Symbol");
   await shot("alle-tage-pop");
   await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {})))); await click("#catPop .dayall"); // Pop-up erst fertig einblenden lassen
   ok(await rp(`allOn()`), "Gesamtansicht nicht aktiv");
@@ -2252,10 +2254,10 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   // senkrecht über eine Nachricht wischen: kein Antworten
   await tStart(x, b.y); for(const d of [8, 20, 40, 70]) await tMove(x + 3, b.y - d); await tEnd(); await page.waitForTimeout(400);
   ok(await rp(`!chRe && chOpen==="u1_u_me"`), "Senkrechtes Wischen markiert zum Antworten");
-  // eigene Nachricht nach links ziehen
-  b = await box("m27"); x = b.r - 15;
-  await tStart(x, b.y); for(const d of [6, 14, 30, 50, 75, 90]) await tMove(x - d, b.y + 1); await tEnd(); await page.waitForTimeout(450);
-  ok(await rp(`chRe && chRe.id==="m27" && $("chReBox").textContent.includes("Antwort an dich selbst")`), "Eigene Nachricht nach links markiert nicht zum Antworten");
+  // eigene Nachricht ebenfalls nach rechts ziehen (seit 19.12.2026 wie in der iPhone-App; nach links zeigt die Lesezeit)
+  b = await box("m27"); x = b.l + 15;
+  await tStart(x, b.y); for(const d of [6, 14, 30, 50, 75, 90]) await tMove(x + d, b.y + 1); await tEnd(); await page.waitForTimeout(450);
+  ok(await rp(`chRe && chRe.id==="m27" && $("chReBox").textContent.includes("Antwort an dich selbst")`), "Eigene Nachricht nach rechts markiert nicht zum Antworten");
   // Antwort senden: Zitat wird mitgeschickt, Leiste verschwindet
   await page.fill("#chIn", "Meine Antwort"); await page.tap("#chView [data-act=chsend]"); await page.waitForTimeout(150);
   ok(await rp(`var s = __sent[__sent.length-1]; !!s && s.t==="Meine Antwort" && s.re && s.re.id==="m27" && s.re.t==="Nachricht 27" && s.re.from==="u_me"`), "Antwort ohne Zitat gesendet: "+JSON.stringify(await rp(`__sent`)));
@@ -2269,11 +2271,40 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   await page.tap('#chMsgs .ch-msg[data-mid="m31"] .ch-rq'); await page.waitForTimeout(900);
   const j = await page.evaluate(() => { const bx = document.getElementById("chMsgs").getBoundingClientRect(), m = document.querySelector('#chMsgs .ch-msg[data-mid="m01"]'), r = m.getBoundingClientRect(); return {vis:r.top >= bx.top - 1 && r.bottom <= bx.bottom + 1, hl:m.classList.contains("rhl"), t:r.top, bt:bx.top, bb:bx.bottom, st:document.getElementById("chMsgs").scrollTop}; });
   ok(j.vis && j.hl, "Antippen des Zitats springt nicht zur Originalnachricht: "+JSON.stringify(j));
-  // eigene Nachricht nach rechts ziehen = weiterhin Zurück (Chat folgt dem Finger, Übersicht darunter)
-  b = await box("m03"); x = b.l + 10;
+  // neben einer Blase nach rechts ziehen = weiterhin Zurück (Chat folgt dem Finger, Übersicht darunter)
+  b = await box("m03"); x = b.l - 60;
   await tStart(x, b.y); for(const d of [15, 35, 70]) await tMove(x + d, b.y);
-  ok(await rp(`parseFloat(document.querySelector("#chView .ch-conv").style.translate) > 20 && !!document.querySelector("#chView .ch-under") && !chRe && !document.querySelector("#chMsgs .ch-reic")`), "Eigene Nachricht nach rechts ziehen löst nicht mehr Zurück aus");
-  await tEnd(); await page.waitForTimeout(400);
+  ok(await rp(`parseFloat(document.querySelector("#chView .ch-conv").style.translate) > 20 && !!document.querySelector("#chView .ch-under") && !chRe && !document.querySelector("#chMsgs .ch-reic")`), "Neben der Blase nach rechts ziehen löst nicht mehr Zurück aus");
+  await tEnd(); await page.waitForTimeout(500);
+  // Nach links wischen im Zweier-Chat (Ferdinand 19.12.2026): Lesemarken statt Sendezeit – gelesen = zwei blaue Haken + Lesezeit,
+  // eigene Zeilen fahren mit dem Finger nach links, Loslassen federt zurück und räumt auf; kein Antworten, kein Zurück
+  await rp(`PROF = Object.assign({}, PROF || {}, {pv:{}}); window.__lz = Date.now() - 5000; RDO = {cid:chOpen, r:{u1:Date.now()}, h:{u1:[__lz]}, un:[], ms:"u1,u_me"}; RDH[chOpen] = [__lz + 1000]; true`);
+  await page.evaluate(() => { const bx = document.getElementById("chMsgs"); bx.scrollTop = bx.scrollHeight; }); await page.waitForTimeout(200);
+  b = await box("m27"); x = b.r - 15;
+  await tStart(x, b.y); for(const d of [6, 14, 30, 50, 76, 96, 125]) await tMove(x - d, b.y + 1);
+  const lz = await page.evaluate(() => { const bx = document.getElementById("chMsgs"), m = bx.querySelector('.ch-msg[data-mid="m27"]'), k = m.querySelector(":scope > .ch-lz"), f = bx.querySelector('.ch-msg[data-mid="m28"]'), fk = f.querySelector(":scope > .ch-lz"), kr = k && k.getBoundingClientRect(), fr = fk && fk.getBoundingClientRect(), br = m.querySelector(".ch-bub").getBoundingClientRect();
+    return {on:bx.classList.contains("lz"), tick:!!k && !!k.querySelector(".ch-rd.s3"), txt:k ? k.textContent : "", r:kr ? Math.round(kr.right) : 0, l:kr ? Math.round(kr.left) : 0, bub:Math.round(br.right), w:innerWidth, op:k ? +getComputedStyle(k).opacity : 0, ftick:!!fk && !!fk.querySelector(".ch-rd"), ftxt:fk ? fk.textContent : "", fr:fr ? Math.round(fr.right) : 0, col:k ? getComputedStyle(k).color : ""}; });
+  ok(lz.on && lz.tick && lz.txt===await rp(`rdUhr(__lz)`) && lz.op > 0.95 && lz.r <= lz.w && lz.l >= lz.bub - 2, "Lesemarke an eigener Nachricht fehlt, verdeckt oder außerhalb: "+JSON.stringify(lz));
+  ok(!lz.ftick && lz.ftxt===await rp(`rdUhr(__lz + 1000)`) && lz.fr <= lz.w && lz.fr > lz.w - 90, "Fremde Nachricht zeigt nicht die eigene Lesezeit ohne Haken: "+JSON.stringify(lz));
+  ok(lz.col===await rp(`getComputedStyle(document.querySelector("#chMsgs .ch-rd.s3")).color`), "Lesezeit nicht in Blau: "+JSON.stringify(lz));
+  await shot("chat-lesezeit-wischen");
+  await tEnd(); await page.waitForTimeout(500);
+  ok(await rp(`var bx = $("chMsgs"); !bx.classList.contains("lz") && !bx.querySelector(".ch-lz") && !chRe && chOpen==="u1_u_me" && !CHI`), "Lesemarken bleiben nach dem Loslassen stehen oder Wischen löst etwas aus");
+  // Gruppe: eigene Nachricht nach links ziehen zieht die Nachrichteninfo als Seite von rechts herein; kurz gezogen fährt sie zurück
+  await rp(`CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {grp:true}); true`);
+  b = await box("m27"); x = b.r - 15;
+  await tStart(x, b.y); for(const d of [6, 14, 30, 60]) await tMove(x - d, b.y + 1);
+  ok(await rp(`var e = $("chInfo"); !!CHI && CHI.v==="rdinfo" && CHI.mid==="m27" && !e.hidden && e.getBoundingClientRect().left > innerWidth - 62 && e.getBoundingClientRect().left < innerWidth - 20 && !$("chMsgs").classList.contains("lz")`), "Nachrichteninfo folgt dem Finger nicht: "+await rp(`var e = $("chInfo"); JSON.stringify([CHI, e && e.getBoundingClientRect().left])`));
+  await tEnd(); await page.waitForTimeout(700);
+  ok(await rp(`!CHI && $("chInfo").hidden`), "Kurz gezogene Nachrichteninfo fährt nicht zurück");
+  b = await box("m27"); x = b.r - 15;
+  await tStart(x, b.y); for(const d of [6, 14, 60, 120, 180, 230]) await tMove(x - d, b.y + 1); await tEnd(); await page.waitForTimeout(700);
+  ok(await rp(`var e = $("chInfo"); !!CHI && CHI.v==="rdinfo" && e.classList.contains("on") && Math.round(e.getBoundingClientRect().left)===0 && !e.style.transform && e.textContent.indexOf("Nachrichteninfo") > -1`), "Nachrichteninfo bleibt nach dem Wischen nicht stehen");
+  // fremde Nachricht in der Gruppe nach links: nichts
+  await rp(`chiClose(true); true`);
+  b = await box("m28"); x = b.r - 15;
+  await tStart(x, b.y); for(const d of [6, 14, 30, 60]) await tMove(x - d, b.y + 1); await tEnd(); await page.waitForTimeout(300);
+  ok(await rp(`!CHI && !$("chMsgs").classList.contains("lz") && !chRe`), "Fremde Nachricht in der Gruppe nach links löst etwas aus");
   await cdp.detach(); await rp(`closeChPage(); CH.byId = {}; CH.list = []; CHMC = {}; true`);
 });
 
@@ -11272,7 +11303,7 @@ const CHMOCK = `window.__sent = []; window.__upd = []; window.__sets = []; windo
     fbDb = {runTransaction:function(){ return new Promise(function(){}); }, batch:function(){ return {set:function(r, d){ __sets.push(d); if(d && d.from && d.at) __sent.push(d); }, update:function(r, o){ __upd.push(["b", o]); }, commit:function(){ return Promise.resolve(); }}; },
       collection:function(){ var top = {where:function(){ return top; }, orderBy:function(){ return top; }, limit:function(){ return top; }, get:function(){ return Promise.resolve({docs:[], forEach:function(){}}); }, onSnapshot:function(){ return function(){}; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }};
         top.doc = function(cid){ return {get:function(){ return Promise.resolve({exists:false}); }, set:function(d){ __sets.push(d); return Promise.resolve(); }, update:function(o){ __upd.push([cid, o]); return Promise.resolve(); },
-      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(k){ q.__lim = k; return q; }, limit:function(k){ q.__lim = k; return q; }, where:function(){ return q; }, startAfter:function(v){ q.__a = ["sa", v]; return q; }, endBefore:function(v){ q.__a = ["eb", v]; return q; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }, doc:function(id){ return {id:id || "auto"+(window.__docN = (window.__docN || 0) + 1), set:function(d){ __sets.push(d); if(n==="c") (window.__cfg = window.__cfg || []).push([id, d]); if(n==="rd") (window.__rdset = window.__rdset || []).push([cid, id, d]); return Promise.resolve(); }, update:function(o){ __upd.push([id, o]); return Promise.resolve(); }, onSnapshot:function(cb, er){ (window.__rdcb = window.__rdcb || {})[id] = {cb:cb, er:er}; return function(){}; }}; }, get:function(){ var L = ql(q); (window.__gets = window.__gets || []).push([n, q.__a ? q.__a[0] : "all", L.length]); return Promise.resolve(qs(L)); },
+      collection:function(n){ var q = {orderBy:function(){ return q; }, limitToLast:function(k){ q.__lim = k; return q; }, limit:function(k){ q.__lim = k; return q; }, where:function(){ return q; }, startAfter:function(v){ q.__a = ["sa", v]; return q; }, endBefore:function(v){ q.__a = ["eb", v]; return q; }, add:function(d){ __sets.push(d); return Promise.resolve({id:"new"}); }, doc:function(id){ return {id:id || "auto"+(window.__docN = (window.__docN || 0) + 1), set:function(d){ __sets.push(d); if(n==="c") (window.__cfg = window.__cfg || []).push([id, d]); if(n==="rd") (window.__rdset = window.__rdset || []).push([cid, id, d]); return Promise.resolve(); }, get:function(){ var g = n==="rd" && window.__rdget && window.__rdget[id]; return Promise.resolve(g ? {exists:true, data:function(){ return g; }} : {exists:false}); }, update:function(o){ __upd.push([id, o]); return Promise.resolve(); }, onSnapshot:function(cb, er){ (window.__rdcb = window.__rdcb || {})[id] = {cb:cb, er:er}; return function(){}; }}; }, get:function(){ var L = ql(q); (window.__gets = window.__gets || []).push([n, q.__a ? q.__a[0] : "all", L.length]); return Promise.resolve(qs(L)); },
         onSnapshot:function(cb){ if(n!=="msgs") return function(){}; window.__snap = function(){ cb(qs(ql(q))); }; setTimeout(__snap, 0); return function(){}; }}; return q; }}; }; return top; }};
     FR.friends = [{uid:"u1", name:"Anna"}, {uid:"u2", name:"Bert"}, {uid:"u3", name:"Clara"}]; CHPROF.u1 = {name:"Anna"}; CHPROF.u2 = {name:"Bert"}; CHPROF.u3 = {name:"Clara"};
     CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:1000, names:{u1:"Anna"}, read:{u_me:Date.now()}, last:{t:"Hallo", from:"u1", at:1000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;`;
@@ -11301,6 +11332,8 @@ await test("Chat: Tag teilen – Tagesplan als Karte schicken, Empfänger übern
   ok(/\|Teilen$/.test(acts), "Teilen nicht als letzte Kreiskachel im Pop-up Tag wählen: "+acts);
   const ctr = await rp(`(function(){ var a = document.querySelector("#catPop .dp-acts"), bs = a.querySelectorAll(":scope > button"), r = a.getBoundingClientRect(), f = bs[0].getBoundingClientRect(), l = bs[bs.length-1].getBoundingClientRect(); return Math.abs((f.left - r.left) - (r.right - l.right)); })()`);
   ok(ctr < 3, "Kreiskacheln nicht zentriert: "+ctr);
+  // Ferdinand 19.12.2026: „Teilen“ trägt das Teilen-Symbol von Apple (Pfeil aus dem Kasten), nicht den Papierflieger
+  ok(await rp(`(function(){ var s = document.querySelector("#catPop [data-act=dayshare] .dp-rb svg"); var d = s ? [].map.call(s.querySelectorAll("path"), function(x){ return x.getAttribute("d"); }).join("|") : ""; return !!d && d===(IC.share.match(/ d="[^"]+"/g)||[]).map(function(x){ return x.slice(4, -1); }).join("|") && d!==(IC.send.match(/ d="[^"]+"/g)||[]).map(function(x){ return x.slice(4, -1); }).join("|"); })()`), "Teilen im Pop-up Tag wählen zeigt nicht das Teilen-Symbol von Apple");
   await shot("tag-waehlen-teilen");
   await page.tap("#catPop [data-act=dayshare]"); await page.waitForTimeout(350);
   ok(await rp(`$("catPop").hidden && !!document.querySelector("[data-act=chdayto][data-uid=u1]")`), "Freunde-Auswahl für den Tag fehlt");
@@ -11346,10 +11379,32 @@ await test("Chat: Lesebestätigungen (Haken gesendet/zugestellt/gelesen, gegense
   // Nachrichteninfo über „Info“ im Menü
   await rp(`chActOpen(document.querySelector('#chMsgs .ch-msg[data-mid="m2"]')); true`); await page.waitForTimeout(250);
   ok(await rp(`!!document.querySelector('#chAct [data-cha=info]')`), "„Info“ fehlt im Menü");
-  await page.tap('#chAct [data-cha=info]'); await page.waitForTimeout(300);
-  ok(await rp(`var c = document.querySelector("#catPop .rdi-card"); !!c && !$("catPop").hidden && c.textContent.indexOf("Gelesen") > -1 && c.textContent.indexOf("Anna") > -1`), "Nachrichteninfo falsch");
+  await page.tap('#chAct [data-cha=info]'); await page.waitForTimeout(700);
+  // Nachrichteninfo = eigene Seite von rechts (Entwurf A, 19.12.2026) mit Lesezeit je Person; ohne bekannte Zeit nur der Name
+  ok(await rp(`var c = $("chInfo"); !!c && !c.hidden && c.classList.contains("on") && $("catPop").hidden && c.querySelector(".chi-tt").textContent==="Nachrichteninfo" && !!c.querySelector(".rdi-msg.me") && c.textContent.indexOf("Gelesen von") > -1 && c.querySelector(".rdi-row b").textContent==="Anna" && !c.querySelector(".rdi-t")`), "Nachrichteninfo falsch: "+await rp(`($("chInfo") || {}).textContent`));
+  ok(await rp(`Math.round($("chInfo").getBoundingClientRect().left)===0`), "Nachrichteninfo steht nicht als Seite im Bild");
+  // Lesezeit: Anna schreibt ihre Lesezeitpunkte (rd.h) → Uhrzeit rechts in der Zeile, Seite zeichnet sich selbst neu
+  await rp(`window.__lz = Date.now() - 30000; __rdcb.u1.cb({exists:true, data:function(){ return {r:Date.now(), h:[__lz - 3600000, __lz]}; }}); true`);
+  ok(await rp(`var t = document.querySelector("#chInfo .rdi-row .rdi-t"); !!t && t.textContent===rdUhr(__lz)`), "Lesezeit fehlt in der Nachrichteninfo: "+await rp(`($("chInfo") || {}).textContent`));
   await shot("chat-nachrichteninfo");
-  await rp(`$("catPop").hidden = true; true`);
+  // ‹ führt zurück in den Chat
+  await page.tap('#chInfo .chi-top > .chi-x'); await page.waitForTimeout(700);
+  ok(await rp(`!CHI && $("chInfo").hidden && chOpen==="u1_u_me"`), "Nachrichteninfo schließt nicht zurück in den Chat");
+  // Lesemarke (Wischen nach links im Zweier-Chat): gelesen = zwei blaue Haken + Lesezeit, zugestellt = zwei graue + Zustellzeit, sonst nichts
+  ok(await rp(`var k = rdMark(chMsgById("m2")); k.s===3 && k.t===__lz && /ch-rd s3/.test(rdMarkHTML(chMsgById("m2"))) && rdMarkHTML(chMsgById("m2")).indexOf(rdUhr(__lz)) > -1`), "Lesemarke „gelesen“ falsch: "+await rp(`JSON.stringify(rdMark(chMsgById("m2")))`));
+  await rp(`window.__zz = Date.now() - 40000; __rdcb.u1.cb({exists:true, data:function(){ return {r:0}; }}); CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {dl:{u1:Date.now()}, dlh:{u1:[__zz]}}); CH.list = [CH.byId.u1_u_me]; true`);
+  ok(await rp(`var k = rdMark(chMsgById("m2")); k.s===2 && k.t===__zz && /ch-lz z/.test(rdMarkHTML(chMsgById("m2")))`), "Lesemarke „zugestellt“ falsch: "+await rp(`JSON.stringify(rdMark(chMsgById("m2")))`));
+  await rp(`CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {dl:{}, dlh:{}}); CH.list = [CH.byId.u1_u_me]; true`);
+  ok(await rp(`rdMarkHTML(chMsgById("m2"))===""`), "Nicht zugestellt zeigt trotzdem eine Lesemarke");
+  // Listen: aufsteigend, ohne Doppelte, gekürzt; Zeit = kleinster Eintrag ab der Sendezeit
+  ok(await rp(`JSON.stringify(rdZeiten([30, 10, 10], 20, 50))==="[10,20,30]" && JSON.stringify(rdZeiten([1, 2, 3], 4, 2))==="[3,4]" && rdZeit(15, [10, 20, 30])===20 && rdZeit(31, [10, 20, 30])===0`), "Zeitlisten falsch");
+  // eigene Lesezeit wird mitgeschrieben (rd.h), sobald eine neue fremde Nachricht gelesen ist; bisherige Liste bleibt erhalten
+  await rp(`window.__rdget = {u_me:{r:5, h:[5]}}; window.__rdset = []; RDH = {}; RDH_NO = false; RDME = {}; CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {last:{from:"u1", at:Date.now()-1000, t:"Neu"}}); CH.list = [CH.byId.u1_u_me]; chMarkRead("u1_u_me"); true`); await page.waitForTimeout(150);
+  ok(await rp(`var x = __rdset[__rdset.length - 1]; !!x && x[1]==="u_me" && x[2].r > 5 && Array.isArray(x[2].h) && x[2].h.length===2 && x[2].h[0]===5 && x[2].h[1]===x[2].r`), "Lesezeit (rd.h) nicht geschrieben: "+await rp(`JSON.stringify(__rdset)`));
+  // Zustellzeit: dlh.{ich} im selben Update wie dl
+  await rp(`__upd.length = 0; DLW = {}; rdDeliver(); true`);
+  ok(await rp(`__upd.some(function(x){ return x[1]["dl.u_me"] > 0 && Array.isArray(x[1]["dlh.u_me"]) && x[1]["dlh.u_me"].length===1; })`), "Zustellzeit (dlh) nicht geschrieben: "+await rp(`JSON.stringify(__upd)`));
+  await rp(`__rdcb.u1.cb({exists:true, data:function(){ return {r:Date.now()}; }}); CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {dl:{u1:Date.now()}}); CH.list = [CH.byId.u1_u_me]; true`);
   // Person hat es aus (Server verweigert) → nur zugestellt
   await rp(`__rdcb.u1.er({code:"permission-denied"}); chMetaUpd.sig = ""; chMetaUpd(); true`);
   ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m2"] .ch-rd.s2')`), "Bei abgeschalteter Gegenseite nicht „zugestellt“");
@@ -16622,6 +16677,9 @@ await test("Reise-Menü Entwurf H + J (seit 10.12. „Ein Blatt“): Reise oben 
   ok(await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-rb .l")].every(l => l.scrollWidth <= l.clientWidth + 1)), "Beschriftung der runden Knöpfe angeschnitten");
   ok(await rp(`var a = $("tripMenu").querySelector(".tm-acts"), f = $("tripMenu").querySelector(".tm-sf"), w = $("tripMenu").querySelector(".tm-wrow"); !!(a && f && w) && (a.compareDocumentPosition(f) & 4) && (f.compareDocumentPosition(w) & 4)`), "Reihenfolge Knöpfe › Suchfeld › Wechseln stimmt nicht");
   ok(await visible("#tripMenu .tm-sf .tm-q") && await visible("#tripMenu [data-act=tripnew]"), "Suchfeld oder „Neue Reise“ fehlt (Ein Blatt)");
+  // Ferdinand 19.12.2026 (Wahl A): „Neue Reise“ ist ein heller Glasknopf, nicht mehr blau gefüllt mit weißer Schrift
+  ok(await rp(`(function(){ var b = document.querySelector("#tripMenu [data-act=tripnew]"), c = getComputedStyle(b), a = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(), t = document.createElement("i"); t.style.color = a; document.body.appendChild(t); var ac = getComputedStyle(t).color; t.remove(); return c.backgroundColor!==ac && c.color!=="rgb(255, 255, 255)" && b.offsetHeight===44 && b.offsetWidth > 250; })()`), "„Neue Reise“ ist noch blau gefüllt oder nicht 44 px hoch");
+  await shot("reise-menue-neue-reise");
   // Wechseln: Welt + offene Reisen mit Haken nur auf der Seite „Alle Reisen“; vergangene nur dort
   ok(await page.locator("#tripMenu .tm-res [data-trip=t_cal]").count()===1 && await page.locator("#tripMenu .tm-res [data-trip=t_rom]").count()===0, "Wechseln zeigt die geplante Reise nicht oder schon die vergangene");
   ok(await page.locator("#tripMenu .tm-zs [data-act=scopeset]").count()===2, "Ziele nicht als Kacheln");
