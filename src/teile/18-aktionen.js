@@ -258,10 +258,10 @@ function openDayPop(forId, mv){
   var tt = dayPopMove ? "Auf welchen Tag verschieben?" : dayPopFor ? (dayOf(rootOf(dayPopFor)) ? "An welchem Tag nochmal hin?" : "Zu welchem Tag hinzufügen?") : "Tag wählen";
   var tk = todayKey(), ao = allOn(), h = "<div class=\"pop-card dp-sh\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tag wählen\">"+shHead(shBtn("catclose"), esc(tt), "", "")+"<div class=\"dp-b\">";
   if(!dayPopFor){
-    h += "<div class=\"dp-acts\"><button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"dp-rb\"><span class=\"ab\" style=\"--dc:"+allDc()+"\"></span></span><span class=\"dp-l\">Alle Tage</span></button>";
+    h += "<div class=\"dp-acts\"><button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"dp-rb\">"+ic("days")+"</span><span class=\"dp-l\">Alle Tage</span></button>";
     if(k2() && dayByKey(cur) && rcStops(cur).all.length){ var rcf = rcFut(cur); h += "<button type=\"button\" class=\"dprc"+(rcf ? " off" : "")+"\" data-act=\"recap\" data-day=\""+cur+"\""+(rcf ? " aria-disabled=\"true\"" : "")+" aria-label=\"Rückblick des Tages"+(rcf ? " – "+RCFUT : "")+"\"><span class=\"dp-rb\">"+ic("play")+"</span><span class=\"dp-l\">Rückblick</span></button>"; } // früher im ⋯ des Tages
-    // Tag im Chat schicken: Kreiskachel rechts neben Vorschau (Ferdinand 08.12.: ⋯ entfällt, „Tag teilen“ hierher)
-    if(k2() && acct.user && dayByKey(cur) && ord(cur).filter(function(x){ return !isHStop(x); }).length && !isViewerOf(S.cur)) h += "<button type=\"button\" class=\"dpsh\" data-act=\"dayshare\" data-day=\""+cur+"\" aria-label=\"Tag im Chat schicken\"><span class=\"dp-rb\">"+ic("send")+"</span><span class=\"dp-l\">Teilen</span></button>";
+    // Tag im Chat schicken: Kreiskachel rechts neben Vorschau (Ferdinand 08.12.: ⋯ entfällt, „Tag teilen“ hierher); Symbol = Teilen von Apple (Ferdinand 19.12.2026)
+    if(k2() && acct.user && dayByKey(cur) && ord(cur).filter(function(x){ return !isHStop(x); }).length && !isViewerOf(S.cur)) h += "<button type=\"button\" class=\"dpsh\" data-act=\"dayshare\" data-day=\""+cur+"\" aria-label=\"Tag im Chat schicken\"><span class=\"dp-rb\">"+ic("share")+"</span><span class=\"dp-l\">Teilen</span></button>";
     h += "</div>";
   }
   var zl0 = null, zfit = dayPopFor && !dayPopMove && zMulti() ? zielOfP(P(dayPopFor)) : null, ds = days();

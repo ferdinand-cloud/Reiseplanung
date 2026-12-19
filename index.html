@@ -8999,7 +8999,8 @@ body.k2e #tripMenu.tm-scr .tm-sf{background:#f2f2f5;box-shadow:0 .5px 0 var(--li
 #tripMenu .tm-z .tm-rn b{font:600 14.5px/1.2 var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tripMenu .tm-z .tm-rn small{font:400 12px/1.2 var(--f-body);color:var(--muted)}
 /* Neue Reise: Hauptaktion unten volle Breite */
-#tripMenu button.tm-new{width:100%;height:48px;margin:16px 0 4px;padding:0;border:0;border-radius:24px;background:var(--accent);color:var(--onac,#fff);font:600 16px/1 var(--f-body);display:flex;align-items:center;justify-content:center;gap:6px;flex:none}
+/* „Neue Reise“ als heller Glasknopf statt blau gefüllt (Ferdinand 19.12.2026, Wahl A: war zu präsent) */
+#tripMenu button.tm-new{width:100%;height:44px;margin:16px 0 4px;padding:0;border:0;border-radius:22px;background:var(--pg-btn,var(--chip));box-shadow:0 1px 4px rgba(0,0,0,.05),inset 0 0 0 .5px var(--hair,var(--line));color:var(--ink);font:500 16px/1 var(--f-body);display:flex;align-items:center;justify-content:center;gap:6px;flex:none}
 #tripMenu button.tm-new svg{width:18px;height:18px}
 .kv-wsel .kv-glob{display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
 /* ===== REGEL BEWEGUNG.md Block 2 (10.12.2026): EIN Weg für alle Bereiche von unten auf eigener Fläche – kein eigenes Tempo, keine eigene Kopie je Bereich.
@@ -9981,6 +9982,7 @@ var IC = {
   copy:"<rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"2\"/><path d=\"M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/>", // Kopieren
   sticker:"<path d=\"M16.5 10.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v8A2.5 2.5 0 0 0 6 16.5h4.5z\"/><path d=\"M16.5 10.5h-3.5a2.5 2.5 0 0 0-2.5 2.5v3.5\"/><path d=\"M7.5 8.5h.01M12 8.5h.01\"/>", // Sticker
   more:"<circle cx=\"5\" cy=\"10\" r=\"1.3\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"10\" r=\"1.3\" fill=\"currentColor\"/><circle cx=\"15\" cy=\"10\" r=\"1.3\" fill=\"currentColor\"/>", // Mehr
+  days:"<circle cx=\"6.2\" cy=\"6.2\" r=\"3\"/><circle cx=\"13.8\" cy=\"6.2\" r=\"3\"/><circle cx=\"6.2\" cy=\"13.8\" r=\"3\"/><circle cx=\"13.8\" cy=\"13.8\" r=\"3\"/>", // Alle Tage (vier Tageskreise, Ferdinand 19.12.2026)
   group:"<rect x=\"3\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"11\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"3\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"11\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.5\"/>", // Gruppe
   share:"<path d=\"M10 12.5V3M6.5 6.5L10 3l3.5 3.5\"/><path d=\"M5 9.5H4.5v7h11v-7H15\"/>", // Als Link teilen
   download:"<path d=\"M10 3.5v9M6.5 9l3.5 3.5L13.5 9M4 15.5h12\"/>", // In Fotos sichern
@@ -34841,10 +34843,10 @@ function openDayPop(forId, mv){
   var tt = dayPopMove ? "Auf welchen Tag verschieben?" : dayPopFor ? (dayOf(rootOf(dayPopFor)) ? "An welchem Tag nochmal hin?" : "Zu welchem Tag hinzufügen?") : "Tag wählen";
   var tk = todayKey(), ao = allOn(), h = "<div class=\"pop-card dp-sh\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tag wählen\">"+shHead(shBtn("catclose"), esc(tt), "", "")+"<div class=\"dp-b\">";
   if(!dayPopFor){
-    h += "<div class=\"dp-acts\"><button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"dp-rb\"><span class=\"ab\" style=\"--dc:"+allDc()+"\"></span></span><span class=\"dp-l\">Alle Tage</span></button>";
+    h += "<div class=\"dp-acts\"><button type=\"button\" class=\"dayall\" data-act=\"dayall\" aria-pressed=\""+ao+"\"><span class=\"dp-rb\">"+ic("days")+"</span><span class=\"dp-l\">Alle Tage</span></button>";
     if(k2() && dayByKey(cur) && rcStops(cur).all.length){ var rcf = rcFut(cur); h += "<button type=\"button\" class=\"dprc"+(rcf ? " off" : "")+"\" data-act=\"recap\" data-day=\""+cur+"\""+(rcf ? " aria-disabled=\"true\"" : "")+" aria-label=\"Rückblick des Tages"+(rcf ? " – "+RCFUT : "")+"\"><span class=\"dp-rb\">"+ic("play")+"</span><span class=\"dp-l\">Rückblick</span></button>"; } // früher im ⋯ des Tages
-    // Tag im Chat schicken: Kreiskachel rechts neben Vorschau (Ferdinand 08.12.: ⋯ entfällt, „Tag teilen“ hierher)
-    if(k2() && acct.user && dayByKey(cur) && ord(cur).filter(function(x){ return !isHStop(x); }).length && !isViewerOf(S.cur)) h += "<button type=\"button\" class=\"dpsh\" data-act=\"dayshare\" data-day=\""+cur+"\" aria-label=\"Tag im Chat schicken\"><span class=\"dp-rb\">"+ic("send")+"</span><span class=\"dp-l\">Teilen</span></button>";
+    // Tag im Chat schicken: Kreiskachel rechts neben Vorschau (Ferdinand 08.12.: ⋯ entfällt, „Tag teilen“ hierher); Symbol = Teilen von Apple (Ferdinand 19.12.2026)
+    if(k2() && acct.user && dayByKey(cur) && ord(cur).filter(function(x){ return !isHStop(x); }).length && !isViewerOf(S.cur)) h += "<button type=\"button\" class=\"dpsh\" data-act=\"dayshare\" data-day=\""+cur+"\" aria-label=\"Tag im Chat schicken\"><span class=\"dp-rb\">"+ic("share")+"</span><span class=\"dp-l\">Teilen</span></button>";
     h += "</div>";
   }
   var zl0 = null, zfit = dayPopFor && !dayPopMove && zMulti() ? zielOfP(P(dayPopFor)) : null, ds = days();

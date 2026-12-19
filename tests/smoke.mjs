@@ -1598,6 +1598,8 @@ await test("Tag wählen: „Alle Tage anzeigen“ zeigt die gesamte Reise auf de
   await click("#k2h [data-act=daypop]");
   ok(await visible("#catPop .dayall"), "Knopf „Alle Tage anzeigen“ fehlt");
   ok(await rp(`$("catPop").querySelector(".dp-b button").classList.contains("dayall")`), "„Alle Tage“ steht nicht oben");
+  // Ferdinand 19.12.2026 (Wahl B): „Alle Tage“ trägt das Linien-Symbol aus vier Tageskreisen statt des Farbkreises
+  ok(await rp(`(function(){ var k = $("catPop").querySelector(".dayall .dp-rb"); return k.querySelectorAll("svg circle").length===4 && !k.querySelector(".ab") && getComputedStyle(k.querySelector("svg circle")).fill==="none"; })()`), "„Alle Tage“ zeigt nicht die vier Tageskreise als Linien-Symbol");
   await shot("alle-tage-pop");
   await page.evaluate(() => Promise.all(document.getAnimations().filter(a => !(a.effect && a.effect.getTiming().iterations===Infinity)).map(a => a.finished.catch(() => {})))); await click("#catPop .dayall"); // Pop-up erst fertig einblenden lassen
   ok(await rp(`allOn()`), "Gesamtansicht nicht aktiv");
@@ -11330,6 +11332,8 @@ await test("Chat: Tag teilen – Tagesplan als Karte schicken, Empfänger übern
   ok(/\|Teilen$/.test(acts), "Teilen nicht als letzte Kreiskachel im Pop-up Tag wählen: "+acts);
   const ctr = await rp(`(function(){ var a = document.querySelector("#catPop .dp-acts"), bs = a.querySelectorAll(":scope > button"), r = a.getBoundingClientRect(), f = bs[0].getBoundingClientRect(), l = bs[bs.length-1].getBoundingClientRect(); return Math.abs((f.left - r.left) - (r.right - l.right)); })()`);
   ok(ctr < 3, "Kreiskacheln nicht zentriert: "+ctr);
+  // Ferdinand 19.12.2026: „Teilen“ trägt das Teilen-Symbol von Apple (Pfeil aus dem Kasten), nicht den Papierflieger
+  ok(await rp(`(function(){ var s = document.querySelector("#catPop [data-act=dayshare] .dp-rb svg"); var d = s ? [].map.call(s.querySelectorAll("path"), function(x){ return x.getAttribute("d"); }).join("|") : ""; return !!d && d===(IC.share.match(/ d="[^"]+"/g)||[]).map(function(x){ return x.slice(4, -1); }).join("|") && d!==(IC.send.match(/ d="[^"]+"/g)||[]).map(function(x){ return x.slice(4, -1); }).join("|"); })()`), "Teilen im Pop-up Tag wählen zeigt nicht das Teilen-Symbol von Apple");
   await shot("tag-waehlen-teilen");
   await page.tap("#catPop [data-act=dayshare]"); await page.waitForTimeout(350);
   ok(await rp(`$("catPop").hidden && !!document.querySelector("[data-act=chdayto][data-uid=u1]")`), "Freunde-Auswahl für den Tag fehlt");
@@ -16673,6 +16677,9 @@ await test("Reise-Menü Entwurf H + J (seit 10.12. „Ein Blatt“): Reise oben 
   ok(await page.evaluate(() => [...document.querySelectorAll("#tripMenu .tm-rb .l")].every(l => l.scrollWidth <= l.clientWidth + 1)), "Beschriftung der runden Knöpfe angeschnitten");
   ok(await rp(`var a = $("tripMenu").querySelector(".tm-acts"), f = $("tripMenu").querySelector(".tm-sf"), w = $("tripMenu").querySelector(".tm-wrow"); !!(a && f && w) && (a.compareDocumentPosition(f) & 4) && (f.compareDocumentPosition(w) & 4)`), "Reihenfolge Knöpfe › Suchfeld › Wechseln stimmt nicht");
   ok(await visible("#tripMenu .tm-sf .tm-q") && await visible("#tripMenu [data-act=tripnew]"), "Suchfeld oder „Neue Reise“ fehlt (Ein Blatt)");
+  // Ferdinand 19.12.2026 (Wahl A): „Neue Reise“ ist ein heller Glasknopf, nicht mehr blau gefüllt mit weißer Schrift
+  ok(await rp(`(function(){ var b = document.querySelector("#tripMenu [data-act=tripnew]"), c = getComputedStyle(b), a = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(), t = document.createElement("i"); t.style.color = a; document.body.appendChild(t); var ac = getComputedStyle(t).color; t.remove(); return c.backgroundColor!==ac && c.color!=="rgb(255, 255, 255)" && b.offsetHeight===44 && b.offsetWidth > 250; })()`), "„Neue Reise“ ist noch blau gefüllt oder nicht 44 px hoch");
+  await shot("reise-menue-neue-reise");
   // Wechseln: Welt + offene Reisen mit Haken nur auf der Seite „Alle Reisen“; vergangene nur dort
   ok(await page.locator("#tripMenu .tm-res [data-trip=t_cal]").count()===1 && await page.locator("#tripMenu .tm-res [data-trip=t_rom]").count()===0, "Wechseln zeigt die geplante Reise nicht oder schon die vergangene");
   ok(await page.locator("#tripMenu .tm-zs [data-act=scopeset]").count()===2, "Ziele nicht als Kacheln");
