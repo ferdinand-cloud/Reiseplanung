@@ -677,12 +677,13 @@ struct GespraechAnsicht: View {
     /// Tastendruck (aus der Eingabezeile, nicht über body): „schreibt …“ melden, Entwurf nach kurzer Pause sichern
     private func textGeaendert(_ c: Chat?) {
         if kannSchreiben(c) { g.tippen(text, ich: modell.ich) }
-        // Entwurf erst nach kurzer Tipp-Pause sichern (vorher: UserDefaults + Liste neu bei jedem Buchstaben)
+        // Entwurf erst nach kurzer Tipp-Pause sichern (vorher: UserDefaults + Liste neu bei jedem Buchstaben), und nur auf dem
+        // Gerät: die Übersicht hinter dem Chat bekommt ihn erst beim Verlassen (sonst baute sie sich mitten im Tippen neu auf)
         entwurfAufgabe?.cancel()
         let t = text, re = antwort?.id ?? entwurfAntwort
         entwurfAufgabe = Task {
             try? await Task.sleep(for: .milliseconds(600))
-            if !Task.isCancelled { modell.entwurf(cid, text: t, antwort: re) }
+            if !Task.isCancelled { modell.entwurfSichern(cid, text: t, antwort: re) }
         }
     }
 

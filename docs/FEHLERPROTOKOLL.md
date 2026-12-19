@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 19.12.2026 · iPhone-App: Erstes Tippen im Chat hängt stark
+
+**Meldung:** Ferdinand 19.12. 22:50: „Wenn ich das erste Mal in einem Chat unten auf die Texteingabe klicke und dann ein Wort eingeben möchte, dann hängt es ganz doll, bis das Wort auch geschrieben wird … die Tastatur ist zwar ausgefahren, aber ich kann da nicht so richtig schreiben.“
+**Ursache (eingegrenzt, am Gerät noch zu bestätigen):** Seit iOS 17 läuft die Tastatur in einem eigenen Prozess; jeder Tastendruck kommt über eine Verbindung bei der App an und wird auf dem Hauptthread eingefügt. Ist der Hauptthread beschäftigt, steht die Tastatur schon da, aber die Buchstaben kommen verspätet (WWDC23 „What's new with text and text interaction“, Abschnitt Tastatur außerhalb des Prozesses). Beim **ersten** Fokus nach dem Start lädt iOS in der App die Textbausteine nach (viele Bibliotheken). (1) Unter dem Xcode-Debugger ist das Laden von Bibliotheken seit Xcode 26/iOS 26 stark verlangsamt (Apple-Forum 800067: dlopen 0,10–0,15 s statt 0,02 s, Apple-Mitarbeiter bestätigt, teils behoben in Xcode 26.2; Forum 806173; Forum 808229: erster Tipp in ein TextField friert ein, mit Firebase am häufigsten, ohne Antwort von Apple). Ferdinands Testgerät startet die App aus Xcode im Debug-Bau (ohne Optimierung, mit Debugger). (2) App-Last beim Tippen: 600 ms nach jeder Tipp-Pause setzte `entwurf` den beobachteten Wert `ChatModell.entwuerfe`; jede Zeile der Chat-Übersicht liest ihn („Entwurf: …“), die Übersicht liegt im Navigationsstapel hinter dem Chat und baute sich mitten im Tippen ganz neu auf (beim ersten Entwurf eines Chats kommt zusätzlich die neue Zeile „Entwurf:“).
+**Lösung:** (2) Während des Tippens sichert `entwurfSichern` den Entwurf nur auf dem Gerät (UserDefaults `rp-chdr`), ohne `entwuerfe` zu ändern; die Übersicht bekommt ihn beim Verlassen des Chats (`entwurf` in `onDisappear`), nach einem Neustart aus dem Speicher. (1) Prüfung offen: Entscheidungskarte an Ferdinand (App vom Home-Bildschirm starten statt aus Xcode); bei „nur aus Xcode“ Vorschlag Schema ohne Debugger/optimiert.
+**Commit/Version:** Zweig `iphone/chat-tippen`, siehe Git.
+**Test:** `ChatEntwurfTests` (YovamoTests): Tippen sichert auf dem Gerät, `entwuerfe` bleibt unverändert bis zum Verlassen.
+
 ## 19.12.2026 · iPhone-App: Chat friert nach „Für mich löschen“ oder Stern ein
 
 **Meldung:** Mac-Prüfer 19.12. ~21:45 (Oberflächentest `testLoeschenMitAuswahl`, jedes Mal): Nach „Für mich löschen“ reagiert die App nicht mehr; ein Stern an einer Nachricht löst es ebenfalls aus.
