@@ -9648,6 +9648,7 @@ img.st-x{opacity:0}
    Fotos randlos mit Zeit im Bild, Ladekreis auf noch nicht gesendeten Fotos */
 .ch-bt{float:right;position:relative;top:.42em;margin:0 -3px 0 10px;font-size:11px;line-height:1.35;opacity:.68;white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none}
 .ch-bt svg{width:11px;height:11px;vertical-align:-1px}
+.ch-btpin{font-style:normal;margin-right:3px}.ch-btpin svg{width:10px;height:10px;vertical-align:-1px}
 .ch-box{display:flex;flex-direction:column;padding:4px;min-width:140px}
 .ch-box.ch-bal{width:248px;max-width:100%}
 .ch-box>.ch-al{width:100%;border-radius:14px}
