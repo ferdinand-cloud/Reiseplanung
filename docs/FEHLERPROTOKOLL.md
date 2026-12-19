@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 19.12.2026 · Klicktests rot: „Abgleich: neue Reise mit privaten Teilen wird angelegt“ (CI, dreimal in Folge)
+
+**Meldung:** MacBook-Prüfthread 19.12.: Action „Klicktests“ seit 01:14 UTC dreimal rot, jedes Mal dieser Test: „1. Durchgang soll nur die Reise anlegen“, `log` enthält schon `t/t_abgl,t/t_abgl,t/t_abgl/priv`, `pend` false. Außerhalb von apple/, docs/, aufgaben/ war seit dem letzten grünen Lauf nichts an App oder Tests geändert.
+**Ursache (nachgestellt):** Kein App-Fehler – der Test war zeitabhängig. Er wartet mit `wait()` (Abfrage alle 20 ms) auf `pushing===false`, um den Stand nach dem 1. Durchgang zu lesen. Startet in diesen 20 ms ein fremder Abgleich (übrig gebliebener `acctPushSoon`-Zeitgeber `pushT`, Wiederholung `setTimeout(acctPush, 15000)` eines früheren Tests, `acctFlushTrip`), läuft der 2. Durchgang schon, bevor der Test hinsieht; `wait()` endet erst danach. Beleg: lokal mit einem eingeschleusten `setTimeout(acctPush, 0)` nach dem 1. Durchgang genau dieselbe Meldung (`log` mit 3 Einträgen, `pend` false); im CI dauerte der Test 21 s (≥ 15-s-Wiederholung). Dass es ab 19.12. jedes Mal traf, liegt an der Reihenfolge/Last auf dem CI-Teil, nicht an einer Code-Änderung.
+**Lösung:** Test zeichnet den Stand des 1. Durchgangs beim Start des 2. Durchgangs auf (Zähler im Ersatz-`runTransaction`), löscht vorher `pushT` und stößt den 2. Durchgang nur selbst an, wenn noch kein fremder lief. App unverändert.
+**Commit/Version:** siehe Git (nur `tests/smoke.mjs`, keine neue VERSION).
+**Test:** derselbe Klicktest, lokal grün auch mit eingeschleustem Fremd-Abgleich.
+
 ## 18.12.2026 · iPhone-App: Karte hakt mit eingeschalteter Ebene „Cafés, Lokale & Sehenswertes“ (Ferdinand)
 
 **Meldung:** Ferdinand 18.12. 16:10 (Sprachchat): Ist im Kartenfilter „Cafés, Lokale & Sehenswertes“ an, ist die Karte sehr hakelig und hängt; ohne die Ebene ist alles flüssig.
