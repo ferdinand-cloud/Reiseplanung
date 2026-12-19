@@ -1,2 +1,2 @@
 
-Entscheiden: welcher Blauton mit Tiefe, Runde 2 ohne weißen Rand (D Sanfte Kuppel Smoke Blue · E Apple-Glas Bijou Blue · F Helles Glas Powder Blue) · Vorschläge in Projektdateien akzent-blau/
+Entscheiden: Stil Apple-Glas gewählt, welcher Farbton (1 Blue Heaven · 2 Smoke Blue · 3 Dark Denim · 4 Powder Blue · oder Bijou Blue aus Runde 2) · Vorschläge in Projektdateien akzent-blau/
