@@ -282,10 +282,9 @@ private struct StoryPerson: View {
                     AnkuendigungStoryKarte(an: an, besitzer: e.von, ich: ich) { z in bereich = z }
                     Spacer()
                 }
-                // Reihenfolge wie stShow: Text, darunter der Ort als Kapsel
+                // Ort als Kapsel, darunter die Unterschrift (Ferdinand 19.12.2026, Entwurf story-neu/runde3; Story-neu-Thread)
                 if let a = aktuellesBild, a.an == nil, a.text != nil || a.ort != nil {
                     VStack(alignment: .leading, spacing: 8) {
-                        if let t = a.text { Text(t).font(.system(size: 15)) }
                         if let o = a.ort {
                             // wie stPlace: Story schließen, Karte fliegt hin und zeigt die Ortskarte (Haupt: ortAufKarte)
                             Button {
@@ -309,6 +308,7 @@ private struct StoryPerson: View {
                             .allowsHitTesting(a.ortLage != nil && ortAufKarte != nil)
                             .accessibilityHint(a.ortLage != nil ? "Auf der Karte zeigen" : "")
                         }
+                        if let t = a.text { Text(t).font(.system(size: 15)) }
                     }
                     .padding(.bottom, echteStory == nil ? 30 : 8)
                 }

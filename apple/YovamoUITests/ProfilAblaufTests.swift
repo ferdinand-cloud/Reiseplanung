@@ -130,14 +130,14 @@ final class ProfilAblaufTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Privatsphäre"].exists, "Zurück springt weiter (doppeltes Zurück)")
     }
 
-    /// Neue Story (Ferdinand 16.12.): Tastatur des Textfelds lässt sich mit „Fertig“ schließen; Tipp aufs Bild zeigt die Story groß,
-    /// „Aa“ schreibt Text direkt aufs Bild, × führt zurück und der Text steht im Feld.
-    @MainActor func testNeueStoryTextUndVollbild() {
+    /// Neue Story (Entwurf story-neu/runde3, Ferdinand 19.12.2026): Unterschrift unter dem Ort, Tastatur schließt mit „Fertig“;
+    /// Vollbild-Knopf öffnet die Bearbeitung, „Text“ legt ein Textfeld aufs Bild, „Fertig“ rechnet das Bild und führt zurück.
+    @MainActor func testNeueStoryUnterschriftUndVollbild() {
         app = XCUIApplication()
         app.launchArguments = ["-vorschau", "teilen-story-neu"]
         app.launch()
-        let feld = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Text auf der Story' AND (elementType == %d OR elementType == %d)", XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)).firstMatch
-        XCTAssertTrue(feld.waitForExistence(timeout: 10), "Neue Story: Textfeld fehlt")
+        let feld = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Unterschrift' AND (elementType == %d OR elementType == %d)", XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)).firstMatch
+        XCTAssertTrue(feld.waitForExistence(timeout: 10), "Neue Story: Feld „Unterschrift“ fehlt")
         feld.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "Tastatur kommt nicht")
         feld.typeText(" am Fluss")
@@ -147,24 +147,43 @@ final class ProfilAblaufTests: XCTestCase {
         let zu = NSPredicate(format: "exists == false")
         expectation(for: zu, evaluatedWith: app.keyboards.firstMatch)
         waitForExpectations(timeout: 4)
-        let gross = app.descendants(matching: .any)["Story groß ansehen"].firstMatch
-        XCTAssertTrue(gross.waitForExistence(timeout: 4), "Vorschau lässt sich nicht antippen")
-        gross.tap()
-        let aa = app.buttons["Text schreiben"].firstMatch
-        XCTAssertTrue(aa.waitForExistence(timeout: 4), "Story groß: „Aa“ fehlt")
-        bild("story-gross")
-        aa.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "Aa: Tastatur kommt nicht")
-        app.typeText("!")
-        bild("story-gross-schreiben")
-        app.buttons["Fertig"].firstMatch.tap()
-        let x = app.buttons["Schließen"].firstMatch.exists ? app.buttons["Schließen"].firstMatch : app.buttons["Close"].firstMatch
-        XCTAssertTrue(x.waitForExistence(timeout: 4), "Story groß: × fehlt")
-        x.tap()
-        XCTAssertTrue(feld.waitForExistence(timeout: 4), "Zurück: Neue Story fehlt")
+        bild("story-neu-formular")
+        let voll = app.buttons["story-vollbild"].firstMatch
+        XCTAssertTrue(voll.waitForExistence(timeout: 4), "Vorschau: Vollbild-Knopf fehlt")
+        voll.tap()
+        let text = app.buttons["story-werkzeug-Text"].firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 6), "Vollbild: Werkzeug „Text“ fehlt")
+        bild("story-bearbeiten")
+        text.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4), "Text: Tastatur kommt nicht")
+        app.typeText("Wie im Märchen")
+        bild("story-bearbeiten-text")
+        let ok = app.buttons["story-bearbeiten-fertig"].firstMatch
+        ok.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["story-ebene"].firstMatch.waitForExistence(timeout: 4), "Textfeld liegt nicht auf dem Bild")
+        ok.tap()
+        XCTAssertTrue(feld.waitForExistence(timeout: 8), "Zurück: Neue Story fehlt")
         let wert = (feld.value as? String) ?? ""
-        // Cursor steht im Feld je nach Tipp-Stelle; entscheidend: Eingabe aus dem Feld und aus dem Vollbild (am Ende) sind übernommen
-        XCTAssertTrue(wert.contains("am Fluss") && wert.hasSuffix("!"), "Text aus dem Vollbild nicht übernommen: \(wert)")
+        XCTAssertTrue(wert.contains("am Fluss"), "Unterschrift nicht übernommen: \(wert)")
+    }
+
+    /// Neue Story ohne Foto: Raster mit Kamera-Kachel, Sortierung „Zuletzt ⌄“ umschaltbar, Reiter „Aus meinen Reisen“ mit Reise-Auswahl
+    @MainActor func testNeueStoryFotoauswahl() {
+        app = XCUIApplication()
+        app.launchArguments = ["-vorschau", "teilen-story-leer"]
+        app.launch()
+        XCTAssertTrue(app.buttons["story-kamera"].firstMatch.waitForExistence(timeout: 10), "Raster: Kamera-Kachel fehlt")
+        let sort = app.buttons["story-sortierung"].firstMatch
+        XCTAssertTrue(sort.waitForExistence(timeout: 4), "Raster: Sortierung fehlt")
+        bild("story-neu-raster")
+        sort.tap()
+        let eintrag = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Nach Tagen und Orten'")).firstMatch
+        XCTAssertTrue(eintrag.waitForExistence(timeout: 4), "Sortierung: Eintrag „Nach Tagen und Orten“ fehlt")
+        eintrag.tap()
+        XCTAssertTrue(app.buttons["Sortierung: Nach Tagen und Orten"].firstMatch.waitForExistence(timeout: 4), "Sortierung nicht übernommen")
+        app.buttons["Aus meinen Reisen"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["story-reise-wahl"].firstMatch.waitForExistence(timeout: 6), "Reisen: Reise-Auswahl fehlt")
+        bild("story-neu-reisen")
     }
 
     /// Entdecken › Auswahl oben öffnet den Filterbereich wie die Web-App (Suche, Reiter, Kacheln, Darstellung); × schließt

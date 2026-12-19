@@ -26,6 +26,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | TestFlight (Entitlements, Upload, 19.12.) | `Yovamo/App/Yovamo.entitlements` (nur Release: `configs › Release › CODE_SIGN_ENTITLEMENTS` in `project.yml`); `.github/workflows/testflight.yml`, `docs/TESTFLIGHT.md` | iPhone-App in TestFlight bringen | `iphone/testflight` |
 | Leiste unten: Umriss-Symbole, gewählt gefüllt in Textfarbe (19.12.) | kleine Eingriffe in `Haupt/Hauptseiten.swift` (`reiter(…, gewaehlt:)`, `.tint`), `Profil/ProfilReiterBild.swift` (`ProfilReiterSymbol(gewaehlt:)`) | Leiste unten mit Umriss-Symbolen | `iphone/leiste` |
 
+| Neue Story mit Fotoraster und Vollbild-Bearbeitung (19.12.) | `Teilen/StoryFotoRaster.swift`, `Teilen/StoryBearbeiten.swift`, Kern `StoryFotoAuswahl.swift` (+ Tests); Eingriffe in `Teilen/StoryErstellen.swift` (Ablauf Raster → Seite „Neue Story“ → Vollbild; mit iphone/teilen abgestimmt, Thread pausiert) und `Fotos/StoryAnsicht.swift` (Unterschrift unter dem Ort) | Neue Story mit Fotoraster in der iPhone-App bauen | `iphone/story-neu` |
 | Abrechnung je Reise (19.12.) | `Yovamo/Abrechnung/` (Einstieg `AbrechnungBlatt`), Kern `Abrechnung.swift` (+ `AbrechnungTests`); kleiner Eingriff `Reisen/ReiseSeite.swift` (Zeile „Abrechnung“ in der Insel „Reise“) | Kosten mit Mitreisenden abrechnen | `iphone/abrechnung` |
 
 Regeln:
