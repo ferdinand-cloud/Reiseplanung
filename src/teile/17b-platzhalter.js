@@ -232,7 +232,7 @@ function slotPill(L, name){ var dk = isDark(), t = String(name || ""), key = "sl
   if(MKIM[key]) return key;
   var cv = document.createElement("canvas").getContext("2d"), f = mkFont(600, 12.5, "--f-body"); cv.font = f;
   var tw = Math.ceil(cv.measureText(t).width), vs = L.v==null ? "" : String(L.v), vw = vs ? Math.ceil(cv.measureText(vs).width) + 15 : 0, H = 28, w = 4 + 22 + 7 + tw + (vw ? 7 + vw : 10) + 2;
-  return mkImg(key, w + 4, H + 8, function(g){ var acc = mkCol(token("--accent") || "#4F74B3"), bg = L.ld ? acc : (dk ? "#2C2C2E" : "#fff"), ink = L.ld ? "#fff" : (dk ? "#F2F2F7" : "#1C1C1E");
+  return mkImg(key, w + 4, H + 8, function(g){ var acc = mkCol(token("--accent") || "#467B95"), bg = L.ld ? acc : (dk ? "#2C2C2E" : "#fff"), ink = L.ld ? "#fff" : (dk ? "#F2F2F7" : "#1C1C1E");
     g.save(); g.shadowColor = "rgba(0,0,0,.18)"; g.shadowBlur = 6; g.shadowOffsetY = 1.5; g.fillStyle = bg; g.beginPath(); g.roundRect(2, 3, w, H, H/2); g.fill(); g.restore();
     g.fillStyle = L.ld ? "rgba(255,255,255,.24)" : (dk ? "rgba(118,118,128,.3)" : "rgba(118,118,128,.14)"); g.beginPath(); g.arc(2 + 4 + 11, 3 + H/2, 11, 0, 2*Math.PI); g.fill();
     g.font = mkFont(600, 12, "--f-body"); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = L.ld ? "#fff" : (dk ? "#C7C7CC" : "#6b6b70"); g.fillText(String(L.n), 2 + 4 + 11, 3 + H/2 + .5);

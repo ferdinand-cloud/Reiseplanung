@@ -1617,5 +1617,5 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 ## 19.12.2026 – Tagesleiste: angehobener Stopp zeigt „wird Stopp 8“, obwohl er noch Stopp 7 ist (Web und iPhone)
 - Symptom (Ferdinand, IMG_3540): Grand Central Market (Stopp 7) angehoben → Kreis und Text „8 / wird Stopp 8“, ohne Verschieben.
 - Ursache: Die künftige Nummer war „Lücke + 1“, die Lücke zählt alle Einträge davor – auch den Platzhalter „Mittagessen“, der in der Leiste keine Nummer trägt (Web `kvDropHint` nt = g + 1, iPhone `(luecke ?? 0) + 1`).
-- Lösung: Nummer wie die Zeilen zählen (Platzhalter und Unterkünfte nicht): Web `kvNoAt` (v1166), iPhone Kern `TagesleisteZiehen.nummer` (iphone/tagesleiste). Wird ein Platzhalter gezogen, zeigt die Karte keine Nummer („Umsortieren“).
+- Lösung: Nummer wie die Zeilen zählen (Platzhalter und Unterkünfte nicht): Web `kvNoAt` (v1168), iPhone Kern `TagesleisteZiehen.nummer` (iphone/tagesleiste). Wird ein Platzhalter gezogen, zeigt die Karte keine Nummer („Umsortieren“).
 - Test: „Tagesleiste: künftige Stopp-Nummer beim Anheben zählt Platzhalter nicht mit …“ (Web), Kern `nummerZaehltPlatzhalterNicht`.
