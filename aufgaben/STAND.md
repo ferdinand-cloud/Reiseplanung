@@ -1,6 +1,6 @@
 # Projektstand
 
-_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1165** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
+_Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht von Hand bearbeiten. App-Version beim Erzeugen: **v1166** · „Wo die App steht“ zuletzt geändert: **10.12.2026**_
 
 ## Wartet auf deine Entscheidung (5)
 
@@ -100,7 +100,7 @@ _Automatisch erzeugt aus den Ordnern in `aufgaben/` (tools/stand.mjs) – nicht 
 - [Lesezeit beim Wischen im Chat zeigen](zu-testen/2026-12-19-lesezeit-wischen.md) – Zweier-Chat nach links wischen zeigt zwei Haken + Uhrzeit (blau gelesen, grau zugestellt, sonst nichts); Gruppenchat eigene Nachricht nach links ziehen öffnet die Nachrichteninfo von rechts mit Lese- und Zustellzeiten; Antworten im Web jetzt bei allen Nachrichten nach rechts · v1158 (Web), iPhone über iphone/chat. Neben blauen Haken steht immer eine Uhrzeit (ältere Nachrichten: späteste mögliche Zeit). Genaue Lesezeiten erst nach Veröffentlichung der Regeln (25) und nur für neu Gelesenes.
 - [Menüs von unten wieder flüssig ziehen](zu-testen/2026-12-19-menues-ziehen-hakelig.md) – Ortskarte (Karte, mehrere Stopps, und aus dem Tagesplan) sowie Suche/Gemerkt/Plan und Reise-Menü hoch- und runterziehen, flüssig ohne Ruckeln · iPhone-App aus main nach dem Sammellauf
 - [Knopf „Neue Reise“ im Reise-Menü zurückhaltender](zu-testen/2026-12-19-neue-reise-knopf.md) – Reise-Menü: „Neue Reise“ ist ein heller, flacherer Knopf statt blau · Web v1155, iPhone nach Prüflauf (Zweig iphone/tage-menue)
-- [Neue Story mit Fotoraster in der Web-App bauen](zu-testen/2026-12-19-story-neu-web.md) – Entdecken › „Deine Story“ + → Raster (Kamera, Mediathek, Sortierung Zuletzt ⌄), Reiter „Aus meinen Reisen“ mit Tageskapseln, Foto antippen → groß mit Unterschrift unter dem Ort, Vorschau antippen → Vollbild (Text, Sticker, Ausschnitt, Licht, Zeichnen, Unscharf, Rückgängig), Fertig, Teilen · v1164
+- [Neue Story mit Fotoraster in der Web-App bauen](zu-testen/2026-12-19-story-neu-web.md) – Entdecken › „Deine Story“ + → Raster (Kamera, Mediathek, Sortierung Zuletzt ⌄), Reiter „Aus meinen Reisen“ mit Tageskapseln, Foto antippen → groß mit Unterschrift unter dem Ort, Vorschau antippen → Vollbild (Text, Sticker, Ausschnitt, Licht, Zeichnen, Unscharf, Rückgängig), Fertig, Teilen · v1166
 - [Story-Plus wie bei Instagram gestalten](zu-testen/2026-12-19-story-plus-instagram.md) – Entdecken › „Deine Story“: Plus als dunkler Kreis unten rechts am Bild; ohne eigene Story öffnet Tipp aufs Bild „Neue Story“, mit Story die Story · Web v1160, iPhone-App nach dem nächsten Sammellauf (Zweig iphone/story-plus)
 - [Symbole im Tage-Menü verbessern](zu-testen/2026-12-19-tage-menue-symbole.md) – Tage-Menü der Karte: „Teilen“ mit Apple-Teilen-Symbol, „Alle Tage“ mit vier Tageskreisen; Reise-Menü der iPhone-App: „Erlebt“ mit Listen-Symbol · Web v1154, iPhone nach Prüflauf (Zweig iphone/tage-menue)
 - [Tagesleiste auf der iPhone-Karte reparieren](zu-testen/2026-12-19-tagesleiste-iphone-karte.md) – iPhone-App › Karte › Tageslinie antippen: Leiste scrollen (nichts wird blau), Stopp 0,3 s halten und ziehen (Karte schwebt über dem Finger, andere rücken beiseite), herausziehen = Entfernen-Menü, nach links wischen = rot „Entfernen“ · iphone/tagesleiste
