@@ -117,17 +117,17 @@ struct ChatFotoVollbild: View {
                 .presentationDragIndicator(.visible)
             }
         }
-        .confirmationDialog("Für dich löschen?", isPresented: $loeschFrage, titleVisibility: .visible) {
-            Button("Löschen", role: .destructive) {
-                guard let e else { return }
-                modell.nachrichtVerbergen(cid, e.nachricht.id)
-                schliessen()
-            }
-            Button("Abbrechen", role: .cancel) {}
-        } message: {
+        // gleiche Rückfrage wie im Chat (19.12.2026, ChatAuswahl.swift): Bereich von unten, Für alle (eigene) · Für mich
+        .sheet(isPresented: $loeschFrage) {
             if let e {
-                Text((e.nachricht.album.count > 1 ? "Die ganze Nachricht mit \(e.nachricht.album.count) Fotos verschwindet nur bei dir. " : "Das Foto verschwindet nur bei dir. ")
-                     + (e.nachricht.von == modell.ich ? "Dein Chatpartner sieht es weiterhin." : "Für die andere Person bleibt es sichtbar."))
+                let m = e.nachricht
+                ChatLoeschenBlatt(anzahl: 1, fuerAlle: ChatLoeschen.fuerAlleMoeglich([m], ich: modell.ich)) { alle in
+                    loeschFrage = false
+                    if alle { g.fuerAlleLoeschen([m], chat: modell.chat(cid), ich: modell.ich) }
+                    else { modell.nachrichtVerbergen(cid, m.id) }
+                    // erst den Bereich zugehen lassen, dann die Fotoansicht (zwei Schließen gleichzeitig verschluckt iOS)
+                    Task { @MainActor in try? await Task.sleep(for: .milliseconds(350)); schliessen() }
+                }
             }
         }
     }
