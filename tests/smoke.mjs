@@ -2410,14 +2410,19 @@ await test("Chat: Nachricht gedrückt halten – Reaktionen, Antworten, Fixieren
   // Fixieren: Leiste oben, Antippen springt hin; erneut = lösen
   await hold("m25"); await cha("pin"); await page.waitForTimeout(250);
   ok(await rp(`var u = __upd[__upd.length-1]; u[0]==="u1_u_me" && u[1].pin && u[1].pin.id==="m25" && !$("chPinBox").hidden && $("chPinBox").textContent.includes("Nachricht 25")`), "Fixieren zeigt keine Leiste");
+  // fixierte Nachricht im Verlauf mit Stecknadel markiert, nur sie (Ferdinand 19.12.2026)
+  ok(await rp(`!!document.querySelector('#chMsgs .ch-msg[data-mid="m25"] .ch-btpin') && document.querySelectorAll('#chMsgs .ch-btpin').length===1`), "Fixierte Nachricht ist im Verlauf nicht mit Stecknadel markiert");
   await page.waitForTimeout(1500); await shot("chat-fixiert");
   await page.evaluate(() => { const b = document.getElementById("chMsgs"); b.scrollTop = b.scrollHeight; });
   // Vollbild-Chat: der Hinweis „Fixiert“ liegt kurz über der Leiste – erst abwarten
   await page.waitForFunction(() => { const b = document.getElementById("chPinBox").getBoundingClientRect(), e = document.elementFromPoint(b.left+b.width/2, b.top+b.height/2); return e && e.closest("#chPinBox"); }, null, {timeout:8000}).catch(() => {});
   await tp("#chPinBox"); await page.waitForTimeout(800);
   ok(await rp(`document.querySelector('#chMsgs .ch-msg[data-mid="m25"]').classList.contains("rhl")`), "Fixierte Leiste springt nicht zur Nachricht");
+  // Schwung anhalten (iOS) und dann hingleiten: die Nachricht steht danach im sichtbaren Verlauf, overflow ist wieder frei
+  ok(await rp(`var b = $("chMsgs"), r = b.getBoundingClientRect(), e = b.querySelector('.ch-msg[data-mid="m25"]').getBoundingClientRect(); e.top >= r.top && e.bottom <= r.bottom && b.style.overflowY===""`), "Fixierte Leiste bringt die Nachricht nicht ins Bild");
   await hold("m25"); ok((await page.locator("#chAct .cha-menu").innerText()).includes("Fixierung lösen"), "Fixierte Nachricht bietet kein Lösen"); await cha("pin"); await page.waitForTimeout(250);
   ok(await rp(`$("chPinBox").hidden && __upd[__upd.length-1][1].pin===null`), "Fixierung lösen geht nicht");
+  ok(await rp(`!document.querySelector('#chMsgs .ch-btpin')`), "Stecknadel bleibt nach dem Lösen im Verlauf");
   // Weiterleiten an Freund
   await hold("m27"); await cha("fwd"); await page.waitForTimeout(250);
   ok(await visible("#catPop .frs"), "Weiterleiten zeigt keine Freunde-Auswahl");
