@@ -66,7 +66,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 
 **Aufbau Web:** helle Glaskapsel unten über dem Home-Balken (Abstand Safe Area + 2 px). **7 Plätze** in dieser Reihenfolge (live geprüft):
 
-**iPhone:** Apple-Leiste mit 5 Reitern **nur mit Symbolen, ohne Beschriftung** (Ferdinand 16.12.2026; Name bleibt für VoiceOver, `Hauptseiten.reiter`).
+**iPhone:** Apple-Leiste mit 5 Reitern **nur mit Symbolen, ohne Beschriftung** (Ferdinand 16.12.2026; Name bleibt für VoiceOver, `Hauptseiten.reiter`). Symbole **als Umriss, der gewählte Reiter gefüllt** und in Textfarbe (hell: schwarz, dunkel: hell) statt Akzentblau (Ferdinand 19.12.2026, wie Web): `symbolVariants .none` + `.fill` nur beim gewählten Reiter, Lupe bleibt Linie; `.tint(Farbe.text)` an der Leiste, die Seiten setzen `Farbe.akzent` selbst wieder.
 
 | # | Knopf | Symbol | Aktion | Wirkung | Web | iPhone |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Web: Zustimmung beim Konto erstellen. iPhone: ✅ zusätzlich `Nutzungsbedingung
 
 | Geste / Zustand | Wirkung | Web | iPhone |
 | --- | --- | --- | --- |
-| Antippen | Glaslinse (`#tbPill`) bläht sich beim Drücken auf, gleitet unter den Finger, schrumpft beim Loslassen (0,6 s); gewählter Punkt gefülltes Symbol (Lupe nie gefüllt) | `22-leiste-unten.js` · C | ✅ Apple-TabView (Liquid Glass) |
+| Antippen | Glaslinse (`#tbPill`) bläht sich beim Drücken auf, gleitet unter den Finger, schrumpft beim Loslassen (0,6 s); gewählter Punkt gefülltes Symbol (Lupe nie gefüllt) | `22-leiste-unten.js` · C | ✅ Apple-TabView (Liquid Glass); Umriss, gewählt gefüllt in Textfarbe (19.12.) |
 | **Erneut antippen** (Punkt ist schon offen) | Startansicht + nach oben (`tbHome`): **Karte:** Ortskarte, Tagesplan-Bereich, Suche, Menüs schließen, Kartenausschnitt bleibt. **Seiten:** offene Menüs und Filterbereich schließen, Profil zurück auf ersten Reiter („Meine“) und Reiseseite zu, dann nach oben scrollen. Chats: nur wenn Übersicht offen (nicht im Gespräch). Mitteilungen: nach oben. | `22-leiste-unten.js` tbHome, `18-aktionen.js` nav* · C | ⚠️ TabView scrollt nach oben/poppt den Stapel (Apple-Standard); Karte: Ortskarte, Bereiche, Suche, Menüs schließen ✅ `KarteSeite.allesSchliessen`; Profil zurück auf Reiter „Reisen“ (= „Meine“) und nach oben ✅ `ProfilSeite` (`\.reiterNochmal`); Entdecken: Reel zurück zum ersten Vorschlag ✅ `EntdeckenSeite` |
 | Antippen, während ein Bereich von unten offen ist | erst den Bereich schließen (`WEG`-Liste), dann wechseln; fremdes Profil + Chat-Info schließen | `22` · C | ✅ (Sheets gehören zur Seite) |
 | Bereich von unten offen | Kapsel wird klein (`body.nbo`), Bereich endet als Karte darüber (Abstand Safe Area + 58 px, 8 px Rand, Ecken 26 px) | `22` nbSync · G | ➖ Apple-Sheets |
