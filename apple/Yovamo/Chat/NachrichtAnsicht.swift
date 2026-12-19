@@ -93,6 +93,10 @@ struct NachrichtZeile: View, Equatable {
                     .padding(.horizontal, 12)
                     .padding(.top, 6)
             }
+            if m.geloescht {
+                // für alle gelöscht (19.12.2026, ChatAuswahl.swift): nur der Hinweis
+                GeloeschtBlase(eigen: eigen, zeit: zeit)
+            }
             if m.weitergeleitet {
                 Label("Weitergeleitet", systemImage: "arrowshape.turn.up.right")
                     .font(.caption2)
