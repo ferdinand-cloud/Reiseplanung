@@ -124,6 +124,7 @@ var FX = (function(){
   function off(){ return RM.matches || hold > 0; }
   function kind(el){ var c = el.classList; if(!c) return "";
     if(c.contains("acpg-gh") || c.contains("swb-gh")) return "";   // Kopie für Seitenübergänge (Konto): nie selbst einblenden, sonst blitzt der Hintergrund durch
+    if(c.contains("nc-over")) return "";   // Neuer Chat: Seiten von rechts schieben sich selbst herein (08o-neuer-chat.js), nicht von unten
     if(c.contains("pop") || c.contains("acctpop") || c.contains("supop") || c.contains("cfpop")) return "ov";
     if(c.contains("tripmenu") || c.contains("addmenu") || c.contains("layers")) return "menu";
     if(PAGES[el.id]) return "page";
