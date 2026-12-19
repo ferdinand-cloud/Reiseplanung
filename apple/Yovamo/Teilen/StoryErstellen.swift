@@ -62,6 +62,8 @@ struct StoryErstellen: View {
     @State private var aufnahme: Date?
     /// Aufnahmeort des gewählten Fotos (Wetter-Sticker)
     @State private var aufnahmeLage: Lage?
+    /// Reisetag eines Fotos aus „Aus meinen Reisen“ (dort gibt es keine Aufnahmezeit)
+    @State private var reiseTag: String?
     @FocusState private var textFokus: Bool
 
     private var creator: Bool { ProfilLader.shared.profil(ich)?.creator == true }
@@ -229,13 +231,14 @@ struct StoryErstellen: View {
     /// Sticker-Angebot: angehefteter Ort, Tag der Reise am Aufnahmetag, Uhrzeit, Stopps des Tages
     private var stickerQuellen: StoryStickerQuellen {
         var q = StoryStickerQuellen(ort: ort?.name)
-        guard let d = aufnahme else { return q }
-        if Date().timeIntervalSince(d) < 3 * 3600, let l = aufnahmeLage ?? ort.map({ Lage(breite: $0.breite, laenge: $0.laenge) }) {
-            q.wetterLage = (l.breite, l.laenge)
+        if let d = aufnahme {
+            if Date().timeIntervalSince(d) < 3 * 3600, let l = aufnahmeLage ?? ort.map({ Lage(breite: $0.breite, laenge: $0.laenge) }) {
+                q.wetterLage = (l.breite, l.laenge)
+            }
+            let f = DateFormatter(); f.locale = Locale(identifier: "de_DE"); f.dateFormat = "HH:mm"
+            q.zeit = f.string(from: d)
         }
-        let k = StoryFotoAuswahl.tagSchluessel(d)
-        let f = DateFormatter(); f.locale = Locale(identifier: "de_DE"); f.dateFormat = "HH:mm"
-        q.zeit = f.string(from: d)
+        guard let k = reiseTag ?? aufnahme.map({ StoryFotoAuswahl.tagSchluessel($0) }) else { return q }
         q.tag = StoryFotoAuswahl.kurzDatum(k)
         for r in reisen {
             guard let roh = daten[r.id] else { continue }
@@ -456,6 +459,7 @@ struct StoryErstellen: View {
         entwurf = StoryEntwurf()
         aufnahme = aufgenommen
         aufnahmeLage = nil
+        reiseTag = nil
         uebernehmen(b)
     }
 
@@ -476,6 +480,9 @@ struct StoryErstellen: View {
         defer { arbeitet = false }
         guard let b = await FotoLader.shared.bild(reise: r.id, foto: f.foto) else { fehler = "Foto konnte nicht geladen werden."; return }
         setzen(b)
+        if let d = daten[r.id] {
+            reiseTag = StoryFotoAuswahl.reiseTage(Reise(id: r.id, roh: d), fotos: [f]).first?.tag?.schluessel
+        }
         reiseName = r.name
         if let d = daten[r.id], let p = Reise(id: r.id, roh: d).orte[Sichtbarkeit.wurzel(d, f.ort)], let la = p.breite, let lo = p.laenge {
             ort = StoryOrt(name: p.name.isEmpty ? "Ort" : p.name, kategorie: p.kategorie.isEmpty ? "sight" : p.kategorie,
