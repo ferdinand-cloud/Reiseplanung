@@ -99,6 +99,7 @@ Team einmalig festlegen, damit es nach `xcodegen generate` erhalten bleibt: Date
 `DEVELOPMENT_TEAM = <deine Team-ID>` anlegen (nicht eingecheckt). Team-ID: Xcode › Settings › Accounts › Team, oder in
 Xcode einmal unter *Signing & Capabilities* das Team wählen und die ID aus der Fehlermeldung/Build-Einstellung „Development Team“ ablesen.
 Dann iPhone oben auswählen, ▶︎.
+▶︎ startet die App **ohne Debugger** (seit 19.12.2026, `project.yml` › `run.debugEnabled: false`): Unter dem Xcode-26-Debugger hing das erste Tippen in ein Textfeld sekundenlang. Folge: keine Ausgaben in der Xcode-Konsole. Braucht man sie (Haltepunkte, neuer App-Check-Debug-Token „App Check debug token: …“), in Xcode *Product › Scheme › Edit Scheme › Run* „Debug executable“ einschalten (gilt bis zum nächsten `xcodegen generate`).
 Ohne bezahltes Apple-Konto läuft die App 7 Tage, danach erneut ▶︎. Kein Push, kein TestFlight.
 
 Wer welchen Ordner baut: `ZUSTAENDIGKEIT.md`.
