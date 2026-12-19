@@ -2278,14 +2278,14 @@ await test("Chat: Nachricht zur Mitte ziehen markiert sie zum Antworten, Zitat s
   await tEnd(); await page.waitForTimeout(500);
   // Nach links wischen im Zweier-Chat (Ferdinand 19.12.2026): Lesemarken statt Sendezeit – gelesen = zwei blaue Haken + Lesezeit,
   // eigene Zeilen fahren mit dem Finger nach links, Loslassen federt zurück und räumt auf; kein Antworten, kein Zurück
-  await rp(`PROF = Object.assign({}, PROF || {}, {pv:{}}); window.__lz = Date.now() - 5000; RDO = {cid:chOpen, r:{u1:Date.now()}, h:{u1:[__lz]}, un:[], ms:"u1,u_me"}; RDH[chOpen] = [__lz + 1000]; true`);
+  await rp(`PROF = Object.assign({}, PROF || {}, {pv:{}}); window.__lz = chMsgById("m27").at + 20000; window.__lf = chMsgById("m28").at + 20000; RDO = {cid:chOpen, r:{u1:Date.now()}, h:{u1:[__lz]}, un:[], ms:"u1,u_me"}; RDH[chOpen] = [__lf]; true`);   // Lesezeiten kurz nach dem Senden (die Antwort m28 kommt erst danach)
   await page.evaluate(() => { const bx = document.getElementById("chMsgs"); bx.scrollTop = bx.scrollHeight; }); await page.waitForTimeout(200);
   b = await box("m27"); x = b.r - 15;
   await tStart(x, b.y); for(const d of [6, 14, 30, 50, 76, 96, 125]) await tMove(x - d, b.y + 1);
   const lz = await page.evaluate(() => { const bx = document.getElementById("chMsgs"), m = bx.querySelector('.ch-msg[data-mid="m27"]'), k = m.querySelector(":scope > .ch-lz"), f = bx.querySelector('.ch-msg[data-mid="m28"]'), fk = f.querySelector(":scope > .ch-lz"), kr = k && k.getBoundingClientRect(), fr = fk && fk.getBoundingClientRect(), br = m.querySelector(".ch-bub").getBoundingClientRect();
     return {on:bx.classList.contains("lz"), tick:!!k && !!k.querySelector(".ch-rd.s3"), txt:k ? k.textContent : "", r:kr ? Math.round(kr.right) : 0, l:kr ? Math.round(kr.left) : 0, bub:Math.round(br.right), w:innerWidth, op:k ? +getComputedStyle(k).opacity : 0, ftick:!!fk && !!fk.querySelector(".ch-rd"), ftxt:fk ? fk.textContent : "", fr:fr ? Math.round(fr.right) : 0, col:k ? getComputedStyle(k).color : ""}; });
   ok(lz.on && lz.tick && lz.txt===await rp(`rdUhr(__lz)`) && lz.op > 0.95 && lz.r <= lz.w && lz.l >= lz.bub - 2, "Lesemarke an eigener Nachricht fehlt, verdeckt oder außerhalb: "+JSON.stringify(lz));
-  ok(!lz.ftick && lz.ftxt===await rp(`rdUhr(__lz + 1000)`) && lz.fr <= lz.w && lz.fr > lz.w - 90, "Fremde Nachricht zeigt nicht die eigene Lesezeit ohne Haken: "+JSON.stringify(lz));
+  ok(!lz.ftick && lz.ftxt===await rp(`rdUhr(__lf)`) && lz.fr <= lz.w && lz.fr > lz.w - 90, "Fremde Nachricht zeigt nicht die eigene Lesezeit ohne Haken: "+JSON.stringify(lz));
   ok(lz.col===await rp(`getComputedStyle(document.querySelector("#chMsgs .ch-rd.s3")).color`), "Lesezeit nicht in Blau: "+JSON.stringify(lz));
   await shot("chat-lesezeit-wischen");
   await tEnd(); await page.waitForTimeout(500);
@@ -11381,7 +11381,7 @@ await test("Chat: Lesebestätigungen (Haken gesendet/zugestellt/gelesen, gegense
   ok(await rp(`!!document.querySelector('#chAct [data-cha=info]')`), "„Info“ fehlt im Menü");
   await page.tap('#chAct [data-cha=info]'); await page.waitForTimeout(700);
   // Nachrichteninfo = eigene Seite von rechts (Entwurf A, 19.12.2026) mit Lesezeit je Person; ohne bekannte Zeit nur der Name
-  ok(await rp(`var c = $("chInfo"); !!c && !c.hidden && c.classList.contains("on") && $("catPop").hidden && c.querySelector(".chi-tt").textContent==="Nachrichteninfo" && !!c.querySelector(".rdi-msg.me") && c.textContent.indexOf("Gelesen von") > -1 && c.querySelector(".rdi-row b").textContent==="Anna" && !c.querySelector(".rdi-t")`), "Nachrichteninfo falsch: "+await rp(`($("chInfo") || {}).textContent`));
+  ok(await rp(`var c = $("chInfo"); !!c && !c.hidden && c.classList.contains("on") && $("catPop").hidden && c.querySelector(".chi-tt").textContent==="Nachrichteninfo" && !!c.querySelector(".rdi-msg.me") && c.textContent.indexOf("Gelesen von") > -1 && c.querySelector(".rdi-row b").textContent==="Anna" && !!c.querySelector(".rdi-row .rdi-t")`), "Nachrichteninfo falsch: "+await rp(`($("chInfo") || {}).textContent`));
   ok(await rp(`Math.round($("chInfo").getBoundingClientRect().left)===0`), "Nachrichteninfo steht nicht als Seite im Bild");
   // Hinweistext mit Rand, auch ohne Reise (dort setzte „.notrip p“ den Rand auf 0, Live-Prüfung 19.12.2026)
   ok(await rp(`document.body.classList.add("notrip"); var l = document.querySelector("#chInfo .rdi-note").getBoundingClientRect().left; document.body.classList.remove("notrip"); l >= 20`), "Hinweis der Nachrichteninfo klebt am Rand");
@@ -11394,6 +11394,11 @@ await test("Chat: Lesebestätigungen (Haken gesendet/zugestellt/gelesen, gegense
   ok(await rp(`!CHI && $("chInfo").hidden && chOpen==="u1_u_me"`), "Nachrichteninfo schließt nicht zurück in den Chat");
   // Lesemarke (Wischen nach links im Zweier-Chat): gelesen = zwei blaue Haken + Lesezeit, zugestellt = zwei graue + Zustellzeit, sonst nichts
   ok(await rp(`var k = rdMark(chMsgById("m2")); k.s===3 && k.t===__lz && /ch-rd s3/.test(rdMarkHTML(chMsgById("m2"))) && rdMarkHTML(chMsgById("m2")).indexOf(rdUhr(__lz)) > -1`), "Lesemarke „gelesen“ falsch: "+await rp(`JSON.stringify(rdMark(chMsgById("m2")))`));
+  // Ferdinand 19.12.2026: neben den Haken steht immer eine Uhrzeit. Ohne Eintrag in h (früher gelesen, alte Version beim Gegenüber) gilt die späteste
+  // mögliche Zeit: die Lesestelle r bzw. die nächste Nachricht des Gegenübers danach – nie ein viel späterer Eintrag aus h
+  ok(await rp(`var at = chMsgById("m2").at; rdLesezeit(at, "u1", [], at + 5000)===at + 5000 && rdLesezeit(at, "u1", [at + 9000], at + 20000)===at + 9000 && rdLesezeit(at, "u1", [], 0)===0`), "Lesezeit ohne Eintrag fällt nicht auf die Lesestelle zurück");
+  ok(await rp(`var at = chMsgById("m2").at, alt = chMsgs; chMsgs = alt.concat([{id:"mx", from:"u1", t:"Antwort", at:at + 3000}]); var a = rdLesezeit(at, "u1", [at + 86400000], at + 90000000), b = rdLesezeit(at, "u_me", [], 0); chMsgs = alt; a===at + 3000 && b===0`), "Lesezeit einer alten Nachricht nimmt nicht die Antwort des Gegenübers als späteste Zeit");
+  ok(await rp(`var r0 = RDO.r.u1, h0 = RDO.h.u1; RDO.h.u1 = []; var k = rdMark(chMsgById("m2")), h = rdMarkHTML(chMsgById("m2")); RDO.h.u1 = h0; k.s===3 && k.t===r0 && h.indexOf("<b>") > -1`), "Gelesen ohne gespeicherte Lesezeit zeigt nur Haken ohne Uhrzeit");
   await rp(`window.__zz = Date.now() - 40000; __rdcb.u1.cb({exists:true, data:function(){ return {r:0}; }}); CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {dl:{u1:Date.now()}, dlh:{u1:[__zz]}}); CH.list = [CH.byId.u1_u_me]; true`);
   ok(await rp(`var k = rdMark(chMsgById("m2")); k.s===2 && k.t===__zz && /ch-lz z/.test(rdMarkHTML(chMsgById("m2")))`), "Lesemarke „zugestellt“ falsch: "+await rp(`JSON.stringify(rdMark(chMsgById("m2")))`));
   await rp(`CH.byId.u1_u_me = Object.assign({}, CH.byId.u1_u_me, {dl:{}, dlh:{}}); CH.list = [CH.byId.u1_u_me]; true`);

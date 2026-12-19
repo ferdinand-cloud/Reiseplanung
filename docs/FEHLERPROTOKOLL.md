@@ -1550,3 +1550,9 @@ Geprüft im Berlin-Auszug: Bündel an der Stelle durchgehend, Knick-Zähler 0, F
 - Ursache: `ganzNachUnten` scrollte animiert (`withAnimation … scrollTo`); während der Schwung des Verlaufs noch läuft, setzt sich der Schwung durch und das Ziel geht verloren.
 - Lösung (iphone/chat): rollt der Verlauf (`rollPhase` ≠ idle), erst ohne Animation an die letzte Nachricht springen (stoppt den Schwung), danach ans Ende.
 - Test: am iPhone (XCUITest tippt erst nach Ende des Schwungs).
+
+## 19.12.2026 – Chat: beim Wischen nach links nur Haken, keine Uhrzeit
+- Symptom (Ferdinand): Neben den blauen bzw. grauen Haken fehlt die Uhrzeit.
+- Ursache: Die Lesezeit je Nachricht wird erst seit dem 19.12. gespeichert (`rd/{uid}.h`) und nur von Geräten mit neuer Version. Für alles davor Gelesene war keine Zeit da, die App zeigte dann bewusst nur die Haken; bei alten Nachrichten konnte außerdem der erste spätere Eintrag aus `h` als Lesezeit erscheinen.
+- Lösung (v1158, iPhone iphone/chat): `rdLesezeit` / `ChatLogik.lesezeit` – ohne passenden Eintrag gilt die späteste mögliche Zeit (nächste Nachricht des Gegenübers danach bzw. Lesestelle `r`), immer der früheste Zeitpunkt ab der Sendezeit. Zugestellt ohne gespeicherte Zustellzeit bleibt ohne Uhrzeit (dazu gibt es keinen Anhaltspunkt).
+- Test: „Chat: Lesebestätigungen …“ (Web), `lesemarkeImZweierChat` (Kern).
