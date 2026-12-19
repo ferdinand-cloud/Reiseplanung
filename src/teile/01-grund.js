@@ -80,6 +80,7 @@ var IC = {
   copy:"<rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"2\"/><path d=\"M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2\"/>", // Kopieren
   sticker:"<path d=\"M16.5 10.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v8A2.5 2.5 0 0 0 6 16.5h4.5z\"/><path d=\"M16.5 10.5h-3.5a2.5 2.5 0 0 0-2.5 2.5v3.5\"/><path d=\"M7.5 8.5h.01M12 8.5h.01\"/>", // Sticker
   more:"<circle cx=\"5\" cy=\"10\" r=\"1.3\" fill=\"currentColor\"/><circle cx=\"10\" cy=\"10\" r=\"1.3\" fill=\"currentColor\"/><circle cx=\"15\" cy=\"10\" r=\"1.3\" fill=\"currentColor\"/>", // Mehr
+  days:"<circle cx=\"6.2\" cy=\"6.2\" r=\"3\"/><circle cx=\"13.8\" cy=\"6.2\" r=\"3\"/><circle cx=\"6.2\" cy=\"13.8\" r=\"3\"/><circle cx=\"13.8\" cy=\"13.8\" r=\"3\"/>", // Alle Tage (vier Tageskreise, Ferdinand 19.12.2026)
   group:"<rect x=\"3\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"11\" y=\"3\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"3\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"11\" y=\"11\" width=\"6\" height=\"6\" rx=\"1.5\"/>", // Gruppe
   share:"<path d=\"M10 12.5V3M6.5 6.5L10 3l3.5 3.5\"/><path d=\"M5 9.5H4.5v7h11v-7H15\"/>", // Als Link teilen
   download:"<path d=\"M10 3.5v9M6.5 9l3.5 3.5L13.5 9M4 15.5h12\"/>", // In Fotos sichern
