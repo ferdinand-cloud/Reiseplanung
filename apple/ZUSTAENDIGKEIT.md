@@ -22,7 +22,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Kartenpunkte wie Web (Sammelkreise, Fotokreise je Ziel, Kartenflug, Intro; 18.12., Schnelllauf grün) | `Karte/KartenBilder.swift`, `Karte/KartenPunkteEbene.swift`, `Karte/KartenIntro.swift`, `Karte/SammelListe.swift`, `Kern/…/KartenBuendel.swift`; Eingriffe in `MapLibreKarte` (Punkt-Ebenen, Flug) und `KarteSeite` (Inhalt, Tipps) | iPhone-Karte an Web-App angleichen | `iphone/karte` |
 | Orte-Ebene Cafés flüssig (18.12.) | kleiner Eingriff `Karte/OrteEbene.swift` (Sortwert in Stufen), Test `YovamoTests/OrteEbeneTests` | Karte mit Cafés-Ebene flüssig machen | `iphone/karte-orte` |
 | Bereiche von unten hochziehen statt scrollen, Route-Knopf Ortskarte (18.12.) | kleine Eingriffe in `Gestaltung/Bausteine.swift` (`.bereich()` → `.resizes`, `bereichStufe`, `.scrolltErstHoch()`), `Planer/OrtBlatt.swift`, `Karte/OrtTrefferBlatt.swift` | Ortskarte nach oben ziehen statt scrollen | `iphone/bereich-hochziehen` |
-| Symbole im Tage-Menü der Karte (19.12.) | kleiner Eingriff `Karte/KartenTeile.swift` (`TagWahlMenue`: Symbole der Zeilen Teilen und Alle Tage) | Symbole im Tage-Menü verbessern | `iphone/tage-menue` |
+| Symbole im Tage-Menü der Karte (19.12.) | kleiner Eingriff `Karte/KartenTeile.swift` (`TagWahlMenue`: Symbole der Zeilen Teilen und Alle Tage), `Karte/ReiseMenue.swift` (Symbol „Erlebt“) | Symbole im Tage-Menü verbessern | `iphone/tage-menue` |
 | TestFlight (Entitlements, Upload, 19.12.) | `Yovamo/App/Yovamo.entitlements` (nur Release: `configs › Release › CODE_SIGN_ENTITLEMENTS` in `project.yml`); `.github/workflows/testflight.yml`, `docs/TESTFLIGHT.md` | iPhone-App in TestFlight bringen | `iphone/testflight` |
 
 Regeln:

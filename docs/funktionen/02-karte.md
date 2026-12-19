@@ -79,7 +79,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Cafés … ⌄ | Kategorien der Orte-Ebene (Alle/Keine) | `14` · poicat/poiall · C | ✅ ⌄ öffnet Bereich von unten „Cafés, Lokale & Sehenswertes“ (`KartenFilterBlatt`, 16.12.): Gruppen der Orte-Ebene als Kapseln, Alle · Keine, Filter direkt in der Kartenebene (`OrteEbene.filter`) ; seit 16.12. (Ferdinand) Zeilen mit Symbol und **Schalter Ein/Aus** statt Kapseln ; 18.12.: Vorrang bei Überdeckung nur in wenigen Stufen (`OrteEbene.rangStufen`), damit die Karte mit der Ebene flüssig bleibt |
 | Besucht & Fotospots / Alle Orte / Bezirke | Ebene an/aus | `20` · k2lk · C | ✅ Besucht & Fotospots, Alle Orte; Bezirke ✅ `Karte/BezirkeEbene.swift` + Kern `Bezirke.swift` (Overpass wie nbFetch, Ziel nahe Kartenmitte, Gerätespeicher 60 Tage, gestrichelte Grenzen unter den Namen; öffentliches Overpass nur Testphase) |
 | Bezirk hervorheben | Bezirke wählen, hervorheben, einzeln × | `12` · nbrem/nbclear · C | ✅ `KartenTeile.swift` KartenEbenenBlatt.bezirkHervorheben (Apple-Menü statt Auswahlfeld, Kapseln mit ×, „Alle aufheben“ ab zwei; Füllung + Rand violett, auch bei ausgeschalteten Grenzen) |
-| (iPhone) Liste „Besucht“ | – (Web: eigener Reiter Besucht in der Leiste) | – | ➖ seit 16.12. nicht mehr im Kartenmenü, sondern als runder Knopf **„Erlebt“** im Reise-Menü (Ferdinand 16.12.) |
+| (iPhone) Liste „Besucht“ | – (Web: eigener Reiter Besucht in der Leiste) | – | ➖ seit 16.12. nicht mehr im Kartenmenü, sondern als runder Knopf **„Erlebt“** im Reise-Menü (Ferdinand 16.12.); Symbol seit 19.12. die Liste (`list.bullet`, wie der Reiter „Besucht“ im Web) statt des Hakens |
 
 ## 2.5 Kartenpunkte antippen
 
