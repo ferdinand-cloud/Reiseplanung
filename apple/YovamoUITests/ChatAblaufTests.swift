@@ -555,9 +555,10 @@ final class ChatAblaufTests: XCTestCase {
         sleep(1)
         let leiste = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Fixiert'")).firstMatch
         XCTAssertTrue(leiste.waitForExistence(timeout: 3), "Leiste „Fixiert“ fehlt oben")
-        let ziel = app.staticTexts["Ludwig 28: Tipp Nummer 28 für New York"].firstMatch
-        XCTAssertTrue(ziel.waitForExistence(timeout: 3), "fixierte Nachricht fehlt im Verlauf")
-        XCTAssertEqual(ziel.value as? String, "Fixiert", "fixierte Nachricht ist im Verlauf nicht markiert")
+        // derselbe Text steht auch oben in der Leiste „Fixiert“: die Nachricht im Verlauf über den Wert „Fixiert“ treffen
+        let ziel = app.staticTexts.matching(NSPredicate(format: "label == %@ AND value == %@",
+                                                        "Ludwig 28: Tipp Nummer 28 für New York", "Fixiert")).firstMatch
+        XCTAssertTrue(ziel.waitForExistence(timeout: 3), "fixierte Nachricht fehlt im Verlauf oder ist nicht markiert (Wert „Fixiert“)")
         // schnell nach oben wischen und sofort, solange der Verlauf noch rollt, auf „Fixiert“ tippen
         app.swipeDown(velocity: .fast)
         leiste.tap()
