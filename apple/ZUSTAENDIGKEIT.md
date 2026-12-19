@@ -23,6 +23,7 @@ Pausiert (Grundumfang fertig): Standort/Startseite, Wunschliste/Rückblick, Stor
 | Orte-Ebene Cafés flüssig (18.12.) | kleiner Eingriff `Karte/OrteEbene.swift` (Sortwert in Stufen), Test `YovamoTests/OrteEbeneTests` | Karte mit Cafés-Ebene flüssig machen | `iphone/karte-orte` |
 | Bereiche von unten hochziehen statt scrollen, Route-Knopf Ortskarte (18.12.) | kleine Eingriffe in `Gestaltung/Bausteine.swift` (`.bereich()` → `.resizes`, `bereichStufe`, `.scrolltErstHoch()`), `Planer/OrtBlatt.swift`, `Karte/OrtTrefferBlatt.swift` | Ortskarte nach oben ziehen statt scrollen | `iphone/bereich-hochziehen` |
 | TestFlight (Entitlements, Upload, 19.12.) | `Yovamo/App/Yovamo.entitlements` (nur Release: `configs › Release › CODE_SIGN_ENTITLEMENTS` in `project.yml`); `.github/workflows/testflight.yml`, `docs/TESTFLIGHT.md` | iPhone-App in TestFlight bringen | `iphone/testflight` |
+| Leiste unten: Umriss-Symbole, gewählt gefüllt in Textfarbe (19.12.) | kleine Eingriffe in `Haupt/Hauptseiten.swift` (`reiter(…, gewaehlt:)`, `.tint`), `Profil/ProfilReiterBild.swift` (`ProfilReiterSymbol(gewaehlt:)`) | Leiste unten mit Umriss-Symbolen | `iphone/leiste` |
 
 Regeln:
 - Nur in den eigenen Ordnern ändern. Neue Kern-Logik als **neue Datei** in `Kern/Sources/YovamoKern/` mit eigenem Namen (z. B. `Chat….swift`) plus Tests in `Kern/Tests/`; bestehende Kern-Dateien, `project.yml` (z. B. neue Firebase-Produkte) und `Yovamo/Haupt/` nur nach Absprache mit dem Haupt-Thread.

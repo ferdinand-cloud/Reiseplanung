@@ -49,11 +49,14 @@ final class ProfilReiterBild {
 
 /// Symbol im Reiter: Profilbild, sonst das bisherige Personensymbol
 struct ProfilReiterSymbol: View {
+    /// ohne Profilbild: Umriss, gewählt gefüllt (Ferdinand 19.12.2026, wie die anderen Reiter)
+    var gewaehlt = false
     var body: some View {
         if let b = ProfilReiterBild.shared.bild {
             Image(uiImage: b)
         } else {
-            Image(systemName: "person.crop.circle")
+            Image(systemName: gewaehlt ? "person.crop.circle.fill" : "person.crop.circle")
+                .environment(\.symbolVariants, .none)
         }
     }
 }
