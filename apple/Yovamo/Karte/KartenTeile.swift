@@ -421,13 +421,41 @@ struct KompakterPlan: View {
     var etappeGewaehlt: ((Ort, Ort)?) -> Void = { _ in }
     @Environment(ReiseModell.self) private var modell: ReiseModell?
     @State private var offen: String?
-    /// Halten + Ziehen (Web: Anheben 0,3 s, Leuchtring, Finger folgt; Herausziehen = Menü an der Zeile)
+    /// Halten + Ziehen wie Web (KVLP/kvDropHint): 0,3 s halten hebt den Ort an, er schwebt als Karte über dem Finger,
+    /// die anderen Einträge gleiten an der Lücke beiseite; herausgezogen = „Loslassen zum Entfernen“ → Menü an der Zeile
     @State private var gehoben: String?
-    @State private var zug: CGSize = .zero
+    /// Finger in der Insel (für die schwebende Karte und „draußen“)
+    @State private var finger: CGPoint = .zero
+    /// Finger im Listeninhalt beim letzten Ereignis und Scrollstand dazu (Liste kann beim Ziehen am Rand mitrollen)
+    @State private var fingerInhaltY: CGFloat = 0
+    @State private var scrollBeiFinger: CGFloat = 0
+    /// Einfügestelle unter den übrigen Stopps (Web kvG.g)
+    @State private var luecke: Int?
+    @State private var draussen = false
+    /// Rahmen der Zeilen im Listeninhalt, nur ohne Ziehen gemessen (die Verschiebung beim Beiseitegleiten zählt nicht)
     @State private var rahmen: [String: CGRect] = [:]
+    @State private var inselGroesse: CGSize = .zero
+    @State private var listenRahmen: CGRect = .zero
+    @State private var scrollPos = ScrollPosition(idType: String.self)
+    @State private var scrollY: CGFloat = 0
+    @State private var scrollMax: CGFloat = 0
+    @State private var randRollen: Task<Void, Never>?
+    /// neue Reihenfolge sofort zeigen, bis das Speichern zurückkommt (sonst gleitet die Zeile erst zurück und springt dann)
+    @State private var lokaleFolge: [String]?
+    /// kurz nach dem Ziehen/Wischen keine Tipps (Web eat)
+    @State private var gestenEnde = Date.distantPast
+    /// Wischen von rechts nach links (Web swMove)
+    @State private var wischId: String?
+    @State private var wischX: CGFloat = 0
     @State private var zeilenMenueFuer: String?
     @State private var loeschen: Ort?
-    @State private var ablage: String?
+
+    static let inhaltRaum = "kplan"
+    static let inselRaum = "kinsel"
+    /// Web KVLIFT (Karte schwebt über der Fingerspitze), KVGAP (Lücke), KVHYS (Ruhezone)
+    private static let ueberFinger: CGFloat = 52
+    private static let lueckeHoehe: CGFloat = 46
+    private static let ruhe: CGFloat = 10
     /// Tage, deren Route auf der Karte ausgeblendet ist (Web rtoggle/legHid), Komma-Liste
     @AppStorage("karte.routeAus") private var routeAus = ""
     /// Wege zwischen den Orten im Plan ausgeblendet (Web legsList, rp-legs)
@@ -438,17 +466,36 @@ struct KompakterPlan: View {
     /// Umsortieren und Entfernen nur beim Planen der eigenen Reise (Web kvBase + kvCanPlan)
     private var kannAendern: Bool { !unterwegs && !beobachter && modell?.darfSchreiben == true }
 
+    /// Stopps des Tages; nach dem Ablegen gleich in der neuen Reihenfolge
+    private var stoppsAngezeigt: [Ort] {
+        let s = reise.stopps(tag.schluessel)
+        guard let f = lokaleFolge, Set(f) == Set(s.map(\.id)) else { return s }
+        return s.sorted { (f.firstIndex(of: $0.id) ?? 0) < (f.firstIndex(of: $1.id) ?? 0) }
+    }
+
     var body: some View {
-        let stopps = reise.stopps(tag.schluessel)
+        let stopps = stoppsAngezeigt
         VStack(alignment: .leading, spacing: 8) {
             kopf(stopps)
             ViewThatFits(in: .vertical) {
                 liste(stopps)
-                ScrollView { liste(stopps) }.scrollIndicators(.hidden)
+                ScrollView { liste(stopps) }
+                    .scrollIndicators(.hidden)
+                    .scrollPosition($scrollPos)
+                    .scrollDisabled(gehoben != nil)
+                    .onScrollGeometryChange(for: CGPoint.self) { g in
+                        CGPoint(x: max(0, g.contentSize.height - g.containerSize.height), y: g.contentOffset.y + g.contentInsets.top)
+                    } action: { _, n in scrollMax = n.x; scrollY = n.y }
             }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.inselRaum)) } action: { listenRahmen = $0 }
         }
         .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 10)
         .frame(width: 300, alignment: .leading)
+        .overlay(alignment: .topLeading) { schwebendeKarte(stopps) }
+        .coordinateSpace(.named(Self.inselRaum))
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { inselGroesse = $0 }
+        .onChange(of: reise.stopps(tag.schluessel).map(\.id)) { _, _ in lokaleFolge = nil }
+        .sensoryFeedback(.selection, trigger: luecke) { a, b in a != nil && b != nil }
         .confirmationDialog(loeschen.map { "„\($0.name)“ löschen?" } ?? "", isPresented: Binding(get: { loeschen != nil }, set: { if !$0 { loeschen = nil } }),
                             titleVisibility: .visible, presenting: loeschen) { o in
             Button("Löschen", role: .destructive) { aendern(.gemerkt(.loeschen(ort: o.id)), meldung: "„\(o.name)“ gelöscht") }
@@ -488,8 +535,13 @@ struct KompakterPlan: View {
     private func liste(_ stopps: [Ort]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(stopps.enumerated()), id: \.element.id) { i, o in
-                if i > 0 && !wegeAus { etappe(von: stopps[i - 1], nach: o) }
-                zeile(o, nummer: stopps[...i].filter { !$0.istPlatzhalter }.count, stopps: stopps)
+                VStack(alignment: .leading, spacing: 4) {
+                    if i > 0 && !wegeAus { etappe(von: stopps[i - 1], nach: o) }
+                    zeile(o, nummer: stopps[...i].filter { !$0.istPlatzhalter }.count, stopps: stopps)
+                }
+                // Web kvDropHint: ab der Lücke rückt alles (Stopps und Etappen davor) nach unten
+                .offset(y: rueckt(i, stopps: stopps) ? Self.lueckeHoehe : 0)
+                .animation(.smooth(duration: 0.3), value: rueckt(i, stopps: stopps))
             }
             if !unterwegs && !beobachter {
                 Button(action: ganzerPlan) {
@@ -499,7 +551,15 @@ struct KompakterPlan: View {
                 .buttonStyle(.plain)
             }
         }
-        .coordinateSpace(.named("kplan"))
+        .coordinateSpace(.named(Self.inhaltRaum))
+    }
+
+    /// Rückt dieser Eintrag beim Ziehen nach unten? (Stelle unter den übrigen Stopps ≥ Lücke)
+    private func rueckt(_ i: Int, stopps: [Ort]) -> Bool {
+        guard let g = luecke, let q = gehoben, !draussen else { return false }
+        let qi = stopps.firstIndex { $0.id == q } ?? 0
+        let stelle = stopps[i].id == q || i < qi ? i : i - 1
+        return stelle >= g
     }
 
     private func zeile(_ o: Ort, nummer: Int, stopps: [Ort]) -> some View {
@@ -514,6 +574,7 @@ struct KompakterPlan: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(o.name).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                    .accessibilityIdentifier("kplan-name")
                 // Web kvSub: Uhrzeit, bei Platzhaltern dazu die Zahl der Alternativen
                 let uhr = reise.uhrzeit(o.id)
                 if o.istPlatzhalter {
@@ -543,26 +604,44 @@ struct KompakterPlan: View {
             }
         }
         .padding(.vertical, 4).padding(.horizontal, 4)
-        .background {
-            RoundedRectangle(cornerRadius: 14)
-                .fill(hoch ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(ablage == o.id ? Farbe.akzent.opacity(0.12) : .clear))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Farbe.akzent.opacity(hoch ? 0.55 : 0), lineWidth: 2))
-                .shadow(color: Farbe.akzent.opacity(hoch ? 0.35 : 0), radius: 10)
+        .offset(x: wischId == o.id ? wischX : 0)
+        .background(alignment: .trailing) {
+            // Web kvsw: in der frei werdenden Fläche gedämpft rot „Entfernen“, nur während des Wischens
+            if wischId == o.id, wischX < 0 {
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(Farbe.loeschen.opacity(-wischX > 150 ? 1 : 0.75))
+                    .overlay(alignment: .trailing) {
+                        Text("Entfernen").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white)
+                            .fixedSize().padding(.horizontal, 12)
+                    }
+                    .clipped()
+                    .frame(width: -wischX)
+            }
         }
         .padding(.horizontal, -4)
         .contentShape(Rectangle())
-        .scaleEffect(hoch ? 1.04 : 1)
-        .offset(hoch ? zug : .zero)
-        .zIndex(hoch ? 1 : 0)
-        .animation(.spring(duration: 0.3), value: hoch)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("kplan")) } action: { rahmen[o.id] = $0 }
-        .onTapGesture { if gehoben == nil { ortTippen(o) } }
-        .gesture(halten(o, stopps: stopps), including: kannAendern ? .all : .subviews)
-        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { v in
-            // rechts → links wischen: Menü an der Zeile (Web kvSwipe)
-            guard kannAendern, gehoben == nil, v.translation.width < -60, abs(v.translation.height) < 34 else { return }
-            zeilenMenueFuer = o.id
-        })
+        // Web .kv-dragged: der eigene Platz bleibt blass stehen, die schwebende Karte zeigt den Ort
+        .opacity(hoch ? 0.28 : 1)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.inhaltRaum)) } action: { r in
+            if gehoben == nil { rahmen[o.id] = r }
+        }
+        .onTapGesture {
+            guard gehoben == nil, wischId == nil, Date().timeIntervalSince(gestenEnde) > 0.4 else { return }
+            ortTippen(o)
+        }
+        .gesture(ZeileHaltenZiehen(aktiv: kannAendern, beginn: { a, b in anheben(o, inhalt: a, insel: b) },
+                                   bewegt: { a, b in ziehen(inhalt: a, insel: b) },
+                                   ende: { abgebrochen in ablegen(abgebrochen: abgebrochen, stopps: stopps) }))
+        .gesture(ZeileLinksWischen(aktiv: kannAendern && gehoben == nil, aenderung: { x in
+            if wischId != o.id { wischId = o.id }
+            wischX = min(0, x)
+        }, ende: { x, v in
+            // Web wischGo: über die Hälfte der Zeile oder mit Schwung → Menü an der Zeile, sonst zurückgleiten
+            if wischId == o.id && (-x > 150 || (v < -700 && -x > 30)) { zeilenMenueFuer = o.id }
+            gestenEnde = Date()
+            withAnimation(.smooth(duration: 0.3)) { wischX = 0 } completion: { if wischX == 0 { wischId = nil } }
+        }))
+        .accessibilityAction(named: "Optionen") { if kannAendern { zeilenMenueFuer = o.id } }
         .sensoryFeedback(.impact(weight: .medium), trigger: hoch) { _, neu in neu }
         .confirmationDialog("„\(o.name)“", isPresented: Binding(get: { zeilenMenueFuer == o.id }, set: { if !$0 { zeilenMenueFuer = nil } }),
                             titleVisibility: .visible) {
@@ -570,32 +649,113 @@ struct KompakterPlan: View {
         }
     }
 
-    /// Halten 0,3 s hebt die Zeile an, der Finger zieht sie; Loslassen über einer anderen Zeile = dorthin, weit seitlich
-    /// herausgezogen oder ohne Bewegung = Menü an der Zeile (Nach Gemerkt · Löschen)
-    private func halten(_ o: Ort, stopps: [Ort]) -> some Gesture {
-        LongPressGesture(minimumDuration: 0.3)
-            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named("kplan")))
-            .onChanged { w in
-                switch w {
-                case .first(true): gehoben = o.id; zug = .zero
-                case .second(true, let d): gehoben = o.id; zug = d?.translation ?? .zero
-                    ablage = ziel(fuer: o, y: (rahmen[o.id]?.midY ?? 0) + zug.height)
-                default: break
-                }
-            }
-            .onEnded { _ in
-                let z = zug, ab = ablage
-                withAnimation(.spring(duration: 0.3)) { gehoben = nil; zug = .zero }
-                ablage = nil
-                if abs(z.width) > 90 || (abs(z.width) < 6 && abs(z.height) < 6) { zeilenMenueFuer = o.id; return }
-                if let ab, ab != o.id { verschieben(o.id, an: ab) }
-            }
+    // MARK: Halten + Ziehen (Web KVLP/KVRD, kvDropHint, kvDropAt)
+
+    private func anheben(_ o: Ort, inhalt: CGPoint, insel: CGPoint) {
+        wischId = nil; wischX = 0
+        gehoben = o.id
+        draussen = false
+        finger = insel
+        fingerInhaltY = inhalt.y
+        scrollBeiFinger = scrollY
+        luecke = nil
+        lueckeNeu()
     }
 
-    /// Zeile unter dem Finger (Mitte der gehobenen Zeile)
-    private func ziel(fuer o: Ort, y: CGFloat) -> String? {
-        rahmen.filter { $0.key != o.id }.min { abs($0.value.midY - y) < abs($1.value.midY - y) }
-            .flatMap { abs($0.value.midY - y) < 30 ? $0.key : nil }
+    private func ziehen(inhalt: CGPoint, insel: CGPoint) {
+        guard gehoben != nil else { return }
+        finger = insel
+        fingerInhaltY = inhalt.y
+        scrollBeiFinger = scrollY
+        // Web kvIn: außerhalb der Insel = herausgezogen
+        draussen = !CGRect(origin: .zero, size: inselGroesse).contains(insel)
+        lueckeNeu()
+        randPruefen()
+    }
+
+    /// Lücke unter der schwebenden Karte (Finger − 52 pt) mit Ruhezone, damit nichts hin und her springt (Web KVHYS)
+    private func lueckeNeu() {
+        guard let q = gehoben, !draussen else { return }
+        let y = fingerInhaltY + (scrollY - scrollBeiFinger) - Self.ueberFinger
+        let mitten = stoppsAngezeigt.filter { $0.id != q }.compactMap { rahmen[$0.id].map { Double($0.midY) } }
+        let g = TagesleisteZiehen.luecke(y: Double(y), mitten: mitten, bisher: luecke, ruhe: Double(Self.ruhe))
+        if luecke != g { luecke = g }
+    }
+
+    /// Am oberen/unteren Rand der Liste rollt sie mit, wenn der Finger dort kurz verweilt (Web kvEdge, 280 ms)
+    private func randPruefen() {
+        guard randRollen == nil, scrollMax > 0 else { return }
+        randRollen = Task { @MainActor in
+            var seit: Date?
+            while gehoben != nil, !Task.isCancelled {
+                let y = finger.y - Self.ueberFinger
+                let rand: CGFloat = draussen ? 0 : y < listenRahmen.minY + 22 ? -1 : y > listenRahmen.maxY - 22 ? 1 : 0
+                if rand == 0 { break }
+                if seit == nil { seit = Date() }
+                if let s = seit, Date().timeIntervalSince(s) > 0.28 {
+                    let neu = min(scrollMax, max(0, scrollY + rand * 5))
+                    if neu != scrollY { scrollPos.scrollTo(y: neu); scrollY = neu; lueckeNeu() }
+                }
+                try? await Task.sleep(for: .milliseconds(16))
+            }
+            randRollen = nil
+        }
+    }
+
+    private func ablegen(abgebrochen: Bool, stopps: [Ort]) {
+        guard let q = gehoben else { return }
+        randRollen?.cancel(); randRollen = nil
+        let g = luecke, raus = draussen
+        gestenEnde = Date()
+        var neu: [String]?
+        if !abgebrochen, !raus, let g { neu = TagesleisteZiehen.folge(ids: stopps.map(\.id), gezogen: q, luecke: g) }
+        withAnimation(.smooth(duration: 0.3)) {
+            if let neu { lokaleFolge = neu }
+            gehoben = nil; luecke = nil; draussen = false
+        }
+        if abgebrochen { return }
+        if raus { zeilenMenueFuer = q; return }
+        if let neu { verschieben(q, folge: neu) }
+    }
+
+    /// Schwebende Karte über dem Finger (Web #kvLift): Kreis mit künftiger Nummer, Name, „wird Stopp n“;
+    /// draußen gedämpft rot „Loslassen zum Entfernen“
+    @ViewBuilder private func schwebendeKarte(_ stopps: [Ort]) -> some View {
+        if let q = gehoben, let o = stopps.first(where: { $0.id == q }) {
+            let breite: CGFloat = 288
+            let farbe = draussen ? Farbe.loeschen : Farbe.tag(tag.nummer)
+            let n = (luecke ?? 0) + 1
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(farbe)
+                    if draussen {
+                        Image(systemName: "minus").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+                    } else {
+                        Text("\(n)").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).monospacedDigit()
+                    }
+                }
+                .frame(width: 26, height: 26)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(o.name).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(Farbe.text).lineLimit(1)
+                    Text(draussen ? "Loslassen zum Entfernen" : "wird Stopp \(n)")
+                        .font(.system(size: 12.5)).foregroundStyle(draussen ? Farbe.loeschen : Farbe.leise)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 7)
+            .frame(width: breite, alignment: .leading)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Farbe.loeschen.opacity(draussen ? 0.55 : 0), lineWidth: 1.5))
+            .shadow(color: .black.opacity(0.16), radius: 12, y: 8)
+            // folgt dem Finger 1:1 ohne Übergang (Web kvl-on); in der Insel nur grob in ihr gehalten
+            .offset(x: draussen ? finger.x - breite / 2 : 6,
+                    y: draussen ? finger.y - Self.ueberFinger - 22
+                               : min(max(finger.y - Self.ueberFinger - 22, -30), inselGroesse.height - 14))
+            .allowsHitTesting(false)
+            .transaction { $0.animation = nil }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("kplan-schwebend")
+        }
     }
 
     /// Menü des Tages (Web dayMoreItems): Route auf der Karte, Wege zwischen den Orten
@@ -646,14 +806,17 @@ struct KompakterPlan: View {
         neueFolge(n, alt: ids)
     }
 
-    /// Gezogenen Stopp an die Stelle des Ziels setzen (wie Listen in iOS)
-    private func verschieben(_ q: String, an z: String) {
+    /// Gezogenen Stopp in die Lücke setzen (Web kvDropAt). `folge` = angezeigte Stopps in neuer Reihenfolge;
+    /// `order[tag]` kann mehr enthalten (z. B. Unterkunft), dort vor den Nachfolger bzw. hinter den letzten Stopp setzen.
+    private func verschieben(_ q: String, folge: [String]) {
         let alt = reise.roh["order"]?[tag.schluessel]?.textListe ?? []
-        guard let i = alt.firstIndex(of: q), let j = alt.firstIndex(of: z), i != j else { return }
-        var n = alt
-        n.remove(at: i)
-        n.insert(q, at: j)
+        guard let n = TagesleisteZiehen.einsetzen(order: alt, gezogen: q, folge: folge) else { lokaleFolge = nil; return }
         neueFolge(n, alt: alt)
+        // Rückfall: kommt die neue Reihenfolge nicht an (Fehler), wieder die gespeicherte zeigen
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(4))
+            lokaleFolge = nil
+        }
     }
 
     private func neueFolge(_ n: [String], alt: [String]) {

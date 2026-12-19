@@ -110,6 +110,40 @@ final class KarteAblaufTests: XCTestCase {
         bild("plan-2-zu")
     }
 
+    /// Fehler 19.12.2026 (IMG_3520/3521): offene Tagesleiste ließ sich nicht scrollen, ein Versuch hob eine Zeile blau an
+    /// und sie blieb so. Jetzt: schnelles Wischen über die Zeilen hebt nichts an; halten + ziehen setzt den Stopp wie im Web
+    /// in die Lücke (schwebende Karte „wird Stopp n“), danach ist nichts mehr angehoben.
+    @MainActor func testTagesleisteScrollenUndVerschieben() {
+        starten()
+        let stopp = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch
+        XCTAssertTrue(stopp.waitForExistence(timeout: 5), "Tageslinie fehlt")
+        let namen = app.staticTexts.matching(identifier: "kplan-name")
+        XCTAssertTrue(tippen(stopp, bis: namen.firstMatch, name: "leiste"), "Tagesleiste öffnet nicht")
+        let schwebend = app.descendants(matching: .any)["kplan-schwebend"]
+        func reihe() -> [XCUIElement] { namen.allElementsBoundByIndex.filter { $0.exists }.sorted { $0.frame.minY < $1.frame.minY } }
+        let z = reihe()
+        XCTAssertGreaterThanOrEqual(z.count, 2, "zu wenige Stopps in der Beispielreise")
+        // Scrollen: Finger kurz auf, sofort ziehen → darf nichts anheben
+        let unten = z.last!.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let oben = z.first!.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        unten.press(forDuration: 0.05, thenDragTo: oben, withVelocity: .fast, thenHoldForDuration: 0)
+        sleep(1)
+        XCTAssertFalse(schwebend.exists, "Wischen über die Leiste hebt eine Zeile an")
+        bild("leiste-0-gescrollt")
+        // Verschieben: zweiten Stopp halten und über den ersten ziehen (Karte schwebt 52 pt über dem Finger)
+        let r = reihe()
+        let erster = r[0].label, zweiter = r[1].label
+        let von = r[1].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let bis = r[0].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: 20))
+        von.press(forDuration: 0.6, thenDragTo: bis, withVelocity: .slow, thenHoldForDuration: 0.3)
+        sleep(1)
+        XCTAssertFalse(schwebend.exists, "Nach dem Loslassen schwebt noch eine Zeile")
+        let n = reihe()
+        bild("leiste-1-verschoben")
+        XCTAssertEqual(n.first?.label, zweiter, "Stopp wurde nicht an die erste Stelle gesetzt")
+        XCTAssertEqual(n.dropFirst().first?.label, erster, "Früherer erster Stopp steht nicht an zweiter Stelle")
+    }
+
     /// Etappe aufklappen › Stern öffnet „Vorschläge auf dem Weg“ mit den Reitern wie Web (Gemerkt · Ziele · Freunde · Öffentlich)
     @MainActor func testVorschlaegeAufDemWegReiter() {
         starten()
