@@ -13062,6 +13062,25 @@ await test("Tastatur im Chat: Leiste und Kopf bleiben, nur die Eingabezeile sitz
   await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(50); await rp(`CHKB.fb = 1200; true`);
 });
 
+await test("Chat: Tipp in den Verlauf schließt die Tastatur wie bei WhatsApp (Ferdinand 19.12.2026)", async () => {
+  await seed();
+  await rp(`acct.user = acct.user || {uid:"u_me", email:"me@test.de"}; FR.friends = [{uid:"u1", name:"anna"}];
+    CH.byId = {u1_u_me:{id:"u1_u_me", members:["u1","u_me"], at:3000, last:{t:"Bis morgen", from:"u1", at:3000}}}; CH.list = [CH.byId.u1_u_me]; CH.got = true;
+    CHMC.u1_u_me = [{id:"m1", from:"u1", t:"Hallo", at:2500}, {id:"m2", from:"u1", t:"Bis morgen", at:3000}];
+    chSubMsgs = function(cid){ chMsgs = (CHMC[cid] || []).slice(); renderChMsgs(true); };
+    openChPage(); chOpenConv("u1_u_me"); true`);
+  await page.waitForFunction(() => window.__rp(`document.querySelectorAll("#chMsgs .ch-msg[data-mid]").length >= 1`), null, {timeout:3000});
+  await page.waitForTimeout(450);
+  await page.locator("#chIn").focus();
+  ok(await rp(`document.activeElement && document.activeElement.id==="chIn"`), "Eingabe hat keinen Fokus");
+  // Tipp auf eine Blase im Verlauf: Eingabe verliert den Fokus (Tastatur geht zu). Nur das click-Ereignis wie iOS-Safari:
+  // Chromium nimmt beim echten Antippen den Fokus schon selbst weg (mousedown), iOS nicht – sonst bestünde der Test auch ohne Lösung
+  await rp(`document.querySelector("#chMsgs .ch-msg[data-mid]").click(); true`);
+  await page.waitForTimeout(150);
+  ok(await rp(`document.activeElement===null || document.activeElement.id!=="chIn"`), "Tipp in den Verlauf schließt die Tastatur nicht");
+  ok(await rp(`chOpen==="u1_u_me"`), "Chat ist nach dem Tipp nicht mehr offen");
+});
+
 await test("Tastatur im Chat flüssig: Öffnen und Schließen setzen die Höhe nur einmal, Eingabe und Verlauf gleiten gemeinsam nur per transform (Ferdinand 09.12.)", async () => {
   await seed();
   await rp(`var t0 = Date.now()-400000; window.__M = []; for(var i = 0; i < 60; i++) __M.push({id:"k"+i, from:i%2 ? "u1" : "u_me", t:"Nachricht "+i, at:t0+i*1000}); window.__gets = []; ${CHMOCK} CHOLD = {}; try { localStorage.removeItem("rp-chkb"); } catch(e){} if(typeof KBPRED!=="undefined") KBPRED = true; CHKB.fb = 60000; openChPage("u1_u_me"); true`);

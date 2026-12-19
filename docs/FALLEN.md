@@ -131,6 +131,8 @@
 
 - **Chat-Fotoansicht: nach Weiterblättern und Schließen steht der Chat beim zuerst geöffneten Foto** · *falsch:* Schließen ändert den Verlauf nicht · *richtig:* beim Schließen (‹ / nach unten) zur Nachricht des zuletzt gezeigten Fotos springen, ohne Bewegung, nur wenn sie anders ist (Web `chFvSprung`, iPhone `ChatFotoAktion.geschlossen`) · Test „Chat-Fotoansicht: nach dem Weiterblättern …“ / `testFotoAnsichtSchliessenBeimLetztenFoto` · v1169
 
+- **iPhone-Chat › Fotos bearbeiten: Fotos verpixelt, kein Zoom** · *falsch:* Vollbild zeigt `EntwurfFoto.anzeige` (≤ 720 px, nur für Eingabe/Blase gedacht) als einfaches `Image` · *richtig:* Seite entpackt das Sende-JPEG im Hintergrund und zeigt es in `ChatZoomBild` (`BearbeitenSeite`) · `testFotoBearbeitenScharfUndZoombar` · iphone/chat-fotozurueck
+
 ## 8 Laden und Rückmeldung
 - **iPhone: Daten hängen ~30 s nach frischem Start (z. B. Tipp auf Push), über das App-Symbol alles gut** · *falsch:* Firestore mit Standard-Transport (Fetch-Streams) in Safari 26.4+ – WebKit hält Antworten bis zum Keep-Alive zurück (firebase-js-sdk 9789, WebKit 322545) · *richtig:* in WebKit `useFetchStreams:false` + `experimentalForceLongPolling:true` (AutoDetect ausdrücklich aus, sonst wirft settings) (`fsWebkit`, `FSSAFARI`) · Test „Datenbank nach Hintergrund tot …“ · v1122.
 - **Nach Tipp auf Push-Mitteilung Profil/Chat leer, über das App-Symbol alles gut** · *falsch:* Firestore mit `synchronizeTabs:true` – die Mitteilung startet eine zweite Seite, die alte (eingefroren) bleibt „führend“ und nur sie holt Daten · *richtig:* `synchronizeTabs:false` (jede Seite lädt selbst) · Test „Datenbank nach Hintergrund tot …“ · v1120.
