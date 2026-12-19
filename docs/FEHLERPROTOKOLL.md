@@ -6,6 +6,14 @@ Ein Eintrag je Fehler, neueste oben. Felder: Datum · Meldung · Ursache (mit Be
 
 ---
 
+## 19.12.2026 · Klicktest rot: „Chat-Info: Name antippen öffnet Seite von rechts“ (CI, Lauf auf 718617c)
+
+**Meldung:** „Zurück: Unterseite geht nicht nach rechts weg“, lokal grün, Lauf davor (b20b488) grün.
+**Ursache:** Test-Zeitproblem. Der Test prüft den Zwischenstand der Bewegung (alte Seite `.chi-gh` noch da) 40 ms nach dem Antippen. `chiGo` (08b-chat-info.js) entfernt sie nach 540 ms. Unter Last kam die Abfrage nach `page.tap` später. Beleg: mit 700 ms statt 40 ms lokal dieselbe Meldung im alten Test.
+**Lösung:** Test schreibt den Zwischenstand per MutationObserver mit (beide Stellen: Unterseite hinein und zurück). App unverändert.
+**Commit/Version:** siehe Git (nur `tests/smoke.mjs`).
+**Test:** derselbe Klicktest, lokal grün auch mit 700 ms Pause.
+
 ## 19.12.2026 · Klicktests rot: „Wischen unter den Reitern wechselt den Reiter (Profil)“ und „Plus-Panel im Chat“ (CI)
 
 **Meldung:** Koordinator 19.12. 08:24: Lauf auf 42202d5 rot bei „Am ersten Reiter führt Wischen nach rechts nicht zur vorigen Seite der Leiste“. Dazu in den Läufen auf 148488c und 9a2a436 „Plus-Panel: Nachrichtenfeld gleitet nicht mit der Tastaturkurve mit:“ (leerer Wert). Lokal beide grün; die Änderungen v1151–v1157 betreffen keinen der beiden Abläufe.
