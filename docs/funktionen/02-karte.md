@@ -60,7 +60,7 @@ Stand Code: main 13.12.2026. iPhone: `apple/Yovamo/Karte/` (MapLibre wie Web).
 | Alle Reisen | „Alle Reisen · n ›“ öffnet zweite Seite im selben Bereich: Aktuell und geplant · Beobachtet · je Jahr mit Anzahl; ‹ oder Wischen nach rechts zurück | `15` · tmall/tmPage · C | ✅ 16.12. |
 | Ziele | zwei Spalten „Ziele · gemerkte Orte je Stadt“, Tipp zeigt das Ziel auf der Karte | `15` · tmZieleHTML/scopeset · C | ✅ 16.12. |
 | Freunde unterwegs | Reihe seitlich wischbar (Profilbild, Name, Stadt); Tipp = Karte fliegt zum Standort | `15` · tmfr · C | ✅ 16.12. Freunde mit geteiltem Standort (blauer Ring) und Besitzer laufender beobachteter Reisen (Reisebild klein am Profilbild, darunter Reisename); Tipp = Standort, sonst diese Reise (Kern `ReiseMenue.freundeUnterwegs`) |
-| Neue Reise | Reise anlegen (04) | `18` · C | ✅ |
+| Neue Reise (heller Glasknopf unten über die volle Breite, nicht blau – Ferdinand 19.12.2026) | Reise anlegen (04) | `18` · C | ✅ |
 | × / Tipp daneben / Wegwischen | schließt | `15`/WEG · G | ✅ |
 
 ## 2.4 Karten-Menü „Karte“ (Kartenebenen)
